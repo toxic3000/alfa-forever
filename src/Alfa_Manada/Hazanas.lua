@@ -155,7 +155,12 @@ end)
 -- Los compañeros y el mentor se miran en la vuelta de La Jauría (cada minuto).
 local function revisar()
 	if not activo() then return end
-	if M.Companeros and M.Companeros.Lista then Hz.Sumar("companeros", nil, #M.Companeros.Lista()) end
+	-- (1.4.4) Solo quien cazó contigo (veces > 0): a quien solo le dejaste una nota no cuenta.
+	if M.Companeros and M.Companeros.Lista then
+		local n = 0
+		for _, x in ipairs(M.Companeros.Lista()) do if (tonumber(x.veces) or 0) > 0 then n = n + 1 end end
+		Hz.Sumar("companeros", nil, n)
+	end
 	local Me = M.Mentor
 	if Me and ((Me.Mentor and Me.Mentor()) or (Me.Aprendices and #Me.Aprendices() > 0)) then Hz.Sumar("mentor", nil, 1) end
 end

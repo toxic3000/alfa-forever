@@ -25187,6 +25187,14 @@
   "en": "What hit you hardest",
   "origen": "Alfa_Bienvenida"
  },
+ "Lo que más te pegó al caer: %s, de %s.": {
+  "en": "What hit you hardest as you fell: %s, from %s.",
+  "origen": "Alfa_Combate"
+ },
+ "Lo que más te pegó al caer: %s.": {
+  "en": "What hit you hardest as you fell: %s.",
+  "origen": "Alfa_Combate"
+ },
  "Lo que más te pegó: %s": {
   "en": "What hit you hardest: %s",
   "origen": "Alfa_Bienvenida"
@@ -25486,14 +25494,6 @@
  "Lo último que te dijo tu loba compañera, y un consejo a un clic.": {
   "en": "The last things your companion she-wolf told you, and a tip one click away.",
   "origen": "Alfa_Bienvenida"
- },
- "Lo último que te pegó: %s, de %s.": {
-  "en": "The last thing that hit you: %s, from %s.",
-  "origen": "Alfa_Combate"
- },
- "Lo último que te pegó: %s.": {
-  "en": "The last thing that hit you: %s.",
-  "origen": "Alfa_Combate"
  },
  "Lo último que viste": {
   "en": "What you viewed last",

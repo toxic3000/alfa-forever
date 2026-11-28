@@ -319,7 +319,8 @@ N.BASICO = {
 	["rares.enabled"] = false,
 	["manada.saludo"] = false, ["manada.lobosCerca"] = false, ["manada.tablonAviso"] = false, ["manada.planoAviso"] = false,
 	["comodidades.info"] = false,
-	["pantallas.activo"] = false,
+	-- (1.4.4) Dos pantallas no se toca: apagar solo su ajuste dejaba el mundo y
+	-- la interfaz movidos y la ventana estirada. Se apaga con /alfa pantallas volver.
 }
 
 function N.CambiosBasico()
@@ -333,6 +334,12 @@ function N.CambiosBasico()
 end
 
 function N.SoloLoBasico()
+	-- (1.4.4) En combate espera a que termine (cambia muchos ajustes de golpe).
+	if InCombatLockdown and InCombatLockdown() then
+		N.FueraDeCombate("nucleo.basico", N.SoloLoBasico)
+		N.Imprimir(L["En cuanto termine la pelea lo hago."])
+		return 0
+	end
 	local _, n = N.ConDeshacer({ titulo = L["Solo lo básico"], icono = "ic-huella",
 		texto = L["Listo: la flecha, tus misiones y tus bolsas. Lo demás se calla; lo prendes cuando quieras en Ajustes."] }, function()
 		for _, c in ipairs(N.CambiosBasico()) do A.Set(c[1], c[3]) end

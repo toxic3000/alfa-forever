@@ -72,10 +72,14 @@ end
 
 -- (1.3.1) Olvida de `t` (clave -> GetTime) lo que tiene más de `edad`
 -- segundos: los frenos por persona no crecen sin fin.
-function U.Podar(t, edad, ahora)
+-- (1.4.4) Con `campo`, cada entrada es una tabla y su hora va en x[campo]
+-- (U.Podar(piden, BUSCAR, nil, "at")): sin él, una tabla se borraba siempre.
+function U.Podar(t, edad, ahora, campo)
 	if type(t) ~= "table" then return end
 	ahora = ahora or (GetTime and GetTime() or 0)
-	for k, at in pairs(t) do
+	for k, x in pairs(t) do
+		local at = x
+		if campo then at = type(x) == "table" and x[campo] or nil end
 		if type(at) ~= "number" or ahora - at > edad then t[k] = nil end
 	end
 end

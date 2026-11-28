@@ -1,5 +1,71 @@
 # Cambios de Alfa
 
+## 1.4.4 — La manada sin errores (28/11/2026)
+
+Una revisión a fondo de todo lo de la 1.4.3: 23 errores encontrados y arreglados antes de que te tocaran.
+
+**Español**
+
+*El mapa y la brújula de la mazmorra*
+- El mapa reconoce bien a cada jefe y aprende de verdad la sala en la que peleas (el juego usa dos números distintos para cada jefe y Alfa los confundía).
+- En un piso donde no estás, el mapa ya no marca por dónde vas.
+- Alt + tu tecla del mapa ya no pisa lo que tengas en esa tecla.
+- El mapa va más ligero al arrastrarlo y acercarlo, y el título de la brújula siempre cabe.
+
+*Comercio, bolsas y recolección*
+- Ya no sale un error al abrir la subasta mientras Alfa limpia precios viejos (y la limpieza termina).
+- Con otra escala de ventanas, las bolsas de Alfa también se apartan del banco del juego al comprar una casilla.
+- «¿Vendo los grises y reparo?» sale aunque abras al comerciante con Mayús.
+- «Siempre a la mano» olvida lo que hace más tiempo que no compras, no lo básico.
+- El tiempo en que vuelve cada nodo ya no se mide en un minuto (bancos de peces y hierbas juntas ya no lo engañan).
+
+*Misiones, combate y mazmorras*
+- El resumen de la mazmorra dice en qué intento cayó también el jefe final.
+- «Ya lo tienes en el banco» separa tu banco del de tus otros personajes.
+- «Calavera» y «Cruz» solo ponen la marca: ya no se la quitan a quien la tenía.
+- Un jefe que empezó sin ti ya no se cuela como «tu mejor pelea».
+- «Lo que te tumbó» dice el golpe final cuando el juego lo marca, y si no, «Lo que más te pegó al caer»: nada inventado.
+
+*La Jauría y tus ajustes*
+- `/alfa seguro` sí apaga todo lo nuevo de la 1.4.3 (los Encargos, tu montura en Hoy, el ánimo, el descanso, los consejos y los logros de Lya, la voz).
+- «Solo lo básico» ya no deja las dos pantallas a medias y espera a que termine la pelea.
+- «Busco mentor» y los encargos de oficio ya no borran los pedidos de los demás.
+- Los encargos que llegan tienen freno: nadie te llena la pantalla de avisos, y en combate se contestan al terminar.
+- «Volver como estaban» restaura el respaldo correcto aunque hayas hecho otros.
+- «Lo que me perdí» ya no junta avisos distintos con el mismo título.
+- La hazaña «Diez compañeros de caza» cuenta solo a quien de verdad cazó contigo.
+
+**English**
+
+*The dungeon map and compass*
+- The map recognizes each boss properly and really learns the room you fight in (the game uses two different numbers for each boss and Alfa mixed them up).
+- On a floor you're not on, the map no longer marks where you are.
+- Alt + your map key no longer overrides what you already have on it.
+- The map is lighter when you drag and zoom it, and the compass title always fits.
+
+*Trade, bags and gathering*
+- No more error when opening the auction house while Alfa cleans old prices (and the cleanup finishes).
+- With a different window scale, Alfa's bags also move away from the game's bank when you buy a slot.
+- «Sell grays and repair?» shows even if you open the vendor with Shift.
+- «Always at hand» forgets what you haven't bought in the longest time, not the basics.
+- Each node's respawn time is no longer measured as one minute (fishing pools and herbs side by side no longer fool it).
+
+*Quests, combat and dungeons*
+- The dungeon summary says which attempt the final boss fell on too.
+- «You already have it in the bank» tells your bank apart from your other characters'.
+- «Skull» and «Cross» only set the mark: they no longer remove it from a target that had it.
+- A boss that started without you no longer sneaks in as «your best fight».
+- «What took you down» says the killing blow when the game marks it, and otherwise «What hit you hardest as you fell»: nothing made up.
+
+*La Jauría and your settings*
+- `/alfa seguro` really turns off everything new in 1.4.3 (Requests, your mount in Today, Lya's mood, rest, tips and achievements, the voice).
+- «Just the basics» no longer leaves two screens half-done and waits until the fight ends.
+- «Looking for a mentor» and profession requests no longer erase everyone else's.
+- Incoming requests are throttled: nobody can flood your screen with alerts, and in combat they're answered when it ends.
+- «Back as they were» restores the right backup even after you made others.
+- «What I missed» no longer merges different alerts with the same title.
+- The «Ten hunting companions» feat only counts people who really hunted with you.
+
 ## 1.4.3 — Tu plan para conseguirlo (28/11/2026)
 
 Comprar casillas del banco otra vez sin quitar Alfa, el mapa y la brújula de las mazmorras, planes a tu medida («quiero 40 lingotes»: dónde, cuántos y cómo), 150 mejoras más y Alfa más ligero para que la manada cace firme.

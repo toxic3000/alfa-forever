@@ -335,7 +335,9 @@ local function anotarNodo(g, mapID, x, y, objectID, cuenta, cuando)
 	rec.n = (tonumber(rec.n) or 0) + (cuenta or 1)
 	local antes = tonumber(rec.t)
 	-- 1.4.3 (plan 7): el mismo nodo recolectado otra vez dice cuánto tardó en volver.
-	if cuando and antes then R.AnotarReaparicion(rec.k, cuando - antes) end
+	-- 1.4.4: un banco de peces se pesca varias veces seguidas sin irse: no
+	-- dice cuánto tarda en volver.
+	if cuando and antes and M.GRUPOS[g].tipo ~= "pesca" then R.AnotarReaparicion(rec.k, cuando - antes) end
 	if cuando and (not antes or cuando > antes) then rec.t = cuando end
 	return j, rec
 end
@@ -344,12 +346,20 @@ end
 -- 1.4.3 (plan 7): cuánto tarda en volver cada tipo de nodo, medido por ti.
 -- Recolectar dos veces el mismo nodo dice que ya había vuelto: el hueco más
 -- corto que viste es lo más cerca del tiempo real. Solo cuentan huecos de
--- 1 minuto a 3 horas (lo demás es otro día). Con REAPARICION_MIN huecos
+-- 4 minutos a 3 horas (lo demás es el mismo nodo vivo u otro día). Con REAPARICION_MIN huecos
 -- vistos, ese tiempo reemplaza los 8 minutos fijos (Pines.lua, Ruta.lua).
 --   N.Datos("recoleccion").reaparicion[clave] = { n, min, suma }
 ---------------------------------------------------------------------------
 R.REAPARICION_MIN = 3
-R.HUECO_MIN, R.HUECO_MAX = 60, 3 * 3600
+-- 1.4.4: el piso sube de 1 a 4 minutos. Dos recolecciones seguidas del mismo
+-- nodo vivo (hierbas juntas, una veta que das dos veces, la que sigues tras
+-- pelear) no son «volvió»: con 60 s de piso daban reapariciones de 1 minuto.
+R.HUECO_MIN, R.HUECO_MAX = 240, 3 * 3600
+
+-- Lo medido con el piso viejo (un mínimo por debajo del de hoy) no sirve.
+local function medidaVieja(e)
+	return type(e) == "table" and tonumber(e.min) ~= nil and tonumber(e.min) < R.HUECO_MIN
+end
 
 function R.AnotarReaparicion(clave, hueco)
 	hueco = tonumber(hueco)
@@ -357,7 +367,7 @@ function R.AnotarReaparicion(clave, hueco)
 	local D = N.Datos(ID)
 	if type(D.reaparicion) ~= "table" then D.reaparicion = {} end
 	local e = D.reaparicion[clave]
-	if type(e) ~= "table" then
+	if type(e) ~= "table" or medidaVieja(e) then
 		e = { n = 0, suma = 0 }
 		D.reaparicion[clave] = e
 	end
@@ -370,7 +380,7 @@ end
 function R.Reaparece(clave, defecto)
 	local D = N.Datos(ID)
 	local e = type(D.reaparicion) == "table" and type(clave) == "string" and D.reaparicion[clave] or nil
-	local n = type(e) == "table" and tonumber(e.n) or 0
+	local n = type(e) == "table" and not medidaVieja(e) and tonumber(e.n) or 0
 	if n >= R.REAPARICION_MIN and tonumber(e.min) then return math.max(R.HUECO_MIN, tonumber(e.min)), true, n end
 	return defecto, false, n
 end

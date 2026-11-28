@@ -9,9 +9,8 @@
 -- misiones de ahora («Saca del banco: 4 Zarpa de lobo para “Pieles y zarpas”»).
 -- Los objetos que pide cada misión salen de la base de misiones del motor
 -- (QuestDB.GetQuest, objetivos de tipo «item»; nunca se carga aquí). Lo que
--- tienes, de Bolsas: AlfaBolsas.EnBanco(itemID) si existe y, si no,
--- AlfaBolsas.Cuantos / AlfaBolsas.QuienTiene (lo que Bolsas anota de cada
--- personaje). Solo se lee; nada se mueve solo. Una vez por misión en la
+-- tienes, de Bolsas: AlfaBolsas.Cuantos (tus bolsas y TU banco) y
+-- AlfaBolsas.QuienTiene (lo que Bolsas anota de tus otros personajes). Solo se lee; nada se mueve solo. Una vez por misión en la
 -- sesión; nada en combate. Ajuste rutas.avisoBanco (de fábrica, sí).
 --
 --   Eb.Pide(qid) -> { { id, cuenta }, ... }     lo que pide traer
@@ -58,34 +57,29 @@ local function bolsas()
 end
 
 -- Lo que tienes de un objeto: en tus bolsas, en tu banco y con tus otros personajes.
+-- 1.4.4: «tu banco» es solo el tuyo (AlfaBolsas.Cuantos); lo de tus otros
+-- personajes (de tu facción) sale de AlfaBolsas.QuienTiene. AlfaBolsas.EnBanco
+-- suma los bancos de TODOS tus personajes (de las dos facciones): solo se usa,
+-- con tu nombre, para tu banco si no hay Cuantos.
 function Eb.Tienes(id)
 	local B = bolsas()
 	local r = { bolsas = 0, banco = 0, otros = {} }
 	if not (B and num(id)) then return r end
-	-- 1.4.3: la de Bolsas, si ya está (n en tu banco, o una tabla con más).
-	if type(B.EnBanco) == "function" then
-		local ok, v, w = pcall(B.EnBanco, id)
-		if ok and type(v) == "number" then r.banco = v
-		elseif ok and type(v) == "table" then
-			r.banco = num(v.banco or v.n) or 0
-			r.bolsas = num(v.bolsas) or 0
-			if type(v.otros) == "table" then
-				for _, o in ipairs(v.otros) do
-					local n = num(o.banco or o.n or o.cuenta)
-					if n and n > 0 then r.otros[#r.otros + 1] = { nombre = o.nombre or "?", n = n } end
-				end
-			end
-		end
-		if ok and type(w) == "number" then r.bolsas = w end
-	end
+	local tuyo = false
 	if type(B.Cuantos) == "function" then
 		local ok, _, enBolsas, enBanco = pcall(B.Cuantos, id)
 		if ok then
-			r.bolsas = num(enBolsas) or r.bolsas
-			if r.banco == 0 then r.banco = num(enBanco) or 0 end
+			r.bolsas = num(enBolsas) or 0
+			r.banco = num(enBanco) or 0
+			tuyo = true
 		end
 	end
-	if #r.otros == 0 and type(B.QuienTiene) == "function" then
+	if not tuyo and type(B.EnBanco) == "function" then
+		local ok, _, quien = pcall(B.EnBanco, id)
+		local yo = UnitName and UnitName("player")
+		if ok and type(quien) == "table" and type(yo) == "string" then r.banco = num(quien[yo]) or 0 end
+	end
+	if type(B.QuienTiene) == "function" then
 		local ok, lista = pcall(B.QuienTiene, id)
 		if ok and type(lista) == "table" then
 			for _, p in ipairs(lista) do

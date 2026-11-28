@@ -257,7 +257,9 @@ end
 -- 1.4.0 (55): los logros de la semana
 ---------------------------------------------------------------------------
 
--- Ayudaste a un lobo (una vez por cosa y lobo cada tanto: lo cuenta quien ayuda).
+-- Ayudaste a un lobo: suma 1 a «ayuda» de tu semana (lo cuenta quien ayuda).
+-- `que` dice qué y a quién («llamado:<clave>», «botin:<destino>»...): la misma
+-- ayuda al mismo lobo cuenta una sola vez por minuto.
 local ayudados = {}
 function Lo.Ayudar(que)
 	que = tostring(que or "?")

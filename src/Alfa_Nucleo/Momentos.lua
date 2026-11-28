@@ -647,10 +647,12 @@ function N.Perdido(o)
 	-- 1.4.3: lo mismo con otros datos («Sigue la cadena: te faltan 4 de 5»,
 	-- luego «3 de 4») es el mismo aviso puesto al día: queda solo el último.
 	-- Antes cada vuelta sumaba uno nuevo (prueba_137c_bugs.lua: datos que crecen).
-	if titulo ~= "" and texto ~= "" then
+	-- 1.4.4: solo con origen (sin él, todos los «Listo» de distintos lados se
+	-- juntaban en uno y se perdía lo que decían).
+	if titulo ~= "" and texto ~= "" and type(o.origen) == "string" then
 		for i = #l, 1, -1 do
 			local x = l[i]
-			if type(x) == "table" and x.titulo == titulo and x.origen == (type(o.origen) == "string" and o.origen or nil) then tremove(l, i) end
+			if type(x) == "table" and x.titulo == titulo and x.origen == o.origen then tremove(l, i) end
 		end
 	end
 	quitarIgual(recientes(), titulo, texto) -- (el que viste y se fue sin tocarlo queda como perdido)

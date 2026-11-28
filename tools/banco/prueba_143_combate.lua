@@ -151,11 +151,11 @@ PASO("5. sin isDeadly ni overkillAmount: el golpe final sale de lo último que t
     { spellID = 0, totalAmount = 4000, creatureName = "Ogro Sangrante" },
     { spellID = 2120, totalAmount = 2000, creatureName = "Mago Defias", isAvoidable = true },
   }
-  -- Sin registro de muertes: lo último de tu daño recibido.
+  -- Sin registro de muertes: nada de golpe final (1.4.4: la lista del medidor
+  -- suma por hechizo y no va por tiempo; los tres golpes ya dicen lo que más pegó).
   local c = M.Caida.Leer()
-  REVISA(c and c.final and c.final.nombre == "Fogonazo" and c.final.aprox, "sin isDeadly no armó el golpe final con lo último: " .. tostring(c and c.final and c.final.nombre))
-  REVISA(c and M.Caida.Texto(c):find("Lo último que te pegó", 1, true), "no dice «Lo último que te pegó»")
-  -- Con el registro de muertes (Deaths): su último golpe.
+  REVISA(c and c.final == nil, "sin isDeadly armó un golpe final del orden de la lista: " .. tostring(c and c.final and c.final.nombre))
+  -- Con el registro de muertes (Deaths) sin uno mortal: lo que más te pegó al caer (1.4.4).
   hechizosDe[9] = { { spellID = 0, totalAmount = 800, creatureName = "Ogro Sangrante" }, { spellID = 133, totalAmount = 900, creatureName = "Mago Defias" } }
   c = M.Caida.Leer()
   REVISA(c and c.final and c.final.nombre == "Bola de fuego abrasadora del abismo", "no tomó el último golpe del registro de muertes: " .. tostring(c and c.final and c.final.nombre))
@@ -407,8 +407,10 @@ PASO("42 y 48. ante un jefe: Lya dice lo de tu papel; calavera y cruz con botone
   REVISA(#dijo == 1 and dijo[1]:find("espaldas", 1, true), "Lya no dijo lo del tanque: " .. tostring(dijo[1]))
   REVISA(not (dijo[1] or ""):find("veneno", 1, true), "Lya dijo lo de otro papel")
   local a = ultimoAviso("mazmorras.marcas")
-  REVISA(a and a.acciones and a.acciones[1].seguro and a.acciones[1].seguro.macrotext == "/tm 8"
-    and a.acciones[2].seguro.macrotext == "/tm 7", "no salieron Calavera (/tm 8) y Cruz (/tm 7) con botones seguros")
+  -- 1.4.4: acción segura raidtarget con action = "set" (/tm quitaba la marca si ya estaba).
+  local s1, s2 = a and a.acciones and a.acciones[1].seguro, a and a.acciones and a.acciones[2] and a.acciones[2].seguro
+  REVISA(s1 and s1.type == "raidtarget" and s1.marker == 8 and s1.action == "set" and s1.unit == "target"
+    and s2 and s2.type == "raidtarget" and s2.marker == 7 and s2.action == "set", "no salieron Calavera (8) y Cruz (7) con botones seguros que solo ponen la marca")
   -- Una vez por jefe; nada en combate; nada si no tanqueas ni diriges.
   dijo, avisos = {}, {}
   FIRE_EVENT("PLAYER_TARGET_CHANGED")

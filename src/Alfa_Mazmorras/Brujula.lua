@@ -58,7 +58,17 @@ local function nombreEncuentro(id)
 	return nombre
 end
 
--- Los encuentros del juego en ese plano -> { { encuentro, x, y } }
+-- 1.4.4 (revisión): el número del diario NO es el del encuentro
+-- (ENCOUNTER_START y los jefes de Alfa usan este): va 7.º en EJ_GetEncounterInfo.
+local function deEncuentro(id)
+	local f = rawget(_G, "EJ_GetEncounterInfo")
+	if type(f) ~= "function" or type(id) ~= "number" then return nil end
+	local ok, _, _, _, _, _, _, dId = pcall(f, id)
+	if not ok then return nil end
+	return N.LeerNumero(dId)
+end
+
+-- Los encuentros del juego en ese plano -> { { encuentro (diario), dungeon (encuentro), x, y } }
 function Bj.DelJuego(mapa)
 	local out = {}
 	local EJ = rawget(_G, "C_EncounterJournal")
@@ -68,7 +78,7 @@ function Bj.DelJuego(mapa)
 	for _, e in ipairs(lista) do
 		if type(e) == "table" then
 			local id, x, y = N.LeerNumero(e.encounterID), N.LeerNumero(e.mapX), N.LeerNumero(e.mapY)
-			if id and x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then out[#out + 1] = { encuentro = id, x = x, y = y } end
+			if id and x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then out[#out + 1] = { encuentro = id, dungeon = deEncuentro(id), x = x, y = y } end
 		end
 	end
 	return out
@@ -77,7 +87,21 @@ end
 local function bajo(s) return type(s) == "string" and s:lower() or "" end
 
 -- Los pines de un piso, en orden -> { { nombre, x, y, orden, vencido, siguiente, final, aprendido } }
+-- 1.4.4: se arman una vez por cuadro y por mazmorra (arrastrar el mapa repinta en cada cuadro).
+local cache = { t = nil, por = {} }
+local armarPines
 function Bj.Pines(mapa, key)
+	local ahora = GetTime and GetTime() or 0
+	local v = type(key) == "string" and D.Cuenta(key) or 0
+	if cache.t ~= ahora then cache.t, cache.por = ahora, {} end
+	local k = tostring(mapa) .. "|" .. tostring(key) .. "|" .. tostring(v) .. "|" .. tostring(D.Historia and D.Historia())
+	local c = cache.por[k]
+	if not c then c = armarPines(mapa, key) cache.por[k] = c end
+	return c
+end
+function Bj.OlvidarPines() cache.t, cache.por = nil, {} end
+
+armarPines = function(mapa, key)
 	local out = {}
 	if type(mapa) ~= "number" then return out end
 	local jefes = type(key) == "string" and D.Jefes(key) or {}
@@ -108,7 +132,7 @@ function Bj.Pines(mapa, key)
 	end
 	for i, e in ipairs(Bj.DelJuego(mapa)) do
 		local nombre = nombreEncuentro(e.encuentro)
-		local j = porEnc[e.encuentro] or (nombre and porNombre[bajo(nombre)])
+		local j = (e.dungeon and porEnc[e.dungeon]) or porEnc[e.encuentro] or (nombre and porNombre[bajo(nombre)])
 		poner(j, nombre, e.x, e.y, i)
 	end
 	-- Los que Alfa aprendió al pelear (1.4.0) y el juego no marca.
@@ -173,6 +197,8 @@ function Bj.Donde(s, pines)
 		local x, y = Bj.LugarSala(s.mapa, Bj.Sala())
 		if x then return { x = x, y = y, fuente = "sala" } end
 	end
+	-- 1.4.4 (revisión): en un piso donde no estás, no se inventa por dónde vas.
+	if s.mapa and s.ver ~= s.mapa then return nil end
 	-- Entre el último que cayó y el siguiente (en este piso).
 	local antes, despues
 	for _, p in ipairs(pines or {}) do
@@ -314,6 +340,7 @@ function Bj.Pintar()
 	local cuenta = r.total and r.total > 0 and format(L["%d de %d"], r.vencidos or 0, r.total) or nil
 	local titulo = r.nombre and (cuenta and format("%s  ·  %s", r.nombre, cuenta) or r.nombre) or (cuenta or L["Brújula de la mazmorra"])
 	K.Escribir(placa.Titulo, titulo)
+	if K.Encajar then pcall(K.Encajar, placa.Titulo, ANCHO - 40 - 3 * ESP.s, { "etiqueta", "pequeno", "nota" }) end
 	local texto = r.texto or ""
 	if r.sala then texto = format(L["Estás en: %s."], r.sala) .. " " .. texto end
 	K.Escribir(placa.Texto, texto)
@@ -351,7 +378,7 @@ A.RegisterEvent("ENCOUNTER_START", function(_, encuentro)
 	local mapa = C_Map and C_Map.GetBestMapForUnit and N.LeerNumero((select(2, pcall(C_Map.GetBestMapForUnit, "player"))))
 	if not mapa then return end
 	for _, e in ipairs(Bj.DelJuego(mapa)) do
-		if e.encuentro == encuentro then Bj.AprenderSala(mapa, Bj.Sala(), e.x, e.y) return end
+		if e.dungeon == encuentro or e.encuentro == encuentro then Bj.AprenderSala(mapa, Bj.Sala(), e.x, e.y) return end
 	end
 end)
 
@@ -387,7 +414,10 @@ function Bj.Teclas()
 	for _, tecla in ipairs(teclasMapa()) do
 		pcall(clic, dueno, false, tecla, "AlfaMazmorraMapaTecla")
 		-- Alt + la tecla: el mapa del juego, como siempre.
-		if type(poner) == "function" and not tecla:find("ALT%-") then pcall(poner, dueno, false, "ALT-" .. tecla, "TOGGLEWORLDMAP") end
+		-- (1.4.4: solo si esa tecla está libre: nunca se pisa lo que el jugador tenga ahí.)
+		local accion = rawget(_G, "GetBindingAction")
+		local libre = type(accion) ~= "function" or (select(2, pcall(accion, "ALT-" .. tecla)) or "") == ""
+		if type(poner) == "function" and libre and not tecla:find("ALT%-") then pcall(poner, dueno, false, "ALT-" .. tecla, "TOGGLEWORLDMAP") end
 		puestas = true
 	end
 end

@@ -205,6 +205,12 @@ function En.TeLoHago(x)
 end
 
 local respondidoA = {}
+local oidos = {}     -- (1.4.4) clave -> cuándo oí su último encargo
+local avisadoA = {}  -- (1.4.4) clave -> cuándo le saqué su tarjeta
+local enEspera = {}  -- (1.4.4) lo que llegó en combate: clave -> { remitente, cid, texto, id }
+local CADA_OIDO = 5
+local CADA_AVISO = 120
+local recibir
 M.Red.Oyentes[TIPO] = function(clave, remitente, _, f, canal)
 	if not activo() then return end
 	if f[1] == "s" then
@@ -229,6 +235,11 @@ M.Red.Oyentes[TIPO] = function(clave, remitente, _, f, canal)
 		return
 	end
 	if f[1] ~= "?" or canal ~= "GUILD" then return end
+	-- (1.4.4) Freno por remitente: uno cada CADA_OIDO s (En.Mios recorre tus recetas).
+	local ahora = U.Ahora()
+	if oidos[clave] and ahora - oidos[clave] < CADA_OIDO then return end
+	U.Podar(oidos, CADA_OIDO, ahora)
+	oidos[clave] = ahora
 	local cid = f[2]
 	if type(cid) ~= "string" or not cid:match("^%d+$") or #cid > 4 then return end
 	local cuerpo = f[3]
@@ -237,17 +248,39 @@ M.Red.Oyentes[TIPO] = function(clave, remitente, _, f, canal)
 	id = numero(id, 10000000)
 	texto = limpiar(texto or cuerpo, 40)
 	if not texto then return end
+	-- (1.4.4) Nada pesado en combate: se contesta al terminar la pelea.
+	if InCombatLockdown and InCombatLockdown() then
+		enEspera[clave] = { remitente, cid, texto, id }
+		N.FueraDeCombate("manada.encargos", function()
+			local lista = enEspera
+			enEspera = {}
+			for k, x in pairs(lista) do recibir(k, x[1], x[2], x[3], x[4]) end
+		end)
+		return
+	end
+	recibir(clave, remitente, cid, texto, id)
+end
+
+recibir = function(clave, remitente, cid, texto, id)
+	if not activo() then return end
 	local ahora = U.Ahora()
 	local mios = En.Mios(texto, id)
 	-- El encargo se ve en tu página (lo sepas hacer o no).
 	local antes = pedidos[clave]
 	if not antes then
-		local n = 0
-		for _ in pairs(pedidos) do n = n + 1 end
-		if n >= TOPE_PEDIDOS then U.Podar(pedidos, VIGENCIA) end
+		-- (1.4.4) Se olvida lo vencido por su hora (antes se borraba todo) y,
+		-- si sigue lleno, el más viejo.
+		U.Podar(pedidos, VIGENCIA, ahora, "at")
+		local n, viejo = 0, nil
+		for k, x in pairs(pedidos) do
+			n = n + 1
+			if not viejo or x.at < pedidos[viejo].at then viejo = k end
+		end
+		if n >= TOPE_PEDIDOS and viejo then pedidos[viejo] = nil end
 	end
 	pedidos[clave] = { clave = clave, nombre = U.Mostrar(remitente), destino = remitente, texto = texto, id = id, at = ahora, sabes = mios }
-	cambio()
+	-- (1.4.4) El mismo encargo otra vez no repinta la página.
+	if not (antes and antes.texto == texto and antes.id == id and #(antes.sabes or {}) == #mios) then cambio() end
 	if #mios == 0 then return end
 	if respondidoA[clave] and ahora - respondidoA[clave] < CADA_RESPUESTA then return end
 	U.Podar(respondidoA, CADA_RESPUESTA, ahora)
@@ -256,7 +289,10 @@ M.Red.Oyentes[TIPO] = function(clave, remitente, _, f, canal)
 	for i, x in ipairs(mios) do
 		M.Red.EnviarLibre("e:" .. clave .. ":" .. i, format("%s%s|s|%s|%d|%s|%s", V, TIPO, cid, x.id, x.receta or "?", x.quien or ""), destino)
 	end
-	if not (antes and antes.texto == texto) and M.U and M.U.Aviso then
+	-- (1.4.4) Su tarjeta, una vez cada CADA_AVISO s por remitente (aunque cambie el texto).
+	if not (antes and antes.texto == texto) and not (avisadoA[clave] and ahora - avisadoA[clave] < CADA_AVISO) and M.U and M.U.Aviso then
+		U.Podar(avisadoA, CADA_AVISO, ahora)
+		avisadoA[clave] = ahora
 		local x = pedidos[clave]
 		M.U.Aviso({ titulo = format(L["%s busca quién le haga «%s»"], x.nombre, texto),
 			texto = format(L["Tú sabes hacerlo: %s."], mios[1].receta or texto), icono = "ic-oficios", duracion = 20, prioridad = 3,

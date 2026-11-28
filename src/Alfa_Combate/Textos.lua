@@ -718,8 +718,9 @@ M.EN["Combate > Tu última caída"] = "Combat > Your last death"
 M.EN["¿Qué me tumbó?"] = "What took me down?"
 M.EN["Cuando caes, Alfa te dice el golpe final, lo que más daño te hizo y cuánto se podía evitar. Lo ves otra vez en Combate, en el menú del medidor o con /alfa combate caida."] = "When you die, Alfa tells you the killing blow, what hurt you the most and how much could have been avoided. See it again in Combat, in the meter's menu or with /alfa combate caida."
 -- 1.4.3
-M.EN["Lo último que te pegó: %s, de %s."] = "The last thing that hit you: %s, from %s."
-M.EN["Lo último que te pegó: %s."] = "The last thing that hit you: %s."
+-- 1.4.4: el medidor suma por hechizo (sin orden de tiempo): lo que más te pegó al caer.
+M.EN["Lo que más te pegó al caer: %s, de %s."] = "What hit you hardest as you fell: %s, from %s."
+M.EN["Lo que más te pegó al caer: %s."] = "What hit you hardest as you fell: %s."
 M.EN["¡Va por %s!"] = "It's going for %s!"
 M.EN["¡Va por tu curandero!"] = "It's going for your healer!"
 M.EN["Un enemigo suelto ataca a quien cura: jálalo de vuelta."] = "A loose enemy is attacking your healer: pull it back."

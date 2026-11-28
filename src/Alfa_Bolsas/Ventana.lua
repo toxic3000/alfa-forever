@@ -1624,28 +1624,48 @@ V.Colocar = ponerPos
 -- 1.4.3: las ventanas de Alfa a la vista que caen encima de un marco del juego
 -- (el banco del juego) se hacen a un lado mientras él está abierto; no se
 -- guarda ese lugar: V.Recolocar las devuelve al de siempre.
+-- 1.4.4: todo en unidades de UIParent. GetRect da cada marco en su propia
+-- escala (las ventanas de Alfa tienen K.ConEscala, 0,8-1,3): mezclarlas con
+-- BankFrame dejaba la ventana otra vez encima del banco del juego.
+local function factor(f)
+	local e = f.GetEffectiveScale and tonumber(f:GetEffectiveScale()) or 1
+	local u = UIParent.GetEffectiveScale and tonumber(UIParent:GetEffectiveScale()) or 1
+	if not (e and e > 0 and u and u > 0) then return 1 end
+	return e / u
+end
+
+local function rectUI(f)
+	local l, b, w, h = f:GetRect()
+	if not (l and b and w and h) then return nil end
+	local k = factor(f)
+	return l * k, b * k, w * k, h * k
+end
+
 local function encima(a, b)
-	local al, ab, aw, ah = a:GetRect()
-	local bl, bb, bw, bh = b:GetRect()
-	if not (al and bl and aw and bw) then return false end
+	local al, ab, aw, ah = rectUI(a)
+	local bl, bb, bw, bh = rectUI(b)
+	if not (al and bl) then return false end
 	return al < bl + bw and al + aw > bl and ab < bb + bh and ab + ah > bb
 end
 
 function V.ApartarDe(marco)
 	if type(marco) ~= "table" or not marco.GetRect then return end
-	local ml, mb, mw, mh = marco:GetRect()
-	if not (ml and mw) then return end
+	local ml, mb, mw, mh = rectUI(marco)
+	if not ml then return end
 	local pantalla = K.num(UIParent:GetWidth(), 1920)
 	local x = ml + mw + ESP.m
 	for _, tipo in ipairs({ "banco", "bolsas" }) do
 		local f = ventanas[tipo]
 		if f and f:IsShown() and encima(f, marco) then
-			local w = K.num(f:GetWidth(), MIN_W)
-			local top = K.num(f:GetTop(), mb + mh)
+			local k = factor(f)
+			local _, fb, fw, fh = rectUI(f)
+			local w = K.num(fw, MIN_W * k)
+			local top = K.num(fb and fb + fh, mb + mh)
 			local izq = x
 			if izq + w > pantalla then izq = max(0, ml - ESP.m - w) end
 			f:ClearAllPoints()
-			f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", izq, top)
+			-- el desplazamiento va en la escala de la ventana
+			f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", izq / k, top / k)
 			f.alfaApartada = true
 			x = izq + w + ESP.s
 		end

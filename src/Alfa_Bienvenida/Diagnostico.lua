@@ -249,7 +249,7 @@ local function ajustes(out)
 		for j, x in ipairs(M.Respaldos.Lista()) do if x == r then i = j end end
 		out[#out + 1] = { id = "ajustes.vacios", tono = "aviso", titulo = L["Tus ajustes de Alfa llegaron vacíos"],
 			texto = format(L["Puede que el archivo se dañara. Tienes un respaldo del %s."], tostring(r.cuando or "?")),
-			arreglo = i and { texto = L["Restaurar"], alClic = function() M.Respaldos.Restaurar(i) end } or nil }
+			arreglo = i and { texto = L["Restaurar"], alClic = function() M.Respaldos.Restaurar(r) end } or nil } -- (1.4.4: el respaldo, no su número)
 	end
 end
 

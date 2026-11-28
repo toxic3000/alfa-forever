@@ -1465,7 +1465,9 @@ local seguro
 -- 1.4.0 (diario): también "item" y "spell": sin ellos, un seguro { type =
 -- "item", item = ... } (la piedra de hogar del rastreador) o { type = "spell" }
 -- llegaba sin qué usar y el clic no hacía nada.
-local ATRIB_SEGURO = { "type", "clickbutton", "macrotext", "item", "spell" }
+-- 1.4.4: "unit", "marker" y "action" para { type = "raidtarget", ... }
+-- (la calavera de AntesDelJefe.lua con action = "set": /tm la quitaba).
+local ATRIB_SEGURO = { "type", "clickbutton", "macrotext", "item", "spell", "unit", "marker", "action" }
 local bajo = setmetatable({}, { __mode = "v" }) -- bajo.b: el botón con seguro bajo el ratón
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end

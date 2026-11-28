@@ -102,11 +102,11 @@ function Ca.Leer()
 		end
 	end
 	if #todos == 0 then return nil, oculto and "secreto" or nil end
-	-- 1.4.3 (5): el medidor no trae isDeadly ni overkillAmount: lo último que sí trae.
+	-- 1.4.3 (5): el medidor no trae isDeadly ni overkillAmount: del registro de tu muerte.
 	local aprox
 	if not final and not traeMortal then
-		final = Ca.UltimoGolpe(fn, guid, lista)
-		aprox = final and true or nil
+		final = Ca.UltimoGolpe(fn, guid)
+		aprox = final and final.aprox or nil
 	end
 	table.sort(todos, function(a, b) return a.valor > b.valor end)
 	local golpes = {}
@@ -119,25 +119,28 @@ function Ca.Leer()
 end
 
 -- 1.4.3 (5): sin isDeadly ni overkillAmount (hay clientes cuyo medidor no los
--- trae), el golpe final se arma con lo último que sí trae: primero el
--- registro de tu muerte del medidor (tipo Deaths: el que marque mortal o su
--- último golpe); si no, lo último de tu daño recibido. Sale como «Lo último
--- que te pegó» (aproximado), nunca como el golpe final seguro.
-local function ultimoDe(lista)
+-- trae), el golpe final sale del registro de tu muerte del medidor (tipo
+-- Deaths): el que marque mortal es el golpe final. 1.4.4: combatSpells viene
+-- SUMADO por hechizo y su orden no es el del tiempo (DamageMeterDocumentation:
+-- «aggregated data for all spells of the same ID»), así que «el último de la
+-- lista» no es lo último que te pegó: sin uno mortal se dice el que MÁS te
+-- pegó al caer (aprox, «Lo que más te pegó al caer»). Del daño recibido de
+-- toda la pelea no se saca: eso ya lo dicen los tres golpes de abajo.
+local function mayorDe(lista)
 	if type(lista) ~= "table" or M.Secreto(lista) then return nil end
-	for i = #lista, 1, -1 do
-		local x = lista[i]
+	local mejor
+	for _, x in ipairs(lista) do
 		if type(x) == "table" and not M.Secreto(x) then
 			local id, quien, v = numero(x.spellID), texto(x.creatureName), numero(x.totalAmount)
-			if (id or quien) and (v == nil or v > 0) then
-				return { nombre = nombreGolpe(id, quien), quien = quien, valor = v or 0 }
+			if (id or quien) and v and v > 0 and (not mejor or v > mejor.valor) then
+				mejor = { nombre = nombreGolpe(id, quien), quien = quien, valor = v, aprox = true }
 			end
 		end
 	end
-	return nil
+	return mejor
 end
 
-function Ca.UltimoGolpe(fn, guid, recibido)
+function Ca.UltimoGolpe(fn, guid)
 	local E = Enum and Enum.DamageMeterType
 	local tipo = E and type(E.Deaths) == "number" and E.Deaths or nil
 	if tipo then
@@ -150,11 +153,10 @@ function Ca.UltimoGolpe(fn, guid, recibido)
 					return { nombre = nombreGolpe(id, quien), quien = quien, valor = numero(x.totalAmount) or 0 }
 				end
 			end
-			local u = ultimoDe(lista)
-			if u then return u end
+			return mayorDe(lista)
 		end
 	end
-	return ultimoDe(recibido)
+	return nil
 end
 
 ---------------------------------------------------------------------------
@@ -214,7 +216,7 @@ function Ca.Texto(c)
 	if type(f) == "table" and f.nombre then
 		local nombre, quien = corto(f.nombre, Ca.LETRAS_GOLPE), corto(f.quien, Ca.LETRAS_QUIEN)
 		if f.aprox then
-			cabeza = quien and format(L["Lo último que te pegó: %s, de %s."], nombre, quien) or format(L["Lo último que te pegó: %s."], nombre)
+			cabeza = quien and format(L["Lo que más te pegó al caer: %s, de %s."], nombre, quien) or format(L["Lo que más te pegó al caer: %s."], nombre)
 		else
 			cabeza = quien and format(L["El golpe final: %s, de %s."], nombre, quien) or format(L["El golpe final: %s."], nombre)
 		end

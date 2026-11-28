@@ -83,27 +83,44 @@ local function restaurarYa(i, o)
 end
 Rs.RestaurarYa = restaurarYa
 
+-- (1.4.4) Dónde está ahora el respaldo r: la lista se corre al hacer uno
+-- nuevo con la lista llena, así que un aviso guarda el respaldo, no su número.
+function Rs.Posicion(r)
+	for j, x in ipairs(Rs.Lista()) do if x == r then return j end end
+	return nil
+end
+
+-- i: el número en la lista, o el respaldo mismo (se busca al clicar).
 function Rs.Restaurar(i, o)
-	local r = Rs.Lista()[i]
+	local r = type(i) == "table" and i or Rs.Lista()[i]
+	if type(i) == "table" and not Rs.Posicion(i) then r = nil end
+	if not r and type(i) == "table" then
+		K.Aviso({ titulo = L["No pude restaurar"], texto = L["Ese respaldo ya no está."], icono = "ic-aviso", tono = "aviso" })
+		return false
+	end
 	if not (r and N.RestaurarRespaldo) then return false end
 	K.Dialogo({
 		titulo = L["¿Restaurar este respaldo?"], icono = "ic-reloj",
 		texto = format(L["Tus ajustes vuelven a como estaban: %s. Lo de ahora queda guardado como el perfil «%s»."], Rs.Texto(r), L["Antes de restaurar"]),
-		aceptar = L["Restaurar"], alAceptar = function() restaurarYa(i, o) end,
+		aceptar = L["Restaurar"], alAceptar = function()
+			local j = Rs.Posicion(r)
+			if not j then
+				K.Aviso({ titulo = L["No pude restaurar"], texto = L["Ese respaldo ya no está."], icono = "ic-aviso", tono = "aviso" })
+				return
+			end
+			restaurarYa(j, o)
+		end,
 	})
 	return true
 end
 
 -- Al entrar, si los ajustes llegaron vacíos: un aviso con «Restaurar».
 local function ofrecer(r)
-	local lista = Rs.Lista()
-	local i
-	for j, x in ipairs(lista) do if x == r then i = j end end
-	if not i then return end
+	if not Rs.Posicion(r) then return end
 	-- 1.3.3: importante = "siempre": sale aunque se esté entrando en silencio.
 	K.Aviso({ titulo = L["Tus ajustes de Alfa llegaron vacíos"], icono = "ic-alerta", tono = "aviso", duracion = 30, lya = false, importante = "siempre",
 		texto = format(L["Puede que el archivo se dañara. Tienes un respaldo del %s."], tostring(r.cuando or "?")),
-		accion = { texto = L["Restaurar"], alClic = function() Rs.Restaurar(i) end } })
+		accion = { texto = L["Restaurar"], alClic = function() Rs.Restaurar(r) end } })
 end
 A.On("ALFA_AJUSTES_DANADOS", function(r)
 	-- Unos segundos después de entrar, cuando ya salió lo demás.
@@ -119,13 +136,12 @@ end)
 -- su pregunta, Rs.Restaurar). Al entrar en silencio queda para Hoy.
 function Rs.AlMigrar(r, corridas)
 	if type(r) ~= "table" then return false end
-	local i
-	for j, x in ipairs(Rs.Lista()) do if x == r then i = j end end
+	local i = Rs.Posicion(r)
 	if not i then return false end
-	Rs.ultimaMigracion = i
+	Rs.ultimaMigracion = r -- (1.4.4: el respaldo, no su número)
 	K.Aviso({ titulo = format(L["Alfa acomodó tus ajustes para la %s"], tostring(N.version or "")), icono = "ic-reloj", duracion = 20,
 		texto = L["Antes guardé una copia. Si algo no te gusta como quedó, vuelve a como estaba con un clic."],
-		accion = { texto = L["Volver como estaban"], alClic = function() Rs.Restaurar(i, { sinMigrar = true }) end } })
+		accion = { texto = L["Volver como estaban"], alClic = function() Rs.Restaurar(r, { sinMigrar = true }) end } })
 	return true
 end
 A.On("ALFA_MIGRADO", function(r, corridas) Rs.AlMigrar(r, corridas) end)

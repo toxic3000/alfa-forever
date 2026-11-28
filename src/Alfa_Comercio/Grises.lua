@@ -112,17 +112,27 @@ function Gr.Reparacion()
 	return c
 end
 
+-- 1.4.4: si abriste con Mayús (el motor se salta la venta y la reparación),
+-- se anota al abrir: el aviso sale 1 s después y para entonces ya la soltaste.
+local conMayus = false
+local function mayusAhora()
+	local Q = A and A.QoL
+	return Q and type(Q.Shift) == "function" and Q.Shift() and true or false
+end
+local function saltado() return conMayus or mayusAhora() end
+Gr.AbrioConMayus = function() return conMayus end
+
 -- Lo que el motor ya hace solo al abrir (y no hay que ofrecer).
 local function motorVende()
 	local Q = A and A.QoL
 	if not (Q and type(Q.On) == "function") then return false end
-	if Q.Shift and Q.Shift() then return false end
+	if saltado() then return false end
 	return Q.On("sellJunk") and true or false
 end
 local function motorRepara()
 	local Q = A and A.QoL
 	if not (Q and type(Q.On) == "function") then return false end
-	if Q.Shift and Q.Shift() then return false end
+	if saltado() then return false end
 	return Q.On("autoRepair") and true or false
 end
 
@@ -233,6 +243,7 @@ function Gr.Ofrecer()
 end
 
 A.RegisterEvent("MERCHANT_SHOW", function()
+	conMayus = mayusAhora()
 	-- Después de lo que hace solo el motor (vende 6 ranuras cada 0,2 s).
 	N.Una("comercio.grisesOfrecer", 1, function() if abierto() then Gr.Ofrecer() end end)
 end)

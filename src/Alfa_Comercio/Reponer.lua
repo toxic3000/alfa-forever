@@ -323,7 +323,11 @@ end
 Rp.Enganchar = engancharCompra
 
 A.RegisterEvent("MERCHANT_SHOW", function()
-	visita = visita + 1
+	-- 1.4.4: la visita lleva la hora (time()), no un contador que vuelve a 0
+	-- en cada sesión: así «última» sirve para olvidar lo menos reciente
+	-- (Precios.lua) y la 1.ª visita de hoy no se confunde con la de ayer.
+	local ahora = type(time) == "function" and tonumber(time()) or 0
+	visita = math.max(visita + 1, ahora)
 	gastado = 0
 	engancharCompra()
 	-- Después de que Precios.lua lee los precios (0,3 s).

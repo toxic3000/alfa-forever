@@ -195,7 +195,7 @@ local function alPedir(clave, remitente, nivel)
 	if nivel + Me.DIF > miNivel() or datos().aprendices[clave] then return false end
 	local antes = piden[clave]
 	if antes and U.Ahora() - antes.at < CADA_PIDE then return false end
-	U.Podar(piden, BUSCAR)
+	U.Podar(piden, BUSCAR, U.Ahora(), "at") -- (1.4.4: por su hora, no se borra a los demás)
 	piden[clave] = { nombre = U.Mostrar(remitente), destino = remitente, nivel = nivel, at = U.Ahora() }
 	cambio()
 	if nAprendices() < MAX_APRENDICES then

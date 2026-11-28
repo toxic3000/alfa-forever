@@ -8,8 +8,9 @@
 --     todos). Una vez por jefe y por entrada. Sin Lya (o con lya apagada),
 --     nada: no es un aviso más.
 --   * 48. Si tanqueas o diriges el grupo, un aviso chico con dos botones
---     seguros: «Calavera» y «Cruz» (macro /tm 8 y /tm 7: marcan a tu
---     objetivo). SetRaidTarget es restringida (RaidMarkersDocumentation,
+--     seguros: «Calavera» y «Cruz» (acción segura raidtarget con
+--     action = "set": marcan a tu objetivo; 1.4.4: /tm era un interruptor
+--     y le quitaba la marca si ya la tenía). SetRaidTarget es restringida (RaidMarkersDocumentation,
 --     HasRestrictions): Alfa nunca marca solo, el clic es tuyo y lo hace el
 --     juego, como Manada/Raro.lua. Apuntas a cada enemigo y lo marcas.
 -- Nada en combate (ni se arma ni se dice); el jefe sale de los datos de la
@@ -103,6 +104,10 @@ function Aj.TeToca()
 end
 
 function Aj.Macro(marca) return "/tm " .. tostring(marca) end
+-- 1.4.4: «/tm 8» quita la calavera si tu objetivo ya la tiene (es un
+-- interruptor). La acción segura raidtarget con action = "set" solo la pone
+-- (SecureTemplates.lua, SECURE_ACTIONS.raidtarget).
+function Aj.Seguro(marca) return { type = "raidtarget", unit = "target", marker = marca, action = "set" } end
 
 function Aj.Marcas(key, jefe)
 	if N.Get(ID, "marcasJefe") == false or enCombate() or type(jefe) ~= "table" then return false end
@@ -115,8 +120,8 @@ function Aj.Marcas(key, jefe)
 		titulo = format(L["Marcas para %s"], type(jefe.nombre) == "string" and jefe.nombre or L["el jefe"]),
 		texto = L["Apunta a cada enemigo y márcalo: la calavera cae primero, la cruz después."],
 		acciones = {
-			{ texto = L["Calavera"], seguro = { type = "macro", macrotext = Aj.Macro(Aj.CALAVERA) }, alClic = como },
-			{ texto = L["Cruz"], seguro = { type = "macro", macrotext = Aj.Macro(Aj.CRUZ) }, alClic = como },
+			{ texto = L["Calavera"], seguro = Aj.Seguro(Aj.CALAVERA), alClic = como },
+			{ texto = L["Cruz"], seguro = Aj.Seguro(Aj.CRUZ), alClic = como },
 		} })
 	return true
 end

@@ -337,7 +337,17 @@ local function podarResto(d, ahora, limite)
 		local ids = {}
 		for id in pairs(vistos) do ids[#ids + 1] = id end
 		if #ids > VISTOS_TOPE then
-			table.sort(ids, function(a, b) return (tonumber(a) or 0) < (tonumber(b) or 0) end)
+			-- 1.4.4: se van los vistos hace más tiempo ({visitas, ultima}), no
+			-- los de id más bajo (los materiales básicos, que más se compran).
+			local function ultima(id)
+				local v = vistos[id]
+				return type(v) == "table" and tonumber(v[2]) or 0
+			end
+			table.sort(ids, function(a, b)
+				local ua, ub = ultima(a), ultima(b)
+				if ua ~= ub then return ua < ub end
+				return (tonumber(a) or 0) < (tonumber(b) or 0)
+			end)
 			for i = 1, #ids - VISTOS_TOPE do vistos[ids[i]] = nil quitados = quitados + 1 end
 		end
 	end
@@ -356,15 +366,31 @@ function M.Podar(ahora, enTarea)
 		vuelta = vuelta + 1
 		if enTarea and vuelta % 200 == 0 then M.Ceder() end
 	end
-	for clave, r in pairs(d.reinos) do
-		if type(r) ~= "table" then
+	-- 1.4.4: las claves se toman antes de recorrer. La poda cede el cuadro
+	-- (M.Ceder) y mientras tanto la subasta anota precios nuevos (M.Anotar):
+	-- seguir un pairs() con claves nuevas daba «invalid key to 'next'».
+	local function claves(t)
+		local lista = {}
+		if type(t) == "table" then
+			for k in pairs(t) do lista[#lista + 1] = k end
+		end
+		return lista
+	end
+	for _, clave in ipairs(claves(d.reinos)) do
+		local r = d.reinos[clave]
+		if r == nil then
+			-- se fue mientras cedía
+		elseif type(r) ~= "table" then
 			d.reinos[clave] = nil
 		else
 			local quedan = 0
 			local vivos = {}
-			for id, e in pairs(type(r.p) == "table" and r.p or {}) do
+			for _, id in ipairs(claves(r.p)) do
+				local e = type(r.p) == "table" and r.p[id] or nil
 				local fecha = type(e) == "table" and tonumber(e[2]) or nil
-				if not fecha or fecha < limite then
+				if e == nil then
+					-- ya no está (se borró mientras cedía)
+				elseif not fecha or fecha < limite then
 					r.p[id] = nil
 					if type(r.h) == "table" then r.h[id] = nil end
 					quitados = quitados + 1
@@ -375,7 +401,8 @@ function M.Podar(ahora, enTarea)
 				ceder()
 			end
 			if type(r.h) == "table" then
-				for id, s in pairs(r.h) do
+				for _, id in ipairs(claves(r.h)) do
+					local s = r.h[id]
 					local nueva = type(r.p) == "table" and r.p[id] ~= nil and historiaReciente(s, desdeDia) or nil
 					if nueva ~= s then r.h[id] = nueva end
 					ceder()

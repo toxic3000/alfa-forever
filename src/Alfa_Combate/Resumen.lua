@@ -482,6 +482,8 @@ function Rs.Termina()
 	local jefe = Rs.jefeAhora
 	Rs.jefeAhora = nil
 	if not inicio then return end
+	-- 1.4.4: el encuentro terminó antes de esta pelea, o es de hace mucho: no es contra él.
+	if jefe and ((jefe.fin and jefe.fin < inicio) or (jefe.t and GetTime() - jefe.t > Rs.JEFE_CADUCA)) then jefe = nil end
 	local dur = GetTime() - inicio
 	inicio = nil
 	-- 1.3.8: con el resumen apagado (de fábrica) la pelea se guarda igual, sin
@@ -618,7 +620,18 @@ A.RegisterEvent("ENCOUNTER_START", function(_, encId, nombre)
 	local id = tonumber(M.Legible(encId))
 	if not id then return end
 	local n = M.Legible(nombre)
-	Rs.jefeAhora = { id = id, nombre = type(n) == "string" and n ~= "" and n or nil }
+	Rs.jefeAhora = { id = id, nombre = type(n) == "string" and n ~= "" and n or nil, t = GetTime() }
+end)
+
+-- 1.4.4: el encuentro empezó sin que pelearas (muerto, lejos): al terminar se
+-- olvida, para que tu siguiente pelea normal no cuente como «ante este jefe».
+-- Si sigues peleando, se queda hasta que salgas de combate (Rs.Termina).
+Rs.JEFE_CADUCA = 20 * 60
+A.RegisterEvent("ENCOUNTER_END", function()
+	local j = Rs.jefeAhora
+	if not j then return end
+	j.fin = GetTime()
+	if not inicio and not M.EnCombate() then Rs.jefeAhora = nil end
 end)
 
 -- r: la pelea leída (Rs.Leer); jefe = { id, nombre } -> r.contraJefe (fracción) | r.jefeMejor

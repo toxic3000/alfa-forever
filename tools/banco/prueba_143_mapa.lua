@@ -48,9 +48,16 @@ IsInInstance = function() return true, "party" end
 C_EncounterJournal = C_EncounterJournal or {}
 C_EncounterJournal.GetEncountersOnMap = function(mapa)
   if mapa ~= 9101 then return {} end
-  return { { encounterID = 103, mapX = 0.80, mapY = 0.20 }, { encounterID = 101, mapX = 0.20, mapY = 0.80 }, { encounterID = 102, mapX = 0.50, mapY = 0.50 } }
+  -- 1.4.4 (revisión): como en el juego, el número del diario (901..903) NO es el del
+  -- encuentro (101..103, el de ENCOUNTER_START y de los jefes de Alfa): ese va 7.º en EJ_GetEncounterInfo.
+  return { { encounterID = 903, mapX = 0.80, mapY = 0.20 }, { encounterID = 901, mapX = 0.20, mapY = 0.80 }, { encounterID = 902, mapX = 0.50, mapY = 0.50 } }
 end
-EJ_GetEncounterInfo = function(id) return ({ [101] = "Garra Vieja", [102] = "La Sombra del Pozo", [103] = "Rey de los Huesos" })[id] end
+-- Los nombres del diario no son idénticos a los de Alfa (el emparejamiento va por número).
+EJ_GetEncounterInfo = function(id)
+  local n = ({ [901] = "Garra Vieja, la Feroz", [902] = "Sombra del Pozo", [903] = "El Rey de los Huesos" })[id]
+  if not n then return nil end
+  return n, "", id, 0, "", 0, id - 800, 9101
+end
 local sala = "La Entrada"
 GetSubZoneText = function() return sala end
 local cara = nil
@@ -181,6 +188,27 @@ PASO("se apaga desde Ajustes", function()
   Bj.Pintar()
   REVISA(not Bj.Placa():IsShown(), "con la brújula apagada sigue a la vista")
   N.Set(D.ID, "brujula", true)
+end)
+
+PASO("1.4.4: en otro piso no se inventa por dónde vas", function()
+  if not Bj then return end
+  local d = Bj.Donde({ ver = 9102, mapa = 9101 }, { { x = 0.2, y = 0.2, vencido = true }, { x = 0.6, y = 0.6, siguiente = true } })
+  REVISA(d == nil, "en un piso donde no estás sale «vas por aquí»")
+end)
+
+PASO("1.4.4: Alt + tu tecla del mapa no pisa lo que ya tengas ahí", function()
+  if not Bj then return end
+  local puestas = {}
+  GetBindingKey = function(cmd) if cmd == "TOGGLEWORLDMAP" then return "M" end return nil end
+  GetBindingAction = function(tecla) if tecla == "ALT-M" then return "MACRO MiMacro" end return "" end
+  SetOverrideBindingClick = function(_, _, tecla, boton) puestas[tecla] = boton end
+  SetOverrideBinding = function(_, _, tecla, cmd) puestas[tecla] = cmd end
+  ClearOverrideBindings = function() puestas = {} end
+  IsInInstance = function() return true, "party" end
+  Bj.Teclas()
+  REVISA(puestas["M"] == "AlfaMazmorraMapaTecla", "la M no abre el mapa de Alfa")
+  REVISA(puestas["ALT-M"] == nil, "Alt+M pisó la macro del jugador")
+  GetBindingAction = nil
 end)
 
 PASO("el ratón sigue siendo del jugador", function()

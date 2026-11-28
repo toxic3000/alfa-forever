@@ -132,6 +132,13 @@ A.RegisterEvent("CHAT_MSG_LOOT", function(_, texto)
 end)
 
 -- Lo de la vuelta antes de que el cronómetro la cierre (Cr.Fin la borra).
+-- 1.4.4: al vencer al jefe final, Datos.lua cierra la vuelta (Cr.Fin) ANTES de
+-- que Intentos.lua cuente ese jefe; la vuelta recién cerrada se recuerda un
+-- rato (Rs.CERRADA s) para que «al intento N» del jefe final llegue a la
+-- tarjeta y al historial (comparten la tabla jefes).
+Rs.CERRADA = 120
+local cerrada -- { key, vuelta, t }
+local function reloj() return GetTime and GetTime() or 0 end
 local Cr = M.Crono
 if Cr and Cr.Fin then
 	local fin = Cr.Fin
@@ -139,12 +146,14 @@ if Cr and Cr.Fin then
 		local v = vuelta()
 		local copia
 		if v and v.key == key then
+			v.jefes = type(v.jefes) == "table" and v.jefes or {}
 			copia = { dano0 = v.dano0, cura0 = v.cura0, botin = v.botin, objetos = v.objetos,
 				muertes = v.muertes, wipes = v.wipes, jefes = v.jefes }
 		end
 		local r = fin(key)
 		if type(r) == "table" then
 			r.vuelta = copia
+			if copia then cerrada = { key = key, vuelta = copia, t = reloj() } end
 			-- 1.4.3 (50): tu historial de esta mazmorra.
 			pcall(Rs.Guardar, key, r)
 		end
@@ -162,12 +171,25 @@ if Iv and Iv.Fin then
 	Iv.Fin = function(...)
 		local r = finJefe(...)
 		local v = vuelta()
-		if type(r) == "table" and v and v.key == r.key then
+		local tarde = false
+		if type(r) == "table" and not (v and v.key == r.key) and cerrada and cerrada.key == r.key
+			and reloj() - cerrada.t < Rs.CERRADA then
+			v, tarde = cerrada.vuelta, true
+		end
+		if type(r) == "table" and v and v.key ~= nil and v.key ~= r.key then v = nil end
+		if type(r) == "table" and v then
 			if r.gano then
 				v.jefes = type(v.jefes) == "table" and v.jefes or {}
 				if #v.jefes < 12 then v.jefes[#v.jefes + 1] = { nombre = r.nombre, intento = r.intento or 1 } end
 			else
 				v.wipes = (v.wipes or 0) + 1
+			end
+			-- La tarjeta ya salió con la vuelta cerrada: se pinta otra vez con el jefe final.
+			if tarde then
+				cerrada = nil
+				local m = Rs.Marco and Rs.Marco()
+				local a = m and m:IsShown() and m.alfaArgs
+				if a and a[1] == r.key and Rs.Pintar then pcall(Rs.Pintar, a[1], a[2], a[3], a[4]) end
 			end
 		end
 		return r
@@ -227,7 +249,7 @@ end
 ---------------------------------------------------------------------------
 -- 1.4.3 (50): tu historial por mazmorra (por personaje): cuántas veces, tu
 -- mejor tiempo (Cronometro.lua) y el botín que te tocó en sus vueltas.
---   N.DatosPersonaje("mazmorras").vueltas[key] = { objetos, botin = { id, ... }, ultimas = { { t, seg, muertes, objetos } } }
+--   N.DatosPersonaje("mazmorras").vueltas[key] = { objetos, botin = { id, ... }, ultimas = { { t, seg, muertes, objetos, jefes = { { nombre, intento } } } } }
 --   Rs.Historial(key) -> { veces, mejor, ultima, objetos, botin, ultimas } | nil
 ---------------------------------------------------------------------------
 Rs.ULTIMAS, Rs.BOTIN_HIST = 5, 12
@@ -252,7 +274,8 @@ function Rs.Guardar(key, crono)
 		end
 	end
 	h.ultimas = type(h.ultimas) == "table" and h.ultimas or {}
-	table.insert(h.ultimas, 1, { t = D.Ahora and D.Ahora() or (time and time()) or 0, seg = crono.seg, muertes = v.muertes, objetos = v.objetos })
+	table.insert(h.ultimas, 1, { t = D.Ahora and D.Ahora() or (time and time()) or 0, seg = crono.seg, muertes = v.muertes, objetos = v.objetos,
+		jefes = type(v.jefes) == "table" and v.jefes or nil })
 	while #h.ultimas > Rs.ULTIMAS do table.remove(h.ultimas) end
 end
 
@@ -370,6 +393,7 @@ end
 -- crono = lo de Cr.Fin ({ seg, record, antes, primera, vuelta }); accion = { texto, alClic }.
 local function pintar(key, crono, veces, accion)
 	if not t then construir() end
+	t.alfaArgs = { key, crono, veces, accion }
 	local papel = M.EnVivo and M.EnVivo.Papel and M.EnVivo.Papel() or "dano"
 	t.Lobo:SetTexture(K.Lobo("aullando"))
 	t.Lobo:SetVertexColor(K.Color("acento"))
