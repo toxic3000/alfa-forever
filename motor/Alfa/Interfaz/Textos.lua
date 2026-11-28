@@ -319,3 +319,13 @@ M.EN = {
 	-- 1.4.0 (revisión): una guía de otro tramo pedida en combate (Core/Guides.lua, parche)
 	["Los pasos de esta guía se leen al salir de combate."] = "This guide's steps are read in once you leave combat.",
 }
+
+-- 1.4.3 (86): la búsqueda de Alfa encuentra comandos y atajos (UI/Options.lua)
+M.EN["Comandos"] = "Commands"
+M.EN["Atajos de teclado"] = "Key bindings"
+M.EN["Sin tecla"] = "No key"
+M.EN["Dejarlo escrito en tu chat: pulsa Enter para usarlo"] = "Leave it typed in your chat: press Enter to use it"
+M.EN["Abrir tus atajos para cambiarla"] = "Open your key bindings to change it"
+
+-- 1.4.3 (UX-A6): el clic derecho de la lista de pasos (UI/StepList.lua)
+M.EN["Clic derecho: empezar desde este paso o restablecer la guía"] = "Right-click: start from this step or reset the guide"

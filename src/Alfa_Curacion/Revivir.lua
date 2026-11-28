@@ -19,7 +19,7 @@
 -- Ajuste curacion.revivir (sí).
 --
 --   Rv.Hechizo() -> id, nombre | nil   Rv.Caidos() -> { { unidad, nombre, fantasma } }
---   Rv.Revisar() -> true si avisó   Rv.Macro(unidad, hechizo) -> texto
+--   Rv.Revisar() -> true si avisó (1.4.3: sin botón para quien soltó su espíritu)   Rv.Macro(unidad, hechizo) -> texto
 
 local _, M = ...
 local N = AlfaNucleo
@@ -117,10 +117,16 @@ function Rv.Revisar()
 	if not id then return false end
 	local caidos = Rv.Caidos()
 	if #caidos == 0 then return false end
-	local acciones = {}
-	for i = 1, math.min(Rv.BOTONES, #caidos) do
-		local c = caidos[i]
-		acciones[i] = { texto = format(L["Revivir a %s"], nombreDe(c)), seguro = { type = "macro", macrotext = Rv.Macro(c.unidad, hechizo) } }
+	-- 1.4.3 (6): quien ya soltó su espíritu no tiene botón (la macro no le
+	-- llega: hay que lanzar sobre su cuerpo). Si el juego lo da secreto, no se
+	-- sabe: el botón sale (si no le llega, el juego no hace nada).
+	local acciones, fantasmas = {}, {}
+	for _, c in ipairs(caidos) do
+		if c.fantasma then
+			fantasmas[#fantasmas + 1] = nombreDe(c)
+		elseif #acciones < Rv.BOTONES then
+			acciones[#acciones + 1] = { texto = format(L["Revivir a %s"], nombreDe(c)), seguro = { type = "macro", macrotext = Rv.Macro(c.unidad, hechizo) } }
+		end
 	end
 	local nombres = {}
 	for i, c in ipairs(caidos) do
@@ -131,10 +137,16 @@ function Rv.Revisar()
 	if #caidos > 4 then lista = lista .. " " .. format(L["y %d más"], #caidos - 4) end
 	local titulo = #caidos == 1 and format(L["%s quedó caído"], nombreDe(caidos[1])) or format(L["Faltan por revivir: %d"], #caidos)
 	local texto = #caidos == 1 and format(L["Tu %s lo levanta."], hechizo) or format(L["%s. Tu %s los levanta."], lista, hechizo)
+	if #fantasmas > 0 then
+		local quien = table.concat(fantasmas, ", ", 1, math.min(3, #fantasmas))
+		local nota = #fantasmas == 1 and format(L["%s soltó su espíritu: que vuelva a su cuerpo y lo levantas ahí."], quien)
+			or format(L["%s soltaron su espíritu: que vuelvan a su cuerpo y los levantas ahí."], quien)
+		texto = #acciones == 0 and nota or (texto .. " " .. nota)
+	end
 	if clave == "renacer" then texto = texto .. " " .. L["Renacer tiene una recarga larga: guárdalo para quien más falta hace."] end
 	avisado = true
 	K.Aviso({ id = "curacion.revivir", titulo = titulo, texto = texto, icono = "ic-curacion", tono = "aviso",
-		duracion = 20, acciones = acciones, prioridad = 2, agrupar = false })
+		duracion = 20, acciones = #acciones > 0 and acciones or nil, prioridad = 2, agrupar = false })
 	return true
 end
 

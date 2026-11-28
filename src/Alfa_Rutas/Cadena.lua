@@ -196,8 +196,11 @@ function Ca.Abrir(qid)
 	local lista = #d.lista > 1 and d.lista or {}
 	local hechas = 0
 	for _, x in ipairs(d.lista) do if x.estado == "hecha" then hechas = hechas + 1 end end
-	ventana:Llenar(lista, M.TituloMision(qid),
-		#lista > 0 and (M.Plural(#lista, L["%d misión"], L["%d misiones"]) .. ", " .. M.Plural(hechas, L["%d hecha"], L["%d hechas"])) or nil,
+	-- 1.4.3 (39): y cuántas te faltan para terminarla.
+	local faltan = #d.lista - hechas
+	local sub = #lista > 0 and (M.Plural(#lista, L["%d misión"], L["%d misiones"]) .. ", " .. M.Plural(hechas, L["%d hecha"], L["%d hechas"])) or nil
+	if sub and faltan > 0 then sub = sub .. " \194\183 " .. M.Plural(faltan, L["falta %d"], L["faltan %d"]) end
+	ventana:Llenar(lista, M.TituloMision(qid), sub,
 		#lista > 0 and (Ca.TextoPremio(d) .. Ca.PorQueNo(d)) or "")
 	return true
 end
@@ -217,3 +220,75 @@ function Ca.PorQueNo(d)
 	end
 	return ""
 end
+
+---------------------------------------------------------------------------
+-- 1.4.3 (39): cuántas faltan para terminar la cadena y qué da al final.
+-- «Cadena: te faltan 3 para terminarla · al final: Espada de X». En el menú
+-- de una misión del registro (Contrato.lua), en la ventana de la cadena y,
+-- al entregar una misión de una cadena de 3 o más, un aviso corto (ajuste
+-- rutas.cadenaFalta). Solo con el Codex ya cargado: aquí nunca se carga.
+--   Ca.Faltan(d) -> faltan, total, hechas     (d de Ca.De; la que llevas cuenta como que falta)
+--   Ca.LineaFaltan(qid) -> texto | nil
+---------------------------------------------------------------------------
+A.RegisterDefaults(M.ID, { cadenaFalta = true })
+local N = M.N
+
+local MIN_AVISO = 3 -- misiones en la cadena para avisar al entregar
+
+function Ca.Faltan(d)
+	if not (d and d.lista) then return 0, 0, 0 end
+	local faltan, hechas = 0, 0
+	for _, x in ipairs(d.lista) do
+		if x.estado == "hecha" then hechas = hechas + 1 else faltan = faltan + 1 end
+	end
+	return faltan, #d.lista, hechas
+end
+
+-- Lo que da el final, corto (el primer objeto, o la experiencia).
+local function premioCorto(d)
+	local it = d and d.premio and d.premio[1]
+	if it then
+		local n = M.NombreObjeto(it)
+		if #d.premio > 1 then return format(L["%s y %d más"], n, #d.premio - 1) end
+		return n
+	end
+	if d and d.xp then return format(L["%s de experiencia"], M.Miles(d.xp)) end
+	return nil
+end
+
+function Ca.LineaFaltan(qid, d)
+	if A.Get(M.ID .. ".cadenaCompleta") == false or enCombate() or not codexListo() then return nil end
+	d = d or Ca.De(qid)
+	if not (d and #d.lista > 1) then return nil end
+	local faltan = Ca.Faltan(d)
+	if faltan <= 0 then return nil end
+	local base = faltan == 1 and L["Cadena: esta es la última"] or format(L["Cadena: te faltan %d para terminarla"], faltan)
+	local p = premioCorto(d)
+	if p then return base .. " \194\183 " .. format(L["al final: %s"], p) end
+	return base
+end
+
+-- Al entregar una de la cadena: cuántas siguen y el premio del final.
+function Ca.AlEntregar(qid)
+	if A.Get(M.ID .. ".cadenaFalta") == false then return false end
+	if enCombate() or not codexListo() then return false end
+	local d = Ca.De(qid)
+	if not (d and #d.lista >= MIN_AVISO) then return false end
+	local faltan, total = Ca.Faltan(d)
+	-- La entregada puede seguir como «llevas» un momento: no cuenta.
+	for _, x in ipairs(d.lista) do if x.qid == tonumber(qid) and x.estado ~= "hecha" then faltan = faltan - 1 end end
+	if faltan <= 0 then return false end
+	local p = premioCorto(d)
+	local texto = faltan == 1 and format(L["Te falta la última de %d para terminar la cadena."], total)
+		or format(L["Te faltan %d de %d para terminar la cadena."], faltan, total)
+	if p then texto = texto .. " " .. format(L["Al final: %s."], p) end
+	M.Aviso(L["Sigue la cadena"], texto, { icono = "ic-ruta", prioridad = 4, caduca = 60,
+		acciones = { { texto = L["Ver la cadena"], alClic = function() Ca.Abrir(qid) end } } })
+	return true
+end
+
+A.RegisterEvent("QUEST_TURNED_IN", function(_, qid)
+	qid = N.LeerNumero(qid)
+	if not qid then return end
+	if A.After then A.After(0.5, function() Ca.AlEntregar(qid) end) else Ca.AlEntregar(qid) end
+end)

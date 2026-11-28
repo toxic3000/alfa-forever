@@ -149,9 +149,13 @@ function Lg.Premios()
 		end
 	end
 	if #out == 0 then
-		for item, pts in pairs(M.Col.LEGADO) do out[#out + 1] = { puntos = pts, item = item } end
+		for item in pairs(M.Col.LEGADO) do out[#out + 1] = { item = item } end -- 1.4.3: los puntos, solo del juego
 	end
-	table.sort(out, function(a, b) if a.puntos ~= b.puntos then return a.puntos < b.puntos end return (a.item or 0) < (b.item or 0) end)
+	table.sort(out, function(a, b)
+		local pa, pb = a.puntos or 0, b.puntos or 0
+		if pa ~= pb then return pa < pb end
+		return (a.item or 0) < (b.item or 0)
+	end)
 	return out
 end
 
@@ -220,8 +224,8 @@ local PARRAFOS = {
 	} },
 	{ titulo = L["Qué está confirmado"], textos = {
 		L["Confirmado por Blizzard (su noticia del sistema de Legado de WoW Forever): los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo."],
-		L["Solo en warcraft.wiki.gg e Icy Veins: cuántos puntos pide cada premio (15, 25, 40 y 55). Ninguna fuente publica cuánto cuesta cada rango de los árboles: míralo en la ventana del Legado."],
-		L["Fuentes: Blizzard (news.blizzard.com), warcraft.wiki.gg (Legacy System), Icy Veins y Method. Lo que ves arriba con tus números sale del juego."],
+		L["Cuántos puntos pide cada premio y cada rango de los árboles lo dice el juego: míralo en la ventana del Legado."],
+		L["Fuente: Blizzard (su noticia del sistema de Legado). Lo que ves arriba con tus números sale del juego."],
 	} },
 }
 
@@ -295,10 +299,15 @@ M.FICHAS_GUIA.legado = function()
 		local fl
 		if pr.item then fl = F.FilaObjeto(pr.item) else fl = { icono = { ic = "ic-nivel", tono = "oro" }, titulo = pr.nombre or "?" } end
 		if pr.nombre and not pr.item then fl.titulo = pr.nombre end
-		local listo = ganados and ganados >= pr.puntos
-		fl.texto = F.Unir(N.Plural(pr.puntos, L["con %d punto"], L["con %d puntos"]),
+		if pr.puntos then
+			local listo = ganados and ganados >= pr.puntos
+			fl.texto = F.Unir(N.Plural(pr.puntos, L["con %d punto"], L["con %d puntos"]),
  listo and L["ya lo ganaste"] or (ganados and format(L["te faltan %d"], pr.puntos - ganados) or nil))
-		fl.tenue = listo or nil
+			fl.tenue = listo or nil
+		else
+			-- 1.4.3: sin el dato del juego no se inventa cuántos puntos pide.
+			fl.texto = L["La ventana del Legado dice cuántos puntos pide."]
+		end
 		premios[#premios + 1] = fl
 	end
 	F.Seccion(f, "registro", L["El registro del Legado"], premios)

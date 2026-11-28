@@ -29,7 +29,7 @@ local CADA = 5    -- s
 Vc.CERCA = CERCA
 
 local function encendido() return N.Get("mundo", "vueloCerca") ~= false end
-local function num(v) return N.LeerNumero and N.LeerNumero(v) or tonumber(N.Leer(v)) end
+local function num(v) return N.LeerNumero(v) end -- 1.4.3: nunca tonumber(N.Leer(v)): con un secreto daba tonumber(nil)
 
 local function ocupado()
 	if InCombatLockdown and InCombatLockdown() then return true end

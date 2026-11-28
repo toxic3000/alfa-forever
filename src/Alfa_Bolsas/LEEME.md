@@ -98,3 +98,11 @@ Forever (tipo de juego "Camelot" en el código de Blizzard) vende **casillas de 
   - **Nada de Alfa lo toca:** `Alfa.QoL.Marks.Protected` dice «protegido» (venta sola de lo gris, chatarra marcada, borrar para hacer espacio del motor); la sugerencia de qué vender, «Separar», «Marcar para vender», «Acomodar» y «Mandar a tu alt» se lo saltan.
   - **Avisos:** al ponerlo en el comercio, una carta, la subasta (Comercio `Vender.lua` llama `AlfaBolsas.AvisarCandado`) o al desencantarlo.
   - Ajustes `candado`, `candadoAuto` (épico y legendario, misión, piedra de hogar, conjuntos) y `candadoCuenta`. Prueba: `tools/banco/prueba_138_candado.lua`.
+
+## 1.4.3
+
+- **Comprar casillas del banco (bug de Toxic: «se solapan las pestañas y no puedes comprarla»).** `Reemplazo.lua`: «Comprar» deja el banco del juego al frente: `R.SoltarBanco()` lo devuelve a su padre, `V.OcultarBanco()` esconde la ventana de banco de Alfa sin cerrar la visita y `V.ApartarDe(BankFrame)` aparta las de Alfa que le caen encima (`V.Recolocar` al cerrar). «Banco del juego» (botón en la franja del banco de Alfa) y `/alfa banco juego` (`R.PedirJuego`) dejan la siguiente visita con BankFrame sin ningún toque de Alfa (`D.Actual().bancoJuego`, se gasta con esa visita o al comprar). `ADDON_ACTION_BLOCKED` con `PurchaseBankTab` lo pide solo y lo explica; `BANK_TABS_CHANGED` avisa «¡Casilla comprada!». Prueba: `tools/banco/prueba_143_bolsas.lua`.
+- **Por uso (`Uso.lua`):** la cuarta vista: para misión, para oficio, para equipar, para usar, para vender y lo demás.
+- **El banco de todos:** el filtro «Dónde» en «Buscar en todos tus personajes» (`Bt.Buscar(texto, { donde })`) y `/alfa banco <texto>`.
+- **Para Rutas:** `AlfaBolsas.EnBanco(id) -> cantidad, { [nombre] = cantidad }`.
+- **Poda (`D.Podar`):** olvida a los personajes que no entran hace más de un año (y, sobre 60, a los más viejos); nunca al actual.

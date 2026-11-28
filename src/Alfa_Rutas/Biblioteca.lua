@@ -395,6 +395,8 @@ local function construir()
 		est.buscar = t or ""
 		est.cuantas = PAGINA
 		B.Pintar()
+	end, alEnter = function(t) -- 1.4.3 (UX-B15): Enter abre la primera que encontró
+		if (t or "") ~= "" and ui.primera then B.Detalle(ui.primera) end
 	end })
 	ui.cats = K.Segmentos(ui.barra, { estilo = "pildoras", opciones = CATS, valor = est.cat, alCambiar = function(val)
 		est.cat = val
@@ -468,6 +470,7 @@ function B.Pintar()
 	end
 	local datosRej = {}
 	for i = 1, min(#lista, est.cuantas) do datosRej[i] = tarjeta(lista[i]) end
+	ui.primera = (lista[1] and lista[1].id) or (reco and reco.id) or nil
 	ui.rejilla:Llenar(datosRej)
 	ui.seccion:Set(reco and L["Más guías"] or nombreCat(est.cat), { cuenta = #lista })
 	K.Mostrar(ui.seccion, #lista > 0)
@@ -505,6 +508,7 @@ function B.Abrir(pedido)
 end
 
 function B.Visible() return v ~= nil and v:IsShown() end
+function B.Buscador() return ui.buscar end -- (1.4.3: para el banco)
 
 N.Reemplazar("SHOW_PICKER", function(p) B.Abrir(p) end, B.Visible)
 A.On("TABS_CHANGED", function() if B.Visible() then B.Pintar() end end)

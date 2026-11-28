@@ -430,6 +430,16 @@ function Rs.Ocultar()
 	A.Set("ui.shown", false)
 end
 
+-- 1.4.3 (UX-B11): la «×» del rastreador dice que la guía no se perdió y cómo
+-- volver a verla, con «Mostrarla» a un clic (solo desde tu clic, nunca solo).
+function Rs.OcultarConAviso()
+	Rs.Ocultar()
+	if not (K and K.Aviso) then return end
+	K.Aviso({ titulo = L["Guardé tu guía"], texto = L["Sigue donde la dejaste. Vuelve con /alfa guia o desde Hoy."],
+		icono = "ic-guia", duracion = 7, lya = false, clave = "rutas.ocultar",
+		accion = { texto = L["Mostrarla"], alClic = function() Rs.Mostrar() end } })
+end
+
 -- 1.3.7c: plegada, el rastreador deja la cabecera (con su barra de avance),
 -- el paso de ahora y la línea de la flecha; un clic en la cabecera la abre.
 -- Se recuerda entre sesiones.
@@ -1194,7 +1204,7 @@ local function construir()
 	end)
 	c.Icono = K.Icono(c, "ic-huella", 16, "acento")
 	c.Icono:SetPoint("LEFT", c, "LEFT", PAD, 0)
-	c.Cerrar = K.BotonIcono(c, "ic-cerrar", function() Rs.Ocultar() end, { tam = 22, icono = 10, ayuda = L["Ocultar la guía"] })
+	c.Cerrar = K.BotonIcono(c, "ic-cerrar", function() Rs.OcultarConAviso() end, { tam = 22, icono = 10, ayuda = L["Ocultar la guía"] })
 	c.Cerrar:SetPoint("RIGHT", c, "RIGHT", -8, 0)
 	c.Menu = K.BotonIcono(c, "ic-mas", function(self) menuGuia(self) end, { tam = 22, icono = 12, ayuda = L["Guías y planes"] })
 	c.Menu:SetPoint("RIGHT", c.Cerrar, "LEFT", -2, 0)

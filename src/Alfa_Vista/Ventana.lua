@@ -672,7 +672,9 @@ local function crear()
 			agregarGrupo(g)
 		end
 	end
-	V.Vacio = K.Vacio(V.Pila, { lobo = "vacio", titulo = L["Nada coincide"], texto = L["Prueba con otra palabra, como «pasto», «niebla» o «sombras»."] })
+	-- 1.4.3 (UX-A25): sin resultados, un botón para volver a verlo todo.
+	V.Vacio = K.Vacio(V.Pila, { lobo = "vacio", titulo = L["Nada coincide"], texto = L["Prueba con otra palabra, como «pasto», «niebla» o «sombras»."],
+		accion = { texto = L["Borrar la búsqueda"], icono = "ic-cerrar", alClic = function() V.Buscar:SetTexto("", true) V.filtro = "" V.Rehacer() end } })
 	V.Pila:Agregar(V.Vacio)
 
 	V.BotonCerrar = K.Boton(v, L["Cerrar"], function() v:Cerrar() end, { tipo = "fantasma" })

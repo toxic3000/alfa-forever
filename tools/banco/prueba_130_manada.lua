@@ -131,7 +131,8 @@ step("El tablón de la manada", function()
     salidos = {}
     check(Tb.Poner("m", "Minas de la Muerte, falta sanador"), "no puso tu anuncio")
     vaciarCola()
-    check(salio("^1b|m|23|%d+|Minas de la Muerte, falta sanador$", "GUILD"), "tu anuncio no salió por la hermandad (1b)")
+    -- (1.4.3: una mazmorra lleva al final a quién busca y los niveles: |<busca>|<min-max>)
+    check(salio("^1b|m|23|%d+|Minas de la Muerte, falta sanador|[tsd]*|%d+%-%d+$", "GUILD"), "tu anuncio no salió por la hermandad (1b)")
     check(select(2, Tb.Poner("q", "Otra")) == "espera", "dejó poner dos seguidos")
     -- Llegan los de la manada.
     llega("1b|f|30|60|Cobre en Loch Modan", "Ana Smith")

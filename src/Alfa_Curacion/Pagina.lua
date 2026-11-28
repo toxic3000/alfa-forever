@@ -390,17 +390,7 @@ local function nuevoRaton(padre)
 	end
 	b.Nota = K.Texto(b.Panel, "nota", "textoTenue")
 	b.Aviso = K.Texto(b.Panel, "nota", "aviso")
-	b.Copiar = K.Boton(b.Panel, L["Copiar mis atajos de Blizzard al mapa de Alfa"], function()
-		if M.EnCombate() then
-			N.Imprimir(L["Tus clics de Curación se aplican al salir de combate."])
-			return
-		end
-		local n = M.CopiarBlizzard()
-		if n > 0 then
-			N.Imprimir(N.Plural(n, L["Listo: copié %d atajo de Blizzard a tu mapa de Alfa."], L["Listo: copié %d atajos de Blizzard a tu mapa de Alfa."]))
-		end
-		M.Avisar()
-	end, { tipo = "secundario", tam = "chico" })
+	b.Copiar = K.Boton(b.Panel, L["Copiar mis atajos de Blizzard al mapa de Alfa"], function() M.CopiarYDecir() end, { tipo = "secundario", tam = "chico" })
 	b.Copiar:Hide()
 	function b:Llenar()
 		local mapa = M.Mapa()
@@ -735,6 +725,9 @@ local function grupos(ui, padre)
 		texto = L["Cuando alguien pregunta «¿Listos?»: tu comida, munición, equipo y espacio, y a quién le falta un hechizo de apoyo, con un botón para dar el tuyo. También con /alfa curacion listos."] })
 	muestran:Fila({ titulo = L["Faltan por revivir"], control = interruptor("revivir"),
 		texto = L["Si sabes revivir, al terminar una pelea en grupo: quién quedó caído, con un botón para revivir a cada uno. El clic es tuyo."] })
+	-- 1.4.3 (43, 44): no dependen de los marcos.
+	muestran:Fila({ titulo = L["Avisar si un curandero queda sin maná"], control = interruptor("manaAviso"), texto = L["Al terminar una pelea en grupo, si quien cura quedó bajo el 30 % de maná, un aviso para esperarlo antes de seguir."] })
+	muestran:Fila({ titulo = L["Recordar tu hechizo de apoyo"], control = interruptor("recordarApoyo"), texto = L["Antes de pelear, si a alguien del grupo le falta tu hechizo de apoyo, un aviso con un botón para dárselo. Nunca en combate."] })
 	return { clics, marcos, color, muestran }
 end
 
@@ -869,6 +862,9 @@ local CONTROLES = {
 		search = "ready check, missing buffs, food, ammo, repair, bag space, fortitude, mark of the wild, intellect" },
 	toggle("revivir", L["Faltan por revivir"], L["Si sabes revivir, al terminar una pelea en grupo: quién quedó caído, con un botón para revivir a cada uno. El clic es tuyo."],
 		"resurrect, rez, dead party members, revive, redemption, ancestral spirit"),
+	-- 1.4.3 (43, 44)
+	{ kind = "toggle", key = clave("manaAviso"), label = L["Avisar si un curandero queda sin maná"], help = L["Al terminar una pelea en grupo, si quien cura quedó bajo el 30 % de maná, un aviso para esperarlo antes de seguir."], search = "healer out of mana, oom, low mana" },
+	{ kind = "toggle", key = clave("recordarApoyo"), label = L["Recordar tu hechizo de apoyo"], help = L["Antes de pelear, si a alguien del grupo le falta tu hechizo de apoyo, un aviso con un botón para dárselo. Nunca en combate."], search = "missing buff reminder, fortitude, mark of the wild, intellect, rebuff" },
 }
 
 N.Modulo({
@@ -943,3 +939,22 @@ function M.Comando(resto)
 end
 
 A.RegisterCommand("curacion", M.Comando, L["abre Curación (también: asistente, prueba, prueba20, mover, listo, listos, blizzard, on, off, reiniciar)"])
+
+-- 1.4.3 (UX-B12): el botón «Copiar mis atajos de Blizzard» siempre contesta.
+function M.CopiarYDecir()
+	if M.EnCombate() then
+		N.Imprimir(L["Tus clics de Curación se aplican al salir de combate."])
+		return
+	end
+	local n, sin = M.CopiarBlizzard()
+	if n > 0 then
+		N.Imprimir(N.Plural(n, L["Listo: copié %d atajo de Blizzard a tu mapa de Alfa."], L["Listo: copié %d atajos de Blizzard a tu mapa de Alfa."]))
+	elseif (tonumber(sin) or 0) > 0 then
+		-- 1.4.3 (UX-B12): el botón siempre contesta, también cuando no copió nada.
+		N.Imprimir(N.Plural(sin, L["No copié nada: tu atajo de Blizzard es una macro o un hechizo que Alfa no puede poner en un clic."],
+			L["No copié nada: tus %d atajos de Blizzard son macros o hechizos que Alfa no puede poner en un clic."]))
+	else
+		N.Imprimir(L["No había nada nuevo que copiar: tu mapa de Alfa ya tiene tus atajos de Blizzard, o no tienes ninguno en «Clic para lanzar»."])
+	end
+	M.Avisar()
+end

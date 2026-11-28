@@ -91,6 +91,21 @@ La lista `I.LISTA` la lleva Toxic a mano, con permiso de cada persona: `["Nombre
 - Al entrar, sus avisos los guarda `K.Aviso` (la entrada en silencio del núcleo) y los cuenta Lya.
 - Prueba: `tools/banco/prueba_133_manada.lua`.
 
+## 1.4.3: la manada junta
+
+- **Un solo oído** para las líneas del sistema: `N.AlSistema(clave, fn)` (Núcleo, `Sistema.lua`); Vigilar, Red y Bienvenida ya no registran `CHAT_MSG_SYSTEM`. El molde de «se ha conectado» sale de `N.MoldeSistema("ERR_FRIEND_ONLINE_SS", archivo)`: si el texto no existe o cambió, la línea del juego tal cual y una nota en `/alfa errores`.
+- **Calma social** (`U.SocialEnPausa`, `N.SocialEnPausa`): en una banda o en combate con grupo / en instancia no corren la vuelta de La Jauría (`M.Cada`), `R.Tick` ni la cola de la Red (salvo la despedida `X`), ni «Quién se conecta». «Avisarme» guarda lo que llega y lo dice con calma (`Vi.DecirEsperando`).
+- **Citas:** «Cada semana» (`c.semanal`, vuelve sola en `caducar`), «Recuérdamela» (`Ci.Recordarme`), el recordatorio espera al fin de la pelea; `/alfa cita semanal mañana 21:30 Minas`.
+- **Tablón con papel y nivel** (`1b|…|<busca>|<min-max>`, `1b|s|<papel>|<nivel>`), `manada.papel` («» = según la clase, `Tb.MiPapel`), `Tb.TeSirve`.
+- **Encargos** (`Encargos.lua`, Red `1e|?` / `1e|s`, `manada.encargos`, `/alfa encargo`, `AlfaManada.QuienMeLoHace(objeto)`): lee las recetas que guardó Comercio (`N.Datos("comercio").recetas`), sin tocarlas.
+- **Hazañas** (`Hazanas.lua`, `manada.hazanas`): de lo que haces con la manada; NO son las insignias de personas de `Insignias.lua`.
+- **Mentor:** «Busco mentor» (`1a|q`, el único 1a por la hermandad; `R.Libres.a`), «Quiero ser mentor» (`manada.mentorAyudo`), respuesta `1a|v`; `/alfa mentor`.
+- **Ignorados de la manada** (`Ignorados.lua`, Red `1z|?` / `1z|l`, `manada.ignoradosCompartir` apagado, `/alfa ignorados`): solo nombres, solo pedidos, «Ignorar» es tu clic.
+- **Con quién cazaste:** nota y estrellas (`Cp.Nota`, `Cp.Estrellas`), aniversario de la primera caza (`N.Datos("manada").primeraCaza`, `Cp.DecirAniversarios`).
+- **Nadie se queda atrás** (`Rezagados.lua`, `manada.rezagados`).
+- **La manada esta semana** (`Semana.lua`, `/alfa semana`): diario de `1E` (r, j, v, n, m, c) y hazañas; `1E|j`, `1E|v`, `1E|c` nuevos.
+- Prueba: `tools/banco/prueba_143_manada.lua`.
+
 ## Para el clan: `Clan.lua`
 
 Nombre exacto de la hermandad (`hermandad`), lema, descripción, lo que ofrecen y **`oficiales`** (nombres completos de personaje, con apellido). `discord = nil` usa el enlace de Alfa. `donar = ""` es el enlace para donar de "Apoya a Alfa" (vacío: "Muy pronto").

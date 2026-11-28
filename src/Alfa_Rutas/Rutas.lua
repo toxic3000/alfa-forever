@@ -89,6 +89,8 @@ local function ayuda()
 	A.Print("  /alfa rutas nivel  \194\183  " .. L["salta a la parte de tu guía que va con tu nivel"])
 	A.Print("  /alfa rutas nuevas  \194\183  " .. L["las misiones que se abren con tu nivel"]) -- 1.4.2
 	A.Print("  /alfa mision  \194\183  " .. L["la flecha a tu misión más cerca"]) -- 1.4.2
+	A.Print("  /alfa rutas circuito  \194\183  " .. L["todas las misiones de la zona en un solo recorrido"]) -- 1.4.3
+	A.Print("  /alfa llevame ciudad  \194\183  " .. L["banco, subasta, maestros, buzón y posada de cada ciudad"]) -- 1.4.3
 end
 
 A.RegisterCommand("rutas", function(resto)
@@ -113,6 +115,8 @@ A.RegisterCommand("rutas", function(resto)
 		M.AlSubir.Abrir()
 	elseif sub == "cercana" or sub == "mision" then -- 1.4.2 (IrMision.lua)
 		M.IrMision.MasCerca()
+	elseif sub == "circuito" or sub == "zona" then -- 1.4.3 (31)
+		M.Circuito.Ahora()
 	elseif sub == "minivel" or sub == "nivel" then -- 1.4.0 (26)
 		if not M.MiNivel.Saltar() then N.Imprimir(L["Tu guía no va atrás de tu nivel."]) end
 	else

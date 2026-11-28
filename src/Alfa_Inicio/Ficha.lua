@@ -228,6 +228,8 @@ for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "SKILL_LINES_C
 	A.RegisterEvent(ev, anotarPronto)
 end
 A.RegisterEvent("PLAYER_LOGOUT", function() pcall(Fi.Anotar) end)
+-- 1.4.3 (UX-A13): el tiempo jugado llega después de abrir: la ficha se pone al día.
+A.On("INICIO_JUGADO", function() if Fi.Ventana and Fi.Ventana() and Fi.Ventana():IsShown() then pcall(Fi.Pintar) end end)
 
 ---------------------------------------------------------------------------
 -- La ventana
@@ -339,6 +341,12 @@ function Fi.LoQueSigue(d)
 		out[#out + 1] = { icono = "ic-bolsas", tono = "aviso", texto = format(L["Te quedan %d espacios en tus bolsas"], d.libres),
 			boton = L["Ver"], alClic = function() N.Abrir("bolsas") end }
 	end
+	-- 1.4.3 (74): tu montura, si ya va cerca (Montura.lua).
+	local Mt = M.Montura
+	local okM, em = pcall(function() return Mt and Mt.Estado() end)
+	if okM and type(em) == "table" and em.meta and Mt.Texto then
+		out[#out + 1] = { icono = "ic-huella", tono = em.listo and "exito" or nil, texto = Mt.Texto(em) }
+	end
 	for _, r in ipairs(d.recargas or {}) do
 		if r.listo == 0 then out[#out + 1] = { icono = "ic-reloj", texto = format(L["%s ya se puede usar"], r.nombre) } end
 	end
@@ -353,13 +361,26 @@ function Fi.LoQueSigue(d)
 	return out
 end
 
+-- 1.4.3 (UX-A11): «Tu personaje» o «Tus personajes»: la ficha abre en la que dejaste
+-- (también tras /reload). /alfa ficha todos o yo la eligen.
+function Fi.RecordarVista(x)
+	local ok, d = pcall(N.Datos, "inicio")
+	if ok and type(d) == "table" and (x == "yo" or x == "todos") then d.fichaVista = x end
+end
+function Fi.VistaRecordada()
+	local ok, d = pcall(N.Datos, "inicio")
+	local x = ok and type(d) == "table" and d.fichaVista
+	return (x == "yo" or x == "todos") and x or "yo"
+end
+
 local function armar()
+	if vista == "yo" then vista = Fi.VistaRecordada() end
 	v = K.Ventana({ nombre = "AlfaFicha", titulo = L["Tu ficha"], subtitulo = L["Tu personaje y la manada de tu cuenta"],
 		icono = "ic-personaje", ancho = 900, alto = 620, desplazar = true })
 	local c = v.Cuerpo
 	ui.vistas = K.Segmentos(c, { estilo = "pildoras", valor = vista,
 		opciones = { { valor = "yo", texto = L["Tu personaje"], icono = "ic-personaje" }, { valor = "todos", texto = L["Tus personajes"], icono = "ic-personajes" } },
-		alCambiar = function(x) vista = x Fi.Pintar() end })
+		alCambiar = function(x) vista = x Fi.RecordarVista(x) Fi.Pintar() end })
 	-- La escena: la noche de Alfa y tu personaje en 3D.
 	ui.escena = CreateFrame("Frame", nil, c)
 	ui.escena.caja = K.Caja(ui.escena, { fondo = "hundido", borde = "linea", corte = K.CORTE.panel })
@@ -409,6 +430,7 @@ local function armar()
 	ui.sigue = {}
 	-- «Tus personajes».
 	ui.total = K.Texto(c, "subtitulo", "texto")
+	ui.pistaTodos = K.Texto(c, "cuerpo", "textoTenue")
 	ui.filas = {}
 	-- El pie.
 	ui.foto = K.Boton(v, L["Tomar foto"], function() Fi.Foto() end, { tipo = "secundario", icono = "ic-grabar" })
@@ -489,13 +511,16 @@ local function pintarYo(x0, y0, ancho)
 		{ "ic-oro", L["Oro"], N.Dinero(d.oro, false) },
 		{ "ic-comodidades", L["Durabilidad"], d.durabilidad and format("%d %%", d.durabilidad) or "—", d.roto and "peligro" or (d.durabilidad and d.durabilidad < 35 and "aviso") or nil },
 		{ "ic-bolsas", L["Espacio en bolsas"], d.espacio and format(L["%d / %d libres"], d.libres, d.espacio) or "—", (d.libres and d.libres <= 4) and "aviso" or nil },
-		{ "ic-reloj", L["Tiempo jugado"], d.jugado and N.Duracion(d.jugado, true) or "—" },
+		-- 1.4.3 (UX-A13): como en Hoy («3 d 4 h») y, sin dato, cómo tenerlo.
+		{ "ic-reloj", L["Tiempo jugado"], d.jugado and ((M.Jugado and M.Jugado.Corto) and M.Jugado.Corto(d.jugado) or N.Duracion(d.jugado, true)) or "—", nil,
+			not d.jugado and L["Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy)."] or nil },
 	}
 	local porFila = w >= 4 * 150 + 3 * ESP.s and 4 or 2
 	local cw = floor((w - (porFila - 1) * ESP.s) / porFila)
 	for i, dd in ipairs(datos) do
 		local cf = ui.cifras[i]
 		cf:Set(dd[1], dd[2], dd[3], dd[4])
+		if dd[5] then K.ConInfo(cf, dd[2], dd[5]) elseif cf.alfaInfo then cf.alfaInfo[1], cf.alfaInfo[2] = nil, nil end
 		local col, fila = (i - 1) % porFila, floor((i - 1) / porFila)
 		cf:ClearAllPoints()
 		cf:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x + col * (cw + ESP.s), -(y + fila * (64 + ESP.s)))
@@ -604,6 +629,12 @@ local function pintarTodos(x, y, w)
 		y = y + 52 + ESP.xs
 	end
 	for i = #lista + 1, #ui.filas do ui.filas[i]:Hide() end
+	-- 1.4.3 (UX-A15): con uno solo, cómo se llena la lista.
+	if ui.pistaTodos then ui.pistaTodos:SetShown(#lista <= 1) end
+	if #lista <= 1 and ui.pistaTodos then
+		y = y + ESP.s
+		y = texto(ui.pistaTodos, L["Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios."], x, y, w, 3) + ESP.m
+	end
 	return y
 end
 
@@ -623,6 +654,7 @@ function Fi.Pintar()
 	for _, f in ipairs(ui.oficios) do f:SetShown(false) end
 	for _, f in ipairs(ui.sigue) do f:SetShown(false) end
 	ui.total:SetShown(not yo)
+	if ui.pistaTodos then ui.pistaTodos:SetShown(false) end
 	for _, f in ipairs(ui.filas) do f:SetShown(false) end
 	ui.foto:SetShown(yo)
 	if yo then y = pintarYo(x, y, ancho - x) else y = pintarTodos(x, y, ancho - x) end
@@ -631,15 +663,27 @@ end
 
 function Fi.Abrir(cual)
 	if not v then armar() end
-	if cual == "todos" or cual == "yo" then vista = cual end
+	if cual == "todos" or cual == "yo" then vista = cual Fi.RecordarVista(cual) end
 	v:Abrir()
 	Fi.Pintar()
+	-- 1.4.3 (72): Lya comenta tu ficha («ya casi tienes tu montura»), una vez por tema al día.
+	local Ly = rawget(_G, "AlfaLya")
+	if vista == "yo" and type(Ly) == "table" and type(Ly.ComentarFicha) == "function" and N.Una then
+		N.Una("inicio.ficha.lya", 1.2, function()
+			if v and v:IsShown() then
+				local ok, e = pcall(Ly.ComentarFicha, Fi.Datos())
+				if not ok and geterrorhandler then geterrorhandler()(e) end
+			end
+		end)
+	end
 	return v
 end
 
 -- «Tomar foto»: el juego sin interfaz un momento, la captura y todo de vuelta.
 function Fi.Foto()
-	if enCombate() or not Screenshot then return false end
+	-- 1.4.3 (UX-A12): en combate no se puede, y ahora lo dice (antes no pasaba nada).
+	if enCombate() then N.Imprimir(L["La foto se toma al salir de combate."]) return false end
+	if not Screenshot then return false end
 	-- Solo la ficha a la vista (Alt+Z del juego no esconde las ventanas de Alfa a medias).
 	local otros = {}
 	for _, w in ipairs(K.VENTANAS or {}) do
@@ -656,6 +700,7 @@ end
 
 A.RegisterCommand("ficha", function(resto)
 	resto = type(resto) == "string" and resto:lower() or ""
+	if resto:match("^%s*$") then Fi.Abrir() return end
 	Fi.Abrir((resto:find("todo") or resto:find("pj") or resto:find("alt")) and "todos" or "yo")
 end, L["tu ficha: tu personaje en 3D, tus cifras, tus oficios y todos tus personajes"])
 

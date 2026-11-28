@@ -395,3 +395,6 @@ M.EN["Limpiar mapa"] = "Clean map"
 M.EN["Ver todo"] = "Show all"
 M.EN["Escondí %d tipos de íconos de Alfa. Un clic y vuelven como estaban."] = "I hid %d kinds of Alfa icons. One click and they come back as they were."
 M.EN["Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, tus marcadores y la guía. Un clic más y vuelven."] = "Hides Alfa's non-essential icons: you, your group, your markers and the guide stay. One more click and they come back."
+
+-- 1.4.3: experiencia de usuario (área uxb)
+M.EN["Borrar la búsqueda"] = "Clear the search"

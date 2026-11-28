@@ -123,6 +123,40 @@ Medidas (`W.TOP`): 940 × 700; cabecera 76, secciones 54, píldoras 46, pestaña
 - Sin nada de eso, la página va a **Ajustes**.
 - Lo demás sigue igual: la página se registra con `N.Modulo` (`Alfa.RegisterOptions({ page, key, icon, order, custom, controls })`), arma su vista en `construir(view)`, mide su ancho con `N.AnchoPagina()`, dibuja filas con `N.FilasDeAjustes(...)`, devuelve su alto en `view.Refresh` y avisa cambios con `W.ShellBody(win, alto)`. `Alfa.Fire("SHOW_OPTIONS", clave)` la abre.
 
+## El kit del centro de guías (`UI.HubKit`)
+
+El centro de guías del motor (la ventana grande del Buscador de guías, el Buscador del Codex y el Diario de mazmorras) arma sus secciones con unas piezas comunes. Viven en `motor/Alfa/UI/Picker.lua` («El kit del centro») y se usan como `local Kit = UI.HubKit` (hoy desde `UI/Picker.lua`, `UI/Lookup.lua` y `UI/Dungeons.lua`). Son del motor y van en inglés en el código; para una ventana de un módulo de `src/` se usa el Kit de Alfa (`docs/KIT.md`), no esto.
+
+**Medidas** (todas en `Kit.*`, para que las secciones cuadren entre sí):
+
+| Constante | Valor | Qué es |
+|---|---|---|
+| `HUB_W`, `HUB_H` | 1120 × 700 | La ventana del centro. Bajo las píldoras, una sección mide `HUB_W - 2` por `HUB_H - 2 -` cabecera `-` navegación `-` píldoras. |
+| `PAD` | 24 | Margen izquierdo de la lista. |
+| `GAP` | 16 | Entre la lista y la ficha, y de la ficha al borde. |
+| `DETAIL_W` | 352 | Ancho de la ficha de la derecha. La lista mide `HUB_W - 2 - PAD - GAP - DETAIL_W - GAP`. |
+| `TOOL_H` | 44 | La barra de filtros bajo las píldoras. |
+| `COL_GAP` | 12 | Entre columnas de tarjetas. |
+| `FOLDER_H` | 32 | Alto de la cabecera de una carpeta. |
+| `DOT` | « · » | El separador de datos en una línea. |
+
+**Piezas:**
+
+| Función | Qué hace |
+|---|---|
+| `Kit.Card(parent, frameType)` → `c` | Una tarjeta (botón de fábrica): fondo con el corte de la piel, brillo al pasar el ratón (`c.Lit`) y, elegida, la línea de acento arriba después del corte (`c.Mark`). Opciones en la tarjeta: `c.psRow = true` (fila de lista: sin fondo ni borde hasta que se elige), `c.psGround = "panelAlt"` (otro fondo en reposo), `c.psPicture` (un arte con esquinas cortadas que se repinta con ella). |
+| `Kit.SetCard(c, elegida)` | Elegida o no; solo repinta si cambia. |
+| `Kit.PaintCard(c)` | Repinta la tarjeta (lo llama el pintor del tema al cambiar de piel o de estilo). |
+| `Kit.CutPicture(arte, token, tam)` | Corta las dos esquinas (arriba a la izquierda y abajo a la derecha) de un arte puesto sobre una superficie, con dos triángulos del color `token` (de fábrica `"panel"`). Con la piel clásica no corta. Quita `arte.Rule` si lo tiene. |
+| `Kit.PaintPicture(arte)` | Repinta esas esquinas. |
+| `Kit.PlaceChips(dueño, pool, lista, x, y, derecha)` → x | Pone fichas (`W.Chip`) en fila desde `x` en la línea `y` del dueño, hasta `derecha`; `lista = { { texto, tipo }, ... }`. Las que no caben se esconden (siempre cabe al menos una). Devuelve la x después de la última. |
+| `Kit.Folder(parent)` / `Kit.SetFolder(f, texto, cuenta, plegable, plegada)` | La cabecera de una carpeta sobre tarjetas: título, una raya fina y la cuenta a la derecha; si es plegable, flecha (abajo abierta, a la derecha plegada), clic y ayuda «Desplegar»/«Plegar». Una no plegable no toma el ratón. |
+| `Kit.FilterPill(parent, alClic)` / `Kit.SetFilterPill(b, texto, { icon, menu, active, on })` → ancho | Una píldora de filtro: cápsula con borde de línea; `menu` le pone flecha (abre una lista), `active` la bordea de acento (está filtrando) y `on` la llena de acento (un interruptor prendido). Devuelve su ancho para acomodar la siguiente. |
+| `Kit.ShowGrid(ancla, grupos, { columns, point, relPoint, x, y })` | La rejilla de opciones bajo una píldora, para listas muy largas para un menú (las zonas): `grupos = { { title, items = { { text, count, checked, onClick } } } }`, en columnas de arriba abajo (hasta 4). Un clic fuera la cierra. |
+| `Kit.HideGrid()` / `Kit.GridShown(dueño)` | Cierra la rejilla / dice si está abierta (y si es la de ese dueño). |
+
+**Reglas que ya cumple** (y que una pieza nueva debe cumplir): la rejilla pone una capa que atrapa el clic fuera de ella, así que **se cierra sola al entrar en combate** (`PLAYER_REGEN_DISABLED`, 1.4.1) y al esconder Alfa (`ALFA_HIDDEN`); se cierra con Esc (`ns.CloseOnEscape("AlfaHubGrid")`) y se maneja con el mando (`ns.Gamepad.Register`). Los colores salen del tema (`Theme.Color`, `Theme.Accent`, `Theme.Wash`), nunca fijos, y cada pieza se repinta con `W.Painter` al cambiar de estilo. Un texto nuevo va por `L[...]` (inglés del motor) o `ns.T(...)` (español de Alfa).
+
 ## Textos
 
 Los textos nuevos se escriben en español y su inglés va en `motor/Alfa/Interfaz/Textos.lua` (`local _, M = ...; M.EN = { ["español"] = "English" }`, que en el motor es `Alfa.EN`). En el juego se leen con `ns.T(texto)` (también `Alfa.Theme.T`): en español sale el texto, en inglés su traducción de `Textos.lua`, y en los demás idiomas la del núcleo (`AlfaNucleo.Textos`), que `tools/textos.py` arma desde este archivo. Un texto que no es clave vuelve igual, así que la ventana pasa por `ns.T` cada etiqueta, ayuda, sección, pestaña y título: un control puede traer directamente la clave en español. Los textos que ya tenía el motor (`L["English"]` y sus paquetes de idioma) siguen igual.

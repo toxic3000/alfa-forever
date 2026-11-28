@@ -939,6 +939,12 @@ function M.BloquePlanes(padre, alCambiar)
 		K.Mostrar(self.Primero, #datos == 0)
 		local pls = Pl.Plantillas()
 		local pd = {}
+		-- 1.4.3: «Un plan para conseguir…» (Conseguir.lua), primero.
+		if M.VistaConseguir then
+			pd[1] = { icono = "ic-lista", tono = "acento", titulo = L["Un plan para conseguir…"],
+				texto = L["Dices qué y cuánto («40 barras de cobre», «100 de oro»); Alfa arma los pasos y te dice dónde."],
+				accion = { texto = L["Armar mi plan"], icono = "ic-seguir", alClic = function() M.VistaConseguir.Abrir() end } }
+		end
 		for _, p in ipairs(pls) do pd[#pd + 1] = tarjetaPlantilla(p) end
 		self.Plantillas:Llenar(pd)
 		K.Mostrar(self.SecPlantillas, #pd > 0)

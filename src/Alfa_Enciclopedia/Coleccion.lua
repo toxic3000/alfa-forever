@@ -59,10 +59,22 @@ local function conBit(b, x) return b % (x * 2) >= x end
 local function sumarBit(b, x) if x and not conBit(b, x) then return b + x end return b end
 Col.ConBit = conBit
 
--- Las recompensas del registro del Legado (sus objetos del Codex y los
--- puntos que pide cada una, según warcraft.wiki.gg e Icy Veins; si el juego
--- dice otra cosa, manda el juego: Legado.lua lo lee de C_MajorFactions).
-Col.LEGADO = { [276236] = 15, [277714] = 25, [277717] = 40, [277718] = 55 }
+-- 1.4.3: los puntos que pide una recompensa del Legado, si el juego los da.
+function Col.PuntosLegado(id)
+	local Lg = M.Legado
+	if not (Lg and Lg.Premios) then return nil end
+	local ok, lista = pcall(Lg.Premios)
+	if not ok or type(lista) ~= "table" then return nil end
+	for _, p in ipairs(lista) do
+		if p.item == id and p.juego and type(p.puntos) == "number" then return p.puntos end
+	end
+	return nil
+end
+
+-- Las recompensas del registro del Legado (sus objetos del Codex). 1.4.3:
+-- cuántos puntos pide cada una lo dice solo el juego (Legado.lua lo lee de
+-- C_MajorFactions); nada de datos de webs (docs/LEGAL.md, regla 3).
+Col.LEGADO = { [276236] = true, [277714] = true, [277717] = true, [277718] = true }
 
 -- Las monturas de clase (hechizos del Codex con su clase) y la misión que las
 -- da (el final de su cadena en el Codex; el motor nombra las de nivel 40).
@@ -622,7 +634,7 @@ function Col.Enriquecer(f, rec, kind, id)
 	-- Una recompensa del Legado: a la guía de los puntos.
 	if Col.LEGADO[id] then
 		local fl = { icono = { ic = "ic-nivel", tono = "oro" }, titulo = L["Recompensa del registro del Legado"],
-			texto = N.Plural(Col.LEGADO[id], L["Llega con %d punto del legado ganado en tu cuenta."], L["Llega con %d puntos del legado ganados en tu cuenta."]),
+			texto = Col.PuntosLegado(id) and N.Plural(Col.PuntosLegado(id), L["Llega con %d punto del legado ganado en tu cuenta."], L["Llega con %d puntos del legado ganados en tu cuenta."]) or L["Llega con puntos del legado ganados en tu cuenta: la ventana del Legado dice cuántos."],
  ir = { kind = "guia", id = "legado" } }
 		F.Seccion(f, "legado", L["Del Legado"], { fl })
 		f.mejor = f.mejor or { sobre = L["Cómo se consigue"], titulo = L["Puntos del legado"], texto = fl.texto, ir = fl.ir, icono = "ic-nivel" }

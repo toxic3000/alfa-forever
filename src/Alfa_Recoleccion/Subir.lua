@@ -29,6 +29,7 @@ M.Subir = Su
 
 Su.TOPE = 300
 Su.PARADAS = 24
+Su.VUELTA = 40 -- 1.4.3 (plan 58): las paradas de la vuelta de tu nivel, las más cercanas a ti
 
 local OFICIO = { mineria = "Minería", hierbas = "Herboristería" }
 
@@ -114,5 +115,56 @@ function Su.Llevar(tipo)
 	return true, z
 end
 
+---------------------------------------------------------------------------
+-- 1.4.3 (plan 58): la vuelta de tu nivel en la zona donde estás: todos los
+-- lugares de lo que todavía te da puntos (naranja, amarillo y verde; lo gris
+-- no), en una vuelta cerrada, con cuánto tarda y cuántos nodos por hora deja
+-- (Ruta.Estimado). Sin oficio o al máximo, la vuelta con todo lo que alcanzas.
+---------------------------------------------------------------------------
+
+-- -> { clave = true } | nil
+function Su.SetNivel(tipo)
+	local hab = tonumber(R.Habilidad(tipo))
+	if not hab then return nil end
+	local fuertes, flojas = Su.Claves(tipo, hab)
+	if #fuertes + #flojas == 0 then return nil end
+	local set = {}
+	for _, c in ipairs(fuertes) do set[c] = true end
+	for _, c in ipairs(flojas) do set[c] = true end
+	return set
+end
+
+-- Cuántos lugares de tu nivel hay en la zona.
+function Su.LugaresNivel(tipo, mapa)
+	local set = Su.SetNivel(tipo)
+	if not set then return 0 end
+	local n = 0
+	for _, x in ipairs(Ruta.RecursosEn(mapa or Ruta.ZonaActual(), tipo)) do
+		if set[x.clave] then n = n + x.cuenta end
+	end
+	return n
+end
+
+function Su.Vuelta(tipo, mapa)
+	tipo = (tipo == "hierbas") and "hierbas" or "mineria"
+	if InCombatLockdown and InCombatLockdown() then return false, "combate" end
+	local set = Su.SetNivel(tipo) or "todos"
+	local ok, por = Ruta.Crear(tipo, set, mapa, function(r)
+		if not r then return end
+		Ruta.Guiar()
+		local zona = M.Llevar and M.Llevar.NombreZona(r.mapa) or ""
+		local texto = (Ruta.Resumen(r) or "") .. ". " .. (Ruta.Estimado(r) or "")
+		if K and K.Aviso then
+			K.Aviso({ id = "recoleccion.vuelta", titulo = format(L["Tu vuelta de %s en %s"], Su.NombreOficio(tipo), zona), texto = texto,
+				icono = "ic-ruta", tono = "acento", duracion = 12, pedido = true })
+		else
+			N.Imprimir(texto)
+		end
+	end, { cerca = Su.VUELTA })
+	if not ok then N.Imprimir(por or Su.TextoMotivo("nada")) end
+	return ok, por
+end
+
 AlfaRecoleccion = type(rawget(_G, "AlfaRecoleccion")) == "table" and rawget(_G, "AlfaRecoleccion") or {}
 AlfaRecoleccion.Subir = function(tipo) return Su.Llevar(tipo) end
+AlfaRecoleccion.Vuelta = function(tipo, mapa) return Su.Vuelta(tipo, mapa) end

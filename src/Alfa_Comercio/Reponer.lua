@@ -19,7 +19,16 @@
 -- API (la de Pila.lua): GetMerchantNumItems, GetMerchantItemID(i),
 -- C_MerchantFrame.GetItemInfo(i) | GetMerchantItemInfo(i),
 -- GetMerchantItemMaxStack(i), BuyMerchantItem(i, n) (n: objetos).
--- Ajustes comercio.reponer y comercio.reponerLista (sí).
+-- 1.4.3 (plan 3): la cantidad de BuyMerchantItem(i, n) es en OBJETOS, no en
+-- compras: la ventana del juego la arma con StackSplitFrame (Mainline
+-- StackSplitFrame.lua, OpenStackSplitFrame(maxStack, ..., stackCount): minSplit
+-- = stackCount, el número sube de paquete en paquete) y la pasa tal cual. Por
+-- eso n siempre es un múltiplo del paquete (stackCount de
+-- C_MerchantFrame.GetItemInfo) y nunca más que GetMerchantItemMaxStack(i) de
+-- un jalón. Nunca de más: se compran los paquetes enteros que caben en lo que
+-- falta; solo si un paquete es más grande que todo lo que pediste se compra
+-- uno. Y un tope de oro por visita (comercio.reponerTope, en oro; 0 = sin tope).
+-- Ajustes comercio.reponer y comercio.reponerLista (sí), comercio.reponerTope (10).
 -- Por personaje: N.DatosPersonaje("comercio").reponer = { [id] = cantidad },
 --   .reponerVistos = { [id] = { visitas, ultima } }, .reponerNo = { [id] = true }
 --
@@ -32,8 +41,8 @@ local A = N.A
 local K = N.Kit
 local L = M.L
 
-local type, ipairs, pairs, pcall, tonumber, floor, max, min, ceil, format, unpack =
-	type, ipairs, pairs, pcall, tonumber, math.floor, math.max, math.min, math.ceil, string.format, unpack
+local type, ipairs, pairs, pcall, tonumber, floor, max, min, format, unpack =
+	type, ipairs, pairs, pcall, tonumber, math.floor, math.max, math.min, string.format, unpack
 
 local Rp = {}
 M.Reponer = Rp
@@ -43,7 +52,7 @@ local MAX_CANTIDAD = 1000
 local CLASES = { [0] = true, [5] = true, [6] = true, [7] = true }
 
 local function on(k) return M.Ajuste(k) ~= false end
-local function num(v) return N.LeerNumero and N.LeerNumero(v) or tonumber(N.Leer(v)) end
+local function num(v) return N.LeerNumero(v) end -- 1.4.3: nunca tonumber(N.Leer(v)): con un secreto daba tonumber(nil)
 
 -- Todo lo que devuelve (GetItemInfo trae la clase en el 12.º lugar).
 local function llamar(fn, ...)
@@ -112,17 +121,31 @@ local function venta(i)
 	return N.Leer(nombre), num(precio), num(porCompra), num(hay), N.Si(otra)
 end
 
--- Cuántas compras (y objetos) para tener al menos `faltan`. -> objetos, costo, compras, porCompra
-local function cuanto(i, faltan, dinero)
+-- Cuántas compras (y objetos) para `faltan` sin pasarse: los paquetes enteros
+-- que caben; si un paquete es más grande que todo lo que pediste (`meta`), uno.
+-- -> objetos, costo, compras, porCompra
+local function cuanto(i, faltan, dinero, meta)
 	local _, precio, porCompra, hay, otra = venta(i)
 	if not precio or otra or faltan <= 0 then return 0, 0, 0, 1 end
 	porCompra = max(1, porCompra or 1)
-	local compras = ceil(faltan / porCompra)
+	local compras = floor(faltan / porCompra)
+	if compras == 0 and (meta or faltan) < porCompra then compras = 1 end
 	if hay and hay >= 0 then compras = min(compras, hay) end
 	if precio > 0 and dinero then compras = min(compras, floor(dinero / precio)) end
 	if compras <= 0 then return 0, 0, 0, porCompra end
 	return compras * porCompra, compras * precio, compras, porCompra
 end
+
+Rp.Cuanto = cuanto
+
+-- El tope de oro por visita (en cobre; nil = sin tope) y lo gastado en esta visita.
+local gastado = 0
+function Rp.Tope()
+	local t = tonumber(M.Ajuste("reponerTope")) or 10
+	if t <= 0 then return nil end
+	return floor(t * 10000)
+end
+function Rp.Gastado() return gastado end
 
 local function abierto()
 	local MF = rawget(_G, "MerchantFrame")
@@ -143,18 +166,24 @@ function Rp.Plan()
 	end
 	local plan, total = {}, 0
 	local dinero = num(GetMoney and GetMoney()) or 0
+	local tope = Rp.Tope()
+	local topado = false
+	if tope then
+		local queda = max(0, tope - gastado)
+		if queda < dinero then dinero, topado = queda, true end
+	end
 	local puestos = {}
 	for i = 1, min(n, 200) do
 		local id = num(llamar(rawget(_G, "GetMerchantItemID"), i))
 		if id and not puestos[id] then
-			local quiero, motivo = 0, nil
+			local quiero, motivo, meta = 0, nil, nil
 			local siempre = d.reponer[id]
 			if on("reponer") and type(siempre) == "number" and siempre > 0 then
-				quiero, motivo = max(0, siempre - M.EnBolsas(id)), "siempre"
+				quiero, motivo, meta = max(0, siempre - M.EnBolsas(id)), "siempre", siempre
 			end
-			if (deLista[id] or 0) > quiero then quiero, motivo = deLista[id], "lista" end
+			if (deLista[id] or 0) > quiero then quiero, motivo, meta = deLista[id], "lista", deLista[id] end
 			if quiero > 0 then
-				local objetos, costo = cuanto(i, quiero, dinero - total)
+				local objetos, costo = cuanto(i, quiero, dinero - total, meta)
 				if objetos > 0 then
 					puestos[id] = true
 					total = total + costo
@@ -163,7 +192,7 @@ function Rp.Plan()
 			end
 		end
 	end
-	return plan, total
+	return plan, total, topado
 end
 
 local comprando = false
@@ -186,9 +215,12 @@ function Rp.Comprar(plan)
 	for _, p in ipairs(plan) do
 		-- Se vuelve a medir (el dinero y lo que tiene pueden haber cambiado).
 		local dinero = num(GetMoney and GetMoney()) or 0
-		local o, c, _, porCompra = cuanto(p.i, p.objetos, dinero)
+		local tope = Rp.Tope()
+		if tope then dinero = min(dinero, max(0, tope - gastado)) end
+		local o, c, _, porCompra = cuanto(p.i, p.objetos, dinero, p.objetos)
 		if o > 0 then
 			local maxVez = num(llamar(rawget(_G, "GetMerchantItemMaxStack"), p.i)) or porCompra
+			if maxVez < 1 then maxVez = porCompra end
 			local por = maxVez >= porCompra and (maxVez - maxVez % porCompra) or porCompra
 			local falta = o
 			while falta > 0 do
@@ -197,7 +229,9 @@ function Rp.Comprar(plan)
 				falta = falta - k
 			end
 			if falta < o then
-				objetos, costo, cosas = objetos + (o - falta), costo + c, cosas + 1
+				local pagado = floor(c * (o - falta) / o + 0.5)
+				objetos, costo, cosas = objetos + (o - falta), costo + pagado, cosas + 1
+				gastado = gastado + pagado
 			end
 		end
 	end
@@ -226,14 +260,15 @@ end
 function Rp.Ofrecer()
 	if not (on("reponer") or on("reponerLista")) then return nil end
 	if InCombatLockdown and InCombatLockdown() then return nil end
-	local plan, total = Rp.Plan()
+	local plan, total, topado = Rp.Plan()
 	if #plan == 0 or not (K and K.Aviso) then return nil end
 	local deLista = false
 	for _, p in ipairs(plan) do if p.motivo == "lista" then deLista = true end end
 	local o = {
 		id = "comercio.reponer", icono = "ic-comercio", tono = "acento", duracion = 20, prioridad = "util",
 		titulo = deLista and L["Este comerciante tiene lo que te falta"] or L["¿Reponemos lo de siempre?"],
-		texto = textoPlan(plan) .. ": " .. N.Dinero(total) .. ".",
+		texto = textoPlan(plan) .. ": " .. N.Dinero(total) .. "."
+			.. (topado and (" " .. format(L["(Hasta tu tope de %s por visita.)"], N.Dinero(Rp.Tope() or 0))) or ""),
 		donde = L["Comercio > Siempre a la mano"],
 		acciones = { { texto = format(L["Comprar (%s)"], N.DineroTexto and N.DineroTexto(total, true) or N.Dinero(total)), alClic = function() Rp.Comprar() end } },
 	}
@@ -289,6 +324,7 @@ Rp.Enganchar = engancharCompra
 
 A.RegisterEvent("MERCHANT_SHOW", function()
 	visita = visita + 1
+	gastado = 0
 	engancharCompra()
 	-- Después de que Precios.lua lee los precios (0,3 s).
 	N.Una("comercio.reponer", 0.5, function() if abierto() then Rp.Ofrecer() end end)

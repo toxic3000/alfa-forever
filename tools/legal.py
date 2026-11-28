@@ -1,17 +1,38 @@
-"""Que cada aviso de licencia viaje en el paquete (1.4.2, docs/LEGAL.md).
+"""Lo legal de Alfa, revisado solo (1.4.2; ampliado en la 1.4.3, docs/LEGAL.md).
 
-Uso:  python -I tools/legal.py        (después de tools/build.py; ALFA_DIST elige otra carpeta)
+Uso:  python -I tools/legal.py              revisa todo (después de tools/build.py; ALFA_DIST elige otra carpeta)
+      python -I tools/legal.py --huellas    vuelve a anotar las huellas de lo de terceros (tools/huellas.json)
+      python -I tools/legal.py --creditos   vuelve a escribir CREDITOS.md desde la página del juego
 
-Cada cosa de terceros que usa Alfa lleva su aviso de licencia en su carpeta
-(MIT y GPL lo exigen) y su línea en «Acerca de» > Créditos y licencias. Si un
-aviso falta en el build, esto lo dice y tools/prueba.py falla.
+Revisa:
+  1. Que cada aviso de licencia de lo de terceros viaje en el paquete (MIT y GPL
+     lo exigen) y que «Acerca de» > Créditos y licencias nombre a cada uno.
+  2. (1.4.3, mejora 91) Que el código (`src/`, `motor/`) no nombre otros addons
+     ni sitios de datos fuera de lo declarado: detectar un addon para convivir
+     con él, sus créditos y sus licencias (lista `PERMITIDOS`). Un sitio de datos
+     (Wowhead, warcraft.wiki.gg, Icy Veins...) no se permite en ningún lado:
+     regla 3 de docs/LEGAL.md. Una dirección web que no es de Alfa, tampoco.
+  3. (1.4.3, mejora 92) Que los archivos de terceros con licencia (vendor/, la
+     base de GatherLite, la tabla de TerrainWorldMap, los LICENSE-*) sigan como
+     se revisaron: su huella sha256 está en tools/huellas.json. Si alguien los
+     cambia (o se quita su aviso), esto falla hasta revisar y correr --huellas.
+  4. (1.4.3, mejora 93) Que CREDITOS.md (la página pública en GitHub) diga lo
+     mismo que la del juego: se arma de motor/Alfa/UI/Options.lua y su inglés.
+  5. (1.4.3, mejora 94) Que LICENSE-DATA.txt (raíz) diga de dónde sale cada
+     tabla del Codex que va en el paquete.
 """
+import fnmatch
+import hashlib
+import json
 import os
 import pathlib
+import re
 import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
+HUELLAS = RAIZ / "tools" / "huellas.json"
+CREDITOS_MD = RAIZ / "CREDITOS.md"
 
 # (archivo en el build, de qué es)
 AVISOS = [
@@ -24,12 +45,262 @@ AVISOS = [
     ("Alfa_Mundo/LICENSE-OpenMap.txt", "OpenMap (MIT)"),
     ("Alfa_Mundo/LICENSE-TerrainWorldMap.txt", "TerrainWorldMap (MIT)"),
     ("Alfa_Mundo/Media/Territorios/LICENSE-OpenMap.txt", "las máscaras de OpenMap (MIT)"),
+    ("Alfa_Mundo/Media/Territorios/NOTICE.md", "la procedencia de las máscaras de OpenMap"),
+    ("Alfa_Manada/LICENSE-OpenMap.txt", "la lógica de OpenMap en el mapa de la manada (MIT)"),
+    ("Alfa_Builds/LICENSE-Polestar.txt", "lo de Polestar en Talentos (GPL-3.0)"),
     ("Alfa/Media/Fonts/Inter-OFL.txt", "la letra Inter (OFL)"),
     ("Alfa/Media/Fonts/FiraSans-OFL.txt", "la letra Fira Sans (OFL)"),
     ("Alfa/Media/Fonts/OpenSans-OFL.txt", "la letra Open Sans (OFL)"),
 ]
 # Lo que debe nombrar la página de créditos (motor/Alfa/UI/Options.lua, ya en el build).
 CREDITOS = ["Polestar", "Shortest Path Forever", "pfQuest", "GatherLite", "OpenMap", "TerrainWorldMap", "QuestieDB", "SIL Open Font License"]
+
+# --- 2. Nombres de otros addons y sitios de datos ---------------------------
+# Otros addons (nombre exacto, como palabra). «Details» solo con «!» porque también
+# es una palabra en inglés (quien lo detecta ya está en PERMITIDOS); «Attune» no: también
+# es una función del motor (Dungeons.Attune).
+ADDONS = ["Questie", "QuestieDB", "pfQuest", "TomTom", "Baganator", "Bagnon", "AdiBags", "ArkInventory",
+          "Auctionator", "TradeSkillMaster", "DBM", "BigWigs", "Recount", "Skada", "Leatrix", "Leatrix_Plus",
+          "Leatrix_Maps", "Pawn", "BetterFishing", "Mastercraft", "ElvUI", "WeakAuras", "GatherLite", "GatherMate",
+          "GatherMate2", "HandyNotes", "OpenMap", "TerrainWorldMap", "Zygor", "RestedXP", "Guidelime", "OmniCC",
+          "Bartender4", "Dominos", "Plater", "ForeverDungeonJournal", "GearQuestForever", "ForeverLevelingBiS",
+          "Shortest Path Forever", "BugSack", "BugGrabber", "VuhDo", "Grid2", "HealBot"]
+PATRON_ADDON = re.compile(
+    r"(?<![\w])(" + "|".join(sorted(map(re.escape, ADDONS), key=len, reverse=True)) + r")(?![\w])"
+    r"|\b(Details!)|(?i:\b(dbm|bigwigs|omnicc|recount|skada|tomtom|questie|baganator|bagnon|auctionator)\b)")
+# Sitios de datos de terceros: nunca (regla 3 de docs/LEGAL.md).
+SITIOS = re.compile(r"(?i)\b(wowhead|wowpedia|warcraft\.wiki(?:\.gg)?|icy[\s-]?veins|thottbot|allakhazam|wago\.tools"
+                    r"|classicdb|evowow|wowdb|mmo-champion|wowtbc\.gg|method\.gg)\b")
+# Direcciones web: solo las de Alfa (código, descarga, Discord, los formularios del reporte).
+URL = re.compile(r"(?i)\bhttps?://([a-z0-9.-]+)")
+HOSTS_PERMITIDOS = {"github.com", "www.github.com", "curseforge.com", "www.curseforge.com", "discord.gg",
+                    "discord.com", "docs.google.com", "forms.gle", "paypal.com", "www.paypal.com"}
+# Polestar es la base del motor (GPL-3.0, con crédito): puede salir en cualquier lado.
+# Archivo (glob, desde la raíz) -> nombres que puede decir (o "*" = cualquier addon) y por qué.
+PERMITIDOS = [
+    ("src/Alfa_Bienvenida/Diagnostico.lua", "*", "detecta los addons que chocan con Alfa para convivir con ellos"),
+    ("src/Alfa_Bienvenida/Textos.lua", {"TomTom"}, "el texto del diagnóstico sobre TomTom"),
+    ("src/Alfa_Bolsas/Compat.lua", {"Baganator", "Bagnon", "AdiBags", "ArkInventory"}, "compatibilidad de bolsas declarada"),
+    ("src/Alfa_Pesca/Compat.lua", {"BetterFishing"}, "compatibilidad de pesca declarada"),
+    ("src/Alfa_Combate/Ventana.lua", {"Details", "Recount", "Skada"}, "si hay otro medidor, el de Alfa no sale"),
+    ("src/Alfa_Combate/Pagina.lua", {"Details", "Recount", "Skada", "DBM", "BigWigs", "dbm", "bigwigs", "recount", "skada"}, "palabras de búsqueda de los ajustes"),
+    ("src/Alfa_Comodidades/Pagina.lua", {"OmniCC", "omnicc"}, "palabras de búsqueda de los ajustes"),
+    ("src/Alfa_Nucleo/Errores.lua", {"BugSack", "BugGrabber"}, "convive con BugSack: los errores siguen llegándole"),
+    ("src/Alfa_Nucleo/Informe.lua", {"BugSack", "Details", "WeakAuras"}, "el informe técnico lista los otros addons cargados"),
+    ("src/Alfa_Builds/Pesos.lua", {"Pawn"}, "lee el formato de texto de escalas «( Pawn: v1 ...)» para importar"),
+    ("src/Alfa_Mundo/Datos.lua", {"pfQuest"}, "crédito: los niveles de zona vienen de pfQuest (MIT)"),
+    ("src/Alfa_Mundo/Trayecto.lua", {"Shortest Path Forever"}, "crédito de la navegación"),
+    ("src/Alfa_Mundo/Lienzo.lua", {"TerrainWorldMap", "OpenMap"}, "crédito: el terreno y las máscaras (MIT)"),
+    ("src/Alfa_Mundo/TerrenoDatos.lua", {"TerrainWorldMap"}, "crédito: la tabla de mosaicos (MIT)"),
+    ("src/Alfa_Mundo/*.lua", {"OpenMap"}, "crédito: la lógica del mapa continuo (MIT)"),
+    ("src/Alfa_Manada/*.lua", {"OpenMap"}, "crédito: la lógica del mapa (MIT)"),
+    ("src/Alfa_Recoleccion/*.lua", {"GatherLite"}, "crédito: la base de nodos (MIT)"),
+    ("src/Alfa_Rutas/Oficios*.lua", {"GatherLite"}, "crédito: los nodos de Recolección (MIT)"),
+    ("motor/Alfa/UI/Options.lua", "*", "«Créditos y licencias» y la opción de la flecha de TomTom"),
+    ("motor/Alfa/Interfaz/Textos.lua", "*", "el inglés de «Créditos y licencias» y de la importación de escalas de Pawn"),
+    ("motor/Alfa/Nav/Arrow.lua", {"TomTom", "Shortest Path Forever"}, "hace de TomTom para otros addons; crédito de la navegación"),
+    ("motor/Alfa/Nav/Alerts.lua", {"Shortest Path Forever"}, "crédito: los horarios de los barcos"),
+    ("motor/Alfa/Maps/MinimapButton.lua", {"Leatrix"}, "convive con el minimapa de Leatrix Plus"),
+    # Las traducciones repiten los textos de arriba (créditos, TomTom, Pawn).
+    ("src/Alfa_Nucleo/Idiomas/*.lua", {"Polestar", "Shortest Path Forever", "pfQuest", "GatherLite", "OpenMap", "TerrainWorldMap",
+                                        "QuestieDB", "Questie", "questie", "ForeverLevelingBiS", "TomTom", "tomtom", "Pawn"},
+     "traducciones de «Créditos y licencias» y de los textos de arriba"),
+]
+
+# --- 3. Huellas de lo de terceros -------------------------------------------
+# (glob desde la raíz, aviso que debe estar al lado, de qué es)
+TERCEROS = [
+    ("vendor/**", "vendor/Alfa_Mundo/Media/Territorios/LICENSE-OpenMap.txt", "máscaras de OpenMap (MIT)"),
+    ("src/Alfa_Recoleccion/Base.lua", "src/Alfa_Recoleccion/LICENSE-GatherLite.txt", "base de nodos de GatherLite (MIT)"),
+    ("src/Alfa_Mundo/TerrenoDatos.lua", "src/Alfa_Mundo/LICENSE-TerrainWorldMap.txt", "tabla de TerrainWorldMap (MIT)"),
+    ("src/**/LICENSE-*.txt", None, "avisos de licencia de terceros"),
+    ("LICENSE", None, "la GPL-3.0 de Alfa"),
+]
+
+
+def _archivos(patron: str) -> list:
+    if patron.endswith("/**"):
+        base = RAIZ / patron[:-3]
+        return sorted(p for p in base.rglob("*") if p.is_file()) if base.is_dir() else []
+    return sorted(p for p in RAIZ.glob(patron) if p.is_file())
+
+
+def huellas_actuales() -> dict:
+    out = {}
+    for patron, _, _ in TERCEROS:
+        for p in _archivos(patron):
+            out[p.relative_to(RAIZ).as_posix()] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return dict(sorted(out.items()))
+
+
+def revisar_huellas() -> list:
+    faltan = []
+    for patron, aviso, que in TERCEROS:
+        if aviso and _archivos(patron) and not (RAIZ / aviso).exists():
+            faltan.append(f"falta {aviso}: {que} no puede viajar sin su aviso")
+        if not _archivos(patron):
+            faltan.append(f"no encontré {patron} ({que}); si se quitó a propósito, quitarlo de TERCEROS en tools/legal.py")
+    try:
+        guardadas = json.loads(HUELLAS.read_text(encoding="utf-8")).get("archivos", {})
+    except (OSError, ValueError):
+        return faltan + ["falta tools/huellas.json (python -I tools/legal.py --huellas)"]
+    ahora = huellas_actuales()
+    for ruta in sorted(set(guardadas) | set(ahora)):
+        if ruta not in ahora:
+            faltan.append(f"huella: {ruta} ya no está (si se quitó a propósito: python -I tools/legal.py --huellas)")
+        elif ruta not in guardadas:
+            faltan.append(f"huella: {ruta} es nuevo de terceros: revisar su licencia y correr python -I tools/legal.py --huellas")
+        elif guardadas[ruta] != ahora[ruta]:
+            faltan.append(f"huella: {ruta} cambió desde que se revisó: confirmar que conserva su aviso y correr python -I tools/legal.py --huellas")
+    return faltan
+
+
+def anotar_huellas() -> int:
+    datos = {"_leeme": "Huellas sha256 de los archivos de terceros con licencia (tools/legal.py, docs/LEGAL.md). "
+                       "Si uno cambia, revisar que conserva su aviso y volver a anotar con: python -I tools/legal.py --huellas",
+             "archivos": huellas_actuales()}
+    tmp = HUELLAS.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp, HUELLAS)
+    print(f"HUELLAS: {len(datos['archivos'])} archivos de terceros anotados en {HUELLAS.relative_to(RAIZ)}")
+    return 0
+
+
+# --- 2. El escaneo -----------------------------------------------------------
+def _permitidos(rel: str) -> tuple:
+    nombres, todos = set(), False
+    for patron, que, _ in PERMITIDOS:
+        if fnmatch.fnmatch(rel, patron):
+            if que == "*":
+                todos = True
+            else:
+                nombres |= set(que)
+    return todos, nombres
+
+
+def revisar_nombres() -> list:
+    problemas = []
+    for base in ("src", "motor"):
+        for ruta in sorted((RAIZ / base).rglob("*")):
+            if ruta.suffix.lower() not in (".lua", ".xml", ".toc") or not ruta.is_file():
+                continue
+            rel = ruta.relative_to(RAIZ).as_posix()
+            todos, nombres = _permitidos(rel)
+            vistos = set()
+            for n, linea in enumerate(ruta.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                for m in SITIOS.finditer(linea):
+                    clave = ("sitio", m.group(1).lower())
+                    if clave not in vistos:
+                        vistos.add(clave)
+                        problemas.append(f"{rel}:{n} nombra el sitio de datos «{m.group(1)}» (regla 3: ningún dato de sitios web)")
+                for m in URL.finditer(linea):
+                    host = m.group(1).lower()
+                    if host not in HOSTS_PERMITIDOS and not host.endswith(".blizzard.com") and ("url", host) not in vistos:
+                        vistos.add(("url", host))
+                        problemas.append(f"{rel}:{n} tiene la dirección {host} (solo van las de Alfa: {', '.join(sorted(HOSTS_PERMITIDOS))})")
+                if todos:
+                    continue
+                for m in PATRON_ADDON.finditer(linea):
+                    nombre = next(g for g in m.groups() if g)
+                    if nombre in nombres or ("addon", nombre) in vistos:
+                        continue
+                    vistos.add(("addon", nombre))
+                    problemas.append(f"{rel}:{n} nombra el addon «{nombre}» fuera de lo declarado "
+                                     "(detectarlo para convivir o darle crédito: anotarlo en PERMITIDOS de tools/legal.py)")
+    return problemas
+
+
+# --- 4. CREDITOS.md ------------------------------------------------------------
+def _textos_creditos() -> list:
+    """Los textos de «Créditos y licencias», en orden, como los arma Options.lua."""
+    fuente = (RAIZ / "motor" / "Alfa" / "UI" / "Options.lua").read_text(encoding="utf-8", errors="replace")
+    i = fuente.find('block(T("Créditos y licencias")')
+    if i < 0:
+        return []
+    fin = fuente.find("local maintH", i)
+    trozo = fuente[i:fin if fin > 0 else i + 6000]
+    return [m.group(1).replace('\\"', '"') for m in re.finditer(r'T\("((?:[^"\\]|\\.)*)"\)', trozo)]
+
+
+def _ingles() -> dict:
+    fuente = (RAIZ / "motor" / "Alfa" / "Interfaz" / "Textos.lua").read_text(encoding="utf-8", errors="replace")
+    return {m.group(1).replace('\\"', '"'): m.group(2).replace('\\"', '"')
+            for m in re.finditer(r'\["((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"', fuente)}
+
+
+def armar_creditos() -> str:
+    textos = _textos_creditos()
+    if not textos:
+        return ""
+    en = _ingles()
+    titulo, cuerpo = textos[0], textos[1:]
+
+    def seccion(lista, traducir):
+        out = []
+        for t in lista:
+            t = traducir(t)
+            out.append(("- " + t[2:]) if t.startswith("• ") else t)
+        # Un renglón en blanco entre párrafos; las viñetas juntas.
+        texto = ""
+        for j, t in enumerate(out):
+            if j and not (t.startswith("- ") and out[j - 1].startswith("- ")):
+                texto += "\n"
+            texto += t + "\n"
+        return texto
+
+    avisos = "\n".join(f"| `{r}` | {q} |" for r, q in AVISOS)
+    return (
+        "<!-- Generado por tools/legal.py --creditos desde «Acerca de» > Créditos y licencias "
+        "(motor/Alfa/UI/Options.lua y su inglés en motor/Alfa/Interfaz/Textos.lua). No editar a mano: "
+        "tools/prueba.py falla si no dice lo mismo que el juego. -->\n\n"
+        f"# {titulo} / {en.get(titulo, 'Credits and licenses')}\n\n"
+        "Esta es la misma página que ves en el juego en **Alfa > Acerca de > Créditos y licencias**. "
+        "This is the same page you see in game under **Alfa > About > Credits and licenses**.\n\n"
+        "## Español\n\n" + seccion(cuerpo, lambda t: t) + "\n"
+        "## English\n\n" + seccion(cuerpo, lambda t: en.get(t, t)) + "\n"
+        "## Avisos de licencia en el paquete / License notices in the package\n\n"
+        "| Archivo / File | Qué cubre (en español) |\n|---|---|\n" + avisos + "\n\n"
+        "Las reglas que sigue Alfa con lo de terceros están en [docs/LEGAL.md](docs/LEGAL.md); "
+        "la fuente de cada tabla de datos, en [LICENSE-DATA.txt](LICENSE-DATA.txt).\n"
+        "The rules Alfa follows for third-party work are in docs/LEGAL.md; the source of each data table, in LICENSE-DATA.txt.\n"
+    )
+
+
+def revisar_creditos() -> list:
+    esperado = armar_creditos()
+    if not esperado:
+        return ["no encontré «Créditos y licencias» en motor/Alfa/UI/Options.lua"]
+    actual = CREDITOS_MD.read_text(encoding="utf-8").replace("\r\n", "\n") if CREDITOS_MD.exists() else ""
+    if actual != esperado:
+        return ["CREDITOS.md no dice lo mismo que la página del juego (python -I tools/legal.py --creditos)"]
+    return []
+
+
+def escribir_creditos() -> int:
+    texto = armar_creditos()
+    if not texto:
+        print("LEGAL: no encontré «Créditos y licencias» en motor/Alfa/UI/Options.lua")
+        return 1
+    tmp = CREDITOS_MD.with_suffix(".md.tmp")
+    tmp.write_bytes(texto.encode("utf-8"))
+    os.replace(tmp, CREDITOS_MD)
+    print(f"LEGAL: {CREDITOS_MD.name} escrito desde la página del juego")
+    return 0
+
+
+# --- Todo junto ----------------------------------------------------------------
+def revisar_datos() -> list:
+    """(1.4.3, mejora 94) Cada tabla del Codex que va en el paquete tiene su fuente en LICENSE-DATA.txt."""
+    raiz = RAIZ / "LICENSE-DATA.txt"
+    if not raiz.exists():
+        return ["falta LICENSE-DATA.txt en la raíz (la fuente de cada tabla de datos)"]
+    texto = raiz.read_text(encoding="utf-8", errors="replace")
+    faltan = []
+    for carpeta in sorted(DIST.glob("Alfa_Codex*")):
+        for lua in sorted(carpeta.glob("*.lua")):
+            if lua.name not in texto:
+                faltan.append(f"LICENSE-DATA.txt no dice de dónde sale {carpeta.name}/{lua.name}")
+    return faltan
 
 
 def revisar() -> list:
@@ -42,11 +313,19 @@ def revisar() -> list:
     for nombre in CREDITOS:
         if nombre not in texto:
             faltan.append(f"«Créditos y licencias» ya no nombra a {nombre}")
+    faltan += revisar_nombres()
+    faltan += revisar_huellas()
+    faltan += revisar_creditos()
+    faltan += revisar_datos()
     return faltan
 
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    if "--huellas" in sys.argv:
+        return anotar_huellas()
+    if "--creditos" in sys.argv:
+        return escribir_creditos()
     faltan = revisar()
     for f in faltan:
         print("LEGAL", f)

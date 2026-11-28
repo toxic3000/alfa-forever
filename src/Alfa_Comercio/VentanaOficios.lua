@@ -387,6 +387,7 @@ local function armar()
 	ui.pila = p
 	ui.oficios = p:Agregar(K.Segmentos(p, { estilo = "pildoras", opciones = {}, alCambiar = function(linea)
 		actual = linea
+		N.DatosPersonaje(M.ID).oficioVisto = linea -- 1.4.3 (UX-B20)
 		llenar()
 		acomodar()
 	end }))
@@ -409,12 +410,18 @@ function VO.Abrir(linea)
 	if not (linea and Gd[linea]) then
 		-- El primero que conoces, o Alquimia.
 		linea = actual
+		-- 1.4.3 (UX-B20): el oficio que viste la última vez (también tras /reload).
+		if not linea then
+			local visto = N.DatosPersonaje(M.ID).oficioVisto
+			if type(visto) == "string" and Gd[visto] then linea = visto end
+		end
 		if not linea then
 			for _, o in ipairs(Of().Lista()) do if o.conocido then linea = o.linea break end end
 		end
 		linea = linea or Gd.ORDEN[1]
 	end
 	actual = linea
+	N.DatosPersonaje(M.ID).oficioVisto = linea
 	if not v then armar() end
 	v:Abrir()
 	llenar()

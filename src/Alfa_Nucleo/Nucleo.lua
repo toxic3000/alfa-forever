@@ -677,7 +677,13 @@ function N.CorrerMigraciones(o)
 	-- 1.2.9: antes de mudar nada, un respaldo de los ajustes (Respaldos.lua).
 	local falta = false
 	for _, m in ipairs(migraciones) do if not h[m.n] then falta = true break end end
-	if falta and not (o and o.sinRespaldo) and type(N.AntesDeMigrar) == "function" then pcall(N.AntesDeMigrar) end
+	-- 1.4.3 (100): ese respaldo se recuerda para ofrecer «Volver como estaban»
+	-- de un clic (ALFA_MIGRADO, Alfa_Bienvenida/Respaldos.lua).
+	local respaldo
+	if falta and not (o and o.sinRespaldo) and type(N.AntesDeMigrar) == "function" then
+		local ok, hecho, r = pcall(N.AntesDeMigrar)
+		if ok and hecho and type(r) == "table" then respaldo = r end
+	end
 	for _, m in ipairs(migraciones) do
 		if not h[m.n] then
 			local ok, err = pcall(m.fn, db, o)
@@ -690,6 +696,7 @@ function N.CorrerMigraciones(o)
 			corridas = corridas + 1
 		end
 	end
+	if corridas > 0 and respaldo and A.Fire then A.Fire("ALFA_MIGRADO", respaldo, corridas) end
 	return corridas
 end
 

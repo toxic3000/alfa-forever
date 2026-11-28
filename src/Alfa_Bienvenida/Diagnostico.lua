@@ -405,6 +405,80 @@ function Dg.Visible() return v ~= nil and v:IsShown() end
 
 A.RegisterCommand("diagnostico", function() Dg.Abrir() end, L["revisa si algo choca con Alfa y cómo arreglarlo"])
 
+---------------------------------------------------------------------------
+-- 1.4.3 (28): no esperar a que lo busques. Un rato después de entrar, si un
+-- addon de Dg.CHOQUES está cargado y la parte de Alfa que choca sigue
+-- prendida, un aviso lo dice una vez con «Apagar la de Alfa» (con Deshacer,
+-- N.ConDeshacer) y «Dejar las dos». Lo que contestas se recuerda por choque
+-- (AlfaNucleoDB.bienvenida.choques[id]); un addon nuevo se ofrece en su
+-- momento. Nunca se toca el otro addon. Fuera de combate y sin mazmorra.
+---------------------------------------------------------------------------
+function Dg.Pendientes()
+	local out = {}
+	for _, c in ipairs(Dg.CHOQUES) do
+		if c.claves then
+			local quien
+			for _, a in ipairs(c.addons) do if cargado(a) then quien = a break end end
+			if quien then
+				local pendientes, n = {}, 0
+				for clave, v in pairs(c.claves) do
+					if A.GetDefault(clave) ~= nil and A.Get(clave) ~= v then pendientes[clave] = v n = n + 1 end
+				end
+				if n > 0 then
+					local nombre = (meta(quien, "Title") or quien):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+					out[#out + 1] = { choque = c, nombre = nombre, pendientes = pendientes }
+				end
+			end
+		end
+	end
+	return out
+end
+
+local function respuestas()
+	local d = N.Datos(M.ID)
+	d.choques = type(d.choques) == "table" and d.choques or {}
+	return d.choques
+end
+
+function Dg.Ofrecer()
+	if InCombatLockdown and InCombatLockdown() then return 0 end
+	if IsInInstance then
+		local dentro = IsInInstance()
+		-- (1.4.3) Un secreto también cuenta como «dentro»: no se ofrece nada.
+		if (issecretvalue and issecretvalue(dentro)) or dentro == true then return 0 end
+	end
+	local r = respuestas()
+	local n = 0
+	for _, x in ipairs(Dg.Pendientes()) do
+		local id = x.choque.id
+		if r[id] == nil and n < 1 then -- (uno a la vez: el siguiente, la próxima vez que entres)
+			n = n + 1
+			r[id] = "visto"
+			local nombre, pendientes = x.nombre, x.pendientes
+			K.Aviso({ titulo = format(L["Usas %s"], nombre), icono = "ic-buscar", firma = "alfa", duracion = 30, prioridad = 3, queEs = false,
+				texto = format(L[x.choque.texto], nombre) .. " " .. L["Tu otro addon no se toca."],
+				acciones = {
+					{ texto = L[x.choque.boton or "Apagar la de Alfa"], alClic = function()
+						r[id] = "apagado"
+						local hacer = function()
+							for clave, v in pairs(pendientes) do A.Set(clave, v) end
+						end
+						if N.ConDeshacer then
+							N.ConDeshacer({ titulo = L["Listo"], icono = "ic-exito",
+								texto = format(L["Alfa ya no se pone encima de %s. %s sigue como estaba."], nombre, nombre) }, hacer)
+						else hacer() end
+					end },
+					{ texto = L["Dejar las dos"], alClic = function() r[id] = "las dos" end },
+				} })
+		end
+	end
+	return n
+end
+
+A.OnLogin(function()
+	if N.Una then N.Una("bienvenida.choques", 40, function() pcall(Dg.Ofrecer) end) end
+end)
+
 -- 1.3.6: para otros módulos («Revisar Alfa» en la Enciclopedia).
 AlfaBienvenida = type(AlfaBienvenida) == "table" and AlfaBienvenida or {}
 function AlfaBienvenida.Diagnostico() return Dg.Abrir() end

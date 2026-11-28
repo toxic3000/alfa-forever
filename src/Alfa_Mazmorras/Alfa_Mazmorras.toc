@@ -37,4 +37,6 @@ Consumibles.lua
 BotinGrupo.lua
 Cotejo.lua
 MapaDentro.lua
+Brujula.lua
 ParaMi.lua
+AntesDelJefe.lua

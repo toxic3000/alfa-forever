@@ -113,6 +113,14 @@ local function construirEstadisticas(padre)
 		local lista = M.Objetos()
 		ui.objetos:Poner(lista)
 		K.Mostrar(ui.secObjetos, #lista > 0)
+		-- 1.4.3 (UX-B6): el vacío abre el modo pesca de un clic (si no está abierto).
+		if #lista == 0 then
+			local puede = not M.Modo() and (not M.SabePesca or M.SabePesca() ~= false)
+			ui.vacio:Set({ lobo = "dormido", titulo = L["Todavía no has pescado nada en esta sesión"],
+				texto = M.Modo() and L["Ya estás en modo pesca: pulsa tu tecla y lo que saques aparece aquí."]
+					or L["Abre el modo pesca y pulsa tu tecla: lo que saques aparece aquí."],
+				accion = puede and { texto = L["Abrir el modo pesca"], icono = "ic-pesca", alClic = function() M.AbrirModo() end } or nil })
+		end
 		K.Mostrar(ui.vacio, #lista == 0)
 		ui.vida:Llenar(tarjetas(M.Vida()))
 		local v = M.Vida()

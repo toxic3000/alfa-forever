@@ -1,0 +1,951 @@
+-- Alfa - Rutas: «Un plan para conseguir…» (toxic3000 / La Jauría). GPL-3.0.
+-- 1.4.3, pedido de Toxic: «Que se hagan planes más personalizados, tipo
+-- "quiero conseguir 40 lingotes". Que si el paso 1 es encontrar el mineral, no
+-- te diga nada más cuántos debes encontrar, sino dónde, dependiendo de la zona
+-- en la que estés. Y los datos que ya teníamos: los óptimos y el más cercano.»
+--
+-- Escribes la meta («40 barras de cobre», «20 tela de seda», «10 pociones de
+-- sanación», «100 de oro») y Alfa arma los pasos con lo que ya sabe:
+--   * las recetas: las fundiciones de Minería (OficiosDatos: D.FUNDIR,
+--     D.ALEACION, D.RINDE), las de las guías de oficios del motor (sus metas
+--     «craft» con reactivos) y las que Comercio leyó del juego al abrir tu
+--     oficio (con lo que rinde cada una). Nada inventado ni de webs.
+--   * lo que tienes: bolsas, banco (Bolsas) y tus otros personajes;
+--   * de dónde sale lo demás: Recolección (minas y hierbas: la zona más
+--     cercana, la recomendada para tu nivel y facción y la de más nodos, con
+--     «Llévame» a cada una; cambia sola al cambiar de zona), la tela (de
+--     humanoides de qué nivel y en qué zonas), el cuero, los comerciantes de
+--     las guías y el precio de la subasta (Comercio) para comparar comprar
+--     contra juntar.
+-- Los pasos van de lo más hondo a la meta («Juntar 40 menas», «Fundir 40
+-- barras») y se siguen como cualquier plan (Planes.lua: metas «objeto» con su
+-- paso), con el rastreador, la flecha y el avance en vivo.
+--
+--   Cs.Interpretar(texto) -> { oro = cobre } | { cantidad, consulta }
+--   Cs.Buscar(consulta, tope) -> { { id, nombre, como, precio }, ... }
+--   Cs.Receta(id) -> receta | nil, cuántas hay
+--   Cs.Armar(id, cantidad) -> plan { id, cantidad, nombre, pasos, listo, costo }
+--   Cs.Metas(plan) -> metas para Planes ; Cs.Seguir(plan) ; Cs.Agregar(plan)
+--   Cs.Donde(item) -> opciones de Recolección (en caché por zona) ; Cs.DondeCorto(item)
+--   Cs.Ir(paso | meta, boton) -> lo que acerca a ese paso
+--   Cs.Sugerencias() -> { { id, cantidad, nombre, precio, por }, ... }
+--   Cs.Oro(cobre) -> { falta, opciones = { { clave, titulo, texto, minutos, metas | alClic } } }
+--   AlfaRuta.Conseguir(texto | id, cantidad) abre la ventana (VistaConseguir.lua)
+
+local ADDON, M = ...
+local A, L, N = M.A, M.L, M.N
+local D = M.OficiosDatos
+
+local Cs = {}
+M.Conseguir = Cs
+
+local type, ipairs, pairs, tonumber, tostring, pcall = type, ipairs, pairs, tonumber, tostring, pcall
+local floor, ceil, max, min, format, concat = math.floor, math.ceil, math.max, math.min, string.format, table.concat
+
+Cs.HONDO = 6           -- pasos intermedios como mucho (barra -> aleación -> ...)
+Cs.POR_NODO = 2        -- sin tus datos: una veta o una hierba da de 1 a 3
+Cs.SEG_NODO = 60       -- sin tus datos: un minuto por nodo, con el camino
+Cs.CACHE_DONDE = 30    -- segundos que vale «dónde» en la misma zona
+Cs.TOPE_MIN = 8 * 60   -- minutos: una opción de oro o un paso más largo que esto es «muy lento»
+
+local function Of() return M.OficiosGuia end
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+local function Cp() return M.Motor("Compat") end
+
+local function llamar(fn, ...)
+	if type(fn) ~= "function" then return nil end
+	local ok, a, b, c, d = pcall(fn, ...)
+	if ok then return a, b, c, d end
+	return nil
+end
+
+local function AR()
+	local x = rawget(_G, "AlfaRecoleccion")
+	return type(x) == "table" and x or nil
+end
+
+local function ahora() return GetTime and GetTime() or 0 end
+
+function Cs.Nombre(id) return M.NombreObjeto(id) end
+
+---------------------------------------------------------------------------
+-- Las recetas que Alfa conoce (se arman al pedirlas, una vez por minuto)
+---------------------------------------------------------------------------
+
+local indice, indiceT
+
+local function agregar(t, item, r)
+	if not (item and type(r.reagents) == "table" and #r.reagents > 0) then return end
+	for _, x in ipairs(r.reagents) do if x.item == item then return end end
+	local l = t.recetas[item]
+	if not l then
+		l = {}
+		t.recetas[item] = l
+	end
+	for _, x in ipairs(l) do
+		if x.spell and r.spell and x.spell == r.spell then
+			-- La misma receta del juego y de la guía: el juego dice lo que rinde.
+			if r.fuente == "juego" then x.rinde, x.reagents = r.rinde or x.rinde, r.reagents end
+			if r.sabe then x.sabe = true end
+			return
+		end
+	end
+	l[#l + 1] = r
+end
+
+local function leerGuias(t)
+	local Gd = A.Guides
+	if not (Gd and type(Gd.Get) == "function") then return end
+	for _, linea in ipairs(D.ORDEN) do
+		local o = D.OFICIOS[linea]
+		if o.tipo == "crear" then
+			local g = llamar(Gd.Get, o.motor)
+			local ok, steps = pcall(function() return g and g.steps end)
+			if ok and type(steps) == "table" then
+				for _, s in ipairs(steps) do
+					for _, goal in ipairs(type(s) == "table" and type(s.goals) == "table" and s.goals or {}) do
+						if goal.t == "craft" and goal.item and type(goal.reagents) == "table" then
+							local re = {}
+							for i, r in ipairs(goal.reagents) do
+								re[i] = { item = r.item, count = r.count or 1 }
+								if r.itemName and not t.en[r.item] then t.en[r.item] = r.itemName end
+							end
+							if goal.itemName and not t.en[goal.item] then t.en[goal.item] = goal.itemName end
+							agregar(t, goal.item, { item = goal.item, linea = linea, spell = goal.spell, reagents = re, rinde = 1, fuente = "motor" })
+						elseif goal.t == "buy" and goal.item and type(goal.candidates) == "table" and not t.vende[goal.item] then
+							t.vende[goal.item] = goal
+							if goal.itemName and not t.en[goal.item] then t.en[goal.item] = goal.itemName end
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+local function leerCatalogo(t)
+	local Co = rawget(_G, "AlfaComercio")
+	if not (type(Co) == "table" and type(Co.CatalogoRecetas) == "function") then return end
+	for _, linea in ipairs(D.ORDEN) do
+		if D.OFICIOS[linea].tipo == "crear" then
+			local lista = llamar(Co.CatalogoRecetas, linea)
+			for _, r in ipairs(type(lista) == "table" and lista or {}) do
+				if r.item then
+					agregar(t, r.item, { item = r.item, linea = linea, spell = r.spell, reagents = r.reagents, rinde = r.q or 1, fuente = "juego", sabe = r.sabe })
+				end
+			end
+		end
+	end
+end
+
+-- -> { recetas = { [item] = { receta, ... } }, vende = { [item] = meta buy del motor }, en = { [item] = nombre en inglés } }
+function Cs.Indice(forzar)
+	if indice and not forzar and ahora() - indiceT < 60 then return indice end
+	local t = { recetas = {}, vende = {}, en = {} }
+	for bar, mena in pairs(D.FUNDIR) do
+		if not D.ALEACION[bar] then
+			agregar(t, bar, { item = bar, linea = 186, reagents = { { item = mena, count = 1 } }, rinde = D.RINDE[bar] or 1, fuente = "fundir" })
+		end
+	end
+	for bar, par in pairs(D.ALEACION) do
+		agregar(t, bar, { item = bar, linea = 186, reagents = { { item = par[1], count = 1 }, { item = par[2], count = 1 } }, rinde = D.RINDE[bar] or 1, fuente = "fundir" })
+	end
+	-- Las guías del motor pueden cargar un paquete: nunca en combate.
+	if not enCombate() then leerGuias(t) end
+	leerCatalogo(t)
+	indice, indiceT = t, ahora()
+	return t
+end
+
+-- La mejor receta para ti: la que sabes, la de un oficio que tienes, la de
+-- fundir; con menos reactivos. -> receta, cuántas hay
+function Cs.Receta(id)
+	local l = Cs.Indice().recetas[tonumber(id) or 0]
+	if not l or #l == 0 then return nil, 0 end
+	local Ofi = Of()
+	local mejor, pm
+	for _, r in ipairs(l) do
+		local p = 0
+		if r.sabe then p = p + 4 end
+		if Ofi and Ofi.Habilidad(r.linea) then p = p + 2 end
+		if r.fuente == "fundir" then p = p + 1 end
+		p = p - #r.reagents * 0.01
+		if not pm or p > pm then mejor, pm = r, p end
+	end
+	return mejor, #l
+end
+
+---------------------------------------------------------------------------
+-- Lo que tienes y lo que vale
+---------------------------------------------------------------------------
+
+-- -> bolsas, banco
+function Cs.Tienes(id)
+	local B = rawget(_G, "AlfaBolsas")
+	if type(B) == "table" and type(B.Cuantos) == "function" then
+		local _, bo, ba = llamar(B.Cuantos, id)
+		if type(bo) == "number" then return bo, tonumber(ba) or 0 end
+	end
+	local C = Cp()
+	local bo = M.num(C and llamar(C.GetItemCount, id, false), 0)
+	local todo = M.num(C and llamar(C.GetItemCount, id, true), bo)
+	return bo, max(0, todo - bo)
+end
+
+function Cs.Precio(id)
+	local Ofi = Of()
+	return Ofi and Ofi.Precio(id) or nil
+end
+
+-- Lo que paga el comerciante por uno (cobre) | nil
+function Cs.Venta(id)
+	local CI = rawget(_G, "C_Item")
+	local f = (type(CI) == "table" and CI.GetItemInfo) or rawget(_G, "GetItemInfo")
+	if type(f) ~= "function" then return nil end
+	local ok, _, _, _, _, _, _, _, _, _, _, venta = pcall(f, id)
+	venta = ok and N.Leer(venta) or nil
+	return type(venta) == "number" and venta > 0 and venta or nil
+end
+
+---------------------------------------------------------------------------
+-- De dónde sale lo que no se fabrica
+---------------------------------------------------------------------------
+
+-- -> tipo ("juntar" | "comprar" | "conseguir"), como ("recoleccion" | "cuero" | "tela" | "vendedor" | "subasta" | "botin")
+function Cs.Como(id)
+	local R = AR()
+	if R and type(R.GruposDe) == "function" then
+		local g = llamar(R.GruposDe, id)
+		if type(g) == "table" and #g > 0 then return "juntar", "recoleccion" end
+	end
+	if D.ES_CUERO[id] then return "juntar", "cuero" end
+	if D.TELA[id] then return "juntar", "tela" end
+	if Cs.Indice().vende[id] then return "comprar", "vendedor" end
+	if Cs.Precio(id) then return "comprar", "subasta" end
+	return "conseguir", "botin"
+end
+
+-- Las opciones de Recolección para ese material, en caché por tu zona.
+local donde = {}
+local function mapaAqui()
+	local C = Cp()
+	return C and llamar(C.GetPlayerMapPosition) or nil
+end
+Cs.MapaAqui = mapaAqui
+
+function Cs.Donde(id)
+	local R = AR()
+	if not (R and type(R.Opciones) == "function") then return {} end
+	local mapa = mapaAqui()
+	local c = donde[id]
+	if c and c.mapa == mapa and ahora() - c.t < Cs.CACHE_DONDE then return c.ops end
+	if enCombate() then return c and c.ops or {} end
+	local ops = llamar(R.Opciones, id)
+	ops = type(ops) == "table" and ops or {}
+	donde[id] = { mapa = mapa, t = ahora(), ops = ops }
+	return ops
+end
+function Cs.OlvidarDonde() donde = {} end
+
+local function nombreZona(mapa) return M.Zona(mapa) or ("#" .. tostring(mapa)) end
+
+local function distancia(z)
+	if not (z and z.distancia) then return nil end
+	return type(A.FormatDistance) == "function" and llamar(A.FormatDistance, z.distancia) or (floor(z.distancia + 0.5) .. " yd")
+end
+
+-- «Cerca de ti: Bosque de Elwynn · 320 yd» (para el rastreador).
+function Cs.DondeCorto(id)
+	local o = Cs.Donde(id)[1]
+	if not o then return nil end
+	local d = distancia(o.z)
+	return format(L["%s: %s"], o.titulo, nombreZona(o.zona)) .. (d and (" · " .. d) or "")
+end
+
+-- La tela: de humanoides de qué nivel y en qué zonas.
+function Cs.TextoTela(id)
+	local t = D.TELA[id]
+	if not t then return nil end
+	local partes = { format(L["Sale de humanoides de nivel %d a %d."], t[1], t[2]) }
+	local R = AR()
+	local zonas = R and type(R.ZonasDeNivel) == "function" and llamar(R.ZonasDeNivel, t[1], t[2], 3) or nil
+	if type(zonas) == "table" and #zonas > 0 then
+		local nombres = {}
+		for i, z in ipairs(zonas) do nombres[i] = z.nombre end
+		partes[2] = format(L["Por ejemplo en %s."], concat(nombres, ", "))
+	end
+	return concat(partes, " ")
+end
+
+-- El comerciante más cercano de tu facción que lo vende (de las guías). -> candidato | nil
+function Cs.Vendedor(id)
+	local goal = Cs.Indice().vende[id]
+	if not (goal and type(goal.candidates) == "table") then return nil end
+	local Ofi = Of()
+	local fac = Ofi and Ofi.CodigoFaccion(Ofi.Jugador()) or nil
+	local C = Cp()
+	-- (`C and f()` deja solo el primer valor: por eso con if.)
+	local pc, px, py
+	if C then pc, px, py = llamar(C.GetPlayerWorldPosition) end
+	local mejor, md
+	for _, x in ipairs(goal.candidates) do
+		if type(x) == "table" and x.map and x.x and (not x.faction or not fac or x.faction == fac) then
+			local d = 1e12
+			local c, wx, wy
+			if C then c, wx, wy = llamar(C.MapToWorld, x.map, x.x, x.y, x.f) end
+			if pc and c == pc and type(wx) == "number" and type(px) == "number" then d = (wx - px) ^ 2 + (wy - py) ^ 2 end
+			if not md or d < md then mejor, md = x, d end
+		end
+	end
+	return mejor
+end
+
+---------------------------------------------------------------------------
+-- Leer lo que escribes
+---------------------------------------------------------------------------
+
+local ACENTOS = { ["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ú"] = "u", ["ü"] = "u", ["ñ"] = "n" }
+-- Palabras que se dicen de otro modo (Toxic: «40 lingotes» son barras).
+-- En el juego en español la tela es «Paño de seda».
+local SINONIMOS = { lingote = "barra", lingot = "barra", mineral = "mena", ingot = "bar", hierba = "", tela = "pano" }
+local VACIAS = { de = true, del = true, la = true, el = true, las = true, los = true, of = true, the = true, un = true, una = true, unos = true, unas = true, quiero = true, conseguir = true, juntar = true, hacer = true }
+
+local function plegar(s)
+	s = (type(s) == "string" and s or ""):lower()
+	s = s:gsub("[\195][\128-\191]", function(c) return ACENTOS[c] or c end)
+	return (s:gsub("[^%w%s]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
+end
+Cs.Plegar = plegar
+
+-- Una palabra en singular y con su sinónimo: «lingotes» -> «barra», «pociones» -> «pocion».
+local function raiz(w)
+	if #w > 4 and w:sub(-3) == "nes" then w = w:sub(1, -3)       -- pociones -> pocion
+	elseif #w > 4 and w:sub(-2) == "es" and not w:find("[aeiou]es$") then w = w:sub(1, -3) -- vetas no; flores -> flor
+	elseif #w > 3 and w:sub(-1) == "s" then w = w:sub(1, -2) end
+	local s = SINONIMOS[w]
+	if s ~= nil then return s end
+	return w
+end
+
+local function palabras(s)
+	local out = {}
+	for w in plegar(s):gmatch("%S+") do
+		if not VACIAS[w] then
+			local r = raiz(w)
+			if r ~= "" then out[#out + 1] = r end
+		end
+	end
+	return out
+end
+Cs.Palabras = palabras
+
+-- -> { oro = cobre } | { cantidad, consulta }
+function Cs.Interpretar(texto)
+	local t = plegar(texto)
+	if t == "" then return nil end
+	local n, unidad = t:match("^(%d+)%s*(%a*)")
+	local resto
+	if n then
+		resto = t:sub(#n + 1):gsub("^%s+", "")
+	else
+		resto, n = t:match("^(.-)%s*[x]?%s*(%d+)$")
+		resto = resto or t
+	end
+	n = tonumber(n)
+	-- «100 de oro», «100 oro», «100g», «100 gold», «50 de plata»
+	local u = resto:gsub("^de ", "")
+	if n and (u == "oro" or u == "g" or u == "gold" or u == "po" or u == "monedas de oro" or unidad == "g" and u == "g") then
+		return { oro = n * 10000 }
+	end
+	if n and (u == "plata" or u == "silver" or u == "s") then return { oro = n * 100 } end
+	if not n and (t == "oro" or t == "gold" or t == "dinero") then return { oro = 0 } end
+	return { cantidad = n, consulta = resto ~= "" and resto or t }
+end
+
+-- Las cosas que Alfa sabe armar o dónde juntar (para buscar y sugerir).
+local function candidatos()
+	local t = Cs.Indice()
+	local out, visto = {}, {}
+	local function poner(id, por)
+		if id and not visto[id] then
+			visto[id] = true
+			out[#out + 1] = { id = id, por = por }
+		end
+	end
+	for id in pairs(t.recetas) do poner(id, "receta") end
+	for _, l in pairs(t.recetas) do
+		for _, r in ipairs(l) do for _, x in ipairs(r.reagents) do poner(x.item, "material") end end
+	end
+	local R = AR()
+	local Dt = R and type(R.Datos) == "function" and llamar(R.Datos) or nil
+	for _, gr in ipairs(Dt and Dt.grupos or {}) do
+		if gr.item and (gr.tipo == "mineria" or gr.tipo == "hierbas") and type(gr.niveles) == "table" then poner(gr.item, "juntar") end
+	end
+	for id in pairs(D.TELA) do poner(id, "tela") end
+	for id in pairs(D.ES_CUERO) do poner(id, "cuero") end
+	return out
+end
+Cs.Candidatos = candidatos
+
+local function nombresDe(id)
+	local t = Cs.Indice()
+	local n = { M.NombreObjeto(id) }
+	if t.en[id] then n[#n + 1] = t.en[id] end
+	return n
+end
+
+-- -> { { id, nombre, como, puntos }, ... } (lo que Alfa sabe armar o juntar primero)
+-- Qué tan bien dice un nombre lo que buscas (todas tus palabras deben estar). -> puntos | nil
+local function puntaje(q, nombre)
+	local ws = palabras(nombre)
+	local p = 0
+	for _, w in ipairs(q) do
+		local esta = 0
+		for _, x in ipairs(ws) do
+			if x == w then esta = max(esta, 3)
+			elseif #w >= 3 and x:sub(1, #w) == w then esta = max(esta, 2)
+			elseif #w >= 4 and x:find(w, 1, true) then esta = max(esta, 1) end
+		end
+		if esta == 0 then return nil end
+		p = p + esta
+	end
+	return p - #ws * 0.2 + (#ws == #q and 1 or 0)
+end
+Cs.Puntaje = puntaje
+
+function Cs.Buscar(consulta, tope)
+	tope = tope or 8
+	local q = palabras(consulta)
+	if #q == 0 then return {} end
+	local out, visto = {}, {}
+	for _, c in ipairs(candidatos()) do
+		local mejor
+		for _, nombre in ipairs(nombresDe(c.id)) do
+			local p = puntaje(q, nombre)
+			if p and (not mejor or p > mejor) then mejor = p end
+		end
+		if mejor then
+			if c.por == "receta" then mejor = mejor + 0.5 end
+			visto[c.id] = true
+			out[#out + 1] = { id = c.id, nombre = M.NombreObjeto(c.id), por = c.por, puntos = mejor }
+		end
+	end
+	-- Lo demás, del buscador del motor (cualquier objeto: «Guíame» busca de dónde
+	-- sale), con las mismas palabras y la misma regla; cuenta menos que lo que
+	-- Alfa sabe armar.
+	if #out < tope and not enCombate() then
+		local S = M.Motor("Search")
+		local lista = S and type(S.Query) == "function" and llamar(S.Query, concat(q, " "), { kinds = { item = true }, limit = 20 }) or nil
+		for _, r in ipairs(type(lista) == "table" and lista or {}) do
+			local id = tonumber(r.id)
+			local nombre = type(r.title) == "string" and r.title or (id and M.NombreObjeto(id))
+			local p = r.kind == "item" and id and not visto[id] and nombre and puntaje(q, nombre)
+			if p then
+				visto[id] = true
+				out[#out + 1] = { id = id, nombre = nombre, por = "buscador", puntos = p - 1 }
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.puntos ~= b.puntos then return a.puntos > b.puntos end
+		return a.id < b.id
+	end)
+	for i = #out, tope + 1, -1 do out[i] = nil end
+	return out
+end
+
+---------------------------------------------------------------------------
+-- Armar el plan
+---------------------------------------------------------------------------
+
+-- Cada paso: { tipo = "traer" | "juntar" | "fundir" | "fabricar" | "comprar" | "conseguir",
+--   item, pedido (lo que pide quien lo usa), falta, meta (lo que debes tener en las bolsas al
+--   terminar el paso), bolsas, banco, otros, quien, veces, hace, receta, como, nivel }
+function Cs.Armar(id, cantidad)
+	id = tonumber(id)
+	if not id then return nil end
+	cantidad = max(1, min(9999, floor(tonumber(cantidad) or 1)))
+	local nivel = {}
+	local function hondo(x, d, camino)
+		if camino[x] or d > Cs.HONDO then return end
+		if (nivel[x] or -1) < d then nivel[x] = d end
+		local r = Cs.Receta(x)
+		if not r then return end
+		camino[x] = true
+		for _, re in ipairs(r.reagents) do hondo(re.item, d + 1, camino) end
+		camino[x] = nil
+	end
+	hondo(id, 0, {})
+	local items = {}
+	for x in pairs(nivel) do items[#items + 1] = x end
+	table.sort(items, function(a, b) if nivel[a] ~= nivel[b] then return nivel[a] < nivel[b] end return a < b end)
+	local demanda = { [id] = cantidad }
+	local porItem = {}
+	local Ofi = Of()
+	for _, x in ipairs(items) do
+		local n = demanda[x] or 0
+		if n > 0 then
+			local bolsas, banco = Cs.Tienes(x)
+			local otros, quien = 0, {}
+			if Ofi then otros, quien = Ofi.Otros(x) end
+			local cubre = min(n, bolsas + banco + otros)
+			local p = { item = x, pedido = n, bolsas = bolsas, banco = banco, otros = otros, quien = quien, falta = n - cubre, nivel = nivel[x] }
+			if p.falta > 0 then
+				local r = Cs.Receta(x)
+				-- Una receta cuyo material ya se contó más arriba (un ciclo) no se abre.
+				if r then
+					for _, re in ipairs(r.reagents) do if (nivel[re.item] or 0) <= nivel[x] then r = nil break end end
+				end
+				if r then
+					p.receta = r
+					p.veces = ceil(p.falta / max(1, r.rinde or 1))
+					p.hace = p.veces * max(1, r.rinde or 1)
+					p.tipo = r.linea == 186 and "fundir" or "fabricar"
+					for _, re in ipairs(r.reagents) do demanda[re.item] = (demanda[re.item] or 0) + p.veces * (re.count or 1) end
+				else
+					p.tipo, p.como = Cs.Como(x)
+				end
+			end
+			p.precio = Cs.Precio(x)
+			porItem[x] = p
+		end
+	end
+	-- Los pasos: de lo más hondo a la meta; antes de cada uno, sacar lo guardado.
+	local orden = {}
+	for x, p in pairs(porItem) do orden[#orden + 1] = p end
+	table.sort(orden, function(a, b)
+		if a.nivel ~= b.nivel then return a.nivel > b.nivel end
+		return a.item < b.item
+	end)
+	local pasos = {}
+	for _, p in ipairs(orden) do
+		local guardado = min(p.pedido, p.banco + p.otros)
+		if guardado > 0 and p.bolsas < p.pedido then
+			pasos[#pasos + 1] = { tipo = "traer", item = p.item, pedido = p.pedido, meta = min(p.pedido, p.bolsas + guardado), bolsas = p.bolsas,
+				banco = p.banco, otros = p.otros, quien = p.quien, falta = 0, nivel = p.nivel }
+		end
+		if p.falta > 0 then
+			p.meta = p.pedido
+			pasos[#pasos + 1] = p
+		end
+	end
+	local plan = { id = id, cantidad = cantidad, nombre = M.NombreObjeto(id), pasos = pasos, porItem = porItem, listo = #pasos == 0 }
+	-- Lo que cuesta: los materiales que se compran o se juntan, al precio de la subasta.
+	local costo, todo = 0, true
+	for _, p in pairs(porItem) do
+		if p.falta > 0 and not p.receta then
+			if p.precio then costo = costo + p.precio * p.falta
+			elseif p.como ~= "vendedor" then todo = false end
+		end
+	end
+	plan.costo = todo and costo > 0 and costo or nil
+	local top = porItem[id]
+	plan.precioHecho = top and top.precio and top.falta > 0 and top.receta and top.precio * top.falta or nil
+	return plan
+end
+
+-- «Juntar 40 × Mena de cobre», «Fundir 40 × Barra de cobre»...
+local TITULO = {
+	traer = "Sacar %d × %s de lo guardado", juntar = "Juntar %d × %s", fundir = "Fundir %d × %s",
+	fabricar = "Hacer %d × %s", comprar = "Comprar %d × %s", conseguir = "Conseguir %d × %s",
+}
+function Cs.TituloPaso(tipo, n, nombre)
+	return format(L[TITULO[tipo] or TITULO.conseguir], n, nombre)
+end
+
+-- Una o dos líneas de lo que dice cada paso (para la ventana).
+function Cs.TextoPaso(p)
+	local partes = {}
+	local nombre = M.NombreObjeto(p.item)
+	if p.tipo == "traer" then
+		if p.banco > 0 then partes[#partes + 1] = format(L["Tienes %d en el banco."], min(p.banco, p.pedido)) end
+		for i = 1, min(2, #(p.quien or {})) do
+			partes[#partes + 1] = format(L["%s tiene %d (mándalo por correo)."], p.quien[i].nombre or "?", p.quien[i].n)
+		end
+		return concat(partes, " ")
+	end
+	if p.bolsas > 0 or p.banco > 0 or p.otros > 0 then
+		partes[#partes + 1] = format(L["Te faltan %d de %d (lo que tienes ya está contado)."], p.falta, p.pedido)
+	else
+		partes[#partes + 1] = format(L["Te faltan %d."], p.falta)
+	end
+	if p.tipo == "fundir" then
+		partes[#partes + 1] = format(L["%s en una forja (casi siempre junto al instructor de Minería)."],
+			M.Plural(p.veces, L["%d vez"], L["%d veces"]))
+	elseif p.tipo == "fabricar" then
+		local Ofi = Of()
+		local oficio = Ofi and Ofi.Nombre(p.receta.linea) or "?"
+		partes[#partes + 1] = format(L["Con %s, %s."], oficio, M.Plural(p.veces, L["%d vez"], L["%d veces"]))
+		if p.receta.rinde and p.receta.rinde > 1 then partes[#partes + 1] = format(L["Cada una da %s."], N.Numero(p.receta.rinde)) end
+		if p.receta.fuente ~= "fundir" and not p.receta.sabe and Ofi and not Ofi.Habilidad(p.receta.linea) then
+			partes[#partes + 1] = format(L["Te falta %s: un instructor te lo enseña."], oficio)
+		end
+		if p.receta.linea == 164 then partes[#partes + 1] = L["Necesitas un yunque (junto al instructor de Herrería)."] end
+		if p.receta.linea == 185 then partes[#partes + 1] = L["Necesitas un fuego: una fogata o el de una posada."] end
+	elseif p.como == "recoleccion" then
+		-- Dónde, desde la zona en que estás: las dos primeras opciones (todas en «¿Dónde?»).
+		local ops = Cs.Donde(p.item)
+		for i = 1, min(2, #ops) do partes[#partes + 1] = "\n• " .. format(L["%s: %s"], ops[i].titulo, ops[i].texto) end
+		if #ops > 0 then partes[#partes + 1] = "\n" end
+		local seg, por = Cs.Ritmo()
+		local nodos = ceil(p.falta / por)
+		partes[#partes + 1] = format(L["Unos %s nodos (≈ %s)."], N.Numero(nodos), N.Duracion and N.Duracion(nodos * seg, true) or (ceil(nodos * seg / 60) .. " min"))
+		-- 1.4.3 (revisión): una cuenta de más de 8 h se dice como lo que es.
+		if nodos * seg > Cs.TOPE_MIN * 60 then
+			partes[#partes + 1] = p.precio and L["Es muchísimo para juntarlo: comprarlo te sale mejor."] or L["Es muchísimo para juntarlo de una vez: pártelo en varios días."]
+		end
+	elseif p.como == "tela" then
+		partes[#partes + 1] = Cs.TextoTela(p.item)
+	elseif p.como == "cuero" then
+		partes[#partes + 1] = L["Se desuella de bestias (Desuello)."]
+	elseif p.como == "vendedor" then
+		local v = Cs.Vendedor(p.item)
+		partes[#partes + 1] = v and v.npcName and format(L["Lo vende %s (%s)."], v.npcName, nombreZona(v.map)) or L["Lo venden los comerciantes."]
+	elseif p.como == "botin" then
+		partes[#partes + 1] = L["Sale de botín o en la subasta: «Guíame» busca de dónde."]
+	end
+	if p.precio and p.como ~= "vendedor" then
+		partes[#partes + 1] = format(L["En la subasta: ≈ %s c/u (%s por los %d)."], N.DineroTexto(p.precio, true), N.DineroTexto(p.precio * p.falta, true), p.falta)
+	end
+	return (concat(partes, " "):gsub(" ?\n ?", "\n"))
+end
+
+-- Tu ritmo al juntar: segundos por nodo, objetos por nodo, si es tuyo.
+function Cs.Ritmo()
+	local R = AR()
+	local seg, por = nil, nil
+	if R and type(R.Ritmo) == "function" then seg, por = llamar(R.Ritmo) end
+	return seg or Cs.SEG_NODO, por or Cs.POR_NODO, seg ~= nil
+end
+
+---------------------------------------------------------------------------
+-- Del plan a Mis planes
+---------------------------------------------------------------------------
+
+function Cs.Metas(plan)
+	local out = {}
+	for _, p in ipairs(plan and plan.pasos or {}) do
+		out[#out + 1] = { tipo = "objeto", item = p.item, cantidad = p.meta, paso = p.tipo, veces = p.veces, como = p.como,
+			oficio = p.receta and p.receta.linea or nil, receta = p.receta and p.receta.spell or nil, nombre = M.NombreObjeto(p.item) }
+	end
+	return out
+end
+
+function Cs.NombrePlan(plan) return format(L["Conseguir %d × %s"], plan.cantidad, plan.nombre) end
+
+function Cs.Seguir(plan)
+	local Pl = M.Planes
+	if not (Pl and plan and #plan.pasos > 0) then return nil end
+	local pl = Pl.Nuevo(Cs.NombrePlan(plan), Cs.Metas(plan), "conseguir")
+	if pl and #pl.metas > 0 then Pl.Seguir(pl.id) end
+	return pl
+end
+
+-- A tu plan activo (o a uno nuevo con su nombre).
+function Cs.Agregar(plan)
+	local Pl = M.Planes
+	if not (Pl and plan and #plan.pasos > 0) then return nil end
+	local pl = Pl.Activo()
+	if not pl then return Cs.Seguir(plan) end
+	for _, m in ipairs(Cs.Metas(plan)) do Pl.AgregarMeta(pl.id, m) end
+	M.Aviso(L["Agregado a tu plan"], format(L["%s, en %s."], Cs.NombrePlan(plan), pl.nombre), { icono = "ic-lista" })
+	return pl
+end
+
+---------------------------------------------------------------------------
+-- Llévame: lo que acerca a cada paso (desde la ventana o desde el plan)
+---------------------------------------------------------------------------
+
+local function flecha(mapa, x, y, nombre, f)
+	local Nav = A.Nav
+	if not (type(Nav) == "table" and type(Nav.SetTarget) == "function") then return false end
+	local t = llamar(Nav.SetTarget, mapa, x, y, nombre, f)
+	if t and type(Nav.StartTrip) == "function" then llamar(Nav.StartTrip, t, nombre, L["Mi plan"]) end
+	return t ~= nil
+end
+
+local function cerca(tipo, linea)
+	local Ce = M.Cerca
+	return Ce and Ce.Ir(tipo, linea) or false
+end
+
+-- Juntar en la zona elegida (Recolección arma la ruta y la flecha va).
+function Cs.LlevarA(item, zona, cuenta)
+	local R = AR()
+	if not (R and type(R.Llevar) == "function") then return false end
+	local ok = llamar(R.Llevar, item, { zona = zona, cuenta = cuenta })
+	if ok then M.Empezar() end
+	return ok and true or false
+end
+
+-- p: un paso de Cs.Armar o una meta de Planes (item, paso, oficio, cantidad).
+-- boton: el botón que lo pidió (para el menú de lugares).
+function Cs.Ir(p, boton)
+	if enCombate() then
+		M.Aviso(L["Mi plan"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		return false
+	end
+	local tipo = p.tipo == "objeto" and p.paso or p.tipo
+	local item = p.item
+	local falta = p.falta or p.cantidad
+	local oficio = p.receta and p.receta.linea or p.oficio
+	if tipo == "traer" then
+		local _, banco = Cs.Tienes(item)
+		return cerca(banco > 0 and "bank" or "mailbox")
+	elseif tipo == "fundir" then
+		return cerca("trainer", 186)
+	elseif tipo == "fabricar" then
+		if oficio == 164 then return cerca("trainer", 164) end
+		if oficio == 185 then return cerca("innkeeper") end
+		local Ofi = Of()
+		if oficio and Ofi and not Ofi.Habilidad(oficio) then return cerca("trainer", oficio) end
+		M.Aviso(Cs.TituloPaso("fabricar", p.veces or falta or 1, M.NombreObjeto(item)), L["Abre tu oficio y hazlo: lo vas a ver avanzar aquí solo."], { icono = "ic-oficios" })
+		return true
+	end
+	local como = p.como or select(2, Cs.Como(item))
+	if como == "recoleccion" then
+		local ops = Cs.Donde(item)
+		local K = M.K
+		if #ops > 1 and boton and K and K.Menu then
+			local items = {}
+			for i, o in ipairs(ops) do items[i] = { valor = i, icono = o.icono, texto = o.titulo .. ": " .. o.texto } end
+			K.Menu(boton, items, nil, function(i)
+				local o = ops[i]
+				if o then Cs.LlevarA(item, o.zona, falta) end
+			end, 420)
+			return true
+		end
+		return Cs.LlevarA(item, ops[1] and ops[1].zona or nil, falta)
+	elseif como == "vendedor" then
+		local v = Cs.Vendedor(item)
+		if v and flecha(v.map, v.x, v.y, v.npcName or M.NombreObjeto(item), v.f) then
+			M.Empezar()
+			return true
+		end
+		return cerca("vendor")
+	elseif como == "subasta" then
+		return cerca("auction")
+	end
+	-- Lo demás (tela, cuero, botín): la guía del motor hacia ese objeto.
+	local Lk = M.Motor("Lookup")
+	if Lk and type(Lk.Guide) == "function" then
+		local gid = llamar(Lk.Guide, "item", item)
+		if gid then
+			M.Empezar()
+			return true
+		end
+	end
+	M.Aviso(M.NombreObjeto(item), L["No hay un camino que Alfa pueda guiar para esto."], { icono = "ic-aviso", tono = "aviso" })
+	return false
+end
+
+-- El texto del botón de cada paso.
+local IR = { traer = "Al banco o al buzón", fundir = "A la forja", juntar = "¿Dónde?", comprar = "Llévame", conseguir = "Guíame" }
+function Cs.TextoIr(tipo, como, oficio)
+	if tipo == "fabricar" then
+		if oficio == 164 then return L["Al yunque"] end
+		if oficio == 185 then return L["A un fuego"] end
+		return L["Cómo hacerlo"]
+	end
+	if tipo == "juntar" and como ~= "recoleccion" then return L["Guíame"] end
+	if tipo == "comprar" and como == "subasta" then return L["A la subasta"] end
+	return L[IR[tipo] or "Guíame"]
+end
+
+---------------------------------------------------------------------------
+-- Sugerencias: lo que más vale para ti
+---------------------------------------------------------------------------
+
+-- La barra que sale de un mineral (al revés de D.FUNDIR).
+local function barraDe(mena)
+	for bar, m in pairs(D.FUNDIR) do if m == mena and not D.ALEACION[bar] then return bar end end
+	return nil
+end
+
+function Cs.Sugerencias(tope)
+	local out, visto = {}, {}
+	local function poner(id, n, por)
+		if not id or visto[id] then return end
+		visto[id] = true
+		local p = Cs.Precio(id)
+		out[#out + 1] = { id = id, cantidad = n, nombre = M.NombreObjeto(id), precio = p, por = por, valor = (p or Cs.Venta(id) or 0) * n }
+	end
+	local R = AR()
+	-- Lo que juntas con tu Minería y tu Herboristería (y su barra).
+	for _, tipo in ipairs({ "mineria", "hierbas" }) do
+		local lista = R and type(R.LoQueJuntas) == "function" and llamar(R.LoQueJuntas, tipo) or nil
+		for _, x in ipairs(type(lista) == "table" and lista or {}) do
+			local bar = tipo == "mineria" and barraDe(x.item)
+			if bar then poner(bar, 20, "mineria") end
+			poner(x.item, 20, tipo)
+		end
+	end
+	-- Lo que sabes hacer (Comercio leyó tu oficio).
+	local t = Cs.Indice()
+	for item, l in pairs(t.recetas) do
+		for _, r in ipairs(l) do
+			if r.sabe and r.fuente == "juego" then poner(item, 10, "receta") break end
+		end
+	end
+	-- La tela de tu nivel.
+	local C = Cp()
+	local info = C and llamar(C.GetPlayerInfo) or {}
+	local nv = tonumber(info.level) or 1
+	for id, r in pairs(D.TELA) do
+		if nv >= r[1] - 2 and nv <= r[2] + 5 then poner(id, 20, "tela") end
+	end
+	table.sort(out, function(a, b)
+		if a.valor ~= b.valor then return a.valor > b.valor end
+		return a.id < b.id
+	end)
+	for i = #out, (tope or 6) + 1, -1 do out[i] = nil end
+	return out
+end
+
+---------------------------------------------------------------------------
+-- «Quiero 100 de oro»: lo que más oro deja para tu personaje
+---------------------------------------------------------------------------
+
+local function dinero() return M.num(GetMoney and N.Leer(GetMoney()), 0) end
+Cs.Dinero = dinero
+
+local function minutos(seg) return max(1, ceil(seg / 60)) end
+
+-- -> { meta, tienes, falta, opciones = { { clave, icono, titulo, texto, minutos, metas | alClic, porPrecio } } }
+function Cs.Oro(cobre)
+	cobre = floor(tonumber(cobre) or 0)
+	local tienes = dinero()
+	local r = { meta = cobre, tienes = tienes, falta = max(0, cobre - tienes), opciones = {} }
+	if r.falta <= 0 then return r end
+	local falta = r.falta
+	local ops = r.opciones
+	local metaOro = { tipo = "oro", cobre = cobre }
+	-- 1. Lo que no usas, al comerciante.
+	local B = rawget(_G, "AlfaBolsas")
+	if type(B) == "table" and type(B.Venta) == "function" then
+		local n, valor = llamar(B.Venta)
+		if type(n) == "number" and n > 0 and type(valor) == "number" and valor > 0 then
+			ops[#ops + 1] = { clave = "vender", icono = "ic-comercio", minutos = 3, valor = valor, gana = valor,
+				titulo = format(L["Vende lo que no usas: %s"], N.DineroTexto(valor, true)),
+				texto = format(L["%s en tus bolsas que nadie usa. El comerciante más cercano y listo."], M.Plural(n, L["%d cosa"], L["%d cosas"])),
+				metas = { { tipo = "lugar", modo = "servicio", servicio = "vendor", nombre = L["Vender lo que no usas"] }, metaOro } }
+		end
+	end
+	-- 2. Las misiones que ya terminaste.
+	local listas = M.Cerrar and M.Cerrar.ListasAhora and llamar(M.Cerrar.ListasAhora) or 0
+	if type(listas) == "number" and listas > 0 then
+		ops[#ops + 1] = { clave = "listas", icono = "ic-misiones", minutos = 5 + listas * 2,
+			titulo = listas == 1 and L["Cobra tu misión lista"] or format(L["Cobra tus %d misiones listas"], listas),
+			texto = L["Su oro y sus recompensas ya son tuyos: solo falta entregarlas."],
+			alClic = function() if M.EntregarListas then M.EntregarListas() end end }
+	end
+	-- 3. Juntar y vender: lo que tu habilidad junta y más vale.
+	local R = AR()
+	local seg, por, tuyo = Cs.Ritmo()
+	for _, tipo in ipairs({ "mineria", "hierbas" }) do
+		local lista = R and type(R.LoQueJuntas) == "function" and llamar(R.LoQueJuntas, tipo) or nil
+		local mejor, mp, subasta
+		for _, x in ipairs(type(lista) == "table" and lista or {}) do
+			local p, s = Cs.Precio(x.item), true
+			if not p then p, s = Cs.Venta(x.item), false end
+			if p and (not mp or p > mp) then mejor, mp, subasta = x, p, s end
+		end
+		if mejor then
+			local n = ceil(falta / mp)
+			local nodos = ceil(n / por)
+			local t = nodos * seg
+			ops[#ops + 1] = { clave = "juntar-" .. tipo, icono = "ic-recoleccion", minutos = minutos(t), porPrecio = subasta, gana = n * mp,
+				titulo = format(L["Junta y vende %d × %s"], n, M.NombreObjeto(mejor.item)),
+				texto = format(subasta and L["≈ %s c/u en la subasta. Unos %s nodos, %s."] or L["≈ %s c/u con el comerciante. Unos %s nodos, %s."],
+					N.DineroTexto(mp, true), N.Numero(nodos), N.Duracion and N.Duracion(t, true) or (minutos(t) .. " min"))
+					.. (tuyo and "" or (" " .. L["(Con tu ritmo real en cuanto recolectes un rato.)"])),
+				metas = { { tipo = "objeto", item = mejor.item, cantidad = n + (Cs.Tienes(mejor.item)), paso = "juntar", como = "recoleccion", nombre = M.NombreObjeto(mejor.item) },
+					{ tipo = "lugar", modo = "servicio", servicio = subasta and "auction" or "vendor", nombre = subasta and L["Vender en la subasta"] or L["Vender al comerciante"] },
+					metaOro } }
+		end
+	end
+	-- 4. Fabricar y vender: lo que sabes hacer y deja ganancia (con precios de la subasta).
+	local t = Cs.Indice()
+	local mejor, mg
+	for item, l in pairs(t.recetas) do
+		local pv = Cs.Precio(item)
+		if pv then
+			for _, rc in ipairs(l) do
+				if rc.sabe then
+					local costo, ok = 0, true
+					for _, re in ipairs(rc.reagents) do
+						local pr = Cs.Precio(re.item)
+						if pr then costo = costo + pr * (re.count or 1)
+						elseif not t.vende[re.item] then ok = false break end
+					end
+					local gana = ok and (pv * max(1, rc.rinde or 1) - costo) or 0
+					if gana > 0 and (not mg or gana > mg) then mejor, mg = { item = item, receta = rc }, gana end
+				end
+			end
+		end
+	end
+	local veces = mejor and ceil(falta / mg)
+	if mejor and 10 + veces <= Cs.TOPE_MIN then
+		local n = veces * max(1, mejor.receta.rinde or 1)
+		local plan = Cs.Armar(mejor.item, n + (Cs.Tienes(mejor.item)))
+		local metas = Cs.Metas(plan)
+		metas[#metas + 1] = { tipo = "lugar", modo = "servicio", servicio = "auction", nombre = L["Vender en la subasta"] }
+		metas[#metas + 1] = metaOro
+		ops[#ops + 1] = { clave = "fabricar", icono = "ic-oficios", minutos = 10 + veces, porPrecio = true, gana = veces * mg,
+			titulo = format(L["Haz y vende %d × %s"], n, M.NombreObjeto(mejor.item)),
+			texto = format(L["Te deja ≈ %s cada vez con los precios de la subasta."], N.DineroTexto(mg, true)), metas = metas }
+	end
+	-- 5. La ruta de misiones de oro de Alfa.
+	if M.DesdePlantilla then
+		ops[#ops + 1] = { clave = "misiones", icono = "ic-oro",
+			titulo = L["Mi ruta: hacer oro"], texto = L["Misiones que dejan dinero y materiales de tu profesión para vender."],
+			alClic = function()
+				local ruta = M.DesdePlantilla("oro")
+				if ruta and M.Seguir then M.Seguir(ruta) end
+			end }
+	end
+	-- 1.4.3 (revisión): lo que pasa de Cs.TOPE_MIN (8 h) no se ofrece («Junta y vende
+	-- 14 610 menas, 121 h» no le sirve a nadie): se cuenta en r.lentas y se dice
+	-- aparte. Lo demás, por oro por hora, lo mejor primero; lo que no se puede
+	-- medir (misiones), al final.
+	local quedan = {}
+	r.lentas = 0
+	for _, o in ipairs(ops) do
+		if o.minutos and o.minutos > Cs.TOPE_MIN then
+			r.lentas = r.lentas + 1
+		else
+			if o.minutos and o.gana then o.porHora = floor(o.gana * 60 / max(1, o.minutos)) end
+			quedan[#quedan + 1] = o
+		end
+	end
+	r.opciones = quedan
+	table.sort(quedan, function(a, b)
+		local x, y = a.porHora or -1, b.porHora or -1
+		if x ~= y then return x > y end
+		local m, n = a.minutos or 9999, b.minutos or 9999
+		if m ~= n then return m < n end
+		return a.clave < b.clave
+	end)
+	return r
+end
+
+-- Una opción de oro como plan que se sigue.
+function Cs.SeguirOro(o, cobre)
+	if type(o) ~= "table" then return nil end
+	if o.alClic then return o.alClic() end
+	local Pl = M.Planes
+	if not (Pl and o.metas) then return nil end
+	local pl = Pl.Nuevo(format(L["Juntar %s"], N.Dinero(cobre, true)), o.metas, "oro")
+	if pl and #pl.metas > 0 then Pl.Seguir(pl.id) end
+	return pl
+end
+
+---------------------------------------------------------------------------
+-- Para los demás
+---------------------------------------------------------------------------
+
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.Conseguir = function(que, cantidad)
+	if M.VistaConseguir then return M.VistaConseguir.Abrir(que, cantidad) end
+end
+AlfaRuta.PlanConseguir = function(id, cantidad) return Cs.Armar(id, cantidad) end

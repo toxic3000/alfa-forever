@@ -251,9 +251,65 @@ function Mn.Refrescar()
 	marco:SetShown(n > 0)
 end
 
+---------------------------------------------------------------------------
+-- 1.4.3 (43): «Poco maná»: al terminar una pelea en grupo, si un curandero
+-- (que no eres tú) quedó bajo el 30 % de maná, un aviso corto para que el
+-- grupo lo espere antes de jalar. Solo fuera de combate y con el maná
+-- legible (secreto: no se compara, no se avisa). Una vez por curandero cada
+-- Mn.ENTRE_AVISOS segundos. No necesita los marcos de Curación prendidos
+-- (el que más lo usa es el tanque). Ajuste curacion.manaAviso (sí).
+---------------------------------------------------------------------------
+M.AJUSTES.manaAviso = true
+Mn.BAJO = 0.3
+Mn.ENTRE_AVISOS = 90
+local avisadoA = {} -- nombre -> GetTime() del último aviso
+
+-- -> { { nombre, pct } } de los curanderos (sin ti) bajo Mn.BAJO, legibles.
+function Mn.Bajos()
+	local out = {}
+	if not (IsInGroup and IsInGroup()) then return out end
+	local l = Mn.Lista()
+	for _, d in ipairs(l) do
+		if not leer(UnitIsUnit, d.unidad, "player") and leer(UnitIsDeadOrGhost, d.unidad) ~= true then
+			local v, mx = leer(UnitPower, d.unidad, MANA), leer(UnitPowerMax, d.unidad, MANA)
+			if type(v) == "number" and type(mx) == "number" and mx > 0 and v / mx < Mn.BAJO then
+				out[#out + 1] = { nombre = d.nombre, pct = math.floor(v * 100 / mx + 0.5) }
+			end
+		end
+	end
+	return out
+end
+
+function Mn.AvisarBajo()
+	if N.Get(ID, "manaAviso") == false or M.EnCombate() then return false end
+	local ahora = GetTime and GetTime() or 0
+	local nuevos = {}
+	for _, b in ipairs(Mn.Bajos()) do
+		local antes = avisadoA[b.nombre]
+		if not antes or ahora - antes >= Mn.ENTRE_AVISOS then nuevos[#nuevos + 1] = b end
+	end
+	if #nuevos == 0 then return false end
+	for _, b in ipairs(nuevos) do avisadoA[b.nombre] = ahora end
+	local titulo
+	if #nuevos == 1 then
+		titulo = string.format(L["%s tiene poco maná (%d %%)"], nuevos[1].nombre, nuevos[1].pct)
+	else
+		local t = {}
+		for i = 1, math.min(3, #nuevos) do t[i] = string.format("%s %d %%", nuevos[i].nombre, nuevos[i].pct) end
+		titulo = string.format(L["Poco maná: %s"], table.concat(t, ", "))
+	end
+	N.Kit.Aviso({ id = "curacion.manaBajo", titulo = titulo, texto = L["Esperen a que beba antes de jalar a los siguientes."],
+		icono = "ic-curacion", tono = "aviso", duracion = 10, prioridad = 3, agrupar = false })
+	return true
+end
+Mn.OlvidarAvisos = function() avisadoA = {} end
+
 A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
 	destacarHasta = (GetTime and GetTime() or 0) + DESTACAR
 	Mn.Refrescar()
+	if N.Get(ID, "manaAviso") ~= false and IsInGroup and IsInGroup() then
+		N.Una("curacion.manaBajo", 2, function() N.FueraDeCombate("curacion.manaBajo", Mn.AvisarBajo) end)
+	end
 end)
 -- Un reloj chico: el maná cambia muy seguido para ir por eventos de cada uno.
 -- Solo repinta los porcentajes: la lista ya está armada. 1.3.2: solo corre en

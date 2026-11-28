@@ -196,7 +196,13 @@ local function row(i)
 	end)
 	r:SetScript("OnEnter", function(self)
 		local G = GF()
-		W.Tooltip(self, G.TooltipAnchor(), self.psSummary or "", { { L["Click to jump to this step"], Theme.Accent() } })
+		-- Alfa 1.4.3 (UX-A6): el clic derecho (empezar desde aquí) también se dice.
+		local lineas = { { L["Click to jump to this step"], Theme.Accent() } }
+		local Ruta = rawget(_G, "AlfaRuta")
+		if type(Ruta) == "table" and type(Ruta.EmpezarDesde) == "function" then
+			lineas[2] = ns.T("Clic derecho: empezar desde este paso o restablecer la guía")
+		end
+		W.Tooltip(self, G.TooltipAnchor(), self.psSummary or "", lineas)
 		G.HoverIn()
 	end)
 	r:SetScript("OnLeave", function(self) W.HideTooltip(self) end)

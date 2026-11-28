@@ -265,6 +265,16 @@ function U.NombreMapa(map)
 	return nil
 end
 
+-- 1.4.3 (16): lo social de La Jauría (la Red, avisarme cuando se conecte, la
+-- vuelta del reloj) no corre en una banda ni en un combate grande (Núcleo,
+-- Sistema.lua). -> true, motivo | false
+function U.SocialEnPausa()
+	if type(N.SocialEnPausa) ~= "function" then return false end
+	local ok, si, motivo = pcall(N.SocialEnPausa)
+	if not ok then return false end
+	return si and true or false, motivo
+end
+
 function U.EnInstancia()
 	if not IsInInstance then return false end
 	local ok, dentro = pcall(IsInInstance)
@@ -526,6 +536,9 @@ local function tramo(t, ahora) return floor((ahora + t.desfase) / t.cada) end
 
 local function latir(dt)
 	local ahora = U.Ahora()
+	-- 1.4.3 (16): en una banda o en un combate grande, ninguna tarea corre; cada
+	-- una corre en la primera vuelta con calma (su tramo sigue pendiente).
+	if U.SocialEnPausa() then return end
 	-- (El banco corre el reloj de una vez, sin esperar: entonces corren todas,
 	-- como corrían las tareas sueltas con N.Reloj.Adelantar.)
 	local adelantado = (tonumber(dt) or BASE) < BASE / 2

@@ -77,6 +77,11 @@ D.FUNDIR = { [2840] = 2770, [3576] = 2771, [2841] = 2840, [2842] = 2775, [3575] 
 -- Las aleaciones: dos barras (o barra y carbón) en una forja.
 D.ALEACION = { [2841] = { 2840, 3576 }, [3859] = { 3575, 3857 } }
 
+-- 1.4.3 (Conseguir.lua): cuántas barras da cada fundición cuando no es una
+-- (el bronce: una de cobre y una de estaño dan dos). Si Comercio ya leyó la
+-- receta del juego, manda lo que dice el juego.
+D.RINDE = { [2841] = 2 }
+
 -- La tela: de qué nivel de humanoides sale.
 D.TELA = { [2589] = { 5, 20 }, [2592] = { 15, 30 }, [4306] = { 25, 40 }, [4338] = { 35, 50 }, [14047] = { 48, 60 } }
 

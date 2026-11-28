@@ -57,11 +57,15 @@ local function dondeEsta(s)
 			local con = UnitIsConnected and U.Leer(UnitIsConnected(unit))
 			if con ~= false then
 				local map, x, y = U.PosUnidad(unit)
-				if map then return map, x, y end
+				if map and not (U.Secreto(map) or U.Secreto(x) or U.Secreto(y)) then return map, x, y end
 			end
 		end
 	end
-	return G.PosicionDe({ clave = s.clave })
+	-- 1.4.3 (taint.log de Toxic, 24/11): una posición secreta (mazmorra,
+	-- combate) nunca llega a la flecha: contaminaba el camino (Travel.plan).
+	local map, x, y = G.PosicionDe({ clave = s.clave })
+	if U.Secreto(map) or U.Secreto(x) or U.Secreto(y) then return nil end
+	return map, x, y
 end
 
 -- Camino a tu cuerpo (Nav.Hold) la flecha muestra ese punto por encima de

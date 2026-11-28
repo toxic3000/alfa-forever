@@ -11,13 +11,24 @@ escenas de la galería para el detector de textos cortados.
 Termina con código 1 si hay algún error de Lua o algún texto CORTADO. El banco
 corre en otro proceso que se corta si pasa de 3 GB o de 5 minutos (un marco de
 Blizzard que el banco no simula puede comerse la memoria).
+
+1.4.3 (mejora 95): las escenas corren en paralelo (varios procesos del banco a
+la vez; ALFA_PRUEBA_HILOS=n elige cuántos, 1 = una por una como antes). Lo que
+se imprime sale en el mismo orden y con el mismo formato que antes; lo que
+mide tiempos (tools/perfil.py) corre solo, antes que lo demás. prueba_ajustes.lua
+sigue con sus 3 fases en orden (en un mismo trabajo), igual que los casos de
+prueba_137c_bugs.lua y las corridas de prueba_140_revision.lua.
 """
+import contextlib
 import ctypes
 import ctypes.wintypes as wt
+import io
 import os
 import pathlib
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -30,6 +41,15 @@ MODULOS = ",".join([
     "Alfa_Bienvenida", "Alfa_Lya", "Alfa_Vista"])
 TOPE_MB, TOPE_S = 3000, 300
 DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
+
+
+def hilos() -> int:
+    """Cuántos procesos del banco a la vez (ALFA_PRUEBA_HILOS; de fábrica, la mitad de los núcleos, hasta 8)."""
+    try:
+        n = int(os.environ.get("ALFA_PRUEBA_HILOS", "0"))
+    except ValueError:
+        n = 0
+    return max(1, n or min(8, max(1, (os.cpu_count() or 2) // 2)))
 
 
 class PMC(ctypes.Structure):
@@ -50,18 +70,20 @@ def memoria_mb(p) -> int:
     return 0
 
 
-def correr(escena: str, entorno: dict | None = None, modulos: str | None = None):
+def correr(escena: str, entorno: dict | None = None, modulos: str | None = None, dist=None):
+    """-> (líneas de salida, None o por qué se cortó). `dist` (1.4.3) corre contra
+    otra carpeta sin tocar DIST (así se puede usar desde varios hilos a la vez)."""
+    dist = pathlib.Path(dist) if dist else DIST
     codigo = ("import sys, runpy; sys.path.insert(0, %r); sys.argv = ['run.py', %r, %r, %r]; "
-              "runpy.run_path(%r, run_name='__main__')" % (str(SITE), str(DIST), modulos or MODULOS, escena, str(RAIZ / "tools" / "banco" / "run.py")))
+              "runpy.run_path(%r, run_name='__main__')" % (str(SITE), str(dist), modulos or MODULOS, escena, str(RAIZ / "tools" / "banco" / "run.py")))
     p = subprocess.Popen([sys.executable, "-u", "-c", codigo], cwd=RAIZ, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, env={**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", **(entorno or {})})
     inicio, salida = time.time(), []
-    import threading
     hilo = threading.Thread(target=lambda: salida.extend(p.stdout.read().decode("utf-8", "replace").splitlines()))
     hilo.start()
     cortado = None
     while p.poll() is None:
-        time.sleep(1)
+        time.sleep(0.25)
         mb = memoria_mb(p)
         if mb > TOPE_MB or time.time() - inicio > TOPE_S:
             p.kill()
@@ -72,15 +94,12 @@ def correr(escena: str, entorno: dict | None = None, modulos: str | None = None)
     return salida, cortado
 
 
-def guias_iguales() -> bool:
-    """-> True si algo salió mal."""
-    global DIST
+def _guias() -> tuple:
+    """-> (líneas para imprimir, True si algo salió mal). Sin tocar DIST."""
     import shutil
-    import tempfile
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     import diferir
     import tramos
-    original = DIST
     copia = pathlib.Path(tempfile.mkdtemp(prefix="alfa_guias_")) / "dist"
     try:
         shutil.copytree(DIST, copia, ignore=shutil.ignore_patterns("Media", "*.tga", "*.blp", "*.ogg", "*.mp3", "*.ttf"))
@@ -90,18 +109,23 @@ def guias_iguales() -> bool:
             if p.exists():
                 p.write_bytes(diferir.revertir(p.read_bytes().decode("latin-1")).encode("latin-1"))
         a, ca = correr("volcar_guias.lua")
-        DIST = copia
-        b, cb = correr("volcar_guias.lua")
+        b, cb = correr("volcar_guias.lua", dist=copia)
     finally:
-        DIST = original
         shutil.rmtree(copia.parent, ignore_errors=True)
     ga = [l for l in a if l.startswith("GUIA ")]
     gb = [l for l in b if l.startswith("GUIA ")]
     distintas = [x for x, y in zip(ga, gb) if x != y]
-    print(f"GUÍAS DIFERIDAS: {len(ga)} guías comparadas, {len(distintas)} distintas de como venían")
-    for x in distintas[:5]:
-        print("   ", x)
-    return bool(ca or cb or not ga or len(ga) != len(gb) or distintas)
+    lineas = [f"GUÍAS DIFERIDAS: {len(ga)} guías comparadas, {len(distintas)} distintas de como venían"]
+    lineas += ["    " + x for x in distintas[:5]]
+    return lineas, bool(ca or cb or not ga or len(ga) != len(gb) or distintas)
+
+
+def guias_iguales() -> bool:
+    """-> True si algo salió mal."""
+    lineas, malo = _guias()
+    for l in lineas:
+        print(l)
+    return malo
 
 
 TOPE_CARGA_MS, TOPE_ARMADAS = 120, 8
@@ -122,93 +146,138 @@ def tope_entrada() -> bool:
     return carga > TOPE_CARGA_MS or armadas > TOPE_ARMADAS
 
 
-def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
-    if not (DIST / "Alfa").is_dir():
-        print(f"Falta {DIST}: corre tools/build.py")
-        return 1
-    malo = False
-    salen = 0
-    # prueba.lua y las pruebas de cada área (tools/banco/prueba_*.lua).
-    escenas = ["prueba.lua"] + sorted(x.name for x in (RAIZ / "tools" / "banco").glob("prueba_*.lua"))
-    for escena in escenas:
-        if escena == "prueba_ajustes.lua":
-            # Dos corridas con las mismas variables guardadas: como un /reload (1.1.9).
-            import tempfile
-            archivo = pathlib.Path(tempfile.gettempdir()) / "alfa_banco_guardadas.lua"
-            if archivo.exists():
-                archivo.unlink()
-            salida, cortado = [], None
+def _escena(escena: str) -> tuple:
+    """Una escena de la lista, con sus corridas especiales. -> (salida, cortado)."""
+    if escena == "prueba_ajustes.lua":
+        # Dos corridas con las mismas variables guardadas: como un /reload (1.1.9).
+        # 1.4.3: el archivo es de esta corrida (otra prueba a la vez no lo pisa).
+        carpeta = pathlib.Path(tempfile.mkdtemp(prefix="alfa_ajustes_"))
+        archivo = carpeta / "alfa_banco_guardadas.lua"
+        salida, cortado = [], None
+        try:
             for fase in ("0", "1", "2"):
                 s, c = correr(escena, {"BANCO_GUARDADAS": str(archivo), "BANCO_FASE": fase})
                 salida += s
                 cortado = cortado or c
-        elif escena == "prueba_140_revision.lua":
-            # 1.4.0 (revisión): sola, y luego tres corridas con las mismas
-            # variables guardadas: con el paquete de pasos, sin él y de vuelta.
-            import tempfile
-            archivo = pathlib.Path(tempfile.gettempdir()) / "alfa_banco_revision140.lua"
-            if archivo.exists():
-                archivo.unlink()
+        finally:
+            import shutil
+            shutil.rmtree(carpeta, ignore_errors=True)
+        return salida, cortado
+    if escena == "prueba_140_revision.lua":
+        # 1.4.0 (revisión): sola, y luego tres corridas con las mismas
+        # variables guardadas: con el paquete de pasos, sin él y de vuelta.
+        carpeta = pathlib.Path(tempfile.mkdtemp(prefix="alfa_revision140_"))
+        archivo = carpeta / "alfa_banco_revision140.lua"
+        try:
             salida, cortado = correr(escena)
             for fase in ("a", "b", "c"):
                 s, c = correr(escena, {"BANCO_GUARDADAS": str(archivo), "BANCO_FASE": fase})
                 salida += s
                 cortado = cortado or c
-        elif escena == "prueba_137c_bugs.lua":
-            # 1.3.7: cada caso entra al juego en otra situación (tools/casos137c.py).
-            sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-            import casos137c
-            salida, cortado = casos137c.correr_casos(correr, MODULOS)
-        else:
-            salida, cortado = correr(escena)
-        if escena != "prueba.lua":
-            print("--", escena)
-        for l in salida:
-            if l.startswith(("FALLA EN", "   ", "AVISO", "PRUEBA:", "errores al entrar", "ERROR", "CASO ")):
-                print(l)
-        if cortado:
-            print("PRUEBA CORTADA:", escena, cortado)
-            malo = True
-        # 1.4.0 (revisión): una escena que ni corre (un error de sintaxis en la
-        # prueba) también falla; antes solo salía su traza y daba «todo bien».
-        rota = [l for l in salida if l.startswith("lupa.lua51.LuaError")]
-        for l in rota:
-            print("ESCENA ROTA:", escena, l)
-        if rota:
-            malo = True
-        if any(l.startswith("ERROR") or l.startswith("FALLA EN") for l in salida):
-            malo = True
-    for escena in ("galeria.lua", "galeria110.lua"):
-        salida, cortado = correr(escena)
-        for l in salida:
-            if l.startswith("CORTADO"):
-                print(l)
+        finally:
+            import shutil
+            shutil.rmtree(carpeta, ignore_errors=True)
+        return salida, cortado
+    if escena == "prueba_137c_bugs.lua":
+        # 1.3.7: cada caso entra al juego en otra situación (tools/casos137c.py).
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import casos137c
+        return casos137c.correr_casos(correr, MODULOS)
+    return correr(escena)
+
+
+# Las que más tardan van primero, para que no queden solas al final.
+LARGAS = ("prueba_137c_bugs.lua", "prueba.lua", "prueba_140_revision.lua", "prueba_ajustes.lua", "prueba_botones.lua",
+          "prueba_letras.lua", "prueba_140_dia.lua")
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    if not (DIST / "Alfa").is_dir():
+        print(f"Falta {DIST}: corre tools/build.py")
+        return 1
+    from concurrent.futures import ThreadPoolExecutor
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    inicio = time.time()
+    malo = False
+    salen = 0
+    # El tope de la entrada mide tiempos: corre solo, antes de lo demás (su
+    # línea sale en su lugar de siempre, más abajo).
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        entrada_mala = tope_entrada()
+    texto_entrada = buf.getvalue()
+
+    # prueba.lua y las pruebas de cada área (tools/banco/prueba_*.lua).
+    escenas = ["prueba.lua"] + sorted(x.name for x in (RAIZ / "tools" / "banco").glob("prueba_*.lua"))
+    galerias = ("galeria.lua", "galeria110.lua")
+    import lenguas
+    trabajos_lenguas = lenguas.trabajos()
+    orden = sorted(escenas, key=lambda e: (e not in LARGAS, LARGAS.index(e) if e in LARGAS else 0))
+    with ThreadPoolExecutor(max_workers=hilos()) as pool:
+        futuro_escena = {e: pool.submit(_escena, e) for e in orden}
+        futuro_guias = pool.submit(_guias)
+        futuro_galeria = {g: pool.submit(correr, g) for g in galerias}
+        futuro_lengua = [(clave, pool.submit(fn)) for clave, fn in trabajos_lenguas]
+
+        for escena in escenas:
+            salida, cortado = futuro_escena[escena].result()
+            if escena != "prueba.lua":
+                print("--", escena)
+            for l in salida:
+                if l.startswith(("FALLA EN", "   ", "AVISO", "PRUEBA:", "errores al entrar", "ERROR", "CASO ")):
+                    print(l)
+            if cortado:
+                print("PRUEBA CORTADA:", escena, cortado)
                 malo = True
-            if l.startswith("SALE"):
-                print(l)
-                salen += 1
-        if cortado:
-            print("GALERÍA CORTADA:", escena, cortado)
+            # 1.4.0 (revisión): una escena que ni corre (un error de sintaxis en la
+            # prueba) también falla; antes solo salía su traza y daba «todo bien».
+            rota = [l for l in salida if l.startswith("lupa.lua51.LuaError")]
+            for l in rota:
+                print("ESCENA ROTA:", escena, l)
+            if rota:
+                malo = True
+            if any(l.startswith("ERROR") or l.startswith("FALLA EN") for l in salida):
+                malo = True
+        for escena in galerias:
+            salida, cortado = futuro_galeria[escena].result()
+            for l in salida:
+                if l.startswith("CORTADO"):
+                    print(l)
+                    malo = True
+                if l.startswith("SALE"):
+                    print(l)
+                    salen += 1
+            if cortado:
+                print("GALERÍA CORTADA:", escena, cortado)
+                malo = True
+        if salen:
+            print(f"{salen} textos se salen de su caja (revisar: alineación)")
             malo = True
-    if salen:
-        print(f"{salen} textos se salen de su caja (revisar: alineación)")
-        malo = True
-    # Guías diferidas (1.3.4): las 260 guías, ya armadas por el motor, deben
-    # quedar iguales con los pasos diferidos y como venían (diferir.py --revertir).
-    malo = guias_iguales() or malo
-    # El tope de la entrada (tools/perfil.py): lectura de archivos y guías armadas.
-    malo = tope_entrada() or malo
+        # Guías diferidas (1.3.4): las 260 guías, ya armadas por el motor, deben
+        # quedar iguales con los pasos diferidos y como venían (diferir.py --revertir).
+        lineas_guias, guias_malas = futuro_guias.result()
+        for l in lineas_guias:
+            print(l)
+        malo = guias_malas or malo
+        # El tope de la entrada (tools/perfil.py): lectura de archivos y guías armadas.
+        print(texto_entrada, end="")
+        malo = entrada_mala or malo
+        resultados_lenguas = {clave: f.result() for clave, f in futuro_lengua}
     # 1.3.9: la prueba visual (tools/regresion.py): lo que cambió desde la
     # referencia sale como AVISO VISUAL (no falla); una página que no abre o un
     # error de Lua, sí.
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     import regresion
     errores_visual, _ = regresion.revisar()
     malo = bool(errores_visual) or malo
+    # 1.4.3 (97): las escenas visuales clave en las 10 lenguas (tools/lenguas.py):
+    # un error de Lua falla; un texto cortado sale como AVISO IDIOMA.
+    texto_lenguas, lenguas_malas = lenguas.informe(resultados_lenguas)
+    for l in texto_lenguas:
+        print(l)
+    malo = lenguas_malas or malo
     # Orillas limpias en los iconos (tools/sangrado.py, 1.1.8): casi ningún
     # pixel transparente negro junto a uno visible (los que quedan son sombras).
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     import sangrado
     from PIL import Image
     sucias = 0
@@ -239,6 +308,8 @@ def main() -> int:
     print(f"GLOBALES: {len(sueltos)} globales por accidente")
     malo = bool(sueltos) or malo
     # 1.4.2: cada aviso de licencia y cada crédito, en el paquete (tools/legal.py, docs/LEGAL.md).
+    # 1.4.3: también nombres de otros addons y sitios de datos, huellas de lo de
+    # terceros, CREDITOS.md y LICENSE-DATA.txt.
     import legal
     legal.DIST = DIST
     faltan_legal = legal.revisar()
@@ -246,10 +317,37 @@ def main() -> int:
         print("LEGAL", m)
     print(f"LEGAL: {len(faltan_legal)} avisos o créditos que faltan")
     malo = bool(faltan_legal) or malo
+    # 1.4.3 (98): funciones restringidas del juego (HasRestrictions) fuera de la
+    # lista revisada (tools/restringidas.py, tools/restringidas.json).
+    import restringidas
+    sin_revisar = restringidas.revisar()
+    for m in sin_revisar:
+        print("RESTRINGIDA", m)
+    print(f"RESTRINGIDAS: {len(sin_revisar)} usos sin revisar")
+    malo = bool(sin_revisar) or malo
+    # 1.4.3: el techo de memoria por módulo, si el Núcleo dejó tools/memoria.py
+    # con revisar() -> lista de módulos que pasan su techo.
+    if (RAIZ / "tools" / "memoria.py").exists():
+        try:
+            import memoria
+            if hasattr(memoria, "DIST"):
+                memoria.DIST = DIST
+            if hasattr(memoria, "revisar"):
+                pasan = memoria.revisar() or []
+                for m in pasan:
+                    print("MEMORIA", m)
+                print(f"MEMORIA: {len(pasan)} módulos pasan su techo")
+                malo = bool(pasan) or malo
+        except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
+            print("MEMORIA: no se pudo medir:", e)
+            malo = True
     # 1.4.2: la trampa del secreto: «N.Leer(x) or x» devuelve el secreto (el «or»)
     # cuando x lo es; así se coló un error en mazmorras. Se busca en todo el código.
     import re
-    trampa = re.compile(r"N\.Leer(?:Numero)?\s*\(\s*([\w.]+)[^()]*\)\s+or\s+(?:tonumber\()?")
+    # 1.4.3: solo cuenta si tras el «or» vuelve el mismo valor (x, tonumber(x) o
+    # tonumber(N.Leer(x)), que con un secreto da tonumber(nil)); «or nil», «or 0»
+    # u «or N.LeerNumero(y)» son sanos.
+    trampa = re.compile(r"N\.Leer(?:Numero)?\s*\(\s*([\w.]+)\s*(?:,[^()]*)?\)\s+or\s+(?:tonumber\(\s*)?(?:N\.Leer\(\s*)?\1(?![\w.])")
     trampas = []
     for base in ("src", "motor"):
         for ruta in sorted((RAIZ / base).rglob("*.lua")):
@@ -268,6 +366,7 @@ def main() -> int:
     atrasado = not mapa.SALIDA.exists() or mapa.SALIDA.read_text(encoding="utf-8") != texto_mapa
     print(f"MAPA: {len(sin_cabecera)} archivos sin cabecera{', docs/MAPA.md atrasado (python -I tools/mapa.py)' if atrasado else ''}")
     malo = bool(sin_cabecera) or atrasado or malo
+    print(f"TIEMPO: {time.time() - inicio:.0f} s con {hilos()} a la vez")
     print("RESULTADO:", "con problemas" if malo else "todo bien")
     return 1 if malo else 0
 

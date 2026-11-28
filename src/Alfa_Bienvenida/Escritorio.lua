@@ -1553,7 +1553,8 @@ local function comando(resto)
 	if resto ~= "" then
 		for _, d in ipairs(Es.Distribuciones()) do
 			if d.id == resto or (d.nombre or ""):lower() == resto then
-				if actual then Es.Usar(d.id, "jugador") end
+				-- 1.4.3 (UX-A24): sin Dos pantallas puesto, antes no pasaba nada: dice qué hacer.
+				if actual then Es.Usar(d.id, "jugador") else N.Imprimir(L["Primero acomoda tus pantallas: /alfa pantallas."]) end
 				return
 			end
 		end

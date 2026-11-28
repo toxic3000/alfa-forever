@@ -139,12 +139,141 @@ if Cr and Cr.Fin then
 		local v = vuelta()
 		local copia
 		if v and v.key == key then
-			copia = { dano0 = v.dano0, cura0 = v.cura0, botin = v.botin, objetos = v.objetos }
+			copia = { dano0 = v.dano0, cura0 = v.cura0, botin = v.botin, objetos = v.objetos,
+				muertes = v.muertes, wipes = v.wipes, jefes = v.jefes }
 		end
 		local r = fin(key)
-		if type(r) == "table" then r.vuelta = copia end
+		if type(r) == "table" then
+			r.vuelta = copia
+			-- 1.4.3 (50): tu historial de esta mazmorra.
+			pcall(Rs.Guardar, key, r)
+		end
 		return r
 	end
+end
+
+---------------------------------------------------------------------------
+-- 1.4.3 (41): lo que pasó en la vuelta: tus caídas, las del grupo ante un
+-- jefe (de Intentos.lua) y al intento en que cayó cada jefe.
+---------------------------------------------------------------------------
+local Iv = M.Intentos
+if Iv and Iv.Fin then
+	local finJefe = Iv.Fin
+	Iv.Fin = function(...)
+		local r = finJefe(...)
+		local v = vuelta()
+		if type(r) == "table" and v and v.key == r.key then
+			if r.gano then
+				v.jefes = type(v.jefes) == "table" and v.jefes or {}
+				if #v.jefes < 12 then v.jefes[#v.jefes + 1] = { nombre = r.nombre, intento = r.intento or 1 } end
+			else
+				v.wipes = (v.wipes or 0) + 1
+			end
+		end
+		return r
+	end
+end
+
+A.RegisterEvent("PLAYER_DEAD", function()
+	local v = vuelta()
+	if not v then return end
+	local dentro = M.Crono and M.Crono.Instancia and M.Crono.Instancia()
+	if dentro then v.muertes = (v.muertes or 0) + 1 end
+end)
+
+-- Quién hizo qué (del medidor del juego, la sesión «todo», fuera de combate):
+-- -> { { que, nombre }, ... } (lo secreto no se lee: esa parte no sale).
+local QUE = { { "dano", "Más daño" }, { "curacion", "Más curación" }, { "cortes", "Más cortes" } }
+function Rs.QuienHizo()
+	local out = {}
+	if enCombate() then return out end
+	local C = rawget(_G, "AlfaCombate")
+	if type(C) ~= "table" or type(C.LeerMedidor) ~= "function" then return out end
+	for _, q in ipairs(QUE) do
+		local ok, r = pcall(C.LeerMedidor, "todo", q[1], 3)
+		local f1 = ok and type(r) == "table" and r.ok and type(r.filas) == "table" and r.filas[1] or nil
+		local nombre = f1 and leer(f1.nombre)
+		local valor = f1 and leer(f1.valor)
+		if type(nombre) == "string" and nombre ~= "" and type(valor) == "number" and valor > 0 then
+			out[#out + 1] = { que = q[2], nombre = nombre, yo = f1.yo }
+		end
+	end
+	return out
+end
+
+-- Las líneas de la vuelta: caídas e intentos; quién hizo qué. -> { texto, ... }
+function Rs.Lineas(v)
+	local out = {}
+	v = type(v) == "table" and v or {}
+	local partes = {}
+	local m, w = tonumber(v.muertes) or 0, tonumber(v.wipes) or 0
+	partes[#partes + 1] = m == 0 and L["Sin caer ni una vez"] or N.Plural(m, L["Caíste %d vez"], L["Caíste %d veces"])
+	if w > 0 then partes[#partes + 1] = N.Plural(w, L["el grupo cayó %d vez ante un jefe"], L["el grupo cayó %d veces ante un jefe"]) end
+	local duros = {}
+	for _, j in ipairs(type(v.jefes) == "table" and v.jefes or {}) do
+		if (tonumber(j.intento) or 1) > 1 then duros[#duros + 1] = format(L["%s al intento %d"], j.nombre or "?", j.intento) end
+	end
+	out[#out + 1] = table.concat(partes, " \194\183 ")
+	if #duros > 0 then out[#out + 1] = table.concat(duros, ", ", 1, min(3, #duros)) end
+	local q = Rs.QuienHizo()
+	if #q > 0 then
+		local t = {}
+		for _, x in ipairs(q) do t[#t + 1] = format(L["%s: %s"], L[x.que], x.yo and L["tú"] or x.nombre) end
+		out[#out + 1] = table.concat(t, " \194\183 ")
+	end
+	return out
+end
+
+---------------------------------------------------------------------------
+-- 1.4.3 (50): tu historial por mazmorra (por personaje): cuántas veces, tu
+-- mejor tiempo (Cronometro.lua) y el botín que te tocó en sus vueltas.
+--   N.DatosPersonaje("mazmorras").vueltas[key] = { objetos, botin = { id, ... }, ultimas = { { t, seg, muertes, objetos } } }
+--   Rs.Historial(key) -> { veces, mejor, ultima, objetos, botin, ultimas } | nil
+---------------------------------------------------------------------------
+Rs.ULTIMAS, Rs.BOTIN_HIST = 5, 12
+local function historiales()
+	local p = prog()
+	if type(p.vueltas) ~= "table" then p.vueltas = {} end
+	return p.vueltas
+end
+
+function Rs.Guardar(key, crono)
+	if type(key) ~= "string" or type(crono) ~= "table" then return end
+	local hs = historiales()
+	local h = type(hs[key]) == "table" and hs[key] or { objetos = 0, botin = {}, ultimas = {} }
+	hs[key] = h
+	local v = type(crono.vuelta) == "table" and crono.vuelta or {}
+	h.objetos = (tonumber(h.objetos) or 0) + (tonumber(v.objetos) or 0)
+	h.botin = type(h.botin) == "table" and h.botin or {}
+	for _, e in ipairs(type(v.botin) == "table" and v.botin or {}) do
+		if type(e) == "table" and e.id then
+			table.insert(h.botin, 1, e.id)
+			while #h.botin > Rs.BOTIN_HIST do table.remove(h.botin) end
+		end
+	end
+	h.ultimas = type(h.ultimas) == "table" and h.ultimas or {}
+	table.insert(h.ultimas, 1, { t = D.Ahora and D.Ahora() or (time and time()) or 0, seg = crono.seg, muertes = v.muertes, objetos = v.objetos })
+	while #h.ultimas > Rs.ULTIMAS do table.remove(h.ultimas) end
+end
+
+function Rs.Historial(key)
+	if type(key) ~= "string" then return nil end
+	local h = historiales()[key]
+	local cr = M.Crono and M.Crono.Datos(key)
+	if type(h) ~= "table" and type(cr) ~= "table" then return nil end
+	h = type(h) == "table" and h or {}
+	return { veces = cr and cr.veces or #(h.ultimas or {}), mejor = cr and cr.mejor, ultima = cr and cr.ultima,
+		objetos = tonumber(h.objetos) or 0, botin = h.botin or {}, ultimas = h.ultimas or {} }
+end
+
+-- Una línea para el chat o una tarjeta: «5 vueltas · récord 32 min · 7 objetos».
+function Rs.LineaHistorial(key)
+	local h = Rs.Historial(key)
+	if not h or (h.veces or 0) == 0 then return nil end
+	local t = { N.Plural(h.veces, L["%d vuelta"], L["%d vueltas"]) }
+	if h.mejor then t[#t + 1] = format(L["récord %s"], N.Duracion(h.mejor)) end
+	if (h.objetos or 0) > 0 then t[#t + 1] = N.Plural(h.objetos, L["%d objeto de botín"], L["%d objetos de botín"]) end
+	return table.concat(t, " \194\183 ")
 end
 
 ---------------------------------------------------------------------------
@@ -208,6 +337,8 @@ local function construir()
 	t.Botin = CreateFrame("Frame", nil, t)
 	t.Botin.iconos = {}
 	t.BotinTexto = K.Texto(t, "nota", "textoSuave")
+	-- 1.4.3 (41): caídas, intentos y quién hizo qué.
+	t.Lineas = { K.Texto(t, "nota", "texto"), K.Texto(t, "nota", "textoSuave"), K.Texto(t, "nota", "textoSuave") }
 	t.Cerrar = K.BotonIcono(t, "ic-cerrar", function() Rs.Ocultar() end, { tam = 24, icono = 12, ayuda = L["Cerrar"] })
 	t.Cerrar:SetPoint("TOPRIGHT", t, "TOPRIGHT", -6, -6)
 	t.Accion = K.Boton(t, "", function() if t.alClic then t.alClic() end Rs.Ocultar() end, { tipo = "primario", tam = "chico" })
@@ -220,7 +351,7 @@ end
 local turno = 0
 function Rs.Ocultar()
 	turno = turno + 1
-	if t then t:Hide() end
+	if t then t:Hide() t.alfaPerdible = nil end
 end
 function Rs.Marco() return t end
 function Rs.Visible() return t and t:IsShown() and true or false end
@@ -303,6 +434,21 @@ local function pintar(key, crono, veces, accion)
 		end
 	end
 	y = y + alto + 10
+	-- 1.4.3 (41): caídas e intentos; quién hizo qué.
+	local lineas = Rs.Lineas(v)
+	for i, fs in ipairs(t.Lineas) do
+		local tx = lineas[i]
+		if tx then
+			K.Escribir(fs, tx)
+			fs:ClearAllPoints()
+			fs:SetPoint("TOPLEFT", t, "TOPLEFT", PAD, -y)
+			y = y + K.Parrafo(fs, ANCHO - 2 * PAD, 2) + 4
+			fs:Show()
+		else
+			fs:Hide()
+		end
+	end
+	y = y + 6
 	-- Los íconos del botín (poco común o mejor).
 	local ic = t.Botin.iconos
 	for i = 1, BOTIN_MAX do
@@ -353,6 +499,10 @@ local function pintar(key, crono, veces, accion)
 	end
 	-- El botón.
 	t.alClic = accion and accion.alClic or nil
+	-- 1.4.3 (UX-B25): lo que dice, por si una pelea o un cambio de zona la quita
+	-- antes de que la cierres tú (va a «Lo que me perdí», con «Ver la mazmorra»).
+	t.alfaPerdible = { key = key, titulo = format(L["¡Completaste %s!"], D.Nombre(key) or "?"),
+		texto = (t.Lineas[1] and t.Lineas[1]:GetText()) or "" }
 	if accion and accion.texto then
 		t.Accion:SetTexto(accion.texto)
 		t.Accion:ClearAllPoints()
@@ -381,6 +531,17 @@ function Rs.Mostrar(key, crono, veces, accion)
 	return true
 end
 
+-- 1.4.3 (UX-B25): se fue sin que la cerraras: queda en «Lo que me perdí».
+function Rs.Perder()
+	local x = t and t:IsShown() and t.alfaPerdible
+	if t then t.alfaPerdible = nil end
+	Rs.Ocultar()
+	if type(x) ~= "table" or type(N.Perdido) ~= "function" then return false end
+	N.Perdido({ titulo = x.titulo, texto = x.texto, icono = "ic-mazmorra", origen = "mazmorras",
+		accion = { texto = L["Ver la mazmorra"], alClic = function() if M.V and M.V.AbrirMazmorra then M.V.AbrirMazmorra(x.key) end end } })
+	return true
+end
+
 -- Una pelea nueva: la tarjeta se va (nada que atrape clics en combate).
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if t and t:IsShown() then Rs.Ocultar() end end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() if t and t:IsShown() then Rs.Ocultar() end end)
+A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if t and t:IsShown() then Rs.Perder() end end)
+A.RegisterEvent("PLAYER_ENTERING_WORLD", function() if t and t:IsShown() then Rs.Perder() end end)

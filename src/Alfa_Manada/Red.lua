@@ -199,7 +199,9 @@ local function ponerFiltro()
 	elseif ChatFrame_AddMessageEventFilter then
 		pcall(ChatFrame_AddMessageEventFilter, "CHAT_MSG_SYSTEM", filtroSistema)
 	end
-	A.RegisterEvent("CHAT_MSG_SYSTEM", alSistema)
+	-- 1.4.3 (17): un solo oído para las líneas del sistema (Núcleo, Sistema.lua).
+	if type(N.AlSistema) == "function" then N.AlSistema("manada.red", function(msg) alSistema(nil, msg) end)
+	else A.RegisterEvent("CHAT_MSG_SYSTEM", alSistema) end
 end
 
 -- `nombre` recibe un susurro: su "no está conectado" se oculta `seg` segundos.
@@ -258,6 +260,13 @@ motor:SetScript("OnUpdate", A.Safe(function(self, dt)
 	fichas = math.min(RAFAGA, fichas + TOPE * 0.1)
 	local ahora = U.Ahora()
 	if ahora < pausaHasta then return end
+	-- 1.4.3 (16): en una banda o en un combate grande la cola espera (lo de
+	-- adentro sale en cuanto haya calma); la despedida («dejé de compartir») sale igual.
+	if orden[1] ~= "X" and U.SocialEnPausa() then
+		R.diag.enPausa = (R.diag.enPausa or 0) + 1
+		pausaHasta = ahora + 2
+		return
+	end
 	while fichas >= 1 do
 		local k, m = sacar()
 		if not k then self:Hide() return end
@@ -363,6 +372,7 @@ end
 -- Cada pocos segundos (Manada.lua): envía mi posición si toca.
 function R.Tick()
 	if not on("compartir") then return end
+	if U.SocialEnPausa() then return end -- 1.4.3 (16)
 	if not R.PuedeEnviar() then return end
 	local via = R.Via()
 	if not via then return end

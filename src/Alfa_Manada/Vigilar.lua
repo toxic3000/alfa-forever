@@ -30,7 +30,6 @@ local gsub, lower = string.gsub, string.lower
 
 local MAX = 50
 local OTRA_VEZ = 60 -- s: el mismo lobo no avisa dos veces seguidas
-local MOLDE_INGLES = "|Hplayer:%s|h[%s]|h has come online."
 
 A.RegisterDefaults(ID, { vigilar = true })
 
@@ -104,24 +103,25 @@ end
 ---------------------------------------------------------------------------
 -- «se ha conectado»
 ---------------------------------------------------------------------------
-local molde, de
+-- 1.4.3 (2): el molde lo da el Núcleo (Sistema.lua); sin él, nada que leer.
 local function elMolde()
-	local base = texto(rawget(_G, "ERR_FRIEND_ONLINE_SS")) or MOLDE_INGLES
-	if molde and de == base then return molde end
-	local p = gsub(base, "([%^%$%(%)%.%[%]%*%+%-%?%%])", "%%%1")
-	p = gsub(p, "%%%%%d%%%$s", "(.-)")
-	p = gsub(p, "%%%%s", "(.-)")
-	molde, de = "^" .. p, base
-	return molde
+	if type(N.MoldeSistema) == "function" then
+		return N.MoldeSistema("ERR_FRIEND_ONLINE_SS", "Alfa_Manada/Vigilar.lua", true)
+	end
+	return nil
 end
 
 function Vi.Nombre(msg)
 	msg = texto(msg)
 	if not msg then return nil end
-	return texto(msg:match(elMolde()))
+	local molde = elMolde()
+	if not molde then return nil end
+	local ok, nombre = pcall(string.match, msg, molde)
+	return ok and texto(nombre) or nil
 end
 
 local avisados = {}
+local esperando = {} -- (1.4.3) clave -> nombre: se conectó en la pausa
 
 local function avisar(nombre, texto2)
 	local mostrar = U.Mostrar(nombre)
@@ -144,7 +144,25 @@ function Vi.AlSistema(msg)
 	local t = U.Ahora()
 	if avisados[c] and t - avisados[c] < OTRA_VEZ then return nil end
 	avisados[c] = t
+	-- 1.4.3 (16): en una banda o en un combate grande no sale nada: se guarda
+	-- y te lo digo cuando haya calma (la vuelta de La Jauría, cada 10 s).
+	if U.SocialEnPausa() then
+		esperando[c] = nombre
+		return true
+	end
 	return avisar(nombre) or true
+end
+
+-- Lo que llegó en la pausa, ya con calma. -> cuántos
+function Vi.DecirEsperando()
+	if next(esperando) == nil or U.SocialEnPausa() then return 0 end
+	local lista = {}
+	for _, n in pairs(esperando) do lista[#lista + 1] = U.Mostrar(n) end
+	wipe(esperando)
+	sort(lista, function(a, b) return U.Plegar(a) < U.Plegar(b) end)
+	if #lista == 1 then avisar(lista[1], L["Se conectó mientras peleabas."])
+	else U.Aviso({ titulo = L["Se conectaron mientras peleabas"], texto = concat(lista, ", "), icono = "ic-manada", duracion = 15 }) end
+	return #lista
 end
 
 ---------------------------------------------------------------------------
@@ -235,7 +253,13 @@ function Vi.Enganchar()
 end
 
 A.OnLogin(Vi.Enganchar)
-A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg) pcall(Vi.AlSistema, msg) end)
+-- 1.4.3 (17): un solo oído para las líneas del sistema (Núcleo, Sistema.lua).
+if type(N.AlSistema) == "function" then
+	N.AlSistema("manada.vigilar", function(msg) Vi.AlSistema(msg) end)
+else
+	A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg) pcall(Vi.AlSistema, msg) end)
+end
+A.OnLogin(function() M.Cada("manada.vigilarCalma", 10, function() Vi.DecirEsperando() end) end)
 A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
 	if inicial then N.Una("manada.vigilar.entrar", 40, function() pcall(Vi.DecirYaConectados) end) end
 end)

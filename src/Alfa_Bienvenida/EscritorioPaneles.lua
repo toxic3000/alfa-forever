@@ -1211,7 +1211,8 @@ Es.Registrar({ id = "reloj", titulo = "Reloj y sesión", icono = "ic-reloj", tex
 		K.Fuente(p.Hora, (tam ~= "compacto" and h >= 120) and "anuncio" or "cifra")
 		poner(p.Hora, c, 0, 0, floor(w * 0.45))
 		K.Escribir(p.Hora, ahora)
-		local hh, mm = GetGameTime and GetGameTime()
+		local hh, mm
+		if GetGameTime then hh, mm = GetGameTime() end
 		hh, mm = num(hh), num(mm)
 		if hh and mm then
 			poner(p.Reino, c, 0, (tam ~= "compacto" and h >= 120) and 40 or 30, floor(w * 0.45))

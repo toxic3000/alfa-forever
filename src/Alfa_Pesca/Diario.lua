@@ -350,7 +350,9 @@ end
 local function construir(padre)
 	V.Codex()
 	local p = CreateFrame("Frame", nil, padre)
-	local estado = { filtro = "todo", texto = "" }
+	-- 1.4.3 (UX-B3): el filtro se recuerda entre una vez y otra.
+	local guardado = N.DatosPersonaje(M.ID).diarioFiltro
+	local estado = { filtro = (type(guardado) == "string" and FILTROS[guardado]) and guardado or "todo", texto = "" }
 	local todas = {}
 	local lf
 	local function cuentas()
@@ -377,6 +379,16 @@ local function construir(padre)
 	local function rehacer(conservar)
 		local elegido = lf and lf:Elegido()
 		local lista = filtrar(todas, estado.filtro, estado.texto)
+		-- 1.4.3 (UX-B3): sin resultados, un botón que quita la búsqueda y el filtro.
+		local conFiltro = estado.filtro ~= "todo" or (estado.texto or "") ~= ""
+		lf.Lista.Vacio:Set({ lobo = "vacio", titulo = L["Nada con ese nombre"], texto = L["Prueba con otra palabra o quita el filtro."],
+			accion = conFiltro and { texto = L["Ver todo el diario"], icono = "ic-cerrar", alClic = function()
+				estado.filtro, estado.texto = "todo", ""
+				N.DatosPersonaje(M.ID).diarioFiltro = nil
+				if lf.Segmentos then lf.Segmentos:SetValor("todo") end
+				if lf.Buscador then lf.Buscador:SetTexto("", true) end
+				rehacer()
+			end } or nil })
 		lf:SetDatos(lista, conservar)
 		if conservar and elegido then
 			for i, d in ipairs(lista) do
@@ -388,7 +400,11 @@ local function construir(padre)
 	lf = K.ListaFicha(p, {
 		margen = 0, arriba = 0, abajo = 0, anchoFicha = 360, alto = 40,
 		buscador = { ayuda = L["Buscar en el diario"], alCambiar = function(t) estado.texto = t or "" rehacer() end },
-		segmentos = { opciones = opciones(), valor = "todo", estilo = "pildoras", alCambiar = function(v2) estado.filtro = v2 rehacer() end },
+		segmentos = { opciones = opciones(), valor = estado.filtro, estilo = "pildoras", alCambiar = function(v2)
+			estado.filtro = v2
+			N.DatosPersonaje(M.ID).diarioFiltro = v2 ~= "todo" and v2 or nil
+			rehacer()
+		end },
 		crear = function(f)
 			f.Icono = K.IconoObjeto(f, 28)
 			f.Icono:EnableMouse(false)

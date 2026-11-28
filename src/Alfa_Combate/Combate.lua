@@ -647,5 +647,49 @@ AlfaCombate = {
 	-- filas tal cual (lo secreto se pasa a SetText/SetValue, nunca se suma).
 	LeerMedidor = function(sesion, tipo, filas) return M.Medidor and M.Medidor.Leer(sesion or "actual", tipo or "dps", filas or 8) end,
 	NumeroMedidor = function(v) return M.Medidor and M.Medidor.Numero(v) end,
+	-- 1.4.3 (1): lo de combate, curación y mazmorras que solo se prueba en el
+	-- juego de verdad, para «Confirma en el juego» (/alfa confirmar).
+	Confirmar = function() return M.Confirmar() end,
 	ColorClase = function(clase) return M.Medidor and M.Medidor.Color(clase) end,
 }
+
+---------------------------------------------------------------------------
+-- 1.4.3 (1): «Confirma en el juego» de Combate, Curación y Mazmorras: lo que
+-- el banco no puede probar (el medidor de verdad, los botones seguros, los
+-- valores secretos de una mazmorra). Cada cosa: { id, area, titulo, texto,
+-- comoProbar } (texto y comoProbar son lo mismo: los pasos y «Funciona si:»),
+-- ya traducidos. AlfaCombate.Confirmar() la da a Alfa_Rutas/Confirmar.lua.
+---------------------------------------------------------------------------
+M.CONFIRMAR = {
+	{ id = "combate.medidor", titulo = "El medidor con sus tipos nuevos",
+		texto = "1. En un grupo, pelea y abre el medidor (/alfa dps).\n2. Gira la rueda del ratón sobre él.\nFunciona si: pasa por Daño recibido, Daño evitable, Cortes y Limpiezas con números de tu grupo." },
+	{ id = "combate.caida", titulo = "«¿Qué me tumbó?»",
+		texto = "1. Cae en una pelea (un jefe, un élite o caer de muy alto).\nFunciona si: al poco sale «Lo que te tumbó» con el golpe final, lo que más te pegó y cuánto se podía evitar, sin cortarse." },
+	{ id = "curacion.revivir", titulo = "«Faltan por revivir»",
+		texto = "1. Con una clase que revive, termina una pelea en grupo con alguien caído junto a su cuerpo.\n2. Toca «Revivir a …».\nFunciona si: lanzas tu hechizo sobre él; quien ya soltó su espíritu no tiene botón." },
+	{ id = "mazmorras.intentos", titulo = "Los intentos contra un jefe",
+		texto = "1. Caigan ante un jefe de mazmorra y vuelvan a intentarlo.\nFunciona si: sale «Cayeron ante …» con lo que más importa, y al vencerlo «¡Vencieron a … al intento 2!»." },
+	{ id = "combate.cuidar", titulo = "«¡Va por tu curandero!»",
+		texto = "1. Tanquea en grupo y deja que un enemigo vaya por quien cura.\nFunciona si: en el centro sale «¡Va por …!» y se va solo; dentro de mazmorras puede no salir si el juego oculta el dato." },
+	{ id = "mazmorras.marcas", titulo = "Calavera y cruz",
+		texto = "1. Tanqueando o dirigiendo un grupo, apunta a un jefe de mazmorra fuera de combate.\n2. Toca «Calavera» y luego, con otro enemigo, «Cruz».\nFunciona si: el juego les pone la marca a cada uno, sin el error de acción bloqueada." },
+	{ id = "curacion.mana", titulo = "Poco maná del curandero",
+		texto = "1. En grupo, termina una pelea con el curandero bajo el 30 % de maná.\nFunciona si: sale «… tiene poco maná» una sola vez." },
+	{ id = "curacion.apoyo", titulo = "Tu hechizo de apoyo antes de pelear",
+		texto = "1. Con Entereza, Marca de lo Salvaje o Intelecto Arcano, únete a un grupo donde a alguien le falte.\n2. Toca el botón del aviso.\nFunciona si: se lo das con un clic, sin errores." },
+	{ id = "mazmorras.resumen", titulo = "El resumen al terminar la mazmorra",
+		texto = "1. Termina una mazmorra completa.\nFunciona si: la tarjeta dice tu tiempo, tus caídas, al intento en que cayó cada jefe difícil, quién hizo más daño y curación, y tu botín." },
+	{ id = "combate.jefe", titulo = "Tu pelea contra tu mejor ante un jefe",
+		texto = "1. Prende el resumen de cada pelea en Combate.\n2. Vence dos veces al mismo jefe.\nFunciona si: la segunda vez la tarjeta dice «Contra tu mejor ante este jefe»." },
+}
+local AREA = { combate = "Combate", curacion = "Curación", mazmorras = "Mazmorras" }
+
+function M.Confirmar()
+	local out = {}
+	for _, c in ipairs(M.CONFIRMAR) do
+		local area = AREA[c.id:match("^(%a+)")] or "Combate"
+		local t = L[c.texto]
+		out[#out + 1] = { id = c.id, area = L[area], titulo = L[c.titulo], texto = t, comoProbar = t }
+	end
+	return out
+end

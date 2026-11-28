@@ -153,8 +153,10 @@ end
 
 -- -> índice nunca dicho (al azar) o el dicho hace más tiempo; nil si no hay.
 -- soloNuevas: solo las que nunca dijo.
-local function elegir(lista, prefijo, soloNuevas)
+-- 1.4.3 (71): semana: lo dicho en los últimos 7 días no se vuelve a elegir (Memoria.lua).
+local function elegir(lista, prefijo, soloNuevas, semana)
 	if type(lista) ~= "table" then return nil end
+	local Me = semana and M.Memoria or nil
 	local v = memoria().v
 	local hp = hist()
 	local nuevas, viejo, viejoT = {}, nil, nil
@@ -164,7 +166,7 @@ local function elegir(lista, prefijo, soloNuevas)
 			local t = tonumber(v[id]) or (hp and hp.datos and hp.datos[id] and 1) or nil
 			if not t then
 				nuevas[#nuevas + 1] = i
-			elseif not viejoT or t < viejoT then
+			elseif (not Me or not Me.Reciente(t)) and (not viejoT or t < viejoT) then
 				viejo, viejoT = i, t
 			end
 		end
@@ -217,7 +219,7 @@ local function decir(id, e, opts)
 end
 
 local function deLista(lista, prefijo, opts, soloNuevas)
-	local i = elegir(lista, prefijo, soloNuevas)
+	local i = elegir(lista, prefijo, soloNuevas, not opts.pedido)
 	if not i then return false end
 	return decir(prefijo .. i, lista[i], opts)
 end

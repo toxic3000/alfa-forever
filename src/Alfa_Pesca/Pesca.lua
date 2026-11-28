@@ -91,6 +91,8 @@ M.AJUSTES = {
 	-- 1.4.0
 	ceboRecordar = true,     -- al acabarse el cebo, un recordatorio con el botón para poner otro
 	metaDia = true,          -- la meta de pesca del día y el festejo de Lya (MetaDia.lua)
+	-- 1.4.3
+	avisoEventos = true,     -- el concurso de pesca y los peces de horario (Temporada.lua)
 }
 
 _G["BINDING_NAME_" .. ACCION] = L["Pescar: lanzar y recoger"]
@@ -796,6 +798,8 @@ function M.Modo() return E.modo end
 local function guardarModo() N.DatosPersonaje(ID).modo = E.modo or nil end
 
 function M.AbrirModo(auto)
+	-- 1.4.3 (plan 19): abrir el modo a mano despierta la pesca aunque duerma.
+	if M.Dormir and M.Dormido() then M.Dormir(false) end
 	if not habilitado() then
 		if not auto and E.otro then N.Imprimir(L["Otro addon de pesca está activo. Para que no choquen, la pesca de Alfa queda en pausa: desactiva uno de los dos en la lista de addons."]) end
 		return false
@@ -905,14 +909,14 @@ AlfaPesca.Habilidad = function() return M.TextoHabilidad() end
 AlfaPesca.Sesion = function() local s = M.Sesion() return s, M.Cuentas(s) end
 
 -- Al moverte, la tecla del modo vuelve a ser la de siempre (Espacio salta).
-A.RegisterEvent("PLAYER_STARTED_MOVING", function()
+M.Pesado("PLAYER_STARTED_MOVING", function()
 	if E.modo and E.modoPuesto and opt("saltarAlMoverse") and not M.Pescando() and not enCombate() then
 		quitarTeclasModo()
 	end
 	if E.fase == "inactivo" then E.fase = nil M.Avisar("estado") end
 	if E.ui and not M.Pescando() then M.MostrarUI() end
 end)
-A.RegisterEvent("PLAYER_STOPPED_MOVING", function()
+M.Pesado("PLAYER_STOPPED_MOVING", function()
 	if not (E.modo and not E.modoPuesto) then return end
 	A.After(0.25, function()
 		if E.modo and not E.modoPuesto and not enCombate() and not (IsPlayerMoving and IsPlayerMoving()) then ponerTeclasModo() end
@@ -963,7 +967,7 @@ function M.EsCorcho(guid)
 	return E.canal ~= nil and GetTime() - E.canal <= 4
 end
 
-A.RegisterEvent("PLAYER_SOFT_INTERACT_CHANGED", function(_, _, nuevo)
+M.Pesado("PLAYER_SOFT_INTERACT_CHANGED", function(_, _, nuevo)
 	if not E.canal then return end
 	if nuevo ~= nil and M.EsCorcho(nuevo) and (E.fase == "lanzado" or E.fase == "lejos") then
 		E.fase, E.corcho = "corcho", true
@@ -991,7 +995,7 @@ AlfaNucleo.DeUnidad("UNIT_SPELLCAST_CHANNEL_STOP", "player", function(_, unidad,
 end)
 
 -- "Se te escapó" y "no ha picado nada" (los textos del juego).
-A.RegisterEvent("UI_ERROR_MESSAGE", function(_, _, mensaje)
+M.Pesado("UI_ERROR_MESSAGE", function(_, _, mensaje)
 	if not legible(mensaje) or type(mensaje) ~= "string" then return end
 	if mensaje == rawget(_G, "ERR_FISH_ESCAPED") then
 		R.Escape()
@@ -1151,7 +1155,7 @@ local function puedeLanzarConClic()
 	return true
 end
 
-A.RegisterEvent("GLOBAL_MOUSE_DOWN", function(_, boton2)
+M.Pesado("GLOBAL_MOUSE_DOWN", function(_, boton2)
 	if boton2 ~= "RightButton" or not opt("dobleClic") or not habilitado() then return end
 	if enCombate() or (IsMouseButtonDown and IsMouseButtonDown("LeftButton")) then return end
 	if numBotin() > 0 then return end
@@ -1169,7 +1173,7 @@ A.RegisterEvent("GLOBAL_MOUSE_DOWN", function(_, boton2)
 	end
 end)
 
-A.RegisterEvent("GLOBAL_MOUSE_UP", function(_, boton2)
+M.Pesado("GLOBAL_MOUSE_UP", function(_, boton2)
 	if boton2 ~= "RightButton" or not E.clicArmado then return end
 	if E.clicArmado == "recoger" then
 		-- 1.4.1: el «abajo» lo tomó el giro de la cámara y el «arriba» se fue a
@@ -1239,10 +1243,10 @@ local function alListoBotin()
 	for ranura = numBotin(), 1, -1 do pcall(LootSlot, ranura) end
 end
 
-A.RegisterEvent("LOOT_READY", alListoBotin)
-A.RegisterEvent("LOOT_OPENED", function() if not E.ventana then alListoBotin() end end)
+M.Pesado("LOOT_READY", alListoBotin)
+M.Pesado("LOOT_OPENED", function() if not E.ventana then alListoBotin() end end)
 
-A.RegisterEvent("LOOT_SLOT_CLEARED", function(_, ranura)
+M.Pesado("LOOT_SLOT_CLEARED", function(_, ranura)
 	local o = E.ventana and E.ventana[ranura]
 	if type(o) ~= "table" then return end
 	E.ventana[ranura] = nil
@@ -1250,7 +1254,7 @@ A.RegisterEvent("LOOT_SLOT_CLEARED", function(_, ranura)
 	E.tomados[#E.tomados + 1] = o
 end)
 
-A.RegisterEvent("LOOT_CLOSED", function()
+M.Pesado("LOOT_CLOSED", function()
 	if E.teclaPuesta and not M.Pescando() then quitarTecla() end
 	if not E.ventana then return end
 	E.ventana = nil
@@ -1284,11 +1288,26 @@ AlfaNucleo.DeUnidad("UNIT_INVENTORY_CHANGED", "player", function(_, unidad)
 	if E.modo then M.PrepararBotones() end
 end)
 
+-- 1.4.3 (plan 19): sin Pesca, duerme del todo (Compat.lua: M.Pesado); al
+-- aprenderla despierta sola. Solo con tus oficios ya leídos y nunca a media pesca.
+function M.RevisarSueno()
+	local S = C_SkillInfo
+	if S and S.GetNumSkillLines then
+		local ok, n = pcall(S.GetNumSkillLines)
+		if not (ok and type(n) == "number" and n > 0) then return end
+	end
+	local dormir = not M.SabePesca() and not E.modo and not E.canal
+	if M.Dormir(dormir) then M.Avisar("estado") end
+end
+AlfaPesca.Dormida = function() return M.Dormido() end
+
 A.RegisterEvent("SKILL_LINES_CHANGED", function()
 	M.Sesion()
 	M.RevisarTope()
+	M.RevisarSueno()
 	M.Avisar("habilidad")
 end)
+A.OnLogin(function() A.After(3, M.RevisarSueno) end)
 
 ---------------------------------------------------------------------------
 -- 1.3.7: consejos breves (ajuste consejos): se acabó el cebo y no queda otro;
@@ -1375,7 +1394,7 @@ end
 local function cerrarSiSinCana()
 	if E.modo and not Eq.restaurando and not Eq.CanaPuesta() then M.CerrarModo(true, true) end
 end
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function(_, ranura)
+M.Pesado("PLAYER_EQUIPMENT_CHANGED", function(_, ranura)
 	if ranura == 16 or ranura == 17 then
 		local antes = E.conCana
 		E.conCana = Eq.CanaPuesta() and true or false
@@ -1391,10 +1410,10 @@ A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function(_, ranura)
 	M.PrepararBotones()
 	M.Avisar("equipo")
 end)
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() if E.modo then M.PrepararBotones() end end)
+M.Pesado("BAG_UPDATE_DELAYED", function() if E.modo then M.PrepararBotones() end end)
 
 -- Al montar se cierra el modo (con tu equipo de vuelta, si lo pides).
-A.RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED", function()
+M.Pesado("PLAYER_MOUNT_DISPLAY_CHANGED", function()
 	if E.modo and opt("cerrarAlMontar") and IsMounted and IsMounted() then M.CerrarModo(true) end
 end)
 

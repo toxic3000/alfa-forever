@@ -163,3 +163,11 @@ Para que no se llene la pantalla de texto al lanzar habilidades:
 - **Amenaza contra jefes:** si `UnitDetailedThreatSituation` llega secreto, la barra usa tu estado con `UnitThreatSituation("player", "target")` (en general legible) para su color y sus avisos («¡Te está atacando a ti!»), sin porcentaje.
 - **La entrada en silencio:** «Así se lee tu ayuda de rotación» ya no sale a los 6 s de entrar: la primera vez que abres Combate (`R.Presentar(true)`, con `alEntrar`) o al terminar tu primera pelea.
 - Prueba: `tools/banco/prueba_133_personaje.lua`.
+
+## 1.4.3
+
+- **«Lo que te tumbó» cabe en su aviso** (`Caida.lua`, `Ca.Texto`): nombres acortados por letras (`Ca.Corto`), frase final corta si no cabe y menos golpes hasta quedar en 6 renglones (`Ca.Renglones` mide renglón por renglón con un texto escondido). Sin `isDeadly` ni `overkillAmount`, el golpe final sale del registro de muertes del medidor (tipo `Deaths`) o de lo último de tu daño recibido, como «Lo último que te pegó» (`final.aprox`).
+- **«¡Va por tu curandero!»** (`Cuidar.lua`, `combate.cuidarCura`): si tanqueas (`Am.Papel()`), en combate un reloj de 0,5 s (`N.Cada("combate.cuidar")`, se quita al salir) mira `UnitThreatSituation(curandero)`; 2 o más = un enemigo lo ataca. Secreto: no se avisa. Aviso central sin ratón.
+- **Contra tu mejor ante este jefe** (`Resumen.lua`, `Rs.ContraJefe`): `ENCOUNTER_START` da el jefe; tu mejor ritmo por jefe en `N.DatosPersonaje("combate").jefes[encId]`.
+- **`AlfaCombate.Confirmar()`**: la lista de combate, curación y mazmorras para «Confirma en el juego» (`M.CONFIRMAR`).
+- Prueba: `tools/banco/prueba_143_combate.lua`.

@@ -377,3 +377,53 @@ end)
 A.RegisterEvent("BAG_UPDATE_DELAYED", function()
 	if placa and placa:IsShown() then N.Una("curacion.listosPintar", 0.4, function() Li.Pintar() end, { fueraDeCombate = true }) end
 end)
+
+---------------------------------------------------------------------------
+-- 1.4.3 (44): «Te falta dar tu apoyo». Antes de pelear (al entrar a una
+-- mazmorra, al juntarse el grupo y un rato después de cada pelea), si a
+-- alguien del grupo le falta TU hechizo de apoyo (Entereza, Marca de lo
+-- Salvaje, Intelecto Arcano), un aviso chico con un botón seguro
+-- «Dar <hechizo> a <nombre>» (el clic es tuyo, como en tu barra).
+-- Solo fuera de combate y en grupo; lo secreto no cuenta (Li.Tiene da nil).
+-- Lo mismo no se repite en Li.ENTRE_RECORDAR s. Ajuste curacion.recordarApoyo (sí).
+---------------------------------------------------------------------------
+M.AJUSTES.recordarApoyo = true
+Li.ENTRE_RECORDAR = 300
+local recordado = {} -- firma (bufo + quiénes) -> GetTime()
+
+function Li.Recordar()
+	if N.Get(ID, "recordarApoyo") == false or enCombate() then return false end
+	if not (IsInGroup and IsInGroup()) then return false end
+	if leer(UnitIsDeadOrGhost, "player") == true then return false end
+	if placa and placa:IsShown() then return false end -- ya lo dice la placa de «¿Listos?»
+	local ahora = GetTime and GetTime() or 0
+	for _, e in ipairs(Li.Faltan()) do
+		if e.mio and e.mio.hechizo and #e.faltan > 0 then
+			local quienes = {}
+			for _, x in ipairs(e.faltan) do quienes[#quienes + 1] = x.nombre end
+			table.sort(quienes)
+			local firma = e.bufo.id .. ":" .. table.concat(quienes, ",")
+			if not recordado[firma] or ahora - recordado[firma] >= Li.ENTRE_RECORDAR then
+				recordado[firma] = ahora
+				local primero = e.faltan[1]
+				local texto = #e.faltan == 1 and format(L["A %s le falta tu %s."], primero.nombre, e.mio.hechizo)
+					or format(L["Les falta tu %s: %s."], e.mio.hechizo, nombres(e.faltan))
+				K.Aviso({ id = "curacion.apoyo", titulo = L["Antes de pelear"], texto = texto, icono = "ic-curacion", tono = "acento",
+					duracion = 15, prioridad = 3, agrupar = false,
+					acciones = { { texto = format(L["Dar %s a %s"], e.mio.hechizo, primero.nombre),
+						seguro = { type = "macro", macrotext = "/cast [@" .. primero.unidad .. "] " .. e.mio.hechizo } } } })
+				return true
+			end
+		end
+	end
+	return false
+end
+function Li.OlvidarRecordados() recordado = {} end
+
+local function recordarPronto(seg)
+	if N.Get(ID, "recordarApoyo") == false then return end
+	N.Una("curacion.apoyo", seg or 5, function() N.FueraDeCombate("curacion.apoyo", Li.Recordar) end)
+end
+A.RegisterEvent("PLAYER_ENTERING_WORLD", function() recordarPronto(8) end)
+A.RegisterEvent("GROUP_ROSTER_UPDATE", function() recordarPronto(6) end)
+A.RegisterEvent("PLAYER_REGEN_ENABLED", function() recordarPronto(6) end)

@@ -29,7 +29,7 @@ local Pi = {}
 M.Pila = Pi
 
 local function encendido() return M.Ajuste("pila") ~= false end
-local function num(v) return N.LeerNumero and N.LeerNumero(v) or tonumber(N.Leer(v)) end
+local function num(v) return N.LeerNumero(v) end -- 1.4.3: nunca tonumber(N.Leer(v)): con un secreto daba tonumber(nil)
 
 local function llamar(fn, ...)
 	if type(fn) ~= "function" then return nil end

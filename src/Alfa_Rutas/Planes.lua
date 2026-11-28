@@ -10,6 +10,8 @@
 --
 -- Metas (tipo y sus datos):
 --   objeto  item, kind, cantidad      hecha cuando tus bolsas lo tienen (Compat.GetItemCount)
+--           (1.4.3: paso = "juntar" | "fundir" | "fabricar" | "comprar" | "traer" | "conseguir",
+--           veces, oficio, receta, como: un paso de «Un plan para conseguir…», Conseguir.lua)
 --   oro     cobre                     hecha con GetMoney
 --   prof    linea, nivel              hecha con el nivel de esa línea (nivel 1: aprenderla)
 --   lugar   modo = "servicio" (servicio, linea) | "punto" (mapa, x, y, f, nombre)
@@ -88,6 +90,9 @@ end
 
 local TIPOS = { objeto = true, oro = true, prof = true, lugar = true, mision = true, nivel = true, nota = true }
 Pl.TIPOS = { "objeto", "oro", "prof", "lugar", "mision", "nivel", "nota" }
+-- 1.4.3: los pasos de «Un plan para conseguir…» (metas objeto con paso).
+local PASOS = { traer = true, juntar = true, fundir = true, fabricar = true, comprar = true, conseguir = true }
+Pl.PASOS = PASOS
 
 -- Una meta limpia a partir de lo que llegue (editor, plantilla). -> meta | nil
 function Pl.NuevaMeta(m)
@@ -99,6 +104,14 @@ function Pl.NuevaMeta(m)
 		t.kind = type(m.kind) == "string" and m.kind or "item"
 		t.cantidad = max(1, min(9999, floor(M.num(tonumber(m.cantidad), 1))))
 		t.nombre = type(m.nombre) == "string" and m.nombre or nil
+		-- 1.4.3 (Conseguir.lua): el paso de un plan para conseguir algo.
+		if PASOS[m.paso] then
+			t.paso = m.paso
+			t.veces = tonumber(m.veces) and max(1, floor(tonumber(m.veces))) or nil
+			t.oficio = tonumber(m.oficio)
+			t.receta = tonumber(m.receta)
+			t.como = type(m.como) == "string" and m.como:sub(1, 20) or nil
+		end
 	elseif m.tipo == "oro" then
 		t.cobre = floor(M.num(tonumber(m.cobre), 0))
 		if t.cobre <= 0 then return nil end
@@ -329,6 +342,7 @@ function Pl.Titulo(m)
 	local t = m.tipo
 	if t == "objeto" then
 		local n = Pl.NombreObjeto(m)
+		if m.paso and M.Conseguir then return M.Conseguir.TituloPaso(m.paso, m.cantidad, n) end
 		return m.cantidad > 1 and format(L["Conseguir %d × %s"], m.cantidad, n) or format(L["Conseguir %s"], n)
 	elseif t == "oro" then
 		return format(L["Juntar %s"], N.Dinero(m.cobre, true))
@@ -383,7 +397,13 @@ function Pl.Estado(m)
 	local t = m.tipo
 	if t == "objeto" then
 		local n = cuantos(m.item)
-		return n >= m.cantidad, min(n, m.cantidad), m.cantidad, format(L["%d de %d en tus bolsas"], min(n, m.cantidad), m.cantidad)
+		local txt = format(L["%d de %d en tus bolsas"], min(n, m.cantidad), m.cantidad)
+		-- 1.4.3: juntar dice dónde, desde la zona en que estás (cambia sola).
+		if n < m.cantidad and m.paso == "juntar" and m.como == "recoleccion" and M.Conseguir then
+			local d = M.Conseguir.DondeCorto(m.item)
+			if d then txt = txt .. " · " .. d end
+		end
+		return n >= m.cantidad, min(n, m.cantidad), m.cantidad, txt
 	elseif t == "oro" then
 		local d = dinero()
 		return d >= m.cobre, min(d, m.cobre), m.cobre, format(L["Tienes %s de %s"], N.Dinero(min(d, m.cobre), true), N.Dinero(m.cobre, true))
@@ -583,6 +603,8 @@ function Pl.Ir(m, auto)
 		end
 		return flechaA(m.mapa, m.x, m.y, m.nombre or Pl.Titulo(m), m.f, auto)
 	elseif t == "objeto" then
+		-- 1.4.3: un paso de «Un plan para conseguir…» va a lo suyo (la zona, la forja...).
+		if m.paso and M.Conseguir then return M.Conseguir.Ir(m) end
 		guiarObjeto(m)
 		return true
 	elseif t == "prof" then
@@ -613,7 +635,10 @@ end
 function Pl.TextoIr(m)
 	local t = m.tipo
 	if t == "lugar" then return L["Llévame"] end
-	if t == "objeto" then return L["Guíame"] end
+	if t == "objeto" then
+		if m.paso and M.Conseguir then return M.Conseguir.TextoIr(m.paso, m.como, m.oficio) end
+		return L["Guíame"]
+	end
 	if t == "prof" then return m.linea ~= RIDING and M.Cerca and L["A su entrenador"] or L["Cómo subirla"] end
 	if t == "mision" then return L["Llévame"] end
 	if t == "oro" then return L["Cómo hacer oro"] end

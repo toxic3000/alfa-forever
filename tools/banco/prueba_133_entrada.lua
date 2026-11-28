@@ -166,6 +166,9 @@ step("Lo que no puede esperar y lo que pides tú sí sale", function()
   local escribio = false
   for i = antes + 1, #vistos do if vistos[i].tipo == "chat" then escribio = true end end
   check(escribio, "un comando de /alfa no escribió en el chat mientras se entraba")
+  -- 1.4.3: «rendimiento» también abre su ventana («Cómo va Alfa»): con una
+  -- ventana de Alfa abierta no se calla (a propósito); al cerrarla, sigue la entrada.
+  cerrarVentanas()
   check(N.Entrando(), "después del comando ya no se está entrando")
 end)
 

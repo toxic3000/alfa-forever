@@ -180,9 +180,20 @@ VISTAS = [
      "What you have for sale, what already sold and when it expires, on all your characters."),
     ("shot-142-aqui.png", "Qué pica aquí", "Qué sale donde pescas, cuánto vale y tus lugares que más dejan.",
      "What bites where you fish, what it's worth and your best spots."),
+    # 1.4.3 (tools/banco/galeria143.lua): el mapa de la mazmorra, tu plan para conseguirlo y el banco.
+    ("shot-143-mapa.png", "El mapa de la mazmorra", "Los jefes en su lugar y en su orden, el camino punteado y por dónde vas.",
+     "The bosses in their place and order, the dotted path and where you are."),
+    ("shot-143-brujula.png", "La brújula de la mazmorra", "El siguiente jefe, cuántos van, la sala en la que estás y hacia dónde queda.",
+     "The next boss, how many are down, the room you're in and which way it is."),
+    ("shot-143-conseguir.png", "Un plan para conseguirlo", "Dices qué y cuánto; Alfa descuenta lo que ya tienes y te dice dónde juntar cada cosa.",
+     "Say what and how much; Alfa counts what you already have and tells you where to gather it."),
+    ("shot-143-oro.png", "Quiero 100 de oro", "Las formas que más oro por hora te dejan, la mejor primero y con su tiempo.",
+     "The ways that earn you the most gold per hour, best first and with their time."),
+    ("shot-143-banco.png", "Comprar casillas, sin problemas", "«Banco del juego»: tu siguiente visita sale con el banco del juego, sin que Alfa lo toque.",
+     "\"Game bank\": your next visit shows the game's own bank, untouched by Alfa."),
 ]
 # 1.4.0 (86): las vistas de la 1.4 van sobre un cielo de noche (nada de verde liso).
-NOCHE = {a for a, *_ in VISTAS if a.startswith(("shot-140-", "shot-142-"))}
+NOCHE = {a for a, *_ in VISTAS if a.startswith(("shot-140-", "shot-142-", "shot-143-"))}
 # 1.4.2: los avisos y la barra del mapa son chicos; se agrandan para que se lean.
 AMPLIAR_142 = {"shot-142-mapa.png": 1.9, "shot-142-lista.png": 1.7, "shot-142-caida.png": 1.7,
                "shot-142-revivir.png": 1.7, "shot-142-reponer.png": 1.8}
@@ -260,6 +271,8 @@ def cabecera(im, titulo, es, en):
 AMPLIAR = {a: 1.7 for a, *_ in VISTAS if a.startswith("shot-137-")}
 AMPLIAR.update({"shot-138-flecha-barco.png": 1.7, "shot-138-candado-bolsas.png": 1.3, "shot-138-pesca-previa.png": 1.2})
 AMPLIAR.update(AMPLIAR_142)
+# 1.4.3: el banco es una ventana chica; se agranda un poco para que se lea.
+AMPLIAR.update({"shot-143-banco.png": 1.25, "shot-143-brujula.png": 2.2})
 
 
 def modelo_ficha(v):

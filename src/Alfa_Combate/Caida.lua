@@ -25,7 +25,7 @@ local N, A, K, L = M.N, M.A, M.K, M.L
 local Ca = {}
 M.Caida = Ca
 
-local type, ipairs, pcall, floor, min, format, tostring = type, ipairs, pcall, math.floor, math.min, string.format, tostring
+local type, ipairs, pcall, floor, min, max, format, tostring, tonumber = type, ipairs, pcall, math.floor, math.min, math.max, string.format, tostring, tonumber
 
 M.AJUSTES.caida = true -- el aviso al caer (siempre se guarda)
 
@@ -82,11 +82,12 @@ function Ca.Leer()
 	if M.Secreto(lista) then return nil, "secreto" end
 	if type(lista) ~= "table" then return nil end
 	local todos, total, evitable, final = {}, 0, 0, nil
-	local oculto = false
+	local oculto, traeMortal = false, false
 	for _, x in ipairs(lista) do
 		if type(x) == "table" then
 			local v = numero(x.totalAmount)
 			if M.Secreto(x.totalAmount) then oculto = true end
+			if x.isDeadly ~= nil or x.overkillAmount ~= nil then traeMortal = true end
 			if v and v > 0 then
 				local id = numero(x.spellID)
 				local quien = texto(x.creatureName)
@@ -101,6 +102,12 @@ function Ca.Leer()
 		end
 	end
 	if #todos == 0 then return nil, oculto and "secreto" or nil end
+	-- 1.4.3 (5): el medidor no trae isDeadly ni overkillAmount: lo último que sí trae.
+	local aprox
+	if not final and not traeMortal then
+		final = Ca.UltimoGolpe(fn, guid, lista)
+		aprox = final and true or nil
+	end
 	table.sort(todos, function(a, b) return a.valor > b.valor end)
 	local golpes = {}
 	for i = 1, min(Ca.TOPE, #todos) do
@@ -108,33 +115,143 @@ function Ca.Leer()
 		golpes[i] = { nombre = g.nombre, quien = g.quien, valor = g.valor, evitable = g.evitable }
 	end
 	return { total = total, evitable = evitable, golpes = golpes,
-		final = final and { nombre = final.nombre, quien = final.quien } or nil }
+		final = final and { nombre = final.nombre, quien = final.quien, aprox = aprox } or nil }
+end
+
+-- 1.4.3 (5): sin isDeadly ni overkillAmount (hay clientes cuyo medidor no los
+-- trae), el golpe final se arma con lo último que sí trae: primero el
+-- registro de tu muerte del medidor (tipo Deaths: el que marque mortal o su
+-- último golpe); si no, lo último de tu daño recibido. Sale como «Lo último
+-- que te pegó» (aproximado), nunca como el golpe final seguro.
+local function ultimoDe(lista)
+	if type(lista) ~= "table" or M.Secreto(lista) then return nil end
+	for i = #lista, 1, -1 do
+		local x = lista[i]
+		if type(x) == "table" and not M.Secreto(x) then
+			local id, quien, v = numero(x.spellID), texto(x.creatureName), numero(x.totalAmount)
+			if (id or quien) and (v == nil or v > 0) then
+				return { nombre = nombreGolpe(id, quien), quien = quien, valor = v or 0 }
+			end
+		end
+	end
+	return nil
+end
+
+function Ca.UltimoGolpe(fn, guid, recibido)
+	local E = Enum and Enum.DamageMeterType
+	local tipo = E and type(E.Deaths) == "number" and E.Deaths or nil
+	if tipo then
+		local s = M.Llamar(fn, actual(), tipo, guid)
+		local lista = type(s) == "table" and not M.Secreto(s) and s.combatSpells or nil
+		if type(lista) == "table" and not M.Secreto(lista) then
+			for _, x in ipairs(lista) do
+				if type(x) == "table" and M.Legible(x.isDeadly) == true then
+					local id, quien = numero(x.spellID), texto(x.creatureName)
+					return { nombre = nombreGolpe(id, quien), quien = quien, valor = numero(x.totalAmount) or 0 }
+				end
+			end
+			local u = ultimoDe(lista)
+			if u then return u end
+		end
+	end
+	return ultimoDe(recibido)
 end
 
 ---------------------------------------------------------------------------
 -- Decirlo
 ---------------------------------------------------------------------------
+-- 1.4.3 (10b): con tres golpes y un enemigo de nombre largo el aviso se
+-- cortaba (le caben 6 renglones). Ahora los nombres largos se acortan, la
+-- frase final se acorta si hace falta y, si aún no cabe, se quitan golpes de
+-- abajo hacia arriba (se mide con un texto escondido de la letra y casi el
+-- ancho del texto de un aviso, Kit/Ventanas.lua).
+Ca.LETRAS_QUIEN = 22
+Ca.LETRAS_GOLPE = 24
+Ca.RENGLONES = 6
+
+-- Acorta por letras (no por bytes: los acentos son dos) y pone «…».
+local function corto(s, n)
+	if type(s) ~= "string" then return s end
+	local letras, corte = 0, nil
+	for p in s:gmatch("()[%z\1-\127\194-\244][\128-\191]*") do
+		letras = letras + 1
+		if letras == n + 1 then corte = p end
+	end
+	if letras <= n + 1 or not corte then return s end
+	return (s:sub(1, corte - 1):gsub("%s+$", "")) .. "\226\128\166"
+end
+Ca.Corto = corto
+
+local medidor
+local function renglones(t)
+	if not (K.Texto and K.Parrafo and K.ANCHO and K.ANCHO.aviso) then return 0 end
+	if not medidor then
+		local f = CreateFrame("Frame", nil, UIParent)
+		f:Hide()
+		if f.EnableMouse then f:EnableMouse(false) end
+		medidor = K.Texto(f, "nota", "textoSuave")
+		medidor.uno = K.Texto(f, "nota", "textoSuave")
+	end
+	local ancho = K.ANCHO.aviso - 84
+	K.Escribir(medidor.uno, "A")
+	local h1 = K.Parrafo(medidor.uno, ancho)
+	if not (type(h1) == "number" and h1 > 0) then return 0 end
+	-- Renglón por renglón (cada uno empieza en su propia línea).
+	local n = 0
+	for linea in (t .. "\n"):gmatch("(.-)\n") do
+		K.Escribir(medidor, linea)
+		local h = K.Parrafo(medidor, ancho)
+		n = n + max(1, floor((tonumber(h) or h1) / h1 + 0.5))
+	end
+	return n
+end
+Ca.Renglones = renglones
+
 function Ca.Texto(c)
 	if type(c) ~= "table" then return nil end
-	local lineas = {}
+	local cabeza
 	local f = c.final
 	if type(f) == "table" and f.nombre then
-		lineas[#lineas + 1] = f.quien and format(L["El golpe final: %s, de %s."], f.nombre, f.quien)
-			or format(L["El golpe final: %s."], f.nombre)
+		local nombre, quien = corto(f.nombre, Ca.LETRAS_GOLPE), corto(f.quien, Ca.LETRAS_QUIEN)
+		if f.aprox then
+			cabeza = quien and format(L["Lo último que te pegó: %s, de %s."], nombre, quien) or format(L["Lo último que te pegó: %s."], nombre)
+		else
+			cabeza = quien and format(L["El golpe final: %s, de %s."], nombre, quien) or format(L["El golpe final: %s."], nombre)
+		end
 	end
+	local golpes = {}
 	for _, g in ipairs(c.golpes or {}) do
-		local quien = g.quien and format(L["%s (de %s)"], g.nombre, g.quien) or g.nombre
-		lineas[#lineas + 1] = format("\194\183 %s: %s", quien, num(g.valor))
+		local nombre, quien = corto(g.nombre, Ca.LETRAS_GOLPE), corto(g.quien, Ca.LETRAS_QUIEN)
+		-- Quien ya se nombró en el golpe final no se repite.
+		if quien and type(f) == "table" and g.quien == f.quien then quien = nil end
+		golpes[#golpes + 1] = format("\194\183 %s: %s", quien and format(L["%s (de %s)"], nombre, quien) or nombre, num(g.valor))
 	end
+	local cola, colaCorta
 	local total, ev = tonumber(c.total) or 0, tonumber(c.evitable) or 0
 	if total > 0 and ev > 0 then
 		local pct = floor(ev * 100 / total + 0.5)
 		if pct >= 1 then
-			lineas[#lineas + 1] = format(L["El %d %% de ese daño se podía evitar: muévete de lo que hay en el suelo y de lo que el jefe avisa."], pct)
+			cola = format(L["El %d %% de ese daño se podía evitar: muévete de lo que hay en el suelo y de lo que el jefe avisa."], pct)
+			colaCorta = format(L["Se podía evitar el %d %%."], pct)
 		end
 	end
-	if #lineas == 0 then return nil end
-	return table.concat(lineas, "\n")
+	if not cabeza and #golpes == 0 and not cola then return nil end
+	local function unir(n, final)
+		local t = {}
+		if cabeza then t[1] = cabeza end
+		for i = 1, n do t[#t + 1] = golpes[i] end
+		if final then t[#t + 1] = final end
+		return table.concat(t, "\n")
+	end
+	-- Lo que quepa: todo; con la frase corta; con menos golpes (al menos uno).
+	local n = #golpes
+	local texto = unir(n, cola)
+	if renglones(texto) <= Ca.RENGLONES then return texto end
+	while true do
+		texto = unir(n, colaCorta)
+		if renglones(texto) <= Ca.RENGLONES or n <= 1 then return texto end
+		n = n - 1
+	end
 end
 
 function Ca.Ultima()
@@ -153,7 +270,12 @@ function Ca.Ver(pedido)
 	if not t then return false end
 	K.Aviso({ id = "combate.caida", titulo = L["Lo que te tumbó"], texto = t, icono = "ic-alerta", tono = "aviso",
 		duracion = 16, pedido = pedido and true or nil, prioridad = 3, agrupar = false,
-		donde = L["Combate > Tu última caída"] })
+		donde = L["Combate > Tu última caída"],
+		-- 1.4.3 (UX-B24): «Ver en Combate» abre la página con tu caída (si no estás peleando).
+		acciones = { { texto = L["Ver en Combate"], alClic = function()
+			if InCombatLockdown and InCombatLockdown() then N.Imprimir(L["Se puede al salir de combate."]) return end
+			N.Abrir(M.ID)
+		end } } })
 	return true
 end
 

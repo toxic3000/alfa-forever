@@ -73,7 +73,7 @@ IDIOMAS = {
 # Si la versión de tools/alfa.json ya llegó a esa versión, la caja dice "Lo nuevo
 # desde la X" en lugar de "Lo que llega con la X". Para quitarla, borra su bloque
 # {"t": "novedad", ...} de los JSON (o la entrada de aquí: entonces no sale).
-NOVEDADES = {"mapa": "1.4.2"}
+NOVEDADES = {"mapa": "1.4.3"}
 
 # Capturas: id -> (archivo de origen, recorte (x0, y0, x1, y1) o None).
 # Con --capturas se copian a docs/manual/imagenes/<id>.png.
@@ -648,6 +648,35 @@ class Armado:
         return ('<section class="flujo indice" style="page:indice"><div class="ix-cab"><h1 class="ix-tit">%s</h1></div>'
                 '<div class="ix-lista">%s</div></section>' % (esc(self.ui["indice"]), "".join(filas)))
 
+    def objetivos(self):
+        """1.4.3 (30): el índice por objetivo, «Si quieres… ve a…»: lo que quieres
+        hacer, el capítulo que lo explica (con su número de página) y, si hay, el
+        comando. Va después del índice por capítulos. `cap` es el id del capítulo."""
+        o = self.d.get("objetivos")
+        if not o:
+            return ""
+        caps = {}
+        for parte in self.d["partes"]:
+            for cap in parte["capitulos"]:
+                caps[cap["id"]] = cap
+        grupos = []
+        for g in o["grupos"]:
+            filas = []
+            for it in g["items"]:
+                cap = caps.get(it["cap"])
+                if not cap:
+                    self.avisos.append("objetivo con un capítulo que no existe: %r" % it["cap"])
+                    continue
+                como = ('<span class="ob-como">%s</span>' % md(it["como"])) if it.get("como") else ""
+                filas.append('<a class="ob-fila" href="#cap-%s"><span class="ob-q">%s%s</span><span class="ix-pun"></span>'
+                             '<span class="ob-cap">%s<span>%s</span></span><span class="ix-pg">%s</span></a>'
+                             % (cap["id"], md(it["quiero"]), como, self.icono(cap.get("icono", "huella"), tinta=True, clase="ix-ic"),
+                                md(cap["titulo"]), self.pagina_de("cap-" + cap["id"])))
+            grupos.append('<div class="ob-grupo"><div class="ob-gt">%s</div>%s</div>' % (md(g["titulo"]), "".join(filas)))
+        return ('<section class="flujo indice objetivos" style="page:indice"><div class="ix-cab"><h1 class="ix-tit">%s</h1>'
+                '<p class="ob-lema">%s</p></div><div class="ob-lista">%s</div></section>'
+                % (md(o["titulo"]), md(o.get("lema", "")), "".join(grupos)))
+
     def parte(self, ip, parte, num_cap):
         caps = ""
         n = num_cap
@@ -680,7 +709,7 @@ class Armado:
                 % (" apretar%d" % nivel if nivel else "", cap["id"], cab, self.bloques(cap["bloques"])))
 
     def documento(self, css: str) -> str:
-        cuerpo = [self.portada(), self.carta(), self.indice()]
+        cuerpo = [self.portada(), self.carta(), self.indice(), self.objetivos()]
         n = 0
         for ip, parte in enumerate(self.d["partes"]):
             cuerpo.append(self.parte(ip, parte, n))
@@ -837,6 +866,18 @@ ul li::before{ content:""; position:absolute; left:.6mm; top:.62em; width:1.7mm;
 .ix-ic{ width:4.2mm; height:4.2mm; opacity:.9 }
 .ix-pun{ flex:1; border-bottom:.35mm dotted #b8c2b9; transform:translateY(-1mm) }
 .ix-pg{ font-weight:600; color:var(--tinta-verde); min-width:7mm; text-align:right; font-variant-numeric:tabular-nums }
+
+/* 1.4.3: «Si quieres… ve a…» (el índice por objetivo) */
+.objetivos{ break-before:page }
+.ob-lema{ font-size:10pt; color:var(--suave); margin:1mm 0 0 }
+.ob-lista{ display:flex; flex-direction:column }
+.ob-grupo{ margin:2.6mm 0 1mm; break-inside:avoid }
+.ob-gt{ font-family:var(--titulos); font-weight:600; font-size:11.5pt; color:var(--verde-osc);
+  border-bottom:.3mm solid var(--linea); padding-bottom:.8mm; margin-bottom:.6mm }
+.ob-fila{ display:flex; align-items:center; gap:3mm; padding:.7mm 0 .7mm 2mm; color:var(--tinta); font-size:9.6pt }
+.ob-q{ flex:0 1 auto; max-width:62% } .ob-como{ display:block; font-size:8.2pt; color:var(--suave); margin-top:.2mm }
+.ob-cap{ flex:none; display:flex; align-items:center; gap:1.6mm; font-weight:600; color:var(--tinta-verde); max-width:34% }
+
 
 /* cabecera de cada capítulo */
 .cap-cab{ position:relative; display:flex; align-items:center; gap:5mm; background:var(--grafito); color:#eef3ee;
@@ -1310,7 +1351,7 @@ def pintar(pdf_path: pathlib.Path, carpeta: pathlib.Path, nombre: str) -> None:
     hoja.save(carpeta / ("%s-muestra.png" % nombre))
 
 
-FIJAS = {"t", "id", "img", "marcas", "icono", "pose", "ref", "cols", "lado", "prop", "ancho", "cmd", "url", "tipo", "c"}
+FIJAS = {"t", "id", "img", "marcas", "icono", "pose", "ref", "cols", "lado", "prop", "ancho", "cmd", "url", "tipo", "c", "cap"}
 
 
 def comparar(base, otro, ruta="") -> list:

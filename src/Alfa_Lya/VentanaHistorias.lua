@@ -415,10 +415,23 @@ local function indiceDe(datos, q)
 end
 
 -- Vuelve a llenar la lista; elige `q` si está, o la primera misión.
+local VACIO -- (el estado vacío de siempre, lo arma crear())
 local function rehacer(q)
 	ui.zonas:SetOpciones(opcionesZona())
 	ui.zonas:SetValor(est.zona)
 	local datos = armar()
+	-- 1.4.3 (UX-A9): sin resultados por la búsqueda o la zona, no «Aún no hay
+	-- historias» (sí las hay): lo dice y ofrece quitar los filtros.
+	local vacio = ui.lf.Lista and ui.lf.Lista.Vacio
+	if vacio and vacio.Set then
+		if (est.texto or "") ~= "" or (est.zona or TODAS) ~= TODAS then
+			vacio:Set({ lobo = "atento", titulo = L["Ninguna historia coincide"],
+				texto = L["Prueba con otra palabra o mira todas las zonas."],
+				accion = { texto = L["Quitar filtros"], icono = "ic-cerrar", alClic = function() V.QuitarFiltros() end } })
+		else
+			vacio:Set(VACIO)
+		end
+	end
 	ui.lf:SetDatos(datos)
 	local i = q and indiceDe(datos, q)
 	if not i then
@@ -434,6 +447,8 @@ local function cuentaTexto()
 end
 
 local function crear()
+	VACIO = { lobo = "dormido", titulo = L["Aún no hay historias"],
+		texto = L["Lya guarda la historia de cada misión que tomas, aunque la aceptes sin leerla. Tú sigue la flecha: ella se acuerda de todo."] }
 	v = K.Ventana({ nombre = "AlfaLyaHistorias", titulo = L["Historias"], subtitulo = L["Lo que cuentan las misiones que vas tomando"],
 		icono = "ic-misiones", ancho = ANCHO, alto = ALTO })
 	local cuerpo = v.Cuerpo
@@ -452,13 +467,20 @@ local function crear()
 		margen = 0, arriba = 0, abajo = 0, anchoFicha = 500, alto = FILA,
 		crear = crearFila, pintar = pintarFila, ficha = llenarFicha, cuenta = cuentaTexto,
 		elegirPrimero = false,
-		vacio = { lobo = "dormido", titulo = L["Aún no hay historias"],
-			texto = L["Lya guarda la historia de cada misión que tomas, aunque la aceptes sin leerla. Tú sigue la flecha: ella se acuerda de todo."] },
+		vacio = VACIO,
 		vacioFicha = { lobo = "atento", titulo = L["Elige una misión"], texto = L["Aquí la lees completa: cómo empieza, qué te piden y cómo termina."] },
 	})
 	v.alAcomodar = function() acomodar() end
 	v:SetPie({ K.Boton(v, L["Cerrar"], function() v:Cerrar() end, { tipo = "fantasma" }) },
 		{ K.Boton(v, L["Cuéntame algo de aquí"], function() if M.Historias then M.Historias.Contar() end end, { tipo = "secundario", icono = "ic-lobo" }) })
+end
+
+-- 1.4.3 (UX-A9): todas las historias otra vez (sin búsqueda ni zona).
+function V.QuitarFiltros()
+	if not v then return end
+	est.texto, est.zona = "", TODAS
+	ui.buscador:SetTexto("", true)
+	rehacer()
 end
 
 -- q: la misión que se elige (si está guardada); seccion: "final" baja hasta el final.

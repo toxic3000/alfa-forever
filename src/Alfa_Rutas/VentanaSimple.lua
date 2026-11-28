@@ -11,7 +11,7 @@
 local ADDON, M = ...
 local K = M.K
 
-local max = math.max
+local max, pairs = math.max, pairs
 
 function M.VentanaSimple(opts)
 	local v = K.Ventana({ nombre = opts.nombre, titulo = opts.titulo, icono = opts.icono, ancho = opts.ancho or 440, alto = opts.alto or 520 })
@@ -73,6 +73,17 @@ function M.VentanaSimple(opts)
 		K.Escribir(self.Linea, linea or "")
 		if not self:IsShown() then self:Abrir() end
 		self:Acomodar()
+		-- 1.4.3 (UX-B9): sin resultados por una búsqueda, el vacío trae
+		-- «Borrar la búsqueda» (antes solo decía «prueba con otra palabra»).
+		if self.Lista.Vacio and opts.vacio and self.Buscador then
+			local o = {}
+			for k, x in pairs(opts.vacio) do o[k] = x end
+			if self.Buscador:Texto() ~= "" and not o.accion then
+				local bus = self.Buscador
+				o.accion = { texto = M.L["Borrar la búsqueda"], icono = "ic-cerrar", alClic = function() bus:SetTexto("") end }
+			end
+			self.Lista.Vacio:Set(o)
+		end
 		self.Lista:SetDatos(datos or {})
 	end
 	return v

@@ -14,4 +14,7 @@
 	<Binding name="ALFA_RUTAS_CERRAR" category="Alfa" searchTags="BINDING_TAG_ALFA">
 		if AlfaRuta and AlfaRuta.CerrarTodo then AlfaRuta.CerrarTodo("tecla") end
 	</Binding>
+	<Binding name="ALFA_RUTAS_CIRCUITO" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaRuta and AlfaRuta.Circuito then AlfaRuta.Circuito() end
+	</Binding>
 </Bindings>

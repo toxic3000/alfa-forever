@@ -334,8 +334,45 @@ local function anotarNodo(g, mapID, x, y, objectID, cuenta, cuando)
 	end
 	rec.n = (tonumber(rec.n) or 0) + (cuenta or 1)
 	local antes = tonumber(rec.t)
+	-- 1.4.3 (plan 7): el mismo nodo recolectado otra vez dice cuánto tardó en volver.
+	if cuando and antes then R.AnotarReaparicion(rec.k, cuando - antes) end
 	if cuando and (not antes or cuando > antes) then rec.t = cuando end
 	return j, rec
+end
+
+---------------------------------------------------------------------------
+-- 1.4.3 (plan 7): cuánto tarda en volver cada tipo de nodo, medido por ti.
+-- Recolectar dos veces el mismo nodo dice que ya había vuelto: el hueco más
+-- corto que viste es lo más cerca del tiempo real. Solo cuentan huecos de
+-- 1 minuto a 3 horas (lo demás es otro día). Con REAPARICION_MIN huecos
+-- vistos, ese tiempo reemplaza los 8 minutos fijos (Pines.lua, Ruta.lua).
+--   N.Datos("recoleccion").reaparicion[clave] = { n, min, suma }
+---------------------------------------------------------------------------
+R.REAPARICION_MIN = 3
+R.HUECO_MIN, R.HUECO_MAX = 60, 3 * 3600
+
+function R.AnotarReaparicion(clave, hueco)
+	hueco = tonumber(hueco)
+	if type(clave) ~= "string" or not hueco or hueco < R.HUECO_MIN or hueco > R.HUECO_MAX then return end
+	local D = N.Datos(ID)
+	if type(D.reaparicion) ~= "table" then D.reaparicion = {} end
+	local e = D.reaparicion[clave]
+	if type(e) ~= "table" then
+		e = { n = 0, suma = 0 }
+		D.reaparicion[clave] = e
+	end
+	e.n = (tonumber(e.n) or 0) + 1
+	e.suma = (tonumber(e.suma) or 0) + hueco
+	e.min = math.min(tonumber(e.min) or hueco, hueco)
+end
+
+-- -> segundos que tarda en volver (medido por ti) | defecto, medido (bool), veces
+function R.Reaparece(clave, defecto)
+	local D = N.Datos(ID)
+	local e = type(D.reaparicion) == "table" and type(clave) == "string" and D.reaparicion[clave] or nil
+	local n = type(e) == "table" and tonumber(e.n) or 0
+	if n >= R.REAPARICION_MIN and tonumber(e.min) then return math.max(R.HUECO_MIN, tonumber(e.min)), true, n end
+	return defecto, false, n
 end
 
 function R.Registrar(g, mapID, x, y, objectID)
@@ -405,6 +442,37 @@ function R.LeerHabilidades()
 		local t = M.TIPO[tipo]
 		habilidades[tipo] = t.oficio and hay and leerHabilidad(t.oficio) or nil
 	end
+	R.RevisarSueno()
+end
+
+-- 1.4.3 (plan 19): sin Minería, Herboristería ni Pesca, lo de los nodos de
+-- oficio no tiene nada que hacer. Recolección duerme del todo (el minimapa no
+-- vigila ni dibuja y la detección no escucha lanzamientos ni botín:
+-- Minimapa.lua, Deteccion.lua, R.AlCambiar «sueno») solo si además no hay a la
+-- vista nada que no pida oficio (los tesoros): esos siguen igual para todos.
+-- El mapa del mundo sigue mostrando lo que pidas al abrirlo. Al aprender un
+-- oficio o encender los tesoros, despierta.
+R.dormido = false
+function R.Dormido() return R.dormido end
+-- ¿Hay a la vista un tipo que no pide oficio (los tesoros)?
+function R.SinOficioActivo()
+	for _, tipo in ipairs(M.TIPOS) do
+		if not M.TIPO[tipo].oficio and R.TipoActivo(tipo) then return true end
+	end
+	return false
+end
+function R.RevisarSueno()
+	local d = false
+	if listas then
+		d = not R.SinOficioActivo()
+		for _, tipo in ipairs(M.TIPOS) do
+			if M.TIPO[tipo].oficio and habilidades[tipo] then d = false end
+		end
+	end
+	if d ~= R.dormido then
+		R.dormido = d
+		R.Avisar("sueno")
+	end
 end
 
 function R.Habilidad(tipo) return habilidades[tipo] end
@@ -437,6 +505,7 @@ function R.Refiltrar()
 		visibles[g] = on
 	end
 	R.Avisar("filtros")
+	R.RevisarSueno() -- 1.4.3: encender o apagar los tesoros cambia si duerme
 end
 
 function R.GrupoVisible(g) return visibles[g] == true end

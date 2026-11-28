@@ -298,10 +298,16 @@ local function bloqueAcciones(pila)
 		end
 		-- La lista de compras (Alfa_Comercio): una pieza más de este objeto.
 		self.Compra:SetShown(a.compra ~= nil)
+		-- 1.4.3 (UX-B13): si ya está en tu lista, el botón dice cuántas y suma una.
+		local enLista = 0
+		if a.compraCuantas then local okN, n = pcall(a.compraCuantas) enLista = okN and tonumber(n) or 0 end
+		self.Compra:SetTexto(enLista > 0 and format(L["En tu lista (%d): una más"], enLista) or L["A mi lista de compras"])
 		self.Compra.alClic = function()
 			local ok, r = pcall(a.compra)
 			if ok and r ~= false then
 				aviso(true, L["Está en tu lista de compras."])
+				self:Set(f)
+				ui.lf:RehacerFicha()
 			elseif not ok then
 				aviso(false, L["Tu lista de compras no pudo agregarlo."])
 			end -- r == false: la lista ya dijo por qué (por ejemplo, llena)

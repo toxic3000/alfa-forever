@@ -14,7 +14,8 @@
 --     en la documentación del juego). Solo con tu clic.
 -- Todo es solo en TU chat: nada se manda a nadie. Un mensaje secreto pasa tal
 -- cual. El molde sale del texto del juego (ERR_FRIEND_ONLINE_SS), así sirve en
--- cualquier idioma.
+-- cualquier idioma; sin él (1.4.3), la línea del juego tal cual. En una banda o
+-- en un combate grande (N.SocialEnPausa), tampoco se toca.
 --
 --   Co.Molde() -> patrón ; Co.Nombre(msg) -> nombre | nil
 --   Co.Info(nombre) -> { nivel, clase, zona, nota, de = "amigo"|"hermandad" } | nil
@@ -31,7 +32,6 @@ local type, pcall, tostring, tonumber, format, select = type, pcall, tostring, t
 local gsub, sub, lower, find, concat = string.gsub, string.sub, string.lower, string.find, table.concat
 
 local PREFIJO = "addon:alfainvitar:"
-local MOLDE_INGLES = "|Hplayer:%s|h[%s]|h has come online."
 local MAX_HERMANDAD = 1000
 
 local secreto = N.Secreto
@@ -48,22 +48,23 @@ end
 ---------------------------------------------------------------------------
 -- El molde del mensaje del juego
 ---------------------------------------------------------------------------
-local molde, de
+-- 1.4.3 (2): el molde lo da el Núcleo (Sistema.lua). Si ERR_FRIEND_ONLINE_SS
+-- no existe en Forever o cambió y ya no trae el nombre, no hay molde: la línea
+-- del juego sale tal cual y se anota una vez en /alfa errores.
 function Co.Molde()
-	local base = texto(rawget(_G, "ERR_FRIEND_ONLINE_SS")) or MOLDE_INGLES
-	if molde and de == base then return molde end
-	local p = gsub(base, "([%^%$%(%)%.%[%]%*%+%-%?%%])", "%%%1")
-	p = gsub(p, "%%%%%d%%%$s", "(.-)")
-	p = gsub(p, "%%%%s", "(.-)")
-	molde, de = "^" .. p .. "$", base
-	return molde
+	if type(N.MoldeSistema) == "function" then
+		return N.MoldeSistema("ERR_FRIEND_ONLINE_SS", "Alfa_Comodidades/Conexiones.lua")
+	end
+	return nil
 end
 
 function Co.Nombre(msg)
 	msg = texto(msg)
 	if not msg then return nil end
-	local nombre = msg:match(Co.Molde())
-	return texto(nombre)
+	local molde = Co.Molde()
+	if not molde then return nil end
+	local ok, nombre = pcall(string.match, msg, molde)
+	return ok and texto(nombre) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -117,8 +118,14 @@ local function enlaceInvitar(nombre)
 end
 Co.EnlaceInvitar = enlaceInvitar
 
+-- 1.4.3 (16): en una banda o en un combate grande, la línea del juego tal cual
+-- (sin leer la lista de la hermandad por cada línea).
+local function enPausa() return type(N.SocialEnPausa) == "function" and N.SocialEnPausa() or false end
+Co.EnPausa = enPausa
+
 function Co.Linea(msg)
 	if not M.Get("conexiones") then return nil end
+	if enPausa() then return nil end
 	local nombre = Co.Nombre(msg)
 	if not nombre then return nil end
 	local info = Co.Info(nombre)

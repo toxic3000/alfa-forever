@@ -36,7 +36,7 @@ local motor, vigia
 local quieto, acumulado = 0, 0
 
 local function activo()
-	if N.Get(ID, "minimapa") == false or A.Hidden() then return false end
+	if N.Get(ID, "minimapa") == false or A.Hidden() or R.dormido then return false end
 	if R.AlgunoVisible and not R.AlgunoVisible() then return false end
 	if not Minimap or not Minimap:IsVisible() then return false end
 	return not R.EnInstancia()
@@ -155,6 +155,7 @@ local function dibujar(forzar)
 end
 
 local function despertar()
+	if R.dormido then return end -- 1.4.3 (plan 19): sin oficio de recolección, duerme
 	if motor and not motor:IsShown() then
 		quieto, acumulado = 0, 0
 		motor:Show()
@@ -207,7 +208,7 @@ function Mini.Vigia()
 		m:HookScript("OnShow", function() Mini.Vigia() end)
 		m:HookScript("OnHide", function() Mini.Vigia() end)
 	end
-	local on = N.Get(ID, "minimapa") ~= false and minimapaALaVista()
+	local on = N.Get(ID, "minimapa") ~= false and minimapaALaVista() and not R.dormido
 	if on and not vigia then
 		vigia = N.Ticker("recoleccion.minimapa", 0.5, function()
 			if dibujar(false) then despertar() end
@@ -228,6 +229,16 @@ end
 
 R.AlCambiar(function(que)
 	if que == "nodos" or que == "filtros" then Mini.Refrescar() end
+	-- 1.4.3 (plan 19): al dormir, nada en el minimapa; al despertar, vuelve.
+	if que == "sueno" and motor then
+		Mini.Vigia()
+		if R.dormido then
+			motor:Hide()
+			ocultarTodo()
+		else
+			Mini.Refrescar()
+		end
+	end
 end)
 
 local PROPIOS = { ["recoleccion.minimapa"] = true, ["recoleccion.tamanoMinimapa"] = true }

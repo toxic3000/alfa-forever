@@ -503,7 +503,7 @@ step("Busco grupo: el freno, la tarjeta y quién se apunta", function()
       -- «Me apunto»: un susurro oculto a Ana, nada al chat.
       enviados = {}
       a.accion.alClic()
-      check(enviados[1] and enviados[1].destino == "Ana Smith" and enviados[1].texto == "1b|s", "«Me apunto» no le avisa a Ana")
+      check(enviados[1] and enviados[1].destino == "Ana Smith" and enviados[1].texto:find("^1b|s") ~= nil, "«Me apunto» no le avisa a Ana") -- (1.4.3: lleva papel y nivel detrás)
       -- A ti te llega quién se apunta, con «Invitar».
       avisos = {}
       -- (1.3.8 revisión: solo de tu hermandad; prueba_138_revision.lua prueba a un extraño)

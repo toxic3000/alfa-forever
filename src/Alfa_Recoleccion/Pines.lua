@@ -53,12 +53,14 @@ end
 -- minutos en hacerlo reaparecer): su pin se ve tenue y su cuadro dice hace
 -- cuánto. Ajuste recoleccion.recientes (sí). -> minutos desde entonces | nil
 P.RECIENTE = 8 * 60
+-- 1.4.3 (plan 7): con lo que mediste de ese tipo de nodo (R.Reaparece), no los 8 minutos fijos.
 function P.Reciente(rec, ahora)
 	if type(rec) ~= "table" or N.Get(R.ID, "recientes") == false then return nil end
 	local t = tonumber(rec.t)
 	if not t then return nil end
 	local s = (ahora or time()) - t
-	if s < 0 or s >= P.RECIENTE then return nil end
+	local tope = R.Reaparece and R.Reaparece(rec.k, P.RECIENTE) or P.RECIENTE
+	if s < 0 or s >= tope then return nil end
 	return math.floor(s / 60)
 end
 
@@ -148,6 +150,11 @@ local function historia(tip, rec)
 		if min then
 			tip:AddLine(min < 1 and L["Lo recolectaste hace un momento: aún no vuelve."]
 				or N.Plural(min, L["Lo recolectaste hace %d minuto: puede que aún no vuelva."], L["Lo recolectaste hace %d minutos: puede que aún no vuelva."]), 1, 0.72, 0.3, true)
+			-- 1.4.3 (plan 7): lo que tarda en volver, si ya lo mediste.
+			local seg, medido = R.Reaparece(rec.k, nil)
+			if medido then
+				tip:AddLine(N.Plural(math.max(1, math.floor(seg / 60 + 0.5)), L["Según lo que has visto, vuelve en unos %d minuto."], L["Según lo que has visto, vuelve en unos %d minutos."]), 0.6, 0.6, 0.6, true)
+			end
 		end
 	else
 		tip:AddLine(L["Todavía no lo recolectas"], 0.6, 0.6, 0.6)

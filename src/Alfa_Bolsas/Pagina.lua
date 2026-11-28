@@ -342,9 +342,14 @@ local function bloqueTodos(padre)
 		for _, p in ipairs(D.Lista()) do ops[#ops + 1] = { valor = p.clave, texto = tostring(p.r.nombre or p.clave) } end
 		menu(self, ops, "clave")
 	end, { tipo = "fantasma", tam = "chico", icono = "chevron-down" })
+	-- 1.4.3 (53): dónde buscar (los bancos de todos, por ejemplo).
+	fila.Donde = K.Boton(fila, L["Dónde"], function(self)
+		menu(self, { { valor = "", texto = L["En todas partes"] }, { valor = "banco", texto = L["En los bancos"] },
+			{ valor = "bolsas", texto = L["En las bolsas"] }, { valor = "equipo", texto = L["Lo que llevan puesto"] } }, "donde")
+	end, { tipo = "fantasma", tam = "chico", icono = "chevron-down" })
 	function fila:Acomodar(ancho)
 		local x = 0
-		for _, w in ipairs({ self.Quien, self.Calidad, self.Tipo }) do
+		for _, w in ipairs({ self.Quien, self.Donde, self.Calidad, self.Tipo }) do
 			w:ClearAllPoints()
 			w:SetPoint("RIGHT", self, "RIGHT", -x, 0)
 			x = x + K.num(w:GetWidth(), 80) + ESP.s
@@ -375,10 +380,12 @@ local function bloqueTodos(padre)
 		self.Fila.Calidad:SetTexto(type(qn) == "string" and qn or L["Calidad"])
 		local pr = f.clave and D.Personaje(f.clave)
 		self.Fila.Quien:SetTexto(pr and tostring(pr.nombre or f.clave) or L["Personaje"])
-		local res, cuantos = Bt.Buscar(self.texto, { tipo = f.tipo, calidad = f.calidad, clave = f.clave })
+		local DONDE = { banco = L["En los bancos"], bolsas = L["En las bolsas"], equipo = L["Lo que llevan puesto"] }
+		self.Fila.Donde:SetTexto(DONDE[f.donde] or L["Dónde"])
+		local res, cuantos = Bt.Buscar(self.texto, { tipo = f.tipo, calidad = f.calidad, clave = f.clave, donde = f.donde })
 		self.Seccion:Set(L["Buscar en todos tus personajes"], { cuenta = cuantos > 0 and cuantos or nil })
 		local texto
-		local hayBusqueda = (self.texto and self.texto ~= "") or f.tipo or f.calidad ~= nil or f.clave
+		local hayBusqueda = (self.texto and self.texto ~= "") or f.tipo or f.calidad ~= nil or f.clave or f.donde
 		if not hayBusqueda then
 			texto = L["Busca un objeto en las bolsas, bancos y equipo de todos tus personajes. Los demás, con lo último que guardó Alfa."]
 		elseif cuantos == 0 then
@@ -581,6 +588,7 @@ local function grupos(padre)
 				{ valor = "una", texto = L["Todo junto"] },
 				{ valor = "categorias", texto = L["Categorías"] },
 				{ valor = "bolsa", texto = L["Por bolsa"] },
+				{ valor = "uso", texto = L["Por uso"] },
 			}, alCambiar = function(v) M.Set("vista", v) end })
 			function seg:Leer() self:SetValor(M.Vista()) end
 			function seg:SetActivo(on) self:SetAlpha(on == false and 0.45 or 1) end

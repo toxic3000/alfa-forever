@@ -228,8 +228,56 @@ end
 local ventana
 local buscado = ""
 
-local function llenar()
+-- 1.4.3 (40): «Por ciudad» (Ciudades.lua): las ciudades y, en una, sus servicios.
+local ciudad -- { map, nombre } la que miras (modo "ciudad")
+local llenar
+local function llenarCiudades()
+	local Cu = M.Ciudades
+	ventana.modo = "ciudades"
+	ventana:Boton(L["‹ Volver a los lugares"])
+	local lista = Cu.Lista()
+	ventana:Llenar(lista, L["Llévame a…"], L["Por ciudad"], L["Elige una ciudad: te digo dónde está su banco, la subasta, tus maestros, el buzón y la posada."])
+end
+local function llenarCiudad()
+	local Cu = M.Ciudades
+	local c = ciudad
+	ventana.modo = "ciudad"
+	ventana:Boton(L["‹ Volver a las ciudades"])
+	ventana:Llenar({}, L["Llévame a…"], c.nombre, L["Buscando lo que hay en la ciudad…"])
+	Cu.Servicios(c.map, function(lista, motivo)
+		if not (ventana and ventana:IsShown() and ventana.modo == "ciudad" and ciudad == c) then return end
+		if not lista then
+			ventana:Llenar({}, L["Llévame a…"], c.nombre, M.Indice.TextoMotivo(motivo))
+			return
+		end
+		ventana:Llenar(lista, L["Llévame a…"], c.nombre,
+			#lista > 0 and L["Elige a dónde ir dentro de la ciudad: la flecha te lleva desde donde estés."] or L["No sé de servicios en esta ciudad."])
+	end)
+end
+function Vj.PorCiudad(map)
+	if not encendido() then return false end
+	if not ventana then Vj.Abrir() end
+	if not ventana:IsShown() then ventana:Abrir() end
+	if map then
+		for _, c in ipairs(M.Ciudades.Lista()) do if c.map == map then ciudad = c end end
+		if not ciudad or ciudad.map ~= map then ciudad = { map = map, nombre = M.Zona(map) or "?" } end
+		llenarCiudad()
+	else
+		llenarCiudades()
+	end
+	return true
+end
+local function botonArriba()
+	if not ventana then return end
+	if ventana.modo == "ciudad" then llenarCiudades()
+	elseif ventana.modo == "ciudades" then ventana.modo = "destinos" ciudad = nil llenar()
+	else llenarCiudades() end
+end
+
+function llenar()
 	if not (ventana and ventana:IsShown()) then return end
+	if ventana.modo == "ciudades" or ventana.modo == "ciudad" then return end
+	if M.Ciudades then ventana:Boton(L["Por ciudad: banco, subasta, maestros…"]) end
 	local pasos = buscado == "" and Vj.Pasos() or nil
 	if pasos and #pasos > 0 then
 		local total = 0
@@ -249,6 +297,7 @@ Vj.Refrescar = llenar
 local function armar()
 	ventana = M.VentanaSimple({
 		nombre = "AlfaRutasLlevame", titulo = L["Llévame a…"], icono = "ic-huella", ancho = 440, alto = 520,
+		boton = M.Ciudades and { texto = "", alClic = function() botonArriba() end } or nil, -- 1.4.3 (40)
 		-- 1.4.2: Enter te lleva al primero de la lista.
 		buscador = { ayuda = L["Buscar un lugar…"], alCambiar = function(t) buscado = t or "" llenar() end,
 			alEnter = function(t) Vj.IrAlPrimero(t) end },
@@ -269,6 +318,16 @@ local function armar()
 				K.Escribir(fila.Texto, format(L["%d. %s"], i, d.texto))
 				K.Escribir(fila.Extra, d.segundos > 0 and M.Minutos(d.segundos) or "")
 				K.ColorTexto(fila.Texto, d.actual and "acento" or "texto")
+			elseif ventana.modo == "ciudades" then
+				K.SetIcono(fila.Icono, "ic-mundo", d.aqui and "acento" or "textoTenue")
+				K.Escribir(fila.Texto, d.nombre)
+				K.Escribir(fila.Extra, d.aqui and L["Estás aquí"] or "")
+				K.ColorTexto(fila.Texto, "texto")
+			elseif ventana.modo == "ciudad" then
+				K.SetIcono(fila.Icono, d.icono or "ic-huella", d.mio and "acento" or "textoTenue")
+				K.Escribir(fila.Texto, d.nombre)
+				K.Escribir(fila.Extra, d.quien or "")
+				K.ColorTexto(fila.Texto, "texto")
 			else
 				K.SetIcono(fila.Icono, ICONO[d.tipo] or "ic-ruta", "acento")
 				K.Escribir(fila.Texto, d.nombre)
@@ -278,6 +337,8 @@ local function armar()
 			end
 		end,
 		alClic = function(d)
+			if ventana.modo == "ciudades" then ciudad = d llenarCiudad() return end
+			if ventana.modo == "ciudad" then if M.Ciudades.Ir(d) then ventana:Cerrar() end return end
 			if ventana.modo ~= "destinos" then return end
 			if Vj.Ir(d) then
 				buscado = ""
@@ -308,6 +369,7 @@ function Vj.Abrir()
 	if not encendido() then return false end
 	if not ventana then armar() end
 	ventana:Abrir()
+	if ventana.modo == "ciudades" or ventana.modo == "ciudad" then ventana.modo = "destinos" ciudad = nil end
 	llenar()
 	return true
 end
@@ -318,6 +380,9 @@ BINDING_NAME_ALFA_RUTAS_LLEVAME = L["Llévame a… (el camino a cualquier lugar)
 
 A.RegisterCommand("llevame", function(resto)
 	local texto = type(resto) == "string" and resto:match("^%s*(.-)%s*$") or ""
+	-- 1.4.3 (40): /alfa llevame ciudad
+	local pl = M.Plegar(texto)
+	if M.Ciudades and (pl == "ciudad" or pl == "ciudades" or pl == "city") then return Vj.PorCiudad() end
 	if texto ~= "" then
 		local l = Vj.Buscar(texto)
 		if #l == 1 then return Vj.Ir(l[1]) end

@@ -68,6 +68,17 @@ function Fl.Opciones()
 	if M.Cerca then
 		op[#op + 1] = { valor = function() M.Cerca.Menu(marco()) end, texto = L["Buscar cerca…"], icono = "ic-cerca" }
 	end
+	-- 1.4.3 (31): el circuito de la zona a un clic (Circuito.lua).
+	if M.Circuito and A.Get(M.ID .. ".circuito") ~= false then
+		op[#op + 1] = { valor = function() M.Circuito.Ahora() end, texto = L["Circuito de la zona"], icono = "ic-ruta" }
+	end
+	-- 1.4.3 (36): el camino pensado a pie o en montura (Montura.lua); el clic pasa al siguiente modo.
+	local Mt = M.Montura
+	if Mt then
+		local sig = Mt.Siguiente()
+		op[#op + 1] = { valor = function() Mt.Cambiar(sig, true) end, icono = "ic-flecha",
+			texto = format(L["Camino: %s"], L[Mt.NOMBRE[Mt.Modo()]]) }
+	end
 	if M.Rastreador and M.Rastreador.VerEnMapa then
 		op[#op + 1] = { valor = function() M.Rastreador.VerEnMapa() end, texto = L["Ver el camino en el mapa"], icono = "ic-mapa" }
 	end

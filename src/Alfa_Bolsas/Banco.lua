@@ -298,8 +298,13 @@ function Banco.Comprar()
 	-- (sin cerrar la visita) y el jugador compra con él. Alfa no da nada por
 	-- comprado: BANK_TABS_CHANGED vuelve a leer el estado (Datos.lua).
 	local R = M.Reemplazo
+	-- 1.4.3 (bug de Toxic): la ventana de banco de Alfa se esconde (sin cerrar
+	-- la visita) y las bolsas se apartan: nada de Alfa queda encima de sus
+	-- pestañas ni de su botón. Si aun así el juego bloquea la compra,
+	-- Reemplazo.lua ofrece la visita sin Alfa (R.PedirJuego).
 	if R and R.SoltarBanco and R.SoltarBanco() then
-		N.Imprimir(format(L["La siguiente casilla cuesta %s: cómprala con el botón del banco del juego, que ya está a la vista."], N.Dinero(costo)))
+		N.Imprimir(format(L["La siguiente casilla cuesta %s: cómprala con el botón del banco del juego, que ya está a la vista."], N.Dinero(costo))
+			.. " " .. L["Si el juego no te deja comprarla, escribe /alfa banco juego."])
 	else
 		N.Imprimir(L["No se pudo mostrar el banco del juego para comprar la casilla."])
 	end

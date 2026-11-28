@@ -514,6 +514,8 @@ local function construir(padre)
 	ui.secMis = pila:Agregar(K.Seccion(pila, L["Misiones de pesca"]))
 	ui.mis = pila:Agregar(K.Rejilla(pila, { min = 300, gap = ESP.s }), { espacio = ESP.m })
 	ui.concurso = pila:Agregar(K.Tarjeta(pila, { variante = "estado" }))
+	-- 1.4.3 (plan 59): los peces de horario que aprendió de tus capturas (Temporada.lua).
+	ui.horario = pila:Agregar(K.Tarjeta(pila, { variante = "estado" }), { espacio = ESP.m })
 	ui.sinCodex = pila:Agregar(V.Parrafo(pila, "nota", "aviso"))
 	p.antes = function()
 		C = C or V.CodexListo()
@@ -534,6 +536,9 @@ local function construir(padre)
 		K.Mostrar(ui.secMis, #misiones > 0)
 		K.Mostrar(ui.mis, #misiones > 0)
 		ui.concurso:Set(tarjetaConcurso())
+		local hor = M.Temporada and M.Temporada.Tarjeta()
+		if hor then ui.horario:Set(hor) end
+		K.Mostrar(ui.horario, hor ~= nil)
 		ui.sinCodex:Set(not C and L["Los datos del mundo (Codex) no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa."] or nil)
 	end
 	return p

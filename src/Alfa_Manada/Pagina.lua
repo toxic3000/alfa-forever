@@ -1049,6 +1049,8 @@ local function bloqueCitas(padre)
 			b.Que = campoTexto(b, L["¿Qué hacemos? Una mazmorra, una misión…"], function() proponer(b) end)
 			b.Dia = K.Desplegable(b, { opciones = Ci.OpcionesDia(), valor = 0, ancho = 110 })
 			b.Hora = K.Desplegable(b, { opciones = Ci.OpcionesHora(), valor = 21 * 60, ancho = 100 })
+			-- 1.4.3 (61): una vez o cada semana.
+			b.Repite = K.Desplegable(b, { opciones = { { valor = "una", texto = L["Una vez"] }, { valor = "semana", texto = L["Cada semana"] } }, valor = "una", ancho = 130 })
 			b.Proponer = K.Boton(b, L["Proponer"], function() proponer(b) end, { tipo = "primario", icono = "ic-manada" })
 		end,
 		acomodar = function(b, xt, y, w)
@@ -1057,7 +1059,8 @@ local function bloqueCitas(padre)
 			y = y + K.ALTO.control + ESP.s
 			b.En(b.Dia, xt, y)
 			b.En(b.Hora, xt + 110 + ESP.s, y)
-			b.En(b.Proponer, xt + 210 + 2 * ESP.s, y)
+			b.En(b.Repite, xt + 210 + 2 * ESP.s, y)
+			b.En(b.Proponer, xt + 340 + 3 * ESP.s, y)
 			return y + max(K.ALTO.control, K.num(b.Proponer:GetHeight(), K.ALTO.boton))
 		end,
 		llenar = function(b)
@@ -1067,14 +1070,14 @@ local function bloqueCitas(padre)
 			b.Dia:SetOpciones(Ci.OpcionesDia())
 			-- (1.4.0, 112: el botón apagado dice por qué)
 			local porque = not hermandad and Ci.MOTIVOS and Ci.MOTIVOS.hermandad and L[Ci.MOTIVOS.hermandad] or nil
-			for _, x in ipairs({ b.Que, b.Dia, b.Hora, b.Proponer }) do x:SetActivo(hermandad and activo, porque) end
+			for _, x in ipairs({ b.Que, b.Dia, b.Hora, b.Repite, b.Proponer }) do x:SetActivo(hermandad and activo, porque) end
 			local filas = {}
 			for _, c in ipairs(activo and Ci.Lista() or {}) do
 				local cuando = Ci.CuandoTexto(c.cuando)
 				local dato, botones
 				if c.mia then
 					local si, no = Ci.Quienes(c)
-					local partes = { format(L["Tu cita, %s"], cuando) }
+					local partes = { format(L["Tu cita, %s"], cuando) .. (c.semanal and (" (" .. L["cada semana"] .. ")") or "") }
 					partes[#partes + 1] = #si > 0 and format(L["Van: %s"], table.concat(si, ", ")) or L["Aún nadie responde"]
 					if #no > 0 then partes[#partes + 1] = format(L["No pueden: %s"], table.concat(no, ", ")) end
 					dato = table.concat(partes, DOT)
@@ -1083,7 +1086,7 @@ local function bloqueCitas(padre)
 					local armar = Ci.Accion(c)
 					if armar then table.insert(botones, 1, armar) end
 				else
-					local estado = c.mi == true and L["vas"] or (c.mi == false and L["no puedes"]) or nil
+					local estado = c.mi == true and L["vas"] or (c.mi == false and L["no puedes"]) or (c.recordar and L["te la recuerdo"]) or nil
 					dato = format(L["De %s, %s"], c.de or "?", cuando) .. (estado and (DOT .. estado) or "")
 					-- 1.3.3: si ya vas, «Susurrar a X» en lugar de «Voy».
 					local susurrar = c.mi == true and Ci.Accion(c)
@@ -1108,7 +1111,7 @@ local function bloqueCitas(padre)
 	proponer = function(x)
 		local que = x.Que:Texto()
 		local cuando = Ci.Cuando(x.Dia:Valor() or 0, x.Hora:Valor() or 0)
-		if Ci.ProponerYDecir(que, cuando) then x.Que:Vaciar() end
+		if Ci.ProponerYDecir(que, cuando, x.Repite:Valor() == "semana") then x.Que:Vaciar() end
 	end
 	return b
 end
@@ -1241,6 +1244,83 @@ local function bloqueQuienTiene(padre)
 	return b
 end
 
+-- 1.4.3 (63): el tablón de encargos, «¿quién me hace esto?» (Encargos.lua).
+local function bloqueEncargos(padre)
+	local En = M.Encargos
+	local preguntar
+	local b = bloqueLista(padre, {
+		icono = "ic-oficios", sobre = L["Encargos de oficio"],
+		controles = function(b)
+			b.Que = campoTexto(b, L["¿Qué necesitas que te hagan? Una capa, un frasco…"], function() preguntar(b) end)
+			b.Que.Campo:SetMaxLetters(255)
+			b.Preguntar = K.Boton(b, L["Preguntar"], function() preguntar(b) end, { tipo = "primario", icono = "ic-manada" })
+		end,
+		acomodar = function(b, xt, y, w)
+			local bw = K.num(b.Preguntar:GetWidth(), 100)
+			b.En(b.Que, xt, y)
+			b.Que:SetWidth(max(120, min(w - bw - ESP.s, 420)))
+			b.Preguntar:ClearAllPoints()
+			b.Preguntar:SetPoint("LEFT", b.Que, "RIGHT", ESP.s, 0)
+			return y + max(K.ALTO.control, K.num(b.Preguntar:GetHeight(), K.ALTO.boton))
+		end,
+		llenar = function(b)
+			local hermandad = U.EnHermandad()
+			b.Que:SetActivo(hermandad)
+			b.Preguntar:SetActivo(hermandad)
+			local c = En.Consulta()
+			local filas = {}
+			for _, r in ipairs(En.Respuestas()) do
+				filas[#filas + 1] = { nombre = format(L["%s sabe hacerlo"], r.nombre),
+					dato = r.quien and format(L["%s (con %s)"], r.receta, r.quien) or r.receta,
+					botones = { { texto = L["Susurrar"], alClic = function() U.Susurrar(r.destino, "") end } } }
+			end
+			for _, x in ipairs(En.Pedidos()) do
+				local sabe = x.sabes and #x.sabes > 0
+				filas[#filas + 1] = { nombre = format(L["%s busca: %s"], x.nombre, x.texto),
+					dato = sabe and format(L["Tú sabes hacerlo: %s."], x.sabes[1].receta or x.texto) or (U.Hace(U.Ahora() - x.at) or ""),
+					botones = sabe and { { texto = L["Te lo hago"], alClic = function() En.TeLoHago(x) end } }
+						or { { texto = L["Susurrar"], alClic = function() U.Susurrar(x.destino, "") end } } }
+			end
+			local vacio
+			if not En.Activo() then vacio = L[En.MOTIVOS.apagado]
+			elseif not hermandad then vacio = L[En.MOTIVOS.hermandad]
+			elseif c then vacio = format(L["Nadie de la manada dijo saber hacer «%s» (todavía)."], c.texto)
+			else vacio = L["Nadie pide nada por ahora. Escribe lo que necesitas y pulsa «Preguntar»."] end
+			return {
+				titulo = c and format(L["Quién te hace «%s»"], c.texto) or L["¿Quién me hace esto?"],
+				texto = L["Te contestan los lobos de tu hermandad que tienen la receta (de las que Alfa vio en su ventana de oficio). Y si alguien pide algo que sabes hacer, te aviso."],
+				filas = filas, vacio = vacio,
+			}
+		end,
+	})
+	preguntar = function(x)
+		if En.PreguntarYDecir(x.Que.Campo:GetText() or "") then x.Que:Vaciar() end
+	end
+	return b
+end
+
+-- 1.4.3: lo nuevo de la manada en un solo lugar: la semana, tus hazañas, con
+-- quién cazaste y los ignorados de la manada (cada uno en su ventana).
+local function bloqueMas(padre)
+	return bloqueLista(padre, {
+		icono = "ic-manada", sobre = L["Más de la manada"],
+		llenar = function()
+			local Hz = M.Hazanas
+			local hechas = Hz and Hz.Hechas and Hz.Hechas() or 0
+			local filas = {
+				{ nombre = L["La manada esta semana"], dato = L["Raros, jefes y niveles de tu hermandad, y tus hazañas."]
+					.. (hechas > 0 and (" " .. N.Plural(hechas, L["Llevas %d hazaña."], L["Llevas %d hazañas."])) or ""),
+					botones = { { texto = L["Ver"], alClic = function() if M.Semana then M.Semana.Abrir() end end } } },
+				{ nombre = L["Con quién cazaste"], dato = L["Tus compañeros de caza, con tu nota y tus estrellas para cada uno."],
+					botones = { { texto = L["Ver"], alClic = function() if M.Companeros then M.Companeros.Abrir() end end } } },
+				{ nombre = L["Ignorados de la manada"], dato = L["Los nombres que ignora tu hermandad, si quiso compartirlos. Tú decides a quién ignorar."],
+					botones = { { texto = L["Ver"], alClic = function() if M.Ignorados then M.Ignorados.Abrir() end end } } },
+			}
+			return { titulo = L["Lo que la manada hizo y con quién"], texto = "", filas = filas }
+		end,
+	})
+end
+
 -- 1.2.9: la semana de la manada (Logros.lua). Sin primeros lugares.
 local function bloqueSemana(padre)
 	local Lo = M.Logros
@@ -1252,9 +1332,13 @@ local function bloqueSemana(padre)
 				orden = orden == "nombre" and "aporte" or "nombre"
 				M.Avisar()
 			end, { tipo = "secundario", tam = "chico" })
+			-- 1.4.3 (70): lo que pasó, en su ventana.
+			b.Paso = K.Boton(b, L["Ver lo que pasó"], function() if M.Semana then M.Semana.Abrir() end end, { tipo = "secundario", tam = "chico" })
 		end,
 		acomodar = function(b, xt, y)
 			b.En(b.Orden, xt, y)
+			b.Paso:ClearAllPoints()
+			b.Paso:SetPoint("LEFT", b.Orden, "RIGHT", ESP.s, 0)
 			return y + K.num(b.Orden:GetHeight(), K.ALTO.botonChico)
 		end,
 		llenar = function(b)
@@ -1298,15 +1382,22 @@ local function bloqueTablon(padre)
 	local b = bloqueLista(padre, {
 		icono = "ic-lista", sobre = L["El tablón de la manada"],
 		controles = function(b)
-			b.Tipo = K.Desplegable(b, { opciones = opciones(), valor = "m", ancho = 120 })
+			b.Tipo = K.Desplegable(b, { opciones = opciones(), valor = "m", ancho = 120, alCambiar = function() M.Avisar() end })
+			-- 1.4.3 (62): a quién busca una mazmorra.
+			b.Busca = K.Desplegable(b, { ancho = 150, valor = "", opciones = {
+				{ valor = "", texto = L["Busco a cualquiera"] }, { valor = "t", texto = L["Busco tanque"] },
+				{ valor = "s", texto = L["Busco sanador"] }, { valor = "d", texto = L["Busco daño"] },
+				{ valor = "ts", texto = L["Tanque y sanador"] } } })
 			b.Que = campoTexto(b, L["¿Qué buscas? «Minas, falta sanador»"], function() poner(b) end)
 			b.Poner = K.Boton(b, L["Publicar"], function() poner(b) end, { tipo = "primario", icono = "ic-manada" })
 		end,
 		acomodar = function(b, xt, y, w)
 			local bw = K.num(b.Poner:GetWidth(), 100)
 			b.En(b.Tipo, xt, y)
-			b.En(b.Que, xt + 120 + ESP.s, y)
-			b.Que:SetWidth(max(120, min(w - 120 - bw - 2 * ESP.s, 360)))
+			b.En(b.Busca, xt + 120 + ESP.s, y)
+			y = y + K.ALTO.control + ESP.s
+			b.En(b.Que, xt, y)
+			b.Que:SetWidth(max(120, min(w - bw - ESP.s, 420)))
 			b.Poner:ClearAllPoints()
 			b.Poner:SetPoint("LEFT", b.Que, "RIGHT", ESP.s, 0)
 			return y + max(K.ALTO.control, K.num(b.Poner:GetHeight(), K.ALTO.boton))
@@ -1315,6 +1406,7 @@ local function bloqueTablon(padre)
 			local activo = N.Get(ID, "tablon") ~= false
 			local hermandad = U.EnHermandad()
 			for _, x in ipairs({ b.Tipo, b.Que, b.Poner }) do x:SetActivo(activo and hermandad) end
+			b.Busca:SetActivo(activo and hermandad and (b.Tipo:Valor() or "m") == "m")
 			local filas = {}
 			for _, x in ipairs(Tb.Lista()) do
 				local botones
@@ -1325,6 +1417,10 @@ local function bloqueTablon(padre)
 						{ texto = L["Susurrar"], alClic = function() Tb.Susurrar(x) end },
 						{ texto = L["Invitar"], alClic = function() Tb.Invitar(x) end },
 					}
+				end
+				-- 1.4.3 (62): «Me apunto» en lo que es para ti.
+				if not x.mio and Tb.TeSirve and Tb.TeSirve(x) and x.tipo == "m" then
+					botones[2] = { texto = L["Me apunto"], alClic = function() Tb.MeApunto(x) end }
 				end
 				filas[#filas + 1] = { nombre = format("%s: %s", x.nombre or "?", x.texto or ""), dato = Tb.Dato(x), botones = botones }
 			end
@@ -1340,7 +1436,7 @@ local function bloqueTablon(padre)
 		end,
 	})
 	poner = function(x)
-		if Tb.PonerYDecir(x.Tipo:Valor() or "m", x.Que:Texto()) then x.Que:Vaciar() end
+		if Tb.PonerYDecir(x.Tipo:Valor() or "m", x.Que:Texto(), { busca = x.Busca:Valor() }) then x.Que:Vaciar() end
 	end
 	return b
 end
@@ -1351,10 +1447,36 @@ local function bloqueMentor(padre)
 	local Me = M.Mentor
 	return bloqueLista(padre, {
 		icono = "ic-manada", sobre = L["Mentor"],
-		llenar = function()
+		-- 1.4.3 (65): «Busco mentor» (quien empieza) y «Quiero ser mentor» (quien ayuda).
+		controles = function(b)
+			b.Buscar = K.Boton(b, L["Busco mentor"], function() Me.BuscarMentorYDecir() end, { tipo = "secundario", icono = "ic-manada" })
+			b.Ayudo = K.Boton(b, L["Quiero ser mentor"], function()
+				N.Set(ID, "mentorAyudo", not Me.ayudo())
+				U.Decir(Me.ayudo() and L["Listo: cuando un lobo nuevo de tu hermandad busque mentor, te aviso."]
+					or L["Listo: ya no te aviso cuando alguien busque mentor."])
+				M.Avisar()
+			end, { tipo = "secundario" })
+		end,
+		acomodar = function(b, xt, y)
+			if not (b.Buscar:IsShown() or b.Ayudo:IsShown()) then return y - ESP.m end
+			b.En(b.Buscar, xt, y)
+			b.Ayudo:ClearAllPoints()
+			if b.Buscar:IsShown() then b.Ayudo:SetPoint("LEFT", b.Buscar, "RIGHT", ESP.s, 0) else b.En(b.Ayudo, xt, y) end
+			return y + K.num(b.Buscar:GetHeight(), K.ALTO.boton)
+		end,
+		llenar = function(b)
 			local activo = N.Get(ID, "mentor") ~= false
 			local filas = {}
+			K.Mostrar(b.Buscar, activo and not Me.Mentor())
+			b.Buscar:SetTexto(Me.Buscando() and L["Buscando mentor…"] or L["Busco mentor"])
+			b.Buscar:SetActivo(not Me.Buscando() and U.EnHermandad(), not U.EnHermandad() and L[Me.MOTIVOS.hermandad] or nil)
+			K.Mostrar(b.Ayudo, activo)
+			b.Ayudo:SetTexto(Me.ayudo() and L["Ya no quiero ser mentor"] or L["Quiero ser mentor"])
 			if activo then
+				for _, x in ipairs(Me.Voluntarios()) do
+					filas[#filas + 1] = { nombre = format(L["%s quiere echarte la mano"], x.nombre), dato = format(L["Nivel %d"], x.nivel),
+						botones = { { texto = L["Susurrar"], alClic = function() U.Susurrar(x.destino, "") end } } }
+				end
 				for _, p in ipairs(Me.Propuestas()) do
 					filas[#filas + 1] = { nombre = format(L["%s quiere ser tu mentor"], p.nombre),
 						dato = format(L["Nivel %d"], p.nivel),
@@ -1381,7 +1503,8 @@ local function bloqueMentor(padre)
 				end
 				for _, c in ipairs(Me.Candidatos()) do
 					local ya = Me.Propuesto(c.clave)
-					filas[#filas + 1] = { nombre = c.nombre, dato = ya and L["Esperando su respuesta"] or format(L["Nivel %d"], c.nivel),
+					filas[#filas + 1] = { nombre = c.nombre, dato = ya and L["Esperando su respuesta"]
+						or (c.pidio and format(L["Nivel %d · busca mentor"], c.nivel)) or format(L["Nivel %d"], c.nivel),
 						botones = { { texto = L["Adoptar"], activo = not ya, alClic = function() Me.AdoptarYDecir(c.destino, c.nivel) end } } }
 				end
 			end
@@ -1642,6 +1765,15 @@ local function grupos(ui, padre)
 		texto = L["Clic derecho en un amigo o alguien de tu hermandad y «Avisarme cuando se conecte»: cuando entre, te lo digo con «Susurrar» e «Invitar». También /alfa avisame <nombre>."] })
 	juntos:Fila({ titulo = L["Recordar con quién cazaste"], control = interruptor("companeros"),
 		texto = L["Alfa recuerda a la gente de tus grupos para volver a invitarla, y te dice quién es cuando te invita alguien con quien ya cazaste."] })
+	-- 1.4.3: encargos, hazañas, nadie se queda atrás e ignorados.
+	juntos:Fila({ titulo = L["Encargos de oficio"], control = interruptor("encargos"),
+		texto = L["Pregunta quién te fabrica algo y contesta cuando alguien pide lo que sabes hacer (solo lo que coincide, nunca tu lista entera)."] })
+	juntos:Fila({ titulo = L["Hazañas de la manada"], control = interruptor("hazanas"),
+		texto = L["Tu primer jefe con tu hermandad, cien misiones en grupo, diez compañeros de caza… Lya lo festeja una vez. Solo las ves tú."] })
+	juntos:Fila({ titulo = L["Nadie se queda atrás"], control = interruptor("rezagados"),
+		texto = L["En un grupo de 5, un aviso suave si alguien cae lejos o se queda muy atrás, con «Llévame». Nunca en combate ni en mazmorras."] })
+	juntos:Fila({ titulo = L["Compartir mis ignorados"], control = interruptor("ignoradosCompartir"),
+		texto = L["Solo los nombres de tu lista de ignorados, y solo a quien de tu hermandad abre «Ignorados de la manada» y la pide. Nadie ignora a nadie solo."] })
 	juntos:Fila({ titulo = L["Con quién cazaste"], texto = L["Tus compañeros de los últimos grupos, con «Invitar» y «Susurrar». También /alfa companeros."],
 		control = function(fila)
 			return K.Boton(fila, L["Ver"], function() if M.Companeros then M.Companeros.Abrir() end end, { tipo = "secundario" })
@@ -1656,6 +1788,14 @@ local function grupos(ui, padre)
 	crece:Fila({ titulo = L["El tablón de la manada"], control = interruptor("tablon"),
 		texto = L["Ve quién de tu hermandad busca grupo y pon tu anuncio. Se quita solo en una hora."] })
 	-- 1.3.8
+	-- 1.4.3 (62): lo que haces en un grupo (de fábrica, según tu clase).
+	crece:Fila({ titulo = L["Lo que haces en un grupo"],
+		texto = L["Con esto, la tarjeta «busca grupo» solo te sale si buscan lo que haces, y quien puso el anuncio sabe qué llevas."],
+		control = function(fila)
+			return K.Desplegable(fila, { clave = ID .. ".papel", ancho = 160, opciones = {
+				{ valor = "", texto = L["Según mi clase"] }, { valor = "t", texto = L["Tanque"] },
+				{ valor = "s", texto = L["Sanador"] }, { valor = "d", texto = L["Daño"] } } })
+		end })
 	crece:Fila({ titulo = L["Tarjeta cuando alguien busca grupo"], control = interruptor("tablonAviso"), activa = function() return N.Get(ID, "tablon") ~= false end,
 		texto = L["Cuando un lobo de tu hermandad pone un anuncio, te sale una tarjeta con «Me apunto»: él te ve y te invita con su clic."] })
 	crece:Fila({ titulo = L["Compartir mi ficha"], control = interruptor("ficha"),
@@ -1664,6 +1804,8 @@ local function grupos(ui, padre)
 		texto = L["Un lobo de tu hermandad o tu grupo te puede compartir su plan o su guía: te llega con «Aceptar»."] })
 	crece:Fila({ titulo = L["Mentor"], control = interruptor("mentor"),
 		texto = L["Adopta a un lobo nuevo o deja que uno con más nivel te adopte. Lo que comparten queda entre los dos."] })
+	crece:Fila({ titulo = L["Quiero ser mentor"], control = interruptor("mentorAyudo"), activa = function() return N.Get(ID, "mentor") ~= false end,
+		texto = L["Cuando un lobo nuevo de tu hermandad pulse «Busco mentor» y le lleves 10 niveles, te aviso con «Adoptar»."] })
 	crece:Fila({ titulo = L["Botín para la manada"], control = interruptor("botin"),
 		texto = L["Si levantas algo que se puede regalar y le sirve a un lobo conectado, Alfa te lo dice con «Regalárselo»."] })
 	crece:Fila({ titulo = L["Compartir mi clase y nivel"], control = interruptor("botinCompartir"),
@@ -1760,13 +1902,15 @@ local function firma(ui, gente)
 	-- 1.3.0: el tablón, el mentor, el botín y los ajustes nuevos.
 	partes[#partes + 1] = (M.Tablon and M.Tablon.version or 0) .. ":" .. (M.Mentor and M.Mentor.version or 0) .. ":" .. (M.Botin and M.Botin.version or 0)
 		.. ":" .. tostring(N.Get(ID, "calendario"))
+	-- 1.4.3: los encargos y las hazañas.
+	partes[#partes + 1] = (M.Encargos and M.Encargos.version or 0) .. ":" .. (M.Hazanas and M.Hazanas.version or 0)
 	return table.concat(partes, "|")
 end
 
 -- (1.3.2) El bloque de cada función y su ajuste: apagada, su bloque no sale.
 local BLOQUE_AJUSTE = {
 	citas = "citas", tablon = "tablon", notas = "notas", cazados = "rarosReloj",
-	mentor = "mentor", botin = "botin",
+	mentor = "mentor", botin = "botin", encargos = "encargos",
 }
 
 local function llenar(ui)
@@ -1792,6 +1936,8 @@ local function llenar(ui)
 	ui.notas:Llenar()
 	ui.cazados:Llenar()
 	ui.quienTiene:Llenar()
+	ui.encargos:Llenar() -- 1.4.3
+	ui.mas:Llenar()
 	ui.semana:Llenar()
 	ui.tablon:Llenar()
 	ui.mentor:Llenar()
@@ -1855,9 +2001,11 @@ function P.Construir(view)
 	ui.notas = t:AgregarBloque(bloqueNotas(t.Extra), { espacio = ESP.l })
 	ui.cazados = t:AgregarBloque(bloqueCazados(t.Extra), { espacio = ESP.l })
 	ui.quienTiene = t:AgregarBloque(bloqueQuienTiene(t.Extra), { espacio = ESP.l })
+	ui.encargos = t:AgregarBloque(bloqueEncargos(t.Extra), { espacio = ESP.l }) -- 1.4.3 (63)
 	ui.semana = t:AgregarBloque(bloqueSemana(t.Extra), { espacio = ESP.l })
 	ui.mentor = t:AgregarBloque(bloqueMentor(t.Extra), { espacio = ESP.l }) -- 1.3.0
 	ui.botin = t:AgregarBloque(bloqueBotin(t.Extra), { espacio = ESP.l })
+	ui.mas = t:AgregarBloque(bloqueMas(t.Extra), { espacio = ESP.l }) -- 1.4.3
 	ui.clan = t:AgregarBloque(bloqueClan(ui, t.Extra), { espacio = ESP.l })
 	ui.lya = t:AgregarBloque(bloqueLya(t.Extra), { espacio = ESP.l })
 	ui.ajustes = grupos(ui, t.Extra)

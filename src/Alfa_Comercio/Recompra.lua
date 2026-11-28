@@ -32,7 +32,7 @@ M.Recompra = Rc
 local TANDA = 1.5 -- s: más de 2 ventas en este rato son una tanda (a propósito)
 
 local function encendido() return M.Ajuste("recompra") ~= false end
-local function num(v) return N.LeerNumero and N.LeerNumero(v) or tonumber(N.Leer(v)) end
+local function num(v) return N.LeerNumero(v) end -- 1.4.3: nunca tonumber(N.Leer(v)): con un secreto daba tonumber(nil)
 local function texto(v) v = N.Leer(v) return type(v) == "string" and v or nil end
 
 local function llamar(fn, ...)

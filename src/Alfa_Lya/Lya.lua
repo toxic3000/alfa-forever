@@ -249,7 +249,8 @@ function UI.Pose(nombre, segundos)
 	if nombre == nil then
 		if dormida or UI.Hablando() then return false end
 		-- 1.3.8: de noche, tranquila (HoraReal.lua): se sienta o se estira.
-		nombre = (M.HoraReal and M.HoraReal.Pose()) or DEL_MOMENTO[random(#DEL_MOMENTO)]
+		-- 1.4.3 (76): y según su ánimo (Animo.lua): contenta, cansada o preocupada.
+		nombre = (M.Animo and M.Animo.Pose()) or (M.HoraReal and M.HoraReal.Pose()) or DEL_MOMENTO[random(#DEL_MOMENTO)]
 	end
 	local p = POSES[nombre]
 	if not p then return false end
@@ -728,6 +729,9 @@ local function construirLya()
 	f:SetScript("OnEnter", function(self)
 		local texto = N.Get(ID, "bloqueado") and L["Clic: un consejo. Clic derecho: «¿En qué te ayudo?» y mis opciones."]
 			or L["Clic: un consejo. Clic derecho: «¿En qué te ayudo?» y mis opciones. Arrástrame para moverme."]
+		-- 1.4.3 (76): su ánimo de hoy, a la vista.
+		local animo = M.Animo and M.Animo.Linea()
+		if animo then texto = animo .. "\n" .. texto end
 		K.MostrarInfo(self, L["Lya, la loba de confianza del Alfa"], texto)
 	end)
 	f:SetScript("OnLeave", function(self) K.OcultarInfo(self) end)
@@ -846,15 +850,55 @@ end
 -- Del lado al que mira (hacia el centro de la pantalla), arriba de su cabeza:
 -- la esquina del globo queda frente a su nariz, 4 pixeles del dibujo bajo el
 -- borde de arriba del cuadro (sin tapar la salchicha cuando pide).
+-- 1.4.3: el globo se aparta de las ventanas del juego abiertas (buzón,
+-- subasta, comerciante, banco, comercio): prueba del otro lado de su cabeza y
+-- debajo; si en todos lados tapa, se queda donde siempre (no atrapa clics).
+UI.VENTANAS_JUEGO = { "MailFrame", "MerchantFrame", "BankFrame", "AuctionFrame", "AuctionHouseFrame", "TradeFrame", "GuildBankFrame" }
+
+local function rect(x)
+	local l, b, w, h = x:GetRect()
+	if not (l and b and w and h) then return nil end
+	local s = x.GetEffectiveScale and x:GetEffectiveScale() or 1
+	return l * s, b * s, (l + w) * s, (b + h) * s
+end
+
+function UI.Globo() return g end -- (para el banco)
+
+-- -> el nombre de la ventana del juego que el globo tapa ahora, o nil.
+function UI.TapaJuego()
+	if not (g and g:IsShown()) then return nil end
+	local l, b, r, t = rect(g)
+	if not l then return nil end
+	for _, n in ipairs(UI.VENTANAS_JUEGO) do
+		local w = rawget(_G, n)
+		if type(w) == "table" and w.IsShown and w:IsShown() then
+			local wl, wb, wr, wt = rect(w)
+			if wl and l < wr and r > wl and b < wt and t > wb then return n end
+		end
+	end
+	return nil
+end
+
 function UI.Acomodar()
 	if not (g and f) then return end
-	g:ClearAllPoints()
 	local y = -floor(4 * px() + 0.5)
-	if alReves then
-		g:SetPoint("BOTTOMRIGHT", f, "TOPLEFT", 0, y)
-	else
-		g:SetPoint("BOTTOMLEFT", f, "TOPRIGHT", 0, y)
+	local lugares = alReves
+		and { { "BOTTOMRIGHT", "TOPLEFT", 0, y }, { "BOTTOMLEFT", "TOPRIGHT", 0, y }, { "TOPRIGHT", "BOTTOMLEFT", 0, 0 }, { "TOPLEFT", "BOTTOMRIGHT", 0, 0 } }
+		or { { "BOTTOMLEFT", "TOPRIGHT", 0, y }, { "BOTTOMRIGHT", "TOPLEFT", 0, y }, { "TOPLEFT", "BOTTOMRIGHT", 0, 0 }, { "TOPRIGHT", "BOTTOMLEFT", 0, 0 } }
+	for i, p in ipairs(lugares) do
+		g:ClearAllPoints()
+		g:SetPoint(p[1], f, p[2], p[3], p[4])
+		if not g:IsShown() or not UI.TapaJuego() then return end
+		if i == #lugares then break end
 	end
+	-- Tapa en todos lados: donde siempre.
+	g:ClearAllPoints()
+	g:SetPoint(lugares[1][1], f, lugares[1][2], lugares[1][3], lugares[1][4])
+end
+
+-- Al abrirse una de esas ventanas mientras habla, se vuelve a acomodar.
+for _, ev in ipairs({ "MAIL_SHOW", "MERCHANT_SHOW", "BANKFRAME_OPENED", "AUCTION_HOUSE_SHOW", "TRADE_SHOW", "GUILDBANKFRAME_OPENED" }) do
+	A.RegisterEvent(ev, function() A.After(0.1, function() if UI.Hablando() then UI.Acomodar() end end) end)
 end
 
 -- 1.4.0 (control): con el ratón encima espera, pero no para siempre (el

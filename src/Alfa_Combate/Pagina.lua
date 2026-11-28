@@ -745,6 +745,9 @@ local function grupos(padre)
 	g6:Fila({ titulo = L["«¡Sal de ahí!»"], control = interruptor("salDeAhi"),
 		texto = L["En instancias, si pisas fuego, veneno o algo que deja el jefe en el suelo: un aviso rojo breve. Si el juego oculta esos datos, se apaga solo."] })
 	g6:Fila({ titulo = L["Con sonido"], control = interruptor("salDeAhiSonido"), hija = true, activa = si("salDeAhi") })
+	-- 1.4.3 (45)
+	g6:Fila({ titulo = L["¡Va por tu curandero!"], control = interruptor("cuidarCura"),
+		texto = L["Si tanqueas en grupo y un enemigo suelto ataca a quien cura, un aviso rojo breve en el centro para que lo jales de vuelta."] })
 	g6:Fila({ titulo = L["La cuenta para jalar en grande"], control = interruptor("cuenta"),
 		texto = L["Cuando alguien lanza la cuenta del juego, un anuncio con quién la lanzó y cuánto falta."] })
 	g6:Fila({ titulo = L["Tiempos del jefe"], control = interruptor("jefes"),
@@ -962,6 +965,9 @@ local CONTROLES = {
 	toggle("salDeAhi", L["«¡Sal de ahí!»"], L["En instancias, si pisas fuego, veneno o algo que deja el jefe en el suelo: un aviso rojo breve. Si el juego oculta esos datos, se apaga solo."], nil,
 		"get out of fire, standing in bad, ground effect, avoid"),
 	toggle("salDeAhiSonido", L["Con sonido"], nil, "salDeAhi", "get out sound"),
+	-- 1.4.3 (45)
+	toggle("cuidarCura", L["¡Va por tu curandero!"], L["Si tanqueas en grupo y un enemigo suelto ataca a quien cura, un aviso rojo breve en el centro para que lo jales de vuelta."], nil,
+		"healer aggro, tank, loose mob, peel"),
 	toggle("cuenta", L["La cuenta para jalar en grande"], L["Cuando alguien lanza la cuenta del juego, un anuncio con quién la lanzó y cuánto falta."], nil,
 		"pull timer, countdown"),
 	toggle("jefes", L["Tiempos del jefe"], L["Alfa aprende pelea a pelea cada cuánto lanza el jefe sus ataques y te dice «Próximo Aliento en ~15 s». La primera vez no dice nada."], nil,

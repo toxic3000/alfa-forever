@@ -1,0 +1,110 @@
+Alfa - de dónde sale cada tabla de datos (1.4.3)
+=================================================
+
+Este archivo dice, tabla por tabla, de dónde salen los datos que Alfa lleva en
+el paquete. Los avisos de licencia completos de cada fuente viajan en la
+carpeta de cada paquete (LICENSE-DATA.txt de Alfa_Codex, Alfa_Guides,
+Alfa_QuestDB, Alfa_ItemDB y los de idioma; LICENSE-GatherLite.txt,
+LICENSE-OpenMap.txt, LICENSE-TerrainWorldMap.txt). Lo revisa tools/legal.py:
+cada archivo de datos del Codex que sale en el paquete debe estar nombrado aquí.
+
+Reglas (docs/LEGAL.md): solo hechos (ids, niveles, posiciones, cantidades),
+nunca textos, imágenes ni código de otros; y ningún dato sacado por Alfa de
+sitios web. Lo que el motor (Polestar) trae de la web está marcado abajo con
+[WEB] para que se sepa y se pueda quitar si alguien lo pide.
+
+Polestar junta sus fuentes al armar el Codex y las lista juntas en su Meta.lua
+(«sources»); el reparto por tabla de abajo es el de cada tipo de dato según
+ese resumen y los LICENSE-DATA.txt de cada paquete (revisado el 28/11/2026,
+Polestar 0.3.7.2).
+
+Fuentes (las abreviaturas de abajo)
+-----------------------------------
+CLIENTE   Tablas del cliente de WoW: Forever 1.60.1 (UiMap, AreaTable, Faction,
+          ChrRaces, ChrClasses, Map, ItemSparse, SpellName, SpellEffect), leídas
+          del juego instalado. Hechos del juego de Blizzard.
+WAGO      Las mismas tablas del cliente (Forever 1.60.1 y Classic Era 1.15.9)
+          bajadas de wago.tools. Son datos del cliente de Blizzard; wago.tools
+          solo las sirve. [WEB: el sitio, no el dato]
+PFQUEST   pfQuest de shagu (MIT).
+QUESTIE   QuestieDB (Questie-Forever). Sin archivo de licencia; sus mantenedores
+          piden tratarlo como «todos los derechos reservados». Polestar lo usa
+          con crédito y lo quita si lo piden (forge data build --no-questie).
+TDB       Base de mundo de TrinityCore para Forever (GPL-2.0).
+CMANGOS   CMaNGOS classic-db (GPL-3.0): alturas, recorridos y cantidades.
+EGLINK    EG Link output de Efficient Games (CC BY 4.0).
+VO        Capturas forever-vo (sin licencia declarada): quién da y recibe misiones.
+FACTOR    Bases de Factoruide con valores de VMaNGOS (GPL-2.0-or-later).
+FOREVERDB La base abierta de Polestar, forever-db (GPL-3.0 + CC BY 4.0).
+GRABADOR  Sesiones del grabador de Polestar (hechos de misiones, sin datos de jugadores).
+PROPIO    Escrito por Polestar o por Alfa con sus propias palabras.
+WEBDB     [WEB] «La base de misiones web» que Polestar leyó (páginas públicas de
+          Forever: listas de misiones por zona, PE, páginas de PNJ y objetos,
+          descripciones de objetos, niveles de las listas de PNJ).
+WEBXP     [WEB] Dos bases de misiones web de Forever: PE de 522 misiones que
+          QuestieDB no trae («con permiso», según Polestar).
+WIKI      [WEB] warcraft.wiki.gg: entradas de instancias, requisitos de
+          reputación y de sintonización, curados a mano por Polestar.
+
+Alfa_Codex (se carga al entrar)
+-------------------------------
+Index.lua       Índice de búsqueda de todo lo de abajo. Mismas fuentes que cada tabla.
+Meta.lua        Límites de cada mapa (CLIENTE, WAGO) y el resumen de fuentes de Polestar.
+Zones1.lua      Zonas: CLIENTE, WAGO, PFQUEST.
+Instances1.lua  Instancias y sus niveles: CLIENTE, QUESTIE, PFQUEST; entradas: QUESTIE, WIKI, WEBDB.
+Factions1.lua   Facciones: CLIENTE; requisitos de reputación: WIKI, WEBDB, QUESTIE.
+Skills1.lua     Oficios: CLIENTE.
+Spells1.lua     Hechizos que el Codex nombra: CLIENTE (SpellName, SpellEffect).
+Dungeons1.lua   El diario de mazmorras: PROPIO (con sus palabras), con hechos de QUESTIE,
+                PFQUEST, TDB (botín); sintonizaciones: WEBDB, WIKI; misiones del diario: WEBDB.
+
+Alfa_Codex_Objetos (a pedido)
+-----------------------------
+Items1.lua, Items2.lua, Items3.lua, Items4.lua, Items5.lua
+                Objetos: CLIENTE/WAGO (ItemSparse), PFQUEST, QUESTIE, TDB (botín,
+                probabilidades), EGLINK, FACTOR; descripciones y fuentes que faltan: WEBDB.
+Recipes1.lua    Recetas: CLIENTE, PFQUEST, TDB (instructores, costos).
+Mounts1.lua     Monturas: CLIENTE/WAGO, PFQUEST, QUESTIE.
+Pets1.lua       Mascotas: CLIENTE/WAGO, PFQUEST, QUESTIE.
+Tabards1.lua    Tabardos: CLIENTE/WAGO, PFQUEST.
+
+Alfa_Codex_Mundo (a pedido)
+---------------------------
+Npcs1.lua, Npcs2.lua, Npcs3.lua
+                PNJ: PFQUEST, QUESTIE, TDB (posiciones), CMANGOS (alturas y recorridos),
+                FACTOR; niveles, clase y posiciones que faltan: WEBDB.
+Objects1.lua    Objetos del mundo: PFQUEST, QUESTIE, TDB, CMANGOS; lo que falta: WEBDB.
+Quests1.lua, Quests2.lua  Misiones: QUESTIE, PFQUEST, EGLINK, TDB, CMANGOS (cantidades), VO,
+                FOREVERDB (PE), GRABADOR, PROPIO (mecánica); PE y listas por zona: WEBXP, WEBDB.
+Rares1.lua      Raros: PFQUEST, QUESTIE, TDB (posiciones); niveles y botín que faltan: WEBDB.
+Treasures1.lua  Tesoros: PFQUEST, QUESTIE, TDB.
+Roles1.lua      Papel de cada PNJ (vendedor, instructor...): TDB, QUESTIE, PFQUEST.
+
+Otros paquetes del motor
+------------------------
+Alfa_QuestDB    Misiones, PNJ, objetos y marcos de mapa: PFQUEST, QUESTIE, TDB, CMANGOS, EGLINK,
+                FACTOR, WAGO; PE: WEBXP, WEBDB. Aviso completo en su LICENSE-DATA.txt.
+Alfa_ItemDB     Equipo recomendado: ForeverLevelingBiS de Thunder (MIT).
+Alfa_Guides*    Las guías: PROPIO (escritas para Polestar); nombres y coordenadas de QUESTIE,
+                PFQUEST, CMANGOS, EGLINK, TDB; PE: WEBXP, WEBDB.
+Alfa_<idioma>   Los nombres del juego en cada idioma: CLIENTE; los que faltan: WEBDB.
+
+Lo que agrega Alfa (src/)
+-------------------------
+Alfa_Recoleccion/Base.lua, Catalogo.lua   Nodos y recursos: GatherLite de Wuild (MIT).
+Alfa_Mundo/TerrenoDatos.lua               Mosaicos del terreno: TerrainWorldMap de Dramacydal (MIT).
+Alfa_Mundo (Territorios)                  Máscaras: OpenMap (MIT), ver su NOTICE.md.
+Alfa_Mazmorras/Consejos/*                 Consejos de cada mazmorra: PROPIO (Alfa, con sus palabras).
+Alfa_Lya (lore, datos curiosos)           PROPIO (Alfa, con sus palabras).
+Alfa_Comercio, Alfa_Rutas/OficiosDatos    Precios y recetas: lo que ve el jugador en el juego,
+                                          más el Codex de arriba.
+Alfa_Enciclopedia/Legado.lua, Coleccion.lua
+                                          Puntos del Legado: hoy citan warcraft.wiki.gg e Icy Veins.
+                                          [WEB] Pendiente de quitar en la 1.4.3 (docs/notas-1.4.3/calidad.md):
+                                          tools/legal.py falla mientras sigan ahí.
+
+Si alguien pide algo (docs/LEGAL.md, «Si alguien pide algo»)
+------------------------------------------------------------
+Lo marcado [WEB] es lo primero que se quita si un sitio lo pide: el motor se
+reconstruye sin esas fuentes (Polestar las separa en su `forge data build`) y
+Alfa sigue funcionando con lo demás (algunos PE, niveles o entradas faltarían).

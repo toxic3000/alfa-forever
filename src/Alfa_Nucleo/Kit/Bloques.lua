@@ -444,6 +444,15 @@ function K.Tarjeta(padre, opts)
 			local conTexto = (self.Texto:GetText() or "") ~= ""
 			self.Titulo:SetWidth(tw)
 			self.Titulo:SetWordWrap(false)
+			-- 1.4.3 (UX-A5): un título que no cabe en su renglón se lee completo al pasar
+			-- el ratón (si quien la arma no puso ya su propia ayuda).
+			if not d.ayuda then
+				if (d.titulo or "") ~= "" and K.AnchoTexto(self.Titulo) > tw + 0.5 then
+					K.ConInfo(self, d.titulo, d.texto)
+				elseif self.alfaInfo then
+					self.alfaInfo[1], self.alfaInfo[2] = nil, nil
+				end
+			end
 			local th = K.AltoTexto(self.Titulo)
 			local xh = 0
 			if conTexto then
@@ -1031,7 +1040,15 @@ function K.FilaAjuste(padre, opts)
 	function f:Refrescar()
 		local d = self.alfaDatos
 		K.Escribir(self.Titulo, d.titulo or "")
-		K.Escribir(self.Texto, d.texto or "")
+		-- 1.4.3 (99): «Llegó en la 1.4.2.» al final de la descripción (Seguro.lua).
+		local texto = d.texto or ""
+		local c0 = self.Control
+		local clave = c0 and rawget(c0, "alfaClave")
+		if type(clave) == "string" and N.TextoLlegada and d.sinLlegada ~= true then
+			local nota = N.TextoLlegada(clave)
+			if nota then texto = texto ~= "" and (texto .. " " .. K.Tenir("textoTenue", nota)) or K.Tenir("textoTenue", nota) end
+		end
+		K.Escribir(self.Texto, texto)
 		local activa = not d.activa or d.activa()
 		-- 1.3.6: la fila solo cambia su alfa si cambió si está activa. El control
 		-- se sigue activando y leyendo siempre: otros lo activan por su cuenta, y

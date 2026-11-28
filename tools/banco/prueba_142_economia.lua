@@ -191,6 +191,9 @@ C_AuctionHouse.GetNumReplicateItems = C_AuctionHouse.GetNumReplicateItems or fun
 C_AuctionHouse.GetReplicateItemInfo = C_AuctionHouse.GetReplicateItemInfo or function() return nil end
 C_AuctionHouse.QueryOwnedAuctions = function() pedidas = pedidas + 1 end
 C_AuctionHouse.GetOwnedAuctions = function() return MIAS end
+-- 1.4.3 (plan 4): la mena es «commodity»: su buyoutAmount es por unidad
+-- (PostCommodity pide unitPrice). Antes Alfa lo adivinaba por el precio.
+C_AuctionHouse.GetItemKeyInfo = function(k) return { itemID = k and k.itemID, isCommodity = true } end
 
 PASO("3. Tus subastas: lo que tienes a la venta, lo vendido y cuándo vence; aviso de lo vendido", function()
   local Su = Co.Subastas

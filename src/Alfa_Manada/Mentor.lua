@@ -25,6 +25,15 @@
 --   Me.Adoptar(destino, nivel) -> ok, por qué ; Me.Aceptar(clave) ; Me.Rechazar(clave)
 --   Me.Terminar(clave) ; Me.Mentor() ; Me.Aprendices() ; Me.Propuestas()
 --   Me.Estado() -> lo que el aprendiz contaría ahora
+--
+-- 1.4.3 (65): emparejar. Quien empieza pulsa «Busco mentor» y le llega a su
+-- hermandad (1a|q|<nivel>, por la hermandad: el único 1a que no va por susurro).
+-- Quien prendió «Quiero ser mentor» (manada.mentorAyudo, apagado de fábrica) y
+-- le lleva 10 niveles o más ve «Ana (nivel 12) busca mentor» con «Adoptar» (la
+-- propuesta de siempre, 1a|p) y le contesta por susurro 1a|v|<nivel>: así quien
+-- busca sabe quién quiere ayudarle. Nada se acepta solo: cada paso es un clic.
+--   Me.BuscarMentor() -> ok, por qué ; Me.Piden() -> { { clave, nombre, destino, nivel } }
+--   Me.Voluntarios() -> { { clave, nombre, destino, nivel } } ; Me.Buscando() -> bool
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -47,6 +56,11 @@ local PROPUESTA = 600 -- una propuesta vale 10 minutos
 local CALLADO = 600   -- (1.3.1) tu mentor no estaba conectado: no se le cuenta nada en 10 min
 
 local function activo() return N.Get(ID, "mentor") ~= false end
+local function ayudo() return N.Get(ID, "mentorAyudo") == true end
+Me.ayudo = ayudo
+A.RegisterDefaults(ID, { mentorAyudo = false }) -- 1.4.3 (65)
+local BUSCAR = 600       -- una búsqueda de mentor vale 10 minutos (y no se repite antes)
+local CADA_PIDE = 600    -- de la misma persona, un «busco mentor» cada 10 min
 
 Me.version = 0
 local function cambio()
@@ -74,6 +88,9 @@ Me.MOTIVOS = {
 	muchos = "Ya cuidas a 3 aprendices: termina con alguno para adoptar otro.",
 	ya = "Ya es tu aprendiz.",
 	red = "Ahora no se puede hablar con la manada. Prueba en un rato.",
+	tienes = "Ya tienes mentor. Si quieres otro, termina primero con el tuyo.",
+	hermandad = "El mentor se busca entre los lobos de tu hermandad: necesitas una.",
+	espera = "Ya le preguntaste a la manada. Espera unos minutos.",
 }
 
 local function enviar(clave, destino, texto)
@@ -132,6 +149,67 @@ function Me.Propuestas()
 	return out
 end
 
+---------------------------------------------------------------------------
+-- 1.4.3 (65): «Busco mentor» y «Quiero ser mentor»
+---------------------------------------------------------------------------
+local piden = {}        -- clave -> { nombre, destino, nivel, at }: buscan mentor (los ves si ayudas)
+local voluntarios = {}  -- clave -> { nombre, destino, nivel, at }: quieren ayudarte
+local buscandoEn = -math.huge
+
+function Me.Buscando() return U.Ahora() - buscandoEn <= BUSCAR end
+
+local function vigentes(t, edad)
+	local out, ahora = {}, U.Ahora()
+	for clave, x in pairs(t) do
+		if ahora - x.at > edad then t[clave] = nil
+		else out[#out + 1] = { clave = clave, nombre = x.nombre, destino = x.destino, nivel = x.nivel, at = x.at } end
+	end
+	sort(out, function(a, b) if a.nivel ~= b.nivel then return a.nivel < b.nivel end return a.nombre < b.nombre end)
+	return out
+end
+function Me.Piden() return vigentes(piden, BUSCAR) end
+function Me.Voluntarios() return vigentes(voluntarios, BUSCAR) end
+
+function Me.BuscarMentor()
+	if not activo() then return false, "apagado" end
+	if Me.Mentor() then return false, "tienes" end
+	if not U.EnHermandad() then return false, "hermandad" end
+	if Me.Buscando() then return false, "espera" end
+	if not M.Red.EnviarHermandad("aq", format("%sa|q|%d", V, miNivel())) then return false, "red" end
+	buscandoEn = U.Ahora()
+	wipe(voluntarios)
+	cambio()
+	return true
+end
+
+function Me.BuscarMentorYDecir()
+	local ok, por = Me.BuscarMentor()
+	if ok then U.Decir(L["Le pregunté a tu hermandad quién quiere ser tu mentor. Te aviso cuando alguien te lo proponga."])
+	elseif Me.MOTIVOS[por] then U.Decir(L[Me.MOTIVOS[por]]) end
+	return ok
+end
+
+-- Alguien de tu hermandad busca mentor (solo si tú quieres ayudar y le llevas 10 niveles).
+local function alPedir(clave, remitente, nivel)
+	if not (activo() and ayudo()) or not nivel then return false end
+	if nivel + Me.DIF > miNivel() or datos().aprendices[clave] then return false end
+	local antes = piden[clave]
+	if antes and U.Ahora() - antes.at < CADA_PIDE then return false end
+	U.Podar(piden, BUSCAR)
+	piden[clave] = { nombre = U.Mostrar(remitente), destino = remitente, nivel = nivel, at = U.Ahora() }
+	cambio()
+	if nAprendices() < MAX_APRENDICES then
+		-- Que sepa que hay quien quiere ayudarle (un susurro oculto, al ratito).
+		A.After(1 + math.random() * 4, function() enviar(clave, remitente, format("v|%d", miNivel())) end)
+		aviso({ titulo = format(L["%s busca mentor"], U.Mostrar(remitente)),
+			texto = format(L["Un lobo de nivel %d de tu hermandad busca quién le eche la mano. Tú quieres ser mentor: ¿lo adoptas?"], nivel),
+			icono = "ic-manada", duracion = 25, prioridad = 3,
+			accion = { texto = L["Adoptar"], alClic = function() Me.AdoptarYDecir(remitente, nivel) end } })
+	end
+	return true
+end
+Me.AlPedir = alPedir
+
 -- A quién puedes adoptar: los lobos que conoces (a la vista, en el tablón o
 -- que comparten su nivel) con 10 niveles o más por debajo del tuyo.
 function Me.Candidatos()
@@ -144,6 +222,11 @@ function Me.Candidatos()
 		if nivel + Me.DIF > yo then return end
 		visto[clave] = true
 		out[#out + 1] = { clave = clave, nombre = nombre or U.Mostrar(destino), destino = destino, nivel = nivel }
+	end
+	-- 1.4.3 (65): primero quien pidió mentor.
+	for _, x in ipairs(Me.Piden()) do
+		poner(x.clave, x.nombre, x.destino, x.nivel)
+		if out[#out] and out[#out].clave == x.clave then out[#out].pidio = true end
 	end
 	if M.Gente then
 		for _, f in ipairs(M.Gente.Manada()) do
@@ -159,6 +242,7 @@ function Me.Candidatos()
 		for _, x in ipairs(M.Botin.Conocidos()) do poner(x.clave, x.nombre, x.destino, x.nivel) end
 	end
 	sort(out, function(a, b)
+		if (a.pidio or false) ~= (b.pidio or false) then return a.pidio == true end
 		if a.nivel ~= b.nivel then return a.nivel > b.nivel end
 		return a.nombre < b.nombre
 	end)
@@ -364,18 +448,39 @@ local function entero(s, max)
 end
 
 M.Red.Oyentes.a = function(clave, remitente, _, f, canal)
+	-- 1.4.3 (65): «busco mentor» es lo único de 1a que llega por la hermandad.
+	if canal == "GUILD" then
+		if f[1] == "q" then alPedir(clave, remitente, entero(f[2], 200)) end
+		return
+	end
 	if canal ~= "WHISPER" or not activo() then return end
 	local que = f[1]
 	local d = datos()
 	-- (1.3.1) Tu mentor habló: está conectado.
 	local mio = Me.Mentor()
 	if mio and mio.clave == clave then mentorFuera = -math.huge end
+	if que == "v" then
+		-- 1.4.3 (65): alguien quiere ser tu mentor (te contesta a «Busco mentor»).
+		local nivel = entero(f[2], 200)
+		if not (nivel and Me.Buscando()) or Me.Mentor() then return end
+		local nuevo = not voluntarios[clave]
+		voluntarios[clave] = { nombre = U.Mostrar(remitente), destino = remitente, nivel = nivel, at = U.Ahora() }
+		cambio()
+		if nuevo then
+			aviso({ titulo = format(L["%s quiere echarte la mano"], U.Mostrar(remitente)),
+				texto = format(L["Un lobo de nivel %d contestó a tu «Busco mentor». Cuando te lo proponga, aceptas con un clic."], nivel),
+				icono = "ic-manada", duracion = 15,
+				accion = { texto = L["Susurrar"], alClic = function() U.Susurrar(remitente, "") end } })
+		end
+		return
+	end
 	if que == "p" then
 		local nivel = entero(f[2], 200)
 		if not nivel or nivel < miNivel() + Me.DIF then return end
 		local m = Me.Mentor()
 		if m and m.clave == clave then return end
 		local nueva = not propuestas[clave]
+		voluntarios[clave] = nil -- (1.4.3) ya lo propuso: sale en «quiere ser tu mentor»
 		propuestas[clave] = { nombre = U.Mostrar(remitente), destino = remitente, nivel = nivel, at = U.Ahora() }
 		cambio()
 		if nueva then
@@ -390,6 +495,7 @@ M.Red.Oyentes.a = function(clave, remitente, _, f, canal)
 		local p = propuse[clave]
 		if not (p and U.Ahora() - p.at <= PROPUESTA) or nAprendices() >= MAX_APRENDICES then return end
 		propuse[clave] = nil
+		piden[clave] = nil -- (1.4.3)
 		d.aprendices[clave] = { nombre = U.Mostrar(remitente), destino = remitente, desde = U.Reloj() }
 		cambio()
 		aviso({ titulo = format(L["¡%s es tu aprendiz!"], U.Mostrar(remitente)),
@@ -430,3 +536,10 @@ A.OnLogin(function()
 	-- 1.3.7: tras la animación del juego y escalonado con los demás mensajes de La Jauría.
 	A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.mentor", function() A.After(1, function() enviarEstado(true) end) end))
 end)
+
+-- 1.4.3 (65): «Busco mentor» llega por la hermandad aunque no compartas tu ubicación.
+M.Red.Libres.a = true
+
+A.RegisterCommand("mentor", function()
+	Me.BuscarMentorYDecir()
+end, L["le pregunta a tu hermandad quién quiere ser tu mentor"])

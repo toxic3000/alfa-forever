@@ -91,3 +91,11 @@ Se guardan en `AlfaDB.settings.curacion`. El mapa del ratón, el preajuste, "el 
 - **Todo clic que cura selecciona.** Los botones son `SecureActionButtonTemplate` (no `SecureUnitButtonTemplate`, cuyo `SecureUnitButton_OnClick` lanza antes el clic para lanzar de Blizzard, sin seleccionar) con `useOnKeyDown = false` (lanzan al soltar). Con «Curar y seleccionar» (de fábrica) las 12 ranuras son `/target <u>` + `/cast [@<u>] <Hechizo>`; una ranura sin hechizo (vacía, hechizo desconocido o sin venda) es `type = "target"`. Apagado, el hechizo solo. Migración por personaje (`curarSelMig`): quien lo tenía apagado lo vuelve a tener prendido una vez.
 - **Maná, furia o energía** (`curacion.recurso`, prendido): una barra de 3 px bajo la vida, con el color del recurso (`M.RECURSO`, por `UnitPowerType`); el valor va directo a la barra (puede ser secreto). Un marco propio (`M.oyeRecurso`) escucha `UNIT_POWER_UPDATE`, `UNIT_MAXPOWER` y `UNIT_DISPLAYPOWER` solo con la barra prendida.
 - **Aspecto**: fondo oscuro translúcido con el color `fondo` del estilo, borde fino `linea`, la vida con el color de clase apagado (`APAGAR`), el nombre con contorno; 84 x 32 de fábrica. Prueba: `tools/banco/prueba_137b_curacion.lua` (captura `shot-137b-curacion.png`).
+
+## 1.4.3
+
+- **Revivir** (`Revivir.lua`): quien soltó su espíritu (`UnitIsGhost`, legible) no tiene botón (la macro `[@unidad,dead]` no le llega); el texto le pide volver a su cuerpo. Si el dato llega secreto, el botón sale.
+- **Poco maná** (`Mana.lua`, `Mn.AvisarBajo`, `curacion.manaAviso`): al salir de combate en grupo, un aviso si un curandero (no tú) quedó bajo el 30 % (solo maná legible; una vez cada 90 s por curandero). No necesita los marcos prendidos.
+- **Tu hechizo de apoyo antes de pelear** (`Listos.lua`, `Li.Recordar`, `curacion.recordarApoyo`): al entrar, al cambiar el grupo y tras cada pelea, un aviso con botón seguro `/cast [@unidad] <hechizo>` si a alguien le falta el tuyo. Nunca en combate; lo mismo no se repite en 5 min.
+- **El selector de color** (`Color.lua`, `M.ElegirColor`): nunca `ShowUIPanel` (contaminaba el gestor de paneles del juego); `SetupColorPickerAndShow` o `:Show()`.
+- Prueba: `tools/banco/prueba_143_combate.lua`.

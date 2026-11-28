@@ -206,3 +206,73 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 	end
 	if N.Una then N.Una("mazmorras.consumiblesBanda", 8, f) elseif A.After then A.After(8, f) end
 end)
+
+---------------------------------------------------------------------------
+-- 1.4.3 (47): lo que conviene llevar a ESTA mazmorra con TU clase y tu papel:
+--   * pociones de salud (todos, desde el nivel 10);
+--   * pociones de maná (si curas, o si usas maná desde el nivel 30);
+--   * vendas (guerrero y pícaro: sin maná, se curan con primeros auxilios);
+--   * venenos para tus armas (pícaro, desde el nivel 20);
+--   * antídotos o remedios si sus jefes envenenan o enferman (de sus
+--     consejos, Consejos/*.lua: se busca «veneno», «envenen», «enfermedad»).
+-- Se cuentan tus objetos (C_Item.GetItemCount) por sus ids del juego: cada
+-- cosa dice si ya llevas suficiente. Nada se compra ni se usa solo.
+--   Co.Recomendados(key) -> { { clave, texto, tienes, quiere, ok }, ... }
+---------------------------------------------------------------------------
+Co.OBJETOS = {
+	salud = { 118, 858, 929, 1710, 3928, 13446, 18839 },
+	mana = { 2455, 3385, 3827, 6149, 13443, 13444, 18841 },
+	vendas = { 1251, 2581, 3530, 3531, 6450, 6451, 8544, 8545, 14529, 14530 },
+	venenos = { 6947, 6949, 6950, 8926, 8927, 8928, 2892, 2893, 8984, 8985, 20844 },
+	antidoto = { 6452, 6453, 2633, 3386, 13462, 9030 },
+	enfermedad = { 2633, 13462, 9030 },
+}
+local SIN_MANA = { WARRIOR = true, ROGUE = true }
+
+local function contar(lista)
+	local n = 0
+	for _, id in ipairs(lista) do n = n + cuantos(id) end
+	return n
+end
+
+-- ¿Sus jefes envenenan o enferman? (de sus consejos, en español)
+function Co.Peligros(key)
+	local out = {}
+	if type(key) ~= "string" then return out end
+	for _, j in ipairs(D.Jefes(key) or {}) do
+		for _, c in ipairs(type(j.consejos) == "table" and j.consejos or {}) do
+			local t = type(c) == "table" and type(c[1]) == "string" and c[1]:lower() or ""
+			if t:find("veneno", 1, true) or t:find("envenen", 1, true) then out.veneno = true end
+			if t:find("enfermedad", 1, true) then out.enfermedad = true end
+		end
+	end
+	return out
+end
+
+function Co.Recomendados(key)
+	local out = {}
+	local nivel = D.Nivel() or 1
+	local c = clase("player")
+	local papel = M.EnVivo and M.EnVivo.Papel and M.EnVivo.Papel() or "dano"
+	local function poner(clave, texto, quiere)
+		local n = contar(Co.OBJETOS[clave])
+		out[#out + 1] = { clave = clave, texto = texto, tienes = n, quiere = quiere, ok = n >= quiere }
+	end
+	if nivel >= 10 then poner("salud", L["Pociones de salud"], papel == "tanque" and 5 or 3) end
+	if c and not SIN_MANA[c] and (papel == "cura" or nivel >= 30) then poner("mana", L["Pociones de maná"], papel == "cura" and 4 or 2) end
+	if c and SIN_MANA[c] and nivel >= 10 then poner("vendas", L["Vendas"], 10) end
+	if c == "ROGUE" and nivel >= 20 then poner("venenos", L["Venenos para tus armas"], 1) end
+	local pel = Co.Peligros(key)
+	if pel.veneno then poner("antidoto", L["Antídotos (aquí envenenan)"], 2) end
+	if pel.enfermedad then poner("enfermedad", L["Remedios contra enfermedades"], 1) end
+	return out
+end
+
+-- Lo que falta de lo recomendado -> { texto, ... }
+function Co.FaltanRecomendados(key)
+	local out = {}
+	for _, r in ipairs(Co.Recomendados(key)) do
+		if not r.ok then out[#out + 1] = r.texto end
+	end
+	return out
+end

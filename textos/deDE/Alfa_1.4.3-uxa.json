@@ -1,0 +1,23 @@
+{
+ "No conozco «/alfa lya %s». Prueba: %s.": "„/alfa lya %s“ kenne ich nicht. Versuch: %s.",
+ "Aquí estoy, a tu lado.": "Hier bin ich, an deiner Seite.",
+ "Ninguna historia coincide": "Keine Geschichte passt",
+ "Prueba con otra palabra o mira todas las zonas.": "Versuch ein anderes Wort oder sieh dir alle Gebiete an.",
+ "Ver mis logros": "Meine Erfolge ansehen",
+ "Ver mi temporada": "Meine Saison ansehen",
+ "Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy).": "Tippe /played in den Chat und es erscheint hier (oder schalte „Gespielte Zeit“ auf der Seite Heute ein).",
+ "La foto se toma al salir de combate.": "Das Foto wird nach dem Kampf gemacht.",
+ "Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios.": "Logg dich einmal mit jedem deiner Charaktere ein, dann erscheinen sie hier, mit Gold, Stufe und Berufen.",
+ "Llévame a la posada": "Bring mich zum Gasthaus",
+ "El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP.": "Die Zeit erscheint, sobald Alfa dein Tempo kennt: sammle ein wenig EP.",
+ "Antes de usar un perfil": "Vor dem Profilwechsel",
+ "Lo de antes quedó como el perfil «%s».": "Deine bisherigen Einstellungen sind als Profil „%s“ gespeichert.",
+ "Perfil al día": "Profil aktualisiert",
+ "Actualicé «%s» con lo que tienes ahora.": "„%s“ mit deinen jetzigen Einstellungen aktualisiert.",
+ "Aún no hay respaldos": "Noch keine Sicherungen",
+ "El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora».": "Die erste entsteht diese Woche von selbst, oder jetzt gleich mit „Jetzt sichern“.",
+ "No pude respaldar": "Sichern hat nicht geklappt",
+ "Inténtalo otra vez en un momento o después de /reload.": "Versuch es gleich noch mal oder nach /reload.",
+ "Puedes verlo otra vez cuando quieras con /alfa recorrido.": "Du kannst es jederzeit wieder ansehen mit /alfa recorrido.",
+ "Clic derecho: empezar desde este paso o restablecer la guía": "Rechtsklick: ab diesem Schritt beginnen oder den Leitfaden zurücksetzen"
+}

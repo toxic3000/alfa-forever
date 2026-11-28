@@ -286,7 +286,7 @@ end)
 
 -- (1.3.8 revisión) Las bolsas se movieron: la macro al día (con dos armas del
 -- mismo nombre va por bolsa y casilla). Solo fuera de combate.
-A.RegisterEvent("BAG_UPDATE_DELAYED", function()
+M.Pesado("BAG_UPDATE_DELAYED", function()
 	if not enCombate() and M.Habilitado() then P.Armar() end
 end)
 

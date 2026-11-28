@@ -242,3 +242,7 @@ function Ci.Ahora()
 	end)
 	return true
 end
+
+-- 1.4.3 (31): a un clic desde donde estés: una tecla (Atajos > Alfa), el
+-- menú de la flecha (Flecha.lua) y /alfa rutas circuito.
+BINDING_NAME_ALFA_RUTAS_CIRCUITO = L["Circuito de la zona (todas sus misiones en un recorrido)"]

@@ -344,3 +344,6 @@ M.EN = {
 	["Mostrar si es tu amigo"] = "Show if they are your friend",
 	["Para tus amigos, «Tu amigo» y la nota que le pusiste; también para tus amigos de Battle.net."] = "For your friends, \"Your friend\" and the note you gave them; Battle.net friends too.",
 }
+
+-- 1.4.3 (uxa): mejoras de experiencia
+M.EN["Escuchar"] = "Listen"

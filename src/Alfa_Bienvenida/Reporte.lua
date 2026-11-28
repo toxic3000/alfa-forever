@@ -275,10 +275,11 @@ local function renglones(t)
 	-- Los módulos, el modo, la memoria y los otros addons (Alfa_Nucleo/Informe.lua).
 	local otros = false
 	if N.InformeTecnico then
-		local ok, l = pcall(N.InformeTecnico)
+		local ok, l, iOtros = pcall(N.InformeTecnico)
 		if ok and type(l) == "table" then
+			-- 1.4.3: la línea de «Otros addons» la dice el Núcleo (antes era siempre la 3.ª).
+			if iOtros then otros = true end
 			for i, x in ipairs(l) do
-				if i == 3 then otros = true end
 				pon(x, i < #l and 1 or nil)
 			end
 		end

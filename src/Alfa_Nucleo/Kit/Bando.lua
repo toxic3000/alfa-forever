@@ -579,6 +579,8 @@ end
 
 if A and A.OnLogin then
 	A.OnLogin(function()
-		adornarTodas()
+		-- 1.4.3 (11): un momento después de entrar (al entrar no hay ventanas
+		-- de Alfa abiertas; las que se abren antes ya se visten solas).
+		if N.Una then N.Una("kit.bando.entrar", 1, adornarTodas) else adornarTodas() end
 	end)
 end

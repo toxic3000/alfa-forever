@@ -408,6 +408,12 @@ local function franja(f)
 		f.Sobra:SetShown(vivo and propia(f) and M.Sobra and M.Sobra.Encendido() and not (M.Separar and M.Separar.Activo()) and true or false)
 	end
 	f.Volver:SetShown(not propia(f))
+	if f.BancoJuego then
+		local R = M.Reemplazo
+		f.BancoJuego:SetShown(propia(f) and R and R.BancoActivo and R.BancoActivo() and true or false)
+		local tipo = (R and R.JuegoPedido and R.JuegoPedido()) and "secundario" or "fantasma"
+		if f.BancoJuego.alfaTipo ~= tipo then f.BancoJuego:SetTipo(tipo) end
+	end
 	if not vivo then
 		local r = D.Personaje(f.clave or D.Clave())
 		local cuando = r and (f.tipo == "banco" and r.bancoVisto or r.visto)
@@ -416,7 +422,7 @@ local function franja(f)
 		f.Foto:Hide()
 	end
 	local x = -PAD
-	for _, w in ipairs({ f.Depositar or false, f.Ordenar, f.Acomodar or false, f.SepMarcar or false, f.Volver, f.Foto }) do
+	for _, w in ipairs({ f.Depositar or false, f.Ordenar, f.BancoJuego or false, f.Acomodar or false, f.SepMarcar or false, f.Volver, f.Foto }) do
 		if w and w:IsShown() then
 			w:ClearAllPoints()
 			w:SetPoint("RIGHT", fr, "RIGHT", x, 0)
@@ -831,6 +837,9 @@ local function acomodar(f)
 			lobo = "dormido",
 			titulo = f.tipo == "banco" and L["Todavía no hay foto de este banco"] or L["Todavía no hay datos de este personaje"],
 			texto = f.tipo == "banco" and L["Visita a un banquero con ese personaje y Alfa la guardará."] or L["Entra al juego con él una vez."],
+			-- 1.4.3 (UX-B8): tu propio banco sin foto: la flecha te lleva al banquero.
+			accion = (f.tipo == "banco" and propia(f) and M.Sugerencias and M.Sugerencias.LlevarBanco)
+				and { texto = L["Llévame al banco"], icono = "ic-flecha", alClic = function() M.Sugerencias.LlevarBanco() end } or nil,
 		})
 		local vh = f.Vacio:Acomodar(ancho - 2 * PAD)
 		f.Vacio:ClearAllPoints()
@@ -890,6 +899,9 @@ local function acomodar(f)
 				end
 			end
 		else
+			-- 1.4.3 (52): la vista por uso agrupa igual, con los grupos de Uso.lua.
+			local Us = vista == "uso" and M.Uso or nil
+			if Us then Us.Preparar(propio and vivo) end
 			local grupos = {}
 			local primero, primeroR
 			for _, bolsa in ipairs(lista) do
@@ -899,10 +911,11 @@ local function acomodar(f)
 					local rec = type(t[s]) == "table" and t[s] or nil
 					if rec then
 						local ent = entrada(bolsa, s, rec, propio)
-						local g = grupos[ent.cat]
+						local cg = Us and Us.De(ent) or ent.cat
+						local g = grupos[cg]
 						if not g then
 							g = {}
-							grupos[ent.cat] = g
+							grupos[cg] = g
 						end
 						g[#g + 1] = ent
 					end
@@ -913,11 +926,11 @@ local function acomodar(f)
 					end
 				end
 			end
-			for _, c in ipairs(O.CATEGORIAS) do
+			for _, c in ipairs(Us and Us.GRUPOS or O.CATEGORIAS) do
 				local g = grupos[c.clave]
 				if g and #g > 0 then
 					table.sort(g, O.Antes)
-					local cerrada = encabezado(c.clave, c.nombre, tostring(#g), { plegable = true })
+					local cerrada = encabezado(Us and ("uso:" .. c.clave) or c.clave, c.nombre, tostring(#g), { plegable = true })
 					if not cerrada then cuadricula(g) end
 					y = y + GAP
 				end
@@ -983,7 +996,7 @@ local function acomodar(f)
 	f.Contenido:SetWidth(ancho)
 	f.Desp:SetAltoContenido(alto)
 	f.ancho = ancho
-	f.colocados, f.puestos, f.vistaCat = colocados, puestos, vista == "categorias"
+	f.colocados, f.puestos, f.vistaCat = colocados, puestos, (vista == "categorias" or vista == "uso")
 
 	-- Pie y búsqueda.
 	f.libres, f.total, f.libresR, f.totalR = libres, total, libresR, totalR
@@ -1250,7 +1263,7 @@ local function infoPie(self)
 	for _, x in ipairs(V.Familias(f)) do
 		lineas[#lineas + 1] = (L["%s: %d de %d libres"]):format(x.nombre, x.libres, x.total)
 	end
-	return L["Espacio"], lineas
+	return L["Espacio [bolsas]"], lineas
 end
 
 local function menuPersonajes(f, ancla)
@@ -1370,7 +1383,7 @@ local function crear(tipo)
 	-- Las tres vistas, como un grupo de segmentos de ícono.
 	local grupo = CreateFrame("Frame", nil, cab)
 	grupo.caja = K.Caja(grupo, { fondo = "hundido", borde = "linea", corte = K.CORTE.control })
-	grupo:SetSize(3 * 26 + 2 * 2 + 6, 32)
+	grupo:SetSize(4 * 26 + 3 * 2 + 6, 32)
 	grupo:SetPoint("RIGHT", ultimo, "LEFT", -ESP.s, 0)
 	f.GrupoVistas = grupo
 	f.Vistas = {}
@@ -1378,6 +1391,8 @@ local function crear(tipo)
 		{ "una", "ic-rejilla", L["Todo junto"], L["Cada casilla en su lugar, como en tus bolsas."] },
 		{ "categorias", "ic-lista", L["Por categorías"], L["Equipo, consumibles, misiones, materiales… con encabezados que se pliegan."] },
 		{ "bolsa", "ic-bolsas", L["Por bolsa"], L["Cada bolsa en su bloque, con su nombre y su espacio."] },
+		-- 1.4.3 (52)
+		{ "uso", "ic-filtro", L["Por uso"], L["Para misión, para oficio, para equipar, para usar y para vender."] },
 	}
 	for i, v in ipairs(VISTAS) do
 		local b = K.BotonIcono(grupo, v[2], function() M.Set("vista", v[1]) end, { tam = 26, icono = 14, ayuda = v[3], ayudaTexto = v[4] })
@@ -1408,6 +1423,14 @@ local function crear(tipo)
 	if tipo == "banco" then
 		f.Depositar = K.Boton(fr, L["Depositar"], function(self) menuDepositar(f, self) end, { tipo = "primario", icono = "chevron-down" })
 		K.ConInfo(f.Depositar, L["Depositar rápido"], L["Elige qué guardar: lo que ya tienes en el banco, los materiales, una categoría o todo lo que no sea equipo. Se mueve de una vez, fuera de combate."])
+		-- 1.4.3 (bug de Toxic: no podía comprar la casilla del banco): el banco
+		-- del juego, sin Alfa de por medio (Reemplazo.lua, R.PedirJuego).
+		f.BancoJuego = K.Boton(fr, L["Banco del juego"], function()
+			local R = M.Reemplazo
+			if R and R.PedirJuego then R.PedirJuego() end
+			if f:IsShown() then franja(f) end
+		end, { tipo = "fantasma" })
+		K.ConInfo(f.BancoJuego, L["Usar el banco del juego"], L["Para comprar casillas del banco con el botón del juego. Si el juego no te deja, cierra el banco y vuelve a hablar con el banquero: esa visita sale el banco del juego, sin Alfa de por medio. Después vuelve el de Alfa."])
 	end
 	if tipo == "bolsas" then
 		-- 1.3.0: «Acomodar»: vende la chatarra o guarda los materiales (Acomodar.lua).
@@ -1502,7 +1525,9 @@ local function crear(tipo)
 				if C_NewItems and C_NewItems.RemoveNewItem then pcall(C_NewItems.RemoveNewItem, bolsa, s) end
 			end
 			vaciar(recientes)
-		elseif self.esVivo and D.BancoAbierto() and C_Bank and C_Bank.CloseBankFrame then
+		elseif self.esVivo and D.BancoAbierto() and not self.alfaSinCerrar and not (M.Reemplazo and M.Reemplazo.VisitaJuego and M.Reemplazo.VisitaJuego())
+			and C_Bank and C_Bank.CloseBankFrame then
+			-- (1.4.3: no si se esconde para dejar a la vista el banco del juego)
 			-- Cerrar la ventana termina la visita al banco, como el de Blizzard.
 			pcall(C_Bank.CloseBankFrame)
 		end
@@ -1558,6 +1583,9 @@ function V.MostrarBolsas(si)
 			f.clave = nil
 			f:Show()
 		end
+		-- 1.4.3: con el banco del juego a la vista, a un lado de él.
+		local R = M.Reemplazo
+		if R and R.VisitaJuego and R.VisitaJuego() and R.Apartar then R.Apartar() end
 	else
 		local f = ventanas.bolsas
 		if f and f:IsShown() then f:Hide() end
@@ -1571,11 +1599,66 @@ end
 -- El banco de un personaje (nil: el tuyo, en vivo si está abierto).
 function V.MostrarBanco(clave)
 	V.Ver(ventana("banco"), clave)
+	-- 1.4.3: con el banco del juego a la vista, la de Alfa se hace a un lado.
+	local R = M.Reemplazo
+	if R and R.VisitaJuego and R.VisitaJuego() and R.Apartar then R.Apartar() end
 end
 
 function V.CerrarBanco()
 	local f = ventanas.banco
 	if f and f:IsShown() then f:Hide() end
+end
+
+-- 1.4.3: la ventana de banco de Alfa, fuera sin cerrar la visita (para que se
+-- vea el banco del juego, Reemplazo.lua).
+function V.OcultarBanco()
+	local f = ventanas.banco
+	if not (f and f:IsShown()) then return end
+	f.alfaSinCerrar = true
+	f:Hide()
+	f.alfaSinCerrar = nil
+end
+
+V.Colocar = ponerPos
+
+-- 1.4.3: las ventanas de Alfa a la vista que caen encima de un marco del juego
+-- (el banco del juego) se hacen a un lado mientras él está abierto; no se
+-- guarda ese lugar: V.Recolocar las devuelve al de siempre.
+local function encima(a, b)
+	local al, ab, aw, ah = a:GetRect()
+	local bl, bb, bw, bh = b:GetRect()
+	if not (al and bl and aw and bw) then return false end
+	return al < bl + bw and al + aw > bl and ab < bb + bh and ab + ah > bb
+end
+
+function V.ApartarDe(marco)
+	if type(marco) ~= "table" or not marco.GetRect then return end
+	local ml, mb, mw, mh = marco:GetRect()
+	if not (ml and mw) then return end
+	local pantalla = K.num(UIParent:GetWidth(), 1920)
+	local x = ml + mw + ESP.m
+	for _, tipo in ipairs({ "banco", "bolsas" }) do
+		local f = ventanas[tipo]
+		if f and f:IsShown() and encima(f, marco) then
+			local w = K.num(f:GetWidth(), MIN_W)
+			local top = K.num(f:GetTop(), mb + mh)
+			local izq = x
+			if izq + w > pantalla then izq = max(0, ml - ESP.m - w) end
+			f:ClearAllPoints()
+			f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", izq, top)
+			f.alfaApartada = true
+			x = izq + w + ESP.s
+		end
+	end
+end
+
+function V.Recolocar()
+	for _, f in pairs(ventanas) do
+		if f.alfaApartada then
+			f.alfaApartada = nil
+			ponerPos(f)
+		end
+	end
 end
 
 function V.BancoVisible()

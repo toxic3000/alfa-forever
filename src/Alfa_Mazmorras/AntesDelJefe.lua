@@ -1,0 +1,142 @@
+-- Alfa - Mazmorras: antes de jalar a un jefe (1.4.3, mejoras 42 y 48).
+-- toxic3000 / La Jauría. GPL-3.0.
+--
+-- Al apuntar a un jefe dentro de una mazmorra, fuera de combate:
+--   * 42. Lya te dice, con su voz y en corto, lo que TE toca contra él (solo
+--     los consejos de tu papel: tanque, cura o daño; Consejos/*.lua). Si no
+--     hay consejos para tu papel, no dice nada (la línea en vivo ya da los de
+--     todos). Una vez por jefe y por entrada. Sin Lya (o con lya apagada),
+--     nada: no es un aviso más.
+--   * 48. Si tanqueas o diriges el grupo, un aviso chico con dos botones
+--     seguros: «Calavera» y «Cruz» (macro /tm 8 y /tm 7: marcan a tu
+--     objetivo). SetRaidTarget es restringida (RaidMarkersDocumentation,
+--     HasRestrictions): Alfa nunca marca solo, el clic es tuyo y lo hace el
+--     juego, como Manada/Raro.lua. Apuntas a cada enemigo y lo marcas.
+-- Nada en combate (ni se arma ni se dice); el jefe sale de los datos de la
+-- mazmorra por el id del PNJ de tu objetivo (EnVivo.lua), nunca de su nombre
+-- (en mazmorras puede ser secreto).
+-- Ajustes mazmorras.lyaJefes (sí) y mazmorras.marcasJefe (sí).
+--   Aj.Consejo(jefe, papel) -> texto | nil   Aj.Decir(key, jefe) -> true | false
+--   Aj.Marcas(key, jefe) -> true | false     Aj.Olvidar()
+
+local ADDON, M = ...
+local N = AlfaNucleo
+local A = N.A
+local K = N.Kit
+local L = N.Textos(M.EN)
+local D = M.D
+
+local type, ipairs, pcall, format, rawget, tostring = type, ipairs, pcall, string.format, rawget, tostring
+
+local Aj = {}
+M.AntesDelJefe = Aj
+
+local ID = D.ID
+Aj.LETRAS = 120 -- un consejo más largo se queda en su primera frase
+
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+local function leer(v) return D.Legible(v) end
+local function llamar(fn, ...)
+	if type(fn) ~= "function" then return nil end
+	local ok, v = pcall(fn, ...)
+	if not ok then return nil end
+	return leer(v)
+end
+
+local dichos, marcados = {}, {} -- key:jefe -> true (en esta entrada)
+
+---------------------------------------------------------------------------
+-- 42. La voz de Lya
+---------------------------------------------------------------------------
+local function corto(t)
+	if type(t) ~= "string" then return nil end
+	if #t <= Aj.LETRAS then return t end
+	local primera = t:match("^(.-[%.!?])%s")
+	if primera and #primera <= Aj.LETRAS then return primera end
+	return t
+end
+
+-- El consejo de tu papel (solo el tuyo) con más peso (EnVivo.lua, Ev.Peso).
+function Aj.Consejo(jefe, papel)
+	local lista = type(jefe) == "table" and jefe.consejos or nil
+	if type(lista) ~= "table" then return nil end
+	local Ev = M.EnVivo
+	local mejor, peso
+	for _, c in ipairs(lista) do
+		if type(c) == "table" and c.rol == papel then
+			local w = Ev and Ev.Peso and Ev.Peso(c[1]) or 0
+			if not mejor or w > peso then mejor, peso = c, w end
+		end
+	end
+	return mejor and corto(N.Traducir(mejor[1], mejor[2])) or nil
+end
+
+function Aj.Decir(key, jefe)
+	if N.Get(ID, "lyaJefes") == false or enCombate() or type(jefe) ~= "table" then return false end
+	local llave = tostring(key) .. ":" .. tostring(jefe.id or jefe.nombre)
+	if dichos[llave] then return false end
+	local Lya = rawget(_G, "AlfaLya")
+	if type(Lya) ~= "table" or type(Lya.Decir) ~= "function" then return false end
+	local papel = M.EnVivo and M.EnVivo.Papel and M.EnVivo.Papel() or "dano"
+	local c = Aj.Consejo(jefe, papel)
+	if not c then return false end
+	dichos[llave] = true
+	local nombre = type(jefe.nombre) == "string" and jefe.nombre or L["Este jefe"]
+	local ok, dijo = pcall(Lya.Decir, format(L["%s: %s"], nombre, c), { id = "mazmorras.jefe" })
+	return ok and dijo ~= false
+end
+
+---------------------------------------------------------------------------
+-- 48. Calavera y cruz (botones seguros)
+---------------------------------------------------------------------------
+Aj.CALAVERA, Aj.CRUZ = 8, 7
+
+local function papel() return M.EnVivo and M.EnVivo.Papel and M.EnVivo.Papel() or "dano" end
+
+-- ¿Te toca marcar? En grupo, si tanqueas o diriges; en banda, líder o ayudante.
+function Aj.TeToca()
+	if not llamar(IsInGroup) then return false end
+	if llamar(IsInRaid) then
+		return (llamar(UnitIsGroupLeader, "player") or llamar(UnitIsGroupAssistant, "player")) and true or false
+	end
+	return papel() == "tanque" or llamar(UnitIsGroupLeader, "player") == true
+end
+
+function Aj.Macro(marca) return "/tm " .. tostring(marca) end
+
+function Aj.Marcas(key, jefe)
+	if N.Get(ID, "marcasJefe") == false or enCombate() or type(jefe) ~= "table" then return false end
+	if not Aj.TeToca() then return false end
+	local llave = tostring(key) .. ":" .. tostring(jefe.id or jefe.nombre)
+	if marcados[llave] then return false end
+	marcados[llave] = true
+	local como = function() N.Imprimir(L["Para marcar: clic derecho en el retrato de tu objetivo y elige la marca."]) end
+	K.Aviso({ id = "mazmorras.marcas", icono = "ic-mazmorra", tono = "acento", duracion = 15, prioridad = 3, agrupar = false,
+		titulo = format(L["Marcas para %s"], type(jefe.nombre) == "string" and jefe.nombre or L["el jefe"]),
+		texto = L["Apunta a cada enemigo y márcalo: la calavera cae primero, la cruz después."],
+		acciones = {
+			{ texto = L["Calavera"], seguro = { type = "macro", macrotext = Aj.Macro(Aj.CALAVERA) }, alClic = como },
+			{ texto = L["Cruz"], seguro = { type = "macro", macrotext = Aj.Macro(Aj.CRUZ) }, alClic = como },
+		} })
+	return true
+end
+
+function Aj.Olvidar() dichos, marcados = {}, {} end
+
+---------------------------------------------------------------------------
+-- Al apuntar a un jefe (fuera de combate)
+---------------------------------------------------------------------------
+function Aj.AlObjetivo()
+	if enCombate() then return end
+	local Ev = M.EnVivo
+	local actual = Ev and Ev.Actual and Ev.Actual()
+	if type(actual) ~= "table" or type(actual.porNpc) ~= "table" then return end
+	local npc = Ev.NpcDe and Ev.NpcDe(UnitGUID and UnitGUID("target"))
+	local jefe = npc and actual.porNpc[npc]
+	if not jefe or (D.Vencido and D.Vencido(actual.key, jefe.id)) then return end
+	pcall(Aj.Decir, actual.key, jefe)
+	pcall(Aj.Marcas, actual.key, jefe)
+end
+
+A.RegisterEvent("PLAYER_TARGET_CHANGED", function() pcall(Aj.AlObjetivo) end)
+A.RegisterEvent("PLAYER_ENTERING_WORLD", function() Aj.Olvidar() end)

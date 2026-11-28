@@ -96,6 +96,25 @@ local function grupos(ui, padre)
 			d.alfaAnchoFila = 220
 			return d
 		end })
+	-- 1.4.3 (81): el tamaño de cada ventana por separado (Kit/Ventanas.lua).
+	leer:Fila({ titulo = L["El tamaño de cada ventana"], hija = true,
+		texto = L["Con Ctrl apretado, mueve la rueda del ratón sobre la barra de arriba de una ventana de Alfa: solo esa crece o se achica, y lo recuerda. Ctrl + clic derecho la regresa."],
+		control = function(fila) return K.Boton(fila, L["Todas a 100 %"], function()
+			if K.EscalasDeFabrica then K.EscalasDeFabrica() end
+			K.Aviso({ titulo = L["Listo"], texto = L["Cada ventana volvió a su tamaño de siempre."], icono = "ic-exito" })
+		end, { tipo = "secundario", icono = "ic-ventana" }) end })
+	-- 1.4.3 (83): leer en voz alta lo importante (Alfa_Nucleo/Voz.lua).
+	leer:Fila({ titulo = L["Leer en voz alta lo importante"],
+		texto = L["Los avisos importantes de Alfa (bolsas llenas, equipo roto, te atacan) los lee la voz del juego. La voz y su idioma se eligen en las opciones de accesibilidad del juego."],
+		activa = function() return N.HayVoz and N.HayVoz() end,
+		control = function(fila) return K.Interruptor(fila, { clave = "nucleo.voz" }) end })
+	leer:Fila({ titulo = L["Probar la voz"], hija = true, texto = L["Escucha cómo suena, aunque esté apagada."],
+		activa = function() return N.HayVoz and N.HayVoz() end,
+		control = function(fila) return K.Boton(fila, L["Escuchar"], function()
+			if not (N.Hablar and N.Hablar(L["Hola, soy Alfa. Así te leo lo importante."], { forzar = true })) then
+				K.Aviso({ titulo = L["Sin voz"], texto = L["Tu juego no tiene la voz de texto a voz prendida o disponible."], icono = "ic-aviso", tono = "aviso" })
+			end
+		end, { tipo = "secundario", icono = "ic-info" }) end })
 	-- 1.3.8: el adorno de temporada (Kit/Estilos.lua).
 	leer:Fila({ titulo = L["Adornos de temporada"],
 		texto = L["En Noche de Brujas, Fiesta de Invierno, Amor en el aire y el Fuego del Solsticio, un detalle chiquito de la fiesta en cada ventana de Alfa."],
@@ -191,6 +210,45 @@ local function grupos(ui, padre)
 	-- 1.3.6: dice «Mundo», como la página.
 	bienvenida:Fila({ titulo = L["Cómo ves Alfa"], texto = L["Sencillo: solo Hoy, Ruta, Mundo, Bolsas, Talentos y Lya a la vista, y menos avisos. Completo: todo Alfa. Lo demás sigue funcionando."],
 		control = function(fila) return K.Desplegable(fila, { opciones = M.OPCIONES_MODO(), clave = ID .. ".modo", ancho = 150 }) end })
+	-- 1.4.3 (23): «Solo lo básico» de un clic (Alfa_Nucleo/Seguro.lua), con Deshacer.
+	bienvenida:Fila({ titulo = L["Solo lo básico"], hija = true,
+		texto = L["¿Te abruma? Deja la flecha, tus misiones y tus bolsas, y Alfa se calla lo demás. Nada se borra: lo prendes cuando quieras. También con /alfa basico."],
+		control = function(fila) return K.Boton(fila, L["Dejar solo lo básico"], function()
+			local cambios = N.CambiosBasico and N.CambiosBasico() or {}
+			if #cambios == 0 then
+				K.Aviso({ titulo = L["Solo lo básico"], texto = L["Ya tienes solo lo básico: no había nada que callar."], icono = "ic-exito" })
+				return
+			end
+			K.Dialogo({ titulo = L["¿Dejar solo lo básico?"], icono = "ic-huella",
+				texto = N.Plural(#cambios, L["Callo %d cosa de más. Tendrás 10 segundos para deshacerlo, y después lo prendes cuando quieras."],
+					L["Callo %d cosas de más. Tendrás 10 segundos para deshacerlo, y después lo prendes cuando quieras."]),
+				aceptar = L["Dejar solo lo básico"], alAceptar = function() N.SoloLoBasico() end })
+		end, { tipo = "secundario", icono = "ic-huella" }) end })
+	-- 1.4.3 (8): el modo seguro (Alfa_Nucleo/Seguro.lua).
+	local botonSeguro
+	local function pintarSeguro()
+		if not botonSeguro then return end
+		botonSeguro:SetTexto((N.EnModoSeguro and N.EnModoSeguro()) and L["Devolver lo nuevo"] or L["Apagar lo nuevo"])
+	end
+	bienvenida:Fila({ titulo = L["Modo seguro"],
+		texto = format(L["Si algo nuevo de la %s te estorba (en una banda, por ejemplo), lo apago todo de un clic. Otro clic lo devuelve como estaba. También con /alfa seguro."], N.VersionBase and N.VersionBase() or ""),
+		control = function(fila)
+			botonSeguro = K.Boton(fila, L["Apagar lo nuevo"], function()
+				N.FueraDeCombate("bienvenida.seguro", function()
+					local activo = N.EnModoSeguro()
+					local n, v = N.Seguro(not activo)
+					if N.DecirSeguro then N.DecirSeguro(not activo, n, v) end
+					pintarSeguro()
+				end)
+			end, { tipo = "secundario", icono = "ic-alerta" })
+			pintarSeguro()
+			return botonSeguro
+		end })
+	local refrescarBienvenida = bienvenida.Refrescar
+	function bienvenida:Refrescar()
+		pintarSeguro()
+		refrescarBienvenida(self)
+	end
 	bienvenida:Fila({ titulo = L["Tu configuración de Alfa"],
 		texto = L["El idioma, el estilo, lo que Alfa hace sola por ti y La Jauría, con «Cambiar» en cada cosa. También con /alfa bienvenida."],
 		control = function(fila) return K.Boton(fila, L["Abrir"], function() M.Abrir("pedido", "asistente") end, { tipo = "secundario" }) end })
@@ -226,8 +284,12 @@ local function grupos(ui, padre)
 		texto = L["Guarda cómo tienes Alfa ahora con el nombre de tu personaje, para volver a ella con un clic. Útil si juegas con varios personajes."],
 		control = function(fila) return K.Boton(fila, L["Guardar"], function()
 			local n = Pf.NombreSugerido()
+			-- 1.4.3 (UX-A23): si ya había uno con ese nombre, lo dice (se puso al día, no es uno nuevo).
+			local habia = false
+			for _, x in ipairs(Pf.Lista()) do if x == n then habia = true end end
 			Pf.Guardar(n)
-			K.Aviso({ titulo = L["Perfil guardado"], texto = format(L["Tu configuración quedó guardada como «%s»."], n), icono = "ic-exito" })
+			K.Aviso({ titulo = habia and L["Perfil al día"] or L["Perfil guardado"],
+				texto = format(habia and L["Actualicé «%s» con lo que tienes ahora."] or L["Tu configuración quedó guardada como «%s»."], n), icono = "ic-exito" })
 		end, { tipo = "secundario", icono = "ic-exito" }) end })
 	perfiles:Fila({ titulo = L["Usar un perfil"],
 		texto = L["Pone los ajustes de un perfil que guardaste. Algunas cosas se ven completas al recargar."],
@@ -236,7 +298,9 @@ local function grupos(ui, padre)
 			b = K.Boton(fila, L["Elegir"], function()
 				elegir(b, function(n)
 					if Pf.Aplicar(n) then
-						K.Aviso({ titulo = format(L["Usas el perfil «%s»"], n), texto = L["Algunas cosas se ven completas al recargar."], icono = "ic-exito",
+						-- 1.4.3 (UX-A18): dice dónde quedó lo de antes.
+						local antes = n ~= L[Pf.ANTES or ""] and format(L["Lo de antes quedó como el perfil «%s»."], L[Pf.ANTES or ""]) or nil
+						K.Aviso({ titulo = format(L["Usas el perfil «%s»"], n), texto = L["Algunas cosas se ven completas al recargar."] .. (antes and ("\n" .. antes) or ""), icono = "ic-exito",
 							accion = { texto = L["Recargar ahora"], alClic = function() if ReloadUI then ReloadUI() end end } })
 					end
 				end)
@@ -261,8 +325,26 @@ local function grupos(ui, padre)
 		control = function(fila) return K.Boton(fila, L["Exportar"], function() Pf.MostrarExportar() end, { tipo = "secundario" }) end })
 	perfiles:Fila({ titulo = L["Importar ajustes"], texto = L["Pega el texto de «Exportar» para traer esa configuración. Lo de ahora queda guardado como perfil por si acaso."],
 		control = function(fila) return K.Boton(fila, L["Importar"], function() Pf.AbrirImportar() end, { tipo = "secundario" }) end })
+	-- 1.4.3 (29): los perfiles de La Jauría con su código corto.
+	perfiles:Fila({ titulo = L["Perfiles de La Jauría"],
+		texto = L["Un código corto que comparte La Jauría en Discord, como JAURIA-BANDA. Elígelo aquí, pégalo en «Importar» o escribe /alfa perfil."],
+		control = function(fila)
+			local b
+			b = K.Boton(fila, L["Elegir"], function()
+				local ops = {}
+				for _, c in ipairs(Pf.ListaCodigos()) do
+					local x = Pf.CODIGOS[c]
+					ops[#ops + 1] = { valor = c, texto = Pf.PREFIJO .. c .. " · " .. L[x.nombre], icono = "ic-manada" }
+				end
+				K.Menu(b, ops, nil, function(c) N.FueraDeCombate("bienvenida.perfil", function() Pf.UsarCodigo(c) end) end, 300)
+			end, { tipo = "secundario", icono = "ic-manada" })
+			return b
+		end })
 	perfiles:Fila({ titulo = L["Memoria de Alfa"], texto = L["Cuánta memoria usa cada parte de Alfa ahora, y suelta la que ya no ocupa. También con /alfa rendimiento."],
-		control = function(fila) return K.Boton(fila, L["Revisar"], function() Pf.Rendimiento() end, { tipo = "secundario" }) end })
+		control = function(fila) return K.Boton(fila, L["Revisar"], function()
+			Pf.Rendimiento()
+			if M.Rendimiento then M.Rendimiento.Abrir() end
+		end, { tipo = "secundario" }) end })
 	-- 1.2.9: los respaldos de cada semana (Respaldos.lua y Alfa_Nucleo/Respaldos.lua).
 	local Rs = M.Respaldos
 	local respaldos = K.GrupoAjustes(padre, { titulo = L["Respaldos"] })
@@ -274,9 +356,13 @@ local function grupos(ui, padre)
 		filasRespaldo[i] = respaldos:Fila({ titulo = "", texto = "",
 			control = function(fila) return K.Boton(fila, L["Restaurar"], function() Rs.Restaurar(fila.alfaIndice) end, { tipo = "secundario", icono = "ic-reloj" }) end })
 	end
+	-- 1.4.3 (UX-A21): sin respaldos todavía, una línea que lo explica (antes, nada).
+	local filaSinRespaldo = respaldos:Fila({ titulo = L["Aún no hay respaldos"],
+		texto = L["El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora»."] })
 	local refrescarRespaldos = respaldos.Refrescar
 	function respaldos:Refrescar()
 		local lista = Rs.Lista()
+		K.Mostrar(filaSinRespaldo, #lista == 0)
 		for i, fila in ipairs(filasRespaldo) do
 			-- El más nuevo arriba.
 			local j = #lista - i + 1
@@ -414,6 +500,24 @@ local CONTROLES = {
 		help = L["Una tecla esconde todo Alfa menos la flecha, para explorar o tomar capturas. Otra pulsación lo devuelve. También con /alfa zen."],
 		onClick = function() if M.Zen then M.Zen.Alternar(true) end end,
 		search = "zen, screenshot, hide alfa, only arrow, minimal, capturas, esconder, solo la flecha" },
+	-- 1.4.3
+	{ kind = "toggle", key = "nucleo.voz", label = L["Leer en voz alta lo importante"],
+		help = L["Los avisos importantes de Alfa (bolsas llenas, equipo roto, te atacan) los lee la voz del juego. La voz y su idioma se eligen en las opciones de accesibilidad del juego."],
+		search = "text to speech, tts, voice, read aloud, accessibility, voz, leer en voz alta, accesibilidad" },
+	{ kind = "button", label = L["Solo lo básico"], button = L["Dejar solo lo básico"], icon = "info",
+		help = L["¿Te abruma? Deja la flecha, tus misiones y tus bolsas, y Alfa se calla lo demás. Nada se borra: lo prendes cuando quieras. También con /alfa basico."],
+		onClick = function() if N.SoloLoBasico then N.SoloLoBasico() end end,
+		search = "basic, simple, overwhelmed, less, quiet, básico, sencillo, abruma, menos" },
+	{ kind = "button", label = L["Modo seguro"], button = L["Cambiar"], icon = "info",
+		help = L["Apaga de un clic todo lo nuevo de la última versión (otro clic lo devuelve). También con /alfa seguro."],
+		onClick = function()
+			N.FueraDeCombate("bienvenida.seguro", function()
+				local activo = N.EnModoSeguro()
+				local n, v = N.Seguro(not activo)
+				if N.DecirSeguro then N.DecirSeguro(not activo, n, v) end
+			end)
+		end,
+		search = "safe mode, new features, raid, turn off new, modo seguro, lo nuevo, apagar lo nuevo, banda" },
 	-- 1.3.5
 	{ kind = "toggle", key = "nucleo.ligero", label = L["Modo ligero"],
 		help = L["Para computadoras modestas: lo que Alfa revisa en segundo plano va a la mitad de velocidad, Lya se anima más despacio y los anuncios salen como tarjeta, sin animación."],

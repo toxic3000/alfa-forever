@@ -22,6 +22,7 @@ Oficios.lua
 OficiosJuntar.lua
 OficiosCrear.lua
 OficiosComprar.lua
+Conseguir.lua
 Cerrar.lua
 Recoger.lua
 CerrarTodo.lua
@@ -45,6 +46,11 @@ Foco.lua
 ObjetoMision.lua
 Senalar.lua
 Viaje.lua
+Ciudades.lua
+Montura.lua
+Escolta.lua
+EnBanco.lua
+SalirZona.lua
 IrMision.lua
 ListaAviso.lua
 AlSubir.lua
@@ -64,6 +70,7 @@ Historial.lua
 Confirmar.lua
 Planes.lua
 VistaPlanes.lua
+VistaConseguir.lua
 Rastreador.lua
 Camino.lua
 Biblioteca.lua

@@ -3,7 +3,7 @@
 --
 -- /alfa reportar (Alfa_Bienvenida/Reporte.lua) junta aquí lo que ayuda a
 -- arreglar un error y no es privado:
---   N.InformeTecnico() -> { línea, ... }
+--   N.InformeTecnico() -> { línea, ... }, índice de la línea de «Otros addons» | nil
 --     «Módulos: Bolsas, Combate, ... · apagados: Pesca»
 --     «Modo sencillo · Alfa usa 41.2 MB · 23 tareas del reloj (la que más tarda: rutas.rastreador)»
 --     «Otros addons (3): BugSack, Details, WeakAuras»
@@ -15,7 +15,7 @@
 local _, N = ...
 local L = N.Kit and N.Kit.L or N.Textos(N.EN)
 
-local type, tostring, ipairs, pcall, format, concat, sort = type, tostring, ipairs, pcall, string.format, table.concat, table.sort
+local type, tostring, tonumber, ipairs, pairs, pcall, format, concat, sort = type, tostring, tonumber, ipairs, pairs, pcall, string.format, table.concat, table.sort
 
 local function legible(x)
 	if issecretvalue and issecretvalue(x) then return nil end
@@ -98,7 +98,54 @@ function N.InformeTecnico()
 		for i = 1, math.min(#otros, 12) do muestra[i] = otros[i] end
 		out[#out + 1] = format(L["Otros addons (%d): %s"], #otros, concat(muestra, ", ") .. (#otros > 12 and ", ..." or ""))
 	end
-	return out
+	local iOtros = #otros > 0 and #out or nil
+	-- 1.4.3 (9): los ajustes que no están como vienen de fábrica, para
+	-- reproducir el error con la misma configuración (N.AjustesCambiados).
+	local cambiados, total = N.AjustesCambiados(40)
+	if total > 0 then
+		out[#out + 1] = format(L["Ajustes cambiados de fábrica (%d): %s"], total, concat(cambiados, ", ") .. (total > #cambiados and ", ..." or ""))
+	else
+		out[#out + 1] = L["Ajustes: todos como vienen de fábrica"]
+	end
+	if N.EnModoSeguro and N.EnModoSeguro() then out[#out + 1] = L["Modo seguro: prendido (/alfa seguro)"] end
+	return out, iOtros
+end
+
+-- 1.4.3 (9): los ajustes guardados que no son los de fábrica (el motor solo
+-- guarda lo que cambió), como «ruta=valor», sin lugares de ventanas, listas ni
+-- textos largos (pueden llevar nombres): solo sí/no, números y valores cortos.
+-- -> { "nav.arrow=no", ... } (hasta max), cuántos hay
+local function esLugar(ruta)
+	local r = ruta:lower()
+	return r:find("pos", 1, true) or r:find("point", 1, true) or r:find("lugar", 1, true) or r:find("%.%d+$")
+		or r:find("^perfiles") or r:find("ignored", 1, true) or r:find("nota", 1, true)
+end
+function N.AjustesCambiados(max)
+	local A = N.A
+	local db = A and A.DB and A.DB()
+	local s = type(db) == "table" and db.settings or nil
+	if type(s) ~= "table" then return {}, 0 end
+	local plano = {}
+	local function aplanar(t, prefijo, prof)
+		if prof > 6 then return end
+		for k, v in pairs(t) do
+			if type(k) == "string" then
+				local r = prefijo and (prefijo .. "." .. k) or k
+				if type(v) == "table" then
+					if #v == 0 then aplanar(v, r, prof + 1) end
+				elseif not esLugar(r) then
+					if type(v) == "boolean" then plano[#plano + 1] = r .. "=" .. (v and L["sí"] or L["no"])
+					elseif type(v) == "number" then plano[#plano + 1] = r .. "=" .. (v == math.floor(v) and tostring(v) or format("%.2f", v))
+					elseif type(v) == "string" and #v <= 16 and not v:find("[%s%-]") then plano[#plano + 1] = r .. "=" .. v end
+				end
+			end
+		end
+	end
+	aplanar(s, nil, 0)
+	sort(plano)
+	local out = {}
+	for i = 1, math.min(#plano, tonumber(max) or #plano) do out[i] = plano[i] end
+	return out, #plano
 end
 
 -- Sin tu nombre, tu reino ni el de otros jugadores.

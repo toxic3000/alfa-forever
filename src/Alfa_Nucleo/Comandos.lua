@@ -256,6 +256,7 @@ local function llenar()
 		end
 	end
 	table.sort(items, function(a, b) return a.nombre < b.nombre end)
+	ui.primero = items[1]
 	ui.rejilla:Llenar(items)
 	K.Mostrar(ui.rejilla, #items > 0)
 	if ui.vacio.Set then
@@ -266,6 +267,9 @@ local function llenar()
 	K.Escribir(ui.cuenta.Texto, N.Plural(#items, L["%d comando"], L["%d comandos"]) .. "  \194\183  " .. L["Clic en uno y queda escrito en tu chat."])
 	if v.alAcomodar then v.alAcomodar() end
 end
+
+-- (1.4.3, UX-A3: para el banco) el buscador de la ventana.
+function Co.Buscador() return ui.buscador end
 
 local function acomodar()
 	if not (v and v:IsShown() and ui.pila) then return end
@@ -282,7 +286,9 @@ local function armar()
 	v.alAcomodar = acomodar
 	local p = K.Pila(v.Cuerpo, { espacio = K.ESP.base })
 	ui.pila = p
-	ui.buscador = p:Agregar(K.Buscador(p, { ayuda = L["Busca un comando o lo que quieres hacer"], alCambiar = llenar }))
+	-- 1.4.3 (UX-A3): Enter deja escrito en tu chat el primero que salió.
+	ui.buscador = p:Agregar(K.Buscador(p, { ayuda = L["Busca un comando o lo que quieres hacer"], alCambiar = llenar,
+		alEnter = function() local c = ui.primero if c and c.nombre and ui.buscador:Texto() ~= "" then Co.Escribir(c.nombre) end end }))
 	local cuenta = CreateFrame("Frame", nil, p)
 	cuenta.Texto = K.Texto(cuenta, "pequeno", "textoTenue")
 	cuenta.Texto:SetPoint("TOPLEFT")
@@ -310,4 +316,31 @@ if A and A.RegisterCommand then
 		local q = type(resto) == "string" and resto:match("^%s*(.-)%s*$") or ""
 		Co.Abrir(q)
 	end, L["todos los comandos de Alfa en una ventana, con buscador"])
+end
+
+---------------------------------------------------------------------------
+-- 1.4.3 (85): una tecla para cada ventana de Alfa (Bindings.xml). Salen en
+-- las teclas del juego (sección Alfa) y en «Tus atajos» (/alfa teclas), sin
+-- tecla de fábrica: cada quien elige la suya. Una tecla corre su comando
+-- como si lo escribieras (un comando que no existe en tu copia no hace nada).
+---------------------------------------------------------------------------
+N.ATAJOS = {
+	{ "ALFA_COMANDOS", "comandos", "Los comandos de Alfa" },
+	{ "ALFA_FICHA", "ficha", "Tu ficha de cazador" },
+	{ "ALFA_CONFIRMAR", "confirmar", "Confirmar en el juego" },
+	{ "ALFA_ACOMODAR", "acomodar", "Acomodar la pantalla" },
+	{ "ALFA_PERDI", "perdi", "Lo que me perdí" },
+	{ "ALFA_RENDIMIENTO", "rendimiento", "Cómo va Alfa" },
+	{ "ALFA_SEGURO", "seguro", "Modo seguro (apagar o devolver lo nuevo)" },
+	{ "ALFA_REPORTAR", "reportar", "Reportar a Toxic" },
+}
+for _, x in ipairs(N.ATAJOS) do _G["BINDING_NAME_" .. x[1]] = L[x[3]] end
+
+function N.Atajo(nombre)
+	if type(nombre) ~= "string" or not Co.Existe(nombre) then return false end
+	local run = A and A.RunCommand
+	if type(run) ~= "function" then return false end
+	local ok, err = pcall(run, nombre)
+	if not ok and geterrorhandler then geterrorhandler()(err) end
+	return ok
 end

@@ -141,7 +141,53 @@ local function guardarLugar(v)
 	d.ventanas[v.alfaNombre] = { p, rp, floor(K.num(x, 0) + 0.5), floor(K.num(y, 0) + 0.5) }
 end
 
+-- 1.4.3 (81): cada ventana con nombre recuerda su tamaño (Ctrl + rueda del
+-- ratón sobre su cabecera, de 70 % a 150 %; Ctrl + clic derecho la regresa a
+-- 100 %). Se guarda en AlfaNucleoDB.kit.escalas[nombre] y no mueve la
+-- ventana: su centro se queda donde estaba.
+local ESCALA_MIN, ESCALA_MAX, ESCALA_PASO = 0.7, 1.5, 0.05
+K.ESCALA_VENTANA = { ESCALA_MIN, ESCALA_MAX, ESCALA_PASO }
+function K.EscalaVentana(nombre)
+	local e = type(nombre) == "string" and type(datos().escalas) == "table" and tonumber(datos().escalas[nombre]) or nil
+	if not e then return 1 end
+	return max(ESCALA_MIN, min(ESCALA_MAX, e))
+end
+function K.PonerEscalaVentana(v, e)
+	if type(v) ~= "table" or not v.SetScale then return false end
+	e = max(ESCALA_MIN, min(ESCALA_MAX, floor((tonumber(e) or 1) / ESCALA_PASO + 0.5) * ESCALA_PASO))
+	local cx, cy = v:GetCenter()
+	local s0 = v:GetEffectiveScale()
+	v:SetScale(e)
+	if cx and cy and s0 then
+		local s1 = v:GetEffectiveScale()
+		if s1 and s1 > 0 then
+			v:ClearAllPoints()
+			v:SetPoint("CENTER", UIParent, "BOTTOMLEFT", floor(cx * s0 / s1 + 0.5), floor(cy * s0 / s1 + 0.5))
+		end
+	end
+	if v.alfaNombre then
+		local d = datos()
+		d.escalas = type(d.escalas) == "table" and d.escalas or {}
+		d.escalas[v.alfaNombre] = (math.abs(e - 1) > 0.001) and e or nil
+		if v.GetPoint then
+			local p, _, rp, x, y = v:GetPoint(1)
+			if p then
+				d.ventanas = type(d.ventanas) == "table" and d.ventanas or {}
+				d.ventanas[v.alfaNombre] = { p, rp, floor(K.num(x, 0) + 0.5), floor(K.num(y, 0) + 0.5) }
+			end
+		end
+	end
+	if v.Reacomodar then v:Reacomodar() end
+	return e
+end
+-- Todas a 100 % (/alfa escala).
+function K.EscalasDeFabrica()
+	datos().escalas = nil
+	for _, v in ipairs(K.VENTANAS or {}) do if v.SetScale then v:SetScale(1) end end
+end
+
 local function ponerEnSuLugar(v)
+	if v.alfaNombre and v.SetScale then v:SetScale(K.EscalaVentana(v.alfaNombre)) end
 	v:ClearAllPoints()
 	local d = v.alfaNombre and datos().ventanas
 	local l = type(d) == "table" and d[v.alfaNombre]
@@ -189,6 +235,17 @@ function K.Ventana(opts)
 	c:RegisterForDrag("LeftButton")
 	c:SetScript("OnDragStart", function() if not (A and A.DragLocked and A.DragLocked()) then v:StartMoving() end end)
 	c:SetScript("OnDragStop", function() v:StopMovingOrSizing() guardarLugar(v) end)
+	-- 1.4.3 (81): Ctrl + rueda cambia su tamaño; Ctrl + clic derecho, a 100 %.
+	-- (la cabecera ya toma el ratón: es parte de la ventana que se ve)
+	if opts.nombre and opts.escala ~= false then
+		c:SetScript("OnMouseWheel", function(_, delta)
+			if not (IsControlKeyDown and IsControlKeyDown()) then return end
+			K.PonerEscalaVentana(v, (tonumber(v:GetScale()) or 1) + (delta > 0 and ESCALA_PASO or -ESCALA_PASO))
+		end)
+		c:SetScript("OnMouseUp", function(_, boton)
+			if boton == "RightButton" and IsControlKeyDown and IsControlKeyDown() then K.PonerEscalaVentana(v, 1) end
+		end)
+	end
 	c.Icono = K.Icono(c, opts.icono or "ic-lobo", 20, "acento")
 	c.Icono:SetPoint("LEFT", c, "LEFT", MARGEN, 0)
 	c.Titulo = K.Texto(c, "subtitulo", "texto")
@@ -968,6 +1025,32 @@ local function recordarGrupo(o, a)
 	grupos[c] = { t = GetTime(), lista = o.alfaGrupo and o.alfaGrupo.lista or { o }, a = a, turno = a and a.turno }
 end
 
+-- 1.4.3 (24): «¿Qué es esto?» la primera vez de cada módulo (por cuenta, en
+-- AlfaNucleoDB: kit.avisosConocidos). La firma del aviso dice su página; sin
+-- la ayuda de Lya (Alfa_Lya apagado) o en plena pelea, no sale y no cuenta.
+-- o.queEs = false lo evita (un aviso que ya trae su explicación).
+local PAGINA_DE_FIRMA = { ruta = "rutas", hoy = "inicio", talentos = "builds", alfa = "bienvenida", errores = "bienvenida" }
+K.PAGINA_DE_FIRMA = PAGINA_DE_FIRMA
+function K.QueEsAviso(o)
+	if type(o) ~= "table" or o.queEs == false or o.alfaGrupo then return nil end
+	local firma = o.alfaFirma
+	if type(firma) ~= "string" or firma == "" then return nil end
+	if InCombatLockdown and InCombatLockdown() then return nil end
+	-- (el banco lo prueba solo con BANCO_QUEES: las escenas viejas cuentan los botones de sus avisos)
+	if rawget(_G, "FIRE_EVENT") ~= nil and rawget(_G, "BANCO_QUEES") ~= true then return nil end
+	local Lya = rawget(_G, "AlfaLya")
+	if not (type(Lya) == "table" and type(Lya.Guia) == "function") then return nil end
+	local d = datos()
+	d.avisosConocidos = type(d.avisosConocidos) == "table" and d.avisosConocidos or {}
+	if d.avisosConocidos[firma] then return nil end
+	d.avisosConocidos[firma] = true
+	local pagina = PAGINA_DE_FIRMA[firma] or firma
+	return { texto = L["¿Qué es esto?"], alClic = function()
+		local G = rawget(_G, "AlfaLya")
+		if type(G) == "table" and type(G.Guia) == "function" then pcall(G.Guia, nil, pagina) end
+	end }
+end
+
 function K.Aviso(o)
 	o = o or {}
 	-- 1.2.9: con Alfa sencillo (Modo.lua) no salen los avisos de detalle
@@ -1150,6 +1233,12 @@ function K.Aviso(o)
 			if type(b) == "table" and type(b.texto) == "string" then botones[#botones + 1] = b end
 		end
 	end
+	-- 1.4.3 (24): la primera vez que sale un aviso de un módulo, «¿Qué es
+	-- esto?» abre la ayuda de Lya en su página (si cabe un botón más).
+	if #botones < 2 and not pedido and not seguro and K.QueEsAviso then
+		local qe = K.QueEsAviso(o)
+		if qe then botones[#botones + 1] = qe end
+	end
 	a.alfaAccion = botones[1] and { texto = botones[1].texto, alClic = botones[1].alClic or botones[1].fn, seguro = botones[1].seguro } or nil
 	if botones[1] then
 		local by = y + ESP.m - 2
@@ -1218,6 +1307,7 @@ function K.Aviso(o)
 	end
 	if N.Visto then N.Visto(textoDe(o), "aviso") end
 	recordarGrupo(o, a)
+	o.alfaPrioridad = prio -- 1.4.3: para quien escucha ALFA_AVISO (la voz, Voz.lua)
 	if A and A.Fire then pcall(A.Fire, "ALFA_AVISO", o) end
 	local function vencer()
 		if not a.alfaVivo or a.alfaTurno ~= turno then return end

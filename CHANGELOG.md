@@ -1,5 +1,199 @@
 # Cambios de Alfa
 
+## 1.4.3 — Tu plan para conseguirlo (28/11/2026)
+
+Comprar casillas del banco otra vez sin quitar Alfa, el mapa y la brújula de las mazmorras, planes a tu medida («quiero 40 lingotes»: dónde, cuántos y cómo), 150 mejoras más y Alfa más ligero para que la manada cace firme.
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- **Comprar casillas del banco, otra vez sin problemas:** al pedir comprar, el banco del juego queda al frente y nada de Alfa le tapa sus pestañas ni su botón (antes la ventana de banco de Alfa se quedaba encima). Nuevo botón **«Banco del juego»** (o `/alfa banco juego`): tu siguiente visita sale con el banco del juego sin que Alfa lo toque. Si aun así el juego no te deja comprar, Alfa se da cuenta y te dice qué hacer. Al comprar: «¡Casilla comprada!».
+- **Las ventanas del juego, libres:** la placa «Tomar todo» del buzón ya no tapa sus pestañas, la barra de Alfa en la subasta nunca se pone sobre una pestaña aunque se llame distinto, el botón «Reponer» ya no vive dentro de la ventana del comerciante, el selector de color de Curación se abre de la forma segura y el globo de Lya se aparta del buzón, la subasta, el comerciante y el banco.
+- La subasta ya no pide tus subastas justo cuando publicas o cancelas (eso podía comerse tu siguiente publicación).
+- «Lo que te tumbó» ya no se corta con nombres largos; si el juego no marca el golpe final, te dice «Lo último que te pegó».
+- Revivir no ofrece su botón a quien ya soltó su espíritu.
+- Seguir a un compañero dentro de una mazmorra y la velocidad de carrera en combate ya no dejan errores del juego.
+- «Necesitas agua» volvía a no salirle a nadie: arreglado. Varios lugares que no sabían tu clase, también.
+- Lecturas de números «secretos» del juego que podían dar error en mazmorras: arregladas en Comercio, Mundo y Rutas.
+- En ruso, la pesca decía «lugar» en vez de la tecla Espacio. Unos textos en alemán de Lya, Combate y Monturas ya no se cortan.
+
+*El mapa y la brújula de la mazmorra*
+- **Mapa de la mazmorra, como un mapa de aventura:** los jefes en su lugar del plano (los marca el propio juego), numerados en su orden; el siguiente resalta, los que cayeron se apagan con su palomita y el jefe final va más grande. Entre ellos, el camino punteado por el que hay que ir.
+- **«Estás por aquí»:** dentro de las mazmorras el juego no le dice a ningún addon tu posición exacta. Alfa no la inventa: te marca la sala en la que estás (la aprende sola al pelear con cada jefe) o el tramo entre el último jefe que cayó y el siguiente. Si el juego sí da tu posición, sale tu flecha.
+- **La brújula:** una placa chica con el siguiente jefe, cuántos van, la sala en la que estás y hacia dónde queda («al noreste»). Con tu posición, su flecha gira contigo y apunta de verdad al jefe. Un clic abre el mapa; se mueve con «Acomodar» y en combate no toma clics.
+- **Tu tecla del mapa (M) dentro de una mazmorra abre el mapa de Alfa;** Alt+M abre el del juego. Afuera, todo como siempre. Las dos cosas se apagan en Ajustes > Mazmorras.
+
+*Tu plan para conseguirlo*
+- **«Un plan para conseguir…»** (primera opción de «Hacer oro», en «Mi propio plan» y con `/alfa conseguir`): escribe «40 lingotes de cobre», «20 tela de seda» o «100 de oro» y Alfa arma los pasos. Descuenta lo que ya tienes en bolsas, banco y otros personajes; te dice **dónde** juntar cada cosa según la zona en la que estás (la más cercana, la recomendada y la de más nodos, cada una con «Llévame», y se pone al día al cambiar de zona); compara comprarlo en la subasta con juntarlo, y te dice cuántas veces fundir o fabricar y dónde.
+- **«100 de oro»:** las formas que más oro por hora te dejan, la mejor primero; nada que te lleve más de 8 horas.
+- Recolección: «Vuelta de mi nivel», una ruta en círculo por lo que todavía te da puntos, con el tiempo de cada vuelta. Alfa mide cuánto tarda en volver cada nodo en lugar de suponer 8 minutos.
+- Pesca: aviso del concurso de Tuercespina 15 minutos antes, y Alfa aprende de lo que pescas qué peces salen a cada hora.
+- Pesca y Recolección descansan si tu personaje no tiene el oficio (los tesoros se siguen viendo).
+
+*Tus misiones y la flecha*
+- Aviso de misión de escolta o con tiempo antes de aceptarla.
+- Soltar misiones grises desde su menú, siempre con confirmación.
+- «Ya lo tienes en el banco»: cuando una misión pide algo que guardas en tu banco o en el de otro personaje.
+- «¿Qué recompensa me conviene?»: la mejor para tu clase comparada con lo que traes puesto, y la que más vale al venderla.
+- La flecha a pie o en montura (Ajustes > Ruta, o clic derecho en la flecha).
+- Tiempo estimado hasta el muelle en la tarjeta de viaje.
+- Antes de irte: si te quedan misiones por entregar en la zona, Alfa te avisa al tomar un vuelo, la piedra o un transporte.
+- Cadenas: cuántas misiones te faltan y qué te dan al final.
+- «Llévame a…» por ciudad: banco, subasta, tus maestros, buzón y posada.
+- La ruta con todas las misiones de la zona, ahora también con su tecla y desde la flecha.
+
+*Combate, curación y mazmorras*
+- Resumen al terminar la mazmorra: tus caídas, los intentos por jefe y quién hizo más daño, curación e interrupciones; y el historial de cada mazmorra (veces, mejor tiempo, botín).
+- Antes de cada jefe, fuera de combate, Lya te da el consejo de tu papel; si tanqueas o diriges, botones de Calavera y Cruz.
+- Avisos: curandero con poco maná, buffo que le falta a alguien (nunca en combate) y «¡Va por tu curandero!» para el tanque.
+- Tu pelea comparada con tu mejor contra el mismo jefe.
+- «Listo para entrar» con los consumibles recomendados para tu clase y esa mazmorra (`/alfa mazmorras listo`).
+
+*Comercio, bolsas y oficios*
+- Bolsas por uso: para misión, para oficio, para equipar, para usar y para vender.
+- Busca en el banco de todos tus personajes (`/alfa banco <texto>`).
+- «Vender y reparar» con un clic y su resumen, cuando lo automático está apagado.
+- La lista de compras de tu oficio se arma sola hasta el siguiente tramo («¡Tramo listo!»).
+- Aviso cuando una receta que buscas sale en la subasta o con un comerciante.
+- La tendencia del precio en la subasta: «Va subiendo», «Va bajando» o «Estable».
+- Qué mandarle a cada personaje según sus recetas (el envío siempre es tu clic).
+- «Comprar» de Siempre a la mano compra paquetes enteros, nunca de más, con un tope de oro por visita.
+- El oro por hora de tu sesión, en Hoy.
+
+*Tu gente y La Jauría*
+- Citas que se repiten cada semana y «Recuérdamela» en la cita de otro lobo.
+- Buscar grupo con papel y nivel; «¿Quién me hace esto?» a quien tiene la receta (`/alfa encargo`).
+- Hazañas de la manada, mentor («Busco mentor» / «Quiero ser mentor»), ignorados compartidos (opcional, solo nombres).
+- «Con quién cazaste» con tu nota y estrellas; aniversarios; «Lo que pasó en la semana» (`/alfa semana`).
+- Aviso suave si un compañero se queda atrás o cae lejos, con «Llévame».
+- Lo social descansa en bandas y peleas grandes.
+
+*Lya y Hoy*
+- Lya no repite el mismo dato en la semana, muestra su ánimo, te avisa del descanso y te lleva a la posada, comenta tu ficha y te cuenta lo esencial en un minuto si vas empezando.
+- 24 logros propios de Alfa (`/alfa logros`), ajustes sugeridos al llegar a los niveles 10, 20, 40 y 60, y «Cuánto habla Lya» con tres niveles.
+- Hoy: tu montura (niveles y oro que faltan), «Tu plan de 30 minutos» y lo nuevo elegido para tu clase y tus oficios.
+- «Copiar para Discord»: tu historia en texto para compartirla.
+
+*Más cómodo (50 mejoras de experiencia)*
+- Alfa trabaja menos mientras sigues una guía: cada paso se prepara una sola vez y lo comparten la ventana, el rastreador, la flecha y los botones (unas 60 % menos vueltas de trabajo y el juego más ligero).
+- La ventana de Alfa abre en la página y la pestaña donde te quedaste, también tras /reload; la ficha recuerda qué mirabas y la ventana de oficios abre en tu último oficio.
+- Las búsquedas sin resultado ofrecen «Borrar la búsqueda» o «Quitar filtros»; Enter abre lo primero que encontró (guías, marcadores, ayuda de Lya, comandos).
+- Más botones donde hacen falta: «Llévame a la posada», «Llévame al banco», «Llévame al buzón», «Abrir mis bolsas», «¿Dónde la compro?», «Ver en Combate», «Ver la mazmorra».
+- Deshacer al quitar recetas de la cocina o al volver a escuchar a un lobo; «Olvidar a todos» pregunta antes y guarda a quien tiene tu nota o estrellas.
+- «Con quién cazaste» y «Lobos con Alfa» con buscador, orden y filtro de conectados; tus marcadores con su distancia y dirección.
+- Cada botón dice lo que hizo (Curación, respaldos, perfiles, «Tomar foto» en combate); usar un perfil guarda antes una copia de lo que tenías.
+- Los textos cortados se leen completos al pasar el ratón; las pantallas vacías explican qué hacer.
+- `/alfa ayuda <texto>` abre la ayuda ya buscando, y `/alfa lya` con una palabra mal escrita ya no esconde a Lya.
+
+*Ajustes y comodidad*
+- `/alfa seguro`: apaga de un clic lo nuevo de esta versión (y lo devuelve).
+- «Solo lo básico», códigos cortos de perfiles de La Jauría (`/alfa perfil`) y «Deshacer» durante 10 s tras cambiar un ajuste.
+- «Cómo va Alfa» (`/alfa rendimiento`): un semáforo por módulo con «Apagar».
+- Cada ajuste dice en qué versión llegó; el buscador encuentra comandos y teclas; 8 teclas nuevas; Ctrl + rueda sobre la cabecera cambia el tamaño de cada ventana; leer en voz alta lo importante (opcional).
+- Alfa entra más rápido y guarda menos (el historial de precios ocupa 22 % menos y lo viejo se limpia solo).
+- `/alfa confirmar` con lo nuevo que solo se puede probar en el juego.
+- El reporte del Lobo Malo lleva tus ajustes cambiados, para arreglar más rápido.
+
+*Alfa limpio y en regla*
+- La Enciclopedia ya no usa datos de webs para el Legado: lo que pide cada premio lo dice el juego.
+- Revisiones nuevas en cada versión: nombres de otros addons y sitios de datos, archivos de terceros con su licencia intacta, funciones del juego que solo se usan con tu clic, y las pantallas en los 10 idiomas. Créditos y licencias también en GitHub.
+- El manual trae un índice «Si quieres… ve a…».
+
+**English**
+
+*Fixes for what you saw in the game*
+- **Buying bank slots works again:** when you ask to buy, the game's bank comes to the front and nothing from Alfa covers its tabs or its button (Alfa's bank window used to stay on top). New **«Game bank»** button (or `/alfa banco juego`): your next visit shows the game's bank untouched by Alfa. If the game still won't let you buy, Alfa notices and tells you what to do. After buying: «Slot bought!».
+- **The game's windows, free:** the mailbox «Take all» plate no longer covers its tabs, Alfa's auction bar never sits on a tab even if it has another name, the «Restock» button no longer lives inside the merchant window, Healing's color picker opens the safe way, and Lya's bubble moves away from the mailbox, auction house, merchant and bank.
+- The auction house no longer asks for your auctions right when you post or cancel (that could swallow your next post).
+- «What took you down» no longer gets cut with long names; if the game doesn't mark the killing blow, it says «The last thing that hit you».
+- Revive no longer offers its button to someone who already released.
+- Following a packmate inside a dungeon and your run speed in combat no longer cause game errors.
+- «You need water» was showing to no one again: fixed. Several places that didn't know your class, too.
+- Readings of the game's «secret» numbers that could error in dungeons: fixed in Trade, World and Routes.
+- In Russian, fishing said «place» instead of the Space key. A few German texts in Lya, Combat and Mounts no longer get cut off.
+
+*The dungeon map and compass*
+- **The dungeon map, like an adventure map:** the bosses in their spot on the map (marked by the game itself), numbered in order; the next one stands out, the fallen ones dim with a check mark and the final boss is bigger. Between them, the dotted path to follow.
+- **«You're around here»:** inside dungeons the game doesn't tell any addon your exact position. Alfa doesn't make one up: it marks the room you're in (learned on its own as you fight each boss) or the stretch between the last fallen boss and the next. If the game does give your position, your arrow shows.
+- **The compass:** a small plate with the next boss, how many are down, the room you're in and which way it is («to the northeast»). With your position, its arrow turns with you and really points at the boss. A click opens the map; move it with «Arrange»; it takes no clicks in combat.
+- **Your map key (M) inside a dungeon opens Alfa's map;** Alt+M opens the game's. Outside, everything as always. Both can be turned off in Settings > Dungeons.
+
+*Your plan to get it*
+- **«A plan to get…»** (first option in «Make gold», in «My own plan» and with `/alfa conseguir`): type «40 copper bars», «20 silk cloth» or «100 gold» and Alfa builds the steps. It subtracts what you already have in bags, bank and other characters; tells you **where** to gather each thing based on the zone you're in (nearest, recommended and the one with most nodes, each with «Take me», refreshed when you change zone); compares buying it at the auction house with gathering it, and tells you how many times to smelt or craft and where.
+- **«100 gold»:** the ways that earn you the most gold per hour, best first; nothing that would take you over 8 hours.
+- Gathering: «Lap for my level», a loop through what still gives you points, with the time per lap. Alfa measures how long each node takes to come back instead of assuming 8 minutes.
+- Fishing: Stranglethorn contest alert 15 minutes before, and Alfa learns from your catches which fish bite at each hour.
+- Fishing and Gathering rest if your character doesn't have the profession (treasures still show).
+
+*Your quests and the arrow*
+- Warning for escort or timed quests before you accept them.
+- Drop gray quests from their menu, always with confirmation.
+- «You already have it in the bank»: when a quest asks for something you keep in your bank or another character's.
+- «Which reward suits me?»: the best for your class compared with what you wear, and the one worth most when sold.
+- The arrow on foot or mounted (Settings > Route, or right-click the arrow).
+- Estimated time to the dock on the travel card.
+- Before you leave: if you still have quests to turn in here, Alfa warns you when you take a flight, the hearthstone or a transport.
+- Chains: how many quests are left and what you get at the end.
+- «Take me to…» by city: bank, auction house, your trainers, mailbox and inn.
+- The route with every quest in the zone, now also with its key and from the arrow.
+
+*Combat, healing and dungeons*
+- Summary when the dungeon ends: your deaths, attempts per boss and who did the most damage, healing and interrupts; and each dungeon's history (runs, best time, loot).
+- Before each boss, out of combat, Lya gives you the tip for your role; if you tank or lead, Skull and Cross buttons.
+- Alerts: healer low on mana, a buff someone is missing (never in combat) and «It's going for your healer!» for the tank.
+- Your fight compared with your best against the same boss.
+- «Ready to go in» with the consumables recommended for your class and that dungeon (`/alfa mazmorras listo`).
+
+*Trade, bags and professions*
+- Bags by use: for quests, for professions, to equip, to use and to sell.
+- Search the bank of all your characters (`/alfa banco <text>`).
+- «Sell and repair» in one click with its summary, when the automatic one is off.
+- Your profession's shopping list builds itself up to the next tier («Tier ready!»).
+- Alert when a recipe you're looking for shows up at the auction house or a vendor.
+- The auction price trend: «Going up», «Going down» or «Steady».
+- What to send each character based on their recipes (sending is always your click).
+- Always at hand's «Buy» buys whole packs, never too many, with a gold cap per visit.
+- Your session's gold per hour, in Today.
+
+*Your people and La Jauría*
+- Weekly repeating meetups and «Remind me» on another wolf's meetup.
+- Looking for group with role and level; «Who can make this for me?» to whoever has the recipe (`/alfa encargo`).
+- Pack feats, mentor («Looking for a mentor» / «I want to mentor»), shared ignore list (optional, names only).
+- «Who you hunted with» with your note and stars; anniversaries; «What happened this week» (`/alfa semana`).
+- A gentle alert if a groupmate falls behind or dies far away, with «Take me».
+- Social features rest in raids and big fights.
+
+*Lya and Today*
+- Lya doesn't repeat the same fact within a week, shows her mood, tells you about rested time and takes you to the inn, comments on your character sheet and tells you the essentials in a minute if you're just starting.
+- 24 Alfa achievements of its own (`/alfa logros`), suggested settings at levels 10, 20, 40 and 60, and «How much Lya talks» with three levels.
+- Today: your mount (levels and gold left), «Your 30-minute plan» and what's new picked for your class and professions.
+- «Copy for Discord»: your story as text to share.
+
+*More comfortable (50 experience improvements)*
+- Alfa does less work while you follow a guide: each step is prepared once and shared by the window, the tracker, the arrow and the buttons (about 60 % fewer rebuilds and a lighter game).
+- Alfa's window opens on the page and tab where you left off, also after /reload; the character sheet remembers what you were viewing and the professions window opens on your last profession.
+- Searches with no results offer «Clear search» or «Remove filters»; Enter opens the first match (guides, markers, Lya's help, commands).
+- More buttons where they're needed: «Take me to the inn», «Take me to the bank», «Take me to the mailbox», «Open my bags», «Where do I buy it?», «See in Combat», «See the dungeon».
+- Undo when removing cooking recipes or unmuting a wolf; «Forget everyone» asks first and keeps anyone with your note or stars.
+- «Who you hunted with» and «Wolves with Alfa» with search, sorting and an online filter; your markers with distance and direction.
+- Every button says what it did (Healing, backups, profiles, «Take photo» in combat); using a profile saves a copy of what you had first.
+- Cut-off texts can be read in full on hover; empty screens explain what to do.
+- `/alfa ayuda <text>` opens help already searching, and `/alfa lya` with a typo no longer hides Lya.
+
+*Settings and comfort*
+- `/alfa seguro`: turns off this version's new things in one click (and brings them back).
+- «Just the basics», short La Jauría profile codes (`/alfa perfil`) and «Undo» for 10 s after changing a setting.
+- «How Alfa is doing» (`/alfa rendimiento`): a traffic light per module with «Turn off».
+- Each setting says which version it arrived in; search finds commands and keys; 8 new keys; Ctrl + wheel on the header resizes each window; read important alerts aloud (optional).
+- Alfa loads faster and saves less (price history takes 22 % less and old data cleans itself).
+- `/alfa confirmar` with the new things that can only be tested in game.
+- The Big Bad Wolf report includes your changed settings, to fix things faster.
+
+*Alfa clean and by the rules*
+- The Encyclopedia no longer uses website data for the Legacy: what each reward needs comes from the game.
+- New checks every version: other addons' names and data sites, third-party files with their license intact, game functions only used with your click, and screens in all 10 languages. Credits and licenses on GitHub too.
+- The manual has an «If you want… go to…» index.
+
 ## 1.4.2 — Tu ficha de cazador (27/11/2026)
 
 Tu personaje en 3D con todo de un vistazo para presumirlo, la manada de tu cuenta junta, los objetos de misión señalados, el mapa limpio de un clic, 40 mejoras más y la portada de Hoy que ya no deja nada fuera de su recuadro.

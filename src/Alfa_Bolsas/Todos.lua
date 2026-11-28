@@ -6,7 +6,10 @@
 -- tres filtros: tipo (las categorías de la ventana), calidad y personaje.
 -- Solo lee lo guardado: el personaje actual, al día; los demás, su última foto.
 -- Ajuste bolsas.buscarTodos (de fábrica, encendido).
---   Bt.Buscar(texto, { tipo, calidad, clave }) -> { { id, link, q, total, partes = { { clave, r, bolsas, banco, equipo } } }, ... }, cuantos
+-- 1.4.3 (53): y dónde (opts.donde: "bolsas" | "banco" | "equipo"; nil, todo):
+-- el banco de todos tus personajes, buscable desde cualquiera (la página y
+-- /alfa banco <texto>).
+--   Bt.Buscar(texto, { tipo, calidad, clave, donde }) -> { { id, link, q, total, partes = { { clave, r, bolsas, banco, equipo } } }, ... }, cuantos
 --   Bt.Texto(x) -> "Lobato: 7 en bolsas · Alt: 5 en banco"
 
 local ADDON, M = ...
@@ -78,11 +81,12 @@ function Bt.Buscar(texto, opts)
 	opts = opts or {}
 	local filtro = O.Compilar(texto)
 	local res, porId, cache = {}, {}, {}
-	if not filtro and opts.tipo == nil and opts.calidad == nil and opts.clave == nil then return res, 0 end
+	if not filtro and opts.tipo == nil and opts.calidad == nil and opts.clave == nil and opts.donde == nil then return res, 0 end
+	local donde = opts.donde
 	for _, p in ipairs(D.Lista()) do
 		if opts.clave == nil or opts.clave == p.clave then
 			for _, grupo in ipairs({ { p.r.bolsas, "bolsas" }, { p.r.banco, "banco" } }) do
-				if type(grupo[1]) == "table" then
+				if type(grupo[1]) == "table" and (donde == nil or donde == grupo[2]) then
 					for _, t in pairs(grupo[1]) do
 						if type(t) == "table" then
 							for s = 1, tonumber(t.n) or 0 do
@@ -95,7 +99,7 @@ function Bt.Buscar(texto, opts)
 					end
 				end
 			end
-			if type(p.r.equipo) == "table" then
+			if type(p.r.equipo) == "table" and (donde == nil or donde == "equipo") then
 				for _, rec in pairs(p.r.equipo) do
 					if type(rec) == "table" and type(rec.i) == "number" and pasa(rec, filtro, opts, cache) then
 						sumar(res, porId, p, { i = rec.i, l = rec.l, q = rec.q, c = 1 }, "equipo")

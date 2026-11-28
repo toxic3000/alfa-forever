@@ -470,3 +470,31 @@ N.Modulo({
 	controles = CONTROLES,
 	construir = construir,
 })
+
+-- 1.4.3: antes de tomarla, antes de irte y por el camino (Escolta, EnBanco,
+-- SalirZona, Cadena, Montura), en Ajustes > Misiones > Misiones.
+do
+	local LM = A.L or {}
+	local ok, err = A.RegisterOptions({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+		section = L["Antes de tomarla y antes de irte"], controls = {
+			{ kind = "toggle", key = M.ID .. ".avisoEscolta", label = L["Avisar de misiones de escolta o con tiempo"],
+				help = L["Al abrir una misión para aceptarla: si hay que acompañar a alguien o tiene reloj, te lo digo antes de que la tomes."],
+				search = "escort, timed quest, timer, escolta, tiempo, reloj" },
+			{ kind = "toggle", key = M.ID .. ".avisoBanco", label = L["Avisar si ya tienes lo que pide"],
+				help = L["Si una misión pide algo que ya guardaste en tu banco o tiene otro de tus personajes, te lo digo; y al abrir el banco, qué sacar."],
+				search = "bank, quest item, alt, banco, objeto, otro personaje" },
+			{ kind = "toggle", key = M.ID .. ".avisoSalir", label = L["Avisar antes de irte con misiones por entregar"],
+				help = L["Al volar, usar tu piedra o tomar un barco, si dejas aquí misiones listas para entregar."],
+				search = "leave zone, turn in, ready quests, hearthstone, flight, salir, entregar" },
+			{ kind = "toggle", key = M.ID .. ".cadenaFalta", label = L["Decir cuánto falta de cada cadena"],
+				help = L["Al entregar una misión de una cadena: cuántas te faltan para terminarla y qué da al final."],
+				search = "quest chain, remaining, final reward, cadena, faltan" },
+			{ kind = "dropdown", key = M.ID .. ".montura", label = L["El camino de la flecha"],
+				help = L["En montura, la flecha prefiere cabalgar a esperar un barco o un vuelo que apenas ahorra. Los tiempos que ves son los de verdad."],
+				choices = function()
+					return { { value = "auto", label = L["Según vaya (a pie o montado)"] }, { value = "pie", label = L["Siempre a pie"] },
+						{ value = "montura", label = L["Siempre en montura"] } }
+				end, search = "mount, on foot, route, path, montura, a pie, camino" },
+		} })
+	if not ok and geterrorhandler then geterrorhandler()(err) end
+end

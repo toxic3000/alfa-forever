@@ -235,8 +235,31 @@ local function alAbrirBotin()
 	limpiar()
 end
 
-AlfaNucleo.DeUnidad("UNIT_SPELLCAST_SENT", "player", alEnviar)
-AlfaNucleo.DeUnidad("UNIT_SPELLCAST_SUCCEEDED", "player", alTerminar)
-AlfaNucleo.DeUnidad("UNIT_SPELLCAST_FAILED", "player", alFallar)
-AlfaNucleo.DeUnidad("UNIT_SPELLCAST_INTERRUPTED", "player", alFallar)
+-- 1.4.3 (plan 19): sin oficio de recolección (R.Dormido) no se escucha nada:
+-- los marcos de cada lanzamiento se sueltan y el botín también; al aprender
+-- uno, vuelven.
+local UNIDAD = {
+	{ "UNIT_SPELLCAST_SENT", alEnviar }, { "UNIT_SPELLCAST_SUCCEEDED", alTerminar },
+	{ "UNIT_SPELLCAST_FAILED", alFallar }, { "UNIT_SPELLCAST_INTERRUPTED", alFallar },
+}
+local marcos = {}
+for i, x in ipairs(UNIDAD) do marcos[i] = AlfaNucleo.DeUnidad(x[1], "player", x[2]) end
 A.RegisterEvent("LOOT_OPENED", alAbrirBotin)
+local escuchando = true
+local function escuchar(si)
+	if si == escuchando then return end
+	escuchando = si
+	for i, f in ipairs(marcos) do
+		if f then
+			if si then
+				if not (f.RegisterUnitEvent and pcall(f.RegisterUnitEvent, f, UNIDAD[i][1], "player")) then pcall(f.RegisterEvent, f, UNIDAD[i][1]) end
+			else
+				f:UnregisterAllEvents()
+			end
+		end
+	end
+	if si then A.RegisterEvent("LOOT_OPENED", alAbrirBotin) elseif A.UnregisterEvent then A.UnregisterEvent("LOOT_OPENED", alAbrirBotin) end
+	limpiar()
+end
+R.AlCambiar(function(que) if que == "sueno" then escuchar(not R.Dormido()) end end)
+M.DeteccionEscucha = function() return escuchando end -- para las pruebas

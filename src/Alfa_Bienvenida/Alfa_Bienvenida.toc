@@ -17,6 +17,7 @@ Pasos.lua
 Asistente.lua
 Reporte.lua
 Perfiles.lua
+Rendimiento.lua
 Respaldos.lua
 Diagnostico.lua
 Recorrido.lua

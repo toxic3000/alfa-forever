@@ -21,6 +21,7 @@ local N, A, L = M.N, M.A, M.L
 
 local type, pairs, ipairs, tonumber, next = type, pairs, ipairs, tonumber, next
 local floor = math.floor
+local format = string.format
 
 local D = {}
 M.Datos = D
@@ -132,7 +133,8 @@ end
 local function esElMismo(r, otra)
 	local yo = type(otra) == "table" and otra or {}
 	if type(otra) ~= "table" then
-		local _, clase = UnitClass and UnitClass("player")
+		local _, clase
+		if UnitClass then _, clase = UnitClass("player") end
 		yo.clase = M.Texto(clase)
 		yo.faccion = M.Texto(UnitFactionGroup and UnitFactionGroup("player"))
 	end
@@ -716,4 +718,96 @@ if A.Hooks and A.Hooks.ItemLines then
 		local r, g, b = M.Color("textDim", 0.75, 0.78, 0.85)
 		tooltip:AddLine(texto, r, g, b, true)
 	end)
+end
+
+---------------------------------------------------------------------------
+-- 1.4.3 (13): poda de los personajes que ya no entran. Los que no entran hace
+-- más de D.DIAS_OLVIDO días se olvidan (como «Olvidar» en la página, también
+-- lo que Comercio sabe de ellos); y si aun así pasan de D.TOPE_PERSONAJES, los
+-- que llevan más tiempo sin entrar. Nunca el personaje actual. Una vez por
+-- sesión, un rato después de entrar.
+--   D.Podar([ahora]) -> cuántos se olvidaron
+---------------------------------------------------------------------------
+
+D.DIAS_OLVIDO = 365
+D.TOPE_PERSONAJES = 60
+
+function D.Podar(ahora)
+	ahora = tonumber(ahora) or (time and time()) or 0
+	local actual = D.Clave()
+	local p = D.Raiz().personajes
+	local quitar, quedan = {}, {}
+	for k, r in pairs(p) do
+		if type(k) == "string" and k ~= actual then
+			local visto = type(r) == "table" and tonumber(r.visto) or 0
+			if visto > 0 and ahora - visto > D.DIAS_OLVIDO * 86400 then
+				quitar[#quitar + 1] = k
+			else
+				quedan[#quedan + 1] = { k = k, visto = visto }
+			end
+		end
+	end
+	local tope = D.TOPE_PERSONAJES - (actual and p[actual] and 1 or 0)
+	if #quedan > tope then
+		table.sort(quedan, function(a, b)
+			if a.visto ~= b.visto then return a.visto > b.visto end
+			return a.k < b.k
+		end)
+		for i = tope + 1, #quedan do quitar[#quitar + 1] = quedan[i].k end
+	end
+	local n = 0
+	for _, k in ipairs(quitar) do
+		if D.Olvidar(k) then n = n + 1 end
+	end
+	-- Las secciones plegadas de personajes que ya no están.
+	local ui = D.Raiz().ui
+	if type(rawget(ui, "plegadasPJ")) == "table" then
+		for k in pairs(ui.plegadasPJ) do
+			if k ~= actual and p[k] == nil then ui.plegadasPJ[k] = nil end
+		end
+	end
+	return n
+end
+
+local podado = false
+local function podarUnaVez()
+	if podado then return end
+	podado = true
+	local ok, n = pcall(D.Podar)
+	if ok and (n or 0) > 0 then
+		N.Imprimir(format(n == 1 and L["Olvidé %d personaje que no entraba hace mucho."] or L["Olvidé %d personajes que no entraban hace mucho."], n))
+	end
+end
+A.RegisterEvent("PLAYER_ENTERING_WORLD", function() M.Luego(30, podarUnaVez) end)
+
+---------------------------------------------------------------------------
+-- 1.4.3 (para Rutas, mejora 34): lo guardado en el banco de un objeto, el
+-- tuyo y el de tus demás personajes (su última foto).
+--   AlfaBolsas.EnBanco(itemID) -> cantidad, { [nombre del personaje] = cantidad }
+---------------------------------------------------------------------------
+
+function D.EnBanco(id)
+	id = tonumber(id)
+	local quien = {}
+	if not id then return 0, quien end
+	local total = 0
+	for k, r in pairs(D.Raiz().personajes) do
+		if type(k) == "string" and type(r) == "table" then
+			local e = indice(r)[id]
+			local n = e and e[2] or 0
+			if n > 0 then
+				local nombre = type(r.nombre) == "string" and r.nombre or k
+				quien[nombre] = (quien[nombre] or 0) + n
+				total = total + n
+			end
+		end
+	end
+	return total, quien
+end
+
+AlfaBolsas = type(rawget(_G, "AlfaBolsas")) == "table" and rawget(_G, "AlfaBolsas") or {}
+AlfaBolsas.EnBanco = function(id)
+	local ok, n, quien = pcall(D.EnBanco, id)
+	if not ok then return 0, {} end
+	return n, quien
 end

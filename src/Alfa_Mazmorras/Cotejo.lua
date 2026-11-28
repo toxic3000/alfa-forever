@@ -71,6 +71,17 @@ function Ct.Lista(key)
 			end
 		end
 	end
+	-- 1.4.3 (47, 49): lo que conviene llevar aquí con tu clase (Consumibles.lua).
+	local Co = M.Consumibles
+	if Co and Co.Recomendados then
+		local ok, recs = pcall(Co.Recomendados, key)
+		if ok and type(recs) == "table" and #recs > 0 then
+			local faltan = {}
+			for _, r in ipairs(recs) do if not r.ok then faltan[#faltan + 1] = r.texto end end
+			out[#out + 1] = #faltan == 0 and { clave = "consumibles", hecho = true, texto = L["Llevas lo que conviene para aquí"] }
+				or { clave = "consumibles", hecho = false, texto = format(L["Conviene llevar: %s"], table.concat(faltan, ", ")) }
+		end
+	end
 	-- 3. Tu grupo.
 	local dentro = D.MazmorraActual() == key
 	if enGrupo() then
@@ -140,4 +151,35 @@ end
 for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_ACCEPTED", "QUEST_REMOVED", "GROUP_ROSTER_UPDATE",
 	"UPDATE_INVENTORY_DURABILITY", "MERCHANT_CLOSED", "ZONE_CHANGED_NEW_AREA" }) do
 	pcall(A.RegisterEvent, ev, cambio)
+end
+
+-- 1.4.3 (49): «Listo para entrar»: la lista de cotejo en un aviso (equipo,
+-- bolsas, comida, componentes de tu clase, lo que conviene llevar aquí y tu
+-- grupo), con lo que falta primero. /alfa mazmorras listo [nombre].
+-- -> true si había algo que decir
+function Ct.Avisar(key)
+	if type(key) ~= "string" then return false end
+	local lista = Ct.Lista(key)
+	local faltan = {}
+	for _, x in ipairs(lista) do
+		if not x.hecho and x.clave ~= "entrada" and x.clave ~= "misiones" then faltan[#faltan + 1] = x end
+	end
+	local nombre = D.Nombre(key) or "?"
+	if #faltan == 0 then
+		K.Aviso({ id = "mazmorras.listo", lobo = "aullando", tono = "exito", duracion = 8, prioridad = 3, pedido = true,
+			titulo = format(L["Listo para entrar a %s"], nombre),
+			texto = L["Equipo, bolsas, comida, componentes y lo que conviene llevar: todo en orden."] })
+		return true
+	end
+	local lineas = {}
+	for i, x in ipairs(faltan) do
+		if i > 4 then lineas[#lineas + 1] = N.Plural(#faltan - 4, L["y %d cosa más"], L["y %d cosas más"]) break end
+		lineas[#lineas + 1] = "\194\183 " .. x.texto
+	end
+	local ac
+	for _, x in ipairs(faltan) do if x.accion then ac = x.accion break end end
+	K.Aviso({ id = "mazmorras.listo", icono = "ic-mazmorra", tono = "aviso", duracion = 14, prioridad = 3, pedido = true,
+		titulo = format(L["Antes de entrar a %s"], nombre), texto = table.concat(lineas, "\n"),
+		accion = ac and { texto = ac.texto, alClic = ac.alClic } or nil })
+	return true
 end

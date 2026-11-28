@@ -73,3 +73,11 @@ Datos: `N.Datos("comercio")` (`AlfaNucleoDB.comercio`): `reinos["Reino-Facción"
 ## 1.3.3
 
 - «Hazlo ya» (`Fabricar.lua`): `veces` cuenta solo lo de tus bolsas (`M.EnBolsas`); `conBanco`, cuántas más con lo del banco, que la página dice aparte: «(con lo del banco: N más)». Prueba: `tools/banco/prueba_133_hoy.lua`.
+
+## 1.4.3
+
+- **Nada encima de las pestañas del juego** (`Pestanas.lua`: `M.PestanasDe`, `M.Colgantes`, `M.BajoPestanas`, `M.CruzaAlgo`): las placas del buzón («Tomar todo», «Mandar a tu alt») van bajo las pestañas Buzón/Enviar (antes las tapaban); la barra de la subasta cuenta como pestaña todo lo que cuelga bajo `AuctionHouseFrame` aunque no se llame como se espera y, si cruza algo, baja de todo. Tus subastas ya no se piden solas al publicar o cancelar (límite de mensajes de la subasta: `IsThrottledMessageSystemReady`).
+- **Precios sin adivinar** (`Subastas.lua`): `buyoutAmount` es por unidad si el objeto es «commodity» (`GetItemKeyInfo().isCommodity`; PostCommodity pide unitPrice) y el total de la pila si no (PostItem pide buyout). Ganchos seguros a `PostCommodity/PostItem` anotan el precio que pusiste.
+- **Reponer** (`Reponer.lua`): `BuyMerchantItem(i, n)` con n en objetos, en paquetes enteros, nunca de más; tope `comercio.reponerTope` (oro por visita, 10; 0 = sin tope).
+- **Historial compacto** (`M.LeerHistoria`/`M.EscribirHistoria`: «20773:1090,+3:2799»; se leen las dos formas), poda de subastas viejas, últimos precios y vistos (`podarResto`), y la poda ya no corre al entrar (`M.PodarLuego`: primera subasta o comerciante, o a los 10 min). El reino «?» se junta cuando el juego lo da (`M.JuntarSiHace`).
+- Nuevos: `Grises.lua` (vender y reparar con un clic, `comercio.grises`), `ListaSola.lua` (lista por tramos, `/alfa comercio tramo <oficio>`), `RecetasBuscadas.lua` (`/alfa comercio receta`, `comercio.recetasAviso`), `OroHora.lua` (`AlfaComercio.OroPorHora()`), tendencia en la ayuda al subastar (`M.TextoTendencia`), listas sugeridas del buzón (`En.Sugeridas`, `comercio.buzonSugerir`), `AlfaComercio.Precio(id)` y `AlfaComercio.Vendedor(id)`. Prueba: `tools/banco/prueba_143_comercio.lua`.

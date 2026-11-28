@@ -39,6 +39,7 @@ end
 Ac.BLOQUES = {
 	{ id = "alEntrar", nombre = "Mientras entrabas", icono = "ic-hoy" },
 	{ id = "alertas", nombre = "Alertas", icono = "ic-alerta" },
+	{ id = "paraTi", nombre = "Para ti ahora", icono = "ic-lobo" }, -- 1.4.3
 	{ id = "cerca", nombre = "Buscar cerca", icono = "ic-mapa" },
 	{ id = "clase", nombre = "Lo de tu clase", icono = "ic-talentos" },
 	{ id = "numeros", nombre = "Hoy en números", icono = "ic-nivel" },

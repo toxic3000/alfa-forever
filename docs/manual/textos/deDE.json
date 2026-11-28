@@ -161,6 +161,8 @@
               "**Alfa durchsuchen findet mehr als Einstellungen.** Auch Quests, Rares und NPCs: Ein Klick öffnet ihren Eintrag oder setzt den Pfeil.",
               "**„Was ist das?“** Halte [[Alt]] gedrückt und fahr mit der Maus über einen Button oder eine Option von Alfa: Es sagt dir, wofür sie da ist."
             ]},
+            {"t": "h", "texto": "Bequemer"},
+            {"t": "lista", "items": ["Das Fenster öffnet sich auf der Seite und dem Reiter, wo du aufgehört hast, auch nach `/reload`.", "Findet eine Suche nichts, bietet sie **Suche löschen** oder **Filter entfernen** an; [[Enter]] öffnet den ersten Treffer.", "Mehr Knöpfe, wo sie fehlen: **Bring mich zum Gasthaus**, **Bring mich zur Bank**, **Meine Taschen öffnen**, **Wo kaufe ich das?** und **Dungeon ansehen**, unter anderem.", "Jeder Knopf sagt dir, was er getan hat, und Texte, die nicht passen, liest du ganz, wenn du mit der Maus darüberfährst.", "Leere Seiten erklären, was zu tun ist, und `/alfa ayuda <texto>` öffnet die Hilfe gleich mit der Suche."]},
             {"t": "lya", "pose": "aullar2", "texto": "Wusstest du, dass der Wolf heult, wenn du das Alfa-Fenster in einer Sitzung zum ersten Mal öffnest? Das Heulen kommt aus dem Spiel selbst und hält sich an deine Lautstärke. Magst du es lieber still, schaltest du es unter „Stil und Klang“ aus."}
           ]
         },
@@ -203,6 +205,7 @@
               {"icono": "mazmorra", "titulo": "Bereit für den Dungeon", "texto": "Vor dem Betreten prüft es Ausrüstung, Taschen, Essen, Wasser, Pfeile und Reagenzien, mit dem Pfeil zu dem, was fehlt (`/alfa listo`)."},
               {"icono": "alerta", "titulo": "Essen und Wasser", "texto": "Warnt dich, wenn es zur Neige geht, und sagt, was sich auf deiner Stufe zu kaufen lohnt, mit dem Pfeil zum Händler."}
             ]},
+            {"t": "tarjetas", "cols": 2, "titulo": "Mehr in Heute", "items": [{"icono": "nivel", "titulo": "Dein Reittier", "texto": "Wie viele Stufen und wie viel Gold dir noch fehlen."}, {"icono": "reloj", "titulo": "Dein 30-Minuten-Plan", "texto": "Wenig Zeit? Was sich in einer halben Stunde am meisten lohnt, bereit zum Loslegen."}, {"icono": "info", "titulo": "Neu für dich", "texto": "Das Neue jeder Version, ausgewählt für deine Klasse und deine Berufe."}, {"icono": "exito", "titulo": "Alfa-Erfolge", "texto": "24 eigene Erfolge zum Freischalten (`/alfa logros`) und vorgeschlagene Einstellungen bei Stufe 10, 20, 40 und 60."}]},
             {"t": "consejo", "texto": "Warst du ein paar Tage weg, empfängt dich Lya mit „Ich habe dich seit Tagen nicht gesehen!“ und einem Button, der „Heute“ öffnet, damit du genau dort weitermachst, wo du warst. Und mit `/alfa sesion` siehst du im Chat, wie deine heutige Sitzung läuft."}
           ]
         }
@@ -270,6 +273,7 @@
               {"icono": "lista", "titulo": "Die ganze Kette", "texto": "Die Quests davor und danach, welche du schon gemacht hast, und die Belohnung am Ende. Über das Menü einer Quest. **Bring mich hin** führt dich zur nächsten, die dir fehlt."},
               {"icono": "manada", "titulo": "Die Quests deiner Gruppe", "texto": "In der Gruppe markiert die Karte, was jede Quest verlangt und wer sie hat: „Ana, Beto“."}
             ]},
+            {"t": "tarjetas", "cols": 2, "titulo": "Deine Quests, klarer", "items": [{"icono": "alerta", "titulo": "Vor dem Annehmen", "texto": "Ist eine Quest eine Eskorte oder hat sie ein Zeitlimit, warnt Alfa dich vorher."}, {"icono": "misiones", "titulo": "Graue weg", "texto": "Graue Quests über ihr Menü abbrechen; Alfa fragt immer vorher."}, {"icono": "bolsas", "titulo": "Schon in der Bank", "texto": "Wenn eine Quest etwas verlangt, das in deiner Bank oder der eines anderen Charakters liegt."}, {"icono": "oro", "titulo": "Welche Belohnung passt?", "texto": "Die beste für deine Klasse im Vergleich zu deiner Ausrüstung und die wertvollste beim Verkaufen."}, {"icono": "seguir", "titulo": "Zu Fuß oder beritten", "texto": "Der Pfeil plant danach, wie du reist: in **Einstellungen > Route** oder per Rechtsklick auf den Pfeil."}, {"icono": "aviso", "titulo": "Bevor du gehst", "texto": "Hast du hier noch Quests abzugeben, warnt dich Alfa beim Flug, beim Ruhestein oder beim Transport."}, {"icono": "ruta", "titulo": "Questreihen", "texto": "Wie viele Quests der Reihe noch fehlen und was du am Ende bekommst."}, {"icono": "mapa", "titulo": "Bring mich zu… in der Stadt", "texto": "Bank, Auktionshaus, deine Lehrer, Briefkasten und Gasthaus der Stadt, in der du bist."}]},
             {"t": "h", "texto": "Der Route deiner Gruppe folgen"}, {"t": "lista", "items": ["Hat dein Gefährte Quests und du nicht, richtet **Ihrer Route folgen** deinen Pfeil und deine Karte auf sein Ziel aus.", "Alfa sagt dir, welche seiner Quests dir nützen; mit **Darum bitten** bekommt dein Gefährte **Teilen** (der Klick ist seiner, wie das Spiel es verlangt).", "**Nicht mehr folgen** beendet es, wann du willst. Im Schlachtzug schaltet es sich nicht ein."]}, {"t": "h", "texto": "Guide-Bibliothek"},
             {"t": "img", "img": "biblioteca", "pie": "Der empfohlene Guide für deine Stufe und dein Gebiet, groß, und alle anderen nach Kategorie."},
             {"t": "h", "texto": "Meine Quests abschließen und Quests annehmen"},
@@ -286,6 +290,10 @@
               {"t": "p", "texto": "Stell eine Liste von Zielen zusammen: einen Gegenstand besorgen, Gold sammeln, einen Beruf steigern, an einen Ort gehen, eine Quest machen, eine Stufe erreichen oder eine freie Notiz. Sie haken sich von selbst ab, wenn du sie erfüllst, und der Pfeil bringt dich zum nächsten. Die Guides und Pläne, denen du folgst, findest du im Bereich **Pläne** des Fensters."},
               {"t": "p", "texto": "Keine Idee? Fang mit einer Vorlage an: *Mein erstes Reittier*, *Gold für das Reittier*, *Den Dungeon vorbereiten* oder *Kochkunst und Angeln zusammen steigern*."}
             ]},
+            {"t": "h", "texto": "Ein Plan, um … zu bekommen"},
+            {"t": "p", "texto": "Du brauchst 40 Kupferbarren, 20 Seidenstoff oder 100 Gold? Sag Alfa, was du willst, und es baut die Schritte. Es ist die erste Option in **Gold machen**, in **Mein eigener Plan** und mit `/alfa conseguir`."},
+            {"t": "pasos", "titulo": "Von der Idee zum Plan", "items": ["Schreib, was du willst und wie viel, mit dem Namen aus dem Spiel: „40 Kupferbarren“.", "Alfa zieht ab, was du schon in Taschen, Bank und bei anderen Charakteren hast.", "Es sagt dir, **wo** du alles sammelst, von deiner Zone aus: das Nächste, das Empfohlene und das mit den meisten Vorkommen, jeweils mit **Bring mich hin**. Wechselst du die Zone, passt es sich an.", "Es vergleicht Kaufen im Auktionshaus mit Sammeln und sagt dir, wie oft du schmelzen oder herstellen musst und wo.", "Folge ihm mit dem Pfeil, wie jedem Plan."]},
+            {"t": "consejo", "texto": "Nur Gold? Schreib „100 g“: Alfa zeigt dir die Wege mit dem meisten Gold pro Stunde, den besten zuerst, und nichts, was länger als 8 Stunden dauert."},
             {"t": "h", "texto": "In der Nähe suchen"},
             {"t": "dos", "img": "cerca", "pie": "Das Nächste, nach Laufzeit.", "lado": "izq", "prop": "34", "bloques": [
               {"t": "p", "texto": "Der Button mit der Standortnadel neben deinem Guide (auch unter „Heute“ und auf der Karte) zeigt dir, was nach Laufzeit am nächsten ist: Flugmeister, Gastwirt, Reparatur, Bank, Briefkasten, Auktionshaus, dein Lehrer, die Berufslehrer, Händler und mehr."},
@@ -343,6 +351,9 @@
               {"icono": "huella", "titulo": "Dein Fortschritt", "texto": "Dungeons, besiegte Bosse und Beute: `/alfa mazmorras progreso`."}
             ]},
             {"t": "p", "texto": "**Der Dungeon live.** Nimmst du einen Boss ins Ziel, erscheint oben eine kleine Karte mit seinem Namen, deiner Aufgabe je nach Rolle (Tank, Heiler oder Schaden) und deinen Quests dort, abgehakt. Sie fängt keine Klicks ab und verschwindet nach dem Kampf von selbst. Und vor dem Betreten prüft `/alfa listo`, ob du alles dabeihast."},
+            {"t": "h", "texto": "Dungeonkarte und Kompass"},
+            {"t": "lista", "items": ["**Eine Abenteuerkarte.** Die Bosse an ihrem Platz, in ihrer Reihenfolge nummeriert: der nächste leuchtet, besiegte werden blass mit Häkchen und der Endboss ist größer. Dazwischen der gepunktete Weg.", "**„Du bist ungefähr hier.“** In Dungeons verrät das Spiel keinem Addon deine genaue Position, und Alfa erfindet sie nicht: Es markiert den Raum, in dem du bist (das lernt es beim Kampf gegen jeden Boss), oder den Abschnitt zwischen dem letzten besiegten Boss und dem nächsten. Gibt das Spiel deine Position doch, erscheint dein Pfeil.", "**Der Kompass.** Eine kleine Tafel mit dem nächsten Boss, wie viele gefallen sind, deinem Raum und der Richtung („im Nordosten“). Ein Klick öffnet die Karte. Du verschiebst ihn mit **Einrichten**; im Kampf nimmt er keine Klicks an.", "**Deine Kartentaste.** In einem Dungeon öffnet [[M]] Alfas Karte und [[Alt]]+[[M]] die des Spiels. Draußen alles wie immer. Beides lässt sich in **Einstellungen > Dungeons** ausschalten."]},
+            {"t": "tarjetas", "cols": 2, "titulo": "Vorher, währenddessen und danach", "items": [{"icono": "aviso", "titulo": "Tipp vor jedem Boss", "texto": "Außerhalb des Kampfes gibt dir Lya den Tipp für deine Rolle. Als Tank oder Anführer mit Knöpfen für Totenkopf und Kreuz."}, {"icono": "mazmorra", "titulo": "Bereit zum Betreten", "texto": "Deine Ausrüstung, deine Taschen und die empfohlenen Verbrauchsgüter für deine Klasse und diesen Dungeon (`/alfa mazmorras listo`)."}, {"icono": "lista", "titulo": "Zusammenfassung am Ende", "texto": "Deine Tode, die Versuche pro Boss und wer am meisten Schaden, Heilung und Unterbrechungen hatte."}, {"icono": "reloj", "titulo": "Verlauf", "texto": "Jeder Dungeon mit deinen Besuchen, deiner Bestzeit und deiner Beute."}]},
             {"t": "consejo", "texto": "Der **Storymodus** ist eingeschaltet: Bosse, die du noch nicht besiegt hast, bleiben unentdeckt, ohne Spoiler. Ihre Tipps kannst du bewusst aufdecken. Ändern lässt sich das unter **Einstellungen > Entdecken**."},
             {"t": "lya", "pose": "atenta1", "texto": "Kommst du in ein Gebiet mit einem Dungeon für deine Stufe, sage ich dir, wer vom Rudel in der Nähe und auf deiner Stufe ist, damit du ihn einlädst. Beim Betreten gebe ich dir einen kleinen Tipp mit „Dungeon ansehen“, und beim Verlassen erzähle ich dir, wie lange ihr gebraucht habt, wie oft du gefallen bist und was das Beste war, das du bekommen hast."}
           ]
@@ -405,6 +416,7 @@
               {"icono": "nivel", "titulo": "Kampfübersicht", "texto": "Am Ende: wie lange er gedauert hat, dein Schaden und deine Heilung pro Sekunde und was dich am härtesten getroffen hat. Die letzte mit `/alfa combate pelea`."},
               {"icono": "reloj", "titulo": "Deine langen Abklingzeiten", "texto": "Eine unauffällige Leiste mit allem, was 30 Sekunden oder länger braucht; jede verschwindet von selbst, sobald sie bereit ist."}
             ]},
+            {"t": "tarjetas", "cols": 3, "titulo": "Neu in deinen Kämpfen", "items": [{"icono": "alerta", "titulo": "Was dich umgehauen hat", "texto": "Wird nicht mehr abgeschnitten; ohne markierten Todesstoß heißt es „Was dich zuletzt traf“."}, {"icono": "nivel", "titulo": "Gegen deine Bestmarke", "texto": "Dein Kampf im Vergleich zu deinem besten gegen denselben Boss."}, {"icono": "curacion", "titulo": "Er geht auf deinen Heiler!", "texto": "Als Tank warnt es dich, wenn ein Gegner den Heiler angreift."}]},
             {"t": "consejo", "texto": "Allein unterwegs stört der Kampf nicht: Der Ton des Unterbrechen-Hinweises und die Kampfübersicht kommen in der Gruppe, in Instanzen oder bei langen Kämpfen. Willst du sie immer, findest du auf der Kampf-Seite **Auch allein unterwegs** und **Allein: Kämpfe von mindestens**."}, {"t": "nota", "texto": "All das zeigt nur an: Im Kampf nimmt nichts die Maus an, und nichts wirkt für dich. Heiler beginnen mit ausgeschalteter Rotationshilfe (die Begrüßung entscheidet das nach deiner Rolle); jede Hilfe schaltest du unter Kampf ein oder aus."}
           ]
         },
@@ -458,6 +470,7 @@
               {"icono": "rejilla", "titulo": "Der Schlachtzug nach Gruppen", "texto": "Mit „Im Schlachtzug eine Gruppe pro Spalte“ steht jede Gruppe in ihrer eigenen Spalte, wie im Schlachtzugsfenster."},
               {"icono": "bolsas", "titulo": "Ein Verband mit einem Klick", "texto": "Jede Klasse kann „Einen Verband benutzen“ auf einen Klick legen: Alfa nimmt den besten aus deinen Taschen."}
             ]},
+            {"t": "lista", "titulo": "Neu für Heiler", "items": ["**Mana des Heilers.** Außerhalb des Kampfes ein Hinweis, wenn der Heiler wenig Mana hat.", "**Der fehlende Buff.** Fehlt jemandem dein Buff, erinnert es dich mit seinem Knopf daran (nie im Kampf).", "**Wiederbeleben ohne Verwirrung.** Der Knopf erscheint nicht mehr für jemanden, der seinen Geist schon freigelassen hat."]},
             {"t": "lya", "pose": "atenta1", "texto": "Vergessen, was der blaue Punkt bedeutet oder wie man ein Gift entfernt? Frag mich mit `/alfa ayuda`: Ich erkläre es dir und bringe dich zu „Deine Klicks“."},
             {"t": "nota", "texto": "Die Rahmen ordnen sich auch im Kampf von selbst, aber was deine Klicks tun, änderst du außerhalb des Kampfes: So will es das Spiel. Mit **Rahmen verschieben** setzt du sie, wohin du willst."}
           ]
@@ -485,6 +498,9 @@
             ]},
             {"t": "h", "texto": "Die Bank"},
             {"t": "p", "texto": "Beim Bankier öffnet sich deine Bank in derselben Art Fenster; fern von ihm siehst du den letzten Stand, den Alfa gespeichert hat. **Schnell einlagern** lagert mit einem Klick ein, wovon du schon etwas in der Bank hast, alle Materialien oder eine Kategorie. Die Bankleiste zeigt dir, was der nächste Platz kostet."},
+            {"t": "h", "texto": "Bankfächer kaufen"},
+            {"t": "pasos", "items": ["Drück beim Bankier auf das **+** in der Bankleiste (oder **Kaufen** auf der Seite Taschen): Die Bank des Spiels kommt nach vorn, ihre Reiter und ihr Knopf sind frei.", "Kauf das Fach mit dem Knopf des Spiels. Alfa sagt „Fach gekauft!“ und alles ist wieder wie vorher."]},
+            {"t": "consejo", "texto": "Lässt dich das Spiel nicht kaufen? Alfa merkt es und sagt dir, was zu tun ist: Schließ die Bank und sprich erneut mit dem Bankier; diesmal öffnet sich die Bank des Spiels, ohne Alfa dazwischen. Dasselbe macht der Knopf **Spielbank** in Alfas Bankfenster (oder `/alfa banco juego`): Dein nächster Besuch zeigt die Bank des Spiels, der danach wieder die von Alfa."},
             {"t": "tarjetas", "cols": 2, "items": [
               {"icono": "oro", "titulo": "Das Gold deiner Sitzung", "texto": "Wie viel du seit dem Einloggen verdienst und in welchem Tempo pro Stunde, unten in deinen Taschen und auf ihrer Seite."},
               {"icono": "alerta", "titulo": "Taschen fast voll", "texto": "Bei 2 oder weniger freien Plätzen sagt dir Alfa, was du zuerst loswerden solltest, mit „Verkaufen“, wenn ein Händler offen ist."},
@@ -497,6 +513,7 @@
               {"icono": "personajes", "titulo": "Alle deine Charaktere", "texto": "Durchsuche Taschen, Banken und Ausrüstung all deiner Charaktere, mit Filtern nach Typ, Qualität und Charakter."},
               {"icono": "rejilla", "titulo": "Aufräumen", "texto": "Ein Button in deinen Taschen: Beim Händler verkauft er deinen Plunder, beim Bankier lagert er deine Materialien ein. Ein weiterer Klick hält ihn an."}
             ]},
+            {"t": "tarjetas", "cols": 2, "items": [{"icono": "lista", "titulo": "Nach Verwendung", "texto": "Eine Ansicht mehr: für Quests, für Berufe, zum Anlegen, zum Benutzen und zum Verkaufen."}, {"icono": "personajes", "titulo": "In allen Banken suchen", "texto": "`/alfa banco <texto>` durchsucht die Bank aller deiner Charaktere; auf der Seite mit dem Filter „Wo“."}]},
             {"t": "nota", "texto": "Die Taschen wurden gründlich überholt: Spezialtaschen (Köcher, Munition, Seelen, Kräuter) zählen nicht mehr als freier Platz, Munition und Splitter bleiben bei dir, die Bank wird bei Änderungen neu gelesen, und Gegenstände mit Namenszusatz („des Bären“) werden bei der Suche gefunden."},
             {"t": "consejo", "texto": "Sind deine Taschen voll, sagt dir Alfa, was du verkaufen und was du behalten solltest, mit den Preisen aus „Handel“: **Als Plunder markieren**, **Bring mich zu einem Händler** und, bei offenem Händlerfenster, **Plunder verkaufen**."}
           ]
@@ -565,8 +582,10 @@
               {"icono": "hoy", "titulo": "Geburtstage", "texto": "Jedes Jahr feiert sie den Tag, an dem sie deinen Charakter kennengelernt hat, und den von Alfa am 16. November."},
               {"icono": "info", "titulo": "Sie zeigt dir das Neue", "texto": "In „Frag Lya“ erklärt sie „Heilen und ins Ziel nehmen“, wie man ein Gift entfernt, und den blauen Punkt."}
             ]},
+            {"t": "lista", "titulo": "Lya, aufmerksamer", "items": ["Sie wiederholt dieselbe Info nicht innerhalb einer Woche, und in ihrer Blase sieht man ihre Laune.", "Sie sagt dir, wann du Erholung sammeln kannst, und bringt dich zum Gasthaus.", "Sie kommentiert deinen Steckbrief und erklärt Neulingen das Wichtigste von Alfa in einer Minute.", "Vor jedem Boss gibt sie dir außerhalb des Kampfes den Tipp für deine Rolle.", "**Wie viel Lya redet** hat drei Stufen, damit sie so viel plaudert, wie du magst."]},
             {"t": "h", "texto": "Deine Geschichte und was Lya lernt"},
             {"t": "p", "texto": "Auf ihrer Seite (**Charakter > Lya** oder `/alfa lya historia`) ist **Deine Geschichte** das Tagebuch deiner großen Schritte: deine Stufen, dein erster Dungeon, dein Reittier, dein erster Rare und dein bester Tag."},
+            {"t": "p", "texto": "**Für Discord kopieren** gibt dir deine Geschichte als Text, bereit zum Teilen mit dem Rudel."},
             {"t": "p", "texto": "**Lya lernt:** Schließt du dreimal dieselbe Art Tipp, fragt sie, ob du ihn nicht mehr willst. Was du sie verschweigen lässt, landet in „Stummgeschaltete Tipps“, und mit **Zurücksetzen** holst du es jederzeit zurück."},
             {"t": "consejo", "texto": "Klick Lya an, wenn du einen Tipp willst. Du kannst sie hinziehen, wo es dir gefällt, und mit „Position sperren“ bleibt sie dort. In der Tastenbelegung des Spiels, Abschnitt Alfa, macht „Was Lya anbietet“ das, was ihr erster Button tut („Bring mich hin“, „Alle abgeben“ …), ohne Maus."}
           ]
@@ -641,7 +660,7 @@
               {"icono": "seguir", "titulo": "Fehlende Flugrouten", "texto": "Die Flugmeister deines Gebiets, die du noch nicht hast. Ein Klick, und der Pfeil bringt dich hin."},
               {"icono": "mundo", "titulo": "Entdeckermodus", "texto": "Auf der Seite Welt, wie viel du von jedem Gebiet schon erkundet hast."}
             ]},
-            {"t": "nota", "texto": "In Dungeons öffnet [[M]] die Spielkarte. Auf Alfas Karte öffnet „Zur Spielkarte“ die des Spiels dort, wo du bist, und auf der Spielkarte bringt dich der Button „Alfas Karte“ zurück."}
+            {"t": "nota", "texto": "In einem Dungeon öffnet [[M]] die Dungeonkarte (Kapitel „Dungeons“) und [[Alt]]+[[M]] die Spielkarte. Auf Alfas Karte öffnet „Zur Spielkarte“ die des Spiels dort, wo du bist, und auf der Spielkarte bringt dich der Button „Alfas Karte“ zurück."}
           ]
         },
         {
@@ -664,6 +683,7 @@
               "Mit der Maus darüber: die nötige Fertigkeit, wie oft du dort gesammelt hast und wann zuletzt.",
               "Der Verlauf zählt, was du pro Sitzung, pro Stunde und pro Gebiet sammelst."
             ]},
+            {"t": "lista", "titulo": "Neu beim Sammeln", "items": ["**Runde für meine Stufe:** eine Rundroute nur durch das, was dir noch Punkte bringt, mit der Dauer jeder Runde.", "Alfa misst, wie lange jedes Vorkommen zum Wiederkommen braucht, statt 8 Minuten anzunehmen.", "Hat dein Charakter den Beruf nicht, ruht Sammeln (Schätze siehst du weiter).", "Brauchst du eine genaue Menge? „Ein Plan, um … zu bekommen“ sagt dir, wo du sie von deiner Zone aus sammelst (Kapitel „Route und Guides“)."]},
             {"t": "consejo", "texto": "Noch keinen Sammelberuf? „Sammeln“ bringt dich zu einem Lehrer, damit du einen lernst."}
           ]
         },
@@ -722,6 +742,7 @@
             ]},
             {"t": "img", "img": "pesca-barra", "ancho": "media", "pie": "Die Angelleiste: deine Fertigkeit und was deine Taste als Nächstes tut."},
             {"t": "img", "img": "pesca", "pie": "Die Seite „Angeln“: Tagebuch, Statistik, Guide, Kochen, Ziele und Erfolge."},
+            {"t": "lista", "titulo": "Neu beim Angeln", "items": ["Ein Hinweis auf den Angelwettbewerb im Schlingendorntal 15 Minuten vor Beginn.", "Alfa lernt aus deinen Fängen, welche Fische zu welcher Stunde beißen.", "Kann dein Charakter nicht angeln, ruht Angeln."]},
             {"t": "tarjetas", "cols": 2, "items": [
               {"icono": "enciclopedia", "titulo": "Angeltagebuch", "texto": "Alles, was man in Forever angeln kann, und was du schon gefangen hast, mit Meisterschaften."},
               {"icono": "nivel", "titulo": "Statistik", "texto": "Würfe, Fänge und Wert, pro Sitzung und insgesamt."},
@@ -764,6 +785,8 @@
               {"icono": "lista", "titulo": "Deine Einkaufsliste", "texto": "Für ein Rezept oder ein Ziel: was dir fehlt, wie viel du in Taschen und Bank hast und wo du es bekommst. Hakt sich beim Sammeln selbst ab."},
               {"icono": "oro", "titulo": "Einfach versteigern", "texto": "Stellst du etwas ins Auktionshaus, der empfohlene Preis und sein Preisverlauf. Einstellen bleibt dein Klick."}
             ]},
+            {"t": "tarjetas", "cols": 2, "titulo": "Mehr Hilfe für dein Gold", "items": [{"icono": "nivel", "titulo": "Wohin der Preis geht", "texto": "Im Auktionshaus: „Steigt“, „Fällt“ oder „Stabil“."}, {"icono": "aviso", "titulo": "Das gesuchte Rezept", "texto": "Alfa sagt Bescheid, wenn es im Auktionshaus oder bei einem Händler auftaucht."}, {"icono": "lista", "titulo": "Bis zur nächsten Stufe", "texto": "Die Einkaufsliste deines Berufs stellt sich bis zur nächsten Stufe selbst zusammen („Stufe bereit!“)."}, {"icono": "personajes", "titulo": "Wem was schicken", "texto": "Was jeder Charakter nach seinen Rezepten brauchen kann. Das Verschicken ist immer dein Klick."}, {"icono": "oro", "titulo": "Verkaufen & reparieren", "texto": "Ein Klick mit Zusammenfassung, wenn das Automatische aus ist."}, {"icono": "bolsas", "titulo": "Kaufen ohne Übertreiben", "texto": "„Kaufen“ von Immer zur Hand kauft ganze Pakete, nie zu viel, mit einer Goldgrenze pro Besuch."}]},
+            {"t": "nota", "texto": "Die Fenster des Spiels bleiben frei: Alfas Leiste im Auktionshaus verdeckt nie einen Reiter, die Tafel „Alles nehmen“ lässt die Reiter des Briefkastens sehen und „Auffüllen“ sitzt nicht mehr im Händlerfenster. Das Auktionshaus fragt deine Auktionen auch nicht mehr genau dann ab, wenn du einstellst oder abbrichst."},
             {"t": "h", "texto": "Der Briefkasten: Alles nehmen"},
             {"t": "lista", "items": [
               "Das Spiel hat am Briefkasten schon sein eigenes **Alle öffnen**, deshalb fügt Alfa keine eigene Leiste hinzu.",
@@ -839,6 +862,7 @@
               {"icono": "conexiones", "titulo": "Baue auf der Karte", "texto": "Live: in welchen Bauen das Rudel in jedem Gebiet ist und wie viele Wölfe in jedem sind."},
               {"icono": "hoy", "titulo": "Der Kalender des Rudels", "texto": "Die nächsten sieben Tage, jeder mit seinen Terminen nach Uhrzeit."}
             ]},
+            {"t": "tarjetas", "cols": 2, "titulo": "Das Rudel, näher", "items": [{"icono": "hoy", "titulo": "Wöchentliche Treffen", "texto": "Treffen, die sich jede Woche wiederholen, und „Erinnere mich“ beim Treffen eines anderen Wolfs."}, {"icono": "oficios", "titulo": "Wer macht mir das?", "texto": "Frag, wer das Rezept hat (`/alfa encargo`). Und die Gruppensuche kommt jetzt mit Rolle und Stufe."}, {"icono": "huella", "titulo": "Mentoren und Heldentaten", "texto": "„Suche Mentor“ oder „Ich will Mentor sein“ und die Heldentaten des Rudels."}, {"icono": "personajes", "titulo": "Mit wem du gejagt hast", "texto": "Mit deiner Notiz und deinen Sternen, Suche und Sortierung; dazu Jahrestage."}, {"icono": "reloj", "titulo": "Die Woche des Rudels", "texto": "Was diese Woche passiert ist, auf einen Blick (`/alfa semana`)."}, {"icono": "alerta", "titulo": "Keiner bleibt zurück", "texto": "Ein sanfter Hinweis, wenn ein Gefährte zurückbleibt oder weit weg stirbt, mit **Bring mich hin**. In Schlachtzügen und großen Kämpfen ruht das Soziale."}]},
             {"t": "nota", "texto": "Fast alles beim Rudel setzt voraus, dass du deine Spur teilst; Treffen und Notizen nicht. Jedes hat seinen eigenen Schalter in den Einstellungen am Ende dieser Seite, und was du ausschaltest, nimmt keinen Platz mehr ein."},
             {"t": "h", "texto": "Der Clan"},
             {"t": "p", "texto": "Am Ende der Seite steht La Jauría, der Clan: sein Motto, was er bietet, der Discord-Link zum Kopieren und **Ich will beitreten**, um deinen Platz im Rudel zu erbitten."},
@@ -902,6 +926,9 @@
               "**Abgefangene Fehler.** Alfa notiert seine eigenen Fehler, ohne Namen und Realm, zum Kopieren oder Löschen. „Melden“ nimmt sie schon mit.",
               "**Alfa prüfen** (`/alfa diagnostico`) findet Konflikte mit anderen Addons und bietet an, nur den Teil von Alfa abzuschalten, der kollidiert. Das andere Addon bleibt unberührt."
             ]},
+            {"t": "h", "texto": "Wenn dich etwas Neues stört"},
+            {"t": "tarjetas", "cols": 2, "titulo": "Ein Klick und fertig", "items": [{"icono": "alerta", "titulo": "Sicherer Modus", "texto": "`/alfa seguro` schaltet das Neue dieser Version mit einem Klick aus; noch einmal, und es kommt genau so zurück."}, {"icono": "huella", "titulo": "Nur das Wichtigste", "texto": "Der Pfeil, deine Quests und deine Taschen; der Rest schweigt mit einem Klick (`/alfa basico`)."}, {"icono": "lista", "titulo": "Profile von La Jauría", "texto": "Ein kurzer Code wie JAURIA-BANDA, und fertig: in **Deine Profile** oder mit `/alfa perfil <código>`."}, {"icono": "reloj", "titulo": "Rückgängig", "texto": "Was du mit einem Klick änderst, lässt sich 10 Sekunden lang rückgängig machen."}, {"icono": "nivel", "titulo": "Wie es Alfa geht", "texto": "Eine Ampel pro Modul, mit **Ausschalten** für das, was du nicht nutzt (`/alfa rendimiento`)."}, {"icono": "info", "titulo": "Kam mit …", "texto": "Jede Einstellung sagt, mit welcher Version sie kam, und die Suche findet auch Befehle und Tasten."}]},
+            {"t": "lista", "titulo": "Mehr nach deinem Geschmack", "items": ["[[Strg]] + Mausrad über dem Kopf eines Alfa-Fensters ändert seine Größe.", "8 neue Tasten, um Alfas Fenster zu öffnen, in `/alfa teclas`.", "Wenn du willst, liest Alfa das Wichtige laut vor.", "Alfa startet schneller und speichert weniger: Alte Preisdaten räumen sich selbst auf."]},
             {"t": "nota", "texto": "Bei einem Update bleiben deine Einstellungen, wie du sie gelassen hast. Legt eine Version sie an einen anderen Ort, zieht Alfa sie selbst um, ein einziges Mal, ohne etwas zu verlieren."}
           ]
         },
@@ -945,7 +972,7 @@
           "icono": "mando",
           "bloques": [
             {"t": "teclas", "titulo": "Tasten und Maus", "items": [
-              {"teclas": ["M"], "texto": "Öffnet oder schließt Alfas Karte."},
+              {"teclas": ["M"], "texto": "Öffnet oder schließt Alfas Karte (in einem Dungeon die des Dungeons)."},
               {"teclas": ["B"], "texto": "Öffnet deine Taschen."},
               {"teclas": ["Esc"], "texto": "Schließt Fenster und überspringt das Intro."},
               {"teclas": ["Leertaste"], "texto": "Im Angelmodus: der nächste Schritt."},
@@ -953,13 +980,15 @@
               {"teclas": ["Rechtsklick"], "texto": "Auf Alfas Karte: setzt eine Markierung."},
               {"teclas": ["Umschalt", "Rechtsklick"], "texto": "Auf der Spielkarte: setzt eine Markierung."},
               {"teclas": ["Strg", "Klick"], "texto": "Auf Alfas Karte: Pfeil und Route zu diesem Punkt."},
-              {"teclas": ["Alt"], "texto": "Halte sie gedrückt und fahr über Alfa: „Was ist das?“."}
+              {"teclas": ["Alt"], "texto": "Halte sie gedrückt und fahr über Alfa: „Was ist das?“."},
+              {"teclas": ["Alt", "M"], "texto": "In einem Dungeon: die Spielkarte."},
+              {"teclas": ["Strg", "Mausrad"], "texto": "Über dem Kopf eines Alfa-Fensters: ändert seine Größe."}
             ]},
             {"t": "nota", "texto": "Mit `/alfa teclas` änderst du alle Tasten von Alfa in einem einzigen Fenster (sie stehen auch in der Kategorie **Alfa** der Tastenbelegung des Spiels): Karte öffnen, Angelmodus, In der Nähe suchen, **Bring mich zu …**, die **freie Sicht**, den **Hilfemodus**, **Frag Lya** und **Was Lya anbietet** (macht, was ihr erster Button macht)."},
             {"t": "comandos", "titulo": "Befehle (in den Chat tippen)", "items": [
               {"cmd": "/alfa", "texto": "Öffnet das Alfa-Fenster."},
               {"cmd": "/alfa inicio", "texto": "Heute."},
-              {"cmd": "/alfa ayuda", "texto": "Frag Lya: ganz Alfa erklärt, mit einem Klick."},
+              {"cmd": "/alfa ayuda", "texto": "Frag Lya: ganz Alfa erklärt, einen Klick entfernt (mit Text gleich mit Suche)."},
               {"cmd": "/alfa recorrido", "texto": "Die Tour durchs Fenster, in 5 Schritten."},
               {"cmd": "/alfa camino", "texto": "Weg zur 60: deine Stunden, dein Fortschritt heute und was folgt."},
               {"cmd": "/alfa rutas", "texto": "Route und Guides."},
@@ -997,11 +1026,22 @@
               {"cmd": "/alfa teclas", "texto": "Deine Tastenkürzel von Alfa, um sie zu ändern."},
               {"cmd": "/alfa bienvenida", "texto": "Die Einrichtung (`novedades`: die Neuerungen der Version)."},
               {"cmd": "/alfa sesion", "texto": "Deine heutige Sitzung, im Chat."},
-              {"cmd": "/alfa rendimiento", "texto": "Wie viel Speicher und Prozessor jeder Teil von Alfa braucht (und gibt nicht mehr benötigten Speicher frei)."},
+              {"cmd": "/alfa rendimiento", "texto": "Wie es Alfa geht: eine Ampel pro Modul, mit Speicher und **Ausschalten** für das, was du nicht nutzt."},
               {"cmd": "/alfa diagnostico", "texto": "Alfa prüfen: Konflikte mit anderen Addons, abgeschaltete Teile und seltsame Einstellungen."},
               {"cmd": "/alfa raton", "texto": "Wenn du im Spiel etwas nicht anklicken oder die Kamera nicht drehen kannst: zeigt, was unter deiner Maus liegt, und entfernt, was von Alfa stört."},
               {"cmd": "/alfa ficha", "texto": "Dein Steckbrief: dein Charakter in 3D, deine Werte, deine Berufe und alle deine Charaktere (mit «Foto machen»)."},
-              {"cmd": "/alfa reportar", "texto": "Einen Fehler, eine Verbesserung oder einen Kommentar melden, mit den Fehlern, die Alfa abgefangen hat."}
+              {"cmd": "/alfa reportar", "texto": "Einen Fehler, eine Verbesserung oder einen Kommentar melden, mit den Fehlern, die Alfa abgefangen hat."},
+              {"cmd": "/alfa conseguir <lo que quieres>", "texto": "Ein Plan, um … zu bekommen: „40 Kupferbarren“, „20 Seidenstoff“ oder „100 g“."},
+              {"cmd": "/alfa banco juego", "texto": "Dein nächster Bankbesuch zeigt die Bank des Spiels (zum Fächerkaufen)."},
+              {"cmd": "/alfa banco <texto>", "texto": "Durchsucht die Bank aller deiner Charaktere."},
+              {"cmd": "/alfa mazmorras listo", "texto": "Bereit zum Betreten: Ausrüstung, Taschen und Verbrauchsgüter für diesen Dungeon."},
+              {"cmd": "/alfa seguro", "texto": "Schaltet das Neue dieser Version mit einem Klick aus (noch einmal: zurück)."},
+              {"cmd": "/alfa basico", "texto": "Nur das Wichtigste: der Rest schweigt mit einem Klick."},
+              {"cmd": "/alfa perfil <código>", "texto": "Nutzt ein Profil von La Jauría (JAURIA-BANDA, JAURIA-CAZA…)."},
+              {"cmd": "/alfa confirmar", "texto": "Das Neue, das sich nur im Spiel testen lässt, zum Prüfen."},
+              {"cmd": "/alfa logros", "texto": "Alfas 24 Erfolge."},
+              {"cmd": "/alfa semana", "texto": "Was diese Woche im Rudel passiert ist."},
+              {"cmd": "/alfa encargo", "texto": "Wer macht mir das?: frag, wer das Rezept hat."}
             ]}
           ]
         },
@@ -1019,13 +1059,16 @@
               {"q": "Wie schalte ich das Wolfsintro beim Einloggen aus?", "a": "Schalte unter **Einstellungen > Stil und Klang** „Der Wolf begrüßt dich beim Einloggen“ aus. Dort schaltest du auch das Heulen aus."},
               {"q": "Lya redet viel. Wie beruhige ich sie?", "a": "Rechtsklick auf sie: **1 Stunde stumm**, oder stell die Tipps auf „wenige“ oder „nur wichtige“. Schließt du dreimal denselben Tipp, fragt sie dich selbst, ob du ihn nicht mehr willst. Du kannst sie auch verstecken und mit `/alfa lya` zurückholen."},
               {"q": "Woher weiß ich, wofür eine Seite ist?", "a": "Tipp auf das „?“ neben ihrem Titel oder tippe `/alfa ayuda`: Lya erklärt sie dir und bringt dich mit **Bring mich hin** dorthin. Die Tour durchs Fenster siehst du mit `/alfa recorrido` noch einmal."},
-              {"q": "[[M]] öffnet die Spielkarte statt Alfas Karte.", "a": "In Dungeons ist das Absicht: Dort öffnet [[M]] die Spielkarte. Außerhalb prüf auf der Seite **Welt**, ob „Alfas Karte mit der Kartentaste öffnen“ eingeschaltet ist."},
+              {"q": "[[M]] öffnet die Spielkarte statt Alfas Karte.", "a": "Außerhalb von Dungeons prüf auf der Seite **Welt**, ob „Alfas Karte mit der Kartentaste öffnen“ an ist. In einem Dungeon öffnet [[M]] Alfas Dungeonkarte und [[Alt]]+[[M]] die des Spiels; das änderst du in **Einstellungen > Dungeons**."},
               {"q": "Gehen meine Einstellungen beim Update verloren?", "a": "Nein. Alfa behält alles, und verschiebt eine Version etwas, zieht Alfa es selbst um, ein einziges Mal. Außerdem sichert es deine Einstellungen jede Woche (**Einstellungen > Stil und Klang > Sicherungen**)."},
               {"q": "Wo sind die anderen Seiten von Alfa?", "a": "Hast du **Alfa einfach** gewählt, siehst du nur das Wesentliche. Wechsle zu vollständig unter **Einstellungen > Stil und Klang** („So siehst du Alfa“) oder öffne jede Seite mit ihrem Befehl oder über die Suche."},
               {"q": "Warum wartet Alfa bei manchen Dingen, bis der Kampf vorbei ist?", "a": "Weil das Spiel einem Addon nicht erlaubt, bestimmte Dinge im Kampf zu ändern. Alfa bereitet sie vor und erledigt sie, sobald der Kampf endet."},
               {"q": "Wenn ich mit einem Klick heile, ändert sich mein Ziel.", "a": "Das ist **Heilen und ins Ziel nehmen**: Der Gefährte, den du heilst, bleibt anvisiert, damit du mit einem Buff oder einer Reinigung weitermachen kannst. Wenn du das nicht willst, schalte es auf der Seite **Heilung** aus."},
               {"q": "Meine Leiste ist beim Wechsel von Gestalt oder Haltung leer.", "a": "Das ist die Leiste dieser Gestalt, die das Spiel getrennt führt. Alfa warnt dich und füllt sie mit einem Klick (**Meine Leiste füllen**) mit deinen Fähigkeiten, nur auf freien Plätzen."},
-              {"q": "Ist Alfa kostenlos?", "a": "Ja, und das bleibt so. Es ist freie Software, ohne Werbung, und nichts schreibt von selbst in den Chat anderer Spieler."}
+              {"q": "Ist Alfa kostenlos?", "a": "Ja, und das bleibt so. Es ist freie Software, ohne Werbung, und nichts schreibt von selbst in den Chat anderer Spieler."},
+              {"q": "Ich kann kein Bankfach kaufen.", "a": "Drück **Spielbank** in Alfas Bankfenster (oder tippe `/alfa banco juego`), schließ die Bank und sprich erneut mit dem Bankier: Die Bank des Spiels öffnet sich, ohne Alfa dazwischen, und du kaufst mit ihrem Knopf. Blockiert das Spiel den Kauf, sagt Alfa es dir von selbst."},
+              {"q": "In einem Dungeon erscheint mein Pfeil nicht auf der Karte.", "a": "Das Spiel verrät keinem Addon, wo du in Dungeons bist. Alfa erfindet es nicht: Es markiert deinen Raum oder den Abschnitt zwischen dem letzten besiegten Boss und dem nächsten. Gibt das Spiel deine Position doch, erscheint dein Pfeil."},
+              {"q": "Etwas Neues in dieser Version stört mich.", "a": "Tippe `/alfa seguro`: Es schaltet alles Neue dieser Version mit einem Klick aus, und noch einmal `/alfa seguro` bringt es genau so zurück. Willst du das Minimum, nimm **Nur das Wichtigste** (`/alfa basico`)."}
             ]}
           ]
         },
@@ -1040,7 +1083,7 @@
               "Tippe `/reload`, um das Interface neu zu laden.",
               "Prüf, ob Alfa aktuell ist: Öffne **Instalar-Alfa.exe** noch einmal.",
               "Sieht eine Seite seltsam aus, probier **Seite zurücksetzen**.",
-              "Fehler oder Absicht? Frag Lya (`/alfa ayuda`). Läuft das Spiel langsam? `/alfa rendimiento` zeigt, wie viel Speicher und Prozessor jeder Teil von Alfa braucht."
+              "Fehler oder Absicht? Frag Lya (`/alfa ayuda`). Läuft das Spiel langsam? `/alfa rendimiento` (**Wie es Alfa geht**) zeigt eine Ampel pro Modul und lässt dich ausschalten, was du nicht nutzt."
             ]},
             {"t": "lista", "titulo": "Wenn es weiter hakt", "items": [
               "`/alfa diagnostico` (**Alfa prüfen**) sucht Addons, die mit Alfa kollidieren, abgeschaltete Teile oder solche einer anderen Version und seltsame Einstellungen, jeweils mit Lösung per Klick.",
@@ -1048,6 +1091,7 @@
               "Alfa speichert seine eigenen Fehler: Du siehst sie unter **Einstellungen > Stil und Klang > Abgefangene Fehler**, zum Kopieren oder Löschen.",
               "Einstellungen verloren? Kehr zu einer deiner Sicherungen zurück, unter **Einstellungen > Stil und Klang > Sicherungen**."
             ]},
+            {"t": "consejo", "texto": "Stört dich etwas Neues? `/alfa seguro` schaltet es mit einem Klick aus und noch einmal wieder ein. Willst du beim Testen helfen? `/alfa confirmar` sagt dir, was in dieser Version nur im Spiel getestet werden kann. Und dein Bericht (`/alfa reportar`) enthält jetzt die Einstellungen, die du geändert hast, damit der Fehler schneller gefunden wird."},
             {"t": "h", "texto": "Melden mit /alfa reportar"},
             {"t": "dos", "img": "reportar", "pie": "Der Bericht baut sich von selbst, während du schreibst.", "lado": "izq", "prop": "40", "bloques": [
               {"t": "pasos", "items": [
@@ -1091,8 +1135,222 @@
       ]
     }
   ],
+  "objetivos": {
+    "titulo": "Wenn du … willst, lies …",
+    "lema": "Such, was du tun willst, und spring direkt zum Kapitel, das es erklärt.",
+    "grupos": [
+      {
+        "titulo": "Loslegen",
+        "items": [
+          {
+            "quiero": "Alfa installieren und einrichten",
+            "cap": "primeros"
+          },
+          {
+            "quiero": "Alles in Alfa finden",
+            "cap": "ventana",
+            "como": "`/alfa`"
+          },
+          {
+            "quiero": "Wissen, was jetzt zu tun ist",
+            "cap": "hoy"
+          }
+        ]
+      },
+      {
+        "titulo": "Stufen aufsteigen",
+        "items": [
+          {
+            "quiero": "Dich von Alfa Quest für Quest führen lassen",
+            "cap": "ruta",
+            "como": "`/alfa llevame`"
+          },
+          {
+            "quiero": "Alle Quests auf einmal abgeben",
+            "cap": "ruta"
+          },
+          {
+            "quiero": "Wissen, welche Talente du wählst",
+            "cap": "talentos",
+            "como": "`/alfa talentos`"
+          },
+          {
+            "quiero": "Dich auf einen Dungeon vorbereiten",
+            "cap": "mazmorras",
+            "como": "`/alfa mazmorras`"
+          },
+          {
+            "quiero": "Wissen, in welchem Dungeonraum du bist und welcher Boss folgt",
+            "cap": "mazmorras",
+            "como": "`/alfa mazmorras`"
+          }
+        ]
+      },
+      {
+        "titulo": "Die Welt erkunden",
+        "items": [
+          {
+            "quiero": "Ganz Azeroth auf einer Karte sehen",
+            "cap": "mapa",
+            "como": "`/alfa mapa`"
+          },
+          {
+            "quiero": "Wissen, woher ein Gegenstand kommt oder wo ein NPC ist",
+            "cap": "enciclopedia",
+            "como": "`/alfa enciclopedia`"
+          },
+          {
+            "quiero": "Das Spiel schöner machen, ganz ohne Aufwand",
+            "cap": "paisaje",
+            "como": "`/alfa paisaje`"
+          }
+        ]
+      },
+      {
+        "titulo": "Berufe und Gold",
+        "items": [
+          {
+            "quiero": "Wissen, was du verkaufst, versteigerst oder behältst",
+            "cap": "comercio"
+          },
+          {
+            "quiero": "Erze und Kräuter auf einer Route sammeln",
+            "cap": "recoleccion",
+            "como": "`/alfa recoleccion`"
+          },
+          {
+            "quiero": "Mit einer einzigen Taste angeln",
+            "cap": "pesca",
+            "como": "`/alfa pesca`"
+          },
+          {
+            "quiero": "40 Kupferbarren sammeln (oder was du brauchst)",
+            "cap": "ruta",
+            "como": "`/alfa conseguir`"
+          },
+          {
+            "quiero": "100 Gold mit dem verdienen, was pro Stunde am meisten bringt",
+            "cap": "ruta",
+            "como": "`/alfa conseguir`"
+          }
+        ]
+      },
+      {
+        "titulo": "Kämpfen und heilen",
+        "items": [
+          {
+            "quiero": "Deinen Schaden sehen und was dich umgehauen hat",
+            "cap": "combate",
+            "como": "`/alfa combate`"
+          },
+          {
+            "quiero": "Mit einem Klick heilen",
+            "cap": "curacion"
+          }
+        ]
+      },
+      {
+        "titulo": "Deine Sachen",
+        "items": [
+          {
+            "quiero": "Taschen ordnen und die Bank von überall sehen",
+            "cap": "bolsas",
+            "como": "`/alfa bolsas`"
+          },
+          {
+            "quiero": "Deinen Steckbrief und deine anderen Charaktere sehen",
+            "cap": "hoy",
+            "como": "`/alfa ficha`"
+          },
+          {
+            "quiero": "Mit Lya plaudern",
+            "cap": "lya",
+            "como": "`/alfa lya`"
+          },
+          {
+            "quiero": "Etwas in der Bank aller deiner Charaktere finden",
+            "cap": "bolsas",
+            "como": "`/alfa banco <texto>`"
+          }
+        ]
+      },
+      {
+        "titulo": "Mit dem Rudel",
+        "items": [
+          {
+            "quiero": "Deine Gruppe auf der Karte sehen und in die Gilde einladen",
+            "cap": "jauria",
+            "como": "`/alfa manada`"
+          },
+          {
+            "quiero": "Sehen, was diese Woche im Rudel passiert ist",
+            "cap": "jauria",
+            "como": "`/alfa semana`"
+          }
+        ]
+      },
+      {
+        "titulo": "Nach deinem Geschmack",
+        "items": [
+          {
+            "quiero": "Ändern, was Alfa von selbst macht",
+            "cap": "ajustes"
+          },
+          {
+            "quiero": "Verschieben, was Alfa auf den Bildschirm legt",
+            "cap": "ajustes",
+            "como": "`/alfa acomodar`"
+          },
+          {
+            "quiero": "Kleine Annehmlichkeiten im Spiel",
+            "cap": "comodidades",
+            "como": "`/alfa comodidades`"
+          },
+          {
+            "quiero": "Das Neue dieser Version mit einem Klick ausschalten",
+            "cap": "ajustes",
+            "como": "`/alfa seguro`"
+          },
+          {
+            "quiero": "Sehen, welcher Teil von Alfa am meisten wiegt",
+            "cap": "ajustes",
+            "como": "`/alfa rendimiento`"
+          }
+        ]
+      },
+      {
+        "titulo": "Wenn etwas klemmt",
+        "items": [
+          {
+            "quiero": "Uns einen Fehler melden",
+            "cap": "falla",
+            "como": "`/alfa reportar`"
+          },
+          {
+            "quiero": "Die Maus zurückholen, wenn etwas sie festhält",
+            "cap": "falla",
+            "como": "`/alfa raton`"
+          },
+          {
+            "quiero": "Alle Tastenkürzel und Befehle sehen",
+            "cap": "atajos"
+          },
+          {
+            "quiero": "Ein Bankfach kaufen, wenn das Spiel dich nicht lässt",
+            "cap": "bolsas",
+            "como": "`/alfa banco juego`"
+          },
+          {
+            "quiero": "Neues testen, das sich nur im Spiel zeigt",
+            "cap": "falla",
+            "como": "`/alfa confirmar`"
+          }
+        ]
+      }
+    ]
+  },
   "novedades": {
-    "mapa": {"titulo": "1.4.2: dein Jäger-Steckbrief", "items": ["**Dein Steckbrief:** dein Charakter in 3D mit Gold, Haltbarkeit, Taschen, Spielzeit und Berufen (`/alfa ficha`).", "**Deine Charaktere:** Stufe, Gold, Berufe und Berufs-Abklingzeiten deines ganzen Kontos.", "**Questobjekte markiert:** das Spiel zeigt, was du berühren musst, solange eine Quest es verlangt.", "**Heute passt alles:** die Werte der Titelseite passen immer in ihr Feld."]}
+    "mapa": {"titulo": "Die 1.4.3: dein Plan, um es zu bekommen", "items": ["**Ein Plan, um … zu bekommen:** Schreib „40 Kupferbarren“ oder „100 g“, und Alfa baut die Schritte (`/alfa conseguir`).", "**Bankfächer ohne Ärger:** Die Bank des Spiels bleibt frei zum Kaufen, mit dem Knopf **Spielbank**.", "**Dungeonkarte und Kompass:** die Bosse in Reihenfolge, dein Raum und die Richtung zum nächsten.", "**150 Verbesserungen und ein leichteres Alfa:** Und stört dich etwas Neues, schaltet `/alfa seguro` es mit einem Klick aus."]}
   },
   "contraportada": {
     "titulo": "Komm ins Rudel",

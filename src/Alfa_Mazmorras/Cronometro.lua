@@ -229,8 +229,11 @@ end)
 
 -- «Minas de la Muerte se ha reiniciado.»: la siguiente entrada cuenta como nueva.
 local reinicio
-A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, texto)
+-- 1.4.3: el lector único del chat del sistema (Alfa_Nucleo/Sistema.lua).
+local function alSistema(texto)
 	if type(texto) ~= "string" or D.Legible(texto) == nil then return end
 	if not reinicio then reinicio = D.Patron(rawget(_G, "INSTANCE_RESET_SUCCESS")) end
 	if reinicio and texto:find(reinicio) then cuenta().reinicio = ahora() end
-end)
+end
+if type(N.AlSistema) == "function" then N.AlSistema("mazmorras.crono", alSistema)
+else A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, texto) alSistema(texto) end) end

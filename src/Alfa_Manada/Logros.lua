@@ -17,6 +17,10 @@
 --   1E|n|<nivel>     llegué al nivel máximo
 --   1E|m             mi primera montura
 --   1E|r|<raro>      cacé un raro
+--   1E|v|<nivel>     (1.4.3) llegué a un nivel redondo (10, 20, 30...)
+--   1E|j|<jefe>      (1.4.3) vencí a un jefe en una mazmorra (sale al salir)
+--   1E|c|<años>      (1.4.3) hoy mi personaje cumple años con Alfa
+--                    (un Alfa viejo no conoce estos tres y los deja pasar)
 --   1S|<semana>|<misiones>|<raros>|<mazmorras>|<niveles>|<peces>|<ayuda>   mi semana
 --                    (1.4.0: peces y ayuda al final; un Alfa 1.3.x no los manda
 --                    ni los lee: cuentan 0)
@@ -366,7 +370,14 @@ local function enviarLogro(tipo, dato)
 	return M.Red.EnviarHermandad("E:" .. tipo .. ":" .. tostring(dato or ""), format("%sE|%s|%s", V, tipo, dato or ""))
 end
 
+-- 1.4.3 (70): todo logro (tuyo o de la manada) queda en «La manada esta semana».
+local function anotar(tipo, quien, dato, tuyo)
+	if M.Semana and M.Semana.Anotar then pcall(M.Semana.Anotar, tipo, quien, dato, tuyo) end
+end
+Lo.Anotar = anotar
+
 local function compartirLogro(tipo, dato)
+	anotar(tipo, nil, dato, true)
 	if not on("logrosCompartir") then return false end
 	if enviarLogro(tipo, dato) then return true end
 	local _, por = M.Red.PuedeEnviar(true)
@@ -415,6 +426,11 @@ function Lo.Festejar(tipo, quien, dato)
 		titulo, texto = format(L["¡%s tiene su primera montura!"], quien), L["Ahora corre más que la manada. ¡Auuu!"]
 	elseif tipo == "r" then
 		titulo, texto = format(L["¡%s cazó a %s!"], quien, dato), L["Otro trofeo para la manada. ¡Auuu!"]
+	elseif tipo == "v" then
+		titulo, texto = format(L["¡%s llegó al nivel %d!"], quien, dato), L["Un paso más de la manada. ¡Auuu!"]
+	elseif tipo == "c" then
+		titulo = dato == 1 and format(L["¡Hoy %s cumple un año con Alfa!"], quien) or format(L["¡Hoy %s cumple %d años con Alfa!"], quien, dato)
+		texto = L["Felicítalo: la manada lo festeja. ¡Auuu!"]
 	else
 		return false
 	end
@@ -428,12 +444,24 @@ M.Red.Oyentes.E = function(_, remitente, _, f, canal)
 	local quien = U.Mostrar(remitente)
 	if tipo == "n" then
 		local n = numero(f[2], 200)
-		if n and n == nivelMax() then Lo.Festejar("n", quien, n) end
+		if n and n == nivelMax() then Lo.Festejar("n", quien, n) anotar("n", quien, n) end
 	elseif tipo == "m" then
 		Lo.Festejar("m", quien)
+		anotar("m", quien)
 	elseif tipo == "r" then
 		local raro = limpiar(f[2])
-		if raro then Lo.Festejar("r", quien, raro) end
+		if raro then Lo.Festejar("r", quien, raro) anotar("r", quien, raro) end
+	elseif tipo == "v" then
+		-- 1.4.3: un nivel redondo (y no el máximo, que es «n»).
+		local n = numero(f[2], 200)
+		if n and n % 10 == 0 and n < nivelMax() then Lo.Festejar("v", quien, n) anotar("v", quien, n) end
+	elseif tipo == "j" then
+		-- 1.4.3: un jefe vencido: a «La manada esta semana», sin aviso.
+		local jefe = limpiar(f[2])
+		if jefe then anotar("j", quien, jefe) end
+	elseif tipo == "c" then
+		local anios = numero(f[2], 30)
+		if anios and anios >= 1 then Lo.Festejar("c", quien, anios) anotar("c", quien, anios) end
 	end
 end
 M.Red.Libres.E, M.Red.Libres.S, M.Red.Libres.F = true, true, true
@@ -476,7 +504,8 @@ end)
 A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.logros", function(_, nivel)
 	nivel = U.Numero(nivel)
 	sumar("niveles")
-	if nivel and nivel == nivelMax() then compartirLogro("n", tostring(nivel)) end
+	if nivel and nivel == nivelMax() then compartirLogro("n", tostring(nivel))
+	elseif nivel and nivel % 10 == 0 then compartirLogro("v", tostring(nivel)) end -- 1.4.3
 end))
 
 A.RegisterEvent("NEW_MOUNT_ADDED", function()
@@ -524,4 +553,65 @@ A.OnLogin(function()
 		pcall(Lo.MandarPendientes) -- (1.3.1) por si salir de la instancia no lo mandó
 	end)
 	A.After(45, function() if on("semanaCompartir") then Lo.CompartirSemana(true) end end)
+end)
+
+---------------------------------------------------------------------------
+-- 1.4.3 (70): los jefes que vences (a tu hermandad al salir de la mazmorra)
+---------------------------------------------------------------------------
+local jefeVisto = {}
+function Lo.Jefe(nombre, encId)
+	nombre = limpiar(U.Leer(nombre))
+	if not nombre then return false end
+	local llave = tostring(U.Leer(encId) or nombre)
+	local t = U.Ahora()
+	if jefeVisto[llave] and t - jefeVisto[llave] < 60 then return false end
+	jefeVisto[llave] = t
+	compartirLogro("j", nombre)
+	return true
+end
+A.RegisterEvent("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
+	exito = U.Leer(exito)
+	if exito == 1 or exito == true then pcall(Lo.Jefe, nombre, encId) end
+end)
+A.RegisterEvent("BOSS_KILL", function(_, encId, nombre) pcall(Lo.Jefe, nombre, encId) end)
+
+---------------------------------------------------------------------------
+-- 1.4.3 (69): el cumpleaños de tu personaje con Alfa, a tu hermandad
+---------------------------------------------------------------------------
+-- El día que Alfa vio por primera vez a tu personaje: el de Lya (Cumple.lua,
+-- sin tocarlo) o, sin Lya, el que anota La Jauría.
+function Lo.Nacio()
+	local ly = N.DatosPersonaje("lya")
+	local f = type(ly) == "table" and ly.nacio or nil
+	if type(f) == "string" and f:match("^%d+%-%d+%-%d+$") then return f end
+	local d = N.DatosPersonaje(ID)
+	if type(d.primerDia) ~= "string" then d.primerDia = date and date("%Y-%m-%d") or nil end
+	return d.primerDia
+end
+
+-- Años que cumple hoy (o en `hoy`, "AAAA-MM-DD"), o nil.
+function Lo.Cumple(hoy)
+	local f = Lo.Nacio()
+	hoy = hoy or (date and date("%Y-%m-%d"))
+	if type(f) ~= "string" or type(hoy) ~= "string" then return nil end
+	local y1, m1, d1 = f:match("^(%d+)%-(%d+)%-(%d+)$")
+	local y2, m2, d2 = hoy:match("^(%d+)%-(%d+)%-(%d+)$")
+	if not (y1 and y2) or m1 ~= m2 or d1 ~= d2 then return nil end
+	local anios = tonumber(y2) - tonumber(y1)
+	return anios >= 1 and anios or nil
+end
+
+function Lo.DecirCumple(hoy)
+	local anios = Lo.Cumple(hoy)
+	if not anios then return false end
+	local d = N.DatosPersonaje(ID)
+	local anio = (hoy or (date and date("%Y-%m-%d")) or ""):sub(1, 4)
+	if d.cumpleDicho == anio then return false end
+	d.cumpleDicho = anio
+	return compartirLogro("c", tostring(anios))
+end
+
+A.OnLogin(function()
+	Lo.Nacio()
+	A.After(60, function() pcall(Lo.DecirCumple) end)
 end)

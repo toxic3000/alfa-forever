@@ -23,6 +23,7 @@ Jefes.lua
 Efectos.lua
 Corte.lua
 Amenaza.lua
+Cuidar.lua
 Resumen.lua
 Caida.lua
 Panel.lua

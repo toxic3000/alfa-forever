@@ -106,7 +106,9 @@ local GRUPOS = {
 			boton = { texto = L["Ver"], alClic = function(b) if M.Charla then M.Charla.VerSusurros(b) end end },
 			buscar = "whisper history, whispers, tells, whisper sound" },
 		{ k = "susurrosSonido", hija = "susurros", titulo = L["Sonido al llegarte uno"],
-			texto = L["Un sonido de Alfa, distinto al del juego, cuando alguien te susurra (una vez cada pocos segundos por persona)."], buscar = "whisper sound, tell sound" },
+			texto = L["Un sonido de Alfa, distinto al del juego, cuando alguien te susurra (una vez cada pocos segundos por persona)."], buscar = "whisper sound, tell sound",
+			-- 1.4.3 (UX-A19): oírlo antes de decidir.
+			boton = { texto = L["Escuchar"], alClic = function() if M.Charla and M.Charla.ProbarSonido then M.Charla.ProbarSonido() end end } },
 		{ k = "spam", titulo = L["Filtro de spam"],
 			texto = L["La venta de oro no sale en tu chat. Nunca se filtra a tus amigos, tu hermandad ni tu grupo. Lo escondido se puede ver (/alfa filtrado)."],
 			boton = { texto = L["Ver lo filtrado"], alClic = function() if M.Charla then M.Charla.VerFiltrado() end end },

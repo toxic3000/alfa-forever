@@ -1,0 +1,126 @@
+-- Alfa - Inicio: camino a tu montura (1.4.3, 74). toxic3000 / La Jauría. GPL-3.0.
+--
+--   En Hoy («Para ti ahora»), desde el nivel 30 y hasta que tienes montura:
+--   cuántos niveles y cuánto oro te faltan, con su barra, y cuánto cuesta
+--   (unos 100 de oro entre la equitación y la montura a nivel 40; la épica,
+--   unos 1000 a nivel 60, desde el 55). Los paladines y los brujos tienen la
+--   suya de clase: su entrenador se la enseña (sin barra de oro).
+--   Si ya tienes montura se sabe por tu habilidad de equitación (línea 762:
+--   75 la normal, 150 la épica), leída sin valores secretos. Los precios son
+--   aproximados (cambian con tu reputación) y así se dice.
+--   Ajuste inicio.montura (de fábrica, sí). Lya lo comenta en tu ficha.
+--
+--   Mo.Estado() -> { tiene, epica, meta = { nivel, oro (cobre), epica, clase }, nivel, oro,
+--                    faltanNiveles, faltaOro, listo } | nil (nada que mostrar)
+--   Mo.Tarjeta() -> la tarjeta de Hoy | nil      AlfaInicio.Montura() -> Mo.Estado()
+
+local ADDON, M = ...
+local N = AlfaNucleo
+local A = N.A
+local L = N.Textos(M.EN)
+
+local type, tonumber, pcall, rawget, format, floor, max, min = type, tonumber, pcall, rawget, string.format, math.floor, math.max, math.min
+
+local Mo = {}
+M.Montura = Mo
+
+A.RegisterDefaults("inicio", { montura = true })
+
+local ORO = 10000
+Mo.NORMAL = { nivel = 40, oro = 100 * ORO, desde = 30 }
+Mo.EPICA = { nivel = 60, oro = 1000 * ORO, desde = 55, epica = true }
+Mo.DE_CLASE = { PALADIN = true, WARLOCK = true }
+Mo.EQUITACION = 762
+
+local function leer(v) if issecretvalue and issecretvalue(v) then return nil end return v end
+local function numero(v) return tonumber(leer(v)) end
+
+-- Tu equitación (0 si no tienes o no se sabe).
+function Mo.Equitacion()
+	local C = A.Compat
+	if C and type(C.GetSkillRank) == "function" then
+		local ok, r = pcall(C.GetSkillRank, Mo.EQUITACION)
+		if ok and numero(r) then return numero(r) end
+	end
+	local S = C_SkillInfo
+	if S and S.GetSkillLineInfoByID then
+		local ok, info = pcall(S.GetSkillLineInfoByID, Mo.EQUITACION)
+		if ok and type(info) == "table" and numero(info.rank) then return numero(info.rank) end
+	end
+	if S and S.GetNumSkillLines and S.GetSkillLineInfo then
+		local ok, n = pcall(S.GetNumSkillLines)
+		for i = 1, ok and (numero(n) or 0) or 0 do
+			local bien, info = pcall(S.GetSkillLineInfo, i)
+			if bien and type(info) == "table" and numero(info.skillID) == Mo.EQUITACION then return numero(info.rank) or 0 end
+		end
+	end
+	return 0
+end
+
+function Mo.Estado()
+	if N.Get("inicio", "montura") == false then return nil end
+	local nivel = numero(UnitLevel and UnitLevel("player")) or 1
+	local clase = nil
+	if UnitClass then clase = select(2, UnitClass("player")) end
+	clase = leer(clase)
+	local eq = Mo.Equitacion()
+	local tiene, epica = eq >= 75, eq >= 150
+	local meta
+	if not tiene then meta = Mo.NORMAL elseif not epica then meta = Mo.EPICA end
+	local e = { tiene = tiene, epica = epica, nivel = nivel, oro = numero(GetMoney and GetMoney()) or 0, clase = clase }
+	if not meta or nivel < meta.desde then e.meta = nil return e end
+	e.meta = { nivel = meta.nivel, oro = meta.oro, epica = meta.epica, clase = Mo.DE_CLASE[clase] == true }
+	e.faltanNiveles = max(0, meta.nivel - nivel)
+	e.faltaOro = e.meta.clase and 0 or max(0, meta.oro - e.oro)
+	e.listo = e.faltanNiveles == 0 and e.faltaOro == 0
+	return e
+end
+
+local function dinero(c) return N.Dinero and N.Dinero(c, true) or tostring(floor(c / ORO)) end
+local function monedas(c) return floor((tonumber(c) or 0) / ORO) end
+
+local function guia()
+	local E = rawget(_G, "AlfaEnciclopedia")
+	if type(E) == "table" and type(E.Abrir) == "function" then
+		return { texto = L["Cómo conseguirla"], icono = "ic-enciclopedia", alClic = function() pcall(E.Abrir, "guia", "montura") end }
+	end
+	return nil
+end
+
+-- Lo que te falta, en una línea.
+function Mo.Texto(e)
+	e = e or Mo.Estado()
+	if not (e and e.meta) then return nil end
+	if e.meta.clase then
+		if e.faltanNiveles > 0 then
+			return e.meta.epica and format(L["La tuya es de clase: a nivel %d empieza su cadena de misiones. Te faltan %s."], e.meta.nivel, N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]))
+				or format(L["La tuya es de clase: tu entrenador te la enseña a nivel %d. Te faltan %s."], e.meta.nivel, N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]))
+		end
+		return e.meta.epica and L["¡Ya puedes! Tu entrenador te dice cómo empezar la cadena de tu montura épica."] or L["¡Ya puedes! Ve con tu entrenador a aprender tu montura."]
+	end
+	if e.listo then return L["¡Ya puedes! Ve con tu maestro de equitación de tu ciudad."] end
+	if e.faltanNiveles > 0 and e.faltaOro > 0 then
+		return format(L["Te faltan %s y %s de oro."], N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"]), dinero(e.faltaOro))
+	end
+	if e.faltanNiveles > 0 then return format(L["El oro ya lo tienes: te faltan %s."], N.Plural(e.faltanNiveles, L["%d nivel"], L["%d niveles"])) end
+	return format(L["Ya tienes el nivel: te faltan %s de oro."], dinero(e.faltaOro))
+end
+
+function Mo.Tarjeta()
+	local e = Mo.Estado()
+	if not (e and e.meta) then return nil end
+	local t = { clave = "montura", icono = "ic-huella", tono = e.listo and "exito" or "acento",
+		titulo = e.meta.epica and L["Tu montura épica"] or L["Tu montura"], texto = Mo.Texto(e), accion = guia() }
+	if e.meta.clase then
+		t.progreso = { actual = min(e.nivel, e.meta.nivel), total = e.meta.nivel, texto = format(L["Nivel %d de %d"], min(e.nivel, e.meta.nivel), e.meta.nivel) }
+		t.ayuda = L["Los paladines y los brujos tienen montura de clase: no se compra."]
+	else
+		t.progreso = { actual = min(monedas(e.oro), monedas(e.meta.oro)), total = monedas(e.meta.oro),
+			texto = format(L["%s de %s de oro"], N.Numero and N.Numero(min(monedas(e.oro), monedas(e.meta.oro))) or monedas(e.oro), N.Numero and N.Numero(monedas(e.meta.oro)) or monedas(e.meta.oro)) }
+		t.ayuda = format(L["Cuesta unos %s entre la equitación y la montura, desde el nivel %d. Con buena reputación con tu ciudad sale un poco más barata."], dinero(e.meta.oro), e.meta.nivel)
+	end
+	return t
+end
+
+AlfaInicio = type(rawget(_G, "AlfaInicio")) == "table" and rawget(_G, "AlfaInicio") or {}
+AlfaInicio.Montura = function() return Mo.Estado() end

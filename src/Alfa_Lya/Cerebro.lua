@@ -40,6 +40,7 @@ local floor, max, min, random = math.floor, math.max, math.min, math.random
 
 local Ce = {}
 M.Cerebro = Ce
+Ce.Comandos = {} -- 1.4.3: /alfa lya <palabra> de los módulos nuevos
 
 local MAX_VECES = 3
 local ESPERA_IMPORTANTE = 600   -- s que algo importante puede esperar
@@ -397,6 +398,10 @@ function Ce.Decir(c)
 	-- anuncio o el chat no lo repite (un dato de la zona: en 5 min).
 	if not c.pedido and N.YaSeVio and N.YaSeVio(c.texto, c.clase == "dato" and 300 or nil, "lya") then return false, "repetido" end
 	if c.suceso ~= nil and not c.pedido and N.Suceso and not N.Suceso(c.suceso, c.ventana) then return false, "repetido" end
+	-- 1.4.3 (71): un dato, una plática o un comentario del momento no se repite
+	-- en la misma semana (Memoria.lua); lo que pides con clic, sí.
+	local Me = M.Memoria
+	if Me and not c.pedido and not c.importante and Me.Aplica(c) and Me.EstaSemana(c.texto) then return false, "semana" end
 	local por = motivo(c)
 	-- 1.3.3: mientras entras, lo que diría sola se guarda para después.
 	if guardable(c, por) then
@@ -436,6 +441,7 @@ function Ce.Decir(c)
 	table.insert(Ce.historial, 1, { texto = c.texto, acciones = c.acciones, hora = date and date("%H:%M") or "" })
 	while #Ce.historial > HISTORIAL do table.remove(Ce.historial) end
 	UI.Hablar(c)
+	if Me and Me.Aplica(c) then Me.Anotar(c.texto) end -- 1.4.3 (71)
 	if N.Visto then N.Visto(c.texto, "lya") end -- 1.3.8
 	if c.voz then Ce.Anotar(c.voz) end
 	if type(c.alDecir) == "function" then K.Llamar(c.alDecir) end
@@ -960,6 +966,13 @@ local function latido()
 	end
 	revisarSueno()
 	if not UI.Dormida() and not enCombate() then
+		-- 1.4.3: lo de los módulos nuevos (el descanso, tus logros, lo esencial,
+		-- los ajustes de tu nivel): uno por latido, el primero que hable.
+		for _, x in ipairs(Ce.AlLatido) do
+			local ok, h = pcall(x.fn)
+			if not ok and geterrorhandler then geterrorhandler()(h) end
+			if ok and h == true then return end
+		end
 		if not revisarSesion() and not revisarContexto(false) then
 			local gap = SIN_HABLAR[Ce.Frecuencia()]
 			if gap and M.HoraReal then gap = M.HoraReal.Espera(gap) end -- 1.3.8: de noche, más tranquila
@@ -994,6 +1007,12 @@ end
 
 -- 1.3.1: en el reloj del núcleo («lya.latido»), solo con Lya a la vista.
 Ce.Latido = latido -- (para el banco)
+-- 1.4.3: Ce.EnLatido(clave, fn): fn() -> true si habló (corta el latido).
+Ce.AlLatido = {}
+function Ce.EnLatido(clave, fn)
+	for _, x in ipairs(Ce.AlLatido) do if x.clave == clave then x.fn = fn return end end
+	Ce.AlLatido[#Ce.AlLatido + 1] = { clave = clave, fn = fn }
+end
 local function arrancarLatido() N.Cada("lya.latido", 60, latido) end
 
 ---------------------------------------------------------------------------
@@ -1162,6 +1181,9 @@ A.RegisterEvent("PLAYER_LEVEL_UP", function(_, nivel)
 	if not nivel then return end
 	local Mo = M.Momentos
 	local racha = Mo and Mo.AlSubir and Mo.AlSubir(nivel) or false -- la racha se cuenta al momento
+	-- 1.4.3 (76, 27): se pone contenta; en 10, 20, 40 y 60, los ajustes para tu nivel (después del aullido).
+	if M.Animo then pcall(M.Animo.Alegrar, "nivel") end
+	if M.Sugerencias then pcall(M.Sugerencias.AlSubir, nivel) end
 	if N.AlLibre then N.AlLibre("lya.nivel", function() alSubir(nivel, racha) end, 2, { tipo = "lya", caduca = 60 }) else alSubir(nivel, racha) end
 end)
 
@@ -1208,6 +1230,20 @@ A.RegisterEvent("PLAYER_LOGOUT", function() datos().ultimaVez = reloj() end)
 ---------------------------------------------------------------------------
 -- Comando
 ---------------------------------------------------------------------------
+-- 1.4.3 (UX-A7): las palabras de /alfa lya (para decirlas si escribes otra).
+Ce.PALABRAS_MOSTRAR = { mostrar = true, show = true, ver = true, sal = true }
+Ce.PALABRAS_OCULTAR = { ocultar = true, hide = true, esconder = true, descansa = true }
+Ce.PALABRAS = { "ayuda", "consejo", "dato", "dia", "semana", "historia", "historias", "historial", "importante", "recuerdo", "temporada", "ajustes", "mostrar", "ocultar" }
+function Ce.ListaComandos()
+	local t, visto = {}, {}
+	for _, p in ipairs(Ce.PALABRAS) do t[#t + 1] = p visto[p] = true end
+	local extra = {}
+	for p, fn in pairs(Ce.Comandos or {}) do if type(fn) == "function" and not visto[p] then extra[#extra + 1] = p end end
+	table.sort(extra)
+	for _, p in ipairs(extra) do t[#t + 1] = p end
+	return table.concat(t, ", ")
+end
+
 local function comando(resto)
 	local palabra = type(resto) == "string" and resto:lower():match("^%s*(%S*)") or ""
 	if not N.Permitido() then return end
@@ -1217,11 +1253,14 @@ local function comando(resto)
 	elseif palabra == "ajustes" then
 		N.Abrir(ID)
 	elseif palabra == "ayuda" and M.Guia then
-		M.Guia.Abrir()
+		-- 1.4.3 (UX-A8): /alfa lya ayuda <pregunta> abre su ayuda ya buscando eso.
+		local q = type(resto) == "string" and resto:match("^%s*%S*%s*(.-)%s*$") or ""
+		if q ~= "" and AlfaLya and type(AlfaLya.Buscar) == "function" then AlfaLya.Buscar(q) else M.Guia.Abrir() end
 	elseif palabra == "historial" or palabra == "dijiste" then
 		if M.Guia then M.Guia.Abrir(nil, nil, true) end
 		elseif palabra == "historia" then
-			N.Abrir(ID)
+			-- 1.4.3 (78): /alfa lya historia copiar: tu historia para Discord.
+			if type(resto) == "string" and resto:lower():find("copiar", 1, true) and M.Compartir then M.Compartir.Abrir() else N.Abrir(ID) end
 	elseif palabra == "semana" then
 		if not Ce.Activa() then Ce.Mostrar(true) end
 		if M.Dia then M.Dia.ContarSemana() end
@@ -1242,6 +1281,18 @@ local function comando(resto)
 	elseif palabra == "dato" and M.Historias then
 		if not Ce.Activa() then Ce.Mostrar(true) end
 		M.Historias.Contar()
+	elseif type(Ce.Comandos[palabra]) == "function" then
+		-- 1.4.3: los de los módulos nuevos (esencial, logros, animo, descanso).
+		Ce.Comandos[palabra](type(resto) == "string" and resto:match("^%s*%S*%s*(.-)%s*$") or "")
+	-- 1.4.3 (UX-A7): una palabra que no conozco ya no la esconde ni la saca
+	-- (antes «/alfa lya histroias» la mandaba a descansar): dice qué sí entiende.
+	-- «mostrar» y «ocultar» hacen solo eso; sin palabra, como siempre: alterna.
+	elseif palabra ~= "" and not Ce.PALABRAS_MOSTRAR[palabra] and not Ce.PALABRAS_OCULTAR[palabra] then
+		N.Imprimir(format(L["No conozco «/alfa lya %s». Prueba: %s."], palabra, Ce.ListaComandos()))
+	elseif Ce.PALABRAS_MOSTRAR[palabra] and N.Get(ID, "mostrar") ~= false then
+		N.Imprimir(L["Aquí estoy, a tu lado."])
+	elseif Ce.PALABRAS_OCULTAR[palabra] and N.Get(ID, "mostrar") == false then
+		N.Imprimir(L["Lya se fue a descansar. Vuelve con /alfa lya."])
 	else
 		local mostrar = N.Get(ID, "mostrar") == false
 		Ce.Mostrar(mostrar)

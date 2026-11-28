@@ -18,6 +18,7 @@ Comandos.lua
 Entrada.lua
 Errores.lua
 Respaldos.lua
+Confirmar.lua
 Kit\Tokens.lua
 Kit\Formas.lua
 Kit\Basicos.lua
@@ -38,3 +39,7 @@ Modo.lua
 Limpia.lua
 Informe.lua
 Revisar.lua
+Llegadas.lua
+Seguro.lua
+Voz.lua
+Sistema.lua

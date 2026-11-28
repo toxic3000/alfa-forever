@@ -51,9 +51,16 @@ function Rs.Texto(r)
 	return format(L["%s · Alfa %s · %s"], tostring(r.cuando or "?"), tostring(r.v or "?"), motivo)
 end
 
+-- 1.4.3 (UX-A22): si no se pudo, lo dice (antes el botón parecía no hacer nada).
+local function noPude()
+	K.Aviso({ titulo = L["No pude respaldar"], texto = L["Inténtalo otra vez en un momento o después de /reload."], icono = "ic-aviso", tono = "aviso" })
+end
+
 function Rs.Ahora()
-	if not N.Respaldar then return false end
-	local ok, r = N.Respaldar("manual")
+	if not N.Respaldar then noPude() return false end
+	local okP, ok, r = pcall(N.Respaldar, "manual")
+	if not okP then ok = false end
+	if not ok then noPude() end
 	if ok then
 		K.Aviso({ titulo = L["Respaldo hecho"], texto = format(L["Tus ajustes quedaron guardados: %s."], Rs.Texto(r)), icono = "ic-exito" })
 		if M.alCambiar then M.alCambiar() end
@@ -61,10 +68,10 @@ function Rs.Ahora()
 	return ok
 end
 
-local function restaurarYa(i)
+local function restaurarYa(i, o)
 	-- Lo de ahora, por si acaso.
 	if M.Perfiles and M.Perfiles.Guardar then M.Perfiles.Guardar(L["Antes de restaurar"]) end
-	local ok, r = N.RestaurarRespaldo(i)
+	local ok, r = N.RestaurarRespaldo(i, o)
 	if ok then
 		K.Aviso({ titulo = L["Respaldo restaurado"], texto = format(L["Tus ajustes volvieron a como estaban: %s. Algunas cosas se ven completas al recargar."], Rs.Texto(r)),
 			icono = "ic-exito", accion = { texto = L["Recargar ahora"], alClic = function() if ReloadUI then ReloadUI() end end } })
@@ -76,13 +83,13 @@ local function restaurarYa(i)
 end
 Rs.RestaurarYa = restaurarYa
 
-function Rs.Restaurar(i)
+function Rs.Restaurar(i, o)
 	local r = Rs.Lista()[i]
 	if not (r and N.RestaurarRespaldo) then return false end
 	K.Dialogo({
 		titulo = L["¿Restaurar este respaldo?"], icono = "ic-reloj",
 		texto = format(L["Tus ajustes vuelven a como estaban: %s. Lo de ahora queda guardado como el perfil «%s»."], Rs.Texto(r), L["Antes de restaurar"]),
-		aceptar = L["Restaurar"], alAceptar = function() restaurarYa(i) end,
+		aceptar = L["Restaurar"], alAceptar = function() restaurarYa(i, o) end,
 	})
 	return true
 end
@@ -106,6 +113,22 @@ A.On("ALFA_AJUSTES_DANADOS", function(r)
 		ofrecer(r)
 	end
 end)
+
+-- 1.4.3 (100): Alfa mudó tus ajustes a la versión nueva (una migración, con
+-- su respaldo de antes): un aviso con «Volver como estaban», de un clic (con
+-- su pregunta, Rs.Restaurar). Al entrar en silencio queda para Hoy.
+function Rs.AlMigrar(r, corridas)
+	if type(r) ~= "table" then return false end
+	local i
+	for j, x in ipairs(Rs.Lista()) do if x == r then i = j end end
+	if not i then return false end
+	Rs.ultimaMigracion = i
+	K.Aviso({ titulo = format(L["Alfa acomodó tus ajustes para la %s"], tostring(N.version or "")), icono = "ic-reloj", duracion = 20,
+		texto = L["Antes guardé una copia. Si algo no te gusta como quedó, vuelve a como estaba con un clic."],
+		accion = { texto = L["Volver como estaban"], alClic = function() Rs.Restaurar(i, { sinMigrar = true }) end } })
+	return true
+end
+A.On("ALFA_MIGRADO", function(r, corridas) Rs.AlMigrar(r, corridas) end)
 
 ---------------------------------------------------------------------------
 -- Los errores atrapados

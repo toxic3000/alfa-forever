@@ -398,6 +398,9 @@ step("86. la lista de cotejo de «Prepárame»", function()
   local recoger = { 1 }
   Mz.P.Estado = function() return { recoger = recoger, esperan = {}, listas = 0, llevas = 0, lista = {} } end
   I.Faltas = function() return { { clave = "reparar", ir = "repair", texto = "Tu equipo está al 30 %: repara antes de entrar" } } end
+  -- 1.4.3: «Conviene llevar» (Consumibles.lua) tiene su propia prueba (prueba_143_combate): aquí, nada que recomendar.
+  local recomendados = Mz.Consumibles and Mz.Consumibles.Recomendados
+  if recomendados then Mz.Consumibles.Recomendados = function() return {} end end
   local grupo = IsInGroup
   local g = false
   IsInGroup = function() return g end
@@ -429,6 +432,7 @@ step("86. la lista de cotejo de «Prepárame»", function()
   Mz.P.Estado, Mz.P.Entrada, Mz.P.Preparar = estado, entrada, preparar
   I.Faltas = faltas
   IsInGroup = grupo
+  if recomendados then Mz.Consumibles.Recomendados = recomendados end
 end)
 
 step("el mapa de la mazmorra por dentro", function()

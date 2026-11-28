@@ -341,9 +341,16 @@ end
 local VACIO, ESPERA, CERCA = 15 * 60, 8, 30
 Ruta.VACIO, Ruta.ESPERA, Ruta.CERCA = VACIO, ESPERA, CERCA
 
+-- 1.4.3 (plan 7): lo que tarda en volver ese tipo de nodo, si ya lo mediste (R.Reaparece).
+local function espera(k)
+	local gr = ruta.g and M.GRUPOS[ruta.g[k] or 0]
+	return gr and R.Reaparece and R.Reaparece(gr.clave, VACIO) or VACIO
+end
+Ruta.Espera = function(k) return ruta and espera(k) or VACIO end
+
 local function libre(k, ahora)
 	local t = ruta.vacio and ruta.vacio[k]
-	return not t or ahora - t >= VACIO
+	return not t or ahora - t >= espera(k)
 end
 
 -- La siguiente parada libre después de k (con todas vacías, la que lleva más tiempo así).
@@ -474,4 +481,33 @@ function Ruta.Resumen(r)
 	local pie = max(1, floor(r.largo / A_PIE / 60 + 0.5))
 	local montado = max(1, floor(r.largo / MONTADO / 60 + 0.5))
 	return L["%d paradas · %s · unos %d min a pie (%d montado)"]:format(r.n, dist, pie, montado)
+end
+
+-- 1.4.3 (plan 58): cuánto rinde una vuelta: lo que tarda (montado, con unos
+-- RECOGER s por parada) y cuántos nodos por hora te deja, sin pasarte de lo
+-- que tardan en volver (R.Reaparece: lo que mediste o los 8 minutos).
+-- -> texto, minutosVuelta, nodosPorHora | nil
+Ruta.RECOGER = 3
+function Ruta.Estimado(r)
+	r = r or ruta
+	if not (r and r.n and r.n > 0 and r.largo) then return nil end
+	local seg = r.largo / MONTADO + r.n * Ruta.RECOGER
+	-- El nodo que más se repite manda en cuánto tarda la vuelta en estar lista otra vez.
+	local cuantos, clave = {}, nil
+	for k = 1, r.n do
+		local gr = M.GRUPOS[r.g[k] or 0]
+		if gr then
+			cuantos[gr.clave] = (cuantos[gr.clave] or 0) + 1
+			if not clave or cuantos[gr.clave] > cuantos[clave] then clave = gr.clave end
+		end
+	end
+	local vuelve = (R.Reaparece and R.Reaparece(clave, 8 * 60)) or 8 * 60
+	local ciclo = math.max(seg, vuelve)
+	local porHora = floor(r.n * 3600 / ciclo + 0.5)
+	local minutos = math.max(1, floor(seg / 60 + 0.5))
+	local texto = L["Cada vuelta: unos %d min montado, con lo que tardas en recoger. Pasas por unos %d lugares por hora (no todos tienen nodo a la vez)."]:format(minutos, porHora)
+	if seg < vuelve then
+		texto = texto .. " " .. L["Si la acabas antes de %d min, los primeros aún no vuelven: date otra vuelta por la zona o haz otra cosa."]:format(floor(vuelve / 60 + 0.5))
+	end
+	return texto, minutos, porHora
 end

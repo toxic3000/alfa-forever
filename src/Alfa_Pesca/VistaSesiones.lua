@@ -177,6 +177,18 @@ local function construir(padre)
 		end
 		ui.lista:Llenar(datos)
 		K.Mostrar(ui.lista, #datos > 0)
+		-- 1.4.3 (UX-B5): si es el filtro el que esconde tus sesiones, un botón lo quita;
+		-- sin ninguna sesión, el vacío dice cómo nace la primera.
+		if #datos == 0 then
+			local conFiltro = (estado.filtro ~= "todas" or estado.lugar ~= "") and #todas > 0
+			ui.vacio:Set({ lobo = "dormido", titulo = conFiltro and L["No hay sesiones con ese filtro"] or L["Todavía no tienes sesiones"],
+				texto = conFiltro and N.Plural(#todas, L["Tienes %d sesión guardada fuera de este filtro."], L["Tienes %d sesiones guardadas fuera de este filtro."])
+					or L["Una sesión termina tras 20 minutos sin lanzar o cuando empiezas otra; entonces aparece aquí con lo que sacaste y dónde."],
+				accion = conFiltro and { texto = L["Ver todas"], icono = "ic-cerrar", alClic = function()
+					estado.filtro, estado.lugar = "todas", ""
+					V.Acomodar()
+				end } or nil })
+		end
 		K.Mostrar(ui.vacio, #datos == 0)
 		local partes = { N.Plural(peces, L["%d pez"], L["%d peces"]) }
 		if peso > 0 and M.Pez then partes[#partes + 1] = M.Pez.Peso(peso) end

@@ -277,8 +277,15 @@ local function crearPlano(padre)
 	end
 	-- 1.4.0 (44): las calaveras de los jefes que Alfa ya conoce en este plano.
 	c.jefes = {}
+	-- 1.4.3: los jefes que el juego marca en el plano (Brujula.lua, Bj.Pines),
+	-- numerados en su orden: el siguiente resalta, los que cayeron se apagan
+	-- con su palomita y el jefe final va más grande. Entre ellos, el camino
+	-- punteado; y «Estás por aquí» donde Alfa cree que vas (Bj.Donde).
+	c.puntos = {}
 	function c:PonerJefes()
-		local lista = self.arte and self.mapaArte and Md.Jefes(self.mapaArte) or {}
+		local Bj = M.Brujula
+		local lista = (self.arte and self.mapaArte and Bj and Bj.Pines(self.mapaArte, self.key)) or (self.arte and self.mapaArte and Md.Jefes(self.mapaArte)) or {}
+		self.pines = lista
 		local _, _, lw, lh = self:Medidas()
 		for i, j in ipairs(lista) do
 			local m = self.jefes[i]
@@ -287,18 +294,89 @@ local function crearPlano(padre)
 				m:SetSize(18, 18)
 				m.Icono = K.Icono(m, "ic-raros", 16, "peligro", "OVERLAY")
 				m.Icono:SetPoint("CENTER")
-				m.Nombre = K.Texto(m, "pequeno", "texto")
+				m.Numero = K.Texto(self.Lienzo, "pequeno", "texto")
+				m.Numero:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 6, -4)
+				m.Listo = K.Icono(m, "ic-exito", 12, "exito", "OVERLAY")
+				m.Listo:SetPoint("TOPRIGHT", m, "TOPRIGHT", 6, 4)
+				m.Nombre = K.Texto(self.Lienzo, "pequeno", "texto")
 				m.Nombre:SetPoint("TOP", m, "BOTTOM", 0, -1)
 				m.Nombre:SetWordWrap(false)
+				m:SetScript("OnShow", function(me) me.Nombre:Show() if me.alfaNum then me.Numero:Show() end end)
+				m:SetScript("OnHide", function(me) me.Nombre:Hide() me.Numero:Hide() end)
 				self.jefes[i] = m
 			end
+			local tam = j.final and 26 or (j.siguiente and 22 or 18)
+			m:SetSize(tam, tam)
+			m.Icono:SetSize(tam - 2, tam - 2)
+			K.SetIcono(m.Icono, "ic-raros", j.vencido and "textoTenue" or (j.siguiente and "acento" or (j.final and "oro" or "peligro")))
+			m:SetAlpha(j.vencido and 0.6 or 1)
+			m.Listo:SetShown(j.vencido and true or false)
+			local num = (j.orden and j.orden < 50) and tostring(j.orden) or ""
+			K.Escribir(m.Numero, num)
+			m.alfaNum = num ~= "" or nil
+			m.Numero:SetShown(num ~= "")
 			m:ClearAllPoints()
 			m:SetPoint("CENTER", self.Lienzo, "TOPLEFT", j.x * lw, -j.y * lh)
-			K.Escribir(m.Nombre, j.nombre)
-			K.Ajustar(m.Nombre, 140)
+			local nombre = j.nombre
+			if j.final then nombre = format(L["%s (jefe final)"], nombre) end
+			K.Escribir(m.Nombre, nombre)
+			K.ColorTexto(m.Nombre, j.siguiente and "acento" or (j.vencido and "textoTenue" or "texto"))
+			K.Ajustar(m.Nombre, 160)
 			m:Show()
 		end
 		for i = #lista + 1, #self.jefes do self.jefes[i]:Hide() end
+		self:PonerCamino(lista, lw, lh)
+		self:PonerAqui(lista, lw, lh)
+	end
+	-- El camino punteado de un jefe al siguiente (en este piso).
+	function c:PonerCamino(lista, lw, lh)
+		local n = 0
+		local PASO = 12
+		for i = 2, #lista do
+			local a, b = lista[i - 1], lista[i]
+			do
+				local ax, ay, bx, by = a.x * lw, a.y * lh, b.x * lw, b.y * lh
+				local dx, dy = bx - ax, by - ay
+				local largo = math.sqrt(dx * dx + dy * dy)
+				local pasos = floor(largo / PASO)
+				for k = 1, pasos - 1 do
+					if n >= 400 then break end
+					n = n + 1
+					local t = self.puntos[n] or self.Lienzo:CreateTexture(nil, "ARTWORK", nil, 6)
+					self.puntos[n] = t
+					t:SetTexture("Interface\\Buttons\\WHITE8X8")
+					local r, g, bb = K.Color(b.vencido and "textoTenue" or ((b.siguiente) and "acento" or "texto"))
+					t:SetVertexColor(r or 1, g or 1, bb or 1, b.vencido and 0.45 or 0.9)
+					t:SetSize(4, 4)
+					t:ClearAllPoints()
+					t:SetPoint("CENTER", self.Lienzo, "TOPLEFT", ax + dx * k / pasos, -(ay + dy * k / pasos))
+					t:Show()
+				end
+			end
+		end
+		for k = n + 1, #self.puntos do self.puntos[k]:Hide() end
+	end
+	-- «Estás aquí» (con la flecha si el juego da tu posición) o «Por aquí vas».
+	function c:PonerAqui(lista, lw, lh)
+		local Bj = M.Brujula
+		if not self.Aqui then
+			self.Aqui = CreateFrame("Frame", nil, self.Lienzo)
+			self.Aqui:SetSize(30, 30)
+			self.Aqui.Aro = K.Icono(self.Aqui, "ic-huella", 24, "aviso", "OVERLAY")
+			self.Aqui.Aro:SetPoint("CENTER")
+			self.Aqui.Texto = K.Texto(self.Lienzo, "pequeno", "aviso")
+			self.Aqui.Texto:SetPoint("TOP", self.Aqui, "BOTTOM", 0, -1)
+			self.Aqui.Texto:SetWordWrap(false)
+		end
+		local d = Bj and self.arte and Bj.Donde({ ver = self.mapaArte, mapa = self.mapaJugador, x = self.px, y = self.py }, lista) or nil
+		self.donde = d
+		if not d or d.fuente == "tu" then self.Aqui:Hide() self.Aqui.Texto:Hide() return end
+		self.Aqui:ClearAllPoints()
+		self.Aqui:SetPoint("CENTER", self.Lienzo, "TOPLEFT", d.x * lw, -d.y * lh)
+		K.Escribir(self.Aqui.Texto, d.fuente == "sala" and L["Estás por aquí"] or L["Vas por aquí (aprox.)"])
+		K.Ajustar(self.Aqui.Texto, 160)
+		self.Aqui.Texto:Show()
+		self.Aqui:Show()
 	end
 	function c:PonerFlecha()
 		local x, y = self.px, self.py
@@ -403,6 +481,7 @@ local function pintar()
 	ui.menos:SetShown(s.arte ~= nil)
 	-- El plano.
 	local p = ui.plano
+	p.key, p.mapaJugador = s.key, s.mapa
 	if p.mapaArte ~= s.ver then
 		p.mapaArte = s.ver
 		p.zoom, p.ox, p.oy = 1, 0, 0
@@ -428,10 +507,18 @@ local function pintar()
 	-- Lo que se sabe de dónde vas.
 	local partes = {}
 	if s.dentro then
-		if s.arte and not s.x then partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición."] end
-		local nj = s.ver and #Md.Jefes(s.ver) or 0
-		if s.arte and nj > 0 then partes[#partes + 1] = N.Plural(nj, L["%d jefe marcado donde lo encontraste."], L["%d jefes marcados donde los encontraste."]) end
-		if s.piso and #s.pisos > 1 then partes[#partes + 1] = format(L["Estás en: %s."], s.pisos[s.piso].nombre) end
+		local Bj = M.Brujula
+		local sala = Bj and Bj.Sala()
+		if sala then partes[#partes + 1] = format(L["Estás en: %s."], sala) end
+		if s.arte and not s.x then
+			local d = p.donde
+			if d and d.fuente == "sala" then partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca la sala en la que estás."]
+			elseif d then partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca el tramo entre el último jefe y el siguiente."]
+			else partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición."] end
+		end
+		if s.piso and #s.pisos > 1 then partes[#partes + 1] = format(L["Piso: %s."], s.pisos[s.piso].nombre) end
+		local r = Bj and Bj.Leer(s)
+		if r and r.texto then partes[#partes + 1] = r.texto end
 		local av = Md.TextoAvance(s.key)
 		if av then partes[#partes + 1] = av end
 	end

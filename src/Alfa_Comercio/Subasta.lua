@@ -232,6 +232,8 @@ local function pestanas(AH)
 		poner(rawget(_G, "AuctionHouseFrameTab" .. i))
 		poner(rawget(_G, "AuctionFrameTab" .. i))
 	end
+	-- 1.4.3: también las que no se llaman así (lo que cuelga bajo la ventana).
+	if M.Colgantes then for _, t in ipairs(M.Colgantes(AH)) do poner(t) end end
 	return out
 end
 M.PestanasSubasta = pestanas
@@ -337,6 +339,16 @@ function refrescarBarra()
 		barra:ClearAllPoints()
 		barra:SetPoint("TOPRIGHT", marcoSubasta(), "BOTTOMRIGHT", 0, -abajo)
 		barra.Progreso:Acomodar(ancho - 2 * K.CORTE.panel)
+	end
+	-- 1.4.3: nunca encima de una pestaña o botón del juego: si cruza algo de
+	-- lo que cuelga bajo la subasta, debajo de todo.
+	if M.CruzaAlgo and M.CruzaAlgo(barra, pestanas(marcoSubasta())) then
+		local bajo = M.BajoPestanas and M.BajoPestanas(marcoSubasta(), nil, nil, barra) or 2
+		if barra.alfaAbajo ~= bajo then
+			barra.alfaAbajo = bajo
+			barra:ClearAllPoints()
+			barra:SetPoint("TOPRIGHT", marcoSubasta(), "BOTTOMRIGHT", 0, -bajo)
+		end
 	end
 	local enCurso = estado == "procesando"
 	barra.Progreso:SetShown(enCurso)

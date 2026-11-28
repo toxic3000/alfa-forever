@@ -144,6 +144,7 @@ function Re.Revisar()
 			r.hechos[e.clave] = true
 			r.premios = Re.Premios() + 1
 			n = n + 1
+			if M.Animo then M.Animo.Alegrar("reto") end -- 1.4.3 (76)
 			local Ce = M.Cerebro
 			if Ce and Ce.Decir then
 				Ce.Decir({ importante = true, aullar = true, salto = true,

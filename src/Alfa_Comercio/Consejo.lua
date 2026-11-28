@@ -312,3 +312,24 @@ AlfaComercio.TextoMejor = M.TextoMejor
 AlfaComercio.ChipDe = M.ChipDe
 AlfaComercio.ValorVenta = M.ValorVenta
 AlfaComercio.PrecioSubasta = M.PrecioSubasta
+
+-- 1.4.3: para los planes de oro («quiero 40 lingotes») y quien lo necesite.
+--   AlfaComercio.Precio(id) -> cobre por unidad en la subasta (bruto), fecha, tendencia (fracción) | nil
+--   AlfaComercio.Vendedor(id) -> cobre por unidad con un comerciante, «Nombre (Zona)» | nil
+-- Son lo que Alfa vio: sus escaneos, tus búsquedas y los comerciantes que abriste.
+AlfaComercio.Precio = function(id)
+	id = tonumber(id)
+	local p, fecha = M.PrecioSubasta(id)
+	if not p then return nil end
+	return p, fecha, M.Tendencia and M.Tendencia(id) or nil
+end
+AlfaComercio.Vendedor = function(id)
+	id = tonumber(id)
+	if not id then return nil end
+	local d = M.Datos()
+	local c = d.comprar[id]
+	if type(c) ~= "number" then return nil end
+	local i = type(d.comprarDe) == "table" and d.comprarDe[id]
+	local donde = i and type(d.comerciantes) == "table" and d.comerciantes[i] or nil
+	return c, donde
+end

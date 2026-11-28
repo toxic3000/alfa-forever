@@ -84,6 +84,29 @@ local LISTA = {
 		texto = "1. Entra a una zona nueva.\nFunciona si: el anuncio dice el rango de niveles correcto y no tapa los textos del juego." },
 	{ id = "viaje.secreto", area = "Viaje", titulo = "La flecha en combate y en mazmorras",
 		texto = "1. Sigue la flecha dentro de una mazmorra y durante una pelea.\nFunciona si: no sale ningún error de Alfa y la flecha sigue diciendo la distancia." },
+	-- 1.4.3 (1): lo de Rutas de la 1.4.2 (y de la 1.4.3) que el banco no puede ver.
+	{ id = "142.llevame", area = "Misiones", titulo = "«Alfa: llévame» en tu registro",
+		texto = "1. Abre tu registro de misiones (L) y haz clic derecho en una misión a medias.\n2. Elige «Alfa: llévame».\nFunciona si: la flecha va a lo que te falta (no a lo que ya hiciste); con una lista, a quien la recibe.",
+		abrir = function() global("AlfaRuta", "MisionMasCerca") end },
+	{ id = "142.flecha", area = "Viaje", titulo = "El clic derecho en la flecha",
+		texto = "1. Con la flecha a la vista, dale clic derecho.\nFunciona si: sale su menú (la misión más cerca, Llévame a…, el circuito, a pie o en montura) y la cámara sigue girando con el botón derecho fuera de la flecha." },
+	{ id = "142.lista", area = "Misiones", titulo = "«¡Lista para entregar!»",
+		texto = "1. Termina una misión que tu guía no entrega.\nFunciona si: sale el aviso con quien la recibe y «Llévame a entregarla» pone la flecha ahí." },
+	{ id = "142.recarga", area = "Viaje", titulo = "El viaje sigue tras /reload",
+		texto = "1. Pide «Llévame a…» un lugar lejano.\n2. Escribe /reload a medio camino.\nFunciona si: la flecha sigue al mismo lugar; al llegar se olvida." },
+	{ id = "143.escolta", area = "Misiones", titulo = "Misión de escolta o con tiempo",
+		texto = "1. Habla con quien da una misión de escolta o con reloj (por ejemplo, una de acompañar a alguien).\nFunciona si: antes de aceptarla sale el aviso «Misión de escolta» o «Misión con tiempo» con cuánto tienes." },
+	{ id = "143.banco", area = "Misiones", titulo = "«Eso ya lo tienes guardado»",
+		texto = "1. Guarda en el banco algo que pide una misión.\n2. Toma esa misión y luego abre el banco.\nFunciona si: al tomarla te dice que ya tienes N en tu banco, y en el banquero, «Saca del banco: …»." },
+	{ id = "143.salir", area = "Misiones", titulo = "Antes de irte de la zona",
+		texto = "1. Con una misión lista para entregar en esta zona, habla con el maestro de vuelo o usa tu piedra de hogar.\nFunciona si: sale «Antes de irte…» con «Entregarlas primero»; al moverte, la piedra se cancela sin perder su recarga." },
+	{ id = "143.ciudad", area = "Viaje", titulo = "«Llévame a…» por ciudad",
+		texto = "1. Escribe /alfa llevame ciudad y elige una capital.\nFunciona si: salen su banco, la subasta, el maestro de tu clase, tus maestros de oficio, el buzón y la posada; un clic y la flecha te lleva al que es.",
+		abrir = function() global("AlfaRuta", "LlevamePorCiudad") end },
+	{ id = "143.montura", area = "Viaje", titulo = "A pie o en montura",
+		texto = "1. Montado, pide «Llévame a…» un pueblo al que se llega volando o a caballo.\n2. Cambia en el menú de la flecha «Camino: …».\nFunciona si: en montura prefiere cabalgar cuando el vuelo apenas ahorra, y el camino se rehace al cambiarlo." },
+	{ id = "143.eta", area = "Viaje", titulo = "Cuánto falta para el muelle",
+		texto = "1. Pide un viaje con barco o zepelín y camina (o cabalga) al muelle.\nFunciona si: la tarjeta dice la distancia y «~45 s» a tu paso, y montado el tiempo baja." },
 	-- La Jauría
 	{ id = "jauria.lobos", area = "La Jauría", titulo = "Lobos con Alfa",
 		texto = "1. Escribe /alfa lobos.\nFunciona si: ves quién de tu hermandad usa Alfa, con su versión y quién debe actualizar." },
@@ -136,6 +159,47 @@ Cf.LISTA = LISTA
 local POR_ID = {}
 for i, x in ipairs(LISTA) do POR_ID[x.id] = i end
 
+-- 1.4.3: otro módulo agrega lo suyo (AlfaConfirmar.Agregar): { id, area,
+-- titulo, texto, abrir? } con textos que son claves de L (las traduce su
+-- módulo con el mismo texto). Un id repetido se ignora. -> true si entró.
+function Cf.Agregar(x)
+	if type(x) ~= "table" or type(x.id) ~= "string" or POR_ID[x.id] then return false end
+	if type(x.titulo) ~= "string" or type(x.texto) ~= "string" then return false end
+	LISTA[#LISTA + 1] = { id = x.id, area = type(x.area) == "string" and x.area or "Otros", titulo = x.titulo, texto = x.texto,
+		abrir = type(x.abrir) == "function" and x.abrir or nil, traducido = x.traducido and true or nil }
+	POR_ID[x.id] = #LISTA
+	return true
+end
+
+-- 1.4.3: lo que registran los demás módulos (ya traducido por ellos): el
+-- Núcleo (N.Confirmar / N.PuntosConfirmar) y Combate (AlfaCombate.Confirmar).
+-- Se junta al pedir la lista; un id ya puesto se ignora.
+function Cf.Juntar()
+	if type(N.PuntosConfirmar) == "function" then
+		local ok, lista = pcall(N.PuntosConfirmar)
+		if ok and type(lista) == "table" then
+			for _, p in ipairs(lista) do
+				if type(p) == "table" then
+					Cf.Agregar({ id = p.id, area = p.area or "Bolsas y más", titulo = p.titulo, texto = p.texto, abrir = p.abrir, traducido = true })
+				end
+			end
+		end
+	end
+	local C = rawget(_G, "AlfaCombate")
+	if type(C) == "table" and type(C.Confirmar) == "function" then
+		local ok, lista = pcall(C.Confirmar)
+		if ok and type(lista) == "table" then
+			for _, p in ipairs(lista) do
+				if type(p) == "table" then
+					local texto = p.texto
+					if type(p.comoProbar) == "string" and p.comoProbar ~= "" then texto = (texto and texto ~= "" and texto .. "\n" or "") .. p.comoProbar end
+					Cf.Agregar({ id = p.id, area = p.area or "Bolsas y más", titulo = p.titulo, texto = texto or "", abrir = p.abrir, traducido = true })
+				end
+			end
+		end
+	end
+end
+
 local ESTADOS = { si = true, no = true, salto = true }
 
 local function datos()
@@ -159,14 +223,17 @@ function Cf.Marcar(id, e)
 end
 
 function Cf.Lista()
+	Cf.Juntar()
 	local out = {}
 	for i, x in ipairs(LISTA) do
-		out[i] = { id = x.id, area = L[x.area], titulo = L[x.titulo], texto = L[x.texto], estado = Cf.Estado(x.id) }
+		local tr = x.traducido and function(s) return s end or function(s) return L[s] end
+		out[i] = { id = x.id, area = L[x.area], titulo = tr(x.titulo), texto = tr(x.texto), estado = Cf.Estado(x.id) }
 	end
 	return out
 end
 
 function Cf.Cuenta()
+	Cf.Juntar()
 	local si, no, salto = 0, 0, 0
 	for _, x in ipairs(LISTA) do
 		local e = Cf.Estado(x.id)
@@ -429,3 +496,4 @@ A.RegisterEvent("PLAYER_LOGIN", function()
 		pregunta = L["¿Cómo ayudo a probar Alfa?"],
 		respuesta = L["Escribe /alfa confirmar: te enseño una por una las cosas que solo se prueban jugando. Dime si funcionan y lo mando en tu reporte."] })
 end)
+AlfaConfirmar.Agregar = Cf.Agregar -- 1.4.3

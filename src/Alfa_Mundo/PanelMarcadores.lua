@@ -74,6 +74,13 @@ function PM.PintarFila(f, m)
 	K.SetIcono(f.Icono, Mk.Textura(m.icono), m.color or "acento")
 	K.Escribir(f.Nombre, m.nombre)
 	local donde = Mk.Donde(m)
+	-- 1.4.3 (UX-B14): en tu continente, a qué distancia está («A 120 yd, al
+	-- noreste · Bosque de Elwynn»): sabes cuál te queda cerca sin abrir el mapa.
+	local DP = M.DistanciaPines
+	if DP and DP.Linea and A.Get("mundo.distanciaPines") ~= false then
+		local ok, lejos = pcall(DP.Linea, { map = m.mapa, x = m.x, y = m.y })
+		if ok and type(lejos) == "string" then donde = lejos .. "  \194\183  " .. Mk.NombreLugar(m) end
+	end
 	if m.de then donde = donde .. "  \194\183  " .. format(L["de %s"], m.de) end
 	if m.nota then donde = m.nota .. "  \194\183  " .. donde end -- 1.3.9 (79): la nota primero
 	K.Escribir(f.Donde, donde)
@@ -153,6 +160,9 @@ local function construir()
 	F.Buscador = K.Buscador(F.Cuerpo, { ayuda = L["Buscar por nombre, zona o quién lo mandó"], alCambiar = function(t)
 		filtro = t or ""
 		PM.Refrescar()
+	end, alEnter = function() -- 1.4.3 (UX-B15): Enter lleva el mapa al primero
+		local m = datos()[1]
+		if m and filtro ~= "" and M.Ventana and M.Ventana.IrAMarcador then M.Ventana.IrAMarcador(m) end
 	end })
 	F.Lista = K.Lista(F.Cuerpo, {
 		alto = FILA, elegir = false,
@@ -167,7 +177,9 @@ local function construir()
 				M.Editor.Abrir({ marcador = m, ancla = fila or F })
 			end
 		end,
-		vacio = { lobo = "vacio", titulo = L["Ninguno coincide"], texto = L["Prueba con otra palabra."] },
+		vacio = { lobo = "vacio", titulo = L["Ninguno coincide"], texto = L["Prueba con otra palabra."],
+			-- 1.4.3 (UX-B7): un clic y vuelve la lista entera.
+			accion = { texto = L["Borrar la búsqueda"], icono = "ic-cerrar", alClic = function() F.Buscador:SetTexto("") end } },
 	})
 	F.Vacio = K.Vacio(F.Cuerpo, {
 		lobo = "dormido", titulo = L["Todavía no tienes marcadores"],
@@ -187,3 +199,4 @@ end
 
 function PM.Visible() return F and F:IsShown() or false end
 function PM.Ocultar() if F then F:Hide() end end
+function PM.Marco() return F end -- (1.4.3: para el banco)

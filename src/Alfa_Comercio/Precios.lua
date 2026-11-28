@@ -205,24 +205,47 @@ function M.Reino(clave)
 	return r
 end
 
+-- 1.4.3 (plan 12): el historial ocupaba dos tercios de lo guardado de Alfa
+-- (690 KB de 1,1 MB en la cuenta de Toxic): cada punto repetía el día entero
+-- («20776:2799»). Ahora el primero lleva el día y los demás, cuántos días
+-- después («20773:1090,+3:2799,+1:2799»). Se leen las dos formas (lo viejo
+-- se reescribe solo al podar).
+--   M.LeerHistoria(s) -> { { dia, precio }, ... }   M.EscribirHistoria(lista, desde) -> texto
+function M.LeerHistoria(s)
+	local lista = {}
+	if type(s) ~= "string" then return lista end
+	local antes
+	for mas, d, p in s:gmatch("(%+?)(%d+):(%d+)") do
+		d = tonumber(d)
+		if mas == "+" and antes then d = antes + d end
+		antes = d
+		lista[#lista + 1] = { d, tonumber(p) }
+	end
+	return lista
+end
+
+function M.EscribirHistoria(lista, desde)
+	local partes, antes = {}, nil
+	for i = desde or 1, #lista do
+		local d, p = lista[i][1], lista[i][2]
+		if antes and d > antes then partes[#partes + 1] = "+" .. (d - antes) .. ":" .. p
+		else partes[#partes + 1] = d .. ":" .. p end
+		antes = d
+	end
+	return #partes > 0 and table.concat(partes, ",") or nil
+end
+
 -- Agrega el precio del día al historial (el mínimo del día).
 function M.Historia(r, id, precio, fecha)
 	local dia = floor(fecha / DIA)
-	local s = r.h[id]
-	local lista = {}
-	if type(s) == "string" then
-		for d, p in s:gmatch("(%d+):(%d+)") do lista[#lista + 1] = { tonumber(d), tonumber(p) } end
-	end
+	local lista = M.LeerHistoria(r.h[id])
 	local ultimo = lista[#lista]
 	if ultimo and ultimo[1] == dia then
 		if precio < ultimo[2] then ultimo[2] = precio end
 	else
 		lista[#lista + 1] = { dia, precio }
 	end
-	local desde = math.max(1, #lista - HISTORIA + 1)
-	local partes = {}
-	for i = desde, #lista do partes[#partes + 1] = lista[i][1] .. ":" .. lista[i][2] end
-	r.h[id] = table.concat(partes, ",")
+	r.h[id] = M.EscribirHistoria(lista, math.max(1, #lista - HISTORIA + 1))
 end
 
 -- Tendencia: el último precio contra el promedio de los anteriores.
@@ -231,14 +254,28 @@ function M.Tendencia(id)
 	local r = M.Reino()
 	local s = r.h[id]
 	if type(s) ~= "string" then return nil end
-	local lista = {}
-	for _, p in s:gmatch("(%d+):(%d+)") do lista[#lista + 1] = tonumber(p) end
+	local lista = M.LeerHistoria(s)
 	if #lista < 2 then return nil end
 	local suma = 0
-	for i = 1, #lista - 1 do suma = suma + lista[i] end
+	for i = 1, #lista - 1 do suma = suma + lista[i][2] end
 	local prom = suma / (#lista - 1)
 	if prom <= 0 then return nil end
-	return (lista[#lista] - prom) / prom
+	return (lista[#lista][2] - prom) / prom
+end
+
+-- 1.4.3 (plan 56): la tendencia en palabras, con tus propias lecturas (hacen
+-- falta 3 días de historial). Menos de un 5 % arriba o abajo es «estable».
+-- -> texto, tono ("exito" sube | "aviso" baja | "textoSuave" estable), fracción | nil
+M.TENDENCIA_MIN = 0.05
+function M.TextoTendencia(id)
+	local r = M.Reino()
+	if #M.LeerHistoria(r.h[id]) < 3 then return nil end
+	local t = M.Tendencia(id)
+	if not t then return nil end
+	local p = math.floor(math.abs(t) * 100 + 0.5)
+	if t >= M.TENDENCIA_MIN then return L["Va subiendo: %d %% sobre lo de estos días"]:format(p), "exito", t end
+	if t <= -M.TENDENCIA_MIN then return L["Va bajando: %d %% bajo lo de estos días"]:format(p), "aviso", t end
+	return L["Estable estos días"], "textoSuave", t
 end
 
 -- Guarda un precio visto (por unidad, en cobre).
@@ -254,29 +291,71 @@ end
 -- Lo viejo se olvida (1.2.0): un precio de hace más de PODAR_DIAS días ya no
 -- dice nada, y sin podar los datos guardados crecían para siempre (más lento
 -- al entrar y al salir del juego). Un reino sin nada reciente se borra.
-local PODAR_DIAS = 60
+local PODAR_DIAS = 45 -- 1.4.3: antes 60
 -- 1.4.0: tope a la historia. Cada punto de la historia vale HISTORIA_DIAS
 -- días (la tendencia compara lo de ahora con lo reciente), y un reino guarda a
 -- lo más TOPE_OBJETOS objetos: si pasa, se van los vistos hace más tiempo.
 local HISTORIA_DIAS = 30
-local TOPE_OBJETOS = 8000
+local TOPE_OBJETOS = 6000 -- 1.4.3: antes 8000
 M.TOPE_OBJETOS, M.HISTORIA_DIAS = TOPE_OBJETOS, HISTORIA_DIAS
 
 local function historiaReciente(s, desdeDia)
 	if type(s) ~= "string" then return nil end
-	local partes = {}
-	for dia, precio in s:gmatch("(%d+):(%d+)") do
-		if tonumber(dia) >= desdeDia then partes[#partes + 1] = dia .. ":" .. precio end
+	local quedan = {}
+	for _, e in ipairs(M.LeerHistoria(s)) do
+		if e[1] >= desdeDia then quedan[#quedan + 1] = e end
 	end
-	return #partes > 0 and table.concat(partes, ",") or nil
+	return M.EscribirHistoria(quedan)
 end
 
-function M.Podar(ahora)
+-- 1.4.3 (plan 13): también lo demás que guarda Comercio, con fecha y tope:
+-- las fotos de tus subastas de cada personaje (SUBASTAS_DIAS), el último
+-- precio que pusiste (PODAR_DIAS) y lo que Alfa vio que compras a un
+-- comerciante («¿Siempre a la mano?», VISTOS_TOPE por personaje).
+local SUBASTAS_DIAS, VISTOS_TOPE = 14, 150
+M.SUBASTAS_DIAS = SUBASTAS_DIAS
+
+local function podarResto(d, ahora, limite)
+	local quitados = 0
+	local subs = type(d.subastas) == "table" and d.subastas or nil
+	for clave, s in pairs(subs or {}) do
+		if type(s) ~= "table" or (tonumber(s.t) or 0) < ahora - SUBASTAS_DIAS * DIA then
+			subs[clave] = nil
+			quitados = quitados + 1
+		end
+	end
+	for _, r in pairs(d.reinos) do
+		if type(r) == "table" and type(r.mio) == "table" then
+			for id, m in pairs(r.mio) do
+				if type(m) ~= "table" or (tonumber(m[2]) or 0) < limite then r.mio[id] = nil quitados = quitados + 1 end
+			end
+		end
+	end
+	local yo = N.DatosPersonaje and N.DatosPersonaje(M.ID)
+	local vistos = type(yo) == "table" and type(yo.reponerVistos) == "table" and yo.reponerVistos or nil
+	if vistos then
+		local ids = {}
+		for id in pairs(vistos) do ids[#ids + 1] = id end
+		if #ids > VISTOS_TOPE then
+			table.sort(ids, function(a, b) return (tonumber(a) or 0) < (tonumber(b) or 0) end)
+			for i = 1, #ids - VISTOS_TOPE do vistos[ids[i]] = nil quitados = quitados + 1 end
+		end
+	end
+	return quitados
+end
+
+-- enTarea: dentro de M.Tarea (cede el cuadro cada tanto).
+function M.Podar(ahora, enTarea)
 	local d = M.Datos()
 	ahora = ahora or M.Ahora()
 	local limite = ahora - PODAR_DIAS * DIA
 	local desdeDia = floor((ahora - HISTORIA_DIAS * DIA) / DIA)
 	local quitados = 0
+	local vuelta = 0
+	local function ceder()
+		vuelta = vuelta + 1
+		if enTarea and vuelta % 200 == 0 then M.Ceder() end
+	end
 	for clave, r in pairs(d.reinos) do
 		if type(r) ~= "table" then
 			d.reinos[clave] = nil
@@ -293,11 +372,13 @@ function M.Podar(ahora)
 					quedan = quedan + 1
 					vivos[#vivos + 1] = { id, fecha }
 				end
+				ceder()
 			end
 			if type(r.h) == "table" then
 				for id, s in pairs(r.h) do
 					local nueva = type(r.p) == "table" and r.p[id] ~= nil and historiaReciente(s, desdeDia) or nil
 					if nueva ~= s then r.h[id] = nueva end
+					ceder()
 				end
 			end
 			if quedan > TOPE_OBJETOS then
@@ -313,7 +394,7 @@ function M.Podar(ahora)
 			if quedan == 0 and not (type(r.pedido) == "number" and r.pedido >= limite) then d.reinos[clave] = nil end
 		end
 	end
-	return quitados
+	return quitados + podarResto(d, ahora, limite)
 end
 -- 1.3.7: lo que se guardó con el reino vacío («?-Alliance», «Toxic-?»: el
 -- juego dio GetRealmName() vacío desde el 20/11/2026) vuelve a tu reino de
@@ -323,19 +404,17 @@ end
 local function juntarHistoria(a, b)
 	local dias = {}
 	for _, s in ipairs({ a, b }) do
-		if type(s) == "string" then
-			for dia, precio in s:gmatch("(%d+):(%d+)") do
-				dia, precio = tonumber(dia), tonumber(precio)
-				if not dias[dia] or precio < dias[dia] then dias[dia] = precio end
-			end
+		for _, e in ipairs(M.LeerHistoria(s)) do
+			local dia, precio = e[1], e[2]
+			if not dias[dia] or precio < dias[dia] then dias[dia] = precio end
 		end
 	end
 	local orden = {}
 	for dia in pairs(dias) do orden[#orden + 1] = dia end
 	table.sort(orden)
-	local partes = {}
-	for i = math.max(1, #orden - HISTORIA + 1), #orden do partes[#partes + 1] = orden[i] .. ":" .. dias[orden[i]] end
-	return #partes > 0 and table.concat(partes, ",") or nil
+	local lista = {}
+	for i = math.max(1, #orden - HISTORIA + 1), #orden do lista[#lista + 1] = { orden[i], dias[orden[i]] } end
+	return M.EscribirHistoria(lista)
 end
 -- Solo con el reino seguro de este personaje (N.Reino: del juego o de lo que
 -- el juego le dio antes), y solo lo suyo: sus recetas «Nombre-?» y los
@@ -420,10 +499,57 @@ function M.JuntarReinoSinNombre()
 	return n
 end
 
+-- 1.4.3 (plan 12): ¿quedó algo guardado con el reino vacío? (barato: solo mira las claves)
+function M.HaySinReino()
+	local d = M.Datos()
+	for clave in pairs(d.reinos) do
+		if type(clave) == "string" and clave:sub(1, 2) == "?-" then return true end
+	end
+	local yo = M.NombrePersonaje()
+	for _, campo in ipairs({ "recetas", "encantar" }) do
+		local t = d[campo]
+		if type(t) == "table" and t[yo .. "-?"] then return true end
+	end
+	return false
+end
+
+-- Si el juego ya dio tu reino (llega tarde: N.Reino lo vuelve a leer), lo de
+-- «?» se junta. -> cuántas cosas se mudaron
+function M.JuntarSiHace()
+	if not M.HaySinReino() then return 0 end
+	if (nombreReino()) == "?" then return 0 end
+	local ok, n = pcall(M.JuntarReinoSinNombre)
+	if ok and (n or 0) > 0 then M.Cambio() end
+	return ok and n or 0
+end
+
+-- 1.4.3 (plan 18): lo pesado de Comercio (podar miles de precios y sus
+-- historiales) ya no corre al entrar: va por partes la primera vez que abres
+-- la subasta o un comerciante en la sesión, o a los 10 minutos fuera de combate.
+local podado = false
+function M.PodarLuego()
+	if podado then return false end
+	podado = true
+	M.Tarea("podar", function() M.Podar(nil, true) end)
+	return true
+end
+function M.Podado() return podado end
+function M.ReiniciarPodado() podado = false end -- para las pruebas
+
 A.OnLogin(function()
-	pcall(M.JuntarReinoSinNombre)
-	pcall(M.Podar)
+	pcall(M.JuntarSiHace)
+	if N.Una then
+		N.Una("comercio.podar", 600, function() M.PodarLuego() end, { fueraDeCombate = true })
+		-- El reino puede llegar después de entrar (GetRealmName vacío al principio).
+		N.Una("comercio.juntarReino", 20, function() pcall(M.JuntarSiHace) end)
+	end
 end)
+for _, ev in ipairs({ "AUCTION_HOUSE_SHOW", "MERCHANT_SHOW", "MAIL_SHOW" }) do
+	A.RegisterEvent(ev, function()
+		pcall(M.JuntarSiHace)
+		if ev ~= "MAIL_SHOW" then M.PodarLuego() end
+	end)
+end
 
 ---------------------------------------------------------------------------
 -- Lectura de precios
@@ -498,7 +624,13 @@ end
 
 local function aprende() return M.Ajuste("busquedas") and not M.Ocupado("escaneo") end
 
+-- 1.4.3: lo que la subasta mostró como «commodity» (precio por unidad) o como
+-- objeto suelto, de esta sesión (Subastas.lua lo usa sin GetItemKeyInfo).
+local tipoVisto = {}
+function M.EsCommodityVisto(id) return tipoVisto[id] end
+
 local function deCommodity(_, itemID)
+	if type(itemID) == "number" then tipoVisto[itemID] = true end
 	if not aprende() or type(itemID) ~= "number" then return end
 	local AH = C_AuctionHouse
 	if not (AH and AH.GetNumCommoditySearchResults and AH.GetCommoditySearchResultInfo) then return end
@@ -519,6 +651,7 @@ end
 local function deObjeto(_, itemKey)
 	if not aprende() or type(itemKey) ~= "table" then return end
 	local id = itemKey.itemID
+	if type(id) == "number" then tipoVisto[id] = false end
 	local AH = C_AuctionHouse
 	if type(id) ~= "number" or not (AH and AH.GetNumItemSearchResults and AH.GetItemSearchResultInfo) then return end
 	local n = AH.GetNumItemSearchResults(itemKey)
@@ -587,6 +720,25 @@ local function leerComerciante()
 	local n = GetMerchantNumItems()
 	if type(n) ~= "number" then return end
 	local comprar = M.Datos().comprar
+	-- 1.4.3: quién te lo vendió y dónde (para AlfaComercio.Vendedor): un texto
+	-- por comerciante, y cada objeto apunta a él.
+	local d = M.Datos()
+	d.comerciantes = type(d.comerciantes) == "table" and d.comerciantes or {}
+	d.comprarDe = type(d.comprarDe) == "table" and d.comprarDe or {}
+	local quien = N.Leer(UnitName and UnitName("npc"))
+	local zona = N.Leer(GetRealZoneText and GetRealZoneText())
+	local donde
+	if type(quien) == "string" and quien ~= "" then
+		donde = (type(zona) == "string" and zona ~= "") and (quien .. " (" .. zona .. ")") or quien
+	end
+	local idx
+	if donde then
+		for i, t in ipairs(d.comerciantes) do if t == donde then idx = i break end end
+		if not idx and #d.comerciantes < 300 then
+			d.comerciantes[#d.comerciantes + 1] = donde
+			idx = #d.comerciantes
+		end
+	end
 	local MF = C_MerchantFrame
 	for i = 1, n do
 		local id = GetMerchantItemID(i)
@@ -601,6 +753,7 @@ local function leerComerciante()
 		if type(id) == "number" and type(precio) == "number" and precio > 0 and not extra then
 			if type(pila) ~= "number" or pila < 1 then pila = 1 end
 			comprar[id] = floor(precio / pila + 0.5)
+			if idx then d.comprarDe[id] = idx end
 		end
 	end
 end

@@ -14,6 +14,7 @@ Bolsas.lua
 Datos.lua
 Sesion.lua
 Objetos.lua
+Uso.lua
 Botones.lua
 Lotes.lua
 Banco.lua

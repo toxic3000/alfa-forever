@@ -242,7 +242,8 @@ local function tarjetaRuta()
 			d.secundaria = { texto = L["Ver en el mapa"], alClic = verEnMapa }
 		else
 			d.titulo, d.tono = L["Tu ruta de %s en %s está lista"]:format(nombre, nombreZona(r.mapa)), "exito"
-			d.texto = (Ruta.Resumen(r) or "") .. ". " .. L["Pulsa Guiarme y la flecha te lleva de parada en parada desde la más cercana."]
+			d.texto = (Ruta.Resumen(r) or "") .. ". " .. (Ruta.Estimado and Ruta.Estimado(r) and (Ruta.Estimado(r) .. " ") or "")
+				.. L["Pulsa Guiarme y la flecha te lleva de parada en parada desde la más cercana."]
 			d.estado = { texto = L["Lista"], tono = "exito" }
 			d.accion = { texto = L["Guíame"], icono = "ic-seguir", alClic = function() Ruta.Guiar() end }
 			d.secundaria = { texto = L["Borrar la ruta"], alClic = function() Ruta.Borrar() end }
@@ -288,6 +289,12 @@ local function tarjetaRuta()
 	d.estado = { texto = hay == 1 and L["1 lugar"] or L["%d lugares"]:format(hay), tono = V.aviso and "aviso" or "acento" }
 	d.accion = { texto = L["Crear ruta"], icono = "ic-ruta", alClic = crearRuta }
 	d.secundaria = subir
+	-- 1.4.3 (plan 58): con «Todos», la vuelta de tu nivel (solo lo que te da puntos) en esta zona.
+	local nivel = recurso == "todos" and M.Subir and M.Subir.LugaresNivel and M.Subir.LugaresNivel(tipo, zona) or 0
+	if nivel >= 3 and not V.aviso then
+		d.texto = L["%d lugares de tu nivel (lo que todavía te da puntos) en una vuelta cerrada: Alfa te dice cuánto tarda y cuántos nodos por hora deja."]:format(nivel)
+		d.accion = { texto = L["Vuelta de mi nivel"], icono = "ic-ruta", alClic = function() M.Subir.Vuelta(tipo, zona) end }
+	end
 	return d
 end
 
@@ -753,6 +760,10 @@ A.RegisterCommand("recoleccion", function(resto)
 	-- 1.4.2: /alfa recoleccion subir [mineria|hierbas]: la mejor zona para subir tu oficio.
 	elseif orden == "subir" or orden == "skill" then
 		M.Subir.Llevar(TIPO_POR_PALABRA[arg or ""])
+	-- 1.4.3 (plan 58): /alfa recoleccion vuelta [mineria|hierbas]: la vuelta de tu nivel en tu zona.
+	elseif orden == "vuelta" or orden == "circuito" then
+		local t = TIPO_POR_PALABRA[arg or ""]
+		M.Subir.Vuelta((t == "mineria" or t == "hierbas") and t or tipoRuta())
 	elseif orden == "parar" then
 		Ruta.Detener()
 	elseif orden == "mapa" or orden == "minimapa" then
@@ -766,7 +777,7 @@ A.RegisterCommand("recoleccion", function(resto)
 			N.Imprimir(ver and L["Nodos en el minimapa: visibles."] or L["Nodos en el minimapa: ocultos."])
 		end
 	else
-		N.Imprimir(L["Uso: /alfa recoleccion [ruta [mineria|hierbas|pesca|tesoros] | subir [mineria|hierbas] | guiar | parar | mapa | minimapa]"])
+		N.Imprimir(L["Uso: /alfa recoleccion [ruta [mineria|hierbas|pesca|tesoros] | subir [mineria|hierbas] | vuelta [mineria|hierbas] | guiar | parar | mapa | minimapa]"])
 	end
 end, L["Abre Recolección. Con «ruta», crea y sigue una ruta para juntar en tu zona."])
 

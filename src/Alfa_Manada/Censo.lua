@@ -275,9 +275,26 @@ local function hace(t)
 end
 Ce.Hace = hace
 
-function Ce.Tarjetas()
+-- 1.4.3 (UX-B21): buscar por nombre o zona y ver solo a los conectados
+-- (lo segundo se recuerda). -> lista filtrada
+function Ce.Filtrada(texto, soloConectados)
+	local q = U.Plegar(texto or "")
 	local out = {}
 	for _, e in ipairs(Ce.Lista()) do
+		local pasa = not soloConectados or e.conectado
+		if pasa and q ~= "" then
+			pasa = U.Plegar(e.nombre or ""):find(q, 1, true) or U.Plegar(e.zona or ""):find(q, 1, true)
+				or U.Plegar(e.version or ""):find(q, 1, true)
+		end
+		if pasa then out[#out + 1] = e end
+	end
+	return out
+end
+function Ce.SoloConectados() return N.Datos(ID).censoSoloConectados == true end
+
+function Ce.Tarjetas(texto, soloConectados)
+	local out = {}
+	for _, e in ipairs((texto or soloConectados) and Ce.Filtrada(texto, soloConectados) or Ce.Lista()) do
 		local partes = {}
 		if e.nivel then partes[#partes + 1] = format(L["Nivel %d"], e.nivel) end
 		if e.conectado and e.zona then partes[#partes + 1] = e.zona end
@@ -287,14 +304,18 @@ function Ce.Tarjetas()
 			titulo = e.nombre, texto = table.concat(partes, "  \194\183  "),
 			valor = e.version and format(L["Alfa %s"], e.version) or "?",
 			ayuda = e.vieja and L["Tiene una versión de Alfa más vieja que la tuya: dile que actualice."]
-				or (e.nueva and L["Tiene una versión más nueva que la tuya."] or nil) }
+				or (e.nueva and L["Tiene una versión más nueva que la tuya."] or nil),
+			-- 1.4.3 (UX-B21): a quien está conectado, un susurro a un clic (lo envías tú).
+			accion = e.conectado and { texto = L["Susurrar"], alClic = function() U.Susurrar(e.nombre) end } or nil }
 	end
 	return out
 end
 
+local buscado = ""
 local function llenar()
 	if not (v and v:IsShown()) then return end
-	local lista = Ce.Tarjetas()
+	local total = #Ce.Lista()
+	local lista = Ce.Tarjetas(buscado, Ce.SoloConectados())
 	local conectados = #Ce.Conectados()
 	local nueva = Ce.Nueva()
 	local d = { icono = "ic-manada", tono = nueva and "acento" or "exito", sobre = L["Tu versión"], titulo = format(L["Alfa %s"], miVersion()) }
@@ -318,11 +339,26 @@ local function llenar()
 	end
 	d.insignias = vs
 	ui.estado:Set(d)
-	ui.sec:Set(L["Lobos de tu hermandad con Alfa"], { cuenta = #lista > 0 and format(L["%d conectados de %d"], conectados, #lista) or nil,
+	ui.sec:Set(L["Lobos de tu hermandad con Alfa"], { cuenta = total > 0 and format(L["%d conectados de %d"], conectados, total) or nil,
 		enlace = { texto = L["Preguntar ahora"], alClic = function() Ce.Preguntar() N.Una("manada.censo.ver", 4, llenar) end } })
 	K.Mostrar(ui.sec, hay)
 	ui.lista:Llenar(lista)
 	K.Mostrar(ui.lista, #lista > 0)
+	K.Mostrar(ui.barra, hay and total > 1)
+	-- Nadie con ese filtro: lo dice y lo quita de un clic.
+	local filtrando = total > 0 and #lista == 0
+	if filtrando then
+		ui.vacio:Set({ lobo = "vacio", titulo = L["Nadie así por ahora"],
+			texto = Ce.SoloConectados() and L["Nadie de tu búsqueda está conectado ahora."] or L["Busca por nombre, zona o versión."],
+			accion = { texto = L["Ver a todos"], icono = "ic-cerrar", alClic = function()
+				N.Datos(ID).censoSoloConectados = nil
+				ui.buscador:SetTexto("", true)
+				buscado = ""
+				ui.solo:SetValor("todos")
+				llenar()
+			end } })
+	end
+	K.Mostrar(ui.vacio, hay and filtrando)
 	local h = ui.pila:Acomodar(v:AnchoCuerpo()) -- (1.4.0, 120: a todo lo ancho)
 	ui.pila:ClearAllPoints()
 	ui.pila:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", v.margen, -v.margen)
@@ -340,6 +376,31 @@ function Ce.Abrir()
 		ui.pila = p
 		ui.estado = p:Agregar(K.Tarjeta(p, { variante = "estado" }))
 		ui.sec = p:Agregar(K.Seccion(p, ""), { espacio = K.ESP.l })
+		-- 1.4.3 (UX-B21): buscar y «Conectados».
+		local b = CreateFrame("Frame", nil, p)
+		ui.buscador = K.Buscador(b, { ayuda = L["Buscar por nombre, zona o versión"], alCambiar = function(t) buscado = t or "" llenar() end })
+		ui.solo = K.Segmentos(b, { estilo = "segmentos", valor = Ce.SoloConectados() and "conectados" or "todos", opciones = {
+			{ valor = "todos", texto = L["Todos"] }, { valor = "conectados", texto = L["Conectados"] } },
+			alCambiar = function(x) N.Datos(ID).censoSoloConectados = (x == "conectados") or nil llenar() end })
+		function b:Acomodar(ancho)
+			self:SetWidth(ancho)
+			local sh, sw = ui.solo:Acomodar(ancho)
+			sh, sw = K.num(sh, K.ALTO.control), K.num(sw, 160)
+			ui.buscador:ClearAllPoints() ui.buscador:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
+			ui.solo:ClearAllPoints()
+			if ancho - sw - K.ESP.s < 180 then
+				ui.buscador:SetWidth(ancho)
+				ui.solo:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -(K.ALTO.control + K.ESP.s))
+				self:SetHeight(K.ALTO.control + K.ESP.s + sh)
+			else
+				ui.buscador:SetWidth(ancho - sw - K.ESP.s)
+				ui.solo:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, -math.floor((K.ALTO.control - sh) / 2))
+				self:SetHeight(K.ALTO.control)
+			end
+			return self:GetHeight()
+		end
+		ui.barra = p:Agregar(b, { espacio = K.ESP.s })
+		ui.vacio = p:Agregar(K.Vacio(p, { lobo = "vacio", titulo = "" }), { espacio = K.ESP.s })
 		ui.lista = p:Agregar(K.Rejilla(p, { min = 420, gap = K.ESP.xs, variante = "compacta" }), { espacio = K.ESP.s })
 	end
 	v:Abrir()

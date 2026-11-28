@@ -478,6 +478,14 @@ function F.Objeto(id)
 	local C = rawget(_G, "AlfaComercio")
 	if type(C) == "table" and type(C.Lista) == "table" and type(C.Lista.Agregar) == "function" then
 		f.acciones.compra = function() return C.Lista.Agregar(id, 1) end
+		-- 1.4.3 (UX-B13): cuántas ya pediste (el botón lo dice).
+		f.acciones.compraCuantas = function()
+			local metas = type(C.Lista.Metas) == "function" and C.Lista.Metas() or nil
+			for _, m in ipairs(type(metas) == "table" and metas or {}) do
+				if type(m) == "table" and m.id == id and not m.oficio then return tonumber(m.n) or 1 end
+			end
+			return 0
+		end
 	end
 	f.acciones.vincular = function() return F.Vincular("item", id) end
 	return f

@@ -644,6 +644,15 @@ function N.Perdido(o)
 	if not titulo then return nil end
 	local l = lista()
 	quitarIgual(l, titulo, texto)
+	-- 1.4.3: lo mismo con otros datos («Sigue la cadena: te faltan 4 de 5»,
+	-- luego «3 de 4») es el mismo aviso puesto al día: queda solo el último.
+	-- Antes cada vuelta sumaba uno nuevo (prueba_137c_bugs.lua: datos que crecen).
+	if titulo ~= "" and texto ~= "" then
+		for i = #l, 1, -1 do
+			local x = l[i]
+			if type(x) == "table" and x.titulo == titulo and x.origen == (type(o.origen) == "string" and o.origen or nil) then tremove(l, i) end
+		end
+	end
 	quitarIgual(recientes(), titulo, texto) -- (el que viste y se fue sin tocarlo queda como perdido)
 	local e = { titulo = titulo, texto = texto, icono = type(o.icono) == "string" and o.icono or nil,
 		origen = type(o.origen) == "string" and o.origen or nil, t = reloj(),

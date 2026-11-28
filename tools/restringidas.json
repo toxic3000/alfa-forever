@@ -1,0 +1,17 @@
+{
+ "_leeme": "Lista revisada de tools/restringidas.py (1.4.3): «archivo|función» -> por qué está bien. Una llamada nueva a una función con HasRestrictions hace fallar tools/prueba.py hasta revisarla aquí.",
+ "motor/Alfa/Quests/PartyChat.lua|C_ChatInfo.SendChatMessage": "aviso de misiones al grupo solo con party.chat, que viene apagado y lo pregunta la configuración (regla 3 de REGLAS-BLIZZARD.md); solo, sale en tu propio chat",
+ "motor/Alfa/Quests/PartyChat.lua|SendChatMessage": "el mismo envío de arriba (nombre viejo del juego)",
+ "motor/Alfa/Theme/Widgets.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
+ "src/Alfa_Bienvenida/Acomodar.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
+ "src/Alfa_Bienvenida/Escritorio.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego); las de las líneas 452/1288 al armar el marco, que se arma fuera de combate desde un clic o al abrir su ventana",
+ "src/Alfa_Bienvenida/EscritorioEditor.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
+ "src/Alfa_Bienvenida/Intro.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
+ "src/Alfa_Bienvenida/Ventana.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego); la de armarTeclas al armar el marco, que se arma fuera de combate desde un clic o al abrir su ventana",
+ "src/Alfa_Combate/Medidor.lua|C_ChatInfo.SendChatMessage": "solo desde el botón «Anunciar» del medidor (clic del jugador), con D.PuedeAnunciar",
+ "src/Alfa_Combate/Medidor.lua|SendChatMessage": "el mismo envío de arriba (nombre viejo del juego)",
+ "src/Alfa_Lya/Dia.lua|C_ChatInfo.SendChatMessage": "felicitar() solo desde la acción «Felicitar en el grupo» del aviso (clic del jugador), en pcall",
+ "src/Alfa_Lya/Dia.lua|SendChatMessage": "el mismo envío de arriba (nombre viejo del juego)",
+ "src/Alfa_Nucleo/Kit/Ventanas.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego) (el velo de los diálogos no sale en una pelea)",
+ "src/Alfa_Pesca/Pagina.lua|:SetPropagateKeyboardInput": "armarCaptura() solo corre desde el clic de «elegir tecla», que antes revisa InCombatLockdown()"
+}

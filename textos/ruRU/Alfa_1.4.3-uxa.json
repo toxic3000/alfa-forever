@@ -1,0 +1,23 @@
+{
+ "No conozco «/alfa lya %s». Prueba: %s.": "Не знаю «/alfa lya %s». Попробуй: %s.",
+ "Aquí estoy, a tu lado.": "Я здесь, рядом с тобой.",
+ "Ninguna historia coincide": "Ни одна история не подходит",
+ "Prueba con otra palabra o mira todas las zonas.": "Попробуй другое слово или посмотри все зоны.",
+ "Ver mis logros": "Мои достижения",
+ "Ver mi temporada": "Мой сезон",
+ "Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy).": "Введи /played в чат, и время появится здесь (или включи «Время в игре» на странице «Сегодня»).",
+ "La foto se toma al salir de combate.": "Снимок сделается после боя.",
+ "Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios.": "Зайди один раз каждым персонажем, и они появятся здесь — с золотом, уровнем и профессиями.",
+ "Llévame a la posada": "Отведи меня в таверну",
+ "El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP.": "Время появится, когда Alfa узнает твой темп: получи немного опыта.",
+ "Antes de usar un perfil": "До смены профиля",
+ "Lo de antes quedó como el perfil «%s».": "Прежние настройки сохранены как профиль «%s».",
+ "Perfil al día": "Профиль обновлён",
+ "Actualicé «%s» con lo que tienes ahora.": "Обновила «%s» текущими настройками.",
+ "Aún no hay respaldos": "Резервных копий пока нет",
+ "El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora».": "Первая сделается сама на этой неделе или прямо сейчас кнопкой «Сохранить копию».",
+ "No pude respaldar": "Не удалось сохранить копию",
+ "Inténtalo otra vez en un momento o después de /reload.": "Попробуй ещё раз чуть позже или после /reload.",
+ "Puedes verlo otra vez cuando quieras con /alfa recorrido.": "Посмотреть снова можно в любой момент: /alfa recorrido.",
+ "Clic derecho: empezar desde este paso o restablecer la guía": "Правый клик: начать с этого шага или сбросить руководство"
+}

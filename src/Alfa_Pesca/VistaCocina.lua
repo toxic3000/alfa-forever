@@ -103,12 +103,12 @@ local function construir(padre)
 			local idx = i
 			cola[#cola + 1] = { variante = "compacta", icono = c.icono or "ic-oficios", tenir = false, titulo = c.nombre,
 				valor = format(L["%d/%d"], c.hechas, c.cantidad), ayuda = L["Clic: quitar de la cola."],
-				alClic = function() Co.Quitar(idx) end }
+				alClic = function() Co.QuitarConDeshacer(idx) end }
 		end
 		ui.lista:Llenar(cola)
 		K.Mostrar(ui.lista, #cola > 0)
 		ui.secCola:Set(L["Tu cola"], { cuenta = #cola > 0 and #cola or nil,
-			enlace = #cola > 0 and { texto = L["Vaciar"], alClic = function() Co.Vaciar() end } or nil })
+			enlace = #cola > 0 and { texto = L["Vaciar"], alClic = function() Co.QuitarConDeshacer() end } or nil })
 		K.Mostrar(ui.secCola, #cola > 0)
 		local recetas = {}
 		for _, d in ipairs(Co.Recetas()) do recetas[#recetas + 1] = tarjetaReceta(d) end

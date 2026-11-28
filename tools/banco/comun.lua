@@ -67,3 +67,18 @@ function PRUEBA_FIN(nombre)
   print(("PRUEBA: %s, %d pasos, %d errores"):format(tostring(nombre or area), pasos, #ERRORS))
   print("errors: " .. #ERRORS)
 end
+-- 1.4.3 (calidad, tools/lenguas.py): el string.format del juego acepta huecos
+-- con su posición («%2$d»), que usan las traducciones del motor en coreano y
+-- chino; el Lua 5.1 del banco no. Solo con BANCO_FORMATO_POSICIONAL=1 (lo pone
+-- tools/lenguas.py): las demás escenas siguen igual.
+if os and os.getenv and os.getenv("BANCO_FORMATO_POSICIONAL") then
+  local fmt = string.format
+  local function posicional(f, ...)
+    if type(f) ~= "string" or not f:find("%%%d+%$") then return fmt(f, ...) end
+    local args = { ... }
+    local out = f:gsub("%%(%d+)%$([-+ #0]*%d*%.?%d*[%a])", function(n, spec) return fmt("%" .. spec, args[tonumber(n)]) end)
+    return out
+  end
+  string.format = posicional
+  format = posicional
+end

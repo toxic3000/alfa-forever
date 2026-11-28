@@ -282,8 +282,11 @@ function M.ElegirColor()
 	-- El selector de antes (sin SetupColorPickerAndShow).
 	CP.func, CP.swatchFunc, CP.cancelFunc, CP.hasOpacity, CP.previousValues = poner, poner, cancelar, false, antes
 	if CP.SetColorRGB then pcall(CP.SetColorRGB, CP, r, g, b) end
+	-- 1.4.3: nunca ShowUIPanel desde Alfa: mete el selector en el gestor de
+	-- paneles del juego y lo contamina (luego otras ventanas no pueden hacer
+	-- acciones protegidas, como comprar una casilla del banco). Solo :Show().
 	if CP.Hide then CP:Hide() end
-	if ShowUIPanel then pcall(ShowUIPanel, CP) elseif CP.Show then CP:Show() end
+	if CP.Show then CP:Show() end
 	return true
 end
 

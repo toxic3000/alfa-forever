@@ -1497,6 +1497,27 @@ Arrow.QuitarTarjeta = quitarTarjeta
 
 -- Lo que dice la tarjeta para un tramo de viaje y un estado.
 -- -> { estado, kind, titulo, sobre, cuenta, cuentaSobre, nota, ruta, paso, frac, espera, urge }
+-- Alfa 1.4.3 (37): tu velocidad de verdad, en yardas por segundo: la de ahora
+-- si te mueves (montado, nadando, caminando), si no la de correr (con montura,
+-- la suya). En combate y en mazmorras GetUnitSpeed llega secreta: entonces 7
+-- (correr), sin compararla nunca (Rastreador.lua:1007 de la 1.3.9).
+local VEL_CORRER = 7
+function Arrow.Velocidad()
+	if type(GetUnitSpeed) ~= "function" then return VEL_CORRER end
+	local ok, ahora, correr = pcall(GetUnitSpeed, "player")
+	if not ok then return VEL_CORRER end
+	local function legible(v)
+		if issecretvalue and issecretvalue(v) then return nil end
+		v = tonumber(v)
+		if v and v == v and v > 0 and v < 100 then return v end
+		return nil
+	end
+	ahora, correr = legible(ahora), legible(correr)
+	if ahora and ahora >= 1 then return ahora end
+	if correr and correr >= 1 then return correr end
+	return VEL_CORRER
+end
+
 function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 	local v = type(leg) == "table" and TARJETA[leg.kind]
 	if not v then return nil end
@@ -1518,6 +1539,13 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 	if estado == "camino" then
 		d.sobre = ns.T(v.ir)
 		if yardas then d.distancia = ns.FormatDistance(floor(yardas + 0.5)) end
+		-- Alfa 1.4.3 (37): y en cuánto llegas al muelle a tu paso de verdad
+		-- (montado, corriendo o caminando; la velocidad secreta no se compara).
+		if yardas and yardas > 0 then
+			local vel = Arrow.Velocidad()
+			d.alMuelle = yardas / vel
+			if d.alMuelle >= 1 then d.eta = "~" .. duracionRedonda(d.alMuelle) end
+		end
 		d.paso = 1
 	elseif estado == "abordo" or estado == "llegando" then
 		d.sobre = estado == "llegando" and ns.T(v.llegando or "¡Tierra a la vista!") or ns.T("A bordo")
@@ -1622,7 +1650,7 @@ local function detalle(f)
 	GameTooltip:SetOwner(f, "ANCHOR_BOTTOM")
 	GameTooltip:SetText(d.titulo, Nav.RGB("text"))
 	local r, g, b = Nav.RGB("textDim")
-	if d.sobre then GameTooltip:AddLine(d.sobre .. (d.distancia and ("  \194\183  " .. d.distancia) or ""), r, g, b, true) end
+	if d.sobre then GameTooltip:AddLine(d.sobre .. (d.distancia and ("  \194\183  " .. d.distancia) or "") .. (d.eta and ("  \194\183  " .. d.eta) or ""), r, g, b, true) end
 	if d.cuenta then
 		local cr, cg, cb = Nav.RGB("arrowText")
 		GameTooltip:AddLine((d.cuentaSobre and (d.cuentaSobre .. " ") or "") .. d.cuenta, cr, cg, cb)
@@ -1750,6 +1778,12 @@ function pintarCompacta(K, f, d, abajo)
 	f.Sobre:SetTextColor(K.Color("textoSuave"))
 	f.Sobre:SetWidth(anchoDos)
 	f.Sobre:SetWordWrap(false)
+	-- Alfa 1.4.3 (37): y cuánto tardas al muelle a tu paso, solo si cabe entero
+	-- (el renglón corto y completo manda: «1066 yd · Maestro de vuelo»).
+	if d.eta and d.estado == "camino" and dos ~= "" and Arrow.AcortarA then
+		local conEta = dos .. "  \194\183  " .. d.eta
+		if Arrow.AcortarA(f.Sobre, conEta, anchoDos) == conEta then dos = conEta end
+	end
 	f.Sobre:SetText(Arrow.AcortarA and Arrow.AcortarA(f.Sobre, dos, anchoDos) or dos)
 	f.Sobre:ClearAllPoints()
 	if cuenta then
@@ -1802,7 +1836,7 @@ local function pintarTarjeta(d, abajo)
 	end
 	local r, g, b, metal = colorTarjeta(K)
 	local B = K.Bando and K.Bando()
-	local firma = table.concat({ d.estado, d.kind, d.titulo, d.sobre or "", d.distancia or "", d.cuenta or "", d.nota or "",
+	local firma = table.concat({ d.estado, d.kind, d.titulo, d.sobre or "", d.distancia or "", d.eta or "", d.cuenta or "", d.nota or "",
 		tostring(d.frac or ""), d.llegas or "", tostring(abajo) }, "|")
 	local nuevo = not f:IsShown() or f.alfaAbajo ~= abajo
 	if nuevo then
@@ -1863,7 +1897,7 @@ local function pintarTarjeta(d, abajo)
 	letra(K, f.Sobre, "mayus")
 	f.Sobre:SetTextColor(r, g, b, 1)
 	f.Sobre:SetWidth(ancho)
-	f.Sobre:SetText(K.Mayus(d.sobre or "") .. (d.distancia and ("  \194\183  " .. d.distancia) or ""))
+	f.Sobre:SetText(K.Mayus(d.sobre or "") .. (d.distancia and ("  \194\183  " .. d.distancia) or "") .. (d.eta and ("  \194\183  " .. d.eta) or ""))
 	f.Sobre:ClearAllPoints()
 	f.Sobre:SetPoint("TOPLEFT", f, "TOPLEFT", x, -y - 1)
 	y = y + 1 + altoTexto(K, f.Sobre, 10)

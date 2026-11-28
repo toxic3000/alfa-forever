@@ -1,0 +1,23 @@
+{
+ "No conozco «/alfa lya %s». Prueba: %s.": "我不认识“/alfa lya %s”。试试：%s。",
+ "Aquí estoy, a tu lado.": "我在这儿，就在你身边。",
+ "Ninguna historia coincide": "没有相符的故事",
+ "Prueba con otra palabra o mira todas las zonas.": "换个词试试，或查看所有区域。",
+ "Ver mis logros": "查看我的成就",
+ "Ver mi temporada": "查看我的赛季",
+ "Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy).": "在聊天框输入 /played 就会显示在这里（或在“今天”页面打开“游戏时间”）。",
+ "La foto se toma al salir de combate.": "截图会在脱离战斗后进行。",
+ "Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios.": "用每个角色各登录一次，他们就会出现在这里，附带金币、等级和专业。",
+ "Llévame a la posada": "带我去旅店",
+ "El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP.": "Alfa 了解你的节奏后就会显示时间：先获得一点经验吧。",
+ "Antes de usar un perfil": "使用配置前",
+ "Lo de antes quedó como el perfil «%s».": "之前的设置已保存为配置“%s”。",
+ "Perfil al día": "配置已更新",
+ "Actualicé «%s» con lo que tienes ahora.": "已用当前设置更新“%s”。",
+ "Aún no hay respaldos": "还没有备份",
+ "El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora».": "本周会自动生成第一份，或现在点“立即备份”。",
+ "No pude respaldar": "备份失败",
+ "Inténtalo otra vez en un momento o después de /reload.": "请稍后再试，或在 /reload 之后再试。",
+ "Puedes verlo otra vez cuando quieras con /alfa recorrido.": "随时可以用 /alfa recorrido 再看一遍。",
+ "Clic derecho: empezar desde este paso o restablecer la guía": "右键：从此步开始或重置指南"
+}

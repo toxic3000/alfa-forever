@@ -138,6 +138,10 @@ local function revisar()
 		K.Aviso({
 			id = "bolsas.bolsaNueva", titulo = L["Una bolsa más grande"], icono = "ic-bolsas", tono = "acento", duracion = 12, prioridad = "util",
 			texto = format(L["%s tiene %d casillas y tu bolsa más chica %d. Vacía la chica y cámbiala en la barra de tus bolsas."], nombre(e), e.casillas, chica.casillas),
+			-- 1.4.3 (UX-B18): el aviso abre tus bolsas para hacer el cambio ahí mismo.
+			acciones = { { texto = L["Abrir mis bolsas"], alClic = function()
+				if not (AlfaBolsas and AlfaBolsas.Abrir and AlfaBolsas.Abrir()) and ToggleAllBags then pcall(ToggleAllBags) end
+			end } },
 		})
 	end
 end

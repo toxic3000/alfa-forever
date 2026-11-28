@@ -17,9 +17,23 @@
 --     itemLink, status (0 en venta, 1 vendida), quantity, timeLeftSeconds,
 --     buyoutAmount, bidAmount }
 --   AUCTION_HOUSE_AUCTION_CREATED -> se vuelve a pedir (para el precio nuevo)
--- POR CONFIRMAR EN EL JUEGO: si buyoutAmount de una pila es por unidad o el
--- total. Alfa elige la lectura que más se parece al precio que conoce del
--- objeto; sin precio, la toma por unidad (como el cliente moderno).
+-- 1.4.3 (plan 4): buyoutAmount, sin adivinar. La documentación del juego da
+-- dos maneras de publicar: PostCommodity(item, duración, cantidad, unitPrice)
+-- para lo que se apila (materiales: «commodity») y PostItem(item, duración,
+-- cantidad, bid, buyout) para el resto. Tu subasta devuelve el precio como lo
+-- publicaste: por unidad si es «commodity» y el total de la pila si no.
+-- Cuál es cada objeto lo dice C_AuctionHouse.GetItemKeyInfo(itemKey).isCommodity
+-- (o lo que Alfa vio: sus búsquedas de «commodity», Precios.lua). Sin saberlo,
+-- se toma como lo pide PostItem (el total). Antes se elegía «lo que más se
+-- parece al precio que conozco», y fallaba con precios viejos.
+-- Además, al publicar, hooksecurefunc(C_AuctionHouse, "PostCommodity"/"PostItem")
+-- anota el precio por unidad tal como lo pusiste (solo se lee: el gancho
+-- seguro corre después y no ensucia la publicación).
+-- 1.4.3: la subasta tiene un límite de mensajes (AUCTION_HOUSE_THROTTLED_*):
+-- Alfa ya no vuelve a pedir tus subastas solo al publicar o cancelar (podía
+-- comerse tu siguiente publicación o compra). Pide una vez al abrir, si el
+-- juego está libre (IsThrottledMessageSystemReady) y no acabas de pedir algo
+-- tú; lo demás lo lee de lo que la propia ventana pide.
 --
 -- Datos de la cuenta: N.Datos("comercio").subastas["Nombre-Reino"] =
 --   { t = cuándo se leyó, reino, lista = { { id, q, u (cobre c/u), fin, v (1 vendida), n } } }
@@ -35,8 +49,8 @@ local A = N.A
 local K = N.Kit
 local L = M.L
 
-local type, ipairs, pairs, pcall, tonumber, floor, max, min, format, abs =
-	type, ipairs, pairs, pcall, tonumber, math.floor, math.max, math.min, string.format, math.abs
+local type, ipairs, pairs, pcall, tonumber, floor, max, min, format =
+	type, ipairs, pairs, pcall, tonumber, math.floor, math.max, math.min, string.format
 
 local Su = {}
 M.Subastas = Su
@@ -45,7 +59,7 @@ local MAX_LISTA = 120
 local VIEJA = 7 * 86400 -- una foto de más de una semana ya no dice nada
 
 local function encendido() return M.Ajuste("subastas") ~= false end
-local function num(v) return N.LeerNumero and N.LeerNumero(v) or tonumber(N.Leer(v)) end
+local function num(v) return N.LeerNumero(v) end -- 1.4.3: nunca tonumber(N.Leer(v)): con un secreto daba tonumber(nil)
 
 local function raiz()
 	local d = M.Datos()
@@ -58,17 +72,30 @@ local function api()
 	return type(AH) == "table" and AH or nil
 end
 
--- El precio por unidad de una subasta tuya (ver «POR CONFIRMAR» arriba).
-function Su.Unidad(id, total, cantidad)
+-- ¿Se vende como «commodity» (precio por unidad)? -> true | false | nil (no se sabe)
+function Su.EsCommodity(id, itemKey)
+	local AH = api()
+	if AH and type(AH.GetItemKeyInfo) == "function" then
+		local key = type(itemKey) == "table" and itemKey or (id and { itemID = id, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 })
+		if key then
+			local ok, info = pcall(AH.GetItemKeyInfo, key)
+			if ok and type(info) == "table" then
+				local c = N.Leer(info.isCommodity)
+				if type(c) == "boolean" then return c end
+			end
+		end
+	end
+	if M.EsCommodityVisto then return M.EsCommodityVisto(id) end
+	return nil
+end
+
+-- El precio por unidad de una subasta tuya (ver arriba).
+function Su.Unidad(id, total, cantidad, itemKey)
 	total, cantidad = num(total), max(1, num(cantidad) or 1)
 	if not total or total <= 0 then return nil end
 	if cantidad <= 1 then return total end
-	local ref = M.PrecioSubasta(id)
-	if ref and ref > 0 then
-		local porPila = total / cantidad
-		if abs(porPila - ref) < abs(total - ref) then return floor(porPila + 0.5) end
-	end
-	return total
+	if Su.EsCommodity(id, itemKey) then return total end
+	return floor(total / cantidad + 0.5)
 end
 
 local function info(AH, i)
@@ -131,7 +158,7 @@ function Su.Leer()
 		local id = num(key.itemID)
 		if id then
 			local q = max(1, num(o.quantity) or 1)
-			local u = Su.Unidad(id, o.buyoutAmount or o.bidAmount, q)
+			local u = Su.Unidad(id, o.buyoutAmount or o.bidAmount, q, o.itemKey)
 			local seg = num(o.timeLeftSeconds)
 			local vendida = num(o.status) == 1
 			local a = num(o.auctionID)
@@ -227,13 +254,62 @@ end
 ---------------------------------------------------------------------------
 local abierta, avisada = false, false
 
-local function pedir()
-	if not (abierta and encendido()) then return end
+local ultimoMensaje = 0 -- GetTime() del último mensaje a la subasta (tuyo o de Alfa)
+
+local function libre()
 	local AH = api()
-	if not (AH and type(AH.QueryOwnedAuctions) == "function") then return end
+	if not AH then return false end
+	if type(AH.IsThrottledMessageSystemReady) == "function" then
+		local ok, listo = pcall(AH.IsThrottledMessageSystemReady)
+		if ok and N.Leer(listo) == false then return false end
+	end
+	local t = GetTime and GetTime() or 0
+	return t - ultimoMensaje >= 3
+end
+Su.Libre = libre
+
+local function pedir()
+	if not (abierta and encendido()) then return false end
+	local AH = api()
+	if not (AH and type(AH.QueryOwnedAuctions) == "function") then return false end
+	if not libre() then return false end
 	pcall(AH.QueryOwnedAuctions, {})
+	return true
 end
 Su.Pedir = pedir
+
+-- Al publicar: el precio por unidad tal como lo pusiste (ganchos seguros).
+local function itemDe(loc)
+	local CI = rawget(_G, "C_Item")
+	if type(loc) ~= "table" or type(CI) ~= "table" or type(CI.GetItemID) ~= "function" then return nil end
+	local ok, id = pcall(CI.GetItemID, loc)
+	return ok and num(id) or nil
+end
+function Su.AlPublicar(loc, cantidad, unidad)
+	local id = itemDe(loc)
+	unidad = num(unidad)
+	if not (id and unidad and unidad > 0) then return end
+	local mio = M.Reino().mio
+	if type(mio) ~= "table" then mio = {} M.Reino().mio = mio end
+	mio[id] = { floor(unidad + 0.5), M.Ahora() }
+end
+local enganchado = {}
+function Su.Enganchar()
+	local AH = api()
+	if not AH or type(hooksecurefunc) ~= "function" then return end
+	if type(AH.PostCommodity) == "function" and not enganchado.c then
+		enganchado.c = true
+		hooksecurefunc(AH, "PostCommodity", function(loc, _, q, unitPrice) pcall(Su.AlPublicar, loc, q, unitPrice) end)
+	end
+	if type(AH.PostItem) == "function" and not enganchado.i then
+		enganchado.i = true
+		hooksecurefunc(AH, "PostItem", function(loc, _, q, bid, buyout)
+			local total = num(buyout) or num(bid)
+			q = max(1, num(q) or 1)
+			if total then pcall(Su.AlPublicar, loc, q, total / q) end
+		end)
+	end
+end
 
 local function alLlegar()
 	if not encendido() then return end
@@ -246,6 +322,11 @@ local function alLlegar()
 			titulo = N.Plural(nuevas, L["¡Se vendió %d de tus subastas!"], L["¡Se vendieron %d de tus subastas!"]),
 			texto = (cobre > 0 and format(L["Unos %s, menos la comisión."], M.Dinero(cobre)) .. " " or "") .. L["El dinero te espera en el buzón."],
 			donde = L["Comercio > Tus subastas"],
+			-- 1.4.3 (UX-B19): y la flecha al buzón más cercano, a un clic.
+			acciones = { { texto = L["Llévame al buzón"], alClic = function()
+				local cerca = A.Nav and A.Nav.nearby
+				if cerca and cerca.Go then pcall(cerca.Go, "mailbox") end
+			end } },
 		})
 	end
 end
@@ -253,13 +334,19 @@ Su.AlLlegar = alLlegar
 
 A.RegisterEvent("AUCTION_HOUSE_SHOW", function()
 	abierta, avisada = true, false
-	-- Después del escaneo del motor y de la barra (no se pisan): 1,5 s.
-	N.Una("comercio.subastas", 1.5, pedir)
+	Su.Enganchar()
+	-- Después del escaneo del motor y de la barra (no se pisan): 1,5 s; si la
+	-- subasta está ocupada (lo que pediste tú), una vez más a los 4 s y ya.
+	N.Una("comercio.subastas", 1.5, function()
+		if not pedir() then N.Una("comercio.subastas", 4, pedir) end
+	end)
 end)
 A.RegisterEvent("AUCTION_HOUSE_CLOSED", function() abierta = false end)
 A.RegisterEvent("OWNED_AUCTIONS_UPDATED", function() N.Una("comercio.subastasLeer", 0.3, alLlegar) end)
-A.RegisterEvent("AUCTION_HOUSE_AUCTION_CREATED", function() N.Una("comercio.subastas", 1, pedir) end)
-A.RegisterEvent("AUCTION_CANCELED", function() N.Una("comercio.subastas", 1, pedir) end)
+-- Cada mensaje a la subasta (comprar, publicar, buscar) cuenta: Alfa espera.
+for _, ev in ipairs({ "AUCTION_HOUSE_THROTTLED_MESSAGE_SENT", "AUCTION_HOUSE_THROTTLED_MESSAGE_QUEUED" }) do
+	A.RegisterEvent(ev, function() ultimoMensaje = GetTime and GetTime() or 0 end)
+end
 
 -- Para Alfa_Bolsas (el cuadro «Tienes N») y quien quiera.
 AlfaComercio = type(rawget(_G, "AlfaComercio")) == "table" and rawget(_G, "AlfaComercio") or {}

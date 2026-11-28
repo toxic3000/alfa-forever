@@ -45,3 +45,8 @@ Censo.lua
 Bienvenida.lua
 Vigilar.lua
 Companeros.lua
+Encargos.lua
+Semana.lua
+Hazanas.lua
+Ignorados.lua
+Rezagados.lua

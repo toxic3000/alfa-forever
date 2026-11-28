@@ -30,4 +30,5 @@ Metas.lua
 MetaDia.lua
 Jauria.lua
 Aqui.lua
+Temporada.lua
 Pagina.lua

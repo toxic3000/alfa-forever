@@ -126,6 +126,12 @@ local function opciones(camino)
 			accion = { texto = L["Armar la ruta"], icono = "ic-seguir" }, alClic = hacer(rutaDePlantilla("prof")) }
 		out[#out + 1] = { icono = "ic-guia", tono = "neutro", titulo = L["Todas las guías de profesiones"], alClic = hacer(function() M.Biblioteca.Abrir({ categoria = "Professions" }) end) }
 	elseif camino == "oro" then
+		-- 1.4.3 (Conseguir.lua): «quiero 40 barras», «quiero 100 de oro»: un plan a tu medida.
+		if M.VistaConseguir then
+			out[#out + 1] = { icono = "ic-lista", tono = "oro", titulo = L["¿Qué quieres conseguir?"],
+				texto = L["Escribe qué y cuánto («40 barras de cobre», «100 de oro»): Alfa arma los pasos, te dice dónde según tu zona y compara comprar contra juntar."],
+				accion = { texto = L["Armar mi plan"], icono = "ic-seguir" }, alClic = hacer(function() M.VistaConseguir.Abrir() end) }
+		end
 		out[#out + 1] = { icono = "ic-oro", tono = "oro", titulo = L["Mi ruta: hacer oro"], texto = L["Misiones que dejan dinero y materiales de tu profesión para vender."],
 			accion = { texto = L["Armar la ruta"], icono = "ic-seguir" }, alClic = hacer(rutaDePlantilla("oro")) }
 		if listas > 0 then
@@ -174,6 +180,11 @@ local function opciones(camino)
 				texto = (#activo.metas == 0 and L["Sin metas todavía: ábrelo y agrégale una."]) or (m and format(L["Sigue: %s"], Pl.Titulo(m)))
 					or L["Terminado: cumpliste todas sus metas."],
 				accion = { texto = L["Ver mi plan"], icono = "ic-seguir" }, alClic = hacer(function() VP.Abrir(activo.id) end) }
+		end
+		if M.VistaConseguir then
+			out[#out + 1] = { icono = "ic-lista", tono = "acento", titulo = L["Un plan para conseguir…"],
+				texto = L["Dices qué y cuánto; Alfa arma los pasos con dónde juntar, fundir o comprar."],
+				alClic = hacer(function() M.VistaConseguir.Abrir() end) }
 		end
 		out[#out + 1] = { icono = "ic-mas", tono = "acento", titulo = L["Armar un plan nuevo"],
 			texto = L["Primero un objeto, luego oro, luego una profesión y al final el banco: tú eliges el orden."],

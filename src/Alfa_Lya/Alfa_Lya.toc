@@ -42,3 +42,14 @@ Mascota.lua
 Retos.lua
 Cumple.lua
 Llegada.lua
+Memoria.lua
+Animo.lua
+Descanso.lua
+Logros.lua
+Esencial.lua
+Sugerencias.lua
+LoNuevo.lua
+Jefes.lua
+TuFicha.lua
+Compartir.lua
+Contrato143.lua

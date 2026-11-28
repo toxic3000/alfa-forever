@@ -35,6 +35,9 @@ strtrim strjoin strconcat strsub strlower strupper strfind strmatch strrep strby
 tremove tContains tonumber tostring type unpack wipe xpcall print newproxy securecallfunction
 securecall secureexecuterange max min floor ceil abs sqrt random mod sort""".split())
 
+# Globales del juego de una o dos letras mayúsculas (textos de la interfaz).
+LEE_CORTOS = {"NO", "OK"}
+
 _dump = None
 
 
@@ -131,6 +134,10 @@ def revisar() -> list:
                     malos.append(f"{donde}: escribe el global «{nombre}» (¿falta un local?)")
                 elif tipo == "lee" and nombre[:1].islower() and nombre not in LEE_BIEN:
                     malos.append(f"{donde}: lee el global «{nombre}», que no existe (¿una función local usada antes de declararla?)")
+                elif tipo == "lee" and re.fullmatch(r"[A-Z]{1,2}", nombre) and nombre not in LEE_CORTOS:
+                    # 1.4.3: «attempt to index global 'L'/'K'» (Nucleo.lua, 1.3.7, juego real):
+                    # L, K, N, A, M... son siempre locales del archivo; leídos como global, son nil.
+                    malos.append(f"{donde}: lee el global «{nombre}» (en Alfa es siempre un local: ¿falta «local {nombre} = ...» arriba?)")
     return malos + marcos_que_pisan()
 
 

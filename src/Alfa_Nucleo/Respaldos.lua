@@ -125,7 +125,10 @@ function N.EsquemaDeRespaldo(r)
 	return 3
 end
 
-function N.RestaurarRespaldo(i)
+-- o (1.4.3, opcional): { sinMigrar = true } pone los ajustes tal cual, sin
+-- volver a correr las migraciones (el «Volver como estaban» de justo después
+-- de una migración: lo que quieres es lo de antes de mudarlos).
+function N.RestaurarRespaldo(i, o)
 	local l = guardados()
 	local r = l[tonumber(i) or #l]
 	local db = ajustes()
@@ -136,7 +139,7 @@ function N.RestaurarRespaldo(i)
 		if e and type(e.poner) == "function" and type(x) == "table" then pcall(e.poner, copia(x)) end
 	end
 	-- 1.3.1: lo que le falta mudar (Nucleo.lua).
-	if type(N.MigrarDesde) == "function" then pcall(N.MigrarDesde, N.EsquemaDeRespaldo(r)) end
+	if type(N.MigrarDesde) == "function" and not (type(o) == "table" and o.sinMigrar) then pcall(N.MigrarDesde, N.EsquemaDeRespaldo(r)) end
 	danado = nil
 	-- Todos los módulos escuchan el cambio general ("" = todo).
 	if A.Fire then A.Fire("SETTING_CHANGED", "") end

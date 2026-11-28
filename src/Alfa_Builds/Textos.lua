@@ -809,3 +809,6 @@ M.EN = {
 	["%d punto fuera del plan"] = "%d point off the build",
 	["%d talento"] = "%d talent",
 }
+
+-- 1.4.3: experiencia de usuario (área uxb)
+M.EN["Lista y seleccionada: pulsa Ctrl+C para copiarla y Ctrl+V para pegarla en el chat o en Discord."] = "Ready and selected: press Ctrl+C to copy it and Ctrl+V to paste it in chat or on Discord."

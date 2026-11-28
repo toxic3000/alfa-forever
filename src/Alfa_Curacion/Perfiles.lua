@@ -169,6 +169,11 @@ function M.BloqueMapas(padre)
 		local id, motivo = M.GuardarMapa()
 		if not id and motivo == "lleno" then
 			N.Imprimir(format(L["Ya tienes %d mapas guardados: borra uno para guardar otro."], M.MAX_MAPAS))
+		elseif id then
+			-- 1.4.3 (UX-B22): dice en cuál quedó (con tus talentos de ahora se
+			-- guarda en el mapa de esa rama, no en uno nuevo).
+			local x = buscar(id)
+			N.Imprimir(format(L["Guardé tus clics de ahora en «%s»."], x and x.nombre or "?"))
 		end
 	end, { tipo = "secundario", tam = "chico", icono = "ic-mas" })
 	local function menu(boton, x)
@@ -180,7 +185,8 @@ function M.BloqueMapas(padre)
 		}
 		K.Menu(boton, ops, nil, function(v)
 			if v == "usar" then M.UsarMapa(x.id)
-			elseif v == "actualizar" then M.ActualizarMapa(x.id)
+			elseif v == "actualizar" then
+				if M.ActualizarMapa(x.id) then N.Imprimir(format(L["Guardé tus clics de ahora en «%s»."], x.nombre or "?")) end
 			elseif v == "borrar" then
 				K.Dialogo({ titulo = format(L["¿Borrar «%s»?"], x.nombre or "?"), peligro = true,
 					texto = L["Tus clics de ahora se quedan como están; solo se borra este mapa guardado."],

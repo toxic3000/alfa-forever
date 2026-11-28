@@ -20,6 +20,14 @@
 --   Ci.Proponer(qué, cuándo) -> ok, por qué
 --   Ci.Responder(llave, si) ; Ci.Quitar(llave)
 --   Ci.Lista() -> { cita }  ; Ci.CuandoTexto(cuándo) ; Ci.Cuando(día, minutos)
+--
+-- 1.4.3 (61): el calendario de La Jauría. Una cita tuya puede ser «Cada semana»
+-- (c.semanal): al pasar, vuelve sola a la semana siguiente, a la misma hora, con
+-- las respuestas en blanco (para la manada es la misma cita con otra fecha: un
+-- Alfa viejo la entiende igual). De la cita de otro lobo puedes pedir
+-- «Recuérdamela» sin decir «Voy» (c.recordar). El recordatorio, 15 min antes,
+-- espera al fin de la pelea si te toca peleando (hasta 10 min después de la hora).
+--   Ci.Proponer(qué, cuándo, semanal) ; Ci.Recordarme(llave, si) ; Ci.Semanal(llave, si)
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -156,11 +164,19 @@ end
 local function llave(clave, id) return tostring(clave) .. ":" .. tostring(id) end
 
 -- Olvida las que ya pasaron (y las de más, si hay demasiadas).
+local SEMANA = 7 * 86400
+local enviarCita -- (más abajo)
 local function caducar()
 	local c = datos().citas
 	local t, hubo = ahora(), false
 	for k, x in pairs(c) do
-		if type(x) ~= "table" or not tonumber(x.cuando) or t > x.cuando + HORA then c[k] = nil hubo = true end
+		if type(x) == "table" and x.mia and x.semanal and tonumber(x.cuando) and t > x.cuando + HORA and not x.cancelada then
+			-- 1.4.3 (61): la cita de cada semana vuelve sola, a la misma hora.
+			while t > x.cuando + HORA do x.cuando = x.cuando + SEMANA end
+			x.resp, x.recordada = {}, nil
+			if enviarCita then pcall(enviarCita, x) end
+			hubo = true
+		elseif type(x) ~= "table" or not tonumber(x.cuando) or t > x.cuando + HORA then c[k] = nil hubo = true end
 	end
 	return hubo
 end
@@ -186,7 +202,7 @@ function Ci.Quienes(c)
 	return si, no
 end
 
-local function enviarCita(c)
+enviarCita = function(c)
 	if not U.EnHermandad() then return false end
 	-- (1.3.2) Por la hermandad con su propio permiso, sin pedir compartir.
 	return M.Red.EnviarHermandad("C:" .. c.id, format("%sC|%d|%d|%s", V, c.id, c.cancelada and 0 or c.cuando, c.cancelada and "" or c.que))
@@ -194,7 +210,7 @@ end
 
 -- Propones una cita: ok, o false y por qué ("apagado", "compartir",
 -- "hermandad", "que", "pasada", "muchas", "via").
-function Ci.Proponer(que, cuando)
+function Ci.Proponer(que, cuando, semanal)
 	if not activo() then return false, "apagado" end
 	if not U.EnHermandad() then return false, "hermandad" end
 	que = limpiar(que)
@@ -208,10 +224,11 @@ function Ci.Proponer(que, cuando)
 	for _, x in pairs(d.citas) do if x.mia then mias = mias + 1 end end
 	if mias >= MIAS then return false, "muchas" end
 	d.citaN = ((tonumber(d.citaN) or 0) % 9999) + 1
-	local c = { id = d.citaN, mia = true, de = L["Tú"], que = que, cuando = floor(cuando), resp = {} }
+	local c = { id = d.citaN, mia = true, de = L["Tú"], que = que, cuando = floor(cuando), resp = {}, semanal = semanal and true or nil }
 	if not enviarCita(c) then return false, "via" end
 	d.citas[llave(U.MiClave(), c.id)] = c
-	aviso({ titulo = L["Propusiste una cita"], texto = format(L["%s, %s. Te aviso quién va."], que, Ci.CuandoTexto(c.cuando)),
+	aviso({ titulo = L["Propusiste una cita"], texto = format(L["%s, %s. Te aviso quién va."], que, Ci.CuandoTexto(c.cuando))
+			.. (c.semanal and (" " .. L["Se repite cada semana."]) or ""),
 		icono = "ic-reloj", duracion = 8 })
 	cambio()
 	return true
@@ -228,8 +245,8 @@ local MOTIVOS = {
 }
 Ci.MOTIVOS = MOTIVOS
 
-function Ci.ProponerYDecir(que, cuando)
-	local ok, por = Ci.Proponer(que, cuando)
+function Ci.ProponerYDecir(que, cuando, semanal)
+	local ok, por = Ci.Proponer(que, cuando, semanal)
 	if not ok and MOTIVOS[por] then U.Decir(L[MOTIVOS[por]]) end
 	return ok, por
 end
@@ -242,6 +259,25 @@ function Ci.Responder(k, si)
 	if c.envio then M.Red.EnviarLibre("D:" .. k, format("%sD|%d|%s", V, c.id, si and "s" or "n"), U.Destino(c.envio)) end
 	U.Decir(si and format(L["Le dijiste a %s que vas: %s."], c.de or "?", c.que or "")
 		or format(L["Le dijiste a %s que esta vez no puedes."], c.de or "?"))
+	cambio()
+	return true
+end
+
+-- 1.4.3 (61): «Recuérdamela» en la cita de otro lobo (sin decirle que vas).
+function Ci.Recordarme(k, si)
+	local c = datos().citas[k]
+	if not c or c.mia then return false end
+	c.recordar = si ~= false and true or nil
+	if c.recordar then U.Decir(format(L["Te recuerdo «%s» 15 minutos antes."], c.que or "?")) end
+	cambio()
+	return true
+end
+
+-- 1.4.3 (61): tu cita, «Cada semana» o una sola vez.
+function Ci.Semanal(k, si)
+	local c = datos().citas[k]
+	if not (c and c.mia) then return false end
+	c.semanal = si ~= false and true or nil
 	cambio()
 	return true
 end
@@ -302,6 +338,7 @@ M.Red.Oyentes.C = function(clave, remitente, _, f, canal)
 		titulo = format(L["%s propone una cita"], c.de), texto = format(L["%s, %s."], que, Ci.CuandoTexto(cuando)),
 		icono = "ic-reloj", duracion = 20,
 		accion = { texto = L["Voy"], alClic = function() Ci.Responder(k, true) end },
+		acciones = { { texto = L["Recuérdamela"], alClic = function() Ci.Recordarme(k, true) end } },
 	})
 	cambio()
 end
@@ -359,7 +396,10 @@ function Ci.Recordar()
 	local t, n = ahora(), 0
 	for _, c in ipairs(Ci.Lista()) do
 		local falta = c.cuando - t
-		if (c.mia or c.mi == true) and not c.recordada and falta <= RECUERDA and falta > -600 then
+		local quiere = c.mia or c.mi == true or (c.recordar and c.mi ~= false)
+		-- 1.4.3 (61): peleando, el recordatorio espera al fin de la pelea.
+		local peleando = InCombatLockdown and N.SiJuego(InCombatLockdown)
+		if quiere and not c.recordada and falta <= RECUERDA and falta > -600 and not peleando then
 			c.recordada = true
 			n = n + 1
 			local min = math.max(0, floor(falta / 60 + 0.5))
@@ -391,9 +431,14 @@ Ci.Repetir = repetir
 local DIAS = { hoy = 0, today = 0, ["mañana"] = 1, manana = 1, tomorrow = 1 }
 
 -- -> qué, cuándo | nil
+local SEMANAL = { semanal = true, weekly = true, ["cada semana"] = true }
 function Ci.Leer(texto)
 	texto = tostring(texto or "")
 	local dia = 0
+	-- 1.4.3 (61): «/alfa cita semanal mañana 21:30 Minas»
+	local semanal = false
+	local s1, r1 = texto:match("^%s*(%S+)%s*(.-)%s*$")
+	if s1 and SEMANAL[U.Plegar(s1)] then semanal, texto = true, r1 end
 	local p, resto = texto:match("^%s*(%S+)%s*(.-)%s*$")
 	if p and DIAS[U.Plegar(p)] then dia, texto = DIAS[U.Plegar(p)], resto end
 	local h, m, que = texto:match("^%s*(%d%d?):(%d%d)%s+(.+)$")
@@ -406,7 +451,7 @@ function Ci.Leer(texto)
 	local cuando = Ci.Cuando(dia, h * 60 + m)
 	-- Una hora de hoy que ya pasó: mañana.
 	if cuando and dia == 0 and cuando < ahora() - 60 then cuando = Ci.Cuando(1, h * 60 + m) end
-	return que, cuando
+	return que, cuando, semanal
 end
 
 A.RegisterCommand("cita", function(rest)
@@ -415,12 +460,12 @@ A.RegisterCommand("cita", function(rest)
 		if M.Pagina then M.Pagina.Abrir() end
 		return
 	end
-	local que, cuando = Ci.Leer(rest)
+	local que, cuando, semanal = Ci.Leer(rest)
 	if not que then
 		U.Decir(L["Así: /alfa cita mañana 21:30 Minas de la Muerte"])
 		return
 	end
-	Ci.ProponerYDecir(que, cuando)
+	Ci.ProponerYDecir(que, cuando, semanal)
 end, L["Propón una salida a la manada (/alfa cita mañana 21:30 Minas)"])
 
 A.OnLogin(function()

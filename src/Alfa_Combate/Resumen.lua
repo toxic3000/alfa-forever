@@ -209,6 +209,8 @@ local function crear()
 	f.Dano, f.Cura = fila(f.Fondo), fila(f.Fondo)
 	-- 1.4.2: cortes, limpiezas, daño evitable y la diferencia con la pelea de antes.
 	f.Cortes, f.Limpias, f.Evitable, f.Dif = fila(f.Fondo), fila(f.Fondo), fila(f.Fondo), fila(f.Fondo)
+	-- 1.4.3 (46): contra tu mejor pelea ante el mismo jefe.
+	f.Jefe = fila(f.Fondo)
 	-- 1.3.7: tu mejor pelea, tu parte del grupo y tus golpes que más rindieron.
 	f.Record = K.Insignia(f.Fondo, "", "oro", { icono = "star" })
 	f.Record:Hide()
@@ -408,6 +410,10 @@ function Rs.PintarCuentas(r, y)
 	local dt = Rs.TextoDif(r.dif)
 	y = ponerFila(f.Dif, L["Contra tu pelea anterior"], dt, y)
 	if dt then K.ColorTexto(f.Dif.Valor, r.dif >= 0 and "exito" or "textoSuave") end
+	-- 1.4.3 (46): contra tu mejor ante este jefe (o «¡Tu mejor!»).
+	local jt = r.jefeMejor and L["¡Tu mejor!"] or Rs.TextoDif(r.contraJefe)
+	y = ponerFila(f.Jefe, L["Contra tu mejor ante este jefe"], jt, y)
+	if jt then K.ColorTexto(f.Jefe.Valor, (r.jefeMejor or (r.contraJefe or 0) >= 0) and "exito" or "textoSuave") end
 	return y
 end
 
@@ -473,6 +479,8 @@ function Rs.Empieza()
 end
 
 function Rs.Termina()
+	local jefe = Rs.jefeAhora
+	Rs.jefeAhora = nil
 	if not inicio then return end
 	local dur = GetTime() - inicio
 	inicio = nil
@@ -508,6 +516,11 @@ function Rs.Termina()
 		-- 1.4.2: cómo te fue contra la pelea de antes (del mismo tipo), en la tarjeta.
 		r.dif = Rs.Diferencia(1)
 		d.ultimaPelea.dif = r.dif
+		-- 1.4.3 (46): si fue contra un jefe, contra tu mejor ante él.
+		if jefe then
+			Rs.ContraJefe(r, jefe, d)
+			d.ultimaPelea.contraJefe, d.ultimaPelea.jefeMejor, d.ultimaPelea.jefe = r.contraJefe, r.jefeMejor, jefe.nombre
+		end
 		if mostrar then Rs.Pintar(r) end
 		M.Avisar()
 	end)
@@ -591,4 +604,48 @@ function Rs.Diferencia(i, lista)
 		if t2 == tipo and w and w > 0 then return (v - w) / w end
 	end
 	return nil
+end
+
+---------------------------------------------------------------------------
+-- 1.4.3 (46): tu pelea contra tu mejor ante el mismo jefe. El jefe sale de
+-- ENCOUNTER_START (su id de encuentro; un valor secreto no se lee); se
+-- guarda por personaje tu mejor ritmo (daño o curación por segundo, de lo que
+-- más hiciste) contra cada jefe, en peleas de Rs.RECORD_MIN s o más:
+--   N.DatosPersonaje("combate").jefes[encId] = { nombre, dps, cps, veces }
+-- La primera vez solo anota; después, la tarjeta dice «+12 %» o «¡Tu mejor!».
+---------------------------------------------------------------------------
+A.RegisterEvent("ENCOUNTER_START", function(_, encId, nombre)
+	local id = tonumber(M.Legible(encId))
+	if not id then return end
+	local n = M.Legible(nombre)
+	Rs.jefeAhora = { id = id, nombre = type(n) == "string" and n ~= "" and n or nil }
+end)
+
+-- r: la pelea leída (Rs.Leer); jefe = { id, nombre } -> r.contraJefe (fracción) | r.jefeMejor
+function Rs.ContraJefe(r, jefe, d)
+	if type(r) ~= "table" or type(jefe) ~= "table" or not jefe.id then return nil end
+	if (tonumber(r.dur) or 0) < Rs.RECORD_MIN then return nil end
+	local v, tipo = Rs.Ritmo(r)
+	if type(v) ~= "number" or v <= 0 then return nil end
+	d = d or N.DatosPersonaje(M.ID)
+	if type(d.jefes) ~= "table" then d.jefes = {} end
+	local clave = tostring(jefe.id)
+	local j = type(d.jefes[clave]) == "table" and d.jefes[clave] or {}
+	d.jefes[clave] = j
+	j.nombre = jefe.nombre or j.nombre
+	j.veces = (tonumber(j.veces) or 0) + 1
+	local mejor = tonumber(j[tipo])
+	if mejor and mejor > 0 then
+		r.contraJefe = (v - mejor) / mejor
+		if v > mejor then r.jefeMejor = true end
+	end
+	if not mejor or v > mejor then j[tipo] = v end
+	return r.contraJefe
+end
+
+-- Tu mejor contra un jefe: -> { nombre, dps, cps, veces } | nil
+function Rs.MejorJefe(encId)
+	local d = N.DatosPersonaje(M.ID)
+	local j = type(d.jefes) == "table" and d.jefes[tostring(encId)]
+	return type(j) == "table" and j or nil
 end

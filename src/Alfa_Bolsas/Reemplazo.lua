@@ -30,7 +30,7 @@ local ADDON, M = ...
 local N, A, L = M.N, M.A, M.L
 local D, V = M.Datos, M.Ventana
 
-local type, pairs, ipairs = type, pairs, ipairs
+local type, pairs, ipairs, format = type, pairs, ipairs, string.format
 
 local R = {}
 M.Reemplazo = R
@@ -93,6 +93,13 @@ local function esconder(f)
 	f:SetParent(oculto)
 end
 
+-- 1.4.3: su estrato y su nivel, solo si cambiaron (cada toque de Alfa a un
+-- marco del juego es uno menos).
+local function restaurar(f, a)
+	if a and a[2] and f.GetFrameStrata and f:GetFrameStrata() ~= a[2] then f:SetFrameStrata(a[2]) end
+	if a and a[3] and f.GetFrameLevel and f:GetFrameLevel() ~= a[3] then f:SetFrameLevel(a[3]) end
+end
+
 local function devolver(f)
 	local a = antes[f]
 	if not (a and f.GetParent) or f:GetParent() ~= oculto then return end
@@ -100,8 +107,7 @@ local function devolver(f)
 	-- para que al volver no se muestre de golpe.
 	if f:IsShown() then f:Hide() end
 	f:SetParent(a[1] or UIParent)
-	if a[2] then f:SetFrameStrata(a[2]) end
-	if a[3] then f:SetFrameLevel(a[3]) end
+	restaurar(f, a)
 end
 
 local function algunaVisible(lista)
@@ -152,7 +158,9 @@ function R.Aplicar()
 	end
 	local bank = _G.BankFrame
 	if type(bank) == "table" and bank.SetParent and not D.BancoAbierto() then
-		if R.BancoActivo() and bancoListo() then
+		-- 1.4.3: con «el banco del juego» pedido, la siguiente visita es la del
+		-- juego sin ningún toque: BankFrame vuelve a su padre y no se esconde.
+		if R.BancoActivo() and bancoListo() and not R.JuegoPedido() then
 			if not bank:IsVisible() then
 				esconder(bank)
 				bancoTomado = true
@@ -170,19 +178,132 @@ function R.BancoTomado() return bancoTomado end
 -- llama el juego): el banco de Blizzard abierto vuelve a la vista sin cerrar
 -- la visita (no se oculta: su OnHide la cerraría) y el jugador usa su botón.
 -- Al cerrar el banco, R.Aplicar lo vuelve a tomar. -> true si queda a la vista.
+-- 1.4.3 (bug de Toxic: «se solapan las pestañas y no puedes comprarla»): la
+-- ventana de banco de Alfa se quedaba encima del banco del juego, en el mismo
+-- lugar. Ahora se esconde sin cerrar la visita, las bolsas de Alfa se apartan
+-- si le caen encima y Alfa no lo vuelve a tomar en esta visita.
+local visitaJuego = false -- esta visita es con el banco del juego a la vista
+local visitaLimpia = false -- ... y empezó sin ningún toque de Alfa (gasta el pedido)
+function R.VisitaJuego() return visitaJuego and D.BancoAbierto() and true or false end
+
+local function bancoJuego()
+	local bank = rawget(_G, "BankFrame")
+	return type(bank) == "table" and bank.GetParent and bank or nil
+end
+
+-- Las ventanas de Alfa, fuera del rectángulo del banco del juego.
+local function apartar()
+	local bank = bancoJuego()
+	if bank and bank:IsVisible() and V.ApartarDe then V.ApartarDe(bank) end
+end
+R.Apartar = apartar
+
 function R.SoltarBanco()
 	if InCombatLockdown and InCombatLockdown() then return false end
-	local bank = _G.BankFrame
-	if type(bank) ~= "table" or not bank.GetParent then return false end
+	local bank = bancoJuego()
+	if not bank then return false end
 	if bank:GetParent() == oculto then
 		local a = antes[bank]
 		bank:SetParent(a and a[1] or UIParent)
-		if a and a[2] then bank:SetFrameStrata(a[2]) end
-		if a and a[3] then bank:SetFrameLevel(a[3]) end
+		restaurar(bank, a)
 		bancoTomado = false
 	end
+	if D.BancoAbierto() then visitaJuego = true end
+	-- La ventana de banco de Alfa, fuera (sin cerrar la visita).
+	if V.OcultarBanco then V.OcultarBanco() end
+	apartar()
+	if bank.Raise and bank:IsVisible() then pcall(bank.Raise, bank) end
 	return bank:IsVisible() and true or false
 end
+
+---------------------------------------------------------------------------
+-- 1.4.3: «Usar el banco del juego». C_Bank.PurchaseBankTab es restringida: si
+-- el juego la bloquea (ADDON_ACTION_BLOCKED) por algo de Alfa, la visita
+-- siguiente sale el banco del juego sin ningún toque de Alfa (R.Aplicar lo
+-- devuelve a su padre con el banco cerrado). Se pide por personaje y se gasta
+-- con esa visita (o al comprar): luego todo vuelve a la normalidad.
+--   R.JuegoPedido() -> bool ;  R.UsarJuego(si, porque) ;  R.PedirJuego() (el botón)
+---------------------------------------------------------------------------
+
+function R.JuegoPedido()
+	local r = D.Actual()
+	return r and r.bancoJuego and true or false
+end
+
+function R.UsarJuego(si, porque)
+	local r = D.Actual()
+	if not r then return false end
+	r.bancoJuego = si and (porque or "pedido") or nil
+	if not D.BancoAbierto() then R.Aplicar() end
+	M.Avisar("COMPRA")
+	return true
+end
+
+local function decir(titulo, texto, o)
+	local K = N.Kit
+	if K and K.Aviso then
+		local a = { id = "bolsas.bancoJuego", pedido = true, importante = true, icono = "ic-oro", tono = (o and o.tono) or "acento",
+			duracion = (o and o.duracion) or 12, titulo = titulo, texto = texto, lya = false }
+		K.Aviso(a)
+	else
+		N.Imprimir(titulo .. " " .. texto)
+	end
+end
+R.Decir = decir
+
+local VOLVER = L["Cierra el banco y vuelve a hablar con el banquero: esta vez sale el banco del juego, sin Alfa de por medio."]
+
+-- El botón «Banco del juego» y /alfa banco juego.
+function R.PedirJuego()
+	if D.BancoAbierto() then
+		R.UsarJuego(true, "pedido")
+		if visitaJuego then
+			decir(L["Ya tienes el banco del juego a la vista"], VOLVER)
+		else
+			R.SoltarBanco()
+			decir(L["Aquí está el banco del juego"], L["Si el juego no te deja comprar la casilla, no pasa nada:"] .. " " .. VOLVER)
+		end
+		return true
+	end
+	if R.JuegoPedido() then
+		decir(L["El banco del juego te espera"], L["La próxima vez que hables con un banquero sale el banco del juego, sin Alfa de por medio. Después vuelve el de Alfa."])
+		return true
+	end
+	R.UsarJuego(true, "pedido")
+	decir(L["El banco del juego te espera"], L["La próxima vez que hables con un banquero sale el banco del juego, sin Alfa de por medio. Después vuelve el de Alfa."])
+	return true
+end
+
+-- El juego bloqueó la compra de una casilla.
+local function bloqueado(_, addon, funcion)
+	if issecretvalue and (issecretvalue(addon) or issecretvalue(funcion)) then return end
+	if type(funcion) ~= "string" or not funcion:find("PurchaseBankTab", 1, true) then return end
+	R.UsarJuego(true, "bloqueo")
+	decir(L["El juego no dejó comprar la casilla"], VOLVER, { tono = "aviso", duracion = 20 })
+end
+A.RegisterEvent("ADDON_ACTION_BLOCKED", bloqueado)
+A.RegisterEvent("ADDON_ACTION_FORBIDDEN", bloqueado)
+
+-- Casillas compradas al abrir: para saber si BANK_TABS_CHANGED fue una compra.
+local compradasAlAbrir
+
+local function compradasAhora()
+	local c = D.Compra and D.Compra()
+	return c and c.compradas or nil, c
+end
+
+A.RegisterEvent("BANK_TABS_CHANGED", function()
+	M.Luego(0.1, function()
+		local n, c = compradasAhora()
+		if not (n and compradasAlAbrir and n > compradasAlAbrir) then return end
+		compradasAlAbrir = n
+		-- Comprada: la siguiente visita vuelve a la normalidad.
+		local r = D.Actual()
+		if r then r.bancoJuego = nil end
+		local texto = format(L["Tu banco ya tiene %d de %d casillas de bolsa. Pon una bolsa en la nueva y listo."], n, c.maximo or n)
+		decir(L["¡Casilla comprada!"], texto, { tono = "exito" })
+	end)
+end)
 
 ---------------------------------------------------------------------------
 -- Seguir a las funciones de las bolsas
@@ -269,8 +390,21 @@ end)
 local ABIERTA_POR_BANCO = "AlfaBolsasBanco"
 
 A.RegisterEvent("BANKFRAME_OPENED", function()
-	local bank = _G.BankFrame
-	if not (bancoTomado and type(bank) == "table" and bank.GetParent and bank:GetParent() == oculto) then return end
+	compradasAlAbrir = compradasAhora()
+	local bank = bancoJuego()
+	if not (bancoTomado and bank and bank:GetParent() == oculto) then
+		-- 1.4.3: la visita es la del juego (la primera, el ajuste apagado o
+		-- «el banco del juego» pedido): Alfa no lo toca; solo aparta sus ventanas.
+		if bank and bank:IsShown() then
+			visitaJuego, visitaLimpia = true, true
+			M.Luego(0, apartar)
+			M.Luego(0.3, apartar)
+			if R.JuegoPedido() and R.Activo() then
+				decir(L["Hoy es el banco del juego"], L["Compra tu casilla con su botón, sin Alfa de por medio. La próxima vez vuelve el banco de Alfa."])
+			end
+		end
+		return
+	end
 	if not R.BancoActivo() then return end
 	V.MostrarBanco(nil)
 	if not V.BolsasVisibles() then
@@ -283,6 +417,14 @@ A.RegisterEvent("BANKFRAME_CLOSED", function()
 	if abiertaPor == ABIERTA_POR_BANCO then
 		abiertaPor = nil
 		V.MostrarBolsas(false)
+	end
+	-- 1.4.3: la visita del juego terminó: el pedido se gasta y las ventanas de
+	-- Alfa vuelven a su lugar.
+	if visitaJuego then
+		local r = D.Actual()
+		if r and r.bancoJuego and visitaLimpia then r.bancoJuego = nil end
+		visitaJuego, visitaLimpia = false, false
+		if V.Recolocar then V.Recolocar() end
 	end
 	-- Después de la primera visita, el banco de Alfa toma el lugar del de Blizzard.
 	M.Luego(0.5, R.Aplicar)

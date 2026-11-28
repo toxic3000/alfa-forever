@@ -10,40 +10,35 @@
 
 El todo en uno de **La Jauría** para World of Warcraft: Forever. Junta en un solo addon las guías, el mapa, las bolsas, los builds, la curación, la recolección, las mazmorras, la pesca, el comercio y tu manada, con un solo estilo.
 
-Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh). Software libre bajo la GPL-3.0, construido sobre [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0). Los créditos completos están en `NOTICE-ALFA.txt`, en la página «Acerca de» del juego y en el `CREDITOS.md` de cada módulo.
+Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh). Software libre bajo la GPL-3.0, construido sobre [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0). Los créditos completos están en [`CREDITOS.md`](CREDITOS.md), en `NOTICE-ALFA.txt`, en la página «Acerca de» del juego y en el `CREDITOS.md` de cada módulo.
 
 <p align="center"><img src="curseforge/galeria/18-intro.png" alt="Cada entrada, una bienvenida" width="900"></p>
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
-## Lo nuevo de la 1.4.2: tu ficha de cazador
+## Lo nuevo de la 1.4.3: tu plan para conseguirlo
 
-Tu ficha de personaje, el mapa limpio de un clic y 40 mejoras más. [Todas las notas](CHANGELOG.md).
+Comprar casillas del banco otra vez sin problemas, el mapa y la brújula de las mazmorras, planes a tu medida («quiero 40 lingotes») y 150 mejoras más. [Todas las notas](CHANGELOG.md).
 
 | | |
 |---|---|
-| ![Tu ficha](curseforge/galeria/56-142-ficha.png) | ![Tus personajes](curseforge/galeria/57-142-personajes.png) |
-| **Tu ficha** (`/alfa ficha`) — tu personaje en 3D, tu oro, tu equipo, tus oficios y lo que sigue; «Tomar foto» para presumirla. | **Toda tu manada** — cada personaje de tu cuenta con su nivel, su oro, sus oficios y sus recargas. |
-| ![Limpiar mapa](curseforge/galeria/59-142-mapa.png) | ![Lista para entregar](curseforge/galeria/60-142-lista.png) |
-| **El mapa limpio de un clic** — en la M, «Limpiar mapa» esconde los íconos que estorban y «Ver todo» los devuelve. | **Tus misiones y la flecha** — «Alfa: llévame», «La misión más cerca», «¡Lista para entregar!» y misiones nuevas al subir. |
-| ![Qué me tumbó](curseforge/galeria/62-142-caida.png) | ![Faltan por revivir](curseforge/galeria/64-142-revivir.png) |
-| **¿Qué me tumbó?** — al caer, el golpe final, lo que más te pegó y cuánto se podía evitar. | **Faltan por revivir** — al terminar la pelea, un botón por cada compañero caído; el clic es tuyo. |
-| ![Con quién cazaste](curseforge/galeria/65-142-companeros.png) | ![Siempre a la mano](curseforge/galeria/66-142-reponer.png) |
-| **Con quién cazaste** (`/alfa companeros`) — la gente de tus grupos, para volver a cazar juntos. | **Siempre a la mano** — el comerciante te repone agua, comida o flechas con un botón. |
-| ![Tus subastas](curseforge/galeria/67-142-subastas.png) | ![Qué pica aquí](curseforge/galeria/68-142-aqui.png) |
-| **Tus subastas** — lo que tienes a la venta, lo vendido y cuándo vence, en todos tus personajes. | **Qué pica aquí** — qué sale donde pescas, cuánto vale y tus mejores lugares. |
+| ![El mapa de la mazmorra](curseforge/galeria/69-143-mapa.png) | ![La brújula de la mazmorra](curseforge/galeria/70-143-brujula.png) |
+| **El mapa de la mazmorra** — los jefes en su lugar del plano, numerados en su orden y con el camino punteado; Alfa marca la sala o el tramo por donde vas, sin inventar tu posición. | **La brújula** — el siguiente jefe, cuántos van, la sala en la que estás y hacia dónde queda; dentro de la mazmorra, la M abre el mapa de Alfa (Alt+M, el del juego). |
+| ![Un plan para conseguirlo](curseforge/galeria/71-143-conseguir.png) | ![Quiero 100 de oro](curseforge/galeria/72-143-oro.png) |
+| **Un plan para conseguir…** (`/alfa conseguir`) — «40 lingotes de cobre» o «20 tela de seda»: descuenta lo que ya tienes y te dice dónde juntar cada cosa, con «Llévame». | **«100 de oro»** — las formas que más oro por hora te dejan, la mejor primero y con su tiempo; nada de más de 8 horas. |
+| ![Banco del juego](curseforge/galeria/73-143-banco.png) | |
+| **Comprar casillas, sin problemas** — al comprar, el banco del juego queda al frente; «Banco del juego» (`/alfa banco juego`) deja tu siguiente visita sin que Alfa lo toque. | **Y 150 mejoras más** — el resumen al terminar la mazmorra, el consejo de Lya antes de cada jefe, «¿Qué recompensa me conviene?», «Ya lo tienes en el banco», bolsas por uso, 24 logros de Alfa (`/alfa logros`), «Lo que pasó en la semana» (`/alfa semana`) y `/alfa seguro` para apagar de un clic lo nuevo. |
 
-Y además: el medidor mide daño recibido, evitable, cortes y limpiezas; los intentos contra cada jefe; quién se conecta y dónde anda; «Avisarme cuando se conecte»; tus susurros mientras peleabas; y la revisión legal de todo lo que Alfa toma de otros proyectos ([`docs/LEGAL.md`](docs/LEGAL.md)).
+## 1.4.2, 1.4.1 y 1.4.0
 
-## 1.4.1 y 1.4.0
-
+- **1.4.2, tu ficha de cazador:** tu ficha (`/alfa ficha`) con tu personaje en 3D y todos tus personajes, el mapa limpio de un clic, «¿Qué me tumbó?», «Faltan por revivir», «Con quién cazaste», Siempre a la mano, tus subastas y «Qué pica aquí».
 - **1.4.1, el ratón es tuyo:** los clics, la cámara y el volumen vuelven a ser tuyos (nada invisible de Alfa atrapa el ratón), «Cerrar mis misiones» con casillas, fuentes de materiales para elegir y el elevador en la flecha.
 - **1.4.0, la manada firme:** ventana con barra lateral y portada en Hoy, anuncios de cine, `/alfa acomodar` para mover todo, la temática de tu bando, `/alfa temporada`, guías por tramo de niveles y dos pantallas rehecho.
 
 | | |
 |---|---|
-| ![La ventana de Alfa](curseforge/galeria/49-140-ventana-hoy.png) | ![Tu bando](curseforge/galeria/51-140-ventana-hoy-horda.png) |
-| **Una ventana nueva** — barra lateral y la portada de Hoy con tu día. | **Tu bando** — madera y rojo para la Horda, piedra y azul para la Alianza. |
+| ![Tu ficha](curseforge/galeria/56-142-ficha.png) | ![La ventana de Alfa](curseforge/galeria/49-140-ventana-hoy.png) |
+| **Tu ficha** — tu personaje en 3D, tu oro, tu equipo, tus oficios y lo que sigue; «Tomar foto» para presumirla. | **Una ventana nueva** — barra lateral y la portada de Hoy con tu día. |
 
 ## Un vistazo
 
@@ -82,13 +77,14 @@ A mano: descarga `Alfa-<versión>.zip` de [Releases](https://github.com/toxic300
 | `/alfa inicio` | Hoy | "¿Qué hacemos hoy?", tu siguiente paso, entregar o recoger misiones, alertas, tu clase y tus números |
 | `/alfa rutas` | Ruta | Asistente de 4 caminos, seguimiento compacto con detalle aparte, biblioteca de guías, **Mis planes**, misiones previas agregadas solas, solo misiones que sí puedes hacer, vuelta a entregar y la mejor recompensa marcada |
 | `/alfa mision` | Tus misiones | La flecha a la misión más cercana de tu registro (o a la que nombres) |
+| `/alfa conseguir` | Un plan para conseguir… | Dices qué y cuánto («40 lingotes de cobre», «100 de oro») y Alfa arma los pasos: lo que ya tienes, dónde juntarlo y si conviene comprarlo |
 | `/alfa cerca` | Buscar cerca | Maestro de vuelo, posada, reparar, banco, buzón, subastas y entrenadores con flecha y ruta |
 | `/alfa enciclopedia` | Enciclopedia | Objetos, PNJ, misiones, zonas, raros, monturas y mascotas, con sus fuentes y "Guíame"; guía de los puntos del Legado |
-| `/alfa mazmorras` | Mazmorras | Para tu nivel con "Prepárame"; jefes, botín, misiones y consejos |
+| `/alfa mazmorras` | Mazmorras | Para tu nivel con "Prepárame"; jefes, botín, misiones y consejos; dentro, el mapa con los jefes y el camino, la brújula y el resumen al terminar (`/alfa mazmorras listo` antes de entrar) |
 | `/alfa builds` | Talentos | Qué poner ahora y por qué, con un clic; equipo y compartir |
 | `/alfa combate` · `/alfa dps` | Combate | Ayuda de rotación para las 27 especializaciones, objetivos de misión resaltados, avisos de reacción, medidor (daño, recibido, evitable, cortes y limpiezas) y «¿Qué me tumbó?» (`/alfa combate caida`) |
 | `/alfa curacion` | Curación | Marcos para curar con clic, asistente de 3 pasos y «Faltan por revivir» |
-| `/alfa bolsas` | Bolsas | Tres vistas, banco con depositar rápido, objetos de misión que brillan, qué vender, tu oro por hora (el del buzón aparte) y el aviso de cartas por vencer |
+| `/alfa bolsas` | Bolsas | Tres vistas, banco con depositar rápido, objetos de misión que brillan, qué vender, tu oro por hora (el del buzón aparte), el aviso de cartas por vencer, bolsas por uso, «Banco del juego» (`/alfa banco juego`) y buscar en el banco de todos tus personajes (`/alfa banco <texto>`) |
 | `/alfa mapa` (o M) | Mundo | Mapa de todo el mundo con el terreno real, puntos de vuelo, entradas y salidas, marcadores propios y capas; «Limpiar mapa» en la M |
 | `/alfa recoleccion` | Recolección | Nodos, pines y rutas para juntar; «Subir Minería» (`/alfa recoleccion subir`) |
 | `/alfa comercio` | Comercio | Precios de la subasta, qué hacer con cada objeto, Siempre a la mano (`/alfa comercio reponer`), tus subastas y gangas |
@@ -97,13 +93,15 @@ A mano: descarga `Alfa-<versión>.zip` de [Releases](https://github.com/toxic300
 | `/alfa lya` · `/alfa ayuda` | Lya | Una loba negra compañera: consejos, ánimo e historias de tus misiones y zonas; te dice los avisos, te responde «¿Cómo hago...?», lleva tu historia y te avisa de tus oficios. En memoria de una gran perrita |
 | `/alfa manada` · `/alfa cita` · `/alfa nota` | La Jauría | Tu grupo y quienes usan Alfa y aceptan que la manada los vea en el mapa; Seguir; llamar a la manada; guaridas; raros con reloj; citas; «¿Quién va?»; notas en tu mapa; «Un lobo de La Jauría anda cerca»; insignia y el clan |
 | `/alfa companeros` · `/alfa avisame` | Tu gente | Con quién cazaste, para volver a invitarlos, y un aviso cuando alguien se conecta |
+| `/alfa encargo` · `/alfa semana` | La Jauría | «¿Quién me hace esto?» a quien tiene la receta, y lo que pasó en tu semana |
+| `/alfa logros` | Logros de Alfa | 24 logros propios de Alfa, con lo que llevas de cada uno |
 | `/alfa plano` | Cambiar de plano | Te pasa al plano de un lobo de la manada con su guarida abierta cuando el tuyo está lleno |
 | `/alfa camino` · `/alfa listo` | Hoy | El camino al 60 a tu ritmo y la revisión antes de la mazmorra |
 | `/alfa diagnostico` | Diagnóstico | Revisa choques con otros addons, partes apagadas y ajustes raros, con arreglo de un clic |
 | `/alfa llevame` | Llévame a… | El viaje completo a cualquier lugar con vuelos, barcos, zepelines y a pie |
 | `/alfa limpia` · `/alfa teclas` | Interfaz | Pantalla limpia con una tecla y todos tus atajos de Alfa en una pantalla |
 | `/alfa recorrido` | Recorrido | Lya te enseña la ventana de Alfa en 5 pasos |
-| `/alfa rendimiento` | Rendimiento | Cuánta memoria usa cada parte de Alfa, y suelta la que ya no ocupa |
+| `/alfa rendimiento` | Cómo va Alfa | Un semáforo por módulo con «Apagar», cuánta memoria usa cada parte y suelta la que ya no ocupa |
 | `/alfa reportar` | Reportes | Errores, mejoras y comentarios para el buzón privado del Discord, revisados por el desarrollador |
 | (Ajustes) | Comodidades | Minimapa, colores de clase, cuadro de información, barra de información, números en las recargas, hora y filtro de spam en el chat, IDs en el cuadro, probador, vuelo, misiones y sonidos |
 | `/alfa calma` · `/alfa perdi` | Avisos | No molestar (30 min, 1 h o la sesión) y «Lo que me perdí»: los últimos 30 avisos con su hora |
@@ -111,6 +109,7 @@ A mano: descarga `Alfa-<versión>.zip` de [Releases](https://github.com/toxic300
 | `/alfa acomodar` | Acomodar | Mueve cualquier cosa de Alfa con el ratón, con imán y «Volver a su lugar» |
 | `/alfa temporada` | Tu temporada | Tu aventura desde que usas Alfa, lista para compartir |
 | `/alfa raton` | Ratón | Dice qué toma tu clic y lo arregla con `/alfa raton arreglar` |
+| `/alfa seguro` | Modo seguro | Apaga de un clic lo nuevo de esta versión, y lo devuelve cuando quieras |
 | `/alfa zen` | Modo Zen | Esconde todo Alfa menos la flecha, para explorar o tomar capturas; otro toque lo devuelve |
 | `/alfa copiar` · `/alfa susurros` · `/alfa filtrado` | Chat | Copiar del chat, tu historial de susurros y lo que filtró el filtro de spam |
 

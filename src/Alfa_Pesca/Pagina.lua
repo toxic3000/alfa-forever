@@ -345,6 +345,8 @@ local function grupos(ui, padre)
 		texto = L["Cuando se acaba tu cebo y no te queda otro, o cuando llegas al tope de tu rango de Pesca."] })
 	barra:Fila({ titulo = L["Recordar el cebo al acabarse"], control = interruptor("ceboRecordar"), activa = activa,
 		texto = L["Si te queda otro cebo, un aviso con el botón para ponerlo. Tu tecla de pesca también lo pone."] })
+	barra:Fila({ titulo = L["Avisar del concurso y los peces de horario"], control = interruptor("avisoEventos"), activa = activa,
+		texto = L["15 minutos antes del concurso de pesca, y cuando llegas a donde pica un pez a su hora (según lo que has pescado)."] })
 	barra:Fila({ titulo = L["Meta de pesca del día"], control = interruptor("metaDia"), activa = activa,
 		texto = L["Cada día una meta chiquita (peces nuevos, capturas o bancos) en tu ventana de metas. Lya festeja cuando la cumples."] })
 	barra:Fila({ titulo = L["Ventana de metas"], control = interruptor("metasVentana"), activa = activa,
@@ -512,6 +514,7 @@ for _, c in ipairs({
 	toggle("previa", L["Preguntar antes de pescar"], L["Al abrir el modo pesca, un cuadro para elegir tu caña, tu cebo y cómo quieres la barra. Si tienes una sola caña y ningún cebo, no sale."], nil, "pole, lure, before fishing, caña, cebo"),
 	toggle("avisoNivel", L["Avisar al subir de nivel de pescador"], nil, nil, "fishing level, angler level, nivel"),
 	toggle("pestanasTodas", L["Todas las pestañas a la vista"], L["En la ventana de pesca. Apagado se ven Diario, Pescador, Guía y Cocina, y lo demás en «Más»."], nil, "tabs, more, pestañas"),
+	toggle("avisoEventos", L["Avisar del concurso y los peces de horario"], L["15 minutos antes del concurso de pesca, y cuando llegas a donde pica un pez a su hora (según lo que has pescado)."], nil, "contest, event, schedule, concurso, horario"),
 	toggle("avisoSemana", L["Avisar del pez de la semana en su zona"], L["Al llegar a una zona donde sale el pez de la semana, un aviso breve con cuánto llevas. Una vez por zona y por semana."], nil, "fish of the week, zone, semana"),
 	{ kind = "toggle", key = clave("jauria"), label = L["Compartir en la tabla de La Jauría"],
 		help = L["Tu nivel de pescador y tus récords, solo con tu hermandad (y solo los de tu facción los ven). Nada va a canales públicos."], search = "leaderboard, guild, records, tabla" },

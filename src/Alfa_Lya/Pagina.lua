@@ -25,10 +25,16 @@ local LETRAS = {
 	{ valor = "enorme", texto = L["Muy grande"] },
 }
 
+-- 1.4.3 (80): «Cuánto habla Lya», en tres niveles claros (los mismos valores de siempre).
 local MODOS = {
-	{ valor = "muchos", texto = L["Muchos"] },
-	{ valor = "pocos", texto = L["Pocos"] },
-	{ valor = "importantes", texto = L["Solo importantes"] },
+	{ valor = "muchos", texto = L["Platica mucho"] },
+	{ valor = "pocos", texto = L["Platica poco"] },
+	{ valor = "importantes", texto = L["Solo lo importante"] },
+}
+local QUE_HACE = {
+	muchos = "Platica mucho: consejos del momento, datos de donde andas y plática en los ratos tranquilos.",
+	pocos = "Platica poco: lo mismo, pero la mitad de seguido; un consejo suelto cada 40 minutos.",
+	importantes = "Solo lo importante: al caer, al subir de nivel, tus logros y lo que tú le pidas.",
 }
 local MODOS_HISTORIA = {
 	{ valor = "siempre", texto = L["Siempre"] },
@@ -36,7 +42,7 @@ local MODOS_HISTORIA = {
 	{ valor = "pedir", texto = L["Solo si le pido"] },
 	{ valor = "nunca", texto = L["Nunca"] },
 }
-local CORTO_MODO = { muchos = L["Muchos"], pocos = L["Pocos"], importantes = L["Solo importantes"] }
+local CORTO_MODO = { muchos = L["Platica mucho"], pocos = L["Platica poco"], importantes = L["Solo lo importante"] }
 
 -- "2026-11-19" -> "19/11/2026"
 local function fechaBonita(f)
@@ -52,6 +58,8 @@ local function bienvenidaPendiente()
 	local ok, p = pcall(B.Pendiente)
 	return ok and p == true
 end
+
+local ANIMO_INSIGNIA = { contenta = "Contenta", cansada = "Cansada", preocupada = "Preocupada" }
 
 local function estado()
 	local d = { icono = "ic-lobo" }
@@ -75,6 +83,14 @@ local function estado()
 		d.titulo, d.tono = L["Lya te acompaña"], "exito"
 		d.texto = L["Te da consejos cortos y ánimo sin repetirse: cada frase sale tres veces como mucho. Dale clic para pedirle uno; clic derecho para sus opciones."]
 		d.estado = { texto = L["A tu lado"], tono = "exito" }
+		-- 1.4.3 (76): su ánimo de hoy.
+		local An = M.Animo
+		local e = An and An.Estado()
+		if e and e.clave ~= "tranquila" then
+			d.estado = { texto = L[ANIMO_INSIGNIA[e.clave]], tono = e.tono == "neutro" and "neutro" or e.tono }
+			local linea = An.Linea()
+			if linea then d.texto = linea .. " " .. d.texto end
+		end
 		d.accion = { texto = L["Pedirle un consejo"], icono = "ic-info", alClic = function() Ce.Pedir() end }
 	end
 	return d
@@ -145,9 +161,13 @@ local function grupos(padre)
 		texto = L["Para no moverla sin querer. Sin bloquear, arrástrala a donde quieras."] })
 
 	local consejos = K.GrupoAjustes(padre, { titulo = L["Sus consejos"] })
-	consejos:Fila({ titulo = L["Cuántos consejos"], activa = visible,
-		texto = L["Muchos: consejos del momento y de vez en cuando uno de Alfa. Pocos: menos seguido. Solo importantes: al morir, al subir de nivel y en tus logros."],
+	consejos.cuanto = consejos:Fila({ titulo = L["Cuánto habla Lya"], activa = visible,
+		texto = L[QUE_HACE[Ce.Frecuencia()]],
 		control = function(fila) return K.Desplegable(fila, { opciones = MODOS, clave = ID .. ".frecuencia", ancho = 200 }) end })
+	-- La línea de abajo dice lo que hace el nivel que tienes ahora.
+	function consejos:Llenar()
+		if self.cuanto and self.cuanto.alfaDatos then self.cuanto.alfaDatos.texto = L[QUE_HACE[Ce.Frecuencia()]] end
+	end
 	consejos:Fila({ titulo = L["Minutos entre consejos"], hija = true, activa = hablaMas,
 		control = deslizador("minutos", 2, 30, 1, function(v) return format(L["%d min"], floor(v + 0.5)) end),
 		texto = L["Lo menos que espera Lya entre un consejo y otro. Lo importante no espera."] })
@@ -209,6 +229,15 @@ local function grupos(padre)
 		texto = L["Lya platica según la hora del día, las fiestas de Azeroth y la zona donde andas."] })
 	contigo:Fila({ titulo = L["Lya te enseña tu clase"], control = interruptor("clase"), activa = visible,
 		texto = L["Cuando aprendes un hechizo importante de tu clase, Lya te dice para qué sirve y cuándo usarlo."] })
+	-- 1.4.3: su ánimo, tu descanso, los jefes y tus logros.
+	contigo:Fila({ titulo = L["Su ánimo"], control = interruptor("animo"), activa = visible,
+		texto = L["Lya tiene días: contenta al subir de nivel, cansada de noche, preocupada si caes seguido. Se le nota en cómo se mueve."] })
+	contigo:Fila({ titulo = L["Tu descanso"], control = interruptor("descanso"), activa = visible,
+		texto = L["Lya te dice cuando traes descanso para aprovecharlo, y cuando se acaba, la posada más cercana."] })
+	contigo:Fila({ titulo = L["Un consejo por jefe"], control = interruptor("jefes"), activa = visible,
+		texto = L["En una mazmorra, antes de cada jefe, Lya te dice cuál sigue y qué cuidar en tu papel. Nunca en combate."] })
+	contigo:Fila({ titulo = L["Tus logros de Alfa"], control = interruptor("logros"),
+		texto = L["Logros propios de Alfa, no los del juego: misiones, días de caza, mazmorras, salchichas y más. Lya festeja cada uno."] })
 	contigo:Fila({ titulo = L["Modo foco"], control = interruptor("foco"), activa = visible,
 		texto = L["En mazmorras y en combate Lya se hace chiquita, se calla y no estorba tus clics. Al terminar vuelve."] })
 
@@ -289,6 +318,12 @@ local function tuHistoria(padre)
 				texto = (Di and not Di.Activo()) and L["El diario está apagado. Préndelo abajo, en «Lo que Lya nota»."]
 					or L["Lya apunta aquí tus pasos grandes: tu primera mazmorra, tus niveles, tu primera montura y más."] }
 		end
+		-- 1.4.3 (78): tu historia para Discord (Compartir.lua).
+		if #lista > 0 and M.Compartir then
+			datos[#datos + 1] = { icono = "ic-comunidad", tono = "acento", titulo = L["Copiar para Discord"],
+				texto = L["Tu historia en texto, sin tu nombre ni tu reino, lista para pegar."],
+				accion = { texto = L["Copiar"], icono = "ic-comunidad", alClic = function() M.Compartir.Abrir() end } }
+		end
 		self.Rejilla:Llenar(datos)
 		self.Seccion:Set(L["Tu historia"], { cuenta = #lista > 0 and #lista or nil,
 			enlace = #lista > 0 and Di and { texto = L["Que Lya te la cuente"], alClic = function() Di.Contar() end } or nil })
@@ -324,6 +359,29 @@ local function retos(padre)
 	return p
 end
 
+---------------------------------------------------------------------------
+-- 1.4.3 (77): tus logros de Alfa (Logros.lua)
+---------------------------------------------------------------------------
+local function logros(padre)
+	local p = K.Pila(padre, { espacio = K.ESP.m })
+	p.Seccion = p:Agregar(K.Seccion(p, L["Tus logros de Alfa"]))
+	p.Rejilla = p:Agregar(K.Rejilla(p, { min = 220, variante = "normal" }))
+	function p:Llenar()
+		local Lo = M.Logros
+		local on = Lo and N.Get(ID, "logros") ~= false
+		K.Mostrar(self, on and true or false)
+		if not on then return end
+		local datos = {}
+		for _, e in ipairs(Lo.Siguientes(3)) do datos[#datos + 1] = Lo.Tarjeta(e) end
+		for _, e in ipairs(Lo.Ultimos(2)) do datos[#datos + 1] = Lo.Tarjeta(e) end
+		self.Rejilla:Llenar(datos)
+		local n, total = Lo.Cuantos()
+		self.Seccion:Set(L["Tus logros de Alfa"], { cuenta = format(L["%d de %d"], n, total),
+			enlace = { texto = L["Ver todos"], alClic = function() Lo.Abrir() end } })
+	end
+	return p
+end
+
 local function recuerdo(padre)
 	local t = K.Tarjeta(padre, { variante = "normal" })
 	t:Set({
@@ -342,6 +400,7 @@ local function construir(view)
 	local t = K.Tablero(view, { margen = N.MargenPagina(), accion = "estado", tituloOpciones = L["Sus consejos"], min = 240 })
 	ui.historia = t:AgregarBloque(tuHistoria(t.Extra))
 	ui.retos = t:AgregarBloque(retos(t.Extra))
+	ui.logros = t:AgregarBloque(logros(t.Extra))
 	ui.recuerdo = t:AgregarBloque(recuerdo(t.Extra))
 	ui.ajustes = grupos(t.Extra)
 	for i, g in ipairs(ui.ajustes) do t:AgregarBloque(g, { espacio = i == 1 and K.ESP.xl or K.ESP.l }) end
@@ -350,6 +409,7 @@ local function construir(view)
 		t:SetOpciones(numeros(), L["Lo que te ha contado"])
 		ui.historia:Llenar()
 		ui.retos:Llenar()
+		ui.logros:Llenar()
 		for _, g in ipairs(ui.ajustes) do
 			if g.Llenar then g:Llenar() end
 			g:Refrescar()
@@ -388,9 +448,9 @@ local CONTROLES = {
 		disabled = no(visible), help = L["Qué tan grande se ve Lya."], search = "lya size, scale" },
 	{ kind = "toggle", key = clave("bloqueado"), label = L["Bloquear su lugar"], disabled = no(visible),
 		help = L["Para no moverla sin querer. Sin bloquear, arrástrala a donde quieras."], search = "lock lya, move" },
-	{ kind = "dropdown", key = clave("frecuencia"), label = L["Cuántos consejos"], choices = elegir(MODOS), disabled = no(visible),
-		help = L["Muchos: consejos del momento y de vez en cuando uno de Alfa. Pocos: menos seguido. Solo importantes: al morir, al subir de nivel y en tus logros."],
-		search = "tips frequency, how often, chatty" },
+	{ kind = "dropdown", key = clave("frecuencia"), label = L["Cuánto habla Lya"], choices = elegir(MODOS), disabled = no(visible),
+		help = L["Platica mucho, platica poco o solo lo importante (al caer, al subir de nivel, tus logros y lo que le pidas)."],
+		search = "tips frequency, how often, chatty, talk, quiet, cuantos consejos, cuanto habla, platica" },
 	{ kind = "slider", key = clave("minutos"), label = L["Minutos entre consejos"], min = 2, max = 30, step = 1, format = minutos,
 		child = true, disabled = no(hablaMas),
 		help = L["Lo menos que espera Lya entre un consejo y otro. Lo importante no espera."], search = "tips interval, minutes" },

@@ -54,6 +54,13 @@ local DIARIO = {
 	-- 1.3.7
 	{ kind = "toggle", key = ID .. ".consumibles", label = L["Recordarme lo que me falta antes de un jefe"],
 		help = L["Al apuntar a un jefe (y al entrar a una banda): comida de bufo, frasco o elixir en banda, piedra de salud si hay brujo y tu munición. Un aviso chico, nunca en combate."] },
+	-- 1.4.3 (42, 48)
+	{ kind = "toggle", key = ID .. ".lyaJefes", label = L["Lya te dice lo tuyo ante un jefe"],
+		help = L["Al apuntar a un jefe fuera de combate, Lya te dice en corto lo que te toca según tu papel. Solo si hay un consejo para tu papel."],
+		search = "boss tips, lya, role, tank, healer" },
+	{ kind = "toggle", key = ID .. ".marcasJefe", label = L["Calavera y cruz ante un jefe"],
+		help = L["Si tanqueas o diriges, al apuntar a un jefe un aviso con dos botones para marcar a tu objetivo. El clic es tuyo."],
+		search = "raid markers, skull, cross, mark targets, marcas" },
 	-- 1.4.0 (diario, 91)
 	{ kind = "toggle", key = ID .. ".ofrecerReiniciar", label = L["Ofrecer reiniciar la mazmorra al salir"],
 		help = L["Al salir de una mazmorra, si vas solo o diriges el grupo, un aviso con «Reiniciar» y cuántas instancias llevas en esta hora. También con /alfa mazmorras reiniciar."],
@@ -62,6 +69,13 @@ local DIARIO = {
 	{ kind = "toggle", key = ID .. ".intentos", label = L["Contar los intentos contra cada jefe"],
 		help = L["Si el grupo cae ante un jefe, un aviso con el intento y lo que más importa de esa pelea para tu papel; al vencerlo, en qué intento fue. La tarjeta del jefe también dice en qué intento van."],
 		search = "wipe, wipes, attempts, boss tries, intentos, caímos" },
+	-- 1.4.3: el mapa y la brújula (Brujula.lua)
+	{ kind = "toggle", key = ID .. ".brujula", label = L["Brújula dentro de la mazmorra"],
+		help = L["Una placa chica con el siguiente jefe, cuántos van, la sala en la que estás y hacia dónde queda. Un clic abre el mapa de la mazmorra. Se mueve con Acomodar."],
+		search = "compass, dungeon map, boss, brujula, mapa" },
+	{ kind = "toggle", key = ID .. ".mapaConM", label = L["La tecla del mapa abre el de la mazmorra"],
+		help = L["Dentro de una mazmorra, tu tecla del mapa (M) abre el mapa de Alfa con los jefes y el camino; Alt + esa tecla abre el del juego. Fuera de las mazmorras, todo como siempre."],
+		search = "world map key, M, dungeon map, tecla" },
 	{ kind = "toggle", key = ID .. ".mapaDentro", label = L["Botón del mapa por dentro en el mapa del juego"],
 		help = L["Dentro de una mazmorra, el mapa del juego trae un botón para abrir su plano con zoom, sus pisos y tu avance por jefes. También con su tecla."] },
 	{ kind = "toggle", key = ID .. ".historial", label = L["Anotar el botín de mi grupo"],

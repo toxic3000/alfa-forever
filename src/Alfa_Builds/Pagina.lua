@@ -981,10 +981,17 @@ local function campo(padre, opts)
 		end)
 	end
 	f:EnableMouse(true)
-	f:SetScript("OnMouseDown", function() e:SetFocus() end)
+	f:SetScript("OnMouseDown", function()
+		e:SetFocus()
+		-- 1.4.3 (UX-B17): en el de solo leer, un clic ya deja todo seleccionado.
+		if opts.soloLectura then e:HighlightText() if f.alSeleccionar then f.alSeleccionar() end end
+	end)
+	if opts.soloLectura then
+		e:SetScript("OnMouseUp", function(self) self:HighlightText() if f.alSeleccionar then f.alSeleccionar() end end)
+	end
 	f.Edit = e
 	function f:Set(s) self.alfaTexto = s or "" e:SetText(self.alfaTexto) end
-	function f:Copiar() e:SetFocus() e:HighlightText() end
+	function f:Copiar() e:SetFocus() e:HighlightText() if f.alSeleccionar then f.alSeleccionar() end end
 	function f:Acomodar(ancho)
 		local h = opts.alto or 76
 		self:SetSize(ancho, h)
@@ -1071,6 +1078,17 @@ local function construirCompartir()
 			subtitulo = L["Una cadena de texto lleva un plan de talentos completo: la copias, la pasas y la pegan."] } })
 	encabezado(t)
 	ui.copia = t:AgregarBloque(campo(t.Extra, { soloLectura = true, alto = 76 }), { espacio = ESP.base })
+	-- 1.4.3 (UX-B17): al seleccionar, la línea de abajo dice cómo copiar.
+	ui.copia.alSeleccionar = function()
+		if ui.msgCopia and not ui.msgExp and not ui.msgCopiaVista then
+			ui.msgCopiaVista = L["Lista y seleccionada: pulsa Ctrl+C para copiarla y Ctrl+V para pegarla en el chat o en Discord."]
+			ui.msgCopia:Set(ui.msgCopiaVista)
+			P.Rehacer()
+			-- (rehacer vuelve a poner el texto: se selecciona otra vez)
+			ui.copia.Edit:SetFocus()
+			ui.copia.Edit:HighlightText()
+		end
+	end
 	ui.msgCopia = t:AgregarBloque(parrafo(t.Extra, "nota", "aviso"), { espacio = ESP.s })
 	local g = grupo(t.Extra, L["Importar un plan de talentos"])
 	ui.impTexto = g:Agregar(parrafo(g, "nota", "textoSuave"))
@@ -1125,7 +1143,7 @@ local function construirCompartir()
 					P.Rehacer()
 				end } })
 		ui.copia:Set(texto)
-		ui.msgCopia:Set(ui.msgExp)
+		ui.msgCopia:Set(ui.msgExp or ui.msgCopiaVista)
 		local lista = M.Compartir.Lista()
 		-- Sin importados, la sección no se muestra: la de arriba ya dice cómo.
 		K.Mostrar(ui.gImportados, #lista > 0)
@@ -1186,3 +1204,4 @@ function P.Ir(clave)
 		if cambia then alInicio() end
 	end
 end
+P.CampoCopia = function() return ui.copia, ui.msgCopiaVista end -- (1.4.3: para el banco)

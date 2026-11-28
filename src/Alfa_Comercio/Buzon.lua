@@ -332,7 +332,20 @@ function Bz.PintarProgreso()
 		K.Escribir(p.Texto, L["Cargando tus cartas…"])
 		p.Barra:Hide()
 	end
+	Bz.Colocar()
 	p:Show()
+end
+
+-- 1.4.3: bajo las pestañas del buzón (Buzón / Enviar), no encima de ellas.
+-- Antes iba pegada a la ventana y tapaba las dos pestañas.
+function Bz.Colocar()
+	local padre = rawget(_G, "MailFrame")
+	if not (placa and type(padre) == "table") then return end
+	local bajo = M.BajoPestanas and M.BajoPestanas(padre, "MailFrameTab", nil, placa) or 2
+	if placa.alfaBajo == bajo and placa:GetNumPoints() > 0 then return end
+	placa.alfaBajo = bajo
+	placa:ClearAllPoints()
+	placa:SetPoint("TOPLEFT", padre, "BOTTOMLEFT", 0, -bajo)
 end
 function Bz.Placa() return placa end
 

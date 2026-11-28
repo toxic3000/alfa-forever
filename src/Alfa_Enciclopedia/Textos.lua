@@ -481,6 +481,11 @@ M.EN = {
 	["no se sabe"] = "unknown",
 	["Qué pide"] = "What it requires",
 	["Recompensa del registro del Legado"] = "Legacy Reward Track reward",
+	-- 1.4.3: el Legado sin datos de webs
+	["Cuántos puntos pide cada premio y cada rango de los árboles lo dice el juego: míralo en la ventana del Legado."] = "How many points each reward and each tree rank needs is shown by the game: check the Legacy window.",
+	["Fuente: Blizzard (su noticia del sistema de Legado). Lo que ves arriba con tus números sale del juego."] = "Source: Blizzard (its Legacy system news). What you see above with your numbers comes from the game.",
+	["Llega con puntos del legado ganados en tu cuenta: la ventana del Legado dice cuántos."] = "Comes with legacy points earned on your account: the Legacy window shows how many.",
+	["La ventana del Legado dice cuántos puntos pide."] = "The Legacy window shows how many points it needs.",
 	["Llega con %d puntos del legado ganados en tu cuenta."] = "Reach %d Legacy points earned on your account.",
 	["Del Legado"] = "From the Legacy",
 	["Puntos del legado"] = "Legacy points",
@@ -556,8 +561,6 @@ M.EN = {
 	["No está al salir Forever. Cuando llegue, lo que ganes ahí cuenta en los otros modos, pero no al revés, y los retos de JcJ no se pueden hacer ahí."] = "Not available at Forever's launch. When it arrives, what you earn there counts on the other rulesets, but not the other way round, and PvP challenges can't be done there.",
 	["Qué está confirmado"] = "What's confirmed",
 	["Confirmado por Blizzard (su noticia del sistema de Legado de WoW Forever): los 65 retos de 1 punto, el tope de 16 por personaje, los tres árboles, los cuatro premios del registro y lo del modo extremo."] = "Confirmed by Blizzard (its WoW Forever Legacy System news post): the 65 one-point challenges, the 16-point cap per character, the three trees, the four track rewards and the Hardcore rules.",
-	["Solo en warcraft.wiki.gg e Icy Veins: cuántos puntos pide cada premio (15, 25, 40 y 55). Ninguna fuente publica cuánto cuesta cada rango de los árboles: míralo en la ventana del Legado."] = "Only on warcraft.wiki.gg and Icy Veins: how many points each reward needs (15, 25, 40 and 55). No source publishes what each tree rank costs: check the Legacy window.",
-	["Fuentes: Blizzard (news.blizzard.com), warcraft.wiki.gg (Legacy System), Icy Veins y Method. Lo que ves arriba con tus números sale del juego."] = "Sources: Blizzard (news.blizzard.com), warcraft.wiki.gg (Legacy System), Icy Veins and Method. What you see above with your numbers comes from the game.",
 	["Retos de tu cuenta que dan puntos para los árboles del Legado"] = "Account challenges that give points for the Legacy trees",
 	["Para gastar"] = "To spend",
 	["Gastados"] = "Spent",
@@ -689,3 +692,6 @@ M.EN["Con los filtros que elegiste no queda nada. Quítalos para ver todo lo que
 M.EN["Quitar los filtros"] = "Remove the filters"
 M.EN["Borrar la búsqueda"] = "Clear the search"
 M.EN["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."] = "I couldn't build the guide. Try again in a moment; if it keeps happening, tell us with /alfa reportar." -- 1.4.1
+
+-- 1.4.3: experiencia de usuario (área uxb)
+M.EN["En tu lista (%d): una más"] = "On your list (%d): one more"

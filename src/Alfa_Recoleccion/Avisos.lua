@@ -132,9 +132,22 @@ function Av.AlError(texto)
 			else
 				t = format(L["Necesitas %s en tus bolsas. Lo venden los comerciantes de suministros de oficios en las ciudades y los pueblos grandes."], nombre)
 			end
+			-- 1.4.3 (UX-B23): con el siguiente paso a un clic: al banco si ahí la
+			-- tienes; si no, su ficha en la Enciclopedia (dónde se compra y «Guíame»).
+			local acciones
+			local En = rawget(_G, "AlfaEnciclopedia")
+			if enBanco and enBanco > 0 then
+				acciones = { { texto = L["Llévame al banco"], alClic = function()
+					local cerca = A.Nav and A.Nav.nearby
+					if cerca and cerca.Go then pcall(cerca.Go, "bank") end
+				end } }
+			elseif type(En) == "table" and type(En.Abrir) == "function" then
+				acciones = { { texto = L["¿Dónde la compro?"], alClic = function() pcall(En.Abrir, "objeto", h.id) end } }
+			end
 			return K.Aviso({
 				id = "recoleccion.herramienta", titulo = L["Te falta la herramienta"], texto = t,
 				icono = "ic-recoleccion", tono = "aviso", duracion = 14, prioridad = "importante", pedido = true,
+				acciones = acciones,
 			})
 		end
 	end

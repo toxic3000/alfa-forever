@@ -107,6 +107,10 @@ end
 
 -- Texto corto de una lista: «hierbas, telas y 2 objetos»
 function En.Resumen(l)
+	if type(l) ~= "table" then return L["(vacía)"] end
+	if l.sugerida then
+		return l.oficio and format(L["lo que usan sus recetas de %s"], l.oficio) or L["lo que usan sus recetas"]
+	end
 	local partes = {}
 	for _, t in ipairs(En.TIPOS) do
 		if l.tipos[t.id] then partes[#partes + 1] = L[t.nombre] end
@@ -134,6 +138,49 @@ function En.Cambiar(nombre, palabra, quitar)
 	l.ids[id] = (not quitar) or nil
 	local info = M.InfoObjeto(id)
 	return "objeto", info and (info.link or info.nombre) or ("#" .. id)
+end
+
+---------------------------------------------------------------------------
+-- 1.4.3 (plan 57): sin armar listas. Para cada personaje tuyo (de este reino
+-- y facción) que tiene un oficio con recetas que usan lo que llevas, una
+-- lista sugerida: «Brisa (Alquimia) · lo que usan sus recetas». Sale en la
+-- placa como las tuyas, con su «Preparar» (un clic pone el nombre y adjunta;
+-- «Enviar» sigue siendo tu clic). No se manda lo que usan TUS recetas, ni lo
+-- que tiene candado. Si ya armaste una lista para ese personaje, manda la tuya.
+-- Las recetas de cada personaje las guarda Recetas.lua al abrir su oficio.
+--   En.Sugeridas() -> { [Nombre] = { ids = { [id] = true }, sugerida = true, oficio } }
+---------------------------------------------------------------------------
+function En.Sugeridas()
+	local out = {}
+	if M.Ajuste("buzonSugerir") == false then return out end
+	local ok, idx = pcall(M.IndiceReactivos)
+	if not ok or type(idx) ~= "table" then return out end
+	local yo = M.NombrePersonaje()
+	local propias = En.Listas()
+	for id, usos in pairs(idx) do
+		local mio = false
+		for _, e in ipairs(usos) do if e.propio then mio = true break end end
+		if not mio then
+			for _, e in ipairs(usos) do
+				local n = e.quien
+				if type(n) == "string" and n ~= yo and propias[n] == nil then
+					local l = out[n]
+					if not l then
+						l = { tipos = {}, ids = {}, sugerida = true }
+						out[n] = l
+					end
+					l.ids[id] = true
+					if not l.oficio and type(e.rec) == "table" and type(e.rec.p) == "string" then l.oficio = e.rec.p end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- La lista de ese nombre: la tuya o, si no armaste una, la sugerida.
+function En.ListaDe(nombre)
+	return lista(nombre) or En.Sugeridas()[nombre]
 end
 
 function En.Borrar(nombre)
@@ -248,7 +295,7 @@ function En.Preparar(nombre)
 		return false
 	end
 	if preparando then return fin(L["Paraste: lo que ya estaba en la carta se queda."]) end
-	local l = lista(nombre)
+	local l = En.ListaDe(nombre)
 	if not l then return false end
 	if M.NombrePersonaje() == nombre then
 		N.Imprimir(L["Esa lista es para ti: no te puedes mandar cartas."])
@@ -277,6 +324,13 @@ local function nombres()
 		if type(l) == "table" then out[#out + 1] = nombre end
 	end
 	table.sort(out)
+	-- 1.4.3: después de las tuyas, las sugeridas (con algo que mandar).
+	local sug = {}
+	for nombre, l in pairs(En.Sugeridas()) do
+		if En.Piezas(En.Candidatos(l)) > 0 then sug[#sug + 1] = nombre end
+	end
+	table.sort(sug)
+	for _, n in ipairs(sug) do out[#out + 1] = n end
 	return out
 end
 En.Nombres = nombres
@@ -317,14 +371,16 @@ local function colocar()
 	if not placa then return end
 	local bz = M.Buzon and M.Buzon.Placa and M.Buzon.Placa()
 	local bajo = type(bz) == "table" and bz:IsShown() and bz or nil
-	if placa.alfaBajo == (bajo or false) and placa:GetNumPoints() > 0 then return end
-	placa.alfaBajo = bajo or false
+	-- 1.4.3: sin la otra placa, bajo las pestañas del buzón (antes las tapaba).
+	local padre = rawget(_G, "MailFrame")
+	local y = (not bajo and type(padre) == "table" and M.BajoPestanas) and M.BajoPestanas(padre, "MailFrameTab", nil, placa) or 2
+	if placa.alfaBajo == (bajo or false) and placa.alfaY == y and placa:GetNumPoints() > 0 then return end
+	placa.alfaBajo, placa.alfaY = bajo or false, y
 	placa:ClearAllPoints()
 	if bajo then
 		placa:SetPoint("TOPLEFT", bajo, "BOTTOMLEFT", 0, -2)
-	else
-		local padre = rawget(_G, "MailFrame")
-		if type(padre) == "table" then placa:SetPoint("TOPLEFT", padre, "BOTTOMLEFT", 0, -2) end
+	elseif type(padre) == "table" then
+		placa:SetPoint("TOPLEFT", padre, "BOTTOMLEFT", 0, -y)
 	end
 end
 En.Colocar = colocar
@@ -342,7 +398,7 @@ function pintar()
 	for i = 1, MAX_FILAS do
 		local f, nombre = p.filas[i], lista[i]
 		if nombre then
-			local l = En.Lista(nombre)
+			local l = En.ListaDe(nombre)
 			local c = En.Candidatos(l)
 			local piezas = En.Piezas(c)
 			f.Boton.alfaNombre = nombre

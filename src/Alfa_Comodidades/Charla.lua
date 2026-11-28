@@ -376,6 +376,11 @@ end
 local TOPE_PERSONAS, TOPE_LINEAS = 30, 50
 local SONIDO = (SOUNDKIT and SOUNDKIT.MAP_PING) or 3175
 local ultimoSonido = {}
+-- 1.4.3 (UX-A19): «Escuchar» en su fila de Comodidades, para saber cómo suena.
+function Ch.ProbarSonido()
+	if type(PlaySound) ~= "function" then return false end
+	return (pcall(PlaySound, SONIDO, "Master"))
+end
 
 local function historial()
 	local d = N.DatosPersonaje(ID)

@@ -29,6 +29,7 @@ M.N, M.A, M.L = N, A, L
 M.ID = "bolsas"
 
 local type, tonumber, pairs, pcall = type, tonumber, pairs, pcall
+local format = string.format
 
 ---------------------------------------------------------------------------
 -- Ajustes (AlfaDB.settings.bolsas)
@@ -77,7 +78,7 @@ M.AJUSTES = {
 	deposito = "banco",       -- lo último que elegiste en "Depositar"
 }
 
-M.VISTAS = { una = true, categorias = true, bolsa = true }
+M.VISTAS = { una = true, categorias = true, bolsa = true, uso = true } -- 1.4.3 (52): «uso» (Uso.lua)
 
 -- Para la búsqueda de ajustes de la ventana de Alfa (la página es propia,
 -- Pagina.lua): los mismos ajustes que la página, con su texto.
@@ -95,7 +96,7 @@ end
 local CONTROLES = {
 	{ kind = "dropdown", key = clave("vista"), label = L["Vista"],
 		help = L["Todo junto muestra cada casilla en su lugar; por categorías agrupa equipo, consumibles, misiones y materiales; por bolsa pone cada bolsa en su bloque."],
-		choices = { { value = "una", label = L["Todo junto"] }, { value = "categorias", label = L["Categorías"] }, { value = "bolsa", label = L["Por bolsa"] } },
+		choices = { { value = "una", label = L["Todo junto"] }, { value = "categorias", label = L["Categorías"] }, { value = "bolsa", label = L["Por bolsa"] }, { value = "uso", label = L["Por uso"] } },
 		get = function() return M.Vista() end, set = function(v) M.Set("vista", v) end,
 		search = "bag view, categories, all in one, by bag" },
 	{ kind = "slider", key = clave("tamIcono"), label = L["Tamaño de las casillas"], help = L["Qué tan grande se ve cada casilla."],
@@ -334,7 +335,7 @@ A.RegisterCommand("bolsas", function(resto)
 	if arg == "abrir" or arg == "open" then
 		if M.Ventana then M.Ventana.AlternarBolsas() end
 	elseif arg == "banco" or arg == "bank" then
-		if M.Ventana then M.Ventana.MostrarBanco() end
+		M.ComandoBanco(resto:match("^%s*%S+%s*(.-)%s*$") or "")
 	elseif arg == "conjunto" or arg == "set" or arg == "guardar" or arg == "save" then
 		-- 1.3.0: /alfa bolsas conjunto <nombre> (ponértelo) o guardar <nombre>.
 		local nombre = resto:match("^%s*%S+%s+(.-)%s*$")
@@ -353,6 +354,37 @@ A.RegisterCommand("bolsas", function(resto)
 		N.Abrir(M.ID)
 	end
 end, L["La página de Bolsas; «abrir», «banco», «conjunto <nombre>» y «guardar <nombre>»"])
+
+-- 1.4.3: /alfa banco [juego | <qué buscas>]: tu banco; «juego», la siguiente
+-- visita con el banco del juego sin Alfa (Reemplazo.lua); otra cosa, la busca
+-- en los bancos de todos tus personajes (Todos.lua, mejora 53).
+function M.ComandoBanco(resto)
+	resto = type(resto) == "string" and resto:match("^%s*(.-)%s*$") or ""
+	local arg = resto:lower()
+	if arg == "" then
+		if M.Ventana then M.Ventana.MostrarBanco() end
+	elseif arg == "juego" or arg == "game" then
+		local R = M.Reemplazo
+		if R and R.PedirJuego then R.PedirJuego() end
+	else
+		local Bt = M.Todos
+		if not Bt then return end
+		local res, cuantos = Bt.Buscar(resto, { donde = "banco" })
+		if cuantos == 0 then
+			N.Imprimir(format(L["Ninguno de tus personajes tiene «%s» en el banco."], resto))
+			return
+		end
+		N.Imprimir(format(L["En los bancos de tus personajes (%d):"], cuantos))
+		for i = 1, math.min(#res, 5) do
+			local x = res[i]
+			N.Imprimir("  " .. tostring(x.link or Bt.Nombre(x)) .. " ×" .. x.total .. ": " .. Bt.Texto(x))
+		end
+		if cuantos > 5 then N.Imprimir(format(L["…y %d más: búscalos en Personaje > Bolsas."], cuantos - 5)) end
+	end
+end
+
+A.RegisterCommand("banco", function(resto) M.ComandoBanco(resto) end,
+	L["Tu banco; «juego»: la próxima visita con el banco del juego; o busca algo en los bancos de todos tus personajes"])
 
 -- Un texto de color: "|cffrrggbb...|r".
 function M.Pintado(texto, r, g, b)

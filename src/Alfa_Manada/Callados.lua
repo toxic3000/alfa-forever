@@ -135,7 +135,18 @@ local function nuevaFila(padre)
 	f.Nombre = K.Texto(f, "cuerpo", "texto")
 	f.Desde = K.Texto(f, "pequeno", "textoTenue")
 	f.Quitar = K.Boton(f, L["Quitar el silencio"], function()
-		if f.alfaClave then Ca.Poner(f.alfaClave, false) end
+		-- 1.4.3 (UX-B16): se puede deshacer (vuelve con su fecha de antes).
+		local k = f.alfaClave
+		local antes = k and lista()[k]
+		if k and Ca.Poner(k, false) and type(antes) == "table" then
+			U.Aviso({ titulo = format(L["%s ya no está en silencio"], antes.n or k), icono = "ic-manada", duracion = 8, lya = false,
+				accion = { texto = L["Deshacer"], alClic = function()
+					lista()[k] = antes
+					Ca.version = Ca.version + 1
+					if M.Avisar then M.Avisar() end
+					llenarVentana()
+				end } })
+		end
 		llenarVentana()
 	end, { tipo = "secundario" })
 	return f

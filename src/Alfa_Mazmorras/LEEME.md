@@ -118,3 +118,11 @@ Rajacieno y Uldaman.
    cambia su CVar; «Probar la línea de tiempo» muestra tres marcas que se borran.
 8. Las insignias y sobretítulos con acentos («ESTÁS AQUÍ», «DESPUÉS DE OTRA») salen
    bien en mayúsculas.
+
+## 1.4.3
+
+- **El resumen de la vuelta** (`Resumen.lua`): `v.muertes` (PLAYER_DEAD dentro), `v.wipes` y `v.jefes` (al intento en que cayó cada uno, envolviendo `Iv.Fin`), y quién hizo qué (`Rs.QuienHizo`: lo primero de daño, curación y cortes del medidor «todo»). `Rs.Lineas(v)`.
+- **Tu historial por mazmorra** (`Rs.Guardar/Historial/LineaHistorial`): `N.DatosPersonaje("mazmorras").vueltas[key]` (objetos, botín, últimas 5 vueltas) más el cronómetro; tarjeta «Tu botín aquí» en el resumen de la mazmorra y `/alfa mazmorras historial`.
+- **Antes del jefe** (`AntesDelJefe.lua`): Lya dice el consejo de TU papel (`mazmorras.lyaJefes`) y, si tanqueas o diriges, «Calavera» y «Cruz» con botones seguros `/tm 8` y `/tm 7` (`mazmorras.marcasJefe`). Fuera de combate, una vez por jefe y entrada.
+- **Lo que conviene llevar** (`Consumibles.lua`, `Co.Recomendados(key)`): pociones, vendas, venenos de pícaro y antídotos o remedios si sus consejos hablan de veneno o enfermedad; fila «consumibles» en la lista de cotejo y `Ct.Avisar(key)` (`/alfa mazmorras listo`).
+- Prueba: `tools/banco/prueba_143_combate.lua`.

@@ -335,7 +335,10 @@ for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "MAP_EXPLORATION_UPDATED", "TAXIM
 	end)
 end
 -- 1.3.6: un descubrimiento también olvida lo medido del modo explorador.
-A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, texto) if Ds.AlMensaje(texto) then Ds.OlvidarExplorador() pronto(1) end end)
+-- 1.4.3: el lector único del chat del sistema (Alfa_Nucleo/Sistema.lua).
+local function alSistema(texto) if Ds.AlMensaje(texto) then Ds.OlvidarExplorador() pronto(1) end end
+if type(N.AlSistema) == "function" then N.AlSistema("mundo.descubrir", alSistema)
+else A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, texto) alSistema(texto) end) end
 A.RegisterEvent("UI_INFO_MESSAGE", function(_, _, texto) if Ds.AlMensaje(texto) then Ds.OlvidarExplorador() pronto(1) end end)
 
 A.On("SETTING_CHANGED", function(path)

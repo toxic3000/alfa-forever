@@ -710,7 +710,18 @@ A.RegisterEvent("PLAYER_CONTROL_GAINED", function()
 	if o and not repetido(clave) and puede("zona") then ocultarJuego(ZONA_JUEGO, 4) end
 	N.Una("anuncios.zona", 1, function() anunciarZona("grifo") end)
 end)
-A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg) Z.AlMensaje(msg) end)
+-- 1.4.3: el lector único del chat del sistema (Sistema.lua carga después de
+-- este archivo: se engancha al entrar).
+local function zonasSistema(msg) Z.AlMensaje(msg) end
+local function conSistema()
+	if type(N.AlSistema) == "function" then N.AlSistema("nucleo.zonas", zonasSistema) return true end
+	return false
+end
+if not conSistema() then
+	A.OnLogin(function()
+		if not conSistema() then A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg) zonasSistema(msg) end) end
+	end)
+end
 A.RegisterEvent("UI_INFO_MESSAGE", function(_, _, msg) Z.AlMensaje(msg) end)
 
 ---------------------------------------------------------------------------

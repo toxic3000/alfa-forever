@@ -1161,6 +1161,15 @@ function K.Desplegable(padre, opts)
 		local texto = ""
 		for _, o in ipairs(self.opciones or {}) do if o.valor == v then texto = o.texto or tostring(v) end end
 		K.Escribir(self.Texto, texto)
+		-- 1.4.3 (UX-A4): si lo elegido no cabe («…», alemán o ruso), al pasar el ratón
+		-- se lee completo. Solo cuando lo puso el Kit: una ayuda de quien llama manda.
+		local cabe = K.num(self:GetWidth(), 180) - 12 - 30
+		local info = rawget(self, "alfaInfo")
+		if texto ~= "" and K.AnchoTexto(self.Texto) > cabe + 0.5 then
+			if not info or self.alfaInfoCorte then self.alfaInfoCorte = true K.ConInfo(self, texto) end
+		elseif info and self.alfaInfoCorte then
+			info[1], info[2] = nil, nil
+		end
 	end
 	function d:Valor() return self.alfaValor end
 	function d:Leer()

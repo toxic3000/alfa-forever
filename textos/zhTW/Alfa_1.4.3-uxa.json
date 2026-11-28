@@ -1,0 +1,23 @@
+{
+ "No conozco «/alfa lya %s». Prueba: %s.": "我不認識「/alfa lya %s」。試試：%s。",
+ "Aquí estoy, a tu lado.": "我在這裡，就在你身邊。",
+ "Ninguna historia coincide": "沒有相符的故事",
+ "Prueba con otra palabra o mira todas las zonas.": "換個詞試試，或查看所有區域。",
+ "Ver mis logros": "查看我的成就",
+ "Ver mi temporada": "查看我的賽季",
+ "Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy).": "在聊天框輸入 /played 就會顯示在這裡（或在「今天」頁面開啟「遊戲時間」）。",
+ "La foto se toma al salir de combate.": "截圖會在脫離戰鬥後進行。",
+ "Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios.": "用每個角色各登入一次，他們就會出現在這裡，附帶金幣、等級和專業。",
+ "Llévame a la posada": "帶我去旅店",
+ "El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP.": "Alfa 了解你的節奏後就會顯示時間：先獲得一點經驗吧。",
+ "Antes de usar un perfil": "使用設定檔前",
+ "Lo de antes quedó como el perfil «%s».": "之前的設定已保存為設定檔「%s」。",
+ "Perfil al día": "設定檔已更新",
+ "Actualicé «%s» con lo que tienes ahora.": "已用目前設定更新「%s」。",
+ "Aún no hay respaldos": "還沒有備份",
+ "El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora».": "本週會自動產生第一份，或現在點「立即備份」。",
+ "No pude respaldar": "備份失敗",
+ "Inténtalo otra vez en un momento o después de /reload.": "請稍後再試，或在 /reload 之後再試。",
+ "Puedes verlo otra vez cuando quieras con /alfa recorrido.": "隨時可以用 /alfa recorrido 再看一遍。",
+ "Clic derecho: empezar desde este paso o restablecer la guía": "右鍵：從此步開始或重置指南"
+}

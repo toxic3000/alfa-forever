@@ -1331,16 +1331,48 @@ end
 -- name the guiding addon they defer to (Nav.HandoffOption) only while it is
 -- there to guide.
 local HANDOFF_WHY = L["Greyed out while Shortest Path Forever guides: it does this itself."]
+-- Alfa 1.4.3 (99): «Llegó en la 1.4.2»: cada ajuste dice en qué versión
+-- llegó (src/Alfa_Nucleo/Llegadas.lua, AlfaNucleo.TextoLlegada).
+local function llegada(c)
+	local Nu = rawget(_G, "AlfaNucleo")
+	if not (type(Nu) == "table" and type(Nu.TextoLlegada) == "function" and type(c.key) == "string") then return nil end
+	local ok, t = pcall(Nu.TextoLlegada, c.key)
+	return ok and type(t) == "string" and t or nil
+end
 local function helpOf(c)
 	local help = T(c.help)
-	if type(help) ~= "string" then return help end
+	local nota = llegada(c)
+	if type(help) ~= "string" then
+		if help == nil and nota then return nota end
+		return help
+	end
 	local H = ns.Nav and ns.Nav.handoff
 	if not (H and H.Available and H.Available()) then
 		local at = help:find(HANDOFF_WHY, 1, true)
 		if at then help = help:sub(1, at - 1):gsub("%s+$", "") end
 		if help == "" then help = nil end
 	end
+	if nota then help = help and (help .. " " .. nota) or nota end
 	return help
+end
+
+-- Alfa 1.4.3: el nombre de un ajuste como lo dice su fila («Mostrar la
+-- flecha»), para /alfa seguro y el reporte. -> nombre | nil
+function O.EtiquetaDe(key)
+	if type(key) ~= "string" then return nil end
+	for _, p in ipairs(pageList) do
+		for _, t in ipairs(p.tabs or {}) do
+			for _, s in ipairs(t.sections or {}) do
+				for _, c in ipairs(s.controls or {}) do
+					if c.key == key then
+						local ok, n = pcall(labelOf, c)
+						if ok and type(n) == "string" and n ~= "" then return n end
+					end
+				end
+			end
+		end
+	end
+	return nil
 end
 
 local function choicesOf(c)
@@ -1958,10 +1990,52 @@ local function letras(q)
 	return n
 end
 
+-- Alfa 1.4.3 (86): también los comandos de /alfa (Alfa_Nucleo/Comandos.lua)
+-- y tus atajos de teclado de Alfa (los del juego: GetBinding), sin el Codex.
+-- Un comando queda escrito en tu chat; un atajo abre «Tus atajos».
+local function buscarComandos(q, filas)
+	local Nu = rawget(_G, "AlfaNucleo")
+	local Co = type(Nu) == "table" and Nu.Comandos
+	if not (Co and type(Co.Lista) == "function") then return end
+	local ok, lista = pcall(Co.Lista)
+	if not ok or type(lista) ~= "table" then return end
+	for _, c in ipairs(lista) do
+		if #filas >= TODO_POR_GRUPO then break end
+		local nombre, ayuda = tostring(c.nombre or ""), tostring(c.ayuda or "")
+		if nombre ~= "debug" and (fold(nombre):find(q, 1, true) or fold(ayuda):find(q, 1, true)) then
+			filas[#filas + 1] = { kind = "comando", id = nombre, title = "/alfa " .. nombre, subtitle = ayuda ~= "" and ayuda or nil }
+		end
+	end
+end
+local function buscarTeclas(q, filas)
+	if not (GetNumBindings and GetBinding) then return end
+	local okN, total = pcall(GetNumBindings)
+	for i = 1, okN and tonumber(total) or 0 do
+		if #filas >= TODO_POR_GRUPO then break end
+		local ok, accion, _, tecla = pcall(GetBinding, i)
+		if ok and type(accion) == "string" and (accion:find("^ALFA_") or accion:find("^CLICK Alfa")) then
+			local nombre = rawget(_G, "BINDING_NAME_" .. accion)
+			if type(nombre) == "string" and (fold(nombre):find(q, 1, true) or (type(tecla) == "string" and fold(tecla):find(q, 1, true))) then
+				filas[#filas + 1] = { kind = "tecla", id = accion, title = nombre,
+					subtitle = type(tecla) == "string" and tecla ~= "" and (GetBindingText and GetBindingText(tecla) or tecla) or T("Sin tecla") }
+			end
+		end
+	end
+end
+
 -- -> { { kind, titulo, filas = { result, ... } }, ... }
 function O.BuscarTodo(q)
 	local grupos = {}
-	if not todoDisponible() or letras(q) < TODO_MIN then return grupos end
+	if letras(q) < TODO_MIN then return grupos end
+	local fq = fold((tostring(q):gsub("^%s*/?alfa%s+", ""):gsub("^%s+", ""):gsub("%s+$", "")))
+	if fq ~= "" then
+		local cmds, teclas = {}, {}
+		pcall(buscarComandos, fq, cmds)
+		pcall(buscarTeclas, fq, teclas)
+		if #cmds > 0 then grupos[#grupos + 1] = { kind = "comando", titulo = T("Comandos"), filas = cmds } end
+		if #teclas > 0 then grupos[#grupos + 1] = { kind = "tecla", titulo = T("Atajos de teclado"), filas = teclas } end
+	end
+	if not todoDisponible() then return grupos end
 	local C = ns.Codex
 	if InCombatLockdown and InCombatLockdown() and not C.IsLoaded() then return grupos end
 	local kinds = {}
@@ -1980,6 +2054,15 @@ end
 
 -- Un resultado elegido: la ficha de la misión, la flecha al raro o al PNJ.
 function O.AbrirTodo(r)
+	if type(r) == "table" and r.kind == "comando" then
+		local Nu = rawget(_G, "AlfaNucleo")
+		local Co = type(Nu) == "table" and Nu.Comandos
+		if Co and type(Co.Escribir) == "function" and Co.Escribir(r.id) and win then win:Hide() end
+		return
+	elseif type(r) == "table" and r.kind == "tecla" then
+		if ns.RunCommand then pcall(ns.RunCommand, "teclas") end
+		return
+	end
 	local E = encAPI()
 	if not (E and type(r) == "table") then return end
 	if (r.kind == "rare" or r.kind == "npc") and type(E.Flecha) == "function" then
@@ -1995,7 +2078,7 @@ local SEARCH_PER_GROUP, moreControl
 -- Los grupos de lo escrito: ya buscados, o nil mientras espera la búsqueda
 -- (que se agenda una sola vez y busca lo que haya escrito al llegar).
 local function todoPara(q)
-	if not todoDisponible() or letras(q) < TODO_MIN then return nil end
+	if letras(q) < TODO_MIN then return nil end
 	if todo.query == q then return todo.grupos end
 	if not todo.pendiente then
 		todo.pendiente = true
@@ -2052,7 +2135,10 @@ local function layoutTodo(grupos, y)
 				pool.links[nl], pool.subs[nl] = link, sub
 			end
 			link.psResultado = r
-			link.psTip = (r.kind == "quest") and T("Abrir su ficha en la Enciclopedia") or T("Poner la flecha hasta ahí")
+			link.psTip = (r.kind == "quest") and T("Abrir su ficha en la Enciclopedia")
+				or (r.kind == "comando") and T("Dejarlo escrito en tu chat: pulsa Enter para usarlo")
+				or (r.kind == "tecla") and T("Abrir tus atajos para cambiarla")
+				or T("Poner la flecha hasta ahí")
 			W.SetLinkText(link, tostring(r.title or r.id))
 			link:ClearAllPoints()
 			link:SetPoint("TOPLEFT", sv, "TOPLEFT", SH.pad + 8, -y)
@@ -2830,6 +2916,18 @@ function ns.ResetSettings()
 	return n
 end
 
+-- Alfa 1.4.3 (UX-A1): la pestaña donde te quedaste en la página `key` (sesión,
+-- y si no, lo guardado del personaje). nil: la primera.
+function O.PestanaRecordada(key)
+	local t = O.ultimaPestana and O.ultimaPestana[key]
+	if t then return t end
+	local ok, u = pcall(function() local cs = ns.CharState and ns.CharState() return type(cs) == "table" and cs.ui end)
+	if ok and type(u) == "table" and type(u.optionsTabs) == "table" then return u.optionsTabs[key] end
+end
+
+-- -> la página y la pestaña a la vista (para el banco y quien lo necesite).
+function O.PestanaActual() return current and current.key, currentTab and currentTab.name end
+
 -- Show page `key` (and tab name), or the search results when searching.
 function O.Select(key, tabName)
 	if not win then return end
@@ -2854,10 +2952,22 @@ function O.Select(key, tabName)
 		query = ""
 	end
 	local list = shownTabs(p)
+	if not tabName then tabName = O.PestanaRecordada(p.key) end
 	local t
 	for _, tt in ipairs(list) do if tt.name == tabName then t = tt end end
 	t = t or list[1]
 	currentTab = t
+	-- Alfa 1.4.3 (UX-A1/A2): la pestaña de cada página y la última página vista
+	-- se recuerdan por personaje (también tras /reload): volver a Ajustes > Comodidades
+	-- abre en «Viajes» si ahí te quedaste.
+	O.ultimaPestana = O.ultimaPestana or {}
+	O.ultimaPestana[p.key] = t.name
+	local okU, u = pcall(function() local cs = ns.CharState and ns.CharState() if type(cs) ~= "table" then return nil end cs.ui = type(cs.ui) == "table" and cs.ui or {} return cs.ui end)
+	if okU and type(u) == "table" then
+		u.optionsPage = p.key
+		u.optionsTabs = type(u.optionsTabs) == "table" and u.optionsTabs or {}
+		u.optionsTabs[p.key] = t.name ~= "" and t.name or nil
+	end
 	p.views = p.views or {}
 	local view = p.views[t.name]
 	if not view then
@@ -3077,6 +3187,11 @@ function UI.ShowOptions(section)
 	end
 	win:Show()
 	-- 1.3.2: sin página pedida, la última que viste en esta sesión.
+	-- 1.4.3 (UX-A2): tras /reload, la que viste la última vez con este personaje.
+	if not section and not O.ultimaVista then
+		local ok, u = pcall(function() local cs = ns.CharState and ns.CharState() return type(cs) == "table" and cs.ui end)
+		if ok and type(u) == "table" and type(u.optionsPage) == "string" then O.ultimaVista = u.optionsPage end
+	end
 	local last = not section and O.ultimaVista and pageByKey(O.ultimaVista)
 	if last and not listed(last) then last = nil end
 	O.Select(section or (last and last.key) or defaultPage().key)

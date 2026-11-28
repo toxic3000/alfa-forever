@@ -355,6 +355,9 @@ local function llenar()
 				alClic = function() decir(h.texto, a and not a.seguro and { fn = a.fn } or nil) end }
 		end
 	end
+	-- 1.4.3 (UX-A10): «Ver todo» para lo que dijo (antes solo con «historial»).
+	local hayMas = not ui.todoDijo and Ce and Ce.historial and #Ce.historial > 3
+	ui.secDijo:Set(L["Lo último que te dije"], { enlace = hayMas and { texto = L["Ver todo"], alClic = function() ui.todoDijo = true llenar() end } or nil })
 	K.Mostrar(ui.secDijo, #dijo > 0)
 	K.Mostrar(ui.rejDijo, #dijo > 0)
 	ui.rejDijo:Llenar(dijo)
@@ -404,6 +407,11 @@ local function llenar()
 			end
 		end
 	end
+	-- 1.4.3 (UX-A10): desde el «?» de una página salen solo las suyas: «Ver todas»
+	-- trae las demás sin tener que escribir nada.
+	ui.secPreg:Set(L["Preguntas"], { enlace = tema and { texto = L["Ver todas"], alClic = function() ui.tema = nil llenar() end } or nil })
+	-- 1.4.3 (UX-A3): Enter en el buscador contesta la primera pregunta (o abre la primera página).
+	ui.primera = (filtro ~= "" and (qs[1] or nil)) or nil
 	K.Mostrar(ui.secPreg, #qs > 0)
 	K.Mostrar(ui.rejPreg, #qs > 0)
 	ui.rejPreg:Llenar(qs)
@@ -421,6 +429,7 @@ local function llenar()
 				end }
 		end
 	end
+	if filtro ~= "" and not ui.primera then ui.primera = mods[1] end
 	K.Mostrar(ui.secMods, #mods > 0)
 	K.Mostrar(ui.rejMods, #mods > 0)
 	ui.rejMods:Llenar(mods)
@@ -445,6 +454,9 @@ local function llenar()
 	if v and v.alAcomodar then v.alAcomodar() end
 end
 
+-- (1.4.3, UX-A3: para el banco) el buscador de la ventana.
+function Gi.Buscador() return ui.buscador end
+
 local function acomodar()
 	if not (v and v:IsShown() and ui.pila) then return end
 	local ancho = v:AnchoCuerpo() -- (1.4.0, 120: ya sin los márgenes; antes quedaba una franja vacía a la derecha)
@@ -461,7 +473,8 @@ local function armar()
 	local p = K.Pila(v.Cuerpo, { espacio = ESP.base })
 	ui.pila = p
 	ui.globo = p:Agregar(globo(p))
-	ui.buscador = p:Agregar(K.Buscador(p, { ayuda = L["¿Qué buscas? Escribe una palabra"], alCambiar = function() ui.tema = nil llenar() end }), { espacio = ESP.l })
+	ui.buscador = p:Agregar(K.Buscador(p, { ayuda = L["¿Qué buscas? Escribe una palabra"], alCambiar = function() ui.tema = nil llenar() end,
+		alEnter = function() local x = ui.primera if x and x.alClic then K.Llamar(x.alClic) end end }), { espacio = ESP.l })
 	-- 1.2.6: lo último que dijo Lya, con sus botones.
 	ui.secDijo = p:Agregar(K.Seccion(p, L["Lo último que te dije"]), { espacio = ESP.l })
 	ui.rejDijo = p:Agregar(K.Rejilla(p, { min = 300, variante = "compacta" }), { espacio = ESP.s })
@@ -544,7 +557,11 @@ A.OnLogin(function() A.After(25, function() pcall(presentarNuevas) end) end)
 -- Entradas: /alfa ayuda, /alfa lya ayuda (Cerebro.lua), el menú de Lya
 -- (Lya.lua) y AlfaLya.Guia()
 ---------------------------------------------------------------------------
-A.RegisterCommand("ayuda", function() Gi.Abrir() end, L["Pregúntale a Lya: todo lo de Alfa explicado y a un clic"])
+-- 1.4.3 (UX-A8): «/alfa ayuda reparar» abre la ayuda ya buscando «reparar».
+A.RegisterCommand("ayuda", function(resto)
+	local q = type(resto) == "string" and resto:match("^%s*(.-)%s*$") or ""
+	if q ~= "" and AlfaLya and type(AlfaLya.Buscar) == "function" then AlfaLya.Buscar(q) else Gi.Abrir() end
+end, L["Pregúntale a Lya: todo lo de Alfa explicado y a un clic"])
 -- La tecla (Bindings.xml, 1.2.5), en la sección Alfa de las teclas del juego.
 BINDING_NAME_ALFA_LYA_GUIA = L["Pregúntale a Lya"]
 BINDING_NAME_ALFA_LYA_BOTON = L["Lo que te ofrece Lya (su botón)"]

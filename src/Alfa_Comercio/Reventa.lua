@@ -29,7 +29,7 @@ M.Reventa = Rv
 Rv.MARGEN = 0.50   -- lo que te deja, contra lo que cuesta
 Rv.MINIMO = 10000  -- cobre: 1 oro en total
 
-local function num(v) return N.LeerNumero and N.LeerNumero(v) or tonumber(N.Leer(v)) end
+local function num(v) return N.LeerNumero(v) end -- 1.4.3: nunca tonumber(N.Leer(v)): con un secreto daba tonumber(nil)
 local function llamar(fn, ...)
 	if type(fn) ~= "function" then return nil end
 	local ok, a, b, c, d, e, f, g, h = pcall(fn, ...)

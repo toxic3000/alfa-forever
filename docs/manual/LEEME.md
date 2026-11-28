@@ -69,6 +69,24 @@ Cada capítulo es una lista de bloques (`"t"` dice el tipo):
 
 Si cambias la forma del español (un bloque nuevo, una imagen, un elemento más en una lista), haz el mismo cambio en los otros nueve idiomas: el generador avisa con `estructura ...` lo que no coincida. Las posiciones de las llamadas numeradas están en `MARCAS` (en pixeles de la captura original) y el texto de cada una en la `leyenda` del JSON.
 
+## El índice «Si quieres… ve a…» (1.4.3)
+
+Después del índice por capítulos va otro **por objetivo**: lo que el jugador quiere hacer («Entregar todas tus misiones de un jalón») y el capítulo que lo explica, con su número de página y, si hay, el comando. Está en `"objetivos"` de cada JSON:
+
+```json
+"objetivos": {
+  "titulo": "Si quieres… ve a…",
+  "lema": "Busca lo que quieres hacer y ve directo al capítulo que lo explica.",
+  "grupos": [
+    { "titulo": "Subir de nivel", "items": [
+      { "quiero": "Que Alfa te lleve misión por misión", "cap": "ruta", "como": "`/alfa llevame`" }
+    ] }
+  ]
+}
+```
+
+`cap` es el `id` de un capítulo (no se traduce: es de los campos fijos, como `img` o `icono`); el título y la página salen del capítulo mismo. `como` es opcional. Para agregar un objetivo nuevo (por ejemplo, lo de una versión), agrégalo en `esMX.json` y en el mismo lugar en los otros nueve; si un `cap` no existe, el generador lo avisa.
+
 ## La caja «Novedad»
 
 `NOVEDADES` en `tools/manual.py` dice de qué versión es cada caja (`{"mapa": "1.2.1"}`) y `"novedades"` de cada JSON trae su título y sus puntos. Mientras `tools/alfa.json` esté por debajo de esa versión, la caja dice «Lo que llega con la versión 1.2.1»; desde esa versión, «Lo nuevo desde la versión 1.2.1». Para quitarla, borra el bloque `{"t": "novedad", "ref": "mapa"}` de los JSON (o su entrada en `NOVEDADES`).

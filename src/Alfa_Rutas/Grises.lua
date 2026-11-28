@@ -161,6 +161,21 @@ end
 
 Gr.Refrescar = function() refrescar() end
 
+-- 1.4.3 (33): ¿se ofrece soltarla en el menú del registro? Gris para ti, aún
+-- no lista para entregar y (con el Codex) que no valga la pena. Sin el Codex
+-- también se ofrece: la confirmación lo dice y la cadena avisa (Cadenas.lua).
+function Gr.EsSoltable(qid)
+	qid = tonumber(qid)
+	if not qid or not encendido() or enCombate() then return false end
+	local Cp, Ch = CP(), M.Cadenas
+	if not (Cp and Ch and Ch.EsGris) then return false end
+	local ok, esGris = pcall(Ch.EsGris, qid)
+	if not (ok and esGris) then return false end
+	if Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid) then return false end
+	if codexListo() and M.GrisValiosa and M.GrisValiosa(qid) then return false end
+	return true
+end
+
 -- Cuántas hay, para la tarjeta de la página (0 con el ajuste apagado y,
 -- 1.3.1, sin el Codex: la página no lo carga).
 function Gr.Cuantas()

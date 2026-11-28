@@ -132,9 +132,14 @@ local function poner(plano)
 	return true
 end
 
+-- 1.4.3 (UX-A18): antes de usar un perfil, lo de ahora queda guardado como
+-- «Antes de usar un perfil» (igual que al importar): un clic y vuelves.
+Pf.ANTES = "Antes de usar un perfil"
 function Pf.Aplicar(nombre)
 	local p = guardados()[nombre]
 	if type(p) ~= "table" then return false end
+	local antes = L[Pf.ANTES]
+	if nombre ~= antes then guardados()[antes] = foto() end
 	return poner(p)
 end
 
@@ -201,7 +206,89 @@ function Pf.Leer(texto)
 	return true, n, plano, ignoradas
 end
 
+---------------------------------------------------------------------------
+-- 1.4.3 (29): los perfiles de La Jauría, con un código corto que se comparte
+-- por Discord («JAURIA-BANDA»). Son datos de Alfa (ruta = valor), nunca algo
+-- que se ejecute: cada código cambia solo esos ajustes (lo demás se queda) y
+-- deja 10 s «Deshacer» (N.ConDeshacer). Un ajuste que no existe en tu copia
+-- (un módulo apagado) o de otro tipo se salta.
+--   Pf.CODIGOS[codigo] = { nombre, texto, ajustes = { [ruta] = valor } }
+--   Pf.Codigo(texto) -> codigo | nil      Pf.UsarCodigo(codigo) -> ok, cuántos cambió
+---------------------------------------------------------------------------
+Pf.CODIGOS = {
+	BASICO = { nombre = "Solo lo básico", texto = "La flecha, tus misiones y tus bolsas; lo demás se calla.",
+		ajustes = function() return N.BASICO or {} end },
+	BANDA = { nombre = "Para la banda", texto = "Sin anuncios ni charla de más; la gráfica de daño, los jefes y «¡Sal de ahí!» a la vista.",
+		ajustes = { ["bienvenida.anuncios"] = false, ["anuncios.zona"] = false, ["anuncios.subzona"] = false, ["anuncios.descubrir"] = false,
+			["lya.avisos"] = false, ["lya.festejos"] = false, ["manada.saludo"] = false, ["manada.lobosCerca"] = false,
+			["combate.medidorModo"] = "auto", ["combate.jefes"] = true, ["combate.salDeAhi"] = true } },
+	CAZA = { nombre = "De caza", texto = "Para subir de nivel: Alfa acepta y entrega tus misiones, vende lo gris, repara y te dice lo que hay de paso.",
+		ajustes = { ["behavior.autoAccept"] = true, ["behavior.autoTurnin"] = true, ["behavior.whileHere"] = true,
+			["qol.sellJunk"] = true, ["qol.autoRepair"] = true, ["nav.arrow"] = true } },
+	SILENCIO = { nombre = "En silencio", texto = "Sin sonidos de Alfa ni anuncios grandes; los avisos siguen, callados.",
+		ajustes = { ["bienvenida.anuncios"] = false, ["anuncios.sonido"] = false, ["lya.sonido"] = false, ["inicio.sonido"] = false,
+			["bienvenida.aullido"] = false } },
+}
+Pf.PREFIJO = "JAURIA-"
+
+-- «jauria-banda», «JAURÍA BANDA», «banda» -> «BANDA» (si existe).
+function Pf.Codigo(texto)
+	if type(texto) ~= "string" then return nil end
+	local t = texto:match("^%s*(.-)%s*$") or ""
+	if #t > 40 or t:find("[".."\r\n]") then return nil end
+	-- (la Í y la Á, con o sin mayúscula: string.upper no las cambia)
+	t = t:upper():gsub("\195\141", "I"):gsub("\195\173", "I"):gsub("\195\129", "A"):gsub("\195\161", "A")
+	t = t:gsub("^JAURIA[%s%-_:]*", ""):gsub("[%s%-_]", "")
+	if Pf.CODIGOS[t] then return t end
+	return nil
+end
+
+function Pf.UsarCodigo(codigo)
+	local c = Pf.CODIGOS[codigo or ""]
+	if not c then return false, 0 end
+	local ajustes = type(c.ajustes) == "function" and c.ajustes() or c.ajustes
+	local _, n = N.ConDeshacer({ titulo = format(L["Perfil de La Jauría: %s"], L[c.nombre]), icono = "ic-manada", texto = L[c.texto] }, function()
+		for ruta, v in pairs(ajustes) do
+			local def = A.GetDefault and A.GetDefault(ruta)
+			if def ~= nil and type(def) == type(v) then A.Set(ruta, v) end
+		end
+	end)
+	return true, n or 0
+end
+
+function Pf.ListaCodigos()
+	local out = {}
+	for codigo in pairs(Pf.CODIGOS) do out[#out + 1] = codigo end
+	sort(out)
+	return out
+end
+
+if A.RegisterCommand then
+	A.RegisterCommand("perfil", function(resto)
+		local c = Pf.Codigo(resto)
+		if c then
+			N.FueraDeCombate("bienvenida.perfil", function()
+				local _, n = Pf.UsarCodigo(c)
+				if n == 0 then N.Imprimir(format(L["Ya tenías el perfil «%s»: nada que cambiar."], L[Pf.CODIGOS[c].nombre])) end
+			end)
+			return
+		end
+		N.Imprimir(L["Perfiles de La Jauría (escribe /alfa perfil y el código):"])
+		local cf = rawget(_G, "DEFAULT_CHAT_FRAME")
+		for _, codigo in ipairs(Pf.ListaCodigos()) do
+			local x = Pf.CODIGOS[codigo]
+			if cf and cf.AddMessage then cf:AddMessage(format("  |cff8be04e%s%s|r  %s: %s", Pf.PREFIJO, codigo, L[x.nombre], L[x.texto])) end
+		end
+	end, L["usa un perfil de La Jauría con su código corto (JAURIA-BANDA, JAURIA-CAZA...)"])
+end
+
 function Pf.Importar(texto)
+	-- 1.4.3 (29): un código corto de La Jauría.
+	local codigo = Pf.Codigo(texto)
+	if codigo then
+		local ok, n = Pf.UsarCodigo(codigo)
+		return ok, n, 0, "codigo"
+	end
 	local ok, n, plano, ignoradas = Pf.Leer(texto)
 	if not ok then return false, n end
 	-- 1.3.1: si no quedó nada bueno, no se borra lo de ahora.
@@ -219,7 +306,7 @@ local v, caja
 
 local function armarVentana()
 	v = K.Ventana({ nombre = "AlfaPerfilImportar", titulo = L["Importar ajustes"], icono = "ic-ajustes", ancho = 560, alto = 420 })
-	v:SetTitulo(L["Importar ajustes"], L["Pega aquí el texto que copiaste con «Exportar»"], "ic-ajustes")
+	v:SetTitulo(L["Importar ajustes"], L["Pega el texto de «Exportar» o un código de La Jauría"], "ic-ajustes")
 	local marco = CreateFrame("Frame", nil, v.Cuerpo)
 	marco:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", v.margen, -v.margen)
 	marco:SetPoint("BOTTOMRIGHT", v.Cuerpo, "BOTTOMRIGHT", -v.margen, v.margen + K.ALTO.boton + K.ESP.m)
@@ -237,8 +324,11 @@ local function armarVentana()
 	caja:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	sf:SetScrollChild(caja)
 	local b = K.Boton(v.Cuerpo, L["Importar"], function()
-		local ok, n, ignoradas = Pf.Importar(caja:GetText() or "")
-		if ok then
+		local ok, n, ignoradas, como = Pf.Importar(caja:GetText() or "")
+		if ok and como == "codigo" then
+			v:Cerrar() -- (su aviso con «Deshacer» ya salió: N.ConDeshacer)
+			if n == 0 then K.Aviso({ titulo = L["Ajustes importados"], texto = L["Ya los tenías así: nada que cambiar."], icono = "ic-exito" }) end
+		elseif ok then
 			v:Cerrar()
 			-- 1.3.1: cuántas líneas no servían y se dejaron fuera.
 			local t = (tonumber(ignoradas) or 0) > 0 and format(L["Se pusieron %d ajustes. Las líneas que no eran válidas (%d) se dejaron fuera."], n, ignoradas)
@@ -273,7 +363,8 @@ end
 -- El nombre que se propone para un perfil nuevo: tu personaje y su clase.
 function Pf.NombreSugerido()
 	local n = UnitName and UnitName("player")
-	local _, clase = UnitClass and UnitClass("player")
+	local _, clase
+	if UnitClass then _, clase = UnitClass("player") end
 	n = type(n) == "string" and not (issecretvalue and issecretvalue(n)) and n or "Alfa"
 	local nombreClase = clase and (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[clase]) or nil
 	return nombreClase and format("%s (%s)", n, nombreClase) or n
@@ -442,4 +533,8 @@ local function rendimiento()
 	return total, info
 end
 Pf.Rendimiento = rendimiento
-A.RegisterCommand("rendimiento", function() rendimiento() end, L["cuánta memoria y procesador usa cada parte de Alfa"])
+-- 1.4.3 (14): y la ventana con el semáforo por módulo (Rendimiento.lua).
+A.RegisterCommand("rendimiento", function()
+	rendimiento()
+	if M.Rendimiento and M.Rendimiento.Abrir then M.Rendimiento.Abrir() end
+end, L["cuánta memoria y procesador usa cada parte de Alfa"])

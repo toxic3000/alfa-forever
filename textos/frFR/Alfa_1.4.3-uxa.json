@@ -1,0 +1,23 @@
+{
+ "No conozco «/alfa lya %s». Prueba: %s.": "Je ne connais pas « /alfa lya %s ». Essaie : %s.",
+ "Aquí estoy, a tu lado.": "Je suis là, à tes côtés.",
+ "Ninguna historia coincide": "Aucune histoire ne correspond",
+ "Prueba con otra palabra o mira todas las zonas.": "Essaie un autre mot ou regarde toutes les zones.",
+ "Ver mis logros": "Voir mes hauts faits",
+ "Ver mi temporada": "Voir ma saison",
+ "Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy).": "Tape /played dans le chat et il apparaît ici (ou active « Temps de jeu » sur la page Aujourd’hui).",
+ "La foto se toma al salir de combate.": "La photo se prend en sortant du combat.",
+ "Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios.": "Connecte-toi une fois avec chacun de tes personnages et ils apparaissent ici, avec leur or, leur niveau et leurs métiers.",
+ "Llévame a la posada": "Emmène-moi à l’auberge",
+ "El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP.": "Le temps s’affiche dès qu’Alfa connaît ton rythme : gagne un peu d’XP.",
+ "Antes de usar un perfil": "Avant d’utiliser un profil",
+ "Lo de antes quedó como el perfil «%s».": "Ce que tu avais est gardé dans le profil « %s ».",
+ "Perfil al día": "Profil mis à jour",
+ "Actualicé «%s» con lo que tienes ahora.": "J’ai mis à jour « %s » avec ce que tu as maintenant.",
+ "Aún no hay respaldos": "Pas encore de sauvegardes",
+ "El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora».": "La première se fait toute seule cette semaine, ou tout de suite avec « Sauvegarder maintenant ».",
+ "No pude respaldar": "Je n’ai pas pu sauvegarder",
+ "Inténtalo otra vez en un momento o después de /reload.": "Réessaie dans un instant ou après /reload.",
+ "Puedes verlo otra vez cuando quieras con /alfa recorrido.": "Tu peux le revoir quand tu veux avec /alfa recorrido.",
+ "Clic derecho: empezar desde este paso o restablecer la guía": "Clic droit : commencer à cette étape ou réinitialiser le guide"
+}

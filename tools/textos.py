@@ -4,6 +4,11 @@ Uso:
   .venv/Scripts/python -I tools/textos.py fuente     reune todos los textos en textos/fuente.json
   .venv/Scripts/python -I tools/textos.py estado     cuanto falta en cada idioma y que esta mal
   .venv/Scripts/python -I tools/textos.py generar    escribe src/Alfa_Nucleo/Idiomas/<loc>.lua
+  .venv/Scripts/python -I tools/textos.py colisiones [deDE]  (1.4.3) textos en español iguales que en
+                                                     dos archivos tienen traducciones distintas: casi
+                                                     siempre otra redacción, pero a veces dos sentidos
+                                                     («Espacio» la tecla y el lugar en las bolsas) que
+                                                     piden una clave con contexto (docs/IDIOMAS.md)
 
 Los textos se escriben en espanol (la clave) y cada modulo trae su ingles
 (M.EN en Textos.lua; los consejos de Mazmorras traen el par {es, en}).
@@ -141,6 +146,21 @@ def main() -> int:
             print(f"{loc}: {len(buenas)}/{len(fuente)} listas, {len(malas)} con problemas, {len(faltan)} faltan")
             for es, motivo in malas[:5]:
                 print(f"    - {motivo}: {es[:70]!r}")
+        return 0
+    if orden == "colisiones":
+        lenguas = [x for x in (sys.argv[2].split(",") if len(sys.argv) > 2 else IDIOMAS) if x]
+        total = 0
+        for loc in lenguas:
+            vals = {}
+            for f in sorted((TEXTOS / loc).glob("*.json")) if (TEXTOS / loc).is_dir() else []:
+                for es, tx in json.loads(f.read_text(encoding="utf-8")).items():
+                    if es in fuente:
+                        vals.setdefault(es, []).append((f.name, tx))
+            dif = {es: v for es, v in vals.items() if len({x[1] for x in v}) > 1}
+            total += len(dif)
+            print(f"{loc}: {len(dif)} textos con traducciones distintas en dos archivos (gana el último)")
+            for es, v in sorted(dif.items()):
+                print(f"    {es[:60]!r}: " + " | ".join(f"{a}: {t[:40]!r}" for a, t in v))
         return 0
     if orden == "generar":
         SALIDA.mkdir(exist_ok=True)

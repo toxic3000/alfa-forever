@@ -147,7 +147,8 @@ function Rc.Paso()
 	senalar(p.parte(ventana()))
 	local ultimo = paso == #PASOS
 	local siguiente = { texto = ultimo and L["Listo"] or L["Siguiente"], fn = function() Rc.Paso() end }
-	local saltar = { texto = L["Saltar"], fn = function() Rc.Terminar() end }
+	-- 1.4.3 (UX-A20): al saltarlo, cómo verlo otra vez.
+	local saltar = { texto = L["Saltar"], fn = function() Rc.Terminar() N.Imprimir(L["Puedes verlo otra vez cuando quieras con /alfa recorrido."]) end }
 	local titulo, cuerpo = texto(p.titulo), texto(p.texto)
 	local t = format("%s (%d/%d). %s", titulo, paso, #PASOS, cuerpo)
 	local Lya = rawget(_G, "AlfaLya")
@@ -163,7 +164,21 @@ function Rc.Paso()
 		alCerrar = function() if not avanzo and paso == miPaso then Rc.Terminar() end end })
 end
 
-function Rc.Empezar()
+-- 1.4.3 (UX-A20): la página que está a la vista en la ventana de Alfa.
+function Rc.PaginaActual()
+	local O = A.UI and A.UI.Options
+	local p = type(O) == "table" and O.page
+	return type(p) == "table" and p.key or nil
+end
+
+function Rc.Empezar(yaEnHoy)
+	-- 1.4.3 (UX-A20): el recorrido empieza en Hoy («Esta es Hoy»): desde otra
+	-- página (el botón «Ver» de Estilo y sonido) antes señalaba la equivocada.
+	-- (Solo con la ventana abierta en otra página; se cambia en el acto.)
+	local w0 = ventana()
+	if not yaEnHoy and w0 and w0:IsShown() and Rc.PaginaActual() ~= "inicio" and N.Abrir then
+		N.Abrir("inicio")
+	end
 	-- Si cierras la ventana a medias (en cualquier paso), el marco se va y el
 	-- recorrido se da por visto.
 	local w = ventana()
@@ -182,7 +197,7 @@ local function alAbrir()
 	if InCombatLockdown and InCombatLockdown() then return end
 	A.After(0.6, function()
 		local w = ventana()
-		if paso == 0 and w and w:IsShown() and not N.Datos(M.ID).recorrido then Rc.Empezar() end
+		if paso == 0 and w and w:IsShown() and not N.Datos(M.ID).recorrido then Rc.Empezar(true) end
 	end)
 end
 if A.On then A.On("SHOW_OPTIONS", alAbrir) end

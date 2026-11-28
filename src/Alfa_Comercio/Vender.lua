@@ -91,9 +91,9 @@ function Ve.Historial(id)
 	local lista = {}
 	if type(s) ~= "string" then return lista end
 	local suma, bajo, alto = 0, nil, nil
-	for d, p in s:gmatch("(%d+):(%d+)") do
-		d, p = tonumber(d), tonumber(p)
-		lista[#lista + 1] = { d, p }
+	for _, e in ipairs(M.LeerHistoria(s)) do
+		local p = e[2]
+		lista[#lista + 1] = e
 		suma = suma + p
 		if not bajo or p < bajo then bajo = p end
 		if not alto or p > alto then alto = p end
@@ -114,6 +114,8 @@ function Ve.Leer()
 	e.sugerido, e.fecha = sug, fecha
 	e.viejo = sug and M.Viejo(fecha) or false
 	e.historia, e.minimo, e.promedio, e.maximo = Ve.Historial(id)
+	-- 1.4.3 (plan 56): sube, baja o estable (tus lecturas de estos días).
+	if M.TextoTendencia then e.tendencia, e.tonoTendencia, e.fraccion = M.TextoTendencia(id) end
 	-- 1.4.2: el último precio que le pusiste (Subastas.lua).
 	if M.Subastas then e.ultimo, e.ultimoT = M.Subastas.UltimoPrecio(id) end
 	-- Un precio para comparar: el sugerido o, sin él, el promedio de los días.
@@ -145,6 +147,7 @@ local function crear()
 	panel.Titulo:SetPoint("LEFT", panel.Icono, "RIGHT", ESP.s, 0)
 	K.Escribir(panel.Titulo, L["Precio sugerido"])
 	panel.Valor = K.Texto(panel, "cifra", "texto")
+	panel.Tendencia = K.Texto(panel, "nota", "textoSuave") -- 1.4.3
 	panel.Detalle = K.Texto(panel, "nota", "textoSuave")
 	panel.Aviso = K.Texto(panel, "nota", "aviso")
 	panel.Ultima = K.Texto(panel, "nota", "textoSuave") -- 1.4.2
@@ -177,6 +180,8 @@ local function pintar(e)
 		y = y + K.Parrafo(fs, tw, lineas or 3) + ESP.s
 	end
 	poner(p.Valor, e.sugerido and M.Dinero(e.sugerido) or "—", 1)
+	poner(p.Tendencia, e.tendencia, 2)
+	if e.tendencia then K.ColorTexto(p.Tendencia, e.tonoTendencia or "textoSuave") end
 	local detalle
 	if e.sugerido then
 		detalle = format(L["El más bajo que viste, %s."], M.Hace(e.fecha))
@@ -232,7 +237,7 @@ end
 function Ve.Refrescar()
 	local e = Ve.Leer()
 	if not e then return ocultar() end
-	local clave = table.concat({ e.id, e.precio or 0, e.sugerido or 0, #(e.historia or {}), e.bajo and 1 or 0, M.version or 0, e.ultimo or 0 }, ":")
+	local clave = table.concat({ e.id, e.precio or 0, e.sugerido or 0, #(e.historia or {}), e.bajo and 1 or 0, M.version or 0, e.ultimo or 0, e.tendencia or "" }, ":")
 	if estado and estado.clave == clave and panel and panel:IsShown() then return end
 	-- 1.3.8: un objeto con candado (Alfa_Bolsas, Candado.lua) en la subasta: un aviso.
 	if not (estado and estado.id == e.id) and AlfaBolsas and AlfaBolsas.AvisarCandado then

@@ -348,4 +348,7 @@ M.EN = {
 
 M.N = AlfaNucleo
 M.A = M.N.A
+-- 1.4.3 (uxa): mejoras de experiencia
+M.EN["Borrar la búsqueda"] = "Clear the search"
+
 M.L = M.N.Textos(M.EN)

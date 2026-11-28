@@ -593,6 +593,8 @@ local function menuAgregar(dueno)
 	for _, o in ipairs(M.Oficios.Lista()) do
 		if o.conocido and o.guia.tipo == "crear" and (o.rank or 0) < 300 then
 			ops[#ops + 1] = { valor = "oficio:" .. o.linea, texto = format(L["Lo que falta para subir %s"], L[o.guia.nombre]), icono = "ic-oficios" }
+			-- 1.4.3 (plan 54): solo el tramo en el que vas; se rearma sola (ListaSola.lua).
+			ops[#ops + 1] = { valor = "sola:" .. o.linea, texto = format(L["%s: solo el siguiente tramo (se rearma sola)"], L[o.guia.nombre]), icono = "ic-lista" }
 		end
 	end
 	local recetas, vistos = {}, {}
@@ -615,6 +617,7 @@ local function menuAgregar(dueno)
 		local tipo, id = tostring(v):match("^(%a+):(%d+)$")
 		id = tonumber(id)
 		if tipo == "oficio" then M.Lista.AgregarOficio(id)
+		elseif tipo == "sola" then M.ListaSola.Armar(id)
 		elseif tipo == "receta" then M.Lista.Agregar(id, 1) end
 	end, 280)
 end
@@ -900,6 +903,44 @@ local function bloqueReponer(padre)
 	return b
 end
 
+-- 1.4.3 (plan 55): las recetas que buscas (RecetasBuscadas.lua)
+local function bloqueRecetasBuscadas(padre)
+	local b = K.Pila(padre, { espacio = ESP.m })
+	b.Seccion = b:Agregar(K.Seccion(b, L["Recetas que buscas"]))
+	b.Tarjeta = b:Agregar(K.Tarjeta(b, { variante = "estado" }))
+	b.Panel = b:Agregar(panelDeFilas(b), { espacio = ESP.s })
+	function b:Llenar()
+		local lista = M.RecetasBuscadas.Lista()
+		local d = { icono = "ic-oficios", lineas = 3 }
+		if #lista == 0 then
+			d.titulo, d.tono = L["No buscas ninguna receta"], "neutro"
+			d.texto = L["Anota la receta que quieres y te aviso cuando salga en la subasta o con un comerciante: /alfa comercio receta <enlace o nombre>."]
+			d.estado = { texto = L["Vacía"], tono = "neutro" }
+		else
+			d.titulo, d.tono = N.Plural(#lista, L["Buscas %d receta"], L["Buscas %d recetas"]), "acento"
+			d.texto = L["Te aviso cuando salgan en la subasta o con un comerciante. Clic en una fila: dejar de buscarla."]
+			d.estado = { texto = L["Buscando"], tono = "acento" }
+		end
+		self.Seccion:Set(L["Recetas que buscas"], { cuenta = #lista > 0 and #lista or nil })
+		self.Tarjeta:Set(d)
+		local filas = {}
+		for i, e in ipairs(lista) do
+			if i > MAX_MATERIALES then break end
+			local p = M.PrecioSubasta(e.id)
+			filas[i] = {
+				id = e.id, nombre = tostring(e.nombre),
+				detalle = p and format(L["La última vez en la subasta: %s"], M.Dinero(p)) or L["Aún no la veo en la subasta"],
+				chip = L["Buscando"], tono = "acento", valor = "",
+				alClic = function() M.RecetasBuscadas.Quitar(e.id) end,
+			}
+		end
+		self.Panel:Llenar(filas)
+		K.Mostrar(self.Panel, #filas > 0)
+		K.Mostrar(self, M.Ajuste("recetasAviso") ~= false)
+	end
+	return b
+end
+
 local function bloqueComo(padre)
 	local b = K.Pila(padre, { espacio = ESP.m })
 	b.Seccion = b:Agregar(K.Seccion(b, L["Cómo decide Alfa"]))
@@ -946,12 +987,31 @@ local function grupos(padre)
 	juego:Fila({ titulo = L["También lo que falta de tu lista de compras"], hija = true, activa = function() return M.Ajuste("reponer") ~= false end,
 		control = function(f) return K.Interruptor(f, { clave = ruta("reponerLista") }) end,
 		texto = L["Si ese comerciante vende un material que te falta de tu lista (el hilo, el fundente), también te lo ofrece."] })
+	-- 1.4.3 (plan 3): tope de oro por visita.
+	juego:Fila({ titulo = L["Gastar como mucho por visita"], hija = true, activa = function() return M.Ajuste("reponer") ~= false end,
+		texto = L["«Comprar» nunca pasa de esto en cada visita a un comerciante. En 0, sin tope."],
+		control = function(f)
+			local d = K.Deslizador(f, { min = 0, max = 100, paso = 1, clave = ruta("reponerTope"), formato = function(v)
+				local n = floor((v or 0) + 0.5)
+				return n == 0 and L["sin tope"] or N.Dinero(n * 10000)
+			end })
+			d.alfaAnchoFila = 220
+			return d
+		end })
+	-- 1.4.3 (plan 51, 55)
+	juego:Fila({ titulo = L["Vender los grises y reparar con un clic"], control = function(f) return K.Interruptor(f, { clave = ruta("grises") }) end,
+		texto = L["Si Alfa no lo hace solo al abrir (Calidad de vida > Mercaderes), un aviso con lo que hay y un botón: vende los grises, repara y te dice cuánto te quedó."] })
+	juego:Fila({ titulo = L["Avisar de las recetas que buscas"], control = function(f) return K.Interruptor(f, { clave = ruta("recetasAviso") }) end,
+		texto = L["Cuando una receta que anotaste sale en la subasta o con un comerciante. Anótala con /alfa comercio receta <enlace o nombre>."] })
 	juego:Fila({ titulo = L["Avisar si el comerciante vende barato"], control = function(f) return K.Interruptor(f, { clave = ruta("reventa") }) end,
 		texto = L["Si un comerciante vende algo que en la subasta vale mucho más (ya con la comisión), un aviso lo dice. La compra siempre es tuya."] })
 	juego:Fila({ titulo = L["Recordar tus subastas"], control = function(f) return K.Interruptor(f, { clave = ruta("subastas") }) end,
 		texto = L["Lo que tienes a la venta, lo vendido y cuándo vence, en esta página y en el cuadro de cada objeto. Se lee al abrir la casa de subastas."] })
 	juego:Fila({ titulo = L["Mandar a tu alt desde el buzón"], control = function(f) return K.Interruptor(f, { clave = ruta("buzonAlt") }) end,
 		texto = L["En la pestaña de enviar, un botón por cada lista: pone el nombre y adjunta lo de esa lista. El clic en «Enviar» es tuyo. Las listas: /alfa comercio alt."] })
+	juego:Fila({ titulo = L["Sugerir qué mandar a tus personajes"], hija = true, activa = function() return M.Ajuste("buzonAlt") ~= false end,
+		control = function(f) return K.Interruptor(f, { clave = ruta("buzonSugerir") }) end,
+		texto = L["Sin armar listas: a cada personaje tuyo, lo que usan sus recetas (si tus recetas no lo usan)."] })
 	juego:Fila({ titulo = L["Ayuda al subastar"], control = function(f) return K.Interruptor(f, { clave = ruta("vender") }) end,
 		texto = L["Al poner algo a la venta en la subasta: su precio sugerido, su historial de 14 días y un aviso si lo das muy barato."] })
 	juego:Fila({ titulo = L["Avisar si lo das más barato de"], hija = true, activa = function() return M.Ajuste("vender") ~= false end,
@@ -1027,6 +1087,7 @@ local function construir(view)
 	ui.precios = t:AgregarBloque(bloquePrecios(t.Extra))
 	ui.compras = t:AgregarBloque(bloqueCompras(t.Extra))
 	ui.reponer = t:AgregarBloque(bloqueReponer(t.Extra)) -- 1.4.2
+	ui.buscadas = t:AgregarBloque(bloqueRecetasBuscadas(t.Extra)) -- 1.4.3
 	ui.recetas = t:AgregarBloque(bloqueRecetas(t.Extra))
 	ui.oficios = t:AgregarBloque(bloqueOficios(t.Extra))
 	ui.subastas = t:AgregarBloque(bloqueSubastas(t.Extra)) -- 1.4.2
@@ -1042,6 +1103,7 @@ local function construir(view)
 		ui.precios:Llenar(tot)
 		ui.compras:Llenar()
 		ui.reponer:Llenar()
+		ui.buscadas:Llenar()
 		ui.recetas:Llenar()
 		ui.oficios:Llenar()
 		ui.subastas:Llenar()
@@ -1105,6 +1167,16 @@ local CONTROLES = {
 	{ kind = "toggle", key = ruta("reponerLista"), label = L["También lo que falta de tu lista de compras"], child = true,
 		help = L["Si ese comerciante vende un material que te falta de tu lista (el hilo, el fundente), también te lo ofrece."],
 		search = "shopping list, vendor, thread, flux, lista de compras" },
+	{ kind = "slider", key = ruta("reponerTope"), label = L["Gastar como mucho por visita"], min = 0, max = 100, step = 1, child = true,
+		format = function(v) local n = floor((v or 0) + 0.5) return n == 0 and L["sin tope"] or N.Dinero(n * 10000) end,
+		help = L["«Comprar» nunca pasa de esto en cada visita a un comerciante. En 0, sin tope."],
+		search = "restock limit, gold cap, spend limit, tope, gastar" },
+	{ kind = "toggle", key = ruta("grises"), label = L["Vender los grises y reparar con un clic"],
+		help = L["Si Alfa no lo hace solo al abrir (Calidad de vida > Mercaderes), un aviso con lo que hay y un botón: vende los grises, repara y te dice cuánto te quedó."],
+		search = "sell grey, sell junk, repair, vendor, vender grises, reparar, basura" },
+	{ kind = "toggle", key = ruta("recetasAviso"), label = L["Avisar de las recetas que buscas"],
+		help = L["Cuando una receta que anotaste sale en la subasta o con un comerciante. Anótala con /alfa comercio receta <enlace o nombre>."],
+		search = "recipe wanted, pattern, plans, recipe alert, receta buscada, patrón" },
 	{ kind = "toggle", key = ruta("reventa"), label = L["Avisar si el comerciante vende barato"],
 		help = L["Si un comerciante vende algo que en la subasta vale mucho más (ya con la comisión), un aviso lo dice. La compra siempre es tuya."],
 		search = "vendor flip, cheap vendor, limited recipe, reventa, barato" },
@@ -1114,6 +1186,9 @@ local CONTROLES = {
 	{ kind = "toggle", key = ruta("buzonAlt"), label = L["Mandar a tu alt desde el buzón"],
 		help = L["En la pestaña de enviar, un botón por cada lista: pone el nombre y adjunta lo de esa lista. El clic en «Enviar» es tuyo. Las listas: /alfa comercio alt."],
 		search = "mail alt, send to alt, mail lists, herbs to alchemist" },
+	{ kind = "toggle", key = ruta("buzonSugerir"), label = L["Sugerir qué mandar a tus personajes"], child = true,
+		help = L["Sin armar listas: a cada personaje tuyo, lo que usan sus recetas (si tus recetas no lo usan)."],
+		search = "mail alt, send materials, profession alt, mandar materiales" },
 	{ kind = "toggle", key = ruta("vender"), label = L["Ayuda al subastar"],
 		help = L["Al poner algo a la venta en la subasta: su precio sugerido, su historial de 14 días y un aviso si lo das muy barato."],
 		search = "auction sell, suggested price, price history, undercut" },
@@ -1167,6 +1242,10 @@ N.Modulo({
 		recompra = true, -- 1.4.0 (diario): lo valioso que vendiste sin querer (Recompra.lua)
 		pila = true, -- 1.4.0 (diario): Alt+clic en el comerciante compra una pila (Pila.lua)
 		reponer = true, reponerLista = true, -- 1.4.2: «Siempre a la mano» (Reponer.lua)
+		reponerTope = 10, -- 1.4.3: oro como mucho por visita (0 = sin tope)
+		grises = true, -- 1.4.3: vender los grises y reparar con un clic (Grises.lua)
+		recetasAviso = true, -- 1.4.3: las recetas que buscas (RecetasBuscadas.lua)
+		buzonSugerir = true, -- 1.4.3: qué mandar a tus personajes (Envios.lua)
 		reventa = true, -- 1.4.2: lo que el comerciante vende barato (Reventa.lua)
 		subastas = true, -- 1.4.2: tus subastas (Subastas.lua)
 	},
@@ -1201,6 +1280,29 @@ local function comando(resto)
 		M.Reponer.Comando(arg)
 		return
 	end
+	-- 1.4.3: vender los grises y reparar (Grises.lua), recetas que buscas
+	-- (RecetasBuscadas.lua) y la lista de un oficio que se arma sola (ListaSola.lua).
+	if verbo == "grises" or verbo == "junk" then
+		M.Grises.Hacer()
+		return
+	end
+	if verbo == "receta" or verbo == "recipe" then
+		M.RecetasBuscadas.Comando(arg)
+		return
+	end
+	if verbo == "tramo" or verbo == "step" then
+		local q = (arg or ""):lower()
+		for _, o in ipairs(M.Oficios.Lista()) do
+			local n = tostring(L[o.guia.nombre] or ""):lower()
+			if q ~= "" and n:find(q, 1, true) == 1 then
+				local ok, hasta = M.ListaSola.Armar(o.linea)
+				if ok then N.Imprimir(format(L["Tu lista de %s va hasta %d y se rearma sola al terminar cada tramo."], L[o.guia.nombre], hasta)) end
+				return
+			end
+		end
+		N.Imprimir(L["Uso: /alfa comercio tramo <oficio>"])
+		return
+	end
 	-- 1.4.0: tu semana en la subasta (Semana.lua).
 	if verbo == "semana" or verbo == "week" then
 		M.ImprimirSemana()
@@ -1226,7 +1328,7 @@ local function comando(resto)
 	end
 	N.Abrir(M.ID)
 end
-A.RegisterCommand(M.ID, comando, L["¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt)"])
+A.RegisterCommand(M.ID, comando, L["¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo)"])
 
 -- 1.2.9: Lya sabe contar lo nuevo de Comercio (Pregúntale a Lya).
 A.OnLogin(function()

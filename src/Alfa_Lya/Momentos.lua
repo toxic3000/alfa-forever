@@ -212,6 +212,7 @@ function Mo.DarSalchicha(token)
 	local d = datos()
 	local n = Mo.Salchichas() + 1
 	d.salchichas = n
+	if M.Animo then M.Animo.Alegrar("salchicha") end -- 1.4.3 (76)
 	if M.Avisar then M.Avisar() end
 	local c = { pedido = true, salto = true, segundos = 9 }
 	if n == 1 then

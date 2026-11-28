@@ -229,7 +229,9 @@ local function construir()
 			end
 			Bu.Ir(d)
 		end,
-		vacio = { lobo = "vacio", titulo = L["Ningún lugar con ese nombre"], texto = L["Prueba con otra palabra o con parte del nombre."] },
+		vacio = { lobo = "vacio", titulo = L["Ningún lugar con ese nombre"], texto = L["Prueba con otra palabra o con parte del nombre."],
+			-- 1.4.3 (UX-B7): un clic y vuelve la lista entera.
+			accion = { texto = L["Borrar la búsqueda"], icono = "ic-cerrar", alClic = function() F.Buscador:SetTexto("") end } },
 	})
 	F:HookScript("OnShow", Bu.Refrescar)
 	if Capas.AlCambiar then Capas.AlCambiar(Bu.Refrescar) end

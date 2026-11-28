@@ -20,6 +20,18 @@
 --   Tb.Poner(tipo, texto) -> ok, por qué ; Tb.Quitar()
 --   Tb.Mio() -> anuncio | nil ; Tb.Lista() -> { anuncio } (el tuyo primero)
 --   Tb.TIPOS, Tb.NombreTipo(tipo)
+--
+-- 1.4.3 (62): buscar grupo dentro de La Jauría con papel y nivel. Un anuncio
+-- de mazmorra dice a quién busca (tanque, sanador, daño o cualquiera) y para
+-- qué niveles (el tuyo ±RANGO). Viajan al final del mensaje (un Alfa viejo no
+-- los lee y lo ve como antes):
+--   1b|<tipo>|<nivel>|<edad>|<texto>|<busca: t s d, o vacío>|<min-max>
+--   1b|s|<papel>|<nivel>      «me apunto», con tu papel y tu nivel
+-- La tarjeta «busca grupo» solo te sale si tu nivel cabe y puedes hacer lo que
+-- busca (por tu clase, o lo que elegiste en manada.papel); en la página se ve
+-- todo igual. Quien se apunta llega con «sanador, nivel 24».
+--   Tb.Poner(tipo, texto, { busca = "ts" }) ; Tb.MiPapel() -> "tsd" ; Tb.TeSirve(x) -> bool
+--   Tb.NombrePapel(p) ; Tb.TextoBusca(busca)
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -38,6 +50,55 @@ local CADA = 120      -- segundos entre dos anuncios tuyos (1.3.8: dos minutos, 
 local CADA_TARJETA = 120 -- (1.3.8) de la misma persona, una tarjeta cada tanto
 local CADA_OIDO = 5   -- de la misma persona, uno cada tanto
 local TOPE = 40       -- anuncios de otros a la vez
+Tb.RANGO = 4          -- (1.4.3) niveles arriba y abajo del tuyo en un anuncio de mazmorra
+
+A.RegisterDefaults(ID, { papel = "" }) -- (1.4.3) "" = según tu clase; "t", "s" o "d"
+
+-- Lo que puede hacer cada clase (el papel que eliges manda).
+local PAPELES_CLASE = {
+	WARRIOR = "td", PALADIN = "tsd", DRUID = "tsd", PRIEST = "sd", SHAMAN = "sd",
+	ROGUE = "d", MAGE = "d", WARLOCK = "d", HUNTER = "d",
+}
+local NOMBRE_PAPEL = { t = "tanque", s = "sanador", d = "daño" }
+function Tb.NombrePapel(p) return NOMBRE_PAPEL[p] and L[NOMBRE_PAPEL[p]] or nil end
+
+function Tb.MiPapel()
+	local p = N.Get(ID, "papel")
+	if type(p) == "string" and NOMBRE_PAPEL[p] then return p end
+	local _, clase = nil, nil
+	if UnitClass then _, clase = UnitClass("player") end
+	clase = U.Leer(clase)
+	return type(clase) == "string" and PAPELES_CLASE[clase] or "tsd"
+end
+
+local function papeles(s)
+	if type(s) ~= "string" then return "" end
+	local out = ""
+	for _, p in ipairs({ "t", "s", "d" }) do if s:find(p, 1, true) then out = out .. p end end
+	return out
+end
+Tb.Papeles = papeles
+
+-- "Busca: tanque o sanador" | nil
+function Tb.TextoBusca(busca)
+	busca = papeles(busca)
+	if busca == "" or busca == "tsd" then return nil end
+	local nombres = {}
+	for i = 1, #busca do nombres[#nombres + 1] = Tb.NombrePapel(busca:sub(i, i)) end
+	return format(L["Busca: %s"], table.concat(nombres, L[" o "]))
+end
+
+-- ¿Este anuncio es para ti? (tu nivel cabe y puedes hacer lo que busca)
+function Tb.TeSirve(x)
+	if type(x) ~= "table" then return false end
+	local yo = UnitLevel and U.Numero(UnitLevel("player")) or 0
+	if x.min and x.max and yo and yo > 0 and (yo < x.min or yo > x.max) then return false end
+	local busca = papeles(x.busca)
+	if busca == "" then return true end
+	local mio = Tb.MiPapel()
+	for i = 1, #mio do if busca:find(mio:sub(i, i), 1, true) then return true end end
+	return false
+end
 
 Tb.TIPOS = { "m", "q", "f" }
 local NOMBRES = { m = "Mazmorra", q = "Misión", f = "Farmear" }
@@ -91,13 +152,17 @@ local function enviarMio()
 	local m = Tb.Mio()
 	if not m then return false end
 	local edad = math.max(0, floor(U.Reloj() - m.desde))
-	local ok = M.Red.EnviarHermandad("b", format("%sb|%s|%d|%d|%s", V, m.tipo, m.nivel or 0, edad, m.texto))
+	local extra = ""
+	if m.busca or m.min then
+		extra = format("|%s|%s", papeles(m.busca), (m.min and m.max) and format("%d-%d", m.min, m.max) or "")
+	end
+	local ok = M.Red.EnviarHermandad("b", format("%sb|%s|%d|%d|%s%s", V, m.tipo, m.nivel or 0, edad, m.texto, extra))
 	if ok then ultimoEnvio = U.Ahora() end
 	return ok
 end
 
 local ultimoPuesto = -math.huge
-function Tb.Poner(tipo, texto)
+function Tb.Poner(tipo, texto, opts)
 	if not activo() then return false, "apagado" end
 	if not NOMBRES[tipo] then tipo = "m" end
 	texto = limpiar(texto)
@@ -106,7 +171,15 @@ function Tb.Poner(tipo, texto)
 	local ahora = U.Ahora()
 	if ahora - ultimoPuesto < CADA then return false, "espera" end
 	local antes = datos().tablon
-	datos().tablon = { tipo = tipo, texto = texto, nivel = miNivel(), desde = U.Reloj() }
+	local nuevo = { tipo = tipo, texto = texto, nivel = miNivel(), desde = U.Reloj() }
+	-- 1.4.3 (62): una mazmorra dice a quién busca y para qué niveles.
+	if tipo == "m" then
+		local busca = papeles(type(opts) == "table" and opts.busca or "")
+		if busca ~= "" and busca ~= "tsd" then nuevo.busca = busca end
+		local n = nuevo.nivel or 0
+		if n > 0 then nuevo.min, nuevo.max = math.max(1, n - Tb.RANGO), n + Tb.RANGO end
+	end
+	datos().tablon = nuevo
 	if not enviarMio() then
 		datos().tablon = antes
 		return false, "red"
@@ -116,8 +189,8 @@ function Tb.Poner(tipo, texto)
 	return true
 end
 
-function Tb.PonerYDecir(tipo, texto)
-	local ok, por = Tb.Poner(tipo, texto)
+function Tb.PonerYDecir(tipo, texto, opts)
+	local ok, por = Tb.Poner(tipo, texto, opts)
 	if ok then
 		U.Decir(L["Tu anuncio ya está en el tablón de la manada. Se quita solo en una hora."])
 	elseif Tb.MOTIVOS[por] then
@@ -147,7 +220,7 @@ function Tb.Lista()
 	local m = Tb.Mio()
 	if m then
 		out[1] = { mio = true, nombre = L["Tú"], tipo = m.tipo, nivel = m.nivel, texto = m.texto,
-			edad = U.Reloj() - m.desde }
+			edad = U.Reloj() - m.desde, busca = m.busca, min = m.min, max = m.max }
 	end
 	local ahora = U.Ahora()
 	local otros = {}
@@ -170,7 +243,10 @@ end
 -- "Mazmorra · nivel 24 · hace 5 min"
 function Tb.Dato(x)
 	local partes = { Tb.NombreTipo(x.tipo) }
-	if (x.nivel or 0) > 0 then partes[#partes + 1] = format(L["nivel %d"], x.nivel) end
+	if x.min and x.max then partes[#partes + 1] = format(L["niveles %d-%d"], x.min, x.max)
+	elseif (x.nivel or 0) > 0 then partes[#partes + 1] = format(L["nivel %d"], x.nivel) end
+	local busca = Tb.TextoBusca(x.busca)
+	if busca then partes[#partes + 1] = busca end
 	local hace = U.Hace(x.edad or 0)
 	if hace then partes[#partes + 1] = hace end
 	return table.concat(partes, "  \194\183  ")
@@ -200,7 +276,11 @@ local apuntados = {} -- clave -> m.desde del anuncio al que se apuntó
 
 function Tb.MeApunto(x)
 	if not (x and x.destino) then return false end
-	local ok = M.Red.EnviarLibre("bs:" .. tostring(x.clave), V .. "b|s", x.destino)
+	-- 1.4.3 (62): con tu papel (el que busca, si puedes) y tu nivel.
+	local mio, busca = Tb.MiPapel(), papeles(x.busca)
+	local papel = mio:sub(1, 1)
+	for i = 1, #mio do if busca:find(mio:sub(i, i), 1, true) then papel = mio:sub(i, i) break end end
+	local ok = M.Red.EnviarLibre("bs:" .. tostring(x.clave), format("%sb|s|%s|%d", V, papel, miNivel() or 0), x.destino)
 	if ok then U.Decir(format(L["Le avisé a %s que te apuntas."], x.nombre or "?")) end
 	return ok
 end
@@ -208,13 +288,15 @@ end
 -- Un anuncio nuevo de un lobo: la tarjeta (manada.tablonAviso), una cada CADA_TARJETA por persona.
 local function tarjeta(x)
 	if N.Get(ID, "tablonAviso") == false then return false end
+	if not Tb.TeSirve(x) then return false end -- 1.4.3 (62): no es para tu nivel o tu papel
 	local ahora = U.Ahora()
 	if tarjetas[x.clave] and ahora - tarjetas[x.clave] < CADA_TARJETA then return false end
 	U.Podar(tarjetas, CADA_TARJETA, ahora)
 	tarjetas[x.clave] = ahora
 	aviso({ icono = "ic-manada", tono = "acento", duracion = 20, clave = "tablon:" .. x.clave, prioridad = 3,
 		titulo = format(L["%s busca grupo: %s"], x.nombre or "?", Tb.NombreTipo(x.tipo)),
-		texto = x.nivel and format(L["«%s» · nivel %d"], x.texto, x.nivel) or format(L["«%s»"], x.texto),
+		texto = (x.nivel and format(L["«%s» · nivel %d"], x.texto, x.nivel) or format(L["«%s»"], x.texto))
+			.. (Tb.TextoBusca(x.busca) and (" \194\183 " .. Tb.TextoBusca(x.busca)) or ""),
 		accion = { texto = L["Me apunto"], alClic = function() Tb.MeApunto(x) end },
 		acciones = { { texto = L["Susurrar"], alClic = function() Tb.Susurrar(x) end } } })
 	return true
@@ -222,7 +304,18 @@ end
 Tb.Tarjeta = tarjeta
 
 -- Alguien se apuntó a tu anuncio: «Invitar» (tu clic). Una vez por persona y anuncio.
-local function seApunta(clave, remitente)
+-- 1.4.3 (62): "Ana se apunta (sanador, nivel 24)"
+local function tituloApunta(nombre, papel, nivel)
+	local p = {}
+	if Tb.NombrePapel(papel) then p[#p + 1] = Tb.NombrePapel(papel) end
+	if nivel then p[#p + 1] = format(L["nivel %d"], nivel) end
+	local t = format(L["%s se apunta"], nombre or "?")
+	if #p > 0 then t = t .. " (" .. table.concat(p, ", ") .. ")" end
+	return t
+end
+Tb.TituloApunta = tituloApunta
+
+local function seApunta(clave, remitente, papel, nivel)
 	local m = Tb.Mio()
 	if not m or apuntados[clave] == m.desde then return false end
 	-- (1.3.8 revisión) Tu anuncio es para tu hermandad: un «me apunto» de
@@ -236,7 +329,7 @@ local function seApunta(clave, remitente)
 	apuntados[clave] = m.desde
 	local nombre = U.Mostrar(remitente)
 	aviso({ icono = "ic-manada", tono = "exito", duracion = 25, clave = "apunta:" .. clave, prioridad = 2,
-		titulo = format(L["%s se apunta"], nombre or "?"), texto = format(L["A tu anuncio: «%s»."], m.texto),
+		titulo = tituloApunta(nombre, papel, nivel), texto = format(L["A tu anuncio: «%s»."], m.texto),
 		accion = { texto = L["Invitar"], alClic = function() U.Invitar(remitente) end },
 		acciones = { { texto = L["Susurrar"], alClic = function() U.Susurrar(remitente, "") end } } })
 	return true
@@ -247,7 +340,10 @@ local repetirPedido = false
 M.Red.Oyentes.b = function(clave, remitente, _, f, canal)
 	-- 1.3.8: «me apunto», por susurro, a quien puso el anuncio.
 	if canal == "WHISPER" then
-		if f[1] == "s" and activo() then seApunta(clave, remitente) end
+		if f[1] == "s" and activo() then
+			local papel = NOMBRE_PAPEL[f[2] or ""] and f[2] or nil
+			seApunta(clave, remitente, papel, numero(f[3], 200))
+		end
 		return
 	end
 	if canal ~= "GUILD" or not activo() then return end
@@ -279,8 +375,14 @@ M.Red.Oyentes.b = function(clave, remitente, _, f, canal)
 		for _ in pairs(suyos) do n = n + 1 end
 		if n >= TOPE then return end
 	end
+	-- 1.4.3 (62): a quién busca y para qué niveles (de un Alfa viejo, nada).
+	local busca = papeles(f[5])
+	local mn, mx = (f[6] or ""):match("^(%d+)%-(%d+)$")
+	mn, mx = numero(mn, 200), numero(mx, 200)
+	if not (mn and mx and mn <= mx) then mn, mx = nil, nil end
 	suyos[clave] = { clave = clave, nombre = U.Mostrar(remitente), destino = remitente, tipo = tipo,
-		nivel = nivel > 0 and nivel or nil, texto = texto, at = ahora - edad }
+		nivel = nivel > 0 and nivel or nil, texto = texto, at = ahora - edad,
+		busca = busca ~= "" and busca or nil, min = mn, max = mx }
 	-- 1.3.8: un anuncio nuevo (no el mismo que se repite) trae su tarjeta.
 	if (not antes or antes.texto ~= texto) and edad < REPITE then tarjeta(suyos[clave]) end
 	cambio()

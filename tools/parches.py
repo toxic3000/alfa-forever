@@ -568,6 +568,27 @@ REQUISITOS = [
 ]
 PARCHES += REQUISITOS
 
+# 1.4.3 (taint.log de Toxic, 24/11): la velocidad de carrera llega secreta en
+# combate y mazmorras; sumarle algo contaminaba el plan del viaje. Secreta =
+# la velocidad de fábrica.
+PARCHES += [
+    # 1.4.3: el botón «Reponer» no nace dentro de la ventana del comerciante
+    # (crear marcos en una ventana abierta del juego la contamina): cuelga de
+    # UIParent y solo se ancla a ella, como la barra de la subasta.
+    ("Alfa/QoL/Restock.lua",
+     '\tlocal parent = MerchantFrame or UIParent\n',
+     lambda cfg: '\tlocal anchor = MerchantFrame or UIParent -- Alfa 1.4.3\n\tlocal parent = UIParent\n'),
+    ("Alfa/QoL/Restock.lua",
+     '\tbutton:SetPoint("TOPRIGHT", parent, "BOTTOMRIGHT", 0, -4)',
+     lambda cfg: '\tbutton:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4)'),
+    ("Alfa/Nav/Travel.lua",
+     '\t\t\tif type(run) ~= "number" then return nil end\n\t\t\treturn run + 0',
+     lambda cfg: '\t\t\tif type(run) ~= "number" or (issecretvalue and issecretvalue(run)) then return nil end\n\t\t\treturn run + 0'),
+    ("Alfa/Nav/Travel.lua",
+     '\tif not ok or type(s) ~= "number" or s < MIN_SPEED then return RUN_SPEED end',
+     lambda cfg: '\tif not ok or type(s) ~= "number" or (issecretvalue and issecretvalue(s)) or s < MIN_SPEED then return RUN_SPEED end'),
+]
+
 # Seguir a alguien de La Jauria sin soltarse (1.2.6): un viaje "follow" no
 # termina al llegar; si la persona se mueve, la flecha vuelve a llevarte.
 PARCHES += [
@@ -1712,6 +1733,120 @@ PARCHES += [
            "\treturn Own.planning == true\n"
            "end\n\n"
            "function Own.withFeeders(id, again)\n")),
+]
+
+# 1.4.3 (optimización): Engine.GetStepView arma la vista de un paso desde cero
+# en cada llamada (todas sus metas, ~0,2 ms y ~5 KB de basura en el banco), y
+# la ventana de guía, el rastreador, la flecha, los botones, las bolsas y Rutas
+# la piden una y otra vez en el mismo cuadro: al entrar, 58 vistas para 6
+# pasos distintos. Ahora la vista se guarda mientras nada pudo cambiarla: el
+# mismo cuadro (GetTime), la misma guía, la misma evaluación (generation) y la
+# misma «época». La época sube con cada evento del juego que reparte el motor
+# (antes de sus manejadores: el motor se registra primero, así que llega antes
+# que los marcos de los módulos), con cada mensaje ns.Fire, con el vigía de
+# llegada del motor y antes y después de cada función de Engine que puede
+# cambiar algo (todas menos las que solo leen: Get*, Is*, Step* y la lista
+# LEEN). Lo que cambia la guía pasa por ahí o pide una evaluación (generation
+# nueva y sus mensajes): en el peor caso, una vista de hace un instante dura
+# hasta el fin de ese cuadro. No sube con cada tarea de N.Cada ni con cada
+# OnUpdate (solo leen; con eso casi no se compartía nada: 10 de 58 al entrar).
+# La vista es de solo lectura (como la de N.VistaPaso desde la 1.3.9).
+#   Engine.GetMemoVistas() -> aciertos, armadas   (para el banco)
+#   Engine.MemoVistas(false|true)                 apaga/prende la memoria (pruebas)
+#   ns.epocaVista                                 el contador de la época
+PARCHES += [
+    ("Alfa/Core/Init.lua",
+     "local function call(fn, ...)\n\tlocal ok, err = pcall(fn, ...)\n\tif not ok then\n",
+     _fijo("-- Alfa (1.4.3): la época de las vistas de pasos (Engine.GetStepView): sube\n"
+           "-- con cada evento del juego que reparte el motor y cada mensaje (tools/parches.py).\n"
+           "ns.epocaVista = 0\n"
+           "local function call(fn, ...)\n"
+           "\tlocal ok, err = pcall(fn, ...)\n"
+           "\tif not ok then\n")),
+    ("Alfa/Core/Init.lua",
+     "function ns.Fire(msg, ...)\n\tif cerrada(msg) then return end\n",
+     _fijo("function ns.Fire(msg, ...)\n"
+           "\tif cerrada(msg) then return end\n"
+           "\tns.epocaVista = ns.epocaVista + 1 -- Alfa 1.4.3: un mensaje, otra época\n")),
+    ("Alfa/Core/Init.lua",
+     'eventFrame:SetScript("OnEvent", function(_, event, ...)\n\tlocal list = gameHandlers[event]\n\tif not list then return end\n',
+     _fijo('eventFrame:SetScript("OnEvent", function(_, event, ...)\n'
+           "\tlocal list = gameHandlers[event]\n"
+           "\tif not list then return end\n"
+           "\tns.epocaVista = ns.epocaVista + 1 -- Alfa 1.4.3: un evento del juego, otra época\n")),
+    # El vigía de llegada del motor cambia la meta elegida (Spots, el más cercano)
+    # sin pasar por un mensaje: su propia época.
+    ("Alfa/Core/Engine.lua",
+     "ticker = ns.NewTicker(ARRIVAL_POLL, checkArrival)",
+     _fijo("ticker = ns.NewTicker(ARRIVAL_POLL, function()\n"
+           "\t\t\tns.epocaVista = ns.epocaVista + 1 -- Alfa 1.4.3\n"
+           "\t\t\tcheckArrival()\n"
+           "\t\t\tns.epocaVista = ns.epocaVista + 1\n"
+           "\t\tend)")),
+    ("Alfa/Core/Engine.lua",
+     'function Engine.GetStepView(i)\n\tif not guide or type(i) ~= "number" then return nil end\n\tlocal step = guide.steps[i]\n',
+     _fijo("-- Alfa (1.4.3, optimización): la misma vista para quien la pida en el mismo\n"
+           "-- cuadro, con la misma guía, evaluación y época (tools/parches.py). De solo lectura.\n"
+           "Own.memoVistas = { aciertos = 0, armadas = 0, on = true }\n"
+           "function Engine.GetStepView(i)\n"
+           '\tif not guide or type(i) ~= "number" then return nil end\n'
+           "\tlocal memo = Own.memoVistas\n"
+           "\tif not memo.on then return Own.freshStepView(i) end\n"
+           "\tlocal now, m = GetTime(), memo.actual\n"
+           "\tif not (m and m.guide == guide and m.gen == generation and m.t == now and m.epoca == ns.epocaVista) then\n"
+           "\t\tm = { guide = guide, gen = generation, t = now, epoca = ns.epocaVista }\n"
+           "\t\tmemo.actual = m\n"
+           "\tend\n"
+           "\tlocal v = m[i]\n"
+           "\tif v ~= nil then\n"
+           "\t\tmemo.aciertos = memo.aciertos + 1\n"
+           "\t\treturn v or nil\n"
+           "\tend\n"
+           "\tv = Own.freshStepView(i)\n"
+           "\tmemo.armadas = memo.armadas + 1\n"
+           "\tm[i] = v or false\n"
+           "\treturn v\n"
+           "end\n\n"
+           "function Engine.GetMemoVistas() return Own.memoVistas.aciertos, Own.memoVistas.armadas end\n"
+           "function Engine.MemoVistas(on) Own.memoVistas.on = on ~= false; Own.memoVistas.actual = nil end\n\n"
+           "function Own.freshStepView(i)\n"
+           '\tif not guide or type(i) ~= "number" then return nil end\n'
+           "\tlocal step = guide.steps[i]\n")),
+]
+AGREGADOS += [
+    # Al final de Engine.lua (el bloque principal ya va en 200 locales: todo
+    # dentro de una función): cada función de Engine que puede cambiar algo
+    # sube la época antes y después.
+    ("Alfa/Core/Engine.lua",
+     "\n-- Alfa (1.4.3, optimización): las funciones de Engine que pueden cambiar la guía\n"
+     "-- suben la época de las vistas (Engine.GetStepView) antes y después.\n"
+     "do (function()\n"
+     "\tlocal LEEN = { TabIds = true, TabLiveSteps = true, Applies = true, LevelTarget = true,\n"
+     "\t\tObjectiveLine = true, KeptItems = true, GreyLeftOut = true, MemoVistas = true,\n"
+     "\t\tLostQuestion = true, GroupQuestion = true, GuideEnded = true, StartGate = true, AwayStart = true,\n"
+     "\t\tStartingGuide = true, NextGuide = true, GuideFocus = true, PendingRouteChoice = true,\n"
+     "\t\tGroupQuests = true, GuideDungeons = true, CarriedQuests = true, ClosedTabs = true,\n"
+     "\t\tRouteOffered = true, WantsQuest = true, WhileHereState = true, SpotIndexOf = true,\n"
+     "\t\tAcceptGate = true, TrainingAdvice = true, NearestClassTrainer = true, GuideTrainStop = true,\n"
+     "\t\tPlanningTab = true }\n"
+     "\tlocal function tras(...)\n"
+     "\t\tns.epocaVista = ns.epocaVista + 1\n"
+     "\t\treturn ...\n"
+     "\tend\n"
+     "\tlocal cambian = {}\n"
+     "\tfor k, fn in pairs(Engine) do\n"
+     '\t\tif type(fn) == "function" and type(k) == "string" and not LEEN[k]\n'
+     '\t\t\tand not k:find("^Get") and not k:find("^Is") and not k:find("^Step") then\n'
+     "\t\t\tcambian[k] = fn\n"
+     "\t\tend\n"
+     "\tend\n"
+     "\tfor k, fn in pairs(cambian) do\n"
+     "\t\tEngine[k] = function(...)\n"
+     "\t\t\tns.epocaVista = ns.epocaVista + 1\n"
+     "\t\t\treturn tras(fn(...))\n"
+     "\t\tend\n"
+     "\tend\n"
+     "end)() end\n"),
 ]
 
 

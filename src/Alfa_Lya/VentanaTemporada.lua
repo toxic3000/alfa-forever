@@ -206,7 +206,9 @@ local function armar()
 	v.Copia:Hide()
 	v.Copiar = K.Boton(v, L["Copiar para Discord"], function() Vt.Copiar() end, { tipo = "primario", icono = "ic-comunidad" })
 	v.Cerrar2 = K.Boton(v, L["Cerrar"], function() v:Cerrar() end, { tipo = "fantasma" })
-	v:SetPie({ v.Cerrar2, v.Copiar })
+	-- 1.4.3 (UX-A17): de tu temporada a tus logros con un clic (y de vuelta, en Logros.lua).
+	v.Logros = M.Logros and K.Boton(v, L["Ver mis logros"], function() if M.Logros and M.Logros.Abrir then M.Logros.Abrir() end end, { tipo = "fantasma", icono = "ic-exito" }) or nil
+	v:SetPie({ v.Cerrar2, v.Copiar }, v.Logros and { v.Logros } or nil)
 	v.alAcomodar = function() Vt.Pintar() end
 	return v
 end
@@ -305,3 +307,5 @@ function Vt.Abrir()
 end
 
 function Vt.Ventana() return v end
+-- 1.4.3 (78): el mismo cuadro para copiar, para otras ventanas (Compartir.lua).
+Vt.CuadroCopiar = cuadroCopiar

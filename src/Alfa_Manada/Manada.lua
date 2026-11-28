@@ -181,9 +181,10 @@ AlfaManada.Red = {
 function AlfaManada.Tablon() return M.Tablon and M.Tablon.Lista() or {} end
 -- 1.3.8: «Busco grupo para X» al tablón de tu hermandad (el clic derecho de una
 -- misión de élite o de mazmorra en Rutas). tipo: "m" mazmorra | "q" misión | "f" farmear.
-function AlfaManada.BuscoGrupo(texto, tipo)
+-- 1.4.3 (62): opts = { busca = "t" | "s" | "d" | "ts" ... } (a quién busca una mazmorra).
+function AlfaManada.BuscoGrupo(texto, tipo, opts)
 	if not M.Tablon then return false end
-	return M.Tablon.PonerYDecir(tipo or "m", texto)
+	return M.Tablon.PonerYDecir(tipo or "m", texto, opts)
 end
 -- 1.3.8: la ficha de un lobo por su nombre (la página de La Jauría la abre con un clic).
 function AlfaManada.Ficha(nombre)

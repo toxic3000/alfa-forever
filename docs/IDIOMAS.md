@@ -37,6 +37,20 @@ Para encontrar más: las claves en español que tienen un inglés distinto en do
 2. Corre `tools/textos.py estado` y luego `tools/textos.py generar`.
 3. Abre un Issue o un pull request en https://github.com/toxic3000/alfa-forever, o avísanos en el Discord de La Jauría.
 
+## Revisión por gente nativa (1.4.3)
+
+Las traducciones las hizo una IA; lo ideal es que las revise alguien que hable la lengua y juegue WoW en ella. Para no pedirle que lea JSON ni código, cada lengua sale en una hoja de cálculo:
+
+1. **Armar la hoja:** `.venv/Scripts/python -I tools/revisores.py exportar deDE` escribe `textos/revision/deDE.csv` (se abre con Excel, Google Sheets o LibreOffice; va en UTF-8 con BOM para que Excel lea bien acentos, cirílico, hangul y chino). Opciones: varias lenguas a la vez (`exportar deDE,ruRU`), solo lo de una versión (`--solo Alfa_1.4.2`, los archivos `textos/<lengua>/Alfa_1.4.2*.json`) y solo lo que falta (`--faltan`). Una hoja completa tiene unos 12 000 textos: para una persona conviene mandar solo lo de la última versión.
+2. **Lo que trae cada fila:** el texto en español (la clave), su inglés, la traducción de ahora, el estado (`lista`, `falta` o `huecos distintos`), dónde sale (módulo y `archivo:línea` del código, para que quien revisa sepa si es un botón, un aviso o lo que dice Lya) y dos columnas vacías: **corrección** y **nota**.
+3. **Qué se le pide a quien revisa** (se le puede mandar este párrafo): «Lee la traducción de ahora. Si está bien, deja *corrección* vacía. Si no, escribe la buena en *corrección*. No cambies ni quites lo que está entre `%` (como `%s`, `%d`, `%.1f`), lo que empieza con `|c` y termina con `|r` (colores), lo que va entre `|T` y `|t` (íconos) ni los saltos de línea: deben quedar los mismos y en el mismo orden. Usa los nombres que usa el juego en tu lengua (zonas, hechizos, objetos). Lya es una loba que platica con cariño; los botones, cortos. En *nota* escribe cualquier duda.»
+4. **Devolverla:** quien revisa manda la hoja de vuelta (Discord de La Jauría o un Issue en GitHub, con el archivo adjunto).
+5. **Meterla:** `.venv/Scripts/python -I tools/revisores.py importar deDE hoja.csv` guarda las correcciones en `textos/deDE/zzz_Revisada.json` (se lee al final y gana sobre los demás archivos; volver a importar agrega, no borra lo anterior). Una corrección que cambia los huecos no entra y se dice cuál. Las notas no se importan: léelas a mano y, si piden algo, agrégalo abajo en «Para que revise alguien nativo».
+6. **Probar:** `tools/textos.py estado`, `tools/textos.py generar`, `tools/build.py` y `python -I tools/lenguas.py --lenguas deDE` (las páginas de Alfa en esa lengua, con el detector de textos cortados: las lenguas largas como el alemán y el ruso cortan más). En el juego, elige la lengua para Alfa y recorre las páginas.
+7. **Crédito:** con su permiso, el nombre de quien revisó va en el CHANGELOG de la versión («Gracias a … por revisar el alemán»).
+
+`textos/revision/` es solo para mandar: no hace falta subirla a git (se arma de nuevo cuando se quiera).
+
 ## Para que revise alguien nativo
 
 Las traducciones las hizo una IA con los términos del cliente de cada idioma y del motor. Estas son las dudas que dejaron los traductores:

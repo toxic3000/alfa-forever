@@ -809,3 +809,28 @@ M.EN = {
 	-- 1.4.1
 	["Pulsa una tecla, un botón del ratón o la rueda (Esc cancela)"] = "Press a key, a mouse button or the wheel (Esc cancels)",
 }
+
+-- 1.4.3 (oro: Un plan para conseguir…, recolección y pesca)
+M.EN["El concurso de pesca empieza en %d min"] = "The fishing contest starts in %d min"
+M.EN["¡Empezó el concurso de pesca!"] = "The fishing contest has started!"
+M.EN["En Tuercespina, dos horas: el primero en llevar 40 pescados sabrosos gana."] = "In Stranglethorn, two hours: the first to bring 40 tasty fish wins."
+M.EN["de %d:00 a %d:00"] = "from %d:00 to %d:00"
+M.EN["%s: %s (tu hora)%s"] = "%s: %s (your time)%s"
+M.EN["Peces de horario"] = "Time-of-day fish"
+M.EN["Lo que has visto picar solo a ciertas horas"] = "What you've seen bite only at certain hours"
+M.EN["Sale de tus propias capturas: entre más pescas, mejor lo sé."] = "It comes from your own catches: the more you fish, the better I know."
+M.EN["Es la hora de %s"] = "It's time for %s"
+M.EN["Aquí lo has sacado %s (tu hora). Según tus capturas, a otras horas no pica."] = "You've caught it here %s (your time). From your catches, it doesn't bite at other hours."
+M.EN["Avisar del concurso y los peces de horario"] = "Tell me about the contest and time-of-day fish"
+M.EN["15 minutos antes del concurso de pesca, y cuando llegas a donde pica un pez a su hora (según lo que has pescado)."] = "15 minutes before the fishing contest, and when you reach a place where a fish bites at its hour (from what you've caught)."
+
+-- 1.4.3: experiencia de usuario (área uxb)
+M.EN["Deshacer"] = "Undo"
+M.EN["Quité %s de tu cola"] = "Removed %s from your queue"
+M.EN["Tienes %d sesiones guardadas fuera de este filtro."] = "You have %d saved sessions outside this filter."
+M.EN["Tienes %d sesión guardada fuera de este filtro."] = "You have %d saved session outside this filter."
+M.EN["Todavía no tienes sesiones"] = "No sessions yet"
+M.EN["Vacié tu cola de cocina"] = "Cleared your cooking queue"
+M.EN["Ver todas"] = "See all"
+M.EN["Ver todo el diario"] = "See the whole log"
+M.EN["Ya estás en modo pesca: pulsa tu tecla y lo que saques aparece aquí."] = "You're already in fishing mode: press your key and your catch shows up here."

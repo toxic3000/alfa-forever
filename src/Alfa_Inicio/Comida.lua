@@ -131,7 +131,10 @@ function Co.NecesitaAgua()
 		local mx = num(llamar(UnitPowerMax, "player", 0))
 		if mx ~= nil then return mx > 0 end
 	end
-	local _, file = UnitClass and UnitClass("player")
+	-- 1.4.3: «local _, x = UnitClass and UnitClass()» solo da el primer valor
+	-- (el nombre): la clase salía nil y nadie «necesitaba agua».
+	local file
+	if UnitClass then file = select(2, UnitClass("player")) end
 	return MANA[texto(file) or ""] or false
 end
 

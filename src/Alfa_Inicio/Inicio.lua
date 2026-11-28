@@ -1224,6 +1224,26 @@ local function nuevoAlEntrar(padre)
 	return b
 end
 
+-- 1.4.3: «Para ti ahora» (ParaTi.lua): lo nuevo para ti, lo esencial, los
+-- ajustes de tu nivel, tu plan de 30 minutos y tu montura.
+local function nuevoParaTi(padre)
+	local b = K.Pila(padre, { espacio = ESP.m })
+	b.Seccion = b:Agregar(K.Seccion(b, L["Para ti ahora"]))
+	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 300, gap = ESP.m }), { espacio = ESP.s })
+	function b:Llenar()
+		local Pt = M.ParaTi
+		local ok, lista = pcall(function() return Pt and Pt.Tarjetas() or {} end)
+		if not ok then
+			if geterrorhandler then geterrorhandler()(lista) end
+			lista = {}
+		end
+		self.Seccion:Set(L["Para ti ahora"], { cuenta = #lista > 0 and #lista or nil })
+		self.Rejilla:Llenar(lista)
+		K.Mostrar(self, #lista > 0)
+	end
+	return b
+end
+
 local function nuevoAlertas(padre)
 	local b = K.Pila(padre, { espacio = ESP.m })
 	b.Seccion = b:Agregar(K.Seccion(b, L["Alertas"]))
@@ -1560,6 +1580,42 @@ function P.TarjetaSesion(e)
 		ayuda = table.concat(ayuda, "\n") }
 end
 
+-- 1.4.3 (60): tu oro por hora de la sesión. Primero el de Comercio
+-- (AlfaComercio.OroPorHora: un número en cobre o { porHora, caza, recoleccion,
+-- pesca, segundos }), si no, el de Bolsas (AlfaBolsas.Sesion: lo ganado por
+-- hora, sin el correo). Sin 10 minutos de sesión o sin nada ganado, no sale.
+local MIN_OPH = 600
+function P.OroPorHora()
+	local d
+	local Co = rawget(_G, "AlfaComercio")
+	if type(Co) == "table" and type(Co.OroPorHora) == "function" then
+		local ok, r = pcall(Co.OroPorHora)
+		if ok and type(r) == "number" then d = { porHora = r }
+		elseif ok and type(r) == "table" then d = r end
+	end
+	local Bo = rawget(_G, "AlfaBolsas")
+	if not d and type(Bo) == "table" and type(Bo.Sesion) == "function" then
+		local ok, s = pcall(Bo.Sesion)
+		if ok and type(s) == "table" then d = { porHora = s.porHora, segundos = s.segundos, valor = s.valor, mejor = s.mejor } end
+	end
+	local ph = d and tonumber(d.porHora)
+	if not ph or ph <= 0 then return nil end
+	if d.segundos and tonumber(d.segundos) and tonumber(d.segundos) < MIN_OPH then return nil end
+	local partes = {}
+	for _, x in ipairs({ { "caza", L["cazando: %s"] }, { "recoleccion", L["recolectando: %s"] }, { "pesca", L["pescando: %s"] } }) do
+		local v = tonumber(d[x[1]])
+		if v and v > 0 then partes[#partes + 1] = format(x[2], N.Dinero(v, true)) end
+	end
+	local ayuda = { L["Lo que ganaste en esta sesión, por cada hora de juego (sin el oro del correo)."] }
+	if #partes > 0 then ayuda[#ayuda + 1] = table.concat(partes, DOT) end
+	if type(d.mejor) == "table" and type(d.mejor.nombre) == "string" and tonumber(d.mejor.porHora) then
+		ayuda[#ayuda + 1] = format(L["Tu mejor zona hoy: %s (%s por hora)."], d.mejor.nombre, N.Dinero(d.mejor.porHora, true))
+	end
+	return { variante = "compacta", icono = "ic-oro", titulo = L["Oro por hora"],
+		texto = #partes > 0 and table.concat(partes, DOT) or L["En esta sesión"], valor = N.Dinero(ph, true), colorValor = "acento",
+		ayuda = table.concat(ayuda, "\n") }
+end
+
 local function numeros()
 	local e = S.Estado()
 	local lista = {}
@@ -1580,6 +1636,8 @@ local function numeros()
 		end
 		local desc = Sb and Sb.Descanso(d)
 		if desc then ayuda[#ayuda + 1] = desc end
+		-- 1.4.3 (UX-A16): con «—» dice por qué y cuándo sale (igual que «XP por hora»).
+		if not subir then ayuda[#ayuda + 1] = L["El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP."] end
 		lista[#lista + 1] = { variante = "compacta", icono = "ic-nivel", titulo = L["Para subir de nivel"],
 			texto = (Sb and Sb.Texto(d)) or format(L["Te faltan %s XP para el nivel %d"], miles(e.falta), (e.nivel or 1) + 1),
 			valor = subir and (subir >= 360000 and L["más de 99 h"] or N.Duracion(subir, true)) or "\226\128\148",
@@ -1588,7 +1646,10 @@ local function numeros()
 		if desc then
 			lista[#lista + 1] = { variante = "compacta", icono = "ic-hoy", titulo = L["Descansado"], texto = desc,
 				valor = format("%d%%", floor((e.descanso or 0) / math.max(1, e.xpMax or 1) * 100 + 0.5)), colorValor = "acento",
-				ayuda = L["Lo que cazas da el doble de experiencia hasta gastar tu descanso. Se llena en una posada o en una ciudad."] }
+				ayuda = L["Lo que cazas da el doble de experiencia hasta gastar tu descanso. Se llena en una posada o en una ciudad."]
+					.. (rawget(_G, "AlfaCerca") and ("\n" .. L["Clic: llévame a la posada más cercana."]) or ""),
+				-- 1.4.3 (79): un clic y la flecha a la posada más cercana.
+				alClic = rawget(_G, "AlfaCerca") and function() R.IrA("innkeeper") end or nil }
 		end
 	end
 	-- 1.3.7: tu reputación al día (177).
@@ -1610,6 +1671,9 @@ local function numeros()
 			valor = J.Corto(jd.total),
 			ayuda = L["Con este personaje, en total. Alfa lo pregunta al entrar sin escribir en tu chat."] }
 	end
+	-- 1.4.3 (60): tu oro por hora de esta sesión.
+	local oph = P.OroPorHora()
+	if oph then lista[#lista + 1] = oph end
 	local neto, ganado, gastado = oroDeHoy(e)
 	lista[#lista + 1] = { variante = "compacta", icono = "ic-oro", titulo = L["Oro de hoy"],
 		texto = format(L["Ganado %s"], N.Dinero(ganado, true)), valor = (neto > 0 and "+" or "") .. N.Dinero(neto, true),
@@ -2331,6 +2395,7 @@ local function llenarTodo()
 	end
 	P.alEntrar:Llenar()
 	P.alertas:Llenar(lista)
+	if P.paraTi then P.paraTi:Llenar() end
 	P.cerca:Llenar()
 	P.clase:Llenar()
 	P.numeros:Llenar()
@@ -2423,6 +2488,7 @@ local function construir(view)
 	ordenar(false, false, false)
 	P.alEntrar = t:AgregarBloque(nuevoAlEntrar(t.Extra))
 	P.alertas = t:AgregarBloque(nuevoAlertas(t.Extra))
+	P.paraTi = t:AgregarBloque(nuevoParaTi(t.Extra))
 	P.cerca = t:AgregarBloque(nuevoCerca(t.Extra))
 	P.clase = t:AgregarBloque(nuevaClase(t.Extra))
 	P.numeros = t:AgregarBloque(nuevoNumeros(t.Extra))
@@ -2433,7 +2499,7 @@ local function construir(view)
 	-- 1.3.9 (76): cada parte de abajo con su id (Acomodo.lua: orden y ocultas).
 	P.abajo = {}
 	for _, e in ipairs(t.Extra.bloques) do
-		for _, id in ipairs({ "alEntrar", "alertas", "cerca", "clase", "numeros", "camino", "revision", "diario", "ajustes" }) do
+		for _, id in ipairs({ "alEntrar", "alertas", "paraTi", "cerca", "clase", "numeros", "camino", "revision", "diario", "ajustes" }) do
 			if e.b == P[id] then P.abajo[id] = e end
 		end
 	end
@@ -2601,6 +2667,10 @@ AlfaInicio.Numeros = function() return numeros() end
 AlfaInicio.Distancia = function() return distancia() end
 AlfaInicio.Sesion = function() return S.Estado() end
 AlfaInicio.Jugado = function() return M.Jugado and M.Jugado.Datos() or nil end
+-- 1.4.3: «Para ti ahora», tu oro por hora y que Hoy se vuelva a acomodar (Lya lo pide al cambiar algo).
+AlfaInicio.ParaTi = function() return M.ParaTi and M.ParaTi.Tarjetas() or {} end
+AlfaInicio.OroPorHora = function() return P.OroPorHora() end
+AlfaInicio.Repintar = function() if P.Relayout then P.Relayout() end end
 
 A.RegisterCommand("camino", function() P.AbrirCamino() end, L["tu camino al 60"], true)
 

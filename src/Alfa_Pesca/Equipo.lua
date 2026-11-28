@@ -800,10 +800,10 @@ function Eq.Lista()
 	return out
 end
 
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() sucio = true end)
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function(_, ranura) sucio = true Eq.AlCambiar(ranura) end)
+M.Pesado("BAG_UPDATE_DELAYED", function() sucio = true end)
+M.Pesado("PLAYER_EQUIPMENT_CHANGED", function(_, ranura) sucio = true Eq.AlCambiar(ranura) end)
 -- Lo que pide un objeto (habilidad, nivel) cambia su línea roja: se vuelve a leer.
 local function olvidar() sucio = true cache = {} intentos = {} end
 A.RegisterEvent("SKILL_LINES_CHANGED", olvidar)
 A.RegisterEvent("PLAYER_LEVEL_UP", olvidar)
-A.RegisterEvent("GET_ITEM_INFO_RECEIVED", function() sucio = true end)
+M.Pesado("GET_ITEM_INFO_RECEIVED", function() sucio = true end)

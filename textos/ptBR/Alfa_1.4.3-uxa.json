@@ -1,0 +1,23 @@
+{
+ "No conozco «/alfa lya %s». Prueba: %s.": "Não conheço \"/alfa lya %s\". Tente: %s.",
+ "Aquí estoy, a tu lado.": "Estou aqui, ao seu lado.",
+ "Ninguna historia coincide": "Nenhuma história corresponde",
+ "Prueba con otra palabra o mira todas las zonas.": "Tente outra palavra ou veja todas as zonas.",
+ "Ver mis logros": "Ver minhas conquistas",
+ "Ver mi temporada": "Ver minha temporada",
+ "Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy).": "Digite /played no chat e aparece aqui (ou ative \"Tempo jogado\" na página Hoje).",
+ "La foto se toma al salir de combate.": "A foto é tirada ao sair do combate.",
+ "Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios.": "Entre uma vez com cada um dos seus personagens e eles aparecem aqui, com ouro, nível e profissões.",
+ "Llévame a la posada": "Leve-me à estalagem",
+ "El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP.": "O tempo aparece quando Alfa conhece seu ritmo: ganhe um pouco de XP.",
+ "Antes de usar un perfil": "Antes de usar um perfil",
+ "Lo de antes quedó como el perfil «%s».": "O que você tinha ficou salvo como o perfil \"%s\".",
+ "Perfil al día": "Perfil atualizado",
+ "Actualicé «%s» con lo que tienes ahora.": "Atualizei \"%s\" com o que você tem agora.",
+ "Aún no hay respaldos": "Ainda não há backups",
+ "El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora».": "O primeiro é feito sozinho nesta semana, ou agora mesmo com \"Fazer backup agora\".",
+ "No pude respaldar": "Não consegui fazer o backup",
+ "Inténtalo otra vez en un momento o después de /reload.": "Tente de novo em um momento ou depois de /reload.",
+ "Puedes verlo otra vez cuando quieras con /alfa recorrido.": "Você pode ver de novo quando quiser com /alfa recorrido.",
+ "Clic derecho: empezar desde este paso o restablecer la guía": "Clique direito: começar deste passo ou reiniciar o guia"
+}

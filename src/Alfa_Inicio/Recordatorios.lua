@@ -707,6 +707,8 @@ local function revisarDescanso(entrar)
 				titulo = r <= 0 and L["Se acabó tu XP descansada"] or L["Te queda poca XP descansada"],
 				linea = r <= 0 and L["Ahora ganas la XP normal"] or format(L["%d %% de un nivel"], floor(pct + 0.5)),
 				texto = L["Para volver a acumularla, descansa (o cierra sesión) en una posada o una ciudad."],
+				-- 1.4.3 (UX-A14): y te lleva a la posada más cercana de un clic.
+				botones = { { texto = L["Llévame a la posada"], fn = function() irA("innkeeper") end } },
 			})
 		end
 	end

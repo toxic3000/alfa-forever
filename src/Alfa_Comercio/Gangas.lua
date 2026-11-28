@@ -21,7 +21,7 @@ local N = AlfaNucleo
 local K = N.Kit
 local L = M.L
 
-local type, floor, pairs, tonumber = type, math.floor, pairs, tonumber
+local type, floor, pairs, ipairs, tonumber = type, math.floor, pairs, ipairs, tonumber
 
 local DIA = 86400
 M.GANGA_BARATO = 0.30
@@ -41,8 +41,8 @@ function M.ValorNormal(id, r, hoy)
 	if type(s) ~= "string" then return nil end
 	hoy = hoy or floor(M.Ahora() / DIA)
 	local suma, n = 0, 0
-	for d, p in s:gmatch("(%d+):(%d+)") do
-		d, p = tonumber(d), tonumber(p)
+	for _, e in ipairs(M.LeerHistoria(s)) do
+		local d, p = e[1], e[2]
 		if d < hoy and p > 0 then suma, n = suma + p, n + 1 end
 	end
 	if n < 2 then return nil end

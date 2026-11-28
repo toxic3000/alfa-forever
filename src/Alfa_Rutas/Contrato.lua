@@ -42,6 +42,8 @@
 --   AlfaRuta.VerCadena(questID)      la ventana de la cadena
 --   AlfaRuta.Llevame(destino) -> ok  destino = { map, x, y, f, nombre }: la flecha y el viaje (Viaje.lua)
 --   AlfaRuta.AbrirLlevame()          «Llévame a…»
+--   AlfaRuta.LlevamePorCiudad(map?)  «Llévame a…» por ciudad (1.4.3, Ciudades.lua)
+--   AlfaRuta.Montura(modo?) -> modo  el camino de la flecha: "auto" | "pie" | "montura" (1.4.3, Montura.lua)
 --   AlfaRuta.Pasos() -> { { texto, segundos, tipo } } | nil   los tramos del viaje en curso
 --   AlfaRuta.Horarios() -> { { id, tipo, desde, hasta, texto, segundos } }   barcos y zepelines (Barcos.lua)
 -- Buscar cerca (AlfaCerca, Cerca.lua) y Mis planes (AlfaPlanes, Planes.lua)
@@ -176,6 +178,9 @@ function R.Cadena(qid) return M.Cadena.De(qid) end
 function R.VerCadena(qid) return M.Cadena.Abrir(qid) end
 function R.Llevame(destino) return M.Viaje.Ir(destino) end
 function R.AbrirLlevame() return M.Viaje.Abrir() end
+-- 1.4.3 (40, 36): «Llévame a…» por ciudad (Ciudades.lua) y el camino a pie o en montura (Montura.lua).
+function R.LlevamePorCiudad(map) return M.Viaje.PorCiudad(map) end
+function R.Montura(modo) if modo then return M.Montura.Cambiar(modo) end return M.Montura.Modo() end
 function R.Pasos() return M.Viaje.Pasos() end
 function R.Horarios() return M.Barcos.Lista() end
 -- 1.3.3: cuántas misiones listas se entregan en el pueblo de tu piedra (la
@@ -218,6 +223,22 @@ local function agregarAlMenu(root, qid)
 	-- 1.2.7: una gris que vale la pena, dicho en el menú.
 	local vale = M.GrisValiosa and M.GrisValiosa(qid)
 	if vale and root.CreateTitle then root:CreateTitle(vale) end
+	-- 1.4.3 (33): una gris que no vale la pena, dicha en el menú y soltarla de
+	-- un clic (Grises.Abandonar pide tu confirmación).
+	local Gr = M.Grises
+	if not vale and Gr and Gr.EsSoltable and Gr.EsSoltable(qid) then
+		if root.CreateTitle then root:CreateTitle(L["Misión gris: ya casi no te da experiencia"]) end
+		root:CreateButton(L["Alfa: soltar esta misión gris"], function() Gr.Abandonar(qid) end)
+	end
+	-- 1.4.3 (35): qué recompensa te conviene, antes de llegar a entregarla.
+	local Rc = M.Recompensa
+	if Rc and Rc.TieneOpciones and Rc.TieneOpciones(qid) then
+		root:CreateButton(L["Alfa: ¿qué recompensa me conviene?"], function() Rc.Decir(qid) end)
+	end
+	-- 1.4.3 (39): cuántas faltan para terminar su cadena y qué da al final.
+	local Ca = M.Cadena
+	local falta = Ca and Ca.LineaFaltan and Ca.LineaFaltan(qid)
+	if falta and root.CreateTitle then root:CreateTitle(falta) end
 	-- 1.4.2: la flecha a esa misión (su objetivo más cerca, o quien la recibe) (IrMision.lua).
 	local Ir = M.IrMision
 	if Ir and Ir.Encendido() then

@@ -618,6 +618,13 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 		datos[#datos + 1] = { variante = "compacta", icono = "ic-reloj", titulo = L["Tu récord"], valor = N.Duracion(cr.mejor),
 			texto = cr.ultima and cr.ultima ~= cr.mejor and format(L["La última: %s"], N.Duracion(cr.ultima)) or nil }
 	end
+	-- 1.4.3 (50): el botín que te tocó en tus vueltas aquí (Resumen.lua).
+	local hv = M.ResumenVuelta and M.ResumenVuelta.Historial and M.ResumenVuelta.Historial(key)
+	if hv and (hv.objetos or 0) > 0 then
+		local ult = hv.botin and hv.botin[1] and D.Objeto({ id = hv.botin[1] })
+		datos[#datos + 1] = { variante = "compacta", icono = "ic-bolsas", titulo = L["Tu botín aquí"], valor = tostring(hv.objetos),
+			texto = ult and ult.nombre and format(L["Lo último: %s"], ult.nombre) or nil }
+	end
 	r.Datos:Llenar(datos)
 	K.Mostrar(r.Datos, #datos > 0)
 	-- Requisitos y llaves (sobre todo de las bandas).
@@ -1348,7 +1355,11 @@ N.Modulo({
 		-- 1.3.9: el botón del mapa por dentro en el mapa del juego (MapaDentro.lua)
 		mapaDentro = true,
 		-- 1.4.0 (43): «¿Qué cae aquí para mí?» al entrar (ParaMi.lua)
-		paraMi = true },
+		paraMi = true,
+		-- 1.4.3: Lya dice lo de tu papel ante un jefe (42) y la calavera y la cruz (48) (AntesDelJefe.lua)
+		lyaJefes = true, marcasJefe = true,
+		-- 1.4.3: la brújula de la mazmorra y la tecla del mapa (Brujula.lua)
+		brujula = true, mapaConM = true },
 	construir = function(view) V.Construir(view) end,
 })
 
@@ -1386,6 +1397,21 @@ A.RegisterCommand("mazmorras", function(rest)
 	local p = plano(rest)
 	if p == "ajustes" then return abrirAjustes() end
 	if p == "progreso" then return V.Ir("progreso") end
+	-- 1.4.3 (49, 50): «Listo para entrar» y tu historial, de la mazmorra donde
+	-- estás, la que nombras o la última que viste.
+	local sub, resto = p:match("^(%S+)%s*(.*)$")
+	if sub == "listo" or sub == "historial" then
+		local nombre = rest:match("^%S+%s+(.+)$")
+		local key = (nombre and D.Listo() and buscarMazmorra(nombre)) or (D.MazmorraActual and D.MazmorraActual()) or estado.clave
+		if not key then N.Imprimir(L["Entra a una mazmorra (o escribe su nombre) para ver qué te sirve."]) return end
+		if sub == "listo" then
+			if M.Cotejo and M.Cotejo.Avisar then M.Cotejo.Avisar(key) end
+		else
+			local t = M.ResumenVuelta and M.ResumenVuelta.LineaHistorial(key)
+			N.Imprimir(t and format(L["%s: %s"], D.Nombre(key) or "?", t) or format(L["Todavía no terminas %s: aquí saldrán tus vueltas."], D.Nombre(key) or "?"))
+		end
+		return
+	end
 	-- 1.4.0 (diario, 91): reiniciar las mazmorras (solo o como líder).
 	if p == "reiniciar" then
 		if M.Reiniciar then M.Reiniciar.Reiniciar() end
@@ -1405,7 +1431,7 @@ A.RegisterCommand("mazmorras", function(rest)
 		N.Imprimir(format(L["No encontré una mazmorra llamada «%s»."], rest))
 	end
 	V.Ir("inicio")
-end, L["La mazmorra para tu nivel; con un nombre, esa mazmorra (también: progreso, parami, ajustes)"])
+end, L["La mazmorra para tu nivel; con un nombre, esa mazmorra (también: progreso, parami, listo, historial, ajustes)"])
 
 -- 1.3.7: lo que cambia con el botín (lo que recoges, el historial del grupo)
 -- solo repinta donde se ve; el resto, siempre.

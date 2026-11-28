@@ -168,6 +168,7 @@ Co.cola = {}
 local cocinaAbierta = false
 
 function Co.Encolar(d, cantidad)
+	Co.antes = nil -- (1.4.3) ya no hay qué deshacer
 	cantidad = max(1, floor(tonumber(cantidad) or 1))
 	for _, c in ipairs(Co.cola) do
 		if c.hechizo == d.r.hechizo then
@@ -182,14 +183,39 @@ function Co.Encolar(d, cantidad)
 	return c
 end
 
+-- 1.4.3 (UX-B4): quitar y vaciar se pueden deshacer (Co.Deshacer) durante un rato.
+local function guardarAntes()
+	local copia = {}
+	for i, c in ipairs(Co.cola) do copia[i] = c end
+	Co.antes = copia
+end
+
 function Co.Quitar(i)
+	guardarAntes()
 	table.remove(Co.cola, i)
 	M.Avisar("cocina")
 end
 
 function Co.Vaciar()
+	guardarAntes()
 	Co.cola = {}
 	M.Avisar("cocina")
+end
+
+function Co.Deshacer()
+	if type(Co.antes) ~= "table" then return false end
+	Co.cola, Co.antes = Co.antes, nil
+	M.Avisar("cocina")
+	return true
+end
+
+-- Quita (i) o vacía (sin i) y lo dice con «Deshacer».
+function Co.QuitarConDeshacer(i)
+	local nombre = i and Co.cola[i] and Co.cola[i].nombre
+	if i then Co.Quitar(i) else Co.Vaciar() end
+	N.Kit.Aviso({ titulo = i and format(L["Quité %s de tu cola"], nombre or "?") or L["Vacié tu cola de cocina"],
+		icono = "ic-oficios", duracion = 8, lya = false,
+		accion = { texto = L["Deshacer"], alClic = function() Co.Deshacer() end } })
 end
 
 function Co.Siguiente() return Co.cola[1] end

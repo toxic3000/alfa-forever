@@ -167,7 +167,12 @@ end
 local function armar()
 	ventana = M.VentanaSimple({
 		nombre = "AlfaRutasHistorial", titulo = L["Guías terminadas"], icono = "ic-guia", ancho = 460, alto = 480, altoFila = 46,
-		vacio = { lobo = "atento", titulo = L["Aún no terminas ninguna guía"], texto = L["Cuando termines una, aquí verás cuándo y cuánto tardaste."] },
+		-- 1.4.3 (UX-B10): con el camino para empezar una.
+		vacio = { lobo = "atento", titulo = L["Aún no terminas ninguna guía"], texto = L["Cuando termines una, aquí verás cuándo y cuánto tardaste."],
+			accion = { texto = L["¿Qué quieres hacer?"], icono = "ic-lobo", alClic = function()
+				if ventana then ventana:Cerrar() end
+				if M.Asistente and M.Asistente.Abrir then M.Asistente.Abrir() end
+			end } },
 		crear = function(fila)
 			fila.Icono = K.Icono(fila, "ic-exito", 14, "exito")
 			fila.Icono:SetPoint("TOPLEFT", fila, "TOPLEFT", 10, -9)

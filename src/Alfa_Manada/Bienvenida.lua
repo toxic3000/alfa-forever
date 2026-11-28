@@ -147,10 +147,13 @@ Bi.QuienLlego = quienLlego -- (para el banco)
 -- Eventos
 ---------------------------------------------------------------------------
 
-A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg)
+local function alSistema(msg)
 	local n = quienLlego(msg)
 	if n then Bi.AlUnirse(n) end
-end)
+end
+-- 1.4.3 (17): un solo oído para las líneas del sistema (Núcleo, Sistema.lua).
+if type(N.AlSistema) == "function" then N.AlSistema("manada.bienvenida", alSistema)
+else A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg) alSistema(msg) end) end
 
 local revisar = function() N.Una("manada.bienvenida", 3, function() pcall(Bi.Revisar) end) end
 A.RegisterEvent("PLAYER_GUILD_UPDATE", revisar)

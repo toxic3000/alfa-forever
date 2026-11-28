@@ -153,7 +153,7 @@ function Aq.Menu()
 	end
 	local mejores = Aq.Mejores(3)
 	if #mejores > 0 then
-		filas[#filas + 1] = { icono = "ic-exito", nombre = L["Tus lugares que más dejan"], valor = "", apagada = true }
+		filas[#filas + 1] = { icono = "ic-oro", nombre = L["Tus lugares que más dejan"], valor = "", apagada = true } -- 1.4.3 (UX-B6): oro, no una palomita
 		for _, m in ipairs(mejores) do
 			-- (el nombre corto arriba y la zona abajo: nada se corta en el menú)
 			filas[#filas + 1] = { icono = "ic-mapa", nombre = m.corto, valor = format(L["%s c/u"], N.Dinero(m.valor)) .. (m.zona and ("  ·  " .. m.zona) or ""),

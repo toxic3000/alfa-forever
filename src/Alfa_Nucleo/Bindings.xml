@@ -6,4 +6,29 @@
 	<Binding name="ALFA_AYUDA" category="Alfa" searchTags="BINDING_TAG_ALFA">
 		if AlfaNucleo and AlfaNucleo.Kit and AlfaNucleo.Kit.AlternarAyuda then AlfaNucleo.Kit.AlternarAyuda() end
 	</Binding>
+	<!-- 1.4.3 (85): una tecla para cada ventana de Alfa (Comandos.lua, N.Atajo). Se cambian en las teclas del juego o en /alfa teclas. -->
+	<Binding name="ALFA_COMANDOS" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaNucleo and AlfaNucleo.Atajo then AlfaNucleo.Atajo("comandos") end
+	</Binding>
+	<Binding name="ALFA_FICHA" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaNucleo and AlfaNucleo.Atajo then AlfaNucleo.Atajo("ficha") end
+	</Binding>
+	<Binding name="ALFA_CONFIRMAR" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaNucleo and AlfaNucleo.Atajo then AlfaNucleo.Atajo("confirmar") end
+	</Binding>
+	<Binding name="ALFA_ACOMODAR" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaNucleo and AlfaNucleo.Atajo then AlfaNucleo.Atajo("acomodar") end
+	</Binding>
+	<Binding name="ALFA_PERDI" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaNucleo and AlfaNucleo.Atajo then AlfaNucleo.Atajo("perdi") end
+	</Binding>
+	<Binding name="ALFA_RENDIMIENTO" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaNucleo and AlfaNucleo.Atajo then AlfaNucleo.Atajo("rendimiento") end
+	</Binding>
+	<Binding name="ALFA_SEGURO" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaNucleo and AlfaNucleo.Atajo then AlfaNucleo.Atajo("seguro") end
+	</Binding>
+	<Binding name="ALFA_REPORTAR" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaNucleo and AlfaNucleo.Atajo then AlfaNucleo.Atajo("reportar") end
+	</Binding>
 </Bindings>

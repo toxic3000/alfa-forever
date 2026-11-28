@@ -1389,7 +1389,10 @@ function M.Moviendo() return moviendo end
 
 function M.ReiniciarPosicion()
 	N.Datos(ID).pos = nil
+	-- 1.4.3 (UX-B12): dice qué pasó (o que espera a que salgas de combate).
+	local enC = InCombatLockdown and InCombatLockdown()
 	N.FueraDeCombate(colocarAncla)
+	N.Imprimir(enC and L["Tus marcos de Curación vuelven a su lugar al salir de combate."] or L["Tus marcos de Curación volvieron a su lugar."])
 	M.Avisar()
 end
 

@@ -420,6 +420,10 @@ function Ll.Opciones(cosa)
 	-- (si la más cercana es también la recomendada, se dice una vez y con las dos)
 	poner("cerca", cerca, (cerca and zonas[1] and cerca.mapa == zonas[1].mapa) and L["Cerca de ti y recomendado"] or L["Cerca de ti"], "ic-huella")
 	poner("recomendado", zonas[1], L["El lugar recomendado"], "ic-exito")
+	-- 1.4.3 (Un plan para conseguir…): también la de más nodos, si es otra.
+	local mas
+	for _, z in ipairs(zonas) do if not mas or (z.puntos or 0) > (mas.puntos or 0) then mas = z end end
+	poner("mas", mas, L["La de más nodos"], "ic-recoleccion")
 	for i = 2, #zonas do
 		if #out >= 5 then break end
 		poner("zona", zonas[i], L["Otra zona"], "ic-mapa")
@@ -459,3 +463,60 @@ AlfaRecoleccion.GruposDe = function(item) return Ll.GruposDe(item) end
 AlfaRecoleccion.Motivo = function(z, op) return Ll.Motivo(z, op) end
 AlfaRecoleccion.Puntos = function(clave) return Ll.Puntos(clave) end
 AlfaRecoleccion.Buscar = function(texto) return Ll.Buscar(texto) end
+
+---------------------------------------------------------------------------
+-- 1.4.3 (Un plan para conseguir…, Alfa_Rutas/Conseguir.lua)
+---------------------------------------------------------------------------
+
+-- Las zonas de tu facción (o en disputa) cuyo nivel cae en [a, b], las más
+-- parecidas primero (para la tela: «sale de humanoides de nivel 15 a 30»).
+-- -> { { mapa, nombre, min, max }, ... }
+function Ll.ZonasDeNivel(a, b, tope)
+	local p = jugador()
+	local fac = (p.faction == "Alliance" and "A") or (p.faction == "Horde" and "H") or nil
+	local out = {}
+	for mapa in pairs(Ll.ZONAS) do
+		local zmin, zmax = nivelesDe(mapa)
+		if zmin and zmax and zmax >= a and zmin <= b and Ll.FactorFaccion(mapa, fac) > 0.1 then
+			out[#out + 1] = { mapa = mapa, nombre = nombreZona(mapa), min = zmin, max = zmax,
+				d = math.abs((zmin + zmax) / 2 - (a + b) / 2) - (Ll.ZONAS[mapa] == fac and 3 or 0) }
+		end
+	end
+	table.sort(out, function(x, y) if x.d ~= y.d then return x.d < y.d end return x.mapa < y.mapa end)
+	for i = #out, (tope or 3) + 1, -1 do out[i] = nil end
+	return out
+end
+
+-- Tu ritmo de verdad (tus sesiones de Recolección): segundos por nodo y
+-- objetos por nodo. -> segPorNodo, porNodo, nodos | nil (sin datos tuyos)
+function Ll.Ritmo()
+	local P = N.DatosPersonaje(R.ID)
+	local nodos, seg, objetos = 0, 0, 0
+	for _, s in ipairs(type(P.sesiones) == "table" and P.sesiones or {}) do
+		local n, dur = tonumber(s.total) or 0, (tonumber(s.fin) or 0) - (tonumber(s.inicio) or 0)
+		if n >= 5 and dur >= 120 then
+			nodos, seg = nodos + n, seg + dur
+			for _, q in pairs(type(s.objetos) == "table" and s.objetos or {}) do objetos = objetos + (tonumber(q) or 0) end
+		end
+	end
+	if nodos < 10 then return nil end
+	return seg / nodos, objetos > 0 and objetos / nodos or nil, nodos
+end
+
+-- Lo que puedes juntar con tu habilidad en ese tipo: { { clave, item, nombre, min }, ... }
+function Ll.LoQueJuntas(tipo)
+	local hab = tonumber(R.Habilidad(tipo))
+	local out = {}
+	if not hab then return out end
+	for _, gr in ipairs(M.GRUPOS) do
+		local n = gr.tipo == tipo and type(gr.niveles) == "table" and #gr.niveles == 4 and gr.niveles or nil
+		if n and gr.item and hab >= n[1] then out[#out + 1] = { clave = gr.clave, item = gr.item, nombre = R.Nombre(M.porClave[gr.clave]), min = n[1] } end
+	end
+	return out
+end
+
+AlfaRecoleccion.ZonasDeNivel = function(a, b, tope) return Ll.ZonasDeNivel(a, b, tope) end
+AlfaRecoleccion.Ritmo = function() return Ll.Ritmo() end
+AlfaRecoleccion.LoQueJuntas = function(tipo) return Ll.LoQueJuntas(tipo) end
+AlfaRecoleccion.Habilidad = function(tipo) return R.Habilidad(tipo) end
+AlfaRecoleccion.Pedido = function(cosa) return Ll.Pedido(cosa) end

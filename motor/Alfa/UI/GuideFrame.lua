@@ -5590,8 +5590,20 @@ end
 
 ns.OnLogin(function()
 	inCombat = combatNow()
-	applyAll()
-	GF.Render()
+	-- Alfa 1.4.3 (11): con la ventana de guía reemplazada (Alfa_Rutas,
+	-- GUIDE_FRAME) esta no se ve al entrar: al entrar solo se avisa si se ve
+	-- (ApplyVisibility, que muestra el rastreador); su piel, su lugar y su
+	-- contenido se arman medio segundo después, fuera del arranque.
+	if ns.Reemplazo and ns.Reemplazo("GUIDE_FRAME") and ns.After then
+		GF.ApplyVisibility()
+		ns.After(0.5, function()
+			applyAll()
+			GF.Render()
+		end)
+	else
+		applyAll()
+		GF.Render()
+	end
 end)
 
 ns.On("GUIDE_CHANGED", whenReady(GF.Render))

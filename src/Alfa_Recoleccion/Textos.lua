@@ -211,3 +211,18 @@ M.EN["Cerca de ti y recomendado"] = "Near you and recommended"
 M.EN["El lugar recomendado"] = "The recommended place"
 M.EN["Otra zona"] = "Another zone"
 M.EN["Guíame"] = "Guide me" -- 1.4.1
+
+-- 1.4.3 (oro: Un plan para conseguir…, recolección y pesca)
+M.EN["La de más nodos"] = "The one with the most nodes"
+M.EN["Según lo que has visto, vuelve en unos %d minuto."] = "From what you've seen, it comes back in about %d minute."
+M.EN["Según lo que has visto, vuelve en unos %d minutos."] = "From what you've seen, it comes back in about %d minutes."
+M.EN["Cada vuelta: unos %d min montado, con lo que tardas en recoger. Pasas por unos %d lugares por hora (no todos tienen nodo a la vez)."] = "Each lap: about %d min mounted, counting gathering. You pass about %d spots per hour (not all have a node at once)."
+M.EN["Si la acabas antes de %d min, los primeros aún no vuelven: date otra vuelta por la zona o haz otra cosa."] = "If you finish before %d min, the first ones won't be back yet: loop around the zone or do something else."
+M.EN["Tu vuelta de %s en %s"] = "Your %s loop in %s"
+M.EN["%d lugares de tu nivel (lo que todavía te da puntos) en una vuelta cerrada: Alfa te dice cuánto tarda y cuántos nodos por hora deja."] = "%d spots at your level (what still gives you points) in a closed loop: Alfa tells you how long it takes and how many nodes per hour it gives."
+M.EN["Vuelta de mi nivel"] = "Loop for my level"
+M.EN["Uso: /alfa recoleccion [ruta [mineria|hierbas|pesca|tesoros] | subir [mineria|hierbas] | vuelta [mineria|hierbas] | guiar | parar | mapa | minimapa]"] = "Usage: /alfa recoleccion [ruta [mineria|hierbas|pesca|tesoros] | subir [mineria|hierbas] | vuelta [mineria|hierbas] | guiar | parar | mapa | minimapa]"
+
+-- 1.4.3: experiencia de usuario (área uxb)
+M.EN["Llévame al banco"] = "Take me to the bank"
+M.EN["¿Dónde la compro?"] = "Where do I buy it?"

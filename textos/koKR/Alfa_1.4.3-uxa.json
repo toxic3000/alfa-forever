@@ -1,0 +1,23 @@
+{
+ "No conozco «/alfa lya %s». Prueba: %s.": "\"/alfa lya %s\"는 모르는 말이에요. 이렇게 써 보세요: %s.",
+ "Aquí estoy, a tu lado.": "여기 있어요, 곁에.",
+ "Ninguna historia coincide": "맞는 이야기가 없어요",
+ "Prueba con otra palabra o mira todas las zonas.": "다른 단어를 써 보거나 모든 지역을 보세요.",
+ "Ver mis logros": "내 업적 보기",
+ "Ver mi temporada": "내 시즌 보기",
+ "Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy).": "채팅에 /played를 입력하면 여기에 나와요 (또는 오늘 페이지에서 「플레이 시간」을 켜세요).",
+ "La foto se toma al salir de combate.": "사진은 전투가 끝나면 찍어요.",
+ "Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios.": "각 캐릭터로 한 번씩 접속하면 골드, 레벨, 전문 기술과 함께 여기에 나와요.",
+ "Llévame a la posada": "여관으로 데려가 줘",
+ "El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP.": "Alfa가 진행 속도를 알면 시간이 나와요: 경험치를 조금 얻어 보세요.",
+ "Antes de usar un perfil": "프로필 사용 전",
+ "Lo de antes quedó como el perfil «%s».": "이전 설정은 「%s」 프로필로 저장했어요.",
+ "Perfil al día": "프로필 갱신됨",
+ "Actualicé «%s» con lo que tienes ahora.": "「%s」를 지금 설정으로 갱신했어요.",
+ "Aún no hay respaldos": "아직 백업이 없어요",
+ "El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora».": "첫 백업은 이번 주에 저절로 만들어지거나, 지금 「지금 백업」으로 만들 수 있어요.",
+ "No pude respaldar": "백업하지 못했어요",
+ "Inténtalo otra vez en un momento o después de /reload.": "잠시 후 또는 /reload 후에 다시 해 보세요.",
+ "Puedes verlo otra vez cuando quieras con /alfa recorrido.": "언제든 /alfa recorrido로 다시 볼 수 있어요.",
+ "Clic derecho: empezar desde este paso o restablecer la guía": "오른쪽 클릭: 이 단계부터 시작하거나 가이드 초기화"
+}
