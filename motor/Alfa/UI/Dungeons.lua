@@ -51,6 +51,7 @@
 -- (Dungeons.Open). Dungeons.GuideTo pone la flecha en la entrada.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local UI, Theme, W = ns.UI, ns.Theme, ns.Widgets
 local L = ns.L
 local T = ns.T
@@ -249,7 +250,7 @@ local function paintTile(t, id, quality)
 	end
 end
 
-ns.RegisterEvent("GET_ITEM_INFO_RECEIVED", function(_, id)
+B.Evento("GET_ITEM_INFO_RECEIVED", function(_, id)
 	local waiting = tilesWaiting[id]
 	if not waiting then return end
 	tilesWaiting[id] = nil
@@ -1642,7 +1643,7 @@ local function paintQuest(b, q, p, top, plevel, key)
 		link.psTip, link.psTipLines = L["Not known"], { L["Where this quest starts is not known yet."] }
 	elseif first then
 		link.psTip = format(L["Set the arrow to %s"], tlabel or L["the quest giver"])
-		link.psTipLines = { format(turnIn and L["First turn in %s, which comes before this quest."] or L["First pick up %s, which comes before this quest."], ns.Quoted(first)) }
+		link.psTipLines = { format(turnIn and L["First turn in %s, which comes before this quest."] or L["First pick up %s, which comes before this quest."], B.Comillas(first)) }
 	else
 		link.psTip = format(L["Set the arrow to %s"], tlabel or L["the quest giver"])
 		link.psTipLines = { L["Where this quest starts."] }
@@ -1844,7 +1845,7 @@ local function renderBosses(key, f, plevel)
 				local row = tie(nt)
 				local spec = TIE[t.how] or TIE.involved
 				row.Glyph:SetTexture(Theme.Media(spec[1]))
-				local qh = "|c" .. hexOf(difficulty(q.level, plevel)) .. (ns.Quoted(q.title) or "") .. "|r"
+				local qh = "|c" .. hexOf(difficulty(q.level, plevel)) .. (B.Comillas(q.title) or "") .. "|r"
 				local ih = "|c" .. Theme.Hex("item") .. (t.itemName or L["an item"]) .. "|r"
 				if t.how == "item" or t.how == "starts" then
 					row.Text:SetText(format(spec[2], ih, qh))
@@ -1947,7 +1948,7 @@ end
 
 -- The client's word for a standing; Neutral when the step names none.
 local function standingName(n)
-	return ns.StandingName(n) or ns.StandingName(4)
+	return B.NombreReputacion(n) or B.NombreReputacion(4)
 end
 
 -- A step -> its line and the point its click sets the arrow to.
@@ -2357,7 +2358,7 @@ end
 local function openPlanned(open, key, nothing)
 	local gid, reason = open(key)
 	if gid then
-		ns.Set("ui.shown", true)
+		B.PonerAjuste("ui.shown", true)
 		-- Alfa: se cierran las demas ventanas de Alfa y queda el seguimiento (Alfa_Nucleo)
 		if AlfaNucleo and AlfaNucleo.EmpezarRuta then AlfaNucleo.EmpezarRuta() end
 		if hub then hub:Hide() end
@@ -2378,7 +2379,7 @@ local function openPlanned(open, key, nothing)
 	else
 		text = format(L["No guide could be made for this (%s)."], tostring(reason))
 	end
-	ns.Print(text)
+	B.Escribir(text)
 	refresh()
 	return nil, reason
 end
@@ -2418,7 +2419,7 @@ function DS.ShowOnMap()
 	local Dg = D()
 	if not (page and Dg) then return end
 	if ns.Compat.InCombat() then
-		ns.Print(L["The map can't open in combat: press Show on map again when it ends."])
+		B.Escribir(L["The map can't open in combat: press Show on map again when it ends."])
 		return
 	end
 	Dg.ShowOnMap(page)
@@ -2460,27 +2461,27 @@ DS.cards, DS.blocks, DS.bossRows, DS.ties, DS.givers = cards, blocks, bossRows, 
 DS.atts, DS.attSteps = atts, attSteps
 function DS.Frames() return root, home, pg, segs end
 
-ns.On("SHOW_DUNGEON", function(key) DS.Show(key) end)
+B.Escuchar("SHOW_DUNGEON", function(key) DS.Show(key) end)
 -- The dungeon list carries names: a late names pack sorts and names it anew.
 local function listChanged()
 	listCache = nil
 	if root and root:IsVisible() then DS.Render() end
 end
-ns.On("CODEX_LOADED", listChanged)
-ns.On("NAMES_LOADED", listChanged)
+B.Escuchar("CODEX_LOADED", listChanged)
+B.Escuchar("NAMES_LOADED", listChanged)
 Theme.OnChanged(function() if root and root:IsVisible() then DS.Render() end end)
 local function questsChanged()
 	if root and root:IsVisible() and page then DS.Render() end
 end
 for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP" }) do
-	ns.RegisterEvent(ev, questsChanged)
+	B.Evento(ev, questsChanged)
 end
 -- A key picked up or a standing reached changes the Attunement tab only.
 local function ownedChanged()
 	if tab == "attune" and root and root:IsVisible() and page then DS.Render() end
 end
 for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "UPDATE_FACTION" }) do
-	ns.RegisterEvent(ev, ownedChanged)
+	B.Evento(ev, ownedChanged)
 end
 
 if UI.RegisterSection then

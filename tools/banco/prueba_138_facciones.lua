@@ -393,3 +393,6 @@ step("Enciclopedia: los PNJ de tu facción primero; con el filtro, solo los tuyo
 end)
 
 print(("1.3.8 facciones: %d pasos"):format(pasos))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("138_facciones")

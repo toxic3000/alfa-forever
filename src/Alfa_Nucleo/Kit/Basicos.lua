@@ -34,11 +34,11 @@ local function ligar(ctrl, clave)
 	ligados[ctrl] = clave
 end
 
-local function leerAjuste(clave) return A and A.Get and A.Get(clave) end
-local function guardarAjuste(clave, v) if A and A.Set then A.Set(clave, v) end end
+local function leerAjuste(clave) return N.Ajuste and N.Ajuste(clave) end
+local function guardarAjuste(clave, v) if N.PonerAjuste then N.PonerAjuste(clave, v) end end
 
-if A and A.On then
-	A.On("SETTING_CHANGED", function(path)
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function(path)
 		if type(path) ~= "string" then return end
 		for c, clave in pairs(ligados) do
 			if path == "" or clave == path or clave:sub(1, #path + 1) == path .. "." then
@@ -511,8 +511,8 @@ function K.Atajo(padre, opts)
 	return b
 end
 
-if A and A.RegisterEvent then
-	A.RegisterEvent("UPDATE_BINDINGS", function()
+if N.Evento then
+	N.Evento("UPDATE_BINDINGS", function()
 		for b in pairs(atajos) do if not b.alfaEsperando then K.Llamar(b.Leer, b) end end
 	end)
 end

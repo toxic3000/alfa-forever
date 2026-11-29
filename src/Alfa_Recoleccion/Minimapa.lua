@@ -36,7 +36,7 @@ local motor, vigia
 local quieto, acumulado = 0, 0
 
 local function activo()
-	if N.Get(ID, "minimapa") == false or A.Hidden() or R.dormido then return false end
+	if N.Get(ID, "minimapa") == false or N.Oculto() or R.dormido then return false end
 	if R.AlgunoVisible and not R.AlgunoVisible() then return false end
 	if not Minimap or not Minimap:IsVisible() then return false end
 	return not R.EnInstancia()
@@ -72,8 +72,8 @@ local function raton(si)
 		if not si and GameTooltip and GameTooltip:GetOwner() == f then GameTooltip:Hide() end
 	end
 end
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() raton(false) end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() raton(true) end)
+N.Evento("PLAYER_REGEN_DISABLED", function() raton(false) end)
+N.Evento("PLAYER_REGEN_ENABLED", function() raton(true) end)
 M.MinimapaPines = function() return pool end -- para las pruebas
 
 local function ocultarDesde(k)
@@ -169,7 +169,7 @@ function Mini.Instalar()
 	-- El motor cuelga de la capa de Alfa: si Alfa se oculta, se detiene solo.
 	motor = CreateFrame("Frame", nil, A.UIParent)
 	motor:Hide()
-	motor:SetScript("OnUpdate", A.Safe(function(self, elapsed)
+	motor:SetScript("OnUpdate", N.Protegido(function(self, elapsed)
 		acumulado = acumulado + elapsed
 		if acumulado < INTERVALO then return end
 		local paso = acumulado
@@ -186,7 +186,7 @@ function Mini.Instalar()
 		"PLAYER_STARTED_MOVING", "PLAYER_STARTED_TURNING", "MINIMAP_UPDATE_ZOOM", "CVAR_UPDATE",
 		"ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD",
 	}) do
-		A.RegisterEvent(evento, despertar)
+		N.Evento(evento, despertar)
 	end
 	dibujar(true)
 end
@@ -199,7 +199,7 @@ local enganchado = false
 local function minimapaALaVista()
 	local m = rawget(_G, "Minimap")
 	if type(m) == "table" and m.IsVisible and not m:IsVisible() then return false end
-	return not (A.Hidden and A.Hidden())
+	return not (N.Oculto and N.Oculto())
 end
 function Mini.Vigia()
 	local m = rawget(_G, "Minimap")
@@ -242,14 +242,14 @@ R.AlCambiar(function(que)
 end)
 
 local PROPIOS = { ["recoleccion.minimapa"] = true, ["recoleccion.tamanoMinimapa"] = true }
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if PROPIOS[path] or path == "" or path == ID then
 		if motor then Mini.Vigia() end
 		Mini.Refrescar()
 	end
 end)
 
-A.On("ALFA_HIDDEN", function(oculto)
+N.Escuchar("ALFA_HIDDEN", function(oculto)
 	if motor then Mini.Vigia() end
 	if oculto then ocultarTodo() else Mini.Refrescar() end
 end)

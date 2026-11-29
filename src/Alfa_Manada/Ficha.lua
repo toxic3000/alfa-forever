@@ -443,7 +443,7 @@ function Fi.Abrir(f)
 	if not v:IsShown() then v:Abrir() end
 	if f.conectado ~= false and not fichas[f.clave] then
 		Fi.Pedir(f)
-		A.After(ESPERA + 0.5, function() Fi.Pintar() end)
+		N.Despues(ESPERA + 0.5, function() Fi.Pintar() end)
 	end
 	Fi.Pintar()
 	return true

@@ -20,9 +20,6 @@ local _, N = ...
 
 local pcall, type, select, unpack = pcall, type, select, unpack
 
-local function avisar(err)
-	if geterrorhandler then pcall(geterrorhandler(), err) end
-end
 
 function N.DeUnidad(evento, unidades, fn)
 	if type(unidades) == "string" then unidades = { unidades } end
@@ -33,8 +30,7 @@ function N.DeUnidad(evento, unidades, fn)
 		if not pcall(f.RegisterEvent, f, evento) then return nil end
 	end
 	f:SetScript("OnEvent", function(_, ev, ...)
-		local bien, err = pcall(fn, ev, ...)
-		if not bien then avisar(err) end
+		N.Correr(fn, ev, ...) -- 1.4.7 (R2): con la pila del error
 	end)
 	return f
 end
@@ -43,8 +39,7 @@ function N.Juntar(fn)
 	local pendiente, args, n = false, {}, 0
 	local function correr()
 		pendiente = false
-		local bien, err = pcall(fn, unpack(args, 1, n))
-		if not bien then avisar(err) end
+		N.Correr(fn, unpack(args, 1, n))
 	end
 	return function(...)
 		n = select("#", ...)
@@ -79,8 +74,7 @@ function N.PorPrefijo(prefijo, fn)
 			texto = limpio
 		end
 		for i = 1, #l do
-			local bien, err = pcall(l[i], ev, pre, texto, ...)
-			if not bien then avisar(err) end
+			N.Correr(l[i], ev, pre, texto, ...)
 		end
 	end)
 end

@@ -23,7 +23,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -150,13 +149,13 @@ function Rv.Revisar()
 	return true
 end
 
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() avisado = false end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_DISABLED", function() avisado = false end)
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	if avisado or not activo() then return end
 	N.Una("curacion.revivir", 2, function() N.FueraDeCombate("curacion.revivir", Rv.Revisar) end)
 end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 		pcall(Lya.Ensenar, { id = "curacion.revivir", icono = "ic-curacion", modulo = ID,

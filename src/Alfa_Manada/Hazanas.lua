@@ -18,7 +18,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Hz = {}
@@ -26,7 +25,7 @@ M.Hazanas = Hz
 
 local type, pairs, ipairs, tonumber, format, pcall = type, pairs, ipairs, tonumber, string.format, pcall
 
-A.RegisterDefaults(ID, { hazanas = true })
+N.Fabrica(ID, { hazanas = true })
 local function activo() return N.Get(ID, "hazanas") ~= false end
 
 Hz.LISTA = {
@@ -126,18 +125,18 @@ local function jefe(encId, exito)
 end
 Hz.Jefe = jefe
 
-A.RegisterEvent("ENCOUNTER_END", function(_, encId, _, _, _, exito)
+N.Evento("ENCOUNTER_END", function(_, encId, _, _, _, exito)
 	exito = U.Leer(exito)
 	if exito == 1 or exito == true then jefe(encId, true) end
 end)
-A.RegisterEvent("BOSS_KILL", function(_, encId) jefe(encId, true) end)
+N.Evento("BOSS_KILL", function(_, encId) jefe(encId, true) end)
 
-A.RegisterEvent("QUEST_TURNED_IN", function()
+N.Evento("QUEST_TURNED_IN", function()
 	if activo() and N.SiJuego(rawget(_G, "IsInGroup")) then Hz.Sumar("misiones", 1) end
 end)
 
 local mazmorraEn = {}
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if not activo() then return end
 	-- Al rato: la lista del grupo llega después de la pantalla de carga.
 	N.Una("manada.hazanas.mazmorra", 5, function()
@@ -166,7 +165,7 @@ local function revisar()
 end
 Hz.Revisar = revisar
 
-A.OnLogin(function() M.Cada("manada.hazanas", 60, revisar) end)
+N.AlConectar(function() M.Cada("manada.hazanas", 60, revisar) end)
 
 AlfaManada = type(rawget(_G, "AlfaManada")) == "table" and rawget(_G, "AlfaManada") or {}
 function AlfaManada.Hazanas() return Hz.Lista() end

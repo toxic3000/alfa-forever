@@ -19,16 +19,16 @@
 --   Viaje.Abrir()
 
 local ADDON, M = ...
-local A, L, K = M.A, M.L, M.K
+local A, L, K, N = M.A, M.L, M.K, M.N
 local Vj = {}
 M.Viaje = Vj
 
-A.RegisterDefaults(M.ID, { llevame = true })
+N.Fabrica(M.ID, { llevame = true })
 
 local type, ipairs, pairs, tostring = type, ipairs, pairs, tostring
 local format, floor = string.format, math.floor
 
-local function encendido() return A.Get(M.ID .. ".llevame") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".llevame") ~= false end
 
 local function faccion()
 	local f = UnitFactionGroup and UnitFactionGroup("player")
@@ -343,7 +343,7 @@ local function armar()
 			if Vj.Ir(d) then
 				buscado = ""
 				if ventana.Buscador and ventana.Buscador.SetTexto then ventana.Buscador:SetTexto("") end
-				A.After(0.5, llenar)
+				N.Despues(0.5, llenar)
 			end
 		end,
 	})
@@ -359,7 +359,7 @@ function Vj.IrAlPrimero(texto)
 	if Vj.Ir(d) then
 		buscado = ""
 		if ventana.Buscador and ventana.Buscador.SetTexto then ventana.Buscador:SetTexto("") end
-		A.After(0.5, llenar)
+		N.Despues(0.5, llenar)
 		return true
 	end
 	return false
@@ -374,11 +374,11 @@ function Vj.Abrir()
 	return true
 end
 
-A.On("ROUTE_CHANGED", function() if ventana and ventana:IsShown() and ventana.modo ~= "destinos" then A.After(0.1, llenar) end end)
+N.Escuchar("ROUTE_CHANGED", function() if ventana and ventana:IsShown() and ventana.modo ~= "destinos" then N.Despues(0.1, llenar) end end)
 
 BINDING_NAME_ALFA_RUTAS_LLEVAME = L["Llévame a… (el camino a cualquier lugar)"]
 
-A.RegisterCommand("llevame", function(resto)
+N.Comando("llevame", function(resto)
 	local texto = type(resto) == "string" and resto:match("^%s*(.-)%s*$") or ""
 	-- 1.4.3 (40): /alfa llevame ciudad
 	local pl = M.Plegar(texto)

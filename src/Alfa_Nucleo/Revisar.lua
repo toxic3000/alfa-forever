@@ -204,9 +204,9 @@ function R.Empezar()
 	return true
 end
 
-if A.RegisterEvent then
-	A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if corriendo then terminar("combate") end end)
+if N.Evento then
+	N.Evento("PLAYER_REGEN_DISABLED", function() if corriendo then terminar("combate") end end)
 end
-if A.RegisterCommand then
-	A.RegisterCommand("revisar", function() R.Empezar() end, L["abre cada página de Alfa y te dice solo lo que falla (errores, textos cortados, ventanas fuera de la pantalla)"])
+if N.Comando then
+	N.Comando("revisar", function() R.Empezar() end, L["abre cada página de Alfa y te dice solo lo que falla (errores, textos cortados, ventanas fuera de la pantalla)"])
 end

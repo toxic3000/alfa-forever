@@ -37,9 +37,8 @@ function Id.Linea(tooltip, etiqueta, id)
 	id = numero(id)
 	if not (id and tooltip) or not quiere() then return false end
 	if tooltip.IsForbidden and tooltip:IsForbidden() then return false end
-	local H = A.Hooks
-	if H and H.AddLine then
-		H.AddLine(tooltip, etiqueta, tostring(id), 0.54, 0.6, 0.55, 0.85, 0.9, 0.85)
+	if N.AgregarLinea then
+		N.AgregarLinea(tooltip, etiqueta, tostring(id), 0.54, 0.6, 0.55, 0.85, 0.9, 0.85)
 	elseif tooltip.AddDoubleLine then
 		tooltip:AddDoubleLine(etiqueta, tostring(id), 0.54, 0.6, 0.55, 0.85, 0.9, 0.85)
 	end
@@ -70,9 +69,8 @@ local instalado = false
 local function instalar()
 	if instalado then return end
 	instalado = true
-	local H = A.Hooks
-	if H and H.ItemLines then H.ItemLines(DUENO, function(t, link, id) M.Seguro(alObjeto, t, link, id) end) end
-	if H and H.UnitLines then H.UnitLines(DUENO .. ":u", function(t, u) M.Seguro(alUnidad, t, u) end) end
+	if N.LineasObjeto then N.LineasObjeto(DUENO, function(t, link, id) M.Seguro(alObjeto, t, link, id) end) end
+	if N.LineasUnidad then N.LineasUnidad(DUENO .. ":u", function(t, u) M.Seguro(alUnidad, t, u) end) end
 	local P = rawget(_G, "TooltipDataProcessor")
 	local tipos = Enum and Enum.TooltipDataType
 	if not (type(P) == "table" and type(P.AddTooltipPostCall) == "function" and type(tipos) == "table") then return end
@@ -104,7 +102,7 @@ M.AlCambiar({ "cuadroID", "cuadroIDSiempre" }, function()
 	if not M.Get("cuadroID") then return end
 	instalar()
 	if not modificador then
-		modificador = A.RegisterEvent("MODIFIER_STATE_CHANGED", function(...) M.Seguro(alModificador, ...) end)
+		modificador = N.Evento("MODIFIER_STATE_CHANGED", function(...) M.Seguro(alModificador, ...) end)
 	end
 end)
 

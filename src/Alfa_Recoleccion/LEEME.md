@@ -1,6 +1,6 @@
 # Alfa - Recolección
 
-Muestra en el mapa del mundo y en el minimapa los nodos de **minería**, **hierbas**, **bancos de peces** y **tesoros** de WoW Forever: los de la base incluida (unos 25 000 nodos en 46 zonas: sus 35 000 puntos sin repetidos; su origen está en `CREDITOS.md`) más los que tú descubres al recolectar. Arma **rutas de farmeo** en tu zona y lleva el **historial** de lo que recolectas.
+Muestra en el mapa del mundo y en el minimapa los nodos de **minería**, **hierbas**, **bancos de peces** y **tesoros** de WoW Forever: los de la base propia de Alfa (`BaseAlfa.lua`, desde la 1.4.7: unos 28 000 puntos de VMaNGOS y CMaNGOS, armada por `tools/nodos.py`), lo que la base de respaldo (`Base.lua`, unos 35 000 puntos en 46 zonas) tiene y la propia no (se va cuando la propia cubra el 95 %: `docs/notas-1.4.7/nodos.md`; el origen de cada una está en `CREDITOS.md`), más los que tú descubres al recolectar. Arma **rutas de farmeo** en tu zona y lleva el **historial** de lo que recolectas.
 
 ## Qué hace
 

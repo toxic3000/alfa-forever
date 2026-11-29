@@ -246,7 +246,7 @@ function Lz.HayTexturas()
 end
 
 local function detalleFino()
-	return A.Get("mundo.detalle") ~= false and Lz.HayTexturas()
+	return N.Ajuste("mundo.detalle") ~= false and Lz.HayTexturas()
 end
 
 ---------------------------------------------------------------------------
@@ -373,7 +373,7 @@ local function armarZona(z)
 	local ZA = A.UI and A.UI.ZoneArt
 	local cada = ZA and type(ZA.EachOverlayTile) == "function" and ZA.EachOverlayTile
 	if not cada then return end
-	local modo = A.Get("maps.reveal")
+	local modo = N.Ajuste("maps.reveal")
 	local lista = explorados(z.id)
 	local todos = modo ~= "off" and type(ZA.FullOverlays) == "function" and ZA.FullOverlays(z.id, tw, th) or nil
 	if type(todos) == "table" then
@@ -712,7 +712,7 @@ function Lz.Crear(padre)
 	end
 	cargador = CreateFrame("Frame", nil, vista)
 	cargador:Hide()
-	cargador:SetScript("OnUpdate", A.Safe and A.Safe(cargar) or cargar)
+	cargador:SetScript("OnUpdate", N.Protegido and N.Protegido(cargar) or cargar)
 	Lz.Estilo()
 	if not armarRegistros() then return nil end
 	return lienzo
@@ -903,7 +903,7 @@ end
 -- mundo.estiloMapa: "terreno" (como el minimapa) o "clasico" (solo el arte
 -- pintado de Blizzard). Se lee al crear el lienzo y al cambiar el ajuste.
 function Lz.Estilo()
-	local e = A.Get("mundo.estiloMapa")
+	local e = N.Ajuste("mundo.estiloMapa")
 	estilo = (e == "clasico") and "clasico" or "terreno"
 	if not terrenoActivo() then
 		soltarTerreno()

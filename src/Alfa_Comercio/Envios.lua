@@ -27,7 +27,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -434,7 +433,7 @@ function En.Placa() return placa end
 
 -- Mientras el buzón está abierto se mira cada medio segundo si estás en la
 -- pestaña de enviar (el juego no avisa al cambiar de pestaña).
-A.RegisterEvent("MAIL_SHOW", function()
+N.Evento("MAIL_SHOW", function()
 	if M.Ajuste("buzonAlt") == false then return end
 	N.Cada("comercio.envios", 0.5, function()
 		local ver = enviarVisible() and not enCombate()
@@ -442,13 +441,13 @@ A.RegisterEvent("MAIL_SHOW", function()
 		if placa and placa:IsShown() then colocar() end
 	end)
 end)
-A.RegisterEvent("MAIL_CLOSED", function()
+N.Evento("MAIL_CLOSED", function()
 	N.Quitar("comercio.envios")
 	if preparando then fin(nil) end
 	if placa then placa.estado = nil placa:Hide() end
 end)
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() if placa and placa:IsShown() and not preparando then pintar() end end)
-A.RegisterEvent("MAIL_SEND_SUCCESS", function() if placa then placa.estado = nil end if placa and placa:IsShown() then pintar() end end)
+N.Evento("BAG_UPDATE_DELAYED", function() if placa and placa:IsShown() and not preparando then pintar() end end)
+N.Evento("MAIL_SEND_SUCCESS", function() if placa then placa.estado = nil end if placa and placa:IsShown() then pintar() end end)
 
 ---------------------------------------------------------------------------
 -- /alfa comercio alt ...

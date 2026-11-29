@@ -24,7 +24,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -286,8 +285,8 @@ end
 local function accesos(f)
 	if f.get then return f.get, f.set end
 	local c = f.clave
-	if f.opciones then return function() return A.Get(c) end, function(x) A.Set(c, x) end end
-	return function() return A.Get(c) and true or false end, function(x) A.Set(c, x and true or false) end
+	if f.opciones then return function() return N.Ajuste(c) end, function(x) N.PonerAjuste(c, x) end end
+	return function() return N.Ajuste(c) and true or false end, function(x) N.PonerAjuste(c, x and true or false) end
 end
 
 local function existeFila(f)
@@ -295,7 +294,7 @@ local function existeFila(f)
 		local ok, si = pcall(f.existe)
 		return ok and si and true or false
 	end
-	return f.clave ~= nil and A.Get(f.clave) ~= nil
+	return f.clave ~= nil and N.Ajuste(f.clave) ~= nil
 end
 
 -- Las filas que salen de una pantalla: { { titulo, filas } } sin grupos vacíos.
@@ -452,7 +451,7 @@ local function lyaDice(pila, texto, lobo)
 	return b
 end
 
-local function lyaHay() return rawget(_G, "AlfaLya") ~= nil and A.Get("lya.mostrar") ~= nil end
+local function lyaHay() return rawget(_G, "AlfaLya") ~= nil and N.Ajuste("lya.mostrar") ~= nil end
 
 -- Todas las filas que existen, por id (con su leer y escribir).
 local function filasPorId(soloPantallas)
@@ -636,12 +635,12 @@ local function pasoLya(corto)
 					{ valor = false, icono = "ic-cerrar", titulo = "Solo cuando te llame",
 						texto = "Lya descansa. La llamas con /alfa lya o /alfa ayuda cuando quieras." },
 				},
-				leer = function() return A.Get("lya.mostrar") ~= false end,
-				guardar = function(x) A.Set("lya.mostrar", x and true or false) end,
+				leer = function() return N.Ajuste("lya.mostrar") ~= false end,
+				guardar = function(x) N.PonerAjuste("lya.mostrar", x and true or false) end,
 			})
 		end,
 		alMostrar = function() if ui.opLya then ui.opLya:Refrescar() end end,
-		resumen = function() return A.Get("lya.mostrar") ~= false and L["Te acompaña"] or L["Descansa hasta que la llames"] end,
+		resumen = function() return N.Ajuste("lya.mostrar") ~= false and L["Te acompaña"] or L["Descansa hasta que la llames"] end,
 	}
 end
 
@@ -701,16 +700,18 @@ local function terminar(despues)
 		titulo = L["¡Listo! Alfa ya es tuyo"],
 		texto = L["Ábrelo con /alfa o con el lobo del minimapa. Para cambiar algo de esto: /alfa bienvenida."],
 		accion = hoy,
+		-- 1.4.7 (U3): un botón para volver a lo que elegiste, sin tener que escribir.
+		acciones = { { texto = L["Ver mi configuración"], alClic = function() M.AbrirVentana("asistente") end } },
 	})
 	M.Aullar()
-	A.Fire("ALFA_CONFIGURADO")
+	N.Emitir("ALFA_CONFIGURADO")
 	if despues then K.Llamar(despues) end
 	-- 1.3.6: después de ALFA_CONFIGURADO, para que Lya ya esté a la vista y
 	-- el recorrido hable con su voz. Si entraste en combate, se queda el aviso.
 	-- 1.3.9 (52): no solo Hoy: lo que elegiste en «¿Qué hacemos primero?».
 	local primera = primeraVez and M.PrimeraAccion and M.PrimeraAccion() or "hoy"
 	if abrirHoy or primera ~= "hoy" then
-		A.After(0.3, function()
+		N.Despues(0.3, function()
 			-- (Si una pelea empezó en ese momento, se abre al terminarla: el
 			-- aviso ya salió sin «Abrir Hoy».)
 			local function ir() M.IrAPrimera(primera) end
@@ -863,7 +864,7 @@ function M.IrAPrimera(valor)
 	if valor == "nivel" or valor == "profesiones" then
 		local fn = deRuta("Asistente")
 		if fn then K.Llamar(fn, valor) return valor end
-		if valor == "nivel" then A.Fire("SHOW_PICKER") return valor end
+		if valor == "nivel" then N.Emitir("SHOW_PICKER") return valor end
 	elseif valor == "misiones" then
 		local fn = deRuta("Liberar")
 		if fn then K.Llamar(fn) return valor end
@@ -929,13 +930,35 @@ end
 ---------------------------------------------------------------------------
 -- La portada
 ---------------------------------------------------------------------------
+-- 1.4.7 (U1): cuánto dura el asistente, en una sola función: la portada y el
+-- título decían cosas distintas (la corta son 3 pantallas, como un minuto).
+-- Cuál de los dos asistentes abre «Configurar» ahora: la corta mientras
+-- configuras por primera vez (salvo que hayas pedido «Ajustar más»); la de
+-- siempre para revisar lo tuyo. Una configuración a medias en una pantalla de
+-- la de siempre (de una versión anterior, o tras «Ajustar más») sigue en la de siempre.
+local function asistenteQueAbre()
+	if not (ui.corto and ui.largo) then return ui.asistente end
+	local enCorto, enLargo = false, false
+	local p0 = datos().paso
+	for _, p in ipairs(ui.corto.pasos) do if p.id == p0 then enCorto = true end end
+	for _, p in ipairs(ui.largo.pasos) do if p.id == p0 then enLargo = true end end
+	return (M.Pendiente() and not datos().largo and not (enLargo and not enCorto)) and ui.corto or ui.largo
+end
+
+function M.Duracion(a)
+	a = a or asistenteQueAbre()
+	local n = a and a.pasos and #a.pasos or 9
+	if a and a == ui.corto then return format(L["%d pasos, como un minuto"], n), n end
+	return format(L["%d pasos, unos 2 minutos"], n), n
+end
+
 local function accionPortada()
-	local n = ui.asistente and #ui.asistente.pasos or 9
+	local duracion, n = M.Duracion()
 	if M.Pendiente() then
 		return {
 			lobo = "aullando", tono = "acento", sobre = L["Bienvenida"], titulo = format(L["Alfa %s ya está aquí"], M.VERSION_ALFA),
 			texto = L["Antes de salir de caza, configura Alfa a tu medida: el idioma, cómo se ve, qué hace sola por ti y si quieres que la manada te vea en el mapa del juego."],
-			progreso = { actual = 0, total = n, huellas = true, texto = format(L["%d pasos, unos 2 minutos"], n) },
+			progreso = { actual = 0, total = n, huellas = true, texto = duracion },
 			accion = { texto = L["Configurar"], icono = "ic-seguir", alClic = function() M.AbrirVentana("asistente") end },
 		}
 	end
@@ -994,10 +1017,8 @@ local function ajustarPie(a, corta)
 end
 
 local function tituloAsistente()
-	local n = #ui.asistente.pasos
 	if M.Pendiente() then
-		v:SetTitulo(L["Configura tu Alfa"], ui.asistente == ui.corto and format(L["%d pasos, como un minuto"], n)
-			or format(L["%d pasos, unos 2 minutos"], n), "ic-lobo")
+		v:SetTitulo(L["Configura tu Alfa"], (M.Duracion(ui.asistente)), "ic-lobo")
 	else
 		v:SetTitulo(L["Tu configuración de Alfa"], L["Cambia lo que quieras: se guarda al momento."], "ic-ajustes")
 	end
@@ -1158,15 +1179,8 @@ function M.AbrirVentana(vista)
 	if ui.vista == "asistente" then
 		recomendar()
 		ui.portada:Hide()
-		-- 1.3.9 (51): la corta mientras configuras por primera vez (salvo que
-		-- hayas pedido «Ajustar más»); la de siempre para revisar lo tuyo.
-		-- Una configuración a medias en una pantalla de la de siempre (de una
-		-- versión anterior, o tras «Ajustar más») sigue en la de siempre.
-		local enCorto, enLargo = false, false
-		local p0 = datos().paso
-		for _, p in ipairs(ui.corto.pasos) do if p.id == p0 then enCorto = true end end
-		for _, p in ipairs(ui.largo.pasos) do if p.id == p0 then enLargo = true end end
-		ui.asistente = (M.Pendiente() and not datos().largo and not (enLargo and not enCorto)) and ui.corto or ui.largo
+		-- 1.3.9 (51): la corta o la de siempre (asistenteQueAbre).
+		ui.asistente = asistenteQueAbre()
 		local otro = ui.asistente == ui.corto and ui.largo or ui.corto
 		otro:Hide()
 		ui.asistente:Show()

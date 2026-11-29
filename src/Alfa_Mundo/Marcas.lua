@@ -501,8 +501,8 @@ local function etiqueta(i)
 end
 
 local function dibujarEtiquetas(z)
-	local nombres = A.Get("mundo.nombres") ~= false
-	local niveles = A.Get("maps.zoneLevels") and true or false
+	local nombres = N.Ajuste("mundo.nombres") ~= false
+	local niveles = N.Ajuste("maps.zoneLevels") and true or false
 	local n = 0
 	local a = rampa(z, ETIQUETAS[1], ETIQUETAS[2]) * (1 - rampa(z, ETIQUETAS[3], ETIQUETAS[4]))
 	if (nombres or niveles) and a > 0.01 then
@@ -601,7 +601,7 @@ end
 
 local function dibujarGrupo()
 	local n = 0
-	local on = A.Get("mundo.grupo") ~= false
+	local on = N.Ajuste("mundo.grupo") ~= false
 	if on then
 		-- Sin UnitIsUnit ni UnitExists: en una banda tu propio punto queda bajo
 		-- tu flecha, y el juego no da posición de quien no está (ni valores
@@ -661,7 +661,7 @@ Mc.Latir = latir
 local function latido(marco)
 	local ag = marco.latido
 	if not ag then return end
-	if A.Get("ui.reduceMotion") then
+	if N.Ajuste("ui.reduceMotion") then
 		if ag:IsPlaying() then ag:Stop() end
 		marco:Hide()
 	else
@@ -806,20 +806,20 @@ end
 -- raros), se carga una vez; el motor rehace sus capas al terminar.
 function Mc.PrepararDatos()
 	-- 1.3.8: las misiones por color usan la base de misiones, no el Codex (MisionesColor.lua).
-	if M.MisionesColor and A.Get("mundo.misionesColor") ~= false then pcall(M.MisionesColor.Preparar) end
+	if M.MisionesColor and N.Ajuste("mundo.misionesColor") ~= false then pcall(M.MisionesColor.Preparar) end
 	local X = A.Codex
 	if not (X and type(X.IsLoaded) == "function" and type(X.Load) == "function") then return end
 	-- 1.3.0: los peligros de tu zona se arman con el Codex ya cargado (Peligros.lua).
 	local Pe = M.Peligros
 	if X.IsLoaded() then
-		if Pe and A.Get("mundo.peligros") ~= false and not Pe.Listo() then Pe.Pronto(0) end
+		if Pe and N.Ajuste("mundo.peligros") ~= false and not Pe.Listo() then Pe.Pronto(0) end
 		-- 1.4.0: tus entrenadores y tus provisiones (Servicios.lua).
 		local Sv = M.Servicios
-		if Sv and (A.Get("mundo.entrenadores") ~= false or A.Get("mundo.provisiones") ~= false) and not Sv.Listo() then Sv.Pronto(0) end
+		if Sv and (N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false) and not Sv.Listo() then Sv.Pronto(0) end
 		return
 	end
-	if A.Get("maps.dungeonPins") or A.Get("maps.servicePins") or A.Get("rares.worldRares") or A.Get("rares.worldTreasures") or A.Get("mundo.peligros")
-		or A.Get("mundo.entrenadores") ~= false or A.Get("mundo.provisiones") ~= false then
+	if N.Ajuste("maps.dungeonPins") or N.Ajuste("maps.servicePins") or N.Ajuste("rares.worldRares") or N.Ajuste("rares.worldTreasures") or N.Ajuste("mundo.peligros")
+		or N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false then
 		pcall(X.Load)
 	end
 end

@@ -33,6 +33,7 @@
 -- calls UI.StepList.Toggle().
 
 local ADDON, ns = ...
+local B = AlfaBase
 local UI, Theme, W = ns.UI, ns.Theme, ns.Widgets
 local L = ns.L
 local floor, max, min, ipairs = math.floor, math.max, math.min, ipairs
@@ -54,7 +55,7 @@ local HEAD_H = 16 -- a skill range's heading over its first card
 local GROUP_VERB = { npc = "talk", object = "interact", here = "goto" } -- as the step card's
 
 local function GF() return UI.GuideFrame end
-local function transparent() return ns.Get("ui.style") == "transparent" end
+local function transparent() return B.Ajuste("ui.style") == "transparent" end
 -- A string that follows the window's style (outlined when transparent).
 local function T(parent, role, color) return GF().Text(parent, role, color) end
 
@@ -457,7 +458,7 @@ function SL.Layout(width, room)
 		if sc:GetVerticalScroll() >= SL.wantScroll - 1 or SL.scrollTries > 8 then
 			SL.wantScroll = nil
 		else
-			ns.After(0.05, function()
+			B.Despues(0.05, function()
 				local G = GF()
 				if SL.frame:IsShown() and G and G.Layout then G.Layout() end
 			end)

@@ -24,7 +24,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local type, ipairs, pairs, tonumber, tostring, pcall, format, floor = type, ipairs, pairs, tonumber, tostring, pcall, string.format, math.floor
@@ -221,7 +220,7 @@ local function oir(_, remitente, campos)
 		end
 		local ya = esperando[item]
 		esperando[item] = nil
-		if A and A.Fire then A.Fire("ALFA_MATERIALES", item) end
+		if N.Emitir then N.Emitir("ALFA_MATERIALES", item) end
 		if ya then
 			aviso({ id = "comercio.materiales", tono = "exito", titulo = M.NombreObjeto and M.NombreObjeto(item) or ("#" .. item),
 				texto = format(L["%s te dijo qué lleva: tu plan ya lo desarma."], nombre or "?") })
@@ -241,7 +240,7 @@ local function escuchar()
 	return puesto
 end
 -- Alfa_Manada puede cargar después: al entrar.
-if not escuchar() and A and A.OnLogin then A.OnLogin(escuchar) end
+if not escuchar() and N.AlConectar then N.AlConectar(escuchar) end
 
 AlfaComercio = type(rawget(_G, "AlfaComercio")) == "table" and rawget(_G, "AlfaComercio") or {}
 AlfaComercio.MaterialesDe = function(item) return Rm.Materiales(item) end

@@ -20,7 +20,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local type, pcall, tonumber, format, floor, min, max = type, pcall, tonumber, string.format, math.floor, math.min, math.max
@@ -130,4 +129,4 @@ local function enganchar()
 end
 Pi.Enganchar = enganchar
 
-A.RegisterEvent("MERCHANT_SHOW", function() if encendido() then enganchar() end end)
+N.Evento("MERCHANT_SHOW", function() if encendido() then enganchar() end end)

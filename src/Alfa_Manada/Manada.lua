@@ -42,7 +42,6 @@
 -- 1.3.6: «buen lugar para juntar» en vez de «spot de farmeo» en lo que lees (/alfa spot sigue igual).
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 local G, R, S, Mapa, P, C = M.Gente, M.Red, M.Seguir, M.Mapa, M.Pagina, M.Canal
 
@@ -267,7 +266,7 @@ local function estado()
 	for _, l in ipairs(lineas) do DEFAULT_CHAT_FRAME:AddMessage("  " .. l) end
 end
 
-A.RegisterCommand("manada", function(rest)
+N.Comando("manada", function(rest)
 	local cmd, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
 	cmd = U.Plegar(cmd or "")
 	if cmd == "" then
@@ -316,7 +315,7 @@ A.RegisterCommand("manada", function(rest)
 end, L["La Jauría: tu manada en el mapa, Seguir y el clan (/alfa manada ayuda)"])
 
 -- 1.2.9: /alfa plano (sin más: cambiar de plano; «estado»: cómo está el tuyo).
-A.RegisterCommand("plano", function(rest)
+N.Comando("plano", function(rest)
 	local cmd = U.Plegar(tostring(rest or ""))
 	if cmd == "estado" or cmd == "status" then
 		local p = AlfaManada.Plano()
@@ -334,7 +333,7 @@ local pendiente = {}
 local function luego(clave, seg, fn)
 	if pendiente[clave] then return end
 	pendiente[clave] = true
-	A.After(seg, function()
+	N.Despues(seg, function()
 		pendiente[clave] = nil
 		fn()
 	end)
@@ -346,7 +345,7 @@ local function alPulso()
 	Mapa.Refrescar()
 end
 
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+N.Evento("GROUP_ROSTER_UPDATE", function()
 	luego("grupo", 0.5, function()
 		G.LeerGrupo()
 		Mapa.Refrescar(true)
@@ -354,7 +353,7 @@ A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
 end)
 
 -- Sin canal, la hermandad es el camino: al llegar a una, saludar.
-A.RegisterEvent("PLAYER_GUILD_UPDATE", function()
+N.Evento("PLAYER_GUILD_UPDATE", function()
 	luego("hermandad", 2, function()
 		if on("compartir") and R.Via() == "hermandad" then R.Saludar() end
 		M.Avisar()
@@ -363,7 +362,7 @@ end)
 
 -- Al salir de una instancia, la posición sale ya (la de antes ya caducó).
 local dentro = false
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	local ahora = U.EnInstancia()
 	if dentro and not ahora then R.ForzarPosicion() end
 	dentro = ahora
@@ -378,14 +377,14 @@ end)
 local function salirDelCanal(intento)
 	if on("compartir") then return end
 	if R.Pendientes() > 0 and intento < 6 then
-		A.After(1, function() salirDelCanal(intento + 1) end)
+		N.Despues(1, function() salirDelCanal(intento + 1) end)
 		return
 	end
 	C.Querer(false)
 end
 
 local antes
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
 	if not (path == "" or path == ID or path:sub(1, #ID + 1) == ID .. ".") then return end
 	local ahora = on("compartir")
@@ -396,7 +395,7 @@ A.On("SETTING_CHANGED", function(path)
 		else
 			R.Despedir()
 			G.OlvidarTodo()
-			A.After(1, function() salirDelCanal(1) end)
+			N.Despues(1, function() salirDelCanal(1) end)
 		end
 	end
 	antes = ahora
@@ -427,13 +426,13 @@ local function preguntarSola(intento)
 	local abierto = (Kit and Kit.DialogoAbierto and Kit.DialogoAbierto()) or (velo and velo.IsShown and velo:IsShown())
 	local ocupado = U.EnInstancia() or (InCombatLockdown and InCombatLockdown()) or abierto
 	if ocupado then
-		if intento < 20 then A.After(30, function() preguntarSola(intento + 1) end) end
+		if intento < 20 then N.Despues(30, function() preguntarSola(intento + 1) end) end
 		return
 	end
 	P.Preguntar()
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	-- La 0.1.0 preguntaba por compartir con la hermandad: La Jauría es otra
 	-- cosa (todos los que usan Alfa), así que se vuelve a preguntar.
 	local d = N.Datos(ID)
@@ -453,14 +452,14 @@ A.OnLogin(function()
 		Mapa.Refrescar(true)
 	end)
 	-- El canal, cuando el juego ya puso los suyos (Canal.lua espera al General).
-	A.After(8, function()
+	N.Despues(8, function()
 		if on("compartir") then C.Querer(true) end
 	end)
 	-- Sin canal todavía, la hermandad: un saludo para ver ya a quien comparte.
-	A.After(20, function()
+	N.Despues(20, function()
 		if on("compartir") and R.Via() == "hermandad" then R.Saludar() end
 	end)
-	A.After(20, function() preguntarSola(1) end)
+	N.Despues(20, function() preguntarSola(1) end)
 	-- 1.2.8: Lya sabe contar lo nuevo de la manada (Pregúntale a Lya).
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Ensenar) == "function" then

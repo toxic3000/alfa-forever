@@ -264,4 +264,4 @@ function I.Enganchar()
 	end
 end
 
-A.OnLogin(I.Enganchar)
+N.AlConectar(I.Enganchar)

@@ -109,7 +109,7 @@ local function pintarPronto()
 		pintando = false
 		Capa.Pintar()
 	end
-	if A.After then A.After(0.5, ya) else ya() end
+	if N.Despues then N.Despues(0.5, ya) else ya() end
 end
 
 function Capa.Poner(on)
@@ -137,8 +137,8 @@ local function registrar()
 end
 
 registrar()
-if A.OnLogin then
-	A.OnLogin(function()
+if N.AlConectar then
+	N.AlConectar(function()
 		registrar()
 		pintarPronto()
 	end)
@@ -148,6 +148,6 @@ D.AlCambiar(function(que)
 	if que == "progreso" or que == "codex" or que == "nombres" then pintarPronto() end
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == ID .. ".capaEntradas" or path == ID or path == "" then pintarPronto() end
 end)

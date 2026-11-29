@@ -114,12 +114,12 @@ local function reloj()
 end
 Sb.Reloj = reloj
 
-A.RegisterEvent("GROUP_ROSTER_UPDATE", reloj)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() A.After(4, reloj) end)
+N.Evento("GROUP_ROSTER_UPDATE", reloj)
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Despues(4, reloj) end)
 -- En combate se esconde (y no toma el ratón); al salir, vuelve a contar.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if marco then marco:EnableMouse(false) marco:Hide() end end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() A.After(0.5, Sb.Refrescar) end)
-A.On("SETTING_CHANGED", function(path)
+N.Evento("PLAYER_REGEN_DISABLED", function() if marco then marco:EnableMouse(false) marco:Hide() end end)
+N.Evento("PLAYER_REGEN_ENABLED", function() N.Despues(0.5, Sb.Refrescar) end)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == ID .. ".buffIcono" or path == ID .. ".buffs" or path == ID .. ".activo" or path == ID or path == "" then
 		reloj()
 		Sb.Refrescar()

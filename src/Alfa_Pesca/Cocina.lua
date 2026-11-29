@@ -261,8 +261,8 @@ function Co.CocinarLote()
 	return true, format(L["Cocinando %d de %s"], n, c.nombre or "?")
 end
 
-A.RegisterEvent("TRADE_SKILL_SHOW", function() cocinaAbierta = true M.Avisar("cocina") end)
-A.RegisterEvent("TRADE_SKILL_CLOSE", function() cocinaAbierta = false M.Avisar("cocina") end)
+N.Evento("TRADE_SKILL_SHOW", function() cocinaAbierta = true M.Avisar("cocina") end)
+N.Evento("TRADE_SKILL_CLOSE", function() cocinaAbierta = false M.Avisar("cocina") end)
 
 -- Cada pieza cocinada de una receta de pescado cuenta; un lote terminado se quita de la cola.
 local HECHIZOS = {}
@@ -287,4 +287,4 @@ AlfaNucleo.DeUnidad("UNIT_SPELLCAST_SUCCEEDED", "player", function(_, unidad, _,
 	M.Avisar("cocina")
 end)
 
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() if M.V and M.V.Visible and M.V.Visible() then M.Avisar("cocina") end end)
+N.Evento("BAG_UPDATE_DELAYED", function() if M.V and M.V.Visible and M.V.Visible() then M.Avisar("cocina") end end)

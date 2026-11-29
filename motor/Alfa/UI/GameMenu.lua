@@ -41,9 +41,10 @@
 -- Cost: two frames, made the first time the menu opens with the setting on.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local UI = ns.UI
 
-ns.RegisterDefaults("ui", {
+B.Fabrica("ui", {
 	gameMenuButton = true,
 })
 
@@ -67,8 +68,8 @@ end
 -- Alfa's window (Alfa 1.3.2: the same as the minimap button's click).
 function GameMenu.Open()
 	closeMenu()
-	ns.SetHidden(false)
-	ns.Fire("SHOW_OPTIONS")
+	B.Ocultar(false)
+	B.Emitir("SHOW_OPTIONS")
 end
 
 -- Right-click: Alfa's menu, beside the button. The game menu stays open
@@ -80,7 +81,7 @@ function GameMenu.Menu(b)
 	return O.MenuAlfa(b, { point = "TOPLEFT", relPoint = "TOPRIGHT", x = 6, y = 0 })
 end
 
-local function wanted() return ns.Get("ui.gameMenuButton") and not ns.GamepadUI() end
+local function wanted() return B.Ajuste("ui.gameMenuButton") and not ns.GamepadUI() end
 
 local function build(menu, template)
 	if button then return button end
@@ -90,7 +91,7 @@ local function build(menu, template)
 	button:SetText("Alfa")
 	button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	button:SetScript("OnClick", function(self, which)
-		if SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION then ns.PlaySound(SOUNDKIT.IG_MAINMENU_OPTION) end
+		if SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION then B.Sonido(SOUNDKIT.IG_MAINMENU_OPTION) end
 		if which == "RightButton" then return GameMenu.Menu(self) end
 		GameMenu.Open()
 	end)
@@ -301,7 +302,7 @@ end
 
 -- Turned off with the menu open: ours go now (the menu closes its gap when
 -- it opens next); turned on, they come with the next opening.
-ns.On("SETTING_CHANGED", function(path)
+B.Escuchar("SETTING_CHANGED", function(path)
 	if path ~= "ui.gameMenuButton" and path ~= "ui" and path ~= "" then return end
 	if not GameMenu.managed then return GameMenu.Refresh() end
 	if not wanted() then
@@ -310,4 +311,4 @@ ns.On("SETTING_CHANGED", function(path)
 	end
 end)
 
-ns.OnLogin(hook)
+B.AlConectar(hook)

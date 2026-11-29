@@ -19,7 +19,7 @@
 -- "/alfa combate pelea".
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Rs = {}
 M.Resumen = Rs
 
@@ -422,7 +422,7 @@ Rs.DURA = DURA
 function Rs.Irse(hasta)
 	if not (f and f.alfaHasta == hasta) or M.Desbloqueado() then return end
 	if f:IsShown() and not M.EnCombate() and f.IsMouseOver and f:IsMouseOver() then
-		A.After(2, function() Rs.Irse(hasta) end)
+		N.Despues(2, function() Rs.Irse(hasta) end)
 		return
 	end
 	f:Hide()
@@ -467,7 +467,7 @@ function Rs.Pintar(r)
 	Rs.Colocar()
 	local hasta = GetTime() + DURA
 	f.alfaHasta = hasta
-	A.After(DURA, function() Rs.Irse(hasta) end)
+	N.Despues(DURA, function() Rs.Irse(hasta) end)
 end
 
 ---------------------------------------------------------------------------
@@ -494,7 +494,7 @@ function Rs.Termina()
 	local minimo = max(0, tonumber(M.Opt(enGrupo and "resumenMin" or "resumenMinSolo")) or (enGrupo and 10 or 30))
 	if mostrar and dur < minimo then return end
 	if not mostrar and dur < 5 then return end
-	A.After(1, function()
+	N.Despues(1, function()
 		if M.EnCombate() then return end -- ya empezó otra: no se lee (llegaría secreto)
 		local ahora = GetTime()
 		if mostrar and ultimaVez and ahora - ultimaVez < ENTRE then return end
@@ -554,7 +554,7 @@ function Rs.Ver()
 	end
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.resumen", icono = "ic-lista",
 		pregunta = L["¿Cómo me fue en la pelea?"],
 		respuesta = L["Alfa guarda tu última pelea: cuánto duró, tu daño y tu curación por segundo y lo que más te pegó. La ves en Combate o en el menú del medidor («Ver mi última pelea»); si quieres que salga sola, prende «Resumen al terminar cada pelea» en Combate."] })
@@ -616,7 +616,7 @@ end
 --   N.DatosPersonaje("combate").jefes[encId] = { nombre, dps, cps, veces }
 -- La primera vez solo anota; después, la tarjeta dice «+12 %» o «¡Tu mejor!».
 ---------------------------------------------------------------------------
-A.RegisterEvent("ENCOUNTER_START", function(_, encId, nombre)
+N.Evento("ENCOUNTER_START", function(_, encId, nombre)
 	local id = tonumber(M.Legible(encId))
 	if not id then return end
 	local n = M.Legible(nombre)
@@ -627,7 +627,7 @@ end)
 -- olvida, para que tu siguiente pelea normal no cuente como «ante este jefe».
 -- Si sigues peleando, se queda hasta que salgas de combate (Rs.Termina).
 Rs.JEFE_CADUCA = 20 * 60
-A.RegisterEvent("ENCOUNTER_END", function()
+N.Evento("ENCOUNTER_END", function()
 	local j = Rs.jefeAhora
 	if not j then return end
 	j.fin = GetTime()

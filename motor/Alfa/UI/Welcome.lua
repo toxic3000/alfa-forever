@@ -43,6 +43,7 @@
 -- (SHOW_WELCOME) la abren cuando sea.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local UI, Theme, W, Anim = ns.UI, ns.Theme, ns.Widgets, ns.Anim
 local L = ns.L
 local T = ns.T
@@ -180,12 +181,12 @@ end
 
 local function chooseGuide()
 	close()
-	ns.Fire("SHOW_PICKER")
+	B.Emitir("SHOW_PICKER")
 end
 
 local function openAlfa()
 	close()
-	ns.Fire("SHOW_OPTIONS")
+	B.Emitir("SHOW_OPTIONS")
 end
 
 local function build()
@@ -279,9 +280,9 @@ local function build()
 			return
 		end
 		ns.CharState().welcomeSeen = SEEN
-		ns.DB().welcomeSeen = SEEN
+		B.BaseAjustes().welcomeSeen = SEEN
 		pending = nil
-		ns.Fire("WELCOME_CLOSED")
+		B.Emitir("WELCOME_CLOSED")
 	end)
 	ns.CloseOnEscape("AlfaWelcome")
 	WEL.frame = F
@@ -315,7 +316,7 @@ local function render()
 	first.Extra:SetText(sug and string.format(T("Sugerida para ti: %s"), cmd(sug)) or "")
 	first.Extra:SetShown(sug ~= nil)
 	pack.Text:SetText(T("Nuestra manada en Discord: ayuda, avisos y reportes. Haz clic en el enlace y cópialo con Ctrl+C."))
-	W.SetCopyText(pack.Action, ns.DiscordURL or "")
+	W.SetCopyText(pack.Action, B.DISCORD or "")
 	pack.Action:SetHeight(30)
 
 	local y = 0
@@ -331,7 +332,7 @@ local function render()
 	end
 	local bodyH = y - GAP
 	F.Body:SetHeight(max(1, bodyH))
-	F.Version:SetText(L["Version"] .. " " .. tostring(ns.version or "dev"))
+	F.Version:SetText(L["Version"] .. " " .. tostring(B.version or "dev"))
 	F:SetHeight(1 + HEAD_H + 20 + bodyH + 24 + FOOT_H + 1)
 	if F.Rim and W.LayoutRim then W.LayoutRim(F) end
 end
@@ -369,7 +370,7 @@ local function open(why, deferred)
 	-- se abre la de Alfa; al cerrarse llama a pedido.Listo() (WELCOME_CLOSED).
 	local R = ns.Reemplazos
 	if R and R.Llamar("SHOW_WELCOME", { motivo = why, solo = deferred and true or false,
-		Listo = function() ns.Fire("WELCOME_CLOSED") end }) then
+		Listo = function() B.Emitir("WELCOME_CLOSED") end }) then
 		if F then F:Hide() end
 		return
 	end
@@ -432,34 +433,34 @@ end
 
 -- The character's flag, set as the addon loads: due (0) for a new character,
 -- seen for one Alfa already knew, so only new characters get it unasked.
-ns.OnInit(function()
+B.AlCargar(function()
 	local s = ns.CharState()
-	if s.welcomeSeen == nil then s.welcomeSeen = ns.IsNewCharacter() and 0 or SEEN end
+	if s.welcomeSeen == nil then s.welcomeSeen = B.PersonajeNuevo() and 0 or SEEN end
 end)
 
-ns.OnLogin(function()
-	local db = ns.DB()
+B.AlConectar(function()
+	local db = B.BaseAjustes()
 	db.betaNoticeSeen = nil -- the old beta notice's flag; the welcome has its own
 	if seen() then return end
 	pending = "login"
-	if C_Timer and C_Timer.After then ns.After(DELAY, try) else try() end
+	if C_Timer and C_Timer.After then B.Despues(DELAY, try) else try() end
 end)
 
 -- RouteChoice.lua registers first, so its window is already up (or still
 -- waiting out combat) when these run.
-ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+B.Evento("PLAYER_REGEN_ENABLED", function()
 	yieldToRouteChoice()
 	try()
 end)
 -- After a cinematic, once the UI is back.
-ns.RegisterEvent("CINEMATIC_STOP", function()
-	if C_Timer and C_Timer.After then ns.After(1, try) else try() end
+B.Evento("CINEMATIC_STOP", function()
+	if C_Timer and C_Timer.After then B.Despues(1, try) else try() end
 end)
-ns.On("ROUTE_CHOICE", yieldToRouteChoice)
+B.Escuchar("ROUTE_CHOICE", yieldToRouteChoice)
 -- Una eleccion de ruta de Alfa (ROUTE_CHOICE reemplazada) que se cierra: la
 -- bienvenida que esperaba sale ahora.
-ns.On("ROUTE_CHOICE_HIDDEN", function() try() end)
-ns.On("SHOW_WELCOME", function(page) WEL.Show(page) end)
+B.Escuchar("ROUTE_CHOICE_HIDDEN", function() try() end)
+B.Escuchar("SHOW_WELCOME", function(page) WEL.Show(page) end)
 -- A theme or language change: the texts and the cards again.
 Theme.OnChanged(function()
 	if F and F:IsShown() then render() end

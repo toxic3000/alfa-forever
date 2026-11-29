@@ -289,6 +289,7 @@ step("La guardia: si algo le prende el ratón a un ancla, se apaga y se anota", 
   local f = rawget(_G, "AlfaAnuncioAncla")
   f:EnableMouse(true)
   shift(true) shift(false)
+  T() -- (1.4.7, O16: la guardia corre medio segundo después de soltar Mayús)
   IsShiftKeyDown = realShift
   check(not f:IsMouseEnabled(), "al soltar Mayús la guardia no revisó")
   momento("tras la guardia")
@@ -404,3 +405,6 @@ if #unicos > 0 then print("LO QUE TOMA EL RATÓN AHORA:\n" .. RATON_RESUMEN()) e
 
 print("pasos:", pasos, "errores:", #ERRORS)
 for i = 1, #ERRORS do print("ERROR x1 " .. tostring(ERRORS[i]):sub(1, 300)) end
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("141_raton")

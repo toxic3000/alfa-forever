@@ -15,7 +15,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local type, ipairs, tonumber, tostring, floor, max, time, format = type, ipairs, tonumber, tostring, math.floor, math.max, time, string.format
@@ -119,8 +118,8 @@ local function cuentaCartas()
 	return type(n) == "number" and n or nil
 end
 M.CuentaCartas = cuentaCartas
-A.RegisterEvent("MAIL_SHOW", function() vistas = {}; cuantas = cuentaCartas() end)
-A.RegisterEvent("MAIL_INBOX_UPDATE", function()
+N.Evento("MAIL_SHOW", function() vistas = {}; cuantas = cuentaCartas() end)
+N.Evento("MAIL_INBOX_UPDATE", function()
 	local n = cuentaCartas()
 	if n ~= cuantas then vistas = {} end
 	cuantas = n

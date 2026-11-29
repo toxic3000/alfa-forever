@@ -521,8 +521,8 @@ end
 Cat.PuedeUsar = function(i) local c = col.objeto return c and c.f and c.req and puedeUsar(c, i) end
 
 local function olvidar() usable, habilidades = {}, {} end
-A.RegisterEvent("PLAYER_LEVEL_UP", olvidar)
-A.RegisterEvent("SKILL_LINES_CHANGED", olvidar)
+AlfaNucleo.Evento("PLAYER_LEVEL_UP", olvidar)
+AlfaNucleo.Evento("SKILL_LINES_CHANGED", olvidar)
 
 ---------------------------------------------------------------------------
 -- Buscar. Cada fila tiene un solo texto, " inglés" o " inglés\1 tu idioma":

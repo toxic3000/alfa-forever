@@ -17,12 +17,12 @@
 --   Circuito.Ahora()                arma, instala y abre la guía
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local A, L, N = M.A, M.L, M.N
 local I = M.Indice
 local Ci = {}
 M.Circuito = Ci
 
-A.RegisterDefaults(M.ID, { circuito = true })
+N.Fabrica(M.ID, { circuito = true })
 
 local type, ipairs, pairs, tonumber = type, ipairs, pairs, tonumber
 local sqrt, floor, format = math.sqrt, math.floor, string.format
@@ -34,7 +34,7 @@ local MAX_PASADAS = 6  -- vueltas de 2-opt
 local function CP() return M.Motor("Compat") end
 local function CX() return M.Motor("Codex") end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
-local function encendido() return A.Get(M.ID .. ".circuito") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".circuito") ~= false end
 
 local function mundo(p)
 	local Cp = CP()
@@ -160,8 +160,8 @@ local function partes(idx, desde, ceder)
 	if idx then
 		local p = I.Jugador()
 		local nivel = p.level
-		local techo = nivel + M.num(A.Get(M.ID .. ".margen"), 2)
-		local evitar = A.Get(M.ID .. ".evitarGrupo") ~= false
+		local techo = nivel + M.num(N.Ajuste(M.ID .. ".margen"), 2)
+		local evitar = N.Ajuste(M.ID .. ".evitarGrupo") ~= false
 		local nuevas = {}
 		for k, e in ipairs(idx.lista) do
 			if not usadas[e.id] and e.lvl <= techo and e.lvl >= nivel - 5 and I.Disponible(e, {}, nivel) and not I.EnRegistro(e.id) then

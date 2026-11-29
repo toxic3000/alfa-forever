@@ -477,39 +477,39 @@ local function alEntrar()
 	M.Luego(1, D.GuardarEquipo)
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", alEntrar)
-A.RegisterEvent("BAG_UPDATE", function(_, bolsa) D.MarcarBolsa(M.Num(bolsa)) end)
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() if next(sucias) then programar() end end)
-A.RegisterEvent("BAG_CONTAINER_UPDATE", function()
+N.Evento("PLAYER_ENTERING_WORLD", alEntrar)
+N.Evento("BAG_UPDATE", function(_, bolsa) D.MarcarBolsa(M.Num(bolsa)) end)
+N.Evento("BAG_UPDATE_DELAYED", function() if next(sucias) then programar() end end)
+N.Evento("BAG_CONTAINER_UPDATE", function()
 	D.TodasLasBolsas()
 	if bancoAbierto then D.TodoElBanco() end
 end)
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function() M.Luego(0.2, D.GuardarEquipo) end)
-A.RegisterEvent("PLAYER_MONEY", D.GuardarCabecera)
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("bolsas.cabecera", function() M.Luego(0.5, D.GuardarCabecera) end)) -- 1.3.7
+N.Evento("PLAYER_EQUIPMENT_CHANGED", function() M.Luego(0.2, D.GuardarEquipo) end)
+N.Evento("PLAYER_MONEY", D.GuardarCabecera)
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("bolsas.cabecera", function() M.Luego(0.5, D.GuardarCabecera) end)) -- 1.3.7
 
-A.RegisterEvent("BANKFRAME_OPENED", function()
+N.Evento("BANKFRAME_OPENED", function()
 	bancoAbierto = true
 	D.TodoElBanco()
 	M.Luego(0.3, guardarCompra)
 end)
-A.RegisterEvent("BANKFRAME_CLOSED", function()
+N.Evento("BANKFRAME_CLOSED", function()
 	bancoAbierto = false
 	for b in pairs(sucias) do if esBanco[b] then sucias[b] = nil end end
 end)
 -- slot: la casilla del banco base que cambió (D.CambioBanco). 1.3.0: antes se
 -- leía como el número de la pestaña y el banco base no se releía.
-A.RegisterEvent("PLAYERBANKSLOTS_CHANGED", function(_, slot)
+N.Evento("PLAYERBANKSLOTS_CHANGED", function(_, slot)
 	if not bancoAbierto then return end
 	local lista = D.CambioBanco(slot)
 	if lista then for _, b in ipairs(lista) do sucias[b] = true end else for _, b in ipairs(D.BANCO) do sucias[b] = true end end
 	programar()
 end)
-A.RegisterEvent("BANK_TABS_CHANGED", function()
+N.Evento("BANK_TABS_CHANGED", function()
 	D.TodoElBanco()
 	if bancoAbierto then M.Luego(0.2, guardarCompra) end
 end)
-A.RegisterEvent("PLAYER_MONEY", function() if bancoAbierto then guardarCompra() end end)
+N.Evento("PLAYER_MONEY", function() if bancoAbierto then guardarCompra() end end)
 
 ---------------------------------------------------------------------------
 -- Consultas
@@ -710,8 +710,8 @@ end
 
 -- El cuadro de cada objeto (bolsas, botín, comerciante, enlaces...), por el
 -- gancho de cuadros del motor (TooltipDataProcessor.AddTooltipPostCall).
-if A.Hooks and A.Hooks.ItemLines then
-	A.Hooks.ItemLines("Alfa_Bolsas", function(tooltip, link, id)
+if N.LineasObjeto then
+	N.LineasObjeto("Alfa_Bolsas", function(tooltip, link, id)
 		if not M.Get("cuadroConteo") then return end
 		local texto = D.LineaCuadro(id or M.ItemID(link))
 		if not texto or not (tooltip and tooltip.AddLine) then return end
@@ -778,7 +778,7 @@ local function podarUnaVez()
 		N.Imprimir(format(n == 1 and L["Olvidé %d personaje que no entraba hace mucho."] or L["Olvidé %d personajes que no entraban hace mucho."], n))
 	end
 end
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() M.Luego(30, podarUnaVez) end)
+N.Evento("PLAYER_ENTERING_WORLD", function() M.Luego(30, podarUnaVez) end)
 
 ---------------------------------------------------------------------------
 -- 1.4.3 (para Rutas, mejora 34): lo guardado en el banco de un objeto, el

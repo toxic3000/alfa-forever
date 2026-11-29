@@ -461,3 +461,6 @@ step("Los sonidos de Alfa, parejos", function()
 end)
 
 print(("1.3.9 avisos: %d pasos"):format(pasos))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("139_avisos")

@@ -135,8 +135,8 @@ end)
 ---------------------------------------------------------------------------
 step("Respaldos: llevan su número y el de «antes de actualizar» se muda al restaurarlo", function()
   local db = A.DB()
-  local nueva = A.IsNewAccount
-  A.IsNewAccount = function() return false end
+  local nueva, nuevaN = A.IsNewAccount, N.CuentaNueva
+  A.IsNewAccount = function() return false end; N.CuentaNueva = A.IsNewAccount
   -- Una cuenta de la 1.2.8: sin modo y en la migración 2.
   A.Set("bienvenida.modo", nil)
   db.alfaSchema = 2
@@ -154,14 +154,14 @@ step("Respaldos: llevan su número y el de «antes de actualizar» se muda al re
   N.Respaldar("manual")
   local l = N.Respaldos()
   check(tonumber(l[#l].esquema) == (N.Esquema and N.Esquema() or -1), "un respaldo de ahora no lleva el número de ahora")
-  A.IsNewAccount = nueva
+  A.IsNewAccount, N.CuentaNueva = nueva, nuevaN
   volverAjustes()
 end)
 
 step("Respaldos de antes (sin número): «antes de actualizar» o de antes de la 1.2.9 cuentan como 2; los demás como 3", function()
-  local nueva = A.IsNewAccount
+  local nueva, nuevaN = A.IsNewAccount, N.CuentaNueva
   -- Los ajustes que llegaron vacíos: la cuenta parece nueva, pero lo restaurado es de antes.
-  A.IsNewAccount = function() return true end
+  A.IsNewAccount = function() return true end; N.CuentaNueva = A.IsNewAccount
   local function viejo(motivo, v)
     A.Set("bienvenida.modo", nil)
     N.Respaldar(motivo)
@@ -179,7 +179,7 @@ step("Respaldos de antes (sin número): «antes de actualizar» o de antes de la
   check(type(N.EsquemaDeRespaldo) == "function" and N.EsquemaDeRespaldo({ v = "1.2.8", motivo = "manual" }) == 2
     and N.EsquemaDeRespaldo({ v = "1.3.0", motivo = "semanal" }) == 3 and N.EsquemaDeRespaldo({ v = "1.2.9", motivo = "migracion" }) == 2
     and N.EsquemaDeRespaldo({ v = "1.3.1", esquema = 7 }) == 7, "N.EsquemaDeRespaldo no da el número de cada respaldo")
-  A.IsNewAccount = nueva
+  A.IsNewAccount, N.CuentaNueva = nueva, nuevaN
   volverAjustes()
 end)
 

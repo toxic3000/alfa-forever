@@ -59,7 +59,7 @@ K.BANDOS = {
 		sonido = 8174 },
 }
 
-if A and A.RegisterDefaults then A.RegisterDefaults("nucleo", { bando = false }) end
+if N.Fabrica then N.Fabrica("nucleo", { bando = false }) end
 
 function K.TemaBando(l)
 	if l == "Horde" then l = "H" elseif l == "Alliance" then l = "A" end
@@ -73,7 +73,7 @@ function K.BandoMio()
 end
 
 function K.Bando()
-	if not (A and A.Get and A.Get("nucleo.bando")) then return nil end
+	if not (N.Ajuste and N.Ajuste("nucleo.bando")) then return nil end
 	return K.BandoMio()
 end
 
@@ -123,7 +123,7 @@ local function retocar(out)
 	out.accentLine = { r, g, b, fuerte and 0.6 or 0.35 }
 	out.padSelect = { r, g, b, fuerte and 0.22 or 0.14 }
 	out.chipAccent = { r, g, b, fuerte and 0.28 or 0.18 }
-	local get = A and A.Get
+	local get = N.Ajuste
 	local m = t.metal
 	if not (get and esColor(get("ui.borderColor"))) then out.windowBorder = { m[1], m[2], m[3], 0.85 } end
 	if not fuerte then
@@ -364,7 +364,7 @@ local function adornarTodas()
 	for _, m in ipairs(SELLOS) do K.SelloBando(m) end
 	pcall(selloVentanaAlfa)
 	if K.Repintar then pcall(K.Repintar) end
-	if A and A.Fire then pcall(A.Fire, "ALFA_BANDO", K.Bando()) end
+	if N.Emitir then pcall(N.Emitir, "ALFA_BANDO", K.Bando()) end
 end
 K.AdornarBandoTodas = adornarTodas
 
@@ -475,7 +475,7 @@ end
 local vista
 function K.PintarVistaBandos()
 	if not vista then return end
-	local on = A and A.Get and A.Get("nucleo.bando")
+	local on = N.Ajuste and N.Ajuste("nucleo.bando")
 	vista.Prender:SetTexto(on and L["Quitar la temática"] or L["Vestir a Alfa de mi bando"])
 	vista.Prender:SetIcono(on and "ic-cerrar" or "ic-apariencia")
 	vista:SetPie({ vista.Prender }, { vista.Cerrar_, vista.Escuchar })
@@ -499,9 +499,9 @@ function K.VistaBandos()
 		v.A = K.TarjetaBando(v.Cuerpo, "A", ancho)
 		v.A:SetPoint("TOPLEFT", v.H, "TOPRIGHT", 16, 0)
 		v.Prender = K.Boton(v, L["Vestir a Alfa de mi bando"], function()
-			if A and A.Set then
+			if N.PonerAjuste then
 				N.Datos("kit").bandoElegido = true
-				A.Set("nucleo.bando", not A.Get("nucleo.bando"))
+				N.PonerAjuste("nucleo.bando", not N.Ajuste("nucleo.bando"))
 			end
 			K.PintarVistaBandos()
 		end, { tipo = "primario", icono = "ic-apariencia" })
@@ -519,7 +519,7 @@ function K.VistaBandosUI() return vista end
 -- La pregunta de una vez y la fila de Estilo y sonido.
 ---------------------------------------------------------------------------
 function K.PreguntarBando()
-	if A and A.Get and A.Get("nucleo.bando") then return false end
+	if N.Ajuste and N.Ajuste("nucleo.bando") then return false end
 	local t = K.BandoMio()
 	if not t then return false end
 	local d = N.Datos("kit")
@@ -531,7 +531,7 @@ function K.PreguntarBando()
 		acciones = {
 			{ texto = L["Sí, vístelo"], alClic = function()
 				N.Datos("kit").bandoElegido = true
-				if A.Set then A.Set("nucleo.bando", true) end
+				if N.PonerAjuste then N.PonerAjuste("nucleo.bando", true) end
 			end },
 			-- 1.4.0 (67): verlo antes de decidir (los avisos llevan dos botones:
 			-- «No» es cerrarlo; la vista previa también la quita o la pone).
@@ -553,14 +553,14 @@ function N.FilasBando(grupo)
 		control = function(fila) return K.Boton(fila, L["Ver"], function() K.VistaBandos() end, { tipo = "secundario", icono = "ic-apariencia" }) end })
 end
 
-if A and A.On then
-	A.On("SETTING_CHANGED", function(path)
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function(path)
 		if path == "nucleo.bando" then
 			adornarTodas()
 			if N.PidioJugador and N.PidioJugador() then
 				N.Datos("kit").bandoElegido = true
 				-- Al prenderla tú, el sonido de tu bando (una vez).
-				if A.Get("nucleo.bando") then K.SonarBando() end
+				if N.Ajuste("nucleo.bando") then K.SonarBando() end
 			end
 			K.PintarVistaBandos()
 		elseif path == "nucleo.temporada" then
@@ -577,8 +577,8 @@ if K.AlRepintar then
 	end)
 end
 
-if A and A.OnLogin then
-	A.OnLogin(function()
+if N.AlConectar then
+	N.AlConectar(function()
 		-- 1.4.3 (11): un momento después de entrar (al entrar no hay ventanas
 		-- de Alfa abiertas; las que se abren antes ya se visten solas).
 		if N.Una then N.Una("kit.bando.entrar", 1, adornarTodas) else adornarTodas() end

@@ -41,7 +41,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 
@@ -51,7 +50,7 @@ local format, floor, max, sort, concat = string.format, math.floor, math.max, ta
 local Nv = {}
 M.Nivel = Nv
 
-A.RegisterDefaults("inicio", { festejoNivel = true })
+N.Fabrica("inicio", { festejoNivel = true })
 
 local PUNTO = "  \194\183  "
 local MAX_INSTRUCTOR = 600 -- hechizos guardados por clase como mucho
@@ -95,7 +94,14 @@ local STATS = { -- UnitStat: 1 fuerza, 2 agilidad, 3 aguante, 4 intelecto, 5 esp
 	{ clave = "esp", texto = L["+%d de espíritu"] },
 }
 
-local function tipoPoder() return num(uno("UnitPowerType", "player")) or 0 end
+-- 1.4.7 (C34): el poder de tu clase, no el de tu forma: un druida en oso
+-- (ira) o en gato (energía) sube de maná, que es lo que da el nivel.
+local SIEMPRE_MANA = { DRUID = true }
+local function tipoPoder()
+	if SIEMPRE_MANA[miClase() or ""] then return 0 end
+	return num(uno("UnitPowerType", "player")) or 0
+end
+Nv.TipoPoder = tipoPoder
 
 -- Tus cifras de ahora (para medir si el juego no dice cuánto subieron).
 local function medir()
@@ -251,7 +257,7 @@ local function anuncioPosible()
 end
 -- ¿Saldrá el resumen de nivel de Núcleo? (con él, lo que ganaste va adentro)
 local function resumenSale()
-	return N.MomentosActivos ~= nil and N.MomentosActivos() and A.Get("nucleo.resumenNivel") ~= false
+	return N.MomentosActivos ~= nil and N.MomentosActivos() and N.Ajuste("nucleo.resumenNivel") ~= false
 end
 
 local function abrirDe(nivel) return function() Nv.Abrir(nivel) end end
@@ -542,14 +548,14 @@ end
 ---------------------------------------------------------------------------
 -- Eventos y comando
 ---------------------------------------------------------------------------
-A.RegisterEvent("PLAYER_LEVEL_UP", function(_, ...) Nv.AlSubir(...) end)
-A.RegisterEvent("TRAINER_SHOW", function()
+N.Evento("PLAYER_LEVEL_UP", function(_, ...) Nv.AlSubir(...) end)
+N.Evento("TRAINER_SHOW", function()
 	-- La lista del juego llega un instante después.
 	if N.Una then N.Una("inicio.instructor", 0.3, function() pcall(Nv.Aprender) end) else pcall(Nv.Aprender) end
 end)
 local function medirPronto()
 	if N.Una then N.Una("inicio.nivelMedida", 2, function() if not enCombate() then anotarMedida() end end) else anotarMedida() end
 end
-A.RegisterEvent("PLAYER_ENTERING_WORLD", medirPronto)
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", medirPronto)
-A.RegisterCommand("nivel", function() Nv.Abrir() end, L["lo que ganaste en tu último nivel"])
+N.Evento("PLAYER_ENTERING_WORLD", medirPronto)
+N.Evento("PLAYER_EQUIPMENT_CHANGED", medirPronto)
+N.Comando("nivel", function() Nv.Abrir() end, L["lo que ganaste en tu último nivel"])

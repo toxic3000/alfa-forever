@@ -96,7 +96,7 @@ local FONDO_FABRICA = "placa"
 K.FONDOS_ANUNCIO = FONDOS
 local function fondoAnuncio()
 	local A = N.A
-	local v = A and A.Get and A.Get("anuncios.fondo")
+	local v = N.Ajuste and N.Ajuste("anuncios.fondo")
 	return FONDOS[v or ""] and v or FONDO_FABRICA
 end
 K.FondoAnuncio = fondoAnuncio
@@ -183,10 +183,10 @@ K.ORDEN_ANUNCIOS = { "zona", "subzona", "descubrir", "ciudad", "mazmorra", "peli
 -- Cada tipo se puede apagar (anuncios.<tipo>); la subzona sale chica de fábrica.
 do
 	local A = N.A
-	if A and A.RegisterDefaults then
+	if N.Fabrica then
 		local d = { sonido = true, subzonaChica = true, fondo = "placa" }
 		for _, e in ipairs(K.ORDEN_ANUNCIOS) do d[e] = true end
-		A.RegisterDefaults("anuncios", d)
+		N.Fabrica("anuncios", d)
 	end
 end
 
@@ -194,17 +194,17 @@ local function ahora() return GetTime and GetTime() or 0 end
 
 function K.AnuncioPrendido(estilo)
 	local A = N.A
-	if not (A and A.Get) then return true end
+	if not (N.Ajuste) then return true end
 	-- Momentos.lua: un solo ajuste manda sobre los anuncios grandes (y la calma).
 	local G = rawget(N, "AnunciosGrandes")
 	if type(G) == "function" then
 		local ok, si = pcall(G)
 		if ok and not si then return false end
 	else
-		if A.Get("bienvenida.anuncios") == false then return false end
+		if N.Ajuste("bienvenida.anuncios") == false then return false end
 	end
 	local est = estilo and ESTILOS[estilo]
-	if est and A.Get("anuncios." .. (est.ajuste or estilo)) == false then return false end
+	if est and N.Ajuste("anuncios." .. (est.ajuste or estilo)) == false then return false end
 	return true
 end
 
@@ -224,7 +224,7 @@ end
 local function quieto()
 	if N.Ligero and N.Ligero() then return true end
 	local A = N.A
-	return (A and A.Get and A.Get("ui.reduceMotion")) and true or false
+	return (N.Ajuste and N.Ajuste("ui.reduceMotion")) and true or false
 end
 
 ---------------------------------------------------------------------------
@@ -303,7 +303,7 @@ local function lugarAncla()
 	local w, h = tamPantalla()
 	local x, y = 0, floor(h * POS_Y + 0.5)
 	local A = N.A
-	local pos = A and A.Get and A.Get("anuncios.pos")
+	local pos = N.Ajuste and N.Ajuste("anuncios.pos")
 	if type(pos) == "table" and tonumber(pos.x) and tonumber(pos.y) then x, y = tonumber(pos.x), tonumber(pos.y) end
 	local mx, my = max(0, w / 2 - 140), max(0, h / 2 - 70)
 	return max(-mx, min(mx, x)), max(-my, min(my, y))
@@ -332,7 +332,7 @@ function K.MoverAnuncio(x, y)
 	local A = N.A
 	x, y = tonumber(x), tonumber(y)
 	if not (x and y) then return false end
-	if A and A.Set then A.Set("anuncios.pos", { x = floor(x + 0.5), y = floor(y + 0.5) }) end
+	if N.PonerAjuste then N.PonerAjuste("anuncios.pos", { x = floor(x + 0.5), y = floor(y + 0.5) }) end
 	K.AnclaAnuncio()
 	colocarAncla()
 	return true
@@ -340,7 +340,7 @@ end
 
 function K.AnclaAnuncioVolver()
 	local A = N.A
-	if A and A.Set then A.Set("anuncios.pos", nil) end
+	if N.PonerAjuste then N.PonerAjuste("anuncios.pos", nil) end
 	K.AnclaAnuncio()
 	colocarAncla()
 	return true
@@ -403,7 +403,7 @@ end
 local function bloqueo(e)
 	local o = e.o
 	local A = N.A
-	if A and A.Hidden and A.Hidden() then return "oculto" end
+	if N.Oculto and N.Oculto() then return "oculto" end
 	if enCombate() and not o.enCombate then return "combate" end
 	local p = prioridad(o)
 	if ocupado(p) then return "ocupado" end
@@ -1229,8 +1229,8 @@ local function sonar(o, est)
 	end
 	if type(s) == "function" then K.Llamar(s) return end
 	local A = N.A
-	if A and A.Get and A.Get("anuncios.sonido") == false then return end
-	if A and A.Hidden and A.Hidden() then return end
+	if N.Ajuste and N.Ajuste("anuncios.sonido") == false then return end
+	if N.Oculto and N.Oculto() then return end
 	if type(s) == "string" then
 		local id = type(SOUNDKIT) == "table" and rawget(SOUNDKIT, s)
 		if type(id) == "number" and PlaySound then pcall(PlaySound, id, "SFX") end
@@ -1306,13 +1306,13 @@ end
 
 mostrar = function(o)
 	local A = N.A
-	if A and A.Hidden and A.Hidden() then return false end
+	if N.Oculto and N.Oculto() then return false end
 	if not f then armar() end
 	local est = estiloDe(o)
 	local chico = o.chico
 	if chico == nil then
 		chico = est.chico or false
-		if o.estilo == "subzona" and A and A.Get and A.Get("anuncios.subzonaChica") == false then chico = false end
+		if o.estilo == "subzona" and N.Ajuste and N.Ajuste("anuncios.subzonaChica") == false then chico = false end
 	end
 	f.alfaO = o
 	actual = o
@@ -1559,7 +1559,7 @@ end
 function K.Anuncio(o)
 	if type(o) ~= "table" or type(o.titulo) ~= "string" then return false end
 	local A = N.A
-	if A and A.Hidden and A.Hidden() then avisarPerdido(o) return false end
+	if N.Oculto and N.Oculto() then avisarPerdido(o) return false end
 	local est = estiloDe(o)
 	if o.caduca == nil and est.caduca then o.caduca = ahora() + est.caduca end
 	if o.espaciar == nil and est.espaciar then o.espaciar = est.espaciar end
@@ -1670,7 +1670,7 @@ end
 function K.AnuncioChico(o)
 	if type(o) ~= "table" or type(o.titulo) ~= "string" then return false end
 	local A = N.A
-	if A and A.Hidden and A.Hidden() then return false end
+	if N.Oculto and N.Oculto() then return false end
 	if not fc then armarChico() end
 	K.AnclaAnuncio()
 	colocarAncla()

@@ -302,7 +302,7 @@ function Se.OlvidarCarga()
 	inicio, seg0, vistoPEW, zonaDesde = nil, 0, false, nil
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, login, recarga)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, login, recarga)
 	login, recarga = M.Leer(login), M.Leer(recarga)
 	if not vistoPEW then
 		vistoPEW = true
@@ -317,21 +317,21 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, login, recarga)
 	end
 	if not inicio then empezar() end
 end)
-A.RegisterEvent("PLAYER_MONEY", alCambiar)
-A.RegisterEvent("MAIL_SHOW", function() buzon = true end)
-A.RegisterEvent("MAIL_CLOSED", function()
+N.Evento("PLAYER_MONEY", alCambiar)
+N.Evento("MAIL_SHOW", function() buzon = true end)
+N.Evento("MAIL_CLOSED", function()
 	buzon = false
 	buzonHasta = ahora() + CORREO_GRACIA
 end)
-A.RegisterEvent("PLAYER_LEAVING_WORLD", guardar)
-A.RegisterEvent("PLAYER_LOGOUT", guardar)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function()
+N.Evento("PLAYER_LEAVING_WORLD", guardar)
+N.Evento("PLAYER_LOGOUT", guardar)
+N.Evento("ZONE_CHANGED_NEW_AREA", function()
 	if not inicio then return end
 	local s = guardado()
 	sumarZona(s)
 	s.z = zonaActual() or s.z
 end)
-A.RegisterEvent("CHAT_MSG_LOOT", function(_, msg, _, _, _, _, _, _, _, _, _, _, guid)
+N.Evento("CHAT_MSG_LOOT", function(_, msg, _, _, _, _, _, _, _, _, _, _, guid)
 	M.Seguro(Se.AlBotin, msg, guid)
 end)
 

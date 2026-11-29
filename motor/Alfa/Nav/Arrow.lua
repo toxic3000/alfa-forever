@@ -64,7 +64,7 @@ local TWO_PI = 2 * pi
 local STEP = TWO_PI / FRAMES
 local SPRITE = DIAL * 1.5
 
-ns.RegisterDefaults("nav", { arrowStyle = "skin", arrowMinimo = false,
+AlfaBase.Fabrica("nav", { arrowStyle = "skin", arrowMinimo = false,
 	flechaPorPersonaje = true, viajeCompacto = true }) -- 1.4.0 (33, 69)
 
 -- The style a skin's arrow takes ("skin" in nav.arrowStyle).
@@ -228,7 +228,7 @@ local glassSand = glass:CreateTexture(nil, "ARTWORK")
 glassSand:SetTexture(UI_MEDIA .. "hourglass-sand")
 glassSand:SetAllPoints(glassBody)
 local glassTime = 0
-glass:SetScript("OnUpdate", ns.Safe(function(_, elapsed)
+glass:SetScript("OnUpdate", AlfaBase.Protegido(function(_, elapsed)
 	glassTime = glassTime + elapsed
 	local c = glassTime % (HOURGLASS_HOLD + HOURGLASS_TURN)
 	local a = 0
@@ -545,12 +545,12 @@ Arrow.PL.ancla:SetFrameStrata("MEDIUM")
 Arrow.PL.ancla:SetClampedToScreen(true)
 Arrow.PL.ancla:EnableMouse(false)
 function Arrow.PL.aparte()
-	local p = ns.Get("nav.placasPos")
+	local p = AlfaBase.Ajuste("nav.placasPos")
 	return type(p) == "table" and type(p.point) == "string"
 end
 function Arrow.PL.poner()
 	Arrow.PL.ancla:ClearAllPoints()
-	local p = ns.Get("nav.placasPos")
+	local p = AlfaBase.Ajuste("nav.placasPos")
 	if type(p) == "table" and type(p.point) == "string" then
 		Arrow.PL.ancla:SetPoint(p.point, UIParent, p.relPoint or p.point, tonumber(p.x) or 0, tonumber(p.y) or 0)
 	else
@@ -597,7 +597,7 @@ function Arrow.SepararPlacas()
 	local k = (src:GetEffectiveScale() or 1) / ((us and us > 0) and us or 1)
 	local ul, ub = UIParent:GetLeft() or 0, UIParent:GetBottom() or 0
 	-- (en la escala de la flecha, la misma del ancla)
-	ns.Set("nav.placasPos", { point = "TOPLEFT", relPoint = "BOTTOMLEFT", x = math.floor(l - ul / k + 0.5), y = math.floor(t - ub / k + 0.5) })
+	AlfaBase.PonerAjuste("nav.placasPos", { point = "TOPLEFT", relPoint = "BOTTOMLEFT", x = math.floor(l - ul / k + 0.5), y = math.floor(t - ub / k + 0.5) })
 	return true
 end
 -- El ancla mide lo que la placa (para el recuadro de «Acomodar la pantalla»).
@@ -624,6 +624,26 @@ Arrow.PLACA = { QUEDA = QUEDA, QUEDA_CAMBIO = QUEDA_CAMBIO, SALE = SALE, ENTRA =
 -- Alfa 1.3.7c: el estimado sin moverte (yardas por segundo corriendo y en
 -- una montura de nivel 40, y desde cuántas yardas se dice).
 Arrow.PASO_A_PIE, Arrow.PASO_MONTADO, Arrow.ESTIMA_DESDE = 7, 11.2, 40
+
+-- Alfa 1.4.7 (C49): la velocidad con que te acercas, acotada a ±40 yd/s
+-- (CIERRE_TOPE: nada en el juego va más rápido), y desde cero ante un salto:
+-- la piedra, un portal, un teletransporte o el aterrizaje mueven la distancia
+-- de golpe (más de lo que dejan 40 yd/s, con CIERRE_SALTO yardas de margen) y
+-- un paso de más de CIERRE_PAUSA segundos (una pantalla de carga, un tirón)
+-- tampoco cuenta. Antes, un salto daba un estimado de segundos o de horas.
+-- -> la velocidad nueva, y true si hubo salto (empieza de nuevo).
+Arrow.CIERRE_TOPE, Arrow.CIERRE_SALTO, Arrow.CIERRE_PAUSA = 40, 20, 1
+function Arrow.NuevaVelocidad(antes, desde, dist, elapsed)
+	antes = antes or 0
+	if not desde or not dist or not elapsed or elapsed <= 0 then return antes, false end
+	local d = desde - dist
+	if elapsed > Arrow.CIERRE_PAUSA or abs(d) > Arrow.CIERRE_TOPE * elapsed + Arrow.CIERRE_SALTO then
+		return 0, true
+	end
+	local tope = Arrow.CIERRE_TOPE
+	local v = max(-tope, min(tope, d / elapsed))
+	return antes + (v - antes) * min(1, elapsed * 2), false
+end
 
 local function kit()
 	local N = rawget(_G, "AlfaNucleo")
@@ -999,7 +1019,7 @@ local function pintarLlegada(m)
 	-- queda mientras dure. Sin avance que seguir: al llegar, QUEDA; si vuelve
 	-- por un cambio, QUEDA_CAMBIO. Si ya se había ido, entra otra vez. Un
 	-- repintado igual no le cambia el rato.
-	f.alfaQuieta = ns.Get("ui.reduceMotion") and true or false
+	f.alfaQuieta = AlfaBase.Ajuste("ui.reduceMotion") and true or false
 	f.alfaCuenta = hay and true or false
 	if cambio then
 		-- 1.3.9: con «Siguiente lugar» (otro) también se queda: su botón sigue a la mano.
@@ -1161,7 +1181,7 @@ local function pintarPiedra(leg)
 	if f.Siguiente then f.Siguiente:Hide() end
 	y = math.max(y, PLACA_PAD + MEDALLA) + PLACA_PAD
 	f:SetHeight(y)
-	f.alfaQuieta = ns.Get("ui.reduceMotion") and true or false
+	f.alfaQuieta = AlfaBase.Ajuste("ui.reduceMotion") and true or false
 	f.alfaCuenta = true
 	if cambio then
 		f.alfaFirma = firma
@@ -1718,7 +1738,7 @@ function pintarCompacta(K, f, d, abajo)
 	end
 	f.alfaModo, f.alfaFirma = "compacta", nil
 	f.alfaAbajo = abajo
-	f.alfaQuieta = ns.Get("ui.reduceMotion") and true or false
+	f.alfaQuieta = AlfaBase.Ajuste("ui.reduceMotion") and true or false
 	f.alfaEspera, f.alfaUrge = false, false
 	-- Lo que no va en la compacta.
 	for _, x in ipairs({ f.Pista, f.Relleno, f.Brillo, f.Nota, f.RutaLinea, f.RutaHecha, f.Ruta, f.CuentaSobre, f.Adorno }) do x:Hide() end
@@ -1815,7 +1835,7 @@ local function pintarTarjeta(d, abajo)
 	local K = kit()
 	if not (K and d) then return false end
 	local f = armarTarjeta(K)
-	if ns.Get("nav.viajeCompacto") ~= false then return pintarCompacta(K, f, d, abajo) end
+	if AlfaBase.Ajuste("nav.viajeCompacto") ~= false then return pintarCompacta(K, f, d, abajo) end
 	-- (la grande: lo que la compacta escondió vuelve)
 	if f.alfaModo ~= "grande" then
 		f.alfaModo, f.alfaFirma, f.alfaCerrada = "grande", nil, false
@@ -1848,7 +1868,7 @@ local function pintarTarjeta(d, abajo)
 		Arrow.PL.anclar(f, abajo, 0)
 	end
 	f.alfaAbajo = abajo
-	f.alfaQuieta = ns.Get("ui.reduceMotion") and true or false
+	f.alfaQuieta = AlfaBase.Ajuste("ui.reduceMotion") and true or false
 	f.alfaEspera = d.espera and true or false
 	f.alfaUrge = d.urge and true or false
 	if not d.urge then f.Cuenta:SetAlpha(1) end
@@ -2177,7 +2197,7 @@ local function setMode(m)
 		wolfPaw:SetSize(DIAL * 0.5, DIAL * 0.5)
 		wolfPaw:SetAlpha(1)
 		-- Alfa 1.3.7c: quien quiera festejar la llegada (Lya da un brinco).
-		if m == "arrived" and ns.Fire then ns.Fire("ALFA_LLEGADA", Nav.GetTarget()) end
+		if m == "arrived" and AlfaBase.Emitir then AlfaBase.Emitir("ALFA_LLEGADA", Nav.GetTarget()) end
 		-- Alfa 1.2.9: la llegada de La Jauría (pintarLlegada); sin el Kit, la de antes.
 		if not pintarLlegada(m) then
 			distText:SetTextColor(Nav.RGB("arrowNearText"))
@@ -2240,7 +2260,7 @@ local function tint(r, g, b)
 	if skinStyle() then
 		-- Hearth's far dart is its baked gold, unless the player picked
 		-- their own arrow colour; up close (and Halo's always) it is tinted.
-		local own = type(ns.Get("nav.arrowColor")) == "table"
+		local own = type(AlfaBase.Ajuste("nav.arrowColor")) == "table"
 		local gold = style == "hearth" and not nearShown and not own
 		dart:SetTexture(UI_DIR .. (gold and "dart-gold" or "dart"))
 		if gold then dart:SetVertexColor(1, 1, 1, 1) else dart:SetVertexColor(r, g, b, 1) end
@@ -2293,7 +2313,7 @@ end
 -- TomTom's while it is used and can point at the target (Nav.TomTomArrowGuides). Hiding
 -- Polestar takes it unless the arrow is kept (ns.ArrowHidden).
 local function shouldShow()
-	return ns.Get("nav.arrow") and not ns.ArrowHidden() and not Nav.HiddenWithGuide() and Nav.GetTarget() ~= nil
+	return AlfaBase.Ajuste("nav.arrow") and not (AlfaBase.Oculto() and not AlfaBase.OcultoConFlecha()) and not Nav.HiddenWithGuide() and Nav.GetTarget() ~= nil
 		and not Nav.TomTomArrowGuides() and not Nav.HandedOff()
 end
 
@@ -2445,10 +2465,7 @@ local function sample(elapsed)
 		-- (sample(0)) would otherwise shorten the next interval's distance
 		-- without shortening its time, underestimating the closing speed.
 		if elapsed > 0 then
-			if lastDist then
-				local v = (lastDist - dist) / elapsed
-				closeSpeed = closeSpeed + (v - closeSpeed) * min(1, elapsed * 2)
-			end
+			closeSpeed = Arrow.NuevaVelocidad(closeSpeed, lastDist, dist, elapsed) -- 1.4.7 (C49)
 			lastDist = dist
 		end
 		if closeSpeed > 1.5 then
@@ -2677,7 +2694,7 @@ function Arrow.TomaRaton() return frame:IsMouseEnabled() and true or false, quie
 end
 local REVISAR = 0.25
 
-frame:SetScript("OnUpdate", ns.Safe(function(_, elapsed)
+frame:SetScript("OnUpdate", AlfaBase.Protegido(function(_, elapsed)
 	accum = accum + elapsed
 	if accum >= SAMPLE_INTERVAL then
 		local step = accum
@@ -2743,7 +2760,7 @@ do
 local PROPIOS = { ["nav.arrowPos"] = "pos", ["nav.arrowScale"] = "escala", ["nav.arrow"] = "ver", ["nav.placasPos"] = "placas" }
 local poniendo = false
 local function flechaPropia(crear)
-	if not ns.Get("nav.flechaPorPersonaje") then return nil end
+	if not AlfaBase.Ajuste("nav.flechaPorPersonaje") then return nil end
 	local s = ns.CharState and ns.CharState()
 	if type(s) ~= "table" then return nil end
 	if type(s.flecha) ~= "table" then
@@ -2769,19 +2786,19 @@ function Arrow.PonerPropia()
 		local v = f[campo]
 		if v ~= nil then
 			if v == "nada" then v = nil end
-			local ahora = ns.Get(ruta)
+			local ahora = AlfaBase.Ajuste(ruta)
 			local igual = ahora == v
 			if type(v) == "table" and type(ahora) == "table" then
 				igual = v.point == ahora.point and v.relPoint == ahora.relPoint and v.x == ahora.x and v.y == ahora.y
 			end
-			if not igual then pcall(ns.Set, ruta, copia(v)) end
+			if not igual then pcall(AlfaBase.PonerAjuste, ruta, copia(v)) end
 		end
 	end
 	poniendo = false
 	return true
 end
 
-ns.On("SETTING_CHANGED", function(path, value)
+AlfaBase.Escuchar("SETTING_CHANGED", function(path, value)
 	if poniendo then return end
 	local campo = PROPIOS[path]
 	if campo then
@@ -2793,12 +2810,12 @@ ns.On("SETTING_CHANGED", function(path, value)
 		if f then for _, c in pairs(PROPIOS) do f[c] = nil end end
 	end
 end)
-if ns.OnLogin then ns.OnLogin(function() Arrow.PonerPropia() end) end
+if AlfaBase.AlConectar then AlfaBase.AlConectar(function() Arrow.PonerPropia() end) end
 end
 
 local function applyPosition()
 	frame:ClearAllPoints()
-	local pos = ns.Get("nav.arrowPos")
+	local pos = AlfaBase.Ajuste("nav.arrowPos")
 	if type(pos) == "table" and type(pos.point) == "string" then
 		frame:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, tonumber(pos.x) or 0, tonumber(pos.y) or 0)
 	else
@@ -2807,7 +2824,7 @@ local function applyPosition()
 end
 
 function Nav.ResetArrowPosition()
-	ns.Set("nav.arrowPos", nil)
+	AlfaBase.PonerAjuste("nav.arrowPos", nil)
 end
 
 local moving = false
@@ -2822,14 +2839,14 @@ frame:SetScript("OnDragStop", function(self)
 	moving = false
 	self:StopMovingOrSizing()
 	local point, _, relPoint, x, y = self:GetPoint(1)
-	if point then ns.Set("nav.arrowPos", { point = point, relPoint = relPoint, x = x, y = y }) end
+	if point then AlfaBase.PonerAjuste("nav.arrowPos", { point = point, relPoint = relPoint, x = x, y = y }) end
 end)
 
 frame:SetScript("OnEnter", function(self)
 	mover:SetShown(not ns.DragLocked())
 	GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
 	GameTooltip:SetText(L["Alfa arrow"])
-	GameTooltip:AddLine(ns.Get("ui.lockHud") and L["Shift-drag to move."] or L["Drag to move."], Nav.RGB("text"))
+	GameTooltip:AddLine(AlfaBase.Ajuste("ui.lockHud") and L["Shift-drag to move."] or L["Drag to move."], Nav.RGB("text"))
 	if hayOtroLugar() then GameTooltip:AddLine(L["Click for the next spot."], Nav.RGB("text")) end
 	-- 1.4.0 (2): la meta entera, si en la flecha va acortada.
 	if Meta.entera ~= "" and Meta.entera ~= Meta.mostrada and labelText:IsShown() then
@@ -2860,19 +2877,19 @@ end
 
 function Arrow:OnSettings()
 	Arrow.OlvidarTinte() -- 1.4.5: nav.arrowColor (tu color de flecha)
-	frame:SetScale(clamp(ns.Get("nav.arrowScale"), 0.5, 2, 1))
-	frame:SetAlpha(clamp(ns.Get("nav.arrowAlpha"), 0.1, 1, 1))
+	frame:SetScale(clamp(AlfaBase.Ajuste("nav.arrowScale"), 0.5, 2, 1))
+	frame:SetAlpha(clamp(AlfaBase.Ajuste("nav.arrowAlpha"), 0.1, 1, 1))
 	lastYards = nil -- nav.distanceUnit: redraw the distance on the next sample
-	showEta = ns.Get("nav.arrowEta") and true or false
+	showEta = AlfaBase.Ajuste("nav.arrowEta") and true or false
 	if not showEta and mode == "travel" then etaText:Hide() end
 	-- Alfa 1.3.9: la flecha mínima (solo la flecha y la distancia).
 	local antes = minimo
-	minimo = ns.Get("nav.arrowMinimo") and true or false
+	minimo = AlfaBase.Ajuste("nav.arrowMinimo") and true or false
 	if antes ~= minimo then
 		routeSeen, mode = -2, nil
 		if not minimo then labelText:Show() end
 	end
-	applyStyle(Arrow.StyleFor(ns.Get("nav.arrowStyle")))
+	applyStyle(Arrow.StyleFor(AlfaBase.Ajuste("nav.arrowStyle")))
 	applyPosition()
 	-- 1.4.0 (78): el ancla de las placas, en la escala de la flecha.
 	Arrow.PL.ancla:SetScale(frame:GetScale() or 1)
@@ -2920,12 +2937,12 @@ local function syncTimer()
 	end
 end
 Arrow.SyncTimer = syncTimer
-ns.On("QUEST_TIMER", syncTimer)
+AlfaBase.Escuchar("QUEST_TIMER", syncTimer)
 
 function Arrow:OnTheme()
 	Arrow.OlvidarTinte() -- 1.4.5: otros colores del tema
 	if Arrow.OlvidarRespaldo then Arrow.OlvidarRespaldo() end
-	applyStyle(Arrow.StyleFor(ns.Get("nav.arrowStyle")))
+	applyStyle(Arrow.StyleFor(AlfaBase.Ajuste("nav.arrowStyle")))
 	if skinStyle() then
 		-- The handoff's arrow text: distance Display 20, name 12, line 11.
 		Nav.SetHudFont(distText, "number", 20)
@@ -3015,7 +3032,7 @@ function Arrow.IsBusy()
 	return glass:IsShown()
 end
 
-ns.On("CATCH_UP", function(on) Arrow.SetBusy(on) end)
+AlfaBase.Escuchar("CATCH_UP", function(on) Arrow.SetBusy(on) end)
 
 -- La llegada al día (1.2.9): el avance cambia mientras estás ahí («4 de 6»
 -- -> «5 de 6») y el botón «Siguiente lugar» toma el ratón solo fuera de combate.
@@ -3030,12 +3047,20 @@ local function llegadaAlDia()
 	end
 end
 Arrow.LlegadaAlDia = llegadaAlDia
-ns.On("STEP_UPDATED", llegadaAlDia)
-ns.On("ROUTE_CHANGED", function() llegadaAlDia() end) -- 1.3.3: la placa de la piedra
+AlfaBase.Escuchar("STEP_UPDATED", llegadaAlDia)
+AlfaBase.Escuchar("ROUTE_CHANGED", function() llegadaAlDia() end) -- 1.3.3: la placa de la piedra
 -- 1.3.1: la bandera de la pelea (ver `pelea`, arriba de la placa).
-ns.RegisterEvent("PLAYER_REGEN_DISABLED", function() pelea = true llegadaAlDia() end)
-ns.RegisterEvent("PLAYER_REGEN_ENABLED", function() pelea = false llegadaAlDia() end)
-ns.RegisterEvent("PLAYER_XP_UPDATE", llegadaAlDia)
+AlfaBase.Evento("PLAYER_REGEN_DISABLED", function() pelea = true llegadaAlDia() end)
+AlfaBase.Evento("PLAYER_REGEN_ENABLED", function() pelea = false llegadaAlDia() end)
+AlfaBase.Evento("PLAYER_XP_UPDATE", llegadaAlDia)
+-- 1.4.7 (C49): tras una pantalla de carga o al bajar del grifo, la velocidad
+-- de cierre empieza de nuevo (la de antes era de otro lugar).
+do
+	local function cierreDeNuevo() lastDist, closeSpeed = nil, 0 end
+	AlfaBase.Evento("PLAYER_ENTERING_WORLD", cierreDeNuevo)
+	AlfaBase.Evento("PLAYER_CONTROL_GAINED", cierreDeNuevo)
+end
+function Arrow.VelocidadCierre() return closeSpeed, lastDist end -- (para el banco)
 Arrow.EnPelea = enCombate -- (para el banco)
 
 function Arrow.GetMode()
@@ -3103,14 +3128,14 @@ end
 
 local function remedirLuego()
 	Arrow.Remedir()
-	if ns.After then ns.After(0.1, function() Arrow.Remedir() end) end
+	if AlfaBase.Despues then AlfaBase.Despues(0.1, function() Arrow.Remedir() end) end
 end
 for _, ev in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "GX_RESTARTED" }) do
-	ns.RegisterEvent(ev, remedirLuego)
+	AlfaBase.Evento(ev, remedirLuego)
 end
 if UIParent and UIParent.HookScript then UIParent:HookScript("OnSizeChanged", remedirLuego) end
 -- Dos pantallas (Alfa_Bienvenida/Escritorio*.lua) avisa al mover el mundo y al volver.
-ns.On("ALFA_ESCRITORIO", function() remedirLuego() end)
+AlfaBase.Escuchar("ALFA_ESCRITORIO", function() remedirLuego() end)
 end
 
 Nav.RegisterModule(Arrow)

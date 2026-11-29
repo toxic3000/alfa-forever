@@ -13,7 +13,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local R = M.R
 
 local pcall, type, tonumber, pairs, ipairs, max = pcall, type, tonumber, pairs, ipairs, math.max
@@ -244,7 +243,7 @@ local UNIDAD = {
 }
 local marcos = {}
 for i, x in ipairs(UNIDAD) do marcos[i] = AlfaNucleo.DeUnidad(x[1], "player", x[2]) end
-A.RegisterEvent("LOOT_OPENED", alAbrirBotin)
+N.Evento("LOOT_OPENED", alAbrirBotin)
 local escuchando = true
 local function escuchar(si)
 	if si == escuchando then return end
@@ -258,7 +257,7 @@ local function escuchar(si)
 			end
 		end
 	end
-	if si then A.RegisterEvent("LOOT_OPENED", alAbrirBotin) elseif A.UnregisterEvent then A.UnregisterEvent("LOOT_OPENED", alAbrirBotin) end
+	if si then N.Evento("LOOT_OPENED", alAbrirBotin) elseif N.QuitarEvento then N.QuitarEvento("LOOT_OPENED", alAbrirBotin) end
 	limpiar()
 end
 R.AlCambiar(function(que) if que == "sueno" then escuchar(not R.Dormido()) end end)

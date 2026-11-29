@@ -40,7 +40,7 @@
 -- REQUISITOS): sin eso todo sigue como antes.
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local A, L, N = M.A, M.L, M.N
 local D = {}
 M.Disp = D
 
@@ -323,7 +323,7 @@ local function nombreFaccion(id)
 end
 
 local function nombreRango(n)
-	local f = A.StandingName
+	local f = N.NombreReputacion
 	local s = type(f) == "function" and f(n) or nil
 	return type(s) == "string" and s ~= "" and s or format(L["rango %d"], tonumber(n) or 0)
 end
@@ -608,11 +608,11 @@ end
 -- Lo que cambia la respuesta: una misión tomada, entregada o quitada, el
 -- nivel, las profesiones, las reputaciones y los datos al cargar.
 for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED", "UPDATE_FACTION" }) do
-	if A.RegisterEvent then A.RegisterEvent(ev, D.Limpiar) end
+	if N.Evento then N.Evento(ev, D.Limpiar) end
 end
-if A.On then
-	A.On("CODEX_LOADED", function() fichas = {} D.Limpiar() end)
-	A.On("QUESTDB_LOADED", function() fichas = {} D.Limpiar() end)
+if N.Escuchar then
+	N.Escuchar("CODEX_LOADED", function() fichas = {} D.Limpiar() end)
+	N.Escuchar("QUESTDB_LOADED", function() fichas = {} D.Limpiar() end)
 end
 
 -- El motor pregunta por aquí (tools/parches.py, REQUISITOS).

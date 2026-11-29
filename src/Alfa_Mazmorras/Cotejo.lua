@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -150,7 +149,7 @@ local function cambio()
 end
 for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_ACCEPTED", "QUEST_REMOVED", "GROUP_ROSTER_UPDATE",
 	"UPDATE_INVENTORY_DURABILITY", "MERCHANT_CLOSED", "ZONE_CHANGED_NEW_AREA" }) do
-	pcall(A.RegisterEvent, ev, cambio)
+	pcall(N.Evento, ev, cambio)
 end
 
 -- 1.4.3 (49): «Listo para entrar»: la lista de cotejo en un aviso (equipo,

@@ -18,7 +18,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -125,9 +124,9 @@ local function alEntrar()
 	local libre = N.AlLibre or function(_, f) f() end
 	N.FueraDeCombate("mazmorras.paraMi", function() libre("mazmorras.paraMi", function() Pm.Avisar(key) end, 3) end)
 end
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() A.After(6, alEntrar) end)
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Despues(6, alEntrar) end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 		pcall(Lya.Ensenar, { id = "mazmorras.paraMi", icono = "ic-mazmorra", modulo = "mazmorras",

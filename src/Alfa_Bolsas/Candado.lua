@@ -420,13 +420,13 @@ function Cd.AlClic(link, id)
 	return true
 end
 
-if A.Hooks and A.Hooks.ItemClick then
-	A.Hooks.ItemClick("Alfa_Bolsas_Candado", function(link, id) M.Seguro(Cd.AlClic, link, id) end)
+if N.ClicObjeto then
+	N.ClicObjeto("Alfa_Bolsas_Candado", function(link, id) M.Seguro(Cd.AlClic, link, id) end)
 end
 
 -- «Con candado» en el cuadro del objeto.
-if A.Hooks and A.Hooks.ItemLines then
-	A.Hooks.ItemLines("Alfa_Bolsas_Candado", function(tooltip, link, id)
+if N.LineasObjeto then
+	N.LineasObjeto("Alfa_Bolsas_Candado", function(tooltip, link, id)
 		if not encendido() or not (tooltip and tooltip.AddLine) then return end
 		local si, motivo = Cd.Tiene(id, link)
 		if not si then return end
@@ -555,7 +555,7 @@ function Cd.AlBorrar()
 	return true
 end
 
-A.RegisterEvent("DELETE_ITEM_CONFIRM", function() M.Seguro(Cd.AlBorrar) end)
+N.Evento("DELETE_ITEM_CONFIRM", function() M.Seguro(Cd.AlBorrar) end)
 
 -- El cuadro, al salir (por si llega antes que el evento a Alfa): si el
 -- objeto del cursor tiene candado, apagado y el objeto de vuelta.
@@ -572,7 +572,7 @@ local function engancharCuadro()
 end
 Cd.Enganchar = engancharCuadro
 engancharCuadro()
-A.OnLogin(engancharCuadro)
+N.AlConectar(engancharCuadro)
 
 ---------------------------------------------------------------------------
 -- Vender: la capa sobre cada casilla con candado (comerciante abierto)
@@ -814,7 +814,7 @@ local function juegoPronto() N.Una("bolsas.candado.juego", 0.1, function() M.Seg
 for _, cual in ipairs({ "ToggleAllBags", "ToggleBackpack", "ToggleBag", "OpenAllBags", "OpenBackpack", "OpenBag" }) do
 	if type(rawget(_G, cual)) == "function" and hooksecurefunc then hooksecurefunc(cual, juegoPronto) end
 end
-A.RegisterEvent("BAG_UPDATE_DELAYED", function()
+N.Evento("BAG_UPDATE_DELAYED", function()
 	local R = M.Reemplazo
 	if not (R and R.Activo and R.Activo()) then juegoPronto() end
 end)
@@ -836,18 +836,18 @@ local function repintar()
 	juegoPronto()
 end
 
-A.RegisterEvent("MERCHANT_SHOW", function()
+N.Evento("MERCHANT_SHOW", function()
 	comerciante = true
 	local n, link = ultimaRecompra()
 	recompra = { n = n, link = link }
 	repintar()
 end)
-A.RegisterEvent("MERCHANT_CLOSED", function()
+N.Evento("MERCHANT_CLOSED", function()
 	comerciante = false
 	recompra = nil
 	Cd.QuitarCapas()
 end)
-A.RegisterEvent("MERCHANT_UPDATE", function()
+N.Evento("MERCHANT_UPDATE", function()
 	if not (comerciante and recompra and encendido()) then return end
 	local n, link = ultimaRecompra()
 	if n == recompra.n and link == recompra.link then return end
@@ -861,8 +861,8 @@ A.RegisterEvent("MERCHANT_UPDATE", function()
 end)
 
 -- En combate, ninguna capa (nada que atrape clics); al terminar, otra vez.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() Cd.QuitarCapas() end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if comerciante then repintar() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() Cd.QuitarCapas() end)
+N.Evento("PLAYER_REGEN_ENABLED", function() if comerciante then repintar() end end)
 
 ---------------------------------------------------------------------------
 -- Comercio, correo, subasta y desencantar: un aviso claro
@@ -890,7 +890,7 @@ function Cd.AvisarDonde(id, link, donde)
 	return true
 end
 
-A.RegisterEvent("TRADE_PLAYER_ITEM_CHANGED", function(_, ranura)
+N.Evento("TRADE_PLAYER_ITEM_CHANGED", function(_, ranura)
 	ranura = M.Num(ranura)
 	local f = rawget(_G, "GetTradePlayerItemLink")
 	if not ranura or type(f) ~= "function" then return end
@@ -898,7 +898,7 @@ A.RegisterEvent("TRADE_PLAYER_ITEM_CHANGED", function(_, ranura)
 	if link then Cd.AvisarDonde(M.ItemID(link), link, "comercio") end
 end)
 
-A.RegisterEvent("MAIL_SEND_INFO_UPDATE", function()
+N.Evento("MAIL_SEND_INFO_UPDATE", function()
 	local f = rawget(_G, "GetSendMailItemLink")
 	if type(f) ~= "function" then return end
 	for i = 1, tonumber(rawget(_G, "ATTACHMENTS_MAX_SEND")) or 12 do
@@ -908,7 +908,7 @@ A.RegisterEvent("MAIL_SEND_INFO_UPDATE", function()
 end)
 
 -- La subasta de antes (AuctionFrame); la de ahora la avisa Comercio (Vender.lua).
-A.RegisterEvent("NEW_AUCTION_UPDATE", function()
+N.Evento("NEW_AUCTION_UPDATE", function()
 	local f = rawget(_G, "GetAuctionSellItemInfo")
 	if type(f) ~= "function" then return end
 	local id = M.Num(select(10, M.Llamar(f)))
@@ -916,7 +916,7 @@ A.RegisterEvent("NEW_AUCTION_UPDATE", function()
 end)
 
 for _, ev in ipairs({ "TRADE_CLOSED", "MAIL_CLOSED", "AUCTION_HOUSE_CLOSED" }) do
-	A.RegisterEvent(ev, function() avisados = {} end)
+	N.Evento(ev, function() avisados = {} end)
 end
 
 -- Desencantar: el objeto queda bloqueado mientras dura el hechizo.
@@ -946,7 +946,7 @@ end
 -- Lya lo sabe contar, y lo de afuera
 ---------------------------------------------------------------------------
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	pcall(Lya.Ensenar, { id = "bolsas.candado", icono = ICONO, modulo = M.ID,
@@ -954,7 +954,7 @@ A.OnLogin(function()
 		respuesta = L["Ponle candado: Alt+clic derecho sobre el objeto en tus bolsas. Con candado no se borra, no se vende y nada de Alfa lo toca. Lo épico, lo de misiones, tu piedra de hogar y tus conjuntos ya lo traen solos."] })
 end)
 
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".candado" or ruta == M.ID .. ".candadoAuto" or ruta == M.ID .. ".candadoCuenta" or ruta == M.ID or ruta == "" then
 		porId = nil
 		if not encendido() then Cd.QuitarCapas() end

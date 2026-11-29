@@ -280,7 +280,7 @@ end
 Cj.SegundaPasada = segundaPasada
 function Cj.SegundaPendiente() return segunda ~= nil end
 
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function()
+N.Evento("PLAYER_EQUIPMENT_CHANGED", function()
 	if not segunda then return end
 	if ahora() > segunda.hasta then segunda = nil return end
 	-- Con la misma clave: varias piezas que cambian juntas, una sola pasada.

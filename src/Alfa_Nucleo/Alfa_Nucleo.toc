@@ -43,5 +43,6 @@ Llegadas.lua
 Seguro.lua
 Voz.lua
 DatosPropios.lua
+Aprende.lua
 Mapas.lua
 Sistema.lua

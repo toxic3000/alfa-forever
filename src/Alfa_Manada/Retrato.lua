@@ -157,15 +157,15 @@ end
 -- Para el banco: la chapa de una unidad ({ aro, lobo } o nil).
 function R.Chapa(unit) return chapas[unit] end
 
-A.OnLogin(function() A.After(1, R.Refrescar) end)
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function() pcall(R.Pintar, "target") end)
-A.RegisterEvent("PLAYER_FOCUS_CHANGED", function() pcall(R.Pintar, "focus") end)
+N.AlConectar(function() N.Despues(1, R.Refrescar) end)
+N.Evento("PLAYER_TARGET_CHANGED", function() pcall(R.Pintar, "target") end)
+N.Evento("PLAYER_FOCUS_CHANGED", function() pcall(R.Pintar, "focus") end)
 -- 1.2.7: al subir de nivel, la estrella; con un raro nuevo, la cuenta.
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.retrato", function() A.After(1, function() pcall(R.Pintar, "player") end) end)) -- 1.3.7
-A.On("RARES_HISTORY", function()
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.retrato", function() N.Despues(1, function() pcall(R.Pintar, "player") end) end)) -- 1.3.7
+N.Escuchar("RARES_HISTORY", function()
 	cuentaRaros = nil
 	pcall(R.Pintar, "player")
 end)
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == ID .. ".insigniaRetrato" or path == ID or path == "" then R.Refrescar() end
 end)

@@ -18,11 +18,11 @@
 --   Eb.Revisar(qid) -> true si avisó          Eb.AlBanco() -> true si avisó
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Eb = {}
 M.EnBanco = Eb
 
-A.RegisterDefaults(M.ID, { avisoBanco = true })
+N.Fabrica(M.ID, { avisoBanco = true })
 
 local type, ipairs, pairs, pcall, tonumber, rawget = type, ipairs, pairs, pcall, tonumber, rawget
 local format, concat = string.format, table.concat
@@ -30,12 +30,26 @@ local format, concat = string.format, table.concat
 local MAX_LINEAS = 3
 local dichas = {} -- qid -> true (en la sesión)
 
-local function encendido() return A.Get(M.ID .. ".avisoBanco") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".avisoBanco") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function num(v) return N.LeerNumero(v) end
 
 function Eb.Pide(qid)
 	qid = num(qid)
+	-- 1.4.7: primero los datos de Alfa (objetivos de 3 en 3: tipo 2 = juntar).
+	local m = qid and M.MisionPropia(qid)
+	if m and type(m.objetivos) == "table" then
+		local out, visto = {}, {}
+		local ob = m.objetivos
+		for i = 1, #ob - 2, 3 do
+			local id = ob[i] == 2 and ob[i + 1]
+			if type(id) == "number" and id > 0 and not visto[id] then
+				visto[id] = true
+				out[#out + 1] = { id = id, cuenta = ob[i + 2] or 1 }
+			end
+		end
+		if #out > 0 then return out end
+	end
 	local Q = M.Motor("QuestDB")
 	if not (qid and Q and Q.IsLoaded and Q.IsLoaded() and type(Q.GetQuest) == "function") then return {} end
 	local ok, q = pcall(Q.GetQuest, qid)
@@ -158,14 +172,14 @@ local function idDeLaVentana()
 	return ok and num(q) or nil
 end
 
-A.RegisterEvent("QUEST_DETAIL", function()
+N.Evento("QUEST_DETAIL", function()
 	local qid = idDeLaVentana()
 	if qid then Eb.Revisar(qid) end
 end)
-A.RegisterEvent("QUEST_ACCEPTED", function(_, a, b)
+N.Evento("QUEST_ACCEPTED", function(_, a, b)
 	local qid = num(b) or num(a)
 	if qid and qid > 0 then Eb.Revisar(qid) end
 end)
-A.RegisterEvent("BANKFRAME_OPENED", function()
+N.Evento("BANKFRAME_OPENED", function()
 	if N.Una then N.Una("rutas.alBanco", 0.5, Eb.AlBanco) else Eb.AlBanco() end
 end)

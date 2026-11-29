@@ -79,7 +79,7 @@ local function armar(plano)
 end
 
 local function ajustes()
-	local db = A.DB and A.DB()
+	local db = N.BaseAjustes and N.BaseAjustes()
 	return type(db) == "table" and type(db.settings) == "table" and db.settings or {}
 end
 
@@ -112,7 +112,7 @@ function Pf.Guardar(nombre)
 end
 
 local function poner(plano)
-	local db = A.DB and A.DB()
+	local db = N.BaseAjustes and N.BaseAjustes()
 	if type(db) ~= "table" then return false end
 	-- 1.3.1: de dónde viene (sin pasarlo a los ajustes).
 	local esquema = tonumber(plano[ESQUEMA])
@@ -127,7 +127,7 @@ local function poner(plano)
 	db.settings = armar(limpio)
 	if esquema and type(N.MigrarDesde) == "function" then pcall(N.MigrarDesde, esquema) end
 	-- Todos los módulos escuchan el cambio general ("" = todo).
-	A.Fire("SETTING_CHANGED", "")
+	N.Emitir("SETTING_CHANGED", "")
 	if K.Repintar then pcall(K.Repintar) end
 	return true
 end
@@ -168,8 +168,8 @@ end
 local function rutaBuena(ruta) return not (ruta:find("^%.") or ruta:find("%.$") or ruta:find("..", 1, true)) end
 local function finito(x) return x == x and x ~= math.huge and x ~= -math.huge end
 local function tipoBueno(ruta, v)
-	if esMeta(ruta) or not A.GetDefault then return true end
-	local def = A.GetDefault(ruta)
+	if esMeta(ruta) or not N.AjusteDeFabrica then return true end
+	local def = N.AjusteDeFabrica(ruta)
 	return def == nil or type(def) == type(v)
 end
 
@@ -249,8 +249,8 @@ function Pf.UsarCodigo(codigo)
 	local ajustes = type(c.ajustes) == "function" and c.ajustes() or c.ajustes
 	local _, n = N.ConDeshacer({ titulo = format(L["Perfil de La Jauría: %s"], L[c.nombre]), icono = "ic-manada", texto = L[c.texto] }, function()
 		for ruta, v in pairs(ajustes) do
-			local def = A.GetDefault and A.GetDefault(ruta)
-			if def ~= nil and type(def) == type(v) then A.Set(ruta, v) end
+			local def = N.AjusteDeFabrica and N.AjusteDeFabrica(ruta)
+			if def ~= nil and type(def) == type(v) then N.PonerAjuste(ruta, v) end
 		end
 	end)
 	return true, n or 0
@@ -263,8 +263,8 @@ function Pf.ListaCodigos()
 	return out
 end
 
-if A.RegisterCommand then
-	A.RegisterCommand("perfil", function(resto)
+if N.Comando then
+	N.Comando("perfil", function(resto)
 		local c = Pf.Codigo(resto)
 		if c then
 			N.FueraDeCombate("bienvenida.perfil", function()
@@ -476,8 +476,8 @@ function Pf.MedirBasura(nombres, cpu, alTerminar)
 end
 
 local function rendimiento()
-	-- 1.3.5: cuánto tardó Alfa al entrar (el motor lo mide: Core/Init.lua).
-	local rc = A.loadClock
+	-- 1.3.5: cuánto tardó Alfa al entrar (la base lo mide: AlfaBase.medidas).
+	local rc = N.Base and N.Base.medidas
 	if type(rc) == "table" and rc.start and rc.last then
 		N.Imprimir(format(L["Al entrar, Alfa tardó %.0f ms en cargar sus archivos y %.0f ms en arrancar."], rc.last - rc.start, rc.login or 0))
 	end
@@ -534,7 +534,7 @@ local function rendimiento()
 end
 Pf.Rendimiento = rendimiento
 -- 1.4.3 (14): y la ventana con el semáforo por módulo (Rendimiento.lua).
-A.RegisterCommand("rendimiento", function()
+N.Comando("rendimiento", function()
 	rendimiento()
 	if M.Rendimiento and M.Rendimiento.Abrir then M.Rendimiento.Abrir() end
 end, L["cuánta memoria y procesador usa cada parte de Alfa"])

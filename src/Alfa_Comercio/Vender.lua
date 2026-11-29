@@ -20,7 +20,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -293,9 +292,9 @@ function M.Seguro(fn, ...)
 	return ok
 end
 
-A.RegisterEvent("AUCTION_HOUSE_SHOW", function() N.Una("comercio.venderAbrir", 0.2, empezar) end) -- 1.3.7: reloj de Alfa
-A.RegisterEvent("AUCTION_HOUSE_CLOSED", parar)
-A.On("SETTING_CHANGED", function(path)
+N.Evento("AUCTION_HOUSE_SHOW", function() N.Una("comercio.venderAbrir", 0.2, empezar) end) -- 1.3.7: reloj de Alfa
+N.Evento("AUCTION_HOUSE_CLOSED", parar)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == M.ID .. ".vender" or path == M.ID .. ".precioBajo" then
 		if M.SubastaAbierta() then empezar() else parar() end
 	end

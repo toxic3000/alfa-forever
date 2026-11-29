@@ -20,15 +20,15 @@
 --   En.Boton() -> el botón (para el banco)
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local En = {}
 M.Entrenador = En
 
-A.RegisterDefaults(M.ID, { aprenderTodo = true })
+N.Fabrica(M.ID, { aprenderTodo = true })
 
 local type, tonumber, pcall, ipairs, format, sort = type, tonumber, pcall, ipairs, string.format, table.sort
 
-local function encendido() return A.Get(M.ID .. ".aprenderTodo") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".aprenderTodo") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function num(v) return N.LeerNumero(v) end -- 1.4.3: nunca tonumber(N.Leer(v)): con un secreto daba tonumber(nil)
 local function texto(v)
@@ -158,13 +158,13 @@ local function armar()
 end
 function En.Boton() return boton end
 
-A.RegisterEvent("TRAINER_SHOW", function()
+N.Evento("TRAINER_SHOW", function()
 	if not encendido() then return end
 	armar()
 	-- La lista del juego llega un instante después.
 	N.Una("rutas.entrenador", 0.2, pintar)
 end)
-A.RegisterEvent("TRAINER_UPDATE", function() if boton then N.Una("rutas.entrenador", 0.1, pintar) end end)
-A.RegisterEvent("PLAYER_MONEY", function() if boton and boton:IsShown() then N.Una("rutas.entrenador", 0.1, pintar) end end)
-A.RegisterEvent("TRAINER_CLOSED", function() if boton then boton:Hide() end end)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if boton then boton:Hide() end end)
+N.Evento("TRAINER_UPDATE", function() if boton then N.Una("rutas.entrenador", 0.1, pintar) end end)
+N.Evento("PLAYER_MONEY", function() if boton and boton:IsShown() then N.Una("rutas.entrenador", 0.1, pintar) end end)
+N.Evento("TRAINER_CLOSED", function() if boton then boton:Hide() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if boton then boton:Hide() end end)

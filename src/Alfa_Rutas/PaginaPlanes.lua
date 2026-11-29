@@ -243,12 +243,12 @@ EC.alCambiar = function()
 	local O = A.UI and A.UI.Options
 	if O and O.frame and O.frame.IsShown and O.frame:IsShown() and O.RefreshNav then pcall(O.RefreshNav) end
 end
-if A.RegisterEvent then
-	A.RegisterEvent("QUEST_LOG_UPDATE", function() if vista and vista:IsVisible() then N.RehacerPagina(vista) end end)
+if N.Evento then
+	N.Evento("QUEST_LOG_UPDATE", function() if vista and vista:IsVisible() then N.RehacerPagina(vista) end end)
 end
 
 -- Lya lo sabe contar (Pregúntale a Lya).
-A.RegisterEvent("PLAYER_LOGIN", function()
+N.Evento("PLAYER_LOGIN", function()
 	local Lya = rawget(_G, "AlfaLya")
 	if not (type(Lya) == "table" and type(Lya.Ensenar) == "function") then return end
 	for _, p in ipairs({

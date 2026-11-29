@@ -103,7 +103,7 @@ end
 -- Lo de siempre antes de anunciar.
 local function puede(tipo)
 	if not (K and K.Anuncio and K.AnuncioPrendido and K.AnuncioPrendido(tipo)) then return false end
-	if A.Hidden and A.Hidden() then return false end
+	if N.Oculto and N.Oculto() then return false end
 	if enTaxi() then vuelo = true return false end
 	if enCombate() then return false end
 	return true
@@ -266,7 +266,7 @@ local function textoNiveles(lo, hi)
 	return format(L["Niveles %s"], rango(lo, hi))
 end
 Z.TextoNiveles = textoNiveles
-local function miNivel() return tonumber(N.Leer(llamar(UnitLevel, "player"))) end
+local function miNivel() return N.LeerNumero((llamar(UnitLevel, "player"))) end
 -- «Niveles 17–24» en el color de qué tan difícil es para ti (el del mapa del
 -- juego, Maps.LevelColor); 1.4.0: también en las mazmorras.
 local function nivelesColor(lo, hi)
@@ -283,8 +283,8 @@ Z.NivelesColor = nivelesColor
 local function lineaDescanso()
 	local n = miNivel()
 	if not n or n >= 60 then return nil end
-	local exh = tonumber(N.Leer(llamar(rawget(_G, "GetXPExhaustion"))))
-	local tope = tonumber(N.Leer(llamar(UnitXPMax, "player")))
+	local exh = N.LeerNumero((llamar(rawget(_G, "GetXPExhaustion"))))
+	local tope = N.LeerNumero((llamar(UnitXPMax, "player")))
 	if not (exh and tope and tope > 0 and exh > 0) then return nil end
 	return format(L["XP descansada: %d %% de un nivel"], math.min(150, math.floor(exh / tope * 100 + 0.5)))
 end
@@ -335,7 +335,7 @@ end
 function Z.MisionesDe(zona)
 	local QL = C_QuestLog
 	if type(zona) ~= "string" or not (QL and QL.GetNumQuestLogEntries and QL.GetInfo) then return 0 end
-	local n = tonumber(N.Leer(llamar(QL.GetNumQuestLogEntries))) or 0
+	local n = N.LeerNumero((llamar(QL.GetNumQuestLogEntries))) or 0
 	local enZona, cuenta = false, 0
 	for i = 1, n do
 		local info = llamar(QL.GetInfo, i)
@@ -648,7 +648,7 @@ function Z.Mazmorra(forzar)
 	if not en or (tipo ~= "party" and tipo ~= "raid") then return false end
 	if not forzar and not puede("mazmorra") then return false end
 	local nombre, _, _, _, _, _, _, id = llamar(GetInstanceInfo)
-	nombre, id = texto(nombre), tonumber(N.Leer(id))
+	nombre, id = texto(nombre), N.LeerNumero(id)
 	if not nombre then return false end
 	local marca = tostring(id or nombre)
 	local d = datos()
@@ -671,11 +671,11 @@ end
 ---------------------------------------------------------------------------
 -- Los eventos
 ---------------------------------------------------------------------------
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() Z.AlCambiarZona() end)
-A.RegisterEvent("ZONE_CHANGED", function() Z.AlCambiarRincon() end)
-A.RegisterEvent("ZONE_CHANGED_INDOORS", function() Z.AlCambiarRincon() end)
-A.RegisterEvent("PLAYER_UPDATE_RESTING", function() Z.AlDescansar() end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, login, recarga)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() Z.AlCambiarZona() end)
+N.Evento("ZONE_CHANGED", function() Z.AlCambiarRincon() end)
+N.Evento("ZONE_CHANGED_INDOORS", function() Z.AlCambiarRincon() end)
+N.Evento("PLAYER_UPDATE_RESTING", function() Z.AlDescansar() end)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, login, recarga)
 	-- Al entrar al juego (o con /reload) no: lo de dónde estás ya lo sabes.
 	-- La zona queda como vista para no salir en cuanto termine la entrada.
 	if login or recarga then
@@ -684,7 +684,7 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, login, recarga)
 		local en = enInstancia()
 		if en then
 			local nombre, _, _, _, _, _, _, id = llamar(GetInstanceInfo)
-			local marca = tostring(tonumber(N.Leer(id)) or texto(nombre) or "?")
+			local marca = tostring(N.LeerNumero(id) or texto(nombre) or "?")
 			datos().mazmorras[marca] = reloj()
 		end
 		return
@@ -702,7 +702,7 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, login, recarga)
 	end)
 end)
 -- Aterrizaste: la zona a la que llegaste en grifo.
-A.RegisterEvent("PLAYER_CONTROL_GAINED", function()
+N.Evento("PLAYER_CONTROL_GAINED", function()
 	if not vuelo or enTaxi() then return end
 	vuelo = false
 	-- 1.3.8: el nombre del juego no sale encima del de Alfa al aterrizar.
@@ -718,11 +718,11 @@ local function conSistema()
 	return false
 end
 if not conSistema() then
-	A.OnLogin(function()
-		if not conSistema() then A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg) zonasSistema(msg) end) end
+	N.AlConectar(function()
+		if not conSistema() then N.Evento("CHAT_MSG_SYSTEM", function(_, msg) zonasSistema(msg) end) end
 	end)
 end
-A.RegisterEvent("UI_INFO_MESSAGE", function(_, _, msg) Z.AlMensaje(msg) end)
+N.Evento("UI_INFO_MESSAGE", function(_, _, msg) Z.AlMensaje(msg) end)
 
 ---------------------------------------------------------------------------
 -- Probar (Ajustes)
@@ -828,10 +828,10 @@ local function control(fila, fl)
 		-- Elegir entre varias (el fondo): al cambiar, un anuncio de muestra.
 		local ops = {}
 		for i, op in ipairs(fl.opciones) do ops[i] = { valor = op.valor, texto = L[op.texto] } end
-		local seg = K.Segmentos(fila, { estilo = "pildoras", opciones = ops, valor = A.Get(clave),
-			alCambiar = function(v) A.Set(clave, v) Z.Probar("zona") end })
+		local seg = K.Segmentos(fila, { estilo = "pildoras", opciones = ops, valor = N.Ajuste(clave),
+			alCambiar = function(v) N.PonerAjuste(clave, v) Z.Probar("zona") end })
 		seg:Acomodar(300) -- (en dos renglones si no caben: nada se sale de la fila)
-		function seg:Leer() self:SetValor(A.Get(clave)) end
+		function seg:Leer() self:SetValor(N.Ajuste(clave)) end
 		return seg
 	end
 	if fl.sinProbar then return K.Interruptor(fila, { clave = clave }) end
@@ -855,7 +855,7 @@ end
 
 function N.GrupoAnuncios(padre)
 	local g = K.GrupoAjustes(padre, { titulo = L["Anuncios"] })
-	local function grandes() return not (A.Get and A.Get("bienvenida.anuncios") == false) end
+	local function grandes() return not (N.Ajuste and N.Ajuste("bienvenida.anuncios") == false) end
 	for _, fl in ipairs(FILAS) do
 		g:Fila({ titulo = L[fl[2]], texto = L[fl[3]], hija = fl.hija, activa = grandes,
 			control = function(fila) return control(fila, fl) end })

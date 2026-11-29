@@ -145,15 +145,25 @@ function T.EnZona(zona)
 	local ok, n = pcall(QL.GetNumQuestLogEntries)
 	n = ok and num(n) or 0
 	local enZona, cuenta = false, 0
+	-- 1.4.7 (C25): la zona de cada misión la dicen los datos de Alfa
+	-- (AlfaRuta.MisionEnZona: su área o dónde anda lo que pide); el encabezado
+	-- del registro solo vale para las que Alfa no conoce.
+	local R = rawget(_G, "AlfaRuta")
+	local deZona = type(R) == "table" and type(R.MisionEnZona) == "function" and R.MisionEnZona or nil
 	for i = 1, n do
 		local okI, info = pcall(QL.GetInfo, i)
 		if okI and type(info) == "table" then
 			if info.isHeader then
 				enZona = texto(info.title) == zona
-			elseif enZona and not info.isHidden then
+			elseif not info.isHidden then
 				local q = num(info.questID)
-				local lista = q and type(Cp) == "table" and type(Cp.IsQuestReadyForTurnIn) == "function" and Cp.IsQuestReadyForTurnIn(q)
-				if q and q > 0 and not lista then cuenta = cuenta + 1 end
+				local dentro = enZona
+				if q and deZona then
+					local okZ, s = pcall(deZona, q, zona)
+					if okZ and s ~= nil then dentro = s end
+				end
+				local lista = dentro and q and type(Cp) == "table" and type(Cp.IsQuestReadyForTurnIn) == "function" and Cp.IsQuestReadyForTurnIn(q)
+				if dentro and q and q > 0 and not lista then cuenta = cuenta + 1 end
 			end
 		end
 	end
@@ -289,7 +299,7 @@ end
 ---------------------------------------------------------------------------
 
 local function avisarCambio()
-	A.Fire("INICIO_HORA")
+	N.Emitir("INICIO_HORA")
 	if M.Pagina and M.Pagina.Relayout then M.Pagina.Relayout() end
 end
 
@@ -344,8 +354,8 @@ function T.Ir(p)
 	elseif t == "recolectar" then
 		if N.ModuloPorId("recoleccion") then N.Abrir("recoleccion") end
 	elseif t == "guia" then
-		if A.Get("nav.arrow") == false then A.Set("nav.arrow", true) end
-		if N.EmpezarRuta then N.EmpezarRuta() else A.Fire("SHOW_FRAME") end
+		if N.Ajuste("nav.arrow") == false then N.PonerAjuste("nav.arrow", true) end
+		if N.EmpezarRuta then N.EmpezarRuta() else N.Emitir("SHOW_FRAME") end
 	elseif t == "recoger" then
 		local f = deRuta("Recoger")
 		if f then llamar(f) end
@@ -443,11 +453,11 @@ local pendiente = false
 local function revisarPronto()
 	if pendiente then return end
 	pendiente = true
-	A.After(1.5, function()
+	N.Despues(1.5, function()
 		pendiente = false
 		N.FueraDeCombate("inicio.horaSolo", revisarSolo)
 	end)
 end
 
-A.RegisterEvent("QUEST_TURNED_IN", revisarPronto)
-A.RegisterEvent("QUEST_LOG_UPDATE", revisarPronto)
+N.Evento("QUEST_TURNED_IN", revisarPronto)
+N.Evento("QUEST_LOG_UPDATE", revisarPronto)

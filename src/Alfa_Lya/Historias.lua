@@ -295,7 +295,7 @@ local function guiaActiva()
 	local E = A.Engine
 	if not (E and type(E.GetGuide) == "function") then return false end
 	local ok, g = pcall(E.GetGuide)
-	return ok and g ~= nil and A.Get("ui.shown") ~= false
+	return ok and g ~= nil and N.Ajuste("ui.shown") ~= false
 end
 
 ---------------------------------------------------------------------------
@@ -602,7 +602,7 @@ end
 ---------------------------------------------------------------------------
 local vistas = {} -- [questID] = { t = GetTime del diálogo, guia = la toma tu ruta }
 
-A.RegisterEvent("QUEST_DETAIL", function(_, itemInicio)
+N.Evento("QUEST_DETAIL", function(_, itemInicio)
 	local q = idDelDialogo()
 	if not q then return end
 	local r = registro(q, true)
@@ -621,7 +621,7 @@ A.RegisterEvent("QUEST_DETAIL", function(_, itemInicio)
 	vistas[q] = { t = ahora(), guia = deMiRuta(q) }
 end)
 
-A.RegisterEvent("QUEST_ACCEPTED", function(_, a, b)
+N.Evento("QUEST_ACCEPTED", function(_, a, b)
 	local q = num(b) or num(a)
 	if not q then return end
 	local r = registro(q, true)
@@ -643,7 +643,7 @@ A.RegisterEvent("QUEST_ACCEPTED", function(_, a, b)
 	end
 end)
 
-A.RegisterEvent("QUEST_PROGRESS", function()
+N.Evento("QUEST_PROGRESS", function()
 	local q = idDelDialogo()
 	if not q then return end
 	local r = registro(q, true)
@@ -654,7 +654,7 @@ A.RegisterEvent("QUEST_PROGRESS", function()
 	tocar(r)
 end)
 
-A.RegisterEvent("QUEST_COMPLETE", function()
+N.Evento("QUEST_COMPLETE", function()
 	local q = idDelDialogo()
 	if not q then return end
 	local r = registro(q, true)
@@ -665,7 +665,7 @@ A.RegisterEvent("QUEST_COMPLETE", function()
 	tocar(r)
 end)
 
-A.RegisterEvent("QUEST_TURNED_IN", function(_, a)
+N.Evento("QUEST_TURNED_IN", function(_, a)
 	local q = num(a)
 	local r = q and almacen()[q]
 	if not r then return end
@@ -712,7 +712,7 @@ local function escanear()
 end
 
 local entrado = false
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, esLogin)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, esLogin)
 	if not entrado then
 		entrado = true
 		K.Despues(25, escanear)
@@ -722,7 +722,7 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, esLogin)
 	end
 	zonaPronto(8)
 end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() zonaPronto(8) end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() zonaPronto(8) end)
 
 ---------------------------------------------------------------------------
 -- Abrir la ventana, el comando y el contrato
@@ -734,7 +734,7 @@ function H.Abrir(q, seccion)
 	if V and V.Abrir then V.Abrir(num(q), seccion) end
 end
 
-A.RegisterCommand("historias", function() H.Abrir() end, L["abre las historias de tus misiones que Lya te guarda"])
+N.Comando("historias", function() H.Abrir() end, L["abre las historias de tus misiones que Lya te guarda"])
 
 local API = rawget(_G, "AlfaLya")
 if type(API) == "table" then

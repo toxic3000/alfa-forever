@@ -361,3 +361,6 @@ step("Ya no cabe otra (todas fijadas): «Editar planes» y el cuadro de elegir",
 end)
 
 print(("notificaciones 1.3.7: %d pasos"):format(pasos))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("137b_notificaciones")

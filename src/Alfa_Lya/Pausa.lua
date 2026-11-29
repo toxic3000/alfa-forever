@@ -14,7 +14,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -97,7 +96,7 @@ end
 
 -- Al entrar: si estuviste fuera PAUSA o más, el tramo empieza de nuevo.
 local entrado = false
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, esLogin)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, esLogin)
 	if entrado then return end
 	entrado = true
 	local d = datos()
@@ -106,7 +105,7 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, esLogin)
 end)
 
 -- Al salir: la última vez que jugaste (si Lya no estaba a la vista, el latido no la anotó).
-A.RegisterEvent("PLAYER_LOGOUT", function()
+N.Evento("PLAYER_LOGOUT", function()
 	if afkDesde and reloj() - afkDesde >= PAUSA then Pa.NuevoTramo() end -- (ya descansaste ausente)
 	datos().ultimaVez = reloj()
 end)

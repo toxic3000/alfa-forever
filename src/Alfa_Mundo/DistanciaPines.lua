@@ -32,7 +32,7 @@ DP.SIN_LINEA = SIN_LINEA
 local RUMBOS = { L["al norte"], L["al noroeste"], L["al oeste"], L["al suroeste"],
 	L["al sur"], L["al sureste"], L["al este"], L["al noreste"] }
 
-local function prendido() return A.Get("mundo.distanciaPines") ~= false end
+local function prendido() return N.Ajuste("mundo.distanciaPines") ~= false end
 
 local function numero(v)
 	if N.Secreto(v) then return nil end
@@ -136,4 +136,4 @@ end
 
 local CONOCIDAS = { "maps.services", "quests.available", "quests.objectives", "quests.turnin", "rares.treasure", "rares.rare",
 	"maps.inns", "maps.docks", "maps.taxi", "maps.dungeons", "nav.upcoming", "nav.goals", "nav.spots", "qol.death", "nav.target" }
-if type(A.OnLogin) == "function" then A.OnLogin(function() DP.Repasar(CONOCIDAS) end) end
+if type(N.AlConectar) == "function" then N.AlConectar(function() DP.Repasar(CONOCIDAS) end) end

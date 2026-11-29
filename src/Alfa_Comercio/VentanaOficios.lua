@@ -15,7 +15,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -445,8 +444,8 @@ local function rehacer()
 		if VO.Visible() then llenar() acomodar() end
 	end)
 end
-A.RegisterEvent("SKILL_LINES_CHANGED", rehacer)
-A.RegisterEvent("BAG_UPDATE_DELAYED", rehacer)
-A.On("ALFA_COMERCIO_LISTA", rehacer)
+N.Evento("SKILL_LINES_CHANGED", rehacer)
+N.Evento("BAG_UPDATE_DELAYED", rehacer)
+N.Escuchar("ALFA_COMERCIO_LISTA", rehacer)
 -- 1.3.8: las recetas cerca de ti cambian con la zona.
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", rehacer)
+N.Evento("ZONE_CHANGED_NEW_AREA", rehacer)

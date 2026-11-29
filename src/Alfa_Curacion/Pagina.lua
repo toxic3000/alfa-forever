@@ -19,7 +19,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -95,7 +94,7 @@ end
 
 function M.OmitirAsistente()
 	M.Datos().asistenteOmitido = true
-	A.Fire("ALFA_CURACION_ASISTENTE")
+	N.Emitir("ALFA_CURACION_ASISTENTE")
 	M.Avisar()
 end
 
@@ -772,7 +771,7 @@ M.alCambiar = function()
 	if M.RefrescarAsistente then M.RefrescarAsistente() end
 end
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) == "string" and path:sub(1, #ID + 1) == ID .. "." then M.Avisar() end
 end)
 
@@ -893,7 +892,7 @@ AlfaCuracion = {
 }
 
 -- 1.3.0: Lya sabe contar lo nuevo de Curación (Pregúntale a Lya).
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	for _, p in ipairs({
@@ -938,7 +937,7 @@ function M.Comando(resto)
 	if fn then fn() else N.Abrir(ID) end
 end
 
-A.RegisterCommand("curacion", M.Comando, L["abre Curación (también: asistente, prueba, prueba20, mover, listo, listos, blizzard, on, off, reiniciar)"])
+N.Comando("curacion", M.Comando, L["abre Curación (también: asistente, prueba, prueba20, mover, listo, listos, blizzard, on, off, reiniciar)"])
 
 -- 1.4.3 (UX-B12): el botón «Copiar mis atajos de Blizzard» siempre contesta.
 function M.CopiarYDecir()

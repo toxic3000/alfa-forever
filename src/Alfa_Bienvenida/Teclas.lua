@@ -11,7 +11,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -93,7 +92,37 @@ local function llenar()
 	p:Agregar(g, { espacio = ESP.l })
 	g:Refrescar()
 	ui.grupo = g
+	-- 1.4.7 (U13): lo que se hace con el ratón y no se ve en ningún botón.
+	local gr = K.GrupoAjustes(p, { titulo = L["Con el ratón"] })
+	ui.gestos = {}
+	for _, x in ipairs(Tc.Gestos()) do
+		ui.gestos[#ui.gestos + 1] = gr:Fila({ titulo = L[x.titulo], texto = L[x.texto] })
+	end
+	p:Agregar(gr, { espacio = ESP.l })
+	gr:Refrescar()
+	ui.grupoRaton = gr
 end
+
+-- 1.4.7 (U13): los gestos escondidos; `modulo` = solo si ese módulo está cargado.
+Tc.GESTOS = {
+	{ titulo = "Mayús + arrastrar", texto = "Mueve cualquier ventana, aviso o marco de Alfa adonde lo quieras. Para acomodar todo de una vez: /alfa acomodar." },
+	{ titulo = "Clic derecho en el lobo del minimapa", texto = "El menú de Alfa, con todas sus secciones a la mano." },
+	{ titulo = "Clic derecho en la flecha", texto = "Lo que se le pide a la flecha: otro lugar, la misión más cerca, el camino en el mapa…", modulo = "rutas" },
+	{ titulo = "Alt + clic derecho en un objeto", texto = "En tus bolsas le pone o le quita el candado: con candado no se vende ni se borra.", modulo = "bolsas" },
+	{ titulo = "Alt + clic en un objeto", texto = "Abre la guía para conseguirlo o su ficha en la Enciclopedia.", modulo = "enciclopedia" },
+	{ titulo = "Mayús + clic en un punto de recolección", texto = "En el mapa, arma una ruta por todos los de ese recurso en la zona.", modulo = "recoleccion" },
+	{ titulo = "Arrastrar tu personaje en tu ficha", texto = "Lo gira para verlo por todos lados.", modulo = "inicio" },
+	{ titulo = "Alt + ←", texto = "En una ventana de Alfa, vuelve a la página de antes." },
+}
+
+function Tc.Gestos()
+	local out = {}
+	for _, x in ipairs(Tc.GESTOS) do
+		if not x.modulo or not N.ModuloPorId or N.ModuloPorId(x.modulo) then out[#out + 1] = x end
+	end
+	return out
+end
+function Tc.FilasRaton() return ui.gestos or {} end
 
 local function armar()
 	v = K.Ventana({ nombre = "AlfaTeclas", titulo = L["Tus atajos de Alfa"],
@@ -120,7 +149,7 @@ end
 function Tc.Visible() return v ~= nil and v:IsShown() end
 function Tc.Filas() return ui.filas or {} end
 
-A.RegisterCommand("teclas", function() Tc.Abrir() end, L["tus atajos de Alfa, para cambiarlos"])
+N.Comando("teclas", function() Tc.Abrir() end, L["tus atajos de Alfa, para cambiarlos"])
 
 -- 1.3.6: para el botón de Lya («¿Puedo llamarte con una tecla?», Alfa_Lya/Guia.lua).
 AlfaBienvenida = type(AlfaBienvenida) == "table" and AlfaBienvenida or {}

@@ -30,6 +30,7 @@
 -- setting is first on).
 
 local ADDON, ns = ...
+local B = AlfaBase
 local Maps = ns.Maps
 local L = ns.L
 
@@ -55,7 +56,7 @@ local function ours()
 end
 
 local function angle()
-	local a = tonumber(ns.Get("maps.minimapButtonAngle"))
+	local a = tonumber(B.Ajuste("maps.minimapButtonAngle"))
 	return a and a % 360 or 225
 end
 
@@ -86,10 +87,10 @@ function Maps.ButtonTip(owner, drag, opens)
 	local T = ns.Theme
 	local click
 	if opens then
-		click = ns.Hidden() and { ns.T("Alfa está oculto: clic para mostrarlo y abrir su ventana"), T.Accent() }
+		click = B.Oculto() and { ns.T("Alfa está oculto: clic para mostrarlo y abrir su ventana"), T.Accent() }
 			or ns.T("Clic: abrir o cerrar la ventana de Alfa")
 	else
-		click = ns.Hidden() and { L["Alfa is hidden: click to show"], T.Accent() } or L["Click: hide Alfa"]
+		click = B.Oculto() and { L["Alfa is hidden: click to show"], T.Accent() } or L["Click: hide Alfa"]
 	end
 	-- Alfa 1.3.7: el numerito rojo dice qué es (la misma cuenta que la campanita).
 	local avisos
@@ -114,7 +115,7 @@ end
 function Maps.PaintHidden(b)
 	local icon = b and b.Icon
 	if not icon then return end
-	local hidden = ns.Hidden()
+	local hidden = B.Oculto()
 	icon:SetDesaturated(hidden)
 	icon:SetAlpha(hidden and 0.4 or 1)
 end
@@ -133,11 +134,11 @@ end
 -- el botón del menú Esc) hace lo mismo: abre o cierra la ventana de Alfa,
 -- trayendo de vuelta un Alfa oculto.
 function Maps.OpenAlfa()
-	if ns.Hidden() then
-		ns.SetHidden(false)
-		ns.Fire("SHOW_OPTIONS")
+	if B.Oculto() then
+		B.Ocultar(false)
+		B.Emitir("SHOW_OPTIONS")
 	else
-		ns.Fire("TOGGLE_OPTIONS")
+		B.Emitir("TOGGLE_OPTIONS")
 	end
 end
 
@@ -205,12 +206,12 @@ local function build()
 	button:SetScript("OnDragStart", function(self)
 		W.HideTooltip(self)
 		if not ours() then return end
-		self:SetScript("OnUpdate", ns.Safe(function() place(cursorAngle()) end))
+		self:SetScript("OnUpdate", B.Protegido(function() place(cursorAngle()) end))
 	end)
 	button:SetScript("OnDragStop", function(self)
 		if not self:GetScript("OnUpdate") then return end
 		self:SetScript("OnUpdate", nil)
-		ns.Set("maps.minimapButtonAngle", cursorAngle())
+		B.PonerAjuste("maps.minimapButtonAngle", cursorAngle())
 	end)
 	-- A resized minimap (Edit Mode, minimap addons) moves its edge.
 	Minimap:HookScript("OnSizeChanged", function()
@@ -221,7 +222,7 @@ local function build()
 end
 
 function Maps.RefreshMinimapButton()
-	if ns.Get("maps.minimapButton") then
+	if B.Ajuste("maps.minimapButton") then
 		if not build() then return end
 		place(angle())
 		Maps.PaintHidden(button)
@@ -231,15 +232,15 @@ function Maps.RefreshMinimapButton()
 	end
 end
 
-ns.On("ALFA_HIDDEN", function()
+B.Escuchar("ALFA_HIDDEN", function()
 	if button then Maps.PaintHidden(button) end
 end)
 
-ns.On("SETTING_CHANGED", function(path)
-	if not ns.IsLoggedIn() then return end
+B.Escuchar("SETTING_CHANGED", function(path)
+	if not B.Conectado() then return end
 	if path == "maps.minimapButton" or path == "maps.minimapButtonAngle" or path == "maps" or path == "" then
 		Maps.RefreshMinimapButton()
 	end
 end)
 
-ns.OnLogin(Maps.RefreshMinimapButton)
+B.AlConectar(Maps.RefreshMinimapButton)

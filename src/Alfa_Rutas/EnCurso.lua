@@ -208,7 +208,7 @@ function EC.Seguir(it)
 	if not (e and e.SelectTab and i) then return false end
 	llamar(e.SelectTab, i)
 	tocar(it.id)
-	if A.Set then A.Set("ui.shown", true) end
+	if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
 	if refrescar then refrescar() end
 	M.Avisar("SEGUIR", "encurso")
 	return true
@@ -401,8 +401,8 @@ local elegir, elegirUi = nil, {}
 local function empezarNueva()
 	local Enc = rawget(_G, "AlfaEnciclopediaVentana")
 	local deEnc = Enc and Enc.IsShown and Enc:IsShown()
-	if deEnc and A.Get and A.Get("enciclopedia.cerrarAlGuiar") == false then
-		if A.Set then A.Set("ui.shown", true) end
+	if deEnc and N.Ajuste and N.Ajuste("enciclopedia.cerrarAlGuiar") == false then
+		if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
 		return
 	end
 	M.Empezar()
@@ -560,13 +560,13 @@ EC.Refrescar = function() refrescar() end
 ---------------------------------------------------------------------------
 -- Lo que cambia
 ---------------------------------------------------------------------------
-if A.On then
-	A.On("GUIDE_CHANGED", function(id)
+if N.Escuchar then
+	N.Escuchar("GUIDE_CHANGED", function(id)
 		tocar(type(id) == "string" and id or guiaActiva())
 		refrescar()
 	end)
-	A.On("STEP_CHANGED", function() tocar(guiaActiva()) end)
-	A.On("TABS_CHANGED", function() refrescar() end)
+	N.Escuchar("STEP_CHANGED", function() tocar(guiaActiva()) end)
+	N.Escuchar("TABS_CHANGED", function() refrescar() end)
 end
 M.Escuchar("PLAN_AVANCE", function()
 	local Pl = M.Planes

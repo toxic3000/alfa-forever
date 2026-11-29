@@ -18,11 +18,11 @@
 -- no se busca nada (el índice se arma la primera vez que se pide).
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local L, N = M.L, M.N
 local Ch = {}
 M.Cadenas = Ch
 
-A.RegisterDefaults(M.ID, { avisoCadena = true }) -- 1.4.0 (27)
+N.Fabrica(M.ID, { avisoCadena = true }) -- 1.4.0 (27)
 
 local type, ipairs, tonumber, pairs = type, ipairs, tonumber, pairs
 local format = string.format
@@ -193,7 +193,7 @@ function M.GrisValiosa(qid)
 end
 
 -- Lo que llega de otra base (más datos cargados) se vuelve a mirar.
-A.On("CODEX_LOADED", function() cacheGris = {} end)
+N.Escuchar("CODEX_LOADED", function() cacheGris = {} end)
 
 ---------------------------------------------------------------------------
 -- Al abandonar una misión
@@ -211,7 +211,7 @@ local function alAbandonar()
 	if not qid or qid <= 0 then return end
 	local ahora = GetTime()
 	if dicho.qid == qid and ahora - dicho.t < 5 then return end -- (el juego puede llamarla dos veces)
-	if A.Get(M.ID .. ".avisoCadena") == false then return end
+	if N.Ajuste(M.ID .. ".avisoCadena") == false then return end
 	local f, titulo = Ch.Siguiente(qid)
 	if not f then return end
 	dicho.qid, dicho.t = qid, ahora
@@ -224,7 +224,7 @@ local function alAbandonar()
 	local Ca = M.Cadena
 	M.Aviso(valiosa and L["Antes de abandonarla: abre una cadena valiosa"] or L["Antes de abandonarla"], texto,
 		{ icono = "ic-aviso", tono = "aviso", duracion = valiosa and 14 or nil, importante = valiosa and "siempre" or nil,
-			accion = Ca and Ca.Abrir and A.Get(M.ID .. ".cadenaCompleta") ~= false
+			accion = Ca and Ca.Abrir and N.Ajuste(M.ID .. ".cadenaCompleta") ~= false
 				and { texto = L["Ver la cadena"], alClic = function() Ca.Abrir(qid) end } or nil })
 end
 Ch.AlAbandonar = alAbandonar
@@ -263,7 +263,7 @@ function Ch.Valor(qid)
 		texto = table.concat(partes, "  \194\183  ") .. "." }
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local QL = C_QuestLog
 	local deQL = QL and type(QL.SetAbandonQuest) == "function" and QL.SetAbandonQuest or nil
 	if deQL then hooksecurefunc(QL, "SetAbandonQuest", alAbandonar) end

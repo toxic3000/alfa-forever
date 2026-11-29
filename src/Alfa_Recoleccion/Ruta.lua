@@ -157,12 +157,20 @@ local function terminar(nueva)
 	if Ruta.alListo then
 		local fn = Ruta.alListo
 		Ruta.alListo = nil
-		A.SafeCall(fn, ruta)
+		N.LlamarProtegido(fn, ruta)
 	end
 end
 
+-- 1.4.7 (O62): en combate el cálculo espera (nada pesado en combate) y sigue
+-- solo al terminar la pelea: el motor de OnUpdate no se apaga, solo no avanza.
+local function enCombate()
+	return (InCombatLockdown and InCombatLockdown()) or N.SiJuego(rawget(_G, "UnitAffectingCombat"), "player") and true or false
+end
+Ruta.EnCombate = enCombate
+
 local function avanzarCalculo()
 	if not trabajo then return end
+	if enCombate() then return end
 	inicioCuadro = reloj()
 	local ok, err = coroutine.resume(trabajo.co)
 	if not ok then
@@ -255,7 +263,7 @@ function Ruta.Crear(tipo, recurso, mapID, alListo, op)
 	Ruta.alListo = alListo
 	if not motor then
 		motor = CreateFrame("Frame", nil, UIParent)
-		motor:SetScript("OnUpdate", A.Safe(avanzarCalculo))
+		motor:SetScript("OnUpdate", N.Protegido(avanzarCalculo))
 	end
 	motor:Show()
 	R.Avisar("ruta")

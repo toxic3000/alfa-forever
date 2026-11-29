@@ -1822,3 +1822,8 @@ M.EN["Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s."] 
 -- 1.4.5 (opt): /alfa confirmar
 M.EN["La flecha y el rastreador, más ligeros"] = "A lighter arrow and tracker"
 M.EN["1. Entra al juego (o usa /reload) con una guía puesta.\n2. Mira el rastreador los primeros segundos y luego mata un bicho de una misión.\n3. Camina hacia la flecha hasta llegar; abre tus bolsas debajo de la flecha.\nFunciona si: el rastreador sale al entrar y su cuenta se pone al día en unos 3 segundos; la flecha cambia de color al acercarte y sube encima de las bolsas con su placa oscura."] = "1. Log in (or /reload) with a guide set.\n2. Watch the tracker for the first seconds, then kill a quest mob.\n3. Walk toward the arrow until you arrive; open your bags under the arrow.\nIt works if: the tracker shows up when you log in and its count catches up within about 3 seconds; the arrow changes colour as you get close and rises above your bags with its dark backing."
+-- 1.4.7: Conseguir (ayuda de los botones y ejemplos)
+M.EN["Suma estos pasos al final del plan que ya sigues, sin quitarle nada. Si no sigues ninguno, empieza uno nuevo con ellos."] = "Adds these steps to the end of the plan you're already following, without removing anything. If you aren't following one, it starts a new one with them."
+M.EN["Arma un plan nuevo con estos pasos y lo sigues ya: la flecha y el rastreador te llevan al primero. Tu plan de antes no se borra."] = "Builds a new plan with these steps and you follow it right away: the arrow and the tracker take you to the first one. Your previous plan isn't deleted."
+M.EN["%d de oro"] = "%d gold"
+M.EN["Clic: lo escribo arriba por ti."] = "Click: I'll type it up there for you."

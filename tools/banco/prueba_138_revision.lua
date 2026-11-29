@@ -323,3 +323,6 @@ step("20. El botón de dos renglones tras repintar", function()
   if K.Repintar then pcall(K.Repintar) end
   check(math.floor(b:GetWidth() + 0.5) == 60, "al repintar el botón volvió a un renglón: " .. tostring(b:GetWidth()))
 end)
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("138_revision")

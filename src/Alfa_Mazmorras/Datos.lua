@@ -708,13 +708,13 @@ local function victoria(encId, nombre)
 	N.FueraDeCombate(function() alVencer(encId, nombre) end)
 end
 
-A.RegisterEvent("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
+N.Evento("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
 	exito = legible(exito)
 	if exito ~= 1 and exito ~= true then return end
 	victoria(encId, nombre)
 end)
 
-A.RegisterEvent("BOSS_KILL", function(_, encId, nombre)
+N.Evento("BOSS_KILL", function(_, encId, nombre)
 	victoria(encId, nombre)
 end)
 
@@ -788,7 +788,7 @@ local function registrarBotin(id)
 	if D.MarcarBotin(id, key, mejor.id, "botin") then D.Avisar("botin") end
 end
 
-A.RegisterEvent("CHAT_MSG_LOOT", function(_, texto)
+N.Evento("CHAT_MSG_LOOT", function(_, texto)
 	if secreto(texto) or type(texto) ~= "string" then return end
 	if not esMio(texto) then return end
 	local id = tonumber(match(texto, "|Hitem:(%d+)"))
@@ -820,13 +820,13 @@ local function avisoEntrada()
 	anunciar("entrada", key, v, total, format(L["Entraste a %s."], D.Nombre(key)))
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
-	if A.After then
-		A.After(4, function() N.FueraDeCombate(avisoEntrada) end)
+N.Evento("PLAYER_ENTERING_WORLD", function()
+	if N.Despues then
+		N.Despues(4, function() N.FueraDeCombate(avisoEntrada) end)
 	end
 end)
 
-A.RegisterEvent("QUEST_TURNED_IN", function()
+N.Evento("QUEST_TURNED_IN", function()
 	revisado = false
 end)
 
@@ -834,12 +834,12 @@ end)
 -- Cachés
 ---------------------------------------------------------------------------
 
-A.On("CODEX_LOADED", function()
+N.Escuchar("CODEX_LOADED", function()
 	olvidarCaches()
 	D.Lista()
 	D.Avisar("codex")
 end)
-A.On("NAMES_LOADED", function()
+N.Escuchar("NAMES_LOADED", function()
 	olvidarCaches()
 	D.Avisar("nombres")
 end)

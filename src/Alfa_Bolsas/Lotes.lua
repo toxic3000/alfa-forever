@@ -126,6 +126,6 @@ function Lotes.Cancelar(nombre)
 end
 
 -- Entrar en combate corta toda tanda en curso.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+N.Evento("PLAYER_REGEN_DISABLED", function()
 	for _, t in pairs(tandas) do terminar(t, "combate") end
 end)

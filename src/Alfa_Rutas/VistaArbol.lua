@@ -10,7 +10,7 @@
 -- (AlfaRuta.AgregarObjeto).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 local P, I = M.Plan, M.Indice
 
@@ -87,7 +87,7 @@ M.Escuchar("RUTA", function()
 	pendiente = true
 	-- Solo si el plan ya no vale (cambió un tramo): cambiarle el nombre no
 	-- vuelve a elegir las misiones de la guía que sigues.
-	A.After(0.3, function() pendiente = false if not P.De(ruta()) then planear() end rehacer() end)
+	N.Despues(0.3, function() pendiente = false if not P.De(ruta()) then planear() end rehacer() end)
 end)
 M.Escuchar("RUTAS", function() est.abierto, est.alt, est.motivo = nil, nil, nil rehacer() end)
 

@@ -14,7 +14,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Sa = {}
@@ -87,14 +86,14 @@ local function intentar(intento)
 	if (InCombatLockdown and InCombatLockdown()) or (intento == 1 and select(2, Sa.Lista()) == 0) then
 		if intento < 3 then
 			pedirLista()
-			A.After(15, function() intentar(intento + 1) end)
+			N.Despues(15, function() intentar(intento + 1) end)
 		end
 		return
 	end
 	Sa.Decir()
 end
 
-A.OnLogin(function()
-	A.After(ESPERA - 8, pedirLista)
-	A.After(ESPERA, function() intentar(1) end)
+N.AlConectar(function()
+	N.Despues(ESPERA - 8, pedirLista)
+	N.Despues(ESPERA, function() intentar(1) end)
 end)

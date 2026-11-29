@@ -10,7 +10,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -126,7 +125,7 @@ end
 
 M.EscritorioPagina = {}
 function M.EscritorioPagina.Refrescar() if vista then N.RehacerPagina(vista) end end
-A.On("ALFA_ESCRITORIO", function() M.EscritorioPagina.Refrescar() end)
+N.Escuchar("ALFA_ESCRITORIO", function() M.EscritorioPagina.Refrescar() end)
 Es.AlAplicar(function() M.EscritorioPagina.Refrescar() end)
 
 -- Para la búsqueda de Alfa.
@@ -170,7 +169,7 @@ N.Modulo({
 })
 
 -- Lya lo explica.
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	pcall(Lya.Ensenar, { id = "pantallas", icono = "ic-ventana", modulo = ID,

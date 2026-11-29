@@ -98,6 +98,23 @@ Ln.PUNTOS = {
 	-- 1.4.6: datos propios (fase 2 sin Polestar).
 	{ version = "1.4.6", icono = "ic-lista", texto = "Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon.", peso = 2 },
 	{ version = "1.4.6", icono = "ic-ruta", texto = "Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar.", peso = 1 },
+	-- 1.4.7 (U40): lo grande de la 1.4.6, cada uno con su «Ver».
+	{ version = "1.4.6", icono = "ic-nivel", texto = "Cada nivel es una fiesta: sale «¡Nivel N!» con lo que ganaste y lo nuevo en tu instructor.", nivelMax = 59, peso = 5,
+		ver = abrir(function() N.CorrerComando("nivel") end) },
+	{ version = "1.4.6", icono = "ic-mazmorra", modulo = "mazmorras", texto = "Al terminar una mazmorra con tu grupo, el podio de la manada: cada lobo con su premio, en 3D.", nivelMin = 13, peso = 4,
+		ver = abrir(function() N.CorrerComando("podio") end) },
+	{ version = "1.4.6", icono = "ic-mazmorra", modulo = "mazmorras", texto = "En Mazmorras, un clic en un jefe te enseña lo que suelta y al jefe en 3D.", nivelMin = 13, peso = 3,
+		ver = abrir(function() N.Abrir("mazmorras") end) },
+	-- 1.4.7: la base propia, lo que Alfa aprende de Forever y lo de esta versión.
+	{ version = "1.4.7", icono = "ic-lobo", texto = "Alfa ya camina sobre su propia base: entra más rápido y se tropieza menos.", peso = 4 },
+	{ version = "1.4.7", icono = "ic-lista", texto = "Alfa aprende las misiones, los PNJ y los lugares propios de Forever mientras juegas, y los comparte con tu hermandad.", peso = 5 },
+	{ version = "1.4.7", icono = "ic-recoleccion", texto = "Las minas, hierbas y tesoros del mapa ahora salen de los puntos propios de Alfa.", oficios = RECOLECCION, peso = 4 },
+	{ version = "1.4.7", icono = "ic-lobo", texto = "Lo que te dije ya no se pierde al recargar: pregúntame «¿Qué me dijiste hace rato?».", peso = 2,
+		ver = abrir(function() if M.Guia and M.Guia.Abrir then M.Guia.Abrir(nil, nil, true) end end) },
+	{ version = "1.4.7", icono = "ic-mando", texto = "En tus atajos de Alfa, «Con el ratón» te cuenta los gestos escondidos, como Mayús + arrastrar.", peso = 2,
+		ver = abrir(function() local B = rawget(_G, "AlfaBienvenida") if B and B.Teclas then B.Teclas() end end) },
+	{ version = "1.4.7", icono = "ic-hoy", modulo = "inicio", texto = "Tu experiencia por hora en Hoy ya no cuenta el rato ausente, en la subasta o volando.", nivelMax = 59, peso = 3,
+		ver = abrir(hoy) },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

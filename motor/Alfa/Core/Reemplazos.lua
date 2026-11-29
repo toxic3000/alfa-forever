@@ -33,13 +33,12 @@
 --     parches de tools/parches.py en el punto donde se dibujan.
 
 local ADDON, ns = ...
+local B = AlfaBase
 
 local R = {}
 ns.Reemplazos = R
 
 local activos = {} -- clave -> { fn = fn, visible = fn | nil }
-local desvios = ns.DesviosDeMensajes or {} -- mensaje -> fn(...) -> true si lo atendio (Core/Init.lua)
-ns.DesviosDeMensajes = desvios
 
 local function vacio() return {} end
 
@@ -64,13 +63,13 @@ local CLAVES = {
 	SHOW_ALTS = { mensajes = { SHOW_ALTS = vacio } },
 	SHOW_IMPORT = { mensajes = { SHOW_IMPORT = vacio } },
 	SHOW_WELCOME = { mensajes = {
-		SHOW_WELCOME = function() return { motivo = "asked", Listo = function() ns.Fire("WELCOME_CLOSED") end } end,
+		SHOW_WELCOME = function() return { motivo = "asked", Listo = function() B.Emitir("WELCOME_CLOSED") end } end,
 	} },
 	SHOW_WHATSNEW = { mensajes = { SHOW_WHATSNEW = function() return { motivo = "asked" } end } },
 	-- La ventana de guia: sigue a ui.shown y a sus reglas (combate, instancias)
 	GUIDE_FRAME = { alCambiar = function()
 		local GF = ns.UI and ns.UI.GuideFrame
-		if GF and GF.ApplyVisibility and ns.IsLoggedIn and ns.IsLoggedIn() then GF.ApplyVisibility() end
+		if GF and GF.ApplyVisibility and B.Conectado and B.Conectado() then GF.ApplyVisibility() end
 	end },
 	-- Avisos y tarjetas automaticas
 	HEADS_UP = {}, CLASS_TOAST = {}, SPELL_CARDS = {}, DUNGEON_TOAST = {}, UPDATE_CARD = {},
@@ -79,8 +78,8 @@ local CLAVES = {
 R.CLAVES = CLAVES
 
 local function reportar(err)
-	if ns.NoteError then pcall(ns.NoteError, err) end
-	if geterrorhandler then geterrorhandler()(err) end
+	-- 1.4.7: el de la base (anota en el informe y avisa, sin inundar).
+	B.Error(err)
 end
 
 function ns.Reemplazar(clave, fn, visible)
@@ -90,10 +89,11 @@ function ns.Reemplazar(clave, fn, visible)
 	if visible ~= nil and type(visible) ~= "function" then return false, "Reemplazar: visible debe ser una funcion (o nil)" end
 	activos[clave] = fn and { fn = fn, visible = visible } or nil
 	for msg, armar in pairs(c.mensajes or {}) do
-		desvios[msg] = fn and function(...) return R.Llamar(clave, armar(...)) end or nil
+		-- 1.4.7: los desvíos de mensajes son de la base (B.Desviar; antes ns.DesviosDeMensajes).
+		B.Desviar(msg, fn and function(...) return R.Llamar(clave, armar(...)) end or nil)
 	end
 	if c.alCambiar then c.alCambiar() end
-	ns.Fire("ALFA_REEMPLAZO", clave, fn ~= nil)
+	B.Emitir("ALFA_REEMPLAZO", clave, fn ~= nil)
 	return true
 end
 

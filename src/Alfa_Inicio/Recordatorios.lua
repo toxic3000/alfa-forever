@@ -63,7 +63,7 @@ local function juntar(espera, fn)
 	return function()
 		if pendiente then return end
 		pendiente = true
-		A.After(espera, function()
+		N.Despues(espera, function()
 			pendiente = false
 			fn()
 		end)
@@ -212,8 +212,8 @@ local function revisarDurabilidad()
 end
 local revisarDurabilidadPronto = juntar(1, revisarDurabilidad)
 
-A.RegisterEvent("UPDATE_INVENTORY_DURABILITY", revisarDurabilidadPronto)
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", revisarDurabilidadPronto)
+N.Evento("UPDATE_INVENTORY_DURABILITY", revisarDurabilidadPronto)
+N.Evento("PLAYER_EQUIPMENT_CHANGED", revisarDurabilidadPronto)
 
 ---------------------------------------------------------------------------
 -- Bolsas
@@ -316,7 +316,7 @@ local function revisarBolsas()
 end
 local revisarBolsasPronto = juntar(0.5, revisarBolsas)
 
-A.RegisterEvent("BAG_UPDATE_DELAYED", revisarBolsasPronto)
+N.Evento("BAG_UPDATE_DELAYED", revisarBolsasPronto)
 
 ---------------------------------------------------------------------------
 -- Habilidades por entrenar
@@ -406,13 +406,13 @@ end
 local revisarEntrenarPronto = juntar(2, revisarEntrenar)
 
 -- Forever no tiene LEARNED_SPELL_IN_TAB: su evento es este (1.2.0; SPELLS_CHANGED también lo cubre).
-A.RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE", revisarEntrenarPronto)
-A.RegisterEvent("SPELLS_CHANGED", revisarEntrenarPronto)
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("inicio.entrenar", function() A.After(1, revisarEntrenar) end)) -- 1.3.7
-A.On("CLASS_TRAINED", revisarEntrenarPronto)
+N.Evento("LEARNED_SPELL_IN_SKILL_LINE", revisarEntrenarPronto)
+N.Evento("SPELLS_CHANGED", revisarEntrenarPronto)
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("inicio.entrenar", function() N.Despues(1, revisarEntrenar) end)) -- 1.3.7
+N.Escuchar("CLASS_TRAINED", revisarEntrenarPronto)
 
 -- La nota de entrenar del motor, solo si la ventana de la guía no se ve.
-A.On("TRAIN_DUE", function(_level, trainer)
+N.Escuchar("TRAIN_DUE", function(_level, trainer)
 	if not on("recEntrenar") or A.GuideShown() then return end
 	contarEntrenar()
 	avisarEntrenar(type(trainer) == "table" and trainer or nil)
@@ -520,7 +520,7 @@ local function programar(segundos)
 	buffGen = buffGen + 1
 	if not segundos or segundos == math.huge then return end
 	local mia = buffGen
-	A.After(max(1, segundos) + 0.2, function()
+	N.Despues(max(1, segundos) + 0.2, function()
 		if mia == buffGen then revisarBuffs() end
 	end)
 end
@@ -637,9 +637,9 @@ end
 AlfaNucleo.DeUnidad("UNIT_AURA", "player", function(_, unit)
 	if unit == "player" and not combate() then revisarBuffsPronto() end
 end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() A.After(1, function() revisarBuffs() end) end)
-A.RegisterEvent("PLAYER_ALIVE", revisarBuffsPronto)
-A.RegisterEvent("PLAYER_UNGHOST", revisarBuffsPronto)
+N.Evento("PLAYER_REGEN_ENABLED", function() N.Despues(1, function() revisarBuffs() end) end)
+N.Evento("PLAYER_ALIVE", revisarBuffsPronto)
+N.Evento("PLAYER_UNGHOST", revisarBuffsPronto)
 
 ---------------------------------------------------------------------------
 -- Descanso
@@ -675,7 +675,7 @@ local function revisarDescanso(entrar)
 	-- dice que empiezas a juntarla.
 	if entrar and resting and descansando == false and activo and ahora() - descansoEn >= 600 then
 		descansoEn = ahora()
-		A.After(1, function()
+		N.Despues(1, function()
 			local _, p, sigue = leerDescanso()
 			if not sigue then return end
 			local redondo = floor(p + 0.5)
@@ -715,9 +715,9 @@ local function revisarDescanso(entrar)
 	pctAntes, descansando = pct, resting
 end
 
-A.RegisterEvent("PLAYER_UPDATE_RESTING", function() revisarDescanso(true) end)
-A.RegisterEvent("UPDATE_EXHAUSTION", function() revisarDescanso(false) end)
-A.RegisterEvent("PLAYER_XP_UPDATE", function(_, unit)
+N.Evento("PLAYER_UPDATE_RESTING", function() revisarDescanso(true) end)
+N.Evento("UPDATE_EXHAUSTION", function() revisarDescanso(false) end)
+N.Evento("PLAYER_XP_UPDATE", function(_, unit)
 	if unit == nil or unit == "player" then revisarDescanso(false) end
 end)
 
@@ -727,14 +727,14 @@ end)
 
 local entrado = false
 local listoTodo = false -- 10 s después de entrar: el libro de hechizos ya cargó
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if entrado then return end
 	entrado = true
 	local _, pct, resting = leerDescanso()
 	pctAntes, descansando = pct, resting
 	-- Después de los avisos del motor al entrar (bienvenida, hechizos: 6 s) y
 	-- del resumen de la sesión anterior (8 s), que así sale primero.
-	A.After(10, function()
+	N.Despues(10, function()
 		listoTodo = true
 		contarEntrenar()
 		-- 1.3.3: la base, sin avisar (lo de antes de entrar no es nuevo).
@@ -750,13 +750,13 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 end)
 
 -- Llegar a una ciudad o posada con habilidades por aprender (una vez por nivel).
-A.RegisterEvent("PLAYER_UPDATE_RESTING", function()
+N.Evento("PLAYER_UPDATE_RESTING", function()
 	if not listoTodo or not (on("recEntrenar") and IsResting and IsResting() == true) or combate() or yaAvisado() then return end
 	contarEntrenar()
 	if entrenar.listo and entrenar.n >= valor("entrenarMin", 1) then avisarEntrenar(nil) end
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
 	if path:find("^inicio%.dur") or path == "inicio.recDurabilidad" then
 		for k in pairs(nivelDur) do nivelDur[k] = nil end

@@ -57,7 +57,7 @@ Pl.GRUPOS = {
 do
 	local d = {}
 	for _, g in ipairs(Pl.GRUPOS) do d["limpia" .. g.id] = g.fabrica end
-	if A and A.RegisterDefaults then A.RegisterDefaults("nucleo", d) end
+	if N.Fabrica then N.Fabrica("nucleo", d) end
 end
 
 local activa = false
@@ -98,7 +98,7 @@ local function devolverRatones()
 end
 
 function Pl.Activa() return activa end
-function Pl.Esconde(id) return A.Get("nucleo.limpia" .. id) and true or false end
+function Pl.Esconde(id) return N.Ajuste("nucleo.limpia" .. id) and true or false end
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function protegido(m)
@@ -183,16 +183,16 @@ BINDING_NAME_ALFA_PANTALLA_LIMPIA = L["Pantalla limpia: solo lo esencial"]
 
 if A then
 	-- Un ajuste que cambia con la pantalla limpia puesta se aplica al momento.
-	if A.On then
-		A.On("SETTING_CHANGED", function(ruta)
+	if N.Escuchar then
+		N.Escuchar("SETTING_CHANGED", function(ruta)
 			if activa and type(ruta) == "string" and ruta:find("^nucleo%.limpia") then aplicar() end
 		end)
 	end
 	-- Al cambiar de zona el juego puede volver a mostrar algo: se aplica otra vez.
-	if A.RegisterEvent then
-		A.RegisterEvent("PLAYER_ENTERING_WORLD", function() if activa then aplicar() end end)
+	if N.Evento then
+		N.Evento("PLAYER_ENTERING_WORLD", function() if activa then aplicar() end end)
 	end
-	if A.RegisterCommand then
-		A.RegisterCommand("limpia", function() Pl.Alternar() end, L["deja a la vista solo lo esencial (otra vez: todo)"])
+	if N.Comando then
+		N.Comando("limpia", function() Pl.Alternar() end, L["deja a la vista solo lo esencial (otra vez: todo)"])
 	end
 end

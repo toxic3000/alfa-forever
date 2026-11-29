@@ -195,15 +195,15 @@ end
 local function alAbrir()
 	if N.Datos(M.ID).recorrido or (M.Pendiente and M.Pendiente()) then return end
 	if InCombatLockdown and InCombatLockdown() then return end
-	A.After(0.6, function()
+	N.Despues(0.6, function()
 		local w = ventana()
 		if paso == 0 and w and w:IsShown() and not N.Datos(M.ID).recorrido then Rc.Empezar(true) end
 	end)
 end
-if A.On then A.On("SHOW_OPTIONS", alAbrir) end
+if N.Escuchar then N.Escuchar("SHOW_OPTIONS", alAbrir) end
 
 
-A.RegisterCommand("recorrido", function()
+N.Comando("recorrido", function()
 	if N.Abrir then N.Abrir("inicio") end
-	A.After(0.6, Rc.Empezar)
+	N.Despues(0.6, Rc.Empezar)
 end, L["Lya te enseña la ventana de Alfa paso a paso"]) -- 1.3.6: ya no son 5 pasos fijos

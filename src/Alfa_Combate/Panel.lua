@@ -7,7 +7,7 @@
 -- sin OnUpdate.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Pn = {}
 M.Panel = Pn
 
@@ -156,7 +156,7 @@ local pendiente = false
 function Pn.Pedir()
 	if pendiente or not (f and f:IsShown()) then return end
 	pendiente = true
-	A.After(0.3, function()
+	N.Despues(0.3, function()
 		pendiente = false
 		Pn.Actualizar()
 	end)

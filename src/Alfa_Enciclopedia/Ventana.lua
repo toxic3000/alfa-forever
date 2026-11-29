@@ -144,7 +144,7 @@ end
 local function navegar(ir)
 	if not (ir and ir.kind and ir.id) then return end
 	if ir.kind == "instance" then
-		A.Fire("SHOW_DUNGEON", ir.id)
+		N.Emitir("SHOW_DUNGEON", ir.id)
 		return
 	end
 	if est.actual then est.pila[#est.pila + 1] = est.actual end
@@ -1566,7 +1566,7 @@ function V.Abrir(p)
 	vigilarAvance()
 	local kind = p.kind and M.KindDe(p.kind)
 	local id = p.id
-	if kind == "instance" and id then A.Fire("SHOW_DUNGEON", id) end
+	if kind == "instance" and id then N.Emitir("SHOW_DUNGEON", id) end
 	if kind and id ~= nil and kind ~= "instance" then
 		id = tonumber(id) or id
 		local tipo = M.TIPO_DE_KIND[kind]
@@ -1647,7 +1647,7 @@ M.alLegado = function()
 	if V.Visible() and a and a.kind == "guia" and a.id == "legado" then rehacerFichaActual() end
 end
 
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	if est.esperaCombate and V.Visible() then V.Abrir() end
 end)
 

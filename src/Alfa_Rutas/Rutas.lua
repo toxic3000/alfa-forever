@@ -2,7 +2,7 @@
 -- objeto) y el comando /alfa rutas. toxic3000 / La Jauría. GPL-3.0.
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local P, I, G = M.Plan, M.Indice, M.Guias
 
 local type, ipairs, tostring = type, ipairs, tostring
@@ -77,23 +77,23 @@ end
 ---------------------------------------------------------------------------
 
 local function ayuda()
-	A.Print(L["Comandos de Ruta:"])
-	A.Print("  /alfa rutas  \194\183  " .. L["abre la página Ruta"])
-	A.Print("  /alfa rutas liberar  \194\183  " .. L["arma el plan para cerrar tus misiones"])
-	A.Print("  /alfa rutas entregar  \194\183  " .. L["solo las listas para entregar"])
-	A.Print("  /alfa rutas recoger  \194\183  " .. L["toma las mejores misiones de cerca"])
-	A.Print("  /alfa rutas asistente  \194\183  " .. L["¿qué quieres hacer?"])
-	A.Print("  /alfa rutas guias  \194\183  " .. L["la biblioteca de guías"])
-	A.Print("  /alfa rutas seguir  \194\183  " .. L["sigue (o actualiza) tu ruta"])
-	A.Print("  /alfa rutas historial  \194\183  " .. L["tus guías terminadas, con fecha y tiempo"])
-	A.Print("  /alfa rutas nivel  \194\183  " .. L["salta a la parte de tu guía que va con tu nivel"])
-	A.Print("  /alfa rutas nuevas  \194\183  " .. L["las misiones que se abren con tu nivel"]) -- 1.4.2
-	A.Print("  /alfa mision  \194\183  " .. L["la flecha a tu misión más cerca"]) -- 1.4.2
-	A.Print("  /alfa rutas circuito  \194\183  " .. L["todas las misiones de la zona en un solo recorrido"]) -- 1.4.3
-	A.Print("  /alfa llevame ciudad  \194\183  " .. L["banco, subasta, maestros, buzón y posada de cada ciudad"]) -- 1.4.3
+	N.Escribir(L["Comandos de Ruta:"])
+	N.Escribir("  /alfa rutas  \194\183  " .. L["abre la página Ruta"])
+	N.Escribir("  /alfa rutas liberar  \194\183  " .. L["arma el plan para cerrar tus misiones"])
+	N.Escribir("  /alfa rutas entregar  \194\183  " .. L["solo las listas para entregar"])
+	N.Escribir("  /alfa rutas recoger  \194\183  " .. L["toma las mejores misiones de cerca"])
+	N.Escribir("  /alfa rutas asistente  \194\183  " .. L["¿qué quieres hacer?"])
+	N.Escribir("  /alfa rutas guias  \194\183  " .. L["la biblioteca de guías"])
+	N.Escribir("  /alfa rutas seguir  \194\183  " .. L["sigue (o actualiza) tu ruta"])
+	N.Escribir("  /alfa rutas historial  \194\183  " .. L["tus guías terminadas, con fecha y tiempo"])
+	N.Escribir("  /alfa rutas nivel  \194\183  " .. L["salta a la parte de tu guía que va con tu nivel"])
+	N.Escribir("  /alfa rutas nuevas  \194\183  " .. L["las misiones que se abren con tu nivel"]) -- 1.4.2
+	N.Escribir("  /alfa mision  \194\183  " .. L["la flecha a tu misión más cerca"]) -- 1.4.2
+	N.Escribir("  /alfa rutas circuito  \194\183  " .. L["todas las misiones de la zona en un solo recorrido"]) -- 1.4.3
+	N.Escribir("  /alfa llevame ciudad  \194\183  " .. L["banco, subasta, maestros, buzón y posada de cada ciudad"]) -- 1.4.3
 end
 
-A.RegisterCommand("rutas", function(resto)
+N.Comando("rutas", function(resto)
 	local sub = (type(resto) == "string" and resto:match("^%s*(%S+)") or ""):lower()
 	if sub == "" or sub == "ruta" then
 		N.Abrir(M.ID)

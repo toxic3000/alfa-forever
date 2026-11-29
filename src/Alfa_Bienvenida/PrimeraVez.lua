@@ -28,7 +28,7 @@ local format, type, ipairs, pcall = string.format, type, ipairs, pcall
 local Pv = {}
 M.PrimeraVez = Pv
 
-A.RegisterDefaults(ID, { primeraVez = true })
+N.Fabrica(ID, { primeraVez = true })
 
 local SEGUNDOS = 12
 local SIN_FRANJA = { inicio = true }
@@ -49,8 +49,16 @@ local PRINCIPAL = {
 	curacion = "Tus marcos de curación y qué hace cada clic.",
 	mazmorras = "La mazmorra que te toca, sus misiones y cómo llegar a la entrada.",
 	lya = "Lo que Lya platica y cuándo; pregúntale lo que sea con «?».",
+	-- 1.4.7 (U9): las páginas que todavía decían lo de siempre.
+	recoleccion = "Las minas, hierbas y tesoros en tu mapa y minimapa, y a dónde ir por el material que buscas.",
+	vista = "Cómo se ve el mundo: elige un preajuste o mueve cada ajuste; lo que cambies se puede deshacer.",
+	comodidades = "Pequeñas ayudas para el día a día, cada una con su interruptor: prende solo las que te sirvan.",
+	pantallas = "El juego en una pantalla y Alfa en la otra. Primero lo pruebas y, si no te convence, todo vuelve como estaba.",
+	bienvenida = "Cómo se ve y cómo suena Alfa: el estilo, el tamaño de la letra, los colores y los sonidos.",
 }
 local GENERAL = "Arriba va lo más útil y abajo los detalles. Lo que cambies se guarda solo."
+-- Lo principal de una página (paso 2 del recorrido), ya traducido.
+function Pv.Principal(clave) return L[PRINCIPAL[clave or ""] or GENERAL] end
 
 local function datos()
 	local d = N.Datos(ID)
@@ -150,7 +158,7 @@ local function pintar()
 		franja.Ensenar:SetTexto(L["Siguiente"])
 	elseif p == 2 then
 		sobre = format(L["Paso %d de %d"], 2, 3)
-		texto = L[PRINCIPAL[estado.clave or ""] or GENERAL]
+		texto = Pv.Principal(estado.clave)
 		franja.Ensenar:SetTexto(L["Siguiente"])
 	else
 		sobre = format(L["Paso %d de %d"], 3, 3)
@@ -187,7 +195,7 @@ end
 function Pv.PorQueNo(clave)
 	if type(clave) ~= "string" or clave == "" then return "sin página" end
 	local d = datos()
-	if A.Get(ID .. ".primeraVez") == false then return "apagada" end
+	if N.Ajuste(ID .. ".primeraVez") == false then return "apagada" end
 	if d.paginasVistas[clave] then return "ya vista" end
 	if SIN_FRANJA[clave] then return "sin franja" end
 	if InCombatLockdown and InCombatLockdown() then return "combate" end
@@ -241,10 +249,10 @@ end
 function Pv.Olvidar() datos().paginasVistas = {} end
 
 -- Al elegir una página (motor/Alfa/UI/Options.lua: ALFA_PAGINA clave, pestaña, subtítulo).
-A.On("ALFA_PAGINA", function(clave, _, sub)
+N.Escuchar("ALFA_PAGINA", function(clave, _, sub)
 	if franja and franja:IsShown() and estado.clave ~= clave then Pv.Cerrar() end
 	local ok, err = pcall(Pv.Mostrar, clave, sub)
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 end)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if Pv.Visible() then Pv.Cerrar() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if Pv.Visible() then Pv.Cerrar() end end)
 K.AlRepintar(function() if Pv.Visible() then pintar() end end)

@@ -46,7 +46,7 @@ local MAX_NOTA = 60       -- (1.4.3) letras de una nota
 local MAX_PRIMERAS = 300  -- (1.4.3) primeras cazas que se recuerdan
 local ESTRELLA = "|TInterface\\AddOns\\Alfa\\Media\\Map\\icon-rare:12:12|t"
 
-A.RegisterDefaults(ID, { companeros = true })
+N.Fabrica(ID, { companeros = true })
 
 local function on() return N.Get(ID, "companeros") ~= false end
 local secreto = N.Secreto
@@ -384,6 +384,7 @@ end
 -- La ventana «Con quién cazaste» (/alfa companeros)
 ---------------------------------------------------------------------------
 local v, ui = nil, {}
+Cp.ui = ui -- (para el banco)
 Cp.ui = ui
 
 local function colorClase(clase)
@@ -535,9 +536,11 @@ local function llenar()
 		texto = on() and L["Cuando estés en un grupo, aquí quedan tus compañeros para volver a invitarlos."]
 			or L["Préndelo en Ajustes > La Jauría para que Alfa recuerde a la gente de tus grupos."],
 		accion = on() and { texto = L["Ver el tablón de la manada"], alClic = function() N.Abrir(ID) end }
-			or { texto = L["Prenderlo"], alClic = function() N.Set(ID, "companeros", true) llenar() end } })
+			or { texto = L["Prenderlo"], alClic = function() Cp.Prender() end } })
 	end
-	K.Mostrar(ui.vacio, not hay)
+	-- 1.4.7 (U61): apagado, «Prenderlo» sale también si ya recordabas a alguien
+	-- (antes la lista lo tapaba y no se sabía que ya no anotaba a nadie).
+	K.Mostrar(ui.vacio, not hay or not on())
 	ui.sec:Set(L["Tus compañeros de caza"], { cuenta = hay and N.Plural(#lista, L["%d persona"], L["%d personas"]) or nil,
 		enlace = (hay and not buscando) and { texto = L["Olvidar a todos"], alClic = function() Cp.PedirOlvidar() end } or nil })
 	K.Mostrar(ui.sec, hay)
@@ -549,6 +552,15 @@ local function llenar()
 	v:SetAltoContenido(h + 2 * v.margen)
 end
 Cp.Llenar = llenar
+
+-- 1.4.7 (U61): «Prenderlo» anota ya a tu grupo de ahora (antes esperaba al
+-- siguiente cambio del grupo y la ventana seguía vacía).
+function Cp.Prender()
+	N.Set(ID, "companeros", true)
+	pcall(Cp.Anotar)
+	llenar()
+	return on()
+end
 
 function Cp.Abrir()
 	if N.Permitido and not N.Permitido() then return false end
@@ -576,10 +588,10 @@ function Cp.Ventana() return v end
 ---------------------------------------------------------------------------
 -- Cuándo
 ---------------------------------------------------------------------------
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+N.Evento("GROUP_ROSTER_UPDATE", function()
 	if on() then N.Una("manada.companeros", 3, function() pcall(Cp.Anotar) end) end
 end)
-A.RegisterEvent("PARTY_INVITE_REQUEST", function(_, nombre, ...)
+N.Evento("PARTY_INVITE_REQUEST", function(_, nombre, ...)
 	local guid = select(7, ...)
 	pcall(Cp.AlInvitar, nombre, guid)
 end)
@@ -587,7 +599,7 @@ end)
 AlfaManada = type(AlfaManada) == "table" and AlfaManada or {}
 AlfaManada.Companeros = function() return Cp.Abrir() end
 
-A.RegisterCommand("companeros", function(rest)
+N.Comando("companeros", function(rest)
 	-- 1.4.3 (67): /alfa companeros nota <nombre> <texto> | estrellas <nombre> <0-5>
 	rest = tostring(rest or "")
 	local que, nombre, resto = rest:match("^%s*(%S+)%s+(%S+)%s*(.-)%s*$")
@@ -603,6 +615,6 @@ A.RegisterCommand("companeros", function(rest)
 end, L["con quién cazaste: la gente de tus últimos grupos, para invitarla otra vez"])
 
 -- 1.4.3 (69): el aniversario, al rato de entrar (una vez al día).
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	if inicial then N.Una("manada.aniversario", 50, function() pcall(Cp.DecirAniversarios) end) end
 end)

@@ -19,7 +19,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -235,14 +234,14 @@ Fm.Vigilar = vigilar
 -- Afuera (o en otra clase de instancia) con una corrida: tras un respiro, el resumen.
 local function salirPronto()
 	if not Fm.Corrida() then return end
-	A.After(3, function()
+	N.Despues(3, function()
 		if tipoInstancia() == "party" then return end
 		local ok, e = pcall(Fm.Salir)
 		if not ok and geterrorhandler then geterrorhandler()(e) end
 	end)
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	local tipo = tipoInstancia()
 	if tipo == "party" then
 		Fm.Entrar()
@@ -253,10 +252,10 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 end)
 -- 1.3.1: revivir afuera (el ángel, o una resurrección fuera de la mazmorra)
 -- cierra la corrida que quedó abierta al caer.
-A.RegisterEvent("PLAYER_UNGHOST", function() if tipoInstancia() ~= "party" then salirPronto() end end)
-A.RegisterEvent("PLAYER_ALIVE", function() if tipoInstancia() ~= "party" then salirPronto() end end)
-A.RegisterEvent("PLAYER_DEAD", function() Fm.AlMorir() end)
-A.RegisterEvent("CHAT_MSG_LOOT", function(_, t, _, _, _, _, _, _, _, _, _, _, guid)
+N.Evento("PLAYER_UNGHOST", function() if tipoInstancia() ~= "party" then salirPronto() end end)
+N.Evento("PLAYER_ALIVE", function() if tipoInstancia() ~= "party" then salirPronto() end end)
+N.Evento("PLAYER_DEAD", function() Fm.AlMorir() end)
+N.Evento("CHAT_MSG_LOOT", function(_, t, _, _, _, _, _, _, _, _, _, _, guid)
 	local ok, e = pcall(Fm.AlBotin, t, guid)
 	if not ok and geterrorhandler then geterrorhandler()(e) end
 end)

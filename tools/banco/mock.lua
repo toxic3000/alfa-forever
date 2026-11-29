@@ -20,6 +20,33 @@ ERRORS = {}
 local function note(where, e) ERRORS[#ERRORS + 1] = where .. ": " .. tostring(e) end
 NOTE = note
 
+-- 1.4.7 (R67): el manejador de errores como el del juego. seterrorhandler
+-- cambia el que se usa y geterrorhandler da el puesto (antes daba uno nuevo cada
+-- vez y seterrorhandler no hacía nada: el manejador de Alfa, Errores.lua, nunca
+-- se probaba). Los errores de los scripts, ganchos, temporizadores y archivos
+-- pasan por él, como en el juego; el del banco los anota en ERRORS con dónde
+-- fue. Si un manejador puesto se traga el error, el banco igual lo anota.
+local dondeBanco
+local function manejadorBanco(e) note(dondeBanco or "errorhandler", e) end
+local manejadorPuesto = manejadorBanco
+BANCO_MANEJADOR = manejadorBanco
+function geterrorhandler() return manejadorPuesto end
+function seterrorhandler(fn)
+  if type(fn) ~= "function" then error("Usage: seterrorhandler(errfunc)", 2) end
+  manejadorPuesto = fn
+end
+function BANCO_ERROR(where, e)
+  local antes = #ERRORS
+  local h = manejadorPuesto
+  if h == manejadorBanco then note(where, e) return end
+  local prev = dondeBanco
+  dondeBanco = where
+  local ok, e2 = pcall(h, e)
+  dondeBanco = prev
+  if not ok then note("errorhandler roto", e2) end
+  if #ERRORS == antes then note(where, e) end
+end
+
 local comodin_mt = {}
 local function Comodin() return setmetatable({}, comodin_mt) end
 comodin_mt.__index = function(t, k) local c = Comodin(); rawset(t, k, c); return c end
@@ -62,10 +89,10 @@ PERFIL_T, PERFIL_N, PERFIL_EV = {}, {}, {}
 local clock = function() return PERFIL_RELOJ() end
 PERFIL_RELOJ = os.clock
 local function claveDe(fn)
-  -- ns.Safe(fn) envuelve: se mira la función de adentro.
+  -- ns.Safe(fn) / N.Protegido(fn) (1.4.7, Base/Base.lua) envuelven: se mira la función de adentro.
   for _ = 1, 3 do
     local i, dentro = debug.getinfo(fn, "S"), nil
-    if i and i.short_src:find("Init.lua", 1, true) then
+    if i and (i.short_src:find("Init.lua", 1, true) or i.short_src:find("Base[/\\]Base%.lua")) then
       for u = 1, 4 do
         local n, v = debug.getupvalue(fn, u)
         if n == "fn" and type(v) == "function" then dentro = v end
@@ -99,11 +126,11 @@ local function fire(self, script, ...)
   local fn = self._scripts[script]
   if fn then
     local ok, e = correr(fn, self, script, ...)
-    if not ok then note("script " .. script, e) end
+    if not ok then BANCO_ERROR("script " .. script, e) end
   end
   for _, h in ipairs(self._hooks[script] or {}) do
     local ok, e = correr(h, self, script, ...)
-    if not ok then note("hook " .. script, e) end
+    if not ok then BANCO_ERROR("hook " .. script, e) end
   end
 end
 FIRE = fire
@@ -306,7 +333,13 @@ function Frame:SetScript(s, fn) self._scripts[s] = fn; ratonImplicito(self, s, f
 function Frame:GetScript(s) return self._scripts[s] end
 function Frame:HasScript(s) return true end
 function Frame:HookScript(s, fn) self._hooks[s] = self._hooks[s] or {}; table.insert(self._hooks[s], fn); ratonImplicito(self, s, fn) end
-function Frame:RegisterEvent(ev) self._events[ev] = true; eventFrames[self] = true end
+-- 1.4.7: como el juego moderno, un evento que el cliente no conoce truena al
+-- registrarlo. Una escena dice cuáles con BANCO_EVENTOS_DESCONOCIDOS = { NOMBRE = true }.
+function Frame:RegisterEvent(ev)
+  local desconocidos = rawget(_G, "BANCO_EVENTOS_DESCONOCIDOS")
+  if type(desconocidos) == "table" and desconocidos[ev] then error('Attempt to register unknown event "' .. tostring(ev) .. '"', 2) end
+  self._events[ev] = true; eventFrames[self] = true
+end
 -- Como el juego: un evento de unidad registrado para ciertas unidades solo
 -- llega por ellas (1.3.5, N.DeUnidad / ns.RegisterUnitOnly).
 function Frame:RegisterUnitEvent(ev, u1, u2)

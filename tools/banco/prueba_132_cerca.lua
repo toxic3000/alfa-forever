@@ -118,3 +118,6 @@ K.Anuncio = anuncioReal
 A.Compat.UnitFullName = fullReal
 UnitIsPlayer, UnitIsUnit, IsInInstance = esJugadorReal, esUnidadReal, instReal
 print(("prueba_132_cerca: %d pasos, %d errores"):format(pasos, #ERRORS))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("132_cerca")

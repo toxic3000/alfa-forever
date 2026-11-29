@@ -15,7 +15,7 @@
 -- Nada se crea hasta que se abre por primera vez.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 local ID = M.ID
 local ESP = K.ESP
@@ -24,6 +24,14 @@ local type, ipairs, pairs, format, floor, max, min, tonumber, concat =
 	type, ipairs, pairs, string.format, math.floor, math.max, math.min, tonumber, table.concat
 
 local V = {}
+-- 1.4.7 (U66): «Reiniciar gráficos» con un solo estilo, en la fila de
+-- Herramientas y en el pie (antes uno era chico y secundario, el otro de acento).
+V.ESTILO_REINICIO = { tipo = "secundario", icono = "ic-reloj" }
+function V.BotonReiniciar(padre)
+	local b = K.Boton(padre, L["Reiniciar gráficos"], function() M.PedirReinicio() end, { tipo = V.ESTILO_REINICIO.tipo, icono = V.ESTILO_REINICIO.icono })
+	b.alfaReinicio = true
+	return b
+end
 M.Ventana = V
 V.filtro, V.pestana = "", "calidad"
 
@@ -484,7 +492,7 @@ local EXTRA = {
 			texto = L["Cuando el juego termina de cargar, Alfa revisa lo que elegiste aquí y lo vuelve a poner si algo lo cambió. Si después los cambias en el menú del juego, Alfa se queda con lo nuevo."],
 			buscar = "reapply login keep settings" },
 		{ titulo = L["Reiniciar los gráficos"], texto = L["Algunos ajustes, como el HDR, se ven hasta reiniciar los gráficos. Te pide confirmación."],
-			control = function(fila) return K.Boton(fila, L["Reiniciar gráficos"], function() M.PedirReinicio() end, { tipo = "secundario", tam = "chico" }) end,
+			control = function(fila) return V.BotonReiniciar(fila) end,
 			buscar = "restart graphics gx" },
 		{ titulo = L["Todo como estaba antes de Alfa"], texto = L["Devuelve cada ajuste que Alfa tocó al valor que tenía antes y deja de mantenerlos."],
 			activa = function() return M.HayOriginales() end,
@@ -680,7 +688,7 @@ local function crear()
 	V.BotonCerrar = K.Boton(v, L["Cerrar"], function() v:Cerrar() end, { tipo = "fantasma" })
 	V.BotonDeshacer = K.Boton(v, L["Deshacer preajuste"], function() M.Deshacer() end, { tipo = "fantasma" })
 	K.ConInfo(V.BotonDeshacer, L["Deshacer preajuste"], L["Devuelve los valores que tenías antes del último preajuste."])
-	V.BotonReinicio = K.Boton(v, L["Reiniciar gráficos"], function() M.PedirReinicio() end, { tipo = "acento" })
+	V.BotonReinicio = V.BotonReiniciar(v)
 	V.pieReinicio = nil
 	actualizarPie()
 
@@ -706,7 +714,7 @@ function V.Cerrar() if v then v:Cerrar() end end
 function V.Visible() return v and v:IsShown() or false end
 
 M.AlCambiar(function() if v and v:IsShown() then V.Rehacer() end end)
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if not (v and v:IsShown()) or type(path) ~= "string" then return end
 	if path == "" or path == ID or path:sub(1, #ID + 1) == ID .. "." or path == "comodidades.camara" then V.Rehacer() end
 end)

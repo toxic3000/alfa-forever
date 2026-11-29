@@ -165,7 +165,7 @@ local function opciones(camino)
 		else
 			out[#out + 1] = { icono = "ic-mazmorra", tono = "mazmorra", titulo = L["La mazmorra para mi nivel"], texto = L["Sus jefes, su botín, sus misiones y cómo llegar."],
 				accion = { texto = L["Abrir Mazmorras"], icono = "ic-seguir" }, alClic = hacer(function()
-					if AM and AM.Abrir then AM.Abrir() elseif A.Fire then A.Fire("SHOW_DUNGEON") end
+					if AM and AM.Abrir then AM.Abrir() elseif N.Emitir then N.Emitir("SHOW_DUNGEON") end
 				end) }
 		end
 		out[#out + 1] = { icono = "ic-misiones", tono = "acento", titulo = L["Cerrar mis misiones antes"], texto = L["Entra con el registro limpio: entrega lo que ya tienes."],

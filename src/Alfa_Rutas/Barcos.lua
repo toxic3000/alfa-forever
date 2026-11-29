@@ -26,14 +26,14 @@ local A, L, K, N = M.A, M.L, M.K, M.N
 local Bc = {}
 M.Barcos = Bc
 
-A.RegisterDefaults(M.ID, { horarios = true })
+N.Fabrica(M.ID, { horarios = true })
 
 local CAPA = "rutas.barcos"
 local RELOJ = "rutas.barcos"
 local type, ipairs, tostring, pcall = type, ipairs, tostring, pcall
 local format, floor, ceil, max, concat = string.format, math.floor, math.ceil, math.max, table.concat
 
-local function encendido() return A.Get(M.ID .. ".horarios") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".horarios") ~= false end
 local function TR() return M.Motor("Transit") end
 
 local function faccion()
@@ -216,12 +216,12 @@ local function vigilar()
 	if mapa:IsShown() then Bc.Pintar() end
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	vigilar()
 	local Mu = rawget(_G, "AlfaMundo")
 	if type(Mu) == "table" and type(Mu.RegistrarCapa) == "function" then
 		pcall(Mu.RegistrarCapa, { id = CAPA, grupo = L["Viajes"], nombre = L["Barcos y zepelines"],
 			ayuda = L["Cada muelle con cuánto falta para que llegue."], color = "acento", activa = encendido(),
-			alCambiar = function(on) A.Set(M.ID .. ".horarios", on and true or false) Bc.Pintar() end })
+			alCambiar = function(on) N.PonerAjuste(M.ID .. ".horarios", on and true or false) Bc.Pintar() end })
 	end
 end)

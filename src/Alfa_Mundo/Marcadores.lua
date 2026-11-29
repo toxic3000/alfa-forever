@@ -92,7 +92,7 @@ end
 local function avisar()
 	if pendienteAviso then return end
 	pendienteAviso = true
-	if type(A.After) == "function" then A.After(0, vaciar) else vaciar() end
+	if type(N.Despues) == "function" then N.Despues(0, vaciar) else vaciar() end
 end
 Mk.Avisar = avisar
 
@@ -288,7 +288,7 @@ function Mk.SeguirPunto(mapa, x, y, nombre, marco, id)
 	end
 	if type(Nav.StartTrip) == "function" then Nav.StartTrip(t, nombre, L["Marcador"], "arrive") end
 	seguido = id and { id = id, objetivo = t } or nil
-	if A.Get("nav.arrow") == false then
+	if N.Ajuste("nav.arrow") == false then
 		N.Imprimir(format(L["La ruta te lleva a %s. La flecha está apagada: enciéndela en Ajustes > Guía para verla."], nombre))
 	end
 	-- (1.4.1: con la flecha prendida, su tarjeta ya lo dice: nada más en el chat)
@@ -336,7 +336,7 @@ function Mk.AlternarSeguir(id)
 end
 
 -- La flecha cambió de destino (otra cosa, o llegaste): la lista lo refleja.
-A.On("WAYPOINT_CHANGED", function()
+N.Escuchar("WAYPOINT_CHANGED", function()
 	if seguido and not Mk.Siguiendo() then avisar() end
 end)
 
@@ -426,8 +426,8 @@ function Mk.Compartir(id)
 		return true
 	end
 	-- El servidor frenó: un segundo intento enseguida.
-	if type(A.After) == "function" then
-		A.After(2, function()
+	if type(N.Despues) == "function" then
+		N.Despues(2, function()
 			if enviar(m) then N.Imprimir(format(L["Compartiste %s con tu grupo."], m.nombre))
 			else error_(L["El juego no dejó compartir el marcador ahora. Prueba en un momento."]) end
 		end)
@@ -483,7 +483,7 @@ local function alRecibir(_, pre, texto, tipoCanal, emisor)
 	local C = A.Compat
 	if C and C.IsSecret and (C.IsSecret(texto) or C.IsSecret(emisor) or C.IsSecret(tipoCanal)) then return end
 	if C and C.SenderIsMe and C.SenderIsMe(emisor) then return end
-	if A.Get("mundo.recibirMarcadores") == false then return end
+	if N.Ajuste("mundo.recibirMarcadores") == false then return end
 	if not CANALES[tipoCanal] or not delGrupo(emisor) then return end
 	local v, mapa, x, y, icono, color, nombre = strsplit("|", texto, 7)
 	if v ~= "1" then return end
@@ -514,12 +514,12 @@ local function alRecibir(_, pre, texto, tipoCanal, emisor)
 end
 
 AlfaNucleo.PorPrefijo(PREFIJO, alRecibir)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() prefijo() vaciarEspera() end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", vaciarEspera)
+N.Evento("PLAYER_ENTERING_WORLD", function() prefijo() vaciarEspera() end)
+N.Evento("ZONE_CHANGED_NEW_AREA", vaciarEspera)
 -- El grupo solo cambia si se puede compartir: los pines no se rehacen y los
 -- oyentes (página, panel, ficha) se avisan solo si cambió el canal.
 local ultimoCanal = false
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+N.Evento("GROUP_ROSTER_UPDATE", function()
 	local c = canal() or false
 	if c == ultimoCanal then return end
 	ultimoCanal = c
@@ -612,7 +612,7 @@ Capas.Registrar({
 })
 
 -- Al entrar, y cuando cambian los colores del tema.
-if type(A.OnLogin) == "function" then A.OnLogin(function() prefijo() publicar() end) end
+if type(N.AlConectar) == "function" then N.AlConectar(function() prefijo() publicar() end) end
 if K.AlRepintar then K.AlRepintar(function() avisar() end) end
 
 ---------------------------------------------------------------------------

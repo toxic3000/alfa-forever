@@ -23,6 +23,7 @@
 -- banner's countdown while it is shown.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local Nav = ns.Nav
 local L = ns.L
 
@@ -31,7 +32,7 @@ local type, floor, format, sqrt = type, math.floor, string.format, math.sqrt
 local Alerts = {}
 Nav.alerts = Alerts
 
-ns.RegisterDefaults("nav", { alerts = true, alertBanner = true, alertSound = true, alertFlash = true })
+B.Fabrica("nav", { alerts = true, alertBanner = true, alertSound = true, alertFlash = true })
 
 local AT_DOCK = 30    -- seconds before a timed arrival, waiting at the dock
 local ON_BOARD = 20   -- seconds before the next dock, riding
@@ -229,7 +230,7 @@ local function build()
 	if W.Rim then W.Rim(f, { height = HEIGHT }) end
 
 	f:SetScript("OnMouseUp", function(self) self:Hide() end)
-	f:SetScript("OnUpdate", ns.Safe(function(self)
+	f:SetScript("OnUpdate", B.Protegido(function(self)
 		local left = self.arriveAt - GetTime()
 		if left <= -self.linger then
 			self:Hide()
@@ -243,8 +244,14 @@ local function build()
 			end
 		end
 		local frac = left > 0 and left / self.total or 0
-		W.SetProgress(self.Timer, frac, WIDTH - 2)
-		self.Paw:SetPoint("BOTTOM", self, "BOTTOMLEFT", 6 + (WIDTH - 12) * frac, 4)
+		-- 1.4.7 (O24): la línea y la huella solo se mueven cuando cambia el
+		-- píxel (antes, cada cuadro, aunque se vieran igual).
+		local pixel = floor(frac * (WIDTH - 2) + 0.5)
+		if pixel ~= self.lastPixel then
+			self.lastPixel = pixel
+			W.SetProgress(self.Timer, frac, WIDTH - 2)
+			self.Paw:SetPoint("BOTTOM", self, "BOTTOMLEFT", 6 + (WIDTH - 12) * frac, 4)
+		end
 	end))
 	f:Hide()
 	f.Anim = Anim
@@ -254,13 +261,14 @@ end
 
 -- Nothing shows while Polestar is hidden, and nothing waits for it to come back.
 local function present(notice, seconds)
-	if ns.Hidden() then return end
+	if B.Oculto() then return end
 	banner.psNotice = notice
 	paintRing(banner)
 	layout(banner)
 	banner.total = seconds > 0 and seconds or 1
 	banner.arriveAt = GetTime() + seconds
 	banner.lastShown = nil
+	banner.lastPixel = nil
 	local wasShown = banner:IsShown()
 	banner:Show()
 	if not wasShown then banner.Anim.To(banner, "alpha", 0, 1, banner.Anim.FAST, "out") end
@@ -282,8 +290,7 @@ local function anuncio(title, whenFormat, seconds, kind, sound)
 	if not (K and K.Anuncio) then return false end
 	-- 1.3.7: este tipo apagado o No molestar: nada (ni tarjeta ni sonido);
 	-- solo con los anuncios grandes apagados sale la tarjeta de antes.
-	local A = N.A
-	local get = A and A.Get
+	local get = B.Ajuste
 	if get and get("bienvenida.anuncios") == false then return false end
 	if get and get("anuncios." .. estilo) == false then return "nada" end
 	if N.EnCalma and N.EnCalma() then return "nada" end
@@ -336,7 +343,7 @@ end
 
 -- Hiding Polestar takes the banner down, countdown or notice: news while
 -- hidden is not kept for after (Alerts.Check stays quiet until it is back).
-ns.On("ALFA_HIDDEN", function(hidden)
+B.Escuchar("ALFA_HIDDEN", function(hidden)
 	if hidden and banner and banner:IsShown() then banner:Hide() end
 end)
 
@@ -350,11 +357,11 @@ local function alert(key, kind, title, whenFormat, seconds)
 	if last and now - last < REPEAT then return false end
 	alerted[key] = now
 	-- 1.3.7: the sound plays when the announcement really shows.
-	local sound = ns.Get("nav.alertSound") and function() ns.PlaySoundFile(SOUND[kind], "Master") end or nil
-	local shown = ns.Get("nav.alertBanner") and showBanner(title, whenFormat, seconds, kind, sound)
+	local sound = B.Ajuste("nav.alertSound") and function() B.Sonido(SOUND[kind], "Master") end or nil
+	local shown = B.Ajuste("nav.alertBanner") and showBanner(title, whenFormat, seconds, kind, sound)
 	if sound and not shown then sound() end
-	if ns.Get("nav.alertFlash") and FlashClientIcon then FlashClientIcon() end
-	ns.Fire("NAV_TRANSIT_ALERT", kind, title, seconds)
+	if B.Ajuste("nav.alertFlash") and FlashClientIcon then FlashClientIcon() end
+	B.Emitir("NAV_TRANSIT_ALERT", kind, title, seconds)
 	return true
 end
 
@@ -375,7 +382,7 @@ end
 -- One check; returns true when it alerted. Shortest Path Forever announces
 -- its own rides while the target is handed to it (Nav/Handoff.lua).
 function Alerts.Check()
-	if not ns.Get("nav.alerts") or not ns.GuideShown() or Nav.HandedOff() then return false end
+	if not B.Ajuste("nav.alerts") or not ns.GuideShown() or Nav.HandedOff() then return false end
 	if InCombatLockdown and InCombatLockdown() then return false end
 	local X = ns.Transit
 	if type(X) ~= "table" then return false end
@@ -415,13 +422,13 @@ end
 -- Nav's once-a-second tick.
 function Alerts:Refresh() Alerts.Check() end
 Nav.RegisterModule(Alerts)
-ns.On("NAV_TRANSIT", function() Alerts.Check() end)
+B.Escuchar("NAV_TRANSIT", function() Alerts.Check() end)
 
 -- A sample, from the options page.
 -- Alfa 1.3.7: any of the three (Settings > the announcements' «Probar»).
 function Alerts.ShowSample(kind, place)
 	kind = ARRIVES[kind] and kind or "boat"
-	local sound = ns.Get("nav.alertSound") and function() ns.PlaySoundFile(SOUND[kind], "Master") end or nil
+	local sound = B.Ajuste("nav.alertSound") and function() B.Sonido(SOUND[kind], "Master") end or nil
 	local shown = showBanner(format(ns.T(ARRIVES[kind]), place or L["Menethil Harbor"]), ns.T("Prepárate: llega en %s"), AT_DOCK, kind, sound)
 	if sound and not shown then sound() end
 end
@@ -432,15 +439,15 @@ end
 -- per page: the registry keeps per-control state).
 ---------------------------------------------------------------------------
 
-if ns.RegisterOptions then
-	local function off() return not ns.Get("nav.alerts") end
+if B.Pagina then
+	local function off() return not B.Ajuste("nav.alerts") end
 	local H = Nav.HandoffOption
 	local function alerts()
 		return H({ kind = "toggle", key = "nav.alerts", label = L["Transport alerts"],
 			search = "boat, ship, zeppelin, tram, transport, departure, arrival, warning",
 			help = L["Before your boat, zeppelin or tram comes in: 30 seconds ahead at the dock, 20 before the next stop on board. Never for lifts or in combat."] })
 	end
-	local ok, err = ns.RegisterOptions({
+	local ok, err = B.Pagina({
 		page = L["Guide"], tab = L["Arrow & routes"], section = L["Along the route"],
 		controls = {
 			alerts(),
@@ -456,6 +463,6 @@ if ns.RegisterOptions then
 		},
 	})
 	if not ok and geterrorhandler then geterrorhandler()(err) end
-	ok, err = ns.RegisterOptions({ page = L["Quality of Life"], tab = L["Travel"], section = L["Along the route"], controls = { alerts() } })
+	ok, err = B.Pagina({ page = L["Quality of Life"], tab = L["Travel"], section = L["Along the route"], controls = { alerts() } })
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 end

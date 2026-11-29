@@ -85,13 +85,14 @@
 -- watch.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local UI, Theme, W, Anim = ns.UI, ns.Theme, ns.Widgets, ns.Anim
 local L = ns.L
 local floor, max, min, abs, type, ipairs = math.floor, math.max, math.min, math.abs, type, ipairs
 
 -- Los dos pasos siguientes en vista previa, abiertos: lo de siempre en Alfa
 -- (quien ya eligio otro numero en Ajustes lo conserva).
-ns.RegisterDefaults("ui", { upcoming = 2, upcomingOpen = true })
+B.Fabrica("ui", { upcoming = 2, upcomingOpen = true })
 
 -- Medidas del acomodo de Alfa (una sola variable: el bloque principal de
 -- este archivo esta al limite de 200 variables locales de Lua 5.1).
@@ -189,8 +190,8 @@ local texts = {} -- every string the window draws, for transparent-mode outlines
 local chrome = {} -- frames that hide in transparent mode until hovered
 
 local function Engine() return ns.Engine end
-local function compact() return ns.Get("ui.compact") and true or false end
-local function transparent() return ns.Get("ui.style") == "transparent" end
+local function compact() return B.Ajuste("ui.compact") and true or false end
+local function transparent() return B.Ajuste("ui.style") == "transparent" end
 
 -- A string that follows the window's style (outlined when transparent).
 local function T(parent, role, color, layer)
@@ -268,7 +269,7 @@ local function goalTooltip(row)
 	if rewards then lines[#lines + 1] = { left = L["Reward"], right = rewards } end
 	-- What the quest opens up: what skipping it gives up (UI.UnlockLines).
 	if goal.quest and not (goal.t == "turnin" and goal.status == "done") then UI.UnlockLines(goal.quest, lines) end
-	if goal.skippedWith then lines[#lines + 1] = L["Left out because you skipped %s"]:format(ns.Quoted(goal.skippedWith)) end
+	if goal.skippedWith then lines[#lines + 1] = L["Left out because you skipped %s"]:format(B.Comillas(goal.skippedWith)) end
 	local p = goal.progress
 	if type(p) == "table" and p.kind == "skill" and p.max then
 		lines[#lines + 1] = { left = L["Skill"], right = string.format("%s%d/%d", p.label and (p.label .. "  ") or "", p.cur or 0, p.max) }
@@ -376,11 +377,11 @@ function GF.AimGoal(goal)
 	if nav and nav.ReleaseTarget then nav.ReleaseTarget() end
 	GF.UpdateTargets()
 	if why == "accept" then
-		local message = string.format(L["Take %s first"], ns.Quoted(title) or "")
+		local message = string.format(L["Take %s first"], B.Comillas(title) or "")
 		if UIErrorsFrame and UIErrorsFrame.AddMessage then
 			UIErrorsFrame:AddMessage(message, 1, 0.82, 0)
 		else
-			ns.Print(message)
+			B.Escribir(message)
 		end
 	end
 	return true
@@ -872,7 +873,7 @@ local fold = { list = {}, n = 0, of = {}, pool = {}, last = 0, serial = 0, glowA
 
 local wholeStep, resetModel, contentHeight, fitGoals, followCurrent, inSight, cardLine, goalsWheel
 do
-	function wholeStep() return ns.Get("ui.wholeStep") and true or false end
+	function wholeStep() return B.Ajuste("ui.wholeStep") and true or false end
 
 	local function refreshTargets()
 		if UI.NameTargets then UI.NameTargets.Refresh() end
@@ -916,7 +917,7 @@ do
 		local bar = goals.Bar
 		if bar:GetAlpha() < 1 then Anim.To(bar, "alpha", bar:GetAlpha(), 1, Anim.FAST, "out") end
 		barIdleAt = GetTime() + CARD.barIdle
-		ns.After(CARD.barIdle, barFade)
+		B.Despues(CARD.barIdle, barFade)
 	end
 	GF.BarWake = barWake
 
@@ -1165,7 +1166,7 @@ do
 	end
 
 	function fold.run()
-		fold.tick = fold.tick or ns.Safe(fold.step)
+		fold.tick = fold.tick or B.Protegido(fold.step)
 		if fold.driver:GetScript("OnUpdate") ~= fold.tick then fold.driver:SetScript("OnUpdate", fold.tick) end
 	end
 
@@ -1297,7 +1298,7 @@ end
 -- fuerza, por la opacidad de la ventana), solo en el aspecto de Alfa y con
 -- la ventana opaca: la tarjeta, el aviso y la vista previa.
 function GF.PaintGround(shape, alpha, token)
-	local on = Theme.SkinKey() == "alfa" and ns.Get("ui.style") ~= "transparent"
+	local on = Theme.SkinKey() == "alfa" and B.Ajuste("ui.style") ~= "transparent"
 	shape:SetShown(on)
 	if not on then return end
 	local r, g, b = Theme.Color(token or "panel")
@@ -1341,7 +1342,7 @@ local function upRow(i)
 	return r
 end
 
-local function upcomingOpen() return ns.Get("ui.upcomingOpen") and true or false end
+local function upcomingOpen() return B.Ajuste("ui.upcomingOpen") and true or false end
 
 ---------------------------------------------------------------------------
 -- Along the way: open goals of `along` steps the route has passed
@@ -1464,7 +1465,7 @@ end
 -- bottom, by the edge the window is pinned to, with the progress foot above
 -- the navigator. Otherwise the order runs strip, navigator, body, foot.
 local function barsBottom()
-	return ns.Get("ui.growUp") and ns.Get("ui.barsBottom") and true or false
+	return B.Ajuste("ui.growUp") and B.Ajuste("ui.barsBottom") and true or false
 end
 
 local function tabButton(i)
@@ -1830,30 +1831,30 @@ function GF.Scrub(delta)
 			return
 		end
 		if ns.Compat.InCombat() then
-			ns.After(SCRUB_BACK, back)
+			B.Despues(SCRUB_BACK, back)
 			return
 		end
 		scrubAt = nil
 		GF.LookAt(live)
 	end
-	ns.After(SCRUB_BACK, back)
+	B.Despues(SCRUB_BACK, back)
 end
 
 
 -- PLAYER_SKIPPED_STEP(guideId, step): from the window or /polestar skip, the
 -- banner offers the undo for SKIPPED_SECONDS.
-ns.On("PLAYER_SKIPPED_STEP", function(guideId, step)
+B.Escuchar("PLAYER_SKIPPED_STEP", function(guideId, step)
 	if not F or type(step) ~= "number" then return end
 	local G = ns.Guides
 	local g = G and G.Get and G.Get(guideId)
 	local st = g and g.steps and g.steps[step]
 	local notice = { guideId = guideId, step = step, title = st and st.title }
 	notices.stepSkip = notice
-	if ns.IsLoggedIn() then GF.Layout() end
-	ns.After(SKIPPED_SECONDS, function()
+	if B.Conectado() then GF.Layout() end
+	B.Despues(SKIPPED_SECONDS, function()
 		if notices.stepSkip == notice then
 			notices.stepSkip = nil
-			if F and ns.IsLoggedIn() then GF.Layout() end
+			if F and B.Conectado() then GF.Layout() end
 		end
 	end)
 end)
@@ -1861,15 +1862,15 @@ end)
 -- PLAYER_SKIPPED_QUEST(questID, title): a quest skipped from its line's
 -- menu; the card has moved on, so the banner offers the undo for
 -- SKIPPED_SECONDS (the quest's accept keeps its own Undo).
-ns.On("PLAYER_SKIPPED_QUEST", function(questID, title)
+B.Escuchar("PLAYER_SKIPPED_QUEST", function(questID, title)
 	if not F or type(questID) ~= "number" then return end
 	local notice = { quest = questID, title = title }
 	notices.questSkip = notice
-	if ns.IsLoggedIn() then GF.Layout() end
-	ns.After(SKIPPED_SECONDS, function()
+	if B.Conectado() then GF.Layout() end
+	B.Despues(SKIPPED_SECONDS, function()
 		if notices.questSkip == notice then
 			notices.questSkip = nil
-			if F and ns.IsLoggedIn() then GF.Layout() end
+			if F and B.Conectado() then GF.Layout() end
 		end
 	end)
 end)
@@ -1878,17 +1879,17 @@ end)
 -- it for GF.CLOSED_SECONDS (later: the guide list's Recently closed, the
 -- menus' Reopen closed tab, /polestar reopen, its key binding).
 GF.CLOSED_SECONDS = 10
-ns.On("TAB_CLOSED", function(guideId)
+B.Escuchar("TAB_CLOSED", function(guideId)
 	if not F or type(guideId) ~= "string" then return end
 	local G = ns.Guides
 	local g = G and G.Get and G.Get(guideId)
 	local notice = { guideId = guideId, title = g and g.title or guideId }
 	notices.closedTab = notice
-	if ns.IsLoggedIn() then GF.Layout() end
-	ns.After(GF.CLOSED_SECONDS, function()
+	if B.Conectado() then GF.Layout() end
+	B.Despues(GF.CLOSED_SECONDS, function()
 		if notices.closedTab == notice then
 			notices.closedTab = nil
-			if F and ns.IsLoggedIn() then GF.Layout() end
+			if F and B.Conectado() then GF.Layout() end
 		end
 	end)
 end)
@@ -1919,7 +1920,7 @@ function GF.LayoutBanner(width)
 		banner.Icon:SetTexture(Theme.Media("skip"))
 		local lines = {}
 		for i, k in ipairs(n.skips) do
-			lines[i] = string.format(L["Skipped %s"], ns.Quoted(k.title) or "") .. (k.text and ("  \194\183  " .. k.text) or "")
+			lines[i] = string.format(L["Skipped %s"], B.Comillas(k.title) or "") .. (k.text and ("  \194\183  " .. k.text) or "")
 		end
 		banner.Text:SetText(table.concat(lines, "\n"))
 		banner.Jump:Hide()
@@ -1943,12 +1944,12 @@ function GF.LayoutBanner(width)
 		banner.Close:Show()
 	elseif kind == "questSkip" then
 		banner.Icon:SetTexture(Theme.Media("skip"))
-		banner.Text:SetText(string.format(L["Skipped %s"], ns.Quoted(n.title) or L["the quest"]) .. "  \194\183  " .. L["and the quests that follow from it"])
+		banner.Text:SetText(string.format(L["Skipped %s"], B.Comillas(n.title) or L["the quest"]) .. "  \194\183  " .. L["and the quests that follow from it"])
 		placeLink(banner.Jump, L["Undo"], 0, -4)
 		banner.Close:Show()
 	elseif kind == "lost" then
 		banner.Icon:SetTexture(Theme.Media("icon-accept"))
-		banner.Text:SetText(string.format(L["%s is no longer in your quest log."], ns.Quoted(n.title) or L["the quest"]) .. "\n" .. L["The guide stays here until you choose."])
+		banner.Text:SetText(string.format(L["%s is no longer in your quest log."], B.Comillas(n.title) or L["the quest"]) .. "\n" .. L["The guide stays here until you choose."])
 		local w = placeLink(banner.Jump, L["Go back for it"], 0, -4)
 		placeLink(banner.Later, L["Skip it and what follows"], w + 10, -4)
 		banner.Close:Hide()
@@ -1956,14 +1957,14 @@ function GF.LayoutBanner(width)
 		banner.Icon:SetTexture(Theme.Media("icon-accept"))
 		local text = string.format(L["Quest log full: this step takes %d, and there is room for %d."], n.take, n.free)
 		local names = {}
-		for i, d in ipairs(n.drop) do names[i] = ns.Quoted(d.title) or ("#" .. d.quest) end
+		for i, d in ipairs(n.drop) do names[i] = B.Comillas(d.title) or ("#" .. d.quest) end
 		if #names > 0 then text = text .. "\n" .. string.format(L["Room to make: %s"], table.concat(names, ", ")) end
 		banner.Text:SetText(text)
 		placeLink(banner.Jump, L["Make room"], 0, -4)
 		banner.Close:Show()
 	elseif kind == "group" then
 		banner.Icon:SetTexture(Theme.Media("icon-kill"))
-		banner.Text:SetText(string.format(L["Group quest: %s"], ns.Quoted(n.title) or "") .. "\n" .. L["It needs a group. Skip it and the guide keeps to the solo route."])
+		banner.Text:SetText(string.format(L["Group quest: %s"], B.Comillas(n.title) or "") .. "\n" .. L["It needs a group. Skip it and the guide keeps to the solo route."])
 		-- Skip is the default answer: the accent link, the banner's main action.
 		local w = placeLink(banner.Jump, L["Skip it"], 0, -4)
 		placeLink(banner.Later, L["Do it with a group"], w + 10, -4)
@@ -2543,7 +2544,7 @@ end
 -- The tallest the window may be: ui.maxHeight of the screen's height, in
 -- the window's own units (its scale and the game's UI scale applied).
 local function capHeight()
-	local share = tonumber(ns.Get("ui.maxHeight")) or 0.5
+	local share = tonumber(B.Ajuste("ui.maxHeight")) or 0.5
 	local screen = UIParent:GetHeight() * UIParent:GetEffectiveScale()
 	return screen * share / max(0.01, F:GetEffectiveScale())
 end
@@ -2636,7 +2637,7 @@ end
 -- of the screen, in the window's scale (nil without Grow upward): the
 -- window is never taller (fit.limit, #666).
 local function roomAbove()
-	if not ns.Get("ui.growUp") then return nil end
+	if not B.Ajuste("ui.growUp") then return nil end
 	local top = UIParent:GetTop()
 	local scale, uiScale = F:GetEffectiveScale(), UIParent:GetEffectiveScale()
 	if not (top and scale and uiScale and scale > 0) then return nil end
@@ -2964,7 +2965,7 @@ local function setEmpty(kind)
 			lines[#lines + 1] = string.format(L["Come back at level %d: the guide picks up by itself then."], gate.level)
 		else
 			empty.Title:SetText(L["Not available yet"])
-			lines[#lines + 1] = string.format(L["Finish %s first: the guide picks up by itself then."], ns.Quoted(gate.preTitle) or "")
+			lines[#lines + 1] = string.format(L["Finish %s first: the guide picks up by itself then."], B.Comillas(gate.preTitle) or "")
 		end
 		empty.Text:SetText(table.concat(lines, "\n"))
 		W.SetButtonText(empty.Primary, L["Choose a guide"])
@@ -3075,7 +3076,7 @@ end
 -- The Nearby services button comes and goes with its setting
 -- (nav.nearbyButton); the row spreads again (GF.LayoutActs).
 local function anchorSkip()
-	acts.Nearby:SetShown(ns.Get("nav.nearbyButton") ~= false)
+	acts.Nearby:SetShown(B.Ajuste("nav.nearbyButton") ~= false)
 end
 
 -- The header and the buttons for `guide` at step `index`: the title, its
@@ -3117,7 +3118,7 @@ end
 
 local function fillUpcoming(E, index)
 	for i = 1, #upRows do upRows[i]:Hide() end
-	local want = compact() and 0 or (ns.Get("ui.upcoming") or 0)
+	local want = compact() and 0 or (B.Ajuste("ui.upcoming") or 0)
 	local n, count = 0, E.GetStepCount and E.GetStepCount() or 0
 	local i = index + 1
 	while n < want and i <= count do
@@ -3207,7 +3208,7 @@ local function fillAlong(E)
 			n, back = n + 1, back + 1
 			local r = alongRow(n)
 			local where = b.zone and (b.yards and string.format(L["back in %s, %s"], b.zone, ns.FormatDistance(b.yards)) or string.format(L["back in %s"], b.zone)) or nil
-			local quest = ns.Quoted(b.title or (L["Quest"] .. " " .. b.quest))
+			local quest = B.Comillas(b.title or (L["Quest"] .. " " .. b.quest))
 			r.psStep, r.psGoal, r.psTitle, r.psPin, r.psBehind = nil, nil, b.title, nil, b.quest
 			r.psPlace = true
 			r.Icon:SetTexture(Theme.VerbIcon("turnin"))
@@ -3381,7 +3382,7 @@ local function fillAfter(E, index, groups, focus)
 	local name, kind, inStep = nextOf(E, index, groups, focus)
 	-- The next step's person is the first card of the preview (Up next)
 	-- when it shows: then "Then:" names only someone of this step.
-	if not inStep and not compact() and (tonumber(ns.Get("ui.upcoming")) or 0) > 0 and upcomingOpen() then name = nil end
+	if not inStep and not compact() and (tonumber(B.Ajuste("ui.upcoming")) or 0) > 0 and upcomingOpen() then name = nil end
 	if name and name ~= "" then
 		local hex = Theme.Hex(kind == "npc" and "npc" or (kind == "object" and "object" or "textDim"))
 		after.Text:SetText(L["Then:"] .. " |c" .. hex .. name .. "|r")
@@ -3866,7 +3867,7 @@ local function fillCard(sameFocus)
 		area.items[i] = nil
 		i = i + 1
 	end
-	local shown = ns.Get("ui.showNotes") and not compact()
+	local shown = B.Ajuste("ui.showNotes") and not compact()
 	local note = shown and view.note or nil
 	if note == "" then note = nil end
 	-- The step's picture (a file in its pack's addon folder, Guides.lua): one
@@ -3891,7 +3892,7 @@ local function showSteps(show)
 end
 
 function GF.Render()
-	if not F or not ns.IsLoggedIn() then return end
+	if not F or not B.Conectado() then return end
 	local E, G = Engine(), ns.Guides
 	strip.psHasTabs = GF.TwoTabs(E)
 	local guide = E and E.GetGuide and E.GetGuide()
@@ -3936,7 +3937,7 @@ function GF.Render()
 		return
 	end
 	local stepChanged = shownGuide ~= guide.id or shownIndex ~= index
-	if stepChanged then tipOpen = ns.Get("ui.notesOpen") and true or false end
+	if stepChanged then tipOpen = B.Ajuste("ui.notesOpen") and true or false end
 	view = v
 	if v.skipped then GF.PaintSkip(true, false) end
 	state = "steps"
@@ -4035,7 +4036,7 @@ local hovering = false
 -- ui.barShown keeps a transparent window's tabs and step bar on screen (not the grip).
 local function chromeAlpha(c)
 	if not transparent() or hovering then return 1 end
-	return (ns.Get("ui.barShown") and c ~= grip) and 1 or 0
+	return (B.Ajuste("ui.barShown") and c ~= grip) and 1 or 0
 end
 
 local function fadeChrome(to)
@@ -4062,7 +4063,7 @@ function GF.HoverIn()
 	hovering = true
 	if transparent() then
 		fadeChrome(1)
-		watcher:SetScript("OnUpdate", ns.Safe(watch))
+		watcher:SetScript("OnUpdate", B.Protegido(watch))
 	end
 end
 
@@ -4087,7 +4088,7 @@ end
 GF.VEIL = { dark = 0.68 }
 GF.VEIL_FEATHER = 20
 function GF.Backing()
-	return transparent() and GF.VEIL[ns.Get("ui.backing")] or nil
+	return transparent() and GF.VEIL[B.Ajuste("ui.backing")] or nil
 end
 function GF.PaintVeil(s)
 	Theme.PaintScrim(s, GF.Backing() or 0)
@@ -4110,7 +4111,7 @@ GF.SHADE_FEATHER = { x = 30, y = 12 }
 GF.SHADE_INSET = { x = 10, y = 6 }
 GF.shades, GF.shadeHooked = {}, {}
 GF.shadeFrame = CreateFrame("Frame")
-function GF.SoftShade() return transparent() and ns.Get("ui.backing") == "soft" end
+function GF.SoftShade() return transparent() and B.Ajuste("ui.backing") == "soft" end
 
 function GF.ShadeText(fs, on)
 	local s = GF.shades[fs]
@@ -4229,8 +4230,8 @@ end
 ---------------------------------------------------------------------------
 
 local function targetAlpha()
-	local a = ns.Get("ui.opacity") or 1
-	if inCombat and ns.Get("ui.combat") == "fade" then a = a * COMBAT_ALPHA end
+	local a = B.Ajuste("ui.opacity") or 1
+	if inCombat and B.Ajuste("ui.combat") == "fade" then a = a * COMBAT_ALPHA end
 	return a
 end
 
@@ -4239,27 +4240,27 @@ end
 -- it never writes ui.shown, so leaving brings back what the player had.
 -- Unlike combat it takes what goes with the guide along (ns.GuideShown).
 local function hiddenInside()
-	return inInstance and not openInside and ns.Get("ui.instance") == "hide"
+	return inInstance and not openInside and B.Ajuste("ui.instance") == "hide"
 end
 
 -- What the window's own rules hide now: a fight (ui.combat "hide") and an
 -- instance it waits out (ui.instance "hide"). The floating launcher
 -- (UI/Launcher.lua) follows them; GUIDE_VISIBILITY says they may have changed.
 function GF.RulesHide()
-	return (inCombat and ns.Get("ui.combat") == "hide") or hiddenInside()
+	return (inCombat and B.Ajuste("ui.combat") == "hide") or hiddenInside()
 end
 
 function GF.ApplyVisibility()
-	ns.SetGuideAwayInside(hiddenInside() and ns.Get("ui.shown"))
-	ns.Fire("GUIDE_VISIBILITY")
+	ns.SetGuideAwayInside(hiddenInside() and B.Ajuste("ui.shown"))
+	B.Emitir("GUIDE_VISIBILITY")
 	if not F then return end
-	local show = ns.Get("ui.shown") and not GF.RulesHide()
+	local show = B.Ajuste("ui.shown") and not GF.RulesHide()
 	-- Alfa: con la ventana de guia reemplazada (GUIDE_FRAME, Core/Reemplazos.lua)
 	-- esta no se muestra: la de Alfa sigue a ui.shown y a estas mismas reglas.
 	local R = ns.Reemplazos
 	if R and ns.Reemplazo("GUIDE_FRAME") then
 		F:Hide()
-		if R.Llamar("GUIDE_FRAME", { mostrar = show and true or false, combate = inCombat and ns.Get("ui.combat") == "hide" or false,
+		if R.Llamar("GUIDE_FRAME", { mostrar = show and true or false, combate = inCombat and B.Ajuste("ui.combat") == "hide" or false,
 			instancia = hiddenInside() and true or false }) then return end
 	end
 	F:SetShown(show and true or false)
@@ -4271,7 +4272,7 @@ end
 -- window that was off on the way in toggles ui.shown as anywhere else, so
 -- closing it there keeps it off after leaving.
 function GF.ToggleInside()
-	if not (inInstance and shownOnEntry and ns.Get("ui.instance") == "hide" and ns.Get("ui.shown")) then return false end
+	if not (inInstance and shownOnEntry and B.Ajuste("ui.instance") == "hide" and B.Ajuste("ui.shown")) then return false end
 	openInside = not openInside
 	GF.ApplyVisibility()
 	return true
@@ -4291,17 +4292,17 @@ end
 -- with ui.growUp (a longer step pushes the top edge up), else the top-left
 -- (it pushes the bottom edge down). ui.pos holds that corner.
 local function pinCorner()
-	if ns.Get("ui.growUp") then return "BOTTOMLEFT", F:GetBottom() end
+	if B.Ajuste("ui.growUp") then return "BOTTOMLEFT", F:GetBottom() end
 	return "TOPLEFT", F:GetTop()
 end
 
 function GF.ApplyPosition()
 	if not F then return end
-	local pos = ns.Get("ui.pos")
+	local pos = B.Ajuste("ui.pos")
 	F:ClearAllPoints()
 	if type(pos) == "table" and type(pos[1]) == "number" and type(pos[2]) == "number" then
-		F:SetPoint(ns.Get("ui.growUp") and "BOTTOMLEFT" or "TOPLEFT", UIParent, "BOTTOMLEFT", pos[1], pos[2])
-	elseif ns.Get("ui.growUp") then
+		F:SetPoint(B.Ajuste("ui.growUp") and "BOTTOMLEFT" or "TOPLEFT", UIParent, "BOTTOMLEFT", pos[1], pos[2])
+	elseif B.Ajuste("ui.growUp") then
 		F:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -64, 240)
 	else
 		F:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -64, -240)
@@ -4312,17 +4313,17 @@ function GF.SavePosition()
 	if not F then return end
 	local l = F:GetLeft()
 	local _, y = pinCorner()
-	if l and y then ns.Set("ui.pos", { floor(l + 0.5), floor(y + 0.5) }) end
+	if l and y then B.PonerAjuste("ui.pos", { floor(l + 0.5), floor(y + 0.5) }) end
 end
 
 function GF.ApplyLock()
 	if not F then return end
-	grip:SetShown(not ns.Get("ui.locked"))
+	grip:SetShown(not B.Ajuste("ui.locked"))
 end
 
 function GF.ApplyWidth()
 	if not F then return end
-	local w = ns.Get("ui.width") or 340
+	local w = B.Ajuste("ui.width") or 340
 	F:SetWidth(min(UI.MAX_WIDTH, max(UI.MIN_WIDTH, w)))
 	GF.Layout()
 end
@@ -4336,16 +4337,16 @@ end
 -- Scale about the pinned corner, so the window stays where the user put
 -- it, then repaint so 1px lines land on the new pixel grid.
 function GF.ApplyScale()
-	local new = ns.Get("ui.scale") or 1
+	local new = B.Ajuste("ui.scale") or 1
 	local old = F:GetScale()
 	if old == new then return end
 	local l = F:GetLeft()
 	local corner, y = pinCorner()
 	F:SetScale(new)
-	if l and y and type(ns.Get("ui.pos")) == "table" then
+	if l and y and type(B.Ajuste("ui.pos")) == "table" then
 		F:ClearAllPoints()
 		F:SetPoint(corner, UIParent, "BOTTOMLEFT", l * old / new, y * old / new)
-		ns.Set("ui.pos", { floor(l * old / new + 0.5), floor(y * old / new + 0.5) })
+		B.PonerAjuste("ui.pos", { floor(l * old / new + 0.5), floor(y * old / new + 0.5) })
 	end
 	Theme.Refresh()
 end
@@ -4353,7 +4354,7 @@ end
 local APPLY = {
 	-- Shown inside (a guide picked, /polestar show, the switch): open for the visit.
 	["ui.shown"] = function()
-		if inInstance and ns.Get("ui.shown") then openInside = true end
+		if inInstance and B.Ajuste("ui.shown") then openInside = true end
 		GF.ApplyVisibility()
 	end,
 	["ui.instance"] = function() GF.ApplyVisibility() end,
@@ -4367,14 +4368,14 @@ local APPLY = {
 	["ui.compact"] = function() GF.ApplyCompact() end,
 	["ui.width"] = function() GF.ApplyWidth() end,
 	-- With Grow upward the room above the bottom edge sets the window's height.
-	["ui.pos"] = function() GF.ApplyPosition(); if ns.Get("ui.growUp") then GF.Layout() end end,
+	["ui.pos"] = function() GF.ApplyPosition(); if B.Ajuste("ui.growUp") then GF.Layout() end end,
 	-- Re-pin by the other corner where the window stands now, so it does not jump.
 	["ui.growUp"] = function() GF.SavePosition(); GF.Layout() end,
 	["ui.barsBottom"] = function() GF.Layout() end,
 	["ui.upcoming"] = function() GF.Render() end,
 	["ui.upcomingOpen"] = function() GF.Render() end,
 	["ui.showNotes"] = function() GF.Render() end,
-	["ui.notesOpen"] = function() tipOpen = ns.Get("ui.notesOpen") and true or false; GF.Render() end,
+	["ui.notesOpen"] = function() tipOpen = B.Ajuste("ui.notesOpen") and true or false; GF.Render() end,
 	["ui.newInForever"] = function() GF.Render() end,
 	["ui.maxHeight"] = function() GF.Layout() end,
 	-- Another way of reading the card: nothing kept from the one before.
@@ -4617,7 +4618,7 @@ end)
 
 local function applyAll()
 	GF.ApplySkin()
-	F:SetScale(ns.Get("ui.scale") or 1)
+	F:SetScale(B.Ajuste("ui.scale") or 1)
 	GF.ApplyPosition()
 	GF.ApplyLock()
 	GF.ApplyWidth()
@@ -4634,7 +4635,7 @@ end
 local savePosition = GF.SavePosition
 
 local function dragStart()
-	if ns.Get("ui.locked") then return end
+	if B.Ajuste("ui.locked") then return end
 	F:StartMoving()
 end
 
@@ -4655,7 +4656,7 @@ local function resizeUpdate(self)
 end
 
 local function resizeStart(self)
-	if ns.Get("ui.locked") then return end
+	if B.Ajuste("ui.locked") then return end
 	-- Grow from the left edge: pin the window by its left corner first.
 	local l = F:GetLeft()
 	local corner, y = pinCorner()
@@ -4665,13 +4666,13 @@ local function resizeStart(self)
 	end
 	self.psStartX = GetCursorPosition() / F:GetEffectiveScale()
 	self.psStartW = F:GetWidth()
-	self:SetScript("OnUpdate", ns.Safe(resizeUpdate))
+	self:SetScript("OnUpdate", B.Protegido(resizeUpdate))
 end
 
 local function resizeStop(self)
 	if not self:GetScript("OnUpdate") then return end
 	self:SetScript("OnUpdate", nil)
-	ns.Set("ui.width", floor(F:GetWidth() + 0.5))
+	B.PonerAjuste("ui.width", floor(F:GetWidth() + 0.5))
 	savePosition()
 end
 
@@ -4704,16 +4705,16 @@ local function openMenu(button)
 		table.insert(items, 5, { text = L["Clean up quest log (%d)"]:format(#unneeded), icon = "cross", onClick = function() UI.ShowQuestRoom() end })
 	end
 	for _, it in ipairs({
-		{ text = L["Compact mode"], icon = "compact", checked = compact(), onClick = function() ns.Set("ui.compact", not compact()) end },
-		{ text = L["Transparent"], icon = "layers", checked = clear, onClick = function() ns.Set("ui.style", clear and "standard" or "transparent") end },
-		{ text = L["Lock window"], icon = "lock", checked = ns.Get("ui.locked") and true or false, onClick = function() ns.Set("ui.locked", not ns.Get("ui.locked")) end },
+		{ text = L["Compact mode"], icon = "compact", checked = compact(), onClick = function() B.PonerAjuste("ui.compact", not compact()) end },
+		{ text = L["Transparent"], icon = "layers", checked = clear, onClick = function() B.PonerAjuste("ui.style", clear and "standard" or "transparent") end },
+		{ text = L["Lock window"], icon = "lock", checked = B.Ajuste("ui.locked") and true or false, onClick = function() B.PonerAjuste("ui.locked", not B.Ajuste("ui.locked")) end },
 		{ separator = true },
 		{ text = L["Reset guide progress"], icon = "reset", confirm = true, disabled = not hasGuide, tip = L["Clears your manual check-offs and skipped steps in this guide from your last quest progress on. The guide stays where your quests put you."],
 			onClick = function() if E and E.ResetProgress then E.ResetProgress() end end },
 		{ text = ns.T("Ajustes"), icon = "gear", onClick = function() UI.ShowOptions() end },
 		{ text = L["Hide window"], icon = "close", onClick = function()
-			ns.Set("ui.shown", false)
-			ns.Print(L["Guide window hidden. Type /alfa to bring it back."])
+			B.PonerAjuste("ui.shown", false)
+			B.Escribir(L["Guide window hidden. Type /alfa to bring it back."])
 		end },
 	}) do items[#items + 1] = it end
 	-- The Recorder's window, while the Recorder addon is loaded.
@@ -4746,7 +4747,7 @@ function GF.PinItems(v)
 		local q = gv.quest
 		if q and not seen[q] and C.IsOnQuest(q) and (E.IsPinned(q) or not C.IsQuestReadyForTurnIn(q)) then
 			seen[q] = true
-			local title = ns.Quoted(C.GetQuestTitle(q) or (L["Quest"] .. " " .. q))
+			local title = B.Comillas(C.GetQuestTitle(q) or (L["Quest"] .. " " .. q))
 			local pinned = E.IsPinned(q)
 			out[#out + 1] = { text = string.format(pinned and L["Unpin %s"] or L["Pin %s as along the way"], title), icon = "pin",
 				checked = pinned, onClick = function() E.PinQuest(q, not pinned) end }
@@ -4758,12 +4759,12 @@ end
 -- The quest log's menu on a quest (right-click its title): pin it as along
 -- the way, or unpin it (#644). Not with the gamepad interface (ns.GamepadUI),
 -- as Nav/Nearby.lua's map menus, nor while Polestar is hidden.
-ns.OnLogin(function()
+B.AlConectar(function()
 	if ns.GamepadUI() or not (Menu and Menu.ModifyMenu) then return end
 	Menu.ModifyMenu("MENU_QUEST_MAP_LOG_TITLE", function(owner, root)
 		local q = owner and owner.questID
 		local E = Engine()
-		if ns.Hidden() or type(q) ~= "number" or not (E and E.PinQuest) then return end
+		if B.Oculto() or type(q) ~= "number" or not (E and E.PinQuest) then return end
 		local pinned = E.IsPinned(q)
 		root:CreateDivider()
 		root:CreateButton(pinned and L["Unpin from along the way"] or L["Pin as along the way"], function() E.PinQuest(q, not pinned) end)
@@ -4982,8 +4983,8 @@ end
 -- Hide the guide window, as its key does (inside an instance that hides
 -- it: for this visit), and say how to bring it back.
 function GF.HideWindow()
-	ns.Fire("TOGGLE_FRAME")
-	if not ns.Get("ui.shown") then ns.Print(ns.T("Ventana de guía oculta. Escribe /alfa guia para volver a verla.")) end
+	B.Emitir("TOGGLE_FRAME")
+	if not B.Ajuste("ui.shown") then B.Escribir(ns.T("Ventana de guía oculta. Escribe /alfa guia para volver a verla.")) end
 end
 
 -- A button of the bottom row: its glyph, its tooltip and its lines; hovering
@@ -5006,7 +5007,7 @@ local function build()
 	F:SetClampedToScreen(true)
 	F:SetMovable(true)
 	F:EnableMouse(true)
-	F:SetSize(ns.Get("ui.width") or 340, 200)
+	F:SetSize(B.Ajuste("ui.width") or 340, 200)
 	Theme.Skin(F, "window")
 	F:SetScript("OnEnter", function() GF.HoverIn() end)
 	GF.frame = F
@@ -5314,7 +5315,7 @@ local function build()
 	toggle.Icon:SetPoint("RIGHT", toggle, "RIGHT", -K.RIGHT, 0)
 	toggle.Icon:SetTexture(Theme.Media("chevron-down"))
 	W.Color(toggle.Icon, "textMuted")
-	toggle:SetScript("OnClick", function() ns.Set("ui.upcomingOpen", not upcomingOpen()) end)
+	toggle:SetScript("OnClick", function() B.PonerAjuste("ui.upcomingOpen", not upcomingOpen()) end)
 	toggle:SetScript("OnEnter", function(self) W.Color(self.Label, "textDim"); GF.HoverIn() end)
 	toggle:SetScript("OnLeave", function(self) W.Color(self.Label, "textMuted") end)
 	upnext.Toggle = toggle
@@ -5491,7 +5492,7 @@ local function build()
 	end)
 	-- Nearby services: the nearest vendor, repair, inn, flight master or trainer.
 	GF.ActButton("Nearby", "icon-goto", L["Nearby services"], { L["Points the arrow at the nearest vendor, repair, inn, flight master or trainer."] }, openNearby)
-	acts.Nearby:SetShown(ns.Get("nav.nearbyButton") ~= false)
+	acts.Nearby:SetShown(B.Ajuste("nav.nearbyButton") ~= false)
 	GF.nearbyButton = acts.Nearby
 	-- Lookup opens the existing search section without changing the guide.
 	GF.ActButton("Lookup", "search", L["Lookup"], { L["Search quests, NPCs, items, mounts and guides."] }, function() UI.ShowLookup() end)
@@ -5559,7 +5560,7 @@ local function build()
 		end)
 	end
 	W.Painter(card.Ground, function() GF.PaintCard() end)
-	Theme.OnChanged(function() if ns.IsLoggedIn() then GF.Render() end end)
+	Theme.OnChanged(function() if B.Conectado() then GF.Render() end end)
 end
 
 ---------------------------------------------------------------------------
@@ -5569,11 +5570,11 @@ end
 -- A hidden window does no work: its OnShow renders it afresh.
 local function whenReady(fn)
 	return function(...)
-		if F and F:IsShown() and ns.IsLoggedIn() then fn(...) end
+		if F and F:IsShown() and B.Conectado() then fn(...) end
 	end
 end
 
-ns.OnInit(function()
+B.AlCargar(function()
 	build()
 	applyAll()
 end)
@@ -5588,15 +5589,15 @@ local function combatNow()
 	return InCombatLockdown and InCombatLockdown() and true or false
 end
 
-ns.OnLogin(function()
+B.AlConectar(function()
 	inCombat = combatNow()
 	-- Alfa 1.4.3 (11): con la ventana de guía reemplazada (Alfa_Rutas,
 	-- GUIDE_FRAME) esta no se ve al entrar: al entrar solo se avisa si se ve
 	-- (ApplyVisibility, que muestra el rastreador); su piel, su lugar y su
 	-- contenido se arman medio segundo después, fuera del arranque.
-	if ns.Reemplazo and ns.Reemplazo("GUIDE_FRAME") and ns.After then
+	if ns.Reemplazo and ns.Reemplazo("GUIDE_FRAME") and B.Despues then
 		GF.ApplyVisibility()
-		ns.After(0.5, function()
+		B.Despues(0.5, function()
 			applyAll()
 			GF.Render()
 		end)
@@ -5606,21 +5607,21 @@ ns.OnLogin(function()
 	end
 end)
 
-ns.On("GUIDE_CHANGED", whenReady(GF.Render))
-ns.On("STEP_CHANGED", whenReady(GF.Render))
-ns.On("STEP_UPDATED", whenReady(GF.Update))
-ns.On("PARTY_PROGRESS", whenReady(GF.Update))
-ns.On("GUIDES_REGISTERED", whenReady(GF.Render))
-ns.On("PACKS_CHANGED", whenReady(GF.Render))
-ns.On("GUIDE_COMPLETED", whenReady(GF.Render))
-ns.On("WAYPOINT_CHANGED", whenReady(GF.UpdateTargets))
-ns.On("WHILE_HERE_CHANGED", whenReady(GF.HereChanged))
-ns.On("WHILE_HERE_MOVED", whenReady(GF.HereMoved))
-ns.On("QUEST_TIMER", whenReady(GF.TimerTick))
+B.Escuchar("GUIDE_CHANGED", whenReady(GF.Render))
+B.Escuchar("STEP_CHANGED", whenReady(GF.Render))
+B.Escuchar("STEP_UPDATED", whenReady(GF.Update))
+B.Escuchar("PARTY_PROGRESS", whenReady(GF.Update))
+B.Escuchar("GUIDES_REGISTERED", whenReady(GF.Render))
+B.Escuchar("PACKS_CHANGED", whenReady(GF.Render))
+B.Escuchar("GUIDE_COMPLETED", whenReady(GF.Render))
+B.Escuchar("WAYPOINT_CHANGED", whenReady(GF.UpdateTargets))
+B.Escuchar("WHILE_HERE_CHANGED", whenReady(GF.HereChanged))
+B.Escuchar("WHILE_HERE_MOVED", whenReady(GF.HereMoved))
+B.Escuchar("QUEST_TIMER", whenReady(GF.TimerTick))
 -- The screen's height changed (resolution, the game's UI scale): the
 -- height cap follows.
-ns.RegisterEvent("DISPLAY_SIZE_CHANGED", whenReady(function() GF.Layout() end))
-ns.RegisterEvent("UI_SCALE_CHANGED", whenReady(function() GF.Layout() end))
+B.Evento("DISPLAY_SIZE_CHANGED", whenReady(function() GF.Layout() end))
+B.Evento("UI_SCALE_CHANGED", whenReady(function() GF.Layout() end))
 
 -- Where the character stands against the guide (Core/Levels.lua, Levels.Pace),
 -- in one line; stats: the QoL tracker's, whose XP an hour turns XP short into
@@ -5653,7 +5654,7 @@ function GF.PaceText(stats)
 	local h = pace.hard
 	if h and h.step ~= pace.live then h = nil end
 	if h then
-		local name, at, you, time = ns.Quoted(h.title) or L["Quest"], UI.StepNo(h.step), GF.LevelText(h.reach), grind(h.xp)
+		local name, at, you, time = B.Comillas(h.title) or L["Quest"], UI.StepNo(h.step), GF.LevelText(h.reach), grind(h.xp)
 		if not behind then
 			return time and string.format(L["On pace, but %s (%d) at step %d is hard: you're %s; grind ~%s first"], name, h.level, at, you, time)
 				or string.format(L["On pace, but %s (%d) at step %d is hard: you're %s; reach %d first"], name, h.level, at, you, h.need)
@@ -5730,12 +5731,12 @@ function GF.UpdateXP(stats)
 	end
 end
 
-ns.On("QOL_XP_UPDATED", whenReady(function(stats) GF.UpdateXP(stats) end))
-ns.On("QOL_REST_UPDATED", whenReady(function() GF.UpdateXP() end))
-ns.OnLogin(function() GF.UpdateXP() end)
-ns.On("STEP_CHANGED", whenReady(function() GF.UpdateXP() end))
+B.Escuchar("QOL_XP_UPDATED", whenReady(function(stats) GF.UpdateXP(stats) end))
+B.Escuchar("QOL_REST_UPDATED", whenReady(function() GF.UpdateXP() end))
+B.AlConectar(function() GF.UpdateXP() end)
+B.Escuchar("STEP_CHANGED", whenReady(function() GF.UpdateXP() end))
 -- Alfa (1.2.8, carga ligera): el ritmo espera a que algo cargue el Codex
-ns.On("CODEX_LOADED", whenReady(function() GF.UpdateXP() end))
+B.Escuchar("CODEX_LOADED", whenReady(function() GF.UpdateXP() end))
 
 -- The party line (Quests/Party.lua, Party.StepLine): hidden without one;
 -- "Go on without them" at its end while the group waits on the step.
@@ -5753,13 +5754,13 @@ function GF.UpdateParty()
 	if had ~= (text ~= nil) then GF.Layout() end
 end
 for _, msg in ipairs({ "PARTY_PROGRESS", "STEP_CHANGED", "STEP_UPDATED", "GUIDE_CHANGED" }) do
-	ns.On(msg, whenReady(function() GF.UpdateParty() end))
+	B.Escuchar(msg, whenReady(function() GF.UpdateParty() end))
 end
 
 -- The tabs changed (a step moved on, a tab opened or closed): their titles
 -- and progress are redrawn. The window is laid out again only when the
 -- strip itself comes or goes; a step change already laid it out (Render).
-ns.On("TABS_CHANGED", whenReady(function()
+B.Escuchar("TABS_CHANGED", whenReady(function()
 	local has = GF.TwoTabs(Engine())
 	if has ~= strip.psHasTabs then
 		strip.psHasTabs = has
@@ -5773,7 +5774,7 @@ end))
 -- giver does not offer (or no longer can). Says why in the banner until the
 -- step changes again, dismissed, or SKIPPED_SECONDS pass; in chat when the
 -- window is hidden. Fires before STEP_CHANGED, whose render shows it.
-ns.On("STEP_SKIPPED", function(_, to, skips)
+B.Escuchar("STEP_SKIPPED", function(_, to, skips)
 	if not F or type(skips) ~= "table" or #skips == 0 then return end
 	local E = Engine()
 	local g = E and E.GetGuide and E.GetGuide()
@@ -5782,13 +5783,13 @@ ns.On("STEP_SKIPPED", function(_, to, skips)
 	notices.skipped = n
 	if not F:IsShown() then
 		for _, k in ipairs(skips) do
-			ns.Print(string.format(L["Skipped %s"], ns.Quoted(k.title) or "") .. (k.text and (": " .. k.text) or ""))
+			B.Escribir(string.format(L["Skipped %s"], B.Comillas(k.title) or "") .. (k.text and (": " .. k.text) or ""))
 		end
 	end
-	ns.After(SKIPPED_SECONDS, function()
+	B.Despues(SKIPPED_SECONDS, function()
 		if notices.skipped ~= n then return end
 		notices.skipped = nil
-		if F:IsShown() and ns.IsLoggedIn() then GF.Layout() end
+		if F:IsShown() and B.Conectado() then GF.Layout() end
 	end)
 end)
 
@@ -5808,7 +5809,7 @@ GF.catchUpState = { entered = false }
 
 local function catchUpDone()
 	GF.catchingUp, GF.catchUpIndex = nil, nil
-	ns.Fire("CATCH_UP", false)
+	B.Emitir("CATCH_UP", false)
 	GF.Render()
 end
 
@@ -5819,12 +5820,12 @@ function GF.PlayCatchUp(guideId, step, chain)
 		return
 	end
 	local passed = chain and #chain or 0
-	if not (F and F:IsShown() and ns.IsLoggedIn()) or Anim.Reduced() then return end
+	if not (F and F:IsShown() and B.Conectado()) or Anim.Reduced() then return end
 	-- A single step passed is no catch-up (the player's own first step).
 	if not step or (step <= 2 and passed == 0) then return end
 	local Count = head.Count
 	-- CATCH_UP(true|false): the arrow shows an hourglass meanwhile (Nav/Arrow.lua).
-	ns.Fire("CATCH_UP", true)
+	B.Emitir("CATCH_UP", true)
 	local function roll()
 		GF.catchingUp = "steps"
 		local shown
@@ -5860,7 +5861,7 @@ function GF.PlayCatchUp(guideId, step, chain)
 	end)
 end
 
-ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+B.Evento("PLAYER_ENTERING_WORLD", function()
 	local cs = GF.catchUpState
 	if cs.entered then return end
 	cs.entered = true
@@ -5869,100 +5870,100 @@ ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 	if q and F then GF.PlayCatchUp(q[1], q[2], q[3]) end
 end)
 
-ns.On("GUIDE_PLACED", function(guideId, step, chain)
+B.Escuchar("GUIDE_PLACED", function(guideId, step, chain)
 	if F then GF.PlayCatchUp(guideId, step, chain) end
 end)
 
 -- GUIDE_OUTLEVELED(guideId, suggestedId): the player has outgrown the guide
 -- in the active tab; offer the suggested one until dismissed or taken.
-ns.On("GUIDE_OUTLEVELED", function(guideId, suggestedId)
+B.Escuchar("GUIDE_OUTLEVELED", function(guideId, suggestedId)
 	if not F then return end
 	local G = ns.Guides
 	local target = suggestedId and G and G.Get and G.Get(suggestedId)
 	if not target then return end
 	notices.outlevel = { guideId = guideId, to = suggestedId, title = target.title or suggestedId }
-	if ns.IsLoggedIn() then GF.Layout() end
+	if B.Conectado() then GF.Layout() end
 end)
 
 -- GUIDE_CONTINUED(fromId, toId, carried): with "Continue automatically" a
 -- finished leveling guide handed off by itself. Said in the banner for
 -- SKIPPED_SECONDS, in chat while the window is hidden; the quests a later
 -- guide hands in (Engine.CarriedQuests) are said in chat, so they are kept.
-ns.On("GUIDE_CONTINUED", function(fromId, toId, carried)
+B.Escuchar("GUIDE_CONTINUED", function(fromId, toId, carried)
 	local G = ns.Guides
 	local from, to = G and G.Get and G.Get(fromId), G and G.Get and G.Get(toId)
 	if not (from and to) then return end
 	local n = { to = toId, fromTitle = from.title or fromId, toTitle = to.title or toId }
 	if not (F and F:IsShown()) then
-		ns.Print(string.format(L["%s complete \226\128\148 continuing with %s"], n.fromTitle, n.toTitle))
+		B.Escribir(string.format(L["%s complete \226\128\148 continuing with %s"], n.fromTitle, n.toTitle))
 	end
 	if type(carried) == "table" and #carried > 0 then
 		local titles = {}
-		for i, c in ipairs(carried) do titles[i] = ns.Quoted(c.title) end
-		ns.Print(string.format(L["Keep these, a later guide hands them in: %s"], table.concat(titles, ", ")))
+		for i, c in ipairs(carried) do titles[i] = B.Comillas(c.title) end
+		B.Escribir(string.format(L["Keep these, a later guide hands them in: %s"], table.concat(titles, ", ")))
 	end
 	if not F then return end
 	notices.continued = n
-	if ns.IsLoggedIn() then GF.Layout() end
-	ns.After(SKIPPED_SECONDS, function()
+	if B.Conectado() then GF.Layout() end
+	B.Despues(SKIPPED_SECONDS, function()
 		if notices.continued ~= n then return end
 		notices.continued = nil
-		if F:IsShown() and ns.IsLoggedIn() then GF.Layout() end
+		if F:IsShown() and B.Conectado() then GF.Layout() end
 	end)
 end)
 
 -- TRAIN_DUE(level, trainer): new class skills are waiting. A later level's
 -- reminder replaces an older one.
-ns.On("TRAIN_DUE", function(level, trainer)
+B.Escuchar("TRAIN_DUE", function(level, trainer)
 	if not F then return end
 	notices.train = { level = level, trainer = type(trainer) == "table" and trainer or nil }
-	if ns.IsLoggedIn() then GF.Layout() end
+	if B.Conectado() then GF.Layout() end
 end)
 
 -- RIDING_DUE(notice): player can learn riding; show the banner until resolved.
-ns.On("RIDING_DUE", function(notice)
+B.Escuchar("RIDING_DUE", function(notice)
 	if not F then return end
 	notices.riding = notice
-	if ns.IsLoggedIn() then GF.Layout() end
+	if B.Conectado() then GF.Layout() end
 end)
 
 -- CLASS_QUEST_READY(notice): a Class guide this character can start now;
 -- offer it in a tab until taken or dismissed.
-ns.On("CLASS_QUEST_READY", function(notice)
+B.Escuchar("CLASS_QUEST_READY", function(notice)
 	if not F then return end
 	notices.classQuest = notice
-	if ns.IsLoggedIn() then GF.Layout() end
+	if B.Conectado() then GF.Layout() end
 end)
 
 -- RIDING_MONEY: player's gold changed while a riding banner is pending; re-render
 -- so the "Take me there" button appears/disappears based on affordability.
-ns.On("RIDING_MONEY", function()
-	if F and notices.riding and ns.IsLoggedIn() then GF.Layout() end
+B.Escuchar("RIDING_MONEY", function()
+	if F and notices.riding and B.Conectado() then GF.Layout() end
 end)
 
 -- CLASS_TRAINED(level): the character visited their class trainer; the
 -- reminder has done its job.
-ns.On("CLASS_TRAINED", function()
+B.Escuchar("CLASS_TRAINED", function()
 	if not F or not notices.train then return end
 	notices.train = nil
-	if ns.IsLoggedIn() then GF.Layout() end
+	if B.Conectado() then GF.Layout() end
 end)
 
 -- A trip (Nav.StartTrip) began or ended: its banner shows or goes.
-ns.On("NAV_TRIP", function()
-	if F and ns.IsLoggedIn() then GF.Layout() end
+B.Escuchar("NAV_TRIP", function()
+	if F and B.Conectado() then GF.Layout() end
 end)
 
 -- The bags' free slots or their cheapest junk changed (QoL/Space.lua), or
 -- the gear offer did (QoL/Wear.lua): their banners come, change or go.
-ns.On("BAG_SPACE", function()
-	if F and ns.IsLoggedIn() then GF.Layout() end
+B.Escuchar("BAG_SPACE", function()
+	if F and B.Conectado() then GF.Layout() end
 end)
-ns.On("WEAR_OFFER", function()
-	if F and ns.IsLoggedIn() then GF.Layout() end
+B.Escuchar("WEAR_OFFER", function()
+	if F and B.Conectado() then GF.Layout() end
 end)
 
-ns.On("SETTING_CHANGED", function(path)
+B.Escuchar("SETTING_CHANGED", function(path)
 	if not F then return end
 	local fn = APPLY[path]
 	if fn then
@@ -5972,19 +5973,19 @@ ns.On("SETTING_CHANGED", function(path)
 	end
 end)
 
-ns.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+B.Evento("PLAYER_REGEN_DISABLED", function()
 	inCombat = true
 	W.HideMenu()
 	GF.ApplyVisibility()
 	GF.ApplyAlpha(true)
 end)
 
-ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+B.Evento("PLAYER_REGEN_ENABLED", function()
 	inCombat = false
 	GF.ApplyVisibility()
 	GF.ApplyAlpha(true)
 	-- Off-route timer rows held through the fight (GF.FillHere) catch up.
-	if ns.Timed and ns.IsLoggedIn() then GF.HereChanged() end
+	if ns.Timed and B.Conectado() then GF.HereChanged() end
 end)
 
 -- Dungeons, raids, battlegrounds and arenas: not scenarios.
@@ -6001,7 +6002,7 @@ end
 -- binding (when bound, named as the client names it: "Ctrl-P"), else
 -- /polestar (never with the gamepad interface, which has no slash commands).
 function GF.HowToShow()
-	local button = ns.Get("maps.minimapButton")
+	local button = B.Ajuste("maps.minimapButton")
 	local key = GetBindingKey and GetBindingKey("ALFA_TOGGLE")
 	if key == "" then key = nil end
 	local named = key and GetBindingText and GetBindingText(key)
@@ -6024,18 +6025,18 @@ end
 -- the hint waits for an entry Polestar is shown on. (This chunk is at Lua
 -- 5.1's 200 locals: no new ones.)
 local function hintHiddenOnce()
-	local db = ns.DB()
-	if db.instanceHint or ns.Hidden() then return end
+	local db = B.BaseAjustes()
+	if db.instanceHint or B.Oculto() then return end
 	db.instanceHint = true
 	db.instanceHideTold = nil
 	local howTo = GF.HowToShow()
 	local alerts = ns.Nav and ns.Nav.alerts
 	if alerts and alerts.ShowNotice then alerts.ShowNotice(L["Alfa is hidden here"], howTo, 12) end
-	ns.Print(L["The guide window hides in dungeons and battlegrounds. %s Change it in Options > Guide > Window."]:format(howTo))
+	B.Escribir(L["The guide window hides in dungeons and battlegrounds. %s Change it in Options > Guide > Window."]:format(howTo))
 end
 
 -- The notice goes as soon as the window is back.
-ns.On("GUIDE_SHOWN", function(shown)
+B.Escuchar("GUIDE_SHOWN", function(shown)
 	local alerts = ns.Nav and ns.Nav.alerts
 	if shown and alerts and alerts.HideNotice then alerts.HideNotice() end
 end)
@@ -6047,11 +6048,11 @@ local function checkInstance()
 	local entered = now and not inInstance
 	if now ~= inInstance then
 		openInside = false
-		shownOnEntry = ns.Get("ui.shown") and true or false
+		shownOnEntry = B.Ajuste("ui.shown") and true or false
 	end
 	inInstance = now
 	GF.ApplyVisibility()
-	if entered and hiddenInside() and ns.Get("ui.shown") then hintHiddenOnce() end
+	if entered and hiddenInside() and B.Ajuste("ui.shown") then hintHiddenOnce() end
 end
-ns.RegisterEvent("PLAYER_ENTERING_WORLD", checkInstance)
-ns.RegisterEvent("ZONE_CHANGED_NEW_AREA", checkInstance)
+B.Evento("PLAYER_ENTERING_WORLD", checkInstance)
+B.Evento("ZONE_CHANGED_NEW_AREA", checkInstance)

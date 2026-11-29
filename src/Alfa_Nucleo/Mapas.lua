@@ -19,10 +19,9 @@
 -- tools/mapas.py lo pasa a tools/mapas.json. Solo números: ningún nombre.
 
 local _, N = ...
-local A = N.A
 local L = N.Kit and N.Kit.L or N.Textos(N.EN)
 
-local type, pcall, pairs, rawget, tostring, tonumber, floor = type, pcall, pairs, rawget, tostring, tonumber, math.floor
+local type, pcall, pairs, rawget, tostring, tonumber, floor, min = type, pcall, pairs, rawget, tostring, tonumber, math.floor, math.min
 local format, time = string.format, rawget(_G, "time")
 local concat, gmatch = table.concat, string.gmatch
 
@@ -104,10 +103,14 @@ end
 function Mp.ZonaEn(filas, lado, x, y)
 	if type(filas) ~= "table" then return 0 end
 	lado = lado or Mp.LADO
-	local j = floor(y * lado)
+	x, y = tonumber(x), tonumber(y)
+	if not (x and y) or x < 0 or y < 0 then return 0 end
+	-- 1.4.7 (C9): x = 1 o y = 1 (la orilla de abajo o la derecha) es la última
+	-- casilla, como zona_en de tools/datos.py; antes se salía de la rejilla.
+	local j = min(lado - 1, floor(y * lado))
 	local f = filas[j + 1]
 	if type(f) ~= "string" then return 0 end
-	local i, cuenta = floor(x * lado), 0
+	local i, cuenta = min(lado - 1, floor(x * lado)), 0
 	for z, v in gmatch(f, "(%d+)%*(%d+)") do
 		cuenta = cuenta + tonumber(v)
 		if i < cuenta then return tonumber(z) end
@@ -194,6 +197,6 @@ function Mp.Medir()
 	return true
 end
 
-if A and A.RegisterCommand then
-	A.RegisterCommand("mapas", function() Mp.Medir() end, L["mide los mapas del juego para los datos propios de Alfa"])
+if N.Comando then
+	N.Comando("mapas", function() Mp.Medir() end, L["mide los mapas del juego para los datos propios de Alfa"])
 end

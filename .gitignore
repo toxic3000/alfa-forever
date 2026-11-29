@@ -4,7 +4,7 @@ dist-*/
 __pycache__/
 *.pyc
 .venv/
-referencia/
+/referencia/
 respaldos/
 paquetes/
 tools/instalar_local.json

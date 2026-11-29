@@ -233,8 +233,8 @@ local function ponerCapas(on)
 	pintarCapas()
 end
 
-A.OnLogin(function() registrar() end)
-A.On("CODEX_LOADED", function() pintarCapas() end)
+N.AlConectar(function() registrar() end)
+N.Escuchar("CODEX_LOADED", function() pintarCapas() end)
 
 -- Los bancos de peces en el mapa: la capa de Recolección, si está.
 local function verBancos()

@@ -1133,15 +1133,15 @@ local MOTIVO = {
 -- Alfa (esta también) se cierran (N.EmpezarRuta del núcleo; sin él, la guía).
 local function empezar()
 	-- 1.3.7: con «Cerrar al darle Guíame» apagado, la Enciclopedia se queda abierta.
-	if A.Get and A.Get("enciclopedia.cerrarAlGuiar") == false then
-		if A.Set then A.Set("ui.shown", true) end
+	if N.Ajuste and N.Ajuste("enciclopedia.cerrarAlGuiar") == false then
+		if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
 		return
 	end
 	if N.EmpezarRuta then
 		local ok = pcall(N.EmpezarRuta)
 		if ok then return end
 	end
-	if A.Set then A.Set("ui.shown", true) end
+	if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
 end
 F.Empezar = empezar
 

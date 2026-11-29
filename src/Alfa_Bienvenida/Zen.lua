@@ -14,7 +14,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local Z = {}
@@ -22,7 +21,7 @@ M.Zen = Z
 
 local function datos() return N.DatosPersonaje(M.ID) end
 
-local function oculto() return A.Hidden and A.Hidden() and true or false end
+local function oculto() return N.Oculto and N.Oculto() and true or false end
 
 function Z.Activo()
 	local z = datos().zen
@@ -32,22 +31,22 @@ end
 local cambiando = false
 
 function Z.Alternar(si)
-	if not (A.SetHidden and A.SetHideKeepsArrow) then return false end
+	if not (N.Ocultar and N.OcultarConFlecha) then return false end
 	if si == nil then si = not Z.Activo() end
 	local d = datos()
 	cambiando = true
 	if si then
 		if not Z.Activo() then
-			d.zen = { flecha = A.HideKeepsArrow and A.HideKeepsArrow() or false, oculto = oculto() }
-			A.SetHideKeepsArrow(true)
-			A.SetHidden(true)
+			d.zen = { flecha = N.OcultoConFlecha and N.OcultoConFlecha() or false, oculto = oculto() }
+			N.OcultarConFlecha(true)
+			N.Ocultar(true)
 			N.Imprimir(L["Modo Zen: solo queda la flecha. Otro toque de tu tecla (o /alfa zen) devuelve todo."])
 		end
 	else
 		local z = type(d.zen) == "table" and d.zen or {}
 		d.zen = nil
-		A.SetHidden(z.oculto and true or false)
-		A.SetHideKeepsArrow(z.flecha and true or false)
+		N.Ocultar(z.oculto and true or false)
+		N.OcultarConFlecha(z.flecha and true or false)
 	end
 	cambiando = false
 	return si
@@ -58,27 +57,27 @@ function Z.TextoMenu()
 end
 
 -- Alfa se mostró por otro camino: el Zen termina y la flecha vuelve a tu ajuste.
-A.On("ALFA_HIDDEN", function(on)
+N.Escuchar("ALFA_HIDDEN", function(on)
 	if cambiando or on then return end
 	local d = datos()
 	if type(d.zen) == "table" then
 		local flecha = d.zen.flecha
 		d.zen = nil
-		if A.SetHideKeepsArrow then A.SetHideKeepsArrow(flecha and true or false) end
+		if N.OcultarConFlecha then N.OcultarConFlecha(flecha and true or false) end
 	end
 end)
 
 -- Tras un /reload: si ya no está escondido, el Zen se olvida.
-A.OnLogin(function()
+N.AlConectar(function()
 	local d = datos()
 	if type(d.zen) == "table" and not oculto() then
 		local flecha = d.zen.flecha
 		d.zen = nil
-		if A.SetHideKeepsArrow then A.SetHideKeepsArrow(flecha and true or false) end
+		if N.OcultarConFlecha then N.OcultarConFlecha(flecha and true or false) end
 	end
 end)
 
-A.RegisterCommand("zen", function() Z.Alternar() end, L["Modo Zen: todo Alfa fuera menos la flecha (otra vez lo devuelve)"])
+N.Comando("zen", function() Z.Alternar() end, L["Modo Zen: todo Alfa fuera menos la flecha (otra vez lo devuelve)"])
 
 BINDING_NAME_ALFA_ZEN = L["Modo Zen: solo la flecha"]
 

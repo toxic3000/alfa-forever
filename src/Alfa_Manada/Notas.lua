@@ -276,11 +276,11 @@ function No.Pintar(forzar)
 	capa(CAPA_SPOTS, spotsOn() and No.Lista("spot") or {}, { 1, 0.78, 0.25, 1 }, "ic-recoleccion", spotsOn(), forzar)
 end
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) == "string" and (path == "" or path == ID or path:sub(1, #ID + 1) == ID .. ".") then No.Pintar(true) end
 end)
 
-A.RegisterCommand("nota", function(rest)
+N.Comando("nota", function(rest)
 	rest = tostring(rest or "")
 	if rest:match("^%s*$") then
 		U.Decir(L[MOTIVOS.texto])
@@ -290,7 +290,7 @@ A.RegisterCommand("nota", function(rest)
 end, L["Deja una nota en tu mapa donde estás (/alfa nota <texto>)"])
 
 -- 1.3.0: /alfa spot <texto>, un spot de farmeo donde estás.
-A.RegisterCommand("spot", function(rest)
+N.Comando("spot", function(rest)
 	rest = tostring(rest or "")
 	if rest:match("^%s*$") then
 		U.Decir(L[MOTIVOS.textoSpot])
@@ -299,4 +299,4 @@ A.RegisterCommand("spot", function(rest)
 	No.AgregarYDecir(rest, "spot")
 end, L["Marca un buen lugar para juntar donde estás (/alfa spot <texto>)"])
 
-A.OnLogin(function() A.After(2, function() No.Pintar(true) end) end)
+N.AlConectar(function() N.Despues(2, function() No.Pintar(true) end) end)

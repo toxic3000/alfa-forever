@@ -104,8 +104,8 @@ end
 -- 1.3.7: tus misiones listas y la experiencia que dan juntas, y si con
 -- entregarlas subes de nivel (98). -> { n, xp, conocidas, subes, faltan }
 local xpListas, xpListasEn = nil, -1e9
-A.RegisterEvent("QUEST_LOG_UPDATE", function() xpListasEn = -1e9 end)
-A.RegisterEvent("PLAYER_XP_UPDATE", function() xpListasEn = -1e9 end)
+N.Evento("QUEST_LOG_UPDATE", function() xpListasEn = -1e9 end)
+N.Evento("PLAYER_XP_UPDATE", function() xpListasEn = -1e9 end)
 function M.XPListas()
 	-- (Hoy pregunta cada segundo: vale unos segundos, o hasta que cambie el registro)
 	local t = GetTime and GetTime() or 0
@@ -153,6 +153,25 @@ function M.Motor(nombre)
 	return nil
 end
 
+-- 1.4.7: los datos propios de Alfa (AlfaDatos, Alfa_Nucleo/DatosPropios.lua),
+-- listos para leer (los carga la primera vez, nunca en combate) | nil.
+-- Lo que no traen (lo propio de WoW Forever) sigue saliendo del motor.
+function M.Datos()
+	local D = rawget(_G, "AlfaDatos")
+	if type(D) ~= "table" or type(D.Mision) ~= "function" then return nil end
+	if (D.Listo and D.Listo()) or (D.Cargar and D.Cargar()) then return D end
+	return nil
+end
+
+-- La misión en los datos de Alfa | nil.
+function M.MisionPropia(qid)
+	qid = tonumber(qid)
+	local D = qid and M.Datos()
+	if not D then return nil end
+	local ok, m = pcall(D.Mision, qid)
+	return ok and type(m) == "table" and m or nil, D
+end
+
 ---------------------------------------------------------------------------
 -- Ramas: cada tramo de la ruta es una
 ---------------------------------------------------------------------------
@@ -175,11 +194,13 @@ M.RAMA = {
 function M.NombreObjeto(id)
 	id = tonumber(id)
 	if not id then return "?" end
-	local C = M.Motor("Codex")
-	local n = C and C.IsLoaded and C.IsLoaded() and C.Name and C.Name("item", id)
+	-- 1.4.7: primero el juego (AlfaDatos.Nombre: en tu idioma, sin cargar nada)
+	-- y, si aún no lo trae, el Codex del motor.
+	local D = rawget(_G, "AlfaDatos")
+	local n = type(D) == "table" and type(D.Nombre) == "function" and D.Nombre("objeto", id) or nil
 	if type(n) == "string" and n ~= "" then return n end
-	local Cp = M.Motor("Compat")
-	n = Cp and Cp.GetItemName and Cp.GetItemName(id)
+	local C = M.Motor("Codex")
+	n = C and C.IsLoaded and C.IsLoaded() and C.Name and C.Name("item", id)
 	if type(n) == "string" and n ~= "" then return n end
 	return format(L["Objeto %d"], id)
 end
@@ -205,8 +226,8 @@ end
 
 -- "«Nombre»" como lo cita el motor.
 function M.Citar(s)
-	if A.Quoted then
-		local ok, r = pcall(A.Quoted, s)
+	if N.Comillas then
+		local ok, r = pcall(N.Comillas, s)
 		if ok and type(r) == "string" then return r end
 	end
 	return tostring(s)
@@ -220,7 +241,7 @@ function M.Empezar()
 	if N.EmpezarRuta then
 		N.EmpezarRuta()
 	else
-		A.Set("ui.shown", true)
+		N.PonerAjuste("ui.shown", true)
 	end
 end
 
@@ -233,7 +254,7 @@ function M.Aviso(titulo, texto, extra)
 		for k, v in pairs(extra or {}) do o[k] = v end
 		return K.Aviso(o)
 	end
-	A.Print(texto and (titulo .. " " .. texto) or titulo)
+	N.Escribir(texto and (titulo .. " " .. texto) or titulo)
 end
 
 -- "3 misiones de XP", "20 de Mena de cobre", "Conseguir Espada de Arcanita".

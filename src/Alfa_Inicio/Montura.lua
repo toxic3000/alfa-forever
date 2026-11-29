@@ -24,7 +24,7 @@ local type, tonumber, pcall, rawget, format, floor, max, min = type, tonumber, p
 local Mo = {}
 M.Montura = Mo
 
-A.RegisterDefaults("inicio", { montura = true })
+N.Fabrica("inicio", { montura = true })
 
 local ORO = 10000
 Mo.NORMAL = { nivel = 40, oro = 100 * ORO, desde = 30 }

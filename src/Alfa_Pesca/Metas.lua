@@ -86,7 +86,7 @@ end
 local function elegirCuanto(dueno, tipo, item, nombre)
 	local op = {}
 	for _, n in ipairs(CUANTO[tipo]) do op[#op + 1] = { valor = n, texto = textoCuanto(tipo, n) } end
-	A.After(0, function()
+	N.Despues(0, function()
 		K.Menu(dueno, op, nil, function(n)
 			M.AgregarMeta({ tipo = tipo, item = item, nombre = nombre, objetivo = n })
 			Me.Alternar(true)
@@ -127,7 +127,7 @@ function Me.MenuAgregar(dueno)
 	}
 	K.Menu(dueno, op, nil, function(tipo)
 		if tipo == "pez" then
-			A.After(0, function()
+			N.Despues(0, function()
 				K.Menu(dueno, opcionesPez(), nil, function(id, o)
 					elegirCuanto(dueno, "pez", id, o and o.texto)
 				end, 240)

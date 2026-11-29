@@ -16,7 +16,7 @@
 -- último preajuste (para Deshacer).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local ID = M.ID
 
 local type, pairs, ipairs, pcall, tonumber, tostring, format, floor, abs =
@@ -385,7 +385,7 @@ function M.NecesitaReinicio()
 	return false
 end
 -- Lo guardado por versiones viejas ya no sirve (el reinicio se calcula).
-A.OnLogin(function() local d = datos() d.reinicio, d.reinicioDe = nil, nil end)
+N.AlConectar(function() local d = datos() d.reinicio, d.reinicioDe = nil, nil end)
 
 function M.PedirReinicio()
 	local K = N.Kit
@@ -411,7 +411,7 @@ local listo = false
 
 -- "Alejar más la cámara" de Comodidades manda sobre la distancia de la cámara.
 function M.CamaraDeComodidades()
-	return A.Get("comodidades.camara") == true
+	return N.Ajuste("comodidades.camara") == true
 end
 
 local function reaplicar()
@@ -443,7 +443,7 @@ function M.Sincronizar()
 end
 
 local sincronizando = false
-A.RegisterEvent("CVAR_UPDATE", function()
+N.Evento("CVAR_UPDATE", function()
 	if escribiendo or not listo or sincronizando then return end
 	sincronizando = true
 	N.Una("vista.sincronizar", 0.3, function()
@@ -453,7 +453,7 @@ A.RegisterEvent("CVAR_UPDATE", function()
 end)
 
 local entro = false
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if entro then return end
 	entro = true
 	-- El juego termina de aplicar sus opciones al cargar: se espera un poco.
@@ -467,5 +467,5 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 end)
 
 -- La ventana avisa si hay cambios en espera por el combate.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() M.Avisar() end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() M.Avisar() end)
+N.Evento("PLAYER_REGEN_DISABLED", function() M.Avisar() end)
+N.Evento("PLAYER_REGEN_ENABLED", function() M.Avisar() end)

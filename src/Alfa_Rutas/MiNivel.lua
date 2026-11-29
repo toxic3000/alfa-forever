@@ -23,14 +23,14 @@ local A, L, N = M.A, M.L, M.N
 local Mn = {}
 M.MiNivel = Mn
 
-A.RegisterDefaults(M.ID, { saltarNivel = true })
+N.Fabrica(M.ID, { saltarNivel = true })
 
 local type, ipairs, tonumber, pcall, format = type, ipairs, tonumber, pcall, string.format
 
 local MIN_SALTO = 4 -- pasos: saltar menos que esto no vale la pena decirlo
 
 local function E() return A.Engine end
-local function encendido() return A.Get(M.ID .. ".saltarNivel") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".saltarNivel") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
 local function miNivel()
@@ -129,5 +129,5 @@ function Mn.Aviso(v, live)
 		uno = { L["Saltar a mi nivel"], function() Mn.Saltar(d) end } }
 end
 
-for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_SKIPPED" }) do A.On(msg, Mn.Olvidar) end
-A.RegisterEvent("PLAYER_LEVEL_UP", Mn.Olvidar)
+for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_SKIPPED" }) do N.Escuchar(msg, Mn.Olvidar) end
+N.Evento("PLAYER_LEVEL_UP", Mn.Olvidar)

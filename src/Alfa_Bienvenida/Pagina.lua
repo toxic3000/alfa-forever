@@ -153,9 +153,9 @@ local function grupos(ui, padre)
 	acomodar:Fila({ titulo = L["Las placas van con la flecha"],
 		texto = L["«Llegaste», «Usa tu piedra de hogar» y los viajes salen donde está la flecha. Apágalo para ponerlas en otro lugar."],
 		control = function(fila) return K.Interruptor(fila, {
-			get = function() local p = A.Get("nav.placasPos") return not (type(p) == "table" and p.point) end,
+			get = function() local p = N.Ajuste("nav.placasPos") return not (type(p) == "table" and p.point) end,
 			set = function(v)
-				if v then A.Set("nav.placasPos", nil) return end
+				if v then N.PonerAjuste("nav.placasPos", nil) return end
 				local Nv = rawget(A, "Nav")
 				local Ar = type(Nv) == "table" and rawget(Nv, "arrow")
 				if type(Ar) == "table" and Ar.SepararPlacas then Ar.SepararPlacas() end
@@ -615,16 +615,16 @@ N.Modulo({
 			-- primero: si no, al cambiar de estilo volvería el suyo.
 			local d = N.Datos("kit")
 			d.acentos = {}
-			A.Set("ui.skin", nil)
-			A.Set("ui.classAccent", nil)
-			A.Set("ui.accent", nil)
+			N.PonerAjuste("ui.skin", nil)
+			N.PonerAjuste("ui.classAccent", nil)
+			N.PonerAjuste("ui.accent", nil)
 			if K.Repintar then pcall(K.Repintar) end
 		end,
 	},
 })
 
 -- 1.3.0: Lya sabe contar lo de leer mejor, la pantalla limpia y los atajos.
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if not (type(Lya) == "table" and type(Lya.Ensenar) == "function") then return end
 	for _, p in ipairs({

@@ -445,7 +445,7 @@ function T.Aplicar(plan, alTerminar)
 	end
 	pendiente = { config = config, alTerminar = alTerminar, resumen = resumen }
 	-- Si el juego no avisa en 6 s, se da por hecho y se vuelve a leer.
-	A.After(6, function()
+	AlfaNucleo.Despues(6, function()
 		if pendiente and pendiente.config == config then
 			local p = pendiente
 			pendiente = nil

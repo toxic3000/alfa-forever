@@ -75,10 +75,10 @@ M.IR_NOTA = {
 		local Ac = rawget(_G, "AlfaAcomodar")
 		if N.CerrarVentana then N.CerrarVentana() end
 		if type(Ac) == "table" and type(Ac.Abrir) == "function" then K.Llamar(Ac.Abrir)
-		elseif A.RunCommand then K.Llamar(A.RunCommand, "acomodar") end
+		elseif N.CorrerComando then K.Llamar(N.CorrerComando, "acomodar") end
 	end,
 	temporada = function()
-		if A.RunCommand then K.Llamar(A.RunCommand, "temporada") end
+		if N.CorrerComando then K.Llamar(N.CorrerComando, "temporada") end
 	end,
 }
 
@@ -532,7 +532,7 @@ function M.LoNuevoDeVersion(version)
 	return out
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local Ly = rawget(_G, "AlfaLya")
 	if type(Ly) == "table" and type(Ly.LoNuevoAgregar) == "function" then Ly.LoNuevoAgregar("bienvenida", M.LoNuevoDeVersion) end
 end)

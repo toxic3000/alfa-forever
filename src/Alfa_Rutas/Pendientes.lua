@@ -13,11 +13,11 @@
 -- Ajuste: rutas.pendientesZona (de fábrica, sí).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Pe = {}
 M.Pendientes = Pe
 
-A.RegisterDefaults(M.ID, { pendientesZona = true })
+N.Fabrica(M.ID, { pendientesZona = true })
 
 local type, ipairs, pcall = type, ipairs, pcall
 local format, concat = string.format, table.concat
@@ -65,7 +65,7 @@ function Pe.Lista()
 end
 
 function Pe.Revisar()
-	if A.Get(M.ID .. ".pendientesZona") == false or enCombate() or dentro() then return false end
+	if N.Ajuste(M.ID .. ".pendientesZona") == false or enCombate() or dentro() then return false end
 	local z = zona()
 	if not z or dichas[z] then return false end
 	local lista = Pe.Lista()
@@ -93,11 +93,11 @@ function Pe.Olvidar() dichas = {} end
 -- Al entrar al juego o en un /reload no se avisa: solo al cambiar de zona.
 local callarHasta = 0
 local function ahora() return GetTime and GetTime() or 0 end
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, login, recarga)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, login, recarga)
 	if login or recarga then callarHasta = ahora() + 15 end
 end)
 
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function()
+N.Evento("ZONE_CHANGED_NEW_AREA", function()
 	if ahora() < callarHasta then return end
 	if N.Una then N.Una("rutas.pendientes", 4, Pe.Revisar) else Pe.Revisar() end
 end)

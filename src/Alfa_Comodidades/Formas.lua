@@ -301,16 +301,16 @@ local pendiente = false
 local function pronto(seg)
 	if pendiente or not activo() or not M.ClaseConFormas() then return end
 	pendiente = true
-	A.After(seg or 0.4, function()
+	N.Despues(seg or 0.4, function()
 		pendiente = false
 		M.Seguro(revisar)
 	end)
 end
 
 for _, ev in ipairs({ "UPDATE_BONUS_ACTIONBAR", "UPDATE_SHAPESHIFT_FORM", "ACTIONBAR_PAGE_CHANGED" }) do
-	A.RegisterEvent(ev, function() pronto(0.4) end)
+	N.Evento(ev, function() pronto(0.4) end)
 end
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() pronto(3) end)
+N.Evento("PLAYER_ENTERING_WORLD", function() pronto(3) end)
 M.AlCambiar({ "barraForma" }, function() if activo() then pronto(0.4) end end)
 
 -- Para pruebas.

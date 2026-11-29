@@ -161,7 +161,7 @@ function O.Nivel(link)
 	return nil
 end
 
-A.RegisterEvent("GET_ITEM_INFO_RECEIVED", function(_, id)
+N.Evento("GET_ITEM_INFO_RECEIVED", function(_, id)
 	id = M.Num(id)
 	if not (id and pedidos[id]) then return end
 	pedidos[id] = nil

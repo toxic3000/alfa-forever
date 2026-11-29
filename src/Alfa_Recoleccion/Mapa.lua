@@ -141,7 +141,7 @@ local function pin(k)
 	return f
 end
 
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	if not pasarPendiente then return end
 	pasarPendiente = false
 	for _, f in ipairs(pines) do
@@ -150,11 +150,11 @@ A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
 end)
 
 -- El clic izquierdo sobre un pin: la flecha del motor va a ese punto.
-A.RegisterEvent("GLOBAL_MOUSE_DOWN", function(_, boton)
+N.Evento("GLOBAL_MOUSE_DOWN", function(_, boton)
 	if boton == "RightButton" then return end
 	presionado, botonPresionado = raton, boton
 end)
-A.RegisterEvent("GLOBAL_MOUSE_UP", function(_, boton)
+N.Evento("GLOBAL_MOUSE_UP", function(_, boton)
 	local f = presionado
 	presionado = nil
 	if not (f and f == raton and boton == botonPresionado and boton == "LeftButton" and f:IsVisible()) then return end
@@ -211,7 +211,7 @@ local function calcular()
 	ln = 0
 	listaIdx = nil
 	local v = vista
-	if not (v and v.shown and activo()) or A.Hidden() then return end
+	if not (v and v.shown and activo()) or N.Oculto() then return end
 	local idx = R.IndiceSiHay(v.mapID)
 	if not idx then return end
 	listaIdx = idx
@@ -323,7 +323,7 @@ end
 function Mapa.DibujarRuta()
 	if not (vista and vista.shown) then return end
 	local ruta = M.Ruta and M.Ruta.Actual()
-	if not (ruta and ruta.n and ruta.n >= 2 and ruta.mapa == vista.mapID) or A.Hidden() then return ocultarRuta() end
+	if not (ruta and ruta.n and ruta.n >= 2 and ruta.mapa == vista.mapID) or N.Oculto() then return ocultarRuta() end
 	if not marcoRuta then
 		marcoRuta = A.CreateFrameUnder("Frame", nil, vista.frame)
 		marcoRuta:SetAllPoints(vista.canvas)
@@ -413,9 +413,9 @@ end
 function Mapa.Instalar()
 	if instalar() then return end
 	local function alCargar(_, nombre)
-		if nombre == "Blizzard_WorldMap" and instalar() then A.UnregisterEvent("ADDON_LOADED", alCargar) end
+		if nombre == "Blizzard_WorldMap" and instalar() then N.QuitarEvento("ADDON_LOADED", alCargar) end
 	end
-	A.RegisterEvent("ADDON_LOADED", alCargar)
+	N.Evento("ADDON_LOADED", alCargar)
 end
 
 -- El mapa abierto vuelve a pintar todo en su próximo cuadro.
@@ -433,6 +433,6 @@ end)
 
 -- Los filtros llegan como "filtros"; aquí, lo que solo toca al mapa.
 local PROPIOS = { ["recoleccion.mapa"] = true, ["recoleccion.tamanoMapa"] = true, ["recoleccion.agrupar"] = true }
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if PROPIOS[path] or path == "" or path == ID then Mapa.Refrescar() end
 end)

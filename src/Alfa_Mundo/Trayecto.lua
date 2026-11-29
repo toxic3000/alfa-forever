@@ -71,7 +71,7 @@ Tr.Cambio = cambio
 -- Datos
 ---------------------------------------------------------------------------
 
-local function oculto() return A.Hidden and A.Hidden() or false end
+local function oculto() return N.Oculto and N.Oculto() or false end
 
 local function legible(v)
 	local C = A.Compat
@@ -250,16 +250,16 @@ end
 
 -- El reloj de vuelo del motor avisa al despegar y al aterrizar aunque el mapa
 -- esté cerrado (vigilarVuelo solo corre con el mapa abierto).
-A.On("FLIGHT_STARTED", function()
+N.Escuchar("FLIGHT_STARTED", function()
 	if vuelo and not vuelo.enAire then
 		vuelo.enAire = true
 		cambio()
 	end
 end)
-A.On("FLIGHT_ENDED", function() soltarVuelo() end)
+N.Escuchar("FLIGHT_ENDED", function() soltarVuelo() end)
 
 -- Un /reload en el aire: el vuelo guardado sigue si es reciente y sano.
-A.OnLogin(function()
+N.AlConectar(function()
 	local d = N.DatosPersonaje("mundo")
 	local g = d.vuelo
 	local sano = type(g) == "table" and type(g.pts) == "table" and type(g.nodos) == "table" and #g.pts >= 2
@@ -278,7 +278,7 @@ A.OnLogin(function()
 end)
 
 local function vueloVisible()
-	return vuelo ~= nil and A.Get("mundo.vueloEnMapa") ~= false and not oculto()
+	return vuelo ~= nil and N.Ajuste("mundo.vueloEnMapa") ~= false and not oculto()
 end
 
 ---------------------------------------------------------------------------
@@ -286,7 +286,7 @@ end
 ---------------------------------------------------------------------------
 
 local function rutaVisible()
-	if not A.Get("nav.routeLines") or oculto() then return nil end
+	if not N.Ajuste("nav.routeLines") or oculto() then return nil end
 	local Nav, RL = A.Nav, A.RouteLines
 	if not (Nav and Nav.GetTarget and Nav.GetTarget() and RL and type(RL.GetPaths) == "function") then return nil end
 	local paths = RL.GetPaths()
@@ -491,7 +491,7 @@ local function recolorear()
 	end
 	-- nav.dotColor: un solo color para lo que se camina (como el motor).
 	local RL = A.RouteLines
-	local tinte = RL and RL.DOT_COLORS and RL.DOT_COLORS[A.Get("nav.dotColor")]
+	local tinte = RL and RL.DOT_COLORS and RL.DOT_COLORS[N.Ajuste("nav.dotColor")]
 	if tinte then
 		paleta = {}
 		for kind, c in pairs(colores) do paleta[kind] = kind == "walk" and tinte or c end
@@ -503,14 +503,14 @@ end
 -- El estilo del motor: "line" (también por los destellos) o nil (puntos).
 local function estilo()
 	local RL = A.RouteLines
-	local e = RL and RL.Style and RL.Style() or A.Get("nav.lineStyle")
+	local e = RL and RL.Style and RL.Style() or N.Ajuste("nav.lineStyle")
 	if e == "dots" then return nil end
 	return "line"
 end
 
 local function grosor()
 	local S = A.RouteStrokes
-	local w = tonumber(A.Get("nav.lineWidth")) or S.LINE_WIDTH
+	local w = tonumber(N.Ajuste("nav.lineWidth")) or S.LINE_WIDTH
 	local r = S.LINE_WIDTHS
 	return max(r[1], min(r[2], w))
 end
@@ -826,12 +826,12 @@ function Tr.Ficha() return ficha end
 function Tr.Trazos(c) local d = duenos[c] return d and d.trazos, MARGEN end
 function Tr.Aro() return aro end
 
-A.On("NAV_ROUTE_GEOMETRY", cambio)
+N.Escuchar("NAV_ROUTE_GEOMETRY", cambio)
 local MIRAR = {
 	["nav.routeLines"] = true, ["nav.lineStyle"] = true, ["nav.lineWidth"] = true, ["nav.dotColor"] = true,
 	["nav"] = true, [""] = true, ["mundo.vueloEnMapa"] = true, ["ui.reduceMotion"] = true,
 }
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if MIRAR[path] then
 		if path == "nav.dotColor" or path == "nav" or path == "" then recolorear() end
 		cambio()

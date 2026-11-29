@@ -534,7 +534,7 @@ local function linea(spell, dato)
 			f.Nombre:Hide()
 			f.Nombre.alfaTexto = nil
 			M.TextoMostrado(id, DUR_LINEA)
-			A.After(DUR_LINEA, function()
+			N.Despues(DUR_LINEA, function()
 				if p:IsShown() and p.alfaClave == id then p:Hide() if f and f:IsShown() then R.Actualizar() end end
 			end)
 			return

@@ -37,7 +37,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -322,7 +321,7 @@ local function engancharCompra()
 end
 Rp.Enganchar = engancharCompra
 
-A.RegisterEvent("MERCHANT_SHOW", function()
+N.Evento("MERCHANT_SHOW", function()
 	-- 1.4.4: la visita lleva la hora (time()), no un contador que vuelve a 0
 	-- en cada sesión: así «última» sirve para olvidar lo menos reciente
 	-- (Precios.lua) y la 1.ª visita de hoy no se confunde con la de ayer.

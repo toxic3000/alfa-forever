@@ -66,7 +66,7 @@ N.Reemplazar("WHILE_HERE", function(p)
 		if a and type(p.texto) == "string" then K.Escribir(a.Texto, p.texto) end
 		return
 	end
-	if rastreadorLoMuestra() or (A.Hidden and A.Hidden()) then return end
+	if rastreadorLoMuestra() or (N.Oculto and N.Oculto()) then return end
 	local guiar = p.Guiar
 	local o = {
 		titulo = L["Mientras estás aquí"], texto = p.texto, icono = "ic-huella", tono = "acento", duracion = 8, lya = false,

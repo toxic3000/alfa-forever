@@ -180,4 +180,4 @@ end
 
 -- Empezó a ordenar o entraste en combate: fuera.
 M.Escuchar("ORDENAR", Pv.Ocultar)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", Pv.Ocultar)
+N.Evento("PLAYER_REGEN_DISABLED", Pv.Ocultar)

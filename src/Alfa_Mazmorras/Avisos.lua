@@ -152,8 +152,8 @@ function Av.Probar()
 		if ok and id ~= nil then ids[#ids + 1] = id end
 	end
 	if #ids == 0 then return false, L["El juego no aceptó la prueba."] end
-	if A.After and type(api.CancelScriptEvent) == "function" then
-		A.After(PRUEBAS[#PRUEBAS] + 4, function()
+	if N.Despues and type(api.CancelScriptEvent) == "function" then
+		N.Despues(PRUEBAS[#PRUEBAS] + 4, function()
 			for _, id in ipairs(ids) do pcall(api.CancelScriptEvent, id) end
 		end)
 	end
@@ -170,7 +170,7 @@ for _, n in ipairs({ "combatWarningsEnabled", "encounterWarningsEnabled", "encou
 	"encounterTimelineHideForOtherRoles", "encounterTimelineIconographyEnabled" }) do
 	MIAS[n:lower()] = true
 end
-A.RegisterEvent("CVAR_UPDATE", function(_, nombre)
+N.Evento("CVAR_UPDATE", function(_, nombre)
 	nombre = D.Legible(nombre)
 	if type(nombre) == "string" and MIAS[nombre:lower()] then D.Avisar("avisos") end
 end)

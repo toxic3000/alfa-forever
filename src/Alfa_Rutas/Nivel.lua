@@ -19,11 +19,11 @@
 --   Nivel.Aviso(v, live) -> el aviso del rastreador | nil
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local A, L, N = M.A, M.L, M.N
 local Nv = {}
 M.Nivel = Nv
 
-A.RegisterDefaults(M.ID, { nivelClaro = true })
+N.Fabrica(M.ID, { nivelClaro = true })
 
 local type, ipairs, pairs, tonumber, pcall = type, ipairs, pairs, tonumber, pcall
 local sqrt, floor, min, max, format = math.sqrt, math.floor, math.min, math.max, string.format
@@ -38,7 +38,7 @@ local VIGENCIA = 20         -- segundos que vale la respuesta
 local function CX() return M.Motor("Codex") end
 local function CP() return M.Motor("Compat") end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
-local function encendido() return A.Get(M.ID .. ".nivelClaro") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".nivelClaro") ~= false end
 
 local function jugador()
 	local I = M.Indice
@@ -136,7 +136,9 @@ local function sinCodex(Cp, desde, yc, ywx, ywy)
 			xp = M.num(xp, 0)
 			if xp > 0 then
 				for _, e in ipairs(Lg.Enemigos(qid)) do
+					-- 1.4.7: un objeto del mundo (e.obj) no es enemigo ni da XP.
 					local cerca, lugar = nil, nil
+					if not e.npc then e = { spawns = {} } end
 					for i = 1, min(#e.spawns, MAX_LUGARES) do
 						local s = e.spawns[i]
 						local c, wx, wy = mundo(s)
@@ -288,8 +290,8 @@ function Nv.Aviso(v, live)
 	return d
 end
 
-A.RegisterEvent("QUEST_ACCEPTED", function() cacheEn = -1e9 end)
-A.RegisterEvent("QUEST_REMOVED", function() cacheEn = -1e9 end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() cacheEn = -1e9 end)
-A.RegisterEvent("PLAYER_LEVEL_UP", function() cacheEn = -1e9 end)
-A.On("CODEX_LOADED", function() cacheEn = -1e9 end) -- 1.3.2: ya con el Codex, lo de verdad
+N.Evento("QUEST_ACCEPTED", function() cacheEn = -1e9 end)
+N.Evento("QUEST_REMOVED", function() cacheEn = -1e9 end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() cacheEn = -1e9 end)
+N.Evento("PLAYER_LEVEL_UP", function() cacheEn = -1e9 end)
+N.Escuchar("CODEX_LOADED", function() cacheEn = -1e9 end) -- 1.3.2: ya con el Codex, lo de verdad

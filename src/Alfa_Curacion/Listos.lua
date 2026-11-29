@@ -20,7 +20,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -292,6 +291,8 @@ local function armar()
 	end)
 	placa.Dar.alfaTrasClic = function() N.Una("curacion.listosPintar", 0.6, function() Li.Pintar() end, { fueraDeCombate = true }) end
 	placa:Hide()
+	-- 1.4.7 (O32): al irse la placa (cerrar, combate, su tiempo) deja de oír las auras.
+	placa:HookScript("OnHide", function() Li.EscucharAuras(false) end)
 	return placa
 end
 
@@ -348,6 +349,7 @@ function Li.Mostrar(motivo)
 	armar()
 	placa.motivo = motivo or "manual"
 	placa:Show()
+	Li.EscucharAuras(true)
 	Li.Pintar()
 	N.Una("curacion.listosCerrar", motivo == "listo" and 40 or 60, function() Li.Ocultar() end)
 	return true
@@ -361,22 +363,31 @@ end
 function Li.Placa() return placa end
 function Li.Visible() return placa and placa:IsShown() or false end
 
-A.RegisterEvent("READY_CHECK", function()
+N.Evento("READY_CHECK", function()
 	if N.Get(ID, "listos") == false then return end
 	Li.Mostrar("listo")
 end)
-A.RegisterEvent("READY_CHECK_FINISHED", function()
+N.Evento("READY_CHECK_FINISHED", function()
 	if placa and placa:IsShown() and placa.motivo == "listo" then
 		N.Una("curacion.listosCerrar", 8, function() Li.Ocultar() end)
 	end
 end)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if placa and placa:IsShown() then placa:Hide() end end)
-A.RegisterEvent("UNIT_AURA", function()
-	if placa and placa:IsShown() then N.Una("curacion.listosPintar", 0.4, function() Li.Pintar() end, { fueraDeCombate = true }) end
-end)
-A.RegisterEvent("BAG_UPDATE_DELAYED", function()
-	if placa and placa:IsShown() then N.Una("curacion.listosPintar", 0.4, function() Li.Pintar() end, { fueraDeCombate = true }) end
-end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if placa and placa:IsShown() then placa:Hide() end end)
+-- 1.4.7 (O32): UNIT_AURA llega en ráfagas (de todo el grupo y de cada
+-- enemigo): solo se escucha con la placa a la vista, y con N.UnaSiNo la
+-- ráfaga ya no reinicia el plazo sin fin (con N.Una no se pintaba nunca).
+local function repintarPronto()
+	if placa and placa:IsShown() then N.UnaSiNo("curacion.listosPintar", 0.4, function() Li.Pintar() end, { fueraDeCombate = true }) end
+end
+Li.RepintarPronto = repintarPronto
+function Li.EscucharAuras(si)
+	si = si and true or false
+	if Li.oyeAuras == si then return si end
+	Li.oyeAuras = si
+	if si then N.Evento("UNIT_AURA", repintarPronto) else N.QuitarEvento("UNIT_AURA", repintarPronto) end
+	return si
+end
+N.Evento("BAG_UPDATE_DELAYED", repintarPronto)
 
 ---------------------------------------------------------------------------
 -- 1.4.3 (44): «Te falta dar tu apoyo». Antes de pelear (al entrar a una
@@ -424,6 +435,6 @@ local function recordarPronto(seg)
 	if N.Get(ID, "recordarApoyo") == false then return end
 	N.Una("curacion.apoyo", seg or 5, function() N.FueraDeCombate("curacion.apoyo", Li.Recordar) end)
 end
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() recordarPronto(8) end)
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function() recordarPronto(6) end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() recordarPronto(6) end)
+N.Evento("PLAYER_ENTERING_WORLD", function() recordarPronto(8) end)
+N.Evento("GROUP_ROSTER_UPDATE", function() recordarPronto(6) end)
+N.Evento("PLAYER_REGEN_ENABLED", function() recordarPronto(6) end)

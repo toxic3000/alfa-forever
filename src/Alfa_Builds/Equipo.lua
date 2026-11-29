@@ -199,7 +199,7 @@ local function paso()
 	if not t then return end
 	if InCombatLockdown() then
 		-- En combate se espera: se sigue al salir.
-		N.FueraDeCombate(function() A.After(0.2, paso) end)
+		N.FueraDeCombate(function() N.Despues(0.2, paso) end)
 		return
 	end
 	-- Un objeto raro de la base no deja la búsqueda trabada en "Buscando…"
@@ -250,7 +250,7 @@ trozo = function(t)
 	if t.i >= #t.ids then
 		terminar()
 	else
-		A.After(0, paso)
+		N.Despues(0, paso)
 	end
 end
 
@@ -274,7 +274,7 @@ function E.Buscar(b, alListo, alAvance)
 	if #ids == 0 then return false, "codex" end
 	trabajo = { build = b, ids = ids, i = 0, mejores = {}, w = w, alListo = alListo, alAvance = alAvance,
 		nivel = tonumber(N.Leer(UnitLevel("player"))) or 1, dual = E.PuedeDosArmas(), dosManos = E.LlevasDosManos() }
-	A.After(0, paso)
+	N.Despues(0, paso)
 	return true
 end
 
@@ -307,7 +307,7 @@ function E.Guiar(id)
 	if not guia and Lk.Show then Lk.Show(nil, "item", id) end
 end
 
-A.On("GEAR_UPDATED", function(que)
+N.Escuchar("GEAR_UPDATED", function(que)
 	if que == "level" or que == "equipment" then
 		for k, r in pairs(cache) do
 			if que == "level" then cache[k] = nil else r.viejo = true end

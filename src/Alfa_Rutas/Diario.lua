@@ -14,11 +14,11 @@
 --   Diario.Revisar()                        el aviso, si toca (lo llama QUEST_ACCEPTED)
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 local Di = {}
 M.Diario = Di
 
-A.RegisterDefaults(M.ID, { diarioLleno = true })
+N.Fabrica(M.ID, { diarioLleno = true })
 
 local type, ipairs, tonumber, pcall = type, ipairs, tonumber, pcall
 local format, concat, min = string.format, table.concat, math.min
@@ -26,7 +26,7 @@ local format, concat, min = string.format, table.concat, math.min
 local CERCA = 2 -- avisa desde tope - 2
 local MAX_SUGERIDAS = 6
 
-local function encendido() return A.Get(M.ID .. ".diarioLleno") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".diarioLleno") ~= false end
 local function CP() return M.Motor("Compat") end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
@@ -154,12 +154,12 @@ function Di.Revisar()
 	return true
 end
 
-A.RegisterEvent("QUEST_ACCEPTED", function()
+N.Evento("QUEST_ACCEPTED", function()
 	if not encendido() then return end
-	A.After(1, function()
+	N.Despues(1, function()
 		if N.FueraDeCombate then N.FueraDeCombate("rutas.diarioLleno", Di.Revisar) else Di.Revisar() end
 	end)
 end)
-A.RegisterEvent("QUEST_REMOVED", function()
-	if ventana and ventana:IsShown() then A.After(0.5, function() if ventana:IsShown() then Di.Abrir() end end) end
+N.Evento("QUEST_REMOVED", function()
+	if ventana and ventana:IsShown() then N.Despues(0.5, function() if ventana:IsShown() then Di.Abrir() end end) end
 end)

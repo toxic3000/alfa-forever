@@ -21,7 +21,7 @@
 --   Cu.Avisar(nombre)   Cu.Marco()
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Cu = {}
 M.Cuidar = Cu
 
@@ -148,10 +148,10 @@ local function terminar()
 end
 Cu.Empezar, Cu.Terminar = empezar, terminar
 
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() K.Llamar(empezar) end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() K.Llamar(terminar) end)
+N.Evento("PLAYER_REGEN_DISABLED", function() K.Llamar(empezar) end)
+N.Evento("PLAYER_REGEN_ENABLED", function() K.Llamar(terminar) end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.cuidar", icono = "ic-manada",
 		pregunta = L["¿Cómo sé si un enemigo va por el curandero?"],
 		respuesta = L["Si tanqueas en grupo, Alfa te avisa en el centro de la pantalla cuando un enemigo suelto ataca a quien cura, para que lo jales de vuelta."] })

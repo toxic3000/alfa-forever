@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 local secreto = M.Secreto
@@ -325,7 +324,7 @@ end
 -- Un cambio de color: solo se repinta (no se rehace nada). Elegir un modo
 -- deja el ajuste viejo («Color de clase») de acuerdo con él.
 M.CLAVES_COLOR = { [ID .. ".colorModo"] = true, [ID .. ".colorIntensidad"] = true, [ID .. ".colorUnico"] = true, [ID .. ".colorClase"] = true }
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" or not M.CLAVES_COLOR[path] then return end
 	if path == ID .. ".colorModo" then
 		local m = opt("colorModo")

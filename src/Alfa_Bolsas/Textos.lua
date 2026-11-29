@@ -689,4 +689,8 @@ M.EN = {
 	["%s: %d"] = "%s: %d",
 	-- 1.4.1
 	["Vendiste lo que te sobraba: %s."] = "You sold what you didn't need: %s.",
+	-- 1.4.7 (U63)
+	["Un momento: Alfa guarda la foto de tu banco en cuanto el juego la da."] = "One moment: Alfa saves the snapshot of your bank as soon as the game gives it.",
+	["Al salir de aquí, «Llévame al banco» te lleva al banquero más cercano."] = "Once you're out of here, \"Take me to the bank\" leads you to the nearest banker.",
+	["Leyendo tu banco…"] = "Reading your bank…",
 }

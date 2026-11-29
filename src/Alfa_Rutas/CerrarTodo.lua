@@ -36,7 +36,7 @@ local Cr, I = M.Cerrar, M.Indice
 local Ct = {}
 M.CerrarTodo = Ct
 
-A.RegisterDefaults(M.ID, { cerrarResumen = true, cerrarSigue = true, cerrarMapa = true })
+N.Fabrica(M.ID, { cerrarResumen = true, cerrarSigue = true, cerrarMapa = true })
 
 local type, ipairs, pairs, tonumber, tostring, pcall = type, ipairs, pairs, tonumber, tostring, pcall
 local format, concat, floor, max, min = string.format, table.concat, math.floor, math.max, math.min
@@ -46,7 +46,7 @@ local FILA = 44
 local ANCHO, ALTO = 460, 560
 local CAPA = "rutas.cerrarRuta"
 
-local function on(clave) return A.Get(M.ID .. "." .. clave) ~= false end
+local function on(clave) return N.Ajuste(M.ID .. "." .. clave) ~= false end
 local function pj() return M.Personaje() end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function E() return M.Motor("Engine") end
@@ -201,8 +201,8 @@ local function armarVentana()
 		Ct.Rehacer()
 	end })
 	-- 1.4.0 (30): al final, a la ciudad: entrenar y vender (Ciudad.lua).
-	v.Ciudad = K.Interruptor(c, { get = function() return A.Get(M.ID .. ".cerrarCiudad") == true end,
-		set = function(x) A.Set(M.ID .. ".cerrarCiudad", x and true or false) end })
+	v.Ciudad = K.Interruptor(c, { get = function() return N.Ajuste(M.ID .. ".cerrarCiudad") == true end,
+		set = function(x) N.PonerAjuste(M.ID .. ".cerrarCiudad", x and true or false) end })
 	v.CiudadTexto = K.Texto(c, "cuerpo", "texto")
 	v.CiudadTexto:SetWordWrap(true)
 	v.CiudadTexto:SetJustifyH("LEFT")
@@ -307,7 +307,7 @@ function Ct.PintarYa()
 	end
 	-- 1.4.0 (30): «Al final, a la ciudad: entrenar y vender».
 	if fase == "resumen" and M.Ciudad then
-		v.Ciudad:SetValor(A.Get(M.ID .. ".cerrarCiudad") == true)
+		v.Ciudad:SetValor(N.Ajuste(M.ID .. ".cerrarCiudad") == true)
 		v.Ciudad:ClearAllPoints()
 		v.Ciudad:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
 		v.Ciudad:Show()
@@ -485,7 +485,7 @@ local function armar()
 		poner({ midiendo = true, avance = 0.04, linea = L["Midiendo caminos…"] })
 	end
 	-- Un cuadro después: que la ventana se vea antes de cargar la base (pesa).
-	A.After(0.05, function()
+	N.Despues(0.05, function()
 		if gen ~= st.gen or st.cancelado then return end
 		if enCombate() then return Ct.Esperar() end
 		local ok, motivo = I.CodexListo()
@@ -711,7 +711,7 @@ local function trasEntrega(qid)
 		{ icono = "ic-exito", clave = "rutas.cerrarSigue", duracion = 6 })
 end
 
-A.RegisterEvent("QUEST_TURNED_IN", function(_, qid, xp)
+N.Evento("QUEST_TURNED_IN", function(_, qid, xp)
 	local c = cuenta()
 	qid = tonumber(qid)
 	if not (c and qid and c.dentro[qid]) or c.hechas[qid] then return end
@@ -719,15 +719,15 @@ A.RegisterEvent("QUEST_TURNED_IN", function(_, qid, xp)
 	c.n = c.n + 1
 	c.xp = c.xp + (tonumber(xp) or 0)
 	-- Un momento: que el motor pase al paso que sigue.
-	A.After(1.5, function() trasEntrega(qid) end)
+	N.Despues(1.5, function() trasEntrega(qid) end)
 end)
 
 -- Abandonar la última también termina la cuenta (sin festejo si no cerraste ninguna).
-A.RegisterEvent("QUEST_REMOVED", function(_, qid)
+N.Evento("QUEST_REMOVED", function(_, qid)
 	local c = cuenta()
 	qid = tonumber(qid)
 	if not (c and qid and c.dentro[qid]) then return end
-	A.After(1.5, function()
+	N.Despues(1.5, function()
 		local c2 = cuenta()
 		if not c2 or quedan(c2) > 0 then return end
 		if c2.n > 0 then festejar(c2) else pj().cerrarCuenta = nil Ct.PintarMapa() end
@@ -848,24 +848,24 @@ local pronto = false
 local function repintarPronto()
 	if pronto then return end
 	pronto = true
-	A.After(0.5, function()
+	N.Despues(0.5, function()
 		pronto = false
 		Ct.PintarMapa()
 	end)
 end
-for _, msg in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED", "TABS_CHANGED" }) do A.On(msg, repintarPronto) end
+for _, msg in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED", "TABS_CHANGED" }) do N.Escuchar(msg, repintarPronto) end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local Mu = rawget(_G, "AlfaMundo")
 	if type(Mu) == "table" and type(Mu.RegistrarCapa) == "function" then
 		pcall(Mu.RegistrarCapa, { id = CAPA, grupo = L["Viajes"], nombre = L["Tu ruta de «Cerrar mis misiones»"],
 			ayuda = L["Las paradas que faltan, numeradas, con el camino en puntitos."], color = "acento", activa = on("cerrarMapa"),
 			esencial = true, zoom = 1, -- la ruta cruza zonas: se ve desde el continente
-			alCambiar = function(activa) A.Set(M.ID .. ".cerrarMapa", activa and true or false) firma = nil Ct.PintarMapa() end })
+			alCambiar = function(activa) N.PonerAjuste(M.ID .. ".cerrarMapa", activa and true or false) firma = nil Ct.PintarMapa() end })
 	end
-	A.After(3, repintarPronto)
+	N.Despues(3, repintarPronto)
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == M.ID .. ".cerrarMapa" then firma = nil Ct.PintarMapa() end
 end)

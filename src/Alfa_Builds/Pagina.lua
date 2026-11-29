@@ -596,11 +596,11 @@ local function construirTalentos()
 		texto = L["Al subir de nivel (y al entrar, si te quedan puntos), un aviso dice qué talento poner, con el botón para aplicarlo."] })
 	av:Fila({ titulo = L["Comparar equipo con mi plan de talentos"], control = interruptor("builds.escalaAuto"),
 		texto = L["Al elegir un plan de talentos, las flechas de mejora de tus bolsas valoran lo que ese plan necesita."] })
-	if A.Get("qol.levelUpSpells") ~= nil then
+	if N.Ajuste("qol.levelUpSpells") ~= nil then
 		av:Fila({ titulo = L["Avisar los hechizos nuevos para entrenar"], control = interruptor("qol.levelUpSpells"),
 			texto = L["Al subir de nivel, un aviso dice qué aprender, cuánto cuesta y con qué entrenador, con el botón Llévame."] })
 	end
-	if A.Get("qol.oldRanks") ~= nil then
+	if N.Ajuste("qol.oldRanks") ~= nil then
 		av:Fila({ titulo = L["Avisar rangos viejos en tus barras"], control = interruptor("qol.oldRanks"),
 			texto = L["Cuando aprendes un rango nuevo, un aviso ofrece cambiarlo en tus barras."] })
 	end
@@ -1191,7 +1191,7 @@ local pedido = false
 function P.Rehacer()
 	if pedido then return end
 	pedido = true
-	A.After(0, function()
+	N.Despues(0, function()
 		pedido = false
 		if view then N.RehacerPagina(view) end
 	end)

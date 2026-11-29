@@ -11,11 +11,19 @@
 -- vez, con cuántas veces salió, la versión de Alfa y cuándo fue la última.
 -- Solo los últimos 30. Nunca llevan el nombre del personaje ni el reino.
 --
---   N.Errores() -> { { msg, n, v, cuando, t, addon }, ... }  el más nuevo al final
+--   N.Errores() -> { { msg, n, v, cuando, t, addon, pila }, ... }  el más nuevo al final
 --   N.ErroresTexto() -> texto para copiar ("" si no hay)
 --   N.BorrarErrores()
 --   N.AnotarError(msg, pila) -> true si era de Alfa (lo usa el manejador; y las pruebas)
 --   N.ManejadorErrores        el manejador que se pone delante del del juego
+--   N.PasarError(err, pila)   (1.4.7, R2) un error atrapado con su pila (N.Correr)
+--   N.PonerManejador()        (1.4.7, R4) vuelve a ponerse delante si otro se puso
+--   N.PilaCorta(pila) -> "Alfa_X/a.lua:12 < Alfa_Y/b.lua:30" (hasta 3 líneas de Alfa)
+--   N.VerErrores(como)        (1.4.7, R1) la ventana de /alfa errores
+--                             (como = "copiar": con el texto ya seleccionado)
+--
+-- /alfa errores: la lista para copiar, borrarla (/alfa errores borrar) y las
+-- tareas de Alfa que se apagaron por fallar, con «Volver a encender» (Reloj.lua).
 
 local ADDON, N = ...
 
@@ -23,6 +31,7 @@ local type, tostring, pairs, ipairs, pcall, format = type, tostring, pairs, ipai
 
 local MAX = 30
 local MAX_LINEA = 300
+local MAX_PILA = 3
 local sesion = {}   -- lo que llegó antes de que el juego cargara lo guardado
 local cargado = false
 
@@ -71,6 +80,26 @@ local function limpiar(msg)
 	return cortar(s, MAX_LINEA)
 end
 
+-- 1.4.7 (R2): de la pila, las primeras líneas que son de Alfa (archivo:línea),
+-- sin repetir y sin este archivo. Sirven para saber por dónde pasó el error
+-- cuando el mensaje solo nombra la función del juego que falló.
+function N.PilaCorta(pila)
+	if type(pila) ~= "string" or pila == "" then return nil end
+	if issecretvalue and issecretvalue(pila) then return nil end
+	local out, visto = {}, {}
+	for ruta, n in pila:gmatch("AddOns[/\\](Alfa[%w_]*[/\\][^:\"%]\n]+)[\"%]]*:(%d+)") do
+		local carpeta = ruta:match("^(Alfa[%w_]*)")
+		local l = ruta:gsub("\\", "/") .. ":" .. n
+		if not visto[l] and not l:find("^Alfa_Nucleo/Errores%.lua") and carpeta and esNuestra(carpeta) then
+			visto[l] = true
+			out[#out + 1] = l
+			if #out >= MAX_PILA then break end
+		end
+	end
+	if #out == 0 then return nil end
+	return table.concat(out, " < ")
+end
+
 function N.AnotarError(msg, pila)
 	if issecretvalue and (issecretvalue(msg) or issecretvalue(pila)) then return false end
 	if type(msg) ~= "string" then
@@ -80,6 +109,7 @@ function N.AnotarError(msg, pila)
 	local carpeta = carpetaAlfa(msg) or carpetaAlfa(pila)
 	if not carpeta then return false end
 	local linea = limpiar(msg)
+	local corta = N.PilaCorta(pila)
 	local v = tostring(N.version or "dev")
 	local l = lista()
 	local t = time and time() or 0
@@ -89,11 +119,12 @@ function N.AnotarError(msg, pila)
 		if type(e) == "table" and e.msg == linea and e.v == v then
 			table.remove(l, i)
 			e.n, e.t, e.cuando = (tonumber(e.n) or 1) + 1, t, cuando
+			if corta and not e.pila then e.pila = corta end
 			l[#l + 1] = e
 			return true
 		end
 	end
-	l[#l + 1] = { msg = linea, n = 1, v = v, t = t, cuando = cuando, addon = carpeta }
+	l[#l + 1] = { msg = linea, n = 1, v = v, t = t, cuando = cuando, addon = carpeta, pila = corta }
 	while #l > MAX do table.remove(l, 1) end
 	return true
 end
@@ -112,6 +143,7 @@ function N.ErroresTexto()
 	for _, e in ipairs(l) do
 		if type(e) == "table" then
 			out[#out + 1] = format("%dx [%s] %s  %s", tonumber(e.n) or 1, tostring(e.v or "?"), tostring(e.cuando or ""), tostring(e.msg or ""))
+			if type(e.pila) == "string" and e.pila ~= "" then out[#out + 1] = "    < " .. e.pila end
 		end
 	end
 	return table.concat(out, "\n")
@@ -120,32 +152,68 @@ end
 ---------------------------------------------------------------------------
 -- El manejador: delante del que haya, nunca en su lugar
 ---------------------------------------------------------------------------
-local previo
+local previo        -- el que estaba cuando Alfa se puso delante (al que se pasa)
+local original      -- 1.4.7 (R4): el primero que hubo (el del juego)
 local dentro = false
+local pasando = 0
+local pilaPendiente -- 1.4.7 (R2): la pila que trae N.PasarError
+local ultimoDirecto -- (lo anotado sin el manejador, para no contarlo dos veces)
 
 local function manejador(msg, ...)
+	-- 1.4.7 (R4): otro manejador que se puso encima de Alfa y nos llama de
+	-- vuelta: el error ya se anotó; sigue al del juego y ahí termina.
+	if pasando > 0 then
+		if original and original ~= previo then return original(msg, ...) end
+		return
+	end
 	if not dentro then
 		dentro = true
-		local okP, pila = pcall(debugstack, 2, 20, 0)
-		pcall(N.AnotarError, msg, okP and pila or nil)
+		local pila = pilaPendiente
+		pilaPendiente = nil
+		if not pila or pila == "" then
+			local okP, p = pcall(debugstack, 2, 20, 0)
+			pila = okP and p or nil
+		end
+		pcall(N.AnotarError, msg, pila)
 		dentro = false
 	end
-	if previo then return previo(msg, ...) end
+	if previo then
+		pasando = pasando + 1
+		local ok, r = pcall(previo, msg, ...)
+		pasando = pasando - 1
+		if ok then return r end
+	end
 end
 N.ManejadorErrores = manejador
 
 local function ponerManejador()
-N.PonerManejador = ponerManejador
-	if not (geterrorhandler and seterrorhandler) then return end
+	if not (geterrorhandler and seterrorhandler) then return false end
 	local ok, actual = pcall(geterrorhandler)
-	if not ok or actual == manejador then return end
+	if not ok or actual == manejador or type(actual) ~= "function" then return false end
 	previo = actual
-	pcall(seterrorhandler, manejador)
+	if not original then original = actual end
+	return pcall(seterrorhandler, manejador) and true or false
 end
+N.PonerManejador = ponerManejador
 ponerManejador()
 
 -- Para las pruebas: el manejador que estaba antes (al que se pasa el error).
 function N.ManejadorPrevio() return previo end
+
+-- 1.4.7 (R2): un error que Alfa atrapó (N.Correr) va al manejador del juego
+-- con la pila de donde pasó, no la de donde se avisa.
+function N.PasarError(err, pila)
+	local ok, h = pcall(geterrorhandler)
+	if ok and h == manejador then
+		pilaPendiente = pila
+		pcall(h, err)
+		pilaPendiente = nil
+		return
+	end
+	-- Otro manejador (BugGrabber no deja ponerse delante): Alfa lo anota aquí.
+	if pcall(N.AnotarError, err, pila) then ultimoDirecto = limpiar(tostring(err or "")) end
+	if ok and type(h) == "function" then pcall(h, err) end
+end
 
 local function alCargar()
 	if cargado then return end
@@ -168,21 +236,189 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
+local escuchaBG = false
 ev:SetScript("OnEvent", function(self, evento, nombre)
+	-- 1.4.7 (R4): otro addon puede cambiar el manejador al cargar o al entrar
+	-- (sin pasarle el error a nadie): Alfa se vuelve a poner delante.
+	ponerManejador()
 	if evento == "ADDON_LOADED" then
 		if nombre == ADDON then alCargar() end
 		return
 	end
 	alCargar()
-	self:UnregisterEvent("ADDON_LOADED")
 	-- BugGrabber no deja cambiar el manejador: se escucha su aviso. Si el
 	-- nuestro sigue puesto, ya lo vimos (y no se cuenta dos veces).
 	local BG = rawget(_G, "BugGrabber")
-	if type(BG) == "table" and type(BG.RegisterCallback) == "function" then
+	if not escuchaBG and type(BG) == "table" and type(BG.RegisterCallback) == "function" then
+		escuchaBG = true
 		pcall(BG.RegisterCallback, N, "BugGrabber_BugGrabbed", function(_, e)
 			local ok, actual = pcall(geterrorhandler)
 			if ok and actual == manejador then return end
-			if type(e) == "table" then pcall(N.AnotarError, e.message, e.stack) end
+			if type(e) ~= "table" then return end
+			if ultimoDirecto and type(e.message) == "string" and limpiar(e.message) == ultimoDirecto then
+				ultimoDirecto = nil
+				return
+			end
+			pcall(N.AnotarError, e.message, e.stack)
 		end)
 	end
 end)
+
+---------------------------------------------------------------------------
+-- 1.4.7 (R1): /alfa errores. La lista para copiar, borrarla y las tareas que
+-- el reloj de Alfa apagó por fallar (con «Volver a encender»).
+---------------------------------------------------------------------------
+local v, ui = nil, {}
+
+local function textoDeApagadas()
+	local K = N.Kit
+	local L = K.L
+	local t = N.TareasApagadas and N.TareasApagadas() or {}
+	if #t == 0 then return nil, 0 end
+	return N.Plural(#t, L["%d tarea de Alfa se apagó por fallar varias veces seguidas. Puedes volver a encenderla."],
+		L["%d tareas de Alfa se apagaron por fallar varias veces seguidas. Puedes volver a encenderlas."]), #t
+end
+
+local function cuadroCopiar(padre)
+	local K = N.Kit
+	local ESP = K.ESP
+	local c = CreateFrame("Frame", nil, padre)
+	c:EnableMouse(true)
+	c.caja = K.Caja(c, { fondo = "hundido", borde = "linea", corte = K.CORTE.control })
+	local e = CreateFrame("EditBox", nil, c)
+	c.Campo = e
+	e:SetAutoFocus(false)
+	e:SetMultiLine(true)
+	K.Pintar(e, function(x)
+		K.FuenteSegura(x, K.Cara("medium"), K.Tamano("nota"), "")
+		x:SetTextColor(K.Color("texto"))
+	end)
+	e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	e:SetScript("OnTextChanged", function(self, usuario)
+		if usuario and self:GetText() ~= (c.texto or "") then
+			self:SetText(c.texto or "")
+			self:HighlightText()
+		end
+	end)
+	e:SetScript("OnMouseUp", function(self) self:HighlightText() end)
+	e:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+	if K.AlCopiar then K.AlCopiar(e, c) end
+	c:SetScript("OnMouseDown", function() e:SetFocus() end)
+	function c:Set(t)
+		self.texto = t or ""
+		e:SetText(self.texto)
+		e:SetCursorPosition(0)
+	end
+	function c:Seleccionar() e:SetFocus() e:HighlightText() end
+	function c:Acomodar(ancho)
+		self:SetWidth(ancho)
+		local lineas = 1
+		for _ in tostring(self.texto or ""):gmatch("\n") do lineas = lineas + 1 end
+		-- (una línea larga se parte en dos o tres al ancho de la caja)
+		local largas = 0
+		for l in (tostring(self.texto or "") .. "\n"):gmatch("([^\n]*)\n") do
+			largas = largas + math.floor(#l / math.max(40, math.floor(ancho / 6)))
+		end
+		local alto = (lineas + largas) * (K.Tamano("nota") + 4) + 2 * ESP.m
+		e:ClearAllPoints()
+		e:SetPoint("TOPLEFT", self, "TOPLEFT", ESP.m, -ESP.m)
+		e:SetWidth(math.max(60, ancho - 2 * ESP.m))
+		e:SetHeight(alto - 2 * ESP.m)
+		self:SetHeight(alto)
+		return alto
+	end
+	return c
+end
+
+local function nuevoParrafo(padre, rol, color)
+	local K = N.Kit
+	local f = CreateFrame("Frame", nil, padre)
+	f.Texto = K.Texto(f, rol or "nota", color or "textoSuave")
+	f.Texto:SetPoint("TOPLEFT")
+	function f:Acomodar(ancho) local h = K.Parrafo(self.Texto, ancho) self:SetHeight(h) return h end
+	return f
+end
+
+local function llenar()
+	if not v then return end
+	local K = N.Kit
+	local L = K.L
+	local l = lista()
+	local texto = N.ErroresTexto()
+	local apagadas, nApagadas = textoDeApagadas()
+	ui.copiar:Set(texto)
+	K.Mostrar(ui.copiar, texto ~= "")
+	K.Escribir(ui.resumen.Texto, texto ~= "" and (N.Plural(#l, L["%d error atrapado"], L["%d errores atrapados"]) .. "  \194\183  "
+		.. L["Toca «Copiar», luego Ctrl+C, y pégalo en tu reporte. No lleva tu nombre ni tu reino."]) or "")
+	K.Mostrar(ui.resumen, texto ~= "")
+	K.Escribir(ui.apagadas.Texto, apagadas or "")
+	K.Mostrar(ui.apagadas, nApagadas > 0)
+	K.Mostrar(ui.encender, nApagadas > 0)
+	if ui.vacio.Set then
+		ui.vacio:Set({ lobo = "dormido", titulo = L["Todo en orden"], texto = L["Alfa no ha atrapado ningún error."] })
+	end
+	K.Mostrar(ui.vacio, texto == "" and nApagadas == 0)
+	if ui.botonCopiar then ui.botonCopiar:SetActivo(texto ~= "") end
+	if ui.botonBorrar then ui.botonBorrar:SetActivo(texto ~= "") end
+	if v.alAcomodar then v.alAcomodar() end
+end
+
+local function acomodar()
+	if not (v and v:IsShown() and ui.pila) then return end
+	local h = ui.pila:Acomodar(v:AnchoCuerpo())
+	ui.pila:ClearAllPoints()
+	ui.pila:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", v.margen, -v.margen)
+	v:SetAltoContenido(h + 2 * v.margen)
+end
+
+local function armar()
+	local K = N.Kit
+	local L = K.L
+	v = K.Ventana({ nombre = "AlfaErrores", titulo = L["Errores atrapados"], icono = "ic-lista", ancho = 640, alto = 480, desplazar = true,
+		alAbrir = function() llenar() end })
+	v:SetTitulo(L["Errores atrapados"], L["Lo que falló en Alfa, para mandárselo a Toxic"], "ic-lista")
+	v.alAcomodar = acomodar
+	local p = K.Pila(v.Cuerpo, { espacio = K.ESP.base })
+	ui.pila = p
+	ui.resumen = p:Agregar(nuevoParrafo(p, "nota", "textoSuave"))
+	ui.copiar = p:Agregar(cuadroCopiar(p), { espacio = K.ESP.s })
+	ui.apagadas = p:Agregar(nuevoParrafo(p, "cuerpo", "texto"), { espacio = K.ESP.l })
+	ui.encender = p:Agregar(K.Boton(p, L["Volver a encender"], function()
+		if N.ReencenderTarea then N.ReencenderTarea() end
+		K.Aviso({ titulo = L["Las volví a encender"], icono = "ic-exito", lya = false })
+		llenar()
+	end, { tipo = "secundario" }), { espacio = K.ESP.s })
+	ui.encender.alfaAnchoPropio = true
+	ui.vacio = p:Agregar(K.Vacio(p, {}), { espacio = K.ESP.l })
+	ui.botonCopiar = K.Boton(v, L["Copiar"], function() ui.copiar:Seleccionar() end, { tipo = "primario" })
+	ui.botonBorrar = K.Boton(v, L["Borrar la lista"], function()
+		N.BorrarErrores()
+		K.Aviso({ titulo = L["Lista de errores borrada"], icono = "ic-cerrar", lya = false })
+		llenar()
+	end, { tipo = "secundario" })
+	v:SetPie({ ui.botonBorrar, ui.botonCopiar }, { K.Boton(v, L["Cerrar"], function() v:Cerrar() end, { tipo = "fantasma" }) })
+end
+
+function N.VerErrores(como)
+	if not N.Kit then return nil end
+	if not v then armar() end
+	v:Abrir()
+	llenar()
+	if como == "copiar" and ui.copiar:IsShown() then ui.copiar:Seleccionar() end
+	return v
+end
+function N.VentanaErrores() return v end
+
+if N.Comando then
+	N.Comando("errores", function(resto)
+		local q = type(resto) == "string" and resto:lower():match("^%s*(%S*)") or ""
+		if q == "borrar" or q == "clear" then
+			N.BorrarErrores()
+			local K = N.Kit
+			if K and K.Aviso then K.Aviso({ titulo = K.L["Lista de errores borrada"], icono = "ic-cerrar", lya = false }) end
+			if v and v:IsShown() then llenar() end
+			return
+		end
+		N.VerErrores((q == "copiar" or q == "copy") and "copiar" or nil)
+	end, (N.Kit and N.Kit.L or N.Textos(N.EN))["tus errores de Alfa: verlos y copiarlos para tu reporte (/alfa errores borrar los quita)"])
+end

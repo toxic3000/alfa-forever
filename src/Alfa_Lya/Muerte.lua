@@ -202,12 +202,12 @@ local function intentar(mio, vez)
 end
 
 -- Al liberar el espíritu el juego te devuelve "vivo" como espíritu.
-A.RegisterEvent("PLAYER_ALIVE", function()
+N.Evento("PLAYER_ALIVE", function()
 	if not esEspiritu() then dicho = false return end
 	turno = turno + 1
 	local mio = turno
 	-- Que el motor alcance a decidir (revisa cada segundo).
-	A.After(2, function() intentar(mio, 1) end)
+	N.Despues(2, function() intentar(mio, 1) end)
 end)
-A.RegisterEvent("PLAYER_DEAD", function() dicho = false end)
-A.RegisterEvent("PLAYER_UNGHOST", function() dicho = false turno = turno + 1 Mu.QuitarFlecha() end)
+N.Evento("PLAYER_DEAD", function() dicho = false end)
+N.Evento("PLAYER_UNGHOST", function() dicho = false turno = turno + 1 Mu.QuitarFlecha() end)

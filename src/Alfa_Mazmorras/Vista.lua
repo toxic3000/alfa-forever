@@ -642,7 +642,7 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 				-- (sin "x.Attune and ...": el and se queda solo con el primer valor y perdía el porqué)
 				local gid, porque
 				if x.Attune then gid, porque = llamar(x.Attune, key, a.id) end
-				if gid then if N.EmpezarRuta then N.EmpezarRuta() else A.Set("ui.shown", true) end
+				if gid then if N.EmpezarRuta then N.EmpezarRuta() else N.PonerAjuste("ui.shown", true) end
 				elseif K.Aviso then K.Aviso({ titulo = L["No pude armar esa guía"], texto = porque == "tabs" and ((AlfaRuta and AlfaRuta.TextoLleno and AlfaRuta.TextoLleno()) or L["Tienes seis guías abiertas: cierra una y vuelve a intentarlo."]) or nil, icono = "ic-alerta", tono = "aviso",
 					accion = porque == "tabs" and AlfaRuta and AlfaRuta.AccionLleno and AlfaRuta.AccionLleno() or nil }) end -- 1.3.7
 			end } or nil,
@@ -1203,7 +1203,7 @@ local function llenarSinDatos(v, razon)
 	elseif razon == "off" then
 		v:Set({ lobo = "dormido", titulo = L["El diario de mazmorras está apagado"],
 			texto = L["Préndelo para ver jefes, botín, misiones y consejos de cada mazmorra."],
-			accion = { texto = L["Prenderlo"], icono = "ic-seguir", alClic = function() A.Set("dungeons.enabled", true) V.RefrescarPronto() end } })
+			accion = { texto = L["Prenderlo"], icono = "ic-seguir", alClic = function() N.PonerAjuste("dungeons.enabled", true) V.RefrescarPronto() end } })
 	else
 		v:Set({ lobo = "vacio", titulo = L["Faltan los datos de las mazmorras"],
 			texto = L["No se encontró la carpeta Alfa_Codex. Reinstala Alfa completo."] })
@@ -1276,7 +1276,7 @@ function V.RefrescarPronto(seg)
 		pronto = false
 		V.Refrescar()
 	end
-	if A.After then A.After(seg or 0.1, ya) else ya() end
+	if N.Despues then N.Despues(seg or 0.1, ya) else ya() end
 end
 
 local function abrir()
@@ -1392,7 +1392,7 @@ end
 V.Buscar = buscarMazmorra
 
 -- /alfa mazmorras [nombre | progreso | ajustes]
-A.RegisterCommand("mazmorras", function(rest)
+N.Comando("mazmorras", function(rest)
 	rest = type(rest) == "string" and rest:gsub("^%s+", ""):gsub("%s+$", "") or ""
 	local p = plano(rest)
 	if p == "ajustes" then return abrirAjustes() end
@@ -1444,23 +1444,23 @@ D.AlCambiar(function(que)
 	V.RefrescarPronto()
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) == "string" and (path == "" or path == ID or path:sub(1, #ID + 1) == ID .. "." or path == "dungeons.enabled") then
 		V.RefrescarPronto()
 	end
 end)
-A.On("GEAR_UPDATED", function() if estado.vista ~= "inicio" then V.RefrescarPronto(0.3) end end)
-A.RegisterEvent("GET_ITEM_INFO_RECEIVED", function()
+N.Escuchar("GEAR_UPDATED", function() if estado.vista ~= "inicio" then V.RefrescarPronto(0.3) end end)
+N.Evento("GET_ITEM_INFO_RECEIVED", function()
 	if estado.vista ~= "inicio" and (estado.pestana == "botin" or estado.pestana == "jefes" or estado.vista == "progreso") then V.RefrescarPronto(0.5) end
 end)
 for _, ev in ipairs({ "PLAYER_LEVEL_UP", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do
-	A.RegisterEvent(ev, function() V.RefrescarPronto(0.3) end)
+	N.Evento(ev, function() V.RefrescarPronto(0.3) end)
 end
 -- 1.3.7: con cada botín llega QUEST_LOG_UPDATE; solo se repinta si cambió
 -- tu registro (Plan.lua, P.Revisar) o si la pestaña Misiones está a la vista.
-A.RegisterEvent("QUEST_LOG_UPDATE", function()
+N.Evento("QUEST_LOG_UPDATE", function()
 	if not V.Visible() then return end
 	if estado.vista == "mazmorra" and estado.pestana == "misiones" then V.RefrescarPronto(1) return end
 	if P.Revisar() then V.RefrescarPronto(1) end
 end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() V.RefrescarPronto(1) end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() V.RefrescarPronto(1) end)

@@ -14,11 +14,11 @@
 --   Cadena.Abrir(qid)
 
 local ADDON, M = ...
-local A, L, K = M.A, M.L, M.K
+local A, L, K, N = M.A, M.L, M.K, M.N
 local Ca = {}
 M.Cadena = Ca
 
-A.RegisterDefaults(M.ID, { cadenaCompleta = true })
+N.Fabrica(M.ID, { cadenaCompleta = true })
 
 local type, ipairs, tonumber = type, ipairs, tonumber
 local format, concat = string.format, table.concat
@@ -180,7 +180,7 @@ local function armar()
 end
 
 function Ca.Abrir(qid)
-	if A.Get(M.ID .. ".cadenaCompleta") == false then return false end
+	if N.Ajuste(M.ID .. ".cadenaCompleta") == false then return false end
 	if enCombate() then
 		M.Aviso(L["La cadena completa"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
 		return false
@@ -230,7 +230,7 @@ end
 --   Ca.Faltan(d) -> faltan, total, hechas     (d de Ca.De; la que llevas cuenta como que falta)
 --   Ca.LineaFaltan(qid) -> texto | nil
 ---------------------------------------------------------------------------
-A.RegisterDefaults(M.ID, { cadenaFalta = true })
+N.Fabrica(M.ID, { cadenaFalta = true })
 local N = M.N
 
 local MIN_AVISO = 3 -- misiones en la cadena para avisar al entregar
@@ -257,7 +257,7 @@ local function premioCorto(d)
 end
 
 function Ca.LineaFaltan(qid, d)
-	if A.Get(M.ID .. ".cadenaCompleta") == false or enCombate() or not codexListo() then return nil end
+	if N.Ajuste(M.ID .. ".cadenaCompleta") == false or enCombate() or not codexListo() then return nil end
 	d = d or Ca.De(qid)
 	if not (d and #d.lista > 1) then return nil end
 	local faltan = Ca.Faltan(d)
@@ -270,7 +270,7 @@ end
 
 -- Al entregar una de la cadena: cuántas siguen y el premio del final.
 function Ca.AlEntregar(qid)
-	if A.Get(M.ID .. ".cadenaFalta") == false then return false end
+	if N.Ajuste(M.ID .. ".cadenaFalta") == false then return false end
 	if enCombate() or not codexListo() then return false end
 	local d = Ca.De(qid)
 	if not (d and #d.lista >= MIN_AVISO) then return false end
@@ -287,8 +287,8 @@ function Ca.AlEntregar(qid)
 	return true
 end
 
-A.RegisterEvent("QUEST_TURNED_IN", function(_, qid)
+N.Evento("QUEST_TURNED_IN", function(_, qid)
 	qid = N.LeerNumero(qid)
 	if not qid then return end
-	if A.After then A.After(0.5, function() Ca.AlEntregar(qid) end) else Ca.AlEntregar(qid) end
+	if N.Despues then N.Despues(0.5, function() Ca.AlEntregar(qid) end) else Ca.AlEntregar(qid) end
 end)

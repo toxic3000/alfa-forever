@@ -18,7 +18,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -146,18 +145,18 @@ local pendiente = false
 local function pronto()
 	if pendiente then return end
 	pendiente = true
-	A.After(2, function()
+	N.Despues(2, function()
 		pendiente = false
 		local ok, e = pcall(Fe.Revisar)
 		if not ok and geterrorhandler then geterrorhandler()(e) end
 	end)
 end
 
-if A.OnLogin then A.OnLogin(function() A.After(12, pronto) end) end
-A.RegisterEvent("LOOT_CLOSED", pronto)
-A.RegisterEvent("PLAYER_LEVEL_UP", N.TrasNivel and N.TrasNivel("lya.festejo60", function(_, n) Fe.Nivel(n) end)
+if N.AlConectar then N.AlConectar(function() N.Despues(12, pronto) end) end
+N.Evento("LOOT_CLOSED", pronto)
+N.Evento("PLAYER_LEVEL_UP", N.TrasNivel and N.TrasNivel("lya.festejo60", function(_, n) Fe.Nivel(n) end)
 	or function(_, n) Fe.Nivel(n) end)
-if A.On then A.On("GUIDE_COMPLETED", function(id)
+if N.Escuchar then N.Escuchar("GUIDE_COMPLETED", function(id)
 	pcall(Fe.Guia, id)
 	if M.Temporada and M.Temporada.Sumar then pcall(M.Temporada.Sumar, "guias", 1) end -- 1.4.0 (11)
 end) end

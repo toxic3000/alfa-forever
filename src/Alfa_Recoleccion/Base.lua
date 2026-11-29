@@ -1,4 +1,11 @@
--- Alfa - Recolección: base de nodos de WoW Forever.
+-- Alfa - Recolección: base de nodos de RESPALDO (1.4.7, se va a más tardar en la 1.5.0).
+--
+-- La base principal es BaseAlfa.lua: propia de Alfa, armada por tools/nodos.py
+-- desde VMaNGOS y CMaNGOS (licencias libres, con crédito). Esta solo completa lo
+-- que la propia no tiene cerca (sobre todo lo que Forever agregó) mientras la
+-- propia no cubra el 95 % (docs/notas-1.4.7/nodos.md). Según su encabezado
+-- (abajo), GatherLite la armó desde un sitio web: por eso Alfa la deja (regla 3
+-- de docs/LEGAL.md) y no se le agrega nada.
 --
 -- Copiada sin cambios en los datos de GatherLite (plugins/database/data/forever.lua),
 -- Copyright (c) 2019 Wuild, licencia MIT: ver LICENSE-GatherLite.txt en esta carpeta.

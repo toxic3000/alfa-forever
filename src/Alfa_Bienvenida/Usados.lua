@@ -82,7 +82,7 @@ end
 
 -- Cómo está ahora: «Sí», «Automático», «80 %».
 local function valorTexto(c)
-	local v = A.Get(c.clave or c.key)
+	local v = N.Ajuste(c.clave or c.key)
 	if c.kind == "toggle" then return v and L["Sí"] or L["No"] end
 	if c.kind == "dropdown" then
 		for _, ch in ipairs(c.choices or {}) do
@@ -114,8 +114,8 @@ function Us.Grupo(padre)
 			control = function(fila)
 				return K.Interruptor(fila, {
 					-- Solo con una clave de verdad (texto): sin ella, ni se lee ni se guarda.
-					get = function() local k = rawget(fila, "alfaClave") return type(k) == "string" and A.Get(k) and true or false end,
-					set = function(v) local k = rawget(fila, "alfaClave") if type(k) == "string" then A.Set(k, v and true or false) end end })
+					get = function() local k = rawget(fila, "alfaClave") return type(k) == "string" and N.Ajuste(k) and true or false end,
+					set = function(v) local k = rawget(fila, "alfaClave") if type(k) == "string" then N.PonerAjuste(k, v and true or false) end end })
 			end })
 		filasIr[i] = g:Fila({ titulo = "", texto = "",
 			control = function(fila)
@@ -150,7 +150,7 @@ function Us.Grupo(padre)
 end
 
 -- Lo que cambias tú (un clic en una ventana de Alfa).
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" or path == "" then return end
 	if not (N.PidioJugador and N.PidioJugador()) then return end
 	Us.Anotar(path)

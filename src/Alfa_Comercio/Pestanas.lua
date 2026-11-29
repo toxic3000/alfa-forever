@@ -186,12 +186,12 @@ function M.Recolocar()
 end
 
 local function luego() if N.Una then N.Una("comercio.escala", 0.3, M.Recolocar) else M.Recolocar() end end
-if N.A and N.A.RegisterEvent then
-	N.A.RegisterEvent("UI_SCALE_CHANGED", luego)
-	N.A.RegisterEvent("DISPLAY_SIZE_CHANGED", luego)
+if N.Evento then
+	N.Evento("UI_SCALE_CHANGED", luego)
+	N.Evento("DISPLAY_SIZE_CHANGED", luego)
 	-- Ya colocadas, un vistazo al abrir (la placa del buzón sale tras pedir las cartas).
 	for _, ev in ipairs({ "AUCTION_HOUSE_SHOW", "MAIL_SHOW" }) do
-		N.A.RegisterEvent(ev, function() if N.Una then N.Una("comercio.vigilarEscala", 1.5, M.VigilarEscala) end end)
+		N.Evento(ev, function() if N.Una then N.Una("comercio.vigilarEscala", 1.5, M.VigilarEscala) end end)
 	end
 end
 

@@ -1328,10 +1328,10 @@ local function comando(resto)
 	end
 	N.Abrir(M.ID)
 end
-A.RegisterCommand(M.ID, comando, L["¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo)"])
+N.Comando(M.ID, comando, L["¿Vender, subastar o transformar? (escanear, precio <objeto>, oficios, gangas, alt, grises, receta, tramo)"])
 
 -- 1.2.9: Lya sabe contar lo nuevo de Comercio (Pregúntale a Lya).
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	for _, p in ipairs({
@@ -1349,13 +1349,13 @@ A.OnLogin(function()
 	end
 end)
 
-A.On("ALFA_COMERCIO", rehacerLuego)
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("ALFA_COMERCIO", rehacerLuego)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" or path == "" or path:sub(1, #M.ID + 1) == M.ID .. "." then
 		M.Cambio()
 	end
 end)
-A.RegisterEvent("BAG_UPDATE_DELAYED", rehacerLuego)
-A.RegisterEvent("GET_ITEM_INFO_RECEIVED", rehacerLuego)
-A.RegisterEvent("AUCTION_HOUSE_SHOW", rehacerLuego)
-A.RegisterEvent("AUCTION_HOUSE_CLOSED", rehacerLuego)
+N.Evento("BAG_UPDATE_DELAYED", rehacerLuego)
+N.Evento("GET_ITEM_INFO_RECEIVED", rehacerLuego)
+N.Evento("AUCTION_HOUSE_SHOW", rehacerLuego)
+N.Evento("AUCTION_HOUSE_CLOSED", rehacerLuego)

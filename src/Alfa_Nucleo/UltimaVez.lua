@@ -32,7 +32,7 @@ local MIN_FUERA = 600        -- s fuera del juego para que valga contarlo
 local CARTA_DIAS = 3         -- días: una carta que vence antes, se cuenta
 local VIEJO = 30 * 86400     -- más de un mes fuera: ya no se cuenta nada
 
-if A and A.RegisterDefaults then A.RegisterDefaults("nucleo", { ultimaVez = true }) end
+if N.Fabrica then N.Fabrica("nucleo", { ultimaVez = true }) end
 
 local function reloj() return (GetServerTime and GetServerTime()) or (time and time()) or 0 end
 local function datos() return N.DatosPersonaje("ultimaVez") end
@@ -139,7 +139,7 @@ function U.Resumen(d)
 end
 
 function U.AlEntrar()
-	if A and A.Get and A.Get("nucleo.ultimaVez") == false then return false end
+	if N.Ajuste and N.Ajuste("nucleo.ultimaVez") == false then return false end
 	local d = datos()
 	if not tonumber(d.t) or reloj() - d.t < MIN_FUERA then return false end
 	local titulo, txt, accion = U.Resumen(d)
@@ -148,14 +148,14 @@ function U.AlEntrar()
 	return true
 end
 
-if A and A.RegisterEvent then
+if N.Evento then
 	local entro = false
-	A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
+	N.Evento("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
 		if entro then return end
 		entro = true
 		if esLogin == true and esRecarga ~= true then pcall(U.AlEntrar) end
 	end)
-	A.RegisterEvent("PLAYER_LOGOUT", function() pcall(U.Guardar) end)
-	A.RegisterEvent("PLAYER_LEAVING_WORLD", function() pcall(U.Guardar) end)
-	A.RegisterEvent("MAIL_INBOX_UPDATE", function() pcall(leerBuzon) end)
+	N.Evento("PLAYER_LOGOUT", function() pcall(U.Guardar) end)
+	N.Evento("PLAYER_LEAVING_WORLD", function() pcall(U.Guardar) end)
+	N.Evento("MAIL_INBOX_UPDATE", function() pcall(leerBuzon) end)
 end

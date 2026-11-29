@@ -294,7 +294,7 @@ local function abrirCamino(camino)
 	end
 	if camino == "mazmorras" and hay("mazmorras") then N.Abrir("mazmorras") return end
 	if hay("rutas") then N.Abrir("rutas") return end
-	A.Fire("SHOW_PICKER")
+	N.Emitir("SHOW_PICKER")
 end
 
 local function caminos()
@@ -396,7 +396,7 @@ local function cifrasPortada()
 	else
 		lista[#lista + 1] = { clave = "guia", icono = "ic-huella", titulo = L["Tu guía"], valor = RAYA,
 			ayuda = L["Elige una guía y Alfa te lleva paso a paso."], pie = L["Clic: elegir tu guía"],
-			alClic = function() A.Fire("SHOW_PICKER") end }
+			alClic = function() N.Emitir("SHOW_PICKER") end }
 	end
 	local lobos = P.Manada and P.Manada()
 	if lobos then
@@ -652,14 +652,14 @@ local function empezar()
 	if N.EmpezarRuta then
 		N.EmpezarRuta()
 	else
-		A.Fire("SHOW_FRAME")
+		N.Emitir("SHOW_FRAME")
 		cerrarVentana()
 	end
 end
 
 -- Seguir: tu guía y la flecha a la vista; la ventana de Alfa se cierra para que se vean.
 local function seguirRuta()
-	if A.Get("nav.arrow") == false then A.Set("nav.arrow", true) end
+	if N.Ajuste("nav.arrow") == false then N.PonerAjuste("nav.arrow", true) end
 	empezar()
 end
 P.SeguirRuta = seguirRuta
@@ -667,7 +667,7 @@ P.SeguirRuta = seguirRuta
 -- Ver pasos: la lista de pasos de tu guía.
 local function verPasos()
 	empezar()
-	A.After(0.1, function()
+	N.Despues(0.1, function()
 		local SL = A.UI and A.UI.StepList
 		if type(SL) ~= "table" or type(SL.Toggle) ~= "function" then return end
 		if type(SL.On) == "function" and SL.On() then return end
@@ -875,7 +875,7 @@ local function tarjetaPaso()
 	if info.fin and info.id == "mis-rutas/desbloquear" then
 		return { fin = true, lobo = "aullando", tono = "acento", sobre = L["Fin del camino"], titulo = L["¡Ya la desbloqueaste!"],
 			texto = L["Hiciste lo que pedía antes. Búscala con su «!» y tómala, o elige qué sigue."],
-			accion = { texto = L["Elegir qué sigue"], icono = "ic-ruta", alClic = function() A.Fire("SHOW_PICKER") end } }
+			accion = { texto = L["Elegir qué sigue"], icono = "ic-ruta", alClic = function() N.Emitir("SHOW_PICKER") end } }
 	end
 	-- 1.2.6: lo mismo que el rastreador cuando la guía llegó a su final con
 	-- pasos sin hacer (antes Hoy decía «Seguir» como si nada).
@@ -902,7 +902,7 @@ local function tarjetaPaso()
 			accion = otra or { texto = L["Ver lo que quedó"], icono = "ic-seguir", alClic = seguirRuta },
 			secundaria = (c and c.recuperar and recuperar) and { texto = L["Recuperar lo omitido"], alClic = function() recuperar(c) end }
 				or (otra and { texto = L["Ver lo que quedó"], alClic = seguirRuta })
-				or { texto = L["¿Qué sigue?"], alClic = function() A.Fire("SHOW_PICKER") end } }
+				or { texto = L["¿Qué sigue?"], alClic = function() N.Emitir("SHOW_PICKER") end } }
 	end
 	if info.fin then
 		local otra = accionCierre("ic-ruta")
@@ -918,8 +918,8 @@ local function tarjetaPaso()
 			end
 		end
 		return { fin = true, lobo = "aullando", tono = "acento", sobre = L["Fin del camino"], titulo = L["¡Terminaste tu guía!"], texto = texto,
-			accion = otra or { texto = L["Elegir qué sigue"], icono = "ic-ruta", alClic = function() A.Fire("SHOW_PICKER") end },
-			secundaria = otra and { texto = L["Elegir otra"], alClic = function() A.Fire("SHOW_PICKER") end } or nil }
+			accion = otra or { texto = L["Elegir qué sigue"], icono = "ic-ruta", alClic = function() N.Emitir("SHOW_PICKER") end },
+			secundaria = otra and { texto = L["Elegir otra"], alClic = function() N.Emitir("SHOW_PICKER") end } or nil }
 	end
 	if not info.num then
 		-- «Cerrar mis misiones» abierta pero sin paso (lo que tenía quedó
@@ -930,7 +930,7 @@ local function tarjetaPaso()
 			return { icono = "ic-ruta", tono = "acento", sobre = L["Tu siguiente paso"], titulo = info.guia ~= "" and info.guia or L["Tu guía"],
 				texto = L["Tu plan se quedó sin paso. Seguir lo vuelve a armar con las misiones que tienes ahora."],
 				accion = { texto = L["Seguir"], icono = "ic-seguir", alClic = function()
-					if A.Get("nav.arrow") == false then A.Set("nav.arrow", true) end
+					if N.Ajuste("nav.arrow") == false then N.PonerAjuste("nav.arrow", true) end
 					K.Llamar(liberar)
 				end } }
 		end
@@ -944,11 +944,11 @@ local function tarjetaPaso()
 				texto = c2.recuperar.title and format(L["Omitiste «%s» y lo que sigue depende de eso. Recupéralo y la guía sigue."], c2.recuperar.title)
 					or L["Omitiste pasos y lo que queda depende de ellos. Recupéralos y la guía sigue."],
 				accion = { texto = L["Recuperar lo omitido"], icono = "ic-huella", alClic = function() recuperar(c2) end },
-				secundaria = { texto = L["Elegir otra guía"], alClic = function() A.Fire("SHOW_PICKER") end } }
+				secundaria = { texto = L["Elegir otra guía"], alClic = function() N.Emitir("SHOW_PICKER") end } }
 		end
 		return { lobo = "atento", tono = "acento", sobre = L["Tu siguiente paso"], titulo = info.guia ~= "" and info.guia or L["Tu guía"],
 			texto = L["Esta guía no tiene un paso para ti ahora: puede que hayas omitido lo que queda o que aún no te toque. Elige otra guía o vuelve a esta más adelante."],
-			accion = { texto = L["Elegir otra guía"], icono = "ic-guia", alClic = function() A.Fire("SHOW_PICKER") end } }
+			accion = { texto = L["Elegir otra guía"], icono = "ic-guia", alClic = function() N.Emitir("SHOW_PICKER") end } }
 	end
 	local lineas = {}
 	for i, m in ipairs(info.metas or {}) do lineas[i] = m.texto end
@@ -1317,7 +1317,7 @@ end
 -- Los de la fila que sirven a este personaje: { tipo, nombre, icono }.
 local function rapidos()
 	local Ce = cercaApi()
-	if not Ce or A.Get("rutas.cercaHoy") == false then return {} end
+	if not Ce or N.Ajuste("rutas.cercaHoy") == false then return {} end
 	local ok, tipos = pcall(Ce.Tipos)
 	local hay = {}
 	for _, t in ipairs(ok and type(tipos) == "table" and tipos or {}) do
@@ -1876,7 +1876,7 @@ end
 
 local function encendido(clave) return function() return N.Get("inicio", clave) and true or false end end
 
-local function existe(clave) return A.GetDefault and A.GetDefault(clave) ~= nil end
+local function existe(clave) return N.AjusteDeFabrica and N.AjusteDeFabrica(clave) ~= nil end
 
 local function gruposAvisos(padre)
 	local g = {}
@@ -2296,8 +2296,8 @@ abrirCamino = function()
 		VC.vacio = p:Agregar(K.Vacio(p, { lobo = "dormido", titulo = L["Todavía no hay guías para tu camino"],
 			texto = L["No encontramos las guías de tu facción. Puede que la instalación de Alfa haya quedado incompleta: «Revisar Alfa» te dice qué falta y cómo arreglarlo."],
 			accion = { texto = L["Revisar Alfa"], icono = "ic-buscar", alClic = function()
-				if rawget(_G, "AlfaBienvenida") and type(A.RunCommand) == "function" then
-					A.RunCommand("diagnostico")
+				if rawget(_G, "AlfaBienvenida") and type(N.CorrerComando) == "function" then
+					N.CorrerComando("diagnostico")
 				else
 					N.Abrir("bienvenida")
 				end
@@ -2346,7 +2346,7 @@ local function ordenar(guia, plan, hora)
 	local cual = hora and "hora" or (guia and "guia" or (plan and "plan" or "nada"))
 	-- 1.3.9 (75): en una mazmorra (con el orden por lugar prendido) sube lo de ahí.
 	local Ac = M.Acomodo
-	if Ac and A.Get("inicio.contexto") ~= false and Ac.Contexto() == "mazmorra" and not hora then cual = "mazmorra" end
+	if Ac and N.Ajuste("inicio.contexto") ~= false and Ac.Contexto() == "mazmorra" and not hora then cual = "mazmorra" end
 	for _, k in ipairs(ORDEN[cual]) do
 		if E[k] then orden[#orden + 1] = E[k] ya[E[k]] = true end
 	end
@@ -2531,7 +2531,7 @@ local pendiente = false
 local function relayoutPronto()
 	if pendiente or not (P.view and P.view:IsVisible()) then return end
 	pendiente = true
-	A.After(0.3, function()
+	N.Despues(0.3, function()
 		pendiente = false
 		relayout()
 	end)
@@ -2595,18 +2595,18 @@ function P.AlOcultar()
 	end
 end
 
-A.On("ALFA_MODULO", function(spec)
+N.Escuchar("ALFA_MODULO", function(spec)
 	if type(spec) == "table" and type(spec.id) == "string" and spec.id ~= "inicio" then relayoutPronto() end
 end)
 for _, msg in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED", "GUIDE_COMPLETED", "TABS_CHANGED", "INICIO_DIARIO", "ALFA_REEMPLAZO", "ALFA_CURACION_ASISTENTE", "ALFA_PLAN", "INICIO_HORA",
 	"ALFA_ALENTRAR" }) do
-	A.On(msg, relayoutPronto)
+	N.Escuchar(msg, relayoutPronto)
 end
 -- Otra rama (o nivel) cambia el rol y las tarjetas de la clase.
-A.On("GEAR_UPDATED", function(what)
+N.Escuchar("GEAR_UPDATED", function(what)
 	if what == "spec" or what == "level" then relayoutPronto() end
 end)
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
 	if path == "inicio.verDiario" or path == "inicio.verAjustes" or path == "curacion.activo" or path == "manada.compartir"
 		or path == "inicio.orden" or path == "inicio.ocultas" or path == "inicio.contexto"
@@ -2618,21 +2618,21 @@ A.On("SETTING_CHANGED", function(path)
 		for _, g in ipairs(P.ajustes.grupos) do g:Refrescar() end
 	end
 end)
-A.RegisterEvent("PLAYER_TALENT_UPDATE", relayoutPronto)
-A.RegisterEvent("TRAIT_CONFIG_UPDATED", relayoutPronto)
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("inicio.pagina", relayoutPronto)) -- 1.3.7: tras la animación del juego
-A.RegisterEvent("QUEST_ACCEPTED", relayoutPronto)
+N.Evento("PLAYER_TALENT_UPDATE", relayoutPronto)
+N.Evento("TRAIT_CONFIG_UPDATED", relayoutPronto)
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("inicio.pagina", relayoutPronto)) -- 1.3.7: tras la animación del juego
+N.Evento("QUEST_ACCEPTED", relayoutPronto)
 -- 1.3.9 (75, 37): Hoy cambia de orden al llegar a la ciudad o entrar a una
 -- mazmorra, y al ocultar una sugerencia.
-A.RegisterEvent("PLAYER_UPDATE_RESTING", relayoutPronto)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", relayoutPronto)
-A.On("ALFA_DESCARTE", relayoutPronto)
+N.Evento("PLAYER_UPDATE_RESTING", relayoutPronto)
+N.Evento("ZONE_CHANGED_NEW_AREA", relayoutPronto)
+N.Escuchar("ALFA_DESCARTE", relayoutPronto)
 -- 1.4.0 (67): prender o cambiar la temática de tu bando pone o quita el saludo.
-A.On("ALFA_BANDO", relayoutPronto)
+N.Escuchar("ALFA_BANDO", relayoutPronto)
 -- 1.4.0: la pantalla cambió de tamaño o de escala (Kit/Tokens.lua, K.PantallaCambio):
 -- Hoy se acomoda otra vez con sus textos medidos de nuevo.
-A.On("ALFA_PANTALLA", relayoutPronto)
-A.RegisterEvent("QUEST_REMOVED", relayoutPronto)
+N.Escuchar("ALFA_PANTALLA", relayoutPronto)
+N.Evento("QUEST_REMOVED", relayoutPronto)
 
 ---------------------------------------------------------------------------
 -- El módulo
@@ -2677,9 +2677,9 @@ AlfaInicio.ParaTi = function() return M.ParaTi and M.ParaTi.Tarjetas() or {} end
 AlfaInicio.OroPorHora = function() return P.OroPorHora() end
 AlfaInicio.Repintar = function() if P.Relayout then P.Relayout() end end
 
-A.RegisterCommand("camino", function() P.AbrirCamino() end, L["tu camino al 60"], true)
+N.Comando("camino", function() P.AbrirCamino() end, L["tu camino al 60"], true)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	for _, q in ipairs({

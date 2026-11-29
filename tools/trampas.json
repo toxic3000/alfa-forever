@@ -1,0 +1,11 @@
+{
+ "_leeme": "Trampas que ya estaban (tools/trampas.py --aceptar): se arreglan con calma; una nueva hace fallar tools/prueba.py.",
+ "src/Alfa_Builds/Equipo.lua|tonumber": 2,
+ "src/Alfa_Comercio/Subasta.lua|pairs": 1,
+ "src/Alfa_Manada/Censo.lua|tonumber": 4,
+ "src/Alfa_Mundo/MisionesColor.lua|tonumber": 1,
+ "src/Alfa_Pesca/Pescador.lua|tonumber": 1,
+ "src/Alfa_Rutas/Cerrar.lua|tonumber": 1,
+ "src/Alfa_Rutas/Diario.lua|tonumber": 1,
+ "src/Alfa_Rutas/Rastreador.lua|tonumber": 2
+}

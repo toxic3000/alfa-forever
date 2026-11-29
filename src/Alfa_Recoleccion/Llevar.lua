@@ -74,18 +74,27 @@ function Ll.Puntos(clave)
 	if t then return t end
 	t = {}
 	local gr = grupo(clave)
-	for _, oid in ipairs(gr and gr.ids or {}) do
-		for mapa, xy in pairs((M.BASE or {})[oid] or {}) do
-			-- La base compacta (dist) trae cada zona como texto «x,y,x,y».
-			local n = 0
-			if type(xy) == "string" then
-				local _, comas = xy:gsub(",", ",")
-				n = xy == "" and 0 or floor((comas + 1) / 2)
-			elseif type(xy) == "table" then
-				n = floor(#xy / 2)
+	-- 1.4.7: dos bases (la propia y la de respaldo): por zona, la que más trae.
+	local porBase = {}
+	for k, b in ipairs(R.Bases()) do
+		local cuenta = {}
+		porBase[k] = cuenta
+		for _, oid in ipairs(gr and gr.ids or {}) do
+			for mapa, xy in pairs(b[1][oid] or {}) do
+				-- La base compacta (dist) trae cada zona como texto «x,y,x,y».
+				local n = 0
+				if type(xy) == "string" then
+					local _, comas = xy:gsub(",", ",")
+					n = xy == "" and 0 or floor((comas + 1) / 2)
+				elseif type(xy) == "table" then
+					n = floor(#xy / 2)
+				end
+				if Ll.ZONAS[mapa] and n > 0 then cuenta[mapa] = (cuenta[mapa] or 0) + n end
 			end
-			if Ll.ZONAS[mapa] and n > 0 then t[mapa] = (t[mapa] or 0) + n end
 		end
+	end
+	for _, cuenta in ipairs(porBase) do
+		for mapa, n in pairs(cuenta) do t[mapa] = max(t[mapa] or 0, n) end
 	end
 	cuentas[clave] = t
 	return t
@@ -144,11 +153,13 @@ function Ll.Distancia(claves, mapa, c, wx, wy)
 	for _, clave in ipairs(claves or {}) do
 		local gr = grupo(clave)
 		for _, oid in ipairs(gr and gr.ids or {}) do
-			local xy = ((M.BASE or {})[oid] or {})[mapa]
-			if type(xy) == "string" then
-				for x, y in xy:gmatch("([%d%.]+),([%d%.]+)") do medir(tonumber(x), tonumber(y)) end
-			elseif type(xy) == "table" then
-				for i = 1, #xy - 1, 2 do medir(xy[i], xy[i + 1]) end
+			local propia, respaldo = R.BaseEn(oid, mapa) -- 1.4.7: las dos bases
+			for _, xy in ipairs({ propia or false, respaldo or false }) do
+				if type(xy) == "string" then
+					for x, y in xy:gmatch("([%d%.]+),([%d%.]+)") do medir(tonumber(x), tonumber(y)) end
+				elseif type(xy) == "table" then
+					for i = 1, #xy - 1, 2 do medir(xy[i], xy[i + 1]) end
+				end
 			end
 		end
 	end

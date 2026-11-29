@@ -38,6 +38,7 @@
 -- de que el selector dibuje su lista); elegir uno abre esta seccion en el.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local UI, Theme, W = ns.UI, ns.Theme, ns.Widgets
 local L = ns.L
 local T = ns.T
@@ -249,7 +250,7 @@ end
 LK.QualityColor = qualityColor
 
 -- Item qualities and standings in the client's words (Core/Init.lua).
-local qualityName, standingName = ns.QualityName, ns.StandingName
+local qualityName, standingName = B.NombreCalidad, B.NombreReputacion
 
 -- Paint a font string in a result's colour: its quality for item kinds,
 -- else its kind's subject colour.
@@ -488,7 +489,7 @@ function LK.Guide(i)
 	local gid, reason = Lk.Guide(sel.kind, sel.id, i)
 	if gid then
 		-- The guide opens in its tab; the hub steps aside, as loading does.
-		ns.Set("ui.shown", true)
+		B.PonerAjuste("ui.shown", true)
 		-- Alfa: se cierran las demas ventanas de Alfa y queda el seguimiento (Alfa_Nucleo)
 		if AlfaNucleo and AlfaNucleo.EmpezarRuta then AlfaNucleo.EmpezarRuta() end
 		if shell then shell:Hide() end
@@ -1427,7 +1428,7 @@ local function onSearch(text)
 		setQuery(text)
 		return
 	end
-	pending = ns.NewTimer(DEBOUNCE, function()
+	pending = B.Temporizador(DEBOUNCE, function()
 		pending = nil
 		setQuery(text)
 	end)
@@ -1607,7 +1608,7 @@ function UI.ToggleLookup()
 	end
 end
 
-ns.On("SHOW_LOOKUP", function(q, k, id)
+B.Escuchar("SHOW_LOOKUP", function(q, k, id)
 	UI.ShowLookup({ query = q, kind = k, id = id })
 end)
 -- A late names pack renames the results and the selection's sources.
@@ -1615,17 +1616,17 @@ local function namesChanged()
 	stale()
 	refresh()
 end
-ns.On("CODEX_LOADED", namesChanged)
-ns.On("NAMES_LOADED", namesChanged)
+B.Escuchar("CODEX_LOADED", namesChanged)
+B.Escuchar("NAMES_LOADED", namesChanged)
 local function guidesChanged()
 	stale()
 	LK.Render()
 end
-ns.On("GUIDES_REGISTERED", guidesChanged)
-ns.On("PACKS_CHANGED", guidesChanged)
+B.Escuchar("GUIDES_REGISTERED", guidesChanged)
+B.Escuchar("PACKS_CHANGED", guidesChanged)
 -- Search ranks by the suggestion source's guides: a new source ranks anew.
 -- The "New in Forever" mark shows or goes on the pages at once.
-ns.On("SETTING_CHANGED", function(path)
+B.Escuchar("SETTING_CHANGED", function(path)
 	if path == "behavior.suggestFrom" or path == "behavior" or path == "" then guidesChanged() end
 	if path == "ui.newInForever" then LK.Render() end
 end)

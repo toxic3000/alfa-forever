@@ -178,6 +178,14 @@ def _escena(escena: str) -> tuple:
             import shutil
             shutil.rmtree(carpeta, ignore_errors=True)
         return salida, cortado
+    if escena == "prueba_147_fabrica.lua":
+        # 1.4.7: los valores de fábrica contra tools/banco/referencia/fabrica.json
+        # (tools/fabrica.py): una ruta que falta o que cambió falla.
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import fabrica
+        salida, cortado = correr(escena)
+        salida = [l for l in salida if not l.startswith(fabrica.MARCA)] + fabrica.lineas_para_prueba(salida)
+        return salida, cortado
     if escena == "prueba_137c_bugs.lua":
         # 1.3.7: cada caso entra al juego en otra situación (tools/casos137c.py).
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -236,6 +244,14 @@ def main() -> int:
             for l in rota:
                 print("ESCENA ROTA:", escena, l)
             if rota:
+                malo = True
+            # 1.4.7 (R68): toda escena termina con «PRUEBA: ...» (PRUEBA_FIN de
+            # comun.lua) y «errors: n» (run.py). Sin ellas la escena se cortó a
+            # medias (un return, una corrutina que no volvió) y lo de después
+            # nunca se probó, aunque no salga ningún error.
+            if not cortado and not rota and not (any(l.startswith("PRUEBA:") for l in salida)
+                                                 and any(l.startswith("errors:") for l in salida)):
+                print("ESCENA SIN FIN:", escena, "(no llegó a PRUEBA_FIN() o run.py no terminó)")
                 malo = True
             if any(l.startswith("ERROR") or l.startswith("FALLA EN") for l in salida):
                 malo = True
@@ -358,6 +374,32 @@ def main() -> int:
         print("TRAMPA DEL SECRETO", x)
     print(f"SECRETOS: {len(trampas)} lecturas que devolverían el secreto")
     malo = bool(trampas) or malo
+    # 1.4.7 (R69): las otras trampas que ya mordieron (tools/trampas.py):
+    # «local a, b = X and f()», tonumber(N.Leer(...)), ShowUIPanel en src/ y
+    # pairs() en un bucle que cede. Las que ya estaban (tools/trampas.json) no
+    # fallan; una nueva, sí.
+    try:
+        import trampas as trampas_lua
+        nuevas_trampas, viejas_trampas = trampas_lua.nuevas()
+        for m in nuevas_trampas:
+            print("TRAMPA", m)
+        print(f"TRAMPAS: {len(nuevas_trampas)} nuevas ({viejas_trampas} de antes, en tools/trampas.json)")
+        malo = bool(nuevas_trampas) or malo
+    except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
+        print("TRAMPAS: no se pudo revisar:", e)
+        malo = True
+    # 1.4.7 (R66): los tipos de la Red de La Jauría (tools/red.py): una letra
+    # que escuchan dos archivos se pisa; docs/RED.md al día.
+    try:
+        import red
+        repetidas, red_atrasada = red.revisar()
+        for m in repetidas:
+            print("RED REPETIDA", m)
+        print(f"RED: {len(repetidas)} letras repetidas{', docs/RED.md atrasado (python -I tools/red.py)' if red_atrasada else ''}")
+        malo = bool(repetidas) or red_atrasada or malo
+    except Exception as e:  # noqa: BLE001
+        print("RED: no se pudo revisar:", e)
+        malo = True
     # 1.4.1: el mapa del código al día y cada archivo con su cabecera (tools/mapa.py).
     import mapa
     texto_mapa, sin_cabecera = mapa.armar()
@@ -367,13 +409,25 @@ def main() -> int:
     print(f"MAPA: {len(sin_cabecera)} archivos sin cabecera{', docs/MAPA.md atrasado (python -I tools/mapa.py)' if atrasado else ''}")
     malo = bool(sin_cabecera) or atrasado or malo
     # 1.4.5 (fase 1 de docs/PLAN-SIN-POLESTAR.md): cuánto usa Alfa todavía de
-    # Polestar (tools/sin_polestar.py). Solo informa: nunca falla.
+    # Polestar (tools/sin_polestar.py).
+    # 1.4.7: trinquete. Ninguna parte puede subir frente a tools/sin_polestar.json
+    # (lo acepta `python -I tools/sin_polestar.py --aceptar`) ni pasar del tope de
+    # tools/alfa.json -> sin_polestar (si lo hay).
     try:
         import sin_polestar
         n_polestar, desglose = sin_polestar.contar()
         print(f"POLESTAR: {n_polestar} usos ({desglose}; detalle: python -I tools/sin_polestar.py)")
-    except Exception as e:  # noqa: BLE001 (informativo)
+        suben, bajan = sin_polestar.trinquete()
+        for m in suben:
+            print("POLESTAR SUBE", m)
+        for m in bajan:
+            print("POLESTAR BAJA", m)
+        if bajan and not suben:
+            print("POLESTAR: bajó; acéptalo con python -I tools/sin_polestar.py --aceptar")
+        malo = bool(suben) or malo
+    except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("POLESTAR: no se pudo contar:", e)
+        malo = True
     print(f"TIEMPO: {time.time() - inicio:.0f} s con {hilos()} a la vez")
     print("RESULTADO:", "con problemas" if malo else "todo bien")
     return 1 if malo else 0

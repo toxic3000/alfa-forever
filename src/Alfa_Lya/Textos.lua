@@ -2224,4 +2224,24 @@ M.EN["Al pasar el ratón por una misión gris de tu registro, Alfa te dice que p
 M.EN["Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon."] = "Alfa started building its own quest, NPC and item data, without depending on another addon."
 M.EN["Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar."] = "Type /alfa mapas and Alfa measures the game's maps to put each thing in its place."
 
+-- 1.4.7 (paquete C)
+M.EN["Abrir Alfa"] = "Open Alfa"
+M.EN["Con el lobo del minimapa, dándome clic derecho o con /alfa. Y aquí me preguntas lo que quieras de Alfa."] = "With the wolf on the minimap, by right-clicking me or with /alfa. And here you can ask me anything about Alfa."
+M.EN["Cuéntame mi día"] = "Tell me about my day"
+M.EN["Te llevo la cuenta de tu día de caza: misiones, niveles, oro, raros y el tiempo. Toca el botón y te lo cuento."] = "I keep track of your hunting day: quests, levels, gold, rares and time. Tap the button and I'll tell you."
+M.EN["Llamar a la manada"] = "Call the pack"
+M.EN["Toca el botón (o «Llamar a la manada» en La Jauría > Guaridas): los lobos de tu zona reciben tu lugar y te aviso quién viene."] = "Tap the button (or \"Call the pack\" in La Jauría > Dens): the wolves in your zone get your location and I'll tell you who's coming."
+M.EN["Cuéntame mi semana"] = "Tell me about my week"
+M.EN["Te llevo la cuenta de tu semana de caza y tu mejor día. Toca el botón y te lo cuento."] = "I keep track of your hunting week and your best day. Tap the button and I'll tell you."
+M.EN["Callada %s más · Quitar"] = "Quiet %s more · Lift"
+M.EN["Cada nivel es una fiesta: sale «¡Nivel N!» con lo que ganaste y lo nuevo en tu instructor."] = "Every level is a party: \"Level N!\" shows up with what you gained and what's new at your trainer."
+M.EN["Al terminar una mazmorra con tu grupo, el podio de la manada: cada lobo con su premio, en 3D."] = "When you finish a dungeon with your group, the pack's podium: every wolf with its prize, in 3D."
+M.EN["En Mazmorras, un clic en un jefe te enseña lo que suelta y al jefe en 3D."] = "In Dungeons, one click on a boss shows you what it drops and the boss in 3D."
+M.EN["Alfa ya camina sobre su propia base: entra más rápido y se tropieza menos."] = "Alfa now stands on its own base: it loads faster and stumbles less."
+M.EN["Alfa aprende las misiones, los PNJ y los lugares propios de Forever mientras juegas, y los comparte con tu hermandad."] = "Alfa learns Forever's own quests, NPCs and places as you play, and shares them with your guild."
+M.EN["Las minas, hierbas y tesoros del mapa ahora salen de los puntos propios de Alfa."] = "The mines, herbs and treasures on the map now come from Alfa's own points."
+M.EN["Lo que te dije ya no se pierde al recargar: pregúntame «¿Qué me dijiste hace rato?»."] = "What I told you is no longer lost when you reload: ask me \"What did you tell me earlier?\"."
+M.EN["En tus atajos de Alfa, «Con el ratón» te cuenta los gestos escondidos, como Mayús + arrastrar."] = "In your Alfa shortcuts, \"With the mouse\" tells you the hidden gestures, like Shift + drag."
+M.EN["Tu experiencia por hora en Hoy ya no cuenta el rato ausente, en la subasta o volando."] = "Your experience per hour in Today no longer counts time spent away, at the auction house or flying."
+
 M.L = AlfaNucleo.Textos(M.EN)

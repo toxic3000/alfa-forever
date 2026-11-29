@@ -119,3 +119,6 @@ step("La distancia del rastreador con la velocidad secreta no truena", function(
   SECRETOS_APAGAR()
   check(GetUnitSpeed == vieja, "GetUnitSpeed no volvió")
 end)
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("139_flecha")

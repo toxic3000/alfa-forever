@@ -393,8 +393,9 @@ end)
 step("8: «dev» y un solo lobo no hacen saltar «Hay una versión nueva»", function()
   local Ce = NS_OF("Alfa_Manada").Censo
   check(Ce and Ce.Nueva, "falta Censo.lua")
-  local versionReal = A.version
+  local versionReal, versionRealN = A.version, AlfaNucleo.version
   A.version = "1.3.9"
+  AlfaNucleo.version = "1.3.9" -- (1.4.7) Censo lee N.version
   N.Datos("manada").censo = {}
   N.Datos("manada").censoAvisada = nil
   local avisos = {}
@@ -427,6 +428,7 @@ step("8: «dev» y un solo lobo no hacen saltar «Hay una versión nueva»", fun
   N.Datos("manada").censo = {}
   N.Datos("manada").censoAvisada = nil
   A.version = versionReal
+  AlfaNucleo.version = versionRealN
 end)
 
 ---------------------------------------------------------------------------

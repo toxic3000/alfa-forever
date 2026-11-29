@@ -20,18 +20,18 @@
 --   Grises.Abandonar(qid, sinPreguntar) -> pregunta (o abandona con sinPreguntar)
 
 local ADDON, M = ...
-local A, L, K = M.A, M.L, M.K
+local L, K, N = M.L, M.K, M.N
 local Gr = {}
 M.Grises = Gr
 
-A.RegisterDefaults(M.ID, { grises = true })
+N.Fabrica(M.ID, { grises = true })
 
 local type, ipairs, tonumber = type, ipairs, tonumber
 local format = string.format
 
 local function CP() return M.Motor("Compat") end
 local function CX() return M.Motor("Codex") end
-local function encendido() return A.Get(M.ID .. ".grises") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".grises") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 
 -- ¿Ya se puede juzgar? El premio de cada misión sale del Codex.
@@ -75,7 +75,7 @@ function Gr.Abandonar(qid, sinPreguntar)
 		if n > 0 then
 			M.Aviso(L["Misión abandonada"], M.TituloMision(qid), { icono = "ic-exito" })
 		end
-		A.After(0.3, refrescar)
+		N.Despues(0.3, refrescar)
 		return n > 0
 	end
 	if sinPreguntar then return hacer() end
@@ -103,7 +103,7 @@ function Gr.SoltarTodas(sinPreguntar)
 		if n > 0 then
 			M.Aviso(L["Misiones grises"], format(n == 1 and L["Soltaste 1 misión gris."] or L["Soltaste %d misiones grises."], n), { icono = "ic-exito" })
 		end
-		A.After(0.3, function() if Gr.Refrescar then Gr.Refrescar() end end)
+		N.Despues(0.3, function() if Gr.Refrescar then Gr.Refrescar() end end)
 		return n > 0
 	end
 	if sinPreguntar then return hacer() end
@@ -199,7 +199,7 @@ function Gr.SinJuzgar()
 	return n
 end
 
-A.RegisterEvent("QUEST_REMOVED", function() if ventana and ventana:IsShown() then A.After(0.3, refrescar) end end)
+N.Evento("QUEST_REMOVED", function() if ventana and ventana:IsShown() then N.Despues(0.3, refrescar) end end)
 
 ---------------------------------------------------------------------------
 -- 1.4.5 (22): la marca en el registro. Pintar sobre las filas del registro
@@ -244,7 +244,7 @@ function Gr.AlCuadro(tip)
 	return true
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local tip = rawget(_G, "GameTooltip")
 	if type(tip) ~= "table" or not hooksecurefunc or listo then return end
 	listo = true

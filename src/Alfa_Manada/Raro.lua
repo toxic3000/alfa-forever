@@ -19,7 +19,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Ra = {}
@@ -112,6 +111,6 @@ end
 -- Para el banco: olvidar lo ya ofrecido.
 function Ra.Olvidar() vistos = {} end
 
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function() pcall(Ra.Revisar) end)
+N.Evento("PLAYER_TARGET_CHANGED", function() pcall(Ra.Revisar) end)
 -- El botón seguro, listo antes de hacer falta (fuera de combate).
-A.OnLogin(function() A.After(5, function() if not enCombate() then Ra.Boton() end end) end)
+N.AlConectar(function() N.Despues(5, function() if not enCombate() then Ra.Boton() end end) end)

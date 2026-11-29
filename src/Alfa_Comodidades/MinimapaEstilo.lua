@@ -193,9 +193,9 @@ M.AlCambiarAspecto(function()
 end)
 
 -- La hora (Blizzard_TimeManager) llega un poco después de entrar.
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if not activo() then return end
-	A.After(2, function() if activo() then N.FueraDeCombate(aplicar) end end)
+	N.Despues(2, function() if activo() then N.FueraDeCombate(aplicar) end end)
 end)
 
 -- Para pruebas.

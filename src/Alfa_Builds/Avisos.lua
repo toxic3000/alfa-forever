@@ -71,7 +71,7 @@ local function vigilar(a, duracion)
 	end
 	-- Si otro aviso tomó su lugar (hay tres a la vez), también se fue.
 	local t = tarjeta
-	A.After((duracion or 20) + 3, function()
+	N.Despues((duracion or 20) + 3, function()
 		if tarjeta == t and t and t.aviso and (not t.aviso.alfaVivo or t.aviso.alfaTurno ~= t.turno) then soltar() end
 	end)
 end
@@ -162,7 +162,7 @@ local function trasEntrar(fn)
 		N.Cada("builds.trasEntrar", 5, function() if not entrando() then soltarEspera() end end, { fueraDeCombate = true })
 	end
 end
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	peleaste = true
 	if espera then soltarEspera() end
 end)

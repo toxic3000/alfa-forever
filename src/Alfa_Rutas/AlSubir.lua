@@ -18,7 +18,7 @@ local A, L, N, K = M.A, M.L, M.N, M.K
 local Su = {}
 M.AlSubir = Su
 
-A.RegisterDefaults(M.ID, { nuevasNivel = true })
+N.Fabrica(M.ID, { nuevasNivel = true })
 
 local type, ipairs, tonumber, pcall = type, ipairs, tonumber, pcall
 local format = string.format
@@ -138,7 +138,7 @@ function Su.Ventana() return ventana end
 
 function Su.AlSubir(nivel)
 	nivel = tonumber(nivel) or miNivel()
-	if A.Get(M.ID .. ".nuevasNivel") == false or enGuia() then return false end
+	if N.Ajuste(M.ID .. ".nuevasNivel") == false or enGuia() then return false end
 	local Ix = I()
 	local function decir(n)
 		local texto = n and format(L["Se abren %s cerca de ti. ¿Te enseño cuáles?"], M.Plural(n, L["%d misión"], L["%d misiones"]))
@@ -160,4 +160,4 @@ end
 local function alSubir(_, nivel)
 	if N.FueraDeCombate then N.FueraDeCombate("rutas.alSubir", function() Su.AlSubir(nivel) end) else Su.AlSubir(nivel) end
 end
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("rutas.alSubir", alSubir))
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("rutas.alSubir", alSubir))

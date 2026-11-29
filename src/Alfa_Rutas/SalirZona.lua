@@ -25,7 +25,7 @@ local A, L, N = M.A, M.L, M.N
 local Sz = {}
 M.SalirZona = Sz
 
-A.RegisterDefaults(M.ID, { avisoSalir = true })
+N.Fabrica(M.ID, { avisoSalir = true })
 
 local type, ipairs, pcall, rawget = type, ipairs, pcall, rawget
 local format, concat = string.format, table.concat
@@ -36,7 +36,7 @@ local SALEN = { fly = true, taxi = true, boat = true, zeppelin = true, tram = tr
 
 local dicha = {} -- zona -> GetTime() del aviso
 
-local function encendido() return A.Get(M.ID .. ".avisoSalir") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".avisoSalir") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 local function ahora() return GetTime and GetTime() or 0 end
@@ -128,7 +128,7 @@ end
 
 function Sz.Olvidar() dicha = {} end
 
-A.RegisterEvent("TAXIMAP_OPENED", function() Sz.Revisar("vuelo") end)
+N.Evento("TAXIMAP_OPENED", function() Sz.Revisar("vuelo") end)
 
 -- Solo los lanzamientos del jugador (RegisterUnitEvent), no los de todo el mundo.
 local function alLanzar(_, _, unidad, _, spell)
@@ -145,7 +145,7 @@ end
 
 -- La flecha armó un camino que sale de la zona.
 local ultimo
-A.On("ROUTE_CHANGED", function()
+N.Escuchar("ROUTE_CHANGED", function()
 	local Nav = A.Nav
 	if not (Nav and type(Nav.GetRoute) == "function") then return end
 	local ok, legs, ci = pcall(Nav.GetRoute)

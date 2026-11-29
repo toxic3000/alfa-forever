@@ -28,7 +28,7 @@ Rz.LEJOS_ATRAS = 200
 Rz.ATRAS_SEG = 30
 Rz.OTRA_VEZ = 300
 
-A.RegisterDefaults(ID, { rezagados = true })
+N.Fabrica(ID, { rezagados = true })
 local function activo() return N.Get(ID, "rezagados") ~= false end
 
 local lejosDesde = {} -- clave -> GetTime: desde cuándo está lejos
@@ -111,4 +111,4 @@ end
 function Rz.Olvidar() wipe(lejosDesde) wipe(avisado) end
 
 -- Cada 10 s, en la vuelta de La Jauría (que ya no corre en banda ni en combate grande).
-A.OnLogin(function() M.Cada("manada.rezagados", 10, function() Rz.Revisar() end) end)
+N.AlConectar(function() M.Cada("manada.rezagados", 10, function() Rz.Revisar() end) end)

@@ -57,13 +57,12 @@
 
 local _, N = ...
 local K = N.Kit
-local A = N.A
 
 local type, pairs, ipairs, pcall, rawget, tonumber, floor, max, min, abs, sort =
 	type, pairs, ipairs, pcall, rawget, tonumber, math.floor, math.max, math.min, math.abs, table.sort
 
-if A and A.RegisterDefaults then
-	A.RegisterDefaults("acomodar", { conMayus = true, iman = true, porPersonaje = false })
+if N.Fabrica then
+	N.Fabrica("acomodar", { conMayus = true, iman = true, porPersonaje = false })
 end
 
 local REG, LISTA = {}, {}
@@ -74,7 +73,7 @@ local IMAN = 12   -- a cuántos puntos se pega a un borde, al centro o a otro
 local REJILLA = 8 -- el paso de la rejilla con imán
 
 local function opcion(ruta)
-	return A and A.Get and A.Get(ruta)
+	return N.Ajuste and N.Ajuste(ruta)
 end
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -650,26 +649,27 @@ end
 -- Eventos
 ---------------------------------------------------------------------------
 
-if A and A.RegisterEvent then
-	A.RegisterEvent("MODIFIER_STATE_CHANGED", function() prestarRaton() end)
+if N.Evento then
+	N.Evento("MODIFIER_STATE_CHANGED", function() prestarRaton() end)
 	-- La pelea: nadie se queda con el ratón prestado.
-	A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+	N.Evento("PLAYER_REGEN_DISABLED", function()
 		for _, e in ipairs(LISTA) do
 			if e.arrastrando then soltarMayus(e) end
 			devolverRaton(e)
 		end
 	end)
-	A.RegisterEvent("PLAYER_ENTERING_WORLD", function() buscarPendientes() end)
+	N.Evento("PLAYER_ENTERING_WORLD", function() buscarPendientes() end)
 	-- (un módulo que carga tarde arma sus marcos al cargar: se buscan en un momento)
-	A.RegisterEvent("ADDON_LOADED", function()
-		if N.Una then N.Una("kit.movibles.cargo", 1, buscarPendientes) else buscarPendientes() end
+	N.Evento("ADDON_LOADED", function()
+		-- 1.4.7 (O16): en la ráfaga de ADDON_LOADED al entrar, el plazo no se reinicia con cada uno.
+		if N.UnaSiNo then N.UnaSiNo("kit.movibles.cargo", 1, buscarPendientes) else buscarPendientes() end
 	end)
-	A.RegisterEvent("UI_SCALE_CHANGED", function() K.MovibleReaplicar() end)
-	A.RegisterEvent("DISPLAY_SIZE_CHANGED", function() K.MovibleReaplicar() end)
+	N.Evento("UI_SCALE_CHANGED", function() K.MovibleReaplicar() end)
+	N.Evento("DISPLAY_SIZE_CHANGED", function() K.MovibleReaplicar() end)
 end
-if A and A.On then
+if N.Escuchar then
 	-- Las piezas que guardan con su ajuste de siempre se ponen solas; las del Kit, aquí.
-	A.On("SETTING_CHANGED", function(ruta)
+	N.Escuchar("SETTING_CHANGED", function(ruta)
 		if ruta == "acomodar.porPersonaje" or ruta == "acomodar" or ruta == "" then K.MovibleReaplicar() end
 	end)
 end

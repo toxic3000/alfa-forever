@@ -11,6 +11,7 @@
 Textos.lua
 Catalogo.lua
 Base.lua
+BaseAlfa.lua
 Nodos.lua
 Deteccion.lua
 Pines.lua

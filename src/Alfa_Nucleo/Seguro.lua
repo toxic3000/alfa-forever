@@ -108,7 +108,7 @@ function N.LoNuevo(version)
 	if not porRuta then armar() end
 	local out = {}
 	for r, v in pairs(porRuta) do
-		if v == version and A.GetDefault and type(A.GetDefault(r)) == "boolean" then out[#out + 1] = r end
+		if v == version and N.AjusteDeFabrica and type(N.AjusteDeFabrica(r)) == "boolean" then out[#out + 1] = r end
 	end
 	sort(out)
 	return out
@@ -147,7 +147,7 @@ end
 N.AplanarAjustes = aplanar
 
 local function guardados()
-	local db = A.DB and A.DB()
+	local db = N.BaseAjustes and N.BaseAjustes()
 	return type(db) == "table" and type(db.settings) == "table" and db.settings or {}
 end
 
@@ -159,8 +159,8 @@ function N.Deshacer()
 	local u = ultimo
 	ultimo = nil
 	if not u then return 0 end
-	for _, c in ipairs(u.cambios) do pcall(A.Set, c[1], c[2]) end
-	if A.Fire then A.Fire("SETTING_CHANGED", "") end
+	for _, c in ipairs(u.cambios) do pcall(N.PonerAjuste, c[1], c[2]) end
+	if N.Emitir then N.Emitir("SETTING_CHANGED", "") end
 	if K.Repintar then pcall(K.Repintar) end
 	return #u.cambios
 end
@@ -214,9 +214,9 @@ local function prender()
 	local antes = {}
 	local n = 0
 	for _, r in ipairs(N.LoNuevo(v)) do
-		if A.Get(r) == true then
+		if N.Ajuste(r) == true then
 			antes[r] = true
-			A.Set(r, false)
+			N.PonerAjuste(r, false)
 			n = n + 1
 		end
 	end
@@ -231,8 +231,8 @@ local function devolver()
 	local n = 0
 	for r, valor in pairs(s.antes) do
 		-- Solo lo que sigue apagado: lo que prendiste tú después, se queda.
-		if A.GetDefault and A.GetDefault(r) ~= nil and A.Get(r) == false then
-			A.Set(r, valor)
+		if N.AjusteDeFabrica and N.AjusteDeFabrica(r) ~= nil and N.Ajuste(r) == false then
+			N.PonerAjuste(r, valor)
 			n = n + 1
 		end
 	end
@@ -280,13 +280,13 @@ local function listar()
 		local apagado = activo and s.antes and s.antes[r]
 		local cf = rawget(_G, "DEFAULT_CHAT_FRAME")
 		if cf and cf.AddMessage then
-			cf:AddMessage(format("  %s %s", A.Get(r) and "|cff8be04e+|r" or "|cff8a998b-|r", N.NombreAjuste(r) .. (apagado and (" (" .. L["apagado por el modo seguro"] .. ")") or "")))
+			cf:AddMessage(format("  %s %s", N.Ajuste(r) and "|cff8be04e+|r" or "|cff8a998b-|r", N.NombreAjuste(r) .. (apagado and (" (" .. L["apagado por el modo seguro"] .. ")") or "")))
 		end
 	end
 end
 
-if A and A.RegisterCommand then
-	A.RegisterCommand("seguro", function(resto)
+if N.Comando then
+	N.Comando("seguro", function(resto)
 		resto = type(resto) == "string" and resto:lower():match("^%s*(%S*)") or ""
 		if resto == "lista" or resto == "list" then return listar() end
 		local on
@@ -326,8 +326,8 @@ N.BASICO = {
 function N.CambiosBasico()
 	local out = {}
 	for r, v in pairs(N.BASICO) do
-		local def = A.GetDefault and A.GetDefault(r)
-		if def ~= nil and type(def) == type(v) and A.Get(r) ~= v then out[#out + 1] = { r, A.Get(r), v } end
+		local def = N.AjusteDeFabrica and N.AjusteDeFabrica(r)
+		if def ~= nil and type(def) == type(v) and N.Ajuste(r) ~= v then out[#out + 1] = { r, N.Ajuste(r), v } end
 	end
 	sort(out, function(a, b) return a[1] < b[1] end)
 	return out
@@ -342,13 +342,13 @@ function N.SoloLoBasico()
 	end
 	local _, n = N.ConDeshacer({ titulo = L["Solo lo básico"], icono = "ic-huella",
 		texto = L["Listo: la flecha, tus misiones y tus bolsas. Lo demás se calla; lo prendes cuando quieras en Ajustes."] }, function()
-		for _, c in ipairs(N.CambiosBasico()) do A.Set(c[1], c[3]) end
+		for _, c in ipairs(N.CambiosBasico()) do N.PonerAjuste(c[1], c[3]) end
 	end)
 	return n or 0
 end
 
-if A and A.RegisterCommand then
-	A.RegisterCommand("basico", function()
+if N.Comando then
+	N.Comando("basico", function()
 		N.FueraDeCombate("nucleo.basico", function()
 			local n = N.SoloLoBasico()
 			if n == 0 then N.Imprimir(L["Ya tienes solo lo básico: no había nada que callar."]) end

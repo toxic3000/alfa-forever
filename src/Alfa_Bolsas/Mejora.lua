@@ -48,7 +48,7 @@ local function vigia()
 	local Q = A.QoL
 	local W = Q and Q.Wear
 	if not (W and type(W.Offer) == "function") then return nil end
-	if A.Get("qol.wearOffer") == false then return nil end
+	if N.Ajuste("qol.wearOffer") == false then return nil end
 	return W
 end
 
@@ -212,13 +212,13 @@ local function revisarLuego()
 	end)
 end
 
-A.On("WEAR_OFFER", revisarLuego)
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() if not vigia() then revisarLuego() end end)
-A.OnLogin(function()
+N.Escuchar("WEAR_OFFER", revisarLuego)
+N.Evento("BAG_UPDATE_DELAYED", function() if not vigia() then revisarLuego() end end)
+N.AlConectar(function()
 	-- La foto de lo que ya llevabas al entrar: eso no es nuevo.
 	if not vigia() then mirarBolsas() end
 end)
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".ponteEsto" or ruta == "qol.wearOffer" then
 		cuentas = nil
 		propias = {}

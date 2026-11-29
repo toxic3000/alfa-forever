@@ -238,7 +238,7 @@ end
 -- La versión instalada de Alfa (la del .toc), o nil fuera de un paquete ("dev").
 function M.VersionAlfa()
 	local N = AlfaNucleo
-	local v = N and (N.version or (N.A and N.A.version))
+	local v = N and N.version
 	return M.PartesVersion(v) and v or nil
 end
 

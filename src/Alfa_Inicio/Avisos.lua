@@ -266,7 +266,7 @@ end
 
 function Aviso.Mostrar(spec)
 	if type(spec) ~= "table" then return end
-	if A.Hidden and A.Hidden() then
+	if N.Oculto and N.Oculto() then
 		avisarCierre(spec)
 		return
 	end
@@ -336,7 +336,7 @@ function Aviso.Ocultar(todo)
 		for _, s in ipairs(resto) do avisarCierre(s) end
 	end
 	avisarCierre(era)
-	if #cola > 0 then A.After(0.4, siguiente) end
+	if #cola > 0 then N.Despues(0.4, siguiente) end
 end
 
 -- Quita el aviso `clave` (lo cerró quien lo pidió): sin llamar a su alCerrar.
@@ -359,7 +359,7 @@ function Aviso.Probar()
 	-- Pediste verlo: sale ya, aunque haya otro aviso a la vista (1.2.2; antes
 	-- se formaba detrás y el botón Probar parecía no hacer nada). El que
 	-- estaba vuelve a la cola, primero.
-	if A.Hidden and A.Hidden() then return end
+	if N.Oculto and N.Oculto() then return end
 	if not f then construir() end
 	if f:IsShown() and actual and actual.clave ~= "prueba" then
 		table.insert(cola, 1, actual)
@@ -379,6 +379,6 @@ function Aviso.Probar()
 end
 
 -- Ocultar Alfa quita el aviso y su cola: era noticia, no algo para después.
-A.On("ALFA_HIDDEN", function(oculto)
+N.Escuchar("ALFA_HIDDEN", function(oculto)
 	if oculto == true then Aviso.Ocultar(true) end
 end)

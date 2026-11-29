@@ -23,11 +23,11 @@
 --   Grupo.Aviso(v, live) -> el aviso del rastreador | nil
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local A, L, N = M.A, M.L, M.N
 local Gr = {}
 M.Grupo = Gr
 
-A.RegisterDefaults(M.ID, { avisoElite = true, compartirMisiones = true })
+N.Fabrica(M.ID, { avisoElite = true, compartirMisiones = true })
 
 local type, ipairs, pairs, tonumber, tostring, pcall = type, ipairs, pairs, tonumber, tostring, pcall
 local format, concat = string.format, table.concat
@@ -39,7 +39,7 @@ local function CP() return M.Motor("Compat") end
 local function E() return A.Engine end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 local function leer(v) if secreto(v) then return nil end return v end
-local function on(clave) return A.Get(M.ID .. "." .. clave) ~= false end
+local function on(clave) return N.Ajuste(M.ID .. "." .. clave) ~= false end
 
 local function engine(fn, ...)
 	local e = E()
@@ -103,7 +103,7 @@ function Gr.PuedeLlamar()
 	local Ma = manada()
 	if not Ma then return false end
 	if type(Ma.Llamar) == "function" then return true end
-	return type(A.RunCommand) == "function" and type(Ma.Abrir) == "function"
+	return type(N.CorrerComando) == "function" and type(Ma.Abrir) == "function"
 end
 
 function Gr.Llamar()
@@ -113,8 +113,8 @@ function Gr.Llamar()
 		local ok, r = pcall(Ma.Llamar)
 		return ok and r ~= false
 	end
-	if type(A.RunCommand) == "function" then
-		return (pcall(A.RunCommand, "manada llamar"))
+	if type(N.CorrerComando) == "function" then
+		return (pcall(N.CorrerComando, "manada llamar"))
 	end
 	return false
 end
@@ -299,9 +299,9 @@ local function cambio()
 	Gr.Olvidar()
 	if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
 end
-A.RegisterEvent("GROUP_ROSTER_UPDATE", cambio)
-A.RegisterEvent("UNIT_QUEST_LOG_CHANGED", function(_, unit) if type(unit) == "string" and unit:find("^party") then cambio() end end)
-A.RegisterEvent("QUEST_ACCEPTED", cambio)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() pelea = true end)
+N.Evento("GROUP_ROSTER_UPDATE", cambio)
+N.Evento("UNIT_QUEST_LOG_CHANGED", function(_, unit) if type(unit) == "string" and unit:find("^party") then cambio() end end)
+N.Evento("QUEST_ACCEPTED", cambio)
+N.Evento("PLAYER_REGEN_DISABLED", function() pelea = true end)
 -- Al terminar la pelea, lo que esperó (el rastreador también repinta con este evento).
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() pelea = false cambio() end)
+N.Evento("PLAYER_REGEN_ENABLED", function() pelea = false cambio() end)

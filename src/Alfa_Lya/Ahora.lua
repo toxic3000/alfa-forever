@@ -21,7 +21,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -313,10 +312,10 @@ do
 	end
 end
 
-if A.OnLogin then
-	A.OnLogin(function()
+if N.AlConectar then
+	N.AlConectar(function()
 		-- Después del saludo de entrada (18 s) y de la llegada.
-		A.After(45, function()
+		N.Despues(45, function()
 			local ok, e = pcall(Ah.Festejo)
 			if not ok and geterrorhandler then geterrorhandler()(e) end
 		end)

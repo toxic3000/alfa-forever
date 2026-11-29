@@ -697,14 +697,14 @@ end
 function M.Pagina.Actualizar()
 	if pendiente then return end
 	pendiente = true
-	A.After(0.25, rehacer)
+	N.Despues(0.25, rehacer)
 end
 
 R.AlCambiar(function() M.Pagina.Actualizar() end)
-A.RegisterEvent("GET_ITEM_INFO_RECEIVED", function()
+N.Evento("GET_ITEM_INFO_RECEIVED", function()
 	if V.esperaObjetos then M.Pagina.Actualizar() end
 end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() M.Pagina.Actualizar() end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() M.Pagina.Actualizar() end)
 
 ---------------------------------------------------------------------------
 -- El módulo
@@ -740,7 +740,7 @@ local function crearRuta(arg)
 	if not ok then N.Imprimir(motivo) end
 end
 
-A.RegisterCommand("recoleccion", function(resto)
+N.Comando("recoleccion", function(resto)
 	local orden, arg = (resto or ""):lower():match("^%s*(%S*)%s*(%S*)")
 	if orden == "" then return N.Abrir(ID) end
 	if orden == "ruta" then
@@ -786,7 +786,7 @@ end, L["Abre Recolección. Con «ruta», crea y sigue una ruta para juntar en tu
 ---------------------------------------------------------------------------
 local FILTROS = { mineria = true, hierbas = true, pesca = true, tesoros = true, soloProfesiones = true, soloHabilidad = true, base = true }
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
 	local k = path:match("^recoleccion%.(.+)$")
 	if not k then
@@ -809,20 +809,21 @@ local function releer()
 	R.LeerHabilidades()
 	R.Refiltrar()
 end
-A.RegisterEvent("SKILL_LINES_CHANGED", function()
+N.Evento("SKILL_LINES_CHANGED", function()
 	if habilidadesPendiente then return end
 	habilidadesPendiente = true
-	A.After(0.3, releer)
+	N.Despues(0.3, releer)
 end)
 
-A.RegisterEvent("PLAYER_LOGOUT", function() R.CerrarSesion() end)
+N.Evento("PLAYER_LOGOUT", function() R.CerrarSesion() end)
 
 -- 1.3.9 (oficios): lo que las guías de oficios de Alfa (Alfa_Rutas/Oficios*.lua)
 -- leen de aquí: el catálogo, la base de nodos y el nombre de cada recurso.
 AlfaRecoleccion = type(rawget(_G, "AlfaRecoleccion")) == "table" and rawget(_G, "AlfaRecoleccion") or {}
-AlfaRecoleccion.Datos = function() return { grupos = M.GRUPOS, base = M.BASE, nombre = R.Nombre, porObjeto = M.porObjeto, puntosDe = R.PuntosDe } end
+-- 1.4.7: `base` junta la propia (BaseAlfa.lua) y la de respaldo (Base.lua), de solo lectura.
+AlfaRecoleccion.Datos = function() return { grupos = M.GRUPOS, base = R.VistaBase, nombre = R.Nombre, porObjeto = M.porObjeto, puntosDe = R.PuntosDe } end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	R.LeerHabilidades()
 	R.Refiltrar()
 	R.Sesion()
@@ -830,5 +831,5 @@ A.OnLogin(function()
 	M.Mini.Instalar()
 	if M.MapaMundo then M.MapaMundo.Instalar() end
 	-- Las habilidades pueden llegar tarde.
-	A.After(3, releer)
+	N.Despues(3, releer)
 end)

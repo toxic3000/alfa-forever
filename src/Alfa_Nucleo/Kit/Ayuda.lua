@@ -15,14 +15,13 @@
 
 local _, N = ...
 local K = N.Kit
-local A = N.A
 local L = K.L
 
 local type = type
 
-if A and A.RegisterDefaults then
+if N.Fabrica then
 	-- "ALT" | "CTRL" | "SHIFT" | "NO" (solo con el modo ayuda)
-	A.RegisterDefaults("nucleo", { ayudaTecla = "ALT" })
+	N.Fabrica("nucleo", { ayudaTecla = "ALT" })
 end
 
 local fija = false
@@ -35,7 +34,7 @@ local TECLAS = {
 }
 
 function K.TeclaAyuda()
-	local t = A and A.Get and A.Get("nucleo.ayudaTecla")
+	local t = N.Ajuste and N.Ajuste("nucleo.ayudaTecla")
 	return TECLAS[t] and t or (t == "NO" and "NO" or "ALT")
 end
 

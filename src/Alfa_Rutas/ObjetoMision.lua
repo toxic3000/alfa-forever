@@ -21,11 +21,11 @@
 --   Objeto.Pintar()
 
 local ADDON, M = ...
-local A, L, K = M.A, M.L, M.K
+local A, L, K, N = M.A, M.L, M.K, M.N
 local Ob = {}
 M.Objeto = Ob
 
-A.RegisterDefaults(M.ID, { objetoBoton = true })
+N.Fabrica(M.ID, { objetoBoton = true })
 
 local type, ipairs, tonumber, pcall = type, ipairs, tonumber, pcall
 local format = string.format
@@ -33,7 +33,7 @@ local format = string.format
 local NOMBRE = "AlfaQuestItemButton"
 local BINDING = "CLICK " .. NOMBRE .. ":LeftButton"
 
-local function encendido() return A.Get(M.ID .. ".objetoBoton") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".objetoBoton") ~= false end
 
 function Ob.Boton() return rawget(_G, NOMBRE) end
 
@@ -125,7 +125,7 @@ local function pintarListo(b)
 	if listo then
 		aro:SetVertexColor(K.Color("acento"))
 		aro.Halo:SetVertexColor(K.ConAlfa("acento", 0.5))
-		if A.Get("ui.reduceMotion") then aro.Late:Stop() else aro.Late:Play() end
+		if N.Ajuste("ui.reduceMotion") then aro.Late:Stop() else aro.Late:Play() end
 	else
 		aro.Late:Stop()
 	end
@@ -187,9 +187,9 @@ end
 Ob.Enganchar = enganchar
 
 -- Fuera de combate se arma (el botón lo crea el motor al entrar al mundo).
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
-	A.After(1, function() M.N.FueraDeCombate("rutas:objeto", enganchar) end)
+N.Evento("PLAYER_ENTERING_WORLD", function()
+	N.Despues(1, function() M.N.FueraDeCombate("rutas:objeto", enganchar) end)
 end)
-A.On("STEP_CHANGED", function() A.After(0.2, Ob.Pintar) end)
-A.RegisterEvent("QUEST_LOG_UPDATE", function() if enganchado then Ob.Pintar() end end)
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function() local b = Ob.Boton() if b and b.alfaAro then listoAntes = nil pintarListo(b) end end)
+N.Escuchar("STEP_CHANGED", function() N.Despues(0.2, Ob.Pintar) end)
+N.Evento("QUEST_LOG_UPDATE", function() if enganchado then Ob.Pintar() end end)
+N.Evento("PLAYER_TARGET_CHANGED", function() local b = Ob.Boton() if b and b.alfaAro then listoAntes = nil pintarListo(b) end end)

@@ -44,7 +44,7 @@ K.CERRAR_CON_ESC = {
 function K.AnotarCerrarConEsc()
 	for _, n in ipairs(K.CERRAR_CON_ESC) do cerrarConEsc(n) end
 end
-if A and A.OnLogin then A.OnLogin(function() K.AnotarCerrarConEsc() end) end
+if N.AlConectar then N.AlConectar(function() K.AnotarCerrarConEsc() end) end
 
 ---------------------------------------------------------------------------
 -- Área desplazable
@@ -354,13 +354,13 @@ function K.Ventana(opts)
 	-- (los nodos de Recolección en el mapa de Alfa) trabaja solo con ella abierta.
 	v:SetScript("OnShow", function(self)
 		if opts.alAbrir then K.Llamar(opts.alAbrir, self) end
-		if opts.nombre and A and A.Fire then A.Fire("ALFA_VENTANA", opts.nombre, true) end
+		if opts.nombre and N.Emitir then N.Emitir("ALFA_VENTANA", opts.nombre, true) end
 	end)
 	v:SetScript("OnHide", function(self)
 		K.CerrarMenu()
 		K.OcultarInfo()
 		if opts.alCerrar then K.Llamar(opts.alCerrar, self) end
-		if opts.nombre and A and A.Fire then A.Fire("ALFA_VENTANA", opts.nombre, false) end
+		if opts.nombre and N.Emitir then N.Emitir("ALFA_VENTANA", opts.nombre, false) end
 	end)
 	v:SetTitulo(opts.titulo, opts.subtitulo, opts.icono)
 	v:Hide()
@@ -882,7 +882,7 @@ local function perdido(a)
 			accion = ac, origen = o.origen or "aviso" })
 	end
 	if type(ac) ~= "table" or ac.seguro or type(ac.alClic) ~= "function" then return end
-	if A and A.Fire then pcall(A.Fire, "ALFA_AVISO_PERDIDO", o) end
+	if N.Emitir then pcall(N.Emitir, "ALFA_AVISO_PERDIDO", o) end
 end
 
 -- 1.3.7: cuatro prioridades (N.PRIORIDAD): 1 urgente, 2 importante, 3 útil, 4 detalle.
@@ -1308,7 +1308,7 @@ function K.Aviso(o)
 	if N.Visto then N.Visto(textoDe(o), "aviso") end
 	recordarGrupo(o, a)
 	o.alfaPrioridad = prio -- 1.4.3: para quien escucha ALFA_AVISO (la voz, Voz.lua)
-	if A and A.Fire then pcall(A.Fire, "ALFA_AVISO", o) end
+	if N.Emitir then pcall(N.Emitir, "ALFA_AVISO", o) end
 	local function vencer()
 		if not a.alfaVivo or a.alfaTurno ~= turno then return end
 		-- Con el ratón encima (lo estás leyendo) o en plena pelea, espera.

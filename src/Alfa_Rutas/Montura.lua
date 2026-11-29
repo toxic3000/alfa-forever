@@ -26,7 +26,7 @@ local A, L, N = M.A, M.L, M.N
 local Mt = {}
 M.Montura = Mt
 
-A.RegisterDefaults(M.ID, { montura = "auto" })
+N.Fabrica(M.ID, { montura = "auto" })
 
 local type, pcall, rawget, sqrt = type, pcall, rawget, math.sqrt
 
@@ -38,7 +38,7 @@ local MODOS = { auto = true, pie = true, montura = true }
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
 function Mt.Modo()
-	local m = A.Get(M.ID .. ".montura")
+	local m = N.Ajuste(M.ID .. ".montura")
 	return MODOS[m] and m or "auto"
 end
 
@@ -114,7 +114,7 @@ Mt.Replan = replan
 -- avisar: dilo (desde el menú de la flecha).
 function Mt.Cambiar(modo, avisar)
 	if not MODOS[modo] then return false end
-	A.Set(M.ID .. ".montura", modo)
+	N.PonerAjuste(M.ID .. ".montura", modo)
 	Mt.Olvidar()
 	if avisar then
 		M.Aviso(L["Camino de la flecha"], string.format(L["Ahora el camino se piensa %s."], L[Mt.NOMBRE[modo]]) .. " "
@@ -135,15 +135,15 @@ local function poner()
 end
 Mt.Poner = poner
 poner()
-A.OnLogin(poner)
+N.AlConectar(poner)
 
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".montura" then replan() end
 end)
 
 -- En "auto", montarte o bajarte cambia el camino (un momento después, una vez).
 local antes
-A.RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED", function()
+N.Evento("PLAYER_MOUNT_DISPLAY_CHANGED", function()
 	if Mt.Modo() ~= "auto" then return end
 	local ahora = montado()
 	if ahora == antes then return end

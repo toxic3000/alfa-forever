@@ -134,11 +134,11 @@ local function opciones()
 			alClic = function(tarjeta) M.Cerca.Menu(tarjeta) end }
 	end
 	-- 1.3.0: el circuito de la zona, «Llévame a…» y las grises que puedes soltar.
-	if M.Circuito and A.Get(M.ID .. ".circuito") ~= false then
+	if M.Circuito and N.Ajuste(M.ID .. ".circuito") ~= false then
 		out[#out + 1] = { icono = "ic-ruta", titulo = L["Circuito de la zona"], texto = L["Todas las misiones de aquí en el mejor orden, con la flecha."],
 			alClic = function() M.Circuito.Ahora() end }
 	end
-	if M.Viaje and A.Get(M.ID .. ".llevame") ~= false then
+	if M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
 		out[#out + 1] = { icono = "ic-huella", titulo = L["Llévame a…"], texto = L["A cualquier lugar: vuelos, barcos, zepelines, portales y a pie."],
 			alClic = function() M.Viaje.Abrir() end }
 	end
@@ -237,15 +237,15 @@ local pendiente = false
 local function luego()
 	if pendiente or not (vista and vista:IsVisible()) then return end
 	pendiente = true
-	A.After(0.4, function() pendiente = false rehacer() end)
+	N.Despues(0.4, function() pendiente = false rehacer() end)
 end
-A.RegisterEvent("QUEST_TURNED_IN", luego)
-A.RegisterEvent("QUEST_ACCEPTED", luego)
-A.RegisterEvent("QUEST_REMOVED", luego)
-A.RegisterEvent("BAG_UPDATE_DELAYED", luego)
-A.On("GUIDE_CHANGED", luego)
-A.On("STEP_CHANGED", luego)
-A.On("TABS_CHANGED", luego) -- 1.3.7: «Lo que sigues» cuenta tus guías abiertas
+N.Evento("QUEST_TURNED_IN", luego)
+N.Evento("QUEST_ACCEPTED", luego)
+N.Evento("QUEST_REMOVED", luego)
+N.Evento("BAG_UPDATE_DELAYED", luego)
+N.Escuchar("GUIDE_CHANGED", luego)
+N.Escuchar("STEP_CHANGED", luego)
+N.Escuchar("TABS_CHANGED", luego) -- 1.3.7: «Lo que sigues» cuenta tus guías abiertas
 M.Escuchar("NIVEL", luego)
 M.Escuchar("SEGUIR", luego)
 M.Escuchar("CERRAR", luego)
@@ -253,7 +253,7 @@ M.Escuchar("CERRAR", luego)
 M.Escuchar("PLAN_AVANCE", luego)
 
 -- ruta.soloRuta: el ajuste que lee Comodidades (y el primer arranque).
-A.RegisterDefaults("ruta", { soloRuta = true })
+N.Fabrica("ruta", { soloRuta = true })
 
 -- Para la búsqueda de ajustes de la ventana de Alfa (la página es propia):
 -- los mismos ajustes de arriba; los de buscar cerca, si está.
@@ -284,7 +284,7 @@ local CONTROLES = {
 -- "Solo las misiones de mi ruta", en Ajustes > Misiones > Misiones (1.2.0).
 do
 	local LM = A.L or {}
-	local ok, err = A.RegisterOptions({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
 		section = LM["Faster questing"] or "Faster questing", controls = {
 			{ kind = "toggle", key = "ruta.soloRuta", label = L["Aceptar y entregar solo las misiones de mi ruta"],
 				help = L["Alfa no toma misiones que no sirven a tu ruta, ni las entrega solas. Lo respeta también «todas las misiones»."],
@@ -296,7 +296,7 @@ end
 -- 1.2.8: lo que Alfa te dice en el camino, en Ajustes > Misiones > Misiones.
 do
 	local LM = A.L or {}
-	local ok, err = A.RegisterOptions({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
 		section = L["En el camino"], controls = {
 			{ kind = "toggle", key = M.ID .. ".vueltaEntregar", label = L["Ofrecer «Vuelta a entregar»"],
 				help = L["Con 2 o más misiones listas, el rastreador ofrece llevarte a entregarlas por el camino más corto."],
@@ -314,7 +314,7 @@ end
 -- 1.2.9: tu guía, más lista (Nivel, Grupo, Siguiente y Vuelo.lua), en Ajustes > Misiones > Misiones.
 do
 	local LM = A.L or {}
-	local ok, err = A.RegisterOptions({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
 		section = L["Tu guía, más lista"], controls = {
 			{ kind = "toggle", key = M.ID .. ".nivelClaro", label = L["Pasos de nivel claros"],
 				help = L["En un paso de «Sube al nivel», cuánta experiencia te falta y dónde rinde más: enemigos de tu nivel que cuentan para tus misiones."],
@@ -356,7 +356,7 @@ end
 -- 1.3.0: tus misiones y tus viajes, en Ajustes > Misiones > Misiones.
 do
 	local LM = A.L or {}
-	local ok, err = A.RegisterOptions({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
 		section = L["Tus misiones y tus viajes"], controls = {
 			{ kind = "toggle", key = M.ID .. ".circuito", label = L["Circuito de la zona"],
 				help = L["Todas las misiones de tu zona (las que llevas y las que puedes tomar) en el mejor orden, como una guía."],
@@ -406,7 +406,7 @@ end
 -- 1.4.0: tu guía, más clara (25-31), en Ajustes > Misiones > Misiones.
 do
 	local LM = A.L or {}
-	local ok, err = A.RegisterOptions({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
 		section = L["Tu guía, más clara"], controls = {
 			{ kind = "toggle", key = M.ID .. ".avanceTiempo", label = L["El avance y el tiempo que falta"],
 				help = L["En la cabecera del seguimiento: los pasos, el % y cuánto te falta por tu ritmo."],
@@ -434,7 +434,7 @@ do
 end
 
 -- 1.2.9: Lya sabe contar lo nuevo de la ruta (Pregúntale a Lya).
-A.RegisterEvent("PLAYER_LOGIN", function()
+N.Evento("PLAYER_LOGIN", function()
 	local Lya = rawget(_G, "AlfaLya")
 	if not (type(Lya) == "table" and type(Lya.Ensenar) == "function") then return end
 	for _, p in ipairs({
@@ -475,7 +475,7 @@ N.Modulo({
 -- SalirZona, Cadena, Montura), en Ajustes > Misiones > Misiones.
 do
 	local LM = A.L or {}
-	local ok, err = A.RegisterOptions({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
 		section = L["Antes de tomarla y antes de irte"], controls = {
 			{ kind = "toggle", key = M.ID .. ".avisoEscolta", label = L["Avisar de misiones de escolta o con tiempo"],
 				help = L["Al abrir una misión para aceptarla: si hay que acompañar a alguien o tiene reloj, te lo digo antes de que la tomes."],

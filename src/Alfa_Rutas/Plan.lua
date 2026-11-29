@@ -606,7 +606,7 @@ local function pasosMisiones(ids, desde, ceder, notas, costo)
 			pm.listo = I.EnRegistro(qid) and Cp and Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid) or nil
 			partes[#partes + 1] = pm
 		elseif not I.Hecha(qid) then
-			notas[#notas + 1] = format(L["No sé dónde se entrega %s: la saqué de la ruta."], A.Quoted and A.Quoted(titulo(qid)) or titulo(qid))
+			notas[#notas + 1] = format(L["No sé dónde se entrega %s: la saqué de la ruta."], N.Comillas and N.Comillas(titulo(qid)) or titulo(qid))
 		end
 		ceder()
 	end

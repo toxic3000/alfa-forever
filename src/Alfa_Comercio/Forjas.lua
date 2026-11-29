@@ -20,7 +20,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local type, ipairs, pairs, pcall, floor, sqrt = type, ipairs, pairs, pcall, math.floor, math.sqrt
@@ -167,12 +166,16 @@ end
 -- Cada hechizo tuyo pasa por aquí: lo que no es de Minería ni de Herrería se
 -- recuerda para no volver a preguntarle al juego; en combate, nada.
 local noEs = {}
-A.RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
+-- 1.4.7 (O50): solo los hechizos del jugador (N.DeUnidad): en grupo o en banda
+-- el juego ni llama a Alfa por los de los demás.
+local function alLanzar(_, unit, _, spellID)
 	if unit ~= "player" or secreto(spellID) or type(spellID) ~= "number" or noEs[spellID] then return end
 	if InCombatLockdown and InCombatLockdown() then return end
 	local ok, tipo = pcall(Fo.Aprender, spellID)
 	if ok and not tipo and not tipoDe(spellID) then noEs[spellID] = true end
-end)
+end
+Fo.AlLanzar = alLanzar -- (para el banco)
+if not (N.DeUnidad and N.DeUnidad("UNIT_SPELLCAST_SUCCEEDED", "player", alLanzar)) then N.Evento("UNIT_SPELLCAST_SUCCEEDED", alLanzar) end
 
 AlfaComercio = type(rawget(_G, "AlfaComercio")) == "table" and rawget(_G, "AlfaComercio") or {}
 AlfaComercio.Forjas = function(tipo) return Fo.Lista(tipo == "yunque" and "yunque" or "forja") end

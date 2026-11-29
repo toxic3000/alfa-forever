@@ -552,3 +552,6 @@ step("6. bolsas: «2 nuevos» en la búsqueda, a un clic", function()
 end)
 
 print("prueba_137c_personaje: " .. (#ERRORS == 0 and "bien" or (#ERRORS .. " errores")))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("137c_personaje")

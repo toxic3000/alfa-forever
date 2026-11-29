@@ -135,7 +135,7 @@ local function ligadoDe(tooltip)
 	return nil
 end
 
-A.Hooks.ItemLines(M.ID, function(tooltip, link, itemID)
+N.LineasObjeto(M.ID, function(tooltip, link, itemID)
 	if not M.Ajuste("tooltip") or type(itemID) ~= "number" then return end
 	local ligado = ligadoDe(tooltip)
 	local c = M.Consejo(itemID, { link = link, ligado = ligado })
@@ -143,16 +143,16 @@ A.Hooks.ItemLines(M.ID, function(tooltip, link, itemID)
 	if not detalle() then
 		local linea = M.LineaCuadro(c)
 		if not linea then return end
-		A.Hooks.AddLine(tooltip, N.HEX .. "Alfa|r  " .. linea, nil, 1, 1, 1)
+		N.AgregarLinea(tooltip, N.HEX .. "Alfa|r  " .. linea, nil, 1, 1, 1)
 	else
 		local uno, dos = M.LineasCuadro(c)
 		if not uno then return end
-		A.Hooks.AddLine(tooltip, N.HEX .. "Alfa|r " .. uno, nil, 1, 1, 1)
-		A.Hooks.AddLine(tooltip, dos, nil, 1, 1, 1)
+		N.AgregarLinea(tooltip, N.HEX .. "Alfa|r " .. uno, nil, 1, 1, 1)
+		N.AgregarLinea(tooltip, dos, nil, 1, 1, 1)
 	end
 	-- 1.3.7: con la subasta abierta, si es ganga (Gangas.lua).
 	if M.GangaDe and M.SubastaAbierta() and M.GangasActivas() then
 		local g = M.GangaDe(itemID)
-		if g then A.Hooks.AddLine(tooltip, hex("success") .. M.TextoGanga(g) .. "|r", nil, 1, 1, 1) end
+		if g then N.AgregarLinea(tooltip, hex("success") .. M.TextoGanga(g) .. "|r", nil, 1, 1, 1) end
 	end
 end)

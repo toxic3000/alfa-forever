@@ -37,7 +37,7 @@ local oyentes = {}
 local secuencia = 0
 
 -- Ajustes del control de capas (el resto de Mundo los registra Mundo.lua).
-A.RegisterDefaults(ID, { capas = porOmision, limpio = false, antes = false, suprimidas = false })
+N.Fabrica(ID, { capas = porOmision, limpio = false, antes = false, suprimidas = false })
 
 ---------------------------------------------------------------------------
 -- Grupos
@@ -98,31 +98,31 @@ local function encendido(e)
 	return true
 end
 
-local function limpio() return A.Get(ID .. ".limpio") == true end
+local function limpio() return N.Ajuste(ID .. ".limpio") == true end
 Capas.Limpio = limpio
 
 local function suprimida(id)
 	if not limpio() then return false end
-	local s = A.Get(ID .. ".suprimidas")
+	local s = N.Ajuste(ID .. ".suprimidas")
 	return type(s) == "table" and s[id] == true
 end
 
 -- La capa existe en este motor (su ajuste tiene valor por omisión).
 local function existe(e)
 	if e.tipo ~= "ajuste" or e.propia then return true end
-	if type(A.GetDefault) ~= "function" then return true end
-	return A.GetDefault(e.ruta) ~= nil
+	if type(N.AjusteDeFabrica) ~= "function" then return true end
+	return N.AjusteDeFabrica(e.ruta) ~= nil
 end
 Capas.Existe = existe
 
 -- El estado guardado (lo que muestra el interruptor).
 function Capas.Valor(e)
 	if e.tipo == "ajuste" then
-		local v = A.Get(e.ruta)
+		local v = N.Ajuste(e.ruta)
 		if e.leer then return e.leer(v) and true or false end
 		return v ~= nil and v ~= false and v ~= apagado(e)
 	end
-	return A.Get(ID .. ".capas." .. e.llave) ~= false
+	return N.Ajuste(ID .. ".capas." .. e.llave) ~= false
 end
 
 -- El estado que manda: el guardado, salvo lo que el modo limpio apagó.
@@ -169,7 +169,7 @@ end
 local function avisar()
 	if pendiente then return end
 	pendiente = true
-	if type(A.After) == "function" then A.After(0, vaciar) else vaciar() end
+	if type(N.Despues) == "function" then N.Despues(0, vaciar) else vaciar() end
 end
 Capas.Avisar = avisar
 
@@ -193,11 +193,11 @@ end
 -- encendiste tú durante el modo limpio: se respeta aunque el módulo se
 -- vuelva a registrar tras un /reload).
 local function marcarSuprimida(id, valor)
-	local s = A.Get(ID .. ".suprimidas")
+	local s = N.Ajuste(ID .. ".suprimidas")
 	local out = {}
 	if type(s) == "table" then for k, v in pairs(s) do out[k] = v end end
 	out[id] = valor
-	A.Set(ID .. ".suprimidas", out)
+	N.PonerAjuste(ID .. ".suprimidas", out)
 end
 
 function Capas.Poner(e, on)
@@ -206,14 +206,14 @@ function Capas.Poner(e, on)
 	on = on and true or false
 	if e.tipo == "ajuste" then
 		-- Tocarla en modo limpio la saca de lo que se devolverá al salir.
-		local antes = A.Get(ID .. ".antes")
-		if type(antes) == "table" and antes[e.ruta] ~= nil then A.Set(ID .. ".antes", copiaSin(antes, e.ruta)) end
-		local ahora = A.Get(e.ruta)
+		local antes = N.Ajuste(ID .. ".antes")
+		if type(antes) == "table" and antes[e.ruta] ~= nil then N.PonerAjuste(ID .. ".antes", copiaSin(antes, e.ruta)) end
+		local ahora = N.Ajuste(e.ruta)
 		if not on and e.leer and e.leer(ahora) then e.ultimo = ahora end
-		A.Set(e.ruta, on and encendido(e) or apagado(e))
+		N.PonerAjuste(e.ruta, on and encendido(e) or apagado(e))
 	else
 		if limpio() then marcarSuprimida(e.id, false) end
-		A.Set(ID .. ".capas." .. e.llave, on)
+		N.PonerAjuste(ID .. ".capas." .. e.llave, on)
 	end
 	avisar()
 	return true
@@ -234,29 +234,29 @@ function Capas.PonerLimpio(on)
 		for _, e in ipairs(lista) do
 			if not e.esencial and existe(e) and Capas.Valor(e) then
 				if e.tipo == "ajuste" then
-					antes[e.ruta] = A.Get(e.ruta)
+					antes[e.ruta] = N.Ajuste(e.ruta)
 				else
 					sup[e.id] = true
 				end
 			end
 		end
-		A.Set(ID .. ".antes", next(antes) and antes or false)
-		A.Set(ID .. ".suprimidas", next(sup) and sup or false)
-		A.Set(ID .. ".limpio", true)
+		N.PonerAjuste(ID .. ".antes", next(antes) and antes or false)
+		N.PonerAjuste(ID .. ".suprimidas", next(sup) and sup or false)
+		N.PonerAjuste(ID .. ".limpio", true)
 		for ruta in pairs(antes) do
 			local e = porRuta[ruta]
-			A.Set(ruta, e and apagado(e) or false)
+			N.PonerAjuste(ruta, e and apagado(e) or false)
 		end
 	else
-		local antes = A.Get(ID .. ".antes")
-		A.Set(ID .. ".limpio", false)
-		A.Set(ID .. ".antes", false)
-		A.Set(ID .. ".suprimidas", false)
+		local antes = N.Ajuste(ID .. ".antes")
+		N.PonerAjuste(ID .. ".limpio", false)
+		N.PonerAjuste(ID .. ".antes", false)
+		N.PonerAjuste(ID .. ".suprimidas", false)
 		if type(antes) == "table" then
 			for ruta, v in pairs(antes) do
 				local e = porRuta[ruta]
 				-- Solo lo que sigue apagado: lo que encendiste a mano se queda.
-				if A.Get(ruta) == (e and apagado(e) or false) then A.Set(ruta, v) end
+				if N.Ajuste(ruta) == (e and apagado(e) or false) then N.PonerAjuste(ruta, v) end
 			end
 		end
 	end
@@ -269,7 +269,7 @@ function Capas.AlternarLimpio() Capas.PonerLimpio(not limpio()) end
 function Capas.CuantasOcultas()
 	if not limpio() then return 0 end
 	local n = 0
-	local antes, sup = A.Get(ID .. ".antes"), A.Get(ID .. ".suprimidas")
+	local antes, sup = N.Ajuste(ID .. ".antes"), N.Ajuste(ID .. ".suprimidas")
 	if type(antes) == "table" then for _ in pairs(antes) do n = n + 1 end end
 	if type(sup) == "table" then for _, v in pairs(sup) do if v == true then n = n + 1 end end end
 	return n
@@ -301,7 +301,7 @@ end
 -- Cómo viene la capa de fábrica.
 function Capas.PorOmision(e)
 	if e.tipo == "ajuste" then
-		local d = type(A.GetDefault) == "function" and A.GetDefault(e.ruta)
+		local d = type(N.AjusteDeFabrica) == "function" and N.AjusteDeFabrica(e.ruta)
 		if e.leer then return e.leer(d) and true or false end
 		return d ~= nil and d ~= false and d ~= apagado(e)
 	end
@@ -335,7 +335,7 @@ local function motor(g, id, ruta, nombre, ayuda, icono, color, extra)
 	return e
 end
 
-local function ajuste(ruta) return function() return A.Get(ruta) and true or false end end
+local function ajuste(ruta) return function() return N.Ajuste(ruta) and true or false end end
 local function conBase() return ajuste("qol.questDB")() , L["Necesita la base de misiones (página Misiones)."] end
 local function conRaros() return ajuste("rares.enabled")(), L["Los raros están apagados (página Descubrimiento)."] end
 
@@ -365,7 +365,7 @@ motor(G_GUIA, "guia.minimapa", "nav.minimapPins", L["La guía en el minimapa"],
 	L["El destino de la flecha y sus zonas en el minimapa."], MAPA .. "target", "accent", { esencial = true })
 motor(G_GUIA, "guia.rutaMinimapa", "nav.minimapRoute", L["Ruta en el minimapa"],
 	L["La línea del camino también en el minimapa."], UI .. "icon-goto", "accent",
-	{ esencial = true, requiere = function() return A.Get("nav.minimapPins") and true or false, L["Enciende primero la guía en el minimapa."] end })
+	{ esencial = true, requiere = function() return N.Ajuste("nav.minimapPins") and true or false, L["Enciende primero la guía en el minimapa."] end })
 
 -- Misiones
 motor(G_MISIONES, "misiones.disponibles", "qol.availableQuests", L["Misiones que puedes aceptar"],
@@ -435,7 +435,7 @@ motor(G_VIAJE, "viaje.minimapa", "maps.travelMinimap", L["Iconos de viaje en el 
 	L["Vuelos, barcos y posadas también en el minimapa."], MAPA .. "flightmaster", "textDim")
 motor(G_VIAJE, "viaje.serviciosMinimapa", "maps.serviceMinimap", L["Servicios en el minimapa"],
 	L["Los servicios también en el minimapa."], MAPA .. "mailbox", "textDim",
-	{ requiere = function() return A.Get("maps.servicePins") and true or false, L["Enciende primero los servicios."] end })
+	{ requiere = function() return N.Ajuste("maps.servicePins") and true or false, L["Enciende primero los servicios."] end })
 
 -- Zonas
 motor(G_ZONAS, "zonas.descubrir", "maps.reveal", L["Zonas sin descubrir"],
@@ -499,7 +499,7 @@ function Capas.Registrar(spec)
 		agregar(ALIAS[nombreGrupo:lower()] or grupo(nombreGrupo), e)
 		-- Llega en pleno modo limpio por primera vez: también se oculta.
 		if limpio() and not e.esencial and Capas.Valor(e) then
-			local sup = A.Get(ID .. ".suprimidas")
+			local sup = N.Ajuste(ID .. ".suprimidas")
 			if not (type(sup) == "table" and sup[e.id] ~= nil) then marcarSuprimida(e.id, true) end
 		end
 	end
@@ -514,12 +514,12 @@ end
 -- el menú del mapa del juego, /alfa reset) repinta los controles.
 ---------------------------------------------------------------------------
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
 	-- Las zonas sin descubrir recuerdan su último modo encendido ("on" o "tint").
 	local e = porRuta[path]
 	if e and e.leer then
-		local v = A.Get(path)
+		local v = N.Ajuste(path)
 		if e.leer(v) then e.ultimo = v end
 	end
 	if path == "" or porRuta[path] or path:sub(1, #ID + 1) == ID .. "." or path == ID

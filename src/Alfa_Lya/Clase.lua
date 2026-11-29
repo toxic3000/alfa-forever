@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -354,7 +353,7 @@ local pendiente = false
 local function pronto(espera)
 	if pendiente then return end
 	pendiente = true
-	A.After(espera or 1.5, function()
+	N.Despues(espera or 1.5, function()
 		pendiente = false
 		N.FueraDeCombate("lya.clase", function()
 			local ok, e = pcall(function()
@@ -370,14 +369,14 @@ local function aprendio(_, id)
 	if N.Get(ID, "clase") == false or not datos().claseBase then return end
 	if Cl.Aprendido(id) then pronto() end
 end
-A.RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE", aprendio)
-A.RegisterEvent("LEARNED_SPELL_IN_TAB", aprendio)
-A.RegisterEvent("SPELLS_CHANGED", function() if datos().claseBase then pronto(3) end end)
+N.Evento("LEARNED_SPELL_IN_SKILL_LINE", aprendio)
+N.Evento("LEARNED_SPELL_IN_TAB", aprendio)
+N.Evento("SPELLS_CHANGED", function() if datos().claseBase then pronto(3) end end)
 -- Lo que quedó en la cola al cerrar un globo de otra cosa: en el latido de siempre.
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if #cola > 0 then pronto(4) end end)
-if A.OnLogin then
-	A.OnLogin(function()
-		A.After(12, function()
+N.Evento("PLAYER_REGEN_ENABLED", function() if #cola > 0 then pronto(4) end end)
+if N.AlConectar then
+	N.AlConectar(function()
+		N.Despues(12, function()
 			local ok, e = pcall(Cl.Revisar)
 			if not ok and geterrorhandler then geterrorhandler()(e) end
 		end)

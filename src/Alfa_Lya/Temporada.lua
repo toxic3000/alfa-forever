@@ -20,7 +20,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -211,9 +210,9 @@ function Te.Abrir()
 	return false
 end
 
-A.RegisterCommand("temporada", function() Te.Abrir() end, L["tu temporada con la manada: tu aventura desde que usas Alfa"])
+N.Comando("temporada", function() Te.Abrir() end, L["tu temporada con la manada: tu aventura desde que usas Alfa"])
 
-A.OnLogin(function()
+N.AlConectar(function()
 	Te.Libro()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Ensenar) == "function" then

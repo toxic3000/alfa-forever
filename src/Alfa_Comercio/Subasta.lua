@@ -20,7 +20,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -178,7 +177,7 @@ function M.Escanear()
 end
 
 -- Solo se leen los escaneos que pidió Alfa (su botón o /alfa comercio escanear).
-A.RegisterEvent("REPLICATE_ITEM_LIST_UPDATE", function()
+N.Evento("REPLICATE_ITEM_LIST_UPDATE", function()
 	if estado == "esperando" then return procesar() end
 end)
 
@@ -416,8 +415,8 @@ local function alAbrir()
 	refrescarBarra()
 end
 
-A.RegisterEvent("AUCTION_HOUSE_SHOW", alAbrir)
-A.RegisterEvent("AUCTION_HOUSE_CLOSED", function()
+N.Evento("AUCTION_HOUSE_SHOW", alAbrir)
+N.Evento("AUCTION_HOUSE_CLOSED", function()
 	abierta = false
 	if estado == "esperando" then
 		terminar(L["Se cerró la subasta antes de recibir los precios. Vuelve a intentarlo después."])
@@ -426,7 +425,7 @@ A.RegisterEvent("AUCTION_HOUSE_CLOSED", function()
 	if barra then barra:Hide() end
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) == "string" and path:sub(1, #M.ID + 1) == M.ID .. "." then
 		if abierta and not barra and M.Ajuste("boton") then alAbrir() else refrescarBarra() end
 	end

@@ -222,11 +222,11 @@ local function alHistorial(key)
 	end
 end
 Rl.AlHistorial = alHistorial
-if A.On then A.On("RARES_HISTORY", function(key) pcall(alHistorial, key) end) end
+if N.Escuchar then N.Escuchar("RARES_HISTORY", function(key) pcall(alHistorial, key) end) end
 
 -- La manada lo vio vivo (1V, Guaridas.lua): ya volvió.
-if A.On then
-	A.On("RARE_SPOTTED", function(a)
+if N.Escuchar then
+	N.Escuchar("RARE_SPOTTED", function(a)
 		if type(a) == "table" and a.kind == "rare" and a.source ~= "sample" and not a.dead then
 			local n = limpiar(a.name)
 			if n then Rl.Vivo(n) end
@@ -281,9 +281,8 @@ function Rl.AlCuadro(tooltip, unit)
 	if t then tooltip:AddLine(volver and (t .. " \194\183 " .. volver) or t, 0.55, 0.88, 0.31) end
 end
 
-local H = A.Hooks
-if type(H) == "table" and type(H.UnitLines) == "function" then
-	H.UnitLines(ADDON .. ":reloj", function(tooltip, unit) pcall(Rl.AlCuadro, tooltip, unit) end)
+if type(N.LineasUnidad) == "function" then
+	N.LineasUnidad(ADDON .. ":reloj", function(tooltip, unit) pcall(Rl.AlCuadro, tooltip, unit) end)
 end
 
 -- Lo que ya se dijo que pudo volver: llave -> muerto. (1.3.3) Por personaje
@@ -324,7 +323,7 @@ end
 -- Para el banco.
 function Rl.Olvidar() wipe(datos()) wipe(avisados()) enviados = {} deLobo = {} cambio() end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	caducar()
 	M.Cada("manada.relojRaros", 60, function() pcall(Rl.Revisar) end)
 end)

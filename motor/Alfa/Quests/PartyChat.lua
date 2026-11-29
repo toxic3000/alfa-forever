@@ -39,6 +39,7 @@
 -- misión, «¡Misión completada: [Misión]!» (QUEST_TURNED_IN).
 
 local ADDON, ns = ...
+local B = AlfaBase
 local L, LC = ns.L, ns.LC
 
 local ipairs, pairs, type, tonumber = ipairs, pairs, type, tonumber
@@ -97,7 +98,7 @@ local function questLink(q)
 	if type(link) == "string" and not C.IsSecret(link) and link ~= "" then return link end
 	local title = C.GetQuestTitle(q) or (ns.Names and ns.Names.Quest and ns.Names.Quest(q))
 		or (ns.QuestDB and ns.QuestDB.GetQuestTitle and ns.QuestDB.GetQuestTitle(q))
-	if type(title) == "string" and not C.IsSecret(title) and title ~= "" then return ns.Quoted(plain(title)) end
+	if type(title) == "string" and not C.IsSecret(title) and title ~= "" then return B.Comillas(plain(title)) end
 	return nil
 end
 
@@ -134,16 +135,16 @@ end
 
 -- Once per account, with the first line: where to turn it off.
 local function tellOnce()
-	local db = ns.DB()
+	local db = B.BaseAjustes()
 	if db.partyChatTold then return end
 	db.partyChatTold = true
-	ns.Print(L["Alfa told your party about your quest progress in chat (Options > Questing > Quests > Group to change this)."])
+	B.Escribir(L["Alfa told your party about your quest progress in chat (Options > Questing > Quests > Group to change this)."])
 end
 
 -- Every member online runs Polestar, and the player asked to stay quiet then.
 local function allHaveAlfa()
 	local P = ns.Party
-	return ns.Get("party.chatOnlyNeeded") and P and P.AllRunAlfa and P.AllRunAlfa() or false
+	return B.Ajuste("party.chatOnlyNeeded") and P and P.AllRunAlfa and P.AllRunAlfa() or false
 end
 
 local function pump()
@@ -153,7 +154,7 @@ local function pump()
 	if not queue[1] then return end
 	local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
 	-- Solo, o sin party.chat (1.2.5): en tu propio chat, sin esperas ni bloqueos.
-	if live and (not grouped() or not ns.Get("party.chat")) then
+	if live and (not grouped() or not B.Ajuste("party.chat")) then
 		local out = DEFAULT_CHAT_FRAME
 		while queue[1] do
 			local line = table.remove(queue, 1)
@@ -180,7 +181,7 @@ local function pump()
 		wait = GAP
 	end
 	pumpPending = true
-	ns.After(wait, pump)
+	B.Despues(wait, pump)
 end
 
 local function say(text)
@@ -216,7 +217,7 @@ local function flushReady()
 	local b = readyBatch
 	readyBatch = nil
 	if not b or #b == 0 then return end
-	if #b == 1 or (grouped() and ns.Get("party.chat")) then
+	if #b == 1 or (grouped() and B.Ajuste("party.chat")) then
 		for _, link in ipairs(b) do say(L["%s is ready to turn in"]:format(link)) end
 		return
 	end
@@ -231,7 +232,7 @@ end
 function PartyChat.Lista(link)
 	if not readyBatch then
 		readyBatch = {}
-		ns.After(BATCH, flushReady)
+		B.Despues(BATCH, flushReady)
 	end
 	readyBatch[#readyBatch + 1] = link
 end
@@ -272,7 +273,7 @@ local function check(q, objs, quiet)
 	if not b then
 		b = {}
 		batches[q] = b
-		ns.After(BATCH, function() flushBatch(q, b) end)
+		B.Despues(BATCH, function() flushBatch(q, b) end)
 	end
 	for _, o in ipairs(newly) do
 		local text = objectiveText(o)
@@ -308,7 +309,7 @@ end
 local function onLog()
 	if readPending then return end
 	readPending = true
-	ns.After(READ_DELAY, read)
+	B.Despues(READ_DELAY, read)
 end
 
 local function settle()
@@ -376,7 +377,7 @@ local function onLoot(_, msg)
 	lootSaid[q] = true
 	-- A quest not taken yet: its link needs the client to know it.
 	C.RequestQuest(q)
-	ns.After(READ_DELAY, function()
+	B.Despues(READ_DELAY, function()
 		if not lootLive then return end
 		local ql = questLink(q)
 		if ql then say(L["looted %s, which starts %s"]:format(link, ql)) end
@@ -391,14 +392,14 @@ end
 -- roster events (with a setting on).
 local function apply()
 	-- 1.2.5: las líneas de tus misiones salen siempre (en tu chat si no van al grupo).
-	local chat, loot = true, ns.Get("party.chatLoot") and true or false
+	local chat, loot = true, B.Ajuste("party.chatLoot") and true or false
 	local enabled = chat or loot
 	if enabled then
-		ns.RegisterEvent("GROUP_ROSTER_UPDATE", apply)
-		ns.RegisterEvent("GROUP_LEFT", apply)
+		B.Evento("GROUP_ROSTER_UPDATE", apply)
+		B.Evento("GROUP_LEFT", apply)
 	else
-		ns.UnregisterEvent("GROUP_ROSTER_UPDATE", apply)
-		ns.UnregisterEvent("GROUP_LEFT", apply)
+		B.QuitarEvento("GROUP_ROSTER_UPDATE", apply)
+		B.QuitarEvento("GROUP_LEFT", apply)
 	end
 	-- 1.2.5: también solo (las líneas van a tu chat); nunca en banda.
 	local on = enabled and not (IsInRaid and IsInRaid())
@@ -408,23 +409,23 @@ local function apply()
 	if wantLog ~= logLive then
 		logLive = wantLog
 		if wantLog then
-			ns.RegisterEvent("QUEST_LOG_UPDATE", onLog)
-			ns.RegisterEvent("PLAYER_ENTERING_WORLD", settle)
-			ns.RegisterEvent("QUEST_TURNED_IN", onTurnIn)
+			B.Evento("QUEST_LOG_UPDATE", onLog)
+			B.Evento("PLAYER_ENTERING_WORLD", settle)
+			B.Evento("QUEST_TURNED_IN", onTurnIn)
 			settle()
 		else
-			ns.UnregisterEvent("QUEST_LOG_UPDATE", onLog)
-			ns.UnregisterEvent("PLAYER_ENTERING_WORLD", settle)
-			ns.UnregisterEvent("QUEST_TURNED_IN", onTurnIn)
+			B.QuitarEvento("QUEST_LOG_UPDATE", onLog)
+			B.QuitarEvento("PLAYER_ENTERING_WORLD", settle)
+			B.QuitarEvento("QUEST_TURNED_IN", onTurnIn)
 			state, batches = {}, {}
 		end
 	end
 	if wantLoot ~= lootLive then
 		lootLive = wantLoot
 		if wantLoot then
-			ns.RegisterEvent("CHAT_MSG_LOOT", onLoot)
+			B.Evento("CHAT_MSG_LOOT", onLoot)
 		else
-			ns.UnregisterEvent("CHAT_MSG_LOOT", onLoot)
+			B.QuitarEvento("CHAT_MSG_LOOT", onLoot)
 		end
 	end
 end
@@ -461,8 +462,8 @@ local function filter(_, _, msg, author, ...)
 	local n = PartyChat.MarkerToken(msg)
 	if not n then return false end
 	if ns.Compat.SenderIsMe(author) then
-		if not ns.Get("party.chatEcho") then return true end
-	elseif ns.Get("party.chatHideOthers") then
+		if not B.Ajuste("party.chatEcho") then return true end
+	elseif B.Ajuste("party.chatHideOthers") then
 		return true
 	end
 	return false, PartyChat.ICON .. msg:sub(n + 1), author, ...
@@ -477,12 +478,12 @@ local function addFilter()
 	for _, ev in ipairs(FILTERED) do add(ev, filter) end
 end
 
-ns.OnLogin(function()
+B.AlConectar(function()
 	addFilter()
 	apply()
 end)
-ns.On("SETTING_CHANGED", function(path)
-	if type(path) == "string" and (path == "" or path == "party" or path:find("^party%.chat")) and ns.IsLoggedIn() then
+B.Escuchar("SETTING_CHANGED", function(path)
+	if type(path) == "string" and (path == "" or path == "party" or path:find("^party%.chat")) and B.Conectado() then
 		apply()
 	end
 end)

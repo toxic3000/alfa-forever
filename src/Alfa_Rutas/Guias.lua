@@ -17,7 +17,7 @@
 --   Guias.Retirar(rutaId)                         -- una ruta borrada
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local A, L, N = M.A, M.L, M.N
 local G = {}
 M.Guias = G
 
@@ -78,10 +78,10 @@ function G.Def(id, titulo, pasos, extra)
 end
 
 local function avisarMotor()
-	if A.IsLoggedIn and A.IsLoggedIn() then
-		A.Fire("GUIDES_REGISTERED")
+	if N.Conectado and N.Conectado() then
+		N.Emitir("GUIDES_REGISTERED")
 		-- Una pestaña abierta con esta guía toma la nueva versión (Engine, PACKS_CHANGED).
-		A.Fire("PACKS_CHANGED", PACK)
+		N.Emitir("PACKS_CHANGED", PACK)
 	end
 end
 
@@ -132,7 +132,7 @@ end
 
 function G.Abrir(id)
 	local E = M.Motor("Engine")
-	if not (E and E.OpenTab and A.IsLoggedIn and A.IsLoggedIn()) then return nil, "login" end
+	if not (E and E.OpenTab and N.Conectado and N.Conectado()) then return nil, "login" end
 	local Gd = M.Motor("Guides")
 	if not (Gd and Gd.Get and Gd.Get(id)) then return nil, "nada" end
 	for i, t in ipairs(E.GetTabs() or {}) do
@@ -234,8 +234,8 @@ end
 
 local function alCargar(_, nombre)
 	if nombre ~= ADDON then return end
-	if A.UnregisterEvent then A.UnregisterEvent("ADDON_LOADED", alCargar) end
+	if N.QuitarEvento then N.QuitarEvento("ADDON_LOADED", alCargar) end
 	local ok, err = pcall(restaurar)
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 end
-A.RegisterEvent("ADDON_LOADED", alCargar)
+N.Evento("ADDON_LOADED", alCargar)

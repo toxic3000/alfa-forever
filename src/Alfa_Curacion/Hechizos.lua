@@ -293,7 +293,7 @@ function M.OlvidarConocidos()
 	for k in pairs(conocidos) do conocidos[k] = nil end
 end
 for _, ev in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
-	A.RegisterEvent(ev, M.OlvidarConocidos)
+	N.Evento(ev, M.OlvidarConocidos)
 end
 
 ---------------------------------------------------------------------------
@@ -330,7 +330,7 @@ end
 function M.Esperando(clave) return esperando[clave] ~= nil end
 -- Para el banco: como recién entrado (todavía sin pelear).
 function M.ComoAlEntrar() peleaste = false end
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	peleaste = true
 	if next(esperando) then soltarEspera() end
 end)

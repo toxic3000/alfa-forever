@@ -239,6 +239,42 @@ function Cs.Venta(id)
 	return type(venta) == "number" and venta > 0 and venta or nil
 end
 
+-- 1.4.7 (C26): lo que de veras te queda al vender en la subasta. La subasta se
+-- queda con su comisión (la de Comercio: comercio.comision, 5 % de fábrica) y
+-- al publicar pide un depósito (parte de lo que paga el comerciante por él;
+-- ESTIMADO: el juego no lo dice sin la ventana abierta, y no vuelve si no se
+-- vende). Antes «Junta y vende» y «Haz y vende» contaban el precio entero.
+Cs.DEPOSITO = 0.15
+
+function Cs.Comision()
+	local c = tonumber(N.Ajuste and N.Ajuste("comercio.comision")) or 5
+	if c < 0 then c = 0 elseif c > 50 then c = 50 end
+	return c / 100
+end
+
+-- -> cobre por uno, ya sin comisión ni depósito | nil (sin precio de la subasta)
+function Cs.NetoSubasta(id, bruto)
+	bruto = bruto or Cs.Precio(id)
+	if type(bruto) ~= "number" then return nil end
+	local deposito = floor((Cs.Venta(id) or 0) * Cs.DEPOSITO)
+	return max(0, floor(bruto * (1 - Cs.Comision())) - deposito)
+end
+
+-- 1.4.7 (C27): lo que cuesta comprar un material: lo más barato entre la
+-- subasta y el comerciante que Comercio vio; si solo se sabe que lo vende un
+-- comerciante (las guías), el precio de comerciante del juego clásico: cuatro
+-- veces lo que él te paga. Nunca 0 (antes un material de comerciante salía gratis).
+-- -> cobre c/u | nil
+function Cs.CostoMaterial(id, vende)
+	local c = Cs.MejorCompra(id)
+	if c then return c end
+	if vende then
+		local v = Cs.Venta(id)
+		if v then return v * 4 end
+	end
+	return nil
+end
+
 ---------------------------------------------------------------------------
 -- De dónde sale lo que no se fabrica
 ---------------------------------------------------------------------------
@@ -567,9 +603,10 @@ function Cs.Armar(id, cantidad)
 	for _, p in pairs(porItem) do
 		if p.falta > 0 and not p.receta then
 			-- 1.4.5: lo más barato entre el comerciante y la subasta.
-			local c = Cs.MejorCompra(p.item)
+			-- 1.4.7 (C27): el de comerciante sin precio visto ya no cuenta 0.
+			local c = Cs.CostoMaterial(p.item, p.como == "vendedor")
 			if c then costo = costo + c * p.falta
-			elseif p.como ~= "vendedor" then todo = false end
+			else todo = false end
 		end
 	end
 	plan.costo = todo and costo > 0 and costo or nil
@@ -972,8 +1009,11 @@ function Cs.Oro(cobre)
 		local lista = R and type(R.LoQueJuntas) == "function" and llamar(R.LoQueJuntas, tipo) or nil
 		local mejor, mp, subasta
 		for _, x in ipairs(type(lista) == "table" and lista or {}) do
-			local p, s = Cs.Precio(x.item), true
-			if not p then p, s = Cs.Venta(x.item), false end
+			-- 1.4.7 (C26): de la subasta, lo que queda tras la comisión y el depósito;
+			-- si al comerciante te dan más, al comerciante.
+			local p, s = Cs.NetoSubasta(x.item), true
+			local v = Cs.Venta(x.item)
+			if not p or p <= 0 or (v and v >= p) then p, s = v, false end
 			if p and (not mp or p > mp) then mejor, mp, subasta = x, p, s end
 		end
 		if mejor then
@@ -994,15 +1034,16 @@ function Cs.Oro(cobre)
 	local t = Cs.Indice()
 	local mejor, mg
 	for item, l in pairs(t.recetas) do
-		local pv = Cs.Precio(item)
-		if pv then
+		local pv = Cs.NetoSubasta(item) -- 1.4.7 (C26): sin la comisión ni el depósito
+		if pv and pv > 0 then
 			for _, rc in ipairs(l) do
 				if rc.sabe then
 					local costo, ok = 0, true
 					for _, re in ipairs(rc.reagents) do
-						local pr = Cs.Precio(re.item)
+						-- 1.4.7 (C27): un material que solo vende un comerciante también cuesta.
+						local pr = Cs.CostoMaterial(re.item, t.vende[re.item])
 						if pr then costo = costo + pr * (re.count or 1)
-						elseif not t.vende[re.item] then ok = false break end
+						else ok = false break end
 					end
 					local gana = ok and (pv * max(1, rc.rinde or 1) - costo) or 0
 					if gana > 0 and (not mg or gana > mg) then mejor, mg = { item = item, receta = rc }, gana end

@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -25,7 +24,7 @@ local type, tonumber, pcall, rawget, format, floor = type, tonumber, pcall, rawg
 local De = {}
 M.Descanso = De
 
-A.RegisterDefaults(ID, { descanso = true })
+N.Fabrica(ID, { descanso = true })
 
 local NIVEL_MAX = 60
 local MEDIO = 50          -- % de un nivel que ya vale la pena contar

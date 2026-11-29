@@ -166,11 +166,11 @@ function Ir.Ir(texto)
 	return false, por
 end
 
-A.RegisterCommand("ir", function(resto) Ir.Ir(resto) end)
+N.Comando("ir", function(resto) Ir.Ir(resto) end)
 
 -- Que Lya sepa contarlo.
-if type(A.OnLogin) == "function" then
-	A.OnLogin(function()
+if type(N.AlConectar) == "function" then
+	N.AlConectar(function()
 		local Lya = rawget(_G, "AlfaLya")
 		if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 			pcall(Lya.Ensenar, { id = "mundo.ir", icono = "ic-huella", modulo = "mundo",

@@ -23,14 +23,14 @@ local A, L, N = M.A, M.L, M.N
 local Cm = {}
 M.Comprar = Cm
 
-A.RegisterDefaults(M.ID, { comprarFalta = true })
+N.Fabrica(M.ID, { comprarFalta = true })
 
 local type, ipairs, tonumber, pcall, format, max = type, ipairs, tonumber, pcall, string.format, math.max
 
 local MAX_PASOS = 12 -- pasos hacia adelante donde buscar el de materiales
 
 local function E() return A.Engine end
-local function encendido() return A.Get(M.ID .. ".comprarFalta") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".comprarFalta") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
 local function lista()

@@ -21,7 +21,7 @@
 --   Ca.Ultima() -> lo guardado | nil   Ca.Texto(c) -> texto   Ca.Ver(pedido) -> true | false
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Ca = {}
 M.Caida = Ca
 
@@ -311,9 +311,9 @@ function Ca.AlCaer()
 	N.Una("combate.caida", 1.5, function() N.FueraDeCombate("combate.caida", revisar) end)
 end
 
-A.RegisterEvent("PLAYER_DEAD", function() K.Llamar(Ca.AlCaer) end)
+N.Evento("PLAYER_DEAD", function() K.Llamar(Ca.AlCaer) end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.caida", icono = "ic-alerta",
 		pregunta = L["¿Qué me tumbó?"],
 		respuesta = L["Cuando caes, Alfa te dice el golpe final, lo que más daño te hizo y cuánto se podía evitar. Lo ves otra vez en Combate, en el menú del medidor o con /alfa combate caida."] })

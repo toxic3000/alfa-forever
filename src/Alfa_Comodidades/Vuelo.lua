@@ -30,7 +30,7 @@ local viaje   -- { origen = nodo, paradas = { nodo, ... }, tramo = n, t = time()
 local marco, ticker
 
 local function activo()
-	return M.Get("vueloParada") and A.Get("maps.flightTimer") and true or false
+	return M.Get("vueloParada") and N.Ajuste("maps.flightTimer") and true or false
 end
 
 ---------------------------------------------------------------------------
@@ -262,7 +262,7 @@ local function parar()
 	end
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	-- Un /reload en el aire: el viaje guardado sigue si es reciente.
 	local d = N.DatosPersonaje(M.ID)
 	local v = d.viaje

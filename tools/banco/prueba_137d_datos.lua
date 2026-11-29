@@ -255,3 +255,6 @@ step("7. Ctrl+1 con la barra de la mascota no se lo come Alfa", function()
 end)
 
 print(("1.3.7d datos: %d pasos, %d errores"):format(pasos, #ERRORS))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("137d_datos")

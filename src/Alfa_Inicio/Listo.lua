@@ -17,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local num, texto = M.num, M.texto
@@ -233,7 +232,7 @@ function Li.Revisar(motivo, nombre)
 	end
 	local faltas = Li.Faltas()
 	Li.ultima = faltas
-	if A.Hidden and A.Hidden() and motivo ~= "boton" then return faltas end
+	if N.Oculto and N.Oculto() and motivo ~= "boton" then return faltas end
 	if #faltas == 0 then
 		if motivo == "boton" then
 			K.Aviso({ titulo = L["¡Todo listo para la mazmorra!"], lobo = "aullando", tono = "exito", duracion = 6,
@@ -289,7 +288,7 @@ local function alEntrar()
 	end
 	if dentro or not on("listoAuto") then return end
 	dentro = true
-	A.After(3, function() Li.Revisar("entrar", nombreZona()) end)
+	N.Despues(3, function() Li.Revisar("entrar", nombreZona()) end)
 end
 Li.AlEntrar = alEntrar
 
@@ -306,7 +305,7 @@ local function alGrupo()
 	end
 	if enGrupo or raid or n < 4 or nivel() < 10 or not on("listoAuto") then return end
 	enGrupo = true
-	A.After(2, function() Li.Revisar("grupo") end)
+	N.Despues(2, function() Li.Revisar("grupo") end)
 end
 Li.AlGrupo = alGrupo
 
@@ -315,14 +314,14 @@ function Li.Reiniciar() dentro, enGrupo, baseHasta = false, false, 0 end
 
 -- PLAYER_ENTERING_WORLD(inicial, recarga): al entrar al juego o al recargar,
 -- la base; tras una pantalla de carga (entrar a la mazmorra), lo de siempre.
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
 	if inicial == true or recarga == true then
 		baseHasta = (GetTime and GetTime() or 0) + BASE_SEG
 	end
 	alEntrar()
 	if inicial == true or recarga == true then alGrupo() end
 end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", alEntrar)
-A.RegisterEvent("GROUP_ROSTER_UPDATE", alGrupo)
+N.Evento("ZONE_CHANGED_NEW_AREA", alEntrar)
+N.Evento("GROUP_ROSTER_UPDATE", alGrupo)
 
-A.RegisterCommand("listo", function() Li.Revisar("boton") end, L["revisa si estás listo para la mazmorra"], true)
+N.Comando("listo", function() Li.Revisar("boton") end, L["revisa si estás listo para la mazmorra"], true)

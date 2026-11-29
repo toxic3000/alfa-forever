@@ -192,7 +192,7 @@ function S.PorNombre(texto)
 end
 
 -- Al llegar se dice una vez con quién; el seguimiento sigue (1.2.6).
-A.On("NAV_ARRIVED", function(t)
+N.Escuchar("NAV_ARRIVED", function(t)
 	if sig and t == sig.objetivo and not sig.llego then
 		sig.llego = true
 		U.Decir(L["Llegaste con %s. La flecha te sigue llevando mientras se mueve; para soltar el rastro, «Dejar de seguir»."]:format(sig.nombre))

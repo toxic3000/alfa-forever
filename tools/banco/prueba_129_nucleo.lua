@@ -117,6 +117,8 @@ step("Errores: el manejador va delante del de antes y le pasa el error", functio
   N.PonerManejador()
   check(N.ManejadorPrevio() == delJuego, "el manejador se encadenó consigo mismo")
   geterrorhandler, seterrorhandler = gOrig, sOrig
+  -- (1.4.7, R67: el banco tiene su manejador de verdad; se vuelve a encadenar con el suyo)
+  if BANCO_MANEJADOR then seterrorhandler(BANCO_MANEJADOR) end
   N.PonerManejador() -- vuelve al del banco
 end)
 
@@ -124,8 +126,13 @@ step("Errores: con BugGrabber se escucha su aviso", function()
   check(type(bgAviso) == "function", "no se escuchó BugGrabber_BugGrabbed")
   if not bgAviso then return end
   N.BorrarErrores()
+  -- (1.4.7, R67) Como en el juego: BugGrabber se queda con el manejador (el de Alfa no va delante).
+  local bg = function() end
+  seterrorhandler(bg)
   bgAviso("BugGrabber_BugGrabbed", { message = "Interface/AddOns/Alfa_Mundo/Mapa.lua:77: de BugSack", stack = "" })
   check(#N.Errores() == 1 and N.Errores()[1].msg:find("de BugSack", 1, true), "el error de BugGrabber no se anotó")
+  if BANCO_MANEJADOR then seterrorhandler(BANCO_MANEJADOR) end
+  N.PonerManejador()
 end)
 
 step("Errores: /alfa reportar los lleva", function()
@@ -446,6 +453,7 @@ step("Diagnóstico: ajustes raros, errores y datos guardados", function()
   local x = hallazgo("ajustes.apagado")
   check(x and x.arreglo, "con todo apagado no salió el aviso")
   for _, c in ipairs(claves) do A.Set(c, nil) end
+  N.BorrarErrores() -- (1.4.7, R5: la tarea que falló a propósito arriba se anota al apagarse)
   check(hallazgo("errores") == nil, "sin errores salió que hay")
   N.AnotarError("Interface/AddOns/Alfa_Inicio/Inicio.lua:1: de prueba", nil)
   local e = hallazgo("errores")
@@ -571,11 +579,11 @@ end)
 
 step("Sencillo: la migración 3 deja en completo a quien ya tenía Alfa", function()
   local db = A.DB()
-  local nueva = A.IsNewAccount
+  local nueva, nuevaN = A.IsNewAccount, N.CuentaNueva
   -- Una cuenta de antes, que nunca eligió.
   A.Set("bienvenida.modo", nil)
   db.alfaSchema = 2
-  A.IsNewAccount = function() return false end
+  A.IsNewAccount = function() return false end; N.CuentaNueva = A.IsNewAccount
   N.CorrerMigraciones()
   check(A.Get("bienvenida.modo") == "completo", "a quien ya tenía Alfa no se le dejó en completo")
   check((tonumber(db.alfaSchema) or 0) >= 3, "la migración 3 no quedó anotada")
@@ -586,10 +594,10 @@ step("Sencillo: la migración 3 deja en completo a quien ya tenía Alfa", functi
   -- Una cuenta nueva queda en sencillo.
   A.Set("bienvenida.modo", nil)
   db.alfaSchema = 2
-  A.IsNewAccount = function() return true end
+  A.IsNewAccount = function() return true end; N.CuentaNueva = A.IsNewAccount
   N.CorrerMigraciones()
   check(A.Get("bienvenida.modo") == "sencillo", "a una cuenta nueva se le puso completo")
-  A.IsNewAccount = nueva
+  A.IsNewAccount, N.CuentaNueva = nueva, nuevaN
 end)
 
 K.Aviso, K.Dialogo = avisoOrig, dialogoOrig

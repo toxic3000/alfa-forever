@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -22,7 +21,7 @@ local format, type, pcall, tostring = string.format, type, pcall, tostring
 local Ap = {}
 M.Aprendiz = Ap
 
-A.RegisterDefaults(ID, { aprendiz = false })
+N.Fabrica(ID, { aprendiz = false })
 
 local ESPERA = 60 -- s entre una explicación y la siguiente
 local ultima = -ESPERA
@@ -37,7 +36,7 @@ local PAGINA = {
 
 local function ahora() return GetTime and GetTime() or 0 end
 
-function Ap.Activo() return A.Get(ID .. ".aprendiz") == true end
+function Ap.Activo() return N.Ajuste(ID .. ".aprendiz") == true end
 
 local function vistos()
 	local d = N.Datos(ID)
@@ -97,13 +96,13 @@ end
 function Ap.Olvidar() N.Datos(ID).avisosExplicados = {} end
 
 -- Cada aviso que sale (Kit/Ventanas.lua: ALFA_AVISO), un momento después.
-A.On("ALFA_AVISO", function(o)
+N.Escuchar("ALFA_AVISO", function(o)
 	if not Ap.Activo() or type(o) ~= "table" then return end
 	K.Despues(1.5, function() pcall(Ap.Explicar, o) end)
 end)
 
 -- Prenderlo: Lya se presenta como maestra (una vez por prendida).
-A.On("SETTING_CHANGED", function(path, valor)
+N.Escuchar("SETTING_CHANGED", function(path, valor)
 	if path ~= ID .. ".aprendiz" or valor ~= true then return end
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Decir) == "function" then

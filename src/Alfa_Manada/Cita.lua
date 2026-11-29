@@ -31,7 +31,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Ci = {}
@@ -454,7 +453,7 @@ function Ci.Leer(texto)
 	return que, cuando, semanal
 end
 
-A.RegisterCommand("cita", function(rest)
+N.Comando("cita", function(rest)
 	rest = tostring(rest or "")
 	if rest:match("^%s*$") then
 		if M.Pagina then M.Pagina.Abrir() end
@@ -468,7 +467,7 @@ A.RegisterCommand("cita", function(rest)
 	Ci.ProponerYDecir(que, cuando, semanal)
 end, L["Propón una salida a la manada (/alfa cita mañana 21:30 Minas)"])
 
-A.OnLogin(function()
+N.AlConectar(function()
 	caducar()
 	M.Cada("manada.citaRecordar", 30, Ci.Recordar)
 	M.Cada("manada.citaRepetir", REPITE, repetir)

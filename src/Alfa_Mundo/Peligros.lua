@@ -52,7 +52,7 @@ local function rgb(nombre)
 end
 local function color(nombre) local r, g, b = rgb(nombre) return { r, g, b, 1 } end
 
-local function activa() return A.Get(CAPA) ~= false end
+local function activa() return N.Ajuste(CAPA) ~= false end
 
 local function nivelJugador()
 	local n = Geo.NivelJugador and Geo.NivelJugador()
@@ -142,7 +142,7 @@ local function paso()
 	local X = codex()
 	if not X then armando = nil return end
 	if InCombatLockdown and InCombatLockdown() then
-		N.FueraDeCombate("mundo.peligros", function() A.After(0, paso) end)
+		N.FueraDeCombate("mundo.peligros", function() N.Despues(0, paso) end)
 		return
 	end
 	local hasta = math.min(#b.ids, b.i + LOTE - 1)
@@ -159,7 +159,7 @@ local function paso()
 		Pe.Refrescar()
 		if fin then pcall(fin) end
 	else
-		A.After(0, paso)
+		N.Despues(0, paso)
 	end
 end
 
@@ -177,7 +177,7 @@ function Pe.Indexar(listo)
 		end)
 	end
 	armando = { ids = ids, i = 1, porZona = {}, listo = listo }
-	A.After(0, paso)
+	N.Despues(0, paso)
 	return false
 end
 
@@ -319,7 +319,7 @@ local pendiente = false
 local function pronto(espera)
 	if pendiente then return end
 	pendiente = true
-	A.After(espera or 1, function()
+	N.Despues(espera or 1, function()
 		pendiente = false
 		local ok, e = pcall(Pe.Refrescar)
 		if not ok and geterrorhandler then geterrorhandler()(e) end
@@ -327,10 +327,10 @@ local function pronto(espera)
 end
 Pe.Pronto = pronto
 
-if type(A.OnLogin) == "function" then
-	A.OnLogin(function()
+if type(N.AlConectar) == "function" then
+	N.AlConectar(function()
 		login = true
-		A.After(8, Pe.Refrescar)
+		N.Despues(8, Pe.Refrescar)
 		local Lya = rawget(_G, "AlfaLya")
 		if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 			pcall(Lya.Ensenar, { id = "mundo.peligros", icono = "ic-raros", modulo = "mundo",
@@ -343,11 +343,11 @@ end
 for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP" }) do
 	-- 1.3.7: al subir de nivel, tras la animación del juego (N.TrasNivel).
 	local fn = function() if login then pronto(2) end end
-	A.RegisterEvent(ev, ev == "PLAYER_LEVEL_UP" and N.TrasNivel and N.TrasNivel("mundo.peligros", fn) or fn)
+	N.Evento(ev, ev == "PLAYER_LEVEL_UP" and N.TrasNivel and N.TrasNivel("mundo.peligros", fn) or fn)
 end
-if A.On then
-	A.On("CODEX_LOADED", function() if login and activa() then pronto(1) end end)
-	A.On("SETTING_CHANGED", function(path)
+if N.Escuchar then
+	N.Escuchar("CODEX_LOADED", function() if login and activa() then pronto(1) end end)
+	N.Escuchar("SETTING_CHANGED", function(path)
 		if path == "" or path == "mundo" or path == CAPA then pronto(0) end
 	end)
 end

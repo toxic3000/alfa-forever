@@ -201,7 +201,8 @@ PASO("7. «Tu amigo» en el cuadro", function()
   REVISA(Cu and Cu.LineaAmigo, "el cuadro no sabe decir «Tu amigo»")
   if not (Cu and Cu.LineaAmigo) then return end
   local lineas = {}
-  con(A.Hooks, { AddLine = function(_, t) lineas[#lineas + 1] = t end }, function()
+  -- (1.4.7) Comodidades escribe con N.AgregarLinea (la base).
+  con(AlfaNucleo, { AgregarLinea = function(_, t) lineas[#lineas + 1] = t end }, function()
     con(_G, { UnitIsPlayer = function() return true end, UnitIsUnit = function() return false end,
       UnitGUID = function() return "Player-1-A" end, UnitName = function() return "Ana" end }, function()
       Cu.Lineas(GameTooltip, "mouseover")

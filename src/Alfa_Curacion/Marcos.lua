@@ -949,7 +949,7 @@ end
 function M.ProgramarTanques()
 	if tanquesPendiente then return end
 	tanquesPendiente = true
-	A.After(0.3, function()
+	N.Despues(0.3, function()
 		tanquesPendiente = false
 		M.RevisarTanques()
 	end)
@@ -1052,10 +1052,37 @@ local function registrarClics(b)
 	if b.RegisterForClicks then pcall(b.RegisterForClicks, b, "AnyUp") end
 end
 
+-- 1.4.7 (R50): alguien entra al grupo en plena pelea. La cabecera segura crea
+-- su botón (con los atributos de la cabecera), pero lo propio de cada botón
+-- (sus clics con su unidad) no se pone en combate: espera en una sola cola y
+-- se aplica al salir, una vez, sin un SetAttribute en combate.
+local porAplicar = {}
+local function aplicarPendientes()
+	if M.EnCombate() then return end
+	local lista = {}
+	for b in pairs(porAplicar) do lista[#lista + 1] = b end
+	for _, b in ipairs(lista) do
+		porAplicar[b] = nil
+		registrarClics(b)
+		M.AplicarABoton(b)
+	end
+end
+function M.PendientesDeAplicar()
+	local n = 0
+	for _ in pairs(porAplicar) do n = n + 1 end
+	return n
+end
+
 function M.PrepararBoton(b)
 	if not b or rawget(b, "alfaListo") then return end
 	b.alfaListo = true
-	if M.EnCombate() then N.FueraDeCombate(function() registrarClics(b) end) else registrarClics(b) end
+	local enCombate = M.EnCombate()
+	if enCombate then
+		porAplicar[b] = true
+		N.FueraDeCombate("curacion.botonesNuevos", aplicarPendientes)
+	else
+		registrarClics(b)
+	end
 	b.cuerpo = M.CrearCuerpo(b)
 	local hl = b:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetTexture(BLANCO)
@@ -1069,7 +1096,7 @@ function M.PrepararBoton(b)
 	-- 1.3.7: sin venda que usar, el clic de venda te lo dice (Mapa.lua).
 	b:HookScript("OnClick", function(self, boton) if M.AlClic then M.AlClic(self, boton) end end)
 	M.botones[#M.botones + 1] = b
-	if not M.EnCombate() then M.AplicarABoton(b) end
+	if not enCombate then M.AplicarABoton(b) end
 	local ok, u = pcall(b.GetAttribute, b, "unit")
 	if ok then asignar(b, u) end
 end
@@ -1527,7 +1554,7 @@ function M.ProbarClic(boton, marco)
 		c.estado:Show()
 		local token = (marco.alfaToque or 0) + 1
 		marco.alfaToque = token
-		A.After(1.6, function()
+		N.Despues(1.6, function()
 			if marco.alfaToque == token and enPrueba then
 				local i
 				for k, x in ipairs(falsos) do if x == marco then i = k break end end
@@ -1682,17 +1709,31 @@ local POR_UNIDAD = {
 		sucias[b] = true
 		if not flushPendiente then
 			flushPendiente = true
-			A.After(0.1, limpiarAuras)
+			N.Despues(0.1, limpiarAuras)
 		end
 	end,
 	UNIT_IN_RANGE_UPDATE = function(b, dentro) alcancePor(b, dentro) end,
 }
 
+-- 1.4.7 (O30): los eventos de cada unidad (vida, auras, amenaza...) llegan
+-- muchas veces por segundo, también de placas y enemigos: solo se escuchan
+-- con Curación prendida (curacion.activo). Apagada, nada de esto corre.
+local oyentesUnidad = {}
 for ev, fn in pairs(POR_UNIDAD) do
-	A.RegisterEvent(ev, function(_, u, ...)
+	oyentesUnidad[ev] = function(_, u, ...)
 		local b = boton(u)
 		if b then fn(b, ...) end
-	end)
+	end
+end
+M.oyentesUnidad = oyentesUnidad
+function M.EscucharUnidades()
+	local quiere = opt("activo") and true or false
+	if quiere == M.oyeUnidades then return quiere end
+	M.oyeUnidades = quiere
+	for ev, fn in pairs(oyentesUnidad) do
+		if quiere then N.Evento(ev, fn) else N.QuitarEvento(ev, fn) end
+	end
+	return quiere
 end
 
 -- 1.3.7: el recurso cambia muy seguido: un marco propio que solo escucha
@@ -1725,16 +1766,16 @@ local function todos(fn)
 	end
 end
 
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function() todos(objetivo) end)
-A.RegisterEvent("PLAYER_ROLES_ASSIGNED", function() todos(rol) M.ProgramarTanques() end)
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+N.Evento("PLAYER_TARGET_CHANGED", function() todos(objetivo) end)
+N.Evento("PLAYER_ROLES_ASSIGNED", function() todos(rol) M.ProgramarTanques() end)
+N.Evento("GROUP_ROSTER_UPDATE", function()
 	M.RelojAlcance()
 	todos(rol)
 	M.ProgramarTanques()
 	M.Blizzard()
 	M.Avisar()
 end)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+N.Evento("PLAYER_REGEN_DISABLED", function()
 	-- Un arrastre a medias se termina ahora, antes del bloqueo del combate.
 	if arrastrando and ancla then
 		arrastrando = false
@@ -1750,21 +1791,37 @@ A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
 	M.Avisar()
 end)
 -- (1.3.8 revisión) La escala de UnitHealthPercent: una vez, fuera de combate.
-A.RegisterEvent("UNIT_HEALTH", function(_, u)
-	if not M.escalaVista and u == "player" then M.DetectarEscalaVida() end
+-- 1.4.7 (O31): solo la vida del jugador (RegisterUnitEvent), y el oyente se
+-- quita en cuanto se sabe la escala: antes llegaba la de cada unidad del juego.
+local oyeEscala = CreateFrame("Frame")
+M.oyeEscala = oyeEscala
+oyeEscala:SetScript("OnEvent", function(self)
+	if M.escalaVista then self:UnregisterAllEvents() return end
+	M.DetectarEscalaVida()
+	if M.escalaVista then self:UnregisterAllEvents() end
 end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+function M.EscucharEscala()
+	if M.escalaVista then oyeEscala:UnregisterAllEvents() return false end
+	if oyeEscala.RegisterUnitEvent then
+		oyeEscala:RegisterUnitEvent("UNIT_HEALTH", "player")
+	else
+		oyeEscala:RegisterEvent("UNIT_HEALTH")
+	end
+	return true
+end
+M.EscucharEscala()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	if not M.escalaVista then M.DetectarEscalaVida() end
 	todos(buffFalta) -- al salir de la pelea, a quién le falta tu buff
 	M.Avisar()
 end)
 -- Aprendiste tu buff de clase (o cambió tu libro): el punto se revisa.
-A.RegisterEvent("SPELLS_CHANGED", function() if not M.EnCombate() then todos(buffFalta) end end)
-A.RegisterEvent("ADDON_LOADED", function(_, nombreAddon)
+N.Evento("SPELLS_CHANGED", function() if not M.EnCombate() then todos(buffFalta) end end)
+N.Evento("ADDON_LOADED", function(_, nombreAddon)
 	if nombreAddon == "Blizzard_CompactRaidFrames" then M.Blizzard() end
 end)
 -- Te dieron (o quitaron) el mando: la pestaña de banda del juego vuelve o se va.
-A.RegisterEvent("PARTY_LEADER_CHANGED", function() M.Blizzard() end)
+N.Evento("PARTY_LEADER_CHANGED", function() M.Blizzard() end)
 
 -- El alcance cambia sin evento si el cliente no trae UNIT_IN_RANGE_UPDATE:
 -- cada medio segundo se revisan unos pocos botones (TOPE_ALCANCE) por turno.
@@ -1799,7 +1856,8 @@ function M.RelojAlcance()
 end
 -- (Se decide al entrar al mundo: al cargar todavía no están tus ajustes.)
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
+	M.EscucharUnidades()
 	M.EscucharRecurso()
 	if not M.escalaVista then
 		if M.EscalaVida() ~= 1 then M.OlvidarCurvas() armarPorcentaje() end -- la escala guardada
@@ -1807,14 +1865,15 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 	end
 	M.RelojAlcance()
 	M.Iniciar()
-	A.After(3, function() M.Inicial() end)
+	N.Despues(3, function() M.Inicial() end)
 end)
 
 -- Tus ajustes: los marcos se rehacen (fuera de combate).
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	path = type(path) == "string" and path or ""
 	if path ~= "" and path ~= ID and path:sub(1, #ID + 1) ~= ID .. "." then return end
 	if M.CLAVES_COLOR and M.CLAVES_COLOR[path] then return end -- 1.3.8: solo se repinta (Color.lua)
+	M.EscucharUnidades()
 	M.EscucharRecurso()
 	M.RelojAlcance()
 	M.Disponer()

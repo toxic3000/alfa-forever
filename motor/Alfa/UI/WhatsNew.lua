@@ -30,6 +30,7 @@
 -- (SHOW_WHATSNEW) y Acerca de las abren cuando sea, fuera de combate.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local UI, Theme, W, Anim = ns.UI, ns.Theme, ns.Widgets, ns.Anim
 local L = ns.L
 local T = ns.T
@@ -91,7 +92,7 @@ local pending -- nil | "login" | "asked": waiting for the moment it may open
 local hookedRC
 
 local function seen()
-	return ns.DB().whatsNewSeen == WN.LATEST
+	return B.BaseAjustes().whatsNewSeen == WN.LATEST
 end
 
 local function inCinematic()
@@ -114,7 +115,7 @@ end
 
 local function openAlfa()
 	close()
-	ns.Fire("SHOW_OPTIONS")
+	B.Emitir("SHOW_OPTIONS")
 end
 
 -- A note: a panel with its corners cut, its glyph on a tile at the left, its
@@ -309,7 +310,7 @@ local function open(why)
 		end
 	end
 	pending = nil
-	ns.DB().whatsNewSeen = WN.LATEST -- shown: a reload or logout from here does not repeat it
+	B.BaseAjustes().whatsNewSeen = WN.LATEST -- shown: a reload or logout from here does not repeat it
 	-- Alfa: con las novedades reemplazadas (SHOW_WHATSNEW, Core/Reemplazos.lua)
 	-- se abren las de Alfa, con las notas de esta version.
 	if ns.Reemplazos and ns.Reemplazos.Llamar("SHOW_WHATSNEW", { motivo = why, version = WN.LATEST, notas = WN.NOTES }) then
@@ -340,28 +341,28 @@ function WN.IsShown()
 end
 
 -- A fresh install marks the newest notes seen: it gets the welcome instead.
-ns.OnInit(function()
-	local db = ns.DB()
-	if db.whatsNewSeen == nil and ns.IsNewAccount() then db.whatsNewSeen = WN.LATEST end
+B.AlCargar(function()
+	local db = B.BaseAjustes()
+	if db.whatsNewSeen == nil and B.CuentaNueva() then db.whatsNewSeen = WN.LATEST end
 end)
 
-ns.OnLogin(function()
+B.AlConectar(function()
 	if seen() then return end
 	pending = "login"
-	if C_Timer and C_Timer.After then ns.After(DELAY, try) else try() end
+	if C_Timer and C_Timer.After then B.Despues(DELAY, try) else try() end
 end)
 
-ns.RegisterEvent("PLAYER_REGEN_ENABLED", function() try() end)
-ns.RegisterEvent("CINEMATIC_STOP", function()
-	if C_Timer and C_Timer.After then ns.After(1, try) else try() end
+B.Evento("PLAYER_REGEN_ENABLED", function() try() end)
+B.Evento("CINEMATIC_STOP", function()
+	if C_Timer and C_Timer.After then B.Despues(1, try) else try() end
 end)
 -- Out of an instance or battleground.
-ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
-	if pending and C_Timer and C_Timer.After then ns.After(DELAY, try) end
+B.Evento("PLAYER_ENTERING_WORLD", function()
+	if pending and C_Timer and C_Timer.After then B.Despues(DELAY, try) end
 end)
-ns.On("WELCOME_CLOSED", function() try() end)
-ns.On("ROUTE_CHOICE_HIDDEN", function() try() end) -- una eleccion de ruta de Alfa que se cierra
-ns.On("SHOW_WHATSNEW", function() WN.Show() end)
+B.Escuchar("WELCOME_CLOSED", function() try() end)
+B.Escuchar("ROUTE_CHOICE_HIDDEN", function() try() end) -- una eleccion de ruta de Alfa que se cierra
+B.Escuchar("SHOW_WHATSNEW", function() WN.Show() end)
 Theme.OnChanged(function()
 	if F and F:IsShown() then render() end
 end)

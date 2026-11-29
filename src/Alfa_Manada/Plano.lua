@@ -22,7 +22,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Pl = {}
@@ -181,7 +180,7 @@ function Pl.AlLlegar(antes)
 	Pl.Reiniciar()
 	sugerido = U.Ahora() -- (en el plano nuevo no se sugiere cambiar enseguida)
 	if not antes then return end
-	A.After(COMPARAR, function()
+	N.Despues(COMPARAR, function()
 		muestrear()
 		local ahora = Pl.Estado()
 		aviso({ titulo = L["Tu plano nuevo"], icono = "ic-manada", duracion = 15, detalle = true,
@@ -226,16 +225,16 @@ function Pl.Olvidar() Pl.Reiniciar() sugerido = -math.huge end
 
 -- «Ya lo está usando alguien»: un nodo (mineral, hierba, cofre) que se te fue.
 local OCUPADO = { "SPELL_FAILED_CHEST_IN_USE", "ERR_OBJECT_IS_BUSY" }
-A.RegisterEvent("UI_ERROR_MESSAGE", function(_, _, msg)
+N.Evento("UI_ERROR_MESSAGE", function(_, _, msg)
 	if type(msg) ~= "string" or U.Secreto(msg) then return end
 	for i = 1, #OCUPADO do
 		local g = rawget(_G, OCUPADO[i])
 		if type(g) == "string" and g == msg then Pl.NodoPerdido() return end
 	end
 end)
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function() pcall(Pl.Ver, "target") end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() Pl.Reiniciar() end)
+N.Evento("PLAYER_TARGET_CHANGED", function() pcall(Pl.Ver, "target") end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() Pl.Reiniciar() end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Cada("manada.plano", CADA, function() pcall(Pl.Revisar) end)
 end)

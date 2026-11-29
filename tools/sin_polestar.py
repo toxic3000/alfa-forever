@@ -2,7 +2,9 @@
 
 Uso (desde la raíz):
   python -I tools/sin_polestar.py            escribe docs/SIN-POLESTAR-INVENTARIO.md
-  python -I tools/sin_polestar.py --contar   solo dice cuántos usos quedan
+  python -I tools/sin_polestar.py --contar   solo dice cuántos usos quedan (y qué parte sube o baja)
+  python -I tools/sin_polestar.py --aceptar  guarda lo de ahora, por parte, en tools/sin_polestar.json
+                                             (1.4.7: tools/prueba.py falla si una parte sube)
 
 Cuenta, sin tocar nada de Polestar:
   1. Cada uso del motor desde el código propio de src/: «A.Algo» (A = N.A, el
@@ -22,7 +24,7 @@ Cuenta, sin tocar nada de Polestar:
 Es un conteo por texto (no un analizador de Lua): los alias se siguen en orden
 dentro de cada archivo, así que un nombre reutilizado puede caer en otra parte.
 Sirve para medir el avance de una versión a otra, no como lista exacta.
-prueba.py lo usa como línea informativa («POLESTAR: N usos»; nunca falla).
+prueba.py lo usa como línea «POLESTAR: N usos» y, desde la 1.4.7, como trinquete (falla si una parte sube).
 """
 import collections
 import json
@@ -314,6 +316,56 @@ def parte_de(raiz: str) -> str:
     return PARTES.get(raiz, NUCLEO)
 
 
+# 1.4.7: el trinquete. Las partes (src por parte del motor, motor/ por parte,
+# parches, archivos reescritos) se guardan en tools/sin_polestar.json con
+# --aceptar; tools/prueba.py falla si alguna SUBE frente a lo aceptado o pasa
+# del tope de tools/alfa.json -> "sin_polestar" ({"parte": tope, "total": tope}).
+ACEPTADO = RAIZ / "tools" / "sin_polestar.json"
+
+
+def partes(inv: dict | None = None) -> dict:
+    inv = inv or inventario()
+    out = collections.Counter()
+    for clave, n in inv["src"].por_funcion.items():
+        out["src: " + parte_de(clave.split(".")[0])] += n
+    for clave, n in inv["motor"].por_funcion.items():
+        out["motor: " + parte_de(clave.split(".")[0])] += n
+    out["parches"] = inv["n_parches"] + inv["n_agregados"]
+    out["archivos reescritos"] = len(inv["reescritos"])
+    return dict(sorted(out.items()))
+
+
+def trinquete(inv: dict | None = None) -> tuple[list, list]:
+    """-> (lo que subió o pasó su tope, lo que bajó), en texto."""
+    inv = inv or inventario()
+    ahora = partes(inv)
+    suben, bajan = [], []
+    if ACEPTADO.exists():
+        antes = json.loads(ACEPTADO.read_text(encoding="utf-8")).get("partes", {})
+        for p in sorted(set(ahora) | set(antes)):
+            a, n = antes.get(p, 0), ahora.get(p, 0)
+            if n > a:
+                suben.append(f"{p}: {a} -> {n}")
+            elif n < a:
+                bajan.append(f"{p}: {a} -> {n}")
+    else:
+        suben.append(f"falta {ACEPTADO.relative_to(RAIZ).as_posix()} (python -I tools/sin_polestar.py --aceptar)")
+    cfg = json.loads((RAIZ / "tools" / "alfa.json").read_text(encoding="utf-8"))
+    topes = cfg.get("sin_polestar") or {}
+    for p, tope in topes.items():
+        n = total(inv) if p == "total" else ahora.get(p, 0)
+        if isinstance(tope, (int, float)) and n > tope:
+            suben.append(f"{p}: {n} pasa del tope {tope} (tools/alfa.json)")
+    return suben, bajan
+
+
+def aceptar(inv: dict | None = None) -> dict:
+    inv = inv or inventario()
+    datos = {"total": total(inv), "partes": partes(inv)}
+    ACEPTADO.write_bytes((json.dumps(datos, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode("utf-8"))
+    return datos
+
+
 def informe(inv: dict) -> str:
     u, um = inv["src"], inv["motor"]
     L = []
@@ -452,9 +504,20 @@ def informe(inv: dict) -> str:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     inv = inventario()
+    if "--aceptar" in sys.argv:
+        d = aceptar(inv)
+        print(f"POLESTAR: {d['total']} usos aceptados por parte -> {ACEPTADO.relative_to(RAIZ).as_posix()}")
+        for p, n in d["partes"].items():
+            print(f"  {p}: {n}")
+        return 0
     if "--contar" in sys.argv:
         print(f"POLESTAR: {total(inv)} usos")
-        return 0
+        suben, bajan = trinquete(inv)
+        for m in suben:
+            print("  SUBE", m)
+        for m in bajan:
+            print("  BAJA", m)
+        return 1 if suben else 0
     texto = informe(inv)
     viejo = SALIDA.read_bytes().decode("utf-8") if SALIDA.exists() else None
     if viejo != texto:

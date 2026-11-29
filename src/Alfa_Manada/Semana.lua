@@ -14,7 +14,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local U, L, ID = M.U, M.L, M.ID
 
@@ -214,4 +213,4 @@ function Se.Ventana() return v end
 AlfaManada = type(rawget(_G, "AlfaManada")) == "table" and rawget(_G, "AlfaManada") or {}
 function AlfaManada.Semana() return Se.Abrir() end
 
-A.RegisterCommand("semana", function() Se.Abrir() end, L["lo que pasó esta semana en la manada: raros, jefes y niveles"])
+N.Comando("semana", function() Se.Abrir() end, L["lo que pasó esta semana en la manada: raros, jefes y niveles"])

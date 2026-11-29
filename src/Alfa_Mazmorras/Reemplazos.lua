@@ -115,7 +115,7 @@ N.Reemplazar("DUNGEON_TOAST", function(p)
 	if actual and actual ~= a then cerrar(actual) end
 	actual = a
 	-- Por si el aviso cede su lugar a otro sin ocultarse: el motor no se queda esperando.
-	if A.After then A.After(40, function() cerrar(a) end) end
+	if N.Despues then N.Despues(40, function() cerrar(a) end) end
 end)
 
 ---------------------------------------------------------------------------

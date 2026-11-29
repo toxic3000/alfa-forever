@@ -89,20 +89,20 @@ step("16: lo que sale lleva la versión de la Red antes de la facción", functio
     con(_G, { IsInGuild = function() return true end }, function()
       con(C_ChatInfo, { SendAddonMessage = function(_, t, c, d) salidos[#salidos + 1] = t end }, function()
         R.EnviarHermandad("prueba140:a", "1E|n|60")
-        R.EnviarHermandad("prueba140:b", "1Z|" .. ("x"):rep(247)) -- demasiado largo: sin la versión
+        R.EnviarHermandad("prueba140:b", "1Z|" .. ("x"):rep(247)) -- demasiado largo: (1.4.7, R32) se corta y lleva la versión
         for _ = 1, 40 do FIRE(R.motor, "OnUpdate", 0.2) end
       end)
     end)
   end)
   check(salidos[1] == "1E|n|60|^2|~H", "el mensaje no lleva «|^2|~H»: " .. tostring(salidos[1]))
-  check(salidos[2] and not salidos[2]:find("|^", 1, true) and #salidos[2] <= 255, "un mensaje largo se pasó de 255 o llevó la versión")
+  check(salidos[2] and salidos[2]:find("|^2|~H", 1, true) and #salidos[2] <= 255, "un mensaje largo se pasó de 255 o no llevó sus marcas")
 end)
 
 step("16: la 1.4 lee a la 1.3.x y a la 1.4; lo raro no truena", function()
   local oidos = {}
   R.Escuchar()
   R.OlvidarVersiones()
-  local malos0, nuevos0 = R.diag.malos or 0, R.diag.nuevos or 0
+  local malos0, nuevos0, errores0 = R.diag.malos or 0, R.diag.nuevos or 0, R.diag.errores or 0
   con(R.Oyentes, {
     Z = function(clave, _, _, campos) oidos[#oidos + 1] = { clave = clave, campos = { unpack(campos) } } end,
     W = function() error("un campo de una versión más nueva") end,
@@ -111,7 +111,8 @@ step("16: la 1.4 lee a la 1.3.x y a la 1.4; lo raro no truena", function()
       llega("1Z|a|b|^2|~H", "GUILD", "Ana Smith")   -- 1.4
       llega("1Z|c|d|~H", "GUILD", "Beto Ruiz")      -- 1.3.8 / 1.3.9
       llega("1Z|e|^3|~H", "GUILD", "Caro Paz")      -- una Red más nueva
-      llega("1W|x|^2|~H", "GUILD", "Ana Smith")     -- su lectura falla
+      llega("1W|x|^2|~H", "GUILD", "Ana Smith")     -- su lectura falla (de tu versión: error de Alfa)
+      llega("1W|x|^3|~H", "GUILD", "Caro Paz")      -- su lectura falla (de una Red más nueva: malo)
       llega("1q|lo|que|sea|^2|~H", "GUILD", "Ana Smith") -- un tipo que no se conoce
       llega("basura sin forma", "GUILD", "Ana Smith")
     end)
@@ -123,8 +124,10 @@ step("16: la 1.4 lee a la 1.3.x y a la 1.4; lo raro no truena", function()
   local va, vb = R.VersionDe("ana smith"), R.VersionDe("beto ruiz")
   check(va and va.proto == 2 and vb and vb.proto == 1, "no se anotó la versión de cada lobo")
   check(R.EsNuevo("ana smith") == true and R.EsNuevo("beto ruiz") == false and R.EsNuevo("nadie") == nil, "R.EsNuevo no distingue")
-  check((R.diag.malos or 0) == malos0 + 1, "el mensaje que falla no se contó como malo")
-  check((R.diag.nuevos or 0) == nuevos0 + 1, "el de la Red más nueva no se contó")
+  -- 1.4.7 (R33): el error de quien lo atiende ya no es «malo»: va a /alfa errores.
+  check((R.diag.malos or 0) == malos0 + 1, "lo que no se entiende no se contó como malo")
+  check((R.diag.errores or 0) == errores0 + 1, "el error de quien atiende no se contó aparte")
+  check((R.diag.nuevos or 0) == nuevos0 + 2, "los de la Red más nueva no se contaron")
   -- El saludo deja la versión de su Alfa.
   A.Set("manada.compartir", true)
   con(MN.Gente, { Oido = function() end }, function() llega("1H|1.4.0|1|^2|~H", "GUILD", "Ana Smith") end)
@@ -452,3 +455,6 @@ step("La página de Lya: «Solo lo importante» y «Tu temporada»", function()
 end)
 
 print(("prueba_140_social: %d pasos"):format(pasos))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("140_social")

@@ -32,7 +32,7 @@ local A, L, K, N = M.A, M.L, M.K, M.N
 local RG = {}
 M.RutaGrupo = RG
 
-A.RegisterDefaults(M.ID, { rutaGrupo = true, sugerirRutaGrupo = true })
+N.Fabrica(M.ID, { rutaGrupo = true, sugerirRutaGrupo = true })
 
 local type, ipairs, pairs, tonumber, tostring, pcall = type, ipairs, pairs, tonumber, tostring, pcall
 local format, concat = string.format, table.concat
@@ -45,7 +45,7 @@ local PERDIDO = 120                    -- sin noticias del guía: se deja de seg
 
 local function CP() return M.Motor("Compat") end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
-local function on() return A.Get(M.ID .. ".rutaGrupo") ~= false end
+local function on() return N.Ajuste(M.ID .. ".rutaGrupo") ~= false end
 local function ahora() return GetTime and GetTime() or 0 end
 local function enBanda() return IsInRaid and IsInRaid() and true or false end
 local function enGrupo()
@@ -177,7 +177,7 @@ end
 local function anunciarLuego()
 	if programado or not next(seguidores) then return end
 	programado = true
-	A.After(2, function() programado = false RG.Anunciar() end)
+	N.Despues(2, function() programado = false RG.Anunciar() end)
 end
 
 ---------------------------------------------------------------------------
@@ -296,14 +296,18 @@ local function teSirve(qid)
 	local Cp = CP()
 	if Cp and Cp.IsOnQuest and Cp.IsOnQuest(qid) then return false end
 	if Cp and Cp.IsQuestCompleted and Cp.IsQuestCompleted(qid) then return false end
-	local Q = M.Motor("QuestDB")
+	-- 1.4.7: el nivel mínimo, de los datos de Alfa; lo propio de Forever, del motor.
+	local minimo
+	local m = M.MisionPropia(qid)
+	if m then minimo = tonumber(m.min) end
+	local Q = not minimo and M.Motor("QuestDB")
 	if Q and Q.IsLoaded and Q.IsLoaded() and Q.QuestRecord and Q.F then
 		local ok, r = pcall(Q.QuestRecord, qid)
-		local minimo = ok and type(r) == "table" and tonumber(r[Q.F.MIN])
-		local I = M.Indice
-		local p = I and I.Jugador and I.Jugador()
-		if minimo and p and p.level and p.level < minimo then return false end
+		minimo = ok and type(r) == "table" and tonumber(r[Q.F.MIN]) or nil
 	end
+	local I = M.Indice
+	local p = minimo and I and I.Jugador and I.Jugador()
+	if minimo and p and p.level and p.level < minimo then return false end
 	return true
 end
 
@@ -391,14 +395,14 @@ function RG.Aviso()
 			uno = { L["Dejar de seguir"], function() RG.Dejar() end } }
 	end
 	-- 1.3.8: la sugerencia se apaga sola (rutas.sugerirRutaGrupo) y se cierra con la X.
-	if A.Get(M.ID .. ".sugerirRutaGrupo") == false then return nil end
+	if N.Ajuste(M.ID .. ".sugerirRutaGrupo") == false then return nil end
 	-- 1.3.9 (29): «Yuki y tú tienen 3 misiones en común: ¿armamos la ruta juntos?»
 	for _, c in ipairs(RG.EnComun()) do
 		if #c.ids >= MIN_COMUN and #c.ids > (comunes[c.completo] or 0) then
 			local este = c
 			return { tono = "acento", icono = "ic-manada",
 				cerrar = function() comunes[este.completo] = #este.ids end,
-				menu = { { valor = function() A.Set(M.ID .. ".sugerirRutaGrupo", false) end,
+				menu = { { valor = function() N.PonerAjuste(M.ID .. ".sugerirRutaGrupo", false) end,
 					texto = L["No sugerir rutas de mi grupo"], icono = "ic-cerrar" } },
 				titulo = format(L["%s y tú tienen %d misiones en común"], c.nombre, #c.ids),
 				texto = L["¿Armamos la ruta juntos? Alfa las pone en el mejor orden y, si tu compañero también usa Alfa, le sale lo mismo."],
@@ -412,7 +416,7 @@ function RG.Aviso()
 			local completo, ids = c.completo, c.ids
 			return { tono = "acento", icono = "ic-manada",
 				cerrar = function() RG.Cerrar(completo, ids) end,
-				menu = { { valor = function() A.Set(M.ID .. ".sugerirRutaGrupo", false) end,
+				menu = { { valor = function() N.PonerAjuste(M.ID .. ".sugerirRutaGrupo", false) end,
 					texto = L["No sugerir rutas de mi grupo"], icono = "ic-cerrar" } },
 				titulo = format(n == 1 and L["%s lleva 1 misión que tú no tienes"] or L["%s lleva %d misiones que tú no tienes"], c.nombre, n == 1 and nil or n),
 				texto = L["Pídeselas y, si quieres, sigue su ruta: tu flecha irá con la suya."],
@@ -544,8 +548,8 @@ end
 function RG.Reiniciar() sig, seguidores, ultimo, pedidas, porCompartir, ultimoW, cerradas = nil, {}, {}, {}, {}, nil, {} N.Quitar("rutas.rutaGrupo") end
 
 AlfaNucleo.PorPrefijo(PREFIJO, alAddon)
-A.On("WAYPOINT_CHANGED", anunciarLuego)
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+N.Escuchar("WAYPOINT_CHANGED", anunciarLuego)
+N.Evento("GROUP_ROSTER_UPDATE", function()
 	-- Fuera del grupo (o ya en banda), todo se deja.
 	if not activo() then
 		seguidores = {}
@@ -554,10 +558,10 @@ A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
 	end
 	for nombre in pairs(seguidores) do if not miembro(nombre) then seguidores[nombre] = nil end end
 end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	for completo in pairs(porCompartir) do ofrecer(completo) end
 end)
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".rutaGrupo" and not on() then
 		if sig then RG.Dejar(true) end
 		seguidores = {}

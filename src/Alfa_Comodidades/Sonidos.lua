@@ -39,7 +39,7 @@ end
 -- distinto de "0" siempre viene de ti (o del juego).
 local PORCVAR = {}
 for _, s in ipairs(M.SONIDOS) do PORCVAR[s.cvar:lower()] = s end
-A.RegisterEvent("CVAR_UPDATE", function(_, nombre, valor)
+N.Evento("CVAR_UPDATE", function(_, nombre, valor)
 	nombre = M.Legible(nombre)
 	local s = type(nombre) == "string" and PORCVAR[nombre:lower()]
 	if not s or not M.Get(s.clave) then return end
@@ -108,7 +108,7 @@ function M.MostrarListaSonidos()
 	end
 end
 
-A.RegisterCommand("silenciar", function(resto)
+N.Comando("silenciar", function(resto)
 	resto = strtrim and strtrim(resto or "") or (resto or "")
 	local quitar, numero = resto:match("^(%a*)%s*(%d+)$")
 	if resto == "" or resto == "lista" then return M.MostrarListaSonidos() end

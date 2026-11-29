@@ -75,7 +75,7 @@ local function lineaObjetivo(tooltip, unidad)
 		texto = hex(colorDe(destino)) .. nombre .. "|r"
 	end
 	local r, g, b = T.Color("textDim")
-	A.Hooks.AddLine(tooltip, L["Objetivo:"] .. " " .. texto, nil, r, g, b)
+	N.AgregarLinea(tooltip, L["Objetivo:"] .. " " .. texto, nil, r, g, b)
 end
 
 local function lineaRango(tooltip, unidad)
@@ -85,7 +85,7 @@ local function lineaRango(tooltip, unidad)
 	if type(mio) ~= "string" or mio == "" then return end
 	local suyo, rango = leer(GetGuildInfo, unidad)
 	if suyo ~= mio or type(rango) ~= "string" or rango == "" then return end
-	A.Hooks.AddLine(tooltip, L["Rango en tu hermandad:"] .. " " .. rango, nil, 0.25, 1, 0.25)
+	N.AgregarLinea(tooltip, L["Rango en tu hermandad:"] .. " " .. rango, nil, 0.25, 1, 0.25)
 end
 
 -- 1.4.2: «Tu amigo» (y la nota que le pusiste en tu lista de amigos), o «Tu
@@ -102,12 +102,12 @@ local function lineaAmigo(tooltip, unidad)
 		local info = type(nombre) == "string" and leer(F.GetFriendInfo, nombre)
 		local nota = type(info) == "table" and legible(info.notes)
 		if type(nota) == "string" and nota ~= "" then texto = texto .. ": «" .. nota .. "»" end
-		A.Hooks.AddLine(tooltip, texto, nil, 0.4, 0.75, 1)
+		N.AgregarLinea(tooltip, texto, nil, 0.4, 0.75, 1)
 		return true
 	end
 	local B = rawget(_G, "C_BattleNet")
 	if type(B) == "table" and type(leer(B.GetGameAccountInfoByGUID, guid)) == "table" then
-		A.Hooks.AddLine(tooltip, L["Tu amigo de Battle.net"], nil, 0.4, 0.75, 1)
+		N.AgregarLinea(tooltip, L["Tu amigo de Battle.net"], nil, 0.4, 0.75, 1)
 		return true
 	end
 end
@@ -173,7 +173,7 @@ M.AlCambiar({ "cuadro", "cuadroCombate", "cuadroShift" }, function()
 	if not opcion("cuadroCombate") then return end
 	instalarOcultar()
 	if not modificador then
-		modificador = A.RegisterEvent("MODIFIER_STATE_CHANGED", function(...) M.Seguro(alModificador, ...) end)
+		modificador = N.Evento("MODIFIER_STATE_CHANGED", function(...) M.Seguro(alModificador, ...) end)
 	end
 end)
 
@@ -181,8 +181,8 @@ end)
 local registrado = false
 M.AlCambiar({ "cuadro", "cuadroObjetivo", "cuadroRango", "cuadroAmigo" }, function()
 	if registrado or not (opcion("cuadroObjetivo") or opcion("cuadroRango") or opcion("cuadroAmigo")) then return end
-	if A.Hooks and A.Hooks.UnitLines then
-		registrado = A.Hooks.UnitLines(ADDON, function(tooltip, unidad) M.Seguro(lineas, tooltip, unidad) end) and true or false
+	if N.LineasUnidad then
+		registrado = N.LineasUnidad(ADDON, function(tooltip, unidad) M.Seguro(lineas, tooltip, unidad) end) and true or false
 	end
 end)
 

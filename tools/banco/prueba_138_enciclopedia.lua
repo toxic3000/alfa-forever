@@ -302,3 +302,6 @@ step("la lista con etiquetas y la ficha", function()
 end)
 
 print(("1.3.8 enciclopedia: %d pasos"):format(pasos))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("138_enciclopedia")

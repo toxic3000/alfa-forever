@@ -15,7 +15,7 @@
 --     una instancia con el ajuste prendido.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local S = {}
 M.SalDeAhi = S
 
@@ -190,17 +190,17 @@ function S.Ver()
 end
 
 -- Una zona nueva: se vuelve a intentar (en la anterior el juego escondía los datos).
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	oculto = false
 	for k in pairs(vistos) do vistos[k] = nil end
 	K.Llamar(S.Ver)
 end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	for k in pairs(vistos) do vistos[k] = nil end
 	if f then f:Hide() end
 end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.salDeAhi", icono = "ic-alerta",
 		pregunta = L["¿Cómo sé que estoy parado en algo que daña?"],
 		respuesta = L["En mazmorras y bandas, si pisas fuego, veneno o algo que deja un jefe en el suelo, Alfa te dice «¡Sal de ahí!» en rojo con un sonido. Lo apagas en Combate, en Ajustes."] })

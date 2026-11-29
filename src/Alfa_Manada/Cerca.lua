@@ -112,9 +112,9 @@ function Ce.Olvidar()
 end
 
 -- El juego pasa el nombre del evento primero; la unidad no se lee si es secreta.
-A.RegisterEvent("NAME_PLATE_UNIT_ADDED", function(_, unit)
+N.Evento("NAME_PLATE_UNIT_ADDED", function(_, unit)
 	if issecretvalue and issecretvalue(unit) then return end
 	Ce.Revisar(unit)
 end)
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function() Ce.Revisar("target") end)
-A.RegisterEvent("UPDATE_MOUSEOVER_UNIT", function() Ce.Revisar("mouseover") end)
+N.Evento("PLAYER_TARGET_CHANGED", function() Ce.Revisar("target") end)
+N.Evento("UPDATE_MOUSEOVER_UNIT", function() Ce.Revisar("mouseover") end)

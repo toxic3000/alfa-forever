@@ -299,10 +299,10 @@ end
 M.AlCambiar({ "minimapa", "minimapaCuadrado", "minimapaBotones", "minimapaMenu" }, aplicar)
 
 -- Los botones de otros addons aparecen al entrar o un poco después.
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if not opcion("minimapaBotones") then return end
 	buscar()
-	A.After(3, function() if opcion("minimapaBotones") then buscar(); ponerAlfa(alfa) end end)
+	N.Despues(3, function() if opcion("minimapaBotones") then buscar(); ponerAlfa(alfa) end end)
 end)
 
 -- Para pruebas.

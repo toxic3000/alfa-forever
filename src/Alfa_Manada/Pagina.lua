@@ -316,7 +316,7 @@ end
 local function enlaceDiscord()
 	local d = M.Clan and M.Clan.discord
 	if type(d) == "string" and d ~= "" then return d end
-	return type(A.DiscordURL) == "string" and A.DiscordURL or ""
+	return type(N.DISCORD) == "string" and N.DISCORD or ""
 end
 
 -- Un enlace para copiar: se elige todo al hacer clic y no se puede cambiar.
@@ -427,7 +427,7 @@ local function bloqueClan(ui, padre)
 	b.Aviso = K.Texto(b, "nota", "aviso")
 	-- El motor rechaza las invitaciones (Ajustes > Comodidades > Social): un clic lo apaga.
 	b.Apagar = K.Boton(b, L["Apagarlo"], function()
-		if A.Set then A.Set("qol.declineGuildInvites", false) end
+		if N.PonerAjuste then N.PonerAjuste("qol.declineGuildInvites", false) end
 		M.Avisar()
 	end, { tipo = "secundario", tam = "chico" })
 
@@ -502,7 +502,7 @@ local function bloqueClan(ui, padre)
 		local nombres = {}
 		for i, nm in ipairs(of) do nombres[i] = U.Mostrar(nm) end
 		K.Escribir(self.Oficiales, #nombres > 0 and format(L["Oficiales: %s"], table.concat(nombres, ", ")) or "")
-		local rechaza = A.Get and A.Get("qol.declineGuildInvites") and true or false
+		local rechaza = N.Ajuste and N.Ajuste("qol.declineGuildInvites") and true or false
 		K.Escribir(self.Aviso, rechaza
 			and L["Tienes activado «Rechazar invitaciones a hermandad» en Ajustes > Comodidades > Social: apágalo para que te llegue la invitación."] or "")
 		for _, x in ipairs({ self.Linea2, self.UnirseT, self.Unirse, self.Estado, self.Oficiales, self.Aviso }) do x:SetShown(self.alfaUnirse) end
@@ -1746,6 +1746,9 @@ local function grupos(ui, padre)
 		texto = L["Tu hermandad se entera cuando llegas al nivel 60, consigues tu primera montura o cazas un raro."] })
 	juntos:Fila({ titulo = L["Compartir mi semana"], control = interruptor("semanaCompartir"),
 		texto = L["Tus misiones, raros, mazmorras y niveles de la semana suman en «La semana de la manada» de tu hermandad."] })
+	-- 1.4.7: lo que Alfa aprende de Forever (Aprende.lua).
+	juntos:Fila({ titulo = L["Compartir lo que Alfa aprende"], control = interruptor("aprendeCompartir"),
+		texto = L["Quién da y recibe cada misión y dónde están los PNJ que Alfa aún no conocía: lo que ves ayuda a tu hermandad, y lo suyo cuenta cuando dos lobos dicen lo mismo. Nunca tu nombre, y los lugares salen unos minutos después. También /alfa aprende."] })
 	-- 1.3.9: el censo de la hermandad (Censo.lua).
 	juntos:Fila({ titulo = L["Lobos con Alfa"], control = interruptor("censo"),
 		texto = L["Tu versión de Alfa a tu hermandad, para saber quién usa Alfa y quién debe actualizar. Tu nivel y tu zona solo si los compartes."] })
@@ -1842,7 +1845,7 @@ local function vigilarEsc()
 	velo:HookScript("OnHide", function()
 		local p = pendiente
 		if not p then return end
-		A.After(0, function()
+		N.Despues(0, function()
 			if pendiente ~= p then return end
 			-- Escondido por el combate (K.Dialogo): la pregunta sigue y vuelve al terminar.
 			if K.DialogoAbierto and K.DialogoAbierto() then return end

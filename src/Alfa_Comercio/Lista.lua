@@ -84,7 +84,7 @@ end
 
 local function cambio()
 	M.Cambio()
-	A.Fire("ALFA_COMERCIO_LISTA")
+	N.Emitir("ALFA_COMERCIO_LISTA")
 end
 
 -- Lo que ya está listo, sin avisos (al cambiar la lista o al entrar).
@@ -425,7 +425,7 @@ local function revisarLuego()
 	N.Una("comercio.listaRevisar", 0.5, ir)
 end
 
-A.RegisterEvent("BAG_UPDATE_DELAYED", function()
+N.Evento("BAG_UPDATE_DELAYED", function()
 	if #datos().metas > 0 then revisarLuego() end
 end)
 function foto(l)
@@ -439,7 +439,7 @@ function foto(l)
 	l.listos = ahora
 end
 Li.Foto = foto
-A.OnLogin(function() foto() end)
+N.AlConectar(function() foto() end)
 
 AlfaComercio = type(AlfaComercio) == "table" and AlfaComercio or {}
 AlfaComercio.Lista = {

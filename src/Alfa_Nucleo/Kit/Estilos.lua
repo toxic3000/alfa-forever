@@ -7,7 +7,6 @@
 
 local _, N = ...
 local K = N.Kit
-local A = N.A
 local L = K.L
 
 local floor, max, min, ipairs, format = math.floor, math.max, math.min, ipairs, string.format
@@ -252,7 +251,7 @@ end
 ---------------------------------------------------------------------------
 local MUESTRA = 32
 
-local function deClase() return A and A.Get and A.Get("ui.classAccent") and true or false end
+local function deClase() return N.Ajuste and N.Ajuste("ui.classAccent") and true or false end
 
 local function pintarMuestra(b)
 	local sel = b.alfaSel
@@ -289,7 +288,7 @@ function K.SelectorAcento(padre, opts)
 		K.ConInfo(b, L[a.nombre])
 		b:SetScript("OnClick", function(self)
 			if self.alfaId == "clase" then
-				if A and A.Set then A.Set("ui.classAccent", true) end
+				if N.PonerAjuste then N.PonerAjuste("ui.classAccent", true) end
 			else
 				K.SetAcento(self.alfaId)
 			end
@@ -343,10 +342,10 @@ end
 --   K.EscalaVentanas() -> número ; K.AplicarEscala(v)
 ---------------------------------------------------------------------------
 local ESCALA_MIN, ESCALA_MAX = 0.8, 1.3
-if A and A.RegisterDefaults then A.RegisterDefaults("nucleo", { escalaVentanas = 1, temporada = false }) end
+if N.Fabrica then N.Fabrica("nucleo", { escalaVentanas = 1, temporada = false }) end
 
 function K.EscalaVentanas()
-	local v = tonumber(A and A.Get and A.Get("nucleo.escalaVentanas")) or 1
+	local v = tonumber(N.Ajuste and N.Ajuste("nucleo.escalaVentanas")) or 1
 	if v ~= v then v = 1 end
 	return max(ESCALA_MIN, min(ESCALA_MAX, v))
 end
@@ -393,15 +392,15 @@ local function recordarEscala()
 end
 
 local function recuperarEscala()
-	if escalaGuardada() ~= nil or not (N and N.Datos and A and A.Set) then return false end
+	if escalaGuardada() ~= nil or not (N and N.Datos and N.PonerAjuste) then return false end
 	local v = tonumber(N.Datos("kit").escala)
 	if not v or v == 1 then return false end
-	A.Set("nucleo.escalaVentanas", max(ESCALA_MIN, min(ESCALA_MAX, v)))
+	N.PonerAjuste("nucleo.escalaVentanas", max(ESCALA_MIN, min(ESCALA_MAX, v)))
 	return true
 end
 K.RecuperarEscala = recuperarEscala
 -- Quien ya la tenía elegida: se anota al entrar.
-if A and A.OnLogin then A.OnLogin(function() if escalaGuardada() ~= nil then recordarEscala() end end) end
+if N.AlConectar then N.AlConectar(function() if escalaGuardada() ~= nil then recordarEscala() end end) end
 
 ---------------------------------------------------------------------------
 -- 1.3.8: el estilo de temporada (opcional, apagado de fábrica)
@@ -447,7 +446,7 @@ end
 function K.TemporadaHoy() return K.TemporadaDe(hoy()) end
 
 function K.Temporada()
-	if not (A and A.Get and A.Get("nucleo.temporada")) then return nil end
+	if not (N.Ajuste and N.Ajuste("nucleo.temporada")) then return nil end
 	return K.TemporadaHoy()
 end
 
@@ -495,8 +494,8 @@ if type(K.Ventana) == "function" and not K.alfaVentanaEnvuelta then
 	end
 end
 
-if A and A.On then
-	A.On("SETTING_CHANGED", function(path)
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function(path)
 		if path == "nucleo.escalaVentanas" then
 			recordarEscala()
 			escalarTodas()
@@ -515,7 +514,7 @@ end
 -- Al llegar una fiesta: si nunca lo elegiste, una pregunta (una vez por fiesta y año).
 function K.PreguntarTemporada()
 	local t = K.TemporadaHoy()
-	if not t or (A and A.Get and A.Get("nucleo.temporada")) then return false end
+	if not t or (N.Ajuste and N.Ajuste("nucleo.temporada")) then return false end
 	local d = N.Datos("kit")
 	if d.temporadaElegida then return false end
 	local anio = date and tonumber(date("%Y")) or 0
@@ -529,15 +528,15 @@ function K.PreguntarTemporada()
 		acciones = {
 			{ texto = L["Prender"], alClic = function()
 				N.Datos("kit").temporadaElegida = true
-				if A.Set then A.Set("nucleo.temporada", true) end
+				if N.PonerAjuste then N.PonerAjuste("nucleo.temporada", true) end
 			end },
 			{ texto = L["No, gracias"], alClic = function() N.Datos("kit").temporadaElegida = true end },
 		} })
 	return true
 end
 
-if A and A.OnLogin then
-	A.OnLogin(function()
+if N.AlConectar then
+	N.AlConectar(function()
 		escalarTodas()
 		adornarTodas()
 		if N.Una then N.Una("kit.temporada", 20, function() pcall(K.PreguntarTemporada) end, { fueraDeCombate = true }) end

@@ -89,7 +89,7 @@ end
 
 function S.Borrar()
 	db().sesiones = {}
-	A.Fire("INICIO_DIARIO")
+	N.Emitir("INICIO_DIARIO")
 end
 
 ---------------------------------------------------------------------------
@@ -181,7 +181,7 @@ function S.Recortar()
 		table.remove(list, 1)
 		cut = true
 	end
-	if cut then A.Fire("INICIO_DIARIO") end
+	if cut then N.Emitir("INICIO_DIARIO") end
 end
 
 local empezado = false
@@ -191,7 +191,7 @@ function S.Empezada() return empezado end
 
 local function mostrarResumen(s)
 	local modo = N.Get("inicio", "resumen")
-	if modo == "no" or A.Hidden() then return end
+	if modo == "no" or N.Oculto() then return end
 	local cuando = S.Cuando(s.inicio)
 	local txt = S.Texto(s)
 	if modo == "chat" or modo == "ambos" then
@@ -243,12 +243,15 @@ local function empezar(inicial, recarga)
 			a2.visto = ahora()
 			-- 1.3.7: el rato en la subasta, en una mazmorra, ausente o en
 			-- vuelo no es de misiones (119): se aparta para el ritmo.
-			if S.Pausado() then a2.pausa = (num(a2.pausa) or 0) + S.VISTO_CADA end
+			local parado, motivo = S.Pausado()
+			if parado then a2.pausa = (num(a2.pausa) or 0) + S.VISTO_CADA end
+			-- 1.4.7 (C33): sin ganar nada (ausente, subasta, vuelo): fuera del promedio.
+			if parado and motivo ~= "instancia" then a2.parado = (num(a2.parado) or 0) + S.VISTO_CADA end
 		end)
 	end
 	if previa then
-		A.Fire("INICIO_DIARIO")
-		A.After(8, function() mostrarResumen(previa) end)
+		N.Emitir("INICIO_DIARIO")
+		N.Despues(8, function() mostrarResumen(previa) end)
 	end
 end
 
@@ -256,15 +259,15 @@ end
 -- Eventos
 ---------------------------------------------------------------------------
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
 	empezar(inicial, recarga)
 end)
 
-A.RegisterEvent("PLAYER_XP_UPDATE", function(_, unit)
+N.Evento("PLAYER_XP_UPDATE", function(_, unit)
 	if empezado and (unit == nil or unit == "player") then sumarXP() end
 end)
 
-A.RegisterEvent("PLAYER_MONEY", function()
+N.Evento("PLAYER_MONEY", function()
 	if not empezado then return end
 	local a = S.Actual()
 	local m = dinero()
@@ -279,13 +282,13 @@ A.RegisterEvent("PLAYER_MONEY", function()
 	a.oro = m
 end)
 
-A.RegisterEvent("QUEST_TURNED_IN", function()
+N.Evento("QUEST_TURNED_IN", function()
 	if not empezado then return end
 	local a = S.Actual()
 	a.misiones = (num(a.misiones) or 0) + 1
 end)
 
-A.RegisterEvent("PLAYER_LEVEL_UP", function(_, lv)
+N.Evento("PLAYER_LEVEL_UP", function(_, lv)
 	if not empezado then return end
 	local a = S.Actual()
 	a.niveles = (num(a.niveles) or 0) + 1
@@ -295,39 +298,39 @@ end)
 -- 1.3.7: ¿el rato de ahora no es de misiones? En la subasta, en una
 -- instancia, ausente o en vuelo (119).
 local enSubasta = false
-A.RegisterEvent("AUCTION_HOUSE_SHOW", function() enSubasta = true end)
-A.RegisterEvent("AUCTION_HOUSE_CLOSED", function() enSubasta = false end)
+N.Evento("AUCTION_HOUSE_SHOW", function() enSubasta = true end)
+N.Evento("AUCTION_HOUSE_CLOSED", function() enSubasta = false end)
 function S.Pausado()
-	if enSubasta then return true end
+	if enSubasta then return true, "subasta" end
 	-- 1.3.7b: UnitIsAFK / UnitOnTaxi / IsInInstance pueden dar un valor secreto
 	-- (en combate o en una mazmorra). Un secreto no se compara (== true) NI se
 	-- prueba en un if: «attempt to compare a secret boolean value» venía de
 	-- aquí (tarea inicio.sesion). Se pregunta con N.SiJuego / N.Leer primero;
 	-- un secreto cuenta como «no sé» y la sesión no se pausa por él.
-	if N.SiJuego(rawget(_G, "UnitIsAFK"), "player") then return true end
-	if N.SiJuego(rawget(_G, "UnitOnTaxi"), "player") then return true end
+	if N.SiJuego(rawget(_G, "UnitIsAFK"), "player") then return true, "ausente" end
+	if N.SiJuego(rawget(_G, "UnitOnTaxi"), "player") then return true, "vuelo" end
 	local inst = rawget(_G, "IsInInstance")
 	if type(inst) == "function" then
 		local ok, si, tipo = pcall(inst)
 		if ok and N.Si(si) then
 			local t = texto(tipo)
-			if t == "party" or t == "raid" then return true end
+			if t == "party" or t == "raid" then return true, "instancia" end
 		end
 	end
 	return false
 end
 
-A.RegisterEvent("PLAYER_DEAD", function()
+N.Evento("PLAYER_DEAD", function()
 	if not empezado then return end
 	local a = S.Actual()
 	a.muertes = (num(a.muertes) or 0) + 1
 end)
 
-A.RegisterEvent("PLAYER_LOGOUT", function()
+N.Evento("PLAYER_LOGOUT", function()
 	if empezado then S.Actual().visto = ahora() end
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "inicio.diarioMax" then S.Recortar() end
 end)
 
@@ -346,7 +349,11 @@ function S.Estado()
 	e.dur = max(0, t - e.inicio)
 	e.pausa = min(e.dur, num(a.pausa) or 0) -- 1.3.7
 	e.xp = num(a.xp) or 0
-	e.prom = e.dur >= 60 and e.xp / e.dur * 3600 or 0
+	-- 1.4.7 (C33): el promedio cuenta solo el rato en que puedes ganar algo
+	-- (sin estar ausente, en la subasta ni en vuelo; en una mazmorra sí se gana).
+	e.parado = min(e.dur, num(a.parado) or 0)
+	e.activo = max(0, e.dur - e.parado)
+	e.prom = e.activo >= 60 and e.xp / e.activo * 3600 or 0
 	local m = dinero() or num(a.oro) or 0
 	e.oro = m - (num(a.oro0) or m)
 	e.ganado, e.gastado = num(a.ganado) or 0, num(a.gastado) or 0
@@ -435,7 +442,7 @@ function S.Dia(ts)
 end
 
 -- /alfa sesion: la sesión de ahora en el chat.
-A.RegisterCommand("sesion", function()
+N.Comando("sesion", function()
 	local e = S.Estado()
 	N.Imprimir(format(L["Esta sesión: %s"], S.Texto(e)))
 	if e.ritmo and e.ritmo > 0 then

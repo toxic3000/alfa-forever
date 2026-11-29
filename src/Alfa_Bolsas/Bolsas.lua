@@ -293,7 +293,7 @@ end
 function M.Seguro(fn, ...)
 	local ok, err = pcall(fn, ...)
 	if not ok then
-		if A.NoteError then pcall(A.NoteError, err) end
+		if N.AnotarError then pcall(N.AnotarError, err) end
 		if geterrorhandler then pcall(geterrorhandler(), err) end
 	end
 	return ok
@@ -330,7 +330,7 @@ end
 -- Comandos: /alfa bolsas abre la página; con "abrir" o "banco", las ventanas.
 ---------------------------------------------------------------------------
 
-A.RegisterCommand("bolsas", function(resto)
+N.Comando("bolsas", function(resto)
 	local arg = type(resto) == "string" and resto:lower():match("^%s*(%S*)") or ""
 	if arg == "abrir" or arg == "open" then
 		if M.Ventana then M.Ventana.AlternarBolsas() end
@@ -383,7 +383,7 @@ function M.ComandoBanco(resto)
 	end
 end
 
-A.RegisterCommand("banco", function(resto) M.ComandoBanco(resto) end,
+N.Comando("banco", function(resto) M.ComandoBanco(resto) end,
 	L["Tu banco; «juego»: la próxima visita con el banco del juego; o busca algo en los bancos de todos tus personajes"])
 
 -- Un texto de color: "|cffrrggbb...|r".

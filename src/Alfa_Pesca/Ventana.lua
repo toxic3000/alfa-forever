@@ -392,7 +392,7 @@ M.Escuchar(function(m)
 end)
 
 -- 1.3.9: al cambiar «Todas las pestañas a la vista», la barra se rehace.
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path ~= ID .. ".pestanasTodas" or not v then return end
 	v.sinIconos = nil
 	v.Seg:SetOpciones(opcionesPestanas(true))

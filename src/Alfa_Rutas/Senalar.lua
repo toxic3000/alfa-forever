@@ -30,7 +30,7 @@ M.Senalar = Sn
 
 local type, ipairs, pairs, pcall, tonumber, tostring = type, ipairs, pairs, pcall, tonumber, tostring
 
-A.RegisterDefaults(M.ID, { senalarObjetos = true })
+N.Fabrica(M.ID, { senalarObjetos = true })
 
 -- Lo que Alfa pone mientras hace falta.
 Sn.PONE = { SoftTargetInteract = "3", SoftTargetIconGameObject = "1" }
@@ -108,7 +108,7 @@ local function pasoDeTomar()
 end
 
 function Sn.HaceFalta()
-	if A.Get(M.ID .. ".senalarObjetos") == false then return false end
+	if N.Ajuste(M.ID .. ".senalarObjetos") == false then return false end
 	if objetivosDeObjeto() then return true, "mision" end
 	if pasoDeTomar() then return true, "guia" end
 	return false
@@ -152,15 +152,15 @@ end
 local function pronto() if N.Una then N.Una("rutas.senalar", 0.5, Sn.Revisar) else Sn.Revisar() end end
 
 for _, ev in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }) do
-	A.RegisterEvent(ev, pronto)
+	N.Evento(ev, pronto)
 end
-if A.On then
-	A.On("WAYPOINT_CHANGED", pronto)
-	A.On("SETTING_CHANGED", function(ruta) if ruta == M.ID .. ".senalarObjetos" or ruta == M.ID or ruta == "" then pronto() end end)
+if N.Escuchar then
+	N.Escuchar("WAYPOINT_CHANGED", pronto)
+	N.Escuchar("SETTING_CHANGED", function(ruta) if ruta == M.ID .. ".senalarObjetos" or ruta == M.ID or ruta == "" then pronto() end end)
 end
 
 -- Si tú cambias una de estas (Opciones del juego, otro addon), manda la tuya.
-A.RegisterEvent("CVAR_UPDATE", function(_, nombre)
+N.Evento("CVAR_UPDATE", function(_, nombre)
 	if escribiendo or type(nombre) ~= "string" or not Sn.Puesto() then return end
 	for n in pairs(Sn.PONE) do
 		if n:lower() == nombre:lower() then
@@ -174,7 +174,7 @@ A.RegisterEvent("CVAR_UPDATE", function(_, nombre)
 end)
 
 -- Al salir del juego, lo tuyo de vuelta.
-A.RegisterEvent("PLAYER_LOGOUT", function() if not enCombate() then devolver() end end)
+N.Evento("PLAYER_LOGOUT", function() if not enCombate() then devolver() end end)
 
 AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
 AlfaRuta.SenalarObjetos = function() return Sn.HaceFalta() end

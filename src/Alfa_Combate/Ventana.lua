@@ -25,7 +25,7 @@
 -- También da las filas del top a la página (M.CrearFila, M.PintarFila).
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local D = M.Medidor
 local V = {}
 M.Ventana = V
@@ -590,7 +590,7 @@ function V.Menu(dueno)
 	K.Menu(dueno or v, V.Opciones(), "tipo:" .. tostring(M.Opt("tipo")), V.Elegir, 190)
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.medidor", icono = "ic-manada",
 		pregunta = L["¿Dónde veo el daño de mi grupo?"],
 		respuesta = L["En grupo, en banda o en una mazmorra sale sola una gráfica pequeña abajo a la derecha con el daño de cada quien. Clic derecho sobre ella para cambiar lo que mide o anunciarlo; su X la esconde hasta tu próximo grupo. También con /alfa dps."] })

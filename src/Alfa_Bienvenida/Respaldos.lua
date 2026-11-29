@@ -53,7 +53,9 @@ end
 
 -- 1.4.3 (UX-A22): si no se pudo, lo dice (antes el botón parecía no hacer nada).
 local function noPude()
-	K.Aviso({ titulo = L["No pude respaldar"], texto = L["Inténtalo otra vez en un momento o después de /reload."], icono = "ic-aviso", tono = "aviso" })
+	-- 1.4.7 (U17): un botón para recargar, en vez de pedir que escribas /reload.
+	K.Aviso({ titulo = L["No pude respaldar"], texto = L["Inténtalo otra vez en un momento o después de /reload."], icono = "ic-aviso", tono = "aviso",
+		accion = { texto = L["Recargar ahora"], alClic = function() if ReloadUI then ReloadUI() end end } })
 end
 
 function Rs.Ahora()
@@ -122,7 +124,7 @@ local function ofrecer(r)
 		texto = format(L["Puede que el archivo se dañara. Tienes un respaldo del %s."], tostring(r.cuando or "?")),
 		accion = { texto = L["Restaurar"], alClic = function() Rs.Restaurar(r) end } })
 end
-A.On("ALFA_AJUSTES_DANADOS", function(r)
+N.Escuchar("ALFA_AJUSTES_DANADOS", function(r)
 	-- Unos segundos después de entrar, cuando ya salió lo demás.
 	if C_Timer and C_Timer.After then
 		C_Timer.After(10, function() if N.AjustesDanados() == r then ofrecer(r) end end)
@@ -144,7 +146,7 @@ function Rs.AlMigrar(r, corridas)
 		accion = { texto = L["Volver como estaban"], alClic = function() Rs.Restaurar(r, { sinMigrar = true }) end } })
 	return true
 end
-A.On("ALFA_MIGRADO", function(r, corridas) Rs.AlMigrar(r, corridas) end)
+N.Escuchar("ALFA_MIGRADO", function(r, corridas) Rs.AlMigrar(r, corridas) end)
 
 ---------------------------------------------------------------------------
 -- Los errores atrapados

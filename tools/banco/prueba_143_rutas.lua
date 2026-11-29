@@ -183,6 +183,11 @@ PASO("34. «Eso ya lo tienes guardado»: en tu banco, con otro personaje, y al a
   local guardado = { [723] = { 0, 4 }, [730] = { 0, 0 } }
   local B = rawget(_G, "AlfaBolsas") or {}
   rawset(_G, "AlfaBolsas", B)
+  -- 1.4.7: EnBanco lee primero los datos de Alfa; aquí son misiones propias de
+  -- Forever (los datos de Alfa no las traen) y sale la base del motor.
+  local AD = rawget(_G, "AlfaDatos")
+  local mision0 = AD and AD.Mision
+  if AD then AD.Mision = function(q) if q == 101 or q == 102 then return nil end return mision0(q) end end
   local avisos = conAvisos(function()
     con(A, { QuestDB = questdb }, function()
       con(B, {
@@ -199,6 +204,7 @@ PASO("34. «Eso ya lo tienes guardado»: en tu banco, con otro personaje, y al a
       end)
     end)
   end)
+  if AD then AD.Mision = mision0 end
   local a = hay(avisos, "en tu banco")
   REVISA(a and textoDe(a):find("4", 1, true), "no dice que ya tienes 4 en tu banco: " .. (avisos[1] and textoDe(avisos[1]) or "nada"))
   REVISA(hay(avisos, "Lunanegra"), "no dice que otro de tus personajes lo tiene")

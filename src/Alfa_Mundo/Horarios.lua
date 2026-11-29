@@ -41,7 +41,7 @@ local TOPE = 220            -- letras por mensaje (la red tiene 255 con el prefi
 local ultimaRespuesta = -math.huge
 local fuentes = {}          -- id de transporte -> { nombre, t }
 
-local function activo() return A.Get("mundo.horariosManada") ~= false end
+local function activo() return N.Ajuste("mundo.horariosManada") ~= false end
 local function ahoraJuego() return GetTime and GetTime() or 0 end
 
 local function red()
@@ -65,7 +65,7 @@ end
 
 -- Tus horarios medidos de este reino (lo que guarda el motor), frescos.
 local function guardados()
-	local db = type(A.DB) == "function" and A.DB() or nil
+	local db = type(N.BaseAjustes) == "function" and N.BaseAjustes() or nil
 	local t = type(db) == "table" and type(db.transit) == "table" and db.transit or nil
 	if not t then return nil end
 	local C = A.Compat
@@ -197,9 +197,9 @@ end
 -- La tarjeta del viaje pregunta por aquí (motor/Alfa/Nav/Arrow.lua).
 if A.Nav then A.Nav.HorarioDeLaManada = function(id) local f = Ho.Fuente(id) return f and f.nombre or nil end end
 
-if A.On then
+if N.Escuchar then
 	-- Lo que cambió: si viene de un lobo, se anota quién; si lo mediste tú, se comparte.
-	A.On("NAV_TRANSIT", function(cambios, propio)
+	N.Escuchar("NAV_TRANSIT", function(cambios, propio)
 		if recibiendo and type(cambios) == "table" then
 			local t = time and time() or 0
 			for id in pairs(cambios) do fuentes[id] = { nombre = recibiendo, t = t } end
@@ -210,7 +210,7 @@ if A.On then
 			if activo() then N.Una("mundo.horarios.envio", 5, Ho.Enviar) end
 		end
 	end)
-	A.On("SETTING_CHANGED", function(path)
+	N.Escuchar("SETTING_CHANGED", function(path)
 		if path == "mundo.horariosManada" and activo() then
 			Ho.Escuchar()
 			N.Una("mundo.horarios.pregunta", 2, Ho.Preguntar)
@@ -218,7 +218,7 @@ if A.On then
 	end)
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	Ho.Escuchar()
 	if not (inicial and activo()) then return end
 	-- Al entrar: lo tuyo (si mediste algo hace poco) y la pregunta, sin prisa.

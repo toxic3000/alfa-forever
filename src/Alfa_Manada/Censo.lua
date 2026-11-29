@@ -53,7 +53,7 @@ local function datos()
 	return d.censo
 end
 
-local function miVersion() return (tostring(A.version or "dev"):gsub("[|%s]", "")) end
+local function miVersion() return (tostring(N.version or "dev"):gsub("[|%s]", "")) end
 Ce.MiVersion = miVersion
 
 -- "1.3.9" contra "1.3.10": -1, 0 o 1. Lo que no es número («dev») no se
@@ -151,7 +151,7 @@ function Ce.AlMensaje(clave, remitente, campos, canal)
 	d[clave] = { nombre = U.Mostrar(remitente), version = version, nivel = nivel, mapa = mapa, t = ahora(),
 		f = N.FaccionLetra and N.FaccionLetra() or nil }
 	podar()
-	if A.Fire then A.Fire("ALFA_MANADA_CENSO") end
+	if N.Emitir then N.Emitir("ALFA_MANADA_CENSO") end
 	-- Alguien trae una versión más nueva que la tuya: se dice una vez por
 	-- versión, cuando la confirman 2 lobos (o 1 de rango alto).
 	if Ce.Comparar(version, miVersion()) > 0 then
@@ -423,7 +423,7 @@ function Ce.Escuchar()
 	return escuchando
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	Ce.Escuchar()
 	podar()
 	if inicial then
@@ -431,13 +431,13 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
 		N.Una("manada.censo.pregunta", 35, Ce.Preguntar)
 	end
 end)
-A.RegisterEvent("PLAYER_LEVEL_UP", function() N.Una("manada.censo.envio", 5, function() Ce.Enviar(true) end) end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function()
+N.Evento("PLAYER_LEVEL_UP", function() N.Una("manada.censo.envio", 5, function() Ce.Enviar(true) end) end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function()
 	if compartoZona() then N.Una("manada.censo.envio", 15, function() Ce.Enviar() end) end
 end)
-if A.On then A.On("ALFA_MANADA_CENSO", function() if Ce.Visible() then N.Una("manada.censo.ver", 0.5, llenar) end end) end
+if N.Escuchar then N.Escuchar("ALFA_MANADA_CENSO", function() if Ce.Visible() then N.Una("manada.censo.ver", 0.5, llenar) end end) end
 
-A.RegisterCommand("lobos", function() Ce.Abrir() end, L["quién de tu hermandad usa Alfa, su versión y dónde anda"])
+N.Comando("lobos", function() Ce.Abrir() end, L["quién de tu hermandad usa Alfa, su versión y dónde anda"])
 
 AlfaManada = type(AlfaManada) == "table" and AlfaManada or {}
 AlfaManada.Censo = function() return Ce.Lista() end

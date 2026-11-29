@@ -501,13 +501,13 @@ local function pedirLectura(siempre)
 end
 local function pedirSiempre() pedirLectura(true) end
 
-A.RegisterEvent("TRADE_SKILL_SHOW", function()
+N.Evento("TRADE_SKILL_SHOW", function()
 	ventanaAbierta = true
 	pedirSiempre()
 end)
-A.RegisterEvent("TRADE_SKILL_CLOSE", function() ventanaAbierta = false end)
-A.RegisterEvent("TRADE_SKILL_LIST_UPDATE", function() pedirLectura() end)
-A.RegisterEvent("TRADE_SKILL_DATA_SOURCE_CHANGED", pedirSiempre)
-A.RegisterEvent("NEW_RECIPE_LEARNED", pedirSiempre)
-A.RegisterEvent("SKILL_LINES_CHANGED", function() leerEncantamiento() end)
-A.OnLogin(leerEncantamiento)
+N.Evento("TRADE_SKILL_CLOSE", function() ventanaAbierta = false end)
+N.Evento("TRADE_SKILL_LIST_UPDATE", function() pedirLectura() end)
+N.Evento("TRADE_SKILL_DATA_SOURCE_CHANGED", pedirSiempre)
+N.Evento("NEW_RECIPE_LEARNED", pedirSiempre)
+N.Evento("SKILL_LINES_CHANGED", function() leerEncantamiento() end)
+N.AlConectar(leerEncantamiento)

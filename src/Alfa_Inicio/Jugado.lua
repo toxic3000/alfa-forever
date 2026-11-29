@@ -14,7 +14,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local num = M.num
 
@@ -70,7 +69,7 @@ function J.Pedir()
 	return true
 end
 
-A.RegisterEvent("TIME_PLAYED_MSG", function(_, total, nivel)
+N.Evento("TIME_PLAYED_MSG", function(_, total, nivel)
 	total, nivel = num(total), num(nivel)
 	if total then
 		local d = db()
@@ -82,7 +81,7 @@ A.RegisterEvent("TIME_PLAYED_MSG", function(_, total, nivel)
 		-- El chat vuelve a oírla después de esta respuesta (no la recibe).
 		N.Una("inicio.jugadoDevolver", 0.2, devolver)
 	end
-	A.Fire("INICIO_JUGADO")
+	N.Emitir("INICIO_JUGADO")
 end)
 
 -- «3 d 4 h» con más de un día; si no, como todo Alfa («5 h 20 min»).
@@ -109,5 +108,5 @@ function J.Datos()
 	return { total = total, nivel = enNivel, promedio = total / hechos, lv = lv }
 end
 
-A.OnLogin(function() N.Una("inicio.jugado", 12, J.Pedir) end)
-A.RegisterEvent("PLAYER_LEVEL_UP", function() N.Una("inicio.jugado", 4, J.Pedir) end)
+N.AlConectar(function() N.Una("inicio.jugado", 12, J.Pedir) end)
+N.Evento("PLAYER_LEVEL_UP", function() N.Una("inicio.jugado", 4, J.Pedir) end)

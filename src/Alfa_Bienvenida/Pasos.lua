@@ -27,7 +27,7 @@ local A = N.A
 local L = M.L
 
 local function hay(id) return N.ModuloPorId and N.ModuloPorId(id) ~= nil end
-local function existe(clave) return A.Get(clave) ~= nil end
+local function existe(clave) return N.Ajuste(clave) ~= nil end
 
 ---------------------------------------------------------------------------
 -- Tu rol: cura, tanque o daño (la rama de talentos del motor y, si no, la
@@ -81,8 +81,8 @@ end
 -- Un ajuste que no es sí o no: el interruptor encendido es `si`.
 local function modo(clave, si, no)
 	return {
-		get = function() return A.Get(clave) == si end,
-		set = function(v) A.Set(clave, v and si or no) end,
+		get = function() return N.Ajuste(clave) == si end,
+		set = function(v) N.PonerAjuste(clave, v and si or no) end,
 		existe = function() return existe(clave) end,
 	}
 end
@@ -92,12 +92,12 @@ local function juntas(claves, porOmision, existeFn)
 	return {
 		get = function()
 			for _, c in ipairs(claves) do
-				local v = A.Get(c)
+				local v = N.Ajuste(c)
 				if v ~= nil then return v and true or false end
 			end
 			return porOmision
 		end,
-		set = function(v) for _, c in ipairs(claves) do A.Set(c, v and true or false) end end,
+		set = function(v) for _, c in ipairs(claves) do N.PonerAjuste(c, v and true or false) end end,
 		existe = existeFn,
 	}
 end
@@ -178,7 +178,7 @@ function M.PantallasDeAjustes()
 						texto = "Al volver con una misión lista, se entrega sola. Si hay recompensas para elegir, eliges tú." },
 					fila({ id = "soloRuta", titulo = "Solo las misiones de tu ruta",
 						texto = "Alfa no toma misiones que no sirven a tu ruta. Tu registro queda limpio." },
-						{ get = function() return A.Get("ruta.soloRuta") ~= false end, set = function(v) A.Set("ruta.soloRuta", v and true or false) end,
+						{ get = function() return N.Ajuste("ruta.soloRuta") ~= false end, set = function(v) N.PonerAjuste("ruta.soloRuta", v and true or false) end,
 							existe = function() return existe("ruta.soloRuta") or hay("rutas") end }),
 					{ id = "todas", clave = "comodidades.misiones", titulo = "También las que no son de tu guía",
 						texto = "Acepta y entrega las demás (normales, diarias y semanales). Nunca las grises ni las que piden oro o materiales.",
@@ -366,7 +366,7 @@ end)
 N.Migracion(3, function(db, o)
 	local s = type(db.settings) == "table" and db.settings or nil
 	if not s then return end
-	if not (type(o) == "table" and o.vieja) and A.IsNewAccount and A.IsNewAccount() then return end
+	if not (type(o) == "table" and o.vieja) and N.CuentaNueva and N.CuentaNueva() then return end
 	s.bienvenida = type(s.bienvenida) == "table" and s.bienvenida or {}
 	if s.bienvenida.modo == nil then s.bienvenida.modo = "completo" end
 end)

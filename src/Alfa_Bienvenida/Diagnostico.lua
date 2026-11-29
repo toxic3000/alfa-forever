@@ -158,7 +158,7 @@ local function choques(out)
 			local nombre = (meta(quien, "Title") or quien):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 			local pendientes = {}
 			for clave, v in pairs(c.claves or {}) do
-				if A.GetDefault(clave) ~= nil and A.Get(clave) ~= v then pendientes[clave] = v end
+				if N.AjusteDeFabrica(clave) ~= nil and N.Ajuste(clave) ~= v then pendientes[clave] = v end
 			end
 			if not c.claves then
 				out[#out + 1] = { id = "choque." .. c.id, tono = "info", titulo = format(L["%s y Alfa"], nombre), texto = format(L[c.texto], nombre) }
@@ -166,7 +166,7 @@ local function choques(out)
 				out[#out + 1] = { id = "choque." .. c.id, tono = "aviso", titulo = format(L["%s choca con Alfa"], nombre),
 					texto = format(L[c.texto], nombre),
 					arreglo = { texto = L[c.boton or "Apagar la parte de Alfa que choca"], alClic = function()
-						for clave, v in pairs(pendientes) do A.Set(clave, v) end
+						for clave, v in pairs(pendientes) do N.PonerAjuste(clave, v) end
 						K.Aviso({ titulo = L["Listo"], texto = format(L["Alfa ya no se pone encima de %s. %s sigue como estaba."], nombre, nombre), icono = "ic-exito" })
 					end } }
 			end
@@ -175,7 +175,7 @@ local function choques(out)
 end
 
 local function partes(out)
-	local version = tostring(A.version or N.version or "dev")
+	local version = tostring(N.version or "dev")
 	local apagadas, otras, sinCargar = {}, {}, {}
 	for _, n in ipairs(PARTES) do
 		if existe(n) then
@@ -230,12 +230,56 @@ local function partes(out)
 	end
 end
 
+-- 1.4.7 (R62): los datos propios de Alfa (Alfa_Datos, AlfaDatos): misiones,
+-- PNJ y lugares sin Polestar. Falta, apagado, de otra versión o sin cargar.
+local DATOS = "Alfa_Datos"
+local function datosAlfa(out)
+	local AD = rawget(_G, "AlfaDatos")
+	local nombre = (type(AD) == "table" and type(AD.ADDON) == "string") and AD.ADDON or DATOS
+	if not existe(nombre) then
+		out[#out + 1] = { id = "datos.falta", tono = "aviso", titulo = L["Faltan los datos de Alfa"],
+			texto = format(L["No está %s en tu carpeta de addons: sin él, Alfa sabe menos de misiones, PNJ y lugares. Reinstala Alfa completo (el zip entero o el instalador)."], nombre) }
+		return
+	end
+	if not encendido(nombre) then
+		out[#out + 1] = { id = "datos.apagado", tono = "aviso", titulo = L["Los datos de Alfa están apagados"],
+			texto = format(L["%s está apagado en tu lista de addons: sin él, Alfa sabe menos de misiones, PNJ y lugares."], nombre),
+			arreglo = { texto = L["Activar módulo"], alClic = function()
+				local c = CA()
+				if c and c.EnableAddOn then
+					local ok = pcall(c.EnableAddOn, nombre, personaje())
+					if not ok then pcall(c.EnableAddOn, nombre) end
+				end
+				avisoRecargar(L["Módulos activados"])
+			end } }
+		return
+	end
+	local version = tostring(N.version or "dev")
+	local v = meta(nombre, "Version")
+	if v and v ~= "dev" and version ~= "dev" and v ~= version then
+		out[#out + 1] = { id = "datos.version", tono = "aviso", titulo = L["Los datos de Alfa son de otra versión"],
+			texto = format(L["Alfa es la %s, pero %s es la %s: puede que algo no cuadre. Reinstala Alfa completo para que todo sea de la misma."], version, nombre, v) }
+		return
+	end
+	-- Encendido y de la misma versión, pero el juego no lo pudo cargar (se
+	-- carga a pedido: aquí lo pedimos, nunca en combate).
+	if type(AD) ~= "table" or type(AD.Cargar) ~= "function" then return end
+	if InCombatLockdown and InCombatLockdown() then return end
+	local ok, listo = pcall(AD.Cargar)
+	if not (ok and listo) then
+		out[#out + 1] = { id = "datos.sincargar", tono = "aviso", titulo = L["Los datos de Alfa no cargaron"],
+			texto = format(L["%s está encendido pero el juego no lo cargó. Recarga; si sigue así, reinstala Alfa completo."], nombre),
+			arreglo = { texto = L["Recargar ahora"], alClic = function() if ReloadUI then ReloadUI() end end } }
+	end
+end
+Dg.DatosAlfa = datosAlfa
+
 local function ajustes(out)
 	local hay, apagados = 0, 0
 	for _, clave in ipairs(PRINCIPALES) do
-		if A.GetDefault(clave) ~= nil then
+		if N.AjusteDeFabrica(clave) ~= nil then
 			hay = hay + 1
-			if A.Get(clave) == false then apagados = apagados + 1 end
+			if N.Ajuste(clave) == false then apagados = apagados + 1 end
 		end
 	end
 	if hay >= 6 and apagados >= hay * 0.8 then
@@ -312,7 +356,7 @@ end
 
 function Dg.Revisar()
 	local out = {}
-	for _, fn in ipairs({ choques, partes, ajustes, errores, datosGuardados }) do
+	for _, fn in ipairs({ choques, partes, datosAlfa, ajustes, errores, datosGuardados }) do
 		local ok, e = pcall(fn, out)
 		if not ok and geterrorhandler then geterrorhandler()(e) end
 	end
@@ -403,7 +447,7 @@ function Dg.Abrir()
 end
 function Dg.Visible() return v ~= nil and v:IsShown() end
 
-A.RegisterCommand("diagnostico", function() Dg.Abrir() end, L["revisa si algo choca con Alfa y cómo arreglarlo"])
+N.Comando("diagnostico", function() Dg.Abrir() end, L["revisa si algo choca con Alfa y cómo arreglarlo"])
 
 ---------------------------------------------------------------------------
 -- 1.4.3 (28): no esperar a que lo busques. Un rato después de entrar, si un
@@ -422,7 +466,7 @@ function Dg.Pendientes()
 			if quien then
 				local pendientes, n = {}, 0
 				for clave, v in pairs(c.claves) do
-					if A.GetDefault(clave) ~= nil and A.Get(clave) ~= v then pendientes[clave] = v n = n + 1 end
+					if N.AjusteDeFabrica(clave) ~= nil and N.Ajuste(clave) ~= v then pendientes[clave] = v n = n + 1 end
 				end
 				if n > 0 then
 					local nombre = (meta(quien, "Title") or quien):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
@@ -461,7 +505,7 @@ function Dg.Ofrecer()
 					{ texto = L[x.choque.boton or "Apagar la de Alfa"], alClic = function()
 						r[id] = "apagado"
 						local hacer = function()
-							for clave, v in pairs(pendientes) do A.Set(clave, v) end
+							for clave, v in pairs(pendientes) do N.PonerAjuste(clave, v) end
 						end
 						if N.ConDeshacer then
 							N.ConDeshacer({ titulo = L["Listo"], icono = "ic-exito",
@@ -475,7 +519,7 @@ function Dg.Ofrecer()
 	return n
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	if N.Una then N.Una("bienvenida.choques", 40, function() pcall(Dg.Ofrecer) end) end
 end)
 
@@ -484,7 +528,7 @@ AlfaBienvenida = type(AlfaBienvenida) == "table" and AlfaBienvenida or {}
 function AlfaBienvenida.Diagnostico() return Dg.Abrir() end
 
 -- Lya sabe contar lo de la 1.2.9 (Pregúntale a Lya).
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if not (type(Lya) == "table" and type(Lya.Ensenar) == "function") then return end
 	for _, p in ipairs({

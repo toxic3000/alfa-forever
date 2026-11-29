@@ -21,7 +21,7 @@ local A = N.A
 N.ESENCIALES = { inicio = true, planes = true, rutas = true, mundo = true, bolsas = true, builds = true, lya = true }
 
 function N.Modo()
-	local m = A and A.Get and A.Get("bienvenida.modo")
+	local m = N.Ajuste and N.Ajuste("bienvenida.modo")
 	return m == "sencillo" and "sencillo" or "completo"
 end
 function N.Sencillo() return N.Modo() == "sencillo" end
@@ -59,8 +59,8 @@ local function repintarBarra()
 	if O and O.frame and O.frame.IsShown and O.frame:IsShown() and O.RefreshNav then pcall(O.RefreshNav) end
 end
 
-if A and A.On then
-	A.On("SETTING_CHANGED", function(ruta)
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function(ruta)
 		if ruta == "bienvenida.modo" or ruta == "bienvenida" or ruta == "" then repintarBarra() end
 	end)
 end

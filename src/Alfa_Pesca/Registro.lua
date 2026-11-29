@@ -17,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -44,7 +43,7 @@ function M.Avisar(que)
 	motivos[que or "todo"] = true
 	if pendiente then return end
 	pendiente = true
-	A.After(0.05, function()
+	N.Despues(0.05, function()
 		pendiente = false
 		local m = motivos
 		motivos = {}

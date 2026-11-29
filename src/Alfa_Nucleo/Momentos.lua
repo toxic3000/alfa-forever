@@ -57,7 +57,12 @@ local min, max, floor, huge, format, unpack = math.min, math.max, math.floor, ma
 local tinsert, tremove, tsort, concat = table.insert, table.remove, table.sort, table.concat
 
 local function ahora() return GetTime and GetTime() or 0 end
-local function reloj() return (GetServerTime and GetServerTime()) or (time and time()) or 0 end
+local function reloj()
+	-- (1.4.7: solo un número; en tools/humo.py GetServerTime no da uno)
+	local t = GetServerTime and GetServerTime()
+	if type(t) ~= "number" then t = time and time() end
+	return type(t) == "number" and t or 0
+end
 local function secreto(v) return issecretvalue ~= nil and type(v) ~= "nil" and issecretvalue(v) and true or false end
 local function num(v) if secreto(v) then return nil end return tonumber(v) end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -68,11 +73,11 @@ local function datos() return N.DatosPersonaje("momentos") end
 local function banco() return rawget(_G, "FIRE_EVENT") ~= nil and rawget(_G, "BANCO_MOMENTOS") ~= true end
 function N.MomentosActivos() return not banco() end
 
-if A and A.RegisterDefaults then
+if N.Fabrica then
 	-- 1.3.9: callarRepetidos (68) y avisos.<firma> = false para apagar un tipo (67).
 	local avisos = {}
 	for c in pairs(K and K.FIRMAS or {}) do avisos[c] = true end
-	A.RegisterDefaults("nucleo", { sonidos = "todos", respetarDnd = true, resumenNivel = true, callarRepetidos = true,
+	N.Fabrica("nucleo", { sonidos = "todos", respetarDnd = true, resumenNivel = true, callarRepetidos = true,
 		avisos = avisos })
 end
 
@@ -273,7 +278,7 @@ local calmaSesion = false
 local calmaAvisada -- el motivo con que empezó (para avisar al terminar)
 
 local function dnd()
-	if A and A.Get and A.Get("nucleo.respetarDnd") == false then return false end
+	if N.Ajuste and N.Ajuste("nucleo.respetarDnd") == false then return false end
 	if not UnitIsDND then return false end
 	local ok, v = pcall(UnitIsDND, "player")
 	return ok and not secreto(v) and (v == true or v == 1)
@@ -555,7 +560,7 @@ local SONIDO_ID = { IG_QUEST_LIST_OPEN = 875, UI_BNET_TOAST = 18019, IG_QUEST_LI
 	ALARM_CLOCK_WARNING_2 = 12867, IG_MAINMENU_OPTION_CHECKBOX_ON = 856 }
 
 function N.SonidoPermitido(p)
-	local m = A and A.Get and A.Get("nucleo.sonidos")
+	local m = N.Ajuste and N.Ajuste("nucleo.sonidos")
 	if m == "ninguno" then return false end
 	if m == "importantes" then return prioridad(p) <= 2 end
 	return true
@@ -572,7 +577,7 @@ function N.Sonar(tipo, p)
 	if not id then return false end
 	sonadoEn = t
 	N.ultimoSonido = tipo or "aviso"
-	if A and A.PlaySound then pcall(A.PlaySound, id, "SFX")
+	if N.Sonido then pcall(N.Sonido, id, "SFX")
 	elseif PlaySound then pcall(PlaySound, id, "SFX") end
 	return true
 end
@@ -588,7 +593,7 @@ function N.SonarId(nombre, respaldo, etiqueta, p)
 	if type(id) ~= "number" then return false end
 	sonadoEn = t
 	N.ultimoSonido = etiqueta or nombre
-	if A and A.PlaySound then pcall(A.PlaySound, id, "SFX")
+	if N.Sonido then pcall(N.Sonido, id, "SFX")
 	elseif PlaySound then pcall(PlaySound, id, "SFX") end
 	return true
 end
@@ -596,7 +601,7 @@ end
 -- 61: un solo ajuste manda sobre los anuncios grandes (bienvenida.anuncios),
 -- y con No molestar tampoco salen.
 function N.AnunciosGrandes()
-	if A and A.Get and A.Get("bienvenida.anuncios") == false then return false end
+	if N.Ajuste and N.Ajuste("bienvenida.anuncios") == false then return false end
 	-- (el modo ligero solo quita el fundido: Kit/Anuncio.lua)
 	if N.EnCalma() then return false end
 	return true
@@ -642,8 +647,8 @@ local pintarContador -- abajo
 local refrescarVentana -- abajo
 
 local function avisarCambio(soloLista)
-	if not soloLista and A and A.Fire then pcall(A.Fire, "ALFA_PERDIDOS") end
-	if A and A.Fire then pcall(A.Fire, "ALFA_AVISOS") end
+	if not soloLista and N.Emitir then pcall(N.Emitir, "ALFA_PERDIDOS") end
+	if N.Emitir then pcall(N.Emitir, "ALFA_AVISOS") end
 	if pintarContador then pcall(pintarContador) end
 	if refrescarVentana then pcall(refrescarVentana) end
 end
@@ -1223,12 +1228,12 @@ end
 N.MenuPerdidos = N.MenuAvisos
 
 -- Lo que sale en pantalla queda en la lista (Kit/Ventanas.lua dispara ALFA_AVISO).
-if A and A.On then
-	A.On("ALFA_AVISO", function(o) if type(o) == "table" then pcall(N.AvisoReciente, o, o.origen) end end)
+if N.Escuchar then
+	N.Escuchar("ALFA_AVISO", function(o) if type(o) == "table" then pcall(N.AvisoReciente, o, o.origen) end end)
 end
 -- Al entrar, el globito del minimapa con lo que quedó sin ver (el botón se arma al entrar).
-if A and A.OnLogin then
-	A.OnLogin(function()
+if N.AlConectar then
+	N.AlConectar(function()
 		if N.Una then N.Una("nucleo.contadorAvisos", 2, function() pcall(pintarContador) end) else pcall(pintarContador) end
 	end)
 end
@@ -1282,12 +1287,12 @@ function N.Calma(modo)
 				seg < 3600 and format(L["%d min"], floor(seg / 60)) or N.Plural(floor(seg / 3600), L["%d hora"], L["%d horas"]))
 			or L["Hasta que salgas del juego Alfa no te avisa nada que no sea urgente. Lo que llegue queda en tus avisos (la campanita)."],
 		accion = { texto = L["Quitar la calma"], alClic = function() N.Calma("no") end } })
-	if A and A.Fire then pcall(A.Fire, "ALFA_CALMA", true) end
+	if N.Emitir then pcall(N.Emitir, "ALFA_CALMA", true) end
 	return true
 end
 
-if A and A.RegisterCommand then
-	A.RegisterCommand("calma", function(resto)
+if N.Comando then
+	N.Comando("calma", function(resto)
 		local r = type(resto) == "string" and resto:match("^%s*(%S*)") or ""
 		if r == "" then
 			if N.EnCalma() and not dnd() then N.Calma("no") else N.Calma("30") end
@@ -1295,8 +1300,8 @@ if A and A.RegisterCommand then
 			N.Calma(r)
 		end
 	end, L["no molestar: /alfa calma 30 | 60 | sesion | no"])
-	A.RegisterCommand("perdi", function() N.VerAvisos() end, L["abre tus avisos"])
-	A.RegisterCommand("avisos", function() N.VerAvisos() end, L["abre tus avisos (la campanita)"])
+	N.Comando("perdi", function() N.VerAvisos() end, L["abre tus avisos"])
+	N.Comando("avisos", function() N.VerAvisos() end, L["abre tus avisos (la campanita)"])
 end
 
 ---------------------------------------------------------------------------
@@ -1353,7 +1358,7 @@ mostrarResumen = function()
 	-- 1.4.6: cada parte con su clave y su botón (el festejo de nivel las usa).
 	local items = {}
 	local B = rawget(_G, "AlfaBuilds")
-	if type(B) == "table" and type(B.SiguienteTalento) == "function" and not (A.Get and A.Get("builds.aviso") == false) then
+	if type(B) == "table" and type(B.SiguienteTalento) == "function" and not (N.Ajuste and N.Ajuste("builds.aviso") == false) then
 		local ok, s = pcall(B.SiguienteTalento)
 		if ok and type(s) == "table" and s.ahora and (tonumber(s.libres) or 0) > 0 then
 			items[#items + 1] = { clave = "talento", texto = N.Plural(s.libres, L["%d punto de talento"], L["%d puntos de talento"]),
@@ -1403,31 +1408,31 @@ mostrarResumen = function()
 		tono = "exito", prioridad = 2, sonido = "nivel", acciones = botones, duracion = 14, lya = false, alfaTurno = true })
 end
 
-if A and A.RegisterEvent then
-	A.RegisterEvent("PLAYER_LEVEL_UP", function(_, lv)
+if N.Evento then
+	N.Evento("PLAYER_LEVEL_UP", function(_, lv)
 		nivel.desde, nivel.visto, nivel.n = ahora(), nil, num(lv)
-		if banco() or (A.Get and A.Get("nucleo.resumenNivel") == false) then resumen = nil return end
+		if banco() or (N.Ajuste and N.Ajuste("nucleo.resumenNivel") == false) then resumen = nil return end
 		resumen = { nivel = nivel.n, desde = ahora() }
 		N.AlLibre("nucleo.resumenNivel", mostrarResumen, 2)
 	end)
 	-- Pantallas de carga
-	A.RegisterEvent("LOADING_SCREEN_ENABLED", function() enCarga = true end)
-	A.RegisterEvent("LOADING_SCREEN_DISABLED", function()
+	N.Evento("LOADING_SCREEN_ENABLED", function() enCarga = true end)
+	N.Evento("LOADING_SCREEN_DISABLED", function()
 		enCarga = false
 		cargaHasta = ahora() + CALMA_CARGA
 		despertar()
 	end)
-	A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+	N.Evento("PLAYER_ENTERING_WORLD", function()
 		enCarga = false
 		cargaHasta = max(cargaHasta, ahora() + CALMA_CARGA)
 		pnj.abierto = false
 		despertar()
 	end)
 	-- Cinemáticas
-	A.RegisterEvent("CINEMATIC_START", function() cine, cineDesde = true, ahora() end)
-	A.RegisterEvent("CINEMATIC_STOP", function() cine = false despertar() end)
-	A.RegisterEvent("PLAY_MOVIE", function() cine, cineDesde = true, ahora() end)
-	A.RegisterEvent("STOP_MOVIE", function() cine = false despertar() end)
+	N.Evento("CINEMATIC_START", function() cine, cineDesde = true, ahora() end)
+	N.Evento("CINEMATIC_STOP", function() cine = false despertar() end)
+	N.Evento("PLAY_MOVIE", function() cine, cineDesde = true, ahora() end)
+	N.Evento("STOP_MOVIE", function() cine = false despertar() end)
 	for _, n in ipairs({ "MovieFrame", "CinematicFrame" }) do
 		local f = rawget(_G, n)
 		if type(f) == "table" and type(f.HookScript) == "function" then
@@ -1438,22 +1443,22 @@ if A and A.RegisterEvent then
 	local function abre() if not pnj.abierto then pnj.abierto, pnj.desde = true, ahora() end end
 	local function cierra() pnj.abierto = false despertar() end
 	for _, ev in ipairs({ "GOSSIP_SHOW", "MERCHANT_SHOW", "QUEST_DETAIL", "QUEST_GREETING", "QUEST_PROGRESS",
-		"QUEST_COMPLETE", "TRAINER_SHOW", "TAXIMAP_OPENED" }) do A.RegisterEvent(ev, abre) end
+		"QUEST_COMPLETE", "TRAINER_SHOW", "TAXIMAP_OPENED" }) do N.Evento(ev, abre) end
 	for _, ev in ipairs({ "GOSSIP_CLOSED", "MERCHANT_CLOSED", "QUEST_FINISHED", "TRAINER_CLOSED", "TAXIMAP_CLOSED" }) do
-		A.RegisterEvent(ev, cierra)
+		N.Evento(ev, cierra)
 	end
-	A.RegisterEvent("PLAYER_REGEN_ENABLED", despertar)
+	N.Evento("PLAYER_REGEN_ENABLED", despertar)
 	-- /dnd: al quitarlo, lo que se guardó.
 	local estabaDnd = false
-	A.RegisterEvent("PLAYER_FLAGS_CHANGED", function()
+	N.Evento("PLAYER_FLAGS_CHANGED", function()
 		local d = dnd()
 		if d and not estabaDnd then calmaAvisada = calmaAvisada or "dnd" end
 		if estabaDnd and not d and not N.EnCalma() then terminarCalma() despertar() end
 		estabaDnd = d
 	end)
 end
-if A and A.OnLogin then
-	A.OnLogin(function()
+if N.AlConectar then
+	N.AlConectar(function()
 		pcall(pintarContador)
 		-- La calma por tiempo sigue después de un /reload.
 		local h = tonumber(datos().calmaHasta) or 0
@@ -1484,8 +1489,8 @@ end
 function N.AvisoApagado(o)
 	if type(o) ~= "table" or o.pedido == true or o.importante == "siempre" then return false end
 	local f = o.alfaFirma
-	if type(f) ~= "string" or not (A and A.Get) then return false end
-	if A.Get("nucleo.avisos." .. f) ~= false then return false end
+	if type(f) ~= "string" or not (N.Ajuste) then return false end
+	if N.Ajuste("nucleo.avisos." .. f) ~= false then return false end
 	return prioridadAviso(o) > 1
 end
 
@@ -1515,7 +1520,7 @@ function N.ProbarAviso(c)
 	if not (K and K.Aviso) then return nil end
 	local f = K.FIRMAS and K.FIRMAS[c]
 	if not f then return nil end
-	local apagado = A and A.Get and A.Get("nucleo.avisos." .. c) == false
+	local apagado = N.Ajuste and N.Ajuste("nucleo.avisos." .. c) == false
 	local a = K.Aviso({ pedido = true, firma = c, historial = false, agrupar = false, sonido = false, lya = false,
 		textura = f.textura, titulo = format(L["Así se ve un aviso de %s"], nombreFirma(c)),
 		texto = apagado and L["Ahora está apagado: no te saldrá hasta que lo prendas."]
@@ -1551,7 +1556,7 @@ end
 
 function N.Repeticion(o)
 	if type(o) ~= "table" or o.repetir == true then return "sale" end
-	if A and A.Get and A.Get("nucleo.callarRepetidos") == false then return "sale" end
+	if N.Ajuste and N.Ajuste("nucleo.callarRepetidos") == false then return "sale" end
 	local c = claveRepetido(o)
 	if not c then return "sale" end
 	local r = repetidos[c]

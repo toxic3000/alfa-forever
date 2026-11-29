@@ -25,7 +25,7 @@ local type, tonumber, pcall, format, floor = type, tonumber, pcall, string.forma
 
 local cache = {} -- qid -> resultado | false
 
-local function encendido() return A.Get(M.ID .. ".recompensaGuia") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".recompensaGuia") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
 local function nombre(id)
@@ -208,7 +208,7 @@ function Rc.Decir(qid)
 end
 
 function Rc.Olvidar() cache = {} end
-A.On("GEAR_UPDATED", Rc.Olvidar)
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("GEAR_UPDATED", Rc.Olvidar)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".recompensaGuia" or ruta == "gear.rewards" or ruta == "" then Rc.Olvidar() end
 end)

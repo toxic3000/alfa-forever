@@ -27,7 +27,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -39,7 +38,7 @@ local Po = {}
 M.Podio = Po
 
 local ID = D.ID
-A.RegisterDefaults(ID, { podio = true })
+N.Fabrica(ID, { podio = true })
 
 Po.MAX = 5          -- lobos en el escenario
 Po.LINEA_MAX = 240  -- letras de la línea del chat (el juego corta en 255)
@@ -654,7 +653,7 @@ end
 function Po.Cerrar() if v then v:Cerrar() end end
 
 -- Una pelea: el podio se va (nada que tape ni atrape clics en combate).
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if v and v:IsShown() then v:Cerrar() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if v and v:IsShown() then v:Cerrar() end end)
 
 ---------------------------------------------------------------------------
 -- La prueba: una manada de mentira (tú y cuatro lobos)
@@ -738,7 +737,7 @@ local function instancia()
 	dentro, tipo = ok and N.Leer(dentro), ok and N.Leer(tipo)
 	return dentro == true, tipo
 end
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	local f = function()
 		N.FueraDeCombate("mazmorras.podioInicio", function()
 			local dentro, tipo = instancia()
@@ -766,7 +765,7 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 end)
 
 -- El fin de un campo de batalla.
-A.RegisterEvent("PVP_MATCH_COMPLETE", function()
+N.Evento("PVP_MATCH_COMPLETE", function()
 	if not campo or campo.hecho then return end
 	campo.hecho = true
 	alTerminar(campo.inicio, campo.lugar, "campo")
@@ -775,7 +774,7 @@ end)
 ---------------------------------------------------------------------------
 -- /alfa podio
 ---------------------------------------------------------------------------
-A.RegisterCommand("podio", function(resto)
+N.Comando("podio", function(resto)
 	resto = type(resto) == "string" and resto:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
 	if resto == "prueba" or resto == "test" then return Po.Prueba() end
 	return Po.Abrir()

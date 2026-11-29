@@ -54,7 +54,7 @@ local function rgb(nombre)
 end
 local function color(nombre) local r, g, b = rgb(nombre) return { r, g, b, 1 } end
 
-local function prendida(capa) return A.Get(capa) ~= false end
+local function prendida(capa) return N.Ajuste(capa) ~= false end
 
 local function info()
 	local C = A.Compat
@@ -147,7 +147,7 @@ local function paso()
 	local X = codex()
 	if not X then leyendo = nil return end
 	if InCombatLockdown and InCombatLockdown() then
-		N.FueraDeCombate("mundo.servicios", function() A.After(0, paso) end)
+		N.FueraDeCombate("mundo.servicios", function() N.Despues(0, paso) end)
 		return
 	end
 	local hechos = 0
@@ -168,7 +168,7 @@ local function paso()
 			b.ids, b.i = nil, b.i + 1
 		end
 	end
-	if b.cola[b.i] then A.After(0, paso) return end
+	if b.cola[b.i] then N.Despues(0, paso) return end
 	-- Los entrenadores que también son vendedores venden lo de su oficio: fuera de «comida».
 	local entrenan = {}
 	for papel, l in pairs(b.porPapel) do
@@ -199,7 +199,7 @@ function Sv.Indexar(listo)
 	local cola = {}
 	for _, p in ipairs(quiero) do if not (datos and datos[p]) then cola[#cola + 1] = p end end
 	leyendo = { cola = cola, i = 1, porPapel = datos or {}, listo = listo }
-	A.After(0, paso)
+	N.Despues(0, paso)
 	return false
 end
 
@@ -233,7 +233,7 @@ end
 
 -- ¿La capa de servicios del motor ya pinta esta categoría?
 local function delMotor(cat)
-	return A.Get("maps.servicePins") == true and A.Get("maps.serviceFilters." .. cat) == true
+	return N.Ajuste("maps.servicePins") == true and N.Ajuste("maps.serviceFilters." .. cat) == true
 end
 
 function Sv.Entrenadores(zona)
@@ -336,7 +336,7 @@ local pendiente = false
 local function pronto(espera)
 	if pendiente then return end
 	pendiente = true
-	A.After(espera or 1, function()
+	N.Despues(espera or 1, function()
 		pendiente = false
 		local ok, err = pcall(Sv.Refrescar)
 		if not ok and geterrorhandler then geterrorhandler()(err) end
@@ -344,10 +344,10 @@ local function pronto(espera)
 end
 Sv.Pronto = pronto
 
-if type(A.OnLogin) == "function" then
-	A.OnLogin(function()
+if type(N.AlConectar) == "function" then
+	N.AlConectar(function()
 		login = true
-		A.After(9, Sv.Refrescar)
+		N.Despues(9, Sv.Refrescar)
 		local Lya = rawget(_G, "AlfaLya")
 		if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 			pcall(Lya.Ensenar, { id = "mundo.servicios", icono = "ic-mundo", modulo = "mundo",
@@ -358,11 +358,11 @@ if type(A.OnLogin) == "function" then
 end
 
 for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "SKILL_LINES_CHANGED" }) do
-	A.RegisterEvent(ev, function() if login then pronto(2) end end)
+	N.Evento(ev, function() if login then pronto(2) end end)
 end
-if A.On then
-	A.On("CODEX_LOADED", function() if login and (prendida(CAPA_E) or prendida(CAPA_P)) then pronto(1) end end)
-	A.On("SETTING_CHANGED", function(path)
+if N.Escuchar then
+	N.Escuchar("CODEX_LOADED", function() if login and (prendida(CAPA_E) or prendida(CAPA_P)) then pronto(1) end end)
+	N.Escuchar("SETTING_CHANGED", function(path)
 		if path == "" or path == "mundo" or path == CAPA_E or path == CAPA_P or path == "maps.servicePins"
 			or (type(path) == "string" and path:find("^maps%.serviceFilters")) then
 			pronto(0)

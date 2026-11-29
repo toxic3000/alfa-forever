@@ -76,6 +76,8 @@ function Ce.Frecuencia()
 end
 
 function Ce.Silenciada() return (tonumber(datos().silencio) or 0) > reloj() end
+-- 1.4.7 (U41): cuánto le queda callada (segundos, 0 si ya habla).
+function Ce.SilencioRestante() return math.max(0, (tonumber(datos().silencio) or 0) - reloj()) end
 
 -- 1.4.0 (64): «Solo lo importante» de un clic. Recuerda cuántos consejos
 -- tenías (lya.frecuenciaAntes) para volver igual con el mismo clic.
@@ -159,7 +161,7 @@ local LIBRES = {
 local function libre(id) return type(id) == "string" and LIBRES[id:match("^(%a+)") or ""] or false end
 
 local function motivo(c)
-	if not Ce.Activa() or (A.Hidden and A.Hidden()) or not UI.Visible() then return "oculta" end
+	if not Ce.Activa() or (N.Oculto and N.Oculto()) or not UI.Visible() then return "oculta" end
 	if c.id and not libre(c.id) and veces(c.id) >= MAX_VECES then return "vista" end
 	-- 1.2.8: los consejos que le pediste que ya no te diga (Aprende.lua).
 	if not c.pedido and M.Aprende and M.Aprende.Callada(c) then return "callada" end
@@ -283,7 +285,7 @@ local function guardarAlEntrar(o)
 		entrada.lista[#entrada.lista + 1] = o
 	end
 	entrada.porId[o.id] = o
-	if A.Fire then A.Fire("ALFA_ALENTRAR") end
+	if N.Emitir then N.Emitir("ALFA_ALENTRAR") end
 end
 
 function Ce.OlvidarAlEntrar(id)
@@ -294,7 +296,7 @@ function Ce.OlvidarAlEntrar(id)
 	if not ya then return end
 	entrada.porId[id] = nil
 	for i = #entrada.lista, 1, -1 do if entrada.lista[i] == ya then table.remove(entrada.lista, i) end end
-	if A.Fire then A.Fire("ALFA_ALENTRAR") end
+	if N.Emitir then N.Emitir("ALFA_ALENTRAR") end
 end
 
 -- Guarda lo que Lya diría ahora. -> true
@@ -374,12 +376,52 @@ function Ce.AccionPerdido(x)
 	end
 	return x and x.accion
 end
-if A.On then A.On("ALFA_PERDIDOS", function() if M.Avisar then M.Avisar() end end) end
-if A.On then A.On("ALFA_AVISO_PERDIDO", function(o) pcall(Ce.Perdido, o) end) end
+if N.Escuchar then N.Escuchar("ALFA_PERDIDOS", function() if M.Avisar then M.Avisar() end end) end
+if N.Escuchar then N.Escuchar("ALFA_AVISO_PERDIDO", function(o) pcall(Ce.Perdido, o) end) end
 
 -- Lo último que dijo, lo más nuevo primero (esta sesión).
 Ce.historial = {}
 local HISTORIAL = 20
+
+-- 1.4.7 (R28): el historial se guarda por personaje (AlfaNucleoCharDB.lya.historial)
+-- y vuelve tras /reload o al entrar: solo el texto y la hora (los botones no se
+-- guardan: son funciones). Un texto secreto nunca se guarda.
+local function guardadoPj()
+	local d = N.DatosPersonaje and N.DatosPersonaje(ID)
+	if type(d) ~= "table" then return nil end
+	if type(d.historial) ~= "table" then d.historial = {} end
+	return d
+end
+function Ce.GuardarHistorial()
+	local d = guardadoPj()
+	if not d then return end
+	local out = {}
+	for _, h in ipairs(Ce.historial) do
+		if #out >= HISTORIAL then break end
+		local t = type(h) == "table" and h.texto
+		if type(t) == "string" and not (issecretvalue and issecretvalue(t)) and t ~= "" then
+			out[#out + 1] = { texto = t, hora = type(h.hora) == "string" and h.hora or "", t = tonumber(h.t) }
+		end
+	end
+	d.historial = out
+end
+function Ce.CargarHistorial()
+	local d = guardadoPj()
+	if not d or Ce.historialCargado then return end
+	Ce.historialCargado = true
+	-- Lo de esta sesión primero; lo guardado (lo de antes), detrás, sin repetir.
+	local ya = {}
+	for _, h in ipairs(Ce.historial) do if type(h) == "table" and h.texto then ya[h.texto] = true end end
+	for _, h in ipairs(d.historial) do
+		if #Ce.historial >= HISTORIAL then break end
+		if type(h) == "table" and type(h.texto) == "string" and h.texto ~= "" and not ya[h.texto] then
+			Ce.historial[#Ce.historial + 1] = { texto = h.texto, hora = type(h.hora) == "string" and h.hora or "", t = tonumber(h.t), antes = true }
+			ya[h.texto] = true
+		end
+	end
+end
+N.AlConectar(function() pcall(Ce.CargarHistorial) end)
+N.Evento("PLAYER_LOGOUT", function() pcall(Ce.GuardarHistorial) end)
 
 -- 1.3.1: la cola de lo importante. Lo que llega mientras dice otra cosa
 -- importante espera su turno, en orden (10 minutos como mucho), y sale cuando
@@ -438,8 +480,9 @@ function Ce.Decir(c)
 	if c.id then contar(c.id) end
 	ultimo = ahora()
 	-- 1.2.6: lo que dijo, por si el globo se fue antes de leerlo.
-	table.insert(Ce.historial, 1, { texto = c.texto, acciones = c.acciones, hora = date and date("%H:%M") or "" })
+	table.insert(Ce.historial, 1, { texto = c.texto, acciones = c.acciones, hora = date and date("%H:%M") or "", t = time and time() or nil })
 	while #Ce.historial > HISTORIAL do table.remove(Ce.historial) end
+	Ce.GuardarHistorial() -- 1.4.7 (R28): por si el juego se cierra sin PLAYER_LOGOUT
 	UI.Hablar(c)
 	if Me and Me.Aplica(c) then Me.Anotar(c.texto) end -- 1.4.3 (71)
 	if N.Visto then N.Visto(c.texto, "lya") end -- 1.3.8
@@ -1053,7 +1096,7 @@ local function juntar(espera, fn)
 	return function()
 		if pendiente then return end
 		pendiente = true
-		A.After(espera, function()
+		N.Despues(espera, function()
 			pendiente = false
 			fn()
 		end)
@@ -1081,11 +1124,11 @@ local function llegar()
 	if not UI.Llegar(saludo) and saludo then saludo() end
 end
 
-A.On("ALFA_INTRO_FIN", function()
+N.Escuchar("ALFA_INTRO_FIN", function()
 	if llegada.pendiente then K.Despues(0.15, llegar) end
 end)
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
 	reintentar()
 	if entrado then return end
 	entrado = true
@@ -1120,11 +1163,11 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
 			llegada.saludada = true
 			saludoDeEntrada()
 		end
-		A.After(9, function() if llegada.pendiente and not introVisible() then llegar() end end)
-		A.After(30, llegar)
+		N.Despues(9, function() if llegada.pendiente and not introVisible() then llegar() end end)
+		N.Despues(30, llegar)
 	end
 	-- Después de los avisos del motor y de Hoy al entrar.
-	A.After(18, function()
+	N.Despues(18, function()
 		if not d.presentada then
 			if UI.Visible() then presentarse() else presentarPendiente = true end
 			return
@@ -1137,13 +1180,13 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
 end)
 
 -- Terminó la bienvenida de Alfa: Lya aparece y se presenta.
-A.On("ALFA_CONFIGURADO", function()
+N.Escuchar("ALFA_CONFIGURADO", function()
 	presentarPendiente = not datos().presentada
 	Ce.Aplicar()
 end)
-A.On("WELCOME_CLOSED", function() Ce.Aplicar() end)
+N.Escuchar("WELCOME_CLOSED", function() Ce.Aplicar() end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
 	if path == ID .. ".mostrar" or path == ID or path == "" then Ce.Aplicar()
 	elseif path:sub(1, #ID + 1) == ID .. "." then M.Avisar() end
@@ -1186,7 +1229,7 @@ local function alSubir(nivel, racha)
 	end
 	decirDe("nivel", { importante = true, aullar = true }, nivel)
 end
-A.RegisterEvent("PLAYER_LEVEL_UP", function(_, nivel)
+N.Evento("PLAYER_LEVEL_UP", function(_, nivel)
 	nivel = num(nivel)
 	if not nivel then return end
 	local Mo = M.Momentos
@@ -1197,12 +1240,12 @@ A.RegisterEvent("PLAYER_LEVEL_UP", function(_, nivel)
 	if N.AlLibre then N.AlLibre("lya.nivel", function() alSubir(nivel, racha) end, 2, { tipo = "lya", caduca = 60 }) else alSubir(nivel, racha) end
 end)
 
-A.RegisterEvent("PLAYER_DEAD", function()
+N.Evento("PLAYER_DEAD", function()
 	decirDe("muerte", { importante = true, cara = "atenta", segundos = 10 })
 end)
 
 -- Misiones entregadas hoy: 10 y 25 son un logro.
-A.RegisterEvent("QUEST_TURNED_IN", function()
+N.Evento("QUEST_TURNED_IN", function()
 	local d = datos()
 	local hoy = date and date("%Y-%m-%d") or "?"
 	if type(d.hoy) ~= "table" or d.hoy.fecha ~= hoy then d.hoy = { fecha = hoy, n = 0 } end
@@ -1215,27 +1258,27 @@ end)
 local revisarPronto = juntar(3, function()
 	if UI.Visible() and not enCombate() then revisarContexto(false) end
 end)
-A.RegisterEvent("UPDATE_INVENTORY_DURABILITY", revisarPronto)
-A.RegisterEvent("BAG_UPDATE_DELAYED", revisarPronto)
-A.RegisterEvent("QUEST_LOG_UPDATE", revisarPronto)
-A.RegisterEvent("PLAYER_UPDATE_RESTING", function()
+N.Evento("UPDATE_INVENTORY_DURABILITY", revisarPronto)
+N.Evento("BAG_UPDATE_DELAYED", revisarPronto)
+N.Evento("QUEST_LOG_UPDATE", revisarPronto)
+N.Evento("PLAYER_UPDATE_RESTING", function()
 	revisarSueno()
 	revisarPronto()
 end)
-A.RegisterEvent("PLAYER_FLAGS_CHANGED", function(_, unit)
+N.Evento("PLAYER_FLAGS_CHANGED", function(_, unit)
 	if unit == nil or (not (issecretvalue and issecretvalue(unit)) and unit == "player") then revisarSueno() end
 end)
 
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+N.Evento("PLAYER_REGEN_DISABLED", function()
 	UI.Combate(true)
 	UI.Dormir(false)
 end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	UI.Combate(false)
-	A.After(1, reintentar)
+	N.Despues(1, reintentar)
 end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() A.After(2, reintentar) end)
-A.RegisterEvent("PLAYER_LOGOUT", function() datos().ultimaVez = reloj() end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() N.Despues(2, reintentar) end)
+N.Evento("PLAYER_LOGOUT", function() datos().ultimaVez = reloj() end)
 
 ---------------------------------------------------------------------------
 -- Comando
@@ -1314,8 +1357,8 @@ local function comando(resto)
 		end
 	end
 end
-A.RegisterCommand("lya", comando, L["muestra u oculta a Lya, tu loba compañera (también: ayuda, dia, semana, historia, historial, consejo, dato, historias, importante, recuerdo, temporada, ajustes)"])
-A.RegisterCommand("lobito", comando, L["lo mismo que /alfa lya"], true)
+N.Comando("lya", comando, L["muestra u oculta a Lya, tu loba compañera (también: ayuda, dia, semana, historia, historial, consejo, dato, historias, importante, recuerdo, temporada, ajustes)"])
+N.Comando("lobito", comando, L["lo mismo que /alfa lya"], true)
 
 ---------------------------------------------------------------------------
 -- Lo que usan los demás módulos

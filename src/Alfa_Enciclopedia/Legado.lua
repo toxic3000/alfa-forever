@@ -329,5 +329,5 @@ local function cambio()
 end
 for _, ev in ipairs({ "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "TRAIT_TREE_CURRENCY_INFO_UPDATED", "TRAIT_CONFIG_UPDATED",
 	"MAJOR_FACTION_RENOWN_LEVEL_CHANGED" }) do
-	A.RegisterEvent(ev, cambio)
+	N.Evento(ev, cambio)
 end

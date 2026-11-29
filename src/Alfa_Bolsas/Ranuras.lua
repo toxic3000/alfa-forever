@@ -186,14 +186,14 @@ local function engancharTodo()
 	enganchar("InspectFrame", inspeccion)
 end
 
-A.RegisterEvent("PLAYER_LOGIN", engancharTodo)
-A.RegisterEvent("ADDON_LOADED", function(_, nombre)
+N.Evento("PLAYER_LOGIN", engancharTodo)
+N.Evento("ADDON_LOADED", function(_, nombre)
 	if nombre == "Blizzard_InspectUI" then engancharTodo() end
 end)
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function() if visible("CharacterFrame") then luego("bolsas.ranuras.tuyo", tuyo) end end)
-A.RegisterEvent("UPDATE_INVENTORY_DURABILITY", function() if visible("CharacterFrame") then luego("bolsas.ranuras.tuyo", tuyo) end end)
-A.RegisterEvent("INSPECT_READY", function() luego("bolsas.ranuras.inspeccion", inspeccion) end)
-A.On("SETTING_CHANGED", function(ruta)
+N.Evento("PLAYER_EQUIPMENT_CHANGED", function() if visible("CharacterFrame") then luego("bolsas.ranuras.tuyo", tuyo) end end)
+N.Evento("UPDATE_INVENTORY_DURABILITY", function() if visible("CharacterFrame") then luego("bolsas.ranuras.tuyo", tuyo) end end)
+N.Evento("INSPECT_READY", function() luego("bolsas.ranuras.inspeccion", inspeccion) end)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".nivelPersonaje" or ruta == "" or ruta == M.ID then
 		tuyo()
 		inspeccion()

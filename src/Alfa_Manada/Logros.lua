@@ -45,7 +45,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Lo = {}
@@ -202,7 +201,7 @@ M.Red.Oyentes.F = function(_, _, _, f, canal)
 	local ahora = U.Ahora()
 	if ahora - respondida < CADA_RESPUESTA then return end
 	respondida = ahora
-	A.After(2 + math.random() * 6, function() Lo.CompartirSemana(true) end)
+	N.Despues(2 + math.random() * 6, function() Lo.CompartirSemana(true) end)
 end
 
 -- La lista de la tarjeta y lo que suma la manada. Tú vas siempre (tu semana
@@ -497,27 +496,27 @@ Lo.TieneMontura = tieneMontura
 -- Eventos
 ---------------------------------------------------------------------------
 
-A.RegisterEvent("QUEST_TURNED_IN", function()
+N.Evento("QUEST_TURNED_IN", function()
 	sumar("misiones")
 	N.Una("manada.semanaMetas", 2, function() pcall(Lo.RevisarMetas) end)
 end)
 
 -- 1.3.7: tras la animación del juego y escalonado con los demás mensajes de La Jauría.
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.logros", function(_, nivel)
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.logros", function(_, nivel)
 	nivel = U.Numero(nivel)
 	sumar("niveles")
 	if nivel and nivel == nivelMax() then compartirLogro("n", tostring(nivel))
 	elseif nivel and nivel % 10 == 0 then compartirLogro("v", tostring(nivel)) end -- 1.4.3
 end))
 
-A.RegisterEvent("NEW_MOUNT_ADDED", function()
+N.Evento("NEW_MOUNT_ADDED", function()
 	local d = N.DatosPersonaje(ID)
 	if d.montura then return end
 	d.montura = true
 	compartirLogro("m")
 end)
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if not IsInInstance then return end
 	local ok, dentro, tipo = pcall(IsInInstance)
 	-- (1.3.1) Afuera otra vez: sale lo que se quedó en la instancia (al ratito,
@@ -537,7 +536,7 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 	sumar("mazmorras")
 end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local d = N.DatosPersonaje(ID)
 	if d.montura == nil then
 		-- La primera vez: si ya tenías montura, la siguiente no es «la primera».
@@ -554,7 +553,7 @@ A.OnLogin(function()
 		if sucia then pcall(Lo.CompartirSemana, false) end
 		pcall(Lo.MandarPendientes) -- (1.3.1) por si salir de la instancia no lo mandó
 	end)
-	A.After(45, function() if on("semanaCompartir") then Lo.CompartirSemana(true) end end)
+	N.Despues(45, function() if on("semanaCompartir") then Lo.CompartirSemana(true) end end)
 end)
 
 ---------------------------------------------------------------------------
@@ -571,11 +570,11 @@ function Lo.Jefe(nombre, encId)
 	compartirLogro("j", nombre)
 	return true
 end
-A.RegisterEvent("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
+N.Evento("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
 	exito = U.Leer(exito)
 	if exito == 1 or exito == true then pcall(Lo.Jefe, nombre, encId) end
 end)
-A.RegisterEvent("BOSS_KILL", function(_, encId, nombre) pcall(Lo.Jefe, nombre, encId) end)
+N.Evento("BOSS_KILL", function(_, encId, nombre) pcall(Lo.Jefe, nombre, encId) end)
 
 ---------------------------------------------------------------------------
 -- 1.4.3 (69): el cumpleaños de tu personaje con Alfa, a tu hermandad
@@ -613,7 +612,7 @@ function Lo.DecirCumple(hoy)
 	return compartirLogro("c", tostring(anios))
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	Lo.Nacio()
-	A.After(60, function() pcall(Lo.DecirCumple) end)
+	N.Despues(60, function() pcall(Lo.DecirCumple) end)
 end)

@@ -535,16 +535,16 @@ local function aplicar()
 	if alguno then engancharFiltros() end
 	if M.Get("susurros") and not eventosSusurro then
 		eventosSusurro = true
-		A.RegisterEvent("CHAT_MSG_WHISPER", function(...) M.Seguro(alSusurro, ...) end)
-		A.RegisterEvent("CHAT_MSG_WHISPER_INFORM", function(...) M.Seguro(alSusurro, ...) end)
+		N.Evento("CHAT_MSG_WHISPER", function(...) M.Seguro(alSusurro, ...) end)
+		N.Evento("CHAT_MSG_WHISPER_INFORM", function(...) M.Seguro(alSusurro, ...) end)
 	end
 end
 Ch.Aplicar = aplicar
 
 M.AlCambiar({ "chatHora", "chatClase", "chatCopiar", "susurros", "susurrosSonido", "spam", "spamRepetidos" }, aplicar)
 
-A.RegisterCommand("copiar", function() Ch.CopiarVentana() end, L["copia las últimas líneas de tu chat (nada se envía)"])
-A.RegisterCommand("susurros", function(arg)
+N.Comando("copiar", function() Ch.CopiarVentana() end, L["copia las últimas líneas de tu chat (nada se envía)"])
+N.Comando("susurros", function(arg)
 	arg = texto(arg)
 	if arg and arg ~= "" then
 		if not Ch.VerSusurros(nil, strtrim and strtrim(arg) or arg) then N.Imprimir(format(L["No hay susurros guardados con %s."], arg)) end
@@ -552,7 +552,7 @@ A.RegisterCommand("susurros", function(arg)
 		Ch.VerSusurros(nil)
 	end
 end, L["tus susurros guardados, por persona"])
-A.RegisterCommand("filtrado", function() Ch.VerFiltrado() end, L["lo que escondió el filtro de spam"])
+N.Comando("filtrado", function() Ch.VerFiltrado() end, L["lo que escondió el filtro de spam"])
 
 -- Para pruebas.
 Ch.Filtrados = filtrados

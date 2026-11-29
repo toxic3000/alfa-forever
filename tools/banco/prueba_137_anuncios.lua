@@ -602,3 +602,6 @@ end)
 
 if A.Maps then A.Maps.GetZoneLevels = mapsReal end
 print("pasos:", pasos, "errores:", #ERRORS)
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("137_anuncios")

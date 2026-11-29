@@ -30,7 +30,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -223,7 +222,7 @@ function Rp.Verificar()
 	if #dif == 0 then
 		datos().verificar = nil
 		Rp.Olvidar()
-		A.Fire("ALFA_ESCRITORIO", "pantallaOk")
+		N.Emitir("ALFA_ESCRITORIO", "pantallaOk")
 		return true
 	end
 	if (v.intentos or 0) < 1 then
@@ -238,9 +237,9 @@ end
 local function alVolverGraficos()
 	if type(datos().verificar) == "table" then N.Una("pantallas.verificar", 0.5, Rp.Verificar) end
 end
-A.RegisterEvent("DISPLAY_SIZE_CHANGED", alVolverGraficos)
-A.RegisterEvent("GX_RESTARTED", alVolverGraficos)
-A.RegisterEvent("UI_SCALE_CHANGED", alVolverGraficos)
+N.Evento("DISPLAY_SIZE_CHANGED", alVolverGraficos)
+N.Evento("GX_RESTARTED", alVolverGraficos)
+N.Evento("UI_SCALE_CHANGED", alVolverGraficos)
 -- 1.4.0 (revisión): lo que cambias tú mientras usas Dos pantallas (la
 -- resolución, la escala, el monitor, el tamaño de la ventana) se respeta: pasa
 -- a lo de antes, así la vuelta no lo deshace. No cuenta lo que cambia Alfa
@@ -274,17 +273,17 @@ function Rp.AlCambiarJugador(que)
 	end
 	return cambio
 end
-A.RegisterEvent("CVAR_UPDATE", function(_, nombre)
+N.Evento("CVAR_UPDATE", function(_, nombre)
 	nombre = leer(nombre)
 	if type(nombre) ~= "string" then return end
 	for _, n in ipairs(Rp.CVARS) do
 		if n:lower() == nombre:lower() then Rp.AlCambiarJugador("cvars") return end
 	end
 end)
-A.RegisterEvent("DISPLAY_SIZE_CHANGED", function() Rp.AlCambiarJugador("ventana") end)
-A.RegisterEvent("UI_SCALE_CHANGED", function() Rp.AlCambiarJugador("escala") end)
+N.Evento("DISPLAY_SIZE_CHANGED", function() Rp.AlCambiarJugador("ventana") end)
+N.Evento("UI_SCALE_CHANGED", function() Rp.AlCambiarJugador("escala") end)
 -- Un /reload a media revisión: se revisa al entrar.
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if type(datos().verificar) == "table" then N.Una("pantallas.verificar", 2, Rp.Verificar) end
 end)
 

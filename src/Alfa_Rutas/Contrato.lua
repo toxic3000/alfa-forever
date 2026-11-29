@@ -131,7 +131,7 @@ end
 -- El nombre con que la busca Comodidades (área H).
 function R.EnRuta(qid, verbo) return R.EsDeMiRuta(qid, verbo) end
 
-function R.SoloRuta() return A.Get("ruta.soloRuta") ~= false end
+function R.SoloRuta() return N.Ajuste("ruta.soloRuta") ~= false end
 function R.Listas() return Cr.ListasAhora() end
 function R.Biblioteca() M.Biblioteca.Abrir() end
 function R.MostrarGuia() M.Empezar() end
@@ -218,7 +218,7 @@ local function misionDelSeguimiento()
 end
 
 local function agregarAlMenu(root, qid)
-	if not qid or (A.Hidden and A.Hidden()) then return end
+	if not qid or (N.Oculto and N.Oculto()) then return end
 	root:CreateDivider()
 	-- 1.2.7: una gris que vale la pena, dicho en el menú.
 	local vale = M.GrisValiosa and M.GrisValiosa(qid)
@@ -253,7 +253,7 @@ local function agregarAlMenu(root, qid)
 	end
 	root:CreateButton(L["Alfa: cerrar mis misiones"], function() Cr.Ahora() end)
 	-- 1.3.0: la cadena completa (Cadena.lua).
-	if M.Cadena and A.Get(M.ID .. ".cadenaCompleta") ~= false then
+	if M.Cadena and N.Ajuste(M.ID .. ".cadenaCompleta") ~= false then
 		root:CreateButton(L["Alfa: ver la cadena completa"], function() M.Cadena.Abrir(qid) end)
 	end
 	-- 1.3.8: de élite, de grupo o de mazmorra: «Busco grupo» a tu manada (La Jauría).
@@ -277,7 +277,7 @@ function R.SeguirGuia(id)
 	return true
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	if (A.GamepadUI and A.GamepadUI()) or not (Menu and Menu.ModifyMenu) then return end
 	Menu.ModifyMenu("MENU_QUEST_MAP_LOG_TITLE", function(owner, root)
 		agregarAlMenu(root, mision(owner and owner.questID))

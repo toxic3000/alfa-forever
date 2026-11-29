@@ -20,7 +20,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local type, pairs, ipairs, pcall, format, wipe = type, pairs, ipairs, pcall, string.format, wipe or table.wipe
@@ -153,11 +152,11 @@ local function alSistema(msg)
 end
 -- 1.4.3 (17): un solo oído para las líneas del sistema (Núcleo, Sistema.lua).
 if type(N.AlSistema) == "function" then N.AlSistema("manada.bienvenida", alSistema)
-else A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg) alSistema(msg) end) end
+else N.Evento("CHAT_MSG_SYSTEM", function(_, msg) alSistema(msg) end) end
 
 local revisar = function() N.Una("manada.bienvenida", 3, function() pcall(Bi.Revisar) end) end
-A.RegisterEvent("PLAYER_GUILD_UPDATE", revisar)
-A.OnLogin(function()
+N.Evento("PLAYER_GUILD_UPDATE", revisar)
+N.AlConectar(function()
 	-- Al entrar, el nombre de la hermandad llega tarde: se mira al rato.
 	N.Una("manada.bienvenidaEntrar", 20, function() pcall(Bi.Revisar) end)
 end)

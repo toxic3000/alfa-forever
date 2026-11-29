@@ -498,3 +498,6 @@ step("80: los rangos y colores de las zonas", function()
 end)
 
 print("PRUEBA 1.3.9 bandos:", pasos, "pasos")
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("139_bandos")

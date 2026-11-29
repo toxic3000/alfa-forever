@@ -13,7 +13,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -140,5 +139,5 @@ if N.DeUnidad then
 		M.AnotarFabricada(spellID)
 	end)
 end
-A.RegisterEvent("SKILL_LINES_CHANGED", function() N.Una("comercio.verde", 0.5, revisarHabilidades, { fueraDeCombate = true }) end)
-A.OnLogin(function() N.Una("comercio.verdeInicio", 5, revisarHabilidades, { fueraDeCombate = true }) end)
+N.Evento("SKILL_LINES_CHANGED", function() N.Una("comercio.verde", 0.5, revisarHabilidades, { fueraDeCombate = true }) end)
+N.AlConectar(function() N.Una("comercio.verdeInicio", 5, revisarHabilidades, { fueraDeCombate = true }) end)

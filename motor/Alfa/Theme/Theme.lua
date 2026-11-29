@@ -28,6 +28,7 @@
 -- Forever y Blizzard quedan ocultas (HIDDEN_SKINS).
 
 local ADDON, ns = ...
+local B = AlfaBase
 local Theme = {}
 ns.Theme = Theme
 
@@ -448,7 +449,7 @@ function Theme.IsEllesmere()
 end
 
 local function get(path)
-	if ns.Get then return ns.Get(path) end
+	if B.Ajuste then return B.Ajuste(path) end
 end
 
 local function isColor(c)
@@ -2234,7 +2235,7 @@ function Theme.Refresh()
 	-- a frame later.
 	if Theme.FollowsEllesmereFont() and C_Timer and C_Timer.After and not retextQueued then
 		retextQueued = true
-		ns.After(0, function()
+		B.Despues(0, function()
 			retextQueued = false
 			for fs in pairs(fonted) do textAgain(fs) end
 		end)
@@ -2264,7 +2265,7 @@ function Theme.RetextLater(frame)
 	if type(frame) ~= "table" or not (C_Timer and C_Timer.After) then return end
 	if retextFrames[frame] then return end
 	retextFrames[frame] = true
-	ns.After(0, function()
+	B.Despues(0, function()
 		retextFrames[frame] = nil
 		if not frame:IsVisible() then return end
 		for fs in pairs(fonted) do
@@ -2293,10 +2294,10 @@ local COLOURS = { ["ui.accent"] = true, ["ui.borderColor"] = true }
 local function sourceOff(path)
 	if COLOURS[path] then
 		if not isColor(get(path)) then return false end
-		ns.Set(path, nil)
+		B.PonerAjuste(path, nil)
 	else
 		if not get(path) then return false end
-		ns.Set(path, false)
+		B.PonerAjuste(path, false)
 	end
 	return true
 end
@@ -2311,8 +2312,8 @@ local RIVALS = {
 	["ui.borderAccent"] = { "ui.borderColor" },
 }
 
-if ns.On then
-	ns.On("SETTING_CHANGED", function(path, value)
+if B.Escuchar then
+	B.Escuchar("SETTING_CHANGED", function(path, value)
 		local rivals = RIVALS[path]
 		if rivals and (COLOURS[path] and isColor(value) or not COLOURS[path] and value) then
 			local changed = false
@@ -2328,7 +2329,7 @@ end
 -- (Polestar's gold, Alfa's green) was the default written back, not a
 -- choice; any other stored accent is the user's own and stays.
 local function migrate()
-	local db = ns.DB and ns.DB()
+	local db = B.BaseAjustes and B.BaseAjustes()
 	local ui = db and db.settings and db.settings.ui
 	if type(ui) ~= "table" then return end
 	local c = ui.accent
@@ -2349,10 +2350,10 @@ local function migrate()
 	end
 	P = nil
 end
-if ns.OnInit then ns.OnInit(migrate) end
+if B.AlCargar then B.AlCargar(migrate) end
 -- The class is certain once logged in: the palette (its class tokens, the
 -- class accent) is read again.
-if ns.OnLogin then ns.OnLogin(function() Theme.Refresh() end) end
+if B.AlConectar then B.AlConectar(function() Theme.Refresh() end) end
 
 ---------------------------------------------------------------------------
 -- La clase del jugador, para los modulos (docs/INTERFAZ.md):
@@ -2421,7 +2422,7 @@ if EllesmereUI and EllesmereUI.RegisterSkin then
 end
 
 -- Keep the shadow and border crisp when the pixel grid moves.
-if ns.RegisterEvent then
-	ns.RegisterEvent("UI_SCALE_CHANGED", function() Theme.Refresh() end)
-	ns.RegisterEvent("DISPLAY_SIZE_CHANGED", function() Theme.Refresh() end)
+if B.Evento then
+	B.Evento("UI_SCALE_CHANGED", function() Theme.Refresh() end)
+	B.Evento("DISPLAY_SIZE_CHANGED", function() Theme.Refresh() end)
 end

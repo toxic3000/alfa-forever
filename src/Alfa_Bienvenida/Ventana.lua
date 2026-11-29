@@ -45,7 +45,7 @@ local function Op() return A.UI and A.UI.Options end
 local function ventana() local O = Op() return O and O.frame end
 local function datos() return N.Datos("bienvenida") end
 local function prendido(clave)
-	local v = A.Get and A.Get("bienvenida." .. clave)
+	local v = N.Ajuste and N.Ajuste("bienvenida." .. clave)
 	return v ~= false
 end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -211,8 +211,11 @@ pintarVolver = function()
 	local ultimo = historial[#historial]
 	local hay = ultimo ~= nil and not buscando() and not (O.page and ultimo == O.page.key and #historial == 1)
 	if hay then
-		local texto = format(L["Volver a %s"], nombrePagina(ultimo))
-		K.ConInfo(volver, texto, prendido("atajosVentana") and Vt.Libre("ALT-LEFT") and L["Atajo: Alt+←"] or nil)
+		-- 1.4.7 (U16): el «‹» dice a dónde vuelve y, si sirve, su atajo en la misma línea.
+		local conAtajo = prendido("atajosVentana") and Vt.Libre("ALT-LEFT")
+		local texto = format(conAtajo and L["Volver a %s (Alt+←)"] or L["Volver a %s"], nombrePagina(ultimo))
+		K.ConInfo(volver, texto, L["Vuelve a la página que viste antes."])
+		Vt.textoVolver = texto
 	end
 	if volver.alfaHay == hay then return end
 	volver.alfaHay = hay
@@ -723,4 +726,4 @@ local function conectar()
 end
 
 conectar()
-if A.OnLogin then A.OnLogin(conectar) end
+if N.AlConectar then N.AlConectar(conectar) end

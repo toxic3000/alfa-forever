@@ -18,7 +18,7 @@ local N = M.N
 local Pg = {}
 M.Peligro = Pg
 
-A.RegisterDefaults(M.ID, { zonaPeligrosa = true })
+N.Fabrica(M.ID, { zonaPeligrosa = true })
 
 local type, tonumber, pcall = type, tonumber, pcall
 local format = string.format
@@ -96,7 +96,7 @@ local function nombreZona(id)
 end
 
 function Pg.Revisar()
-	if A.Get(M.ID .. ".zonaPeligrosa") == false then return false, "apagado" end
+	if N.Ajuste(M.ID .. ".zonaPeligrosa") == false then return false, "apagado" end
 	if enInstancia() then return false, "instancia" end
 	if enCombate() then esperando = true return false, "combate" end
 	esperando = false
@@ -162,7 +162,7 @@ local pendiente = false
 local function pronto(seg)
 	if pendiente then return end
 	pendiente = true
-	A.After(seg or 2, function()
+	N.Despues(seg or 2, function()
 		pendiente = false
 		pcall(Pg.Revisar)
 	end)
@@ -185,7 +185,7 @@ end
 --   Peligro.AvisoCamino() -> el aviso del rastreador | nil
 ---------------------------------------------------------------------------
 
-A.RegisterDefaults(M.ID, { peligroCamino = true })
+N.Fabrica(M.ID, { peligroCamino = true })
 
 local MUESTRA = 150   -- yardas entre los puntos que se miran
 local MUESTRAS = 90   -- puntos como mucho por camino
@@ -251,7 +251,7 @@ local function claveCamino(t)
 end
 
 function Pg.Camino()
-	if A.Get(M.ID .. ".peligroCamino") == false then return nil, "apagado" end
+	if N.Ajuste(M.ID .. ".peligroCamino") == false then return nil, "apagado" end
 	if enInstancia() then return nil, "instancia" end
 	local Nav = A.Nav
 	local t = Nav and Nav.GetTarget and Nav.GetTarget()
@@ -337,16 +337,16 @@ end
 
 function Pg.ReiniciarCamino() camino, calladas, dichasCamino = { clave = nil }, {}, {} end
 
-if A.On then
-	A.On("ROUTE_CHANGED", function()
-		A.After(1.5, function() pcall(Pg.RevisarCamino) end)
+if N.Escuchar then
+	N.Escuchar("ROUTE_CHANGED", function()
+		N.Despues(1.5, function() pcall(Pg.RevisarCamino) end)
 	end)
-	A.On("WAYPOINT_CHANGED", function()
-		A.After(1.5, function() pcall(Pg.RevisarCamino) end)
+	N.Escuchar("WAYPOINT_CHANGED", function()
+		N.Despues(1.5, function() pcall(Pg.RevisarCamino) end)
 	end)
 end
 
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() pronto(2) end)
-A.RegisterEvent("ZONE_CHANGED", function() pronto(2) end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() pronto(4) end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if esperando then pronto(2) end end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() pronto(2) end)
+N.Evento("ZONE_CHANGED", function() pronto(2) end)
+N.Evento("PLAYER_ENTERING_WORLD", function() pronto(4) end)
+N.Evento("PLAYER_REGEN_ENABLED", function() if esperando then pronto(2) end end)

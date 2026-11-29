@@ -23,7 +23,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local En = {}
@@ -40,7 +39,7 @@ local CADA_RESPUESTA = 5  -- a la misma persona, una respuesta cada tanto
 local VIGENCIA = 1800     -- un encargo se ve media hora
 local TOPE_PEDIDOS = 30
 
-A.RegisterDefaults(ID, { encargos = true })
+N.Fabrica(ID, { encargos = true })
 local function activo() return N.Get(ID, "encargos") ~= false end
 En.Activo = activo
 
@@ -370,7 +369,7 @@ if N.Confirmar then
 	})
 end
 
-A.RegisterCommand("encargo", function(rest)
+N.Comando("encargo", function(rest)
 	rest = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
 	if rest == "" then
 		if M.Pagina then M.Pagina.Abrir() end

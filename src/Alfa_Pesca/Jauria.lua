@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -182,14 +181,14 @@ function J.Escuchar()
 	return escuchando
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	J.Escuchar()
 	if not (inicial and J.Activo()) then return end
 	N.Una("pesca.jauria.envio", 30, J.Enviar)
 	N.Una("pesca.jauria.pregunta", 40, J.Preguntar)
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path ~= ID .. ".jauria" then return end
 	if J.Activo() then
 		J.Escuchar()

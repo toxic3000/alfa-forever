@@ -244,7 +244,7 @@ function K.Descartar(clave, siempre)
 	if type(clave) ~= "string" or clave == "" then return end
 	ahoraNo[clave] = true
 	if siempre then descartesGuardados()[clave] = true end
-	if N.A and N.A.Fire then pcall(N.A.Fire, "ALFA_DESCARTE", clave, siempre and true or false) end
+	if N.Emitir then pcall(N.Emitir, "ALFA_DESCARTE", clave, siempre and true or false) end
 end
 function K.Descartes()
 	local n = 0
@@ -254,7 +254,7 @@ end
 function K.OlvidarDescartes()
 	ahoraNo = {}
 	N.Datos("kit").descartes = {}
-	if N.A and N.A.Fire then pcall(N.A.Fire, "ALFA_DESCARTE", nil, false) end
+	if N.Emitir then pcall(N.Emitir, "ALFA_DESCARTE", nil, false) end
 end
 
 local function menuDescartar(c)

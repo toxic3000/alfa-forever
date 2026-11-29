@@ -27,7 +27,7 @@ M.Ajustes = Aj
 local EL = A.L or {}
 local PAGINA, PESTANA = EL["Discovery"] or "Discovery", EL["Dungeons"] or "Dungeons"
 
-function Aj.Abrir() A.Fire("SHOW_OPTIONS", "dungeons") end
+function Aj.Abrir() N.Emitir("SHOW_OPTIONS", "dungeons") end
 
 local function cambio() D.Avisar("ajustes") end
 
@@ -201,11 +201,11 @@ local EN_VIVO = {
 		search = "podium, awards, mvp, group, podio, premios, manada" },
 }
 
-A.RegisterDefaults(ID, { nivelAvisos = 1 })
+N.Fabrica(ID, { nivelAvisos = 1 })
 
-local ok, err = A.RegisterOptions({ page = PAGINA, tab = PESTANA, section = L["Tu diario de mazmorras"], controls = DIARIO })
+local ok, err = N.Pagina({ page = PAGINA, tab = PESTANA, section = L["Tu diario de mazmorras"], controls = DIARIO })
 if not ok and geterrorhandler then geterrorhandler()(err) end
-ok, err = A.RegisterOptions({ page = PAGINA, tab = PESTANA, section = L["Avisos de jefes"], controls = AVISOS })
+ok, err = N.Pagina({ page = PAGINA, tab = PESTANA, section = L["Avisos de jefes"], controls = AVISOS })
 if not ok and geterrorhandler then geterrorhandler()(err) end
-ok, err = A.RegisterOptions({ page = PAGINA, tab = PESTANA, section = L["La mazmorra en vivo"], controls = EN_VIVO })
+ok, err = N.Pagina({ page = PAGINA, tab = PESTANA, section = L["La mazmorra en vivo"], controls = EN_VIVO })
 if not ok and geterrorhandler then geterrorhandler()(err) end

@@ -15,7 +15,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -287,7 +286,7 @@ local function armar()
 	ui.Siguiente = K.Boton(v, L["Siguiente"], function() As.Paso(est.paso + 1) end, { tipo = "primario" })
 	v:SetPie({ ui.Atras, ui.Siguiente })
 	-- Mientras pruebas, la ventana se esconde; vuelve si regresas a como estaba.
-	A.On("ALFA_ESCRITORIO", function(que)
+	N.Escuchar("ALFA_ESCRITORIO", function(que)
 		if que == "rechazado" and est.probando then
 			est.probando = nil
 			v:Abrir()

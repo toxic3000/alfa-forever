@@ -269,21 +269,21 @@ AlfaNucleo.PorPrefijo(Gr.PREFIJO, function(_, pre, texto, canalDe, emisor)
 end)
 
 local pendiente = false
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+N.Evento("GROUP_ROSTER_UPDATE", function()
 	if not activo() or pendiente then return end
 	pendiente = true
 	-- Una espera al azar: que no salgan todos a la vez.
-	A.After(3 + random(5), function()
+	N.Despues(3 + random(5), function()
 		pendiente = false
 		Gr.Saludar()
 	end)
 end)
 
-A.RegisterEvent("QUEST_TURNED_IN", function()
-	if canal() and random() < PROB_PLATICA then A.After(4, Gr.Platicar) end
+N.Evento("QUEST_TURNED_IN", function()
+	if canal() and random() < PROB_PLATICA then N.Despues(4, Gr.Platicar) end
 end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	prefijo()
 	Gr.Escuchar()
 	local Lya = rawget(_G, "AlfaLya")

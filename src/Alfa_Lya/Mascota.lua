@@ -10,7 +10,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -103,15 +102,15 @@ end
 
 AlfaNucleo.DeUnidad("UNIT_PET", "player", function(_, unit)
 	if unit ~= "player" then return end
-	A.After(2, Ma.Revisar)
+	N.Despues(2, Ma.Revisar)
 end)
 AlfaNucleo.DeUnidad("UNIT_HAPPINESS", "pet", function(_, unit)
 	if unit ~= "pet" then return end
 	Ma.Revisar()
 end)
-A.RegisterEvent("PET_UI_UPDATE", function() Ma.Revisar() end)
+N.Evento("PET_UI_UPDATE", function() Ma.Revisar() end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 		pcall(Lya.Ensenar, { id = "lya.mascota", icono = "ic-huella", modulo = "lya",

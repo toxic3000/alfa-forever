@@ -25,7 +25,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local D = M.D
 
@@ -217,14 +216,14 @@ local function alEntrar()
 end
 Cr.AlEntrar = alEntrar
 
-A.RegisterEvent("PLAYER_LEAVING_WORLD", function()
+N.Evento("PLAYER_LEAVING_WORLD", function()
 	local v = prog().vuelta
 	if not fuera and type(v) == "table" then v.visto = ahora() end
 end)
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	local f = function() N.FueraDeCombate("mazmorras.crono", function() pcall(alEntrar) end) end
-	if N.Una then N.Una("mazmorras.crono", 3, f) elseif A.After then A.After(3, f) else f() end
+	if N.Una then N.Una("mazmorras.crono", 3, f) elseif N.Despues then N.Despues(3, f) else f() end
 end)
 
 -- «Minas de la Muerte se ha reiniciado.»: la siguiente entrada cuenta como nueva.
@@ -236,4 +235,4 @@ local function alSistema(texto)
 	if reinicio and texto:find(reinicio) then cuenta().reinicio = ahora() end
 end
 if type(N.AlSistema) == "function" then N.AlSistema("mazmorras.crono", alSistema)
-else A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, texto) alSistema(texto) end) end
+else N.Evento("CHAT_MSG_SYSTEM", function(_, texto) alSistema(texto) end) end

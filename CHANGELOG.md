@@ -1,5 +1,59 @@
 # Cambios de Alfa
 
+## 1.4.7 — Cimientos propios (29/11/2026)
+
+Alfa ya corre sobre su propia base, aprende lo propio de WoW Forever mientras juegas y trae sus propios puntos de recolección. Y 72 mejoras.
+
+**Español**
+
+*Alfa, cada vez más tuyo*
+- Alfa corre sobre su propia base (eventos, ajustes, comandos y relojes): más firme y sin depender del motor del que nació. Tus ajustes siguen igual.
+- **Alfa aprende Forever:** quién da y recibe cada misión, qué pide, dónde están los PNJ y qué sueltan, sobre todo lo propio de Forever que ninguna base trae. Lo comparte con tu hermandad sin nombres (tus lugares, 5 minutos después), y lo de otros cuenta cuando dos coinciden. `/alfa aprende`; se apaga en La Jauría.
+- Puntos de recolección propios (28 mil), sacados de bases libres de servidores; la base anterior queda solo de respaldo.
+
+*Más preciso*
+- La entrega de una misión ya no puede salir en el lugar equivocado.
+- Los planes de oro descuentan la comisión de la subasta y ya no cuentan gratis lo que solo vende un comerciante.
+- Las misiones de juntar en cofres o de usar objetos también te llevan a su lugar.
+- Las misiones de una zona se cuentan por su zona real, no por el encabezado del registro.
+- El descanso puede durar más de un nivel, y tu ritmo por hora ya no cuenta el tiempo quieto, en la subasta o volando.
+- Los jefes del mapa de la mazmorra se emparejan bien y aprenden al jefe correcto.
+- Mejores porcentajes de botín (grupos y referencias).
+
+*Más amable*
+- `/alfa errores` abre tus errores con «Copiar», «Borrar» y «Volver a encender» lo que se apagó.
+- Lya responde con botones en vez de pedirte comandos, y su historial sobrevive a /reload.
+- «Con el ratón» en tus atajos, ejemplos con botón en «Un plan para conseguir…», «Calma 30 min» en el menú de Alfa, y más botones donde antes solo había texto.
+- «Centrar en mí» igual en los dos mapas.
+
+*Más ligero*
+- Curación, Combate, Mazmorras y Comercio escuchan solo lo que necesitan; la flecha, los avisos y la barra de pesca se repintan solo cuando algo cambia.
+
+**English**
+
+*Alfa, more and more its own*
+- Alfa runs on its own base (events, settings, commands and timers): steadier and no longer depending on the engine it was born from. Your settings stay the same.
+- **Alfa learns Forever:** who gives and takes each quest, what it asks for, where NPCs are and what they drop, above all Forever's own content that no database has. It shares this with your guild without names (your places, 5 minutes later), and others' data counts when two agree. `/alfa aprende`; turn it off in La Jauría.
+- Alfa's own gathering points (28 thousand), from free server databases; the previous base stays only as a fallback.
+
+*More precise*
+- A quest's turn-in can no longer point to the wrong place.
+- Gold plans subtract the auction cut and no longer count vendor-only materials as free.
+- Quests to collect from chests or use objects also take you to their place.
+- A zone's quests are counted by their real zone, not the log header.
+- Rest can last more than one level, and your hourly pace no longer counts idle, auction or flight time.
+- Dungeon map bosses are matched correctly and learn the right boss.
+- Better loot percentages (groups and references).
+
+*Friendlier*
+- `/alfa errores` opens your errors with «Copy», «Clear» and «Turn back on» for what was switched off.
+- Lya answers with buttons instead of asking for commands, and her history survives /reload.
+- «With the mouse» in your shortcuts, example buttons in «A plan to get…», «30 min of calm» in Alfa's menu, and more buttons where there was only text.
+- «Center on me» is the same on both maps.
+
+*Lighter*
+- Healing, Combat, Dungeons and Trade listen only to what they need; the arrow, notices and fishing bar repaint only when something changes.
+
 ## 1.4.6 — Datos propios (29/11/2026)
 
 El segundo paso para que Alfa tenga motor, datos y guías propios: sus propios datos de misiones, PNJ y objetos, y Rutas ya los usa.

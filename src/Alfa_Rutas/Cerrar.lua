@@ -1018,7 +1018,7 @@ local function revisarPlanAbierto()
 	if InCombatLockdown and InCombatLockdown() then trasCombate = true return end
 	if rearmando or T.Corriendo("cerrar:armar") or T.Corriendo("cerrar:revisar") then
 		programado = true
-		A.After(ESPERA, revisarPlanAbierto)
+		N.Despues(ESPERA, revisarPlanAbierto)
 		return
 	end
 	if type(pj().liberarSello) ~= "table" or not Cr.AlDia() then Cr.Actualizar() end
@@ -1027,7 +1027,7 @@ end
 local function programar()
 	if programado then return end
 	programado = true
-	A.After(ESPERA, revisarPlanAbierto)
+	N.Despues(ESPERA, revisarPlanAbierto)
 end
 
 -- El registro cambió: la revisión vieja ya no vale.
@@ -1037,14 +1037,14 @@ local function olvidar()
 	M.Avisar("CERRAR")
 	programar()
 end
-A.RegisterEvent("QUEST_ACCEPTED", olvidar)
-A.RegisterEvent("QUEST_REMOVED", olvidar)
-A.RegisterEvent("QUEST_TURNED_IN", olvidar)
+N.Evento("QUEST_ACCEPTED", olvidar)
+N.Evento("QUEST_REMOVED", olvidar)
+N.Evento("QUEST_TURNED_IN", olvidar)
 -- "Entregar mis misiones": una que queda lista entra (la mira el sello, barato).
-A.RegisterEvent("QUEST_LOG_UPDATE", function()
+N.Evento("QUEST_LOG_UPDATE", function()
 	local s = pj().liberarSello
 	if type(s) == "table" and s.filtro == "listas" then programar() end
 end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	if trasCombate then trasCombate = false programar() end
 end)

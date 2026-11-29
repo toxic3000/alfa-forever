@@ -26,7 +26,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -223,8 +222,8 @@ Au.AlVolverGraficos = alVolverGraficos
 local function despuesDeGraficos()
 	if Au.Fase() == "estirando" then N.Una("pantallas.auto.listo", 0.5, alVolverGraficos) end
 end
-A.RegisterEvent("DISPLAY_SIZE_CHANGED", despuesDeGraficos)
-A.RegisterEvent("GX_RESTARTED", despuesDeGraficos)
+N.Evento("DISPLAY_SIZE_CHANGED", despuesDeGraficos)
+N.Evento("GX_RESTARTED", despuesDeGraficos)
 
 -- «Sí, en un clic»: el clic del jugador, fuera de combate. lado (1.3.9):
 -- "derecha" | "izquierda", dónde está tu otro monitor (sin él, lo último elegido).

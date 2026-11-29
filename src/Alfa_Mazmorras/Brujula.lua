@@ -51,7 +51,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -181,7 +180,11 @@ armarPines = function(mapa, key)
 	end
 	for i, e in ipairs(Bj.DelJuego(mapa)) do
 		local nombre = nombreEncuentro(e.encuentro)
-		local j = (e.dungeon and porEnc[e.dungeon]) or porEnc[e.encuentro] or (nombre and porNombre[bajo(nombre)])
+		-- 1.4.7 (C41): el número del diario (e.encuentro) no se compara con el
+		-- del encuentro de los jefes de Alfa: solo si el juego no dio el del
+		-- encuentro, y después del nombre (otro jefe puede tener ese número).
+		local j = (e.dungeon and porEnc[e.dungeon]) or (nombre and porNombre[bajo(nombre)])
+			or (not e.dungeon and porEnc[e.encuentro]) or nil
 		poner(j, nombre, e.x, e.y, i)
 		-- 1.4.6 (mapa): sus dos números, para su botín y su modelo (PinJefe.lua).
 		out[#out].diario, out[#out].dungeon = e.encuentro, e.dungeon
@@ -681,16 +684,16 @@ function Bj.Placa() return placa end
 
 local function luego() N.Una("mazmorras.brujulaCambio", 0.5, Bj.Pintar) end
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "ENCOUNTER_END", "BOSS_KILL" }) do
-	pcall(A.RegisterEvent, ev, luego)
+	pcall(N.Evento, ev, luego)
 end
 local function ratonPlaca(si)
 	if not placa then return end
 	placa:EnableMouse(si)
 	if placa.VerPiso then placa.VerPiso:EnableMouse(si) end
 end
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() ratonPlaca(false) end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() ratonPlaca(true) luego() end)
-A.On("SETTING_CHANGED", function(path) if type(path) == "string" and path:find("^" .. (D.ID or "mazmorras") .. "%.") then luego() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() ratonPlaca(false) end)
+N.Evento("PLAYER_REGEN_ENABLED", function() ratonPlaca(true) luego() end)
+N.Escuchar("SETTING_CHANGED", function(path) if type(path) == "string" and path:find("^" .. (D.ID or "mazmorras") .. "%.") then luego() end end)
 
 -- 1.4.5 (7): al entrar a la mazmorra (no al recargar ni al conectarte dentro), la entrada.
 local oido = CreateFrame("Frame")
@@ -706,13 +709,14 @@ end)
 Bj.Oido = oido
 
 -- Al empezar la pelea contra un jefe: la sala en la que estás queda en su pin.
-A.RegisterEvent("ENCOUNTER_START", function(_, encuentro)
+N.Evento("ENCOUNTER_START", function(_, encuentro)
 	encuentro = N.LeerNumero(encuentro)
 	if not encuentro then return end
 	local mapa = C_Map and C_Map.GetBestMapForUnit and N.LeerNumero((select(2, pcall(C_Map.GetBestMapForUnit, "player"))))
 	if not mapa then return end
 	for _, e in ipairs(Bj.DelJuego(mapa)) do
-		if e.dungeon == encuentro or e.encuentro == encuentro then Bj.AprenderSala(mapa, Bj.Sala(), e.x, e.y) return end
+		-- 1.4.7 (C41): el número del diario solo si el juego no dio el del encuentro.
+		if e.dungeon == encuentro or (e.dungeon == nil and e.encuentro == encuentro) then Bj.AprenderSala(mapa, Bj.Sala(), e.x, e.y) return end
 	end
 end)
 
@@ -807,9 +811,9 @@ end
 pcall(oido.RegisterEvent, oido, "UPDATE_BINDINGS")
 
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
-	pcall(A.RegisterEvent, ev, function() N.Una("mazmorras.teclaMapa", 1, Bj.Teclas) end)
+	pcall(N.Evento, ev, function() N.Una("mazmorras.teclaMapa", 1, Bj.Teclas) end)
 end
-A.On("SETTING_CHANGED", function(path) if path == (D.ID or "mazmorras") .. ".mapaConM" then Bj.Teclas() end end)
+N.Escuchar("SETTING_CHANGED", function(path) if path == (D.ID or "mazmorras") .. ".mapaConM" then Bj.Teclas() end end)
 
 ---------------------------------------------------------------------------
 -- 1.4.5 (2-4, 7, 9, 10): lo que solo se confirma en el juego (/alfa confirmar)

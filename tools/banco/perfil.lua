@@ -138,13 +138,21 @@ local RAFAGAS = {
   { "PLAYER_TARGET_CHANGED" }, { "UPDATE_MOUSEOVER_UNIT" }, { "UNIT_HEALTH", "target" },
   { "BAG_UPDATE", 0 }, { "UNIT_POWER_UPDATE", "player", "MANA" }, { "ZONE_CHANGED" },
   { "CHAT_MSG_ADDON", "ALFA", "x", "GUILD", "Otro-Reino" },
+  -- 1.4.7 (O2): las que llegan a montones en grupo, en banda o al juntar botín.
+  { "NAME_PLATE_UNIT_ADDED", "nameplate1" }, { "SPELL_UPDATE_COOLDOWN" },
+  { "CHAT_MSG_LOOT", "Recibes botín: |cffffffff|Hitem:2589::::::::1:::::::::|h[Paño de lino]|h|r.", "", "", "", "Toxic" },
+  { "GET_ITEM_INFO_RECEIVED", 2589, true },
+  { "MODIFIER_STATE_CHANGED", fn = function(i) FIRE_EVENT("MODIFIER_STATE_CHANGED", "LSHIFT", i % 2) end },
+  { "UNIT_SPELLCAST_SUCCEEDED", "party1", "Cast-3-1-1-1-133-0000000001", 133 },
+  { "UNIT_AURA raid1..40", fn = function(i) FIRE_EVENT("UNIT_AURA", "raid" .. ((i - 1) % 40 + 1)) end },
 }
+local function disparar(r, i) if r.fn then r.fn(i) else FIRE_EVENT(unpack(r)) end end
 for _, r in ipairs(RAFAGAS) do
   -- Uno antes, sin medir: el primero de la sesión hace trabajo de una sola vez.
-  FIRE_EVENT(unpack(r)); RUN_TIMERS(5)
+  disparar(r, 1); RUN_TIMERS(5)
   limpiar()
   local m0, t = memoria(), clock()
-  for _ = 1, 100 do FIRE_EVENT(unpack(r)) end
+  for i = 1, 100 do disparar(r, i) end
   RUN_TIMERS(5)
   local dt = clock() - t
   print(("== RÁFAGA x100 %-22s %8.2f ms  basura %.0f KB"):format(r[1], dt * 1000, memoria() - m0))

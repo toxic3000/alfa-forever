@@ -99,9 +99,17 @@ end
 
 -- 1.3.5: el modo ligero (ajuste nucleo.ligero, para equipos modestos): lo de
 -- fondo y la animación de Lya corren a la mitad de velocidad.
+-- 1.4.7 (O5): se lee una vez y se guarda; SETTING_CHANGED (de esa ruta, de su
+-- sección o un «Restablecer») lo vuelve a leer. Antes se leía en cada tic.
+local ligero = nil
 function N.Ligero()
-	local A = rawget(_G, "Alfa")
-	return A and A.Get and A.Get("nucleo.ligero") and true or false
+	if ligero == nil then ligero = N.Ajuste and N.Ajuste("nucleo.ligero") and true or false end
+	return ligero
+end
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function(ruta)
+		if ruta == nil or ruta == "" or ruta == "nucleo" or ruta == "nucleo.ligero" then ligero = nil end
+	end)
 end
 function N.Ritmo(clave, ligero)
 	if ligero and N.Ligerable(clave) then return 2 end
@@ -152,9 +160,26 @@ local function planificar()
 	C_Timer.After(max(0, falta - ANTES), despertar)
 end
 
+-- 1.4.7 (R5): las tareas que se apagaron tras 5 fallos seguidos. Se anotan en
+-- /alfa errores y se pueden volver a encender (N.ReencenderTarea; la ventana
+-- de errores y Diagnóstico lo ofrecen).
+local apagadas = {}          -- clave -> { clave, cada, una, fn, fueraDeCombate, err, cuando }
+
+local function apagar(t, err)
+	t.muerta = true
+	local linea = tostring(err or ""):match("^[^\n]*") or ""
+	apagadas[t.clave] = { clave = t.clave, cada = t.cada, una = t.una, fn = t.fn, fueraDeCombate = t.fueraDeCombate,
+		err = linea, cuando = ahora() }
+	if type(N.AnotarError) == "function" then
+		pcall(N.AnotarError, ("Interface/AddOns/Alfa_Nucleo/Reloj.lua: Alfa apagó la tarea «%s» tras %d fallos seguidos: %s"):format(t.clave, MAX_FALLOS, linea), nil)
+	end
+	if N.Emitir then pcall(N.Emitir, "ALFA_TAREA_APAGADA", t.clave) end
+end
+
+-- 1.4.7 (R2): xpcall para que el error lleve su pila (N.Correr, Nucleo.lua).
 local function correr(t, now)
 	local t0 = medir()
-	local ok, err = pcall(t.fn, now - (t.ultima or now))
+	local ok, err = N.Correr(t.fn, now - (t.ultima or now))
 	local t1 = medir()
 	if t0 and t1 and t1 >= t0 then t.ms = t.ms + (t1 - t0) end
 	t.veces = t.veces + 1
@@ -163,8 +188,7 @@ local function correr(t, now)
 		t.fallos = 0
 	else
 		t.fallos = t.fallos + 1
-		if geterrorhandler then pcall(geterrorhandler(), err) end
-		if t.fallos >= MAX_FALLOS then t.muerta = true end
+		if t.fallos >= MAX_FALLOS then apagar(t, err) end
 	end
 end
 
@@ -211,6 +235,7 @@ local function anotar(clave, seg, fn, o, una)
 	o = type(o) == "table" and o or {}
 	local now = ahora()
 	seq = seq + 1
+	apagadas[clave] = nil -- 1.4.7 (R5): anotada otra vez, ya no está apagada
 	tareas[clave] = {
 		clave = clave, seq = seq, fn = fn, cada = una and 0 or max(0.05, seg), una = una,
 		proxima = (o.ya and now or now + seg), ultima = now,
@@ -224,6 +249,20 @@ end
 function N.Cada(clave, seg, fn, o) return anotar(clave, seg, fn, o, false) end
 function N.Una(clave, seg, fn, o) return anotar(clave, seg, fn, o, true) end
 
+-- 1.4.7 (mejoras O6 y O9): una sola vez, pero si ya hay una tarea pendiente con
+-- esa clave no se arma otra ni se reinicia el plazo (en una ráfaga de eventos
+-- N.Una lo reiniciaba sin fin y nunca corría); solo se queda con la función más
+-- nueva. Es el antirrebote de Alfa: reemplaza los «pendiente + A.After(seg, ...)».
+function N.UnaSiNo(clave, seg, fn, o)
+	local t = tareas[clave]
+	if t and t.una and not t.muerta then
+		t.fn = fn
+		return clave
+	end
+	return anotar(clave, seg, fn, o, true)
+end
+N.Antirrebote = N.UnaSiNo
+
 function N.Quitar(clave)
 	if tareas[clave] == nil then return false end
 	tareas[clave] = nil
@@ -232,6 +271,29 @@ function N.Quitar(clave)
 end
 
 function N.HayTarea(clave) return tareas[clave] ~= nil end
+
+-- 1.4.7 (R5): las apagadas por fallar, y volver a encenderlas.
+--   N.TareasApagadas() -> { { clave, err, cuando }, ... }  (la más nueva primero)
+--   N.ReencenderTarea(clave) -> bool   (nil: todas)
+function N.TareasApagadas()
+	local out = {}
+	for clave, a in pairs(apagadas) do out[#out + 1] = { clave = clave, err = a.err, cuando = a.cuando } end
+	table.sort(out, function(a, b) if a.cuando ~= b.cuando then return a.cuando > b.cuando end return a.clave < b.clave end)
+	return out
+end
+function N.ReencenderTarea(clave)
+	if clave == nil then
+		local alguna = false
+		for c in pairs(apagadas) do alguna = N.ReencenderTarea(c) or alguna end
+		return alguna
+	end
+	local a = apagadas[clave]
+	if not a then return false end
+	apagadas[clave] = nil
+	if tareas[clave] then return true end -- (otra con su clave ya corre)
+	anotar(clave, a.una and 0 or a.cada, a.fn, { fueraDeCombate = a.fueraDeCombate }, a.una)
+	return true
+end
 
 -- Un temporizador que se repite y se cancela igual que los de C_Timer
 -- (h:Cancel(), h:IsCancelled()), pero movido por este reloj: así los módulos
@@ -345,10 +407,10 @@ end
 do
 	local A = N.A
 	local function olvidar() wipe(compartidos) wipe(vistas) end
-	if A and A.On then
+	if N.Escuchar then
 		for _, m in ipairs({ "STEP_CHANGED", "STEP_UPDATED", "GUIDE_CHANGED", "GUIDE_PLACED", "GUIDE_CONTINUED", "GUIDE_COMPLETED",
 			"PLAYER_SKIPPED_STEP", "PLAYER_SKIPPED_QUEST", "STEP_SKIPPED", "ROUTE_CHOSEN", "WAYPOINT_CHANGED", "TABS_CHANGED" }) do
-			A.On(m, olvidar)
+			N.Escuchar(m, olvidar)
 		end
 	end
 	local f = CreateFrame("Frame")

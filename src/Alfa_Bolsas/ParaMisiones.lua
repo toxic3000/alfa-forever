@@ -175,9 +175,9 @@ local function alAbrirBanco()
 	})
 end
 
-A.RegisterEvent("QUEST_ACCEPTED", function()
+N.Evento("QUEST_ACCEPTED", function()
 	N.Una("bolsas.paraMisiones", 1.5, function() N.FueraDeCombate("bolsas.paraMisiones", alAceptar) end)
 end)
-A.RegisterEvent("BANKFRAME_OPENED", function()
+N.Evento("BANKFRAME_OPENED", function()
 	N.Una("bolsas.paraMisiones.banco", 0.8, alAbrirBanco)
 end)

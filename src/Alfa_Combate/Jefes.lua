@@ -12,7 +12,7 @@
 --   * Solo se escucha dentro de una instancia; el reloj corre solo en la pelea.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local J = {}
 M.Jefes = J
 
@@ -222,11 +222,11 @@ function J.Ver()
 	if M.Desbloqueado() then J.Pintar() elseif f and not pelea then f:Hide() end
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() K.Llamar(J.Ver) end)
+N.Evento("PLAYER_ENTERING_WORLD", function() K.Llamar(J.Ver) end)
 -- Sin encuentro (algunos jefes no lo dan): la pelea termina al salir de combate.
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if pelea and not encuentro then J.Termina() end end)
+N.Evento("PLAYER_REGEN_ENABLED", function() if pelea and not encuentro then J.Termina() end end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.jefes", icono = "ic-reloj",
 		pregunta = L["¿Alfa me avisa lo que va a hacer el jefe?"],
 		respuesta = L["Sí, poco a poco: en cada pelea Alfa aprende cada cuánto lanza el jefe sus ataques. La próxima vez verás una línea chica como «Próximo Aliento en ~15 s». La primera pelea no dice nada: está aprendiendo."] })

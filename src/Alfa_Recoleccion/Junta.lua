@@ -76,7 +76,7 @@ function Ju.Revisar()
 end
 function Ju.Olvidar() hecha = nil end -- (para el banco)
 
-if A.On then
-	A.On("WAYPOINT_CHANGED", function() Ju.Revisar() end)
-	A.On("STEP_CHANGED", function() hecha = nil Ju.Revisar() end)
+if N.Escuchar then
+	N.Escuchar("WAYPOINT_CHANGED", function() Ju.Revisar() end)
+	N.Escuchar("STEP_CHANGED", function() hecha = nil Ju.Revisar() end)
 end

@@ -141,8 +141,8 @@ function Co.Linea(link)
 	return texto
 end
 
-if A.Hooks and A.Hooks.ItemLines then
-	A.Hooks.ItemLines("Alfa_Bolsas_Comparar", function(tooltip, link)
+if N.LineasObjeto then
+	N.LineasObjeto("Alfa_Bolsas_Comparar", function(tooltip, link)
 		if not encendido() or type(link) ~= "string" or not (tooltip and tooltip.AddLine) then return end
 		local texto = Co.Linea(link)
 		if not texto then return end

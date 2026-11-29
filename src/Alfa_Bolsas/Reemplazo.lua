@@ -358,8 +358,8 @@ local function bloqueado(evento, addon, funcion)
 	R.UsarJuego(true, "bloqueo")
 	decir(L["El juego no dejó comprar la casilla"], VOLVER, { tono = "aviso", duracion = 20 })
 end
-A.RegisterEvent("ADDON_ACTION_BLOCKED", bloqueado)
-A.RegisterEvent("ADDON_ACTION_FORBIDDEN", bloqueado)
+N.Evento("ADDON_ACTION_BLOCKED", bloqueado)
+N.Evento("ADDON_ACTION_FORBIDDEN", bloqueado)
 
 -- Casillas compradas al abrir: para saber si BANK_TABS_CHANGED fue una compra.
 local compradasAlAbrir
@@ -369,7 +369,7 @@ local function compradasAhora()
 	return c and c.compradas or nil, c
 end
 
-A.RegisterEvent("BANK_TABS_CHANGED", function()
+N.Evento("BANK_TABS_CHANGED", function()
 	M.Luego(0.1, function()
 		local n, c = compradasAhora()
 		if not (n and compradasAlAbrir and n > compradasAlAbrir) then return end
@@ -466,7 +466,7 @@ end)
 
 local ABIERTA_POR_BANCO = "AlfaBolsasBanco"
 
-A.RegisterEvent("BANKFRAME_OPENED", function()
+N.Evento("BANKFRAME_OPENED", function()
 	compradasAlAbrir = compradasAhora()
 	local bank = bancoJuego()
 	-- 1.4.5 (plan 1): el diario de esta visita (lo de antes de abrir, aparte).
@@ -495,7 +495,7 @@ A.RegisterEvent("BANKFRAME_OPENED", function()
 	end
 end)
 
-A.RegisterEvent("BANKFRAME_CLOSED", function()
+N.Evento("BANKFRAME_CLOSED", function()
 	if abiertaPor == ABIERTA_POR_BANCO then
 		abiertaPor = nil
 		V.MostrarBolsas(false)
@@ -512,7 +512,7 @@ A.RegisterEvent("BANKFRAME_CLOSED", function()
 	M.Luego(0.5, R.Aplicar)
 end)
 
-A.OnLogin(function() M.Luego(0, R.Aplicar) end)
+N.AlConectar(function() M.Luego(0, R.Aplicar) end)
 
 -- 1.4.5 (plan 1): lo que se confirma en el juego (/alfa confirmar).
 if N.Confirmar then
@@ -552,7 +552,7 @@ AlfaBolsas.Abrir = function()
 	return true
 end
 
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".reemplazar" or ruta == M.ID .. ".banco" or ruta == M.ID or ruta == "" then
 		if not R.Activo() then V.MostrarBolsas(false) end
 		R.Aplicar()

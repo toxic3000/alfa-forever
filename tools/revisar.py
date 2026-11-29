@@ -153,6 +153,105 @@ def truncados(raices=None) -> list:
     return out
 
 
+def _codigo_sin_comentarios(ruta: pathlib.Path) -> str:
+    texto = ruta.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
+    return "".join(("\n" * t.count("\n")) if tipo == "comentario" else t for tipo, t in renombrar.trozos_lua(texto))
+
+
+_CLAVE_L = re.compile(r'\bL\s*\[\s*"((?:[^"\\\n]|\\.)*)"\s*\]')
+# 1.4.7 (U31): palabras de programador en lo que lee el jugador.
+_TECNICAS = re.compile(r"\bCodex\b|\bLua\b|/reload\b")
+# Textos que la dicen a propósito (se agregan aquí con su razón; el coordinador
+# arregla los demás). Clave en español, tal cual.
+TECNICAS_OK: set = set()
+
+
+def textos_tecnicos(raices=None) -> list:
+    """1.4.7 (U31): claves L["..."] que dicen «Codex», «Lua» o «/reload». Solo avisa."""
+    out = []
+    for base in raices or (RAIZ / "src", RAIZ / "motor" / "Alfa"):
+        for ruta in sorted(base.rglob("*.lua")):
+            if ruta.parent.name == "Idiomas":
+                continue
+            codigo = _codigo_sin_comentarios(ruta)
+            for m in _CLAVE_L.finditer(codigo):
+                clave = m.group(1)
+                if clave in TECNICAS_OK or not _TECNICAS.search(clave):
+                    continue
+                n = codigo.count("\n", 0, m.start()) + 1
+                out.append(f"{ruta.relative_to(RAIZ).as_posix()}:{n}: «{clave[:100]}»")
+    return out
+
+
+# 1.4.7 (U75): un aviso o un vacío que manda a otro lado («Préndelo en…»,
+# «Ve a…», «Escribe /alfa…») debe llevar el botón que lo hace por ti. Se mira
+# la tabla donde va el texto (o las líneas de alrededor): sin accion,
+# acciones, boton, arreglo ni alClic, se avisa. No cuentan lo que sale en el
+# chat (N.Imprimir), las respuestas de Lya (respuesta =) ni los pasos de
+# «Confirmar en el juego» («1. ...»).
+_MANDA = re.compile(r"Préndel[oa]s?\s+(?:en|abajo)\b|Actíval[oa]s?\s+en\b|(?:^|[\s«(])Ve\s+a\s+(?!ver\b)|Escribe\s+/alfa")
+_CON_BOTON = re.compile(r"\b(accion|acciones|accion2|boton|botones|arreglo|alClic|onClick)\s*=")
+_NO_AVISO = re.compile(r"(?:N\.Imprimir|N\.Escribir|print|respuesta\s*=|pregunta\s*=)\s*\(?\s*[^\n]{0,40}$")
+_NL = "\n"
+
+
+def _tabla_alrededor(codigo: str, pos: int) -> str | None:
+    """La tabla { ... } que encierra pos (None si no hay una a menos de 40 líneas)."""
+    nivel, i = 0, pos
+    while i > 0:
+        i -= 1
+        c = codigo[i]
+        if c == "}":
+            nivel += 1
+        elif c == "{":
+            if nivel == 0:
+                break
+            nivel -= 1
+        if codigo.count(_NL, i, pos) > 40:
+            return None
+    else:
+        return None
+    nivel, j = 0, i
+    while j < len(codigo):
+        c = codigo[j]
+        if c == "{":
+            nivel += 1
+        elif c == "}":
+            nivel -= 1
+            if nivel == 0:
+                return codigo[i:j + 1]
+        j += 1
+    return codigo[i:]
+
+
+def mandan_sin_boton(raices=None) -> list:
+    """1.4.7 (U75): avisos y vacíos que mandan a otro lado sin botón. Solo avisa."""
+    out = []
+    for base in raices or (RAIZ / "src", RAIZ / "motor" / "Alfa"):
+        for ruta in sorted(base.rglob("*.lua")):
+            if ruta.parent.name == "Idiomas" or ruta.name.startswith("Textos"):
+                continue
+            codigo = _codigo_sin_comentarios(ruta)
+            if not _MANDA.search(codigo):
+                continue
+            for c in _CLAVE_L.finditer(codigo):
+                clave = c.group(1)
+                if not _MANDA.search(clave) or re.match(r"\d+\.\s", clave):
+                    continue
+                antes = codigo[max(0, codigo.rfind(_NL, 0, c.start()) + 1):c.start()]
+                if _NO_AVISO.search(antes):
+                    continue
+                tabla = _tabla_alrededor(codigo, c.start())
+                if tabla is None:
+                    a = codigo.rfind(_NL, 0, max(0, c.start() - 400))
+                    tabla = codigo[max(0, a):c.end() + 400]
+                if _CON_BOTON.search(tabla):
+                    continue
+                n = codigo.count(_NL, 0, c.start()) + 1
+                out.append(f"{ruta.relative_to(RAIZ).as_posix()}:{n}: «{clave[:100]}»")
+    return out
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     carpetas = [DIST / a for a in sys.argv[1:]] or sorted(p for p in DIST.iterdir() if p.is_dir())
@@ -182,6 +281,15 @@ def main() -> int:
     errores += [f"global: {m}" for m in globales.revisar()]
     # 1.4.5 (30): «local a, b = X and f()» deja solo el primer valor de f.
     errores += [f"valores truncados: {m}" for m in truncados()]
+    # 1.4.7 (U31, U75): solo avisan por ahora (los textos los arregla el coordinador).
+    tecnicos = textos_tecnicos()
+    for m in tecnicos:
+        print("AVISO TEXTO TÉCNICO", m)
+    sin_boton = mandan_sin_boton()
+    for m in sin_boton:
+        print("AVISO SIN BOTÓN", m)
+    if tecnicos or sin_boton:
+        print(f"AVISOS: {len(tecnicos)} textos con «Codex», «Lua» o «/reload»; {len(sin_boton)} avisos que mandan a otro lado sin botón")
     for e in errores:
         print("ERROR", e)
     print(f"{total} archivos Lua revisados en {len(carpetas)} carpetas: "

@@ -476,7 +476,7 @@ function Cf.Abrir(id)
 end
 function Cf.Ventana() return v, ui end
 
-A.RegisterCommand("confirmar", function(resto)
+N.Comando("confirmar", function(resto)
 	local id = type(resto) == "string" and resto:match("^%s*(%S+)") or nil
 	Cf.Abrir(id)
 end, L["prueba conmigo lo que solo se confirma en el juego, una cosa a la vez"])
@@ -489,7 +489,7 @@ AlfaConfirmar.Cuenta = Cf.Cuenta
 AlfaConfirmar.Resumen = Cf.Resumen
 
 -- Lya sabe de esto (Pregúntale a Lya).
-A.RegisterEvent("PLAYER_LOGIN", function()
+N.Evento("PLAYER_LOGIN", function()
 	local Lya = rawget(_G, "AlfaLya")
 	if not (type(Lya) == "table" and type(Lya.Ensenar) == "function") then return end
 	pcall(Lya.Ensenar, { id = "alfa.confirmar", icono = "ic-exito", modulo = M.ID,

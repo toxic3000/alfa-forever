@@ -273,7 +273,7 @@ end
 function In.Pedido() return pedido end
 function In.Placa() return placa end
 
-A.RegisterEvent("INSPECT_READY", function(_, guid)
+N.Evento("INSPECT_READY", function(_, guid)
 	local p = pedido
 	if not p then return end
 	if p.guid and guid and not secreto(guid) and guid ~= p.guid then return end
@@ -281,7 +281,7 @@ A.RegisterEvent("INSPECT_READY", function(_, guid)
 	-- La ventana del juego llega un instante después: se pinta en el siguiente cuadro.
 	N.Una("builds.inspeccion", 0.1, function() pcall(In.Pintar, p.unidad) end, { fueraDeCombate = true })
 end)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if placa then placa:Hide() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if placa then placa:Hide() end end)
 
 ---------------------------------------------------------------------------
 -- El menú del clic derecho
@@ -309,4 +309,4 @@ function In.Enganchar()
 		Menu.ModifyMenu(etiqueta, function(_, raiz, contexto) pcall(In.Armar, raiz, contexto) end)
 	end
 end
-A.OnLogin(In.Enganchar)
+N.AlConectar(In.Enganchar)

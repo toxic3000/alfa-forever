@@ -8,7 +8,7 @@
 -- tu clic, nunca desde el código de Alfa).
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Cu = {}
 M.Cuenta = Cu
 
@@ -110,7 +110,7 @@ function Cu.Accion()
 	return { texto = L["Lanzar la cuenta (10 s)"], alClic = function() end, seguro = Cu.Seguro() }
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.cuenta", icono = "ic-reloj",
 		pregunta = L["¿Cómo lanzo la cuenta para jalar?"],
 		respuesta = L["En grupo, abre Combate y usa «Lanzar la cuenta»: el juego cuenta 10 segundos para todos. Cuando alguien la lanza, Alfa te la enseña en grande."] })

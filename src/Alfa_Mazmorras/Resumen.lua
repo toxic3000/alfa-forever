@@ -79,10 +79,10 @@ local function anotarInicio()
 end
 Rs.AnotarInicio = anotarInicio
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	-- Después del cronómetro (que espera 3 s): la vuelta ya existe.
 	local f = function() N.FueraDeCombate("mazmorras.resumenInicio", anotarInicio) end
-	if N.Una then N.Una("mazmorras.resumenInicio", 5, f) elseif A.After then A.After(5, f) end
+	if N.Una then N.Una("mazmorras.resumenInicio", 5, f) elseif N.Despues then N.Despues(5, f) end
 end)
 
 ---------------------------------------------------------------------------
@@ -125,7 +125,7 @@ function Rs.Anotar(texto)
 	return true
 end
 
-A.RegisterEvent("CHAT_MSG_LOOT", function(_, texto)
+N.Evento("CHAT_MSG_LOOT", function(_, texto)
 	if D.Secreto and D.Secreto(texto) then return end
 	if issecretvalue and type(texto) ~= "nil" and issecretvalue(texto) then return end
 	pcall(Rs.Anotar, texto)
@@ -196,7 +196,7 @@ if Iv and Iv.Fin then
 	end
 end
 
-A.RegisterEvent("PLAYER_DEAD", function()
+N.Evento("PLAYER_DEAD", function()
 	local v = vuelta()
 	if not v then return end
 	local dentro = M.Crono and M.Crono.Instancia and M.Crono.Instancia()
@@ -567,5 +567,5 @@ function Rs.Perder()
 end
 
 -- Una pelea nueva: la tarjeta se va (nada que atrape clics en combate).
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if t and t:IsShown() then Rs.Perder() end end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() if t and t:IsShown() then Rs.Perder() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if t and t:IsShown() then Rs.Perder() end end)
+N.Evento("PLAYER_ENTERING_WORLD", function() if t and t:IsShown() then Rs.Perder() end end)

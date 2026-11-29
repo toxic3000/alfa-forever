@@ -30,7 +30,12 @@
 -- tablón), 1a en Mentor.lua, 1i en Botin.lua; los spots van en 1N (5.º campo
 -- "s"). 1Y queda para los saludos entre Lyas (Alfa_Lya). 1.3.8: 1p es la
 -- tabla de pescadores (Alfa_Pesca/Jauria.lua, por la hermandad, con su ajuste
--- pesca.jauria). Libres: I, Z y casi todas las minúsculas.
+-- pesca.jauria). Por AlfaManada.Red (de fuera y de aquí): e Encargos.lua, f
+-- Alfa_Comercio/RecetasManada.lua, h Ficha.lua, k Censo.lua, r Compartir.lua, s
+-- Alfa_Mazmorras/SalasManada.lua, t Alfa_Mundo/Horarios.lua, z Ignorados.lua.
+-- 1.4.7: g en Aprende.lua (lo que Alfa aprende de Forever, por la hermandad,
+-- con su ajuste manada.aprendeCompartir). La prueba 140 usa q como «tipo que
+-- no se conoce». Libres: I, Z y las minúsculas c d j l m n o u v w x y.
 --
 -- La posición sale cada ENVIO segundos como mínimo y solo si te moviste más
 -- de MOVER yardas; quieto, una vez cada REFRESCO para que tu pin no caduque.
@@ -66,6 +71,15 @@
 -- campo raro de una versión más nueva), se cuenta en R.diag.malos y no sale
 -- ningún error de Lua. Mientras se lee un mensaje, R.De() dice de quién es
 -- (Callados.lua no deja salir los avisos de un lobo que silenciaste).
+--
+-- 1.4.7 (R32/C66): las marcas («|^2» y «|~H», 6 letras) siempre caben: lo que
+-- pasa de LARGO - MARCAS se corta antes (sin partir una letra ni un número) y
+-- se cuenta en R.diag.largos; al final se mide otra vez y lo que pase de 255
+-- no sale (el juego lo rechazaba y se perdía sin decir nada).
+-- 1.4.7 (R33): un mensaje que no se entiende (R.diag.malos) no es lo mismo que
+-- un error de Alfa al atenderlo: el error de un oyente de esta misma versión
+-- de la Red va a /alfa errores (N.AnotarError) y a R.diag.errores; el de un
+-- Alfa más nuevo (otra versión de la Red) sigue contando como malo.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -80,6 +94,8 @@ R.PREFIJO = "AlfaManada"
 local V = "1"
 R.PROTO = 2        -- (1.4.0) la versión del idioma de la Red: 1 = 1.3.x (sin marca), 2 = 1.4
 local LARGO = 255  -- lo más que deja mandar el juego en un mensaje de addon
+local MARCAS = 6   -- (1.4.7) «|^2» (versión de la Red) y «|~H» (facción)
+R.LARGO, R.MARCAS = LARGO, MARCAS
 local TOPE, RAFAGA = 1, 3
 local FRENO = 3
 local ENVIO, REFRESCO, MOVER = 10, 240, 10
@@ -97,14 +113,14 @@ local FRENOS = {
 local BLOQUEO = RES and RES.AddOnMessageLockdown or 11
 local CANAL_MALO = RES and RES.InvalidChannel or 7
 
-local function version() return (tostring(A.version or "dev"):gsub("|", "")) end
+local function version() return (tostring(N.version or "dev"):gsub("|", "")) end
 local function on(clave) return N.Get(ID, clave) and true or false end
 
 ---------------------------------------------------------------------------
 -- Estado de envío
 ---------------------------------------------------------------------------
 
-R.diag = { enviados = 0, frenados = 0, recibidos = 0 }
+R.diag = { enviados = 0, frenados = 0, recibidos = 0, largos = 0, errores = 0 }
 
 -- Si se puede enviar ahora: true, o false y la razón (para la página).
 -- `despedida`: el último aviso "dejé de compartir" sale aunque compartir se
@@ -201,7 +217,7 @@ local function ponerFiltro()
 	end
 	-- 1.4.3 (17): un solo oído para las líneas del sistema (Núcleo, Sistema.lua).
 	if type(N.AlSistema) == "function" then N.AlSistema("manada.red", function(msg) alSistema(nil, msg) end)
-	else A.RegisterEvent("CHAT_MSG_SYSTEM", alSistema) end
+	else N.Evento("CHAT_MSG_SYSTEM", alSistema) end
 end
 
 -- `nombre` recibe un susurro: su "no está conectado" se oculta `seg` segundos.
@@ -253,7 +269,7 @@ end
 
 local espera = 0
 -- Por A.Safe: un error aquí se avisa una vez, no en cada cuadro (1.2.0).
-motor:SetScript("OnUpdate", A.Safe(function(self, dt)
+motor:SetScript("OnUpdate", N.Protegido(function(self, dt)
 	espera = espera - (tonumber(dt) or 0)
 	if espera > 0 then return end
 	espera = 0.1
@@ -309,17 +325,40 @@ motor:SetScript("OnUpdate", A.Safe(function(self, dt)
 	end
 end))
 
+-- (1.4.7, R32) Corta `s` a `n` bytes sin partir una letra (UTF-8) ni un
+-- número (un id cortado a la mitad sería otro id).
+local function cortar(s, n)
+	if #s <= n then return s end
+	local c = s:sub(1, n)
+	c = c:gsub("[\192-\255][\128-\191]*$", "")
+	if s:sub(#c + 1, #c + 1):match("%d") then c = c:gsub("[%d%.%-]+$", "") end
+	return c
+end
+R.Cortar = cortar -- (para el banco)
+
 -- Pone un mensaje en la cola; `clave` identifica su tipo y destino.
 -- Sin `canal`, se difunde a la manada por R.Via().
 function R.Enviar(clave, texto, canal, destino, despedida)
+	if type(texto) ~= "string" or U.Secreto(texto) then return false end
 	if not R.PuedeEnviar(despedida) then return false end
 	R.Prefijo()
-	-- 1.4.0: la versión de la Red, antes de la facción (si cabe: un mensaje
-	-- largo sale sin ella y se lee como de la versión 1).
-	if type(texto) == "string" and #texto + 6 <= LARGO then texto = texto .. "|^" .. R.PROTO end
+	-- 1.4.7 (R32/C66): las marcas siempre caben (antes un mensaje largo salía
+	-- sin la versión y, con la facción, podía pasar de 255 y perderse).
+	if #texto > LARGO - MARCAS then
+		R.diag.largos = R.diag.largos + 1
+		R.diag.ultimoLargo = texto:sub(1, 2)
+		texto = cortar(texto, LARGO - MARCAS)
+	end
+	-- 1.4.0: la versión de la Red, antes de la facción.
+	texto = texto .. "|^" .. R.PROTO
 	-- 1.3.8: todo lo de la manada lleva tu facción al final ("|~H" / "|~A");
 	-- quien es de la otra lo ignora (Núcleo, Faccion.lua).
-	if N.ConFaccion and type(texto) == "string" then texto = N.ConFaccion(texto) end
+	if N.ConFaccion then texto = N.ConFaccion(texto) end
+	-- Y se mide al final: lo que no cabe no sale.
+	if type(texto) ~= "string" or #texto > LARGO then
+		R.diag.largos = R.diag.largos + 1
+		return false
+	end
 	if not cola[clave] then orden[#orden + 1] = clave end
 	cola[clave] = { texto = texto, canal = canal, destino = destino, difundir = canal == nil, despedida = despedida or nil }
 	motor:Show()
@@ -422,7 +461,7 @@ local function responder()
 	local ahora = U.Ahora()
 	if ahora - respEn < RESP_HUECO then return end
 	respPendiente = true
-	A.After(RESP_AZAR[1] + math.random() * (RESP_AZAR[2] - RESP_AZAR[1]), function()
+	N.Despues(RESP_AZAR[1] + math.random() * (RESP_AZAR[2] - RESP_AZAR[1]), function()
 		respPendiente = false
 		respEn = U.Ahora()
 		if on("compartir") then R.ForzarPosicion() end
@@ -460,7 +499,7 @@ function R.BuscarOficial(nombres, alListo)
 		return false
 	end
 	local esta = busqueda
-	A.After(OFICIAL_ESPERA, function()
+	N.Despues(OFICIAL_ESPERA, function()
 		if busqueda == esta then
 			busqueda = nil
 			alListo(nil, "nadie")
@@ -540,13 +579,23 @@ R.RESPUESTAS = { R = true, D = true, B = true, U = true, K = true, h = true }
 function R.OlvidarVersiones() wipe(versiones) nVersiones = 0 end
 
 local procesar
+local enOyente, protoLeido -- (1.4.7, R33) quién atendía y de qué versión de la Red era
 
 -- (evento, prefijo, texto, canal, remitente, destino, zona, número del canal, nombre del canal)
 -- 1.4.0: un mensaje que no se puede leer nunca da un error de Lua: se cuenta y se ignora.
+-- 1.4.7 (R33): si el error salió de quien lo atendía (y el mensaje es de tu
+-- versión de la Red), es un error de Alfa: va a /alfa errores, no a «malos».
 local function alMensaje(...)
+	enOyente, protoLeido = nil, nil
 	local ok, err = pcall(procesar, ...)
-	actual = nil
-	if not ok then
+	local deOyente, proto = enOyente, protoLeido
+	actual, enOyente, protoLeido = nil, nil, nil
+	if ok then return end
+	if deOyente and (proto or 1) <= R.PROTO then
+		R.diag.errores = R.diag.errores + 1
+		R.diag.ultimoError = tostring(deOyente) .. ": " .. tostring(err):sub(1, 160)
+		if N.AnotarError then pcall(N.AnotarError, tostring(err)) end
+	else
 		R.diag.malos = R.diag.malos + 1
 		R.diag.ultimoMalo = tostring(err):sub(1, 160)
 	end
@@ -580,6 +629,7 @@ procesar = function(_, prefijo, texto, canal, remitente, _, _, localID, nombreCa
 	local tipo, resto = texto:match("^" .. V .. "(%a)|?(.*)$")
 	if not tipo then return end
 	R.diag.recibidos = R.diag.recibidos + 1
+	protoLeido = proto
 	if proto > R.PROTO then R.diag.nuevos = R.diag.nuevos + 1 end
 	anotarVersion(clave, proto)
 	-- (56) Las respuestas a lo que tú pediste (te abre la puerta, va a tu cita,
@@ -591,7 +641,9 @@ procesar = function(_, prefijo, texto, canal, remitente, _, _, localID, nombreCa
 	local oyente = R.Oyentes[tipo]
 	if oyente then
 		if canal ~= "WHISPER" and not on("compartir") and not (R.Libres[tipo] and canal == "GUILD") then return end
+		enOyente = tipo
 		oyente(clave, remitente, via or "susurro", dividir(resto or ""), canal)
+		enOyente = nil
 		return
 	end
 	if canal == "WHISPER" then
@@ -617,6 +669,7 @@ procesar = function(_, prefijo, texto, canal, remitente, _, _, localID, nombreCa
 	if not on("compartir") then return end
 	local G = M.Gente
 	local f = dividir(resto or "")
+	enOyente = tipo -- (lo de abajo ya leyó el mensaje: un error es de Gente)
 	if tipo == "H" then
 		local ver = type(f[1]) == "string" and f[1]:match("^[%w%.%-]+$") and f[1]:sub(1, 16) or nil
 		if ver then anotarVersion(clave, proto, ver) end

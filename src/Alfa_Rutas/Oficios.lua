@@ -350,9 +350,9 @@ local function paquete()
 end
 
 local function avisarMotor()
-	if A.IsLoggedIn and A.IsLoggedIn() then
-		A.Fire("GUIDES_REGISTERED")
-		A.Fire("PACKS_CHANGED", PACK)
+	if N.Conectado and N.Conectado() then
+		N.Emitir("GUIDES_REGISTERED")
+		N.Emitir("PACKS_CHANGED", PACK)
 	end
 end
 
@@ -476,8 +476,8 @@ local function revisarAbierta(id)
 	local linea = Of.LineaDe(id)
 	N.FueraDeCombate("rutas.oficioAbierto", function() Of.Instalar(linea) end)
 end
-A.On("GUIDE_CHANGED", function(id) revisarAbierta(id) end)
-A.OnLogin(function()
+N.Escuchar("GUIDE_CHANGED", function(id) revisarAbierta(id) end)
+N.AlConectar(function()
 	if N.Una then N.Una("rutas.oficioAbierto", 3, function() revisarAbierta() end) end
 end)
 

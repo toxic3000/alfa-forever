@@ -20,7 +20,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local ESP = K.ESP
@@ -30,8 +29,8 @@ local ipairs, pairs, type, pcall = ipairs, pairs, type, pcall
 local Ac = {}
 M.Acomodo = Ac
 
-if A and A.RegisterDefaults then
-	A.RegisterDefaults("inicio", { contexto = true })
+if N.Fabrica then
+	N.Fabrica("inicio", { contexto = true })
 end
 
 -- Las partes de abajo de Hoy, en su orden de fábrica (los ajustes de tus
@@ -73,7 +72,7 @@ function Ac.Contexto()
 end
 
 local function guardado()
-	local o = A.Get("inicio.orden")
+	local o = N.Ajuste("inicio.orden")
 	if type(o) ~= "table" then return nil end
 	local lista, ya = {}, {}
 	for _, id in ipairs(o) do
@@ -102,7 +101,7 @@ end
 
 function Ac.Orden(contexto)
 	local base = Ac.TuOrden()
-	if A.Get("inicio.contexto") == false then return base end
+	if N.Ajuste("inicio.contexto") == false then return base end
 	local sube = Ac.SUBEN[contexto or Ac.Contexto()] or {}
 	if #sube == 0 then return base end
 	local lista, ya = {}, {}
@@ -116,18 +115,18 @@ function Ac.Orden(contexto)
 end
 
 function Ac.Oculta(id)
-	local o = A.Get("inicio.ocultas")
+	local o = N.Ajuste("inicio.ocultas")
 	return type(o) == "table" and o[id] == true or false
 end
 
 function Ac.Ver(id, si)
 	if not POR_ID[id] then return end
 	local o = {}
-	local antes = A.Get("inicio.ocultas")
+	local antes = N.Ajuste("inicio.ocultas")
 	if type(antes) == "table" then for k, v in pairs(antes) do if v == true and POR_ID[k] then o[k] = true end end end
 	o[id] = (not si) and true or nil
 	if next(o) == nil then o = nil end
-	A.Set("inicio.ocultas", o)
+	N.PonerAjuste("inicio.ocultas", o)
 end
 
 function Ac.Mover(id, paso)
@@ -138,17 +137,17 @@ function Ac.Mover(id, paso)
 	local j = i + paso
 	if j < 1 or j > #lista then return end
 	lista[i], lista[j] = lista[j], lista[i]
-	A.Set("inicio.orden", lista)
+	N.PonerAjuste("inicio.orden", lista)
 end
 
 function Ac.Restablecer()
-	A.Set("inicio.orden", nil)
-	A.Set("inicio.ocultas", nil)
+	N.PonerAjuste("inicio.orden", nil)
+	N.PonerAjuste("inicio.ocultas", nil)
 end
 
 -- ¿Cambió algo de lo de fábrica? (para «Volver al orden de fábrica»)
 function Ac.Cambiado()
-	return type(A.Get("inicio.orden")) == "table" or type(A.Get("inicio.ocultas")) == "table"
+	return type(N.Ajuste("inicio.orden")) == "table" or type(N.Ajuste("inicio.ocultas")) == "table"
 end
 
 ---------------------------------------------------------------------------
@@ -236,7 +235,7 @@ function Ac.Abrir()
 end
 
 -- Cualquier cambio de orden u ocultas rehace Hoy (Inicio.lua escucha SETTING_CHANGED).
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "inicio.orden" or path == "inicio.ocultas" or path == "inicio.contexto" or path == "inicio" or path == "" then
 		if ui.Pintar then ui.Pintar() end
 	end

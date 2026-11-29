@@ -78,9 +78,14 @@ function Sb.Descanso(d)
 	if not d or d.maximo or (d.descanso or 0) <= 0 or (d.xpMax or 0) <= 0 then return nil end
 	local hasta = (d.xpAhora or 0) + d.descanso
 	local nivel = d.nivel
-	if hasta >= d.xpMax then
+	-- 1.4.7 (C32): el descanso llega hasta 1,5 niveles: puede cruzar más de
+	-- un nivel. El juego no da lo que pide el nivel siguiente: se cuenta con
+	-- el de ahora (una estimación; el siguiente suele pedir un poco más).
+	local vueltas = 0
+	while hasta >= d.xpMax and vueltas < 3 do
 		hasta = hasta - d.xpMax
 		nivel = nivel + 1
+		vueltas = vueltas + 1
 	end
 	local pct = min(99, floor(hasta / d.xpMax * 100 + 0.5))
 	return format(L["Descansado: doble experiencia por cazar hasta el %d %% del nivel %d"], pct, nivel)

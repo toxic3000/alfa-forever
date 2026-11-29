@@ -57,6 +57,7 @@
 -- rejilla de opciones y el arte con esquinas cortadas.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local UI, Theme, W = ns.UI, ns.Theme, ns.Widgets
 local L = ns.L
 local T = ns.T
@@ -500,10 +501,10 @@ function Kit.GridShown(owner)
 	return grid and grid:IsShown() and (not owner or grid.psOwner == owner) or false
 end
 
-ns.On("ALFA_HIDDEN", function(hidden) if hidden then Kit.HideGrid() end end)
+B.Escuchar("ALFA_HIDDEN", function(hidden) if hidden then Kit.HideGrid() end end)
 -- Alfa 1.4.1: su capa de pantalla completa se comería el primer clic de la
 -- pelea y el giro de la cámara: la cuadrícula se cierra al entrar en combate.
-if ns.RegisterEvent then ns.RegisterEvent("PLAYER_REGEN_DISABLED", function() Kit.HideGrid() end) end
+if B.Evento then B.Evento("PLAYER_REGEN_DISABLED", function() Kit.HideGrid() end) end
 
 ---------------------------------------------------------------------------
 -- State
@@ -597,7 +598,7 @@ local function categoryLess(a, b)
 end
 
 local function factionFilter()
-	local f = ns.Get("ui.pickerFaction")
+	local f = B.Ajuste("ui.pickerFaction")
 	if f == "auto" or f == nil then f = UI.PlayerFaction() or "All" end
 	return f
 end
@@ -834,16 +835,16 @@ end
 
 -- Browse folders the player folded away: { [folder id] = true }, account-wide.
 function P.IsCollapsed(id)
-	local t = ns.Get("ui.pickerCollapsed")
+	local t = B.Ajuste("ui.pickerCollapsed")
 	return id ~= nil and type(t) == "table" and t[id] == true
 end
 
 function P.SetCollapsed(id, collapsed)
 	if id == nil or P.IsCollapsed(id) == (collapsed and true or false) then return end
-	local t, copy = ns.Get("ui.pickerCollapsed"), {}
+	local t, copy = B.Ajuste("ui.pickerCollapsed"), {}
 	if type(t) == "table" then for k, v in pairs(t) do copy[k] = v end end
 	copy[id] = collapsed and true or nil
-	ns.Set("ui.pickerCollapsed", next(copy) and copy or nil)
+	B.PonerAjuste("ui.pickerCollapsed", next(copy) and copy or nil)
 end
 
 function P.ToggleFolder(id) P.SetCollapsed(id, not P.IsCollapsed(id)) end
@@ -1148,13 +1149,13 @@ local function load(id, inNewTab)
 			-- Alfa 1.3.7: el aviso trae «Ver lo que sigues» (Alfa_Rutas/EnCurso.lua).
 			local R = rawget(_G, "AlfaRuta")
 			if type(R) == "table" and type(R.AvisoLleno) == "function" then R.AvisoLleno()
-			else ns.Print(L["Six tabs is the limit. Close one to open another."]) end
+			else B.Escribir(L["Six tabs is the limit. Close one to open another."]) end
 			return
 		end
 	elseif E.SetGuide then
 		E.SetGuide(id)
 	end
-	ns.Set("ui.shown", true)
+	B.PonerAjuste("ui.shown", true)
 	-- Alfa: se cierran las demas ventanas de Alfa y queda el seguimiento (Alfa_Nucleo)
 	if AlfaNucleo and AlfaNucleo.EmpezarRuta then AlfaNucleo.EmpezarRuta() end
 	if win then win:Hide() end
@@ -2484,17 +2485,17 @@ end
 
 -- The filter bar: faction, zone or race, level, type, for your level; Clear.
 local function factionMenu(anchor)
-	local cur = ns.Get("ui.pickerFaction")
+	local cur = B.Ajuste("ui.pickerFaction")
 	if cur == nil then cur = "auto" end
 	local mine = UI.PlayerFaction()
 	local items = {}
 	if mine then
 		items[#items + 1] = { text = string.format(T("Tu facción (%s)"), ns.FactionName(mine)), checked = cur == "auto",
-			onClick = function() ns.Set("ui.pickerFaction", "auto"); toBrowse() end }
+			onClick = function() B.PonerAjuste("ui.pickerFaction", "auto"); toBrowse() end }
 	end
 	for _, f in ipairs(FACTIONS) do
 		local text = f == "All" and L["All factions"] or ns.FactionName(f)
-		items[#items + 1] = { text = text, checked = cur == f, onClick = function() ns.Set("ui.pickerFaction", f); toBrowse() end }
+		items[#items + 1] = { text = text, checked = cur == f, onClick = function() B.PonerAjuste("ui.pickerFaction", f); toBrowse() end }
 	end
 	W.ShowMenu(anchor, items, { point = "TOPLEFT", relPoint = "BOTTOMLEFT", x = 0, y = -4 })
 end
@@ -2965,7 +2966,7 @@ local function onSearchTecleando(text)
 	text = text or ""
 	tecleado = text
 	if text == "" then return onSearch(text) end
-	ns.After(0.15, function()
+	B.Despues(0.15, function()
 		if tecleado == text then onSearch(text) end
 	end)
 end
@@ -3164,7 +3165,7 @@ function P.ShowQuest(id)
 	-- faction, and back to "auto" so an alt of the other faction is not left
 	-- filtered to this one.
 	local filter = factionFilter()
-	if filter ~= "All" and filter ~= UI.PlayerFaction() then ns.Set("ui.pickerFaction", "auto") end
+	if filter ~= "All" and filter ~= UI.PlayerFaction() then B.PonerAjuste("ui.pickerFaction", "auto") end
 	local name = UI.QuestTitle(id) or (ns.Names and ns.Names.Quest(id))
 	questContext = { id = id, query = name or tostring(id), steps = {} }
 	P.SetQuery(questContext.query)
@@ -3174,32 +3175,32 @@ function P.ShowQuest(id)
 	return true
 end
 
-ns.On("GUIDE_CHANGED", function(id)
+B.Escuchar("GUIDE_CHANGED", function(id)
 	remember(id)
 	P.Render()
 end)
-ns.On("SETTING_CHANGED", function(path)
+B.Escuchar("SETTING_CHANGED", function(path)
 	if path == "ui.pickerFaction" or path == "ui.pickerCollapsed" or path == "" or path == "ui" then P.Render() end
 end)
 -- The filter is account-wide: a character of the other faction logging in
 -- after "Horde" or "Alliance" was picked would open on the wrong side's
 -- guides. Back to "auto" (this character's faction) at login; "All" stays.
-ns.OnLogin(function()
-	local f = ns.Get("ui.pickerFaction")
+B.AlConectar(function()
+	local f = B.Ajuste("ui.pickerFaction")
 	local mine = UI.PlayerFaction()
-	if mine and (f == "Alliance" or f == "Horde") and f ~= mine then ns.Set("ui.pickerFaction", "auto") end
+	if mine and (f == "Alliance" or f == "Horde") and f ~= mine then B.PonerAjuste("ui.pickerFaction", "auto") end
 end)
 local function guidesChanged()
 	factCache = {}
 	if questContext then questContext.steps = {}; questContext.cands = nil end
 	P.Render()
 end
-ns.On("GUIDES_REGISTERED", guidesChanged)
-ns.On("PACKS_CHANGED", guidesChanged)
-ns.On("TABS_CHANGED", function() P.Render() end)
+B.Escuchar("GUIDES_REGISTERED", guidesChanged)
+B.Escuchar("PACKS_CHANGED", guidesChanged)
+B.Escuchar("TABS_CHANGED", function() P.Render() end)
 -- A level up moves "For your level" and the recommendation.
-if ns.RegisterEvent then
-	ns.RegisterEvent("PLAYER_LEVEL_UP", function()
-		if ns.After then ns.After(0.5, function() P.Render() end) else P.Render() end
+if B.Evento then
+	B.Evento("PLAYER_LEVEL_UP", function()
+		if B.Despues then B.Despues(0.5, function() P.Render() end) else P.Render() end
 	end)
 end

@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -196,7 +195,7 @@ end
 
 function Co.Olvidar() vistos = {} end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	vistos = {}
 	local f = function()
 		N.FueraDeCombate("mazmorras.consumibles", function()
@@ -204,7 +203,7 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 			if tipo == "raid" then Co.AlEntrarBanda() end
 		end)
 	end
-	if N.Una then N.Una("mazmorras.consumiblesBanda", 8, f) elseif A.After then A.After(8, f) end
+	if N.Una then N.Una("mazmorras.consumiblesBanda", 8, f) elseif N.Despues then N.Despues(8, f) end
 end)
 
 ---------------------------------------------------------------------------

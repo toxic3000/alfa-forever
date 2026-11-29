@@ -430,3 +430,6 @@ step("112: en Combate, «Anunciar» apagado dice por qué", function()
 end)
 
 print("prueba_140_pulido: " .. pasos .. " pasos")
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("140_pulido")

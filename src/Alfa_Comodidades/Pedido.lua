@@ -123,5 +123,5 @@ local registrado = false
 M.AlCambiar({ "invitarSusurro" }, function()
 	if registrado or not M.Get("invitarSusurro") then return end
 	registrado = true
-	A.RegisterEvent("CHAT_MSG_WHISPER", function(...) M.Seguro(Pe.AlSusurro, ...) end)
+	N.Evento("CHAT_MSG_WHISPER", function(...) M.Seguro(Pe.AlSusurro, ...) end)
 end)

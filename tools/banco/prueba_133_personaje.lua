@@ -125,6 +125,9 @@ if AlfaBienvenida and AlfaBienvenida.Pendiente then AlfaBienvenida.Pendiente = f
 local sonidos = {}
 local tocar = A.PlaySound
 A.PlaySound = function(kit, ...) sonidos[#sonidos + 1] = kit if tocar then return tocar(kit, ...) end end
+-- 1.4.7: los módulos suenan con N.Sonido (la base propia): se anota también ahí.
+local tocarN = N.Sonido
+N.Sonido = function(kit, ...) sonidos[#sonidos + 1] = kit if tocarN then return tocarN(kit, ...) end end
 local SUAVE = (SOUNDKIT and SOUNDKIT.MAP_PING) or 3175
 local FUERTE = (SOUNDKIT and SOUNDKIT.RAID_WARNING) or 8959
 

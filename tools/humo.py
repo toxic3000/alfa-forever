@@ -138,6 +138,35 @@ function cargar(nombre, src, addon, ns)
   if not ok then falla(errores, nombre, e) end
 end
 
+-- 1.4.7: la base propia (dist/Alfa/Base) se carga antes que los modulos y el
+-- motor simulado corre encima de ella, como en el juego (Base/Puente.lua).
+-- Igual que antes: los mensajes no se reparten (Emitir no hace nada) y los
+-- errores de los oyentes son AVISOS (sus argumentos son simulados).
+function conectarBase()
+  local B = rawget(G, "AlfaBase")
+  if type(B) ~= "table" then falla(errores, "Base", "no cargo AlfaBase (dist/Alfa/Base)") return end
+  B.Emitir = function() end
+  B.Error = function(e) falla(avisos, "AlfaBase", e) end
+  local escuchar, pagina = B.Escuchar, B.Pagina
+  B.Escuchar = function(msg, fn) handlersA[#handlersA + 1] = { msg, fn } return escuchar(msg, fn) end
+  B.Pagina = function(spec)
+    local ok, e = pagina(spec)
+    if ok then opciones[#opciones + 1] = spec end
+    return ok, e
+  end
+  local comando = B.Comando
+  B.Comando = function(nombre, fn, ...) comandos[nombre] = fn return comando(nombre, fn, ...) end
+  rawset(A, "Get", B.Ajuste) rawset(A, "Set", B.PonerAjuste) rawset(A, "RegisterDefaults", B.Fabrica)
+  rawset(A, "GetDefault", B.AjusteDeFabrica) rawset(A, "RegisterOptions", B.Pagina)
+  rawset(A, "RegisterCommand", B.Comando) rawset(A, "RegisterEvent", B.Evento) rawset(A, "UnregisterEvent", B.QuitarEvento)
+  rawset(A, "On", B.Escuchar) rawset(A, "Off", B.Soltar) rawset(A, "Fire", B.Emitir)
+  rawset(A, "OnLogin", B.AlConectar) rawset(A, "OnInit", B.AlCargar) rawset(A, "IsLoggedIn", B.Conectado)
+  rawset(A, "After", B.Despues) rawset(A, "NewTimer", B.Temporizador) rawset(A, "NewTicker", B.Repetidor)
+  rawset(A, "Safe", B.Protegido) rawset(A, "SafeCall", B.LlamarProtegido) rawset(A, "DB", B.BaseAjustes)
+  rawset(A, "Print", B.Escribir) rawset(A, "RunCommand", B.CorrerComando)
+  B.LeerOculto = function() return false end
+end
+
 function rematar()
   for _, spec in ipairs(opciones) do
     if type(spec.custom) == "function" then
@@ -202,6 +231,15 @@ def main() -> int:
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(ENTORNO)
     cargar = lua.globals().cargar
+    # 1.4.7: la base propia de Alfa (Base\Base.xml del .toc de Alfa), antes que todo.
+    base_xml = DIST / "Alfa" / "Base" / "Base.xml"
+    if base_xml.exists():
+        ns_alfa = lua.table()
+        texto = re.sub(r"<!--.*?-->", "", base_xml.read_text(encoding="utf-8", errors="replace"), flags=re.S)
+        for ruta in re.findall(r'<Script\s+file="([^"]+)"', texto):
+            archivo = base_xml.parent / ruta.replace("\\", "/")
+            cargar(str(archivo.relative_to(DIST)), archivo.read_bytes(), "Alfa", ns_alfa)
+        lua.globals().conectarBase()
     for nombre in modulos:
         carpeta = DIST / nombre
         if not carpeta.is_dir():

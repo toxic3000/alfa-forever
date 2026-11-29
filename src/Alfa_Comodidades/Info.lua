@@ -334,7 +334,7 @@ local function raton(si)
 end
 
 local function aplicar()
-	local si = M.Get("info") and not (A.Hidden and A.Hidden())
+	local si = M.Get("info") and not (N.Oculto and N.Oculto())
 	if si then
 		crear()
 		if not sesion.inicio then
@@ -363,19 +363,19 @@ I.Aplicar = aplicar
 M.AlCambiar({ "info" }, aplicar)
 
 -- El oro y la experiencia se cuentan desde que entras, aunque la enciendas después.
-A.OnLogin(function()
+N.AlConectar(function()
 	sesion.inicio = GetTime and GetTime() or 0
 	sesion.oro = GetMoney and num(GetMoney()) or nil
 	sesion.ganada, sesion.xp = 0, nil
 	leerXP()
 end)
-A.RegisterEvent("PLAYER_XP_UPDATE", function() leerXP() end)
-A.RegisterEvent("PLAYER_LEVEL_UP", function() N.Una("comodidades.infoNivel", 0.5, leerXP) end)
-A.RegisterEvent("UPDATE_INVENTORY_DURABILITY", function() sucio.dur = true end)
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function() sucio.dur = true end)
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() sucio.bolsas = true end)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() raton(false) end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() raton(true) end)
+N.Evento("PLAYER_XP_UPDATE", function() leerXP() end)
+N.Evento("PLAYER_LEVEL_UP", function() N.Una("comodidades.infoNivel", 0.5, leerXP) end)
+N.Evento("UPDATE_INVENTORY_DURABILITY", function() sucio.dur = true end)
+N.Evento("PLAYER_EQUIPMENT_CHANGED", function() sucio.dur = true end)
+N.Evento("BAG_UPDATE_DELAYED", function() sucio.bolsas = true end)
+N.Evento("PLAYER_REGEN_DISABLED", function() raton(false) end)
+N.Evento("PLAYER_REGEN_ENABLED", function() raton(true) end)
 
 -- Para pruebas.
 I.Barra = function() return barra end

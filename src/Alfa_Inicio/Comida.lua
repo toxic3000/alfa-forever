@@ -19,7 +19,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local num, texto = M.num, M.texto
@@ -253,7 +252,7 @@ function Co.Revisar(silencio)
 	estado.bajo.comida, estado.bajo.agua = gc > 0 and tuvo.comida or false, ga > 0 and tuvo.agua or false
 	conocido = true
 	if primera or silencio or not sube or not on("comidaAviso") then return end
-	if A.Hidden and A.Hidden() then return end
+	if N.Oculto and N.Oculto() then return end
 	local cuantos = (faltan.comida and not faltan.agua and comida) or (faltan.agua and not faltan.comida and agua) or nil
 	avisar(faltan, nada, cuantos)
 	if M.Pagina and M.Pagina.Relayout then M.Pagina.Relayout() end
@@ -278,16 +277,16 @@ local pendiente = false
 local function pronto()
 	if pendiente then return end
 	pendiente = true
-	A.After(2, function()
+	N.Despues(2, function()
 		pendiente = false
 		Co.Revisar()
 	end)
 end
 Co.Pronto = pronto
 
-A.RegisterEvent("BAG_UPDATE_DELAYED", pronto)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() A.After(5, function() Co.Revisar(true) end) end)
-A.On("SETTING_CHANGED", function(path)
+N.Evento("BAG_UPDATE_DELAYED", pronto)
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Despues(5, function() Co.Revisar(true) end) end)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "inicio.comidaMin" or path == "inicio.comidaAviso" then
 		Co.Revisar(true)
 		if M.Pagina and M.Pagina.Relayout then M.Pagina.Relayout() end

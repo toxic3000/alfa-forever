@@ -57,7 +57,7 @@ end
 local function citar(t)
 	if type(t) ~= "string" or t == "" then return "" end
 	if not N.espanol then
-		local q = A.Quoted and llamar(A.Quoted, t)
+		local q = N.Comillas and llamar(N.Comillas, t)
 		if type(q) == "string" and q ~= "" then return q end
 	end
 	if t:find("\194\171", 1, true) or t:find("\194\187", 1, true) then return t end
@@ -80,7 +80,7 @@ end
 local cache = {}
 function P.Olvidar() cache = {} end
 for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP" }) do
-	A.RegisterEvent(ev, function() P.Olvidar() end)
+	N.Evento(ev, function() P.Olvidar() end)
 end
 
 -- 1.3.7: QUEST_LOG_UPDATE llega con cada botín y cada enemigo que cuenta.
@@ -121,9 +121,9 @@ function P.Revisar()
 	return false
 end
 
-A.RegisterEvent("QUEST_LOG_UPDATE", function() revisar = true end)
-A.On("CODEX_LOADED", function() P.Olvidar() end)
-A.On("NAMES_LOADED", function() P.Olvidar() end)
+N.Evento("QUEST_LOG_UPDATE", function() revisar = true end)
+N.Escuchar("CODEX_LOADED", function() P.Olvidar() end)
+N.Escuchar("NAMES_LOADED", function() P.Olvidar() end)
 
 ---------------------------------------------------------------------------
 -- Para quién es una misión (clase, raza)
@@ -396,7 +396,7 @@ function P.Preparar(key)
 	if #e.recoger > 0 and Dgx.PickUp then
 		local gid, razon = llamar(Dgx.PickUp, key, true)
 		if gid then
-			if N.EmpezarRuta then N.EmpezarRuta() else A.Set("ui.shown", true) end
+			if N.EmpezarRuta then N.EmpezarRuta() else N.PonerAjuste("ui.shown", true) end
 			aviso({ titulo = format(L["En marcha hacia %s"], nombre), lobo = "atento", tono = "acento", duracion = 9,
 				texto = P.Frase(e) })
 			return true
@@ -419,7 +419,7 @@ function P.Entregar(key)
 	if not (Dgx and Dgx.HandIn) then return false end
 	local gid, razon = llamar(Dgx.HandIn, key)
 	if gid then
-		if N.EmpezarRuta then N.EmpezarRuta() else A.Set("ui.shown", true) end
+		if N.EmpezarRuta then N.EmpezarRuta() else N.PonerAjuste("ui.shown", true) end
 		aviso({ titulo = L["A entregar tus misiones"], lobo = "aullando", tono = "exito", duracion = 6,
 			texto = L["La guía te lleva a quien recibe cada una."] })
 		return true

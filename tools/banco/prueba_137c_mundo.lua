@@ -439,3 +439,6 @@ step("Lya brinca al llegar a donde apunta la flecha", function()
 end)
 
 print(("1.3.7c mundo: %d pasos"):format(pasos))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("137c_mundo")

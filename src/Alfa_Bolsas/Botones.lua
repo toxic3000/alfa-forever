@@ -785,7 +785,7 @@ end
 
 -- Cambios de pantalla: resolución, escala, gráficos reiniciados (Dos pantallas).
 for _, ev in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "GX_RESTARTED" }) do
-	A.RegisterEvent(ev, function() B.RefrescarLuego() end)
+	N.Evento(ev, function() B.RefrescarLuego() end)
 end
 -- UIParent cambia de tamaño (Dos pantallas lo ancla a un monitor y lo devuelve).
 if UIParent and UIParent.HookScript then
@@ -801,7 +801,7 @@ local function tocaLetras(ruta)
 	return false
 end
 B.TocaLetras = tocaLetras
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if tocaLetras(ruta) then B.RefrescarLuego() end
 end)
 if N.Kit and N.Kit.AlRepintar then N.Kit.AlRepintar(function() B.RefrescarLuego() end) end

@@ -13,7 +13,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -171,14 +170,14 @@ local function alEntrar()
 	N.FueraDeCombate("lya.retos", Re.Revisar)
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() A.After(2, alEntrar) end)
-local function pronto() A.After(1, function() N.FueraDeCombate("lya.retos", Re.Revisar) end) end
-A.RegisterEvent("QUEST_TURNED_IN", pronto)
-A.RegisterEvent("PLAYER_LEVEL_UP", pronto)
-if A.On then A.On("RARE_SPOTTED", pronto) end
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Despues(2, alEntrar) end)
+local function pronto() N.Despues(1, function() N.FueraDeCombate("lya.retos", Re.Revisar) end) end
+N.Evento("QUEST_TURNED_IN", pronto)
+N.Evento("PLAYER_LEVEL_UP", pronto)
+if N.Escuchar then N.Escuchar("RARE_SPOTTED", pronto) end
 N.Cada("lya.retos", 300, function() if activo() then N.FueraDeCombate("lya.retos", Re.Revisar) end end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 		pcall(Lya.Ensenar, { id = "lya.retos", icono = "ic-exito", modulo = "lya",

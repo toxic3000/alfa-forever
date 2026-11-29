@@ -377,7 +377,7 @@ local function luego()
 	if not Or.Visible() then return end
 	if N.Una then N.Una("bolsas.oro", 0.2, Or.Pintar) else Or.Pintar() end
 end
-A.RegisterEvent("PLAYER_MONEY", luego)
+N.Evento("PLAYER_MONEY", luego)
 M.Escuchar("SESION", luego)
 M.Escuchar("DATOS", luego)
 M.Escuchar("DINERO", luego)

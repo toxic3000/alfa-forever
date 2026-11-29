@@ -23,7 +23,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Bo = {}
@@ -167,7 +166,7 @@ M.Red.Oyentes.i = function(clave, remitente, _, f, canal)
 	if f[1] == "?" then
 		if comparte() and not respondiendo and U.Ahora() - ultimoEnvio > 30 then
 			respondiendo = true
-			A.After(2 + math.random() * 6, function()
+			N.Despues(2 + math.random() * 6, function()
 				respondiendo = false
 				Bo.Compartir(true)
 			end)
@@ -315,23 +314,23 @@ end
 
 function Bo.Carta() return carta end
 
-A.RegisterEvent("MAIL_SHOW", function()
-	if carta then A.After(0.2, ponerNombreEnCorreo) end
+N.Evento("MAIL_SHOW", function()
+	if carta then N.Despues(0.2, ponerNombreEnCorreo) end
 end)
 
-A.RegisterEvent("CHAT_MSG_LOOT", function(_, msg) Bo.AlBotin(msg) end)
+N.Evento("CHAT_MSG_LOOT", function(_, msg) Bo.AlBotin(msg) end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Cada("manada.botin", 60, function() Bo.Compartir(false) end)
 	-- 1.3.7: tras la animación del juego y escalonado con los demás mensajes de La Jauría.
-	A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.botin", function() A.After(3, function() Bo.Compartir(true) end) end))
-	A.After(30, function()
+	N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.botin", function() N.Despues(3, function() Bo.Compartir(true) end) end))
+	N.Despues(30, function()
 		if not U.EnHermandad() then return end
 		Bo.Compartir(true)
 		if activo() then M.Red.EnviarHermandad("i?", V .. "i|?") end
 	end)
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == ID .. ".botinCompartir" and comparte() then Bo.Compartir(true) end
 end)

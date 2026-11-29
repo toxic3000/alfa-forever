@@ -35,7 +35,7 @@ local MJ = {}
 M.MapaJuego = MJ
 
 local function mando() return type(A.GamepadUI) == "function" and A.GamepadUI() end
-local function oculto() return type(A.Hidden) == "function" and A.Hidden() end
+local function oculto() return type(N.Oculto) == "function" and N.Oculto() end
 
 local function mapaDelJuego()
 	local mapa = WorldMapFrame
@@ -53,7 +53,7 @@ end
 local function refrescar() return MenuResponse and MenuResponse.Refresh end
 
 local function menu(_, raiz)
-	if oculto() or mando() or A.Get("mundo.menuMapa") == false then return end
+	if oculto() or mando() or N.Ajuste("mundo.menuMapa") == false then return end
 	if type(raiz) ~= "table" or type(raiz.CreateButton) ~= "function" then return end
 	local sub = raiz:CreateButton(L["Capas de Alfa"])
 	sub:CreateButton(L["Mapa de Alfa"], function() V.Abrir(mapaDelJuego()) end)
@@ -124,7 +124,7 @@ MJ.PintarLimpio = pintarLimpio
 
 local function mostrarBarra()
 	if not barra then return end
-	local on = A.Get("mundo.botonMapa") ~= false and not oculto() and not mando()
+	local on = N.Ajuste("mundo.botonMapa") ~= false and not oculto() and not mando()
 	barra:SetShown(on)
 	if on then pintarLimpio() end
 end
@@ -183,7 +183,7 @@ end
 local function alClicLienzo(lienzo, boton)
 	if boton ~= "RightButton" or not (IsShiftKeyDown and IsShiftKeyDown()) then return false end
 	if (IsControlKeyDown and IsControlKeyDown()) or (IsAltKeyDown and IsAltKeyDown()) or chatAbierto() then return false end
-	if oculto() or A.Get("mundo.marcarEnMapaJuego") == false then return false end
+	if oculto() or N.Ajuste("mundo.marcarEnMapaJuego") == false then return false end
 	local ok, mapa = pcall(lienzo.GetMapID, lienzo)
 	local ok2, x, y = pcall(lienzo.GetNormalizedCursorPosition, lienzo)
 	if not (ok and ok2 and type(mapa) == "number" and type(x) == "number" and type(y) == "number") then return false end
@@ -218,7 +218,7 @@ end
 local function aplicarTecla()
 	if not (SetOverrideBinding and ClearOverrideBindings and GetBindingKey) then return end
 	dueno = dueno or CreateFrame("Frame", "AlfaMundoTeclas", UIParent)
-	local quiero = A.Get("mundo.teclaM") == true and not oculto() and not mando() and not enInstancia()
+	local quiero = N.Ajuste("mundo.teclaM") == true and not oculto() and not mando() and not enInstancia()
 	local teclas = {}
 	if quiero then
 		for _, k in ipairs({ GetBindingKey("TOGGLEWORLDMAP") }) do
@@ -250,28 +250,28 @@ local function alEntrar()
 	aplicarTecla()
 end
 
-if type(A.OnLogin) == "function" then A.OnLogin(alEntrar) end
+if type(N.AlConectar) == "function" then N.AlConectar(alEntrar) end
 
-A.RegisterEvent("ADDON_LOADED", function(_, nombre)
-	if nombre == "Blizzard_WorldMap" and type(A.IsLoggedIn) == "function" and A.IsLoggedIn() then
+N.Evento("ADDON_LOADED", function(_, nombre)
+	if nombre == "Blizzard_WorldMap" and type(N.Conectado) == "function" and N.Conectado() then
 		crearBarra()
 		engancharLienzo()
 	end
 end)
 
-A.RegisterEvent("UPDATE_BINDINGS", function() aplicarTecla() end)
+N.Evento("UPDATE_BINDINGS", function() aplicarTecla() end)
 -- Al entrar o salir de una instancia (en la pantalla de carga se puede).
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() aplicarTecla() end)
+N.Evento("PLAYER_ENTERING_WORLD", function() aplicarTecla() end)
 
-A.RegisterEvent("MAP_EXPLORATION_UPDATED", function() V.RehacerArte() end)
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("mundo.mapa", function() Mc.Reestilar() end)) -- 1.3.7: tras la animación del juego
+N.Evento("MAP_EXPLORATION_UPDATED", function() V.RehacerArte() end)
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("mundo.mapa", function() Mc.Reestilar() end)) -- 1.3.7: tras la animación del juego
 
-A.On("ALFA_HIDDEN", function()
+N.Escuchar("ALFA_HIDDEN", function()
 	mostrarBarra()
 	aplicarTecla()
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
 	if path == "" or path == "mundo" or path == "maps" or path == "maps.reveal" then V.RehacerArte() end
 	if path == "" or path == "mundo" or path == "mundo.detalle" then V.Detalle() end

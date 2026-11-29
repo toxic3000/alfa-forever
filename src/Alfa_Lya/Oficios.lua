@@ -153,7 +153,7 @@ local pendiente = false
 local function pronto()
 	if pendiente then return end
 	pendiente = true
-	A.After(2, function()
+	N.Despues(2, function()
 		pendiente = false
 		N.FueraDeCombate("lya.oficios", function()
 			local ok, e = pcall(Of.Revisar)
@@ -162,5 +162,5 @@ local function pronto()
 	end)
 end
 
-A.RegisterEvent("SKILL_LINES_CHANGED", pronto)
-A.OnLogin(function() A.After(30, pronto) end)
+N.Evento("SKILL_LINES_CHANGED", pronto)
+N.AlConectar(function() N.Despues(30, pronto) end)

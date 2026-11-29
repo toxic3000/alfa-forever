@@ -21,6 +21,7 @@
 -- A Blizzard Settings category ("Polestar") opens this window.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local UI, Theme, W, Anim = ns.UI, ns.Theme, ns.Widgets, ns.Anim
 local L = ns.L
 local floor, max, min, ipairs, pairs, type = math.floor, math.max, math.min, ipairs, pairs, type
@@ -227,9 +228,9 @@ local GUIDE, LOOK, MAP, QUESTING, DISCOVERY, QOL, REC, ABOUT =
 QOL_UNIDA = QOL
 
 local function resetPositions()
-	ns.Set("ui.pos", nil)
+	B.PonerAjuste("ui.pos", nil)
 	-- The party panel re-places itself on the change (UI/PartyPanel.lua).
-	ns.Set("party.panelPos", nil)
+	B.PonerAjuste("party.panelPos", nil)
 	if ns.Nav and ns.Nav.ResetArrowPosition then ns.Nav.ResetArrowPosition() end
 	if win then
 		win:ClearAllPoints()
@@ -242,7 +243,7 @@ local function resetPositions()
 end
 O.ResetPositions = resetPositions
 
-local function borderOff() return not ns.Get("ui.border") end
+local function borderOff() return not B.Ajuste("ui.border") end
 -- An addon that is loaded now (its options show only then).
 local function loaded(name)
 	local A = C_AddOns
@@ -294,7 +295,7 @@ local BUILTIN = {
 			help = L["How tall the window may grow, as a share of the screen. A longer step scrolls."] },
 		{ kind = "toggle", key = "ui.showNotes", label = L["Step tips"], help = L["The author's tip under the goals, one line until clicked."] },
 		{ kind = "toggle", key = "ui.notesOpen", needs = motorVentana, label = L["Expand step tips"], help = L["Start each step with its tip in full instead of one line."],
-			child = true, disabled = function() return not ns.Get("ui.showNotes") end },
+			child = true, disabled = function() return not B.Ajuste("ui.showNotes") end },
 		{ kind = "slider", key = "ui.upcoming", needs = motorVentana, label = L["Upcoming steps"], min = 0, max = 6, step = 1, format = "%d", help = L["How many steps the Up next list holds; 0 turns it off."] },
 		{ kind = "toggle", key = "ui.upcomingOpen", needs = motorVentana, label = L["Expand Up next"], help = L["Start with the upcoming steps listed instead of collapsed."] },
 		{ kind = "toggle", key = "ui.newInForever", label = L["Mark quests new in Forever"],
@@ -313,27 +314,27 @@ local BUILTIN = {
 		{ kind = "slider", key = "behavior.whileHereRadius", label = L["How close"], min = 60, max = 400, step = 10,
 			format = function(v) return ns.FormatDistance(v) end,
 			help = L["How near the middle of its spawn area you must be for a suggestion to show. It goes again a little further out."],
-			child = true, disabled = function() return not ns.Get("behavior.whileHere") end },
+			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
 		{ kind = "toggle", key = "behavior.whileHereTurnins", label = L["Include nearby hand-ins"],
 			help = L["Also a quest ready to hand in whose NPC is a little out of your way, when the guide hands it in later."],
-			child = true, disabled = function() return not ns.Get("behavior.whileHere") end },
+			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
 		{ kind = "slider", key = "behavior.whileHereTurninSeconds", label = L["Hand-ins: how far out of your way"], min = 0, max = 60, step = 5,
 			format = function(v) return L["%d s"]:format(v) end,
 			help = L["The seconds of extra walking a hand-in may cost, to its NPC and back on your way. One in the town you are in always shows; 0 keeps to those."],
 			search = "hand in, turn in, detour, out of the way, seconds, nearby hand-ins",
-			child = true, disabled = function() return not (ns.Get("behavior.whileHere") and ns.Get("behavior.whileHereTurnins")) end },
+			child = true, disabled = function() return not (B.Ajuste("behavior.whileHere") and B.Ajuste("behavior.whileHereTurnins")) end },
 		{ kind = "toggle", key = "behavior.whileHereFlights", label = L["Flight paths you pass"],
 			help = L["Also a friendly flight master near you whose flight path you haven't learned yet. Learning it ticks the guide's later step for it too."],
 			search = "flight path, flight master, taxi, learn, discover, getfp",
-			child = true, disabled = function() return not ns.Get("behavior.whileHere") end },
+			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
 		{ kind = "toggle", key = "behavior.whileHereSound", label = L["Sound for a new suggestion"],
 			help = L["A soft chime for each new suggestion (once when several come together), at the game's sound effects volume."],
 			search = "chime, sound, audio, ding, alert",
-			child = true, disabled = function() return not ns.Get("behavior.whileHere") end },
+			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
 		{ kind = "toggle", key = "behavior.whileHereStepKey", label = L["Step key targets their mobs"],
 			help = L["The step key also targets the mobs of the suggestions, nearest first, after the current step's own. It changes only out of combat."],
 			search = "step key, target, targetexact, keybind, binding",
-			child = true, disabled = function() return not ns.Get("behavior.whileHere") end },
+			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
 	} },
 	{ page = GUIDE, tab = L["Window"], section = L["Combat"], controls = {
 		{ kind = "dropdown", key = "ui.combat", label = L["In combat"], help = L["What the window does while you fight."], search = "hide in combat, fade in combat, fighting",
@@ -358,7 +359,7 @@ local BUILTIN = {
 		{ kind = "toggle", label = L["Keep the arrow when hidden"],
 			help = L["Hiding Alfa leaves the arrow, its travel button and its arrival sound. This character only."],
 			search = "hide alfa, hidden, arrow only, keep arrow, minimap button, hide all",
-			get = function() return ns.HideKeepsArrow() end, set = function(on) ns.SetHideKeepsArrow(on) end },
+			get = function() return B.OcultoConFlecha() end, set = function(on) B.OcultarConFlecha(on) end },
 	} },
 	{ page = GUIDE, tab = L["Window"], section = L["Position"], controls = {
 		{ kind = "toggle", key = "ui.locked", needs = motorVentana, label = L["Lock window"], help = L["Prevents moving and resizing."], search = "lock, move, drag, resize, unlock" },
@@ -366,14 +367,14 @@ local BUILTIN = {
 			help = L["Stops stray drags on the arrow, the action buttons and the flight and instance timers. Shift-drag still moves them."] },
 		{ kind = "toggle", key = "ui.growUp", needs = motorVentana, label = L["Grow upward"], help = L["Keep the bottom edge in place, so longer steps extend the window up."] },
 		{ kind = "toggle", key = "ui.barsBottom", needs = motorVentana, label = L["Bar at the bottom"], help = L["With Grow upward, put the tabs and the step bar at the bottom edge, next to where the window is pinned."],
-			child = true, disabled = function() return not ns.Get("ui.growUp") end },
-		{ kind = "button", icon = "reset", button = L["Reset"], label = L["Reset position"], help = L["Put the guide window back in its corner."], needs = motorVentana, onClick = function() ns.Set("ui.pos", nil) end },
+			child = true, disabled = function() return not B.Ajuste("ui.growUp") end },
+		{ kind = "button", icon = "reset", button = L["Reset"], label = L["Reset position"], help = L["Put the guide window back in its corner."], needs = motorVentana, onClick = function() B.PonerAjuste("ui.pos", nil) end },
 	} },
 	{ page = GUIDE, tab = L["Arrow & routes"], section = L["Arrow"], controls = {
 		H({ kind = "toggle", key = "nav.arrow", label = L["Show arrow"], help = L["Points to the current goal. Its look and colours are under Appearance, Arrow."],
 			search = "arrow, waypoint, pointer, direction, compass, navigation, hud" }),
 		H({ kind = "toggle", key = "nav.hideArrowWithGuide", label = L["Hide the arrow with the guide"], help = L["When the guide window is hidden, hide the arrow too."],
-			child = true, disabled = function() return not ns.Get("nav.arrow") end }),
+			child = true, disabled = function() return not B.Ajuste("nav.arrow") end }),
 		H({ kind = "toggle", key = "nav.arrowEta", label = L["Arrival time"], help = L["Estimated time under the distance."], search = "eta, time left, travel time" }),
 		-- Alfa 1.3.9: la flecha mínima (Nav/Arrow.lua).
 		H({ kind = "toggle", key = "nav.arrowMinimo", label = ns.T("Flecha mínima"), help = ns.T("Solo la flecha y la distancia: sin la meta, sin el tiempo y sin la tarjeta del camino al muelle."),
@@ -396,10 +397,10 @@ local BUILTIN = {
 			search = "flight, taxi, flight path, boat, zeppelin, hearth, hearthstone, route planning, fastest way, fps, frame rate, performance, lag, stutter, cpu, slow" }),
 		H({ kind = "toggle", key = "nav.teleports", label = L["Class teleports"], help = L["Routes may start with a Teleport spell you know (a mage's city teleports, a druid's Moonglade) when it is faster. A city teleport needs a Rune of Teleportation in your bags."],
 			search = "teleport, portal, mage, druid, moonglade",
-			child = true, disabled = function() return not ns.Get("nav.travel") end }),
+			child = true, disabled = function() return not B.Ajuste("nav.travel") end }),
 		H({ kind = "toggle", key = "nav.detourCaption", label = L["Detour captions"], help = L["Under a walk in the journey, say when it goes round a town of the other faction: \"Detour around Southshore\". It only says so: the route and the arrow stay as they are."],
 			search = "detour, enemy town, hostile town, avoid, go round, journey",
-			child = true, disabled = function() return not ns.Get("nav.travel") end }),
+			child = true, disabled = function() return not B.Ajuste("nav.travel") end }),
 		H({ kind = "toggle", key = "nav.navRouting", label = L["Walk real paths"], help = "La flecha sigue caminos por el suelo alrededor de acantilados, agua y muros, con los mapas para caminar de Alfa. Apagado: apunta directo a cada parada.",
 			search = "pathfinding, pathing, router, walking, avoid cliffs, mountains, fps, frame rate, performance, lag, stutter, cpu, slow" }),
 		H({ kind = "toggle", key = "nav.routeLines", label = L["Route lines"], help = "El camino a la meta en el mapa del mundo y el minimapa: una línea o puntos donde caminas, líneas donde vuelas, navegas o montas, y los tramos que siguen más tenues.",
@@ -410,7 +411,7 @@ local BUILTIN = {
 			search = "route style, solid line, path line, dots, sparkles, breadcrumbs",
 			choices = ns.RouteLines and ns.RouteLines.STYLE_CHOICES or {},
 			needs = function() return ns.RouteLines end,
-			child = true, disabled = function() return not ns.Get("nav.routeLines") end }),
+			child = true, disabled = function() return not B.Ajuste("nav.routeLines") end }),
 		{ kind = "toggle", key = "nav.shareTransit", label = L["Share boat times"], help = L["Riding a boat, zeppelin, tram or lift times it; your guild and group get those times and you get theirs, so the arrow can say when the next one leaves."],
 			search = "boat, zeppelin, tram, ship, transport, schedule" },
 	} },
@@ -421,7 +422,7 @@ local BUILTIN = {
 			needs = function() return loaded("TomTom") end }),
 		H({ kind = "toggle", key = "nav.useTomTomArrow", label = L["Use TomTom's arrow"], help = L["Hides Alfa's arrow in favour of TomTom's, except on the way to another continent, where TomTom's arrow cannot point."],
 			needs = function() return loaded("TomTom") end,
-			child = true, disabled = function() return not ns.Get("nav.tomtom") end }),
+			child = true, disabled = function() return not B.Ajuste("nav.tomtom") end }),
 	} },
 	-- Alfa (1.2.0): las misiones, en un solo lugar (Misiones > Misiones).
 	{ page = QUESTING, key = "questing", tab = L["Quests"], section = L["Automation"], controls = {
@@ -453,7 +454,7 @@ local BUILTIN = {
 		-- `die` steps (Core/Engine.lua, Own.deathskips): the player's choice, never in Hardcore.
 		{ kind = "toggle", key = "behavior.deathskips", label = L["Use deathskips"], search = "death skip, die on purpose, corpse run, spirit healer",
 			help = L["Where dying on purpose and taking the Spirit Healer's resurrection gets you there sooner, the guide shows a step for it. It costs durability and, from level 11, resurrection sickness. Always off on Hardcore characters."],
-			get = function() return ns.Get("behavior.deathskips") and not O.Hardcore() end,
+			get = function() return B.Ajuste("behavior.deathskips") and not O.Hardcore() end,
 			disabled = function() return O.Hardcore() end },
 		trainReminder(),
 		{ kind = "toggle", key = "behavior.offerClassQuests", label = L["Offer class quests"],
@@ -508,14 +509,14 @@ local BUILTIN = {
 				if Theme.IsEllesmere() then list[#list + 1] = { value = "ellesmere", label = "EllesmereUI" } end
 				return list
 			end,
-			get = function() return Theme.FollowsEllesmereFont() and "ellesmere" or ns.Get("ui.font") end,
+			get = function() return Theme.FollowsEllesmereFont() and "ellesmere" or B.Ajuste("ui.font") end,
 			set = function(v)
 				if v == "ellesmere" then
-					ns.Set("ui.matchFont", true)
+					B.PonerAjuste("ui.matchFont", true)
 					return
 				end
-				ns.Set("ui.font", v)
-				if Theme.IsEllesmere() then ns.Set("ui.matchFont", false) end
+				B.PonerAjuste("ui.font", v)
+				if Theme.IsEllesmere() then B.PonerAjuste("ui.matchFont", false) end
 			end },
 		{ kind = "slider", key = "ui.textSize", label = L["Text size"], min = 0.8, max = 1.4, step = 0.05, format = percent, search = "font size, bigger text, smaller text, readability",
 			help = L["The size of Alfa's text, apart from the window scale. Changes at once. Right-click to reset."] },
@@ -537,7 +538,7 @@ local BUILTIN = {
 		{ kind = "color", key = "ui.borderColor", label = L["Border colour"], linked = { "ui.borderAccent" }, disabled = borderOff, child = true,
 			help = L["Click to pick your own, right-click to go back to the scheme's hairline."],
 			shown = function() return Theme.Color("windowBorder") end,
-			source = function() return ns.Get("ui.borderAccent") and L["Accent"] or L["Hairline"] end },
+			source = function() return B.Ajuste("ui.borderAccent") and L["Accent"] or L["Hairline"] end },
 		{ kind = "toggle", key = "ui.borderAccent", label = L["Accent border"], disabled = borderOff, child = true,
 			help = L["The border takes your accent colour. Picking your own border colour turns this off."] },
 		{ kind = "slider", key = "ui.borderSize", label = L["Border thickness"], min = 1, max = 4, step = 1, format = px, disabled = borderOff, child = true,
@@ -547,11 +548,11 @@ local BUILTIN = {
 	{ page = LOOK, tab = L["Windows"], section = L["Guide window"], controls = {
 		{ kind = "dropdown", key = "ui.style", label = L["Style"], help = L["Transparent drops every background and border; text is outlined and the controls appear when you hover the window."],
 			choices = { { value = "standard", label = L["Standard"] }, { value = "transparent", label = L["Transparent"] } } },
-		{ kind = "dropdown", key = "ui.backing", label = L["Backing"], child = true, disabled = function() return ns.Get("ui.style") ~= "transparent" end,
+		{ kind = "dropdown", key = "ui.backing", label = L["Backing"], child = true, disabled = function() return B.Ajuste("ui.style") ~= "transparent" end,
 			help = L["With Transparent: Soft lays a light shade behind each line of text, Dark a dark backing behind the whole window. Off: the outlined text alone on the world."],
 			search = "transparent, background, shade, dark, readable, contrast",
 			choices = { { value = "soft", label = L["Soft"] }, { value = "dark", label = L["Dark"] }, { value = "none", label = L["Off"] } } },
-		{ kind = "toggle", key = "ui.barShown", label = L["Keep the bar shown"], child = true, disabled = function() return ns.Get("ui.style") ~= "transparent" end,
+		{ kind = "toggle", key = "ui.barShown", label = L["Keep the bar shown"], child = true, disabled = function() return B.Ajuste("ui.style") ~= "transparent" end,
 			help = L["With Transparent, the tabs and the step bar stay on screen instead of only under the cursor."],
 			search = "transparent, bar, header, readable, always, show" },
 		{ kind = "slider", key = "ui.scale", label = L["Window scale"], min = 0.6, max = 1.6, step = 0.05, format = percent, search = "size, bigger, smaller, zoom" },
@@ -602,12 +603,12 @@ local BUILTIN = {
 		H({ kind = "toggle", key = "nav.minimapRoute", label = L["Route line on the minimap"],
 			help = L["The way to the goal on the minimap. Off keeps the guide pin there and the line on the world map. Its colour, opacity and size: the gear beside Guide > Arrow & routes > Route lines."],
 			search = "route line, path, dots, minimap, herbs, gathering, mining, clutter",
-			disabled = function() return not ns.Get("nav.minimapPins") end }),
+			disabled = function() return not B.Ajuste("nav.minimapPins") end }),
 		{ kind = "toggle", key = "nav.upcomingPins", label = L["Numbered pins for the steps ahead"],
 			help = L["A small pin with its step number where each of the next steps takes you, fainter the further ahead. As many as Up next shows, else five."] },
 		H({ kind = "toggle", key = "nav.trailDots", label = L["Trail dots along the travel route"],
 			help = L["Moving dots from you to the target on the world map and the minimap, along the travel route, while route lines are off."],
-			disabled = function() return ns.Get("nav.routeLines") end }),
+			disabled = function() return B.Ajuste("nav.routeLines") end }),
 	} },
 	{ page = MAP, tab = L["Guide & quests"], section = L["Quest markers"], controls = {} },
 	{ page = MAP, tab = L["Rares & travel"], section = L["Rares and treasures"], controls = {} },
@@ -796,7 +797,7 @@ local function buildAbout(view)
 	tag:SetPoint("TOPLEFT", hero, "TOPLEFT", TEXT_X, -45)
 	local ver = W.Text(hero, "small", "textMuted")
 	local function versionLine()
-		local v = L["Version"] .. " " .. tostring(ns.version or "dev")
+		local v = L["Version"] .. " " .. tostring(B.version or "dev")
 		local kb = W.AddonMemory()
 		if not kb then return v end
 		if kb >= 1024 then return v .. "  \194\183  " .. string.format(L["%.1f MB"], kb / 1024) end
@@ -813,7 +814,7 @@ local function buildAbout(view)
 	aiNote:SetWordWrap(true)
 	aiNote:SetJustifyH("LEFT")
 	aiNote:SetText(L["This translation was made with AI. Help improve it on Discord."])
-	local aiLink = W.Link(view, (ns.DiscordURL:gsub("^%a+://", "")), function() UI.ShowDiscord() end)
+	local aiLink = W.Link(view, (B.DISCORD:gsub("^%a+://", "")), function() UI.ShowDiscord() end)
 	view.AINote, view.AILink = aiNote, aiLink
 	local function block(title, text)
 		local h = W.SectionHeader(view)
@@ -855,7 +856,7 @@ local function buildAbout(view)
 	-- El Discord de La Jauría, en un cuadro para copiar (sin abrir nada fuera del juego).
 	local discH, discText = block(T("La Jauría en Discord"), T("Ven a jugar con la manada, pregunta lo que quieras o cuéntanos si algo falla. Haz clic en el cuadro y cópialo con Ctrl+C (Cmd+C en Mac)."))
 	local discBox = W.CopyBox(view)
-	W.SetCopyText(discBox, ns.DiscordURL or "https://discord.gg/hUNjA6BJwh")
+	W.SetCopyText(discBox, B.DISCORD or "https://discord.gg/hUNjA6BJwh")
 	view.DiscordBox = discBox
 	-- 1.3.6: los comandos de Alfa en tu idioma, los que más sirven primero.
 	local cmdH, cmdText = block(L["Commands"], hex .. "/alfa|r   " .. T("abrir o cerrar esta ventana") .. "\n"
@@ -865,9 +866,9 @@ local function buildAbout(view)
 		.. hex .. "/alfa acomodar|r   " .. T("mueve con el ratón lo que Alfa pone en pantalla") .. "\n"
 		.. hex .. "/alfa reportar|r   " .. T("cuéntanos si algo falla") .. "\n"
 		.. hex .. "/alfa rendimiento|r   " .. T("cuánta memoria y procesador usa Alfa"))
-	local welcome = W.Button(view, L["Show the welcome again"], function() ns.Fire("SHOW_WELCOME") end)
+	local welcome = W.Button(view, L["Show the welcome again"], function() B.Emitir("SHOW_WELCOME") end)
 	view.Welcome = welcome
-	local whatsNew = W.Button(view, L["What's new"], function() ns.Fire("SHOW_WHATSNEW") end)
+	local whatsNew = W.Button(view, L["What's new"], function() B.Emitir("SHOW_WHATSNEW") end)
 	view.WhatsNew = whatsNew
 	-- Alfa: créditos y licencias de lo que usa, y el aviso de marcas
 	local credH, credText = block(T("Créditos y licencias"), T("Alfa lo hace toxic3000 para La Jauría. Es software libre (GPL-3.0) y su código está en github.com/toxic3000/alfa-forever.") .. "\n\n"
@@ -890,7 +891,7 @@ local function buildAbout(view)
 		function()
 			W.Modal({ title = L["Reset all settings?"], icon = "reset", danger = true, action = L["Reset all"],
 				text = L["Every Alfa setting goes back to its default. Your guides and progress are kept."],
-				onAccept = function() if ns.ResetSettings then ns.ResetSettings() end end })
+				onAccept = function() if B.RestablecerAjustes then B.RestablecerAjustes() end end })
 		end, { danger = true })
 	local resetPos = W.ActionTile(view, "window", L["Reset positions"], L["Guide window, arrow and these windows."], resetPositions)
 	view.ResetAll = resetAll
@@ -942,7 +943,7 @@ local function buildAbout(view)
 				discBox:SetWidth(math.min(width, 320))
 				discBox:ClearAllPoints()
 				discBox:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-				W.SetCopyText(discBox, ns.DiscordURL or "https://discord.gg/hUNjA6BJwh")
+				W.SetCopyText(discBox, B.DISCORD or "https://discord.gg/hUNjA6BJwh")
 				y = y + discBox:GetHeight() + 12
 			end
 			-- The welcome and what's new again, under the commands that
@@ -1033,17 +1034,17 @@ local function buildGuide(view)
 	card.Empty = W.Text(card, "note", "textDim")
 	card.Empty:SetWordWrap(true)
 	card.Empty:SetJustifyV("TOP")
-	card.Pick = W.Button(card, T("Elegir una guía"), function() ns.Fire("SHOW_PICKER") end, { primary = true })
+	card.Pick = W.Button(card, T("Elegir una guía"), function() B.Emitir("SHOW_PICKER") end, { primary = true })
 
 	local head = W.SectionHeader(view, { plain = true })
 	W.SetSection(head, T("A un clic"))
 	local window = W.ActionTile(view, "window", "", T("Muéstrala u ocúltala. También con su tecla o con /alfa guia."), function()
-		ns.Fire("TOGGLE_FRAME")
-		ns.After(0, function() if view:IsShown() and view.Refresh then view.Refresh() end end)
+		B.Emitir("TOGGLE_FRAME")
+		B.Despues(0, function() if view:IsShown() and view.Refresh then view.Refresh() end end)
 	end)
-	local pick = W.ActionTile(view, "guides", T("Elegir otra guía"), T("Todas las guías por zona y nivel, con la que Alfa te sugiere para ti."), function() ns.Fire("SHOW_PICKER") end)
-	local lookup = W.ActionTile(view, "search", T("Buscador"), T("Cómo conseguir cualquier objeto, misión o PNJ, y qué guía te lleva ahí."), function() ns.Fire("SHOW_LOOKUP") end)
-	local journal = W.ActionTile(view, "icon-dungeon", T("Diario de mazmorras"), T("Jefes, botín y la entrada de cada mazmorra y banda."), function() ns.Fire("SHOW_DUNGEON") end)
+	local pick = W.ActionTile(view, "guides", T("Elegir otra guía"), T("Todas las guías por zona y nivel, con la que Alfa te sugiere para ti."), function() B.Emitir("SHOW_PICKER") end)
+	local lookup = W.ActionTile(view, "search", T("Buscador"), T("Cómo conseguir cualquier objeto, misión o PNJ, y qué guía te lleva ahí."), function() B.Emitir("SHOW_LOOKUP") end)
+	local journal = W.ActionTile(view, "icon-dungeon", T("Diario de mazmorras"), T("Jefes, botín y la entrada de cada mazmorra y banda."), function() B.Emitir("SHOW_DUNGEON") end)
 
 	local function layoutCard(width)
 		local info = guideNow()
@@ -1153,8 +1154,8 @@ local function buildGuide(view)
 			if win and O.view == view then W.ShellBody(win, h) end
 		end
 	end
-	for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_UPDATED", "GUIDE_COMPLETED", "ALFA_HIDDEN" }) do ns.On(msg, again) end
-	ns.On("SETTING_CHANGED", function(path) if path == "ui.shown" or path == "ui" or path == "" then again() end end)
+	for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_UPDATED", "GUIDE_COMPLETED", "ALFA_HIDDEN" }) do B.Escuchar(msg, again) end
+	B.Escuchar("SETTING_CHANGED", function(path) if path == "ui.shown" or path == "ui" or path == "" then again() end end)
 end
 
 add({ page = "Tu guía", key = "guia", icon = "guides", order = 3,
@@ -1318,7 +1319,7 @@ local function available(c)
 	if c.kind == "binding" then return ns.Gamepad ~= nil and ns.Gamepad.BindingRow ~= nil end
 	-- A toggle or slider with get/set and no key holds state that is no setting (per character).
 	if (c.kind == "toggle" or c.kind == "slider") and not c.key and c.get and c.set then return true end
-	return ns.GetDefault and ns.GetDefault(c.key) ~= nil
+	return B.AjusteDeFabrica and B.AjusteDeFabrica(c.key) ~= nil
 end
 
 -- A control's label: a string, or a function that names it when it is drawn
@@ -2061,7 +2062,7 @@ function O.AbrirTodo(r)
 		if Co and type(Co.Escribir) == "function" and Co.Escribir(r.id) and win then win:Hide() end
 		return
 	elseif type(r) == "table" and r.kind == "tecla" then
-		if ns.RunCommand then pcall(ns.RunCommand, "teclas") end
+		if B.CorrerComando then pcall(B.CorrerComando, "teclas") end
 		return
 	end
 	local E = encAPI()
@@ -2083,7 +2084,7 @@ local function todoPara(q)
 	if todo.query == q then return todo.grupos end
 	if not todo.pendiente then
 		todo.pendiente = true
-		ns.After(TODO_ESPERA, function()
+		B.Despues(TODO_ESPERA, function()
 			todo.pendiente = false
 			if not (win and win:IsShown()) or letras(query) < TODO_MIN then return end
 			todo.query, todo.grupos = query, O.BuscarTodo(query)
@@ -2770,14 +2771,17 @@ O.ResetText = function(key) local p = pageByKey(key) return p and resetText(p) o
 local DESHACER_TOPE = 10
 local deshacer = {}      -- { { t = GetTime(), cambios = { { path, antes } }, nombre } }
 local deshaciendo = false
-local setOriginal = ns.Set
 local pintarDeshacer
-function ns.Set(path, value)
+-- Alfa 1.4.7: el registro va antes de cada cambio de la base (AlfaBase.AntesDePoner),
+-- no envolviendo ns.Set: así cuenta igual lo que se cambia por N.PonerAjuste.
+local Base = AlfaBase
+Base.AntesDePoner(function(path, value, como)
+	if como ~= "poner" then return end
 	-- Solo lo que cambiaste tú: un clic en Alfa hace un momento (AlfaNucleo.PidioJugador).
 	local Nu = rawget(_G, "AlfaNucleo")
 	local tuyo = type(Nu) == "table" and type(Nu.PidioJugador) == "function" and Nu.PidioJugador() == true
 	if not deshaciendo and tuyo and win and win:IsShown() and type(path) == "string" and path ~= "" then
-		local antes = ns.Get(path)
+		local antes = Base.Ajuste(path)
 		if antes ~= value then
 			local ahora = GetTime and GetTime() or 0
 			local ultimo = deshacer[#deshacer]
@@ -2789,11 +2793,10 @@ function ns.Set(path, value)
 			local ya = false
 			for _, c in ipairs(ultimo.cambios) do if c[1] == path then ya = true end end
 			if not ya then ultimo.cambios[#ultimo.cambios + 1] = { path, antes } end
-			if pintarDeshacer and ns.After then ns.After(0, pintarDeshacer) end
+			if pintarDeshacer then Base.Despues(0, pintarDeshacer) end
 		end
 	end
-	return setOriginal(path, value)
-end
+end)
 
 function O.PuedeDeshacer() return #deshacer > 0 end
 -- Devuelve el último cambio. -> cuántos ajustes volvieron (0: nada que deshacer)
@@ -2804,7 +2807,7 @@ function O.Deshacer()
 	local ok, err = pcall(function()
 		for i = #ultimo.cambios, 1, -1 do
 			local c = ultimo.cambios[i]
-			setOriginal(c[1], c[2])
+			Base.PonerAjuste(c[1], c[2])
 		end
 	end)
 	deshaciendo = false
@@ -2859,7 +2862,7 @@ function O.ResetPage(p, guardar)
 	if type(p) == "string" then p = pageByKey(p) end -- Alfa (1.3.2): también por su clave
 	if not p then return end
 	for _, key in ipairs((pageKeys(p))) do
-		if not (guardar and guardar[key]) then ns.Set(key, nil) end
+		if not (guardar and guardar[key]) then B.PonerAjuste(key, nil) end
 	end
 	-- Toggles and sliders of state that is no setting go back to their default too.
 	for _, t in ipairs(p.tabs) do
@@ -2893,9 +2896,15 @@ end
 -- -> cuántos ajustes volvieron, o false en combate
 local GUARDAR_AL_RESTABLECER = { ["nucleo.escalaVentanas"] = true }
 O.GUARDAR_AL_RESTABLECER = GUARDAR_AL_RESTABLECER
-function ns.ResetSettings()
+-- Alfa 1.4.7: «restablecer todo» de la base (N.RestablecerAjustes() sin sección,
+-- y ns.ResetSettings() por el puente) pasa por aquí (AlfaBase.AntesDePoner).
+local restablecerTodo
+Base.AntesDePoner(function(seccion, _, como)
+	if como == "restablecer" and seccion == nil then return true, restablecerTodo() end
+end)
+function restablecerTodo()
 	if InCombatLockdown and InCombatLockdown() then
-		if ns.Print then ns.Print(T("Restablecer espera a que termine el combate.")) end
+		if B.Escribir then B.Escribir(T("Restablecer espera a que termine el combate.")) end
 		return false
 	end
 	local n = 0
@@ -2911,11 +2920,12 @@ function ns.ResetSettings()
 	local K = type(Nu) == "table" and Nu.Kit
 	if K and type(K.RecuperarEscala) == "function" then pcall(K.RecuperarEscala) end
 	O.OlvidarDeshacer()
-	if ns.Fire then ns.Fire("ALFA_RESTABLECIDO", n) end
+	if B.Emitir then B.Emitir("ALFA_RESTABLECIDO", n) end
 	if win and win:IsShown() and current then pcall(O.Select, current.key, currentTab and currentTab.name) end
-	if ns.Print then ns.Print(string.format(T("Listo: %d ajustes volvieron a como venían. Tus guías y tu avance siguen igual."), n)) end
+	if B.Escribir then B.Escribir(string.format(T("Listo: %d ajustes volvieron a como venían. Tus guías y tu avance siguen igual."), n)) end
 	return n
 end
+O.RestablecerTodo = restablecerTodo
 
 -- Alfa 1.4.3 (UX-A1): la pestaña donde te quedaste en la página `key` (sesión,
 -- y si no, lo guardado del personaje). nil: la primera.
@@ -3006,7 +3016,7 @@ function O.Select(key, tabName)
 	O.page, O.view = p, view
 	-- Alfa (1.3.9, mejoras 35 y 53): la primera vez en cada página
 	-- (Alfa_Bienvenida/PrimeraVez.lua): su clave, la pestaña y su subtítulo.
-	if ns.Fire then ns.Fire("ALFA_PAGINA", p.key, t.name, T(p.subtitle or "")) end
+	if B.Emitir then B.Emitir("ALFA_PAGINA", p.key, t.name, T(p.subtitle or "")) end
 end
 
 -- Alfa 1.4.0 (82): la entrada de una página. La vista lleva dos anclas
@@ -3076,7 +3086,7 @@ function O.IrAlAjuste(c, pageKey, tabName)
 	w.psResalte:SetVertexColor(r, g, b, 0.18)
 	w.psResalte:Show()
 	O.resaltado = w
-	ns.After(1.6, function() if w.psResalte then w.psResalte:Hide() end end)
+	B.Despues(1.6, function() if w.psResalte then w.psResalte:Hide() end end)
 	return true
 end
 
@@ -3092,7 +3102,7 @@ end
 -- respuesta, ofrece «Buscar en los ajustes»). -> true si se abrió
 function O.BuscarDesdeFuera(text)
 	if type(text) ~= "string" or text == "" then return false end
-	ns.Fire("SHOW_OPTIONS")
+	B.Emitir("SHOW_OPTIONS")
 	if not win then return false end
 	if win.Search and win.Search.SetText then win.Search:SetText(text) end
 	pendienteBusqueda = text
@@ -3149,7 +3159,7 @@ local function build()
 			pendienteBusqueda = text
 			if text == query then return end
 			if text == "" then return O.SetQuery(text) end
-			ns.After(BUSCAR_ESPERA, function()
+			B.Despues(BUSCAR_ESPERA, function()
 				if pendienteBusqueda ~= text or text == query then return end
 				O.SetQuery(text)
 			end)
@@ -3210,8 +3220,8 @@ end
 -- a la configuración a quien todavía no la termina.
 local function abrirPagina(key)
 	return function()
-		if ns.Hidden and ns.Hidden() then ns.SetHidden(false) end
-		ns.Fire("SHOW_OPTIONS", key)
+		if B.Oculto and B.Oculto() then B.Ocultar(false) end
+		B.Emitir("SHOW_OPTIONS", key)
 	end
 end
 
@@ -3270,7 +3280,7 @@ function O.MenuItems(anchor, opts)
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Guia) == "function" then
 		items[#items + 1] = { text = T("Pregúntale a Lya"), icon = "ic-info", onClick = function()
-			if ns.Hidden and ns.Hidden() then ns.SetHidden(false) end
+			if B.Oculto and B.Oculto() then B.Ocultar(false) end
 			Lya.Guia()
 		end }
 	end
@@ -3278,7 +3288,7 @@ function O.MenuItems(anchor, opts)
 	local Ruta = rawget(_G, "AlfaRuta")
 	if type(Ruta) == "table" and type(Ruta.CerrarTodo) == "function" and type(Ruta.TextoCerrar) == "function" then
 		items[#items + 1] = { text = Ruta.TextoCerrar(), icon = "ic-misiones", onClick = function()
-			if ns.Hidden and ns.Hidden() then ns.SetHidden(false) end
+			if B.Oculto and B.Oculto() then B.Ocultar(false) end
 			Ruta.CerrarTodo("menu")
 		end }
 	end
@@ -3287,11 +3297,22 @@ function O.MenuItems(anchor, opts)
 	local menuAvisos = type(Nu) == "table" and (Nu.MenuAvisos or Nu.MenuPerdidos) or nil
 	local perdi = type(menuAvisos) == "function" and menuAvisos() or nil
 	if type(perdi) == "table" then items[#items + 1] = perdi end
+	-- 1.4.7 (U27): la calma (/alfa calma, Alfa_Nucleo/Momentos.lua) a un clic:
+	-- «30 min de calma», o «Quitar la calma» si ya la tienes. Con el /dnd del
+	-- juego no sale nada: esa calma se quita en el chat, no aquí.
+	if type(Nu) == "table" and type(Nu.Calma) == "function" and type(Nu.EnCalma) == "function" then
+		local enCalma, modo = Nu.EnCalma()
+		if enCalma and modo ~= "dnd" then
+			items[#items + 1] = { text = T("Quitar la calma"), icon = "ic-aviso", onClick = function() Nu.Calma("no") end }
+		elseif not enCalma then
+			items[#items + 1] = { text = T("30 min de calma"), icon = "ic-aviso", onClick = function() Nu.Calma("30") end }
+		end
+	end
 	-- 1.3.7: «Lo que sigues» ya es la sección Planes (arriba, con las demás).
 	local Acomodar = rawget(_G, "AlfaAcomodar")
 	if type(Acomodar) == "table" and type(Acomodar.Abrir) == "function" then
 		items[#items + 1] = { text = T("Acomodar la pantalla"), icon = "compact", onClick = function()
-			if ns.Hidden and ns.Hidden() then ns.SetHidden(false) end
+			if B.Oculto and B.Oculto() then B.Ocultar(false) end
 			Acomodar.Abrir()
 		end }
 	end
@@ -3300,7 +3321,7 @@ function O.MenuItems(anchor, opts)
 	if type(Escritorio) == "table" and type(Escritorio.Abrir) == "function" then
 		local puesto = type(Escritorio.Activo) == "function" and Escritorio.Activo() or nil
 		items[#items + 1] = { text = T("Dos pantallas"), icon = "window", checked = puesto or nil, onClick = function()
-			if ns.Hidden and ns.Hidden() then ns.SetHidden(false) end
+			if B.Oculto and B.Oculto() then B.Ocultar(false) end
 			Escritorio.Abrir()
 		end }
 		-- 1.4.0: «Reparar mi pantalla», solo si usaste Dos pantallas.
@@ -3309,28 +3330,28 @@ function O.MenuItems(anchor, opts)
 		end
 	end
 	items[#items + 1] = { text = T("Ventana de guía"), icon = "window", checked = ns.GuideShown and ns.GuideShown() or nil,
-		onClick = function() ns.Fire("TOGGLE_FRAME") end }
+		onClick = function() B.Emitir("TOGGLE_FRAME") end }
 	-- 1.3.7: el medidor de daño (Alfa_Combate), a la vista o fuera.
 	local Combate = rawget(_G, "AlfaCombate")
 	if type(Combate) == "table" and type(Combate.AlternarMedidor) == "function" then
 		items[#items + 1] = { text = T("Medidor de daño"), icon = "window",
 			checked = (type(Combate.MedidorAbierto) == "function" and Combate.MedidorAbierto()) or nil,
 			onClick = function()
-				if ns.Hidden and ns.Hidden() then ns.SetHidden(false) end
+				if B.Oculto and B.Oculto() then B.Ocultar(false) end
 				Combate.AlternarMedidor()
 			end }
 	end
 	local Nav = ns.Nav
 	if Nav and Nav.ToggleArrow then
-		items[#items + 1] = { text = ns.Get("nav.arrow") and T("Ocultar la flecha") or T("Mostrar la flecha"), icon = "dart", onClick = Nav.ToggleArrow }
+		items[#items + 1] = { text = B.Ajuste("nav.arrow") and T("Ocultar la flecha") or T("Mostrar la flecha"), icon = "dart", onClick = Nav.ToggleArrow }
 	end
 	-- 1.3.6: «Esconder todo Alfa» (no solo cerrar la ventana) y, al hacerlo,
 	-- cómo volver: quien lo usaba para cerrar la ventana se quedaba sin Alfa.
-	items[#items + 1] = { text = (ns.Hidden and ns.Hidden()) and T("Mostrar Alfa") or T("Esconder todo Alfa"), icon = "emblem",
+	items[#items + 1] = { text = (B.Oculto and B.Oculto()) and T("Mostrar Alfa") or T("Esconder todo Alfa"), icon = "emblem",
 		onClick = function()
-			local estaba = ns.Hidden and ns.Hidden()
-			ns.ToggleHidden()
-			if not estaba and ns.Print then ns.Print(T("Alfa quedó escondido. Para volver: clic en el lobo del minimapa o escribe /alfa.")) end
+			local estaba = B.Oculto and B.Oculto()
+			B.Ocultar(not B.Oculto())
+			if not estaba and B.Escribir then B.Escribir(T("Alfa quedó escondido. Para volver: clic en el lobo del minimapa o escribe /alfa.")) end
 		end }
 	-- 1.3.8: el modo Zen (Alfa_Bienvenida/Zen.lua): todo Alfa fuera menos la flecha.
 	local Zen = rawget(_G, "AlfaZen")
@@ -3338,8 +3359,8 @@ function O.MenuItems(anchor, opts)
 		items[#items + 1] = { text = Zen.TextoMenu(), icon = "dart", checked = Zen.Activo() or nil, onClick = function() Zen.Alternar() end }
 	end
 	items[#items + 1] = { text = T("Reportar un problema"), icon = "bug", onClick = function()
-		if ns.Hidden and ns.Hidden() then ns.SetHidden(false) end
-		ns.Fire("SHOW_REPORT")
+		if B.Oculto and B.Oculto() then B.Ocultar(false) end
+		B.Emitir("SHOW_REPORT")
 	end }
 	return items
 end
@@ -3371,11 +3392,11 @@ W.OnFontChanged(function()
 end)
 
 -- Late pages (a module's) and their dots show in the sections at once.
-ns.On("ALFA_MODULO", function() if win and win:IsShown() then renderNav() end end)
+B.Escuchar("ALFA_MODULO", function() if win and win:IsShown() then renderNav() end end)
 -- 1.3.7: la cuenta de la campanita sigue a la lista de avisos.
-ns.On("ALFA_AVISOS", function() if win and win:IsShown() then renderNav() end end)
+B.Escuchar("ALFA_AVISOS", function() if win and win:IsShown() then renderNav() end end)
 -- 1.3.7: y el número de Planes («10/12») a las pestañas de guías.
-ns.On("TABS_CHANGED", function() if win and win:IsShown() then renderNav() end end)
+B.Escuchar("TABS_CHANGED", function() if win and win:IsShown() then renderNav() end end)
 
 -- What a page holds (tests): { custom = bool, tabs = { { name, keys = { key = true } } } },
 -- or nil if there is no such page (an alias counts). 1.2.0.
@@ -3466,27 +3487,21 @@ W.OnOptionsRegistered(function(spec) add(spec, false) end)
 ---------------------------------------------------------------------------
 -- /alfa sin nada abre o cierra la ventana principal (y trae de vuelta un
 -- Alfa oculto); /alfa guia muestra u oculta la ventana de guia, como su
--- tecla. El despachador es el de Core/Init.lua: aqui solo se le antepone el
--- caso vacio.
+-- tecla. El despachador es el de la base (motor/Alfa/Base/Comandos.lua, 1.4.7):
+-- aqui solo se le antepone el caso vacio, con su gancho (AlfaBase.AntesDeComando).
 ---------------------------------------------------------------------------
 do
-	local run = ns.RunCommand
-	if type(run) == "function" then
-		function ns.RunCommand(msg)
-			if type(msg) ~= "string" or msg:match("^%s*$") then
-				if ns.Hidden and ns.Hidden() then
-					ns.SetHidden(false)
-					ns.Fire("SHOW_OPTIONS")
-				else
-					ns.Fire("TOGGLE_OPTIONS")
-				end
-				return
-			end
-			return run(msg)
+	Base.AntesDeComando(function(nombre)
+		if nombre ~= "" then return end
+		if Base.Oculto() then
+			Base.Ocultar(false)
+			Base.Emitir("SHOW_OPTIONS")
+		else
+			Base.Emitir("TOGGLE_OPTIONS")
 		end
-		if SlashCmdList and SlashCmdList.ALFA == run then SlashCmdList.ALFA = ns.RunCommand end
-	end
-	ns.RegisterCommand("guia", function(rest)
+		return true
+	end)
+	B.Comando("guia", function(rest)
 		-- Alfa 1.3.9: /alfa guia restablecer (Alfa_Rutas/Restablecer.lua).
 		local sub = type(rest) == "string" and rest:match("^%s*(%S+)") or nil
 		local Ruta = rawget(_G, "AlfaRuta")
@@ -3494,7 +3509,7 @@ do
 			Ruta.Restablecer()
 			return
 		end
-		ns.Fire("TOGGLE_FRAME")
+		B.Emitir("TOGGLE_FRAME")
 	end, T("Mostrar u ocultar la ventana de guía"))
 end
 
@@ -3531,9 +3546,9 @@ local function registerSettingsCategory()
 		local panel = SettingsPanel
 		if panel and panel.IsShown and panel:IsShown() and HideUIPanel then
 			if ns.GamepadUI() then
-				ns.Print(L["Close the game menu to see Alfa's settings."])
+				B.Escribir(L["Close the game menu to see Alfa's settings."])
 			elseif InCombatLockdown and InCombatLockdown() then
-				ns.Print(L["Close the game menu to see Alfa's settings (it cannot be closed for you in combat)."])
+				B.Escribir(L["Close the game menu to see Alfa's settings (it cannot be closed for you in combat)."])
 			else
 				HideUIPanel(panel)
 			end
@@ -3548,4 +3563,4 @@ local function registerSettingsCategory()
 	end
 end
 
-ns.OnInit(registerSettingsCategory)
+B.AlCargar(registerSettingsCategory)

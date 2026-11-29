@@ -20,7 +20,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -32,7 +31,7 @@ local ESP = K.ESP
 local Lo = {}
 M.Logros = Lo
 
-A.RegisterDefaults(ID, { logros = true })
+N.Fabrica(ID, { logros = true })
 
 local ORO = 10000 -- cobre por moneda de oro
 local v -- la ventana
@@ -279,7 +278,7 @@ function Lo.Ventana() return v end
 
 -- Cada 2 minutos, fuera de combate (también con Lya oculta: se ganan igual).
 local arrancado = false
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if arrancado then return end
 	arrancado = true
 	N.Cada("lya.logros", 120, function() Lo.Revisar() end)
@@ -287,4 +286,4 @@ end)
 
 local Ce = M.Cerebro
 if Ce and Ce.Comandos then Ce.Comandos.logros = function() Lo.Abrir() end end
-A.RegisterCommand("logros", function() if N.Permitido() then Lo.Abrir() end end, L["tus logros de Alfa (los de Lya, no los del juego)"])
+N.Comando("logros", function() if N.Permitido() then Lo.Abrir() end end, L["tus logros de Alfa (los de Lya, no los del juego)"])

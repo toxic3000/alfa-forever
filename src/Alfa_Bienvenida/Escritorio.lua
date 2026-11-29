@@ -35,7 +35,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -317,7 +316,7 @@ function Es.Volver()
 	-- de Dos pantallas la vuelve a llenar, con la misma escala.
 	Es.Limpiar(lleno)
 	avisarAplicado()
-	if estaba then A.Fire("ALFA_ESCRITORIO", "volvio") end
+	if estaba then N.Emitir("ALFA_ESCRITORIO", "volvio") end
 	return true
 end
 
@@ -394,9 +393,9 @@ local function reponer()
 end
 Es.Reponer = reponer
 local function reponerLuego() N.Una("pantallas.reponer", 0.2, reponer) end
-A.RegisterEvent("DISPLAY_SIZE_CHANGED", reponerLuego)
-A.RegisterEvent("UI_SCALE_CHANGED", reponerLuego)
-A.RegisterEvent("CINEMATIC_STOP", reponerLuego)
+N.Evento("DISPLAY_SIZE_CHANGED", reponerLuego)
+N.Evento("UI_SCALE_CHANGED", reponerLuego)
+N.Evento("CINEMATIC_STOP", reponerLuego)
 local enganchado = false
 local function engancharCine()
 	if enganchado then return end
@@ -533,7 +532,7 @@ function Es.Confirmar()
 	setOpt("activo", true)
 	datos().elegido = true
 	if alConfirmar then K.Llamar(alConfirmar) end
-	A.Fire("ALFA_ESCRITORIO", "guardado")
+	N.Emitir("ALFA_ESCRITORIO", "guardado")
 	N.Imprimir(L["¡Listo! Tu escritorio de Alfa queda así. Para volver a una pantalla: /alfa pantallas volver."])
 	return true
 end
@@ -552,7 +551,7 @@ function Es.Rechazar(sinAviso)
 		Es.Volver()
 	end
 	if alRechazar then K.Llamar(alRechazar) end
-	A.Fire("ALFA_ESCRITORIO", "rechazado")
+	N.Emitir("ALFA_ESCRITORIO", "rechazado")
 	if not sinAviso then N.Imprimir(L["Volví a como estaba. Puedes probar otra vez cuando quieras."]) end
 	return true
 end
@@ -934,7 +933,7 @@ function Es.Usar(id, motivo)
 	-- Lo que eliges tú se queda hasta que cambia lo que haces.
 	if motivo == "jugador" then Es.manual = id ultimoCtx = Es.Contexto() end
 	Es.Acomodar()
-	A.Fire("ALFA_ESCRITORIO", "distribucion", id, motivo)
+	N.Emitir("ALFA_ESCRITORIO", "distribucion", id, motivo)
 	return true
 end
 
@@ -1093,8 +1092,8 @@ Es.MenuEscritorio = menuEscritorio
 
 -- 1.4.1: el ratón del escritorio sigue a «Fondo» y a «Poner el mundo en el
 -- monitor principal» (sin fondo y con el mundo debajo, no toma el ratón).
-if A.On then
-	A.On("SETTING_CHANGED", function(ruta)
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function(ruta)
 		if desk and (ruta == ID .. ".fondo" or ruta == ID .. ".moverMundo" or ruta == ID or ruta == "") then
 			desk:EnableMouse(opt("fondo") ~= false or Es.MueveMundo())
 		end
@@ -1355,7 +1354,7 @@ function Es.VistaPrevia(o, alCerrar)
 		if vista.quedan <= 0 then Es.CerrarVista() return end
 		pintarVelo()
 	end)
-	A.Fire("ALFA_ESCRITORIO", "vista")
+	N.Emitir("ALFA_ESCRITORIO", "vista")
 	return true
 end
 
@@ -1473,18 +1472,18 @@ function Es.RevisarContexto(forzar)
 end
 local function revisarLuego() N.Una("pantallas.contexto", 0.3, function() Es.RevisarContexto() end) end
 for ev, que in pairs({ AUCTION_HOUSE_SHOW = "subasta", MAIL_SHOW = "buzon", BANKFRAME_OPENED = "banco" }) do
-	A.RegisterEvent(ev, function() abiertos[que] = true revisarLuego() end)
+	N.Evento(ev, function() abiertos[que] = true revisarLuego() end)
 end
 for ev, que in pairs({ AUCTION_HOUSE_CLOSED = "subasta", MAIL_CLOSED = "buzon", BANKFRAME_CLOSED = "banco" }) do
-	A.RegisterEvent(ev, function() abiertos[que] = nil revisarLuego() end)
+	N.Evento(ev, function() abiertos[que] = nil revisarLuego() end)
 end
-for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE" }) do A.RegisterEvent(ev, revisarLuego) end
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE" }) do N.Evento(ev, revisarLuego) end
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	wipe(abiertos)
 	revisarLuego()
 end)
 -- Una pelea termina el editor (en combate no se acomoda nada).
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+N.Evento("PLAYER_REGEN_DISABLED", function()
 	if M.EscritorioEditor and M.EscritorioEditor.Activo() then K.Llamar(M.EscritorioEditor.Cerrar) end
 	-- 1.4.0: la vista previa se cierra al empezar una pelea (nada que tape el juego).
 	if vista then Es.CerrarVista() end
@@ -1495,7 +1494,7 @@ A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
 		confirmar:EnableMouse(false)
 	end
 end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	if confirmar and prueba then confirmar:EnableKeyboard(true) end
 	if confirmar then confirmar:EnableMouse(true) end
 end)
@@ -1529,7 +1528,7 @@ function Es.AlEntrar()
 		end, 3)
 	end
 end
-A.OnLogin(function() Es.AlEntrar() end)
+N.AlConectar(function() Es.AlEntrar() end)
 
 function Es.AbrirAsistente()
 	if M.EscritorioAsistente then return M.EscritorioAsistente.Abrir() end
@@ -1561,8 +1560,8 @@ local function comando(resto)
 	end
 	Es.AbrirAsistente()
 end
-A.RegisterCommand("pantallas", comando, L["Alfa en tu segundo monitor (también: probar, volver, editar, reparar)"])
-A.RegisterCommand("escritorio", comando, L["Alfa en tu segundo monitor (también: probar, volver, editar, reparar)"], true)
+N.Comando("pantallas", comando, L["Alfa en tu segundo monitor (también: probar, volver, editar, reparar)"])
+N.Comando("escritorio", comando, L["Alfa en tu segundo monitor (también: probar, volver, editar, reparar)"], true)
 
 ---------------------------------------------------------------------------
 -- AlfaEscritorio: para el menú de Alfa, Lya, otros módulos y el banco

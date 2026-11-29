@@ -3,18 +3,50 @@
 Uso:  python -I tools/empaquetar.py        (antes corre tools/build.py)
       python -I tools/empaquetar.py --salida 1.3.7-fix
          (un zip con otro nombre, para un arreglo suelto: paquetes/1.3.7-fix.zip)
+      python -I tools/empaquetar.py --revisar
+         (1.4.7) solo las revisiones de abajo, sin escribir ningún zip
 
 Deja paquetes/Alfa-<version>.zip con las carpetas de addon en la raiz del
 zip (Alfa, Alfa_Nucleo, Alfa_Bolsas...), como pide CurseForge, mas
 NOTICE-ALFA.txt dentro de la carpeta Alfa. Tambien escribe a un lado la
 lista de carpetas y el tamano, para revisarlo antes de subir.
+
+1.4.7 (mejora R70), antes de escribir el zip revisa (y no lo escribe si falla):
+  * cada .toc dice la version de tools/alfa.json (como antes);
+  * Alfa_Datos esta, con sus datos (Misiones, Pnj, ObjetosMundo, Objetos, Botin)
+    y sus licencias (VMaNGOS, CMaNGOS con su COPYRIGHT, LEEME);
+  * los avisos de licencia y los creditos (tools/legal.py) y NOTICE-ALFA.txt;
+  * nada de desarrollo: ni .py, .bak, .orig, capturas shot-*, __pycache__,
+    carpetas tools/banco/.git, ni archivos vacios;
+  * el sello del build: Alfa/SELLO-ALFA.txt con la version, el commit (HEAD)
+    y si habia cambios sin commit (sale tambien en el .json de a un lado);
+  * los tamanos contra el zip anterior (paquetes/Alfa-<anterior>.json): una
+    carpeta que falta, una nueva o una que crece mas de 25 % sale como AVISO
+    (no detiene: puede ser a proposito).
+ALFA_DIST elige otra carpeta de build (como en tools/prueba.py).
 """
+import datetime
 import json
+import os
 import pathlib
+import subprocess
 import sys
 import zipfile
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
+DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
+if not DIST.is_absolute():
+    DIST = RAIZ / DIST
+
+# Lo que tiene que viajar con Alfa_Datos (datos de VMaNGOS GPL-2+ y CMaNGOS GPL-3).
+DATOS = "Alfa_Datos"
+DATOS_ARCHIVOS = ["Alfa_Datos.toc", "Misiones.lua", "Pnj.lua", "ObjetosMundo.lua", "Objetos.lua", "Botin.lua",
+                  "LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md", "LEEME.md"]
+# Nada de desarrollo en el zip.
+EXT_MALAS = {".py", ".pyc", ".bak", ".orig", ".rej", ".tmp", ".log", ".swp", ".psd", ".blend", ".zip", ".exe"}
+CARPETAS_MALAS = {"__pycache__", ".git", "tools", "banco", "node_modules", ".venv"}
+NOMBRES_MALOS = (".DS_Store", "Thumbs.db", "desktop.ini")
+CRECE = 0.25
 
 
 def nombre_pedido(argumentos: list) -> str | None:
@@ -26,13 +58,131 @@ def nombre_pedido(argumentos: list) -> str | None:
     return None
 
 
+def sello() -> dict:
+    """El commit de este build y si había cambios sin commit (en src/, motor/ o tools/)."""
+    def git(*a):
+        try:
+            r = subprocess.run(["git", *a], cwd=RAIZ, capture_output=True, text=True, timeout=30)
+            return r.stdout.strip() if r.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    head = git("rev-parse", "--short=12", "HEAD")
+    cambios = git("status", "--porcelain", "--", "src", "motor", "tools", "marca", "vendor")
+    return {"commit": head or "?", "sin_commit": bool(cambios),
+            "armado": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}
+
+
+def revisar_version(carpetas: list, version: str) -> list[str]:
+    malos = []
+    for c in carpetas:
+        for toc in c.glob("*.toc"):
+            v = next((l.split(":", 1)[1].strip() for l in toc.read_text(encoding="utf-8").splitlines()
+                      if l.startswith("## Version:")), None)
+            if v != version:
+                malos.append(f"{toc.relative_to(DIST)} dice version {v}, no {version}: vuelve a construir")
+    return malos
+
+
+def revisar_datos() -> list[str]:
+    d = DIST / DATOS
+    if not d.is_dir():
+        return [f"falta {DATOS} (los datos propios de Alfa): corre tools/datos.py y tools/build.py"]
+    malos = [f"falta {DATOS}/{a}" for a in DATOS_ARCHIVOS if not (d / a).is_file()]
+    for a in DATOS_ARCHIVOS:
+        f = d / a
+        if f.is_file() and a.endswith(".lua") and f.stat().st_size < 1024:
+            malos.append(f"{DATOS}/{a} casi vacío ({f.stat().st_size} bytes)")
+    return malos
+
+
+def revisar_licencias() -> list[str]:
+    malos = []
+    if not (DIST / "NOTICE-ALFA.txt").is_file():
+        malos.append("falta NOTICE-ALFA.txt (lo escribe tools/build.py)")
+    try:
+        sys.path.insert(0, str(RAIZ / "tools"))
+        import legal
+        legal.DIST = DIST
+        malos += [f"legal: {m}" for m in legal.revisar()]
+    except Exception as e:  # noqa: BLE001 (sin poder revisar, no se arma)
+        malos.append(f"legal: no se pudo revisar ({e})")
+    return malos
+
+
+def revisar_desarrollo(carpetas: list) -> list[str]:
+    malos = []
+    for c in carpetas:
+        for f in sorted(c.rglob("*")):
+            rel = f.relative_to(DIST).as_posix()
+            partes = set(f.relative_to(DIST).parts[:-1])
+            if partes & CARPETAS_MALAS:
+                malos.append(f"{rel}: carpeta de desarrollo")
+                continue
+            if not f.is_file():
+                continue
+            if f.suffix.lower() in EXT_MALAS or f.name in NOMBRES_MALOS or f.name.startswith("shot-") or f.name.startswith("__tmp_"):
+                malos.append(f"{rel}: archivo de desarrollo")
+            elif f.stat().st_size == 0:
+                malos.append(f"{rel}: archivo vacío")
+    return malos
+
+
+def tamanos(carpetas: list) -> dict:
+    return {c.name: sum(f.stat().st_size for f in c.rglob("*") if f.is_file()) for c in carpetas}
+
+
+def anterior(version: str) -> dict | None:
+    """El resumen del zip publicado antes que este (paquetes/Alfa-<x>.json, la versión más alta menor)."""
+    def clave(v):
+        try:
+            return tuple(int(x) for x in v.split("."))
+        except ValueError:
+            return None
+    yo = clave(version)
+    mejor, datos = None, None
+    for j in (RAIZ / "paquetes").glob("Alfa-*.json"):
+        v = j.stem[len("Alfa-"):]
+        k = clave(v)
+        if not k or (yo and k >= yo):
+            continue
+        if mejor is None or k > mejor:
+            try:
+                datos = json.loads(j.read_text(encoding="utf-8"))
+                mejor = k
+            except (OSError, ValueError):
+                pass
+    return datos
+
+
+def comparar(ahora: dict, antes: dict | None) -> list[str]:
+    if not antes:
+        return []
+    avisos = []
+    previas = set(antes.get("carpetas") or [])
+    for c in sorted(previas - set(ahora)):
+        avisos.append(f"la carpeta {c} venía en {antes.get('zip')} y ya no")
+    for c in sorted(set(ahora) - previas):
+        avisos.append(f"la carpeta {c} es nueva")
+    viejos = antes.get("tamanos") or {}
+    for c, n in sorted(ahora.items()):
+        v = viejos.get(c)
+        if v and n > v * (1 + CRECE):
+            avisos.append(f"{c} creció {100 * (n - v) / v:.0f} % ({v / 1048576:.1f} -> {n / 1048576:.1f} MB)")
+    total_antes = (antes.get("sin_comprimir_mb") or 0) * 1048576
+    total = sum(ahora.values())
+    if total_antes and abs(total - total_antes) > total_antes * CRECE:
+        avisos.append(f"el total pasó de {total_antes / 1048576:.1f} a {total / 1048576:.1f} MB sin comprimir")
+    return avisos
+
+
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     cfg = json.loads((RAIZ / "tools" / "alfa.json").read_text(encoding="utf-8"))
-    dist = RAIZ / "dist"
-    if not (dist / "Alfa" / "Alfa.toc").exists():
-        print("Falta dist/: corre tools/build.py")
+    if not (DIST / "Alfa" / "Alfa.toc").exists():
+        print(f"Falta {DIST.name}/: corre tools/build.py")
         return 1
     version = cfg["version"]
+    solo_revisar = "--revisar" in sys.argv[1:]
     pedido = nombre_pedido(sys.argv[1:])
     if pedido:
         # Sin ruta ni .zip: un nombre suelto dentro de paquetes/.
@@ -43,29 +193,41 @@ def main() -> int:
     else:
         nombre = f"Alfa-{version}.zip"
     salida = RAIZ / "paquetes" / nombre
+    carpetas = sorted(p for p in DIST.iterdir() if p.is_dir())
+    malos = revisar_version(carpetas, version) + revisar_datos() + revisar_licencias() + revisar_desarrollo(carpetas)
+    for m in malos:
+        print("NO SE ARMA:", m)
+    tam = tamanos(carpetas)
+    for a in comparar(tam, anterior(version)):
+        print("AVISO TAMAÑO:", a)
+    s = sello()
+    if s["sin_commit"]:
+        print(f"AVISO SELLO: hay cambios sin commit sobre {s['commit']} (el sello lo dice)")
+    if malos:
+        return 1
+    if solo_revisar:
+        print(f"REVISADO {DIST.name}/: {len(carpetas)} carpetas, {sum(tam.values()) / 1048576:.1f} MB, commit {s['commit']}"
+              f"{' + cambios' if s['sin_commit'] else ''} (sin escribir el zip)")
+        return 0
     salida.parent.mkdir(exist_ok=True)
-    carpetas = sorted(p for p in dist.iterdir() if p.is_dir())
-    for c in carpetas:
-        for toc in c.glob("*.toc"):
-            v = next((l.split(":", 1)[1].strip() for l in toc.read_text(encoding="utf-8").splitlines()
-                      if l.startswith("## Version:")), None)
-            if v != version:
-                print(f"{toc.relative_to(dist)} dice version {v}, no {version}: vuelve a construir")
-                return 1
+    texto_sello = (f"Alfa {version}\ncommit {s['commit']}{' (con cambios sin commit)' if s['sin_commit'] else ''}\n"
+                   f"armado {s['armado']}\n")
     total = 0
     with zipfile.ZipFile(salida, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for c in carpetas:
             for f in sorted(c.rglob("*")):
                 if f.is_file():
-                    z.write(f, f.relative_to(dist).as_posix())
+                    z.write(f, f.relative_to(DIST).as_posix())
                     total += f.stat().st_size
-        z.write(dist / "NOTICE-ALFA.txt", "Alfa/NOTICE-ALFA.txt")
-    tam = salida.stat().st_size
-    resumen = {"version": version, "zip": salida.name, "zip_mb": round(tam / 1048576, 1),
-               "sin_comprimir_mb": round(total / 1048576, 1), "carpetas": [c.name for c in carpetas]}
+        z.write(DIST / "NOTICE-ALFA.txt", "Alfa/NOTICE-ALFA.txt")
+        z.writestr("Alfa/SELLO-ALFA.txt", texto_sello)
+    tam_zip = salida.stat().st_size
+    resumen = {"version": version, "zip": salida.name, "zip_mb": round(tam_zip / 1048576, 1),
+               "sin_comprimir_mb": round(total / 1048576, 1), "carpetas": [c.name for c in carpetas],
+               "tamanos": tam, "sello": s}
     (salida.with_suffix(".json")).write_text(json.dumps(resumen, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"OK {salida.relative_to(RAIZ)}: {len(carpetas)} carpetas, "
-          f"{resumen['sin_comprimir_mb']} MB -> {resumen['zip_mb']} MB")
+          f"{resumen['sin_comprimir_mb']} MB -> {resumen['zip_mb']} MB, commit {s['commit']}")
     return 0
 
 

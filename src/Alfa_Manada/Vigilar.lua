@@ -31,7 +31,7 @@ local gsub, lower = string.gsub, string.lower
 local MAX = 50
 local OTRA_VEZ = 60 -- s: el mismo lobo no avisa dos veces seguidas
 
-A.RegisterDefaults(ID, { vigilar = true })
+N.Fabrica(ID, { vigilar = true })
 
 local function on() return N.Get(ID, "vigilar") ~= false end
 local secreto = N.Secreto
@@ -252,19 +252,19 @@ function Vi.Enganchar()
 	end
 end
 
-A.OnLogin(Vi.Enganchar)
+N.AlConectar(Vi.Enganchar)
 -- 1.4.3 (17): un solo oído para las líneas del sistema (Núcleo, Sistema.lua).
 if type(N.AlSistema) == "function" then
 	N.AlSistema("manada.vigilar", function(msg) Vi.AlSistema(msg) end)
 else
-	A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, msg) pcall(Vi.AlSistema, msg) end)
+	N.Evento("CHAT_MSG_SYSTEM", function(_, msg) pcall(Vi.AlSistema, msg) end)
 end
-A.OnLogin(function() M.Cada("manada.vigilarCalma", 10, function() Vi.DecirEsperando() end) end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
+N.AlConectar(function() M.Cada("manada.vigilarCalma", 10, function() Vi.DecirEsperando() end) end)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	if inicial then N.Una("manada.vigilar.entrar", 40, function() pcall(Vi.DecirYaConectados) end) end
 end)
 
-A.RegisterCommand("avisame", function(rest)
+N.Comando("avisame", function(rest)
 	local nombre = texto(rest and rest:gsub("^%s+", ""):gsub("%s+$", "") or nil)
 	if nombre then return Vi.Poner(nombre, not Vi.Esta(nombre)) end
 	local lista = Vi.Lista()

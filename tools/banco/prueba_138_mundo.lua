@@ -696,3 +696,6 @@ if FOTOS then
   end)
 end
 print(("prueba_138_mundo: %d pasos"):format(pasos))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("138_mundo")

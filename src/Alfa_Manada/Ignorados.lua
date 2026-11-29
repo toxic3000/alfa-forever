@@ -19,7 +19,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local U, L, ID = M.U, M.L, M.ID
 
@@ -37,7 +36,7 @@ local CADA_PEDIR = 30
 local CADA_RESPUESTA = 60
 local TOPE = 100         -- nombres distintos que se juntan
 
-A.RegisterDefaults(ID, { ignoradosCompartir = false })
+N.Fabrica(ID, { ignoradosCompartir = false })
 local function comparto() return N.Get(ID, "ignoradosCompartir") == true end
 
 Ig.version = 0
@@ -152,7 +151,7 @@ M.Red.Oyentes[TIPO] = function(clave, remitente, _, f, canal)
 		U.Podar(respondidoA, CADA_RESPUESTA, ahora)
 		respondidoA[clave] = ahora
 		local destino = U.Destino(remitente)
-		A.After(1 + math.random() * 5, function()
+		N.Despues(1 + math.random() * 5, function()
 			for i = 1, #mios, POR_MENSAJE do
 				local trozo = {}
 				for j = i, math.min(#mios, i + POR_MENSAJE - 1) do trozo[#trozo + 1] = mios[j] end
@@ -238,4 +237,4 @@ end
 function Ig.Visible() return v ~= nil and v:IsShown() end
 function Ig.Ventana() return v end
 
-A.RegisterCommand("ignorados", function() Ig.Abrir() end, L["los nombres que ignora tu hermandad, para que tú decidas"])
+N.Comando("ignorados", function() Ig.Abrir() end, L["los nombres que ignora tu hermandad, para que tú decidas"])

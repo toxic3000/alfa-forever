@@ -200,7 +200,7 @@ local function construir(view)
 end
 
 M.alRecientes = function() if vista then N.RehacerPagina(vista) end end
-A.On("CODEX_LOADED", function() if vista then N.RehacerPagina(vista) end end)
+N.Escuchar("CODEX_LOADED", function() if vista then N.RehacerPagina(vista) end end)
 
 N.Modulo({
 	id = ID, nombre = L["Enciclopedia"], icono = "ic-enciclopedia", orden = 25, seccion = "aventura",
@@ -231,8 +231,8 @@ local function comando(resto)
 	if resto == "" then return V.Alternar() end
 	V.Abrir({ texto = resto })
 end
-A.RegisterCommand("enciclopedia", comando, L["abre la Enciclopedia (o busca: /alfa enciclopedia <texto>)"])
-A.RegisterCommand("wiki", comando, L["lo mismo que /alfa enciclopedia"])
-A.RegisterCommand("monturas", function() V.Abrir({ tipo = "montura" }) end, L["abre las monturas de la Enciclopedia"])
-A.RegisterCommand("mascotas", function() V.Abrir({ tipo = "mascota" }) end, L["abre las mascotas de la Enciclopedia"])
-A.RegisterCommand("legado", function() V.Abrir({ kind = "guia", id = "legado" }) end, L["abre la guía de los puntos del legado"])
+N.Comando("enciclopedia", comando, L["abre la Enciclopedia (o busca: /alfa enciclopedia <texto>)"])
+N.Comando("wiki", comando, L["lo mismo que /alfa enciclopedia"])
+N.Comando("monturas", function() V.Abrir({ tipo = "montura" }) end, L["abre las monturas de la Enciclopedia"])
+N.Comando("mascotas", function() V.Abrir({ tipo = "mascota" }) end, L["abre las mascotas de la Enciclopedia"])
+N.Comando("legado", function() V.Abrir({ kind = "guia", id = "legado" }) end, L["abre la guía de los puntos del legado"])

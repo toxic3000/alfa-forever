@@ -24,11 +24,11 @@
 --   MapaGrupo.Pendiente() -> bool    MapaGrupo.Olvidar()   (los lugares guardados)
 
 local ADDON, M = ...
-local A, L, K = M.A, M.L, M.K
+local A, L, K, N = M.A, M.L, M.K, M.N
 local Mg = {}
 M.MapaGrupo = Mg
 
-A.RegisterDefaults(M.ID, { mapaGrupo = true })
+N.Fabrica(M.ID, { mapaGrupo = true })
 
 local CAPA = "rutas.grupo"
 local type, ipairs, pairs, tonumber, pcall = type, ipairs, pairs, tonumber, pcall
@@ -38,7 +38,7 @@ local MAX_PINES = 25
 
 local function CP() return M.Motor("Compat") end
 local function CX() return M.Motor("Codex") end
-local function encendido() return A.Get(M.ID .. ".mapaGrupo") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".mapaGrupo") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
@@ -239,7 +239,7 @@ end
 local function luego()
 	if programado then return end
 	programado = true
-	A.After(2, function()
+	N.Despues(2, function()
 		programado = false
 		if not (encendido() and enGrupo()) then
 			-- Sin grupo (o apagado): solo se limpia la capa, que no cuesta nada.
@@ -255,14 +255,14 @@ local function luego()
 end
 Mg.Luego = luego
 
-A.RegisterEvent("GROUP_ROSTER_UPDATE", luego)
-A.RegisterEvent("QUEST_ACCEPTED", luego)
-A.RegisterEvent("QUEST_REMOVED", luego)
-A.RegisterEvent("UNIT_QUEST_LOG_CHANGED", function(_, u) if type(u) == "string" and u:match("^party") then luego() end end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() Mg.Olvidar() luego() end)
-A.On("CODEX_LOADED", function() Mg.Olvidar() luego() end)
+N.Evento("GROUP_ROSTER_UPDATE", luego)
+N.Evento("QUEST_ACCEPTED", luego)
+N.Evento("QUEST_REMOVED", luego)
+N.Evento("UNIT_QUEST_LOG_CHANGED", function(_, u) if type(u) == "string" and u:match("^party") then luego() end end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() Mg.Olvidar() luego() end)
+N.Escuchar("CODEX_LOADED", function() Mg.Olvidar() luego() end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	-- El mapa del juego avisa al abrirse: lo pendiente se pinta ya.
 	local w = rawget(_G, "WorldMapFrame")
 	if w and w.HookScript then
@@ -272,7 +272,7 @@ A.OnLogin(function()
 	if type(Mu) == "table" and type(Mu.RegistrarCapa) == "function" then
 		pcall(Mu.RegistrarCapa, { id = CAPA, grupo = L["Viajes"], nombre = L["Misiones de tu grupo"],
 			ayuda = L["Dónde está lo que pide cada misión de tu grupo y quién la lleva."], color = "acento", activa = encendido(),
-			alCambiar = function(on) A.Set(M.ID .. ".mapaGrupo", on and true or false) Mg.Pintar() end })
+			alCambiar = function(on) N.PonerAjuste(M.ID .. ".mapaGrupo", on and true or false) Mg.Pintar() end })
 	end
 	luego()
 end)

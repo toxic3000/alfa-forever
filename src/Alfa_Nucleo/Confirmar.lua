@@ -24,7 +24,6 @@
 -- Nada de esto corre solo: es una lista; probar es siempre un clic del jugador.
 
 local _, N = ...
-local A = N.A
 
 local type, ipairs, tostring = type, ipairs, tostring
 
@@ -53,7 +52,7 @@ function N.Confirmar(modulo, lista, version)
 			punto.titulo, punto.texto = p.titulo, type(p.texto) == "string" and p.texto or ""
 			punto.abrir = type(p.abrir) == "function" and p.abrir or nil
 			n = n + 1
-			if A and A.Fire then A.Fire("ALFA_CONFIRMAR", id) end
+			if N.Emitir then N.Emitir("ALFA_CONFIRMAR", id) end
 		end
 	end
 	if n > 0 and not MODULOS[modulo] then

@@ -22,7 +22,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -187,8 +186,8 @@ function Aj.AlObjetivo()
 	pcall(Aj.Marcas, actual.key, jefe)
 end
 
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function() pcall(Aj.AlObjetivo) end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() Aj.Olvidar() end)
+N.Evento("PLAYER_TARGET_CHANGED", function() pcall(Aj.AlObjetivo) end)
+N.Evento("PLAYER_ENTERING_WORLD", function() Aj.Olvidar() end)
 
 -- 1.4.5 (6): para otros módulos (Lya, mejora 75 de la 1.4.3) y el mapa.
 -- key: la mazmorra (de fábrica, en la que estás); papel: "tanque" | "cura" | "dano" (de fábrica, el tuyo).

@@ -1,0 +1,14 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- Alfa 1.4.7: la base propia de Alfa (AlfaBase). Carga antes que el motor
+	     (Core\Core.xml); el puente (Puente.lua) la conecta con él. -->
+	<Script file="Base.lua"/>
+	<Script file="Eventos.lua"/>
+	<Script file="Mensajes.lua"/>
+	<Script file="Ajustes.lua"/>
+	<Script file="Ciclo.lua"/>
+	<Script file="Comandos.lua"/>
+	<Script file="Tiempos.lua"/>
+	<Script file="Paginas.lua"/>
+	<Script file="Ganchos.lua"/>
+	<Script file="Varios.lua"/>
+</Ui>

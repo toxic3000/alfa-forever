@@ -257,10 +257,10 @@ local function leerMejoras()
 	return mejoras
 end
 
-A.RegisterEvent("BAG_UPDATE_DELAYED", K.Sucio)
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", K.Sucio)
-A.RegisterEvent("PLAYER_LEVEL_UP", K.Sucio)
-A.On("GEAR_UPDATED", K.Sucio)
+N.Evento("BAG_UPDATE_DELAYED", K.Sucio)
+N.Evento("PLAYER_EQUIPMENT_CHANGED", K.Sucio)
+N.Evento("PLAYER_LEVEL_UP", K.Sucio)
+N.Escuchar("GEAR_UPDATED", K.Sucio)
 
 ---------------------------------------------------------------------------
 -- Las mini tarjetas

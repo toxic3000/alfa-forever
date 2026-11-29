@@ -26,7 +26,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -676,8 +675,11 @@ local function armar()
 		estado.ver = mapa
 		pintar()
 	end })
-	ui.centrar = K.Boton(v.Cuerpo, L["Centrar"], function() ui.plano:Centrar() end,
-		{ tipo = "secundario", tam = "chico", icono = "ic-flecha", ayuda = L["En ti, si el juego da tu posición; si no, el plano entero."] })
+	-- 1.4.7 (U51): «Centrar en mí» igual que en el mapa del mundo (Alfa_Mundo/Ventana.lua):
+	-- el mismo ícono (la mira), el mismo nombre y el mismo globo.
+	ui.centrar = K.Boton(v.Cuerpo, L["Centrar en mí"], function() ui.plano:Centrar() end,
+		{ tipo = "secundario", tam = "chico", icono = "ic-raros" })
+	K.ConInfo(ui.centrar, L["Centrar en mí"])
 	ui.mas = K.Boton(v.Cuerpo, "+", function() ui.plano:Zoom(ui.plano.zoom * 1.25) end, { tipo = "secundario", tam = "chico", ayuda = L["Acercar (también con la rueda del ratón)"] })
 	ui.menos = K.Boton(v.Cuerpo, "-", function() ui.plano:Zoom(ui.plano.zoom * 0.8) end, { tipo = "secundario", tam = "chico", ayuda = L["Alejar"] })
 	ui.plano = crearPlano(v.Cuerpo)
@@ -707,11 +709,11 @@ local function cambio()
 	N.Una("mazmorras.mapaDentroCambio", 0.5, function() estado.ver = nil pintar() end)
 end
 for _, ev in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "ENCOUNTER_END", "BOSS_KILL" }) do
-	pcall(A.RegisterEvent, ev, cambio)
+	pcall(N.Evento, ev, cambio)
 end
 -- En combate el plano no toma clics (ni la rueda ni arrastrar).
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() for c in pairs(planos) do ratonPlano(c, false) end end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() for c in pairs(planos) do ratonPlano(c, true) end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() for c in pairs(planos) do ratonPlano(c, false) end end)
+N.Evento("PLAYER_REGEN_ENABLED", function() for c in pairs(planos) do ratonPlano(c, true) end end)
 Md.Planos = planos -- (para el banco)
 
 ---------------------------------------------------------------------------
@@ -739,7 +741,7 @@ function Md.RevisarBotonMapa()
 	b:SetShown(on and true or false)
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local W = rawget(_G, "WorldMapFrame")
 	if W and W.HookScript then W:HookScript("OnShow", function() Md.RevisarBotonMapa() end) end
 end)
@@ -752,7 +754,7 @@ AlfaMazmorras.AvanceDentro = function(key) return Md.TextoAvance(key or D.Mazmor
 AlfaMazmorras.CrearPlano = function(padre) return crearPlano(padre) end
 
 -- 1.4.0 (44): al empezar un encuentro, su lugar en el plano (si el juego da tu posición).
-A.RegisterEvent("ENCOUNTER_START", function(_, _, nombre)
+N.Evento("ENCOUNTER_START", function(_, _, nombre)
 	if N.Secreto and N.Secreto(nombre) then return end
 	if not enInstancia() then return end
 	local mapa = cmap("GetBestMapForUnit", "player")

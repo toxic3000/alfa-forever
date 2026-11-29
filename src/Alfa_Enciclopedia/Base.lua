@@ -130,7 +130,7 @@ end
 
 function M.Corriendo(nombre) return M.tareas[nombre] ~= nil end
 
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	if pausado then
 		pausado = false
 		programar()
@@ -254,13 +254,13 @@ end
 
 local CALIDAD = { [0] = L["Pobre"], [1] = L["Común"], [2] = L["Poco común"], [3] = L["Raro"], [4] = L["Épico"], [5] = L["Legendario"], [6] = L["Artefacto"] }
 function M.NombreCalidad(q)
-	local s = A.QualityName and A.QualityName(q)
+	local s = N.NombreCalidad and N.NombreCalidad(q)
 	if type(s) == "string" and s ~= "" then return s end
 	return CALIDAD[q]
 end
 
 function M.NombreReputacion(n)
-	local s = A.StandingName and A.StandingName(n)
+	local s = N.NombreReputacion and N.NombreReputacion(n)
 	if type(s) == "string" and s ~= "" then return s end
 	return n and format(L["Nivel %d"], n) or nil
 end

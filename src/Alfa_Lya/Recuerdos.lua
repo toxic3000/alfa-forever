@@ -17,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -150,7 +149,7 @@ function Re.Especial()
 	return nil
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	-- La primera vez con la 1.4.0: los días de caza que ya tenías no se festejan.
 	local r = memoria()
 	if not r.empezado then
@@ -159,5 +158,5 @@ A.OnLogin(function()
 		local dias = Te and tonumber(Te.Libro().dias) or 0
 		for _, a in ipairs(DIAS_CAZA) do if dias >= a[1] then r.especiales["d" .. a[1]] = true end end
 	end
-	A.After(75, function() pcall(Re.Especial) end)
+	N.Despues(75, function() pcall(Re.Especial) end)
 end)

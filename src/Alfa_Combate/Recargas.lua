@@ -222,7 +222,7 @@ local pendiente = false
 function Rg.Pedir()
 	if pendiente or next(activas) == nil then return end
 	pendiente = true
-	A.After(0.1, function() pendiente = false Rg.Pintar() end)
+	N.Despues(0.1, function() pendiente = false Rg.Pintar() end)
 end
 
 ---------------------------------------------------------------------------
@@ -251,7 +251,7 @@ function Rg.Lanzaste(id)
 	local nombre = M.NombreHechizo(id)
 	if not nombre then return end
 	ultimo[nombre] = GetTime()
-	A.After(0.2, function() K.Llamar(Rg.Revisar, id) end)
+	N.Despues(0.2, function() K.Llamar(Rg.Revisar, id) end)
 end
 
 local ev = CreateFrame("Frame")
@@ -263,7 +263,7 @@ ev:SetScript("OnEvent", function(_, _, unidad, _, id)
 	K.Llamar(Rg.Lanzaste, id)
 end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.recargas", icono = "ic-reloj",
 		pregunta = L["¿Cómo sé cuándo vuelven mis habilidades grandes?"],
 		respuesta = L["Cuando usas una habilidad que tarda 30 segundos o más en volver, Alfa la pone en una barra discreta con lo que le falta. En Combate eliges cuáles no quieres ver."] })

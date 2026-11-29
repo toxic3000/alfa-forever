@@ -121,8 +121,7 @@ local function esLugar(ruta)
 		or r:find("^perfiles") or r:find("ignored", 1, true) or r:find("nota", 1, true)
 end
 function N.AjustesCambiados(max)
-	local A = N.A
-	local db = A and A.DB and A.DB()
+	local db = N.BaseAjustes and N.BaseAjustes()
 	local s = type(db) == "table" and db.settings or nil
 	if type(s) ~= "table" then return {}, 0 end
 	local plano = {}

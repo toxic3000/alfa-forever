@@ -274,7 +274,7 @@ local function actualizarPie()
 			K.Escribir(F.Zona, Geo.Nombre(zona) or "")
 			local lo, hi = Geo.Niveles(zona)
 			local texto, col = Geo.TextoNiveles(lo, hi)
-			if texto and A.Get("maps.zoneLevels") then
+			if texto and N.Ajuste("maps.zoneLevels") then
 				K.Escribir(F.Niveles, format((lo and lo == hi) and L["Nivel %s"] or L["Niveles %s"], texto)) -- 1.4.0: «Nivel 60»
 				local T = A.Theme
 				local r, g, b = 1, 1, 1
@@ -291,7 +291,7 @@ local function actualizarPie()
 	end
 	-- Coordenadas
 	local partes = {}
-	if A.Get("maps.coords") ~= false then
+	if N.Ajuste("maps.coords") ~= false then
 		local _, _, mapa, px, py = Geo.Jugador()
 		if mapa then partes[#partes + 1] = L["Tú"] .. "  " .. textoCoords(px, py) end
 		if cx and cx >= 0 and cx <= 100 and cy >= 0 and cy <= 100 then partes[#partes + 1] = L["Cursor"] .. "  " .. textoCoords(cx, cy) end
@@ -528,7 +528,7 @@ local function terminarArrastre(a)
 	local Wm, Hm = Lz.Tamano()
 	local k = escala(z)
 	local rapidez = sqrt((a.vu * k * Wm) ^ 2 + (a.vv * k * Hm) ^ 2)
-	if rapidez > INERCIA_MIN and not (A.Get("ui.reduceMotion")) then inercia = { vu = a.vu, vv = a.vv } end
+	if rapidez > INERCIA_MIN and not (N.Ajuste("ui.reduceMotion")) then inercia = { vu = a.vu, vv = a.vv } end
 	reanclarZoom()
 	finArrastre = GetTime and GetTime() or 0
 end
@@ -652,14 +652,14 @@ end
 -- El tamaño se guarda en mundo.ventana ({ ancho, alto }); el lugar lo
 -- guarda la ventana del Kit. (El formato viejo era { punto, x, y, ancho, alto }.)
 local function tamanoGuardado()
-	local g = A.Get("mundo.ventana")
+	local g = N.Ajuste("mundo.ventana")
 	if type(g) ~= "table" then return nil end
 	if type(g[1]) == "string" then return tonumber(g[4]), tonumber(g[5]) end
 	return tonumber(g.ancho), tonumber(g.alto)
 end
 
 local function guardarTamano()
-	A.Set("mundo.ventana", { ancho = floor(F:GetWidth() + 0.5), alto = floor(F:GetHeight() + 0.5) })
+	N.PonerAjuste("mundo.ventana", { ancho = floor(F:GetWidth() + 0.5), alto = floor(F:GetHeight() + 0.5) })
 	-- Cambiar el tamaño mueve el ancla de la ventana: su lugar se guarda como
 	-- lo guarda la ventana del Kit al arrastrarla (AlfaNucleoDB.kit.ventanas).
 	local p, _, rp, x, y = F:GetPoint(1)
@@ -691,12 +691,12 @@ local function menuAjustes(boton)
 	for _, o in ipairs(M.OpcionesEstilo()) do opciones[#opciones + 1] = o end
 	opciones[#opciones + 1] = { separador = true }
 	opciones[#opciones + 1] = { valor = "opciones", texto = L["Más opciones en la página Mundo"], icono = "ic-ajustes" }
-	local actual = A.Get("mundo.estiloMapa") == "clasico" and "clasico" or "terreno"
+	local actual = N.Ajuste("mundo.estiloMapa") == "clasico" and "clasico" or "terreno"
 	K.Menu(boton, opciones, actual, function(v)
 		if v == "opciones" then
 			N.Abrir("mundo")
 		elseif v == "terreno" or v == "clasico" then
-			A.Set("mundo.estiloMapa", v)
+			N.PonerAjuste("mundo.estiloMapa", v)
 		end
 	end, 280)
 	-- Junto al borde derecho de la ventana: el menú se abre hacia la izquierda.
@@ -779,11 +779,11 @@ local function construir()
 	vista:EnableMouseWheel(true)
 	vista.Fondo = K.Plano(vista, "hundido", "BACKGROUND", -8)
 	vista.Fondo:SetAllPoints(vista)
-	vista:SetScript("OnMouseWheel", A.Safe(rueda))
-	vista:SetScript("OnMouseDown", A.Safe(alPresionar))
-	vista:SetScript("OnMouseUp", A.Safe(alSoltar))
+	vista:SetScript("OnMouseWheel", N.Protegido(rueda))
+	vista:SetScript("OnMouseDown", N.Protegido(alPresionar))
+	vista:SetScript("OnMouseUp", N.Protegido(alSoltar))
 	vista:SetScript("OnSizeChanged", function() sucio = true end)
-	vista:SetScript("OnUpdate", A.Safe(alActualizar))
+	vista:SetScript("OnUpdate", N.Protegido(alActualizar))
 	F.Vista = vista
 	local lienzo = Lz.Crear(vista)
 	Mc.Crear(vista)
@@ -812,7 +812,7 @@ local function construir()
 	F.Menos:SetPoint("TOP", F.Mas, "BOTTOM", 0, -ESP.xs)
 	F.Centrar = K.BotonIcono(zoom, "ic-raros", function()
 		if not centrarEnMi(true) then V.Decir(L["Aquí el juego no da tu posición (por ejemplo, dentro de una mazmorra)."], "info") end
-	end, { tam = 32, icono = 16, tipo = "secundario", ayuda = L["Centrar en mí"] })
+	end, { tam = 32, icono = 16, tipo = "secundario", ayuda = L["Centrar en mí"] }) -- 1.4.7 (U51): igual en el mapa de la mazmorra
 	F.Centrar:SetPoint("TOP", F.Menos, "BOTTOM", 0, -ESP.xs)
 
 	-- Pie: zona bajo el cursor, ayuda y coordenadas.

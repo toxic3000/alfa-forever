@@ -86,11 +86,11 @@ end
 -- Para el banco: lo que ya «se vio».
 function Av.Visto(tipo, v) vistos[tipo] = v end
 
-A.RegisterEvent("SKILL_LINES_CHANGED", function()
+N.Evento("SKILL_LINES_CHANGED", function()
 	-- Después de que Recoleccion.lua relee las habilidades (0,3 s).
 	N.Una("recoleccion.nuevo", 0.6, function() N.FueraDeCombate("recoleccion.nuevo", Av.AlSubir) end)
 end)
-A.OnLogin(function() N.Una("recoleccion.nuevo", 4, Av.AlSubir) end)
+N.AlConectar(function() N.Una("recoleccion.nuevo", 4, Av.AlSubir) end)
 
 ---------------------------------------------------------------------------
 -- 97. La herramienta que falta
@@ -154,7 +154,7 @@ function Av.AlError(texto)
 	return nil
 end
 
-A.RegisterEvent("UI_ERROR_MESSAGE", function(_, _, texto)
+N.Evento("UI_ERROR_MESSAGE", function(_, _, texto)
 	if enCombate() then return end
 	pcall(Av.AlError, texto)
 end)

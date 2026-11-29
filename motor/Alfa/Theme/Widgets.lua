@@ -21,6 +21,7 @@
 -- watermark, and a footer bar.
 
 local ADDON, ns = ...
+local B = AlfaBase
 local W = {}
 ns.Widgets = W
 
@@ -366,9 +367,9 @@ local function arrived(kind, id)
 	setGameTip(g.owner, kind, g.id, g.extra, g.place)
 end
 
-if ns.RegisterEvent then
-	ns.RegisterEvent("GET_ITEM_INFO_RECEIVED", function(_, itemID) arrived("item", itemID) end)
-	ns.RegisterEvent("SPELL_DATA_LOAD_RESULT", function(_, spellID) arrived("spell", spellID) end)
+if B.Evento then
+	B.Evento("GET_ITEM_INFO_RECEIVED", function(_, itemID) arrived("item", itemID) end)
+	B.Evento("SPELL_DATA_LOAD_RESULT", function(_, spellID) arrived("spell", spellID) end)
 end
 
 function W.PrefetchItem(itemID) if ns.Compat.RequestItem then ns.Compat.RequestItem(itemID) end end
@@ -386,7 +387,7 @@ function W.ItemClick(itemID)
 		HandleModifiedItemClick(link)
 	else
 		if C.RequestItem then C.RequestItem(itemID) end
-		if ns.Hooks and ns.Hooks.OnItemClick then ns.Hooks.OnItemClick("item:" .. itemID) end
+		B.AlClicObjeto("item:" .. itemID)
 	end
 	return true
 end
@@ -645,7 +646,7 @@ function W.Confirm(b, text, fn)
 		end
 		self.psArmed = now
 		if self.psSetText then self.psSetText(self, L["Click again to confirm"]) end
-		ns.After(3, function()
+		B.Despues(3, function()
 			if self.psArmed and GetTime() - self.psArmed >= 2.9 then
 				self.psArmed = nil
 				if self.psSetText then self.psSetText(self, self.psConfirmText) end
@@ -819,7 +820,7 @@ function W.Enabled(control)
 		if ok and off then return false end
 	end
 	if not control.psDepends then return true end
-	return ns.Get(control.psDepends) and true or false
+	return B.Ajuste(control.psDepends) and true or false
 end
 
 local function refreshList(list)
@@ -831,7 +832,7 @@ function W.RefreshAll()
 	for _, list in pairs(bound) do refreshList(list) end
 end
 
-ns.On("SETTING_CHANGED", function(path)
+B.Escuchar("SETTING_CHANGED", function(path)
 	path = path or ""
 	if path == "" or not path:find(".", 1, true) then
 		-- A section (or everything) was reset.
@@ -981,10 +982,10 @@ end
 
 -- Whether a setting holds something other than its default.
 function W.Modified(path)
-	if not (path and ns.GetDefault) then return false end
-	local d = ns.GetDefault(path)
+	if not (path and B.AjusteDeFabrica) then return false end
+	local d = B.AjusteDeFabrica(path)
 	if d == nil then return false end
-	return not sameValue(ns.Get(path), d)
+	return not sameValue(B.Ajuste(path), d)
 end
 
 local function markRow(row)
@@ -1091,7 +1092,7 @@ end
 
 local function toggleValue(self)
 	if self.psGet then return self.psGet() and true or false end
-	return ns.Get(self.psPath) and true or false
+	return B.Ajuste(self.psPath) and true or false
 end
 
 local CHECK_UP, CHECK_ON = "Interface\\Buttons\\UI-CheckBox-Up", "Interface\\Buttons\\UI-CheckBox-Check"
@@ -1190,9 +1191,9 @@ function W.Toggle(parent, label, path, desc, depends, opts)
 			if button == "RightButton" then self.psSet(nil) else self.psSet(not toggleValue(self)) end
 			self:Refresh()
 		elseif button == "RightButton" then
-			ns.Set(self.psPath, nil)
+			B.PonerAjuste(self.psPath, nil)
 		else
-			ns.Set(self.psPath, not ns.Get(self.psPath))
+			B.PonerAjuste(self.psPath, not B.Ajuste(self.psPath))
 		end
 	end)
 	row:SetScript("OnEnter", rowEnter)
@@ -1254,7 +1255,7 @@ end
 
 local function sliderValue(self)
 	if self.psGet then return self.psGet() end
-	return ns.Get(self.psPath)
+	return B.Ajuste(self.psPath)
 end
 
 local function sliderWrite(self, value)
@@ -1262,7 +1263,7 @@ local function sliderWrite(self, value)
 		self.psSet(value)
 		self:Refresh()
 	else
-		ns.Set(self.psPath, value)
+		B.PonerAjuste(self.psPath, value)
 	end
 end
 
@@ -1600,7 +1601,7 @@ end
 -- The menu is on UIParent, not Polestar's layer (Core/Init.lua): the minimap
 -- button's menu works while Polestar is hidden. One open as Polestar hides
 -- (a window's dropdown, a key pressed) closes.
-ns.On("ALFA_HIDDEN", function(hidden)
+B.Escuchar("ALFA_HIDDEN", function(hidden)
 	if hidden then W.HideMenu() end
 end)
 
@@ -1622,7 +1623,7 @@ end
 
 local function valueOf(row)
 	if row.psGet then return row.psGet() end
-	return ns.Get(row.psPath)
+	return B.Ajuste(row.psPath)
 end
 
 local function choiceText(choices, v)
@@ -1664,7 +1665,7 @@ local function openChoices(self)
 	for i = 1, #list do
 		local c = list[i]
 		items[i] = { text = c.text, checked = c.value == cur, onClick = function()
-			if row.psSet then row.psSet(c.value) else ns.Set(row.psPath, c.value) end
+			if row.psSet then row.psSet(c.value) else B.PonerAjuste(row.psPath, c.value) end
 		end }
 	end
 	W.ShowMenu(self, items, { minWidth = self:GetWidth() })
@@ -1725,7 +1726,7 @@ function W.Dropdown(parent, label, path, choices, desc, depends, opts)
 	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	row:SetScript("OnClick", function(_, button)
 		if button == "RightButton" then
-			if W.Enabled(row) then W.HideMenu(); ns.Set(path, nil) end
+			if W.Enabled(row) then W.HideMenu(); B.PonerAjuste(path, nil) end
 			return
 		end
 		openChoices(b)
@@ -1748,13 +1749,13 @@ end
 ---------------------------------------------------------------------------
 
 local function swatchColor(self)
-	local c = ns.Get(self.psPath)
+	local c = B.Ajuste(self.psPath)
 	if type(c) == "table" and type(c[1]) == "number" then return c[1], c[2], c[3], true end
 	if self.psShown then
 		local r, g, b = self.psShown()
 		return r, g, b, false
 	end
-	c = ns.GetDefault(self.psPath)
+	c = B.AjusteDeFabrica(self.psPath)
 	if type(c) == "table" then return c[1], c[2], c[3], false end
 	return 1, 1, 1, false
 end
@@ -1770,19 +1771,19 @@ local function openPicker(self)
 	if not ColorPickerFrame or not ColorPickerFrame.SetupColorPickerAndShow then return end
 	local path = self.psPath
 	local r, g, b = swatchColor(self)
-	local previous = ns.Get(path)
+	local previous = B.Ajuste(path)
 	local linked = {}
-	for i, p in ipairs(self.psLinked or {}) do linked[i] = ns.Get(p) end
+	for i, p in ipairs(self.psLinked or {}) do linked[i] = B.Ajuste(p) end
 	ColorPickerFrame:SetupColorPickerAndShow({
 		r = r, g = g, b = b,
 		hasOpacity = false,
 		swatchFunc = function()
 			local nr, ng, nb = ColorPickerFrame:GetColorRGB()
-			ns.Set(path, { nr, ng, nb })
+			B.PonerAjuste(path, { nr, ng, nb })
 		end,
 		cancelFunc = function()
-			ns.Set(path, previous)
-			for i, p in ipairs(self.psLinked or {}) do ns.Set(p, linked[i]) end
+			B.PonerAjuste(path, previous)
+			for i, p in ipairs(self.psLinked or {}) do B.PonerAjuste(p, linked[i]) end
 		end,
 	})
 end
@@ -1806,7 +1807,7 @@ function W.Swatch(parent, label, path, desc, opts)
 	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	row:SetScript("OnClick", function(self, button)
 		if not W.Enabled(self) then return end
-		if button == "RightButton" then ns.Set(self.psPath, nil) else openPicker(self) end
+		if button == "RightButton" then B.PonerAjuste(self.psPath, nil) else openPicker(self) end
 	end)
 	row:SetScript("OnEnter", rowEnter)
 	row:SetScript("OnLeave", hideTip)
@@ -2064,7 +2065,7 @@ end
 function W.SelectCopy(e)
 	e:SetFocus()
 	e:HighlightText()
-	ns.After(0, function()
+	B.Despues(0, function()
 		if not e:IsVisible() then return end
 		local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
 		if focus and focus ~= e then return end
@@ -2139,7 +2140,7 @@ function W.Scroll(parent)
 		local _, y = GetCursorPosition()
 		self.psStartY = y / self:GetEffectiveScale()
 		self.psStartScroll = sf:GetVerticalScroll()
-		self:SetScript("OnUpdate", ns.Safe(scrollDrag))
+		self:SetScript("OnUpdate", B.Protegido(scrollDrag))
 	end)
 	bar:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
 	-- Escape can hide the window mid-drag, before any mouse-up arrives.
@@ -2378,11 +2379,11 @@ local function buildModal()
 	-- Alfa 1.4.1: en combate el velo de pantalla completa no se queda con el
 	-- ratón (el primer clic de la pelea y el giro de la cámara): el diálogo se
 	-- aparta sin cancelarse y vuelve al salir del combate.
-	if ns.RegisterEvent then
-		ns.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+	if B.Evento then
+		B.Evento("PLAYER_REGEN_DISABLED", function()
 			if s:IsShown() then s.psApartado = true s:Hide() end
 		end)
-		ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+		B.Evento("PLAYER_REGEN_ENABLED", function()
 			if s.psApartado then s.psApartado = nil if s.psSpec then s:Show() end end
 		end)
 	end
@@ -2471,7 +2472,7 @@ end
 -- The sidebar status line: the version (memory is a developer's number; it
 -- lives on About).
 local function statusText()
-	return L["Version"] .. " " .. tostring(ns.version or "dev")
+	return L["Version"] .. " " .. tostring(B.version or "dev")
 end
 
 -- The release stage (ns.stage, "Beta") as a warning chip beside the version,
@@ -2501,7 +2502,7 @@ function W.ShellStatus(f)
 	if chip > 0 then room = room - chip - 8 end
 	status:SetWidth(0)
 	local text = statusText()
-	if textWidth(status, text) > room then text = tostring(ns.version or "dev") end
+	if textWidth(status, text) > room then text = tostring(B.version or "dev") end
 	if textWidth(status, text) > room then status:SetWidth(math.max(room, 1)) end
 end
 
@@ -2790,9 +2791,9 @@ function W.ShellTabs(f, tabs, active, onSelect)
 	-- Alfa 1.4.5 (20): un cuadro después, ya dibujadas, se miden otra vez; si
 	-- alguna quedó angosta para su texto (ruso, alemán), se rehace la fila.
 	f.psTabsArgs = { tabs, active, onSelect }
-	if n > 0 and not f.psTabsRemidiendo and not f.psTabsPendiente and ns.After then
+	if n > 0 and not f.psTabsRemidiendo and not f.psTabsPendiente and B.Despues then
 		f.psTabsPendiente = true
-		ns.After(0, function()
+		B.Despues(0, function()
 			f.psTabsPendiente = nil
 			local args = f.psTabsArgs
 			if not (args and f:IsShown()) then return end
@@ -2928,7 +2929,7 @@ function W.HeaderScale(f, path)
 		t.Value:SetText(scaleText(v))
 	end
 	function t.Refresh()
-		local v = ns.Get(path)
+		local v = B.Ajuste(path)
 		if type(v) ~= "number" then v = 1 end
 		t.psRefreshing = true
 		s:SetValue(min(SCALE_HI, max(SCALE_LO, v)))
@@ -2975,20 +2976,20 @@ function W.HeaderScale(f, path)
 		local v = t.psPending
 		t.psPending = nil
 		if button == "RightButton" then
-			ns.Set(path, nil)
-		elseif v ~= nil and ns.Get(path) ~= v then
-			ns.Set(path, v)
+			B.PonerAjuste(path, nil)
+		elseif v ~= nil and B.Ajuste(path) ~= v then
+			B.PonerAjuste(path, v)
 		end
 	end)
 	s:SetScript("OnMouseWheel", function(_, delta)
-		local v = roundTo((ns.Get(path) or 1) + delta * SCALE_STEP, SCALE_STEP)
-		ns.Set(path, min(SCALE_HI, max(SCALE_LO, v)))
+		local v = roundTo((B.Ajuste(path) or 1) + delta * SCALE_STEP, SCALE_STEP)
+		B.PonerAjuste(path, min(SCALE_HI, max(SCALE_LO, v)))
 	end)
 	s.psTip = L["Menu scale"]
 	s.psTipLines = { L["The guide menu and this window; applies when you let go. Right-click to reset."] }
 	s:SetScript("OnEnter", simpleTip)
 	s:SetScript("OnLeave", hideTip)
-	ns.On("SETTING_CHANGED", function(p)
+	B.Escuchar("SETTING_CHANGED", function(p)
 		if p == path or p == "" or p == "ui" or p == nil then t.Refresh() end
 	end)
 	t.Place()
@@ -3434,7 +3435,7 @@ function W.TopStatus(f)
 	local list = f.footerButtons.right
 	local anchor
 	for _, b in ipairs(list) do if b:IsShown() then anchor = b end end
-	f.Status:SetText(L["Version"] .. " " .. tostring(ns.version or "dev"))
+	f.Status:SetText(L["Version"] .. " " .. tostring(B.version or "dev"))
 	local chip = W.SetStageChip(f.Stage)
 	f.Stage:ClearAllPoints()
 	f.Status:ClearAllPoints()
@@ -3565,10 +3566,10 @@ local function refreshCharacters()
 		if f:IsShown() then W.ShellCharacter(f) end
 	end
 end
-if ns.RegisterEvent then
+if B.Evento then
 	for _, ev in ipairs({ "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD",
 		"PLAYER_SPECIALIZATION_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED" }) do
-		ns.RegisterEvent(ev, function() if ns.After then ns.After(0, refreshCharacters) else refreshCharacters() end end)
+		B.Evento(ev, function() if B.Despues then B.Despues(0, refreshCharacters) else refreshCharacters() end end)
 	end
 end
 Theme.OnChanged(refreshCharacters)
@@ -3806,17 +3807,17 @@ local function buildTop(name, opts)
 
 	if opts.scalePath then
 		local function applyScale()
-			f:SetScale(W.FitScale(f, ns.Get(opts.scalePath) or 1))
+			f:SetScale(W.FitScale(f, B.Ajuste(opts.scalePath) or 1))
 			if f:IsShown() then Theme.RetextLater(f) end
 		end
 		applyScale()
-		ns.On("SETTING_CHANGED", function(path)
+		B.Escuchar("SETTING_CHANGED", function(path)
 			if path == opts.scalePath or path == "" or path == "ui" then applyScale() end
 		end)
 		-- 1.4.0: a new resolution or UI scale refits the window.
-		if ns.RegisterEvent then
-			ns.RegisterEvent("DISPLAY_SIZE_CHANGED", applyScale)
-			ns.RegisterEvent("UI_SCALE_CHANGED", applyScale)
+		if B.Evento then
+			B.Evento("DISPLAY_SIZE_CHANGED", applyScale)
+			B.Evento("UI_SCALE_CHANGED", applyScale)
 		end
 	end
 	tops[f] = true
@@ -4041,17 +4042,17 @@ function W.Shell(name, opts)
 
 	if opts.scalePath then
 		local function applyScale()
-			f:SetScale(W.FitScale(f, ns.Get(opts.scalePath) or 1))
+			f:SetScale(W.FitScale(f, B.Ajuste(opts.scalePath) or 1))
 			if f:IsShown() then Theme.RetextLater(f) end
 		end
 		applyScale()
-		ns.On("SETTING_CHANGED", function(path)
+		B.Escuchar("SETTING_CHANGED", function(path)
 			if path == opts.scalePath or path == "" or path == "ui" then applyScale() end
 		end)
 		-- 1.4.0: a new resolution or UI scale refits the window.
-		if ns.RegisterEvent then
-			ns.RegisterEvent("DISPLAY_SIZE_CHANGED", applyScale)
-			ns.RegisterEvent("UI_SCALE_CHANGED", applyScale)
+		if B.Evento then
+			B.Evento("DISPLAY_SIZE_CHANGED", applyScale)
+			B.Evento("UI_SCALE_CHANGED", applyScale)
 		end
 	end
 	-- Every string the window shows is set again a frame later
@@ -4266,48 +4267,11 @@ end
 -- whenever it exists (now or later).
 ---------------------------------------------------------------------------
 
-local registry = {} -- { spec, ... } in registration order
-local registryListeners = {}
-W.OptionsRegistry = registry
-
--- binding: a key binding row (UI/GamepadGuide.lua): { kind = "binding", action = "POLESTAR_NEXT", label, help }.
-local CONTROL_KINDS = { toggle = true, slider = true, dropdown = true, color = true, button = true, binding = true }
-
--- spec = { page, key, icon, order, tab, section, controls = { { kind, key, label, help, search, ... } } }
--- page is the title as shown, key (optional) the page's stable key; a
--- control's `search` holds more words the settings search finds it by.
--- -> true | false, err
-function ns.RegisterOptions(spec)
-	if type(spec) ~= "table" then return false, "RegisterOptions: spec must be a table" end
-	if type(spec.page) ~= "string" or spec.page == "" then return false, "RegisterOptions: page must be a string" end
-	if spec.key ~= nil and (type(spec.key) ~= "string" or spec.key == "") then return false, "RegisterOptions: key must be a string" end
-	if type(spec.controls) ~= "table" then return false, "RegisterOptions: controls must be a list" end
-	for i, c in ipairs(spec.controls) do
-		if type(c) ~= "table" or not CONTROL_KINDS[c.kind] then
-			return false, ("RegisterOptions(%s): control %d has unknown kind %s"):format(spec.page, i, tostring(c and c.kind))
-		end
-		-- A toggle or slider may hold state that is no setting: get/set and no key.
-		local state = (c.kind == "toggle" or c.kind == "slider") and c.key == nil and type(c.get) == "function" and type(c.set) == "function"
-		if c.kind ~= "button" and c.kind ~= "binding" and not state and type(c.key) ~= "string" then
-			return false, ("RegisterOptions(%s): control %d needs a settings key"):format(spec.page, i)
-		end
-		if c.kind == "binding" and type(c.action) ~= "string" then
-			return false, ("RegisterOptions(%s): binding %d needs an action"):format(spec.page, i)
-		end
-		if c.kind == "button" and type(c.onClick) ~= "function" then
-			return false, ("RegisterOptions(%s): button %d needs onClick"):format(spec.page, i)
-		end
-	end
-	registry[#registry + 1] = spec
-	for i = 1, #registryListeners do
-		local ok, err = pcall(registryListeners[i], spec)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
-	end
-	return true
-end
+-- Alfa 1.4.7: el registro es el de la base (motor/Alfa/Base/Paginas.lua,
+-- N.Pagina): las mismas validaciones y el mismo orden. ns.RegisterOptions es
+-- AlfaBase.Pagina (Base/Puente.lua); aqui queda lo que la ventana lee.
+local Base = AlfaBase
+W.OptionsRegistry = Base.Paginas()
 
 -- fn(spec) for every registration so far and every later one.
-function W.OnOptionsRegistered(fn)
-	registryListeners[#registryListeners + 1] = fn
-	for i = 1, #registry do fn(registry[i]) end
-end
+W.OnOptionsRegistered = Base.AlRegistrarPagina

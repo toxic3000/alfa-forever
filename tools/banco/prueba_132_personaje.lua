@@ -125,6 +125,9 @@ if AlfaBienvenida and AlfaBienvenida.Pendiente then AlfaBienvenida.Pendiente = f
 local sonidos = 0
 local tocar = A.PlaySound
 A.PlaySound = function(...) sonidos = sonidos + 1 if tocar then return tocar(...) end end
+-- 1.4.7: los módulos suenan con N.Sonido (la base propia): se cuenta también ahí.
+local tocarN = N.Sonido
+N.Sonido = function(...) sonidos = sonidos + 1 if tocarN then return tocarN(...) end end
 local dicho = {}
 local imprimir = N.Imprimir
 N.Imprimir = function(t, ...) dicho[#dicho + 1] = tostring(t) return imprimir(t, ...) end

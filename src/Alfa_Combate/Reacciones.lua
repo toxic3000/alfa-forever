@@ -185,8 +185,8 @@ function Rc.Mostrar(r, prueba)
 	f.Cuerpo:SetAlpha(1)
 	f:Show()
 	if not M.Desbloqueado() then f.anim:Play() end
-	if M.Opt("avisosSonido") and SOUNDKIT and A.PlaySound then
-		pcall(A.PlaySound, SOUNDKIT.MAP_PING or 3175, "SFX")
+	if M.Opt("avisosSonido") and SOUNDKIT and N.Sonido then
+		pcall(N.Sonido, SOUNDKIT.MAP_PING or 3175, "SFX")
 	end
 end
 
@@ -237,7 +237,7 @@ end
 function Rc.Revisar()
 	if pendiente or #activas == 0 then return end
 	pendiente = true
-	A.After(0, revisar)
+	N.Despues(0, revisar)
 end
 
 function Rc.Brillo(id)

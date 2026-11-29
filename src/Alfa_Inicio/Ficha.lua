@@ -211,6 +211,56 @@ function Fi.Anotar()
 		jugado = d.jugado or antes.jugado, zona = d.zona, visto = time and time() or 0, recargas = d.recargas }
 end
 
+-- 1.4.7 (R27): «Tus personajes» se poda y se repara. Un personaje que no
+-- entra en 90 días se va (si vuelve a entrar, aparece otra vez); una entrada
+-- rota (sin nombre, con cifras que no son números) se arregla con lo que se
+-- pueda o se quita. El tuyo de ahora nunca se borra.
+Fi.DIAS_PODA = 90
+local function numeroO(v, otro) v = tonumber(v) return v or otro end
+function Fi.Podar(ahora)
+	ahora = tonumber(ahora) or (time and time()) or 0
+	local g, yo = guardados(), clave()
+	local tope = Fi.DIAS_PODA * 86400
+	local quitados, arreglados = 0, 0
+	local claves = {}
+	for k in pairs(g) do claves[#claves + 1] = k end
+	for _, k in ipairs(claves) do
+		local p = g[k]
+		if type(k) ~= "string" or type(p) ~= "table" then
+			g[k] = nil
+			quitados = quitados + 1
+		else
+			local antes = 0
+			if type(p.nombre) ~= "string" or p.nombre == "" then
+				local n = k:match("^([^%-]+)%-")
+				if n then p.nombre = n antes = antes + 1 end
+			end
+			if p.nivel ~= nil and tonumber(p.nivel) == nil then p.nivel = nil antes = antes + 1 end
+			if p.nivel ~= nil then p.nivel = tonumber(p.nivel) end
+			if type(p.oro) ~= "number" then p.oro = numeroO(p.oro, 0) antes = antes + 1 end
+			if p.oficios ~= nil and type(p.oficios) ~= "table" then p.oficios = {} antes = antes + 1 end
+			if p.recargas ~= nil and type(p.recargas) ~= "table" then p.recargas = nil antes = antes + 1 end
+			if p.descansada ~= nil and type(p.descansada) ~= "number" then p.descansada = numeroO(p.descansada, nil) antes = antes + 1 end
+			if type(p.visto) ~= "number" or p.visto <= 0 or p.visto > ahora + 86400 then
+				-- Sin fecha (o una del futuro): cuenta desde hoy, para no borrarlo de golpe.
+				p.visto = ahora
+				antes = antes + 1
+			end
+			if type(p.nombre) ~= "string" or p.nombre == "" then
+				g[k] = nil
+				quitados = quitados + 1
+			elseif k ~= yo and ahora - p.visto > tope then
+				g[k] = nil
+				quitados = quitados + 1
+			elseif antes > 0 then
+				arreglados = arreglados + 1
+			end
+		end
+	end
+	return quitados, arreglados
+end
+N.AlConectar(function() if N.Una then N.Una("inicio.ficha.podar", 5, function() pcall(Fi.Podar) end) else pcall(Fi.Podar) end end)
+
 function Fi.Personajes()
 	local out = {}
 	for k, p in pairs(guardados()) do
@@ -225,11 +275,11 @@ end
 
 local function anotarPronto() if N.Una then N.Una("inicio.ficha.anotar", 2, function() if not enCombate() then Fi.Anotar() end end) end end
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED", "PLAYER_MONEY", "TIME_PLAYED_MSG", "ZONE_CHANGED_NEW_AREA" }) do
-	A.RegisterEvent(ev, anotarPronto)
+	N.Evento(ev, anotarPronto)
 end
-A.RegisterEvent("PLAYER_LOGOUT", function() pcall(Fi.Anotar) end)
+N.Evento("PLAYER_LOGOUT", function() pcall(Fi.Anotar) end)
 -- 1.4.3 (UX-A13): el tiempo jugado llega después de abrir: la ficha se pone al día.
-A.On("INICIO_JUGADO", function() if Fi.Ventana and Fi.Ventana() and Fi.Ventana():IsShown() then pcall(Fi.Pintar) end end)
+N.Escuchar("INICIO_JUGADO", function() if Fi.Ventana and Fi.Ventana() and Fi.Ventana():IsShown() then pcall(Fi.Pintar) end end)
 
 ---------------------------------------------------------------------------
 -- La ventana
@@ -698,7 +748,7 @@ function Fi.Foto()
 	return true
 end
 
-A.RegisterCommand("ficha", function(resto)
+N.Comando("ficha", function(resto)
 	resto = type(resto) == "string" and resto:lower() or ""
 	if resto:match("^%s*$") then Fi.Abrir() return end
 	Fi.Abrir((resto:find("todo") or resto:find("pj") or resto:find("alt")) and "todos" or "yo")

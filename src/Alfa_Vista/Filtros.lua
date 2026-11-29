@@ -15,7 +15,7 @@
 -- barras, barrasAlto, tinte, tinteFuerza.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local ID = M.ID
 
 local F = {}
@@ -164,8 +164,8 @@ function F.Quitar()
 	N.Set(ID, "tinte", "ninguno")
 end
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" then return end
 	if path == "" or path == ID or path:sub(1, #ID + 1) == ID .. "." then F.Aplicar() end
 end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() F.Aplicar() end)
+N.Evento("PLAYER_ENTERING_WORLD", function() F.Aplicar() end)

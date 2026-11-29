@@ -148,7 +148,7 @@ M.AULLIDOS = {
 M.AULLIDO_INTRO = "largo" -- el de fábrica; bienvenida.aullidoIntro lo cambia
 
 local function sonar(id, canal)
-	local tocar = A.PlaySoundFile or PlaySoundFile
+	local tocar = N.Sonido or PlaySoundFile
 	if not tocar then return false end
 	local ok, va, mango = pcall(tocar, id, canal or "SFX")
 	if ok and va then return true, mango end
@@ -229,7 +229,7 @@ if A.UI and type(A.UI.ShowOptions) == "function" and hooksecurefunc then
 	hooksecurefunc(A.UI, "ShowOptions", function() K.Llamar(alAbrirAlfa) end)
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicio, recarga)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicio, recarga)
 	if inicio == true and not recarga then N.DatosPersonaje(ID).aulloSesion = nil end
 end)
 
@@ -352,7 +352,7 @@ function M.AlCerrar()
 	if M.porCombate then return end
 	local listo = esperaListo
 	esperaListo = nil
-	if listo then K.Llamar(listo) else A.Fire("WELCOME_CLOSED") end
+	if listo then K.Llamar(listo) else N.Emitir("WELCOME_CLOSED") end
 	if M.Pendiente() and not M.recargando then recordar() end
 end
 
@@ -382,7 +382,7 @@ N.Reemplazar("SHOW_WHATSNEW", function(p)
 	M.Abrir("pedido", M.Pendiente() and "asistente" or "portada")
 end, visible)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	if not M.Pendiente() then
 		M.RevisarNotas(ESPERA_NOTAS)
 		return
@@ -409,7 +409,7 @@ local function saludar()
 end
 M.Saludar = saludar
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicio, recarga)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicio, recarga)
 	if inicio == true and not recarga and N.Get(ID, "introSiempre") ~= false then
 		saludoPendiente = true
 	end
@@ -421,20 +421,20 @@ local function intentarTodo()
 	intentarNotas()
 	saludar()
 end
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() intentarTodo() end)
-A.RegisterEvent("CINEMATIC_STOP", function()
+N.Evento("PLAYER_REGEN_ENABLED", function() intentarTodo() end)
+N.Evento("CINEMATIC_STOP", function()
 	if C_Timer and C_Timer.After then C_Timer.After(1, intentarTodo) else intentarTodo() end
 end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if pendiente and C_Timer and C_Timer.After then C_Timer.After(ESPERA, intentar) end
 	if notasPendientes and C_Timer and C_Timer.After then C_Timer.After(ESPERA_NOTAS, intentarNotas) end
 end)
-A.On("ROUTE_CHOICE_HIDDEN", function() intentarTodo() end)
+N.Escuchar("ROUTE_CHOICE_HIDDEN", function() intentarTodo() end)
 
 ---------------------------------------------------------------------------
 -- Comando y contrato
 ---------------------------------------------------------------------------
-A.RegisterCommand("bienvenida", function(resto)
+N.Comando("bienvenida", function(resto)
 	local cual = type(resto) == "string" and resto:lower():match("^%s*aullido%s*(%S*)")
 	resto = type(resto) == "string" and resto:lower():match("^%s*(%S*)") or ""
 	-- /alfa bienvenida aullido [corto|largo|manada]: suena y queda como el de la intro

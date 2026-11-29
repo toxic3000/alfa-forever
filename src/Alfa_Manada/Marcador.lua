@@ -22,7 +22,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L, U = M.L, M.U
 
@@ -251,4 +250,4 @@ local function registrarPanel()
 		end })
 end
 Mc.RegistrarPanel = registrarPanel
-if A and A.OnLogin then A.OnLogin(function() pcall(registrarPanel) end) end
+if N.AlConectar then N.AlConectar(function() pcall(registrarPanel) end) end

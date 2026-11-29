@@ -11,11 +11,11 @@
 --     nombres y los íconos los da el juego (C_Item), y si aún no los tiene se
 --     piden y la lista se rehace al llegar (ITEM_DATA_LOAD_RESULT /
 --     GET_ITEM_INFO_RECEIVED).
---   * Qué PNJ es cada jefe, de lo más seguro a lo menos:
---       1. lo que Alfa aprendió al pelear (ENCOUNTER_START / ENCOUNTER_END: el
+--   * Qué PNJ es cada jefe, de lo más seguro a lo menos (1.4.7, C40: los datos primero):
+--       1. los datos de Alfa (AlfaDatos.JefeDeEncuentro: el encuentro -> su PNJ);
+--       2. lo que Alfa aprendió al pelear (ENCOUNTER_START / ENCOUNTER_END: el
 --          número del encuentro y el PNJ de "boss1".."boss5", sin leer nada
 --          secreto) -> AlfaNucleoDB (mazmorras.jefesNpc, para la cuenta);
---       2. los datos de Alfa (AlfaDatos.JefeDeEncuentro: el encuentro -> su PNJ);
 --       3. el PNJ de la lista de jefes de Alfa (D.Jefes, j.npc);
 --       4. el nombre, solo al final: el de un jefe que tuviste en el blanco
 --          dentro de la mazmorra (mazmorras.jefesNombre).
@@ -88,22 +88,23 @@ local function guidDe(u)
 	return g
 end
 
--- Al empezar o terminar un encuentro: el PNJ de "boss1".."boss5" (el que se
--- llama como el encuentro, si se puede leer; si no, el primero).
-function Pj.Aprender(encuentro, nombre)
-	encuentro = N.LeerNumero(encuentro)
-	if not encuentro then return nil end
-	if secreto(nombre) or type(nombre) ~= "string" then nombre = nil end
-	local primero, elegido
-	for i = 1, 5 do
-		local u = "boss" .. i
-		local npc = npcDeGuid(guidDe(u))
-		if npc then
-			primero = primero or npc
-			if nombre and nombreDe(u) == nombre then elegido = npc break end
-		end
+local datos -- (más abajo)
+
+-- 1.4.7 (C40): si los datos de Alfa conocen el PNJ del encuentro, solo se
+-- aprende cuando ese PNJ está de veras en boss1..5 (y se elige a él, no al
+-- primero: en varias peleas boss1 es un ayudante). Si no está, no se aprende
+-- nada: un ayudante nunca queda como el jefe. Los datos no se leen en una
+-- pelea: lo visto se apunta y se decide al terminar el combate.
+local function decidir(encuentro, npcs, elegido, nombre)
+	local AD = datos()
+	local deDatos = AD and AD.JefeDeEncuentro and tonumber(AD.JefeDeEncuentro(encuentro)) or nil
+	if deDatos then
+		local esta = false
+		for _, npc in ipairs(npcs) do if npc == deDatos then esta = true break end end
+		if not esta then return nil end
+		elegido = deDatos
 	end
-	local npc = elegido or primero
+	local npc = elegido or npcs[1]
 	if not npc then return nil end
 	local t = guardado("jefesNpc")
 	if t[encuentro] == nil and cuantos(t) >= TOPE_APRENDIDOS then return nil end
@@ -113,6 +114,56 @@ function Pj.Aprender(encuentro, nombre)
 		if n[bajo(nombre)] ~= nil or cuantos(n) < TOPE_APRENDIDOS then n[bajo(nombre)] = npc end
 	end
 	return npc
+end
+
+local pendientes = {} -- encuentro -> { npcs, elegido, nombre, alTerminar } (lo visto en una pelea)
+local function decidirPendientes()
+	local lista = {}
+	for enc in pairs(pendientes) do lista[#lista + 1] = enc end
+	for _, enc in ipairs(lista) do
+		local p = pendientes[enc]
+		pendientes[enc] = nil
+		local ok, npc = pcall(decidir, enc, p.npcs, p.elegido, p.nombre)
+		if ok and npc and type(p.alTerminar) == "function" then pcall(p.alTerminar, npc) end
+	end
+end
+function Pj.Pendientes() return pendientes end -- (pruebas)
+
+-- Al empezar o terminar un encuentro: el PNJ de "boss1".."boss5" (el que se
+-- llama como el encuentro, si se puede leer; si no, el primero).
+-- -> npcID | nil (nil también si se decide al terminar la pelea: entonces
+-- alTerminar(npcID) si se aprendió).
+function Pj.Aprender(encuentro, nombre, alTerminar)
+	encuentro = N.LeerNumero(encuentro)
+	if not encuentro then return nil end
+	if secreto(nombre) or type(nombre) ~= "string" then nombre = nil end
+	local npcs, elegido = {}, nil
+	for i = 1, 5 do
+		local u = "boss" .. i
+		local npc = npcDeGuid(guidDe(u))
+		if npc then
+			npcs[#npcs + 1] = npc
+			if not elegido and nombre and nombreDe(u) == nombre then elegido = npc end
+		end
+	end
+	if #npcs == 0 then return nil end
+	if enCombate() then
+		local p = pendientes[encuentro]
+		-- ENCOUNTER_START y ENCOUNTER_END: se juntan los PNJ vistos en los dos.
+		if p then
+			for _, npc in ipairs(npcs) do
+				local ya = false
+				for _, v in ipairs(p.npcs) do if v == npc then ya = true break end end
+				if not ya then p.npcs[#p.npcs + 1] = npc end
+			end
+			p.elegido, p.nombre, p.alTerminar = p.elegido or elegido, p.nombre or nombre, alTerminar or p.alTerminar
+		else
+			pendientes[encuentro] = { npcs = npcs, elegido = elegido, nombre = nombre, alTerminar = alTerminar }
+		end
+		N.FueraDeCombate("mazmorras.jefeAprender", decidirPendientes)
+		return nil
+	end
+	return decidir(encuentro, npcs, elegido, nombre)
 end
 
 -- El último recurso: un jefe de esta mazmorra en tu blanco (fuera de combate).
@@ -141,23 +192,25 @@ local function encuentroDe(pin)
 	return N.LeerNumero(pin.dungeon) or (type(pin.jefe) == "table" and N.LeerNumero(pin.jefe.encuentro)) or nil
 end
 
-local function datos()
+datos = function()
 	local AD = rawget(_G, "AlfaDatos")
 	if type(AD) ~= "table" or type(AD.Cargar) ~= "function" then return nil end
 	if not AD.Cargar() then return nil end
 	return AD
 end
 
--- -> npcID, fuente ("aprendido" | "datos" | "lista" | "nombre") | nil
+-- -> npcID, fuente ("datos" | "aprendido" | "lista" | "nombre") | nil
+-- 1.4.7 (C40): los datos de Alfa primero; lo aprendido solo cubre lo que los
+-- datos no tienen (antes un ayudante aprendido de boss1 tapaba al jefe).
 function Pj.Npc(pin)
 	if type(pin) ~= "table" then return nil end
 	local enc = encuentroDe(pin)
 	if enc then
-		local t = guardado("jefesNpc")
-		if tonumber(t[enc]) then return tonumber(t[enc]), "aprendido" end
 		local AD = datos()
 		local npc = AD and AD.JefeDeEncuentro and AD.JefeDeEncuentro(enc)
 		if npc then return npc, "datos" end
+		local t = guardado("jefesNpc")
+		if tonumber(t[enc]) then return tonumber(t[enc]), "aprendido" end
 	end
 	local j = pin.jefe
 	if type(j) == "table" and tonumber(j.npc) then return tonumber(j.npc), "lista" end
@@ -474,8 +527,10 @@ local function llego(_, id, exito)
 end
 -- Aprender quién es cada jefe al pelear con él.
 local function alEncuentro(_, encuentro, nombre)
-	local antes = panel and panel:IsShown() and panel.porque == "noSe"
-	if Pj.Aprender(encuentro, nombre) and antes then N.FueraDeCombate("mazmorras.jefeBotin", pintar) end
+	local function repintar()
+		if panel and panel:IsShown() and panel.porque == "noSe" then N.FueraDeCombate("mazmorras.jefeBotin", pintar) end
+	end
+	if Pj.Aprender(encuentro, nombre, repintar) then repintar() end
 end
 
 -- Un oído propio (sin el motor de Polestar: docs/PLAN-SIN-POLESTAR.md).

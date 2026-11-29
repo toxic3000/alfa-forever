@@ -22,7 +22,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -286,7 +285,7 @@ local ultimoAviso = -AVISO_CADA
 
 -- Al empezar la pelea (todavía sin bloqueo): la macro al día, la barra
 -- desplegada encima de la vista mínima, el botón en su lugar y el aviso.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+N.Evento("PLAYER_REGEN_DISABLED", function()
 	E.pelea = true
 	avisoCombate = false
 	if not enCombate() then
@@ -324,7 +323,7 @@ function P.AvisoAtacan()
 	return true
 end
 
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	E.pelea = nil
 	P.Armar()
 	if M.Barra then M.Barra.Actualizar() end
@@ -337,4 +336,4 @@ M.Pesado("BAG_UPDATE_DELAYED", function()
 	if not enCombate() and M.Habilitado() then P.Armar() end
 end)
 
-A.RegisterEvent("UPDATE_BINDINGS", function() if boton.alfaSobre then K.MostrarInfo(boton, P.Info()) end end)
+N.Evento("UPDATE_BINDINGS", function() if boton.alfaSobre then K.MostrarInfo(boton, P.Info()) end end)

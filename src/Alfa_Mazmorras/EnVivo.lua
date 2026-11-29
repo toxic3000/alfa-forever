@@ -27,7 +27,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -43,11 +42,7 @@ local ANCHO, PAD = 300, 10
 local CONSEJOS, MISIONES = 3, 3
 local LISTO = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t"
 
-local function secreto(v)
-	local C = A.Compat
-	if C and C.IsSecret then return C.IsSecret(v) == true end
-	return issecretvalue ~= nil and type(v) ~= "nil" and issecretvalue(v) and true or false
-end
+local function secreto(v) return N.Secreto(v) end
 local function leer(v) if secreto(v) then return nil end return v end
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -407,9 +402,9 @@ local function alObjetivo()
 end
 Ev.AlObjetivo = alObjetivo
 
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function() alObjetivo() end)
+N.Evento("PLAYER_TARGET_CHANGED", function() alObjetivo() end)
 
-A.RegisterEvent("ENCOUNTER_START", function(_, encId)
+N.Evento("ENCOUNTER_START", function(_, encId)
 	encId = tonumber(leer(encId))
 	if not (encId and activa() and actual) then return end
 	local jefe = actual.porEncuentro[encId]
@@ -419,13 +414,13 @@ A.RegisterEvent("ENCOUNTER_START", function(_, encId)
 	end
 end)
 
-A.RegisterEvent("ENCOUNTER_END", function()
+N.Evento("ENCOUNTER_END", function()
 	encuentro = false
 	if Ev.Visible() then irseEn(3) end
 end)
 
 -- Al salir del combate: tus misiones al día (lo que mataste pudo contar).
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	encuentro = false
 	if not actual then return end
 	Ev.LeerMisiones(actual.key)
@@ -433,9 +428,11 @@ A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
 	if Ev.Visible() and x and x.jefe then Ev.Mostrar(x.key, x.jefe) irseEn(20) end
 end)
 
-A.RegisterEvent("QUEST_LOG_UPDATE", function()
+-- 1.4.7 (O56): QUEST_LOG_UPDATE llega en ráfagas: una sola lectura medio
+-- segundo después de la primera (antes, un temporizador por cada evento).
+N.Evento("QUEST_LOG_UPDATE", function()
 	if actual and not enCombate() and Ev.Visible() then
-		K.Despues(0.5, function()
+		N.UnaSiNo("mazmorras.envivoMisiones", 0.5, function()
 			local x = vista()
 			if actual and not enCombate() and Ev.Visible() and x and x.jefe then
 				Ev.LeerMisiones(actual.key)
@@ -445,23 +442,23 @@ A.RegisterEvent("QUEST_LOG_UPDATE", function()
 	end
 end)
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	Ev.Ocultar()
 	actual, encuentro = nil, false
-	A.After(5, function() N.FueraDeCombate("mazmorras.envivo", function() pcall(Ev.Indexar) end) end)
+	N.Despues(5, function() N.FueraDeCombate("mazmorras.envivo", function() pcall(Ev.Indexar) end) end)
 end)
 
-A.On("CODEX_LOADED", function() if actual then actual.porNpc = {} end end)
+N.Escuchar("CODEX_LOADED", function() if actual then actual.porNpc = {} end end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == ID .. ".enVivo" and not activa() then Ev.Ocultar() end
 	local x = vista()
 	if (path == ID .. ".enVivoRol" or path == ID .. ".enVivoForma") and Ev.Visible() and x and x.jefe then Ev.Mostrar(x.key, x.jefe) end
 end)
 
 -- Lya lo enseña en «¿En qué te ayudo?».
-if A.OnLogin then
-	A.OnLogin(function()
+if N.AlConectar then
+	N.AlConectar(function()
 		local Lya = rawget(_G, "AlfaLya")
 		if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 			pcall(Lya.Ensenar, { id = "mazmorras.envivo", icono = "ic-mazmorra", modulo = "mazmorras",

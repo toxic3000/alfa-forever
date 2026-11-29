@@ -17,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -156,16 +155,16 @@ local function leerDinero()
 	return ok and num(m) or nil
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() dinero = leerDinero() end)
-A.RegisterEvent("PLAYER_MONEY", function()
+N.Evento("PLAYER_ENTERING_WORLD", function() dinero = leerDinero() end)
+N.Evento("PLAYER_MONEY", function()
 	local m = leerDinero()
 	if m and dinero and m > dinero then sumar("oro", m - dinero) end
 	dinero = m or dinero
 end)
-A.RegisterEvent("PLAYER_LEVEL_UP", function() sumar("niveles") end)
-A.RegisterEvent("PLAYER_DEAD", function() sumar("muertes") end)
-if A.On then
-	A.On("RARE_SPOTTED", function(a)
+N.Evento("PLAYER_LEVEL_UP", function() sumar("niveles") end)
+N.Evento("PLAYER_DEAD", function() sumar("muertes") end)
+if N.Escuchar then
+	N.Escuchar("RARE_SPOTTED", function(a)
 		if type(a) == "table" and a.kind ~= "founder" then sumar("raros") end
 	end)
 end
@@ -177,7 +176,7 @@ local PORRAS = {
 	"%d misiones y contando. ¡Qué buena caza!",
 }
 
-A.RegisterEvent("QUEST_TURNED_IN", function()
+N.Evento("QUEST_TURNED_IN", function()
 	local n = sumar("misiones")
 	local UI = M.UI
 	local combate = InCombatLockdown and InCombatLockdown()
@@ -225,8 +224,8 @@ function Di.ContarAyer(vez)
 	end
 	return false
 end
-A.OnLogin(function()
-	A.After(40, function() Di.ContarAyer() end)
+N.AlConectar(function()
+	N.Despues(40, function() Di.ContarAyer() end)
 end)
 
 ---------------------------------------------------------------------------
@@ -241,7 +240,7 @@ local function felicitar(nombre, nivel)
 	pcall(send, format(L["¡Felicidades por el nivel %d, %s! Auuuu."], nivel, nombre), canal)
 end
 
-A.RegisterEvent("UNIT_LEVEL", function(_, unit)
+N.Evento("UNIT_LEVEL", function(_, unit)
 	if type(unit) ~= "string" or (issecretvalue and issecretvalue(unit)) then return end
 	if not unit:match("^party%d$") then return end
 	local guid = texto(UnitGUID and UnitGUID(unit))
@@ -258,7 +257,7 @@ A.RegisterEvent("UNIT_LEVEL", function(_, unit)
 end)
 
 -- Los niveles de tu grupo al formarse, para notar cuándo suben.
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+N.Evento("GROUP_ROSTER_UPDATE", function()
 	for i = 1, 4 do
 		local unit = "party" .. i
 		local guid = texto(UnitGUID and UnitGUID(unit))

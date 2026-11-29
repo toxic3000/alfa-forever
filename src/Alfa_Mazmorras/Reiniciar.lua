@@ -22,7 +22,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local D = M.D
 local K = N.Kit
@@ -31,7 +30,7 @@ local Re = {}
 M.Reiniciar = Re
 
 local ID = D.ID
-A.RegisterDefaults(ID, { ofrecerReiniciar = true })
+N.Fabrica(ID, { ofrecerReiniciar = true })
 
 local type, pcall, format = type, pcall, string.format
 
@@ -104,7 +103,7 @@ end
 
 -- Saliste de una mazmorra de grupo (o de banda): se ofrece al llegar afuera.
 local estaba -- nombre de la instancia de grupo donde estabas | false
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	N.Una("mazmorras.reiniciar", 2, function()
 		local si = dentro()
 		if si then
@@ -127,4 +126,4 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 	end)
 end)
 -- Al entrar de nuevo, se puede volver a ofrecer al salir.
-A.RegisterEvent("PLAYER_LEAVING_WORLD", function() if dentro() then ultima = nil end end)
+N.Evento("PLAYER_LEAVING_WORLD", function() if dentro() then ultima = nil end end)

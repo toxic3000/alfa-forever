@@ -186,7 +186,7 @@ function I.PorZona(zona) return porZona[zona] or VACIA end
 -- las mismas reglas que el motor (Lookup.QuestBlock).
 local ligera = {}
 local jugador
-A.RegisterEvent("PLAYER_LEVEL_UP", function() jugador = nil end)
+AlfaNucleo.Evento("PLAYER_LEVEL_UP", function() jugador = nil end)
 
 local function bloqueoFila(j, id)
 	local Lk = A.Lookup

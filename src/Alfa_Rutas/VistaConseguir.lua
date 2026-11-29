@@ -11,7 +11,7 @@
 --   VC.Abrir(texto | itemID, cantidad)  VC.Visible()  VC.Estado() (para el banco)
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 local Cs = M.Conseguir
 
@@ -204,6 +204,8 @@ function VC.Pintar()
 	if est.oro then pintarOro()
 	elseif est.plan then pintarPlan()
 	else pintarLista() end
+	-- 1.4.7 (U46): los ejemplos, solo con el buscador vacío.
+	if ui.ejemplos then K.Mostrar(ui.ejemplos, not est.oro and not est.plan and not est.resultados) end
 	acomodar()
 end
 
@@ -228,6 +230,79 @@ local function alEnter()
 end
 
 ---------------------------------------------------------------------------
+-- 1.4.7 (U46): los ejemplos, como botones que llenan el buscador. Los nombres
+-- de los objetos los da el juego en tu idioma (así lo que se escribe es lo que
+-- el buscador entiende); uno que el juego aún no trae espera a la siguiente vez.
+---------------------------------------------------------------------------
+VC.EJEMPLOS = { { item = 2840, cantidad = 40 }, { item = 4306, cantidad = 20 }, { oro = 100 } }
+
+local function nombreDelJuego(id)
+	local D = rawget(_G, "AlfaDatos")
+	local n = type(D) == "table" and type(D.Nombre) == "function" and D.Nombre("objeto", id) or nil
+	if type(n) == "string" and n ~= "" then return n end
+	local CI = rawget(_G, "C_Item")
+	if type(CI) == "table" and type(CI.RequestLoadItemDataByID) == "function" then pcall(CI.RequestLoadItemDataByID, id) end
+	return nil
+end
+
+-- -> el texto que va en el buscador | nil (el juego aún no da el nombre)
+function VC.TextoEjemplo(e)
+	if e.oro then return format(L["%d de oro"], e.oro) end
+	local nombre = nombreDelJuego(e.item)
+	return nombre and (e.cantidad .. " " .. nombre) or nil
+end
+
+local function usarEjemplo(e)
+	local texto = VC.TextoEjemplo(e)
+	if not texto then return end
+	ui.buscador:SetTexto(texto, true)
+	if e.oro then
+		-- «100 de oro» se dice distinto en cada idioma: el plan se arma directo.
+		est.texto = texto
+		est.plan, est.resultados, est.cantidad = nil, nil, nil
+		est.oro = Cs.Oro(e.oro * 10000)
+		VC.Pintar()
+	else
+		alEscribir(texto)
+	end
+end
+VC.UsarEjemplo = usarEjemplo
+
+local function filaEjemplos(padre)
+	local f = CreateFrame("Frame", nil, padre)
+	f.botones = {}
+	function f:Acomodar(ancho)
+		local x, y, alto = 0, 0, 0
+		for i, e in ipairs(VC.EJEMPLOS) do
+			local b = self.botones[i]
+			if not b then
+				b = K.Boton(self, "", function() usarEjemplo(e) end, { tipo = "secundario", tam = "chico",
+					ayuda = L["Clic: lo escribo arriba por ti."] })
+				self.botones[i] = b
+			end
+			local texto = VC.TextoEjemplo(e)
+			if texto then
+				b:SetTexto(texto)
+				local w = math.min(ancho, b:AnchoNatural())
+				b:SetAncho(w)
+				if x > 0 and x + w > ancho then x, y = 0, y + alto + ESP.s end
+				b:ClearAllPoints()
+				b:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
+				b:Show()
+				x = x + w + ESP.s
+				alto = max(alto, b:GetHeight() or 0)
+			else
+				b:Hide()
+			end
+		end
+		local h = max(1, y + alto)
+		self:SetHeight(h)
+		return h
+	end
+	return f
+end
+
+---------------------------------------------------------------------------
 -- La ventana
 ---------------------------------------------------------------------------
 
@@ -236,9 +311,16 @@ local function construir()
 		icono = "ic-lista", ancho = 560, alto = 600, desplazar = true })
 	v.alAcomodar = function() acomodar() end
 	ui.pila = K.Pila(v.Cuerpo, { espacio = ESP.m })
-	ui.agregar = K.Boton(v, L["Agregar a mi plan"], function() if est.plan then Cs.Agregar(est.plan) v:Cerrar() end end, { tipo = "secundario" })
-	ui.seguir = K.Boton(v, L["Seguir este plan"], function() if est.plan and Cs.Seguir(est.plan) then v:Cerrar() end end, { tipo = "primario", icono = "ic-seguir" })
+	-- 1.4.7 (U44): cada botón dice qué hace con el plan que ya sigues.
+	ui.agregar = K.Boton(v, L["Agregar a mi plan"], function() if est.plan then Cs.Agregar(est.plan) v:Cerrar() end end, { tipo = "secundario",
+		ayudaTitulo = L["Agregar a mi plan"],
+		ayuda = L["Suma estos pasos al final del plan que ya sigues, sin quitarle nada. Si no sigues ninguno, empieza uno nuevo con ellos."] })
+	ui.seguir = K.Boton(v, L["Seguir este plan"], function() if est.plan and Cs.Seguir(est.plan) then v:Cerrar() end end, { tipo = "primario", icono = "ic-seguir",
+		ayudaTitulo = L["Seguir este plan"],
+		ayuda = L["Arma un plan nuevo con estos pasos y lo sigues ya: la flecha y el rastreador te llevan al primero. Tu plan de antes no se borra."] })
 	ui.buscador = ui.pila:Agregar(K.Buscador(ui.pila, { ayuda = L["Ej.: 40 barras de cobre, 20 tela de seda, 100 de oro"], alCambiar = alEscribir, alEnter = alEnter, retraso = 0.3 }))
+	-- 1.4.7 (U46): los ejemplos son botones que llenan el buscador.
+	ui.ejemplos = ui.pila:Agregar(filaEjemplos(ui.pila), { espacio = ESP.s })
 	ui.seccion = ui.pila:Agregar(K.Seccion(ui.pila, ""), { espacio = ESP.l })
 	ui.resumen = ui.pila:Agregar(parrafo(ui.pila), { espacio = ESP.s })
 	ui.rejilla = ui.pila:Agregar(K.Rejilla(ui.pila, { min = 9999, gap = ESP.s }), { espacio = ESP.m })
@@ -276,6 +358,8 @@ end
 function VC.Visible() return v ~= nil and v:IsShown() end
 function VC.Estado() return est end
 function VC.Ventana() return v end
+-- (para el banco) «Agregar a mi plan», «Seguir este plan», la fila de ejemplos y el buscador
+function VC.Botones() return ui.agregar, ui.seguir, ui.ejemplos, ui.buscador end
 
 -- En vivo: al cambiar tus bolsas o de zona se rehace el plan (una vez, tras la ráfaga).
 local function rehacer()
@@ -288,20 +372,20 @@ local function pronto()
 	if not VC.Visible() then return end
 	N.Una("rutas.conseguir", 0.5, rehacer)
 end
-A.RegisterEvent("BAG_UPDATE_DELAYED", pronto)
+N.Evento("BAG_UPDATE_DELAYED", pronto)
 -- 1.4.5 (plan 14): tu manada dijo qué lleva una receta: el índice se rehace.
-if A.On then A.On("ALFA_MATERIALES", function()
+if N.Escuchar then N.Escuchar("ALFA_MATERIALES", function()
 	Cs.Indice(true)
 	pronto()
 end) end
-A.RegisterEvent("PLAYER_MONEY", pronto)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function()
+N.Evento("PLAYER_MONEY", pronto)
+N.Evento("ZONE_CHANGED_NEW_AREA", function()
 	Cs.OlvidarDonde()
 	pronto()
 end)
 -- Nada en combate: la ventana se cierra al empezar.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if VC.Visible() then v:Cerrar() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if VC.Visible() then v:Cerrar() end end)
 
-A.RegisterCommand("conseguir", function(resto)
+N.Comando("conseguir", function(resto)
 	VC.Abrir(resto and resto:gsub("^%s+", "") or "")
 end, L["arma un plan para conseguir algo: /alfa conseguir 40 barras de cobre (o 100 de oro)"])

@@ -17,7 +17,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -112,4 +111,4 @@ function Rv.Avisar()
 end
 
 -- Después de que Precios.lua lee los precios (0,3 s) y del aviso de reponer (0,5 s).
-A.RegisterEvent("MERCHANT_SHOW", function() N.Una("comercio.reventa", 0.8, Rv.Avisar) end)
+N.Evento("MERCHANT_SHOW", function() N.Una("comercio.reventa", 0.8, Rv.Avisar) end)

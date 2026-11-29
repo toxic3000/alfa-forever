@@ -297,15 +297,15 @@ function Ds.Refrescar()
 	local Pins = A.Pins
 	if not (login and Pins and type(Pins.SetLayer) == "function") then return end
 	local zona = Ds.Zona()
-	poner(Pins, CAPA_RINCONES, zona and A.Get(CAPA_RINCONES) ~= false and pinesRincones(zona) or nil)
-	poner(Pins, CAPA_VUELOS, zona and A.Get(CAPA_VUELOS) ~= false and pinesVuelos(zona) or nil)
+	poner(Pins, CAPA_RINCONES, zona and N.Ajuste(CAPA_RINCONES) ~= false and pinesRincones(zona) or nil)
+	poner(Pins, CAPA_VUELOS, zona and N.Ajuste(CAPA_VUELOS) ~= false and pinesVuelos(zona) or nil)
 end
 
 local pendiente = false
 local function pronto(espera)
 	if pendiente then return end
 	pendiente = true
-	A.After(espera or 1, function()
+	N.Despues(espera or 1, function()
 		pendiente = false
 		local ok, e = pcall(Ds.Refrescar)
 		if not ok and geterrorhandler then geterrorhandler()(e) end
@@ -313,10 +313,10 @@ local function pronto(espera)
 end
 Ds.Pronto = pronto
 
-if type(A.OnLogin) == "function" then
-	A.OnLogin(function()
+if type(N.AlConectar) == "function" then
+	N.AlConectar(function()
 		login = true
-		A.After(6, Ds.Refrescar)
+		N.Despues(6, Ds.Refrescar)
 		-- Lya lo enseña en «¿En qué te ayudo?».
 		local Lya = rawget(_G, "AlfaLya")
 		if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
@@ -328,7 +328,7 @@ if type(A.OnLogin) == "function" then
 end
 
 for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "MAP_EXPLORATION_UPDATED", "TAXIMAP_OPENED", "TAXI_NODE_STATUS_CHANGED", "PLAYER_LEVEL_UP" }) do
-	A.RegisterEvent(ev, function()
+	N.Evento(ev, function()
 		-- 1.3.6: descubrir algo o cambiar de zona vuelve a medir el modo explorador.
 		if ev == "ZONE_CHANGED_NEW_AREA" or ev == "MAP_EXPLORATION_UPDATED" then Ds.OlvidarExplorador() end
 		if login then pronto(1) end
@@ -338,10 +338,10 @@ end
 -- 1.4.3: el lector único del chat del sistema (Alfa_Nucleo/Sistema.lua).
 local function alSistema(texto) if Ds.AlMensaje(texto) then Ds.OlvidarExplorador() pronto(1) end end
 if type(N.AlSistema) == "function" then N.AlSistema("mundo.descubrir", alSistema)
-else A.RegisterEvent("CHAT_MSG_SYSTEM", function(_, texto) alSistema(texto) end) end
-A.RegisterEvent("UI_INFO_MESSAGE", function(_, _, texto) if Ds.AlMensaje(texto) then Ds.OlvidarExplorador() pronto(1) end end)
+else N.Evento("CHAT_MSG_SYSTEM", function(_, texto) alSistema(texto) end) end
+N.Evento("UI_INFO_MESSAGE", function(_, _, texto) if Ds.AlMensaje(texto) then Ds.OlvidarExplorador() pronto(1) end end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "" or path == "mundo" or path == CAPA_RINCONES or path == CAPA_VUELOS then pronto(0) end
 end)
 

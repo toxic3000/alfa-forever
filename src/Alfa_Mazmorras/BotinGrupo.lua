@@ -139,7 +139,7 @@ function Hb.Procesar(texto)
 	anotar(r.link, quien, suya and suya.tirada, suya and suya.tipo)
 end
 
-A.RegisterEvent("CHAT_MSG_LOOT", function(_, texto)
+N.Evento("CHAT_MSG_LOOT", function(_, texto)
 	if type(texto) ~= "string" or D.Legible(texto) == nil then return end
 	local ok, err = pcall(Hb.Procesar, texto)
 	if not ok and geterrorhandler then geterrorhandler()(err) end

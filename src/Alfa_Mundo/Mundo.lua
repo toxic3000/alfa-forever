@@ -14,7 +14,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local Capas, V, Lz, Mk, PM = M.Capas, M.Ventana, M.Lienzo, M.Marcadores, M.PanelMarcadores
@@ -43,7 +42,7 @@ end
 local function accion()
 	local n = Mk.Cuantos()
 	local tecla = teclaDelMapa()
-	local conM = A.Get("mundo.teclaM") == true
+	local conM = N.Ajuste("mundo.teclaM") == true
 	local partes = { L["Todo Azeroth en un solo lienzo: acerca con la rueda, arrastra para moverte y pon tus marcadores con clic derecho."] }
 	if conM and tecla then
 		partes[#partes + 1] = format(L["Tu tecla del mapa (%s) lo abre."], tecla)
@@ -275,7 +274,7 @@ local function bloqueExplorador(padre)
 	b.Seccion = b:Agregar(K.Seccion(b, L["Modo explorador"]))
 	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 200, variante = "normal" }))
 	function b:Llenar()
-		local on = A.Get("mundo.explorador") ~= false
+		local on = N.Ajuste("mundo.explorador") ~= false
 		K.Mostrar(self, on)
 		if not on then return end
 		local Ds = M.Descubrir
@@ -379,7 +378,7 @@ local function construir(view)
 	local function rehacer()
 		if pendiente then return end
 		pendiente = true
-		A.After(0, function()
+		N.Despues(0, function()
 			pendiente = false
 			N.RehacerPagina(view)
 		end)
@@ -463,11 +462,11 @@ local function rehacerVista()
 		if M.RehacerPronto then M.RehacerPronto() else N.RehacerPagina(v) end
 	end
 end
-A.On("SETTING_CHANGED", function(path) if path == "mundo.explorador" then rehacerVista() end end)
-A.RegisterEvent("MAP_EXPLORATION_UPDATED", rehacerVista)
+N.Escuchar("SETTING_CHANGED", function(path) if path == "mundo.explorador" then rehacerVista() end end)
+N.Evento("MAP_EXPLORATION_UPDATED", rehacerVista)
 
-A.RegisterCommand("mapa", function() V.Alternar() end, L["Abre o cierra el mapa de Alfa"])
-A.RegisterCommand("limpio", function()
+N.Comando("mapa", function() V.Alternar() end, L["Abre o cierra el mapa de Alfa"])
+N.Comando("limpio", function()
 	Capas.AlternarLimpio()
 	N.Imprimir(Capas.Limpio() and L["Modo limpio encendido: solo tú, tu grupo, tus marcadores y la guía."] or L["Modo limpio apagado: tus capas volvieron como estaban."])
 end, L["Cambia el modo limpio del mapa"])
@@ -476,20 +475,20 @@ end, L["Cambia el modo limpio del mapa"])
 -- barcos se marcan (el motor los trae apagados). Si después los apagas, se
 -- quedan apagados. (`vuelos` y `entradas` llegaron después: las cuentas que
 -- ya tenían `iniciado` también los pasan.)
-if type(A.OnLogin) == "function" then
-	A.OnLogin(function()
+if type(N.AlConectar) == "function" then
+	N.AlConectar(function()
 		local d = N.Datos(ID)
 		if not d.iniciado then
 			d.iniciado = 1
-			if A.Get("maps.dungeonPins") == false then A.Set("maps.dungeonPins", true) end
+			if N.Ajuste("maps.dungeonPins") == false then N.PonerAjuste("maps.dungeonPins", true) end
 		end
 		if not d.vuelos then
 			d.vuelos = 1
-			if A.Get("maps.taxiPins") == false then A.Set("maps.taxiPins", true) end
+			if N.Ajuste("maps.taxiPins") == false then N.PonerAjuste("maps.taxiPins", true) end
 		end
 		if not d.entradas then
 			d.entradas = 1
-			if A.Get("maps.dockPins") == false then A.Set("maps.dockPins", true) end
+			if N.Ajuste("maps.dockPins") == false then N.PonerAjuste("maps.dockPins", true) end
 		end
 	end)
 end

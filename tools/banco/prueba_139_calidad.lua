@@ -57,6 +57,10 @@ envolver(N, "Imprimir")
 envolver(A, "Fire")
 envolver(A, "Set")
 envolver(A, "Print")
+-- 1.4.7: lo mismo por la base (N.Emitir, N.PonerAjuste, N.Escribir).
+envolver(N, "Emitir")
+envolver(N, "PonerAjuste")
+envolver(N, "Escribir")
 if AlfaLya then envolver(AlfaLya, "Decir") envolver(AlfaLya, "Hablar") end
 local base = {}
 local function visibles()
@@ -138,6 +142,16 @@ end)
 -- 97. Todos los comandos /alfa
 ---------------------------------------------------------------------------
 local function comandos()
+  -- 1.4.7: la lista es de la base (AlfaBase.ListaDeComandos); antes, del motor.
+  local B = rawget(_G, "AlfaBase")
+  if type(B) == "table" and type(B.ListaDeComandos) == "function" then
+    local lista, orden = {}, {}
+    for _, c in ipairs(B.ListaDeComandos()) do
+      orden[#orden + 1] = c.nombre
+      lista[c.nombre] = c
+    end
+    return lista, orden
+  end
   local lista, orden
   for i = 1, 20 do
     local nombre, v = debug.getupvalue(A.RegisterCommand, i)
@@ -644,3 +658,6 @@ step("23. Una sesión de 3 horas sin que crezca nada", function()
   check(z.marcos - a.marcos <= 30, ("los marcos crecieron de %d a %d"):format(a.marcos, z.marcos))
   check(z.sv - a.sv < 64 * 1024, ("lo guardado creció %.1f KB entre la hora 1 y la 3"):format((z.sv - a.sv) / 1024))
 end)
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("139_calidad")

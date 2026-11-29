@@ -242,12 +242,12 @@ function Gr.Ofrecer()
 	return o
 end
 
-A.RegisterEvent("MERCHANT_SHOW", function()
+N.Evento("MERCHANT_SHOW", function()
 	conMayus = mayusAhora()
 	-- Después de lo que hace solo el motor (vende 6 ranuras cada 0,2 s).
 	N.Una("comercio.grisesOfrecer", 1, function() if abierto() then Gr.Ofrecer() end end)
 end)
-A.RegisterEvent("MERCHANT_CLOSED", function() if enCurso then terminar() end end)
+N.Evento("MERCHANT_CLOSED", function() if enCurso then terminar() end end)
 
 AlfaComercio = type(rawget(_G, "AlfaComercio")) == "table" and rawget(_G, "AlfaComercio") or {}
 AlfaComercio.VenderGrises = function(reparar) return Gr.Hacer(reparar) end

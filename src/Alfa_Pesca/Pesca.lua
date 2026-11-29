@@ -324,7 +324,7 @@ local preparando = false
 function M.PrepararBotones()
 	if preparando then return end
 	preparando = true
-	A.After(0.2, function()
+	N.Despues(0.2, function()
 		preparando = false
 		-- En combate se encola una sola vez, aunque se pida muchas veces.
 		if E.prepararAlSalir then return end
@@ -345,7 +345,7 @@ boton:SetScript("PostClick", function(_, _, abajo)
 		-- se rehace la macro sin ella y la siguiente pulsación lanza.
 		if E.plan.fase == "equipo" then
 			Eq.Intentado(E.plan.equipar)
-			A.After(1.2, M.PrepararBotones)
+			N.Despues(1.2, M.PrepararBotones)
 		end
 	end
 end)
@@ -497,7 +497,7 @@ local function deseadas()
 		pon("Sound_EnableSFX", 1)
 		-- Con "Sonidos de mascotas" de Comodidades callados, esa CVar es suya:
 		-- Pesca no la toca (al terminar no las devolvería) (1.2.0).
-		if A.Get("comodidades.silenciarMascotas") ~= true then pon("Sound_EnablePetSounds", 0) end
+		if N.Ajuste("comodidades.silenciarMascotas") ~= true then pon("Sound_EnablePetSounds", 0) end
 		pon("Sound_MusicVolume", musica)
 		if ambiente <= 0 then pon("Sound_EnableAmbience", 0) else pon("Sound_AmbienceVolume", ambiente) end
 		pon("Sound_SFXVolume", v)
@@ -611,7 +611,7 @@ function M.Restaurar()
 		-- 1.4.1: si mientras pescabas prendiste «Callar sonidos de mascotas» en
 		-- Comodidades, esa variable ya es suya: la pesca no la devuelve (antes
 		-- la volvía a prender y Comodidades apagaba su propia opción).
-		if nombre == "Sound_EnablePetSounds" and A.Get("comodidades.silenciarMascotas") == true then
+		if nombre == "Sound_EnablePetSounds" and N.Ajuste("comodidades.silenciarMascotas") == true then
 			r[nombre] = nil
 			E.puestos[nombre:lower()] = nil
 		elseif not (combate and protegida(nombre)) then
@@ -637,7 +637,7 @@ function M.Restaurar()
 	end
 end
 
-A.RegisterEvent("CVAR_UPDATE", function(_, nombre)
+N.Evento("CVAR_UPDATE", function(_, nombre)
 	if escribiendo or type(nombre) ~= "string" or not E.respaldo then return end
 	local k = nombre:lower()
 	local p = E.puestos[k]
@@ -723,7 +723,7 @@ end
 -- Una cola lista, una revisión de listos o de rol: la interfaz vuelve sola
 -- para que no se pierda mientras pescas quieto (1.2.0).
 for _, evento in ipairs({ "LFG_PROPOSAL_SHOW", "READY_CHECK", "LFG_ROLE_CHECK_SHOW", "PET_BATTLE_QUEUE_PROPOSE_MATCH" }) do
-	A.RegisterEvent(evento, function() if E.ui then M.MostrarUI() end end)
+	N.Evento(evento, function() if E.ui then M.MostrarUI() end end)
 end
 
 ---------------------------------------------------------------------------
@@ -748,7 +748,7 @@ local function vigilarInactivo()
 	turnoInactivo = turnoInactivo + 1
 	local mio = turnoInactivo
 	local seg = entre(opt("inactivoSeg"), 5, 300, 25)
-	A.After(seg, function()
+	N.Despues(seg, function()
 		if mio ~= turnoInactivo or not E.modo or M.Pescando() or enCombate() or numBotin() > 0 then return end
 		if IsPlayerMoving and IsPlayerMoving() then return end
 		E.fase = "inactivo"
@@ -765,7 +765,7 @@ local function cancelarRestaurar() E.turno = E.turno + 1 end
 local function restaurarLuego()
 	E.turno = E.turno + 1
 	local mio = E.turno
-	A.After(GRACIA, function()
+	N.Despues(GRACIA, function()
 		if mio ~= E.turno or M.Pescando() then return end
 		M.MostrarUI()
 		if not E.modo then M.Restaurar() end
@@ -918,7 +918,7 @@ M.Pesado("PLAYER_STARTED_MOVING", function()
 end)
 M.Pesado("PLAYER_STOPPED_MOVING", function()
 	if not (E.modo and not E.modoPuesto) then return end
-	A.After(0.25, function()
+	N.Despues(0.25, function()
 		if E.modo and not E.modoPuesto and not enCombate() and not (IsPlayerMoving and IsPlayerMoving()) then ponerTeclasModo() end
 	end)
 end)
@@ -943,7 +943,7 @@ AlfaNucleo.DeUnidad("UNIT_SPELLCAST_CHANNEL_START", "player", function(_, unidad
 	-- Sin corcho a la vista en un par de segundos: cayó lejos.
 	turnoCorcho = turnoCorcho + 1
 	local mio = turnoCorcho
-	A.After(2.5, function()
+	N.Despues(2.5, function()
 		if mio == turnoCorcho and E.canal and E.fase == "lanzado" then
 			E.fase = "lejos"
 			M.Avisar("estado")
@@ -1009,7 +1009,7 @@ M.Pesado("UI_ERROR_MESSAGE", function(_, _, mensaje)
 end)
 
 -- Antes de que empiece el combate (aún se puede tocar todo): fuera ayudas.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+N.Evento("PLAYER_REGEN_DISABLED", function()
 	if E.respaldo or E.teclaPuesta or E.clicArmado or E.ui then M.Soltar() end
 	if E.modoPuesto and ClearOverrideBindings then
 		ClearOverrideBindings(modoTeclas)
@@ -1019,7 +1019,7 @@ A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
 	M.Avisar("estado")
 end)
 
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	if E.modo and habilitado() then
 		prepararBotones()
 		ponerTeclasModo()
@@ -1027,7 +1027,7 @@ A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
 	M.Avisar("estado")
 end)
 
-A.RegisterEvent("PLAYER_LOGOUT", function()
+N.Evento("PLAYER_LOGOUT", function()
 	cancelarRestaurar()
 	M.MostrarUI()
 	if E.respaldo then M.Restaurar() end
@@ -1105,7 +1105,7 @@ function M.DevolverSonido()
 	-- clic y la tecla de interactuar se van al objeto más cercano en 60 m.
 	cambio.interaccion = M.DevolverInteraccion()
 	-- Lo que siga mudo.
-	local mascotasCalladas = A.Get("comodidades.silenciarMascotas") == true
+	local mascotasCalladas = N.Ajuste("comodidades.silenciarMascotas") == true
 	for _, s in ipairs(M.SONIDO_NORMAL) do
 		if not (s.mascotas and mascotasCalladas) then
 			local actual = tonumber(leerCVar(s[1]))
@@ -1128,10 +1128,10 @@ local function comandoSonido()
 			L["Listo: te devolví tu sonido (%d ajustes). La música, el ambiente y los efectos ya se oyen."]))
 	end
 end
-A.RegisterCommand("sonido", comandoSonido, L["Devolver mi sonido: música, ambiente, efectos y mascotas como estaban antes de Alfa"])
-A.RegisterCommand("audio", comandoSonido, L["lo mismo que /alfa sonido"], true)
+N.Comando("sonido", comandoSonido, L["Devolver mi sonido: música, ambiente, efectos y mascotas como estaban antes de Alfa"])
+N.Comando("audio", comandoSonido, L["lo mismo que /alfa sonido"], true)
 
-A.RegisterEvent("UPDATE_BINDINGS", function()
+N.Evento("UPDATE_BINDINGS", function()
 	if E.teclaPuesta and not enCombate() and firma(teclasDeRecoger()) ~= E.firma then ponerTecla() end
 	M.Avisar("teclas")
 end)
@@ -1182,7 +1182,7 @@ M.Pesado("GLOBAL_MOUSE_UP", function(_, boton2)
 		M.SoltarClic()
 		return
 	end
-	A.After(0.1, function()
+	N.Despues(0.1, function()
 		if E.clicArmado == "lanzar" then M.SoltarClic() end
 	end)
 end)
@@ -1301,13 +1301,13 @@ function M.RevisarSueno()
 end
 AlfaPesca.Dormida = function() return M.Dormido() end
 
-A.RegisterEvent("SKILL_LINES_CHANGED", function()
+N.Evento("SKILL_LINES_CHANGED", function()
 	M.Sesion()
 	M.RevisarTope()
 	M.RevisarSueno()
 	M.Avisar("habilidad")
 end)
-A.OnLogin(function() A.After(3, M.RevisarSueno) end)
+N.AlConectar(function() N.Despues(3, M.RevisarSueno) end)
 
 ---------------------------------------------------------------------------
 -- 1.3.7: consejos breves (ajuste consejos): se acabó el cebo y no queda otro;
@@ -1402,7 +1402,7 @@ M.Pesado("PLAYER_EQUIPMENT_CHANGED", function(_, ranura)
 			M.AbrirModo(true)
 		elseif antes and not E.conCana and E.modo and not Eq.restaurando then
 			-- Un instante después: al cambiar de arma el juego puede avisar dos veces.
-			A.After(0.3, function()
+			N.Despues(0.3, function()
 				if enCombate() then N.FueraDeCombate(cerrarSiSinCana) else cerrarSiSinCana() end
 			end)
 		end
@@ -1621,7 +1621,7 @@ local function tomarTeclasOtro()
 	end)
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	E.otro = detectarOtro()
 	local d = N.Datos(ID)
 	if E.otro then
@@ -1644,7 +1644,7 @@ end)
 
 -- Al entrar: la sesión vieja pasa al historial si quedó atrás; lo que haya
 -- quedado de un cierre de golpe se restaura; tras un /reload el modo sigue.
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	E.conCana = Eq.CanaPuesta() and true or false
 	R.Revisar()
 	recuperar()
@@ -1671,7 +1671,7 @@ A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
 	M.Avisar("todo")
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	path = type(path) == "string" and path or ""
 	if path ~= "" and path ~= ID and path:sub(1, #ID + 1) ~= ID .. "." then return end
 	if path == ID .. ".excluir" or path == ID .. ".prepararEquipo" or path == ID .. ".prepararCebo" or path == ID .. ".ceboPreferido" then Eq.Marcar() end

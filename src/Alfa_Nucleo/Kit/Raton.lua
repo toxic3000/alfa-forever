@@ -23,7 +23,6 @@
 
 local _, N = ...
 local K = N.Kit
-local A = N.A
 local L = K.L
 
 local type, pairs, ipairs, pcall, tostring, tonumber, format, rawget = type, pairs, ipairs, pcall, tostring, tonumber, string.format, rawget
@@ -104,8 +103,8 @@ end
 -- Las anclas del motor (se crean antes que el Núcleo): se buscan por nombre.
 K.SIN_RATON_GLOBALES = { "AlfaNavPlacas" }
 
-if A and A.RegisterEvent then
-	A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+if N.Evento then
+	N.Evento("PLAYER_ENTERING_WORLD", function()
 		for _, nombre in ipairs(K.SIN_RATON_GLOBALES) do
 			local f = rawget(_G, nombre)
 			if type(f) == "table" and not VIGILADOS[f] then K.SinRaton(f, nombre) end
@@ -115,10 +114,18 @@ if A and A.RegisterEvent then
 			N.Cada("kit.raton", 10, function() if not enCombate() then K.RevisarRaton() end end)
 		end
 	end)
-	A.RegisterEvent("MODIFIER_STATE_CHANGED", function()
-		if not (IsShiftKeyDown and IsShiftKeyDown()) then K.RevisarRaton() end
+	-- 1.4.7 (O16): solo al soltar Mayús (Ctrl y Alt no prestan nada), una
+	-- revisión cada 0,5 s aunque se suelte muchas veces, y nada en combate.
+	N.Evento("MODIFIER_STATE_CHANGED", function(_, tecla)
+		if tecla ~= nil and tecla ~= "LSHIFT" and tecla ~= "RSHIFT" then return end
+		if (IsShiftKeyDown and IsShiftKeyDown()) or enCombate() then return end
+		if N.UnaSiNo then
+			N.UnaSiNo("kit.raton.mayus", 0.5, function() if not enCombate() then K.RevisarRaton() end end)
+		else
+			K.RevisarRaton()
+		end
 	end)
-	A.RegisterEvent("PLAYER_REGEN_DISABLED", function() K.RevisarRaton() end)
+	N.Evento("PLAYER_REGEN_DISABLED", function() K.RevisarRaton() end)
 end
 
 ---------------------------------------------------------------------------
@@ -278,6 +285,6 @@ local function comando(resto)
 	end
 end
 
-if A and A.RegisterCommand then
-	A.RegisterCommand("raton", comando, L["¿quién se queda con tu clic? (y lo arregla)"])
+if N.Comando then
+	N.Comando("raton", comando, L["¿quién se queda con tu clic? (y lo arregla)"])
 end

@@ -532,5 +532,5 @@ function Pz.AvisoSemanaZona(mapa)
 end
 
 local function revisarZona() N.Una("pesca.semanaZona", 6, function() Pz.AvisoSemanaZona() end, { fueraDeCombate = true }) end
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", revisarZona)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", revisarZona)
+N.Evento("ZONE_CHANGED_NEW_AREA", revisarZona)
+N.Evento("PLAYER_ENTERING_WORLD", revisarZona)

@@ -11,7 +11,7 @@
 --   * Nada recibe el ratón; se mueve con «Mover marcos» o «Acomodar».
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local E = {}
 M.Efectos = E
 
@@ -180,7 +180,7 @@ function E.Ver()
 	end
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.efectos", icono = "ic-reloj",
 		pregunta = L["¿Cuánto le queda a mis efectos?"],
 		respuesta = L["Prende «Tus efectos a la vista» en Combate: una fila chica con tus venenos, maldiciones, escudos y curas que duran, con los segundos que les quedan. Si uno se cae en plena pelea, te avisa."] })

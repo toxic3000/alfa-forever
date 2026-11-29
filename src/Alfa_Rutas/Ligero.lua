@@ -17,7 +17,8 @@
 --
 --   Ligero.Listo() -> bool
 --   Ligero.Entrega(qid, desde) -> punto { map, x, y, f, kind, id, name } | nil
---   Ligero.Enemigos(qid) -> { { npc, nombre, spawns = { { map, x, y, f } } }, ... }
+--   Ligero.Enemigos(qid) -> { { npc | obj, nombre, spawns = { { map, x, y, f } } }, ... }
+--       (obj: un objeto del mundo que suelta lo que pide o que pide usar; 1.4.7)
 --   Ligero.Nivel(qid) -> nivel de la misión | nil
 
 local ADDON, M = ...
@@ -118,8 +119,14 @@ local function cercana(Q, ref, desde)
 	return mejor, md
 end
 
--- El nombre lo da el motor mientras esté (Alfa todavía no guarda nombres: los da el juego).
+-- El nombre: lo que Alfa aprendió de Forever (AlfaDatos.Nombre) y, si no, el
+-- motor mientras esté (el paquete de Alfa no trae nombres: los da el juego).
 local function nombreDe(ref)
+	local D = AD()
+	if D and D.Nombre and type(ref) == "number" and ref ~= 0 then
+		local ok, n = pcall(D.Nombre, ref > 0 and "pnj" or "objeto_mundo", ref > 0 and ref or -ref)
+		if ok and type(n) == "string" and n ~= "" then return n end
+	end
 	local Q = motorListo() and QD()
 	if not (Q and Q.EntityName) then return nil end
 	local ok, n = pcall(Q.EntityName, ref)
@@ -127,18 +134,19 @@ local function nombreDe(ref)
 end
 
 -- Con los datos propios: el lugar más cercano a `desde` de cada PNJ u objeto.
+-- 1.4.7 (R12/C1): cada lugar trae su propio punto del mundo (c, wx, wy). Antes
+-- se emparejaba Lugares[i] con Mundo[i], pero Lugares se salta los puntos que
+-- no caen en ningún mapa: con uno saltado, cada lugar medía la distancia del
+-- siguiente y la entrega «más cercana» salía en la otra punta.
 local function entregaPropia(m, D, desde)
 	local dc, dx, dy
 	if desde then dc, dx, dy = mundo(desde.map, desde.x, desde.y, desde.f) end
 	local mejor, md
 	for _, ref in ipairs(m.fin) do
-		local lugares = D.Lugares(ref)
-		local mundoRef = D.Mundo(ref)
-		for i, p in ipairs(lugares) do
+		for _, p in ipairs(D.Lugares(ref)) do
 			local d = 1e9
-			local w = mundoRef[i]
-			if dc and w then
-				if w.c == dc then d = sqrt((w.wx - dx) ^ 2 + (w.wy - dy) ^ 2) else d = 1e8 end
+			if dc and p.c and p.wx and p.wy then
+				if p.c == dc then d = sqrt((p.wx - dx) ^ 2 + (p.wy - dy) ^ 2) else d = 1e8 end
 			end
 			if not md or d < md then
 				md = d
@@ -193,23 +201,39 @@ local function nombre(Q, ref)
 	return ok and type(n) == "string" and n or nil
 end
 
+-- 1.4.7 (C24): también los objetos del mundo: los que sueltan lo que pide
+-- (cofres, plantas, cajas: Fuentes(item).obj) y los que pide usar (objetivo de
+-- tipo 3). Esos van con obj = id (y sin npc: no son enemigos ni dan XP).
 local function enemigosPropios(m, D)
 	local out, vistos = {}, {}
-	local function sumar(npc)
-		if type(npc) ~= "number" or npc <= 0 or vistos[npc] then return end
-		vistos[npc] = true
+	local function sumar(ref)
+		if type(ref) ~= "number" or ref == 0 or vistos[ref] then return end
+		vistos[ref] = true
 		local s = {}
-		for _, p in ipairs(D.Lugares(npc)) do s[#s + 1] = { map = p.map, x = p.x, y = p.y } end
-		if #s > 0 then out[#out + 1] = { npc = npc, nombre = nombreDe(npc), spawns = s } end
+		for _, p in ipairs(D.Lugares(ref)) do s[#s + 1] = { map = p.map, x = p.x, y = p.y } end
+		if #s == 0 then return end
+		if ref > 0 then
+			out[#out + 1] = { npc = ref, nombre = nombreDe(ref), spawns = s }
+		else
+			out[#out + 1] = { obj = -ref, nombre = nombreDe(ref), spawns = s }
+		end
 	end
 	local ob = m.objetivos
 	for i = 1, #ob, 3 do
 		local tipo, id = ob[i], ob[i + 1]
-		if tipo == 1 then
-			sumar(id)
-		elseif tipo == 2 then
-			local f = D.Fuentes(id)
-			for k = 1, f and math.min(#f.pnj, MAX_FUENTES) or 0 do sumar(f.pnj[k].id) end
+		if type(id) == "number" and id > 0 then
+			if tipo == 1 then
+				sumar(id)
+			elseif tipo == 2 then
+				local f = D.Fuentes(id)
+				for k = 1, f and math.min(#f.pnj, MAX_FUENTES) or 0 do sumar(f.pnj[k].id) end
+				for k = 1, f and math.min(#f.obj, MAX_FUENTES) or 0 do
+					local o = f.obj[k].id
+					if type(o) == "number" and o > 0 then sumar(-o) end
+				end
+			elseif tipo == 3 then
+				sumar(-id)
+			end
 		end
 	end
 	return out

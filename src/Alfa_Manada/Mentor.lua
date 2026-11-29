@@ -37,7 +37,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Me = {}
@@ -58,7 +57,7 @@ local CALLADO = 600   -- (1.3.1) tu mentor no estaba conectado: no se le cuenta 
 local function activo() return N.Get(ID, "mentor") ~= false end
 local function ayudo() return N.Get(ID, "mentorAyudo") == true end
 Me.ayudo = ayudo
-A.RegisterDefaults(ID, { mentorAyudo = false }) -- 1.4.3 (65)
+N.Fabrica(ID, { mentorAyudo = false }) -- 1.4.3 (65)
 local BUSCAR = 600       -- una búsqueda de mentor vale 10 minutos (y no se repite antes)
 local CADA_PIDE = 600    -- de la misma persona, un «busco mentor» cada 10 min
 
@@ -200,7 +199,7 @@ local function alPedir(clave, remitente, nivel)
 	cambio()
 	if nAprendices() < MAX_APRENDICES then
 		-- Que sepa que hay quien quiere ayudarle (un susurro oculto, al ratito).
-		A.After(1 + math.random() * 4, function() enviar(clave, remitente, format("v|%d", miNivel())) end)
+		N.Despues(1 + math.random() * 4, function() enviar(clave, remitente, format("v|%d", miNivel())) end)
 		aviso({ titulo = format(L["%s busca mentor"], U.Mostrar(remitente)),
 			texto = format(L["Un lobo de nivel %d de tu hermandad busca quién le eche la mano. Tú quieres ser mentor: ¿lo adoptas?"], nivel),
 			icono = "ic-manada", duracion = 25, prioridad = 3,
@@ -290,7 +289,7 @@ function Me.Aceptar(clave)
 	mentorFuera = -math.huge -- (acaba de proponértelo: está conectado)
 	enviar(clave, p.destino, "s")
 	cambio()
-	A.After(3, function() enviarEstado(true) end)
+	N.Despues(3, function() enviarEstado(true) end)
 	return true
 end
 
@@ -528,18 +527,18 @@ M.Red.Oyentes.a = function(clave, remitente, _, f, canal)
 	end
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Cada("manada.mentor", 30, function()
 		enviarEstado(false)
 		Me.Revisar()
 	end)
 	-- 1.3.7: tras la animación del juego y escalonado con los demás mensajes de La Jauría.
-	A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.mentor", function() A.After(1, function() enviarEstado(true) end) end))
+	N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("manada.mentor", function() N.Despues(1, function() enviarEstado(true) end) end))
 end)
 
 -- 1.4.3 (65): «Busco mentor» llega por la hermandad aunque no compartas tu ubicación.
 M.Red.Libres.a = true
 
-A.RegisterCommand("mentor", function()
+N.Comando("mentor", function()
 	Me.BuscarMentorYDecir()
 end, L["le pregunta a tu hermandad quién quiere ser tu mentor"])

@@ -30,7 +30,7 @@ local I = M.Indice
 local Vt = {}
 M.Vuelta = Vt
 
-A.RegisterDefaults(M.ID, { vueltaEntregar = true })
+N.Fabrica(M.ID, { vueltaEntregar = true })
 
 local type, ipairs, pairs, tonumber, tostring = type, ipairs, pairs, tonumber, tostring
 local sqrt, format, concat = math.sqrt, string.format, table.concat
@@ -46,7 +46,7 @@ local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 local est -- la vuelta en curso: { paradas, i, total, objetivo }
 local despues = 0 -- «Después»: no se ofrece otra vez hasta tener más listas que estas
 
-local function encendida() return A.Get(M.ID .. ".vueltaEntregar") ~= false end
+local function encendida() return N.Ajuste(M.ID .. ".vueltaEntregar") ~= false end
 
 ---------------------------------------------------------------------------
 -- Las listas y sus paradas
@@ -234,7 +234,7 @@ function Vt.Retomar()
 	avisar()
 	return true
 end
-A.OnLogin(function() A.After(3, function() if not enCombate() then Vt.Retomar() end end) end)
+N.AlConectar(function() N.Despues(3, function() if not enCombate() then Vt.Retomar() end end) end)
 
 function Vt.Estado()
 	if not est then return nil end
@@ -371,7 +371,7 @@ function Vt.Sumar()
 	avisar()
 	return #sumadas
 end
-A.RegisterEvent("QUEST_LOG_UPDATE", function()
+N.Evento("QUEST_LOG_UPDATE", function()
 	if est and N and N.Una then N.Una("rutas.vueltaSumar", 1, Vt.Sumar) end
 end)
 
@@ -401,15 +401,15 @@ function Vt.AlEntregar(qid)
 	avisar()
 end
 
-A.RegisterEvent("QUEST_TURNED_IN", function(_, q)
+N.Evento("QUEST_TURNED_IN", function(_, q)
 	if not est or secreto(q) then return end
 	local Cp = CP()
 	if Cp and Cp.Readable then q = Cp.Readable(q) end
 	-- (el registro se pone al día un instante después de la entrega)
-	A.After(0.5, function() Vt.AlEntregar(q) end)
+	N.Despues(0.5, function() Vt.AlEntregar(q) end)
 end)
 -- Una abandonada: ya no se espera.
-A.RegisterEvent("QUEST_REMOVED", function() if est then A.After(0.5, function() Vt.AlEntregar(nil) end) end end)
+N.Evento("QUEST_REMOVED", function() if est then N.Despues(0.5, function() Vt.AlEntregar(nil) end) end end)
 
 ---------------------------------------------------------------------------
 -- En el rastreador

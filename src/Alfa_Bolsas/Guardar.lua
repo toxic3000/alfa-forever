@@ -64,8 +64,8 @@ local function anotarLuego()
 		Gu.AnotarMisiones()
 	end)
 end
-A.RegisterEvent("QUEST_LOG_UPDATE", anotarLuego)
-A.OnLogin(anotarLuego)
+N.Evento("QUEST_LOG_UPDATE", anotarLuego)
+N.AlConectar(anotarLuego)
 
 -- Los objetos que piden las misiones de tus otros personajes (el Codex se
 -- carga al ver la página): -> { [itemID] = nombre del personaje }, { [itemID] = true } (los tuyos)
@@ -194,7 +194,7 @@ function Gu.AlBanco(lista)
 end
 
 -- 1.2.9: Lya sabe contar «Ponte esto» y «Qué guardar» (Pregúntale a Lya).
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
 	for _, p in ipairs({
@@ -252,17 +252,17 @@ end
 function Gu.Olvidar(cual)
 	if cual then conteo[cual] = nil else conteo.bolsas, conteo.banco = nil, nil end
 end
-A.RegisterEvent("BAG_UPDATE", function(_, bolsa)
+N.Evento("BAG_UPDATE", function(_, bolsa)
 	bolsa = M.Num(bolsa)
 	if bolsa and D.EsBanco[bolsa] then conteo.banco = nil
 	elseif bolsa and D.EsBolsa[bolsa] then conteo.bolsas = nil
 	else Gu.Olvidar() end
 end)
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() Gu.Olvidar() end)
-A.RegisterEvent("BAG_CONTAINER_UPDATE", function() Gu.Olvidar() end)
-A.RegisterEvent("PLAYERBANKSLOTS_CHANGED", function() conteo.banco = nil end)
-A.RegisterEvent("BANKFRAME_OPENED", function() conteo.banco = nil end)
-A.RegisterEvent("BANKFRAME_CLOSED", function() conteo.banco = nil end)
+N.Evento("BAG_UPDATE_DELAYED", function() Gu.Olvidar() end)
+N.Evento("BAG_CONTAINER_UPDATE", function() Gu.Olvidar() end)
+N.Evento("PLAYERBANKSLOTS_CHANGED", function() conteo.banco = nil end)
+N.Evento("BANKFRAME_OPENED", function() conteo.banco = nil end)
+N.Evento("BANKFRAME_CLOSED", function() conteo.banco = nil end)
 
 function Gu.Cuantos(id)
 	id = tonumber(id)

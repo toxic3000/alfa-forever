@@ -152,7 +152,7 @@ function M.OlvidarRama() ultimaRama = nil end
 
 local function revisar() N.Una("curacion.rama", 2, M.RevisarRama, { fueraDeCombate = true }) end
 for _, ev in ipairs({ "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_ENTERING_WORLD" }) do
-	pcall(A.RegisterEvent, ev, revisar)
+	pcall(N.Evento, ev, revisar)
 end
 
 ---------------------------------------------------------------------------

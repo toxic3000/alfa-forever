@@ -143,7 +143,7 @@ local function alternar(b)
 		pcall(a.UndressSlot, a, r)
 	end
 	pintarBoton(b)
-	A.After(0.1, pintarTodo)
+	N.Despues(0.1, pintarTodo)
 end
 
 local function tooltipBoton(b)
@@ -284,11 +284,11 @@ end
 local function modeloNuevo()
 	for k in pairs(ocultas) do ocultas[k] = nil end
 	for k in pairs(poniendo) do poniendo[k] = nil end
-	A.After(0.2, function()
+	N.Despues(0.2, function()
 		if opcion("probadorAnimacion") and (animacion ~= 1 or pausado) then aplicarAnimacion() end
 		actualizar()
 	end)
-	A.After(0.8, function()
+	N.Despues(0.8, function()
 		if opcion("probadorAnimacion") and (animacion ~= 1 or pausado) then aplicarAnimacion() end
 		if columnas and columnas:IsShown() then pintarTodo() end
 	end)
@@ -300,7 +300,7 @@ local function alVestir(_, _, ranura, quitado)
 	if not quitado then
 		if poniendo[ranura] then poniendo[ranura] = nil else ocultas[ranura] = nil end
 	end
-	A.After(0, function() if columnas and columnas:IsShown() then pintarTodo() end end)
+	N.Despues(0, function() if columnas and columnas:IsShown() then pintarTodo() end end)
 end
 
 local enganchado = false

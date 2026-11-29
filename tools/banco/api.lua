@@ -238,7 +238,7 @@ function RUN_TIMERS(n)
         local m0, t0 = PERFIL_ON and PERFIL_MARCA(), PERFIL_ON and PERFIL_RELOJ()
         local ok, e = pcall(t.fn, t)
         if t0 then PERFIL_SUMAR("reloj " .. PERFIL_CLAVE(t.fn), PERFIL_RELOJ() - t0, m0) end
-        if not ok then NOTE("timer", e) end
+        if not ok then BANCO_ERROR("timer", e) end
         if t.ticker and not t.cancelled then timers[#timers + 1] = t end
       end
     end
@@ -473,8 +473,7 @@ end, __index = function(t, k)
   return c
 end })
 
-function geterrorhandler() return function(e) NOTE("errorhandler", e) end end
-function seterrorhandler() end
+-- (1.4.7, R67: geterrorhandler/seterrorhandler viven en mock.lua, como los del juego)
 
 -- 1.4.0: cargar un addon a pedido desde una corrutina (el Codex por partes lo
 -- pide desde una tarea de Alfa_Rutas/Tareas.lua). En el juego se puede; en el
@@ -521,14 +520,15 @@ function LOAD_FILE(name, src, addon, ns)
   if not fn then NOTE(name, err) return end
   local t0 = PERFIL_RELOJ()
   local ok, e = xpcall(function() return fn(addon, ns) end, debug.traceback)
-  if not ok then NOTE("load " .. name, e) end
+  if not ok then BANCO_ERROR("load " .. name, e) end
   if PERFIL_ON then
     PERFIL_CARGA = PERFIL_CARGA or {}
     PERFIL_CARGA[#PERFIL_CARGA + 1] = { name, PERFIL_RELOJ() - t0, addon }
     -- Los eventos del motor pasan por un solo marco: se envuelve cada
     -- manejador para saber de quién es el tiempo.
-    if type(ns) == "table" and type(ns.RegisterEvent) == "function" and not ns._perfilEnvuelto then
-      ns._perfilEnvuelto = true
+    -- (1.4.7: otra vez si alguien cambió ns.RegisterEvent después, como el
+    -- puente de la base, Base/Puente.lua, que lo pone a AlfaBase.Evento)
+    if type(ns) == "table" and type(ns.RegisterEvent) == "function" and ns._perfilEnvuelto ~= ns.RegisterEvent then
       local reg, unreg, mapa = ns.RegisterEvent, ns.UnregisterEvent, setmetatable({}, { __mode = "k" })
       local function envolver(ev, fn)
         if type(fn) ~= "function" then return fn end
@@ -545,6 +545,7 @@ function LOAD_FILE(name, src, addon, ns)
         return mapa[fn][ev]
       end
       ns.RegisterEvent = function(ev, fn) return reg(ev, envolver(ev, fn)) end
+      ns._perfilEnvuelto = ns.RegisterEvent
       if type(ns.OnLogin) == "function" then
         local ol = ns.OnLogin
         ns.OnLogin = function(fn)

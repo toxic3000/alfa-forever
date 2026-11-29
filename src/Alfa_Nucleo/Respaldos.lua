@@ -25,7 +25,6 @@
 -- faltan (N.MigrarDesde), como se mudó la cuenta.
 
 local _, N = ...
-local A = N.A
 
 local type, pairs, ipairs, pcall, tonumber, next = type, pairs, ipairs, pcall, tonumber, next
 
@@ -45,7 +44,7 @@ local function guardados()
 end
 
 local function ajustes()
-	local db = A.DB and A.DB()
+	local db = N.BaseAjustes and N.BaseAjustes()
 	return type(db) == "table" and db or nil, type(db) == "table" and db.settings or nil
 end
 
@@ -107,7 +106,7 @@ function N.Respaldar(motivo)
 	l[#l + 1] = r
 	while #l > MAX do table.remove(l, 1) end
 	d().ultimo = r.t
-	if A.Fire then A.Fire("ALFA_RESPALDO", r) end
+	if N.Emitir then N.Emitir("ALFA_RESPALDO", r) end
 	return true, r
 end
 
@@ -142,7 +141,7 @@ function N.RestaurarRespaldo(i, o)
 	if type(N.MigrarDesde) == "function" and not (type(o) == "table" and o.sinMigrar) then pcall(N.MigrarDesde, N.EsquemaDeRespaldo(r)) end
 	danado = nil
 	-- Todos los módulos escuchan el cambio general ("" = todo).
-	if A.Fire then A.Fire("SETTING_CHANGED", "") end
+	if N.Emitir then N.Emitir("SETTING_CHANGED", "") end
 	local K = N.Kit
 	if K and K.Repintar then pcall(K.Repintar) end
 	return true, r
@@ -165,13 +164,13 @@ function N.RevisarAjustes()
 	if not r then return nil end
 	local _, s = ajustes()
 	local n = contar(s)
-	local nueva = A.IsNewAccount and A.IsNewAccount() or false
+	local nueva = N.CuentaNueva and N.CuentaNueva() or false
 	if type(s) ~= "table" or n == 0 or (nueva and n < POCOS) then
 		-- Una vez por respaldo: quien lo dejó así a propósito no lo vuelve a ver.
 		if d().ofrecido ~= r.t then
 			danado = r
 			d().ofrecido = r.t
-			if A.Fire then A.Fire("ALFA_AJUSTES_DANADOS", r) end
+			if N.Emitir then N.Emitir("ALFA_AJUSTES_DANADOS", r) end
 		end
 	end
 	return danado

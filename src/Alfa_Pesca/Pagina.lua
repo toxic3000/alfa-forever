@@ -9,7 +9,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -560,4 +559,4 @@ N.Modulo({
 })
 
 -- /alfa pesca abre o cierra el modo; con algo más, lo dice M.Comando.
-A.RegisterCommand("pesca", M.Comando, L["abre o cierra el modo pesca (también: antes, diario, pescador, sesiones, jauria, guia, cocina, metas, estadisticas, logros, ajustes, on, off, reiniciar)"])
+N.Comando("pesca", M.Comando, L["abre o cierra el modo pesca (también: antes, diario, pescador, sesiones, jauria, guia, cocina, metas, estadisticas, logros, ajustes, on, off, reiniciar)"])

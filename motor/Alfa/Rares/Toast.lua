@@ -326,7 +326,7 @@ local function build()
 	f.Target = W.Button(f, ns.T("Seleccionarlo"), function()
 		if lockdown() then return end
 		arm()
-		ns.Print(ns.T("Toca «Seleccionarlo» otra vez, o usa el botón de raros."))
+		AlfaBase.Escribir(ns.T("Toca «Seleccionarlo» otra vez, o usa el botón de raros."))
 	end, { height = 28, icon = "qol-target" })
 	buildSecure()
 
@@ -342,15 +342,22 @@ local function build()
 	f:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
 		local point, _, _, x, y = self:GetPoint(1)
-		if point then ns.Set("rares.toastPoint", { point, floor(x + 0.5), floor(y + 0.5) }) end
+		if point then AlfaBase.PonerAjuste("rares.toastPoint", { point, floor(x + 0.5), floor(y + 0.5) }) end
 	end)
-	f:SetScript("OnUpdate", ns.Safe(function(self, elapsed)
+	f:SetScript("OnUpdate", AlfaBase.Protegido(function(self, elapsed)
 		if self:IsMouseOver() then return end
 		self.psLeft = (self.psLeft or 0) - elapsed
 		local total = self.psTotal or 1
 		local frac = max(0, self.psLeft) / total
-		W.SetProgress(self.Timer, frac, self:GetWidth() - 2)
-		self.Paw:SetPoint("BOTTOM", self, "BOTTOMLEFT", 6 + (self:GetWidth() - 12) * frac, 4)
+		-- 1.4.7 (O24): la línea y la huella solo se mueven cuando cambia el
+		-- píxel (o el ancho de la tarjeta), no en cada cuadro.
+		local ancho = self:GetWidth()
+		local pixel = floor(frac * (ancho - 2) + 0.5)
+		if pixel ~= self.psPixel or ancho ~= self.psAncho then
+			self.psPixel, self.psAncho = pixel, ancho
+			W.SetProgress(self.Timer, frac, ancho - 2)
+			self.Paw:SetPoint("BOTTOM", self, "BOTTOMLEFT", 6 + (ancho - 12) * frac, 4)
+		end
 		if self.psLeft <= 0 then T.Hide() end
 	end))
 	-- The rim's light kept inside the band.
@@ -400,8 +407,7 @@ local function anuncio(a, conSonido)
 	local estilo = a.kind == "founder" and "manada" or a.kind == "treasure" and "tesoro" or "raro"
 	-- 1.3.7: este tipo apagado o No molestar: nada (ni tarjeta ni sonido);
 	-- solo con los anuncios grandes apagados sale la tarjeta de antes.
-	local A = N.A
-	local get = A and A.Get
+	local get = AlfaBase.Ajuste
 	if get and get("bienvenida.anuncios") == false then return false end
 	if get and get("anuncios." .. estilo) == false then return "nada" end
 	if N.EnCalma and N.EnCalma() then return "nada" end
@@ -513,6 +519,7 @@ function T.Show(a)
 	f.Band:SetTexCoord(Theme.BandCoords(width - 2, BAND_H))
 	local secs = tonumber(Rares.Get("toastSeconds")) or 20
 	f.psTotal, f.psLeft = secs, secs
+	f.psPixel, f.psAncho = nil, nil
 	W.SetProgress(f.Timer, 1, width - 2)
 	local wasShown = f:IsShown()
 	place()
@@ -535,13 +542,13 @@ end
 -- A fight starts: before the lockdown, let go of the secure button so the
 -- card may still move and close; the Target button shows disabled. The
 -- fight's end arms it again for the card still showing.
-ns.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+AlfaBase.Evento("PLAYER_REGEN_DISABLED", function()
 	if not (f and current) then return end
 	disarm()
 	paintTarget(T.TargetMacro(current) ~= nil, false)
 end)
 
-ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+AlfaBase.Evento("PLAYER_REGEN_ENABLED", function()
 	if f and current and f:IsShown() then arm() else disarm() end
 end)
 
@@ -549,12 +556,12 @@ function T.Current() return current end
 
 -- Not while Polestar is hidden (Rares.lua sends none then either): a
 -- sighting is news, not something to show after.
-ns.On("RARE_SPOTTED", function(a)
-	if not ns.Hidden() then T.Show(a) end
+AlfaBase.Escuchar("RARE_SPOTTED", function(a)
+	if not AlfaBase.Oculto() then T.Show(a) end
 end)
 
 -- Hiding Polestar ends the alert (and lets go of the secure button, out of
 -- combat; in a fight it was let go of as it began).
-ns.On("ALFA_HIDDEN", function(hidden)
+AlfaBase.Escuchar("ALFA_HIDDEN", function(hidden)
 	if hidden and f and f:IsShown() then T.Hide() end
 end)

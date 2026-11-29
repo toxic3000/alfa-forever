@@ -40,7 +40,7 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A, K = N.A, N.Kit
+local K = N.Kit
 local L = M.L or N.Textos(M.EN)
 
 local MEDIA = "Interface\\AddOns\\Alfa_Bienvenida\\Media\\"
@@ -80,7 +80,7 @@ local function avance(t, desde, hasta) return (t - desde) / (hasta - desde) end
 local function tramo(t, desde, hasta) return suave(avance(t, desde, hasta)) end
 
 local function avisar(que, motivo)
-	if A and A.Fire then pcall(A.Fire, que, motivo) end
+	pcall(N.Emitir, que, motivo)
 end
 
 -- Llama una sola vez a lo que sigue; desde ahí la intro ya no toma el ratón

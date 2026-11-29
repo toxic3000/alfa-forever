@@ -44,7 +44,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 local secreto = M.Secreto
@@ -62,7 +61,7 @@ local avisoPendiente = false
 function M.Avisar()
 	if avisoPendiente or not M.alCambiar then return end
 	avisoPendiente = true
-	A.After(0.05, function()
+	N.Despues(0.05, function()
 		avisoPendiente = false
 		if M.alCambiar then M.alCambiar() end
 	end)
@@ -381,7 +380,7 @@ function M.RevisarMejoras()
 			esperando = false
 			M.ProgramarRevision()
 		end
-		if enCombate() then N.FueraDeCombate(luego) else A.After(10, luego) end
+		if enCombate() then N.FueraDeCombate(luego) else N.Despues(10, luego) end
 		return
 	end
 	ofrecer(lista)
@@ -390,7 +389,7 @@ end
 function M.ProgramarRevision()
 	if programada then return end
 	programada = true
-	A.After(2, function()
+	N.Despues(2, function()
 		programada = false
 		M.RevisarMejoras()
 	end)
@@ -582,7 +581,7 @@ end
 -- Eventos
 ---------------------------------------------------------------------------
 
-A.RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE", function() M.ProgramarRevision() end)
+N.Evento("LEARNED_SPELL_IN_SKILL_LINE", function() M.ProgramarRevision() end)
 
 -- Tu venda: si cambia la mejor que llevas, los clics se rehacen (fuera de combate).
 function M.RevisarVenda()
@@ -595,7 +594,7 @@ function M.RevisarVenda()
 	return true
 end
 -- 1.3.7: subir Primeros auxilios puede abrir una venda mejor.
-A.RegisterEvent("SKILL_LINES_CHANGED", function()
+N.Evento("SKILL_LINES_CHANGED", function()
 	N.FueraDeCombate("curacion.vendaNivel", function() M.RevisarVenda() end)
 end)
 
@@ -626,7 +625,7 @@ function M.AlClic(_, boton)
 end
 
 local vendaPendiente = false
-A.RegisterEvent("BAG_UPDATE_DELAYED", function()
+N.Evento("BAG_UPDATE_DELAYED", function()
 	if vendaPendiente then return end
 	vendaPendiente = true
 	N.FueraDeCombate("curacion.venda", function()
@@ -634,8 +633,8 @@ A.RegisterEvent("BAG_UPDATE_DELAYED", function()
 		M.RevisarVenda()
 	end)
 end)
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("curacion.revision", function() M.ProgramarRevision() end)) -- 1.3.7
-A.RegisterEvent("SPELLS_CHANGED", function()
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("curacion.revision", function() M.ProgramarRevision() end)) -- 1.3.7
+N.Evento("SPELLS_CHANGED", function()
 	if M.listo then M.ProgramarRevision() else M.Inicial() end
 	M.Avisar()
 end)

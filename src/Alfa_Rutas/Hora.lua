@@ -79,7 +79,111 @@ local function nombresDeAqui()
 end
 H.NombresDeAqui = nombresDeAqui
 
+---------------------------------------------------------------------------
+-- 1.4.7 (C25): ¿esta misión es de esa zona? Por los datos de Alfa, no por el
+-- encabezado del registro (que puede ser una clase, un oficio, «Mazmorra», un
+-- festejo o la ciudad donde se entrega): primero el área de la misión
+-- (AlfaDatos.Mision(q).area, con el nombre que le da el juego:
+-- C_Map.GetAreaInfo) y, si no coincide o no trae, el mapa donde anda lo que
+-- pide (y si no pide nada con lugar, quien la recibe).
+--   H.MisionEnZona(qid, zona, nombres?) -> true | false | nil (no se sabe: vale el encabezado)
+--   (zona: el texto de la zona; nombres: { [plegado] = true } con más nombres
+--   que valen para «aquí», como los de nombresDeAqui)
+---------------------------------------------------------------------------
+local nombreMapa = {} -- uiMapID -> { plegado, plegado del de arriba } (no cambian en la sesión)
+
+local function nombresDeMapa(map)
+	local c = nombreMapa[map]
+	if c then return c end
+	c = {}
+	local Mp = rawget(_G, "C_Map")
+	if type(Mp) == "table" and type(Mp.GetMapInfo) == "function" then
+		local ok, info = pcall(Mp.GetMapInfo, map)
+		if ok and type(info) == "table" then
+			if type(info.name) == "string" and not secreto(info.name) then c[#c + 1] = M.Plegar(info.name) end
+			-- Un subzona o un rincón (mapType > 3) también vale por su zona.
+			if type(info.mapType) == "number" and info.mapType > 3 and info.parentMapID then
+				local ok2, padre = pcall(Mp.GetMapInfo, info.parentMapID)
+				if ok2 and type(padre) == "table" and type(padre.name) == "string" and not secreto(padre.name) then
+					c[#c + 1] = M.Plegar(padre.name)
+				end
+			end
+		end
+	end
+	nombreMapa[map] = c
+	return c
+end
+
+local function datosAlfa()
+	local D = rawget(_G, "AlfaDatos")
+	if not (type(D) == "table" and D.Mision and D.Lugares) then return nil end
+	if D.Listo and D.Listo() then return D end
+	if D.Cargar and D.Cargar() then return D end
+	return nil
+end
+
+-- Lo que pide (los que hay que matar, lo que hay que usar y de quién sale lo
+-- que hay que juntar), o quien la recibe si eso no trae lugar.
+local function refsDe(m, D)
+	local refs = {}
+	local ob = m.objetivos or {}
+	for i = 1, #ob - 1, 3 do
+		local tipo, id = ob[i], ob[i + 1]
+		if type(id) == "number" and id > 0 then
+			if tipo == 1 then refs[#refs + 1] = id
+			elseif tipo == 3 then refs[#refs + 1] = -id
+			elseif tipo == 2 and D.Fuentes then
+				local f = D.Fuentes(id)
+				if f and f.pnj and f.pnj[1] then refs[#refs + 1] = f.pnj[1].id end
+				if f and f.obj and f.obj[1] then refs[#refs + 1] = -f.obj[1].id end
+			end
+		end
+	end
+	return refs
+end
+
+local function lugaresDe(refs, D)
+	local mapas, hay = {}, false
+	for _, ref in ipairs(refs) do
+		for _, p in ipairs(D.Lugares(ref) or {}) do
+			if p.map then mapas[p.map] = true hay = true end
+		end
+	end
+	return hay and mapas or nil
+end
+
+function H.MisionEnZona(qid, zona, nombres)
+	qid = tonumber(qid)
+	if not qid or type(zona) ~= "string" or zona == "" or secreto(zona) then return nil end
+	local D = datosAlfa()
+	local m = D and D.Mision(qid)
+	if not m then return nil end
+	local vale = { [M.Plegar(zona)] = true }
+	for k in pairs(type(nombres) == "table" and nombres or {}) do vale[k] = true end
+	local porArea
+	local Mp = rawget(_G, "C_Map")
+	if type(m.area) == "number" and m.area > 0 and type(Mp) == "table" and type(Mp.GetAreaInfo) == "function" then
+		local ok, n = pcall(Mp.GetAreaInfo, m.area)
+		if ok and type(n) == "string" and n ~= "" and not secreto(n) then
+			if vale[M.Plegar(n)] then return true end
+			porArea = false
+		end
+	end
+	local mapas = lugaresDe(refsDe(m, D), D) or lugaresDe(m.fin or {}, D)
+	if mapas then
+		for map in pairs(mapas) do
+			for _, n in ipairs(nombresDeMapa(map)) do
+				if vale[n] then return true end
+			end
+		end
+		return false
+	end
+	return porArea
+end
+
 -- 1.4.2: con `lista` (una tabla), también deja ahí sus questID (Pendientes.lua).
+-- 1.4.7 (C25): cuenta por la zona de cada misión (H.MisionEnZona) y, solo si
+-- Alfa no sabe de ella, por el encabezado.
 function H.PendientesEnZona(lista)
 	local QL = C_QuestLog
 	local Cp = M.Motor("Compat")
@@ -96,9 +200,14 @@ function H.PendientesEnZona(lista)
 			if info.isHeader then
 				local t = info.title
 				enZona = type(t) == "string" and not secreto(t) and (t == zona or aqui[M.Plegar(t)] == true)
-			elseif enZona and not info.isHidden then
+			elseif not info.isHidden then
 				local q = Cp.Readable and Cp.Readable(info.questID) or info.questID
-				if type(q) == "number" and q > 0 and not secreto(q) and not Cp.IsQuestReadyForTurnIn(q) then
+				local dentro = enZona
+				if type(q) == "number" and not secreto(q) then
+					local s = H.MisionEnZona(q, zona, aqui)
+					if s ~= nil then dentro = s end
+				end
+				if dentro and type(q) == "number" and q > 0 and not secreto(q) and not Cp.IsQuestReadyForTurnIn(q) then
 					cuenta = cuenta + 1
 					if type(lista) == "table" then lista[#lista + 1] = q end
 				end
@@ -172,13 +281,13 @@ local function revisarTaxi()
 	-- 1.3.7: nunca `== true` con lo que da el juego (puede ser secreto).
 	poner("taxi", N.SiJuego(rawget(_G, "UnitOnTaxi"), "player"))
 end
-A.RegisterEvent("PLAYER_CONTROL_LOST", function() A.After(0.5, revisarTaxi) end)
-A.RegisterEvent("PLAYER_CONTROL_GAINED", revisarTaxi)
-A.RegisterEvent("PLAYER_FLAGS_CHANGED", function()
+N.Evento("PLAYER_CONTROL_LOST", function() N.Despues(0.5, revisarTaxi) end)
+N.Evento("PLAYER_CONTROL_GAINED", revisarTaxi)
+N.Evento("PLAYER_FLAGS_CHANGED", function()
 	poner("afk", N.SiJuego(rawget(_G, "UnitIsAFK"), "player"))
 end)
-A.RegisterEvent("AUCTION_HOUSE_SHOW", function() poner("subasta", true) end)
-A.RegisterEvent("AUCTION_HOUSE_CLOSED", function() poner("subasta", false) end)
+N.Evento("AUCTION_HOUSE_SHOW", function() poner("subasta", true) end)
+N.Evento("AUCTION_HOUSE_CLOSED", function() poner("subasta", false) end)
 
 local marca -- { guia, paso, t, p }: dónde y cuándo empezó el paso vivo (p: H.Pausa() de entonces)
 
@@ -202,8 +311,8 @@ local function alCambiarPaso()
 end
 H.AlCambiarPaso = alCambiarPaso
 
-A.On("STEP_CHANGED", alCambiarPaso)
-A.On("GUIDE_CHANGED", function() marca = nil alCambiarPaso() end)
+N.Escuchar("STEP_CHANGED", alCambiarPaso)
+N.Escuchar("GUIDE_CHANGED", function() marca = nil alCambiarPaso() end)
 -- Un paso omitido no es un paso hecho: el motor avisa después de mover el
 -- paso vivo (Engine.Skip: STEP_CHANGED y luego PLAYER_SKIPPED_STEP), así que
 -- la medida de ese mismo instante se quita.
@@ -214,7 +323,7 @@ function H.AlOmitir()
 	end
 	ultima = nil
 end
-A.On("PLAYER_SKIPPED_STEP", function() H.AlOmitir() end)
+N.Escuchar("PLAYER_SKIPPED_STEP", function() H.AlOmitir() end)
 
 -- 1.3.7: cuánto te tomaría una guía de `pasos` pasos a tu ritmo (la
 -- Biblioteca, 96). -> minutos | nil (pocas medidas)
@@ -236,3 +345,7 @@ function H.Estimado()
 	if quedan <= 0 then return nil end
 	return max(1, floor(quedan * r.prom / 60 + 0.5))
 end
+
+-- 1.4.7 (C25): para Hoy (Alfa_Inicio/Tiempo.lua, «Cierra misiones de esta zona»).
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.MisionEnZona = function(qid, zona) return H.MisionEnZona(qid, zona) end

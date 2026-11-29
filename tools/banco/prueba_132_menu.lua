@@ -255,3 +255,6 @@ step("Sin terminar la configuración, el menú lleva a la configuración", funct
 end)
 
 print(("prueba_132_menu: %d pasos, %d errores"):format(pasos, #ERRORS))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("132_menu")

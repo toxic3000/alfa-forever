@@ -15,7 +15,7 @@
 -- Nada recibe el ratón.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Am = {}
 M.Amenaza = Am
 
@@ -193,10 +193,10 @@ local pendiente = false
 function Am.Pedir()
 	if pendiente or not M.Opt("amenaza") then return end
 	pendiente = true
-	A.After(0.2, function() pendiente = false K.Llamar(Am.Ver) end)
+	N.Despues(0.2, function() pendiente = false K.Llamar(Am.Ver) end)
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.amenaza", icono = "ic-manada",
 		pregunta = L["¿Cómo sé si le voy a quitar el enemigo al tanque?"],
 		respuesta = L["En grupo, Alfa muestra una barra pequeña con tu amenaza sobre tu objetivo. Se pone amarilla antes de que se lo quites al tanque y roja si ya te ataca a ti. Si eres tanque, te avisa cuando están por quitártelo."] })

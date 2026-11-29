@@ -114,8 +114,8 @@ end
 -- Los datos del reporte
 ---------------------------------------------------------------------------
 local function version()
-	local ver = tostring(A.version or N.version or "dev")
-	if A.stage then ver = ver .. " " .. tostring(A.stage) end
+	local ver = tostring(N.version or "dev")
+	-- (1.4.7: sin A.stage: Alfa es estable desde la 1.1.0 y el parche ya lo dejaba en nil)
 	return ver
 end
 
@@ -388,7 +388,7 @@ end
 -- privados). Lo técnico se recorta primero; lo escrito, solo si aún no cabe.
 function M.EnlaceFormulario(tipo, escrito, tecnico, ver, cod)
 	tipo = TIPO_FORMULARIO[tipoDe(tipo).valor] or "Error"
-	ver = tostring(ver or A.version or N.version or "dev")
+	ver = tostring(ver or N.version or "dev")
 	local cabeza = (type(cod) == "string" and cod ~= "") and ("Código: " .. cod .. "\n\n") or ""
 	tecnico = tostring(tecnico or "")
 	if N.SinPrivado and tecnico ~= "" then
@@ -460,7 +460,7 @@ function Bz.Guardar(texto, tipo, escrito, tecnico, cod)
 		id = (type(cod) == "string" and cod ~= "") and cod or format("%d-%04d", t, (siguiente + (math.random and math.random(0, 9999) or 0)) % 10000),
 		codigo = (type(cod) == "string" and cod ~= "") and cod or nil,
 		fecha = date and date("%Y-%m-%d %H:%M") or "",
-		version = tostring(A.version or N.version or "dev"),
+		version = tostring(N.version or "dev"),
 		tipo = tipoDe(tipo).valor,
 		texto = cortar(texto, MAX_REPORTE),
 		-- (1.3.9) por separado, para el formulario del desarrollador
@@ -832,7 +832,7 @@ end
 
 function M.AbrirReporte(tipo)
 	if not v then armar() end
-	local url = type(A.DiscordURL) == "string" and A.DiscordURL ~= "" and A.DiscordURL or INVITACION
+	local url = type(N.DISCORD) == "string" and N.DISCORD ~= "" and N.DISCORD or INVITACION
 	ui.invitacion:Set(url)
 	if ui.entrada and ui.entrada.Campo:GetText() ~= (ui.texto or "") then ui.entrada:Set(ui.texto or "") end
 	ui.mostrarDonde, ui.mostrarEnlace, ui.mostrarCapturas = nil, nil, nil
@@ -867,7 +867,7 @@ end
 -- -> true si avisará (para el banco).
 function M.NuevoBicho(e)
 	if type(e) ~= "table" then return false end
-	if A.Get and A.Get("nucleo.avisos.errores") == false then return false end
+	if N.Ajuste and N.Ajuste("nucleo.avisos.errores") == false then return false end
 	local clave = tostring(e.msg or "")
 	if avisadosSesion[clave] or e.avisado or nAvisos >= MAX_AVISOS_SESION then return false end
 	-- En el banco, solo en las escenas que lo piden (las viejas anotan errores a propósito).
@@ -912,7 +912,7 @@ end)
 local PALABRAS = { error = "error", bug = "error", fallo = "error", mejora = "mejora", idea = "mejora",
 	sugerencia = "mejora", comentario = "comentario", comment = "comentario" }
 
-A.RegisterCommand("reportar", function(resto)
+N.Comando("reportar", function(resto)
 	local palabra = type(resto) == "string" and resto:lower():match("^%s*(%S*)") or ""
 	M.AbrirReporte(PALABRAS[palabra])
 end, L["reporta un error, una mejora o un comentario al desarrollador de Alfa (también: mejora, comentario)"])

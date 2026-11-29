@@ -25,7 +25,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -349,7 +348,7 @@ function Bz.Colocar()
 end
 function Bz.Placa() return placa end
 
-A.RegisterEvent("MAIL_INBOX_UPDATE", function()
+N.Evento("MAIL_INBOX_UPDATE", function()
 	cargado = true
 	if pendiente and abierto and not tomando then
 		pendiente = false
@@ -358,7 +357,7 @@ A.RegisterEvent("MAIL_INBOX_UPDATE", function()
 	if tomando and tomando.esperando == "evento" then tomando.esperando = "pausa" end
 	if abierto and not avisoVisto then Bz.RevisarVence() end
 end)
-A.RegisterEvent("MAIL_FAILED", function(_, id)
+N.Evento("MAIL_FAILED", function(_, id)
 	local t = tomando
 	if not t then return end
 	id = num(id)
@@ -369,7 +368,7 @@ A.RegisterEvent("MAIL_FAILED", function(_, id)
 	end
 	if t.esperando == "evento" then t.esperando = "pausa" end
 end)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if tomando then terminar("combate") end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if tomando then terminar("combate") end end)
 
 ---------------------------------------------------------------------------
 -- Cartas que vencen pronto
@@ -453,17 +452,17 @@ local function alAbrir()
 	N.Una("comercio.buzonVence", 1, function() if abierto and not avisoVisto then Bz.RevisarVence() end end)
 end
 
-A.RegisterEvent("MAIL_SHOW", alAbrir)
-A.RegisterEvent("MAIL_CLOSED", function()
+N.Evento("MAIL_SHOW", alAbrir)
+N.Evento("MAIL_CLOSED", function()
 	abierto = false
 	cargado, pendiente = false, false
 	if tomando then terminar("cerrado") end
 	if barra then barra:Hide() end
 	if placa then placa:Hide() end
 end)
-A.RegisterEvent("MAIL_INBOX_UPDATE", function() if barra and barra:IsShown() and not tomando then refrescarBarra() end end)
+N.Evento("MAIL_INBOX_UPDATE", function() if barra and barra:IsShown() and not tomando then refrescarBarra() end end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) == "string" and path:sub(1, #M.ID + 1) == M.ID .. "." then
 		refrescarBarra()
 	end

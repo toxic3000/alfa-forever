@@ -99,7 +99,7 @@ function M.Cambio()
 	avisoPendiente = true
 	local function avisar()
 		avisoPendiente = false
-		A.Fire("ALFA_COMERCIO")
+		N.Emitir("ALFA_COMERCIO")
 	end
 	-- 1.3.7: con el reloj de Alfa (N.Una), no un C_Timer suelto.
 	if N.Una then N.Una("comercio.cambio", 0.2, avisar) else avisar() end
@@ -565,7 +565,7 @@ end
 function M.Podado() return podado end
 function M.ReiniciarPodado() podado = false end -- para las pruebas
 
-A.OnLogin(function()
+N.AlConectar(function()
 	pcall(M.JuntarSiHace)
 	if N.Una then
 		N.Una("comercio.podar", 600, function() M.PodarLuego() end, { fueraDeCombate = true })
@@ -574,7 +574,7 @@ A.OnLogin(function()
 	end
 end)
 for _, ev in ipairs({ "AUCTION_HOUSE_SHOW", "MERCHANT_SHOW", "MAIL_SHOW" }) do
-	A.RegisterEvent(ev, function()
+	N.Evento(ev, function()
 		pcall(M.JuntarSiHace)
 		if ev ~= "MAIL_SHOW" then M.PodarLuego() end
 	end)
@@ -733,12 +733,12 @@ local function deNavegar(_, agregados)
 	if AH and AH.GetBrowseResults then deLista(AH.GetBrowseResults()) end
 end
 
-A.RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED", deCommodity)
-A.RegisterEvent("COMMODITY_SEARCH_RESULTS_ADDED", deCommodity)
-A.RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED", deObjeto)
-A.RegisterEvent("ITEM_SEARCH_RESULTS_ADDED", deObjeto)
-A.RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", function() deNavegar() end)
-A.RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", deNavegar)
+N.Evento("COMMODITY_SEARCH_RESULTS_UPDATED", deCommodity)
+N.Evento("COMMODITY_SEARCH_RESULTS_ADDED", deCommodity)
+N.Evento("ITEM_SEARCH_RESULTS_UPDATED", deObjeto)
+N.Evento("ITEM_SEARCH_RESULTS_ADDED", deObjeto)
+N.Evento("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", function() deNavegar() end)
+N.Evento("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", deNavegar)
 
 ---------------------------------------------------------------------------
 -- Precios de compra con el comerciante
@@ -846,6 +846,6 @@ function M.PodarComprar()
 	return quitar
 end
 
-A.RegisterEvent("MERCHANT_SHOW", function()
+N.Evento("MERCHANT_SHOW", function()
 	if N.Una then N.Una("comercio.comerciante", 0.3, leerComerciante) else leerComerciante() end
 end)

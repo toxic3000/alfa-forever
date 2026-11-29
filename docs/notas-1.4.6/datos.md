@@ -7,13 +7,13 @@ Lo escribe `python -I tools/datos.py`; no se edita a mano.
 | Datos | De VMaNGOS | Añadidos de CMaNGOS |
 |---|---|---|
 | misiones | 4433 | 0 |
-| pnj | 7665 | 85 |
-| objetos_mundo | 7942 | 195 |
+| pnj | 7665 | 87 |
+| objetos_mundo | 7942 | 200 |
 | objetos | 9819 | 53 |
 | encuentros | 0 | 240 |
 | botin | 250 | 3 |
 
-Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 36 KB, Misiones.lua 217 KB, Objetos.lua 305 KB, ObjetosMundo.lua 658 KB, Pnj.lua 583 KB.
+Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 35 KB, Misiones.lua 217 KB, Objetos.lua 307 KB, ObjetosMundo.lua 621 KB, Pnj.lua 583 KB.
 
 Del mundo al mapa con el archivo de mapas de Polestar (provisional, hasta medirlos con /alfa mapas).
 
@@ -67,13 +67,13 @@ Ejemplos de «antes» distinto (id, misión, Polestar → nuestra):
 
 ## PNJ
 
-- Polestar: 5199 · en las dos: 4449 · solo en Polestar: 750 (de ellos con id ≥ 200000: 457)
-- Con lugar en Polestar: 3883; los mismos mapas (o más): 2743 (70.6 %)
-- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 17 yd, 90 % por debajo de 410 yd (15618 puntos)
+- Polestar: 5199 · en las dos: 4450 · solo en Polestar: 749 (de ellos con id ≥ 200000: 457)
+- Con lugar en Polestar: 3884; los mismos mapas (o más): 2744 (70.6 %)
+- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 17 yd, 90 % por debajo de 410 yd (15620 puntos)
 
 ## Objetos del mundo
 
-- Polestar: 1039 · en las dos: 812 · solo en Polestar: 227 (de ellos con id ≥ 200000: 189)
+- Polestar: 1039 · en las dos: 813 · solo en Polestar: 226 (de ellos con id ≥ 200000: 189)
 - Con lugar en Polestar: 723; los mismos mapas (o más): 461 (63.8 %)
 - Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 32 yd, 90 % por debajo de 593 yd (15598 puntos)
 

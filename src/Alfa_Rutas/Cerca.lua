@@ -40,7 +40,7 @@ local floor, max, min, format, concat, sort = math.floor, math.max, math.min, st
 
 -- rutas.cercaBoton: el botón en el rastreador; rutas.cercaHoy: la fila en la
 -- página Hoy; rutas.cercaAviso: el aviso al poner la flecha.
-A.RegisterDefaults(M.ID, { cercaBoton = true, cercaHoy = true, cercaAviso = true })
+N.Fabrica(M.ID, { cercaBoton = true, cercaHoy = true, cercaAviso = true })
 
 local ANCHO = 312
 local CAB = 50
@@ -408,7 +408,7 @@ function Ce.Ir(tipo, linea, auto)
 	end
 	Ce.Cerrar()
 	if not auto then M.Empezar() end
-	if A.Get(M.ID .. ".cercaAviso") ~= false then
+	if N.Ajuste(M.ID .. ".cercaAviso") ~= false then
 		local p = e.place
 		local lugar, z = nombreLugar(t, p) or L["Un buzón"], zona(p.map) or "?"
 		local texto
@@ -647,9 +647,9 @@ local function buscarFilas(n)
 		if v then buscar(v.tipo, v.linea) end
 		f.alfaBuscando = nil
 		pintarSub(f)
-		A.After(0.02, siguiente)
+		N.Despues(0.02, siguiente)
 	end
-	if #cola > 0 then A.After(0.05, siguiente) end
+	if #cola > 0 then N.Despues(0.05, siguiente) end
 end
 
 local function colocar()
@@ -749,10 +749,10 @@ function Ce.Menu(ancla, pagina)
 end
 
 -- Al entrar en combate la capa se quita (el menú sigue, con su X).
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if atrapa then atrapa:Hide() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if atrapa then atrapa:Hide() end end)
 
 -- Al salir de combate, las filas que decían «Después del combate» se buscan ya.
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if F and F:IsShown() then pintar() end end)
+N.Evento("PLAYER_REGEN_ENABLED", function() if F and F:IsShown() then pintar() end end)
 
 -- Los tipos de la portada del menú, para este personaje.
 function Ce.Tipos()
@@ -771,14 +771,14 @@ end
 ---------------------------------------------------------------------------
 
 local function ayuda()
-	A.Print(L["Buscar cerca:"])
-	A.Print("  /alfa cerca  \194\183  " .. L["abre el menú"])
-	A.Print("  /alfa cerca vuelo | posada | reparar | banco | buzon | subasta  \194\183  " .. L["la flecha al más cercano"])
-	A.Print("  /alfa cerca entrenador | vendedor | comida | componentes | establo  \194\183  " .. L["lo mismo"])
-	A.Print("  /alfa cerca oficio [" .. L["profesión"] .. "]  \194\183  " .. L["un entrenador de profesión (también: /alfa cerca minería)"])
+	N.Escribir(L["Buscar cerca:"])
+	N.Escribir("  /alfa cerca  \194\183  " .. L["abre el menú"])
+	N.Escribir("  /alfa cerca vuelo | posada | reparar | banco | buzon | subasta  \194\183  " .. L["la flecha al más cercano"])
+	N.Escribir("  /alfa cerca entrenador | vendedor | comida | componentes | establo  \194\183  " .. L["lo mismo"])
+	N.Escribir("  /alfa cerca oficio [" .. L["profesión"] .. "]  \194\183  " .. L["un entrenador de profesión (también: /alfa cerca minería)"])
 end
 
-A.RegisterCommand("cerca", function(resto)
+N.Comando("cerca", function(resto)
 	local texto = type(resto) == "string" and resto:match("^%s*(.-)%s*$") or ""
 	local palabra, mas = texto:match("^(%S+)%s*(.-)$")
 	if not palabra then return Ce.Menu() end

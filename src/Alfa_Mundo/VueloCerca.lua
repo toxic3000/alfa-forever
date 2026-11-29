@@ -96,6 +96,6 @@ end
 -- Para el banco.
 function Vc.Olvidar() avisados = {} end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	N.Cada("mundo.vueloCerca", CADA, function() if encendido() then Vc.Revisar() end end)
 end)

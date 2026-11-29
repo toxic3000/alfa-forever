@@ -305,9 +305,9 @@ local function enganchar()
 		end, M)
 	end
 end
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	enganchar()
-	if activo() then A.After(1, enCalma) end
+	if activo() then N.Despues(1, enCalma) end
 end)
 
 -- 1.3.7: los botones de acción de todas las barras (los números de las

@@ -21,7 +21,7 @@ local K = M.K
 local Hg = {}
 M.Hogar = Hg
 
-A.RegisterDefaults(M.ID, { piedraHogar = true })
+N.Fabrica(M.ID, { piedraHogar = true })
 
 local type, ipairs, pairs = type, ipairs, pairs
 local sqrt, format, lower = math.sqrt, string.format, string.lower
@@ -158,7 +158,7 @@ local function enVuelo()
 end
 
 function Hg.Revisar()
-	if A.Get(M.ID .. ".piedraHogar") == false then return false, "apagado" end
+	if N.Ajuste(M.ID .. ".piedraHogar") == false then return false, "apagado" end
 	if enCombate() then return false, "combate" end
 	if enInstancia() or enVuelo() then return false, "lugar" end
 	-- 1.3.3: al entrar, en silencio (N.Entrando): su aviso trae un botón
@@ -215,12 +215,12 @@ local pendiente = false
 local function pronto(seg)
 	if pendiente then return end
 	pendiente = true
-	A.After(seg or 3, function()
+	N.Despues(seg or 3, function()
 		pendiente = false
 		pcall(Hg.Revisar)
 	end)
 end
 
-A.RegisterEvent("QUEST_LOG_UPDATE", function() pronto(3) end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() pronto(5) end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() pronto(3) end)
+N.Evento("QUEST_LOG_UPDATE", function() pronto(3) end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() pronto(5) end)
+N.Evento("PLAYER_REGEN_ENABLED", function() pronto(3) end)

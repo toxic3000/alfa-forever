@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 
 local type, pcall, ipairs, pairs = type, pcall, ipairs, pairs
@@ -132,4 +131,4 @@ function Bs.Enganchar()
 	end
 end
 
-A.OnLogin(function() N.Una("inicio.barras", 2, function() N.FueraDeCombate("inicio.barras", Bs.Enganchar) end) end)
+N.AlConectar(function() N.Una("inicio.barras", 2, function() N.FueraDeCombate("inicio.barras", Bs.Enganchar) end) end)

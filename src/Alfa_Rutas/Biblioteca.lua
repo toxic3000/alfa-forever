@@ -511,5 +511,5 @@ function B.Visible() return v ~= nil and v:IsShown() end
 function B.Buscador() return ui.buscar end -- (1.4.3: para el banco)
 
 N.Reemplazar("SHOW_PICKER", function(p) B.Abrir(p) end, B.Visible)
-A.On("TABS_CHANGED", function() if B.Visible() then B.Pintar() end end)
-A.On("GUIDES_REGISTERED", function() if B.Visible() then B.Pintar() end end)
+N.Escuchar("TABS_CHANGED", function() if B.Visible() then B.Pintar() end end)
+N.Escuchar("GUIDES_REGISTERED", function() if B.Visible() then B.Pintar() end end)

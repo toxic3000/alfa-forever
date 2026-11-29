@@ -11,7 +11,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local ID = M.ID
 
 local type, tostring, tonumber = type, tostring, tonumber
@@ -47,4 +46,4 @@ end
 
 function Ll.Olvidar() ultimo, cuando = nil, -math.huge end
 
-if A.On then A.On("ALFA_LLEGADA", function(t) Ll.AlLlegar(t) end) end
+if N.Escuchar then N.Escuchar("ALFA_LLEGADA", function(t) Ll.AlLlegar(t) end) end

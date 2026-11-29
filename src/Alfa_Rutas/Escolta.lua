@@ -21,11 +21,11 @@
 --   Es.Revisar(qid) -> true si avisó          Es.Olvidar()   (banco)
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Es = {}
 M.Escolta = Es
 
-A.RegisterDefaults(M.ID, { avisoEscolta = true })
+N.Fabrica(M.ID, { avisoEscolta = true })
 
 local type, ipairs, pcall, tonumber, rawget = type, ipairs, pcall, tonumber, rawget
 local format, lower, find = string.format, string.lower, string.find
@@ -35,7 +35,7 @@ local PALABRAS = { "escolt", "escort", "eskort", "geleit", "сопровод", "
 
 local dichas = {} -- qid -> true (en la sesión)
 
-local function encendido() return A.Get(M.ID .. ".avisoEscolta") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".avisoEscolta") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
@@ -64,6 +64,10 @@ end
 
 -- El tiempo de la misión: la base del motor (si está cargada) o tu registro.
 local function segundos(qid)
+	-- 1.4.7: primero los datos de Alfa (su límite de tiempo, en segundos).
+	local m = M.MisionPropia(qid)
+	local lim = m and tonumber(m.limite)
+	if lim and lim > 0 then return lim end
 	local Q = M.Motor("QuestDB")
 	if Q and Q.IsLoaded and Q.IsLoaded() and type(Q.TimeLimit) == "function" then
 		local ok, s = pcall(Q.TimeLimit, qid)
@@ -152,7 +156,7 @@ local function idDeLaVentana()
 	return ok and N.LeerNumero(q) or nil
 end
 
-A.RegisterEvent("QUEST_DETAIL", function()
+N.Evento("QUEST_DETAIL", function()
 	local qid = idDeLaVentana()
 	if not qid then return end
 	Es.Revisar(qid, leerTexto("GetQuestText") .. "\n" .. leerTexto("GetObjectiveText"))
@@ -160,7 +164,7 @@ end)
 
 -- Aceptada sin ver la ventana (aceptar solo, compartida por el grupo): el
 -- reloj ya corre; se dice igual, una vez.
-A.RegisterEvent("QUEST_ACCEPTED", function(_, a, b)
+N.Evento("QUEST_ACCEPTED", function(_, a, b)
 	local qid = N.LeerNumero(b) or N.LeerNumero(a)
 	if not qid or qid <= 0 then return end
 	if N.Una then N.Una("rutas.escolta." .. qid, 0.5, function() Es.Revisar(qid, nil) end)

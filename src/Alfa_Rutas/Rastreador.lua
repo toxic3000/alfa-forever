@@ -41,7 +41,7 @@ M.Rastreador = Rs
 
 
 -- rutas.seguimientoCompleto: la vista amplia del rastreador (de fábrica, la compacta).
-A.RegisterDefaults(M.ID, { seguimientoCompleto = false, xpEntrega = true, rastreadorEsencial = true,
+N.Fabrica(M.ID, { seguimientoCompleto = false, xpEntrega = true, rastreadorEsencial = true,
 	avanceTiempo = true, recompensaGuia = true }) -- 1.4.0: avanceTiempo (25), recompensaGuia (28) -- 1.3.9: rastreadorEsencial (71) -- 1.3.7: xpEntrega, «+1,250 XP» en cada entrega
 
 local type, ipairs, pairs, tonumber, tostring = type, ipairs, pairs, tonumber, tostring
@@ -183,7 +183,7 @@ end
 -- 1.2.9: con el modo foco de Lya, compacta en mazmorras y en combate (Foco.lua).
 local function compacto()
 	if M.Foco and M.Foco.Activo() then return true end
-	return A.Get(M.ID .. ".seguimientoCompleto") ~= true or A.Get("ui.compact") == true
+	return N.Ajuste(M.ID .. ".seguimientoCompleto") ~= true or N.Ajuste("ui.compact") == true
 end
 Rs.Compacto = compacto
 
@@ -427,7 +427,7 @@ end
 ---------------------------------------------------------------------------
 
 function Rs.Ocultar()
-	A.Set("ui.shown", false)
+	N.PonerAjuste("ui.shown", false)
 end
 
 -- 1.4.3 (UX-B11): la «×» del rastreador dice que la guía no se perdió y cómo
@@ -455,7 +455,7 @@ local function menuGuia(dueno)
 	local op = {}
 	if e and e.GetGuide and e.GetGuide() then
 		op[#op + 1] = { valor = function() Rs.AbrirDetalle() end, texto = L["Ver detalle"], icono = "ic-lista" }
-		op[#op + 1] = { valor = function() A.Set(M.ID .. ".seguimientoCompleto", compacto()) end,
+		op[#op + 1] = { valor = function() N.PonerAjuste(M.ID .. ".seguimientoCompleto", compacto()) end,
 			texto = compacto() and L["Mostrar más en el seguimiento"] or L["Mostrar menos en el seguimiento"], icono = "ic-ventana" }
 		-- 1.3.8: la tarjeta de «¡Terminaste!» cerrada: vuelve a pedirla.
 		if Rs.FinOculta and Rs.FinOculta() then
@@ -486,14 +486,14 @@ local function menuGuia(dueno)
 		op[#op + 1] = { valor = function() M.Historial.Abrir() end, texto = L["Guías terminadas"], icono = "ic-exito" }
 	end
 	-- 1.3.0: el circuito de la zona y «Llévame a…» (Circuito.lua, Viaje.lua).
-	if M.Circuito and A.Get(M.ID .. ".circuito") ~= false then
+	if M.Circuito and N.Ajuste(M.ID .. ".circuito") ~= false then
 		op[#op + 1] = { valor = function() M.Circuito.Ahora() end, texto = L["Circuito de la zona"], icono = "ic-ruta" }
 	end
-	if M.Viaje and A.Get(M.ID .. ".llevame") ~= false then
+	if M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
 		op[#op + 1] = { valor = function() M.Viaje.Abrir() end, texto = L["Llévame a…"], icono = "ic-huella" }
 	end
 	-- Buscar cerca: en el menú solo si su lupa no está en la cabecera.
-	if M.Cerca and A.Get(M.ID .. ".cercaBoton") == false then
+	if M.Cerca and N.Ajuste(M.ID .. ".cercaBoton") == false then
 		op[#op + 1] = { valor = function() M.Cerca.Menu(dueno) end, texto = L["Buscar cerca…"], icono = "ic-cerca" }
 	end
 	if activa and e then
@@ -589,7 +589,7 @@ local function menuMeta(fila)
 			extra[#extra + 1] = { valor = function() AlfaEnciclopedia.Abrir("quest", q) end, texto = L["Ver en la Enciclopedia"], icono = "ic-enciclopedia" }
 		end
 		-- 1.3.0: la cadena completa (Cadena.lua).
-		if M.Cadena and A.Get(M.ID .. ".cadenaCompleta") ~= false then
+		if M.Cadena and N.Ajuste(M.ID .. ".cadenaCompleta") ~= false then
 			extra[#extra + 1] = { valor = function() M.Cadena.Abrir(q) end, texto = L["Ver la cadena completa"], icono = "ic-ruta" }
 		end
 	end
@@ -735,7 +735,7 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 	local linea = u and u.GoalLine and u.GoalLine(g) or (g.text or "")
 	-- 1.3.7: lo que da una entrega («+1,250 XP») y si con ella subes (97).
 	local xpTexto
-	if g.t == "turnin" and g.quest and not hecha and A.Get(M.ID .. ".xpEntrega") ~= false then
+	if g.t == "turnin" and g.quest and not hecha and N.Ajuste(M.ID .. ".xpEntrega") ~= false then
 		local xp = M.XPMision(g.quest)
 		if xp then
 			xpTexto = format(L["+%s XP"], M.Miles(xp))
@@ -1154,7 +1154,7 @@ end
 function Rs.BotonCerca()
 	local c = ui.cab
 	if not c then return end
-	local ver = M.Cerca ~= nil and A.Get(M.ID .. ".cercaBoton") ~= false
+	local ver = M.Cerca ~= nil and N.Ajuste(M.ID .. ".cercaBoton") ~= false
 	c.Cerca:SetShown(ver)
 	-- Hasta el primer botón (cerrar, el menú y buscar cerca: 22 px cada uno),
 	-- sin encimarse: el nombre en hasta dos renglones (la cabecera crece,
@@ -1765,7 +1765,7 @@ end
 -- medidas). Ajuste rutas.avanceTiempo. -> largo, medio | nil
 function Rs.AvanceTexto(done, total)
 	done, total = M.num(done, 0), M.num(total, 0)
-	if total <= 0 or A.Get(M.ID .. ".avanceTiempo") == false then return nil end
+	if total <= 0 or N.Ajuste(M.ID .. ".avanceTiempo") == false then return nil end
 	local pct = floor(min(1, max(0, done / total)) * 100 + 0.0001)
 	if done < total and pct >= 100 then pct = 99 end
 	local medio = format(L["%d de %d pasos  ·  %d %%"], done, total, pct)
@@ -1861,17 +1861,17 @@ local VACIO_PLAN = { lobo = "atento", titulo = L["Tu plan se quedó sin paso"],
 	accion = { texto = L["Rearmar el plan"], icono = "ic-ruta", alClic = function() if M.Cerrar then M.Cerrar.Ahora() end end } }
 local VACIO_GUIA = { lobo = "atento", titulo = L["Esta guía no tiene un paso para ti ahora"],
 	texto = L["Puede que hayas omitido lo que queda o que aún no te toque. Elige otra guía o vuelve a esta más adelante."],
-	accion = { texto = L["Elegir otra guía"], icono = "ic-guia", alClic = function() A.Fire("SHOW_PICKER") end } }
+	accion = { texto = L["Elegir otra guía"], icono = "ic-guia", alClic = function() N.Emitir("SHOW_PICKER") end } }
 
 -- 1.2.6: la guía con todos sus pasos hechos y sin paso vivo está terminada,
 -- aunque el motor no haya avisado el fin (las guías especiales, como
 -- «Desbloquear», no lo avisan): decía «no tiene un paso para ti» con «2 de 2».
 local VACIO_HECHA = { lobo = "aullando", titulo = L["¡Terminaste esta guía!"],
 	texto = L["Ya no queda nada por hacer aquí. Elige qué sigue y la manada va contigo."],
-	accion = { texto = L["Elegir qué sigue"], icono = "ic-ruta", alClic = function() A.Fire("SHOW_PICKER") end } }
+	accion = { texto = L["Elegir qué sigue"], icono = "ic-ruta", alClic = function() N.Emitir("SHOW_PICKER") end } }
 local VACIO_DESBLOQUEADA = { lobo = "aullando", titulo = L["¡Ya la desbloqueaste!"],
 	texto = L["Hiciste lo que pedía antes. Búscala con su «!» y tómala, o elige qué sigue."],
-	accion = { texto = L["Elegir qué sigue"], icono = "ic-ruta", alClic = function() A.Fire("SHOW_PICKER") end } }
+	accion = { texto = L["Elegir qué sigue"], icono = "ic-ruta", alClic = function() N.Emitir("SHOW_PICKER") end } }
 
 -- Terminada de verdad: sin paso vivo y cada paso suyo hecho (no omitido: sin
 -- paso vivo, el motor cuenta los omitidos como hechos en su avance).
@@ -1949,7 +1949,7 @@ function Rs.SeguirCierre(c)
 	if c.elegir then engine("OfferRouteChoice") return true end
 	if c.cerrar and M.CerrarTodo then return M.CerrarTodo.Abrir({ origen = "fin" }) end
 	local s = c.sig
-	if not s then A.Fire("SHOW_PICKER") return true end
+	if not s then N.Emitir("SHOW_PICKER") return true end
 	if s.motor and engine("StartNext", c.id) then M.Empezar() return true end
 	return M.Siguiente and M.Siguiente.Seguir(s)
 end
@@ -2023,7 +2023,7 @@ local volviendo = false
 local function volverDeDesbloquear()
 	if volviendo then return end
 	volviendo = true
-	A.After(1.5, function()
+	N.Despues(1.5, function()
 		volviendo = false
 		if not (M.Guias and M.Guias.Volver and M.Guias.Volver()) then return end
 		if M.Aviso then M.Aviso(L["¡Ya la desbloqueaste!"], L["Volvemos a tu guía: la misión que esperabas ya está lista para ti."], { lobo = "aullando" }) end
@@ -2052,7 +2052,7 @@ end
 -- que cambies de guía o pidas «¿Qué sigue?» en su menú. Clic derecho en la X
 -- o en la tarjeta: «No enseñar al terminar una guía» (rutas.tarjetaFin).
 -- En combate ni la X ni la tarjeta toman el ratón.
-A.RegisterDefaults(M.ID, { tarjetaFin = true })
+N.Fabrica(M.ID, { tarjetaFin = true })
 
 local FIN_LOBO = 44
 local FIN_PAD = 12
@@ -2066,7 +2066,7 @@ local function finPermitida(g)
 	if not id then return false end
 	if est.finPedida == id then return true end
 	if est.finCerrada == id then return false end
-	return A.Get(M.ID .. ".tarjetaFin") ~= false
+	return N.Ajuste(M.ID .. ".tarjetaFin") ~= false
 end
 
 local function guiaDe(id)
@@ -2091,7 +2091,7 @@ local function datosFin(g)
 	if esp == "desbloquear" then
 		volverDeDesbloquear()
 		d.titulo, d.texto = VACIO_DESBLOQUEADA.titulo, VACIO_DESBLOQUEADA.texto
-		d.uno = { L["Elegir qué sigue"], function() A.Fire("SHOW_PICKER") end }
+		d.uno = { L["Elegir qué sigue"], function() N.Emitir("SHOW_PICKER") end }
 		return d
 	end
 	local c = Rs.Cierre()
@@ -2110,10 +2110,10 @@ local function datosFin(g)
 		-- Con su zona y niveles aparte, el nombre va sin «(30–33)».
 		d.sig = { nombre = (meta and h.title) or c.sig.nombre or nombreGuia(h) or "?", meta = meta,
 			uno = { L["Seguir con esta guía"], function() est.finPedida = nil Rs.SeguirCierre(c) end },
-			dos = { L["Elegir otra guía"], function() A.Fire("SHOW_PICKER") end } }
+			dos = { L["Elegir otra guía"], function() N.Emitir("SHOW_PICKER") end } }
 	else
 		d.texto = VACIO_HECHA.texto
-		d.uno = { L["Elegir qué sigue"], function() A.Fire("SHOW_PICKER") end }
+		d.uno = { L["Elegir qué sigue"], function() N.Emitir("SHOW_PICKER") end }
 	end
 	return d
 end
@@ -2143,7 +2143,7 @@ function Rs.FinVisible() return ui.fin ~= nil and ui.fin:IsShown() end
 local function menuFin(dueno)
 	K.Menu(dueno, {
 		{ valor = function() Rs.CerrarFin() end, texto = L["Cerrar"], icono = "ic-cerrar" },
-		{ valor = function() A.Set(M.ID .. ".tarjetaFin", false) Rs.CerrarFin() end, texto = L["No enseñar al terminar una guía"] },
+		{ valor = function() N.PonerAjuste(M.ID .. ".tarjetaFin", false) Rs.CerrarFin() end, texto = L["No enseñar al terminar una guía"] },
 	}, nil, function(fn) if type(fn) == "function" then fn() end end, 240)
 end
 Rs.MenuFin = menuFin
@@ -2290,12 +2290,12 @@ function Rs.EstaEncima() return encima end
 function Rs.Encima(si)
 	if si then
 		N.Quitar("rutas.rastreadorEncima")
-		if not encima then encima = true if A.Get(M.ID .. ".rastreadorEsencial") ~= false then Rs.Luego() end end
+		if not encima then encima = true if N.Ajuste(M.ID .. ".rastreadorEsencial") ~= false then Rs.Luego() end end
 		return
 	end
 	N.Una("rutas.rastreadorEncima", 0.4, function()
 		if F and F:IsShown() and F.IsMouseOver and F:IsMouseOver() then return Rs.Encima(false) end
-		if encima then encima = false if A.Get(M.ID .. ".rastreadorEsencial") ~= false then Rs.Luego() end end
+		if encima then encima = false if N.Ajuste(M.ID .. ".rastreadorEsencial") ~= false then Rs.Luego() end end
 	end)
 end
 
@@ -2315,7 +2315,7 @@ function Rs.Pintar()
 	-- 1.3.9 (71): en la vista compacta, solo lo esencial (el paso, sus metas y
 	-- la flecha); el pie, «y N más», «Antes» y «Mientras estás aquí», al
 	-- pasar el ratón (rutas.rastreadorEsencial).
-	local esencial = comp and A.Get(M.ID .. ".rastreadorEsencial") ~= false and not Rs.EstaEncima()
+	local esencial = comp and N.Ajuste(M.ID .. ".rastreadorEsencial") ~= false and not Rs.EstaEncima()
 	if ui.pasoClic then
 		ui.pasoClic:EnableMouse(not (InCombatLockdown and InCombatLockdown()))
 		ui.pasoClic:SetShown(v ~= nil)
@@ -2451,7 +2451,7 @@ function Rs.Pintar()
 				y = pintarCerca(cxR, x, y + 2, ancho, 1, false)
 			end
 		else
-			local nota = A.Get("ui.showNotes") ~= false and notaPaso(v) or nil
+			local nota = N.Ajuste("ui.showNotes") ~= false and notaPaso(v) or nil
 			if nota then
 				K.Escribir(ui.nota, nota)
 				ui.nota:ClearAllPoints()
@@ -2739,7 +2739,7 @@ function Rs.Piezas() return { fin = ui.fin, aviso = ui.aviso, vacio = ui.vacio, 
 local function cargando() return type(N.Cargando) == "function" and N.Cargando() == true end
 local pintarTanda
 pintarTanda = function()
-	if cargando() then A.After(0.25, pintarTanda) return end
+	if cargando() then N.Despues(0.25, pintarTanda) return end
 	est.pendiente = false
 	Rs.Pintar()
 	Rs.PintarDetalle()
@@ -2747,7 +2747,7 @@ end
 local function luego()
 	if est.pendiente or not ((F and F:IsShown()) or (D and D:IsShown())) then return end
 	est.pendiente = true
-	A.After(0.05, pintarTanda)
+	N.Despues(0.05, pintarTanda)
 end
 Rs.Luego = luego
 
@@ -2826,19 +2826,19 @@ local function revisarDesbloqueo()
 	local id = type(g) == "table" and g.id
 	if M.Guias and M.Guias.Especial(id) == "desbloquear" and M.GuiaTerminada and M.GuiaTerminada() then volverDeDesbloquear() end
 end
-for _, msg in ipairs({ "GUIDE_COMPLETED", "STEP_CHANGED", "STEP_UPDATED" }) do A.On(msg, revisarDesbloqueo) end
-A.RegisterEvent("QUEST_TURNED_IN", function() A.After(1, revisarDesbloqueo) end)
+for _, msg in ipairs({ "GUIDE_COMPLETED", "STEP_CHANGED", "STEP_UPDATED" }) do N.Escuchar(msg, revisarDesbloqueo) end
+N.Evento("QUEST_TURNED_IN", function() N.Despues(1, revisarDesbloqueo) end)
 
 for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_UPDATED", "WAYPOINT_CHANGED", "WHILE_HERE_CHANGED",
 	"TABS_CHANGED", "GUIDE_COMPLETED", "PINS_CHANGED", "QUEST_TIMER", "STEP_SKIPPED", "ROUTE_CHOSEN" }) do
-	A.On(msg, luego)
+	N.Escuchar(msg, luego)
 end
-A.RegisterEvent("QUEST_LOG_UPDATE", luego)
-A.RegisterEvent("BAG_UPDATE_DELAYED", luego)
+N.Evento("QUEST_LOG_UPDATE", luego)
+N.Evento("BAG_UPDATE_DELAYED", luego)
 -- Al salir de combate: lo que se dejó para después (agregar lo que falta).
-A.RegisterEvent("PLAYER_REGEN_ENABLED", luego)
+N.Evento("PLAYER_REGEN_ENABLED", luego)
 -- 1.3.8: en combate, la X y la tarjeta no toman el ratón.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+N.Evento("PLAYER_REGEN_DISABLED", function()
 	local b = ui.aviso
 	if b then b.Cerrar:EnableMouse(false) b:EnableMouse(false) end
 	local t = ui.fin
@@ -2847,7 +2847,7 @@ end)
 -- Otro tema (el del bando llega un segundo después de entrar): con lo demás.
 K.AlRepintar(luego)
 local VISTA = { [M.ID .. ".seguimientoCompleto"] = true, ["ui.compact"] = true, ["ui.showNotes"] = true }
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".cercaBoton" then Rs.BotonCerca() end
 	if VISTA[ruta] or ruta == "" then luego() end
 end)
@@ -2856,7 +2856,7 @@ M.Escuchar("PLAN_AVANCE", luego)
 M.Escuchar("VUELTA", luego)
 
 function Rs.Visible() return F ~= nil and F:IsShown() end
-function Rs.Mostrar() A.Set("ui.shown", true) end
+function Rs.Mostrar() N.PonerAjuste("ui.shown", true) end
 
 -- 1.4.5 (opt, mejoras 15 y 16): lo que el banco no ve, en /alfa confirmar.
 if N and N.Confirmar then

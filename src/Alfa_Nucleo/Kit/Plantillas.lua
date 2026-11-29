@@ -355,9 +355,9 @@ end
 local genPaginas = 0
 -- 1.3.6: todas las páginas del Kit quedan sucias (se llenan en su próxima visita).
 function K.EnsuciarPaginas() genPaginas = genPaginas + 1 end
-if A and A.On then
-	A.On("SETTING_CHANGED", K.EnsuciarPaginas)
-	A.On("ALFA_MODULO", K.EnsuciarPaginas)
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", K.EnsuciarPaginas)
+	N.Escuchar("ALFA_MODULO", K.EnsuciarPaginas)
 end
 K.AlRepintar(K.EnsuciarPaginas)
 

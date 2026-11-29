@@ -1039,3 +1039,11 @@ M.EN["¿Olvidar a tus compañeros de caza?"] = "Forget your hunting companions?"
 -- 1.4.5: experiencia (área ux)
 M.EN["Mayús+clic para pegar un objeto en Encargos"] = "Shift+click to paste an item into Requests"
 M.EN["1. Abre La Jauría y haz clic en el campo de «Encargos de oficio».\n2. Abre tus bolsas y haz Mayús+clic en un objeto.\nFunciona si: su enlace queda en el campo (no en el chat) y «Preguntar» busca ese objeto. Con el chat abierto, el enlace va al chat como siempre."] = "1. Open La Jauría and click the \"Crafting requests\" field.\n2. Open your bags and Shift+click an item.\nIt works if: its link lands in the field (not in chat) and \"Ask\" looks for that item. With the chat box open, the link goes to chat as always."
+
+-- 1.4.7: Alfa aprende Forever (paquete E)
+M.EN["Compartir lo que Alfa aprende"] = "Share what Alfa learns"
+M.EN["Quién da y recibe cada misión y dónde están los PNJ que Alfa aún no conocía: lo que ves ayuda a tu hermandad, y lo suyo cuenta cuando dos lobos dicen lo mismo. Nunca tu nombre, y los lugares salen unos minutos después. También /alfa aprende."] = "Who gives and takes each quest and where the NPCs Alfa didn't know yet are: what you see helps your guild, and theirs counts when two wolves say the same. Never your name, and places go out a few minutes later. Also /alfa aprende."
+M.EN["Alfa aprendió de Forever: %d misiones, %d PNJ, %d objetos del mundo y el botín de %d."] = "Alfa learned from Forever: %d quests, %d NPCs, %d world objects and the loot of %d."
+M.EN["Lo compartes con tu hermandad (Ajustes > La Jauría)."] = "You share it with your guild (Settings > La Jauría)."
+M.EN["No lo compartes con tu hermandad (Ajustes > La Jauría)."] = "You don't share it with your guild (Settings > La Jauría)."
+M.EN["lo que Alfa aprendió de Forever (misiones, PNJ y botín que las bases no traen)"] = "what Alfa learned from Forever (quests, NPCs and loot the databases don't have)"

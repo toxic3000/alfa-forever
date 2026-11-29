@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -135,11 +134,11 @@ function Sv.Decir(q)
 	return Ce.Decir({ id = "mv." .. tostring(q), texto = r, lineas = 4 }) == true
 end
 
-A.RegisterEvent("QUEST_ACCEPTED", function(_, a, b)
+N.Evento("QUEST_ACCEPTED", function(_, a, b)
 	local q = tonumber(b) or tonumber(a)
 	if secreto(a) or secreto(b) or not q or N.Get(ID, "misionVoz") == false then return end
 	-- Después del gancho de Historias (3 s): si está hablando, no se encima.
-	A.After(5, function() Sv.Decir(q) end)
+	N.Despues(5, function() Sv.Decir(q) end)
 end)
 
 local API = rawget(_G, "AlfaLya")
@@ -147,7 +146,7 @@ if type(API) == "table" then
 	API.MisionEnSuVoz = function(q) return Sv.Resumen(q) end
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 		pcall(Lya.Ensenar, { id = "lya.misionVoz", icono = "ic-misiones", modulo = "lya",

@@ -39,9 +39,9 @@ local function hayGuia()
 end
 
 local function esconder()
-	A.Set("nav.arrow", false)
+	N.PonerAjuste("nav.arrow", false)
 	M.Aviso(L["Flecha escondida"], L["La flecha se escondió. Para verla otra vez, «Mostrarla» aquí o en el menú del botón del minimapa."], {
-		icono = "ic-flecha", duracion = 15, acciones = { { texto = L["Mostrarla"], alClic = function() A.Set("nav.arrow", true) end } } })
+		icono = "ic-flecha", duracion = 15, acciones = { { texto = L["Mostrarla"], alClic = function() N.PonerAjuste("nav.arrow", true) end } } })
 end
 
 function Fl.Opciones()
@@ -59,17 +59,17 @@ function Fl.Opciones()
 	local Ca = M.ListaAviso
 	local listas = 0
 	if Ca then for _ in pairs(Ca.Listas()) do listas = listas + 1 end end
-	if listas >= 2 and A.Get(M.ID .. ".vueltaEntregar") ~= false then
+	if listas >= 2 and N.Ajuste(M.ID .. ".vueltaEntregar") ~= false then
 		op[#op + 1] = { valor = function() M.EntregarListas() end, texto = format(L["Vuelta a entregar (%d)"], listas), icono = "ic-misiones" }
 	end
-	if M.Viaje and A.Get(M.ID .. ".llevame") ~= false then
+	if M.Viaje and N.Ajuste(M.ID .. ".llevame") ~= false then
 		op[#op + 1] = { valor = function() M.Viaje.Abrir() end, texto = L["Llévame a…"], icono = "ic-huella" }
 	end
 	if M.Cerca then
 		op[#op + 1] = { valor = function() M.Cerca.Menu(marco()) end, texto = L["Buscar cerca…"], icono = "ic-cerca" }
 	end
 	-- 1.4.3 (31): el circuito de la zona a un clic (Circuito.lua).
-	if M.Circuito and A.Get(M.ID .. ".circuito") ~= false then
+	if M.Circuito and N.Ajuste(M.ID .. ".circuito") ~= false then
 		op[#op + 1] = { valor = function() M.Circuito.Ahora() end, texto = L["Circuito de la zona"], icono = "ic-ruta" }
 	end
 	-- 1.4.3 (36): el camino pensado a pie o en montura (Montura.lua); el clic pasa al siguiente modo.
@@ -83,7 +83,7 @@ function Fl.Opciones()
 		op[#op + 1] = { valor = function() M.Rastreador.VerEnMapa() end, texto = L["Ver el camino en el mapa"], icono = "ic-mapa" }
 	end
 	op[#op + 1] = { separador = true }
-	if Nv and Nv.ResetArrowPosition and A.Get("nav.arrowPos") ~= nil then
+	if Nv and Nv.ResetArrowPosition and N.Ajuste("nav.arrowPos") ~= nil then
 		op[#op + 1] = { valor = function() Nv.ResetArrowPosition() end, texto = L["Devolver la flecha a su lugar"], icono = "ic-ventana" }
 	end
 	op[#op + 1] = { valor = esconder, texto = L["Esconder la flecha"], icono = "ic-cerrar" }
@@ -114,4 +114,4 @@ end
 Fl.Enganchar = enganchar
 
 enganchar()
-A.OnLogin(enganchar)
+N.AlConectar(enganchar)

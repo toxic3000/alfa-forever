@@ -18,6 +18,17 @@ La comparación lee los nombres de Polestar solo para que el informe se entienda
 
 Fuente principal VMaNGOS (con su `patch`: se toma la fila más nueva hasta la 1.12,
 patch 10); lo que no tenga, de CMaNGOS.
+
+1.4.7:
+  - R15: los puntos de id 0 de CMaNGOS (creature_spawn_entry / gameobject_spawn_entry)
+    van a cada id que el servidor puede poner ahí; `revisar(d)` no deja escribir el
+    paquete con ids <= 0, lugares vacíos o % fuera de 0-100 (y cuenta los objetivos,
+    quién da/recibe y fuentes que apuntan a ids que no existen).
+  - C15/C16: las fuentes de cada objeto cuentan los grupos de botín (los de 0 % se
+    reparten lo que queda) y las referencias que se tiran `maxcount` veces: 1-(1-p)^n.
+  - Si existe fuentes/datos/aprendido.json (lo escribe tools/aprende.py con lo que
+    Alfa aprendió en Forever; formato en docs/notas-1.4.7/b.md), se suma: las bases
+    mandan y lo aprendido llena lo que ellas no tienen.
 """
 from __future__ import annotations
 
@@ -144,13 +155,31 @@ def armar(c, jefes=None) -> dict:
             "entrega_obj": [r["srcitemid"]] if r.get("srcitemid") else [],
         }
 
+    # 1.4.7 (R15): en CMaNGOS un punto con id 0 lo llena el servidor con uno de
+    # varios (creature_spawn_entry / gameobject_spawn_entry: guid -> entry); el
+    # punto va a cada uno de ellos. Nunca un id <= 0.
+    hay = {x[0] for x in c.execute("select name from sqlite_master")}
+
+    def por_guid(tabla):
+        out = defaultdict(list)
+        if tabla in hay:
+            for r in filas(c, tabla):
+                out[r["guid"]].append(r["entry"])
+        return out
+
+    pnj_guid, obj_guid = por_guid("creature_spawn_entry"), por_guid("gameobject_spawn_entry")
     for r in filas(c, "creature"):
-        for k in ("id", "id2", "id3", "id4", "id5"):
-            i = r.get(k) or 0
+        ids = [r.get(k) or 0 for k in ("id", "id2", "id3", "id4", "id5")]
+        if not any(i > 0 for i in ids):
+            ids = pnj_guid.get(r["guid"], [])
+        for i in ids:
             if i > 0:
                 d["pnj"][i].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
     for r in filas(c, "gameobject"):
-        d["objetos_mundo"][r["id"]].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
+        i = r.get("id") or 0
+        for e in ([i] if i > 0 else obj_guid.get(r["guid"], [])):
+            if e > 0:
+                d["objetos_mundo"][e].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
 
     # Botín: directo y por referencias (un nivel), con su % ; el negativo es «de misión».
     ref = defaultdict(list)
@@ -158,16 +187,14 @@ def armar(c, jefes=None) -> dict:
         ref[r["entry"]].append(r)
 
     def botin(tabla):
-        out = defaultdict(list)  # loot id -> [(item, %)]
+        # 1.4.7 (C15, C16): con los grupos (los de 0 % se reparten lo que queda) y
+        # las referencias que se tiran varias veces (maxcount).
+        por_lid = defaultdict(list)
         for r in filas(c, tabla):
-            ch = abs(r["chanceorquestchance"] or 0)
-            mc = r["mincountorref"] or 0
-            if mc < 0:
-                for s in ref.get(-mc, ()):
-                    if (s["mincountorref"] or 0) >= 0:
-                        out[r["entry"]].append((s["item"], round(abs(s["chanceorquestchance"] or 0) * (ch or 100) / 100, 2)))
-            else:
-                out[r["entry"]].append((r["item"], round(ch, 2)))
+            por_lid[r["entry"]].append(r)
+        out = {}  # loot id -> [(item, %)]
+        for lid, rs in por_lid.items():
+            out[lid] = [(i, round(abs(p), 2)) for i, p in probabilidades_botin(rs, ref).items()]
         return out
 
     cl = botin("creature_loot_template")
@@ -253,26 +280,200 @@ def _probabilidades(filas_):
     return out
 
 
-def botin_de(filas_, ref, it):
-    """[(objeto, %)] de un jefe: directo y por referencias (un nivel). El % negativo = de misión."""
+def veces(p: float, n) -> float:
+    """1.4.7 (C16): % de que salga al menos una vez en n tiradas de p %: 1-(1-p)^n."""
+    n = max(1, int(n or 1))
+    p = min(100.0, max(0.0, p)) / 100
+    return 100 * (1 - (1 - p) ** n)
+
+
+def probabilidades_botin(filas_, ref) -> dict:
+    """{objeto: %} de un pedazo de tabla de botín: directo y por referencias (un nivel).
+    Con los grupos (_probabilidades) y, en una referencia, su `maxcount` = cuántas veces
+    se tira la tabla referida (el servidor tira la fila una vez y luego la referencia
+    maxcount veces). El % negativo = de misión (solo en lo directo). El mejor por objeto."""
     mejor = {}
     for r, ch in _probabilidades(filas_):
-        mision = (r["chanceorquestchance"] or 0) < 0
         mc = r["mincountorref"] or 0
         if mc < 0:
             for s, sch in _probabilidades([x for x in ref.get(-mc, ()) if (x["mincountorref"] or 0) >= 0]):
-                p = sch * (ch or 100) / 100
+                p = veces(sch, r.get("maxcount")) * (ch or 100) / 100
                 i = s["item"]
-                if i in it and p > abs(mejor.get(i, 0)):
+                if p > abs(mejor.get(i, 0)):
                     mejor[i] = p
-        elif r["item"] in it:
+        else:
             i = r["item"]
-            p = -ch if mision else ch
+            p = -ch if (r["chanceorquestchance"] or 0) < 0 else ch
             if abs(p) >= abs(mejor.get(i, 0)):
                 mejor[i] = p
+    return mejor
+
+
+def botin_de(filas_, ref, it):
+    """[(objeto, %)] de un jefe: directo y por referencias (un nivel). El % negativo = de misión."""
+    mejor = {i: p for i, p in probabilidades_botin(filas_, ref).items() if i in it}
     lista = [(i, round(p, 1)) for i, p in mejor.items() if p < 0 or p >= BOTIN_MIN]
     lista.sort(key=lambda x: (-abs(x[1]), x[0]))
     return lista[:BOTIN_TOPE]
+
+
+def plantillas_ids(*bases) -> dict:
+    """Los ids que existen en las bases: {"pnj": set, "obj": set, "objeto": set}."""
+    out = {"pnj": set(), "obj": set(), "objeto": set()}
+    for c in bases:
+        if not c:
+            continue
+        for tipo, tabla in (("pnj", "creature_template"), ("obj", "gameobject_template"), ("objeto", "item_template")):
+            out[tipo] |= {r[0] for r in c.execute(f"select entry from {tabla}")}
+    return out
+
+
+def revisar(d: dict, ids: dict | None = None) -> tuple[list, list]:
+    """1.4.7 (R15): lo que no debe salir en el paquete. -> (errores, avisos).
+    Errores (el paquete no se escribe): ids <= 0, un PNJ u objeto del mundo sin lugar,
+    un % de botín fuera de 0-100. Avisos (se cuentan en la nota): objetivos, quién da
+    o recibe y fuentes que apuntan a ids que no existen en las bases."""
+    errores, avisos = [], []
+    for clave in ("misiones", "pnj", "objetos_mundo", "objetos", "botin"):
+        malos = [i for i in d.get(clave, {}) if not isinstance(i, int) or i <= 0]
+        if malos:
+            errores.append(f"{clave}: {len(malos)} ids <= 0 (ej. {malos[:3]})")
+    for clave in ("pnj", "objetos_mundo"):
+        vacios = [i for i, v in d.get(clave, {}).items() if not v]
+        if vacios:
+            errores.append(f"{clave}: {len(vacios)} sin lugar (ej. {vacios[:3]})")
+    fuera = []
+    for i, r in d.get("objetos", {}).items():
+        for e, p in list(r.get("pnj", ())) + list(r.get("obj", ())):
+            if not (0 <= p <= 100):
+                fuera.append((i, e, p))
+    for e, lista in d.get("botin", {}).items():
+        fuera += [(e, i, p) for i, p in lista if abs(p) > 100]
+    if fuera:
+        errores.append(f"{len(fuera)} % de botín fuera de 0-100 (ej. {fuera[:3]})")
+    if ids:
+        sin = defaultdict(int)
+        for q, m in d.get("misiones", {}).items():
+            ob = m.get("objetivos", [])
+            for k in range(0, len(ob) - 2, 3):
+                t, i = ob[k], ob[k + 1]
+                if (t == MATAR and i not in ids["pnj"]) or (t == USAR and i not in ids["obj"]) or (t == OBJETO and i not in ids["objeto"]):
+                    sin["objetivos"] += 1
+            for i in list(m.get("inicio", ())) + list(m.get("fin", ())):
+                if (i > 0 and i not in ids["pnj"]) or (i < 0 and -i not in ids["obj"]):
+                    sin["quién da o recibe"] += 1
+        for i, r in d.get("objetos", {}).items():
+            sin["fuentes"] += sum(1 for e, _ in r.get("pnj", ()) if e not in ids["pnj"])
+            sin["fuentes"] += sum(1 for e, _ in r.get("obj", ()) if e not in ids["obj"])
+        avisos += [f"{k}: {n} apuntan a ids que no existen en las bases" for k, n in sin.items() if n]
+    return errores, avisos
+
+
+# ---------------------------------------------------------------------------
+# Lo que Alfa aprendió en Forever (1.4.7): fuentes/datos/aprendido.json
+# ---------------------------------------------------------------------------
+APRENDIDO = SALIDA / "aprendido.json"
+CAMPOS_MISION = {"nivel": 0, "min": 0, "razas": 0, "clases": 0, "inicio": [], "fin": [], "con_objeto": [], "antes": [],
+                 "activa_antes": [], "exclusiva": 0, "objetivos": [], "area": 0, "oficio": [], "limite": 0, "entrega_obj": []}
+
+
+def _entero(v):
+    try:
+        i = int(v)
+    except (TypeError, ValueError):
+        return None
+    return i
+
+
+def _puntos(v) -> list:
+    """[[c, x, y], ...] -> [(c, x, y)] con números; lo que no sirve se salta."""
+    out = []
+    for p in v if isinstance(v, list) else ():
+        if isinstance(p, (list, tuple)) and len(p) >= 3:
+            c = _entero(p[0])
+            try:
+                x, y = round(float(p[1]), 1), round(float(p[2]), 1)
+            except (TypeError, ValueError):
+                continue
+            if c is not None and c >= 0 and math.isfinite(x) and math.isfinite(y):
+                out.append((c, x, y))
+    return out
+
+
+def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
+    """Suma lo aprendido (lo escribe tools/aprende.py desde el WTF; formato en
+    docs/notas-1.4.7/b.md) a lo de las bases. Las bases mandan: lo aprendido entra
+    donde ellas no tienen nada (misión, PNJ, objeto o campo vacío) y, en PNJ y
+    objetos del mundo, los lugares a más de RADIO de todos los conocidos (Forever
+    movió o agregó). -> cuántos de cada cosa entraron."""
+    cuenta = defaultdict(int)
+    if not ruta.exists():
+        return dict(cuenta)
+    try:
+        a = json.loads(ruta.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        print(f"AVISO: {ruta.name} no se pudo leer ({e}); sigo sin lo aprendido")
+        return dict(cuenta)
+    if not isinstance(a, dict):
+        return dict(cuenta)
+    for qs, m in (a.get("misiones") or {}).items():
+        q = _entero(qs)
+        if not q or q <= 0 or not isinstance(m, dict):
+            continue
+        nueva = q not in d["misiones"]
+        base = d["misiones"].setdefault(q, {k: (list(v) if isinstance(v, list) else v) for k, v in CAMPOS_MISION.items()})
+        for k, vacio in CAMPOS_MISION.items():
+            # tools/aprende.py escribe los nombres de AlfaDatos en el juego (conObjeto, entregaObj...)
+            v = m.get(k)
+            if v is None and "_" in k:
+                partes = k.split("_")
+                v = m.get(partes[0] + "".join(p.capitalize() for p in partes[1:]))
+            if v is None or base.get(k):
+                continue
+            if isinstance(vacio, list):
+                v = [i for i in (_entero(x) for x in (v if isinstance(v, list) else [])) if i is not None]
+            else:
+                v = _entero(v) or 0
+            if v:
+                base[k] = v
+                cuenta["campos de misión"] += not nueva
+        cuenta["misiones nuevas"] += nueva
+    for clave in ("pnj", "objetos_mundo"):
+        for s, v in (a.get(clave) or {}).items():
+            i = _entero(s)
+            pts = _puntos(v)
+            if not i or i <= 0 or not pts:
+                continue
+            ya = d[clave].setdefault(i, [])
+            if not ya:
+                cuenta[f"{clave} nuevos"] += 1
+            for m, x, y in pts:
+                if not any(m == m2 and math.hypot(x - x2, y - y2) <= RADIO for m2, x2, y2 in ya):
+                    ya.append((m, x, y))
+                    cuenta[f"lugares de {clave}"] += 1
+    for s, r in (a.get("objetos") or {}).items():
+        i = _entero(s)
+        if not i or i <= 0 or not isinstance(r, dict):
+            continue
+        base = d["objetos"].setdefault(i, {"pnj": [], "obj": [], "vende": []})
+        for k in ("pnj", "obj"):
+            tiene = {e for e, _ in base[k]}
+            for par in r.get(k) or ():
+                if isinstance(par, (list, tuple)) and len(par) >= 2:
+                    e = _entero(par[0])
+                    try:
+                        p = float(par[1])
+                    except (TypeError, ValueError):
+                        continue
+                    if e and e > 0 and e not in tiene and 0 <= p <= 100:
+                        base[k].append((e, round(p, 2)))
+                        tiene.add(e)
+                        cuenta["fuentes de objetos"] += 1
+        for e in (_entero(x) for x in (r.get("vende") or ())):
+            if e and e > 0 and e not in base["vende"]:
+                base["vende"] = sorted(set(base["vende"]) | {e})
+                cuenta["comerciantes"] += 1
+    return dict(cuenta)
 
 
 def juntar(a: dict, b: dict) -> tuple[dict, dict]:
@@ -463,7 +664,7 @@ def escribir_paquete(d, fr=None):
     escribir(dest / "Misiones.lua", cab + 'D.Agregar("misiones", [[\n' + "\n".join(m) + "\n]])\n")
     # pnj / objetos del mundo: «mapa,x,y,radio|...» en yardas del mundo
     for clave, archivo in (("pnj", "Pnj.lua"), ("objetos_mundo", "ObjetosMundo.lua")):
-        out = [f"{i}\t" + lugares(d[clave][i]) for i in sorted(d[clave])]
+        out = [f"{i}\t" + lugares(d[clave][i]) for i in sorted(d[clave]) if i > 0 and d[clave][i]]  # R15
         escribir(dest / archivo, cab + f'D.Agregar("{clave}", [[\n' + "\n".join(out) + "\n]])\n")
     # objetos: pnj (id,%,...);obj (id,%,...);vende (id,...) — solo los que piden o entregan las misiones
     de_mision = set()
@@ -658,6 +859,17 @@ def main() -> int:
         d, cuenta = juntar(d, dc) if d else (dc, {k: (0, len(dc[k])) for k in dc})
     else:
         cuenta = {k: (len(d[k]), 0) for k in d}
+    aprendido = sumar_aprendido(d)
+    if aprendido:
+        print("Lo aprendido en Forever:", ", ".join(f"{k} {v}" for k, v in sorted(aprendido.items())))
+    errores, avisos = revisar(d, plantillas_ids(v, cm))
+    for a in avisos:
+        print("AVISO:", a)
+    if errores:
+        for e in errores:
+            print("ERROR:", e)
+        print("DATOS: no se escribe el paquete (arregla lo de arriba)")
+        return 1
     fr = marcos()
     SALIDA.mkdir(parents=True, exist_ok=True)
     (SALIDA / "alfa_datos.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=list), encoding="utf-8")

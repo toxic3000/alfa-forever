@@ -19,7 +19,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -28,7 +27,7 @@ local type, tonumber, tostring, pcall, rawget, format, random = type, tonumber, 
 local Je = {}
 M.Jefes = Je
 
-A.RegisterDefaults(ID, { jefes = true })
+N.Fabrica(ID, { jefes = true })
 
 local function leer(v) if issecretvalue and issecretvalue(v) then return nil end return v end
 local function encendido() return N.Get(ID, "mazmorras") ~= false and N.Get(ID, "jefes") ~= false end
@@ -135,12 +134,12 @@ end
 
 local function pronto(seg) N.Una("lya.jefes", seg or 3, Je.Revisar) end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if enGrupo() then
 		Je.Olvidar()
 		pronto(25) -- después del consejo de la entrada (Momentos.lua)
 	end
 end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if enGrupo() then pronto(4) end end)
-A.RegisterEvent("ENCOUNTER_END", function() if enGrupo() then pronto(6) end end)
-A.RegisterEvent("BOSS_KILL", function() if enGrupo() then pronto(6) end end)
+N.Evento("PLAYER_REGEN_ENABLED", function() if enGrupo() then pronto(4) end end)
+N.Evento("ENCOUNTER_END", function() if enGrupo() then pronto(6) end end)
+N.Evento("BOSS_KILL", function() if enGrupo() then pronto(6) end end)

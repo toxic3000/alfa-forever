@@ -21,7 +21,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local D = M.D
 local K = N.Kit
@@ -30,7 +29,7 @@ local Iv = {}
 M.Intentos = Iv
 
 local ID = D.ID
-A.RegisterDefaults(ID, { intentos = true })
+N.Fabrica(ID, { intentos = true })
 
 local type, ipairs, pcall, tostring, format, lower = type, ipairs, pcall, tostring, string.format, string.lower
 
@@ -136,7 +135,7 @@ function Iv.Avisar(r)
 	return true
 end
 
-A.RegisterEvent("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
+N.Evento("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
 	encId, nombre, exito = leer(encId), leer(nombre), leer(exito)
 	if exito == nil then return end -- secreto (o el juego no lo dice): no cuenta
 	encId = tonumber(encId)
@@ -145,14 +144,14 @@ A.RegisterEvent("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
 	N.FueraDeCombate("mazmorras.intentos", function() pcall(Iv.Fin, encId, nombre, gano) end)
 end)
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	-- Otra mazmorra (o ninguna): la cuenta de la vuelta se queda solo si vuelves a la misma.
 	local key = D.MazmorraActual and D.MazmorraActual()
 	if key and vuelta.key and key ~= vuelta.key then vuelta = { key = key, jefes = {} } end
 end)
 
-if A.OnLogin then
-	A.OnLogin(function()
+if N.AlConectar then
+	N.AlConectar(function()
 		local Lya = rawget(_G, "AlfaLya")
 		if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 			pcall(Lya.Ensenar, { id = "mazmorras.intentos", icono = "ic-mazmorra", modulo = "mazmorras",

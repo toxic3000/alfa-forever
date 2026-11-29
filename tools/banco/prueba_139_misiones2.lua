@@ -179,3 +179,6 @@ step("El plan de misiones terminado con misiones en el registro: «¡Plan cumpli
 end)
 
 print(("1.3.9 misiones 2: %d pasos, %d errores"):format(pasos, #ERRORS))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("139_misiones2")

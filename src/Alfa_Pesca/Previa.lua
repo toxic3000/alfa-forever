@@ -17,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -349,13 +348,13 @@ function Pv.UI() return ui end -- (para las pruebas)
 -- Al abrir el modo pesca (Pesca.lua: M.AbrirModo), un instante después.
 function Pv.AlAbrirModo()
 	if not Pv.Preguntar() or enCombate() then return end
-	A.After(0.2, function()
+	N.Despues(0.2, function()
 		if M.Modo() and not enCombate() then Pv.Abrir() end
 	end)
 end
 
 -- Al empezar una pelea, el cuadro se va (nada en combate).
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() Pv.Cerrar() end)
+N.Evento("PLAYER_REGEN_DISABLED", function() Pv.Cerrar() end)
 
 M.Escuchar(function(m)
 	if not Pv.Visible() then return end

@@ -544,3 +544,6 @@ end)
 for k, v in pairs(CC) do C_Container[k] = v end
 K.Aviso = avisoOriginal
 print(("prueba_138_candado: %d pasos; borrados parados %d, ventas paradas %d, avisos %d"):format(pasos, Cd and Cd.parados or 0, Cd and Cd.bloqueadas or 0, #avisos))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("138_candado")

@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local Mk = M.Marcadores
@@ -77,7 +76,7 @@ function PM.PintarFila(f, m)
 	-- 1.4.3 (UX-B14): en tu continente, a qué distancia está («A 120 yd, al
 	-- noreste · Bosque de Elwynn»): sabes cuál te queda cerca sin abrir el mapa.
 	local DP = M.DistanciaPines
-	if DP and DP.Linea and A.Get("mundo.distanciaPines") ~= false then
+	if DP and DP.Linea and N.Ajuste("mundo.distanciaPines") ~= false then
 		local ok, lejos = pcall(DP.Linea, { map = m.mapa, x = m.x, y = m.y })
 		if ok and type(lejos) == "string" then donde = lejos .. "  \194\183  " .. Mk.NombreLugar(m) end
 	end

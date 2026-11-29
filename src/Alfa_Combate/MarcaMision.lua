@@ -38,7 +38,7 @@ local pendiente = false
 
 local function encendida()
 	if not M.Opt("marcaMision") then return false end
-	if A.Hidden and A.Hidden() then return false end
+	if N.Oculto and N.Oculto() then return false end
 	return true
 end
 
@@ -254,7 +254,7 @@ end
 local function pronto(seg)
 	if pendiente then return end
 	pendiente = true
-	A.After(seg or 0.3, todas)
+	N.Despues(seg or 0.3, todas)
 end
 
 -- Las placas que ya están a la vista (al encender o al entrar).
@@ -291,26 +291,40 @@ end
 ---------------------------------------------------------------------------
 local function cada(fn) return function(...) K.Llamar(fn, ...) end end
 
-A.RegisterEvent("NAME_PLATE_UNIT_ADDED", cada(function(_, unidad)
+-- Algunas placas se arman un cuadro después: otra mirada, una sola pasada
+-- por cuadro para todas las placas nuevas (1.4.7, O37: antes un temporizador
+-- por placa; al entrar a un campamento llegan decenas juntas).
+local nuevas = {}
+local function otraMirada()
+	for u in pairs(nuevas) do
+		nuevas[u] = nil
+		if placas[u] and marcas[u] then K.Llamar(poner, u) end
+	end
+end
+MM.Nuevas = nuevas -- (pruebas)
+
+N.Evento("NAME_PLATE_UNIT_ADDED", cada(function(_, unidad)
 	if M.Secreto(unidad) or type(unidad) ~= "string" then return end
 	placas[unidad] = true
 	if encendida() then
 		revisar(unidad)
-		-- Algunas placas se arman un cuadro después: otra mirada.
-		A.After(0, function() if placas[unidad] and marcas[unidad] then K.Llamar(poner, unidad) end end)
+		if marcas[unidad] then
+			nuevas[unidad] = true
+			N.UnaSiNo("combate.marcaNuevas", 0, otraMirada)
+		end
 	end
 end))
-A.RegisterEvent("NAME_PLATE_UNIT_REMOVED", cada(function(_, unidad)
+N.Evento("NAME_PLATE_UNIT_REMOVED", cada(function(_, unidad)
 	if M.Secreto(unidad) or type(unidad) ~= "string" then return end
 	placas[unidad] = nil
 	soltar(unidad)
 end))
-A.RegisterEvent("QUEST_LOG_UPDATE", cada(function() if encendida() then pronto(0.3) end end))
+N.Evento("QUEST_LOG_UPDATE", cada(function() if encendida() then pronto(0.3) end end))
 AlfaNucleo.DeUnidad("UNIT_QUEST_LOG_CHANGED", "player", cada(function(_, unidad)
 	if not M.Secreto(unidad) and unidad == "player" and encendida() then pronto(0.3) end
 end))
-A.RegisterEvent("QUEST_ACCEPTED", cada(function() if encendida() then pronto(0.3) end end))
-A.RegisterEvent("QUEST_TURNED_IN", cada(function() if encendida() then pronto(0.5) end end))
-A.RegisterEvent("PLAYER_REGEN_ENABLED", cada(function() if encendida() then pronto(0.2) end end))
-A.RegisterEvent("PLAYER_ENTERING_WORLD", cada(function() MM.Ver() end))
-A.On("ALFA_HIDDEN", function() K.Llamar(MM.Ver) end)
+N.Evento("QUEST_ACCEPTED", cada(function() if encendida() then pronto(0.3) end end))
+N.Evento("QUEST_TURNED_IN", cada(function() if encendida() then pronto(0.5) end end))
+N.Evento("PLAYER_REGEN_ENABLED", cada(function() if encendida() then pronto(0.2) end end))
+N.Evento("PLAYER_ENTERING_WORLD", cada(function() MM.Ver() end))
+N.Escuchar("ALFA_HIDDEN", function() K.Llamar(MM.Ver) end)

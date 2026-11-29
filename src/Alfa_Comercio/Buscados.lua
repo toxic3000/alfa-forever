@@ -13,7 +13,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -87,7 +86,7 @@ function M.Anotar(id, precio, cantidad, fuente, fecha, r)
 	return anotar(id, precio, cantidad, fuente, fecha, r)
 end
 
-A.RegisterEvent("AUCTION_HOUSE_SHOW", function() avisados, buscados = {}, nil end)
-A.RegisterEvent("AUCTION_HOUSE_CLOSED", function() buscados = nil end)
-A.On("ALFA_COMERCIO_LISTA", function() buscados = nil end)
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() buscados = nil end)
+N.Evento("AUCTION_HOUSE_SHOW", function() avisados, buscados = {}, nil end)
+N.Evento("AUCTION_HOUSE_CLOSED", function() buscados = nil end)
+N.Escuchar("ALFA_COMERCIO_LISTA", function() buscados = nil end)
+N.Evento("BAG_UPDATE_DELAYED", function() buscados = nil end)

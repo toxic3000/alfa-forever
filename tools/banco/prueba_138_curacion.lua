@@ -564,3 +564,6 @@ step("Captura de la sección «Color de los marcos»", function()
 end)
 
 print("prueba_138_curacion: " .. (#ERRORS == 0 and "bien" or (#ERRORS .. " errores")))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("138_curacion")

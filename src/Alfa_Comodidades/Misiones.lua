@@ -59,13 +59,13 @@ end
 
 local function motorAcepta(q)
 	q = legible(q)
-	if not (q and q ~= 0) or not A.Get("behavior.autoAccept") then return false end
+	if not (q and q ~= 0) or not N.Ajuste("behavior.autoAccept") then return false end
 	return quiere("accept", q)
 end
 
 local function motorEntrega(q)
 	q = legible(q)
-	if not (q and q ~= 0) or not A.Get("behavior.autoTurnin") then return false end
+	if not (q and q ~= 0) or not N.Ajuste("behavior.autoTurnin") then return false end
 	local C = A.Compat
 	if C and C.IsOnQuest and C.IsOnQuest(q) then return quiere("turnin", q) end
 	return quiere("direct", q)
@@ -75,7 +75,7 @@ end
 -- Solo las de tu ruta
 ---------------------------------------------------------------------------
 
-local function soloRuta() return A.Get("ruta.soloRuta") == true end
+local function soloRuta() return N.Ajuste("ruta.soloRuta") == true end
 
 -- Si la misión es de tu ruta: lo dice la ruta de Alfa (AlfaRuta.EnRuta, si
 -- la publica) y, si no, la guía que sigues en el motor (Engine.WantsQuest).
@@ -162,7 +162,7 @@ end
 -- solo (QuestGetAutoAccept) ya están en tu bitácora: esas siguen igual.
 -- Entregar sigue igual (deja espacio). Ajuste comodidades.bitacoraLlena.
 ---------------------------------------------------------------------------
-A.RegisterDefaults(M.ID, { bitacoraLlena = true })
+N.Fabrica(M.ID, { bitacoraLlena = true })
 
 local function bitacoraLlena()
 	local C = A.Compat
@@ -195,7 +195,7 @@ function A.LogFullHold()
 end
 
 -- Con espacio otra vez, el aviso puede volver a salir la próxima vez.
-A.RegisterEvent("QUEST_LOG_UPDATE", function()
+N.Evento("QUEST_LOG_UPDATE", function()
 	if avisoLlena and not bitacoraLlena() then avisoLlena = false end
 end)
 
@@ -365,7 +365,7 @@ end
 -- recompensa no son seguros; nada se toca en ellos más que su marca.
 -- Ajuste comodidades.recompensa (de fábrica, encendido).
 
-A.RegisterDefaults(M.ID, { recompensa = true })
+N.Fabrica(M.ID, { recompensa = true })
 
 local K = N.Kit
 local REINTENTOS, ESPERA = 4, 0.4
@@ -373,7 +373,7 @@ local ANCHO_LINEA = 300
 local rec = { marca = nil, linea = nil, turno = 0 }
 
 local function recompensaEncendida()
-	return A.Get(M.ID .. ".recompensa") ~= false and not (A.Hidden and A.Hidden())
+	return N.Ajuste(M.ID .. ".recompensa") ~= false and not (N.Oculto and N.Oculto())
 end
 
 local function panelRecompensas()
@@ -535,7 +535,7 @@ local function marcarRecompensa(intento, turno)
 	local mejor, por = laMejor()
 	if not mejor then
 		if por == "esperar" and intento < REINTENTOS then
-			A.After(ESPERA, function() M.Seguro(marcarRecompensa, intento + 1, turno) end)
+			N.Despues(ESPERA, function() M.Seguro(marcarRecompensa, intento + 1, turno) end)
 		end
 		return nil
 	end
@@ -553,13 +553,13 @@ local function alCompletarRecompensa()
 	if n < 2 then return end
 	local turno = rec.turno
 	-- La ventana del juego pinta sus botones al abrirse: un momento después.
-	A.After(0.05, function() M.Seguro(marcarRecompensa, 0, turno) end)
+	N.Despues(0.05, function() M.Seguro(marcarRecompensa, 0, turno) end)
 end
 
-A.RegisterEvent("QUEST_FINISHED", function() ocultarRecompensa() end)
-A.RegisterEvent("QUEST_DETAIL", function() ocultarRecompensa() end)
-A.RegisterEvent("QUEST_PROGRESS", function() ocultarRecompensa() end)
-A.OnLogin(function()
+N.Evento("QUEST_FINISHED", function() ocultarRecompensa() end)
+N.Evento("QUEST_DETAIL", function() ocultarRecompensa() end)
+N.Evento("QUEST_PROGRESS", function() ocultarRecompensa() end)
+N.AlConectar(function()
 	local q = rawget(_G, "QuestFrame")
 	if q and q.HookScript then q:HookScript("OnHide", function() ocultarRecompensa() end) end
 end)
@@ -567,7 +567,7 @@ end)
 -- Ajustes > Misiones: junto a lo demás de las misiones.
 do
 	local LM = A.L or {}
-	local ok, err = A.RegisterOptions({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
 		section = L["Recompensas"], controls = {
 			{ kind = "toggle", key = M.ID .. ".recompensa", label = L["Marcar la mejor recompensa para ti"],
 				help = L["Una huella sobre la mejor para tu clase (o la que más vale al venderla) y «Alfa te recomienda». Nunca elige por ti."],
@@ -580,12 +580,12 @@ local function evento(fn)
 	return function() M.Seguro(fn) end
 end
 
-A.RegisterEvent("QUEST_DETAIL", evento(alDetalle))
-A.RegisterEvent("QUEST_PROGRESS", evento(alProgreso))
-A.RegisterEvent("QUEST_COMPLETE", evento(alCompletar))
-A.RegisterEvent("QUEST_COMPLETE", evento(alCompletarRecompensa))
-A.RegisterEvent("QUEST_GREETING", evento(alSaludo))
-A.RegisterEvent("GOSSIP_SHOW", evento(alDialogo))
+N.Evento("QUEST_DETAIL", evento(alDetalle))
+N.Evento("QUEST_PROGRESS", evento(alProgreso))
+N.Evento("QUEST_COMPLETE", evento(alCompletar))
+N.Evento("QUEST_COMPLETE", evento(alCompletarRecompensa))
+N.Evento("QUEST_GREETING", evento(alSaludo))
+N.Evento("GOSSIP_SHOW", evento(alDialogo))
 
 -- Para pruebas.
 M.Misiones = { Detalle = alDetalle, Progreso = alProgreso, Completar = alCompletar, Saludo = alSaludo, Dialogo = alDialogo, Dejadas = dejadas,

@@ -19,7 +19,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 
 local type, tonumber, floor, max, pcall, gsub = type, tonumber, math.floor, math.max, pcall, string.gsub
 
@@ -145,21 +144,21 @@ function Oh.Datos()
 		pesca = floor(pes / h + 0.5), total = total, segundos = floor(seg) }
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 	if inicial == true then Oh.Reiniciar() else sesion() end
 	dinero = leerDinero()
 end)
-A.RegisterEvent("PLAYER_LOGOUT", function()
+N.Evento("PLAYER_LOGOUT", function()
 	if s then
 		s.seg0 = (tonumber(s.seg0) or 0) + max(0, ahora() - (inicio or ahora()))
 		s.t = time and time() or 0
 	end
 end)
-A.RegisterEvent("CHAT_MSG_LOOT", function(_, texto) pcall(Oh.AlBotin, texto) end)
-A.RegisterEvent("LOOT_OPENED", function() botinAbierto = true dinero = leerDinero() end)
-A.RegisterEvent("LOOT_CLOSED", function() botinAbierto, botinCerrado = false, ahora() end)
-A.RegisterEvent("PLAYER_MONEY", function() pcall(Oh.AlDinero) end)
-A.RegisterEvent("QUEST_TURNED_IN", function(_, _, _, plata)
+N.Evento("CHAT_MSG_LOOT", function(_, texto) pcall(Oh.AlBotin, texto) end)
+N.Evento("LOOT_OPENED", function() botinAbierto = true dinero = leerDinero() end)
+N.Evento("LOOT_CLOSED", function() botinAbierto, botinCerrado = false, ahora() end)
+N.Evento("PLAYER_MONEY", function() pcall(Oh.AlDinero) end)
+N.Evento("QUEST_TURNED_IN", function(_, _, _, plata)
 	plata = N.LeerNumero(plata)
 	if plata and plata > 0 then
 		sumar("caza", plata)

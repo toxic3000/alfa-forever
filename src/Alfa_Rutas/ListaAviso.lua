@@ -17,11 +17,11 @@
 -- Ajuste: rutas.avisoLista (de fábrica, sí).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local La = {}
 M.ListaAviso = La
 
-A.RegisterDefaults(M.ID, { avisoLista = true })
+N.Fabrica(M.ID, { avisoLista = true })
 
 local type, ipairs, pairs, tonumber = type, ipairs, pairs, tonumber
 local format, concat = string.format, table.concat
@@ -81,7 +81,7 @@ local function avisar(nuevas)
 		texto = concat(nombres, ", ") .. (#quedan > 3 and "…" or "")
 	end
 	local total = cuantasListas()
-	if total >= 2 and A.Get(M.ID .. ".vueltaEntregar") ~= false then
+	if total >= 2 and N.Ajuste(M.ID .. ".vueltaEntregar") ~= false then
 		acciones[#acciones + 1] = { texto = format(L["Vuelta a entregar (%d)"], total), alClic = function() M.EntregarListas() end }
 	end
 	M.Aviso(titulo, texto, { icono = "ic-misiones", tono = "exito", acciones = acciones, prioridad = 3, caduca = 120,
@@ -104,7 +104,7 @@ function La.Revisar()
 	end
 	listas = ya
 	conocido = true
-	if #nuevas == 0 or A.Get(M.ID .. ".avisoLista") == false then return end
+	if #nuevas == 0 or N.Ajuste(M.ID .. ".avisoLista") == false then return end
 	table.sort(nuevas)
 	if enCombate() and N.FueraDeCombate then
 		N.FueraDeCombate("rutas.listaAviso", function() avisar(nuevas) end)
@@ -115,8 +115,8 @@ end
 
 local function pronto() if N.Una then N.Una("rutas.listaAviso", 0.8, La.Revisar) else La.Revisar() end end
 
-A.RegisterEvent("QUEST_LOG_UPDATE", pronto)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("QUEST_LOG_UPDATE", pronto)
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	aprendiendoHasta = ahora() + ASENTAR
 	pronto()
 end)

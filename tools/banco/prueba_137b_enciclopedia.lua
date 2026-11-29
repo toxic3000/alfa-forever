@@ -387,3 +387,6 @@ step("la barra de la subasta no se encima en las pestañas ni con el vendedor", 
 end)
 
 print("prueba_137b_enciclopedia: listo")
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("137b_enciclopedia")

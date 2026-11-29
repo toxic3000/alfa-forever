@@ -685,3 +685,6 @@ step("8. Lo útil de cada tipo: descanso, tu nivel, misiones, Lya corta, raro si
   Z.Olvidar()
   limpiar()
 end)
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("140_anuncios")

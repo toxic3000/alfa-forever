@@ -257,6 +257,6 @@ function M.AlCambiarAspecto(fn) repintores[#repintores + 1] = fn end
 
 M.anclaAspecto = {}
 K.Pintar(M.anclaAspecto, function()
-	if not (A.IsLoggedIn and A.IsLoggedIn()) then return end
+	if not (N.Conectado and N.Conectado()) then return end
 	for i = 1, #repintores do M.Seguro(repintores[i]) end
 end)

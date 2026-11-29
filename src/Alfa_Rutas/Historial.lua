@@ -213,6 +213,6 @@ function Hi.Ventana() return ventana end
 
 N.Cada("rutas.historial", CADA, sumar)
 for _, msg in ipairs({ "GUIDE_COMPLETED", "STEP_CHANGED", "GUIDE_CHANGED" }) do
-	A.On(msg, function() N.Una("rutas.historialVer", 1, Hi.Revisar) end)
+	N.Escuchar(msg, function() N.Una("rutas.historialVer", 1, Hi.Revisar) end)
 end
-A.RegisterEvent("QUEST_TURNED_IN", function() N.Una("rutas.historialVer", 2, Hi.Revisar) end)
+N.Evento("QUEST_TURNED_IN", function() N.Una("rutas.historialVer", 2, Hi.Revisar) end)

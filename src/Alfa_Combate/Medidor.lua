@@ -16,7 +16,7 @@
 --     con todo legible: un número secreto no se puede escribir en el chat.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local D = {}
 M.Medidor = D
 
@@ -377,7 +377,7 @@ function D.Pedir()
 		if M.Ventana then K.Llamar(M.Ventana.Pintar) end
 		if M.alMedidor then K.Llamar(M.alMedidor) end
 	end
-	if N.Una then N.Una("combate.medidor", 0.5, pintar) else A.After(0.5, pintar) end
+	if N.Una then N.Una("combate.medidor", 0.5, pintar) else N.Despues(0.5, pintar) end
 end
 
 function D.Actualizada(_, id)

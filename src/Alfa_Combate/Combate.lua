@@ -131,7 +131,7 @@ end
 -- "auto". Corre al entrar y solo cambia algo una vez (luego medidorModo ya
 -- está guardado).
 function M.ConvertirMedidor(db)
-	db = db or (A.DB and A.DB())
+	db = db or (N.BaseAjustes and N.BaseAjustes())
 	local s = type(db) == "table" and type(db.settings) == "table" and db.settings[ID]
 	if type(s) ~= "table" or s.medidorModo ~= nil then return end
 	if s.medidor == true then s.medidorModo = s.medidorGrupo == true and "auto" or "siempre" end
@@ -254,8 +254,8 @@ function M.Ensenar(o)
 end
 
 function M.Sonar(kit, respaldo)
-	if not (SOUNDKIT and A.PlaySound) then return end
-	pcall(A.PlaySound, SOUNDKIT[kit] or respaldo, "SFX")
+	if not (SOUNDKIT and N.Sonido) then return end
+	pcall(N.Sonido, SOUNDKIT[kit] or respaldo, "SFX")
 end
 
 ---------------------------------------------------------------------------
@@ -470,7 +470,7 @@ local function cada(fn) return function(...) K.Llamar(fn, ...) end end
 -- puede decir que no mientras corre PLAYER_REGEN_DISABLED): lo que recibe el
 -- ratón (el medidor) lo suelta ya.
 M.enPelea = false
-A.RegisterEvent("PLAYER_REGEN_DISABLED", cada(function()
+N.Evento("PLAYER_REGEN_DISABLED", cada(function()
 	M.enPelea = true
 	if M.Ventana then M.Ventana.Pelea(true) end
 	if desbloqueado then M.Desbloquear(false) end
@@ -478,7 +478,7 @@ A.RegisterEvent("PLAYER_REGEN_DISABLED", cada(function()
 	if M.Resumen then M.Resumen.Empieza() end
 	M.Refrescar()
 end))
-A.RegisterEvent("PLAYER_REGEN_ENABLED", cada(function()
+N.Evento("PLAYER_REGEN_ENABLED", cada(function()
 	M.enPelea = false
 	if M.Ventana then M.Ventana.Pelea(false) end
 	if M.Rotacion then M.Rotacion.PrepararBarras() end
@@ -487,50 +487,56 @@ A.RegisterEvent("PLAYER_REGEN_ENABLED", cada(function()
 	if M.Rotacion and M.Rotacion.Presentar then M.Rotacion.Presentar() end
 	M.Refrescar()
 end))
-A.RegisterEvent("PLAYER_TARGET_CHANGED", cada(function()
+N.Evento("PLAYER_TARGET_CHANGED", cada(function()
 	if M.Prioridad then M.Prioridad.NuevoObjetivo() end
 	if M.Rotacion then M.Rotacion.Ver() end
 	if M.Corte then M.Corte.Revisar(true) end
 	if M.Amenaza then M.Amenaza.Ver() end
 end))
-A.RegisterEvent("PLAYER_FOCUS_CHANGED", cada(function() if M.Corte then M.Corte.Revisar(true) end end))
+N.Evento("PLAYER_FOCUS_CHANGED", cada(function() if M.Corte then M.Corte.Revisar(true) end end))
+-- 1.4.7 (O34): la barra es tu amenaza sobre tu objetivo: solo cuentan los
+-- avisos de "player" y "target" (antes cada placa y cada compañero pedía repintar).
+local AMENAZA_DE = { player = true, target = true }
 for _, ev in ipairs({ "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE" }) do
-	A.RegisterEvent(ev, cada(function() if M.Amenaza then M.Amenaza.Pedir() end end))
+	N.Evento(ev, function(_, unidad)
+		if type(unidad) ~= "string" or N.Secreto(unidad) or not AMENAZA_DE[unidad] then return end
+		if M.Amenaza then K.Llamar(M.Amenaza.Pedir) end
+	end)
 end
-A.RegisterEvent("SPELL_UPDATE_COOLDOWN", cada(function() if M.Recargas then M.Recargas.Pedir() end end))
+N.Evento("SPELL_UPDATE_COOLDOWN", cada(function() if M.Recargas then M.Recargas.Pedir() end end))
 -- 1.3.7: después de la animación de nivel del juego, escalonado (N.TrasNivel, Momentos.lua).
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("combate", cada(function()
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("combate", cada(function()
 	if M.Prioridad then M.Prioridad.Olvidar() end
 	M.Avisar()
 end)))
-A.RegisterEvent("SPELLS_CHANGED", cada(function()
+N.Evento("SPELLS_CHANGED", cada(function()
 	if M.Prioridad then M.Prioridad.Olvidar() end
 	if M.Rotacion then M.Rotacion.Olvidar() end
 	if M.Reacciones then M.Reacciones.Preparar() end
 	M.Avisar()
 end))
 for _, ev in ipairs({ "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR", "UPDATE_BINDINGS" }) do
-	A.RegisterEvent(ev, cada(function() if M.Rotacion then M.Rotacion.OlvidarBarras() end end))
+	N.Evento(ev, cada(function() if M.Rotacion then M.Rotacion.OlvidarBarras() end end))
 end
-A.RegisterEvent("SPELL_UPDATE_USABLE", cada(function() if M.Reacciones then M.Reacciones.Revisar() end end))
-A.RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", cada(function(_, id)
+N.Evento("SPELL_UPDATE_USABLE", cada(function() if M.Reacciones then M.Reacciones.Revisar() end end))
+N.Evento("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW", cada(function(_, id)
 	if M.Prioridad then M.Prioridad.Brillo(id, true) end
 	if M.Reacciones then M.Reacciones.Brillo(id) end
 end))
-A.RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", cada(function(_, id) if M.Prioridad then M.Prioridad.Brillo(id, false) end end))
-A.RegisterEvent("PLAYER_SWING", cada(function(_, dur, tipo) if M.Golpe then M.Golpe.Golpe(dur, tipo) end end))
+N.Evento("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE", cada(function(_, id) if M.Prioridad then M.Prioridad.Brillo(id, false) end end))
+N.Evento("PLAYER_SWING", cada(function(_, dur, tipo) if M.Golpe then M.Golpe.Golpe(dur, tipo) end end))
 for _, ev in ipairs({ "GROUP_ROSTER_UPDATE", "GROUP_JOINED", "GROUP_LEFT" }) do
-	A.RegisterEvent(ev, cada(function() if M.Ventana then M.Ventana.CambioDeGrupo() end M.Avisar() end))
+	N.Evento(ev, cada(function() if M.Ventana then M.Ventana.CambioDeGrupo() end M.Avisar() end))
 end
 -- 1.3.7: entrar o salir de una mazmorra también cambia si sale el medidor.
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
-	A.RegisterEvent(ev, cada(function() if M.Ventana then M.Ventana.CambioDeGrupo() end end))
+	N.Evento(ev, cada(function() if M.Ventana then M.Ventana.CambioDeGrupo() end end))
 end
-A.RegisterEvent("DAMAGE_METER_COMBAT_SESSION_UPDATED", cada(function(_, tipo, id) if M.Medidor then M.Medidor.Actualizada(tipo, id) end end))
-A.RegisterEvent("DAMAGE_METER_CURRENT_SESSION_UPDATED", cada(function() if M.Medidor then M.Medidor.Nueva() end end))
-A.RegisterEvent("DAMAGE_METER_RESET", cada(function() if M.Medidor then M.Medidor.Borrada() end end))
+N.Evento("DAMAGE_METER_COMBAT_SESSION_UPDATED", cada(function(_, tipo, id) if M.Medidor then M.Medidor.Actualizada(tipo, id) end end))
+N.Evento("DAMAGE_METER_CURRENT_SESSION_UPDATED", cada(function() if M.Medidor then M.Medidor.Nueva() end end))
+N.Evento("DAMAGE_METER_RESET", cada(function() if M.Medidor then M.Medidor.Borrada() end end))
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "" or (type(path) == "string" and path:find("^" .. ID .. "%.")) then
 		if path == ID .. ".rama" and M.Prioridad then M.Prioridad.Olvidar() end
 		K.Llamar(M.Refrescar)
@@ -564,7 +570,7 @@ local function migrar()
 	if d.migradoBuilds then return end
 	d.migradoBuilds = true
 	for _, par in ipairs(DE_BUILDS) do
-		local v = A.Get("builds." .. par[1])
+		local v = N.Ajuste("builds." .. par[1])
 		if type(v) == "number" and par[2] == "tam" then
 			N.Set(ID, "tam", math.max(32, math.min(64, floor(v))))
 		elseif type(v) == "boolean" then
@@ -585,7 +591,7 @@ local function migrar()
 	end
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	K.Llamar(migrar)
 	K.Llamar(M.ConvertirMedidor)
 	-- 1.3.3: «Así se lee tu ayuda de rotación» ya no sale al entrar: la primera
@@ -624,8 +630,8 @@ local function comando(resto)
 end
 M.SUBCOMANDOS = "mover, aviso, corte, pelea, caida, medidor"
 M.Comando = comando
-A.RegisterCommand("combate", comando, L["abre Combate (también: mover, aviso, corte, pelea, caida, medidor)"])
-A.RegisterCommand("dps", function() if M.Ventana then M.Ventana.Alternar() end end, L["abre o cierra el medidor de daño"])
+N.Comando("combate", comando, L["abre Combate (también: mover, aviso, corte, pelea, caida, medidor)"])
+N.Comando("dps", function() if M.Ventana then M.Ventana.Alternar() end end, L["abre o cierra el medidor de daño"])
 
 -- Para otros módulos (Hoy, el menú): lo mínimo, sin tocar nada por dentro.
 AlfaCombate = {

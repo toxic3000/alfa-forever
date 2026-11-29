@@ -271,7 +271,7 @@ function B.PlegarLuego()
 	if not opt("barraPlegar") then return end
 	turnoPlegar = turnoPlegar + 1
 	local mio = turnoPlegar
-	A.After(2, function()
+	N.Despues(2, function()
 		if mio ~= turnoPlegar or not barra or not barra:IsShown() then return end
 		if barra:IsMouseOver() or (menu and menu:IsShown()) then return end
 		-- 1.3.7: en combate no se pliega (el botón «A pelear» se queda donde está).
@@ -370,6 +370,20 @@ function B.Acomodar()
 	if M.Pelear then M.Pelear.Sincronizar() end
 end
 
+-- 1.4.7 (O65): el tiempo de un marco (barra o vista mínima) se escribe solo si
+-- cambia lo que enseña. resta nil = sin tiempo (texto vacío).
+local escrito = {} -- marco -> segundo que enseña (o false = vacío)
+local function ponerTiempo(f, resta)
+	local s = resta and max(0, floor(resta + 0.5)) or false
+	if escrito[f] == s then return end
+	escrito[f] = s
+	f.Tiempo:SetText(s and reloj(s) or "")
+end
+B.PonerTiempo = ponerTiempo
+
+-- 1.4.7 (O65): el estilo de la baldosa solo cambia con el modo de pesca.
+local estiloBaldosa
+
 -- Los números y textos de la barra.
 function B.Refrescar()
 	local f = barra
@@ -384,9 +398,13 @@ function B.Refrescar()
 	K.Escribir(f.Estado, est.texto or "")
 	K.ColorTexto(f.Estado, est.tono == "aviso" and "aviso" or (est.tono == "exito" and "exito" or "textoSuave"))
 	local resta = M.Restante()
-	f.Tiempo:SetText(resta and reloj(resta) or "")
-	local relleno = K.Tono(E.modo and "acento" or "neutro")
-	f.Baldosa.caja:Estilo({ fondo = relleno, alfaFondo = 0.14, borde = relleno, alfaBorde = 0.45 })
+	ponerTiempo(f, resta)
+	local tono = E.modo and "acento" or "neutro"
+	if estiloBaldosa ~= tono then
+		estiloBaldosa = tono
+		local relleno = K.Tono(tono)
+		f.Baldosa.caja:Estilo({ fondo = relleno, alfaFondo = 0.14, borde = relleno, alfaBorde = 0.45 })
+	end
 	for _, b in ipairs(f.botones) do
 		if b.SetMarcado then b:SetMarcado(menu and menu:IsShown() and menu.id == b.alfaId) end
 	end
@@ -394,6 +412,9 @@ function B.Refrescar()
 end
 
 -- El tiempo del lanzamiento: solo mientras dura.
+-- 1.4.7 (O65): el texto del tiempo se escribe solo al cambiar el segundo que
+-- enseña (antes, 10 veces por segundo el mismo «0:17»); la barra de avance sí
+-- sigue suave.
 local acum = 0
 local function alActualizar(self, dt)
 	acum = acum + (dt or 0)
@@ -404,16 +425,17 @@ local function alActualizar(self, dt)
 		self:SetScript("OnUpdate", nil)
 		return
 	end
-	if barra and barra:IsShown() then barra.Tiempo:SetText(reloj(resta)) end
+	if barra and barra:IsShown() then ponerTiempo(barra, resta) end
 	if canal and canal:IsShown() then
-		canal.Tiempo:SetText(reloj(resta))
+		ponerTiempo(canal, resta)
 		canal.Avance:Set(resta / max(1, M.DuracionCanal()))
 	end
 end
 
 local function contar(f)
+	escrito[f] = nil
 	acum = 1
-	f:SetScript("OnUpdate", A.Safe(alActualizar)) -- un error, una vez (1.2.0)
+	f:SetScript("OnUpdate", N.Protegido(alActualizar)) -- un error, una vez (1.2.0)
 end
 
 ---------------------------------------------------------------------------
@@ -464,7 +486,7 @@ function B.MostrarCanal()
 	B.EscribirRecap()
 	canal.Avance:Acomodar(280 - 2 * ESP.s)
 	local resta = M.Restante() or 0
-	canal.Tiempo:SetText(reloj(resta))
+	ponerTiempo(canal, resta)
 	canal.Avance:Set(resta / max(1, M.DuracionCanal()))
 	if barra and barra:IsShown() and not datosBarra().lugarCanal then
 		canal:ClearAllPoints()
@@ -1034,7 +1056,7 @@ M.Escuchar(function(m)
 end)
 
 -- Antes de que empiece el combate (todavía se puede): fuera el botón seguro y los menús.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+N.Evento("PLAYER_REGEN_DISABLED", function()
 	seguro:Hide()
 	seguro:ClearAllPoints()
 	seguro.dueno = nil

@@ -148,5 +148,5 @@ end
 Bn.RevisarAhora = revisar
 
 local function pronto() N.Una("bolsas.bolsaNueva", 0.7, function() N.FueraDeCombate("bolsas.bolsaNueva", revisar) end) end
-A.RegisterEvent("BAG_UPDATE_DELAYED", pronto)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() if not base then pronto() end end)
+N.Evento("BAG_UPDATE_DELAYED", pronto)
+N.Evento("PLAYER_ENTERING_WORLD", function() if not base then pronto() end end)

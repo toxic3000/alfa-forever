@@ -75,7 +75,7 @@ M.AJUSTES = {
 
 -- Los valores por omisión, desde el principio (las partes los leen al
 -- cargar); la página se registra al final (Pagina.lua).
-A.RegisterDefaults(ID, M.AJUSTES)
+N.Fabrica(ID, M.AJUSTES)
 
 -- 1.2.0, la mudanza de los ajustes (corre una sola vez por cuenta, N.Migracion):
 --   * Quien ya tenía Alfa conserva lo que tenía: lo que hasta la 1.1.9 venía
@@ -88,7 +88,7 @@ N.Migracion(1, function(db)
 	local s = type(db.settings) == "table" and db.settings or nil
 	if not s then return end
 	local mio = type(s[ID]) == "table" and s[ID] or {}
-	if not (A.IsNewAccount and A.IsNewAccount()) then
+	if not (N.CuentaNueva and N.CuentaNueva()) then
 		for _, k in ipairs(M.ANTES_APAGADAS) do
 			if mio[k] == nil then mio[k] = false end
 		end
@@ -194,18 +194,18 @@ function M.AlCambiar(claves, fn)
 	local set = {}
 	for _, k in ipairs(claves) do set[ID .. "." .. k] = true end
 	partes[#partes + 1] = { set = set, fn = fn }
-	if A.IsLoggedIn and A.IsLoggedIn() then M.Seguro(fn) end
+	if N.Conectado and N.Conectado() then M.Seguro(fn) end
 end
 
-A.On("SETTING_CHANGED", function(path)
-	if not (A.IsLoggedIn and A.IsLoggedIn()) then return end
+N.Escuchar("SETTING_CHANGED", function(path)
+	if not (N.Conectado and N.Conectado()) then return end
 	for i = 1, #partes do
 		local p = partes[i]
 		if path == "" or path == ID or p.set[path] then M.Seguro(p.fn) end
 	end
 end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	for i = 1, #partes do M.Seguro(partes[i].fn) end
 end)
 
@@ -215,4 +215,4 @@ end)
 ---------------------------------------------------------------------------
 function M.AbrirAjustes() N.Abrir(ID) end
 
-A.RegisterCommand("comodidades", function() M.AbrirAjustes() end, L["Abrir las comodidades (minimapa, cuadro de información, probador…)"])
+N.Comando("comodidades", function() M.AbrirAjustes() end, L["Abrir las comodidades (minimapa, cuadro de información, probador…)"])

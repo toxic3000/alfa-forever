@@ -15,7 +15,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -118,7 +117,7 @@ function Tm.Restablecer()
 end
 
 -- Lo que ajustas va a la situación en que estás.
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if poniendo or type(path) ~= "string" then return end
 	-- Todos los ajustes de Curación (o de Alfa) de vuelta a los de fábrica.
 	if path == ID or path == "" then Tm.Restablecer() return end
@@ -131,5 +130,5 @@ A.On("SETTING_CHANGED", function(path)
 	end
 end)
 
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function() if activo() then Tm.Cambiar() end end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() A.After(2, function() if activo() then Tm.Cambiar() else actual = Tm.Contexto() end end) end)
+N.Evento("GROUP_ROSTER_UPDATE", function() if activo() then Tm.Cambiar() end end)
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Despues(2, function() if activo() then Tm.Cambiar() else actual = Tm.Contexto() end end) end)

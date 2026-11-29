@@ -20,7 +20,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -174,7 +173,7 @@ end
 ---------------------------------------------------------------------------
 -- Lo que se anota
 ---------------------------------------------------------------------------
-A.RegisterEvent("PLAYER_LEVEL_UP", function(_, n)
+N.Evento("PLAYER_LEVEL_UP", function(_, n)
 	n = num(n)
 	if not (n and NIVELES[n]) then return end
 	Di.Anotar({ clave = "nivel" .. n, icono = "ic-nivel", t = "Nivel %d", a = { n }, l = LINEA_NIVEL[n] })
@@ -186,8 +185,8 @@ local function anotarMontura()
 	Di.Anotar({ clave = "montura", icono = "ic-aventura", t = "Tu primera montura",
 		l = "¡Ahora sí te sigo corriendo con la lengua de fuera!" })
 end
-A.RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED", function() if montado() then anotarMontura() end end)
-A.RegisterEvent("SKILL_LINES_CHANGED", function() if libro().empezado and cabalgas() then anotarMontura() end end)
+N.Evento("PLAYER_MOUNT_DISPLAY_CHANGED", function() if montado() then anotarMontura() end end)
+N.Evento("SKILL_LINES_CHANGED", function() if libro().empezado and cabalgas() then anotarMontura() end end)
 
 -- El primer raro que cazaste: lo tienes en el blanco y cae.
 local presa -- { guid, nombre }
@@ -222,7 +221,7 @@ local function vigilar(prender)
 	if prender then
 		if not vida then
 			vida = CreateFrame("Frame")
-			vida:SetScript("OnEvent", A.Safe(function(_, _, unit)
+			vida:SetScript("OnEvent", N.Protegido(function(_, _, unit)
 				if presa and not secreto(unit) and unit == "target" then revisarPresa() end
 				if not presa then vigilar(false) end
 			end))
@@ -238,7 +237,7 @@ local function vigilar(prender)
 end
 function Di.VigilaPresa() return vida ~= nil and vida.alfaOyendo == true end -- (para el banco)
 
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function()
+N.Evento("PLAYER_TARGET_CHANGED", function()
 	if Di.Tiene("raro") or not Di.Activo() then presa = nil vigilar(false) return end
 	local guid = texto(UnitGUID and UnitGUID("target"))
 	if guid and esRaro("target") and not (UnitIsDead and si(UnitIsDead("target"))) then
@@ -264,16 +263,16 @@ local function revisarDias()
 			l = "Siete días de caza contigo. Esto ya es costumbre, y me encanta." })
 	end
 end
-A.RegisterEvent("QUEST_TURNED_IN", function() pcall(revisarDias) end)
+N.Evento("QUEST_TURNED_IN", function() pcall(revisarDias) end)
 
-A.OnLogin(function()
-	A.After(20, function()
+N.AlConectar(function()
+	N.Despues(20, function()
 		Di.Empezar()
 		if M.Dia and M.Dia.Hoy then M.Dia.Hoy() end
 		pcall(revisarDias)
 	end)
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == ID .. ".historia" and Di.Activo() then Di.Empezar() end
 end)

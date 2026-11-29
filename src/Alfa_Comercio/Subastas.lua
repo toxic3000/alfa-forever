@@ -332,7 +332,7 @@ local function alLlegar()
 end
 Su.AlLlegar = alLlegar
 
-A.RegisterEvent("AUCTION_HOUSE_SHOW", function()
+N.Evento("AUCTION_HOUSE_SHOW", function()
 	abierta, avisada = true, false
 	Su.Enganchar()
 	-- Después del escaneo del motor y de la barra (no se pisan): 1,5 s; si la
@@ -341,11 +341,11 @@ A.RegisterEvent("AUCTION_HOUSE_SHOW", function()
 		if not pedir() then N.Una("comercio.subastas", 4, pedir) end
 	end)
 end)
-A.RegisterEvent("AUCTION_HOUSE_CLOSED", function() abierta = false end)
-A.RegisterEvent("OWNED_AUCTIONS_UPDATED", function() N.Una("comercio.subastasLeer", 0.3, alLlegar) end)
+N.Evento("AUCTION_HOUSE_CLOSED", function() abierta = false end)
+N.Evento("OWNED_AUCTIONS_UPDATED", function() N.Una("comercio.subastasLeer", 0.3, alLlegar) end)
 -- Cada mensaje a la subasta (comprar, publicar, buscar) cuenta: Alfa espera.
 for _, ev in ipairs({ "AUCTION_HOUSE_THROTTLED_MESSAGE_SENT", "AUCTION_HOUSE_THROTTLED_MESSAGE_QUEUED" }) do
-	A.RegisterEvent(ev, function() ultimoMensaje = GetTime and GetTime() or 0 end)
+	N.Evento(ev, function() ultimoMensaje = GetTime and GetTime() or 0 end)
 end
 
 -- Para Alfa_Bolsas (el cuadro «Tienes N») y quien quiera.

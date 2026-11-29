@@ -12,11 +12,10 @@
 -- sin los códigos de color, íconos ni enlaces.
 
 local _, N = ...
-local A = N.A
 
 local type, pairs, pcall, tostring, tonumber, rawget = type, pairs, pcall, tostring, tonumber, rawget
 
-if A and A.RegisterDefaults then A.RegisterDefaults("nucleo", { voz = false, vozVelocidad = 0, vozVolumen = 100 }) end
+if N.Fabrica then N.Fabrica("nucleo", { voz = false, vozVelocidad = 0, vozVolumen = 100 }) end
 
 local REPETIR, ESPACIO = 60, 4
 local dichas, ultima = {}, -1e9
@@ -54,7 +53,7 @@ N.TextoParaVoz = limpio
 function N.Hablar(texto, o)
 	if type(texto) ~= "string" or (issecretvalue and issecretvalue(texto)) then return false end
 	o = type(o) == "table" and o or {}
-	if not o.forzar and not (A.Get and A.Get("nucleo.voz")) then return false end
+	if not o.forzar and not (N.Ajuste and N.Ajuste("nucleo.voz")) then return false end
 	local V = api()
 	if not V then return false end
 	texto = limpio(texto)
@@ -65,8 +64,8 @@ function N.Hablar(texto, o)
 		if dichas[texto] and ahora - dichas[texto] < REPETIR then return false end
 	end
 	local id = voz(V)
-	local vel = tonumber(A.Get("nucleo.vozVelocidad")) or 0
-	local vol = tonumber(A.Get("nucleo.vozVolumen")) or 100
+	local vel = tonumber(N.Ajuste("nucleo.vozVelocidad")) or 0
+	local vol = tonumber(N.Ajuste("nucleo.vozVolumen")) or 100
 	-- (la forma de ahora: voiceID, text, rate, volume, overlap; la de antes
 	-- llevaba el destino en tercer lugar)
 	local ok = pcall(V.SpeakText, id, texto, vel, vol, false)
@@ -85,9 +84,9 @@ function N.Hablar(texto, o)
 end
 
 -- Los avisos importantes (Kit/Ventanas.lua dispara ALFA_AVISO con su o).
-if A and A.On then
-	A.On("ALFA_AVISO", function(o)
-		if type(o) ~= "table" or not (A.Get and A.Get("nucleo.voz")) then return end
+if N.Escuchar then
+	N.Escuchar("ALFA_AVISO", function(o)
+		if type(o) ~= "table" or not (N.Ajuste and N.Ajuste("nucleo.voz")) then return end
 		local p = o.alfaPrioridad or (o.importante and 2) or 3
 		if type(p) ~= "number" or p > 2 then return end
 		local t = o.titulo

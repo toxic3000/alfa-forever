@@ -324,3 +324,6 @@ step("84: la bienvenida de la 1.4 con «Pruébalo»", function()
 end)
 
 print(string.format("prueba_140_ventana: %d pasos, %d errores", pasos, #ERRORS))
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("140_ventana")

@@ -304,7 +304,7 @@ function Mn.AvisarBajo()
 end
 Mn.OlvidarAvisos = function() avisadoA = {} end
 
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	destacarHasta = (GetTime and GetTime() or 0) + DESTACAR
 	Mn.Refrescar()
 	if N.Get(ID, "manaAviso") ~= false and IsInGroup and IsInGroup() then
@@ -330,24 +330,24 @@ end
 
 -- Cambió el grupo (quién está, sus roles o un nombre): la lista se vuelve a armar.
 local function cambioGrupo() sucia = true Mn.Reloj() Mn.Refrescar() end
-A.RegisterEvent("GROUP_ROSTER_UPDATE", cambioGrupo)
-A.RegisterEvent("PLAYER_ROLES_ASSIGNED", cambioGrupo)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", cambioGrupo)
+N.Evento("GROUP_ROSTER_UPDATE", cambioGrupo)
+N.Evento("PLAYER_ROLES_ASSIGNED", cambioGrupo)
+N.Evento("PLAYER_ENTERING_WORLD", cambioGrupo)
 -- 1.3.3: alguien del grupo lanzó una cura: entra a la lista (si no estaba).
-A.RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", function(_, u, _, id)
+N.Evento("UNIT_SPELLCAST_SUCCEEDED", function(_, u, _, id)
 	if not delGrupo(u) or not esCura(id) then return end
 	local nombre = leer(UnitName, u)
 	if type(nombre) ~= "string" or curaron[nombre] then return end
 	curaron[nombre] = true
 	cambioGrupo()
 end)
-A.RegisterEvent("UNIT_NAME_UPDATE", function(_, u)
+N.Evento("UNIT_NAME_UPDATE", function(_, u)
 	if not delGrupo(u) then return end
 	-- 1.3.3: si quien curó cambió de nombre (llegó tarde), sigue contando.
 	local antes, ahora = nombreDe[u], leer(UnitName, u)
 	if antes and curaron[antes] and type(ahora) == "string" then curaron[ahora] = true end
 	cambioGrupo()
 end)
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) == "string" and path:sub(1, #ID + 1) == ID .. "." then Mn.Reloj() Mn.Refrescar() end
 end)

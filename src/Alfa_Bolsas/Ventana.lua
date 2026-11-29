@@ -833,12 +833,21 @@ local function acomodar(f)
 	end
 
 	if not datos then
+		-- 1.4.7 (U63): tu banco sin foto. Si lo tienes abierto ahora, la foto ya
+		-- viene (nada de «Llévame al banco» frente al banquero); en una mazmorra
+		-- la flecha no puede llevarte: se dice qué pasará al salir.
+		local tuBanco = f.tipo == "banco" and propia(f)
+		local abierto = tuBanco and D.BancoAbierto and D.BancoAbierto()
+		local adentro = tuBanco and not abierto and N.EnInstancia and N.EnInstancia()
+		local texto = f.tipo == "banco" and L["Visita a un banquero con ese personaje y Alfa la guardará."] or L["Entra al juego con él una vez."]
+		if abierto then texto = L["Un momento: Alfa guarda la foto de tu banco en cuanto el juego la da."]
+		elseif adentro then texto = L["Al salir de aquí, «Llévame al banco» te lleva al banquero más cercano."] end
 		f.Vacio:Set({
-			lobo = "dormido",
-			titulo = f.tipo == "banco" and L["Todavía no hay foto de este banco"] or L["Todavía no hay datos de este personaje"],
-			texto = f.tipo == "banco" and L["Visita a un banquero con ese personaje y Alfa la guardará."] or L["Entra al juego con él una vez."],
+			lobo = abierto and "atento" or "dormido",
+			titulo = abierto and L["Leyendo tu banco…"] or (f.tipo == "banco" and L["Todavía no hay foto de este banco"] or L["Todavía no hay datos de este personaje"]),
+			texto = texto,
 			-- 1.4.3 (UX-B8): tu propio banco sin foto: la flecha te lleva al banquero.
-			accion = (f.tipo == "banco" and propia(f) and M.Sugerencias and M.Sugerencias.LlevarBanco)
+			accion = (tuBanco and not abierto and not adentro and M.Sugerencias and M.Sugerencias.LlevarBanco)
 				and { texto = L["Llévame al banco"], icono = "ic-flecha", alClic = function() M.Sugerencias.LlevarBanco() end } or nil,
 		})
 		local vh = f.Vacio:Acomodar(ancho - 2 * PAD)
@@ -1097,7 +1106,7 @@ end
 
 despertar = function(f)
 	-- Por A.Safe: un error aquí se avisa una vez, no en cada cuadro (1.2.0).
-	if f and f:IsShown() then f:SetScript("OnUpdate", A.Safe(trabajar)) end
+	if f and f:IsShown() then f:SetScript("OnUpdate", N.Protegido(trabajar)) end
 end
 
 -- Todo de nuevo: cada contenedor por leer y cada casilla por pintar
@@ -1745,7 +1754,7 @@ local function enCada(fn)
 	end
 end
 
-A.RegisterEvent("BAG_UPDATE", function(_, bolsa)
+N.Evento("BAG_UPDATE", function(_, bolsa)
 	bolsa = M.Num(bolsa)
 	if not bolsa then return end
 	enCada(function(f)
@@ -1757,7 +1766,7 @@ A.RegisterEvent("BAG_UPDATE", function(_, bolsa)
 	end)
 end)
 
-A.RegisterEvent("BAG_CONTAINER_UPDATE", function() enCada(todo) end)
+N.Evento("BAG_CONTAINER_UPDATE", function() enCada(todo) end)
 
 -- Aceptar o terminar una misión cambia qué objetos son de misión o la
 -- empiezan: las bolsas a la vista se vuelven a leer (una vez por ráfaga).
@@ -1770,11 +1779,11 @@ local function porMisiones()
 		enCada(function(f) if f.esVivo then todo(f) end end)
 	end)
 end
-A.RegisterEvent("QUEST_ACCEPTED", porMisiones)
-A.RegisterEvent("QUEST_REMOVED", porMisiones)
-A.RegisterEvent("QUEST_TURNED_IN", porMisiones)
+N.Evento("QUEST_ACCEPTED", porMisiones)
+N.Evento("QUEST_REMOVED", porMisiones)
+N.Evento("QUEST_TURNED_IN", porMisiones)
 AlfaNucleo.DeUnidad("UNIT_QUEST_LOG_CHANGED", "player", function(_, u) if not (issecretvalue and issecretvalue(u)) and u == "player" then porMisiones() end end)
-A.RegisterEvent("PLAYERBANKSLOTS_CHANGED", function(_, slot)
+N.Evento("PLAYERBANKSLOTS_CHANGED", function(_, slot)
 	local f = ventanas.banco
 	if not (f and f:IsShown() and f.esVivo) then return end
 	local lista = D.CambioBanco(slot)
@@ -1785,12 +1794,12 @@ A.RegisterEvent("PLAYERBANKSLOTS_CHANGED", function(_, slot)
 		todo(f)
 	end
 end)
-A.RegisterEvent("BAG_NEW_ITEMS_UPDATED", function()
+N.Evento("BAG_NEW_ITEMS_UPDATED", function()
 	local f = ventanas.bolsas
 	if f and f:IsShown() and f.esVivo then todo(f) end
 end)
 
-A.RegisterEvent("ITEM_LOCK_CHANGED", function(_, bolsa, s)
+N.Evento("ITEM_LOCK_CHANGED", function(_, bolsa, s)
 	bolsa, s = M.Num(bolsa), M.Num(s)
 	if not (bolsa and s) then return end
 	enCada(function(f)
@@ -1806,7 +1815,7 @@ A.RegisterEvent("ITEM_LOCK_CHANGED", function(_, bolsa, s)
 	end)
 end)
 
-A.RegisterEvent("BAG_UPDATE_COOLDOWN", function()
+N.Evento("BAG_UPDATE_COOLDOWN", function()
 	enCada(function(f)
 		if not f.esVivo then return end
 		for bolsa, fila in pairs(f.vivos) do
@@ -1817,45 +1826,45 @@ A.RegisterEvent("BAG_UPDATE_COOLDOWN", function()
 	end)
 end)
 
-A.RegisterEvent("PLAYER_MONEY", function() enCada(V.Pie) end)
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() enCada(franja) end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() enCada(franja) end)
+N.Evento("PLAYER_MONEY", function() enCada(V.Pie) end)
+N.Evento("PLAYER_REGEN_DISABLED", function() enCada(franja) end)
+N.Evento("PLAYER_REGEN_ENABLED", function() enCada(franja) end)
 
-A.RegisterEvent("BANKFRAME_OPENED", function()
+N.Evento("BANKFRAME_OPENED", function()
 	local f = ventanas.banco
 	if f and f:IsShown() and propia(f) then
 		todo(f, true)
 		franja(f)
 	end
 end)
-A.RegisterEvent("BANKFRAME_CLOSED", function()
+N.Evento("BANKFRAME_CLOSED", function()
 	local f = ventanas.banco
 	if f and f:IsShown() and f.esVivo then f:Hide() end
 	-- 1.3.0: «Acomodar» de la ventana de bolsas depende del banco.
 	local b = ventanas.bolsas
 	if b and b:IsShown() then franja(b) end
 end)
-A.RegisterEvent("BANKFRAME_OPENED", function()
+N.Evento("BANKFRAME_OPENED", function()
 	local b = ventanas.bolsas
 	if b and b:IsShown() then franja(b) end
 end)
-A.RegisterEvent("BANK_TABS_CHANGED", function()
+N.Evento("BANK_TABS_CHANGED", function()
 	local f = ventanas.banco
 	if f and f:IsShown() and f.esVivo then todo(f, true) end
 end)
 
-A.On("GEAR_UPDATED", function()
+N.Escuchar("GEAR_UPDATED", function()
 	enCada(function(f)
 		f.reacomodar = true
 		despertar(f)
 	end)
 end)
 
-A.On("ITEM_MARKS", function()
+N.Escuchar("ITEM_MARKS", function()
 	enCada(function(f) if f.esVivo then todo(f) end end)
 end)
 
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if type(ruta) ~= "string" then return end
 	if ruta == "" or ruta == M.ID then V.Ajuste(nil) return end
 	local clave = ruta:match("^" .. M.ID .. "%.(.+)$")
@@ -1890,8 +1899,8 @@ M.Escuchar("LOTE", function() enCada(function(f)
 	if textoAcomodar(f) then franja(f) end
 	if f.Consejo:IsShown() then arriba(f) end
 end) end)
-A.RegisterEvent("MERCHANT_SHOW", function() enCada(arriba) end)
-A.RegisterEvent("MERCHANT_CLOSED", function() enCada(arriba) end)
+N.Evento("MERCHANT_SHOW", function() enCada(arriba) end)
+N.Evento("MERCHANT_CLOSED", function() enCada(arriba) end)
 
 M.Escuchar("DINERO", function() enCada(V.Pie) end)
 

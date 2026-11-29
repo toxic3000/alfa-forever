@@ -205,7 +205,7 @@ end
 function E.Refrescar()
 	local Pins = A.Pins
 	if not (login and Pins and type(Pins.SetLayer) == "function") then return end
-	if A.Get("mundo.salidas") ~= false then
+	if N.Ajuste("mundo.salidas") ~= false then
 		if not salidas then salidas = armarSalidas() end
 		if salidas and #salidas > 0 then
 			Pins.SetLayer(CAPA_SALIDAS, salidas, { world = true, minimap = true, edge = false, minMapType = Geo.ZONA })
@@ -215,7 +215,7 @@ function E.Refrescar()
 	else
 		Pins.ClearLayer(CAPA_SALIDAS)
 	end
-	local portales = A.Get("mundo.portales") ~= false and armarPortales() or nil
+	local portales = N.Ajuste("mundo.portales") ~= false and armarPortales() or nil
 	if portales and #portales > 0 then
 		Pins.SetLayer(CAPA_PORTALES, portales, { world = true, minimap = true, edge = false })
 	else
@@ -225,24 +225,24 @@ end
 
 -- Al abrir el mapa de Alfa: si las salidas faltan porque Alfa_Nav llegó tarde.
 function E.Preparar()
-	if login and not salidas and A.Get("mundo.salidas") ~= false and E.HayDatos() then E.Refrescar() end
+	if login and not salidas and N.Ajuste("mundo.salidas") ~= false and E.HayDatos() then E.Refrescar() end
 end
 
-if type(A.OnLogin) == "function" then
-	A.OnLogin(function()
+if type(N.AlConectar) == "function" then
+	N.AlConectar(function()
 		login = true
 		-- Unos segundos después de entrar: nada de esto traba la pantalla de carga.
-		if type(A.After) == "function" then A.After(4, E.Refrescar) else E.Refrescar() end
+		if type(N.Despues) == "function" then N.Despues(4, E.Refrescar) else E.Refrescar() end
 	end)
 end
 
-A.RegisterEvent("ADDON_LOADED", function(_, nombre)
+N.Evento("ADDON_LOADED", function(_, nombre)
 	if nombre == "Alfa_Nav" and login and not salidas then
-		if type(A.After) == "function" then A.After(1, E.Refrescar) else E.Refrescar() end
+		if type(N.Despues) == "function" then N.Despues(1, E.Refrescar) else E.Refrescar() end
 	end
 end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "" or path == "mundo" or path == "mundo.salidas" or path == "mundo.portales" then E.Refrescar() end
 end)
 

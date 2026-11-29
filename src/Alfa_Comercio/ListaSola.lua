@@ -14,7 +14,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -85,7 +84,7 @@ function Ls.Revisar()
 	return n
 end
 
-A.RegisterEvent("SKILL_LINES_CHANGED", function()
+N.Evento("SKILL_LINES_CHANGED", function()
 	N.Una("comercio.listaSola", 1, function() pcall(Ls.Revisar) end, { fueraDeCombate = true })
 end)
 

@@ -28,7 +28,7 @@ local A, L, K, N = M.A, M.L, M.K, M.N
 local Gf = {}
 M.Grifo = Gf
 
-A.RegisterDefaults(M.ID, { tomaGrifo = true })
+N.Fabrica(M.ID, { tomaGrifo = true })
 
 local type, pairs, ipairs, tonumber, tostring, pcall = type, pairs, ipairs, tonumber, tostring, pcall
 local sqrt, floor, format = math.sqrt, math.floor, string.format
@@ -43,7 +43,7 @@ local POR_UN_RATO = 4  -- segundos que vale una cuenta
 
 Gf.AHORRO = AHORRO
 
-local function encendido() return A.Get(M.ID .. ".tomaGrifo") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".tomaGrifo") ~= false end
 local function secreto(v) return N.Secreto and N.Secreto(v) or false end
 
 local function enInstancia()
@@ -166,8 +166,8 @@ function Gf.Calcular()
 	if type(legs) == "table" and #legs > 0 and ci then
 		d, motivo = deLaRuta(legs, ci, camina)
 		-- Una ruta de un solo camino con la del motor apagada: Alfa mira los vuelos.
-		if not d and motivo == "sinVuelo" and #legs == 1 and A.Get("nav.travel") == false then d, motivo = propio(yo, t, camina) end
-	elseif A.Get("nav.travel") == false then
+		if not d and motivo == "sinVuelo" and #legs == 1 and N.Ajuste("nav.travel") == false then d, motivo = propio(yo, t, camina) end
+	elseif N.Ajuste("nav.travel") == false then
 		d, motivo = propio(yo, t, camina)
 	else
 		return nil, "sinRuta"
@@ -285,15 +285,15 @@ function Gf.Reiniciar() callados, dichos, vuelta = {}, {}, nil Gf.enVuelo = fals
 local function cambio()
 	Gf.Olvidar()
 	if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
-	A.After(1, function() pcall(Gf.Revisar) end)
+	N.Despues(1, function() pcall(Gf.Revisar) end)
 end
 
-if A.On then
-	A.On("ROUTE_CHANGED", cambio)
-	A.On("WAYPOINT_CHANGED", cambio)
-	A.On("SETTING_CHANGED", function(ruta)
+if N.Escuchar then
+	N.Escuchar("ROUTE_CHANGED", cambio)
+	N.Escuchar("WAYPOINT_CHANGED", cambio)
+	N.Escuchar("SETTING_CHANGED", function(ruta)
 		if ruta == M.ID .. ".tomaGrifo" or ruta == "nav.travel" then cambio() end
 	end)
 end
-A.RegisterEvent("PLAYER_CONTROL_LOST", function() revisarVuelo() A.After(0.5, revisarVuelo) end)
-A.RegisterEvent("PLAYER_CONTROL_GAINED", function() A.After(1, function() aterrizar() end) end)
+N.Evento("PLAYER_CONTROL_LOST", function() revisarVuelo() N.Despues(0.5, revisarVuelo) end)
+N.Evento("PLAYER_CONTROL_GAINED", function() N.Despues(1, function() aterrizar() end) end)

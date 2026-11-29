@@ -277,6 +277,6 @@ function Rz.Ir(x)
 end
 
 -- Al terminar el combate, lo que se quedó esperando el índice.
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	if not indice and #esperan > 0 then Rz.Preparar() end
 end)

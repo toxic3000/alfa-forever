@@ -163,7 +163,7 @@ local function fallar(por)
 	estado, razon = "fallo", por
 	if M.Gente then M.Gente.Cambio() end
 	if intentos < INTENTOS and queremos then
-		A.After(REINTENTO, function()
+		N.Despues(REINTENTO, function()
 			if queremos and estado == "fallo" then
 				estado = "fuera"
 				C.Entrar()
@@ -207,7 +207,7 @@ function C.Entrar()
 			return false
 		end
 		estado = "esperando"
-		A.After(3, function()
+		N.Despues(3, function()
 			if estado == "esperando" then
 				estado = "fuera"
 				C.Entrar()
@@ -223,7 +223,7 @@ function C.Entrar()
 	end
 	if not canalesDelJuego() and U.Ahora() - desde < ESPERA_MAX then
 		estado = "esperando"
-		A.After(3, function()
+		N.Despues(3, function()
 			if estado == "esperando" then
 				estado = "fuera"
 				C.Entrar()
@@ -236,7 +236,7 @@ function C.Entrar()
 	estado, razon = "entrando", nil
 	-- Sin contraseña y sin ventana de chat: no se muestra en ninguna.
 	pcall(unir, C.NOMBRE)
-	A.After(VERIFICAR, function()
+	N.Despues(VERIFICAR, function()
 		if estado ~= "entrando" then return end
 		if C.Id() then marcarDentro() else fallar("noentra") end
 	end)
@@ -253,7 +253,7 @@ function C.Salir()
 	saliendo = true
 	if type(LeaveChannelByName) == "function" then pcall(LeaveChannelByName, C.NOMBRE) end
 	estado, razon = "fuera", nil
-	A.After(5, function() saliendo = false end)
+	N.Despues(5, function() saliendo = false end)
 end
 
 -- Compartir encendido: entrar; apagado: salir.
@@ -278,7 +278,7 @@ local NO_ENTRA = {
 }
 
 -- (evento, tipo, autor, idioma, "5. AlfaJauria", autor2, banderas, zona, número, "AlfaJauria")
-A.RegisterEvent("CHAT_MSG_CHANNEL_NOTICE", function(_, tipo, _, _, canal, _, _, _, _, base)
+N.Evento("CHAT_MSG_CHANNEL_NOTICE", function(_, tipo, _, _, canal, _, _, _, _, base)
 	if U.Secreto(tipo) or U.Secreto(canal) or U.Secreto(base) then return end
 	-- (1.3.8 revisión) El juego puede volver a meterte al canal de antes
 	-- (lo recuerda de un Alfa viejo) después de entrar: se deja en silencio.
@@ -305,21 +305,21 @@ A.RegisterEvent("CHAT_MSG_CHANNEL_NOTICE", function(_, tipo, _, _, canal, _, _, 
 		estado = "fuera"
 		if queremos and not saliendo then
 			-- Salimos sin pedirlo (el juego, otro addon, un /leave): de vuelta en un rato.
-			A.After(30, function() if queremos and estado == "fuera" then C.Entrar() end end)
+			N.Despues(30, function() if queremos and estado == "fuera" then C.Entrar() end end)
 		end
 	elseif tipo and TOMADO[tipo] and cual < #C.NOMBRES then
 		-- El canal fue tomado: el siguiente nombre, de una vez.
 		cual = cual + 1
 		C.NOMBRE = C.NOMBRES[cual]
 		estado = "fuera"
-		if queremos then A.After(2, function() if queremos and estado == "fuera" then C.Entrar() end end) end
+		if queremos then N.Despues(2, function() if queremos and estado == "fuera" then C.Entrar() end end) end
 	elseif tipo and NO_ENTRA[tipo] then
 		fallar(tipo == "TRIAL_RESTRICTED" and "prueba" or tipo:lower())
 	end
 end)
 
 -- El menú de canales cambió: ¿seguimos dentro?
-A.RegisterEvent("CHANNEL_UI_UPDATE", function()
+N.Evento("CHANNEL_UI_UPDATE", function()
 	if not queremos then return end
 	if estado == "dentro" and not C.Id() then
 		estado = "fuera"

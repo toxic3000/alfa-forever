@@ -15,7 +15,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -716,7 +715,7 @@ function Eq.Restaurar()
 			Eq.Foto()
 			M.Avisar("equipo")
 			-- El juego confirma el cambio un poco después: otra mirada.
-			A.After(1, function()
+			N.Despues(1, function()
 				if Eq.restaurando then return end
 				verificar()
 				M.Avisar("equipo")
@@ -738,7 +737,7 @@ function Eq.Restaurar()
 			n[r] = nil
 		end
 		-- La otra mano espera a que entre el arma.
-		A.After(r == 16 and 0.6 or 0.15, siguiente)
+		N.Despues(r == 16 and 0.6 or 0.15, siguiente)
 	end
 	siguiente()
 	return #orden
@@ -759,7 +758,7 @@ function Eq.PonerPesca()
 		local c = cambios[i]
 		if not c then M.Avisar("equipo") return end
 		equipar(c.enlace, c.ranura)
-		A.After(c.ranura == 16 and 0.6 or 0.15, siguiente)
+		N.Despues(c.ranura == 16 and 0.6 or 0.15, siguiente)
 	end
 	siguiente()
 	return #cambios
@@ -812,6 +811,6 @@ M.Pesado("BAG_UPDATE_DELAYED", function() sucio = true end)
 M.Pesado("PLAYER_EQUIPMENT_CHANGED", function(_, ranura) sucio = true Eq.AlCambiar(ranura) end)
 -- Lo que pide un objeto (habilidad, nivel) cambia su línea roja: se vuelve a leer.
 local function olvidar() sucio = true cache = {} intentos = {} end
-A.RegisterEvent("SKILL_LINES_CHANGED", olvidar)
-A.RegisterEvent("PLAYER_LEVEL_UP", olvidar)
+N.Evento("SKILL_LINES_CHANGED", olvidar)
+N.Evento("PLAYER_LEVEL_UP", olvidar)
 M.Pesado("GET_ITEM_INFO_RECEIVED", function() sucio = true end)

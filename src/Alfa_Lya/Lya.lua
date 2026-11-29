@@ -482,6 +482,14 @@ local function confirmar(texto)
 	N.Imprimir(texto)
 end
 
+-- 1.4.7 (U41): «Callada 42 min más · Quitar»: cuánto le queda y que el clic lo quita.
+function M.TextoSilencio()
+	local Ce = M.Cerebro
+	local s = Ce and Ce.SilencioRestante and Ce.SilencioRestante() or 0
+	if s <= 0 then return L["Quitar el silencio"] end
+	return string.format(L["Callada %s más · Quitar"], N.Duracion(math.max(60, s), true))
+end
+
 local function menu()
 	local Ce = M.Cerebro
 	local silencio = Ce.Silenciada()
@@ -498,7 +506,7 @@ local function menu()
 		-- 1.3.9 (41): «¿Qué hago ahora?», tu siguiente mejor acción (Cerebro.lua).
 		{ { valor = "ahora", texto = L["¿Qué hago ahora?"], icono = "ic-flecha" },
 		  { valor = "guia", texto = L["¿En qué te ayudo?"], icono = "ic-info" },
-		  { valor = "silencio", texto = silencio and L["Quitar el silencio"] or L["Silenciar 1 hora"], icono = "ic-reloj" } },
+		  { valor = "silencio", texto = silencio and M.TextoSilencio() or L["Silenciar 1 hora"], icono = "ic-reloj" } },
 		{},
 		-- 1.4.0 (64): «Solo lo importante» de un clic (y el mismo clic vuelve a
 		-- como estaba); muchos o pocos se eligen en sus ajustes.
@@ -898,7 +906,7 @@ end
 
 -- Al abrirse una de esas ventanas mientras habla, se vuelve a acomodar.
 for _, ev in ipairs({ "MAIL_SHOW", "MERCHANT_SHOW", "BANKFRAME_OPENED", "AUCTION_HOUSE_SHOW", "TRADE_SHOW", "GUILDBANKFRAME_OPENED" }) do
-	A.RegisterEvent(ev, function() A.After(0.1, function() if UI.Hablando() then UI.Acomodar() end end) end)
+	N.Evento(ev, function() N.Despues(0.1, function() if UI.Hablando() then UI.Acomodar() end end) end)
 end
 
 -- 1.4.0 (control): con el ratón encima espera, pero no para siempre (el
@@ -997,7 +1005,7 @@ function UI.Hablar(c)
 		if N.Sonar then
 			N.Sonar("lya", c.importante and 2 or 3)
 		elseif SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON then
-			pcall(A.PlaySound, SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON, "SFX")
+			pcall(N.Sonido, SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON, "SFX")
 		end
 	end
 	local secs = tonumber(c.segundos) or 8
@@ -1052,7 +1060,7 @@ function UI.Aplicar()
 end
 
 -- Un ajuste cambió: el tamaño, el lugar o el estilo del borde.
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" or not f then return end
 	-- 1.2.7: el globo compacto se rehace al momento.
 	if path == ID .. ".compacto" and UI.Hablando() and actual then UI.Hablar(actual) return end

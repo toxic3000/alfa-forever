@@ -71,6 +71,13 @@ def ajustar_toc(src: str, cfg: dict, principal: bool) -> str:
     if faltan:
         pos = max(i for i, l in enumerate(out) if l.startswith("##")) + 1
         out[pos:pos] = faltan
+    # 1.4.7: la base propia de Alfa (motor/Alfa/Base, AlfaBase) carga antes que
+    # el motor; su puente (Base/Puente.lua) entra justo despues de Core/Init.lua.
+    if principal and "Base\\Base.xml" not in out:
+        core = next((i for i, l in enumerate(out) if l.strip() == "Core\\Core.xml"), None)
+        if core is None:
+            raise SystemExit("Alfa.toc sin Core\\Core.xml: no se sabe donde va Base\\Base.xml")
+        out.insert(core, "Base\\Base.xml")
     return SALTO.join(out) + SALTO
 
 

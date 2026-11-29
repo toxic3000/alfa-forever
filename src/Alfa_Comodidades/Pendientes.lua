@@ -125,9 +125,9 @@ local registrado = false
 M.AlCambiar({ "susurrosPendientes" }, function()
 	if registrado or not M.Get("susurrosPendientes") then return end
 	registrado = true
-	A.RegisterEvent("CHAT_MSG_WHISPER", function(...) M.Seguro(Pd.AlSusurro, ...) end)
-	A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if #lista > 0 and motivo == "combate" then pronto() end end)
-	A.RegisterEvent("PLAYER_FLAGS_CHANGED", function(_, u)
+	N.Evento("CHAT_MSG_WHISPER", function(...) M.Seguro(Pd.AlSusurro, ...) end)
+	N.Evento("PLAYER_REGEN_ENABLED", function() if #lista > 0 and motivo == "combate" then pronto() end end)
+	N.Evento("PLAYER_FLAGS_CHANGED", function(_, u)
 		if u == "player" and #lista > 0 and motivo == "ausente" and not ausente() then pronto() end
 	end)
 end)

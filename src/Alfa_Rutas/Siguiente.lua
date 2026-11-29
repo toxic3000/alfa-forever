@@ -12,15 +12,15 @@
 --   Siguiente.Seguir(p)                 la abre (en la pestaña de ahora) y te lleva
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local A, L, N = M.A, M.L, M.N
 local Sg = {}
 M.Siguiente = Sg
 
-A.RegisterDefaults(M.ID, { siguienteGuia = true })
+N.Fabrica(M.ID, { siguienteGuia = true })
 
 local type, ipairs, pcall = type, ipairs, pcall
 
-local function encendido() return A.Get(M.ID .. ".siguienteGuia") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".siguienteGuia") ~= false end
 
 local function etiqueta(h)
 	local u = A.UI
@@ -92,8 +92,8 @@ function Sg.Seguir(p)
 	return true
 end
 
-A.On("GUIDE_CHANGED", function() guardada = nil end)
-A.RegisterEvent("PLAYER_LEVEL_UP", function() guardada = nil end)
+N.Escuchar("GUIDE_CHANGED", function() guardada = nil end)
+N.Evento("PLAYER_LEVEL_UP", function() guardada = nil end)
 
 ---------------------------------------------------------------------------
 -- 1.3.5: la siguiente guía de tu ruta, armada de antemano. Las guías traen
@@ -126,5 +126,5 @@ local function armarLuego()
 	if not (N and N.Una and N.FueraDeCombate) then return end
 	N.Una("rutas.armarSiguiente", 3, function() N.FueraDeCombate("rutas.armarSiguiente", Sg.ArmarSiguiente) end)
 end
-A.On("GUIDE_CHANGED", armarLuego)
-A.OnLogin(armarLuego)
+N.Escuchar("GUIDE_CHANGED", armarLuego)
+N.AlConectar(armarLuego)

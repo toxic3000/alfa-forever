@@ -23,7 +23,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local J = {}
@@ -266,7 +265,7 @@ function J.Enviar(forzar)
 		-- Muy pronto: sale cuando se cumpla el hueco.
 		if not programado then
 			programado = true
-			A.After(HUECO - (ahora - enviadaEn) + 0.1, function()
+			N.Despues(HUECO - (ahora - enviadaEn) + 0.1, function()
 				programado = false
 				J.Enviar(forzar)
 			end)
@@ -294,18 +293,18 @@ local pendiente = false
 local function luego()
 	if pendiente then return end
 	pendiente = true
-	A.After(2, function()
+	N.Despues(2, function()
 		pendiente = false
 		alDiario()
 	end)
 end
 
 for _, ev in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN" }) do
-	A.RegisterEvent(ev, luego)
+	N.Evento(ev, luego)
 end
 
-A.OnLogin(function()
-	A.After(25, alDiario)
+N.AlConectar(function()
+	N.Despues(25, alDiario)
 	M.Cada("manada.juntos", REFRESCO, function()
 		if activo() and #ordenMias > 0 then J.Enviar(true) end
 	end)

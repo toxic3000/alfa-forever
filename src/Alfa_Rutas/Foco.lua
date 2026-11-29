@@ -9,7 +9,7 @@
 --   Foco.Activo() -> bool    el rastreador va compacto por el foco ahora
 
 local ADDON, M = ...
-local A, N = M.A, M.N
+local N = M.N
 local Fo = {}
 M.Foco = Fo
 
@@ -44,8 +44,8 @@ local function repintar()
 	if Rs and Rs.Luego then Rs.Luego() end
 end
 
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() pelea = true if prendido() then repintar() end end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() pelea = false if prendido() then repintar() end end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() if prendido() then repintar() end end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() if prendido() then repintar() end end)
-A.On("SETTING_CHANGED", function(ruta) if ruta == "lya.foco" then repintar() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() pelea = true if prendido() then repintar() end end)
+N.Evento("PLAYER_REGEN_ENABLED", function() pelea = false if prendido() then repintar() end end)
+N.Evento("PLAYER_ENTERING_WORLD", function() if prendido() then repintar() end end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() if prendido() then repintar() end end)
+N.Escuchar("SETTING_CHANGED", function(ruta) if ruta == "lya.foco" then repintar() end end)

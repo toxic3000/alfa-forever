@@ -317,7 +317,7 @@ local function probar()
 	else
 		M.Red.Enviar("Q:" .. siguiente.clave, format("%sQ|%d|%d", V, p.map, p.capa), "WHISPER", U.Destino(siguiente.nombre))
 	end
-	A.After(ESPERA, function()
+	N.Despues(ESPERA, function()
 		if pedido == p and p.turno == turno and not p.invitado then probar() end
 	end)
 end
@@ -422,7 +422,7 @@ M.Red.Oyentes.R = function(clave, remitente, _, f, canal)
 		p.hasta = U.Ahora() + LLEGAR + 15
 		aviso({ titulo = format(L["%s te abre la puerta"], U.Mostrar(remitente)),
 			texto = L["Acepta su invitación al grupo. Al llegar a su guarida, Alfa te avisa para salir del grupo."], icono = "ic-manada", duracion = 15 })
-		A.After(LLEGAR, function()
+		N.Despues(LLEGAR, function()
 			if pedido == p then
 				pedido = nil
 				aviso({ titulo = L["Todavía no cambias de guarida"], texto = L["A veces el juego tarda o no deja mover a nadie más a esa capa. Puedes salir del grupo y probar con otra."],
@@ -601,7 +601,7 @@ local function alAvistar(a)
 	M.Red.Enviar("V:" .. clave, format("%sV|%d|%d|%s|%d|%.2f|%.2f|%s", V, mia.map, mia.capa,
 		a.kind == "treasure" and "t" or "r", a.map, a.x, a.y, nombre)) -- (x, y ya en 0-100, como la flecha)
 end
-if A.On then A.On("RARE_SPOTTED", alAvistar) end
+if N.Escuchar then N.Escuchar("RARE_SPOTTED", alAvistar) end
 Gu.AlAvistar = alAvistar
 
 local function numeroDecimal(s)
@@ -674,9 +674,8 @@ function Gu.AlCuadro(tooltip, unit)
 	tooltip:AddLine(t, 0.55, 0.88, 0.31)
 end
 
-local H = A.Hooks
-if type(H) == "table" and type(H.UnitLines) == "function" then
-	H.UnitLines(ADDON .. ":guaridas", function(tooltip, unit) pcall(Gu.AlCuadro, tooltip, unit) end)
+if type(N.LineasUnidad) == "function" then
+	N.LineasUnidad(ADDON .. ":guaridas", function(tooltip, unit) pcall(Gu.AlCuadro, tooltip, unit) end)
 end
 
 -- Pide entrar a la guarida de un lobo en particular.
@@ -828,17 +827,17 @@ local function revisarPlacas()
 	end
 end
 
-A.RegisterEvent("NAME_PLATE_UNIT_ADDED", function(_, unit) if type(unit) == "string" then leerUnidad(unit) end end)
-A.RegisterEvent("PLAYER_TARGET_CHANGED", function() leerUnidad("target") end)
-A.RegisterEvent("UPDATE_MOUSEOVER_UNIT", function() leerUnidad("mouseover") end)
+N.Evento("NAME_PLATE_UNIT_ADDED", function(_, unit) if type(unit) == "string" then leerUnidad(unit) end end)
+N.Evento("PLAYER_TARGET_CHANGED", function() leerUnidad("target") end)
+N.Evento("UPDATE_MOUSEOVER_UNIT", function() leerUnidad("mouseover") end)
 -- Otra zona u otra capa: no se sabe hasta ver otra criatura.
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", olvidarMia)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", olvidarMia)
+N.Evento("ZONE_CHANGED_NEW_AREA", olvidarMia)
+N.Evento("PLAYER_ENTERING_WORLD", olvidarMia)
 -- Al entrar o salir de un grupo la capa puede cambiar: se vuelve a mirar.
-A.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+N.Evento("GROUP_ROSTER_UPDATE", function()
 	-- (una sola vez por ráfaga de eventos: antes cada uno restaba otra vez)
 	if actual then actual.at = math.min(actual.at, U.Ahora() - VIGENTE / 2) end
-	A.After(3, revisarPlacas)
+	N.Despues(3, revisarPlacas)
 end)
 
 M.Cada("manada.guaridas", 10, function() -- un solo reloj (1.2.9)

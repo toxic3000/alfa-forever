@@ -279,4 +279,4 @@ function Ord.Empezar()
 	return true
 end
 
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if tanda then terminar("combate") end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if tanda then terminar("combate") end end)

@@ -108,14 +108,14 @@ local function avisar(link, precio)
 	})
 end
 
-A.RegisterEvent("MERCHANT_SHOW", function()
+N.Evento("MERCHANT_SHOW", function()
 	abierto = true
 	ventas = {}
 	local n, link = ultimaRecompra()
 	ultima = { n = n, link = link }
 end)
-A.RegisterEvent("MERCHANT_CLOSED", function() abierto, ultima, ventas = false, nil, {} end)
-A.RegisterEvent("MERCHANT_UPDATE", function()
+N.Evento("MERCHANT_CLOSED", function() abierto, ultima, ventas = false, nil, {} end)
+N.Evento("MERCHANT_UPDATE", function()
 	if not (abierto and ultima and encendido()) then return end
 	local n, link = ultimaRecompra()
 	if n == ultima.n and link == ultima.link then return end

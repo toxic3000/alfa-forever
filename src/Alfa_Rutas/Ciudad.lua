@@ -22,13 +22,13 @@ local A, L, N = M.A, M.L, M.N
 local Cd = {}
 M.Ciudad = Cd
 
-A.RegisterDefaults(M.ID, { cerrarCiudad = false })
+N.Fabrica(M.ID, { cerrarCiudad = false })
 
 local type, ipairs, pairs, pcall, tonumber, format = type, ipairs, pairs, pcall, tonumber, string.format
 
 local CIERRA = { class = "TRAINER_CLOSED", repair = "MERCHANT_CLOSED" }
 
-function Cd.Prendido() return A.Get(M.ID .. ".cerrarCiudad") == true end
+function Cd.Prendido() return N.Ajuste(M.ID .. ".cerrarCiudad") == true end
 
 -- Las habilidades que tu entrenador ya te puede enseñar.
 function Cd.PorEntrenar()
@@ -105,7 +105,7 @@ end
 function Cd.Cancelar() M.Personaje().ciudad = nil end
 
 for tipo, evento in pairs(CIERRA) do
-	A.RegisterEvent(evento, function()
+	N.Evento(evento, function()
 		local s = est()
 		if s and s.paradas[s.i] == tipo then N.Una("rutas.ciudadSigue", 1, function() N.FueraDeCombate("rutas.ciudad", Cd.Siguiente) end) end
 	end)

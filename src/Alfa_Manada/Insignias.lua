@@ -330,9 +330,8 @@ instalar = function()
 	-- Lo normal: el gancho de unidades del motor (el único dueño de los
 	-- ganchos del cuadro en Alfa: no repite líneas y salta lo prohibido y lo
 	-- secreto).
-	local H = A.Hooks
-	if H and type(H.UnitLines) == "function" then
-		H.UnitLines(ADDON, function(tooltip, unit) I.AlCuadro(tooltip, unit) end)
+	if type(N.LineasUnidad) == "function" then
+		N.LineasUnidad(ADDON, function(tooltip, unit) I.AlCuadro(tooltip, unit) end)
 		return
 	end
 	-- Sin él: el del juego directo, con las mismas precauciones.

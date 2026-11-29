@@ -50,3 +50,4 @@ Semana.lua
 Hazanas.lua
 Ignorados.lua
 Rezagados.lua
+Aprende.lua

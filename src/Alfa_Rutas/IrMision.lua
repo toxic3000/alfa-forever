@@ -29,7 +29,7 @@ local A, L, N = M.A, M.L, M.N
 local Ir = {}
 M.IrMision = Ir
 
-A.RegisterDefaults(M.ID, { llevameMision = true })
+N.Fabrica(M.ID, { llevameMision = true })
 
 local type, ipairs, pairs, tonumber, tostring, pcall = type, ipairs, pairs, tonumber, tostring, pcall
 local format = string.format
@@ -40,7 +40,7 @@ local function I() return M.Indice end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
-function Ir.Encendido() return A.Get(M.ID .. ".llevameMision") ~= false end
+function Ir.Encendido() return N.Ajuste(M.ID .. ".llevameMision") ~= false end
 
 local function codexCargado()
 	local C = CX()
@@ -221,17 +221,17 @@ function Ir.Retomar()
 	return t ~= nil
 end
 
-A.OnLogin(function() A.After(4, function() pcall(Ir.Retomar) end) end)
+N.AlConectar(function() N.Despues(4, function() pcall(Ir.Retomar) end) end)
 
 -- Al salir (y en /reload): si la flecha ya no iba ahí (llegaste, otra cosa
 -- tomó la flecha), se olvida.
-A.RegisterEvent("PLAYER_LOGOUT", function() if not sigueVivo() then Ir.Olvidar() end end)
-A.On("NAV_TRIP", function(trip) if trip == nil and not sigueVivo() then Ir.Olvidar() end end)
-A.RegisterEvent("QUEST_TURNED_IN", function(_, qid)
+N.Evento("PLAYER_LOGOUT", function() if not sigueVivo() then Ir.Olvidar() end end)
+N.Escuchar("NAV_TRIP", function(trip) if trip == nil and not sigueVivo() then Ir.Olvidar() end end)
+N.Evento("QUEST_TURNED_IN", function(_, qid)
 	local g = guardado().viajeVivo
 	if type(g) == "table" and g.qid and tonumber(qid) == g.qid then Ir.Olvidar() end
 end)
-A.RegisterEvent("QUEST_REMOVED", function(_, qid)
+N.Evento("QUEST_REMOVED", function(_, qid)
 	local g = guardado().viajeVivo
 	if type(g) == "table" and g.qid and tonumber(qid) == g.qid then Ir.Olvidar() end
 end)
@@ -313,7 +313,7 @@ function Ir.Buscar(texto)
 	return nil
 end
 
-A.RegisterCommand("mision", function(resto)
+N.Comando("mision", function(resto)
 	local texto = type(resto) == "string" and resto:match("^%s*(.-)%s*$") or ""
 	if texto == "" or texto == "cerca" or texto == "cercana" then return Ir.MasCerca() end
 	local qid = Ir.Buscar(texto)

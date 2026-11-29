@@ -17,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -268,7 +267,7 @@ local function terminar()
 	if not N.Get(ID, "activo") then N.Set(ID, "activo", true) end
 	v:Cerrar()
 	K.Aviso({ titulo = L["Tus marcos están listos"], texto = L["Pasa el ratón sobre un compañero y cúralo con un clic."], lobo = "aullando", tono = "acento", duracion = 6 })
-	A.Fire("ALFA_CURACION_ASISTENTE")
+	N.Emitir("ALFA_CURACION_ASISTENTE")
 	M.Avisar()
 end
 

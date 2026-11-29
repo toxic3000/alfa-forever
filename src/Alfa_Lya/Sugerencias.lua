@@ -18,7 +18,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -60,7 +59,7 @@ local function libro()
 	return d.sugeridos
 end
 
-local function existe(ruta) return A.GetDefault and A.GetDefault(ruta) ~= nil end
+local function existe(ruta) return N.AjusteDeFabrica and N.AjusteDeFabrica(ruta) ~= nil end
 
 -- Lo que de verdad cambiaría ahora en ese nivel (o nil).
 function Su.Para(nivel)
@@ -68,7 +67,7 @@ function Su.Para(nivel)
 	if not def then return nil end
 	local cambios = {}
 	for _, c in ipairs(def.cambios) do
-		if existe(c[1]) and A.Get(c[1]) ~= c[2] then
+		if existe(c[1]) and N.Ajuste(c[1]) ~= c[2] then
 			cambios[#cambios + 1] = { ruta = c[1], valor = c[2], texto = L[c[3]] }
 		end
 	end
@@ -101,8 +100,8 @@ function Su.Aplicar(nivel)
 	local e = { estado = "aplicado", antes = {} }
 	if s then
 		for _, c in ipairs(s.cambios) do
-			e.antes[c.ruta] = A.Get(c.ruta)
-			A.Set(c.ruta, c.valor)
+			e.antes[c.ruta] = N.Ajuste(c.ruta)
+			N.PonerAjuste(c.ruta, c.valor)
 		end
 	end
 	libro()[tonumber(nivel)] = e
@@ -119,7 +118,7 @@ function Su.Deshacer(nivel)
 	local e = libro()[tonumber(nivel)]
 	if not (type(e) == "table" and type(e.antes) == "table") then return false end
 	for ruta, v in pairs(e.antes) do
-		A.Set(ruta, v)
+		N.PonerAjuste(ruta, v)
 	end
 	libro()[tonumber(nivel)] = { estado = "no" }
 	avisar()

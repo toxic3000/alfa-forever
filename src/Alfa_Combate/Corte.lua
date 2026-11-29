@@ -15,7 +15,7 @@
 -- ligero (0.2 s) solo mientras el aviso está a la vista.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Co = {}
 M.Corte = Co
 
@@ -281,7 +281,7 @@ function Co.Probar()
 		pintar(x, datosDe(6552))
 		K.Escribir(f.Linea, L["Cuando aprendas a cortar, aquí sale tu habilidad y su tecla."])
 	end
-	A.After(4, function() if not actual then ocultar() end end)
+	N.Despues(4, function() if not actual then ocultar() end end)
 end
 
 -- Mientras mueves los marcos, se queda a la vista.
@@ -311,7 +311,7 @@ ev:SetScript("OnEvent", function(_, evento, unidad)
 	K.Llamar(Co.Revisar, EMPIEZA[evento] == true)
 end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Ensenar({ id = "combate.corte", icono = "ic-alerta",
 		pregunta = L["¿Cómo sé cuándo cortar un hechizo?"],
 		respuesta = L["Cuando tu objetivo o tu foco empieza a lanzar algo que se puede cortar, Alfa te avisa con tu habilidad para cortar, su tecla y si ya está lista. En mazmorras el juego a veces lo oculta: ahí avisa igual que está lanzando."] })

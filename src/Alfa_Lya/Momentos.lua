@@ -18,7 +18,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -119,10 +118,10 @@ local function intentarMazmorra(mio, vez)
 	K.Despues(15, function() intentarMazmorra(mio, vez + 1) end)
 end
 
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	turnoMazmorra = turnoMazmorra + 1
 	local mio = turnoMazmorra
-	A.After(4, function() intentarMazmorra(mio, 1) end)
+	N.Despues(4, function() intentarMazmorra(mio, 1) end)
 end)
 
 ---------------------------------------------------------------------------
@@ -182,7 +181,7 @@ function Mo.AlSubir(nivel)
 	return true
 end
 
-A.RegisterEvent("PLAYER_DEAD", function() Mo.AlMorir() end)
+N.Evento("PLAYER_DEAD", function() Mo.AlMorir() end)
 
 ---------------------------------------------------------------------------
 -- 8. La salchicha
@@ -285,5 +284,5 @@ function Mo.Despedida()
 	return ok
 end
 
-A.RegisterEvent("PLAYER_CAMPING", function() Mo.Despedida() end)
-A.RegisterEvent("PLAYER_QUITING", function() Mo.Despedida() end)
+N.Evento("PLAYER_CAMPING", function() Mo.Despedida() end)
+N.Evento("PLAYER_QUITING", function() Mo.Despedida() end)

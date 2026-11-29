@@ -116,9 +116,20 @@ function K.ConAlfa(token, alfa)
 end
 
 -- "ffrrggbb" para |c...|r.
+-- 1.4.7 (O13): guardado por token hasta el siguiente repintado (K.Repintar
+-- sube K.genPintado con cada cambio de tema, estilo, bando o paleta).
+local hexCache, hexGen = {}, nil
 function K.Hex(token)
+	local guardar = type(token) ~= "table" and token ~= nil
+	if guardar then
+		if hexGen ~= K.genPintado then hexCache, hexGen = {}, K.genPintado end
+		local h = hexCache[token]
+		if h then return h end
+	end
 	local r, g, b = K.Color(token)
-	return ("ff%02x%02x%02x"):format(floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5))
+	local h = ("ff%02x%02x%02x"):format(floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5))
+	if guardar then hexCache[token] = h end
+	return h
 end
 
 ---------------------------------------------------------------------------
@@ -130,12 +141,12 @@ end
 -- Los módulos leen los colores con los tokens de siempre (exito, aviso,
 -- peligro, peligroRelleno) y los de los perjuicios con K.ColorPerjuicio.
 ---------------------------------------------------------------------------
-if A and A.RegisterDefaults then
-	A.RegisterDefaults("nucleo", { daltonico = false, letraGrande = false, ligero = false })
+if N.Fabrica then
+	N.Fabrica("nucleo", { daltonico = false, letraGrande = false, ligero = false })
 end
 
-function K.Daltonico() return A and A.Get and A.Get("nucleo.daltonico") and true or false end
-function K.LetraGrande() return A and A.Get and A.Get("nucleo.letraGrande") and true or false end
+function K.Daltonico() return N.Ajuste and N.Ajuste("nucleo.daltonico") and true or false end
+function K.LetraGrande() return N.Ajuste and N.Ajuste("nucleo.letraGrande") and true or false end
 
 ---------------------------------------------------------------------------
 -- 1.4.0 (66): «Alto contraste» (nucleo.altoContraste, apagado de fábrica).
@@ -145,8 +156,8 @@ function K.LetraGrande() return A and A.Get and A.Get("nucleo.letraGrande") and 
 -- el acento con 7:1 sobre cualquier fondo. Vale en los 3 estilos y se suma a
 -- «Colores para daltonismo» y «Letra más grande».
 ---------------------------------------------------------------------------
-if A and A.RegisterDefaults then A.RegisterDefaults("nucleo", { altoContraste = false }) end
-function K.AltoContraste() return A and A.Get and A.Get("nucleo.altoContraste") and true or false end
+if N.Fabrica then N.Fabrica("nucleo", { altoContraste = false }) end
+function K.AltoContraste() return N.Ajuste and N.Ajuste("nucleo.altoContraste") and true or false end
 
 -- c llevado hacia el blanco (o el negro, sobre fondos claros) hasta que se
 -- lea con `minimo` sobre cada fondo. -> { r, g, b, 1 }
@@ -348,8 +359,8 @@ end
 function K.Estilo()
 	if not (T and T.EstiloKey) then return "alfa" end
 	-- Las pruebas que enseñan las pieles ocultas cambian la respuesta: sin memoria.
-	if T._testShowHidden or not (A and A.Get) then return estiloDelTema() end
-	local crudo = A.Get("ui.skin")
+	if T._testShowHidden or not (N.Ajuste) then return estiloDelTema() end
+	local crudo = N.Ajuste("ui.skin")
 	if crudo == nil then crudo = SIN_PIEL
 	elseif type(crudo) ~= "string" then return estiloDelTema() end
 	local v = estiloPorPiel[crudo]
@@ -384,21 +395,21 @@ local function esColor(c) return type(c) == "table" and type(c[1]) == "number" a
 -- el del estilo nuevo (nada si sigues el color de tu clase).
 function K.SetEstilo(id)
 	local e = ESTILO[id]
-	if not (e and A and A.Set and A.Get) then return false end
+	if not (e and N.PonerAjuste and N.Ajuste) then return false end
 	local antes = K.Estilo()
-	if antes == id and A.Get("ui.skin") == e.piel then return true end
-	if not A.Get("ui.classAccent") then
+	if antes == id and N.Ajuste("ui.skin") == e.piel then return true end
+	if not N.Ajuste("ui.classAccent") then
 		local mem = memoria()
-		local propio = A.Get("ui.accent")
+		local propio = N.Ajuste("ui.accent")
 		mem[antes] = esColor(propio) and { propio[1], propio[2], propio[3] } or false
 		local nuevo = mem[id]
 		if esColor(nuevo) then
-			A.Set("ui.accent", { nuevo[1], nuevo[2], nuevo[3] })
+			N.PonerAjuste("ui.accent", { nuevo[1], nuevo[2], nuevo[3] })
 		elseif esColor(propio) then
-			A.Set("ui.accent", nil)
+			N.PonerAjuste("ui.accent", nil)
 		end
 	end
-	A.Set("ui.skin", e.piel)
+	N.PonerAjuste("ui.skin", e.piel)
 	return true
 end
 
@@ -454,18 +465,18 @@ K.MismoColor = igual
 
 -- Pone el acento: un { r, g, b } o un id de K.ACENTOS; nil vuelve al del estilo.
 function K.SetAcento(c)
-	if not (A and A.Set) then return end
+	if not (N.PonerAjuste) then return end
 	-- Elegir cualquier acento deja de usar el color de la clase (si no, volver
 	-- al verde de La Jauría no cambiaba nada).
-	if A.Get and A.Get("ui.classAccent") then A.Set("ui.classAccent", false) end
+	if N.Ajuste and N.Ajuste("ui.classAccent") then N.PonerAjuste("ui.classAccent", false) end
 	if type(c) == "string" then
 		for _, a in ipairs(K.ACENTOS) do if a.id == c then c = a.color end end
 	end
-	if not esColor(c) then A.Set("ui.accent", nil) return end
+	if not esColor(c) then N.PonerAjuste("ui.accent", nil) return end
 	-- El acento de fábrica del estilo (el verde de La Jauría en Alfa y Cristal,
 	-- la plata en nocturno, la brasa en Fogata) no se guarda como propio.
-	if not K.Clasico() and igual(c, K.AcentoDeFabrica()) then A.Set("ui.accent", nil) return end
-	A.Set("ui.accent", { c[1], c[2], c[3] })
+	if not K.Clasico() and igual(c, K.AcentoDeFabrica()) then N.PonerAjuste("ui.accent", nil) return end
+	N.PonerAjuste("ui.accent", { c[1], c[2], c[3] })
 end
 
 -- El id de K.ACENTOS del acento de ahora, o nil (uno propio de otro color).
@@ -635,16 +646,16 @@ function K.PantallaCambio()
 	local n = K.ReescribirTextos()
 	local O = A and A.UI and A.UI.Options
 	if O and O.frame and O.frame:IsShown() and T and T.RetextLater then pcall(T.RetextLater, O.frame) end
-	if A and A.Fire then pcall(A.Fire, "ALFA_PANTALLA") end
+	if N.Emitir then pcall(N.Emitir, "ALFA_PANTALLA") end
 	return n
 end
 
 local function pantallaLuego()
 	if N.Una then N.Una("kit.pantalla", 0.2, K.PantallaCambio) else K.PantallaCambio() end
 end
-if A and A.RegisterEvent then
+if N.Evento then
 	for _, ev in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "GX_RESTARTED" }) do
-		A.RegisterEvent(ev, pantallaLuego)
+		N.Evento(ev, pantallaLuego)
 	end
 end
 if UIParent and UIParent.HookScript then UIParent:HookScript("OnSizeChanged", pantallaLuego) end
@@ -808,18 +819,39 @@ end
 -- grande al más chico, p. ej. { "cifra", "titulo", "subtitulo" }) y se queda con
 -- el primero que cabe; si ni el más chico cabe, lo deja en ese con «…» al final
 -- (el texto completo en su cuadro de ayuda). -> el rol que quedó, true si cupo
+-- 1.4.7 (O15): recuerda el último texto, ancho y roles (y la generación del
+-- pintado): lo mismo otra vez no vuelve a medir, solo pone el rol que quedó.
+local function mismosRoles(a, b)
+	if #a ~= #b then return false end
+	for i = 1, #a do if a[i] ~= b[i] then return false end end
+	return true
+end
 function K.Encajar(fs, ancho, roles)
 	ancho = max(1, floor(num(ancho, 1)))
 	roles = type(roles) == "table" and roles or { fs.alfaRol or "cuerpo" }
 	fs:SetWordWrap(false)
+	local texto = fs:GetText()
+	local e = rawget(fs, "alfaEncajado")
+	if e and e.texto == texto and e.ancho == ancho and e.gen == K.genPintado and type(texto) == "string"
+		and not (issecretvalue and issecretvalue(texto)) and mismosRoles(e.roles, roles) then
+		if fs.alfaRol ~= e.rol then K.Fuente(fs, e.rol) end
+		fs:SetWidth(e.cupo and 0 or ancho)
+		return e.rol, e.cupo
+	end
 	fs:SetWidth(0)
-	for _, rol in ipairs(roles) do
-		if fs.alfaRol ~= rol then K.Fuente(fs, rol) end
-		if K.AnchoTexto(fs) <= ancho then return rol, true end
+	local rol, cupo = roles[#roles], false
+	for _, r in ipairs(roles) do
+		if fs.alfaRol ~= r then K.Fuente(fs, r) end
+		if K.AnchoTexto(fs) <= ancho then rol, cupo = r, true break end
 	end
 	-- (ni el más chico: se corta con «…» en vez de salirse)
-	fs:SetWidth(ancho)
-	return roles[#roles], false
+	if not cupo then fs:SetWidth(ancho) end
+	if type(texto) == "string" and not (issecretvalue and issecretvalue(texto)) then
+		local copia = {}
+		for i = 1, #roles do copia[i] = roles[i] end
+		fs.alfaEncajado = { texto = texto, ancho = ancho, gen = K.genPintado, roles = copia, rol = rol, cupo = cupo }
+	end
+	return rol, cupo
 end
 
 function K.AltoTexto(fs)

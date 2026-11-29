@@ -1,0 +1,886 @@
+-- Alfa - Núcleo: Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan. toxic3000 / La Jauría. GPL-3.0.
+--
+-- Forever tiene misiones, PNJ y botín que las bases de VMaNGOS y CMaNGOS no
+-- traen (o que cambió). Alfa los aprende mientras juegas, solo de lo que el
+-- juego te enseña a ti:
+--   QUEST_DETAIL      quién da la misión (UnitGUID("npc"): PNJ u objeto del
+--                     mundo, su id) y dónde estás (al mundo, C_Map)
+--   QUEST_ACCEPTED    su nivel y sus objetivos (C_QuestLog)
+--   QUEST_PROGRESS    los objetos que pide (con su id)
+--   QUEST_COMPLETE /  quién la recibe, la experiencia y el dinero
+--   QUEST_TURNED_IN
+--   LOOT_OPENED       de quién es el botín (GetLootSourceInfo) y qué soltó
+--   el blanco y el ratón   PNJ de Forever (id >= 200000) o que no están en
+--                     las bases: su nombre y, si está cerca, su lugar
+--   comerciante, instructor, banco, maestro de vuelo: su papel
+-- Cadenas: si entregas A y el mismo PNJ te ofrece B enseguida, B va después de A.
+--
+-- Reglas: todo valor del juego se pregunta antes con N.Secreto; nada en
+-- combate ni dentro de instancias; topes (MAX); lo guardado es compacto
+-- (AlfaNucleoDB.aprende) y sin nombres de jugadores.
+--
+-- Lo que llega de la manada (Alfa_Manada/Aprende.lua) entra con
+-- Ap.DeLaManada y vale solo cuando dos lobos distintos dicen lo mismo, o si
+-- tú ya lo viste (entonces no cambia nada).
+--
+-- AlfaDatos (DatosPropios.lua) busca en sus bases y luego aquí:
+--   AD.DeLoAprendido(tipo, id, campo)   ("pnj"/"objeto_mundo", "nombre") y ("mision", nil)
+--   AD.Mision / AD.Mundo / AD.Pnj / AD.ObjetoMundo / AD.Fuentes / AD.Botin:
+--     si las bases no lo tienen, lo aprendido, con fuente = "aprendido"
+--   AD.ConRol / AD.Siguientes / AD.ObjetivosDeObjeto / AD.ObjetivosDePnj:
+--     lo de las bases más lo aprendido
+--
+-- API (N.Aprende = Ap):
+--   Ap.Datos() -> la tabla guardada         Ap.Cuantos() -> { misiones, pnj, objetos, botin }
+--   Ap.Mision(qid) -> registro como AD.Mision (fuente = "aprendido") | nil
+--   Ap.Lugares(ref) -> { { c, wx, wy, r }, ... }   (ref: PNJ > 0, objeto < 0)
+--   Ap.Nombre(ref) -> texto | nil           Ap.Roles(id) -> { rol = true }
+--   Ap.AlAprender(fn)   fn(tipo, id, dato): algo nuevo que viste tú ("m", "p", "o")
+--   Ap.DeLaManada(tipo, id, dato, de) -> "nuevo" | "visto" | "espera" | nil
+--   Ap.Olvidar()        (para el banco y «Olvidar lo aprendido»)
+--
+-- Formato guardado (v = 1):
+--   m[qid] = { d = ref que la da, r = ref que la recibe, n = nivel, x = xp,
+--              o = dinero (cobre), a = la anterior (cadena), i = objeto que la empieza,
+--              ob = { tipo, id, cuantos, ... } (1 matar, 2 juntar, 3 usar; id 0 = no se sabe),
+--              f = 1 (lo viste tú) | 2 (lo dijeron dos lobos), t = time() }
+--   p[npc] = { { c, wx, wy }, ... (hasta 5, a 30 yd), n = nombre, ro = "vibg" (papeles), f, t }
+--   o[obj] = { { c, wx, wy }, ..., f, t }
+--   b[ref] = { k = veces que se abrió, [itemID] = veces que salió }
+--   j[clave] = { s = { [firma] = true }, n, t }   lo que dijo la manada, esperando a otro lobo
+
+local _, N = ...
+
+local type, pairs, ipairs, pcall, rawget, tostring, tonumber, next = type, pairs, ipairs, pcall, rawget, tostring, tonumber, next
+local floor, sqrt, format, sort = math.floor, math.sqrt, string.format, table.sort
+
+local Ap = {}
+N.Aprende = Ap
+
+Ap.MAX = { m = 3000, p = 3000, o = 1500, b = 1500, puntos = 5, objetosBotin = 40, j = 600 }
+Ap.JUNTOS = 30       -- yardas: dos puntos más cerca son el mismo lugar
+Ap.CADENA = 90       -- segundos entre entregar A y que el mismo PNJ ofrezca B
+Ap.ESPERA_DIAS = 14  -- lo que dijo un solo lobo se olvida a los 14 días
+Ap.PNJ_FOREVER = 200000
+
+local function secreto(v) return N.Secreto(v) end
+local function leer(v) if secreto(v) then return nil end return v end
+local function numero(v) return N.LeerNumero(v) end
+local function ahora() return (rawget(_G, "time") and time()) or 0 end
+local function reloj() return (rawget(_G, "GetTime") and GetTime()) or 0 end
+
+local function devolver(ok, ...)
+	if not ok then return nil end
+	return ...
+end
+local function llamar(nombre, ...)
+	local f = rawget(_G, nombre)
+	if type(f) ~= "function" then return nil end
+	return devolver(pcall(f, ...))
+end
+
+local function api(tabla, nombre)
+	local t = rawget(_G, tabla)
+	local f = type(t) == "table" and t[nombre]
+	return type(f) == "function" and f or nil
+end
+
+---------------------------------------------------------------------------
+-- Lo guardado
+---------------------------------------------------------------------------
+local db
+function Ap.Datos()
+	local d = N.Datos("aprende")
+	if d ~= db then
+		db = d
+		d.v = d.v or 1
+		for _, k in ipairs({ "m", "p", "o", "b", "j" }) do
+			if type(d[k]) ~= "table" then d[k] = {} end
+		end
+	end
+	return d
+end
+
+local cuentas -- cache de Ap.Cuantos
+local function contar(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
+function Ap.Cuantos()
+	if cuentas then return cuentas end
+	local d = Ap.Datos()
+	cuentas = { misiones = contar(d.m), pnj = contar(d.p), objetos = contar(d.o), botin = contar(d.b) }
+	return cuentas
+end
+
+local oyentes = {}
+function Ap.AlAprender(fn) if type(fn) == "function" then oyentes[#oyentes + 1] = fn end end
+local function avisar(tipo, id, dato)
+	for _, fn in ipairs(oyentes) do pcall(fn, tipo, id, dato) end
+end
+
+function Ap.Olvidar()
+	local d = N.Datos("aprende")
+	for k in pairs(d) do d[k] = nil end
+	db, cuentas = nil, nil
+	Ap.Datos()
+end
+
+---------------------------------------------------------------------------
+-- Cuándo se puede aprender
+---------------------------------------------------------------------------
+local function enCombate()
+	if N.SiJuego(rawget(_G, "InCombatLockdown")) then return true end
+	return N.SiJuego(rawget(_G, "UnitAffectingCombat"), "player")
+end
+
+local function enInstancia()
+	if N.EnInstancia and N.EnInstancia() then return true end
+	return N.SiJuego(rawget(_G, "IsInInstance"))
+end
+
+function Ap.PuedeAprender()
+	if enCombate() then return false, "combate" end
+	if enInstancia() then return false, "instancia" end
+	return true
+end
+
+---------------------------------------------------------------------------
+-- Lo que da el juego
+---------------------------------------------------------------------------
+local strsplit = rawget(_G, "strsplit")
+
+-- GUID -> "pnj" | "objeto", id   (nada si es secreto o de un jugador)
+function Ap.DeGuid(g)
+	if type(g) ~= "string" or secreto(g) then return nil end
+	local tipo, id
+	if type(strsplit) == "function" then
+		local t = { strsplit("-", g) }
+		tipo, id = t[1], tonumber(t[6])
+	else
+		tipo, id = g:match("^(%a+)%-[^-]*%-[^-]*%-[^-]*%-[^-]*%-(%d+)")
+		id = tonumber(id)
+	end
+	if not id or id <= 0 then return nil end
+	if tipo == "Creature" or tipo == "Vehicle" then return "pnj", id end
+	if tipo == "GameObject" then return "objeto", id end
+	return nil
+end
+
+local function refDeGuid(g)
+	local tipo, id = Ap.DeGuid(g)
+	if tipo == "pnj" then return id end
+	if tipo == "objeto" then return -id end
+	return nil
+end
+
+local function vector(x, y)
+	local cv = rawget(_G, "CreateVector2D")
+	if type(cv) == "function" then return cv(x, y) end
+	return { x = x, y = y, GetXY = function(v) return v.x, v.y end }
+end
+
+local function xy(p)
+	if type(p) ~= "table" then return nil end
+	local x, y
+	if type(p.GetXY) == "function" then
+		local ok, a, b = pcall(p.GetXY, p)
+		if ok then x, y = a, b end
+	else
+		x, y = p.x, p.y
+	end
+	x, y = numero(x), numero(y)
+	if not (x and y) then return nil end
+	return x, y
+end
+
+-- Tu lugar en el mundo: c (el continente del servidor), wx, wy (enteros) | nil.
+function Ap.MiLugar()
+	local C = rawget(_G, "C_Map")
+	if type(C) ~= "table" or type(C.GetBestMapForUnit) ~= "function" or type(C.GetWorldPosFromMapPos) ~= "function" then return nil end
+	local ok, ui = pcall(C.GetBestMapForUnit, "player")
+	ui = ok and numero(ui) or nil
+	if not ui then return nil end
+	local ok2, pos = pcall(C.GetPlayerMapPosition, ui, "player")
+	local x, y = xy(ok2 and pos or nil)
+	if not x then return nil end
+	local ok3, c, mundo = pcall(C.GetWorldPosFromMapPos, ui, vector(x, y))
+	if not ok3 then return nil end
+	c = numero(c)
+	local wx, wy = xy(mundo)
+	if not (c and wx) then return nil end
+	return c, floor(wx + 0.5), floor(wy + 0.5)
+end
+
+local function nombreDe(unidad)
+	local n = llamar("UnitName", unidad)
+	n = leer(n)
+	if type(n) ~= "string" or n == "" or #n > 60 then return nil end
+	return n
+end
+
+---------------------------------------------------------------------------
+-- Guardar
+---------------------------------------------------------------------------
+local function tope(tabla, que)
+	if cuentas and cuentas[que] then return cuentas[que] end
+	return contar(tabla)
+end
+
+local function nuevoRegistro(d, k, id, max, que)
+	local r = d[k][id]
+	if r then return r, false end
+	if tope(d[k], que) >= max then return nil end
+	r = { f = 1, t = ahora() }
+	d[k][id] = r
+	if cuentas then cuentas[que] = (cuentas[que] or 0) + 1 end
+	return r, true
+end
+
+-- Un punto más en el lugar de un PNJ u objeto: true si es un lugar nuevo.
+local function anotarPunto(r, c, wx, wy)
+	if not (c and wx and wy) then return false end
+	for i = 1, #r do
+		local p = r[i]
+		if p[1] == c and sqrt((p[2] - wx) ^ 2 + (p[3] - wy) ^ 2) <= Ap.JUNTOS then return false end
+	end
+	if #r >= Ap.MAX.puntos then table.remove(r, 1) end
+	r[#r + 1] = { c, wx, wy }
+	return true
+end
+
+local function lugarDe(tipo, id, c, wx, wy, nombre, f)
+	local d = Ap.Datos()
+	local k, que = (tipo == "pnj") and "p" or "o", (tipo == "pnj") and "pnj" or "objetos"
+	local r, esNuevo = nuevoRegistro(d, k, id, Ap.MAX[k], que)
+	if not r then return false end
+	if esNuevo then r.f = f or 1 elseif not f then r.f = 1 end
+	local nuevoLugar = anotarPunto(r, c, wx, wy)
+	if nombre and tipo == "pnj" then r.n = nombre end
+	if nuevoLugar then r.t = ahora() end
+	return nuevoLugar or esNuevo, r
+end
+
+function Ap.Mision(qid)
+	qid = tonumber(qid)
+	local d = Ap.Datos()
+	local m = qid and d.m[qid]
+	if type(m) ~= "table" then return nil end
+	local objetivos = {}
+	for i, v in ipairs(type(m.ob) == "table" and m.ob or {}) do objetivos[i] = v end
+	return {
+		id = qid, fuente = "aprendido",
+		nivel = m.n, min = nil, razas = nil, clases = nil,
+		inicio = m.d and { m.d } or {}, fin = m.r and { m.r } or {},
+		conObjeto = m.i and { m.i } or {}, antes = m.a and { m.a } or {}, activaAntes = {},
+		exclusiva = nil, objetivos = objetivos, area = nil, oficio = {}, limite = nil, entregaObj = {},
+		xp = m.x, dinero = m.o, visto = (m.f or 1) == 1,
+	}
+end
+
+function Ap.Lugares(ref)
+	ref = tonumber(ref)
+	if not ref or ref == 0 then return {} end
+	local d = Ap.Datos()
+	local r = ref > 0 and d.p[ref] or d.o[-ref]
+	local out = {}
+	for i = 1, #(type(r) == "table" and r or {}) do
+		local p = r[i]
+		out[#out + 1] = { c = p[1], wx = p[2], wy = p[3], r = Ap.JUNTOS, fuente = "aprendido" }
+	end
+	return out
+end
+
+function Ap.Nombre(ref)
+	ref = tonumber(ref)
+	local r = ref and ref > 0 and Ap.Datos().p[ref]
+	return type(r) == "table" and r.n or nil
+end
+
+local ROLES = { v = "vende", i = "instructor", b = "banquero", g = "vuelo", p = "posadero" }
+Ap.ROLES = ROLES
+function Ap.Roles(id)
+	local r = Ap.Datos().p[tonumber(id) or 0]
+	local out = {}
+	for l in tostring(type(r) == "table" and r.ro or ""):gmatch("%a") do
+		if ROLES[l] then out[ROLES[l]] = true end
+	end
+	return out
+end
+
+---------------------------------------------------------------------------
+-- Las misiones
+---------------------------------------------------------------------------
+local ultimaEntrega -- { qid, ref, t }: para las cadenas
+local porEntregar   -- { qid, ref }: QUEST_COMPLETE, esperando QUEST_TURNED_IN
+
+-- -> registro, esNuevo, qid | nil
+local function misionNueva(qid)
+	qid = numero(qid)
+	if not qid or qid <= 0 or qid > 1000000 then return nil end
+	local m, esNuevo = nuevoRegistro(Ap.Datos(), "m", qid, Ap.MAX.m, "misiones")
+	return m, esNuevo, qid
+end
+
+local function npc()
+	return refDeGuid(llamar("UnitGUID", "npc"))
+end
+
+function Ap.AlDetalle(_, itemInicio)
+	if not Ap.PuedeAprender() then return end
+	local m, esNuevo, qid = misionNueva(llamar("GetQuestID"))
+	if not m then return end
+	local ref = npc()
+	local cambio = esNuevo
+	if ref and m.d ~= ref then m.d, cambio = ref, true end
+	local item = numero(itemInicio)
+	if not ref and item and item > 0 and m.i ~= item then m.i, cambio = item, true end
+	if ref then
+		local c, wx, wy = Ap.MiLugar()
+		local tipo = ref > 0 and "pnj" or "objeto"
+		local nuevo = lugarDe(tipo, ref > 0 and ref or -ref, c, wx, wy, ref > 0 and nombreDe("npc") or nil)
+		if nuevo then avisar(ref > 0 and "p" or "o", ref > 0 and ref or -ref, { c = c, wx = wx, wy = wy }) end
+	end
+	-- La cadena: el mismo PNJ que acaba de recibir A ofrece B.
+	local u = ultimaEntrega
+	if ref and u and u.ref == ref and u.qid ~= qid and reloj() - u.t <= Ap.CADENA and not m.a then
+		m.a, cambio = u.qid, true
+	end
+	m.f = 1
+	if cambio then m.t = ahora() avisar("m", qid, m) end
+end
+
+local function objetivos(qid)
+	local f = api("C_QuestLog", "GetQuestObjectives")
+	if not f then return nil end
+	local ok, lista = pcall(f, qid)
+	if not ok or type(lista) ~= "table" or secreto(lista) then return nil end
+	local TIPOS = { monster = 1, item = 2, object = 3 }
+	local out = {}
+	for _, o in ipairs(lista) do
+		if type(o) == "table" then
+			local t = TIPOS[leer(o.type)]
+			local cuantos = numero(o.numRequired)
+			if t and cuantos and cuantos > 0 and cuantos < 1000 then
+				out[#out + 1] = t
+				out[#out + 1] = 0
+				out[#out + 1] = cuantos
+			end
+		end
+	end
+	return #out > 0 and out or nil
+end
+
+local function nivelDe(qid)
+	local idx = api("C_QuestLog", "GetLogIndexForQuestID")
+	local info = api("C_QuestLog", "GetInfo")
+	if idx and info then
+		local ok, i = pcall(idx, qid)
+		i = ok and numero(i) or nil
+		if i then
+			local ok2, t = pcall(info, i)
+			if ok2 and type(t) == "table" and not secreto(t) then
+				local n = numero(t.level)
+				if n and n > 0 and n <= 100 then return n end
+			end
+		end
+	end
+	return nil
+end
+
+-- QUEST_ACCEPTED(questID) en Forever; (índice, questID) en los clientes viejos.
+function Ap.AlAceptar(_, a, b)
+	if not Ap.PuedeAprender() then return end
+	local m, esNuevo, qid = misionNueva(numero(b) or numero(a))
+	if not m then return end
+	local cambio = esNuevo
+	local n = nivelDe(qid)
+	if n and m.n ~= n then m.n, cambio = n, true end
+	local ob = objetivos(qid)
+	if ob and not m.ob then m.ob, cambio = ob, true end
+	if cambio then m.t = ahora() avisar("m", qid, m) end
+end
+
+-- QUEST_PROGRESS: los objetos que pide, con su id (van en los objetivos de juntar).
+function Ap.AlProgreso()
+	if not Ap.PuedeAprender() then return end
+	local qid = numero(llamar("GetQuestID"))
+	local m = qid and Ap.Datos().m[qid]
+	if type(m) ~= "table" then return end
+	local n = numero(llamar("GetNumQuestItems")) or 0
+	local items = {}
+	for i = 1, math.min(n, 6) do
+		local link = leer(llamar("GetQuestItemLink", "required", i))
+		local id = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+		local _, _, cuantos = llamar("GetQuestItemInfo", "required", i)
+		cuantos = numero(cuantos)
+		if id and cuantos and cuantos > 0 then items[#items + 1] = { id, cuantos } end
+	end
+	if #items == 0 then return end
+	local ob = type(m.ob) == "table" and m.ob or {}
+	local nuevo, j = {}, 1
+	local cambio = false
+	for i = 1, #ob - 2, 3 do
+		if ob[i] == 2 and items[j] then
+			nuevo[#nuevo + 1], nuevo[#nuevo + 2], nuevo[#nuevo + 3] = 2, items[j][1], items[j][2]
+			if ob[i + 1] ~= items[j][1] then cambio = true end
+			j = j + 1
+		else
+			nuevo[#nuevo + 1], nuevo[#nuevo + 2], nuevo[#nuevo + 3] = ob[i], ob[i + 1], ob[i + 2]
+		end
+	end
+	for k = j, #items do
+		nuevo[#nuevo + 1], nuevo[#nuevo + 2], nuevo[#nuevo + 3] = 2, items[k][1], items[k][2]
+		cambio = true
+	end
+	if cambio then m.ob, m.t = nuevo, ahora() avisar("m", qid, m) end
+end
+
+function Ap.AlCompletar()
+	if not Ap.PuedeAprender() then porEntregar = nil return end
+	local qid = numero(llamar("GetQuestID"))
+	if not qid then return end
+	local ref = npc()
+	porEntregar = { qid = qid, ref = ref, x = numero(llamar("GetRewardXP")), o = numero(llamar("GetRewardMoney")) }
+end
+
+function Ap.AlEntregar(_, qid, xp, dinero)
+	qid = numero(qid)
+	local p = porEntregar
+	porEntregar = nil
+	if not qid or not Ap.PuedeAprender() then return end
+	local ref = p and p.qid == qid and p.ref or nil
+	if ref then ultimaEntrega = { qid = qid, ref = ref, t = reloj() } end
+	-- Sin saber quién la recibe (no hubo QUEST_COMPLETE), solo se completa
+	-- una misión que ya se conocía: nada nuevo por cada entrega suelta.
+	if not ref and not Ap.Datos().m[qid] then return end
+	local m, esNuevo = misionNueva(qid)
+	if not m then return end
+	m.f = 1
+	local cambio = esNuevo
+	if ref and m.r ~= ref then m.r, cambio = ref, true end
+	xp = numero(xp) or (p and p.qid == qid and p.x) or nil
+	dinero = numero(dinero) or (p and p.qid == qid and p.o) or nil
+	-- Al nivel máximo el juego da 0 de experiencia: eso no es lo que da la misión.
+	if xp and xp > 0 and xp < 1000000 and m.x ~= xp then m.x, cambio = xp, true end
+	if dinero and dinero >= 0 and dinero < 100000000 and m.o ~= dinero then m.o, cambio = dinero, true end
+	if ref and ref > 0 then
+		local c, wx, wy = Ap.MiLugar()
+		local nuevo = lugarDe("pnj", ref, c, wx, wy, nil)
+		if nuevo then avisar("p", ref, { c = c, wx = wx, wy = wy }) end
+	end
+	m.f = 1
+	if cambio then m.t = ahora() avisar("m", qid, m) end
+end
+
+---------------------------------------------------------------------------
+-- El botín
+---------------------------------------------------------------------------
+local abiertos, nAbiertos = {}, 0 -- GUID -> true: un cuerpo se cuenta una vez
+function Ap.AlBotin()
+	if not Ap.PuedeAprender() then return end
+	local n = numero(llamar("GetNumLootItems")) or 0
+	if n <= 0 then return end
+	local d = Ap.Datos()
+	local fuentes = {} -- ref -> { item = true }
+	for slot = 1, math.min(n, 40) do
+		local link = leer(llamar("GetLootSlotLink", slot))
+		local item = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+		local r = { llamar("GetLootSourceInfo", slot) }
+		for i = 1, #r, 2 do
+			local g = r[i]
+			local ref = refDeGuid(g)
+			if ref then
+				fuentes[g] = fuentes[g] or { ref = ref }
+				if item then fuentes[g][item] = true end
+			end
+		end
+	end
+	local c, wx, wy
+	for g, f in pairs(fuentes) do
+		if not abiertos[g] then
+			if nAbiertos > 400 then abiertos, nAbiertos = {}, 0 end
+			abiertos[g], nAbiertos = true, nAbiertos + 1
+			local ref = f.ref
+			local b, esNuevo = d.b[ref], false
+			if not b and tope(d.b, "botin") < Ap.MAX.b then
+				b, esNuevo = { k = 0 }, true
+				d.b[ref] = b
+				if cuentas then cuentas.botin = (cuentas.botin or 0) + 1 end
+			end
+			if b then
+				b.k = (b.k or 0) + 1
+				local distintos = 0
+				for k in pairs(b) do if k ~= "k" then distintos = distintos + 1 end end
+				for item in pairs(f) do
+					if type(item) == "number" and (b[item] or distintos < Ap.MAX.objetosBotin) then
+						if not b[item] then distintos = distintos + 1 end
+						b[item] = (b[item] or 0) + 1
+					end
+				end
+			end
+			-- Un objeto del mundo (o un PNJ de Forever) se aprende donde lo abriste.
+			if ref < 0 or ref >= Ap.PNJ_FOREVER or not Ap.EnLasBases(ref) then
+				if not c then c, wx, wy = Ap.MiLugar() end
+				local tipo = ref > 0 and "pnj" or "objeto"
+				local nuevo = lugarDe(tipo, ref > 0 and ref or -ref, c, wx, wy, nil)
+				if nuevo then avisar(ref > 0 and "p" or "o", ref > 0 and ref or -ref, { c = c, wx = wx, wy = wy }) end
+			end
+			if esNuevo then avisar("b", ref, b) end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- El blanco y el ratón: PNJ de Forever o que las bases no tienen
+---------------------------------------------------------------------------
+local AD = rawget(_G, "AlfaDatos")
+local base = {} -- las funciones de AlfaDatos antes de envolverlas
+
+-- ¿Las bases tienen ese PNJ (ref > 0) u objeto (ref < 0)? Sin el paquete cargado, sí (no se sabe).
+function Ap.EnLasBases(ref)
+	if not (AD and AD.Listo and AD.Listo()) then return ref > 0 and ref < Ap.PNJ_FOREVER end
+	local f = base.Mundo or AD.Mundo
+	local ok, l = pcall(f, ref)
+	return ok and type(l) == "table" and #l > 0
+end
+
+local vistos, nVistos = {}, 0 -- GUID -> true (una vez por sesión)
+function Ap.AlVerUnidad(unidad)
+	if not Ap.PuedeAprender() then return end
+	local g = llamar("UnitGUID", unidad)
+	if type(g) ~= "string" or secreto(g) or vistos[g] then return end
+	local tipo, id = Ap.DeGuid(g)
+	if tipo ~= "pnj" then return end
+	if N.SiJuego(rawget(_G, "UnitIsPlayer"), unidad) then return end
+	if nVistos > 500 then vistos, nVistos = {}, 0 end
+	vistos[g], nVistos = true, nVistos + 1
+	if id < Ap.PNJ_FOREVER and Ap.EnLasBases(id) then return end
+	local nombre = nombreDe(unidad)
+	-- Su lugar solo si está cerca (28 yardas): el tuyo es casi el suyo.
+	local c, wx, wy
+	if N.SiJuego(rawget(_G, "CheckInteractDistance"), unidad, 4) then c, wx, wy = Ap.MiLugar() end
+	local r = Ap.Datos().p[id]
+	if not c and r and r.n == nombre then return end
+	local nuevo = lugarDe("pnj", id, c, wx, wy, nombre)
+	if nuevo and c then avisar("p", id, { c = c, wx = wx, wy = wy }) end
+end
+
+-- Comerciante, instructor, banquero, maestro de vuelo, posadero.
+function Ap.AlPapel(letra)
+	if not Ap.PuedeAprender() or not ROLES[letra] then return end
+	local ref = npc()
+	if not ref or ref <= 0 then return end
+	local c, wx, wy = Ap.MiLugar()
+	local nuevo, r = lugarDe("pnj", ref, c, wx, wy, nombreDe("npc"))
+	if not r then return end
+	local ro = tostring(r.ro or "")
+	if not ro:find(letra, 1, true) then r.ro = ro .. letra nuevo = true end
+	if nuevo and c then avisar("p", ref, { c = c, wx = wx, wy = wy }) end
+end
+
+---------------------------------------------------------------------------
+-- Lo que llega de la manada: vale con dos lobos o si ya lo viste tú
+---------------------------------------------------------------------------
+-- Una firma corta de quien lo dijo (nunca su nombre en lo guardado).
+local function firma(de)
+	local s, h = tostring(de or ""), 5381
+	for i = 1, #s do h = (h * 33 + s:byte(i)) % 4294967296 end
+	return h
+end
+Ap.Firma = firma
+
+local function esperar(clave, de)
+	local d = Ap.Datos()
+	local j = d.j[clave]
+	if not j then
+		local n = contar(d.j)
+		if n >= Ap.MAX.j then
+			-- Lugar: se va lo más viejo.
+			local viejo, tv
+			for k, x in pairs(d.j) do
+				local t = type(x) == "table" and x.t or 0
+				if not tv or t < tv then viejo, tv = k, t end
+			end
+			if viejo then d.j[viejo] = nil end
+		end
+		j = { s = {}, n = 0, t = ahora() }
+		d.j[clave] = j
+	end
+	local f = firma(de)
+	if not j.s[f] then j.s[f], j.n = true, (j.n or 0) + 1 end
+	return j.n
+end
+
+-- Lo que esperaba a otro lobo y ya caducó.
+function Ap.Podar()
+	local d, t = Ap.Datos(), ahora()
+	local claves = {}
+	for k in pairs(d.j) do claves[#claves + 1] = k end
+	for _, k in ipairs(claves) do
+		local x = d.j[k]
+		if type(x) ~= "table" or t - (tonumber(x.t) or 0) > Ap.ESPERA_DIAS * 86400 then d.j[k] = nil end
+	end
+end
+
+local function celda(v) return floor((tonumber(v) or 0) / Ap.JUNTOS + 0.5) end
+
+-- tipo "m": dato = { d, r, n, x, o, a } (lo que se sepa); "p"/"o": { c, wx, wy }.
+-- -> "nuevo" (se guardó), "visto" (ya lo tenías), "espera" (falta otro lobo) o nil.
+function Ap.DeLaManada(tipo, id, dato, de)
+	id = tonumber(id)
+	if not id or id <= 0 or type(dato) ~= "table" or de == nil then return nil end
+	local d = Ap.Datos()
+	if tipo == "p" or tipo == "o" then
+		local c, wx, wy = tonumber(dato.c), tonumber(dato.wx), tonumber(dato.wy)
+		if not (c and wx and wy) then return nil end
+		local r = (tipo == "p" and d.p or d.o)[id]
+		if type(r) == "table" then
+			for i = 1, #r do
+				local p = r[i]
+				if p[1] == c and sqrt((p[2] - wx) ^ 2 + (p[3] - wy) ^ 2) <= Ap.JUNTOS then return "visto" end
+			end
+		end
+		local clave = format("%s:%d:%d:%d:%d", tipo, id, c, celda(wx), celda(wy))
+		if esperar(clave, de) < 2 then return "espera" end
+		d.j[clave] = nil
+		local ok = lugarDe(tipo == "p" and "pnj" or "objeto", id, c, wx, wy, nil, 2)
+		if Ap.OlvidarIndices then Ap.OlvidarIndices() end
+		return ok and "nuevo" or nil
+	elseif tipo == "m" then
+		local m = d.m[id]
+		local resultado = "visto"
+		for _, k in ipairs({ "d", "r", "n", "x", "o", "a" }) do
+			local v = tonumber(dato[k])
+			if v and v ~= 0 then
+				if type(m) == "table" and m[k] ~= nil then
+					-- Lo tuyo manda: lo que viste no lo cambia la manada.
+				else
+					local clave = format("m:%d:%s:%d", id, k, v)
+					if esperar(clave, de) >= 2 then
+						d.j[clave] = nil
+						if not m then
+							m = nuevoRegistro(d, "m", id, Ap.MAX.m, "misiones")
+							if not m then return nil end
+							m.f = 2
+						end
+						m[k] = v
+						resultado = "nuevo"
+					elseif resultado ~= "nuevo" then
+						resultado = "espera"
+					end
+				end
+			end
+		end
+		if resultado == "nuevo" and Ap.OlvidarIndices then Ap.OlvidarIndices() end
+		return resultado
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------
+-- AlfaDatos: las bases primero, luego lo aprendido
+---------------------------------------------------------------------------
+local function agregarSin(lista, extra)
+	local ya = {}
+	for _, v in ipairs(lista) do ya[v] = true end
+	for _, v in ipairs(extra) do if not ya[v] then lista[#lista + 1] = v ya[v] = true end end
+	return lista
+end
+
+-- Índices de lo aprendido (se rehacen cuando algo cambia).
+local idx
+Ap.AlAprender(function() idx = nil end)
+local function indicesAprendidos()
+	if idx then return idx end
+	local d = Ap.Datos()
+	local r = { da = {}, recibe = {}, siguientes = {}, objeto = {}, pnj = {}, roles = {} }
+	local function poner(t, k, v) t[k] = t[k] or {} t[k][#t[k] + 1] = v end
+	for qid, m in pairs(d.m) do
+		if type(m) == "table" then
+			if m.d then poner(r.da, m.d, qid) end
+			if m.r then poner(r.recibe, m.r, qid) end
+			if m.a then poner(r.siguientes, m.a, qid) end
+			local o = type(m.ob) == "table" and m.ob or {}
+			for i = 1, #o - 2, 3 do
+				if o[i + 1] and o[i + 1] > 0 then
+					if o[i] == 1 then poner(r.pnj, o[i + 1], qid) elseif o[i] == 2 then poner(r.objeto, o[i + 1], qid) end
+				end
+			end
+		end
+	end
+	for id, p in pairs(d.p) do
+		if type(p) == "table" and type(p.ro) == "string" then
+			for l in p.ro:gmatch("%a") do if ROLES[l] then poner(r.roles, ROLES[l], id) end end
+		end
+	end
+	for _, t in pairs(r) do for _, l in pairs(t) do sort(l) end end
+	idx = r
+	return r
+end
+Ap.Indices = indicesAprendidos
+function Ap.OlvidarIndices() idx = nil end
+
+local function envolver()
+	AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or AD.aprendeEnvuelto then return end
+	AD.aprendeEnvuelto = true
+	for _, k in ipairs({ "Mision", "Mundo", "Pnj", "ObjetoMundo", "Fuentes", "Botin", "ConRol", "Siguientes",
+		"ObjetivosDeObjeto", "ObjetivosDePnj", "Olvidar" }) do
+		base[k] = AD[k]
+	end
+	Ap.Base = base
+
+	AD.DeLoAprendido = function(tipo, id, campo)
+		id = tonumber(id)
+		if not id then return nil end
+		if campo == "nombre" then
+			if tipo == "pnj" then return Ap.Nombre(id) end
+			return nil
+		end
+		if tipo == "mision" and campo == nil then return Ap.Mision(id) end
+		if (tipo == "pnj" or tipo == "objeto_mundo") and campo == "lugares" then
+			return Ap.Lugares(tipo == "pnj" and id or -id)
+		end
+		return nil -- ("mazmorra", "jefes": dentro de instancias Alfa no aprende)
+	end
+
+	if base.Mision then
+		AD.Mision = function(qid)
+			local r = base.Mision(qid)
+			if r then
+				local m = Ap.Datos().m[tonumber(qid) or 0]
+				if type(m) == "table" and m.x and not r.xp then r.xp = m.x end
+				return r
+			end
+			return Ap.Mision(qid)
+		end
+	end
+	if base.Mundo then
+		AD.Mundo = function(ref)
+			local r = base.Mundo(ref)
+			if type(r) == "table" and #r > 0 then return r end
+			local l = Ap.Lugares(ref)
+			if #l > 0 then return l end
+			return r or {}
+		end
+	end
+	local function conAprendido(f, ref)
+		return function(id)
+			local r = f and f(id)
+			id = tonumber(id)
+			if not id or id <= 0 then return r end
+			local ix = indicesAprendidos()
+			local k = ref(id)
+			if not r then
+				local lugares = Ap.Lugares(k)
+				local da, recibe = ix.da[k], ix.recibe[k]
+				if #lugares == 0 and not da and not recibe then return nil end
+				local out = {}
+				for _, p in ipairs(lugares) do
+					local ui, x, y
+					if AD.EnMapa then ui, x, y = AD.EnMapa(p.c, p.wx, p.wy) end
+					if ui then out[#out + 1] = { map = ui, x = x, y = y, r = p.r } end
+				end
+				r = { id = id, lugares = out, mundo = lugares, da = {}, recibe = {}, fuente = "aprendido" }
+			end
+			-- (las bases arman el registro con los lugares aprendidos de AD.Mundo)
+			local m1 = type(r.mundo) == "table" and r.mundo[1]
+			if type(m1) == "table" and m1.fuente == "aprendido" then r.fuente = "aprendido" end
+			agregarSin(r.da, ix.da[k] or {})
+			agregarSin(r.recibe, ix.recibe[k] or {})
+			if k > 0 then
+				r.nombre = r.nombre or Ap.Nombre(k)
+				local roles = Ap.Roles(k)
+				if next(roles) then r.roles = roles end
+			end
+			return r
+		end
+	end
+	AD.Pnj = conAprendido(base.Pnj, function(id) return id end)
+	AD.ObjetoMundo = conAprendido(base.ObjetoMundo, function(id) return -id end)
+
+	AD.ConRol = function(rol)
+		local r = base.ConRol and base.ConRol(rol) or {}
+		local ix = indicesAprendidos()
+		local extra = {}
+		if rol == "da" or rol == "recibe" then
+			for ref in pairs(ix[rol]) do if ref > 0 then extra[#extra + 1] = ref end end
+		else
+			for _, id in ipairs(ix.roles[rol] or {}) do extra[#extra + 1] = id end
+		end
+		agregarSin(r, extra)
+		sort(r)
+		return r
+	end
+	AD.Siguientes = function(qid)
+		local r = base.Siguientes and base.Siguientes(qid) or {}
+		return agregarSin(r, indicesAprendidos().siguientes[tonumber(qid) or 0] or {})
+	end
+	AD.ObjetivosDeObjeto = function(item)
+		local r = base.ObjetivosDeObjeto and base.ObjetivosDeObjeto(item) or {}
+		return agregarSin(r, indicesAprendidos().objeto[tonumber(item) or 0] or {})
+	end
+	AD.ObjetivosDePnj = function(id)
+		local r = base.ObjetivosDePnj and base.ObjetivosDePnj(id) or {}
+		return agregarSin(r, indicesAprendidos().pnj[tonumber(id) or 0] or {})
+	end
+
+	-- El botín aprendido: % = veces que salió / veces que se abrió.
+	local function botinDe(ref)
+		local b = Ap.Datos().b[ref]
+		if type(b) ~= "table" or not b.k or b.k <= 0 then return nil end
+		local out = {}
+		for item, n in pairs(b) do
+			if type(item) == "number" then out[#out + 1] = { id = item, pct = floor(n * 1000 / b.k + 0.5) / 10, fuente = "aprendido" } end
+		end
+		sort(out, function(a, c) if a.pct ~= c.pct then return a.pct > c.pct end return a.id < c.id end)
+		return out
+	end
+	Ap.BotinDe = botinDe
+	AD.Botin = function(npcId)
+		local r = base.Botin and base.Botin(npcId)
+		if r then return r end
+		npcId = tonumber(npcId)
+		return npcId and botinDe(npcId) or nil
+	end
+	AD.Fuentes = function(item)
+		local r = base.Fuentes and base.Fuentes(item)
+		if r then return r end
+		item = tonumber(item)
+		if not item then return nil end
+		local out = { pnj = {}, obj = {}, vende = {}, fuente = "aprendido" }
+		for ref, b in pairs(Ap.Datos().b) do
+			if type(b) == "table" and b[item] and (b.k or 0) > 0 then
+				local pct = floor(b[item] * 1000 / b.k + 0.5) / 10
+				if ref > 0 then out.pnj[#out.pnj + 1] = { id = ref, pct = pct } else out.obj[#out.obj + 1] = { id = -ref, pct = pct } end
+			end
+		end
+		if #out.pnj == 0 and #out.obj == 0 then return nil end
+		return out
+	end
+	AD.Olvidar = function(...)
+		idx = nil
+		if base.Olvidar then return base.Olvidar(...) end
+	end
+end
+Ap.Envolver = envolver
+envolver()
+
+---------------------------------------------------------------------------
+-- Los eventos (cada uno protegido: un error aquí no corta a nadie)
+---------------------------------------------------------------------------
+local function oir(ev, fn)
+	if N.Evento then N.Evento(ev, function(...) pcall(fn, ...) end) end
+end
+oir("QUEST_DETAIL", function(_, item) Ap.AlDetalle(nil, item) end)
+oir("QUEST_ACCEPTED", function(_, a, b) Ap.AlAceptar(nil, a, b) end)
+oir("QUEST_PROGRESS", function() Ap.AlProgreso() end)
+oir("QUEST_COMPLETE", function() Ap.AlCompletar() end)
+oir("QUEST_TURNED_IN", function(_, q, x, o) Ap.AlEntregar(nil, q, x, o) end)
+oir("LOOT_OPENED", function() Ap.AlBotin() end)
+oir("PLAYER_TARGET_CHANGED", function() Ap.AlVerUnidad("target") end)
+oir("UPDATE_MOUSEOVER_UNIT", function() Ap.AlVerUnidad("mouseover") end)
+oir("MERCHANT_SHOW", function() Ap.AlPapel("v") end)
+oir("TRAINER_SHOW", function() Ap.AlPapel("i") end)
+oir("BANKFRAME_OPENED", function() Ap.AlPapel("b") end)
+oir("TAXIMAP_OPENED", function() Ap.AlPapel("g") end)
+oir("CONFIRM_BINDER", function() Ap.AlPapel("p") end)
+if N.AlConectar then N.AlConectar(function() pcall(Ap.Podar) end) end

@@ -35,7 +35,7 @@ local NAV = "Interface\\AddOns\\Alfa\\Media\\Nav\\"
 local UI = "Interface\\AddOns\\Alfa\\Media\\UI\\"
 Ra.RECORRIDO, Ra.MAX = RECORRIDO, MAX
 
-local function prendido() return A.Get("mundo.rastro") ~= false end
+local function prendido() return N.Ajuste("mundo.rastro") ~= false end
 
 local function hoy() return date and date("%Y-%m-%d") or "?" end
 
@@ -206,7 +206,7 @@ local function dibujar()
 	if not raiz then return end
 	dibujada = revision
 	local n = 0
-	local oculto = A.Hidden and A.Hidden()
+	local oculto = N.Oculto and N.Oculto()
 	local a = M.Lienzo and M.Lienzo.Ahora and M.Lienzo.Ahora()
 	local r = datos()
 	if prendido() and not oculto and vista.vw and a and a.ox and aLienzo(r) then
@@ -253,7 +253,7 @@ local function alMover()
 	if not raiz then return end
 	local a = M.Lienzo and M.Lienzo.Ahora and M.Lienzo.Ahora()
 	if dibujada == revision and lienzoRev == revision and a and a.ox and hecho.k == a.k
-		and hecho.vw == vista.vw and hecho.vh == vista.vh and prendido() and not (A.Hidden and A.Hidden())
+		and hecho.vw == vista.vw and hecho.vh == vista.vh and prendido() and not (N.Oculto and N.Oculto())
 		and hecho.color == table.concat({ acento() }, ",")
 		and math.abs(a.ox - hecho.ox) < vista.vw / 2 and math.abs(a.oy - hecho.oy) < vista.vh / 2 then
 		local px = M.Marcas and M.Marcas.AlPixel or function(v) return v end
@@ -290,7 +290,7 @@ end
 
 function Ra.Dibujados() return usados end
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "mundo.rastro" or path == "" then
 		revision = revision + 1
 		Ra.Latido()

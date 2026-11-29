@@ -13,11 +13,11 @@
 --   Vuelo.Quitar()
 
 local ADDON, M = ...
-local A, L, K = M.A, M.L, M.K
+local A, L, K, N = M.A, M.L, M.K, M.N
 local Vu = {}
 M.Vuelo = Vu
 
-A.RegisterDefaults(M.ID, { vueloListo = true })
+N.Fabrica(M.ID, { vueloListo = true })
 
 local type, ipairs, tonumber, pcall = type, ipairs, tonumber, pcall
 local sqrt = math.sqrt
@@ -26,7 +26,7 @@ local MIN_YARDAS = 400  -- más cerca que esto de tu paso, a pie
 local MEJORA = 0.6      -- el vuelo te deja a menos del 60 % de lo que estás ahora
 
 local function CP() return M.Motor("Compat") end
-local function encendido() return A.Get(M.ID .. ".vueloListo") ~= false end
+local function encendido() return N.Ajuste(M.ID .. ".vueloListo") ~= false end
 
 local function mundo(p)
 	local Cp = CP()
@@ -195,8 +195,8 @@ function Vu.Marcar()
 	return d.slot
 end
 
-A.RegisterEvent("TAXIMAP_OPENED", function()
+N.Evento("TAXIMAP_OPENED", function()
 	-- Después del motor (marca su vuelo en el mismo evento, con After 0).
-	A.After(0.1, function() pcall(Vu.Marcar) end)
+	N.Despues(0.1, function() pcall(Vu.Marcar) end)
 end)
-A.RegisterEvent("TAXIMAP_CLOSED", function() Vu.Quitar() end)
+N.Evento("TAXIMAP_CLOSED", function() Vu.Quitar() end)

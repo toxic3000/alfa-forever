@@ -11,7 +11,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -51,11 +50,11 @@ function Fo.Revisar()
 	if UI and UI.Foco then UI.Foco(Fo.Toca()) end
 end
 
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() combate = true Fo.Revisar() end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() combate = false Fo.Revisar() end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() combate = false Fo.Revisar() end)
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() Fo.Revisar() end)
-A.On("SETTING_CHANGED", function(path)
+N.Evento("PLAYER_REGEN_DISABLED", function() combate = true Fo.Revisar() end)
+N.Evento("PLAYER_REGEN_ENABLED", function() combate = false Fo.Revisar() end)
+N.Evento("PLAYER_ENTERING_WORLD", function() combate = false Fo.Revisar() end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() Fo.Revisar() end)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if path == ID .. ".foco" or path == ID or path == "" then Fo.Revisar() end
 end)
 

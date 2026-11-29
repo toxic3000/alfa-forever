@@ -18,7 +18,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -27,7 +26,7 @@ local type, tonumber, random, format = type, tonumber, math.random, string.forma
 local An = {}
 M.Animo = An
 
-A.RegisterDefaults(ID, { animo = true })
+N.Fabrica(ID, { animo = true })
 
 local CONTENTA = 1800     -- s que dura la alegría
 local CAIDAS, CAIDAS_EN = 2, 900
@@ -120,4 +119,4 @@ function An.Olvidar(desde)
 	inicio = desde or ahora()
 end
 
-A.RegisterEvent("PLAYER_DEAD", function() caidas[#caidas + 1] = ahora() end)
+N.Evento("PLAYER_DEAD", function() caidas[#caidas + 1] = ahora() end)

@@ -524,30 +524,30 @@ local function programar(seg)
 	M.Luego(seg or 1, revisar)
 end
 
-A.RegisterEvent("BAG_UPDATE_DELAYED", function() programar(1) end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
+N.Evento("BAG_UPDATE_DELAYED", function() programar(1) end)
+N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
 	if inicial == true or recarga == true then
 		baseHasta = (GetTime and GetTime() or 0) + BASE_SEG
 		M.Luego(2, tomarBase)
 	end
 end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if not estabaLleno or casiPendiente then programar(2) end end)
-A.RegisterEvent("MERCHANT_SHOW", function() comercianteAbierto = true programar(1.5) end)
-A.RegisterEvent("MERCHANT_CLOSED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function() if not estabaLleno or casiPendiente then programar(2) end end)
+N.Evento("MERCHANT_SHOW", function() comercianteAbierto = true programar(1.5) end)
+N.Evento("MERCHANT_CLOSED", function()
 	comercianteAbierto = false
 	if M.Lotes.Activo("vender") then M.Lotes.Cancelar("vender") end
 	programar(0.5)
 end)
-A.On("ITEM_MARKS", function() programar(0.2) end)
-A.On("ALFA_COMERCIO", function() programar(2) end)
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("ITEM_MARKS", function() programar(0.2) end)
+N.Escuchar("ALFA_COMERCIO", function() programar(2) end)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".avisoLibres" or ruta == M.ID .. ".avisoLleno" or ruta == M.ID .. ".avisoCasiLleno" then
 		estabaLleno = false
 		programar(0.2)
 	end
 end)
 -- 1.3.9: lo épico con candado en «Separar» cambia el análisis.
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".separarEpicos" or ruta == M.ID .. ".candadoAuto" then programar(0.2) end
 end)
 M.Escuchar("ITEM", function() S.Invalidar() end)

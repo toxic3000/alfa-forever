@@ -74,7 +74,7 @@ function M.BuildElegido()
 end
 
 local function avisarCambio()
-	if A.Fire then A.Fire("ALFA_TALENTOS") end
+	if N.Emitir then N.Emitir("ALFA_TALENTOS") end
 end
 
 local function alCambiarBuild(b, anterior)
@@ -260,7 +260,7 @@ local function alTerminar(bien, resumen)
 		K.Aviso({ lobo = "aullando", tono = "exito", duracion = 6,
 			titulo = n == 1 and L["Listo: aprendiste 1 rango de talento"] or format(L["Listo: aprendiste %d rangos de talento"], n),
 			texto = textoFallos(resumen) })
-		if A.PlaySound and SOUNDKIT then pcall(A.PlaySound, SOUNDKIT.UI_TALENT_COMMIT or SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878, "SFX") end
+		if N.Sonido and SOUNDKIT then pcall(N.Sonido, SOUNDKIT.UI_TALENT_COMMIT or SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878, "SFX") end
 	else
 		aviso(L["No se aplicaron los talentos"], T.RAZONES.confirmar)
 	end
@@ -396,7 +396,7 @@ end
 function AlfaBuilds.Abrir(vista) M.Pagina.Ir(vista or "talentos") N.Abrir(M.ID) end
 function AlfaBuilds.Aplicar() M.PedirAplicar() end
 
-A.RegisterCommand("builds", function(resto)
+N.Comando("builds", function(resto)
 	local sub = type(resto) == "string" and resto:match("^%s*(%a+)") or nil
 	sub = sub and sub:lower()
 	if sub == "mover" and AlfaCombate and AlfaCombate.Mover then
@@ -411,20 +411,20 @@ A.RegisterCommand("builds", function(resto)
 		AlfaBuilds.Abrir()
 	end
 end, L["Talentos: qué poner ahora y tu plan de talentos (/alfa builds aplicar | equipo | compartir)"])
-A.RegisterCommand("talentos", function() AlfaBuilds.Abrir() end, L["abre Talentos"])
+N.Comando("talentos", function() AlfaBuilds.Abrir() end, L["abre Talentos"])
 
 ---------------------------------------------------------------------------
 -- Eventos
 ---------------------------------------------------------------------------
 
-A.RegisterEvent("TRAIT_CONFIG_UPDATED", function(ev, id) T.OnConfigActualizada(ev, id); refrescar() end)
-A.RegisterEvent("CONFIG_COMMIT_FAILED", function(ev, id) T.OnConfirmacionFallida(ev, id); refrescar() end)
+N.Evento("TRAIT_CONFIG_UPDATED", function(ev, id) T.OnConfigActualizada(ev, id); refrescar() end)
+N.Evento("CONFIG_COMMIT_FAILED", function(ev, id) T.OnConfirmacionFallida(ev, id); refrescar() end)
 for _, ev in ipairs({ "TRAIT_NODE_CHANGED", "TRAIT_TREE_CURRENCY_INFO_UPDATED", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_LIST_UPDATED" }) do
-	A.RegisterEvent(ev, refrescar)
+	N.Evento(ev, refrescar)
 end
 -- 1.3.7: tras la animación de nivel del juego (N.TrasNivel); el punto de
 -- talento va en el resumen de nivel (Momentos.lua), no en un aviso aparte.
-A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("builds", function()
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("builds", function()
 	T.Invalidar()
 	if not InCombatLockdown() then M.Pesos.Renovar() end
 	local lv = A.Compat.Readable(UnitLevel("player")) or 0
@@ -435,29 +435,29 @@ A.RegisterEvent("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)(
 end))
 -- 1.3.3: al entrar ya no se avisa de tus puntos sin gastar (la entrada es en
 -- silencio): quedan en Hoy y en Talentos, y el aviso sale al subir de nivel.
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+N.Evento("PLAYER_ENTERING_WORLD", function()
 	if avisadoAlEntrar then return end
 	avisadoAlEntrar = true
-	A.After(8, function() T.Invalidar() end)
+	N.Despues(8, function() T.Invalidar() end)
 end)
 -- Aplicar se puede o no según el combate: la página lo dice.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if M.Pagina then M.Pagina.Rehacer() end end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if M.Pagina then M.Pagina.Rehacer() end end)
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function() if M.Pagina then M.Pagina.Rehacer() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if M.Pagina then M.Pagina.Rehacer() end end)
+N.Evento("PLAYER_REGEN_ENABLED", function() if M.Pagina then M.Pagina.Rehacer() end end)
+N.Evento("PLAYER_EQUIPMENT_CHANGED", function() if M.Pagina then M.Pagina.Rehacer() end end)
 -- Las descripciones de los talentos llegan después la primera vez.
-A.RegisterEvent("SPELL_TEXT_UPDATE", function() if M.Pagina then M.Pagina.Rehacer() end end)
+N.Evento("SPELL_TEXT_UPDATE", function() if M.Pagina then M.Pagina.Rehacer() end end)
 
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) == "string" and path:find("^gear%.") and M.Pagina then M.Pagina.Rehacer() end
 end)
 
-A.OnLogin(function()
+N.AlConectar(function()
 	-- Alfa avisa el talento que toca con su propio aviso: el recordatorio del
 	-- motor en el chat decía lo mismo otra vez (a veces de otro plan). Se apaga
 	-- una sola vez; quien lo quiera lo vuelve a encender en Ajustes.
 	local d = N.Datos(M.ID)
 	if not d.recordatorioMotor then
 		d.recordatorioMotor = true
-		if A.Get("talents.reminder") then A.Set("talents.reminder", false) end
+		if N.Ajuste("talents.reminder") then N.PonerAjuste("talents.reminder", false) end
 	end
 end)

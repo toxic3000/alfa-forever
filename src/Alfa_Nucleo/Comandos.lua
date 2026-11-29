@@ -8,16 +8,15 @@
 --      buscador; un clic deja el comando escrito en tu chat, listo para Enter
 --      (o para agregarle lo que pida).
 --
--- La lista sale del propio despachador del motor (Core/Init.lua): su ayuda
--- (/alfa help) se lee una vez, sin que salga en el chat, y se vuelve a leer
--- si llega uno que no estaba (un módulo lo registró después). Así un comando nuevo sale solo.
---   N.Comandos.Lista() -> { { nombre, ayuda }, ... }   (en el orden del motor)
+-- La lista sale de la base (N.ListaDeComandos, 1.4.7): se lee una vez y se
+-- vuelve a leer si llega uno que no estaba (un módulo lo registró después).
+-- Así un comando nuevo sale solo.
+--   N.Comandos.Lista() -> { { nombre, ayuda }, ... }   (en el orden en que se registraron)
 --   N.Comandos.Existe(nombre) -> bool
 --   N.Comandos.Parecido(nombre) -> nombre | nil
 --   N.Comandos.Abrir([texto])
 
 local _, N = ...
-local A = N.A
 local L = N.Textos(N.EN) -- (el Kit carga después: se pide al usarlo)
 local K = setmetatable({}, { __index = function(_, k) return N.Kit[k] end })
 
@@ -28,33 +27,19 @@ local Co = {}
 N.Comandos = Co
 
 local cache -- { lista, porNombre }
-local motorRun -- el despachador tal como estaba al cargar este archivo
 
--- Lee la ayuda del motor sin que se escriba nada en el chat.
+-- 1.4.7: la lista sale de la base (N.ListaDeComandos), en el orden en que se
+-- registraron; antes se leía la ayuda del motor tapando el chat.
 local function leer()
 	local lista, porNombre = {}, {}
-	local cf = rawget(_G, "DEFAULT_CHAT_FRAME")
-	local run = motorRun or (A and A.RunCommand)
-	if type(cf) ~= "table" or type(run) ~= "function" then return { lista = lista, porNombre = porNombre } end
-	local antes = rawget(cf, "AddMessage")
-	local antesPrint = A.Print
-	rawset(cf, "AddMessage", function(_, msg)
-		if type(msg) ~= "string" then return end
-		local nombre, ayuda = msg:match("^%s*/alfa%s+(%S+)%s*(.-)%s*$")
-		if not nombre then return end
-		nombre = nombre:lower()
-		ayuda = (ayuda or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	for _, c in ipairs(N.ListaDeComandos()) do
+		local nombre = c.nombre:lower()
 		if not porNombre[nombre] then
-			local c = { nombre = nombre, ayuda = ayuda }
-			lista[#lista + 1] = c
-			porNombre[nombre] = c
+			local x = { nombre = nombre, ayuda = (c.ayuda or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") }
+			lista[#lista + 1] = x
+			porNombre[nombre] = x
 		end
-	end)
-	A.Print = function() end
-	local ok, err = pcall(run, "help")
-	rawset(cf, "AddMessage", antes)
-	A.Print = antesPrint
-	if not ok and N.Debug then pcall(N.Debug, "comandos: " .. tostring(err)) end
+	end
 	return { lista = lista, porNombre = porNombre }
 end
 
@@ -134,7 +119,7 @@ local function tenir(t)
 end
 
 local function decir(t)
-	if N.Imprimir then N.Imprimir(t) elseif A and A.Print then A.Print(t) end
+	if N.Imprimir then N.Imprimir(t) elseif N.Escribir then N.Escribir(t) end
 end
 
 -- -> el texto que se dijo (para el banco)
@@ -157,20 +142,18 @@ end
 ---------------------------------------------------------------------------
 -- El despachador: lo desconocido pasa por aquí antes de llegar al motor.
 ---------------------------------------------------------------------------
-if A and type(A.RunCommand) == "function" then
-	motorRun = A.RunCommand
-	A.RunCommand = function(msg, ...)
-		local nombre = type(msg) == "string" and msg:match("^%s*(%S+)") or nil
-		if nombre and not Co.Existe(nombre) then
-			-- (una lista vacía, si el motor cambiara su ayuda: entonces manda él)
-			if #datos().lista > 0 then return Co.Desconocido(nombre:lower()) end
-		end
-		return motorRun(msg, ...)
+-- 1.4.7: un gancho de la base (AlfaBase.AntesDeComando), no un envoltorio del
+-- despachador. true = lo atendió aquí (no sigue al comando).
+N.Base.AntesDeComando(function(nombre)
+	if nombre == "" or Co.Existe(nombre) then return end
+	-- (una lista vacía: entonces manda la base, con su ayuda)
+	if #datos().lista > 0 then
+		Co.Desconocido(nombre)
+		return true
 	end
-	if SlashCmdList and SlashCmdList.ALFA == motorRun then SlashCmdList.ALFA = A.RunCommand end
-end
--- (Sin envolver A.RegisterCommand: un comando que no está en la lista guardada
--- hace que se vuelva a leer una vez, por si un módulo lo registró después.)
+end)
+-- (Un comando que no está en la lista guardada hace que se vuelva a leer una
+-- vez, por si un módulo lo registró después.)
 
 ---------------------------------------------------------------------------
 -- 111. La ventana de los comandos
@@ -311,8 +294,8 @@ function Co.Abrir(texto)
 end
 function Co.Ventana() return v end
 
-if A and A.RegisterCommand then
-	A.RegisterCommand("comandos", function(resto)
+if N.Comando then
+	N.Comando("comandos", function(resto)
 		local q = type(resto) == "string" and resto:match("^%s*(.-)%s*$") or ""
 		Co.Abrir(q)
 	end, L["todos los comandos de Alfa en una ventana, con buscador"])
@@ -338,7 +321,7 @@ for _, x in ipairs(N.ATAJOS) do _G["BINDING_NAME_" .. x[1]] = L[x[3]] end
 
 function N.Atajo(nombre)
 	if type(nombre) ~= "string" or not Co.Existe(nombre) then return false end
-	local run = A and A.RunCommand
+	local run = N.CorrerComando
 	if type(run) ~= "function" then return false end
 	local ok, err = pcall(run, nombre)
 	if not ok and geterrorhandler then geterrorhandler()(err) end

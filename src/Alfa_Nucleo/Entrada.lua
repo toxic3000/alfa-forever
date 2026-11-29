@@ -38,7 +38,7 @@ local pidiendo = 0     -- > 0 mientras corre un comando de /alfa
 local function ahora() return GetTime and GetTime() or 0 end
 
 local function modo()
-	local v = A and A.Get and A.Get("bienvenida.alEntrar")
+	local v = N.Ajuste and N.Ajuste("bienvenida.alEntrar")
 	return v == "avisos" and "avisos" or "silencio"
 end
 N.ModoEntrada = modo
@@ -97,10 +97,10 @@ end
 local CLIC_VALE = 0.5
 local clicAlfa = -math.huge
 function N.ClicEnAlfa() clicAlfa = ahora() end -- (también para el banco)
-if A and A.RegisterEvent then
+if N.Evento then
 	local function alClic() if enVentanaAlfa() then clicAlfa = ahora() end end
-	A.RegisterEvent("GLOBAL_MOUSE_DOWN", alClic)
-	A.RegisterEvent("GLOBAL_MOUSE_UP", alClic)
+	N.Evento("GLOBAL_MOUSE_DOWN", alClic)
+	N.Evento("GLOBAL_MOUSE_UP", alClic)
 end
 function N.PidioJugador()
 	if pidiendo > 0 then return true end
@@ -113,7 +113,7 @@ function N.RespuestaDeClic()
 	return ahora() - clicAlfa <= CLIC_VALE and enVentanaAlfa()
 end
 
-local function avisar() if A and A.Fire then A.Fire("ALFA_ALENTRAR") end end
+local function avisar() if N.Emitir then N.Emitir("ALFA_ALENTRAR") end end
 
 function N.GuardarAlEntrar(o)
 	if type(o) ~= "table" then return nil end
@@ -169,11 +169,11 @@ local function hayIntro(esLogin, esRecarga)
 	if not (type(B) == "table" and type(B.Pendiente) == "function") then return false end
 	local ok, pendiente = pcall(B.Pendiente)
 	if ok and pendiente == true then return true end
-	return not (A and A.Get and A.Get("bienvenida.introSiempre") == false)
+	return not (N.Ajuste and N.Ajuste("bienvenida.introSiempre") == false)
 end
 
-if A and A.RegisterEvent then
-	A.RegisterEvent("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
+if N.Evento then
+	N.Evento("PLAYER_ENTERING_WORLD", function(_, esLogin, esRecarga)
 		if entro then return end
 		entro = true
 		if hayIntro(esLogin, esRecarga) then
@@ -185,21 +185,17 @@ if A and A.RegisterEvent then
 		end
 	end)
 end
-if A and A.On then
-	A.On("ALFA_INTRO_FIN", function()
+if N.Escuchar then
+	N.Escuchar("ALFA_INTRO_FIN", function()
 		-- Solo la intro de la entrada (otra intro después no alarga nada).
 		if limite == huge or limite > ahora() + ESPERA then empezarCuenta() end
 	end)
 end
 
 -- Un comando de /alfa es algo que pediste: lo que escriba o avise sale.
-if A and type(A.RunCommand) == "function" then
-	local run = A.RunCommand
-	A.RunCommand = function(...)
-		pidiendo = pidiendo + 1
-		local ok, err = pcall(run, ...)
-		pidiendo = pidiendo - 1
-		if not ok and geterrorhandler then geterrorhandler()(err) end
-	end
-	if SlashCmdList and SlashCmdList.ALFA == run then SlashCmdList.ALFA = A.RunCommand end
-end
+-- 1.4.7: un gancho de la base (AlfaBase.AntesDeComando): lo que devuelve corre
+-- cuando el comando termina (aunque falle).
+N.Base.AntesDeComando(function()
+	pidiendo = pidiendo + 1
+	return function() pidiendo = pidiendo - 1 end
+end)

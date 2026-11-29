@@ -21,7 +21,7 @@ local A, L, N, K = M.A, M.L, M.N, M.K
 local En = {}
 M.Entrega = En
 
-A.RegisterDefaults(M.ID, { entregaMinimapa = true })
+N.Fabrica(M.ID, { entregaMinimapa = true })
 
 local type, ipairs, pcall, tostring, sqrt, format = type, ipairs, pcall, tostring, math.sqrt, string.format
 
@@ -32,7 +32,7 @@ local CADA = 1
 
 local function E() return A.Engine end
 local function CP() return M.Motor("Compat") end
-local function encendido() return A.Get(M.ID .. ".entregaMinimapa") ~= false and not (A.Hidden and A.Hidden()) end
+local function encendido() return N.Ajuste(M.ID .. ".entregaMinimapa") ~= false and not (N.Oculto and N.Oculto()) end
 
 local function enInstancia()
 	if not IsInInstance then return false end
@@ -134,10 +134,10 @@ end
 En.Vigilar = vigilar
 
 for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_UPDATED", "STEP_SKIPPED" }) do
-	A.On(msg, function() N.Una("rutas.entregaVer", 0.2, vigilar) end)
+	N.Escuchar(msg, function() N.Una("rutas.entregaVer", 0.2, vigilar) end)
 end
-A.RegisterEvent("QUEST_TURNED_IN", function() N.Una("rutas.entregaVer", 0.5, vigilar) end)
-A.RegisterEvent("PLAYER_ENTERING_WORLD", function() N.Una("rutas.entregaVer", 1, vigilar) end)
-A.On("SETTING_CHANGED", function(ruta)
+N.Evento("QUEST_TURNED_IN", function() N.Una("rutas.entregaVer", 0.5, vigilar) end)
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Una("rutas.entregaVer", 1, vigilar) end)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".entregaMinimapa" or ruta == "" then quitar() vigilar() end
 end)

@@ -15,7 +15,7 @@
 --   AlfaVista.Deshacer()              devuelve lo de antes del último preajuste
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 local ID = M.ID
 local V = M.Ventana
@@ -118,7 +118,7 @@ local function construir(view)
 end
 
 M.AlCambiar(function() if M.vista then N.RehacerPagina(M.vista) end end)
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if M.vista and type(path) == "string" and path:sub(1, #ID + 1) == ID .. "." then N.RehacerPagina(M.vista) end
 end)
 
@@ -156,8 +156,8 @@ N.Modulo({
 	construir = construir,
 })
 
-A.RegisterCommand("paisaje", function() abrir() end, L["Abre Paisaje y gráficos"])
-A.RegisterCommand("graficos", function() abrir() end, L["Abre Paisaje y gráficos"])
+N.Comando("paisaje", function() abrir() end, L["Abre Paisaje y gráficos"])
+N.Comando("graficos", function() abrir() end, L["Abre Paisaje y gráficos"])
 
 ---------------------------------------------------------------------------
 -- API para otros módulos (la bienvenida)

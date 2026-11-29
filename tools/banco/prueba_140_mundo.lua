@@ -708,3 +708,6 @@ step("45: «Vuelve a tu cuerpo» con la flecha y el tiempo", function()
 end)
 
 print("140 mundo: fin")
+
+-- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
+PRUEBA_FIN("140_mundo")

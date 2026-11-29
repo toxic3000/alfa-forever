@@ -22,7 +22,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -219,7 +218,7 @@ end
 
 -- Cada minuto (el reloj de Alfa) y al cambiar de zona; la pesca dormida no hace nada.
 if N.Cada then N.Cada("pesca.temporada", 60, function() Tm.Revisar() end) end
-A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function() if not (M.Dormido and M.Dormido()) then A.After(2, function() Tm.Revisar() end) end end)
+N.Evento("ZONE_CHANGED_NEW_AREA", function() if not (M.Dormido and M.Dormido()) then N.Despues(2, function() Tm.Revisar() end) end end)
 M.Escuchar(function(m) if m.registro or m.todo then Tm.Olvidar() end end)
 
 AlfaPesca = type(rawget(_G, "AlfaPesca")) == "table" and rawget(_G, "AlfaPesca") or {}

@@ -273,7 +273,7 @@ _AQUI = "-- Alfa: con esta ventana reemplazada (Core/Reemplazos.lua) se muestra 
 REEMPLAZOS = [
     # El registro, justo despues del bus de mensajes.
     ("Alfa/Core/Core.xml", '\t<Script file="Init.lua"/>\n',
-     _fijo('\t<Script file="Init.lua"/>\n\t<Script file="Reemplazos.lua"/>\n')),
+     _fijo('\t<Script file="Init.lua"/>\n\t<Script file="..\\Base\\Puente.lua"/>\n\t<Script file="Reemplazos.lua"/>\n')),
     # Un mensaje que abre una ventana reemplazada va primero a la de Alfa.
     ("Alfa/Core/Init.lua", "function ns.Fire(msg, ...)\n\tlocal list = listeners[msg]\n",
      _fijo("-- Alfa: un mensaje que abre una ventana reemplazada (Core/Reemplazos.lua) va a la\n"

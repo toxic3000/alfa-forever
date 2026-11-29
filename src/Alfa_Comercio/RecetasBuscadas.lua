@@ -17,7 +17,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -162,13 +161,13 @@ function Rb.EnComerciante()
 	return out
 end
 
-A.RegisterEvent("AUCTION_HOUSE_SHOW", function() avisadas = {} end)
-A.RegisterEvent("MERCHANT_SHOW", function()
+N.Evento("AUCTION_HOUSE_SHOW", function() avisadas = {} end)
+N.Evento("MERCHANT_SHOW", function()
 	avisadas = {}
 	N.Una("comercio.recetaComerciante", 0.4, function() pcall(Rb.EnComerciante) end)
 end)
 -- Ya la tienes: sale de la lista.
-A.RegisterEvent("BAG_UPDATE_DELAYED", function()
+N.Evento("BAG_UPDATE_DELAYED", function()
 	local d = datos()
 	if next(d) == nil or not M.EnBolsas then return end
 	for id in pairs(d) do

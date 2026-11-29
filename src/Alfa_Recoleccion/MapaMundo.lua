@@ -110,7 +110,7 @@ function MM.Refrescar(forzar)
 	if forzar then firmaHecha = {} end
 	local API = AlfaMundo
 	local zonas = type(API) == "table" and type(API.ZonasALaVista) == "function" and API.ZonasALaVista() or nil
-	local encendido = N.Get(ID, "mapa") ~= false and not A.Hidden()
+	local encendido = N.Get(ID, "mapa") ~= false and not N.Oculto()
 	local clave = "-"
 	if zonas and encendido then
 		local ordenadas = {}
@@ -155,7 +155,7 @@ end
 function MM.Instalar()
 	if instalado or not (R.mundo and type(AlfaMundo) == "table" and type(AlfaMundo.ZonasALaVista) == "function") then return end
 	instalado = true
-	A.On("ALFA_VENTANA", function(nombre) if nombre == MAPA then MM.Vigilar() end end)
+	N.Escuchar("ALFA_VENTANA", function(nombre) if nombre == MAPA then MM.Vigilar() end end)
 	MM.Vigilar()
 	MM.Refrescar(true)
 end

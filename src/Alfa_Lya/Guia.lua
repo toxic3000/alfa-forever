@@ -92,8 +92,10 @@ local BASE = {
 		abrir = function() if M.Historias then M.Historias.Abrir() end end, existe = function() return M.Historias ~= nil end },
 	{ id = "lya", icono = "ic-lobo", modulo = "lya", pregunta = "¿Quién eres, Lya?",
 		respuesta = "Soy Lya, la loba de confianza del Alfa. Te acompaño, te cuento el lore de cada lugar y te ayudo con todo lo de Alfa. Y me encantan las salchichas." },
+	-- 1.4.7 (U39): con su botón, en vez de mandar a escribir.
 	{ id = "comandos", icono = "ic-info", pregunta = "¿Cómo abro Alfa?",
-		respuesta = "Con /alfa, con el lobo del minimapa o dándome clic derecho. Para hablar conmigo de todo esto: /alfa ayuda." },
+		respuesta = "Con el lobo del minimapa, dándome clic derecho o con /alfa. Y aquí me preguntas lo que quieras de Alfa.",
+		boton = L["Abrir Alfa"], abrir = function() N.Abrir("inicio") end },
 	-- 1.2.5: más de cada página.
 	{ id = "pesca", icono = "ic-pesca", modulo = "pesca", pregunta = "¿Cómo pesco más fácil?",
 		respuesta = "En Pesca tienes una sola tecla para equiparte, lanzar y recoger, un diario de lo que sacas y una guía de 1 a 300." },
@@ -116,7 +118,8 @@ local BASE = {
 	{ id = "paisaje", icono = "ic-mundo", modulo = "vista", pregunta = "¿Cómo hago que el juego se vea mejor?",
 		respuesta = "En Paisaje y gráficos hay un paisaje más bonito con un clic, y cada ajuste gráfico explicado." },
 	{ id = "dia", icono = "ic-huella", pregunta = "¿Cómo me fue hoy?",
-		respuesta = "Te llevo la cuenta de tu día de caza: misiones, niveles, oro, raros y el tiempo. Escribe /alfa lya dia y te lo cuento.",
+		respuesta = "Te llevo la cuenta de tu día de caza: misiones, niveles, oro, raros y el tiempo. Toca el botón y te lo cuento.",
+		boton = L["Cuéntame mi día"], -- 1.4.7 (U39)
 		existe = function() return M.Dia ~= nil end, abrir = function() if M.Dia then M.Dia.Contar() end end },
 	-- 1.3.6: depende de party.chat (viene apagado; Ajustes > Misiones > Grupo).
 	{ id = "anunciar", icono = "ic-misiones", pregunta = "¿Mi grupo ve cuando completo una misión?",
@@ -126,13 +129,15 @@ local BASE = {
 		respuesta = "Cuando un lobo de la manada encuentra un raro, te aviso en qué guarida está y te dejo pedir entrar con un clic." },
 	-- 1.2.6
 	{ id = "llamar", icono = "ic-manada", modulo = "manada", pregunta = "¿Cómo pido ayuda a la manada?",
-		respuesta = "En La Jauría > Guaridas toca «Llamar a la manada» (o escribe /alfa manada llamar): los lobos de tu zona reciben tu lugar y te aviso quién viene." },
+		respuesta = "Toca el botón (o «Llamar a la manada» en La Jauría > Guaridas): los lobos de tu zona reciben tu lugar y te aviso quién viene.",
+		boton = L["Llamar a la manada"], abrir = function() N.CorrerComando("manada llamar") end }, -- 1.4.7 (U39)
 	-- 1.3.6: con su botón, en vez de mandar a escribir /alfa lya historial.
 	{ id = "dijiste", icono = "ic-lobo", pregunta = "¿Qué me dijiste hace rato?",
 		respuesta = "Arriba en esta ventana está lo último que te dije, con sus botones. Toca el botón y te enseño lo más reciente.",
 		boton = L["Ver lo que te dije"], abrir = function() Gi.Abrir(nil, nil, true) end },
 	{ id = "semana", icono = "ic-nivel", pregunta = "¿Cómo me fue esta semana?",
-		respuesta = "Te llevo la cuenta de tu semana de caza y tu mejor día. Escribe /alfa lya semana y te lo cuento.",
+		respuesta = "Te llevo la cuenta de tu semana de caza y tu mejor día. Toca el botón y te lo cuento.",
+		boton = L["Cuéntame mi semana"], -- 1.4.7 (U39)
 		existe = function() return M.Dia ~= nil end, abrir = function() if M.Dia then M.Dia.ContarSemana() end end },
 	-- 1.3.6: con su botón a tus atajos de Alfa (Alfa_Bienvenida/Teclas.lua).
 	{ id = "tecla", icono = "ic-mando", pregunta = "¿Puedo llamarte con una tecla?",
@@ -528,6 +533,8 @@ function Gi.Abrir(pregunta, tema, historial)
 end
 
 function Gi.Visible() return v ~= nil and v:IsShown() end
+-- 1.4.7: una pregunta por su id (para el banco y para quien enseñe una).
+function Gi.Pregunta(id) return porId[id] end
 
 ---------------------------------------------------------------------------
 -- Lo nuevo de Alfa: Lya presenta cada página nueva una vez
@@ -551,14 +558,14 @@ local function presentarNuevas()
 			{ texto = L["Pregúntale a Lya"], fn = function() Gi.Abrir() end } } })
 end
 
-A.OnLogin(function() A.After(25, function() pcall(presentarNuevas) end) end)
+N.AlConectar(function() N.Despues(25, function() pcall(presentarNuevas) end) end)
 
 ---------------------------------------------------------------------------
 -- Entradas: /alfa ayuda, /alfa lya ayuda (Cerebro.lua), el menú de Lya
 -- (Lya.lua) y AlfaLya.Guia()
 ---------------------------------------------------------------------------
 -- 1.4.3 (UX-A8): «/alfa ayuda reparar» abre la ayuda ya buscando «reparar».
-A.RegisterCommand("ayuda", function(resto)
+N.Comando("ayuda", function(resto)
 	local q = type(resto) == "string" and resto:match("^%s*(.-)%s*$") or ""
 	if q ~= "" and AlfaLya and type(AlfaLya.Buscar) == "function" then AlfaLya.Buscar(q) else Gi.Abrir() end
 end, L["Pregúntale a Lya: todo lo de Alfa explicado y a un clic"])

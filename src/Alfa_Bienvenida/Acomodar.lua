@@ -83,10 +83,10 @@ local function compacto(clave)
 			local ux, uy = UIParent:GetCenter()
 			local us = UIParent:GetEffectiveScale()
 			local s = (f:GetEffectiveScale() or 1) / ((us and us > 0) and us or 1)
-			if cx and ux then A.Set(clave, { "CENTER", floor(cx * s - ux + 0.5), floor(cy * s - uy + 0.5) }) end
+			if cx and ux then N.PonerAjuste(clave, { "CENTER", floor(cx * s - ux + 0.5), floor(cy * s - uy + 0.5) }) end
 		end,
 		volver = function(f)
-			A.Set(clave, nil)
+			N.PonerAjuste(clave, nil)
 			if f and type(f.Place) == "function" then f.Place() end
 		end,
 	}
@@ -101,15 +101,15 @@ local REGISTRO = {
 	{ "AlfaNavArrow", "flecha", { orden = 10, nombre = "La flecha", mayus = false,
 		guardar = function(f)
 			local p, rp, x, y = punto(f)
-			A.Set("nav.arrowPos", { point = p, relPoint = rp, x = x, y = y })
+			N.PonerAjuste("nav.arrowPos", { point = p, relPoint = rp, x = x, y = y })
 		end,
 		volver = function(f)
 			local Nav = A.Nav
 			if Nav and Nav.ResetArrowPosition then Nav.ResetArrowPosition() end
 			ponerEn(f, "TOP", "TOP", 0, -140)
 		end,
-		escala = { get = function() return tonumber(A.Get("nav.arrowScale")) or 1 end,
-			set = function(v) A.Set("nav.arrowScale", v) end } } },
+		escala = { get = function() return tonumber(N.Ajuste("nav.arrowScale")) or 1 end,
+			set = function(v) N.PonerAjuste("nav.arrowScale", v) end } } },
 	{ "AlfaNavPlacas", "placas", { orden = 11, nombre = "Las placas de la flecha",
 		muestra = "«Llegaste», «Usa tu piedra de hogar» y los viajes salen aquí.",
 		tam = { 264, 72 },
@@ -125,10 +125,10 @@ local REGISTRO = {
 		alEmpezar = function() local Ar = arrow() if Ar and Ar.SepararPlacas then Ar.SepararPlacas() end end,
 		guardar = function(f)
 			local p, rp, x, y = punto(f)
-			A.Set("nav.placasPos", { point = p, relPoint = rp, x = x, y = y })
+			N.PonerAjuste("nav.placasPos", { point = p, relPoint = rp, x = x, y = y })
 		end,
 		-- Volver: otra vez con la flecha.
-		volver = function() A.Set("nav.placasPos", nil) end } },
+		volver = function() N.PonerAjuste("nav.placasPos", nil) end } },
 	{ "AlfaRastreador", "rastreador", { orden = 20, nombre = "Tu guía", mayus = false,
 		guardar = porDragStop(nil, true),
 		volver = function(f)
@@ -152,7 +152,7 @@ local REGISTRO = {
 		muestra = "Aquí sale la tarjeta de un raro cerca.", tam = { 320, 64 },
 		guardar = porDragStop(),
 		volver = function(f)
-			A.Set("rares.toastPoint", nil)
+			N.PonerAjuste("rares.toastPoint", nil)
 			ponerEn(f, "TOP", "TOP", 0, -132)
 		end } },
 	{ "AlfaAlert", "barco", { orden = 46, nombre = "El aviso del barco",
@@ -192,7 +192,7 @@ local REGISTRO = {
 	{ "AlfaLauncher", "botonFlotante", { orden = 80, nombre = "El botón flotante de Alfa", mayus = false,
 		guardar = porDragStop("psMoving"),
 		volver = function(f)
-			A.Set("ui.launcherPos", nil)
+			N.PonerAjuste("ui.launcherPos", nil)
 			ponerEn(f, "CENTER", "TOPRIGHT", -440, -256)
 		end } },
 	{ "AlfaFlightTimer", "vuelo", con({ orden = 81, nombre = "El cronómetro de vuelo", mayus = false }, compacto("maps.timerPos")) },
@@ -736,9 +736,9 @@ function Ac.Soltar(clave, x, y)
 end
 
 -- Una pelea lo termina: en combate no se mueve nada.
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if activo then Ac.Cerrar() end end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if activo then Ac.Cerrar() end end)
 
-A.RegisterCommand("acomodar", function() Ac.Alternar() end, L["acomoda con el ratón lo de Alfa en tu pantalla"])
+N.Comando("acomodar", function() Ac.Alternar() end, L["acomoda con el ratón lo de Alfa en tu pantalla"])
 
 AlfaAcomodar = type(AlfaAcomodar) == "table" and AlfaAcomodar or {}
 function AlfaAcomodar.Abrir() return Ac.Abrir() end

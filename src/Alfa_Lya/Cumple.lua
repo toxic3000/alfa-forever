@@ -11,7 +11,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -94,9 +93,9 @@ function Cu.Festejar(fecha)
 	return hizo
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	Cu.Nacio()
-	A.After(25, function() N.FueraDeCombate("lya.cumple", function() Cu.Festejar() end) end)
+	N.Despues(25, function() N.FueraDeCombate("lya.cumple", function() Cu.Festejar() end) end)
 	local Lya = rawget(_G, "AlfaLya")
 	if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 		pcall(Lya.Ensenar, { id = "lya.cumple", icono = "ic-huella", modulo = "lya",

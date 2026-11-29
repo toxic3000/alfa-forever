@@ -33,6 +33,27 @@ local RANGO_PESCA = 0.012 -- al pescar estás lejos del banco
 local MAX_SESIONES = 12
 
 ---------------------------------------------------------------------------
+-- 1.4.7: dos bases. Primero la propia de Alfa (BaseAlfa.lua, armada por
+-- tools/nodos.py desde VMaNGOS y CMaNGOS); la de GatherLite (Base.lua) queda
+-- de respaldo: de ella solo entra lo que la propia no tiene cerca (RANGO).
+-- Se borra cuando la propia cubra el 95 % (docs/notas-1.4.7/nodos.md).
+-- Los ids de la base propia que el catálogo no tenía se suman a su recurso.
+---------------------------------------------------------------------------
+for oid, clave in pairs(M.RECURSO_ALFA or {}) do
+	local g = M.porClave[clave]
+	if g and not M.porObjeto[oid] then
+		M.porObjeto[oid] = g
+		local ids = M.GRUPOS[g].ids
+		ids[#ids + 1] = oid
+	end
+end
+-- Las bases en orden: { tabla, deRespaldo }
+local function lasBases()
+	return { { M.BASE_ALFA or {}, false }, { M.BASE or {}, true } }
+end
+R.Bases = lasBases
+
+---------------------------------------------------------------------------
 -- Avisos internos: el mapa, el minimapa, la ruta y la página escuchan.
 --   que: "nodos" | "filtros" | "historial" | "ruta"
 ---------------------------------------------------------------------------
@@ -40,7 +61,7 @@ local oyentes = {}
 function R.AlCambiar(fn) oyentes[#oyentes + 1] = fn end
 function R.Avisar(que, ...)
 	R.version = R.version + 1
-	for i = 1, #oyentes do A.SafeCall(oyentes[i], que, ...) end
+	for i = 1, #oyentes do N.LlamarProtegido(oyentes[i], que, ...) end
 end
 
 local function secreto(v) return issecretvalue ~= nil and issecretvalue(v) and true or false end
@@ -124,7 +145,7 @@ function R.Limites(mapID)
 		return b
 	end
 	-- Antes de entrar al mundo el juego puede no responder: se vuelve a intentar.
-	if A.IsLoggedIn and A.IsLoggedIn() then limites[mapID] = false end
+	if N.Conectado and N.Conectado() then limites[mapID] = false end
 	return nil
 end
 
@@ -174,8 +195,10 @@ function R.MapasConocidos()
 			conocidos[#conocidos + 1] = m
 		end
 	end
-	for _, porMapa in pairs(M.BASE or {}) do
-		for mapID in pairs(porMapa) do poner(mapID) end
+	for _, b in ipairs(lasBases()) do
+		for _, porMapa in pairs(b[1]) do
+			for mapID in pairs(porMapa) do poner(mapID) end
+		end
 	end
 	for mapID in pairs(refDatos.nodos) do poner(mapID) end
 	table.sort(conocidos)
@@ -255,6 +278,37 @@ local function puntosDe(v)
 end
 R.PuntosDe = puntosDe
 
+-- 1.4.7: lo que traen las dos bases de un objeto en una zona -> propia, respaldo
+-- (texto o lista de cada una, o nil).
+function R.BaseEn(oid, mapID)
+	local a, b = M.BASE_ALFA and M.BASE_ALFA[oid], M.BASE and M.BASE[oid]
+	return a and a[mapID], b and b[mapID]
+end
+
+-- Las zonas de un objeto en cualquiera de las dos bases -> { [mapID] = true }
+function R.ZonasDe(oid)
+	local out = {}
+	for _, b in ipairs(lasBases()) do
+		for mapID in pairs(b[1][oid] or {}) do out[mapID] = true end
+	end
+	return out
+end
+
+-- Para quien lee base[oid][mapa] (AlfaRecoleccion.Datos): las dos bases como
+-- una sola, de solo lectura. Con las dos, una lista con los puntos de ambas.
+local vistaBase = setmetatable({}, { __index = function(_, oid)
+	if not ((M.BASE_ALFA and M.BASE_ALFA[oid]) or (M.BASE and M.BASE[oid])) then return nil end
+	return setmetatable({}, { __index = function(_, mapID)
+		local a, b = R.BaseEn(oid, mapID)
+		if not (a and b) then return a or b end
+		local t, pa, pb = {}, puntosDe(a), puntosDe(b)
+		for i = 1, #pa do t[i] = pa[i] end
+		for i = 1, #pb do t[#pa + i] = pb[i] end
+		return t
+	end })
+end })
+R.VistaBase = vistaBase
+
 local function cuantosPuntos(v)
 	if type(v) == "string" then
 		if v == "" then return 0 end
@@ -279,13 +333,17 @@ function R.Indice(mapID)
 	local idx = mapas[mapID]
 	if idx then return idx end
 	idx = { mapa = mapID, n = 0, x = {}, y = {}, g = {}, d = {}, base = {}, celdas = {} }
-	for obj, porMapa in pairs(M.BASE or {}) do
-		local g = M.porObjeto[obj]
-		local puntos = g and puntosDe(porMapa[mapID])
-		if puntos then
-			for i = 1, #puntos - 1, 2 do
-				local x, y = puntos[i], puntos[i + 1]
-				if not cercano(idx, x, y, g, DUPLICADO) then agregar(idx, x, y, g, nil, true) end
+	-- 1.4.7: la base propia primero; de la de respaldo, lo que no esté ya cerca.
+	for _, b in ipairs(lasBases()) do
+		local radio = b[2] and RANGO or DUPLICADO
+		for obj, porMapa in pairs(b[1]) do
+			local g = M.porObjeto[obj]
+			local puntos = g and puntosDe(porMapa[mapID])
+			if puntos then
+				for i = 1, #puntos - 1, 2 do
+					local x, y = puntos[i], puntos[i + 1]
+					if not cercano(idx, x, y, g, radio) then agregar(idx, x, y, g, nil, true) end
+				end
 			end
 		end
 	end
@@ -406,9 +464,20 @@ function R.Conteos()
 	local base, propios = R.cuentaBase, 0
 	if not base then
 		base = 0
-		for _, porMapa in pairs(M.BASE or {}) do
-			for _, puntos in pairs(porMapa) do base = base + cuantosPuntos(puntos) end
+		-- 1.4.7: por recurso y zona, la base que más trae (no se suman: casi todo está en las dos)
+		local porGrupo = {}
+		for k, b in ipairs(lasBases()) do
+			for obj, porMapa in pairs(b[1]) do
+				local g = M.porObjeto[obj] or 0
+				for mapID, puntos in pairs(porMapa) do
+					local clave = g * 100000 + mapID
+					local t = porGrupo[clave] or {}
+					porGrupo[clave] = t
+					t[k] = (t[k] or 0) + cuantosPuntos(puntos)
+				end
+			end
 		end
+		for _, t in pairs(porGrupo) do base = base + max(t[1] or 0, t[2] or 0) end
 		R.cuentaBase = base
 	end
 	for _, lista in pairs(D.nodos) do

@@ -41,7 +41,7 @@ local type, ipairs, pairs, tostring, tonumber, pcall = type, ipairs, pairs, tost
 local floor, max, min, format, sqrt = math.floor, math.max, math.min, string.format, math.sqrt
 
 -- rutas.planFlecha: la flecha va sola a la meta con lugar cuando le toca.
-A.RegisterDefaults(M.ID, { planFlecha = true })
+N.Fabrica(M.ID, { planFlecha = true })
 
 local LLEGAR = 25 -- yardas: "llegaste"
 local RIDING = 762
@@ -179,7 +179,7 @@ end
 local function cambio(pl)
 	if pl then pl.cambiado = time and time() or 0 end
 	M.Avisar("PLANES")
-	A.Fire("ALFA_PLAN")
+	N.Emitir("ALFA_PLAN")
 end
 
 -- Tras editar un plan: revisar sin anunciar "Meta cumplida" ni mover la flecha.
@@ -663,7 +663,7 @@ end
 local function alLlegarTurno(m)
 	if not m or m.tipo ~= "lugar" then return end
 	if m.modo == "servicio" and not rt.lugar[m.uid] and not (InCombatLockdown and InCombatLockdown()) then resolverServicio(m) end
-	if A.Get(M.ID .. ".planFlecha") ~= false then Pl.Ir(m, true) end
+	if N.Ajuste(M.ID .. ".planFlecha") ~= false then Pl.Ir(m, true) end
 end
 
 -- desdeReloj: la revisión de cada 1.5 s; solo avisa PLAN_AVANCE si algo cambió.
@@ -690,7 +690,7 @@ function Pl.Revisar(desdeReloj)
 			M.Aviso(format(L["Meta cumplida (%d de %d)"], n, total), format(L["Sigue: %s"], Pl.Titulo(m)), { icono = Pl.ICONO[m.tipo] or "ic-exito" })
 		end
 		alLlegarTurno(m)
-		A.Fire("ALFA_PLAN")
+		N.Emitir("ALFA_PLAN")
 	end
 	local firma = tostring(pl.id) .. "|" .. tostring(ultima) .. "|" .. tostring((Pl.Avance(pl))) .. "|" .. tostring(m and select(4, Pl.Estado(m)) or "")
 	if desdeReloj and firma == firmaAvance then return end
@@ -702,7 +702,7 @@ local pendiente = false
 local function revisarPronto()
 	if pendiente or not Pl.Activo() then return end
 	pendiente = true
-	A.After(0.3, function()
+	N.Despues(0.3, function()
 		pendiente = false
 		Pl.Revisar()
 	end)
@@ -711,9 +711,9 @@ end
 for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_MONEY", "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL", "PLAYER_LEVEL_UP",
 	"QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_LOG_UPDATE", "ZONE_CHANGED_NEW_AREA" }) do
 	-- 1.3.7: al subir de nivel, tras la animación del juego (N.TrasNivel).
-	A.RegisterEvent(ev, ev == "PLAYER_LEVEL_UP" and AlfaNucleo.TrasNivel and AlfaNucleo.TrasNivel("rutas.planes", revisarPronto) or revisarPronto)
+	N.Evento(ev, ev == "PLAYER_LEVEL_UP" and AlfaNucleo.TrasNivel and AlfaNucleo.TrasNivel("rutas.planes", revisarPronto) or revisarPronto)
 end
-A.OnLogin(function() A.After(2, function() if Pl.Activo() then ultima = nil Pl.Revisar() end end) end)
+N.AlConectar(function() N.Despues(2, function() if Pl.Activo() then ultima = nil Pl.Revisar() end end) end)
 
 function Pl.Seguir(id)
 	local pl = Pl.De(id)

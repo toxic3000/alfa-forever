@@ -74,14 +74,14 @@ function P.Activar(b)
 		return false, G.Scales.ErrorText and G.Scales.ErrorText(res) or tostring(res)
 	end
 	d.escala, d.escalaClase, d.escalaBuild = res.scale.id, clase, b.id
-	A.Set("gear.spec." .. clase, "custom:" .. res.scale.id)
+	N.PonerAjuste("gear.spec." .. clase, "custom:" .. res.scale.id)
 	return true, string.format(L["Pesos de %s activos: las flechas de mejora ya los usan."], b.titulo or b.id)
 end
 
 function P.Desactivar()
 	local d = datos()
 	local clase = d.escalaClase or M.ClaseJugador()
-	if clase then A.Set("gear.spec." .. clase, "auto") end
+	if clase then N.PonerAjuste("gear.spec." .. clase, "auto") end
 	d.escalaBuild = nil
 end
 
@@ -89,7 +89,7 @@ end
 function P.Activa()
 	local d = datos()
 	if not (d.escala and d.escalaClase) then return nil end
-	local elegido = A.Get("gear.spec." .. d.escalaClase)
+	local elegido = N.Ajuste("gear.spec." .. d.escalaClase)
 	if elegido ~= "custom:" .. d.escala then return nil end
 	local G = gear()
 	if G and G.Scales and not G.Scales.Get(d.escalaClase, d.escala) then return nil end

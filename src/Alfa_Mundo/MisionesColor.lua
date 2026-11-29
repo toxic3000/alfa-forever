@@ -54,7 +54,7 @@ local pedido = false -- el mapa de Alfa pidió la capa (no se arma sola al entra
 local indice   -- zona -> { { q, nivel, x, y, f }, ... }
 local armando  -- { ids, i, porZona, ctx, listo }
 
-local function activa() return A.Get(CAPA) ~= false end
+local function activa() return N.Ajuste(CAPA) ~= false end
 local function QD()
 	local Q = A.QuestDB
 	return type(Q) == "table" and Q or nil
@@ -68,9 +68,10 @@ local function nivelJugador()
 end
 
 -- El nivel más alto que es gris para ti (el del juego, como el motor).
+-- 1.4.7: de AlfaDatos (la misma regla del juego, sin el motor).
 local function gris(nivel)
-	local Q = QD()
-	if Q and type(Q.GreyLevel) == "function" then return Q.GreyLevel(nivel) end
+	local AD = rawget(_G, "AlfaDatos")
+	if AD and type(AD.NivelGris) == "function" then return AD.NivelGris(nivel) end
 	if nivel <= 5 then return 0 end
 	if nivel <= 39 then return nivel - 5 - floor(nivel / 10) end
 	if nivel <= 59 then return nivel - 1 - floor(nivel / 5) end
@@ -124,7 +125,7 @@ local function paso()
 	local Q = lista()
 	if not Q then armando = nil return end
 	if InCombatLockdown and InCombatLockdown() then
-		N.FueraDeCombate("mundo.misionesColor", function() A.After(0, paso) end)
+		N.FueraDeCombate("mundo.misionesColor", function() N.Despues(0, paso) end)
 		return
 	end
 	local F = Q.F
@@ -138,7 +139,7 @@ local function paso()
 		Mc2.Refrescar()
 		if fin then pcall(fin) end
 	else
-		A.After(0, paso)
+		N.Despues(0, paso)
 	end
 end
 
@@ -154,7 +155,7 @@ function Mc2.Indexar(listo)
 	local ctx = {}
 	if type(Q.PlayerContext) == "function" then pcall(Q.PlayerContext, nil, ctx) end
 	armando = { ids = ids, i = 1, porZona = {}, ctx = ctx, listo = listo }
-	A.After(0, paso)
+	N.Despues(0, paso)
 	return false
 end
 
@@ -300,7 +301,7 @@ local pendiente = false
 local function pronto(espera)
 	if pendiente then return end
 	pendiente = true
-	A.After(espera or 1, function()
+	N.Despues(espera or 1, function()
 		pendiente = false
 		local ok, e = pcall(Mc2.Refrescar)
 		if not ok and geterrorhandler then geterrorhandler()(e) end
@@ -312,8 +313,8 @@ Mc2.Pronto = pronto
 function Mc2.Login() login = true end
 function Mc2.Pedido() return pedido end
 
-if type(A.OnLogin) == "function" then
-	A.OnLogin(function()
+if type(N.AlConectar) == "function" then
+	N.AlConectar(function()
 		login = true
 		local Lya = rawget(_G, "AlfaLya")
 		if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
@@ -326,11 +327,11 @@ end
 
 local function luego() if login and activa() and indice then pronto(1) end end
 for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP" }) do
-	A.RegisterEvent(ev, ev == "PLAYER_LEVEL_UP" and N.TrasNivel and N.TrasNivel("mundo.misionesColor", luego) or luego)
+	N.Evento(ev, ev == "PLAYER_LEVEL_UP" and N.TrasNivel and N.TrasNivel("mundo.misionesColor", luego) or luego)
 end
-if A.On then
-	A.On("QUESTDB_LOADED", function() if login and pedido and activa() and not indice then Mc2.Indexar() end end)
-	A.On("SETTING_CHANGED", function(path)
+if N.Escuchar then
+	N.Escuchar("QUESTDB_LOADED", function() if login and pedido and activa() and not indice then Mc2.Indexar() end end)
+	N.Escuchar("SETTING_CHANGED", function(path)
 		if path == "" or path == "mundo" or path == CAPA then
 			if activa() and pedido and not indice then Mc2.Preparar() end
 			pronto(0)

@@ -35,7 +35,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Tb = {}
@@ -52,7 +51,7 @@ local CADA_OIDO = 5   -- de la misma persona, uno cada tanto
 local TOPE = 40       -- anuncios de otros a la vez
 Tb.RANGO = 4          -- (1.4.3) niveles arriba y abajo del tuyo en un anuncio de mazmorra
 
-A.RegisterDefaults(ID, { papel = "" }) -- (1.4.3) "" = según tu clase; "t", "s" o "d"
+N.Fabrica(ID, { papel = "" }) -- (1.4.3) "" = según tu clase; "t", "s" o "d"
 
 -- Lo que puede hacer cada clase (el papel que eliges manda).
 local PAPELES_CLASE = {
@@ -351,7 +350,7 @@ M.Red.Oyentes.b = function(clave, remitente, _, f, canal)
 		-- Alguien entró: si tengo anuncio, lo repito (una vez, al rato).
 		if Tb.Mio() and not repetirPedido and U.Ahora() - ultimoEnvio > 30 then
 			repetirPedido = true
-			A.After(2 + math.random() * 6, function()
+			N.Despues(2 + math.random() * 6, function()
 				repetirPedido = false
 				enviarMio()
 			end)
@@ -400,7 +399,7 @@ function Tb.Repetir()
 	if U.Ahora() - ultimoEnvio >= REPITE then enviarMio() end
 end
 
-A.OnLogin(function()
+N.AlConectar(function()
 	M.Cada("manada.tablon", 60, function()
 		Tb.Repetir()
 		-- Los que caducan se van de la página.
@@ -409,10 +408,10 @@ A.OnLogin(function()
 		local despues = #Tb.Lista() - (Tb.Mio() and 1 or 0)
 		if despues ~= antes then cambio() end
 	end)
-	A.After(25, function()
+	N.Despues(25, function()
 		if activo() and U.EnHermandad() then
 			M.Red.EnviarHermandad("b?", V .. "b|?")
-			A.After(5, enviarMio)
+			N.Despues(5, enviarMio)
 		end
 	end)
 end)

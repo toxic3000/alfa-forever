@@ -332,7 +332,7 @@ function Cb.Barra() return barra end
 function Cb.Botones() return botones end
 
 -- Al salir de combate: el conjunto elegido (si no esperaba ya otro de un clic).
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	local n = Cb.AlSalir()
 	if not (n and Cj()) or Cj().esperando then return end
 	if Cj().Puesto() == n then return end
@@ -350,13 +350,13 @@ local function enganchar()
 	f:HookScript("OnHide", function() Cb.Armar() end)
 end
 
-A.RegisterEvent("PLAYER_LOGIN", function()
+N.Evento("PLAYER_LOGIN", function()
 	enganchar()
 	Cb.Armar()
 end)
 -- 1.3.9: con tu ventana abierta, un cambio de equipo vuelve a mirar si la barra
 -- aporta (fuera de combate; en combate solo se pinta).
-A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function()
+N.Evento("PLAYER_EQUIPMENT_CHANGED", function()
 	local ancla = anclaPersonaje()
 	if not (barra and type(ancla) == "table" and ancla.IsShown and ancla:IsShown()) then return end
 	if enCombate() then
@@ -366,6 +366,6 @@ A.RegisterEvent("PLAYER_EQUIPMENT_CHANGED", function()
 	if N.Una then N.Una("bolsas.cambioEquipo", 0.3, function() Cb.Armar() end) else Cb.Armar() end
 end)
 M.Escuchar("CONJUNTOS", function() Cb.Armar() end)
-A.On("SETTING_CHANGED", function(ruta)
+N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".barraConjuntos" or ruta == M.ID .. ".conjuntos" or ruta == "" or ruta == M.ID then Cb.Armar() end
 end)

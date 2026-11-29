@@ -10,9 +10,19 @@
 local _, N = ...
 AlfaNucleo = N
 
+-- 1.4.7: la base propia de Alfa (motor/Alfa/Base, AlfaBase). Cada nombre de su
+-- API queda en N: N.Evento, N.Escuchar, N.Emitir, N.Ajuste, N.PonerAjuste,
+-- N.Fabrica, N.Comando, N.Despues, N.Pagina, N.LineasObjeto, N.Escribir,
+-- N.Oculto... (la lista: AlfaBase.API; las firmas, docs/notas-1.4.7/base.md).
+local B = AlfaBase
+N.Base = B
+if type(B) == "table" then
+	for _, nombre in ipairs(B.API) do N[nombre] = B[nombre] end
+end
+
 local A = Alfa
 N.A = A
-N.version = A and A.version or "dev"
+N.version = type(B) == "table" and B.version or "dev"
 N.COLOR = "8be04e"
 N.HEX = "|cff8be04e"
 
@@ -128,9 +138,9 @@ end
 --   icono = "icon-collect",   -- nombre de un .tga de Alfa/Media/UI
 --   orden = 40,               -- posición en la barra lateral
 --   subtitulo = "...",        -- una línea bajo el título
---   ajustes = { ... },        -- valores por omisión (A.RegisterDefaults)
+--   ajustes = { ... },        -- valores por omisión (N.Fabrica)
 --   construir = function(view) end,  -- arma la vista la primera vez
---   controles = { ... },      -- opcional: controles estándar de A.RegisterOptions
+--   controles = { ... },      -- opcional: controles estándar de N.Pagina
 --   comando = "bolsas",       -- opcional: /alfa bolsas abre la página
 --   alComando = function(resto) end, -- opcional (1.1.9): /alfa bolsas <algo>
 --                             -- llama aquí con "<algo>"; sin nada, abre la página
@@ -144,8 +154,8 @@ function N.Modulo(spec)
 	assert(not porId[spec.id], "Modulo: id repetido " .. spec.id)
 	porId[spec.id] = spec
 	N.modulos[#N.modulos + 1] = spec
-	if spec.ajustes then A.RegisterDefaults(spec.id, spec.ajustes) end
-	local ok, err = A.RegisterOptions({
+	if spec.ajustes then N.Fabrica(spec.id, spec.ajustes) end
+	local ok, err = N.Pagina({
 		page = spec.nombre, key = spec.id, icon = spec.icono, order = spec.orden,
 		subtitle = spec.subtitulo, custom = spec.construir, controls = spec.controles or {},
 		seccion = spec.seccion, -- hoy, aventura, personaje, mundo, oficios, manada o ajustes (docs/INTERFAZ.md)
@@ -155,19 +165,19 @@ function N.Modulo(spec)
 	})
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 	if spec.comando then
-		A.RegisterCommand(spec.comando, function(resto)
+		N.Comando(spec.comando, function(resto)
 			if type(spec.alComando) == "function" and type(resto) == "string" and resto ~= "" then
 				return spec.alComando(resto)
 			end
 			N.Abrir(spec.id)
 		end, spec.subtitulo)
 	end
-	A.Fire("ALFA_MODULO", spec)
+	N.Emitir("ALFA_MODULO", spec)
 	return spec
 end
 
 function N.ModuloPorId(id) return porId[id] end
-function N.Abrir(id) A.Fire("SHOW_OPTIONS", id) end
+function N.Abrir(id) N.Emitir("SHOW_OPTIONS", id) end
 
 ---------------------------------------------------------------------------
 -- El idioma de Alfa (src/Alfa_Idioma) y la bienvenida obligatoria
@@ -188,7 +198,7 @@ function N.Idiomas() return AlfaIdiomas or { { N.locale, N.locale } } end
 local TAPAN = { "AlfaEnciclopediaVentana", "AlfaAsistente", "AlfaBiblioteca", "AlfaCamino",
 	"AlfaRutaTexto", "AlfaMundoMapa" }
 function N.EmpezarRuta()
-	if A and A.Set then A.Set("ui.shown", true) end
+	if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
 	local function cerrar()
 		local UI = A and A.UI
 		for _, parte in ipairs({ "Options", "Picker" }) do
@@ -223,26 +233,24 @@ function N.Permitido()
 	if B and type(B.Abrir) == "function" then pcall(B.Abrir) end
 	return false
 end
-if A then
+do
 	-- Reportar un problema (y copiar su texto o la invitación al Discord)
 	-- sigue abierto aunque falte la configuración: quien se atora en ella
 	-- tiene que poder decirlo.
 	local SIEMPRE = { SHOW_REPORT = true, SHOW_COPY = true, SHOW_DISCORD = true }
-	A.Puerta = function(msg)
+	N.PonerPuerta(function(msg)
 		if SIEMPRE[msg] then return false end
 		return not N.Permitido()
-	end
+	end)
 	-- "Reportar un problema" del motor (botón del bicho, menú del minimapa,
 	-- /alfa report) abre el reporte de Alfa (Alfa_Manada: va al buzón privado
 	-- del Discord de La Jauría); sin ese módulo, sigue el del motor.
-	if A.DesviosDeMensajes then
-		A.DesviosDeMensajes.SHOW_REPORT = function()
-			local R = rawget(_G, "AlfaReporte")
-			if not (R and type(R.Abrir) == "function") then return false end
-			local ok = pcall(R.Abrir, "error")
-			return ok
-		end
-	end
+	N.Desviar("SHOW_REPORT", function()
+		local R = rawget(_G, "AlfaReporte")
+		if not (R and type(R.Abrir) == "function") then return false end
+		local ok = pcall(R.Abrir, "error")
+		return ok
+	end)
 end
 
 -- Ancho útil de una página de la ventana de Alfa.
@@ -339,8 +347,19 @@ function N.FilasDeAjustes(view, controles, y)
 end
 
 -- Ajustes del módulo, guardados en AlfaDB.settings[id].
-function N.Get(id, clave) return A.Get(id .. "." .. clave) end
-function N.Set(id, clave, valor) A.Set(id .. "." .. clave, valor) end
+-- 1.4.7 (O10): la ruta "id.clave" se arma una sola vez (antes, un texto nuevo
+-- en cada lectura: N.Get se llama miles de veces por minuto).
+local rutas = {}
+local function ruta(id, clave)
+	local r = rutas[id]
+	if not r then r = {} rutas[id] = r end
+	local s = r[clave]
+	if not s then s = id .. "." .. clave r[clave] = s end
+	return s
+end
+N.RutaAjuste = ruta
+function N.Get(id, clave) return N.Ajuste(ruta(id, clave)) end
+function N.Set(id, clave, valor) N.PonerAjuste(ruta(id, clave), valor) end
 
 -- Datos propios del módulo que no son ajustes (historiales, precios, etc.):
 -- AlfaNucleoDB[id] para la cuenta y AlfaNucleoCharDB[id] para el personaje.
@@ -499,7 +518,7 @@ function N.Imprimir(...)
 			end
 		end
 	end
-	A.Print(...)
+	N.Escribir(...)
 end
 
 -- 123456 cobre -> "12 34 56" con el ícono de cada moneda y los colores del
@@ -528,7 +547,9 @@ function N.Numero(n)
 	n = tonumber(n)
 	if not n then return "" end
 	local signo = n < 0 and "-" or ""
-	n = math.abs(n)
+	-- 1.4.7 (C61): primero se redondea a un decimal (12.97 da «13», no «12.0»).
+	n = math.floor(math.abs(n) * 10 + 0.5) / 10
+	if n == 0 then signo = "" end
 	local entero = math.floor(n)
 	local resto = n - entero
 	local s = tostring(entero)
@@ -598,6 +619,49 @@ end
 -- N.FueraDeCombate(fn) o N.FueraDeCombate(clave, fn): con clave, lo que
 -- espera con la misma clave se reemplaza (una sola vez al salir, con lo más
 -- nuevo), en lugar de juntarse muchas copias durante un combate largo (1.2.0).
+---------------------------------------------------------------------------
+-- 1.4.7 (R2): correr con la pila del error. Un pcall pierde dónde fue el
+-- error (el manejador del juego solo ve dónde se avisó); con xpcall la pila
+-- se toma en el momento del error y viaja con él a N.AnotarError (Errores.lua
+-- guarda 2-3 líneas de Alfa en e.pila).
+--   N.Correr(fn, ...) -> ok, err   como pcall; si falla, avisa con su pila
+--   N.AvisarError(err, pila)       al manejador del juego (y a Alfa), una vez
+---------------------------------------------------------------------------
+local pilaTomada
+local function tomarPila(e)
+	if debugstack then
+		local ok, p = pcall(debugstack, 2, 14, 0)
+		pilaTomada = ok and type(p) == "string" and p or nil
+	end
+	return e
+end
+function N.AvisarError(err, pila)
+	if type(N.PasarError) == "function" then return N.PasarError(err, pila) end
+	if geterrorhandler then pcall(geterrorhandler(), err) end
+end
+-- (sin un cierre nuevo por llamada: fn y sus argumentos van en una tabla que
+-- se lee al empezar, así una llamada de adentro no estorba a la de afuera)
+local cFn, cN, cArgs = nil, 0, {}
+local unpack = unpack or table.unpack
+local function llamarGuardado()
+	local fn, n = cFn, cN
+	if n == 0 then return fn() end
+	return fn(unpack(cArgs, 1, n))
+end
+function N.Correr(fn, ...)
+	local n = select("#", ...)
+	cFn, cN = fn, n
+	for i = 1, n do cArgs[i] = (select(i, ...)) end
+	local ok, err = xpcall(llamarGuardado, tomarPila)
+	for i = 1, n do cArgs[i] = nil end
+	if not ok then
+		local p = pilaTomada
+		pilaTomada = nil
+		N.AvisarError(err, p)
+	end
+	return ok, err
+end
+
 local pendientes = {}
 local porClave = {}
 function N.FueraDeCombate(a, b)
@@ -614,14 +678,11 @@ function N.FueraDeCombate(a, b)
 	pendientes[#pendientes + 1] = fn
 	if clave then porClave[clave] = #pendientes end
 end
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+N.Evento("PLAYER_REGEN_ENABLED", function()
 	local lista = pendientes
 	pendientes = {}
 	porClave = {}
-	for i = 1, #lista do
-		local ok, err = pcall(lista[i])
-		if not ok and geterrorhandler then geterrorhandler()(err) end
-	end
+	for i = 1, #lista do N.Correr(lista[i]) end -- 1.4.7 (R2): con su pila
 end)
 
 ---------------------------------------------------------------------------
@@ -668,7 +729,7 @@ end
 -- ajustes vienen de antes aunque la cuenta parezca nueva. Cada paso recibe
 -- fn(db, o). -> cuántos pasos corrieron
 function N.CorrerMigraciones(o)
-	local db = A.DB and A.DB()
+	local db = N.BaseAjustes and N.BaseAjustes()
 	if type(db) ~= "table" then return 0 end
 	o = type(o) == "table" and o or nil
 	local h = hechas(db)
@@ -696,14 +757,14 @@ function N.CorrerMigraciones(o)
 			corridas = corridas + 1
 		end
 	end
-	if corridas > 0 and respaldo and A.Fire then A.Fire("ALFA_MIGRADO", respaldo, corridas) end
+	if corridas > 0 and respaldo and N.Emitir then N.Emitir("ALFA_MIGRADO", respaldo, corridas) end
 	return corridas
 end
 
 -- 1.3.1: el número de la última migración hecha (lo guardan los respaldos y
 -- los perfiles, para mudar lo que traen si vienen de antes).
 function N.Esquema()
-	local db = A.DB and A.DB()
+	local db = N.BaseAjustes and N.BaseAjustes()
 	return type(db) == "table" and tonumber(db.alfaSchema) or 0
 end
 
@@ -713,7 +774,7 @@ end
 -- migraciones que les faltan, sin otro respaldo.
 -- -> cuántos pasos corrieron
 function N.MigrarDesde(n)
-	local db = A.DB and A.DB()
+	local db = N.BaseAjustes and N.BaseAjustes()
 	n = tonumber(n)
 	if type(db) ~= "table" or not n then return 0 end
 	if n < (tonumber(db.alfaSchema) or 0) then db.alfaSchema = math.max(0, math.floor(n)) end
@@ -722,7 +783,7 @@ end
 
 -- 1.2.9: al entrar, primero se mira si los ajustes llegaron vacíos (antes de
 -- que una migración los llene), luego las migraciones y el respaldo semanal.
-A.OnLogin(function()
+N.AlConectar(function()
 	if type(N.RevisarAjustes) == "function" then pcall(N.RevisarAjustes) end
 	N.CorrerMigraciones()
 	if type(N.RespaldoSemanal) == "function" then pcall(N.RespaldoSemanal) end

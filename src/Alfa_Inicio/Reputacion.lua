@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local num, miles = M.num, M.miles
 
@@ -133,8 +132,8 @@ function Rep.Anotar(nombre, delta)
 	d[nombre] = r
 end
 
-A.RegisterEvent("QUEST_TURNED_IN", function() entregada = GetTime and GetTime() or 0 end)
-A.RegisterEvent("UPDATE_FACTION", function()
+N.Evento("QUEST_TURNED_IN", function() entregada = GetTime and GetTime() or 0 end)
+N.Evento("UPDATE_FACTION", function()
 	local a = antes
 	leer()
 	local ahora = GetTime and GetTime() or 0
@@ -143,4 +142,4 @@ A.RegisterEvent("UPDATE_FACTION", function()
 		entregada = 0
 	end
 end)
-A.OnLogin(function() leer() end)
+N.AlConectar(function() leer() end)

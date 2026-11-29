@@ -40,7 +40,7 @@ local GRUPOS = {
 	{ titulo = L["Viajes"], filas = {
 		{ k = "vueloParada", titulo = L["Mostrar la siguiente parada"],
 			texto = L["En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido."],
-			activa = function() return A.Get("maps.flightTimer") and true or false end,
+			activa = function() return N.Ajuste("maps.flightTimer") and true or false end,
 			buscar = "flight bar, next stop, next hop, taxi, flight path" },
 	} },
 	-- 1.3.7: la barra de información (Info.lua).
@@ -389,13 +389,13 @@ local function rehacer()
 	pendiente = false
 	if M.vista then N.RehacerPagina(M.vista) end
 end
-A.On("SETTING_CHANGED", function(path)
+N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" or not M.vista then return end
 	if path == "" or path == ID or path:sub(1, #ID + 1) == ID .. "." or path == "ruta.soloRuta" or path == "maps.flightTimer"
 		or path == "bienvenida.modo" then -- 1.3.6: Sencillo/Completo muestra u oculta la lista de sonidos
 		if not pendiente then
 			pendiente = true
-			A.After(0, rehacer)
+			N.Despues(0, rehacer)
 		end
 	end
 end)
@@ -446,7 +446,7 @@ local MISIONES = {
 }
 do
 	local LM = A.L or {}
-	local ok, err = A.RegisterOptions({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
 		section = L["Todas las misiones"], controls = MISIONES })
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 end
