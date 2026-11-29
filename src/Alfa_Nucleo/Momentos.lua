@@ -19,6 +19,8 @@
 --       animación del juego y se escalona con los demás («pesado»)
 --   N.ResumenNivelCubre(que) -> bool  el resumen de nivel ya dice eso
 --       ("talento", "hechizos"): quien lo diría aparte se calla
+--   1.4.6: N.FestejoNivel(nivel, partes) (lo pone Alfa_Inicio/Nivel.lua): el
+--       festejo de nivel toma las partes del resumen y lo dice una sola vez
 --   N.EnCalma() -> bool, motivo   N.Calma(modo) («30», «60», «sesion», «no»)
 --   N.Perdido(o)   N.Perdidos() -> lista   N.PerdidosSinVer() -> n
 --   N.OlvidarPerdido(e)   N.VerPerdidos()   N.MenuPerdidos() -> item del menú
@@ -1348,20 +1350,21 @@ mostrarResumen = function()
 	r.mostrado = ahora()
 	local lv = r.nivel or num(UnitLevel and UnitLevel("player"))
 	if not lv then return end
-	local partes, botones = {}, {}
+	-- 1.4.6: cada parte con su clave y su botón (el festejo de nivel las usa).
+	local items = {}
 	local B = rawget(_G, "AlfaBuilds")
 	if type(B) == "table" and type(B.SiguienteTalento) == "function" and not (A.Get and A.Get("builds.aviso") == false) then
 		local ok, s = pcall(B.SiguienteTalento)
 		if ok and type(s) == "table" and s.ahora and (tonumber(s.libres) or 0) > 0 then
-			partes[#partes + 1] = N.Plural(s.libres, L["%d punto de talento"], L["%d puntos de talento"])
-			botones[#botones + 1] = { texto = L["Ver talentos"], alClic = function() if B.Abrir then B.Abrir() end end }
+			items[#items + 1] = { clave = "talento", texto = N.Plural(s.libres, L["%d punto de talento"], L["%d puntos de talento"]),
+				boton = { texto = L["Ver talentos"], alClic = function() if B.Abrir then B.Abrir() end end } }
 			N.Anotar("talento:" .. lv)
 		end
 	end
 	local n = porAprender(lv)
 	if n > 0 then
-		partes[#partes + 1] = N.Plural(n, L["%d habilidad por aprender"], L["%d habilidades por aprender"])
-		botones[#botones + 1] = { texto = L["Llévame a entrenar"], alClic = function() irA("class") end }
+		items[#items + 1] = { clave = "hechizos", texto = N.Plural(n, L["%d habilidad por aprender"], L["%d habilidades por aprender"]),
+			boton = { texto = L["Llévame a entrenar"], alClic = function() irA("class") end } }
 		N.Anotar("entrenador:" .. lv)
 	end
 	local Mz = rawget(_G, "AlfaMazmorras")
@@ -1372,9 +1375,26 @@ mostrarResumen = function()
 	if okX and codex and type(Mz) == "table" and type(Mz.Recomendada) == "function" then
 		local ok, d = pcall(Mz.Recomendada)
 		if ok and type(d) == "table" and tonumber(d.min) == lv and not d.hecha and type(d.nombre) == "string" then
-			partes[#partes + 1] = format(L["ya puedes ir a %s"], d.nombre)
-			botones[#botones + 1] = { texto = L["Ver la mazmorra"], alClic = function() if Mz.Abrir then Mz.Abrir(d.key) end end }
+			items[#items + 1] = { clave = "mazmorra", texto = format(L["ya puedes ir a %s"], d.nombre),
+				boton = { texto = L["Ver la mazmorra"], alClic = function() if Mz.Abrir then Mz.Abrir(d.key) end end } }
 		end
+	end
+	-- 1.4.6: el festejo de nivel (Alfa_Inicio/Nivel.lua) lo dice en su anuncio y
+	-- en su ventana: una sola voz. Sin anuncio grande, agrega lo que ganaste aquí.
+	local Fe = rawget(N, "FestejoNivel")
+	if type(Fe) == "function" then
+		local okF, tomado = pcall(Fe, lv, items)
+		if okF and tomado then
+			local t = {}
+			for i, it in ipairs(items) do t[i] = it.texto end
+			N.UltimoResumenNivel = { nivel = lv, partes = t, festejo = true }
+			return
+		end
+	end
+	local partes, botones = {}, {}
+	for _, it in ipairs(items) do
+		partes[#partes + 1] = it.texto
+		if it.boton then botones[#botones + 1] = it.boton end
 	end
 	if #partes == 0 then return end
 	while #botones > 2 do tremove(botones) end

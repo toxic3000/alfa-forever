@@ -59,12 +59,15 @@ def main() -> int:
 
     # 2. CHANGELOG.md
     cl = RAIZ / "CHANGELOG.md"
-    t = cl.read_text(encoding="utf-8")
+    crudo = cl.read_bytes()
+    crlf = b"\r\n" in crudo
+    t = crudo.decode("utf-8").replace("\r\n", "\n")
     if f"## {nueva} " not in t:
         seccion = (f"## {nueva} — (título) ({hoy})\n\n(Una línea de qué trae.)\n\n**Español**\n\n"
                    "*Arreglos de lo que viste en el juego*\n- \n\n**English**\n\n*Fixes for what you saw in the game*\n- \n\n")
         t = t.replace("# Cambios de Alfa\n\n", "# Cambios de Alfa\n\n" + seccion, 1)
-        cl.write_text(t, encoding="utf-8")
+        # Los finales de línea como estaban (write_text en Windows los cambia todos: 1.4.6).
+        cl.write_bytes((t.replace("\n", "\r\n") if crlf else t).encode("utf-8"))
         print("2. CHANGELOG.md: sección nueva arriba (llénala en español y en inglés)")
     else:
         print("2. CHANGELOG.md: ya tenía la sección")

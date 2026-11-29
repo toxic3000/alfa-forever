@@ -158,11 +158,58 @@ function P.TrasClic()
 			K.Aviso({ id = "pesca.pelear", icono = "ic-alerta", tono = "aviso", duracion = 5,
 				titulo = L["A pelear"], texto = L["En combate solo cambian las armas; el resto de tu equipo vuelve al salir de la pelea."] })
 		end
+		-- 1.4.6: si la macro no te puso el arma, lo dice (y queda anotado para arreglarlo).
+		N.Una("pesca.pelear.revisar", 1.5, P.RevisarCombate)
 		return
 	end
-	-- Fuera de combate: la macro ya pidió las armas; Restaurar no las vuelve a pedir.
-	if P.macro then Eq.armasYa = GetTime and GetTime() or 0 end
-	P.Volver()
+	-- Fuera de combate (1.4.6): se espera un momento a que el juego ponga lo que
+	-- pidió la macro, y Restaurar pone lo que falte (antes confiaba en la macro y,
+	-- si no funcionaba, te dejaba sin armas).
+	Eq.faltaron = nil
+	Eq.alTerminar = P.macro and P.RevisarFuera or nil
+	N.Una("pesca.pelear.volver", 0.4, P.Volver)
+end
+
+-- 1.4.6: lo que se anota en /alfa errores cuando la macro no puso las armas,
+-- para saber por qué en el juego real (sin nombres de objetos: solo números).
+local anotado = {}
+function P.Diagnostico(donde)
+	-- La macro sin los nombres de tus objetos: «/equipslot 16 <nombre>» o con bolsa y casilla.
+	local partes = {}
+	for linea in tostring(P.macro or ""):gmatch("[^\n]+") do
+		local cmd, ranura, resto = linea:match("^(/%S+)%s+(%d+)%s+(.*)$")
+		if cmd then
+			partes[#partes + 1] = cmd .. " " .. ranura .. " " .. (resto:match("^%d+ %d+$") and resto or "<nombre>")
+		else
+			partes[#partes + 1] = "?"
+		end
+	end
+	local function id(r)
+		local ok, v = pcall(GetInventoryItemID, "player", r)
+		return ok and v or 0
+	end
+	return format("Pesca (%s): la espada no puso tus armas. macro=[%s] mano=%s otra=%s cana=%s equipslot=%s",
+		donde, table.concat(partes, " | "), tostring(id(16)), tostring(id(17)),
+		tostring(Eq.CanaPuesta() and true or false), tostring(rawget(_G, "SLASH_EQUIP_TO_SLOT1") ~= nil))
+end
+
+local function anotar(donde)
+	if anotado[donde] or not N.AnotarError then return end
+	anotado[donde] = true
+	N.AnotarError(P.Diagnostico(donde))
+end
+
+function P.RevisarFuera(faltaron)
+	if type(faltaron) == "table" and #faltaron > 0 then anotar("fuera de combate") end
+end
+
+function P.RevisarCombate()
+	if not enCombate() or not Eq.CanaPuesta() then return end
+	anotar("en combate")
+	if K.Aviso then
+		K.Aviso({ id = "pesca.pelear.fallo", icono = "ic-alerta", tono = "aviso", duracion = 6,
+			titulo = L["A pelear"], texto = L["El juego no me dejó ponerte las armas en plena pelea. Te las pongo en cuanto termine."] })
+	end
 end
 
 boton:SetScript("PostClick", function() P.TrasClic() end)

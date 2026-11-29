@@ -28,3 +28,20 @@ Polestar 0.3.7.2 pesa 103 MB (Alfa propio: `src/` 31 MB + `motor/` 2,4 MB). `too
 4. **Navegación propia** (grafo de viajes + flecha).
 5. **Guías de La Jauría** 1–60 (Horda y Alianza), escritas de cero.
 6. **Fuera Polestar:** se borra `upstream/`, `tools/parches.py`, los créditos y licencias de Polestar y de lo que solo venía con él; el build ya no lo baja. Alfa sigue siendo GPL-3.0 (es de Toxic).
+
+## Fase 2: las bases ya están (28/11/2026, para la 1.4.6)
+`python -I tools/fuentes.py` baja y revisa (firma SHA256 en `tools/fuentes.json`) las dos bases en SQLite a `fuentes/` (fuera de git):
+| Base | Licencia | Archivo | Pesa | Misiones | PNJ | Objetos | Objetos del mundo |
+|---|---|---|---|---|---|---|---|
+| VMaNGOS (`vmangos/core`, `db_latest` 6a1409d) | GPL-2.0 o posterior | `fuentes/vmangos/mundo.sqlite` | 139 MB (zip 42 MB) | 4727 | 15217 | 20034 | 9530 |
+| CMaNGOS Classic-DB (`cmangos/classic-db`, 04bc476) | GPL-3.0 | `fuentes/cmangos/mundo.sqlite` | 113 MB (zip 38 MB) | 4245 | 10384 | 17718 | 10744 |
+
+VMaNGOS guarda una fila por parche del juego (columna `patch`): hay que quedarse con la última de cada id. Ambas son compatibles con la GPL-3.0 de Alfa; CMaNGOS pide que su `LICENSE.md` viaje con lo que se reparta.
+**Qué se toma:** solo números, lugares y relaciones (ids, coordenadas, quién da y recibe cada misión, requisitos, qué suelta qué y en qué %, comerciantes). **Qué no:** los textos de las misiones y nombres (son de Blizzard; el juego los da en cada idioma). Siguiente paso: `tools/datos.py` arma `Alfa_Datos` desde ahí y lo compara con lo de Polestar.
+
+### Primer armado (`tools/datos.py`, 28/11/2026)
+`python -I tools/datos.py` arma `fuentes/datos/Alfa_Datos/` (formato propio, sin un solo nombre: misiones 221 KB, PNJ 538 KB, objetos del mundo 611 KB, objetos de misión 307 KB) y escribe la comparación en `docs/notas-1.4.6/datos.md`. Lo que salió:
+- **Lo clásico coincide casi entero:** de 4432 misiones que tienen las dos, nivel 99 %, razas 99 %, quién la da 98 %, quién la recibe 98 %, objetivos 98 %, requisitos 92 %. Los PNJ quedan a 17 yd (mediana) de donde los pone Polestar.
+- **Lo propio de WoW Forever no está en ninguna base de servidor:** 978 misiones (972 con id ≥ 30000), 750 PNJ, 227 objetos del mundo y 1126 objetos de misión. Eso tiene que salir del propio juego (lo que el cliente dice al jugar y lo que la manada comparte) — es el trabajo grande que queda de la fase 2.
+- **Dato para la decisión de Toxic:** el aviso de licencias de `Polestar_QuestDB` dice que sus datos vienen de pfQuest, de QuestieDB (cuyos autores piden tratarlo como «todos los derechos reservados») y de páginas web de bases de misiones. Otra razón para tener los nuestros.
+- **Mapas medidos por Alfa (hecho en código, falta correrlo en el juego):** `/alfa mapas` → salir o `/reload` → `.venv/Scripts/python -I tools/mapas.py` → `tools/mapas.json` → `python -I tools/datos.py`. Antes de esto, el paso del mundo al mapa usaba los marcos de mapa que Polestar leyó del cliente; se cambian por los que mida Alfa en el juego (`/alfa mapas` → `tools/mapas.json`, con `C_Map.GetWorldPosFromMapPos`). Con los marcos de hoy, el 71 % de los PNJ cae en los mismos mapas: los bordes entre zonas se enciman y hace falta saber la zona de cada punto.

@@ -121,6 +121,10 @@ local C = {
 	recEntrenar = { kind = "toggle", key = "inicio.recEntrenar", label = L["Avisarme en la ciudad si tengo habilidades por aprender"],
 		help = L["Al llegar a una ciudad o posada. También repite la nota de entrenar de la guía cuando su ventana está oculta."],
 		search = "entrenar, entrenador, habilidades, hechizos, train, trainer, spells, skills" },
+	-- 1.4.6: el festejo de nivel (Nivel.lua)
+	festejoNivel = { kind = "toggle", key = "inicio.festejoNivel", label = L["Festejar cada nivel con lo que ganaste"],
+		help = L["Al subir sale «¡Nivel N!» con tu vida, tus cifras nuevas y lo nuevo en tu instructor. Se va solo; un clic te enseña todo."],
+		search = "nivel, subir, festejo, celebrar, estadisticas, instructor, level up, stats, trainer, celebration" },
 	entrenarMin = { kind = "slider", key = "inicio.entrenarMin", label = L["Desde cuántas habilidades"], min = 1, max = 5, step = 1,
 		format = function(v) return format("%d", v) end, child = true, disabled = apagado("recEntrenar"),
 		search = "entrenar, habilidades, train, spells" },
@@ -209,7 +213,7 @@ local C = {
 }
 
 local CONTROLES = {
-	C.recDurabilidad, C.durAviso, C.durUrgente, C.recBolsas, C.bolsasLibres, C.recEntrenar, C.entrenarMin,
+	C.recDurabilidad, C.durAviso, C.durUrgente, C.recBolsas, C.bolsasLibres, C.recEntrenar, C.entrenarMin, C.festejoNivel,
 	C.recBuff, C.buffCada, C.buffQueda, C.recDescanso, C.descansoBajo,
 	C.resumen, C.segAviso, C.sonido, C.diarioMax, C.probar, C.lugar, C.borrar,
 	C.horaPlan, C.horaMin, C.horaAuto, C.camino, C.listoAuto, C.listoDur, C.listoBolsas, C.listoComida,
@@ -1895,6 +1899,7 @@ local function gruposAvisos(padre)
 	local ent = K.GrupoAjustes(padre, { titulo = L["Habilidades por entrenar"] })
 	ent:Fila({ titulo = C.recEntrenar.label, texto = C.recEntrenar.help, control = interruptor("recEntrenar") })
 	ent:Fila({ titulo = C.entrenarMin.label, hija = true, activa = encendido("recEntrenar"), control = deslizador(C.entrenarMin) })
+	ent:Fila({ titulo = C.festejoNivel.label, texto = C.festejoNivel.help, control = interruptor("festejoNivel") })
 	if existe("qol.levelUpSpells") then
 		ent:Fila({ titulo = L["Tarjeta de habilidades nuevas al subir de nivel"], texto = L["Al subir de nivel te muestra qué aprender y cuánto cuesta."],
 			control = function(fila) return K.Interruptor(fila, { clave = "qol.levelUpSpells" }) end })

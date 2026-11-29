@@ -223,4 +223,8 @@ N.LLEGADAS = {
 		"rutas.cadenaFalta",
 		"rutas.montura",
 	},
+	["1.4.6"] = {
+		"inicio.festejoNivel",
+		"mazmorras.podio",
+	},
 }

@@ -1,5 +1,41 @@
 # Cambios de Alfa
 
+## 1.4.6 — Datos propios (29/11/2026)
+
+El segundo paso para que Alfa tenga motor, datos y guías propios: sus propios datos de misiones, PNJ y objetos, y Rutas ya los usa.
+
+**Español**
+
+*Alfa, cada vez más tuyo*
+- Alfa arma sus propios datos de misiones, PNJ y objetos desde bases libres de servidores (VMaNGOS y CMaNGOS, con su crédito), sin textos copiados: los nombres los da el juego.
+- `/alfa mapas` mide los mapas con lo que dice el propio juego (dónde está cada zona), para poner cada cosa en su lugar.
+- Rutas ya usa esos datos propios para saber a quién entregar cada misión y dónde andan los enemigos que pide (la piedra de hogar a tiempo, «Sube al nivel», «Llévame a la misión»). Lo propio de WoW Forever sigue como estaba mientras Alfa lo aprende.
+- `/alfa datos`: cuántos datos propios hay y, con un PNJ en el blanco, a cuántas yardas lo ponen de donde lo tienes.
+
+*La manada celebra*
+- El podio de la manada: al terminar una mazmorra, banda o campo de batalla, tu grupo sube en 3D a pedestales de lobo con un premio para cada quien (el que más mordió, el que más curó, el que más aguantó, el que más cortó, el que más limpió... y uno de broma para el que más se echó a descansar). «Compartir en el grupo» solo escribe si tú le das clic. `/alfa podio`.
+- Al subir de nivel, una tarjeta «¡Nivel N!» con lo que ganaste (vida, maná y cada estadística) y lo nuevo en tu instructor; Alfa lo aprende del propio juego la primera vez que lo visitas. Un clic abre todo el detalle (`/alfa nivel`).
+- En el mapa de la mazmorra, un clic en un jefe te muestra lo que suelta (con su %) y al jefe en 3D, que giras arrastrando. Lo que suelta sale de los datos propios de Alfa.
+
+*Arreglos de lo que viste en el juego*
+- Pesca: la espada de la barra ya te pone tus armas. Antes quitaba la caña y te dejaba con las manos vacías; si en plena pelea el juego no lo permite, te avisa y te las pone al terminar.
+
+**English**
+
+*Alfa, more and more its own*
+- Alfa builds its own quest, NPC and item data from free server databases (VMaNGOS and CMaNGOS, credited), with no copied text: the game gives the names.
+- `/alfa mapas` measures the maps with what the game itself says (where each zone is), to put each thing in its place.
+- Routes now uses that own data to know who takes each quest and where the enemies it asks for roam (hearthstone timing, «Level up», «Take me to the quest»). WoW Forever's own content stays as it was while Alfa learns it.
+- `/alfa datos`: how much own data there is and, with an NPC targeted, how many yards from you the data puts it.
+
+*The pack celebrates*
+- The pack's podium: when a dungeon, raid or battleground ends, your group stands in 3D on wolf pedestals with an award for each one (most bites, most healing, toughest hide, most interrupts, most cleansing... and a joke one for whoever lay down the most). «Share with the group» only posts when you click it. `/alfa podio`.
+- On level-up, a «Level N!» card with what you gained (health, mana and each stat) and what's new at your trainer; Alfa learns it from the game itself the first time you visit. A click opens all the details (`/alfa nivel`).
+- On the dungeon map, clicking a boss shows what it drops (with its %) and the boss in 3D, which you turn by dragging. The drops come from Alfa's own data.
+
+*Fixes for what you saw in the game*
+- Fishing: the sword on the bar now puts your weapons on. It used to take the pole off and leave your hands empty; if the game doesn't allow it mid-fight, it tells you and puts them on when the fight ends.
+
 ## 1.4.5 — Sin ataduras (28/11/2026)
 
 El mapa de la mazmorra con brújula de verdad, planes de oro que aprenden de ti, Alfa más ligero y el primer paso para que Alfa tenga su propio motor.

@@ -206,6 +206,8 @@
               {"icono": "alerta", "titulo": "Nourriture et eau", "texto": "Vous prévient quand elles s'épuisent et vous dit quoi acheter à votre niveau, avec la flèche vers le marchand."}
             ]},
             {"t": "tarjetas", "cols": 2, "titulo": "Plus dans Aujourd'hui", "items": [{"icono": "nivel", "titulo": "Votre monture", "texto": "Combien de niveaux et d'or il vous manque pour l'avoir."}, {"icono": "reloj", "titulo": "Votre plan de 30 minutes", "texto": "Peu de temps ? Ce qui rapporte le plus en une demi-heure, prêt à suivre."}, {"icono": "info", "titulo": "Du nouveau pour vous", "texto": "Les nouveautés de chaque version, choisies pour votre classe et vos métiers."}, {"icono": "exito", "titulo": "Hauts faits d'Alfa", "texto": "24 hauts faits propres à débloquer (`/alfa logros`) et des réglages suggérés aux niveaux 10, 20, 40 et 60."}]},
+            {"t": "h", "texto": "Niveau N !"},
+            {"t": "p", "texto": "Quand vous montez de niveau, une grande carte « Niveau N ! » montre ce que vous avez gagné (vie, mana et chaque caractéristique qui a monté), ce qu'il vaut la peine de faire maintenant et combien de nouveautés vous attendent chez votre maître. Alfa l'apprend du jeu lui-même la première fois que vous rendez visite à votre maître de classe. La carte s'en va seule ; un clic ouvre tout le détail, et `/alfa nivel` le rouvre. Elle se désactive dans les réglages d'Aujourd'hui."},
             {"t": "consejo", "texto": "Si vous vous absentez quelques jours, Lya vous accueille avec un « Ça fait des jours que je ne t'avais pas vu ! » et un bouton pour ouvrir Aujourd'hui et reprendre là où vous en étiez. Et avec `/alfa sesion`, vous voyez dans la discussion où en est votre session du jour."}
           ]
         }
@@ -353,6 +355,12 @@
             {"t": "p", "texto": "**Le donjon en direct.** Quand vous ciblez un boss, une petite carte apparaît en haut de l'écran avec son nom, ce qui vous revient selon votre rôle (tank, soigneur ou dégâts) et vos quêtes sur place, cochées. Elle n'attrape pas les clics et s'en va seule à la fin du combat. Et avant d'entrer, `/alfa listo` vérifie que vous avez le nécessaire."},
             {"t": "h", "texto": "La carte et la boussole du donjon"},
             {"t": "lista", "items": ["**Une carte d'aventure.** Les boss à leur place sur le plan, numérotés dans l'ordre : le suivant ressort, ceux qui sont tombés s'estompent avec une coche et le boss final est plus grand. Entre eux, le chemin en pointillés.", "**« Vous êtes par ici ».** Dans les donjons, le jeu ne donne à aucun addon votre position exacte, et Alfa ne l'invente pas : il marque la salle où vous êtes (il l'apprend seul en combattant chaque boss) ou le tronçon entre le dernier boss tombé et le suivant. Si le jeu donne votre position, votre flèche apparaît.", "**La boussole.** Une petite plaque avec le boss suivant, combien sont tombés, votre salle et la direction (« au nord-est »). Un clic ouvre la carte. Elle se déplace avec **Arranger** et ne prend aucun clic en combat.", "**Le conseil de chaque boss.** Passez la souris sur un boss de la carte : il vous donne le conseil pour votre rôle.", "**L'entrée.** Elle est marquée par sa grille, et le chemin en pointillés part de là.", "**L'anneau de la boussole.** Avec ses N, S, E et O, il tourne avec vous ; et la flèche est maintenant plus grande.", "**Monter ou descendre.** Si le boss suivant est à un autre étage, la boussole dit « Monte » ou « Descends », avec **Voir cet étage**.", "**Salles partagées avec votre guilde.** Si vous l'activez dans **Réglages > Donjons** (désactivé par défaut), les salles que la meute apprend vous servent aussi, et « Vous êtes par ici » marche dès votre première visite.", "**Votre touche de carte.** Dans un donjon, [[M]] ouvre la carte d'Alfa et [[Alt]]+[[M]] celle du jeu. Dehors, tout comme d'habitude. Les deux se désactivent dans **Réglages > Donjons**."]},
+            {"t": "h", "texto": "Ce que lâche chaque boss"},
+            {"t": "p", "texto": "Sur la carte du donjon, un clic sur un boss ouvre une petite fenêtre avec le boss en 3D (faites-le glisser pour le tourner), son nom et ce qu'il lâche, avec son % ; les objets de quête indiquent « quête ». Un autre clic sur le même boss la ferme, et elle ne s'ouvre jamais en combat. Le butin vient des données propres d'Alfa."},
+            {"t": "h", "texto": "Le podium de la meute"},
+            {"t": "p", "texto": "À la fin d'un donjon, d'un raid ou d'un champ de bataille, un petit avis vous propose **Voir le podium** : votre groupe monte en 3D sur des piédestaux de loup, avec un prix pour chacun."},
+            {"t": "lista", "titulo": "Un prix pour chaque loup", "items": ["**Croc de la meute :** celui qui a le plus mordu (dégâts).", "**Souffle de la meute :** celui qui a le plus soigné.", "**Dos de fer :** celui qui a le plus encaissé (dégâts subis).", "**Le hurlement qui fait taire :** celui qui a interrompu le plus de sorts.", "**Museau propre :** celui qui a dissipé le plus de maux.", "**Ventre en l'air :** le prix pour rire, pour celui qui s'est le plus couché."]},
+            {"t": "consejo", "texto": "Le podium ne s'ouvre jamais seul, et en combat il attend. **Partager avec le groupe** écrit une seule ligne dans le chat, et seulement si vous cliquez. `/alfa podio` rouvre le dernier ; il se désactive dans les réglages des Donjons."},
             {"t": "tarjetas", "cols": 2, "titulo": "Avant, pendant et après", "items": [{"icono": "aviso", "titulo": "Un conseil avant chaque boss", "texto": "Hors combat, Lya vous donne le conseil de votre rôle. Si vous tankez ou menez, avec des boutons Crâne et Croix."}, {"icono": "mazmorra", "titulo": "Prêt à entrer", "texto": "Votre équipement, vos sacs et les consommables conseillés pour votre classe et ce donjon (`/alfa mazmorras listo`)."}, {"icono": "lista", "titulo": "Résumé à la fin", "texto": "Vos morts, les tentatives par boss et qui a fait le plus de dégâts, de soins et d'interruptions."}, {"icono": "reloj", "titulo": "Historique", "texto": "Chaque donjon avec le nombre de passages, votre meilleur temps et votre butin."}]},
             {"t": "consejo", "texto": "Le **mode histoire** est activé par défaut : les boss que vous n'avez pas encore vaincus restent à découvrir, sans spoilers. Vous pouvez quand même voir leurs conseils si vous le voulez. Ça se change dans **Réglages > Découverte**."},
             {"t": "lya", "pose": "atenta1", "texto": "Quand vous arrivez dans une zone avec un donjon de votre niveau, je vous dis qui de la meute est dans le coin et à votre niveau, pour que vous l'invitiez. En entrant, je vous donne un petit conseil avec « Voir le donjon », et à la sortie je vous raconte combien de temps ça a pris, combien de fois vous êtes tombé et le meilleur butin."}
@@ -1041,7 +1049,11 @@
               {"cmd": "/alfa confirmar", "texto": "Les nouveautés qui ne se testent qu'en jeu, pour les vérifier."},
               {"cmd": "/alfa logros", "texto": "Les 24 hauts faits d'Alfa."},
               {"cmd": "/alfa semana", "texto": "Ce qui s'est passé cette semaine dans la meute."},
-              {"cmd": "/alfa encargo", "texto": "Qui peut me fabriquer ça ? : demandez à qui a la recette."}
+              {"cmd": "/alfa encargo", "texto": "Qui peut me fabriquer ça ? : demandez à qui a la recette."},
+              {"cmd": "/alfa podio", "texto": "Le podium de la meute de votre dernier donjon (`prueba` : un pour de faux, pour le voir)."},
+              {"cmd": "/alfa nivel", "texto": "Ce que vous avez gagné à votre dernier niveau et les nouveautés chez votre maître."},
+              {"cmd": "/alfa datos", "texto": "Combien de données propres a Alfa et, avec un PNJ en cible, à combien de mètres de vous les données le placent."},
+              {"cmd": "/alfa mapas", "texto": "Mesure les cartes avec ce que dit le jeu lui-même, pour mettre chaque chose à sa place."}
             ]}
           ]
         },
@@ -1187,6 +1199,15 @@
           {
             "quiero": "Savoir si le boss suivant est en haut ou en bas",
             "cap": "mazmorras"
+          },
+          {
+            "quiero": "Voir ce que lâche chaque boss du donjon",
+            "cap": "mazmorras"
+          },
+          {
+            "quiero": "Voir le podium de votre groupe à la fin du donjon",
+            "cap": "mazmorras",
+            "como": "`/alfa podio`"
           }
         ]
       },
@@ -1274,6 +1295,11 @@
             "quiero": "Voir votre fiche et vos autres personnages",
             "cap": "hoy",
             "como": "`/alfa ficha`"
+          },
+          {
+            "quiero": "Voir ce que vous avez gagné en montant de niveau",
+            "cap": "hoy",
+            "como": "`/alfa nivel`"
           },
           {
             "quiero": "Discuter avec Lya",
@@ -1367,7 +1393,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.4.5 : sans attaches", "items": ["**La carte et la boussole du donjon :** le conseil de chaque boss au survol, l'entrée avec sa grille, un anneau qui tourne avec vous et « Monte » ou « Descends » si le boss est à un autre étage.", "**Des plans d'or qui apprennent de vous :** le prix de chaque marchand, la forge la plus proche et des durées à votre vrai rythme.", "**Plus confortable :** [[Échap]] efface la recherche, les menus se manient au clavier et « Copié ! » quand vous copiez.", "**Plus léger :** à la connexion, le suivi se dessine 2 fois au lieu de 10, et la flèche et le suivi ne consomment presque rien."]}
+    "mapa": {"titulo": "La 1.4.6 : données propres", "items": ["**Le podium de la meute :** à la fin d'un donjon, votre groupe en 3D sur des piédestaux de loup, avec un prix pour chacun.", "**Niveau N ! :** en montant, ce que vous avez gagné et les nouveautés chez votre maître (`/alfa nivel`).", "**Ce que lâche chaque boss :** un clic sur un boss de la carte du donjon, avec son % et le boss en 3D.", "**Données propres :** Alfa crée ses propres données de quêtes, PNJ et objets, et Itinéraires les utilise déjà. Et l'épée de la pêche vous remet bien vos armes."]}
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

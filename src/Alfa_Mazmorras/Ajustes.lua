@@ -195,6 +195,10 @@ local EN_VIVO = {
 	{ kind = "toggle", key = ID .. ".resumenFin", label = L["Resumen al terminar una mazmorra"],
 		help = L["Al vencer al último jefe, una tarjeta con tu tiempo, tu daño o tu curación, tu botín y si hiciste récord."],
 		search = "dungeon summary, run summary, record, time, loot, resumen, récord" },
+	-- 1.4.6: el podio de la manada (Podio.lua).
+	{ kind = "toggle", key = ID .. ".podio", label = L["Ofrecer el podio de la manada"],
+		help = L["Al terminar una mazmorra o un campo de batalla con tu grupo, un aviso chico con «Ver el podio»: tu manada en 3D con un premio para cada lobo. Nunca se abre solo ni en combate. También con /alfa podio."],
+		search = "podium, awards, mvp, group, podio, premios, manada" },
 }
 
 A.RegisterDefaults(ID, { nivelAvisos = 1 })

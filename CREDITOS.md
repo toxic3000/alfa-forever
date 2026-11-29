@@ -14,6 +14,7 @@ Alfa usa código y datos de estos proyectos libres, con sus avisos de autor y su
 - Shortest Path Forever, de Cillian Berragan (GPL-3.0-or-later): la navegación y los servicios cercanos.
 - pfQuest, de shagu (MIT): datos de misiones, PNJ y objetos.
 - GatherLite, de Wuild (MIT): la base de nodos de recolección.
+- VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.
 - OpenMap, de OpenMap contributors (MIT): la lógica del mapa continuo y las máscaras de territorio.
 - TerrainWorldMap, de Dramacydal (MIT): la tabla de mosaicos del terreno del mapa.
 - Letras Inter, Fira Sans y Open Sans (SIL Open Font License 1.1).
@@ -34,6 +35,7 @@ Alfa uses code and data from these free projects, with their copyright notices a
 - Shortest Path Forever, by Cillian Berragan (GPL-3.0-or-later): navigation and nearby services.
 - pfQuest, by shagu (MIT): quest, NPC and object data.
 - GatherLite, by Wuild (MIT): the gathering node database.
+- VMaNGOS (GPL-2.0 or later) and CMaNGOS Classic-DB (GPL-3.0): Alfa's own data (quests, NPCs and items), numbers and places only.
 - OpenMap, by OpenMap contributors (MIT): the seamless map logic and territory masks.
 - TerrainWorldMap, by Dramacydal (MIT): the map terrain tile table.
 - Inter, Fira Sans and Open Sans typefaces (SIL Open Font License 1.1).
@@ -54,6 +56,9 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks of Blizzar
 | `Alfa_Nav/LICENSE` | la navegación (Shortest Path Forever, GPL) |
 | `Alfa_Nav/CREDITS.md` | los créditos de la navegación |
 | `Alfa_Recoleccion/LICENSE-GatherLite.txt` | GatherLite (MIT) |
+| `Alfa_Datos/LICENSE-VMaNGOS.txt` | los datos propios de Alfa: VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Datos/LICENSE-CMaNGOS.md` | los datos propios de Alfa: CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Datos/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard |
 | `Alfa_Mundo/LICENSE-OpenMap.txt` | OpenMap (MIT) |
 | `Alfa_Mundo/LICENSE-TerrainWorldMap.txt` | TerrainWorldMap (MIT) |
 | `Alfa_Mundo/Media/Territorios/LICENSE-OpenMap.txt` | las máscaras de OpenMap (MIT) |

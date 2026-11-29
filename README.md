@@ -16,19 +16,19 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
-## Lo nuevo de la 1.4.5: sin ataduras
+## Lo nuevo de la 1.4.6: datos propios
 
-La brújula de la mazmorra con aro de verdad, planes de oro que aprenden de ti, Alfa más ligero y el primer paso para que Alfa camine por su cuenta. [Todas las notas](CHANGELOG.md).
+El podio de la manada, una tarjeta «¡Nivel N!» con lo que ganaste, lo que suelta cada jefe en el mapa de la mazmorra y el segundo paso para que Alfa camine por su cuenta: sus propios datos. [Todas las notas](CHANGELOG.md).
 
 | | |
 |---|---|
-| ![La brújula de la mazmorra](curseforge/galeria/70-143-brujula.png) | ![El mapa de la mazmorra](curseforge/galeria/69-143-mapa.png) |
-| **La brújula** — su propio aro (N, S, E, O) que gira contigo y una flecha más grande; si el siguiente jefe está en otro piso, te dice «Sube» o «Baja», con «Ver ese piso». | **El mapa de la mazmorra** — pasa el ratón por un jefe y te dice el consejo para tu papel; la entrada sale con su reja y el camino punteado empieza ahí. Opcional: salas compartidas con tu hermandad. |
-| ![Un plan para conseguirlo](curseforge/galeria/71-143-conseguir.png) | |
-| **Planes de oro que aprenden de ti** — el precio de cada comerciante que visitas (tu plan te lleva a lo más barato), «A la forja» a la más cercana, tiempos a tu ritmo real y los materiales de recetas que aún no abres, preguntándole a tu manada. | **Más cómodo y más ligero** — Esc borra el buscador, los menús de Alfa se manejan con ↑, ↓, Enter y Esc, «¡Copiado!» al copiar, Mayús+clic pega un objeto en tus encargos; y al entrar, el rastreador se pinta 2 veces en vez de 10. |
+| ![El podio de la manada](curseforge/galeria/74-146-podio.png) | ![Lo que suelta cada jefe](curseforge/galeria/75-146-botin-vancleef.png) |
+| **El podio de la manada** (`/alfa podio`) — al terminar una mazmorra, una banda o un campo de batalla, tu grupo sube en 3D a pedestales de lobo con un premio para cada quien, y uno de broma para el que más se echó a descansar. «Compartir en el grupo» solo escribe si tú le das clic. | **Lo que suelta cada jefe** — en el mapa de la mazmorra, un clic en un jefe te muestra lo que suelta, con su %, y al jefe en 3D, que giras arrastrando. Nunca en combate. |
+| **¡Nivel N!** (`/alfa nivel`) — al subir, una tarjeta con lo que ganaste (vida, maná y cada estadística) y lo nuevo en tu instructor; Alfa lo aprende del propio juego la primera vez que lo visitas. | **Datos propios** — misiones, PNJ y objetos armados por Alfa desde VMaNGOS y CMaNGOS (con su crédito), sin textos copiados; Rutas ya los usa (`/alfa datos`, `/alfa mapas`). Y la espada de la barra de pesca ya te pone tus armas. |
 
-## 1.4.4, 1.4.3, 1.4.2, 1.4.1 y 1.4.0
+## 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1 y 1.4.0
 
+- **1.4.5, sin ataduras:** la brújula de la mazmorra con su propio aro y «Sube» o «Baja», el consejo de cada jefe en el mapa, planes de oro que aprenden el precio de cada comerciante y tu ritmo real, menús con el teclado y Alfa más ligero.
 - **1.4.4, la manada sin errores:** una revisión a fondo de la 1.4.3, con 23 errores encontrados y arreglados antes de que te tocaran.
 - **1.4.3, tu plan para conseguirlo:** el mapa y la brújula de la mazmorra, «Un plan para conseguir…» (`/alfa conseguir`), «100 de oro» con lo que más deja por hora, comprar casillas del banco sin problemas (`/alfa banco juego`) y 150 mejoras más.
 - **1.4.2, tu ficha de cazador:** tu ficha (`/alfa ficha`) con tu personaje en 3D y todos tus personajes, el mapa limpio de un clic, «¿Qué me tumbó?», «Faltan por revivir», «Con quién cazaste», Siempre a la mano, tus subastas y «Qué pica aquí».

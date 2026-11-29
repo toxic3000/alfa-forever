@@ -107,7 +107,8 @@ end
 
 local function bajo(s) return type(s) == "string" and s:lower() or "" end
 
--- Los pines de un piso, en orden -> { { nombre, x, y, orden, vencido, siguiente, final, aprendido } }
+-- Los pines de un piso, en orden -> { { nombre, x, y, orden, vencido, siguiente, final, aprendido,
+--   jefe, diario, dungeon } } (diario/dungeon: los números del juego, solo en los que marca el juego)
 -- 1.4.4: se arman una vez por cuadro y por mazmorra (arrastrar el mapa repinta en cada cuadro).
 local cache = { t = nil, por = {} }
 local armarPines
@@ -182,6 +183,8 @@ armarPines = function(mapa, key)
 		local nombre = nombreEncuentro(e.encuentro)
 		local j = (e.dungeon and porEnc[e.dungeon]) or porEnc[e.encuentro] or (nombre and porNombre[bajo(nombre)])
 		poner(j, nombre, e.x, e.y, i)
+		-- 1.4.6 (mapa): sus dos números, para su botín y su modelo (PinJefe.lua).
+		out[#out].diario, out[#out].dungeon = e.encuentro, e.dungeon
 	end
 	-- Los que Alfa aprendió al pelear (1.4.0) y el juego no marca.
 	local Md = M.MapaDentro

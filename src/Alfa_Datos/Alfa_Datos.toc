@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r - Datos
+## Notes: Los datos propios de Alfa: misiones, PNJ, objetos del mundo, de dónde sale cada objeto de misión y el botín de los jefes.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa_Nucleo
+## LoadOnDemand: 1
+## Category: Alfa
+
+Misiones.lua
+Pnj.lua
+ObjetosMundo.lua
+Objetos.lua
+Botin.lua

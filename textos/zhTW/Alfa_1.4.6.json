@@ -1,0 +1,21 @@
+{
+ "mide los mapas del juego para los datos propios de Alfa": "為 Alfa 自己的資料測量遊戲地圖",
+ "Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)...": "正在為 Alfa 自己的資料測量遊戲地圖（非戰鬥中，幾秒鐘）……",
+ "Ya estoy midiendo los mapas; te aviso al terminar.": "我已經在測量地圖了；完成後告訴你。",
+ "No pude medir los mapas: el juego no dio dónde está cada uno.": "無法測量地圖：遊戲沒有給出每張地圖的位置。",
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o con /reload.": "地圖測量完成：%d 張地圖，%d 塊大陸。離開遊戲或 /reload 時儲存。",
+ "Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon.": "Alfa 開始自己整理任務、NPC 和物品資料，不再依賴其他插件。",
+ "Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar.": "輸入 /alfa mapas，Alfa 會測量遊戲地圖，把每樣東西放到正確的位置。",
+ "El juego no me dejó ponerte las armas en plena pelea. Te las pongo en cuanto termine.": "遊戲不讓我在戰鬥中幫你換上武器。戰鬥一結束我就幫你換上。",
+ "Los datos de Alfa se cargan al salir de combate.": "Alfa 的資料會在脫離戰鬥後載入。",
+ "No encontré el paquete Alfa_Datos: reinstala Alfa.": "找不到 Alfa_Datos 資料包：請重新安裝 Alfa。",
+ "Datos de Alfa: %d misiones, %d PNJ y %d objetos del mundo.": "Alfa 的資料：%d 個任務、%d 個 NPC、%d 個世界物件。",
+ "Pon un PNJ en el blanco y escribe /alfa datos otra vez para revisar dónde lo tienen los datos.": "選取一個 NPC 再輸入一次 /alfa datos，查看資料把它放在哪裡。",
+ "Aquí el juego no dice dónde estás: prueba afuera.": "這裡遊戲不告訴你的位置：到外面試試。",
+ "Los datos de Alfa no tienen a ese PNJ (%d) en este continente.": "Alfa 的資料在這塊大陸上沒有這個 NPC（%d）。",
+ "Los datos de Alfa ponen a ese PNJ (%d) a %d yardas de ti%s.": "Alfa 的資料把這個 NPC（%d）放在離你 %d 碼的地方%s。",
+ " (en tu mapa, a %.1f puntos)": "（在你的地圖上，相距 %.1f 個點）",
+ " (pero no en tu mapa)": "（但不在你的地圖上）",
+ "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "Alfa 自己的資料：有多少，以及把你的目標放在哪裡",
+ "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS（GPL-2.0 或更新版本）和 CMaNGOS Classic-DB（GPL-3.0）：Alfa 自己的資料（任務、NPC 和物品），只有數字和位置。"
+}

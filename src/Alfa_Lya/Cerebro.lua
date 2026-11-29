@@ -1174,6 +1174,16 @@ local function alSubir(nivel, racha)
 		c.acciones = HITOS[nivel]()
 		if decirDe("hito" .. nivel, c) then return end
 	end
+	-- 1.4.6: el festejo de nivel (Alfa_Inicio/Nivel.lua) ya dice «¡Nivel N!» en
+	-- grande: Lya no lo repite con palabras, solo aúlla (una sola voz).
+	local Cubre = rawget(N, "FestejoNivelCubre")
+	if type(Cubre) == "function" then
+		local ok, si = pcall(Cubre, nivel)
+		if ok and si then
+			if M.UI and M.UI.Aullar then pcall(M.UI.Aullar) end
+			return
+		end
+	end
 	decirDe("nivel", { importante = true, aullar = true }, nivel)
 end
 A.RegisterEvent("PLAYER_LEVEL_UP", function(_, nivel)

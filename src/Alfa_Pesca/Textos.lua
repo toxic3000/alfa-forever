@@ -572,6 +572,7 @@ M.EN = {
 	["Te pone tus armas y el resto de tu equipo, y cierra el modo pesca."] = "Puts on your weapons and the rest of your gear, and closes fishing mode.",
 	["En combate solo cambian las armas; lo demás, al terminar la pelea."] = "In combat only your weapons change; the rest, when the fight ends.",
 	["Tecla: %s"] = "Key: %s",
+	["El juego no me dejó ponerte las armas en plena pelea. Te las pongo en cuanto termine."] = "The game didn't let me put your weapons on mid-fight. I'll put them on as soon as it ends.",
 	["En combate solo cambian las armas; el resto de tu equipo vuelve al salir de la pelea."] = "In combat only your weapons change; the rest of your gear comes back when the fight ends.",
 	["Pulsa %s para ponerte tus armas."] = "Press %s to put your weapons on.",
 	["Te atacan con la caña en la mano"] = "You're under attack with your pole in hand",

@@ -206,6 +206,8 @@
               {"icono": "alerta", "titulo": "Essen und Wasser", "texto": "Warnt dich, wenn es zur Neige geht, und sagt, was sich auf deiner Stufe zu kaufen lohnt, mit dem Pfeil zum Händler."}
             ]},
             {"t": "tarjetas", "cols": 2, "titulo": "Mehr in Heute", "items": [{"icono": "nivel", "titulo": "Dein Reittier", "texto": "Wie viele Stufen und wie viel Gold dir noch fehlen."}, {"icono": "reloj", "titulo": "Dein 30-Minuten-Plan", "texto": "Wenig Zeit? Was sich in einer halben Stunde am meisten lohnt, bereit zum Loslegen."}, {"icono": "info", "titulo": "Neu für dich", "texto": "Das Neue jeder Version, ausgewählt für deine Klasse und deine Berufe."}, {"icono": "exito", "titulo": "Alfa-Erfolge", "texto": "24 eigene Erfolge zum Freischalten (`/alfa logros`) und vorgeschlagene Einstellungen bei Stufe 10, 20, 40 und 60."}]},
+            {"t": "h", "texto": "Stufe N!"},
+            {"t": "p", "texto": "Wenn du eine Stufe aufsteigst, erscheint eine große Karte „Stufe N!“ mit dem, was du bekommen hast (Gesundheit, Mana und jeder Wert, der gestiegen ist), was sich jetzt lohnt und wie viel Neues bei deinem Lehrer auf dich wartet. Alfa lernt es vom Spiel selbst, wenn du deinen Klassenlehrer zum ersten Mal besuchst. Die Karte verschwindet von allein; ein Klick öffnet alle Details, und `/alfa nivel` öffnet sie erneut. Abschalten kannst du sie in den Einstellungen von Heute."},
             {"t": "consejo", "texto": "Warst du ein paar Tage weg, empfängt dich Lya mit „Ich habe dich seit Tagen nicht gesehen!“ und einem Button, der „Heute“ öffnet, damit du genau dort weitermachst, wo du warst. Und mit `/alfa sesion` siehst du im Chat, wie deine heutige Sitzung läuft."}
           ]
         }
@@ -353,6 +355,12 @@
             {"t": "p", "texto": "**Der Dungeon live.** Nimmst du einen Boss ins Ziel, erscheint oben eine kleine Karte mit seinem Namen, deiner Aufgabe je nach Rolle (Tank, Heiler oder Schaden) und deinen Quests dort, abgehakt. Sie fängt keine Klicks ab und verschwindet nach dem Kampf von selbst. Und vor dem Betreten prüft `/alfa listo`, ob du alles dabeihast."},
             {"t": "h", "texto": "Dungeonkarte und Kompass"},
             {"t": "lista", "items": ["**Eine Abenteuerkarte.** Die Bosse an ihrem Platz, in ihrer Reihenfolge nummeriert: der nächste leuchtet, besiegte werden blass mit Häkchen und der Endboss ist größer. Dazwischen der gepunktete Weg.", "**„Du bist ungefähr hier.“** In Dungeons verrät das Spiel keinem Addon deine genaue Position, und Alfa erfindet sie nicht: Es markiert den Raum, in dem du bist (das lernt es beim Kampf gegen jeden Boss), oder den Abschnitt zwischen dem letzten besiegten Boss und dem nächsten. Gibt das Spiel deine Position doch, erscheint dein Pfeil.", "**Der Kompass.** Eine kleine Tafel mit dem nächsten Boss, wie viele gefallen sind, deinem Raum und der Richtung („im Nordosten“). Ein Klick öffnet die Karte. Du verschiebst ihn mit **Einrichten**; im Kampf nimmt er keine Klicks an.", "**Der Tipp jedes Bosses.** Fahr mit der Maus über einen Boss auf der Karte, und er zeigt dir den Tipp für deine Rolle.", "**Der Eingang.** Er ist mit seinem Gitter markiert, und der gepunktete Weg beginnt dort.", "**Der Kompassring.** Mit N, S, O und W dreht er sich mit dir; und der Pfeil ist jetzt größer.", "**Hoch oder runter.** Liegt der nächste Boss auf einer anderen Etage, sagt der Kompass „Nach oben“ oder „Nach unten“, mit **Etage zeigen**.", "**Räume mit deiner Gilde teilen.** Schaltest du es unter **Einstellungen > Dungeons** ein (ab Werk aus), helfen dir auch die Räume, die das Rudel lernt, und „Du bist ungefähr hier“ klappt schon beim ersten Besuch.", "**Deine Kartentaste.** In einem Dungeon öffnet [[M]] Alfas Karte und [[Alt]]+[[M]] die des Spiels. Draußen alles wie immer. Beides lässt sich in **Einstellungen > Dungeons** ausschalten."]},
+            {"t": "h", "texto": "Was jeder Boss fallen lässt"},
+            {"t": "p", "texto": "Auf der Dungeonkarte öffnet ein Klick auf einen Boss ein kleines Fenster mit dem Boss in 3D (zum Drehen ziehen), seinem Namen und dem, was er fallen lässt, mit Prozent; Questgegenstände zeigen „Quest“. Ein weiterer Klick auf denselben Boss schließt es, und im Kampf öffnet es sich nie. Die Beute stammt aus Alfas eigenen Daten."},
+            {"t": "h", "texto": "Das Podest des Rudels"},
+            {"t": "p", "texto": "Am Ende eines Dungeons, eines Schlachtzugs oder eines Schlachtfelds bietet dir ein kleiner Hinweis **Podest ansehen** an: deine Gruppe steht in 3D auf Wolfssockeln, mit einem Preis für jeden."},
+            {"t": "lista", "titulo": "Ein Preis für jeden Wolf", "items": ["**Reißzahn des Rudels:** wer am meisten zugebissen hat (Schaden).", "**Atem des Rudels:** wer am meisten geheilt hat.", "**Eiserner Rücken:** wer am meisten eingesteckt hat (erlittener Schaden).", "**Das Heulen der Stille:** wer die meisten Zauber unterbrochen hat.", "**Saubere Schnauze:** wer die meisten Leiden entfernt hat.", "**Bauch nach oben:** der Spaßpreis für den, der sich am häufigsten hingelegt hat."]},
+            {"t": "consejo", "texto": "Das Podest öffnet sich nie von allein und wartet im Kampf. **In der Gruppe teilen** schreibt eine einzige Zeile in den Chat, und nur, wenn du klickst. `/alfa podio` öffnet das letzte erneut; abschalten kannst du es in den Einstellungen von Dungeons."},
             {"t": "tarjetas", "cols": 2, "titulo": "Vorher, währenddessen und danach", "items": [{"icono": "aviso", "titulo": "Tipp vor jedem Boss", "texto": "Außerhalb des Kampfes gibt dir Lya den Tipp für deine Rolle. Als Tank oder Anführer mit Knöpfen für Totenkopf und Kreuz."}, {"icono": "mazmorra", "titulo": "Bereit zum Betreten", "texto": "Deine Ausrüstung, deine Taschen und die empfohlenen Verbrauchsgüter für deine Klasse und diesen Dungeon (`/alfa mazmorras listo`)."}, {"icono": "lista", "titulo": "Zusammenfassung am Ende", "texto": "Deine Tode, die Versuche pro Boss und wer am meisten Schaden, Heilung und Unterbrechungen hatte."}, {"icono": "reloj", "titulo": "Verlauf", "texto": "Jeder Dungeon mit deinen Besuchen, deiner Bestzeit und deiner Beute."}]},
             {"t": "consejo", "texto": "Der **Storymodus** ist eingeschaltet: Bosse, die du noch nicht besiegt hast, bleiben unentdeckt, ohne Spoiler. Ihre Tipps kannst du bewusst aufdecken. Ändern lässt sich das unter **Einstellungen > Entdecken**."},
             {"t": "lya", "pose": "atenta1", "texto": "Kommst du in ein Gebiet mit einem Dungeon für deine Stufe, sage ich dir, wer vom Rudel in der Nähe und auf deiner Stufe ist, damit du ihn einlädst. Beim Betreten gebe ich dir einen kleinen Tipp mit „Dungeon ansehen“, und beim Verlassen erzähle ich dir, wie lange ihr gebraucht habt, wie oft du gefallen bist und was das Beste war, das du bekommen hast."}
@@ -1041,7 +1049,11 @@
               {"cmd": "/alfa confirmar", "texto": "Das Neue, das sich nur im Spiel testen lässt, zum Prüfen."},
               {"cmd": "/alfa logros", "texto": "Alfas 24 Erfolge."},
               {"cmd": "/alfa semana", "texto": "Was diese Woche im Rudel passiert ist."},
-              {"cmd": "/alfa encargo", "texto": "Wer macht mir das?: frag, wer das Rezept hat."}
+              {"cmd": "/alfa encargo", "texto": "Wer macht mir das?: frag, wer das Rezept hat."},
+              {"cmd": "/alfa podio", "texto": "Das Podest des Rudels aus deinem letzten Dungeon (`prueba`: ein ausgedachtes, zum Ansehen)."},
+              {"cmd": "/alfa nivel", "texto": "Was du bei deiner letzten Stufe bekommen hast und was es Neues bei deinem Lehrer gibt."},
+              {"cmd": "/alfa datos", "texto": "Wie viele eigene Daten Alfa hat und, mit einem NPC im Ziel, wie viele Meter entfernt die Daten ihn sehen."},
+              {"cmd": "/alfa mapas", "texto": "Vermisst die Karten mit dem, was das Spiel selbst sagt, damit alles an seinem Platz ist."}
             ]}
           ]
         },
@@ -1187,6 +1199,15 @@
           {
             "quiero": "Wissen, ob der nächste Boss oben oder unten ist",
             "cap": "mazmorras"
+          },
+          {
+            "quiero": "Sehen, was jeder Dungeonboss fallen lässt",
+            "cap": "mazmorras"
+          },
+          {
+            "quiero": "Das Podest deiner Gruppe am Ende des Dungeons sehen",
+            "cap": "mazmorras",
+            "como": "`/alfa podio`"
           }
         ]
       },
@@ -1274,6 +1295,11 @@
             "quiero": "Deinen Steckbrief und deine anderen Charaktere sehen",
             "cap": "hoy",
             "como": "`/alfa ficha`"
+          },
+          {
+            "quiero": "Sehen, was du beim Stufenaufstieg bekommen hast",
+            "cap": "hoy",
+            "como": "`/alfa nivel`"
           },
           {
             "quiero": "Mit Lya plaudern",
@@ -1367,7 +1393,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "Die 1.4.5: ohne Fesseln", "items": ["**Dungeonkarte und Kompass:** der Tipp jedes Bosses unter der Maus, der Eingang mit seinem Gitter, ein Ring, der sich mit dir dreht, und „Nach oben“ oder „Nach unten“, wenn der Boss auf einer anderen Etage ist.", "**Goldpläne, die von dir lernen:** der Preis jedes Händlers, die nächste Schmiede und Zeiten in deinem echten Tempo.", "**Bequemer:** [[Esc]] leert die Suche, Menüs gehen mit der Tastatur und „Kopiert!“ beim Kopieren.", "**Leichter:** Beim Einloggen zeichnet sich der Tracker 2-mal statt 10-mal, und Pfeil und Tracker brauchen fast nichts."]}
+    "mapa": {"titulo": "Die 1.4.6: eigene Daten", "items": ["**Das Podest des Rudels:** am Ende eines Dungeons deine Gruppe in 3D auf Wolfssockeln, mit einem Preis für jeden.", "**Stufe N!:** beim Aufstieg, was du bekommen hast und was es Neues bei deinem Lehrer gibt (`/alfa nivel`).", "**Was jeder Boss fallen lässt:** ein Klick auf einen Boss der Dungeonkarte, mit Prozent und dem Boss in 3D.", "**Eigene Daten:** Alfa baut seine eigenen Quest-, NPC- und Gegenstandsdaten, und Routen nutzt sie schon. Und das Schwert beim Angeln legt dir wieder deine Waffen an."]}
   },
   "contraportada": {
     "titulo": "Komm ins Rudel",

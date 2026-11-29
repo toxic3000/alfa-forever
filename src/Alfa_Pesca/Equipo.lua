@@ -682,10 +682,12 @@ function Eq.Restaurar()
 		for k = #orden, 1, -1 do if orden[k] == 17 then table.remove(orden, k) end end
 	end
 	Eq.restaurando = true
-	-- 1.3.7: si el botón «Volver a mi equipo» (Pelear.lua) ya te puso las armas
-	-- con su macro, esas no se vuelven a pedir (quedan anotadas hasta verlas puestas).
-	local sinArmas = Eq.armasYa and (GetTime and GetTime() or 0) - Eq.armasYa < 3
+	-- 1.4.6 (Toxic: «se quita la caña pero no se ponen las armas»): antes, si la
+	-- macro de la espada (Pelear.lua) había corrido, las armas no se volvían a
+	-- pedir, y si la macro no las ponía te quedabas sin ellas. Ahora cada pieza
+	-- se mira: la que ya está puesta se olvida; la que no, se pone.
 	Eq.armasYa = nil
+	local faltaronArmas = {}
 	local i = 0
 	-- Una pieza se olvida solo cuando de verdad quedó puesta: EquipItemByName no
 	-- avisa si falla (bolsas llenas para la caña de dos manos, la vendiste...).
@@ -706,6 +708,10 @@ function Eq.Restaurar()
 		local r = orden[i]
 		if not r then
 			Eq.restaurando = false
+			Eq.faltaron = faltaronArmas -- armas que no estaban puestas y hubo que pedir
+			local f = Eq.alTerminar -- (Pelear.lua: ¿la macro no las puso?)
+			Eq.alTerminar = nil
+			if f then pcall(f, faltaronArmas) end
 			verificar()
 			Eq.Foto()
 			M.Avisar("equipo")
@@ -721,9 +727,11 @@ function Eq.Restaurar()
 		if e and loTienes(e) == false then
 			-- 1.3.8: ya no lo tienes (lo vendiste o lo tiraste): se olvida.
 			n[r] = nil
-		elseif e and sinArmas and (r == 16 or r == 17 or r == 18) then
-			-- Ya va en camino por la macro: solo se espera a que entre.
+		elseif e and idDe(puesto(r)) == idDe(e) then
+			-- Ya la tienes puesta (la macro de la espada, o nunca se quitó).
+			n[r] = nil
 		elseif e and not Eq.Excluido(r) then
+			if r == 16 or r == 17 then faltaronArmas[#faltaronArmas + 1] = r end
 			-- Queda anotada hasta que verificar() la ve puesta; si falló, queda para la próxima.
 			equipar(e, r)
 		else

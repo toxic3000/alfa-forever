@@ -12,6 +12,7 @@
  "src/Alfa_Combate/Medidor.lua|SendChatMessage": "el mismo envío de arriba (nombre viejo del juego)",
  "src/Alfa_Lya/Dia.lua|C_ChatInfo.SendChatMessage": "felicitar() solo desde la acción «Felicitar en el grupo» del aviso (clic del jugador), en pcall",
  "src/Alfa_Lya/Dia.lua|SendChatMessage": "el mismo envío de arriba (nombre viejo del juego)",
+ "src/Alfa_Mazmorras/Podio.lua|SendChatMessage": "Po.Compartir() solo desde el botón «Compartir en el grupo» del podio (clic del jugador), fuera de combate, una sola línea, en pcall (también C_ChatInfo.SendChatMessage)",
  "src/Alfa_Nucleo/Kit/Basicos.lua|:SetPropagateKeyboardInput": "1.4.5 (18): el menú del Kit solo toma el teclado abierto fuera de combate; OnKeyDown revisa InCombatLockdown() antes de llamarla y al empezar una pelea el menú se cierra y suelta el teclado",
  "src/Alfa_Nucleo/Kit/Ventanas.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego) (el velo de los diálogos no sale en una pelea)",
  "src/Alfa_Pesca/Pagina.lua|:SetPropagateKeyboardInput": "armarCaptura() solo corre desde el clic de «elegir tecla», que antes revisa InCombatLockdown()"

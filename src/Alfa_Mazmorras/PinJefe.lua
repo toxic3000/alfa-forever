@@ -1,0 +1,497 @@
+-- Alfa - Mazmorras: lo que suelta cada jefe y el jefe en 3D, desde su pin del mapa (1.4.6). toxic3000 / La Jauría. GPL-3.0.
+--
+-- Pedido de Toxic: en el mapa de la mazmorra, un clic en la calavera de un
+-- jefe enseña lo que suelta (ícono, nombre y su probabilidad) y al jefe en 3D,
+-- para girarlo arrastrando. Idea vista en otro addon de mapas; aquí es propia
+-- de Alfa: nada de su código, arte ni textos.
+--
+-- De dónde sale cada cosa:
+--   * El botín: los datos propios de Alfa (AlfaDatos.Botin, Alfa_Datos/Botin.lua,
+--     armado por tools/datos.py desde VMaNGOS y CMaNGOS): solo números. Los
+--     nombres y los íconos los da el juego (C_Item), y si aún no los tiene se
+--     piden y la lista se rehace al llegar (ITEM_DATA_LOAD_RESULT /
+--     GET_ITEM_INFO_RECEIVED).
+--   * Qué PNJ es cada jefe, de lo más seguro a lo menos:
+--       1. lo que Alfa aprendió al pelear (ENCOUNTER_START / ENCOUNTER_END: el
+--          número del encuentro y el PNJ de "boss1".."boss5", sin leer nada
+--          secreto) -> AlfaNucleoDB (mazmorras.jefesNpc, para la cuenta);
+--       2. los datos de Alfa (AlfaDatos.JefeDeEncuentro: el encuentro -> su PNJ);
+--       3. el PNJ de la lista de jefes de Alfa (D.Jefes, j.npc);
+--       4. el nombre, solo al final: el de un jefe que tuviste en el blanco
+--          dentro de la mazmorra (mazmorras.jefesNombre).
+--     Sin nada de eso, la ventanita lo dice: «Lo aprendo cuando lo enfrentes».
+--   * El modelo: PlayerModel con el modelo del diario del juego
+--     (EJ_GetCreatureInfo(1, diario): su 4.º valor) o SetCreature(PNJ); si
+--     nada sirve, su retrato o la calavera.
+-- Nunca en combate: no abre, y si empieza una pelea se cierra (los datos no se
+-- cargan en combate). Una sola ventanita, dentro del plano que la pidió.
+--   Pj.Alternar(plano, pin) ; Pj.Abrir(plano, pin) ; Pj.Cerrar() ; Pj.Visible()
+--   Pj.Npc(pin) -> npcID, fuente | nil ; Pj.Botin(pin) -> lista | nil, por qué
+--   Pj.Aprender(encuentro, nombre) -> npcID | nil
+
+local ADDON, M = ...
+local N = AlfaNucleo
+local K = N.Kit
+local L = N.Textos(M.EN)
+local D = M.D
+
+local type, ipairs, pairs, pcall, tonumber, tostring, format = type, ipairs, pairs, pcall, tonumber, tostring, string.format
+local floor, max, min, abs = math.floor, math.max, math.min, math.abs
+local ESP = K.ESP
+
+local Pj = {}
+M.PinJefe = Pj
+
+local ANCHO, MODELO_ALTO, ICONO = 270, 130, 22
+local FILAS = 8          -- objetos a la vista (el resto: «y N más»)
+local TOPE_APRENDIDOS = 400
+
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+local function secreto(v) return v ~= nil and N.Secreto and N.Secreto(v) or false end
+local function bajo(s) return type(s) == "string" and s:lower() or nil end
+
+---------------------------------------------------------------------------
+-- Qué PNJ es cada jefe
+---------------------------------------------------------------------------
+local function guardado(campo)
+	local d = N.Datos(D.ID or "mazmorras")
+	if type(d[campo]) ~= "table" then d[campo] = {} end
+	return d[campo]
+end
+
+local function cuantos(t)
+	local n = 0
+	for _ in pairs(t) do n = n + 1 end
+	return n
+end
+
+-- El PNJ de un GUID de criatura ("Creature-0-...-npcID-...") | nil. Nada secreto.
+local function npcDeGuid(g)
+	if type(g) ~= "string" or secreto(g) then return nil end
+	local tipo, _, _, _, _, id = strsplit("-", g)
+	if tipo ~= "Creature" and tipo ~= "Vehicle" then return nil end
+	return N.LeerNumero(id)
+end
+Pj.NpcDeGuid = npcDeGuid
+
+local function nombreDe(u)
+	if not UnitName then return nil end
+	local ok, n = pcall(UnitName, u)
+	if not ok or type(n) ~= "string" or secreto(n) or n == "" then return nil end
+	return n
+end
+
+local function guidDe(u)
+	if not UnitGUID then return nil end
+	local ok, g = pcall(UnitGUID, u)
+	if not ok then return nil end
+	return g
+end
+
+-- Al empezar o terminar un encuentro: el PNJ de "boss1".."boss5" (el que se
+-- llama como el encuentro, si se puede leer; si no, el primero).
+function Pj.Aprender(encuentro, nombre)
+	encuentro = N.LeerNumero(encuentro)
+	if not encuentro then return nil end
+	if secreto(nombre) or type(nombre) ~= "string" then nombre = nil end
+	local primero, elegido
+	for i = 1, 5 do
+		local u = "boss" .. i
+		local npc = npcDeGuid(guidDe(u))
+		if npc then
+			primero = primero or npc
+			if nombre and nombreDe(u) == nombre then elegido = npc break end
+		end
+	end
+	local npc = elegido or primero
+	if not npc then return nil end
+	local t = guardado("jefesNpc")
+	if t[encuentro] == nil and cuantos(t) >= TOPE_APRENDIDOS then return nil end
+	t[encuentro] = npc
+	if nombre then
+		local n = guardado("jefesNombre")
+		if n[bajo(nombre)] ~= nil or cuantos(n) < TOPE_APRENDIDOS then n[bajo(nombre)] = npc end
+	end
+	return npc
+end
+
+-- El último recurso: un jefe de esta mazmorra en tu blanco (fuera de combate).
+function Pj.AprenderBlanco()
+	if enCombate() then return nil end
+	if not IsInInstance then return nil end
+	local ok, dentro = pcall(IsInInstance)
+	if not ok or not N.Si(dentro) then return nil end
+	local npc = npcDeGuid(guidDe("target"))
+	local nombre = npc and nombreDe("target")
+	if not nombre then return nil end
+	local key = D.MazmorraActual and D.MazmorraActual()
+	local es = false
+	for _, j in ipairs(key and D.Jefes(key) or {}) do
+		if bajo(j.nombre) == bajo(nombre) then es = true break end
+	end
+	if not es then return nil end
+	local n = guardado("jefesNombre")
+	if n[bajo(nombre)] == nil and cuantos(n) >= TOPE_APRENDIDOS then return nil end
+	n[bajo(nombre)] = npc
+	return npc
+end
+
+local function encuentroDe(pin)
+	if type(pin) ~= "table" then return nil end
+	return N.LeerNumero(pin.dungeon) or (type(pin.jefe) == "table" and N.LeerNumero(pin.jefe.encuentro)) or nil
+end
+
+local function datos()
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or type(AD.Cargar) ~= "function" then return nil end
+	if not AD.Cargar() then return nil end
+	return AD
+end
+
+-- -> npcID, fuente ("aprendido" | "datos" | "lista" | "nombre") | nil
+function Pj.Npc(pin)
+	if type(pin) ~= "table" then return nil end
+	local enc = encuentroDe(pin)
+	if enc then
+		local t = guardado("jefesNpc")
+		if tonumber(t[enc]) then return tonumber(t[enc]), "aprendido" end
+		local AD = datos()
+		local npc = AD and AD.JefeDeEncuentro and AD.JefeDeEncuentro(enc)
+		if npc then return npc, "datos" end
+	end
+	local j = pin.jefe
+	if type(j) == "table" and tonumber(j.npc) then return tonumber(j.npc), "lista" end
+	local n = guardado("jefesNombre")
+	for _, nombre in ipairs({ type(j) == "table" and j.nombre or nil, not pin.oculto and pin.nombre or nil }) do
+		local npc = tonumber(n[bajo(nombre) or ""])
+		if npc then return npc, "nombre" end
+	end
+	return nil
+end
+
+-- -> lista { { id, pct, mision } } | nil, por qué ("noSe" | "sinBotin" | "sinDatos"), npc
+function Pj.Botin(pin)
+	local npc = Pj.Npc(pin)
+	if not npc then return nil, "noSe" end
+	local AD = datos()
+	if not AD then return nil, "sinDatos", npc end
+	local b = AD.Botin and AD.Botin(npc)
+	if not b or #b == 0 then return nil, "sinBotin", npc end
+	return b, nil, npc
+end
+
+---------------------------------------------------------------------------
+-- Lo que da el juego de cada objeto (los nombres nunca vienen de los datos)
+---------------------------------------------------------------------------
+local esperando = {} -- itemID -> true mientras el juego lo trae
+local fallidos = {}  -- itemID -> true si el juego dijo que no lo tiene
+
+local function infoObjeto(id)
+	local C = rawget(_G, "C_Item")
+	local nombre, calidad
+	if C and C.GetItemNameByID then
+		local ok, v = pcall(C.GetItemNameByID, id)
+		if ok and type(v) == "string" and v ~= "" then nombre = v end
+	end
+	if not nombre and GetItemInfo then
+		local ok, v, _, q = pcall(GetItemInfo, id)
+		if ok and type(v) == "string" and v ~= "" then nombre, calidad = v, q end
+	end
+	if C and C.GetItemQualityByID then
+		local ok, v = pcall(C.GetItemQualityByID, id)
+		if ok and type(v) == "number" then calidad = v end
+	end
+	if not nombre and not fallidos[id] and not esperando[id] then
+		esperando[id] = true
+		if C and C.RequestLoadItemDataByID then pcall(C.RequestLoadItemDataByID, id) end
+	end
+	return nombre, calidad
+end
+
+local function porcentaje(o)
+	if o.mision then return L["de misión"] end
+	local p = tonumber(o.pct) or 0
+	if p >= 10 or p == floor(p) then return format("%d %%", floor(p + 0.5)) end
+	return format("%.1f %%", p)
+end
+
+---------------------------------------------------------------------------
+-- La ventanita
+---------------------------------------------------------------------------
+local panel
+
+local function girar(m, cuanto)
+	m.alfaGiro = (m.alfaGiro or 0) + cuanto
+	if m.SetFacing then pcall(m.SetFacing, m, m.alfaGiro) end
+end
+
+local function nuevaFila(p)
+	local f = CreateFrame("Frame", nil, p)
+	f.Icono = K.IconoObjeto(f, ICONO)
+	f.Icono:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	f.Nombre = K.Texto(f, "pequeno", "texto")
+	f.Nombre:SetJustifyH("LEFT")
+	f.Pct = K.Texto(f, "pequeno", "textoSuave")
+	f.Pct:SetJustifyH("RIGHT")
+	f.Pct:SetWordWrap(false)
+	return f
+end
+
+local function armar()
+	panel = CreateFrame("Frame", "AlfaMazmorraJefe", UIParent)
+	panel:SetSize(ANCHO, 200)
+	panel.caja = K.Caja(panel, { fondo = "fondo", borde = "linea", corte = K.CORTE.panel })
+	-- La escena: la noche de Alfa y el jefe en 3D (arrastra para girarlo).
+	panel.Escena = CreateFrame("Frame", nil, panel)
+	panel.Escena:SetPoint("TOPLEFT", panel, "TOPLEFT", ESP.s, -ESP.s)
+	panel.Escena:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ESP.s, -ESP.s)
+	panel.Escena:SetHeight(MODELO_ALTO)
+	panel.Escena.caja = K.Caja(panel.Escena, { fondo = "hundido", borde = "linea", corte = K.CORTE.panel })
+	if panel.Escena.SetClipsChildren then panel.Escena:SetClipsChildren(true) end
+	local Es = rawget(_G, "AlfaEscritorio")
+	if type(Es) == "table" and type(Es.Cielo) == "function" then
+		panel.Cielo = CreateFrame("Frame", nil, panel.Escena)
+		panel.Cielo:SetPoint("TOPLEFT", panel.Escena, "TOPLEFT", 1, -1)
+		panel.Cielo:SetPoint("BOTTOMRIGHT", panel.Escena, "BOTTOMRIGHT", -1, 1)
+		pcall(Es.Cielo, panel.Cielo)
+	end
+	local okM, modelo = pcall(CreateFrame, "PlayerModel", nil, panel.Escena)
+	if okM and modelo then
+		panel.Modelo = modelo
+		modelo:SetPoint("TOPLEFT", panel.Escena, "TOPLEFT", 2, -2)
+		modelo:SetPoint("BOTTOMRIGHT", panel.Escena, "BOTTOMRIGHT", -2, 2)
+		-- Como la ficha: arrastrar lo gira; el cuadro a cuadro solo mientras arrastras.
+		modelo:SetScript("OnMouseDown", function(self, boton)
+			if boton ~= "LeftButton" or enCombate() then return end
+			self.alfaX = GetCursorPosition and GetCursorPosition() or 0
+			self:SetScript("OnUpdate", function(me)
+				if not me.alfaX then me:SetScript("OnUpdate", nil) return end
+				local x = GetCursorPosition and GetCursorPosition() or me.alfaX
+				girar(me, (x - me.alfaX) / 90)
+				me.alfaX = x
+			end)
+		end)
+		modelo:SetScript("OnMouseUp", function(self) self.alfaX = nil self:SetScript("OnUpdate", nil) end)
+		modelo:SetScript("OnHide", function(self) self.alfaX = nil self:SetScript("OnUpdate", nil) end)
+		modelo:EnableMouse(true)
+	end
+	panel.Retrato = panel.Escena:CreateTexture(nil, "ARTWORK")
+	panel.Retrato:SetSize(72, 72)
+	panel.Retrato:SetPoint("CENTER", panel.Escena, "CENTER", 0, 4)
+	panel.IconoJefe = K.Icono(panel.Escena, "ic-raros", 48, "peligro", "OVERLAY")
+	panel.IconoJefe:SetPoint("CENTER", panel.Escena, "CENTER", 0, 4)
+	panel.Girar = K.Texto(panel.Escena, "pequeno", "textoTenue", "OVERLAY")
+	panel.Girar:SetPoint("BOTTOM", panel.Escena, "BOTTOM", 0, 4)
+	panel.Girar:SetWordWrap(false)
+	K.Escribir(panel.Girar, L["Arrastra para girar"])
+	panel.X = K.BotonIcono(panel, "ic-cerrar", function() Pj.Cerrar() end, { tam = 18, icono = 9, ayuda = L["Cerrar"] })
+	panel.X:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ESP.s - 2, -ESP.s - 2)
+	panel.X:SetFrameLevel(panel.Escena:GetFrameLevel() + 10)
+	-- El nombre, lo que suelta y de dónde lo sabe Alfa.
+	panel.Nombre = K.Texto(panel, "subtitulo", "texto")
+	panel.Nombre:SetJustifyH("LEFT")
+	panel.Seccion = K.Texto(panel, "mayus", "textoTenue")
+	panel.Seccion:SetWordWrap(false)
+	K.Escribir(panel.Seccion, L["LO QUE SUELTA"])
+	panel.Nota = K.Texto(panel, "pequeno", "textoTenue")
+	panel.Nota:SetJustifyH("LEFT")
+	panel.filas = {}
+	-- Que el clic en la ventanita no arrastre el plano de abajo.
+	panel:EnableMouse(true)
+	panel:Hide()
+end
+
+local function pintarModelo(npc, display, oculto, sinModelo)
+	local m = panel.Modelo
+	local vista
+	if m and not oculto and not sinModelo then
+		if m.ClearModel then pcall(m.ClearModel, m) end
+		if display and m.SetDisplayInfo and pcall(m.SetDisplayInfo, m, display) then vista = "modelo"
+		elseif npc and m.SetCreature and pcall(m.SetCreature, m, npc) then vista = "modelo" end
+	end
+	if m then m:SetShown(vista == "modelo") end
+	if vista == "modelo" then
+		m.alfaGiro = 0
+		girar(m, 0)
+	end
+	panel.Girar:SetShown(vista == "modelo")
+	if not vista and display and not oculto and SetPortraitTextureFromCreatureDisplayID and pcall(SetPortraitTextureFromCreatureDisplayID, panel.Retrato, display) then vista = "retrato" end
+	panel.Retrato:SetShown(vista == "retrato")
+	panel.IconoJefe:SetShown(vista == nil)
+	panel.vista = vista or "icono"
+	-- Si el juego no armó el modelo (sin archivo), el retrato o la calavera.
+	if vista == "modelo" and m.GetModelFileID then
+		N.Una("mazmorras.jefeModelo", 0.6, function()
+			if not (panel and panel:IsShown() and m:IsShown()) then return end
+			local ok, f = pcall(m.GetModelFileID, m)
+			if ok and (not N.LeerNumero(f) or N.LeerNumero(f) == 0) then pintarModelo(npc, display, false, true) end
+		end)
+	end
+end
+
+local function displayDe(pin)
+	local f = rawget(_G, "EJ_GetCreatureInfo")
+	local diario = N.LeerNumero(pin.diario)
+	if type(f) ~= "function" or not diario then return nil end
+	local ok, _, _, _, display = pcall(f, 1, diario)
+	if not ok then return nil end
+	return N.LeerNumero(display)
+end
+
+local POR_QUE = {
+	noSe = L["Lo aprendo cuando lo enfrentes: al pelear con él, Alfa sabe quién es y te enseña lo que suelta."],
+	sinBotin = L["Alfa no tiene el botín de este jefe."],
+	sinDatos = L["Lo que suelta se carga al salir de combate."],
+}
+
+local function pintar()
+	if not (panel and panel:IsShown()) then return end
+	local pin = panel.pin or {}
+	local x0, ancho = ESP.base, ANCHO - 2 * ESP.base
+	local plano = panel:GetParent()
+	local tope = max(160, K.num(plano and plano:GetHeight(), 400) - 2 * ESP.s)
+	-- En un plano chico (el del Escritorio) el modelo se encoge.
+	local alto = floor(min(MODELO_ALTO, max(70, tope * 0.35)))
+	panel.Escena:SetHeight(alto)
+	-- El modelo.
+	local lista, porque, npc = Pj.Botin(pin)
+	panel.npc, panel.porque = npc, porque
+	pintarModelo(npc, displayDe(pin), pin.oculto)
+	-- El nombre.
+	local nombre = pin.nombre or "?"
+	if pin.final then nombre = format(L["%s (jefe final)"], nombre) end
+	K.Escribir(panel.Nombre, nombre)
+	local y = ESP.s + alto + ESP.s
+	panel.Nombre:ClearAllPoints()
+	panel.Nombre:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
+	y = y + K.Parrafo(panel.Nombre, ancho, 2) + ESP.s
+	panel.Seccion:ClearAllPoints()
+	panel.Seccion:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
+	panel.Seccion:Show()
+	y = y + K.num(K.AltoTexto(panel.Seccion), 10) + ESP.xs
+	-- Lo que suelta.
+	local n = 0
+	panel.cargando = 0
+	local wPct = 60
+	local wNombre = ancho - ICONO - ESP.s - wPct - ESP.xs
+	for i, o in ipairs(lista or {}) do
+		if i > FILAS then break end
+		local f = panel.filas[i] or nuevaFila(panel)
+		panel.filas[i] = f
+		f.Icono:SetObjeto(o.id)
+		local nom, q = infoObjeto(o.id)
+		f.dato = o
+		if nom then
+			K.Escribir(f.Nombre, nom)
+			local r, g, b
+			if K.ColorDeCalidad then r, g, b = K.ColorDeCalidad(q) end
+			if r then f.Nombre:SetTextColor(r, g, b) else K.ColorTexto(f.Nombre, "texto") end
+		else
+			panel.cargando = panel.cargando + 1
+			K.Escribir(f.Nombre, fallidos[o.id] and L["Un objeto que el juego no conoce"] or L["Cargando…"])
+			K.ColorTexto(f.Nombre, "textoTenue")
+		end
+		f.nombre = nom
+		K.Escribir(f.Pct, porcentaje(o))
+		K.ColorTexto(f.Pct, o.mision and "aviso" or "textoSuave")
+		f.Nombre:ClearAllPoints()
+		f.Nombre:SetPoint("TOPLEFT", f, "TOPLEFT", ICONO + ESP.s, -1)
+		local h = max(ICONO, K.Parrafo(f.Nombre, wNombre, 2) + 2)
+		-- Que quepa con la nota de abajo dentro del plano (lo demás: «y N más»).
+		if i > 1 and y + h + 48 > tope then break end
+		n = i
+		f.Pct:ClearAllPoints()
+		f.Pct:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -1)
+		f.Pct:SetWidth(wPct)
+		f:ClearAllPoints()
+		f:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
+		f:SetSize(ancho, h)
+		f:Show()
+		y = y + h + ESP.xs
+	end
+	for i = n + 1, #panel.filas do panel.filas[i]:Hide() end
+	panel.vistos = n
+	-- Lo que falta decir.
+	local nota
+	if not lista then
+		nota = POR_QUE[porque] or POR_QUE.noSe
+	elseif #lista > n then
+		nota = format(L["Y %d cosas más, menos probables."], #lista - n)
+	else
+		nota = L["Probabilidades de los datos de Alfa: en tu servidor pueden variar."]
+	end
+	K.Escribir(panel.Nota, nota)
+	K.ColorTexto(panel.Nota, porque == "noSe" and "aviso" or "textoTenue")
+	panel.Nota:ClearAllPoints()
+	panel.Nota:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
+	y = y + K.Parrafo(panel.Nota, ancho, 4) + ESP.base
+	panel:SetHeight(floor(y + 0.5))
+end
+Pj.Pintar = pintar
+
+function Pj.Abrir(plano, pin)
+	if enCombate() or type(pin) ~= "table" or not plano then return false end
+	if not panel then armar() end
+	if panel:GetParent() ~= plano then
+		panel:SetParent(plano)
+		if not plano.alfaPinJefe then
+			plano.alfaPinJefe = true
+			plano:HookScript("OnHide", function() if panel and panel:GetParent() == plano then Pj.Cerrar() end end)
+		end
+	end
+	panel:ClearAllPoints()
+	panel:SetPoint("TOPRIGHT", plano, "TOPRIGHT", -ESP.s, -ESP.s)
+	panel:SetFrameLevel((plano:GetFrameLevel() or 1) + 40)
+	panel.pin = pin
+	panel:Show()
+	pintar()
+	return true
+end
+
+function Pj.Alternar(plano, pin)
+	if panel and panel:IsShown() and panel.pin == pin and panel:GetParent() == plano then Pj.Cerrar() return false end
+	return Pj.Abrir(plano, pin)
+end
+
+function Pj.Cerrar()
+	if panel then panel:Hide() panel.pin = nil end
+	N.Quitar("mazmorras.jefeModelo")
+end
+
+function Pj.Visible() return panel ~= nil and panel:IsVisible() and true or false end
+function Pj.Panel() return panel end
+
+---------------------------------------------------------------------------
+-- Eventos
+---------------------------------------------------------------------------
+-- Llega un objeto que la lista esperaba: se rehace (una vez, juntos).
+local function llego(_, id, exito)
+	id = N.LeerNumero(id)
+	if not (id and esperando[id]) then return end
+	esperando[id] = nil
+	if exito == false then fallidos[id] = true end
+	if panel and panel:IsShown() then N.Una("mazmorras.jefeBotin", 0.1, pintar) end
+end
+-- Aprender quién es cada jefe al pelear con él.
+local function alEncuentro(_, encuentro, nombre)
+	local antes = panel and panel:IsShown() and panel.porque == "noSe"
+	if Pj.Aprender(encuentro, nombre) and antes then N.FueraDeCombate("mazmorras.jefeBotin", pintar) end
+end
+
+-- Un oído propio (sin el motor de Polestar: docs/PLAN-SIN-POLESTAR.md).
+local QUE = {
+	ITEM_DATA_LOAD_RESULT = llego,
+	GET_ITEM_INFO_RECEIVED = llego,
+	ENCOUNTER_START = alEncuentro,
+	ENCOUNTER_END = alEncuentro,
+	PLAYER_TARGET_CHANGED = function() pcall(Pj.AprenderBlanco) end,
+	-- En combate se cierra (y no se vuelve a abrir sola).
+	PLAYER_REGEN_DISABLED = function() Pj.Cerrar() end,
+}
+local oido = CreateFrame("Frame")
+for ev in pairs(QUE) do pcall(oido.RegisterEvent, oido, ev) end
+oido:SetScript("OnEvent", function(_, ev, ...) local fn = QUE[ev] if fn then fn(ev, ...) end end)
+Pj.Oido = oido
+
+AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
+AlfaMazmorras.BotinJefe = function(pin) return Pj.Botin(pin) end

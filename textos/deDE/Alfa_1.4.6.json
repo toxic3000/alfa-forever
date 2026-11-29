@@ -1,0 +1,21 @@
+{
+ "mide los mapas del juego para los datos propios de Alfa": "misst die Karten des Spiels für Alfas eigene Daten",
+ "Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)...": "Ich messe die Karten des Spiels für Alfas eigene Daten (außerhalb des Kampfes, ein paar Sekunden)...",
+ "Ya estoy midiendo los mapas; te aviso al terminar.": "Ich messe die Karten schon; ich sag dir Bescheid, wenn ich fertig bin.",
+ "No pude medir los mapas: el juego no dio dónde está cada uno.": "Ich konnte die Karten nicht messen: Das Spiel hat nicht gesagt, wo jede liegt.",
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o con /reload.": "Karten gemessen: %d Karten und %d Kontinente. Sie werden gespeichert, wenn du das Spiel verlässt oder mit /reload.",
+ "Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon.": "Alfa hat angefangen, eigene Daten zu Quests, NSCs und Gegenständen aufzubauen, ohne von einem anderen Addon abzuhängen.",
+ "Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar.": "Tippe /alfa mapas, und Alfa misst die Karten des Spiels, um alles an seinen Platz zu setzen.",
+ "El juego no me dejó ponerte las armas en plena pelea. Te las pongo en cuanto termine.": "Das Spiel hat mich dir mitten im Kampf keine Waffen anlegen lassen. Ich lege sie dir an, sobald er vorbei ist.",
+ "Los datos de Alfa se cargan al salir de combate.": "Alfas Daten werden nach dem Kampf geladen.",
+ "No encontré el paquete Alfa_Datos: reinstala Alfa.": "Ich habe das Paket Alfa_Datos nicht gefunden: Installiere Alfa neu.",
+ "Datos de Alfa: %d misiones, %d PNJ y %d objetos del mundo.": "Alfas Daten: %d Quests, %d NSCs und %d Weltobjekte.",
+ "Pon un PNJ en el blanco y escribe /alfa datos otra vez para revisar dónde lo tienen los datos.": "Nimm einen NSC ins Ziel und tippe /alfa datos noch einmal, um zu prüfen, wo ihn die Daten haben.",
+ "Aquí el juego no dice dónde estás: prueba afuera.": "Hier sagt das Spiel nicht, wo du bist: Versuch es draußen.",
+ "Los datos de Alfa no tienen a ese PNJ (%d) en este continente.": "Alfas Daten haben diesen NSC (%d) nicht auf diesem Kontinent.",
+ "Los datos de Alfa ponen a ese PNJ (%d) a %d yardas de ti%s.": "Alfas Daten setzen diesen NSC (%d) %d Meter von dir entfernt%s.",
+ " (en tu mapa, a %.1f puntos)": " (auf deiner Karte, %.1f Punkte entfernt)",
+ " (pero no en tu mapa)": " (aber nicht auf deiner Karte)",
+ "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "Alfas eigene Daten: wie viele es gibt und wo sie dein Ziel verorten",
+ "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 oder neuer) und CMaNGOS Classic-DB (GPL-3.0): Alfas eigene Daten (Quests, NSCs und Gegenstände), nur Zahlen und Orte."
+}

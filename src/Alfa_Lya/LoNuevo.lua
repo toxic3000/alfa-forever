@@ -95,6 +95,9 @@ Ln.PUNTOS = {
 	{ version = "1.4.5", icono = "ic-oficios", modulo = "manada", texto = "Mayús+clic en un objeto lo pega en «Encargos de oficio» de La Jauría, como en el chat.", peso = 4,
 		ver = abrir(function() N.Abrir("manada") end) },
 	{ version = "1.4.5", icono = "ic-ruta", modulo = "rutas", nivelMin = 10, texto = "Al pasar el ratón por una misión gris de tu registro, Alfa te dice que puedes soltarla.", peso = 3 },
+	-- 1.4.6: datos propios (fase 2 sin Polestar).
+	{ version = "1.4.6", icono = "ic-lista", texto = "Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon.", peso = 2 },
+	{ version = "1.4.6", icono = "ic-ruta", texto = "Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar.", peso = 1 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

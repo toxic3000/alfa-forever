@@ -3,6 +3,12 @@
  "archivos": {
   "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
   "src/Alfa_Builds/LICENSE-Polestar.txt": "30c65d4d95a34bb3226a6a67d7b03ac6a70ad5d64bb7064e7c74432d5903795f",
+  "src/Alfa_Datos/Botin.lua": "1485e0d3784c9a2fb7d447800440dbce5dd9dd62c7635eb00f4757996fe0c51b",
+  "src/Alfa_Datos/LICENSE-VMaNGOS.txt": "b8632c574ee53ddf15ed7dd65b4a36611da50a77dffda62f978a30c076005456",
+  "src/Alfa_Datos/Misiones.lua": "9a9eec1e7a1b148cf078dea0e1d23b4688717a0022a74e7527e4bd8767e2db6d",
+  "src/Alfa_Datos/Objetos.lua": "2dc2e0b679c28fee7be20b2fff608d8827bf0d8d3fbd869804933ef1dba7b6d1",
+  "src/Alfa_Datos/ObjetosMundo.lua": "36002eb3222f9c9f9ca0d6882bd2040d1fdb2d25923ce803fa3df2fc3da7b055",
+  "src/Alfa_Datos/Pnj.lua": "d6a7a7230f458c262e573e6098ccda6e2fa1bbb0c0f15025232ba653a4f7dbd0",
   "src/Alfa_Manada/LICENSE-OpenMap.txt": "8d3845810e46c6ed833d688f200cb3003aae8bfacafc3e29ad8b66921df57ff6",
   "src/Alfa_Mundo/LICENSE-OpenMap.txt": "681c410d8a2b0eaa3f32c3a0a435c0afb543ed0c4e448259eeccf2bc7fd16e37",
   "src/Alfa_Mundo/LICENSE-TerrainWorldMap.txt": "de402a69b4c3255aa080830eadc9687f5e75e8dc6dbcd03f21a55e4e6313b1d8",

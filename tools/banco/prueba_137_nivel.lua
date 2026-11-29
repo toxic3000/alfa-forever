@@ -40,7 +40,8 @@ if Ly.UI and Ly.UI.Hablar then
 end
 if K.Anuncio then
   local an = K.Anuncio
-  K.Anuncio = function(o) local r = an(o) if r then anota("anuncio", o and o.titulo) end return r end
+  -- 1.4.6: el resumen de nivel sale en el festejo (Alfa_Inicio/Nivel.lua), un anuncio con su texto.
+  K.Anuncio = function(o) local r = an(o) if r then anota("anuncio", (o and o.titulo or "") .. " | " .. tostring(o and o.texto or "")) end return r end
 end
 local dialogos = {}
 local dlg = K.Dialogo

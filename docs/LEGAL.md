@@ -39,3 +39,6 @@ Contestar con calma y rápido, y quitar lo que pidan aunque creamos tener razón
 - **Questie** pide sus datos fuera: pasar a los datos de un Polestar más nuevo o reconstruidos sin Questie; mientras tanto, avisar en Discord.
 - **OpenMap** u otro autor pide su crédito de otra forma o retirar algo: hacerlo en la siguiente versión.
 - **Blizzard**: Alfa sigue sus reglas de addons (`docs/REGLAS-BLIZZARD.md`): nada de donaciones ni anuncios dentro del juego, nada automático que juegue por ti.
+
+## Bases de servidores (desde la 1.4.6)
+- **VMaNGOS** (GPL-2.0 o posterior) y **CMaNGOS Classic-DB** (GPL-3.0), bajadas con `tools/fuentes.py` (firmas en `tools/fuentes.json`). Se toman solo ids, coordenadas y relaciones; ningún texto de Blizzard. Cuando sus datos viajen en Alfa: su crédito en «Créditos y licencias» y en `CREDITOS.md`, y el `LICENSE.md` de CMaNGOS junto al paquete de datos.

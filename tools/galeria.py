@@ -191,9 +191,14 @@ VISTAS = [
      "The ways that earn you the most gold per hour, best first and with their time."),
     ("shot-143-banco.png", "Comprar casillas, sin problemas", "«Banco del juego»: tu siguiente visita sale con el banco del juego, sin que Alfa lo toque.",
      "\"Game bank\": your next visit shows the game's own bank, untouched by Alfa."),
+    # 1.4.6 (tools/banco/prueba_146_podio.lua y prueba_146_mapa_botin.lua): el podio y lo que suelta cada jefe.
+    ("shot-146-podio.png", "El podio de la manada", "Al terminar la mazmorra, tu grupo en sus pedestales de lobo y un premio para cada quien.",
+     "When the dungeon ends, your group on wolf pedestals and an award for each one."),
+    ("shot-146-botin-vancleef.png", "Lo que suelta cada jefe", "Un clic en un jefe del mapa de la mazmorra: lo que suelta, con su %, y el jefe en 3D.",
+     "Click a boss on the dungeon map: what it drops, with its %, and the boss in 3D."),
 ]
 # 1.4.0 (86): las vistas de la 1.4 van sobre un cielo de noche (nada de verde liso).
-NOCHE = {a for a, *_ in VISTAS if a.startswith(("shot-140-", "shot-142-", "shot-143-"))}
+NOCHE = {a for a, *_ in VISTAS if a.startswith(("shot-140-", "shot-142-", "shot-143-", "shot-146-"))}
 # 1.4.2: los avisos y la barra del mapa son chicos; se agrandan para que se lean.
 AMPLIAR_142 = {"shot-142-mapa.png": 1.9, "shot-142-lista.png": 1.7, "shot-142-caida.png": 1.7,
                "shot-142-revivir.png": 1.7, "shot-142-reponer.png": 1.8}
@@ -273,6 +278,8 @@ AMPLIAR.update({"shot-138-flecha-barco.png": 1.7, "shot-138-candado-bolsas.png":
 AMPLIAR.update(AMPLIAR_142)
 # 1.4.3: el banco es una ventana chica; se agranda un poco para que se lea.
 AMPLIAR.update({"shot-143-banco.png": 1.25, "shot-143-brujula.png": 2.2})
+# 1.4.6: la ficha de lo que suelta un jefe es chica; se agranda para que se lea.
+AMPLIAR.update({"shot-146-botin-vancleef.png": 1.6})
 
 
 def modelo_ficha(v):

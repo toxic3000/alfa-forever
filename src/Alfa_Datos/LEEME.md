@@ -1,0 +1,13 @@
+# Alfa_Datos
+
+Los datos propios de Alfa (1.4.6, fase 3 de docs/PLAN-SIN-POLESTAR.md). Los arma
+`python -I tools/datos.py` desde dos bases libres de servidores; no se editan a mano.
+
+- VMaNGOS (https://github.com/vmangos/core), GPL-2.0 o posterior: LICENSE-VMaNGOS.txt
+- CMaNGOS Classic-DB (https://github.com/cmangos/classic-db), GPL-3.0: LICENSE-CMaNGOS.md y COPYRIGHT-CMaNGOS.md
+
+Solo números, lugares y relaciones (ids, coordenadas del mundo, quién da y recibe
+cada misión, qué suelta qué, qué suelta cada jefe y qué encuentro cierra). Ningún
+texto de Blizzard: los nombres los da el juego.
+World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
+afiliadas a Blizzard.

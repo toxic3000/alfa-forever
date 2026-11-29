@@ -7,18 +7,18 @@ Es un conteo por texto: sirve para ver cuánto falta de una versión a otra, no 
 
 | Qué | Cuántos |
 |---|---:|
-| Usos del motor desde `src/` (`A.*`, `Alfa.*` y sus alias) | 6277 |
+| Usos del motor desde `src/` (`A.*`, `Alfa.*` y sus alias) | 6293 |
 | Usos del motor (`ns.*`) desde los archivos propios de `motor/` | 3522 |
 | Parches a archivos de Polestar (`tools/parches.py`: PARCHES + AGREGADOS) | 193 + 3 |
 | Archivos de `motor/` que reescriben uno de Polestar | 16 |
 | Archivos de `motor/` nuevos de Alfa (pero cargados dentro del motor) | 5 |
-| **Total (lo que `prueba.py` dice como «POLESTAR: N usos»)** | **10011** |
+| **Total (lo que `prueba.py` dice como «POLESTAR: N usos»)** | **10027** |
 
 ## Desde `src/`, por parte del motor
 
 | Parte | Usos |
 |---|---:|
-| Núcleo del motor (eventos, ajustes, tiempos, comandos) | 2429 |
+| Núcleo del motor (eventos, ajustes, tiempos, comandos) | 2445 |
 | Compatibilidad con el cliente | 951 |
 | Interfaz del motor | 781 |
 | Navegación | 676 |
@@ -37,12 +37,12 @@ Es un conteo por texto: sirve para ver cuánto falta de una versión a otra, no 
 |---|---:|---|
 | Alfa_Rutas | 1901 | Compat 376, Engine 233, Nav 205, Codex 127, RegisterEvent 109 |
 | Alfa_Mundo | 684 | Compat 151, Theme 74, Get 70, Pins 66, Nav 50 |
-| Alfa_Nucleo | 549 | Get 128, Theme 53, RegisterEvent 51, UI 43, Fire 38 |
+| Alfa_Nucleo | 553 | Get 128, Theme 53, RegisterEvent 51, UI 43, Fire 38 |
 | Alfa_Bienvenida | 395 | UI 176, RegisterEvent 25, Get 23, Set 22, On 14 |
 | Alfa_Enciclopedia | 360 | Theme 78, Compat 68, Codex 57, Lookup 48, Gear 10 |
 | Alfa_Manada | 318 | RegisterEvent 48, After 47, Nav 42, Compat 33, OnLogin 23 |
-| Alfa_Inicio | 292 | RegisterEvent 49, Compat 35, Engine 31, After 17, On 16 |
-| Alfa_Mazmorras | 273 | Dungeons 84, RegisterEvent 45, Compat 42, After 18, Gear 16 |
+| Alfa_Inicio | 299 | RegisterEvent 53, Compat 35, Engine 31, After 17, On 16 |
+| Alfa_Mazmorras | 278 | Dungeons 84, RegisterEvent 48, Compat 42, After 18, Gear 16 |
 | Alfa_Bolsas | 237 | RegisterEvent 91, QoL 27, Gear 24, Theme 23, On 15 |
 | Alfa_Lya | 225 | RegisterEvent 71, After 28, On 19, OnLogin 17, QoL 15 |
 | Alfa_Comercio | 199 | RegisterEvent 72, Compat 64, QoL 11, Codex 11, On 7 |
@@ -62,8 +62,8 @@ Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
 
 | Función | Usos | Módulos |
 |---|---:|---|
-| `RegisterEvent` | 748 | Alfa_Bienvenida, Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comercio, Alfa_Comodidades y 12 más |
-| `Get` | 293 | Alfa_Bienvenida, Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comodidades, Alfa_Enciclopedia y 8 más |
+| `RegisterEvent` | 755 | Alfa_Bienvenida, Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comercio, Alfa_Comodidades y 12 más |
+| `Get` | 294 | Alfa_Bienvenida, Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comodidades, Alfa_Enciclopedia y 8 más |
 | `Get.color` | 7 | Alfa_Nucleo |
 | `Get.borde` | 4 | Alfa_Nucleo |
 | `Get.clave` | 3 | Alfa_Nucleo |
@@ -96,8 +96,8 @@ Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
 | `OnLogin` | 150 | Alfa_Bienvenida, Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comercio, Alfa_Comodidades y 11 más |
 | `Set` | 112 | Alfa_Bienvenida, Alfa_Builds, Alfa_Enciclopedia, Alfa_Inicio, Alfa_Lya, Alfa_Manada y 4 más |
 | `Fire` | 97 | Alfa_Bienvenida, Alfa_Builds, Alfa_Comercio, Alfa_Curacion, Alfa_Enciclopedia, Alfa_Inicio y 5 más |
-| `RegisterDefaults` | 87 | Alfa_Bienvenida, Alfa_Comodidades, Alfa_Inicio, Alfa_Lya, Alfa_Manada, Alfa_Mazmorras y 3 más |
-| `RegisterCommand` | 85 | Alfa_Bienvenida, Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comercio, Alfa_Comodidades y 12 más |
+| `RegisterCommand` | 91 | Alfa_Bienvenida, Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comercio, Alfa_Comodidades y 12 más |
+| `RegisterDefaults` | 89 | Alfa_Bienvenida, Alfa_Comodidades, Alfa_Inicio, Alfa_Lya, Alfa_Manada, Alfa_Mazmorras y 3 más |
 | `Hidden` | 51 | Alfa_Bienvenida, Alfa_Combate, Alfa_Comodidades, Alfa_Inicio, Alfa_Lya, Alfa_Mundo y 3 más |
 | `Print` | 26 | Alfa_Nucleo, Alfa_Rutas |
 | `DB` | 20 | Alfa_Bienvenida, Alfa_Combate, Alfa_Mundo, Alfa_Nucleo |

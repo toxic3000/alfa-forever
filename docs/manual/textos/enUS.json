@@ -206,6 +206,8 @@
               {"icono": "alerta", "titulo": "Food and water", "texto": "It warns you when you run low and what’s worth buying at your level, with the arrow to the vendor."}
             ]},
             {"t": "tarjetas", "cols": 2, "titulo": "More in Today", "items": [{"icono": "nivel", "titulo": "Your mount", "texto": "How many levels and how much gold you still need to get it."}, {"icono": "reloj", "titulo": "Your 30-minute plan", "texto": "Short on time? What pays off most in half an hour, ready to follow."}, {"icono": "info", "titulo": "New for you", "texto": "What’s new in each version, picked for your class and your professions."}, {"icono": "exito", "titulo": "Alfa achievements", "texto": "24 achievements of its own to unlock (`/alfa logros`), and suggested settings when you reach levels 10, 20, 40 and 60."}]},
+            {"t": "h", "texto": "Level N!"},
+            {"t": "p", "texto": "When you level up, a big “Level N!” card shows what you gained (health, mana and each stat that went up), what’s worth doing now and how many new things await you at your trainer. Alfa learns them from the game itself the first time you visit your class trainer. The card goes away on its own; a click opens all the details, and `/alfa nivel` opens them again. You can turn it off in Today’s settings."},
             {"t": "consejo", "texto": "If you’re away for a few days, Lya greets you with an “I haven’t seen you in days!” and a button that opens Today so you can pick up right where you left off. And with `/alfa sesion` you can see how today’s session is going, in chat."}
           ]
         }
@@ -353,6 +355,12 @@
             {"t": "p", "texto": "**The dungeon, live.** When you target a boss, a small card appears at the top of the screen with its name, your job for your role (tank, healer or damage) and your quests there, checked off. It doesn’t catch clicks and goes away by itself when the fight ends. And before you go in, `/alfa listo` checks you carry what you need."},
             {"t": "h", "texto": "The dungeon map and compass"},
             {"t": "lista", "items": ["**An adventure map.** The bosses in their spot on the map, numbered in order: the next one stands out, the fallen ones dim with a check mark and the final boss is bigger. Between them, the dotted path.", "**“You’re around here.”** Inside dungeons the game doesn’t tell any addon exactly where you are, and Alfa doesn’t make it up: it marks the room you’re in (learned on its own as you fight each boss) or the stretch between the last fallen boss and the next. If the game does give your position, your arrow shows.", "**The compass.** A small plate with the next boss, how many are down, your room and which way it is (“to the northeast”). A click opens the map. Move it with **Arrange**; it takes no clicks in combat.", "**Each boss’s tip.** Hover a boss on the map and it tells you the tip for your role.", "**The entrance.** It’s marked with its gate, and the dotted path starts there.", "**The compass ring.** With its N, S, E and W, it turns with you; and the arrow is bigger now.", "**Up or down.** If the next boss is on another floor, the compass says “Go up” or “Go down”, with **See that floor**.", "**Rooms shared with your guild.** If you turn it on in **Settings > Dungeons** (it comes off), the rooms the pack learns work for you too, and “You’re around here” works from your very first visit.", "**Your map key.** Inside a dungeon, [[M]] opens Alfa’s map and [[Alt]]+[[M]] the game’s. Outside, everything as always. Both can be turned off in **Settings > Dungeons**."]},
+            {"t": "h", "texto": "What each boss drops"},
+            {"t": "p", "texto": "On the dungeon map, clicking a boss opens a small window with the boss in 3D (drag it to turn it), its name and what it drops, with its %; quest items say “quest”. Another click on the same boss closes it, and it never opens in combat. The drops come from Alfa’s own data."},
+            {"t": "h", "texto": "The pack’s podium"},
+            {"t": "p", "texto": "When a dungeon, raid or battleground ends, a small notice offers you **See the podium**: your group stands in 3D on wolf pedestals, with an award for each one."},
+            {"t": "lista", "titulo": "An award for each wolf", "items": ["**Fang of the pack:** whoever bit the most (damage).", "**Breath of the pack:** whoever healed the most.", "**Iron back:** whoever took the most (damage taken).", "**The hushing howl:** whoever interrupted the most spells.", "**Clean snout:** whoever cleansed the most.", "**Belly up:** the joke one, for whoever lay down the most."]},
+            {"t": "consejo", "texto": "The podium never opens on its own, and in combat it waits. **Share with the group** posts a single line in chat, and only if you click it. `/alfa podio` opens the last one again; you can turn it off in the Dungeons settings."},
             {"t": "tarjetas", "cols": 2, "titulo": "Before, during and after", "items": [{"icono": "aviso", "titulo": "A tip before each boss", "texto": "Out of combat, Lya gives you the tip for your role. If you tank or lead, with Skull and Cross buttons."}, {"icono": "mazmorra", "titulo": "Ready to go in", "texto": "Your gear, your bags and the consumables recommended for your class and that dungeon (`/alfa mazmorras listo`)."}, {"icono": "lista", "titulo": "Summary at the end", "texto": "Your deaths, attempts per boss and who did the most damage, healing and interrupts."}, {"icono": "reloj", "titulo": "History", "texto": "Each dungeon with how many times you went, your best time and your loot."}]},
             {"t": "consejo", "texto": "**Story mode** comes turned on: bosses you haven’t beaten yet stay undiscovered, with no spoilers. You can still view their tips on purpose. Change it in **Settings > Discovery**."},
             {"t": "lya", "pose": "atenta1", "texto": "When you reach a zone with a dungeon for your level, I tell you who from the pack is nearby and at your level, so you can invite them. When you go in I give you a little tip with “See the dungeon”, and when you come out I tell you how long it took, how many times you fell and the best thing you got."}
@@ -1041,7 +1049,11 @@
               {"cmd": "/alfa confirmar", "texto": "What’s new that can only be tested in game, to check it."},
               {"cmd": "/alfa logros", "texto": "Alfa’s 24 achievements."},
               {"cmd": "/alfa semana", "texto": "What happened in the pack this week."},
-              {"cmd": "/alfa encargo", "texto": "Who can make this for me?: ask whoever has the recipe."}
+              {"cmd": "/alfa encargo", "texto": "Who can make this for me?: ask whoever has the recipe."},
+              {"cmd": "/alfa podio", "texto": "The pack’s podium from your last dungeon (`prueba`: a pretend one, to see it)."},
+              {"cmd": "/alfa nivel", "texto": "What you gained at your last level and what’s new at your trainer."},
+              {"cmd": "/alfa datos", "texto": "How much own data Alfa has and, with an NPC targeted, how many yards from you the data puts it."},
+              {"cmd": "/alfa mapas", "texto": "Measures the maps with what the game itself says, to put each thing in its place."}
             ]}
           ]
         },
@@ -1187,6 +1199,15 @@
           {
             "quiero": "Know if the next boss is upstairs or downstairs",
             "cap": "mazmorras"
+          },
+          {
+            "quiero": "See what each dungeon boss drops",
+            "cap": "mazmorras"
+          },
+          {
+            "quiero": "See your group’s podium when the dungeon ends",
+            "cap": "mazmorras",
+            "como": "`/alfa podio`"
           }
         ]
       },
@@ -1274,6 +1295,11 @@
             "quiero": "See your character sheet and your other characters",
             "cap": "hoy",
             "como": "`/alfa ficha`"
+          },
+          {
+            "quiero": "See what you gained when you leveled up",
+            "cap": "hoy",
+            "como": "`/alfa nivel`"
           },
           {
             "quiero": "Chat with Lya",
@@ -1367,7 +1393,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.4.5: no strings attached", "items": ["**The dungeon map and compass:** each boss’s tip when you hover it, the entrance with its gate, a ring that turns with you and “Go up” or “Go down” if the boss is on another floor.", "**Gold plans that learn from you:** each vendor’s price, the nearest forge and times at your real pace.", "**More comfortable:** [[Esc]] clears the search, menus work with the keyboard and “Copied!” when you copy.", "**Lighter:** on login the tracker paints 2 times instead of 10, and the arrow and tracker use almost nothing."]}
+    "mapa": {"titulo": "1.4.6: data of its own", "items": ["**The pack’s podium:** when a dungeon ends, your group in 3D on wolf pedestals, with an award for each one.", "**Level N!:** on level-up, what you gained and what’s new at your trainer (`/alfa nivel`).", "**What each boss drops:** click a boss on the dungeon map, with its % and the boss in 3D.", "**Its own data:** Alfa builds its own quest, NPC and item data, and Routes already uses it. And the fishing sword now puts your weapons on."]}
   },
   "contraportada": {
     "titulo": "Join the pack",

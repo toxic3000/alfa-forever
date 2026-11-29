@@ -38,6 +38,8 @@ BotinGrupo.lua
 Cotejo.lua
 MapaDentro.lua
 Brujula.lua
+PinJefe.lua
 SalasManada.lua
 ParaMi.lua
 AntesDelJefe.lua
+Podio.lua

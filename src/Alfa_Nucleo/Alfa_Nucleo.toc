@@ -42,4 +42,6 @@ Revisar.lua
 Llegadas.lua
 Seguro.lua
 Voz.lua
+DatosPropios.lua
+Mapas.lua
 Sistema.lua

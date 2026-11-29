@@ -42,6 +42,9 @@ AVISOS = [
     ("Alfa_Nav/LICENSE", "la navegación (Shortest Path Forever, GPL)"),
     ("Alfa_Nav/CREDITS.md", "los créditos de la navegación"),
     ("Alfa_Recoleccion/LICENSE-GatherLite.txt", "GatherLite (MIT)"),
+    ("Alfa_Datos/LICENSE-VMaNGOS.txt", "los datos propios de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
+    ("Alfa_Datos/LICENSE-CMaNGOS.md", "los datos propios de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
+    ("Alfa_Datos/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard"),
     ("Alfa_Mundo/LICENSE-OpenMap.txt", "OpenMap (MIT)"),
     ("Alfa_Mundo/LICENSE-TerrainWorldMap.txt", "TerrainWorldMap (MIT)"),
     ("Alfa_Mundo/Media/Territorios/LICENSE-OpenMap.txt", "las máscaras de OpenMap (MIT)"),
@@ -53,7 +56,7 @@ AVISOS = [
     ("Alfa/Media/Fonts/OpenSans-OFL.txt", "la letra Open Sans (OFL)"),
 ]
 # Lo que debe nombrar la página de créditos (motor/Alfa/UI/Options.lua, ya en el build).
-CREDITOS = ["Polestar", "Shortest Path Forever", "pfQuest", "GatherLite", "OpenMap", "TerrainWorldMap", "QuestieDB", "SIL Open Font License"]
+CREDITOS = ["Polestar", "Shortest Path Forever", "pfQuest", "GatherLite", "VMaNGOS", "CMaNGOS Classic-DB", "OpenMap", "TerrainWorldMap", "QuestieDB", "SIL Open Font License"]
 
 # --- 2. Nombres de otros addons y sitios de datos ---------------------------
 # Otros addons (nombre exacto, como palabra). «Details» solo con «!» porque también
@@ -112,6 +115,8 @@ PERMITIDOS = [
 TERCEROS = [
     ("vendor/**", "vendor/Alfa_Mundo/Media/Territorios/LICENSE-OpenMap.txt", "máscaras de OpenMap (MIT)"),
     ("src/Alfa_Recoleccion/Base.lua", "src/Alfa_Recoleccion/LICENSE-GatherLite.txt", "base de nodos de GatherLite (MIT)"),
+    ("src/Alfa_Datos/*.lua", "src/Alfa_Datos/LICENSE-CMaNGOS.md", "datos propios de Alfa desde CMaNGOS (GPL-3.0)"),
+    ("src/Alfa_Datos/*.lua", "src/Alfa_Datos/LICENSE-VMaNGOS.txt", "datos propios de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Mundo/TerrenoDatos.lua", "src/Alfa_Mundo/LICENSE-TerrainWorldMap.txt", "tabla de TerrainWorldMap (MIT)"),
     ("src/**/LICENSE-*.txt", None, "avisos de licencia de terceros"),
     ("LICENSE", None, "la GPL-3.0 de Alfa"),

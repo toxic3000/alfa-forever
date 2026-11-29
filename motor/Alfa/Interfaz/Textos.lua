@@ -142,6 +142,7 @@ M.EN = {
 	["• Shortest Path Forever, de Cillian Berragan (GPL-3.0-or-later): la navegación y los servicios cercanos."] = "• Shortest Path Forever, by Cillian Berragan (GPL-3.0-or-later): navigation and nearby services.",
 	["• pfQuest, de shagu (MIT): datos de misiones, PNJ y objetos."] = "• pfQuest, by shagu (MIT): quest, NPC and object data.",
 	["• GatherLite, de Wuild (MIT): la base de nodos de recolección."] = "• GatherLite, by Wuild (MIT): the gathering node database.",
+	["• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares."] = "• VMaNGOS (GPL-2.0 or later) and CMaNGOS Classic-DB (GPL-3.0): Alfa's own data (quests, NPCs and items), numbers and places only.",
 	["• OpenMap, de OpenMap contributors (MIT): la lógica del mapa continuo y las máscaras de territorio."] = "• OpenMap, by OpenMap contributors (MIT): the seamless map logic and territory masks.",
 	["• TerrainWorldMap, de Dramacydal (MIT): la tabla de mosaicos del terreno del mapa."] = "• TerrainWorldMap, by Dramacydal (MIT): the map terrain tile table.",
 	["• Letras Inter, Fira Sans y Open Sans (SIL Open Font License 1.1)."] = "• Inter, Fira Sans and Open Sans typefaces (SIL Open Font License 1.1).",

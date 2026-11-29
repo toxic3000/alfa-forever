@@ -206,6 +206,8 @@
               {"icono": "alerta", "titulo": "Comida y agua", "texto": "Te avisa cuando se te acaban y qué conviene comprar a tu nivel, con la flecha al vendedor."}
             ]},
             {"t": "tarjetas", "cols": 2, "titulo": "Más en Hoy", "items": [{"icono": "nivel", "titulo": "Tu montura", "texto": "Cuántos niveles y cuánto oro te faltan para tenerla."}, {"icono": "reloj", "titulo": "Tu plan de 30 minutos", "texto": "Si tienes poco tiempo, lo que más rinde en media hora, listo para seguir."}, {"icono": "info", "titulo": "Lo nuevo para ti", "texto": "Lo nuevo de cada versión, elegido para tu clase y tus oficios."}, {"icono": "exito", "titulo": "Logros de Alfa", "texto": "24 logros propios para ir desbloqueando (`/alfa logros`), y ajustes sugeridos al llegar a los niveles 10, 20, 40 y 60."}]},
+            {"t": "h", "texto": "¡Nivel N!"},
+            {"t": "p", "texto": "Al subir de nivel sale una tarjeta grande, «¡Nivel N!», con lo que ganaste (vida, maná y cada estadística que subió), lo que conviene hacer ahora y cuántas cosas nuevas te esperan con tu instructor. Alfa lo aprende del propio juego la primera vez que visitas a tu instructor de clase. La tarjeta se va sola; un clic abre todo el detalle y `/alfa nivel` lo vuelve a abrir. Se apaga en los ajustes de Hoy."},
             {"t": "consejo", "texto": "Si te ausentas unos días, Lya te recibe con un «¡hace días que no te veía!» y un botón para abrir Hoy y seguir justo donde lo dejaste. Y con `/alfa sesion` ves en el chat cómo va tu sesión de hoy."}
           ]
         }
@@ -353,6 +355,12 @@
             {"t": "p", "texto": "**La mazmorra en vivo.** Al ponerle el objetivo a un jefe, arriba de la pantalla sale una tarjetita con su nombre, lo que te toca según tu papel (tanque, cura o daño) y tus misiones de ahí, marcadas. No atrapa clics y se va sola al terminar la pelea. Y antes de entrar, `/alfa listo` revisa que lleves lo necesario."},
             {"t": "h", "texto": "El mapa y la brújula de la mazmorra"},
             {"t": "lista", "items": ["**Un mapa de aventura.** Los jefes en su lugar del plano, numerados en su orden: el siguiente resalta, los que cayeron se apagan con su marca de visto y el jefe final va más grande. Entre ellos, el camino punteado.", "**«Estás por aquí».** Dentro de las mazmorras el juego no le dice a ningún addon dónde estás exactamente, y Alfa no lo inventa: te marca la sala en la que estás (la aprende sola al pelear con cada jefe) o el tramo entre el último jefe que cayó y el siguiente. Si el juego sí da tu posición, sale tu flecha.", "**La brújula.** Una placa pequeña con el siguiente jefe, cuántos van, tu sala y hacia dónde queda («al noreste»). Un clic abre el mapa. Se mueve con **Acomodar** y en combate no toma clics.", "**El consejo de cada jefe.** Pasa el ratón por un jefe del mapa y te dice el consejo para tu papel.", "**La entrada.** Sale marcada con su reja, y el camino punteado empieza ahí.", "**El aro de la brújula.** Con su N, S, E y O, gira contigo; y la flecha ahora es más grande.", "**Sube o baja.** Si el siguiente jefe está en otro piso, la brújula te dice «Sube» o «Baja», con **Ver ese piso**.", "**Salas compartidas con tu hermandad.** Si lo activas en **Ajustes > Mazmorras** (viene desactivado), las salas que aprende la manada también te sirven, y «Estás por aquí» funciona desde tu primera visita.", "**Tu tecla del mapa.** Dentro de una mazmorra, la [[M]] abre el mapa de Alfa y [[Alt]]+[[M]] el del juego. Fuera, todo como siempre. Las dos cosas se apagan en **Ajustes > Mazmorras**."]},
+            {"t": "h", "texto": "Lo que suelta cada jefe"},
+            {"t": "p", "texto": "En el mapa de la mazmorra, un clic en un jefe abre una ventanita con el jefe en 3D (arrástralo para girarlo), su nombre y lo que suelta, con su %; lo de misión pone «de misión». Otro clic en el mismo jefe la cierra, y nunca se abre en combate. Lo que suelta sale de los datos propios de Alfa."},
+            {"t": "h", "texto": "El podio de la manada"},
+            {"t": "p", "texto": "Al terminar una mazmorra, una banda o un campo de batalla, un aviso pequeño te ofrece **Ver el podio**: tu grupo sube en 3D a pedestales de lobo, con un premio para cada uno."},
+            {"t": "lista", "titulo": "Un premio para cada lobo", "items": ["**Colmillo de la manada:** el que más mordió (daño).", "**Aliento de la manada:** el que más curó.", "**Lomo de hierro:** el que más aguantó (daño recibido).", "**Aullido que calla:** el que más hechizos cortó.", "**Hocico limpio:** el que más males quitó.", "**Panza arriba:** el de broma, para el que más se echó a descansar."]},
+            {"t": "consejo", "texto": "El podio nunca se abre solo, y en combate espera. **Compartir en el grupo** escribe una sola línea en el chat, y solo si tú le das clic. `/alfa podio` vuelve a abrir el último; se apaga en los ajustes de Mazmorras."},
             {"t": "tarjetas", "cols": 2, "titulo": "Antes, durante y después", "items": [{"icono": "aviso", "titulo": "Consejo antes de cada jefe", "texto": "Fuera de combate, Lya te da el consejo de tu papel. Si tanqueas o diriges, con botones de Calavera y Cruz."}, {"icono": "mazmorra", "titulo": "Listo para entrar", "texto": "Tu equipo, tus bolsas y los consumibles recomendados para tu clase y esa mazmorra (`/alfa mazmorras listo`)."}, {"icono": "lista", "titulo": "Resumen al terminar", "texto": "Tus caídas, los intentos por jefe y quién hizo más daño, curación e interrupciones."}, {"icono": "reloj", "titulo": "Historial", "texto": "Cada mazmorra con las veces que fuiste, tu mejor tiempo y tu botín."}]},
             {"t": "consejo", "texto": "El **modo historia** viene activado: los jefes que todavía no has vencido quedan por descubrir, sin spoilers. Sus consejos se pueden ver a propósito. Se cambia en **Ajustes > Descubrimiento**."},
             {"t": "lya", "pose": "atenta1", "texto": "Cuando llegas a una zona con una mazmorra para tu nivel, te digo quién de la manada está cerca y va a tu nivel, para que lo invites. Al entrar te doy un consejito con «Ver la mazmorra», y al salir te cuento cuánto tardasteis, cuántas veces caíste y lo mejor que sacaste."}
@@ -1041,7 +1049,11 @@
               {"cmd": "/alfa confirmar", "texto": "Lo nuevo que solo se puede probar en el juego, para revisarlo."},
               {"cmd": "/alfa logros", "texto": "Los 24 logros de Alfa."},
               {"cmd": "/alfa semana", "texto": "Lo que pasó en la semana en la manada."},
-              {"cmd": "/alfa encargo", "texto": "¿Quién me hace esto?: pídeselo a quien tiene la receta."}
+              {"cmd": "/alfa encargo", "texto": "¿Quién me hace esto?: pídeselo a quien tiene la receta."},
+              {"cmd": "/alfa podio", "texto": "El podio de la manada de tu última mazmorra (`prueba`: uno de mentira, para verlo)."},
+              {"cmd": "/alfa nivel", "texto": "Lo que ganaste en tu último nivel y lo nuevo con tu instructor."},
+              {"cmd": "/alfa datos", "texto": "Cuántos datos propios tiene Alfa y, con un PNJ en el blanco, a cuántas yardas lo ponen de donde lo tienes."},
+              {"cmd": "/alfa mapas", "texto": "Mide los mapas con lo que dice el propio juego, para poner cada cosa en su lugar."}
             ]}
           ]
         },
@@ -1187,6 +1199,15 @@
           {
             "quiero": "Saber si el siguiente jefe está arriba o abajo",
             "cap": "mazmorras"
+          },
+          {
+            "quiero": "Ver lo que suelta cada jefe de la mazmorra",
+            "cap": "mazmorras"
+          },
+          {
+            "quiero": "Ver el podio de tu grupo al terminar la mazmorra",
+            "cap": "mazmorras",
+            "como": "`/alfa podio`"
           }
         ]
       },
@@ -1274,6 +1295,11 @@
             "quiero": "Ver tu ficha y la de tus otros personajes",
             "cap": "hoy",
             "como": "`/alfa ficha`"
+          },
+          {
+            "quiero": "Ver lo que ganaste al subir de nivel",
+            "cap": "hoy",
+            "como": "`/alfa nivel`"
           },
           {
             "quiero": "Charlar con Lya",
@@ -1367,7 +1393,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.4.5: sin ataduras", "items": ["**El mapa y la brújula de la mazmorra:** el consejo de cada jefe al pasar el ratón, la entrada con su reja, un aro que gira contigo y «Sube» o «Baja» si el jefe está en otro piso.", "**Planes de oro que aprenden de ti:** el precio de cada comerciante, la forja más cercana y tiempos a tu ritmo real.", "**Más cómodo:** [[Esc]] borra el buscador, los menús se manejan con el teclado y «¡Copiado!» al copiar.", "**Más ligero:** al entrar, el rastreador se pinta 2 veces en vez de 10, y la flecha y el rastreador casi no gastan nada."]}
+    "mapa": {"titulo": "La 1.4.6: datos propios", "items": ["**El podio de la manada:** al terminar una mazmorra, tu grupo en 3D sobre pedestales de lobo, con un premio para cada uno.", "**¡Nivel N!:** al subir, lo que ganaste y lo nuevo con tu instructor (`/alfa nivel`).", "**Lo que suelta cada jefe:** un clic en un jefe del mapa de la mazmorra, con su % y el jefe en 3D.", "**Datos propios:** Alfa crea sus datos de misiones, PNJ y objetos, y Rutas ya los usa. Y la espada de pesca ya te pone tus armas."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",

@@ -438,3 +438,22 @@ M.EN["Reportar a Toxic"] = "Report to Toxic"
 
 -- 1.4.5: experiencia (área ux)
 M.EN["¡Copiado!"] = "Copied!"
+
+-- 1.4.6: los mapas del juego (Mapas.lua)
+M.EN["mide los mapas del juego para los datos propios de Alfa"] = "measures the game's maps for Alfa's own data"
+M.EN["Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)..."] = "Measuring the game's maps for Alfa's own data (out of combat, a few seconds)..."
+M.EN["Ya estoy midiendo los mapas; te aviso al terminar."] = "I'm already measuring the maps; I'll tell you when I'm done."
+M.EN["No pude medir los mapas: el juego no dio dónde está cada uno."] = "I couldn't measure the maps: the game didn't say where each one is."
+M.EN["Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o con /reload."] = "Maps measured: %d maps and %d continents. They're saved when you leave the game or /reload."
+
+-- 1.4.6: los datos propios (DatosPropios.lua)
+M.EN["Los datos de Alfa se cargan al salir de combate."] = "Alfa's data loads when you leave combat."
+M.EN["No encontré el paquete Alfa_Datos: reinstala Alfa."] = "I couldn't find the Alfa_Datos pack: reinstall Alfa."
+M.EN["Datos de Alfa: %d misiones, %d PNJ y %d objetos del mundo."] = "Alfa's data: %d quests, %d NPCs and %d world objects."
+M.EN["Pon un PNJ en el blanco y escribe /alfa datos otra vez para revisar dónde lo tienen los datos."] = "Target an NPC and type /alfa datos again to check where the data puts it."
+M.EN["Aquí el juego no dice dónde estás: prueba afuera."] = "Here the game doesn't say where you are: try outside."
+M.EN["Los datos de Alfa no tienen a ese PNJ (%d) en este continente."] = "Alfa's data doesn't have that NPC (%d) on this continent."
+M.EN["Los datos de Alfa ponen a ese PNJ (%d) a %d yardas de ti%s."] = "Alfa's data puts that NPC (%d) %d yards from you%s."
+M.EN[" (en tu mapa, a %.1f puntos)"] = " (on your map, %.1f points away)"
+M.EN[" (pero no en tu mapa)"] = " (but not on your map)"
+M.EN["los datos propios de Alfa: cuántos hay y dónde pone a tu blanco"] = "Alfa's own data: how much there is and where it puts your target"

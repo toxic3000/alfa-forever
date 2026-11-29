@@ -15,3 +15,5 @@ tools/anunciar_local.json
 docs/manual/*.pdf
 # El webhook secreto de #buzon-alfa (instalador/LEEME.md); nunca se sube.
 instalador/buzon_local.json
+# Bases libres de servidores (tools/fuentes.py); se bajan, no se suben.
+fuentes/

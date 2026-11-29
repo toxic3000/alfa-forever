@@ -1,0 +1,27 @@
+{
+  "_nota": "Bases libres de servidores para los datos propios de Alfa (fase 2 de docs/PLAN-SIN-POLESTAR.md). Las baja tools/fuentes.py a fuentes/ (fuera de git).",
+  "vmangos": {
+    "nombre": "VMaNGOS",
+    "licencia": "GPL-2.0 o posterior",
+    "repo": "vmangos/core",
+    "etiqueta": "db_latest",
+    "commit": "6a1409d030e93e93b76e26bc823388d96ef8f1e8",
+    "archivo": "db-sqlite-6a1409d.zip",
+    "sha256": "deedf8f2b58327f70bb420bc97cbe2bf29073d53650a4fee80d19d82c7a2ebae",
+    "dentro": "sqlite-dump/mangos.sqlite",
+    "licencias": ["LICENSE"],
+    "bajada": "2026-11-28"
+  },
+  "cmangos": {
+    "nombre": "CMaNGOS Classic-DB",
+    "licencia": "GPL-3.0",
+    "repo": "cmangos/classic-db",
+    "etiqueta": "latest",
+    "commit": "04bc47631b680b99cdfeee88488dafb5e871c207",
+    "archivo": "classic-sqlite-db.zip",
+    "sha256": "f1e2b0593a0b4f88f899219f9c80600801afb9126c53734af3bb94905b27ddde",
+    "dentro": "classicmangos.sqlite",
+    "licencias": ["LICENSE.md", "COPYRIGHT.md"],
+    "bajada": "2026-11-28"
+  }
+}

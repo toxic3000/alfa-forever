@@ -125,6 +125,13 @@ function Fe.Nivel(n)
 	local f = datos()
 	if f.n60 then return false end
 	f.n60 = true
+	-- 1.4.6: el festejo de nivel (Alfa_Inicio/Nivel.lua) ya sale en grande con
+	-- «¡Nivel 60!» y estas palabras: no dos anuncios del mismo nivel.
+	local Cubre = rawget(N, "FestejoNivelCubre")
+	if type(Cubre) == "function" then
+		local ok, si = pcall(Cubre, 60)
+		if ok and si then return true end
+	end
 	if K and K.Anuncio then
 		pcall(K.Anuncio, { estilo = "nivel", lobo = "aullando", sobre = L["La manada aúlla"], titulo = L["¡Nivel 60!"],
 			texto = L["Llegaste a la cima, alfa. Lya está orgullosa de ti."], segundos = 8, prioridad = 2, clave = "lya.n60" })

@@ -1,0 +1,11 @@
+{
+ "Clic: lo que suelta y el jefe en 3D.": "点击：掉落物品和首领的3D模型。",
+ "de misión": "任务",
+ "LO QUE SUELTA": "掉落物品",
+ "Lo aprendo cuando lo enfrentes: al pelear con él, Alfa sabe quién es y te enseña lo que suelta.": "等你和它交手我就知道了：一开打，Alfa 就知道它是谁，并告诉你它掉落什么。",
+ "Alfa no tiene el botín de este jefe.": "Alfa 没有这个首领的掉落资料。",
+ "Lo que suelta se carga al salir de combate.": "掉落物品会在脱离战斗后载入。",
+ "Un objeto que el juego no conoce": "游戏不认识的物品",
+ "Y %d cosas más, menos probables.": "还有%d件，几率较低。",
+ "Probabilidades de los datos de Alfa: en tu servidor pueden variar.": "几率来自 Alfa 的数据：你的服务器上可能不同。"
+}

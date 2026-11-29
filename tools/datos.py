@@ -1,0 +1,692 @@
+"""Arma los datos propios de Alfa (misiones, PNJ, objetos del mundo y objetos) desde
+las bases libres de servidores, y los compara con lo que hoy trae Polestar.
+
+Fase 2 de docs/PLAN-SIN-POLESTAR.md (1.4.6). Antes: `python -I tools/fuentes.py`.
+
+Uso:
+  python -I tools/datos.py               arma fuentes/datos/ y escribe la comparación
+  python -I tools/datos.py --sin-comparar  solo arma
+
+Sale:
+  fuentes/datos/alfa_datos.json   todo junto (para herramientas)
+  src/Alfa_Datos/                el paquete que viaja con Alfa (se carga al pedirlo; AlfaDatos en el juego)
+  docs/notas-1.4.6/datos.md       la comparación contra Polestar (se sube)
+
+Regla (docs/LEGAL.md): de las bases se toman solo números, lugares y relaciones.
+Nunca textos de Blizzard (títulos, descripciones, nombres): el juego los da.
+La comparación lee los nombres de Polestar solo para que el informe se entienda.
+
+Fuente principal VMaNGOS (con su `patch`: se toma la fila más nueva hasta la 1.12,
+patch 10); lo que no tenga, de CMaNGOS.
+"""
+from __future__ import annotations
+
+import json
+import math
+import pathlib
+import re
+import sqlite3
+import sys
+from collections import defaultdict
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+FUENTES = RAIZ / "fuentes"
+SALIDA = FUENTES / "datos"
+NOTAS = RAIZ / "docs" / "notas-1.4.6" / "datos.md"
+POLESTAR = RAIZ / "upstream" / "polestar-0.3.7.2"
+PATCH = 10  # 1.12 en VMaNGOS
+RADIO = 60.0  # yardas: puntos más cerca que esto van en el mismo grupo
+
+# Tipos de objetivo (igual orden que usa hoy el motor, para cambiar sin dolor en la fase 3)
+MATAR, OBJETO, USAR = 1, 2, 3
+
+
+def abrir(base: str) -> sqlite3.Connection | None:
+    p = FUENTES / base / "mundo.sqlite"
+    if not p.exists():
+        return None
+    c = sqlite3.connect(f"file:{p.as_posix()}?mode=ro", uri=True)
+    c.row_factory = sqlite3.Row
+    return c
+
+
+def columnas(c, tabla):
+    return {r[1].lower(): r[1] for r in c.execute(f"pragma table_info({tabla})")}
+
+
+def filas(c, tabla, donde=""):
+    """Filas de una tabla, con las columnas en minúscula; en VMaNGOS, solo lo de la 1.12."""
+    cols = columnas(c, tabla)
+    cond = []
+    if "patch_min" in cols:
+        cond.append(f"patch_min <= {PATCH} and patch_max >= {PATCH}")
+    if donde:
+        cond.append(donde)
+    sql = f"select * from {tabla}" + (" where " + " and ".join(cond) if cond else "")
+    for r in c.execute(sql):
+        yield {k.lower(): r[k] for k in r.keys()}
+
+
+def plantillas(c, tabla, clave="entry"):
+    """Una fila por id; con `patch`, la más nueva hasta la 1.12."""
+    cols = columnas(c, tabla)
+    out = {}
+    for r in filas(c, tabla, f"patch <= {PATCH}" if "patch" in cols else ""):
+        i = r[clave]
+        if i not in out or r.get("patch", 0) >= out[i].get("patch", 0):
+            out[i] = r
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Armar desde una base
+# ---------------------------------------------------------------------------
+
+def armar(c, jefes=None) -> dict:
+    d = {"misiones": {}, "pnj": defaultdict(list), "objetos_mundo": defaultdict(list), "objetos": {}}
+    qt = plantillas(c, "quest_template")
+    ct = plantillas(c, "creature_template")
+    gt = plantillas(c, "gameobject_template")
+    it = plantillas(c, "item_template")
+
+    inicio, fin = defaultdict(set), defaultdict(set)
+    for r in filas(c, "creature_questrelation"):
+        inicio[r["quest"]].add(r["id"])
+    for r in filas(c, "creature_involvedrelation"):
+        fin[r["quest"]].add(r["id"])
+    for r in filas(c, "gameobject_questrelation"):
+        inicio[r["quest"]].add(-r["id"])
+    for r in filas(c, "gameobject_involvedrelation"):
+        fin[r["quest"]].add(-r["id"])
+    con_objeto = defaultdict(set)
+    for i, r in it.items():
+        if r.get("start_quest") or r.get("startquest"):
+            con_objeto[r.get("start_quest") or r.get("startquest")].add(i)
+
+    siguiente = defaultdict(set)  # misión -> las que la abren (NextQuestId)
+    for q, r in qt.items():
+        n = r.get("nextquestid") or 0
+        if n > 0:
+            siguiente[n].add(q)
+
+    for q, r in qt.items():
+        obj = []
+        for k in range(1, 5):
+            a, n = r.get(f"reqcreatureorgoid{k}") or 0, r.get(f"reqcreatureorgocount{k}") or 0
+            if a > 0:
+                obj += [MATAR, a, n]
+            elif a < 0:
+                obj += [USAR, -a, n]
+        for k in range(1, 5):
+            a, n = r.get(f"reqitemid{k}") or 0, r.get(f"reqitemcount{k}") or 0
+            if a > 0:
+                obj += [OBJETO, a, n]
+        pre = set()
+        p = r.get("prevquestid") or 0
+        if p > 0:
+            pre.add(p)
+        pre |= siguiente.get(q, set())
+        d["misiones"][q] = {
+            "nivel": r.get("questlevel") or 0,
+            "min": r.get("minlevel") or 0,
+            "razas": r.get("requiredraces") or 0,
+            "clases": r.get("requiredclasses") or 0,
+            "inicio": sorted(inicio.get(q, ())),
+            "fin": sorted(fin.get(q, ())),
+            "con_objeto": sorted(con_objeto.get(q, ())),
+            "antes": sorted(pre),
+            "activa_antes": [-p] if p < 0 else [],
+            "exclusiva": r.get("exclusivegroup") or 0,
+            "objetivos": obj,
+            "area": r.get("zoneorsort") or 0,
+            "oficio": [r.get("requiredskill") or 0, r.get("requiredskillvalue") or 0] if r.get("requiredskill") else [],
+            "limite": r.get("limittime") or 0,
+            "entrega_obj": [r["srcitemid"]] if r.get("srcitemid") else [],
+        }
+
+    for r in filas(c, "creature"):
+        for k in ("id", "id2", "id3", "id4", "id5"):
+            i = r.get(k) or 0
+            if i > 0:
+                d["pnj"][i].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
+    for r in filas(c, "gameobject"):
+        d["objetos_mundo"][r["id"]].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
+
+    # Botín: directo y por referencias (un nivel), con su % ; el negativo es «de misión».
+    ref = defaultdict(list)
+    for r in filas(c, "reference_loot_template"):
+        ref[r["entry"]].append(r)
+
+    def botin(tabla):
+        out = defaultdict(list)  # loot id -> [(item, %)]
+        for r in filas(c, tabla):
+            ch = abs(r["chanceorquestchance"] or 0)
+            mc = r["mincountorref"] or 0
+            if mc < 0:
+                for s in ref.get(-mc, ()):
+                    if (s["mincountorref"] or 0) >= 0:
+                        out[r["entry"]].append((s["item"], round(abs(s["chanceorquestchance"] or 0) * (ch or 100) / 100, 2)))
+            else:
+                out[r["entry"]].append((r["item"], round(ch, 2)))
+        return out
+
+    cl = botin("creature_loot_template")
+    gl = botin("gameobject_loot_template")
+    fuentes_pnj, fuentes_obj, vende = defaultdict(dict), defaultdict(dict), defaultdict(set)
+    for e, r in ct.items():
+        lid = r.get("loot_id") or r.get("lootid") or 0
+        for item, ch in cl.get(lid, ()):
+            fuentes_pnj[item][e] = max(ch, fuentes_pnj[item].get(e, 0))
+    for e, r in gt.items():
+        lid = r.get("data1") or 0
+        if r.get("type") in (3, 25) and lid:  # cofre / banco de pesca
+            for item, ch in gl.get(lid, ()):
+                fuentes_obj[item][e] = max(ch, fuentes_obj[item].get(e, 0))
+    for r in filas(c, "npc_vendor"):
+        vende[r["item"]].add(r["entry"])
+    if "npc_vendor_template" in {x[0] for x in c.execute("select name from sqlite_master")}:
+        por_plantilla = defaultdict(set)
+        for r in filas(c, "npc_vendor_template"):
+            por_plantilla[r["entry"]].add(r["item"])
+        for e, r in ct.items():
+            v = r.get("vendor_id") or r.get("vendortemplateid") or 0
+            for item in por_plantilla.get(v, ()):
+                vende[item].add(e)
+    for i in set(fuentes_pnj) | set(fuentes_obj) | set(vende):
+        if i not in it:
+            continue
+        d["objetos"][i] = {
+            "pnj": sorted(fuentes_pnj[i].items(), key=lambda x: -x[1]),
+            "obj": sorted(fuentes_obj[i].items(), key=lambda x: -x[1]),
+            "vende": sorted(vende[i]),
+        }
+    d["pnj"] = dict(d["pnj"])
+    d["objetos_mundo"] = dict(d["objetos_mundo"])
+
+    # 1.4.6 (mapa): el botín de cada jefe (clic en su pin del mapa de la mazmorra).
+    # Jefes: rango 3 (jefe de banda) o los que cierran un encuentro de mazmorra
+    # (instance_encounters de CMaNGOS: encuentro -> PNJ, el mismo número de
+    # ENCOUNTER_START en el juego). Solo números: el nombre lo da el juego.
+    enc = {}
+    if "instance_encounters" in {x[0] for x in c.execute("select name from sqlite_master")}:
+        for r in filas(c, "instance_encounters"):
+            if (r.get("credittype") or 0) == 0 and (r.get("creditentry") or 0) > 0:
+                enc[r["entry"]] = r["creditentry"]
+    d["encuentros"] = enc
+    jefes = set(jefes or ()) | set(enc.values()) | {e for e, r in ct.items() if (r.get("rank") or 0) == 3}
+    por_lid = defaultdict(list)
+    for r in filas(c, "creature_loot_template"):
+        por_lid[r["entry"]].append(r)
+    d["botin"] = {}
+    for e in sorted(jefes):
+        r = ct.get(e)
+        lid = r and (r.get("loot_id") or r.get("lootid") or 0)
+        if not lid or lid not in por_lid:
+            continue
+        lista = botin_de(por_lid[lid], ref, it)
+        if lista:
+            d["botin"][e] = lista
+    return d
+
+
+BOTIN_MIN = 1.0   # % : lo de menos (lo que sueltan todos, «de todo el mundo») no va
+BOTIN_TOPE = 40   # objetos por jefe, de más probable a menos
+
+
+def _probabilidades(filas_):
+    """[(fila, %)] de un pedazo de tabla de botín: en un grupo (groupid > 0) los de
+    probabilidad 0 se reparten por igual lo que dejan los demás (así lo hace el servidor)."""
+    out, grupos_ = [], defaultdict(list)
+    for r in filas_:
+        g = r.get("groupid") or 0
+        if g:
+            grupos_[g].append(r)
+        else:
+            out.append((r, abs(r["chanceorquestchance"] or 0)))
+    for g, rs in grupos_.items():
+        fijo = sum(abs(r["chanceorquestchance"] or 0) for r in rs)
+        ceros = [r for r in rs if not (r["chanceorquestchance"] or 0)]
+        parte = max(0.0, 100 - fijo) / len(ceros) if ceros else 0
+        for r in rs:
+            ch = abs(r["chanceorquestchance"] or 0)
+            out.append((r, ch if ch else parte))
+    return out
+
+
+def botin_de(filas_, ref, it):
+    """[(objeto, %)] de un jefe: directo y por referencias (un nivel). El % negativo = de misión."""
+    mejor = {}
+    for r, ch in _probabilidades(filas_):
+        mision = (r["chanceorquestchance"] or 0) < 0
+        mc = r["mincountorref"] or 0
+        if mc < 0:
+            for s, sch in _probabilidades([x for x in ref.get(-mc, ()) if (x["mincountorref"] or 0) >= 0]):
+                p = sch * (ch or 100) / 100
+                i = s["item"]
+                if i in it and p > abs(mejor.get(i, 0)):
+                    mejor[i] = p
+        elif r["item"] in it:
+            i = r["item"]
+            p = -ch if mision else ch
+            if abs(p) >= abs(mejor.get(i, 0)):
+                mejor[i] = p
+    lista = [(i, round(p, 1)) for i, p in mejor.items() if p < 0 or p >= BOTIN_MIN]
+    lista.sort(key=lambda x: (-abs(x[1]), x[0]))
+    return lista[:BOTIN_TOPE]
+
+
+def juntar(a: dict, b: dict) -> tuple[dict, dict]:
+    """VMaNGOS primero; de CMaNGOS solo lo que falte. Devuelve también cuántos vinieron de cada una."""
+    cuenta = {}
+    for k in a:
+        solo_b = {i: v for i, v in b[k].items() if i not in a[k]}
+        cuenta[k] = (len(a[k]), len(solo_b))
+        a[k].update(solo_b)
+    return a, cuenta
+
+
+# ---------------------------------------------------------------------------
+# Del mundo al mapa
+# ---------------------------------------------------------------------------
+
+REJILLA: dict = {}  # uiMapID del continente -> (lado, filas): la zona en cada punto, medida en el juego
+CONTINENTE, ZONA, MAZMORRA = 2, 3, 4
+
+
+def marcos() -> dict:
+    """uiMapID -> marco del mapa (coordenadas del mundo).
+    De tools/mapas.json (lo que Alfa midió en el juego con /alfa mapas, tools/mapas.py); si no
+    está, de los marcos que Polestar leyó del cliente (provisional, solo zonas y sin rejilla)."""
+    propio = RAIZ / "tools" / "mapas.json"
+    if propio.exists():
+        m = json.loads(propio.read_text(encoding="utf-8"))
+        lado = int(m.get("lado") or 400)
+        REJILLA.clear()
+        for k, filas in (m.get("rejilla") or {}).items():
+            REJILLA[int(k)] = (lado, filas)
+        return {int(k): v for k, v in m["marcos"].items()}
+    t = (POLESTAR / "Polestar_QuestDB" / "MapFrames.lua").read_text(encoding="utf-8")
+    out = {}
+    for m in re.finditer(r"\[(\d+)\] = \{([^}]*)\}", t):
+        v = dict((k, float(x)) for k, x in re.findall(r"(\w+)=(-?[\d.]+)", m.group(2)))
+        out[int(m.group(1))] = v
+    return out
+
+
+def dentro(f: dict, x: float, y: float):
+    """(%x, %y) de un punto del mundo en el marco f, de 0 a 1, o None si cae fuera."""
+    ancho, alto = f["left"] - f["right"], f["top"] - f["bottom"]
+    if ancho <= 0 or alto <= 0:
+        return None
+    px, py = (f["left"] - y) / ancho, (f["top"] - x) / alto
+    return (px, py) if 0 <= px <= 1 and 0 <= py <= 1 else None
+
+
+def zona_en(filas, lado, px, py) -> int:
+    """Lo mismo que N.Mapas.ZonaEn (Alfa_Nucleo/Mapas.lua): la zona de la rejilla en ese punto."""
+    j = min(lado - 1, int(py * lado))
+    if j >= len(filas) or not isinstance(filas[j], str):
+        return 0
+    i, cuenta = min(lado - 1, int(px * lado)), 0
+    for parte in filas[j].split(","):
+        z, v = parte.split("*")
+        cuenta += int(v)
+        if i < cuenta:
+            return int(z)
+    return 0
+
+
+def a_mapa(fr: dict, mapa: int, x: float, y: float):
+    """El mapa de un punto del mundo: (uiMapID, %x, %y) o None.
+    Con la rejilla medida, la zona que dice el juego en ese punto; si no, el mapa
+    más chico que lo contiene (zonas y mazmorras; nunca un pedazo más chico)."""
+    for cont, (lado, filas) in REJILLA.items():
+        f = fr.get(cont)
+        if not f or int(f["c"]) != mapa:
+            continue
+        p = dentro(f, x, y)
+        if not p:
+            continue
+        z = zona_en(filas, lado, *p)
+        fz = fr.get(z)
+        q = fz and dentro(fz, x, y)
+        if q:
+            return z, round(q[0] * 100, 1), round(q[1] * 100, 1)
+    mejor = None
+    for ui, f in fr.items():
+        if int(f["c"]) != mapa or f.get("tipo", ZONA) not in (ZONA, MAZMORRA):
+            continue
+        p = dentro(f, x, y)
+        if p:
+            area = (f["left"] - f["right"]) * (f["top"] - f["bottom"])
+            if mejor is None or area < mejor[0]:
+                mejor = (area, ui, round(p[0] * 100, 1), round(p[1] * 100, 1))
+    return mejor and mejor[1:]
+
+
+def grupos(puntos):
+    """Junta puntos cercanos (yardas del mundo): [(mapa, x, y, radio, n)]."""
+    out = []
+    for m, x, y in puntos:
+        for g in out:
+            if g[0] == m and math.hypot(g[1] / g[4] - x, g[2] / g[4] - y) <= RADIO:
+                g[1] += x; g[2] += y; g[4] += 1; g[5].append((x, y))
+                break
+        else:
+            out.append([m, x, y, 0, 1, [(x, y)]])
+    res = []
+    for m, sx, sy, _, n, pts in out:
+        cx, cy = sx / n, sy / n
+        r = max(math.hypot(px - cx, py - cy) for px, py in pts)
+        res.append((m, round(cx, 1), round(cy, 1), round(r), n))
+    return res
+
+
+def en_mapa(fr, puntos):
+    """Grupos pasados a mapas: {uiMapID: [(%x, %y, radio_yd)]}; fuera de mapa, por número de mapa del mundo."""
+    out = defaultdict(list)
+    for m, x, y, r, n in grupos(puntos):
+        p = a_mapa(fr, m, x, y)
+        if p:
+            out[p[0]].append((p[1], p[2], r))
+        else:
+            out[f"m{m}"].append((x, y, r))
+    return dict(out)
+
+
+# ---------------------------------------------------------------------------
+# El paquete de Alfa (formato propio; lo leerá Alfa_Datos en la fase 3)
+# ---------------------------------------------------------------------------
+
+def lista(v):
+    return ",".join(str(x) for x in v)
+
+
+PAQUETE = RAIZ / "src" / "Alfa_Datos"
+TOC = """## Interface: 16001
+## Title: |cff8be04eAlfa|r - Datos
+## Notes: Los datos propios de Alfa: misiones, PNJ, objetos del mundo, de dónde sale cada objeto de misión y el botín de los jefes.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa_Nucleo
+## LoadOnDemand: 1
+## Category: Alfa
+
+Misiones.lua
+Pnj.lua
+ObjetosMundo.lua
+Objetos.lua
+Botin.lua
+"""
+LEEME = """# Alfa_Datos
+
+Los datos propios de Alfa (1.4.6, fase 3 de docs/PLAN-SIN-POLESTAR.md). Los arma
+`python -I tools/datos.py` desde dos bases libres de servidores; no se editan a mano.
+
+- VMaNGOS (https://github.com/vmangos/core), GPL-2.0 o posterior: LICENSE-VMaNGOS.txt
+- CMaNGOS Classic-DB (https://github.com/cmangos/classic-db), GPL-3.0: LICENSE-CMaNGOS.md y COPYRIGHT-CMaNGOS.md
+
+Solo números, lugares y relaciones (ids, coordenadas del mundo, quién da y recibe
+cada misión, qué suelta qué, qué suelta cada jefe y qué encuentro cierra). Ningún
+texto de Blizzard: los nombres los da el juego.
+World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
+afiliadas a Blizzard.
+"""
+
+
+def lugares(puntos):
+    """Grupos en coordenadas del mundo: «mapa,x,y,radio|...» (el juego los pasa a cada mapa)."""
+    return "|".join(f"{m},{round(x)},{round(y)},{r}" for m, x, y, r, n in grupos(puntos))
+
+
+def escribir(ruta: pathlib.Path, texto: str) -> None:
+    ruta.write_bytes(texto.encode("utf-8"))  # siempre LF, como el resto de src/
+
+
+def escribir_paquete(d, fr=None):
+    dest = PAQUETE
+    dest.mkdir(parents=True, exist_ok=True)
+    cab = ("-- Alfa - Datos: armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS\n"
+           "-- Classic-DB (GPL-3.0); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el juego.\n"
+           "-- Una línea por registro: id<TAB>campos separados por «;», listas por «,».\n"
+           "local D = AlfaDatos if not (D and D.Agregar) then return end\n")
+    # misiones: nivel;min;razas;clases;inicio;fin;con_objeto;antes;activa_antes;exclusiva;objetivos;area;oficio;limite;entrega_obj
+    # (inicio/fin: PNJ > 0, objeto del mundo < 0; objetivos de 3 en 3: tipo (1 matar, 2 juntar, 3 usar), id, cuántos)
+    m = []
+    for q in sorted(d["misiones"]):
+        r = d["misiones"][q]
+        m.append(f"{q}\t" + ";".join(str(x) for x in (
+            r["nivel"], r["min"], r["razas"] or "", r["clases"] or "", lista(r["inicio"]), lista(r["fin"]),
+            lista(r["con_objeto"]), lista(r["antes"]), lista(r["activa_antes"]), r["exclusiva"] or "",
+            lista(r["objetivos"]), r["area"] or "", lista(r["oficio"]), r["limite"] or "", lista(r["entrega_obj"]))))
+    escribir(dest / "Misiones.lua", cab + 'D.Agregar("misiones", [[\n' + "\n".join(m) + "\n]])\n")
+    # pnj / objetos del mundo: «mapa,x,y,radio|...» en yardas del mundo
+    for clave, archivo in (("pnj", "Pnj.lua"), ("objetos_mundo", "ObjetosMundo.lua")):
+        out = [f"{i}\t" + lugares(d[clave][i]) for i in sorted(d[clave])]
+        escribir(dest / archivo, cab + f'D.Agregar("{clave}", [[\n' + "\n".join(out) + "\n]])\n")
+    # objetos: pnj (id,%,...);obj (id,%,...);vende (id,...) — solo los que piden o entregan las misiones
+    de_mision = set()
+    for r in d["misiones"].values():
+        ob = r["objetivos"]
+        de_mision |= {ob[k + 1] for k in range(0, len(ob), 3) if ob[k] == OBJETO}
+        de_mision |= set(r["con_objeto"]) | set(r["entrega_obj"])
+    o = []
+    for i in sorted(i for i in d["objetos"] if i in de_mision):
+        r = d["objetos"][i]
+        o.append(f"{i}\t" + ";".join((lista(x for p in r["pnj"] for x in p), lista(x for p in r["obj"] for x in p), lista(r["vende"]))))
+    escribir(dest / "Objetos.lua", cab + 'D.Agregar("objetos", [[\n' + "\n".join(o) + "\n]])\n")
+    # botín de los jefes: objeto,%,objeto,%... (el % negativo = objeto de misión);
+    # encuentros: el número del encuentro (ENCOUNTER_START) -> el PNJ que lo cierra.
+    b = [f"{e}\t" + lista(f"{x:g}" if isinstance(x, float) else x for par in d["botin"][e] for x in par) for e in sorted(d.get("botin", {}))]
+    en = [f"{k}\t{v}" for k, v in sorted(d.get("encuentros", {}).items())]
+    escribir(dest / "Botin.lua", cab + 'D.Agregar("botin", [[\n' + "\n".join(b) + "\n]])\n"
+             + 'D.Agregar("encuentros", [[\n' + "\n".join(en) + "\n]])\n")
+    escribir(dest / "Alfa_Datos.toc", TOC)
+    escribir(dest / "LEEME.md", LEEME)
+    for base, archivo, nombre in (("vmangos", "LICENSE", "LICENSE-VMaNGOS.txt"), ("cmangos", "LICENSE.md", "LICENSE-CMaNGOS.md"),
+                                  ("cmangos", "COPYRIGHT.md", "COPYRIGHT-CMaNGOS.md")):
+        origen = FUENTES / base / archivo
+        if origen.exists():
+            (dest / nombre).write_bytes(origen.read_bytes())
+    return {p.name: p.stat().st_size for p in dest.glob("*.lua")}
+
+
+# ---------------------------------------------------------------------------
+# Comparar con Polestar
+# ---------------------------------------------------------------------------
+
+def leer_polestar(tipo):
+    out = {}
+    p = POLESTAR / "Polestar_QuestDB" / f"{tipo}.lua"
+    for linea in p.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^(\d+)\t(.*)$", linea)
+        if not m:
+            continue
+        campos = []
+        for f in m.group(2).split(";"):
+            if f.startswith("'"):
+                campos.append(re.sub(r"%([0-9A-F]{2})", lambda x: chr(int(x.group(1), 16)), f[1:]))
+            elif f.startswith("{"):
+                campos.append([float(x) if "." in x else int(x) for x in f[1:].split(",") if x])
+            elif f == "":
+                campos.append(None)
+            else:
+                campos.append(float(f) if "." in f else int(f))
+        out[int(m.group(1))] = campos + [None] * max(0, 24 - len(campos))
+    return out
+
+
+def como_lista(v):
+    if v is None:
+        return []
+    return v if isinstance(v, list) else [v]
+
+
+def objetivos_polestar(v):
+    """(tipo, id) de matar y juntar; Polestar va de 3 en 3 y deja fuera el último número si es 1."""
+    v = como_lista(v)
+    return sorted({(v[i], v[i + 1]) for i in range(0, len(v) - 1, 3) if v[i] in (MATAR, OBJETO)})
+
+
+def objetivos_nuestros(n):
+    """Lo mismo de los nuestros, sin el objeto que da la misión y se entrega (Polestar lo guarda aparte)."""
+    ob, aparte = n["objetivos"], set(n["con_objeto"]) | set(n["entrega_obj"])
+    return sorted({(ob[i], ob[i + 1]) for i in range(0, len(ob), 3)
+                   if ob[i] in (MATAR, OBJETO) and not (ob[i] == OBJETO and ob[i + 1] in aparte)})
+
+
+def comparar(d, fr):
+    pq, pn, po, pi = (leer_polestar(t) for t in ("Quests", "Npcs", "Objects", "Items"))
+    L = []
+    def pct(a, b):
+        return f"{100 * a / b:.1f} %" if b else "—"
+
+    # Misiones
+    nuestras = d["misiones"]
+    ambas = [q for q in pq if q in nuestras]
+    solo_p = [q for q in pq if q not in nuestras]
+    campos = {"nivel": 0, "nivel mínimo": 0, "razas": 0, "quién la da": 0, "quién la recibe": 0, "objetivos": 0, "antes": 0}
+    dif = defaultdict(list)
+    for q in ambas:
+        p, n = pq[q], nuestras[q]
+        pares = {
+            "nivel": (p[1] or 0, n["nivel"]),
+            "nivel mínimo": (p[2] or 0, n["min"]),
+            "razas": (p[3] or 0, n["razas"] if n["razas"] not in (0, 255) else (p[3] or 0)),
+            "quién la da": (sorted(como_lista(p[6])), n["inicio"]),
+            "quién la recibe": (sorted(como_lista(p[7])), n["fin"]),
+            "objetivos": (objetivos_polestar(p[11]), objetivos_nuestros(n)),
+            "antes": (sorted(set(como_lista(p[9])) | set(como_lista(p[16] if len(p) > 16 else None))), n["antes"]),
+        }
+        for k, (a, b) in pares.items():
+            if a == b:
+                campos[k] += 1
+            else:
+                dif[k].append((q, p[0], a, b))
+    L.append("## Misiones\n")
+    L.append(f"- Polestar: {len(pq)} · nuestras: {len(nuestras)} · en las dos: {len(ambas)} · solo en Polestar: {len(solo_p)} · solo nuestras: {len(set(nuestras) - set(pq))}\n")
+    L.append("| Dato | Igual | Distinto |\n|---|---|---|")
+    for k, v in campos.items():
+        L.append(f"| {k} | {v} ({pct(v, len(ambas))}) | {len(dif[k])} |")
+    L.append("")
+    L.append("Razas: donde el servidor dice «cualquiera» (0) y Polestar pone la facción del que la da, cuenta como igual; la facción se sacará del PNJ en la fase 3.\n")
+    altos = [q for q in solo_p if q >= 30000]
+    L.append(f"Solo en Polestar: {len(altos)} con id ≥ 30000 (contenido propio de WoW Forever) y {len(solo_p) - len(altos)} de antes.\n")
+    for k in ("quién la da", "objetivos", "antes"):
+        if dif[k]:
+            L.append(f"Ejemplos de «{k}» distinto (id, misión, Polestar → nuestra):")
+            for q, t, a, b in dif[k][:8]:
+                L.append(f"- {q} {t}: {a} → {b}")
+            L.append("")
+
+    # PNJ y objetos del mundo
+    for nombre, pdat, clave in (("PNJ", pn, "pnj"), ("Objetos del mundo", po, "objetos_mundo")):
+        nuestros = d[clave]
+        ambas = [i for i in pdat if i in nuestros]
+        mismos_mapas, distancias, sin_lugar = 0, [], 0
+        for i in ambas:
+            p = pdat[i]
+            pmapas = {}
+            k = 1
+            while k + 2 < len(p) and p[k] is not None:
+                ui, n = p[k], p[k + 2] or 0
+                pmapas[ui] = [(p[k + 3 + 3 * j], p[k + 4 + 3 * j]) for j in range(n) if k + 4 + 3 * j < len(p)]
+                k += 3 + 3 * n
+            if not pmapas:
+                sin_lugar += 1
+                continue
+            em = en_mapa(fr, nuestros[i])
+            if set(pmapas) <= set(em):
+                mismos_mapas += 1
+            for ui, pts in pmapas.items():
+                f = fr.get(ui)
+                if not f or ui not in em:
+                    continue
+                ancho, alto = f["left"] - f["right"], f["top"] - f["bottom"]
+                for x, y in pts:
+                    if x is None or y is None:
+                        continue
+                    dd = min(math.hypot((x - a) / 100 * ancho, (y - b) / 100 * alto) for a, b, _ in em[ui])
+                    distancias.append(dd)
+        distancias.sort()
+        con_lugar = len(ambas) - sin_lugar
+        L.append(f"## {nombre}\n")
+        L.append(f"- Polestar: {len(pdat)} · en las dos: {len(ambas)} · solo en Polestar: {len(pdat) - len(ambas)} (de ellos con id ≥ 200000: {sum(1 for i in pdat if i not in nuestros and i >= 200000)})")
+        L.append(f"- Con lugar en Polestar: {con_lugar}; los mismos mapas (o más): {mismos_mapas} ({pct(mismos_mapas, con_lugar)})")
+        if distancias:
+            med = distancias[len(distancias) // 2]
+            p90 = distancias[int(len(distancias) * 0.9)]
+            L.append(f"- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana {med:.0f} yd, 90 % por debajo de {p90:.0f} yd ({len(distancias)} puntos)\n")
+
+    # Objetos (de dónde salen)
+    nuestros = d["objetos"]
+    ambas = [i for i in pi if i in nuestros]
+    igual_pnj = 0
+    cubre = 0
+    for i in ambas:
+        p = pi[i]
+        n = p[1] or 0
+        ppnj = {p[2 + 2 * j] for j in range(n) if 2 + 2 * j < len(p)}
+        npnj = {e for e, _ in nuestros[i]["pnj"]}
+        if ppnj == npnj:
+            igual_pnj += 1
+        if ppnj <= npnj:
+            cubre += 1
+    L.append("## Objetos (botín y comerciantes)\n")
+    L.append(f"- Polestar: {len(pi)} · en las dos: {len(ambas)} · solo en Polestar: {len(pi) - len(ambas)}")
+    L.append(f"- Los mismos PNJ que lo sueltan: {igual_pnj} ({pct(igual_pnj, len(ambas))}); los nuestros incluyen todos los de Polestar: {cubre} ({pct(cubre, len(ambas))})\n")
+    return "\n".join(L)
+
+
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    v, cm = abrir("vmangos"), abrir("cmangos")
+    if not v and not cm:
+        print("Faltan las bases: corre antes  python -I tools/fuentes.py")
+        return 1
+    # Los jefes de encuentro (de CMaNGOS) sirven para las dos bases.
+    jefes = set()
+    if cm and "instance_encounters" in {x[0] for x in cm.execute("select name from sqlite_master")}:
+        jefes = {r["creditEntry"] for r in cm.execute("select creditEntry from instance_encounters where creditType = 0 and creditEntry > 0")}
+    print("Armando desde VMaNGOS...")
+    d = armar(v, jefes) if v else None
+    if cm:
+        print("Armando desde CMaNGOS...")
+        dc = armar(cm, jefes)
+        d, cuenta = juntar(d, dc) if d else (dc, {k: (0, len(dc[k])) for k in dc})
+    else:
+        cuenta = {k: (len(d[k]), 0) for k in d}
+    fr = marcos()
+    SALIDA.mkdir(parents=True, exist_ok=True)
+    (SALIDA / "alfa_datos.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=list), encoding="utf-8")
+    tam = escribir_paquete(d, fr)
+    resumen = ["| Datos | De VMaNGOS | Añadidos de CMaNGOS |", "|---|---|---|"]
+    for k, (a, b) in cuenta.items():
+        resumen.append(f"| {k} | {a} | {b} |")
+    print("\n".join(resumen))
+    print("Paquete:", ", ".join(f"{k} {v // 1024} KB" for k, v in sorted(tam.items())))
+    if "--sin-comparar" in sys.argv:
+        return 0
+    if not POLESTAR.exists():
+        print("Sin upstream/ de Polestar: no hay con qué comparar.")
+        return 0
+    print("Comparando con Polestar...")
+    texto = comparar(d, fr)
+    NOTAS.parent.mkdir(parents=True, exist_ok=True)
+    origen = ("tools/mapas.json (medidos por Alfa en el juego" + (", con la zona de cada punto)" if REJILLA else ")")) if (RAIZ / "tools" / "mapas.json").exists() else "el archivo de mapas de Polestar (provisional, hasta medirlos con /alfa mapas)"
+    cuerpo = ("# Datos propios contra Polestar (1.4.6)\n\n"
+              "Lo escribe `python -I tools/datos.py`; no se edita a mano.\n\n"
+              "## De dónde salió cada cosa\n\n" + "\n".join(resumen) + "\n\n"
+              "Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): "
+              + ", ".join(f"{k} {v // 1024} KB" for k, v in sorted(tam.items())) + ".\n\n"
+              f"Del mundo al mapa con {origen}.\n\n" + texto + "\n")
+    NOTAS.write_bytes(cuerpo.encode("utf-8"))
+    print(texto)
+    print(f"Escrito {NOTAS.relative_to(RAIZ)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

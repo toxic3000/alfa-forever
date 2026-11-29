@@ -2220,4 +2220,8 @@ M.EN["Los menús de Alfa se manejan con las flechas y Enter (fuera de combate; t
 M.EN["Mayús+clic en un objeto lo pega en «Encargos de oficio» de La Jauría, como en el chat."] = "Shift+click an item to paste it into La Jauría's \"Crafting requests\", just like in chat."
 M.EN["Al pasar el ratón por una misión gris de tu registro, Alfa te dice que puedes soltarla."] = "When you hover a grey quest in your log, Alfa tells you that you can drop it."
 
+-- 1.4.6: datos propios
+M.EN["Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon."] = "Alfa started building its own quest, NPC and item data, without depending on another addon."
+M.EN["Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar."] = "Type /alfa mapas and Alfa measures the game's maps to put each thing in its place."
+
 M.L = AlfaNucleo.Textos(M.EN)

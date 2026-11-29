@@ -203,6 +203,7 @@ function Md.InfoPin(plano, pin)
 	elseif pin.jefe then
 		partes[#partes + 1] = L["Alfa aún no tiene consejos para este jefe."]
 	end
+	if pin.jefe or pin.dungeon then partes[#partes + 1] = K.Tenir("textoTenue", L["Clic: lo que suelta y el jefe en 3D."]) end
 	return titulo, table.concat(partes, "\n")
 end
 
@@ -329,6 +330,21 @@ local function crearPlano(padre)
 				m:SetScript("OnHide", function(me) me.Nombre:Hide() me.Numero:Hide() end)
 				-- 1.4.5 (6): al pasar el ratón, su consejo para tu papel.
 				if K.ConInfo then K.ConInfo(m, function(me) return Md.InfoPin(me.plano, me.pin) end) end
+				-- 1.4.6 (mapa): un clic (no un arrastre del plano) abre lo que suelta y
+				-- el jefe en 3D (PinJefe.lua). Los scripts antes de EnableMouse (1.4.1).
+				m:SetScript("OnMouseDown", function(me, boton)
+					local pl = me.plano
+					me.alfaClic = (boton == "LeftButton" and pl) and { ox = pl.ox or 0, oy = pl.oy or 0 } or nil
+				end)
+				m:SetScript("OnMouseUp", function(me, boton)
+					local c = me.alfaClic
+					me.alfaClic = nil
+					if not c or boton ~= "LeftButton" or enCombate() then return end
+					local pl = me.plano
+					if pl and (math.abs((pl.ox or 0) - c.ox) > 4 or math.abs((pl.oy or 0) - c.oy) > 4) then return end
+					local Pj = M.PinJefe
+					if Pj and Pj.Alternar then Pj.Alternar(pl, me.pin) end
+				end)
 				if m.SetPropagateMouseClicks then pcall(m.SetPropagateMouseClicks, m, true) end
 				m:EnableMouse(not enCombate())
 				m.plano = self
@@ -548,6 +564,7 @@ local function pintar()
 	local p = ui.plano
 	p.key, p.mapaJugador = s.key, s.mapa
 	if p.mapaArte ~= s.ver then
+		if p.mapaArte and M.PinJefe and M.PinJefe.Cerrar then M.PinJefe.Cerrar() end
 		p.mapaArte = s.ver
 		p.zoom, p.ox, p.oy = 1, 0, 0
 		p:SetArte(s.arte)
