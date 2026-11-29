@@ -208,7 +208,13 @@ step("Combate: «Mover marcos» / «Fijar marcos», con la ventana cerrada para 
   combate = true
   clic(boton("Mover marcos"))
   check(not Co.Desbloqueado() and abierta(), "en combate se movieron o se cerró la ventana")
-  combate = false
+  -- puente 1.4.9 (U26): el pedido queda en espera y se cumple al terminar la
+  -- pelea (antes solo decía «fuera de combate»). Antes el banco volvía a
+  -- combate = false sin PLAYER_REGEN_ENABLED y el pedido seguía en espera
+  -- hasta la pelea del paso del resumen (los marcos salían para moverse).
+  salir()
+  check(Co.Desbloqueado(), "al terminar la pelea no se cumplió el «Mover marcos» pedido en combate")
+  Co.Desbloquear(false)
   local v = ventana() if v then v:Hide() end
 end)
 

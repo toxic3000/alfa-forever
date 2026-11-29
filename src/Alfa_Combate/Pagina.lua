@@ -647,8 +647,7 @@ local function grupos(padre)
 		texto = L["Sugiere con la prioridad de Alfa para tu clase. Apagado, usa la ayuda de Blizzard cuando el juego da una sugerencia que Alfa puede leer; en combate Forever la oculta, así que ahí sigue la de Alfa."] })
 	g1:Fila({ titulo = L["Volver a su lugar"], texto = L["Tus marcos de combate vuelven a su lugar de siempre."],
 		control = function(fila) return K.Boton(fila, L["Restablecer"], function()
-			M.ReiniciarPosiciones()
-			N.Imprimir(L["Tus marcos de combate volvieron a su lugar de siempre."])
+			M.ReiniciarPosiciones() -- (dice qué pasó, con «Deshacer»)
 		end, { tipo = "secundario", tam = "chico" }) end })
 
 	local g2 = K.GrupoAjustes(padre, { titulo = L["Avisos, golpe y estadísticas"] })

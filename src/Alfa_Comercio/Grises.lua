@@ -153,7 +153,96 @@ local function motorRepara() return hazSolo("autoRepair") end
 ---------------------------------------------------------------------------
 -- El clic: vender (unas ranuras cada tanto) y luego reparar
 ---------------------------------------------------------------------------
-local enCurso -- { cola, i, vendidos, ganado, reparar }
+local enCurso -- { cola, i, vendidos, ganado, reparar, lista }
+
+---------------------------------------------------------------------------
+-- 1.4.9 (U65): después de vender, «Ver lo que vendí» (cada cosa con su precio)
+-- y «Recomprar» (lo de esta tanda, de la pestaña «Recompra» del comerciante,
+-- mientras sigues con él; te cuesta lo mismo que te pagó). Nunca solo.
+--   Gr.Vendido(e) -> texto    Gr.Recomprar(e) -> cuántas    Gr.VerVendido(e)
+---------------------------------------------------------------------------
+local VER_MAX = 15
+local function nombreDe(id)
+	local n = N.Cliente and N.Cliente.NombreObjeto and N.Cliente.NombreObjeto(id)
+	return type(n) == "string" and n ~= "" and n or ("#" .. tostring(id))
+end
+
+function Gr.Vendido(e)
+	if type(e) ~= "table" or type(e.lista) ~= "table" then return "" end
+	-- Juntas las ranuras del mismo objeto.
+	local porId, orden = {}, {}
+	for _, x in ipairs(e.lista) do
+		local s = porId[x.id]
+		if not s then s = { id = x.id, cantidad = 0, ganado = 0 } porId[x.id] = s orden[#orden + 1] = s end
+		s.cantidad, s.ganado = s.cantidad + (x.cantidad or 1), s.ganado + (x.cantidad or 1) * (x.precio or 0)
+	end
+	table.sort(orden, function(a, b) return a.ganado > b.ganado end)
+	local lineas = {}
+	for i, s in ipairs(orden) do
+		if i > VER_MAX then
+			lineas[#lineas + 1] = format(L["y %d más"], #orden - VER_MAX)
+			break
+		end
+		lineas[#lineas + 1] = format("%s ×%d  ·  %s", nombreDe(s.id), s.cantidad, N.Dinero(s.ganado))
+	end
+	return table.concat(lineas, "\n")
+end
+
+local function idDe(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
+
+function Gr.Recomprar(e)
+	if type(e) ~= "table" or type(e.lista) ~= "table" then return 0 end
+	if enCombate() then
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("comercio.recomprarGrises", function() Gr.Recomprar(e) end)
+		return 0
+	end
+	if not abierto() then
+		N.Imprimir(L["El comerciante solo lo guarda mientras sigues con él."])
+		return 0
+	end
+	local n = function() return num(rawget(_G, "GetNumBuybackItems") and GetNumBuybackItems()) or 0 end
+	local enlace, info, comprar = rawget(_G, "GetBuybackItemLink"), rawget(_G, "GetBuybackItemInfo"), rawget(_G, "BuybackItem")
+	if type(enlace) ~= "function" or type(comprar) ~= "function" then return 0 end
+	-- Cuántas de cada objeto vendiste en esta tanda (no más que eso).
+	local quedan = {}
+	for _, x in ipairs(e.lista) do quedan[x.id] = (quedan[x.id] or 0) + 1 end
+	local hechas, pagado = 0, 0
+	local i = n()
+	while i >= 1 do
+		local ok, link = pcall(enlace, i)
+		local id = ok and idDe(N.Leer(link)) or nil
+		if id and (quedan[id] or 0) > 0 then
+			local precio = 0
+			if type(info) == "function" then
+				local ok2, _, _, p = pcall(info, i)
+				precio = ok2 and num(p) or 0
+			end
+			if (num(GetMoney and GetMoney()) or 0) < precio then break end
+			if pcall(comprar, i) then
+				quedan[id] = quedan[id] - 1
+				hechas, pagado = hechas + 1, pagado + precio
+			end
+		end
+		i = i - 1
+	end
+	if hechas > 0 then
+		e.recomprado = true
+		N.Imprimir(format(L["Recompré %s por %s."], N.Plural(hechas, L["%d cosa"], L["%d cosas"]), N.Dinero(pagado)))
+	else
+		N.Imprimir(L["Ya no está en «Recompra»: el comerciante solo lo guarda mientras sigues con él."])
+	end
+	M.Cambio()
+	return hechas
+end
+
+function Gr.VerVendido(e)
+	if not (K and K.Dialogo) or type(e) ~= "table" then return false end
+	K.Dialogo({ titulo = L["Lo que vendí"], icono = "ic-oro", pedido = true, texto = Gr.Vendido(e),
+		aceptar = abierto() and L["Recomprar"] or L["Listo"], cancelar = abierto() and L["Cerrar"] or false,
+		alAceptar = function() if abierto() then Gr.Recomprar(e) end end })
+	return true
+end
 
 local function resumen(e)
 	local partes = {}
@@ -186,8 +275,14 @@ local function terminar()
 	Gr.ultimo = e
 	local titulo, texto = resumen(e)
 	if titulo and K and K.Aviso then
-		K.Aviso({ id = "comercio.grisesHecho", icono = "ic-oro", tono = "exito", duracion = 8, prioridad = "util",
-			titulo = titulo, texto = texto })
+		-- 1.4.9 (U65): con lo vendido a la mano.
+		local acciones
+		if e.vendidos > 0 and #e.lista > 0 then
+			acciones = { { texto = L["Ver lo que vendí"], alClic = function() Gr.VerVendido(e) end },
+				{ texto = L["Recomprar"], alClic = function() Gr.Recomprar(e) end } }
+		end
+		K.Aviso({ id = "comercio.grisesHecho", icono = "ic-oro", tono = "exito", duracion = acciones and 12 or 8, prioridad = "util",
+			titulo = titulo, texto = texto, acciones = acciones })
 	end
 	M.Cambio()
 end
@@ -205,6 +300,7 @@ local function paso()
 		if id and id == g.id and C and C.UseContainerItem and pcall(C.UseContainerItem, g.bolsa, g.ranura) then
 			e.vendidos = e.vendidos + cant
 			e.ganado = e.ganado + cant * (p or 0)
+			e.lista[#e.lista + 1] = { id = id, cantidad = cant, precio = p or 0 } -- 1.4.9 (U65)
 			hechos = hechos + 1
 		end
 	end
@@ -216,7 +312,9 @@ Gr.Paso = paso
 function Gr.Hacer(reparar)
 	if enCurso then return false end
 	if enCombate() then
-		N.Imprimir(L["En combate no se puede: espera a que termine."])
+		-- 1.4.8 (U26): queda en espera y se hace al terminar la pelea (si sigues con el comerciante).
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("comercio.grises", function() if abierto() then Gr.Hacer(reparar) end end)
 		return false
 	end
 	if not abierto() then
@@ -225,7 +323,7 @@ function Gr.Hacer(reparar)
 	end
 	local cola = Gr.Grises()
 	if reparar == nil then reparar = Gr.Reparacion() > 0 end
-	enCurso = { cola = cola, i = 1, vendidos = 0, ganado = 0, pagado = 0, reparar = reparar }
+	enCurso = { cola = cola, i = 1, vendidos = 0, ganado = 0, pagado = 0, reparar = reparar, lista = {} }
 	paso()
 	if enCurso then N.Cada("comercio.grises", CADA, paso) end
 	return true

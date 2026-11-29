@@ -101,14 +101,11 @@ local function tonoNivel(nivelMision, nivel)
 	return "neutro"
 end
 
-local function enemiga(key)
-	local x = Dg()
-	return x and x.EnemyEntrance and llamar(x.EnemyEntrance, key) or nil
-end
+-- 1.4.9: propias (D.EntradaEnemiga / D.CapitalEnemiga), sin el motor.
+local function enemiga(key) return D.EntradaEnemiga(key) end
 
 local function capitalEnemiga(key, lado)
-	local x = Dg()
-	return lado and x and x.EnemyCapital and llamar(x.EnemyCapital, key, lado) and true or false
+	return lado and D.CapitalEnemiga(key, lado) and true or false
 end
 
 local function mejorNivel(key)
@@ -137,15 +134,14 @@ local function abrirAjustes() if M.Ajustes then M.Ajustes.Abrir() end end
 ---------------------------------------------------------------------------
 
 -- 1.3.7: qué tan lejos queda su entrada de donde estás, en segundos de
--- camino (la medida directa del motor, sin armar rutas). Otro continente:
--- una hora. nil: no se puede medir (dentro de una instancia, sin entrada).
-local OTRO_CONTINENTE = 3600
+-- camino (la medida directa, sin armar rutas). Otro continente: una hora.
+-- nil: no se puede medir (dentro de una instancia, sin entrada).
+-- 1.4.9: la medida es propia (D.Lejania), ya no la del motor.
+local OTRO_CONTINENTE = D.OTRO_CONTINENTE or 3600
 local function lejania(d, aqui)
 	local en = d.entrance
 	if not (aqui and type(en) == "table" and en.map and en.x and en.y) then return nil end
-	local fn = A.DirectTravelCost
-	if type(fn) ~= "function" then return nil end
-	local s = llamar(fn, aqui, en)
+	local s = D.Lejania(aqui, en)
 	return type(s) == "number" and s or nil
 end
 V.Lejania = lejania
@@ -159,11 +155,7 @@ local function castigoLejos(d, aqui)
 	return min(15, s / 60)
 end
 
-local function aquiEstas()
-	local fn = A.PlayerPoint
-	local p = type(fn) == "function" and llamar(fn) or nil
-	return type(p) == "table" and p or nil
-end
+local function aquiEstas() return D.Aqui() end
 
 local function puntaje(d, nivel, aqui)
 	local lo, hi = d.minLevel or 1, d.maxLevel or d.minLevel or 60
@@ -539,7 +531,16 @@ local function construirResumen(padre)
 	local B = r.Botones
 	-- 1.3.9: el botón tenía el mismo nombre que el mapa de los jefes (r.Mapa) y lo
 	-- tapaba: el camino de los jefes nunca salía en el resumen.
-	r.VerMapa = K.Boton(B, L["Ver en el mapa"], function() local x = Dg() if x and x.ShowOnMap then llamar(x.ShowOnMap, estado.clave) end end,
+	r.VerMapa = K.Boton(B, L["Ver en el mapa"], function()
+		local k = estado.clave
+		-- (U26) el mapa del juego no se abre en combate: al terminar la pelea.
+		if InCombatLockdown and InCombatLockdown() and N.FueraDeCombate then
+			N.FueraDeCombate("mazmorras.verMapa", function() D.VerEntradaEnMapa(k) end)
+			if K.Aviso then K.Aviso({ titulo = L["Lo abro en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 }) end
+			return
+		end
+		D.VerEntradaEnMapa(k)
+	end,
 		{ tipo = "fantasma", tam = "chico", icono = "ic-mapa" })
 	r.Antes = K.Boton(B, L["Ya la hice antes"], function()
 		local k = estado.clave
@@ -1359,7 +1360,9 @@ N.Modulo({
 		-- 1.4.3: Lya dice lo de tu papel ante un jefe (42) y la calavera y la cruz (48) (AntesDelJefe.lua)
 		lyaJefes = true, marcasJefe = true,
 		-- 1.4.3: la brújula de la mazmorra y la tecla del mapa (Brujula.lua)
-		brujula = true, mapaConM = true },
+		brujula = true, mapaConM = true,
+		-- 1.4.9 (R40): la revisión al llegar a la entrada (Cotejo.lua)
+		revisarEntrada = true },
 	construir = function(view) V.Construir(view) end,
 })
 

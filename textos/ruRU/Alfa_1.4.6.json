@@ -17,5 +17,5 @@
  " (pero no en tu mapa)": " (но не на твоей карте)",
  "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "собственные данные Alfa: сколько их и где они ставят твою цель",
  "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 или новее) и CMaNGOS Classic-DB (GPL-3.0): собственные данные Alfa (задания, НИП и предметы), только числа и места.",
- "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "Карты измерены: карт — %d, континентов — %d. Они сохранятся, когда ты выйдешь из игры или после /reload."
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "Карты измерены: карт — %d, континентов — %d. Они сохранятся, когда ты выйдешь из игры или перезагрузишь интерфейс."
 }

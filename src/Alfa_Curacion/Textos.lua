@@ -404,3 +404,9 @@ M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight
 M.EN["Tu %s ya no tiene hechizo: «%s» ya no está en tu libro."] = "Your %s has no spell anymore: «%s» is no longer in your spellbook."
 M.EN["Un clic de Curación se quedó sin hechizo"] = "A Healing click lost its spell"
 M.EN["Elegir otro"] = "Choose another"
+
+-- 1.4.9 (paquete F)
+M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
+M.EN["Deshacer"] = "Undo"
+M.EN["Tus marcos de Curación volvieron a donde los tenías."] = "Your Healing frames went back to where you had them."
+M.EN["Tus marcos de Curación vuelven a donde los tenías al salir de combate."] = "Your Healing frames go back to where you had them when combat ends."

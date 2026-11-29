@@ -15,6 +15,15 @@
 --   comerciante, instructor, banco, maestro de vuelo: su papel
 -- Cadenas: si entregas A y el mismo PNJ te ofrece B enseguida, B va después de A.
 --
+-- 1.4.9:
+--   C6  las misiones que las bases traen sin «quién la da» (unas 100): lo que
+--       aprendes (quién te la dio, el objeto que la empieza o, si la tomaste
+--       sin hablar con nadie, dónde estabas: m.l) llena AD.Mision.
+--   C7  al hablar con un PNJ (GOSSIP_SHOW, QUEST_GREETING, comerciante,
+--       instructor...) que las bases ponen en otro lado (más allá de su radio
+--       + Ap.LEJOS yardas), su lugar de verdad se aprende y AD.Mundo lo suma a
+--       los de las bases. Si las bases aciertan, no se guarda nada.
+--
 -- Reglas: todo valor del juego se pregunta antes con N.Secreto; nada en
 -- combate ni dentro de instancias; topes (MAX); lo guardado es compacto
 -- (AlfaNucleoDB.aprende) y sin nombres de jugadores.
@@ -41,6 +50,7 @@
 --
 -- Formato guardado (v = 1):
 --   m[qid] = { d = ref que la da, r = ref que la recibe, n = nivel, x = xp,
+--              l = { c, wx, wy } dónde la tomaste sin hablar con nadie (1.4.9, C6),
 --              o = dinero (cobre), a = la anterior (cadena), i = objeto que la empieza,
 --              ob = { tipo, id, cuantos, ... } (1 matar, 2 juntar, 3 usar; id 0 = no se sabe),
 --              f = 1 (lo viste tú) | 2 (lo dijeron dos lobos), t = time() }
@@ -62,6 +72,7 @@ Ap.JUNTOS = 30       -- yardas: dos puntos más cerca son el mismo lugar
 Ap.CADENA = 90       -- segundos entre entregar A y que el mismo PNJ ofrezca B
 Ap.ESPERA_DIAS = 14  -- lo que dijo un solo lobo se olvida a los 14 días
 Ap.PNJ_FOREVER = 200000
+Ap.LEJOS = 40        -- 1.4.9 (C7): yardas más allá del radio de las bases para corregir un lugar
 
 local function secreto(v) return N.Secreto(v) end
 local function leer(v) if secreto(v) then return nil end return v end
@@ -246,6 +257,8 @@ local function anotarPunto(r, c, wx, wy)
 	return true
 end
 
+local lugarDeTabla
+
 local function lugarDe(tipo, id, c, wx, wy, nombre, f)
 	local d = Ap.Datos()
 	local k, que = (tipo == "pnj") and "p" or "o", (tipo == "pnj") and "pnj" or "objetos"
@@ -256,6 +269,12 @@ local function lugarDe(tipo, id, c, wx, wy, nombre, f)
 	if nombre and tipo == "pnj" then r.n = nombre end
 	if nuevoLugar then r.t = ahora() end
 	return nuevoLugar or esNuevo, r
+end
+
+-- 1.4.9 (C6): { c, wx, wy } guardado -> { c, wx, wy, r, fuente } | nil
+lugarDeTabla = function(l)
+	if type(l) ~= "table" or not (tonumber(l[1]) and tonumber(l[2]) and tonumber(l[3])) then return nil end
+	return { c = l[1], wx = l[2], wy = l[3], r = Ap.JUNTOS, fuente = "aprendido" }
 end
 
 function Ap.Mision(qid)
@@ -272,6 +291,7 @@ function Ap.Mision(qid)
 		conObjeto = m.i and { m.i } or {}, antes = m.a and { m.a } or {}, activaAntes = {},
 		exclusiva = nil, objetivos = objetivos, area = nil, oficio = {}, limite = nil, entregaObj = {},
 		xp = m.x, dinero = m.o, visto = (m.f or 1) == 1,
+		lugarInicio = lugarDeTabla(m.l),
 	}
 end
 
@@ -395,7 +415,25 @@ function Ap.AlAceptar(_, a, b)
 	if n and m.n ~= n then m.n, cambio = n, true end
 	local ob = objetivos(qid)
 	if ob and not m.ob then m.ob, cambio = ob, true end
+	-- 1.4.9 (C6): tomada sin hablar con nadie (la diste por compartida, por
+	-- entrar a un lugar o por un objeto) y sin «quién la da» en las bases ni en
+	-- lo aprendido: se guarda dónde estabas.
+	if not m.d and not m.i and not m.l and not Ap.ConQuienDa(qid) then
+		local c, wx, wy = Ap.MiLugar()
+		if c then m.l, cambio = { c, wx, wy }, true end
+	end
 	if cambio then m.t = ahora() avisar("m", qid, m) end
+end
+
+-- 1.4.9 (C6): ¿las bases ya dicen quién la da (o con qué objeto empieza)?
+-- Sin el paquete cargado no se sabe: se responde que sí (nada se guarda de más).
+function Ap.ConQuienDa(qid)
+	local AD_ = rawget(_G, "AlfaDatos")
+	if not (AD_ and AD_.Listo and AD_.Listo()) then return true end
+	local f = (Ap.Base and Ap.Base.Mision) or AD_.Mision
+	local ok, r = pcall(f, qid)
+	if not ok or type(r) ~= "table" then return false end
+	return (#(r.inicio or {}) > 0) or (#(r.conObjeto or {}) > 0)
 end
 
 -- QUEST_PROGRESS: los objetos que pide, con su id (van en los objetivos de juntar).
@@ -563,13 +601,51 @@ function Ap.AlVerUnidad(unidad)
 	if nuevo and c then avisar("p", id, { c = c, wx = wx, wy = wy }) end
 end
 
+-- 1.4.9 (C7): ¿las bases ya lo ponen aquí? (dentro de su radio + Ap.LEJOS).
+-- -> true (aciertan), false (lo ponen en otro lado), nil (no lo tienen / no se sabe)
+function Ap.BasesAciertan(ref, c, wx, wy)
+	local AD_ = rawget(_G, "AlfaDatos")
+	if not (c and wx and wy and AD_ and AD_.Listo and AD_.Listo()) then return nil end
+	local f = (Ap.Base and Ap.Base.Mundo) or AD_.Mundo
+	local ok, l = pcall(f, ref)
+	if not ok or type(l) ~= "table" or #l == 0 then return nil end
+	for _, p in ipairs(l) do
+		if p.c == c and sqrt((p.wx - wx) ^ 2 + (p.wy - wy) ^ 2) <= (tonumber(p.r) or 0) + Ap.LEJOS then return true end
+	end
+	return false
+end
+
+-- 1.4.9 (C7): hablas con un PNJ (charla, saludo de misiones, comerciante...):
+-- si las bases no lo tienen o lo ponen en otro lado, se aprende dónde está.
+-- -> true si se aprendió un lugar nuevo
+function Ap.AlHablar()
+	if not Ap.PuedeAprender() then return false end
+	local ref = npc()
+	if not ref then return false end
+	local c, wx, wy = Ap.MiLugar()
+	if not c then return false end
+	if Ap.BasesAciertan(ref, c, wx, wy) == true then return false end
+	local tipo, id = ref > 0 and "pnj" or "objeto", ref > 0 and ref or -ref
+	local nuevo, r = lugarDe(tipo, id, c, wx, wy, ref > 0 and nombreDe("npc") or nil)
+	if r and Ap.BasesAciertan(ref, c, wx, wy) == false then r.cor = 1 end -- (corrige a las bases)
+	if nuevo then
+		if Ap.OlvidarIndices then Ap.OlvidarIndices() end
+		avisar(ref > 0 and "p" or "o", id, { c = c, wx = wx, wy = wy })
+	end
+	return nuevo and true or false
+end
+
 -- Comerciante, instructor, banquero, maestro de vuelo, posadero.
 function Ap.AlPapel(letra)
 	if not Ap.PuedeAprender() or not ROLES[letra] then return end
 	local ref = npc()
 	if not ref or ref <= 0 then return end
 	local c, wx, wy = Ap.MiLugar()
+	-- 1.4.9 (C7): si las bases ya lo ponen aquí, solo se anota su papel (sin punto).
+	local acierta = Ap.BasesAciertan(ref, c, wx, wy)
+	if acierta == true then c, wx, wy = nil, nil, nil end
 	local nuevo, r = lugarDe("pnj", ref, c, wx, wy, nombreDe("npc"))
+	if r and acierta == false then r.cor = 1 end
 	if not r then return end
 	local ro = tostring(r.ro or "")
 	if not ro:find(letra, 1, true) then r.ro = ro .. letra nuevo = true end
@@ -747,7 +823,22 @@ local function envolver()
 			local r = base.Mision(qid)
 			if r then
 				local m = Ap.Datos().m[tonumber(qid) or 0]
-				if type(m) == "table" and m.x and not r.xp then r.xp = m.x end
+				if type(m) ~= "table" then return r end
+				if m.x and not r.xp then r.xp = m.x end
+				-- 1.4.9 (C6): lo que las bases no dicen de quién la da (o la recibe),
+				-- de lo aprendido; en una copia (el registro de las bases no cambia).
+				local sinDa = #(r.inicio or {}) == 0 and #(r.conObjeto or {}) == 0
+				local sinRecibe = #(r.fin or {}) == 0
+				if (sinDa and (m.d or m.i or m.l)) or (sinRecibe and m.r) then
+					local c = {}
+					for k, v in pairs(r) do c[k] = v end
+					c.aprendido = {}
+					if sinDa and m.d then c.inicio, c.aprendido.inicio = { m.d }, true end
+					if sinDa and not m.d and m.i then c.conObjeto, c.aprendido.conObjeto = { m.i }, true end
+					if sinDa and m.l then c.lugarInicio = lugarDeTabla(m.l) end
+					if sinRecibe and m.r then c.fin, c.aprendido.fin = { m.r }, true end
+					return c
+				end
 				return r
 			end
 			return Ap.Mision(qid)
@@ -756,7 +847,31 @@ local function envolver()
 	if base.Mundo then
 		AD.Mundo = function(ref)
 			local r = base.Mundo(ref)
-			if type(r) == "table" and #r > 0 then return r end
+			if type(r) == "table" and #r > 0 then
+				-- 1.4.9 (C7): más los lugares aprendidos que las bases no tienen
+				-- (lejos de todos los suyos): Forever lo movió o lo puso en otro lado.
+				ref = tonumber(ref)
+				local d = Ap.Datos()
+				local a = ref and (ref > 0 and d.p[ref] or d.o[-ref])
+				if type(a) ~= "table" or not a[1] then return r end
+				local extra
+				for i = 1, #a do
+					local p = a[i]
+					local cerca = false
+					for _, b in ipairs(r) do
+						if b.c == p[1] and sqrt((b.wx - p[2]) ^ 2 + (b.wy - p[3]) ^ 2) <= (tonumber(b.r) or 0) + Ap.LEJOS then cerca = true break end
+					end
+					if not cerca then
+						extra = extra or {}
+						extra[#extra + 1] = { c = p[1], wx = p[2], wy = p[3], r = Ap.JUNTOS, fuente = "aprendido" }
+					end
+				end
+				if not extra then return r end
+				local out = {}
+				for i, v in ipairs(r) do out[i] = v end
+				for _, v in ipairs(extra) do out[#out + 1] = v end
+				return out
+			end
 			local l = Ap.Lugares(ref)
 			if #l > 0 then return l end
 			return r or {}
@@ -896,4 +1011,6 @@ oir("TRAINER_SHOW", function() Ap.AlPapel("i") end)
 oir("BANKFRAME_OPENED", function() Ap.AlPapel("b") end)
 oir("TAXIMAP_OPENED", function() Ap.AlPapel("g") end)
 oir("CONFIRM_BINDER", function() Ap.AlPapel("p") end)
+oir("GOSSIP_SHOW", function() Ap.AlHablar() end)      -- 1.4.9 (C7)
+oir("QUEST_GREETING", function() Ap.AlHablar() end)   -- 1.4.9 (C7)
 if N.AlConectar then N.AlConectar(function() pcall(Ap.Podar) end) end

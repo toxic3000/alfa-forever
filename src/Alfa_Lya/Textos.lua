@@ -2279,4 +2279,13 @@ M.EN["Con las bolsas llenas, Alfa ya no toma sola una misión que te da un objet
 M.EN["Si un clic de Curación se queda sin hechizo, Alfa te avisa con «Elegir otro»."] = "If a Healing click is left without a spell, Alfa tells you with «Choose another»."
 M.EN["Pregúntale a Lya por lo nuevo: tu plan para conseguir oro, el mapa por dentro, el podio, las dos pantallas y más."] = "Ask Lya about what's new: your plan to get gold, the inside map, the podium, two screens and more."
 
+
+-- 1.4.9 (paquete C)
+M.EN["La flecha arma tu camino ella sola: vuelos, barcos, zepelines, portales y tu piedra de hogar, y elige el que llega antes."] = "The arrow plans your way all by itself: flights, boats, zeppelins, portals and your hearthstone, and it picks the one that gets there first."
+M.EN["Lo que tardan tus vuelos y la hora en que zarpan los barcos lo aprendo al viajar y se lo paso a tu hermandad: cuando dos lobos dicen lo mismo, toda la manada llega antes."] = "How long your flights take and when the boats set sail, I learn while you travel and pass it on to your guild: when two wolves say the same, the whole pack gets there sooner."
+M.EN["Después de recargar, la manada sigue en tu mapa (tenue hasta que cada lobo vuelve a dar su rastro), y La Jauría te enseña primero lo esencial."] = "After reloading, the pack stays on your map (faded until each wolf shares its trail again), and La Jauría shows you the essentials first."
+M.EN["¿Cuánto ruido quieres? Elige Tranquilo, Normal o Todo en Estilo y sonido, y deshazlo si no te gusta. Y la intro del lobo ahora te recibe una vez al día."] = "How much noise do you want? Pick Quiet, Normal or Everything in Style and sound, and undo it if you don't like it. And the wolf intro now greets you once a day."
+M.EN["«Siempre a la mano» te dice qué comerciante cercano vende lo que te falta, y después de vender los grises puedes ver lo que vendiste y recomprarlo."] = "«Always at hand» tells you which nearby vendor sells what you're missing, and after selling your grays you can see what you sold and buy it back."
+M.EN["Si subes dos niveles de golpe, te digo todo lo nuevo de tu instructor; y en Hoy, cuántas misiones te quedan aquí que todavía dan experiencia."] = "If you go up two levels at once, I tell you everything new at your trainer; and in Today, how many quests you have left here that still give experience."
+
 M.L = AlfaNucleo.Textos(M.EN)

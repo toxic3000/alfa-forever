@@ -1,0 +1,229 @@
+"""Pruebas de tools/datos.py con bases de juguete en memoria (1.4.9, mejora C69).
+
+Uso (desde la raíz):
+  python -I tools/prueba_datos.py      corre los casos; código 1 si alguno falla
+
+tools/datos.py arma los datos propios de Alfa desde VMaNGOS y CMaNGOS (SQLite de
+cientos de MB que no se suben). Estos casos arman, en memoria (sqlite3
+":memory:"), bases chiquitas con solo las tablas y columnas que lee datos.py, y
+revisan cada regla que ya nos mordió o que es fácil de romper sin darse cuenta:
+quién da y recibe (PNJ y objetos del mundo), los puntos de id 0 de CMaNGOS (R15),
+los grupos de botín y las referencias (C15, C16), «basta una de estas» y
+«mientras esté en tu diario» (C17), las fiestas (R19), los grupos de radio grande
+(C20), el resumen que se compara entre corridas (R73), juntar las dos bases y
+escribir el paquete (en una carpeta temporal: nunca toca src/Alfa_Datos).
+tools/prueba.py lo corre (línea DATOS.PY).
+"""
+from __future__ import annotations
+
+import math
+import pathlib
+import shutil
+import sqlite3
+import sys
+import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import datos  # noqa: E402
+
+TABLAS = {
+    "quest_template": "entry, QuestLevel, MinLevel, RequiredRaces, RequiredClasses, ReqCreatureOrGOId1, ReqCreatureOrGOCount1, "
+                      "ReqItemId1, ReqItemCount1, PrevQuestId, NextQuestId, ExclusiveGroup, ZoneOrSort, LimitTime, SrcItemId",
+    "creature_template": "entry, rank, npc_flags, level_min, level_max, loot_id",
+    "gameobject_template": "entry, type, data1",
+    "item_template": "entry, class, subclass, buy_price, sell_price, buy_count, stackable, start_quest",
+    "creature_questrelation": "id, quest", "creature_involvedrelation": "id, quest",
+    "gameobject_questrelation": "id, quest", "gameobject_involvedrelation": "id, quest",
+    "creature": "guid, id, map, position_x, position_y, spawntimesecsmin",
+    "gameobject": "guid, id, map, position_x, position_y",
+    "creature_spawn_entry": "guid, entry",
+    "reference_loot_template": "entry, item, ChanceOrQuestChance, groupid, mincountOrRef, maxcount",
+    "creature_loot_template": "entry, item, ChanceOrQuestChance, groupid, mincountOrRef, maxcount",
+    "gameobject_loot_template": "entry, item, ChanceOrQuestChance, groupid, mincountOrRef, maxcount",
+    "npc_vendor": "entry, item, maxcount",
+    "game_event": "entry, holiday",
+    "game_event_creature": "guid, event", "game_event_gameobject": "guid, event",
+}
+
+
+def base(filas: dict) -> sqlite3.Connection:
+    c = sqlite3.connect(":memory:")
+    c.row_factory = sqlite3.Row
+    for t, cols in TABLAS.items():
+        c.execute(f"create table {t} ({cols})")
+        n = len(cols.split(","))
+        for f in filas.get(t, ()):
+            f = tuple(f) + (None,) * (n - len(f))
+            c.execute(f"insert into {t} values ({','.join('?' * n)})", f)
+    return c
+
+
+def juguete() -> dict:
+    """La base de juguete «VMaNGOS»."""
+    return {
+        "quest_template": [
+            # entry, nivel, min, razas, clases, matar id, cuántos, objeto, cuántos, prev, next, grupo, zona, límite, src
+            (1, 5, 3, 0, 0, 100, 4, 0, 0, 0, 0, 0, 12),
+            (2, 6, 4, 0, 0, 0, 0, 900, 8, 1, 0, 0, 12),
+            (3, 7, 5), (4, 7, 5),                      # C17: 3 y 4 van en el grupo 7 y abren la 5
+            (5, 8, 6),
+            (6, 8, 6, 0, 0, 0, 0, 0, 0, 0, -7),       # C17: la 7 solo con la 6 en el diario
+            (7, 9, 6),
+        ],
+        "creature_template": [(100, 0, 0, 1, 2, 0), (101, 3, 2, 20, 20, 5000), (102, 0, 4, 10, 10, 0),
+                              (103, 0, 0, 5, 5, 0), (104, 0, 0, 5, 5, 0), (105, 0, 0, 5, 5, 0)],
+        "gameobject_template": [(200, 2, 0), (201, 3, 6000)],
+        "item_template": [(900, 12, 0, 0, 5, 1, 20, 0), (901, 0, 0, 100, 25, 5, 20, 0), (902, 4, 0, 0, 50, 1, 1, 0),
+                          (903, 0, 0, 0, 1, 1, 1, 0)],
+        "creature_questrelation": [(101, 1), (101, 2)],
+        "creature_involvedrelation": [(102, 1)],
+        "gameobject_questrelation": [(200, 3)],
+        "gameobject_involvedrelation": [(200, 2)],
+        "creature": [
+            (1, 100, 0, 10.0, 10.0, 300), (2, 100, 0, 15.0, 12.0, 300), (3, 101, 0, 500.0, 500.0, 600),
+            (4, 0, 0, 900.0, 900.0, 60),                     # R15: id 0 -> creature_spawn_entry
+            (5, 103, 0, 50.0, 50.0), (6, 103, 0, 60.0, 50.0),  # R19: los dos puntos solo en la fiesta 141
+            (7, 104, 0, 70.0, 70.0), (8, 104, 0, 2000.0, 70.0),  # R19: uno de fiesta y uno de siempre: no
+            (9, 105, 0, 80.0, 80.0),                          # R19: un evento sin número de fiesta: no
+            (10, 102, 0, 3000.0, 3000.0),
+        ],
+        "creature_spawn_entry": [(4, 100), (4, 102)],
+        "gameobject": [(1, 200, 0, 300.0, 300.0), (2, 201, 1, -50.0, -50.0)],
+        "game_event": [(1, 141), (2, 0), (3, 324)],
+        "game_event_creature": [(5, 1), (6, 1), (7, 1), (9, 2)],
+        "game_event_gameobject": [(2, 3)],
+        "creature_loot_template": [
+            (5000, 902, 50, 1, 1, 1), (5000, 903, 0, 1, 1, 1), (5000, 901, 0, 1, 1, 1),   # C15: grupo con 0 %
+            (5000, 0, 100, 0, -77, 3),                                                    # C16: referencia x3
+            (5000, 900, -80, 0, 1, 1),                                                    # de misión
+        ],
+        "reference_loot_template": [(77, 903, 50, 0, 1, 1)],
+        "gameobject_loot_template": [(6000, 900, 40, 0, 1, 1)],
+        "npc_vendor": [(102, 901, 0), (102, 900, 5)],
+    }
+
+
+def correr() -> tuple[list, int]:
+    fallas, casos = [], 0
+
+    def caso(nombre, cond, detalle=""):
+        nonlocal casos
+        casos += 1
+        if not cond:
+            fallas.append(f"{nombre}{': ' + str(detalle) if detalle else ''}")
+
+    v = datos.armar(base(juguete()))
+    m = v["misiones"]
+    caso("quién da (PNJ)", m[1]["inicio"] == [101], m[1]["inicio"])
+    caso("quién recibe (PNJ)", m[1]["fin"] == [102], m[1]["fin"])
+    caso("quién da (objeto del mundo, negativo)", m[3]["inicio"] == [-200], m[3]["inicio"])
+    caso("quién recibe (objeto del mundo)", m[2]["fin"] == [-200], m[2]["fin"])
+    caso("objetivos matar/juntar", m[1]["objetivos"] == [datos.MATAR, 100, 4] and m[2]["objetivos"] == [datos.OBJETO, 900, 8],
+         (m[1]["objetivos"], m[2]["objetivos"]))
+    caso("antes (prev)", m[2]["antes"] == [1], m[2]["antes"])
+    # C17: armar «una de»: 3 y 4 con NextQuestId 5 y ExclusiveGroup 7
+    q = base(juguete())
+    q.execute("update quest_template set NextQuestId = 5, ExclusiveGroup = 7 where entry in (3, 4)")
+    v2 = datos.armar(q)
+    caso("C17: basta una del grupo", v2["misiones"][5]["antes_una"] == [[3, 4]], v2["misiones"][5]["antes_una"])
+    caso("C17: mientras esté en tu diario", m[7]["activa_antes"] == [6], m[7]["activa_antes"])
+    # R15
+    caso("R15: el punto de id 0 va a cada id posible", any(p[1] == 900.0 for p in v["pnj"].get(102, ())) and
+         sum(1 for p in v["pnj"][100] if p[1] == 900.0) == 1, (v["pnj"].get(100), v["pnj"].get(102)))
+    caso("R15: nunca un id <= 0", all(i > 0 for i in v["pnj"]) and all(i > 0 for i in v["objetos_mundo"]))
+    # C15/C16
+    f = dict(v["objetos"][903]["pnj"]) if 903 in v["objetos"] else {}
+    fuentes902 = dict(v["objetos"].get(902, {}).get("pnj", ()))
+    caso("C15: el grupo con 0 % se reparte lo que queda", abs(fuentes902.get(101, 0) - 50) < 0.01 and
+         abs(dict(v["objetos"].get(901, {}).get("pnj", ())).get(101, 0) - 25) < 0.01, (fuentes902, v["objetos"].get(901)))
+    caso("C16: la referencia que se tira 3 veces (1-(1-p)^3)", abs(f.get(101, 0) - 87.5) < 0.01, f)
+    caso("botín de jefe con objeto de misión negativo", any(i == 900 and p < 0 for i, p in v["botin"].get(101, ())), v["botin"].get(101))
+    caso("vende con su maxcount", v["vende"].get(102) == [(900, 5), (901, 0)], v["vende"].get(102))
+    # R19
+    caso("R19: PNJ solo de fiesta, con su número", v["pnj_fiesta"].get(103) == [141], v["pnj_fiesta"])
+    caso("R19: uno con un punto de siempre no es de fiesta", 104 not in v["pnj_fiesta"])
+    caso("R19: un evento sin número de fiesta no cuenta", 105 not in v["pnj_fiesta"])
+    caso("R19: objeto del mundo de fiesta", v["obj_fiesta"].get(201) == [324], v["obj_fiesta"])
+    caso("R19: sin fiesta, nada", 100 not in v["pnj_fiesta"] and 200 not in v["obj_fiesta"])
+    # revisar
+    e, _ = datos.revisar(v)
+    caso("revisar: la base de juguete está limpia", not e, e)
+    mal = {k: (dict(x) if isinstance(x, dict) else x) for k, x in v.items()}
+    mal["pnj_fiesta"] = dict(v["pnj_fiesta"])
+    mal["pnj_fiesta"][9999] = [141]
+    e, _ = datos.revisar(mal)
+    caso("revisar: una fiesta de un PNJ sin lugar es error", any("pnj_fiesta" in x for x in e), e)
+    # juntar: la fiesta de CMaNGOS solo para lo que VMaNGOS no tiene
+    otra = juguete()
+    otra["creature"] = list(otra["creature"]) + [(20, 100, 0, 10.0, 10.0), (21, 106, 0, 40.0, 40.0)]
+    otra["creature_template"] = list(otra["creature_template"]) + [(106, 0, 0, 5, 5, 0)]
+    otra["game_event_creature"] = [(1, 1), (2, 1), (4, 1), (20, 1), (21, 1)]
+    c = datos.armar(base(otra))
+    caso("juntar: la otra base hace «de fiesta» al 100", c["pnj_fiesta"].get(100) == [141], c["pnj_fiesta"])
+    j, cuenta = datos.juntar(datos.armar(base(juguete())), c)
+    caso("juntar: VMaNGOS lo tiene siempre: no es de fiesta", 100 not in j["pnj_fiesta"], j["pnj_fiesta"])
+    caso("juntar: lo que solo trae la otra base, con su fiesta", j["pnj_fiesta"].get(106) == [141] and 106 in j["pnj"], j["pnj_fiesta"])
+    caso("juntar: cuenta lo de cada base", cuenta["pnj"][1] == 1, cuenta.get("pnj"))
+    # C20
+    lejos = [(0, float(x), 0.0) for x in range(0, 60, 6)] + [(0, 600.0 + x, 0.0) for x in range(0, 60, 6)]
+    partes = datos._partir(0, [(x, y) for _, x, y in lejos])
+    caso("C20: dos montones lejanos se parten en dos", len(partes) == 2 and all(p[3] <= 2 * datos.RADIO for p in partes), partes)
+    s, pts = 12345, []
+    for _ in range(600):
+        s = (s * 1103515245 + 12345) % 2147483648
+        x = (s % 4000) / 2.0
+        s = (s * 1103515245 + 12345) % 2147483648
+        pts.append((0, x, (s % 4000) / 2.0))
+    g = datos.grupos(pts)
+    caso("C20: ningún grupo pasa de 2·RADIO", all(r <= 2 * datos.RADIO for _, _, _, r, _ in g), max(r for _, _, _, r, _ in g))
+    caso("C20: ningún punto se pierde", sum(n for *_, n in g) == len(pts), sum(n for *_, n in g))
+    caso("C20: siempre lo mismo", datos.grupos(pts) == g)
+    h = datos.histograma_radios(v)
+    caso("C20: histograma por tipo", set(h) == {"pnj", "objetos_mundo"} and len(h["pnj"]) == len(datos.HISTO) + 1, h)
+    # R73
+    viejo = {"cuentas": {"pnj": 1000, "misiones": 100, "botin": 10}, "paquete": {"Pnj.lua": 1000}}
+    nuevo = {"cuentas": {"pnj": 970, "misiones": 125, "botin": 10, "vende": 3}, "paquete": {"Pnj.lua": 1005}}
+    av = datos.comparar_resumen(viejo, nuevo)
+    caso("R73: avisa una caída de más del 2 %", any("pnj" in a and "CAYÓ" in a for a in av), av)
+    caso("R73: avisa un crecimiento de más del 20 %", any("misiones" in a and "CRECIÓ" in a for a in av), av)
+    caso("R73: lo nuevo se dice", any("vende" in a and "nuevo" in a for a in av), av)
+    caso("R73: lo que casi no cambia, no", not any("botin" in a or "Pnj.lua" in a for a in av), av)
+    caso("R73: sin corrida anterior, nada", datos.comparar_resumen(None, nuevo) == [])
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="alfa_datospy_"))
+    try:
+        ruta = tmp / "resumen.json"
+        datos.guardar_resumen(viejo, ruta)
+        av2 = datos.guardar_resumen(nuevo, ruta)
+        caso("R73: guardar compara con el de antes", any("CAYÓ" in a for a in av2), av2)
+        # El paquete, en una carpeta temporal
+        antes = datos.PAQUETE
+        datos.PAQUETE = tmp / "Alfa_Datos"
+        try:
+            datos.escribir_paquete(v)
+        finally:
+            datos.PAQUETE = antes
+        pnj = (tmp / "Alfa_Datos" / "Pnj.lua").read_text(encoding="utf-8")
+        om = (tmp / "Alfa_Datos" / "ObjetosMundo.lua").read_text(encoding="utf-8")
+        mi = (tmp / "Alfa_Datos" / "Misiones.lua").read_text(encoding="utf-8")
+        caso("paquete: la versión del formato", f'D.Agregar("esquema", "{datos.ESQUEMA}")' in mi)
+        caso("paquete: las fiestas de PNJ", 'D.Agregar("pnj_fiesta", [[\n103\t141\n]])' in pnj, pnj[-200:])
+        caso("paquete: las fiestas de objetos", 'D.Agregar("obj_fiesta", [[\n201\t324\n]])' in om, om[-200:])
+        caso("paquete: sin letras en los datos de fiesta", all(not any(ch.isalpha() for ch in l.split("\t", 1)[-1])
+                                                              for l in pnj.split('D.Agregar("pnj_fiesta"')[1].splitlines()[1:-1]))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    caso("RADIO sin cambiar", math.isclose(datos.RADIO, 60.0))
+    return fallas, casos
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    fallas, casos = correr()
+    for f in fallas:
+        print("FALLA", f)
+    print(f"DATOS.PY: {len(fallas)} fallas en {casos} casos")
+    return 1 if fallas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

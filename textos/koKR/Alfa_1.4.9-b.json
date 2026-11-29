@@ -1,0 +1,8 @@
+{
+ "Ya calculé los niveles de cada zona. Escribe /alfa niveles otra vez para verlos.": "모든 지역의 레벨을 계산했어요. 보려면 /alfa niveles 를 한 번 더 입력하세요.",
+ "Estoy calculando los niveles de cada zona con los datos de Alfa; tardo unos segundos. Abre el mapa de Alfa si no avanza.": "Alfa의 자료로 모든 지역의 레벨을 계산하고 있어요. 몇 초 걸려요. 진행되지 않으면 Alfa 지도를 열어 주세요.",
+ "%s: %d-%d (antes %s)": "%s: %d-%d (이전 %s)",
+ "No sé los niveles de esta zona.": "이 지역의 레벨을 모르겠어요.",
+ "%s: niveles %d-%d.": "%s: 레벨 %d-%d.",
+ "%s, unos %d min montado": "%s, 탈것으로 약 %d분"
+}

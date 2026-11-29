@@ -55,9 +55,26 @@ local function grupos(ui, padre)
 	sonido:Fila({ titulo = L["Aullido al abrir Alfa"],
 		texto = L["Un aullido de lobo, del propio juego, la primera vez que abres Alfa en cada sesión."],
 		control = function(fila) return K.Interruptor(fila, { clave = ID .. ".aullido" }) end })
+	-- 1.4.9 (U6): cuánto ruido hace Alfa, de un clic y con «Deshacer» (Perfiles.lua).
+	local Pf = M.Perfiles
+	if Pf and Pf.RUIDO then
+		sonido:Fila({ titulo = L["¿Cuánto ruido?"],
+			texto = L["Tranquilo: sin anuncios grandes ni sonidos de más, y Lya habla poco. Normal: como viene Alfa. Todo: los avisos también al entrar y Lya aúlla con tus misiones. Lo puedes deshacer."],
+			control = function(fila)
+				local s = K.Segmentos(fila, { estilo = "segmentos", opciones = Pf.OpcionesRuido(), valor = Pf.RuidoActual(),
+					alCambiar = function(v) N.FueraDeCombate("bienvenida.ruido", function() Pf.Ruido(v) end) end })
+				-- Lo que tienes ahora (nada marcado si lo cambiaste cosa por cosa).
+				function s:Leer() self:SetValor(Pf.RuidoActual()) end
+				return s
+			end })
+	end
 	sonido:Fila({ titulo = L["El lobo te recibe al entrar"],
-		texto = L["Cada vez que entras al juego, la intro del lobo y la luna te da la bienvenida. Un clic o Esc la saltan."],
+		texto = L["La intro del lobo y la luna te da la bienvenida al entrar al juego. Un clic o Esc la saltan."],
 		control = function(fila) return K.Interruptor(fila, { clave = ID .. ".introSiempre" }) end })
+	-- 1.4.9 (U11): una vez al día de fábrica.
+	sonido:Fila({ titulo = L["Cuándo te recibe"], hija = true, activa = function() return N.Get(ID, "introSiempre") ~= false end,
+		control = function(fila) return K.Desplegable(fila, { clave = ID .. ".introCada", ancho = 200, opciones = {
+			{ valor = "dia", texto = L["Una vez al día"] }, { valor = "siempre", texto = L["Cada vez que entras"] } } }) end })
 	sonido:Fila({ titulo = L["Anuncios animados"],
 		texto = L["Zonas, barcos, raros y mazmorras con un anuncio grande y animado, como la intro, en vez de una tarjeta. Cada tipo se elige abajo, en Anuncios."],
 		control = function(fila) return K.Interruptor(fila, { clave = ID .. ".anuncios" }) end })
@@ -446,8 +463,13 @@ local CONTROLES = {
 	{ kind = "toggle", key = ID .. ".aullido", label = L["Aullido al abrir Alfa"],
 		help = L["Un aullido de lobo, del propio juego, la primera vez que abres Alfa en cada sesión."], search = "howl, wolf sound, sound, opening sound" },
 	{ kind = "toggle", key = ID .. ".introSiempre", label = L["El lobo te recibe al entrar"],
-		help = L["Cada vez que entras al juego, la intro del lobo y la luna te da la bienvenida. Un clic o Esc la saltan."],
+		help = L["La intro del lobo y la luna te da la bienvenida al entrar al juego. Un clic o Esc la saltan."],
 		search = "intro, wolf, moon, login animation, welcome animation" },
+	-- 1.4.9 (U11)
+	{ kind = "dropdown", key = ID .. ".introCada", label = L["Cuándo te recibe"],
+		help = L["Una vez al día: la primera vez que entras cada día. Cada vez que entras: como antes."],
+		choices = function() return { { value = "dia", label = L["Una vez al día"] }, { value = "siempre", label = L["Cada vez que entras"] } } end,
+		search = "intro, once a day, every login, daily, una vez al día" },
 	-- 1.3.3: la entrada en silencio (Alfa_Nucleo/Entrada.lua).
 	{ kind = "dropdown", key = ID .. ".alEntrar", label = L["Al entrar al juego"],
 		help = L["Solo la animación: lo demás (tu sesión anterior, avisos, lo nuevo) te espera en Hoy y con Lya. Animación y avisos: como antes."],
@@ -587,6 +609,8 @@ N.Modulo({
 	subtitulo = L["Tu estilo, el sonido, la ayuda y tus atajos."],
 	comando = "estilo",
 	ajustes = { aullido = true, idioma = "", introSiempre = true,
+		-- 1.4.9 (U11): "dia" (la primera entrada de cada día) | "siempre"
+		introCada = "dia",
 		-- 1.3.3: "silencio" (al entrar, solo la animación) | "avisos" (como antes)
 		alEntrar = "silencio",
 		-- 1.2.7: los avisos de viaje y de raros como un anuncio animado (Kit/Anuncio.lua)

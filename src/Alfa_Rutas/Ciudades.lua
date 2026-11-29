@@ -120,12 +120,13 @@ local function oficios()
 end
 
 local function nombreOficio(linea)
-	local nb = A.Nav and A.Nav.nearby
-	if nb and type(nb.ProfessionName) == "function" then
-		local ok, n = pcall(nb.ProfessionName, linea)
-		if ok and type(n) == "string" and n ~= "" then return n end
+	local Of = M.Oficios
+	if Of and type(Of.Nombre) == "function" then
+		local ok, n = pcall(Of.Nombre, linea)
+		if ok and type(n) == "string" and n ~= "" and n ~= "?" then return n end
 	end
 	return tostring(linea)
+
 end
 
 -- El lugar más cerca de ti (o el primero) de quienes tienen ese papel en ese mapa.
@@ -232,12 +233,12 @@ function Cu.Servicios(map, alTerminar)
 end
 
 function Cu.Ir(s)
-	local Nav = A.Nav
-	if not (type(s) == "table" and s.map and s.x and s.y and Nav and type(Nav.SetTarget) == "function") then return false end
+	local Nav = N.Viaje
+	if not (type(s) == "table" and s.map and s.x and s.y and Nav and type(Nav.Destino) == "function") then return false end
 	local nombre = s.quien and format(L["%s (%s)"], s.nombre, s.quien) or s.nombre
-	local ok, t = pcall(Nav.SetTarget, s.map, s.x, s.y, nombre, s.f, nil, s.z)
+	local ok, t = pcall(Nav.Destino, s.map, s.x, s.y, nombre, s.f, nil, s.z)
 	if not (ok and t) then return false end
-	if type(Nav.StartTrip) == "function" then pcall(Nav.StartTrip, t, nombre, L["Llévame a…"]) end
+	if type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, nombre, L["Llévame a…"]) end
 	if M.IrMision then M.IrMision.Recordar(t, { map = s.map, x = s.x, y = s.y, f = s.f, nombre = nombre, etiqueta = L["Llévame a…"] }) end
 	M.Empezar()
 	M.Aviso(L["Llévame a…"], format(L["Vamos a %s, en %s: sigue la flecha."], nombre, M.Zona(s.map) or "?"), { icono = "ic-huella" })

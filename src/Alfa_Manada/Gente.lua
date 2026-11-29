@@ -12,6 +12,11 @@
 -- Una posición recibida caduca a los CADUCA segundos sin noticias (quien la
 -- envía refresca cada 4 minutos aunque esté quieto); quien no habla en
 -- OLVIDA segundos se olvida del todo. Como mucho se recuerdan MAX personas.
+-- 1.4.9 (R37): un /reload no borra la manada del mapa. Al salir (PLAYER_LOGOUT,
+-- también al recargar) se anota lo fresco (N.DatosPersonaje("manada").rastros);
+-- al volver, si todavía no caduca, cada lobo vuelve a su lugar TENUE
+-- (e.recordado) hasta que vuelve a hablar. Se usa una sola vez y se borra.
+--   G.Recordar() -> cuántos   G.Restaurar() -> cuántos
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -25,6 +30,7 @@ G.CADUCA = 300
 G.VIEJA = 60   -- una posición de más de un minuto se dice "de hace..."
 local OLVIDA = 900
 local MAX = 200
+local MAX_RECORDAR = 40
 
 local alfa = {}       -- clave -> { clave, nombre, envio, via, version, map, x, y, at, oido, nivel, clase }
 local cuantos = 0
@@ -64,6 +70,7 @@ function G.Oido(clave, remitente, via, d)
 	e.envio = remitente
 	e.via = via
 	e.oido = U.Ahora()
+	e.recordado = nil -- (1.4.9, R37) ya habló: está confirmado
 	if d.version then e.version = d.version end
 	if d.map then
 		e.map, e.x, e.y, e.at = d.map, d.x, d.y, U.Ahora()
@@ -107,6 +114,48 @@ function G.OlvidarTodo()
 	cuantos = 0
 	cambio()
 end
+
+---------------------------------------------------------------------------
+-- 1.4.9 (R37): la manada sobrevive a un /reload (tenue hasta confirmar)
+---------------------------------------------------------------------------
+function G.Recordar()
+	local d = N.DatosPersonaje(ID)
+	d.rastros = nil
+	if not N.Get(ID, "compartir") then return 0 end
+	local ahora, lista = U.Ahora(), {}
+	for clave, e in pairs(alfa) do
+		if e.map and e.at and ahora - e.at <= G.CADUCA and #lista < MAX_RECORDAR then
+			lista[#lista + 1] = { clave = clave, nombre = e.nombre, envio = e.envio, via = e.via, map = e.map, x = e.x, y = e.y,
+				edad = math.floor(ahora - e.at), nivel = e.nivel, clase = e.clase }
+		end
+	end
+	if #lista > 0 then d.rastros = { t = U.Reloj(), lista = lista } end
+	return #lista
+end
+
+function G.Restaurar()
+	local d = N.DatosPersonaje(ID)
+	local r = d.rastros
+	d.rastros = nil
+	if type(r) ~= "table" or type(r.lista) ~= "table" or not N.Get(ID, "compartir") then return 0 end
+	local pasado = U.Reloj() - (tonumber(r.t) or 0)
+	if pasado < 0 or pasado > G.CADUCA then return 0 end
+	local ahora, n = U.Ahora(), 0
+	for _, x in ipairs(r.lista) do
+		local edad = (tonumber(x.edad) or 0) + pasado
+		if type(x) == "table" and type(x.clave) == "string" and not alfa[x.clave] and type(x.map) == "number"
+			and type(x.x) == "number" and type(x.y) == "number" and edad <= G.CADUCA and hacerLugar() then
+			alfa[x.clave] = { clave = x.clave, nombre = x.nombre, envio = x.envio, via = x.via, map = x.map, x = x.x, y = x.y,
+				at = ahora - edad, oido = ahora - edad, nivel = x.nivel, clase = x.clase, recordado = true }
+			cuantos = cuantos + 1
+			n = n + 1
+		end
+	end
+	if n > 0 then cambio() end
+	return n
+end
+
+N.Evento("PLAYER_LOGOUT", function() pcall(G.Recordar) end)
 
 ---------------------------------------------------------------------------
 -- Tu grupo (la API del juego: posiciones solo para tu grupo)
@@ -250,7 +299,7 @@ function G.Manada()
 			if not puesto[clave] and e.map and e.at and ahora - e.at <= G.CADUCA then
 				out[#out + 1] = completar({
 					tipo = "manada", clave = clave, nombre = e.nombre, envio = e.envio,
-					nivel = e.nivel, clase = e.clase, conectado = true, via = e.via,
+					nivel = e.nivel, clase = e.clase, conectado = true, via = e.via, recordado = e.recordado,
 				})
 				puesto[clave] = true
 			end

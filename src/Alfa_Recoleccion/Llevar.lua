@@ -22,7 +22,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local R, Ruta = M.R, M.Ruta
 local L = N.Textos(M.EN)
 
@@ -106,11 +105,12 @@ local function jugador()
 	return p
 end
 
+-- 1.4.9: los niveles de la zona, de los datos de Alfa (Alfa_Mundo/Niveles.lua).
 local function nivelesDe(mapa)
-	local Mp = A.Maps
-	if Mp and Mp.GetZoneLevels then
-		local a, b = Mp.GetZoneLevels(mapa)
-		if a then return a, b end
+	local API = rawget(_G, "AlfaMundo")
+	if type(API) == "table" and type(API.NivelesZona) == "function" then
+		local ok, a, b = pcall(API.NivelesZona, mapa)
+		if ok and type(a) == "number" and type(b) == "number" then return a, b end
 	end
 	return nil
 end
@@ -260,7 +260,7 @@ function Ll.Motivo(z, op)
 	end
 	-- 1.4.0: lo cerca que está.
 	if z.distancia then
-		local d = A.FormatDistance and A.FormatDistance(z.distancia) or (floor(z.distancia + 0.5) .. " yd")
+		local d = N.Viaje.Distancia and N.Viaje.Distancia(z.distancia) or (floor(z.distancia + 0.5) .. " yd")
 		partes[#partes + 1] = format(L["El más cercano está a %s de ti."], d)
 	end
 	return table.concat(partes, " ")
@@ -380,6 +380,26 @@ end
 -- si quizá necesites vuelo o barco (eso cuesta oro).
 ---------------------------------------------------------------------------
 local LEJOS_A_PIE = 1600 -- yardas: más que esto, quizá te convenga volar
+Ll.RODEO = 1.25          -- 1.4.9: lo que de veras se camina por cada yarda en línea recta (como N.Viaje)
+
+-- 1.4.9 (C50): una sola velocidad de verdad, la de N.Viaje (motor/Alfa/Viaje/Velocidad.lua):
+-- estado = "pie" | "montado" (nil: el de ahora). Sin N.Viaje, las de siempre.
+local FABRICA = { pie = 7, montado = 11.2 }
+function Ll.Velocidad(estado)
+	local V = N.Viaje
+	if V and type(V.Velocidad) == "function" then
+		local ok, v = pcall(V.Velocidad, estado)
+		v = ok and N.LeerNumero(v) or nil
+		if v and v >= 1 and v <= 60 then return v end
+	end
+	return FABRICA[estado or "pie"] or FABRICA.pie
+end
+function Ll.Montado()
+	local V = N.Viaje
+	if not (V and type(V.EstadoMovimiento) == "function") then return false end
+	local ok, e = pcall(V.EstadoMovimiento)
+	return ok and e == "montado" or false
+end
 
 -- La zona con el nodo más cercano a ti (en tu continente), de las que valen.
 function Ll.MasCerca(zonas)
@@ -397,12 +417,15 @@ function Ll.Viaje(z)
 	if not z.distancia then
 		return { texto = L["En otro continente: barco o vuelo (cuesta oro)"], lejos = true }
 	end
-	local d = A.FormatDistance and A.FormatDistance(z.distancia) or (floor(z.distancia + 0.5) .. " yd")
-	local mins = max(1, floor(z.distancia / 7 / 60 + 0.5)) -- a pie, unas 7 yd/s
+	local d = N.Viaje.Distancia and N.Viaje.Distancia(z.distancia) or (floor(z.distancia + 0.5) .. " yd")
 	if z.distancia > LEJOS_A_PIE then
 		return { texto = format(L["%s: quizá te convenga volar (cuesta oro)"], d), lejos = true }
 	end
-	return { texto = format(L["%s, unos %d min a pie"], d, mins), lejos = false }
+	-- 1.4.9 (C50): a tu velocidad de verdad (N.Viaje.Velocidad: la del juego o la
+	-- aprendida de tu estado), montado si vas montado; y en línea recta, con el rodeo.
+	local montado = Ll.Montado()
+	local mins = max(1, floor(z.distancia * Ll.RODEO / Ll.Velocidad(montado and "montado" or "pie") / 60 + 0.5))
+	return { texto = format(montado and L["%s, unos %d min montado"] or L["%s, unos %d min a pie"], d, mins), lejos = false }
 end
 
 -- Las opciones para elegir: { { modo, zona, titulo, texto, icono }, ... }
@@ -514,10 +537,30 @@ end
 -- "hierbas"...), el de ese tipo si hay bastante. Las sesiones viejas (sin
 -- s.activo) cuentan como antes, de principio a fin, solo si no hay nuevas.
 Ll.RITMO_MIN = 10   -- nodos medidos para creerle a tu ritmo
+
+-- 1.4.9 (C55): lo juntado en una sesión de nodos de ese tipo. Si la sesión fue solo
+-- de ese tipo, todo lo que juntaste (las gemas de una veta incluidas); si mezcló,
+-- lo que sale de nodos de ese tipo (AlfaRecoleccion.TipoDe). -> objetos, nodos del tipo
+local function objetosDelTipo(s, tipo)
+	local tipos = type(s.tipos) == "table" and s.tipos or {}
+	local nodosTipo = tonumber(tipos[tipo]) or 0
+	if nodosTipo <= 0 then return 0, 0 end
+	local solo = true
+	for t, n in pairs(tipos) do
+		if t ~= tipo and (tonumber(n) or 0) > 0 then solo = false break end
+	end
+	local obj = 0
+	for item, q in pairs(type(s.objetos) == "table" and s.objetos or {}) do
+		if solo or AlfaRecoleccion.TipoDe(tonumber(item)) == tipo then obj = obj + (tonumber(q) or 0) end
+	end
+	return obj, nodosTipo
+end
+Ll.ObjetosDelTipo = objetosDelTipo
 function Ll.Ritmo(tipo)
 	local P = N.DatosPersonaje(R.ID)
 	local nodos, seg, objetos, total = 0, 0, 0, 0
 	local nT, sT = 0, 0
+	local oT, tT = 0, 0 -- 1.4.9 (C55): objetos y nodos de ese tipo, para «objetos por nodo» del tipo
 	local viejos = { nodos = 0, seg = 0 }
 	for _, s in ipairs(type(P.sesiones) == "table" and P.sesiones or {}) do
 		local n = tonumber(s.total) or 0
@@ -532,6 +575,8 @@ function Ll.Ritmo(tipo)
 				if tipo then
 					nT = nT + (tonumber(s.nodosTipos[tipo]) or 0)
 					sT = sT + (type(s.activoTipos) == "table" and tonumber(s.activoTipos[tipo]) or 0)
+					local o, t = objetosDelTipo(s, tipo)
+					oT, tT = oT + o, tT + t
 				end
 			end
 		else
@@ -551,6 +596,8 @@ function Ll.Ritmo(tipo)
 	local sp = seg / nodos
 	if tipo and nT >= Ll.RITMO_MIN and sT > 0 then sp = sT / nT end
 	local por = total > 0 and objetos > 0 and objetos / total or nil
+	-- 1.4.9 (C55): con `tipo`, también los objetos por nodo de ese tipo (una hierba no da lo que una veta).
+	if tipo and tT >= Ll.RITMO_MIN and oT > 0 then por = oT / tT end
 	return sp, por, nodos, math.floor(3600 / math.max(1, sp) + 0.5)
 end
 

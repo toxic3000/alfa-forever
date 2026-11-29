@@ -14,6 +14,8 @@
 -- nombre, su insignia (Insignias.lua), nivel, clase, zona, distancia y hace
 -- cuánto se supo; un clic lo sigue (Seguir.lua). Una posición de más de un
 -- minuto se dibuja tenue. A quien sigues se le ve más grande y con un halo.
+-- 1.4.9 (R37): tras un /reload, la manada de antes vuelve tenue hasta que
+-- cada lobo vuelve a hablar (Gente.lua, f.recordado).
 -- Quien tiene insignia lleva además un aro del color de su rango (oro los
 -- Alfas, verde La Jauría) y queda encima de los demás.
 -- Con Alfa_Mundo, las dos capas se registran en su control de capas
@@ -112,6 +114,7 @@ local function cuadro(f, capa)
 			end
 			if lugar ~= "" then tip:AddLine(lugar, 0.8, 0.8, 0.8) end
 			if capa ~= "grupo" and edad and edad >= 20 then tip:AddLine(L["Ubicación de %s"]:format(U.Hace(edad)), 0.6, 0.6, 0.6) end
+			if capa ~= "grupo" and f.recordado then tip:AddLine(L["De antes de recargar: lo confirmo en cuanto vuelva a dar su rastro."], 0.6, 0.6, 0.6, true) end
 		end
 		-- 1.2.7: su guarida (lo último que dijo, si es de tu zona; Guaridas.lua).
 		local Gu = M.Guaridas
@@ -203,9 +206,9 @@ function Mapa.PintarLlamados(forzar)
 				tooltip = cuadroLlamado(l),
 				onClick = function(button)
 					if button ~= "LeftButton" and button ~= nil then return end
-					local Nav = A.Nav
-					if Nav and Nav.SetTarget then
-						Nav.SetTarget(l.map, l.x, l.y, l.quien)
+					local Nav = N.Viaje
+					if Nav and Nav.Destino then
+						Nav.Destino(l.map, l.x, l.y, l.quien)
 						N.EmpezarRuta()
 					end
 				end,
@@ -238,7 +241,7 @@ function Mapa.Refrescar(forzar)
 	local porCapa = { grupo = {}, manada = {} }
 	for _, p in ipairs(G.ParaElMapa()) do
 		local f, capa = p.fila, p.capa
-		local alfa = (capa ~= "grupo" and f.edad and f.edad > G.VIEJA) and 0.55 or 1
+		local alfa = (capa ~= "grupo" and (f.recordado or (f.edad and f.edad > G.VIEJA))) and 0.55 or 1
 		local seguido = sigue and sigue.clave == f.clave
 		local ins = I.DeFila(f)
 		local lista = porCapa[capa]

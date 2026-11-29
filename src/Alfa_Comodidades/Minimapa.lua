@@ -25,7 +25,6 @@
 
 local ADDON, M = ...
 local N, A, L = M.N, M.A, M.L
-local T = A.Theme
 
 local MASCARA_CUADRADA = "Interface\\Buttons\\WHITE8X8"
 
@@ -49,16 +48,12 @@ local function ponerBorde()
 	-- Una sombra de dos píxeles por fuera y una línea del tema por dentro.
 	local sombra = CreateFrame("Frame", nil, borde)
 	sombra:SetAllPoints(borde)
-	T.Border(sombra, 0, 0, 0, 0.75, "OVERLAY", 3)
+	M.BordeFino(sombra, { 0, 0, 0 }, 0.75, "OVERLAY", 3)
 	local linea = CreateFrame("Frame", nil, borde)
 	linea:SetAllPoints(borde)
 	linea:SetFrameLevel(sombra:GetFrameLevel() + 1)
-	borde.Pintar = function()
-		local r, g, b = N.Kit.Color("textMuted")
-		T.Border(linea, r, g, b, 0.55, "OVERLAY")
-	end
-	borde.Pintar()
-	if N.Kit.AlCambiarEstilo then N.Kit.AlCambiarEstilo(function() if borde then borde.Pintar() end end) end
+	-- 1.4.9: el borde del Kit (se pinta otra vez solo al cambiar de estilo).
+	M.BordeFino(linea, "textMuted", 0.55, "OVERLAY")
 end
 
 local function aplicarMascara()

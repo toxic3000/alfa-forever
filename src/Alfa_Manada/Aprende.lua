@@ -203,6 +203,10 @@ function Ma.Resumen()
 			c.misiones or 0, c.pnj or 0, c.objetos or 0, c.botin or 0),
 		on() and L["Lo compartes con tu hermandad (Ajustes > La Jauría)."] or L["No lo compartes con tu hermandad (Ajustes > La Jauría)."],
 	}
+	-- 1.4.9: los vuelos y barcos medidos (Viajes.lua), con el mismo interruptor.
+	local Vj = M.Viajes
+	local viajes = Vj and Vj.Resumen and Vj.Resumen()
+	if viajes then table.insert(lineas, 2, viajes) end
 	return concat(lineas, "\n"), lineas
 end
 

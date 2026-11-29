@@ -326,7 +326,7 @@ end
 
 local function fotoEntrar(self)
 	local p = partes[self]
-	local link = p and p.ent and p.ent.rec and p.ent.rec.l
+	local link = p and p.ent and p.ent.rec and M.EnlaceDe(p.ent.rec) -- (1.4.9, O43)
 	if type(link) ~= "string" or not GameTooltip then return end
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	local hl = link:match("|H(.-)|h") or link
@@ -347,7 +347,7 @@ end
 
 local function fotoClic(self)
 	local p = partes[self]
-	local link = p and p.ent and p.ent.rec and p.ent.rec.l
+	local link = p and p.ent and p.ent.rec and M.EnlaceDe(p.ent.rec) -- (1.4.9, O43)
 	if type(link) == "string" and IsModifiedClick and IsModifiedClick() and HandleModifiedItemClick then
 		HandleModifiedItemClick(link)
 	end

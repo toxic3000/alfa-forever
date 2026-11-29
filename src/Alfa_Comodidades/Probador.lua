@@ -26,7 +26,7 @@
 
 local ADDON, M = ...
 local N, A, L = M.N, M.A, M.L
-local W, T = A.Widgets, A.Theme
+local K = N.Kit
 
 local legible = M.Legible
 
@@ -149,14 +149,16 @@ end
 local function tooltipBoton(b)
 	local lineas = {}
 	if ocultas[b.ranura] then
-		lineas[1] = { L["Oculto en el modelo."], N.Kit.Color("warning") }
+		lineas[1] = K.Tenir("aviso", L["Oculto en el modelo."])
 		lineas[2] = L["Clic: volver a ponerlo."]
 	elseif b.lleva then
 		lineas[1] = L["Clic: ocultarlo en el modelo."]
 	else
 		lineas[1] = L["El modelo no lleva nada aquí."]
 	end
-	W.Tooltip(b, b.lado == "izq" and "ANCHOR_LEFT" or "ANCHOR_RIGHT", b.nombre, lineas)
+	-- 1.4.9: el cuadro de información del Kit; los de la izquierda, a un lado
+	-- del probador (no encima de los otros botones).
+	K.MostrarInfo(b, b.nombre, lineas, { lado = b.lado == "izq" and DressUpFrame or nil })
 end
 
 local function crearBoton(padre, datos, lado)
@@ -166,23 +168,24 @@ local function crearBoton(padre, datos, lado)
 	b.nombre = _G[datos[3]] or datos[4]
 	local ok, _, vacio = pcall(GetInventorySlotInfo, datos[2])
 	b.vacio = ok and vacio or 134400 -- el signo de pregunta
-	W.Fill(b, "bg", "BACKGROUND")
+	b.Fondo = K.Plano(b, "fondo", "BACKGROUND")
+	b.Fondo:SetAllPoints(b)
 	b.Icono = b:CreateTexture(nil, "ARTWORK")
 	b.Icono:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
 	b.Icono:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
 	b.Icono:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-	T.Border(b, 0, 0, 0, 0.9, "OVERLAY")
+	M.BordeFino(b, { 0, 0, 0 }, 0.9, "OVERLAY")
 	local luz = b:CreateTexture(nil, "HIGHLIGHT")
 	luz:SetAllPoints(b.Icono)
-	luz:SetTexture(N.Kit.Medio("white"))
+	luz:SetTexture(K.Medio("white"))
 	luz:SetVertexColor(1, 1, 1, 0.15)
-	b.Tachado = W.Tex(b, "OVERLAY", "cross", "danger")
+	b.Tachado = K.TexturaAspecto(b, "OVERLAY", "cross", "danger")
 	b.Tachado:SetSize(16, 16)
 	b.Tachado:SetPoint("CENTER", b, "CENTER", 0, 0)
 	b.Tachado:Hide()
 	b:SetScript("OnClick", function(self) M.Seguro(alternar, self) end)
 	b:SetScript("OnEnter", function(self) M.Seguro(tooltipBoton, self) end)
-	b:SetScript("OnLeave", function(self) W.HideTooltip(self) end)
+	b:SetScript("OnLeave", function(self) K.OcultarInfo(self) end)
 	botones[b.ranura] = b
 	return b
 end
@@ -220,7 +223,7 @@ end
 local function pintarBarra()
 	if not barra then return end
 	barra.Nombre:SetText(ANIMACIONES[animacion][2])
-	W.SetButtonText(barra.Pausa, pausado and L["Reanudar"] or L["Pausa"])
+	barra.Pausa:SetTexto(pausado and L["Reanudar"] or L["Pausa"])
 end
 
 local function cambiarAnimacion(paso)
@@ -237,18 +240,19 @@ local function crearBarra()
 	barra:SetSize(236, 30)
 	barra:SetPoint("BOTTOM", s, "BOTTOM", 0, 8)
 	barra:SetFrameLevel(s:GetFrameLevel() + 6)
-	T.Skin(barra, "panel")
-	local antes = W.IconButton(barra, "chevron-left", 24, L["Animación anterior"], function() M.Seguro(cambiarAnimacion, -1) end)
+	-- 1.4.9: armada con el Kit (caja, botones y texto del aspecto).
+	barra.caja = K.Caja(barra, { fondo = "panel", borde = "linea", corte = K.CORTE.control })
+	local antes = K.BotonIcono(barra, "chevron-left", function() M.Seguro(cambiarAnimacion, -1) end, { tam = 24, ayuda = L["Animación anterior"] })
 	antes:SetPoint("LEFT", barra, "LEFT", 4, 0)
-	barra.Pausa = W.Button(barra, L["Pausa"], function()
+	barra.Pausa = K.Boton(barra, L["Pausa"], function()
 		pausado = not pausado
 		pintarBarra()
 		M.Seguro(aplicarAnimacion)
-	end, { height = 22, width = 64 })
+	end, { tam = "chico" })
 	barra.Pausa:SetPoint("RIGHT", barra, "RIGHT", -4, 0)
-	local despues = W.IconButton(barra, "chevron-right", 24, L["Animación siguiente"], function() M.Seguro(cambiarAnimacion, 1) end)
+	local despues = K.BotonIcono(barra, "chevron-right", function() M.Seguro(cambiarAnimacion, 1) end, { tam = 24, ayuda = L["Animación siguiente"] })
 	despues:SetPoint("RIGHT", barra.Pausa, "LEFT", -4, 0)
-	barra.Nombre = W.Text(barra, "label", "text")
+	barra.Nombre = K.TextoAspecto(barra, "label", "text")
 	barra.Nombre:SetPoint("LEFT", antes, "RIGHT", 4, 0)
 	barra.Nombre:SetPoint("RIGHT", despues, "LEFT", -4, 0)
 	barra.Nombre:SetJustifyH("CENTER")

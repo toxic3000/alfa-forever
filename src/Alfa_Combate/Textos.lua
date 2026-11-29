@@ -758,3 +758,9 @@ M.EN["Ver en Combate"] = "See in Combat"
 
 -- 1.4.8 (paquete E)
 M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight is over."
+
+-- 1.4.9 (paquete F)
+M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
+M.EN["Tus marcos de combate volvieron a donde los tenías."] = "Your combat frames went back to where you had them."
+M.EN["Deshacer"] = "Undo"
+M.EN["Solo esta vez: la próxima vuelve a salir."] = "Just this time: it shows up again next time."

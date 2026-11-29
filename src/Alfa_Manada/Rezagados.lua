@@ -15,7 +15,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Rz = {}
@@ -57,8 +56,8 @@ end
 local function llevar(e)
 	if not (e and e.map and e.x and e.y) then return nil end
 	return { texto = L["Llévame"], alClic = function()
-		local Nav = A.Nav
-		if Nav and Nav.SetTarget then pcall(Nav.SetTarget, e.map, e.x, e.y, U.Mostrar(e.nombre)) end
+		local Nav = N.Viaje
+		if Nav and Nav.Destino then pcall(Nav.Destino, e.map, e.x, e.y, U.Mostrar(e.nombre)) end
 	end }
 end
 

@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r - Viajes
+## Notes: La red de viaje propia de Alfa: vuelos, barcos, zepelines, el tranvía, portales, posadas y caminos a pie.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa
+## LoadOnDemand: 1
+## Category: Alfa
+
+Nodos.lua
+Vuelos.lua
+Transportes.lua
+Portales.lua
+Posadas.lua
+Hechizos.lua
+Caminos.lua

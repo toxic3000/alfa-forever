@@ -273,6 +273,40 @@ local function objetoEnCasillaBanco(casilla)
 	return nil
 end
 
+-- 1.4.9 (O43): el enlace se guarda solo si dice algo más que el id
+-- (encantamiento, gemas, sufijo «del oso», número único, bonos): el de un objeto
+-- común es el mismo para todos y el juego lo rehace con su id. Así la foto de
+-- cada personaje pesa menos en tus archivos guardados.
+--   D.EnlaceUtil(link) -> link | nil      D.Enlace(rec) -> link (el guardado o el del id) | nil
+function D.EnlaceUtil(link)
+	if type(link) ~= "string" then return nil end
+	local cuerpo = link:match("|Hitem:([^|]*)|h") or link:match("^item:([^|]*)$")
+	if not cuerpo then return link end -- (otra cosa: se guarda tal cual)
+	local i = 0
+	for campo in (cuerpo .. ":"):gmatch("([^:]*):") do
+		i = i + 1
+		-- 1 id; 2 encantamiento; 3-6 gemas; 7 sufijo; 8 único; 9 nivel del que lo enlaza;
+		-- 10 especialización; 11 modificadores; 12 contexto; desde el 13, bonos y demás.
+		if (i >= 2 and i <= 8 or i >= 11) and campo ~= "" and campo ~= "0" then return link end
+	end
+	return nil
+end
+
+function D.Enlace(rec)
+	if type(rec) ~= "table" then return nil end
+	if type(rec.l) == "string" then return rec.l end
+	local id = tonumber(rec.i)
+	if not id then return nil end
+	local CI = rawget(_G, "C_Item")
+	local f = (CI and CI.GetItemInfo) or rawget(_G, "GetItemInfo")
+	if type(f) == "function" then
+		local ok, _, link = pcall(f, id)
+		if ok and type(link) == "string" and not N.Secreto(link) then return link end
+	end
+	return "item:" .. id
+end
+M.EnlaceDe = D.Enlace
+
 local function nombreDeEnlace(link)
 	return type(link) == "string" and link:match("%[(.-)%]") or nil
 end
@@ -305,7 +339,7 @@ function D.InfoGuardada(bolsa, t)
 	if bolsa == D.LLAVERO then return { nombre = L["Llavero"], icono = D.ICONO_LLAVERO, fija = true } end
 	if esBanco[bolsa] and D.CasillaBanco(bolsa) == 1 then return { nombre = L["Banco"], fija = true, base = true, casilla = 1 } end
 	local b = type(t.b) == "table" and t.b or {}
-	return { nombre = t.nb or nombreDeEnlace(b.l), icono = b.ic, id = b.i, link = b.l,
+	return { nombre = t.nb or nombreDeEnlace(D.Enlace(b)), icono = b.ic, id = b.i, link = D.Enlace(b),
 		casilla = esBanco[bolsa] and D.CasillaBanco(bolsa) or nil }
 end
 
@@ -347,7 +381,7 @@ function D.Escanear(bolsa)
 	local t = { n = n }
 	if bolsa ~= D.LLAVERO then
 		local info = D.InfoBolsa(bolsa)
-		if info.id then t.b = { i = info.id, l = info.link, ic = info.icono } end
+		if info.id then t.b = { i = info.id, l = D.EnlaceUtil(info.link), ic = info.icono } end
 		if info.nombre and not info.base and bolsa ~= 0 then t.nb = info.nombre end
 		-- 1.3.0: una bolsa especial (carcaj, bolsa de munición, de almas, de
 		-- hierbas...) guarda su familia: su espacio no sirve para cualquier objeto.
@@ -359,7 +393,7 @@ function D.Escanear(bolsa)
 		if type(info) == "table" then
 			local id = M.Num(info.itemID)
 			if id then
-				t[s] = { i = id, c = M.Num(info.stackCount) or 1, l = M.Texto(info.hyperlink), q = M.Num(info.quality) }
+				t[s] = { i = id, c = M.Num(info.stackCount) or 1, l = D.EnlaceUtil(M.Texto(info.hyperlink)), q = M.Num(info.quality) }
 			end
 		end
 	end
@@ -449,7 +483,7 @@ function D.GuardarEquipo()
 		local link = M.Texto(GetInventoryItemLink("player", ranura))
 		local id = M.Num(GetInventoryItemID and GetInventoryItemID("player", ranura)) or M.ItemID(link)
 		if id then
-			eq[ranura] = { i = id, l = link, q = M.Num(GetInventoryItemQuality and GetInventoryItemQuality("player", ranura)) }
+			eq[ranura] = { i = id, l = D.EnlaceUtil(link), q = M.Num(GetInventoryItemQuality and GetInventoryItemQuality("player", ranura)) }
 		end
 	end
 	r.equipo = eq
@@ -729,11 +763,51 @@ function D.EnSubasta(id)
 	return ok and tonumber(n) or 0
 end
 
+-- 1.4.9 (O41): la línea de cada objeto se guarda por id hasta que cambie algo
+-- de lo que cuenta: la versión de cada personaje (r.v sube con cada foto), qué
+-- personajes hay y lo que tienes en la subasta. Pasar el ratón por la misma
+-- casilla ya no rehace el conteo de toda la cuenta. Tope de LINEAS_TOPE (se
+-- vacía entera al pasarlo).
+local LINEAS_TOPE = 300
+local lineas, nLineas = {}, 0
+D.lineasArmadas = 0 -- (para el banco: cuántas se armaron de verdad)
+
+local function firmaCuenta()
+	local s, n = 0, 0
+	for k, r in pairs(D.Raiz().personajes) do
+		if type(k) == "string" and type(r) == "table" then
+			n = n + 1
+			s = s + (tonumber(r.v) or 0) -- (r.v solo sube: la suma cambia con cualquier foto nueva)
+		end
+	end
+	return s * 1000 + n
+end
+
+function D.OlvidarLineas() lineas, nLineas = {}, 0 end
+-- (los colores de los nombres y del total cambian con el estilo)
+if N.Kit and N.Kit.AlCambiarEstilo then N.Kit.AlCambiarEstilo(D.OlvidarLineas) end
+
+local armarLinea -- (abajo)
 -- "Tienes 12 (Lobato: 7 en bolsas, Alt: 5 en banco)" -> texto | nil
 -- 1.4.2: "Tienes 15 (Lobato: 7 en bolsas, 3 en la subasta)"
 function D.LineaCuadro(id)
+	id = tonumber(id)
+	if not id then return nil end
+	local firma, subasta = firmaCuenta(), D.EnSubasta(id)
+	local c = lineas[id]
+	if c and c.f == firma and c.s == subasta then return c.t or nil end
+	local t = armarLinea(id, subasta)
+	if not c then
+		if nLineas >= LINEAS_TOPE then lineas, nLineas = {}, 0 end
+		nLineas = nLineas + 1
+	end
+	lineas[id] = { f = firma, s = subasta, t = t or false }
+	return t
+end
+
+armarLinea = function(id, subasta)
+	D.lineasArmadas = D.lineasArmadas + 1
 	local total, partes = D.Conteo(id)
-	local subasta = D.EnSubasta(tonumber(id))
 	if total + subasta <= 0 then return nil end
 	total = total + subasta
 	local trozos = {}

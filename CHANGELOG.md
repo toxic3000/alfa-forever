@@ -1,5 +1,63 @@
 # Cambios de Alfa
 
+## 1.4.9 — Navegación propia (29/11/2026)
+
+La flecha sigue las rutas propias de Alfa: vuelos, barcos, zepelines, portales y piedra de hogar, con tu velocidad real. Y 77 mejoras más.
+
+**Español**
+
+*Tus viajes, de Alfa*
+- Alfa calcula el mejor camino con su propio mapa de viajes: los vuelos que conoces, los barcos y zepelines con su espera, los portales y la piedra de hogar cuando de verdad conviene.
+- La flecha, la placa de llegada, la tarjeta de viaje y los avisos de barco siguen esas rutas; un /reload a medio viaje sigue en el mismo tramo.
+- Alfa aprende tus tiempos de vuelo y las salidas de los barcos, y la manada los comparte (solo hermandad, sin nombres, cuando dos coinciden).
+- Tu velocidad real por estado (montura, forma de viaje, nadando) para los tiempos estimados.
+- Las marcas del mapa, del minimapa y del mapa de Alfa son propias; los niveles de cada zona y los élites y raros salen de los datos de Alfa.
+
+*Más útil*
+- «Misiones para ti» en Buscar cerca: las que puedes tomar ya, de la más cercana; un clic y la flecha te lleva.
+- «¿De dónde sale?» en cada objetivo de juntar: quién lo suelta (con %) y quién lo vende.
+- «Caza y vende», un plan de oro con lo que tú sacas de los enemigos; y el comerciante más cercano que vende lo tuyo.
+- Al llegar a la entrada de una mazmorra, Alfa revisa equipo, bolsas, consumibles y misiones que aún puedes tomar; si un jefe suelta algo de una misión que no llevas, te lo dice.
+- La venta automática nunca vende lo que pide una misión que puedes tomar.
+- «Ver lo que vendí» y «Recomprar» tras vender los grises.
+
+*Más amable*
+- «¿Cuánto ruido?»: Tranquilo, Normal o Todo, con Deshacer. La intro del lobo, una vez al día.
+- Deshacer al quitar una meta y al restablecer marcos; Ctrl+Z y «Cancelar» al acomodar; clic derecho en un aviso para callar ese módulo.
+- La búsqueda entiende palabras parecidas; la tecla ocupada dice quién la usa.
+- La Jauría: lo esencial primero y lo demás plegado.
+
+*Más firme y ligero*
+- Tus respaldos viven en su propio archivo; si los datos se dañan, Alfa ofrece restaurarlos.
+- Un solo oído del registro de misiones para todo Alfa; menos espacio guardado (precios, recetas, pesca, historias, rastro).
+
+**English**
+
+*Your travels, by Alfa*
+- Alfa plans the best way with its own travel map: the flights you know, boats and zeppelins with their wait, portals and the hearthstone when it really helps.
+- The arrow, arrival plate, travel card and boat alerts follow those routes; a /reload mid-trip keeps the same leg.
+- Alfa learns your flight times and boat departures, and the pack shares them (guild only, no names, when two agree).
+- Your real speed per state (mount, travel form, swimming) for time estimates.
+- Map, minimap and Alfa map pins are Alfa's own; zone levels, elites and rares come from Alfa's data.
+
+*More useful*
+- «Quests for you» in Search nearby: the ones you can take now, nearest first; one click and the arrow takes you.
+- «Where does it come from?» on each collect goal: who drops it (with %) and who sells it.
+- «Hunt and sell», a gold plan from what you loot; and the nearest vendor selling what you use.
+- At a dungeon entrance Alfa checks gear, bags, consumables and quests you can still take; if a boss drops something for a quest you don't have, it tells you.
+- Auto-selling never sells what a quest you can take asks for.
+- «See what I sold» and «Buy back» after selling greys.
+
+*Friendlier*
+- «How much noise?»: Quiet, Normal or All, with Undo. The wolf intro, once a day.
+- Undo when removing a goal and resetting frames; Ctrl+Z and «Cancel» when arranging; right-click a notice to silence that module.
+- Search understands similar words; a taken key says who uses it.
+- La Jauría: essentials first, the rest folded.
+
+*Steadier and lighter*
+- Your backups live in their own file; if data gets damaged, Alfa offers to restore it.
+- One quest-log listener for all of Alfa; less saved data (prices, recipes, fishing, stories, trail).
+
 ## 1.4.8 — Interfaz propia (29/11/2026)
 
 Alfa habla con el juego con su propio código, su ventana y su Kit son suyos, y sus comodidades también. Y 76 mejoras más.

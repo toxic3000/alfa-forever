@@ -8,7 +8,11 @@
 -- en combate (en combate ni se ve: los apoyos se reparten antes de pelear),
 -- no habla y no suena. Sale solo en grupo, con «Le falta tu hechizo de apoyo»
 -- prendido y con curacion.buffIcono (de fábrica, sí).
---   Sb.Faltan() -> { nombre, ... }   Sb.Refrescar()   Sb.Marco()
+-- 1.4.9 (O33): sin sondeo. Antes un reloj lo contaba cada 1,5 s todo el
+-- tiempo en grupo; ahora se cuenta solo cuando algo cambia: el punto azul de
+-- un marco (Marcos.lua avisa con M.SinBuffCambio), el grupo, tu libro de
+-- hechizos, el fin de un combate o un ajuste. Una ráfaga cuenta una vez.
+--   Sb.Faltan() -> { nombre, ... }   Sb.Refrescar()   Sb.Pedir()   Sb.Marco()
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -21,7 +25,8 @@ local Sb = {}
 M.SinBuff = Sb
 
 local TAM = 20
-local CADA = 1.5
+local CALMA = 0.25 -- s: una ráfaga de cambios (auras de todo el grupo) cuenta una sola vez
+local TAREA = "curacion.sinBuff"
 local marco
 
 local function opt(k) return N.Get(ID, k) end
@@ -102,25 +107,37 @@ function Sb.Refrescar()
 	marco:Show()
 end
 
-local function reloj()
-	local quiere = opt("activo") and opt("buffs") and opt("buffIcono") ~= false and enGrupo()
-	if quiere and not N.HayTarea("curacion.sinBuff") then
-		N.Cada("curacion.sinBuff", CADA, function() if not M.EnCombate() then Sb.Refrescar() end end)
-	elseif not quiere then
-		if N.HayTarea("curacion.sinBuff") then N.Quitar("curacion.sinBuff") end
-		if marco then marco:Hide() end
-	end
+local function quiere()
+	return opt("activo") and opt("buffs") and opt("buffIcono") ~= false and enGrupo()
 end
-Sb.Reloj = reloj
 
-N.Evento("GROUP_ROSTER_UPDATE", reloj)
-N.Evento("PLAYER_ENTERING_WORLD", function() N.Despues(4, reloj) end)
+-- Contar en cuanto se calme la ráfaga (nunca en combate: ahí ni se ve).
+function Sb.Pedir()
+	if not quiere() then
+		if N.HayTarea(TAREA) then N.Quitar(TAREA) end
+		if marco then marco:Hide() end
+		return
+	end
+	if M.EnCombate() then return end
+	N.UnaSiNo(TAREA, CALMA, function() if not M.EnCombate() then Sb.Refrescar() end end)
+end
+Sb.Reloj = Sb.Pedir -- (el nombre de antes, para quien lo llame)
+
+-- El punto azul de un marco cambió (Marcos.lua, buffFalta).
+function M.SinBuffCambio() Sb.Pedir() end
+
+N.Evento("GROUP_ROSTER_UPDATE", Sb.Pedir)
+N.Evento("PLAYER_ENTERING_WORLD", function() N.Despues(4, Sb.Pedir) end)
+N.Evento("SPELLS_CHANGED", Sb.Pedir) -- otro hechizo de apoyo: otro ícono
 -- En combate se esconde (y no toma el ratón); al salir, vuelve a contar.
-N.Evento("PLAYER_REGEN_DISABLED", function() if marco then marco:EnableMouse(false) marco:Hide() end end)
-N.Evento("PLAYER_REGEN_ENABLED", function() N.Despues(0.5, Sb.Refrescar) end)
+N.Evento("PLAYER_REGEN_DISABLED", function()
+	if N.HayTarea(TAREA) then N.Quitar(TAREA) end
+	if marco then marco:EnableMouse(false) marco:Hide() end
+end)
+N.Evento("PLAYER_REGEN_ENABLED", function() N.Despues(0.5, Sb.Pedir) end)
 N.Escuchar("SETTING_CHANGED", function(path)
 	if path == ID .. ".buffIcono" or path == ID .. ".buffs" or path == ID .. ".activo" or path == ID or path == "" then
-		reloj()
+		Sb.Pedir()
 		Sb.Refrescar()
 	end
 end)

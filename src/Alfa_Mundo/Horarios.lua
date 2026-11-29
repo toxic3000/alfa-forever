@@ -195,7 +195,10 @@ function Ho.Escuchar()
 end
 
 -- La tarjeta del viaje pregunta por aquí (motor/Alfa/Nav/Arrow.lua).
-if A.Nav then A.Nav.HorarioDeLaManada = function(id) local f = Ho.Fuente(id) return f and f.nombre or nil end end
+-- 1.4.9: también en AlfaMundo.HorarioDeLaManada, para cuando la tarjeta deje el Nav del motor.
+local function horario(id) local f = Ho.Fuente(id) return f and f.nombre or nil end
+if type(rawget(_G, "AlfaMundo")) == "table" then AlfaMundo.HorarioDeLaManada = horario end
+if A.Nav then A.Nav.HorarioDeLaManada = horario end
 
 if N.Escuchar then
 	-- Lo que cambió: si viene de un lobo, se anota quién; si lo mediste tú, se comparte.

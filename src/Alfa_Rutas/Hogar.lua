@@ -55,9 +55,9 @@ end
 
 -- La posada de tu piedra, en el mundo: c, wx, wy | nil
 local function posada()
-	local Nav = A.Nav
-	if not (Nav and type(Nav.BoundInn) == "function") then return nil end
-	local ok, inn = pcall(Nav.BoundInn)
+	local Nav = N.Viaje
+	if not (Nav and type(Nav.Posada) == "function") then return nil end
+	local ok, inn = pcall(Nav.Posada)
 	if ok and type(inn) == "table" and inn.c and type(inn.wx) == "number" and type(inn.wy) == "number" then
 		return inn.c, inn.wx, inn.wy
 	end
@@ -189,13 +189,16 @@ function Hg.Revisar()
 	return true, "aviso"
 end
 
--- 1.3.3: ¿la ruta del motor va ahora por la piedra (un tramo `hearth`)?
+-- 1.3.3: ¿la ruta de la flecha va ahora por la piedra (un tramo `hearth`)?
+-- 1.4.9: los tramos de N.Viaje (el de ahora).
 function Hg.RutaConPiedra()
-	local T = A.Nav and A.Nav.travel
-	if not (T and type(T.CurrentLeg) == "function") then return false end
-	local ok, leg = pcall(T.CurrentLeg)
-	return ok and type(leg) == "table" and leg.kind == "hearth" or false
+	local V = N.Viaje
+	if not (V and type(V.Tramos) == "function") then return false end
+	local ok, legs, ci = pcall(V.Tramos)
+	local leg = ok and type(legs) == "table" and legs[ci or 1] or nil
+	return type(leg) == "table" and leg.kind == "hearth" or false
 end
+
 
 -- 1.3.3: cuántas de tus misiones listas se entregan en el pueblo de tu piedra
 -- (sin cargar el Codex: Vuelta.Listas(true) usa la base de misiones). -> n, lugar
@@ -221,6 +224,8 @@ local function pronto(seg)
 	end)
 end
 
-N.Evento("QUEST_LOG_UPDATE", function() pronto(3) end)
+-- 1.4.9 (O29): el registro de misiones, una vez por ráfaga y solo si cambió.
+M.AlDiario("hogar", function() pronto(3) end)
+
 N.Evento("ZONE_CHANGED_NEW_AREA", function() pronto(5) end)
 N.Evento("PLAYER_REGEN_ENABLED", function() pronto(3) end)

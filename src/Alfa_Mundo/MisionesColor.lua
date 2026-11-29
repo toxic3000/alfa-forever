@@ -280,20 +280,20 @@ end
 Mc2.Pines = pines
 
 function Mc2.Refrescar()
-	local Pins = A.Pins
-	if not (login and Pins and type(Pins.SetLayer) == "function") then return end
+	local Pins = N.Pines
+	if not (login and Pins) then return end
 	local zona = M.Descubrir and M.Descubrir.Zona()
-	if not (activa() and zona) then Pins.ClearLayer(CAPA) return end
+	if not (activa() and zona) then Pins.Limpiar(CAPA) return end
 	if not indice then
-		Pins.ClearLayer(CAPA)
+		Pins.Limpiar(CAPA)
 		if pedido and lista() then Mc2.Indexar() end
 		return
 	end
 	local l = pines(zona)
 	if #l > 0 then
-		Pins.SetLayer(CAPA, l, { world = true, minimap = false, edge = false })
+		Pins.Capa(CAPA, l, { mundo = true, minimapa = false })
 	else
-		Pins.ClearLayer(CAPA)
+		Pins.Limpiar(CAPA)
 	end
 end
 

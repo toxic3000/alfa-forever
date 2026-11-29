@@ -54,6 +54,9 @@ local DIARIO = {
 	-- 1.3.7
 	{ kind = "toggle", key = ID .. ".consumibles", label = L["Recordarme lo que me falta antes de un jefe"],
 		help = L["Al apuntar a un jefe (y al entrar a una banda): comida de bufo, frasco o elixir en banda, piedra de salud si hay brujo y tu munición. Un aviso chico, nunca en combate."] },
+	-- 1.4.9 (R40)
+	{ kind = "toggle", key = ID .. ".revisarEntrada", label = L["Revisar lo que me falta al llegar a la entrada"],
+		help = L["Al llegar a la entrada de la mazmorra a la que te llevé: las misiones que aún puedes tomar, tu equipo, tus bolsas, tu comida y lo de antes de un jefe. Un aviso, una vez por visita; nunca en combate."] },
 	-- 1.4.3 (42, 48)
 	{ kind = "toggle", key = ID .. ".lyaJefes", label = L["Lya te dice lo tuyo ante un jefe"],
 		help = L["Al apuntar a un jefe fuera de combate, Lya te dice en corto lo que te toca según tu papel. Solo si hay un consejo para tu papel."],

@@ -253,10 +253,25 @@ function Z.Niveles(mapa)
 	if fijo then return fijo[1], fijo[2] end
 	if C_Map and C_Map.GetMapLevels then
 		local lo, hi = llamar(C_Map.GetMapLevels, mapa)
-		lo, hi = tonumber(lo), tonumber(hi)
+		lo, hi = N.LeerNumero(lo), N.LeerNumero(hi)
 		if lo and hi and lo > 0 and hi >= lo then return lo, hi end
 	end
 	return nil
+end
+N.NivelesZona = Z.Niveles
+
+-- 1.4.9: el color de un rango de niveles visto desde el tuyo (propio; era
+-- Maps.LevelColor del motor): rojo muy por debajo, ámbar un poco abajo, oro
+-- dentro, verde un poco arriba, tenue cuando ya es fácil.
+--   N.ColorNiveles(lo, hi, nivel) -> token del Kit
+function N.ColorNiveles(lo, hi, nivel)
+	lo, hi, nivel = tonumber(lo), tonumber(hi), tonumber(nivel)
+	if not (lo and hi and nivel) then return "textDim" end
+	if nivel < lo - 2 then return "danger" end
+	if nivel < lo then return "warning" end
+	if nivel <= hi then return "quest" end
+	if nivel <= hi + 5 then return "success" end
+	return "textMuted"
 end
 
 local function rango(lo, hi) return lo == hi and tostring(lo) or (lo .. "\226\128\147" .. hi) end
@@ -272,8 +287,7 @@ local function miNivel() return N.LeerNumero((llamar(UnitLevel, "player"))) end
 local function nivelesColor(lo, hi)
 	local t = textoNiveles(lo, hi)
 	local nivel = miNivel()
-	local Maps = A.Maps
-	local tok = nivel and Maps and type(Maps.LevelColor) == "function" and llamar(Maps.LevelColor, lo, hi, nivel) or nil
+	local tok = nivel and N.ColorNiveles(lo, hi, nivel) or nil
 	if type(tok) == "string" and tok ~= "textDim" and K and K.Hex then t = "|c" .. K.Hex(tok) .. t .. "|r" end
 	return t
 end
@@ -282,7 +296,7 @@ Z.NivelesColor = nivelesColor
 -- 1.4.0 (77): cuánto descanso llevas, en % de un nivel («Descanso: 35 % de un nivel»).
 local function lineaDescanso()
 	local n = miNivel()
-	if not n or n >= 60 then return nil end
+	if not n or n >= N.NivelMaximo() then return nil end -- 1.4.9 (C64)
 	local exh = N.LeerNumero((llamar(rawget(_G, "GetXPExhaustion"))))
 	local tope = N.LeerNumero((llamar(UnitXPMax, "player")))
 	if not (exh and tope and tope > 0 and exh > 0) then return nil end
@@ -778,7 +792,7 @@ function Z.Probar(tipo)
 			texto = concat(partes, "  \194\183  ") }
 	elseif tipo == "banda" then
 		o = { estilo = "banda", titulo = L["Núcleo de Magma"], sobre = L["Entras a una banda"],
-			texto = textoNiveles(60, 60) .. "  \194\183  " .. N.Plural(10, L["%d jefe"], L["%d jefes"]) }
+			texto = textoNiveles(N.NivelMaximo(), N.NivelMaximo()) .. "  \194\183  " .. N.Plural(10, L["%d jefe"], L["%d jefes"]) }
 	elseif tipo == "nivel" then
 		o = { estilo = "nivel", titulo = L["¡Nivel 60!"], sobre = L["La manada aúlla"],
 			texto = L["Llegaste a la cima, alfa. Lya está orgullosa de ti."] }

@@ -801,11 +801,20 @@ end
 -- estaba) y solo si el juego lo deja leer.
 local function buffFalta(b)
 	local c, u = b.cuerpo, b.unidad
-	if not opt("buffs") or b.alfaEstado then b.alfaSinBuff = nil return c.punto:Hide() end
+	local antes = b.alfaSinBuff
+	if not opt("buffs") or b.alfaEstado then
+		b.alfaSinBuff = nil
+		if antes and M.SinBuffCambio then M.SinBuffCambio() end
+		return c.punto:Hide()
+	end
 	if M.EnCombate() then return end
 	local info = M.BuffDeClase()
 	local U = C_UnitAuras
-	if not (info and U and U.GetAuraDataBySpellName) then b.alfaSinBuff = nil return c.punto:Hide() end
+	if not (info and U and U.GetAuraDataBySpellName) then
+		b.alfaSinBuff = nil
+		if antes and M.SinBuffCambio then M.SinBuffCambio() end
+		return c.punto:Hide()
+	end
 	local tiene, sabe = false, false
 	for _, k in ipairs(info.grupo) do
 		local ids = M.H[k]
@@ -820,6 +829,8 @@ local function buffFalta(b)
 	end
 	b.alfaSinBuff = (sabe and not tiene) or nil
 	c.punto:SetShown(b.alfaSinBuff and true or false)
+	-- 1.4.9 (O33): el ícono de SinBuff.lua cuenta solo cuando un punto cambia.
+	if b.alfaSinBuff ~= antes and M.SinBuffCambio then M.SinBuffCambio() end
 end
 M.BuffFalta = buffFalta
 
@@ -1400,7 +1411,11 @@ end
 
 function M.Mover(si)
 	if M.EnCombate() then
-		N.Imprimir(L["Los marcos se mueven fuera de combate."])
+		-- 1.4.9 (U26): en espera; al terminar la pelea se puede mover.
+		if si then
+			N.FueraDeCombate("curacion.mover", function() M.Mover(true) end)
+			N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		end
 		return
 	end
 	moviendo = si and true or false
@@ -1413,12 +1428,33 @@ end
 
 function M.Moviendo() return moviendo end
 
+-- 1.4.9 (U67): «Restablecer» se puede deshacer unos segundos (si los habías movido).
+local DESHACER_SEG = 10
 function M.ReiniciarPosicion()
-	N.Datos(ID).pos = nil
+	local d = N.Datos(ID)
+	local antes = type(d.pos) == "table" and { punto = d.pos.punto, rel = d.pos.rel, x = d.pos.x, y = d.pos.y } or nil
+	d.pos = nil
 	-- 1.4.3 (UX-B12): dice qué pasó (o que espera a que salgas de combate).
 	local enC = InCombatLockdown and InCombatLockdown()
-	N.FueraDeCombate(colocarAncla)
-	N.Imprimir(enC and L["Tus marcos de Curación vuelven a su lugar al salir de combate."] or L["Tus marcos de Curación volvieron a su lugar."])
+	N.FueraDeCombate("curacion.lugar", colocarAncla)
+	local texto = enC and L["Tus marcos de Curación vuelven a su lugar al salir de combate."] or L["Tus marcos de Curación volvieron a su lugar."]
+	N.Imprimir(texto)
+	if antes and N.Kit and N.Kit.Aviso then
+		local turno = { hasta = GetTime() + DESHACER_SEG }
+		M.deshacerPos = turno
+		local function deshacer()
+			if M.deshacerPos ~= turno or GetTime() > turno.hasta then return end
+			M.deshacerPos = nil
+			N.Datos(ID).pos = antes
+			N.FueraDeCombate("curacion.lugar", colocarAncla)
+			N.Imprimir((InCombatLockdown and InCombatLockdown()) and L["Tus marcos de Curación vuelven a donde los tenías al salir de combate."]
+				or L["Tus marcos de Curación volvieron a donde los tenías."])
+			M.Avisar()
+		end
+		M.DeshacerPosicion = deshacer -- (para el banco)
+		N.Kit.Aviso({ titulo = L["Volver a su lugar"], texto = texto, icono = "ic-ajustes", duracion = DESHACER_SEG,
+			pedido = true, lya = false, agrupar = false, accion = { texto = L["Deshacer"], alClic = deshacer } })
+	end
 	M.Avisar()
 end
 
@@ -1567,7 +1603,9 @@ end
 -- n = 5 o 20 muestra la prueba; nil la quita.
 function M.Prueba(n)
 	if n and M.EnCombate() then
-		N.Imprimir(L["El modo prueba se usa fuera de combate."])
+		-- 1.4.9 (U26): el modo prueba se abre al terminar la pelea.
+		N.FueraDeCombate("curacion.prueba", function() M.Prueba(n) end)
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
 		return
 	end
 	if not ancla then return end

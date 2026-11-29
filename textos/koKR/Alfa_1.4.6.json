@@ -17,5 +17,5 @@
  " (pero no en tu mapa)": " (하지만 지도에는 없어요)",
  "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "Alfa 자체 데이터: 얼마나 있고 대상을 어디에 두는지",
  "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 이상)와 CMaNGOS Classic-DB (GPL-3.0): Alfa 자체 데이터(퀘스트, NPC, 아이템), 숫자와 위치만.",
- "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "지도 측정 완료: 지도 %d개, 대륙 %d개. 게임을 나가거나 /reload 하면 저장됩니다."
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "지도 측정 완료: 지도 %d개, 대륙 %d개. 게임을 나가거나 인터페이스를 다시 불러오면 저장됩니다."
 }

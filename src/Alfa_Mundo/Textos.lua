@@ -398,3 +398,11 @@ M.EN["Esconde los íconos de Alfa que no son esenciales: quedan tú, tu grupo, t
 
 -- 1.4.3: experiencia de usuario (área uxb)
 M.EN["Borrar la búsqueda"] = "Clear the search"
+
+-- 1.4.9: los niveles de zona de Alfa (Niveles.lua) y el nombre de un oficio sin nombre (Servicios.lua)
+M.EN["tu oficio"] = "your profession"
+M.EN["Ya calculé los niveles de cada zona. Escribe /alfa niveles otra vez para verlos."] = "I worked out the level range of every zone. Type /alfa niveles again to see them."
+M.EN["Estoy calculando los niveles de cada zona con los datos de Alfa; tardo unos segundos. Abre el mapa de Alfa si no avanza."] = "I'm working out the level range of every zone from Alfa's data; it takes a few seconds. Open Alfa's map if it doesn't move along."
+M.EN["%s: %d-%d (antes %s)"] = "%s: %d-%d (before %s)"
+M.EN["No sé los niveles de esta zona."] = "I don't know this zone's levels."
+M.EN["%s: niveles %d-%d."] = "%s: levels %d-%d."

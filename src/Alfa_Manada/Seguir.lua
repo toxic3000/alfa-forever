@@ -2,11 +2,11 @@
 -- (la del motor: el estilo de la flecha de lobo lo pone la apariencia) y su
 -- ruta. toxic3000 / La Jauría. GPL-3.0.
 --
--- Pone su posición como destino de la navegación del motor (Alfa.Nav.SetTarget,
+-- Pone su posición como destino de la flecha (N.Viaje.Destino,
 -- lo mismo que "/alfa way" y el seguir del grupo de Quests/Party.lua), como un
--- viaje (Alfa.Nav.StartTrip): la ventana de la guía dice "De camino a ..." con
+-- viaje (N.Viaje.Empezar): la ventana de la guía dice "De camino a ..." con
 -- "Volver a la guía", y el viaje termina solo al llegar. Mientras se mueve,
--- el destino se mueve con ella cada CADA segundos (Alfa.Nav.MoveTarget: una
+-- el destino se mueve con ella cada CADA segundos (N.Viaje.Mover: una
 -- sola llegada, un solo sonido) cuando cambió más de MOVER yardas.
 -- 1.2.6: no se suelta al llegar (un viaje "follow" del motor): si la persona
 -- sigue caminando, la flecha te vuelve a llevar con ella. Se detiene al
@@ -29,7 +29,11 @@ local PERDIDO = 45
 
 local sig -- { clave, nombre, tipo, objetivo, ticker, map, c, wx, wy, perdidoDesde }
 
-local function nav() return A.Nav end
+-- 1.4.9: la flecha por N.Viaje (el destino, sostener, mover y el viaje). Lo
+-- que N.Viaje no tiene todavía (decir que la flecha la lleva otra ventana o
+-- que la guía se escondió) sigue en el motor mientras esté.
+local function nav() return N.Viaje end
+local function motorNav() local Nv = A.Nav return type(Nv) == "table" and Nv or nil end
 
 local function etiqueta(tipo)
 	if tipo == "grupo" then return L["Tu grupo"] end
@@ -68,18 +72,18 @@ local function dondeEsta(s)
 	return map, x, y
 end
 
--- Camino a tu cuerpo (Nav.Hold) la flecha muestra ese punto por encima de
+-- Camino a tu cuerpo (N.Viaje.Sostener) la flecha muestra ese punto por encima de
 -- todo: seguir a alguien espera debajo y vuelve solo al soltarlo.
 local function retenida()
 	local Nav = nav()
-	return Nav and Nav.IsHeld and Nav.IsHeld() or false
+	return Nav and Nav.Retenido and Nav.Retenido() or false
 end
 
 local function tick()
 	local Nav = nav()
 	if not sig then return end
 	if retenida() then return end
-	if Nav.GetTarget() ~= sig.objetivo then
+	if Nav.DestinoActual() ~= sig.objetivo then
 		-- Otro destino tomó la flecha (un paso nuevo de la guía, un clic en el
 		-- mapa, "Volver a la guía"): se dice, salvo al llegar.
 		local nombre, llego = sig.nombre, sig.llego
@@ -107,14 +111,14 @@ local function tick()
 	end
 	if movio then
 		sig.map, sig.c, sig.wx, sig.wy = map, c, wx, wy
-		pcall(Nav.MoveTarget, sig.objetivo, map, x, y)
+		pcall(Nav.Mover, sig.objetivo, map, x, y)
 	end
 end
 
 -- Sigue a `fila` (de la página o del mapa). true si la flecha la sigue.
 function S.A(fila)
 	local Nav = nav()
-	if not (fila and fila.clave and Nav and Nav.SetTarget) then return false end
+	if not (fila and fila.clave and Nav and Nav.Destino) then return false end
 	if U.EnInstancia() then
 		U.Decir(L["Dentro de una instancia no se puede seguir a nadie."])
 		return false
@@ -125,16 +129,17 @@ function S.A(fila)
 		U.Decir(L["No sabemos dónde está %s. Solo se puede seguir a tu grupo y a quien comparte su ubicación con Alfa."]:format(s.nombre))
 		return false
 	end
-	if Nav.SayHandedOff and Nav.SayHandedOff() then return false end
+	local Mo = motorNav()
+	if Mo and Mo.SayHandedOff and Mo.SayHandedOff() then return false end
 	if sig then
 		if sig.ticker then sig.ticker:Cancel() end
 		sig = nil
 	end
-	local objetivo = Nav.SetTarget(map, x, y, s.nombre)
+	local objetivo = Nav.Destino(map, x, y, s.nombre)
 	if type(objetivo) ~= "table" then return false end
 	-- Que un paso nuevo de la guía no le quite la flecha (1.1.6).
-	if Nav.KeepTarget then Nav.KeepTarget(objetivo) end
-	if Nav.StartTrip then Nav.StartTrip(objetivo, s.nombre, etiqueta(s.tipo), "follow") end
+	Nav.Retener(objetivo)
+	Nav.Empezar(objetivo, s.nombre, etiqueta(s.tipo), "follow")
 	if N.EmpezarRuta then N.EmpezarRuta() end -- cierra las ventanas de Alfa y muestra el seguimiento
 	s.objetivo = objetivo
 	s.map = map
@@ -142,7 +147,7 @@ function S.A(fila)
 	s.ticker = N.Ticker("manada.seguir", CADA, tick)
 	sig = s
 	U.Decir(L["Siguiendo el rastro de %s. La flecha te lleva hasta su posición."]:format(s.nombre))
-	if Nav.SayGuideHidden then Nav.SayGuideHidden() end
+	if Mo and Mo.SayGuideHidden then Mo.SayGuideHidden() end
 	avisar()
 	return true
 end
@@ -155,12 +160,12 @@ function S.Parar(callado)
 	if sig.ticker then sig.ticker:Cancel() end
 	sig = nil
 	-- Retenida (camino a tu cuerpo) el destino de Seguir sigue debajo: también se suelta.
-	if Nav and Nav.GetTarget and (Nav.GetTarget() == t or retenida()) then
-		local trip = Nav.Trip and Nav.Trip()
+	if Nav and Nav.DestinoActual and (Nav.DestinoActual() == t or retenida()) then
+		local trip = Nav.ViajeActual()
 		if trip and trip.target == t and not callado then
-			Nav.EndTrip()
-		elseif Nav.ReleaseTarget then
-			Nav.ReleaseTarget()
+			Nav.Terminar()
+		else
+			Nav.Soltar()
 		end
 	end
 	avisar()
@@ -170,7 +175,7 @@ end
 -- A quién se sigue: { clave, nombre, tipo } o nil.
 -- (Si otro destino tomó la flecha ya no cuenta; el tick lo suelta y lo dice.)
 function S.Actual()
-	if sig and not retenida() and nav().GetTarget() ~= sig.objetivo then return nil end
+	if sig and not retenida() and nav().DestinoActual() ~= sig.objetivo then return nil end
 	return sig
 end
 

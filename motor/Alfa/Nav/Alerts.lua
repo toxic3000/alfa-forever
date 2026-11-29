@@ -371,9 +371,12 @@ local function yards(c1, x1, y1, c2, x2, y2)
 	return sqrt(dx * dx + dy * dy)
 end
 
+-- 1.4.9 (E): la ruta que sigue la flecha (N.Viaje: la de Alfa, o la del motor
+-- donde Alfa todavía no tiene respuesta), con sus horarios (V.Horarios).
+local V = AlfaViaje
 local function rideLeg()
-	if not Nav.GetRoute then return nil end
-	local legs, ci = Nav.GetRoute()
+	if not (V and V.Tramos) then return nil end
+	local legs, ci = V.Tramos()
 	local leg = type(legs) == "table" and ci and legs[ci]
 	if leg and ARRIVES[leg.kind] then return leg end
 	return nil
@@ -382,9 +385,9 @@ end
 -- One check; returns true when it alerted. Shortest Path Forever announces
 -- its own rides while the target is handed to it (Nav/Handoff.lua).
 function Alerts.Check()
-	if not B.Ajuste("nav.alerts") or not ns.GuideShown() or Nav.HandedOff() then return false end
+	if not B.Ajuste("nav.alerts") or not B.GuiaVisible() or Nav.HandedOff() then return false end
 	if InCombatLockdown and InCombatLockdown() then return false end
-	local X = ns.Transit
+	local X = V and V.Horarios and V.Horarios()
 	if type(X) ~= "table" then return false end
 	local now = X.Now and X.Now() or (GetServerTime and GetServerTime()) or 0
 
@@ -404,16 +407,16 @@ function Alerts.Check()
 
 	local leg = rideLeg()
 	if not (leg and leg.from and X.NextArrival) then return false end
-	local C = ns.Compat
+	local Cl = B.Cliente
 	local pc, px, py
-	if C and C.GetPlayerWorldPosition then pc, px, py = C.GetPlayerWorldPosition() end
+	if Cl and Cl.PosicionJugador then pc, px, py = Cl.PosicionJugador() end
 	local from = leg.from
 	if not pc or yards(pc, px, py, from.c, from.wx, from.wy) > RADIUS then return false end
 	local id = type(leg.transport) == "table" and leg.transport.id or leg.transport
 	if not id then return false end
 	local arriveIn, _, timed = X.NextArrival(leg.kind, id, now, leg.side)
 	if timed == false or not arriveIn or arriveIn <= 0 or not Alerts.Due(arriveIn, AT_DOCK) then return false end
-	local T = Nav.travel
+	local T = V.Seguimiento and V.Seguimiento()
 	local to = leg.to and ((T and T.PlaceName and T.PlaceName(leg.to)) or leg.to.name) or ""
 	return alert(tostring(id) .. ":" .. tostring(leg.side or from.name or "?"), leg.kind,
 		format(ns.T(ARRIVES[leg.kind]), to), ns.T("Prepárate: llega en %s"), arriveIn)

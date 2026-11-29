@@ -14,9 +14,14 @@
 -- la placa queda sin marca, sin errores. El motor ya pone su calavera en las
 -- placas de lo que hay que matar (qol.nameplateIcons): si está a la vista,
 -- Alfa no repite el ícono y solo agrega el brillo.
--- Se repasa al aparecer una placa, al cambiar tu registro de misiones
--- (QUEST_LOG_UPDATE, UNIT_QUEST_LOG_CHANGED) y al salir de combate. Los
--- objetos del mundo (cajas, plantas...) no se pueden marcar desde un addon.
+-- Se repasa al aparecer una placa, al cambiar tu registro de misiones y al
+-- salir de combate. Los objetos del mundo (cajas, plantas...) no se pueden
+-- marcar desde un addon.
+-- 1.4.9 (O36): lo que se supo de cada criatura se recuerda por su GUID hasta
+-- que tu registro cambia (la generación de N.Diario): una placa que vuelve a
+-- aparecer (te alejas y regresas, la cámara gira) no lee otra vez su cuadro.
+-- El registro se oye una sola vez (N.AlDiario: una vez por ráfaga y solo si
+-- de verdad cambió), no con cada QUEST_LOG_UPDATE.
 
 local ADDON, M = ...
 local N, A, K, L = M.N, M.A, M.K, M.L
@@ -35,6 +40,8 @@ local placas = {}   -- unidad -> true mientras su placa está a la vista
 local marcas = {}   -- unidad -> marca
 local reserva = {}
 local pendiente = false
+local sabido, nSabido, genSabido = {}, 0, nil -- GUID -> true | false, de la generación genSabido del diario
+local TOPE_SABIDO = 300
 
 local function encendida()
 	if not M.Opt("marcaMision") then return false end
@@ -118,6 +125,34 @@ function MM.Falta(unidad)
 	if b == true then return true end
 	if a == nil and b == nil then return nil end
 	return false
+end
+
+-- Lo mismo, recordado por GUID mientras tu registro no cambie. Lo de un
+-- combate no se recuerda (en combate no se lee el cuadro: es a medias).
+local function generacion()
+	if type(N.Diario) ~= "function" then return 0 end
+	local g = N.Diario()
+	return type(g) == "number" and g or 0
+end
+
+function MM.Recordada(unidad)
+	if type(unidad) ~= "string" then return nil end
+	if M.Legible(M.Llamar(UnitIsPlayer, unidad)) == true then return false end
+	if M.Legible(M.Llamar(UnitIsDead, unidad)) == true then return false end
+	local gen = generacion()
+	if gen ~= genSabido then sabido, nSabido, genSabido = {}, 0, gen end
+	local guid = M.Legible(M.Llamar(UnitGUID, unidad))
+	-- Solo criaturas (Creature-/Vehicle-): un jugador o una mascota no llevan la marca.
+	if type(guid) ~= "string" or not (guid:find("^Creature%-") or guid:find("^Vehicle%-")) then guid = nil end
+	if guid and sabido[guid] ~= nil then return sabido[guid] end
+	MM.lecturas = (MM.lecturas or 0) + 1 -- (pruebas: cuántas veces se leyó de verdad)
+	local v = MM.Falta(unidad)
+	if guid and v ~= nil and not (InCombatLockdown and InCombatLockdown()) then
+		if nSabido >= TOPE_SABIDO then sabido, nSabido = {}, 0 end
+		sabido[guid] = v
+		nSabido = nSabido + 1
+	end
+	return v
 end
 
 ---------------------------------------------------------------------------
@@ -239,7 +274,7 @@ end
 
 local function revisar(unidad)
 	if not (encendida() and placas[unidad]) then soltar(unidad) return end
-	if MM.Falta(unidad) == true then poner(unidad) else soltar(unidad) end
+	if MM.Recordada(unidad) == true then poner(unidad) else soltar(unidad) end
 end
 
 local function todas()
@@ -319,12 +354,8 @@ N.Evento("NAME_PLATE_UNIT_REMOVED", cada(function(_, unidad)
 	placas[unidad] = nil
 	soltar(unidad)
 end))
-N.Evento("QUEST_LOG_UPDATE", cada(function() if encendida() then pronto(0.3) end end))
-AlfaNucleo.DeUnidad("UNIT_QUEST_LOG_CHANGED", "player", cada(function(_, unidad)
-	if not M.Secreto(unidad) and unidad == "player" and encendida() then pronto(0.3) end
-end))
-N.Evento("QUEST_ACCEPTED", cada(function() if encendida() then pronto(0.3) end end))
-N.Evento("QUEST_TURNED_IN", cada(function() if encendida() then pronto(0.5) end end))
+-- Tu registro cambió (una vez por ráfaga, ya calmada: Núcleo/Diario.lua).
+N.AlDiario("combate.marcaMision", function() K.Llamar(function() if encendida() then pronto(0) end end) end)
 N.Evento("PLAYER_REGEN_ENABLED", cada(function() if encendida() then pronto(0.2) end end))
 N.Evento("PLAYER_ENTERING_WORLD", cada(function() MM.Ver() end))
 N.Escuchar("ALFA_HIDDEN", function() K.Llamar(MM.Ver) end)

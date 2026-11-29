@@ -22,8 +22,10 @@ M.Flecha = Fl
 local type, pairs, pcall = type, pairs, pcall
 local format = string.format
 
-local function Nav() return A.Nav end
-local function arrow() local n = Nav() return n and n.arrow end
+-- La flecha y su lugar en pantalla son de motor/Alfa/Nav (1.4.9, paquete E):
+-- arrow y ResetArrowPosition no tienen pareja en N.Viaje todavía.
+local function flechaMotor() return M.Motor("Nav") end
+local function arrow() local n = flechaMotor() return n and n.arrow end
 local function marco() return rawget(_G, "AlfaNavArrow") end
 
 local function si(fn, ...)
@@ -46,12 +48,12 @@ end
 
 function Fl.Opciones()
 	local op = {}
-	local Ar, Nv = arrow(), Nav()
+	local Ar, V = arrow(), N.Viaje
 	if Ar and si(Ar.HayOtroLugar) then
 		op[#op + 1] = { valor = function() if Ar.OtroLugar then Ar.OtroLugar() end end, texto = L["Otro lugar"], icono = "ic-huella" }
 	end
-	if Nv and si(Nv.IsOverride) and hayGuia() then
-		op[#op + 1] = { valor = function() if Nv.BackToGuide then Nv.BackToGuide() end end, texto = L["Volver a la guía"], icono = "ic-guia" }
+	if V and si(V.DestinoPropio) and hayGuia() then
+		op[#op + 1] = { valor = function() if V.VolverALaGuia then V.VolverALaGuia() end end, texto = L["Volver a la guía"], icono = "ic-guia" }
 	end
 	if M.IrMision then
 		op[#op + 1] = { valor = function() M.IrMision.MasCerca() end, texto = L["La misión más cerca"], icono = "ic-misiones" }
@@ -83,9 +85,11 @@ function Fl.Opciones()
 		op[#op + 1] = { valor = function() M.Rastreador.VerEnMapa() end, texto = L["Ver el camino en el mapa"], icono = "ic-mapa" }
 	end
 	op[#op + 1] = { separador = true }
+	local Nv = flechaMotor()
 	if Nv and Nv.ResetArrowPosition and N.Ajuste("nav.arrowPos") ~= nil then
 		op[#op + 1] = { valor = function() Nv.ResetArrowPosition() end, texto = L["Devolver la flecha a su lugar"], icono = "ic-ventana" }
 	end
+
 	op[#op + 1] = { valor = esconder, texto = L["Esconder la flecha"], icono = "ic-cerrar" }
 	return op
 end

@@ -550,14 +550,19 @@ local function insigniaTiene(f, t, kind)
 	else f.insignias[#f.insignias + 1] = { L["El juego no dice si la tienes"], "neutro" } end
 end
 
+-- El lugar más cercano a ti (el buscador del motor): en out.s (lugar) y out.t (segundos).
+local function masCerca(spawns, out)
+	local Lk = A.Lookup
+	if Lk and Lk.Nearest and spawns then out.s, out.t = Lk.Nearest(spawns, M.Aqui(), true) end
+end
+
 local function filaNpc(id, texto)
 	local C = M.CodexListo()
 	local npc = C and C.Npc(id)
 	if not npc then return nil end
-	local Lk = A.Lookup
-	local desde = A.PlayerPoint and A.PlayerPoint()
-	local s, t
-	if Lk and Lk.Nearest and npc.spawns then s, t = Lk.Nearest(npc.spawns, desde, true) end
+	local cerca = {}
+	masCerca(npc.spawns, cerca)
+	local s, t = cerca.s, cerca.t
 	return { icono = { ic = "ic-personajes", tono = "acento" }, titulo = npc.name, color = "pnj",
 		texto = F.Unir(texto, s and M.Lugar(s.map, s.x, s.y) or nil), viaje = t and F.Viaje(t) or nil,
 		ir = { kind = "npc", id = id }, guia = { kind = "npc", id = id },

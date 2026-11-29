@@ -135,6 +135,39 @@ function M.Shift()
 	return IsShiftKeyDown and IsShiftKeyDown() and true or false
 end
 
+-- 1.4.9: un borde recto de `grosor` píxeles (1 de fábrica) alrededor de
+-- `marco`, que crece hacia afuera desde su orilla (como el borde del tema).
+-- color: un token del Kit ("textMuted") o { r, g, b }; alfa encima. Se pinta
+-- otra vez con cada cambio de estilo. -> las 4 texturas
+function M.BordeFino(marco, color, alfa, capa, grosor)
+	local K = N.Kit
+	local e = rawget(marco, "alfaBordeFino")
+	if not e then
+		e = {}
+		for i = 1, 4 do e[i] = marco:CreateTexture(nil, capa or "BORDER", nil, 7) e[i]:SetColorTexture(1, 1, 1, 1) end
+		marco.alfaBordeFino = e
+	end
+	e.color, e.alfa = color, alfa
+	local px = K.Pixel(marco)
+	local n = (type(grosor) == "number" and grosor > 1) and math.floor(grosor + 0.5) or 1
+	local w, o = px * n, px * (n - 1)
+	local arriba, abajo, izq, der = e[1], e[2], e[3], e[4]
+	arriba:ClearAllPoints() arriba:SetPoint("TOPLEFT", marco, "TOPLEFT", -o, o) arriba:SetPoint("TOPRIGHT", marco, "TOPRIGHT", o, o) arriba:SetHeight(w)
+	abajo:ClearAllPoints() abajo:SetPoint("BOTTOMLEFT", marco, "BOTTOMLEFT", -o, -o) abajo:SetPoint("BOTTOMRIGHT", marco, "BOTTOMRIGHT", o, -o) abajo:SetHeight(w)
+	izq:ClearAllPoints() izq:SetPoint("TOPLEFT", arriba, "BOTTOMLEFT", 0, 0) izq:SetPoint("BOTTOMLEFT", abajo, "TOPLEFT", 0, 0) izq:SetWidth(w)
+	der:ClearAllPoints() der:SetPoint("TOPRIGHT", arriba, "BOTTOMRIGHT", 0, 0) der:SetPoint("BOTTOMRIGHT", abajo, "TOPRIGHT", 0, 0) der:SetWidth(w)
+	if not e.pintor then
+		e.pintor = function(x)
+			local r, g, b = K.Color(x.color or "texto")
+			for i = 1, 4 do x[i]:SetVertexColor(r, g, b, x.alfa or 1) end
+		end
+		K.Pintar(e, e.pintor)
+	else
+		e.pintor(e)
+	end
+	return e
+end
+
 -- Variables de la consola (CVar): nil si este cliente no la tiene.
 function M.LeerCVar(nombre)
 	if C_CVar and C_CVar.GetCVar then return C_CVar.GetCVar(nombre) end

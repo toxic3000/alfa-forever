@@ -1,0 +1,8 @@
+{
+ "Ya calculé los niveles de cada zona. Escribe /alfa niveles otra vez para verlos.": "Ich habe die Stufen jedes Gebiets berechnet. Gib /alfa niveles noch einmal ein, um sie zu sehen.",
+ "Estoy calculando los niveles de cada zona con los datos de Alfa; tardo unos segundos. Abre el mapa de Alfa si no avanza.": "Ich berechne die Stufen jedes Gebiets mit Alfas Daten; das dauert ein paar Sekunden. Öffne Alfas Karte, falls es nicht weitergeht.",
+ "%s: %d-%d (antes %s)": "%s: %d-%d (vorher %s)",
+ "No sé los niveles de esta zona.": "Ich kenne die Stufen dieses Gebiets nicht.",
+ "%s: niveles %d-%d.": "%s: Stufen %d-%d.",
+ "%s, unos %d min montado": "%s, etwa %d Min. beritten"
+}

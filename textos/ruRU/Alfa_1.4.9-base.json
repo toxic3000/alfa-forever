@@ -1,0 +1,23 @@
+{
+ "%d yd": "%d ярд.",
+ "%d m": "%d м",
+ "%.1f km": "%.1f км",
+ "%.1fk yd": "%.1f тыс. ярд.",
+ "La ruta de Alfa hasta el destino de la flecha y lo que costó calcularla": "Маршрут Alfa до цели стрелки и сколько времени ушло на расчёт",
+ "No hay destino en la flecha.": "У стрелки нет цели.",
+ "Sin ruta: %s.": "Маршрута нет: %s.",
+ "Ruta de Alfa: %s en total (calculada en %.1f ms).": "Маршрут Alfa: всего %s (рассчитан за %.1f мс).",
+ "A pie, %s": "Пешком, %s",
+ "En vuelo, %d escalas": "В полёте, пересадок: %d",
+ "En barco": "На корабле",
+ "En zepelín": "На дирижабле",
+ "En tranvía": "На метро",
+ "Por el portal": "Через портал",
+ "Con la piedra de hogar": "С камнем возвращения",
+ "Con tu hechizo de viaje": "С твоим заклинанием перемещения",
+ "Por donde ya viajaste": "Путём, которым ты уже ходил",
+ "faltan los datos de viaje de Alfa": "нет данных о путешествиях Alfa",
+ "en combate": "в бою",
+ "no sé dónde estás": "не знаю, где ты",
+ "no hay forma de llegar": "туда никак не добраться"
+}

@@ -8,5 +8,5 @@
  "Revisar espera a que termine el combate.": "Verificar espera o combate terminar.",
  "Revisar: voy a abrir %d páginas de Alfa, una por una. No juegues mientras tanto.": "Verificar: vou abrir %d páginas do Alfa, uma por uma. Não jogue enquanto isso.",
  "abre cada página de Alfa y te dice solo lo que falla (errores, textos cortados, ventanas fuera de la pantalla)": "abre cada página do Alfa e diz só o que falha (erros, textos cortados, janelas fora da tela)",
- "%s: algo falló por dentro (%s)": "%s: erro de Lua (%s)"
+ "%s: algo falló por dentro (%s)": "%s: algo deu errado por dentro (%s)"
 }

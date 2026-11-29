@@ -611,16 +611,18 @@ local function pintar()
 	end
 	-- Lo que se sabe de dónde vas.
 	local partes = {}
+	local porque -- 1.4.9 (U55): el porqué largo va en el globo de «¿Por qué aproximado?»
 	if s.dentro then
 		local Bj = M.Brujula
 		local sala = Bj and Bj.Sala()
 		if sala then partes[#partes + 1] = format(L["Estás en: %s."], sala) end
 		if s.arte and not s.x then
 			local d = p.donde
-			if d and d.fuente == "sala" then partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca la sala en la que estás."]
-			elseif d and d.fuente == "entrada" then partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición: el camino empieza en la entrada."]
-			elseif d then partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca el tramo entre el último jefe y el siguiente."]
-			else partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición."] end
+			if d and d.fuente == "sala" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca la sala en la que estás."]
+			elseif d and d.fuente == "entrada" then porque = L["Dentro de las mazmorras el juego no comparte tu posición: el camino empieza en la entrada."]
+			elseif d then porque = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca el tramo entre el último jefe y el siguiente."]
+			else porque = L["Dentro de las mazmorras el juego no comparte tu posición."] end
+			partes[#partes + 1] = d and L["Tu lugar en el plano es aproximado."] or L["El juego no dice dónde estás aquí dentro."]
 		end
 		if s.piso and #s.pisos > 1 then partes[#partes + 1] = format(L["Piso: %s."], s.pisos[s.piso].nombre) end
 		-- 1.4.5 (3): si el juego no trae a sus jefes en el plano, que se sepa.
@@ -638,6 +640,10 @@ local function pintar()
 		if av then partes[#partes + 1] = av end
 	end
 	K.Escribir(ui.estado, table.concat(partes, "  "))
+	ui.porqueTexto = porque
+	ui.porque:SetShown(porque ~= nil)
+	-- 1.4.9 (U55): qué es cada marca y cómo se maneja, en una línea corta.
+	ui.pista:SetShown(s.arte ~= nil)
 	ui.jefes:Set(s.key and M.V and M.V.DatosMapa and M.V.DatosMapa(s.key) or {})
 	-- La flecha se mueve sola solo si hay posición que mover.
 	if s.x then N.Cada("mazmorras.mapaDentro", 0.25, Md.Latido) else N.Quitar("mazmorras.mapaDentro") end
@@ -675,7 +681,11 @@ function Md.Acomodar()
 	-- Abajo: tu avance y el camino de jefes.
 	local hJ = ui.jefes:Acomodar(ancho)
 	local hE = K.Parrafo(ui.estado, ancho, 3)
-	local abajo = hJ + (hE > 0 and (hE + ESP.s) or 0) + ESP.base
+	-- 1.4.9 (U55): «¿Por qué aproximado?» y la leyenda, en una fila.
+	local wP = ui.porque:IsShown() and K.num(ui.porque:GetWidth(), 120) or 0
+	local hL = ui.pista:IsShown() and K.Parrafo(ui.pista, ancho - (wP > 0 and (wP + ESP.s) or 0), 2) or 0
+	local hF = max(wP > 0 and K.num(ui.porque:GetHeight(), 22) or 0, hL)
+	local abajo = hJ + (hE > 0 and (hE + ESP.s) or 0) + (hF > 0 and (hF + ESP.s) or 0) + ESP.base
 	local hp = max(140, alto - y - abajo - ESP.base)
 	ui.plano:ClearAllPoints()
 	ui.plano:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", m, -y)
@@ -684,6 +694,13 @@ function Md.Acomodar()
 	ui.estado:ClearAllPoints()
 	ui.estado:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", m, -y)
 	if hE > 0 then y = y + hE + ESP.s end
+	if hF > 0 then
+		ui.porque:ClearAllPoints()
+		ui.porque:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", m, -y)
+		ui.pista:ClearAllPoints()
+		ui.pista:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", m + (wP > 0 and (wP + ESP.s) or 0), -(y + max(0, floor((hF - hL) / 2))))
+		y = y + hF + ESP.s
+	end
 	ui.jefes:ClearAllPoints()
 	ui.jefes:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", m, -y)
 	local vh = ui.plano.Vacio:IsShown() and ui.plano.Vacio:Acomodar(ancho - 2 * ESP.l) or 0
@@ -708,6 +725,13 @@ local function armar()
 	ui.menos = K.Boton(v.Cuerpo, "-", function() ui.plano:Zoom(ui.plano.zoom * 0.8) end, { tipo = "secundario", tam = "chico", ayuda = L["Alejar"] })
 	ui.plano = crearPlano(v.Cuerpo)
 	ui.estado = K.Texto(v.Cuerpo, "nota", "textoSuave")
+	-- 1.4.9 (U55): el porqué en su globo, y la leyenda con los controles.
+	ui.porque = K.Boton(v.Cuerpo, L["¿Por qué aproximado?"], nil, { tipo = "fantasma", tam = "chico", icono = "ic-info" })
+	K.ConInfo(ui.porque, function() return L["¿Por qué aproximado?"], ui.porqueTexto end)
+	ui.porque:Hide()
+	ui.pista = K.Texto(v.Cuerpo, "pequeno", "textoTenue")
+	ui.pista:SetJustifyH("LEFT")
+	K.Escribir(ui.pista, L["Flecha o huella: tú · Calavera: un jefe (con palomita, vencido) · Rueda: acercar · Arrastra: mover · Clic en una calavera: lo que suelta"])
 	ui.jefes = M.Pz.MapaJefes(v.Cuerpo)
 	v:HookScript("OnHide", function() N.Quitar("mazmorras.mapaDentro") end)
 end
@@ -786,4 +810,33 @@ N.Evento("ENCOUNTER_START", function(_, _, nombre)
 	if not (info and tonumber(leer(info.mapType)) == DUNGEON) then return end
 	local x, y = Md.Posicion(mapa)
 	if x and Md.Aprender(mapa, nombre, x, y) and v and v:IsShown() then N.FueraDeCombate("mazmorras.mapaJefes", pintar) end
+end)
+
+-- 1.4.9 (U57): la primera vez que entras a una mazmorra (en esta cuenta), Lya
+-- ofrece su mapa por dentro, una sola vez (K.Aviso: con Lya a la vista lo dice
+-- ella). Solo si el juego trae su plano; nunca en combate; con calma (N.AlLibre).
+--   Md.OfrecerPrimeraVez() -> true si lo ofreció
+function Md.OfrecerPrimeraVez()
+	if enCombate() or N.Get(D.ID, "mapaDentro") == false or not enInstancia() then return false end
+	local key = D.MazmorraActual and D.MazmorraActual()
+	if not key then return false end
+	local d = N.Datos(D.ID)
+	if type(d.mapaOfrecido) ~= "table" then d.mapaOfrecido = {} end
+	if d.mapaOfrecido[key] then return false end
+	local s = Md.Leer()
+	if not (s and s.dentro and s.arte) then return false end
+	d.mapaOfrecido[key] = true
+	K.Aviso({ id = "mazmorras.mapaPrimeraVez", titulo = format(L["Primera vez en %s"], D.Nombre(key) or key),
+		texto = L["¿Te enseño su mapa por dentro? Ahí ves sus pisos, sus jefes y por dónde vas."],
+		icono = "ic-mazmorra", tono = "mazmorra", modulo = "mazmorras", duracion = 14, prioridad = 3,
+		accion = { texto = L["Ver el mapa"], alClic = function() Md.Abrir() end } })
+	return true
+end
+N.Evento("PLAYER_ENTERING_WORLD", function()
+	N.Despues(7, function()
+		N.FueraDeCombate("mazmorras.mapaPrimeraVez", function()
+			local libre = N.AlLibre or function(_, f) f() end
+			libre("mazmorras.mapaPrimeraVez", function() Md.OfrecerPrimeraVez() end, 3)
+		end)
+	end)
 end)

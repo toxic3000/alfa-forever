@@ -488,6 +488,8 @@ step("24: «Mejor que lo que llevas:»", function()
   local linea = Co.Linea(enlace(9300)) or ""
   check(linea:find("Mejor que lo que llevas:", 1, true) and linea:find("Fuerza", 1, true), "la línea no dice «Mejor»: " .. linea)
   AlfaNucleo.Equipo.Info = function(l) if l == enlace(9300) then return { stats = { str = 1 } } end return { stats = { str = 6 } } end
+  -- (1.4.9, O42: la línea se guarda por enlace; en el juego lo de un objeto no cambia y cambiar lo puesto trae su evento)
+  if Co.Olvidar then Co.Olvidar() end
   linea = Co.Linea(enlace(9300)) or ""
   check(linea:find("Peor que lo que llevas:", 1, true), "la línea no dice «Peor»: " .. linea)
   AlfaNucleo.Equipo = G0

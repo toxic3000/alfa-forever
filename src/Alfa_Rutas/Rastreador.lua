@@ -172,8 +172,8 @@ function Rs.VerEnMapa()
 		if ToggleWorldMap then pcall(ToggleWorldMap) end
 		return false
 	end
-	local Nav = A.Nav
-	local t = Nav and Nav.GetTarget and select(2, pcall(Nav.GetTarget))
+	local Nav = N.Viaje
+	local t = Nav and Nav.DestinoActual and select(2, pcall(Nav.DestinoActual))
 	local mapa = type(t) == "table" and tonumber(t.map) or nil
 	pcall(Mu.Abrir, mapa)
 	return true
@@ -585,9 +585,15 @@ local function menuMeta(fila)
 		else
 			extra[#extra + 1] = { valor = function() M.Cerrar.Agregar(q) end, texto = L["Agregar a Cerrar mis misiones"], icono = "ic-misiones" }
 		end
+		-- 1.4.9 (R21): de dónde sale lo que pide juntar (DeDonde.lua).
+		local item = tonumber(g.item)
+		if item and abierta and g.t == "collect" and M.DeDonde then
+			extra[#extra + 1] = { valor = function() M.DeDonde.Menu(fila, item) end, texto = L["¿De dónde sale?"], icono = "ic-bolsas" }
+		end
 		if AlfaEnciclopedia and AlfaEnciclopedia.Abrir then
 			extra[#extra + 1] = { valor = function() AlfaEnciclopedia.Abrir("quest", q) end, texto = L["Ver en la Enciclopedia"], icono = "ic-enciclopedia" }
 		end
+
 		-- 1.3.0: la cadena completa (Cadena.lua).
 		if M.Cadena and N.Ajuste(M.ID .. ".cadenaCompleta") ~= false then
 			extra[#extra + 1] = { valor = function() M.Cadena.Abrir(q) end, texto = L["Ver la cadena completa"], icono = "ic-ruta" }
@@ -1051,9 +1057,9 @@ end
 -- cuando la flecha lo dice (su modo de llegada, 103); sin flecha a la vista,
 -- por el radio del destino. -> texto, tono, a qué (label) | nil sin flecha
 function Rs.Distancia()
-	local Nav = A.Nav
-	if type(Nav) ~= "table" or type(Nav.GetTarget) ~= "function" then return nil end
-	local ok, t = pcall(Nav.GetTarget)
+	local Nav = N.Viaje
+	if type(Nav) ~= "table" or type(Nav.DestinoActual) ~= "function" then return nil end
+	local ok, t = pcall(Nav.DestinoActual)
 	if not ok or type(t) ~= "table" then return nil end
 	local label = type(t.label) == "string" and t.label ~= "" and t.label or nil
 	local Cp = N.Cliente
@@ -1062,26 +1068,29 @@ function Rs.Distancia()
 		if type(Cp.EnVuelo) == "function" and Cp.EnVuelo() then return L["En vuelo: la flecha sigue al bajar"], "neutro", label end
 	end
 	local dn, dw
-	if type(Nav.TargetOffset) == "function" then
-		local ok2, a, b = pcall(Nav.TargetOffset)
+	if type(Nav.Desfase) == "function" then
+		local ok2, a, b = pcall(Nav.Desfase)
 		if ok2 then dn, dw = tonumber(a), tonumber(b) end
 	end
 	if not (dn and dw) then
-		local zona = type(Nav.GetTargetZoneName) == "function" and Nav.GetTargetZoneName() or nil
+		local zona = type(Nav.ZonaDestino) == "function" and Nav.ZonaDestino() or nil
 		return type(zona) == "string" and zona ~= "" and format(L["Lejos de aquí: %s"], zona) or L["Lejos de aquí"], "neutro", label
 	end
 	local d = math.sqrt(dn * dn + dw * dw)
 	local area = tonumber(t.area)
 	if area and area > 0 then d = d > area and d - area or 0 end
-	local flecha = Nav.arrow
+	-- El modo de la flecha (llegaste / buscando) es de la flecha del motor (motor/Alfa/Nav, 1.4.9 E).
+	local flecha = M.Motor("Nav")
+	flecha = type(flecha) == "table" and flecha.arrow or nil
+
 	local modo = type(flecha) == "table" and type(flecha.GetMode) == "function" and select(2, pcall(flecha.GetMode)) or nil
 	if type(modo) ~= "string" then modo = nil end
 	local llego
 	if modo then llego = (modo == "arrived" or modo == "search") else llego = d <= (tonumber(t.r) or 8) end
 	if llego then return L["Ya llegaste"], "exito", label end
 	local txt
-	if type(A.FormatDistance) == "function" then
-		local ok3, r = pcall(A.FormatDistance, d)
+	if type(N.Viaje.Distancia) == "function" then
+		local ok3, r = pcall(N.Viaje.Distancia, d)
 		if ok3 and type(r) == "string" then txt = r end
 	end
 	-- 1.3.9 (74): y en cuánto llegas, a tu paso (corriendo si estás quieto).
@@ -2485,7 +2494,7 @@ function Rs.Pintar()
 				ui.nota:Show()
 			end
 			y = y + 2
-			local here = A.PlayerPoint and A.PlayerPoint()
+			local here = M.Aqui()
 			y = pintarMetas(cxR, v, x, y, ancho, here and here.map)
 			y = y + K.ESP.xs
 			y = pintarObjeto(cxR, x, y, ancho)
@@ -2727,7 +2736,7 @@ function Rs.PintarDetalle()
 			dui.nota:Show()
 		end
 		cy = cy + 2
-		local here = A.PlayerPoint and A.PlayerPoint()
+		local here = M.Aqui()
 		cy = pintarMetas(cx, v, 6, cy, w - 6, here and here.map)
 		cy = cy + K.ESP.s
 		cy = pintarObjeto(cx, 0, cy, w)
@@ -2858,7 +2867,9 @@ for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_UPDATED", "WAYPOIN
 	"TABS_CHANGED", "GUIDE_COMPLETED", "PINS_CHANGED", "QUEST_TIMER", "STEP_SKIPPED", "ROUTE_CHOSEN" }) do
 	N.Escuchar(msg, luego)
 end
-N.Evento("QUEST_LOG_UPDATE", luego)
+-- 1.4.9 (O29): el registro de misiones, una vez por ráfaga y solo si cambió (N.AlDiario).
+M.AlDiario("rastreador", luego)
+
 N.Evento("BAG_UPDATE_DELAYED", luego)
 -- Al salir de combate: lo que se dejó para después (agregar lo que falta).
 N.Evento("PLAYER_REGEN_ENABLED", luego)

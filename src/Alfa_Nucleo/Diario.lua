@@ -1,0 +1,98 @@
+-- Alfa - Núcleo: un solo oído del registro de misiones (1.4.9, mejora O8).
+-- toxic3000 / La Jauría. GPL-3.0.
+--
+-- QUEST_LOG_UPDATE llega en ráfagas (cada botín, cada objetivo, cada misión
+-- que se abre o se cierra) y una veintena de oyentes de Alfa releían el
+-- registro cada vez. Ahora lo lee UNA función, una vez por ráfaga, y solo
+-- avisa si de verdad cambió algo (qué misiones hay, cuáles están listas,
+-- cuánto avance llevan y qué objetivos están terminados).
+--
+--   N.AlDiario(clave, fn)   fn(gen, firma) cada vez que el registro cambia
+--                           (otra con la misma clave reemplaza a la anterior)
+--   N.QuitarDiario(clave)
+--   N.Diario() -> gen, firma (gen sube con cada cambio; firma = texto corto)
+--   N.RevisarDiario()       lee ya (para el banco y para quien acaba de cambiar algo)
+-- Un error en un oyente se anota (N.AnotarError) y no corta a los demás.
+
+local _, N = ...
+
+local type, pairs, ipairs, pcall, tostring = type, pairs, ipairs, pcall, tostring
+local concat = table.concat
+
+local oyentes, orden = {}, {}
+local gen, firma = 0, ""
+
+local function leerFirma()
+	local C = rawget(_G, "C_QuestLog")
+	if type(C) ~= "table" or type(C.GetNumQuestLogEntries) ~= "function" or type(C.GetInfo) ~= "function" then return "" end
+	local ok, n = pcall(C.GetNumQuestLogEntries)
+	if not ok or type(n) ~= "number" then return "" end
+	local partes = {}
+	for i = 1, n do
+		local ok2, info = pcall(C.GetInfo, i)
+		if ok2 and type(info) == "table" and not info.isHeader and type(info.questID) == "number" then
+			local q = info.questID
+			local okL, completa = false, nil
+			if type(C.IsComplete) == "function" then okL, completa = pcall(C.IsComplete, q) end
+			local listo = (okL and completa == true) and 1 or 0
+			local avance, hechos = 0, 0
+			if type(C.GetQuestObjectives) == "function" then
+				local ok3, obj = pcall(C.GetQuestObjectives, q)
+				if ok3 and type(obj) == "table" then
+					for k, o in ipairs(obj) do
+						local f = o and o.numFulfilled
+						if type(f) == "number" and not (issecretvalue and issecretvalue(f)) then avance = avance + f end
+						-- 1.4.9: también si cada objetivo está terminado (cambia sin mover el número)
+						local fin = o and o.finished
+						if fin ~= nil and not (issecretvalue and issecretvalue(fin)) and fin == true and k <= 30 then
+							hechos = hechos + 2 ^ (k - 1)
+						end
+					end
+				end
+			end
+			partes[#partes + 1] = q .. ":" .. listo .. ":" .. avance .. ":" .. hechos
+		end
+	end
+	return concat(partes, ",")
+end
+
+function N.RevisarDiario()
+	local nueva = leerFirma()
+	if nueva == firma then return false end
+	firma = nueva
+	gen = gen + 1
+	for _, clave in ipairs(orden) do
+		local fn = oyentes[clave]
+		if fn then
+			local ok, err = pcall(fn, gen, firma)
+			if not ok and N.AnotarError then N.AnotarError("Diario (" .. tostring(clave) .. "): " .. tostring(err)) end
+		end
+	end
+	return true
+end
+
+function N.Diario() return gen, firma end
+
+function N.AlDiario(clave, fn)
+	if type(clave) ~= "string" or type(fn) ~= "function" then return end
+	if not oyentes[clave] then orden[#orden + 1] = clave end
+	oyentes[clave] = fn
+end
+
+function N.QuitarDiario(clave)
+	if not oyentes[clave] then return end
+	oyentes[clave] = nil
+	for i = #orden, 1, -1 do if orden[i] == clave then table.remove(orden, i) end end
+end
+
+-- 1.4.9 (O7): lo primero que se entera es el reloj (Reloj.lua): olvida las
+-- lecturas compartidas de la guía antes de que los demás pregunten.
+if N.Reloj and type(N.Reloj.AlDiario) == "function" then N.AlDiario("nucleo.olvidar", N.Reloj.AlDiario) end
+
+local function ponerOido()
+	local alCambiar = function() N.UnaSiNo("nucleo.diario", 0.2, N.RevisarDiario) end
+	for _, ev in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD" }) do
+		if N.Evento then N.Evento(ev, alCambiar) end
+	end
+end
+ponerOido()

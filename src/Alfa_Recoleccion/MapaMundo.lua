@@ -12,7 +12,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local R = M.R
 local L = N.Textos(M.EN)
 
@@ -96,11 +95,12 @@ local function puntos(tipo, zonas)
 end
 
 local function publicar(tipo, pines, firma)
-	local P = A.Pins
-	if not (P and P.SetLayer) then return end
+	local P = N.Pines
+	if not P then return end
 	if firmaHecha[tipo] == firma then return end
 	firmaHecha[tipo] = firma
-	P.SetLayer("recoleccion." .. tipo, pines, { world = false, minimap = false })
+	-- (solo el mapa de Alfa: el del juego y el minimapa los pintan Mapa.lua y Minimapa.lua)
+	P.Capa("recoleccion." .. tipo, pines, { mundo = false, minimapa = false })
 end
 
 -- Mira el mapa abierto y publica lo que cambió. Sin cambios en las zonas a

@@ -1,9 +1,9 @@
 -- Alfa - Recolección: los nodos y la ruta en el mapa del mundo
 -- (toxic3000 / La Jauría, GPL-3.0).
 --
--- Va sobre la vista que el motor comparte con todos (Alfa.MapCanvas), con
--- sus mismas reglas para no contaminar el mapa del juego (Nav/MapCanvas.lua
--- y Nav/Pins.lua): marcos propios bajo view.frame, ningún método del mapa
+-- Va sobre la vista del mapa del juego que Alfa comparte con todos (1.4.9:
+-- N.Pines.Vista, Alfa_Mundo/Pines.lua), con sus mismas reglas para no
+-- contaminar el mapa del juego: marcos propios bajo view.frame, ningún método del mapa
 -- que escriba, ningún OnMouseDown/OnMouseUp (el clic se lee con
 -- GLOBAL_MOUSE_DOWN/UP sobre el pin bajo el ratón) y el botón derecho pasa
 -- al mapa.
@@ -17,7 +17,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local R, P = M.R, M.P
 local L = N.Textos(M.EN)
 
@@ -404,9 +403,10 @@ end
 
 local function instalar()
 	if vista then return true end
-	local MC = A.MapCanvas
-	if not (WorldMapFrame and MC and MC.Watch) then return false end
-	vista = MC.Watch(WorldMapFrame, alVer)
+	-- 1.4.9: la vista propia del mapa del juego (N.Pines.Vista, Alfa_Mundo/Pines.lua).
+	local Pn = N.Pines
+	if not (WorldMapFrame and Pn and Pn.Vista) then return false end
+	vista = Pn.Vista(WorldMapFrame, alVer)
 	return vista ~= nil
 end
 

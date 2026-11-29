@@ -21,7 +21,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local type, pairs, ipairs, tonumber, pcall, format, sqrt, sort = type, pairs, ipairs, tonumber, pcall, string.format, math.sqrt, table.sort
@@ -254,9 +253,9 @@ end
 
 -- La flecha al vendedor (tu clic).
 function Rz.Ir(x)
-	local Nav = A.Nav
-	if type(x) ~= "table" or not (Nav and Nav.SetTarget) then return false end
-	local ok, si = pcall(Nav.SetTarget, x.map, x.x, x.y, format(L["%s (recetas)"], x.vendedor or "?"), x.f)
+	local Nav = N.Viaje
+	if type(x) ~= "table" or not (Nav and Nav.Destino) then return false end
+	local ok, si = pcall(Nav.Destino, x.map, x.x, x.y, format(L["%s (recetas)"], x.vendedor or "?"), x.f)
 	if ok and si ~= false then
 		if N.EmpezarRuta then pcall(N.EmpezarRuta) end
 		return true

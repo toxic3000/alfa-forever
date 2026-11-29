@@ -10,8 +10,9 @@
 -- Solo en combate. El aviso aparece y se va solo (una animación del cliente).
 -- Sin llenar la pantalla de texto: el aviso con su título y su porqué sale a
 -- lo sumo 4 veces por habilidad y personaje (M.TextoPuede), uno a la vez y
--- nunca el mismo en 30 s; después, solo el ícono que late. Su × o el clic
--- derecho lo callan para siempre ("Volver a mostrar" en Combate los enciende).
+-- nunca el mismo en 30 s; después, solo el ícono que late. Su × lo cierra
+-- (vuelve a salir la próxima vez); «No volver a mostrar», aparte, lo calla
+-- para siempre ("Volver a mostrar" en Combate los enciende). 1.4.9 (U68).
 
 local ADDON, M = ...
 local N, K, L = M.N, M.K, M.L
@@ -79,16 +80,22 @@ local function crear()
 	f.Icono:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	f.Titulo = K.Texto(f.Cuerpo, "subtitulo", "acento")
 	f.Porque = K.Texto(f.Cuerpo, "nota", "textoSuave")
-	-- "No volver a mostrar": su × (el resto del aviso no recibe el ratón, para
-	-- no tapar clics en el mundo).
-	local function callar()
-		if f.alfaClave then M.Callar(f.alfaClave) end
+	-- La × cierra; «No volver a mostrar» va aparte, abajo (1.4.9, U68). Solo
+	-- esos dos reciben el ratón: el resto del aviso no tapa clics en el mundo.
+	local function cerrar()
 		f.anim:Stop()
 		f:Hide()
 	end
-	f.Cerrar = K.BotonIcono(f.Cuerpo, "ic-cerrar", callar, { tam = 18,
-		ayuda = L["No volver a mostrar"], ayudaTexto = L["Este aviso ya no mostrará texto: solo el ícono. En Combate puedes volver a encenderlos."] })
+	local function callar()
+		if f.alfaClave then M.Callar(f.alfaClave) end
+		cerrar()
+	end
+	f.Cerrar = K.BotonIcono(f.Cuerpo, "ic-cerrar", cerrar, { tam = 18,
+		ayuda = L["Cerrar"], ayudaTexto = L["Solo esta vez: la próxima vuelve a salir."] })
 	f.Cerrar:SetPoint("TOPRIGHT", f.Cuerpo, "TOPRIGHT", -4, -4)
+	f.Callar = M.Enlace(f.Cuerpo, L["No volver a mostrar"], callar,
+		L["Este aviso ya no mostrará texto: solo el ícono. En Combate puedes volver a encenderlos."])
+	f.Callar:SetPoint("BOTTOMRIGHT", f.Cuerpo, "BOTTOMRIGHT", -ESP.s, ESP.xs or 4)
 	-- Aparece, se queda y se va: todo con la animación del cliente.
 	local ag = f.Cuerpo:CreateAnimationGroup()
 	local entra = ag:CreateAnimation("Alpha")
@@ -123,6 +130,7 @@ local function pintarChico(icono)
 	f.Titulo:Hide()
 	f.Porque:Hide()
 	f.Cerrar:Hide()
+	f.Callar:Hide()
 	f.Cuerpo.Franja:Hide()
 	f:SetSize(CHICO, CHICO)
 end
@@ -131,6 +139,7 @@ local function pintar(icono, titulo, porque)
 	f:SetWidth(ANCHO)
 	f.Titulo:Show()
 	f.Cerrar:Show()
+	f.Callar:Show()
 	f.Cuerpo.Franja:Show()
 	f.Icono:ClearAllPoints()
 	f.Icono:SetPoint("TOPLEFT", f.Cuerpo, "TOPLEFT", ESP.m, -ESP.s - 2)
@@ -154,7 +163,9 @@ local function pintar(icono, titulo, porque)
 	local alto = max(32 + 2 * ESP.s + 4, h + (conPorque and (2 + hp) or 0) + 2 * ESP.m)
 	local y = floor((alto - (h + (conPorque and (2 + hp) or 0))) / 2)
 	f.Icono:ClearAllPoints()
-	f.Icono:SetPoint("LEFT", f.Cuerpo, "LEFT", ESP.m, 0)
+	f.Icono:SetPoint("TOPLEFT", f.Cuerpo, "TOPLEFT", ESP.m, -floor((alto - 32) / 2))
+	-- Abajo, la fila de «No volver a mostrar».
+	alto = alto + f.Callar:GetHeight()
 	f.Titulo:SetPoint("TOPLEFT", f.Cuerpo, "TOPLEFT", x, -y)
 	f.Porque:ClearAllPoints()
 	f.Porque:SetPoint("TOPLEFT", f.Titulo, "BOTTOMLEFT", 0, -2)
@@ -262,6 +273,7 @@ function Rc.Ver()
 		crear()
 		pintar(nil, L["¡Abrumar!"], M.Opt("avisosPorque") and L["Aquí sale por qué se activó la habilidad."] or nil)
 		f.Cerrar:Hide()
+		f.Callar:Hide()
 		f.anim:Stop()
 		f.Cuerpo:SetAlpha(1)
 		f:Show()

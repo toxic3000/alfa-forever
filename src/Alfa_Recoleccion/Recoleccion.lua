@@ -755,8 +755,14 @@ N.Comando("recoleccion", function(resto)
 	-- 1.3.9 (oficios): /alfa recoleccion llevame plata: la mejor zona y la ruta por sus puntos.
 	elseif orden == "llevame" or orden == "llévame" or orden == "buscar" then
 		local texto = (resto or ""):match("^%s*%S+%s+(.+)$")
-		local ok = M.Llevar.Llevar(texto or "")
-		if not ok then N.Imprimir(L["No encontré ese recurso en las zonas de tu facción."]) end
+		local ok, por = M.Llevar.Llevar(texto or "")
+		if not ok and por == "combate" then
+			-- 1.4.9 (U26): antes decía «No encontré ese recurso» en plena pelea.
+			N.FueraDeCombate("recoleccion.llevame", function() local ok2 = M.Llevar.Llevar(texto or "") if not ok2 then N.Imprimir(L["No encontré ese recurso en las zonas de tu facción."]) end end)
+			N.Imprimir(L["Te llevo en cuanto termine la pelea."])
+		elseif not ok then
+			N.Imprimir(L["No encontré ese recurso en las zonas de tu facción."])
+		end
 	-- 1.4.2: /alfa recoleccion subir [mineria|hierbas]: la mejor zona para subir tu oficio.
 	elseif orden == "subir" or orden == "skill" then
 		M.Subir.Llevar(TIPO_POR_PALABRA[arg or ""])

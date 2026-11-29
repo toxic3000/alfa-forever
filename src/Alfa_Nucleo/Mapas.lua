@@ -18,6 +18,16 @@
 --   N.Mapas.ZonaEn(filas, lado, x, y) -> uiMapID | 0   (lee la rejilla guardada)
 -- Queda en AlfaNucleoDB.mapas (se escribe al salir o con /reload) y
 -- tools/mapas.py lo pasa a tools/mapas.json. Solo números: ningún nombre.
+--
+-- 1.4.9:
+--   C11  el tope de uiMapID ya no es fijo: se revisa hasta Mp.TOPE (3000) y,
+--        mientras aparezcan mapas, sigue hasta encontrar Mp.HUECOS (1500) ids
+--        seguidos sin mapa (Forever trae el 2991; si agrega otros más arriba,
+--        también se miden). Nunca pasa de Mp.TOPE_MAX.
+--   C12  una fila de la rejilla (400 preguntas al juego) ya no se hace de una
+--        vez: se corta a la mitad si se acaba el tiempo del cuadro y sigue en
+--        el siguiente (t.col y lo que va de la fila se guardan).
+--   O12  el tiempo del cuadro es el de todos (N.Tarea, Reloj.lua).
 
 local _, N = ...
 local L = N.Kit and N.Kit.L or N.Textos(N.EN)
@@ -29,7 +39,9 @@ local concat, gmatch = table.concat, string.gmatch
 local Mp = {}
 N.Mapas = Mp
 
-Mp.TOPE = 3000      -- uiMapID más alto que se revisa
+Mp.TOPE = 3000      -- uiMapID que se revisan siempre (1.4.9, C11: luego sigue mientras haya mapas)
+Mp.HUECOS = 1500    -- 1.4.9 (C11): ids seguidos sin mapa para darse por terminado
+Mp.TOPE_MAX = 20000 -- 1.4.9 (C11): nunca más allá
 Mp.LADO = 400       -- celdas por lado de la rejilla de cada continente
 Mp.MS = 6           -- milisegundos de trabajo por cuadro
 local CLAVE = "nucleo.mapas"
@@ -84,22 +96,32 @@ local function zonaEn(cont, x, y)
 end
 
 -- Una fila de la rejilla en corto: «zona*veces,zona*veces».
-local function fila(cont, j)
+-- 1.4.9 (C12): por pedazos. `f` = lo que va de la fila { col, partes, ultima,
+-- veces }; `queda()` dice si hay tiempo. -> el texto de la fila al terminarla,
+-- o nil si quedó a medias (sigue en el siguiente cuadro con la misma `f`).
+-- Siempre avanza al menos una celda.
+local function fila(cont, j, f, queda)
 	local lado = Mp.LADO
 	local y = (j + 0.5) / lado
-	local partes, ultima, veces = {}, nil, 0
-	for i = 0, lado - 1 do
+	f = f or { col = 0, partes = {}, veces = 0 }
+	local partes = f.partes
+	local i = f.col
+	while i < lado do
 		local z = zonaEn(cont, (i + 0.5) / lado, y)
-		if z == ultima then
-			veces = veces + 1
+		if z == f.ultima then
+			f.veces = f.veces + 1
 		else
-			if ultima then partes[#partes + 1] = ultima .. "*" .. veces end
-			ultima, veces = z, 1
+			if f.ultima then partes[#partes + 1] = f.ultima .. "*" .. f.veces end
+			f.ultima, f.veces = z, 1
 		end
+		i = i + 1
+		f.col = i
+		if i < lado and queda and not queda() then return nil, f end
 	end
-	partes[#partes + 1] = tostring(ultima) .. "*" .. veces
-	return concat(partes, ",")
+	partes[#partes + 1] = tostring(f.ultima) .. "*" .. f.veces
+	return concat(partes, ","), f
 end
+Mp.Fila = fila -- (para el banco)
 
 function Mp.ZonaEn(filas, lado, x, y)
 	if type(filas) ~= "table" then return 0 end
@@ -141,7 +163,7 @@ local function juegoActual()
 	if GetBuildInfo then version, build = GetBuildInfo() end
 	return tostring(version or "?") .. "." .. tostring(build or "?")
 end
-local FORMA = { fase = 1, id = 1, marcos = {}, continentes = {}, rejilla = {}, ci = 1, fila = 0, juego = "" }
+local FORMA = { fase = 1, id = 1, marcos = {}, continentes = {}, rejilla = {}, ci = 1, fila = 0, juego = "", ultimoMapa = 0 }
 local function guardada()
 	local db = type(AlfaNucleoDB) == "table" and AlfaNucleoDB
 	local t = db and db.mapasMidiendo
@@ -150,6 +172,11 @@ local function guardada()
 	if t.juego ~= juegoActual() or (t.fase ~= 1 and t.fase ~= 2) or t.id < 1 then
 		db.mapasMidiendo = nil
 		return nil
+	end
+	-- 1.4.9 (C12): una fila a medias que no tiene forma se rehace desde su principio.
+	local f = t.enFila
+	if f ~= nil and not (type(f) == "table" and type(f.col) == "number" and type(f.partes) == "table" and type(f.veces) == "number") then
+		t.enFila = nil
 	end
 	return t
 end
@@ -161,9 +188,17 @@ end
 function Mp.AMedias()
 	local t = tarea or guardada()
 	if not t then return nil end
-	if t.fase == 1 then return floor(50 * (t.id - 1) / Mp.TOPE) end
+	-- (1.4.9: ya empezada dice al menos 1 %: con el tope que crece, al principio daba 0)
+	if t.fase == 1 then return min(49, math.max(t.id > 1 and 1 or 0, floor(50 * (t.id - 1) / Mp.Hasta(t)))) end
 	local nc = math.max(1, #t.continentes)
 	return min(99, 50 + floor(50 * ((t.ci - 1) + t.fila / Mp.LADO) / nc))
+end
+
+-- 1.4.9 (C11): hasta dónde se revisa: Mp.TOPE, o más si aparecieron mapas cerca
+-- del final (el último hallado + Mp.HUECOS), sin pasar de Mp.TOPE_MAX.
+function Mp.Hasta(t)
+	local ultimo = tonumber(t and t.ultimoMapa) or 0
+	return min(Mp.TOPE_MAX, math.max(Mp.TOPE, ultimo + Mp.HUECOS))
 end
 
 local function terminar(t)
@@ -185,34 +220,51 @@ local function paso()
 	if not t then return N.Quitar(CLAVE) end
 	local reloj = rawget(_G, "debugprofilestop")
 	local inicio = reloj and reloj() or 0
+	-- 1.4.9 (O12): los ms de /alfa mapas y, además, los del cuadro entre todos.
+	local Tr = N.Tarea
+	local tt = Tr and Tr.Abrir() or nil
 	local function queda()
-		return not reloj or (reloj() - inicio) < Mp.MS
+		if reloj and (reloj() - inicio) >= Mp.MS then return false end
+		if Tr and not Tr.Sigue(tt) then return false end
+		return true
 	end
 	local C = cmap()
 	repeat
 		if t.fase == 1 then
 			local id = t.id
-			local info = C.GetMapInfo and C.GetMapInfo(id)
-			if type(info) == "table" then
+			local ok, info = pcall(C.GetMapInfo, id)
+			if ok and type(info) == "table" then
 				local m = Mp.Marco(id)
 				if m then
 					m.tipo, m.padre = info.mapType, info.parentMapID
 					t.marcos[id] = m
+					t.ultimoMapa = id
 					if info.mapType == CONTINENTE and C.GetMapInfoAtPosition then t.continentes[#t.continentes + 1] = id end
 				end
 			end
 			t.id = id + 1
-			if t.id > Mp.TOPE then t.fase, t.ci, t.fila = 2, 1, 0 end
+			if t.id > Mp.Hasta(t) then t.fase, t.ci, t.fila, t.enFila = 2, 1, 0, nil end
 		else
 			local cont = t.continentes[t.ci]
-			if not cont then return terminar(t) end
+			if not cont then
+				if Tr then Tr.Cerrar(tt) end
+				return terminar(t)
+			end
 			local r = t.rejilla[cont] or {}
 			t.rejilla[cont] = r
-			r[t.fila + 1] = fila(cont, t.fila)
-			t.fila = t.fila + 1
-			if t.fila >= Mp.LADO then t.ci, t.fila = t.ci + 1, 0 end
+			-- 1.4.9 (C12): la fila puede quedar a medias (t.enFila) y seguir luego.
+			local texto, f = fila(cont, t.fila, t.enFila, queda)
+			if texto then
+				r[t.fila + 1] = texto
+				t.enFila = nil
+				t.fila = t.fila + 1
+				if t.fila >= Mp.LADO then t.ci, t.fila = t.ci + 1, 0 end
+			else
+				t.enFila = f
+			end
 		end
 	until not queda()
+	if Tr then Tr.Cerrar(tt) end
 end
 
 function Mp.Midiendo() return tarea ~= nil end

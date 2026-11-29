@@ -15,7 +15,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 
@@ -39,13 +38,11 @@ local function ocupado()
 	return false
 end
 
+-- 1.4.9: el nombre del juego (N.Viaje.Nodo, Descubrir.lua), corto: «Ventormenta» de «Ventormenta, Elwynn».
 local function nombreVuelo(nodo)
-	local T = A.Nav and A.Nav.travel
-	if T and type(T.TaxiName) == "function" then
-		local ok, n = pcall(T.TaxiName, nodo, true)
-		if ok and type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
-	end
-	return type(nodo) == "table" and type(nodo.name) == "string" and nodo.name or L["Maestro de vuelo"]
+	local Ds = M.Descubrir
+	local n = Ds and Ds.NombreVuelo and type(nodo) == "table" and Ds.NombreVuelo(nodo) or L["Maestro de vuelo"]
+	return n:match("^([^,]+),") or n:match("^(.-)\239\188\140") or n
 end
 
 function Vc.Cercano()

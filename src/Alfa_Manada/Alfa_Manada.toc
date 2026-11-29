@@ -51,3 +51,4 @@ Hazanas.lua
 Ignorados.lua
 Rezagados.lua
 Aprende.lua
+Viajes.lua

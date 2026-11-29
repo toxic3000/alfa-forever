@@ -26,7 +26,13 @@
 --     salir se reintenta unas pocas veces (cada 30 s, 3 minutos a lo más).
 --
 -- Datos: N.Datos("lya").historias.q[questID] = { t, d, o, p, r, g, e, z, zn,
--- a, c, u, l } en la cuenta (las 500 más recientes y 450 000 letras a lo más).
+-- a, c, u, l } en la cuenta (las 500 más recientes y 150 000 letras a lo más).
+-- 1.4.9 (O67): sin campos repetidos. El nombre de la zona va una vez por zona
+-- (historias.zonas[z]), el idioma una vez (historias.l; r.l solo si es otro),
+-- «lo que dice mientras la haces» no se guarda si es igual a la historia, a
+-- los objetivos o al final, y quien la recibe, si es el mismo que te la dio,
+-- es e = true. Lo de antes se compacta una vez (historias.v = 2). Para leer:
+-- H.ZonaDe(r), H.Entrega(r), H.Idioma(r).
 --
 --   M.Historias.Abrir(questID)  H.Contar()  H.Suelto()  H.Modo()  H.Todas()  H.Cuantas()
 --   AlfaLya.Historias(questID)  /alfa historias
@@ -48,7 +54,7 @@ local H = {}
 M.Historias = H
 
 local MAX_MISIONES = 500
-local MAX_LETRAS = 450000
+local MAX_LETRAS = 150000 -- 1.4.9 (O67): antes 450 000
 local MAX_CAMPO = 4000            -- letras por texto, a lo más
 local ESPACIO_DATO = 6 * 60       -- s entre un dato curioso automático y otro (habla del lugar seguido)
 local REINTENTOS, CADA = 6, 30    -- un gancho que no pudo salir: cada 30 s, 6 veces
@@ -103,12 +109,59 @@ end
 ---------------------------------------------------------------------------
 -- Lo guardado
 ---------------------------------------------------------------------------
-local function almacen()
+local compactar
+local function raiz()
 	local d = N.Datos(ID)
 	local h = type(d.historias) == "table" and d.historias or {}
 	d.historias = h
 	h.q = type(h.q) == "table" and h.q or {}
-	return h.q
+	h.zonas = type(h.zonas) == "table" and h.zonas or {}
+	if h.v ~= 2 then compactar(h) end
+	return h
+end
+local function almacen() return raiz().q end
+
+-- 1.4.9 (O67): cada cosa una sola vez.
+local function igualA(r, valor, ...)
+	for i = 1, select("#", ...) do
+		local k = select(i, ...)
+		if type(r[k]) == "string" and r[k] == valor then return true end
+	end
+	return false
+end
+local function ordenar(h, r)
+	if type(r.zn) == "string" and tonumber(r.z) then
+		local z = tonumber(r.z)
+		if h.zonas[z] == nil then h.zonas[z] = r.zn end
+		if h.zonas[z] == r.zn then r.zn = nil end
+	end
+	if r.l ~= nil and h.l == nil then h.l = r.l end
+	if r.l ~= nil and r.l == h.l then r.l = nil end
+	if type(r.p) == "string" and igualA(r, r.p, "d", "o", "r") then r.p = nil end
+	if type(r.e) == "string" and r.e == r.g then r.e = true end
+end
+compactar = function(h)
+	for q, r in pairs(h.q) do
+		if type(r) == "table" then ordenar(h, r) else h.q[q] = nil end
+	end
+	h.v = 2
+end
+H.Compactar = function() local h = raiz() compactar(h) return h end
+
+function H.ZonaDe(r)
+	if type(r) ~= "table" then return nil end
+	if type(r.zn) == "string" then return r.zn end
+	local z = tonumber(r.z)
+	return z and raiz().zonas[z] or nil
+end
+function H.Entrega(r)
+	if type(r) ~= "table" then return nil end
+	if r.e == true then return r.g end
+	return r.e
+end
+function H.Idioma(r)
+	if type(r) ~= "table" then return nil end
+	return r.l or raiz().l
 end
 
 local function personaje()
@@ -166,14 +219,47 @@ end
 
 local function poner(r, campo, valor)
 	valor = texto(valor)
-	if valor then r[campo] = valor return true end
-	return false
+	if not valor then return false end
+	-- 1.4.9 (O67): lo que ya está en otro campo no se guarda dos veces.
+	if campo == "p" and igualA(r, valor, "d", "o", "r") then r.p = nil return true end
+	if campo == "e" and valor == r.g then r.e = true return true end
+	r[campo] = valor
+	if (campo == "d" or campo == "o" or campo == "r") and r.p == valor then r.p = nil end
+	if campo == "g" and r.e == valor then r.e = true end
+	return true
 end
 
 local function tocar(r)
 	r.u = reloj()
-	r.l = N.locale
+	local h = raiz()
+	if h.l == nil then h.l = N.locale end
+	r.l = (N.locale ~= h.l) and N.locale or nil
 end
+
+-- 1.4.9 (R63): «Aligerar» de Revisar Alfa (N.Podador): compacta y deja las
+-- historias en dos tercios de su tope (se van las más viejas). -> cuántas se fueron
+function H.Aligerar()
+	local h = raiz()
+	compactar(h)
+	local s = h.q
+	local lista, total = {}, 0
+	for q, r in pairs(s) do
+		lista[#lista + 1] = q
+		total = total + letras(r)
+	end
+	local tope, topeN = floor(MAX_LETRAS * 2 / 3), floor(MAX_MISIONES * 2 / 3)
+	if #lista <= topeN and total <= tope then return 0 end
+	sort(lista, function(a, b) return (tonumber(s[a].u) or 0) < (tonumber(s[b].u) or 0) end)
+	local quedan, quitadas = #lista, 0
+	for _, q in ipairs(lista) do
+		if quedan <= topeN and total <= tope then break end
+		total = total - letras(s[q])
+		s[q] = nil
+		quedan, quitadas = quedan - 1, quitadas + 1
+	end
+	return quitadas
+end
+N.AlConectar(function() if N.Podador then N.Podador(ID, function() return H.Aligerar() end) end end)
 
 function H.Todas() return almacen() end
 function H.Una(q) q = num(q) return q and almacen()[q] or nil end
@@ -268,10 +354,16 @@ local function leerDelRegistro(q, r)
 end
 
 local function ponerZona(r)
-	if r.zn then return end
+	if H.ZonaDe(r) then return end
 	local z, nombre = zonaActual()
 	r.z = z
-	r.zn = nombre
+	if z and nombre then
+		local zonas = raiz().zonas
+		if zonas[z] == nil then zonas[z] = nombre end
+		if zonas[z] ~= nombre then r.zn = nombre end
+	else
+		r.zn = nombre
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -701,7 +793,7 @@ local function escanear()
 				if q and not (type(s[q]) == "table" and s[q].d) then
 					local r = registro(q, true)
 					poner(r, "t", info.title)
-					if not r.zn then r.zn = zona end
+					if not H.ZonaDe(r) then r.zn = zona end
 					leerDelRegistro(q, r)
 					r.a = r.a or reloj()
 					tocar(r)

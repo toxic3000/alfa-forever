@@ -385,6 +385,9 @@ step("Peligros: élites y raros del Codex contra tu nivel, en tu zona, sin lo de
   }
   local C, ul, zona = A.Codex, UnitLevel, Ds.Zona
   A.Codex = Cx
+  -- puente 1.4.9: sin los datos de Alfa, Peligros usa el Codex (aquí, el de prueba); la capa vive en N.Pines.
+  local adListo, adCargar = AlfaDatos and AlfaDatos.Listo, AlfaDatos and AlfaDatos.Cargar
+  if AlfaDatos then AlfaDatos.Listo = function() return false end AlfaDatos.Cargar = function() return false end end
   UnitLevel = function() return 20 end
   local gn = Mn.Geo.NivelJugador
   Mn.Geo.NivelJugador = function() return 20 end
@@ -401,7 +404,7 @@ step("Peligros: élites y raros del Codex contra tu nivel, en tu zona, sin lo de
     "salió una criatura normal, de mazmorra, gris o de otra zona")
   check(nombres["Ogro élite"] and #nombres["Ogro élite"].c.puntos == 2, "las apariciones cercanas no se juntaron")
   check(l[1] and l[1].peligro == "alto", "los más peligrosos no van primero")
-  local capa = A.Pins.GetLayer("mundo.peligros")
+  local capa = AlfaNucleo.Pines.Lista("mundo.peligros")
   check(type(capa) == "table" and #capa == 3, "la capa «Peligros» no se publicó con sus 3 pines: " .. tostring(capa and #capa))
   if capa and capa[1] then
     local lineas = {}
@@ -420,7 +423,7 @@ step("Peligros: élites y raros del Codex contra tu nivel, en tu zona, sin lo de
   Cx.IsLoaded = function() return true end
   A.Set("mundo.peligros", false)
   RUN_TIMERS(2)
-  check(not A.Pins.GetLayer("mundo.peligros") or #A.Pins.GetLayer("mundo.peligros") == 0, "apagada, la capa siguió")
+  check(not AlfaNucleo.Pines.Lista("mundo.peligros") or #AlfaNucleo.Pines.Lista("mundo.peligros") == 0, "apagada, la capa siguió")
   A.Set("mundo.peligros", true)
   RUN_TIMERS(2)
   -- En combate, el índice espera.
@@ -435,6 +438,7 @@ step("Peligros: élites y raros del Codex contra tu nivel, en tu zona, sin lo de
   RUN_TIMERS(5)
   check(Pe.Listo(), "al terminar el combate el índice no se armó")
   A.Codex, UnitLevel, Ds.Zona, Mn.Geo.NivelJugador = C, ul, zona, gn
+  if AlfaDatos then AlfaDatos.Listo, AlfaDatos.Cargar = adListo, adCargar end
   Pe.Olvidar()
   Pe.Refrescar()
   RUN_TIMERS(3)

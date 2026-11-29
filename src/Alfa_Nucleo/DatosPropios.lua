@@ -61,10 +61,16 @@ AD.ADDON = "Alfa_Datos"
 -- aprendido, uno editado a mano), con un string.find del id. Lo hallado queda en
 -- una caché con tope; nada se copia. Medido en el banco (AD.Medir): ver
 -- docs/notas-1.4.8/g.md.
+-- 1.4.9 (O17): lo hallado ya no es una copia de la línea: es dónde está (el
+-- bloque y el byte donde empieza), un número; la línea se saca del bloque al
+-- pedirla. Y la caché es fija: un anillo de TOPE_LINEAS por tipo (se va la
+-- más vieja), en vez de vaciarse entera al llenarse.
 local crudo = {}   -- tipo -> { bloque, ... } (cada bloque empieza y termina con "\n")
 local cache = setmetatable({}, { __mode = "v" }) -- "tipo:id" -> registro armado
-local lineas = {}  -- tipo -> { [id] = línea | false } (con tope: TOPE_LINEAS)
+local lineas = {}  -- tipo -> { [id] = posición | false } (con tope: TOPE_LINEAS)
 local nLineas = {} -- tipo -> cuántas hay en lineas[tipo]
+local anillos = {} -- tipo -> { i = la última puesta, [1..TOPE_LINEAS] = id }
+local POS = 16777216 -- posición = bloque * POS + byte (un bloque pesa menos de 16 MB)
 local ids = {}     -- tipo -> { id, ... } en orden (para Cada y Cuantos; solo números)
 local TOPE_LINEAS = 3000
 local cargado, intentado = false, false
@@ -73,11 +79,13 @@ local esquema = nil -- 1.4.8 (C5): el formato del paquete (D.Agregar("esquema", 
 
 -- 1.4.8 (C5): el formato que sabe leer este Alfa. Un paquete de otro (un zip
 -- viejo mezclado con uno nuevo) no se usa: sus campos dirían otra cosa.
-AD.ESQUEMA = 2
+-- 1.4.9: 3 (pnj_fiesta y obj_fiesta, R19).
+AD.ESQUEMA = 3
 
 -- 1.4.7 (R13): un paquete a medias (un archivo que falta o no cargó) no vale:
 -- se exigen todos sus tipos. Uno nuevo de tools/datos.py se agrega aquí.
-AD.TIPOS = { "misiones", "pnj", "objetos_mundo", "objetos", "botin", "encuentros", "pnj_info", "objetos_info", "vende" }
+AD.TIPOS = { "misiones", "pnj", "objetos_mundo", "objetos", "botin", "encuentros", "pnj_info", "objetos_info", "vende",
+	"pnj_fiesta", "obj_fiesta" }
 local function faltan()
 	local out = {}
 	for _, t in ipairs(AD.TIPOS) do if not crudo[t] then out[#out + 1] = t end end
@@ -104,7 +112,7 @@ function AD.Agregar(tipo, texto)
 	if texto:sub(1, 1) ~= "\n" then texto = "\n" .. texto end
 	if texto:sub(-1) ~= "\n" then texto = texto .. "\n" end
 	b[#b + 1] = texto
-	lineas[tipo], nLineas[tipo], ids[tipo] = nil, nil, nil
+	lineas[tipo], nLineas[tipo], ids[tipo], anillos[tipo] = nil, nil, nil, nil
 	revisarCarga()
 end
 function AD.Esquema() return esquema end
@@ -180,7 +188,7 @@ end
 -- Para el banco y para volver a intentar tras un /reload a medias.
 function AD.Olvidar()
 	crudo, cache, cargado, intentado, motivo, esquema = {}, setmetatable({}, { __mode = "v" }), false, false, nil, nil
-	lineas, nLineas, ids = {}, {}, {}
+	lineas, nLineas, ids, anillos = {}, {}, {}, {}
 	if AD.OlvidarIndices then AD.OlvidarIndices() end
 end
 
@@ -204,7 +212,7 @@ end
 local find, sub, match = string.find, string.sub, string.match
 
 -- (R14) la línea de `id` en un bloque en orden: búsqueda binaria por bytes.
--- -> resto de la línea | false (no está) | nil (el bloque no está en orden aquí)
+-- -> byte donde empieza el resto de la línea | false (no está) | nil (el bloque no está en orden aquí)
 local function binaria(b, id)
 	local lo, hi = 1, #b - 1
 	local vueltas = 0
@@ -216,7 +224,7 @@ local function binaria(b, id)
 		if not q or q > hi then
 			hi = mid - 1
 		else
-			local i, resto = match(b, "^(%d+)\t([^\n]*)", q + 1)
+			local i, resto = match(b, "^(%d+)\t()", q + 1)
 			i = tonumber(i)
 			if not i then return nil end -- (una entrada rara: que busque find)
 			if i == id then return resto end
@@ -231,10 +239,10 @@ local function directa(b, id)
 	local s = "\n" .. id .. "\t"
 	local a = find(b, s, 1, true)
 	if not a then return false end
-	local fin = find(b, "\n", a + #s, true)
-	return sub(b, a + #s, (fin or (#b + 1)) - 1)
+	return a + #s
 end
 
+-- -> la posición (bloque * POS + byte) | false
 local function buscarLinea(tipo, id)
 	local bloques = crudo[tipo]
 	if not bloques then return false end
@@ -245,9 +253,18 @@ local function buscarLinea(tipo, id)
 			-- es de lo propio de Forever, y la caché recuerda que no está)
 			r = directa(bloques[i], id)
 		end
-		if r then return r end
+		if r then return i * POS + r end
 	end
 	return false
+end
+
+-- El resto de la línea que está en esa posición (se saca del bloque).
+local function textoEn(tipo, pos)
+	local b = crudo[tipo] and crudo[tipo][floor(pos / POS)]
+	if not b then return nil end
+	local a = pos % POS
+	local fin = find(b, "\n", a, true)
+	return sub(b, a, (fin or (#b + 1)) - 1)
 end
 
 local function linea(tipo, id)
@@ -259,14 +276,21 @@ local function linea(tipo, id)
 	local v = c[id]
 	if v == nil then
 		v = buscarLinea(tipo, id)
-		if nLineas[tipo] >= TOPE_LINEAS then
-			c = {} lineas[tipo], nLineas[tipo] = c, 0
-		end
+		-- (O17) el anillo: al llenarse, se va la más vieja (no todas)
+		local o = anillos[tipo]
+		if not o then o = { i = 0 } anillos[tipo] = o end
+		o.i = o.i % TOPE_LINEAS + 1
+		local vieja = o[o.i]
+		if vieja ~= nil and c[vieja] ~= nil then c[vieja] = nil nLineas[tipo] = nLineas[tipo] - 1 end
+		o[o.i] = id
 		c[id] = v
 		nLineas[tipo] = nLineas[tipo] + 1
 	end
-	return v or nil
+	if not v then return nil end
+	return textoEn(tipo, v)
 end
+-- (para el banco) cuántas posiciones guarda la caché de un tipo y su tope
+function AD.CacheLineas(tipo) return nLineas[tipo] or 0, TOPE_LINEAS end
 
 -- Los ids de un tipo, en orden (solo números: para Cada y Cuantos).
 local function idsDe(tipo)
@@ -301,7 +325,7 @@ function AD.Medir(tipo, lista)
 		local l = idsDe(tipo)
 		for i = 1, min(500, #l) do lista[i] = l[i] end
 	end
-	lineas[tipo], nLineas[tipo] = nil, nil
+	lineas[tipo], nLineas[tipo], anillos[tipo] = nil, nil, nil
 	local reloj = rawget(_G, "debugprofilestop")
 	local os_ = rawget(_G, "os")
 	local function ahora()
@@ -463,6 +487,28 @@ function AD.JefeDeEncuentro(encuentro)
 end
 
 ---------------------------------------------------------------------------
+-- 1.4.9 (R19/C19): PNJ y objetos del mundo que solo salen en una fiesta del
+-- año (game_event_creature/gameobject de las bases, solo los de un evento con
+-- número de fiesta del juego: 141 Festival de Invierno, 324 Halloween...).
+--   AD.Fiesta(ref) -> { fiesta, ... } | nil   (ref: PNJ > 0, objeto del mundo < 0)
+--   AD.EsDeFiesta(ref) -> bool
+-- Solo números: el nombre de la fiesta lo da el juego.
+---------------------------------------------------------------------------
+function AD.Fiesta(ref)
+	ref = tonumber(ref)
+	if not ref or ref == 0 then return nil end
+	local clave = "f:" .. ref
+	if cache[clave] then return cache[clave] end
+	local s = linea(ref > 0 and "pnj_fiesta" or "obj_fiesta", ref > 0 and ref or -ref)
+	if not s then return nil end
+	local r = numeros(s)
+	if #r == 0 then return nil end
+	cache[clave] = r
+	return r
+end
+function AD.EsDeFiesta(ref) return AD.Fiesta(ref) ~= nil end
+
+---------------------------------------------------------------------------
 -- 1.4.8 (R16): lo que dice la plantilla de un PNJ.
 ---------------------------------------------------------------------------
 local BANDERAS = { misiones = 2, vende = 4, vuelos = 8, entrena = 16, posada = 128, banco = 256,
@@ -586,7 +632,7 @@ local function deObjeto(r, item)
 	for _, v in ipairs(f and f.vende or {}) do r.vende[v] = true end
 end
 -- Un paso de la tarea: hasta `tope` registros (o el presupuesto). -> true al terminar
-local function avanzar(t, tope, reloj)
+local function avanzar(t, tope, reloj, sigue)
 	local t0 = reloj and reloj() or nil
 	local hechos = 0
 	while true do
@@ -600,7 +646,7 @@ local function avanzar(t, tope, reloj)
 			if t.fase == 1 then deMision(t.r, lista[i]) else deObjeto(t.r, lista[i]) end
 			hechos = hechos + 1
 			if tope and hechos >= tope then return false end
-			if t0 and hechos % 25 == 0 and reloj() - t0 >= PRESUPUESTO_MS then return false end
+			if t0 and hechos % 25 == 0 and (reloj() - t0 >= PRESUPUESTO_MS or (sigue and not sigue())) then return false end
 		end
 	end
 end
@@ -620,7 +666,12 @@ local function lote()
 		return
 	end
 	local reloj = rawget(_G, "debugprofilestop")
-	local ok, fin = pcall(avanzar, t, POR_LOTE, type(reloj) == "function" and reloj or nil)
+	-- 1.4.9 (O12): el presupuesto del cuadro es de todos (N.Tarea, Reloj.lua).
+	local Tr = N.Tarea
+	local tt = Tr and Tr.Abrir() or nil
+	local sigue = Tr and function() return Tr.Sigue(tt) end or nil
+	local ok, fin = pcall(avanzar, t, POR_LOTE, type(reloj) == "function" and reloj or nil, sigue)
+	if Tr then Tr.Cerrar(tt) end
 	if not ok then
 		armando = nil
 		if geterrorhandler then geterrorhandler()(fin) end

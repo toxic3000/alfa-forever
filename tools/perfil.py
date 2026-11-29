@@ -50,6 +50,9 @@ def main() -> int:
     modulos = ",".join(al_entrar())
     # --paginas: lo que cuesta abrir cada página de Alfa (tools/banco/perfil_paginas.lua).
     escena = "perfil_paginas.lua" if "--paginas" in sys.argv else "perfil.lua"
+    # --flecha (1.4.9): los cuadros con la flecha en marcha (tools/banco/perfil_flecha.lua).
+    if "--flecha" in sys.argv:
+        escena = "perfil_flecha.lua"
     # --veces N (1.3.9): corre N veces y se queda con la más rápida; los
     # tiempos del banco suben y bajan con lo que haga la máquina a la vez.
     veces = 1
@@ -57,9 +60,9 @@ def main() -> int:
         i = sys.argv.index("--veces")
         veces = max(1, int(sys.argv[i + 1]))
         del sys.argv[i:i + 2]
-    sys.argv = [a for a in sys.argv if a != "--paginas"]
+    sys.argv = [a for a in sys.argv if a not in ("--paginas", "--flecha")]
     corridas = [una_vez(escena, modulos) for _ in range(veces)]
-    if veces > 1 and escena == "perfil.lua":
+    if veces > 1 and escena in ("perfil.lua", "perfil_flecha.lua"):
         numeros = [resumen(s) for s, _ in corridas]
         salida, codigo = min(corridas, key=lambda c: resumen(c[0]).get("carga_ms", 1e9))
         claves = [k for k in numeros[0] if all(k in n for n in numeros)]

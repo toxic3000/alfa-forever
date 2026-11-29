@@ -52,6 +52,13 @@
 -- del lobo te recibe sola, cuando se puede (fuera de combate, de instancias y
 -- de cinemáticas). Con la configuración pendiente o con notas nuevas no hace
 -- falta: la intro ya sale con ellas.
+-- 1.4.9 (U11): de fábrica, una vez al día (bienvenida.introCada = "dia"; la
+-- primera entrada de cada día, por cuenta: datos().introDia). "siempre" es
+-- como antes. bienvenida.introSiempre sigue mandando: apagado, nunca sale
+-- (así quien lo apagó sigue igual y no hizo falta migrar). Si hoy ya saliste,
+-- se avisa ALFA_INTRO_FIN al momento: lo que espera a la intro (los avisos de
+-- la entrada, Lya que llega corriendo) no se queda esperando.
+--   M.IntroToca() -> bool   M.HoyDia() -> "aaaa-mm-dd"
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -400,6 +407,14 @@ end)
 -- El saludo de cada entrada (ver arriba).
 local saludoPendiente = false
 
+function M.HoyDia() return date and date("%Y-%m-%d") or "" end
+-- ¿Toca el saludo en esta entrada? (introSiempre y, si es una vez al día, que hoy no haya salido)
+function M.IntroToca()
+	if N.Get(ID, "introSiempre") == false then return false end
+	if N.Get(ID, "introCada") == "siempre" then return true end
+	return datos().introDia ~= M.HoyDia()
+end
+
 local function saludar()
 	if not saludoPendiente then return end
 	-- la configuración o las notas ya traen la intro: el saludo sobra
@@ -409,6 +424,7 @@ local function saludar()
 	end
 	if not libre("login") then return end -- espera: combate, cinemática o instancia
 	saludoPendiente = false
+	datos().introDia = M.HoyDia() -- 1.4.9 (U11)
 	local nombre = UnitName and UnitName("player")
 	local texto = type(nombre) == "string" and nombre ~= "" and string.format(L["¡De vuelta en la manada, %s!"], nombre) or nil
 	if M.Intro then M.Intro(nil, { texto = texto }) end
@@ -417,7 +433,12 @@ M.Saludar = saludar
 
 N.Evento("PLAYER_ENTERING_WORLD", function(_, inicio, recarga)
 	if inicio == true and not recarga and N.Get(ID, "introSiempre") ~= false then
-		saludoPendiente = true
+		if M.IntroToca() then
+			saludoPendiente = true
+		elseif not M.Pendiente() and not notasPendientes then
+			-- 1.4.9 (U11): hoy ya te recibió: lo que espera a la intro no espera.
+			N.Despues(0.5, function() N.Emitir("ALFA_INTRO_FIN", "hoy") end)
+		end
 	end
 	if saludoPendiente and C_Timer and C_Timer.After then C_Timer.After(ESPERA_NOTAS + 1, saludar) end
 end)

@@ -235,6 +235,62 @@ function M.Zona(map)
 	return nil
 end
 
+-- 1.4.9: dónde estás, como punto de viaje { map, x, y } (0-100) | nil (en una
+-- instancia o cargando). Era A.PlayerPoint del motor; ahora lo dice el cliente.
+function M.Aqui()
+	local Cl = N.Cliente
+	if not (Cl and Cl.PosicionEnMapa) then return nil end
+	local ok, mapa, x, y = pcall(Cl.PosicionEnMapa)
+	if not (ok and mapa and type(x) == "number" and type(y) == "number") then return nil end
+	return { map = mapa, x = x, y = y }
+end
+
+-- 1.4.9: lo que se tarda a pie en línea recta, en segundos (a 7 yd/s, la misma
+-- cuenta de siempre). Otro continente = M.LEJOS. Barata: para comparar cientos
+-- de puntos sin el buscador de rutas (N.Viaje.Estimar es el de verdad).
+-- -> segundos | nil (no se sabe dónde queda alguno de los dos)
+M.LEJOS = 3600
+local A_PIE = 7
+function M.LineaRecta(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return nil end
+	local Cl = N.Cliente
+	if not (Cl and Cl.MapaAMundo) then return nil end
+	local function mundo(p)
+		if p.c and p.wx and p.wy then return p.c, p.wx, p.wy end
+		if not (p.map and p.x and p.y) then return nil end
+		local ok, c, wx, wy = pcall(Cl.MapaAMundo, p.map, p.x, p.y, p.f)
+		if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
+		return nil
+	end
+	local c1, x1, y1 = mundo(a)
+	if not c1 then return nil end
+	local c2, x2, y2 = mundo(b)
+	if not c2 then return nil end
+	if c1 ~= c2 then return M.LEJOS end
+	local dx, dy = x2 - x1, y2 - y1
+	return math.sqrt(dx * dx + dy * dy) / A_PIE
+end
+
+-- 1.4.9 (U75): el botón «Revisar Alfa» (el diagnóstico) para un aviso que antes
+-- mandaba a escribir /alfa diagnostico. -> la acción | nil (sin la Bienvenida)
+function M.AccionRevisar()
+	local B = rawget(_G, "AlfaBienvenida")
+	if type(B) ~= "table" or type(B.Diagnostico) ~= "function" then return nil end
+	return { texto = L["Revisar Alfa"], icono = "ic-ajustes", alClic = function() B.Diagnostico() end }
+end
+
+-- 1.4.9 (O29): un solo oído del registro de misiones para todo Rutas:
+-- N.AlDiario (Alfa_Nucleo/Diario.lua) llama fn(gen, firma) una vez por ráfaga
+-- de QUEST_LOG_UPDATE y solo si el registro de verdad cambió. Sin él (un
+-- núcleo viejo), el evento de siempre.
+function M.AlDiario(clave, fn)
+	if type(N.AlDiario) == "function" then
+		N.AlDiario(M.ID .. "." .. clave, fn)
+	else
+		N.Evento("QUEST_LOG_UPDATE", function() fn() end)
+	end
+end
+
 -- "«Nombre»" como lo cita el motor.
 function M.Citar(s)
 	if N.Comillas then

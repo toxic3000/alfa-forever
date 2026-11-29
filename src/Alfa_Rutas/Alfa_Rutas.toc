@@ -61,6 +61,8 @@ MapaGrupo.lua
 RutaGrupo.lua
 Rutas.lua
 Cerca.lua
+CercaMisiones.lua
+DeDonde.lua
 Recompensa.lua
 MiNivel.lua
 Comprar.lua

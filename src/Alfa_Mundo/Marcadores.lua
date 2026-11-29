@@ -21,7 +21,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local Geo, Capas = M.Geo, M.Capas
@@ -156,10 +155,10 @@ function Mk.NombreLugar(m)
 	return (m and Geo.Nombre(m.mapa)) or L["Lugar desconocido"]
 end
 
+-- 1.4.9: «42.0, 30.0», redondeado a la décima (sin brincar entre dos lecturas del mismo punto); sin punto, «—».
 function Mk.TextoCoords(x, y)
-	local Maps = A.Maps
-	if Maps and type(Maps.FormatCoords) == "function" then return Maps.FormatCoords(x, y) end
-	return format("%.1f, %.1f", x or 0, y or 0)
+	if not (type(x) == "number" and type(y) == "number") then return "\226\128\148" end
+	return format("%.1f, %.1f", math.floor(x * 10 + 0.5) / 10, math.floor(y * 10 + 0.5) / 10)
 end
 
 -- "Bosque de Elwynn · 45.2, 33.1"
@@ -278,15 +277,15 @@ local function error_(texto)
 end
 
 function Mk.SeguirPunto(mapa, x, y, nombre, marco, id)
-	local Nav = A.Nav
-	if not (Nav and type(Nav.SetTarget) == "function") then return false end
+	local Nav = N.Viaje
+	if not (Nav and type(Nav.Destino) == "function") then return false end
 	nombre = (nombre and nombre ~= "") and nombre or (Geo.Nombre(mapa) or L["Destino"])
-	local t = Nav.SetTarget(mapa, x, y, nombre, marco)
+	local t = Nav.Destino(mapa, x, y, nombre, marco)
 	if not t then
 		error_(L["Ahí no se puede poner la flecha."])
 		return false
 	end
-	if type(Nav.StartTrip) == "function" then Nav.StartTrip(t, nombre, L["Marcador"], "arrive") end
+	if type(Nav.Empezar) == "function" then Nav.Empezar(t, nombre, L["Marcador"], "arrive") end
 	seguido = id and { id = id, objetivo = t } or nil
 	if N.Ajuste("nav.arrow") == false then
 		N.Imprimir(format(L["La ruta te lleva a %s. La flecha está apagada: enciéndela en Ajustes > Guía para verla."], nombre))
@@ -309,8 +308,8 @@ end
 -- Si la flecha va a ese marcador (o a alguno, sin id).
 function Mk.Siguiendo(id)
 	if not seguido then return false end
-	local Nav = A.Nav
-	local t = Nav and Nav.GetTarget and Nav.GetTarget()
+	local Nav = N.Viaje
+	local t = Nav and Nav.DestinoActual and Nav.DestinoActual()
 	if t ~= seguido.objetivo then
 		seguido = nil
 		return false
@@ -322,11 +321,11 @@ end
 function Mk.Dejar(callado)
 	if not Mk.Siguiendo() then return end
 	seguido = nil
-	local Nav = A.Nav
+	local Nav = N.Viaje
 	if callado then
-		if Nav and Nav.ReleaseTarget then Nav.ReleaseTarget() end
-	elseif Nav and Nav.BackToGuide then
-		Nav.BackToGuide()
+		if Nav and Nav.Soltar then Nav.Soltar() end
+	elseif Nav and Nav.VolverALaGuia then
+		Nav.VolverALaGuia()
 	end
 	avisar()
 end
@@ -572,20 +571,18 @@ local function pinDe(m, mini)
 end
 
 function publicar()
-	local Pins = A.Pins
-	if not (Pins and type(Pins.SetLayer) == "function") then return end
+	local Pins = N.Pines
+	if not Pins then return end
 	local mapas, mini = {}, {}
 	for i, m in ipairs(Mk.Lista()) do
 		mapas[i] = pinDe(m, false)
 		mini[i] = pinDe(m, true)
 	end
-	Pins.SetLayer(CAPA, mapas, { world = true, minimap = false })
-	Pins.SetLayer(CAPA_MINI, mini, { world = false, minimap = true })
-	if type(Pins.SetLayerVisible) == "function" then
-		local e1, e2 = Capas.PorId("marcadores.mapas"), Capas.PorId("marcadores.minimapa")
-		Pins.SetLayerVisible(CAPA, not e1 or Capas.Activa(e1))
-		Pins.SetLayerVisible(CAPA_MINI, not e2 or Capas.Activa(e2))
-	end
+	Pins.Capa(CAPA, mapas, { mundo = true, minimapa = false })
+	Pins.Capa(CAPA_MINI, mini, { mundo = false, minimapa = true })
+	local e1, e2 = Capas.PorId("marcadores.mapas"), Capas.PorId("marcadores.minimapa")
+	Pins.Visible(CAPA, not e1 or Capas.Activa(e1))
+	Pins.Visible(CAPA_MINI, not e2 or Capas.Activa(e2))
 	if M.Ventana and M.Ventana.Repintar then M.Ventana.Repintar() end
 end
 Mk.Publicar = publicar
@@ -597,8 +594,7 @@ Capas.Registrar({
 	icono = UI .. "ic-huella", color = "accent", pines = CAPA, zoom = 0, activa = true,
 	ayuda = L["Tus marcadores en el mapa de Alfa y en el del juego."],
 	alCambiar = function(on)
-		local Pins = A.Pins
-		if Pins and Pins.SetLayerVisible then Pins.SetLayerVisible(CAPA, on) end
+		if N.Pines then N.Pines.Visible(CAPA, on) end
 	end,
 })
 Capas.Registrar({
@@ -606,8 +602,7 @@ Capas.Registrar({
 	icono = UI .. "ic-huella", color = "textDim", activa = true,
 	ayuda = L["Tus marcadores también en el minimapa, cuando estás cerca."],
 	alCambiar = function(on)
-		local Pins = A.Pins
-		if Pins and Pins.SetLayerVisible then Pins.SetLayerVisible(CAPA_MINI, on) end
+		if N.Pines then N.Pines.Visible(CAPA_MINI, on) end
 	end,
 })
 
@@ -623,17 +618,12 @@ if K.AlRepintar then K.AlRepintar(function() avisar() end) end
 -- El nombre que dice un pin: su etiqueta, su texto o la primera línea de su cuadro.
 local function nombreDePin(p)
 	if type(p.label) == "string" and p.label ~= "" then return p.label end
-	-- Un maestro de vuelo (Maps/TravelPins.lua): el nombre de su nodo, en tu idioma.
+	-- Un maestro de vuelo: el nombre de su nodo, del juego (1.4.9: N.Viaje.Nodo).
 	if p.nodeID then
-		local Nv = A.Nav
-		local ok, d = false, nil
-		if Nv and type(Nv.GetTravelData) == "function" then ok, d = pcall(Nv.GetTravelData) end
-		local nodo = ok and type(d) == "table" and type(d.taxiById) == "table" and d.taxiById[p.nodeID] or nil
-		if type(nodo) == "table" then
-			local T = Nv.travel
-			local nombre = T and type(T.TaxiName) == "function" and T.TaxiName(nodo) or nodo.name
-			if type(nombre) == "string" and nombre ~= "" then return nombre end
-		end
+		local V = N.Viaje
+		local nodo = V and V.Nodo and V.Nodo(p.nodeID)
+		local nombre = type(nodo) == "table" and (nodo.nombre or nodo.name) or nil
+		if type(nombre) == "string" and nombre ~= "" and not N.Secreto(nombre) then return nombre end
 	end
 	-- (DistanciaPines.lua envuelve el cuadro en una función y deja el texto en alfaTipTexto)
 	local tip = p.alfaTipTexto or p.tooltip

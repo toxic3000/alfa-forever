@@ -53,8 +53,8 @@ local function debilidad()
 end
 
 local function distancia(yd)
-	if type(A.FormatDistance) == "function" then
-		local ok, t = pcall(A.FormatDistance, yd)
+	if type(N.Viaje.Distancia) == "function" then
+		local ok, t = pcall(N.Viaje.Distancia, yd)
 		if ok and type(t) == "string" then return t end
 	end
 	return format(L["%d yardas"], floor(yd + 0.5))
@@ -131,23 +131,23 @@ end
 local flechaCuerpo -- el destino que puso Lya
 function Mu.Flecha(c)
 	c = c or Mu.Consejo()
-	local Nav = A.Nav
-	if not (type(c) == "table" and c.mapa and c.x and c.y and type(Nav) == "table" and type(Nav.SetTarget) == "function") then return false end
+	local Nav = N.Viaje
+	if not (type(c) == "table" and c.mapa and c.x and c.y and type(Nav) == "table" and type(Nav.Destino) == "function") then return false end
 	local nombre = L["Vuelve a tu cuerpo"]
 	if c.cuerpoSeg and c.cuerpoSeg > 0 then nombre = format(L["Vuelve a tu cuerpo (%s corriendo)"], tiempo(c.cuerpoSeg)) end
-	local t = Nav.SetTarget(c.mapa, c.x, c.y, nombre)
-	if t and type(Nav.StartTrip) == "function" then pcall(Nav.StartTrip, t, L["Vuelve a tu cuerpo"], L["Lya"], "arrive") end
+	local t = Nav.Destino(c.mapa, c.x, c.y, nombre)
+	if t and type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, L["Vuelve a tu cuerpo"], L["Lya"], "arrive") end
 	flechaCuerpo = t or nil
 	return t and true or false
 end
 
 -- Al revivir, la flecha al cuerpo ya no sirve.
 function Mu.QuitarFlecha()
-	local Nav = A.Nav
-	if not (flechaCuerpo and type(Nav) == "table" and type(Nav.GetTarget) == "function") then flechaCuerpo = nil return false end
-	local ok, t = pcall(Nav.GetTarget)
+	local Nav = N.Viaje
+	if not (flechaCuerpo and type(Nav) == "table" and type(Nav.DestinoActual) == "function") then flechaCuerpo = nil return false end
+	local ok, t = pcall(Nav.DestinoActual)
 	local quitada = false
-	if ok and t == flechaCuerpo and type(Nav.ClearTarget) == "function" then quitada = pcall(Nav.ClearTarget) end
+	if ok and t == flechaCuerpo and type(Nav.Borrar) == "function" then quitada = pcall(Nav.Borrar) end
 	flechaCuerpo = nil
 	return quitada
 end

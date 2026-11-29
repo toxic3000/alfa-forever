@@ -181,3 +181,65 @@ end)
 N.Evento("BANKFRAME_OPENED", function()
 	N.Una("bolsas.paraMisiones.banco", 0.8, alAbrirBanco)
 end)
+
+---------------------------------------------------------------------------
+-- 1.4.9 (R47): nunca vender lo que pide una misión que puedes tomar. Con los
+-- datos de Alfa (AlfaDatos.PideObjeto: qué misiones piden juntar ese objeto;
+-- AlfaDatos.Elegible: si ya la puedes tomar por nivel, raza, clase y
+-- previas) y tu registro: si la llevas o la puedes tomar y no la has hecho,
+-- el objeto queda protegido como lo que tiene candado (AlfaComodidades.Proteger:
+-- la venta de chatarra y las marcas propias de Alfa lo saltan). Se recuerda por
+-- objeto hasta que cambie tu registro de misiones (N.AlDiario), tu nivel o
+-- entregues una. Nunca en combate (los datos no se cargan en una pelea): si
+-- los datos no están, no se adivina. Ajuste bolsas.paraMisiones (sí).
+--   Pm.PideMision(id) -> qid | nil   (la primera misión que lo pide y puedes tomar)
+---------------------------------------------------------------------------
+local pide = {} -- id -> qid | false
+local function olvidarPide() pide = {} end
+Pm.OlvidarPide = olvidarPide
+if N.AlDiario then N.AlDiario("bolsas.pideMision", olvidarPide) end
+for _, ev in ipairs({ "PLAYER_LEVEL_UP", "QUEST_TURNED_IN" }) do pcall(N.Evento, ev, olvidarPide) end
+
+local function datosAlfa()
+	if M.EnCombate() then return nil end
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or type(AD.Cargar) ~= "function" or type(AD.PideObjeto) ~= "function" then return nil end
+	local ok, si = pcall(AD.Cargar)
+	return ok and si and AD or nil
+end
+
+function Pm.PideMision(id)
+	id = tonumber(id)
+	if not id or not encendido() then return nil end
+	local v = pide[id]
+	if v ~= nil then return v or nil end
+	local AD = datosAlfa()
+	if not AD then return nil end
+	local C = N.Cliente
+	local ok, lista = pcall(AD.PideObjeto, id)
+	local hallada = false
+	for _, q in ipairs(ok and type(lista) == "table" and lista or {}) do
+		if C and C.EnMision and C.EnMision(q) then hallada = q break end
+		local bien, puede = pcall(AD.Elegible, q)
+		if bien and puede then hallada = q break end
+	end
+	pide[id] = hallada
+	return hallada or nil
+end
+
+local function protegerEnComodidades()
+	local C = rawget(_G, "AlfaComodidades")
+	if type(C) ~= "table" or type(C.Proteger) ~= "function" then return false end
+	C.Proteger("mision", function(id)
+		local ok, q = pcall(Pm.PideMision, id)
+		return ok and q and "mision" or nil
+	end)
+	return true
+end
+Pm.ProtegerEnComodidades = protegerEnComodidades
+if not protegerEnComodidades() then
+	N.Evento("ADDON_LOADED", function(_, nombre)
+		if nombre == "Alfa_Comodidades" then protegerEnComodidades() end
+	end)
+	N.Evento("PLAYER_LOGIN", protegerEnComodidades)
+end

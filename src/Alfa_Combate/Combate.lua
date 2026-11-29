@@ -325,6 +325,24 @@ function M.TextosCallados()
 	return n
 end
 
+-- 1.4.9 (U68): «No volver a mostrar» como un enlace aparte de la × (la ×
+-- solo cierra). Un botón de texto chico, sin caja: cabe en una línea de 18.
+--   M.Enlace(padre, texto, alClic, ayuda) -> boton (boton.Texto, boton:Ancho())
+function M.Enlace(padre, texto, alClic, ayuda)
+	local b = CreateFrame("Button", nil, padre)
+	b:RegisterForClicks("LeftButtonUp")
+	b.Texto = K.Texto(b, "pequeno", "textoSuave")
+	b.Texto:SetPoint("CENTER", b, "CENTER", 0, 0)
+	K.Escribir(b.Texto, texto)
+	function b:Ancho() return K.Ajustar(self.Texto) + 4 end
+	b:SetSize(b:Ancho(), K.Tamano("pequeno") + 6)
+	b:SetScript("OnClick", function(self, boton) K.Llamar(alClic, self, boton) end)
+	b:SetScript("OnEnter", function(self) K.ColorTexto(self.Texto, "acento") end)
+	b:SetScript("OnLeave", function(self) K.ColorTexto(self.Texto, "textoSuave") end)
+	if ayuda then K.ConInfo(b, texto, ayuda) end
+	return b
+end
+
 -- "Volver a mostrar las explicaciones".
 function M.ReiniciarTextos()
 	local d = N.DatosPersonaje(ID)
@@ -424,7 +442,9 @@ function M.Desbloqueado() return desbloqueado end
 
 function M.Desbloquear(on)
 	if on and InCombatLockdown() then
-		N.Imprimir(L["Los marcos se mueven fuera de combate."])
+		-- 1.4.9 (U26): queda en espera y se abre al terminar la pelea.
+		N.FueraDeCombate("combate.desbloquear", function() M.Desbloquear(true) end)
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
 		return
 	end
 	desbloqueado = on and true or false
@@ -435,11 +455,47 @@ function M.Desbloquear(on)
 	M.Refrescar()
 end
 
-function M.ReiniciarPosiciones()
-	local d = N.Datos(ID)
+-- 1.4.9 (U67): con «Deshacer» durante unos segundos (el lugar de antes de
+-- cada marco, de la cuenta y del personaje). -> true si algo cambió
+local DESHACER_SEG = 10
+local function copiaPos(t)
+	local out = {}
+	for k, v in pairs(type(t) == "table" and t or {}) do
+		out[k] = type(v) == "table" and { v[1], v[2], v[3], v[4] } or v
+	end
+	return out
+end
+
+function M.ReiniciarPosiciones(sinAviso)
+	local d, dp = N.Datos(ID), N.DatosPersonaje(ID)
+	local antes, antesP = copiaPos(d.pos), copiaPos(dp.pos)
 	d.pos = {}
-	N.DatosPersonaje(ID).pos = {}
+	dp.pos = {}
 	for _, f in pairs(marcos) do colocar(f) end
+	local habia = next(antes) ~= nil or next(antesP) ~= nil
+	if sinAviso then return habia end
+	if not habia then
+		N.Imprimir(L["Tus marcos de combate volvieron a su lugar de siempre."])
+		return false
+	end
+	M.deshacerPos = { antes = antes, antesP = antesP, hasta = GetTime() + DESHACER_SEG }
+	local turno = M.deshacerPos
+	local function deshacer()
+		if M.deshacerPos ~= turno or GetTime() > turno.hasta then return end
+		M.deshacerPos = nil
+		N.Datos(ID).pos, N.DatosPersonaje(ID).pos = copiaPos(turno.antes), copiaPos(turno.antesP)
+		for _, f in pairs(marcos) do colocar(f) end
+		N.Imprimir(L["Tus marcos de combate volvieron a donde los tenías."])
+	end
+	M.DeshacerPosiciones = deshacer -- (para el banco)
+	if K.Aviso then
+		K.Aviso({ titulo = L["Volver a su lugar"], texto = L["Tus marcos de combate volvieron a su lugar de siempre."],
+			icono = "ic-ajustes", duracion = DESHACER_SEG, pedido = true, lya = false, agrupar = false,
+			accion = { texto = L["Deshacer"], alClic = deshacer } })
+	else
+		N.Imprimir(L["Tus marcos de combate volvieron a su lugar de siempre."])
+	end
+	return true
 end
 
 ---------------------------------------------------------------------------

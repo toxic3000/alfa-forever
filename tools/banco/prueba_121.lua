@@ -224,6 +224,16 @@ A.Nav.GetTaxiNode = function(id) local p = NODOS[id] return p and { c = p[1], wx
 GetNumRoutes = function() return 2 end
 TaxiGetNodeSlot = function(slot, i, origen) if origen then return i end return i + 1 end
 A.Maps.GetFlight = function() return "Nodo 3", 42, "estimate" end
+-- puente 1.4.9: Trayecto lee la ranura del juego (C_TaxiMap) y el nodo de N.Viaje.
+GetTaxiMapID = function() return 1414 end
+local taxiMapa = rawget(_G, "C_TaxiMap") or {}
+C_TaxiMap = taxiMapa
+taxiMapa.GetAllTaxiNodes = function()
+  local t = {}
+  for s = 1, 3 do t[s] = { slotIndex = s, nodeID = 100 + s, name = "Nodo " .. s .. ", Kalimdor" } end
+  return t
+end
+AlfaViaje.Nodo = A.Nav.GetTaxiNode
 
 step("vuelo: al elegirlo se arma con sus escalas", function()
   Tr.AlTomar(3)

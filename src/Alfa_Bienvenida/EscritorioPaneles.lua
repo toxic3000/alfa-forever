@@ -448,13 +448,13 @@ Es.Registrar({ id = "rastreador", titulo = "Tu guía", icono = "ic-ruta", texto 
 local FLECHA = "Interface\\AddOns\\Alfa\\Media\\Nav\\arrow"
 
 local function rumboFlecha()
-	local Nav = A.Nav
-	if type(Nav) ~= "table" or type(Nav.GetTarget) ~= "function" then return nil end
-	local ok, t = pcall(Nav.GetTarget)
+	local Nav = N.Viaje
+	if type(Nav) ~= "table" or type(Nav.DestinoActual) ~= "function" then return nil end
+	local ok, t = pcall(Nav.DestinoActual)
 	if not ok or type(t) ~= "table" then return nil end
 	local dn, dw
-	if type(Nav.TargetOffset) == "function" then
-		local ok2, a, b = pcall(Nav.TargetOffset)
+	if type(Nav.Desfase) == "function" then
+		local ok2, a, b = pcall(Nav.Desfase)
 		if ok2 then dn, dw = num(a), num(b) end
 	end
 	return t, dn, dw
@@ -536,8 +536,8 @@ Es.Registrar({ id = "flecha", titulo = "La flecha", icono = "ic-flecha", texto =
 		if d and area and area > 0 then d = d > area and d - area or 0 end
 		local grande
 		if llego then grande = L["Ya llegaste"]
-		elseif d and type(A.FormatDistance) == "function" then
-			local ok, s = pcall(A.FormatDistance, d)
+		elseif d and type(N.Viaje.Distancia) == "function" then
+			local ok, s = pcall(N.Viaje.Distancia, d)
 			grande = ok and type(s) == "string" and s or nil
 		end
 		grande = grande or (d and format(L["%d yardas"], floor(d + 0.5))) or txt

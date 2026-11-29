@@ -164,7 +164,7 @@ end
 
 local function revisar(ceder)
 	local Cp = CP()
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	local aqui = desde and desde.map
 	local p = I.Jugador()
 	local out, vistos = {}, {}
@@ -370,13 +370,9 @@ local function medidor(puntos, desde, ceder, alAvanzar)
 			de[p] = g
 		end
 	end
-	local Nav = A.Nav
-	local estimar = Nav and Nav.EstimateTravel
-	local function directo(a, b)
-		local f = A.DirectTravelCost
-		local ok, t = pcall(f, a, b)
-		return ok and type(t) == "number" and t or nil
-	end
+	local Nav = N.Viaje
+	local estimar = Nav and Nav.Estimar
+	local directo = M.LineaRecta
 	local preguntas = 0
 	local total = #grupos * (#grupos + 1) / 2
 	-- Desde donde estás (con la piedra de hogar si está lista).
@@ -621,7 +617,7 @@ local function ordenarDespues(l)
 end
 
 local function armar(lista, filtro, idx, ceder, alAvanzar)
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	local aqui = desde and desde.map
 	local marcas = pj().marcas
 	local ahora, despues, fuera, notas = {}, {}, {}, {}
@@ -1041,7 +1037,9 @@ N.Evento("QUEST_ACCEPTED", olvidar)
 N.Evento("QUEST_REMOVED", olvidar)
 N.Evento("QUEST_TURNED_IN", olvidar)
 -- "Entregar mis misiones": una que queda lista entra (la mira el sello, barato).
-N.Evento("QUEST_LOG_UPDATE", function()
+-- 1.4.9 (O29): una vez por ráfaga y solo si el registro cambió (N.AlDiario).
+M.AlDiario("cerrar", function()
+
 	local s = pj().liberarSello
 	if type(s) == "table" and s.filtro == "listas" then programar() end
 end)

@@ -8,7 +8,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local T = N.Kit
 local R = M.R
 local L = N.Textos(M.EN)
@@ -16,7 +15,7 @@ local L = N.Textos(M.EN)
 local P = {}
 M.P = P
 
-local NAV = (A.Nav and A.Nav.MEDIA) or "Interface\\AddOns\\Alfa\\Media\\Nav\\"
+local NAV = "Interface\\AddOns\\Alfa\\Media\\Nav\\" -- (1.4.9: la carpeta de siempre, sin preguntarle al motor)
 local ARO = NAV .. "ring"
 local CIRCULO = T.Medio("circle")
 

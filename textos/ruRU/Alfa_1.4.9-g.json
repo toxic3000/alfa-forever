@@ -1,0 +1,20 @@
+{
+ "Ya la usa el mando: clic otra vez": "Её занял геймпад: нажми ещё раз",
+ "Ya la usa «%s»: clic otra vez": "Её занимает «%s»: нажми ещё раз",
+ "Ya está como venía": "Уже как было изначально",
+ "Este interruptor ya tiene su valor de fábrica.": "У этого переключателя уже стоит значение по умолчанию.",
+ "Como venía de fábrica": "Как было изначально",
+ "Lo dejé prendido, como venía.": "Я включила его, как было изначально.",
+ "Lo dejé apagado, como venía.": "Я выключила его, как было изначально.",
+ "Avisos callados": "Уведомления приглушены",
+ "Los avisos de «%s» quedan en la campanita. Los vuelves a prender en Ajustes > Estilo y sonido.": "Уведомления «%s» остаются в колокольчике. Включить снова: Настройки > Стиль и звук.",
+ "Callar los avisos de «%s»": "Приглушить уведомления «%s»",
+ "Los avisos de errores se apagan en Ajustes > Estilo y sonido.": "Уведомления об ошибках выключаются в Настройки > Стиль и звук.",
+ "Tus datos de Alfa llegaron vacíos": "Твои данные Alfa пришли пустыми",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró). Tengo una copia del %s: tus candados, lugares de ventanas, tu ficha y tus récords.": "Файл Alfa пришёл почти пустым (игра обрезала его или он удалён). У меня есть копия от %s: твои замки, места окон, твоя карточка и рекорды.",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró) y no tengo copia de tus datos. Tus ajustes tienen sus propios respaldos.": "Файл Alfa пришёл почти пустым (игра обрезала его или он удалён), и копии твоих данных у меня нет. У настроек есть свои резервные копии.",
+ "Restaurar": "Восстановить",
+ "Datos restaurados": "Данные восстановлены",
+ "Volvió %d parte. Algunas cosas se ven completas al recargar la interfaz.": "Вернулась %d часть. Кое-что покажется полностью после перезагрузки интерфейса.",
+ "Volvieron %d partes. Algunas cosas se ven completas al recargar la interfaz.": "Вернулись %d части. Кое-что покажется полностью после перезагрузки интерфейса.||Вернулись %d частей. Кое-что покажется полностью после перезагрузки интерфейса."
+}

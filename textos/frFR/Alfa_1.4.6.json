@@ -17,5 +17,5 @@
  " (pero no en tu mapa)": " (mais pas sur ta carte)",
  "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "les données propres d'Alfa : combien il y en a et où elles placent ta cible",
  "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 ou ultérieure) et CMaNGOS Classic-DB (GPL-3.0) : les données propres d'Alfa (quêtes, PNJ et objets), seulement des nombres et des lieux.",
- "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "Cartes mesurées : %d cartes et %d continents. Elles sont enregistrées quand tu quittes le jeu ou avec /reload."
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "Cartes mesurées : %d cartes et %d continents. Elles sont enregistrées quand tu quittes le jeu ou recharges l’interface."
 }

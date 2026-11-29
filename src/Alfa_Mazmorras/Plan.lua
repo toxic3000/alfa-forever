@@ -172,6 +172,82 @@ local function primeraPendiente(key, q)
 end
 
 ---------------------------------------------------------------------------
+-- 1.4.9: lo que se entrega al salir, propio (antes Dungeons.HandinPlan):
+--   P.PlanEntrega(key) -> { hand = { { quest, ender } }, unfinished, inside, unplaced } | nil
+-- Las misiones de la página que llevas en tu registro: con sus objetivos
+-- hechos (lo dice el juego: N.Cliente.ListaParaEntregar), afuera en quien la
+-- recibe (el lugar de la página; si no lo trae, el de los datos de Alfa más
+-- cerca de ti, sin cargar nada: solo si los datos ya están); dentro de la
+-- mazmorra; o sin lugar conocido. Las que faltan, «sin terminar».
+---------------------------------------------------------------------------
+local function lista(id, pq)
+	local C = N.Cliente
+	if C and llamar(C.ListaParaEntregar, id) == true then return true end
+	-- Una entrega sin objetivos (llevar una carta): hay clientes que nunca la
+	-- marcan lista. Si la página no le pone objetivos y el juego tampoco, lo está.
+	if C and type(pq) == "table" and type(pq.objectives) == "table" and #pq.objectives == 0
+		and llamar(C.ObjetivosMision, id) == nil then return true end
+	return false
+end
+
+local function receptorDeDatos(id, aqui, nombre)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and type(AD.Listo) == "function" and AD.Listo() and AD.Mision and AD.Lugares) then return nil end
+	local ok, m = pcall(AD.Mision, id)
+	if not (ok and type(m) == "table") then return nil end
+	local mejor, cuanto
+	for _, ref in ipairs(m.fin or {}) do
+		local bien, lugares = pcall(AD.Lugares, ref)
+		for _, l in ipairs(bien and lugares or {}) do
+			local s = aqui and D.Lejania(aqui, l) or nil
+			if not mejor or (s and (not cuanto or s < cuanto)) then
+				mejor, cuanto = { kind = ref > 0 and "npc" or "object", id = ref > 0 and ref or -ref, name = nombre,
+					map = l.map, x = l.x, y = l.y }, s
+			end
+		end
+	end
+	return mejor
+end
+
+function P.PlanEntrega(key)
+	local Dgx = Dg()
+	if not (Dgx and Dgx.Quests and type(key) == "string") then return nil end
+	local plan = { hand = {}, unfinished = {}, inside = {}, unplaced = {} }
+	local aqui = D.Aqui()
+	for _, pq in ipairs(llamar(Dgx.Quests, key) or {}) do
+		if type(pq) == "table" and type(pq.id) == "number" and enRegistro(pq.id) and not hecha(pq.id) then
+			local f = type(pq.finish) == "table" and pq.finish or nil
+			if not lista(pq.id, pq) then
+				plan.unfinished[#plan.unfinished + 1] = pq
+			elseif f and f.inside then
+				plan.inside[#plan.inside + 1] = pq
+			else
+				local ender
+				if f and f.map and f.x and f.y then
+					ender = { kind = f.kind, id = f.id, name = f.name, map = f.map, x = f.x, y = f.y, f = f.f }
+				else
+					ender = receptorDeDatos(pq.id, aqui, f and f.name)
+				end
+				if ender then plan.hand[#plan.hand + 1] = { quest = pq, ender = ender }
+				else plan.unplaced[#plan.unplaced + 1] = pq end
+			end
+		end
+	end
+	return plan
+end
+
+-- Por qué no hay nada que entregar, en una línea.
+function P.TextoEntrega(plan)
+	if type(plan) ~= "table" then return L["No llevas ninguna misión de esta mazmorra."] end
+	local partes = {}
+	if #plan.unfinished > 0 then partes[#partes + 1] = format(L["Sin terminar: %s."], titulos(plan.unfinished)) end
+	if #plan.inside > 0 then partes[#partes + 1] = format(L["Se entregan dentro de la mazmorra: %s."], titulos(plan.inside)) end
+	if #plan.unplaced > 0 then partes[#partes + 1] = format(L["No sé dónde se entrega: %s."], titulos(plan.unplaced)) end
+	if #partes == 0 then return L["No llevas ninguna misión de esta mazmorra."] end
+	return concat(partes, " ")
+end
+
+---------------------------------------------------------------------------
 -- El estado de una mazmorra
 ---------------------------------------------------------------------------
 function P.Estado(key)
@@ -188,7 +264,7 @@ function P.Estado(key)
 	end
 	local nivel, lado = D.Nivel(), D.Lado()
 	local plan = Dgx.PickupPlan and llamar(Dgx.PickupPlan, key, true) or nil
-	local entrega = Dgx.HandinPlan and llamar(Dgx.HandinPlan, key) or nil
+	local entrega = P.PlanEntrega(key)
 	e.plan = type(plan) == "table" and plan or nil
 	e.entrega = type(entrega) == "table" and entrega or nil
 
@@ -375,10 +451,12 @@ local function porque(razon)
 	return format(L["No se pudo armar la guía (%s)."], tostring(razon or "?"))
 end
 
+-- 1.4.9: la flecha propia (D.GuiarEntrada con N.Viaje), sin Dungeons.GuideTo.
 function P.Entrada(key)
-	local Dgx = Dg()
-	if not (Dgx and Dgx.GuideTo) then return false end
-	if llamar(Dgx.GuideTo, key) then
+	if type(key) ~= "string" then return false end
+	if D.GuiarEntrada(key) then
+		-- 1.4.9 (R40): la revisión antes de entrar se hace al llegar (Cotejo.lua).
+		if M.Cotejo and M.Cotejo.Empezar then M.Cotejo.Empezar(key) end
 		-- Como todo «Llévame»: la flecha a la vista, sin la ventana de Alfa encima.
 		if N.EmpezarRuta then N.EmpezarRuta() end
 		return true
@@ -435,18 +513,17 @@ function P.Entregar(key)
 		aviso({ titulo = L["Lo hago en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 })
 		return false
 	end
-	local plan = Dgx.HandinPlan and llamar(Dgx.HandinPlan, key)
-	local texto = razon ~= "nothing" and porque(razon) or (plan and Dgx.HandinText and llamar(Dgx.HandinText, plan)) or nil
+	local texto = razon ~= "nothing" and porque(razon) or P.TextoEntrega(P.PlanEntrega(key))
 	aviso({ titulo = L["Nada que entregar todavía"], texto = texto, icono = "ic-info", tono = "neutro",
 		accion = razon == "tabs" and AlfaRuta and AlfaRuta.AccionLleno and AlfaRuta.AccionLleno() or nil }) -- 1.3.7
 	return false
 end
 
 -- Pone la flecha en un punto (quien da o recibe una misión).
+-- 1.4.9: con N.Viaje (D.Guiar), sin Dungeons.GuideToPoint.
 function P.Llevame(punto, nombre)
-	local Dgx = Dg()
-	if not (Dgx and Dgx.GuideToPoint and type(punto) == "table") then return false end
-	local ok = llamar(Dgx.GuideToPoint, punto, nombre or punto.name) and true or false
+	if type(punto) ~= "table" then return false end
+	local ok = D.Guiar(punto, nombre or punto.name) and true or false
 	if ok and N.EmpezarRuta then N.EmpezarRuta() end
 	return ok
 end

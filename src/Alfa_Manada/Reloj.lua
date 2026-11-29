@@ -169,9 +169,9 @@ end
 
 -- La flecha al lugar donde cayó.
 function Rl.Ir(x)
-	local Nav = A.Nav
-	if x and x.map and x.x and Nav and Nav.SetTarget then
-		Nav.SetTarget(x.map, x.x, x.y, x.nombre)
+	local Nav = N.Viaje
+	if x and x.map and x.x and Nav and Nav.Destino then
+		Nav.Destino(x.map, x.x, x.y, x.nombre)
 		N.EmpezarRuta()
 		return true
 	end

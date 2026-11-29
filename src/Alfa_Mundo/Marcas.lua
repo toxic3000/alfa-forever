@@ -28,7 +28,6 @@ M.Marcas = Mc
 
 local MAPA = "Interface\\AddOns\\Alfa\\Media\\Map\\"
 local NAV = "Interface\\AddOns\\Alfa\\Media\\Nav\\"
-local MEDALLAS = { alfa = MAPA .. "medallion-alfa", halo = MAPA .. "medallion-halo", hearth = MAPA .. "medallion-hearth" }
 local FLECHA = "Interface\\Minimap\\MinimapArrow"
 
 -- Las capas de Polestar.Pins que se ven en el mapa de Alfa, de abajo
@@ -113,13 +112,6 @@ local libres, usados = {}, {} -- usados: capa -> { índice -> pin }
 local enUso = 0
 local avisoPin = false -- un pin que no se pudo vestir ya se avisó (una vez por sesión)
 
-local function medalla()
-	local Pins = A.Pins
-	local pack = Pins and type(Pins.IconPack) == "function" and Pins.IconPack() or "alfa"
-	if pack == "bare" then return nil end
-	return MEDALLAS[pack] or MEDALLAS.alfa
-end
-
 local function alEntrar(self)
 	local p = self.amPin
 	if not (p and p.tooltip and GameTooltip) then return end
@@ -185,33 +177,8 @@ end
 local function nuevoPin()
 	local f = CreateFrame("Button", nil, encima)
 	f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	f.brillo = f:CreateTexture(nil, "BACKGROUND")
-	f.brillo:SetTexture(MAPA .. "glow")
-	f.brillo:SetPoint("CENTER")
-	f.fondo = f:CreateTexture(nil, "BORDER")
-	f.fondo:SetPoint("CENTER")
-	f.icono = f:CreateTexture(nil, "ARTWORK")
-	f.icono:SetPoint("CENTER")
-	f.aro = f:CreateTexture(nil, "OVERLAY")
-	f.aro:SetTexture(NAV .. "ring")
-	f.aro:SetPoint("CENTER")
-	f.aro:Hide()
-	-- Los textos nacen con una letra: un SetText sobre un texto sin letra es
-	-- un error de Lua ("Font not set"). Al pintar el pin se pone la del estilo.
-	f.texto = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	f.texto:SetPoint("CENTER", 0, 0)
-	-- La insignia del motor (`badge`): el "?" de un vuelo que aún no conoces.
-	f.insignia = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	f.insignia:SetPoint("CENTER", f, "TOPRIGHT", -1, -1)
-	f.insignia:Hide()
-	-- La flechita de una salida de zona (`rumbo`, radianes: 0 = arriba).
-	f.rumbo = f:CreateTexture(nil, "OVERLAY")
-	f.rumbo:SetTexture(FLECHA)
-	f.rumbo:Hide()
-	-- El nombre de una salida o un portal (`etiqueta`), bajo el pin.
-	f.nombre = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	f.nombre:SetPoint("TOP", f, "BOTTOM", 0, -1)
-	f.nombre:Hide()
+	-- 1.4.9: las texturas y textos de un pin, los mismos que en el mapa del juego (Pines.lua).
+	N.Pines.Construir(f)
 	f:SetScript("OnEnter", alEntrar)
 	f:SetScript("OnLeave", alSalir)
 	f:SetScript("OnClick", alClic)
@@ -256,123 +223,10 @@ local function soltarSinVer()
 	end
 end
 
-local function rgba(c)
-	if type(c) == "table" then return c[1] or c.r or 1, c[2] or c.g or 1, c[3] or c.b or 1, c[4] or c.a or 1 end
-	local T = N.Kit
-	if T and type(T.Acento) == "function" then
-		local ok, r, g, b = pcall(T.Acento)
-		if ok and type(r) == "number" then return r, g, b, 1 end
-	end
-	return 0.9, 0.73, 0.4, 1
-end
-
--- El aspecto de un pin del motor (como Pins.lua: medalla y glifo, o ícono).
+-- El aspecto de un pin (1.4.9: Pines.lua, el mismo en el mapa del juego y el minimapa),
+-- con sus orillas en píxeles enteros de este mapa.
 local function vestir(f, p, tam)
-	local r, g, b, a = rgba(p.color)
-	if p.state == "dim" then a = a * 0.6 end
-	if p.state == "focus" then tam = tam * 1.3 end
-	f.amTam = tam
-	local icono = type(p.icon) == "string" and p.icon or nil
-	local marca = icono and icono:match("^map:(.+)$")
-	f.brillo:SetShown(p.glow and true or false)
-	if marca then
-		local m = p.medal ~= false and medalla() or nil
-		local medal = lado(tam * 1.4)
-		f:SetSize(medal, medal)
-		f.fondo:SetTexture(m)
-		f.fondo:SetSize(medal, medal)
-		f.fondo:SetVertexColor(1, 1, 1, a)
-		f.fondo:SetShown(m ~= nil)
-		f.icono:SetTexture(MAPA .. "icon-" .. marca)
-		f.icono:SetSize(lado(tam * 27 / 24), lado(tam * 27 / 24))
-		f.icono:SetVertexColor(r, g, b, a)
-		f.brillo:SetSize(lado(medal * 2.3), lado(medal * 2.3))
-	else
-		tam = lado(tam)
-		f:SetSize(tam, tam)
-		if icono then
-			local ruta = icono:find("[\\/]") and icono or (NAV .. icono)
-			f.icono:SetTexture(ruta)
-			f.icono:SetSize(tam, tam)
-			f.icono:SetVertexColor(r, g, b, a)
-			f.fondo:SetTexture(NAV .. "pin-fill")
-			f.fondo:SetSize(lado(tam * 1.2), lado(tam * 1.2))
-			f.fondo:SetVertexColor(color("scrim", 0.55 * a))
-			f.fondo:SetShown(p.backdrop and true or false)
-		else
-			f.fondo:SetTexture(NAV .. "pin-fill")
-			f.fondo:SetSize(tam, tam)
-			f.fondo:SetVertexColor(r, g, b, a)
-			f.fondo:Show()
-			f.icono:SetTexture(NAV .. "pin")
-			f.icono:SetSize(tam, tam)
-			f.icono:SetVertexColor(1, 1, 1, a)
-		end
-		f.brillo:SetSize(lado(tam * 1.8), lado(tam * 1.8))
-	end
-	f.brillo:SetVertexColor(r, g, b, 0.5)
-	-- El aro fino de color (los marcadores): `ring = { r, g, b, a }`.
-	if type(p.ring) == "table" then
-		local ar, ag, ab, aa = rgba(p.ring)
-		f.aro:SetSize(lado(tam * 1.3), lado(tam * 1.3))
-		f.aro:SetVertexColor(ar, ag, ab, aa)
-		f.aro:Show()
-	else
-		f.aro:Hide()
-	end
-	if p.text then
-		local T = N.Kit
-		local alto = max(8, tam * 0.6)
-		if T and type(T.PonerCara) == "function" and type(T.Letra) == "function" then
-			T.PonerCara(f.texto, (T.Letra("number")), alto, "OUTLINE")
-		else
-			f.texto:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", alto, "OUTLINE")
-		end
-		f.texto:SetText(p.text)
-		f.texto:SetTextColor(1, 1, 1, a)
-		f.texto:Show()
-	else
-		f.texto:Hide()
-	end
-	if type(p.rumbo) == "number" then
-		local d = tam * 0.95
-		f.rumbo:SetSize(tam * 0.95, tam * 0.95)
-		f.rumbo:ClearAllPoints()
-		f.rumbo:SetPoint("CENTER", f, "CENTER", -math.sin(p.rumbo) * d, math.cos(p.rumbo) * d)
-		if f.rumbo.SetRotation then f.rumbo:SetRotation(p.rumbo) end
-		f.rumbo:SetVertexColor(r, g, b, a)
-		f.rumbo:Show()
-	else
-		f.rumbo:Hide()
-	end
-	if type(p.etiqueta) == "string" then
-		local T = N.Kit
-		local alto = max(9, floor(tam * 0.7 + 0.5))
-		if T and type(T.PonerCara) == "function" and type(T.Letra) == "function" then
-			T.PonerCara(f.nombre, (T.Letra("label")), alto, "OUTLINE")
-		else
-			f.nombre:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", alto, "OUTLINE")
-		end
-		f.nombre:SetText(p.etiqueta)
-		f.nombre:SetTextColor(color("text", a))
-	else
-		f.nombre:Hide()
-	end
-	if p.badge ~= nil then
-		local T = N.Kit
-		local alto = max(8, floor(tam * 0.62 + 0.5))
-		if T and type(T.PonerCara) == "function" and type(T.Letra) == "function" then
-			T.PonerCara(f.insignia, (T.Letra("number")), alto, "OUTLINE")
-		else
-			f.insignia:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", alto, "OUTLINE")
-		end
-		f.insignia:SetText(tostring(p.badge))
-		f.insignia:SetTextColor(r, g, b, a)
-		f.insignia:Show()
-	else
-		f.insignia:Hide()
-	end
-	f:SetFrameLevel(encima:GetFrameLevel() + (tonumber(p.priority) and min(40, floor(p.priority / 3)) or 1) + 2)
+	return N.Pines.Vestir(f, p, tam, lado, encima:GetFrameLevel())
 end
 
 local function poner(f, x, y)
@@ -389,11 +243,23 @@ local cache = {} -- capa -> { pines, u = {}, v = {} }
 local dibujadas = {} -- capa -> la tabla de pines (o false) que se dibujó por última vez
 local zAhora = 1
 
-local function puntos(nombre)
+-- 1.4.9: una capa propia (N.Pines) o, si no la hay con ese nombre, la del motor
+-- (las de otros módulos y las del motor mismo, mientras sigan ahí). -> pines | nil
+local function capaDe(nombre)
+	local Pn = N.Pines
+	if Pn and Pn.Lista(nombre) then
+		return Pn.EsVisible(nombre) and Pn.Lista(nombre) or nil
+	end
 	local Pins = A.Pins
 	if not (Pins and type(Pins.GetLayer) == "function" and type(Pins.IsLayerVisible) == "function") then return nil end
 	if not Pins.IsLayerVisible(nombre) then return nil end
 	local pines = Pins.GetLayer(nombre)
+	return type(pines) == "table" and pines or nil
+end
+Mc.CapaDe = capaDe
+
+local function puntos(nombre)
+	local pines = capaDe(nombre)
 	if type(pines) ~= "table" then return nil end
 	local c = cache[nombre]
 	if c and c.pines == pines then return c end
@@ -785,10 +651,8 @@ end
 
 -- Alguna capa de Pins cambió (o se mostró u ocultó) desde que se dibujó.
 local function capasCambiaron()
-	local Pins = A.Pins
-	if not (Pins and type(Pins.GetLayer) == "function" and type(Pins.IsLayerVisible) == "function") then return false end
 	local function cambio(nombre)
-		local p = Pins.IsLayerVisible(nombre) and Pins.GetLayer(nombre)
+		local p = capaDe(nombre)
 		if type(p) ~= "table" then p = false end
 		return p ~= dibujadas[nombre]
 	end
@@ -823,18 +687,33 @@ end
 function Mc.PrepararDatos()
 	-- 1.3.8: las misiones por color usan la base de misiones, no el Codex (MisionesColor.lua).
 	if M.MisionesColor and N.Ajuste("mundo.misionesColor") ~= false then pcall(M.MisionesColor.Preparar) end
+	-- 1.4.9: los peligros y los niveles de zona salen de los datos de Alfa (se
+	-- cargan aquí, fuera de combate, una vez); el Codex queda para lo demás.
+	local Pe = M.Peligros
+	local D = rawget(_G, "AlfaDatos")
+	local conDatos = false
+	if type(D) == "table" and type(D.Cargar) == "function" and (N.Ajuste("mundo.peligros") ~= false or N.Ajuste("maps.zoneLevels")) then
+		local ok, si = pcall(D.Cargar)
+		conDatos = ok and si and true or false
+		if conDatos then
+			if Pe and N.Ajuste("mundo.peligros") ~= false and not (Pe.Listo() and Pe.DeAlfa) then
+				if Pe.Listo() then Pe.Olvidar() end
+				Pe.Pronto(0)
+			end
+			if M.Niveles then pcall(M.Niveles.Calcular) end
+		end
+	end
 	local X = A.Codex
 	if not (X and type(X.IsLoaded) == "function" and type(X.Load) == "function") then return end
-	-- 1.3.0: los peligros de tu zona se arman con el Codex ya cargado (Peligros.lua).
-	local Pe = M.Peligros
+	-- 1.3.0: sin los datos de Alfa, los peligros de tu zona se arman con el Codex ya cargado.
 	if X.IsLoaded() then
-		if Pe and N.Ajuste("mundo.peligros") ~= false and not Pe.Listo() then Pe.Pronto(0) end
+		if not conDatos and Pe and N.Ajuste("mundo.peligros") ~= false and not Pe.Listo() then Pe.Pronto(0) end
 		-- 1.4.0: tus entrenadores y tus provisiones (Servicios.lua).
 		local Sv = M.Servicios
 		if Sv and (N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false) and not Sv.Listo() then Sv.Pronto(0) end
 		return
 	end
-	if N.Ajuste("maps.dungeonPins") or N.Ajuste("maps.servicePins") or N.Ajuste("rares.worldRares") or N.Ajuste("rares.worldTreasures") or N.Ajuste("mundo.peligros")
+	if N.Ajuste("maps.dungeonPins") or N.Ajuste("maps.servicePins") or N.Ajuste("rares.worldRares") or N.Ajuste("rares.worldTreasures") or (N.Ajuste("mundo.peligros") and not conDatos)
 		or N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false then
 		pcall(X.Load)
 	end

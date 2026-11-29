@@ -16,7 +16,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local floor, abs, max = math.floor, math.abs, math.max

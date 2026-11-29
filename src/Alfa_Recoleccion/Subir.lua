@@ -85,7 +85,12 @@ function Su.TextoMotivo(m) return L[MOTIVO[m] or MOTIVO.nada] end
 function Su.Llevar(tipo)
 	tipo = (tipo == "hierbas") and "hierbas" or (tipo == "mineria" and "mineria") or (R.TipoRuta and R.TipoRuta()) or "mineria"
 	if tipo ~= "mineria" and tipo ~= "hierbas" then tipo = "mineria" end
-	if InCombatLockdown and InCombatLockdown() then return false, "combate" end
+	-- 1.4.9 (U26): en combate no se arma la ruta, pero tampoco se pierde el clic: al terminar.
+	if InCombatLockdown and InCombatLockdown() then
+		N.FueraDeCombate("recoleccion.subir", function() Su.Llevar(tipo) end)
+		N.Imprimir(L["Te llevo en cuanto termine la pelea."])
+		return false, "combate"
+	end
 	local z, op = Su.Mejor(tipo)
 	if not z then
 		N.Imprimir(Su.TextoMotivo(op))
@@ -147,7 +152,11 @@ end
 
 function Su.Vuelta(tipo, mapa)
 	tipo = (tipo == "hierbas") and "hierbas" or "mineria"
-	if InCombatLockdown and InCombatLockdown() then return false, "combate" end
+	if InCombatLockdown and InCombatLockdown() then
+		N.FueraDeCombate("recoleccion.vuelta", function() Su.Vuelta(tipo, mapa) end) -- 1.4.9 (U26)
+		N.Imprimir(L["Te llevo en cuanto termine la pelea."])
+		return false, "combate"
+	end
 	local set = Su.SetNivel(tipo) or "todos"
 	local ok, por = Ruta.Crear(tipo, set, mapa, function(r)
 		if not r then return end

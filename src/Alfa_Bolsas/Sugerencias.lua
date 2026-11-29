@@ -12,8 +12,8 @@
 --     hogar, lo que marcaste para conservar o lo que tu guía aún necesita.
 -- Lo muestra en la ventana de bolsas y con un aviso del Kit, con acciones de
 -- un clic: marcar como chatarra (Alfa.QoL.Marks: el motor la vende al abrir
--- un comerciante), llevarte al comerciante o al banco (la flecha del motor:
--- Alfa.Nav.nearby.Go) y, con el comerciante abierto, vender la chatarra
+-- un comerciante), llevarte al comerciante o al banco (1.4.9: «Buscar cerca»
+-- de Alfa, AlfaCerca.Ir) y, con el comerciante abierto, vender la chatarra
 -- (por lotes, tras el clic: Lotes.lua, con la misma regla del motor,
 -- Alfa.QoL.Vendor.JunkAt).
 -- Con Alfa_Comercio usa su consejo y su valor (AlfaComercio.Consejo); sin
@@ -270,14 +270,15 @@ function S.MarcarChatarra()
 	return #marcados
 end
 
+-- 1.4.9: por «Buscar cerca» de Alfa (AlfaCerca, Alfa_Rutas/Cerca.lua: el más
+-- cercano por tiempo de camino, con la flecha), no por el Nav.nearby del motor.
 local function irA(clase)
-	local Nav = A.Nav
-	local cerca = Nav and Nav.nearby
-	if not (cerca and cerca.Go) then
+	local Ce = rawget(_G, "AlfaCerca")
+	if not (type(Ce) == "table" and type(Ce.Ir) == "function") then
 		N.Imprimir(L["No pude buscar el lugar más cercano. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa."])
 		return false
 	end
-	return M.Llamar(cerca.Go, clase) and true or false
+	return M.Llamar(Ce.Ir, clase) and true or false
 end
 
 function S.LlevarComerciante() return irA("vendor") end

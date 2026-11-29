@@ -594,7 +594,7 @@ function D.Cadena(qid)
 	if not (qid and codexListo()) then return nil end
 	local r = D.Resolver(qid)
 	if not r.ok or r.nivel then return nil end
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	local out = {}
 	for _, q in ipairs(r.cadena) do
 		local paso, titulo, fin = pasoDe(q, desde)

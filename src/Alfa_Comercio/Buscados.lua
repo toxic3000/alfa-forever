@@ -80,7 +80,7 @@ function M.Anotar(id, precio, cantidad, fuente, fecha, r)
 	if type(id) == "number" and type(precio) == "number" and buscados ~= false and activo() then
 		local rr = r or M.Reino()
 		local e = type(rr.p) == "table" and rr.p[id] or nil
-		local antes = type(e) == "table" and tonumber(e[1]) or nil
+		local antes = M.LeerPrecio(e) -- 1.4.9 (O47): cadena o tabla
 		pcall(M.RevisarBuscado, id, floor(precio), antes)
 	end
 	return anotar(id, precio, cantidad, fuente, fecha, r)

@@ -17,6 +17,8 @@ local function step(nombre, fn, ...)
     for i = antes + 1, #ERRORS do print("   " .. tostring(ERRORS[i]):sub(1, 700)) end
   end
 end
+-- puente 1.4.9: las capas de Mundo y Recolección viven en N.Pines (Alfa_Mundo/Pines.lua)
+local function capaPines(n) local Pn = AlfaNucleo and AlfaNucleo.Pines return (Pn and Pn.Lista(n)) or (Alfa.Pins and Alfa.Pins.GetLayer(n)) end
 local function T(n) RUN_TIMERS(n or 2) end
 
 Alfa.Hidden = function() return false end
@@ -50,7 +52,7 @@ end
 local function total()
   local n, capas = 0, 0
   for _, tipo in ipairs(TIPOS) do
-    local p = A.Pins.GetLayer("recoleccion." .. tipo)
+    local p = capaPines("recoleccion." .. tipo)
     if type(p) == "table" then
       capas = capas + 1
       n = n + #p
@@ -83,7 +85,7 @@ step("Recolección: con el mapa en Durotar salen sus nodos agrupados", function(
   if n == 0 then error("ningún nodo publicado con Durotar a la vista") end
   if n > 600 then error("demasiados pines publicados (" .. n .. "): no se agrupan") end
   for _, tipo in ipairs(TIPOS) do
-    for _, p in ipairs(A.Pins.GetLayer("recoleccion." .. tipo) or {}) do
+    for _, p in ipairs(capaPines("recoleccion." .. tipo) or {}) do
       if not (p.map and p.x and p.y and p.x >= 0 and p.x <= 100 and p.y >= 0 and p.y <= 100) then
         error("un pin de " .. tipo .. " sin lugar válido")
       end
@@ -99,7 +101,7 @@ end)
 
 step("Recolección: el cuadro de un grupo se puede leer", function()
   for _, tipo in ipairs(TIPOS) do
-    for _, p in ipairs(A.Pins.GetLayer("recoleccion." .. tipo) or {}) do
+    for _, p in ipairs(capaPines("recoleccion." .. tipo) or {}) do
       p.tooltip(GameTooltip)
       return
     end
@@ -111,7 +113,7 @@ step("Recolección: un tipo apagado no publica nada", function()
   AlfaMundo.ActivarCapa("recoleccion.mineria", false)
   T(1)
   MM.Refrescar(true)
-  local p = A.Pins.GetLayer("recoleccion.mineria")
+  local p = capaPines("recoleccion.mineria")
   if type(p) == "table" and #p > 0 then error("minería apagada siguió con " .. #p .. " pines") end
   AlfaMundo.ActivarCapa("recoleccion.mineria", true)
   T(1)

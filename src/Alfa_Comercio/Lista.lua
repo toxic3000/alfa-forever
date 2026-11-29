@@ -253,8 +253,13 @@ function Li.Costo(mats)
 	local total, completo = 0, true
 	for _, x in ipairs(mats or {}) do
 		if x.faltan > 0 then
-			local c = M.CostoCompra(x.id)
-			if c then total = total + c * x.faltan else completo = false end
+			-- 1.4.9 (C58): con la escalera de subastas, no todo al precio más bajo.
+			local c = M.CostoDeN and M.CostoDeN(x.id, x.faltan) or nil
+			if not c then
+				local u = M.CostoCompra(x.id)
+				c = u and u * x.faltan or nil
+			end
+			if c then total = total + c else completo = false end
 		end
 	end
 	return total, completo

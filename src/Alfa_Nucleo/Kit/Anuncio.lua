@@ -918,12 +918,17 @@ end
 -- un PNJ, girar la cámara); el bloque del contenido y su X, solo fuera de
 -- combate. Se mira con InCombatLockdown al armar, al mostrar y en cada cambio
 -- de pelea, así no depende de si ya peleaste antes.
+-- 1.4.9 (pedido del coordinador, lo vio el paquete C): nada invisible toma el
+-- clic (regla de la 1.4.1). El bloque solo mientras el anuncio se ve de verdad
+-- (alfa de 0,5 para arriba, sin estar yéndose: f.alfaVisible, del OnUpdate) y
+-- la X solo cuando se ve (al pasar el ratón: f.alfaXVisible). Antes la X, con
+-- alfa 0 hasta pasar el ratón, y el bloque al entrar y al irse, tomaban el clic.
 local function raton()
 	if not f then return end
-	local si = not enCombate() and not f.alfaSaliendo
+	local si = not enCombate() and not f.alfaSaliendo and f.alfaVisible == true
 	f:EnableMouse(false)
 	f.Toque:EnableMouse(si)
-	f.X:EnableMouse(si)
+	f.X:EnableMouse(si and f.alfaXVisible == true)
 end
 
 local function capa(t, nombre, sub)
@@ -1105,7 +1110,13 @@ local function armar()
 	f.X:SetFrameLevel(f.Toque:GetFrameLevel() + 2)
 	-- 1.4.0 (Toxic: «la × queda flotando pegada al texto»): la × solo se ve al
 	-- pasar el ratón por el anuncio; en el chico (los rincones) no hay ×.
-	local function verX(si) if f and f.X then f.X:SetAlpha(si and 1 or 0) end end
+	local function verX(si)
+		if f and f.X then
+			f.X:SetAlpha(si and 1 or 0)
+			f.alfaXVisible = si and true or nil
+			raton()
+		end
+	end
 	f.Toque:SetScript("OnEnter", function() verX(true) end)
 	f.Toque:SetScript("OnLeave", function() verX(f.X.IsMouseOver and f.X:IsMouseOver() or false) end)
 	if f.X.HookScript then
@@ -1164,6 +1175,12 @@ local function armar()
 		else self:Hide() return end
 		if not self.alfaSaliendo or t <= fin then self.alfaDesde = a end
 		self:SetAlpha(a)
+		-- 1.4.9: el ratón, solo mientras se ve de verdad (no entrando ni yéndose).
+		local vis = a >= 0.5 and t < fin and not self.alfaSaliendo
+		if vis ~= (self.alfaVisible == true) then
+			self.alfaVisible = vis or nil
+			raton()
+		end
 		-- Su animación (quieto: solo el fundido).
 		local e = min(1, t / entra)
 		local dx, dy = 0, 0
@@ -1505,7 +1522,9 @@ mostrar = function(o)
 	f.alfaSeg = nil
 	f.alfaDura = tonumber(o.segundos) or est.segundos or 6
 	f.alfaT = 0
-	-- En combate ni el contenido ni la X toman el ratón.
+	-- En combate ni el contenido ni la X toman el ratón (1.4.9: ni al entrar).
+	f.alfaVisible, f.alfaXVisible = nil, nil
+	if f.X then f.X:SetAlpha(0) end
 	raton()
 	pintar(f)
 	prepararCine(f, o, est, chico, tw)

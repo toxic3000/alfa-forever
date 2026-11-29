@@ -115,7 +115,9 @@ end
 
 local function pronto() if N.Una then N.Una("rutas.listaAviso", 0.8, La.Revisar) else La.Revisar() end end
 
-N.Evento("QUEST_LOG_UPDATE", pronto)
+-- 1.4.9 (O29): el registro de misiones, una vez por ráfaga y solo si cambió.
+M.AlDiario("listaAviso", pronto)
+
 N.Evento("PLAYER_ENTERING_WORLD", function()
 	aprendiendoHasta = ahora() + ASENTAR
 	pronto()

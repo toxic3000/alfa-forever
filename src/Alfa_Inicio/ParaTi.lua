@@ -160,6 +160,91 @@ local function montura(lista)
 	lista[#lista + 1] = t
 end
 
+---------------------------------------------------------------------------
+-- 1.4.9 (R26): lo que te queda aquí. De tu registro, las misiones de la zona
+-- donde estás (las de su encabezado), sin las listas para entregar: si alguna
+-- todavía da experiencia, «Te quedan 4 misiones aquí»; si todas ya son grises
+-- (AlfaDatos.NivelGris), «Aquí todo es gris» y la zona que sigue en tu camino
+-- al 60 (Camino.lua). Una vez cada 30 s, nunca en combate.
+--   Pt.Aqui() -> { zona, verdes, grises, sigue } | nil
+---------------------------------------------------------------------------
+local aqui = { t = -1e9 }
+function Pt.OlvidarAqui() aqui = { t = -1e9 } end
+
+local function grisDe(nv)
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and type(AD.NivelGris) == "function" then
+		local ok, g = pcall(AD.NivelGris, nv)
+		if ok and type(g) == "number" then return g end
+	end
+	if nv <= 5 then return 0 end
+	if nv <= 39 then return nv - math.floor(nv / 10) - 5 end
+	if nv <= 59 then return nv - math.floor(nv / 5) - 1 end
+	return nv - 9
+end
+
+local function zonaSiguiente(zona)
+	local Ca = M.Camino
+	if not (Ca and Ca.Tramos) then return nil end
+	local tramos = llamar(Ca.Tramos)
+	if type(tramos) ~= "table" then return nil end
+	for _, t in ipairs(tramos) do
+		local z = type(t) == "table" and (t.zona or t.titulo) or nil
+		if type(z) == "string" and z ~= "" and z ~= zona then return z end
+	end
+	return nil
+end
+
+function Pt.Aqui()
+	local t = GetTime and GetTime() or 0
+	if t - aqui.t < 30 then return aqui.r end
+	if InCombatLockdown and InCombatLockdown() then return aqui.r end
+	aqui.t, aqui.r = t, nil
+	local Q = rawget(_G, "C_QuestLog")
+	if type(Q) ~= "table" or type(Q.GetNumQuestLogEntries) ~= "function" or type(Q.GetInfo) ~= "function" then return nil end
+	local zona = N.Leer(GetZoneText and GetZoneText())
+	if type(zona) ~= "string" or zona == "" then zona = N.Leer(GetRealZoneText and GetRealZoneText()) end
+	if type(zona) ~= "string" or zona == "" then return nil end
+	local gris = grisDe(nivel())
+	local n = N.LeerNumero(llamar(Q.GetNumQuestLogEntries)) or 0
+	local enZona, verdes, grises = false, 0, 0
+	for i = 1, math.min(n, 80) do
+		local info = llamar(Q.GetInfo, i)
+		if type(info) == "table" then
+			if N.Leer(info.isHeader) == true then
+				enZona = N.Leer(info.title) == zona
+			elseif enZona then
+				local q = N.LeerNumero(info.questID)
+				local lvl = N.LeerNumero(info.level)
+				local lista = q and type(Q.IsComplete) == "function" and N.Leer(llamar(Q.IsComplete, q)) == true
+				if q and lvl and not lista then
+					if lvl > gris then verdes = verdes + 1 else grises = grises + 1 end
+				end
+			end
+		end
+	end
+	if verdes == 0 and grises == 0 then return nil end
+	aqui.r = { zona = zona, verdes = verdes, grises = grises, sigue = verdes == 0 and zonaSiguiente(zona) or nil }
+	return aqui.r
+end
+
+local function loDeAqui(lista)
+	local x = Pt.Aqui()
+	if not x then return end
+	local clave = "hoy.aqui." .. x.zona
+	if oculto(clave) then return end
+	if x.verdes > 0 then
+		lista[#lista + 1] = { clave = "aqui", icono = "ic-misiones", tono = "acento",
+			titulo = N.Plural(x.verdes, L["Te queda %d misión aquí"], L["Te quedan %d misiones aquí"]),
+			texto = format(L["Todavía dan experiencia: termínalas antes de dejar %s."], x.zona), descartar = descartar(clave) }
+	elseif x.grises > 0 then
+		lista[#lista + 1] = { clave = "aqui", icono = "ic-misiones", tono = "aviso", titulo = L["Aquí todo es gris"],
+			texto = x.sigue and format(L["Lo que llevas en %s ya casi no da experiencia: sube a %s."], x.zona, x.sigue)
+				or format(L["Lo que llevas en %s ya casi no da experiencia: busca una zona de tu nivel."], x.zona),
+			descartar = descartar(clave) }
+	end
+end
+
 function Pt.Tarjetas()
 	local lista = {}
 	esencial(lista)
@@ -167,5 +252,6 @@ function Pt.Tarjetas()
 	loNuevo(lista)
 	planCorto(lista)
 	montura(lista)
+	loDeAqui(lista) -- 1.4.9 (R26)
 	return lista
 end

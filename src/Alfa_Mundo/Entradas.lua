@@ -69,8 +69,8 @@ local function tipSalida(zona, nombre)
 		tip:SetText(format(L["Hacia %s"], nombre), rgb("text"))
 		local texto, lo, hi = niveles(zona)
 		if texto then
-			local Maps = A.Maps
-			local col = Maps and type(Maps.LevelColor) == "function" and Maps.LevelColor(lo, hi, Geo.NivelJugador()) or "quest"
+			local _, col = Geo.TextoNiveles(lo, hi)
+			col = col or "quest"
 			tip:AddLine(format((lo and lo == hi) and L["Nivel %s"] or L["Niveles %s"], texto), rgb(col)) -- 1.4.0: «Nivel 60»
 		end
 		tip:AddLine(L["En el mapa de Alfa, clic: seguirla con la flecha o guardarla como marcador."], rgb("textDim"))
@@ -167,19 +167,20 @@ end
 ---------------------------------------------------------------------------
 
 local function armarPortales()
-	local Nv, Maps = A.Nav, A.Maps
+	-- (1.4.9: la lista de portales a pie sigue siendo la del motor: N.Viaje no la publica todavía)
+	local Nv = A.Nav
 	local ok, d = false, nil
 	if Nv and type(Nv.GetTravelData) == "function" then ok, d = pcall(Nv.GetTravelData) end
 	local lista = {}
 	if not (ok and type(d) == "table" and type(d.portals) == "table") then return lista end
-	local faccion = Maps and type(Maps.Faction) == "function" and Maps.Faction() or 0
-	local T = Nv.travel
+	local faccion = Geo.Faccion()
+	local Cl = N.Cliente
 	local col = color("link")
 	for _, t in ipairs(d.portals) do
 		local a, b = t.a, t.b
-		local puede = not (Maps and type(Maps.Allowed) == "function") or Maps.Allowed(t.faction or 3, faccion)
-		if puede and type(a) == "table" and type(b) == "table" and type(a.wx) == "number" then
-			local destino = T and type(T.PlaceName) == "function" and T.PlaceName(b) or b.name or t.name or ""
+		if Geo.Permitido(t.faction or 3, faccion) and type(a) == "table" and type(b) == "table" and type(a.wx) == "number" then
+			-- El nombre del lugar, del juego (su área) y si no, el de los datos.
+			local destino = (b.area and Cl and Cl.NombreArea and Cl.NombreArea(b.area)) or b.name or t.name or ""
 			local texto = format(L["Portal a %s"], destino)
 			lista[#lista + 1] = {
 				c = a.c, wx = a.wx, wy = a.wy,
@@ -200,23 +201,23 @@ end
 ---------------------------------------------------------------------------
 
 function E.Refrescar()
-	local Pins = A.Pins
-	if not (login and Pins and type(Pins.SetLayer) == "function") then return end
+	local Pins = N.Pines
+	if not (login and Pins) then return end
 	if N.Ajuste("mundo.salidas") ~= false then
 		if not salidas then salidas = armarSalidas() end
 		if salidas and #salidas > 0 then
-			Pins.SetLayer(CAPA_SALIDAS, salidas, { world = true, minimap = true, edge = false, minMapType = Geo.ZONA })
+			Pins.Capa(CAPA_SALIDAS, salidas, { mundo = true, minimapa = true, tipoMinimo = Geo.ZONA })
 		else
-			Pins.ClearLayer(CAPA_SALIDAS)
+			Pins.Limpiar(CAPA_SALIDAS)
 		end
 	else
-		Pins.ClearLayer(CAPA_SALIDAS)
+		Pins.Limpiar(CAPA_SALIDAS)
 	end
 	local portales = N.Ajuste("mundo.portales") ~= false and armarPortales() or nil
 	if portales and #portales > 0 then
-		Pins.SetLayer(CAPA_PORTALES, portales, { world = true, minimap = true, edge = false })
+		Pins.Capa(CAPA_PORTALES, portales, { mundo = true, minimapa = true })
 	else
-		Pins.ClearLayer(CAPA_PORTALES)
+		Pins.Limpiar(CAPA_PORTALES)
 	end
 end
 

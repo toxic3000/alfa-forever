@@ -1,0 +1,406 @@
+-- Alfa - Viaje: la red de viaje propia (1.4.9). toxic3000 / La Jauría. GPL-3.0.
+--
+-- Lee src/Alfa_Viajes (lo arma tools/viajes.py; formato en su cabecera y en
+-- docs/notas-1.4.9/base.md). El paquete se carga la primera vez que algo pide
+-- una ruta (nunca en combate) y cada archivo entrega su texto con V.Agregar.
+-- La red (nodos, vuelos, transportes, portales, posadas, hechizos) se arma de una
+-- vez al primer uso: son unas 600 líneas. La red a pie (Caminos.lua, ~1200
+-- puntos y ~17 mil vueltas) se arma aparte, la primera vez que alguien pide un
+-- camino, en pedazos de pocos ms por cuadro (P.PrepararCaminos).
+--
+--   V.Agregar(tipo, texto)   lo llaman los archivos del paquete
+--   V.Cargar() -> bool       V.Listo() -> bool        V.Motivo() -> por qué no está
+--   V.Nodo(id) -> { id, c, wx, wy, faccion, faction, clase, nombre, map, x, y } | nil
+--   V.Camino(c, x1, y1, x2, y2) -> { x, y, x, y, ... }, yardas | nil, motivo
+
+local V, B = AlfaViaje, AlfaBase
+local P = V._p
+
+local type, tonumber, pairs, ipairs, pcall, rawget = type, tonumber, pairs, ipairs, pcall, rawget
+local gmatch, match, floor, sqrt, huge = string.gmatch, string.match, math.floor, math.sqrt, math.huge
+local coroutine = coroutine
+
+V.ADDON = "Alfa_Viajes"
+V.ESQUEMA = 1
+V.TIPOS = { "nodos", "vuelos", "transportes", "portales", "posadas", "hechizos", "puntos", "lados", "vueltas" }
+
+local crudo, esquema = {}, nil
+local cargado, intentado, motivo = false, false, nil
+local red -- la red armada (P.Red)
+
+local function revisar()
+	if esquema ~= V.ESQUEMA then cargado = false return end
+	for _, t in ipairs(V.TIPOS) do
+		if not crudo[t] then cargado = false return end
+	end
+	cargado = true
+	motivo = nil
+end
+
+function V.Agregar(tipo, texto)
+	if type(tipo) ~= "string" or type(texto) ~= "string" then return end
+	if tipo == "esquema" then
+		esquema = tonumber(match(texto, "%d+"))
+		revisar()
+		return
+	end
+	crudo[tipo] = texto
+	red = nil
+	revisar()
+end
+
+function V.Listo() return cargado end
+function V.Motivo() return motivo end
+
+-- Los motivos de LoadAddOn con los que vale volver a intentar más tarde.
+local REINTENTAR = { DISABLED = true, DEP_DISABLED = true, DEP_MISSING = true, NOT_DEMAND_LOADED = true, ERROR = true, SIN_RESPUESTA = true }
+
+function V.Cargar()
+	if cargado then return true end
+	if P.EnCombate() then
+		motivo = motivo or "COMBATE"
+		return false
+	end
+	if intentado then return false end
+	intentado = true
+	local t0 = P.Reloj()
+	local C = rawget(_G, "C_AddOns")
+	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
+	if type(f) ~= "function" then
+		motivo = "SIN_CARGADOR"
+		return false
+	end
+	local ok, bien, por = pcall(f, V.ADDON)
+	if not ok then
+		motivo = "ERROR"
+	elseif not cargado then
+		motivo = (type(por) == "string" and por) or (bien and (esquema ~= V.ESQUEMA and "ESQUEMA" or "INCOMPLETO")) or "SIN_RESPUESTA"
+	end
+	P.medidas.cargar = P.Reloj() - t0
+	if not cargado and REINTENTAR[motivo] then intentado = false end
+	return cargado
+end
+
+-- El banco y /alfa viaje: vuelve a intentar desde cero.
+function P.OlvidarCarga()
+	crudo, esquema, cargado, intentado, motivo, red = {}, nil, false, false, nil, nil
+	P.caminos, P.armandoCaminos = nil, nil
+end
+
+---------------------------------------------------------------------------
+-- La red
+---------------------------------------------------------------------------
+local function punto(s)
+	local c, x, y = match(s or "", "^(%-?%d+),(%-?[%d.]+),(%-?[%d.]+)$")
+	if not c then return nil end
+	return { c = tonumber(c), wx = tonumber(x), wy = tonumber(y) }
+end
+P.LeerPunto = punto
+
+local function lineas(texto, fn)
+	for linea in gmatch(texto or "", "[^\n]+") do
+		local id, resto = match(linea, "^(%d+)\t(.*)$")
+		if id then fn(tonumber(id), resto) end
+	end
+end
+
+local function partes(s)
+	local t = {}
+	for p in gmatch(s .. ";", "([^;]*);") do t[#t + 1] = p end
+	return t
+end
+
+local function armarRed()
+	local t0 = P.Reloj()
+	local r = { nodos = {}, lista = {}, vuelos = {}, transportes = {}, portales = {}, posadas = {}, hechizos = {} }
+	lineas(crudo.nodos, function(id, s)
+		local f = partes(s)
+		local n = { id = id, c = tonumber(f[1]), wx = tonumber(f[2]), wy = tonumber(f[3]), faccion = tonumber(f[4]) or 3,
+			clase = (f[5] == "D") and "DRUID" or nil }
+		if n.c and n.wx and n.wy then
+			n.faction = n.faccion
+			r.nodos[id] = n
+			r.lista[#r.lista + 1] = n
+		end
+	end)
+	lineas(crudo.vuelos, function(a, s)
+		local d = {}
+		for b, y in gmatch(s, "(%d+),(%d+)") do d[tonumber(b)] = tonumber(y) end
+		r.vuelos[a] = d
+	end)
+	local KIND = { "barco", "zepelin", "tranvia" }
+	lineas(crudo.transportes, function(id, s)
+		local f = partes(s)
+		local a, b = punto(f[4]), punto(f[5])
+		if a and b then
+			r.transportes[#r.transportes + 1] = { id = id, tipo = KIND[tonumber(f[1])] or "barco", periodo = (tonumber(f[2]) or 0) / 1000,
+				faccion = tonumber(f[3]) or 3, a = a, b = b, viaje = tonumber(f[6]) }
+		end
+	end)
+	lineas(crudo.portales, function(id, s)
+		local f = partes(s)
+		local a, b = punto(f[1]), punto(f[2])
+		if a and b then r.portales[#r.portales + 1] = { id = id, a = a, b = b, nivel = tonumber(f[3]) or 0 } end
+	end)
+	lineas(crudo.posadas, function(id, s)
+		local p = punto(s)
+		if p then p.id = id r.posadas[#r.posadas + 1] = p end
+	end)
+	lineas(crudo.hechizos, function(id, s)
+		local f = partes(s)
+		local p = punto(f[1])
+		if p then
+			p.id, p.reactivo = id, tonumber(f[2]) or 0
+			r.hechizos[#r.hechizos + 1] = p
+		end
+	end)
+	P.medidas.red = P.Reloj() - t0
+	P.medidas.nodos = #r.lista
+	return r
+end
+
+-- La red (con lo aprendido encima: Aprende.lua) | nil si el paquete no está.
+function P.Red()
+	if not V.Cargar() then return nil end
+	if not red then
+		local primera = not P.redArmada
+		red = armarRed()
+		P.redArmada = true
+		if P.MezclarAprendido then P.MezclarAprendido(red) end
+		if primera and P.AlArmar then P.AlArmar() end
+	end
+	return red
+end
+
+-- Lo aprendido cambió (un nodo nuevo, un barco de Forever): se vuelve a mezclar.
+function P.RedCambio()
+	if red and P.MezclarAprendido then
+		red = armarRed()
+		P.MezclarAprendido(red)
+	end
+	P.Olvidar()
+end
+
+-- Un maestro de vuelo (sin texto del juego: el nombre lo pone lo aprendido).
+function V.Nodo(id)
+	id = tonumber(id)
+	local r = id and P.Red()
+	local n = r and r.nodos[id]
+	if not n then return nil end
+	if n.map == nil then
+		n.map = false
+		local C = rawget(_G, "C_Map")
+		local cv = rawget(_G, "CreateVector2D")
+		if C and C.GetMapPosFromWorldPos then
+			local v = type(cv) == "function" and cv(n.wx, n.wy) or { x = n.wx, y = n.wy }
+			local ok, ui, pos = pcall(C.GetMapPosFromWorldPos, n.c, v)
+			if ok and type(ui) == "number" and type(pos) == "table" then
+				local x, y
+				if type(pos.GetXY) == "function" then x, y = pos:GetXY() else x, y = pos.x, pos.y end
+				x, y = P.Numero(x), P.Numero(y)
+				if x and y then n.map, n.x, n.y = ui, floor(x * 10000 + 0.5) / 100, floor(y * 10000 + 0.5) / 100 end
+			end
+		end
+	end
+	-- El nombre lo da el juego (el mapa del mundo lista sus maestros de vuelo), una vez por mapa.
+	if not n.nombre and n.map and not P.nombresDe[n.map] then
+		P.nombresDe[n.map] = true
+		local T = rawget(_G, "C_TaxiMap")
+		local ok, lista = false, nil
+		if T and T.GetTaxiNodesForMap then ok, lista = pcall(T.GetTaxiNodesForMap, n.map) end
+		for _, info in ipairs(ok and type(lista) == "table" and lista or {}) do
+			local otro = type(info) == "table" and r.nodos[P.Numero(info.nodeID) or -1]
+			local nombre = otro and info.name
+			if nombre ~= nil and issecretvalue and issecretvalue(nombre) then nombre = nil end
+			if otro and type(nombre) == "string" and nombre ~= "" then otro.nombre = nombre end
+		end
+	end
+	n.name = n.nombre
+	return n
+end
+P.nombresDe = {}
+
+---------------------------------------------------------------------------
+-- La red a pie (para caminos; la ruta no la necesita)
+---------------------------------------------------------------------------
+local TOPE_MS = 2 -- ms por cuadro al armarla
+
+local function armarCaminos()
+	local g = { c = {}, x = {}, y = {}, lados = {}, vueltas = {}, porC = {} }
+	local n = 0
+	local t0 = P.Reloj()
+	local function ceder()
+		if P.Reloj() - t0 > TOPE_MS then
+			coroutine.yield()
+			t0 = P.Reloj()
+		end
+	end
+	for linea in gmatch(crudo.puntos or "", "[^\n]+") do
+		local id, c, x, y = match(linea, "^(%d+)\t(%-?%d+),(%-?[%d.]+),(%-?[%d.]+)$")
+		if id then
+			id = tonumber(id)
+			g.c[id], g.x[id], g.y[id] = tonumber(c), tonumber(x), tonumber(y)
+			local l = g.porC[g.c[id]]
+			if not l then l = {} g.porC[g.c[id]] = l end
+			l[#l + 1] = id
+			n = n + 1
+			if n % 200 == 0 then ceder() end
+		end
+	end
+	for linea in gmatch(crudo.lados or "", "[^\n]+") do
+		local a, resto = match(linea, "^(%d+)\t(.*)$")
+		if a then
+			a = tonumber(a)
+			for b, y in gmatch(resto, "(%d+),(%d+)") do
+				b, y = tonumber(b), tonumber(y)
+				local la, lb = g.lados[a], g.lados[b]
+				if not la then la = {} g.lados[a] = la end
+				if not lb then lb = {} g.lados[b] = lb end
+				la[b], lb[a] = y, y
+			end
+			n = n + 1
+			if n % 200 == 0 then ceder() end
+		end
+	end
+	-- Las vueltas quedan en texto hasta que un camino las pide (P.Vuelta).
+	for linea in gmatch(crudo.vueltas or "", "[^\n]+") do
+		local a, b, resto = match(linea, "^(%d+)>(%d+)\t(.*)$")
+		if a then
+			g.vueltas[a .. ">" .. b] = resto
+			n = n + 1
+			if n % 400 == 0 then ceder() end
+		end
+	end
+	return g
+end
+
+-- -> la red a pie | nil (todavía armándose: vuelve a preguntar; fn() al terminar)
+function P.PrepararCaminos(fn)
+	if P.caminos then
+		if fn then fn() end
+		return P.caminos
+	end
+	if not V.Cargar() then return nil end
+	local tarea = P.armandoCaminos
+	if not tarea then
+		tarea = { co = coroutine.create(armarCaminos), avisar = {}, ms = 0 }
+		P.armandoCaminos = tarea
+	end
+	if fn then tarea.avisar[#tarea.avisar + 1] = fn end
+	local function paso()
+		if P.armandoCaminos ~= tarea then return end
+		local t0 = P.Reloj()
+		local ok, g = coroutine.resume(tarea.co)
+		tarea.ms = tarea.ms + (P.Reloj() - t0)
+		if not ok then
+			P.armandoCaminos = nil
+			if B.Error then B.Error(g) end
+			return
+		end
+		if coroutine.status(tarea.co) == "dead" then
+			P.caminos, P.armandoCaminos = g, nil
+			P.medidas.caminos = tarea.ms
+			for _, f in ipairs(tarea.avisar) do pcall(f) end
+			return
+		end
+		if B.Despues and not P.sincrono then B.Despues(0, paso) else paso() end
+	end
+	if not tarea.andando then
+		tarea.andando = true
+		paso()
+	end
+	return P.caminos
+end
+
+-- El punto de la red a pie más cerca de (c, x, y) | nil
+local function masCerca(g, c, x, y)
+	local l = g.porC[c]
+	if not l then return nil end
+	local mejor, md = nil, huge
+	for i = 1, #l do
+		local id = l[i]
+		local dx, dy = g.x[id] - x, g.y[id] - y
+		local d = dx * dx + dy * dy
+		if d < md then mejor, md = id, d end
+	end
+	return mejor, sqrt(md)
+end
+
+-- Los puntos del medio de a hacia b (de su vuelta guardada).
+local function vuelta(g, a, b, out)
+	local s = g.vueltas[a .. ">" .. b]
+	if s then
+		for x, y in gmatch(s, "(%-?%d+),(%-?%d+)") do
+			out[#out + 1] = tonumber(x)
+			out[#out + 1] = tonumber(y)
+		end
+		return
+	end
+	s = g.vueltas[b .. ">" .. a]
+	if not s then return end
+	local tmp = {}
+	for x, y in gmatch(s, "(%-?%d+),(%-?%d+)") do tmp[#tmp + 1] = { tonumber(x), tonumber(y) } end
+	for i = #tmp, 1, -1 do
+		out[#out + 1] = tmp[i][1]
+		out[#out + 1] = tmp[i][2]
+	end
+end
+
+local CAMINO_DIRECTO = 120 -- yardas: más cerca que esto se va derecho
+local TOPE_NODOS = 4000
+
+-- Un camino a pie por la red: { x, y, x, y, ... } (del primero al último, en yardas del mundo), yardas.
+function V.Camino(c, x1, y1, x2, y2)
+	c, x1, y1, x2, y2 = tonumber(c), tonumber(x1), tonumber(y1), tonumber(x2), tonumber(y2)
+	if not (c and x1 and y1 and x2 and y2) then return nil, "punto" end
+	local recto = P.Yardas(c, x1, y1, c, x2, y2)
+	if recto <= CAMINO_DIRECTO then return { x1, y1, x2, y2 }, recto end
+	if P.EnCombate() and not P.caminos then return nil, "combate" end
+	local g = P.PrepararCaminos()
+	if not g then return nil, P.armandoCaminos and "preparando" or "sinDatos" end
+	local a, da = masCerca(g, c, x1, y1)
+	local b, db = masCerca(g, c, x2, y2)
+	if not (a and b) then return { x1, y1, x2, y2 }, recto end
+	-- A* por la red (las yardas de cada lado; la línea recta como cota).
+	local gx, gy = g.x, g.y
+	local costo, de, abierto, hecho = { [a] = 0 }, {}, { a }, {}
+	local tx, ty = gx[b], gy[b]
+	local function h(id) local dx, dy = gx[id] - tx, gy[id] - ty return sqrt(dx * dx + dy * dy) end
+	local f = { [a] = h(a) }
+	local vistos = 0
+	while #abierto > 0 do
+		local mi, mf = 1, f[abierto[1]]
+		for i = 2, #abierto do
+			local v = f[abierto[i]]
+			if v < mf then mi, mf = i, v end
+		end
+		local u = abierto[mi]
+		abierto[mi] = abierto[#abierto]
+		abierto[#abierto] = nil
+		if u == b then break end
+		hecho[u] = true
+		vistos = vistos + 1
+		if vistos > TOPE_NODOS then return nil, "lejos" end
+		for v, y in pairs(g.lados[u] or {}) do
+			if not hecho[v] then
+				local nc = costo[u] + y
+				if costo[v] == nil or nc < costo[v] then
+					if costo[v] == nil then abierto[#abierto + 1] = v end
+					costo[v], de[v], f[v] = nc, u, nc + h(v)
+				end
+			end
+		end
+	end
+	if costo[b] == nil then return { x1, y1, x2, y2 }, recto end
+	local cadena = { b }
+	while cadena[#cadena] ~= a do cadena[#cadena + 1] = de[cadena[#cadena]] end
+	local out = { x1, y1 }
+	for i = #cadena, 1, -1 do
+		local id = cadena[i]
+		out[#out + 1], out[#out + 1] = gx[id], gy[id]
+		local sig = cadena[i - 1]
+		if sig then vuelta(g, id, sig, out) end
+	end
+	out[#out + 1], out[#out + 1] = x2, y2
+	return out, da + costo[b] + db
+end

@@ -252,7 +252,8 @@ PASO("un GUID y un nombre secretos no rompen nada ni se guardan", function()
   UnitName = function(u) if u == "target" then return "Rey Escondido" end return nombreReal(u) end
   REVISA(Pj.AprenderBlanco() == 646, "un jefe de la mazmorra en tu blanco no se aprendió por su nombre")
   local npc, de = Pj.Npc(pinDe(9998).pin)
-  REVISA(npc == 646 and de == "nombre", "el nombre no sirvió como último recurso: " .. tostring(npc) .. " " .. tostring(de))
+  -- (1.4.9, C47: con el jefe de la lista, su encuentro queda aprendido: «aprendido» manda sobre «nombre».)
+  REVISA(npc == 646 and (de == "nombre" or de == "aprendido"), "el blanco no sirvió como último recurso: " .. tostring(npc) .. " " .. tostring(de))
   UnitGUID, UnitName = guidReal, nombreReal
 end)
 

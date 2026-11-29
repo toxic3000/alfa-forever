@@ -150,6 +150,10 @@ end)
 ---------------------------------------------------------------------------
 
 step("La página de La Jauría esconde lo que apagaste", function()
+  -- 1.4.9 (U62): el tablón, el mentor, el botín, las notas y los raros viven
+  -- en «Más de la manada», plegado de fábrica: se abre para ver que salen.
+  local masAntes = N.Datos("manada").masAbierto
+  N.Datos("manada").masAbierto = true
   local ui = pagina()
   check(ui and ui.tablon and ui.mentor and ui.botin, "la página no se armó")
   if not (ui and ui.tablon) then return end
@@ -163,6 +167,7 @@ step("La página de La Jauría esconde lo que apagaste", function()
   for _, k in ipairs({ "tablon", "mentor", "botin", "citas", "notas", "rarosReloj" }) do A.Set("manada." .. k, true) end
   ui = pagina()
   check(ui.tablon:IsShown() and ui.citas:IsShown() and ui.calendario:IsShown(), "al prenderlas no volvieron")
+  N.Datos("manada").masAbierto = masAntes
 end)
 
 ---------------------------------------------------------------------------

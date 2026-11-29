@@ -396,6 +396,8 @@ local function alObjetivo()
 		Ev.Mostrar(actual.key, jefe)
 		-- 1.3.7: lo que te falta tomar antes de la pelea (Consumibles.lua).
 		if not enCombate() and M.Consumibles then pcall(M.Consumibles.AlJefe, actual.key, jefe) end
+		-- 1.4.9 (R29): lo que suelta para una misión que no tienes (ParaMi.lua).
+		if not enCombate() and M.ParaMi and M.ParaMi.AlJefe then pcall(M.ParaMi.AlJefe, actual.key, jefe) end
 	elseif Ev.Visible() and not encuentro then
 		irseEn(4)
 	end

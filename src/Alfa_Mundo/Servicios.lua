@@ -77,13 +77,14 @@ function Sv.MisOficios()
 	return out
 end
 
+-- 1.4.9: el nombre del oficio lo da el juego (N.Cliente.NombreOficio).
 local function nombreOficio(linea)
-	local Nb = A.Nav and A.Nav.nearby
-	if Nb and type(Nb.ProfessionName) == "function" then
-		local ok, n = pcall(Nb.ProfessionName, linea)
-		if ok and type(n) == "string" then return n end
+	local C = N.Cliente
+	if C and type(C.NombreOficio) == "function" then
+		local ok, n = pcall(C.NombreOficio, linea)
+		if ok and type(n) == "string" and n ~= "" then return n end
 	end
-	return tostring(linea)
+	return L["tu oficio"]
 end
 
 -- Los papeles que hay que leer.
@@ -267,9 +268,9 @@ end
 -- Las capas
 ---------------------------------------------------------------------------
 local function llevar(e, s)
-	local Nav = A.Nav
-	if not (Nav and type(Nav.SetTarget) == "function") then return end
-	pcall(Nav.SetTarget, s.map, s.x, s.y, e.nombre or L["Tu destino"], s.f, "npc", s.z)
+	local Nav = N.Viaje
+	if not (Nav and type(Nav.Destino) == "function") then return end
+	pcall(Nav.Destino, s.map, s.x, s.y, e.nombre or L["Tu destino"], s.f, "npc", s.z)
 end
 
 local function queHace(e)
@@ -313,20 +314,20 @@ local function iconoProvision(e) return e.que.reparar and not e.que.comida and "
 
 local function poner(Pins, capa, lista)
 	if lista and #lista > 0 then
-		Pins.SetLayer(capa, lista, { world = true, minimap = false, edge = false })
+		Pins.Capa(capa, lista, { mundo = true, minimapa = false })
 	else
-		Pins.ClearLayer(capa)
+		Pins.Limpiar(capa)
 	end
 end
 
 function Sv.Refrescar()
-	local Pins = A.Pins
-	if not (login and Pins and type(Pins.SetLayer) == "function") then return end
+	local Pins = N.Pines
+	if not (login and Pins) then return end
 	local zona = M.Descubrir and M.Descubrir.Zona()
 	local e, p = prendida(CAPA_E), prendida(CAPA_P)
-	if not ((e or p) and zona) then Pins.ClearLayer(CAPA_E) Pins.ClearLayer(CAPA_P) return end
+	if not ((e or p) and zona) then Pins.Limpiar(CAPA_E) Pins.Limpiar(CAPA_P) return end
 	if not Sv.Indexar() then
-		if not datos then Pins.ClearLayer(CAPA_E) Pins.ClearLayer(CAPA_P) return end
+		if not datos then Pins.Limpiar(CAPA_E) Pins.Limpiar(CAPA_P) return end
 	end
 	poner(Pins, CAPA_E, e and pines(Sv.Entrenadores(zona), iconoEntrenador, "npc", 2) or nil)
 	poner(Pins, CAPA_P, p and pines(Sv.Provisiones(zona), iconoProvision, "place", 1) or nil)

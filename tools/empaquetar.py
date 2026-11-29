@@ -42,6 +42,11 @@ if not DIST.is_absolute():
 DATOS = "Alfa_Datos"
 DATOS_ARCHIVOS = ["Alfa_Datos.toc", "Misiones.lua", "Pnj.lua", "ObjetosMundo.lua", "Objetos.lua", "Botin.lua",
                   "LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md", "LEEME.md"]
+# 1.4.9: la red de viaje propia (tools/viajes.py), con las mismas licencias.
+VIAJES = "Alfa_Viajes"
+VIAJES_ARCHIVOS = ["Alfa_Viajes.toc", "Nodos.lua", "Vuelos.lua", "Transportes.lua", "Portales.lua", "Posadas.lua",
+                   "Hechizos.lua", "Caminos.lua", "LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md",
+                   "LEEME.md"]
 # Nada de desarrollo en el zip.
 EXT_MALAS = {".py", ".pyc", ".bak", ".orig", ".rej", ".tmp", ".log", ".swp", ".psd", ".blend", ".zip", ".exe"}
 CARPETAS_MALAS = {"__pycache__", ".git", "tools", "banco", "node_modules", ".venv"}
@@ -92,6 +97,10 @@ def revisar_datos() -> list[str]:
         f = d / a
         if f.is_file() and a.endswith(".lua") and f.stat().st_size < 1024:
             malos.append(f"{DATOS}/{a} casi vacío ({f.stat().st_size} bytes)")
+    v = DIST / VIAJES
+    if not v.is_dir():
+        return malos + [f"falta {VIAJES} (la red de viaje de Alfa): corre tools/viajes.py y tools/build.py"]
+    malos += [f"falta {VIAJES}/{a}" for a in VIAJES_ARCHIVOS if not (v / a).is_file()]
     return malos
 
 

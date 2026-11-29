@@ -676,7 +676,7 @@ local function bloqueCompras(padre)
 				id = x.id, cantidad = x.necesita, nombre = nombreObjeto(x.id),
 				detalle = (M.TextoTienes and M.TextoTienes(x) or format(L["Tienes %d de %d"], x.tienes, x.necesita)) .. (donde and (DOT .. donde) or ""),
 				chip = x.listo and L["Listo"] or format(L["Faltan %d"], x.faltan), tono = x.listo and "exito" or "aviso",
-				valor = costo and M.Dinero(costo * x.faltan) or nil,
+				valor = costo and M.Dinero((M.CostoDeN and M.CostoDeN(x.id, x.faltan)) or costo * x.faltan) or nil, -- 1.4.9 (C58)
 				extra = costo and L["si lo compras"] or nil, colorExtra = "textoTenue",
 				alClic = not x.listo and function() Li.Guiar(x.id) end or nil,
 			}
@@ -876,6 +876,16 @@ local function bloqueReponer(padre)
 			d.titulo, d.tono = N.Plural(faltan, L["Te falta reponer %d cosa"], L["Te falta reponer %d cosas"]), "acento"
 			d.texto = L["El próximo comerciante que lo venda te lo ofrece con un clic. Clic en una fila: cambiar la cantidad o quitarla."]
 			d.estado = { texto = L["Por reponer"], tono = "acento" }
+			-- 1.4.9 (R43): el comerciante más cercano que lo vende (de los que visitaste).
+			local Rp = M.Reponer
+			local e, cerca
+			if Rp.MasCercaDeLoQueFalta then e, cerca = Rp.MasCercaDeLoQueFalta() end
+			if e and cerca then
+				local lejos = cerca.seg and N.Duracion and N.Duracion(cerca.seg, true) or (cerca.yd and N.Viaje and N.Viaje.Distancia and N.Viaje.Distancia(cerca.yd)) or nil
+				d.texto = (lejos and lejos ~= "") and format(L["%s: lo vende %s, a %s de ti."], tostring(e.nombre), tostring(cerca.nombre), lejos)
+					or format(L["%s: lo vende %s."], tostring(e.nombre), tostring(cerca.nombre))
+				d.accion = { texto = L["Llévame"], icono = "ic-flecha", alClic = function() Rp.Llevar(cerca) end }
+			end
 		else
 			d.titulo, d.tono = L["Llevas todo lo de siempre"], "exito"
 			d.texto = L["Clic en una fila: cambiar la cantidad o quitarla."]

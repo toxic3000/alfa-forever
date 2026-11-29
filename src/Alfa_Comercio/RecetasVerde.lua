@@ -34,6 +34,11 @@ local function nombreReceta(linea, rid)
 	local c = N.Datos(M.ID).catalogo
 	local e = type(c) == "table" and type(c[linea]) == "table" and c[linea][rid] or nil
 	if e and type(e.n) == "string" then return e.n end
+	-- 1.4.9 (O48): el recetario ya no guarda nombres: los da el juego.
+	if M.NombreReceta then
+		local n = M.NombreReceta(rid, e and e.o)
+		if n then return n end
+	end
 	if e and e.o and M.NombreObjeto then return M.NombreObjeto(e.o) end
 	return nil
 end

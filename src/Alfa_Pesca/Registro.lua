@@ -9,7 +9,9 @@
 --   diario     por captura: cuántas, la primera y la última vez, con qué
 --              habilidad la sacaste la primera vez y en qué zonas
 --   registro   cada captura (objeto, cantidad, zona, subzona, fecha): las
---              1500 últimas
+--              1500 últimas. 1.4.9 (O64): guardadas compactas, una línea
+--              de texto por captura ("t,id,n,z,s,g,mm"); M.Registro() da la
+--              lista de siempre (tablas), armada una vez por sesión
 --   logros     los logros de pesca de Alfa y cuándo los ganaste
 --   metas      tus metas (Metas.lua) y cuánto llevas
 -- Una sesión termina sola tras 20 minutos sin lanzar (o al empezar una nueva
@@ -185,7 +187,89 @@ function M.NombreLugar(i)
 	return type(l) == "table" and l[tonumber(i) or 0] or nil
 end
 
-function M.Registro() return lista(datos(), "registro") end
+-- 1.4.9 (O64): el registro compacto. Antes cada captura era una tabla de 7
+-- campos con sus nombres (unas 9 líneas en el archivo guardado, 1500 veces);
+-- ahora una línea: "t,id,n,z,s,g,mm" (vacío = sin dato; un id que no es número,
+-- el nombre de la captura, va con "~" y sus comas escapadas). Lo guardado con
+-- tablas (de antes) se compacta solo la primera vez que se lee.
+local function cod(v)
+	if v == nil then return "" end
+	if type(v) == "number" then
+		if v == floor(v) and v > -1e15 and v < 1e15 then return format("%d", v) end
+		local t = format("%.3f", v):gsub("0+$", ""):gsub("%.$", "")
+		return t
+	end
+	local t = tostring(v):gsub("[%%,~]", function(c) return format("%%%02X", c:byte()) end)
+	return "~" .. t
+end
+
+local function decCampo(c)
+	if c == "" then return nil end
+	if c:sub(1, 1) == "~" then
+		local t = c:sub(2):gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)
+		return t
+	end
+	return tonumber(c)
+end
+
+local function codificar(r)
+	return cod(tonumber(r.t)) .. "," .. cod(r.id) .. "," .. cod(tonumber(r.n)) .. "," .. cod(tonumber(r.z)) .. ","
+		.. cod(tonumber(r.s)) .. "," .. cod(tonumber(r.g)) .. "," .. cod(tonumber(r.mm))
+end
+R.Codificar = codificar -- (para el banco)
+
+local CAMPOS_REG = { "t", "id", "n", "z", "s", "g", "mm" }
+local function decodificar(linea)
+	local r, i = {}, 0
+	for c in (linea .. ","):gmatch("([^,]*),") do
+		i = i + 1
+		local k = CAMPOS_REG[i]
+		if k then r[k] = decCampo(c) end
+	end
+	return r
+end
+R.Decodificar = decodificar
+
+-- Lo leído (tablas), al día con lo guardado (texto): se arma de nuevo solo si
+-- lo guardado cambió por fuera (otra tabla u otro largo).
+local leidoDe, leidoN, leido
+function M.Registro()
+	local d = datos()
+	local crudo = lista(d, "registro")
+	if leidoDe == crudo and leidoN == #crudo then return leido end
+	local nuevo, out = {}, {}
+	for i = 1, #crudo do
+		local e = crudo[i]
+		if type(e) == "string" and e ~= "" then
+			nuevo[#nuevo + 1] = e
+			out[#out + 1] = decodificar(e)
+		elseif type(e) == "table" then
+			local linea = codificar(e)
+			nuevo[#nuevo + 1] = linea
+			out[#out + 1] = decodificar(linea)
+		end
+	end
+	d.registro = nuevo
+	leidoDe, leidoN, leido = nuevo, #nuevo, out
+	return out
+end
+
+-- Una captura más (y fuera las más viejas si pasan del tope).
+local function anotarRegistro(r)
+	local lista = M.Registro()
+	local crudo = leidoDe
+	local linea = codificar(r)
+	crudo[#crudo + 1] = linea
+	lista[#lista + 1] = decodificar(linea)
+	local sobra = #crudo - MAX_REGISTRO
+	if sobra > 0 then
+		for _, t in ipairs({ crudo, lista }) do
+			for i = 1, #t - sobra do t[i] = t[i + sobra] end
+			for i = #t, #t - sobra + 1, -1 do t[i] = nil end
+		end
+	end
+	leidoN = #crudo
+end
 
 ---------------------------------------------------------------------------
 -- Valor de una captura: lo que paga el comerciante y, si Comercio sabe, la subasta
@@ -289,7 +373,6 @@ function R.Captura(objetos, info)
 	local zi, si = indiceLugar(zona), indiceLugar(sub)
 	local ahora = time()
 	local rango = M.Habilidad and M.Habilidad() or nil
-	local reg = M.Registro()
 	local out = {}
 	s.capturas = s.capturas + 1
 	v.capturas = v.capturas + 1
@@ -373,11 +456,10 @@ function R.Captura(objetos, info)
 		medidas[#medidas + 1] = pz
 		local tam = pz.tam
 		-- El registro de cada captura.
-		reg[#reg + 1] = { t = ahora, id = clave, n = n, z = zi, s = si, g = tam and tam.g or nil, mm = tam and tam.mm or nil }
+		anotarRegistro({ t = ahora, id = clave, n = n, z = zi, s = si, g = tam and tam.g or nil, mm = tam and tam.mm or nil })
 		out[#out + 1] = { o = o, primera = primera, nivel = despues > antes and despues or nil, total = e.n,
 			tam = tam, record = pz.record, xp = pz.xp, semana = pz.semana }
 	end
-	while #reg > MAX_REGISTRO do table.remove(reg, 1) end
 	if s.valor > v.mejorValor then v.mejorValor = s.valor end
 	s.fin = ahora
 	s.ultimaActividad = ahora

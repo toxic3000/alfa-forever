@@ -312,15 +312,19 @@ local function placa(padre, rol, color)
 	return p
 end
 
--- La línea del porqué: con su × ("No volver a mostrar") y clic derecho.
+-- La línea del porqué: su × la cierra; «No volver a mostrar» (o el clic
+-- derecho) la calla para siempre. 1.4.9 (U68): antes la × también la callaba.
 local function lineaPorque(padre)
 	local p = CreateFrame("Frame", nil, padre)
 	p.caja = K.Caja(p, { fondo = "fondo", alfaFondo = 0.88, borde = "linea", corte = K.CORTE.casilla })
 	p.Texto = K.Texto(p, "pequeno", "texto")
 	p.Texto:SetPoint("LEFT", p, "LEFT", 6, 0)
-	p.Cerrar = K.BotonIcono(p, "ic-cerrar", function() if p.alfaClave then M.Callar(p.alfaClave) end p:Hide() end,
-		{ tam = 16, ayuda = L["No volver a mostrar"], ayudaTexto = L["Esta explicación no saldrá más. En Combate puedes volver a encenderlas."] })
+	p.Cerrar = K.BotonIcono(p, "ic-cerrar", function() p:Hide() end,
+		{ tam = 16, ayuda = L["Cerrar"], ayudaTexto = L["Solo esta vez: la próxima vuelve a salir."] })
 	p.Cerrar:SetPoint("RIGHT", p, "RIGHT", -2, 0)
+	p.Callar = M.Enlace(p, L["No volver a mostrar"], function() if p.alfaClave then M.Callar(p.alfaClave) end p:Hide() end,
+		L["Esta explicación no saldrá más. En Combate puedes volver a encenderlas."])
+	p.Callar:SetPoint("RIGHT", p.Cerrar, "LEFT", -2, 0)
 	p:EnableMouse(true)
 	p:SetScript("OnMouseUp", function(self, boton)
 		if boton == "RightButton" and self.alfaClave then M.Callar(self.alfaClave) self:Hide() end
@@ -329,7 +333,7 @@ local function lineaPorque(padre)
 		self.alfaClave = clave
 		K.Escribir(self.Texto, t)
 		local w = K.Ajustar(self.Texto, 220)
-		self:SetSize(w + 6 + 4 + 16 + 2, max(18, K.Tamano("pequeno") + 8))
+		self:SetSize(w + 6 + 6 + self.Callar:Ancho() + 2 + 16 + 2, max(18, K.Tamano("pequeno") + 8))
 		self:Show()
 	end
 	p:SetScript("OnHide", function(self) if self.alfaClave then M.TextoFin(self.alfaClave) end end)

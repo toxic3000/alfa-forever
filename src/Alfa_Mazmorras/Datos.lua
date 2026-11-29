@@ -239,6 +239,108 @@ function D.Consejos(key)
 end
 
 ---------------------------------------------------------------------------
+-- 1.4.9: el viaje propio. Dónde estás, qué tan lejos queda un punto y la
+-- flecha (N.Cliente y N.Viaje), sin PlayerPoint, DirectTravelCost ni
+-- Dungeons.GuideTo / GuideToPoint / ShowOnMap del motor.
+--   D.Aqui() -> { map, x, y } | nil (dentro de una instancia el juego no la da)
+--   D.Lejania(desde, hasta) -> segundos a pie en línea recta | nil (otro continente: D.OTRO_CONTINENTE)
+--   D.Entrada(key) -> { map, x, y, f } | nil (la del diario, o la guardada en la cuenta)
+--   D.Guiar(punto, etiqueta, parada, aviso, que) -> bool   D.GuiarEntrada(key) -> bool
+--   D.VerEntradaEnMapa(key) -> bool
+---------------------------------------------------------------------------
+local A_PIE = 7 -- yardas por segundo
+D.OTRO_CONTINENTE = 3600
+
+function D.Aqui()
+	local C = N.Cliente
+	if not (C and type(C.PosicionEnMapa) == "function") then return nil end
+	local ok, mapa, x, y = pcall(C.PosicionEnMapa)
+	if not ok then return nil end
+	mapa, x, y = legible(mapa), legible(x), legible(y)
+	if type(mapa) ~= "number" or type(x) ~= "number" or type(y) ~= "number" then return nil end
+	return { map = mapa, x = x, y = y }
+end
+
+local function alMundo(p)
+	local C = N.Cliente
+	if not (C and type(C.MapaAMundo) == "function" and type(p) == "table" and p.map and p.x and p.y) then return nil end
+	local ok, c, wx, wy = pcall(C.MapaAMundo, p.map, p.x, p.y, p.f)
+	if not ok or type(c) ~= "number" or type(wx) ~= "number" or type(wy) ~= "number" then return nil end
+	return c, wx, wy
+end
+
+function D.Lejania(desde, hasta)
+	local c1, x1, y1 = alMundo(desde)
+	local c2, x2, y2 = alMundo(hasta)
+	if not (c1 and c2) then return nil end
+	if c1 ~= c2 then return D.OTRO_CONTINENTE end
+	local dx, dy = x2 - x1, y2 - y1
+	return (dx * dx + dy * dy) ^ 0.5 / A_PIE
+end
+
+function D.Entrada(key)
+	if type(key) ~= "string" then return nil end
+	local d = D.Info(key)
+	local en = d and d.entrance
+	if type(en) == "table" and en.map and en.x and en.y then return en end
+	local e = cuenta().entradas[key]
+	if type(e) == "table" and e.m and e.x and e.y then return { map = e.m, x = e.x, y = e.y, f = e.f } end
+	return nil
+end
+
+-- La flecha a un punto. parada "dungeon" (una entrada): un viaje que termina al
+-- cruzar el portal (como el del motor), con su etiqueta `que` y el aviso de
+-- entrada en tierra enemiga debajo del nombre.
+function D.Guiar(punto, etiqueta, parada, aviso, que)
+	local V = N.Viaje
+	if not (V and type(V.Destino) == "function" and type(punto) == "table" and punto.map and punto.x and punto.y) then return false end
+	local nombre = etiqueta or punto.name
+	local ok, t = pcall(V.Destino, punto.map, punto.x, punto.y, nombre, punto.f, parada, nil, aviso)
+	if not (ok and t) then return false end
+	if parada == "dungeon" and type(V.Empezar) == "function" then pcall(V.Empezar, t, nombre, que or L["Mazmorra"], "instance") end
+	return true
+end
+
+-- Las que tienen la entrada en tierra de una facción (la otra puede hacerlas,
+-- pero tiene que cruzar esa tierra). capital: dentro de su capital (no es una
+-- mazmorra «para tu nivel» de la otra facción). Antes Dungeons.EnemyEntrance /
+-- EnemyCapital del motor; aquí con textos propios.
+local TIERRA = {
+	["ruins-of-lordaeron"] = { lado = "H", texto = L["Entrada en tierra de la Horda (afuera de Entrañas)"] },
+	["the-hall-of-thanes"] = { lado = "A", capital = true, texto = L["Entrada en tierra de la Alianza (en Forjaz)"] },
+	["ragefire-chasm"] = { lado = "H", capital = true, texto = L["Entrada en tierra de la Horda (en Orgrimmar)"] },
+	["stormwind-stockade"] = { lado = "A", capital = true, texto = L["Entrada en tierra de la Alianza (en Ventormenta)"] },
+}
+D.TIERRA = TIERRA
+-- -> el texto si la entrada queda en tierra de la otra facción (lado: "A" | "H"; nil: el tuyo) | nil
+function D.EntradaEnemiga(key, lado)
+	local t = type(key) == "string" and TIERRA[key]
+	if not t then return nil end
+	lado = lado or D.Lado()
+	if not lado or lado == t.lado then return nil end
+	return t.texto
+end
+function D.CapitalEnemiga(key, lado)
+	local t = type(key) == "string" and TIERRA[key]
+	return t and t.capital and (lado == "A" or lado == "H") and lado ~= t.lado or false
+end
+
+function D.GuiarEntrada(key)
+	local en = D.Entrada(key)
+	if not en then return false end
+	local d = D.Info(key)
+	return D.Guiar(en, D.Nombre(key), "dungeon", D.EntradaEnemiga(key),
+		(d and d.kind == "raid") and L["Banda"] or L["Mazmorra"])
+end
+
+function D.VerEntradaEnMapa(key)
+	local en = D.Entrada(key)
+	local C = N.Cliente
+	if not (en and C and type(C.AbrirMapa) == "function") then return false end
+	return C.AbrirMapa(en.map) and true or false
+end
+
+---------------------------------------------------------------------------
 -- Botín (Codex)
 ---------------------------------------------------------------------------
 
@@ -729,13 +831,39 @@ local function indiceEncuentros()
 	return idx
 end
 
+-- 1.4.9 (R39): el PNJ que cierra un encuentro, de los datos de Alfa
+-- (AlfaDatos.JefeDeEncuentro; se lee fuera de combate) o de lo aprendido al
+-- pelear (PinJefe.lua, mazmorras.jefesNpc). Dentro de las mazmorras el nombre
+-- del encuentro puede llegar secreto: así la vuelta termina igual.
+local function npcDelEncuentro(encId)
+	if type(encId) ~= "number" or (InCombatLockdown and InCombatLockdown()) then return nil end
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and type(AD.Cargar) == "function" and type(AD.JefeDeEncuentro) == "function" then
+		local ok, cargado = pcall(AD.Cargar)
+		if ok and cargado then
+			local bien, npc = pcall(AD.JefeDeEncuentro, encId)
+			if bien and tonumber(npc) then return tonumber(npc) end
+		end
+	end
+	local t = N.Datos(ID).jefesNpc
+	local v = type(t) == "table" and tonumber(t[encId])
+	return v and v > 0 and v or nil
+end
+D.NpcDelEncuentro = npcDelEncuentro
+
 local function jefePorEncuentro(key, encId, nombre)
 	if not key then return nil end
 	local jefes = D.Jefes(key)
 	for _, j in ipairs(jefes) do
 		if j.encuentro == encId then return j end
 	end
-	if type(nombre) == "string" and nombre ~= "" then
+	local npc = npcDelEncuentro(encId)
+	if npc then
+		for _, j in ipairs(jefes) do
+			if tonumber(j.npc) == npc then return j end
+		end
+	end
+	if type(nombre) == "string" and nombre ~= "" and not secreto(nombre) then
 		local n = lower(nombre)
 		for _, j in ipairs(jefes) do
 			if type(j.nombre) == "string" and lower(j.nombre) == n then return j end
@@ -757,6 +885,18 @@ local function alVencer(encId, nombre)
 	if not j then
 		key = indiceEncuentros()[encId]
 		j = jefePorEncuentro(key, encId, nombre)
+	end
+	-- 1.4.9 (R39): ni el mapa ni el encuentro dicen la mazmorra: por su PNJ.
+	if not j then
+		local npc = npcDelEncuentro(encId)
+		if npc then
+			for _, d in ipairs(D.Lista()) do
+				for _, x in ipairs(D.Jefes(d.key)) do
+					if tonumber(x.npc) == npc then key, j = d.key, x break end
+				end
+				if j then break end
+			end
+		end
 	end
 	if not j then return end
 	-- 1.4.8 (C43): el jefe dice en qué ala estás (para la próxima vez).

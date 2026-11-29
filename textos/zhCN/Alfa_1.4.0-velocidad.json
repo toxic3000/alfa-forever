@@ -8,5 +8,5 @@
  "Revisar espera a que termine el combate.": "检查会等战斗结束。",
  "Revisar: voy a abrir %d páginas de Alfa, una por una. No juegues mientras tanto.": "检查：我会逐个打开 Alfa 的 %d 个页面。这期间请不要操作。",
  "abre cada página de Alfa y te dice solo lo que falla (errores, textos cortados, ventanas fuera de la pantalla)": "打开 Alfa 的每个页面，只告诉你出问题的地方（错误、被截断的文字、超出屏幕的窗口）",
- "%s: algo falló por dentro (%s)": "%s：Lua 错误（%s）"
+ "%s: algo falló por dentro (%s)": "%s：内部出了点问题（%s）"
 }

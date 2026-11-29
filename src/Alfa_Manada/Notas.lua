@@ -161,9 +161,9 @@ end
 
 function No.Ir(id)
 	local x = type(id) == "table" and id or buscar(id)
-	local Nav = A.Nav
-	if not (x and Nav and Nav.SetTarget) then return false end
-	Nav.SetTarget(x.map, x.x, x.y, x.texto)
+	local Nav = N.Viaje
+	if not (x and Nav and Nav.Destino) then return false end
+	Nav.Destino(x.map, x.x, x.y, x.texto)
 	N.EmpezarRuta()
 	return true
 end

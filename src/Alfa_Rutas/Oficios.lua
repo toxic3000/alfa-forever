@@ -419,7 +419,10 @@ function Of.Abrir(linea)
 	end
 	local ok, motivo = Of.Instalar(linea)
 	if not ok then
-		M.Aviso(L["Guía de oficio"], L["No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa."], { icono = "ic-aviso", tono = "aviso" })
+		-- 1.4.9 (U75): con su botón, sin el comando.
+		M.Aviso(L["Guía de oficio"], L["No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, «Revisar Alfa» lo revisa."],
+			{ icono = "ic-aviso", tono = "aviso", accion = M.AccionRevisar() })
+
 		return false, motivo
 	end
 	local id = Of.Id(linea)

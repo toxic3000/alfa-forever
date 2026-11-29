@@ -642,8 +642,8 @@ M.Red.Oyentes.V = function(clave, remitente, _, f, canal)
 	if mia and mia.capa == capa then
 		aviso({ titulo = titulo, texto = format(L["%s lo encontró en tu guarida."], quien), icono = "ic-raros", duracion = 15,
 			accion = { texto = L["Ir de caza"], alClic = function()
-				local Nav = A.Nav
-				if Nav and Nav.SetTarget then Nav.SetTarget(rmap, x, y, nombre) N.EmpezarRuta() end
+				local Nav = N.Viaje
+				if Nav and Nav.Destino then Nav.Destino(rmap, x, y, nombre) N.EmpezarRuta() end
 			end } })
 	else
 		local abierta = false

@@ -42,12 +42,13 @@ dentro de La Jauría) y vuelve a correr esta herramienta. `tools/prueba.py` fall
 | `t` | `src/Alfa_Mundo/Horarios.lua` | Escuchar |
 | `U` | `src/Alfa_Manada/QuienTiene.lua` | oyente |
 | `V` | `src/Alfa_Manada/Guaridas.lua` | oyente |
+| `v` | `src/Alfa_Manada/Viajes.lua` | oyente, libre |
 | `W` | `src/Alfa_Manada/QuienTiene.lua` | oyente |
 | `X` | `src/Alfa_Manada/Red.lua` | propio de la Red |
 | `Y` | `src/Alfa_Lya/EnGrupo.lua` | Escuchar |
 | `z` | `src/Alfa_Manada/Ignorados.lua` | oyente, libre |
 
-**Libres (15):** `I` `Z` `c` `d` `j` `l` `m` `n` `o` `q` `u` `v` `w` `x` `y`
+**Libres (14):** `I` `Z` `c` `d` `j` `l` `m` `n` `o` `q` `u` `w` `x` `y`
 
 Notas: `1Y` es de Lya (`src/Alfa_Lya/EnGrupo.lua`, por susurro). Los mensajes de grupo de Rutas
 (`3S/3W/3P`, `Alfa_Rutas/RutaGrupo.lua`) y los de Lya en el grupo van por otro prefijo y no cuentan aquí.

@@ -92,17 +92,62 @@ local function registrar(def)
 	return ok and true or false, err
 end
 
+-- 1.4.9 (O28): lo guardado de cada guía va sin los campos que G.Def pone
+-- siempre igual (paquete, categoría, autor, versión, facción, palabras, nombre
+-- de la zona): se rearman al cargar. Y con la fecha de su último uso (t): una
+-- guía que no usas hace PODAR días se borra (la ruta sigue: «Seguir» la arma
+-- otra vez). Antes cada guía guardaba todo y las cuentas viejas pasaban de 49 KB.
+local FIJOS = { pack = true, category = true, author = true, version = true, faction = true, keywords = true, zoneName = true }
+G.PODAR = 30 -- días
+local function ahoraSeg() return time and time() or 0 end
+
+local function compacta(def, t)
+	local out = {}
+	for k, v in pairs(def) do
+		if not FIJOS[k] then out[k] = M.Copia(v) end
+	end
+	out.t = t or ahoraSeg()
+	return out
+end
+G.Compacta = compacta
+
+-- La guía entera otra vez, de lo guardado.
+local function entera(g)
+	local extra = {}
+	for k, v in pairs(g) do
+		if k ~= "id" and k ~= "title" and k ~= "steps" and k ~= "t" and not FIJOS[k] then extra[k] = v end
+	end
+	return G.Def(g.id, g.title, g.steps, extra)
+end
+G.Entera = entera
+
+local function vieja(g)
+	local t = type(g) == "table" and tonumber(g.t)
+	return t ~= nil and t > 0 and ahoraSeg() - t > G.PODAR * 86400
+end
+
 -- A dónde se guarda una guía de este personaje.
 local function guardar(def)
 	local p = M.Personaje()
 	local esp = G.Especial(def.id)
 	if esp then
 		p.especiales = type(p.especiales) == "table" and p.especiales or {}
-		p.especiales[esp] = M.Copia(def)
+		p.especiales[esp] = compacta(def)
 	else
 		local rutaId = def.id:sub(#PACK + 2)
-		p.guias[rutaId] = M.Copia(def)
+		p.guias[rutaId] = compacta(def)
 	end
+end
+
+-- La guía se usó (está en una pestaña o es tu ruta en marcha): su fecha, al día.
+function G.Usada(id)
+	if type(id) ~= "string" or id:sub(1, #PACK + 1) ~= PACK .. "/" then return end
+	local p = M.Personaje()
+	local esp = G.Especial(id)
+	local g
+	if esp then g = type(p.especiales) == "table" and p.especiales[esp] or nil
+	else g = p.guias[id:sub(#PACK + 2)] end
+	if type(g) == "table" then g.t = ahoraSeg() end
 end
 
 function G.Instalar(def)
@@ -176,12 +221,17 @@ function G.Activa()
 	return G.Especial(id) or id:sub(#PACK + 2)
 end
 
+-- Las pestañas abiertas del motor (una lista, vacía si no hay motor).
+local function pestanas()
+	local E = M.Motor("Engine")
+	local ok, l = pcall(function() return E and E.GetTabs and E.GetTabs() end)
+	return ok and type(l) == "table" and l or {}
+end
+
 -- ¿Está la guía de esta ruta abierta en alguna pestaña?
 function G.Abierta(id)
-	local E = M.Motor("Engine")
-	if not (E and E.GetTabs) then return false end
-	for _, t in ipairs(E.GetTabs() or {}) do
-		if t.guideId == id then return true end
+	for _, t in ipairs(pestanas()) do
+		if type(t) == "table" and t.guideId == id then return true end
 	end
 	return false
 end
@@ -210,11 +260,19 @@ G.Paquete()
 
 local function restaurar()
 	local p = M.Personaje()
-	for rutaId, def in pairs(p.guias) do
-		if type(def) == "table" and M.Ruta(rutaId) then
-			if not registrar(def) then p.guias[rutaId] = nil end
-		else
+	-- (lista de claves antes: se borran y se reescriben entradas al recorrer)
+	local claves = {}
+	for rutaId in pairs(p.guias) do claves[#claves + 1] = rutaId end
+	for _, rutaId in ipairs(claves) do
+		local def = p.guias[rutaId]
+		if type(def) ~= "table" or type(def.id) ~= "string" or not M.Ruta(rutaId) then
 			p.guias[rutaId] = nil
+		elseif vieja(def) and p.activa ~= rutaId then
+			p.guias[rutaId] = nil -- 1.4.9 (O28): sin usar hace un mes
+		else
+			-- Las de antes (enteras, sin fecha) se guardan compactas y su mes empieza hoy.
+			if def.t == nil or def.pack ~= nil then def = compacta(def, def.t) p.guias[rutaId] = def end
+			if not registrar(entera(def)) then p.guias[rutaId] = nil end
 		end
 	end
 	p.liberar = nil -- (versiones viejas: ahora va en especiales)
@@ -226,13 +284,39 @@ local function restaurar()
 		G.Olvidar(LIBERAR)
 	end
 	if type(p.especiales) == "table" then
-		for k, def in pairs(p.especiales) do
-			if not (ESPECIALES[k] and type(def) == "table" and registrar(def)) then p.especiales[k] = nil end
+		local esp = {}
+		for k in pairs(p.especiales) do esp[#esp + 1] = k end
+		for _, k in ipairs(esp) do
+			local def = p.especiales[k]
+			if not (ESPECIALES[k] and type(def) == "table" and type(def.id) == "string") or vieja(def) then
+				p.especiales[k] = nil
+			else
+				if def.t == nil or def.pack ~= nil then def = compacta(def, def.t) p.especiales[k] = def end
+				if not registrar(entera(def)) then p.especiales[k] = nil end
+			end
 		end
 	end
 end
 
+G.Restaurar = restaurar -- (el banco)
+
+-- 1.4.9 (O28): al entrar, las guías de Alfa abiertas en una pestaña y tu ruta en
+
+-- marcha cuentan como usadas (así una que sigues no se poda).
+local function marcarUsadas()
+	for _, t in ipairs(pestanas()) do
+		if type(t) == "table" then G.Usada(t.guideId) end
+	end
+
+	local p = M.Personaje()
+	if p.activa then G.Usada(G.IdRuta(p.activa)) end
+end
+G.MarcarUsadas = marcarUsadas
+if N.AlConectar then N.AlConectar(function() N.Despues(5, function() pcall(marcarUsadas) end) end) end
+if N.Escuchar then N.Escuchar("GUIDE_CHANGED", function() pcall(marcarUsadas) end) end
+
 local function alCargar(_, nombre)
+
 	if nombre ~= ADDON then return end
 	if N.QuitarEvento then N.QuitarEvento("ADDON_LOADED", alCargar) end
 	local ok, err = pcall(restaurar)

@@ -2,7 +2,7 @@
 -- Classic-DB (GPL-3.0); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el juego.
 -- Una línea por registro: id<TAB>campos separados por «;», listas por «,».
 local D = AlfaDatos if not (D and D.Agregar) then return end
-D.Agregar("esquema", "2")
+D.Agregar("esquema", "3")
 D.Agregar("misiones", [[
 1	4;1;255;;;;6497;;;;;15;;60
 2	30;20;178;;;12696;16305;6383;;-2;2,16305,1;331;;;16305

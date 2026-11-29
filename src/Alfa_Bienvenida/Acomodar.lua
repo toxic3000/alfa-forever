@@ -17,6 +17,12 @@
 -- cambia el tamaño de lo que lo permite. «Volver todo a su lugar», «Listo»,
 -- Esc o entrar en combate lo terminan. Sin el modo, nada atrapa clics:
 -- Mayús+arrastre mueve directo lo que está a la vista (acomodar.conMayus).
+-- 1.4.9 (U15): Ctrl+Z deshace lo último que moviste (un arrastre, un «Volver
+-- a su lugar», un cambio de tamaño o «Volver todo») y «Cancelar» deja todo
+-- como estaba al entrar y sale. Lo de antes de cada cambio se anota en
+-- `historia` (su lugar en pantalla, su tamaño y si estaba en su lugar de
+-- fábrica); deshacer lo pone tal cual, sin imán.
+--   Ac.Deshacer() -> bool   Ac.Cancelar()   Ac.Historia() -> n
 --
 --   /alfa acomodar   ·   menú de Alfa   ·   Ajustes > Estilo y sonido
 --   M.Acomodar.Abrir() / .Cerrar() / .Activo() / .Marcas() / .Soltar(clave, x, y)
@@ -237,6 +243,8 @@ local marcas = {}      -- clave -> el recuadro de cada cosa
 local encendidos = {}  -- id de PROPIOS que encendimos nosotros
 local bloqueoAntes     -- N.ArrastreBloqueado de antes (mientras acomodas, nada está bloqueado)
 local arrastrado       -- el elemento que se arrastra
+local historia = {}    -- 1.4.9 (U15): { { foto, foto... }, ... } lo de antes de cada cambio
+local ruedaEn = {}     -- clave -> cuándo se anotó su último cambio de tamaño (la rueda junta los suyos)
 
 K.AcomodarActivo = function() return activo end
 
@@ -377,8 +385,77 @@ local function guias(gx, gy)
 	end
 end
 
+---------------------------------------------------------------------------
+-- 1.4.9 (U15): deshacer
+---------------------------------------------------------------------------
+local function escalaDe(e)
+	local es = e.op and e.op.escala
+	if type(es) == "table" then
+		local ok, v = pcall(es.get)
+		return ok and tonumber(v) or nil
+	end
+	if es == true and e.marco and e.marco.GetScale then return tonumber(e.marco:GetScale()) end
+	return nil
+end
+
+local function foto(e)
+	local l, b, w, h = K.MovibleRect(e)
+	local deFabrica = e.op and e.op.guardar == nil and K.MovibleGuardado(e.clave) == nil
+	return { e = e, rect = l and { l, b, w, h } or nil, fabrica = deFabrica, escala = escalaDe(e) }
+end
+
+local function anotar(lista)
+	if #lista == 0 then return end
+	historia[#historia + 1] = lista
+	if #historia > 50 then table.remove(historia, 1) end
+end
+
+local function devolver(f)
+	local e = f.e
+	if not (e and e.marco) then return end
+	if f.escala then
+		local es = e.op.escala
+		if type(es) == "table" then pcall(es.set, f.escala)
+		elseif es == true then K.MovibleEscala(e, f.escala - (escalaDe(e) or f.escala)) end
+	end
+	if f.fabrica then
+		K.MovibleVolver(e)
+	elseif f.rect then
+		-- Sin imán: vuelve justo a donde estaba.
+		local iman = K.MovibleIman
+		K.MovibleIman = function(l, b) return l, b end
+		local ok, err = pcall(K.MovibleSoltar, e, f.rect[1], f.rect[2], f.rect[3], f.rect[4])
+		K.MovibleIman = iman
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	end
+	local m = marcas[e.clave]
+	if m and m:IsShown() then colocarMarca(e, m) end
+end
+
+function Ac.Deshacer()
+	if not activo or enCombate() or arrastrado then return false end
+	local lista = table.remove(historia)
+	if not lista then return false end
+	for i = #lista, 1, -1 do devolver(lista[i]) end
+	wipe(ruedaEn)
+	refrescarMarcas()
+	return true
+end
+function Ac.Historia() return #historia end
+
+function Ac.Cancelar()
+	if not activo then return end
+	if not enCombate() then
+		while #historia > 0 do
+			if not Ac.Deshacer() then break end
+		end
+	end
+	Ac.Cerrar()
+end
+
 local function empezar(e, m)
 	if enCombate() or arrastrado then return end
+	e.alfaAntes = foto(e)
 	arrastrado = e
 	e.arrastrando = true
 	if e.op.alEmpezar then pcall(e.op.alEmpezar) end
@@ -410,6 +487,13 @@ local function soltar(e, m)
 	local l, b, w, h = K.MovibleRect(e)
 	if not l then l, b, w, h = rectDeMarca(m) end
 	if l then K.MovibleSoltar(e, l, b, w, h) end
+	-- 1.4.9 (U15): si de verdad se movió, se puede deshacer.
+	local antes = e.alfaAntes
+	e.alfaAntes = nil
+	if antes and antes.rect then
+		local l2, b2 = K.MovibleRect(e)
+		if l2 and (math.abs(l2 - antes.rect[1]) >= 1 or math.abs(b2 - antes.rect[2]) >= 1) then anotar({ antes }) end
+	end
 	colocarMarca(e, m)
 	refrescarMarcas()
 end
@@ -452,12 +536,17 @@ local function crearMarca(e)
 	m:SetScript("OnHide", function(self) soltar(e, self) end)
 	m:SetScript("OnClick", function(self, boton)
 		if boton ~= "RightButton" or enCombate() then return end
+		anotar({ foto(e) }) -- 1.4.9 (U15)
 		K.MovibleVolver(e)
 		colocarMarca(e, self)
 		refrescarMarcas()
 	end)
 	m:SetScript("OnMouseWheel", function(self, delta)
 		if not e.op.escala or enCombate() then return end
+		-- 1.4.9 (U15): una vuelta seguida de la rueda se deshace de una vez.
+		local t = GetTime and GetTime() or 0
+		if not (ruedaEn[e.clave] and t - ruedaEn[e.clave] < 1.5) then anotar({ foto(e) }) end
+		ruedaEn[e.clave] = t
 		K.MovibleEscala(e, (tonumber(delta) or 0) * 0.05)
 		colocarMarca(e, self)
 		refrescarMarcas()
@@ -555,9 +644,11 @@ local function acomodarPanel()
 	panel.Listo:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -pad, -y)
 	panel.Todo:ClearAllPoints()
 	panel.Todo:SetPoint("RIGHT", panel.Listo, "LEFT", -K.ESP.s, 0)
+	panel.Cancelar:ClearAllPoints()
+	panel.Cancelar:SetPoint("RIGHT", panel.Todo, "LEFT", -K.ESP.s, 0)
 	-- Si no cabe todo en una fila, los botones van abajo.
 	local izq = 36 + K.ESP.s + K.AnchoTexto(panel.ImanTexto) + K.ESP.m
-	local der = panel.Listo:GetWidth() + K.ESP.s + panel.Todo:GetWidth()
+	local der = panel.Listo:GetWidth() + K.ESP.s + panel.Todo:GetWidth() + K.ESP.s + panel.Cancelar:GetWidth()
 	if izq + der > col then
 		y = y + K.ALTO.botonChico + K.ESP.s
 		panel.Listo:ClearAllPoints()
@@ -582,6 +673,9 @@ local function volverTodo()
 	end
 	confirmarTodo = false
 	N.Quitar("acomodar.todo")
+	local fotos = {}
+	for _, e in ipairs(K.MovibleLista()) do if e.marco then fotos[#fotos + 1] = foto(e) end end
+	anotar(fotos) -- 1.4.9 (U15)
 	K.MovibleVolverTodo()
 	panel.Todo:SetTexto(L["Volver todo a su lugar"])
 	refrescarMarcas()
@@ -617,12 +711,17 @@ local function crearPanel()
 	K.Escribir(panel.ImanTexto, L["Imán a la rejilla y al centro"])
 	panel.Listo = K.Boton(panel, L["Listo"], function() Ac.Cerrar() end, { tipo = "primario", tam = "chico" })
 	panel.Todo = K.Boton(panel, L["Volver todo a su lugar"], volverTodo, { tipo = "secundario", tam = "chico" })
+	-- 1.4.9 (U15)
+	panel.Cancelar = K.Boton(panel, L["Cancelar"], function() Ac.Cancelar() end, { tipo = "fantasma", tam = "chico",
+		ayuda = L["Deja todo como estaba al entrar y sale."] })
 	-- Esc lo termina; las demás teclas siguen siendo del juego.
 	panel:EnableKeyboard(true)
 	panel:SetScript("OnKeyDown", function(self, tecla)
 		local esc = tecla == "ESCAPE"
-		if self.SetPropagateKeyboardInput and not enCombate() then self:SetPropagateKeyboardInput(not esc) end
-		if esc then Ac.Cerrar() end
+		-- 1.4.9 (U15): Ctrl+Z deshace lo último (y no le llega al juego).
+		local deshacer = tecla == "Z" and IsControlKeyDown and IsControlKeyDown() and true or false
+		if self.SetPropagateKeyboardInput and not enCombate() then self:SetPropagateKeyboardInput(not (esc or deshacer)) end
+		if esc then Ac.Cerrar() elseif deshacer then Ac.Deshacer() end
 	end)
 	-- Si algo esconde el panel (la interfaz entera, otra ventana), el modo termina:
 	-- ni el velo, ni la rejilla, ni las guías se quedan encima de todo.
@@ -690,10 +789,13 @@ function Ac.Abrir()
 		end
 	end
 	local texto = L["Arrastra lo que quieras: se pega a la rejilla, a los bordes y al centro. Clic derecho en uno: vuelve a su lugar."]
+		.. " " .. L["Ctrl+Z deshace lo último."]
 	if muestras > 0 then texto = texto .. " " .. L["Los recuadros punteados son lo que ahora no está a la vista, con una muestra."] end
 	K.Escribir(panel.Texto, texto)
 	if panel.Iman.Leer then panel.Iman:Leer() end
 	confirmarTodo = false
+	wipe(historia) -- 1.4.9 (U15): «Cancelar» vuelve a como estaba al entrar
+	wipe(ruedaEn)
 	panel.Todo:SetTexto(L["Volver todo a su lugar"])
 	rejilla()
 	pintarVelo(velo)

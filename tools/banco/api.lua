@@ -513,6 +513,40 @@ function BANCO_CARGAR(n)
   return true
 end
 
+-- 1.4.9 (pendiente de la 1.4.8): los oyentes de N.Evento (AlfaBase.Evento,
+-- motor/Alfa/Base/Eventos.lua) pasan todos por un solo marco y el perfil no
+-- veía de quién era el tiempo. Con PERFIL_ON, en cuanto carga Eventos.lua (antes
+-- de que el Núcleo copie N.Evento = B.Evento) cada oyente se envuelve con su
+-- archivo y línea: «oyente EVENTO Alfa_Modulo\Archivo.lua:linea».
+PERFIL_ENVUELTAS = setmetatable({}, { __mode = "k" })
+local function envolverBaseEventos()
+  local B = rawget(_G, "AlfaBase")
+  if type(B) ~= "table" or type(B.Evento) ~= "function" or B._perfilEventos then return end
+  B._perfilEventos = true
+  local ev0, quitar0 = B.Evento, B.QuitarEvento
+  local mapa = setmetatable({}, { __mode = "k" })
+  local function envuelta(ev, fn)
+    if type(fn) ~= "function" or PERFIL_ENVUELTAS[fn] then return fn end
+    mapa[fn] = mapa[fn] or {}
+    local w = mapa[fn][ev]
+    if not w then
+      local clave = "oyente " .. tostring(ev) .. " " .. PERFIL_CLAVE(fn)
+      w = function(...)
+        local m0, t = PERFIL_MARCA(), PERFIL_RELOJ()
+        local r = { fn(...) }
+        PERFIL_SUMAR(clave, PERFIL_RELOJ() - t, m0)
+        return unpack(r)
+      end
+      PERFIL_ENVUELTAS[w] = true
+      mapa[fn][ev] = w
+    end
+    return w
+  end
+  B.Evento = function(ev, fn) return ev0(ev, envuelta(ev, fn)) end
+  if type(quitar0) == "function" then B.QuitarEvento = function(ev, fn) return quitar0(ev, envuelta(ev, fn)) end end
+end
+PERFIL_OYENTES_BASE = envolverBaseEventos
+
 function LOAD_FILE(name, src, addon, ns)
   local fn, err = loadstring(src, "@" .. name)
   ARCHIVOS_CARGADOS = ARCHIVOS_CARGADOS or {}
@@ -524,6 +558,7 @@ function LOAD_FILE(name, src, addon, ns)
   if PERFIL_ON then
     PERFIL_CARGA = PERFIL_CARGA or {}
     PERFIL_CARGA[#PERFIL_CARGA + 1] = { name, PERFIL_RELOJ() - t0, addon }
+    if name:find("Base[/\\]Eventos%.lua$") then envolverBaseEventos() end
     -- Los eventos del motor pasan por un solo marco: se envuelve cada
     -- manejador para saber de quién es el tiempo.
     -- (1.4.7: otra vez si alguien cambió ns.RegisterEvent después, como el
@@ -541,6 +576,7 @@ function LOAD_FILE(name, src, addon, ns)
             PERFIL_SUMAR(clave, PERFIL_RELOJ() - t, m0)
             return unpack(r)
           end
+          PERFIL_ENVUELTAS[mapa[fn][ev]] = true -- (1.4.9: el envoltorio de N.Evento no la cuenta dos veces)
         end
         return mapa[fn][ev]
       end

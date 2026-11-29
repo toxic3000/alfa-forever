@@ -36,10 +36,11 @@ local function sumar(res, porId, p, rec, campo)
 	local id = tonumber(rec.i)
 	if not id then return end
 	-- Por objeto y nombre: «Espada del oso» y «Espada del mono» van aparte.
-	local clave = id .. ":" .. (O.NombreEnlace(rec.l) or "")
+	-- (1.4.9, O43: un enlace común puede no estar guardado; solo el que dice algo más separa)
+	local clave = id .. ":" .. (O.NombreEnlace(D.EnlaceUtil(rec.l)) or "")
 	local x = porId[clave]
 	if not x then
-		x = { id = id, link = rec.l, q = rec.q, total = 0, partes = {}, porClave = {} }
+		x = { id = id, link = rec.l or M.EnlaceDe(rec), q = rec.q, total = 0, partes = {}, porClave = {} }
 		porId[clave] = x
 		res[#res + 1] = x
 	end
@@ -58,7 +59,7 @@ end
 -- ¿Pasa los filtros? (cada objeto se mira una vez por id)
 local function pasa(rec, filtro, opts, cache)
 	local id = rec.i
-	local k = id .. ":" .. (O.NombreEnlace(rec.l) or "") .. ":" .. tostring(rec.q)
+	local k = id .. ":" .. (O.NombreEnlace(D.EnlaceUtil(rec.l)) or "") .. ":" .. tostring(rec.q)
 	local hit = cache[k]
 	if hit ~= nil then return hit end
 	local e = O.Info(id, rec.l)
@@ -69,7 +70,7 @@ local function pasa(rec, filtro, opts, cache)
 	end
 	if ok and filtro then
 		local ent = { rec = { i = id, q = rec.q, l = rec.l }, e = e, cat = O.CategoriaFija({ i = id, q = rec.q, l = rec.l }, e, nil) }
-		if O.EsEquipo(e) then ent.nivel = O.Nivel(rec.l) or e.nivelBase end
+		if O.EsEquipo(e) then ent.nivel = O.Nivel(M.EnlaceDe(rec)) or e.nivelBase end
 		ok = O.Coincide(filtro, ent)
 	end
 	cache[k] = ok

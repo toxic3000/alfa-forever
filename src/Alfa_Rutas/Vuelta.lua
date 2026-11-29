@@ -62,7 +62,7 @@ function Vt.Listas(sinCargar)
 		if not (C.IsLoaded and C.IsLoaded()) then
 			local Lg = M.Ligero
 			if not (Lg and Lg.Listo()) then return nil, "missing" end
-			local desde = A.PlayerPoint and A.PlayerPoint() or nil
+			local desde = M.Aqui()
 			local out = {}
 			for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 				if Cp.ListaParaEntregar(qid) then
@@ -75,7 +75,7 @@ function Vt.Listas(sinCargar)
 		local ok, motivo = I.CodexListo()
 		if not ok then return nil, motivo end
 	end
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	local p = I.Jugador()
 	local out = {}
 	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
@@ -173,25 +173,25 @@ end
 
 local function apuntar()
 	local pa = est and est.paradas[est.i]
-	local Nav = A.Nav
-	if not (pa and Nav and type(Nav.SetTarget) == "function") then return false end
+	local Nav = N.Viaje
+	if not (pa and Nav and type(Nav.Destino) == "function") then return false end
 	local p = pa.p
-	local ok, t = pcall(Nav.SetTarget, p.map, p.x, p.y, nombreDe(pa), p.f, nil, p.z)
+	local ok, t = pcall(Nav.Destino, p.map, p.x, p.y, nombreDe(pa), p.f, nil, p.z)
 	if not (ok and t) then return false end
 	est.objetivo = t
-	if type(Nav.StartTrip) == "function" then pcall(Nav.StartTrip, t, nombreDe(pa), L["Vuelta a entregar"]) end
+	if type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, nombreDe(pa), L["Vuelta a entregar"]) end
 	return true
 end
 Vt.Apuntar = apuntar
 
 local function soltarFlecha()
-	local Nav = A.Nav
+	local Nav = N.Viaje
 	local t = est and est.objetivo
-	if not (t and Nav and Nav.GetTarget) then return end
-	local ok, actual = pcall(Nav.GetTarget)
+	if not (t and Nav and Nav.DestinoActual) then return end
+	local ok, actual = pcall(Nav.DestinoActual)
 	if ok and actual == t then
-		if Nav.Trip and Nav.Trip() and Nav.EndTrip then pcall(Nav.EndTrip)
-		elseif Nav.ReleaseTarget then pcall(Nav.ReleaseTarget) end
+		if Nav.ViajeActual and Nav.ViajeActual() and Nav.Terminar then pcall(Nav.Terminar)
+		elseif Nav.Soltar then pcall(Nav.Soltar) end
 	end
 end
 
@@ -274,7 +274,7 @@ function Vt.Empezar()
 		return false, "pocas"
 	end
 	if est then soltarFlecha() end
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	est = { paradas = Vt.Ordenar(desde, paradas), i = 1, fuera = fueraQ }
 	est.total = #est.paradas
 	apuntar()

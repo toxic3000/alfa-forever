@@ -139,8 +139,8 @@ local function llevar(e)
 	local nombre = e.nombre
 	if e.tipo == "pnj" and e.sub then nombre = format("%s (%s)", e.nombre, e.sub) end
 	if Mk and Mk.SeguirPunto then return Mk.SeguirPunto(e.mapa, e.x, e.y, nombre, e.f) end
-	local Nav = A.Nav
-	return Nav and Nav.SetTarget and Nav.SetTarget(e.mapa, e.x, e.y, nombre, e.f) and true or false
+	local Nav = N.Viaje
+	return Nav and Nav.Destino and Nav.Destino(e.mapa, e.x, e.y, nombre, e.f) and true or false
 end
 
 local function abrirLlevame()

@@ -713,4 +713,16 @@ M.EN["%s te dijo qué lleva: tu plan ya lo desarma."] = "%s told you what it tak
 M.EN["Los materiales de una receta que no has abierto"] = "The materials of a recipe you haven't opened"
 M.EN["1. Con alguien de tu hermandad con Alfa que sepa la receta, escribe /alfa conseguir y algo que tú no fabricas.\n2. Toca «Preguntar a mi manada».\nFunciona si: en unos segundos llega «… te dijo qué lleva» y el plan se rehace con sus materiales; si nadie la sabe, Alfa te lo dice."] = "1. With someone in your guild with Alfa who knows the recipe, type /alfa conseguir and something you don't craft.\n2. Tap \"Ask my pack\".\nIt works if: within seconds \"… told you what it takes\" arrives and the plan rebuilds with its materials; if nobody knows it, Alfa tells you."
 
+
+-- 1.4.9 (paquete C)
+M.EN["%s: lo vende %s, a %s de ti."] = "%s: %s sells it, %s from you."
+M.EN["%s: lo vende %s."] = "%s: %s sells it."
+M.EN["Llévame"] = "Take me there"
+M.EN["Ver lo que vendí"] = "See what I sold"
+M.EN["Lo que vendí"] = "What I sold"
+M.EN["El comerciante solo lo guarda mientras sigues con él."] = "The vendor only keeps it while you're still with them."
+M.EN["Recompré %s por %s."] = "I bought back %s for %s."
+M.EN["Ya no está en «Recompra»: el comerciante solo lo guarda mientras sigues con él."] = "It's no longer in «Buyback»: the vendor only keeps it while you're still with them."
+M.EN["Cerrar"] = "Close"
+
 M.L = AlfaNucleo.Textos(M.EN)

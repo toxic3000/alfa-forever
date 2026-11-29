@@ -288,6 +288,73 @@ local function analizar(rec, tope)
 end
 O.Analizar = analizar
 
+---------------------------------------------------------------------------
+-- 1.4.9 (R59): sin el Codex, de los datos propios de Alfa (AlfaDatos.Fuentes:
+-- quién lo suelta y con qué %, de qué objetos del mundo sale, quién lo vende;
+-- AlfaDatos.Info: si quien lo suelta es jefe o raro; sus lugares, la facción
+-- de su zona). Solo números de VMaNGOS y CMaNGOS: los nombres los da el juego.
+-- Nunca en combate (los datos no se cargan en una pelea).
+---------------------------------------------------------------------------
+local RANGO_JEFE, RANGO_RARO, RANGO_RARO_ELITE = 3, 4, 2
+
+local function datos()
+	if InCombatLockdown and InCombatLockdown() then return nil end
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or type(AD.Cargar) ~= "function" or type(AD.Fuentes) ~= "function" then return nil end
+	local ok, si = pcall(AD.Cargar)
+	return ok and si and AD or nil
+end
+O.Datos = datos
+
+-- El lado de la zona del primer lugar de un PNJ (u objeto del mundo: ref < 0).
+local function ladoDeDatos(AD, ref)
+	local ok, l = pcall(AD.Lugares, ref)
+	local p = ok and type(l) == "table" and l[1]
+	return p and BANDO[O.LadoZona(p.map)] or 0
+end
+
+-- -> m, b, prob | nil (los datos no lo conocen)
+function O.DeDatos(id, tope)
+	local AD = datos()
+	if not AD then return nil end
+	local ok, f = pcall(AD.Fuentes, id)
+	if not (ok and type(f) == "table") then return nil end
+	local m, b, prob = 0, 0, nil
+	local pnj = {}
+	for _, x in ipairs(f.pnj or {}) do pnj[#pnj + 1] = x end
+	if #pnj > 1 then sort(pnj, function(x, y) return (x.pct or 0) > (y.pct or 0) end) end
+	local mirados, jefes, raros = 0, 0, 0
+	for k, x in ipairs(pnj) do
+		m = ponerBit(m, BIT.suelta)
+		local ch = x.pct and min(100, x.pct)
+		if ch and (not prob or ch > prob) then prob = ch end
+		if not tope or k <= tope then
+			mirados = mirados + 1
+			local bien, info = pcall(AD.Info or function() return nil end, x.id)
+			local r = bien and type(info) == "table" and tonumber(info.rango) or nil
+			-- (jefe: el rango de jefe, o uno con botín de jefe en los datos: los que cierran un encuentro)
+			local conBotin = AD.Botin and select(2, pcall(AD.Botin, x.id))
+			if r == RANGO_JEFE or type(conBotin) == "table" then jefes = jefes + 1 end
+			if r == RANGO_RARO or r == RANGO_RARO_ELITE then raros = raros + 1 end
+			b = lados(b, ladoDeDatos(AD, x.id))
+		end
+	end
+	if mirados > 0 and jefes == mirados then m = ponerBit(m, BIT.jefe) end
+	if mirados > 0 and raros == mirados then m = ponerBit(m, BIT.raro) end
+	for k, x in ipairs(f.obj or {}) do
+		m = ponerBit(m, BIT.mundo)
+		local ch = x.pct and min(100, x.pct)
+		if ch and (not prob or ch > prob) then prob = ch end
+		if not tope or k <= tope then b = lados(b, ladoDeDatos(AD, -x.id)) end
+	end
+	for k, v in ipairs(f.vende or {}) do
+		m = ponerBit(m, BIT.vendedor)
+		if not tope or k <= tope then b = lados(b, ladoDeDatos(AD, v)) end
+	end
+	if m == 0 then return nil end
+	return m, b, prob
+end
+
 function O.Resumen(id)
 	if id == nil then return 0, 0, nil end
 	local v = resumen[id]
@@ -296,10 +363,17 @@ function O.Resumen(id)
 		return v % 65536, floor(v / 65536), p or nil
 	end
 	local C = Codex()
-	if not C then return 0, 0, nil end
-	local ok, rec = pcall(C.Item, id)
 	local m, b, p = 0, 0, nil
-	if ok and type(rec) == "table" then m, b, p = analizar(rec, TOPE_FILA) end
+	if C then
+		local ok, rec = pcall(C.Item, id)
+		if ok and type(rec) == "table" then m, b, p = analizar(rec, TOPE_FILA) end
+	end
+	-- 1.4.9 (R59): sin el Codex (o si no lo conoce), los datos propios.
+	if m == 0 then
+		local dm, db, dp = O.DeDatos(id, TOPE_FILA)
+		if dm then m, b, p = dm, db, dp
+		elseif not C then return 0, 0, nil end -- (no se guarda: puede llegar después)
+	end
 	resumen[id] = m + b * 65536
 	probDe[id] = p or false
 	return m, b, p

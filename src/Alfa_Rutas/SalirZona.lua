@@ -21,7 +21,7 @@
 --   Sz.SaleDeLaZona(legs, ci) -> bool        Sz.Olvidar()   (banco)
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Sz = {}
 M.SalirZona = Sz
 
@@ -146,11 +146,11 @@ end
 -- La flecha armó un camino que sale de la zona.
 local ultimo
 N.Escuchar("ROUTE_CHANGED", function()
-	local Nav = A.Nav
-	if not (Nav and type(Nav.GetRoute) == "function") then return end
-	local ok, legs, ci = pcall(Nav.GetRoute)
+	local Nav = N.Viaje
+	if not (Nav and type(Nav.Tramos) == "function") then return end
+	local ok, legs, ci = pcall(Nav.Tramos)
 	if not (ok and Sz.SaleDeLaZona(legs, ci)) then ultimo = nil return end
-	local t = Nav.GetTarget and Nav.GetTarget()
+	local t = Nav.DestinoActual and Nav.DestinoActual()
 	if t == ultimo then return end -- el mismo destino: ya se miró
 	ultimo = t
 	if N.Una then N.Una("rutas.salirZona", 1, function() Sz.Revisar("camino") end) else Sz.Revisar("camino") end

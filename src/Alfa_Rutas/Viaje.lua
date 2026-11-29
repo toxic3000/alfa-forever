@@ -98,18 +98,14 @@ function Vj.Destinos()
 end
 
 -- 1.3.3: lo más cerca primero. La distancia es en línea recta
--- (A.DirectTravelCost, barata: nunca el planificador), con «≈ 4 min» o
+-- (M.LineaRecta, barata: nunca el buscador de rutas), con «≈ 4 min» o
 -- «otro continente» en la fila; lo de otro continente va al final.
 local function medir(lista)
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
-	local f = A.DirectTravelCost
-	local lejos = A.TRAVEL_CROSS_CONTINENT or 3600
+	local desde = M.Aqui()
+	local lejos = M.LEJOS
 	for _, d in ipairs(lista) do
-		local s = nil
-		if desde and type(f) == "function" then
-			local ok, v = pcall(f, desde, d)
-			s = ok and tonumber(v) or nil
-		end
+		local s = desde and M.LineaRecta(desde, d) or nil
+
 		d.segundos = s and s < lejos and s or nil
 		d.otroContinente = s ~= nil and s >= lejos or nil
 	end
@@ -178,12 +174,12 @@ local viaje -- { destino, objetivo }
 
 function Vj.Ir(d)
 	if not encendido() then return false, "apagado" end
-	local Nav = A.Nav
-	if not (type(d) == "table" and d.map and d.x and d.y and Nav and type(Nav.SetTarget) == "function") then return false, "dato" end
+	local Nav = N.Viaje
+	if not (type(d) == "table" and d.map and d.x and d.y and Nav and type(Nav.Destino) == "function") then return false, "dato" end
 	local nombre = d.nombre or L["Tu destino"]
-	local ok, t = pcall(Nav.SetTarget, d.map, d.x, d.y, nombre, d.f)
+	local ok, t = pcall(Nav.Destino, d.map, d.x, d.y, nombre, d.f)
 	if not (ok and t) then return false, "flecha" end
-	if type(Nav.StartTrip) == "function" then pcall(Nav.StartTrip, t, nombre, L["Llévame a…"]) end
+	if type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, nombre, L["Llévame a…"]) end
 	viaje = { destino = d, objetivo = t }
 	anotarReciente(d)
 	-- 1.4.2: el viaje sigue después de /reload (IrMision.lua).
@@ -196,8 +192,8 @@ end
 -- El viaje sigue mientras la flecha apunte a su destino.
 local function vivo()
 	if not viaje then return false end
-	local Nav = A.Nav
-	local ok, t = pcall(function() return Nav and Nav.GetTarget and Nav.GetTarget() end)
+	local Nav = N.Viaje
+	local ok, t = pcall(function() return Nav and Nav.DestinoActual and Nav.DestinoActual() end)
 	if ok and t == viaje.objetivo then return true end
 	viaje = nil
 	return false
@@ -206,16 +202,38 @@ end
 local TIPO = { walk = "pie", fly = "vuelo", taxi = "vuelo", boat = "barco", zeppelin = "zepelin", tram = "tranvia",
 	portal = "portal", hearth = "hogar", teleport = "hechizo", lift = "elevador" }
 
+-- 1.4.9: el texto de un tramo: el que trae (los del motor) o uno propio (los
+-- de N.Viaje.Ruta no traen texto: «Vuela a Ventormenta», «Toma el barco»...).
+local TEXTO_TIPO = { boat = "Toma el barco", zeppelin = "Toma el zepelín", tram = "Toma el tranvía",
+	portal = "Cruza el portal", hearth = "Usa tu piedra de hogar", teleport = "Usa tu hechizo de viaje" }
+function Vj.TextoTramo(leg)
+	if type(leg) ~= "table" then return L["Camina"] end
+	local texto = leg.label
+	if type(texto) == "string" and texto ~= "" and not (issecretvalue and issecretvalue(texto)) then return texto end
+	if leg.kind == "fly" or leg.kind == "taxi" then
+		local V, nodos = N.Viaje, leg.nodos
+		local ultimo = type(nodos) == "table" and nodos[#nodos]
+		local n = type(ultimo) == "number" and V and V.Nodo and V.Nodo(ultimo) or nil
+		local nombre = type(n) == "table" and (n.nombre or n.name) or nil
+		if type(nombre) == "string" and nombre ~= "" and not (issecretvalue and issecretvalue(nombre)) then
+			return format(L["Vuela a %s"], nombre:match("^([^,]+),") or nombre)
+		end
+		return L["Vuela"]
+	end
+	local clave = TEXTO_TIPO[leg.kind]
+	return clave and L[clave] or L["Camina"]
+end
+
 function Vj.Pasos()
 	if not vivo() then return nil end
-	local Nav = A.Nav
-	local ok, legs, ci = pcall(function() return Nav.GetRoute() end)
+	local Nav = N.Viaje
+	local ok, legs, ci = pcall(function() return Nav.Tramos() end)
 	if not ok or type(legs) ~= "table" then return {} end
 	local out = {}
 	for i = ci or 1, #legs do
 		local leg = legs[i]
-		local texto = type(leg.label) == "string" and leg.label ~= "" and leg.label or L["Camina"]
-		if issecretvalue and issecretvalue(texto) then texto = L["Camina"] end
+		local texto = Vj.TextoTramo(leg)
+
 		out[#out + 1] = { texto = texto, segundos = M.num(leg.seconds, 0), tipo = TIPO[leg.kind] or "pie", actual = i == ci }
 	end
 	return out

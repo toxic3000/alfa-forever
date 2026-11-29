@@ -106,8 +106,8 @@ local function replan()
 		return
 	end
 	local T = A.Nav and A.Nav.travel
-	local Nav = A.Nav
-	if T and type(T.Replan) == "function" and Nav and Nav.GetTarget and Nav.GetTarget() then pcall(T.Replan) end
+	local Nav = N.Viaje
+	if T and type(T.Replan) == "function" and Nav and Nav.DestinoActual and Nav.DestinoActual() then pcall(T.Replan) end
 end
 Mt.Replan = replan
 

@@ -288,6 +288,8 @@ step("Respaldos: hacer, los últimos 3 y lo que llevan", function()
       ["recoleccion.minimapa"] = false, ["inicio.verDiario"] = false }) do A.Set(k, v) end
   M.Perfiles.Guardar("Mi perfil de prueba")
   for i = 1, 4 do
+    -- 1.4.9 (O18): sin cambios no hay respaldo nuevo: cada vuelta cambia algo.
+    if i < 4 then A.Set("ui.textSize", 1.2 + i / 100) else A.Set("ui.textSize", 1.2) end
     local ok = N.Respaldar(i == 4 and "manual" or "semanal")
     check(ok, "no se pudo respaldar")
   end
@@ -300,7 +302,8 @@ step("Respaldos: hacer, los últimos 3 y lo que llevan", function()
   -- Es una copia: cambiar los ajustes no cambia el respaldo.
   A.Set("bolsas.agrupar", true)
   check(r.ajustes.bolsas.agrupar == false, "el respaldo no es una copia")
-  check(type(AlfaNucleoDB.respaldos) == "table" and AlfaNucleoDB.respaldos.lista == l, "los respaldos no viven en AlfaNucleoDB")
+  -- 1.4.9 (R8): en su archivo propio (AlfaRespaldosDB), ya no en AlfaNucleoDB.
+  check(type(AlfaRespaldosDB) == "table" and AlfaRespaldosDB.lista == l, "los respaldos no viven en AlfaRespaldosDB")
   check(M.Respaldos.Texto(r):find(tostring(N.version), 1, true), "el texto del respaldo no dice la versión")
 end)
 
@@ -326,14 +329,16 @@ step("Respaldos: restaurar pregunta y guarda «Antes de restaurar»", function()
 end)
 
 step("Respaldos: cada semana y antes de una migración", function()
-  local x = AlfaNucleoDB.respaldos
+  local x = N.ArchivoRespaldos()
   x.ultimo = os.time() - 3600
   local n = #N.Respaldos()
   check(not N.RespaldoSemanal(), "se respaldó otra vez en la misma semana")
   x.ultimo = os.time() - 8 * 24 * 3600
+  A.Set("ui.textSize", 1.25) -- (1.4.9, O18: con algo distinto del último)
   check(N.RespaldoSemanal(), "pasada una semana no se respaldó")
   check(N.Respaldos()[#N.Respaldos()].motivo == "semanal", "el semanal no dice que es semanal")
   local visto
+  A.Set("ui.textSize", 1.2)
   N.Migracion(950, function(db) visto = N.Respaldos()[#N.Respaldos()].motivo end)
   local corridas = N.CorrerMigraciones()
   check(corridas == 1, "la migración de prueba no corrió")
@@ -346,7 +351,7 @@ step("Respaldos: ajustes que llegan vacíos ofrecen restaurar", function()
   local db = A.DB()
   local guardado = db.settings
   db.settings = {}
-  AlfaNucleoDB.respaldos.ofrecido = nil
+  N.ArchivoRespaldos().ofrecido = nil
   local r = N.RevisarAjustes()
   check(r ~= nil and N.AjustesDanados() == r, "unos ajustes vacíos no se vieron como dañados")
   check(not N.RespaldoSemanal() and not N.AntesDeMigrar(), "con los ajustes vacíos se respaldó encima")

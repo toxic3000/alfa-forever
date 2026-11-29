@@ -23,6 +23,9 @@
 --     arma fuera de combate. Al apagarlo vuelve todo como estaba.
 -- Ajustes: comodidades.recargas (de fábrica, apagado), recargasColor y
 -- recargasDestello (encendidos).
+-- 1.4.9 (O38): los tres ajustes se leen una vez al cambiar (en locales), no
+-- en cada recarga; con el ajuste apagado nunca se engancha un botón, y los
+-- ganchos de un botón ya enganchado (no se pueden quitar) salen enseguida.
 
 local ADDON, M = ...
 local N, A, L = M.N, M.A, M.L
@@ -41,7 +44,14 @@ local CADA = 0.2
 local registros = {} -- cooldown -> r
 local activos = {}   -- cooldown -> r (con su fin legible)
 
-local function on(k) return M.On("recargas", k) end
+-- Los ajustes, leídos al cambiar (Rc.Aplicar).
+local prendido, conColor, conDestello = false, false, false
+local function leerAjustes()
+	prendido = M.Get("recargas") and true or false
+	conColor = prendido and M.On("recargas", "recargasColor") and true or false
+	conDestello = prendido and M.On("recargas", "recargasDestello") and true or false
+end
+function Rc.Prendido() return prendido end
 local function ahora() return GetTime and GetTime() or 0 end
 local function legible(v) v = M.Legible(v) return type(v) == "number" and v or nil end
 
@@ -116,7 +126,7 @@ local function pintar(r, falta)
 	local fs = textoDe(r)
 	if not fs then return end
 	if r.fs then K.Escribir(r.fs, Rc.Formato(falta)) end
-	if on("recargasColor") then
+	if conColor then
 		local tono = Rc.Tono(falta)
 		if tono ~= r.tono then
 			r.tono = tono
@@ -136,7 +146,7 @@ end
 -- El destello al quedar lista: la capa sube y se desvanece (una animación del
 -- juego; sin animaciones, un solo paso del reloj la apaga).
 function Rc.Destello(r)
-	if not (r.brillo and on("recargasDestello")) then return false end
+	if not (r.brillo and conDestello) then return false end
 	r.destellos = (r.destellos or 0) + 1
 	r.brillo:SetAlpha(0.75)
 	r.brillo:Show()
@@ -177,7 +187,7 @@ end
 -- Lo que cuenta el juego
 ---------------------------------------------------------------------------
 local function alPoner(r, inicio, dur)
-	if not M.Get("recargas") then return end
+	if not prendido then return end
 	local t = ahora()
 	if not r.corriendo then r.corriendo, r.desde = true, t end
 	local i, d = legible(inicio), legible(dur)
@@ -209,7 +219,7 @@ local function alQuitar(r, terminada)
 	-- El juego puede limpiarla (Clear) justo al terminar, antes de OnCooldownDone:
 	-- si su fin legible es ahora, también cuenta como lista.
 	if not terminada and r.fin and r.dur and r.dur > GCD and math.abs(r.fin - t) < 0.5 then terminada = true end
-	if terminada and r.corriendo and r.desde and (t - r.desde) >= MIN_DESTELLO and M.Get("recargas") then
+	if terminada and r.corriendo and r.desde and (t - r.desde) >= MIN_DESTELLO and prendido then
 		Rc.Destello(r)
 	end
 	r.corriendo, r.desde, r.fin = false, nil, nil
@@ -228,12 +238,13 @@ local function preparar(b)
 	if r then return r end
 	r = { cd = cd, b = b }
 	registros[cd] = r
-	hooksecurefunc(cd, "SetCooldown", function(_, inicio, dur) M.Seguro(alPoner, r, inicio, dur) end)
+	-- Apagado, cada gancho sale sin hacer nada (ni un pcall).
+	hooksecurefunc(cd, "SetCooldown", function(_, inicio, dur) if prendido then M.Seguro(alPoner, r, inicio, dur) end end)
 	if type(cd.Clear) == "function" then
-		hooksecurefunc(cd, "Clear", function() M.Seguro(alQuitar, r, false) end)
+		hooksecurefunc(cd, "Clear", function() if prendido or r.corriendo then M.Seguro(alQuitar, r, false) end end)
 	end
 	if cd.HookScript then
-		cd:HookScript("OnCooldownDone", function() M.Seguro(alQuitar, r, true) end)
+		cd:HookScript("OnCooldownDone", function() if prendido or r.corriendo then M.Seguro(alQuitar, r, true) end end)
 	end
 	-- La capa del destello (y del número propio): de Alfa, sin ratón.
 	local capa = CreateFrame("Frame", nil, b)
@@ -308,7 +319,13 @@ local function apagar()
 end
 
 local function aplicar()
-	if M.Get("recargas") then encender() else apagar() end
+	local antes = prendido
+	leerAjustes()
+	if prendido then
+		encender()
+	elseif antes or next(registros) ~= nil then
+		apagar() -- (sin nada enganchado ni prendido antes, no hay nada que devolver)
+	end
 end
 Rc.Aplicar = aplicar
 
@@ -317,7 +334,7 @@ M.AlCambiar({ "recargas", "recargasColor", "recargasDestello", "barras", "barras
 
 -- El estilo de las barras cambia la letra.
 M.AlCambiarAspecto(function()
-	if M.Get("recargas") then N.FueraDeCombate("comodidades.recargas", aplicar) end
+	if prendido then N.FueraDeCombate("comodidades.recargas", aplicar) end
 end)
 
 -- Para pruebas.

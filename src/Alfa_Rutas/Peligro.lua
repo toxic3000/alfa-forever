@@ -191,20 +191,19 @@ local MUESTRA = 150   -- yardas entre los puntos que se miran
 local MUESTRAS = 90   -- puntos como mucho por camino
 local sqrt, ceil, floor = math.sqrt, math.ceil, math.floor
 
-local function zonaEn(c, wx, wy)
-	local Nav = A.Nav
-	local D = Nav and Nav.danger
-	if D and type(D.ZoneAt) == "function" then
-		local ok, z = pcall(D.ZoneAt, c, wx, wy)
-		if ok and num(z) then return num(z) end
-	end
-	local T = Nav and Nav.travel
-	if T and type(T.ZoneOf) == "function" then
-		local ok, z = pcall(T.ZoneOf, nil, c, wx, wy)
-		if ok and num(z) then return num(z) end
-	end
+-- 1.4.9: la zona en un punto del mundo, la que dice el juego: el punto sobre
+-- el mapa del continente (cont: su uiMapID) y C_Map.GetMapInfoAtPosition.
+local function zonaEn(c, wx, wy, cont)
+	local Cp, CM = N.Cliente, C_Map
+	if not (cont and Cp and Cp.MundoAMapa and CM and type(CM.GetMapInfoAtPosition) == "function") then return nil end
+	local okM, x, y = pcall(Cp.MundoAMapa, c, wx, wy, cont)
+	if not (okM and type(x) == "number" and type(y) == "number") or x < 0 or x > 100 or y < 0 or y > 100 then return nil end
+	local ok, info = pcall(CM.GetMapInfoAtPosition, cont, x / 100, y / 100)
+	local id = ok and type(info) == "table" and num(info.mapID) or nil
+	if id and id ~= cont then return id end
 	return nil
 end
+Pg.ZonaEn = zonaEn
 
 local function mundo(p)
 	if type(p) ~= "table" then return nil end
@@ -217,11 +216,8 @@ local function mundo(p)
 end
 
 -- Los tramos a pie que quedan: { { c, x1, y1, x2, y2 }, ... }
-local function tramos(yo, destino)
+local function tramos(yo, destino, legs, ci)
 	local out = {}
-	local Nav = A.Nav
-	local legs, ci
-	if Nav and type(Nav.GetRoute) == "function" then legs, ci = Nav.GetRoute() end
 	local yc, yx, yy = mundo(yo)
 	if type(legs) == "table" and ci and legs[ci] then
 		for k = ci, #legs do
@@ -244,28 +240,60 @@ local camino = { clave = nil, r = nil }
 
 local function nombreDe(zona) return M.Zona(zona) or L["Una zona peligrosa"] end
 
+-- El destino (para «Entendido»: no vuelve aunque la ruta se rehaga).
 local function claveCamino(t)
-	local T = A.Nav and A.Nav.travel
-	return format("%s:%s:%s:%s:%s", tostring(t.label or ""), tostring(t.map or 0), tostring(t.x or 0), tostring(t.y or 0),
-		tostring(T and T.version or 0))
+	return format("%s:%s:%s:%s", tostring(t.label or ""), tostring(t.map or 0), tostring(t.x or 0), tostring(t.y or 0))
+end
+
+-- 1.4.9: la ruta de ahora, en corto (cuando cambia, el camino se vuelve a mirar).
+local function firmaRuta(legs, ci)
+	if type(legs) ~= "table" then return "-" end
+	local partes = { tostring(ci or 0) }
+	for k = ci or 1, #legs do
+		local leg = legs[k]
+		local hasta = type(leg) == "table" and (leg.to or leg.hasta)
+		partes[#partes + 1] = (type(leg) == "table" and tostring(leg.kind) or "?") .. (type(hasta) == "table"
+			and format("%.0f,%.0f", tonumber(hasta.wx or hasta.x) or 0, tonumber(hasta.wy or hasta.y) or 0) or "")
+	end
+	return table.concat(partes, ";")
+end
+
+-- El continente (su uiMapID) de cada mundo del camino: el tuyo y el del destino.
+local function continentes(yo, t)
+	local Cp, out = N.Cliente, {}
+	if not (Cp and Cp.Continente) then return out end
+	for _, p in ipairs({ yo, t }) do
+		if type(p) == "table" and p.map then
+			local c = mundo(p)
+			local okC, cont = pcall(Cp.Continente, p.map)
+			if c and okC and cont and out[c] == nil then out[c] = cont end
+		end
+	end
+	return out
 end
 
 function Pg.Camino()
 	if N.Ajuste(M.ID .. ".peligroCamino") == false then return nil, "apagado" end
 	if enInstancia() then return nil, "instancia" end
-	local Nav = A.Nav
-	local t = Nav and Nav.GetTarget and Nav.GetTarget()
+	local Nav = N.Viaje
+	local t = Nav and Nav.DestinoActual and Nav.DestinoActual()
 	if type(t) ~= "table" then return nil, "sinDestino" end
 	local nivel = nivelJugador()
 	if not nivel then return nil, "sinDatos" end
 	local _, _, aqui = Pg.Niveles(mapaJugador())
-	local clave = claveCamino(t) .. ":" .. nivel .. ":" .. tostring(aqui)
+	local legs, ci
+	if type(Nav.Tramos) == "function" then
+		local okR, l, i = pcall(Nav.Tramos)
+		if okR then legs, ci = l, i end
+	end
+	local clave = claveCamino(t) .. ":" .. nivel .. ":" .. tostring(aqui) .. ":" .. firmaRuta(legs, ci)
 	if camino.clave == clave then return camino.r, camino.por end
-	local yo = A.PlayerPoint and A.PlayerPoint()
+	local yo = M.Aqui()
+	local conts = continentes(yo, t)
 	local r, por = nil, "segura"
 	local _, _, zonaDestino = Pg.Niveles(t.map)
 	local vistas, n = {}, 0
-	for _, s in ipairs(tramos(yo, t)) do
+	for _, s in ipairs(tramos(yo, t, legs, ci)) do
 		local c, x1, y1, x2, y2 = s[1], s[2], s[3], s[4], s[5]
 		local dx, dy = x2 - x1, y2 - y1
 		local pasos = ceil(sqrt(dx * dx + dy * dy) / MUESTRA)
@@ -273,7 +301,8 @@ function Pg.Camino()
 			if n >= MUESTRAS then break end
 			n = n + 1
 			local f = i / pasos
-			local z = zonaEn(c, x1 + dx * f, y1 + dy * f)
+			local z = zonaEn(c, x1 + dx * f, y1 + dy * f, conts[c])
+
 			if z and not vistas[z] then
 				vistas[z] = true
 				local lo, hi, zona = Pg.Niveles(z)
@@ -311,7 +340,7 @@ end
 function Pg.AvisoCamino()
 	local r = Pg.Camino()
 	if not r then return nil end
-	local t = A.Nav and A.Nav.GetTarget and A.Nav.GetTarget()
+	local t = N.Viaje.DestinoActual and N.Viaje.DestinoActual()
 	local clave = type(t) == "table" and claveCamino(t) .. ":" .. r.zona or nil
 	if clave and calladas[clave] then return nil end
 	local titulo, texto = textoCamino(r)

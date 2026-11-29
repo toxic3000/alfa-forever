@@ -647,12 +647,63 @@ function N.DineroTexto(cobre, corto) return dinero(cobre, corto, false) end
 -- Un número con su palabra en singular o plural (1.3.7): N.Plural(1, L["%d misión"], L["%d misiones"])
 -- -> "1 misión"; con 0 o 2+ -> "3 misiones". Las dos formas son claves de texto completas
 -- (con su %d), así cada idioma las traduce enteras. Sin %d, el número va delante.
-function N.Plural(n, uno, varios)
+-- 1.4.9 (C63): con la regla de cada idioma. En francés 0 y 1 van en singular
+-- («0 quête»); en ruso hay tres formas: la traducción de `varios` puede traer
+-- las dos de plural separadas por «||» («%d задания||%d заданий»: 2-4 y 5+);
+-- con una sola, vale para las dos. En los demás, solo el 1 es singular.
+--   N.FormaPlural(n [, idioma]) -> 1 (singular), 2 (pocos, ruso) o 3 (varios)
+local function formaPlural(n, idioma)
+	n = math.abs(math.floor(tonumber(n) or 0))
+	idioma = idioma or N.locale
+	if idioma == "frFR" then return n <= 1 and 1 or 3 end
+	if idioma == "ruRU" then
+		local d, c = n % 10, n % 100
+		if d == 1 and c ~= 11 then return 1 end
+		if d >= 2 and d <= 4 and (c < 12 or c > 14) then return 2 end
+		return 3
+	end
+	return n == 1 and 1 or 3
+end
+N.FormaPlural = formaPlural
+function N.Plural(n, uno, varios, idioma)
 	n = tonumber(n) or 0
-	local f = (n == 1) and uno or (varios or uno)
+	local forma = formaPlural(n, idioma)
+	local f = (forma == 1) and uno or (varios or uno)
+	if type(f) == "string" and f:find("||", 1, true) then
+		local pocos, muchos = f:match("^(.-)||(.*)$")
+		f = (forma == 2) and pocos or muchos
+	end
 	if type(f) ~= "string" then return tostring(n) end
 	if f:find("%%[ds]") then return (f:gsub("%%d", tostring(n), 1):gsub("%%s", tostring(n), 1)) end
 	return n .. " " .. f
+end
+
+-- 1.4.9 (C64): el nivel más alto de tu personaje (60 en Forever hoy; si el
+-- juego sube el tope, Alfa lo sigue sin cambiar nada).
+function N.NivelMaximo()
+	for _, nombre in ipairs({ "GetMaxLevelForPlayerExpansion", "GetMaxPlayerLevel" }) do
+		local f = rawget(_G, nombre)
+		if type(f) == "function" then
+			local ok, v = pcall(f)
+			v = ok and N.LeerNumero(v) or nil
+			if v and v >= 10 and v <= 200 then return math.floor(v) end
+		end
+	end
+	local m = tonumber(rawget(_G, "MAX_PLAYER_LEVEL"))
+	if m and m >= 10 and m <= 200 then return math.floor(m) end
+	return 60
+end
+-- ¿Ya estás en el nivel más alto? (con un nivel que no se puede leer: no)
+function N.NivelTope(nivel)
+	nivel = tonumber(nivel)
+	if not nivel then
+		local f = rawget(_G, "UnitLevel")
+		if type(f) == "function" then
+			local ok, v = pcall(f, "player")
+			nivel = ok and N.LeerNumero(v) or nil
+		end
+	end
+	return nivel ~= nil and nivel >= N.NivelMaximo()
 end
 
 -- Segundos -> "1 h 05 min" / "4 min 10 s".
@@ -780,6 +831,9 @@ local function repartir()
 	repartiendo = false
 	if enPelea() then return end
 	local t0 = type(reloj) == "function" and reloj() or nil
+	-- 1.4.9 (O12): el presupuesto del cuadro es de todos (N.Tarea, Reloj.lua).
+	local Tr = N.Tarea
+	local tt = Tr and Tr.Abrir() or nil
 	local hechas = 0
 	while #pendientes > 0 do
 		local e = table.remove(pendientes, 1)
@@ -787,10 +841,11 @@ local function repartir()
 			if e.clave and porClave[e.clave] == e then porClave[e.clave] = nil end
 			N.Correr(e.fn) -- 1.4.7 (R2): con su pila
 			hechas = hechas + 1
-			if enPelea() then return end -- (lo que falta, a la próxima salida)
-			if hechas >= POR_CUADRO or (t0 and reloj() - t0 >= PRESUPUESTO_MS) then break end
+			if enPelea() then if Tr then Tr.Cerrar(tt) end return end -- (lo que falta, a la próxima salida)
+			if hechas >= POR_CUADRO or (t0 and reloj() - t0 >= PRESUPUESTO_MS) or (Tr and not Tr.Sigue(tt)) then break end
 		end
 	end
+	if Tr then Tr.Cerrar(tt) end
 	if #pendientes > 0 and not repartiendo then
 		repartiendo = true
 		if C_Timer and C_Timer.After then C_Timer.After(0, repartir) else repartir() end

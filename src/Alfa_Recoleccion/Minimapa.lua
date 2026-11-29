@@ -1,7 +1,8 @@
 -- Alfa - Recolección: los nodos en el minimapa (toxic3000 / La Jauría, GPL-3.0).
 --
--- La geometría es la del motor (Alfa.Pins.MinimapView y Alfa.Pins.Project:
--- radio a la vista, giro con el jugador, minimapa redondo o cuadrado). Lo
+-- La geometría es la de Alfa (1.4.9: N.Pines.VistaMinimapa y N.Pines.Proyectar,
+-- Alfa_Mundo/Pines.lua: radio a la vista, giro con el jugador, minimapa redondo
+-- o cuadrado; sin Alfa_Mundo, no hay puntos en el minimapa). Lo
 -- que cuesta se hace poco:
 --   * la búsqueda de nodos cercanos (R.Cercanos, por cuadrícula) solo
 --     cuando te alejas un cuarto del alcance, cambia el zoom o cambian los
@@ -12,7 +13,7 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
+local Pn = N.Pines -- (Alfa_Mundo/Pines.lua; nil sin Alfa_Mundo)
 local R, P = M.R, M.P
 local L = N.Textos(M.EN)
 
@@ -36,6 +37,7 @@ local motor, vigia
 local quieto, acumulado = 0, 0
 
 local function activo()
+	if not N.Pines then return false end
 	if N.Get(ID, "minimapa") == false or N.Oculto() or R.dormido then return false end
 	if R.AlgunoVisible and not R.AlgunoVisible() then return false end
 	if not Minimap or not Minimap:IsVisible() then return false end
@@ -104,7 +106,7 @@ local function dibujar(forzar)
 		if usados > 0 then ocultarTodo() end
 		return false
 	end
-	local radio, giro, cuadrado = A.Pins.MinimapView()
+	local radio, giro, cuadrado = Pn.VistaMinimapa()
 	local mitad = Minimap:GetWidth() / 2
 	local tam = TAM * (tonumber(N.Get(ID, "tamanoMinimapa")) or 1)
 	local u = ultimo
@@ -125,7 +127,7 @@ local function dibujar(forzar)
 	u.c, u.x, u.y, u.giro, u.radio, u.mitad, u.cuadrado, u.tam, u.version = c, px, py, giro, radio, mitad, cuadrado, tam, q.version
 	local limite = mitad - tam * 0.45
 	local limite2 = limite * limite
-	local Project = A.Pins.Project
+	local Project = Pn.Proyectar
 	local k = 0
 	for j = 1, cand.n do
 		local x, y = Project(cand.wx[j] - px, cand.wy[j] - py, giro, radio, mitad, giro ~= nil, cuadrado, nil)

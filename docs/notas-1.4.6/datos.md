@@ -10,15 +10,24 @@ Lo escribe `python -I tools/datos.py`; no se edita a mano.
 | pnj | 7665 | 87 |
 | objetos_mundo | 7942 | 200 |
 | objetos | 9819 | 53 |
+| pnj_fiesta | 151 | 2 |
 | pnj_info | 7665 | 87 |
+| obj_fiesta | 271 | 30 |
 | vende | 956 | 5 |
 | objetos_info | 2095 | 15 |
 | encuentros | 0 | 240 |
 | botin | 250 | 3 |
 
-Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 35 KB, Misiones.lua 207 KB, Objetos.lua 458 KB, ObjetosMundo.lua 621 KB, Pnj.lua 737 KB.
+Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 35 KB, Misiones.lua 207 KB, Objetos.lua 458 KB, ObjetosMundo.lua 624 KB, Pnj.lua 739 KB.
 
 Del mundo al mapa con el archivo de mapas de Polestar (provisional, hasta medirlos con /alfa mapas).
+
+## Radios de los grupos (1.4.9, C20)
+
+| Grupos | ≤ 30 yd | ≤ 60 yd | ≤ 120 yd | ≤ 240 yd | más de 240 yd |
+|---|---:|---:|---:|---:|---:|
+| pnj | 30126 | 5957 | 136 | 0 | 0 |
+| objetos_mundo | 36781 | 1767 | 33 | 0 | 0 |
 
 ## VMaNGOS contra CMaNGOS
 

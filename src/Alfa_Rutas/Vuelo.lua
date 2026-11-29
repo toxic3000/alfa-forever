@@ -36,7 +36,7 @@ local function mundo(p)
 	return nil
 end
 
-local function objetivo()
+local function destinoDelPaso()
 	-- 1.3.8: «Toma el grifo» puso la flecha en el maestro de vuelo: el paso es tu destino de antes.
 	local v = M.Grifo and M.Grifo.Vuelta and M.Grifo.Vuelta()
 	if type(v) == "table" and v.map then return v end
@@ -45,8 +45,8 @@ local function objetivo()
 		local w = E and E.GetWaypoint and E.GetWaypoint()
 		if type(w) == "table" then return w end
 	end
-	local Nav = A.Nav
-	local t = Nav and Nav.GetTarget and Nav.GetTarget()
+	local Nav = N.Viaje
+	local t = Nav and Nav.DestinoActual and Nav.DestinoActual()
 	if not t then
 		local E = A.Engine
 		t = E and E.GetWaypoint and E.GetWaypoint()
@@ -54,7 +54,7 @@ local function objetivo()
 	return type(t) == "table" and t or nil
 end
 
--- slot -> nodeID del vuelo (C_TaxiMap), si el cliente lo dice.
+-- slot -> lo que el cliente dice de cada vuelo (C_TaxiMap): { id, map, x, y }.
 local function idsDeVuelo()
 	local out = {}
 	local mapa = GetTaxiMapID and select(2, pcall(GetTaxiMapID))
@@ -62,23 +62,34 @@ local function idsDeVuelo()
 	if mapa and C and type(C.GetAllTaxiNodes) == "function" then
 		local ok, lista = pcall(C.GetAllTaxiNodes, mapa)
 		for _, info in ipairs(ok and type(lista) == "table" and lista or {}) do
-			if type(info) == "table" and info.slotIndex and info.nodeID then out[info.slotIndex] = info.nodeID end
+			if type(info) == "table" and info.slotIndex and info.nodeID then
+				local pos = info.position
+				local x, y
+				if type(pos) == "table" then
+					if pos.GetXY then x, y = pos:GetXY() else x, y = pos.x, pos.y end
+				end
+				out[info.slotIndex] = { id = info.nodeID, map = mapa, x = type(x) == "number" and x * 100 or nil,
+					y = type(y) == "number" and y * 100 or nil }
+			end
 		end
 	end
 	return out
 end
 
+-- 1.4.9: dónde queda el vuelo de esa ranura: el nodo de la red propia
+-- (N.Viaje.Nodo) y, si no lo trae (los de Forever), su lugar en el mapa de vuelos.
 local function nodoDe(slot, ids)
-	local Nav, Mp = A.Nav, A.Maps
-	local id = ids[slot]
-	if not id and Mp and type(Mp.TaxiNodeByName) == "function" and TaxiNodeName then
-		local ok, nombre = pcall(TaxiNodeName, slot)
-		if ok and type(nombre) == "string" and nombre ~= "" then id = Mp.TaxiNodeByName(nombre) end
-	end
-	local n = id and Nav and Nav.GetTaxiNode and Nav.GetTaxiNode(id)
+	local V, i = N.Viaje, ids[slot]
+	if not i then return nil end
+	local n = V and V.Nodo and V.Nodo(i.id)
 	if type(n) == "table" and n.c and n.wx and n.wy then return n end
+	if i.map and i.x and i.y then
+		local c, wx, wy = mundo(i)
+		if c then return { id = i.id, c = c, wx = wx, wy = wy } end
+	end
 	return nil
 end
+
 
 local function nombreCorto(slot)
 	local ok, nombre = pcall(TaxiNodeName, slot)
@@ -89,9 +100,9 @@ end
 function Vu.Mejor()
 	if not encendido() then return nil, "apagado" end
 	if not (NumTaxiNodes and TaxiNodeGetType and TaxiNodeName) then return nil, "sinMapa" end
-	local tc, twx, twy = mundo(objetivo())
+	local tc, twx, twy = mundo(destinoDelPaso())
 	if not tc then return nil, "sinPaso" end
-	local yc, ywx, ywy = mundo(A.PlayerPoint and A.PlayerPoint())
+	local yc, ywx, ywy = mundo(M.Aqui())
 	local apie
 	if yc == tc then
 		local dx, dy = ywx - twx, ywy - twy

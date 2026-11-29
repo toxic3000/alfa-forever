@@ -1,0 +1,20 @@
+{
+ "Ya la usa el mando: clic otra vez": "La manette l’utilise : clique encore",
+ "Ya la usa «%s»: clic otra vez": "Utilisée par « %s » : clique encore",
+ "Ya está como venía": "Déjà comme à l’origine",
+ "Este interruptor ya tiene su valor de fábrica.": "Cet interrupteur a déjà sa valeur d’origine.",
+ "Como venía de fábrica": "Retour à l’origine",
+ "Lo dejé prendido, como venía.": "Je l’ai activé, comme à l’origine.",
+ "Lo dejé apagado, como venía.": "Je l’ai désactivé, comme à l’origine.",
+ "Avisos callados": "Avis mis en sourdine",
+ "Los avisos de «%s» quedan en la campanita. Los vuelves a prender en Ajustes > Estilo y sonido.": "Les avis de « %s » restent dans la cloche. Réactive-les dans Réglages > Style et son.",
+ "Callar los avisos de «%s»": "Mettre en sourdine les avis de « %s »",
+ "Los avisos de errores se apagan en Ajustes > Estilo y sonido.": "Les avis d’erreur se désactivent dans Réglages > Style et son.",
+ "Tus datos de Alfa llegaron vacíos": "Tes données d’Alfa sont arrivées vides",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró). Tengo una copia del %s: tus candados, lugares de ventanas, tu ficha y tus récords.": "Le fichier d’Alfa est arrivé presque vide (le jeu l’a coupé ou il a été effacé). J’ai une copie du %s : tes cadenas, l’emplacement des fenêtres, ta fiche et tes records.",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró) y no tengo copia de tus datos. Tus ajustes tienen sus propios respaldos.": "Le fichier d’Alfa est arrivé presque vide (le jeu l’a coupé ou il a été effacé) et je n’ai pas de copie de tes données. Tes réglages ont leurs propres sauvegardes.",
+ "Restaurar": "Restaurer",
+ "Datos restaurados": "Données restaurées",
+ "Volvió %d parte. Algunas cosas se ven completas al recargar la interfaz.": "%d partie est revenue. Certaines choses s’affichent en entier après avoir rechargé l’interface.",
+ "Volvieron %d partes. Algunas cosas se ven completas al recargar la interfaz.": "%d parties sont revenues. Certaines choses s’affichent en entier après avoir rechargé l’interface."
+}

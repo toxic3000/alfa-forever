@@ -67,10 +67,169 @@ for viejo, nuevo in pairs(CAPA) do ns[viejo] = B[nuevo] end
 --   GuideWindowOn   la ventana de guía prendida (lo que va con la guía la sigue)
 --   MapFrames.era   los marcos de la época clásica de las guías (Core/Guides.lua)
 --   Codex.Zone      el nombre de una zona que el juego no nombra
+--   Nav             1.4.9: el destino de la flecha, mientras la flecha sea del motor
+--                   (motor/Alfa/Viaje/Viaje.lua le pasa Destino, Soltar, ... tal cual)
 local function delMotor(nombre) return ns[nombre] end
+B.NavDelMotor = function() return delMotor("Nav") end
 B.GuiaAbierta = function()
 	local f = delMotor("GuideWindowOn")
 	return f == nil or f()
+end
+
+---------------------------------------------------------------------------
+-- 1.4.9 (paquete E): la entrega de la flecha. La flecha sigue la ruta de Alfa
+-- (motor/Alfa/Viaje/Seguir.lua); del motor queda solo lo que Alfa todavía no
+-- sabe hacer, y todo se lee aquí, por su nombre (se va con el motor):
+--   B.MuestraDirecta()      Nav.Sample del motor yendo DERECHO al destino (sin
+--                           seguir su propia ruta): la llegada, el piso, el
+--                           camino a pie medido del último tramo
+--   B.PisoDelMotor()        "up" | "down" | nil (de esa muestra)
+--   B.MotorCaminaA(c, x, y, r) -> bool  la ruta del motor, desde su tramo de
+--                           ahora, solo camina (o toma un elevador) hasta ahí:
+--                           la caminata la guía él (sus caminos, elevadores,
+--                           puertas, puentes, pueblos enemigos)
+--   B.HorariosDelMotor()    Nav/Transit.lua (los horarios vistos de barcos y zepelines)
+--   B.TransporteDelMotor(kind, desde, hasta) -> id, lado, nombreDesde, nombreHasta
+--   B.LugarDelMotor(kind, c, x, y, nodo) -> nombre   (un maestro de vuelo, un portal)
+-- Todo pasa por B.NavDelMotor(): si dice nil (el banco «sin motor», la 1.5.0),
+-- N.Viaje lo hace todo solo.
+-- Y el botón seguro de la piedra (QoL/Buttons.lua) también sale con un tramo
+-- de piedra de la ruta de Alfa.
+---------------------------------------------------------------------------
+do
+	local directa = false
+	local function envolverAim(Tr)
+		if type(Tr) ~= "table" or Tr.alfaDirecta or type(Tr.Aim) ~= "function" then return end
+		local aim = Tr.Aim
+		Tr.alfaDirecta = true
+		Tr.Aim = function(...)
+			if directa then return nil end
+			return aim(...)
+		end
+	end
+	B.MuestraDirecta = function()
+		local Nv = B.NavDelMotor()
+		if type(Nv) ~= "table" or type(Nv.Sample) ~= "function" then return nil end
+		envolverAim(Nv.travel)
+		directa = true
+		local ok, s, d, a, dn, dw, m = pcall(Nv.Sample)
+		directa = false
+		if not ok then error(s, 0) end
+		return s, d, a, dn, dw, m
+	end
+	B.PisoDelMotor = function()
+		local Nv = B.NavDelMotor()
+		local f = type(Nv) == "table" and Nv.FloorHint
+		return type(f) == "function" and f() or nil
+	end
+
+	B.MotorCaminaA = function(c, wx, wy, radio)
+		local Nv = B.NavDelMotor()
+		local Tr = type(Nv) == "table" and Nv.travel
+		if not (type(Tr) == "table" and Tr.Active and Nv.GetRoute and c and wx and wy) then return false end
+		local okA, activa = pcall(Tr.Active)
+		if not (okA and activa) then return false end
+		local legs, ci = Nv.GetRoute()
+		if type(legs) ~= "table" or not ci then return false end
+		local fin
+		for k = ci, #legs do
+			local l = legs[k]
+			if l.kind ~= "walk" and l.kind ~= "lift" then fin = l.from break end
+			if k == #legs then fin = l.to end
+		end
+		if type(fin) ~= "table" or fin.c ~= c or not (fin.wx and fin.wy) then return false end
+		local dx, dy = fin.wx - wx, fin.wy - wy
+		radio = radio or 60
+		return dx * dx + dy * dy <= radio * radio
+	end
+
+	B.HorariosDelMotor = function()
+		if not B.NavDelMotor() then return nil end
+		local X = delMotor("Transit")
+		return type(X) == "table" and X or nil
+	end
+
+	local function datos()
+		local Nv = B.NavDelMotor()
+		if type(Nv) ~= "table" or type(Nv.GetTravelData) ~= "function" then return nil, nil end
+		local ok, d = pcall(Nv.GetTravelData)
+		return ok and type(d) == "table" and d or nil, Nv.travel
+	end
+	local function cerca(p, c, wx, wy)
+		if type(p) ~= "table" or p.c ~= c or not (p.wx and p.wy) then return math.huge end
+		local b = p.board
+		local dx, dy = p.wx - wx, p.wy - wy
+		local d = dx * dx + dy * dy
+		if type(b) == "table" and b.wx and b.wy then
+			local bx, by = b.wx - wx, b.wy - wy
+			local d2 = bx * bx + by * by
+			if d2 < d then d = d2 end
+		end
+		return math.sqrt(d)
+	end
+	local function nombre(Tr, p)
+		local ok, n = false, nil
+		if type(Tr) == "table" and Tr.PlaceName then ok, n = pcall(Tr.PlaceName, p) end
+		if ok and type(n) == "string" and n ~= "" then return n end
+		return type(p) == "table" and p.name or nil
+	end
+
+	B.TransporteDelMotor = function(kind, desde, hasta)
+		local d, Tr = datos()
+		if not (d and type(desde) == "table" and type(hasta) == "table") then return nil end
+		local mejor, md, lado = nil, 400, nil
+		for _, t in ipairs(d.transports or {}) do
+			if t.kind == kind then
+				local ab = cerca(t.a, desde.c, desde.wx, desde.wy) + cerca(t.b, hasta.c, hasta.wx, hasta.wy)
+				local ba = cerca(t.b, desde.c, desde.wx, desde.wy) + cerca(t.a, hasta.c, hasta.wx, hasta.wy)
+				if ab < md then mejor, md, lado = t, ab, "a" end
+				if ba < md then mejor, md, lado = t, ba, "b" end
+			end
+		end
+		if not mejor then return nil end
+		local de, a = mejor[lado], mejor[lado == "a" and "b" or "a"]
+		return mejor.id, lado, nombre(Tr, de), nombre(Tr, a)
+	end
+
+	B.LugarDelMotor = function(kind, c, wx, wy, nodo)
+		local d, Tr = datos()
+		if not d then return nil end
+		if kind == "fly" then
+			local n = nodo and d.taxiById and d.taxiById[nodo]
+			if not n then return nil end
+			local ok, s = false, nil
+			if Tr and Tr.TaxiName then ok, s = pcall(Tr.TaxiName, n, true) end
+			return ok and type(s) == "string" and s ~= "" and s or n.short or n.name
+		end
+		local mejor, md = nil, 200
+		for _, t in ipairs(kind == "portal" and d.portals or {}) do
+			local y = cerca(t.b, c, wx, wy)
+			if y < md then mejor, md = t.b, y end
+		end
+		return mejor and nombre(Tr, mejor) or nil
+	end
+
+	-- El botón seguro de la piedra (QoL/Buttons.lua) sale con el tramo de
+	-- piedra de la ruta que la flecha sigue (la de Alfa), como con el del motor.
+	B.AlCargar(function()
+		local Q = delMotor("QoL")
+		local Bt = type(Q) == "table" and Q.Buttons
+		if type(Bt) ~= "table" or type(Bt.WantsHearth) ~= "function" or Bt.alfaPiedra then return end
+		local quiere = Bt.WantsHearth
+		Bt.alfaPiedra = true
+		Bt.WantsHearth = function(view)
+			if quiere(view) then return true end
+			local V = B.Viaje
+			if not (V and V.Fuente and V.Fuente() == "propio" and V.Tramos) then return false end
+			local legs, ci = V.Tramos()
+			local leg = type(legs) == "table" and ci and legs[ci]
+			if not (type(leg) == "table" and leg.kind == "hearth") then return false end
+			local Cl = B.Cliente
+			return Cl.CuantosObjetos(6948) > 0 and not Cl.EnVuelo()
+		end
+		-- (sus ganchos se despiertan con FLIGHT_MARK_CHANGED: solo QoL/Buttons.lua lo escucha)
+		B.Escuchar("ALFA_VIAJE_RUTA", function() B.Emitir("FLIGHT_MARK_CHANGED") end)
+	end)
 end
 setmetatable(B.Cliente.MARCOS_ERA, { __index = function(_, mapa)
 	local m = delMotor("MapFrames")

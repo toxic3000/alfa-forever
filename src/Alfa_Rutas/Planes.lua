@@ -336,14 +336,47 @@ function Pl.CambiarMeta(id, uid, meta)
 	return t
 end
 
-function Pl.QuitarMeta(id, uid)
+-- 1.4.9 (U48): quitar una meta se puede deshacer (la última quitada vuelve a
+-- su lugar, con su avance). avisar: el aviso con «Deshacer» (lo pide la vista).
+local quitada -- { id, meta, pos, hecha }
+function Pl.QuitarMeta(id, uid, avisar)
 	local pl = Pl.De(id)
 	local i = pl and indice(pl, uid)
 	if not i then return end
+	local m = pl.metas[i]
+	local hechas = personaje().planHechas[id]
+	quitada = { id = id, meta = m, pos = i, hecha = hechas and hechas[uid] or nil }
 	table.remove(pl.metas, i)
 	cambio(pl)
 	revisarCallado()
+	if avisar then
+		M.Aviso(L["Quitaste una meta"], format(L["«%s» ya no está en tu plan."], Pl.Titulo(m)),
+			{ icono = "ic-lista", pedido = true, lya = false, historial = false, duracion = 10,
+				acciones = { { texto = L["Deshacer"], alClic = function() Pl.DeshacerQuitar() end } } })
+	end
+	return true
 end
+
+function Pl.PuedeDeshacerQuitar() return quitada ~= nil and Pl.De(quitada.id) ~= nil end
+
+function Pl.DeshacerQuitar()
+	local q = quitada
+	quitada = nil
+	local pl = q and Pl.De(q.id)
+	if not pl then return false end
+	if indice(pl, q.meta.uid) then return false end -- (ya volvió)
+	local pos = math.min(math.max(1, q.pos), #pl.metas + 1)
+	table.insert(pl.metas, pos, q.meta)
+	if q.hecha then
+		local c = personaje()
+		c.planHechas[q.id] = c.planHechas[q.id] or {}
+		c.planHechas[q.id][q.meta.uid] = q.hecha
+	end
+	cambio(pl)
+	revisarCallado()
+	return true
+end
+
 
 function Pl.MoverMeta(id, uid, delta)
 	local pl = Pl.De(id)
@@ -366,10 +399,8 @@ local function nombreOficio(linea)
 		local n = C and llamar(C.NombreOficio, RIDING)
 		return type(n) == "string" and n ~= "" and n or L["Equitación"]
 	end
-	local Nav = A.Nav
-	local nb = type(Nav) == "table" and Nav.nearby
-	local n = nb and llamar(nb.ProfessionName, linea)
-	return type(n) == "string" and n ~= "" and n or tostring(linea)
+	local n = M.Oficios and llamar(M.Oficios.Nombre, linea)
+	return type(n) == "string" and n ~= "" and n ~= "?" and n or tostring(linea)
 end
 Pl.NombreOficio = nombreOficio
 
@@ -501,7 +532,7 @@ function Pl.Estado(m)
 		local d = mapa and distancia(mapa, x, y, f)
 		if d then
 			if d <= LLEGAR then return true, 1, 1, L["Ya llegaste"] end
-			local txt = type(A.FormatDistance) == "function" and llamar(A.FormatDistance, d) or format("%d yd", floor(d + 0.5))
+			local txt = type(N.Viaje.Distancia) == "function" and llamar(N.Viaje.Distancia, d) or format("%d yd", floor(d + 0.5))
 			return false, 0, 1, format(L["A %s"], txt)
 		end
 		local z = mapa and M.Zona(mapa)
@@ -577,17 +608,21 @@ end
 local function asistente(camino) if M.Asistente then M.Asistente.Abrir(camino) end end
 
 local function flechaA(mapa, x, y, nombre, f, auto)
-	local Nav = A.Nav
-	if type(Nav) ~= "table" or type(Nav.SetTarget) ~= "function" then
-		M.Aviso(L["Mi plan"], L["La flecha no está lista ahora. Prueba en un momento; si sigue, /alfa diagnostico lo revisa."], { icono = "ic-aviso", tono = "aviso" })
+	local Nav = N.Viaje
+	if type(Nav) ~= "table" or type(Nav.Destino) ~= "function" then
+		-- 1.4.9 (U75): con su botón, sin el comando.
+		M.Aviso(L["Mi plan"], L["La flecha no está lista ahora. Prueba en un momento; si sigue, «Revisar Alfa» lo revisa."],
+			{ icono = "ic-aviso", tono = "aviso", accion = M.AccionRevisar() })
+
 		return false
 	end
-	local t = llamar(Nav.SetTarget, mapa, x, y, nombre, f)
+	local t = llamar(Nav.Destino, mapa, x, y, nombre, f)
 	if not t then
 		M.Aviso(L["Mi plan"], L["No pude poner la flecha ahí."], { icono = "ic-aviso", tono = "aviso" })
 		return false
 	end
-	if type(Nav.StartTrip) == "function" then llamar(Nav.StartTrip, t, nombre, L["Mi plan"]) end
+	if type(Nav.Empezar) == "function" then llamar(Nav.Empezar, t, nombre, L["Mi plan"]) end
+
 	if not auto then M.Empezar() end
 	return true
 end

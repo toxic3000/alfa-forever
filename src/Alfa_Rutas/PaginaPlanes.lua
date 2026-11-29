@@ -244,7 +244,9 @@ EC.alCambiar = function()
 	if O and O.frame and O.frame.IsShown and O.frame:IsShown() and O.Repintar then pcall(O.Repintar) end
 end
 if N.Evento then
-	N.Evento("QUEST_LOG_UPDATE", function() if vista and vista:IsVisible() then N.RehacerPagina(vista) end end)
+	-- 1.4.9 (O29): el registro de misiones, una vez por ráfaga y solo si cambió.
+	M.AlDiario("paginaPlanes", function() if vista and vista:IsVisible() then N.RehacerPagina(vista) end end)
+
 end
 
 -- Lya lo sabe contar (Pregúntale a Lya).

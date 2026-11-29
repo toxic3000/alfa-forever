@@ -1,0 +1,20 @@
+{
+ "Ya la usa el mando: clic otra vez": "게임패드가 사용 중: 다시 클릭",
+ "Ya la usa «%s»: clic otra vez": "「%s」에서 사용 중: 다시 클릭",
+ "Ya está como venía": "이미 처음 상태예요",
+ "Este interruptor ya tiene su valor de fábrica.": "이 스위치는 이미 기본값이에요.",
+ "Como venía de fábrica": "기본값으로 되돌림",
+ "Lo dejé prendido, como venía.": "처음처럼 켜 두었어요.",
+ "Lo dejé apagado, como venía.": "처음처럼 꺼 두었어요.",
+ "Avisos callados": "알림 끔",
+ "Los avisos de «%s» quedan en la campanita. Los vuelves a prender en Ajustes > Estilo y sonido.": "「%s」 알림은 종 모양에 남아요. 설정 > 스타일과 소리에서 다시 켤 수 있어요.",
+ "Callar los avisos de «%s»": "「%s」 알림 끄기",
+ "Los avisos de errores se apagan en Ajustes > Estilo y sonido.": "오류 알림은 설정 > 스타일과 소리에서 끌 수 있어요.",
+ "Tus datos de Alfa llegaron vacíos": "Alfa 데이터가 비어 있어요",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró). Tengo una copia del %s: tus candados, lugares de ventanas, tu ficha y tus récords.": "Alfa 파일이 거의 비어 있어요(게임이 잘랐거나 지워졌어요). %s의 복사본이 있어요: 잠금, 창 위치, 캐릭터 카드와 기록.",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró) y no tengo copia de tus datos. Tus ajustes tienen sus propios respaldos.": "Alfa 파일이 거의 비어 있어요(게임이 잘랐거나 지워졌어요). 데이터 복사본은 없어요. 설정에는 따로 백업이 있어요.",
+ "Restaurar": "복원",
+ "Datos restaurados": "데이터 복원 완료",
+ "Volvió %d parte. Algunas cosas se ven completas al recargar la interfaz.": "%d개 부분이 돌아왔어요. 일부는 인터페이스를 다시 불러오면 모두 보여요.",
+ "Volvieron %d partes. Algunas cosas se ven completas al recargar la interfaz.": "%d개 부분이 돌아왔어요. 일부는 인터페이스를 다시 불러오면 모두 보여요."
+}

@@ -228,10 +228,10 @@ end
 local vistas = {} -- guía:misión -> etapa ya avisada ("aceptar" | "tomada")
 
 local function llevarA(goal, quien)
-	local Nv = A.Nav
-	if not (goal and goal.map and goal.x and goal.y and Nv and Nv.SetTarget) then return end
-	local t = Nv.SetTarget(goal.map, goal.x, goal.y, quien or L["Misión de clase"], goal.f, nil, goal.z)
-	if t and Nv.StartTrip then Nv.StartTrip(t, nil, L["Misión de clase"]) end
+	local Nv = N.Viaje
+	if not (goal and goal.map and goal.x and goal.y and Nv and Nv.Destino) then return end
+	local t = Nv.Destino(goal.map, goal.x, goal.y, quien or L["Misión de clase"], goal.f, nil, goal.z)
+	if t and Nv.Empezar then Nv.Empezar(t, nil, L["Misión de clase"]) end
 	if t and N.EmpezarRuta then N.EmpezarRuta() end -- cierra las ventanas de Alfa y muestra el seguimiento
 end
 

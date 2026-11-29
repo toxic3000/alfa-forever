@@ -17,8 +17,29 @@ collectgarbage("stop") -- la basura de cada manejador se ve completa
 if WorldMapFrame and WorldMapFrame.Hide then WorldMapFrame:Hide() end
 local RESUMEN = {}
 -- Los que reparten a otros (su tiempo ya está en los de abajo).
+-- 1.4.9: también el marco de N.Evento (Base\Eventos.lua): sus oyentes salen
+-- cada uno como «oyente EVENTO archivo:línea» (tools/banco/api.lua).
 local function repartidor(k)
   return k:find("Core\\Init.lua:595", 1, true) ~= nil or k == "reloj N.Reloj (todo)"
+    or (k:find("^OnEvent ") ~= nil and k:find("Base[/\\]Eventos%.lua:") ~= nil)
+end
+-- 1.4.9: el costo de los oyentes de N.Evento sumado por módulo (la carpeta de
+-- su archivo: Alfa_Rutas, Alfa_Nucleo, Alfa = el motor...).
+local function porModulo(titulo, n)
+  local suma, veces = {}, {}
+  for k, t in pairs(PERFIL_T) do
+    if k:find("^oyente ") then
+      local m = k:match("^oyente %S+ ([%w_]+)[/\\]") or "?"
+      suma[m] = (suma[m] or 0) + t
+      veces[m] = (veces[m] or 0) + (PERFIL_N[k] or 0)
+    end
+  end
+  local l = {}
+  for m, t in pairs(suma) do l[#l + 1] = { m, t, veces[m] } end
+  if #l == 0 then return end
+  table.sort(l, function(a, b) return a[2] > b[2] end)
+  print(("  -- oyentes de N.Evento por módulo (%s):"):format(titulo))
+  for i = 1, math.min(n or 10, #l) do print(("  %8.2f ms  x%-5d %s"):format(l[i][2] * 1000, l[i][3], l[i][1])) end
 end
 local function limpiar() for k in pairs(PERFIL_KB) do PERFIL_KB[k] = nil end for k in pairs(PERFIL_T) do PERFIL_T[k] = nil end for k in pairs(PERFIL_N) do PERFIL_N[k] = nil end for k in pairs(PERFIL_EV) do PERFIL_EV[k] = nil end end
 local function top(titulo, n, total)
@@ -73,6 +94,7 @@ RUN_TIMERS(30)
 RESUMEN.entrar_ms = (clock() - t0) * 1000
 top("ENTRAR (PLAYER_LOGIN + ENTERING_WORLD + 30 relojes)", 25, clock() - t0)
 topEv(8)
+porModulo("al entrar", 12)
 local cargados = {}
 for k in pairs(LOADED) do cargados[#cargados + 1] = k end
 table.sort(cargados)
@@ -254,6 +276,7 @@ do
   RESUMEN.mazmorra_ms, RESUMEN.mazmorra_kb = dt * 1000, kb
   print(("== MAZMORRA 60 s (grupo de 5, 10 s de pelea cada 20): %.1f ms, basura %.0f KB"):format(dt * 1000, kb))
   topDe(8)
+  porModulo("mazmorra", 8)
   dt, kb = conGrupo("raid", 40, function(pelear, segundo, u)
     FIRE_EVENT("ENCOUNTER_START", 610, "Jefe", 9, 40)
     pelear(true)
@@ -269,6 +292,7 @@ do
   RESUMEN.banda_ms, RESUMEN.banda_kb = dt * 1000, kb
   print(("== BANDA 40 (20 s peleando, vida y auras de los 40 cada segundo): %.1f ms, basura %.0f KB"):format(dt * 1000, kb))
   topDe(8)
+  porModulo("banda", 8)
 end
 
 -- 1.4.8 (O4): el globo de un objeto abierto 5 s. El juego lo vuelve a armar

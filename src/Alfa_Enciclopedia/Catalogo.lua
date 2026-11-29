@@ -670,7 +670,7 @@ local function contexto(tipo, f)
 		ctx.lo, ctx.hi = rangoNivel(f.nivel)
 	elseif tipo == "raro" then
 		if f.miZona then
-			local pp = A.PlayerPoint and A.PlayerPoint()
+			local pp = M.Aqui()
 			ctx.zona = pp and pp.map or -1
 		end
 	end

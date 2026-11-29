@@ -17,5 +17,5 @@
  " (pero no en tu mapa)": "（但不在你的地圖上）",
  "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "Alfa 自己的資料：有多少，以及把你的目標放在哪裡",
  "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS（GPL-2.0 或更新版本）和 CMaNGOS Classic-DB（GPL-3.0）：Alfa 自己的資料（任務、NPC 和物品），只有數字和位置。",
- "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "地圖測量完成：%d 張地圖，%d 塊大陸。離開遊戲或 /reload 時儲存。"
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "地圖測量完成：%d 張地圖，%d 塊大陸。離開遊戲或重新載入介面時儲存。"
 }

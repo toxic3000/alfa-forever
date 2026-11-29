@@ -817,7 +817,10 @@ local function armarAviso()
 	end
 	-- Clic en el cuerpo: su acción, salvo la que abre algo del juego (con
 	-- seguro): esa solo la hace su botón, con el clic del juego (K.Seguro).
-	a:SetScript("OnClick", function(self)
+	-- 1.4.9 (U28): clic derecho: «Callar los avisos de «Módulo»» (con Deshacer).
+	a:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	a:SetScript("OnClick", function(self, boton)
+		if boton == "RightButton" then K.MenuAviso(self) return end
 		local ac = self.alfaAccion
 		if ac and ac.alClic and not ac.seguro then K.Llamar(ac.alClic, self) quitar(self) end
 	end)
@@ -844,6 +847,47 @@ local function armarAviso()
 		recolocar()
 	end)
 	return a
+end
+
+-- 1.4.9 (U28): callar los avisos de un módulo (su firma) desde el aviso
+-- mismo, con «Deshacer». Queda en Ajustes > Estilo y sonido (el Centro de
+-- avisos: nucleo.avisos.<firma>), igual que si lo apagaras ahí. Lo urgente, lo
+-- importante «siempre» y lo que pides tú siguen saliendo (N.AvisoApagado).
+-- Los avisos de errores no se callan desde aquí (se apagan en el Centro).
+local NO_SE_CALLAN = { errores = true }
+function K.NombreFirma(firma)
+	local f = K.FIRMAS and firma and K.FIRMAS[firma]
+	return f and L[f.nombre or "Alfa"] or L["Alfa"]
+end
+function K.CallarFirma(firma)
+	if type(firma) ~= "string" or firma == "" or NO_SE_CALLAN[firma] or not N.PonerAjuste then return false end
+	local nombre = K.NombreFirma(firma)
+	local function callar() N.PonerAjuste("nucleo.avisos." .. firma, false) end
+	if N.ConDeshacer then
+		N.ConDeshacer({ titulo = L["Avisos callados"], icono = "ic-aviso",
+			texto = string.format(L["Los avisos de «%s» quedan en la campanita. Los vuelves a prender en Ajustes > Estilo y sonido."], nombre) }, callar)
+	else
+		callar()
+	end
+	return true
+end
+function K.MenuAviso(a)
+	if not a or (InCombatLockdown and InCombatLockdown()) or not K.Menu then return false end
+	local firma = a.alfaFirma or "alfa"
+	local nombre = K.NombreFirma(firma)
+	local opciones = {
+		{ "callar", string.format(L["Callar los avisos de «%s»"], nombre), "ic-aviso",
+			apagada = NO_SE_CALLAN[firma] or nil, motivo = NO_SE_CALLAN[firma] and L["Los avisos de errores se apagan en Ajustes > Estilo y sonido."] or nil },
+		{ "cerrar", L["Cerrar"], "ic-cerrar" },
+	}
+	K.Menu(a, opciones, nil, function(v)
+		if v == "callar" then
+			if K.CallarFirma(firma) then quitar(a) end
+		elseif v == "cerrar" then
+			quitar(a)
+		end
+	end)
+	return true
 end
 
 -- 1.2.6: ¿lo dijo Lya? Para quien arma su aviso aparte (usa la ventanita):

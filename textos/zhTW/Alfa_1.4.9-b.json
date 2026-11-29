@@ -1,0 +1,8 @@
+{
+ "Ya calculé los niveles de cada zona. Escribe /alfa niveles otra vez para verlos.": "我已算出每個區域的等級。再輸入一次 /alfa niveles 就能查看。",
+ "Estoy calculando los niveles de cada zona con los datos de Alfa; tardo unos segundos. Abre el mapa de Alfa si no avanza.": "我正用 Alfa 的資料計算每個區域的等級，需要幾秒鐘。如果沒有進展，請打開 Alfa 地圖。",
+ "%s: %d-%d (antes %s)": "%s：%d-%d（之前 %s）",
+ "No sé los niveles de esta zona.": "我不知道這個區域的等級。",
+ "%s: niveles %d-%d.": "%s：等級 %d-%d。",
+ "%s, unos %d min montado": "%s，騎乘約 %d 分鐘"
+}

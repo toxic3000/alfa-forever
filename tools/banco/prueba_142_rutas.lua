@@ -52,10 +52,29 @@ local Ru = NS_OF("Alfa_Rutas")
 local Ix = Ru and Ru.Indice
 
 -- Cambia campos de una tabla mientras corre fn.
+-- puente 1.4.9: lo que la prueba pone en el motor (A.PlayerPoint, A.DirectTravelCost,
+-- Nav.GetTaxiNode) lo ve también lo propio (N.Cliente.PosicionEnMapa, Rutas.LineaRecta, N.Viaje.Nodo).
+local function puente149(t, campos)
+  local out = {}
+  local Cl, V = AlfaNucleo and AlfaNucleo.Cliente, rawget(_G, "AlfaViaje")
+  local Rr = NS_OF and NS_OF("Alfa_Rutas")
+  local Am = AlfaNucleo and AlfaNucleo.A
+  if Am and t == Am and campos.PlayerPoint ~= nil and Cl then
+    local pp = campos.PlayerPoint
+    out[#out + 1] = { Cl, "PosicionEnMapa", function() local p = pp() if p then return p.map, p.x, p.y end end }
+  end
+  if Am and t == Am and campos.DirectTravelCost ~= nil and Rr then out[#out + 1] = { Rr, "LineaRecta", campos.DirectTravelCost } end
+  if Am and t == Am.Nav and campos.GetTaxiNode ~= nil and V then out[#out + 1] = { V, "Nodo", campos.GetTaxiNode } end
+  if Am and t == Am.Nav and campos.BoundInn ~= nil and V then out[#out + 1] = { V, "Posada", campos.BoundInn } end
+  for _, o in ipairs(out) do o[4] = o[1][o[2]] o[1][o[2]] = o[3] end
+  return function() for i = #out, 1, -1 do local o = out[i] o[1][o[2]] = o[4] end end
+end
 local function con(t, campos, fn)
   local antes = {}
   for k, v in pairs(campos) do antes[k] = { v = t[k] } t[k] = v end
+  local deshacer149 = puente149(t, campos)
   local ok, e = pcall(fn)
+  deshacer149()
   for k, a in pairs(antes) do t[k] = a.v end
   if not ok then error(e, 0) end
 end

@@ -14,7 +14,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 M.ID = "manada"
@@ -348,7 +347,7 @@ end
 -- "230 yd" (o metros, según el ajuste del motor).
 function U.TextoDistancia(yd)
 	if type(yd) ~= "number" then return nil end
-	local ok, s = pcall(A.FormatDistance, yd)
+	local ok, s = pcall(N.Viaje.Distancia, yd)
 	if ok and type(s) == "string" then return s end
 	return ("%d yd"):format(floor(yd + 0.5))
 end

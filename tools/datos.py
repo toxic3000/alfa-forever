@@ -40,6 +40,17 @@ patch 10); lo que no tenga, de CMaNGOS.
     maxcount).
   - C5: D.Agregar("esquema", ESQUEMA) al principio del paquete.
   - C18: «VMaNGOS contra CMaNGOS» en la nota (comparar_bases, antes de juntarlas).
+
+1.4.9:
+  - R19/C19: pnj_fiesta y obj_fiesta: los PNJ y objetos del mundo que solo salen en una
+    fiesta del año (game_event_creature/gameobject con un evento que tiene número de
+    fiesta del juego, `holiday`). Solo el número de la fiesta (nunca su descripción).
+  - C20: grupos() parte en dos (y así hasta que quepan) los grupos de radio mayor que
+    2·RADIO; el histograma de radios sale en el resumen y en la nota.
+  - R73: el resumen (cuántos registros de cada tipo, grupos y tamaño del paquete) se
+    guarda en tools/datos_resumen.json y se compara con el de la corrida anterior:
+    avisa caídas de más del 2 % y crecimientos de más del 20 %.
+  - ESQUEMA 3 (por los dos tipos nuevos).
 """
 from __future__ import annotations
 
@@ -62,7 +73,8 @@ PATCH = 10  # 1.12 en VMaNGOS
 #   1: 1.4.6-1.4.7 (sin línea de esquema)
 #   2: 1.4.8: misiones con «antes_una» (campo 16) y «activa_antes» de NextQuestId < 0;
 #      pnj_info, objetos_info y vende
-ESQUEMA = 2
+#   3: 1.4.9: pnj_fiesta y obj_fiesta (R19)
+ESQUEMA = 3
 RADIO = 60.0  # yardas: puntos más cerca que esto van en el mismo grupo
 
 # Tipos de objetivo (igual orden que usa hoy el motor, para cambiar sin dolor en la fase 3)
@@ -207,17 +219,30 @@ def armar(c, jefes=None) -> dict:
         return out
 
     pnj_guid, obj_guid = por_guid("creature_spawn_entry"), por_guid("gameobject_spawn_entry")
+    # 1.4.9 (R19/C19): de qué fiesta es cada punto (guid -> fiestas). Solo los
+    # eventos con número de fiesta del juego (`holiday` > 0) y que hacen APARECER
+    # el punto (evento > 0; < 0 lo quita durante el evento).
+    fiesta_de = fiestas(c, hay)
+    ev_pnj, ev_obj = eventos_de(c, hay, "game_event_creature", fiesta_de), eventos_de(c, hay, "game_event_gameobject", fiesta_de)
+    puntos_pnj, de_fiesta_pnj = defaultdict(int), defaultdict(lambda: [0, set()])
     reaparece = defaultdict(list)  # 1.4.8 (R16): segundos para volver, por punto
     for r in filas(c, "creature"):
         ids = [r.get(k) or 0 for k in ("id", "id2", "id3", "id4", "id5")]
         if not any(i > 0 for i in ids):
             ids = pnj_guid.get(r["guid"], [])
+        fs = ev_pnj.get(r["guid"])
         for i in ids:
             if i > 0:
                 d["pnj"][i].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
+                puntos_pnj[i] += 1
+                if fs:
+                    de_fiesta_pnj[i][0] += 1
+                    de_fiesta_pnj[i][1] |= fs
                 t = r.get("spawntimesecsmin") or r.get("spawntimesecs") or 0
                 if t and t > 0:
                     reaparece[i].append(int(t))
+    # Un PNJ es «de fiesta» si TODOS sus puntos salen solo en fiestas.
+    d["pnj_fiesta"] = {i: sorted(f) for i, (n, f) in de_fiesta_pnj.items() if n == puntos_pnj[i] and f}
 
     # 1.4.8 (R16): de cada PNJ con lugar, lo que dice su plantilla (solo números):
     # rango (0 normal, 1 élite, 2 raro élite, 3 jefe, 4 raro), niveles, banderas
@@ -240,11 +265,18 @@ def armar(c, jefes=None) -> dict:
         ts = sorted(reaparece.get(e, ()))
         d["pnj_info"][e] = (int(r.get("rank") or 0), int(nmin or 0), int(nmax or 0), int(flags or 0),
                             ttipo, tclase or None, ts[len(ts) // 2] if ts else 0)
+    puntos_obj, de_fiesta_obj = defaultdict(int), defaultdict(lambda: [0, set()])
     for r in filas(c, "gameobject"):
         i = r.get("id") or 0
+        fs = ev_obj.get(r["guid"])
         for e in ([i] if i > 0 else obj_guid.get(r["guid"], [])):
             if e > 0:
                 d["objetos_mundo"][e].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
+                puntos_obj[e] += 1
+                if fs:
+                    de_fiesta_obj[e][0] += 1
+                    de_fiesta_obj[e][1] |= fs
+    d["obj_fiesta"] = {i: sorted(f) for i, (n, f) in de_fiesta_obj.items() if n == puntos_obj[i] and f}
 
     # Botín: directo y por referencias (un nivel), con su % ; el negativo es «de misión».
     ref = defaultdict(list)
@@ -354,6 +386,27 @@ def armar(c, jefes=None) -> dict:
     return d
 
 
+def fiestas(c, hay) -> dict:
+    """1.4.9 (R19): evento de la base -> número de fiesta del juego (`holiday` > 0)."""
+    if "game_event" not in hay:
+        return {}
+    return {r["entry"]: int(r["holiday"]) for r in filas(c, "game_event") if (r.get("holiday") or 0) > 0}
+
+
+def eventos_de(c, hay, tabla, fiesta_de) -> dict:
+    """1.4.9 (R19): guid -> {fiestas} de los puntos que solo APARECEN en una fiesta
+    (evento > 0 con número de fiesta). Un evento sin fiesta (la pesca de los domingos,
+    los cambios de guardia...) no cuenta."""
+    out = defaultdict(set)
+    if tabla not in hay:
+        return out
+    for r in filas(c, tabla):
+        ev = r.get("event") or 0
+        if ev > 0 and ev in fiesta_de:
+            out[r["guid"]].add(fiesta_de[ev])
+    return out
+
+
 BOTIN_MIN = 1.0   # % : lo de menos (lo que sueltan todos, «de todo el mundo») no va
 BOTIN_TOPE = 40   # objetos por jefe, de más probable a menos
 
@@ -432,7 +485,8 @@ def revisar(d: dict, ids: dict | None = None) -> tuple[list, list]:
     un % de botín fuera de 0-100. Avisos (se cuentan en la nota): objetivos, quién da
     o recibe y fuentes que apuntan a ids que no existen en las bases."""
     errores, avisos = [], []
-    for clave in ("misiones", "pnj", "objetos_mundo", "objetos", "botin", "pnj_info", "vende", "objetos_info"):
+    for clave in ("misiones", "pnj", "objetos_mundo", "objetos", "botin", "pnj_info", "vende", "objetos_info",
+                  "pnj_fiesta", "obj_fiesta"):
         malos = [i for i in d.get(clave, {}) if not isinstance(i, int) or i <= 0]
         if malos:
             errores.append(f"{clave}: {len(malos)} ids <= 0 (ej. {malos[:3]})")
@@ -459,6 +513,11 @@ def revisar(d: dict, ids: dict | None = None) -> tuple[list, list]:
     malos = [e for e, t in d.get("vende", {}).items() if any(i <= 0 or n < 0 for i, n in t)]
     if malos:
         errores.append(f"vende: {len(malos)} comerciantes con objetos <= 0 (ej. {malos[:3]})")
+    # 1.4.9 (R19): una fiesta es un número del juego (> 0) y el PNJ u objeto existe.
+    for clave, base in (("pnj_fiesta", "pnj"), ("obj_fiesta", "objetos_mundo")):
+        malos = [i for i, f in d.get(clave, {}).items() if not f or any((not isinstance(x, int)) or x <= 0 for x in f) or not d.get(base, {}).get(i)]
+        if malos:
+            errores.append(f"{clave}: {len(malos)} sin fiesta o sin lugar (ej. {malos[:3]})")
     for q, m in d.get("misiones", {}).items():
         for g in m.get("antes_una", ()):
             if len(g) < 2:
@@ -643,8 +702,14 @@ def comparar_bases(v: dict, c: dict) -> str:
 def juntar(a: dict, b: dict) -> tuple[dict, dict]:
     """VMaNGOS primero; de CMaNGOS solo lo que falte. Devuelve también cuántos vinieron de cada una."""
     cuenta = {}
+    # 1.4.9 (R19): la fiesta de un PNJ u objeto viene de la base de la que salieron
+    # sus lugares (VMaNGOS los tiene permanentes: CMaNGOS no lo hace «de fiesta»).
+    de_a = {"pnj_fiesta": set(a.get("pnj", ())), "obj_fiesta": set(a.get("objetos_mundo", ()))}
     for k in a:
-        solo_b = {i: v for i, v in b[k].items() if i not in a[k]}
+        if k not in b:
+            cuenta[k] = (len(a[k]), 0)
+            continue
+        solo_b = {i: v for i, v in b[k].items() if i not in a[k] and i not in de_a.get(k, ())}
         cuenta[k] = (len(a[k]), len(solo_b))
         a[k].update(solo_b)
     return a, cuenta
@@ -729,8 +794,38 @@ def a_mapa(fr: dict, mapa: int, x: float, y: float):
     return mejor and mejor[1:]
 
 
+def _centro(pts):
+    n = len(pts)
+    cx, cy = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n
+    return cx, cy, max(math.hypot(px - cx, py - cy) for px, py in pts)
+
+
+def _partir(m, pts, hondo=0):
+    """1.4.9 (C20): un grupo de radio mayor que 2·RADIO se parte en dos (dos semillas: el
+    punto más lejos del centro y el más lejos de ese; 8 vueltas de «al más cercano») y
+    cada mitad igual, hasta que quepan. Siempre el mismo resultado (sin azar)."""
+    cx, cy, r = _centro(pts)
+    if r <= 2 * RADIO or len(pts) < 2 or hondo > 12:
+        return [(m, round(cx, 1), round(cy, 1), round(r), len(pts))]
+    a = max(pts, key=lambda p: math.hypot(p[0] - cx, p[1] - cy))
+    b = max(pts, key=lambda p: math.hypot(p[0] - a[0], p[1] - a[1]))
+    ca, cb = a, b
+    lado_a, lado_b = pts, []
+    for _ in range(8):
+        lado_a = [p for p in pts if math.hypot(p[0] - ca[0], p[1] - ca[1]) <= math.hypot(p[0] - cb[0], p[1] - cb[1])]
+        lado_b = [p for p in pts if math.hypot(p[0] - ca[0], p[1] - ca[1]) > math.hypot(p[0] - cb[0], p[1] - cb[1])]
+        if not lado_a or not lado_b:
+            break
+        ca, cb = _centro(lado_a)[:2], _centro(lado_b)[:2]
+    if not lado_a or not lado_b:
+        return [(m, round(cx, 1), round(cy, 1), round(r), len(pts))]
+    return _partir(m, lado_a, hondo + 1) + _partir(m, lado_b, hondo + 1)
+
+
 def grupos(puntos):
-    """Junta puntos cercanos (yardas del mundo): [(mapa, x, y, radio, n)]."""
+    """Junta puntos cercanos (yardas del mundo): [(mapa, x, y, radio, n)].
+    1.4.9 (C20): los de radio mayor que 2·RADIO (una cadena de puntos que fue
+    arrastrando el centro) se parten (_partir)."""
     out = []
     for m, x, y in puntos:
         for g in out:
@@ -741,10 +836,81 @@ def grupos(puntos):
             out.append([m, x, y, 0, 1, [(x, y)]])
     res = []
     for m, sx, sy, _, n, pts in out:
-        cx, cy = sx / n, sy / n
-        r = max(math.hypot(px - cx, py - cy) for px, py in pts)
-        res.append((m, round(cx, 1), round(cy, 1), round(r), n))
+        res += _partir(m, pts)
     return res
+
+
+HISTO = (30, 60, 120, 240)  # yardas: los cortes del histograma de radios (C20)
+
+
+def histograma_radios(d) -> dict:
+    """1.4.9 (C20): {"pnj": [n <= 30, <= 60, <= 120, <= 240, más], "objetos_mundo": [...]}."""
+    out = {}
+    for clave in ("pnj", "objetos_mundo"):
+        cubetas = [0] * (len(HISTO) + 1)
+        for pts in d.get(clave, {}).values():
+            for g in grupos(pts):
+                r = g[3]
+                k = next((j for j, corte in enumerate(HISTO) if r <= corte), len(HISTO))
+                cubetas[k] += 1
+        out[clave] = cubetas
+    return out
+
+
+def texto_histograma(h: dict) -> str:
+    cab = ["≤ %d yd" % c for c in HISTO] + ["más de %d yd" % HISTO[-1]]
+    filas_ = ["| Grupos | " + " | ".join(cab) + " |", "|---|" + "---:|" * len(cab)]
+    for clave, cub in h.items():
+        filas_.append(f"| {clave} | " + " | ".join(str(x) for x in cub) + " |")
+    return "\n".join(filas_)
+
+
+# ---------------------------------------------------------------------------
+# 1.4.9 (R73): el resumen, comparable entre corridas
+# ---------------------------------------------------------------------------
+RESUMEN = RAIZ / "tools" / "datos_resumen.json"
+CAIDA, CRECE = 0.02, 0.20
+
+
+def resumen_de(d, tam, histo) -> dict:
+    cuentas = {k: len(v) for k, v in d.items() if isinstance(v, dict)}
+    cuentas["lugares pnj"] = sum(sum(1 for _ in grupos(p)) for p in d.get("pnj", {}).values())
+    cuentas["lugares objetos_mundo"] = sum(sum(1 for _ in grupos(p)) for p in d.get("objetos_mundo", {}).values())
+    return {"esquema": ESQUEMA, "cuentas": dict(sorted(cuentas.items())), "paquete": dict(sorted(tam.items())),
+            "radios": histo}
+
+
+def comparar_resumen(viejo: dict | None, nuevo: dict) -> list:
+    """-> avisos: cada cuenta (y cada archivo del paquete) que cayó más del 2 % o creció
+    más del 20 % frente a la corrida anterior; lo que aparece o desaparece."""
+    if not viejo:
+        return []
+    avisos = []
+    for seccion in ("cuentas", "paquete"):
+        a, b = viejo.get(seccion) or {}, nuevo.get(seccion) or {}
+        for k in sorted(set(a) | set(b)):
+            x, y = a.get(k), b.get(k)
+            if x is None:
+                avisos.append(f"{seccion} {k}: nuevo ({y})")
+            elif y is None:
+                avisos.append(f"{seccion} {k}: ya no está (antes {x})")
+            elif x > 0 and y < x * (1 - CAIDA):
+                avisos.append(f"{seccion} {k}: CAYÓ {100 * (x - y) / x:.1f} % ({x} -> {y})")
+            elif x > 0 and y > x * (1 + CRECE):
+                avisos.append(f"{seccion} {k}: CRECIÓ {100 * (y - x) / x:.1f} % ({x} -> {y})")
+    return avisos
+
+
+def guardar_resumen(nuevo: dict, ruta: pathlib.Path = RESUMEN) -> list:
+    viejo = None
+    if ruta.exists():
+        try:
+            viejo = json.loads(ruta.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            viejo = None
+    avisos = comparar_resumen(viejo, nuevo)
+    ruta.write_bytes((json.dumps(nuevo, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode("utf-8"))
+    return avisos
 
 
 def en_mapa(fr, puntos):
@@ -846,6 +1012,10 @@ def escribir_paquete(d, fr=None):
                     filas_.append(f"{i}\t" + ";".join("" if x is None or (x == 0 and k not in (4,)) else str(x)
                                                        for k, x in enumerate(v)).rstrip(";"))
             texto += 'D.Agregar("pnj_info", [[\n' + "\n".join(filas_) + "\n]])\n"
+        # 1.4.9 (R19): las fiestas (número de fiesta del juego, varias con «,»)
+        tipo_f = "pnj_fiesta" if clave == "pnj" else "obj_fiesta"
+        fi = d.get(tipo_f, {})
+        texto += f'D.Agregar("{tipo_f}", [[\n' + "\n".join(f"{i}\t" + lista(fi[i]) for i in sorted(fi) if i > 0 and d[clave].get(i)) + "\n]])\n"
         escribir(dest / archivo, texto)
     # objetos: pnj (id,%,...);obj (id,%,...);vende (id,...) — solo los que piden o entregan las misiones
     de_mision = set()
@@ -1071,6 +1241,10 @@ def main() -> int:
         resumen.append(f"| {k} | {a} | {b} |")
     print("\n".join(resumen))
     print("Paquete:", ", ".join(f"{k} {v // 1024} KB" for k, v in sorted(tam.items())))
+    histo = histograma_radios(d)  # 1.4.9 (C20)
+    print(texto_histograma(histo))
+    for a in guardar_resumen(resumen_de(d, tam, histo)):  # 1.4.9 (R73)
+        print("AVISO RESUMEN:", a)
     if "--sin-comparar" in sys.argv:
         return 0
     if not POLESTAR.exists():
@@ -1085,7 +1259,9 @@ def main() -> int:
               "## De dónde salió cada cosa\n\n" + "\n".join(resumen) + "\n\n"
               "Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): "
               + ", ".join(f"{k} {v // 1024} KB" for k, v in sorted(tam.items())) + ".\n\n"
-              f"Del mundo al mapa con {origen}.\n\n" + (bases + "\n" if bases else "") + texto + "\n")
+              f"Del mundo al mapa con {origen}.\n\n"
+              "## Radios de los grupos (1.4.9, C20)\n\n" + texto_histograma(histo) + "\n\n"
+              + (bases + "\n" if bases else "") + texto + "\n")
     NOTAS.write_bytes(cuerpo.encode("utf-8"))
     print(texto)
     print(f"Escrito {NOTAS.relative_to(RAIZ)}")

@@ -354,6 +354,66 @@ function N.Tareas()
 end
 
 ---------------------------------------------------------------------------
+-- 1.4.9 (O12): un solo presupuesto por cuadro para el trabajo por lotes
+---------------------------------------------------------------------------
+-- Los planificadores por lotes (los índices de AlfaDatos, lo que espera al
+-- fin de la pelea, /alfa mapas, las tareas de Rutas y de Comercio...) tenían
+-- cada uno sus milisegundos por cuadro: si coincidían en el mismo cuadro, se
+-- sumaban (8 + 4 + 6...). Ahora comparten uno solo.
+--   local t0 = N.Tarea.Abrir()      al empezar un pedazo de trabajo
+--   N.Tarea.Sigue(t0) -> bool       ¿queda tiempo en este cuadro? (entre todos)
+--   N.Tarea.Cerrar(t0)              al terminar el pedazo (anota lo gastado)
+--   N.Tarea.Queda() -> ms           lo que queda del cuadro (antes de abrir)
+--   N.Tarea.TOPE = 8                ms por cuadro entre todos (la mitad en modo ligero)
+--   N.Tarea.Medidas() -> { cuadros, ms, max, pedazos }   (para el banco y /alfa rendimiento)
+-- Para que nadie se quede sin avanzar, cada pedazo hace siempre al menos UNA
+-- cosa aunque el cuadro ya esté gastado (Sigue se pregunta después de hacerla).
+-- Un cuadro es lo que dura un GetTime(): el juego lo cambia una vez por cuadro.
+do
+	local T = { TOPE = 8 }
+	N.Tarea = T
+	local cuadro, gastado, pedazos = nil, 0, 0
+	local medidas = { cuadros = 0, ms = 0, max = 0, pedazos = 0 }
+	local function tope() return N.Ligero() and T.TOPE / 2 or T.TOPE end
+	local function alDia()
+		local c = ahora()
+		if c ~= cuadro then
+			if cuadro ~= nil and gastado > 0 then
+				medidas.cuadros = medidas.cuadros + 1
+				if gastado > medidas.max then medidas.max = gastado end
+			end
+			cuadro, gastado = c, 0
+		end
+	end
+	function T.Abrir()
+		alDia()
+		pedazos = pedazos + 1
+		medidas.pedazos = medidas.pedazos + 1
+		return medir() or 0
+	end
+	function T.Sigue(t0)
+		local t1 = medir()
+		if not t1 then return false end -- (sin reloj fino: un pedazo por vez)
+		return gastado + (t1 - (t0 or t1)) < tope()
+	end
+	function T.Cerrar(t0)
+		local t1 = medir()
+		if not (t1 and t0) or t1 < t0 then return end
+		alDia()
+		gastado = gastado + (t1 - t0)
+		medidas.ms = medidas.ms + (t1 - t0)
+	end
+	function T.Queda()
+		alDia()
+		return math.max(0, tope() - gastado)
+	end
+	function T.Medidas()
+		return { cuadros = medidas.cuadros, ms = medidas.ms, max = math.max(medidas.max, gastado), pedazos = medidas.pedazos }
+	end
+	function T.Reiniciar() cuadro, gastado, pedazos = nil, 0, 0 medidas = { cuadros = 0, ms = 0, max = 0, pedazos = 0 } end
+end
+
+---------------------------------------------------------------------------
 -- 1.3.9 (19): una sola lectura de la guía por segundo para todos
 ---------------------------------------------------------------------------
 -- Engine.GetStepView(i) arma una tabla nueva en cada llamada (unos 5 KB de
@@ -410,9 +470,18 @@ function N.VistaPaso(i)
 	return v
 end
 
+-- 1.4.9 (O7): QUEST_LOG_UPDATE llega en ráfagas (cada botín, cada objetivo)
+-- y casi nunca cambia algo del diario: ahora lo que se olvida por el diario
+-- pasa por N.AlDiario (Diario.lua: una lectura por ráfaga y solo si cambió su
+-- firma). Lo que de seguro cambia algo (aceptar, entregar, subir de nivel,
+-- las bolsas) sigue olvidando al momento.
 do
-	local A = N.A
+	local olvidosDiario = 0
 	local function olvidar() wipe(compartidos) wipe(vistas) end
+	N.Reloj.OlvidarCompartidos = olvidar
+	-- (Diario.lua la anota la primera: así olvida antes de que nadie más se entere)
+	function N.Reloj.AlDiario() olvidosDiario = olvidosDiario + 1 olvidar() end
+	function N.Reloj.OlvidosPorDiario() return olvidosDiario end
 	if N.Escuchar then
 		for _, m in ipairs({ "STEP_CHANGED", "STEP_UPDATED", "GUIDE_CHANGED", "GUIDE_PLACED", "GUIDE_CONTINUED", "GUIDE_COMPLETED",
 			"PLAYER_SKIPPED_STEP", "PLAYER_SKIPPED_QUEST", "STEP_SKIPPED", "ROUTE_CHOSEN", "WAYPOINT_CHANGED", "TABS_CHANGED" }) do
@@ -420,7 +489,7 @@ do
 		end
 	end
 	local f = CreateFrame("Frame")
-	for _, ev in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP" }) do
+	for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP" }) do
 		pcall(f.RegisterEvent, f, ev)
 	end
 	f:SetScript("OnEvent", olvidar)

@@ -133,6 +133,8 @@ local TIPOS = {
 	{ tipo = "mailbox", nombre = L["Buzón"], icono = "icon-learn", nota = L["Tu correo"] },
 	{ tipo = "auction", nombre = L["Casa de subastas"], icono = "ic-comercio", nota = L["Comprar y vender con otros"] },
 	{ separador = true },
+	-- 1.4.9 (R20): las misiones que puedes tomar ya, de quien las da más cerca (CercaMisiones.lua).
+	{ nombre = L["Misiones para ti"], icono = "ic-misiones", pagina = "misiones" },
 	{ tipo = "class", nombre = L["Entrenador de tu clase"], icono = "icon-train", nota = L["Tus habilidades nuevas"] },
 	{ tipo = "trainer", nombre = L["Entrenadores de profesión"], icono = "ic-oficios", pagina = "oficios" },
 	{ tipo = "vendor", nombre = L["Vendedor"], icono = "icon-buy", pagina = "vendedor", nota = L["Comida, bebida y más"] },
@@ -189,11 +191,11 @@ end
 ---------------------------------------------------------------------------
 
 local function nombreOficio(linea)
-	local nb = cerca()
-	local n = nb and llamar(nb.ProfessionName, linea)
-	if type(n) == "string" and n ~= "" then return n end
+	local n = M.Oficios and llamar(M.Oficios.Nombre, linea)
+	if type(n) == "string" and n ~= "" and n ~= "?" then return n end
 	return tostring(linea)
 end
+
 
 -- Las profesiones con entrenador: las tuyas primero, luego las demás (por nombre).
 local function oficios()
@@ -348,7 +350,9 @@ local function motivoLargo(tipo, linea, por)
 	elseif por == "none" then
 		return format(L["No conozco ningún lugar de «%s» para tu facción."], Ce.Nombre(tipo, linea))
 	elseif por == "motor" then
-		return L["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. /alfa diagnostico te dice cuál prender."]
+		-- 1.4.9 (U75): el botón «Revisar Alfa» va con el aviso (conArreglo).
+		return L["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. «Revisar Alfa» te dice cuál prender."]
+
 	end
 	return format(L["No pude cargar los datos del mundo de Alfa (%s)."], tostring(por))
 end
@@ -372,15 +376,16 @@ local function guiaAbierta()
 end
 
 local function volverAGuia()
-	local Nav = A.Nav
-	if type(Nav) == "table" and type(Nav.EndTrip) == "function" then llamar(Nav.EndTrip) end
+	local V = N.Viaje
+	if type(V) == "table" and type(V.Terminar) == "function" then llamar(V.Terminar) end
 end
 
 local function enViaje()
-	local Nav = A.Nav
-	local t = type(Nav) == "table" and type(Nav.Trip) == "function" and llamar(Nav.Trip)
+	local V = N.Viaje
+	local t = type(V) == "table" and type(V.ViajeActual) == "function" and llamar(V.ViajeActual)
 	return type(t) == "table" and t or nil
 end
+
 
 local function tiempoTexto(seg)
 	if not seg then return nil end
@@ -475,7 +480,9 @@ local function filasInicio()
 			out[#out + 1] = d
 		elseif not d.para or d.para(c) then
 			local f = { tipo = d.tipo, nombre = d.nombre, icono = d.icono, nota = d.nota, pagina = d.pagina }
-			if d.pagina == "oficios" then
+			if d.pagina == "misiones" then
+				if not M.CercaMisiones then f = nil else f.nota = M.CercaMisiones.Nota() end
+			elseif d.pagina == "oficios" then
 				local mias = oficios()
 				local nombres = {}
 				for i, l in ipairs(mias) do if i <= 3 then nombres[#nombres + 1] = nombreOficio(l) end end
@@ -485,7 +492,7 @@ local function filasInicio()
 			else
 				f.vista = { tipo = d.tipo }
 			end
-			out[#out + 1] = f
+			if f then out[#out + 1] = f end
 		end
 	end
 	return out
@@ -532,6 +539,7 @@ local PAGINAS = {
 	inicio = { titulo = L["Buscar cerca"], filas = filasInicio },
 	oficios = { titulo = L["Entrenadores de profesión"], filas = filasOficios },
 	vendedor = { titulo = L["Vendedor"], filas = filasVendedor },
+	misiones = { titulo = L["Misiones para ti"], filas = function() return M.CercaMisiones and M.CercaMisiones.Filas() or {} end },
 }
 
 local pintar -- adelante
@@ -685,8 +693,12 @@ local function colocar()
 	end
 end
 
+-- 1.4.9 (R20): lo que llega tarde (las misiones cerca) repinta la página abierta.
+function Ce.Repintar() if F and F:IsShown() then pintar() end end
+
 function pintar()
 	if not F then return end
+
 	local pag = PAGINAS[est.pagina] or PAGINAS.inicio
 	local enInicio = est.pagina == "inicio"
 	F.Atras:SetShown(not enInicio)
@@ -800,7 +812,10 @@ N.Comando("cerca", function(resto)
 	if not palabra then return Ce.Menu() end
 	local p = M.Plegar(palabra)
 	if p == "ayuda" or p == "help" or p == "?" then return ayuda() end
+	-- 1.4.9 (R20): /alfa cerca misiones
+	if p == "misiones" or p == "mision" or p == "quests" then return Ce.Menu(nil, "misiones") end
 	local t = resolver(palabra)
+
 	if t and claseMotor(t) then
 		local linea
 		if t == "trainer" and mas ~= "" then

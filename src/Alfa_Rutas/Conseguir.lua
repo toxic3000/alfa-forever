@@ -212,13 +212,66 @@ end
 
 -- 1.4.5 (plan 11): lo que cuesta comprárselo a un comerciante, de lo que
 -- Comercio vio en el juego al abrir su ventana. -> cobre c/u, «Nombre (Zona)», { mapa, x, y } | nil
+-- 1.4.9 (R44): si Alfa no lo vio en el juego, el precio de los datos propios
+-- (lo que cobra un comerciante según la plantilla del objeto, buyprice entre
+-- los que da cada compra) y el comerciante que lo vende más cerca de ti.
 function Cs.PrecioComerciante(id)
 	local Co = rawget(_G, "AlfaComercio")
-	if not (type(Co) == "table" and type(Co.Vendedor) == "function") then return nil end
-	local c, quien, pos = llamar(Co.Vendedor, id)
-	if type(c) == "number" and c > 0 then return c, quien, pos end
-	return nil
+	if type(Co) == "table" and type(Co.Vendedor) == "function" then
+		local c, quien, pos = llamar(Co.Vendedor, id)
+		if type(c) == "number" and c > 0 then return c, quien, pos end
+	end
+	return Cs.PrecioDeDatos(id)
 end
+
+-- Solo lo que de verdad vende alguien: los datos traen la plantilla de los
+-- objetos que vende un comerciante (sin tipo) y de reactivos, munición, comida
+-- y agua (con tipo: esos, solo si se sabe quién los vende).
+-- -> cobre c/u, «Nombre (Zona)» | «un comerciante de Zona» | nil, { mapa, x, y } | nil
+local deDatos = {} -- id -> { c, quien, pos, mapa }: el más cercano depende de tu zona
+function Cs.PrecioDeDatos(id)
+	id = tonumber(id)
+	if not id or enCombate() then
+		local g = id and deDatos[id]
+		if g then return g.c, g.quien, g.pos end
+		return nil
+	end
+	local aqui = M.Aqui()
+	local mapa = aqui and aqui.map or 0
+	local g = deDatos[id]
+	if g and g.mapa == mapa then
+		if g.c then return g.c, g.quien, g.pos end
+		return nil
+	end
+	g = { mapa = mapa }
+	deDatos[id] = g
+	local AD = M.Datos()
+	if not (AD and AD.Fuentes and AD.ObjetoInfo) then deDatos[id] = nil return nil end
+	local f = AD.Fuentes(id)
+	local info = AD.ObjetoInfo(id)
+	local compra = info and tonumber(info.compra) or 0
+	local vendedores = f and type(f.vende) == "table" and f.vende or {}
+	if compra <= 0 or (info.tipo ~= nil and #vendedores == 0) then return nil end
+	g.c = max(1, floor(compra / max(1, tonumber(info.porCompra) or 1) + 0.5))
+	-- El comerciante más cercano (línea recta; los de otro continente al final).
+	local mejor, md, npc
+	for _, quien in ipairs(vendedores) do
+		for _, l in ipairs(AD.Lugares(quien) or {}) do
+			local d = aqui and M.LineaRecta(aqui, l) or M.LEJOS
+			if d and (not md or d < md) then mejor, md, npc = l, d, quien end
+		end
+	end
+	local zona = mejor and M.Zona(mejor.map)
+	local nombre = npc and AD.Nombre and AD.Nombre("pnj", npc) or nil
+	if nombre and zona then g.quien = format(L["%s (%s)"], nombre, zona)
+	elseif zona then g.quien = format(L["un comerciante de %s"], zona)
+	else g.quien = nombre end
+
+	g.pos = mejor and { mapa = mejor.map, x = mejor.x, y = mejor.y } or nil
+	g.npc = npc
+	return g.c, g.quien, g.pos
+end
+function Cs.OlvidarPrecios() deDatos = {} end
 
 -- 1.4.5 (plan 11): lo más barato de comprar (comerciante o subasta). -> cobre c/u, "comerciante" | "subasta" | nil
 function Cs.MejorCompra(id)
@@ -319,7 +372,7 @@ local function nombreZona(mapa) return M.Zona(mapa) or ("#" .. tostring(mapa)) e
 
 local function distancia(z)
 	if not (z and z.distancia) then return nil end
-	return type(A.FormatDistance) == "function" and llamar(A.FormatDistance, z.distancia) or (floor(z.distancia + 0.5) .. " yd")
+	return type(N.Viaje.Distancia) == "function" and llamar(N.Viaje.Distancia, z.distancia) or (floor(z.distancia + 0.5) .. " yd")
 end
 
 -- «Cerca de ti: Bosque de Elwynn · 320 yd» (para el rastreador).
@@ -801,10 +854,10 @@ end
 ---------------------------------------------------------------------------
 
 local function flecha(mapa, x, y, nombre, f)
-	local Nav = A.Nav
-	if not (type(Nav) == "table" and type(Nav.SetTarget) == "function") then return false end
-	local t = llamar(Nav.SetTarget, mapa, x, y, nombre, f)
-	if t and type(Nav.StartTrip) == "function" then llamar(Nav.StartTrip, t, nombre, L["Mi plan"]) end
+	local Nav = N.Viaje
+	if not (type(Nav) == "table" and type(Nav.Destino) == "function") then return false end
+	local t = llamar(Nav.Destino, mapa, x, y, nombre, f)
+	if t and type(Nav.Empezar) == "function" then llamar(Nav.Empezar, t, nombre, L["Mi plan"]) end
 	return t ~= nil
 end
 
@@ -975,6 +1028,122 @@ Cs.Dinero = dinero
 
 local function minutos(seg) return max(1, ceil(seg / 60)) end
 
+---------------------------------------------------------------------------
+-- 1.4.9 (R22): cazar para vender. Lo que sueltan los enemigos sale de lo que
+-- Alfa aprendió de tus botines (N.Aprende: cuántas veces abriste a cada uno y
+-- qué soltó; nada de webs); su nivel, cuántos hay y cada cuánto vuelven, de los
+-- datos propios (AD.Info, AD.Lugares). Valor esperado por enemigo (lo mejor
+-- entre la subasta, ya sin comisión, y el comerciante) × los que caben en una
+-- hora: pelea más caminar al siguiente según cuántos hay en su zona, topado por
+-- lo que tardan en volver. Solo los de tu continente, ni grises ni élites.
+---------------------------------------------------------------------------
+Cs.CAZA_MIN = 8       -- botines abiertos para fiarse del promedio
+Cs.CAZA_PELEA = 25    -- segundos por enemigo: la pelea y un respiro
+Cs.CAZA_TOPE = 400    -- enemigos distintos que se miran como mucho
+Cs.CAZA_ARRIBA = 2    -- niveles por encima del tuyo que aún se proponen
+
+local function valorDe(item)
+	local neto = Cs.NetoSubasta(item)
+	local v = Cs.Venta(item)
+	if not v then -- (el juego aún no trae el objeto: lo que paga el comerciante, de los datos)
+		local AD = M.Datos()
+		local oi = AD and AD.ObjetoInfo and AD.ObjetoInfo(item)
+		v = oi and tonumber(oi.venta) and oi.venta > 0 and oi.venta or nil
+	end
+	if neto and neto > 0 and (not v or neto > v) then return neto, true end
+	return v or 0, false
+end
+
+local function nivelJugador()
+	local n = UnitLevel and N.LeerNumero and N.LeerNumero(UnitLevel("player")) or nil
+	return type(n) == "number" and n > 0 and n or nil
+end
+
+-- Un enemigo: -> { valor, porHora, porPrecio, map, x, y, cuantos, rango } | nil
+local function cazaDe(npc, b, AD, nivel, gris, yc)
+	local info = AD.Info(npc)
+	if not info or (info.rango or 0) ~= 0 then return nil end
+	local lo, hi = info.nivelMin or 0, info.nivelMax or 0
+	if hi <= gris or lo > nivel + Cs.CAZA_ARRIBA or lo <= 0 then return nil end
+	local valor, deSubasta = 0, 0
+	for item, n in pairs(b) do
+		if type(item) == "number" and type(n) == "number" then
+			local v, sub = valorDe(item)
+			local parte = v * n / b.k
+			valor = valor + parte
+			if sub then deSubasta = deSubasta + parte end
+		end
+	end
+	if valor < 1 then return nil end
+	-- Dónde hay más (su mapa con más puntos) y qué tan juntos están.
+	local porMapa, mejor = {}, nil
+	for _, l in ipairs(AD.Lugares(npc) or {}) do
+		if l.c == yc and l.map then
+			local m = porMapa[l.map]
+			if not m then
+				m = { map = l.map, n = 0, x1 = l.wx, x2 = l.wx, y1 = l.wy, y2 = l.wy, puntos = {} }
+				porMapa[l.map] = m
+			end
+			m.n = m.n + 1
+			m.puntos[#m.puntos + 1] = l
+			if l.wx < m.x1 then m.x1 = l.wx elseif l.wx > m.x2 then m.x2 = l.wx end
+			if l.wy < m.y1 then m.y1 = l.wy elseif l.wy > m.y2 then m.y2 = l.wy end
+			if not mejor or m.n > mejor.n then mejor = m end
+		end
+	end
+	if not mejor or mejor.n < 3 then return nil end
+	local area = (mejor.x2 - mejor.x1 + 40) * (mejor.y2 - mejor.y1 + 40)
+	local espacio = min(200, max(15, math.sqrt(area / mejor.n)))
+	local porHora = 3600 / (Cs.CAZA_PELEA + espacio / 7)
+	local vuelven = 3600 * mejor.n / max(60, info.reaparece and info.reaparece > 0 and info.reaparece or 300)
+	porHora = min(porHora, vuelven)
+	-- El punto del medio (el que queda más cerca del centro de todos).
+	local cx, cy = (mejor.x1 + mejor.x2) / 2, (mejor.y1 + mejor.y2) / 2
+	local centro, dc
+	for _, l in ipairs(mejor.puntos) do
+		local d = (l.wx - cx) ^ 2 + (l.wy - cy) ^ 2
+		if not dc or d < dc then centro, dc = l, d end
+	end
+	return { npc = npc, valor = valor, porHora = porHora, porPrecio = deSubasta * 2 > valor, map = mejor.map,
+		x = centro.x, y = centro.y, punto = centro, cuantos = mejor.n, rango = lo == hi and tostring(lo) or (lo .. "–" .. hi) }
+end
+
+-- falta: cobre. -> { n, valor, minutos, porPrecio, zona, map, x, y, cuantos, rango, npc } | nil
+function Cs.Cazar(falta)
+	falta = tonumber(falta) or 0
+	if falta <= 0 or enCombate() then return nil end
+	local Ap = N.Aprende
+	local AD = M.Datos()
+	if not (Ap and type(Ap.Datos) == "function" and AD and AD.Info and AD.Lugares) then return nil end
+	local aqui = M.Aqui()
+	local nivel = nivelJugador()
+	local Cl = Cp()
+	if not (aqui and nivel and Cl and Cl.MapaAMundo) then return nil end
+	local okM, yc = pcall(Cl.MapaAMundo, aqui.map, aqui.x, aqui.y)
+	if not (okM and yc) then return nil end
+	local gris = AD.NivelGris and AD.NivelGris(nivel) or 0
+	local botin = Ap.Datos().b
+	-- (lista de claves antes: nada de pairs sobre una tabla que otro escribe mientras se mira)
+	local ids = {}
+	for ref, b in pairs(type(botin) == "table" and botin or {}) do
+		if type(ref) == "number" and ref > 0 and type(b) == "table" and (b.k or 0) >= Cs.CAZA_MIN then ids[#ids + 1] = ref end
+		if #ids >= Cs.CAZA_TOPE then break end
+	end
+	table.sort(ids)
+	local mejor
+	for _, npc in ipairs(ids) do
+		local ok, c = pcall(cazaDe, npc, botin[npc], AD, nivel, gris, yc)
+		if ok and c and (not mejor or c.valor * c.porHora > mejor.valor * mejor.porHora) then mejor = c end
+	end
+	if not mejor then return nil end
+	mejor.n = ceil(falta / mejor.valor)
+	local viaje = M.LineaRecta(aqui, mejor.punto) or 0
+	mejor.minutos = minutos(mejor.n / mejor.porHora * 3600 + viaje)
+	mejor.valor = floor(mejor.valor + 0.5)
+	mejor.zona = M.Zona(mejor.map) or L["Esta zona"]
+	return mejor
+end
+
 -- -> { meta, tienes, falta, opciones = { { clave, icono, titulo, texto, minutos, metas | alClic, porPrecio } } }
 function Cs.Oro(cobre)
 	cobre = floor(tonumber(cobre) or 0)
@@ -1062,6 +1231,19 @@ function Cs.Oro(cobre)
 		ops[#ops + 1] = { clave = "fabricar", icono = "ic-oficios", minutos = 10 + veces, porPrecio = true, gana = veces * mg,
 			titulo = format(L["Haz y vende %d × %s"], n, M.NombreObjeto(mejor.item)),
 			texto = format(L["Te deja ≈ %s cada vez con los precios de la subasta."], N.DineroTexto(mg, true)), metas = metas }
+	end
+	-- 6. (1.4.9, R22) Caza y vende: los enemigos de tu nivel que ya cazaste.
+	local caza = Cs.Cazar(falta)
+	if caza then
+		ops[#ops + 1] = { clave = "cazar", icono = "ic-cerca", minutos = caza.minutos, gana = caza.n * caza.valor,
+			porPrecio = caza.porPrecio,
+			titulo = format(L["Caza y vende en %s: unos %d enemigos"], caza.zona, caza.n),
+			texto = format(L["De nivel %s. Cada uno deja ≈ %s (lo que soltaron los que ya cazaste) y hay unos %d por ahí: %s."],
+				caza.rango, N.DineroTexto(caza.valor, true), caza.cuantos, N.Duracion and N.Duracion(caza.minutos * 60, true) or (caza.minutos .. " min")),
+			metas = { { tipo = "lugar", modo = "punto", mapa = caza.map, x = caza.x, y = caza.y, nombre = format(L["Cazar en %s"], caza.zona) },
+				{ tipo = "lugar", modo = "servicio", servicio = caza.porPrecio and "auction" or "vendor",
+					nombre = caza.porPrecio and L["Vender en la subasta"] or L["Vender al comerciante"] },
+				metaOro } }
 	end
 	-- 5. La ruta de misiones de oro de Alfa.
 	if M.DesdePlantilla then

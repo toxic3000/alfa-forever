@@ -78,11 +78,11 @@ local function flecha(p)
 		local ok, bien = pcall(Mu.SeguirPunto, p.map, p.x, p.y, p.nombre)
 		if ok and bien then return end
 	end
-	local Nv = A.Nav
-	if not (Nv and Nv.SetTarget) then return end
-	local t = Nv.SetTarget(p.map, p.x, p.y, p.nombre, p.f, nil, p.z)
+	local Nv = N.Viaje
+	if not (Nv and Nv.Destino) then return end
+	local t = Nv.Destino(p.map, p.x, p.y, p.nombre, p.f, nil, p.z)
 	if not t then return aviso(false, L["Ahí no se puede poner la flecha."]) end
-	if type(Nv.StartTrip) == "function" then pcall(Nv.StartTrip, t, p.nombre, L["Enciclopedia"], "arrive") end
+	if type(Nv.Empezar) == "function" then pcall(Nv.Empezar, t, p.nombre, L["Enciclopedia"], "arrive") end
 	aviso(true, format(L["La flecha te lleva a %s."], p.nombre or M.Zona(p.map) or "?"), L["Flecha puesta"])
 end
 V.Flecha = flecha
@@ -870,9 +870,7 @@ local function lineaDe(kind, id)
 		return F.Unir(q.level and format(L["Nv %d"], q.level) or nil, q.zone and M.Zona(q.zone) or nil,
 			N.Cliente.MisionHecha(id) and L["hecha"] or nil)
 	elseif kind == "zone" then
-		local Mp = A.Maps
-		local lo, hi
-		if Mp and Mp.GetZoneLevels then lo, hi = Mp.GetZoneLevels(id) end
+		local lo, hi = M.NivelesZona(id)
 		return lo and (hi and hi ~= lo and format(L["Niveles %d–%d"], lo, hi) or format(L["Nivel %d"], lo)) or ""
 	end
 	return ""

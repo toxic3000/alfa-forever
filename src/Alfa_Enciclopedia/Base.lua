@@ -283,6 +283,26 @@ function M.MiNivel()
 	return ok and p and tonumber(p.level) or 1
 end
 
+-- 1.4.9: dónde estás, como punto { map, x, y } (0-100) | nil, sin el motor
+-- (antes A.PlayerPoint). Dentro de una instancia el juego no lo da.
+function M.Aqui()
+	local C = N.Cliente
+	if not (C and type(C.PosicionEnMapa) == "function") then return nil end
+	local ok, mapa, x, y = pcall(C.PosicionEnMapa)
+	if not ok or N.Secreto(mapa) or N.Secreto(x) or N.Secreto(y) then return nil end
+	if type(mapa) ~= "number" or type(x) ~= "number" or type(y) ~= "number" then return nil end
+	return { map = mapa, x = x, y = y }
+end
+
+-- 1.4.9: los niveles de una zona (N.Zonas.Niveles del Núcleo), sin Maps del motor.
+function M.NivelesZona(id)
+	local Z = N.Zonas
+	if not (Z and type(Z.Niveles) == "function") then return nil end
+	local ok, lo, hi = pcall(Z.Niveles, id)
+	if not ok then return nil end
+	return tonumber(lo), tonumber(hi)
+end
+
 ---------------------------------------------------------------------------
 -- Tipos de la enciclopedia
 ---------------------------------------------------------------------------

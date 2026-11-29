@@ -34,6 +34,14 @@
 --
 --   Rp.Plan() -> { { i, id, nombre, objetos, costo, motivo = "siempre" | "lista" } }, costo
 --   Rp.Comprar(plan) -> objetos, costo     Rp.Poner(id, n) / Rp.Quitar(id) / Rp.Lista()
+-- 1.4.9 (R43): el comerciante más cercano que vende lo tuyo. En cada visita,
+-- de lo «siempre a la mano» que ese comerciante vende se anota quién es
+-- (.reponerDonde[id] = { índice de Precios.lua, ... }, los 6 más nuevos; su
+-- lugar es el de comerciantesPos). Solo comerciantes que visitaste: así
+-- siempre es de tu facción. «Llévame» pone la flecha (N.Viaje.Destino); el
+-- más cercano se mide con la ruta de Alfa (N.Viaje.Estimar) o, si no está, en
+-- línea recta.
+--   Rp.MasCerca(id) -> { nombre, map, x, y, seg, yd } | nil   Rp.MasCercaDeLoQueFalta() -> e, cerca
 
 local _, M = ...
 local N = AlfaNucleo
@@ -64,6 +72,7 @@ end
 local function datos()
 	local d = N.DatosPersonaje(M.ID)
 	d.reponer = type(d.reponer) == "table" and d.reponer or {}
+	d.reponerDonde = type(d.reponerDonde) == "table" and d.reponerDonde or {} -- 1.4.9 (R43)
 	d.reponerVistos = type(d.reponerVistos) == "table" and d.reponerVistos or {}
 	d.reponerNo = type(d.reponerNo) == "table" and d.reponerNo or {}
 	return d
@@ -198,7 +207,9 @@ local comprando = false
 
 function Rp.Comprar(plan)
 	if InCombatLockdown and InCombatLockdown() then
-		N.Imprimir(L["En combate no se puede comprar: espera a que termine."])
+		-- 1.4.8 (U26): queda en espera y se compra al terminar la pelea (si sigues con él).
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("comercio.reponer", function() if abierto() then Rp.Comprar() end end)
 		return 0, 0
 	end
 	local MF = rawget(_G, "MerchantFrame")
@@ -330,8 +341,108 @@ N.Evento("MERCHANT_SHOW", function()
 	gastado = 0
 	engancharCompra()
 	-- Después de que Precios.lua lee los precios (0,3 s).
-	N.Una("comercio.reponer", 0.5, function() if abierto() then Rp.Ofrecer() end end)
+	N.Una("comercio.reponer", 0.5, function()
+		if not abierto() then return end
+		pcall(Rp.AnotarDonde)
+		Rp.Ofrecer()
+	end)
 end)
+
+---------------------------------------------------------------------------
+-- 1.4.9 (R43): quién vende lo tuyo y cuál te queda más cerca
+---------------------------------------------------------------------------
+local DONDE = 6
+function Rp.AnotarDonde()
+	local d = datos()
+	local pd = M.Datos()
+	local n = num(llamar(rawget(_G, "GetMerchantNumItems"))) or 0
+	local f = rawget(_G, "GetMerchantItemID")
+	if n <= 0 or type(f) ~= "function" then return 0 end
+	local anotados = 0
+	for i = 1, n do
+		local id = num(llamar(f, i))
+		local idx = id and d.reponer[id] and type(pd.comprarDe) == "table" and tonumber(pd.comprarDe[id])
+		if idx and type(pd.comerciantesPos) == "table" and pd.comerciantesPos[idx] then
+			local lista = type(d.reponerDonde[id]) == "table" and d.reponerDonde[id] or {}
+			for k = #lista, 1, -1 do if lista[k] == idx then table.remove(lista, k) end end
+			table.insert(lista, 1, idx)
+			for k = #lista, DONDE + 1, -1 do lista[k] = nil end
+			d.reponerDonde[id] = lista
+			anotados = anotados + 1
+		end
+	end
+	-- Lo que ya no está en tu lista se olvida.
+	for id in pairs(d.reponerDonde) do if not d.reponer[id] then d.reponerDonde[id] = nil end end
+	return anotados
+end
+
+local function aYardas(m, x, y)
+	local Cl = N.Cliente
+	if not (Cl and Cl.MapaAMundo and Cl.PosicionJugador) then return nil end
+	local ok, c, wx, wy = pcall(Cl.MapaAMundo, m, x, y)
+	local ok2, pc, px, py = pcall(Cl.PosicionJugador)
+	if not (ok and ok2 and c and pc and c == pc and wx and px) then return nil end
+	local dx, dy = wx - px, wy - py
+	return math.sqrt(dx * dx + dy * dy)
+end
+
+function Rp.MasCerca(id)
+	id = tonumber(id)
+	if not id then return nil end
+	local d = datos()
+	local pd = M.Datos()
+	local pos, nombres = pd.comerciantesPos, pd.comerciantes
+	if type(pos) ~= "table" then return nil end
+	local candidatos, vistos = {}, {}
+	for _, idx in ipairs(type(d.reponerDonde[id]) == "table" and d.reponerDonde[id] or {}) do
+		if not vistos[idx] then vistos[idx] = true candidatos[#candidatos + 1] = idx end
+	end
+	local ultimo = type(pd.comprarDe) == "table" and tonumber(pd.comprarDe[id])
+	if ultimo and not vistos[ultimo] then candidatos[#candidatos + 1] = ultimo end
+	local V = N.Viaje
+	local mejor
+	for _, idx in ipairs(candidatos) do
+		local p = pos[idx]
+		if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) and tonumber(p[3]) then
+			local m, x, y = tonumber(p[1]), tonumber(p[2]), tonumber(p[3])
+			local seg
+			if type(V) == "table" and type(V.Estimar) == "function" and not (InCombatLockdown and InCombatLockdown()) then
+				local ok, s = pcall(V.Estimar, nil, { map = m, x = x, y = y })
+				if ok and type(s) == "number" then seg = s end
+			end
+			local yd = aYardas(m, x, y)
+			local costo = seg or (yd and yd / 7) or nil
+			if costo and (not mejor or costo < mejor.costo) then
+				mejor = { idx = idx, nombre = type(nombres) == "table" and nombres[idx] or "?", map = m, x = x, y = y, seg = seg, yd = yd, costo = costo }
+			elseif not costo and not mejor then
+				mejor = { idx = idx, nombre = type(nombres) == "table" and nombres[idx] or "?", map = m, x = x, y = y, costo = math.huge }
+			end
+		end
+	end
+	return mejor
+end
+
+-- De lo que te falta reponer, el primero con un comerciante conocido. -> e, cerca | nil
+function Rp.MasCercaDeLoQueFalta()
+	for _, e in ipairs(Rp.Lista()) do
+		if e.tienes < e.quieres then
+			local c = Rp.MasCerca(e.id)
+			if c then return e, c end
+		end
+	end
+	return nil
+end
+
+function Rp.Llevar(c)
+	local V = N.Viaje
+	if not (type(c) == "table" and type(V) == "table" and type(V.Destino) == "function") then return false end
+	local ok, t = pcall(V.Destino, c.map, c.x, c.y, c.nombre)
+	if ok and t then
+		if N.EmpezarRuta then pcall(N.EmpezarRuta) end
+		return true
+	end
+	return false
+end
 
 -- /alfa comercio reponer [<objeto> <cantidad> | quitar <objeto>]
 function Rp.Comando(arg)

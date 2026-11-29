@@ -23,7 +23,7 @@ Página **Mundo** de la ventana de Alfa (sección Mundo) y el **mapa de Alfa**: 
   - **Seguir**: la flecha y la ruta del motor (`Nav.SetTarget` + `Nav.StartTrip`): al llegar, la flecha vuelve a la guía. Desde la ficha, la lista, Mayús+clic en el pin o el aviso al recibir uno. **Cualquier otro pin** del mapa de Alfa (mazmorras, vuelos, raros, misiones...): clic derecho → "Seguir (flecha y ruta)" o "Guardar como marcador". Ctrl+clic en el mapa de Alfa: la flecha y la ruta a ese punto, sin guardar nada. **Al empezar a seguir algo** (cualquiera de estas acciones, todas pasan por `Mk.SeguirPunto`) se llama a `N.EmpezarRuta()` del núcleo: se cierran el mapa y las ventanas de Alfa y se ve el rastreador. `AlfaMundo.SeguirPunto` / `SeguirMarcador` (desde otro módulo) no lo llaman: ese módulo decide.
   - **Lista**: botón de la huella en el mapa de Alfa (con buscador desde 7) y sección "Tus marcadores" de la página. Clic en uno: el mapa va hasta él.
   - **Compartir con el grupo**: mensaje de addon oculto (prefijo `AlfaMarca`, al grupo o la banda). Quien usa Alfa lo recibe en sus marcadores con tu nombre y un aviso para seguirlo (`mundo.recibirMarcadores`). En una instancia el juego no deja mandarlo: queda en espera y sale solo al salir. Las cuentas de prueba no pueden.
-  - Se ven en el mapa de Alfa, en el del juego y en el minimapa: capas de `Alfa.Pins` (`mundo.marcadores`, `mundo.marcadoresMini`) con su grupo "Tus marcadores" en el control de capas. Son esenciales: el modo limpio las deja.
+  - Se ven en el mapa de Alfa, en el del juego y en el minimapa: capas propias de `N.Pines` (1.4.9, `Pines.lua`: `mundo.marcadores`, `mundo.marcadoresMini`) con su grupo "Tus marcadores" en el control de capas. Son esenciales: el modo limpio las deja.
 - **Zonas sin descubrir reveladas**, **coordenadas**, **niveles de zona**, **entradas de mazmorras**, **puntos de vuelo** y **barcos** (los tres últimos los trae apagados el motor: Mundo los enciende una sola vez, con `N.Datos("mundo").iniciado`, `.vuelos` y `.entradas`; si después los apagas, se quedan apagados).
 - **Puntos de vuelo** (`viaje.vuelo` = `maps.taxiPins`, capa `maps.taxi` del motor, `Maps/TravelPins.lua`): los maestros de vuelo de tu facción y los neutrales, verdes si ya los conoces y ámbar con "?" si no; el nombre y los vuelos desde ahí al pasar el ratón. Entran en el mapa de Alfa desde el zoom 1,5 (el continente entero). Clic (o clic derecho): "Seguir (flecha y ruta)" o "Guardar como marcador". La misma capa sale en el mapa del juego; en el minimapa solo con "Iconos de viaje en el minimapa".
 - **Entradas y salidas** (grupo propio en el control de capas):
@@ -64,7 +64,7 @@ if AlfaMundo and AlfaMundo.RegistrarCapa then
 		activa = true,                    -- estado de fábrica
 		esencial = false,                 -- true: se queda en el modo limpio
 		alCambiar = function(activa) end, -- al cambiar (y una vez al registrar, en el siguiente cuadro)
-		pines = "otra.capa",              -- capa de Alfa.Pins que dibuja el mapa de Alfa (por omisión, el mismo id)
+		pines = "otra.capa",              -- capa de N.Pines (o, si no la hay, de Alfa.Pins) que dibuja el mapa de Alfa (por omisión, el mismo id)
 		zoom = 2,                         -- desde qué zoom se ven esos pines en el mapa de Alfa
 	})
 end
@@ -79,7 +79,7 @@ AlfaMundo.Abrir(uiMapID?)       -- AlfaMundo.Alternar(), AlfaMundo.Cerrar()
 
 Ids de Mundo que se pueden consultar: `esencial.grupo`, `marcadores.mapas`, `marcadores.minimapa`, `guia.mapa`, `guia.ruta`, `guia.vuelo`, `guia.siguientes`, `guia.minimapa`, `guia.rutaMinimapa`, `misiones.disponibles`, `misiones.entregas`, `misiones.objetivos`, `misiones.minimapa`, `raros.mapa`, `raros.tesoros`, `raros.minimapa`, `raros.tesorosMinimapa`, `viaje.mazmorras`, `entradas.salidas`, `entradas.portales`, `viaje.vuelo`, `viaje.barcos`, `viaje.posadas`, `viaje.servicios`, `viaje.minimapa`, `viaje.serviciosMinimapa`, `zonas.descubrir`, `zonas.niveles`, `zonas.nombres`, `zonas.coordenadas`, `zonas.coordMinimapa`.
 
-Lo que un módulo publica con `Alfa.Pins.SetLayer` se ve en el mapa del juego; en el mapa de Alfa se dibujan las capas de Pins del motor que lista `Marcas.lua` (`CAPAS_MOTOR`) y la de cada capa registrada (su `id` o su `pines`) mientras está activa. Lo que un módulo pinta con marcos propios sobre el mapa del juego no sale en el de Alfa.
+Lo que un módulo publica con `N.Pines.Capa` (1.4.9, `Pines.lua`: la reserva propia de Alfa; antes `Alfa.Pins.SetLayer`, que sigue valiendo mientras haya quien la use) se ve en el mapa del juego y en el minimapa; en el mapa de Alfa se dibujan las capas de Pins del motor que lista `Marcas.lua` (`CAPAS_MOTOR`) y la de cada capa registrada (su `id` o su `pines`) mientras está activa. Lo que un módulo pinta con marcos propios sobre el mapa del juego no sale en el de Alfa.
 
 ## Marcadores (para otros módulos)
 

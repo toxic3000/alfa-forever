@@ -1053,3 +1053,10 @@ M.EN["nada todavía"] = "nothing yet"
 M.EN["Lo que sale, por tipo: %s"] = "What goes out, by type: %s"
 M.EN["Lo que llega, por tipo: %s"] = "What comes in, by type: %s"
 M.EN["Tu posición sale cada %d s: nadie de la manada habló en los últimos 10 minutos."] = "Your position goes out every %d s: nobody in the pack spoke in the last 10 minutes."
+
+-- 1.4.9 (paquete C)
+M.EN["Viajes: mediste %d vuelos y %d salidas de barco; tu hermandad te enseñó %d."] = "Trips: you measured %d flights and %d boat departures; your guild taught you %d."
+M.EN["De antes de recargar: lo confirmo en cuanto vuelva a dar su rastro."] = "From before you reloaded: I'll confirm it as soon as they share their trail again."
+M.EN["La semana y tus compañeros"] = "The week and your companions"
+M.EN["Ocultar"] = "Hide"
+M.EN["Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo cuenta cuando dos lobos dicen lo mismo. Nunca tu nombre, y los lugares salen unos minutos después. También /alfa aprende."] = "Who gives and takes each quest, where the NPCs Alfa didn't know yet are, and how long flights and boats take: what you see helps your guild, and theirs counts when two wolves say the same. Never your name, and places go out a few minutes later. Also /alfa aprende."

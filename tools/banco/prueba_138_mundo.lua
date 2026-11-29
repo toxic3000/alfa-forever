@@ -21,6 +21,8 @@ local function SNAP(name, root, extra)
   SNAPSHOTS["138m-" .. name] = { entries = entries, l = l, b = b, w = w, h = h }
 end
 local pasos = 0
+-- puente 1.4.9: las capas de Mundo y Recolección viven en N.Pines (Alfa_Mundo/Pines.lua)
+local function capaPines(n) local Pn = AlfaNucleo and AlfaNucleo.Pines return (Pn and Pn.Lista(n)) or (Alfa.Pins and Alfa.Pins.GetLayer(n)) end
 local function step(nombre, fn, ...)
   pasos = pasos + 1
   local antes = #ERRORS
@@ -32,6 +34,31 @@ local function step(nombre, fn, ...)
   end
 end
 local function check(cond, msg) if not cond then NOTE("1.3.8 mundo", msg) end end
+-- puente 1.4.9: lo que la prueba pone en el motor (A.PlayerPoint, A.DirectTravelCost,
+-- Nav.GetTaxiNode) lo ve también lo propio (N.Cliente.PosicionEnMapa, Rutas.LineaRecta, N.Viaje.Nodo).
+local function puente149(t, campos)
+  local out = {}
+  local Cl, V = AlfaNucleo and AlfaNucleo.Cliente, rawget(_G, "AlfaViaje")
+  local Rr = NS_OF and NS_OF("Alfa_Rutas")
+  local Am = AlfaNucleo and AlfaNucleo.A
+  if Am and t == Am and campos.PlayerPoint ~= nil and Cl then
+    local pp = campos.PlayerPoint
+    out[#out + 1] = { Cl, "PosicionEnMapa", function() local p = pp() if p then return p.map, p.x, p.y end end }
+  end
+  if Am and t == Am and campos.DirectTravelCost ~= nil and Rr then out[#out + 1] = { Rr, "LineaRecta", campos.DirectTravelCost } end
+  if Am and t == Am.Nav and campos.GetTaxiNode ~= nil and V then out[#out + 1] = { V, "Nodo", campos.GetTaxiNode } end
+  if Am and t == Am.Nav and campos.BoundInn ~= nil and V then out[#out + 1] = { V, "Posada", campos.BoundInn } end
+  if Am and t == Am.Nav and campos.GetKnownTaxiNodes ~= nil and V then out[#out + 1] = { V, "NodosConocidos", campos.GetKnownTaxiNodes } end
+  if Am and t == Am.Nav and campos.GetTravelData ~= nil and campos.GetTaxiNode == nil and V then
+    local datos = campos.GetTravelData
+    out[#out + 1] = { V, "Nodo", function(id)
+      for _, n in ipairs((datos() or {}).taxi or {}) do if n.id == id then return n end end
+    end }
+  end
+
+  for _, o in ipairs(out) do o[4] = o[1][o[2]] o[1][o[2]] = o[3] end
+  return function() for i = #out, 1, -1 do local o = out[i] o[1][o[2]] = o[4] end end
+end
 local function con(t, campos, fn)
   local antes = {}
   -- 1.4.8: el puente de Compat al cliente (abajo) se escribe por su __newindex.
@@ -40,7 +67,9 @@ local function con(t, campos, fn)
   local leer = puente and function(x, k) return x[k] end or rawget
   local poner = puente and function(x, k, v) x[k] = v end or rawset
   for k, v in pairs(campos) do antes[k] = { v = leer(t, k) } poner(t, k, v) end
+  local deshacer149 = puente149(t, campos)
   local ok, e = pcall(fn)
+  deshacer149()
   for k, a in pairs(antes) do poner(t, k, a.v) end
   if not ok then error(e, 0) end
 end
@@ -200,8 +229,11 @@ local NIVELES = { [1429] = { 1, 10 }, [1433] = { 15, 25 }, [1431] = { 18, 30 } }
 local function conPeligro(fn)
   con(A.Maps, { GetZoneLevels = function(id) local n = NIVELES[id] if n then return n[1], n[2] end end }, function()
     con(_G, { UnitLevel = function() return 8 end }, function()
-      con(C_Map, { GetBestMapForUnit = function() return 1429 end }, function()
-        con(Nav, { danger = { ZoneAt = function(_, x) return x < 1000 and 1429 or (x < 2000 and 1433 or 1429) end } }, function()
+      -- 1.4.9: la zona de cada punto la da el juego (C_Map.GetMapInfoAtPosition sobre el mapa del continente).
+      con(C_Map, { GetBestMapForUnit = function() return 1429 end,
+        GetMapInfoAtPosition = function(_, x) local wx = x * 10000 return { mapID = wx < 1000 and 1429 or (wx < 2000 and 1433 or 1429) } end }, function()
+        con(AlfaNucleo.Cliente, { Continente = function() return 1415 end, MundoAMapa = function(_, wx) return wx / 100, 50 end }, function()
+
           con(Nav, { GetTarget = function() return { label = "Ir", map = 1429, x = 90, y = 90 } end,
             GetRoute = function() return { { kind = "walk", from = { c = 0, wx = 0, wy = 0 }, to = { c = 0, wx = 2500, wy = 0 } } }, 1 end }, function()
             con(A, { PlayerPoint = function() return { map = 1429, x = 10, y = 10 } end }, function()
@@ -368,11 +400,11 @@ step("Misiones por color: los colores y la capa", function()
         local pines = Mc2.Pines(1433)
         check(#pines == 3 and pines[1].color == Mc2.COLORES.dificil, "los pines no van de la más difícil a la más fácil")
         Mc2.Refrescar()
-        local capa = A.Pins.GetLayer and A.Pins.GetLayer("mundo.misionesColor")
+        local capa = capaPines("mundo.misionesColor")
         check(type(capa) == "table" and #capa == 3, "la capa no se publicó en Alfa.Pins")
         A.Set("mundo.misionesColor", false)
         Mc2.Refrescar()
-        local vacia = A.Pins.GetLayer("mundo.misionesColor")
+        local vacia = capaPines("mundo.misionesColor")
         check(not vacia or #vacia == 0, "apagada, la capa sigue en el mapa")
         A.Set("mundo.misionesColor", true)
       end)

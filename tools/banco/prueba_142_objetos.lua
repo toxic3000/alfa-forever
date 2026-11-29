@@ -49,8 +49,11 @@ PASO("Sin misiones de objetos, nada; con una, la señal; al terminarla, lo tuyo"
   tomar(200, "object")
   RUN_TIMERS(2)
   REVISA(cv.SoftTargetInteract == "3" and cv.SoftTargetIconGameObject == "1", "con una misión de cajas, no se prendió la señal")
-  -- Terminada: tus valores de vuelta.
+  -- Terminada: tus valores de vuelta. (1.4.9: como en el juego, la cuenta llega a 6/6;
+  -- Rutas oye el registro por N.AlDiario, que mira el avance de cada misión.)
   LOG[200][1].finished = true
+  LOG[200][1].numFulfilled = 6
+
   FIRE_EVENT("QUEST_LOG_UPDATE")
   RUN_TIMERS(2)
   REVISA(cv.SoftTargetInteract == "1" and cv.SoftTargetIconGameObject == "0", "al terminar la misión no volvió lo tuyo: " .. cv.SoftTargetInteract .. "/" .. cv.SoftTargetIconGameObject)

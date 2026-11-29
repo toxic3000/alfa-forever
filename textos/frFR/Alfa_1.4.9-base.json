@@ -1,0 +1,23 @@
+{
+ "%d yd": "%d yd",
+ "%d m": "%d m",
+ "%.1f km": "%.1f km",
+ "%.1fk yd": "%.1fk yd",
+ "La ruta de Alfa hasta el destino de la flecha y lo que costó calcularla": "L'itinéraire d'Alfa jusqu'à la destination de la flèche et le temps de calcul",
+ "No hay destino en la flecha.": "La flèche n'a pas de destination.",
+ "Sin ruta: %s.": "Aucun itinéraire : %s.",
+ "Ruta de Alfa: %s en total (calculada en %.1f ms).": "Itinéraire d'Alfa : %s au total (calculé en %.1f ms).",
+ "A pie, %s": "À pied, %s",
+ "En vuelo, %d escalas": "En vol, %d escales",
+ "En barco": "En bateau",
+ "En zepelín": "En zeppelin",
+ "En tranvía": "En tram",
+ "Por el portal": "Par le portail",
+ "Con la piedra de hogar": "Avec la pierre de foyer",
+ "Con tu hechizo de viaje": "Avec ton sort de voyage",
+ "Por donde ya viajaste": "Par le chemin que tu as déjà pris",
+ "faltan los datos de viaje de Alfa": "les données de voyage d'Alfa manquent",
+ "en combate": "en combat",
+ "no sé dónde estás": "je ne sais pas où tu es",
+ "no hay forma de llegar": "il n'y a aucun moyen d'y arriver"
+}

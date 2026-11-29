@@ -697,7 +697,7 @@ local function filasExtremo(ext, tipo)
 	local C, L2 = Codex(), Lk()
 	local out = {}
 	if type(ext) ~= "table" then return out end
-	local desde = A.PlayerPoint and A.PlayerPoint()
+	local desde = M.Aqui()
 	local p = L2 and L2.PlayerInfo and L2.PlayerInfo()
 	local icono = tipo == "start" and "ic-misiones" or "ic-exito"
 	local function agregarFila(kind, ent)
@@ -931,9 +931,7 @@ function F.Zona(id)
 	f.icono = { ic = "ic-mapa", tono = "acento" }
 	f.titulo = nombre
 	f.sobre = L["Zona"]
-	local lo, hi
-	local Mp = A.Maps
-	if Mp and Mp.GetZoneLevels then lo, hi = Mp.GetZoneLevels(id) end
+	local lo, hi = M.NivelesZona(id)
 	f.subtitulo = lo and nivelTexto(lo, hi) or nil
 	if lo then
 		local nivel = M.MiNivel()

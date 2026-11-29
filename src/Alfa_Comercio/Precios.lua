@@ -190,7 +190,11 @@ end
 -- Datos guardados
 --   N.Datos("comercio") = {
 --     reinos = { ["Reino-Facción"] = {
---       p = { [itemID] = { precio, fecha, cantidad, fuente } },   -- fuente 1 escaneo, 2 búsqueda
+--       p = { [itemID] = "precio,fecha,cantidad,fuente" },       -- fuente 1 escaneo, 2 búsqueda
+--           (1.4.9, O47: una cadena; antes { precio, fecha, cantidad, fuente }, que se lee igual
+--           y se reescribe al podar. M.LeerPrecio(e) lee las dos formas)
+--       b = { [itemID] = "precio:cantidad,..." },              -- 1.4.9 (C58): las 10 subastas
+--           más baratas de tu última búsqueda (por unidad), para el costo de N (M.CostoDeN)
 --       h = { [itemID] = "día:precio,día:precio" },             -- historial corto
 --       escaneo = { fecha, objetos, subastas },                  -- último escaneo completo
 --       pedido = fecha,                                          -- última petición de escaneo
@@ -295,25 +299,92 @@ function M.TextoTendencia(id)
 	return L["Estable estos días"], "textoSuave", t
 end
 
+-- 1.4.9 (O47): un precio guardado, en cadena (o en tabla, de antes).
+-- -> precio, fecha, cantidad, fuente | nil
+function M.LeerPrecio(e)
+	if type(e) == "string" then
+		local a, b, c, d = e:match("^(%d+),(%d+),(%d*),(%d*)$")
+		if not a then return nil end
+		return tonumber(a), tonumber(b), tonumber(c) or 0, tonumber(d) or 2
+	elseif type(e) == "table" then
+		local a, b = tonumber(e[1]), tonumber(e[2])
+		if not a then return nil end
+		return a, b, tonumber(e[3]) or 0, tonumber(e[4]) or 2
+	end
+	return nil
+end
+function M.EscribirPrecio(precio, fecha, cantidad, fuente)
+	return floor(precio) .. "," .. floor(tonumber(fecha) or 0) .. "," .. floor(tonumber(cantidad) or 0) .. "," .. floor(tonumber(fuente) or 2)
+end
+
 -- Guarda un precio visto (por unidad, en cobre).
 function M.Anotar(id, precio, cantidad, fuente, fecha, r)
 	if type(id) ~= "number" or type(precio) ~= "number" or precio <= 0 then return end
 	r = r or M.Reino()
 	fecha = fecha or M.Ahora()
 	precio = floor(precio)
-	r.p[id] = { precio, fecha, type(cantidad) == "number" and cantidad or 0, fuente or 2 }
+	r.p[id] = M.EscribirPrecio(precio, fecha, type(cantidad) == "number" and cantidad or 0, fuente or 2)
 	M.Historia(r, id, precio, fecha)
+end
+
+-- 1.4.9 (C58): las 10 subastas más baratas que viste (por unidad) y cuánto hay de cada una.
+M.ESCALERA = 10
+function M.AnotarEscalera(id, lista, r)
+	if type(id) ~= "number" or type(lista) ~= "table" then return end
+	r = r or M.Reino()
+	r.b = type(r.b) == "table" and r.b or {}
+	table.sort(lista, function(a, b) return a[1] < b[1] end)
+	local partes = {}
+	for i = 1, math.min(#lista, M.ESCALERA) do
+		local u, q = floor(lista[i][1] + 0.5), floor(lista[i][2] or 1)
+		if u > 0 and q > 0 then partes[#partes + 1] = u .. ":" .. q end
+	end
+	r.b[id] = #partes > 0 and table.concat(partes, ",") or nil
+end
+function M.Escalera(id)
+	local r = M.Reino()
+	local s = type(r.b) == "table" and r.b[id] or nil
+	local out = {}
+	if type(s) ~= "string" then return out end
+	for u, q in s:gmatch("(%d+):(%d+)") do out[#out + 1] = { tonumber(u), tonumber(q) } end
+	return out
+end
+-- Lo que cuestan n: el comerciante si es más barato; si no, subiendo la
+-- escalera de subastas (lo que no alcanza, al último precio visto).
+-- -> total | nil, completo (false si falta saber el precio)
+function M.CostoDeN(id, n)
+	n = tonumber(n) or 0
+	if n <= 0 then return 0, true end
+	local com = M.Datos().comprar[id]
+	if type(com) ~= "number" then com = nil end
+	local escalera = M.Escalera(id)
+	if #escalera == 0 then
+		local c = M.CostoCompra(id)
+		if not c then return nil, false end
+		return c * n, true
+	end
+	if com and com <= escalera[1][1] then return com * n, true end
+	local total, falta, ultimo = 0, n, escalera[1][1]
+	for _, e in ipairs(escalera) do
+		local u, q = e[1], e[2]
+		if com and u >= com then break end -- de aquí en adelante, mejor el comerciante
+		local k = math.min(falta, q)
+		total, falta, ultimo = total + k * u, falta - k, u
+		if falta <= 0 then break end
+	end
+	if falta > 0 then total = total + falta * (com or ultimo) end
+	return total, true
 end
 
 -- Lo viejo se olvida (1.2.0): un precio de hace más de PODAR_DIAS días ya no
 -- dice nada, y sin podar los datos guardados crecían para siempre (más lento
 -- al entrar y al salir del juego). Un reino sin nada reciente se borra.
-local PODAR_DIAS = 45 -- 1.4.3: antes 60
+local PODAR_DIAS = 30 -- 1.4.9 (O47): antes 45 (y 60 antes de la 1.4.3)
 -- 1.4.0: tope a la historia. Cada punto de la historia vale HISTORIA_DIAS
 -- días (la tendencia compara lo de ahora con lo reciente), y un reino guarda a
 -- lo más TOPE_OBJETOS objetos: si pasa, se van los vistos hace más tiempo.
 local HISTORIA_DIAS = 30
-local TOPE_OBJETOS = 6000 -- 1.4.3: antes 8000
+local TOPE_OBJETOS = 4000 -- 1.4.9 (O47): antes 6000 (y 8000 antes de la 1.4.3)
 M.TOPE_OBJETOS, M.HISTORIA_DIAS = TOPE_OBJETOS, HISTORIA_DIAS
 
 local function historiaReciente(s, desdeDia)
@@ -404,18 +475,27 @@ function M.Podar(ahora, enTarea)
 			local vivos = {}
 			for _, id in ipairs(claves(r.p)) do
 				local e = type(r.p) == "table" and r.p[id] or nil
-				local fecha = type(e) == "table" and tonumber(e[2]) or nil
+				local precio, fecha, cantidad, fuente = M.LeerPrecio(e)
 				if e == nil then
 					-- ya no está (se borró mientras cedía)
 				elseif not fecha or fecha < limite then
 					r.p[id] = nil
 					if type(r.h) == "table" then r.h[id] = nil end
+					if type(r.b) == "table" then r.b[id] = nil end
 					quitados = quitados + 1
 				else
+					-- 1.4.9 (O47): lo de antes (en tabla) pasa a cadena.
+					if type(e) == "table" then r.p[id] = M.EscribirPrecio(precio, fecha, cantidad, fuente) end
 					quedan = quedan + 1
 					vivos[#vivos + 1] = { id, fecha }
 				end
 				ceder()
+			end
+			-- 1.4.9 (C58): la escalera solo de lo que tiene precio.
+			if type(r.b) == "table" then
+				for _, id in ipairs(claves(r.b)) do
+					if not (type(r.p) == "table" and r.p[id] ~= nil) then r.b[id] = nil end
+				end
 			end
 			if type(r.h) == "table" then
 				for _, id in ipairs(claves(r.h)) do
@@ -431,6 +511,7 @@ function M.Podar(ahora, enTarea)
 					local id = vivos[i][1]
 					r.p[id] = nil
 					if type(r.h) == "table" then r.h[id] = nil end
+					if type(r.b) == "table" then r.b[id] = nil end
 					quitados = quitados + 1
 				end
 				quedan = TOPE_OBJETOS
@@ -512,7 +593,9 @@ function M.JuntarReinoSinNombre()
 			local dest = M.Reino(real .. "-" .. faccion)
 			for id, e in pairs(type(r.p) == "table" and r.p or {}) do
 				local otro = dest.p[id]
-				if type(e) == "table" and (type(otro) ~= "table" or (tonumber(e[2]) or 0) > (tonumber(otro[2]) or 0)) then
+				local _, fe = M.LeerPrecio(e)
+				local _, fo = M.LeerPrecio(otro)
+				if fe and (not fo or fe > fo) then
 					dest.p[id] = e
 				end
 				n = n + 1
@@ -586,6 +669,16 @@ N.AlConectar(function()
 		N.Una("comercio.podar", 600, function() M.PodarLuego() end, { fueraDeCombate = true })
 		-- El reino puede llegar después de entrar (GetRealmName vacío al principio).
 		N.Una("comercio.juntarReino", 20, function() pcall(M.JuntarSiHace) end)
+		-- 1.4.9 (O48): los nombres de antes del recetario se van (fuera de combate).
+		N.Una("comercio.compactar", 45, function() if M.CompactarCatalogo then pcall(M.CompactarCatalogo) end end, { fueraDeCombate = true })
+	end
+	-- 1.4.9 (R63): «Aligerar» de Revisar Alfa (Bienvenida/Diagnostico.lua).
+	if N.Podador then
+		N.Podador(M.ID, function()
+			local n = M.Podar()
+			if M.CompactarCatalogo then n = n + M.CompactarCatalogo() end
+			return n
+		end)
 	end
 end)
 for _, ev in ipairs({ "AUCTION_HOUSE_SHOW", "MERCHANT_SHOW", "MAIL_SHOW" }) do
@@ -603,9 +696,9 @@ end
 -- ("alfa": el escaneo completo; "busqueda": lo que buscaste). nil si no hay.
 function M.PrecioSubasta(id)
 	if type(id) ~= "number" then return nil end
-	local e = M.Reino().p[id]
-	if type(e) == "table" and type(e[1]) == "number" then
-		return e[1], e[2], e[3], e[4] == 1 and "alfa" or "busqueda"
+	local precio, fecha, cantidad, fuente = M.LeerPrecio(M.Reino().p[id])
+	if precio then
+		return precio, fecha, cantidad, fuente == 1 and "alfa" or "busqueda"
 	end
 	return nil
 end
@@ -681,14 +774,18 @@ local function deCommodity(_, itemID)
 	local n = AH.GetNumCommoditySearchResults(itemID)
 	if type(n) ~= "number" or n <= 0 then return end
 	local minimo
+	local escalera = {} -- 1.4.9 (C58)
 	for i = 1, math.min(n, 10) do
 		local r = AH.GetCommoditySearchResultInfo(itemID, i)
 		local u = type(r) == "table" and r.unitPrice
 		if type(u) == "number" and u > 0 and (not minimo or u < minimo) then minimo = u end
+		local q = type(r) == "table" and N.LeerNumero(r.quantity)
+		if type(u) == "number" and u > 0 and q and q > 0 then escalera[#escalera + 1] = { u, q } end
 	end
 	if not minimo then return end
 	local total = AH.GetCommoditySearchResultsQuantity and AH.GetCommoditySearchResultsQuantity(itemID)
 	M.Anotar(itemID, minimo, total, 2)
+	M.AnotarEscalera(itemID, escalera)
 	M.Cambio()
 end
 
@@ -701,6 +798,7 @@ local function deObjeto(_, itemKey)
 	local n = AH.GetNumItemSearchResults(itemKey)
 	if type(n) ~= "number" or n <= 0 then return end
 	local minimo, total = nil, 0
+	local escalera = {} -- 1.4.9 (C58)
 	for i = 1, math.min(n, 50) do
 		local r = AH.GetItemSearchResultInfo(itemKey, i)
 		if type(r) == "table" then
@@ -710,11 +808,13 @@ local function deObjeto(_, itemKey)
 			if type(b) == "number" and b > 0 then
 				local u = b / q
 				if not minimo or u < minimo then minimo = u end
+				escalera[#escalera + 1] = { u, q }
 			end
 		end
 	end
 	if not minimo then return end
 	M.Anotar(id, minimo, total, 2)
+	M.AnotarEscalera(id, escalera)
 	M.Cambio()
 end
 

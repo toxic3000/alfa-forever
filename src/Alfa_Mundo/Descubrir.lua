@@ -67,17 +67,40 @@ local function explorado(zona)
 	return ok and type(lista) == "table" and lista or nil
 end
 
+-- 1.4.9: las piezas del arte (desde la 3.ª: { ancho, alto, x, y }) que ningún
+-- pedazo explorado del juego cubre (mismo tamaño y lugar), en orden.
+local function noExploradas(arte, explorados)
+	local out = {}
+	if type(arte) ~= "table" then return out end
+	local visto
+	if type(explorados) == "table" then
+		for _, e in ipairs(explorados) do
+			if type(e) == "table" then
+				visto = visto or {}
+				visto[format("%s:%s:%s:%s", tostring(e.textureWidth), tostring(e.textureHeight), tostring(e.offsetX), tostring(e.offsetY))] = true
+			end
+		end
+	end
+	for i = 3, #arte do
+		local o = arte[i]
+		if type(o) == "table" and not (visto and visto[format("%s:%s:%s:%s", tostring(o[1]), tostring(o[2]), tostring(o[3]), tostring(o[4]))]) then
+			out[#out + 1] = o
+		end
+	end
+	return out
+end
+Ds.NoExploradas = noExploradas
+
 -- -> { { x, y }, ... } en 0-100 del mapa de la zona (vacía si no se sabe).
 function Ds.Rincones(zona)
 	local out = {}
 	local ZA = A.UI and A.UI.ZoneArt
-	local Maps = A.Maps
-	if not (zona and ZA and type(ZA.FullOverlays) == "function" and Maps and type(Maps.UnexploredOverlays) == "function") then return out end
+	if not (zona and ZA and type(ZA.FullOverlays) == "function") then return out end
 	local info = Geo.Capa(zona)
 	if not info then return out end
 	local ok, arte = pcall(ZA.FullOverlays, zona, info.tileWidth, info.tileHeight)
 	if not (ok and type(arte) == "table") then return out end
-	local bien, faltan = pcall(Maps.UnexploredOverlays, arte, explorado(zona))
+	local bien, faltan = pcall(noExploradas, arte, explorado(zona))
 	if not (bien and type(faltan) == "table") then return out end
 	local w, h = info.layerWidth, info.layerHeight
 	for _, o in ipairs(faltan) do
@@ -94,15 +117,14 @@ end
 -- un rincón: los mismos de «Por descubrir».
 function Ds.Progreso(zona)
 	local ZA = A.UI and A.UI.ZoneArt
-	local Maps = A.Maps
-	if not (zona and ZA and type(ZA.FullOverlays) == "function" and Maps and type(Maps.UnexploredOverlays) == "function") then return nil end
+	if not (zona and ZA and type(ZA.FullOverlays) == "function") then return nil end
 	local info = Geo.Capa(zona)
 	if not info then return nil end
 	local ok, arte = pcall(ZA.FullOverlays, zona, info.tileWidth, info.tileHeight)
 	if not (ok and type(arte) == "table") then return nil end
 	local total = #arte - 2
 	if total <= 0 then return nil end
-	local bien, faltan = pcall(Maps.UnexploredOverlays, arte, explorado(zona))
+	local bien, faltan = pcall(noExploradas, arte, explorado(zona))
 	if not (bien and type(faltan) == "table") then return nil end
 	return total - #faltan, total
 end
@@ -225,11 +247,11 @@ local nodos = {}
 
 function Ds.Vuelos(zona)
 	local out = {}
-	local Nv, C = A.Nav, N.Cliente
-	if not (zona and Nv and type(Nv.UnknownTaxiOn) == "function" and C and type(C.PosicionJugador) == "function") then return out end
+	local Nv, C = N.Viaje, N.Cliente
+	if not (zona and Nv and type(Nv.NodosPorAprender) == "function" and C and type(C.PosicionJugador) == "function") then return out end
 	local ok, c = pcall(C.PosicionJugador)
 	if not (ok and tonumber(c)) then return out end
-	local bien = pcall(Nv.UnknownTaxiOn, c, nodos)
+	local bien = pcall(Nv.NodosPorAprender, c, nodos)
 	if not bien then return out end
 	for _, nodo in ipairs(nodos) do
 		if type(nodo) == "table" and nodo.c == c then
@@ -246,14 +268,16 @@ function Ds.Vuelos(zona)
 	return out
 end
 
+-- 1.4.9: el nombre lo da el juego (N.Viaje.Nodo: el mapa del mundo lista sus
+-- maestros de vuelo) o lo aprendido; si aún no se sabe, «Maestro de vuelo».
 local function nombreVuelo(nodo)
-	local T = A.Nav and A.Nav.travel
-	if T and type(T.TaxiName) == "function" then
-		local ok, n = pcall(T.TaxiName, nodo)
-		if ok and type(n) == "string" and n ~= "" then return n end
-	end
-	return nodo.name or L["Maestro de vuelo"]
+	local V = N.Viaje
+	local otro = V and V.Nodo and nodo.id and V.Nodo(nodo.id) or nil
+	local n = (otro and (otro.nombre or otro.name)) or nodo.nombre or nodo.name
+	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	return L["Maestro de vuelo"]
 end
+Ds.NombreVuelo = nombreVuelo
 
 local function pinesVuelos(zona)
 	local lista = {}
@@ -284,15 +308,15 @@ end
 ---------------------------------------------------------------------------
 local function poner(Pins, capa, lista)
 	if lista and #lista > 0 then
-		Pins.SetLayer(capa, lista, { world = true, minimap = false, edge = false })
+		Pins.Capa(capa, lista, { mundo = true, minimapa = false })
 	else
-		Pins.ClearLayer(capa)
+		Pins.Limpiar(capa)
 	end
 end
 
 function Ds.Refrescar()
-	local Pins = A.Pins
-	if not (login and Pins and type(Pins.SetLayer) == "function") then return end
+	local Pins = N.Pines
+	if not (login and Pins) then return end
 	local zona = Ds.Zona()
 	poner(Pins, CAPA_RINCONES, zona and N.Ajuste(CAPA_RINCONES) ~= false and pinesRincones(zona) or nil)
 	poner(Pins, CAPA_VUELOS, zona and N.Ajuste(CAPA_VUELOS) ~= false and pinesVuelos(zona) or nil)

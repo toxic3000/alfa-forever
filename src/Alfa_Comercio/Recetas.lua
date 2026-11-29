@@ -278,8 +278,11 @@ end
 -- y el verde). Las guías de oficios de Alfa (Alfa_Rutas/OficiosCrear.lua,
 -- C.Optimizar) lo usan para elegir la receta más barata por punto aunque la
 -- guía del motor no la traiga.
---   N.Datos("comercio").catalogo[línea][recetaID] = { n, o, q, r = { id, cant, ... },
+--   N.Datos("comercio").catalogo[línea][recetaID] = { o, q, r = { id, cant, ... },
 --       g = gris, yLo, yHi, gLo, gHi, t }
+-- 1.4.9 (O48): sin nombres (eran la mitad de lo guardado): el nombre lo da el
+-- juego al pedirlo (el hechizo de la receta o, si no, su producto), en tu
+-- idioma. Los «n» de antes se quitan una vez (M.CompactarCatalogo).
 --   AlfaComercio.CatalogoRecetas(línea) -> { { spell, item, q, n, reagents = { { item, count } },
 --       yellow, grey, sabe, desde }, ... }
 ---------------------------------------------------------------------------
@@ -391,14 +394,52 @@ local function leerCatalogo(TS, id, linea, habilidad, rec)
 		e = { o = salida, q = math.max(1, (qmin + math.max(qmin, qmax)) / 2), r = r }
 		c[id] = e
 	end
-	local nombre = (type(info.name) == "string" and not (issecretvalue and issecretvalue(info.name))) and info.name or nil
-	if nombre then e.n = nombre end
+	e.n = nil -- 1.4.9 (O48): el nombre lo da el juego (M.NombreReceta)
 	local gris = numero(info.maxTrivialLevel)
 	if gris and gris > 0 then e.g = gris end
 	if info.learned then M.AnotarColor(e, info.relativeDifficulty, habilidad) end
 	e.t = time and time() or 0
 end
 M.LeerCatalogo = leerCatalogo
+
+-- 1.4.9 (O48): el nombre de una receta, del juego (se guarda en la sesión).
+local nombres = {}
+function M.NombreReceta(id, producto)
+	if nombres[id] then return nombres[id] end
+	local n
+	local CS = rawget(_G, "C_Spell")
+	if type(CS) == "table" and type(CS.GetSpellName) == "function" then
+		local ok, v = pcall(CS.GetSpellName, id)
+		if ok and type(v) == "string" and not (issecretvalue and issecretvalue(v)) and v ~= "" then n = v end
+	end
+	if not n then
+		local f = rawget(_G, "GetSpellInfo")
+		if type(f) == "function" then
+			local ok, v = pcall(f, id)
+			if ok and type(v) == "string" and not (issecretvalue and issecretvalue(v)) and v ~= "" then n = v end
+		end
+	end
+	if not n and producto and M.NombreObjeto then
+		local v = M.NombreObjeto(producto)
+		if type(v) == "string" and v:sub(1, 1) ~= "#" then n = v end
+	end
+	if n then nombres[id] = n end
+	return n
+end
+
+-- Quita los nombres de antes del recetario. -> cuántos quitó
+function M.CompactarCatalogo()
+	local d = datos()
+	local quitados = 0
+	for _, c in pairs(type(d.catalogo) == "table" and d.catalogo or {}) do
+		if type(c) == "table" then
+			for _, e in pairs(c) do
+				if type(e) == "table" and e.n ~= nil then e.n = nil quitados = quitados + 1 end
+			end
+		end
+	end
+	return quitados
+end
 
 function M.CatalogoDe(linea)
 	local c = catalogo(tonumber(linea))
@@ -412,7 +453,7 @@ function M.CatalogoDe(linea)
 			local reag = {}
 			for i = 1, #e.r - 1, 2 do reag[#reag + 1] = { item = e.r[i], count = e.r[i + 1] } end
 			local mia = type(mias[id]) == "table" and mias[id] or nil
-			out[#out + 1] = { spell = id, item = e.o, q = e.q or 1, n = e.n, reagents = reag, yellow = y, grey = gris,
+			out[#out + 1] = { spell = id, item = e.o, q = e.q or 1, n = e.n or M.NombreReceta(id, e.o), reagents = reag, yellow = y, grey = gris,
 				sabe = mia ~= nil, desde = mia and (mia.s0 or mia.s) or nil }
 		end
 	end

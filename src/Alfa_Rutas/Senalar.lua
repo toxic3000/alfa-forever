@@ -151,7 +151,11 @@ end
 
 local function pronto() if N.Una then N.Una("rutas.senalar", 0.5, Sn.Revisar) else Sn.Revisar() end end
 
-for _, ev in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }) do
+-- 1.4.9 (O29): el registro de misiones por N.AlDiario (una vez por ráfaga y solo si cambió:
+-- aceptar, quitar y entregar también lo cambian); lo demás, por su evento.
+M.AlDiario("senalar", pronto)
+for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }) do
+
 	N.Evento(ev, pronto)
 end
 if N.Escuchar then

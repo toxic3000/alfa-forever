@@ -124,9 +124,9 @@ M.EN = {
 	["Cerrar mi misión"] = "Close my quest",
 	["Cerrar mis %d misiones"] = "Close my %d quests",
 	-- 1.3.9 (avisos): el reporte, el Centro de avisos, Lya y los errores con qué hacer
-	["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. /alfa diagnostico te dice cuál prender."] = "The nearby places search isn't ready: a part of Alfa is missing. /alfa diagnostico tells you which one to turn on.",
+	["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. «Revisar Alfa» te dice cuál prender."] = "The nearby places search isn't ready: a part of Alfa is missing. «Check Alfa» tells you which one to turn on.",
 	["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."] = "I couldn't build the guide. Try again in a moment; if it keeps happening, tell us with /alfa reportar.",
-	["La flecha no está lista ahora. Prueba en un momento; si sigue, /alfa diagnostico lo revisa."] = "The arrow isn't ready right now. Try in a moment; if it keeps happening, /alfa diagnostico checks it.",
+	["La flecha no está lista ahora. Prueba en un momento; si sigue, «Revisar Alfa» lo revisa."] = "The arrow isn't ready right now. Try in a moment; if it keeps happening, «Check Alfa» checks it.",
 	-- 1.3.8 (cierre): la tarjeta de «¡Terminaste esta guía!» del rastreador
 	["Guía terminada"] = "Guide complete",
 	["Buena cacería. Esto es lo que sigue para tu nivel:"] = "Good hunting. Here's what's next for your level:",
@@ -1308,7 +1308,8 @@ M.EN["Una guía por oficio, por tramos, armada para tu personaje al abrirla."] =
 M.EN["Preparando tu guía de %s…"] = "Preparing your %s guide…"
 M.EN["Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca."] = "Alfa builds it from your skill, your level and what you own. If it doesn't change in a moment, open it again from the Library."
 M.EN["Guía de oficio"] = "Profession guide"
-M.EN["No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa."] = "I couldn't build this guide right now. Try again in a moment; if it keeps happening, /alfa diagnostico checks it."
+M.EN["No pude armar esta guía ahora. Prueba de nuevo en un momento; si sigue, «Revisar Alfa» lo revisa."] = "I couldn't build this guide right now. Try again in a moment; if it keeps happening, «Check Alfa» checks it."
+
 M.EN["%s (naranja hasta %d, amarillo hasta %d, verde hasta %d)"] = "%s (orange up to %d, yellow up to %d, green up to %d)"
 M.EN["Necesitas %s en tus bolsas: sin ella no puedes."] = "You need %s in your bags: you can't without it."
 M.EN["Enciende %s (libro de hechizos, pestaña General) para ver los nodos en el minimapa."] = "Turn on %s (spellbook, General tab) to see the nodes on the minimap."
@@ -1838,3 +1839,39 @@ M.EN["Lo mismo que el clic derecho en el paso: llévame, omitir, verlo en el map
 M.EN["Llévame a la subasta"] = "Take me to the auction house"
 M.EN["Abrir mi oficio"] = "Open my profession"
 M.EN["Revisar Alfa"] = "Check Alfa"
+
+-- 1.4.9 (paquete A): navegación propia, misiones para ti (R20), ¿de dónde sale? (R21), cazar y vender (R22), comerciante de los datos (R44), deshacer meta (U48)
+M.EN["Vuela a %s"] = "Fly to %s"
+M.EN["Vuela"] = "Fly"
+M.EN["Toma el barco"] = "Take the boat"
+M.EN["Toma el zepelín"] = "Take the zeppelin"
+M.EN["Toma el tranvía"] = "Take the tram"
+M.EN["Cruza el portal"] = "Step through the portal"
+M.EN["Usa tu piedra de hogar"] = "Use your Hearthstone"
+M.EN["Usa tu hechizo de viaje"] = "Use your travel spell"
+M.EN["un comerciante de %s"] = "a vendor in %s"
+M.EN["Caza y vende en %s: unos %d enemigos"] = "Hunt and sell in %s: about %d enemies"
+M.EN["De nivel %s. Cada uno deja ≈ %s (lo que soltaron los que ya cazaste) y hay unos %d por ahí: %s."] = "Level %s. Each one leaves ≈ %s (going by what the ones you've hunted dropped) and there are about %d around: %s."
+M.EN["Cazar en %s"] = "Hunt in %s"
+M.EN["Misiones para ti"] = "Quests for you"
+M.EN["Vamos por «%s»: sigue la flecha."] = "Let's go get «%s»: follow the arrow."
+M.EN["En una instancia: al salir te digo"] = "In an instance: I'll tell you when you leave"
+M.EN["Ninguna cerca por ahora"] = "None nearby for now"
+M.EN["%d cerca de ti"] = "%d near you"
+M.EN["Las que puedes tomar ya"] = "The ones you can take now"
+M.EN["Sube de nivel o prueba en otra zona: te digo las que puedes tomar ya."] = "Level up or try another zone: I'll tell you the ones you can take now."
+M.EN["Nivel %d"] = "Level %d"
+M.EN["Quitaste una meta"] = "You removed a goal"
+M.EN["«%s» ya no está en tu plan."] = "«%s» is no longer in your plan."
+M.EN["¿De dónde sale?"] = "Where does it come from?"
+M.EN["siempre"] = "always"
+M.EN["menos del 1 %"] = "less than 1 %"
+M.EN["%d %% de las veces"] = "%d %% of the time"
+M.EN["Sale de %s"] = "Comes from %s"
+M.EN["Sale de un objeto del mundo"] = "Comes from an object in the world"
+M.EN["Lo suelta %s"] = "%s drops it"
+M.EN["Lo suelta un enemigo de nivel %s"] = "A level %s enemy drops it"
+M.EN["Lo suelta un enemigo"] = "An enemy drops it"
+M.EN["Lo vende %s"] = "%s sells it"
+M.EN["Lo venden los comerciantes"] = "Vendors sell it"
+M.EN["Aún no sé de dónde sale: en cuanto lo veas caer o en una tienda, lo aprendo."] = "I don't know where it comes from yet: as soon as you see it drop or in a shop, I'll learn it."

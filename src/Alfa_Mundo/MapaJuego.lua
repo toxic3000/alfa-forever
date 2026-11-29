@@ -23,7 +23,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local K = N.Kit
 local T = N.Kit
@@ -151,10 +150,10 @@ local function crearBarra()
 	mostrarBarra()
 	if Capas.AlCambiar then Capas.AlCambiar(pintarLimpio) end
 	-- La lupa se recoloca al abrir el mapa o cambiar su tamaño: los botones la
-	-- siguen. La vista del motor (Nav/MapCanvas.lua) lo avisa solo leyendo.
-	local MC = A.MapCanvas
-	if MC and type(MC.Watch) == "function" then
-		MC.Watch(WorldMapFrame, function(_, que)
+	-- siguen. La vista propia del mapa del juego (1.4.9: N.Pines.Vista, Pines.lua) lo avisa solo leyendo.
+	local Pn = N.Pines
+	if Pn and type(Pn.Vista) == "function" then
+		Pn.Vista(WorldMapFrame, function(_, que)
 			if que == "show" or que == "size" then
 				colocarBarra()
 				mostrarBarra()

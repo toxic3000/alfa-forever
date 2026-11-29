@@ -109,6 +109,7 @@ end
 function Ct.Empezar(key)
 	activa = key
 	avisada[key] = nil
+	if Ct.Vigilar then Ct.Vigilar() end
 end
 function Ct.Activa() return activa end
 
@@ -151,6 +152,91 @@ for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_ACCEPTED", "QUEST_REMOVED", "
 	"UPDATE_INVENTORY_DURABILITY", "MERCHANT_CLOSED", "ZONE_CHANGED_NEW_AREA" }) do
 	pcall(N.Evento, ev, cambio)
 end
+
+---------------------------------------------------------------------------
+-- 1.4.9 (R40): la revisión antes de entrar. Al llegar a la entrada de la
+-- mazmorra de tu último «Prepárame» o «Llévame a la entrada» (a menos de
+-- Ct.CERCA yardas, fuera de combate), una vez por visita, un aviso con lo que
+-- falta: las misiones que todavía puedes tomar, tu equipo (durabilidad), tus
+-- casillas, comida y munición (AlfaInicio.Faltas) y lo de antes de un jefe
+-- (Consumibles.lua: comida de bufo, piedra de salud). Sin nada que decir,
+-- nada. Se mira cada Ct.CADA s y solo mientras vas hacia una entrada (un
+-- reloj de N.Cada que se quita al entrar o al soltar la mazmorra).
+-- Ajuste mazmorras.revisarEntrada (sí).
+--   Ct.Revision(key) -> { texto, ... }   Ct.RevisarLlegada() -> true si avisó   Ct.Vigilar()
+---------------------------------------------------------------------------
+Ct.CERCA = 90   -- yardas
+Ct.CADA = 3     -- segundos
+local revisadas = {} -- key -> true (en esta visita: se olvida al entrar)
+
+local function revisarActivo() return N.Get(D.ID, "revisarEntrada") ~= false end
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+
+function Ct.Revision(key)
+	local out = {}
+	if type(key) ~= "string" then return out end
+	local acc
+	for _, x in ipairs(Ct.Lista(key)) do
+		if not x.hecho and x.clave ~= "entrada" and x.clave ~= "grupo" then
+			out[#out + 1] = x.texto
+			acc = acc or x.accion
+		end
+	end
+	local Co = M.Consumibles
+	if Co and Co.Faltas then
+		local ok, faltas = pcall(Co.Faltas, false)
+		for _, f in ipairs(ok and type(faltas) == "table" and faltas or {}) do out[#out + 1] = f end
+	end
+	return out, acc
+end
+
+function Ct.RevisarLlegada()
+	local key = activa
+	if not key or revisadas[key] or not revisarActivo() or enCombate() then return false end
+	if D.MazmorraActual() then return false end
+	local aqui, en = D.Aqui(), D.Entrada(key)
+	local s = aqui and en and D.Lejania(aqui, en)
+	if not (s and s * 7 <= Ct.CERCA) then return false end
+	revisadas[key] = true
+	local faltan, acc = Ct.Revision(key)
+	if #faltan == 0 then return false end
+	local lineas = {}
+	for i, t in ipairs(faltan) do
+		if i > 4 then lineas[#lineas + 1] = N.Plural(#faltan - 4, L["y %d cosa más"], L["y %d cosas más"]) break end
+		lineas[#lineas + 1] = "\194\183 " .. t
+	end
+	local libre = N.AlLibre or function(_, f) f() end
+	libre("mazmorras.revisarEntrada", function()
+		if enCombate() then return end
+		K.Aviso({ id = "mazmorras.revisarEntrada", icono = "ic-mazmorra", tono = "aviso", modulo = "mazmorras", duracion = 14, prioridad = 3,
+			titulo = format(L["Antes de entrar a %s"], D.Nombre(key) or key), texto = table.concat(lineas, "\n"),
+			accion = acc and { texto = acc.texto, alClic = acc.alClic } or nil })
+	end, 3)
+	return true
+end
+
+Ct.TOPE = 2700 -- segundos: si en 45 min no llegaste, ya no se vigila
+function Ct.Vigilar()
+	if activa and revisarActivo() and not revisadas[activa] and not D.MazmorraActual() then
+		local desde = GetTime and GetTime() or 0
+		N.Cada("mazmorras.revisarEntrada", Ct.CADA, function()
+			local ya = GetTime and GetTime() or 0
+			if not activa or revisadas[activa] or D.MazmorraActual() or ya - desde > Ct.TOPE then N.Quitar("mazmorras.revisarEntrada") return end
+			Ct.RevisarLlegada()
+		end)
+	else
+		N.Quitar("mazmorras.revisarEntrada")
+	end
+end
+function Ct.OlvidarRevision() revisadas = {} end
+
+-- Al entrar (o salir) de una instancia: la visita siguiente se revisa otra vez.
+N.Evento("PLAYER_ENTERING_WORLD", function()
+	if D.MazmorraActual() then
+		revisadas = {}
+		N.Quitar("mazmorras.revisarEntrada")
+	end
+end)
 
 -- 1.4.3 (49): «Listo para entrar»: la lista de cotejo en un aviso (equipo,
 -- bolsas, comida, componentes de tu clase, lo que conviene llevar aquí y tu

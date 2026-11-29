@@ -47,7 +47,7 @@ local function codexCargado()
 	return C and C.IsLoaded and C.IsLoaded() and true or false
 end
 
-local function desdeAqui() return A.PlayerPoint and A.PlayerPoint() or nil end
+local function desdeAqui() return M.Aqui() end
 
 local function nombreBueno(s)
 	return type(s) == "string" and s ~= "" and not secreto(s)
@@ -189,12 +189,12 @@ function Ir.Olvidar()
 end
 
 function Ir.Viajar(p, nombre, etiqueta, qid)
-	local Nav = A.Nav
-	if not (p and Nav and type(Nav.SetTarget) == "function") then return nil end
+	local Nav = N.Viaje
+	if not (p and Nav and type(Nav.Destino) == "function") then return nil end
 	nombre = nombreBueno(nombre) and nombre or L["Tu destino"]
-	local ok, t = pcall(Nav.SetTarget, p.map, p.x, p.y, nombre, p.f, nil, p.z)
+	local ok, t = pcall(Nav.Destino, p.map, p.x, p.y, nombre, p.f, nil, p.z)
 	if not (ok and t) then return nil end
-	if type(Nav.StartTrip) == "function" then pcall(Nav.StartTrip, t, nombre, etiqueta) end
+	if type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, nombre, etiqueta) end
 	Ir.Recordar(t, { map = p.map, x = p.x, y = p.y, f = p.f, z = p.z, nombre = nombre, etiqueta = etiqueta, qid = qid })
 	return t
 end
@@ -202,8 +202,8 @@ end
 -- ¿La flecha sigue en el viaje que se recuerda?
 local function sigueVivo()
 	if not vivo then return false end
-	local Nav = A.Nav
-	local ok, t = pcall(function() return Nav and Nav.GetTarget and Nav.GetTarget() end)
+	local Nav = N.Viaje
+	local ok, t = pcall(function() return Nav and Nav.DestinoActual and Nav.DestinoActual() end)
 	return ok and t ~= nil and t == vivo.t
 end
 Ir.SigueVivo = sigueVivo
@@ -214,9 +214,9 @@ function Ir.Retomar()
 	if enCombate() then return false end
 	local Cp = CP()
 	if g.qid and not (Cp and Cp.EnMision and Cp.EnMision(g.qid)) then Ir.Olvidar() return false end
-	local Nav = A.Nav
+	local Nav = N.Viaje
 	-- Otra cosa ya apunta la flecha a mano (la vuelta a entregar, un raro): manda esa.
-	if Nav and Nav.IsOverride and Nav.IsOverride() then return false end
+	if Nav and Nav.DestinoPropio and Nav.DestinoPropio() then return false end
 	local t = Ir.Viajar(g, g.nombre, g.etiqueta, g.qid)
 	return t ~= nil
 end

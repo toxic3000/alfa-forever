@@ -698,3 +698,9 @@ M.EN = {
 -- 1.4.8 (U26): lo que se pidió en combate se hace al terminar
 M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
 M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight is over."
+-- 1.4.9 (paquete D)
+M.EN["Personajes"] = "Characters"
+M.EN["Conjuntos"] = "Sets"
+M.EN["Separar"] = "Sort out"
+M.EN["Qué es cada marca"] = "What each mark means"
+M.EN["Flecha verde: es mejora para ti.\nCandado: Alfa nunca lo vende ni lo tira.\nBrillo: llegó hace poco.\n«!»: es de una misión (llena si la empieza).\nMoneda: chatarra, para vender.\nCon «Separar»: martillo para la subasta y moneda para el comerciante."] = "Green arrow: an upgrade for you.\nLock: Alfa never sells or destroys it.\nGlow: it arrived recently.\n«!»: it's for a quest (filled if it starts one).\nCoin: junk, to sell.\nWith «Sort out»: hammer for the auction house and coin for the vendor."

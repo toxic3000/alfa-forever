@@ -7,7 +7,7 @@
 -- acorta la vuelta) hasta que ya no mejora. El cálculo corre en una
 -- corrutina con PRESUPUESTO ms por cuadro, así nunca traba el juego.
 --
--- Guiar: la flecha del motor (Alfa.Nav.SetTarget) apunta a la parada más
+-- Guiar: la flecha (N.Viaje.Destino) apunta a la parada más
 -- cercana y, al llegar (o al recolectar ahí), pasa a la siguiente de la
 -- vuelta. Si la flecha pasa a otra cosa (la guía, un clic en el mapa), la
 -- ruta deja de guiar y sigue dibujada.
@@ -30,7 +30,15 @@ local PRESUPUESTO = 6      -- ms de cálculo por cuadro
 local LIMITE_CALCULO = 8   -- segundos como mucho
 local LLEGADA = 22         -- yardas: llegaste a la parada
 local RECOLECTADO = 45     -- yardas: lo que recolectas cerca de la parada cuenta como llegar
-local A_PIE, MONTADO = 7, 11.2 -- yardas por segundo
+local A_PIE, MONTADO = 7, 11.2 -- yardas por segundo (de fábrica; 1.4.9: velocidad() da la tuya)
+
+-- 1.4.9 (C50): tu velocidad de verdad en ese estado (Llevar.lua, Ll.Velocidad: la de N.Viaje).
+local function velocidad(estado)
+	local Ll = M.Llevar
+	local v = Ll and Ll.Velocidad and Ll.Velocidad(estado)
+	if type(v) == "number" and v > 0 then return v end
+	return estado == "montado" and MONTADO or A_PIE
+end
 
 local ruta       -- la ruta actual (ver Ruta.Actual)
 local trabajo    -- la corrutina del cálculo
@@ -283,9 +291,9 @@ end
 local function apuntar(k)
 	if not ruta or ruta.n == 0 then return end
 	ruta.siguiente = k
-	local Nav = A.Nav
-	if Nav and Nav.SetTarget then
-		ruta.objetivo = Nav.SetTarget(ruta.mapa, ruta.x[k] * 100, ruta.y[k] * 100, etiqueta(k))
+	local V = N.Viaje
+	if V and V.Destino then
+		ruta.objetivo = V.Destino(ruta.mapa, ruta.x[k] * 100, ruta.y[k] * 100, etiqueta(k))
 	end
 	R.Avisar("ruta")
 end
@@ -296,8 +304,8 @@ Ruta.Apuntar = function(k) return apuntar(k) end
 local gancho
 gancho = {
 	disponible = function()
-		local Nav = A.Nav
-		return ruta ~= nil and ruta.guiando and ruta.objetivo ~= nil and Nav and Nav.GetTarget and Nav.GetTarget() == ruta.objetivo or false
+		local V = N.Viaje
+		return ruta ~= nil and ruta.guiando and ruta.objetivo ~= nil and V and V.DestinoActual and V.DestinoActual() == ruta.objetivo or false
 	end,
 	ir = function()
 		if not (ruta and ruta.guiando) then return false end
@@ -313,6 +321,7 @@ gancho = {
 	end,
 }
 local ganchoAntes
+-- (Nav.OtroLugar lo lee la flecha del motor, motor/Alfa/Nav/Arrow.lua: no tiene pareja en N.Viaje todavía)
 local function tomarGancho()
 	local Nav = A.Nav
 	if not Nav then return end
@@ -333,9 +342,9 @@ local function parar(silencio)
 		vigia = nil
 	end
 	if not ruta then return end
-	local Nav = A.Nav
-	if ruta.guiando and ruta.objetivo and Nav and Nav.GetTarget and Nav.GetTarget() == ruta.objetivo and Nav.ReleaseTarget then
-		Nav.ReleaseTarget()
+	local V = N.Viaje
+	if ruta.guiando and ruta.objetivo and V and V.DestinoActual and V.DestinoActual() == ruta.objetivo and V.Soltar then
+		V.Soltar()
 	end
 	ruta.guiando, ruta.objetivo = false, nil
 	if not silencio then R.Avisar("ruta") end
@@ -395,9 +404,9 @@ Ruta.Avanzar = avanzar
 
 local function vigilar()
 	if not (ruta and ruta.guiando) then return parar(true) end
-	local Nav = A.Nav
+	local V = N.Viaje
 	-- La flecha pasó a otra cosa: la ruta deja de guiar.
-	if ruta.objetivo and Nav and Nav.GetTarget and Nav.GetTarget() ~= ruta.objetivo then
+	if ruta.objetivo and V and V.DestinoActual and V.DestinoActual() ~= ruta.objetivo then
 		ruta.objetivo = nil
 		local deGuia = ruta.deGuia
 		parar()
@@ -475,19 +484,19 @@ end
 
 -- Un clic en un pin del mapa: la flecha va ahí (sin ruta).
 function Ruta.LlevarA(mapID, x, y, nombre)
-	local Nav = A.Nav
-	if not (Nav and Nav.SetTarget and mapID and x and y) then return end
+	local V = N.Viaje
+	if not (V and V.Destino and mapID and x and y) then return end
 	if ruta and ruta.guiando then parar() end
-	Nav.SetTarget(mapID, x * 100, y * 100, nombre)
+	V.Destino(mapID, x * 100, y * 100, nombre)
 end
 
 -- Texto de la ruta: "24 paradas · 4.2 km · ~10 min a pie (6 min montado)".
 function Ruta.Resumen(r)
 	r = r or ruta
 	if not (r and r.n and r.n > 0) then return nil end
-	local dist = A.FormatDistance and A.FormatDistance(r.largo) or (floor(r.largo + 0.5) .. " yd")
-	local pie = max(1, floor(r.largo / A_PIE / 60 + 0.5))
-	local montado = max(1, floor(r.largo / MONTADO / 60 + 0.5))
+	local dist = N.Viaje.Distancia and N.Viaje.Distancia(r.largo) or (floor(r.largo + 0.5) .. " yd")
+	local pie = max(1, floor(r.largo / velocidad("pie") / 60 + 0.5))
+	local montado = max(1, floor(r.largo / velocidad("montado") / 60 + 0.5))
 	return L["%d paradas · %s · unos %d min a pie (%d montado)"]:format(r.n, dist, pie, montado)
 end
 
@@ -499,7 +508,7 @@ Ruta.RECOGER = 3
 function Ruta.Estimado(r)
 	r = r or ruta
 	if not (r and r.n and r.n > 0 and r.largo) then return nil end
-	local seg = r.largo / MONTADO + r.n * Ruta.RECOGER
+	local seg = r.largo / velocidad("montado") + r.n * Ruta.RECOGER
 	-- El nodo que más se repite manda en cuánto tarda la vuelta en estar lista otra vez.
 	local cuantos, clave = {}, nil
 	for k = 1, r.n do

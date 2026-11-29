@@ -133,6 +133,59 @@ do
 	if N.Base and N.Base.AlRegistrarPagina then N.Base.AlRegistrarPagina(marcarPagina) end
 end
 
+---------------------------------------------------------------------------
+-- 1.4.9 (U36): palabras parecidas en el buscador de la ventana de Alfa. Una
+-- palabra buscada vale también por las de su lista (solo en ese sentido:
+-- «plata» encuentra Comercio, «comercio» no encuentra todo lo de la plata).
+-- Se suman a los sinónimos del buscador (N.Ventana.SINONIMOS, Options.lua);
+-- todo va en minúsculas y sin acentos, como los dobla el buscador.
+--   N.Parecidas({ [palabra] = "otra otra ...", ... }) -> cuántas se sumaron
+---------------------------------------------------------------------------
+N.PARECIDAS = {
+	plata = "comercio subasta precios vender", oro = "comercio subasta precios", dinero = "comercio subasta precios",
+	monedas = "comercio subasta", cobre = "comercio subasta", ganar = "comercio subasta vender",
+	vender = "comercio subasta bolsas", venta = "comercio subasta", ventas = "comercio subasta",
+	comprar = "comercio subasta", compra = "comercio subasta", precio = "comercio subasta", precios = "comercio subasta",
+	hierba = "recoleccion", hierbas = "recoleccion", flores = "recoleccion", plantas = "recoleccion",
+	mineral = "recoleccion", minerales = "recoleccion", menas = "recoleccion", vetas = "recoleccion",
+	desollar = "recoleccion", cuero = "recoleccion oficios",
+	pez = "pesca", peces = "pesca", cana = "pesca", anzuelo = "pesca",
+	dano = "combate medidor", dps = "combate medidor", medidor = "combate", golpes = "combate", pelea = "combate",
+	jefe = "mazmorras", jefes = "mazmorras", banda = "mazmorras", instancia = "mazmorras",
+	clan = "manada jauria", hermandad = "manada jauria", lobos = "manada jauria", amigos = "manada jauria",
+	loba = "lya", perrita = "lya", salchicha = "lya",
+	experiencia = "nivel hoy", xp = "nivel hoy", subir = "nivel",
+	vuelo = "ruta flecha viaje", grifo = "ruta flecha viaje", barco = "ruta flecha viaje", zepelin = "ruta flecha viaje",
+	viajar = "ruta flecha viaje", piedra = "ruta viaje",
+	mochila = "bolsas", inventario = "bolsas", basura = "bolsas vender",
+	recetas = "oficios comercio", profesion = "oficios", profesiones = "oficios",
+	sanar = "curacion", curar = "curacion",
+	ruido = "avisos estilo sonido", molesta = "avisos estilo calma", molestan = "avisos estilo calma",
+}
+local parecidasPuestas = {}
+function N.Parecidas(tabla)
+	local O = N.Ventana
+	local S = type(O) == "table" and O.SINONIMOS
+	if type(S) ~= "table" or type(tabla) ~= "table" then return 0 end
+	local n = 0
+	for palabra, otras in pairs(tabla) do
+		if type(palabra) == "string" and type(otras) == "string" then
+			local l = S[palabra] or {}
+			local ya = {}
+			for _, x in ipairs(l) do ya[x] = true end
+			for w in otras:gmatch("%S+") do
+				if w ~= palabra and not ya[w] then l[#l + 1] = w ya[w] = true n = n + 1 end
+			end
+			S[palabra] = l
+		end
+	end
+	return n
+end
+-- (la ventana es del motor y ya está cargada cuando carga el Núcleo; por si no, al entrar)
+if not (N.Parecidas(N.PARECIDAS) > 0) and N.AlConectar then
+	N.AlConectar(function() N.Parecidas(N.PARECIDAS) end)
+end
+
 -- Los sí/no que llegaron en esa versión (los que existen ahora).
 function N.LoNuevo(version)
 	version = version or N.VersionBase()

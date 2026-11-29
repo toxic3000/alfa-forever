@@ -177,6 +177,27 @@ def _escena(escena: str) -> tuple:
             import shutil
             shutil.rmtree(carpeta, ignore_errors=True)
         return salida, cortado
+    if escena == "prueba_149_cuentas.lua":
+        # 1.4.9 (R75): cada cuenta vieja de verdad (tools/banco/cuentas, sin
+        # nombres: tools/fixture_wtf.py) como variables guardadas, dos veces:
+        # al actualizar y como tras un /reload.
+        import shutil
+        cuentas = sorted((RAIZ / "tools" / "banco" / "cuentas").glob("*.lua"))
+        if not cuentas:
+            return correr(escena)
+        carpeta = pathlib.Path(tempfile.mkdtemp(prefix="alfa_cuentas_"))
+        salida, cortado = [], None
+        try:
+            for c in cuentas:
+                archivo = carpeta / c.name
+                shutil.copyfile(c, archivo)
+                for fase in ("1", "2"):
+                    s, x = correr(escena, {"BANCO_GUARDADAS": str(archivo), "BANCO_FASE": fase, "BANCO_CUENTA": c.stem})
+                    salida += s
+                    cortado = cortado or x
+        finally:
+            shutil.rmtree(carpeta, ignore_errors=True)
+        return salida, cortado
     if escena == "prueba_140_revision.lua":
         # 1.4.0 (revisión): sola, y luego tres corridas con las mismas
         # variables guardadas: con el paquete de pasos, sin él y de vuelta.
@@ -216,7 +237,7 @@ def _escena(escena: str) -> tuple:
 
 
 # Las que más tardan van primero, para que no queden solas al final.
-LARGAS = ("prueba_137c_bugs.lua", "prueba.lua", "prueba_140_revision.lua", "prueba_ajustes.lua", "prueba_botones.lua",
+LARGAS = ("prueba_149_cuentas.lua", "prueba_137c_bugs.lua", "prueba.lua", "prueba_140_revision.lua", "prueba_ajustes.lua", "prueba_botones.lua",
           "prueba_letras.lua", "prueba_140_dia.lua")
 
 
@@ -362,6 +383,24 @@ def main() -> int:
         print("DATOS", m)
     print(f"DATOS: {len(problemas_datos)} problemas en el paquete de datos ({sum(cuentas_datos.values())} registros)")
     malo = bool(problemas_datos) or malo
+    # 1.4.9 (C69): tools/datos.py contra bases de juguete en memoria
+    # (tools/prueba_datos.py) y (R75) las cuentas viejas del banco sin nombres.
+    try:
+        import prueba_datos
+        fallas_datos, casos_datos = prueba_datos.correr()
+        for m in fallas_datos:
+            print("DATOS.PY", m)
+        print(f"DATOS.PY: {len(fallas_datos)} fallas en {casos_datos} casos de tools/datos.py")
+        malo = bool(fallas_datos) or malo
+        import fixture_wtf
+        problemas_cuentas = fixture_wtf.revisar()
+        for m in problemas_cuentas:
+            print("CUENTAS", m)
+        print(f"CUENTAS: {len(problemas_cuentas)} cuentas del banco con datos de alguien")
+        malo = bool(problemas_cuentas) or malo
+    except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
+        print("DATOS.PY: no se pudo revisar:", e)
+        malo = True
     # 1.4.8 (R71/R72): claves de ajustes, del reloj y migraciones (tools/claves.py) y
     # eventos y funciones del juego que existen en referencia/ (tools/juego.py).
     # Lo que ya estaba (sus .json) no falla; uno nuevo sí.

@@ -19,7 +19,6 @@ local N = AlfaNucleo
 local L = N.Textos(M.EN)
 
 local type, pcall, tonumber, floor, max, min = type, pcall, tonumber, math.floor, math.max, math.min
-local tremove = table.remove
 
 local Ra = {}
 M.Rastro = Ra
@@ -74,6 +73,21 @@ end
 
 local revision = 0 -- sube con cada punto nuevo
 
+-- Quita uno de cada dos de `hasta` hacia atrás hasta el 2 (los mismos que antes quitaba un
+-- table.remove por punto) moviendo cada uno una sola vez.
+function Ra.Ralear(r, hasta)
+	local c, x, y = r.c, r.x, r.y
+	local n, j = #c, 0
+	for i = 1, n do
+		if not (i >= 2 and i <= hasta and (hasta - i) % 2 == 0) then
+			j = j + 1
+			c[j], x[j], y[j] = c[i], x[i], y[i]
+		end
+	end
+	for i = n, j + 1, -1 do c[i], x[i], y[i] = nil, nil, nil end
+	return j
+end
+
 -- Una revisión: si te moviste lo bastante desde el último punto, otro más.
 function Ra.Anotar()
 	if not prendido() or quieto() then return false end
@@ -86,13 +100,11 @@ function Ra.Anotar()
 		if dx * dx + dy * dy < RECORRIDO * RECORRIDO then return false end
 	end
 	n = n + 1
-	r.c[n], r.x[n], r.y[n] = c, floor(x * 10 + 0.5) / 10, floor(y * 10 + 0.5) / 10
-	-- Lleno: uno de cada dos de la primera mitad se va (el rastro viejo se ralea).
-	if n > MAX then
-		for i = floor(MAX / 2), 2, -2 do
-			tremove(r.c, i) tremove(r.x, i) tremove(r.y, i)
-		end
-	end
+	-- 1.4.9 (O59): yardas enteras (una décima no se ve en el mapa y pesa en lo guardado).
+	r.c[n], r.x[n], r.y[n] = c, floor(x + 0.5), floor(y + 0.5)
+	-- Lleno: uno de cada dos de la primera mitad se va (el rastro viejo se ralea),
+	-- 1.4.9 (O59): en una sola pasada (antes, un table.remove por punto: n² movidas).
+	if n > MAX then Ra.Ralear(r, floor(MAX / 2)) end
 	revision = revision + 1
 	return true
 end

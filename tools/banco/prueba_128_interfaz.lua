@@ -62,16 +62,17 @@ step("Recolección en el mapa de Alfa: agrupada y con tope", function()
   local M = NS_OF("Alfa_Recoleccion")
   local MM = M.MapaMundo
   check(MM and MM.Refrescar, "falta MapaMundo")
-  local P = A.Pins
+  -- puente 1.4.9: Recolección publica en N.Pines (Alfa_Mundo/Pines.lua)
+  local P = AlfaNucleo.Pines
   local capas = {}
-  local set = P.SetLayer
-  P.SetLayer = function(id, pins, o) capas[id] = pins return set(id, pins, o) end
+  local set = P.Capa
+  P.Capa = function(id, pins, o) capas[id] = pins return set(id, pins, o) end
   local Mu = AlfaMundo
   local zonas = Mu.ZonasALaVista
   Mu.ZonasALaVista = function() return { 1419, 1413, 1411 } end
   MM.Refrescar(true)
   Mu.ZonasALaVista = zonas
-  P.SetLayer = set
+  P.Capa = set
   local total, conCuadro = 0, 0
   for id, pins in pairs(capas) do
     check(id:find("^recoleccion%."), "capa con otro nombre: " .. id)

@@ -141,18 +141,35 @@ end
 
 local vuelo -- { path, nombre, c, wx, wy (aterrizaje), t (GetTime al elegir), enAire }
 
-local function nodoDe(slot)
-	local Maps, Nav = A.Maps, A.Nav
-	local Cl = Maps and Maps.Client
-	if not (slot and Cl and Cl.TaxiSlot and Nav and Nav.GetTaxiNode) then return nil end
-	local ok, id, nombre = pcall(Cl.TaxiSlot, slot)
-	if not ok then return nil end
-	id = tonumber(id)
-	if not id and type(nombre) == "string" and Maps.TaxiNodeByName then
-		local ok2, otro = pcall(Maps.TaxiNodeByName, nombre, Maps.Faction and Maps.Faction() or nil)
-		if ok2 then id = tonumber(otro) end
+-- 1.4.9: el nodo y el nombre de una ranura del mapa de vuelo, del juego
+-- (C_TaxiMap.GetAllTaxiNodes da el id; TaxiNodeName, el nombre). -> id | nil, nombre | nil
+local function ranura(slot)
+	local id, nombre
+	local mapa = GetTaxiMapID and legible(GetTaxiMapID())
+	local T = rawget(_G, "C_TaxiMap")
+	if mapa and T and T.GetAllTaxiNodes then
+		local ok, lista = pcall(T.GetAllTaxiNodes, mapa)
+		for _, info in ipairs(ok and type(lista) == "table" and lista or {}) do
+			if type(info) == "table" and legible(info.slotIndex) == slot then
+				id, nombre = legible(info.nodeID), legible(info.name)
+				break
+			end
+		end
 	end
-	local t = id and Nav.GetTaxiNode(id)
+	if not nombre and TaxiNodeName then
+		nombre = legible(TaxiNodeName(slot))
+		if nombre == "" then nombre = nil end
+	end
+	return tonumber(id), type(nombre) == "string" and nombre or nil
+end
+Tr.Ranura = ranura
+
+local function nodoDe(slot)
+	local Nav = N.Viaje
+	if not (slot and Nav and Nav.Nodo) then return nil end
+	local ok, id, nombre = pcall(ranura, slot)
+	if not ok then return nil end
+	local t = id and Nav.Nodo(id)
 	if type(t) ~= "table" or not (t.c and t.wx and t.wy) then return nil end
 	return id, t.c, t.wx, t.wy, type(nombre) == "string" and nombre or nil
 end
@@ -209,9 +226,8 @@ local function alTomar(slot)
 		for i = 1, tramos do bien = bien and poner(TaxiGetNodeSlot(slot, i, false)) end
 	else
 		-- Sin los tramos: del maestro de vuelo donde estás al destino.
-		local Cl = A.Maps and A.Maps.Client
 		local actual
-		if Cl and Cl.TaxiCurrent and NumTaxiNodes and TaxiNodeGetType then
+		if NumTaxiNodes and TaxiNodeGetType then
 			for i = 1, NumTaxiNodes() or 0 do
 				if TaxiNodeGetType(i) == "CURRENT" then actual = i break end
 			end
@@ -287,8 +303,8 @@ end
 
 local function rutaVisible()
 	if not N.Ajuste("nav.routeLines") or oculto() then return nil end
-	local Nav, RL = A.Nav, A.RouteLines
-	if not (Nav and Nav.GetTarget and Nav.GetTarget() and RL and type(RL.GetPaths) == "function") then return nil end
+	local Nav, RL = N.Viaje, A.RouteLines
+	if not (Nav and Nav.DestinoActual and Nav.DestinoActual() and RL and type(RL.GetPaths) == "function") then return nil end
 	local paths = RL.GetPaths()
 	if type(paths) ~= "table" or #paths == 0 then return nil end
 	return paths
@@ -318,11 +334,11 @@ local function meta()
 	local v = vueloVisible() and vuelo or nil
 	if v then return v.c, v.wx, v.wy, v.nombre, true end
 	local ruta = rutaVisible()
-	local Nav = A.Nav
-	if ruta and Nav and Nav.GetTargetWorld then
-		local c, x, y = Nav.GetTargetWorld()
+	local Nav = N.Viaje
+	if ruta and Nav and Nav.MundoDestino then
+		local c, x, y = Nav.MundoDestino()
 		if c and x and y then
-			local t = Nav.GetTarget()
+			local t = Nav.DestinoActual()
 			local nombre = type(t) == "table" and type(t.label) == "string" and t.label or nil
 			return c, x, y, nombre, false
 		end
@@ -589,15 +605,12 @@ local function ponerFicha(nombre, yardas, segs, esVuelo)
 	local titulo = esVuelo and format(L["En vuelo a %s"], nombre or L["tu destino"]) or (nombre or L["Destino"])
 	local partes = {}
 	if yardas and yardas >= 1 then
-		local fmt = A.FormatDistance
+		local fmt = N.Viaje.Distancia
 		partes[#partes + 1] = fmt and fmt(yardas, { round = yardas >= 200 and 10 or 1 }) or format(L["%d yd"], floor(yardas + 0.5))
 	end
 	if segs then
-		local Maps = A.Maps
 		-- 1.3.9 (74, área misiones): el tiempo como la flecha y el rastreador («12 min», no «~12:07»).
-		local Nu = rawget(_G, "AlfaNucleo")
-		local t = (type(Nu) == "table" and type(Nu.Duracion) == "function" and Nu.Duracion(segs, segs >= 120))
-			or (Maps and Maps.FormatTime and Maps.FormatTime(segs)) or tostring(floor(segs + 0.5))
+		local t = N.Duracion and N.Duracion(segs, segs >= 120) or tostring(floor(segs + 0.5))
 		partes[#partes + 1] = "~" .. t
 	end
 	local datos = table.concat(partes, "  \194\183  ")

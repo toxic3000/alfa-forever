@@ -393,7 +393,8 @@ M.PERFILES = {
 			tomarVuelo = true, hogar = true, invocar = true, resucitar = true, grupoAmigos = true, liberar = true,
 			progresoGrupo = true, barcos = true } },
 	{ valor = "equilibrio", icono = "ic-huella", titulo = "Equilibrado", sobre = "Recomendado",
-		texto = "Alfa se encarga de lo repetitivo (aceptar, entregar, vender, reparar) y te pregunta en los cruces del camino.",
+		-- 1.4.9 (U5): repara con el dinero de la hermandad (repararHermandad): ahora lo dice.
+		texto = "Alfa se encarga de lo repetitivo (aceptar, entregar, vender, reparar, con el dinero de tu hermandad si te deja) y te pregunta en los cruces del camino.",
 		filas = { aceptar = true, entregar = true, soloRuta = true, todas = false, grises = true, cerrarSaltadas = false, avisarCierra = true,
 			mejorRecompensa = false, ponerRecompensa = true, elegirGuia = true, siguienteGuia = false, zona = false, mientras = true,
 			clase = true, instructor = "2", flecha = true, camino = true, charla = true, pasoPide = true,

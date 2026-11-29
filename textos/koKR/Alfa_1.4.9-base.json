@@ -1,0 +1,23 @@
+{
+ "%d yd": "%d야드",
+ "%d m": "%dm",
+ "%.1f km": "%.1fkm",
+ "%.1fk yd": "%.1f천 야드",
+ "La ruta de Alfa hasta el destino de la flecha y lo que costó calcularla": "화살표 목적지까지의 Alfa 경로와 계산에 걸린 시간",
+ "No hay destino en la flecha.": "화살표에 목적지가 없습니다.",
+ "Sin ruta: %s.": "경로 없음: %s.",
+ "Ruta de Alfa: %s en total (calculada en %.1f ms).": "Alfa 경로: 총 %s (%.1fms 만에 계산).",
+ "A pie, %s": "걸어서, %s",
+ "En vuelo, %d escalas": "비행, 경유 %d곳",
+ "En barco": "배로",
+ "En zepelín": "비행선으로",
+ "En tranvía": "지하철로",
+ "Por el portal": "차원문으로",
+ "Con la piedra de hogar": "귀환석으로",
+ "Con tu hechizo de viaje": "이동 주문으로",
+ "Por donde ya viajaste": "전에 다녀간 길로",
+ "faltan los datos de viaje de Alfa": "Alfa의 여행 데이터가 없습니다",
+ "en combate": "전투 중",
+ "no sé dónde estás": "어디에 있는지 모르겠어요",
+ "no hay forma de llegar": "갈 방법이 없습니다"
+}

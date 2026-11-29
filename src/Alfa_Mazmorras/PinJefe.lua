@@ -18,7 +18,8 @@
 --          secreto) -> AlfaNucleoDB (mazmorras.jefesNpc, para la cuenta);
 --       3. el PNJ de la lista de jefes de Alfa (D.Jefes, j.npc);
 --       4. el nombre, solo al final: el de un jefe que tuviste en el blanco
---          dentro de la mazmorra (mazmorras.jefesNombre).
+--          dentro de la mazmorra (1.4.9, C46: mazmorras.jefesNombres[idioma],
+--          porque el mismo jefe se llama distinto en cada idioma del juego).
 --     Sin nada de eso, la ventanita lo dice: «Lo aprendo cuando lo enfrentes».
 --   * El modelo: PlayerModel con el modelo del diario del juego
 --     (EJ_GetCreatureInfo(1, diario): su 4.º valor) o SetCreature(PNJ); si
@@ -65,6 +66,31 @@ local function cuantos(t)
 	return n
 end
 
+-- 1.4.9 (C46): los nombres aprendidos, por idioma del juego: un nombre en
+-- inglés no sirve en un cliente en español (y la cuenta puede usar los dos).
+-- Lo de antes (mazmorras.jefesNombre, sin idioma) pasa una vez al idioma de
+-- ahora: es el que se usaba al aprenderlo casi siempre.
+local function idioma()
+	local ok, l = pcall(GetLocale)
+	return ok and type(l) == "string" and l ~= "" and l or "enUS"
+end
+local function nombres()
+	local d = N.Datos(D.ID or "mazmorras")
+	if type(d.jefesNombres) ~= "table" then d.jefesNombres = {} end
+	local loc = idioma()
+	local t = d.jefesNombres[loc]
+	if type(t) ~= "table" then t = {} d.jefesNombres[loc] = t end
+	local viejo = d.jefesNombre
+	if type(viejo) == "table" then
+		for k, v in pairs(viejo) do
+			if type(k) == "string" and tonumber(v) and t[k] == nil then t[k] = tonumber(v) end
+		end
+		d.jefesNombre = nil
+	end
+	return t
+end
+Pj.Nombres = nombres
+
 -- El PNJ de un GUID de criatura ("Creature-0-...-npcID-...") | nil. Nada secreto.
 local function npcDeGuid(g)
 	if type(g) ~= "string" or secreto(g) then return nil end
@@ -110,7 +136,7 @@ local function decidir(encuentro, npcs, elegido, nombre)
 	if t[encuentro] == nil and cuantos(t) >= TOPE_APRENDIDOS then return nil end
 	t[encuentro] = npc
 	if nombre then
-		local n = guardado("jefesNombre")
+		local n = nombres()
 		if n[bajo(nombre)] ~= nil or cuantos(n) < TOPE_APRENDIDOS then n[bajo(nombre)] = npc end
 	end
 	return npc
@@ -167,23 +193,41 @@ function Pj.Aprender(encuentro, nombre, alTerminar)
 end
 
 -- El último recurso: un jefe de esta mazmorra en tu blanco (fuera de combate).
+-- 1.4.9 (C47): quién es sale de su GUID (el número de su PNJ), nunca de su
+-- nombre: dentro de las mazmorras el nombre puede llegar secreto. Si el PNJ es
+-- el de un jefe de la lista, su encuentro queda aprendido (cuando los datos no
+-- lo tienen); el nombre solo se compara y se anota si el juego lo deja leer.
 function Pj.AprenderBlanco()
 	if enCombate() then return nil end
 	if not IsInInstance then return nil end
 	local ok, dentro = pcall(IsInInstance)
 	if not ok or not N.Si(dentro) then return nil end
 	local npc = npcDeGuid(guidDe("target"))
-	local nombre = npc and nombreDe("target")
-	if not nombre then return nil end
+	if not npc then return nil end
 	local key = D.MazmorraActual and D.MazmorraActual()
-	local es = false
-	for _, j in ipairs(key and D.Jefes(key) or {}) do
-		if bajo(j.nombre) == bajo(nombre) then es = true break end
+	local jefes = key and D.Jefes(key) or {}
+	local nombre = nombreDe("target") -- nil si es secreto
+	local jefe
+	for _, j in ipairs(jefes) do
+		if tonumber(j.npc) == npc then jefe = j break end
 	end
-	if not es then return nil end
-	local n = guardado("jefesNombre")
-	if n[bajo(nombre)] == nil and cuantos(n) >= TOPE_APRENDIDOS then return nil end
-	n[bajo(nombre)] = npc
+	if not jefe and nombre then
+		for _, j in ipairs(jefes) do
+			if bajo(j.nombre) == bajo(nombre) then jefe = j break end
+		end
+	end
+	if not jefe then return nil end
+	local enc = N.LeerNumero(jefe.encuentro)
+	if enc then
+		local AD = datos()
+		local deDatos = AD and AD.JefeDeEncuentro and tonumber(AD.JefeDeEncuentro(enc)) or nil
+		local t = guardado("jefesNpc")
+		if not deDatos and t[enc] == nil and cuantos(t) < TOPE_APRENDIDOS then t[enc] = npc end
+	end
+	if nombre then
+		local n = nombres()
+		if n[bajo(nombre)] ~= nil or cuantos(n) < TOPE_APRENDIDOS then n[bajo(nombre)] = npc end
+	end
 	return npc
 end
 
@@ -220,7 +264,7 @@ function Pj.Npc(pin)
 	end
 	local j = pin.jefe
 	if type(j) == "table" and tonumber(j.npc) then return tonumber(j.npc), "lista" end
-	local n = guardado("jefesNombre")
+	local n = nombres()
 	for _, nombre in ipairs({ type(j) == "table" and j.nombre or nil, not pin.oculto and pin.nombre or nil }) do
 		local npc = tonumber(n[bajo(nombre) or ""])
 		if npc then return npc, "nombre" end
@@ -248,14 +292,19 @@ function Pj.Validar()
 			n = n + 1
 		end
 	end
-	local nombres = guardado("jefesNombre")
-	local cn = {}
-	for k in pairs(nombres) do cn[#cn + 1] = k end
-	for _, k in ipairs(cn) do
-		local v = tonumber(nombres[k])
-		if type(k) ~= "string" or not v or v <= 0 or malos[v] then
-			nombres[k] = nil
-			n = n + 1
+	-- (los de cada idioma: 1.4.9, C46)
+	nombres()
+	for _, lista in pairs(N.Datos(D.ID or "mazmorras").jefesNombres or {}) do
+		if type(lista) == "table" then
+			local cn = {}
+			for k in pairs(lista) do cn[#cn + 1] = k end
+			for _, k in ipairs(cn) do
+				local v = tonumber(lista[k])
+				if type(k) ~= "string" or not v or v <= 0 or malos[v] then
+					lista[k] = nil
+					n = n + 1
+				end
+			end
 		end
 	end
 	return n
@@ -419,6 +468,10 @@ local function armar()
 	panel.Nota = K.Texto(panel, "pequeno", "textoTenue")
 	panel.Nota:SetJustifyH("LEFT")
 	panel.filas = {}
+	-- 1.4.9 (U56): sin botín conocido, buscarlo en la Enciclopedia.
+	panel.Buscar = K.Boton(panel, L["Buscar en la Enciclopedia"], function() Pj.BuscarEnEnciclopedia() end,
+		{ tipo = "fantasma", tam = "chico", icono = "ic-enciclopedia" })
+	panel.Buscar:Hide()
 	-- Que el clic en la ventanita no arrastre el plano de abajo.
 	panel:EnableMouse(true)
 	panel:Hide()
@@ -463,7 +516,7 @@ end
 
 local POR_QUE = {
 	noSe = L["Lo aprendo cuando lo enfrentes: al pelear con él, Alfa sabe quién es y te enseña lo que suelta."],
-	sinBotin = L["Alfa no tiene el botín de este jefe."],
+	sinBotin = L["Alfa no tiene el botín de este jefe todavía: búscalo en la Enciclopedia."],
 	sinDatos = L["Lo que suelta se carga al salir de combate."],
 }
 
@@ -550,9 +603,29 @@ local function pintar()
 	panel.Nota:ClearAllPoints()
 	panel.Nota:SetPoint("TOPLEFT", panel, "TOPLEFT", x0, -y)
 	y = y + K.Parrafo(panel.Nota, ancho, 4) + ESP.base
+	-- 1.4.9 (U56): el botín que Alfa no sabe, con su salida.
+	local buscar = not lista and type(rawget(_G, "AlfaEnciclopedia")) == "table" and (npc ~= nil or type(pin.nombre) == "string")
+	panel.Buscar:SetShown(buscar and true or false)
+	if buscar then
+		panel.Buscar:ClearAllPoints()
+		panel.Buscar:SetPoint("TOPLEFT", panel, "TOPLEFT", x0 - ESP.xs, -(y - ESP.s))
+		y = y + K.num(panel.Buscar:GetHeight(), 22) + ESP.s
+	end
 	panel:SetHeight(floor(y + 0.5))
 end
 Pj.Pintar = pintar
+
+-- 1.4.9 (U56): la ficha del jefe en la Enciclopedia (o su nombre buscado).
+function Pj.BuscarEnEnciclopedia()
+	local E = rawget(_G, "AlfaEnciclopedia")
+	if type(E) ~= "table" or not panel then return false end
+	local pin = panel.pin or {}
+	local npc = panel.npc
+	local ok
+	if npc and type(E.Abrir) == "function" then ok = pcall(E.Abrir, "pnj", npc)
+	elseif type(pin.nombre) == "string" and not pin.oculto and type(E.Buscar) == "function" then ok = pcall(E.Buscar, pin.nombre) end
+	return ok and true or false
+end
 
 -- Pasó el tiempo de espera: reintento o «no lo conoce», y se repinta.
 function Pj.AlEsperar()

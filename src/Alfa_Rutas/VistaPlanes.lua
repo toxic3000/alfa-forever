@@ -233,7 +233,7 @@ local function filaMeta(i)
 	f.Num:SetJustifyH("RIGHT")
 	f.Icono = K.Icono(f, "ic-huella", 16, "textoSuave")
 	f.Icono:SetPoint("LEFT", f, "LEFT", 36, 0)
-	f.Quitar = K.BotonIcono(f, "ic-cerrar", function(self) local m = self:GetParent().alfaMeta if m then Pl.QuitarMeta(est.plan, m.uid) end end,
+	f.Quitar = K.BotonIcono(f, "ic-cerrar", function(self) local m = self:GetParent().alfaMeta if m then Pl.QuitarMeta(est.plan, m.uid, true) end end,
 		{ tam = 22, icono = 10, ayuda = L["Quitar esta meta"] })
 	f.Quitar:SetPoint("RIGHT", f, "RIGHT", -8, 0)
 	f.Editar = K.BotonIcono(f, "ic-ajustes", function(self) local m = self:GetParent().alfaMeta if m then VP.EditarMeta(m) end end,

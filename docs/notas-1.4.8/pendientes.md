@@ -12,3 +12,11 @@
 - perfil.lua: envolver los oyentes de `N.Evento` para ver el costo por módulo.
 - «lectura al entrar» 126 ms con carga paralela (93–99 solo; tope 120): vigilar.
 - prueba_137c_bugs cuenta campos de `momentos.recientes`, no entradas: falso positivo.
+- 1.4.9: `A.Maps.RefreshMinimapButton` (Comodidades/Minimapa) vive en nuestro MinimapButton.lua pero solo se publica por `ns.Maps`: darle un nombre `N.`/`B.` o un mensaje.
+- 1.4.9: `A.Maps.GetFlightFrame` (Comodidades/Vuelo) sin equivalente propio; `A.Pins` en Pesca/Guia.lua espera `N.Pines` (paquete B).
+- 1.4.9: Rutas pide `N.Viaje.Lugares()` y `N.Viaje.Cerca(tipo)` (para `Nav.nearby` de Cerca); faltan `GetTravelData` (Viaje, Barcos), horarios de `Transit` y `PlaceName` (Barcos), `travel.Replan/WalkCostHook` (Montura), `Maps.GetZoneLevels` (Peligro).
+- 1.4.9: oyentes de QUEST_LOG_UPDATE que quedan en Rutas: Base, ObjetoMision, Vuelta, Planes → `N.AlDiario`.
+- 1.4.9: `N.Podador`/`N.Podadores` definidos en Bienvenida/Diagnostico.lua: moverlos al Núcleo.
+- 1.4.9: `V.Transporte(id)` público en N.Viaje (Manada/Viajes.lua lee `AlfaViaje._p.Red()`, interno).
+- 1.4.9: R43 solo usa comerciantes visitados porque AlfaDatos no trae la facción del PNJ: agregar facción a `pnj_info`.
+- 1.4.9: `N.Viaje.Entrada(mapaInstancia)` (portales cuyo destino es esa instancia; varias alas) o `AD.Mazmorra(id).entrada`: `D.Entrada` de Mazmorras lo usa con una línea. También `N.Viaje.Portales()` para Mundo/Entradas.lua.

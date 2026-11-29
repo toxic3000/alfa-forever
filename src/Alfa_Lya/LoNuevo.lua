@@ -124,6 +124,18 @@ Ln.PUNTOS = {
 	{ version = "1.4.8", icono = "ic-curacion", modulo = "curacion", texto = "Si un clic de Curación se queda sin hechizo, Alfa te avisa con «Elegir otro».", peso = 2 },
 	{ version = "1.4.8", icono = "ic-lobo", texto = "Pregúntale a Lya por lo nuevo: tu plan para conseguir oro, el mapa por dentro, el podio, las dos pantallas y más.", peso = 2,
 		ver = abrir(function() local Ly = rawget(_G, "AlfaLya") if type(Ly) == "table" and Ly.Guia then Ly.Guia() end end) },
+	-- 1.4.9: los caminos propios de Alfa y lo que la manada aprende al viajar.
+	{ version = "1.4.9", icono = "ic-flecha", texto = "La flecha arma tu camino ella sola: vuelos, barcos, zepelines, portales y tu piedra de hogar, y elige el que llega antes.", peso = 6 },
+	{ version = "1.4.9", icono = "ic-manada", modulo = "manada", texto = "Lo que tardan tus vuelos y la hora en que zarpan los barcos lo aprendo al viajar y se lo paso a tu hermandad: cuando dos lobos dicen lo mismo, toda la manada llega antes.", peso = 5,
+		ver = abrir(function() N.Abrir("manada") end) },
+	{ version = "1.4.9", icono = "ic-huella", modulo = "manada", texto = "Después de recargar, la manada sigue en tu mapa (tenue hasta que cada lobo vuelve a dar su rastro), y La Jauría te enseña primero lo esencial.", peso = 3,
+		ver = abrir(function() N.Abrir("manada") end) },
+	{ version = "1.4.9", icono = "ic-ajustes", texto = "¿Cuánto ruido quieres? Elige Tranquilo, Normal o Todo en Estilo y sonido, y deshazlo si no te gusta. Y la intro del lobo ahora te recibe una vez al día.", peso = 3,
+		ver = abrir(function() N.Abrir("bienvenida") end) },
+	{ version = "1.4.9", icono = "ic-comercio", modulo = "comercio", texto = "«Siempre a la mano» te dice qué comerciante cercano vende lo que te falta, y después de vender los grises puedes ver lo que vendiste y recomprarlo.", peso = 3,
+		ver = abrir(function() N.Abrir("comercio") end) },
+	{ version = "1.4.9", icono = "ic-nivel", modulo = "inicio", texto = "Si subes dos niveles de golpe, te digo todo lo nuevo de tu instructor; y en Hoy, cuántas misiones te quedan aquí que todavía dan experiencia.", nivelMax = 59, peso = 2,
+		ver = abrir(hoy) },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

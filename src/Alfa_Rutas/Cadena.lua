@@ -102,16 +102,16 @@ function Ca.Llevar(qid)
 	local C = CX()
 	local q = C and C.Quest and C.Quest(qid)
 	local I = M.Indice
-	local p = q and I.FinDe and I.FinDe(q.start, A.PlayerPoint and A.PlayerPoint() or nil, I.Jugador())
-	local Nav = A.Nav
-	if not (p and Nav and type(Nav.SetTarget) == "function") then
+	local p = q and I.FinDe and I.FinDe(q.start, M.Aqui(), I.Jugador())
+	local Nav = N.Viaje
+	if not (p and Nav and type(Nav.Destino) == "function") then
 		M.Aviso(L["La cadena completa"], L["No sé dónde se toma esa misión."], { icono = "ic-aviso", tono = "aviso" })
 		return false
 	end
 	local nombre = (type(p.name) == "string" and p.name ~= "") and p.name or M.TituloMision(qid)
-	local ok, t = pcall(Nav.SetTarget, p.map, p.x, p.y, nombre, p.f, nil, p.z)
+	local ok, t = pcall(Nav.Destino, p.map, p.x, p.y, nombre, p.f, nil, p.z)
 	if not (ok and t) then return false end
-	if type(Nav.StartTrip) == "function" then pcall(Nav.StartTrip, t, nombre, L["La cadena completa"]) end
+	if type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, nombre, L["La cadena completa"]) end
 	M.Empezar()
 	M.Aviso(L["La cadena completa"], format(L["Vamos con %s: ahí empieza “%s”."], nombre, M.TituloMision(qid)), { icono = "ic-huella" })
 	return true

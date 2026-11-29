@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Ll = {}
@@ -117,9 +116,9 @@ M.Red.Oyentes.A = function(clave, remitente, _, f, canal)
 		accion = { texto = L["¡Voy!"], alClic = function()
 			M.Red.Enviar("B:" .. clave, V .. "B", "WHISPER", U.Destino(remitente))
 			if M.Logros and M.Logros.Ayudar then M.Logros.Ayudar("llamado:" .. clave) end -- 1.4.0 (55)
-			local Nav = A.Nav
-			if Nav and Nav.SetTarget then
-				Nav.SetTarget(map, x, y, quien)
+			local Nav = N.Viaje
+			if Nav and Nav.Destino then
+				Nav.Destino(map, x, y, quien)
 				N.EmpezarRuta()
 			end
 		end } })

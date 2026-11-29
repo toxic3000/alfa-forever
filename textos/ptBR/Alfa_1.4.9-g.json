@@ -1,0 +1,20 @@
+{
+ "Ya la usa el mando: clic otra vez": "O controle já usa: clique de novo",
+ "Ya la usa «%s»: clic otra vez": "Já usada por «%s»: clique de novo",
+ "Ya está como venía": "Já está como veio",
+ "Este interruptor ya tiene su valor de fábrica.": "Este botão já está no valor padrão.",
+ "Como venía de fábrica": "De volta ao padrão",
+ "Lo dejé prendido, como venía.": "Deixei ligado, como veio.",
+ "Lo dejé apagado, como venía.": "Deixei desligado, como veio.",
+ "Avisos callados": "Avisos silenciados",
+ "Los avisos de «%s» quedan en la campanita. Los vuelves a prender en Ajustes > Estilo y sonido.": "Os avisos de «%s» ficam no sininho. Ligue de novo em Ajustes > Estilo e som.",
+ "Callar los avisos de «%s»": "Silenciar avisos de «%s»",
+ "Los avisos de errores se apagan en Ajustes > Estilo y sonido.": "Os avisos de erro se desligam em Ajustes > Estilo e som.",
+ "Tus datos de Alfa llegaron vacíos": "Seus dados do Alfa chegaram vazios",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró). Tengo una copia del %s: tus candados, lugares de ventanas, tu ficha y tus récords.": "O arquivo do Alfa chegou quase vazio (o jogo cortou ou foi apagado). Tenho uma cópia de %s: seus cadeados, lugares das janelas, sua ficha e seus recordes.",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró) y no tengo copia de tus datos. Tus ajustes tienen sus propios respaldos.": "O arquivo do Alfa chegou quase vazio (o jogo cortou ou foi apagado) e não tenho cópia dos seus dados. Seus ajustes têm seus próprios backups.",
+ "Restaurar": "Restaurar",
+ "Datos restaurados": "Dados restaurados",
+ "Volvió %d parte. Algunas cosas se ven completas al recargar la interfaz.": "%d parte voltou. Algumas coisas aparecem completas ao recarregar a interface.",
+ "Volvieron %d partes. Algunas cosas se ven completas al recargar la interfaz.": "%d partes voltaram. Algumas coisas aparecem completas ao recarregar a interface."
+}

@@ -7,21 +7,24 @@
 --
 -- Al elegir el destino (TakeTaxiNode, enganchado con hooksecurefunc, nunca
 -- reemplazado) se leen los tramos de la ruta con GetNumRoutes y
--- TaxiGetNodeSlot, como hace el motor para dibujarla (QoL/Flight.lua), y
--- sus nombres con TaxiNodeName. En el aire, la parada siguiente es el final
--- del tramo más cercano a tu posición (N.Cliente.PosicionJugador y
--- las posiciones de los maestros de vuelo del motor, Alfa.Nav.GetTaxiNode),
--- sin volver nunca atrás. Sin posiciones se muestran las escalas en orden.
--- El tiempo es una estimación ("~") a la velocidad del grifo que usa el motor.
+-- TaxiGetNodeSlot, y de cada escala su maestro de vuelo (C_TaxiMap.
+-- GetAllTaxiNodes del mapa de vuelo abierto) y su nombre (TaxiNodeName).
+-- En el aire, la parada siguiente es el final del tramo más cercano a tu
+-- posición (N.Cliente.PosicionJugador y el lugar de cada maestro de vuelo en
+-- la red de viaje de Alfa, N.Viaje.Nodo), sin volver nunca atrás. Sin
+-- posiciones se muestran las escalas en orden.
+-- 1.4.9: lo que dura cada tramo lo dice N.Viaje.TiempoVuelo (lo medido al volar,
+-- o las yardas del vuelo a la velocidad del grifo), una vez al despegar; el
+-- tiempo es una estimación ("~").
 
 local ADDON, M = ...
 local N, A, L = M.N, M.A, M.L
-local W, T = A.Widgets, A.Theme
+local K = N.Kit
 
 local legible = M.Legible
 local sqrt, max, min, floor = math.sqrt, math.max, math.min, math.floor
 
-local VELOCIDAD = 30 -- yardas por segundo, la del motor (Maps/FlightTimer.lua)
+local VELOCIDAD = 30 -- yardas por segundo, la del grifo (sin N.Viaje, para estimar en línea recta)
 local PAUSA = 2      -- segundos por escala: despegar y aterrizar
 local TICK = 0.5
 local VIGENCIA = 3600 -- un viaje guardado vale una hora (un /reload en el aire)
@@ -42,25 +45,64 @@ local function corto(nombre)
 	return nombre:match("^([^,]+),") or nombre
 end
 
-local function nodo(slot)
+-- Los maestros de vuelo del mapa de vuelo abierto, por ranura: { [ranura] = { id, nombre } }.
+local function ranuras()
+	local out = {}
+	local C, mapa = rawget(_G, "C_TaxiMap"), rawget(_G, "GetTaxiMapID")
+	if not (type(C) == "table" and type(C.GetAllTaxiNodes) == "function" and type(mapa) == "function") then return out end
+	local okM, id = pcall(mapa)
+	id = okM and legible(id) or nil
+	if type(id) ~= "number" then return out end
+	local ok, lista = pcall(C.GetAllTaxiNodes, id)
+	lista = ok and legible(lista) or nil
+	if type(lista) ~= "table" then return out end
+	for _, info in ipairs(lista) do
+		if type(info) == "table" then
+			local s, n = legible(info.slotIndex), legible(info.nodeID)
+			if type(s) == "number" then out[s] = { id = type(n) == "number" and n or nil, nombre = legible(info.name) } end
+		end
+	end
+	return out
+end
+
+local function nodo(slot, deRanura)
 	slot = legible(slot)
 	if not slot then return nil end
-	local id, nombre
-	local C = A.Maps and A.Maps.Client
-	if C and C.TaxiSlot then
-		local ok, i, n = pcall(C.TaxiSlot, slot)
-		if ok then id, nombre = legible(i), legible(n) end
-	end
+	local r = deRanura and deRanura[slot]
+	local id, nombre = r and r.id, r and r.nombre
 	if TaxiNodeName then
 		local propio = legible(TaxiNodeName(slot))
 		if type(propio) == "string" and propio ~= "" then nombre = propio end
 	end
 	local n = { id = id, nombre = corto(nombre) }
-	local Nav = A.Nav
-	local t = id and Nav and Nav.GetTaxiNode and Nav.GetTaxiNode(id)
+	local V = N.Viaje
+	local t = id and V and V.Nodo and V.Nodo(id)
 	if type(t) == "table" then n.c, n.wx, n.wy = t.c, t.wx, t.wy end
 	return n
 end
+
+local function conLugar(n)
+	return n and n.c and n.wx and n.wy
+end
+
+-- Segundos del tramo a -> b: lo que dice la red de viaje de Alfa del vuelo entre
+-- esos dos maestros (N.Viaje.TiempoVuelo: lo medido al volar, o las yardas del
+-- vuelo a la velocidad del grifo); si no sabe, la línea recta. nil sin lugares.
+-- (Integración 1.4.9: no N.Viaje.Estimar, que planea el mejor camino entre dos
+-- puntos —a pie, a caballo—: para dos escalas a 300 yd daba 54 s en vez de los
+-- ~14 s del grifo, y las escalas no avanzaban a tiempo.)
+local function estimarTramo(a, b)
+	if not (conLugar(a) and conLugar(b) and a.c == b.c) then return nil end
+	local V = N.Viaje
+	if V and V.TiempoVuelo and a.id and b.id then
+		local ok, s = pcall(V.TiempoVuelo, a.id, b.id)
+		s = ok and legible(s) or nil
+		if type(s) == "number" and s > 0 then return s end
+	end
+	local dx, dy = a.wx - b.wx, a.wy - b.wy
+	return sqrt(dx * dx + dy * dy) * 1.15 / VELOCIDAD + PAUSA
+end
+M.VueloEstimarTramo = estimarTramo -- (para el banco)
 
 local function guardar()
 	local d = N.DatosPersonaje(M.ID)
@@ -73,11 +115,16 @@ local function alTomar(slot)
 	if not (GetNumRoutes and TaxiGetNodeSlot) then return guardar() end
 	local tramos = tonumber(legible(GetNumRoutes(slot))) or 0
 	if tramos < 2 then return guardar() end -- sin escalas: el motor ya muestra el destino
-	local v = { origen = nodo(TaxiGetNodeSlot(slot, 1, true)), paradas = {}, tramo = 1, t = time and time() or 0 }
+	local deRanura = ranuras()
+	local v = { origen = nodo(TaxiGetNodeSlot(slot, 1, true), deRanura), paradas = {}, tramo = 1, t = time and time() or 0 }
 	for i = 1, tramos do
-		local p = nodo(TaxiGetNodeSlot(slot, i, false))
+		local p = nodo(TaxiGetNodeSlot(slot, i, false), deRanura)
 		if not (p and p.nombre) then return guardar() end
 		v.paradas[i] = p
+	end
+	-- Lo que dura cada tramo, una sola vez (en el aire solo se lee).
+	for i, p in ipairs(v.paradas) do
+		p.seg = estimarTramo(i == 1 and v.origen or v.paradas[i - 1], p)
 	end
 	viaje = v
 	guardar()
@@ -93,24 +140,6 @@ end
 
 local function conPosicion(n)
 	return n and n.c and n.wx and n.wy
-end
-
-local function distancia(a, b)
-	local dx, dy = a.wx - b.wx, a.wy - b.wy
-	return sqrt(dx * dx + dy * dy)
-end
-
--- Yardas del tramo a -> b en los datos de vuelo del motor, si las tiene.
-local function yardasTramo(a, b)
-	local Nav = A.Nav
-	local d = Nav and Nav.GetTravelData and Nav.GetTravelData()
-	local lista = d and d.flights and a.id and d.flights[a.id]
-	if type(lista) == "table" then
-		for i = 1, #lista - 1, 2 do
-			if lista[i] == b.id and type(lista[i + 1]) == "number" then return lista[i + 1] end
-		end
-	end
-	return distancia(a, b) * 1.15
 end
 
 -- El tramo en el que vas (1..#paradas) y cuánto llevas de él (0..1).
@@ -139,18 +168,14 @@ end
 M.VueloDondeVoy = dondeVoy -- (para el banco)
 
 -- Segundos de un tramo, o nil si no se puede saber (sin datos ni posiciones).
+-- Lo que se estimó al despegar (b.seg); un viaje guardado de antes de la 1.4.9
+-- lo estima la primera vez y lo guarda en la parada.
 local function segundosTramo(a, b)
 	if not (a and b) then return nil end
-	local Nav = A.Nav
-	local d = Nav and Nav.GetTravelData and Nav.GetTravelData()
-	local lista = d and d.flights and a.id and d.flights[a.id]
-	if type(lista) == "table" then
-		for i = 1, #lista - 1, 2 do
-			if lista[i] == b.id and type(lista[i + 1]) == "number" then return lista[i + 1] / VELOCIDAD + PAUSA end
-		end
-	end
-	if conPosicion(a) and conPosicion(b) and a.c == b.c then return distancia(a, b) * 1.15 / VELOCIDAD + PAUSA end
-	return nil
+	if type(b.seg) == "number" and b.seg > 0 then return b.seg end
+	local s = estimarTramo(a, b)
+	if s then b.seg = s end
+	return s
 end
 
 -- Sin tu posición: el tramo en el que vas según el tiempo desde que despegaste
@@ -189,7 +214,7 @@ local function enElAire()
 end
 
 local function lugar(nombre)
-	return "|c" .. N.Kit.Hex("place") .. nombre .. "|r"
+	return "|c" .. K.Hex("place") .. nombre .. "|r"
 end
 
 local function mostrar(texto, tiempo)
@@ -211,7 +236,7 @@ local function actualizar()
 	if yo then k, fraccion = dondeVoy(v, yo) end
 	if not k then
 		-- 1.3.7 (160): sin posiciones, el reloj: con lo que tarda cada tramo
-		-- (los datos de vuelo del motor) se sabe en cuál vas, y las escalas avanzan.
+		-- (lo que estimó N.Viaje al despegar) se sabe en cuál vas, y las escalas avanzan.
 		k, fraccion = porTiempo(v)
 	end
 	if not k then
@@ -225,7 +250,9 @@ local function actualizar()
 	if k >= #v.paradas then return ocultar() end -- el siguiente es el destino: ya lo muestra el motor
 	local a = k == 1 and v.origen or v.paradas[k - 1]
 	local b = v.paradas[k]
-	local falta = (yardasTramo(a, b) / VELOCIDAD + PAUSA) * (1 - (fraccion or 0))
+	local seg = segundosTramo(a, b)
+	if not seg then return mostrar(L["Siguiente parada:"] .. " " .. lugar(b.nombre)) end
+	local falta = seg * (1 - (fraccion or 0))
 	mostrar(L["Siguiente parada:"] .. " " .. lugar(b.nombre), "~" .. N.Duracion(falta))
 end
 
@@ -238,15 +265,16 @@ local function construir(base)
 	marco:SetHeight(24)
 	marco:SetPoint("TOPLEFT", base, "BOTTOMLEFT", 0, -3)
 	marco:SetPoint("TOPRIGHT", base, "BOTTOMRIGHT", 0, -3)
-	marco.psLight = true
-	T.Skin(marco, "window")
-	local punto = W.Tex(marco, "ARTWORK", "chevron-right", "accent")
+	-- 1.4.9: vestida con el Kit (la caja de una ventana chica: el fondo y la
+	-- línea del recuadro del motor; en Clásico WoW, el marco del juego).
+	marco.caja = K.Caja(marco, { fondo = "fondo", borde = "lineaFuerte", corte = K.CORTE.chico, rol = "ventana" })
+	local punto = K.TexturaAspecto(marco, "ARTWORK", "chevron-right", "accent")
 	punto:SetSize(12, 12)
 	punto:SetPoint("LEFT", marco, "LEFT", 12, 0)
-	marco.Tiempo = W.Text(marco, "number", "textDim")
+	marco.Tiempo = K.TextoAspecto(marco, "number", "textDim")
 	marco.Tiempo:SetPoint("RIGHT", marco, "RIGHT", -10, 0)
 	marco.Tiempo:SetJustifyH("RIGHT")
-	marco.Texto = W.Text(marco, "small", "textDim")
+	marco.Texto = K.TextoAspecto(marco, "small", "textDim")
 	marco.Texto:SetPoint("LEFT", punto, "RIGHT", 6, 0)
 	marco.Texto:SetPoint("RIGHT", marco.Tiempo, "LEFT", -8, 0)
 	marco:Hide()

@@ -170,14 +170,14 @@ function Nv.DondeRinde(forzar)
 	local C, Cp = CX(), CP()
 	if not Cp then return nil end
 	if not (C and C.IsLoaded and C.IsLoaded() and C.Npc and C.Quest) then
-		local desde = A.PlayerPoint and A.PlayerPoint() or nil
+		local desde = M.Aqui()
 		local yc, ywx, ywy = mundo(desde)
 		if not yc then return nil end
 		local mejor = sinCodex(Cp, desde, yc, ywx, ywy)
 		cache, cacheEn = mejor or false, ahora
 		return mejor
 	end
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	local yc, ywx, ywy = mundo(desde)
 	if not yc then return nil end
 	local nivel = jugador()
@@ -222,11 +222,11 @@ end
 
 -- La flecha al lugar más cercano de ese enemigo.
 function Nv.Ir(d)
-	local Nav = A.Nav
-	if not (d and d.p and Nav and type(Nav.SetTarget) == "function") then return false end
-	local ok, t = pcall(Nav.SetTarget, d.p.map, d.p.x, d.p.y, d.nombre, d.p.f, nil, d.p.z)
+	local Nav = N.Viaje
+	if not (d and d.p and Nav and type(Nav.Destino) == "function") then return false end
+	local ok, t = pcall(Nav.Destino, d.p.map, d.p.x, d.p.y, d.nombre, d.p.f, nil, d.p.z)
 	if not (ok and t) then return false end
-	if type(Nav.StartTrip) == "function" then pcall(Nav.StartTrip, t, d.nombre, L["Donde más rinde"]) end
+	if type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, d.nombre, L["Donde más rinde"]) end
 	M.Empezar()
 	return true
 end

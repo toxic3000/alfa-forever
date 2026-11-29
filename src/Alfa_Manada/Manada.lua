@@ -464,6 +464,7 @@ N.AlConectar(function()
 	end
 	antes = on("compartir")
 	dentro = U.EnInstancia()
+	pcall(G.Restaurar) -- 1.4.9 (R37): la manada de antes del /reload, tenue hasta confirmar
 	R.Escuchar()
 	Mapa.RegistrarEnMundo()
 	N.Cada("manada.pulso", PULSO, alPulso)

@@ -191,7 +191,7 @@ Ci.Partes = partes
 function Ci.Armar(alTerminar)
 	if not encendido() then return alTerminar(nil, "apagado") end
 	if enCombate() then return alTerminar(nil, "combat") end
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	if not (desde and desde.map) then return alTerminar(nil, "lugar") end
 	local ok, motivo = I.CodexListo()
 	if not ok then return alTerminar(nil, motivo) end

@@ -1,0 +1,955 @@
+-- Alfa - Mundo: los pines propios de Alfa (1.4.9). toxic3000 / La Jauría. GPL-3.0.
+--
+-- N.Pines (= AlfaMundo.Pines): las capas de íconos de Alfa en el mapa del juego,
+-- en el minimapa y en el mapa de Alfa (Marcas.lua las lee por nombre), escritas
+-- de cero para dejar las del motor (Alfa.Pins). Todo con marcos propios, hechos
+-- con N.MarcoBajo: nada de la reserva de pines del mapa del juego
+-- (AcquirePin), ningún proveedor de datos y ningún método del mapa que escriba.
+-- El mapa del juego solo se lee (GetMapID, GetCanvas, GetCanvasScale,
+-- GetCanvasZoomPercent, GetGlobalPinScale, GetGlobalAlpha y el nivel de marco
+-- de sus pines): un valor de un addon en sus tablas mancha el código seguro que
+-- lo recorre al abrirlo y cerrarlo con la interfaz de mando.
+--
+--   Pn.Capa(nombre, pines, op)      pone (o cambia) una capa. op = {
+--       mundo = true (mapa del juego), minimapa = true, tipoMinimo = nil
+--       (Enum.UIMapType: solo en mapas así de chicos o más), escala = 1 }
+--       (también entiende world, minimap, minMapType y scale del motor)
+--   Pn.Limpiar(nombre)  Pn.Visible(nombre, si)  Pn.EsVisible(nombre) -> bool
+--   Pn.Lista(nombre) -> pines | nil   Pn.Version(nombre) -> n   Pn.Capas() -> { nombre, ... }
+--   Pn.AlCambiar(fn)                fn(nombre) cuando una capa cambia, se muestra o se oculta
+--   Pn.AlPoner(fn)                  fn(nombre, pines) antes de guardar cada capa (DistanciaPines)
+--   Pn.Mundo(p) -> c, wx, wy        dónde está un pin, en yardas del mundo
+--   Pn.Proyectar(dNorte, dOeste, giro, radio, mitad, rotar, cuadrado, limite) -> x, y, recortado
+--       del jugador a un punto (yardas) en píxeles desde el centro del minimapa
+--   Pn.VistaMinimapa() -> radio (yd), giro (rad | nil si el norte va arriba), cuadrado
+--   Pn.Vista(mapa, fn) -> vista     la vista de un mapa del juego (WorldMapFrame), compartida;
+--       fn(vista, que, transcurrido), que: "show" "map" "size" "scale" "alpha" "hide" "tick";
+--       vista.canvas, .frame, .shown, .mapID, .width, .height, .scale, .zoom, .pinScale, .alpha;
+--       vista:Level(tipo), vista:PinScale(lejos, cerca)
+--   Pn.Construir(f)  Pn.Vestir(f, p, tam, lado, nivel)   el aspecto de un pin (lo usa Marcas.lua)
+--
+-- Un pin: { map, x, y, f } (f = "e": marco Era) o { c, wx, wy }, y icon ("map:<glifo>" o una
+-- textura), size, minimapSize, color = { r, g, b, a }, tooltip (texto o fn(tip)),
+-- onClick(boton, dueno), priority, text, badge, ring, glow, medal, state ("dim" | "focus"),
+-- backdrop, label, etiqueta, rumbo (como los del motor: Marcas.lua los dibuja igual).
+--
+-- Costo: la posición de cada pin en el mundo se calcula una vez por versión de su capa;
+-- la del mapa a la vista, una vez por mapa. El mapa del juego se pinta al abrirse, al
+-- cambiar de mapa o una capa (unos pocos por cuadro); el minimapa solo mientras te
+-- mueves, giras o cambia el zoom (30 veces por segundo como mucho, y se duerme quieto).
+
+local _, M = ...
+local N = AlfaNucleo
+
+local type, pairs, ipairs, pcall, tonumber, tostring = type, pairs, ipairs, pcall, tonumber, tostring
+local sqrt, sin, cos, abs, max, min, floor = math.sqrt, math.sin, math.cos, math.abs, math.max, math.min, math.floor
+
+local Pn = {}
+N.Pines = Pn
+M.Pines = Pn
+if type(AlfaMundo) == "table" then AlfaMundo.Pines = Pn end -- (AlfaMundo: Capas.lua)
+
+local MAPA = "Interface\\AddOns\\Alfa\\Media\\Map\\"
+local NAV = "Interface\\AddOns\\Alfa\\Media\\Nav\\"
+local FLECHA = "Interface\\Minimap\\MinimapArrow"
+local MEDALLAS = { alfa = MAPA .. "medallion-alfa", halo = MAPA .. "medallion-halo", hearth = MAPA .. "medallion-hearth" }
+Pn.MEDIA_MAPA, Pn.MEDIA_NAV = MAPA, NAV
+
+local MAX_MUNDO = 300        -- pines a la vez en el mapa del juego
+local CREAR_POR_CUADRO = 60
+local MAX_MINI = 120
+local NIVEL_MUNDO = "PIN_FRAME_LEVEL_AREA_POI"
+local ZOOM_MUNDO = { 0.7, 0.9 } -- tamaño de un pin en el mapa del juego, lejos y cerca (como los del juego)
+local INTERVALO_MINI, DORMIR_MINI, VIGIA_MINI = 1 / 30, 0.4, 0.5
+local FLECHA_MINI = 9         -- px: el disco de tu flecha en el centro del minimapa
+-- Diámetro (yardas) de la vista del minimapa por zoom, si el juego no da C_Minimap.GetViewRadius.
+local AFUERA = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 }
+local ADENTRO = { [0] = 300, 240, 180, 120, 80, 50 }
+
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+local function num(v) return N.LeerNumero(v) end
+
+---------------------------------------------------------------------------
+-- Las capas
+---------------------------------------------------------------------------
+local capas, orden, ocultas = {}, {}, {}
+local oyentes, alPoner = {}, {}
+local refrescarMundo, refrescarMini -- (más abajo)
+
+local function avisar(nombre)
+	for _, fn in ipairs(oyentes) do
+		local ok, err = pcall(fn, nombre)
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	end
+	if refrescarMundo then refrescarMundo() end
+	if refrescarMini then refrescarMini() end
+end
+
+function Pn.AlCambiar(fn) if type(fn) == "function" then oyentes[#oyentes + 1] = fn end end
+function Pn.AlPoner(fn) if type(fn) == "function" then alPoner[#alPoner + 1] = fn end end
+
+local function si(a, b, fabrica)
+	if a ~= nil then return a ~= false end
+	if b ~= nil then return b ~= false end
+	return fabrica
+end
+
+function Pn.Capa(nombre, pines, op)
+	if type(nombre) ~= "string" then return end
+	pines = type(pines) == "table" and pines or {}
+	op = type(op) == "table" and op or {}
+	for _, fn in ipairs(alPoner) do pcall(fn, nombre, pines) end
+	local c = capas[nombre]
+	if not c then
+		c = { nombre = nombre, version = 0 }
+		capas[nombre] = c
+		orden[#orden + 1] = nombre
+	end
+	c.pines = pines
+	c.mundo = si(op.mundo, op.world, true)
+	c.minimapa = si(op.minimapa, op.minimap, true)
+	c.tipoMinimo = tonumber(op.tipoMinimo or op.minMapType)
+	c.escala = tonumber(op.escala or op.scale) or 1
+	c.wc, c.wx, c.wy = {}, {}, {}   -- dónde está cada pin en el mundo (false: no se supo)
+	c.enMapa = nil                    -- { mapa, x = {}, y = {} } del mapa del juego a la vista
+	c.version = c.version + 1
+	avisar(nombre)
+end
+
+function Pn.Limpiar(nombre)
+	if not capas[nombre] then return end
+	capas[nombre] = nil
+	for i = #orden, 1, -1 do
+		if orden[i] == nombre then table.remove(orden, i) end
+	end
+	avisar(nombre)
+end
+
+function Pn.Visible(nombre, visible)
+	local ahora = not visible or nil
+	if ocultas[nombre] == ahora then return end
+	ocultas[nombre] = ahora
+	avisar(nombre)
+end
+
+function Pn.EsVisible(nombre) return capas[nombre] ~= nil and not ocultas[nombre] end
+function Pn.Lista(nombre) local c = capas[nombre] return c and c.pines or nil end
+function Pn.Version(nombre) local c = capas[nombre] return c and c.version or 0 end
+function Pn.Capas()
+	local out = {}
+	for i, n in ipairs(orden) do out[i] = n end
+	return out
+end
+
+-- Dónde está un pin en el mundo: c, wx (norte), wy (oeste) | nil.
+function Pn.Mundo(p)
+	if type(p) ~= "table" then return nil end
+	local c, wx, wy = tonumber(p.c), tonumber(p.wx), tonumber(p.wy)
+	if c and wx and wy then return c, wx, wy end
+	local mapa, x, y = tonumber(p.map), tonumber(p.x), tonumber(p.y)
+	local Cl = N.Cliente
+	if not (mapa and x and y and Cl and Cl.MapaAMundo) then return nil end
+	local ok, c2, x2, y2 = pcall(Cl.MapaAMundo, mapa, x, y, p.f)
+	if not ok then return nil end
+	c2, x2, y2 = num(c2), num(x2), num(y2)
+	if not (c2 and x2 and y2) then return nil end
+	return c2, x2, y2
+end
+
+-- El punto i de la capa en el mundo (una vez por versión; lo que aún no se pudo, se vuelve a probar).
+local function enMundo(c, i)
+	local wc = c.wc[i]
+	if wc == nil then
+		local a, b, d = Pn.Mundo(c.pines[i])
+		if a then
+			c.wc[i], c.wx[i], c.wy[i] = a, b, d
+		else
+			return nil
+		end
+		wc = a
+	end
+	if not wc then return nil end
+	return wc, c.wx[i], c.wy[i]
+end
+
+---------------------------------------------------------------------------
+-- El aspecto de un pin (medalla y glifo, o ícono): el mismo en los tres mapas
+---------------------------------------------------------------------------
+local function color(nombre, alfa)
+	local K = N.Kit
+	if K and type(K.Color) == "function" then
+		local ok, r, g, b = pcall(K.Color, nombre)
+		if ok and type(r) == "number" then return r, g, b, alfa or 1 end
+	end
+	return 1, 1, 1, alfa or 1
+end
+
+local function rgba(c)
+	if type(c) == "table" then return c[1] or c.r or 1, c[2] or c.g or 1, c[3] or c.b or 1, c[4] or c.a or 1 end
+	local K = N.Kit
+	if K and type(K.Acento) == "function" then
+		local ok, r, g, b = pcall(K.Acento)
+		if ok and type(r) == "number" then return r, g, b, 1 end
+	end
+	return 0.9, 0.73, 0.4, 1
+end
+
+-- La medalla bajo cada glifo (nav.mapIcons, el ajuste de siempre): nil = sin medalla.
+function Pn.Medalla()
+	local v = N.Ajuste("nav.mapIcons")
+	if v == "bare" then return nil end
+	return MEDALLAS[v] or MEDALLAS.alfa
+end
+
+local function ladoPar(v) return max(2, 2 * floor(v / 2 + 0.5)) end
+
+local function letra(fs, rol, alto)
+	local K = N.Kit
+	if K and type(K.PonerCara) == "function" and type(K.Letra) == "function" then
+		K.PonerCara(fs, (K.Letra(rol)), alto, "OUTLINE")
+	else
+		fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", alto, "OUTLINE")
+	end
+end
+
+-- Las texturas y textos de un pin, una vez por marco.
+function Pn.Construir(f)
+	f.brillo = f:CreateTexture(nil, "BACKGROUND")
+	f.brillo:SetTexture(MAPA .. "glow")
+	f.brillo:SetPoint("CENTER")
+	f.fondo = f:CreateTexture(nil, "BORDER")
+	f.fondo:SetPoint("CENTER")
+	f.icono = f:CreateTexture(nil, "ARTWORK")
+	f.icono:SetPoint("CENTER")
+	f.aro = f:CreateTexture(nil, "OVERLAY")
+	f.aro:SetTexture(NAV .. "ring")
+	f.aro:SetPoint("CENTER")
+	f.aro:Hide()
+	-- Los textos nacen con una letra: un SetText sobre un texto sin letra es
+	-- un error de Lua ("Font not set"). Al pintar el pin se pone la del estilo.
+	f.texto = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	f.texto:SetPoint("CENTER", 0, 0)
+	f.texto:Hide()
+	-- La insignia (`badge`): un número o el «?» de un vuelo que aún no conoces.
+	f.insignia = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	f.insignia:SetPoint("CENTER", f, "TOPRIGHT", -1, -1)
+	f.insignia:Hide()
+	-- La flechita de una salida de zona (`rumbo`, radianes: 0 = arriba).
+	f.rumbo = f:CreateTexture(nil, "OVERLAY")
+	f.rumbo:SetTexture(FLECHA)
+	f.rumbo:Hide()
+	-- El nombre de una salida o un portal (`etiqueta`), bajo el pin.
+	f.nombre = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	f.nombre:SetPoint("TOP", f, "BOTTOM", 0, -1)
+	f.nombre:Hide()
+	return f
+end
+
+-- Viste el marco f (de Pn.Construir) como el pin p a tam unidades. lado(v): el
+-- tamaño de una textura (Marcas.lua lo pasa a píxeles enteros); nivel: el nivel de
+-- marco base (la prioridad lo sube).
+function Pn.Vestir(f, p, tam, lado, nivel)
+	lado = lado or ladoPar
+	local r, g, b, a = rgba(p.color)
+	if p.state == "dim" then a = a * 0.6 end
+	if p.state == "focus" then tam = tam * 1.3 end
+	f.amTam = tam
+	local icono = type(p.icon) == "string" and p.icon or nil
+	local marca = icono and icono:match("^map:(.+)$")
+	f.brillo:SetShown(p.glow and true or false)
+	if marca then
+		local m = p.medal ~= false and Pn.Medalla() or nil
+		local medal = lado(tam * 1.4)
+		f:SetSize(medal, medal)
+		f.fondo:SetTexture(m)
+		f.fondo:SetSize(medal, medal)
+		f.fondo:SetVertexColor(1, 1, 1, a)
+		f.fondo:SetShown(m ~= nil)
+		f.icono:SetTexture(MAPA .. "icon-" .. marca)
+		f.icono:SetSize(lado(tam * 27 / 24), lado(tam * 27 / 24))
+		f.icono:SetVertexColor(r, g, b, a)
+		f.brillo:SetSize(lado(medal * 2.3), lado(medal * 2.3))
+	else
+		tam = lado(tam)
+		f:SetSize(tam, tam)
+		if icono then
+			local ruta = icono:find("[\\/]") and icono or (NAV .. icono)
+			f.icono:SetTexture(ruta)
+			f.icono:SetSize(tam, tam)
+			f.icono:SetVertexColor(r, g, b, a)
+			f.fondo:SetTexture(NAV .. "pin-fill")
+			f.fondo:SetSize(lado(tam * 1.2), lado(tam * 1.2))
+			f.fondo:SetVertexColor(color("scrim", 0.55 * a))
+			f.fondo:SetShown(p.backdrop and true or false)
+		else
+			f.fondo:SetTexture(NAV .. "pin-fill")
+			f.fondo:SetSize(tam, tam)
+			f.fondo:SetVertexColor(r, g, b, a)
+			f.fondo:Show()
+			f.icono:SetTexture(NAV .. "pin")
+			f.icono:SetSize(tam, tam)
+			f.icono:SetVertexColor(1, 1, 1, a)
+		end
+		f.brillo:SetSize(lado(tam * 1.8), lado(tam * 1.8))
+	end
+	f.brillo:SetVertexColor(r, g, b, 0.5)
+	-- El aro fino de color (los marcadores): `ring = { r, g, b, a }`.
+	if type(p.ring) == "table" then
+		local ar, ag, ab, aa = rgba(p.ring)
+		f.aro:SetSize(lado(tam * 1.3), lado(tam * 1.3))
+		f.aro:SetVertexColor(ar, ag, ab, aa)
+		f.aro:Show()
+	else
+		f.aro:Hide()
+	end
+	if p.text then
+		letra(f.texto, "number", max(8, tam * 0.6))
+		f.texto:SetText(p.text)
+		f.texto:SetTextColor(1, 1, 1, a)
+		f.texto:Show()
+	else
+		f.texto:Hide()
+	end
+	if type(p.rumbo) == "number" then
+		local d = tam * 0.95
+		f.rumbo:SetSize(tam * 0.95, tam * 0.95)
+		f.rumbo:ClearAllPoints()
+		f.rumbo:SetPoint("CENTER", f, "CENTER", -sin(p.rumbo) * d, cos(p.rumbo) * d)
+		if f.rumbo.SetRotation then f.rumbo:SetRotation(p.rumbo) end
+		f.rumbo:SetVertexColor(r, g, b, a)
+		f.rumbo:Show()
+	else
+		f.rumbo:Hide()
+	end
+	if type(p.etiqueta) == "string" then
+		letra(f.nombre, "label", max(9, floor(tam * 0.7 + 0.5)))
+		f.nombre:SetText(p.etiqueta)
+		f.nombre:SetTextColor(color("text", a))
+	else
+		f.nombre:Hide()
+	end
+	if p.badge ~= nil then
+		letra(f.insignia, "number", max(8, floor(tam * 0.62 + 0.5)))
+		f.insignia:SetText(tostring(p.badge))
+		f.insignia:SetTextColor(r, g, b, a)
+		f.insignia:Show()
+	else
+		f.insignia:Hide()
+	end
+	if nivel then f:SetFrameLevel(nivel + (tonumber(p.priority) and min(40, floor(p.priority / 3)) or 1) + 2) end
+end
+
+local function cuadro(dueno, p)
+	local tip = p and p.tooltip
+	if not (tip and GameTooltip) then return end
+	GameTooltip:SetOwner(dueno, "ANCHOR_RIGHT")
+	if type(tip) == "function" then
+		local ok, err = pcall(tip, GameTooltip)
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	else
+		GameTooltip:SetText(tostring(tip))
+	end
+	GameTooltip:Show()
+end
+
+local function clic(p, boton, dueno)
+	if not (p and type(p.onClick) == "function") then return end
+	local ok, err = pcall(p.onClick, boton, dueno)
+	if not ok and geterrorhandler then geterrorhandler()(err) end
+end
+
+local function soltarCuadro(f)
+	if GameTooltip and GameTooltip:GetOwner() == f then GameTooltip:Hide() end
+end
+
+---------------------------------------------------------------------------
+-- La vista de un mapa del juego (solo lecturas; ver la cabecera)
+---------------------------------------------------------------------------
+local vistas = {}
+local Vista = {}
+Vista.__index = Vista
+
+local function repartir(v, que, transcurrido)
+	local lista, mudos = v.oyentes, v.mudos
+	if que == "show" then for k in pairs(mudos) do mudos[k] = nil end end
+	for i = 1, #lista do
+		local fn = lista[i]
+		if not mudos[fn] then
+			local ok, err = pcall(fn, v, que, transcurrido)
+			if not ok then
+				-- Uno que falla calla hasta la próxima vez que se abre el mapa: cada
+				-- cuadro, un error sería una cascada de ventanas de error.
+				mudos[fn] = true
+				if N.AnotarError then pcall(N.AnotarError, err) end
+				if geterrorhandler then geterrorhandler()(err) end
+			end
+		end
+	end
+end
+
+local function leer(v)
+	local mapa, lienzo = v.map, v.canvas
+	local id = mapa:GetMapID()
+	local w, h = lienzo:GetWidth() or 0, lienzo:GetHeight() or 0
+	local s = mapa.GetCanvasScale and mapa:GetCanvasScale() or 1
+	if not s or s <= 0 then s = 1 end
+	local z = 0
+	if mapa.GetCanvasZoomPercent and (not mapa.HasZoomLevels or mapa:HasZoomLevels()) then
+		z = mapa:GetCanvasZoomPercent() or 0
+		z = max(0, min(1, z))
+	end
+	local ps = mapa.GetGlobalPinScale and mapa:GetGlobalPinScale() or 1
+	local al = mapa.GetGlobalAlpha and mapa:GetGlobalAlpha() or 1
+	return id, w, h, s, z, ps, al
+end
+
+local function actualizar(v, transcurrido)
+	local id, w, h, s, z, ps, al = leer(v)
+	local primera = not v.shown
+	local otroMapa = id ~= v.mapID
+	local tamano = w ~= v.width or h ~= v.height
+	local escala = s ~= v.scale or z ~= v.zoom or ps ~= v.pinScale
+	local alfa = al ~= v.alpha
+	v.mapID, v.width, v.height, v.scale, v.zoom, v.pinScale, v.alpha = id, w, h, s, z, ps, al
+	if primera then
+		v.shown = true
+		repartir(v, "show")
+	elseif otroMapa then
+		repartir(v, "map")
+	else
+		if tamano then repartir(v, "size") end
+		if escala then repartir(v, "scale") end
+		if alfa then repartir(v, "alpha") end
+	end
+	if transcurrido then repartir(v, "tick", transcurrido) end
+end
+
+function Vista:Level(tipo)
+	local mapa = self.map
+	local niveles = mapa.GetPinFrameLevelsManager and mapa:GetPinFrameLevelsManager()
+	local n = niveles and niveles.GetValidFrameLevel and niveles:GetValidFrameLevel(tipo)
+	return n or self.canvas:GetFrameLevel() + 1
+end
+
+-- La escala de un pin del juego con SetScalingLimits(1, lejos, cerca): igual en la
+-- pantalla, lejos con el mapa alejado y cerca con el mapa encima.
+function Vista:PinScale(lejos, cerca)
+	return (lejos + (cerca - lejos) * (self.zoom or 0)) * (self.pinScale or 1) / (self.scale or 1)
+end
+
+function Pn.Vista(mapa, fn)
+	local v = vistas[mapa]
+	if not v then
+		if not (type(mapa) == "table" and mapa.GetMapID and mapa.GetCanvas) then return nil end
+		local lienzo = mapa:GetCanvas()
+		if not lienzo then return nil end
+		v = setmetatable({ map = mapa, canvas = lienzo, shown = false, oyentes = {}, mudos = {} }, Vista)
+		-- Un marco propio sobre el lienzo: el juego no actualiza los hijos de un
+		-- mapa cerrado, así que su OnUpdate solo corre con el mapa abierto.
+		local f = N.MarcoBajo("Frame", nil, lienzo)
+		f:SetScript("OnUpdate", N.Protegido(function(_, t) actualizar(v, t or 0) end))
+		f:SetScript("OnHide", function()
+			if not v.shown then return end
+			v.shown = false
+			repartir(v, "hide")
+		end)
+		f:SetShown(not N.Oculto())
+		v.frame = f
+		vistas[mapa] = v
+	end
+	if fn then v.oyentes[#v.oyentes + 1] = fn end
+	return v
+end
+
+N.Escuchar("ALFA_HIDDEN", function(oculto)
+	for _, v in pairs(vistas) do v.frame:SetShown(not oculto) end
+end)
+
+---------------------------------------------------------------------------
+-- El mapa del juego
+---------------------------------------------------------------------------
+local W = { pines = {}, usados = 0, lista = {}, n = 0, pintado = 0, sucio = true }
+local raton, presionado, botonPresionado
+local pasarPendiente = false
+
+local function pasarDerecho(f)
+	-- (SetPassThroughButtons no se puede en combate: se deja para después)
+	if enCombate() then
+		pasarPendiente = true
+		return
+	end
+	if f.SetPassThroughButtons then pcall(f.SetPassThroughButtons, f, "RightButton") end
+	f.amPasa = true
+end
+
+local function alEntrarMundo(self)
+	raton = self
+	cuadro(self, self.amPin)
+end
+
+local function alSalirMundo(self)
+	if raton == self then raton = nil end
+	soltarCuadro(self)
+end
+
+-- Un pin del mapa del juego: un marco sin OnMouseDown ni OnMouseUp (la interfaz
+-- de mando toma por botón a quien los tenga); el clic se lee de GLOBAL_MOUSE_*.
+local function pinMundo(k)
+	local f = W.pines[k]
+	if f then return f end
+	f = N.MarcoBajo("Frame", nil, W.vista.frame)
+	Pn.Construir(f)
+	f:SetScript("OnEnter", alEntrarMundo)
+	f:SetScript("OnLeave", alSalirMundo)
+	f:EnableMouse(true)
+	pasarDerecho(f)
+	W.pines[k] = f
+	return f
+end
+
+N.Evento("PLAYER_REGEN_ENABLED", function()
+	if not pasarPendiente then return end
+	pasarPendiente = false
+	for _, f in ipairs(W.pines) do
+		if not f.amPasa then pasarDerecho(f) end
+	end
+end)
+
+N.Evento("GLOBAL_MOUSE_DOWN", function(_, boton)
+	if boton == "RightButton" then return end
+	presionado, botonPresionado = raton, boton
+end)
+N.Evento("GLOBAL_MOUSE_UP", function(_, boton)
+	local f = presionado
+	presionado = nil
+	if not (f and f == raton and boton == botonPresionado and f:IsVisible()) then return end
+	clic(f.amPin, boton, f)
+end)
+
+local function tipoDeMapa(id)
+	local C = C_Map
+	if not (C and C.GetMapInfo) then return nil end
+	local ok, info = pcall(C.GetMapInfo, id)
+	return ok and type(info) == "table" and tonumber(info.mapType) or nil
+end
+
+-- Los pines de la capa c en el mapa id: x[i], y[i] en 0-100 (false: no cae ahí).
+local function enMapa(c, id)
+	local e = c.enMapa
+	if e and e.mapa == id then return e end
+	e = { mapa = id, x = {}, y = {} }
+	local Cl = N.Cliente
+	for i, p in ipairs(c.pines) do
+		local x, y
+		if type(p) == "table" and not p.areaOnly then
+			if tonumber(p.map) == id and p.f ~= "e" and tonumber(p.x) and tonumber(p.y) then
+				x, y = tonumber(p.x), tonumber(p.y)
+			else
+				local wc, wx, wy = enMundo(c, i)
+				if wc and Cl and Cl.MundoAMapa then
+					local ok, a, b = pcall(Cl.MundoAMapa, wc, wx, wy, id)
+					if ok then x, y = num(a), num(b) end
+				end
+			end
+		end
+		if x and y and x >= 0 and x <= 100 and y >= 0 and y <= 100 then
+			e.x[i], e.y[i] = x, y
+		else
+			e.x[i], e.y[i] = false, false
+		end
+	end
+	c.enMapa = e
+	return e
+end
+
+local function calcularMundo()
+	local v = W.vista
+	local lista = W.lista
+	local n = 0
+	if v and v.shown and not N.Oculto() and v.mapID then
+		local tipo = tipoDeMapa(v.mapID)
+		for _, nombre in ipairs(orden) do
+			local c = capas[nombre]
+			if c and c.mundo and not ocultas[nombre] and #c.pines > 0
+				and not (c.tipoMinimo and tipo and tipo < c.tipoMinimo) then
+				local e = enMapa(c, v.mapID)
+				for i, p in ipairs(c.pines) do
+					if e.x[i] and n < MAX_MUNDO then
+						n = n + 1
+						local l = lista[n]
+						if not l then l = {} lista[n] = l end
+						l.p, l.x, l.y, l.escala = p, e.x[i], e.y[i], c.escala
+					end
+				end
+			end
+		end
+	end
+	for i = n + 1, #lista do lista[i] = nil end
+	W.n, W.pintado = n, 0
+end
+
+local function colocarMundo(f, x, y, s)
+	local v = W.vista
+	f:SetScale(s)
+	f:ClearAllPoints()
+	f:SetPoint("CENTER", v.canvas, "TOPLEFT", v.width * x / 100 / s, -v.height * y / 100 / s)
+end
+
+local function ocultarMundoDesde(k)
+	for j = k, W.usados do
+		local f = W.pines[j]
+		if f then
+			f:Hide()
+			f.amPin = nil
+			soltarCuadro(f)
+		end
+	end
+	if k <= W.usados then W.usados = k - 1 end
+end
+
+local function pintarMundo()
+	local v = W.vista
+	local s0 = v:PinScale(ZOOM_MUNDO[1], ZOOM_MUNDO[2])
+	local nivel = v:Level(NIVEL_MUNDO)
+	local creados = 0
+	local k = W.pintado + 1
+	while k <= W.n do
+		local f = W.pines[k]
+		if not f then
+			if creados >= CREAR_POR_CUADRO then break end
+			f = pinMundo(k)
+			creados = creados + 1
+		end
+		local l = W.lista[k]
+		local ok, err = pcall(Pn.Vestir, f, l.p, tonumber(l.p.size) or 16, nil, nivel)
+		if ok then
+			f.amPin = l.p
+			f:SetAlpha(v.alpha or 1)
+			colocarMundo(f, l.x, l.y, s0 * (l.escala or 1))
+			f:Show()
+		else
+			f.amPin = nil
+			f:Hide()
+			if not W.avisado and geterrorhandler then
+				W.avisado = true
+				geterrorhandler()(err)
+			end
+		end
+		if k > W.usados then W.usados = k end
+		W.pintado = k
+		k = k + 1
+	end
+	if W.pintado >= W.n then ocultarMundoDesde(W.n + 1) end
+end
+
+local function reescalarMundo()
+	local v = W.vista
+	local s0 = v:PinScale(ZOOM_MUNDO[1], ZOOM_MUNDO[2])
+	for k = 1, min(W.pintado, W.n) do
+		local f, l = W.pines[k], W.lista[k]
+		if f and f:IsShown() then colocarMundo(f, l.x, l.y, s0 * (l.escala or 1)) end
+	end
+end
+
+local function alVerMundo(v, que)
+	if que == "tick" then
+		if W.sucio then
+			W.sucio = false
+			calcularMundo()
+		end
+		if W.pintado < W.n or (W.n == 0 and W.usados > 0) then pintarMundo() end
+	elseif que == "show" or que == "map" or que == "size" then
+		W.sucio = true
+	elseif que == "scale" then
+		reescalarMundo()
+	elseif que == "alpha" then
+		for k = 1, W.usados do
+			local f = W.pines[k]
+			if f then f:SetAlpha(v.alpha or 1) end
+		end
+	elseif que == "hide" then
+		if raton then soltarCuadro(raton) end
+		raton, presionado = nil, nil
+	end
+end
+
+refrescarMundo = function() W.sucio = true end
+
+local function instalarMundo(mapa)
+	if W.vista then return true end
+	mapa = mapa or rawget(_G, "WorldMapFrame")
+	if not mapa then return false end
+	W.vista = Pn.Vista(mapa, alVerMundo)
+	return W.vista ~= nil
+end
+
+if not instalarMundo() then
+	local function alCargar(_, nombre)
+		if nombre == "Blizzard_WorldMap" and instalarMundo() then N.QuitarEvento("ADDON_LOADED", alCargar) end
+	end
+	N.Evento("ADDON_LOADED", alCargar)
+end
+
+---------------------------------------------------------------------------
+-- El minimapa
+---------------------------------------------------------------------------
+local function radioMinimapa()
+	local CM = rawget(_G, "C_Minimap")
+	if CM and CM.GetViewRadius then
+		local ok, r = pcall(CM.GetViewRadius)
+		r = ok and num(r) or nil
+		if r and r > 0 then return r end
+	end
+	local mm = rawget(_G, "Minimap")
+	local zoom = mm and mm.GetZoom and mm:GetZoom() or 0
+	local adentro = IsIndoors and IsIndoors()
+	local d = ((adentro and ADENTRO) or AFUERA)[zoom] or AFUERA[0]
+	return d / 2
+end
+
+local function gira()
+	if not GetCVar or GetCVar("rotateMinimap") ~= "1" then return false end
+	local CM = rawget(_G, "C_Minimap")
+	if CM and CM.IsRotateMinimapIgnored and CM.IsRotateMinimapIgnored() then return false end
+	return true
+end
+
+local function esCuadrado()
+	local f = rawget(_G, "GetMinimapShape")
+	return type(f) == "function" and f() == "SQUARE"
+end
+
+function Pn.VistaMinimapa()
+	local giro
+	if gira() then
+		local Cl = N.Cliente
+		giro = Cl and Cl.Orientacion and Cl.Orientacion() or nil
+	end
+	return radioMinimapa(), giro, esCuadrado()
+end
+
+-- De yardas (norte, oeste: del jugador al punto) a píxeles desde el centro del
+-- minimapa (este, norte). limite: el borde (nil: sin recortar). -> x, y, recortado
+function Pn.Proyectar(dNorte, dOeste, giro, radio, mitad, rotar, cuadrado, limite)
+	local k = mitad / radio
+	local x, y = -dOeste * k, dNorte * k
+	if rotar and giro then
+		local c, s = cos(giro), sin(giro)
+		x, y = x * c + y * s, y * c - x * s
+	end
+	if limite then
+		local largo
+		if cuadrado then largo = max(abs(x), abs(y)) else largo = sqrt(x * x + y * y) end
+		if largo > limite then
+			local f = limite / largo
+			return x * f, y * f, true
+		end
+	end
+	return x, y, false
+end
+
+local MM = { pines = {}, usados = 0, ultimo = {}, version = 0 }
+
+local function hayEnMinimapa()
+	if N.Oculto() then return false end
+	for _, nombre in ipairs(orden) do
+		local c = capas[nombre]
+		if c and c.minimapa and not ocultas[nombre] and #c.pines > 0 then return true end
+	end
+	return false
+end
+
+local function alEntrarMini(self) cuadro(self, self.amPin) end
+local function alSalirMini(self) soltarCuadro(self) end
+local function alSoltarMini(self, boton) clic(self.amPin, boton, self) end
+
+local function pinMini(k)
+	local f = MM.pines[k]
+	if f then return f end
+	local mm = rawget(_G, "Minimap")
+	f = N.MarcoBajo("Frame", nil, mm)
+	Pn.Construir(f)
+	f:SetFrameLevel((mm:GetFrameLevel() or 1) + 5)
+	f:SetScript("OnEnter", alEntrarMini)
+	f:SetScript("OnLeave", alSalirMini)
+	f:SetScript("OnMouseUp", alSoltarMini)
+	-- 1.4.1: después de los scripts (ponerlos le prende el ratón en el juego); en
+	-- combate no toman el ratón (atraparían los clics del minimapa).
+	f:EnableMouse(not enCombate())
+	MM.pines[k] = f
+	return f
+end
+
+local function ratonMini(si_)
+	for _, f in pairs(MM.pines) do
+		f:EnableMouse(si_)
+		if not si_ then soltarCuadro(f) end
+	end
+end
+N.Evento("PLAYER_REGEN_DISABLED", function() ratonMini(false) end)
+N.Evento("PLAYER_REGEN_ENABLED", function() ratonMini(true) end)
+
+local function ocultarMiniDesde(k)
+	for j = k, MM.usados do
+		local f = MM.pines[j]
+		if f then
+			f:Hide()
+			f.amPin = nil
+			soltarCuadro(f)
+		end
+	end
+	if k <= MM.usados then MM.usados = k - 1 end
+end
+
+-- Reubica los pines del minimapa si algo cambió. -> true si dibujó
+local function dibujarMini(forzar)
+	local mm = rawget(_G, "Minimap")
+	if not (mm and mm:IsVisible() and hayEnMinimapa()) then
+		if MM.usados > 0 then ocultarMiniDesde(1) end
+		MM.ultimo.c = nil
+		return false
+	end
+	local Cl = N.Cliente
+	local c, px, py
+	if Cl and Cl.PosicionJugador then c, px, py = Cl.PosicionJugador() end
+	c, px, py = num(c), num(px), num(py)
+	if not (c and px and py) then
+		if MM.usados > 0 then ocultarMiniDesde(1) end
+		MM.ultimo.c = nil
+		return false
+	end
+	local radio, giro, cuadrado = Pn.VistaMinimapa()
+	local mitad = (mm:GetWidth() or 140) / 2
+	local u = MM.ultimo
+	if not forzar and u.c == c and u.x == px and u.y == py and u.giro == giro and u.radio == radio
+		and u.mitad == mitad and u.cuadrado == cuadrado and u.version == MM.version then
+		return false
+	end
+	u.c, u.x, u.y, u.giro, u.radio, u.mitad, u.cuadrado, u.version = c, px, py, giro, radio, mitad, cuadrado, MM.version
+	local alcance = radio * (cuadrado and 1.42 or 1) + 40
+	local alcance2 = alcance * alcance
+	local zoom = mm.GetZoom and mm:GetZoom() or 0
+	local medida = (tonumber(N.Ajuste("nav.minimapIconSize")) or 1) * (0.7 + 0.06 * (tonumber(zoom) or 0))
+	local k = 0
+	for _, nombre in ipairs(orden) do
+		local cp = capas[nombre]
+		if cp and cp.minimapa and not ocultas[nombre] then
+			for i, p in ipairs(cp.pines) do
+				if k >= MAX_MINI then break end
+				local wc, wx, wy = enMundo(cp, i)
+				if wc == c and type(p) == "table" and not p.areaOnly then
+					local dn, dw = wx - px, wy - py
+					if dn * dn + dw * dw <= alcance2 then
+						local tam = (tonumber(p.minimapSize) or tonumber(p.size) or 14) * medida * cp.escala
+						local limite = mitad - tam * 0.5
+						local x, y, fuera = Pn.Proyectar(dn, dw, giro, radio, mitad, giro ~= nil, cuadrado, limite)
+						if not fuera then
+							k = k + 1
+							local f = pinMini(k)
+							if f.amPin ~= p or f.amMedida ~= tam then
+								if pcall(Pn.Vestir, f, p, tam, nil, nil) then f.amPin, f.amMedida = p, tam else f.amPin = nil end
+							end
+							if f.amPin then
+								-- El juego dibuja tu flecha bajo todo lo del minimapa: lo que la tapa se aclara.
+								local r = FLECHA_MINI + tam * 0.5
+								f:SetAlpha((x * x + y * y < r * r) and 0.35 or 1)
+								f:ClearAllPoints()
+								f:SetPoint("CENTER", mm, "CENTER", x, y)
+								if not f:IsShown() then f:Show() end
+							else
+								f:Hide()
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	if k > MM.usados then MM.usados = k end
+	ocultarMiniDesde(k + 1)
+	return true
+end
+
+local motorMini, quieto, acumulado = nil, 0, 0
+local function despertarMini()
+	if not motorMini then return end
+	if not motorMini:IsShown() then
+		quieto, acumulado = 0, 0
+		motorMini:Show()
+	end
+end
+
+local function vigilarMini()
+	if hayEnMinimapa() then
+		if not N.HayTarea("mundo.pines.minimapa") then
+			N.Cada("mundo.pines.minimapa", VIGIA_MINI, function() if dibujarMini(false) then despertarMini() end end)
+		end
+	else
+		N.Quitar("mundo.pines.minimapa")
+		if MM.usados > 0 then ocultarMiniDesde(1) end
+	end
+end
+
+refrescarMini = function()
+	MM.version = MM.version + 1
+	if not motorMini then return end
+	vigilarMini()
+	despertarMini()
+end
+
+local function instalarMini()
+	if motorMini or not rawget(_G, "Minimap") then return end
+	-- El motor cuelga de la capa de Alfa: si Alfa se oculta, se detiene solo.
+	motorMini = CreateFrame("Frame", nil, N.Capa)
+	motorMini:Hide()
+	motorMini:SetScript("OnUpdate", N.Protegido(function(self, t)
+		acumulado = acumulado + (t or 0)
+		if acumulado < INTERVALO_MINI then return end
+		local paso = acumulado
+		acumulado = 0
+		if dibujarMini(false) then
+			quieto = 0
+		else
+			quieto = quieto + paso
+			if quieto >= DORMIR_MINI then self:Hide() end
+		end
+	end))
+	for _, ev in ipairs({ "PLAYER_STARTED_MOVING", "PLAYER_STARTED_TURNING", "MINIMAP_UPDATE_ZOOM", "CVAR_UPDATE",
+		"ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
+		N.Evento(ev, despertarMini)
+	end
+	vigilarMini()
+	despertarMini()
+end
+N.AlConectar(instalarMini)
+
+N.Escuchar("ALFA_HIDDEN", function(oculto)
+	if oculto then ocultarMiniDesde(1) end
+	refrescarMini()
+	refrescarMundo()
+end)
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta == "nav.mapIcons" or ruta == "nav.minimapIconSize" or ruta == "nav" or ruta == "" then
+		for _, f in pairs(MM.pines) do f.amPin = nil end
+		refrescarMini()
+		refrescarMundo()
+	end
+end)
+if N.Kit and N.Kit.AlCambiarEstilo then
+	N.Kit.AlCambiarEstilo(function()
+		for _, f in pairs(MM.pines) do f.amPin = nil end
+		refrescarMini()
+		refrescarMundo()
+	end)
+end
+
+-- Para el banco: lo que hay en cada superficie.
+function Pn._Mundo() return W end
+function Pn._Mini() return MM end
+function Pn._DibujarMini(forzar) return dibujarMini(forzar) end
+-- (para el banco: el mapa del juego simulado no tiene GetMapID ni GetCanvas)
+function Pn._MapaDePrueba(mapa)
+	for _, f in ipairs(W.pines) do f:Hide() end
+	W.vista, W.pines, W.usados, W.n, W.pintado, W.sucio = nil, {}, 0, 0, 0, true
+	return instalarMundo(mapa)
+end

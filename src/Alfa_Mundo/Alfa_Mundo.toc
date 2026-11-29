@@ -11,8 +11,10 @@
 
 Textos.lua
 Datos.lua
+Niveles.lua
 TerrenoDatos.lua
 Capas.lua
+Pines.lua
 DistanciaPines.lua
 Entradas.lua
 Descubrir.lua

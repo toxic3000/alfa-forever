@@ -782,9 +782,9 @@ local function distancia()
 		local ok, t, tono, label = pcall(comun)
 		if ok then return t, tono, label and texto(label) or nil end
 	end
-	local Nav = A.Nav
-	if type(Nav) ~= "table" or type(Nav.GetTarget) ~= "function" then return nil end
-	local t = Nav.GetTarget()
+	local Nav = N.Viaje
+	if type(Nav) ~= "table" or type(Nav.DestinoActual) ~= "function" then return nil end
+	local t = Nav.DestinoActual()
 	if type(t) ~= "table" then return nil end
 	local label = texto(t.label)
 	local Cp = N.Cliente
@@ -797,19 +797,19 @@ local function distancia()
 		end
 	end
 	local dn, dw
-	if type(Nav.TargetOffset) == "function" then
-		local ok, a, b = pcall(Nav.TargetOffset)
+	if type(Nav.Desfase) == "function" then
+		local ok, a, b = pcall(Nav.Desfase)
 		if ok then dn, dw = num(a), num(b) end
 	end
 	if not (dn and dw) then
-		local zona = type(Nav.GetTargetZoneName) == "function" and texto(Nav.GetTargetZoneName()) or nil
+		local zona = type(Nav.ZonaDestino) == "function" and texto(Nav.ZonaDestino()) or nil
 		return zona and format(L["Lejos de aquí: %s"], zona) or L["Lejos de aquí"], "neutro", label
 	end
 	local d = math.sqrt(dn * dn + dw * dw)
 	local area = tonumber(t.area)
 	if area and area > 0 then d = d > area and d - area or 0 end
 	if d <= (tonumber(t.r) or 8) then return L["Ya llegaste"], "exito", label end
-	local txt = type(A.FormatDistance) == "function" and A.FormatDistance(d) or format("%d yd", floor(d + 0.5))
+	local txt = type(N.Viaje.Distancia) == "function" and N.Viaje.Distancia(d) or format("%d yd", floor(d + 0.5))
 	return txt .. " " .. rumbo(dn, dw), "neutro", label
 end
 
@@ -1986,6 +1986,10 @@ local function nuevosAjustes(padre)
 	b.Acciones:SetHeight(K.ALTO.botonChico)
 	b.BotonAcomodar = K.Boton(b.Acciones, L["Acomodar Hoy"], function() if M.Acomodo then M.Acomodo.Abrir() end end,
 		{ tipo = "secundario", tam = "chico", icono = "ic-rejilla", ayuda = L["Sube, baja u oculta las partes de Hoy."] })
+	-- 1.4.9 (U42): plegado, «Tus avisos» es un enlace en esta misma fila (sin el párrafo).
+	b.Enlace = K.Boton(b.Acciones, L["Tus avisos: elige cuáles y cuándo"], function() N.Set("inicio", "verAjustes", true) end,
+		{ tipo = "fantasma", tam = "chico", icono = "ic-ajustes", ayuda = L["Alfa te avisa del equipo gastado, las bolsas llenas, lo que puedes entrenar, la mejora de tu clase, tu descanso, tu comida y lo que te falta para una mazmorra. Aquí eliges cuáles y cuándo."] })
+	b.Enlace:SetPoint("LEFT", b.Acciones, "LEFT", 0, 0)
 	b.BotonAcomodar:SetPoint("LEFT", b.Acciones, "LEFT", 0, 0)
 	b.Recuperar = K.Boton(b.Acciones, "", function()
 		if K.OlvidarDescartes then K.OlvidarDescartes() end
@@ -2002,7 +2006,16 @@ local function nuevosAjustes(padre)
 			alClic = function() N.Set("inicio", "verAjustes", not N.Get("inicio", "verAjustes")) end } })
 		-- 1.3.6: «la mejora de tu clase» en vez de «buff».
 		K.Escribir(self.Nota.Texto, L["Alfa te avisa del equipo gastado, las bolsas llenas, lo que puedes entrenar, la mejora de tu clase, tu descanso, tu comida y lo que te falta para una mazmorra. Aquí eliges cuáles y cuándo."])
-		K.Mostrar(self.Nota, not ver)
+		-- 1.4.9 (U42): plegado, solo el enlace; abierto, su título y los ajustes.
+		K.Mostrar(self.Nota, false)
+		K.Mostrar(self.Seccion, ver)
+		self.Enlace:SetShown(not ver)
+		self.BotonAcomodar:ClearAllPoints()
+		if ver then
+			self.BotonAcomodar:SetPoint("LEFT", self.Acciones, "LEFT", 0, 0)
+		else
+			self.BotonAcomodar:SetPoint("LEFT", self.Enlace, "RIGHT", ESP.s, 0)
+		end
 		if ver and not self.grupos then
 			self.grupos = gruposAvisos(self)
 			for i, g in ipairs(self.grupos) do self:Agregar(g, { espacio = i == 1 and ESP.base or ESP.l }) end

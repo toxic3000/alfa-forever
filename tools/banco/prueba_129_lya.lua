@@ -16,6 +16,8 @@
 --     nunca atrapa clics, no lee lo secreto y no trabaja en combate.
 SNAPSHOTS = {}
 local pasos = 0
+-- puente 1.4.9: las capas de Mundo y Recolección viven en N.Pines (Alfa_Mundo/Pines.lua)
+local function capaPines(n) local Pn = AlfaNucleo and AlfaNucleo.Pines return (Pn and Pn.Lista(n)) or (Alfa.Pins and Alfa.Pins.GetLayer(n)) end
 local function step(nombre, fn, ...)
   pasos = pasos + 1
   local antes = #ERRORS
@@ -331,7 +333,7 @@ step("Mundo: los rincones por descubrir de tu zona, con la experiencia que dio e
   FIRE_EVENT("CHAT_MSG_SYSTEM", "Descubierto: El Valle de las Pruebas: 45 puntos de experiencia.")
   check(AlfaNucleo.DatosPersonaje("mundo").exploracion[1411] == 45, "no se anotó la experiencia del descubrimiento")
   Ds.Refrescar()
-  local capa = A.Pins.GetLayer("mundo.porDescubrir")
+  local capa = capaPines("mundo.porDescubrir")
   check(type(capa) == "table" and #capa == 1 and capa[1].map == 1411, "la capa «Por descubrir» no se publicó")
   if capa and capa[1] then
     local lineas = {}
@@ -341,7 +343,7 @@ step("Mundo: los rincones por descubrir de tu zona, con la experiencia que dio e
   end
   A.Set("mundo.porDescubrir", false)
   RUN_TIMERS(2)
-  check(not A.Pins.GetLayer("mundo.porDescubrir") or #A.Pins.GetLayer("mundo.porDescubrir") == 0, "apagada, la capa siguió")
+  check(not capaPines("mundo.porDescubrir") or #capaPines("mundo.porDescubrir") == 0, "apagada, la capa siguió")
   A.Set("mundo.porDescubrir", true)
   Ds.Zona, A.UI.ZoneArt, C_MapExplorationInfo = zonaReal, ZA, X
 end)
@@ -357,6 +359,8 @@ step("Mundo: los vuelos que te faltan en tu zona; clic, la flecha", function()
     return out
   end
   A.Compat.GetPlayerWorldPosition = function() return 1, 0, 0 end
+  local npa = AlfaViaje.NodosPorAprender -- puente 1.4.9: Mundo lee N.Viaje
+  AlfaViaje.NodosPorAprender = A.Nav.UnknownTaxiOn
   local gpCl = AlfaNucleo.Cliente.PosicionJugador -- 1.4.8: Mundo lee N.Cliente
   AlfaNucleo.Cliente.PosicionJugador = A.Compat.GetPlayerWorldPosition
   local l, r, t, b = Geo.Rect(1411)
@@ -365,7 +369,7 @@ step("Mundo: los vuelos que te faltan en tu zona; clic, la flecha", function()
   local puesto
   A.Nav.SetTarget = function(map, x, y, nombre) puesto = { map = map, x = x, y = y, nombre = nombre } return {} end
   Ds.Refrescar()
-  local capa = A.Pins.GetLayer("mundo.vuelosFaltan")
+  local capa = capaPines("mundo.vuelosFaltan")
   check(type(capa) == "table" and #capa == 1 and capa[1].label == "Campamento de prueba", "la capa de vuelos que te faltan está mal")
   if capa and capa[1] then
     capa[1].onClick("LeftButton")
@@ -373,6 +377,7 @@ step("Mundo: los vuelos que te faltan en tu zona; clic, la flecha", function()
   end
   Ds.Zona, A.Nav.UnknownTaxiOn, A.Compat.GetPlayerWorldPosition, Geo.DeYardas, Geo.Cadena, A.Nav.SetTarget = zonaReal, unk, gp, dy, cad, nav
   AlfaNucleo.Cliente.PosicionJugador = gpCl
+  AlfaViaje.NodosPorAprender = npa
   Ds.Refrescar()
 end)
 

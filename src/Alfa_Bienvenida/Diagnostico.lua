@@ -10,7 +10,8 @@
 --      («Activar módulo»: se enciende para tu personaje y se ve al recargar);
 --   3. ajustes raros: casi todo Alfa apagado, ajustes que llegaron vacíos;
 --   4. los errores que Alfa atrapó en esta versión;
---   5. cuánto pesan los datos guardados de Alfa.
+--   5. cuánto pesan los datos guardados de Alfa; 1.4.9 (R63): con «Aligerar»
+--      en lo que más pesa, si esa parte sabe aligerarse (N.Podador).
 --
 --   Dg.Revisar() -> { { id, tono, titulo, texto, arreglo = { texto, alClic } }, ... }
 --   Dg.Abrir()   la ventana con lo que encontró
@@ -333,6 +334,47 @@ local function peso(t, quedan)
 end
 Dg.Peso = peso
 
+---------------------------------------------------------------------------
+-- 1.4.9 (R63): quien guarda mucho registra cómo aligerarse.
+--   N.Podador(id, fn)   id = su parte de AlfaNucleoDB («comercio», «lya»...);
+--                       fn() -> cuántas cosas quitó (lo viejo, lo repetido,
+--                       lo que pasa de su tope). Nunca algo que el jugador
+--                       escribió ni sus ajustes.
+--   N.Podadores() -> { [id] = fn }    Dg.Aligerar(id) -> ok, kb menos
+-- (Vive aquí mientras el Núcleo no lo traiga: si ya existe, se usa ese.)
+---------------------------------------------------------------------------
+if type(N.Podador) ~= "function" then
+	local podadores = {}
+	function N.Podador(id, fn)
+		if type(id) ~= "string" or type(fn) ~= "function" then return false end
+		podadores[id] = fn
+		return true
+	end
+	function N.Podadores() return podadores end
+end
+local function podadorDe(id)
+	local t = type(N.Podadores) == "function" and N.Podadores() or nil
+	local fn = type(t) == "table" and t[id] or nil
+	return type(fn) == "function" and fn or nil
+end
+Dg.MIN_ALIGERAR = 100 * 1024 -- bytes: menos que esto no vale la pena ofrecerlo
+
+function Dg.Aligerar(id)
+	local fn = podadorDe(id)
+	if not fn or (InCombatLockdown and InCombatLockdown()) then return false, 0 end
+	local db = rawget(_G, "AlfaNucleoDB")
+	local antes = type(db) == "table" and peso(db[id], { n = 400000 }) or 0
+	local ok, n = pcall(fn)
+	if not ok then
+		if geterrorhandler then geterrorhandler()(n) end
+		return false, 0
+	end
+	local despues = type(db) == "table" and peso(db[id], { n = 400000 }) or 0
+	local kb = math.max(0, math.floor((antes - despues) / 1024 + 0.5))
+	N.Imprimir(kb > 0 and format(L["Listo: «%s» pesa %d KB menos."], id, kb) or format(L["«%s» ya estaba ligero: nada que quitar."], id))
+	return true, kb, tonumber(n) or 0
+end
+
 local function datosGuardados(out)
 	local quedan = { n = 400000 }
 	local total, mayor, mayorPeso = 0, nil, 0
@@ -340,18 +382,26 @@ local function datosGuardados(out)
 		total = total + peso(rawget(_G, nombre), quedan)
 	end
 	local db = rawget(_G, "AlfaNucleoDB")
+	-- 1.4.9 (R63): y lo que más pesa de lo que sabe aligerarse.
+	local ligero, ligeroPeso = nil, 0
 	if type(db) == "table" then
 		for k, v in pairs(db) do
 			local p = peso(v, { n = 100000 })
 			if p > mayorPeso then mayor, mayorPeso = k, p end
+			if p > ligeroPeso and type(k) == "string" and podadorDe(k) then ligero, ligeroPeso = k, p end
 		end
 	end
 	local mb = total / (1024 * 1024)
 	Dg.ultimoPeso = total
+	local arreglo
+	if ligero and ligeroPeso >= Dg.MIN_ALIGERAR then
+		arreglo = { texto = L["Aligerar"], alClic = function() Dg.Aligerar(ligero) end }
+	end
 	out[#out + 1] = { id = "datos", tono = mb >= MB_AVISO and "aviso" or "bien", titulo = L["Tus datos guardados"],
 		texto = mb >= MB_AVISO
 			and format(L["Alfa guarda unos %.1f MB. Es mucho: el juego tarda más en entrar. Lo que más pesa: %s."], mb, tostring(mayor or "?"))
-			or format(L["Alfa guarda unos %.1f MB. Todo bien."], mb) }
+			or format(L["Alfa guarda unos %.1f MB. Todo bien."], mb),
+		arreglo = arreglo, aligerar = ligero }
 end
 
 function Dg.Revisar()

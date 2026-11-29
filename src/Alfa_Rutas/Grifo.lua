@@ -4,12 +4,12 @@
 -- Si vas a caminar lejos y un vuelo te ahorra tiempo, el rastreador lo dice:
 -- «Vuela desde Villa Dorada: ahorras 4 min», con «Llévame al maestro de
 -- vuelo». Dos casos:
---   * la ruta del motor ya vuela (Nav.GetRoute: una pierna "fly" adelante y
+--   * la ruta del motor ya vuela (N.Viaje.Tramos: una pierna "fly" adelante y
 --     solo caminos antes): se dice cuánto ahorra contra ir a pie en línea
---     recta (A.DirectTravelCost x 1,25, la misma cuenta que el motor). El
+--     recta (M.LineaRecta x 1,25, la misma cuenta de siempre). El
 --     botón pone la flecha y el rastreador a la vista: la flecha ya te lleva;
 --   * la ruta del motor está apagada (nav.travel = false): Alfa mira los
---     maestros de vuelo que conoces (Nav.GetKnownTaxiNodes) en tu continente,
+--     maestros de vuelo que conoces (N.Viaje.NodosConocidos) en tu continente,
 --     el más cercano a ti y el más cercano a tu destino, y si caminar a uno,
 --     volar al otro y caminar el resto ahorra, lo propone. El botón pone la
 --     flecha en el maestro de vuelo; al aterrizar, la flecha vuelve a tu
@@ -24,7 +24,7 @@
 --   Grifo.Llevar(d) -> ok
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local Gf = {}
 M.Grifo = Gf
 
@@ -68,23 +68,23 @@ local function yardas(c1, x1, y1, c2, x2, y2)
 	return sqrt(dx * dx + dy * dy)
 end
 
+-- 1.4.9: el nombre del maestro de vuelo, el que da el juego (N.Viaje.Nodo:
+-- lo aprende del mapa de vuelos); si no, el que traiga el tramo.
 local function nombreNodo(n)
-	local T = A.Nav and A.Nav.travel
-	if T and type(T.TaxiName) == "function" then
-		local ok, s = pcall(T.TaxiName, n, true)
-		if ok and type(s) == "string" and s ~= "" and not secreto(s) then return s end
-	end
-	local s = type(n) == "table" and (n.short or n.name) or nil
-	return type(s) == "string" and s ~= "" and (s:match("^([^,]+),") or s) or L["el maestro de vuelo"]
+	if type(n) ~= "table" then return L["el maestro de vuelo"] end
+	local V = N.Viaje
+	-- (solo si la red ya está cargada: pintar el rastreador no carga el paquete de viajes)
+	local propio = n.id and V and V.Listo and V.Listo() and V.Nodo and V.Nodo(n.id)
+
+	local s = type(propio) == "table" and (propio.nombre or propio.name) or nil
+	if type(s) ~= "string" or s == "" or secreto(s) then s = n.short or n.nombre or n.name end
+	return type(s) == "string" and s ~= "" and not secreto(s) and (s:match("^([^,]+),") or s) or L["el maestro de vuelo"]
 end
 
--- Lo que tardas a pie, en línea recta (como el motor). -> segundos | nil
+-- Lo que tardas a pie, en línea recta (como siempre). -> segundos | nil
 local function aPie(desde, hasta)
-	local f = A.DirectTravelCost
-	if type(f) ~= "function" then return nil end
-	local ok, s = pcall(f, desde, hasta)
-	s = ok and tonumber(s) or nil
-	if not s or s >= (A.TRAVEL_CROSS_CONTINENT or 3600) then return nil end
+	local s = M.LineaRecta(desde, hasta)
+	if not s or s >= M.LEJOS then return nil end
 	return s * RODEO
 end
 
@@ -102,9 +102,11 @@ local function deLaRuta(legs, ci, camina)
 	local actual = legs[ci]
 	local total = (tonumber(actual.seconds) or 0) + (tonumber(actual.rest) or 0)
 	local vuelo = legs[primera]
-	local paradas = type(vuelo.stops) == "table" and vuelo.stops or {}
-	local desde = paradas[1] or vuelo.from
-	local hacia = paradas[#paradas] or vuelo.to
+	-- Las escalas: las del motor (stops, nodos) o las propias (nodos: sus ids).
+	local paradas = type(vuelo.stops) == "table" and vuelo.stops or type(vuelo.nodos) == "table" and vuelo.nodos or {}
+	local function nodo(n) return type(n) == "number" and { id = n } or n end
+	local desde = nodo(paradas[1]) or vuelo.from
+	local hacia = nodo(paradas[#paradas]) or vuelo.to
 	return {
 		nodo = nombreNodo(desde), hacia = hacia and nombreNodo(hacia) or nil,
 		ahorro = camina - total, camina = camina, vuela = total,
@@ -113,17 +115,18 @@ end
 
 -- Sin la ruta del motor: los vuelos que conoces en tu continente.
 local function propio(yo, destino, camina)
-	local Nav = A.Nav
-	if not (Nav and type(Nav.GetKnownTaxiNodes) == "function" and type(Nav.GetTravelData) == "function") then return nil, "sinDatos" end
-	local okC, conocidos = pcall(Nav.GetKnownTaxiNodes)
-	local okD, datos = pcall(Nav.GetTravelData)
-	if not (okC and okD and type(conocidos) == "table" and type(datos) == "table" and type(datos.taxi) == "table") then return nil, "sinDatos" end
+	-- 1.4.9: los vuelos que conoces y dónde queda cada uno, de la red propia (N.Viaje).
+	local V = N.Viaje
+	if not (V and type(V.NodosConocidos) == "function" and type(V.Nodo) == "function") then return nil, "sinDatos" end
+	local okC, conocidos = pcall(V.NodosConocidos)
+	if not (okC and type(conocidos) == "table") then return nil, "sinDatos" end
 	local yc, yx, yy = mundo(yo)
 	local tc, tx, ty = mundo(destino)
 	if not (yc and tc) or yc ~= tc then return nil, "lejos" end
 	local a, da, b, db
-	for _, n in ipairs(datos.taxi) do
-		if type(n) == "table" and n.id and conocidos[n.id] and n.c == yc then
+	for id in pairs(conocidos) do
+		local n = V.Nodo(id)
+		if type(n) == "table" and n.id and n.c == yc and n.wx and n.wy then
 			local d1 = yardas(yc, yx, yy, n.c, n.wx, n.wy)
 			local d2 = yardas(tc, tx, ty, n.c, n.wx, n.wy)
 			if d1 and (not da or d1 < da) then a, da = n, d1 end
@@ -152,17 +155,17 @@ Gf.Clave = claveDe
 function Gf.Calcular()
 	if not encendido() then return nil, "apagado" end
 	if enInstancia() then return nil, "instancia" end
-	local Nav = A.Nav
-	local t = Nav and Nav.GetTarget and Nav.GetTarget()
+	local Nav = N.Viaje
+	local t = Nav and Nav.DestinoActual and Nav.DestinoActual()
 	if type(t) ~= "table" then return nil, "sinDestino" end
-	local yo = A.PlayerPoint and A.PlayerPoint()
+	local yo = M.Aqui()
 	if type(yo) ~= "table" then return nil, "sinLugar" end
 	local camina = aPie(yo, t)
 	if not camina then return nil, "lejos" end
 	if camina < AHORRO then return nil, "cerca" end
 	local d, motivo
 	local legs, ci
-	if type(Nav.GetRoute) == "function" then legs, ci = Nav.GetRoute() end
+	if type(Nav.Tramos) == "function" then legs, ci = Nav.Tramos() end
 	if type(legs) == "table" and #legs > 0 and ci then
 		d, motivo = deLaRuta(legs, ci, camina)
 		-- Una ruta de un solo camino con la del motor apagada: Alfa mira los vuelos.
@@ -182,8 +185,8 @@ end
 -- Guardada unos segundos (el rastreador se pinta seguido).
 local function calcular()
 	local ahora = GetTime and GetTime() or 0
-	local Nav = A.Nav
-	local clave = claveDe(Nav and Nav.GetTarget and Nav.GetTarget())
+	local Nav = N.Viaje
+	local clave = claveDe(Nav and Nav.DestinoActual and Nav.DestinoActual())
 	if clave == cacheClave and ahora - cacheEn < POR_UN_RATO then return cache end
 	local ok, d = pcall(Gf.Calcular)
 	cache, cacheEn, cacheClave = ok and d or nil, ahora, clave
@@ -202,11 +205,11 @@ local vuelta -- { map, x, y, label, f }: tu destino de antes (modo propio)
 function Gf.Llevar(d)
 	if type(d) ~= "table" then return false end
 	if d.clave then callados[d.clave] = true end
-	local Nav = A.Nav
-	if d.propio and d.punto and Nav and type(Nav.SetTarget) == "function" then
+	local Nav = N.Viaje
+	if d.propio and d.punto and Nav and type(Nav.Destino) == "function" then
 		local t = d.destino
 		vuelta = type(t) == "table" and t.kind == "manual" and { map = t.map, x = t.x, y = t.y, label = t.label, f = t.f } or { guia = true }
-		local ok = pcall(Nav.SetTarget, d.punto.map, d.punto.x, d.punto.y, format(L["Maestro de vuelo: %s"], d.nodo), d.punto.f)
+		local ok = pcall(Nav.Destino, d.punto.map, d.punto.x, d.punto.y, format(L["Maestro de vuelo: %s"], d.nodo), d.punto.f)
 		if not ok then vuelta = nil return false end
 	end
 	M.Empezar()
@@ -226,12 +229,12 @@ local function aterrizar(forzar)
 	Gf.enVuelo = false
 	local v = vuelta
 	vuelta = nil
-	local Nav = A.Nav
+	local Nav = N.Viaje
 	if not Nav then return end
 	if v.guia then
-		if type(Nav.ReleaseTarget) == "function" then pcall(Nav.ReleaseTarget) end
-	elseif type(Nav.SetTarget) == "function" then
-		pcall(Nav.SetTarget, v.map, v.x, v.y, v.label, v.f)
+		if type(Nav.Soltar) == "function" then pcall(Nav.Soltar) end
+	elseif type(Nav.Destino) == "function" then
+		pcall(Nav.Destino, v.map, v.x, v.y, v.label, v.f)
 	end
 end
 Gf.Aterrizar = function() return aterrizar(true) end -- (a mano y en el banco)

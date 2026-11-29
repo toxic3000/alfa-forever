@@ -116,12 +116,52 @@ local function numero(d)
 	return (d >= 0 and "+" or "\226\136\146") .. t
 end
 
+-- 1.4.9 (O42): la línea de cada enlace se guarda hasta que cambie lo que
+-- llevas puesto (PLAYER_EQUIPMENT_CHANGED), tu nivel, tus pesos (ALFA_EQUIPO)
+-- o el estilo; pasar el ratón por el mismo objeto ya no compara otra vez.
+local LINEAS_TOPE = 200
+local lineas, nLineas = {}, 0
+Co.armadas = 0 -- (para el banco)
+function Co.Olvidar() lineas, nLineas = {}, 0 end
+for _, ev in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "CHARACTER_POINTS_CHANGED" }) do
+	pcall(N.Evento, ev, Co.Olvidar)
+end
+if N.Escuchar then N.Escuchar("ALFA_EQUIPO", Co.Olvidar) end
+if N.Kit and N.Kit.AlCambiarEstilo then N.Kit.AlCambiarEstilo(Co.Olvidar) end
+
+local armar -- (abajo)
 -- "Contra lo que llevas: +5 Fuerza · −3 Aguante" (con colores) | nil
 function Co.Linea(link)
-	if not encendido() then return nil end
+	if not encendido() or type(link) ~= "string" then return nil end
+	-- Vale si es el mismo N.Equipo y lo puesto en esas ranuras sigue igual
+	-- (un cambio de equipo trae su evento, pero se mira igual: es barato).
+	local E = equipo()
+	local c = lineas[link]
+	if c and c.E == E then
+		local igual = true
+		for s, l in pairs(c.puestos) do if (puesto(s) or false) ~= l then igual = false break end end
+		if igual then return c.t end
+	end
+	local t, ranuras = armar(link)
+	-- (sin respuesta, no se guarda: el juego puede no tener aún el objeto)
+	if t then
+		if not c then
+			if nLineas >= LINEAS_TOPE then lineas, nLineas = {}, 0 end
+			nLineas = nLineas + 1
+		end
+		local puestos = {}
+		for _, s in ipairs(ranuras or {}) do puestos[s] = puesto(s) or false end
+		lineas[link] = { t = t, E = E, puestos = puestos }
+	end
+	return t
+end
+
+armar = function(link)
+	Co.armadas = Co.armadas + 1
 	local lista, r = Co.Diferencias(link)
+	local ranuras = r and r.ranura and { r.ranura, r.ranura == MAIN and OFF or nil } or nil
 	if not lista then return nil end
-	if #lista == 0 then return L["Contra lo que llevas: lo mismo."] end
+	if #lista == 0 then return L["Contra lo que llevas: lo mismo."], ranuras end
 	local gr, gg, gb = M.Color("success", 0.42, 0.85, 0.6)
 	local rr, rg, rb = M.Color("danger", 0.96, 0.45, 0.45)
 	local partes = {}
@@ -138,7 +178,7 @@ function Co.Linea(link)
 	elseif v == "peor" then cabeza = M.Pintado(L["Peor que lo que llevas:"], rr, rg, rb) end
 	local texto = cabeza .. " " .. table.concat(partes, " \194\183 ")
 	if #lista > MAX then texto = texto .. " " .. format(L["y %d más"], #lista - MAX) end
-	return texto
+	return texto, ranuras
 end
 
 if N.LineasObjeto then

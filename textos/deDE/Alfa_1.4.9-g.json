@@ -1,0 +1,20 @@
+{
+ "Ya la usa el mando: clic otra vez": "Der Controller nutzt sie: nochmal klicken",
+ "Ya la usa «%s»: clic otra vez": "Belegt von „%s“: nochmal klicken",
+ "Ya está como venía": "Schon wie ab Werk",
+ "Este interruptor ya tiene su valor de fábrica.": "Dieser Schalter hat schon seinen Standardwert.",
+ "Como venía de fábrica": "Zurück auf Werkseinstellung",
+ "Lo dejé prendido, como venía.": "Ich habe es eingeschaltet, wie ab Werk.",
+ "Lo dejé apagado, como venía.": "Ich habe es ausgeschaltet, wie ab Werk.",
+ "Avisos callados": "Hinweise stumm",
+ "Los avisos de «%s» quedan en la campanita. Los vuelves a prender en Ajustes > Estilo y sonido.": "Hinweise von „%s“ bleiben in der Glocke. Wieder einschalten unter Einstellungen > Stil und Ton.",
+ "Callar los avisos de «%s»": "Hinweise von „%s“ stummschalten",
+ "Los avisos de errores se apagan en Ajustes > Estilo y sonido.": "Fehlerhinweise schaltest du unter Einstellungen > Stil und Ton aus.",
+ "Tus datos de Alfa llegaron vacíos": "Deine Alfa-Daten kamen leer an",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró). Tengo una copia del %s: tus candados, lugares de ventanas, tu ficha y tus récords.": "Alfas Datei kam fast leer an (das Spiel hat sie gekürzt oder sie wurde gelöscht). Ich habe eine Kopie vom %s: deine Schlösser, Fensterplätze, deine Karte und deine Rekorde.",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró) y no tengo copia de tus datos. Tus ajustes tienen sus propios respaldos.": "Alfas Datei kam fast leer an (das Spiel hat sie gekürzt oder sie wurde gelöscht) und ich habe keine Kopie deiner Daten. Deine Einstellungen haben eigene Sicherungen.",
+ "Restaurar": "Wiederherstellen",
+ "Datos restaurados": "Daten wiederhergestellt",
+ "Volvió %d parte. Algunas cosas se ven completas al recargar la interfaz.": "%d Teil ist zurück. Manches ist erst nach dem Neuladen des Interface vollständig.",
+ "Volvieron %d partes. Algunas cosas se ven completas al recargar la interfaz.": "%d Teile sind zurück. Manches ist erst nach dem Neuladen des Interface vollständig."
+}

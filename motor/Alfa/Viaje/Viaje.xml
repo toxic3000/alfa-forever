@@ -1,0 +1,12 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- Alfa 1.4.9: la navegación propia de Alfa (AlfaViaje = N.Viaje). Carga justo
+	     después de la base (Base\Base.xml) y antes que el motor; no usa nada de él. -->
+	<Script file="Viaje.lua"/>
+	<Script file="Textos.lua"/>
+	<Script file="Datos.lua"/>
+	<Script file="Ruta.lua"/>
+	<Script file="Aprende.lua"/>
+	<Script file="Velocidad.lua"/>
+	<Script file="Seguir.lua"/>
+	<Script file="Comando.lua"/>
+</Ui>

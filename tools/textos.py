@@ -97,6 +97,14 @@ def huecos(s: str):
     return formato, otros
 
 
+def formas_plural(tx: str, es: str) -> bool:
+    """1.4.9 (C63): un plural con varias formas («pocos||muchos», ruso: N.Plural)
+    vale si CADA forma tiene los huecos del español."""
+    if "||" not in tx or "||" in es:
+        return False
+    return all(huecos(parte) == huecos(es) for parte in tx.split("||"))
+
+
 def traducciones(loc: str) -> dict:
     out = {}
     carpeta = TEXTOS / loc
@@ -113,7 +121,7 @@ def revisar(loc: str, fuente: dict):
             continue  # texto que ya no existe
         if not isinstance(tx, str) or not tx.strip():
             malas.append((es, "vacia"))
-        elif huecos(tx) != huecos(es):
+        elif huecos(tx) != huecos(es) and not formas_plural(tx, es):
             malas.append((es, f"huecos {huecos(tx)} != {huecos(es)}"))
         else:
             buenas[es] = tx

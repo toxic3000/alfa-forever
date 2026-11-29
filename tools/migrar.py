@@ -12,6 +12,9 @@ un nombre con la misma firma:
   1.4.7  «A.RegisterEvent(» -> «N.Evento(», «A.Get(» -> «N.Ajuste(»,
          «A.Hooks.ItemLines(» -> «N.LineasObjeto(» (MAPA, GANCHOS)
   1.4.8  «A.GamepadUI()» -> «N.MandoActivo()», «A.UIParent» -> «N.Capa» (MAPA)
+  1.4.9  «A.Nav.SetTarget(» -> «N.Viaje.Destino(», «local Nav = A.Nav» -> «N.Viaje» si todo
+         lo que usa tiene nombre (VIAJE); «A.FormatDistance(» -> «N.Viaje.Distancia(» (MAPA);
+         en motor/ «ns.Nav.X» -> «B.Viaje.Y»
          «A.Compat.GetLogQuests()» -> «N.Cliente.MisionesDelDiario()» (CLIENTE)
          «A.Theme.Color(» -> «K.Color(», «A.Anim.To(» -> «K.Animar(» (TEMA, ANIM)
          «A.UI.ShowCopy(» -> «K.Copiar(», «A.UI.ShowOptions(» -> «N.Ventana.Abrir(»
@@ -70,6 +73,8 @@ MAPA = {
     "UIParent": "Capa", "ArrowHidden": "FlechaOculta", "ToggleHidden": "AlternarOculto",
     "GamepadUI": "MandoActivo", "DragLocked": "ArrastreBloqueado",
     "CloseOnEscape": "CerrarConEsc", "CreateFrameUnder": "MarcoBajo",
+    # 1.4.9: la navegación propia (motor/Alfa/Viaje): misma salida que ns.FormatDistance
+    "FormatDistance": "Viaje.Distancia",
 }
 # A.Hooks.X -> N.Y
 GANCHOS = {
@@ -125,6 +130,23 @@ VENTANA = {
     "RefreshNav": "Repintar", "MenuAlfa": "MenuAlfa", "MenuItems": "MenuItems",
     "SectionOf": "SeccionDe", "PageLabel": "EtiquetaDePagina",
 }
+# 1.4.9: A.Nav.X -> N.Viaje.Y (motor/Alfa/Viaje, docs/notas-1.4.9/base.md). Misma firma.
+# El destino de la flecha (Destino, Soltar, Empezar...) le pasa la llamada al motor
+# mientras la flecha sea suya: mismas respuestas. Estimar, Nodo, NodosConocidos,
+# NodosPorAprender y Posada son propios (red de Alfa_Viajes + lo aprendido): mismas
+# firmas y los mismos campos que se leen hoy (c, wx, wy, id, map, x, y; Estimar en
+# segundos, ±25 % del motor, prueba_149_viaje.lua).
+VIAJE = {
+    "SetTarget": "Destino", "GetTarget": "DestinoActual", "IsOverride": "DestinoPropio",
+    "ReleaseTarget": "Soltar", "ClearTarget": "Borrar", "KeepTarget": "Retener", "IsHeld": "Retenido",
+    "Hold": "Sostener", "Unhold": "DejarDeSostener", "MoveTarget": "Mover",
+    "GetTargetZoneName": "ZonaDestino", "GetTargetWorld": "MundoDestino", "TargetOffset": "Desfase",
+    "GetDistance": "DistanciaDestino", "NextSpot": "OtroPunto",
+    "StartTrip": "Empezar", "EndTrip": "Terminar", "Trip": "ViajeActual", "BackToGuide": "VolverALaGuia",
+    "GetRoute": "Tramos", "EstimateTravel": "Estimar", "GetTaxiNode": "Nodo",
+    "GetKnownTaxiNodes": "NodosConocidos", "UnknownTaxiOn": "NodosPorAprender", "BoundInn": "Posada",
+    "DEFAULT_RADIUS": "RADIO",
+}
 # Del núcleo, pero no con la misma firma: se dice qué usar.
 A_MANO = {
     "NewTicker": "N.Ticker(clave, seg, fn) o N.Cada (Alfa_Nucleo/Reloj.lua); B.Repetidor si de veras",
@@ -136,7 +158,7 @@ A_MANO = {
     "Hooks": "N.LineasObjeto / N.LineasUnidad / N.LineasObjetoMundo / N.ClicObjeto / N.AgregarLinea",
 }
 # Las tablas del motor con nombre nuevo: sub -> (tabla de nombres, destino)
-TABLAS = {"Compat": (CLIENTE, "Cliente"), "Theme": (TEMA, "Kit"), "Anim": (ANIM, "Kit")}
+TABLAS = {"Compat": (CLIENTE, "Cliente"), "Theme": (TEMA, "Kit"), "Anim": (ANIM, "Kit"), "Nav": (VIAJE, "Viaje")}
 
 _ID = r"[A-Za-z_]\w*"
 _ES_MOTOR = re.compile(r"^(?:" + _ID + r"\.A|Alfa|rawget\(\s*_G\s*,\s*\"Alfa\"\s*\))$")
@@ -244,18 +266,19 @@ def destinos(codigo: str, motor: bool, primero: int = 0) -> dict:
     mn = re.search(r"local\s+(?:[\w\s,]*,\s*)?N\s*(?:,[\w\s,]*)?=", codigo)
     n = "N" if mn and mn.start() <= primero else "AlfaNucleo"
     if motor:
-        return {"Cliente": "B.Cliente", "Kit": None, "Ventana": None, "base": "B"}
+        return {"Cliente": "B.Cliente", "Kit": None, "Ventana": None, "Viaje": "B.Viaje", "base": "B"}
     kit = "K" if re.search(r"local\s+K\s*=\s*(?:N|AlfaNucleo)\.Kit\b", codigo) else n + ".Kit"
     cl = "Cl" if re.search(r"local\s+Cl\s*=\s*(?:N|AlfaNucleo)\.Cliente\b", codigo) else n + ".Cliente"
-    return {"Cliente": cl, "Kit": kit, "Ventana": n + ".Ventana", "base": n,
-            "Cliente!": n + ".Cliente", "Kit!": n + ".Kit"}
+    vi = "Vi" if re.search(r"local\s+Vi\s*=\s*(?:N|AlfaNucleo)\.Viaje\b", codigo) else n + ".Viaje"
+    return {"Cliente": cl, "Kit": kit, "Ventana": n + ".Ventana", "Viaje": vi, "base": n,
+            "Cliente!": n + ".Cliente", "Kit!": n + ".Kit", "Viaje!": n + ".Viaje"}
 
 
 def migrar_tablas(texto: str, motor: bool, ruta: str, raices: list):
     """1.4.8: Compat/Theme/Anim/UI -> Cliente/Kit/Ventana. -> (texto, cambios, pendientes, alias_ui)"""
     codigo = solo_codigo(texto)
     alt0 = "|".join(re.escape(r) for r in sorted(set(raices), key=len, reverse=True)) or "(?!x)x"
-    m0 = re.search(r"(?<![\w.:])(?:" + alt0 + r")\s*\.\s*(?:Compat|Theme|Anim|UI)|Motor\(\s*[\"'](?:Compat|Theme|Anim)", sin_comentarios(texto))
+    m0 = re.search(r"(?<![\w.:])(?:" + alt0 + r")\s*\.\s*(?:Compat|Theme|Anim|UI|Nav)\b|Motor\(\s*[\"'](?:Compat|Theme|Anim|Nav)", sin_comentarios(texto))
     dest = destinos(codigo, motor, m0.start() if m0 else len(codigo))
     en_kit = "Alfa_Nucleo/Kit/" in ruta.replace("\\", "/")
     tablas = {s: v for s, v in TABLAS.items() if dest.get(v[1]) and not (en_kit and s == "Theme")}
@@ -595,6 +618,9 @@ def tablas_md() -> str:
     out.append("| `UI.Options` | `N.Ventana` |")
     for v, n in VENTANA.items():
         out.append(f"| `UI.Options.{v}` | `N.Ventana.{n}` |")
+    for v, n in VIAJE.items():
+        out.append(f"| `Nav.{v}` | `N.Viaje.{n}` |")
+    out.append("| `FormatDistance` | `N.Viaje.Distancia` |")
     for v in ("UIParent", "ArrowHidden", "ToggleHidden", "GamepadUI", "DragLocked", "CloseOnEscape", "CreateFrameUnder"):
         out.append(f"| `{v}` | `N.{MAPA[v]}` |")
     return "\n".join(out)

@@ -5,7 +5,7 @@
 ## Version: dev
 ## X-License: GPL-3.0-only
 ## Dependencies: Alfa
-## SavedVariables: AlfaNucleoDB
+## SavedVariables: AlfaNucleoDB, AlfaRespaldosDB
 ## SavedVariablesPerCharacter: AlfaNucleoCharDB
 ## Category: Alfa
 
@@ -13,6 +13,7 @@ Textos.lua
 Nucleo.lua
 Reloj.lua
 Eventos.lua
+Diario.lua
 Faccion.lua
 Comandos.lua
 Entrada.lua

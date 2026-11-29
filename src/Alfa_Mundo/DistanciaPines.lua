@@ -7,7 +7,8 @@
 -- noreste» (en yardas o metros, como la flecha), o «Aquí mismo». En otro
 -- continente no dice nada.
 --
--- Cómo: Alfa.Pins.SetLayer se envuelve una vez; cada pin con cuadro guarda su
+-- Cómo: Alfa.Pins.SetLayer se envuelve una vez (y las capas propias, N.Pines,
+-- pasan por Pines.AlPoner); cada pin con cuadro guarda su
 -- cuadro de antes y recibe uno que lo pinta igual y agrega la línea al final
 -- (se calcula al pasar el ratón: nada de trabajo mientras no lo miras). Las
 -- capas de La Jauría ya dicen la distancia en su cuadro: se dejan como están.
@@ -62,7 +63,7 @@ local function dondePin(p)
 end
 
 local function texto(yardas)
-	local Fmt = A.FormatDistance
+	local Fmt = N.Viaje.Distancia
 	if type(Fmt) == "function" then
 		local ok, s = pcall(Fmt, yardas)
 		if ok and type(s) == "string" then return s end
@@ -121,6 +122,10 @@ if type(Pins) == "table" and type(Pins.SetLayer) == "function" and not Pins.alfa
 		return original(nombre, pins, opts, ...)
 	end
 	DP.Original = original
+end
+-- 1.4.9: las capas propias de Alfa (N.Pines, Pines.lua) pasan por aquí antes de guardarse.
+if N.Pines and type(N.Pines.AlPoner) == "function" then
+	N.Pines.AlPoner(function(nombre, pins) pcall(envolverCapa, nombre, pins) end)
 end
 
 -- Las capas que se publicaron antes de que Mundo cargara (las vuelve a mirar

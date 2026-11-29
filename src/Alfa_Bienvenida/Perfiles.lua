@@ -269,6 +269,87 @@ Pf.CODIGOS = {
 }
 Pf.PREFIJO = "JAURIA-"
 
+---------------------------------------------------------------------------
+-- 1.4.9 (U6): «¿Cuánto ruido?» Tranquilo, Normal o Todo, de un clic. Cambia
+-- solo los ajustes de avisos, anuncios, sonidos y charla de la lista; Normal
+-- es como viene Alfa (los de fábrica). Siempre con «Deshacer» (N.ConDeshacer).
+--   Pf.RUIDO[nivel] = { [ruta] = valor | FABRICA }   Pf.Ruido(nivel) -> ok, cuántos
+--   Pf.RuidoActual() -> "tranquilo" | "normal" | "todo" | nil (a tu manera)
+--   /alfa ruido tranquilo | normal | todo
+---------------------------------------------------------------------------
+local FABRICA = {} -- marca: el valor de fábrica de esa ruta
+Pf.FABRICA = FABRICA
+Pf.RUIDO_ORDEN = { "tranquilo", "normal", "todo" }
+Pf.RUIDO = {
+	tranquilo = { ["bienvenida.anuncios"] = false, ["anuncios.sonido"] = false, ["bienvenida.alEntrar"] = "silencio",
+		["nucleo.sonidos"] = "importantes", ["lya.frecuencia"] = "pocos", ["lya.festejos"] = false, ["lya.aullidoMision"] = false,
+		["manada.saludo"] = false, ["manada.lobosCerca"] = false, ["nucleo.callarRepetidos"] = true },
+	normal = { ["bienvenida.anuncios"] = FABRICA, ["anuncios.sonido"] = FABRICA, ["bienvenida.alEntrar"] = FABRICA,
+		["nucleo.sonidos"] = FABRICA, ["lya.frecuencia"] = FABRICA, ["lya.festejos"] = FABRICA, ["lya.aullidoMision"] = FABRICA,
+		["manada.saludo"] = FABRICA, ["manada.lobosCerca"] = FABRICA, ["nucleo.callarRepetidos"] = FABRICA },
+	todo = { ["bienvenida.anuncios"] = true, ["anuncios.sonido"] = true, ["bienvenida.alEntrar"] = "avisos",
+		["nucleo.sonidos"] = "todos", ["lya.frecuencia"] = "muchos", ["lya.festejos"] = true, ["lya.aullidoMision"] = true,
+		["manada.saludo"] = true, ["manada.lobosCerca"] = true, ["nucleo.callarRepetidos"] = true },
+}
+Pf.RUIDO_NOMBRE = { tranquilo = "Tranquilo", normal = "Normal", todo = "Todo" }
+
+function Pf.OpcionesRuido()
+	local out = {}
+	for _, k in ipairs(Pf.RUIDO_ORDEN) do out[#out + 1] = { valor = k, texto = L[Pf.RUIDO_NOMBRE[k]] } end
+	return out
+end
+
+-- El valor que pide un nivel para una ruta (nil si la ruta no existe en tu copia: un módulo apagado).
+local function valorRuido(ruta, v)
+	local def = N.AjusteDeFabrica and N.AjusteDeFabrica(ruta)
+	if def == nil then return nil end
+	if v == FABRICA then return def end
+	if type(v) ~= type(def) then return nil end
+	return v
+end
+
+function Pf.RuidoActual()
+	for _, k in ipairs(Pf.RUIDO_ORDEN) do
+		local igual, alguno = true, false
+		for ruta, v in pairs(Pf.RUIDO[k]) do
+			local quiere = valorRuido(ruta, v)
+			if quiere ~= nil then
+				alguno = true
+				if N.Ajuste(ruta) ~= quiere then igual = false break end
+			end
+		end
+		if igual and alguno then return k end
+	end
+	return nil
+end
+
+function Pf.Ruido(nivel)
+	local t = Pf.RUIDO[nivel or ""]
+	if not t then return false, 0 end
+	local _, n = N.ConDeshacer({ titulo = format(L["Ruido: %s"], L[Pf.RUIDO_NOMBRE[nivel]]), icono = "ic-ajustes" }, function()
+		for ruta, v in pairs(t) do
+			local quiere = valorRuido(ruta, v)
+			if quiere ~= nil and N.Ajuste(ruta) ~= quiere then N.PonerAjuste(ruta, quiere) end
+		end
+	end)
+	return true, n or 0
+end
+
+if N.Comando then
+	N.Comando("ruido", function(resto)
+		local k = type(resto) == "string" and resto:lower():match("^%s*(%S+)") or ""
+		if k == "tranquila" then k = "tranquilo" end
+		if Pf.RUIDO[k] then
+			N.FueraDeCombate("bienvenida.ruido", function()
+				local _, n = Pf.Ruido(k)
+				if n == 0 then N.Imprimir(format(L["Ya tenías «%s»: nada que cambiar."], L[Pf.RUIDO_NOMBRE[k]])) end
+			end)
+			return
+		end
+		N.Imprimir(L["Escribe /alfa ruido tranquilo, normal o todo."])
+	end, L["cuánto ruido hace Alfa: tranquilo, normal o todo (con «Deshacer»)"])
+end
+
 -- «jauria-banda», «JAURÍA BANDA», «banda» -> «BANDA» (si existe).
 function Pf.Codigo(texto)
 	if type(texto) ~= "string" then return nil end

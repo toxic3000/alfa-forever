@@ -39,7 +39,7 @@ end
 local function armar(idx, ceder)
 	local C = CX()
 	local p = I.Jugador()
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	if not desde then return nil, "lugar" end
 	local cupo = min(MAXIMO, espacio())
 	if cupo <= 0 then return nil, "lleno" end
@@ -105,7 +105,7 @@ function R.Armar(alTerminar)
 		end, function(res, err)
 			if not (res and res.pasos) then return alTerminar(nil, err and "error" or (res and res.por) or "nada") end
 			local def = M.Guias.Def(M.Guias.IdEspecial("recoger"), L["Recoger misiones"], res.pasos, {
-				zone = (A.PlayerPoint and A.PlayerPoint() or {}).map,
+				zone = (M.Aqui() or {}).map,
 				pitch = L["Las mejores misiones que ya puedes tomar cerca de ti, en el orden más corto."],
 			})
 			alTerminar(def, nil, res.n)
@@ -163,7 +163,7 @@ function R.Desbloquear(qid, alTerminar)
 	end
 	I.Pedir(function(idx)
 		T.Lanzar("desbloquear", function(ceder)
-			local desde = A.PlayerPoint and A.PlayerPoint() or nil
+			local desde = M.Aqui()
 			local notas, pasos = {}, {}
 			local real = I.Jugador().level
 			-- Lo que ya se puede tomar va primero; si la cadena pide más nivel,

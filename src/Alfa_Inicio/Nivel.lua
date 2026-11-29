@@ -38,6 +38,13 @@
 --   N.FestejoNivel(nivel, partes) -> bool   N.FestejoNivelCubre(nivel) -> bool
 -- Ajuste: inicio.festejoNivel (de fábrica, sí), en Hoy > Habilidades por entrenar.
 -- Comando: /alfa nivel (la ventana del último festejo).
+-- 1.4.9: C37 el último festejo se guarda una hora (N.DatosPersonaje("inicio")
+-- .ultimoFestejo): /alfa nivel sigue sirviendo tras un /reload. C38 la lista
+-- del instructor se vuelve a leer con TRAINER_UPDATE (al cambiar su filtro) y,
+-- si el filtro esconde lo «No disponible», una pista (dos veces por personaje)
+-- para que Alfa aprenda también lo de tus próximos niveles. C39 si te saltaste
+-- un nivel (el anterior que Alfa vio, .nivelVisto, era más bajo), lo nuevo del
+-- instructor es de todos los niveles que subiste: Nv.Instructor(nivel, desde).
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -219,6 +226,7 @@ function Nv.Aprender()
 		if c.hechizos[clave] or cuantos <= MAX_INSTRUCTOR then c.hechizos[clave] = s end
 	end
 	c.visto = hora()
+	if Nv.PistaFiltro then Nv.PistaFiltro() end -- 1.4.9 (C38)
 	if primera and not c.avisado then
 		c.avisado = true
 		if K and K.Aviso then
@@ -229,19 +237,50 @@ function Nv.Aprender()
 	return #lista
 end
 
-function Nv.Instructor(nivel)
+function Nv.Instructor(nivel, desde)
 	nivel = num(nivel)
+	desde = num(desde) or nivel
+	if desde and nivel and desde > nivel then desde = nivel end
 	local c = deMiClase()
 	if not (c and nivel and next(c.hechizos)) then return nil end
 	local out = {}
 	for _, s in pairs(c.hechizos) do
-		if type(s) == "table" and s.l == nivel and type(s.n) == "string" then
+		if type(s) == "table" and type(s.l) == "number" and s.l >= desde and s.l <= nivel and type(s.n) == "string" then
 			out[#out + 1] = { n = s.n, r = s.r, l = s.l, texto = nombreCon(s.n, s.r) }
 		end
 	end
-	sort(out, function(a, b) return a.texto < b.texto end)
+	sort(out, function(a, b)
+		if a.l ~= b.l then return a.l < b.l end
+		return a.texto < b.texto
+	end)
 	return out
 end
+
+-- 1.4.9 (C38): ¿el filtro del instructor esconde lo «No disponible»? (nil: no se sabe)
+function Nv.FiltroEsconde()
+	local f = rawget(_G, "GetTrainerServiceTypeFilter")
+	if type(f) ~= "function" then return nil end
+	local ok, v = pcall(f, "unavailable")
+	if not ok then return nil end
+	v = N.Leer(v)
+	return not (v == true or v == 1)
+end
+local PISTAS_FILTRO = 2
+local pistaFiltroDada = false
+local function pistaFiltro()
+	if pistaFiltroDada or not (K and K.Aviso) then return false end
+	if (num(uno("UnitLevel", "player")) or 1) >= 60 then return false end
+	if Nv.FiltroEsconde() ~= true then return false end
+	local d = N.DatosPersonaje("inicio")
+	local n = num(d.pistaFiltro) or 0
+	if n >= PISTAS_FILTRO then return false end
+	d.pistaFiltro = n + 1
+	pistaFiltroDada = true
+	K.Aviso({ id = "inicio.instructorFiltro", titulo = L["Tu instructor esconde lo que viene"], icono = "ic-nivel", prioridad = 3,
+		texto = L["Marca también «No disponible» en el filtro de tu instructor y aprendo lo de tus próximos niveles; así al subir te digo qué hay nuevo."] })
+	return true
+end
+Nv.PistaFiltro = pistaFiltro
 
 ---------------------------------------------------------------------------
 -- El festejo
@@ -343,7 +382,13 @@ function Nv.AlSubir(nivel, vida, poder, talentos, _pvp, fue, agi, agu, int, esp)
 	for _, c in ipairs({ "vida", "poder", "fue", "agi", "agu", "int", "esp" }) do
 		if f[c] == nil then f.medir[c] = true end
 	end
-	f.instructor = Nv.Instructor(nivel)
+	-- 1.4.9 (C39): si Alfa no vio el nivel de antes, lo nuevo es desde el último que vio.
+	local dp = N.DatosPersonaje("inicio")
+	local visto = num(dp.nivelVisto)
+	f.desdeNivel = nivel
+	if visto and visto < nivel - 1 and visto >= 1 and not festejos[nivel - 1] then f.desdeNivel = visto + 1 end
+	dp.nivelVisto = nivel
+	f.instructor = Nv.Instructor(nivel, f.desdeNivel)
 	f.partes = {}
 	festejos[nivel] = f
 	ultimo = nivel
@@ -492,6 +537,11 @@ function Nv.Pintar()
 		for _, s in ipairs(f.instructor) do l[#l + 1] = s.texto end
 		K.Escribir(ui.instructor, concat(l, "\n"))
 		nota = L["Los nombres son los que me enseñó tu instructor la última vez que lo visitaste."]
+		-- 1.4.9 (C39): saltaste niveles: lo de todos.
+		if (f.desdeNivel or f.nivel) < f.nivel then nota = format(L["Desde el nivel %d: lo de todos los niveles que subiste."], f.desdeNivel) .. " " .. nota end
+	elseif f.instructor and (f.desdeNivel or f.nivel) < f.nivel then
+		K.Escribir(ui.instructor, L["En estos niveles tu instructor no tiene nada nuevo para ti."])
+		nota = L["Lo sé por tu última visita. Si algo cambió, visítalo y lo aprendo otra vez."]
 	elseif f.instructor then
 		K.Escribir(ui.instructor, L["En este nivel tu instructor no tiene nada nuevo para ti."])
 		nota = L["Lo sé por tu última visita. Si algo cambió, visítalo y lo aprendo otra vez."]
@@ -549,13 +599,72 @@ end
 -- Eventos y comando
 ---------------------------------------------------------------------------
 N.Evento("PLAYER_LEVEL_UP", function(_, ...) Nv.AlSubir(...) end)
+local entrenando = false
 N.Evento("TRAINER_SHOW", function()
+	entrenando = true
 	-- La lista del juego llega un instante después.
 	if N.Una then N.Una("inicio.instructor", 0.3, function() pcall(Nv.Aprender) end) else pcall(Nv.Aprender) end
 end)
+-- 1.4.9 (C38): al cambiar el filtro (o llegar la lista tarde) se vuelve a leer, una vez por ráfaga.
+N.Evento("TRAINER_UPDATE", function()
+	if entrenando and N.UnaSiNo then N.UnaSiNo("inicio.instructor", 0.3, function() pcall(Nv.Aprender) end) end
+end)
+N.Evento("TRAINER_CLOSED", function() entrenando = false end)
 local function medirPronto()
 	if N.Una then N.Una("inicio.nivelMedida", 2, function() if not enCombate() then anotarMedida() end end) else anotarMedida() end
 end
-N.Evento("PLAYER_ENTERING_WORLD", medirPronto)
+N.Evento("PLAYER_ENTERING_WORLD", function()
+	medirPronto()
+	-- 1.4.9 (C39): el nivel con que entras es el último que Alfa vio.
+	local n = num(uno("UnitLevel", "player"))
+	if n and n >= 1 then N.DatosPersonaje("inicio").nivelVisto = n end
+end)
+
+---------------------------------------------------------------------------
+-- 1.4.9 (C37): el último festejo dura una hora (sobrevive a un /reload)
+---------------------------------------------------------------------------
+local GUARDA = 3600
+local CAMPOS = { "nivel", "t", "tipoPoder", "vida", "poder", "talentos", "fue", "agi", "agu", "int", "esp", "desdeNivel" }
+function Nv.Guardar()
+	local d = N.DatosPersonaje("inicio")
+	local f = ultimo and festejos[ultimo]
+	if not f then return false end
+	local g = {}
+	for _, c in ipairs(CAMPOS) do if type(f[c]) == "number" then g[c] = f[c] end end
+	if f.instructor then
+		g.instructor = {}
+		for i, s in ipairs(f.instructor) do g.instructor[i] = { n = s.n, r = s.r, l = s.l, texto = s.texto } end
+	end
+	g.partes = {}
+	for _, p in ipairs(f.partes or {}) do
+		if type(p) == "table" and type(p.texto) == "string" then g.partes[#g.partes + 1] = { clave = p.clave, texto = p.texto } end
+	end
+	d.ultimoFestejo = g
+	return true
+end
+function Nv.Recuperar()
+	local d = N.DatosPersonaje("inicio")
+	local g = d.ultimoFestejo
+	if type(g) ~= "table" then return false end
+	local nivel = num(g.nivel)
+	if not nivel or hora() - (num(g.t) or 0) > GUARDA then d.ultimoFestejo = nil return false end
+	if festejos[nivel] then return false end
+	local f = { mostrado = ahora(), desde = ahora(), modo = "guardado", recuperado = true, partes = {} }
+	for _, c in ipairs(CAMPOS) do f[c] = num(g[c]) end
+	if type(g.instructor) == "table" then
+		f.instructor = {}
+		for _, s in ipairs(g.instructor) do
+			if type(s) == "table" and type(s.texto) == "string" then f.instructor[#f.instructor + 1] = s end
+		end
+	end
+	for _, p in ipairs(type(g.partes) == "table" and g.partes or {}) do
+		if type(p) == "table" and type(p.texto) == "string" then f.partes[#f.partes + 1] = { clave = p.clave, texto = p.texto } end
+	end
+	festejos[nivel] = f
+	if not ultimo or ultimo < nivel then ultimo = nivel end
+	return true
+end
+N.Evento("PLAYER_LOGOUT", function() pcall(Nv.Guardar) end)
+if N.AlConectar then N.AlConectar(function() pcall(Nv.Recuperar) end) end
 N.Evento("PLAYER_EQUIPMENT_CHANGED", medirPronto)
 N.Comando("nivel", function() Nv.Abrir() end, L["lo que ganaste en tu último nivel"])

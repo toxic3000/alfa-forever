@@ -431,6 +431,28 @@ local function textoDeTecla(k)
 	return k
 end
 
+-- 1.4.9 (U14): quién usa ya una tecla, en palabras cortas (para el botón).
+-- quien = lo que da Gamepad.WhoUses: { kind = "binding" | "gamepad" | "addon", name, action }
+local function cortoLetras(s, n)
+	if type(s) ~= "string" then return nil end
+	local out, i, letras = {}, 1, 0
+	while i <= #s do
+		local b = s:byte(i)
+		local largo = b < 0x80 and 1 or b < 0xE0 and 2 or b < 0xF0 and 3 or 4
+		if letras >= n then return table.concat(out) .. "\226\128\166" end
+		out[#out + 1] = s:sub(i, i + largo - 1)
+		letras, i = letras + 1, i + largo
+	end
+	return s
+end
+function K.TextoTeclaOcupada(quien)
+	if type(quien) ~= "table" then return L["Ya se usa: clic otra vez"] end
+	if quien.kind == "gamepad" then return L["Ya la usa el mando: clic otra vez"] end
+	local nombre = type(quien.name) == "string" and quien.name ~= "" and quien.name or quien.action
+	if type(nombre) ~= "string" or nombre == "" then return L["Ya se usa: clic otra vez"] end
+	return string.format(L["Ya la usa «%s»: clic otra vez"], cortoLetras(nombre, 22))
+end
+
 function K.Atajo(padre, opts)
 	opts = opts or {}
 	local b = K.Boton(padre, "", nil, { tipo = "secundario", ancho = opts.ancho or 160 })
@@ -443,7 +465,8 @@ function K.Atajo(padre, opts)
 		if self.alfaEsperando then
 			texto, color = L["Pulsa una tecla…"], "acento"
 		elseif self.alfaArmada then
-			texto, color = L["Ya se usa: clic otra vez"], "peligro"
+			-- 1.4.9 (U14): dice quién la usa («Ya la usa «Saltar»: clic otra vez»).
+			texto, color = K.TextoTeclaOcupada(self.alfaQuien), "peligro"
 		elseif self.alfaDice then
 			texto, color = self.alfaDice, "aviso"
 		else
@@ -548,8 +571,25 @@ function K.BotonIcono(padre, icono, alClic, opts)
 	if opts.tecla then b.alfaTecla = opts.tecla end -- 1.4.0 (58)
 	function b:SetIcono(nombre) self.alfaIcono = nombre pintarBotonIcono(self) end
 	function b:SetMarcado(on) self.alfaActivo = on and true or nil pintarBotonIcono(self) end
+	-- 1.4.9 (U23): por chico que se vea, la zona de clic mide al menos
+	-- K.ZONA_CLIC (24 px) por lado: se agranda hacia afuera sin mover el dibujo.
+	-- Se rehace si alguien cambia su tamaño (SetSize / SetWidth / SetHeight).
+	b:SetScript("OnSizeChanged", K.ZonaClic)
+	K.ZonaClic(b)
 	K.Pintar(b, pintarBotonIcono)
 	return b
+end
+
+K.ZONA_CLIC = 24
+-- La zona de clic de un botón chico: al menos K.ZONA_CLIC por lado. -> extra x, y
+function K.ZonaClic(b, w, h)
+	if not (b and b.SetHitRectInsets) then return 0, 0 end
+	w, h = K.num(w or b:GetWidth(), 0), K.num(h or b:GetHeight(), 0)
+	local ex = max(0, floor((K.ZONA_CLIC - w) / 2 + 0.5))
+	local ey = max(0, floor((K.ZONA_CLIC - h) / 2 + 0.5))
+	b:SetHitRectInsets(-ex, -ex, -ey, -ey)
+	b.alfaZonaClic = (ex > 0 or ey > 0) and { ex, ey } or nil
+	return ex, ey
 end
 
 ---------------------------------------------------------------------------
@@ -642,11 +682,37 @@ local function activoDe(c, on)
 end
 
 -- opts = { valor, clave ("id.clave"), get = fn() -> valor, set = fn(valor), alCambiar = fn(valor), ayuda }
+-- 1.4.9 (U19): clic derecho en un interruptor con clave = vuelve a su valor
+-- de fábrica, con «Deshacer» (N.ConDeshacer, Seguro.lua). -> true si cambió
+function K.InterruptorDeFabrica(s)
+	local clave = s and s.alfaClave
+	if type(clave) ~= "string" or not (N.AjusteDeFabrica and N.PonerAjuste) then return false end
+	if InCombatLockdown and InCombatLockdown() then return false end
+	local fab = N.AjusteDeFabrica(clave)
+	if type(fab) ~= "boolean" then return false end
+	if (s.alfaValor and true or false) == fab then
+		if K.Aviso then K.Aviso({ titulo = L["Ya está como venía"], texto = L["Este interruptor ya tiene su valor de fábrica."], icono = "ic-info", pedido = true, duracion = 4 }) end
+		return false
+	end
+	local function poner()
+		guardarAjuste(clave, fab)
+		s:SetValor(fab)
+		if s.alCambiar then K.Llamar(s.alCambiar, fab, s) end
+	end
+	if N.ConDeshacer then
+		N.ConDeshacer({ titulo = L["Como venía de fábrica"], icono = "ic-ajustes",
+			texto = fab and L["Lo dejé prendido, como venía."] or L["Lo dejé apagado, como venía."] }, poner)
+	else
+		poner()
+	end
+	return true
+end
+
 function K.Interruptor(padre, opts)
 	opts = opts or {}
 	local s = CreateFrame("Button", nil, padre)
 	s:SetSize(36, K.ALTO.interruptor)
-	s:RegisterForClicks("LeftButtonUp")
+	s:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	s.caja = K.Caja(s, { corte = K.CORTE.chico })
 	s.Perilla = s:CreateTexture(nil, "ARTWORK")
 	s.Perilla:SetTexture(K.Ruta("knob"))
@@ -670,7 +736,9 @@ function K.Interruptor(padre, opts)
 		if on == false then self:Disable() else self:Enable() end
 		self:SetAlpha(on == false and 0.45 or 1)
 	end
-	s:SetScript("OnClick", function(self)
+	s:SetScript("OnClick", function(self, boton)
+		-- 1.4.9 (U19): el derecho, a como venía (solo con clave y fuera de combate)
+		if boton == "RightButton" then K.InterruptorDeFabrica(self) return end
 		local v = not self.alfaValor
 		self:SetValor(v)
 		guardarControl(self, v)

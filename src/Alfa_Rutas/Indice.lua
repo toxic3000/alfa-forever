@@ -5,8 +5,9 @@
 --
 -- Todo sale del Codex del motor (A.Codex) y de su Lookup (A.Lookup): quién
 -- da y recibe cada misión, sus objetivos, sus recompensas, su XP. El camino
--- se mide en línea recta (A.DirectTravelCost): el planificador de rutas del
--- motor tarda hasta 40 ms por consulta y aquí se comparan cientos.
+-- se mide en línea recta (M.LineaRecta): el buscador de rutas tarda más por
+-- consulta y aquí se comparan cientos.
+
 --
 --   Indice.CodexListo() -> ok, motivo         -- carga el Codex (nunca en combate)
 --   Indice.Pedir(fn(indice | nil, motivo))    -- el índice (lo arma en segundo plano la primera vez)
@@ -92,10 +93,8 @@ end
 function I.Viaje(a, b)
 	if not (a and b and a.map and b.map) then return LEJOS end
 	if a == b then return 0 end
-	local f = A.DirectTravelCost
-	if type(f) ~= "function" then return LEJOS end
-	local ok, t = pcall(f, a, b)
-	if ok and type(t) == "number" then return t end
+	local t = M.LineaRecta(a, b)
+	if type(t) == "number" then return t end
 	return LEJOS
 end
 

@@ -150,8 +150,8 @@ end
 local seguidores = {} -- completo -> true
 
 local function miPunto()
-	local Nav = A.Nav
-	local ok, t = pcall(function() return Nav and Nav.GetTarget and Nav.GetTarget() end)
+	local Nav = N.Viaje
+	local ok, t = pcall(function() return Nav and Nav.DestinoActual and Nav.DestinoActual() end)
 	if not (ok and type(t) == "table" and t.map and t.x and t.y) then return nil end
 	return t
 end
@@ -207,13 +207,13 @@ end
 RG.Pintar = pinta
 
 local function soltarFlecha()
-	local Nav = A.Nav
+	local Nav = N.Viaje
 	local t = sig and sig.objetivo
-	if not (t and Nav and Nav.GetTarget) then return end
-	local ok, actual = pcall(Nav.GetTarget)
+	if not (t and Nav and Nav.DestinoActual) then return end
+	local ok, actual = pcall(Nav.DestinoActual)
 	if ok and actual == t then
-		if Nav.Trip and Nav.Trip() and Nav.EndTrip then pcall(Nav.EndTrip)
-		elseif Nav.ReleaseTarget then pcall(Nav.ReleaseTarget) end
+		if Nav.ViajeActual and Nav.ViajeActual() and Nav.Terminar then pcall(Nav.Terminar)
+		elseif Nav.Soltar then pcall(Nav.Soltar) end
 	end
 end
 
@@ -234,9 +234,9 @@ end
 local function vigilar()
 	if not sig then N.Quitar("rutas.rutaGrupo") return end
 	if not activo() or not miembro(sig.completo) or ahora() - sig.at > PERDIDO then RG.Dejar() return end
-	local Nav = A.Nav
-	if sig.objetivo and Nav and Nav.GetTarget then
-		local ok, actual = pcall(Nav.GetTarget)
+	local Nav = N.Viaje
+	if sig.objetivo and Nav and Nav.DestinoActual then
+		local ok, actual = pcall(Nav.DestinoActual)
 		if ok and actual ~= sig.objetivo then RG.Dejar(true) end
 	end
 end
@@ -259,8 +259,8 @@ end
 local function alPunto(completo, map, x, y, f, label)
 	if not (sig and sig.completo == completo) then return end
 	sig.at = ahora()
-	local Nav = A.Nav
-	if not (Nav and Nav.SetTarget) then return end
+	local Nav = N.Viaje
+	if not (Nav and Nav.Destino) then return end
 	if not map then
 		sig.punto = nil
 		soltarFlecha()
@@ -271,15 +271,15 @@ local function alPunto(completo, map, x, y, f, label)
 	local etiqueta = (label and label ~= "") and label or format(L["La ruta de %s"], sig.corto)
 	sig.punto = { map = map, x = x, y = y, f = f, label = label }
 	local t = sig.objetivo
-	local okA, actual = pcall(Nav.GetTarget)
-	if t and okA and actual == t and t.f == f and Nav.MoveTarget then
-		pcall(Nav.MoveTarget, t, map, x, y)
+	local okA, actual = pcall(Nav.DestinoActual)
+	if t and okA and actual == t and t.f == f and Nav.Mover then
+		pcall(Nav.Mover, t, map, x, y)
 		t.label = etiqueta
 	else
-		local ok, nuevo = pcall(Nav.SetTarget, map, x, y, etiqueta, f)
+		local ok, nuevo = pcall(Nav.Destino, map, x, y, etiqueta, f)
 		if ok and nuevo then
 			sig.objetivo = nuevo
-			if Nav.StartTrip then pcall(Nav.StartTrip, nuevo, sig.corto, L["Con tu grupo"], "follow") end
+			if Nav.Empezar then pcall(Nav.Empezar, nuevo, sig.corto, L["Con tu grupo"], "follow") end
 		end
 	end
 	pinta()

@@ -205,8 +205,10 @@ local function entrada(bolsa, s, rec, propio)
 		local e = O.Info(rec.i, rec.l)
 		ent.e = e
 		if O.EsEquipo(e) then
-			ent.nivel = O.Nivel(rec.l) or e.nivelBase
-			if propio and rec.l and M.Get("marcaMejora") then ent.mejora = esMejora(rec.l) end
+			-- 1.4.9 (O43): sin enlace guardado (un objeto común), el del id.
+			local link = M.EnlaceDe(rec)
+			ent.nivel = O.Nivel(link) or e.nivelBase
+			if propio and link and M.Get("marcaMejora") then ent.mejora = esMejora(link) end
 		end
 		ent.cat = O.Categoria(rec, e, bolsa)
 	end
@@ -440,9 +442,44 @@ end
 -- y los de tus otros personajes: los botones que se ven, uno junto al otro
 -- desde la derecha (sin huecos de los que no aplican), luego las vistas y el
 -- título con todo el espacio que queda.
+-- 1.4.9 (U64): los botones de la cabecera dicen qué son si sobra lugar (sin
+-- agrandar nunca la ventana: solo usan el espacio que ya queda), y «Leyenda»
+-- (el ícono de información) dice qué es cada marca de las casillas.
+local CON_TEXTO = { "Personajes", "Conjuntos", "Separar" }
+local function etiquetar(b, texto)
+	if not b or b.Etiqueta then return end
+	b.Etiqueta = K.Texto(b, "pequeno", "textoSuave")
+	b.Etiqueta:SetWordWrap(false)
+	K.Escribir(b.Etiqueta, texto)
+	b.Etiqueta:Hide()
+	b.alfaCompacto = K.num(b:GetWidth(), 28)
+end
+local function conTexto(b, on)
+	if not (b and b.Etiqueta) then return 0 end
+	local w = b.alfaCompacto or 28
+	b.Icono:ClearAllPoints()
+	if on then
+		local tw = math.ceil(K.AnchoTexto(b.Etiqueta))
+		b.Icono:SetPoint("LEFT", b, "LEFT", floor((w - b.Icono:GetWidth()) / 2 + 0.5), 0)
+		b.Etiqueta:ClearAllPoints()
+		b.Etiqueta:SetPoint("LEFT", b.Icono, "RIGHT", ESP.xs, 0)
+		b.Etiqueta:Show()
+		b:SetWidth(w + tw + ESP.s)
+	else
+		b.Icono:SetPoint("CENTER")
+		b.Etiqueta:Hide()
+		b:SetWidth(w)
+	end
+	b.alfaConTexto = on and true or nil
+	return K.num(b:GetWidth(), w) - w
+end
+V.ConTexto = conTexto
+
 function V.Cabecera(f)
 	if not f.Cabeza then return end
 	local cab = f.Cabeza
+	-- (U64) primero todos compactos, para medir lo que de veras hace falta.
+	for _, n in ipairs(CON_TEXTO) do if f[n] then conTexto(f[n], false) end end
 	local ultimo = f.Personajes
 	for _, w in ipairs({ f.Conjuntos or false, f.Separar or false }) do
 		if w and w:IsShown() then
@@ -460,7 +497,7 @@ function V.Cabecera(f)
 	-- Lo que necesita: los botones (con sus huecos de verdad), las vistas, el
 	-- ícono y el título entero.
 	local necesita = ESP.s + (PAD + 2) + 18 + ESP.s + K.num(f.Titulo:GetStringWidth(), 60) + ESP.s
-	local iconos = { f.Cerrar, f.Ajustes, f.Personajes, f.Conjuntos or false, f.Separar or false }
+	local iconos = { f.Cerrar, f.Ajustes, f.Personajes, f.Conjuntos or false, f.Separar or false, f.Leyenda or false }
 	for _, w in ipairs(iconos) do
 		if w and w:IsShown() then necesita = necesita + K.num(w:GetWidth(), 28) + 2 end
 	end
@@ -472,6 +509,20 @@ function V.Cabecera(f)
 		f.anchoCabecera = necesita
 		-- Solo si ya no cabe (o sobraba): la ventana se vuelve a medir.
 		if f:IsShown() and (necesita > K.num(f.ancho, MIN_W) or (antes and antes > MIN_W)) then V.Ya(f) end
+	end
+	-- (U64) con lugar de sobra, los botones con su nombre (de derecha a izquierda).
+	local sobra = K.num(f.ancho, MIN_W) - necesita - ESP.l
+	for _, n in ipairs(CON_TEXTO) do
+		local b = f[n]
+		if b and b.Etiqueta and b:IsShown() then
+			local extra = math.ceil(K.AnchoTexto(b.Etiqueta)) + ESP.s
+			if extra <= sobra then sobra = sobra - conTexto(b, true) end
+		end
+	end
+	if f.Leyenda then
+		f.Leyenda:ClearAllPoints()
+		f.Leyenda:SetPoint("RIGHT", ultimo, "LEFT", -2, 0)
+		ultimo = f.Leyenda
 	end
 	if f.GrupoVistas then
 		f.GrupoVistas:ClearAllPoints()
@@ -1394,6 +1445,14 @@ local function crear(tipo)
 		f.BotonBolsas:SetPoint("RIGHT", ultimo, "LEFT", -ESP.xs, 0)
 		ultimo = f.BotonBolsas
 	end
+	-- 1.4.9 (U64): el nombre de cada botón (si cabe) y la leyenda de las marcas.
+	etiquetar(f.Personajes, L["Personajes"])
+	etiquetar(f.Conjuntos, L["Conjuntos"])
+	etiquetar(f.Separar, L["Separar"])
+	f.Leyenda = K.BotonIcono(cab, "ic-info", nil, { tam = 28, icono = 14 })
+	K.ConInfo(f.Leyenda, L["Qué es cada marca"], L["Flecha verde: es mejora para ti.\nCandado: Alfa nunca lo vende ni lo tira.\nBrillo: llegó hace poco.\n«!»: es de una misión (llena si la empieza).\nMoneda: chatarra, para vender.\nCon «Separar»: martillo para la subasta y moneda para el comerciante."])
+	f.Leyenda:SetPoint("RIGHT", ultimo, "LEFT", -2, 0)
+	ultimo = f.Leyenda
 	-- Las tres vistas, como un grupo de segmentos de ícono.
 	local grupo = CreateFrame("Frame", nil, cab)
 	grupo.caja = K.Caja(grupo, { fondo = "hundido", borde = "linea", corte = K.CORTE.control })

@@ -39,7 +39,7 @@ end
 
 local function armar(ix, nivel)
 	local Ix = I()
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	local out = {}
 	for _, e in ipairs(ix.lista or {}) do
 		if (e.min or 1) == nivel and not Ix.EnRegistro(e.id) then

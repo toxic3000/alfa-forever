@@ -71,24 +71,26 @@ end)
 PASO("R38: lo aprendido que contradice los datos se olvida", function()
   REVISA(AD and AD.Cargar and AD.Cargar(), "no cargan los datos de Alfa")
   local t = N.Datos(D.ID)
-  t.jefesNpc, t.jefesNombre = t.jefesNpc or {}, t.jefesNombre or {}
+  -- (1.4.9, C46: los nombres van por idioma: Pj.Nombres())
+  t.jefesNpc = t.jefesNpc or {}
+  local nm = Pj.Nombres()
   t.jefesNpc[167] = 4444        -- un ayudante (los datos dicen VanCleef, 639)
   t.jefesNpc[9997] = 777        -- un jefe que los datos no conocen: se queda
   t.jefesNpc[9996] = "basura"   -- no es un PNJ
-  t.jefesNombre["pirata defias"] = 4444
-  t.jefesNombre["rey escondido"] = 777
+  nm["pirata defias"] = 4444
+  nm["rey escondido"] = 777
   local n = Pj.Validar()
   REVISA(t.jefesNpc[167] == nil, "el ayudante aprendido sigue como jefe del encuentro 167")
   REVISA(t.jefesNpc[9996] == nil, "un valor que no es PNJ sigue guardado")
   REVISA(t.jefesNpc[9997] == 777, "se borró lo aprendido que los datos no contradicen")
-  REVISA(t.jefesNombre["pirata defias"] == nil, "el nombre que apuntaba al ayudante sigue")
-  REVISA(t.jefesNombre["rey escondido"] == 777, "se borró un nombre bueno")
+  REVISA(nm["pirata defias"] == nil, "el nombre que apuntaba al ayudante sigue")
+  REVISA(nm["rey escondido"] == 777, "se borró un nombre bueno")
   REVISA(n == 3, "no dijo cuántos olvidó: " .. tostring(n))
   -- Y al leer: lo que no coincide se va solo.
   t.jefesNpc[167] = 4444
   local npc, de = Pj.Npc({ dungeon = 167 })
   REVISA(npc == 639 and de == "datos" and t.jefesNpc[167] == nil, "Pj.Npc no limpió lo aprendido mal: " .. tostring(t.jefesNpc[167]))
-  t.jefesNpc[9997], t.jefesNombre["rey escondido"] = nil, nil
+  t.jefesNpc[9997], nm["rey escondido"] = nil, nil
 end)
 
 ---------------------------------------------------------------------------

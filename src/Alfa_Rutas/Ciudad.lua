@@ -55,10 +55,10 @@ end
 local function est() return M.Personaje().ciudad end
 function Cd.Estado() return est() end
 
-local function cerca() return M.Cerca end
+local function buscarCerca() return M.Cerca end
 
 local function ir(tipo)
-	local Ce = cerca()
+	local Ce = buscarCerca()
 	if not (Ce and Ce.Ir) then return false end
 	local ok, r = pcall(Ce.Ir, tipo, nil, true)
 	if not (ok and r) and tipo == "repair" then ok, r = pcall(Ce.Ir, "vendor", nil, true) end

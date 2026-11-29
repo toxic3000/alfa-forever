@@ -1,0 +1,23 @@
+{
+ "%d yd": "%d码",
+ "%d m": "%d 米",
+ "%.1f km": "%.1f 公里",
+ "%.1fk yd": "%.1f千码",
+ "La ruta de Alfa hasta el destino de la flecha y lo que costó calcularla": "Alfa 到箭头目的地的路线以及计算所用时间",
+ "No hay destino en la flecha.": "箭头没有目的地。",
+ "Sin ruta: %s.": "没有路线：%s。",
+ "Ruta de Alfa: %s en total (calculada en %.1f ms).": "Alfa 的路线：共 %s（计算用时 %.1f 毫秒）。",
+ "A pie, %s": "步行，%s",
+ "En vuelo, %d escalas": "飞行，经停 %d 处",
+ "En barco": "乘船",
+ "En zepelín": "乘飞艇",
+ "En tranvía": "乘矿道地铁",
+ "Por el portal": "穿过传送门",
+ "Con la piedra de hogar": "使用炉石",
+ "Con tu hechizo de viaje": "使用你的旅行法术",
+ "Por donde ya viajaste": "走你走过的路",
+ "faltan los datos de viaje de Alfa": "缺少 Alfa 的旅行数据",
+ "en combate": "战斗中",
+ "no sé dónde estás": "不知道你在哪里",
+ "no hay forma de llegar": "没有办法到达那里"
+}

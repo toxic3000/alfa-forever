@@ -59,6 +59,9 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks of Blizzar
 | `Alfa_Datos/LICENSE-VMaNGOS.txt` | los datos propios de Alfa: VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Datos/LICENSE-CMaNGOS.md` | los datos propios de Alfa: CMaNGOS Classic-DB (GPL-3.0) |
 | `Alfa_Datos/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard |
+| `Alfa_Viajes/LICENSE-VMaNGOS.txt` | la red de viaje propia de Alfa: VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Viajes/LICENSE-CMaNGOS.md` | la red de viaje propia de Alfa: CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Viajes/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (viajes) |
 | `Alfa_Mundo/LICENSE-OpenMap.txt` | OpenMap (MIT) |
 | `Alfa_Mundo/LICENSE-TerrainWorldMap.txt` | TerrainWorldMap (MIT) |
 | `Alfa_Mundo/Media/Territorios/LICENSE-OpenMap.txt` | las máscaras de OpenMap (MIT) |

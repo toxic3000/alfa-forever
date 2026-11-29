@@ -416,7 +416,10 @@ step("Peligros: cada pin guarda el marco de su aparición (f = \"e\" del Codex)"
     Each = function(tipo, fn) if tipo == "npc" then for id in pairs(npcs) do fn(id) end end end,
     Npc = function(id) return npcs[id] end }
   Pe.Olvidar()
-  con(A, { Codex = X, Pins = { SetLayer = function(n, p) capas[n] = p end, ClearLayer = function(n) capas[n] = false end } }, function()
+  -- puente 1.4.9: la capa vive en N.Pines; sin los datos de Alfa, Peligros usa el Codex (aquí, el de prueba).
+  con(AlfaNucleo.Pines, { Capa = function(n, p) capas[n] = p end, Limpiar = function(n) capas[n] = false end }, function()
+  con(AlfaDatos or {}, { Listo = function() return false end }, function()
+  con(A, { Codex = X }, function()
     con(Mu.Descubrir, { Zona = function() return 1440 end }, function()
       Pe.Indexar()
       RUN_TIMERS(5)
@@ -431,6 +434,8 @@ step("Peligros: cada pin guarda el marco de su aparición (f = \"e\" del Codex)"
       check(era and era.f == "e", "el pin del Codex perdió su marco Era (f = \"e\")")
       check(vivo and vivo.f == nil, "un punto sin marco salió con marco")
     end)
+  end)
+  end)
   end)
   Pe.Olvidar()
 end)

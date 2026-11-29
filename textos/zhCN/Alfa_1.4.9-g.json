@@ -1,0 +1,20 @@
+{
+ "Ya la usa el mando: clic otra vez": "手柄已在使用：再点一次",
+ "Ya la usa «%s»: clic otra vez": "已被「%s」使用：再点一次",
+ "Ya está como venía": "已是默认状态",
+ "Este interruptor ya tiene su valor de fábrica.": "这个开关已经是默认值了。",
+ "Como venía de fábrica": "恢复默认",
+ "Lo dejé prendido, como venía.": "已按默认打开。",
+ "Lo dejé apagado, como venía.": "已按默认关闭。",
+ "Avisos callados": "提示已静音",
+ "Los avisos de «%s» quedan en la campanita. Los vuelves a prender en Ajustes > Estilo y sonido.": "「%s」的提示会留在铃铛里。可在 设置 > 样式与声音 中重新打开。",
+ "Callar los avisos de «%s»": "静音「%s」的提示",
+ "Los avisos de errores se apagan en Ajustes > Estilo y sonido.": "错误提示请在 设置 > 样式与声音 中关闭。",
+ "Tus datos de Alfa llegaron vacíos": "你的 Alfa 数据是空的",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró). Tengo una copia del %s: tus candados, lugares de ventanas, tu ficha y tus récords.": "Alfa 的文件几乎是空的（被游戏截断或被删除）。我有一份 %s 的副本：你的锁定、窗口位置、角色卡和纪录。",
+ "El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró) y no tengo copia de tus datos. Tus ajustes tienen sus propios respaldos.": "Alfa 的文件几乎是空的（被游戏截断或被删除），而我没有你数据的副本。你的设置有自己的备份。",
+ "Restaurar": "恢复",
+ "Datos restaurados": "数据已恢复",
+ "Volvió %d parte. Algunas cosas se ven completas al recargar la interfaz.": "恢复了 %d 部分。有些内容在重新载入界面后才会完整显示。",
+ "Volvieron %d partes. Algunas cosas se ven completas al recargar la interfaz.": "恢复了 %d 部分。有些内容在重新载入界面后才会完整显示。"
+}

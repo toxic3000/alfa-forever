@@ -13,6 +13,10 @@
 --   4. En memoria de Lya: la tarjeta de su recuerdo (Alfa_Lya). Las donaciones no
 --      van en el juego (reglas de Blizzard): viven en CurseForge, GitHub y Discord.
 --   5. Los ajustes: tu rastro (compartir) y qué se ve en el mapa.
+-- 1.4.9 (U62): lo esencial primero (tu guarida, las citas, el clan y Lya) y lo
+-- demás de la manada (calendario, tablón, notas, raros, «¿Quién tiene…?»,
+-- encargos, la semana, mentor, botín...) bajo «Más de la manada», plegado de
+-- fábrica: un clic lo abre (se recuerda: N.Datos("manada").masAbierto).
 -- Mientras la página está a la vista se revisa cada REFRESCO segundos y se
 -- rehace solo si algo de lo que muestra cambió (distancias, quién, dónde).
 --
@@ -1302,7 +1306,7 @@ end
 -- quién cazaste y los ignorados de la manada (cada uno en su ventana).
 local function bloqueMas(padre)
 	return bloqueLista(padre, {
-		icono = "ic-manada", sobre = L["Más de la manada"],
+		icono = "ic-manada", sobre = L["La semana y tus compañeros"],
 		llenar = function()
 			local Hz = M.Hazanas
 			local hechas = Hz and Hz.Hechas and Hz.Hechas() or 0
@@ -1747,7 +1751,8 @@ local function grupos(ui, padre)
 		texto = L["Tus misiones, raros, mazmorras y niveles de la semana suman en «La semana de la manada» de tu hermandad."] })
 	-- 1.4.7: lo que Alfa aprende de Forever (Aprende.lua).
 	juntos:Fila({ titulo = L["Compartir lo que Alfa aprende"], control = interruptor("aprendeCompartir"),
-		texto = L["Quién da y recibe cada misión y dónde están los PNJ que Alfa aún no conocía: lo que ves ayuda a tu hermandad, y lo suyo cuenta cuando dos lobos dicen lo mismo. Nunca tu nombre, y los lugares salen unos minutos después. También /alfa aprende."] })
+		-- 1.4.9: también los vuelos y barcos que mides (Viajes.lua).
+		texto = L["Quién da y recibe cada misión, dónde están los PNJ que Alfa aún no conocía y cuánto tardan los vuelos y los barcos: lo que ves ayuda a tu hermandad, y lo suyo cuenta cuando dos lobos dicen lo mismo. Nunca tu nombre, y los lugares salen unos minutos después. También /alfa aprende."] })
 	-- 1.3.9: el censo de la hermandad (Censo.lua).
 	juntos:Fila({ titulo = L["Lobos con Alfa"], control = interruptor("censo"),
 		texto = L["Tu versión de Alfa a tu hermandad, para saber quién usa Alfa y quién debe actualizar. Tu nivel y tu zona solo si los compartes."] })
@@ -1915,6 +1920,17 @@ local BLOQUE_AJUSTE = {
 	mentor = "mentor", botin = "botin", encargos = "encargos",
 }
 
+-- 1.4.9 (U62): lo que va plegado bajo «Más de la manada», en su orden.
+local MAS = { "calendario", "tablon", "guaridasVivo", "notas", "cazados", "quienTiene", "encargos", "semana", "mentor", "botin", "mas" }
+P.MAS = MAS
+function P.MasAbierto() return N.Datos(ID).masAbierto == true end
+function P.PlegarMas(abierto)
+	if abierto == nil then abierto = not P.MasAbierto() end
+	N.Datos(ID).masAbierto = abierto and true or nil
+	M.Avisar()
+	return abierto and true or false
+end
+
 local function llenar(ui)
 	local t = ui.tablero
 	local gente = P.Ordenar(M.Gente.Manada())
@@ -1951,6 +1967,23 @@ local function llenar(ui)
 	K.Mostrar(ui.calendario, citas and N.Get(ID, "calendario") ~= false)
 	for bloque, clave in pairs(BLOQUE_AJUSTE) do
 		if ui[bloque] then K.Mostrar(ui[bloque], N.Get(ID, clave) ~= false) end
+	end
+	-- 1.4.9 (U62): «Más de la manada», plegado o abierto (lo apagado no cuenta).
+	local abierto, cuantos = P.MasAbierto(), 0
+	for _, bloque in ipairs(MAS) do
+		local b = ui[bloque]
+		if b then
+			local clave = BLOQUE_AJUSTE[bloque]
+			local prendido = (clave == nil or N.Get(ID, clave) ~= false)
+			if bloque == "calendario" then prendido = citas and N.Get(ID, "calendario") ~= false end
+			if prendido then cuantos = cuantos + 1 end
+			K.Mostrar(b, prendido and abierto)
+		end
+	end
+	if ui.secMas then
+		ui.secMas:Set(L["Más de la manada"], { cuenta = cuantos > 0 and cuantos or nil,
+			enlace = { texto = abierto and L["Ocultar"] or L["Ver"], alClic = function() P.PlegarMas() end } })
+		K.Mostrar(ui.secMas, cuantos > 0)
 	end
 	ui.clan:Llenar()
 	ui.lya:Llenar()
@@ -1997,6 +2030,10 @@ function P.Construir(view)
 	if M.Marcador then ui.marcador = t:AgregarBloque(M.Marcador.Nuevo(t.Extra)) end
 	ui.guaridas = t:AgregarBloque(bloqueGuaridas(t.Extra), ui.marcador and { espacio = ESP.l } or nil)
 	ui.citas = t:AgregarBloque(bloqueCitas(t.Extra), { espacio = ESP.l })
+	-- 1.4.9 (U62): lo esencial primero; lo demás, plegado bajo «Más de la manada».
+	ui.clan = t:AgregarBloque(bloqueClan(ui, t.Extra), { espacio = ESP.l })
+	ui.lya = t:AgregarBloque(bloqueLya(t.Extra), { espacio = ESP.l })
+	ui.secMas = t:AgregarBloque(K.Seccion(t.Extra, L["Más de la manada"]), { espacio = ESP.xl })
 	ui.calendario = t:AgregarBloque(bloqueCalendario(t.Extra), { espacio = ESP.l }) -- 1.3.0
 	ui.tablon = t:AgregarBloque(bloqueTablon(t.Extra), { espacio = ESP.l })
 	ui.guaridasVivo = t:AgregarBloque(bloqueGuaridasVivo(t.Extra), { espacio = ESP.l })
@@ -2008,8 +2045,6 @@ function P.Construir(view)
 	ui.mentor = t:AgregarBloque(bloqueMentor(t.Extra), { espacio = ESP.l }) -- 1.3.0
 	ui.botin = t:AgregarBloque(bloqueBotin(t.Extra), { espacio = ESP.l })
 	ui.mas = t:AgregarBloque(bloqueMas(t.Extra), { espacio = ESP.l }) -- 1.4.3
-	ui.clan = t:AgregarBloque(bloqueClan(ui, t.Extra), { espacio = ESP.l })
-	ui.lya = t:AgregarBloque(bloqueLya(t.Extra), { espacio = ESP.l })
 	ui.ajustes = grupos(ui, t.Extra)
 	for i, g in ipairs(ui.ajustes) do t:AgregarBloque(g, { espacio = i == 1 and ESP.xl or ESP.l }) end
 	K.EnPagina(view, t, function() llenar(ui) end)

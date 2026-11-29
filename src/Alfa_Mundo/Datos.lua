@@ -13,12 +13,12 @@
 --   Geo.Cadena(u, v) -> continente, zona     lo que hay bajo un punto
 --   Geo.Capa(mapa) -> info, archivos         la primera capa de arte del mapa
 --   Geo.Continentes(), Geo.Zonas(cont)       los mapas que se dibujan
---   Geo.Niveles(zona) -> min, max            rango de niveles (datos del motor)
+--   Geo.Niveles(zona) -> min, max            rango de niveles (datos de Alfa, Niveles.lua)
+--   Geo.ColorNiveles(lo, hi, nivel), Geo.TextoNiveles(lo, hi), Geo.Faccion(), Geo.Permitido(mascara, f)
 --   Geo.Nombre(mapa)
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 
 local type, pairs, ipairs, pcall, tonumber, min, max = type, pairs, ipairs, pcall, tonumber, math.min, math.max
 
@@ -271,19 +271,15 @@ function Geo.Cadena(u, v)
 end
 
 ---------------------------------------------------------------------------
--- Niveles de zona: los del motor (Maps/ZoneLevels.lua, datos de pfQuest),
--- y si faltan, los que da el cliente (C_Map.GetMapLevels).
+-- Niveles de zona (1.4.9): los de los datos de Alfa (Niveles.lua); mientras se
+-- calculan, los del motor (respaldo hasta la 1.5.0) y luego los del cliente.
 ---------------------------------------------------------------------------
 
 function Geo.Niveles(zona)
-	local Maps = A.Maps
-	if Maps and type(Maps.GetZoneLevels) == "function" then
-		local lo, hi = Maps.GetZoneLevels(zona)
-		if num(lo) and num(hi) then return lo, hi end
-	end
-	local ok, lo, hi = llamar(api("GetMapLevels"), zona)
-	lo, hi = num(lo), num(hi)
-	if ok and lo and hi and lo > 0 and hi >= lo then return lo, hi end
+	local Nv = M.Niveles
+	if not Nv then return nil end
+	local lo, hi = Nv.De(zona)
+	if num(lo) and num(hi) then return lo, hi end
 	return nil
 end
 
@@ -293,15 +289,36 @@ function Geo.NivelJugador()
 	return type(info) == "table" and num(info.level) or nil
 end
 
--- "12–20" con el color del motor para tu nivel.
+-- 1.4.9: el color de un rango visto desde tu nivel (los de siempre): rojo muy
+-- por debajo, ámbar un poco, dorado dentro, verde un poco por encima y apagado
+-- cuando ya no da nada.
+function Geo.ColorNiveles(lo, hi, nivel)
+	if not (num(lo) and num(hi) and num(nivel)) then return "textDim" end
+	if nivel < lo - 2 then return "danger" end
+	if nivel < lo then return "warning" end
+	if nivel <= hi then return "quest" end
+	if nivel <= hi + 5 then return "success" end
+	return "textMuted"
+end
+
+-- "12–20" con el color para tu nivel.
 function Geo.TextoNiveles(lo, hi)
-	local Maps = A.Maps
 	if not (num(lo) and num(hi)) then return nil end
 	local texto = lo == hi and tostring(lo) or (lo .. "–" .. hi)
-	if Maps and type(Maps.FormatLevels) == "function" then texto = Maps.FormatLevels(lo, hi) end
-	local color = "quest"
-	if Maps and type(Maps.LevelColor) == "function" then color = Maps.LevelColor(lo, hi, Geo.NivelJugador()) end
-	return texto, color
+	return texto, Geo.ColorNiveles(lo, hi, Geo.NivelJugador())
+end
+
+-- 1.4.9: tu facción para los datos de viaje: 1 Alianza, 2 Horda, 0 otra; y si
+-- una máscara de facción (3 = las dos) te deja usar algo.
+function Geo.Faccion()
+	local C = N.Cliente
+	local info = C and type(C.Jugador) == "function" and C.Jugador()
+	local f = type(info) == "table" and info.faction or nil
+	return f == "Alliance" and 1 or f == "Horde" and 2 or 0
+end
+
+function Geo.Permitido(mascara, faccion)
+	return mascara == 3 or (faccion ~= 0 and mascara == faccion)
 end
 
 ---------------------------------------------------------------------------

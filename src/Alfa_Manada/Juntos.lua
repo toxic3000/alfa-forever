@@ -11,6 +11,9 @@
 -- Sale cuando cambia tu diario, como mucho una vez cada HUECO segundos, y
 -- se repite cada REFRESCO para quien llegó después. Nada en combate (el
 -- diario se lee al terminar). Se apaga con manada.cazarJuntos.
+-- 1.4.9 (O54): escucha el único oído del diario (N.AlDiario, Núcleo/Diario.lua)
+-- y solo relee y manda si cambió QUÉ misiones llevas (su firma): el avance
+-- de un objetivo, el botín o una ráfaga de QUEST_LOG_UPDATE ya no cuestan.
 --
 --   J.Mias() -> { [id] = título }        tus misiones ahora
 --   J.Comunes(clave) -> n, { ids }       las que haces con ese lobo (de tu zona)
@@ -289,18 +292,43 @@ local function alDiario()
 end
 J.AlDiario = alDiario
 
-local pendiente = false
-local function luego()
-	if pendiente then return end
-	pendiente = true
-	N.Despues(2, function()
-		pendiente = false
-		alDiario()
-	end)
+-- Qué misiones llevas (sin su avance): de la firma del diario «id:listo:avance,...».
+local function soloIds(firma)
+	if type(firma) ~= "string" then return nil end
+	local ids = {}
+	for q in firma:gmatch("(%d+):%d+:%d+") do ids[#ids + 1] = q end
+	table.sort(ids)
+	return concat(ids, ",")
 end
+J.SoloIds = soloIds
 
-for _, ev in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN" }) do
-	N.Evento(ev, luego)
+local ultimaFirma -- la de la última lectura
+J.lecturas = 0 -- (para el banco: cuántas veces se leyó el diario)
+local function alCambiarDiario(_, firma)
+	local f = soloIds(firma)
+	if f and f == ultimaFirma then return end
+	ultimaFirma = f
+	J.lecturas = J.lecturas + 1
+	alDiario()
+end
+J.AlCambiarDiario = alCambiarDiario
+
+if N.AlDiario then
+	N.AlDiario("manada.juntos", alCambiarDiario)
+else
+	local pendiente = false
+	local function luego()
+		if pendiente then return end
+		pendiente = true
+		N.Despues(2, function()
+			pendiente = false
+			J.lecturas = J.lecturas + 1
+			alDiario()
+		end)
+	end
+	for _, ev in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN" }) do
+		N.Evento(ev, luego)
+	end
 end
 
 N.AlConectar(function()

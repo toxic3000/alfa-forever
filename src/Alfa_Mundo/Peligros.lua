@@ -1,18 +1,20 @@
 -- Alfa - Mundo: los peligros de tu zona (1.3.0). toxic3000 / La Jauría. GPL-3.0.
 --
--- Una capa propia de Alfa.Pins, mundo.peligros: los élites y los raros
--- peligrosos de la zona donde estás, según los datos de criaturas del Codex
--- (bandera de élite, de raro y su nivel) contra el tuyo:
+-- Una capa propia de N.Pines (Pines.lua), mundo.peligros: los élites y los raros
+-- peligrosos de la zona donde estás, según los datos de criaturas de Alfa
+-- (1.4.9: AlfaDatos.Info, rango 1 élite, 2 raro élite, 4 raro; antes el Codex
+-- del motor, que queda de respaldo si AlfaDatos no está) contra tu nivel:
 --   * un élite cuenta si su nivel más alto no es gris para ti (todavía pega);
 --   * un raro cuenta si es élite o si te pasa por 2 niveles o más;
 --   * lo de dentro de mazmorras y bandas no (eso es la página Mazmorras).
 -- Rojo si te pasa por 3 niveles o más; ámbar si no. Un pin por criatura y por
 -- grupo de apariciones cercanas; PINES como mucho, los más peligrosos primero.
 --
--- El índice (zona -> criaturas) se arma una vez por sesión, poco a poco (LOTE
--- por cuadro, fuera de combate) y solo con el Codex ya cargado: lo carga el
--- mapa de Alfa al abrirse (Marcas.lua, Mc.PrepararDatos) o cualquier otra cosa
--- que lo use (CODEX_LOADED). Nada se arma con la capa apagada.
+-- El índice (zona -> criaturas) se arma una vez por sesión, poco a poco (unos
+-- ms por cuadro, fuera de combate) y solo con los datos ya cargados: los carga
+-- el mapa de Alfa al abrirse (Marcas.lua, Mc.PrepararDatos) o cualquier otra cosa
+-- que los use. Nada se arma con la capa apagada. Con AlfaDatos, quien ofrece algo
+-- (misiones, comercio, un guardia que charla: banderas) no cuenta: es de los tuyos.
 --
 --   Pe.Indexar(listo)  Pe.Lista(zona) -> { criatura, ... }  Pe.Refrescar()
 --   Pe.Peligro(c, nivel) -> "alto" | "medio" | nil
@@ -32,6 +34,7 @@ M.Peligros = Pe
 local CAPA = "mundo.peligros"
 Pe.CAPA = CAPA
 local LOTE = 300
+local PRESUPUESTO_MS = 3 -- 1.4.9: por cuadro, con AlfaDatos
 local PINES = 40
 local GRUPO = 6 -- 1.4.0 (72): % del mapa: los peligros más juntos que esto van en un solo pin con su número
 local CERCA = 4 -- % del mapa: apariciones más juntas que esto comparten pin
@@ -93,6 +96,56 @@ local function codex()
 	return X
 end
 
+-- Una criatura del Codex (ya cargado): ok, tabla.
+local function delCodex(X, id)
+	if not X then return false, nil end
+	return pcall(X.Npc, id) -- (sin Npc, pcall da false)
+end
+
+-- 1.4.9: los datos de Alfa, si ya están cargados.
+local function datos()
+	local D = rawget(_G, "AlfaDatos")
+	if not (type(D) == "table" and D.Listo and D.Listo() and D.Cada and D.Info and D.Mundo and D.EnMapa) then return nil end
+	return D
+end
+
+local function reloj()
+	local f = rawget(_G, "debugprofilestop")
+	if type(f) == "function" then return f() end
+	return (os and os.clock and os.clock() or 0) * 1000
+end
+
+-- Una criatura de AlfaDatos con la forma de las del Codex (para anotar): élite y
+-- raro por su rango, sus niveles, y cada punto en el mapa de su zona (una cueva
+-- cuenta como su zona, Niveles.lua). Los jefes (rango 3) y lo que tiene banderas
+-- (misiones, comercio, guardias) no. El nombre lo da el juego o lo aprendido.
+local RANGO = { [1] = { elite = true }, [2] = { elite = true, rare = true }, [4] = { rare = true } }
+local function deDatos(D, id)
+	local info = D.Info(id)
+	local r = info and RANGO[info.rango]
+	if not r or (info.banderas or 0) ~= 0 then return nil end
+	local Nv, Cl = M.Niveles, N.Cliente
+	local spawns = {}
+	for _, p in ipairs(D.Mundo(id)) do
+		local ui, x, y = D.EnMapa(p.c, p.wx, p.wy)
+		local zona = ui and Nv and Nv.ZonaDe and Nv.ZonaDe(ui) or ui
+		if zona and zona ~= ui and Cl and Cl.MundoAMapa then
+			local ok, a, b = pcall(Cl.MundoAMapa, p.c, p.wx, p.wy, zona)
+			x, y = ok and N.LeerNumero(a) or nil, ok and N.LeerNumero(b) or nil
+		end
+		if zona and x and y then spawns[#spawns + 1] = { map = zona, x = x, y = y } end
+	end
+	if #spawns == 0 then return nil end
+	local nombre = D.Nombre and D.Nombre("pnj", id) or nil
+	if not nombre then
+		-- (el del motor, solo si ya está cargado: nunca se carga por un nombre)
+		local ok, n = delCodex(codex(), id)
+		nombre = ok and type(n) == "table" and n.name or nil
+	end
+	return { name = nombre, level = info.nivelMin, levelMax = info.nivelMax, elite = r.elite, rare = r.rare, spawns = spawns }
+end
+Pe.DeDatos = deDatos
+
 -- Una criatura y sus apariciones en cada zona (agrupadas).
 -- 1.3.1: cada punto lleva su marco (f = "e": Era, como casi todo el Codex).
 -- Sin él, el mapa leía el punto como del juego y en las zonas que Forever
@@ -139,21 +192,34 @@ end
 local function paso()
 	local b = armando
 	if not b then return end
-	local X = codex()
-	if not X then armando = nil return end
+	local D = b.datos and datos()
+	local X = not b.datos and codex()
+	if not (D or X) then armando = nil return end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.peligros", function() N.Despues(0, paso) end)
 		return
 	end
-	local hasta = math.min(#b.ids, b.i + LOTE - 1)
-	for i = b.i, hasta do
-		local id = b.ids[i]
-		local ok, n = pcall(X.Npc, id)
-		if ok then anotar(b.porZona, id, n) end
+	if D then
+		local t0 = reloj()
+		while b.i <= #b.ids do
+			local id = b.ids[b.i]
+			local ok, n = pcall(deDatos, D, id)
+			if ok and n then anotar(b.porZona, id, n) end
+			b.i = b.i + 1
+			if reloj() - t0 >= PRESUPUESTO_MS then break end
+		end
+	else
+		local hasta = math.min(#b.ids, b.i + LOTE - 1)
+		for i = b.i, hasta do
+			local id = b.ids[i]
+			local ok, n = delCodex(X, id)
+			if ok then anotar(b.porZona, id, n) end
+		end
+		b.i = hasta + 1
 	end
-	b.i = hasta + 1
 	if b.i > #b.ids then
 		indice = b.porZona
+		Pe.DeAlfa = b.datos
 		armando = nil
 		local fin = b.listo
 		Pe.Refrescar()
@@ -167,16 +233,21 @@ end
 function Pe.Indexar(listo)
 	if indice then if listo then listo() end return true end
 	if armando then return false end
-	local X = codex()
-	if not (X and type(X.Each) == "function" and type(X.Npc) == "function") then return false end
 	local ids, vistos = {}, {}
-	for _, tipo in ipairs({ "rare", "npc" }) do
-		pcall(X.Each, tipo, function(id)
-			id = tonumber(id)
-			if id and not vistos[id] then vistos[id] = true ids[#ids + 1] = id end
-		end)
+	local D = datos()
+	if D then
+		D.Cada("pnj", function(id) ids[#ids + 1] = id end)
+	else
+		local X = codex()
+		if not (X and type(X.Each) == "function" and type(X.Npc) == "function") then return false end
+		for _, tipo in ipairs({ "rare", "npc" }) do
+			pcall(X.Each, tipo, function(id)
+				id = tonumber(id)
+				if id and not vistos[id] then vistos[id] = true ids[#ids + 1] = id end
+			end)
+		end
 	end
-	armando = { ids = ids, i = 1, porZona = {}, listo = listo }
+	armando = { ids = ids, i = 1, porZona = {}, listo = listo, datos = D ~= nil }
 	N.Despues(0, paso)
 	return false
 end
@@ -298,20 +369,20 @@ end
 Pe.Pines = pines
 
 function Pe.Refrescar()
-	local Pins = A.Pins
-	if not (login and Pins and type(Pins.SetLayer) == "function") then return end
+	local Pins = N.Pines
+	if not (login and Pins) then return end
 	local zona = M.Descubrir and M.Descubrir.Zona()
-	if not (activa() and zona) then Pins.ClearLayer(CAPA) return end
+	if not (activa() and zona) then Pins.Limpiar(CAPA) return end
 	if not indice then
-		Pins.ClearLayer(CAPA)
+		Pins.Limpiar(CAPA)
 		Pe.Indexar()
 		return
 	end
 	local lista = pines(zona)
 	if #lista > 0 then
-		Pins.SetLayer(CAPA, lista, { world = true, minimap = false, edge = false })
+		Pins.Capa(CAPA, lista, { mundo = true, minimapa = false })
 	else
-		Pins.ClearLayer(CAPA)
+		Pins.Limpiar(CAPA)
 	end
 end
 
@@ -346,7 +417,14 @@ for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP" }) do
 	N.Evento(ev, ev == "PLAYER_LEVEL_UP" and N.TrasNivel and N.TrasNivel("mundo.peligros", fn) or fn)
 end
 if N.Escuchar then
-	N.Escuchar("CODEX_LOADED", function() if login and activa() then pronto(1) end end)
+	N.Escuchar("CODEX_LOADED", function() if login and activa() and not indice then pronto(1) end end)
+	-- 1.4.9: los datos de Alfa, al cargarse (por quien sea), mandan sobre los del motor.
+	N.Evento("ADDON_LOADED", function(_, nombre)
+		if nombre == "Alfa_Datos" and login and activa() then
+			if indice and not Pe.DeAlfa then Pe.Olvidar() end
+			pronto(2)
+		end
+	end)
 	N.Escuchar("SETTING_CHANGED", function(path)
 		if path == "" or path == "mundo" or path == CAPA then pronto(0) end
 	end)

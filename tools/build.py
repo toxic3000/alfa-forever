@@ -78,6 +78,9 @@ def ajustar_toc(src: str, cfg: dict, principal: bool) -> str:
         if core is None:
             raise SystemExit("Alfa.toc sin Core\\Core.xml: no se sabe donde va Base\\Base.xml")
         out.insert(core, "Base\\Base.xml")
+    # 1.4.9: la navegación propia (motor/Alfa/Viaje, AlfaViaje) carga justo despues de la base.
+    if principal and "Viaje\\Viaje.xml" not in out:
+        out.insert(out.index("Base\\Base.xml") + 1, "Viaje\\Viaje.xml")
     return SALTO.join(out) + SALTO
 
 

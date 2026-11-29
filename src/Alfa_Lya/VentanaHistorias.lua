@@ -60,7 +60,16 @@ local function terminada(q, r)
 	return false
 end
 
-local function zonaDe(r) return r.zn or L["Otras tierras"] end
+-- 1.4.9 (O67): la zona y quién la recibe se guardan una sola vez (Historias.lua).
+local function zonaDe(r)
+	local Hi = H()
+	return (Hi and Hi.ZonaDe and Hi.ZonaDe(r)) or r.zn or L["Otras tierras"]
+end
+local function entregaDe(r)
+	local Hi = H()
+	if Hi and Hi.Entrega then return Hi.Entrega(r) end
+	return type(r.e) == "string" and r.e or nil
+end
 
 -- Se muestran las que tomaste (o entregaste): las que solo viste y rechazaste, no.
 local function mostrable(q, r)
@@ -81,7 +90,7 @@ end
 local function coincide(q, r, zona, buscar)
 	if buscar == "" then return true end
 	local minus = H().Minus
-	for _, s in ipairs({ r.t, r.g, r.e, zona, r.d, r.o }) do
+	for _, s in ipairs({ r.t, r.g, entregaDe(r) or false, zona, r.d, r.o }) do
 		if type(s) == "string" and minus(s):find(buscar, 1, true) then return true end
 	end
 	return tostring(q) == buscar
@@ -354,10 +363,11 @@ end
 local function fichaMision(d)
 	local q, r = d.q, d.r
 	local sub
-	if r.g and r.e and r.g ~= r.e then sub = format(L["Te la dio %s · Se entrega con %s"], r.g, r.e)
-	elseif r.g and r.e then sub = format(L["Te la dio y la recibe %s"], r.g)
+	local e = entregaDe(r)
+	if r.g and e and r.g ~= e then sub = format(L["Te la dio %s · Se entrega con %s"], r.g, e)
+	elseif r.g and e then sub = format(L["Te la dio y la recibe %s"], r.g)
 	elseif r.g then sub = format(L["Te la dio %s"], r.g)
-	elseif r.e then sub = format(L["Se entrega con %s"], r.e) end
+	elseif e then sub = format(L["Se entrega con %s"], e) end
 	B.enc:Set({ icono = "ic-misiones", sobre = zonaDe(r), titulo = tituloDe(q, r), subtitulo = sub })
 	local abierta = enRegistro(q)
 	local hecha = terminada(q, r)

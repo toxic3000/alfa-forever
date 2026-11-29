@@ -202,6 +202,9 @@ step("Solo el contenido y su X toman el ratón; nunca la franja ancha", function
   limpiar()
   local clic = 0
   K.Anuncio({ estilo = "raro", titulo = "Rak'shiri", alClic = function() clic = clic + 1 end, pista = "Clic: ir de caza", ya = true })
+  -- 1.4.9: el ratón, solo ya a la vista (no entrando) y la X solo al pasar por encima.
+  TIEMPO_CORTO(1)
+  FIRE(anuncio().Toque, "OnEnter")
   local a = actual()
   check(a and a.toca and a.x and not a.marcoToca, "la franja entera toma el ratón (o el contenido/la X no)")
   check(a and a.tocaAncho and a.tocaAncho < a.ancho, "lo que se toca es tan ancho como la franja: " .. tostring(a and a.tocaAncho))
@@ -216,6 +219,8 @@ step("Solo el contenido y su X toman el ratón; nunca la franja ancha", function
   check(not f:IsShown(), "la X no lo cerró")
   -- En pelea no toma el ratón, y al terminar vuelve a tomarlo.
   K.Anuncio({ estilo = "raro", titulo = "Rak'shiri", alClic = function() end, ya = true, enCombate = true })
+  TIEMPO_CORTO(1)
+  FIRE(f.Toque, "OnEnter")
   pelea(true)
   check(not f.Toque:IsMouseEnabled() and not f.X:IsMouseEnabled() and not f:IsMouseEnabled(), "en pelea el anuncio sigue tomando el ratón")
   pelea(false)

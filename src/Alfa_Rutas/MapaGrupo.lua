@@ -128,7 +128,7 @@ function Mg.Datos()
 	local Cp = CP()
 	local gente = miembros()
 	if #gente == 0 then return {} end
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	local porId, orden = {}, {}
 	local function sumar(qid, nombre, tuya)
 		local d = porId[qid]

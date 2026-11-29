@@ -116,10 +116,90 @@ function Pm.Avisar(key, pedido)
 	return true
 end
 
+---------------------------------------------------------------------------
+-- 1.4.9 (R29): «Este jefe suelta X para una misión que no tienes». De los
+-- datos de Alfa: lo que suelta (AlfaDatos.Botin; % negativo = objeto de
+-- misión) y qué misiones lo piden (AlfaDatos.PideObjeto). Solo las que no
+-- llevas ni hiciste: si no la tienes, lo que suelta no te sirve todavía. Al
+-- apuntar al jefe (EnVivo.lua), una vez por jefe y por entrada, fuera de
+-- combate; con «Ver la misión» (la Enciclopedia).
+--   Pm.DeMision(npc) -> { { id, misiones = { qid, ... } }, ... }
+--   Pm.AlJefe(key, jefe) -> true si avisó
+---------------------------------------------------------------------------
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+local dichosMision = {} -- key:npc -> true (en esta entrada)
+
+local function datos()
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or type(AD.Cargar) ~= "function" or not AD.Cargar() then return nil end
+	return AD
+end
+
+function Pm.DeMision(npc)
+	local out = {}
+	npc = tonumber(npc)
+	if not npc or enCombate() then return out end
+	local AD = datos()
+	local C = N.Cliente
+	if not (AD and AD.Botin and AD.PideObjeto and C) then return out end
+	-- Los índices al revés se arman en lotes; mientras tanto no se adivina.
+	if AD.IndicesListos and not AD.IndicesListos() then
+		if AD.PrepararIndices then AD.PrepararIndices() end
+		return out
+	end
+	for _, o in ipairs(AD.Botin(npc) or {}) do
+		if o.mision then
+			local libres, llevas = {}, false
+			for _, q in ipairs(AD.PideObjeto(o.id) or {}) do
+				if C.EnMision(q) then llevas = true break end
+				if not C.MisionHecha(q) then libres[#libres + 1] = q end
+			end
+			if not llevas and #libres > 0 then out[#out + 1] = { id = o.id, misiones = libres } end
+		end
+	end
+	return out
+end
+
+local function nombreObjeto(id)
+	local CI = rawget(_G, "C_Item")
+	if CI and CI.GetItemNameByID then
+		local ok, n = pcall(CI.GetItemNameByID, id)
+		if ok and type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+		if CI.RequestLoadItemDataByID then pcall(CI.RequestLoadItemDataByID, id) end
+	end
+	return nil
+end
+
+function Pm.AlJefe(key, jefe)
+	if not (activo() and type(key) == "string" and type(jefe) == "table") or enCombate() then return false end
+	local npc = tonumber(jefe.npc)
+	if not npc then return false end
+	local llave = key .. ":" .. npc
+	if dichosMision[llave] then return false end
+	local lista = Pm.DeMision(npc)
+	if #lista == 0 then return false end
+	dichosMision[llave] = true
+	local nombre = nombreObjeto(lista[1].id) or L["un objeto de misión"]
+	local texto = #lista == 1 and format(L["Suelta %s para una misión que no tienes."], nombre)
+		or format(L["Suelta %s y %d más para misiones que no tienes."], nombre, #lista - 1)
+	local qid = lista[1].misiones[1]
+	local E = rawget(_G, "AlfaEnciclopedia")
+	K.Aviso({ id = "mazmorras.botinMision", titulo = type(jefe.nombre) == "string" and jefe.nombre or L["Este jefe"],
+		texto = texto, icono = "ic-misiones", tono = "aviso", modulo = "mazmorras", duracion = 10, prioridad = 3,
+		accion = type(E) == "table" and type(E.Abrir) == "function" and { texto = L["Ver la misión"], alClic = function() pcall(E.Abrir, "mision", qid) end } or nil })
+	return true
+end
+
 -- Al entrar a una mazmorra: una vez, con calma y fuera de combate.
 local function alEntrar()
+	dichosMision = {}
 	if not activo() then return end
 	local key = D.MazmorraActual and D.MazmorraActual()
+	-- (R29) los índices de los datos, listos antes de apuntar al primer jefe.
+	if key and not enCombate() then
+		local AD = datos()
+		if AD and AD.PrepararIndices then AD.PrepararIndices() end
+	end
 	if not key or avisadas[key] then return end
 	local libre = N.AlLibre or function(_, f) f() end
 	N.FueraDeCombate("mazmorras.paraMi", function() libre("mazmorras.paraMi", function() Pm.Avisar(key) end, 3) end)

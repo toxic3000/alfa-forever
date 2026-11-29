@@ -39,7 +39,7 @@ M.EN = {
 	["Revisar: %d páginas revisadas, todo bien."] = "Check: %d pages checked, all good.",
 	["Revisar: %d páginas revisadas, %d cosas por arreglar:"] = "Check: %d pages checked, %d things to fix:",
 	["  … y %d más."] = "  … and %d more.",
-	["%s: algo falló por dentro (%s)"] = "%s: Lua error (%s)",
+	["%s: algo falló por dentro (%s)"] = "%s: something went wrong inside (%s)",
 	["Revisar espera a que termine el combate."] = "Check waits for combat to end.",
 	["Revisar: voy a abrir %d páginas de Alfa, una por una. No juegues mientras tanto."] = "Check: I'll open %d pages of Alfa, one by one. Don't play in the meantime.",
 	["abre cada página de Alfa y te dice solo lo que falla (errores, textos cortados, ventanas fuera de la pantalla)"] = "opens every page of Alfa and tells you only what fails (errors, cut-off text, windows off the screen)",
@@ -444,7 +444,7 @@ M.EN["mide los mapas del juego para los datos propios de Alfa"] = "measures the 
 M.EN["Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)..."] = "Measuring the game's maps for Alfa's own data (out of combat, a few seconds)..."
 M.EN["Ya estoy midiendo los mapas; te aviso al terminar."] = "I'm already measuring the maps; I'll tell you when I'm done."
 M.EN["No pude medir los mapas: el juego no dio dónde está cada uno."] = "I couldn't measure the maps: the game didn't say where each one is."
-M.EN["Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz."] = "Maps measured: %d maps and %d continents. They're saved when you leave the game or /reload."
+M.EN["Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz."] = "Maps measured: %d maps and %d continents. They're saved when you leave the game or reload the interface."
 
 -- 1.4.6: los datos propios (DatosPropios.lua)
 M.EN["Los datos de Alfa se cargan al salir de combate."] = "Alfa's data loads when you leave combat."
@@ -504,3 +504,22 @@ M.EN["Prende «%s» para usarlo."] = "Turn on \"%s\" to use it."
 M.EN["Nuevo"] = "New"
 M.EN["nuevo"] = "new"
 M.EN["El paquete Alfa_Datos es de otra versión de Alfa: reinstala Alfa."] = "The Alfa_Datos pack is from another version of Alfa: reinstall Alfa."
+
+-- 1.4.9 (paquete G): teclas, interruptores, avisos y respaldos
+M.EN["Ya la usa el mando: clic otra vez"] = "The gamepad uses it: click again"
+M.EN["Ya la usa «%s»: clic otra vez"] = "Used by \"%s\": click again"
+M.EN["Ya está como venía"] = "Already as it came"
+M.EN["Este interruptor ya tiene su valor de fábrica."] = "This switch already has its default value."
+M.EN["Como venía de fábrica"] = "Back to the default"
+M.EN["Lo dejé prendido, como venía."] = "I turned it on, as it came."
+M.EN["Lo dejé apagado, como venía."] = "I turned it off, as it came."
+M.EN["Los avisos de «%s» quedan en la campanita. Los vuelves a prender en Ajustes > Estilo y sonido."] = "Notices from \"%s\" stay in the bell. Turn them back on in Settings > Style and sound."
+M.EN["Callar los avisos de «%s»"] = "Mute notices from \"%s\""
+M.EN["Los avisos de errores se apagan en Ajustes > Estilo y sonido."] = "Error notices are turned off in Settings > Style and sound."
+M.EN["Tus datos de Alfa llegaron vacíos"] = "Your Alfa data arrived empty"
+M.EN["El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró). Tengo una copia del %s: tus candados, lugares de ventanas, tu ficha y tus récords."] = "Alfa's file arrived almost empty (the game cut it or it was deleted). I have a copy from %s: your locks, window spots, your character card and your records."
+M.EN["El archivo de Alfa llegó casi vacío (el juego lo cortó o se borró) y no tengo copia de tus datos. Tus ajustes tienen sus propios respaldos."] = "Alfa's file arrived almost empty (the game cut it or it was deleted) and I have no copy of your data. Your settings have their own backups."
+M.EN["Restaurar"] = "Restore"
+M.EN["Datos restaurados"] = "Data restored"
+M.EN["Volvió %d parte. Algunas cosas se ven completas al recargar la interfaz."] = "%d part came back. Some things show in full after reloading the interface."
+M.EN["Volvieron %d partes. Algunas cosas se ven completas al recargar la interfaz."] = "%d parts came back. Some things show in full after reloading the interface."

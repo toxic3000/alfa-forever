@@ -226,3 +226,7 @@ M.EN["Uso: /alfa recoleccion [ruta [mineria|hierbas|pesca|tesoros] | subir [mine
 -- 1.4.3: experiencia de usuario (área uxb)
 M.EN["Llévame al banco"] = "Take me to the bank"
 M.EN["¿Dónde la compro?"] = "Where do I buy it?"
+
+-- 1.4.9: a tu velocidad de verdad (C50) y la espera al terminar la pelea (U26)
+M.EN["%s, unos %d min montado"] = "%s, about %d min mounted"
+M.EN["Te llevo en cuanto termine la pelea."] = "I'll take you there as soon as the fight is over."

@@ -1,0 +1,8 @@
+{
+ "Ya calculé los niveles de cada zona. Escribe /alfa niveles otra vez para verlos.": "Я посчитал уровни каждой зоны. Введи /alfa niveles ещё раз, чтобы их увидеть.",
+ "Estoy calculando los niveles de cada zona con los datos de Alfa; tardo unos segundos. Abre el mapa de Alfa si no avanza.": "Считаю уровни каждой зоны по данным Alfa; это займёт несколько секунд. Открой карту Alfa, если дело не движется.",
+ "%s: %d-%d (antes %s)": "%s: %d-%d (раньше %s)",
+ "No sé los niveles de esta zona.": "Я не знаю уровни этой зоны.",
+ "%s: niveles %d-%d.": "%s: уровни %d-%d.",
+ "%s, unos %d min montado": "%s, около %d мин верхом"
+}

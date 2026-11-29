@@ -52,7 +52,7 @@ function API.Flecha(tipo, id)
 	local ok, ent = pcall(C.Npc, id)
 	if not (ok and type(ent) == "table" and type(ent.spawns) == "table" and ent.spawns[1]) then return false end
 	local Lk = A.Lookup
-	local s = Lk and Lk.Nearest and Lk.Nearest(ent.spawns, A.PlayerPoint and A.PlayerPoint(), true) or ent.spawns[1]
+	local s = Lk and Lk.Nearest and Lk.Nearest(ent.spawns, M.Aqui(), true) or ent.spawns[1]
 	if not (s and s.map and s.x and s.y) then return false end
 	V.Flecha({ map = s.map, x = s.x, y = s.y, f = s.f, z = s.z, nombre = ent.name })
 	return true

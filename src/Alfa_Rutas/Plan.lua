@@ -72,7 +72,7 @@ P.Titulo = titulo
 -- puede tomar (la regla de la ruta: nada que no se pueda tomar ya).
 local function contexto()
 	local p = I.Jugador()
-	local pos = A.PlayerPoint and A.PlayerPoint() or nil
+	local pos = M.Aqui()
 	return { p = p, nivel = I.NivelDecimal(p), real = p.level, pos = pos, ancla = pos, usadas = {}, puntos = {}, xp = 0, oro = 0 }
 end
 
@@ -693,7 +693,7 @@ end
 P.PasoNivel = pasoNivel
 
 local function compilar(ruta, plan, ceder)
-	local desde = A.PlayerPoint and A.PlayerPoint() or nil
+	local desde = M.Aqui()
 	local pasos, avisos = {}, {}
 	local total = #ruta.tramos
 	local primerMapa
