@@ -35,7 +35,7 @@
 -- rastreador lo decide él mismo (ui.shown, ui.combat, ui.instance).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 local Rs = {}
 M.Rastreador = Rs
@@ -147,6 +147,43 @@ function Rs.OmitirMision(q, titulo)
 			Gu.OmitirMision(q, false)
 		end },
 	})
+end
+
+-- 1.5.0 (oleada 3): la última pestaña que cerraste, en su lugar (también la tecla
+-- «Reabrir la pestaña cerrada»). -> true si la abrió
+function Rs.ReabrirPestana()
+	if not Gu.ReabrirCerrada then return false end
+	local i, motivo = Gu.ReabrirCerrada()
+	if i then return true end
+	if motivo == "combate" then
+		M.Aviso(L["Reabrir la pestaña"], L["Al terminar el combate puedes reabrirla."], { icono = "ic-info" })
+	elseif motivo == "pestanas" then
+		M.Aviso(L["Reabrir la pestaña"], L["Ya tienes todas las pestañas abiertas: cierra una antes."], { icono = "ic-info" })
+	end
+	return false
+end
+
+-- 1.5.0 (oleada 3): fijar una misión (AlfaGuia.Fijar): la guía la lleva por el
+-- camino aunque su paso ya pasó; soltarla la deja como antes.
+function Rs.FijarMision(q, si)
+	if type(q) ~= "number" or not Gu.Fijar then return false end
+	if not Gu.Fijar(q, si) then return false end
+	local titulo = M.TituloMision(q)
+	if si then
+		M.Aviso(L["Misión fijada"], titulo and format(L["La guía lleva %s por el camino hasta que la entregues o la sueltes."], M.Citar(titulo)) or nil,
+			{ icono = "ic-huella", accion = { texto = L["Deshacer"], alClic = function() Gu.Fijar(q, false) end } })
+	else
+		M.Aviso(L["Misión soltada"], titulo and M.Citar(titulo) or nil, { icono = "ic-huella" })
+	end
+	return true
+end
+
+-- 1.5.0 (oleada 3): la rueda del ratón sobre el rastreador mira los pasos
+-- (arriba, el anterior; abajo, el siguiente). No cambia nada: al cumplir tu
+-- paso, la vista vuelve sola a él.
+function Rs.Rueda(_, delta)
+	if not Gu.Actual() then return end
+	if (tonumber(delta) or 0) > 0 then Gu.Anterior() else Gu.Siguiente() end
 end
 
 -- 1.3.7: el mapa de Alfa encuadrado en el lugar de la flecha (105).
@@ -487,6 +524,12 @@ local function menuGuia(dueno)
 			texto = (t.titulo or "?") .. (Gu.Terminada(t.id) and ("  \194\183  " .. L["terminada"]) or ""), icono = i == activa and "ic-huella" or "ic-guia" }
 	end
 	op[#op + 1] = { valor = function() if M.Biblioteca then M.Biblioteca.Abrir({ pestanaNueva = true }) end end, texto = L["Abrir otra guía…"], icono = "ic-mas" }
+	-- 1.5.0 (oleada 3): la última pestaña que cerraste vuelve a su lugar (también su tecla).
+	local cerradas = Gu.Cerradas and Gu.Cerradas() or {}
+	if cerradas[1] then
+		op[#op + 1] = { valor = function() Rs.ReabrirPestana() end,
+			texto = format(L["Reabrir «%s»"], nombreGuia(cerradas[1]) or L["la pestaña cerrada"]), icono = "ic-guia" }
+	end
 	op[#op + 1] = { valor = function() if M.Asistente then M.Asistente.Abrir() end end, texto = L["¿Qué quieres hacer?"], icono = "ic-lobo" }
 	op[#op + 1] = { valor = function() M.Cerrar.Ahora() end, texto = L["Cerrar mis misiones"], icono = "ic-misiones" }
 	-- 1.4.2: la flecha a lo más cerca de tu registro (IrMision.lua).
@@ -586,6 +629,13 @@ local function menuMeta(fila)
 		if type(Ma) == "table" and type(Ma.BuscoGrupo) == "function" and Rs.DeGrupo(g) then
 			local titulo = g.title or M.TituloMision(q)
 			extra[#extra + 1] = { valor = function() Ma.BuscoGrupo(titulo, "q") end, texto = L["Busco grupo para esta misión"], icono = "ic-manada" }
+		end
+		-- 1.5.0 (oleada 3): fijarla: la guía la lleva contigo y no la deja aunque
+		-- su paso quede atrás (AlfaGuia.Fijar); se suelta igual.
+		if Gu.Fijar and Gu.Fijada then
+			local fija = Gu.Fijada(q)
+			extra[#extra + 1] = { valor = function() Rs.FijarMision(q, not fija) end,
+				texto = fija and L["Soltar esta misión"] or L["Fijar: llevarla por el camino"], icono = "ic-huella" }
 		end
 		if M.Cerrar.EnPlan(q) then
 			extra[#extra + 1] = { valor = function() M.Cerrar.Quitar(q, true) end, texto = L["Quitar de Cerrar mis misiones"], icono = "ic-misiones" }
@@ -1104,9 +1154,8 @@ function Rs.Distancia()
 	local d = math.sqrt(dn * dn + dw * dw)
 	local area = tonumber(t.area)
 	if area and area > 0 then d = d > area and d - area or 0 end
-	-- El modo de la flecha (llegaste / buscando) es de la flecha del motor (motor/Alfa/Nav, 1.4.9 E).
-	local flecha = M.Motor("Nav")
-	flecha = type(flecha) == "table" and flecha.arrow or nil
+	-- El modo de la flecha (llegaste / buscando): la flecha de Alfa (N.Viaje.Flecha, 1.5.0).
+	local flecha = type(N.Viaje.Flecha) == "function" and N.Viaje.Flecha() or nil
 
 	local modo = type(flecha) == "table" and type(flecha.GetMode) == "function" and select(2, pcall(flecha.GetMode)) or nil
 	if type(modo) ~= "string" then modo = nil end
@@ -1453,7 +1502,12 @@ local function construir()
 	-- Engine.Next solo deja mirar el paso que sigue (la guía avanza sola).
 	ui.siguiente = K.Boton(F, L["Ver el siguiente"], function() Gu.Siguiente() end,
 		{ tipo = "secundario", tam = "chico", ayuda = L["Solo para mirar: tu paso de ahora no cambia. Alfa avanza sola cuando lo cumples."] })
+	-- 1.5.0 (oleada 3): mirar el paso de antes, aquí mismo (también con la rueda).
+	ui.anterior = K.BotonIcono(F, "chevron-left", function() Gu.Anterior() end,
+		{ tam = K.ALTO.botonChico, ayuda = L["Ver el anterior"], ayudaTexto = L["Solo para mirar. También con la rueda del ratón sobre la guía."] })
 	ui.pieLinea = K.Linea(F, "linea")
+	F:EnableMouseWheel(true)
+	F:SetScript("OnMouseWheel", Rs.Rueda)
 
 	F:SetScript("OnShow", function()
 		est.pintadoAlMostrar = true
@@ -2381,7 +2435,7 @@ function Rs.Pintar()
 	-- 1.3.7c: plegada, solo el paso de ahora y la flecha.
 	if Rs.Plegada() and g and v then
 		for _, f in ipairs({ ui.huellas, ui.plan, ui.aviso, ui.vacio, ui.nota, ui.mas, ui.antes, ui.flecha,
-			ui.detalle, ui.omitir, ui.siguiente, ui.pieLinea, ui.sobrePaso, ui.pasoMenu }) do f:Hide() end
+			ui.detalle, ui.omitir, ui.siguiente, ui.anterior, ui.pieLinea, ui.sobrePaso, ui.pasoMenu }) do f:Hide() end
 		ocultarPaso(cxR)
 		-- La meta de ahora, como en la compacta (con su clic); sin metas, el título.
 		local abiertas = metasAbiertas(v)
@@ -2541,13 +2595,13 @@ function Rs.Pintar()
 	end
 	-- Cerrada la tarjeta y sin nada más: solo la cabecera.
 	if fin and not dFin and h == 0 then
-		for _, b in ipairs({ ui.detalle, ui.omitir, ui.siguiente, ui.pieLinea }) do b:Hide() end
+		for _, b in ipairs({ ui.detalle, ui.omitir, ui.siguiente, ui.anterior, ui.pieLinea }) do b:Hide() end
 		F:SetHeight(ui.altoCab or CAB)
 		return
 	end
 	-- El pie: Ver detalle · Omitir · Siguiente
 	local conPie = not vacio and not esencial
-	for _, b in ipairs({ ui.detalle, ui.omitir, ui.siguiente, ui.pieLinea }) do b:SetShown(conPie) end
+	for _, b in ipairs({ ui.detalle, ui.omitir, ui.siguiente, ui.anterior, ui.pieLinea }) do b:SetShown(conPie) end
 	-- Omitir salta el paso que se ve (Engine.Skip): en la vista previa no se
 	-- ofrece aquí (el detalle dice cuál omite).
 	if previa then ui.omitir:Hide() end
@@ -2563,6 +2617,8 @@ function Rs.Pintar()
 		ui.siguiente:SetPoint("TOPRIGHT", F, "TOPLEFT", x + ancho + 4, -by)
 		ui.omitir:ClearAllPoints()
 		ui.omitir:SetPoint("TOPRIGHT", ui.siguiente, "TOPLEFT", -K.ESP.xs, 0)
+		ui.anterior:ClearAllPoints()
+		ui.anterior:SetPoint("TOPRIGHT", previa and ui.siguiente or ui.omitir, "TOPLEFT", -K.ESP.xs, 0)
 		y = y + PIE
 	else
 		y = y + K.ESP.xs
@@ -2962,6 +3018,9 @@ M.Escuchar("PLAN_AVANCE", luego)
 M.Escuchar("VUELTA", luego)
 
 function Rs.Visible() return F ~= nil and F:IsShown() end
+-- 1.5.0 (oleada 3): para la tecla de la guía y el menú de Alfa (UI/Interfaz.lua).
+AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.AbrirRastreador = function() Rs.Mostrar() end
 function Rs.Mostrar()
 	-- (dentro de una instancia, abrirlo a mano lo deja abierto ahí)
 	adentroAbierto = true

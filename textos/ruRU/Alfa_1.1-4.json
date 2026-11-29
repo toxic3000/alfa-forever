@@ -100,7 +100,6 @@
  "Este paso": "Этот шаг",
  "Falta algo.": "Чего-то не хватает.",
  "Faltan los datos del mundo": "Нет данных о мире",
- "Faltan los datos del mundo de Alfa (la carpeta Alfa_Codex): instala todas las carpetas de Alfa.": "Нет данных о мире Alfa (папка Alfa_Codex): установите все папки Alfa.",
  "Guarda o cambia tu mascota": "Оставьте или смените питомца",
  "Hasta qué nivel": "До какого уровня",
  "Ir a un lugar": "Пойти в место",
@@ -242,5 +241,6 @@
  "Buscar cerca (vuelo, posada, reparar…)": "Найти рядом (полет, таверна, ремонт...)",
  "Buscar cerca…": "Найти рядом...",
  "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "Распорядитель полетов, таверна, ремонт, банк... ближайший (/alfa cerca ayuda).",
- "Tus metas en tu orden: un objeto, oro, una profesión, un lugar…": "Ваши цели в вашем порядке: предмет, золото, профессия, место..."
+ "Tus metas en tu orden: un objeto, oro, una profesión, un lugar…": "Ваши цели в вашем порядке: предмет, золото, профессия, место...",
+ "Faltan los datos del mundo de Alfa (la carpeta Alfa_Datos): instala todas las carpetas de Alfa.": "Нет данных о мире Alfa (папка Alfa_Datos): установите все папки Alfa."
 }

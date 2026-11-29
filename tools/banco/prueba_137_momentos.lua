@@ -242,7 +242,9 @@ step("Talentos: la tarjeta de rangos viejos que dice Lya deja pasar al motor (12
   local cerrada = 0
   local porLya = K.AvisoPorLya
   K.AvisoPorLya = function() return true end
-  A.Reemplazos.Llamar("SPELL_CARDS", { accion = "mostrar", tipo = "SPELL_CARDS", Cerrar = function() cerrada = cerrada + 1 end,
+  -- puente 1.5.0: sin Polestar la tarjeta va directo al registro propio (N.Reemplazo).
+  local llamarTarjeta = N.Reemplazo and N.Reemplazo("SPELL_CARDS") or function(p) A.Reemplazos.Llamar("SPELL_CARDS", p) end
+  llamarTarjeta({ accion = "mostrar", tipo = "SPELL_CARDS", Cerrar = function() cerrada = cerrada + 1 end,
     modelo = { kind = "oldRanks", act = true, spells = { { id = 6552, bestId = 6554 } } } })
   correr(2)
   K.AvisoPorLya = porLya

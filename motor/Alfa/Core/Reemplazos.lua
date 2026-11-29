@@ -15,11 +15,12 @@
 --   Rz.TipoDeAviso(m), Rz.Aviso(m), Rz.AvisoFuera(m)   las tarjetas del motor
 --
 -- Los mensajes que abren ventanas (SHOW_*) se desvían con AlfaBase.Desviar
--- antes de llegar a quien los escucha. Lo de la tarjeta del motor
--- (UI/ClassToast.lua) y la ventana de guía son del motor: se leen solo en el
--- bloque de compatibilidad del final, que se va con él.
+-- antes de llegar a quien los escucha. 1.5.0 (oleada 3): sin bloque del motor;
+-- la tarjeta de avisos la pone quien la dibuje (Rz.Tarjeta = fn -> la tarjeta)
+-- y al tomar o soltar la ventana de guía (GUIDE_FRAME) se llama Rz.AlCambiarGuia
+-- si alguien la puso.
 
-local _, ns = ...
+
 local B = AlfaBase
 
 local type, pairs, pcall, sort = type, pairs, pcall, table.sort
@@ -116,7 +117,7 @@ local function quienAtiende(m)
 	return nil, tipo
 end
 
--- La tarjeta del motor que la muestra (Rz.Tarjeta la pone el bloque de abajo).
+-- La tarjeta que la muestra (Rz.Tarjeta la pone quien la dibuja; sin ella, nada).
 -- -> true cuando una ventana de Alfa la muestra en su lugar.
 function Rz.Aviso(m)
 	if type(m) ~= "table" then return false end
@@ -143,16 +144,6 @@ function Rz.AvisoFuera(m)
 	if clave then Rz.Llamar(clave, { accion = "ocultar", tipo = Rz.TipoDeAviso(m), modelo = m }) end
 end
 
----------------------------------------------------------------------------
--- COMPATIBILIDAD CON EL MOTOR (1.5.0): se va con él. El motor (sus parches de
--- tools/parches.py, UI/GuideFrame.lua, UI/Picker.lua, UI/Options.lua y el
--- puente) todavía pregunta por estos nombres; y la tarjeta y la ventana de
--- guía son suyas.
----------------------------------------------------------------------------
-ns.Reemplazos = Rz -- (Llamar, Aviso, AvisoFuera, Activas, CLAVES: los mismos nombres)
-ns.Reemplazar, ns.Reemplazo, ns.ReemplazoVisible = Rz.Reemplazar, Rz.Reemplazo, Rz.Visible
-Rz.Tarjeta = function() return ns.UI and ns.UI.ClassToast end
-Rz.AlCambiarGuia = function()
-	local GF = ns.UI and ns.UI.GuideFrame
-	if GF and GF.ApplyVisibility and B.Conectado and B.Conectado() then GF.ApplyVisibility() end
-end
+-- Los mismos nombres en la base (Alfa_Nucleo los pide así: N.Reemplazar pasa por
+-- AlfaBase.Reemplazar, y así el desvío de SHOW_* es uno solo).
+B.Reemplazar, B.Reemplazo, B.ReemplazoVisible = Rz.Reemplazar, Rz.Reemplazo, Rz.Visible

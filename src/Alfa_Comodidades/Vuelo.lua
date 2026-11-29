@@ -1,7 +1,8 @@
 -- Alfa - Comodidades: la siguiente parada del vuelo. GPL-3.0.
 --
--- El motor ya muestra, mientras vuelas, el destino, el tiempo que falta y la
--- barra de progreso (Maps/FlightTimer.lua, ajuste maps.flightTimer). Lo que
+-- El cronómetro de vuelo ya muestra, mientras vuelas, el destino, el tiempo que
+-- falta y la barra de progreso (AlfaFlightTimer, ajuste maps.flightTimer: el de
+-- VueloReloj.lua desde la 1.5.0; el del motor mientras siga cargado). Lo que
 -- le falta es la parada intermedia: en un vuelo con escalas, una línea bajo
 -- su recuadro dice cuál es la siguiente y cuánto falta para llegar a ella.
 --

@@ -227,4 +227,13 @@ N.LLEGADAS = {
 		"inicio.festejoNivel",
 		"mazmorras.podio",
 	},
+	["1.5.0"] = {
+		"bienvenida.introCada",
+		"enciclopedia.fichaBlanco",
+		"inicio.cercaRapidos",
+		"manada.aprendeCompartir",
+		"mazmorras.revisarEntrada",
+		"nucleo.escalaJunta",
+		"rutas.guiaFlecha",
+	},
 }

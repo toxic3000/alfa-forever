@@ -1,295 +1,217 @@
--- The waypoint arrow: turns smoothly toward the target, with distance, label
--- and ETA underneath, and while a timed quest's timer runs its countdown
--- between the distance and the label (syncTimer). It shifts from its far colour to its near colour as
--- you close in and becomes a pulsing ring on arrival. On another continent
--- it shows the target's zone instead; where the client gives no player
--- position (the Deeprun Tram) it says so over the label, or keeps showing the
--- route's ride, until a position returns.
+-- Alfa - la flecha que te lleva (motor/Alfa/Nav/Arrow.lua). toxic3000 / La Jauría. GPL-3.0.
 --
--- Colour comes from Theme through Nav.RGB / Nav.Wash (repainted in OnTheme):
--- the arrow in "arrow" far away and "arrowNear" up close and on arrival (the
--- accent and success unless the player picked their own, nav.arrowColor /
--- nav.arrowNearColor), text in those colours in their legible *Text forms;
--- the distance in text, the label in text, the ETA line 12px in text at 80%,
--- outlines and shadows in shade, the hover wash that says "movable" in the
--- ink "mover" wash. No colour literals.
+-- Un disco que gira hacia el destino y, debajo, la distancia, la meta (dos
+-- renglones a lo más) y el tiempo; con una misión con tiempo, su cuenta entre
+-- la distancia y la meta. Al acercarte pasa del color de lejos al de llegada;
+-- al llegar le deja su lugar a la placa de llegada; en otro continente dice la
+-- zona del destino, y donde el juego no da tu posición (el tranvía) lo avisa.
 --
--- Styles (nav.arrowStyle; "skin", the default, takes the skin's: the wolf
--- in Alfa's three looks, Alfa, Clasico WoW and Cristal; the Halo dart in Halo,
--- the Hearth dart in Hearth and the other game looks):
---   "lobo" Alfa: la cabeza de un lobo vista desde arriba, el hocico por punta
---          y las orejas hacia atras como las aletas de una flecha
---          (Media/Nav/lobo-flecha*, tools/flecha_lobo.py), girada con
---          SetRotation, en el color de la flecha sobre un contorno oscuro que
---          la separa del terreno; al llegar, la huella del lobo dentro del aro.
---   "3d"   a pre-rendered arrow lying on the ground in front of you: one
---          sprite-sheet frame per heading (tools/media/nav/arrow3d.js), the
---          body tinted with SetVertexColor and an untinted specular sheet
---          added on top; the heading picks the frame
---   "flat" a faceted dart rotated with SetRotation
---   "halo", "hearth"  the skins' darts (DIRECTION_B_HALO.md §3,
---          DIRECTION_A_BLIZZARD.md §5; tools/media/skins.js): a 54-unit dart
---          with a dark 2-unit edge, rotated; Halo's in the accent, Hearth's
---          gold gradient baked in; both turn to the arrival colour within
---          40 m. Arrival: a 48-unit ring (stroke 3), then a check (stroke 5).
+-- 1.5.0 (oleada 3): el núcleo de la flecha (sus piezas, los estilos, el giro
+-- suavizado, los modos, la muestra del mundo, el arrastre y los ajustes) se
+-- escribió de cero para Alfa: ya no queda nada del de Polestar. Lo demás del
+-- archivo (placas de llegada y de la piedra, tarjetas de viaje, la flecha
+-- encima de las ventanas, el latido) ya era de Alfa.
 --
--- Work happens only while shown: OnUpdate samples the world at 20 Hz and
--- turns the heading every frame, allocating nothing. The damping works on
--- the target's bearing on the map, capped at MAX_TURN, and the player's
--- facing is taken off every frame: a new aim point swings the arrow round
--- smoothly, while turning the camera moves it at once. Hidden states (no
--- target, taxi, instance) are re-checked by Nav's once-a-second ticker. It
--- goes with the guide window only with nav.hideArrowWithGuide on, and never
--- on the way back to your corpse (Nav.HiddenWithGuide). Hiding Polestar
--- takes it unless "Keep the arrow when hidden" is on (ns.ArrowHidden): it
--- stays on UIParent, outside Polestar's layer, so it can be kept.
-
--- Alfa 1.4.9 (paquete E): la flecha sigue la ruta de Alfa (N.Viaje, V aquí):
--- la muestra (V.Muestra, lo que daba Nav.Sample), el viaje que sigue
--- (V.Seguimiento: los tramos de Alfa, o los del motor solo donde Alfa todavía
--- no tiene respuesta), el destino (V.DestinoActual), los horarios (V.Horarios)
--- y las distancias (V.Distancia). Ver motor/Alfa/Viaje/Seguir.lua.
--- 1.5.0: sin el motor. La flecha oye a N.Viaje (WAYPOINT_CHANGED, la ruta) y
--- a la base (los ajustes nav.*, el aspecto del Kit) y se repasa sola una vez
--- por segundo mientras hay destino (al bajar del grifo, al salir de una
--- mazmorra); sus textos son los de Alfa (Tx: la clave en español, el inglés
--- en motor/Alfa/Viaje/Textos.lua).
+-- Estilos (nav.arrowStyle; «skin», el de fábrica, toma el de la piel del Kit):
+--   lobo    la cabeza del lobo vista desde arriba, el hocico por punta
+--           (Media/Nav/lobo-flecha*, tools/flecha_lobo.py), girada, sobre su
+--           contorno oscuro; al llegar, la huella dentro del aro
+--   3d      la flecha tendida en el suelo: una hoja de HOJA.n cuadros, uno por
+--           rumbo (tools/media/nav/arrow3d.js), teñida, con su brillo encima
+--   flat    el dardo plano con facetas, girado
+--   halo, hearth  los dardos de las pieles (con su borde oscuro), girados; a
+--           40 m toman el color de llegada; al llegar, un aro y una palomita
+--
+-- Lo que cuesta: nada escondida. A la vista, el mundo se mira cada CADA
+-- segundos (según dónde estés) y el giro se mueve en cada cuadro sin crear
+-- tablas: se suaviza el rumbo en el mapa (un muelle con GIRO.rigidez y un tope
+-- de GIRO.tope por segundo) y tu orientación se quita en el acto, así que
+-- girar la cámara mueve la flecha sin retraso y un destino nuevo la hace dar
+-- la vuelta con calma. Lo que la esconde (sin destino, en vuelo, en una
+-- mazmorra) lo revisa el repaso de cada segundo de N.Viaje. Con Alfa
+-- escondido se esconde también, salvo «Conservar la flecha».
 local ADDON = ...
 local V = AlfaViaje
 local function Tx(es) return V._p.T(es) end
--- El lavado del disco al pasar el ratón (el del Kit; antes de que cargue el núcleo, el de siempre).
-local function lavado()
-	local N = rawget(_G, "AlfaNucleo")
-	local K = type(N) == "table" and N.Kit or nil
-	if type(K) == "table" and type(K.Lavado) == "function" then return K.Lavado("mover") end
+
+local exp, sin, abs, floor, min, max, pi = math.exp, math.sin, math.abs, math.floor, math.min, math.max, math.pi
+local TAU = 2 * pi
+-- Un ángulo llevado a (-pi, pi].
+local function normal(a)
+	a = a % TAU
+	return a > pi and a - TAU or a
+end
+local function nucleoKit()
+	local Nu = rawget(_G, "AlfaNucleo")
+	local K = type(Nu) == "table" and Nu.Kit or nil
+	return type(K) == "table" and K or nil
+end
+-- El tinte que dice «se puede mover» al pasar el ratón (el del Kit; sin él, uno dorado tenue).
+local function lavadoMover()
+	local K = nucleoKit()
+	if K and type(K.Lavado) == "function" then return K.Lavado("mover") end
 	return 1, 0.82, 0, 0.06
 end
 
-local exp, sin, abs, floor, min, max, pi = math.exp, math.sin, math.abs, math.floor, math.min, math.max, math.pi
-local function wrap(a)
-	a = a % (2 * pi)
-	if a > pi then a = a - 2 * pi end
-	return a
-end
-local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Nav\\"
+local RUTA_NAV = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Nav\\"
+local RUTA_UI = "Interface\\AddOns\\" .. ADDON .. "\\Media\\UI\\"
 
--- Seconds between world samples. 1.4.8 (O23): a sample costs a world
--- position, a route and the texts. Far off the distance moves slowly, and
--- standing still nothing moves (turning the camera turns the arrow every frame
--- anyway, without a sample): fewer.
-local SAMPLE_INTERVAL = {
-	cerca = 0.05,                -- walking, near the target
-	lejos = 0.12, lejosYd = 400, -- travelling, more than lejosYd away
-	quieto = 0.25,               -- nothing changed since the last sample (you stand still)
-	otro = 0.15,                 -- arrived, searching, another continent, no position, a travel step
+-- Cada cuánto se mira el mundo, en segundos (1.4.8, O23: una muestra cuesta
+-- tu posición, la ruta y los textos). Lejos la distancia cambia despacio y
+-- parado no cambia nada (el giro de la cámara se ve igual en cada cuadro).
+local CADA = {
+	cerca = 0.05,                -- caminando, cerca del destino
+	lejos = 0.12, lejosYd = 400, -- de camino, a más de lejosYd
+	quieto = 0.25,               -- nada cambió desde la muestra de antes (estás parado)
+	otro = 0.15,                 -- llegando, buscando, otro continente, sin posición, un tramo de viaje
 }
-local DAMPING = 12           -- rotation stiffness (1/s); higher = snappier
-local MAX_TURN = 3.5         -- radians a second the bearing may swing (about 200°)
-local CLOSE_RANGE = 250      -- yards over which the colour shifts toward success
-local DIAL = 64
-
--- Sprite sheet layout; must match tools/media/nav/arrow3d.js LAYOUT.
-local FRAMES, COLS, CELL, SHEET = 100, 10, 102, 1024
-local TWO_PI = 2 * pi
-local STEP = TWO_PI / FRAMES
-local SPRITE = DIAL * 1.5
+local GIRO = { rigidez = 12, tope = 3.5 } -- el muelle del giro (1/s) y lo más que gira por segundo (rad, unos 200°)
+local CERCA_YD = 250                      -- en estas yardas el color pasa del de lejos al de llegada
+local DISCO, ANCHO, ALTO_TEXTO = 64, 200, 66 -- el disco; el marco entero (el disco y los renglones de abajo)
 
 AlfaBase.Fabrica("nav", { arrowStyle = "skin", arrowMinimo = false,
 	flechaPorPersonaje = true, viajeCompacto = true }) -- 1.4.0 (33, 69)
 
--- The style a skin's arrow takes ("skin" in nav.arrowStyle).
-local SKIN_ARROW = { alfa = "lobo", halo = "halo", hearth = "hearth", forever = "hearth", blizzard = "hearth", classic = "lobo" }
-local DART = 54          -- the skins' dart, in the 64-unit dial
-local DART_NEAR = 43.7   -- 40 m, in yards: the skins' darts turn to the arrival colour
-local SKIN_RING = 48     -- the skins' arrival ring
--- The darts' dark edge: Halo #17130E (near #0B1A0C), Hearth #2A1A00.
-local EDGE = { halo = { 0.09, 0.075, 0.055 }, haloNear = { 0.043, 0.102, 0.047 }, hearth = { 0.165, 0.102, 0 } }
+-- Lo de las pieles (halo, hearth): su dardo y su aro (en unidades del disco
+-- de 64), las yardas a las que el dardo toma el color de llegada (40 m), el
+-- borde oscuro de cada dardo (#17130E, de cerca #0B1A0C; #2A1A00) y cuándo
+-- sale la palomita al llegar.
+local PIEL = {
+	estilo = { alfa = "lobo", halo = "halo", hearth = "hearth", forever = "hearth", blizzard = "hearth", classic = "lobo" },
+	dardo = 54, aro = 48, cercaYd = 43.7, palomitaTras = 0.6,
+	borde = { halo = { 0.09, 0.075, 0.055 }, haloNear = { 0.043, 0.102, 0.047 }, hearth = { 0.165, 0.102, 0 } },
+}
+-- La hoja 3D: n cuadros en filas de `columnas`, cada uno de `celda` pixeles en
+-- una textura de `lado` (lo mismo que LAYOUT en tools/media/nav/arrow3d.js).
+local HOJA = { n = 100, columnas = 10, celda = 102, lado = 1024 }
+local marco = CreateFrame("Frame", "AlfaNavArrow", UIParent)
+marco:SetSize(ANCHO, DISCO + ALTO_TEXTO)
+marco:SetFrameStrata("MEDIUM")
+marco:SetClampedToScreen(true)
+marco:SetMovable(true)
+marco:RegisterForDrag("LeftButton")
+marco:EnableMouse(true) -- se mueve arrastrando (con ui.lockHud, Mayús+arrastrar)
+marco:Hide()
 
--- (Arrow.Hoja / Arrow.HojaCoords, abajo: el cuadro de la hoja 3D para un rumbo.)
+local disco = CreateFrame("Frame", nil, marco)
+disco:SetSize(DISCO, DISCO)
+disco:SetPoint("TOP", marco, "TOP", 0, 0)
 
-local WIDTH, TEXT_H = 200, 66 -- the frame: the dial, and the distance and label under it
+-- El tinte de «se puede mover», detrás de lo que toma el ratón mientras está encima.
+local lavado = marco:CreateTexture(nil, "BACKGROUND", nil, -8)
+lavado:SetColorTexture(lavadoMover())
+lavado:Hide()
 
-local frame = CreateFrame("Frame", "AlfaNavArrow", UIParent)
-frame:SetSize(WIDTH, DIAL + TEXT_H)
-frame:SetFrameStrata("MEDIUM")
-frame:SetClampedToScreen(true)
-frame:SetMovable(true)
-frame:EnableMouse(true) -- always movable: drag the arrow anywhere (Shift-drag with ui.lockHud on)
-frame:RegisterForDrag("LeftButton")
-frame:Hide()
-
-local dial = CreateFrame("Frame", nil, frame)
-dial:SetSize(DIAL, DIAL)
-dial:SetPoint("TOP", frame, "TOP", 0, 0)
-
--- Shown behind the part that takes the mouse while hovering it, so it reads
--- as movable.
-local mover = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-mover:SetColorTexture(lavado())
-mover:Hide()
-
--- Only the dial takes the mouse: the text under it would otherwise catch
--- drags meant for the world, more so at a large scale. Without the dial
--- (another continent, no position) the text is all there is, so it does.
-local function grabArea(onDial)
-	local side = onDial and (WIDTH - DIAL) / 2 or 0
-	frame:SetHitRectInsets(side, side, onDial and 0 or DIAL, onDial and TEXT_H or 0)
-	mover:ClearAllPoints()
-	if onDial then
-		mover:SetAllPoints(dial)
-	else
-		mover:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -DIAL)
-		mover:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+-- Solo el disco toma el ratón: los renglones de abajo se tragarían los clics
+-- y arrastres que iban al mundo (más con la flecha grande). Sin disco (otro
+-- continente, sin posición) los renglones son lo único que hay: entonces ellos.
+local function tomarRaton(conDisco)
+	local lado = conDisco and (ANCHO - DISCO) / 2 or 0
+	marco:SetHitRectInsets(lado, lado, conDisco and 0 or DISCO, conDisco and ALTO_TEXTO or 0)
+	lavado:ClearAllPoints()
+	if conDisco then
+		lavado:SetAllPoints(disco)
+		return
 	end
+	lavado:SetPoint("TOPLEFT", marco, "TOPLEFT", 0, -DISCO)
+	lavado:SetPoint("BOTTOMRIGHT", marco, "BOTTOMRIGHT", 0, 0)
 end
-grabArea(true)
+tomarRaton(true)
 
-local glow = dial:CreateTexture(nil, "BACKGROUND")
-glow:SetTexture(MEDIA .. "arrow-glow")
-glow:SetSize(DIAL * 1.25, DIAL * 1.25)
-glow:SetPoint("CENTER")
-glow:SetBlendMode("ADD")
-
-local body = dial:CreateTexture(nil, "ARTWORK")
-body:SetTexture(MEDIA .. "arrow")
-body:SetAllPoints()
-
-local facet = dial:CreateTexture(nil, "ARTWORK", nil, 1)
-facet:SetTexture(MEDIA .. "arrow-facet")
-facet:SetAllPoints()
-
-local sheet = dial:CreateTexture(nil, "ARTWORK")
-sheet:SetTexture(MEDIA .. "arrow3d")
-sheet:SetSize(SPRITE, SPRITE)
-sheet:SetPoint("CENTER")
-
-local sheetSpec = dial:CreateTexture(nil, "ARTWORK", nil, 2)
-sheetSpec:SetTexture(MEDIA .. "arrow3d-spec")
-sheetSpec:SetSize(SPRITE, SPRITE)
-sheetSpec:SetPoint("CENTER")
-sheetSpec:SetBlendMode("ADD")
-
-local halo = dial:CreateTexture(nil, "BACKGROUND")
-halo:SetTexture(MEDIA .. "glow")
-halo:SetSize(DIAL * 1.4, DIAL * 1.4)
-halo:SetPoint("CENTER")
-halo:SetBlendMode("ADD")
-
-local ring = dial:CreateTexture(nil, "ARTWORK")
-ring:SetTexture(MEDIA .. "arrived")
-ring:SetSize(DIAL, DIAL)
-ring:SetPoint("CENTER")
-
--- La flecha de Alfa (estilo "lobo"): el contorno oscuro debajo y el lobo
--- encima, del mismo tamano; al llegar, la huella dentro del aro.
-local LOBO = DIAL * 0.95
-local wolfEdge = dial:CreateTexture(nil, "ARTWORK", nil, 0)
-wolfEdge:SetTexture(MEDIA .. "lobo-flecha-borde")
-wolfEdge:SetSize(LOBO, LOBO)
-wolfEdge:SetPoint("CENTER")
-local wolf = dial:CreateTexture(nil, "ARTWORK", nil, 1)
-wolf:SetTexture(MEDIA .. "lobo-flecha")
-wolf:SetAllPoints(wolfEdge)
-local wolfPaw = dial:CreateTexture(nil, "ARTWORK", nil, 2)
-wolfPaw:SetTexture(MEDIA .. "lobo-llegada")
-wolfPaw:SetSize(DIAL * 0.5, DIAL * 0.5)
-wolfPaw:SetPoint("CENTER")
-for _, t in ipairs({ wolfEdge, wolf, wolfPaw }) do t:Hide() end
-
--- The skins' darts and arrival (Media/UI: dart, dart-edge, dart-gold,
--- skin-ring, skin-check, circle).
-local UI_DIR = "Interface\\AddOns\\" .. ADDON .. "\\Media\\UI\\"
-local dart = dial:CreateTexture(nil, "ARTWORK")
-dart:SetTexture(UI_DIR .. "dart")
-dart:SetSize(DART, DART)
-dart:SetPoint("CENTER")
-local dartEdge = dial:CreateTexture(nil, "ARTWORK", nil, 1)
-dartEdge:SetTexture(UI_DIR .. "dart-edge")
-dartEdge:SetAllPoints(dart)
-local skinDisc = dial:CreateTexture(nil, "BACKGROUND")
-skinDisc:SetTexture(UI_DIR .. "circle")
-skinDisc:SetSize(SKIN_RING - 2, SKIN_RING - 2)
-skinDisc:SetPoint("CENTER")
-local skinRing = dial:CreateTexture(nil, "ARTWORK")
-skinRing:SetTexture(UI_DIR .. "skin-ring")
-skinRing:SetSize(SKIN_RING * 60 / 48, SKIN_RING * 60 / 48) -- the ring is 48 of the texture's 60 units
-skinRing:SetPoint("CENTER")
-local skinCheck = dial:CreateTexture(nil, "ARTWORK", nil, 1)
-skinCheck:SetTexture(UI_DIR .. "skin-check")
-skinCheck:SetAllPoints(skinRing)
-for _, t in ipairs({ dart, dartEdge, skinDisc, skinRing, skinCheck }) do t:Hide() end
-
--- A travel instruction (hearth, teleport, fly, take a boat or a lift) has no
--- direction to point at: the dial shows what to do instead, the leg's glyph in the accent.
-local UI_MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\UI\\"
-local LEG_ICON = { hearth = "icon-hearth", teleport = "icon-use", fly = "icon-fly", boat = "icon-boat", zeppelin = "icon-boat",
+-- Las piezas del disco, en el orden en que se dibujan las de la misma capa:
+-- nombre, textura, capa, subcapa, lado, mezcla, si empieza escondida.
+local P = {}
+for _, d in ipairs({
+	{ "brillo", RUTA_NAV .. "arrow-glow", "BACKGROUND", nil, DISCO * 1.25, "ADD" },
+	{ "cuerpo", RUTA_NAV .. "arrow", "ARTWORK", nil, DISCO },
+	{ "faceta", RUTA_NAV .. "arrow-facet", "ARTWORK", 1, DISCO },
+	{ "hoja", RUTA_NAV .. "arrow3d", "ARTWORK", nil, DISCO * 1.5 },
+	{ "hojaLuz", RUTA_NAV .. "arrow3d-spec", "ARTWORK", 2, DISCO * 1.5, "ADD" },
+	{ "resplandor", RUTA_NAV .. "glow", "BACKGROUND", nil, DISCO * 1.4, "ADD" },
+	{ "aro", RUTA_NAV .. "arrived", "ARTWORK", nil, DISCO },
+	-- la flecha de Alfa: el contorno oscuro debajo, el lobo encima; al llegar, la huella
+	{ "loboBorde", RUTA_NAV .. "lobo-flecha-borde", "ARTWORK", 0, DISCO * 0.95, nil, true },
+	{ "lobo", RUTA_NAV .. "lobo-flecha", "ARTWORK", 1, DISCO * 0.95, nil, true },
+	{ "huella", RUTA_NAV .. "lobo-llegada", "ARTWORK", 2, DISCO * 0.5, nil, true },
+	-- los dardos de las pieles y su llegada (el velo del Halo bajo el aro)
+	{ "dardo", RUTA_UI .. "dart", "ARTWORK", nil, PIEL.dardo, nil, true },
+	{ "dardoBorde", RUTA_UI .. "dart-edge", "ARTWORK", 1, PIEL.dardo, nil, true },
+	{ "velo", RUTA_UI .. "circle", "BACKGROUND", nil, PIEL.aro - 2, nil, true },
+	{ "aroPiel", RUTA_UI .. "skin-ring", "ARTWORK", nil, PIEL.aro * 60 / 48, nil, true }, -- el aro es 48 de las 60 unidades
+	{ "palomita", RUTA_UI .. "skin-check", "ARTWORK", 1, PIEL.aro * 60 / 48, nil, true },
+	-- un tramo de viaje (piedra, portal, vuelo, barco, elevador) no tiene a dónde
+	-- apuntar: el disco enseña qué hacer, en el acento
+	{ "tramo", nil, "ARTWORK", nil, DISCO * 0.6, nil, true },
+}) do
+	local t = disco:CreateTexture(nil, d[3], nil, d[4])
+	if d[2] then t:SetTexture(d[2]) end
+	t:SetSize(d[5], d[5])
+	t:SetPoint("CENTER")
+	if d[6] then t:SetBlendMode(d[6]) end
+	if d[7] then t:Hide() end
+	P[d[1]] = t
+end
+local aro, resplandor, huella, velo, aroPiel, palomita, icoTramo = P.aro, P.resplandor, P.huella, P.velo, P.aroPiel, P.palomita, P.tramo
+local ICONO_TRAMO = { hearth = "icon-hearth", teleport = "icon-use", fly = "icon-fly", boat = "icon-boat", zeppelin = "icon-boat",
 	tram = "icon-boat", portal = "icon-gate", lift = "icon-lift" }
-local legIcon = dial:CreateTexture(nil, "ARTWORK")
-legIcon:SetSize(DIAL * 0.6, DIAL * 0.6)
-legIcon:SetPoint("CENTER")
-legIcon:Hide()
 
--- The catch-up's hourglass (Arrow.SetBusy; Media/UI hourglass and
--- hourglass-sand, tools/media/ui.js): while the guide window goes over the
--- steps, it stands in the dial's place and turns over and over, the glass
--- in text and its sand in the arrow's colour, with the text under the dial
--- hidden.
-local HOURGLASS_HOLD, HOURGLASS_TURN = 0.45, 0.4 -- seconds upright, then turning over
-local glass = CreateFrame("Frame", nil, frame)
-glass:SetSize(DIAL, DIAL)
-glass:SetPoint("CENTER", dial, "CENTER")
-glass:Hide()
-local glassBody = glass:CreateTexture(nil, "ARTWORK", nil, 1)
-glassBody:SetTexture(UI_MEDIA .. "hourglass")
-glassBody:SetSize(DIAL * 0.8, DIAL * 0.8)
-glassBody:SetPoint("CENTER")
-local glassSand = glass:CreateTexture(nil, "ARTWORK")
-glassSand:SetTexture(UI_MEDIA .. "hourglass-sand")
-glassSand:SetAllPoints(glassBody)
-local glassTime = 0
-glass:SetScript("OnUpdate", AlfaBase.Protegido(function(_, elapsed)
-	glassTime = glassTime + elapsed
-	local c = glassTime % (HOURGLASS_HOLD + HOURGLASS_TURN)
-	local a = 0
-	if c > HOURGLASS_HOLD then
-		local p = (c - HOURGLASS_HOLD) / HOURGLASS_TURN
-		p = p < 0.5 and 4 * p * p * p or 1 - (2 - 2 * p) ^ 3 / 2
-		a = pi * p
-	end
-	-- 1.4.8 (O21): mientras el reloj está derecho (HOLD) el ángulo no cambia:
-	-- no se vuelve a girar cada cuadro.
-	if a == (glass.alfaAngulo or 0) then return end
-	glass.alfaAngulo = a
-	glassBody:SetRotation(a)
-	glassSand:SetRotation(a)
+-- El reloj de arena mientras la guía se pone al día (Arrow.SetBusy): ocupa el
+-- lugar del disco y se voltea una y otra vez, el vidrio en el color del texto
+-- y la arena en el de la flecha; los renglones se apagan mientras.
+local RELOJ = { quieto = 0.45, voltea = 0.4, t = 0 } -- segundos derecho, segundos volteándose
+local reloj = CreateFrame("Frame", nil, marco)
+reloj:SetSize(DISCO, DISCO)
+reloj:SetPoint("CENTER", disco, "CENTER")
+reloj:Hide()
+local relojVidrio = reloj:CreateTexture(nil, "ARTWORK", nil, 1)
+relojVidrio:SetTexture(RUTA_UI .. "hourglass")
+relojVidrio:SetSize(DISCO * 0.8, DISCO * 0.8)
+relojVidrio:SetPoint("CENTER")
+local relojArena = reloj:CreateTexture(nil, "ARTWORK")
+relojArena:SetTexture(RUTA_UI .. "hourglass-sand")
+relojArena:SetSize(DISCO * 0.8, DISCO * 0.8)
+relojArena:SetPoint("CENTER")
+-- El giro del reloj a los t segundos: quieto un rato, luego media vuelta con
+-- entrada y salida suaves (cúbica).
+local function giroReloj(t)
+	local ciclo = RELOJ.quieto + RELOJ.voltea
+	local f = t % ciclo - RELOJ.quieto
+	if f <= 0 then return 0 end
+	local q = 2 * f / RELOJ.voltea
+	if q < 1 then return pi * q * q * q / 2 end
+	q = 2 - q
+	return pi * (1 - q * q * q / 2)
+end
+reloj:SetScript("OnUpdate", AlfaBase.Protegido(function(self, dt)
+	RELOJ.t = RELOJ.t + dt
+	local a = giroReloj(RELOJ.t)
+	-- 1.4.8 (O21): derecho no cambia: no se vuelve a girar en cada cuadro.
+	if a == (self.alfaAngulo or 0) then return end
+	self.alfaAngulo = a
+	relojVidrio:SetRotation(a)
+	relojArena:SetRotation(a)
 end))
 
-local distText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-distText:SetPoint("TOP", dial, "BOTTOM", 0, -12) -- clear of the dart's tip and the 3D arrow's shadow
-distText:SetJustifyH("CENTER")
-
--- A timed quest's countdown (Quests/Timed.lua), between the distance and the
--- label while a timer runs (syncTimer); the label sits under the distance
--- otherwise.
-local timerText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-timerText:SetPoint("TOP", distText, "BOTTOM", 0, -4)
-timerText:SetJustifyH("CENTER")
-timerText:Hide()
-
--- About as wide as the distance line's longest text ("Hearth to The
--- Crossroads: saves 3 min"), so a quest name of that length stays on one
--- line; longer ones wrap to a second (#1581).
-local LABEL_WIDTH = 300
-local labelText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-labelText:SetPoint("TOP", distText, "BOTTOM", 0, -5)
-labelText:SetWidth(LABEL_WIDTH)
-labelText:SetJustifyH("CENTER")
-labelText:SetWordWrap(true)
-labelText:SetMaxLines(2)
-
-local etaText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-etaText:SetPoint("TOP", labelText, "BOTTOM", 0, -4)
-etaText:SetJustifyH("CENTER")
+-- Los renglones bajo el disco.
+local function renglon(debajoDe, separa)
+	local fs = marco:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	fs:SetPoint("TOP", debajoDe, "BOTTOM", 0, separa)
+	fs:SetJustifyH("CENTER")
+	return fs
+end
+local txtDist = renglon(disco, -12) -- lejos de la punta del dardo y de la sombra de la flecha 3D
+-- La cuenta de una misión con tiempo (alDiaCuenta): entre la distancia y la meta.
+local txtCuenta = renglon(txtDist, -4)
+txtCuenta:Hide()
+-- La meta: tan ancha como el renglón más largo de la distancia («Usa tu piedra
+-- a El Cruce: te ahorras 3 min»), así un nombre de misión así de largo cabe en
+-- uno; si no, dos (#1581).
+local ANCHO_META = 300
+local txtMeta = renglon(txtDist, -5)
+txtMeta:SetWidth(ANCHO_META)
+txtMeta:SetWordWrap(true)
+txtMeta:SetMaxLines(2)
+local txtEta = renglon(txtMeta, -4)
 
 ---------------------------------------------------------------------------
 -- Alfa 1.4.0 (2, bug que Toxic vio en el juego): «Consigue Mena de estaño de
@@ -306,11 +228,11 @@ do
 local META_LINEAS = 2
 local META_HOLGURA = 0.9 -- lo que de verdad se llena de un renglón al envolver por palabras
 local PUNTOS = "\226\128\166" -- «…»
-local medidor = frame:CreateFontString(nil, "BACKGROUND", "GameFontNormalSmall")
+local medidor = marco:CreateFontString(nil, "BACKGROUND", "GameFontNormalSmall")
 medidor:Hide()
 
 local function anchoTexto(t, fuente)
-	local f, s, fl = (fuente or labelText):GetFont()
+	local f, s, fl = (fuente or txtMeta):GetFont()
 	if f then pcall(medidor.SetFont, medidor, f, s, fl or "") end
 	medidor:SetText(t)
 	local w = medidor.GetUnboundedStringWidth and medidor:GetUnboundedStringWidth() or medidor:GetStringWidth()
@@ -361,7 +283,7 @@ end
 function acortarMeta(texto)
 	texto = type(texto) == "string" and texto or ""
 	if texto == "" or (issecretvalue and issecretvalue(texto)) then return texto end
-	local renglon = LABEL_WIDTH * META_HOLGURA
+	local renglon = ANCHO_META * META_HOLGURA
 	local partes = {}
 	for p in (texto .. "\n"):gmatch("(.-)\n") do partes[#partes + 1] = p end
 	-- ¿Cuántos renglones pide cada parte?
@@ -380,47 +302,55 @@ function ponerMeta(texto)
 	texto = texto or ""
 	if issecretvalue and issecretvalue(texto) then
 		Meta.entera, Meta.mostrada = "", ""
-		labelText:SetText(texto)
+		txtMeta:SetText(texto)
 		return
 	end
-	if texto == Meta.entera and labelText:GetText() == Meta.mostrada then return end
+	if texto == Meta.entera and txtMeta:GetText() == Meta.mostrada then return end
 	Meta.entera = texto
 	Meta.mostrada = acortarMeta(texto)
-	labelText:SetText(Meta.mostrada)
+	txtMeta:SetText(Meta.mostrada)
 end
 end
 
--- Up or down to the target's floor (Nav.FloorHint), left of the distance.
-local floorIcon = frame:CreateTexture(nil, "OVERLAY")
-floorIcon:SetSize(12, 12)
-floorIcon:SetPoint("RIGHT", distText, "LEFT", -3, 0)
-floorIcon:Hide()
--- (UI_MEDIA, arriba: 1.4.9 quitó la segunda declaración, una local de más)
+-- Sube o baja al piso del destino (V.Piso), a la izquierda de la distancia.
+local icoPiso = marco:CreateTexture(nil, "OVERLAY")
+icoPiso:SetSize(12, 12)
+icoPiso:SetPoint("RIGHT", txtDist, "LEFT", -3, 0)
+icoPiso:Hide()
 
+-- La flecha para los demás (los nombres de campo de siempre: el banco, Acomodar, Alfa_Rutas/Flecha.lua...).
 local Arrow = {
 	AcortarMeta = acortarMeta, AcortarA = acortarCon, Meta = function() return Meta.mostrada, Meta.entera end,
-	frame = frame, dial = dial, mover = mover, body = body, facet = facet, glow = glow, sheet = sheet, sheetSpec = sheetSpec,
-	ring = ring, halo = halo, legIcon = legIcon, distText = distText, timerText = timerText, labelText = labelText, etaText = etaText, floorIcon = floorIcon,
-	dart = dart, dartEdge = dartEdge, skinRing = skinRing, skinCheck = skinCheck, skinDisc = skinDisc,
-	wolf = wolf, wolfEdge = wolfEdge, wolfPaw = wolfPaw,
-	glass = glass, glassBody = glassBody, glassSand = glassSand,
+	frame = marco, dial = disco, mover = lavado, distText = txtDist, timerText = txtCuenta, labelText = txtMeta,
+	etaText = txtEta, floorIcon = icoPiso, legIcon = icoTramo,
+	body = P.cuerpo, facet = P.faceta, glow = P.brillo, sheet = P.hoja, sheetSpec = P.hojaLuz, ring = aro, halo = resplandor,
+	dart = P.dardo, dartEdge = P.dardoBorde, skinRing = aroPiel, skinCheck = palomita, skinDisc = velo,
+	wolf = P.lobo, wolfEdge = P.loboBorde, wolfPaw = huella,
+	glass = reloj, glassBody = relojVidrio, glassSand = relojArena,
 }
--- La flecha desde N.Viaje (Alfa_Rutas/Flecha.lua, Acomodar...; el puente se la da también al motor).
 V.Flecha = function() return Arrow end
 
--- Sheet frame for a heading (radians, counter-clockwise, 0 = straight ahead):
--- frame i shows the arrow turned i * 360 / FRAMES degrees.
-function Arrow.Hoja(angle)
-	return floor((angle % TWO_PI) / STEP + 0.5) % FRAMES
+-- La hoja 3D: el cuadro de un giro (radianes, a la izquierda, 0 = de frente;
+-- el cuadro i es la flecha girada i/HOJA.n de vuelta) y sus coordenadas, ya
+-- hechas una vez para los HOJA.n cuadros (izquierda, derecha, arriba, abajo).
+local HOJA_UV = {}
+do
+	local k = HOJA.celda / HOJA.lado
+	for i = 0, HOJA.n - 1 do
+		local c = i % HOJA.columnas
+		local f = (i - c) / HOJA.columnas
+		HOJA_UV[i] = { c * k, (c + 1) * k, f * k, (f + 1) * k }
+	end
 end
-
--- Texture coordinates of a frame: left, right, top, bottom.
-function Arrow.HojaCoords(index)
-	local col = index % COLS
-	local row = (index - col) / COLS
-	return col * CELL / SHEET, (col + 1) * CELL / SHEET, row * CELL / SHEET, (row + 1) * CELL / SHEET
+local function hojaDe(a)
+	local i = floor(a % TAU * HOJA.n / TAU + 0.5)
+	return i >= HOJA.n and i - HOJA.n or i
 end
-
+Arrow.Hoja = hojaDe
+function Arrow.HojaCoords(i)
+	local uv = HOJA_UV[i] or HOJA_UV[0]
+	return uv[1], uv[2], uv[3], uv[4]
+end
 -- 1.4.9: los colores de la flecha con los del Kit (los mismos tokens del tema:
 -- arrow, arrowNear, text...); antes de que cargue el núcleo, los de siempre.
 do
@@ -445,112 +375,108 @@ do
 end
 
 ---------------------------------------------------------------------------
--- State (all scalars: nothing is allocated per frame)
+-- El estado de la flecha (números y banderas: nada se crea en cada cuadro)
 ---------------------------------------------------------------------------
-
-local mode            -- "travel" | "arrived" | "search" | "far" | "instruction" | "nopos" | nil
-local accum = 0       -- time since the last world sample
-local curAngle = 0    -- displayed rotation (bearing less facing)
-local goalAngle = 0   -- bearing (or, without a facing, rotation) the damping moves toward
-local curBearing = 0  -- the damped bearing
-local hasAngle = false
-local byBearing = false -- goalAngle and curBearing are map bearings (the facing is known)
-
-local function facing()
+local modo              -- "travel" | "arrived" | "search" | "far" | "instruction" | "nopos" | nil
+local acumulado = 0     -- segundos desde la última muestra
+local giroVisto = 0     -- el giro en pantalla (el rumbo menos tu orientación)
+local rumboMeta = 0     -- a dónde va el rumbo (del mapa si se sabe tu orientación; si no, el giro)
+local rumbo = 0         -- el rumbo suavizado
+local conRumbo = false  -- ya hubo un rumbo
+local enMapa = false    -- rumboMeta y rumbo son del mapa (se sabe tu orientación)
+local function orientacion()
 	local Cl = AlfaBase.Cliente
 	return Cl and Cl.Orientacion and Cl.Orientacion() or nil
 end
-local lastYards, lastEta
-local floorShown -- the floor glyph's hint ("up" | "down") or nil
-local lastDist, closeSpeed = nil, 0
-local pulse = 0
-local showEta = true
-local minimo = false -- Alfa 1.3.9: nav.arrowMinimo, solo la flecha y la distancia
-local routeSeen = -1  -- Travel.version the label shows; -1 = the target's own label
-local loneSeen = -1   -- Travel.version a lone walk's warning was last asked for
-local WARN_SECONDS = 8 -- a walk's "Hostile town" warning stays under its step this long
-local warning, warnUntil -- the warning being said (Travel.TakeWarning) and until when (GetTime)
-local style = "3d"    -- nav.arrowStyle
-local shownFrame = -1 -- sheet frame on screen (-1 = none yet)
+local ydVistas, etaVista   -- lo último escrito en la distancia y en el tiempo
+local pisoVisto            -- la flecha de piso a la vista ("up" | "down") o nil
+local distAntes, cierre = nil, 0 -- la distancia de la muestra de antes y con qué velocidad te acercas
+local enLlegada = 0        -- segundos desde la llegada (la palomita de las pieles)
+local conTiempo = true     -- nav.arrowEta
+local minimo = false       -- Alfa 1.3.9: nav.arrowMinimo, solo la flecha y la distancia
+local rutaVista = -1       -- la versión de la ruta que dice la meta; -1 = la meta del destino
+local caminataVista = -1   -- la versión de la ruta de una caminata sola cuyo aviso ya se pidió
+local AVISO_SEG = 8        -- lo que dura el aviso «Pueblo enemigo» bajo su tramo
+local aviso, avisoHasta    -- ese aviso y hasta cuándo (GetTime)
+local estilo = "3d"        -- nav.arrowStyle, ya resuelto
+local hojaVista = -1       -- el cuadro de la hoja 3D en pantalla (-1 = ninguno todavía)
 
--- A target's own warning (Nav.SetTarget's `warning`: a dungeon whose way in
--- lies in the other faction's land) stays under the label while it is the
--- target; the walk's hostile-town warning (`warning`) comes after it.
-local function withTargetWarning(text)
+-- El aviso del destino mismo (`warning` de V.Destino: una mazmorra que se
+-- entra por tierra enemiga) va bajo la meta mientras sea el destino.
+local function conAvisoDestino(texto)
 	local t = V.DestinoActual()
-	local tw = t and t.warning
-	if not tw then return text end
-	return text ~= "" and (text .. "\n" .. tw) or tw
+	local av = t and t.warning
+	if not av then return texto end
+	return texto ~= "" and (texto .. "\n" .. av) or av
 end
 
--- The route's label line: the current leg's instruction, and under it the
--- walk's "Hostile town" warning while it is being said.
-local function routeLabel(T)
-	local text = withTargetWarning(T.CurrentLabel() or "")
-	if not warning then return text end
-	return text ~= "" and (text .. "\n" .. warning) or warning
+-- La meta con ruta: lo que pide el tramo de ahora y, debajo mientras dura,
+-- el aviso de la caminata («Pueblo enemigo»).
+local function textoRuta(T)
+	local texto = conAvisoDestino(T.CurrentLabel() or "")
+	if not aviso then return texto end
+	return texto ~= "" and (texto .. "\n" .. aviso) or aviso
 end
 
-local tintR, tintG, tintB = Arrow.RGB("arrow")
+local tr, tg, tb = Arrow.RGB("arrow") -- el último tinte de la flecha
 
--- The ETA / secondary line: text at 80%, a step behind the distance.
-local function etaColor()
+-- El renglón del tiempo: el color del texto al 80%.
+local function colorEta()
 	local r, g, b = Arrow.RGB("text")
-	etaText:SetTextColor(r, g, b, 0.8)
+	txtEta:SetTextColor(r, g, b, 0.8)
 end
 
-local function skinStyle() return style == "halo" or style == "hearth" end
+local function esPiel() return estilo == "halo" or estilo == "hearth" end
 
-local function setRotation(a)
-	if style == "lobo" then
-		wolf:SetRotation(a)
-		wolfEdge:SetRotation(a)
-	elseif skinStyle() then
-		dart:SetRotation(a)
-		dartEdge:SetRotation(a)
-	elseif style == "3d" then
-		local f = Arrow.Hoja(a)
-		if f ~= shownFrame then
-			shownFrame = f
-			local l, r, t, b = Arrow.HojaCoords(f)
-			sheet:SetTexCoord(l, r, t, b)
-			sheetSpec:SetTexCoord(l, r, t, b)
-		end
-	else
-		body:SetRotation(a)
-		facet:SetRotation(a)
-		glow:SetRotation(a)
+-- Qué piezas son de cada estilo mientras vas de camino, y cuáles giran.
+local DE_CAMINO = { P.lobo, P.loboBorde, P.cuerpo, P.faceta, P.brillo, P.hoja, P.hojaLuz, P.dardo, P.dardoBorde }
+local GIRAN = {
+	lobo = { P.lobo, P.loboBorde },
+	flat = { P.cuerpo, P.faceta, P.brillo },
+	["3d"] = { P.hoja, P.hojaLuz },
+	halo = { P.dardo, P.dardoBorde },
+	hearth = { P.dardo, P.dardoBorde },
+}
+local SUYAS = {}
+for e, lista in pairs(GIRAN) do
+	SUYAS[e] = {}
+	for _, t in ipairs(lista) do SUYAS[e][t] = true end
+end
+
+-- Gira la flecha del estilo: la 3D cambia de cuadro (solo si es otro); las
+-- demás giran sus piezas.
+local function girar(a)
+	if estilo == "3d" then
+		local i = hojaDe(a)
+		if i == hojaVista then return end
+		hojaVista = i
+		local uv = HOJA_UV[i]
+		P.hoja:SetTexCoord(uv[1], uv[2], uv[3], uv[4])
+		P.hojaLuz:SetTexCoord(uv[1], uv[2], uv[3], uv[4])
+		return
+	end
+	local lista = GIRAN[estilo]
+	for i = 1, #lista do lista[i]:SetRotation(a) end
+end
+
+-- Las piezas del estilo a la vista (de camino) o ninguna.
+local function verFlecha(si)
+	local suyas = si and SUYAS[estilo] or nil
+	for i = 1, #DE_CAMINO do
+		local t = DE_CAMINO[i]
+		t:SetShown(suyas ~= nil and suyas[t] == true)
 	end
 end
 
--- Which arrow textures are up while travelling, for the current style.
-local function showArrow(on)
-	local flat = on and style == "flat"
-	local solid = on and style == "3d"
-	local own = on and skinStyle()
-	local lobo = on and style == "lobo"
-	wolf:SetShown(lobo)
-	wolfEdge:SetShown(lobo)
-	body:SetShown(flat)
-	facet:SetShown(flat)
-	glow:SetShown(flat)
-	sheet:SetShown(solid)
-	sheetSpec:SetShown(solid)
-	dart:SetShown(own)
-	dartEdge:SetShown(own)
+-- La llegada de las pieles: el aro, el velo debajo (solo el Halo) y la
+-- palomita, que sale después (PIEL.palomitaTras, en el cuadro). -> si es de piel.
+local function llegadaPiel(si)
+	local suya = si and esPiel()
+	aroPiel:SetShown(suya)
+	velo:SetShown(suya and estilo == "halo")
+	palomita:SetShown(false)
+	return suya
 end
-
--- The skins' arrival: the ring, the disc under it (Halo's veil), and the
--- check once the arrival has shown (Arrow's OnUpdate: SKIN_CHECK_AFTER).
-local SKIN_CHECK_AFTER = 0.6
-local function showSkinArrival(on)
-	local own = on and skinStyle()
-	skinRing:SetShown(own)
-	skinDisc:SetShown(own and style == "halo")
-	skinCheck:SetShown(false)
-	return own
-end
-
 ---------------------------------------------------------------------------
 -- Alfa 1.2.9/1.2.10: la llegada con la cara de La Jauría. Al llegar (o al
 -- buscar en un área) el aro y la huella de antes se van: en su lugar sale una
@@ -614,7 +540,7 @@ function Arrow.PL.poner()
 	if type(p) == "table" and type(p.point) == "string" then
 		Arrow.PL.ancla:SetPoint(p.point, UIParent, p.relPoint or p.point, tonumber(p.x) or 0, tonumber(p.y) or 0)
 	else
-		Arrow.PL.ancla:SetPoint("TOP", dial, "TOP", 0, 0)
+		Arrow.PL.ancla:SetPoint("TOP", disco, "TOP", 0, 0)
 	end
 	-- La que está a la vista, a su lugar nuevo (solo se ancla al entrar).
 	for _, nombre in ipairs({ "AlfaNavLlegada", "AlfaNavViaje" }) do
@@ -632,9 +558,9 @@ function Arrow.PL.anclar(f, abajo, dy)
 	if Arrow.PL.aparte() then
 		f:SetPoint("TOP", Arrow.PL.ancla, "TOP", 0, dy)
 	elseif abajo then
-		f:SetPoint("TOP", dial, "BOTTOM", 0, -6 + dy)
+		f:SetPoint("TOP", disco, "BOTTOM", 0, -6 + dy)
 	else
-		f:SetPoint("TOP", dial, "TOP", 0, dy)
+		f:SetPoint("TOP", disco, "TOP", 0, dy)
 	end
 end
 Arrow.PL.poner()
@@ -763,7 +689,7 @@ local function desvanecida(self)
 	self:Hide()
 	-- 1.3.9: si hay otro lugar a dónde ir, la flecha sigue tomando el clic,
 	-- pero nunca en combate: ahí no se ve nada y no debe atrapar el ratón.
-	frame:EnableMouse(hayOtroLugar() and not enCombate())
+	marco:EnableMouse(hayOtroLugar() and not enCombate())
 end
 
 -- La placa anima sola mientras se ve: entra subiendo, el halo respira y el
@@ -811,7 +737,7 @@ end
 
 local function armarLlegada(K)
 	if llegada then return llegada end
-	local f = CreateFrame("Frame", "AlfaNavLlegada", frame)
+	local f = CreateFrame("Frame", "AlfaNavLlegada", marco)
 	f:SetSize(PLACA_ANCHO, 72)
 	Arrow.PL.anclar(f, false, 0)
 	f:EnableMouse(false)
@@ -829,15 +755,15 @@ local function armarLlegada(K)
 	f.Medalla:SetSize(MEDALLA, MEDALLA)
 	f.Medalla:SetPoint("TOPLEFT", f, "TOPLEFT", PLACA_PAD + 2, -PLACA_PAD)
 	f.Halo = f.Medalla:CreateTexture(nil, "BACKGROUND", nil, 1)
-	f.Halo:SetTexture(MEDIA .. "glow")
+	f.Halo:SetTexture(RUTA_NAV .. "glow")
 	f.Halo:SetBlendMode("ADD")
 	f.Halo:SetSize(MEDALLA * 1.7, MEDALLA * 1.7)
 	f.Halo:SetPoint("CENTER")
 	f.Fondo = f.Medalla:CreateTexture(nil, "BACKGROUND", nil, 2)
-	f.Fondo:SetTexture(UI_DIR .. "circle")
+	f.Fondo:SetTexture(RUTA_UI .. "circle")
 	f.Fondo:SetAllPoints()
 	f.Aro = f.Medalla:CreateTexture(nil, "ARTWORK")
-	f.Aro:SetTexture(MEDIA .. "ring")
+	f.Aro:SetTexture(RUTA_NAV .. "ring")
 	f.Aro:SetAllPoints()
 	f.Lobo = f.Medalla:CreateTexture(nil, "ARTWORK", nil, 2)
 	f.Lobo:SetPoint("CENTER", f.Medalla, "CENTER", 0, 0)
@@ -952,12 +878,12 @@ Arrow.PLACA.MAX, Arrow.PLACA.LINEAS = Arrow.PL.MAX, Arrow.PL.TOPE -- (para el ba
 -- Esconde lo de la llegada de antes (el aro, la huella, el halo, la palomita
 -- de las otras apariencias): la placa ocupa su lugar.
 local function sinLlegadaVieja()
-	ring:Hide()
-	halo:Hide()
-	wolfPaw:Hide()
-	skinRing:Hide()
-	skinDisc:Hide()
-	skinCheck:Hide()
+	aro:Hide()
+	resplandor:Hide()
+	huella:Hide()
+	aroPiel:Hide()
+	velo:Hide()
+	palomita:Hide()
 end
 
 -- 1.3.1: lo que dice la placa, en una línea: si cambia, la placa vuelve.
@@ -987,11 +913,11 @@ local function pintarLlegada(m)
 	if not cambio and f.alfaOculta then
 		-- Ya se fue y nada cambió: sigue ida, y lo de la llegada de antes también.
 		-- Sin la placa, la flecha no se ve: en combate no toma el ratón (1.3.9).
-		frame:EnableMouse(otro and not enCombate())
+		marco:EnableMouse(otro and not enCombate())
 		sinLlegadaVieja()
-		distText:Hide()
-		labelText:Hide()
-		etaText:Hide()
+		txtDist:Hide()
+		txtMeta:Hide()
+		txtEta:Hide()
 		llegadaVista = true
 		return true
 	end
@@ -1103,18 +1029,18 @@ local function pintarLlegada(m)
 		f.Lobo:SetSize(LOBO_TAM, LOBO_TAM)
 	end
 	-- 1.4.0 (78): con las placas aparte, el lugar vacío de la flecha no toma el ratón.
-	frame:EnableMouse(not Arrow.PL.aparte())
+	marco:EnableMouse(not Arrow.PL.aparte())
 	f:Show()
 	Arrow.PL.medir(f)
 	sinLlegadaVieja()
 	-- La placa es más ancha que la flecha: que no se salga de la pantalla.
-	local sobra = Arrow.PL.aparte() and 0 or math.max(0, ((f:GetWidth() or PLACA_ANCHO) - WIDTH) / 2)
-	if frame.SetClampRectInsets then frame:SetClampRectInsets(-sobra, sobra, 0, 0) end
-	distText:Hide()
-	labelText:Hide()
-	etaText:Hide()
-	timerText:ClearAllPoints()
-	timerText:SetPoint("TOP", f, "BOTTOM", 0, -4)
+	local sobra = Arrow.PL.aparte() and 0 or math.max(0, ((f:GetWidth() or PLACA_ANCHO) - ANCHO) / 2)
+	if marco.SetClampRectInsets then marco:SetClampRectInsets(-sobra, sobra, 0, 0) end
+	txtDist:Hide()
+	txtMeta:Hide()
+	txtEta:Hide()
+	txtCuenta:ClearAllPoints()
+	txtCuenta:SetPoint("TOP", f, "BOTTOM", 0, -4)
 	llegadaVista = true
 	return true
 end
@@ -1127,14 +1053,14 @@ local function quitarLlegada()
 		if llegada.Nota then llegada.Nota:Hide() end
 	end
 	piedraVista = false
-	frame:EnableMouse(true)
-	if frame.SetClampRectInsets then frame:SetClampRectInsets(0, 0, 0, 0) end
+	marco:EnableMouse(true)
+	if marco.SetClampRectInsets then marco:SetClampRectInsets(0, 0, 0, 0) end
 	if not llegadaVista then return end
 	llegadaVista = false
-	distText:Show()
-	labelText:Show()
-	timerText:ClearAllPoints()
-	timerText:SetPoint("TOP", distText, "BOTTOM", 0, -4)
+	txtDist:Show()
+	txtMeta:Show()
+	txtCuenta:ClearAllPoints()
+	txtCuenta:SetPoint("TOP", txtDist, "BOTTOM", 0, -4)
 end
 
 ---------------------------------------------------------------------------
@@ -1257,18 +1183,18 @@ local function pintarPiedra(leg)
 		f.Lobo:SetSize(LOBO_TAM, LOBO_TAM)
 	end
 	-- 1.4.0 (78): con las placas aparte, el lugar vacío de la flecha no toma el ratón.
-	frame:EnableMouse(not Arrow.PL.aparte())
+	marco:EnableMouse(not Arrow.PL.aparte())
 	f:Show()
 	Arrow.PL.medir(f)
 	sinLlegadaVieja()
-	legIcon:Hide()
-	local sobra = Arrow.PL.aparte() and 0 or math.max(0, ((f:GetWidth() or PLACA_ANCHO) - WIDTH) / 2)
-	if frame.SetClampRectInsets then frame:SetClampRectInsets(-sobra, sobra, 0, 0) end
-	distText:Hide()
-	labelText:Hide()
-	etaText:Hide()
-	timerText:ClearAllPoints()
-	timerText:SetPoint("TOP", f, "BOTTOM", 0, -4)
+	icoTramo:Hide()
+	local sobra = Arrow.PL.aparte() and 0 or math.max(0, ((f:GetWidth() or PLACA_ANCHO) - ANCHO) / 2)
+	if marco.SetClampRectInsets then marco:SetClampRectInsets(-sobra, sobra, 0, 0) end
+	txtDist:Hide()
+	txtMeta:Hide()
+	txtEta:Hide()
+	txtCuenta:ClearAllPoints()
+	txtCuenta:SetPoint("TOP", f, "BOTTOM", 0, -4)
 	llegadaVista, piedraVista = true, true
 	return true
 end
@@ -1455,7 +1381,7 @@ end
 
 local function armarTarjeta(K)
 	if tarjeta then return tarjeta end
-	local f = CreateFrame("Frame", "AlfaNavViaje", frame)
+	local f = CreateFrame("Frame", "AlfaNavViaje", marco)
 	f:SetSize(TJ_ANCHO, 110)
 	Arrow.PL.anclar(f, false, 0)
 	f:EnableMouse(false)
@@ -1477,15 +1403,15 @@ local function armarTarjeta(K)
 	f.Medalla:SetSize(TJ_MEDALLA, TJ_MEDALLA)
 	f.Medalla:SetPoint("TOPLEFT", f, "TOPLEFT", TJ_PAD + 2, -TJ_PAD)
 	f.Halo = f.Medalla:CreateTexture(nil, "BACKGROUND", nil, 1)
-	f.Halo:SetTexture(MEDIA .. "glow")
+	f.Halo:SetTexture(RUTA_NAV .. "glow")
 	f.Halo:SetBlendMode("ADD")
 	f.Halo:SetSize(TJ_MEDALLA * 1.7, TJ_MEDALLA * 1.7)
 	f.Halo:SetPoint("CENTER")
 	f.Fondo = f.Medalla:CreateTexture(nil, "BACKGROUND", nil, 2)
-	f.Fondo:SetTexture(UI_DIR .. "circle")
+	f.Fondo:SetTexture(RUTA_UI .. "circle")
 	f.Fondo:SetAllPoints()
 	f.Aro = f.Medalla:CreateTexture(nil, "ARTWORK")
-	f.Aro:SetTexture(MEDIA .. "ring")
+	f.Aro:SetTexture(RUTA_NAV .. "ring")
 	f.Aro:SetAllPoints()
 	f.Icono = f.Medalla:CreateTexture(nil, "ARTWORK", nil, 2)
 	f.Icono:SetSize(TJ_MEDALLA * 0.62, TJ_MEDALLA * 0.62)
@@ -1523,7 +1449,7 @@ local function armarTarjeta(K)
 	f.Puntos = {}
 	for i = 1, 3 do
 		local p = f:CreateTexture(nil, "ARTWORK", nil, 3)
-		p:SetTexture(UI_DIR .. "circle")
+		p:SetTexture(RUTA_UI .. "circle")
 		p:SetSize(8, 8)
 		f.Puntos[i] = p
 	end
@@ -1540,16 +1466,16 @@ end
 -- El texto viejo (el del motor: la línea dorada, la de abajo y «Llegas en»)
 -- y el disco no se ven con la tarjeta; el disco solo mientras caminas.
 local function sinTextoViejo(conDisco)
-	distText:Hide()
-	labelText:Hide()
-	etaText:Hide()
-	legIcon:Hide()
-	halo:Hide()
-	floorIcon:SetShown(conDisco and floorShown ~= nil or false)
+	txtDist:Hide()
+	txtMeta:Hide()
+	txtEta:Hide()
+	icoTramo:Hide()
+	resplandor:Hide()
+	icoPiso:SetShown(conDisco and pisoVisto ~= nil or false)
 	if not conDisco then
 		-- Sin disco a la vista (en el muelle o a bordo): el texto de antes en
 		-- blanco, por si alguien lo lee (y nada atrapa el ratón).
-		distText:SetText("")
+		txtDist:SetText("")
 		ponerMeta("")
 	end
 end
@@ -1560,18 +1486,18 @@ local function quitarTarjeta()
 		-- (Toxic: «no deja de parpadear» esperando el barco).
 		tarjeta.alfaQuitada = GetTime()
 		tarjeta:Hide()
-		if Arrow.PL.aparte() then frame:EnableMouse(true) end -- 1.4.0 (78)
-		distText:Show()
-		labelText:Show()
-		if frame.SetClampRectInsets then frame:SetClampRectInsets(0, 0, 0, 0) end
+		if Arrow.PL.aparte() then marco:EnableMouse(true) end -- 1.4.0 (78)
+		txtDist:Show()
+		txtMeta:Show()
+		if marco.SetClampRectInsets then marco:SetClampRectInsets(0, 0, 0, 0) end
 	elseif tarjetaVista ~= nil then
 		-- 1.4.1: la tarjeta ya estaba cerrada (a bordo): la distancia y la meta
 		-- vuelven igual (antes la flecha seguía sin «120 m» tras bajar del barco)
 		-- y la flecha vuelve a tomar el ratón.
-		distText:Show()
-		labelText:Show()
-		dial:Show()
-		if not Arrow.PL.aparte() then frame:EnableMouse(true) end
+		txtDist:Show()
+		txtMeta:Show()
+		disco:Show()
+		if not Arrow.PL.aparte() then marco:EnableMouse(true) end
 	end
 	tarjetaVista = nil
 end
@@ -1875,8 +1801,8 @@ function pintarCompacta(K, f, d, abajo)
 	f:Show()
 	Arrow.PL.medir(f) -- 1.4.0 (78)
 	sinTextoViejo(abajo)
-	local sobra = math.max(0, (TJ_COMPACTA - WIDTH) / 2)
-	if frame.SetClampRectInsets then frame:SetClampRectInsets(-sobra, sobra, 0, abajo and -(y + 6 - TEXT_H) or 0) end
+	local sobra = math.max(0, (TJ_COMPACTA - ANCHO) / 2)
+	if marco.SetClampRectInsets then marco:SetClampRectInsets(-sobra, sobra, 0, abajo and -(y + 6 - ALTO_TEXTO) or 0) end
 	tarjetaVista = d
 	return true
 end
@@ -2087,8 +2013,8 @@ local function pintarTarjeta(d, abajo)
 	f:Show()
 	Arrow.PL.medir(f) -- 1.4.0 (78)
 	sinTextoViejo(abajo)
-	local sobra = math.max(0, (TJ_ANCHO - WIDTH) / 2)
-	if frame.SetClampRectInsets then frame:SetClampRectInsets(-sobra, sobra, 0, abajo and -(y + 6 - TEXT_H) or 0) end
+	local sobra = math.max(0, (TJ_ANCHO - ANCHO) / 2)
+	if marco.SetClampRectInsets then marco:SetClampRectInsets(-sobra, sobra, 0, abajo and -(y + 6 - ALTO_TEXTO) or 0) end
 	tarjetaVista = d
 	return true
 end
@@ -2101,7 +2027,7 @@ function Arrow.Tarjeta()
 		nota = d.nota, ruta = tarjeta.Ruta:GetText(), barra = tarjeta.Pista:IsShown() or nil, espera = d.espera or nil,
 		abajo = tarjeta.alfaAbajo or nil, paso = d.paso, compacta = tarjeta.alfaModo == "compacta" or nil,
 		icono = tarjeta.Icono:GetTexture(), cerrar = tarjeta.Cerrar ~= nil and tarjeta.Cerrar:IsShown() or nil,
-		viejo = distText:IsShown() or labelText:IsShown() or etaText:IsShown() or legIcon:IsShown() or nil }
+		viejo = txtDist:IsShown() or txtMeta:IsShown() or txtEta:IsShown() or icoTramo:IsShown() or nil }
 end
 
 -- Caminando a un muelle (el tramo que sigue es un viaje): la tarjeta va
@@ -2116,7 +2042,7 @@ local function pintarCamino(T, dist)
 	end
 	viajeCuando = t
 	local okR, secs = false, nil
-	if showEta and T.Remaining then okR, secs = pcall(T.Remaining, dist) end
+	if conTiempo and T.Remaining then okR, secs = pcall(T.Remaining, dist) end
 	local d = Arrow.DatosTarjeta(siguiente, "camino", okR and tonumber(secs) or nil, dist)
 	return pintarTarjeta(d, true)
 end
@@ -2134,65 +2060,65 @@ local function pintarViaje(leg, secsTotal)
 	-- 1.3.9: la tarjeta de Alfa; el texto de antes solo sin el Kit.
 	if linea and pintarTarjeta(Arrow.DatosTarjeta(leg, "muelle", secsTotal), false) then
 		viajeVisto = { linea = linea, debajo = debajo, llegas = llegas, kind = leg.kind, leg = leg }
-		if floor(frame:GetWidth() + 0.5) ~= WIDTH or floor(frame:GetHeight() + 0.5) ~= DIAL + TEXT_H then
-			frame:SetSize(WIDTH, DIAL + TEXT_H)
+		if floor(marco:GetWidth() + 0.5) ~= ANCHO or floor(marco:GetHeight() + 0.5) ~= DISCO + ALTO_TEXTO then
+			marco:SetSize(ANCHO, DISCO + ALTO_TEXTO)
 		end
-		dial:Show()
-		showArrow(false)
+		disco:Show()
+		verFlecha(false)
 		-- Solo el área de la tarjeta (arriba) toma el ratón para moverla.
-		frame:SetHitRectInsets((WIDTH - DIAL) / 2, (WIDTH - DIAL) / 2, 0, TEXT_H)
+		marco:SetHitRectInsets((ANCHO - DISCO) / 2, (ANCHO - DISCO) / 2, 0, ALTO_TEXTO)
 		-- 1.4.0 (78): con la tarjeta aparte, el lugar vacío de la flecha no toma el ratón.
-		if Arrow.PL.aparte() then frame:EnableMouse(false) end
+		if Arrow.PL.aparte() then marco:EnableMouse(false) end
 		-- 1.4.1: la tarjeta cerrada (a bordo, su X o clic derecho) deja vacío el
 		-- lugar de la flecha: ni disco ni ratón (era un cuadro invisible que se
 		-- tragaba el clic y el giro de la cámara todo el viaje).
 		if tarjeta and tarjeta.alfaCerrada then
-			dial:Hide()
-			frame:EnableMouse(false)
+			disco:Hide()
+			marco:EnableMouse(false)
 		end
 		return true
 	end
 	if not linea then
 		-- Alfa 1.3.8 (revisión): el tramo dejó de ser viaje sin cambiar de modo:
 		-- la flecha vuelve a su tamaño de siempre.
-		if viajeVisto and (floor(frame:GetWidth() + 0.5) ~= WIDTH or floor(frame:GetHeight() + 0.5) ~= DIAL + TEXT_H) then
-			frame:SetSize(WIDTH, DIAL + TEXT_H)
-			grabArea(true) -- (en «instruction» el disco está a la vista)
+		if viajeVisto and (floor(marco:GetWidth() + 0.5) ~= ANCHO or floor(marco:GetHeight() + 0.5) ~= DISCO + ALTO_TEXTO) then
+			marco:SetSize(ANCHO, DISCO + ALTO_TEXTO)
+			tomarRaton(true) -- (en «instruction» el disco está a la vista)
 		end
 		if viajeVisto or tarjetaVista then
 			quitarTarjeta()
-			grabArea(true)
+			tomarRaton(true)
 		end
 		viajeVisto = nil
 		return false
 	end
 	local v = viajeVisto
-	if not (v and v.linea == linea) then distText:SetText(linea) end
+	if not (v and v.linea == linea) then txtDist:SetText(linea) end
 	if not (v and v.debajo == debajo) then ponerMeta(debajo or "") end
 	if llegas then
-		if not (v and v.llegas == llegas) then etaText:SetText(llegas) end
-		etaText:Show()
+		if not (v and v.llegas == llegas) then txtEta:SetText(llegas) end
+		txtEta:Show()
 	else
-		etaText:Hide()
+		txtEta:Hide()
 	end
 	viajeVisto = { linea = linea, debajo = debajo, llegas = llegas, kind = leg.kind, leg = leg }
 	-- El marco crece con lo que dice (nada de textos que se salgan de su caja);
 	-- solo el disco sigue tomando el ratón.
-	local w = WIDTH
-	for _, fs in ipairs({ distText, labelText, etaText }) do
+	local w = ANCHO
+	for _, fs in ipairs({ txtDist, txtMeta, txtEta }) do
 		local sw = fs:IsShown() and fs.GetStringWidth and fs:GetStringWidth() or 0
 		if type(sw) == "number" and sw + 12 > w then w = sw + 12 end
 	end
 	w = math.ceil(w)
-	local h = DIAL + TEXT_H + VIAJE_ALTO
-	if w ~= floor(frame:GetWidth() + 0.5) or h ~= floor(frame:GetHeight() + 0.5) then
-		frame:SetSize(w, h)
-		local side = (w - DIAL) / 2
-		frame:SetHitRectInsets(side, side, 0, h - DIAL)
+	local h = DISCO + ALTO_TEXTO + VIAJE_ALTO
+	if w ~= floor(marco:GetWidth() + 0.5) or h ~= floor(marco:GetHeight() + 0.5) then
+		marco:SetSize(w, h)
+		local side = (w - DISCO) / 2
+		marco:SetHitRectInsets(side, side, 0, h - DISCO)
 	end
 	return true
 end
-function Arrow.Viaje() return mode == "instruction" and viajeVisto or nil end
+function Arrow.Viaje() return modo == "instruction" and viajeVisto or nil end
 
 -- Para el banco y para quien quiera saber qué dice la llegada.
 function Arrow.Llegada()
@@ -2203,7 +2129,7 @@ function Arrow.Llegada()
 		avance = llegada.Avance:IsShown() and llegada.Avance:GetText() or nil,
 		barra = llegada.Pista:IsShown() or (llegada.Huellas ~= nil and llegada.Huellas:IsShown()) or nil,
 		huellas = llegada.Huellas ~= nil and llegada.Huellas:IsShown() or nil,
-		lobo = llegada.Lobo:GetTexture(), aroViejo = ring:IsShown() or wolfPaw:IsShown() or skinRing:IsShown() or nil,
+		lobo = llegada.Lobo:GetTexture(), aroViejo = aro:IsShown() or huella:IsShown() or aroPiel:IsShown() or nil,
 		siguiente = b ~= nil and b:IsShown() or nil, clicable = b ~= nil and b:IsShown() and b:IsMouseEnabled() or nil,
 		seVa = llegada.alfaQueda ~= math.huge or nil,
 		nota = llegada.Nota ~= nil and llegada.Nota:IsShown() and llegada.Nota:GetText() or nil, -- 1.3.3
@@ -2218,152 +2144,189 @@ function Arrow.PlacaMarco()
 	return nil
 end
 
-local function setMode(m)
-	if m == mode then return end
-	mode = m
-	viajeVisto, viajeCuando = nil, nil -- Alfa 1.3.8: el viaje se vuelve a pintar entero
-	quitarTarjeta() -- Alfa 1.3.9: la tarjeta del viaje vuelve a pintarse si sigue
-	if floor(frame:GetWidth() + 0.5) ~= WIDTH or floor(frame:GetHeight() + 0.5) ~= DIAL + TEXT_H then frame:SetSize(WIDTH, DIAL + TEXT_H) end
-	if not (m == "arrived" or m == "search" or m == "instruction") then quitarLlegada() end
-	local travel, done, act = m == "travel", m == "arrived" or m == "search", m == "instruction"
-	dial:SetShown(travel or done or act)
-	grabArea(travel or done or act)
-	showArrow(travel)
-	local skinDone = showSkinArrival(done)
-	ring:SetShown(done and not skinDone)
-	wolfPaw:SetShown(done and style == "lobo")
-	halo:SetShown((done and not skinDone) or act)
-	legIcon:SetShown(act)
-	lastYards, lastEta = nil, nil
-	lastDist, closeSpeed = nil, 0
-	etaText:Hide()
-	if done then
-		pulse = 0
-		local r, g, b = Arrow.RGB("arrowNear")
-		ring:SetVertexColor(r, g, b, 1)
-		halo:SetVertexColor(r, g, b, 0.5)
-		skinRing:SetVertexColor(r, g, b, 1)
-		skinCheck:SetVertexColor(r, g, b, 1)
-		wolfPaw:SetVertexColor(r, g, b, 1)
-		skinDisc:SetVertexColor(0.031, 0.024, 0.016, 0.45)
-		wolfPaw:SetSize(DIAL * 0.5, DIAL * 0.5)
-		wolfPaw:SetAlpha(1)
-		-- Alfa 1.3.7c: quien quiera festejar la llegada (Lya da un brinco).
-		if m == "arrived" and AlfaBase.Emitir then AlfaBase.Emitir("ALFA_LLEGADA", V.DestinoActual()) end
-		-- Alfa 1.2.9: la llegada de La Jauría (pintarLlegada); sin el Kit, la de antes.
-		if not pintarLlegada(m) then
-			distText:SetTextColor(Arrow.RGB("arrowNearText"))
-			-- An area objective is never done by standing somewhere: look around,
-			-- then move on (a click on the arrow, or the next spot comes up by itself).
-			distText:SetText(m == "search" and Tx("Busca por aquí") or Tx("Llegaste"))
-			if m == "search" then
-				etaColor()
-				etaText:SetText(Tx("Haz clic en la flecha para ir al siguiente lugar"))
-				etaText:Show()
-			end
-		end
-	elseif m == "far" then
-		local r, g, b = Arrow.RGB("place")
-		distText:SetTextColor(r, g, b, 1)
-		distText:SetText(V.ZonaDestino() or Tx("Zona desconocida"))
-		etaColor()
-		etaText:SetText(Tx("En otro continente"))
-		etaText:Show()
-	elseif m == "nopos" then
-		-- Nothing to point at or measure; the label (target or route leg) stays.
-		distText:SetTextColor(Arrow.RGB("textDim"))
-		distText:SetText(Tx("Aquí no hay posición"))
-	elseif act then
-		-- Act here: "Fly to Lakeshire", "Take the zeppelin to Undercity", "Hearth to Goldshire".
-		local T = V.Seguimiento()
-		local leg = T and T.CurrentLeg and T.CurrentLeg()
-		-- Alfa 1.3.3: el tramo de la piedra, en la placa de La Jauría.
-		if leg and leg.kind == "hearth" and pintarPiedra(leg) then return end
-		quitarLlegada()
-		legIcon:SetTexture(UI_MEDIA .. (leg and LEG_ICON[leg.kind] or "icon-goto"))
-		local r, g, b = Arrow.RGB("arrow")
-		legIcon:SetVertexColor(r, g, b, 1)
-		halo:SetVertexColor(r, g, b, 0.45)
-		distText:SetTextColor(Arrow.RGB("arrowText"))
-		distText:SetText(T and T.CurrentLabel() or "")
-		local target = V.DestinoActual()
-		ponerMeta(target and target.label or "")
-		etaColor()
-	else
-		distText:SetTextColor(Arrow.RGB("text"))
-		etaColor()
-		local T = V.Seguimiento()
-		if T and T.Active() then ponerMeta(routeLabel(T)) end
+-- El marco vuelve a su medida de siempre (un viaje lo agranda).
+local function medidaDeSiempre()
+	if floor(marco:GetWidth() + 0.5) ~= ANCHO or floor(marco:GetHeight() + 0.5) ~= DISCO + ALTO_TEXTO then
+		marco:SetSize(ANCHO, DISCO + ALTO_TEXTO)
 	end
 end
 
-local nearShown -- the skins' darts: whether the arrival colour is on
-
-local function tint(r, g, b)
-	tintR, tintG, tintB = r, g, b
-	body:SetVertexColor(r, g, b, 1)
-	glow:SetVertexColor(r, g, b, 0.45)
-	sheet:SetVertexColor(r, g, b, 1)
-	wolf:SetVertexColor(r, g, b, 1)
-	-- El contorno del lobo: la sombra del tema, casi opaca, para que se lea
-	-- sobre la nieve o el pasto en los tres estilos.
-	local sr, sg, sb = Arrow.RGB("shade")
-	wolfEdge:SetVertexColor(sr, sg, sb, 0.82)
-	if skinStyle() then
-		-- Hearth's far dart is its baked gold, unless the player picked
-		-- their own arrow colour; up close (and Halo's always) it is tinted.
-		local own = type(AlfaBase.Ajuste("nav.arrowColor")) == "table"
-		local gold = style == "hearth" and not nearShown and not own
-		dart:SetTexture(UI_DIR .. (gold and "dart-gold" or "dart"))
-		if gold then dart:SetVertexColor(1, 1, 1, 1) else dart:SetVertexColor(r, g, b, 1) end
-		local e = EDGE[style == "halo" and (nearShown and "haloNear" or "halo") or "hearth"]
-		dartEdge:SetVertexColor(e[1], e[2], e[3], 1)
-	end
+-- Lo que dice cada modo al entrar en él (después de poner las piezas).
+local PINTA = {}
+function PINTA.arrived(m)
+	enLlegada = 0
+	local r, g, b = Arrow.RGB("arrowNear")
+	aro:SetVertexColor(r, g, b, 1)
+	resplandor:SetVertexColor(r, g, b, 0.5)
+	aroPiel:SetVertexColor(r, g, b, 1)
+	palomita:SetVertexColor(r, g, b, 1)
+	huella:SetVertexColor(r, g, b, 1)
+	velo:SetVertexColor(0.031, 0.024, 0.016, 0.45)
+	huella:SetSize(DISCO * 0.5, DISCO * 0.5)
+	huella:SetAlpha(1)
+	-- Alfa 1.3.7c: quien quiera festejar la llegada (Lya da un brinco).
+	if m == "arrived" and AlfaBase.Emitir then AlfaBase.Emitir("ALFA_LLEGADA", V.DestinoActual()) end
+	-- Alfa 1.2.9: la placa de llegada; sin el Kit, los renglones.
+	if pintarLlegada(m) then return end
+	txtDist:SetTextColor(Arrow.RGB("arrowNearText"))
+	-- Un área nunca se cumple parado en un punto: se busca y se sigue (clic en la flecha).
+	txtDist:SetText(m == "search" and Tx("Busca por aquí") or Tx("Llegaste"))
+	if m ~= "search" then return end
+	colorEta()
+	txtEta:SetText(Tx("Haz clic en la flecha para ir al siguiente lugar"))
+	txtEta:Show()
+end
+PINTA.search = PINTA.arrived
+function PINTA.far()
+	local r, g, b = Arrow.RGB("place")
+	txtDist:SetTextColor(r, g, b, 1)
+	txtDist:SetText(V.ZonaDestino() or Tx("Zona desconocida"))
+	colorEta()
+	txtEta:SetText(Tx("En otro continente"))
+	txtEta:Show()
+end
+function PINTA.nopos()
+	-- Nada a qué apuntar ni qué medir: la meta (del destino o del tramo) se queda.
+	txtDist:SetTextColor(Arrow.RGB("textDim"))
+	txtDist:SetText(Tx("Aquí no hay posición"))
+end
+function PINTA.instruction()
+	-- Hacer algo aquí: «Vuela a Villadorada», «Toma el zepelín a Entrañas».
+	local T = V.Seguimiento()
+	local leg = T and T.CurrentLeg and T.CurrentLeg()
+	-- Alfa 1.3.3: el tramo de la piedra va en su placa.
+	if leg and leg.kind == "hearth" and pintarPiedra(leg) then return end
+	quitarLlegada()
+	icoTramo:SetTexture(RUTA_UI .. (leg and ICONO_TRAMO[leg.kind] or "icon-goto"))
+	local r, g, b = Arrow.RGB("arrow")
+	icoTramo:SetVertexColor(r, g, b, 1)
+	resplandor:SetVertexColor(r, g, b, 0.45)
+	txtDist:SetTextColor(Arrow.RGB("arrowText"))
+	txtDist:SetText(T and T.CurrentLabel() or "")
+	local destino = V.DestinoActual()
+	ponerMeta(destino and destino.label or "")
+	colorEta()
+end
+function PINTA.travel()
+	txtDist:SetTextColor(Arrow.RGB("text"))
+	colorEta()
+	local T = V.Seguimiento()
+	if T and T.Active() then ponerMeta(textoRuta(T)) end
 end
 
--- The far colour away, the near colour up close; smoothstep over CLOSE_RANGE.
--- Alfa 1.4.5 (16): veinte veces por segundo, pero casi siempre el mismo color
--- (lejos, la mezcla es 0): solo se vuelve a teñir si cambió. El tema, los
--- ajustes, el estilo y el modo lo olvidan (Arrow.OlvidarTinte).
--- (Arrow.tinte: visto = "piel" | "mezcla", cerca = lo último teñido; sin
--- otra local: este archivo ya va en el tope de 200)
-Arrow.tinte = {}
-function Arrow.OlvidarTinte() Arrow.tinte.visto, Arrow.tinte.cerca = nil, nil end
-local function applyColor(dist, radius)
-	local tinte = Arrow.tinte
-	if skinStyle() then
-		-- The skins' darts: the far colour, then the arrival colour within 40 m.
-		local cerca = dist <= DART_NEAR
-		if tinte.visto == "piel" and tinte.cerca == cerca then return end
-		nearShown = cerca
-		tint(Arrow.RGB(nearShown and "arrowNear" or "arrow"))
-		tinte.visto, tinte.cerca = "piel", cerca
+-- 1.5.0 (Viaje/Puentes.lua): mientras otra flecha guía (nav.useTomTomArrow),
+-- caminando derecho al destino la de Alfa se aparta: ni disco, ni dardo, ni renglones, ni
+-- ratón. La tarjeta del viaje y la placa de llegada siguen. Arrow.Apartada(conRuta) la
+-- pone Puentes.lua; Arrow.EstaApartada() dice si ahora está apartada.
+local apartadaVista = false
+local function apartar(si)
+	if si == apartadaVista then
+		if si then disco:Hide() verFlecha(false) marco:EnableMouse(false) end
 		return
 	end
-	local t = 1 - (dist - radius) / CLOSE_RANGE
-	if t < 0 then t = 0 elseif t > 1 then t = 1 end
-	t = t * t * (3 - 2 * t)
-	if tinte.visto == "mezcla" and tinte.cerca == t then return end
+	apartadaVista = si
+	local a = si and 0 or 1
+	txtDist:SetAlpha(a) txtMeta:SetAlpha(a) txtEta:SetAlpha(a) txtCuenta:SetAlpha(a)
+	if si then
+		disco:Hide()
+		verFlecha(false)
+		marco:EnableMouse(false)
+	else
+		marco:EnableMouse(not Arrow.PL.aparte())
+	end
+end
+function Arrow.EstaApartada() return apartadaVista end
+
+local function ponerModo(m)
+	if m == modo then return end
+	if apartadaVista then apartar(false) end
+	modo = m
+	viajeVisto, viajeCuando = nil, nil -- Alfa 1.3.8: el viaje se vuelve a pintar entero
+	quitarTarjeta() -- Alfa 1.3.9: la tarjeta del viaje vuelve a salir si sigue
+	medidaDeSiempre()
+	local camino, llega, haz = m == "travel", m == "arrived" or m == "search", m == "instruction"
+	if not (llega or haz) then quitarLlegada() end
+	local conDisco = camino or llega or haz
+	disco:SetShown(conDisco)
+	tomarRaton(conDisco)
+	verFlecha(camino)
+	local dePiel = llegadaPiel(llega)
+	aro:SetShown(llega and not dePiel)
+	huella:SetShown(llega and estilo == "lobo")
+	resplandor:SetShown((llega and not dePiel) or haz)
+	icoTramo:SetShown(haz)
+	ydVistas, etaVista = nil, nil
+	distAntes, cierre = nil, 0
+	txtEta:Hide()
+	local pinta = PINTA[m] or PINTA.travel
+	pinta(m)
+end
+
+local cercaVisto -- las pieles: si el dardo ya tiene el color de llegada
+
+-- Tiñe la flecha (todas sus piezas, del estilo que sea).
+local function tenir(r, g, b)
+	tr, tg, tb = r, g, b
+	P.cuerpo:SetVertexColor(r, g, b, 1)
+	P.brillo:SetVertexColor(r, g, b, 0.45)
+	P.hoja:SetVertexColor(r, g, b, 1)
+	P.lobo:SetVertexColor(r, g, b, 1)
+	-- El contorno del lobo, la sombra del tema casi opaca: se lee sobre nieve o pasto.
+	local sr, sg, sb = Arrow.RGB("shade")
+	P.loboBorde:SetVertexColor(sr, sg, sb, 0.82)
+	if not esPiel() then return end
+	-- El dardo de Hearth lejos es su oro de fábrica (salvo tu propio color);
+	-- de cerca, y el del Halo siempre, va teñido.
+	local propio = type(AlfaBase.Ajuste("nav.arrowColor")) == "table"
+	local oro = estilo == "hearth" and not cercaVisto and not propio
+	P.dardo:SetTexture(RUTA_UI .. (oro and "dart-gold" or "dart"))
+	if oro then P.dardo:SetVertexColor(1, 1, 1, 1) else P.dardo:SetVertexColor(r, g, b, 1) end
+	local e = PIEL.borde[estilo == "halo" and (cercaVisto and "haloNear" or "halo") or "hearth"]
+	P.dardoBorde:SetVertexColor(e[1], e[2], e[3], 1)
+end
+
+-- El color por distancia: el de lejos, y en CERCA_YD hacia el de llegada (suave).
+-- Alfa 1.4.5 (16): casi siempre es el mismo (lejos la mezcla es 0): solo se
+-- vuelve a teñir si cambió (Arrow.tinte; el tema, los ajustes, el estilo y el
+-- modo lo olvidan con Arrow.OlvidarTinte).
+Arrow.tinte = {}
+function Arrow.OlvidarTinte() Arrow.tinte.visto, Arrow.tinte.cerca = nil, nil end
+local function colorPorDistancia(dist, radio)
+	local ti = Arrow.tinte
+	if esPiel() then
+		-- Los dardos: el de lejos, y el de llegada a 40 m.
+		local cerca = dist <= PIEL.cercaYd
+		if ti.visto == "piel" and ti.cerca == cerca then return end
+		cercaVisto = cerca
+		tenir(Arrow.RGB(cerca and "arrowNear" or "arrow"))
+		ti.visto, ti.cerca = "piel", cerca
+		return
+	end
+	local x = (dist - radio) / CERCA_YD
+	x = x < 0 and 0 or x > 1 and 1 or x
+	local t = (1 - x) * (1 - x) * (1 + 2 * x) -- 3t² - 2t³ con t = 1 - x
+	if ti.visto == "mezcla" and ti.cerca == t then return end
 	local ar, ag, ab = Arrow.RGB("arrow")
-	local sr, sg, sb = Arrow.RGB("arrowNear")
-	tint(ar + (sr - ar) * t, ag + (sg - ag) * t, ab + (sb - ab) * t)
-	tinte.visto, tinte.cerca = "mezcla", t
+	local cr, cg, cb = Arrow.RGB("arrowNear")
+	tenir(ar + (cr - ar) * t, ag + (cg - ag) * t, ab + (cb - ab) * t)
+	ti.visto, ti.cerca = "mezcla", t
 end
 
--- nav.arrowStyle changed: swap textures in place, keeping heading and colour.
-local function applyStyle(new)
-	if new == style then return end
-	style = new
+-- Otro estilo: cambia las piezas en su lugar, con el mismo giro y el mismo color.
+local function cambiarEstilo(nuevo)
+	if nuevo == estilo then return end
+	estilo = nuevo
 	Arrow.OlvidarTinte()
-	shownFrame = -1
-	showArrow(mode == "travel")
-	setRotation(curAngle)
-	tint(tintR, tintG, tintB)
+	hojaVista = -1
+	verFlecha(modo == "travel")
+	girar(giroVisto)
+	tenir(tr, tg, tb)
 end
 
--- Escondida con Alfa (salvo «Conservar la flecha»), sin destino, o con la guía
--- cerrada si nav.hideArrowWithGuide (nunca en el camino a tu cuerpo: V.Retenido).
-local function shouldShow()
+-- Se ve si hay flecha y destino, salvo con Alfa escondido (sin «Conservar la
+-- flecha») o con la guía cerrada si nav.hideArrowWithGuide (nunca de camino a
+-- tu cuerpo: V.Retenido).
+local function debeVerse()
 	local B = AlfaBase
 	if not B.Ajuste("nav.arrow") or V.DestinoActual() == nil then return false end
 	if B.Oculto() and not B.OcultoConFlecha() then return false end
@@ -2371,200 +2334,208 @@ local function shouldShow()
 	return true
 end
 
--- Alfa 1.3.7: los tiempos como en todo Alfa (N.Duracion: «1 h 13 min»,
--- «4 min 10 s»), no «73:05» (agente Rutas, ítems 101-102).
-local function duracion(secs)
+-- Alfa 1.3.7: los tiempos como en todo Alfa (N.Duracion: «1 h 13 min»); 1.3.9
+-- (74): al segundo en los últimos dos minutos, redondo antes.
+local function durar(s)
 	local Nu = rawget(_G, "AlfaNucleo")
-	-- 1.3.9 (74): igual que el rastreador, Hoy y el Escritorio: al segundo en
-	-- los últimos dos minutos, redondo antes («12 min», no «12 min 07 s»).
-	if type(Nu) == "table" and type(Nu.Duracion) == "function" then return Nu.Duracion(secs, secs >= 120) end
-	return ("%d:%02d"):format(floor(secs / 60), secs % 60)
+	if type(Nu) == "table" and type(Nu.Duracion) == "function" then return Nu.Duracion(s, s >= 120) end
+	return ("%d:%02d"):format(floor(s / 60), s % 60)
 end
 
-local function showSeconds(secs)
-	secs = floor(secs + 0.5)
-	if secs ~= lastEta then
-		lastEta = secs
-		etaText:SetText(Tx("%s en total"):format(duracion(secs)))
+local function verSegundos(s)
+	s = floor(s + 0.5)
+	if s ~= etaVista then
+		etaVista = s
+		txtEta:SetText(Tx("%s en total"):format(durar(s)))
 	end
-	etaText:Show()
+	txtEta:Show()
 end
 
--- The label line follows the route: the current leg's instruction while a
--- route is active, the target's label otherwise. A walk entering the other
--- faction's towns says so once, as it starts (Travel.TakeWarning), for
--- WARN_SECONDS: under the step, or under the target's label when the walk
--- is the whole route.
-local function syncLabel(T, routed)
-	local leg = not routed and T ~= nil and T.CurrentLeg and T.CurrentLeg()
-	local lone = leg and leg.kind == "walk" or false
-	if warning and (not (routed or lone) or GetTime() >= warnUntil) then
-		warning = nil
-		routeSeen = -2
+-- Un aviso nuevo de la caminata, si la ruta lo trae (V.Seguimiento().TakeWarning).
+local function tomarAviso(T)
+	local av = T.TakeWarning and T.TakeWarning()
+	if av then aviso, avisoHasta = av, GetTime() + AVISO_SEG end
+	return av
+end
+
+-- La meta sigue a la ruta: lo que pide el tramo de ahora con ruta; si no, la
+-- del destino. Una caminata que entra a pueblos de la otra facción lo dice
+-- una vez, al empezar, AVISO_SEG segundos: bajo el tramo, o bajo la meta del
+-- destino si la caminata es toda la ruta.
+local function alDiaMeta(T, conRuta)
+	local tramo = not conRuta and T ~= nil and T.CurrentLeg and T.CurrentLeg()
+	local sola = tramo and tramo.kind == "walk" or false
+	if aviso and (not (conRuta or sola) or GetTime() >= avisoHasta) then
+		aviso, rutaVista = nil, -2
 	end
-	if routed then
-		if T.version ~= routeSeen then
-			routeSeen = T.version
-			local w = T.TakeWarning and T.TakeWarning()
-			if w then warning, warnUntil = w, GetTime() + WARN_SECONDS end
-			-- 1.4.0: en el muelle (o con el maestro de vuelo) Travel sube su
-			-- versión cada segundo por la cuenta de la salida. Antes eso volvía a
-			-- armar el modo (setMode quitaba la tarjeta y la volvía a meter con su
-			-- entrada): la tarjeta parpadeaba sin parar. El mismo tramo se
-			-- repinta en su lugar; solo otro tramo (o la piedra) arma el modo.
-			local leg = mode == "instruction" and T.CurrentLeg and T.CurrentLeg()
-			if leg and leg.kind ~= "hearth" and Arrow.PL.tramo == Arrow.PL.claveTramo(leg) then
-				viajeVisto, viajeCuando = nil, nil
-				distText:SetText(T.CurrentLabel and T.CurrentLabel() or "")
-				local target = V.DestinoActual()
-				ponerMeta(target and target.label or "")
-			else
-				ponerMeta(routeLabel(T))
-				if mode == "instruction" then mode = nil end
-			end
+	if conRuta then
+		if T.version == rutaVista then return end
+		rutaVista = T.version
+		tomarAviso(T)
+		-- 1.4.0: en el muelle (o con el maestro de vuelo) la ruta sube su versión
+		-- cada segundo por la cuenta de la salida: el mismo tramo se repinta en
+		-- su lugar (sin volver a armar el modo, que hacía parpadear la tarjeta);
+		-- solo otro tramo (o la piedra) arma el modo otra vez.
+		local leg = modo == "instruction" and T.CurrentLeg and T.CurrentLeg()
+		if leg and leg.kind ~= "hearth" and Arrow.PL.tramo == Arrow.PL.claveTramo(leg) then
+			viajeVisto, viajeCuando = nil, nil
+			txtDist:SetText(T.CurrentLabel and T.CurrentLabel() or "")
+			local destino = V.DestinoActual()
+			ponerMeta(destino and destino.label or "")
+			return
 		end
+		ponerMeta(textoRuta(T))
+		if modo == "instruction" then modo = nil end
 		return
 	end
-	if lone and T.version ~= loneSeen then
-		loneSeen = T.version
-		local w = T.TakeWarning and T.TakeWarning()
-		if w then warning, warnUntil, routeSeen = w, GetTime() + WARN_SECONDS, -2 end
+	if sola and T.version ~= caminataVista then
+		caminataVista = T.version
+		if tomarAviso(T) then rutaVista = -2 end
 	end
-	if routeSeen ~= -1 then
-		routeSeen = -1
-		local target = V.DestinoActual()
-		local text = withTargetWarning(target and target.label or "")
-		if warning then text = text ~= "" and (text .. "\n" .. warning) or warning end
-		ponerMeta(text)
-	end
+	if rutaVista == -1 then return end
+	rutaVista = -1
+	local destino = V.DestinoActual()
+	local texto = conAvisoDestino(destino and destino.label or "")
+	if aviso then texto = texto ~= "" and (texto .. "\n" .. aviso) or aviso end
+	ponerMeta(texto)
 end
 
--- One world sample; returns false when the arrow has hidden itself.
-local function sample(elapsed)
-	if not shouldShow() then
-		frame:Hide()
-		return false
+-- El tiempo de camino sin ruta: con la velocidad con que te acercas; parado
+-- (o yendo a otro lado), Alfa 1.3.7c: un estimado en línea recta a tu paso
+-- (1.4.9, C50: V.Velocidad, a pie o montado).
+local function tiempoSinRuta(dist, dt)
+	-- Solo las muestras con tiempo mueven el punto de referencia: una a destiempo
+	-- (muestra(0)) acortaría la distancia sin acortar el tiempo.
+	if dt > 0 then
+		cierre = Arrow.NuevaVelocidad(cierre, distAntes, dist, dt) -- 1.4.7 (C49)
+		distAntes = dist
 	end
-	local state, dist, angle, _, _, measured = V.Muestra()
-	if V.EstadoOculto(state) then
-		frame:Hide()
-		return false
-	end
-	local hint = state == "travel" and V.Piso() or nil
-	if hint ~= floorShown then
-		floorShown = hint
-		if hint then
-			floorIcon:SetTexture(UI_MEDIA .. (hint == "up" and "chevron-up" or "chevron-down"))
-			floorIcon:SetVertexColor(Arrow.RGB("text"))
+	if cierre > 1.5 then
+		local s = floor(dist / cierre + 0.5)
+		if s ~= etaVista then
+			etaVista = s
+			txtEta:SetText(durar(s))
 		end
-		floorIcon:SetShown(hint ~= nil)
+		txtEta:Show()
+		return
+	end
+	if dist < Arrow.ESTIMA_DESDE then
+		etaVista = nil
+		txtEta:Hide()
+		return
+	end
+	local m = IsMounted and IsMounted() -- (se mira si es secreto antes de compararlo)
+	local montado = not (issecretvalue and issecretvalue(m)) and m == true
+	local paso = V.Velocidad and V.Velocidad(montado and "montado" or nil) or nil
+	if type(paso) ~= "number" or paso < 1 then paso = montado and Arrow.PASO_MONTADO or Arrow.PASO_A_PIE end
+	local s = floor(dist / paso + 0.5)
+	local clave = (montado and 1e7 or 0) + s
+	if clave ~= etaVista then
+		etaVista = clave
+		txtEta:SetText(Tx(montado and "≈ %s montado" or "≈ %s a pie"):format(durar(s)))
+	end
+	txtEta:Show()
+end
+
+-- Un tramo de viaje (V.Seguimiento da el tramo): la piedra en su placa; un
+-- barco, vuelo o portal en su tarjeta (Alfa 1.3.8); si no, el tiempo.
+local function muestraTramo(T)
+	local leg = T and T.CurrentLeg and T.CurrentLeg()
+	-- Alfa 1.3.3: otro tramo con el mismo modo (la piedra y luego un vuelo) se
+	-- vuelve a mirar, para que la placa de la piedra no se quede.
+	local esPiedra = leg ~= nil and leg.kind == "hearth"
+	if modo == "instruction" and esPiedra ~= piedraVista then modo = nil end
+	ponerModo("instruction")
+	Arrow.PL.tramo = Arrow.PL.claveTramo(leg) -- 1.4.0: el tramo que pinta el modo (alDiaMeta)
+	if piedraVista then
+		txtEta:Hide()
+		return
+	end
+	local s = conTiempo and T.Remaining(nil)
+	if pintarViaje(leg, s or nil) then return end
+	if s then verSegundos(s) else txtEta:Hide() end
+end
+
+-- Una muestra del mundo. -> false si la flecha se escondió.
+local MODOS_QUIETOS = { far = true, arrived = true, search = true, nopos = true }
+local function muestraEntera(dt)
+	if not debeVerse() then
+		marco:Hide()
+		return false
+	end
+	local est, dist, ang, _, _, medido = V.Muestra()
+	if V.EstadoOculto(est) then
+		marco:Hide()
+		return false
+	end
+	local piso = est == "travel" and V.Piso() or nil
+	if piso ~= pisoVisto then
+		pisoVisto = piso
+		if piso then
+			icoPiso:SetTexture(RUTA_UI .. (piso == "up" and "chevron-up" or "chevron-down"))
+			icoPiso:SetVertexColor(Arrow.RGB("text"))
+		end
+		icoPiso:SetShown(piso ~= nil)
 	end
 	local T = V.Seguimiento()
-	local routed = T ~= nil and T.Active() or false
-	syncLabel(T, routed)
-	if state == "far" or state == "arrived" or state == "search" or state == "nopos" then
-		setMode(state)
+	local conRuta = T ~= nil and T.Active() or false
+	alDiaMeta(T, conRuta)
+	if MODOS_QUIETOS[est] then
+		ponerModo(est)
 		return true
 	end
-	if state == "instruction" then
-		-- Alfa 1.3.3: otro tramo con el mismo modo (la piedra y luego un vuelo):
-		-- se vuelve a mirar, para que la placa de la piedra no se quede.
-		local leg = T and T.CurrentLeg and T.CurrentLeg()
-		local esPiedra = leg ~= nil and leg.kind == "hearth"
-		if mode == "instruction" and esPiedra ~= piedraVista then mode = nil end
-		setMode("instruction")
-		Arrow.PL.tramo = Arrow.PL.claveTramo(leg) -- 1.4.0: el tramo que pinta el modo (syncLabel)
-		if piedraVista then etaText:Hide() return true end
-		local secs = showEta and T.Remaining(nil)
-		-- Alfa 1.3.8: un viaje (barco, zepelín, tranvía, portal, vuelo), a la manera de Alfa.
-		if pintarViaje(leg, secs or nil) then return true end
-		if secs then showSeconds(secs) else etaText:Hide() end
+	if est == "instruction" then
+		muestraTramo(T)
 		return true
 	end
 
-	setMode("travel")
-	if angle then
-		local f = facing()
-		local bearing = f and wrap(angle + f) or angle
-		if not hasAngle or byBearing ~= (f ~= nil) then
-			byBearing = f ~= nil
-			curBearing, hasAngle = bearing, true
-			curAngle = angle
-			setRotation(curAngle)
+	ponerModo("travel")
+	apartar(Arrow.Apartada ~= nil and Arrow.Apartada(conRuta) == true)
+	if ang then
+		local o = orientacion()
+		local r = o and normal(ang + o) or ang
+		-- Primera vez (o se perdió o volvió la orientación): sin suavizar.
+		if not conRumbo or enMapa ~= (o ~= nil) then
+			enMapa = o ~= nil
+			rumbo, conRumbo = r, true
+			giroVisto = ang
+			girar(giroVisto)
 		end
-		goalAngle = bearing
+		rumboMeta = r
 	end
-
-	local yards = floor(dist + 0.5)
-	if yards ~= lastYards then
-		lastYards = yards
-		distText:SetText(V.Distancia(yards))
+	local yd = floor(dist + 0.5)
+	if yd ~= ydVistas then
+		ydVistas = yd
+		txtDist:SetText(V.Distancia(yd))
 	end
-	local target = V.DestinoActual()
-	applyColor(dist, target and target.r or V.RADIO)
+	local destino = V.DestinoActual()
+	colorPorDistancia(dist, destino and destino.r or V.RADIO)
 
-	-- Alfa 1.3.9: caminando a un muelle, la tarjeta del viaje debajo de la
-	-- flecha (con la flecha mínima, no: solo la flecha y la distancia).
-	if routed and not minimo and pintarCamino(T, dist) then return true end
+	-- Alfa 1.3.9: caminando a un muelle, la tarjeta del viaje bajo la flecha
+	-- (con la flecha mínima, no).
+	if conRuta and not minimo and pintarCamino(T, dist) then return true end
 	if tarjetaVista then quitarTarjeta() end
-
-	if showEta then
-		if routed then
-			-- Whole-route time: legs ahead plus this walk (`measured`: dist is along a path).
-			local secs = T.Remaining(dist, measured)
-			if secs then showSeconds(secs) else etaText:Hide() end
-			return true
-		end
-		-- Only timed samples move the reference point: an out-of-band Refresh
-		-- (sample(0)) would otherwise shorten the next interval's distance
-		-- without shortening its time, underestimating the closing speed.
-		if elapsed > 0 then
-			closeSpeed = Arrow.NuevaVelocidad(closeSpeed, lastDist, dist, elapsed) -- 1.4.7 (C49)
-			lastDist = dist
-		end
-		if closeSpeed > 1.5 then
-			local secs = floor(dist / closeSpeed + 0.5)
-			if secs ~= lastEta then
-				lastEta = secs
-				etaText:SetText(duracion(secs)) -- Alfa 1.3.7
-			end
-			etaText:Show()
-		elseif dist >= Arrow.ESTIMA_DESDE then
-			-- Alfa 1.3.7c: parado (o yendo a otro lado), un estimado en línea
-			-- recta a tu paso: a pie o montado. Así se sabe si queda lejos
-			-- antes de echar a correr.
-			local m = IsMounted and IsMounted() -- (sin probarlo antes de saber si es secreto)
-			local montado = not (issecretvalue and issecretvalue(m)) and m == true
-			-- 1.4.9 (C50): a TU paso (V.Velocidad: lo aprendido de tu montura, de
-			-- tu forma de viaje o nadando; de fábrica, Arrow.PASO_*).
-			local paso = V.Velocidad and V.Velocidad(montado and "montado" or nil) or nil
-			if type(paso) ~= "number" or paso < 1 then paso = montado and Arrow.PASO_MONTADO or Arrow.PASO_A_PIE end
-			local secs = floor(dist / paso + 0.5)
-			local clave = (montado and 1e7 or 0) + secs
-			if clave ~= lastEta then
-				lastEta = clave
-				etaText:SetText(Tx(montado and "≈ %s montado" or "≈ %s a pie"):format(duracion(secs)))
-			end
-			etaText:Show()
-		else
-			lastEta = nil
-			etaText:Hide()
-		end
+	if not conTiempo then return true end
+	if conRuta then
+		-- Lo que falta de toda la ruta: los tramos de adelante y esta caminata
+		-- (`medido`: la distancia va por un camino).
+		local s = T.Remaining(dist, medido)
+		if s then verSegundos(s) else txtEta:Hide() end
+		return true
 	end
+	tiempoSinRuta(dist, dt)
 	return true
 end
 
--- Alfa 1.3.9 (72): la flecha mínima. Solo la flecha (o lo que hay que hacer:
--- la tarjeta del viaje, la placa de llegada) y la distancia: ni la meta, ni
--- el tiempo, ni la cuenta de una misión con tiempo, ni la tarjeta del camino
--- al muelle.
-local muestraCompleta = sample
-sample = function(elapsed)
-	local sigue = muestraCompleta(elapsed)
-	if sigue and minimo and (mode == "travel" or mode == "far" or mode == "nopos") then
-		labelText:Hide()
-		etaText:Hide()
-		timerText:Hide()
+-- Alfa 1.3.9 (72): la flecha mínima: solo la flecha (o lo que hay que hacer:
+-- la tarjeta del viaje, la placa de llegada) y la distancia.
+local SIN_RENGLONES = { travel = true, far = true, nopos = true }
+local function muestra(dt)
+	local sigue = muestraEntera(dt)
+	if sigue and minimo and SIN_RENGLONES[modo] then
+		txtMeta:Hide()
+		txtEta:Hide()
+		txtCuenta:Hide()
 	end
 	return sigue
 end
@@ -2597,13 +2568,13 @@ local encima, encimaNombre -- la ventana que la flecha tiene debajo ahora
 -- el ratón: el disco quedaría sobre casillas y botones de esa ventana, y un
 -- clic en una bolsa movería la flecha. Al bajar vuelve lo que pidió el resto
 -- de la flecha (quiereRaton: el último EnableMouse de este archivo).
-local ponerRaton = frame.EnableMouse
-local quiereRaton = frame:IsMouseEnabled() and true or false
-frame.EnableMouse = function(self, on)
+local ponerRaton = marco.EnableMouse
+local quiereRaton = marco:IsMouseEnabled() and true or false
+marco.EnableMouse = function(self, on)
 	quiereRaton = on and true or false
 	return ponerRaton(self, quiereRaton and encima == nil)
 end
-local respaldo = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
+local respaldo = marco:CreateTexture(nil, "BACKGROUND", nil, -7)
 respaldo:Hide()
 
 -- Un rectángulo en píxeles de pantalla: izq, abajo, der, arriba.
@@ -2619,15 +2590,15 @@ end
 -- lista de textos y nada de funciones nuevas en cada vistazo.
 -- mia: la caja de la flecha; [5..7] = capa, ventana y nombre de la de
 -- encima; textos = sus cuatro textos (una sola local: el tope de 200).
-local mia = { 0, 0, 0, 0, textos = { distText, timerText, labelText, etaText } }
+local mia = { 0, 0, 0, 0, textos = { txtDist, txtCuenta, txtMeta, txtEta } }
 -- Lo que la flecha enseña (el disco, sus textos, la placa o la tarjeta):
 -- queda en `mia`. -> true si enseña algo.
 local function cajaFlecha()
-	local e = tonumber(frame:GetEffectiveScale()) or 1
+	local e = tonumber(marco:GetEffectiveScale()) or 1
 	local hay = false
 	for i = 1, 7 do
 		local f
-		if i == 1 then f = dial
+		if i == 1 then f = disco
 		elseif i <= 5 then
 			f = mia.textos[i - 1]
 			if (f:GetText() or "") == "" then f = nil end
@@ -2651,7 +2622,7 @@ end
 
 -- La ventana de más arriba que se encima con `mia` (mia[5..7]).
 local function mirar(v, n)
-	if v == frame or not (v.IsVisible and v:IsVisible()) then return end
+	if v == marco or not (v.IsVisible and v:IsVisible()) then return end
 	local cv = CAPA_NUM[v.GetFrameStrata and v:GetFrameStrata() or ""]
 	if not cv then return end -- DIALOG y arriba: esa ventana manda
 	local l, b, r, t = caja(v, tonumber(v:GetEffectiveScale()) or 1)
@@ -2715,11 +2686,11 @@ Arrow.OlvidarRespaldo = function() respaldo.alfaArriba = nil end
 -- pantalla contando todo su texto, para que nada quede fuera arriba, abajo ni
 -- a los lados. (La placa y la tarjeta ponen lo suyo.)
 local function sujetarTexto()
-	if not frame.SetClampRectInsets then return end
+	if not marco.SetClampRectInsets then return end
 	if (llegada and llegada:IsShown()) or (tarjeta and tarjeta:IsShown()) then return end
-	local lado = math.max(0, (LABEL_WIDTH - WIDTH) / 2)
+	local lado = math.max(0, (ANCHO_META - ANCHO) / 2)
 	local abajo = 0
-	local fb = tonumber(frame:GetBottom())
+	local fb = tonumber(marco:GetBottom())
 	if fb then
 		for i = 1, #mia.textos do
 			local fs = mia.textos[i]
@@ -2729,7 +2700,7 @@ local function sujetarTexto()
 			end
 		end
 	end
-	frame:SetClampRectInsets(-lado, lado, 0, -math.ceil(abajo))
+	marco:SetClampRectInsets(-lado, lado, 0, -math.ceil(abajo))
 end
 Arrow.SujetarTexto = sujetarTexto
 
@@ -2741,15 +2712,15 @@ function evitarVentanas()
 	mia[6] = nil -- (no se queda con la ventana)
 	local quiero = cual and CAPA_DE[capa] or CAPA_PROPIA
 	if (CAPA_NUM[quiero] or 5) < (CAPA_NUM[CAPA_PROPIA] or 3) then quiero = CAPA_PROPIA end
-	if frame:GetFrameStrata() ~= quiero then frame:SetFrameStrata(quiero) end
+	if marco:GetFrameStrata() ~= quiero then marco:SetFrameStrata(quiero) end
 	local antes = encima
 	encima, encimaNombre = cual, cual and (nombre or "?") or nil
-	if (antes == nil) ~= (cual == nil) then ponerRaton(frame, quiereRaton and cual == nil) end
+	if (antes == nil) ~= (cual == nil) then ponerRaton(marco, quiereRaton and cual == nil) end
 	pintarRespaldo(cual ~= nil)
 end
 Arrow.EvitarVentanas = evitarVentanas
-function Arrow.Encima() return encimaNombre, frame:GetFrameStrata(), respaldo:IsShown() or nil end
-function Arrow.TomaRaton() return frame:IsMouseEnabled() and true or false, quiereRaton end
+function Arrow.Encima() return encimaNombre, marco:GetFrameStrata(), respaldo:IsShown() or nil end
+function Arrow.TomaRaton() return marco:IsMouseEnabled() and true or false, quiereRaton end
 end
 local REVISAR = 0.25
 
@@ -2790,7 +2761,7 @@ local function latidoAlfa(g, desde, hasta, dur)
 	if an.SetSmoothing then an:SetSmoothing("IN_OUT") end
 end
 local function armarLatido()
-	latido = { aro = grupoLatido(ring), halo = grupoLatido(halo), huella = grupoLatido(wolfPaw) }
+	latido = { aro = grupoLatido(aro), halo = grupoLatido(resplandor), huella = grupoLatido(huella) }
 	latidoEscala(latido.aro, 0.94, 1.06, pi / 4)
 	latidoAlfa(latido.halo, 0.35, 0.60, pi / 4)
 	latidoEscala(latido.huella, 1, 1.05, pi / 2.4)
@@ -2814,79 +2785,84 @@ local function latir(si, lobo)
 end
 Arrow.Latido = function() return latiendo, latidoLobo, latido end -- (para el banco)
 
--- 1.4.8 (O23): cada cuánto se toma una muestra (SAMPLE_INTERVAL): cerca y
--- caminando, cada 0.05 s; lejos, menos; quieto (sin moverte, y la distancia y
--- el rumbo como en la muestra de antes), cada 0.25 s.
-local intervalo = SAMPLE_INTERVAL.cerca
-local function quieto()
+-- 1.4.8 (O23): la siguiente muestra, según cómo vas (CADA).
+local cada = CADA.cerca
+local function parado()
 	local f = rawget(_G, "GetUnitSpeed")
 	if type(f) ~= "function" then return false end
 	local ok, v = pcall(f, "player")
 	if not ok or (issecretvalue and issecretvalue(v)) or type(v) ~= "number" then return false end
 	return v == 0
 end
-Arrow.Intervalo = function() return intervalo end -- (para el banco)
-
-frame:SetScript("OnUpdate", AlfaBase.Protegido(function(_, elapsed)
-	accum = accum + elapsed
-	if accum >= intervalo then
-		local step = accum
-		accum = 0
-		local antesYd, antesRumbo = lastYards, goalAngle
-		if not sample(step) then return end
-		if mode ~= "travel" then
-			intervalo = SAMPLE_INTERVAL.otro
-		elseif lastYards ~= nil and lastYards == antesYd and abs(wrap(goalAngle - antesRumbo)) < 1e-3 and quieto() then
-			intervalo = SAMPLE_INTERVAL.quieto
-		elseif (lastYards or 0) > SAMPLE_INTERVAL.lejosYd then
-			intervalo = SAMPLE_INTERVAL.lejos
-		else
-			intervalo = SAMPLE_INTERVAL.cerca
-		end
+local function siguienteCada(ydAntes, rumboAntes)
+	if modo ~= "travel" then return CADA.otro end
+	if ydVistas ~= nil and ydVistas == ydAntes and abs(normal(rumboMeta - rumboAntes)) < 1e-3 and parado() then
+		return CADA.quieto
 	end
-	revisarEn = revisarEn - elapsed
+	if (ydVistas or 0) > CADA.lejosYd then return CADA.lejos end
+	return CADA.cerca
+end
+Arrow.Intervalo = function() return cada end -- (para el banco)
+
+-- El rumbo `desde` hacia `hacia` tras dt segundos: un muelle amortiguado
+-- (lo que falta se cierra en 1 - e^(-rigidez·dt)) que nunca gira más de
+-- GIRO.tope por segundo. Sin nada que girar, el mismo.
+local function acercar(desde, hacia, dt)
+	local falta = normal(hacia - desde)
+	if falta < 1e-4 and falta > -1e-4 then return desde end
+	local paso = falta * (1 - exp(-GIRO.rigidez * dt))
+	local tope = GIRO.tope * dt
+	if paso > tope then paso = tope elseif paso < -tope then paso = -tope end
+	return normal(desde + paso)
+end
+Arrow.Acercar = acercar
+Arrow.GIRO = GIRO
+
+local function alCuadro(_, dt)
+	acumulado = acumulado + dt
+	if acumulado >= cada then
+		local tramo = acumulado
+		acumulado = 0
+		local ydAntes, rumboAntes = ydVistas, rumboMeta
+		if not muestra(tramo) then return end
+		cada = siguienteCada(ydAntes, rumboAntes)
+	end
+	revisarEn = revisarEn - dt
 	if revisarEn <= 0 then
 		revisarEn = REVISAR
 		evitarVentanas()
 	end
-	local llegando = (mode == "arrived" or mode == "search")
-	if mode == "travel" and hasAngle then
-		local diff = wrap(goalAngle - curBearing)
-		if abs(diff) > 1e-4 then
-			local step = diff * (1 - exp(-elapsed * DAMPING))
-			local cap = MAX_TURN * elapsed
-			if step > cap then step = cap elseif step < -cap then step = -cap end
-			curBearing = wrap(curBearing + step)
-		end
-		local f = byBearing and facing()
-		local shown = f and wrap(curBearing - f) or curBearing
-		if abs(wrap(shown - curAngle)) > 1e-4 then
-			curAngle = shown
-			setRotation(curAngle)
+	local llega = modo == "arrived" or modo == "search"
+	if modo == "travel" and conRumbo then
+		rumbo = acercar(rumbo, rumboMeta, dt)
+		local o = enMapa and orientacion()
+		local g = o and normal(rumbo - o) or rumbo
+		if abs(normal(g - giroVisto)) > 1e-4 then
+			giroVisto = g
+			girar(g)
 		end
 		if latiendo then latir(false) end
-	elseif llegando and skinStyle() then
-		pulse = pulse + elapsed
-		if pulse >= SKIN_CHECK_AFTER and not llegadaVista and not skinCheck:IsShown() then skinCheck:Show() end
-		if latiendo then latir(false) end
-	else
-		-- (1.3.1: con la placa de Alfa el aro viejo está oculto: no se anima)
-		latir(llegando and not llegadaVista, style == "lobo")
+		return
 	end
-end))
+	if llega and esPiel() then
+		enLlegada = enLlegada + dt
+		if enLlegada >= PIEL.palomitaTras and not llegadaVista and not palomita:IsShown() then palomita:Show() end
+		if latiendo then latir(false) end
+		return
+	end
+	-- (1.3.1: con la placa de Alfa el aro viejo está escondido: no late)
+	latir(llega and not llegadaVista, estilo == "lobo")
+end
+marco:SetScript("OnUpdate", AlfaBase.Protegido(alCuadro))
 
-frame:SetScript("OnShow", function()
-	accum, hasAngle = 0, false
-	intervalo = SAMPLE_INTERVAL.cerca -- (1.4.8) la primera muestra, enseguida
+marco:SetScript("OnShow", function()
+	acumulado, conRumbo = 0, false
+	cada = CADA.cerca -- (1.4.8) la primera muestra, enseguida
 	revisarEn = 0 -- (1.4.0) lo primero: ¿hay una ventana de Alfa debajo?
 end)
 -- (1.4.8) escondida, nada late: al volver, el primer cuadro decide.
-frame:HookScript("OnHide", function() latir(false) end)
+marco:HookScript("OnHide", function() latir(false) end)
 end
-
----------------------------------------------------------------------------
--- Moving, settings
----------------------------------------------------------------------------
 
 ---------------------------------------------------------------------------
 -- Alfa 1.4.0 (33): la flecha de cada personaje. Con nav.flechaPorPersonaje
@@ -2957,173 +2933,169 @@ end)
 if AlfaBase.AlConectar then AlfaBase.AlConectar(function() Arrow.PonerPropia() end) end
 end
 
-local function applyPosition()
-	frame:ClearAllPoints()
-	local pos = AlfaBase.Ajuste("nav.arrowPos")
-	if type(pos) == "table" and type(pos.point) == "string" then
-		frame:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, tonumber(pos.x) or 0, tonumber(pos.y) or 0)
-	else
-		frame:SetPoint("TOP", UIParent, "TOP", 0, -140)
+local function ponerLugar()
+	marco:ClearAllPoints()
+	local p = AlfaBase.Ajuste("nav.arrowPos")
+	if type(p) == "table" and type(p.point) == "string" then
+		marco:SetPoint(p.point, UIParent, p.relPoint or p.point, tonumber(p.x) or 0, tonumber(p.y) or 0)
+		return
 	end
+	marco:SetPoint("TOP", UIParent, "TOP", 0, -140)
 end
 
 function V.RestablecerFlecha()
 	AlfaBase.PonerAjuste("nav.arrowPos", nil)
 end
 
-local moving = false
-frame:SetScript("OnDragStart", function(self)
+-- Arrastrar la flecha (con ui.lockHud, solo con Mayús: AlfaBase.ArrastreBloqueado)
+-- y el clic que no fue arrastre (lleva al siguiente lugar de un área).
+local arrastre = { va = false, hubo = false }
+marco:SetScript("OnMouseDown", function() arrastre.hubo = false end)
+marco:SetScript("OnDragStart", function(self)
+	arrastre.hubo = true
 	if AlfaBase.ArrastreBloqueado() then return end
-	moving = true
+	arrastre.va = true
 	self:StartMoving()
 end)
-
-frame:SetScript("OnDragStop", function(self)
-	if not moving then return end
-	moving = false
+marco:SetScript("OnDragStop", function(self)
+	if not arrastre.va then return end
+	arrastre.va = false
 	self:StopMovingOrSizing()
-	local point, _, relPoint, x, y = self:GetPoint(1)
-	if point then AlfaBase.PonerAjuste("nav.arrowPos", { point = point, relPoint = relPoint, x = x, y = y }) end
+	local punto, _, relativo, x, y = self:GetPoint(1)
+	if punto then AlfaBase.PonerAjuste("nav.arrowPos", { point = punto, relPoint = relativo, x = x, y = y }) end
+end)
+marco:SetScript("OnMouseUp", function(_, boton)
+	if boton == "LeftButton" and not arrastre.hubo then irOtroLugar() end
 end)
 
-frame:SetScript("OnEnter", function(self)
-	mover:SetShown(not AlfaBase.ArrastreBloqueado())
+marco:SetScript("OnEnter", function(self)
+	local B = AlfaBase
+	lavado:SetShown(not B.ArrastreBloqueado())
 	GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
 	GameTooltip:SetText(Tx("Flecha de Alfa"))
-	GameTooltip:AddLine(AlfaBase.Ajuste("ui.lockHud") and Tx("Mayús+arrastrar para moverla.") or Tx("Arrastra para moverla."), Arrow.RGB("text"))
+	GameTooltip:AddLine(B.Ajuste("ui.lockHud") and Tx("Mayús+arrastrar para moverla.") or Tx("Arrastra para moverla."), Arrow.RGB("text"))
 	if hayOtroLugar() then GameTooltip:AddLine(Tx("Haz clic para ir al siguiente lugar."), Arrow.RGB("text")) end
 	-- 1.4.0 (2): la meta entera, si en la flecha va acortada.
-	if Meta.entera ~= "" and Meta.entera ~= Meta.mostrada and labelText:IsShown() then
+	if Meta.entera ~= "" and Meta.entera ~= Meta.mostrada and txtMeta:IsShown() then
 		GameTooltip:AddLine(" ")
 		local r, g, b = Arrow.RGB("text")
 		GameTooltip:AddLine(Meta.entera, r, g, b, true)
 	end
 	GameTooltip:Show()
 end)
-
-frame:SetScript("OnLeave", function()
-	mover:Hide()
+marco:SetScript("OnLeave", function()
+	lavado:Hide()
 	GameTooltip:Hide()
 end)
 
--- A click (not a drag) on an area objective's arrow moves on to its next spot.
-local dragged = false
-frame:SetScript("OnMouseDown", function() dragged = false end)
-frame:HookScript("OnDragStart", function() dragged = true end)
-frame:SetScript("OnMouseUp", function(_, button)
-	if button == "LeftButton" and not dragged then irOtroLugar() end
-end)
-
-local function clamp(v, lo, hi, default)
-	v = tonumber(v) or default
-	return min(hi, max(lo, v))
+local function acotar(v, bajo, alto, fabrica)
+	v = tonumber(v) or fabrica
+	if v < bajo then return bajo end
+	if v > alto then return alto end
+	return v
 end
 
 function Arrow:OnSettings()
+	local B = AlfaBase
 	Arrow.OlvidarTinte() -- 1.4.5: nav.arrowColor (tu color de flecha)
-	frame:SetScale(clamp(AlfaBase.Ajuste("nav.arrowScale"), 0.5, 2, 1))
-	frame:SetAlpha(clamp(AlfaBase.Ajuste("nav.arrowAlpha"), 0.1, 1, 1))
-	lastYards = nil -- nav.distanceUnit: redraw the distance on the next sample
-	showEta = AlfaBase.Ajuste("nav.arrowEta") and true or false
-	if not showEta and mode == "travel" then etaText:Hide() end
-	-- Alfa 1.3.9: la flecha mínima (solo la flecha y la distancia).
-	local antes = minimo
-	minimo = AlfaBase.Ajuste("nav.arrowMinimo") and true or false
-	if antes ~= minimo then
-		routeSeen, mode = -2, nil
-		if not minimo then labelText:Show() end
+	marco:SetScale(acotar(B.Ajuste("nav.arrowScale"), 0.5, 2, 1))
+	marco:SetAlpha(acotar(B.Ajuste("nav.arrowAlpha"), 0.1, 1, 1))
+	ydVistas = nil -- nav.distanceUnit: la distancia otra vez en la siguiente muestra
+	conTiempo = B.Ajuste("nav.arrowEta") and true or false
+	if not conTiempo and modo == "travel" then txtEta:Hide() end
+	-- Alfa 1.3.9: la flecha mínima.
+	local eraMinimo = minimo
+	minimo = B.Ajuste("nav.arrowMinimo") and true or false
+	if eraMinimo ~= minimo then
+		rutaVista, modo = -2, nil
+		if not minimo then txtMeta:Show() end
 	end
-	applyStyle(Arrow.StyleFor(AlfaBase.Ajuste("nav.arrowStyle")))
-	applyPosition()
+	cambiarEstilo(Arrow.StyleFor(B.Ajuste("nav.arrowStyle")))
+	ponerLugar()
 	-- 1.4.0 (78): el ancla de las placas, en la escala de la flecha.
-	Arrow.PL.ancla:SetScale(frame:GetScale() or 1)
+	Arrow.PL.ancla:SetScale(marco:GetScale() or 1)
 	Arrow.PL.poner()
 	self:Refresh()
 end
 
--- The style a setting stands for: "skin" takes the skin's (la piel del Kit).
+-- El estilo que quiere decir un ajuste: «skin» (o nada) toma el de la piel del Kit.
+local ESTILOS = { flat = true, halo = true, hearth = true, lobo = true }
 function Arrow.StyleFor(v)
-	if v == "skin" or v == nil then
-		local N = rawget(_G, "AlfaNucleo")
-		local K = type(N) == "table" and N.Kit or nil
-		local piel = type(K) == "table" and type(K.ClavePiel) == "function" and K.ClavePiel() or "alfa"
-		return SKIN_ARROW[piel] or "3d"
+	if v == nil or v == "skin" then
+		local K = nucleoKit()
+		local piel = K and type(K.ClavePiel) == "function" and K.ClavePiel() or "alfa"
+		return PIEL.estilo[piel] or "3d"
 	end
-	if v == "flat" or v == "halo" or v == "hearth" or v == "lobo" then return v end
-	return "3d"
+	return ESTILOS[v] and v or "3d"
 end
 
--- La cuenta de una misión con tiempo (timerText), entre la distancia y la
--- meta: la de la misión del destino (C_QuestLog.GetTimeAllowed) o, si el
--- destino no es de una misión (un vuelo, la caminata a entregarla), la que
--- termina primero (GetQuestTimers). En el color de aviso con menos de 5 min y
--- de peligro con menos de 1. Se mira en el repaso de cada segundo (Arrow.Repaso)
--- y al cambiar de destino; nada por cuadro.
-local timerShown -- the countdown on screen, or nil
-local function syncTimer()
-	local text = Arrow.TextoTiempo()
-	if text == timerShown then return end
-	local was = timerShown ~= nil
-	timerShown = text
-	if text then timerText:SetText(text) end
-	if was ~= (text ~= nil) then
-		timerText:SetShown(text ~= nil and not (minimo and mode == "travel"))
-		labelText:ClearAllPoints()
-		labelText:SetPoint("TOP", text and timerText or distText, "BOTTOM", 0, -5)
-	end
+-- La cuenta de una misión con tiempo (txtCuenta, Arrow.TextoTiempo) entre la
+-- distancia y la meta; con ella la meta baja un renglón. Se mira en el repaso
+-- de cada segundo y al cambiar de destino: nada por cuadro.
+local cuentaVista -- lo que dice la cuenta, o nil
+local function alDiaCuenta()
+	local texto = Arrow.TextoTiempo()
+	if texto == cuentaVista then return end
+	local habia = cuentaVista ~= nil
+	cuentaVista = texto
+	if texto then txtCuenta:SetText(texto) end
+	if habia == (texto ~= nil) then return end
+	txtCuenta:SetShown(texto ~= nil and not (minimo and modo == "travel"))
+	txtMeta:ClearAllPoints()
+	txtMeta:SetPoint("TOP", texto and txtCuenta or txtDist, "BOTTOM", 0, -5)
 end
-Arrow.SyncTimer = syncTimer
-AlfaBase.Escuchar("QUEST_TIMER", syncTimer)
+Arrow.SyncTimer = alDiaCuenta
+AlfaBase.Escuchar("QUEST_TIMER", alDiaCuenta)
 
+-- La letra y los colores de cada renglón según el estilo: las pieles con la
+-- distancia más grande y la meta en el color de los PNJ.
+local LETRAS = {
+	piel = { dist = 20, meta = 12, eta = 11, cuenta = 11, colorMeta = "npc" },
+	otro = { dist = 16, meta = 12, eta = 12, cuenta = 12, colorMeta = "text" },
+}
 function Arrow:OnTheme()
 	Arrow.OlvidarTinte() -- 1.4.5: otros colores del tema
 	if Arrow.OlvidarRespaldo then Arrow.OlvidarRespaldo() end
-	applyStyle(Arrow.StyleFor(AlfaBase.Ajuste("nav.arrowStyle")))
+	cambiarEstilo(Arrow.StyleFor(AlfaBase.Ajuste("nav.arrowStyle")))
+	local l = esPiel() and LETRAS.piel or LETRAS.otro
 	local hud = Arrow.LetraHud
-	if skinStyle() then
-		hud(distText, "number", 20)
-		hud(labelText, "body", 12)
-		hud(etaText, "small", 11)
-		labelText:SetTextColor(Arrow.RGB("npc"))
-	else
-		hud(distText, "number", 16)
-		hud(labelText, "body", 12)
-		hud(etaText, "small", 12)
-		labelText:SetTextColor(Arrow.RGB("text"))
-	end
-	etaColor()
-	hud(timerText, "small", skinStyle() and 11 or 12)
+	hud(txtDist, "number", l.dist)
+	hud(txtMeta, "body", l.meta)
+	hud(txtEta, "small", l.eta)
+	txtMeta:SetTextColor(Arrow.RGB(l.colorMeta))
+	colorEta()
+	hud(txtCuenta, "small", l.cuenta)
 	-- 1.4.0 (2): otra letra, otro ancho: la meta se vuelve a acomodar.
-	do local e = Meta.entera Meta.entera = false ponerMeta(e) end
-	-- Its colours are the theme's: set it afresh.
-	timerShown = nil
-	timerText:Hide()
-	labelText:ClearAllPoints()
-	labelText:SetPoint("TOP", distText, "BOTTOM", 0, -5)
-	syncTimer()
-	mover:SetColorTexture(lavado())
-	local m = mode
-	mode = nil
-	if m then setMode(m) end
-	-- La flecha cambia de estilo con el estilo de Alfa ("skin"): el lobo
-	-- vuelve a mostrarse si iba en camino.
-	if mode == "travel" then showArrow(true) end
+	local entera = Meta.entera
+	Meta.entera = false
+	ponerMeta(entera)
+	-- La cuenta, con los colores del tema: desde cero.
+	cuentaVista = nil
+	txtCuenta:Hide()
+	txtMeta:ClearAllPoints()
+	txtMeta:SetPoint("TOP", txtDist, "BOTTOM", 0, -5)
+	alDiaCuenta()
+	lavado:SetColorTexture(lavadoMover())
+	local m = modo
+	modo = nil
+	if m then ponerModo(m) end
+	-- Con «skin» la flecha cambia con el estilo de Alfa: de camino, a la vista otra vez.
+	if modo == "travel" then verFlecha(true) end
 end
 
-function Arrow:OnTarget(target)
-	ponerMeta(target and target.label or "")
-	mode, hasAngle, routeSeen, loneSeen, warning = nil, false, -1, -1, nil
+function Arrow:OnTarget(destino)
+	ponerMeta(destino and destino.label or "")
+	modo, conRumbo, rutaVista, caminataVista, aviso = nil, false, -1, -1, nil
 	-- 1.4.0 (69): otro destino, las tarjetas cerradas vuelven a salir.
 	for k in pairs(Arrow.cerradas) do Arrow.cerradas[k] = nil end
 	if tarjeta then tarjeta.alfaBordo = nil end
-	-- 1.3.1: sin destino, la llegada se olvida (el siguiente sale entero).
-	if not target and llegada then llegada.alfaFirma = nil end
-	syncTimer()
+	-- 1.3.1: sin destino, la llegada se olvida (la siguiente sale entera).
+	if not destino and llegada then llegada.alfaFirma = nil end
+	alDiaCuenta()
 	self:Refresh()
 end
--- El destino es de N.Viaje y avisa WAYPOINT_CHANGED: la flecha lo oye (el
--- punto que avisa la guía también: N.Viaje lo toma antes, carga primero).
--- (el mismo destino avisado por otro, no: la flecha no se rearma por nada)
+-- El destino es de N.Viaje y avisa WAYPOINT_CHANGED (también el que avisa la
+-- guía: N.Viaje lo toma antes). El mismo destino avisado por otro no rearma nada.
 AlfaBase.Escuchar("WAYPOINT_CHANGED", function(p)
 	local t = V.DestinoActual()
 	if t == Arrow.ultimoDestino and p ~= t then return end
@@ -3131,61 +3103,51 @@ AlfaBase.Escuchar("WAYPOINT_CHANGED", function(p)
 	Arrow:OnTarget(t)
 end)
 
--- Show/hide from outside OnUpdate (target change, events, ticker).
+-- A la vista o no, desde fuera del cuadro (otro destino, eventos, el repaso).
 function Arrow:Refresh()
-	if frame:IsShown() then
-		sample(0)
-	elseif shouldShow() then
-		local state = V.Muestra()
-		if not V.EstadoOculto(state) then
-			frame:Show()
-			sample(0)
-		end
+	if marco:IsShown() then
+		muestra(0)
+		return
+	end
+	if not debeVerse() or V.EstadoOculto((V.Muestra())) then return end
+	marco:Show()
+	muestra(0)
+end
+
+-- La guía se pone al día (CATCH_UP): el reloj de arena en lugar del disco, o la flecha otra vez.
+function Arrow.SetBusy(si)
+	si = si and true or false
+	if si == reloj:IsShown() then return end
+	if si then
+		RELOJ.t = 0
+		relojVidrio:SetVertexColor(Arrow.RGB("text"))
+		relojArena:SetVertexColor(Arrow.RGB("arrow"))
+	end
+	reloj:SetShown(si)
+	local a = si and 0 or 1
+	for _, r in ipairs({ disco, txtDist, txtMeta, txtEta, txtCuenta }) do r:SetAlpha(a) end
+	if not llegada then return end
+	llegada.alfaVisible = a
+	llegada:SetAlpha(a)
+	-- 1.4.1: con el reloj la placa no se ve: su «Siguiente lugar» tampoco toma
+	-- el ratón (era un botón invisible que cambiaba el destino).
+	local sig = llegada.Siguiente
+	if sig and sig.EnableMouse and not (sig.IsProtected and sig:IsProtected()) then
+		sig:EnableMouse(not si and not (InCombatLockdown and InCombatLockdown()))
 	end
 end
 
--- The catch-up (the guide window's CATCH_UP): the hourglass in the dial's
--- place, or the arrow back.
-function Arrow.SetBusy(on)
-	on = on and true or false
-	if on == glass:IsShown() then return end
-	if on then
-		glassTime = 0
-		glassBody:SetVertexColor(Arrow.RGB("text"))
-		glassSand:SetVertexColor(Arrow.RGB("arrow"))
-	end
-	glass:SetShown(on)
-	local a = on and 0 or 1
-	dial:SetAlpha(a)
-	distText:SetAlpha(a)
-	labelText:SetAlpha(a)
-	if llegada then
-		llegada.alfaVisible = a
-		llegada:SetAlpha(a)
-		-- 1.4.1: con el reloj de arena la placa no se ve: su «Siguiente lugar»
-		-- tampoco toma el ratón (era un botón invisible que cambiaba el destino).
-		local sig = llegada.Siguiente
-		if sig and sig.EnableMouse and not (sig.IsProtected and sig:IsProtected()) then
-			sig:EnableMouse(not on and not (InCombatLockdown and InCombatLockdown()))
-		end
-	end
-	etaText:SetAlpha(a)
-	timerText:SetAlpha(a)
-end
+function Arrow.IsBusy() return reloj:IsShown() end
 
-function Arrow.IsBusy()
-	return glass:IsShown()
-end
-
-AlfaBase.Escuchar("CATCH_UP", function(on) Arrow.SetBusy(on) end)
+AlfaBase.Escuchar("CATCH_UP", function(si) Arrow.SetBusy(si) end)
 
 -- La llegada al día (1.2.9): el avance cambia mientras estás ahí («4 de 6»
 -- -> «5 de 6») y el botón «Siguiente lugar» toma el ratón solo fuera de combate.
 -- 1.3.1: si la placa ya se fue, solo vuelve cuando lo que dice cambió.
 local function llegadaAlDia()
-	if llegadaVista and (mode == "arrived" or mode == "search") and frame:IsShown() then pintarLlegada(mode) end
+	if llegadaVista and (modo == "arrived" or modo == "search") and marco:IsShown() then pintarLlegada(modo) end
 	-- 1.3.3: la placa de la piedra, al día (la recarga, lo que falta, otra ruta).
-	if piedraVista and mode == "instruction" and frame:IsShown() then
+	if piedraVista and modo == "instruction" and marco:IsShown() then
 		local T = V.Seguimiento()
 		local leg = T and T.CurrentLeg and T.CurrentLeg()
 		if leg and leg.kind == "hearth" then pintarPiedra(leg) end
@@ -3202,29 +3164,21 @@ AlfaBase.Evento("PLAYER_XP_UPDATE", llegadaAlDia)
 -- 1.4.7 (C49): tras una pantalla de carga o al bajar del grifo, la velocidad
 -- de cierre empieza de nuevo (la de antes era de otro lugar).
 do
-	local function cierreDeNuevo() lastDist, closeSpeed = nil, 0 end
+	local function cierreDeNuevo() distAntes, cierre = nil, 0 end
 	AlfaBase.Evento("PLAYER_ENTERING_WORLD", cierreDeNuevo)
 	AlfaBase.Evento("PLAYER_CONTROL_GAINED", cierreDeNuevo)
 end
-function Arrow.VelocidadCierre() return closeSpeed, lastDist end -- (para el banco)
+function Arrow.VelocidadCierre() return cierre, distAntes end -- (para el banco)
 Arrow.EnPelea = enCombate -- (para el banco)
 
-function Arrow.GetMode()
-	return frame:IsShown() and mode or nil
-end
-
-function Arrow.GetAngle()
-	return curAngle
-end
-
-function Arrow.GetStyle()
-	return style
-end
-
--- Sheet frame on screen in the 3D style (nil in the flat style).
+-- Para el banco y para quien pregunte.
+function Arrow.GetMode() return marco:IsShown() and modo or nil end
+function Arrow.GetAngle() return giroVisto end
+function Arrow.GetStyle() return estilo end
+-- El cuadro de la hoja en pantalla con el estilo 3D (nil con los demás).
 function Arrow.GetFrame()
-	if style ~= "3d" or shownFrame < 0 then return nil end
-	return shownFrame
+	if estilo ~= "3d" or hojaVista < 0 then return nil end
+	return hojaVista
 end
 
 ---------------------------------------------------------------------------
@@ -3260,7 +3214,7 @@ end
 
 function Arrow.Remedir()
 	local lista = {}
-	textosDe(frame, lista)
+	textosDe(marco, lista)
 	for _, fs in ipairs(lista) do remedir(fs) end
 	-- La meta se acomoda con la medida nueva; la tarjeta se vuelve a pintar entera.
 	local e = Meta.entera
@@ -3269,7 +3223,7 @@ function Arrow.Remedir()
 	if tarjeta then tarjeta.alfaFirma = nil end
 	viajeCuando = nil
 	revisarEn = 0
-	if frame:IsShown() then pcall(sample, 0) end
+	if marco:IsShown() then pcall(muestra, 0) end
 end
 
 local function remedirLuego()

@@ -31,7 +31,7 @@
 --   CerrarTodo.Ventana() -> la ventana | nil
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 local Cr, I = M.Cerrar, M.Indice
 local Ct = {}
 M.CerrarTodo = Ct
@@ -829,11 +829,11 @@ end
 local firma
 function Ct.PintarMapa(forzar)
 	if forzar then firma = nil end
-	local P = A.Pins
-	if not (P and P.SetLayer and P.ClearLayer) then return end
+	local P = N.Pines
+	if not (P and P.Capa and P.Limpiar) then return end
 	local pines = on("cerrarMapa") and Ct.Pines() or {}
 	if #pines == 0 then
-		if firma ~= "" then P.ClearLayer(CAPA) firma = "" end
+		if firma ~= "" then P.Limpiar(CAPA) firma = "" end
 		return
 	end
 	local partes = {}
@@ -841,7 +841,7 @@ function Ct.PintarMapa(forzar)
 	local f = concat(partes, "|")
 	if f == firma then return end
 	firma = f
-	pcall(P.SetLayer, CAPA, pines, { world = true, minimap = false, edge = false })
+	pcall(P.Capa, CAPA, pines, { world = true, minimap = false, edge = false })
 end
 
 local pronto = false

@@ -6,7 +6,11 @@ FIRE_EVENT("PLAYER_LOGIN")
 FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)
 RUN_TIMERS(5)
 local defaults
+-- 1.5.0: sin el motor, los valores de fábrica los da AlfaBase.Fabricas() (como prueba_147_fabrica).
+local B = rawget(_G, "AlfaBase")
+if type(B) == "table" and type(B.Fabricas) == "function" then defaults = B.Fabricas() end
 for i = 1, 20 do
+  if defaults or type(A) ~= "table" or type(A.GetDefault) ~= "function" then break end
   local n, v = debug.getupvalue(A.GetDefault, i)
   if not n then break end
   if n == "defaults" then defaults = v end

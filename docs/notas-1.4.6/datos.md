@@ -18,9 +18,9 @@ Lo escribe `python -I tools/datos.py`; no se edita a mano.
 | encuentros | 0 | 240 |
 | botin | 250 | 3 |
 
-Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 35 KB, Misiones.lua 207 KB, Objetos.lua 458 KB, ObjetosMundo.lua 624 KB, Pnj.lua 739 KB.
+Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 35 KB, Mazmorras.lua 74 KB, Misiones.lua 296 KB, Objetos.lua 458 KB, ObjetosMundo.lua 637 KB, Pnj.lua 759 KB.
 
-Del mundo al mapa con el archivo de mapas de Polestar (provisional, hasta medirlos con /alfa mapas).
+Del mundo al mapa con tools/mapas.json (medidos por Alfa en el juego, con la zona de cada punto).
 
 ## Radios de los grupos (1.4.9, C20)
 
@@ -52,8 +52,8 @@ Antes de juntarlas: lo que trae cada base y cuánto coinciden. Manda VMaNGOS (co
 | quién la da | 4058 (95.6 %) | 187 |
 | quién la recibe | 4112 (96.9 %) | 133 |
 | objetivos | 4200 (98.9 %) | 45 |
-| antes | 4051 (95.4 %) | 194 |
-| una de | 4229 (99.6 %) | 16 |
+| antes | 4053 (95.5 %) | 192 |
+| una de | 4215 (99.3 %) | 30 |
 | en el diario | 4225 (99.5 %) | 20 |
 
 Ejemplos de «quién la da» distinto (misión: VMaNGOS → CMaNGOS):
@@ -71,11 +71,11 @@ Ejemplos de «objetivos» distinto (misión: VMaNGOS → CMaNGOS):
 - 518: [1, 2254, 14] → [1, 2254, 10]
 
 Ejemplos de «antes» distinto (misión: VMaNGOS → CMaNGOS):
+- 6: [18, 33] → [18]
 - 122: [118] → [119]
 - 124: [118] → [119]
 - 206: [205] → [202, 205]
-- 207: [] → [204]
-- 233: [] → [179]
+- 207: [] → [203, 204]
 
 Lugares de PNJ (hasta 4000 en las dos): de cada grupo de VMaNGOS al de CMaNGOS más cercano, mediana 0 yd, 90 % por debajo de 29 yd (21983 grupos).
 
@@ -91,7 +91,7 @@ Lugares de PNJ (hasta 4000 en las dos): de cada grupo de VMaNGOS al de CMaNGOS m
 | quién la da | 4332 (97.7 %) | 100 |
 | quién la recibe | 4359 (98.4 %) | 73 |
 | objetivos | 4343 (98.0 %) | 89 |
-| antes | 4083 (92.1 %) | 349 |
+| antes | 4066 (91.7 %) | 366 |
 
 Razas: donde el servidor dice «cualquiera» (0) y Polestar pone la facción del que la da, cuenta como igual; la facción se sacará del PNJ en la fase 3.
 
@@ -118,6 +118,7 @@ Ejemplos de «objetivos» distinto (id, misión, Polestar → nuestra):
 - 1045 Raene's Cleansing: [(1, 3932), (2, 5388)] → [(1, 3696), (1, 3932)]
 
 Ejemplos de «antes» distinto (id, misión, Polestar → nuestra):
+- 6 Bounty on Garrick Padfoot: [18] → [18, 33]
 - 11 Riverpaw Gnoll Bounty: [76] → []
 - 19 Tharil'zun: [20, 98387] → [20]
 - 33 Wolves Across the Border: [] → [5261]
@@ -125,19 +126,18 @@ Ejemplos de «antes» distinto (id, misión, Polestar → nuestra):
 - 115 Shadow Magic: [20, 98387] → [20]
 - 122 Underbelly Scales: [119] → [118]
 - 124 A Baying of Gnolls: [119] → [118]
-- 206 Mai'Zoth: [202, 205] → [205]
 
 ## PNJ
 
 - Polestar: 5199 · en las dos: 4450 · solo en Polestar: 749 (de ellos con id ≥ 200000: 457)
-- Con lugar en Polestar: 3884; los mismos mapas (o más): 2744 (70.6 %)
-- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 17 yd, 90 % por debajo de 410 yd (15620 puntos)
+- Con lugar en Polestar: 3884; los mismos mapas (o más): 3229 (83.1 %)
+- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 4 yd, 90 % por debajo de 40 yd (17327 puntos)
 
 ## Objetos del mundo
 
 - Polestar: 1039 · en las dos: 813 · solo en Polestar: 226 (de ellos con id ≥ 200000: 189)
-- Con lugar en Polestar: 723; los mismos mapas (o más): 461 (63.8 %)
-- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 32 yd, 90 % por debajo de 593 yd (15598 puntos)
+- Con lugar en Polestar: 723; los mismos mapas (o más): 568 (78.6 %)
+- Distancia de cada punto de Polestar al grupo nuestro más cercano: mediana 7 yd, 90 % por debajo de 254 yd (16013 puntos)
 
 ## Objetos (botín y comerciantes)
 

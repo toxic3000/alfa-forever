@@ -19,6 +19,14 @@ local K = N.Kit
 local P = K.Piezas
 local W = A.Widgets
 local T = A.Theme
+-- puente 1.5.0: esta escena comparaba, pieza por pieza, el Kit con su gemelo
+-- de Widgets/Theme del motor. Sin el motor no hay gemelo: lo que se ve igual lo
+-- vigilan ahora las capturas.
+if not (type(W) == "table" and rawget(W, "Shell") and rawget(W, "Button")) then
+  RETIRADO("los gemelos del motor (Widgets/Theme) para comparar el Kit", "las capturas de tools/banco/vistas.lua (tools/regresion.py), prueba_148_kit.lua, prueba_botones.lua")
+  PRUEBA_FIN()
+  return
+end
 
 -- La letra del juego es un comodín en el banco: la de verdad, para los dos.
 rawset(_G, "STANDARD_TEXT_FONT", "Fonts\\FRIZQT__.TTF")

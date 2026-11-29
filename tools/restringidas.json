@@ -3,7 +3,6 @@
  "motor/Alfa/Base/Cliente.lua|C_Map.OpenWorldMap": "1.4.8: Cl.AbrirMapa no abre en combate (Cl.EnCombate()) ni con la interfaz de mando, en pcall; lo llaman los botones de mapa de Enciclopedia, Mundo y Recolección (clic del jugador)",
  "motor/Alfa/Quests/PartyChat.lua|C_ChatInfo.SendChatMessage": "aviso de misiones al grupo solo con party.chat, que viene apagado y lo pregunta la configuración (regla 3 de REGLAS-BLIZZARD.md); solo, sale en tu propio chat",
  "motor/Alfa/Quests/PartyChat.lua|SendChatMessage": "el mismo envío de arriba (nombre viejo del juego)",
- "motor/Alfa/Theme/Widgets.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
  "src/Alfa_Bienvenida/Acomodar.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
  "src/Alfa_Bienvenida/Escritorio.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego); las de las líneas 452/1288 al armar el marco, que se arma fuera de combate desde un clic o al abrir su ventana",
  "src/Alfa_Bienvenida/EscritorioEditor.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
@@ -18,5 +17,6 @@
  "src/Alfa_Nucleo/Kit/Piezas.lua|:SetPropagateKeyboardInput": "1.5.0 (U25): el diálogo de Alfa (K.Modal) deja pasar las teclas al juego salvo Esc; las dos llamadas van con «not InCombatLockdown()» (en combate no se toca: nunca se come las teclas)",
  "src/Alfa_Nucleo/Kit/Plantillas.lua|:SetPropagateKeyboardInput": "1.4.8 (U8): el teclado del asistente solo se toma fuera de combate: poner() revisa InCombatLockdown(), OnKeyDown sale en una pelea y PLAYER_REGEN_DISABLED suelta el teclado",
  "src/Alfa_Nucleo/Kit/Ventanas.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego) (el velo de los diálogos no sale en una pelea)",
- "src/Alfa_Pesca/Pagina.lua|:SetPropagateKeyboardInput": "armarCaptura() solo corre desde el clic de «elegir tecla», que antes revisa InCombatLockdown()"
+ "src/Alfa_Pesca/Pagina.lua|:SetPropagateKeyboardInput": "armarCaptura() solo corre desde el clic de «elegir tecla», que antes revisa InCombatLockdown()",
+ "src/Alfa_Comodidades/EspacioBolsas.lua|DeleteCursorItem": "1.5.0 (oleada 3, B2): solo desde el PostClick del botón de espacio en bolsas (clic del jugador) y con dos clics: el primero lo deja «listo», el segundo antes de unos segundos lo tira; revisa que el objeto siga en su ranura y que no tenga candado (sirve)"
 }

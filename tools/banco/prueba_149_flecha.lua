@@ -15,14 +15,16 @@
 -- aterrizaje (se planea desde donde bajaste) y la piedra de hogar (su placa).
 PRUEBA_AREA("1.4.9 flecha")
 PRUEBA_ENTRAR()
-local A, N = Alfa, AlfaNucleo
+-- puente 1.5.0: sin Polestar «Alfa» no existe (el banco da un comodín): se mira con rawget.
+local A, N = rawget(_G, "Alfa"), AlfaNucleo
+if type(A) ~= "table" then A = {} end
 local V = N and N.Viaje
 local P = V and V._p
 local S = P and P.S
 local Cl = AlfaBase.Cliente
-local Nav = A.Nav
-local C = A.Compat
-local Arrow = Nav and Nav.arrow
+local Nav = rawget(A, "Nav")
+local C = rawget(A, "Compat")
+local Arrow = Nav and Nav.arrow or (V and V.Flecha and V.Flecha())
 
 -- El jugador simulado: dónde está, si vuela, si pelea.
 local POS = { c = 1, wx = 0, wy = 0 }
@@ -51,7 +53,8 @@ local function desmontar()
 end
 
 -- Un punto del mundo en un mapa de la época (marco "e"): el más chico que lo tenga.
-local ERA = A.MapFrames and A.MapFrames.era or {}
+local ERA = rawget(A, "MapFrames") and A.MapFrames.era or Cl.MARCOS_ERA or {}
+local sinteticos = 0
 local function aMapa(c, wx, wy)
   local mejor, area
   for mapa, b in pairs(ERA) do
@@ -65,6 +68,15 @@ local function aMapa(c, wx, wy)
     end
   end
   if mejor then return mejor[1], mejor[2], mejor[3] end
+  -- puente 1.5.0: sin Polestar nadie llena los marcos de la época (en el juego el mapa
+  -- lo da C_Map). Un marco de 1000 yd alrededor del punto, en Cl.MARCOS_ERA: Alfa lo lee
+  -- igual que lee los del motor (Cl.MapaAMundo con marco "e").
+  if not rawget(A, "MapFrames") then
+    sinteticos = sinteticos + 1
+    local id = 90000 + sinteticos
+    ERA[id] = { c = c, top = wx + 500, bottom = wx - 500, left = wy + 500, right = wy - 500 }
+    return id, 50, 50
+  end
 end
 
 local function p(c, x, y) return { c = c, wx = x, wy = y } end
@@ -105,10 +117,12 @@ local VIAJES = {
 local faccionActual
 local function conocerTodo(faccion)
   local f = faccion == "Alliance" and 1 or 2
-  local flags = A.CharState().flags
-  flags.taxi = {}
-  for _, n in ipairs(Nav.GetTravelData().taxi) do
-    if n.faction == 3 or n.faction == f then flags.taxi[n.id] = true end
+  if rawget(A, "CharState") and Nav and Nav.GetTravelData then
+    local flags = A.CharState().flags
+    flags.taxi = {}
+    for _, n in ipairs(Nav.GetTravelData().taxi) do
+      if n.faction == 3 or n.faction == f then flags.taxi[n.id] = true end
+    end
   end
   local d = P.Personaje()
   d.conocidos = {}
@@ -122,7 +136,12 @@ end
 -- Forever: el barco del puerto de Ventormenta (como en prueba_149_viaje: visto dos veces).
 local function barcoDeForever()
   local t
-  for _, x in ipairs(Nav.GetTravelData().transports) do if x.id == "boat-stormwind-auberdine" then t = x end end
+  if Nav and Nav.GetTravelData then
+    for _, x in ipairs(Nav.GetTravelData().transports) do if x.id == "boat-stormwind-auberdine" then t = x end end
+  else
+    -- (sin el motor: los muelles del barco de Forever, donde se sube a cada lado)
+    t = { a = { board = { c = 0, wx = -8651, wy = 1332.3 } }, b = { board = { c = 1, wx = 6544.8, wy = 930.2 } } }
+  end
   if not t then return end
   local function fin(e) return e.board or e end
   local a, b = fin(t.a), fin(t.b)

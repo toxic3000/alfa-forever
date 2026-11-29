@@ -68,19 +68,27 @@ step("Seguir: camino a tu cuerpo la flecha espera y luego vuelve", function()
   Nav.ReleaseTarget()
 end)
 
-step("Automation.Keep existe y se puede llamar", function()
-  local Au = A.Automation
-  if not (Au and Au.Keep) then error("falta Automation.Keep (parche de tools/parches.py)") end
-  Au.Keep(2)
-  NOW = NOW + 3
-end)
+-- 1.5.0: Automation.Keep era del motor de guías de Polestar (un parche); sin el motor no existe.
+RETIRADO("Automation.Keep del motor (parche de tools/parches.py)", "prueba_150_motor_guias.lua (AlfaGuia)")
+NOW = NOW + 3
 
 step("La barra de vuelo se pide al motor", function()
-  local M = A.Maps
-  if not (M and M.GetFlightFrame) then error("falta Maps.GetFlightFrame (parche de tools/parches.py)") end
-  local f = M.GetFlightFrame()
-  if not (f and f.HookScript) then error("Maps.GetFlightFrame no dio un marco") end
-  if M.GetFlightFrame() ~= f then error("Maps.GetFlightFrame creó dos marcos") end
+  -- puente 1.5.0 (oleada 3, B2): sin el motor la barra es de Alfa_Comodidades
+  -- (VueloReloj.lua), con el mismo nombre; la de Alfa se pide con VR.Armar.
+  local M = A and A.Maps
+  local VR = NS_OF("Alfa_Comodidades").VueloReloj
+  local pedir = (M and M.GetFlightFrame) or (VR and function()
+    local B = AlfaBase
+    local antes = B.MotorTiene
+    B.MotorTiene = function() return false end
+    local f = VR.Armar()
+    B.MotorTiene = antes
+    return f
+  end)
+  if not pedir then error("falta Maps.GetFlightFrame (parche de tools/parches.py) o VueloReloj.Armar") end
+  local f = pedir()
+  if not (f and f.HookScript) then error("la barra de vuelo no dio un marco") end
+  if pedir() ~= f then error("la barra de vuelo creó dos marcos") end
 end)
 
 step("Mazmorras: sin el interruptor general, los avisos que existen no se apagan", function()

@@ -28,4 +28,5 @@ Inspeccion.lua
 Lienzo.lua
 Pagina.lua
 Avisos.lua
+Hechizos.lua
 Builds.lua

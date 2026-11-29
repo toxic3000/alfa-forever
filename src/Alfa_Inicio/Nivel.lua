@@ -279,6 +279,24 @@ function Nv.PorAprender(nivel)
 end
 N.PorAprender = Nv.PorAprender
 
+-- 1.5.0 (oleada 3, B2): lo nuevo para ti justo en `nivel` (lo que no sabías al
+-- visitar a tu instructor), para el aviso de hechizos nuevos (Alfa_Builds/Hechizos.lua).
+--   N.HechizosDeNivel(nivel) -> { { nombre, rango, costo } } | nil (Alfa aún no vio a tu instructor)
+function Nv.HechizosDeNivel(nivel)
+	nivel = num(nivel)
+	local c = deMiClase()
+	if not (c and nivel and next(c.hechizos)) then return nil end
+	local out = {}
+	for _, s in pairs(c.hechizos) do
+		if type(s) == "table" and s.l == nivel and not s.s and type(s.n) == "string" then
+			out[#out + 1] = { nombre = s.n, rango = s.r, costo = num(s.c) or 0, texto = nombreCon(s.n, s.r) }
+		end
+	end
+	sort(out, function(a, b) return a.texto < b.texto end)
+	return out
+end
+N.HechizosDeNivel = Nv.HechizosDeNivel
+
 -- 1.4.9 (C38): ¿el filtro del instructor esconde lo «No disponible»? (nil: no se sabe)
 function Nv.FiltroEsconde()
 	local f = rawget(_G, "GetTrainerServiceTypeFilter")

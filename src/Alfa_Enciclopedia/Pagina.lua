@@ -76,6 +76,30 @@ function API.Subtitulo(tipo, id)
 	local ok, s = pcall(M.Lk.Subtitle, kind, tonumber(id) or id)
 	return ok and s or nil
 end
+-- 1.5.0 (oleada 3): lo que se llama como `texto` en un tipo ("mision", "raro",
+-- "pnj"...), para «Buscar en todo Alfa» de la ventana de Alfa. Solo con el
+-- catálogo de ese tipo ya armado; si no, lo pide (fuera de combate) y da nil.
+-- -> { { kind, id, title } } | nil
+function API.Resultados(tipo, texto, n)
+	local Cat = M.Cat
+	if not (Cat and Cat.Col and Cat.Listo and M.TIPO[tipo]) then return nil end
+	if not Cat.Listo(tipo) then
+		if Cat.Pedir and not (InCombatLockdown and InCombatLockdown()) then pcall(Cat.Pedir, tipo, function() end) end
+		return nil
+	end
+	local ok, filas = pcall(Cat.Buscar, tipo, texto, {})
+	if not (ok and type(filas) == "table") then return nil end
+	local c = Cat.Col(tipo)
+	local AD = rawget(_G, "AlfaDatos")
+	local out = {}
+	for k = 1, math.min(tonumber(n) or 5, #filas) do
+		local i = filas[k]
+		local id = c.id[i]
+		local nombre = AD and type(AD.Nombre) == "function" and AD.Nombre(tipo == "raro" and "pnj" or tipo, id) or nil
+		out[#out + 1] = { kind = Cat.Kind(c, i), id = id, title = nombre or tostring(id) }
+	end
+	return out
+end
 -- 1.3.9: lo último que viste, para el Escritorio -> { { kind, id, nombre } }
 function API.Recientes()
 	local d = N.DatosPersonaje(ID)

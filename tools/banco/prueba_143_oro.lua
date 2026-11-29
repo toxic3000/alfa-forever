@@ -89,6 +89,15 @@ local realQuien = B.QuienTiene
 B.QuienTiene = function() return {} end
 
 local COBRE, ESTANO, B_COBRE, B_ESTANO, BRONCE, SEDA = 2770, 2771, 2840, 3576, 2841, 4306
+-- puente 1.5.0 (oleada 3, C): los nombres los da el juego en tu idioma (antes, el
+-- Codex del motor en español); el juego de mentira sabe los de esta prueba.
+do
+  local NOMBRES = { [COBRE] = "Mena de cobre", [ESTANO] = "Mena de estaño", [B_COBRE] = "Barra de cobre",
+    [B_ESTANO] = "Barra de estaño", [BRONCE] = "Barra de bronce", [SEDA] = "Paño de seda" }
+  local CI = C_Item
+  local porId = CI.GetItemNameByID
+  CI.GetItemNameByID = function(id) return NOMBRES[tonumber(id) or 0] or (porId and porId(id)) end
+end
 
 local function esperarRuta()
   local Ruta = Rc.Ruta

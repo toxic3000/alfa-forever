@@ -1,5 +1,7 @@
 # Interfaz de Alfa — Diseño A, «moderno táctico»
 
+> **1.5.0:** Alfa ya no se arma desde Polestar: tools/parches.py y tools/motor.py y `motor/BASE.json` se quitaron (ver `docs/notas-1.5.0/oleada3-D.md`). Lo de abajo es la historia de cómo era.
+
 La interfaz propia de Alfa reemplaza el aspecto de Polestar (cielo nocturno, estrellas, halos, oro) por uno de La Jauría: grafito, líneas finas, esquinas cortadas como las facetas del lobo y el verde de la manada. Todo el motor (ventana de guía, selector, buscador, diario de mazmorras, diálogos, menús, avisos) y las páginas de los módulos lo toman solos, porque se pintan con `Alfa.Theme` y `Alfa.Widgets`.
 
 ## Dónde vive

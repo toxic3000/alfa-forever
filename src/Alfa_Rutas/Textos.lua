@@ -428,8 +428,8 @@ M.EN = {
 	["Borraste esta ruta. Desaparece del menú al recargar la interfaz."] = "You deleted this route. It leaves the menu when you reload the interface.",
 	-- Indice
 	["Espera a salir de combate."] = "Wait until you are out of combat.",
-	["Falta la carpeta Alfa_Codex: reinstala Alfa."] = "The Alfa_Codex folder is missing: reinstall Alfa.",
-	["Alfa_Codex está apagado en la lista de addons."] = "Alfa_Codex is turned off in the AddOns list.",
+	["Falta la carpeta Alfa_Datos: reinstala Alfa."] = "The Alfa_Datos folder is missing: reinstall Alfa.",
+	["Alfa_Datos está apagado en la lista de addons."] = "Alfa_Datos is turned off in the AddOns list.",
 	["No se pudieron leer los datos del juego."] = "The game data could not be read.",
 	["PNJ %d"] = "NPC %d",
 	-- Pagina
@@ -743,7 +743,7 @@ M.EN = {
 	["Faltan los datos del mundo"] = "World data missing",
 	["No conozco ese lugar. Prueba: vuelo, posada, reparar, banco, buzón, subasta, entrenador, oficio, vendedor, comida, componentes o establo."] = "I don't know that place. Try: vuelo, posada, reparar, banco, buzon, subasta, entrenador, oficio, vendedor, comida, componentes or establo (flight, inn, repair, bank, mailbox, auction, trainer, profession, vendor, food, reagents, stable).",
 	["En combate no puedo buscar: inténtalo al terminar la pelea."] = "I can't search during combat: try again when the fight is over.",
-	["Faltan los datos del mundo de Alfa (la carpeta Alfa_Codex): instala todas las carpetas de Alfa."] = "Alfa's world data is missing (the Alfa_Codex folder): install every Alfa folder.",
+	["Faltan los datos del mundo de Alfa (la carpeta Alfa_Datos): instala todas las carpetas de Alfa."] = "Alfa's world data is missing (the Alfa_Datos folder): install every Alfa folder.",
 	["Los datos del mundo de Alfa están apagados: «Revisar Alfa» los prende con un clic."] = "Alfa's world data is turned off: \"Check Alfa\" turns it on with one click.",
 	["No pude leer los datos del mundo de Alfa: vuelve a instalar Alfa."] = "I couldn't read Alfa's world data: reinstall Alfa.",
 	["No conozco ningún lugar de «%s» para tu facción."] = "I don't know any \"%s\" for your faction.",
@@ -1937,3 +1937,22 @@ M.EN["Lo suelta un enemigo"] = "An enemy drops it"
 M.EN["Lo vende %s"] = "%s sells it"
 M.EN["Lo venden los comerciantes"] = "Vendors sell it"
 M.EN["Aún no sé de dónde sale: en cuanto lo veas caer o en una tienda, lo aprendo."] = "I don't know where it comes from yet: as soon as you see it drop or in a shop, I'll learn it."
+-- 1.5.0 (oleada 3, oficios): las guías de oficio con los datos de Alfa
+M.EN["Aprende %s con su receta"] = "Learn %s from its recipe"
+M.EN["Aprende %s con tu instructor"] = "Learn %s from your trainer"
+M.EN["Bestias de ese nivel, por ejemplo en %s."] = "Beasts of that level, for example in %s."
+-- 1.5.0 (oleada 3, A): el rastreador mira el paso de antes, reabre pestañas y fija misiones
+M.EN["Reabrir «%s»"] = "Reopen «%s»"
+M.EN["la pestaña cerrada"] = "the closed tab"
+M.EN["Reabrir la pestaña"] = "Reopen the tab"
+M.EN["Al terminar el combate puedes reabrirla."] = "You can reopen it when the fight is over."
+M.EN["Ya tienes todas las pestañas abiertas: cierra una antes."] = "All your tabs are already open: close one first."
+M.EN["Fijar: llevarla por el camino"] = "Pin: take it along the way"
+M.EN["Soltar esta misión"] = "Unpin this quest"
+M.EN["Misión fijada"] = "Quest pinned"
+M.EN["La guía lleva %s por el camino hasta que la entregues o la sueltes."] = "The guide takes %s along the way until you hand it in or unpin it."
+M.EN["Misión soltada"] = "Quest unpinned"
+M.EN["Ver el anterior"] = "See the previous one"
+M.EN["Solo para mirar. También con la rueda del ratón sobre la guía."] = "Just to look. Also with the mouse wheel over the guide."
+M.EN["Aún no tengo los lugares de viaje"] = "I don't have the travel places yet"
+M.EN["Se cargan fuera de combate. Prueba otra vez en un momento."] = "They load out of combat. Try again in a moment."

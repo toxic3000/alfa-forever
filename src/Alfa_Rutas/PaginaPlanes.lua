@@ -9,7 +9,7 @@
 -- «Abandonar una misión…» (con confirmación).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 local EC = M.EnCurso
 

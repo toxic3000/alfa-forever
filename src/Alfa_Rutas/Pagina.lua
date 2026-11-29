@@ -16,7 +16,7 @@
 
 -- 1.3.6: «Evitar misiones de grupo» explica qué es un élite (más fuerte, para ir en grupo).
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 local Cr = M.Cerrar
 
@@ -279,9 +279,8 @@ local CONTROLES = {
 
 -- "Solo las misiones de mi ruta", en Ajustes > Misiones > Misiones (1.2.0).
 do
-	local LM = A.L or {}
-	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
-		section = LM["Faster questing"] or "Faster questing", controls = {
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = "Quests",
+		section = "Faster questing", controls = {
 			{ kind = "toggle", key = "ruta.soloRuta", label = L["Aceptar y entregar solo las misiones de mi ruta"],
 				help = L["Alfa no toma misiones que no sirven a tu ruta, ni las entrega solas. Lo respeta también «todas las misiones»."],
 				search = "only route quests, quest automation" },
@@ -291,8 +290,7 @@ end
 
 -- 1.2.8: lo que Alfa te dice en el camino, en Ajustes > Misiones > Misiones.
 do
-	local LM = A.L or {}
-	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = "Quests",
 		section = L["En el camino"], controls = {
 			{ kind = "toggle", key = M.ID .. ".vueltaEntregar", label = L["Ofrecer «Vuelta a entregar»"],
 				help = L["Con 2 o más misiones listas, el rastreador ofrece llevarte a entregarlas por el camino más corto."],
@@ -309,8 +307,7 @@ end
 
 -- 1.2.9: tu guía, más lista (Nivel, Grupo, Siguiente y Vuelo.lua), en Ajustes > Misiones > Misiones.
 do
-	local LM = A.L or {}
-	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = "Quests",
 		section = L["Tu guía, más lista"], controls = {
 			{ kind = "toggle", key = M.ID .. ".nivelClaro", label = L["Pasos de nivel claros"],
 				help = L["En un paso de «Sube al nivel», cuánta experiencia te falta y dónde rinde más: enemigos de tu nivel que cuentan para tus misiones."],
@@ -351,8 +348,7 @@ end
 
 -- 1.3.0: tus misiones y tus viajes, en Ajustes > Misiones > Misiones.
 do
-	local LM = A.L or {}
-	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = "Quests",
 		section = L["Tus misiones y tus viajes"], controls = {
 			{ kind = "toggle", key = M.ID .. ".circuito", label = L["Circuito de la zona"],
 				help = L["Todas las misiones de tu zona (las que llevas y las que puedes tomar) en el mejor orden, como una guía."],
@@ -401,8 +397,7 @@ end
 
 -- 1.4.0: tu guía, más clara (25-31), en Ajustes > Misiones > Misiones.
 do
-	local LM = A.L or {}
-	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = "Quests",
 		section = L["Tu guía, más clara"], controls = {
 			{ kind = "toggle", key = M.ID .. ".avanceTiempo", label = L["El avance y el tiempo que falta"],
 				help = L["En la cabecera del seguimiento: los pasos, el % y cuánto te falta por tu ritmo."],
@@ -470,8 +465,7 @@ N.Modulo({
 -- 1.4.3: antes de tomarla, antes de irte y por el camino (Escolta, EnBanco,
 -- SalirZona, Cadena, Montura), en Ajustes > Misiones > Misiones.
 do
-	local LM = A.L or {}
-	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = "Quests",
 		section = L["Antes de tomarla y antes de irte"], controls = {
 			{ kind = "toggle", key = M.ID .. ".avisoEscolta", label = L["Avisar de misiones de escolta o con tiempo"],
 				help = L["Al abrir una misión para aceptarla: si hay que acompañar a alguien o tiene reloj, te lo digo antes de que la tomes."],

@@ -8,6 +8,11 @@ Pasos:
 1. Comprueba que WoW este cerrado: el juego reescribe los ajustes al salir.
 2. Respalda WTF/ en respaldos/WTF-<fecha>.zip.
 3. Copia dist/Alfa* a Interface/AddOns (reemplaza solo carpetas Alfa*).
+   1.5.0: las carpetas de Alfa que ya no vienen en el build (las del camino de
+   Polestar: Alfa_Codex*, Alfa_Guides*, Alfa_Nav*, Alfa_QuestDB, Alfa_ItemDB,
+   Alfa_<idioma>...) se quitan de AddOns, antes respaldadas en
+   respaldos/AddOns-viejas-<fecha>.zip. Solo las que su .toc dice que son de
+   Alfa (autor Alfa, toxic3000 o La Jauria): nunca otro addon.
 4. Pasa tus ajustes de Polestar a Alfa (Polestar.lua -> Alfa.lua, de la cuenta
    y de cada personaje), solo si Alfa.lua no existe todavia.
 5. En AddOns.txt de cada personaje: activa Alfa* y desactiva los addons de la
@@ -23,6 +28,7 @@ ninguno.
 """
 import datetime
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -65,6 +71,53 @@ def desactivar() -> list[str] | None:
     return lista
 
 
+def toc_de(carpeta: pathlib.Path) -> str:
+    for toc in sorted(carpeta.glob("*.toc")):
+        try:
+            return toc.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            pass
+    return ""
+
+
+def es_de_alfa(carpeta: pathlib.Path) -> bool:
+    """Una carpeta de Alfa de cualquier versión (las viejas del motor decían «Author: Alfa»)."""
+    if not (carpeta.name == "Alfa" or carpeta.name.startswith("Alfa_")):
+        return False
+    m = re.search(r"^##\s*Author:\s*(.+)$", toc_de(carpeta), re.M)
+    autor = (m.group(1) if m else "").lower()
+    return "alfa" in autor or "toxic" in autor or "jaur" in autor
+
+
+def sobrantes(dist: pathlib.Path, addons: pathlib.Path) -> list[pathlib.Path]:
+    """Las carpetas de Alfa instaladas que el build ya no trae."""
+    if not addons.is_dir():
+        return []
+    nuevas = {c.name for c in dist.iterdir() if c.is_dir()}
+    return sorted(d for d in addons.iterdir() if d.is_dir() and d.name not in nuevas and es_de_alfa(d))
+
+
+def respaldar_carpetas(carpetas: list[pathlib.Path], destino: pathlib.Path) -> None:
+    destino.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:
+        for c in carpetas:
+            for f in c.rglob("*"):
+                if f.is_file():
+                    z.write(f, f.relative_to(c.parent))
+
+
+def quitar_viejas(dist: pathlib.Path, addons: pathlib.Path, zip_destino: pathlib.Path, aplicar: bool = True) -> list[pathlib.Path]:
+    """Las carpetas viejas de Alfa en AddOns (sobrantes): con aplicar, primero las
+    respalda en zip_destino y luego las borra. -> las que encontró.
+    (1.5.0: aparte de main para que tools/serie150.py la pruebe sin instalar nada.)"""
+    viejas = sobrantes(dist, addons)
+    if viejas and aplicar:
+        respaldar_carpetas(viejas, zip_destino)
+        for v in viejas:
+            shutil.rmtree(v)
+    return viejas
+
+
 def juego_abierto() -> bool:
     salida = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Wow.exe"],
                             capture_output=True, text=True).stdout
@@ -74,7 +127,9 @@ def juego_abierto() -> bool:
 def main() -> int:
     aplicar = "--aplicar" in sys.argv
     hacer = (lambda *_: None) if not aplicar else (lambda fn, *a: fn(*a))
-    dist = RAIZ / "dist"
+    dist = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
+    if not dist.is_absolute():
+        dist = RAIZ / dist
     if not (dist / "Alfa").is_dir():
         print("Falta dist/: corre tools/build.py")
         return 1
@@ -115,6 +170,11 @@ def main() -> int:
             texto = viejo.read_bytes().decode("latin-1")
             nuevo.write_bytes(renombrar.cambiar(texto).encode("latin-1"))
 
+    zip_viejas = RAIZ / "respaldos" / f"AddOns-viejas-{fecha}.zip"
+    viejas = quitar_viejas(dist, ADDONS, zip_viejas, aplicar)
+    if viejas:
+        print(f"- quitar {len(viejas)} carpetas viejas de Alfa (respaldo en {zip_viejas}): "
+              + ", ".join(v.name for v in viejas))
     nombres = [c.name for c in carpetas]
     instalados = [p.name for p in ADDONS.iterdir() if p.is_dir()]
     apagar = []
@@ -130,6 +190,8 @@ def main() -> int:
                 estado[k.strip()] = v.strip()
         for n in nombres:
             estado[n] = "enabled"
+        for v in viejas:
+            estado.pop(v.name, None)  # (1.5.0) la carpeta ya no está
         for n in apagar:
             estado[n] = "disabled"
         print(f"- {lista.relative_to(WTF)}: activar {len(nombres)} de Alfa, desactivar {len(apagar)}: "

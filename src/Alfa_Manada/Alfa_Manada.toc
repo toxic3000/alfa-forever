@@ -45,6 +45,9 @@ Censo.lua
 Bienvenida.lua
 Vigilar.lua
 Companeros.lua
+Grupo.lua
+GrupoPanel.lua
+GrupoBotin.lua
 Encargos.lua
 Semana.lua
 Hazanas.lua

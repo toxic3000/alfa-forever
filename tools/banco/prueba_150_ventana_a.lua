@@ -13,6 +13,14 @@ local A, N = Alfa, AlfaNucleo
 local K = N.Kit
 local Th = A and A.Theme
 local Pi = K.Piel
+-- 1.5.0 (oleada 3, D): estos pasos comparan el Kit con el tema del motor (Theme.lua), pieza por
+-- pieza. Sin Polestar el tema del motor ya no existe (lo retiró A): el Kit es lo único que pinta
+-- y lo que se compara ya no está. Con el tema del motor cargado siguen corriendo igual.
+local TEMA_MOTOR = type(Th) == "table" and rawget(Th, "Wash") ~= nil
+local function PASO_TEMA(nombre, fn, ...)
+  if TEMA_MOTOR then return PASO(nombre, fn, ...) end
+  RETIRADO("Kit contra el tema del motor: " .. nombre, "prueba_150_ventana_b.lua, prueba_letras.lua y galeria150_accesibilidad.lua (el Kit solo)")
+end
 
 local fmt = string.format
 -- En el banco STANDARD_TEXT_FONT es un comodín (no existe): el tema lo pasa
@@ -62,7 +70,7 @@ local ASPECTOS = {
   { nombre = "Fira y borde grueso", t = { ["ui.font"] = "fira", ["ui.borderSize"] = 3, ["ui.band"] = false } },
 }
 
-PASO("la paleta del Kit no le pide nada al tema del motor", function()
+PASO_TEMA("la paleta del Kit no le pide nada al tema del motor", function()
   -- Sin el tema: el Kit sigue dando sus colores.
   local guardado = A.Theme
   A.Theme = nil
@@ -79,7 +87,7 @@ local LAVADOS = { "border", "divider", "hover", "selected", "progress", "track",
 local METRICAS = { "row", "menuRow", "buttonH", "buttonPad", "dropdownW", "dropdownH", "chevron", "sliderW", "valueW", "checkbox", "shellW", "guideRow" }
 
 for _, asp in ipairs(ASPECTOS) do
-  PASO("la paleta del Kit es la del tema: " .. asp.nombre, function()
+  PASO_TEMA("la paleta del Kit es la del tema: " .. asp.nombre, function()
     con(asp.t, function()
       local pt, pk = Th.Palette(), K.Paleta()
       local malos = {}
@@ -123,7 +131,7 @@ for _, asp in ipairs(ASPECTOS) do
   end)
 end
 
-PASO("lo demás de la piel es igual", function()
+PASO_TEMA("lo demás de la piel es igual", function()
   for _, v in ipairs({ "accept", "goto", "wait", "cast", "algoNuevo" }) do
     REVISA(Th.VerbIcon(v) == Pi.IconoVerbo(v), "ícono del verbo " .. v)
   end
@@ -198,7 +206,7 @@ local TIPOS = {
 
 local ESTILOS = { "alfa", "classic", "cristal", "nocturno", "fogata" }
 for _, piel in ipairs(ESTILOS) do
-  PASO("cada marco se pinta igual que con el tema: " .. piel, function()
+  PASO_TEMA("cada marco se pinta igual que con el tema: " .. piel, function()
     con({ ["ui.skin"] = piel }, function()
       for _, t in ipairs(TIPOS) do
         local a, b = gemelo(t[2], 220, 44, t[3])
@@ -222,7 +230,7 @@ for _, piel in ipairs(ESTILOS) do
   end)
 end
 
-PASO("al cambiar de estilo se repinta igual (y al volver)", function()
+PASO_TEMA("al cambiar de estilo se repinta igual (y al volver)", function()
   local pares = {}
   for _, t in ipairs(TIPOS) do
     local a, b = gemelo(t[2], 220, 44, t[3])
@@ -248,7 +256,7 @@ PASO("al cambiar de estilo se repinta igual (y al volver)", function()
   a:Hide() b:Hide() c:Hide() d:Hide()
 end)
 
-PASO("formas, bordes, banda y velos iguales", function()
+PASO_TEMA("formas, bordes, banda y velos iguales", function()
   for _, piel in ipairs({ "alfa", "classic" }) do
     con({ ["ui.skin"] = piel }, function()
       local a, b = gemelo()
@@ -289,7 +297,7 @@ PASO("formas, bordes, banda y velos iguales", function()
   end
 end)
 
-PASO("el arte de Clásico WoW para las piezas, igual", function()
+PASO_TEMA("el arte de Clásico WoW para las piezas, igual", function()
   con({ ["ui.skin"] = "classic" }, function()
     -- Casilla en lugar de interruptor.
     local a, b = gemelo()

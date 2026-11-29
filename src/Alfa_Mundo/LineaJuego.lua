@@ -1,0 +1,439 @@
+-- Alfa - Mundo: la línea de la ruta en el mapa del juego y en el minimapa (1.5.0). toxic3000 / La Jauría. GPL-3.0.
+--
+-- La misma ruta que dibuja el mapa de Alfa (Trayecto.Caminos: los tramos de
+-- N.Viaje con sus puntos en yardas), ahora también sobre el mapa del juego
+-- (WorldMapFrame, en un marco propio sobre su lienzo, bajo los pines) y en el
+-- minimapa (recortada a su orilla). Mismo estilo que en el mapa de Alfa: la
+-- línea con su contorno o los puntos (nav.lineStyle; los destellos van como
+-- línea), su grosor (nav.lineWidth), el color de cada tramo (o nav.dotColor
+-- para lo que se camina). En el minimapa: nav.minimapRoute, su tamaño
+-- (nav.minimapLineSize / minimapDotsSize por nav.minimapRouteSize) y su
+-- opacidad (nav.minimapRouteAlpha). Todo con nav.routeLines.
+--
+-- Costo: en el mapa del juego, los puntos se pasan al mapa una vez por ruta y
+-- por mapa, y se redibuja al abrirlo, al cambiar de mapa, de tamaño o de
+-- escala; en el minimapa, como mucho 15 veces por segundo y solo si te
+-- moviste, giraste o cambió el zoom (quieto, se duerme). Mientras el motor
+-- siga dibujando su línea (Maps/RouteLines), esta calla.
+--
+--   Lj.Mundo() -> marco | nil     Lj.Mini() -> marco | nil
+--   Lj.Redibujar()                Lj.HayMotor() -> bool
+
+local ADDON, M = ...
+local N = AlfaNucleo
+local K = N.Kit
+
+local type, ipairs, pairs, pcall, tonumber, max, min, sqrt = type, ipairs, pairs, pcall, tonumber, math.max, math.min, math.sqrt
+
+local Lj = {}
+M.LineaJuego = Lj
+
+local RUTA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Ruta\\"
+local PUNTO, SUAVE = RUTA .. "punto", RUTA .. "linea-suave"
+local TOPE = 900                 -- pedazos por superficie, a lo más
+local INTERVALO, DORMIR = 1 / 15, 0.5
+local MOVIDO2 = 1                -- yardas² que te mueves antes de redibujar el minimapa
+local TOKEN = { walk = "routeWalk", flight = "routeFlight", boat = "routeBoat", zeppelin = "routeZeppelin", tram = "routeTram", lift = "routeTram" }
+local TINTES = { white = { 1, 1, 1 }, cyan = { 0.25, 0.88, 1 }, magenta = { 1, 0.35, 0.85 } }
+local GROSOR = { 2, 8, 4 }
+
+function Lj.HayMotor()
+	local B = rawget(_G, "AlfaBase")
+	local f = type(B) == "table" and B.MotorTiene
+	return type(f) == "function" and f("RouteLines") and true or false
+end
+
+local function num(v) return N.LeerNumero(v) end
+
+---------------------------------------------------------------------------
+-- Un juego de líneas y puntos que se reusa (uno por superficie)
+---------------------------------------------------------------------------
+local function nuevoTrazo(padre)
+	local d = N.MarcoBajo("Frame", nil, padre)
+	d:EnableMouse(false)
+	d:SetAllPoints(padre)
+	d.lineas, d.bordes, d.puntos = {}, {}, {}
+	d.nL, d.nP, d.uL, d.uP = 0, 0, 0, 0
+	return d
+end
+
+local function empezar(d) d.nL, d.nP = 0, 0 end
+
+local function linea(d, ancla, x1, y1, x2, y2, col, ancho, alfa, fondo)
+	local i = d.nL + 1
+	if i > TOPE then return end
+	d.nL = i
+	local l, b = d.lineas[i], d.bordes[i]
+	if not l then
+		b = d:CreateLine(nil, "ARTWORK", nil, -1)
+		l = d:CreateLine(nil, "ARTWORK")
+		b:SetTexture(SUAVE)
+		l:SetColorTexture(1, 1, 1, 1)
+		d.lineas[i], d.bordes[i] = l, b
+	end
+	local dx, dy = x2 - x1, y2 - y1
+	local largo = sqrt(dx * dx + dy * dy)
+	local ux, uy = 0, 0
+	if largo > 0 then ux, uy = dx / largo * ancho * 0.5, dy / largo * ancho * 0.5 end
+	b:SetThickness(ancho * 2.2)
+	b:SetVertexColor(fondo[1], fondo[2], fondo[3])
+	b:SetAlpha(alfa * 0.75)
+	b:SetStartPoint(ancla, d, x1 - ux, y1 - uy)
+	b:SetEndPoint(ancla, d, x2 + ux, y2 + uy)
+	b:Show()
+	l:SetThickness(ancho)
+	l:SetVertexColor(col[1], col[2], col[3])
+	l:SetAlpha(alfa)
+	l:SetStartPoint(ancla, d, x1, y1)
+	l:SetEndPoint(ancla, d, x2, y2)
+	l:Show()
+end
+
+local function punto(d, ancla, x, y, col, tam, alfa)
+	local i = d.nP + 1
+	if i > TOPE then return end
+	d.nP = i
+	local t = d.puntos[i]
+	if not t then
+		t = d:CreateTexture(nil, "ARTWORK")
+		t:SetTexture(PUNTO)
+		d.puntos[i] = t
+	end
+	t:SetSize(tam, tam)
+	t:SetVertexColor(col[1], col[2], col[3])
+	t:SetAlpha(alfa)
+	t:ClearAllPoints()
+	t:SetPoint("CENTER", d, ancla, x, y)
+	t:Show()
+end
+
+local function terminar(d)
+	for i = d.nL + 1, d.uL do d.lineas[i]:Hide() d.bordes[i]:Hide() end
+	for i = d.nP + 1, d.uP do d.puntos[i]:Hide() end
+	d.uL, d.uP = d.nL, d.nP
+end
+
+-- Un pedazo con su estilo: línea, o puntos cada `paso` (lo que sobró pasa al siguiente).
+local function pedazo(d, ancla, x1, y1, x2, y2, col, ancho, alfa, fondo, conPuntos, resto)
+	if not conPuntos then
+		linea(d, ancla, x1, y1, x2, y2, col, ancho, alfa, fondo)
+		return 0
+	end
+	local dx, dy = x2 - x1, y2 - y1
+	local largo = sqrt(dx * dx + dy * dy)
+	local paso = max(8, ancho * 3)
+	local t = resto or 0
+	while t < largo do
+		punto(d, ancla, x1 + dx * t / largo, y1 + dy * t / largo, col, ancho + 2, alfa)
+		t = t + paso
+	end
+	return t - largo
+end
+
+---------------------------------------------------------------------------
+-- Estilo y colores (los mismos del mapa de Alfa)
+---------------------------------------------------------------------------
+local colores, fondo = {}, { 0.02, 0.03, 0.06 }
+for k in pairs(TOKEN) do colores[k] = { 1, 1, 1 } end
+local paleta = colores
+
+local function recolorear()
+	for kind, token in pairs(TOKEN) do
+		local ok, r, g, b = pcall(K.Color, token)
+		if ok and type(r) == "number" then colores[kind][1], colores[kind][2], colores[kind][3] = r, g, b end
+	end
+	local ok, r, g, b = pcall(K.Color, "scrim")
+	if ok and type(r) == "number" then fondo[1], fondo[2], fondo[3] = r, g, b end
+	local tinte = TINTES[N.Ajuste("nav.dotColor")]
+	if tinte then
+		paleta = {}
+		for kind, c in pairs(colores) do paleta[kind] = kind == "walk" and tinte or c end
+	else
+		paleta = colores
+	end
+end
+
+local function conPuntos() return N.Ajuste("nav.lineStyle") == "dots" end
+local function grosor()
+	local w = tonumber(N.Ajuste("nav.lineWidth")) or GROSOR[3]
+	return max(GROSOR[1], min(GROSOR[2], w))
+end
+
+-- Los caminos de ahora (los de Trayecto) | nil.
+local function caminos()
+	if Lj.HayMotor() or not N.Ajuste("nav.routeLines") or (N.Oculto and N.Oculto()) then return nil end
+	local Tr = M.Trayecto
+	if not (Tr and Tr.Caminos) then return nil end
+	local ok, lst = pcall(Tr.Caminos)
+	if not (ok and type(lst) == "table" and #lst > 0) then return nil end
+	return lst
+end
+
+---------------------------------------------------------------------------
+-- El mapa del juego
+---------------------------------------------------------------------------
+local W = { cache = {} } -- cache[path] = { mapa, x = {}, y = {} } (0-100; false: fuera)
+
+local function enMapa(path, mapa)
+	local e = W.cache[path]
+	if e and e.mapa == mapa and e.n == path.n then return e end
+	e = { mapa = mapa, n = path.n, x = {}, y = {} }
+	local Cl = N.Cliente
+	for i = 1, path.n do
+		local x, y
+		if Cl and Cl.MundoAMapa then
+			local ok, a, b = pcall(Cl.MundoAMapa, path.c[i], path.x[i], path.y[i], mapa)
+			if ok then x, y = num(a), num(b) end
+		end
+		if x and y and x >= -50 and x <= 150 and y >= -50 and y <= 150 then
+			e.x[i], e.y[i] = x, y
+		else
+			e.x[i], e.y[i] = false, false
+		end
+	end
+	W.cache[path] = e
+	return e
+end
+
+local function dibujarMundo()
+	local v, d = W.vista, W.trazo
+	if not (v and d) then return end
+	empezar(d)
+	local lst = v.shown and v.mapID and caminos() or nil
+	if lst then
+		recolorear()
+		local w, h = v.width or 0, v.height or 0
+		local s = (v.scale and v.scale > 0) and v.scale or 1
+		local ancho, puntos = grosor() / s, conPuntos()
+		local usados = {}
+		for _, path in ipairs(lst) do
+			usados[path] = true
+			local e = enMapa(path, v.mapID)
+			local col = paleta[path.kind] or paleta.walk
+			local alfa = path.later and 0.6 or 1
+			local resto = 0
+			for i = 2, path.n do
+				if e.x[i] and e.x[i - 1] and path.c[i] == path.c[i - 1] then
+					resto = pedazo(d, "TOPLEFT", w * e.x[i - 1] / 100, -h * e.y[i - 1] / 100,
+						w * e.x[i] / 100, -h * e.y[i] / 100, col, ancho, alfa, fondo, puntos, resto)
+				end
+			end
+		end
+		for path in pairs(W.cache) do if not usados[path] then W.cache[path] = nil end end
+	end
+	terminar(d)
+	d:SetShown(d.nL + d.nP > 0)
+end
+
+local function alVer(v, que)
+	if que == "show" or que == "map" or que == "size" or que == "scale" then
+		W.sucio = true
+	elseif que == "tick" then
+		if W.sucio then
+			W.sucio = false
+			dibujarMundo()
+		end
+	elseif que == "alpha" and W.trazo then
+		W.trazo:SetAlpha(v.alpha or 1)
+	end
+end
+
+local function instalarMundo(mapa)
+	if W.vista then return true end
+	mapa = mapa or rawget(_G, "WorldMapFrame")
+	local Pn = N.Pines
+	if not (mapa and Pn and Pn.Vista) then return false end
+	local v = Pn.Vista(mapa, alVer)
+	if not v then return false end
+	W.vista = v
+	W.trazo = nuevoTrazo(v.canvas)
+	-- Bajo los pines del juego y los de Alfa, sobre el arte.
+	W.trazo:SetFrameLevel(max(1, v:Level("PIN_FRAME_LEVEL_AREA_POI") - 1))
+	W.sucio = true
+	return true
+end
+
+---------------------------------------------------------------------------
+-- El minimapa
+---------------------------------------------------------------------------
+local MM = { ultimo = {} }
+
+-- Recorta el pedazo a un círculo de radio r (o a un cuadro de lado 2r) -> x1, y1, x2, y2 | nil
+local function recortar(x1, y1, x2, y2, r, cuadrado)
+	if cuadrado then
+		local t0, t1 = 0, 1
+		local dx, dy = x2 - x1, y2 - y1
+		local p = { -dx, dx, -dy, dy }
+		local q = { x1 + r, r - x1, y1 + r, r - y1 }
+		for k = 1, 4 do
+			if p[k] == 0 then
+				if q[k] < 0 then return nil end
+			else
+				local t = q[k] / p[k]
+				if p[k] < 0 then if t > t1 then return nil elseif t > t0 then t0 = t end
+				else if t < t0 then return nil elseif t < t1 then t1 = t end end
+			end
+		end
+		return x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1
+	end
+	local dentro1 = x1 * x1 + y1 * y1 <= r * r
+	local dentro2 = x2 * x2 + y2 * y2 <= r * r
+	if dentro1 and dentro2 then return x1, y1, x2, y2 end
+	local dx, dy = x2 - x1, y2 - y1
+	local a = dx * dx + dy * dy
+	if a == 0 then return nil end
+	local b = 2 * (x1 * dx + y1 * dy)
+	local c = x1 * x1 + y1 * y1 - r * r
+	local disc = b * b - 4 * a * c
+	if disc < 0 then return nil end
+	local raiz = sqrt(disc)
+	local ta, tb = (-b - raiz) / (2 * a), (-b + raiz) / (2 * a)
+	local t0, t1 = max(0, ta), min(1, tb)
+	if t0 >= t1 then return nil end
+	return x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1
+end
+Lj._Recortar = recortar
+
+local function dibujarMini(forzar)
+	local d = MM.trazo
+	local mm = rawget(_G, "Minimap")
+	if not (d and mm and mm:IsVisible()) then return false end
+	local lst = N.Ajuste("nav.minimapRoute") ~= false and caminos() or nil
+	local Cl = N.Cliente
+	local c, px, py
+	if lst and Cl and Cl.PosicionJugador then c, px, py = Cl.PosicionJugador() end
+	c, px, py = num(c), num(px), num(py)
+	if not (lst and c and px and py) then
+		if d.uL + d.uP > 0 then empezar(d) terminar(d) end
+		MM.ultimo.c = nil
+		return false
+	end
+	local Pn = N.Pines
+	local radio, giro, cuadrado = Pn.VistaMinimapa()
+	local mitad = (mm:GetWidth() or 140) / 2
+	local u = MM.ultimo
+	local dx0, dy0 = (u.x or 0) - px, (u.y or 0) - py
+	if not forzar and u.c == c and dx0 * dx0 + dy0 * dy0 < MOVIDO2 and u.giro == giro and u.radio == radio
+		and u.mitad == mitad and u.lst == lst and u.n == #lst and u.primero == lst[1] then
+		return false
+	end
+	u.c, u.x, u.y, u.giro, u.radio, u.mitad, u.lst, u.n, u.primero = c, px, py, giro, radio, mitad, lst, #lst, lst[1]
+	recolorear()
+	local puntos = conPuntos()
+	local escala = (tonumber(N.Ajuste("nav.minimapRouteSize")) or 1)
+		* (tonumber(N.Ajuste(puntos and "nav.minimapDotsSize" or "nav.minimapLineSize")) or (puntos and 0.8 or 0.5))
+	local ancho = max(1, grosor() * escala)
+	local alfaMini = max(0, min(1, tonumber(N.Ajuste("nav.minimapRouteAlpha")) or 1))
+	local r = mitad - 2
+	local alcance = radio * (cuadrado and 1.42 or 1) + 60
+	local alcance2 = alcance * alcance
+	empezar(d)
+	for _, path in ipairs(lst) do
+		local col = paleta[path.kind] or paleta.walk
+		local alfa = (path.later and 0.6 or 1) * alfaMini
+		local cs, xs, ys = path.c, path.x, path.y
+		local resto = 0
+		for i = 2, path.n do
+			if cs[i] == c and cs[i - 1] == c then
+				local an, aw = xs[i - 1] - px, ys[i - 1] - py
+				local bn, bw = xs[i] - px, ys[i] - py
+				-- Un pedazo lejos de las dos puntas puede cruzar la vista: se mira su punto más cercano.
+				local lejos = an * an + aw * aw > alcance2 and bn * bn + bw * bw > alcance2
+				if lejos then
+					local sx, sy = bn - an, bw - aw
+					local l2 = sx * sx + sy * sy
+					local t = l2 > 0 and max(0, min(1, -(an * sx + aw * sy) / l2)) or 0
+					local qn, qw = an + sx * t, aw + sy * t
+					lejos = qn * qn + qw * qw > alcance2
+				end
+				if not lejos then
+					local x1, y1 = Pn.Proyectar(an, aw, giro, radio, mitad, giro ~= nil, cuadrado, nil)
+					local x2, y2 = Pn.Proyectar(bn, bw, giro, radio, mitad, giro ~= nil, cuadrado, nil)
+					local a1, b1, a2, b2 = recortar(x1, y1, x2, y2, r, cuadrado)
+					if a1 then resto = pedazo(d, "CENTER", a1, b1, a2, b2, col, ancho, alfa, fondo, puntos, resto) end
+				end
+			end
+		end
+	end
+	terminar(d)
+	return true
+end
+
+local motor, quieto, acumulado = nil, 0, 0
+local function despertar()
+	if motor and not motor:IsShown() then
+		quieto, acumulado = 0, 0
+		motor:Show()
+	end
+end
+
+local function instalarMini()
+	local mm = rawget(_G, "Minimap")
+	if MM.trazo or not mm then return end
+	MM.trazo = nuevoTrazo(mm)
+	MM.trazo:SetFrameLevel((mm:GetFrameLevel() or 1) + 1)
+	motor = CreateFrame("Frame", nil, N.Capa)
+	motor:Hide()
+	motor:SetScript("OnUpdate", N.Protegido(function(self, t)
+		acumulado = acumulado + (t or 0)
+		if acumulado < INTERVALO then return end
+		local paso = acumulado
+		acumulado = 0
+		if dibujarMini(false) then
+			quieto = 0
+		else
+			quieto = quieto + paso
+			if quieto >= DORMIR then self:Hide() end
+		end
+	end))
+	for _, ev in ipairs({ "PLAYER_STARTED_MOVING", "PLAYER_STARTED_TURNING", "MINIMAP_UPDATE_ZOOM",
+		"ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
+		N.Evento(ev, despertar)
+	end
+	-- Mientras haya ruta, un vistazo cada medio segundo (la ruta cambia sin que te muevas).
+	N.Cada("mundo.lineaJuego", 0.5, function()
+		if caminos() then despertar() end
+	end)
+	despertar()
+end
+
+---------------------------------------------------------------------------
+function Lj.Redibujar()
+	W.sucio = true
+	MM.ultimo.c = nil
+	despertar()
+	if W.vista and W.vista.shown then
+		W.sucio = false
+		dibujarMundo()
+	end
+end
+function Lj.Mundo() return W.trazo end
+function Lj.Mini() return MM.trazo end
+function Lj._DibujarMini(forzar) return dibujarMini(forzar) end
+function Lj._DibujarMundo() return dibujarMundo() end
+function Lj._Instalar(mapa)
+	if mapa then W.vista, W.trazo = nil, nil end
+	instalarMundo(mapa)
+	instalarMini()
+end
+
+N.AlConectar(function()
+	if not instalarMundo() then
+		local function alCargar(_, nombre)
+			if nombre == "Blizzard_WorldMap" and instalarMundo() then N.QuitarEvento("ADDON_LOADED", alCargar) end
+		end
+		N.Evento("ADDON_LOADED", alCargar)
+	end
+	instalarMini()
+end)
+
+local AJUSTES = {
+	["nav.routeLines"] = true, ["nav.lineStyle"] = true, ["nav.lineWidth"] = true, ["nav.dotColor"] = true,
+	["nav.minimapRoute"] = true, ["nav.minimapRouteAlpha"] = true, ["nav.minimapRouteSize"] = true,
+	["nav.minimapLineSize"] = true, ["nav.minimapDotsSize"] = true, nav = true, [""] = true,
+}
+N.Escuchar("SETTING_CHANGED", function(ruta) if AJUSTES[ruta or ""] then Lj.Redibujar() end end)
+N.Escuchar("ALFA_VIAJE_RUTA", function() Lj.Redibujar() end)
+N.Escuchar("WAYPOINT_CHANGED", function() Lj.Redibujar() end)
+N.Escuchar("ALFA_HIDDEN", function() Lj.Redibujar() end)
+if K and K.AlCambiarEstilo then K.AlCambiarEstilo(function() Lj.Redibujar() end) end

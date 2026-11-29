@@ -1,5 +1,7 @@
 # Alfa sin Polestar: motor, datos y guías propios (plan, 28/11/2026)
 
+> **1.5.0:** Alfa ya no se arma desde Polestar: tools/parches.py, tools/motor.py, tools/diferir.py, tools/tramos.py y tools/fetch_upstream.py y `motor/BASE.json` se quitaron (ver `docs/notas-1.5.0/oleada3-D.md`). Lo de abajo es la historia de cómo era.
+
 Pedido de Toxic: «quita todo lo que tenga que ver con Polestar; no quiero tener nada que ver con ese addon. Busquemos nuestras propias fuentes, nuestro propio entorno, para no estar vinculados».
 
 ## Qué es Polestar hoy dentro de Alfa (medido)

@@ -2,6 +2,11 @@
 local _, M = ...
 
 M.EN = {
+	-- 1.5.0 (oleada 3, B1): los raros y tesoros en el mapa (RarosPines.lua)
+	["Tesoro"] = "Treasure",
+	["Lo viste hace %s."] = "You saw it %s ago.",
+	["Clic: su ficha"] = "Click: its card",
+	["Mayús+clic: la flecha hasta ahí"] = "Shift-click: point the arrow there",
 	-- 1.4.0 (diario): mejoras del día a día
 	["Llévame"] = "Take me there",
 	["Un vuelo que no conoces"] = "A flight path you don't know",
@@ -411,3 +416,31 @@ M.EN["Dibuja el arte completo de cada zona recortado a su forma, cuando esta ver
 M.EN["El juego cambió de versión"] = "The game has a new version"
 M.EN["Los mapas que Alfa midió son de la versión anterior. Medirlos otra vez toma unos segundos y deja los lugares justos."] = "The maps Alfa measured are from the previous version. Measuring them again takes a few seconds and keeps places exact."
 M.EN["Medir los mapas"] = "Measure the maps"
+
+-- 1.5.0 (oleada 3, B4): el mapa del juego y el minimapa sin el motor (destino, ruta, vuelos, barra, clic)
+M.EN["Lugar %d de %d"] = "Spot %d of %d"
+M.EN["También aparece aquí"] = "It also spawns here"
+M.EN["Clic para buscar aquí después"] = "Click to search here next"
+M.EN["Ruta del viaje, paso %d de %d"] = "Travel route, step %d of %d"
+M.EN["otro lado"] = "the other side"
+M.EN["Maestro de vuelo, ya lo conoces"] = "Flight master, known"
+M.EN["Maestro de vuelo, aún no lo descubres"] = "Flight master, not discovered yet"
+M.EN["Neutral"] = "Neutral"
+M.EN["Vuelos desde aquí"] = "Flights from here"
+M.EN["(sin descubrir)"] = "(not discovered)"
+M.EN["Barco a %s"] = "Boat to %s"
+M.EN["Zepelín a %s"] = "Zeppelin to %s"
+M.EN["Tranvía a %s"] = "Deeprun Tram to %s"
+M.EN["Desde %s"] = "From %s"
+M.EN["Duración del viaje"] = "Ride"
+M.EN["Sale más o menos cada"] = "Departs about every"
+M.EN["Tu piedra de hogar está aquí"] = "Your Hearthstone is bound here"
+M.EN["%s %d, %d"] = "%s %d, %d"
+M.EN["No hay ruta hasta ese lugar."] = "No route can be planned to that spot."
+M.EN["Buscar cerca"] = "Find nearby"
+M.EN["Más…"] = "More…"
+M.EN["Hechizo de viaje"] = "Travel spell"
+M.EN["Clic: lánzalo para el siguiente tramo del viaje"] = "Click: cast it for the next leg of the trip"
+-- 1.5.0 (oleada 3, B7): tus misiones en el mapa (MisionesMapa.lua)
+M.EN["Misión n.º %d"] = "Quest #%d"
+M.EN["Entregar: «%s»"] = "Turn in: \"%s\""

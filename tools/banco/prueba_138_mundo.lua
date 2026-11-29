@@ -60,6 +60,9 @@ local function puente149(t, campos)
   return function() for i = #out, 1, -1 do local o = out[i] o[1][o[2]] = o[4] end end
 end
 local function con(t, campos, fn)
+  -- 1.5.0 (oleada 3, D): sin el motor (A.Engine, A.Levels...) no hay nada que fingir: lo
+  -- de Alfa ya no lo lee, y la parte con AlfaGuia de cada paso sigue probando lo mismo.
+  if t == nil and not CON_MOTOR() then return fn() end
   local antes = {}
   -- 1.4.8: el puente de Compat al cliente (abajo) se escribe por su __newindex.
   local mt = getmetatable(t)
@@ -226,8 +229,9 @@ end)
 
 local Pg = Ru.Peligro
 local NIVELES = { [1429] = { 1, 10 }, [1433] = { 15, 25 }, [1431] = { 18, 30 } }
+-- 1.5.0: los niveles de zona son los de Alfa (AlfaMundo.NivelesZona, Rutas/Peligro.lua); sin el motor, A.Maps no está.
 local function conPeligro(fn)
-  con(A.Maps, { GetZoneLevels = function(id) local n = NIVELES[id] if n then return n[1], n[2] end end }, function()
+  con(CON_MOTOR() and A.Maps or AlfaMundo, { [CON_MOTOR() and "GetZoneLevels" or "NivelesZona"] = function(id) local n = NIVELES[id] if n then return n[1], n[2] end end }, function()
     con(_G, { UnitLevel = function() return 8 end }, function()
       -- 1.4.9: la zona de cada punto la da el juego (C_Map.GetMapInfoAtPosition sobre el mapa del continente).
       con(C_Map, { GetBestMapForUnit = function() return 1429 end,
@@ -263,7 +267,7 @@ step("El peligro del camino: una zona peligrosa en el camino", function()
   Pg.ReiniciarCamino()
   -- El destino en una zona peligrosa (sin camino a pie).
   NIVELES[1429] = { 1, 10 }
-  con(A.Maps, { GetZoneLevels = function(id) local n = NIVELES[id] if n then return n[1], n[2] end end }, function()
+  con(CON_MOTOR() and A.Maps or AlfaMundo, { [CON_MOTOR() and "GetZoneLevels" or "NivelesZona"] = function(id) local n = NIVELES[id] if n then return n[1], n[2] end end }, function()
     con(_G, { UnitLevel = function() return 8 end }, function()
       con(C_Map, { GetBestMapForUnit = function() return 1429 end }, function()
         con(Nav, { GetTarget = function() return { label = "Ir", map = 1431, x = 50, y = 50 } end, GetRoute = function() return nil end }, function()

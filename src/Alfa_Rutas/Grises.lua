@@ -30,14 +30,14 @@ local type, ipairs, tonumber = type, ipairs, tonumber
 local format = string.format
 
 local function CP() return N.Cliente end
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function encendido() return N.Ajuste(M.ID .. ".grises") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 
 -- ¿Ya se puede juzgar? El premio de cada misión sale del Codex.
 local function codexListo()
 	local C = CX()
-	return C and C.IsLoaded and C.IsLoaded() and true or false
+	return C and C.Listo and C.Listo() and true or false
 end
 
 function Gr.Lista()

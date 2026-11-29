@@ -534,7 +534,7 @@ end)
 
 step("Raro en plena pelea: ícono chico ya y el grande después si sigue ahí", function()
   limpiar()
-  local Rr = ns.Rares
+  local Rr = RAROS_MOTOR()
   local cerca = { "Thuros" }
   local nb = Rr.Nearby
   Rr.Nearby = function() return cerca end
@@ -610,4 +610,4 @@ Z.Niveles = mapsReal
 print("pasos:", pasos, "errores:", #ERRORS)
 
 -- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
-PRUEBA_FIN("137_anuncios")
+PRUEBA_FIN("137_anuncios", pasos)

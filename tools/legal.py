@@ -20,6 +20,12 @@ Revisa:
      mismo que la del juego: se arma de motor/Alfa/UI/Options.lua y su inglés.
   5. (1.4.3, mejora 94) Que LICENSE-DATA.txt (raíz) diga de dónde sale cada
      tabla del Codex que va en el paquete.
+  6. (1.5.0, oleada 3) Alfa se arma sin Polestar: Polestar se nombra (y su GPL viaja) solo
+     si algo vuelve a DERIVADOS_POLESTAR; la historia (HISTORIA_POLESTAR) se pide siempre;
+     lo que ya no viaja y la página de créditos sigue nombrando sale como «LEGAL AVISO».
+  7. (1.5.0, oleada 3, E) Que las texturas que eran de Polestar (Media/Map, Nav,
+     UI) sean las propias de tools/texturas_alfa.py: en motor/ y en el build, y
+     ninguna igual pixel por pixel a una de Polestar (docs/LEGAL.md).
 """
 import fnmatch
 import hashlib
@@ -37,10 +43,6 @@ CREDITOS_MD = RAIZ / "CREDITOS.md"
 # (archivo en el build, de qué es)
 AVISOS = [
     ("Alfa/LICENSE", "Alfa y Polestar (GPL-3.0)"),
-    ("Alfa_Codex/LICENSE-DATA.txt", "las fuentes de datos del Codex"),
-    ("Alfa_Guides/LICENSE-DATA.txt", "las fuentes de datos de las guías"),
-    ("Alfa_Nav/LICENSE", "la navegación (Shortest Path Forever, GPL)"),
-    ("Alfa_Nav/CREDITS.md", "los créditos de la navegación"),
     # 1.5.0 (paquete 5): Recolección y su base de nodos, propias (VMaNGOS y CMaNGOS); fuera GatherLite.
     ("Alfa_Recoleccion/LICENSE-VMaNGOS.txt", "el índice de nodos de Recolección: VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa_Recoleccion/LICENSE-CMaNGOS.md", "el índice de nodos de Recolección: CMaNGOS Classic-DB (GPL-3.0)"),
@@ -63,7 +65,9 @@ AVISOS = [
     ("Alfa_Mundo/LICENSE-CMaNGOS.md", "el mapa de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
     ("Alfa_Mundo/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (mapa)"),
     ("Alfa_Manada/LICENSE-OpenMap.txt", "la lógica de OpenMap en el mapa de la manada (MIT)"),
-    ("Alfa_Builds/LICENSE-Polestar.txt", "lo de Polestar en Talentos (GPL-3.0)"),
+    # (1.5.0, oleada 3: Alfa_Builds ya no trae nada de Polestar: su código y su orden de talentos son de Alfa;
+    # los hechizos, rangos y ramas de sus talentos salen de VMaNGOS, tools/talentos.py)
+    ("Alfa_Builds/LICENSE-VMaNGOS.txt", "los talentos de los builds: VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa/Media/Fonts/Inter-OFL.txt", "la letra Inter (OFL)"),
     ("Alfa/Media/Fonts/FiraSans-OFL.txt", "la letra Fira Sans (OFL)"),
     ("Alfa/Media/Fonts/OpenSans-OFL.txt", "la letra Open Sans (OFL)"),
@@ -74,9 +78,24 @@ GUIAS = ["Alfa_Guias"] + [f"Alfa_Guias_{f}_{t}" for f in ("Alianza", "Horda") fo
 AVISOS += [(f"{p}/{lic}", f"las guías de Alfa ({p}): {que}") for p in GUIAS for lic, que in (
     ("LICENSE-VMaNGOS.txt", "VMaNGOS (GPL-2.0 o posterior)"), ("LICENSE-CMaNGOS.md", "CMaNGOS Classic-DB (GPL-3.0)"),
     ("COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard"))]
-# Lo que debe nombrar la página de créditos (motor/Alfa/UI/Options.lua, ya en el build).
-# (1.5.0, paquete 5: fuera pfQuest, GatherLite y TerrainWorldMap; OpenMap queda por Alfa_Manada)
-CREDITOS = ["Polestar", "Shortest Path Forever", "VMaNGOS", "CMaNGOS Classic-DB", "OpenMap", "QuestieDB", "SIL Open Font License"]
+# Lo que debe nombrar la página de créditos (motor/Alfa/UI/Options.lua, ya en el build): las bases
+# de datos, las letras y la historia con Polestar (abajo); OpenMap mientras Alfa_Manada traiga su aviso.
+# Shortest Path Forever, QuestieDB, pfQuest, GatherLite y TerrainWorldMap ya no viajan desde la 1.5.0.
+CREDITOS_SIN_POLESTAR = ["VMaNGOS", "CMaNGOS Classic-DB", "SIL Open Font License"]
+# 1.5.0 (oleada 3, decisión del coordinador): la historia de Alfa con Polestar se dice siempre, con
+# estas palabras (la página «Créditos y licencias» y CREDITOS.md): que no desaparezca sin avisar.
+HISTORIA_POLESTAR = ("Alfa nació en 2026 sobre Polestar (GPL-3.0, The Polestar authors). Desde la 1.5.0 todo el código, "
+                     "los datos y el arte de Alfa son propios; gracias a Polestar por el punto de partida.")
+SOLO_CON_POLESTAR = ["Shortest Path Forever", "QuestieDB", "pfQuest", "GatherLite", "TerrainWorldMap"]
+# Lo que todavía viaja y viene de Polestar (GPL-3.0): su crédito y su GPL se quedan
+# mientras esta lista no esté vacía. Quien reescriba uno de cero (sin copiar) lo quita de
+# aquí; con la lista vacía el crédito pasa a «Alfa nació sobre Polestar» (docs/LEGAL.md).
+DERIVADOS_POLESTAR = [
+    # 1.5.0 (oleada 3): vacía. A, B y F reescribieron lo último que venía de Polestar (MinimapButton,
+    # Alerts, Arrow, PartyChat, Toast, GameMenu, Options y los builds); tools/parecido.py: ningún
+    # tramo de 8 líneas ni función igual (el coordinador lo revisó). Si algo vuelve a venir de
+    # Polestar, va aquí con su porqué, y su crédito y su GPL vuelven a ser obligatorios.
+]
 
 # --- 2. Nombres de otros addons y sitios de datos ---------------------------
 # Otros addons (nombre exacto, como palabra). «Details» solo con «!» porque también
@@ -118,6 +137,13 @@ PERMITIDOS = [
     ("motor/Alfa/UI/Options.lua", "*", "«Créditos y licencias» y la opción de la flecha de TomTom"),
     ("motor/Alfa/Interfaz/Textos.lua", "*", "el inglés de «Créditos y licencias» y de la importación de escalas de Pawn"),
     ("motor/Alfa/Maps/MinimapButton.lua", {"Leatrix"}, "convive con el minimapa de Leatrix Plus"),
+    # 1.5.0 (oleada 3): el inglés de Options.lua pasó a TextosAjustes.lua (agente A), y los
+    # valores de fábrica de la navegación propia nombran la flecha de TomTom (convivir con ella).
+    ("motor/Alfa/Interfaz/TextosAjustes.lua", "*", "el inglés de «Créditos y licencias» y de la opción de la flecha de TomTom"),
+    ("motor/Alfa/Viaje/Fabrica.lua", {"TomTom", "tomtom"}, "los ajustes de convivir con la flecha de TomTom (nav.*TomTom)"),
+    ("motor/Alfa/Viaje/Comando.lua", {"TomTom", "tomtom"}, "/alfa way acepta el formato de TomTom (convivir con él)"),
+    # 1.5.0 (serie de pruebas): «Copiar a TomTom» y «Usar la flecha de TomTom», con su API pública (escrito desde cero).
+    ("motor/Alfa/Viaje/Puentes.lua", {"TomTom", "tomtom"}, "copiar el destino a TomTom y usar su flecha (su API pública, convivir con él)"),
     # Las traducciones repiten los textos de arriba (créditos, TomTom, Pawn).
     ("src/Alfa_Nucleo/Idiomas/*.lua", {"Polestar", "Shortest Path Forever", "pfQuest", "GatherLite", "OpenMap", "TerrainWorldMap",
                                         "QuestieDB", "Questie", "questie", "ForeverLevelingBiS", "TomTom", "tomtom", "Pawn"},
@@ -142,6 +168,12 @@ TERCEROS = [
     # 1.5.0 (oleada 2): las guías propias (tools/guias.py)
     *[(f"src/{p}/*.lua", f"src/{p}/{lic}", f"guías de Alfa ({p}) desde {base}")
       for p in GUIAS for lic, base in (("LICENSE-CMaNGOS.md", "CMaNGOS (GPL-3.0)"), ("LICENSE-VMaNGOS.txt", "VMaNGOS (GPL-2.0 o posterior)"))],
+    # 1.5.0 (oleada 3): las letras (SIL OFL 1.1), ya en motor/ y no en upstream/
+    ("motor/Alfa/Media/Fonts/Inter-*.ttf", "motor/Alfa/Media/Fonts/Inter-OFL.txt", "la letra Inter (OFL)"),
+    ("motor/Alfa/Media/Fonts/FiraSans-*.ttf", "motor/Alfa/Media/Fonts/FiraSans-OFL.txt", "la letra Fira Sans (OFL)"),
+    ("motor/Alfa/Media/Fonts/OpenSans-*.ttf", "motor/Alfa/Media/Fonts/OpenSans-OFL.txt", "la letra Open Sans (OFL)"),
+    ("motor/Alfa/Media/Fonts/*-OFL.txt", None, "las licencias de las letras"),
+    ("src/Alfa_Builds/Builds/*.lua", "src/Alfa_Builds/LICENSE-VMaNGOS.txt", "talentos de los builds desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/**/LICENSE-*.txt", None, "avisos de licencia de terceros"),
     ("LICENSE", None, "la GPL-3.0 de Alfa"),
 ]
@@ -243,16 +275,23 @@ def revisar_nombres() -> list:
 def _textos_creditos() -> list:
     """Los textos de «Créditos y licencias», en orden, como los arma Options.lua."""
     fuente = (RAIZ / "motor" / "Alfa" / "UI" / "Options.lua").read_text(encoding="utf-8", errors="replace")
-    i = fuente.find('block(T("Créditos y licencias")')
+    # 1.5.0 (oleada 3): A reescribió Options.lua («bloque» en vez de «block»; lo que sigue ya no es maintH).
+    i = fuente.find('bloque(T("Créditos y licencias")')
+    if i < 0:
+        i = fuente.find('block(T("Créditos y licencias")')
     if i < 0:
         return []
-    fin = fuente.find("local maintH", i)
+    fin = min((f for f in (fuente.find("local maintH", i), fuente.find("local mantenimiento", i)) if f > 0), default=-1)
     trozo = fuente[i:fin if fin > 0 else i + 6000]
     return [m.group(1).replace('\\"', '"') for m in re.finditer(r'T\("((?:[^"\\]|\\.)*)"\)', trozo)]
 
 
 def _ingles() -> dict:
-    fuente = (RAIZ / "motor" / "Alfa" / "Interfaz" / "Textos.lua").read_text(encoding="utf-8", errors="replace")
+    # 1.5.0 (oleada 3): el inglés de Options.lua puede estar en cualquier Interfaz/Textos*.lua
+    # (TextosAjustes.lua, del agente A); Textos.lua va al final y manda si se repite.
+    carpeta = RAIZ / "motor" / "Alfa" / "Interfaz"
+    archivos = sorted(carpeta.glob("Textos*.lua"), key=lambda f: f.name == "Textos.lua")
+    fuente = "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in archivos)
     return {m.group(1).replace('\\"', '"'): m.group(2).replace('\\"', '"')
             for m in re.finditer(r'\["((?:[^"\\]|\\.)*)"\]\s*=\s*"((?:[^"\\]|\\.)*)"', fuente)}
 
@@ -332,20 +371,91 @@ def revisar_datos() -> list:
     return faltan
 
 
+def derivados() -> tuple:
+    """-> (archivos de DERIVADOS_POLESTAR que todavía están, entradas que ya no encuentran nada)."""
+    hay, sobran = [], []
+    for patron, _ in DERIVADOS_POLESTAR:
+        archivos = _archivos(patron)
+        if archivos:
+            hay += [a.relative_to(RAIZ).as_posix() for a in archivos]
+        else:
+            sobran.append(patron)
+    return hay, sobran
+
+
+def avisos_sin_polestar() -> list:
+    """(1.5.0) Lo que «Créditos y licencias» todavía nombra y ya no viaja. No es falla (un
+    crédito de más no hace daño), pero docs/LEGAL.md pide pasarlo a «inspirado en» o quitarlo."""
+    opciones = DIST / "Alfa" / "UI" / "Options.lua"
+    texto = opciones.read_text(encoding="utf-8", errors="replace") if opciones.exists() else ""
+    # Una línea que lo nombra como inspiración («Inspirado en …») está bien.
+    lineas = [l for l in texto.splitlines() if "nspirad" not in l]
+    return [f"«Créditos y licencias» nombra a {n}, que ya no viaja en Alfa: pasarlo a «inspirado en» o quitarlo"
+            for n in SOLO_CON_POLESTAR if any(n in l for l in lineas)]
+
+
+def requeridos() -> list:
+    """Los nombres que «Créditos y licencias» tiene que decir con este build."""
+    hay_derivados, _ = derivados()
+    out = list(CREDITOS_SIN_POLESTAR) + (["Polestar"] if hay_derivados else []) + [HISTORIA_POLESTAR]
+    if (DIST / "Alfa_Manada" / "LICENSE-OpenMap.txt").exists():
+        out.append("OpenMap")
+    return out
+
+
+# --- 7. Las texturas propias (1.5.0, oleada 3, E) -----------------------------------
+def revisar_texturas_propias() -> list:
+    """Las texturas que antes traía Polestar (Media/Map, Nav, UI) las dibuja Alfa
+    (tools/texturas_alfa.py, docs/LEGAL.md): cada una está en motor/ y en el build,
+    y ninguna es igual, pixel por pixel, a un archivo de Polestar (si upstream/ está)."""
+    if str(RAIZ / "tools") not in sys.path:
+        sys.path.insert(0, str(RAIZ / "tools"))
+    import texturas_alfa
+    from PIL import Image
+    faltan = []
+    media = RAIZ / "motor" / "Alfa" / "Media"
+    upstream = RAIZ / "upstream" / "polestar-0.3.7.2" / "Polestar" / "Media"
+    ajenas = {}
+    if upstream.is_dir():
+        for q in upstream.rglob("*.tga"):
+            with Image.open(q) as im:
+                ajenas[hashlib.sha256(im.convert("RGBA").tobytes()).hexdigest()] = q.relative_to(upstream).as_posix()
+    for rel in texturas_alfa.nombres():
+        propia = media / rel
+        if not propia.exists():
+            faltan.append(f"textura propia: falta motor/Alfa/Media/{rel} (python -I tools/texturas_alfa.py)")
+            continue
+        if (DIST / "Alfa").is_dir() and not (DIST / "Alfa" / "Media" / rel).exists():
+            faltan.append(f"textura propia: Alfa/Media/{rel} no viaja en el build")
+        if ajenas:
+            with Image.open(propia) as im:
+                im = im.convert("RGBA")
+                # (un cuadro de un solo color, como UI/white, no es dibujo de nadie)
+                lisa = len(im.getcolors(2) or ()) == 1
+                igual = None if lisa else ajenas.get(hashlib.sha256(im.tobytes()).hexdigest())
+            if igual:
+                faltan.append(f"textura propia: motor/Alfa/Media/{rel} es igual a la de Polestar ({igual}): se dibuja, no se copia")
+    return faltan
+
+
 def revisar() -> list:
     faltan = []
-    for ruta, que in AVISOS:
+    avisos = list(AVISOS)
+    for ruta, que in avisos:
         if not (DIST / ruta).exists():
             faltan.append(f"falta {ruta} ({que})")
     opciones = DIST / "Alfa" / "UI" / "Options.lua"
     texto = opciones.read_text(encoding="utf-8", errors="replace") if opciones.exists() else ""
-    for nombre in CREDITOS:
+    _, sobran = derivados()
+    faltan += [f"DERIVADOS_POLESTAR: {p} ya no encuentra nada (se reescribió o se quitó: quitarlo de la lista)" for p in sobran]
+    for nombre in requeridos():
         if nombre not in texto:
             faltan.append(f"«Créditos y licencias» ya no nombra a {nombre}")
     faltan += revisar_nombres()
     faltan += revisar_huellas()
     faltan += revisar_creditos()
     faltan += revisar_datos()
+    faltan += revisar_texturas_propias()
     return faltan
 
 
@@ -358,6 +468,8 @@ def main() -> int:
     faltan = revisar()
     for f in faltan:
         print("LEGAL", f)
+    for a in avisos_sin_polestar():
+        print("LEGAL AVISO", a)
     print(f"LEGAL: {len(faltan)} avisos o créditos que faltan")
     return 1 if faltan else 0
 

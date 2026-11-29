@@ -218,9 +218,14 @@ step("Abrir la 13.ª quita sola la más vieja que no sigues ni fijaste; Deshacer
   for _, a in ipairs(o and o.acciones or {}) do textos[a.texto] = a end
   check(o and type(o.titulo) == "string" and o.titulo:find("para hacer lugar", 1, true), "no avisó «Quité … para hacer lugar»: " .. tostring(o and o.titulo))
   check(textos["Deshacer"] and textos["Ver Planes"], "el aviso no trae Deshacer y Ver Planes")
-  -- El aviso de «pestaña cerrada» del motor no sale encima (su Reabrir no cabría).
-  local GF = ns.UI.GuideFrame
-  check(not (GF.notices and GF.notices.closedTab), "salió el aviso de pestaña cerrada del motor")
+  -- Ningún otro aviso de «pestaña cerrada» sale encima (su Reabrir no cabría).
+  -- (puente 1.5.0: la ventana de guía del motor ya no existe; las pestañas son de AlfaGuia y
+  -- el rastreador: al hacer lugar, un solo aviso, el de Alfa, y nada de «Reabrir la pestaña»)
+  local otros = 0
+  for _, d in ipairs(dichos) do
+    if d ~= o and type(d.titulo) == "string" and (d.titulo:find("pestaña", 1, true) or d.titulo:find("Reabrir", 1, true)) then otros = otros + 1 end
+  end
+  check(otros == 0, "salió otro aviso de pestaña cerrada encima: " .. otros)
   if textos["Deshacer"] then textos["Deshacer"].alClic() end
   check(abierta(ids[3]) and not abierta(ids[13]), "Deshacer no devolvió la 3.ª")
   check(abiertas()[3] == ids[3], "la 3.ª no volvió a su lugar")

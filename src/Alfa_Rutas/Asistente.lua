@@ -9,7 +9,7 @@
 -- AlfaRuta.Asistente(camino) abre directo en el paso 2 de ese camino.
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 local As = {}
 M.Asistente = As

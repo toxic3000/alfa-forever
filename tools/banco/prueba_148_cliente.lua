@@ -192,11 +192,11 @@ PASO("mapa: posiciones, conversiones y nombres", function()
     REVISA(Cl.MundoAMapa(2, -500, 250, 1411) == nil, "otro continente no dio nil")
   end)
   -- Los marcos de la época clásica (el puente los lee del motor).
-  A.MapFrames = A.MapFrames or { era = {} }
-  A.MapFrames.era[99148] = { c = 1, top = 100, bottom = 0, left = 50, right = -50 }
+  -- 1.5.0: sin el puente del motor, los pone quien tiene los datos en Cl.MARCOS_ERA (lo propio).
+  Cl.MARCOS_ERA[99148] = { c = 1, top = 100, bottom = 0, left = 50, right = -50 }
   local c, wx, wy = Cl.MapaAMundo(99148, 50, 50, "e")
   REVISA(c == 1 and wx == 50 and wy == 0, "MapaAMundo con marco «e» no usó los marcos de la época clásica")
-  A.MapFrames.era[99148] = nil
+  Cl.MARCOS_ERA[99148] = nil
   -- Zona: desde un mapa chico sube a su zona.
   BANCO_MAPA[99149] = { padre = 1411, tipo = 5, r = { 0.1, 0.2, 0.1, 0.2 } }
   con({ { M, "GetBestMapForUnit", function() return 99149 end } }, function()

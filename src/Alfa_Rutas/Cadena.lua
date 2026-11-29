@@ -14,7 +14,7 @@
 --   Cadena.Abrir(qid)
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local Ca = {}
 M.Cadena = Ca
 
@@ -25,13 +25,13 @@ local format, concat = string.format, table.concat
 
 local MAX = 30 -- misiones de cada lado (una cadena rota o circular no cuelga nada)
 
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 
 local function codexListo()
 	local C = CX()
-	return C and C.IsLoaded and C.IsLoaded() and C.Quest and true or false
+	return C and C.Listo and C.Listo() and C.Mision and true or false
 end
 
 local function estado(qid, mirada)
@@ -54,13 +54,13 @@ function Ca.De(qid)
 	local C = CX()
 	local vistas = { [qid] = true }
 	local antes = {}
-	local q = C.Quest(qid)
+	local q = C.Mision(qid)
 	if not q then return nil end
 	local p = anterior(q)
 	while p and not vistas[p] and #antes < MAX do
 		vistas[p] = true
 		table.insert(antes, 1, p)
-		p = anterior(C.Quest(p))
+		p = anterior(C.Mision(p))
 	end
 	local despues = {}
 	local f = qid
@@ -78,11 +78,11 @@ function Ca.De(qid)
 	for _, x in ipairs(despues) do ids[#ids + 1] = x end
 	local lista = {}
 	for i, x in ipairs(ids) do
-		local r = C.Quest(x)
+		local r = C.Mision(x)
 		lista[i] = { qid = x, titulo = M.TituloMision(x), nivel = r and tonumber(r.level), estado = estado(x, qid) }
 	end
 	local final = ids[#ids]
-	local rf = C.Quest(final)
+	local rf = C.Mision(final)
 	local premio = {}
 	for _, l in ipairs({ rf and rf.rewards or {}, rf and rf.choices or {} }) do
 		for _, it in ipairs(l) do premio[#premio + 1] = it end
@@ -100,7 +100,7 @@ end
 -- 1.3.3: la flecha a quien da esa misión (el punto del Codex más cerca).
 function Ca.Llevar(qid)
 	local C = CX()
-	local q = C and C.Quest and C.Quest(qid)
+	local q = C and C.Mision and C.Mision(qid)
 	local I = M.Indice
 	local p = q and I.FinDe and I.FinDe(q.start, M.Aqui(), I.Jugador())
 	local Nav = N.Viaje

@@ -168,7 +168,9 @@ def es_de_alfa(carpeta: pathlib.Path) -> bool:
         return False
     m = re.search(r"^##\s*Author:\s*(.+)$", _leer_toc(carpeta), re.M)
     autor = (m.group(1) if m else "").lower()
-    return "toxic" in autor or "jaur" in autor
+    # 1.5.0: las carpetas que Alfa armaba desde Polestar (Alfa_Codex*, Alfa_Guides*,
+    # Alfa_Nav*, Alfa_QuestDB, Alfa_ItemDB, Alfa_<idioma>) decían «Author: Alfa».
+    return "toxic" in autor or "jaur" in autor or autor.startswith("alfa")
 
 
 def numeros(v: "str | None") -> tuple:
@@ -317,8 +319,41 @@ def instalar(zip_path: pathlib.Path, forever: pathlib.Path, informar) -> int:
         raise ErrorAmable("No pude copiar Alfa a la carpeta del juego. Si WoW o el Explorador tienen "
                           "abierta una carpeta de Alfa, ciérralos y vuelve a intentarlo.") from e
     informar("copia", len(miembros), len(miembros))
+    # 1.5.0: las carpetas de Alfa que ya no vienen (las de antes de la 1.5.0) se
+    # quitaron de AddOns; antes de borrarlas, una copia (por si acaso).
+    quitadas = [c for c in movidas if c not in carpetas]
+    if quitadas:
+        respaldar_quitadas(anterior, quitadas)
     shutil.rmtree(trabajo, ignore_errors=True)
     return len(carpetas)
+
+
+RESPALDOS_GUARDAR = 3
+
+
+def carpeta_respaldos() -> pathlib.Path:
+    base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
+    return pathlib.Path(base) / "AlfaInstalador" / "respaldos"
+
+
+def respaldar_quitadas(anterior: pathlib.Path, nombres: list, destino: "pathlib.Path | None" = None) -> "pathlib.Path | None":
+    """Copia en un zip las carpetas viejas de Alfa que se quitaron (las últimas 3 copias).
+    Si no se puede, sigue: las carpetas nuevas ya están puestas."""
+    destino = destino or carpeta_respaldos()
+    try:
+        destino.mkdir(parents=True, exist_ok=True)
+        zip_path = destino / time.strftime("AddOns-viejas-%Y%m%d-%H%M%S.zip")
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+            for n in nombres:
+                for f in (anterior / n).rglob("*"):
+                    if f.is_file():
+                        z.write(f, f.relative_to(anterior).as_posix())
+        viejos = sorted(destino.glob("AddOns-viejas-*.zip"))
+        for v in viejos[:-RESPALDOS_GUARDAR]:
+            v.unlink()
+        return zip_path
+    except OSError:
+        return None
 
 
 def pedir_administrador(forever: "pathlib.Path | None") -> bool:

@@ -4,7 +4,7 @@
 -- del juego, mensajes, ajustes, carga y entrada, comandos de /alfa, tiempos,
 -- páginas de la ventana, líneas en los globos y lo demás (Varios.lua). Carga
 -- antes que el motor (Base\Base.xml va en Alfa.toc antes de Core\Core.xml);
--- mientras el motor siga, Puente.lua hace que corra encima de esta base: un
+-- (hasta la 1.4.9 el motor de Polestar corría encima con un puente; desde la 1.5.0 no hay motor): un
 -- solo bus de mensajes, un solo registro de ajustes, un solo /alfa.
 --
 -- Los módulos la usan por AlfaNucleo (N): Nucleo.lua copia en N cada nombre de

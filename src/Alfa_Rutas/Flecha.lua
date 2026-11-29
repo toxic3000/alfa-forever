@@ -22,10 +22,12 @@ M.Flecha = Fl
 local type, pairs, pcall = type, pairs, pcall
 local format = string.format
 
--- La flecha y su lugar en pantalla son de motor/Alfa/Nav (1.4.9, paquete E):
--- arrow y ResetArrowPosition no tienen pareja en N.Viaje todavía.
-local function flechaMotor() return M.Motor("Nav") end
-local function arrow() local n = flechaMotor() return n and n.arrow end
+-- La flecha y su lugar en pantalla son de Alfa (motor/Alfa/Nav/Arrow.lua):
+-- N.Viaje.Flecha() y N.Viaje.RestablecerFlecha() (1.5.0).
+local function arrow()
+	local V = N.Viaje
+	return V and type(V.Flecha) == "function" and V.Flecha() or nil
+end
 local function marco() return rawget(_G, "AlfaNavArrow") end
 
 local function si(fn, ...)
@@ -58,6 +60,10 @@ function Fl.Opciones()
 	local Ar, V = arrow(), N.Viaje
 	if Ar and si(Ar.HayOtroLugar) then
 		op[#op + 1] = { valor = function() if Ar.OtroLugar then Ar.OtroLugar() end end, texto = L["Otro lugar"], icono = "ic-huella" }
+	end
+	-- 1.5.0 (oleada 3, B): saltar el tramo de ahora (N.Viaje; su texto lo da N.Viaje).
+	if V and si(V.PuedeSaltarTramo) then
+		op[#op + 1] = { valor = function() V.SaltarTramo() end, texto = V.TextoSaltarTramo(), icono = "ic-huella" }
 	end
 	if V and destinoAMano(V) and hayGuia() then
 		op[#op + 1] = { valor = function() if V.VolverALaGuia then V.VolverALaGuia() end end, texto = L["Volver a la guía"], icono = "ic-guia" }
@@ -92,9 +98,9 @@ function Fl.Opciones()
 		op[#op + 1] = { valor = function() M.Rastreador.VerEnMapa() end, texto = L["Ver el camino en el mapa"], icono = "ic-mapa" }
 	end
 	op[#op + 1] = { separador = true }
-	local Nv = flechaMotor()
-	if Nv and Nv.ResetArrowPosition and N.Ajuste("nav.arrowPos") ~= nil then
-		op[#op + 1] = { valor = function() Nv.ResetArrowPosition() end, texto = L["Devolver la flecha a su lugar"], icono = "ic-ventana" }
+	local Vr = N.Viaje
+	if Vr and type(Vr.RestablecerFlecha) == "function" and N.Ajuste("nav.arrowPos") ~= nil then
+		op[#op + 1] = { valor = function() Vr.RestablecerFlecha() end, texto = L["Devolver la flecha a su lugar"], icono = "ic-ventana" }
 	end
 
 	op[#op + 1] = { valor = esconder, texto = L["Esconder la flecha"], icono = "ic-cerrar" }

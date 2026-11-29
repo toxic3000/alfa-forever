@@ -382,6 +382,8 @@ do
 	local dic -- la tabla de AlfaNucleo.Textos, una vez cargado el núcleo
 	local ES = { esMX = true, esES = true }
 	if type(B) == "table" then
+		-- 1.5.0 (oleada 3): el inglés de la interfaz propia (lo lee el buscador de la ventana).
+		B.Ingles = M.EN
 		function B.T(es)
 			if type(es) ~= "string" or es == "" then return es end
 			if not dic then

@@ -15,7 +15,7 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] R8 · 1.4.9 · Respaldos fuera de AlfaNucleoDB (SavedVariables propio) y respaldo de lo valioso de `N.Datos`.
 - [x] R9 · 1.4.9 · Huella de los datos; si AlfaNucleoDB llega vacío, `ALFA_DATOS_DANADOS` con «Restaurar».
 - [x] R10 · 1.4.8 · `N.FueraDeCombate` reparte lo pendiente en varios cuadros (Nucleo.lua:617-625).
-- [ ] R11 · 1.5.0 · `N.MigracionDatos(id, n, fn)` por módulo (`AlfaNucleoDB[id]._v`).
+- [x] R11 · 1.5.0 · `N.MigracionDatos(id, n, fn)` por módulo (`AlfaNucleoDB[id]._v`).
 ### Datos propios
 - [x] R12 · 1.4.7 · **Error:** `entregaPropia` (Rutas/Ligero.lua:125-146) empareja `Lugares[i]` con `Mundo[i]`, pero `AD.Lugares` se salta puntos sin mapa: guardar `c/wx/wy` en cada lugar.
 - [x] R13 · 1.4.7 · Paquete cargado a medias: exigir todos los tipos y leer la razón de LoadAddOn (DISABLED/MISSING → «Activar»).
@@ -29,16 +29,16 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] R20 · 1.4.9 · «Misiones para ti cerca» en Buscar cerca, con `AD` (nivel, raza, clase, previas, excluyentes).
 - [x] R21 · 1.4.9 · «¿De dónde sale?» por objetivo de juntar (3 PNJ con % + comerciante, en `Ll.Opciones`).
 - [x] R22 · 1.4.9 · Plan de oro con lo que sueltan los enemigos (valor esperado × densidad) en `Cs.Oro`.
-- [ ] R23 · 1.5.0 · Disponible.lua desde `AD.Mision` (motor solo para id ≥ 30000).
-- [ ] R24 · 1.5.0 · Cadenas.lua desde `AD.Mision.antes` + `AD.Siguientes`, «esta misión abre…».
-- [ ] R25 · 1.5.0 · (cubierto por «Alfa aprende Forever» de la 1.4.7).
+- [x] R23 · 1.5.0 · Disponible.lua desde `AD.Mision` (motor solo para id ≥ 30000).
+- [x] R24 · 1.5.0 · Cadenas.lua desde `AD.Mision.antes` + `AD.Siguientes`, «esta misión abre…».
+- [x] R25 · 1.5.0 · (cubierto por «Alfa aprende Forever» de la 1.4.7).
 ### Inicio, Lya, Pesca
 - [x] R26 · 1.4.9 · «Para ti ahora»: «Te quedan 4 misiones verdes aquí» / «Aquí todo es gris: sube a X».
 - [x] R27 · 1.4.7 · Podar «Tus personajes» (90 días) y reparar entradas.
 - [x] R28 · 1.4.7 · Historial de Lya guardado por personaje (sobrevive a /reload).
 - [x] R29 · 1.4.9 · Aviso: «Este jefe suelta X para una misión que no tienes» (`AD.Botin` % negativo).
 - [x] R30 · 1.4.8 · Pesca devuelve sonido y `SoftTarget*` al entrar si quedaron cambiados.
-- [ ] R31 · 1.5.0 · Tipo «pesca» en datos.py (fishing_loot por área, bancos tipo 25) para «Aquí pescas».
+- [x] R31 · 1.5.0 · Tipo «pesca» en datos.py (fishing_loot por área, bancos tipo 25) para «Aquí pescas».
 ### La Jauría
 - [x] R32 · 1.4.7 · Mensajes de la Red de más de 255 tras `ConFaccion` (Red.lua:319-322): medir al final.
 - [x] R33 · 1.4.7 · Separar mensaje malo de error del oyente (Red.lua:546-553); el error va a `N.AnotarError`.
@@ -50,33 +50,33 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] R38 · 1.4.8 · Validar lo aprendido en PinJefe (`jefesNpc`), los datos mandan.
 - [x] R39 · 1.4.9 · Fin de la vuelta por `ENCOUNTER_END` + `AD.JefeDeEncuentro`.
 - [x] R40 · 1.4.9 · Revisión antes de entrar: durabilidad, casillas, misiones sin tomar (`Co.Faltas`).
-- [ ] R41 · 1.5.0 · Botín de jefes desde `AD.Botin` en `D.BotinDe` (sin Codex).
-- [ ] R42 · 1.5.0 · «Prepárame» sin el motor (misiones de la instancia y botín de misión).
+- [x] R41 · 1.5.0 · Botín de jefes desde `AD.Botin` en `D.BotinDe` (sin Codex).
+- [x] R42 · 1.5.0 · «Prepárame» sin el motor (misiones de la instancia y botín de misión).
 ### Comercio, Bolsas, Combate, Curación
 - [x] R43 · 1.4.9 · «Siempre a la mano»: el comerciante más cercano que vende lo tuyo.
 - [x] R44 · 1.4.9 · Conseguir compara también el precio del comerciante (`buyprice`).
-- [ ] R45 · 1.5.0 · Recetas de existencias limitadas (`maxcount`).
+- [x] R45 · 1.5.0 · Recetas de existencias limitadas (`maxcount`).
 - [x] R46 · 1.4.8 · Juntar registros duplicados del mismo personaje («Toxic-» y «Toxic-Reino»).
 - [x] R47 · 1.4.9 · No vender lo que pide una misión que puedes tomar (`AD.PideObjeto`).
-- [ ] R48 · 1.5.0 · ParaMisiones.lua con `AD.PideObjeto` + `C_QuestLog`.
-- [ ] R49 · 1.5.0 · MarcaMision.lua con `AD.Mision.objetivos` + `AD.Fuentes`.
+- [x] R48 · 1.5.0 · ParaMisiones.lua con `AD.PideObjeto` + `C_QuestLog`.
+- [x] R49 · 1.5.0 · MarcaMision.lua con `AD.Mision.objetivos` + `AD.Fuentes`.
 - [x] R50 · 1.4.7 · Curación: cambios del grupo en combate encolados, sin `SetAttribute`.
 - [x] R51 · 1.4.8 · «Tu clic derecho ya no tiene hechizo» tras SPELLS_CHANGED.
 ### Mundo, Recolección, Comodidades, Enciclopedia, Builds, Bienvenida
-- [ ] R52 · 1.5.0 · Peligros.lua con `AD.Info` (élites y raros).
-- [ ] R53 · 1.5.0 · Servicios.lua con las banderas npcflag de `AD.Info`.
-- [ ] R54 · 1.5.0 · Capa de raros con reloj («suele volver en ~1 h»).
-- [ ] R55 · 1.5.0 · Llevar.lua completa zonas con nodos de `objetos_mundo` («sin ver aún»).
-- [ ] R56 · 1.5.0 · Puntos de recolección que salen vacíos pesan menos.
+- [x] R52 · 1.5.0 · Peligros.lua con `AD.Info` (élites y raros).
+- [x] R53 · 1.5.0 · Servicios.lua con las banderas npcflag de `AD.Info`.
+- [x] R54 · 1.5.0 · Capa de raros con reloj («suele volver en ~1 h»).
+- [x] R55 · 1.5.0 · Llevar.lua completa zonas con nodos de `objetos_mundo` («sin ver aún»).
+- [x] R56 · 1.5.0 · Puntos de recolección que salen vacíos pesan menos.
 - [x] R57 · 1.4.8 · No aceptar sola una misión con bolsas llenas si te da un objeto; decir el tiempo si lleva.
-- [ ] R58 · 1.5.0 · Comodidades/Misiones.lua con `AD.Mision.exclusiva` (fuera `Alfa.Closes`).
+- [x] R58 · 1.5.0 · Comodidades/Misiones.lua con `AD.Mision.exclusiva` (fuera `Alfa.Closes`).
 - [x] R59 · 1.4.9 · Origen.lua con `AD.Fuentes` sin Codex.
-- [ ] R60 · 1.5.0 · Ficha del PNJ en el blanco: qué da, qué vende, qué suelta.
+- [x] R60 · 1.5.0 · Ficha del PNJ en el blanco: qué da, qué vende, qué suelta.
 - [x] R61 · 1.4.8 · Talentos aplicados a medias: «Te faltan 3 puntos: Seguir».
 - [x] R62 · 1.4.7 · Diagnóstico revisa Alfa_Datos (falta, apagado, otra versión).
 - [x] R63 · 1.4.9 · «Aligerar» en «Lo que más pesa» (`N.Podador(id, fn)`).
 - [x] R64 · 1.4.8 · Perfiles con línea final «#fin n=… s=…»: detectar pegado cortado.
-- [ ] R65 · 1.5.0 · Perfil por personaje ofrecido con un clic.
+- [x] R65 · 1.5.0 · Perfil por personaje ofrecido con un clic.
 ### Herramientas
 - [x] R66 · 1.4.7 · tools/red.py: tabla de tipos de la Red desde el código, falla si se repite una letra; docs/RED.md.
 - [x] R67 · 1.4.7 · El banco atrapa errores como el juego (`seterrorhandler`/`geterrorhandler` reales, api.lua:476-477).
@@ -99,13 +99,13 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] C5 · 1.4.8 · Versión de formato del paquete (`D.Agregar("esquema","N")`).
 - [x] C6 · 1.4.9 · (cubierto por «Alfa aprende Forever»; extender a las ~100 sin «quién la da»).
 - [x] C7 · 1.4.9 · Corregir lugares de PNJ al hablar con ellos (GOSSIP/MERCHANT/TRAINER/QUEST_GREETING).
-- [ ] C8 · 1.5.0 · Botín aprendido («visto por ti: 3 de 40») junto al % de la base.
+- [x] C8 · 1.5.0 · Botín aprendido («visto por ti: 3 de 40») junto al % de la base.
 - [x] C9 · 1.4.7 · `Mp.ZonaEn` acota x=1/y=1 como `zona_en` de datos.py.
 - [x] C10 · 1.4.8 · `/alfa mapas` sigue tras /reload a medias.
 - [x] C11 · 1.4.9 · `Mp.TOPE` dinámico (hasta N huecos seguidos).
 - [x] C12 · 1.4.9 · Presupuesto de ms dentro de cada fila de la rejilla.
-- [ ] C13 · 1.5.0 · Si cambió la versión del juego, sugerir `/alfa mapas` una vez.
-- [ ] C14 · 1.5.0 · mapas.py convierte campo por campo (no lista por claves 1..n).
+- [x] C13 · 1.5.0 · Si cambió la versión del juego, sugerir `/alfa mapas` una vez.
+- [x] C14 · 1.5.0 · mapas.py convierte campo por campo (no lista por claves 1..n).
 ### tools/datos.py
 - [x] C15 · 1.4.7 · Fuentes de objetos con `_probabilidades` (grupos con 0 %).
 - [x] C16 · 1.4.7 · Referencias con `maxcount`: `1-(1-p)^maxcount`.
@@ -113,8 +113,8 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] C18 · 1.4.8 · Sección «VMaNGOS contra CMaNGOS» en datos.md.
 - [x] C19 · 1.4.9 · (= R19) PNJ y objetos de eventos.
 - [x] C20 · 1.4.9 · `grupos()` parte los de r > 2·RADIO; histograma de radios.
-- [ ] C21 · 1.5.0 · `pool_creature/pool_gameobject` marcados «uno de estos».
-- [ ] C22 · 1.5.0 · Exportar z y escoger piso con lo que aprende la Brújula.
+- [x] C21 · 1.5.0 · `pool_creature/pool_gameobject` marcados «uno de estos».
+- [x] C22 · 1.5.0 · Exportar z y escoger piso con lo que aprende la Brújula.
 - [x] C23 · 1.4.7 · **Legal:** la base de Recolección (Base.lua:1-9) dice venir de Wowhead: cambiarla por VMaNGOS/CMaNGOS (adelantado a la 1.4.7 con los nodos propios).
 ### Rutas
 - [x] C24 · 1.4.7 · `enemigosPropios` incluye objetos del mundo (`f.obj`) y el tipo 3 (usar).
@@ -124,7 +124,7 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] C28 · 1.4.8 · `Lg.Entrega` sin `desde` usa tu lugar.
 - [x] C29 · 1.4.8 · «unos %d enemigos» cuenta el descanso (Nivel.lua:276).
 - [x] C30 · 1.4.8 · Mis planes guarda el id, no «Objeto 1234»; nombre al pintar.
-- [ ] C31 · 1.5.0 · `Ligero.mundo` siempre con `C_Map` (fuera `Compat.MapToWorld`).
+- [x] C31 · 1.5.0 · `Ligero.mundo` siempre con `C_Map` (fuera `Compat.MapToWorld`).
 ### Inicio
 - [x] C32 · 1.4.7 · Descanso de hasta 1,5 niveles (`Sb.Descanso` con ciclo).
 - [x] C33 · 1.4.7 · `e.prom` resta pausas (AFK, subasta, vuelo).
@@ -143,21 +143,21 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] C45 · 1.4.8 · Intentos sobreviven /reload; clave por encuentro.
 - [x] C46 · 1.4.9 · `jefesNombre` por idioma.
 - [x] C47 · 1.4.9 · `Pj.AprenderBlanco` por GUID, no por nombre (secreto).
-- [ ] C48 · 1.5.0 · `GetServerTime` para límite y vueltas.
+- [x] C48 · 1.5.0 · `GetServerTime` para límite y vueltas.
 ### Flecha, mundo y viajes
 - [x] C49 · 1.4.7 · Velocidad de cierre acotada (±40 yd/s) y reinicio ante saltos (Arrow.lua:2447).
 - [x] C50 · 1.4.9 · Una sola velocidad real (`GetUnitSpeed` con `N.LeerNumero`) por estado.
-- [ ] C51 · 1.5.0 · Caché de `acumulado` con versión del camino (Trayecto.lua:335).
+- [x] C51 · 1.5.0 · Caché de `acumulado` con versión del camino (Trayecto.lua:335).
 - [x] C52 · 1.4.8 · `dondeVoy` salta tramos sin lugar (Comodidades/Vuelo.lua:119).
 - [x] C53 · 1.4.9 · Tiempos de vuelo reales por origen→destino (va con la navegación propia).
-- [ ] C54 · 1.5.0 · DistanciaPines y `R.Limites` sin `Compat.MapToWorld`.
+- [x] C54 · 1.5.0 · DistanciaPines y `R.Limites` sin `Compat.MapToWorld`.
 ### Recolección y Comercio
 - [x] C55 · 1.4.9 · `Ll.Ritmo` por tipo también en objetos por nodo.
-- [ ] C56 · 1.5.0 · Plata y oro pesados con la probabilidad de las bases.
+- [x] C56 · 1.5.0 · Plata y oro pesados con la probabilidad de las bases.
 - [x] C57 · 1.4.8 · Comerciante leído también en MERCHANT_UPDATE.
 - [x] C58 · 1.4.9 · Guardar las 10 subastas más baratas (precio y cantidad) para costo de N.
-- [ ] C59 · 1.5.0 · Tendencia por mediana.
-- [ ] C60 · 1.5.0 · Día local en el historial de precios.
+- [x] C59 · 1.5.0 · Tendencia por mediana.
+- [x] C60 · 1.5.0 · Día local en el historial de precios.
 ### Núcleo, idioma, Kit, Red
 - [x] C61 · 1.4.7 · `N.Numero` redondea antes (12.97 → «13»).
 - [x] C62 · 1.4.8 · `N.Duracion` por textos traducidos.
@@ -171,10 +171,10 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] C69 · 1.4.9 · `tools/prueba_datos.py` (SQLite en memoria).
 - [x] C70 · 1.4.9 · Escena de la estimación de la flecha.
 - [x] C71 · 1.4.9 · Escena de mapas raros (tipo 4, ciclos, bordes).
-- [ ] C72 · 1.5.0 · `referencia/entregas.json`: 20 entregas medidas.
-- [ ] C73 · 1.5.0 · `BANCO_RECARGA` (SavedVariables y recarga de módulos).
-- [ ] C74 · 1.5.0 · `BANCO_SECRETOS=azar` en prueba_140_dia.
-- [ ] C75 · 1.5.0 · Prueba de idiomas para números, duraciones, plurales y dinero.
+- [x] C72 · 1.5.0 · `referencia/entregas.json`: 20 entregas medidas.
+- [x] C73 · 1.5.0 · `BANCO_RECARGA` (SavedVariables y recarga de módulos).
+- [x] C74 · 1.5.0 · `BANCO_SECRETOS=azar` en prueba_140_dia.
+- [x] C75 · 1.5.0 · Prueba de idiomas para números, duraciones, plurales y dinero.
 
 ## U. Trato amable (las que cambian valores de fábrica llevan migración)
 
@@ -185,10 +185,10 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] U4 · 1.4.8 · Portada con `Ln.Todos(versión)`; versiones viejas plegadas (Asistente.lua:1015/1029/1195, Novedades.lua:38).
 - [x] U5 · 1.4.9 · «Equilibrado» dice que repara con fondos de la hermandad, o se apaga (migración) (Pasos.lua:395).
 - [x] U6 · 1.4.9 · «¿Cuánto ruido?» Tranquilo/Normal/Todo con `N.ConDeshacer` (Perfiles.lua:220).
-- [ ] U7 · 1.5.0 · Lya en 3 niveles (acompáñame / lo importante / cuando la llame), fábrica «normal» con migración.
+- [x] U7 · 1.5.0 · Lya en 3 niveles (acompáñame / lo importante / cuando la llame), fábrica «normal» con migración.
 - [x] U8 · 1.4.8 · `K.Asistente` con teclado (Enter, Alt+←) fuera de combate (Plantillas.lua:212).
 - [x] U9 · 1.4.7 · Textos de la primera vez para recoleccion, vista, comodidades, pantallas, bienvenida (PrimeraVez.lua:39).
-- [ ] U10 · 1.5.0 · «Enséñame» señala controles reales por página.
+- [x] U10 · 1.5.0 · «Enséñame» señala controles reales por página.
 - [x] U11 · 1.4.9 · Intro del lobo una vez al día de fábrica (migración).
 - [x] U12 · 1.4.8 · «Tus atajos» por módulo, con buscador y filtro «Sin tecla» (Teclas.lua:74).
 - [x] U13 · 1.4.7 · Sección «Con el ratón» con los gestos escondidos.
@@ -196,20 +196,20 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] U15 · 1.4.9 · Acomodar: «Cancelar» y Ctrl+Z (Acomodar.lua:576).
 - [x] U16 · 1.4.7 · Botón «‹» con ayuda «Volver a … (Alt+←)» (Bienvenida/Ventana.lua:227).
 - [x] U17 · 1.4.7 · «Recargar ahora» en Respaldos (Respaldos.lua:56).
-- [ ] U18 · 1.5.0 · Una sola escala de ventanas o las dos juntas (Pagina.lua:89).
+- [x] U18 · 1.5.0 · Una sola escala de ventanas o las dos juntas (Pagina.lua:89).
 ### Núcleo y Kit
 - [x] U19 · 1.4.9 · Clic derecho en un interruptor del Kit = valor de fábrica con Deshacer (Basicos.lua:645).
 - [x] U20 · 1.4.8 · Toda la fila de `K.FilaAjuste` clicable (Bloques.lua:1023).
 - [x] U21 · 1.4.8 · Fila apagada dice «Prende «X» para usarlo» (Bloques.lua:1054).
 - [x] U22 · 1.4.8 · Insignia «Nuevo» en filas de la versión actual; buscar «nuevo».
 - [x] U23 · 1.4.9 · `K.BotonIcono` con zona de clic ≥ 24 px.
-- [ ] U24 · 1.5.0 · Letra en 3 escalones (migración); la de Lya la sigue.
-- [ ] U25 · 1.5.0 · Tab/Mayús+Tab y Espacio en ventanas del Kit.
+- [x] U24 · 1.5.0 · Letra en 3 escalones (migración); la de Lya la sigue.
+- [x] U25 · 1.5.0 · Tab/Mayús+Tab y Espacio en ventanas del Kit.
 - [x] U26 · 1.4.8 · «Se puede al salir de combate» → lo deja en espera y lo abre al terminar (38 lugares).
 - [x] U27 · 1.4.7 · «Calma 30 min / Quitar la calma» en el menú de Alfa (`O.MenuItems`).
 - [x] U28 · 1.4.9 · Clic derecho en un aviso: «Callar los avisos de «Módulo»» con Deshacer.
-- [ ] U29 · 1.5.0 · Tras 3 cierres con X del mismo módulo, preguntar una vez «¿Callo estos?».
-- [ ] U30 · 1.5.0 · Una sola ventana de «lo que te perdiste» con pestañas.
+- [x] U29 · 1.5.0 · Tras 3 cierres con X del mismo módulo, preguntar una vez «¿Callo estos?».
+- [x] U30 · 1.5.0 · Una sola ventana de «lo que te perdiste» con pestañas.
 - [x] U31 · 1.4.7 · Fuera palabras técnicas («Codex», «Lua», «/reload») en textos; regla en revisar.py.
 - [x] U32 · 1.4.7 · Subtítulos ≤ 60 letras con punto final; `prueba_letras` revisa el largo.
 - [x] U33 · 1.4.8 · Ctrl+clic en «Comandos de Alfa» corre los que no piden nada.
@@ -217,22 +217,22 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] U34 · 1.4.8 · Filas del Kit en la búsqueda (índice en `grupo:Fila`, clic con `O.IrAlAjuste`).
 - [x] U35 · 1.4.8 · Siempre hasta 2 preguntas de Lya que coincidan en la búsqueda.
 - [x] U36 · 1.4.9 · Palabras parecidas en la búsqueda («plata» → Comercio).
-- [ ] U37 · 1.5.0 · Filtro «Lo que cambiaste» con «Volver a como venía».
+- [x] U37 · 1.5.0 · Filtro «Lo que cambiaste» con «Volver a como venía».
 ### Lya, Hoy
 - [x] U38 · 1.4.8 · Lya enseña Conseguir, mapa por dentro, podio, ¡Nivel N!, dos pantallas, acomodar, modo, perfiles, calma (`AlfaLya.Ensenar`).
 - [x] U39 · 1.4.7 · Respuestas de Lya con botón en vez de «Escribe /alfa…» (Guia.lua:96/119/135).
 - [x] U40 · 1.4.7 · «Lo nuevo para ti» de la 1.4.6 con podio, ¡Nivel N!, botín del jefe, cada uno con «Ver».
 - [x] U41 · 1.4.7 · «Callada 42 min más · Quitar» en su menú (Lya.lua:501).
 - [x] U42 · 1.4.9 · «Tus avisos» de Hoy como enlace (Inicio.lua:1966).
-- [ ] U43 · 1.5.0 · Lugares rápidos de Buscar cerca elegibles (Inicio.lua:1318).
+- [x] U43 · 1.5.0 · Lugares rápidos de Buscar cerca elegibles (Inicio.lua:1318).
 ### Rutas, planes y oro
 - [x] U44 · 1.4.7 · Ayuda en «Agregar a mi plan» y «Seguir este plan» (VistaConseguir.lua:239).
 - [x] U45 · 1.4.8 · «Llévame a la subasta» y «Abrir mi oficio» cuando no sabe qué deja más.
 - [x] U46 · 1.4.7 · Ejemplos de Conseguir como botones que llenan el buscador.
-- [ ] U47 · 1.5.0 · Nombres distintos para cada «plan»; Lya explica la diferencia.
+- [x] U47 · 1.5.0 · Nombres distintos para cada «plan»; Lya explica la diferencia.
 - [x] U48 · 1.4.9 · Quitar una meta con «Deshacer».
 - [x] U49 · 1.4.8 · Botón «⋯» en el rastreador con el menú del clic derecho.
-- [ ] U50 · 1.5.0 · Cada paso del plan dice por qué va así.
+- [x] U50 · 1.5.0 · Cada paso del plan dice por qué va así.
 ### Mundo, Mazmorras
 - [x] U51 · 1.4.7 · «Centrar en mí» igual en los dos mapas.
 - [x] U52 · 1.4.8 · Ícono propio de capas.
@@ -242,9 +242,9 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] U56 · 1.4.9 · Botín desconocido con «Buscar en la Enciclopedia» y «lo aprendo al pelear».
 - [x] U57 · 1.4.9 · Primera vez en una mazmorra: Lya ofrece el mapa por dentro una vez.
 ### La Jauría, Bolsas, Comercio, Vista, Combate, Curación
-- [ ] U58 · 1.5.0 · Tarjeta «Lo que compartes con la manada» y «Dejar de compartir todo».
-- [ ] U59 · 1.5.0 · Decir en el asistente que `censo` y `ficha` comparten (y en la tarjeta).
-- [ ] U60 · 1.5.0 · Tarjeta de cómo funciona la Red (vía y último mensaje).
+- [x] U58 · 1.5.0 · Tarjeta «Lo que compartes con la manada» y «Dejar de compartir todo».
+- [x] U59 · 1.5.0 · Decir en el asistente que `censo` y `ficha` comparten (y en la tarjeta).
+- [x] U60 · 1.5.0 · Tarjeta de cómo funciona la Red (vía y último mensaje).
 - [x] U61 · 1.4.7 · «Prenderlo» en «Con quién cazaste» apagado (Companeros.lua:534).
 - [x] U62 · 1.4.9 · La Jauría: «Lo esencial» primero y «Más de la manada» plegable.
 - [x] U63 · 1.4.7 · «Llévame al banco» cuando no hay foto del banco (Bolsas/Ventana.lua:836).
@@ -253,13 +253,13 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] U66 · 1.4.7 · «Reiniciar gráficos» con un solo estilo de botón (Vista/Ventana.lua:487/683).
 - [x] U67 · 1.4.9 · «Restablecer» posición de marcos con Deshacer.
 - [x] U68 · 1.4.9 · La × cierra; «No volver a mostrar» aparte (Reacciones, Rotacion).
-- [ ] U69 · 1.5.0 · Colores de Curación con los del Kit (daltonismo).
+- [x] U69 · 1.5.0 · Colores de Curación con los del Kit (daltonismo).
 ### Banco y textos
 - [x] U70 · 1.4.8 · `prueba_botones` falla con botones de solo ícono sin ayuda («SIN NOMBRE»).
 - [x] U71 · 1.4.8 · `prueba_botones` anota vacíos sin salida.
-- [ ] U72 · 1.5.0 · `prueba_letras` mide contraste (4,5:1; 7:1 alto contraste).
-- [ ] U73 · 1.5.0 · Escena del primer día con tope de avisos en 10 min.
-- [ ] U74 · 1.5.0 · Galería de accesibilidad.
+- [x] U72 · 1.5.0 · `prueba_letras` mide contraste (4,5:1; 7:1 alto contraste).
+- [x] U73 · 1.5.0 · Escena del primer día con tope de avisos en 10 min.
+- [x] U74 · 1.5.0 · Galería de accesibilidad.
 - [x] U75 · 1.4.7 · revisar.py: textos que mandan a otro lado sin botón.
 
 ## O. Optimización (medir con tools/perfil.py: CARGA, ENTRAR, RELOJ 60 s, MAPA, RÁFAGA x100, CUADROS x300, COMBATE, VIVA)
@@ -279,12 +279,12 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] O11 · 1.4.8 · En inglés, `L[...]` guarda con `rawset` (Nucleo.lua:102).
 - [x] O12 · 1.4.9 · `N.Tarea`: un solo presupuesto por cuadro para los 4 planificadores por lotes.
 - [x] O13 · 1.4.7 · Caché de `K.Hex` por token (Tokens.lua:119).
-- [ ] O14 · 1.5.0 · `K.Repintar` solo lo visible; el resto en OnShow.
+- [x] O14 · 1.5.0 · `K.Repintar` solo lo visible; el resto en OnShow.
 - [x] O15 · 1.4.7 · `K.Encajar` recuerda texto+ancho (Tokens.lua:811).
 - [x] O16 · 1.4.7 · Raton.lua: MODIFIER_STATE_CHANGED solo con Mayús, cada 0,5 s, nada en combate; Movible.lua:664 con `N.UnaSiNo`.
 - [x] O17 · 1.4.9 · Índice de AlfaDatos sin copiar líneas (posiciones + `find`), caché fija con tope.
 - [x] O18 · 1.4.9 · Respaldos solo si cambió la firma y solo lo que difiere de fábrica.
-- [ ] O19 · 1.5.0 · `M.EN` a un paquete en inglés a pedido (~1,4 MB que en español sobran).
+- [x] O19 · 1.5.0 · `M.EN` a un paquete en inglés a pedido (~1,4 MB que en español sobran).
 - [x] O20 · 1.4.8 · Anuncio: comprobaciones a la revisión de 0,5 s; el chico con AnimationGroup.
 ### Flecha y motor propio
 - [x] O21 · 1.4.8 · Reloj de arena: `SetRotation` solo si cambia (Arrow.lua:231).
@@ -293,7 +293,7 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] O24 · 1.4.7 · `W.SetProgress` y huella solo si cambia el píxel (Alerts.lua:232, Toast.lua:347).
 ### Rutas
 - [x] O25 · 1.4.8 · Vuelta.lua:374 con `N.UnaSiNo`.
-- [ ] O26 · 1.5.0 · Meta «lugar» según distancia; nada en taxi (Planes.lua:656).
+- [x] O26 · 1.5.0 · Meta «lugar» según distancia; nada en taxi (Planes.lua:656).
 - [x] O27 · 1.4.8 · ObjetoMision.lua:173 pinta por eventos.
 - [x] O28 · 1.4.9 · Guías guardadas sin campos fijos; podar las de 30 días (Guias.lua:104, 49 KB).
 - [x] O29 · 1.4.9 · Oyentes de QUEST_LOG_UPDATE de Rutas a `N.AlDiario`.
@@ -316,36 +316,36 @@ Cuatro listas de 75 (robustez R, optimización O, calidad C, trato amable U), ca
 - [x] O44 · 1.4.8 · Guardar.lua: QUEST_ACCEPTED/QUEST_REMOVED, no cada QUEST_LOG_UPDATE.
 ### Comercio
 - [x] O45 · 1.4.8 · Presupuesto de escaneo 3 ms y pausa en combate (Precios.lua:114).
-- [ ] O46 · 1.5.0 · `M.Anotar` reutiliza tablas.
+- [x] O46 · 1.5.0 · `M.Anotar` reutiliza tablas.
 - [x] O47 · 1.4.9 · comercio.reinos compacto (757 KB): cadena, tope 4000, poda 30 días.
 - [x] O48 · 1.4.9 · comercio.catalogo sin nombres (104 KB).
-- [ ] O49 · 1.5.0 · Envios.lua sin sondeo (gancho al OnShow).
+- [x] O49 · 1.5.0 · Envios.lua sin sondeo (gancho al OnShow).
 - [x] O50 · 1.4.7 · Forjas.lua: UNIT_SPELLCAST_SUCCEEDED solo del jugador.
 ### Manada y Mazmorras
-- [ ] O51 · 1.5.0 · `N.AlVerUnidad`: un solo oído de placas y ratón.
+- [x] O51 · 1.5.0 · `N.AlVerUnidad`: un solo oído de placas y ratón.
 - [x] O52 · 1.4.8 · Guaridas: no repartir el GUID si la capa se confirmó hace < 10 s.
 - [x] O53 · 1.4.8 · Red: patrón constante y tablas reutilizadas.
 - [x] O54 · 1.4.9 · Juntos.lua manda solo si cambió la firma del diario.
 - [x] O55 · 1.4.8 · Brújula: giro cada 0,2 s, repintado completo por eventos y cada 2 s.
 - [x] O56 · 1.4.7 · EnVivo.lua:436 con antirrebote.
-- [ ] O57 · 1.5.0 · Consejos de mazmorras a pedido (paquete aparte).
+- [x] O57 · 1.5.0 · Consejos de mazmorras a pedido (paquete aparte).
 ### Mundo, Recolección, Pesca, Lya
 - [x] O58 · 1.4.8 · Mundo/Ventana.lua: comparar valores sueltos, no firmas con `format`.
 - [x] O59 · 1.4.9 · Rastro.lua: yardas enteras y poda en una pasada.
-- [ ] O60 · 1.5.0 · Base de recolección a pedido (va con los nodos propios).
-- [ ] O61 · 1.5.0 · `R.Indice` por mapa y sin repetidos al construir.
+- [x] O60 · 1.5.0 · Base de recolección a pedido (va con los nodos propios).
+- [x] O61 · 1.5.0 · `R.Indice` por mapa y sin repetidos al construir.
 - [x] O62 · 1.4.7 · Recolección/Ruta.lua pausa en combate.
-- [ ] O63 · 1.5.0 · Minimapa de Recolección: mover solo si cambió el píxel.
+- [x] O63 · 1.5.0 · Minimapa de Recolección: mover solo si cambió el píxel.
 - [x] O64 · 1.4.9 · pesca.registro compacto.
 - [x] O65 · 1.4.7 · Barra de pesca: escribir el tiempo solo al cambiar el segundo; estilo fijo.
-- [ ] O66 · 1.5.0 · `N.Pesado` para eventos de unidad de módulos dormidos.
+- [x] O66 · 1.5.0 · `N.Pesado` para eventos de unidad de módulos dormidos.
 - [x] O67 · 1.4.9 · lya.historias: tope 150 000 y sin campos repetidos.
-- [ ] O68 · 1.5.0 · Animación de Lya con AnimationGroup (Ticker de respaldo).
+- [x] O68 · 1.5.0 · Animación de Lya con AnimationGroup (Ticker de respaldo).
 ### Hoy, Bienvenida, Enciclopedia, Builds, Vista
-- [ ] O69 · 1.5.0 · `firmaPaso` sin tablas cada segundo.
-- [ ] O70 · 1.5.0 · `alertas()` armadas solo si cambió la firma.
+- [x] O69 · 1.5.0 · `firmaPaso` sin tablas cada segundo.
+- [x] O70 · 1.5.0 · `alertas()` armadas solo si cambió la firma.
 - [x] O71 · 1.4.8 · Escritorio revisa el ratón solo si se movió.
 - [ ] O72 · 1.5.0 · Escritorio y Asistente a pedido (paquete aparte).
 - [ ] O73 · 1.5.0 · Enciclopedia a pedido.
-- [ ] O74 · 1.5.0 · Builds: solo tu clase al entrar.
-- [ ] O75 · 1.5.0 · Grano de Vista con AnimationGroup (no despierta el reloj).
+- [x] O74 · 1.5.0 · Builds: solo tu clase al entrar.
+- [x] O75 · 1.5.0 · Grano de Vista con AnimationGroup (no despierta el reloj).

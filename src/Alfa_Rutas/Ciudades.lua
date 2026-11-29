@@ -21,7 +21,7 @@
 --   Cu.Olvidar()           (banco)
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Cu = {}
 M.Ciudades = Cu
 
@@ -53,7 +53,7 @@ Cu.CATEGORIAS = CATEGORIAS
 
 local cache = {} -- map -> lista
 
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
@@ -144,9 +144,9 @@ end
 
 local function delPapel(X, rol, map, desde, ceder)
 	local mejor, md, quien
-	local ok, ids = pcall(X.WithRole, rol)
+	local ok, ids = pcall(X.ConRol, rol)
 	for _, id in ipairs(ok and type(ids) == "table" and ids or {}) do
-		local okN, npc = pcall(X.Npc, id)
+		local okN, npc = pcall(X.Pnj, id)
 		if okN and type(npc) == "table" and not npc.instance and amistoso(npc.faction) then
 			local s, d = enMapa(npc.spawns, map, desde)
 			if s and (not md or d < md) then mejor, md, quien = s, d, npc.name end
@@ -157,12 +157,12 @@ local function delPapel(X, rol, map, desde, ceder)
 end
 
 local function buzon(X, map, desde, ceder)
-	if not (X.Each and X.Object) then return nil end
+	if not (X.Each and X.ObjetoMundo) then return nil end
 	local ids = {}
 	pcall(X.Each, "object", function(id) ids[#ids + 1] = id end)
 	local mejor, md
 	for i, id in ipairs(ids) do
-		local ok, o = pcall(X.Object, id)
+		local ok, o = pcall(X.ObjetoMundo, id)
 		if ok and type(o) == "table" and o.mailbox and amistoso(o.faction) then
 			local s, d = enMapa(o.spawns, map, desde)
 			if s and (not md or d < md) then mejor, md = s, d end
@@ -223,7 +223,7 @@ function Cu.Servicios(map, alTerminar)
 	local ok, motivo = M.Indice.CodexListo()
 	if not ok then return alTerminar(nil, motivo) end
 	local X = CX()
-	if not (X and X.WithRole and X.Npc) then return alTerminar(nil, "missing") end
+	if not (X and X.ConRol and X.Pnj) then return alTerminar(nil, "missing") end
 	local desde = aqui()
 	M.Tareas.Lanzar("ciudades:" .. map, function(ceder) return armar(X, map, desde, ceder) end, function(lista)
 		if type(lista) ~= "table" then return alTerminar(nil, "error") end

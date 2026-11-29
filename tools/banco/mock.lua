@@ -470,8 +470,16 @@ local function plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", "")
 local function textW(self)
   local size = (self._font and self._font[2]) or 12
   local longest = 0
+  -- 1.5.0: el chino, el japonés y el hangul (y sus signos de ancho completo,
+  -- «，：？») miden una letra entera (1 em) en el juego, no 0,57: antes el banco
+  -- los medía angostos y dejaba pasar cajas donde no caben.
   for line in (plain(self._text) .. "\n"):gmatch("(.-)\n") do
     local n = #line:gsub("[\128-\191]", "")
+    if line:find("[\227-\239]") then
+      local _, anchas = line:gsub("[\227-\237][\128-\191][\128-\191]", "")
+      local _, anchas2 = line:gsub("\239[\188\189][\128-\191]", "")
+      n = n + (anchas + anchas2) * 0.75
+    end
     if n > longest then longest = n end
   end
   -- ancho medio de una letra; una escena puede subirlo (BANCO_LETRA) para dejar margen

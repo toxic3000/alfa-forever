@@ -519,6 +519,38 @@ local function globoBlanco(b, T)
 	T:AddLine(L["Otro clic: el siguiente nombre."], 0.6, 0.6, 0.6)
 end
 
+-- 1.5.0 (oleada 3): el brillo del objeto que empieza una misión (qol.questLoot):
+-- un borde del acento que late (una animación del juego, sin OnUpdate).
+function Bt.Brillo(b, si)
+	if not b then return end
+	b.alfaEmpieza = si and true or nil
+	if not si then
+		if b.Brillo then b.Brillo.Latido:Stop() b.Brillo:Hide() end
+		return
+	end
+	if not b.Brillo then
+		local g = CreateFrame("Frame", nil, b)
+		g:SetPoint("TOPLEFT", b, "TOPLEFT", -3, 3)
+		g:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 3, -3)
+		g:EnableMouse(false)
+		M.BordeFino(g, "acento", 1, "OVERLAY", 2)
+		local a = g:CreateAnimationGroup()
+		a:SetLooping("BOUNCE")
+		local f = a:CreateAnimation("Alpha")
+		f:SetFromAlpha(1)
+		f:SetToAlpha(0.25)
+		f:SetDuration(0.6)
+		g.Latido = a
+		b.Brillo = g
+	end
+	b.Brillo:Show()
+	if not N.Ajuste("ui.reduceMotion") then b.Brillo.Latido:Play() end
+end
+
+-- 1.5.0 (oleada 3): el mismo botón para quien arma otro (EspacioBolsas.lua: AlfaBagButton).
+Bt.Nuevo = nuevo
+Bt.PintarObjeto = function(b) pintarObjeto(b) end
+
 local fuentesRaros = {}
 -- Otro módulo (o el puente) dice qué raros hay cerca: fn() -> { nombre, ... }
 function Bt.FuenteRaros(nombre, fn)
@@ -610,6 +642,10 @@ local function armar()
 	base:SetClampRectInsets(0, 0, ESPACIO, -2 * ESPACIO)
 	item = nuevo("AlfaQuestItemButton", globoObjeto)
 	item:SetScript("OnUpdate", function(self, dt) alcance(self, dt) end)
+	item:HookScript("PostClick", function(self, _, abajo)
+		if abajo or not self.alfaEmpieza then return end
+		if M.Empieza and self.id then M.Empieza.Usado(self.id) end
+	end)
 	piedra = nuevo("AlfaHearthButton", globoObjeto)
 	blanco = nuevo("AlfaTargetButton", globoBlanco)
 	blanco.Icono:SetTexture(MEDIA .. "com-mira")
@@ -682,7 +718,14 @@ function Bt.Repasar()
 	armar()
 	local visible = not N.Oculto()
 	local paso = Pa.Actual()
-	ponerObjeto(item, Ca.Activa("itemButton") and visible and Bt.Objeto() or nil)
+	-- Lo del paso primero; sin nada, lo que empieza una misión (Empieza.lua), brillando.
+	local obj, empieza = Ca.Activa("itemButton") and visible and Bt.Objeto() or nil, nil
+	if not obj and Ca.Activa("itemButton") and visible and not enVuelo() and M.Empieza then
+		obj = M.Empieza.Actual()
+		empieza = obj ~= nil
+	end
+	Bt.Brillo(item, empieza)
+	ponerObjeto(item, obj)
 	ponerObjeto(piedra, Ca.Activa("hearthButton") and visible and Bt.QuierePiedra() and PIEDRA or nil)
 
 	local l, t = {}, {}
@@ -752,6 +795,7 @@ N.Evento("UPDATE_BINDINGS", function()
 	for _, b in ipairs(juego_) do b.Tecla:SetText(teclaDe(b)) end
 end)
 N.Escuchar("RARE_NEARBY", Bt.Pronto)
+N.Escuchar("QUEST_LOOT_CHANGED", Bt.Pronto)
 N.Escuchar("ALFA_RAROS", Bt.Pronto)
 N.Escuchar("FLIGHT_MARK_CHANGED", Bt.Pronto)
 N.Escuchar("ALFA_HIDDEN", Bt.Pronto)

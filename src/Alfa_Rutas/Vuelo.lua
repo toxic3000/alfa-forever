@@ -1,8 +1,8 @@
 -- Alfa - Rutas: vuelo listo (toxic3000 / La Jauría). GPL-3.0.
 -- 1.2.9
 --
--- Con el mapa de vuelos abierto (TAXIMAP_OPENED), si la ruta del motor no
--- marcó ya un vuelo (QoL.Flight.node: el vuelo de la ruta o el del paso), Alfa
+-- Con el mapa de vuelos abierto (TAXIMAP_OPENED), si Comodidades no marcó ya
+-- un vuelo (AlfaComodidades.Vuelo: el vuelo de la ruta o el del paso), Alfa
 -- marca el destino al que puedes volar que queda más cerca de tu paso de
 -- ahora (la flecha), con una huella que late y «Más cerca de tu paso». Solo
 -- si volar ahí te deja bastante más cerca que donde estás. Solo se mira:
@@ -13,7 +13,7 @@
 --   Vuelo.Quitar()
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local Vu = {}
 M.Vuelo = Vu
 
@@ -192,12 +192,9 @@ end
 
 function Vu.Marcar()
 	Vu.Quitar()
-	-- (la ruta ya marcó su vuelo: 1.5.0, lo dice Comodidades, AlfaComodidades.Vuelo;
-	-- mientras el motor siga cargado, también su marca)
+	-- (la ruta ya marcó su vuelo: 1.5.0, lo dice Comodidades, AlfaComodidades.Vuelo)
 	local C = rawget(_G, "AlfaComodidades")
 	if type(C) == "table" and type(C.Vuelo) == "function" and C.Vuelo() then return nil, "motor" end
-	local Fl = A.QoL and A.QoL.Flight
-	if Fl and Fl.node then return nil, "motor" end
 	local d, motivo = Vu.Mejor()
 	if not d then return nil, motivo end
 	local b = botonDe(d.slot)
@@ -216,7 +213,7 @@ function Vu.Marcar()
 end
 
 N.Evento("TAXIMAP_OPENED", function()
-	-- Después del motor (marca su vuelo en el mismo evento, con After 0).
+	-- Después de Comodidades (marca su vuelo en el mismo evento, con After 0).
 	N.Despues(0.1, function() pcall(Vu.Marcar) end)
 end)
 N.Evento("TAXIMAP_CLOSED", function() Vu.Quitar() end)

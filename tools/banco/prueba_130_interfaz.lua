@@ -60,7 +60,8 @@ step("Estilos: hay cinco, con nombre y texto en inglés", function()
   check(e.alfa and e.clasico and e.cristal and e.nocturno and e.fogata, "faltan estilos en K.ESTILOS")
   check(K.NombreEstilo("nocturno") == "La Jauría nocturno", "el nombre de nocturno: " .. tostring(K.NombreEstilo("nocturno")))
   local n = 0
-  for _, c in ipairs(Th.SkinChoices()) do n = n + 1 end
+  -- 1.5.0: Ajustes > Apariencia arma su lista de K.ESTILOS (Options.lua); el tema del motor ya no está
+  for _, c in ipairs(Th.SkinChoices and Th.SkinChoices() or K.ESTILOS) do n = n + 1 end
   check(n == 5, "Ajustes > Apariencia no ofrece los cinco estilos: " .. n)
 end)
 
@@ -79,7 +80,10 @@ local function revisarEstilo(id, fondoHex, acentoId)
   local fr = tonumber(fondoHex:sub(1, 2), 16) / 255
   check(math.abs(r - fr) < 0.05, id .. ": el fondo no es el del estilo (" .. r .. ")")
   check(K.AcentoActual() == acentoId, id .. ": el acento de fábrica no es " .. acentoId .. " sino " .. tostring(K.AcentoActual()))
-  check(Th.Legibility(Th.Palette()) >= 0.999, id .. ": algún texto no se lee (legibilidad " .. Th.Legibility(Th.Palette()) .. ")")
+  -- 1.5.0: Theme.Legibility era del tema del motor (retirado); los contrastes de abajo lo cubren con el Kit.
+  if Th.Legibility then
+    check(Th.Legibility(Th.Palette()) >= 0.999, id .. ": algún texto no se lee (legibilidad " .. Th.Legibility(Th.Palette()) .. ")")
+  end
   check(contraste("texto", "panel") >= 7, id .. ": el texto sobre el panel tiene poco contraste")
   check(contraste("textoTenue", "elevado") >= 4.5, id .. ": el texto tenue sobre lo elevado tiene poco contraste")
   check(contraste("sobreAcento", "acento") >= 4.5, id .. ": el texto sobre el acento tiene poco contraste")

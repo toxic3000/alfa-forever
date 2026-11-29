@@ -121,7 +121,10 @@ end
 
 local tsReal = C_TradeSkillUI
 local antes8, ctxAntes
-step("8. sin datos del juego: la guía de Sastrería 225–300 queda como en la 1.3.9", function()
+-- puente 1.5.0 (oleada 3): sin recetario la guía ya no es la clásica de Polestar (3,195
+-- telas rúnicas): sale de los datos de Alfa, la más barata por punto. Se revisa que
+-- pida mucho menos que aquella y que llegue a 300.
+step("8. sin datos del juego: la guía de Sastrería 225–300 sale de los datos de Alfa", function()
   HAB[SASTRERIA] = { habJuego, 300 }
   check(Of.RecetasJuego(SASTRERIA) == nil, "ya había recetario antes de abrir el oficio")
   local def, ctx = Of.Armar(SASTRERIA)
@@ -131,7 +134,8 @@ step("8. sin datos del juego: la guía de Sastrería 225–300 queda como en la 
   local ahora, clasica = cuanto(ctx, RUNICA)
   antes8 = ahora
   print(("Sastrería 225-300 sin recetario: %d telas rúnicas (clásica %d)"):format(ahora, clasica))
-  check(ahora > 2500, "la guía sin recetario ya no pide las telas de siempre: " .. ahora)
+  check(ahora > 0 and ahora < 3195 * 0.5, "la guía sin recetario pide casi lo de la guía vieja: " .. ahora)
+  check(llega(def, 4) == 300, "sin recetario no llega a 300")
   check((ctx.deJuego or 0) == 0, "sumó recetas del juego sin recetario")
 end)
 
@@ -220,7 +224,8 @@ step("8. con precios de subasta: la del juego sin precio no compite", function()
   if def then
     check(llega(def, 4) == 300, "con precios ya no llega a 300")
     local co = ctx.costos[4]
-    check(co.ahora <= co.antes, "con precios el plan cuesta más que la guía clásica")
+    -- (puente 1.5.0, oleada 3: sin guía clásica no hay «antes»; el plan tiene su costo)
+    check(co.ahora and (not co.antes or co.ahora <= co.antes), "con precios el plan cuesta más que la guía clásica")
     for _, s in ipairs(def.steps) do
       for _, g in ipairs(s.goals) do check(not (g.t == "craft" and g.spell == 90005), "entró la receta sin precio") end
     end
@@ -263,7 +268,7 @@ local Rc = NS_OF("Alfa_Recoleccion")
 local Ll, Ruta, Ju = Rc.Llevar, Rc.Ruta, Rc.Junta
 local Cm = A.Compat
 local real = { mw = Cm.MapToWorld, pmp = Cm.GetPlayerMapPosition, zona = Cm.GetUnitZone, pi = Cm.GetPlayerInfo,
-  gg = A.Engine.GetGuide, gw = A.Engine.GetWaypoint, pos = Rc.R.PosicionJugador }
+  pos = Rc.R.PosicionJugador } -- (puente 1.5.0: sin el motor, ni su GetGuide ni su GetWaypoint: la guía es AlfaGuia)
 -- Las medidas reales del mundo (las del motor, TravelData) y tú en Los Humedales.
 Cm.MapToWorld = function(m, x, y) return real.mw(m, x, y, "e") end
 AlfaNucleo.Cliente.MapaAMundo = Cm.MapToWorld -- puente 1.4.8

@@ -1,0 +1,46 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r
+## Notes: (lo pone tools/build.py desde tools/alfa.json)
+## Author: toxic3000 - La Jauria
+## X-License: GPL-3.0-only
+## Version: dev
+## IconTexture: Interface\AddOns\Alfa\Media\UI\logo
+## AddonCompartmentFunc: Alfa_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: Alfa_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: Alfa_OnAddonCompartmentLeave
+## SavedVariables: AlfaDB
+## SavedVariablesPerCharacter: AlfaCharDB
+
+# Alfa 1.5.0: el .toc propio del addon Alfa, sin Polestar (tools/build.py --sin-polestar).
+# Las líneas «##» de identidad (Title, Notes-*, Author, X-Website, Category,
+# X-Curse-Project-ID, OptionalDeps, Version) las pone build.py desde tools/alfa.json.
+# NO cambiar: Interface, SavedVariables (AlfaDB) y SavedVariablesPerCharacter
+# (AlfaCharDB) son las de siempre (lo guardado de cada jugador), y los nombres
+# de Bindings.xml también (las teclas que cada quien asignó).
+# Cada archivo nuevo de motor/Alfa va aquí, en su orden de carga; build.py
+# avisa de un .lua de motor/Alfa que no esté en la lista.
+
+Base\Base.xml
+Viaje\Viaje.xml
+Core\Reemplazos.lua
+Interfaz\Textos.lua
+Interfaz\TextosGuia.lua
+Interfaz\TextosVentanas.lua
+Interfaz\TextosAjustes.lua
+Interfaz\TitulosGuia.lua
+UI\Interfaz.lua
+UI\Teclas.lua
+Nav\Arrow.lua
+Viaje\Puentes.lua
+Nav\Alerts.lua
+Quests\PartyChat.lua
+Maps\MinimapButton.lua
+UI\Lanzador.lua
+UI\GameMenu.lua
+UI\Buscador.lua
+UI\Mazmorras.lua
+UI\Bienvenida.lua
+UI\Novedades.lua
+UI\BuscarAjustes.lua
+UI\Options.lua
+Rares\Toast.lua

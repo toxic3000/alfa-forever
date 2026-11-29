@@ -228,6 +228,8 @@ PASO("O27: el botón del objeto de misión se pinta por eventos", function()
     propio = true
     b = CreateFrame("Button", "AlfaQuestItemButton", UIParent)
     b.Label = b:CreateFontString(nil, "OVERLAY")
+    -- 1.5.0: sin el motor el botón de verdad no existe y este de prueba necesita su letra, como el de Alfa
+    b.Label:SetFontObject(GameFontNormal)
   end
   if not b.Icon then b.Icon = b:CreateTexture(nil, "ARTWORK") end
   -- (el banco: el reloj de recarga del motor sin SetCooldown)
@@ -397,8 +399,9 @@ end)
 PASO("U31/U75: sin «Codex» y con «Revisar Alfa»", function()
   local Ce = R.Cerca
   local a
-  local motor = A.Nav and A.Nav.nearby
-  REVISA(type(motor) == "table", "no está la búsqueda de lugares cercanos del motor")
+  -- 1.5.0: la búsqueda de lugares cercanos es de Alfa (M.CercaBuscar); el motor ya no está.
+  local motor = R.CercaBuscar or (A.Nav and rawget(A.Nav, "nearby"))
+  REVISA(type(motor) == "table", "no está la búsqueda de lugares cercanos")
   if type(motor) ~= "table" then return end
   conAvisos(function()
     -- El motivo «apagado»: sin el nombre del motor y con su botón.

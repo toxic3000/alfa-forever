@@ -241,7 +241,8 @@ end)
 ---------------------------------------------------------------------------
 PASO("lista", function()
   local La, Ir = Ru.ListaAviso, Ru.IrMision
-  local Cp = Ru.Motor("Compat")
+  -- puente 1.5.0 (oleada 3, C): Rutas ya no lee el motor (sin Ru.Motor); el diario, de N.Cliente
+  local Cp = Ru.Motor and Ru.Motor("Compat") or {}
   local TIT = { [301] = "Colmillos de jabalí", [302] = "Pieles de jabalí" }
   local listo = { [301] = true }
   local R = rawget(_G, "AlfaRuta") or {}

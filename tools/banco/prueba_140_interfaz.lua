@@ -396,7 +396,9 @@ step("58: la tecla en el globo del botón", function()
   b:Hide()
   -- El motor: la ventana de guía y la X de la ventana de Alfa.
   local Wd = NS_OF("Alfa").Widgets
-  check(Wd and Wd.TeclaDe, "falta W.TeclaDe (motor)")
+  -- 1.5.0: los Widgets del motor (y su ventana de guía) se retiraron; sin ellos no hay W.TeclaDe que probar.
+  if not Wd then RETIRADO("W.TeclaDe de los Widgets del motor", "prueba_150_ventana_e.lua (la ventana de Alfa)") end
+  check(not Wd or Wd.TeclaDe, "falta W.TeclaDe (motor)")
   if Wd and Wd.TeclaDe then
     check(Wd.TeclaDe({ psTecla = "ALFA_NEXT" }) ~= nil, "W.TeclaDe no encuentra la tecla")
     check(Wd.TeclaDe({ psTecla = "ALFA_PREV" }) == nil, "W.TeclaDe inventa una tecla")

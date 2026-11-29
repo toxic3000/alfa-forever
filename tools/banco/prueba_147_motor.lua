@@ -51,7 +51,7 @@ PASO("O24: el aviso del barco no se repinta si no cambia el píxel", function()
 end)
 
 PASO("O24: la tarjeta de raros tampoco", function()
-  local Tt = ns.Rares and ns.Rares.Toast
+  local Tt = RAROS_MOTOR().Toast
   REVISA(Tt and Tt.Show, "no está la tarjeta de raros")
   if not (Tt and Tt.Show) then return end
   Tt.Show({ kind = "rare", id = 61, name = "Thuros Dedosligeros", level = 29, zone = "Bosque de Elwynn",

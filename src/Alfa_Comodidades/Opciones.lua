@@ -60,6 +60,12 @@ function Op.Secciones()
 				help = L["Cuando cambian los nombres del botón, una línea en tu chat. Solo tú la ves."] },
 			{ kind = "toggle", key = "qol.rareButton", label = L["Botón de raros"],
 				help = L["Un botón que apunta al raro que Alfa vio cerca, hasta que muere o se aleja. Puedes ponerle tecla."] },
+			{ kind = "toggle", key = "qol.questLoot", label = L["Lo que empieza una misión"], child = true, disabled = apagado("itemButton"),
+				help = L["Si llevas un objeto que empieza una misión que puedes tomar, sale en el botón del objeto, brillando, mientras el paso no pida otro."] },
+			{ kind = "toggle", key = "qol.stepInteract", label = L["La tecla del paso habla y despoja"],
+				help = L["Con un PNJ del paso o el cadáver de uno de sus bichos, la tecla del paso interactúa; con su ventana de misión, la acepta o la entrega. Usa tu tecla de «Interactuar con el blanco»."] },
+			{ kind = "toggle", key = "qol.bagGlow", label = L["Que brille en tus bolsas lo que pide el paso"],
+				help = L["El objeto que pide el paso brilla en las bolsas de Alfa."] },
 			{ kind = "toggle", key = "qol.hearthButton", label = L["Botón de la piedra de hogar"],
 				help = L["Tu piedra de hogar mientras la guía dice volver con ella. Puedes ponerle tecla."] },
 			{ kind = "toggle", key = "qol.markTarget", label = L["Marcar a quien apuntan"],
@@ -91,6 +97,14 @@ function Op.Secciones()
 			{ kind = "toggle", key = "qol.flightAutoTake", label = L["Tomar el vuelo marcado"], child = true, disabled = apagado("flightHighlight"),
 				help = L["Al abrirse el mapa, vuela al destino marcado. Mayús al hablar: eliges tú."] },
 		} },
+		{ "comodidades", L["Viajes"], L["En vuelo"], {
+			{ kind = "toggle", key = "maps.flightTimer", label = L["Cronómetro de vuelo"],
+				help = L["Mientras vuelas, a dónde vas y cuánto falta. Arrástralo para moverlo."] },
+		} },
+		{ "comodidades", L["Viajes"], L["Equitación"], {
+			{ kind = "toggle", key = "qol.ridingReminder", label = L["Recordar la equitación"],
+				help = L["Al nivel 40 y al 60, dónde está tu instructor de equitación y cuánto cuesta. Una vez por personaje."] },
+		} },
 		{ "comodidades", L["Viajes"], L["Piedra de hogar"], {
 			{ kind = "toggle", key = "qol.autoBind", label = L["Vincular la piedra en la posada de la guía"],
 				help = L["Cuando el paso pide tu hogar y hablas con su posadero, tu piedra queda ahí. Nunca en otra posada. Mayús: nada."] },
@@ -105,6 +119,26 @@ function Op.Secciones()
 			{ kind = "toggle", key = "qol.stepGossip", label = L["Elegir lo que pide el paso"],
 				help = L["Con el PNJ del paso, elige la opción que dice la guía o abre lo que vende o lo que enseña. Mayús: eliges tú."] },
 		} },
+		{ "comodidades", L["Misiones"], L["Mazmorras"], {
+			{ kind = "toggle", key = "qol.instanceTrack", label = L["En una mazmorra, solo sus misiones"],
+				help = L["Dentro de una mazmorra o banda, la lista de misiones que sigues se queda con las de ahí. Al salir vuelve la de antes."] },
+		} },
+		{ "comodidades", L["Bolsas"], L["Casi llenas"], {
+			{ kind = "toggle", key = "qol.bagSpace", label = L["Botón para hacer lugar"],
+				help = L["Con las bolsas casi llenas, un botón con lo que menos vale para tirarlo con dos clics. Puedes ponerle tecla."] },
+			{ kind = "slider", key = "qol.bagsLow", label = L["Casi llenas con"], min = 0, max = 10, step = 1, disabled = apagado("bagSpace"),
+				format = function(v) return tostring(math.floor(v + 0.5)) end },
+		} },
+		{ "comodidades", L["Entrenadores"], L["Hechizos"], {
+			{ kind = "toggle", key = "qol.levelUpSpells", label = L["Hechizos nuevos al subir"],
+				help = L["Al subir de nivel, lo que tu instructor de clase tiene para ti (cuando Alfa ya lo conoce)."] },
+			{ kind = "toggle", key = "qol.oldRanks", label = L["Rangos viejos en tus barras"],
+				help = L["Te dice si un botón de tus barras tiene un rango viejo y lo cambia por el nuevo con un clic."] },
+		} },
+		{ "comodidades", L["Al nadar"], L["Aire"], {
+			{ kind = "toggle", key = "qol.breathWarning", label = L["Avisar cuando se acaba el aire"],
+				help = L["Un borde rojo, un sonido y el parpadeo del juego cuando te quedan 10 y 4 segundos de aire."] },
+		} },
 		{ "comodidades", L["Comerciantes"], L["Comprar"], {
 			{ kind = "toggle", key = "qol.buyGoals", label = L["Comprar lo que pide la guía"],
 				help = L["Si el paso pide comprar algo y este comerciante lo vende, lo compra después de vender y reparar. Lo opcional y lo que pase de 50 de oro lo dejas tú. Mayús: nada."] },
@@ -113,6 +147,68 @@ function Op.Secciones()
 			deslizadorReponer("drink", L["Bebida"], 5, L["Cuánta bebida llevar. Se compra la mejor para tu nivel."]),
 			deslizadorReponer("food", L["Comida"], 5, L["Cuánta comida llevar. Se compra la mejor para tu nivel."]),
 			deslizadorReponer("ammo", L["Munición"], 100, L["Cuántas flechas o balas para el arco, la ballesta o el arma que llevas."]),
+		} },
+		-- 1.5.0, oleada 3 (A): las comodidades de Calidad.lua que tenían su fila en la página del motor.
+		{ "comodidades", L["Comerciantes"], L["Vender y reparar"], {
+			{ kind = "toggle", key = "qol.sellJunk", label = L["Vender lo gris"],
+				help = L["Al hablar con un comerciante, vende solo lo gris de tus bolsas (lo que marcaste para guardar se queda)."],
+				search = "sell junk, grey, gray, vendor, vender, basura" },
+			{ kind = "toggle", key = "qol.autoRepair", label = L["Reparar solo"],
+				help = L["Al hablar con un comerciante que repara, deja tu equipo como nuevo."], search = "repair, reparar, durability" },
+			{ kind = "toggle", key = "qol.repairGuild", label = L["Con el dinero de la hermandad"], child = true, disabled = apagado("autoRepair"),
+				help = L["Si tu hermandad te deja, la reparación sale de su banco; si no, de tu bolsa."] },
+			{ kind = "toggle", key = "qol.itemMarks", label = L["Marcas en tus bolsas"],
+				help = L["Una marquita en lo que se vende solo y en lo que marcaste para guardar."] },
+		} },
+		{ "comodidades", L["Misiones"], L["Misiones más rápidas"], {
+			{ kind = "toggle", key = "qol.instantQuestText", label = L["Texto de misión al instante"],
+				help = L["El texto de las misiones sale completo de una vez, sin escribirse letra por letra."] },
+			{ kind = "toggle", key = "qol.fastLoot", label = L["Botín rápido"],
+				help = L["Recoge todo el botín en cuanto abres el cuerpo, sin esperar a la ventana."], search = "fast loot, auto loot, botin" },
+		} },
+		{ "comodidades", L["Social"], L["Peticiones"], {
+			{ kind = "toggle", key = "qol.acceptPartyFriends", label = L["Aceptar grupos de amigos y hermandad"],
+				help = L["Una invitación a grupo de un amigo o de alguien de tu hermandad se acepta sola."] },
+			{ kind = "toggle", key = "qol.acceptSummon", label = L["Aceptar invocaciones"],
+				help = L["Una invocación se acepta sola, fuera de combate."] },
+			{ kind = "toggle", key = "qol.acceptResurrect", label = L["Aceptar resurrecciones"],
+				help = L["Si alguien te revive, se acepta solo (fuera de combate)."] },
+			{ kind = "toggle", key = "qol.autoReleasePvP", label = L["Liberar el espíritu en campos de batalla"],
+				help = L["Al morir en un campo de batalla, tu espíritu vuelve solo al cementerio."] },
+		} },
+		{ "comodidades", L["Social"], L["Bloquear"], {
+			{ kind = "toggle", key = "qol.declineDuels", label = L["Rechazar duelos"], help = L["Los retos a duelo se rechazan solos."] },
+			{ kind = "toggle", key = "qol.declineGuildInvites", label = L["Rechazar invitaciones de hermandad"],
+				help = L["Las invitaciones a una hermandad se rechazan solas."] },
+			{ kind = "toggle", key = "qol.declinePartyStrangers", label = L["Rechazar grupos de desconocidos"],
+				help = L["Una invitación a grupo de alguien que no es tu amigo ni de tu hermandad se rechaza sola."] },
+		} },
+		{ "comodidades", L["Pantalla"], L["Menos ruido"], {
+			{ kind = "toggle", key = "qol.hideErrors", label = L["Ocultar los errores rojos"],
+				help = L["Los avisos rojos del juego («No puedes hacer eso todavía») no salen en medio de la pantalla."] },
+			{ kind = "toggle", key = "qol.hideQuestTracker", label = L["Ocultar el seguimiento de misiones del juego"],
+				help = L["El de Alfa ya te dice lo que sigue; el del juego se esconde."] },
+		} },
+		-- 1.5.0, oleada 3 (B3): lo que hacía la base de misiones del motor (MisionesDatos/Globo/Avisos/Nivel/Tiempo.lua)
+		{ "comodidades", L["Misiones"], L["Tu registro a la mano"], {
+			{ kind = "toggle", key = "qol.questDB", label = L["Usar lo que pide tu registro"],
+				help = L["Lo que tus misiones piden, para los globos y los avisos de abajo. Apagado, nada de esto."] },
+			{ kind = "toggle", key = "qol.questTooltips", label = L["Tus misiones en los globos"], child = true, disabled = apagado("questDB"),
+				help = L["En el bicho, el objeto o lo que usas: la misión y lo que te falta («Matar Kobold 3/10»)."] },
+			{ kind = "toggle", key = "qol.questLevels", label = L["Nivel antes del título"], child = true, disabled = apagado("questDB"),
+				help = L["«[12]» antes de cada misión en la charla, el saludo y la misión abierta (el registro ya lo trae)."] },
+			{ kind = "toggle", key = "qol.questSellWarning", label = L["¿Lo recompras?"], child = true, disabled = apagado("questDB"),
+				help = L["Si vendes algo que una misión todavía pide, te ofrece recomprarlo. Nada se compra sin tu clic."] },
+			{ kind = "toggle", key = "qol.questTimerAlerts", label = L["Avisos de las misiones con tiempo"],
+				help = L["Una línea y un sonido a los 5 minutos, al minuto y si se acaba el tiempo."] },
+			{ kind = "toggle", key = "ui.newInForever", label = L["Marcar lo nuevo de Forever"],
+				help = L["Un ∞ pequeño tras las misiones que trajo Forever."] },
+		} },
+		{ "comodidades", L["Misiones"], L["De dónde sale"], {
+			{ kind = "toggle", key = "lookup.tooltip", label = L["De dónde sale, en el globo"],
+				help = L["Las una o dos mejores fuentes de un objeto para este personaje, con su zona o su probabilidad."] },
+			{ kind = "toggle", key = "lookup.mounts", label = L["La montura de otros"],
+				help = L["El nombre de la montura de otro jugador en su globo (/alfa montura)."] },
 		} },
 		{ "comodidades", L["Experiencia"], L["Experiencia"], {
 			{ kind = "toggle", key = "qol.xpTracker", label = L["Cuenta de experiencia"], help = L["XP por hora, cuánto falta para subir y lo que te tomó cada nivel (/alfa xp)."] },
@@ -145,7 +241,8 @@ function Op.Registrar()
 		local controles = {}
 		for _, c in ipairs(s[4]) do
 			local propio = c.kind == "slider" and c.key == nil
-			local mia = c.key and Ca.PROPIAS[c.key:sub(5)] or c.key == "qol.xpTracker" or propio or c.kind == "button"
+			local mia = c.key and Ca.PROPIAS[c.key:sub(5)] or c.key == "qol.xpTracker" or c.key == "qol.bagGlow"
+				or c.key == "maps.flightTimer" or propio or c.kind == "button"
 			if mia and not (c.key and hay[c.key]) and not (propio and hay["qol.restock"]) then controles[#controles + 1] = c end
 		end
 		-- Una sección con solo botones (sin ningún ajuste nuestro) no se registra.

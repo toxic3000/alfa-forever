@@ -608,6 +608,13 @@ U.FUNDADOR = "Toxic Darunia"
 -- y, t, dead } }). Solo se lee: nunca se crea ni se cambia desde aquí.
 -- -> tabla | nil
 function U.HistorialRaros()
+	-- 1.5.0 (oleada 3): el de Alfa (Alfa_Nucleo/Raros.lua: el del motor mientras
+	-- siga, el propio de AlfaNucleoDB.raros después; la migración 7 lo copió).
+	local Ra = rawget(_G, "AlfaRaros")
+	if type(Ra) == "table" and type(Ra.Historial) == "function" then
+		local ok, h = pcall(Ra.Historial)
+		if ok and type(h) == "table" then return next(h) ~= nil and h or nil end
+	end
 	local db = rawget(_G, "AlfaDB")
 	local raros = type(db) == "table" and rawget(db, "rares")
 	local h = type(raros) == "table" and raros.history

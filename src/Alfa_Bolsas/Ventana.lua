@@ -1764,6 +1764,13 @@ function V.Buscar(f, texto)
 end
 
 function V.Ordenar(f)
+	-- 1.5.0 (serie de pruebas, escenario 4; U26): «Ordenar» en plena pelea es tu clic y es
+	-- seguro después: se hace al terminar (antes solo decía que no se podía y nada).
+	if M.EnCombate() then
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("bolsas.ordenar", function() V.Ordenar(f) end)
+		return
+	end
 	-- 1.3.9: tu orden, o lo que tiene candado en su lugar: ordena Alfa (Ordenar.lua).
 	local Ord = M.Ordenar
 	if f.tipo == "bolsas" and Ord and (Ord.Activo() or Ord.Usar()) then

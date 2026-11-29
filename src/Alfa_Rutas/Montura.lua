@@ -1,20 +1,16 @@
 -- Alfa - Rutas: la flecha «a pie o en montura» (1.4.3, 36). toxic3000 / La Jauría. GPL-3.0.
 --
--- El camino de la flecha (Nav/Travel.lua del motor) pone precio a cada tramo
--- a pie como si corrieras sin montura: con montura, un vuelo corto o esperar
--- el barco sale «más rápido» que cabalgar, y no lo es. Un ajuste elige cómo
--- vas (rutas.montura):
+-- El camino de la flecha (N.Viaje) pone precio a cada tramo a pie con tu
+-- velocidad de ahora. Un ajuste elige cómo vas (rutas.montura):
 --   "auto"     (de fábrica) en montura si vas montado al armar el camino;
 --   "pie"      siempre a pie (lo de antes);
 --   "montura"  siempre en montura (aunque te bajes un momento).
 -- En montura, cada tramo a pie cuesta lo que tardarías montado (la velocidad
 -- de tu montura, o 60 % más rápido si no se sabe), así el camino prefiere
--- cabalgar a esperar un transporte que apenas ahorra. Solo cambia la
--- elección del camino (Travel.WalkCostHook): los tiempos que ves siguen
--- siendo los de verdad. Un tramo a pie muy largo (más de LARGO yardas) no se
--- abarata: en línea recta puede cruzar agua, y nadar no va a la velocidad
--- de la montura. Al cambiar el ajuste, o al montarte o bajarte en "auto",
--- el camino se vuelve a armar (Travel.Replan; nunca en combate).
+-- cabalgar a esperar un transporte que apenas ahorra. 1.5.0: se lo dice a
+-- N.Viaje con V.VelocidadDePlan (la velocidad con que piensa el camino; en
+-- «auto», la de verdad: N.Viaje ya lee la de tu montura). Al cambiar el
+-- ajuste, el camino se vuelve a armar (poniendo otra vez el destino; nunca en combate).
 --
 --   Mt.Modo() -> "auto" | "pie" | "montura"     Mt.Cambiar(modo)
 --   Mt.EnMontura() -> bool       (lo que usa el camino ahora)
@@ -22,7 +18,7 @@
 --   Mt.Costo(walk, costo) -> costo   (el gancho; para el banco)
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Mt = {}
 M.Montura = Mt
 
@@ -105,9 +101,10 @@ local function replan()
 		if N.FueraDeCombate then N.FueraDeCombate("rutas.montura", replan) end
 		return
 	end
-	local T = A.Nav and A.Nav.travel
-	local Nav = N.Viaje
-	if T and type(T.Replan) == "function" and Nav and Nav.DestinoActual and Nav.DestinoActual() then pcall(T.Replan) end
+	-- (el mismo destino otra vez: N.Viaje rehace su camino con la velocidad nueva)
+	local V = N.Viaje
+	local d = V and V.DestinoActual and V.DestinoActual()
+	if type(d) == "table" and d.map and d.x and d.y and V.Mover then pcall(V.Mover, d, d.map, d.x, d.y) end
 end
 Mt.Replan = replan
 
@@ -123,13 +120,20 @@ function Mt.Cambiar(modo, avisar)
 	return true
 end
 
--- El gancho del motor (una vez).
+-- La velocidad con que N.Viaje piensa el camino: en «montura», la de tu
+-- montura aunque vayas a pie un momento; en «pie», la de correr aunque vayas montado.
+function Mt.Plan(v)
+	local m = Mt.Modo()
+	if m == "montura" and not montado() then return math.max(v, velocidad()) end
+	if m == "pie" and montado() then return math.min(v, CORRER) end
+	return v
+end
 local puesto = false
 local function poner()
 	if puesto then return end
-	local T = A.Nav and A.Nav.travel
-	if T and type(T.WalkCostHook) == "function" then
-		T.WalkCostHook(function(walk, costo) return Mt.Costo(walk, costo) end)
+	local V = N.Viaje
+	if type(V) == "table" then
+		V.VelocidadDePlan = Mt.Plan
 		puesto = true
 	end
 end

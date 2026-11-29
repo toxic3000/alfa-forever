@@ -2,7 +2,7 @@
 
 Uso:  .venv/Scripts/python -I tools/flecha_lobo.py [carpeta_vista_previa]
 
-Dibuja en motor/Alfa/Media/Nav/ (y las anota como nuevas en motor/BASE.json):
+Dibuja en motor/Alfa/Media/Nav/:
 
   lobo-flecha.tga        la cabeza de un lobo vista desde arriba: el hocico es
                          la punta y las orejas, hacia atras, las aletas de la
@@ -20,7 +20,6 @@ con SetRotation, asi que la punta mira hacia arriba y el lobo queda centrado
 en el lienzo. Se dibujan a 4x y se reducen, para que los bordes queden suaves.
 Con una carpeta deja ahi una hoja PNG sobre pasto, nieve y el grafito de Alfa.
 """
-import json
 import pathlib
 import sys
 
@@ -28,7 +27,6 @@ from PIL import Image, ImageDraw, ImageFilter
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "motor" / "Alfa" / "Media" / "Nav"
-BASE = RAIZ / "motor" / "BASE.json"
 LADO = 128
 F = 4
 BLANCO = (255, 255, 255, 255)
@@ -138,11 +136,8 @@ def hoja(piezas, carpeta: pathlib.Path):
 def main() -> int:
     SALIDA.mkdir(parents=True, exist_ok=True)
     piezas = {"lobo-flecha": flecha(), "lobo-flecha-borde": borde(), "lobo-llegada": huella()}
-    base = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else {}
     for nombre, im in piezas.items():
         im.save(SALIDA / f"{nombre}.tga")
-        base.setdefault(f"Alfa/Media/Nav/{nombre}.tga", None)
-    BASE.write_text(json.dumps(base, indent=1, sort_keys=True), encoding="utf-8")
     print(f"{len(piezas)} texturas de la flecha en motor/Alfa/Media/Nav/")
     if len(sys.argv) > 1:
         hoja(piezas, pathlib.Path(sys.argv[1]))

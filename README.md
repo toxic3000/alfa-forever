@@ -126,8 +126,7 @@ Dentro del juego no hay donaciones: así lo piden las reglas de Blizzard para ad
 ## Construir e instalar
 
 ```bash
-python -I tools/fetch_upstream.py 0.3.7.2       # una vez: Polestar verificado
-python -I tools/build.py                        # arma dist/
+python -I tools/build.py                        # arma dist/ (motor/ y src/: todo de Alfa)
 .venv/Scripts/python -I tools/revisar.py        # sintaxis Lua 5.1 + TOC/XML
 .venv/Scripts/python -I tools/humo.py           # módulos con el juego simulado
 python -I tools/instalar.py                     # simula la instalación
@@ -140,9 +139,9 @@ Contrato de los módulos y reglas de Forever: `docs/ARQUITECTURA.md`. Plan y pen
 
 ## Código fuente y licencia
 
-Alfa es GPL-3.0. Cada versión publicada se arma así:
-- el código y los datos de **Polestar** de la versión indicada en `tools/alfa.json` (`upstream`), tal como los publica su repositorio [fitzforge/polestar](https://github.com/fitzforge/polestar/releases), con su firma SHA256 verificada;
-- los cambios de nombre y los parches de `tools/` (renombrar, parches, marca);
-- los módulos de `src/`, las texturas de terceros de `vendor/` con su licencia, y los textos de `textos/`.
+Alfa es GPL-3.0. Desde la 1.5.0 cada versión publicada se arma solo con este repositorio:
+- el addon `Alfa` de `motor/` (su `.toc` propio, `motor/Alfa/Alfa.toc`) y la marca de `marca/`;
+- los módulos de `src/` y los textos de `textos/`;
+- los datos propios, armados desde las bases libres VMaNGOS y CMaNGOS (`tools/fuentes.py`, `tools/datos.py`, `tools/viajes.py`, `tools/guias.py`), con sus licencias junto a cada paquete.
 
-Con este repositorio y `tools/fetch_upstream.py`, cualquiera puede reconstruir exactamente el mismo paquete.
+Alfa nació en 2026 sobre [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0, The Polestar authors); desde la 1.5.0 todo el código, los datos y el arte de Alfa son propios. Con este repositorio, cualquiera puede reconstruir exactamente el mismo paquete.

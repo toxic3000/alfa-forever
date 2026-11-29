@@ -340,7 +340,13 @@ local function diccionario(loc)
         -- 1.5.0 (O19): el inglés del módulo vive en el paquete a pedido Alfa_Ingles.
         local guardado, pi = rawget(_G, "AlfaNucleoIngles"), loadfile(DIST .. "/Alfa_Ingles/" .. mod .. ".lua")
         if pi then AlfaNucleoIngles = {} pcall(pi) end
+        -- 1.5.0: un Textos.lua que llama a N.Textos(M.EN) al final la vacía
+        -- (en español nadie la lee); aquí se lee, así que sin vaciarla. Antes
+        -- Comercio y Vista contaban 19 textos «sin traducir» que sí tenían inglés.
+        local vaciar = wipe
+        wipe = function() end
         if f and pcall(f, mod, M2) and type(M2.EN) == "table" then for k, v in pairs(M2.EN) do d[k] = v end end
+        wipe = vaciar
         AlfaNucleoIngles = guardado
       end
     end
@@ -440,7 +446,11 @@ step("98. Cada aviso en los 10 idiomas cabe en su tarjeta", function()
     local function tr(k)
       if not k then return nil end
       local v = d[k]
-      if v == nil and loc ~= "esMX" and loc ~= "esES" then faltan = faltan + 1 end
+      if v == nil and loc ~= "esMX" and loc ~= "esES" then
+        faltan = faltan + 1
+        -- 1.5.0: cuál falta (antes solo salía la cuenta).
+        if faltan <= 40 then print(("   sin traducir: %s: %s"):format(loc, k)) end
+      end
       return llenar(N.SinContexto and N.SinContexto(v or k) or (v or k))
     end
     for _, av in ipairs(avisos) do

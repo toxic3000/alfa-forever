@@ -40,7 +40,6 @@
  "Alfa no pudo armar el camino a %s (%s). Míralo en el Buscador.": "O Alfa não conseguiu montar o caminho até %s (%s). Veja na Consulta.",
  "Alfa no sabe de dónde sale este objeto.": "O Alfa não sabe de onde vem este item.",
  "Alfa vuelve a elegir desde donde estás ahora (las misiones fijas se quedan).": "O Alfa escolhe de novo a partir de onde você está agora (as missões fixadas ficam).",
- "Alfa_Codex está apagado en la lista de addons.": "O Alfa_Codex está desativado na lista de addons.",
  "Aquí verás las misiones de cada tramo. Agrega tu primer tramo a la izquierda.": "Aqui você vai ver as missões de cada trecho. Adicione seu primeiro trecho à esquerda.",
  "Arcos": "Arcos",
  "Arma tu propia ruta, libera tus misiones y encuentra cualquier objeto del juego.": "Monte sua própria rota, libere suas missões e encontre qualquer item do jogo.",
@@ -124,7 +123,6 @@
  "Fallida": "Falhou",
  "Fallidas, grises (ya no dan XP) o muy lejos: las marca para abandonar. Las de grupo o mazmorra quedan fuera de la ruta.": "Falhadas, cinza (não dão mais XP) ou muito longe: marca para abandonar. As de grupo ou de masmorra ficam fora da rota.",
  "Falta el final del texto: cópialo completo.": "Falta o final do texto: copie completo.",
- "Falta la carpeta Alfa_Codex: reinstala Alfa.": "Falta a pasta Alfa_Codex: reinstale o Alfa.",
  "Fijada: Alfa no la cambia al recalcular.": "Fixada: o Alfa não a troca ao recalcular.",
  "Fijar en este tramo": "Fixar neste trecho",
  "Fin de tu ruta. Arma la siguiente en /alfa rutas.": "Fim da sua rota. Monte a próxima em /alfa rutas.",
@@ -159,5 +157,7 @@
  "Alfa está armando tu ruta…": "O Alfa está montando sua rota...",
  "Alfa está eligiendo…": "O Alfa está escolhendo...",
  "Buscando otras misiones…": "Procurando outras missões...",
- "Cambiar nombre…": "Renomear..."
+ "Cambiar nombre…": "Renomear...",
+ "Falta la carpeta Alfa_Datos: reinstala Alfa.": "Falta a pasta Alfa_Datos: reinstale o Alfa.",
+ "Alfa_Datos está apagado en la lista de addons.": "O Alfa_Datos está desativado na lista de addons."
 }

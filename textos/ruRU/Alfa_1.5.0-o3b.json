@@ -1,0 +1,9 @@
+{
+ "Dar este tramo por hecho": "Отметить отрезок пройденным",
+ "La flecha no va por un viaje con tramos.": "Стрелка не ведёт по маршруту из отрезков.",
+ "No encontré la zona «%s».": "Не нашла зону «%s».",
+ "Salta el tramo de ahora del viaje y planea el resto sin él": "Пропускает текущий отрезок пути и прокладывает остальное без него",
+ "Saltar este tramo": "Пропустить этот отрезок",
+ "Uso: /way [zona] <x> <y> [texto]  ·  /way reset": "Использование: /way [зона] <x> <y> [текст]  ·  /way reset",
+ "Ya vas a bordo: este tramo no se puede saltar.": "Вы уже на борту: этот отрезок нельзя пропустить."
+}

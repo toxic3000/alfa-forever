@@ -306,7 +306,40 @@ end)
 local Ruta = Rc.Ruta
 local Cm = A.Compat
 local real = { mw = Cm.MapToWorld, pi = Cm.GetPlayerInfo, pos = Cm.GetPlayerMapPosition, zona = Cm.GetUnitZone }
-Cm.MapToWorld = function(m, x, y) return real.mw(m, x, y, "e") end
+-- puente 1.5.0 (oleada 3, C): ya no hay marcos «de la época» del motor ("e"): el juego
+-- pasa puntos de mapa al mundo (C_Map), aquí de mentira: Los Humedales y el resto de
+-- cada continente en un mapa de prueba que lo cubre entero.
+do
+  local ZONAS = {
+    { ui = 1437, c = 0, top = -2079.1667, bottom = -4833.3333, left = -389.5833, right = -4525 },
+    { ui = 1411, c = 1, top = -1962.5, bottom = -4700, left = 1808.333, right = -1739.583 },
+    { ui = 9000, c = 0, top = 20000, bottom = -20000, left = 20000, right = -20000 },
+    { ui = 9001, c = 1, top = 20000, bottom = -20000, left = 20000, right = -20000 },
+  }
+  local function V2(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
+  local function XY(v) if v.GetXY then return v:GetXY() end return v.x, v.y end
+  C_Map.GetMapPosFromWorldPos = function(c, pos)
+    local wx, wy = XY(pos)
+    for _, F in ipairs(ZONAS) do
+      if c == F.c then
+        local x, y = (F.left - wy) / (F.left - F.right), (F.top - wx) / (F.top - F.bottom)
+        if x >= 0 and x <= 1 and y >= 0 and y <= 1 then return F.ui, V2(x, y) end
+      end
+    end
+    return nil
+  end
+  C_Map.GetWorldPosFromMapPos = function(ui, pos)
+    for _, F in ipairs(ZONAS) do
+      if ui == F.ui then
+        local x, y = XY(pos)
+        return F.c, V2(F.top + (F.bottom - F.top) * y, F.left + (F.right - F.left) * x)
+      end
+    end
+    return nil
+  end
+  if AlfaDatos and AlfaDatos.OlvidarCache then AlfaDatos.OlvidarCache() end
+end
+Cm.MapToWorld = function(m, x, y) return real.mw(m, x, y) end
 AlfaNucleo.Cliente.MapaAMundo = Cm.MapToWorld -- puente 1.4.8
 local yo = { 1437, 52, 48 } -- Los Humedales
 Cm.GetPlayerMapPosition = function() return yo[1], yo[2], yo[3] end

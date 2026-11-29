@@ -19,7 +19,9 @@ local MUNDO = {
 }
 local function V2(x, y) return { x = x, y = y, GetXY = function(s) return s.x, s.y end } end
 local viejo = {}
-for _, k in ipairs({ "GetMapInfo", "GetWorldPosFromMapPos", "GetMapInfoAtPosition" }) do viejo[k] = C_Map[k] end
+for _, k in ipairs({ "GetMapInfo", "GetWorldPosFromMapPos", "GetMapInfoAtPosition", "IsCityMap" }) do viejo[k] = C_Map[k] end
+-- 1.5.0 (oleada 3): la 9003 es una ciudad (como dice el juego con C_Map.IsCityMap).
+C_Map.IsCityMap = function(id) return id == 9003 end
 C_Map.GetMapInfo = function(id)
   local m = MUNDO[id]
   if not m then return nil end
@@ -57,6 +59,9 @@ PASO("/alfa mapas mide marcos y zonas, y lo guarda", function()
     "el marco de la zona 9002 no salió como lo da el juego")
   REVISA(g.marcos[9001] and g.marcos[9001].tipo == 2, "el continente no quedó anotado como continente")
   REVISA(g.marcos[1] == nil, "anotó un mapa que el juego no tiene")
+  -- 1.5.0: la marca de ciudad (tools/territorios.py no les arma máscara)
+  REVISA(g.marcos[9003] and g.marcos[9003].ciudad == true, "la ciudad 9003 no quedó marcada como ciudad")
+  REVISA(g.marcos[9002] and g.marcos[9002].ciudad == nil, "una zona que no es ciudad quedó marcada como ciudad")
   local filas = g.rejilla and g.rejilla[9001]
   REVISA(type(filas) == "table" and #filas == 40, "la rejilla del continente no tiene sus 40 filas")
   REVISA(Mp.ZonaEn(filas, g.lado, 0.45, 0.5) == 9002, "en la franja encimada (izquierda) no dice la zona 9002")

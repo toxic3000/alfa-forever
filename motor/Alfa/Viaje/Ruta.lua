@@ -67,6 +67,11 @@ end
 --   q = { c, wx, wy, hasta = { c, wx, wy }, velocidad, faccion, conocidos, clase,
 --         piedra = { c, wx, wy } | nil, hechizos = { { id, c, wx, wy } } | nil, soloAPie, ahora }
 ---------------------------------------------------------------------------
+-- 1.5.0 (oleada 3, B): lo que el jugador saltó con «Saltar este tramo» (V.SaltarTramo):
+-- un muelle o un portal por su id («t»/«p»), un maestro de vuelo («n»), la piedra o un
+-- hechizo («h»). Solo para el destino de ahora (P.Evitar lo olvida al cambiarlo).
+local NADA = {}
+
 local function planear(red, q)
 	local vc, vx, vy, vt, vref = {}, {}, {}, {}, {}
 	local n = 0
@@ -82,9 +87,10 @@ local function planear(red, q)
 	local conocidos = q.conocidos or {}
 	local taxiV, aprender = {}, {}
 	local soloAPie = q.soloAPie
+	local evitar = q.evitar or NADA
 	if not soloAPie then
 		for _, nd in ipairs(red.lista) do
-			if permitido(nd.faccion, faccion) and (not nd.clase or nd.clase == q.clase) then
+			if permitido(nd.faccion, faccion) and (not nd.clase or nd.clase == q.clase) and not evitar["n" .. nd.id] then
 				if conocidos[nd.id] or nd.clase then
 					taxiV[nd.id] = poner(TAXI, nd.c, nd.wx, nd.wy, nd)
 				elseif nd.c == q.c or nd.c == hasta.c then
@@ -97,7 +103,7 @@ local function planear(red, q)
 	local viajaA, viajaCosto, deTransporte, lado = {}, {}, {}, {}
 	if not soloAPie then
 		for _, t in ipairs(red.transportes) do
-			if permitido(t.faccion, faccion) then
+			if permitido(t.faccion, faccion) and not evitar["t" .. tostring(t.id)] then
 				local va = poner(MUELLE, t.a.c, t.a.wx, t.a.wy, t)
 				local vb = poner(MUELLE, t.b.c, t.b.wx, t.b.wy, t)
 				viajaA[va] = vb
@@ -113,18 +119,18 @@ local function planear(red, q)
 			local afueraA, afueraB = a.c == 0 or a.c == 1, b.c == 0 or b.c == 1
 			local sirve = (afueraA and afueraB) or (not afueraB and b.c == hasta.c and a.c ~= hasta.c)
 				or (not afueraA and a.c == q.c and b.c ~= q.c)
-			if sirve then
+			if sirve and not evitar["p" .. tostring(t.id)] then
 				local va = poner(ENTRADA, a.c, a.wx, a.wy, t)
 				local vb = poner(SALIDA, b.c, b.wx, b.wy, t)
 				viajaA[va], viajaCosto[va], deTransporte[va] = vb, PORTAL, t
 			end
 		end
 	end
-	local posadaV = not soloAPie and q.piedra and poner(POSADA, q.piedra.c, q.piedra.wx, q.piedra.wy, q.piedra) or nil
+	local posadaV = not soloAPie and q.piedra and not evitar.piedra and poner(POSADA, q.piedra.c, q.piedra.wx, q.piedra.wy, q.piedra) or nil
 	local magiaV = {}
 	for _, h in ipairs(not soloAPie and q.hechizos or {}) do
 		local cerca = P.Yardas(h.c, h.wx, h.wy, q.c, q.wx, q.wy)
-		if not (cerca and cerca < 400) then
+		if not (cerca and cerca < 400) and not evitar["h" .. tostring(h.id or h.hechizo)] then
 			magiaV[poner(MAGIA, h.c, h.wx, h.wy, h)] = h
 		end
 	end
@@ -280,7 +286,14 @@ P.Total = total
 -- juego si se lee, si no la aprendida para tu estado; nunca un secreto).
 local function velocidad()
 	local v = V.Velocidad and V.Velocidad() or nil
-	if type(v) ~= "number" or v <= 0 then return A_PIE end
+	if type(v) ~= "number" or v <= 0 then v = A_PIE end
+	-- 1.5.0 (oleada 3): «a pie o en montura» de Rutas (Rutas/Montura.lua) puede
+	-- pedir que el camino se piense a pie o montado: V.VelocidadDePlan(v) -> v.
+	local plan = rawget(V, "VelocidadDePlan")
+	if type(plan) == "function" then
+		local ok, v2 = pcall(plan, v)
+		if ok and type(v2) == "number" and v2 > 0 then v = v2 end
+	end
 	if v < VEL_MIN then v = VEL_MIN elseif v > VEL_MAX then v = VEL_MAX end
 	return v
 end
@@ -388,6 +401,7 @@ local function pregunta(desde, hasta, op)
 		espera = P.Espera,
 		clase = clase(),
 		soloAPie = soloAPie,
+		evitar = desde == nil and P.Evitar and P.Evitar() or nil,
 	}
 	if desde == nil and not soloAPie and op.piedra ~= false and not conTiempo() then
 		if piedraLista() and P.SitioPiedra then q.piedra = P.SitioPiedra() end
@@ -400,7 +414,8 @@ local function clave(q, desde, op)
 	local p = q.piedra and 1 or 0
 	local h = q.hechizos and #q.hechizos or 0
 	return format("%d:%d:%d>%d:%.0f:%.0f:%d:%d:%d:%d:%.1f:%d", q.c, floor(q.wx / CELDA), floor(q.wy / CELDA),
-		q.hasta.c, q.hasta.wx, q.hasta.wy, q.faccion, p, h, desde == nil and 1 or 0, q.velocidad, P.version + (q.soloAPie and 1e6 or 0))
+		q.hasta.c, q.hasta.wx, q.hasta.wy, q.faccion, p, h, desde == nil and 1 or 0, q.velocidad,
+		P.version + (q.soloAPie and 1e6 or 0) + (q.evitar and (P.evitarVersion or 0) * 1e7 or 0))
 end
 
 -- El plan completo: sin piedra ni hechizos, y con ellos solo si de veras ayudan.

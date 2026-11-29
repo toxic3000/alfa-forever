@@ -1,0 +1,108 @@
+Alfa/Media/Map/badge.tga	32x16	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Bolsas/Textos.lua, src/Alfa_Manada/Guaridas.lua
+Alfa/Media/Map/edge.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Curacion/Textos.lua, src/Alfa_Lya/Textos.lua
+Alfa/Media/Map/glow.tga	64x64	TEXTURAS.PY	Alfa\Nav\Arrow.lua:173, Alfa\Nav\Arrow.lua:832, Alfa\Nav\Arrow.lua:1480
+Alfa/Media/Map/icon-boat.tga	64x64	por nombre	motor/Alfa/Nav/Alerts.lua, motor/Alfa/Nav/Arrow.lua
+Alfa/Media/Map/icon-dungeon.tga	64x64	TEXTURAS.PY	Alfa_Mazmorras\Capa.lua:27
+Alfa/Media/Map/icon-explore.tga	64x64	TEXTURAS.PY	Alfa_Mundo\Capas.lua:445, Alfa_Mundo\Capas.lua:452
+Alfa/Media/Map/icon-inn.tga	64x64	TEXTURAS.PY	Alfa_Mundo\Marcadores.lua:58
+Alfa/Media/Map/icon-kill.tga	64x64	por nombre	src/Alfa_Builds/Datos.lua, motor/Alfa/UI/GuideFrame.lua, motor/Alfa/UI/Options.lua
+Alfa/Media/Map/icon-rare.tga	64x64	TEXTURAS.PY	Alfa_Manada\Retrato.lua:32
+Alfa/Media/Map/icon-target.tga	64x64	TEXTURAS.PY	Alfa_Mundo\Marcadores.lua:59
+Alfa/Media/Map/icon-trainer-profession.tga	64x64	TEXTURAS.PY	Alfa_Pesca\Guia.lua:230
+Alfa/Media/Map/icon-treasure.tga	64x64	TEXTURAS.PY	Alfa_Mundo\Marcadores.lua:49, Alfa_Recoleccion\Nodos.lua:143, Alfa_Recoleccion\Recoleccion.lua:161
+Alfa/Media/Map/icon-use.tga	64x64	por nombre	motor/Alfa/Nav/Arrow.lua, motor/Alfa/UI/GuideFrame.lua
+Alfa/Media/Map/icon-vendor.tga	64x64	TEXTURAS.PY	Alfa_Pesca\Guia.lua:234
+Alfa/Media/Map/medallion-alfa.tga	64x64	TEXTURAS.PY	Alfa_Mundo\Pines.lua:56
+Alfa/Media/Map/medallion-halo.tga	64x64	TEXTURAS.PY	Alfa_Manada\Retrato.lua:27, Alfa_Mundo\Pines.lua:56
+Alfa/Media/Map/medallion-hearth.tga	64x64	TEXTURAS.PY	Alfa_Mundo\Pines.lua:56
+Alfa/Media/Map/ring.tga	64x64	TEXTURAS.PY	Alfa\Nav\Arrow.lua:840, Alfa\Nav\Arrow.lua:1488, Alfa_Bienvenida\EscritorioAsistente.lua:64
+Alfa/Media/Nav/area.tga	128x128	por nombre	src/Alfa_Bienvenida/Confirmar145.lua, src/Alfa_Bienvenida/Escritorio.lua, src/Alfa_Bienvenida/EscritorioPaneles.lua
+Alfa/Media/Nav/arrived.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:179
+Alfa/Media/Nav/arrow-facet.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:158
+Alfa/Media/Nav/arrow-glow.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:148
+Alfa/Media/Nav/arrow.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:154, Alfa_Bienvenida\EscritorioPaneles.lua:445
+Alfa/Media/Nav/arrow3d-spec.tga	512x512	TEXTURAS.PY	Alfa\Nav\Arrow.lua:167
+Alfa/Media/Nav/arrow3d.tga	1024x1024	TEXTURAS.PY	Alfa\Nav\Arrow.lua:162
+Alfa/Media/Nav/edge.tga	64x64	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Curacion/Textos.lua, src/Alfa_Lya/Textos.lua
+Alfa/Media/Nav/glow.tga	64x64	TEXTURAS.PY	Alfa\Nav\Arrow.lua:173, Alfa\Nav\Arrow.lua:832, Alfa\Nav\Arrow.lua:1480
+Alfa/Media/Nav/pin-fill.tga	64x64	TEXTURAS.PY	Alfa_Mundo\Marcas.lua:451, Alfa_Mundo\Pines.lua:283, Alfa_Mundo\Pines.lua:288
+Alfa/Media/Nav/pin.tga	64x64	TEXTURAS.PY	Alfa_Mundo\Pines.lua:292
+Alfa/Media/Nav/ring.tga	64x64	TEXTURAS.PY	Alfa\Nav\Arrow.lua:840, Alfa\Nav\Arrow.lua:1488, Alfa_Bienvenida\EscritorioAsistente.lua:64
+Alfa/Media/Nav/sparkle.tga	64x64	por nombre	src/Alfa_Rutas/Pagina.lua
+Alfa/Media/UI/bolt.tga	32x32	por nombre	src/Alfa_Builds/Datos.lua, src/Alfa_Inicio/Clase.lua, src/Alfa_Inicio/Inicio.lua
+Alfa/Media/UI/bug.tga	32x32	por nombre	src/Alfa_Bienvenida/EscritorioAuto.lua, src/Alfa_Bienvenida/EscritorioReparar.lua, src/Alfa_Bienvenida/Pagina.lua
+Alfa/Media/UI/check.tga	32x32	por nombre	src/Alfa_Bienvenida/EscritorioPaneles.lua, src/Alfa_Bienvenida/Textos.lua, src/Alfa_Builds/Textos.lua
+Alfa/Media/UI/chevron-down.tga	32x32	TEXTURAS.PY	Alfa_Bolsas\Ventana.lua:278, Alfa_Enciclopedia\Ventana.lua:556, Alfa_Nucleo\Kit\Basicos.lua:1572
+Alfa/Media/UI/chevron-left.tga	32x32	por nombre	src/Alfa_Bienvenida/Escritorio.lua, src/Alfa_Bienvenida/EscritorioAuto.lua, src/Alfa_Bienvenida/Ventana.lua
+Alfa/Media/UI/chevron-right.tga	32x32	TEXTURAS.PY	Alfa_Rutas\Cerca.lua:567
+Alfa/Media/UI/chevron-up.tga	32x32	por nombre	src/Alfa_Bienvenida/Escritorio.lua, src/Alfa_Inicio/Acomodo.lua, src/Alfa_Rutas/VistaArbol.lua
+Alfa/Media/UI/circle.tga	32x32	TEXTURAS.PY	Alfa\Nav\Arrow.lua:210, Alfa\Nav\Arrow.lua:837, Alfa\Nav\Arrow.lua:1485
+Alfa/Media/UI/close.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Bolsas/Textos.lua, src/Alfa_Builds/Textos.lua
+Alfa/Media/UI/compact.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Builds/Datos.lua, src/Alfa_Lya/Pagina.lua
+Alfa/Media/UI/cross.tga	32x32	por nombre	src/Alfa_Combate/Textos.lua, src/Alfa_Comodidades/Probador.lua, src/Alfa_Lya/Textos.lua
+Alfa/Media/UI/dart-edge.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:207
+Alfa/Media/UI/dart-gold.tga	128x128	por nombre	motor/Alfa/Nav/Arrow.lua
+Alfa/Media/UI/dart.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:203
+Alfa/Media/UI/discord.tga	32x32	TEXTURAS.PY	Alfa_Manada\Pagina.lua:419
+Alfa/Media/UI/flag.tga	32x32	por nombre	src/Alfa_Builds/Datos.lua, src/Alfa_Nucleo/Kit/Piel.lua, motor/Alfa/Theme/Theme.lua
+Alfa/Media/UI/founder-emblem.tga	64x64	por nombre	motor/Alfa/Rares/Toast.lua
+Alfa/Media/UI/gamepad.tga	32x32	por nombre	src/Alfa_Bolsas/Textos.lua, src/Alfa_Mundo/MapaJuego.lua, src/Alfa_Mundo/Textos.lua
+Alfa/Media/UI/gear.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Bolsas/Bolsas.lua, src/Alfa_Bolsas/Textos.lua
+Alfa/Media/UI/guides.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Builds/Textos.lua, src/Alfa_Comercio/Textos.lua
+Alfa/Media/UI/hourglass-sand.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:247
+Alfa/Media/UI/hourglass.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:243, Alfa\Theme\Theme.lua:992
+Alfa/Media/UI/house.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Bolsas/Textos.lua, src/Alfa_Comercio/Pagina.lua
+Alfa/Media/UI/icon-accept.tga	32x32	por nombre	motor/Alfa/UI/GuideFrame.lua, motor/Alfa/UI/Options.lua
+Alfa/Media/UI/icon-achieve.tga	32x32	por nombre	motor/Alfa/UI/GuideFrame.lua, motor/Alfa/UI/Picker.lua
+Alfa/Media/UI/icon-boat.tga	32x32	por nombre	motor/Alfa/Nav/Alerts.lua, motor/Alfa/Nav/Arrow.lua
+Alfa/Media/UI/icon-buy.tga	32x32	por nombre	src/Alfa_Inicio/Clase.lua, src/Alfa_Inicio/Inicio.lua, src/Alfa_Rutas/Cerca.lua
+Alfa/Media/UI/icon-collect.tga	32x32	por nombre	src/Alfa_Inicio/Clase.lua, src/Alfa_Inicio/Inicio.lua, src/Alfa_Nucleo/Nucleo.lua
+Alfa/Media/UI/icon-craft.tga	32x32	por nombre	src/Alfa_Inicio/Clase.lua, src/Alfa_Inicio/Inicio.lua, src/Alfa_Rutas/Cerca.lua
+Alfa/Media/UI/icon-dungeon.tga	32x32	TEXTURAS.PY	Alfa_Mazmorras\Capa.lua:27
+Alfa/Media/UI/icon-elite.tga	32x32	por nombre	src/Alfa_Builds/Datos.lua
+Alfa/Media/UI/icon-explore.tga	32x32	TEXTURAS.PY	Alfa_Mundo\Capas.lua:445, Alfa_Mundo\Capas.lua:452
+Alfa/Media/UI/icon-fly.tga	32x32	TEXTURAS.PY	Alfa_Comodidades\VueloReloj.lua:202
+Alfa/Media/UI/icon-gate.tga	32x32	por nombre	motor/Alfa/Nav/Arrow.lua
+Alfa/Media/UI/icon-goto.tga	32x32	TEXTURAS.PY	Alfa_Mundo\Capas.lua:351, Alfa_Mundo\Capas.lua:357, Alfa_Mundo\Capas.lua:366
+Alfa/Media/UI/icon-hearth.tga	32x32	por nombre	src/Alfa_Builds/Datos.lua, src/Alfa_Rutas/Cerca.lua, motor/Alfa/Nav/Arrow.lua
+Alfa/Media/UI/icon-kill.tga	32x32	por nombre	src/Alfa_Builds/Datos.lua, motor/Alfa/UI/GuideFrame.lua, motor/Alfa/UI/Options.lua
+Alfa/Media/UI/icon-learn.tga	32x32	por nombre	src/Alfa_Rutas/Cerca.lua
+Alfa/Media/UI/icon-level.tga	32x32	TEXTURAS.PY	Alfa_Mundo\Capas.lua:454
+Alfa/Media/UI/icon-lift.tga	32x32	por nombre	motor/Alfa/Nav/Arrow.lua
+Alfa/Media/UI/icon-mount.tga	32x32	por nombre	src/Alfa_Inicio/Clase.lua, src/Alfa_Inicio/Inicio.lua, src/Alfa_Rutas/Cerca.lua
+Alfa/Media/UI/icon-note.tga	32x32	TEXTURAS.PY	Alfa_Mundo\Capas.lua:456
+Alfa/Media/UI/icon-rep.tga	32x32	por nombre	motor/Alfa/UI/GuideFrame.lua, motor/Alfa/UI/Picker.lua
+Alfa/Media/UI/icon-sethome.tga	32x32	por nombre	src/Alfa_Inicio/Clase.lua, src/Alfa_Inicio/Inicio.lua
+Alfa/Media/UI/icon-skill.tga	32x32	por nombre	src/Alfa_Inicio/Clase.lua, src/Alfa_Inicio/Inicio.lua
+Alfa/Media/UI/icon-talk.tga	32x32	por nombre	motor/Alfa/UI/GuideFrame.lua
+Alfa/Media/UI/icon-train.tga	32x32	por nombre	src/Alfa_Rutas/Cerca.lua, motor/Alfa/UI/GuideFrame.lua, motor/Alfa/UI/Picker.lua
+Alfa/Media/UI/icon-treasure.tga	32x32	TEXTURAS.PY	Alfa_Mundo\Marcadores.lua:49, Alfa_Recoleccion\Nodos.lua:143, Alfa_Recoleccion\Recoleccion.lua:161
+Alfa/Media/UI/icon-use.tga	32x32	por nombre	motor/Alfa/Nav/Arrow.lua, motor/Alfa/UI/GuideFrame.lua
+Alfa/Media/UI/icon-vendor.tga	32x32	TEXTURAS.PY	Alfa_Pesca\Guia.lua:234
+Alfa/Media/UI/info.tga	32x32	por nombre	src/Alfa_Bienvenida/Diagnostico.lua, src/Alfa_Bienvenida/EscritorioPagina.lua, src/Alfa_Bienvenida/EscritorioPaneles.lua
+Alfa/Media/UI/layers.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Manada/Textos.lua, src/Alfa_Mundo/Mundo.lua
+Alfa/Media/UI/lock.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Bolsas/Bolsas.lua, src/Alfa_Bolsas/Textos.lua
+Alfa/Media/UI/menu.tga	32x32	por nombre	src/Alfa_Bienvenida/Escritorio.lua, src/Alfa_Bienvenida/EscritorioPaneles.lua, src/Alfa_Bienvenida/Teclas.lua
+Alfa/Media/UI/palette.tga	32x32	por nombre	motor/Alfa/Theme/Theme.lua, motor/Alfa/Theme/Widgets.lua, motor/Alfa/UI/Options.lua
+Alfa/Media/UI/plug.tga	32x32	por nombre	motor/Alfa/UI/Options.lua
+Alfa/Media/UI/plus.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Curacion/Hechizos.lua, src/Alfa_Inicio/Clase.lua
+Alfa/Media/UI/qol-coin.tga	32x32	por nombre	src/Alfa_Bolsas/Botones.lua, src/Alfa_Inicio/Clase.lua, src/Alfa_Inicio/Inicio.lua
+Alfa/Media/UI/qol-ring.tga	32x32	por nombre	motor/Alfa/Nav/Alerts.lua, motor/Alfa/Rares/Toast.lua
+Alfa/Media/UI/qol-target.tga	32x32	TEXTURAS.PY	Alfa_Mundo\Capas.lua:458, Alfa_Mundo\Capas.lua:460
+Alfa/Media/UI/qol-toggles.tga	32x32	por nombre	motor/Alfa/UI/Options.lua
+Alfa/Media/UI/qol-upgrade.tga	32x32	por nombre	src/Alfa_Bolsas/Botones.lua, src/Alfa_Inicio/Clase.lua, src/Alfa_Inicio/Inicio.lua
+Alfa/Media/UI/record.tga	32x32	por nombre	src/Alfa_Combate/Resumen.lua, src/Alfa_Lya/Dia.lua, src/Alfa_Lya/Festejos.lua
+Alfa/Media/UI/reload.tga	32x32	por nombre	src/Alfa_Bienvenida/Bienvenida.lua, src/Alfa_Bienvenida/Escritorio.lua, src/Alfa_Bienvenida/EscritorioAuto.lua
+Alfa/Media/UI/reset.tga	32x32	por nombre	src/Alfa_Bienvenida/EscritorioEditor.lua, src/Alfa_Bienvenida/EscritorioPagina.lua, src/Alfa_Bienvenida/Pagina.lua
+Alfa/Media/UI/resize.tga	32x32	TEXTURAS.PY	Alfa_Bienvenida\Ventana.lua:343, Alfa_Bienvenida\Ventana.lua:345, Alfa_Bienvenida\Ventana.lua:346
+Alfa/Media/UI/search.tga	32x32	por nombre	src/Alfa_Bienvenida/EscritorioPagina.lua, src/Alfa_Bienvenida/Pagina.lua, src/Alfa_Bienvenida/Textos.lua
+Alfa/Media/UI/shadow.tga	64x64	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Builds/PesosAlfa.lua, src/Alfa_Builds/Textos.lua
+Alfa/Media/UI/skin-check.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:218
+Alfa/Media/UI/skin-ring.tga	128x128	TEXTURAS.PY	Alfa\Nav\Arrow.lua:214
+Alfa/Media/UI/skip.tga	32x32	por nombre	src/Alfa_Bienvenida/Textos.lua, src/Alfa_Nucleo/Comandos.lua, src/Alfa_Nucleo/Raros.lua
+Alfa/Media/UI/sliders.tga	32x32	por nombre	motor/Alfa/Theme/Theme.lua, motor/Alfa/UI/Options.lua, motor/Alfa/UI/Picker.lua
+Alfa/Media/UI/star.tga	32x32	por nombre	src/Alfa_Bolsas/Atajos.lua, src/Alfa_Combate/Resumen.lua, src/Alfa_Curacion/Hechizos.lua
+Alfa/Media/UI/veil-soft.tga	64x64	por nombre	motor/Alfa/Theme/Theme.lua
+Alfa/Media/UI/white.tga	8x8	por nombre	src/Alfa_Bienvenida/Escritorio.lua, src/Alfa_Bienvenida/EscritorioAsistente.lua, src/Alfa_Bienvenida/EscritorioFondo.lua
+Alfa/Media/UI/window.tga	32x32	por nombre	src/Alfa_Bienvenida/EscritorioPagina.lua, src/Alfa_Bienvenida/Pagina.lua, src/Alfa_Bienvenida/Textos.lua
+107 filas; 37 nombres de texturas.py

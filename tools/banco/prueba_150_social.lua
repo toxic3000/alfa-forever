@@ -124,10 +124,20 @@ PASO("La Jauría: el historial de raros guardado y el fundador, sin el motor", f
   local r = GetRealmName and GetRealmName()
   if type(r) ~= "string" or r == "" then r = "?" end
   AlfaDB.rares = { history = { [r] = { ["rare:1"] = { kind = "rare" }, ["rare:2"] = { kind = "rare" }, ["treasure:1"] = { kind = "treasure" } } } }
+  -- puente 1.5.0 (oleada 3): sin Polestar el historial es el de AlfaRaros; lo del motor
+  -- llega por la migración 7 (copia, nunca borra). Aquí se corre esa copia.
+  local Ra = rawget(_G, "AlfaRaros")
+  local d = AlfaNucleo.Datos("raros")
+  local guardado = d.historial
+  d.historial = {}
+  if Ra and Ra.TraerDelMotor then Ra.TraerDelMotor(AlfaDB) end
   local h = U.HistorialRaros()
   REVISA(h and h["rare:2"], "no leyó el historial de raros de este reino")
+  REVISA(AlfaDB.rares and AlfaDB.rares.history[r]["rare:2"], "la migración 7 borró lo del motor")
+  d.historial = {}
   AlfaDB.rares = nil
   REVISA(U.HistorialRaros() == nil and AlfaDB.rares == nil, "leer el historial creó datos")
+  d.historial = guardado
   AlfaDB.rares = antes
 end)
 

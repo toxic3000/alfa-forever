@@ -10,7 +10,7 @@
 -- confirmación.
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 local Cr, T = M.Cerrar, M.Tareas
 
@@ -152,10 +152,25 @@ function M.BloqueMisiones(padre, alCambiar)
 	function b:Llenar()
 		local lista = Cr.Lista()
 		if not lista then
+			-- 1.5.0 (serie de pruebas, escenario 4): sin los datos (en pelea no cargan) la
+			-- revisión responde al momento sin lista; rehacer la página entonces la volvía
+			-- a pedir sin fin («C stack overflow» al abrir Rutas en combate). Sin lista se
+			-- dice por qué y, si es la pelea, se vuelve a pedir al terminar.
+			local porQue
 			if not T.Corriendo("cerrar:revisar") then
-				Cr.Revisar(function() if alCambiar then alCambiar() end end)
+				Cr.Revisar(function(nueva, motivo)
+					if nueva then
+						if alCambiar then alCambiar() end
+					elseif InCombatLockdown and InCombatLockdown() then
+						N.FueraDeCombate("rutas.cerrar.revisar", function() if alCambiar then alCambiar() end end)
+					else
+						porQue = motivo
+					end
+				end)
 			end
-			K.Escribir(self.Cargando, L["Revisando tu registro…"])
+			local I = M.Indice
+			K.Escribir(self.Cargando, (InCombatLockdown and InCombatLockdown() and L["Espera a salir de combate."])
+				or (porQue and I and I.TextoMotivo and I.TextoMotivo(porQue)) or L["Revisando tu registro…"])
 			K.Mostrar(self.Cargando, true)
 			K.Mostrar(self.Barra, false)
 			K.Mostrar(self.Resumen, false)

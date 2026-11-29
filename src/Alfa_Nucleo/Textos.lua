@@ -3,6 +3,14 @@
 local ADDON, M = ...
 
 M.EN = {
+	-- 1.5.0 (oleada 3, B1): el olfato de raros propio (Raros.lua)
+	["Un raro sin nombre"] = "Unknown rare",
+	["Un raro"] = "A rare",
+	["rares [prueba]: abre los raros o enseña un aviso de muestra"] = "rares [test]: open Rares, or show a sample alert",
+	-- 1.5.0 (oleada 3): las piezas viejas de Alfa que quedaron en AddOns (Viejas.lua)
+	["Alfa está al día"] = "Alfa is up to date",
+	["Quité una pieza vieja de Alfa; se va del todo al reiniciar."] = "I turned off an old piece of Alfa; it goes away for good when you restart.",
+	["Quité unas piezas viejas de Alfa; se van del todo al reiniciar."] = "I turned off some old pieces of Alfa; they go away for good when you restart.",
 	-- 1.5.0 (paquete 2: la paleta del Kit)
 	["Grafito"] = "Graphite",
 	["Noche"] = "Night",
@@ -567,3 +575,32 @@ M.EN["No, déjalos"] = "No, keep them"
 M.EN["Al entrar"] = "At login"
 M.EN["Con la calma"] = "During quiet time"
 M.EN["De Lya"] = "From Lya"
+-- 1.5.0 (oleada 3, B6): Alfa con mando (Mando.lua)
+M.EN["Equis"] = "Cross"
+M.EN["Círculo"] = "Circle"
+M.EN["Cuadrado"] = "Square"
+M.EN["Triángulo"] = "Triangle"
+M.EN["Cruceta arriba"] = "D-pad up"
+M.EN["Cruceta abajo"] = "D-pad down"
+M.EN["Cruceta izquierda"] = "D-pad left"
+M.EN["Cruceta derecha"] = "D-pad right"
+M.EN["Elegir"] = "Select"
+M.EN["Moverte"] = "Move"
+M.EN["Ajustar"] = "Adjust"
+M.EN["De fábrica"] = "Default"
+M.EN["Pestañas"] = "Tabs"
+M.EN["Mando"] = "Gamepad"
+M.EN["Juega Alfa con mando: sus ventanas y sus botones."] = "Play Alfa with a gamepad: its windows and its buttons."
+M.EN["Navegación"] = "Navigation"
+M.EN["Tu mando"] = "Your gamepad"
+M.EN["Nombres de los botones"] = "Button names"
+M.EN["Los nombres que Alfa da a los botones de tu mando. «Automático» los lee del mando."] = "The names Alfa shows for your gamepad's buttons. Automatic reads them off the gamepad."
+M.EN["Automático"] = "Automatic"
+M.EN["Xbox (A, B, X, Y)"] = "Xbox (A, B, X, Y)"
+M.EN["PlayStation (figuras)"] = "PlayStation (shapes)"
+M.EN["Llevar las ventanas de Alfa con el mando"] = "Navigate Alfa's windows"
+M.EN["Con una ventana de Alfa abierta, la cruceta se mueve por ella, A elige, B cierra, LB y RB cambian de pestaña e Y devuelve un ajuste a su valor de fábrica. Fuera de combate; al cerrar la ventana, el juego recupera todos los botones."] = "While an Alfa window is open, the D-pad moves through it, A selects, B closes, LB and RB change tabs, Y restores a default. Out of combat; the game gets every button back when the window closes."
+M.EN["Ayuda de los botones"] = "Button hints"
+M.EN["Una barra bajo la ventana dice qué hace cada botón."] = "A bar under the window says what each button does."
+M.EN["Usarlo también con teclado y ratón"] = "Use with the keyboard and mouse"
+M.EN["Apagado, Alfa usa el mando solo con la interfaz de mando del juego. Prendido, también con teclado y ratón, mientras el mando esté prendido en las opciones del juego y conectado."] = "Off, Alfa uses the gamepad only with the game's gamepad interface. On, also with the keyboard and mouse interface, while the gamepad is turned on in the game's options and plugged in."

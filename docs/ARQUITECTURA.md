@@ -1,27 +1,25 @@
 # Arquitectura de Alfa
 
-Alfa es un solo addon para WoW Forever (cliente 1.60.1, `## Interface: 16001`) hecho por toxic3000 / La Jauría. Junta en un solo lugar guías, mapa, bolsas, builds, curación, recolección, mazmorras, pesca, comercio y comodidades, sobre el motor de Polestar. Es software libre bajo la GPL-3.0.
+Alfa es un solo addon para WoW Forever (cliente 1.60.1, `## Interface: 16001`) hecho por toxic3000 / La Jauría. Junta en un solo lugar guías, mapa, bolsas, builds, curación, recolección, mazmorras, pesca, comercio y comodidades. Es software libre bajo la GPL-3.0. Nació sobre el motor de Polestar; desde la 1.5.0 no lleva nada de él (ver `docs/notas-1.5.0/oleada3-D.md`).
 
 ## Cómo se construye
 
 ```
-upstream/polestar-<v>/   Polestar publicado, bajado y verificado (no va en git)
-src/Alfa_*/              módulos propios (sí van en git)
-tools/                   fetch_upstream, build, renombrar, parches, revisar, humo
+motor/Alfa/              el addon Alfa: su .toc propio (Alfa.toc), sus atajos (Bindings.xml), la base, la navegación y la interfaz
+src/Alfa_*/              módulos propios y paquetes de datos (sí van en git)
+tools/                   build, revisar, humo, prueba, empaquetar, instalar...
 dist/                    lo que se instala en Interface/AddOns (no va en git)
-motor/                   la interfaz propia del motor (diseño A) y sus archivos propios
 referencia/              código de la interfaz de Forever (no va en git)
 ```
 
 ```bash
-python -I tools/fetch_upstream.py 0.3.7.2      # una vez por versión de Polestar
 python -I tools/build.py                       # arma dist/
 .venv/Scripts/python -I tools/revisar.py       # sintaxis Lua 5.1 + TOC/XML
 .venv/Scripts/python -I tools/humo.py          # carga los módulos con el juego simulado
 ```
 
-- **Motor (dist/Alfa y sus partes):** es Polestar con el nombre cambiado. `build.py` reemplaza Polestar por Alfa en el código y los textos, pero nunca en los comentarios, porque ahí están los avisos de copyright que la GPL obliga a conservar. Los cambios de comportamiento van en `tools/parches.py`: cada parche debe encajar exactamente, y si Polestar cambia ese código la construcción se detiene. **Nunca se edita dist/ a mano.**
-- **Actualizar Polestar:** se cambia `upstream` en `tools/alfa.json`, se corre `fetch_upstream.py` y luego `build.py`; si un parche ya no encaja, se ajusta.
+- **El addon Alfa (dist/Alfa):** sale tal cual de `motor/Alfa`, con su `.toc` propio (`motor/Alfa/Alfa.toc`: cada archivo nuevo va ahí, en su orden de carga). `build.py` se detiene si el `.toc` pierde `AlfaDB`, `AlfaCharDB`, la interfaz 16001 o un atajo de `Bindings.xml`. **Nunca se edita dist/ a mano.**
+- **Hasta la 1.4.9** el motor era Polestar renombrado y parchado (`upstream/`, `tools/parches.py`); desde la 1.5.0 eso ya no existe (lo que queda de esa época está en las notas de cada versión).
 - **Versión única:** el build pone la versión de `tools/alfa.json` en todos los `.toc`, también en los de `src/`.
 
 ## El motor que usan los módulos

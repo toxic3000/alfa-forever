@@ -25,7 +25,7 @@
 -- Tecla: ALFA_RUTAS_MAS_CERCA (Bindings.xml).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Ir = {}
 M.IrMision = Ir
 
@@ -34,7 +34,7 @@ N.Fabrica(M.ID, { llevameMision = true })
 local type, ipairs, pairs, tonumber, tostring, pcall = type, ipairs, pairs, tonumber, tostring, pcall
 local format = string.format
 
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 local function I() return M.Indice end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -44,7 +44,7 @@ function Ir.Encendido() return N.Ajuste(M.ID .. ".llevameMision") ~= false end
 
 local function codexCargado()
 	local C = CX()
-	return C and C.IsLoaded and C.IsLoaded() and true or false
+	return C and C.Listo and C.Listo() and true or false
 end
 
 local function desdeAqui() return M.Aqui() end
@@ -82,7 +82,7 @@ end
 local function entrega(qid, desde, sinCargar)
 	local Ix = I()
 	if codexCargado() and Ix and Ix.FinDe then
-		local q = CX().Quest(qid)
+		local q = CX().Mision(qid)
 		local ok, fin = pcall(Ix.FinDe, q and q["end"], desde, Ix.Jugador())
 		if ok and fin then return punto(fin, fin.name) end
 	end
@@ -120,7 +120,7 @@ local function objetivo(qid, desde, sinCargar)
 		local listo, motivo = Ix.CodexListo()
 		if not listo then return nil, motivo end
 	end
-	local q = CX().Quest(qid)
+	local q = CX().Mision(qid)
 	if not q then return nil, "sinLugar" end
 	local ok, partes = pcall(Ix.PasosMision, q, desde)
 	if not (ok and type(partes) == "table") then return nil, "sinLugar" end

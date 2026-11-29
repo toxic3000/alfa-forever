@@ -24,7 +24,7 @@
 --   MapaGrupo.Pendiente() -> bool    MapaGrupo.Olvidar()   (los lugares guardados)
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local Mg = {}
 M.MapaGrupo = Mg
 
@@ -37,7 +37,7 @@ local format, concat = string.format, table.concat
 local MAX_PINES = 25
 
 local function CP() return N.Cliente end
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function encendido() return N.Ajuste(M.ID .. ".mapaGrupo") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
@@ -110,7 +110,7 @@ local function lugar(qid, desde)
 	local g = lugares[qid]
 	if g and g.lista == lista then return g.p or nil end
 	local C = CX()
-	local q = C and C.Quest(qid)
+	local q = C and C.Mision(qid)
 	local I = M.Indice
 	local ok, pm = pcall(I.PasosMision, q, desde)
 	local p = ok and pm and ((not lista and pm.objetivo) or pm.fin) or nil
@@ -124,7 +124,7 @@ end
 function Mg.Datos()
 	if not (encendido() and enGrupo()) or enCombate() then return {} end
 	local C = CX()
-	if not (C and C.IsLoaded and C.IsLoaded()) then return {} end
+	if not (C and C.Listo and C.Listo()) then return {} end
 	local Cp = CP()
 	local gente = miembros()
 	if #gente == 0 then return {} end
@@ -193,14 +193,14 @@ function Mg.Pines(datos)
 end
 
 function Mg.Pintar()
-	local P = A.Pins
-	if not (P and P.SetLayer and P.ClearLayer) then return end
+	local P = N.Pines
+	if not (P and P.Capa and P.Limpiar) then return end
 	if enCombate() then
 		M.N.FueraDeCombate("rutas:mapaGrupo", Mg.Pintar)
 		return
 	end
 	local pines = Mg.Pines()
-	if #pines > 0 then P.SetLayer(CAPA, pines, { world = true, minimap = false, edge = false }) else P.ClearLayer(CAPA) end
+	if #pines > 0 then P.Capa(CAPA, pines, { world = true, minimap = false, edge = false }) else P.Limpiar(CAPA) end
 end
 
 -- 1.3.1: ¿hay un mapa a la vista? El del juego o el de Alfa
@@ -260,7 +260,7 @@ N.Evento("QUEST_ACCEPTED", luego)
 N.Evento("QUEST_REMOVED", luego)
 N.Evento("UNIT_QUEST_LOG_CHANGED", function(_, u) if type(u) == "string" and u:match("^party") then luego() end end)
 N.Evento("ZONE_CHANGED_NEW_AREA", function() Mg.Olvidar() luego() end)
-N.Escuchar("CODEX_LOADED", function() Mg.Olvidar() luego() end)
+N.Escuchar("ALFA_DATOS_LISTOS", function() Mg.Olvidar() luego() end)
 
 N.AlConectar(function()
 	-- El mapa del juego avisa al abrirse: lo pendiente se pinta ya.

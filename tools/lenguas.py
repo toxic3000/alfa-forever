@@ -24,7 +24,10 @@ AVISO IDIOMA (para el agente del área o para acortar su traducción en
 textos/<lengua>/*.json); con --estricto también falla. Los «no salió «...»»
 de una galería son revisiones en español y no cuentan en las otras lenguas.
 
-tools/prueba.py lo corre en paralelo con lo demás (`trabajos()` + `informe()`).
+tools/prueba.py lo corre en paralelo con lo demás (`trabajos()` + `informe()`),
+estricto desde la 1.5.0: un CORTADO o un SALE en cualquier lengua hace fallar.
+El banco mide el chino y el coreano a una letra entera (mock.lua) y los dibuja
+con una letra que los tiene, partiendo el chino entre letras (render.py).
 """
 import os
 import pathlib
@@ -93,7 +96,7 @@ def informe(resultados: dict, estricto=False) -> tuple:
                 texto.append(f"IDIOMA {loc} {escena}: {l}" if not l.startswith("   ") else l)
             else:
                 cortes += 1
-                texto.append(f"AVISO IDIOMA {loc} {escena}: {l}")
+                texto.append(f"{'IDIOMA' if estricto else 'AVISO IDIOMA'} {loc} {escena}: {l}")
     lenguas = sorted({k[0] for k in resultados})
     texto.append(f"IDIOMAS: {len(lenguas)} lenguas, {len(resultados)} escenas, {cortes} textos cortados, {errores} errores")
     return texto, bool(errores or (estricto and cortes))

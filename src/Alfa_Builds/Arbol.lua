@@ -13,9 +13,12 @@
 -- API clásica (GetNumTalentTabs, GetTalentInfo, GetTalentPrereqs).
 --
 --   T.Leer() -> vivo | nil, razon     ("sinapi" | "sinconfig" | "sinarbol")
---   T.Resolver(build, vivo) -> res    { nodo = spell -> nodeID, faltan, recorte }
+--   T.Resolver(build, vivo) -> res    { nodo = spell -> nodeID, faltan, recorte, porLugar }
+--                                     (por hechizo, lectura guardada, nombre del juego,
+--                                     nombre en inglés y, 1.5.0, por su lugar: T.PorPosicion)
+--   T.NombresReservados(plan) -> { nombre... }  los que no están y cuyo punto se dejó libre
 --   T.Estado(build, vivo, res) -> st  { hechos, total, siguiente, fuera, libres, gastados }
---   T.PlanCompra(build, vivo, res) -> plan { compras, pendientes, saltados }
+--   T.PlanCompra(build, vivo, res) -> plan { compras, pendientes, saltados, reservados, bloqueados }
 --   T.Aplicar(plan, alTerminar) -> ok, razon
 --   T.Disposicion(vivo) -> { specs, nodos, flechas } para dibujar
 --   T.Actual() -> vivo (en caché, se renueva con los eventos de talentos)
@@ -282,6 +285,7 @@ function T.Leer()
 				actual = R(info.currentRank) or R(info.activeRank) or 0,
 				compra = R(info.canPurchaseRank) and true or false,
 				disponible = R(info.isAvailable) ~= false, flechaOk = R(info.meetsEdgeRequirements) ~= false,
+				disponibleLeido = type(R(info.isAvailable)) == "boolean",
 				x = R(info.posX), y = R(info.posY), spec = spec, flechas = flechas,
 			}
 			vivo.nodos[id] = n
@@ -340,9 +344,10 @@ end
 
 -- -> res = { nodo = { [spell] = nodeID }, faltan = { nombre... }, recorte = { [spell] = max } }
 function T.Resolver(build, vivo)
-	local res = { nodo = {}, faltan = {}, recorte = {}, porNodo = {} }
+	local res = { nodo = {}, faltan = {}, recorte = {}, porNodo = {}, porLugar = {} }
 	if not (build and vivo) then return res end
 	local vistos, maxPedido, nombreDe = {}, {}, {}
+	local sinNodo, orden = {}, {}
 	for _, p in ipairs(build.picks) do
 		maxPedido[p.spell] = math.max(maxPedido[p.spell] or 0, p.rank)
 		nombreDe[p.spell] = nombreDe[p.spell] or p.nombre
@@ -351,6 +356,7 @@ function T.Resolver(build, vivo)
 		local spell = p.spell
 		if not vistos[spell] then
 			vistos[spell] = true
+			orden[#orden + 1] = spell
 			local id = vivo.porSpell[spell .. "#" .. (maxPedido[spell] or 0)] or vivo.porSpell[spell]
 			if not id then
 				local fid = enFoto(spell, nombreDe[spell])
@@ -363,18 +369,77 @@ function T.Resolver(build, vivo)
 				if not hit and nombreDe[spell] then hit = vivo.porNombre[nombreDe[spell]] end
 				if hit then id = hit end
 			end
-			if id then
+			if id and not res.porNodo[id] then
 				res.nodo[spell] = id
 				res.porNodo[id] = spell
-				local n = vivo.nodos[id]
-				if n and n.max > 0 and n.max < (maxPedido[spell] or 0) then res.recorte[spell] = n.max end
 			else
-				res.faltan[#res.faltan + 1] = T.Nombre(spell) or nombreDe[spell] or tostring(spell)
+				sinNodo[#sinNodo + 1] = spell
 			end
+		end
+	end
+	-- 1.5.0 (o3f): lo que no salió por hechizo ni por nombre, por su lugar en el
+	-- árbol (rama, fila, rangos; la columna solo desempata). Va después, para no
+	-- quitarle el hueco a un talento que sí se encontró por su nombre.
+	for _, spell in ipairs(sinNodo) do
+		local id = T.PorPosicion(build, vivo, spell, res.porNodo)
+		if id then
+			res.nodo[spell] = id
+			res.porNodo[id] = spell
+			res.porLugar[spell] = true
+		end
+	end
+	for _, spell in ipairs(orden) do
+		local id = res.nodo[spell]
+		if id then
+			local n = vivo.nodos[id]
+			if n and n.max > 0 and n.max < (maxPedido[spell] or 0) then res.recorte[spell] = n.max end
+		else
+			res.faltan[#res.faltan + 1] = T.Nombre(spell) or nombreDe[spell] or tostring(spell)
 		end
 	end
 	res.ok = #res.faltan == 0
 	return res
+end
+
+-- 1.5.0 (o3f): el nodo vivo en el lugar del talento del plan (Builds/<Clase>.lua,
+-- `posiciones`: rama, fila, columna aproximada y rangos). Solo un hueco libre de
+-- esa rama y fila con los mismos rangos, que no sea otro talento conocido del
+-- plan; si hay dos, el de la misma columna; si no queda claro, ninguno (mejor
+-- saltarlo que poner el punto en otro talento). -> nodeID | nil
+function T.PorPosicion(build, vivo, spell, ocupados)
+	local def = build and build.data
+	local pos = def and type(def.posiciones) == "table" and def.posiciones[spell]
+	local esp = pos and def.especialidades and def.especialidades[pos[1]]
+	local spec = esp and esp.indice
+	if not (spec and vivo and vivo.nodos) then return nil end
+	-- Los nombres de los talentos conocidos (en tu idioma y en inglés): un nodo
+	-- con uno de esos nombres es ese talento, no un hueco.
+	local conocidos = {}
+	for s in pairs(def.posiciones) do
+		local n = T.Nombre(s)
+		if n then conocidos[n] = true end
+	end
+	for _, b in ipairs(def.builds or {}) do
+		for _, t in ipairs(b.talentos or {}) do
+			if t[3] then conocidos[t[3]] = true end
+		end
+	end
+	local cand = {}
+	for id, n in pairs(vivo.nodos) do
+		if n.spec == spec and n.fila == pos[2] and n.max == pos[4] and not (ocupados and ocupados[id])
+			and not (n.spell and def.posiciones[n.spell]) and not (n.nombre and conocidos[n.nombre]) then
+			cand[#cand + 1] = id
+		end
+	end
+	if #cand == 1 then return cand[1] end
+	local hit
+	for _, id in ipairs(cand) do
+		if vivo.nodos[id].col == pos[3] then
+			if hit then return nil end
+			hit = id
+		end
+	end
+	return hit
 end
 
 ---------------------------------------------------------------------------
@@ -422,30 +487,119 @@ end
 -- Lo que compraría "Aplicar": en orden, mientras haya puntos libres.
 -- plan = { compras = { { nodo, rank, pick } }, pendientes (picks que esperan
 --          más nivel), saltados = { pick } (no están en tu árbol), config }
+--
+-- 1.5.0 (o3f): un talento del plan que no está en tu árbol (o un rango que tu
+-- árbol no tiene) se salta y su punto se queda libre para que lo elijas tú
+-- (plan.reservados), así lo demás cae en el nivel que el plan decía; si ya
+-- gastaste puntos fuera del plan, esos cuentan como tu elección y no se guarda
+-- otro (nunca se atora). Un talento que el árbol todavía no deja tomar (su
+-- fila pide más puntos en la rama, T.PUNTOS_FILA por fila, o le falta el de
+-- su flecha) espera y entra en cuanto se pueda, sin brincarse el orden de lo
+-- demás más que eso.
+T.PUNTOS_FILA = 5
+
 function T.PlanCompra(build, vivo, res)
-	local plan = { compras = {}, pendientes = 0, saltados = {}, config = vivo and vivo.config }
+	local plan = { compras = {}, pendientes = 0, saltados = {}, reservados = {}, bloqueados = {},
+		config = vivo and vivo.config, nombreDe = {} }
 	if not (build and vivo and res) then return plan end
-	local sim = {}
-	for id, n in pairs(vivo.nodos) do sim[id] = n.activo end
+	for _, p in ipairs(build.picks) do
+		if p.nombre and not plan.nombreDe[p.spell] then plan.nombreDe[p.spell] = p.nombre end
+	end
+	local sim, enRama, previos = {}, {}, {}
+	for id, n in pairs(vivo.nodos) do
+		sim[id] = n.activo or 0
+		if n.spec then enRama[n.spec] = (enRama[n.spec] or 0) + (n.activo or 0) end
+		for _, a in ipairs(n.flechas or {}) do
+			previos[a] = previos[a] or {}
+			previos[a][#previos[a] + 1] = id
+		end
+	end
+	-- Lo que el plan pone en cada nodo; lo de más ya es tu elección.
+	local planeado = {}
+	for _, p in ipairs(build.picks) do
+		local id = res.nodo[p.spell]
+		local tope = res.recorte[p.spell]
+		if id and not (tope and p.rank > tope) then planeado[id] = math.max(planeado[id] or 0, p.rank) end
+	end
+	local cubiertos = 0
+	for id, n in pairs(vivo.nodos) do
+		cubiertos = cubiertos + math.max(0, (n.activo or 0) - (planeado[id] or 0))
+	end
 	local libres = vivo.libres or 0
+	local function sePuede(id, n)
+		-- Lo que el juego ya deja tomar ahora se puede (comprar más solo abre más).
+		if n.disponible and n.flechaOk and n.disponibleLeido then return true end
+		if n.spec and n.fila and (enRama[n.spec] or 0) < T.PUNTOS_FILA * (n.fila - 1) then return false end
+		for _, pid in ipairs(previos[id] or {}) do
+			local pn = vivo.nodos[pid]
+			if pn and (sim[pid] or 0) < (pn.max or 0) then return false end
+		end
+		return true
+	end
+	local function comprar(p, id, n)
+		plan.compras[#plan.compras + 1] = { nodo = id, rank = p.rank, pick = p, nombre = n.nombre or p.nombre }
+		sim[id] = p.rank
+		if n.spec then enRama[n.spec] = (enRama[n.spec] or 0) + 1 end
+		libres = libres - 1
+	end
+	local espera, esperaNodo = {}, {}
+	local function vaciarEspera()
+		local hubo = true
+		while hubo and libres > 0 do
+			hubo = false
+			for i, e in ipairs(espera) do
+				if sePuede(e.id, e.n) then
+					table.remove(espera, i)
+					esperaNodo[e.id] = (esperaNodo[e.id] or 1) - 1
+					if esperaNodo[e.id] <= 0 then esperaNodo[e.id] = nil end
+					comprar(e.p, e.id, e.n)
+					hubo = true
+					break
+				end
+			end
+		end
+	end
 	for _, p in ipairs(build.picks) do
 		local id = res.nodo[p.spell]
 		local n = id and vivo.nodos[id]
 		local tope = res.recorte[p.spell]
 		if not n or (tope and p.rank > tope) then
 			plan.saltados[#plan.saltados + 1] = p
-		elseif (sim[id] or 0) < p.rank then
-			if libres > 0 then
-				plan.compras[#plan.compras + 1] = { nodo = id, rank = p.rank, pick = p, nombre = n.nombre or p.nombre }
-				sim[id] = p.rank
+			if cubiertos > 0 then
+				cubiertos = cubiertos - 1
+			elseif libres > 0 then
 				libres = libres - 1
-			else
+				plan.reservados[#plan.reservados + 1] = p
+			end
+		elseif (sim[id] or 0) < p.rank then
+			if libres <= 0 then
 				plan.pendientes = plan.pendientes + 1
+			elseif not esperaNodo[id] and sePuede(id, n) then
+				comprar(p, id, n)
+			else
+				espera[#espera + 1] = { p = p, id = id, n = n }
+				esperaNodo[id] = (esperaNodo[id] or 0) + 1
 			end
 		end
+		vaciarEspera()
+	end
+	-- Lo que se quedó esperando: con puntos todavía libres, el árbol no lo deja
+	-- (se dice); sin puntos, llega con tus próximos niveles.
+	for _, e in ipairs(espera) do
+		if libres > 0 then plan.bloqueados[#plan.bloqueados + 1] = e.p else plan.pendientes = plan.pendientes + 1 end
 	end
 	plan.sobran = libres
 	return plan
+end
+
+-- Los nombres (sin repetir) de los talentos cuyo punto se dejó libre.
+function T.NombresReservados(plan)
+	local vistos, out = {}, {}
+	for _, p in ipairs(plan and plan.reservados or {}) do
+		local n = T.Nombre(p.spell) or p.nombre or (plan.nombreDe and plan.nombreDe[p.spell]) or tostring(p.spell)
+		if not vistos[n] then vistos[n] = true out[#out + 1] = n end
+	end
+	return out
 end
 
 ---------------------------------------------------------------------------
@@ -531,7 +685,7 @@ function T.Aplicar(plan, alTerminar)
 	local puede, razon, textoJuego = T.PuedeEditar(config)
 	if not puede then return false, razon, textoJuego end
 	if #plan.compras == 0 then return false, "nada" end
-	local resumen = { compradas = 0, fallos = {} }
+	local resumen = { compradas = 0, fallos = {}, reservados = T.NombresReservados(plan) }
 	local fallado = {}
 	for _, c in ipairs(plan.compras) do
 		if fallado[c.nodo] then

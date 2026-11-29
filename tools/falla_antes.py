@@ -32,8 +32,11 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "tools"))
 import prueba  # noqa: E402
 
-DE_GIT = ["src", "motor", "marca", "vendor", "tools/alfa.json"]
-HERRAMIENTAS = ["build.py", "parches.py", "renombrar.py", "diferir.py", "tramos.py", "sangrado.py", "motor.py"]
+DE_GIT = ["src", "motor", "marca", "vendor", "tools/alfa.json", "LICENSE"]
+# Las herramientas de construcción. parches.py, diferir.py, tramos.py y motor.py (y upstream/) solo
+# los traen las versiones de antes de la 1.5.0, que se armaban desde Polestar: se sacan si esa
+# versión los tiene (sacar() pregunta a git), y el enlace a upstream/ solo si está en disco.
+HERRAMIENTAS = ["build.py", "renombrar.py", "sangrado.py", "ingles.py", "parches.py", "diferir.py", "tramos.py", "motor.py"]
 
 
 def sacar(ref: str, destino: pathlib.Path) -> None:
@@ -62,7 +65,8 @@ def enlazar(origen: pathlib.Path, enlace: pathlib.Path) -> None:
 def construir(ref: str, carpeta: pathlib.Path) -> tuple:
     """-> (dist, salida del build) o (None, salida) si no se pudo."""
     sacar(ref, carpeta)
-    enlazar(RAIZ / "upstream", carpeta / "upstream")
+    if (RAIZ / "upstream").is_dir():
+        enlazar(RAIZ / "upstream", carpeta / "upstream")
     dist = carpeta / "dist"
     r = subprocess.run([sys.executable, "-I", str(carpeta / "tools" / "build.py")], cwd=carpeta, capture_output=True,
                        text=True, encoding="utf-8", errors="replace",

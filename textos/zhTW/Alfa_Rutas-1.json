@@ -40,7 +40,6 @@
  "Alfa no pudo armar el camino a %s (%s). Míralo en el Buscador.": "Alfa 無法建立前往 %s 的路線（%s）。請在查詢中查看。",
  "Alfa no sabe de dónde sale este objeto.": "Alfa 不知道這件物品從哪裡來。",
  "Alfa vuelve a elegir desde donde estás ahora (las misiones fijas se quedan).": "Alfa 會從你目前的位置重新挑選（已釘選的任務會保留）。",
- "Alfa_Codex está apagado en la lista de addons.": "Alfa_Codex 在插件清單中被停用了。",
  "Aquí verás las misiones de cada tramo. Agrega tu primer tramo a la izquierda.": "每個路段的任務會顯示在這裡。請在左側新增你的第一個路段。",
  "Arcos": "弓",
  "Arma tu propia ruta, libera tus misiones y encuentra cualquier objeto del juego.": "建立你自己的路線、清理任務日誌，並找到遊戲中的任何物品。",
@@ -124,7 +123,6 @@
  "Fallida": "失敗",
  "Fallidas, grises (ya no dan XP) o muy lejos: las marca para abandonar. Las de grupo o mazmorra quedan fuera de la ruta.": "失敗的、灰色的（已不給經驗值）或太遠的任務會被標記為放棄。組隊或地城任務不會排進路線。",
  "Falta el final del texto: cópialo completo.": "文字的結尾不見了：請完整複製。",
- "Falta la carpeta Alfa_Codex: reinstala Alfa.": "缺少 Alfa_Codex 資料夾：請重新安裝 Alfa。",
  "Fijada: Alfa no la cambia al recalcular.": "已釘選：Alfa 重新計算時不會更換它。",
  "Fijar en este tramo": "釘選在這個路段",
  "Fin de tu ruta. Arma la siguiente en /alfa rutas.": "你的路線已結束。用 /alfa rutas 建立下一條。",
@@ -218,5 +216,7 @@
  "Alfa está armando tu ruta…": "Alfa 正在建立你的路線...",
  "Alfa está eligiendo…": "Alfa 正在挑選...",
  "Buscando otras misiones…": "正在尋找其他任務...",
- "Cambiar nombre…": "重新命名..."
+ "Cambiar nombre…": "重新命名...",
+ "Falta la carpeta Alfa_Datos: reinstala Alfa.": "缺少 Alfa_Datos 資料夾：請重新安裝 Alfa。",
+ "Alfa_Datos está apagado en la lista de addons.": "Alfa_Datos 在插件清單中被停用了。"
 }

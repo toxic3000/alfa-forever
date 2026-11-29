@@ -136,6 +136,38 @@ local function base(quests, npcs, objetos)
   }
 end
 
+-- puente 1.5.0 (oleada 3, C): la base ligera de Rutas ya no es la del motor (A.QuestDB):
+-- es AlfaDatos. Lo mismo de mentira, con la forma de AlfaDatos (Mision, Lugares,
+-- Nombre, Fuentes), para correr fn mientras.
+local function conDatos(quests, npcs, objetos, fn)
+  local AD = AlfaDatos
+  local function lugares(ref)
+    local out = {}
+    for _, s in ipairs(npcs[ref] and npcs[ref].spawns or {}) do
+      local c, wx, wy = mundo(s.map, s.x, s.y)
+      out[#out + 1] = { map = s.map, x = s.x, y = s.y, c = c, wx = wx, wy = wy }
+    end
+    return out
+  end
+  con(AD, {
+    Cargar = function() return true end, Listo = function() return true end,
+    Mision = function(q)
+      local r = quests[q]
+      if not r then return nil end
+      return { id = q, nivel = r[2], fin = r[8] and { r[8] } or {}, inicio = {}, objetivos = r[12] or {} }
+    end,
+    Lugares = lugares,
+    Nombre = function(tipo, ref) local n = tipo == "pnj" and npcs[ref] return n and n.name or nil end,
+    Fuentes = function(item)
+      local l = objetos and objetos[item]
+      if not l then return nil end
+      local pnj = {}
+      for _, o in ipairs(l) do pnj[#pnj + 1] = { id = o.id, pct = o.chance } end
+      return { pnj = pnj, obj = {}, vende = {} }
+    end,
+  }, fn)
+end
+
 local function conAvisos(fn)
   local avisos = {}
   con(K, { Aviso = function(o) avisos[#avisos + 1] = o end, PorLya = function() return false end }, fn)
@@ -157,6 +189,7 @@ step("La piedra de hogar a tiempo sale sin el Codex (con la base de misiones) y 
   cargas = 0
   Hg.Reiniciar()
   con(A, { Codex = CODEX_NO, QuestDB = base(quests, npcs), PlayerPoint = function() return pt(1440, 50, 50) end }, function()
+   conDatos(quests, npcs, nil, function()
     con(Cp, { MapToWorld = mundo, GetLogQuests = function() return { 911, 912, 913, 914 } end,
       IsQuestReadyForTurnIn = function() return true end,
       GetItemCount = function(id) return id == 6948 and 1 or 0 end,
@@ -175,6 +208,7 @@ step("La piedra de hogar a tiempo sale sin el Codex (con la base de misiones) y 
         end)
       end)
     end)
+   end)
   end)
   check(cargas == 0, "la piedra de hogar cargó el Codex")
   Hg.Reiniciar()
@@ -194,6 +228,7 @@ step("«Sube al nivel N»: dónde rinde más, sin el Codex", function()
   local objetos = { [500] = { { id = 31, name = "Ladrón Mano Negra", chance = 40 } } }
   cargas = 0
   con(A, { Codex = CODEX_NO, QuestDB = base(quests, npcs, objetos), PlayerPoint = function() return pt(1440, 50, 50) end }, function()
+   conDatos(quests, npcs, objetos, function()
     con(Cp, { MapToWorld = mundo, GetLogQuests = function() return { 801, 802 } end, IsQuestReadyForTurnIn = function() return false end,
       GetQuestLevel = function(q) return quests[q] and quests[q][2] end }, function()
       con(Ru.Indice, { Jugador = function() return { level = 12, xp = 600, xpMax = 1000 } end }, function()
@@ -206,6 +241,7 @@ step("«Sube al nivel N»: dónde rinde más, sin el Codex", function()
         check(d and d.texto and d.texto:find("Ladrón Mano Negra", 1, true) and d.uno, "el aviso de nivel no dice dónde rinde más")
       end)
     end)
+   end)
   end)
   check(cargas == 0, "«Sube al nivel» cargó el Codex")
   Nv.Olvidar()

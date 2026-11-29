@@ -108,7 +108,7 @@ step("El anuncio animado: barco y raro", function()
   for _ = 1, 400 do FIRE(f, "OnUpdate", 0.05) end
   check(not f:IsShown(), "el anuncio no se fue solo")
   local fueA
-  ns.Rares.Toast.Show({ kind = "rare", id = 61, name = "Thuros", level = 29, zone = "Bosque de Elwynn", map = 1429, x = 50, y = 50, yards = 85 })
+  RAROS_MOTOR().Toast.Show({ kind = "rare", id = 61, name = "Thuros", level = 29, zone = "Bosque de Elwynn", map = 1429, x = 50, y = 50, yards = 85 })
   check(f:IsShown() and tiene("Thuros") and (tiene("LYA OLFATE") or tiene("Lya olfateó")), "el raro no salió como anuncio")
   check(tiene("Clic: ir de caza"), "el anuncio del raro no dice cómo ir de caza")
   FIRE(f.Toque, "OnClick", "LeftButton")

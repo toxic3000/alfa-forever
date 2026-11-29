@@ -113,6 +113,8 @@ step("el pie no se rehace al cambiar de página", function()
   if veces > 3 then falla("el pie se rehízo " .. veces .. " veces en 5 cambios de página") end
 end)
 
+-- 1.5.0: el selector de guías del motor (UI/Picker.lua) se retiró; las guías se eligen en la página Ruta.
+if CON_MOTOR() then
 step("el selector de guías espera a que dejes de teclear", function()
   -- En Alfa, la biblioteca de Rutas reemplaza al selector del motor: aquí se
   -- abre el del motor a propósito.
@@ -139,6 +141,9 @@ step("el selector de guías espera a que dejes de teclear", function()
   if mientras > 0 then falla("el selector se repintó " .. mientras .. " veces mientras tecleabas") end
   pw:Hide()
 end)
+else
+  RETIRADO("el selector de guías del motor: el selector de guías espera a que dejes de teclear", "prueba_150_ventana_c.lua (la página Ruta de Alfa)")
+end
 
 
 step("escribir y borrar rápido no deja una búsqueda vieja", function()

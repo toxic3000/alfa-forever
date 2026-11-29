@@ -26,6 +26,10 @@ M.Ajustes = Aj
 -- mismo en los 10 idiomas que el que declara la ventana. Sin los textos del motor.
 local PAGINA, CLAVE, PESTANA = "discovery", "discovery", L["Mazmorras"]
 
+-- 1.5.0 (oleada 3, B): los de fábrica de «dungeons» eran del motor; sin él los
+-- pone Alfa con los mismos valores (el diario prendido, el aviso al acercarte).
+if N.AjusteDeFabrica("dungeons.enabled") == nil then N.Fabrica("dungeons", { enabled = true, headsUp = true }) end
+
 function Aj.Abrir() N.Emitir("SHOW_OPTIONS", "dungeons") end
 
 local function cambio() D.Avisar("ajustes") end

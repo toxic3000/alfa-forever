@@ -15,8 +15,9 @@
 --   3W|<map>|<x>|<y>|<f>|<etiqueta>  a dónde apunta mi flecha (solo con
 --                                    alguien siguiéndome; «3W|-»: a nada)
 --   3P|<nombre>|<id>,<id>,...        ¿me compartes estas? (a <nombre>)
--- Lo que se sabe de sus misiones sale de Quests/Party.lua (Party.Members,
--- su registro con su avance). Nada va al chat de nadie (REGLAS-BLIZZARD.md,
+-- Lo que se sabe de sus misiones (1.5.0): lo que publica el grupo de Alfa
+-- (N.Grupo.Miembros, si está) o, si no, lo que comparte la manada
+-- (AlfaManada.MisionesDe: lobos de tu hermandad). Nada va al chat de nadie (REGLAS-BLIZZARD.md,
 -- regla 3). Un freno por remitente: un 3W por segundo, un 3P cada 30 s.
 -- Ajuste rutas.rutaGrupo (de fábrica, sí). En combate, nada se ofrece.
 --
@@ -28,7 +29,7 @@
 --   RutaGrupo.AlMensaje(texto, remitente)   (lo que llega; el banco lo llama)
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local RG = {}
 M.RutaGrupo = RG
 
@@ -189,12 +190,12 @@ local sig -- { completo, corto, objetivo, at }
 function RG.Siguiendo() return sig and sig.completo or nil end
 
 local function pinta()
-	local P = A.Pins
-	if not (P and P.SetLayer and P.ClearLayer) then return end
+	local P = N.Pines
+	if not (P and P.Capa and P.Limpiar) then return end
 	local t = sig and sig.punto
-	if not t then P.ClearLayer(CAPA) return end
+	if not t then P.Limpiar(CAPA) return end
 	local r, g, b = K.Color("acento")
-	P.SetLayer(CAPA, { {
+	P.Capa(CAPA, { {
 		map = t.map, x = t.x, y = t.y, f = t.f, icon = "map:flightmaster", size = 16, priority = 3,
 		color = { r, g, b, 1 }, ring = { r, g, b, 1 }, label = format(L["La ruta de %s"], sig.corto),
 		tooltip = function(tip)
@@ -289,22 +290,37 @@ end
 -- Lo que lleva cada uno y pedírselas
 ---------------------------------------------------------------------------
 
-local function party() local P = A.Party return type(P) == "table" and P or nil end
+-- Quiénes de tu grupo y qué misiones llevan: { Members = fn -> { { name, quests = { [qid] = true } } } }.
+-- 1.5.0: sin el motor, de lo de Alfa (N.Grupo.Miembros, si lo hay; si no, la
+-- manada: AlfaManada.MisionesDe de cada uno de tu grupo que sea de tu hermandad).
+local function party()
+	local G = rawget(_G, "AlfaGrupo") -- (Alfa_Manada/Grupo.lua: lo que publica el grupo de Alfa)
+	if type(G) == "table" and type(G.Miembros) == "function" then return { Members = G.Miembros } end
+	G = N.Grupo
+	if type(G) == "table" and type(G.Miembros) == "function" then return { Members = G.Miembros } end
+	local Mn = rawget(_G, "AlfaManada")
+	if type(Mn) ~= "table" or type(Mn.MisionesDe) ~= "function" then return nil end
+	return { Members = function()
+		local out = {}
+		for _, m in ipairs(miembros()) do
+			local ok, q = pcall(Mn.MisionesDe, m.completo)
+			if not (ok and type(q) == "table") then ok, q = pcall(Mn.MisionesDe, m.corto) end
+			if ok and type(q) == "table" then out[#out + 1] = { name = m.completo, quests = q } end
+		end
+		return out
+	end }
+end
 
 -- ¿Te sirve esa misión? (no la tienes, no la hiciste, te alcanza el nivel)
 local function teSirve(qid)
 	local Cp = CP()
 	if Cp and Cp.EnMision and Cp.EnMision(qid) then return false end
 	if Cp and Cp.MisionHecha and Cp.MisionHecha(qid) then return false end
-	-- 1.4.7: el nivel mínimo, de los datos de Alfa; lo propio de Forever, del motor.
+	-- 1.4.7: el nivel mínimo, de los datos de Alfa (lo propio de Forever, de lo que
+	-- Alfa aprendió; sin dato, no se descarta).
 	local minimo
 	local m = M.MisionPropia(qid)
 	if m then minimo = tonumber(m.min) end
-	local Q = not minimo and M.Motor("QuestDB")
-	if Q and Q.IsLoaded and Q.IsLoaded() and Q.QuestRecord and Q.F then
-		local ok, r = pcall(Q.QuestRecord, qid)
-		minimo = ok and type(r) == "table" and tonumber(r[Q.F.MIN]) or nil
-	end
 	local I = M.Indice
 	local p = minimo and I and I.Jugador and I.Jugador()
 	if minimo and p and p.level and p.level < minimo then return false end

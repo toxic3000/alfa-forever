@@ -813,6 +813,12 @@ end
 
 -- El historial de raros de este reino (lo que anota el aviso de raros; solo se lee).
 function B.HistorialRaros()
+	-- 1.5.0 (oleada 3): el de Alfa (Alfa_Nucleo/Raros.lua; la migración 7 copió el del motor).
+	local Ra = rawget(_G, "AlfaRaros")
+	if type(Ra) == "table" and type(Ra.Historial) == "function" then
+		local ok, h = pcall(Ra.Historial)
+		if ok and type(h) == "table" then return next(h) ~= nil and h or nil end
+	end
 	local db = rawget(_G, "AlfaDB")
 	local h = type(db) == "table" and type(db.rares) == "table" and type(db.rares.history) == "table" and db.rares.history or nil
 	if not h then return nil end

@@ -1,0 +1,9 @@
+{
+ "Dar este tramo por hecho": "이 구간 완료로 표시",
+ "La flecha no va por un viaje con tramos.": "화살표가 구간이 있는 여정을 따라가고 있지 않아요.",
+ "No encontré la zona «%s».": "“%s” 지역을 찾지 못했어요.",
+ "Salta el tramo de ahora del viaje y planea el resto sin él": "지금 구간을 건너뛰고 나머지 길을 다시 계획해요",
+ "Saltar este tramo": "이 구간 건너뛰기",
+ "Uso: /way [zona] <x> <y> [texto]  ·  /way reset": "사용법: /way [지역] <x> <y> [텍스트]  ·  /way reset",
+ "Ya vas a bordo: este tramo no se puede saltar.": "이미 탑승 중이라 이 구간은 건너뛸 수 없어요."
+}

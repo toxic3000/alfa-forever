@@ -18,7 +18,6 @@
  "Fallida": "실패",
  "Fallidas, grises (ya no dan XP) o muy lejos: las marca para abandonar. Las de grupo o mazmorra quedan fuera de la ruta.": "실패했거나, 회색(더 이상 경험치를 주지 않음)이거나, 너무 먼 퀘스트를 포기 대상으로 표시합니다. 파티나 던전 퀘스트는 경로에서 뺍니다.",
  "Falta el final del texto: cópialo completo.": "텍스트 끝부분이 없습니다. 전체를 복사하세요.",
- "Falta la carpeta Alfa_Codex: reinstala Alfa.": "Alfa_Codex 폴더가 없습니다. Alfa를 다시 설치하세요.",
  "Fijada: Alfa no la cambia al recalcular.": "고정됨: 다시 계산해도 Alfa가 바꾸지 않습니다.",
  "Fijar en este tramo": "이 구간에 고정",
  "Fin de tu ruta. Arma la siguiente en /alfa rutas.": "경로 끝. 다음 경로는 /alfa rutas에서 만드세요.",
@@ -108,5 +107,6 @@
  "Otras armas": "기타 무기",
  "Otro material del catálogo...": "목록의 다른 재료...",
  "PNJ %d": "NPC %d",
- "Para abandonar": "포기 대상"
+ "Para abandonar": "포기 대상",
+ "Falta la carpeta Alfa_Datos: reinstala Alfa.": "Alfa_Datos 폴더가 없습니다. Alfa를 다시 설치하세요."
 }

@@ -31,6 +31,9 @@ end
 local function check(cond, msg) if not cond then NOTE("1.3.9 revisión", msg) end end
 local function T(n) RUN_TIMERS(n or 2) end
 local function con(t, campos, fn)
+  -- 1.5.0 (oleada 3, D): sin el motor (A.Engine, A.Levels...) no hay nada que fingir: lo
+  -- de Alfa ya no lo lee, y la parte con AlfaGuia de cada paso sigue probando lo mismo.
+  if t == nil and not CON_MOTOR() then return fn() end
   local antes = {}
   for k, v in pairs(campos) do antes[k] = { v = t[k] } t[k] = v end
   local ok, e = pcall(fn)

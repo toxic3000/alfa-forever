@@ -219,22 +219,23 @@ PASO("buscar, mazmorras y bienvenida llevan a las páginas de Alfa", function()
   local Rz = B.Reemplazos
   local antes = Rz.Reemplazo("SHOW_LOOKUP")
   Rz.Reemplazar("SHOW_LOOKUP", function(p) buscado = p end)
-  A.UI.ShowLookup({ query = "Lingote" })
+  -- (puente 1.5.0: el «Buscar» de la guía es AlfaBase.Buscador.Abrir; el selector del motor ya no existe)
+  Bu.Abrir({ query = "Lingote" })
   REVISA(buscado and buscado.buscar == "Lingote", "el botón «Buscar» de la guía no lleva a la Enciclopedia")
   Rz.Reemplazar("SHOW_LOOKUP", antes, E and E.Visible)
-  REVISA(A.UI.LookupRows(nil, 30, "x") == 30, "el selector todavía pone filas del buscador del motor")
   local abierta
   local antesM = Rz.Reemplazo("SHOW_DUNGEON")
   Rz.Reemplazar("SHOW_DUNGEON", function(p) abierta = p.mazmorra end)
   N.Emitir("SHOW_DUNGEON", "deadmines")
   REVISA(abierta == "deadmines", "SHOW_DUNGEON no va a la página de Mazmorras")
   abierta = nil
-  A.UI.DungeonsSection.HandIn("deadmines")
+  Mz.Entregar("deadmines")
   REVISA(abierta == "deadmines" or (AlfaMazmorras and AlfaMazmorras.Entregar), "«Entregar lo de la mazmorra» no lleva a Mazmorras")
   Rz.Reemplazar("SHOW_DUNGEON", antesM)
   REVISA(rawget(_G, "AlfaWelcome") == nil and rawget(_G, "AlfaWhatsNew") == nil and rawget(_G, "AlfaLookupSection") == nil,
     "quedó una ventana del motor")
-  REVISA(type(A.UI.Welcome) ~= "table" and type(A.UI.WhatsNew) ~= "table", "la bienvenida o las novedades del motor siguen")
+  local U = type(A) == "table" and rawget(A, "UI") or nil
+  REVISA(not (type(U) == "table" and (type(rawget(U, "Welcome")) == "table" or type(rawget(U, "WhatsNew")) == "table")), "la bienvenida o las novedades del motor siguen")
 end)
 
 PASO("el ratón sigue siendo del jugador", function() TIEMPO(5) RATON_LIMPIO("al final") end)

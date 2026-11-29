@@ -34,7 +34,7 @@ local format, concat = string.format, table.concat
 
 local VIGENCIA = 5 -- segundos que vale lo que se sabe del grupo
 
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 local function leer(v) if secreto(v) then return nil end return v end
@@ -196,7 +196,7 @@ end
 -- ¿Le alcanza el nivel? (sin saberlo, sí)
 local function leAlcanza(unit, qid)
 	local C = CX()
-	local q = C and C.IsLoaded and C.IsLoaded() and C.Quest and C.Quest(qid)
+	local q = C and C.Listo and C.Listo() and C.Mision and C.Mision(qid)
 	local minimo = type(q) == "table" and tonumber(q.minLevel)
 	if not minimo or not UnitLevel then return true end
 	local ok, n = pcall(UnitLevel, unit)

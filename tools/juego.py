@@ -7,7 +7,7 @@ Uso:
 Un evento mal escrito (RegisterEvent("QUEST_ACEPTED")) en el juego no da error:
 simplemente nunca llega. Una función de C_ que no existe en WoW Forever truena
 la primera vez que alguien la usa (y a veces solo en un rincón). Esto junta lo
-que el juego trae en referencia/wow-ui-source (bájalo con tools/fetch_upstream.py):
+que el juego trae en referencia/wow-ui-source (el código de la interfaz de WoW, rama «forever» de Gethe/wow-ui-source):
   * eventos: los `LiteralName` de Blizzard_APIDocumentationGenerated y los que
     registra la propia interfaz del juego (RegisterEvent("X") en su código);
   * funciones C_*: las de cada `Namespace` de la documentación y las que la
@@ -111,7 +111,7 @@ def nuevas(h: dict | None = None) -> tuple[list, int]:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     if not REF.is_dir():
-        print("JUEGO: falta referencia/ (python -I tools/fetch_upstream.py)")
+        print("JUEGO: falta referencia/wow-ui-source (el código de la interfaz de WoW, rama «forever»)")
         return 0
     h = revisar()
     if "--aceptar" in sys.argv:

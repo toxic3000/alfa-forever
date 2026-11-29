@@ -40,13 +40,16 @@ def numero(v):
 
 
 def leer_marcos(v) -> dict:
-    """marcos[uiMapID] = { c, top, left, bottom, right, tipo, padre } (solo números)."""
+    """marcos[uiMapID] = { c, top, left, bottom, right, tipo, padre[, ciudad] } (números y la marca de ciudad)."""
     out = {}
     for k, m in tabla(v).items():
         if not isinstance(k, int):
             continue
         campos = tabla(m)
         marco = {c: numero(campos.get(c)) for c in CAMPOS_MARCO if numero(campos.get(c)) is not None}
+        # 1.5.0: si el juego dijo que es una ciudad (C_Map.IsCityMap, Alfa_Nucleo/Mapas.lua)
+        if campos.get("ciudad") is True:
+            marco["ciudad"] = True
         if all(c in marco for c in ("c", "top", "left", "bottom", "right")):
             out[k] = marco
     return out

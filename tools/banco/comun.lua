@@ -41,7 +41,8 @@ function TIEMPO(seg) RATON_ADELANTAR(seg or 1) end
 function TIEMPO_CORTO(seg) RATON_ADELANTAR(seg or 0.3, nil, true) end
 
 function PRUEBA_ENTRAR()
-  Alfa.Hidden = function() return false end
+  -- 1.5.0 (sin Polestar): sin el motor no hay Alfa.Hidden que tapar; lo oculto es de la base.
+  if type(rawget(_G, "Alfa")) == "table" then Alfa.Hidden = function() return false end end
   FIRE_EVENT("PLAYER_LOGIN")
   FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)
   RUN_TIMERS(10)
@@ -63,8 +64,10 @@ function RATON_LIMPIO(momento)
   return REVISA(#p == 0, #p .. " problemas del ratón: " .. table.concat(p, " | ", 1, math.min(#p, 30)))
 end
 
-function PRUEBA_FIN(nombre)
-  print(("PRUEBA: %s, %d pasos, %d errores"):format(tostring(nombre or area), pasos, #ERRORS))
+-- (n: los pasos de una escena vieja que los cuenta con su propio step(); sin él,
+-- la línea decía «0 pasos» aunque la escena sí corría)
+function PRUEBA_FIN(nombre, n)
+  print(("PRUEBA: %s, %d pasos, %d errores"):format(tostring(nombre or area), tonumber(n) or pasos, #ERRORS))
   print("errors: " .. #ERRORS)
 end
 -- 1.4.3 (calidad, tools/lenguas.py): el string.format del juego acepta huecos
@@ -132,4 +135,31 @@ function CON(t, campos, fn)
   local ok, e = pcall(fn)
   for k, a in pairs(antes) do rawset(t, k, a.v) end
   if not ok then error(e, 0) end
+end
+
+-- 1.5.0 (oleada 3, puente): los raros del motor si sigue cargado; si no, los
+-- de Alfa con los nombres de antes (la tarjeta es AlfaBase.Tarjeta y el olfato,
+-- AlfaRaros). Las pruebas viejas que leían ns.Rares usan esto.
+function RAROS_MOTOR()
+  local ns = NS_OF("Alfa")
+  if type(ns.Rares) == "table" and ns.Rares.Toast then return ns.Rares end
+  local B, R = rawget(_G, "AlfaBase"), rawget(_G, "AlfaRaros")
+  local Tj = type(B) == "table" and B.Tarjeta or nil
+  local t = {}
+  if type(R) == "table" then t.FOUNDER, t.IsFounder, t.Nearby = R.FUNDADOR, R.EsFundador, R.Cerca end
+  if Tj then
+    t.Toast = setmetatable({ Show = Tj.Mostrar, Hide = Tj.Ocultar, Facts = Tj.Datos, Distance = Tj.Distancia,
+      TargetMacro = Tj.Macro, Current = Tj.Actual }, { __index = function(_, k)
+        if k == "frame" then return Tj.marco elseif k == "secure" then return Tj.seguro end
+      end })
+  end
+  return t
+end
+
+-- 1.5.0 (oleada 3, D): una parte de una prueba vieja que probaba algo del motor que ya
+-- no existe a propósito (Alfa sin Polestar). Se dice en la salida, con lo que lo cubre ahora
+-- (docs/notas-1.5.0/oleada3-D.md, «Escenas retiradas»). Nunca para tapar un error de Alfa.
+function CON_MOTOR() return PY_ADDON_EXISTS("Alfa_Codex") ~= "" end
+function RETIRADO(que, cubre)
+  print(("RETIRADO 1.5.0: %s%s"):format(tostring(que), cubre and (" (lo cubre: " .. tostring(cubre) .. ")") or ""))
 end

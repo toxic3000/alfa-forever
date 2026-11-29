@@ -2,6 +2,7 @@
 	<!-- Alfa 1.4.9: la navegación propia de Alfa (AlfaViaje = N.Viaje). Carga justo
 	     después de la base (Base\Base.xml) y antes que el motor; no usa nada de él. -->
 	<Script file="Viaje.lua"/>
+	<Script file="Fabrica.lua"/>
 	<Script file="Textos.lua"/>
 	<Script file="Datos.lua"/>
 	<Script file="Ruta.lua"/>

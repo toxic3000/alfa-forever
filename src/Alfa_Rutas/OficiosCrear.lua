@@ -2,20 +2,20 @@
 -- Sastrería, Peletería, Ingeniería, Encantamiento, Cocina y Primeros
 -- auxilios). toxic3000 / La Jauría. GPL-3.0. 1.3.9.
 --
--- Las recetas salen de la guía del motor de cada oficio (la más barata que
--- sigue en naranja o amarillo, en su orden, con sus colores y reactivos); se
--- reacomodan en los cuatro tramos y cada tramo empieza con:
+-- Las recetas salen de los datos de Alfa (Oficios.lua: las que puedes aprender,
+-- con sus colores y reactivos; en cada punto, la más barata que sigue en
+-- naranja o amarillo); se reparten en los cuatro tramos y cada tramo empieza con:
 --   * el instructor del rango (cuando ya puedes aprenderlo);
 --   * «Tus materiales para 75–150»: cuántos de cada uno, lo que ya tienes
 --     aquí, lo que tienen tus otros personajes (mándalo por correo), cuántos
 --     te faltan, de dónde salen y lo que cuestan en la subasta; las metas de
 --     comprar (con su vendedor) y de juntar (con su zona) piden solo lo que
---     falta, y el motor las baja mientras subes.
+--     falta, y la guía las baja mientras subes.
 -- Después, una receta por paso: «Haz X hasta 35», cuántas veces desde tu
 -- habilidad, sus colores, lo que lleva cada una y dónde se aprende.
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local D = M.OficiosDatos
 local C = {}
 M.OficiosCrear = C
@@ -27,7 +27,7 @@ local function Of() return M.OficiosGuia end
 local QUEST = { accept = true, turnin = true, complete = true }
 
 -- Las veces que se hace una receta «hasta N» desde la habilidad k (la misma
--- cuenta que el motor: un punto seguro antes del amarillo; después, la
+-- cuenta de siempre: un punto seguro antes del amarillo; después, la
 -- probabilidad baja hasta el gris).
 function C.Veces(goal, desde, k)
 	local y, gris = goal.yellow, goal.grey
@@ -44,7 +44,7 @@ function C.Veces(goal, desde, k)
 end
 
 ---------------------------------------------------------------------------
--- Recorrer la guía del motor: piezas en orden, cada una con su habilidad
+-- Las piezas en orden (los rangos), cada una con su habilidad
 ---------------------------------------------------------------------------
 
 local function recorrer(ctx)
@@ -66,7 +66,7 @@ local function recorrer(ctx)
 				-- Los libros del rango (Cocina, Primeros auxilios) van con él.
 				if g.t == "buy" then extra[#extra + 1] = g end
 			end
-			piezas[#piezas + 1] = { tipo = "rango", rango = rango, pos = pos, extra = extra }
+			piezas[#piezas + 1] = { tipo = "rango", rango = rango, pos = s.pos or pos, extra = extra }
 		end
 		if #quests > 0 then
 			piezas[#piezas + 1] = { tipo = "mision", pos = pos, paso = s }
@@ -158,12 +158,12 @@ C.Demanda = demanda
 ---------------------------------------------------------------------------
 -- 1.3.9 (pedido de Toxic): llegar a la meta más rápido y más barato
 ---------------------------------------------------------------------------
--- La guía del motor elige recetas caras (el hacha de 40 barras de torio) y
--- las hace hasta casi gris. Aquí, con las recetas de TODA la guía del motor
+-- Una guía clásica elige recetas caras (el hacha de 40 barras de torio) y
+-- las hace hasta casi gris. Aquí, con TODAS las recetas que puedes aprender
 -- de tu oficio (sus colores, sus reactivos y dónde se aprenden: tu
 -- instructor o el vendedor de tu facción), cada punto se sube con la que
 -- cuesta menos por punto mientras te da puntos. Los puntos esperados, con la
--- misma cuenta del motor (C.Veces): naranja 1; amarillo de 1 a 0,5 (unos
+-- misma cuenta de siempre (C.Veces): naranja 1; amarillo de 1 a 0,5 (unos
 -- 0,75); verde de 0,5 a 0 (unos 0,25). Una receta se deja en cuanto otra
 -- sale más barata por punto (una en verde casi siempre pierde).
 -- El costo de cada una: el precio de subasta si todo lo tiene (Comercio);
@@ -188,7 +188,7 @@ end
 
 -- Las recetas que dan puntos (con sus colores), lo intermedio (lo que otra
 -- receta de la guía fabrica) y dónde se aprende cada una.
-local function candidatas(piezas)
+local function candidatas(ctx, piezas)
 	local cands, orden, inter, learns = {}, {}, {}, {}
 	local mision, nivelMision
 	for _, p in ipairs(piezas) do
@@ -221,6 +221,25 @@ local function candidatas(piezas)
 					end
 				end
 			end
+		end
+	end
+	-- 1.5.0 (oleada 3): las recetas que puedes aprender, de los datos de Alfa
+	-- (Oficios.lua, leerPropios): compiten por cada punto desde la habilidad con
+	-- que se aprenden; lo que fabrica una cuenta como intermedio.
+	for _, r in ipairs(ctx.recetas or {}) do
+		local g = { t = "craft", spell = r.spell, item = r.item, skillLine = ctx.linea, reagents = r.reagents,
+			yellow = r.yellow, grey = r.grey, rinde = r.rinde }
+		if r.item and not inter[r.item] and not ctx.compras[r.item] then inter[r.item] = g end
+		if not cands[r.spell] then
+			local c = { spell = r.spell, goal = g, desde = r.desde, i = #orden + 1 }
+			cands[r.spell] = c
+			orden[#orden + 1] = c
+		end
+		if r.como ~= "oficio" and not learns[r.spell] then
+			local Ofi = Of()
+			local nombre = Ofi.Tok(ctx, "spell", r.spell)
+			learns[r.spell] = { t = "learn", spell = r.spell, item = r.libro, skillLine = ctx.linea,
+				text = r.libro and format(L["Aprende %s con su receta"], nombre) or format(L["Aprende %s con tu instructor"], nombre) }
 		end
 	end
 	return cands, orden, inter, learns
@@ -305,7 +324,8 @@ local function costoMaterial(ctx, op, id, hondo)
 	elseif ctx.compras[id] then
 		v = D.PESO_VENDEDOR
 	else
-		v = D.PESO[id] or 1
+		-- (1.5.0, oleada 3: lo que no está en D.PESO, por de dónde sale: Oficios.lua)
+		v = D.PESO[id] or (ctx.peso and ctx.peso[id]) or 1
 	end
 	memo[id] = v
 	return v
@@ -439,7 +459,7 @@ end
 
 -- -> piezas (las de la guía clásica en los tramos donde no sale más barato)
 function C.Optimizar(ctx, piezas)
-	local cands, orden, inter, learns = candidatas(piezas)
+	local cands, orden, inter, learns = candidatas(ctx, piezas)
 	ctx.deJuego = sumarJuego(ctx, piezas, cands, orden, inter)
 	local op = { orden = orden, inter = inter, learns = learns, memo = {} }
 	op.modo = conPrecios(ctx, op) and "precio" or "peso"
@@ -482,7 +502,8 @@ function C.Optimizar(ctx, piezas)
 		local antes = costoClasico(ctx, op, n, clasicas[n])
 		local segs, total = planTramo(ctx, op, n)
 		ctx.costos[n] = { antes = antes, ahora = total, modo = op.modo }
-		if antes and segs and total < antes * 0.98 then
+		-- (sin guía clásica con qué comparar, el plan de Alfa es la guía)
+		if segs and (not antes or total < antes * 0.98) then
 			planes[n] = segs
 			ctx.optimizado[n] = { antes = antes, ahora = total }
 			for _, s in ipairs(segs) do usadas[s.c.spell] = true end
@@ -691,7 +712,7 @@ local function pasoReceta(ctx, pz)
 			lineas[#lineas + 1] = format(L["Primero %d %s (%s cada una): las usa la receta que sigue y también dan puntos."], g.count, Ofi.Tok(ctx, "item", g.item or 0, g.itemName), textoReactivos(ctx, g))
 		end
 	end
-	-- 1.4.0 (plan 8): una receta que la guía del motor no traía: la sabes y Alfa la leyó del juego.
+	-- 1.4.0 (plan 8): una receta que los datos no traían: la sabes y Alfa la leyó del juego.
 	if pz.sabida then lineas[#lineas + 1] = L["Ya la sabes: Alfa la vio en tu ventana de oficio y sale más barata por punto."] end
 	if ctx.of.yunque then lineas[#lineas + 1] = format(L["Junto a un yunque, con %s en tus bolsas."], Ofi.Tok(ctx, "item", ctx.of.herramienta)) end
 	return Ofi.Paso(ctx, pz.tramo, titulo or L["Haz la receta"], concat(lineas, " "), metas, hasta)
@@ -759,7 +780,7 @@ function C.Armar(ctx)
 		for _, g in ipairs(ctx.crafts[n] or {}) do if g.item then hechos[g.item] = true end end
 	end
 	if not hayRango1 and #ctx.steps > 0 then
-		-- Sin instructor en la guía del motor: el paso de aprender va primero igual.
+		-- Sin rango 1 en las piezas: el paso de aprender va primero igual.
 		local s = Ofi.PasoRango(ctx, 1, nil, 1)
 		table.remove(ctx.steps)
 		table.insert(ctx.steps, 1, s)

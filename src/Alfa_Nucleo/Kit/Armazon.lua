@@ -680,13 +680,15 @@ function Ar.EscalaCabecera(f, ruta)
 		local anchoValor = ceil(max(medir(t.Value, porciento(ESCALA_MAX)), medir(t.Value, porciento(1))))
 		dibujar()
 		t.Value:SetWidth(anchoValor)
-		t.Value:ClearAllPoints()
-		t.Value:SetPoint("RIGHT", t, "RIGHT", 0, 0)
-		s:ClearAllPoints()
-		s:SetPoint("RIGHT", t.Value, "LEFT", -10, 0)
-		t.Label:ClearAllPoints()
-		t.Label:SetPoint("RIGHT", s, "LEFT", -10, 0)
-		t:SetWidth(ceil(medir(t.Label)) + 10 + ESCALA_PISTA + 10 + anchoValor)
+		-- De derecha a izquierda: el porcentaje pegado a la orilla, la pista a 10
+		-- de él y el nombre a 10 de la pista; el control mide lo que suman.
+		local derecha = t
+		for i, pieza in ipairs({ t.Value, s, t.Label }) do
+			pieza:ClearAllPoints()
+			pieza:SetPoint("RIGHT", derecha, i == 1 and "RIGHT" or "LEFT", i == 1 and 0 or -10, 0)
+			derecha = pieza
+		end
+		t:SetWidth(ceil(medir(t.Label)) + anchoValor + ESCALA_PISTA + 2 * 10)
 		t:ClearAllPoints()
 		-- Donde la X dejó la cabecera, la escala tampoco cabe.
 		local enCabeza = f.Close:GetParent() == cabeza

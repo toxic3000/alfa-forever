@@ -7,8 +7,8 @@
 --   «Tu personaje Lunanegra tiene 4 Zarpa de lobo: mándatelas por correo.»
 -- Y al abrir el banco (BANKFRAME_OPENED), lo que conviene sacar para tus
 -- misiones de ahora («Saca del banco: 4 Zarpa de lobo para “Pieles y zarpas”»).
--- Los objetos que pide cada misión salen de la base de misiones del motor
--- (QuestDB.GetQuest, objetivos de tipo «item»; nunca se carga aquí). Lo que
+-- Los objetos que pide cada misión salen de los datos de Alfa (objetivos de
+-- juntar; nunca se cargan aquí) o, para una de Forever, de tu registro. Lo que
 -- tienes, de Bolsas: AlfaBolsas.Cuantos (tus bolsas y TU banco) y
 -- AlfaBolsas.QuienTiene (lo que Bolsas anota de tus otros personajes). Solo se lee; nada se mueve solo. Una vez por misión en la
 -- sesión; nada en combate. Ajuste rutas.avisoBanco (de fábrica, sí).
@@ -50,16 +50,18 @@ function Eb.Pide(qid)
 		end
 		if #out > 0 then return out end
 	end
-	local Q = M.Motor("QuestDB")
-	if not (qid and Q and Q.IsLoaded and Q.IsLoaded() and type(Q.GetQuest) == "function") then return {} end
-	local ok, q = pcall(Q.GetQuest, qid)
-	if not (ok and type(q) == "table") then return {} end
+	-- 1.5.0: una de Forever que los datos no traen: lo que dice tu registro del
+	-- juego (los objetivos de objeto con su objeto, si el juego lo da).
+	local QL = rawget(_G, "C_QuestLog")
+	if not (qid and QL and type(QL.GetQuestObjectives) == "function") then return {} end
+	local ok, objs = pcall(QL.GetQuestObjectives, qid)
+	if not (ok and type(objs) == "table") then return {} end
 	local out, visto = {}, {}
-	for _, o in ipairs(q.objectives or {}) do
-		local id = o.kind == "item" and num(o.id)
+	for _, o in ipairs(objs) do
+		local id = type(o) == "table" and o.type == "item" and num(o.objectID)
 		if id and id > 0 and not visto[id] then
 			visto[id] = true
-			out[#out + 1] = { id = id, cuenta = num(o.count) or 1 }
+			out[#out + 1] = { id = id, cuenta = num(o.numRequired) or 1 }
 		end
 	end
 	return out

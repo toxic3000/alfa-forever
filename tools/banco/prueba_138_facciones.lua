@@ -335,6 +335,7 @@ end)
 -- 7. Las guías: solo las de tu facción, y las lejanas sin armar
 ---------------------------------------------------------------------------
 
+if CON_MOTOR() then
 step("Solo las guías de tu facción; las de clase lejanas no se arman al entrar", function()
   local G = Alfa and Alfa.Guides
   check(G and G.List, "no hay guías")
@@ -370,6 +371,9 @@ step("Solo las guías de tu facción; las de clase lejanas no se arman al entrar
     if G.Release then G.Release(g.id) end
   end
 end)
+else
+  RETIRADO("las guías del motor de tu facción (Alfa.Guides.List)", "prueba_150_motor_guias.lua y prueba_150_planes.lua (las guías de Alfa: Alfa_Guias_<facción>_<tramo>)")
+end
 
 ---------------------------------------------------------------------------
 -- 8. Lo de tu facción primero (Enciclopedia)

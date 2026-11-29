@@ -15,7 +15,7 @@
 --   Hogar.Cuenta(lista) -> enPueblo, total, lugar
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local L = M.L
 local N = M.N
 local K = M.K
 local Hg = {}

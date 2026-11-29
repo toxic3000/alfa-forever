@@ -1,0 +1,20 @@
+{
+ "%s %d, %d": "%s %d, %d",
+ "(sin descubrir)": "(미발견)",
+ "Clic para buscar aquí después": "클릭하면 다음에 여기서 찾습니다",
+ "Clic: lánzalo para el siguiente tramo del viaje": "클릭: 다음 이동 구간을 위해 시전합니다",
+ "Desde %s": "출발: %s",
+ "Duración del viaje": "이동 시간",
+ "Hechizo de viaje": "이동 주문",
+ "Lugar %d de %d": "장소 %d / %d",
+ "Maestro de vuelo, aún no lo descubres": "비행 조련사, 아직 발견하지 않음",
+ "Maestro de vuelo, ya lo conoces": "비행 조련사, 알고 있음",
+ "Más…": "더 보기…",
+ "No hay ruta hasta ese lugar.": "그곳까지 경로를 만들 수 없습니다.",
+ "Ruta del viaje, paso %d de %d": "이동 경로, %d / %d 단계",
+ "Sale más o menos cada": "출발 간격 약",
+ "También aparece aquí": "여기에도 나타남",
+ "Tu piedra de hogar está aquí": "귀환석이 여기에 귀속됨",
+ "Vuelos desde aquí": "여기서 출발하는 비행",
+ "otro lado": "반대편"
+}

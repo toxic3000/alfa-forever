@@ -53,4 +53,7 @@ Voz.lua
 DatosPropios.lua
 Aprende.lua
 Mapas.lua
+Raros.lua
+Viejas.lua
+Mando.lua
 Sistema.lua

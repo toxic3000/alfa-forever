@@ -75,6 +75,7 @@ def pasos(v: str) -> list:
     pdfs = [str(p) for p in sorted(MANUAL.glob("*.pdf"))]
     return [
         ("version", "versión y CHANGELOG", None, "local"),
+        # 1.5.0: Alfa sin Polestar (motor/ y src/; ningún archivo de upstream/ ni parche).
         ("build", "build", py("tools/build.py"), "local"),
         ("revisar", "revisar", venv("tools/revisar.py"), "local"),
         ("humo", "humo", venv("tools/humo.py"), "local"),
@@ -147,6 +148,7 @@ def revisar_version(v: str) -> list:
         problemas.append(f"CHANGELOG.md no tiene la sección de la {v}")
     elif not en or not en.strip():
         problemas.append(f"CHANGELOG.md no tiene la sección en inglés de la {v}")
+    problemas += revisar_carpetas()
     try:
         tags = subprocess.run(["git", "tag", "--list", f"v{v}"], cwd=RAIZ, capture_output=True, text=True, timeout=30).stdout.strip()
         if tags:
@@ -154,6 +156,20 @@ def revisar_version(v: str) -> list:
     except (OSError, subprocess.SubprocessError):
         problemas.append("no pude preguntar a git por las etiquetas")
     return problemas
+
+
+def revisar_carpetas() -> list:
+    """(1.5.0) Si ya hay un build en dist/ (o ALFA_DIST): que traiga el juego de carpetas de
+    la 1.5.0 (tools/empaquetar.py, revisar_carpetas): ninguna de antes y los 7 Alfa_Textos_*."""
+    dist = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
+    if not dist.is_absolute():
+        dist = RAIZ / dist
+    if not (dist / "Alfa").is_dir():
+        return []
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import empaquetar
+    carpetas = sorted(c for c in dist.iterdir() if c.is_dir())
+    return [f"{dist.name}/: {m}" for m in empaquetar.revisar_carpetas(carpetas)]
 
 
 def git_limpio() -> tuple[bool, str]:

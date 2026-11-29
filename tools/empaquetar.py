@@ -20,6 +20,8 @@ lista de carpetas y el tamano, para revisarlo antes de subir.
     carpetas tools/banco/.git, ni archivos vacios;
   * el sello del build: Alfa/SELLO-ALFA.txt con la version, el commit (HEAD)
     y si habia cambios sin commit (sale tambien en el .json de a un lado);
+  * (1.5.0) sin Polestar: ninguna carpeta de antes (Alfa_Codex*, Alfa_Guides*,
+    Alfa_Nav*, Alfa_QuestDB, Alfa_ItemDB, Alfa_<idioma>) y los 7 Alfa_Textos_<idioma>;
   * los tamanos contra el zip anterior (paquetes/Alfa-<anterior>.json): una
     carpeta que falta, una nueva o una que crece mas de 25 % sale como AVISO
     (no detiene: puede ser a proposito).
@@ -133,6 +135,22 @@ def revisar_datos() -> list[str]:
     return malos
 
 
+# 1.5.0 (oleada 3): las carpetas del camino de Polestar (tools/build.py, CARPETAS_VIEJAS).
+# Un zip sin Polestar no puede traer ninguna (el instalador y el juego las quitan).
+IDIOMAS = ("deDE", "frFR", "koKR", "ptBR", "ruRU", "zhCN", "zhTW")
+
+
+def revisar_carpetas(carpetas: list) -> list[str]:
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import build
+    viejas = [c.name for c in carpetas if build.CARPETAS_VIEJAS.match(c.name)]
+    malos = [f"{n}: carpeta de antes de la 1.5.0 (no debe viajar)" for n in viejas]
+    nombres = {c.name for c in carpetas}
+    malos += [f"falta Alfa_Textos_{l} (los textos de Alfa en ese idioma): corre tools/build.py"
+              for l in IDIOMAS if f"Alfa_Textos_{l}" not in nombres]
+    return malos
+
+
 def revisar_licencias() -> list[str]:
     malos = []
     if not (DIST / "NOTICE-ALFA.txt").is_file():
@@ -232,7 +250,8 @@ def main() -> int:
         nombre = f"Alfa-{version}.zip"
     salida = RAIZ / "paquetes" / nombre
     carpetas = sorted(p for p in DIST.iterdir() if p.is_dir())
-    malos = revisar_version(carpetas, version) + revisar_datos() + revisar_licencias() + revisar_desarrollo(carpetas)
+    malos = (revisar_version(carpetas, version) + revisar_datos() + revisar_carpetas(carpetas) + revisar_licencias()
+             + revisar_desarrollo(carpetas))
     for m in malos:
         print("NO SE ARMA:", m)
     tam = tamanos(carpetas)

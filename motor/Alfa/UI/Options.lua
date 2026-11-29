@@ -43,45 +43,23 @@ do
 	end
 	Pi, P, Ar = parte("Piel"), parte("Piezas"), parte("Armazon")
 end
-local L = ns.L
 local floor, max, min, ipairs, pairs, type = math.floor, math.max, math.min, ipairs, pairs, type
 
 -- Las medidas del armazón (Ar.MEDIDAS): se leen al usarlas.
 local SH = setmetatable({}, { __index = function(_, k) local m = Ar.MEDIDAS return m and m[k] end })
-local GAP = 24 -- between the two columns of the Recorder's and About's tiles
+local GAP = 24 -- between the two columns of About's tiles
 -- Los textos nuevos de la interfaz: claves en espanol (Interfaz/Textos.lua).
 local T = B.T
 
 local O = {}
 
----------------------------------------------------------------------------
--- 1.5.0: COMPATIBILIDAD CON EL MOTOR. Lo que la ventana todavía lee del motor
--- porque aún no tiene pareja propia; todo pasa por aquí y se va con Polestar
--- (docs/notas-1.5.0/ventana.md, «Lo que queda»). Cada uno da nil sin el motor
--- y quien lo usa sigue andando sin él.
---   Motor.Nav()      la flecha del motor: HandoffOption/handoff (Shortest Path
---                    Forever), ToggleArrow (con sus avisos)
---   Motor.Guia()     el motor de guías (Engine): solo si AlfaGuia no está
---   Motor.UI()       las ventanas del motor: Picker, StepSummary/GoalText,
---                    ShowLineStyle, ClassCard, Packs, Thanks (sus páginas)
---   Motor.Rutas()    RouteLines (los estilos de la línea de ruta)
---   Motor.Buscar()   Search + Codex (el buscador «En todo Alfa»)
---   Motor.Mando()    Gamepad (navegar la ventana con el mando, filas de tecla)
--- Y lo que el motor lee de la ventana (UI.Options, UI.ShowOptions,
--- UI.settingsCategory): se publica al final del archivo.
----------------------------------------------------------------------------
-local Motor = {}
 -- Ayudantes propios de la ventana (en una tabla: el archivo llega al tope de 200 locales).
+-- 1.5.0 (oleada 3): sin nada del motor viejo. La guía es la de Alfa (AlfaGuia),
+-- el mando lo pone quien lo maneje (AlfaBase.Mando, si existe) y los textos
+-- son claves en español (Interfaz/TextosAjustes.lua).
 local Pr = {}
-function Motor.Nav() return ns.Nav end
-function Motor.Guia() if rawget(_G, "AlfaGuia") then return nil end return ns.Engine end
-function Motor.UI() return ns.UI end
-function Motor.Rutas() return ns.RouteLines end
-function Motor.Buscar() return ns.Search, ns.Codex end
-function Motor.Mando() return ns.Gamepad end
 
--- El motor de guías propio (src/Alfa_Rutas/Motor.lua, AlfaGuia) primero; el
--- del motor solo mientras AlfaGuia no está.
+-- El motor de guías propio (src/Alfa_Rutas/Motor.lua, AlfaGuia).
 function Pr.alfaGuia()
 	local AG = rawget(_G, "AlfaGuia")
 	return type(AG) == "table" and AG or nil
@@ -89,31 +67,102 @@ end
 -- -> { titulo } de la guía que sigues, o nil.
 function Pr.guiaActual()
 	local AG = Pr.alfaGuia()
-	if AG and type(AG.Actual) == "function" then
-		local ok, g = pcall(AG.Actual)
-		if ok and type(g) == "table" then return { titulo = g.titulo or g.id } end
-		return nil
-	end
-	local E = Motor.Guia()
-	if not (E and E.GetGuide) then return nil end
-	local ok, g = pcall(E.GetGuide)
-	if ok and type(g) == "table" then return { titulo = g.title or g.id } end
+	if not (AG and type(AG.Actual) == "function") then return nil end
+	local ok, g = pcall(AG.Actual)
+	if ok and type(g) == "table" then return { titulo = g.titulo or g.id } end
+	return nil
 end
 function Pr.puedeReiniciarGuia()
 	local AG = Pr.alfaGuia()
-	if AG then return type(AG.Reiniciar) == "function" end
-	local E = Motor.Guia()
-	return E and E.ResetProgress and true or false
+	return AG ~= nil and type(AG.Reiniciar) == "function"
 end
 function Pr.reiniciarGuia()
 	local AG = Pr.alfaGuia()
-	if AG then
-		if type(AG.Reiniciar) == "function" then pcall(AG.Reiniciar) end
-		return
-	end
-	local E = Motor.Guia()
-	if E and E.ResetProgress then E.ResetProgress() end
+	if AG and type(AG.Reiniciar) == "function" then pcall(AG.Reiniciar) end
 end
+-- El mando (navegar la ventana con él y sus filas de tecla): lo da quien lo
+-- maneje (N.Mando, Alfa_Nucleo/Mando.lua: Register, Within, Collect...); sin él, nada.
+function Pr.mando()
+	local G = B.Mando
+	if type(G) ~= "table" then
+		local Nu = rawget(_G, "AlfaNucleo")
+		G = type(Nu) == "table" and rawget(Nu, "Mando") or nil -- (Alfa_Nucleo/Mando.lua, N.Mando)
+	end
+	return type(G) == "table" and G or nil
+end
+-- La flecha a la vista o fuera (el menú de Alfa): el ajuste nav.arrow.
+function Pr.alternarFlecha()
+	local ahora = B.Ajuste("nav.arrow") ~= false
+	B.PonerAjuste("nav.arrow", not ahora)
+	if ahora and B.Escribir then B.Escribir(T("La flecha quedó oculta. La vuelves a ver desde el menú de Alfa.")) end
+end
+
+-- El engrane junto a «Líneas de ruta»: la ventana de su estilo, si quien
+-- dibuja las líneas la trae (AlfaBase.LineasRuta.Ventana); si no, sin engrane.
+function Pr.engraneLinea()
+	local R = B.LineasRuta
+	if not (type(R) == "table" and type(R.Ventana) == "function") then return nil end
+	return { tip = T("Estilo de la línea"), onClick = function() R.Ventana() end }
+end
+-- Una fila de tecla ({ kind = "binding", action, label, help }): la del mando
+-- si la trae; si no, la del Kit (clic y pulsa la tecla; clic derecho la quita).
+function Pr.filaTecla(parent, c)
+	local G = Pr.mando()
+	if G and G.BindingRow then return G.BindingRow(parent, c) end
+	local etiqueta = type(c.label) == "function" and c.label() or c.label
+	local fila = P.FilaInfo(parent, T(etiqueta or ""), T(c.help))
+	local boton = K.Atajo(fila, { accion = c.action, titulo = T(etiqueta or "") })
+	boton:SetPoint("RIGHT", fila, "RIGHT", -12, 0)
+	fila.Value:Hide()
+	fila.psSpan = function() return 12 + math.ceil(boton:GetWidth()) + 10 end
+	fila.Button = boton
+	return fila
+end
+
+-- 1.5.0 (oleada 3): los nombres de páginas, pestañas y secciones de antes.
+-- Existe para los registros viejos: un módulo que todavía registra con el
+-- nombre en inglés del motor («Quests», «Faster questing»...) llega a la
+-- misma pestaña que el nombre propio (add() lo traduce aquí).
+Pr.NOMBRES_VIEJOS = {
+	["Guide"] = "Guía", ["Appearance"] = "Apariencia", ["Map"] = "Mapa", ["Questing"] = "Misiones",
+	["Discovery"] = "Descubrir", ["Quality of Life"] = "Calidad de vida", ["About"] = "Acerca de",
+	["Integrations"] = "Otros addons", ["Window"] = "Ventana", ["Arrow & routes"] = "Flecha y rutas",
+	["Automation"] = "Automático", ["Colour & type"] = "Color y letra", ["Windows"] = "Ventanas",
+	["Arrow"] = "Flecha", ["Guide & quests"] = "Guía y misiones", ["Rares & travel"] = "Raros y viajes",
+	["Zones"] = "Zonas", ["Quests"] = "Misiones", ["Rewards & gear"] = "Recompensas y equipo",
+	["Buttons"] = "Botones", ["Lookup"] = "Buscar", ["Dungeons"] = "Mazmorras", ["Rares"] = "Raros",
+	["Characters"] = "Personajes", ["Travel"] = "Viajes", ["Social"] = "Social", ["Vendors"] = "Mercaderes",
+	["Trackers"] = "Contadores", ["What it shows"] = "Lo que muestra", ["Dynamic Questing"] = "Mientras estás aquí",
+	["Combat"] = "Combate", ["Dungeons and battlegrounds"] = "Mazmorras y campos de batalla",
+	["Show and hide"] = "Mostrar y ocultar", ["Position"] = "Lugar", ["Routes"] = "Rutas",
+	["Other waypoints"] = "Otros puntos", ["Along the route"] = "Por el camino", ["Guides"] = "Guías",
+	["Accent"] = "Acento", ["Background"] = "Fondo", ["Type & motion"] = "Letra y movimiento",
+	["Frame"] = "Marco", ["Menus"] = "Menús", ["Colours"] = "Colores", ["Map icons"] = "Íconos del mapa",
+	["Quest markers"] = "Marcas de misiones", ["Rares and treasures"] = "Raros y tesoros",
+	["Dungeons and travel"] = "Mazmorras y viajes", ["NPC services"] = "Servicios de los PNJ",
+	["Coordinates"] = "Coordenadas", ["Faster questing"] = "Misiones más rápidas", ["Quest database"] = "Datos de misiones",
+	["Tooltips and quest log"] = "Globos y registro de misiones", ["Quest rewards"] = "Recompensas de misiones",
+	["Loot and merchants"] = "Botín y comerciantes", ["Gear advice"] = "Consejos de equipo", ["Comparison"] = "Comparar",
+	["Talents"] = "Talentos", ["Talent plan"] = "Plan de talentos", ["Action buttons"] = "Botones de acción",
+	["How to get anything"] = "Cómo conseguir cualquier cosa", ["Dungeons in leveling guides"] = "Mazmorras en las guías de nivel",
+	["When a rare shows up"] = "Cuando aparece un raro", ["How rares are noticed"] = "Cómo se notan los raros",
+	["History"] = "Historial", ["Flight masters"] = "Maestros de vuelo", ["Hearthstone"] = "Piedra de hogar",
+	["Flight timer"] = "Reloj de vuelo", ["Nearby services"] = "Servicios cercanos", ["Death"] = "Al morir",
+	["Requests"] = "Peticiones", ["Blocking"] = "Bloquear", ["Merchants"] = "Vendedores", ["Restock"] = "Reponer",
+	["Bags"] = "Bolsas", ["Trainers"] = "Instructores", ["Experience"] = "Experiencia", ["Instances"] = "Instancias",
+	["Instance limits"] = "Límite de instancias", ["Minimap"] = "Minimapa",
+}
+Pr.DE_LA_PAGINA = { subtitle = "algo", seccion = "texto", label = "texto", custom = "algo",
+	restablecer = "tabla", dot = "algo", empty = "algo" }
+-- Un nombre de página, pestaña o sección como lo muestra la ventana: el viejo
+-- en inglés y su clave en español dan el mismo; lo demás, tal cual.
+function Pr.nombre(s)
+	if type(s) ~= "string" or s == "" then return s end
+	local es = Pr.NOMBRES_VIEJOS[s]
+	if es then return T(es) end
+	return T(s)
+end
+O.Nombre = Pr.nombre
 -- La distancia como la lee el jugador (yardas o metros: N.Viaje.Distancia).
 function Pr.distancia(yd)
 	local V = B.Viaje
@@ -165,20 +214,23 @@ local function texto(...) return K.TextoAspecto(...) end
 local function textura(...) return K.TexturaAspecto(...) end
 local function colorear(...) return K.Colorear(...) end
 
-local function percent(v) return floor(v * 100 + 0.5) .. "%" end
--- "+20%" / "0%" / "-35%"
+-- Un valor de 0 a 1 como porcentaje redondeado: 0.94 -> "94%".
+local function redondo(x) return x < 0 and math.ceil(x - 0.5) or floor(x + 0.5) end
+local function percent(v) return redondo(v * 100) .. "%" end
+-- Con su signo: "+20%", "0%", "-35%".
 function O.Signed(v)
-	local p = v < 0 and math.ceil(v * 100 - 0.5) or floor(v * 100 + 0.5)
-	return (p > 0 and "+" or "") .. p .. "%"
+	local n = redondo(v * 100)
+	return string.format("%s%d%%", n > 0 and "+" or "", n)
 end
 
--- The name of the colour scheme in use.
+-- El nombre del esquema de color que se usa (o su clave, si no tiene).
 function O.SchemeLabel()
-	local key = Pi.Esquema()
-	for _, c in ipairs(Pi.Esquemas()) do
-		if c.value == key then return c.text end
+	local actual = Pi.Esquema()
+	local nombre
+	for _, e in ipairs(Pi.Esquemas()) do
+		if not nombre and e.value == actual then nombre = e.text end
 	end
-	return key
+	return nombre or actual
 end
 
 -- A Hardcore character (C_GameRules): deathskips are off for good.
@@ -187,15 +239,15 @@ function O.Hardcore()
 	return rules and rules.IsHardcoreActive and rules.IsHardcoreActive() and true or false
 end
 
-local function keyOf(name) return (name:lower():gsub("[^%w]+", "")) end
+-- La clave estable de una página: su nombre en minúsculas, solo letras y números.
+local function keyOf(nombre) return (string.gsub(string.lower(nombre), "[^%w]+", "")) end
 
 ---------------------------------------------------------------------------
 -- The page model: page -> tabs -> sections -> controls
 ---------------------------------------------------------------------------
 
--- Pages that close the list whatever registers after them: the author's
--- Recorder, then About.
-local TAIL = { [L["Recorder"]] = 1, [L["About"]] = 2 }
+-- The page that closes the list whatever registers after it: About.
+local TAIL = { [T("Acerca de")] = 2 }
 
 -- key: the page's stable key (`/polestar options <key>`, O.Select), the
 -- spec's own or else made from the name. Built-in pages give theirs, so a
@@ -219,65 +271,72 @@ local function iconoDe(k, dado)
 	return ICONOS[k] or dado
 end
 
+-- El orden de la lista: «Acerca de» al final; luego por su orden, las de la
+-- ventana antes que las de un módulo en un empate, y si no, la que llegó antes.
+local function vaAntes(a, b)
+	local fa, fb = TAIL[a.name] or 0, TAIL[b.name] or 0
+	if fa ~= fb then return fa < fb end
+	if a.order ~= b.order then return a.order < b.order end
+	local ca, cb = a.builtin and 1 or 0, b.builtin and 1 or 0
+	if ca ~= cb then return ca > cb end
+	return a.seq < b.seq
+end
+
+local function paginaConClave(clave)
+	for i = 1, #pageList do
+		if pageList[i].key == clave then return pageList[i] end
+	end
+	return nil
+end
+
+-- La página de ese nombre, o la de esa clave (Alfa 1.2.0: la misma página
+-- aunque llegue con otro nombre: Comodidades absorbe a Calidad de vida, los
+-- módulos agregan a Misiones); si no hay, una nueva en su lugar de la lista.
 local function pageOf(name, icon, order, builtin, key)
-	local p = pages[name]
-	-- Alfa (1.2.0): la misma página por su clave, aunque llegue con otro nombre
-	-- (Comodidades absorbe a Calidad de vida; los módulos agregan a Misiones).
-	if not p and key then
-		local k = keyOf(key)
-		for _, q in ipairs(pageList) do
-			if q.key == k then
-				p = q
-				pages[name] = q
-				break
-			end
-		end
-	end
-	if not p then
-		seq = seq + 1
-		local k = keyOf(key or name)
-		p = { name = name, key = k, icon = iconoDe(k, icon) or "gear", order = order or 100, builtin = builtin, seq = seq, tabs = {} }
+	local p = pages[name] or (key and paginaConClave(keyOf(key))) or nil
+	if p then
 		pages[name] = p
-		pageList[#pageList + 1] = p
-		-- By order (built-in pages first on a tie), Recorder and About last.
-		table.sort(pageList, function(a, b)
-			local ta, tb = TAIL[a.name] or 0, TAIL[b.name] or 0
-			if ta ~= tb then return ta < tb end
-			if a.order ~= b.order then return a.order < b.order end
-			if (a.builtin and true or false) ~= (b.builtin and true or false) then return a.builtin and true or false end
-			return a.seq < b.seq
-		end)
-	else
 		if icon and not p.builtin then p.icon = iconoDe(p.key, icon) end
+		return p
 	end
+	seq = seq + 1
+	local clave = keyOf(key or name)
+	p = { name = name, key = clave, icon = iconoDe(clave, icon) or "gear", order = order or 100,
+		builtin = builtin, seq = seq, tabs = {} }
+	pages[name] = p
+	pageList[#pageList + 1] = p
+	table.sort(pageList, vaAntes)
 	return p
 end
 
-local function tabOf(p, name)
-	name = name or ""
-	for _, t in ipairs(p.tabs) do if t.name == name then return t end end
-	local t = { name = name, sections = {} }
-	p.tabs[#p.tabs + 1] = t
-	return t
+-- La parte de ese nombre en una lista (una pestaña de la página, una sección
+-- de la pestaña); si no está, se agrega al final con su lista vacía.
+local function parteDe(lista, nombre, hijos)
+	nombre = nombre or ""
+	for i = 1, #lista do
+		if lista[i].name == nombre then return lista[i] end
+	end
+	local nueva = { name = nombre }
+	nueva[hijos] = {}
+	lista[#lista + 1] = nueva
+	return nueva
 end
+local function tabOf(p, name) return parteDe(p.tabs, name, "sections") end
+local function sectionOf(t, name) return parteDe(t.sections, name, "controls") end
 
-local function sectionOf(t, name)
-	name = name or ""
-	for _, s in ipairs(t.sections) do if s.name == name then return s end end
-	local s = { name = name, controls = {} }
-	t.sections[#t.sections + 1] = s
-	return s
-end
-
-local QOL_UNIDA -- el nombre de Calidad de vida (se llena abajo, con L)
+local QOL_UNIDA -- el nombre de Calidad de vida (se llena abajo)
 local function add(spec, builtin)
+	-- 1.5.0 (oleada 3): los nombres viejos en inglés llegan al nombre propio.
+	if type(spec.page) == "string" then spec.page = Pr.nombre(spec.page) end
+	if type(spec.tab) == "string" then spec.tab = Pr.nombre(spec.tab) end
+	if type(spec.section) == "string" then spec.section = Pr.nombre(spec.section) end
 	-- Alfa (1.2.0): Calidad de vida se une a Comodidades (docs/PLAN.md).
 	if QOL_UNIDA and (spec.page == QOL_UNIDA or spec.key == "qualityoflife") then
-		if spec.tab == L["Quests"] then return end -- ya están en Misiones
+		if spec.tab == T("Misiones") then return end -- ya están en Misiones
 		spec.page, spec.key, spec.icon, spec.order, spec.subtitle = "Comodidades", "comodidades", "ic-comodidades", 70, nil
 		-- Alfa (1.3.2): la pestaña «Mapa» de Comodidades es la del minimapa y las
 		-- coordenadas (el mapa tiene su propia página en Ajustes).
-		if spec.tab == L["Map"] then spec.tab = T("Minimapa y coordenadas") end
+		if spec.tab == T("Mapa") then spec.tab = T("Minimapa y coordenadas") end
 	end
 	-- Alfa (1.3.2): el botón del minimapa sale en un solo lugar: Comodidades ›
 	-- Minimapa y coordenadas (antes también en Guía › Ventana y en Mapa).
@@ -293,43 +352,43 @@ local function add(spec, builtin)
 	end
 	-- Alfa (1.3.9): el diario de encuentros del juego (ENCOUNTER_JOURNAL) no
 	-- existe en Forever: su sección lleva el nombre de Alfa (ver BUILTIN).
-	if spec.page == L["Discovery"] and spec.tab == L["Dungeons"] and spec.controls and type(spec.section) ~= "string" then
+	if spec.page == T("Descubrir") and spec.tab == T("Mazmorras") and spec.controls and type(spec.section) ~= "string" then
 		spec.section = T("Diario de mazmorras")
 	end
 	local p = pageOf(spec.page, spec.icon, spec.order, builtin, spec.key)
 	-- Un módulo que llega a una página ya creada por su clave (Comodidades):
 	-- su nombre es el que se ve.
 	if spec.custom and not builtin and spec.page ~= p.name and not p.label then p.label = spec.page end
-	if spec.subtitle then p.subtitle = spec.subtitle end
-	-- Alfa: the section the page lives in (SECCIONES) and the name it shows,
-	-- when the spec brings them.
-	if type(spec.seccion) == "string" and spec.seccion ~= "" then p.seccion = spec.seccion end
-	if type(spec.label) == "string" and spec.label ~= "" then p.label = spec.label end
-	if spec.custom then p.custom = spec.custom end
-	-- Alfa (1.3.2): «Restablecer página» a la medida de la página:
-	-- { texto = fn(etiquetas) -> lo que dice el aviso, fn = lo que además vuelve }.
-	if type(spec.restablecer) == "table" then p.restablecer = spec.restablecer end
-	if spec.dot then p.dot = spec.dot end
-	if spec.empty then p.empty = spec.empty end
-	local tab = tabOf(p, spec.tab)
-	-- preview(view) -> frame with :Layout(width) -> height: drawn over the
-	-- tab's sections (Appearance's live preview).
-	if spec.preview then tab.preview = spec.preview end
-	local s = sectionOf(tab, spec.section)
-	for _, c in ipairs(spec.controls or {}) do
-		c.page, c.tab, c.section = p, spec.tab, spec.section
-		s.controls[#s.controls + 1] = c
-	end
-	-- A page or tab already on screen picks up late registrations.
-	if win and win:IsShown() then
-		if current == p then
-			if p.views then for _, v in pairs(p.views) do v:Hide() end end
-			p.views = nil
-			O.Select(p.key, currentTab and currentTab.name)
-		elseif O.RefreshNav then
-			O.RefreshNav()
+	-- Lo que la página toma del registro cuando lo trae: su subtítulo, su
+	-- sección de la ventana (SECCIONES) y su nombre, la vista propia, el
+	-- «Restablecer página» a su medida ({ texto = fn(etiquetas), fn }), el
+	-- puntito y lo que dice vacía.
+	for campo, como in pairs(Pr.DE_LA_PAGINA) do
+		local v = spec[campo]
+		if (como == "algo" and v) or (como == "texto" and type(v) == "string" and v ~= "")
+			or (como == "tabla" and type(v) == "table") then
+			p[campo] = v
 		end
 	end
+	local pestana = tabOf(p, spec.tab)
+	-- preview(vista) -> un marco con :Layout(ancho) -> alto, sobre las
+	-- secciones de la pestaña (la vista previa de Apariencia).
+	if spec.preview then pestana.preview = spec.preview end
+	local lista = sectionOf(pestana, spec.section).controls
+	for _, c in ipairs(spec.controls or {}) do
+		c.page, c.tab, c.section = p, spec.tab, spec.section
+		lista[#lista + 1] = c
+	end
+	-- Lo que llega tarde con la ventana abierta: la página a la vista se vuelve
+	-- a armar; si es otra, solo las secciones de arriba.
+	if not (win and win:IsShown()) then return end
+	if current ~= p then
+		if O.RefreshNav then O.RefreshNav() end
+		return
+	end
+	for _, v in pairs(p.views or {}) do v:Hide() end
+	p.views = nil
+	O.Select(p.key, currentTab and currentTab.name)
 end
 
 ---------------------------------------------------------------------------
@@ -346,8 +405,8 @@ end
 -- register into them by name (docs/ARCHITECTURE.md, "Options registry").
 ---------------------------------------------------------------------------
 
-local GUIDE, LOOK, MAP, QUESTING, DISCOVERY, QOL, REC, ABOUT =
-	L["Guide"], L["Appearance"], L["Map"], L["Questing"], L["Discovery"], L["Quality of Life"], L["Recorder"], L["About"]
+local GUIDE, LOOK, MAP, QUESTING, DISCOVERY, QOL, ABOUT =
+	T("Guía"), T("Apariencia"), T("Mapa"), T("Misiones"), T("Descubrir"), T("Calidad de vida"), T("Acerca de")
 QOL_UNIDA = QOL
 
 -- La flecha a su lugar de fábrica (Nav/Arrow.lua: N.Viaje.RestablecerFlecha).
@@ -360,20 +419,12 @@ function Pr.restablecerFlecha()
 end
 
 local function resetPositions()
-	B.PonerAjuste("ui.pos", nil)
-	-- The party panel re-places itself on the change (UI/PartyPanel.lua).
-	B.PonerAjuste("party.panelPos", nil)
+	-- (el panel del grupo se acomoda solo al cambiar su ajuste)
+	for _, ruta in ipairs({ "ui.pos", "party.panelPos" }) do B.PonerAjuste(ruta, nil) end
 	Pr.restablecerFlecha()
-	if win then
-		win:ClearAllPoints()
-		win:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
-	end
-	local U = Motor.UI()
-	local hub = U and U.Picker and U.Picker.frame
-	if hub then
-		hub:ClearAllPoints()
-		hub:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
-	end
+	if not win then return end
+	win:ClearAllPoints()
+	win:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
 end
 O.ResetPositions = resetPositions
 
@@ -386,223 +437,202 @@ end
 -- Settings of the house style alone: every other skin brings its own grounds,
 -- no starlit band and no drop shadow (Theme.lua, "Skins").
 local function houseOnly() return K.Clasico() end
-local function px(v) return string.format(L["%d px"], floor(v + 0.5)) end
--- Guidance options with no effect while Shortest Path Forever guides (Nav/Handoff.lua).
-local function H(c)
-	local N = Motor.Nav()
-	return N and N.HandoffOption and N.HandoffOption(c) or c
-end
--- Ajustes de la ventana de guía del motor que no hacen nada cuando el
--- seguimiento de Alfa la reemplaza (Alfa_Rutas, Reemplazar "GUIDE_FRAME"):
--- solo se ven si la ventana del motor es la que está en uso.
-local function motorVentana()
-	local Rz = B.Reemplazos
-	return not (type(Rz) == "table" and Rz.Reemplazo and Rz.Reemplazo("GUIDE_FRAME"))
-end
+local function px(v) return string.format(T("%d px"), floor(v + 0.5)) end
 
 -- A page's tabs and sections in their order, for modules to fill.
 local function declare(page, key, icon, order, subtitle, tabs)
-	local out = {}
+	local specs = {}
 	for _, t in ipairs(tabs) do
-		for _, section in ipairs(t[2]) do
-			out[#out + 1] = { page = page, key = key, icon = icon, order = order, subtitle = subtitle, tab = t[1], section = section, controls = {} }
+		local pestana, secciones = t[1], t[2]
+		for j = 1, #secciones do
+			specs[#specs + 1] = { page = page, key = key, icon = icon, order = order, subtitle = subtitle,
+				tab = pestana, section = secciones[j], controls = {} }
 		end
 	end
-	return out
+	return specs
 end
 
 -- Guide > Automation's trainer reminders, also on Quality of Life > Vendors >
 -- Trainers: one setting, a fresh control per page (the registry keeps
 -- per-control state).
 local function trainReminder()
-	return { kind = "dropdown", key = "behavior.trainReminder", label = L["Trainer reminders"], help = L["A note in the guide window, with the nearest trainer of your class, when new skills are waiting."],
+	return { kind = "dropdown", key = "behavior.trainReminder", label = T("Recordar al instructor"), help = T("Cuando tienes habilidades nuevas por aprender, la guía te lo dice con el instructor de tu clase más cercano."),
 		search = "train, trainer, new spells, skills, abilities, level up, class trainer",
-		choices = { { value = "2", label = L["Every 2 levels"] }, { value = "1", label = L["Every level"] }, { value = "off", label = L["Off"] } } }
+		choices = { { value = "2", label = T("Cada 2 niveles") }, { value = "1", label = T("Cada nivel") }, { value = "off", label = T("Apagado") } } }
 end
 
 local BUILTIN = {
 	-- Following the guide: the window, the arrow and routes, automation.
-	{ page = GUIDE, key = "guide", icon = "window", order = 10, tab = L["Window"], section = L["What it shows"],
-		subtitle = L["The guide window, the arrow and its routes, and what Alfa does for you."], controls = {
-		{ kind = "toggle", key = "ui.shown", label = L["Show the window"], help = L["Also /alfa, or the key binding."], search = "show guide, hide guide, toggle window, open window" },
-		{ kind = "toggle", key = "ui.compact", label = L["Compact mode"], help = L["Only the header and the current step's goals."], search = "minimal, small, smaller window, simple" },
-		{ kind = "toggle", key = "ui.wholeStep", needs = motorVentana, label = L["Show the whole step"],
-			help = L["Every goal of the step at once, finished ones kept, instead of one person at a time with the others on one line each."] },
-		{ kind = "slider", key = "ui.maxHeight", needs = motorVentana, label = L["Maximum height"], min = 0.3, max = 0.9, step = 0.05, format = percent,
-			help = L["How tall the window may grow, as a share of the screen. A longer step scrolls."] },
-		{ kind = "toggle", key = "ui.showNotes", label = L["Step tips"], help = L["The author's tip under the goals, one line until clicked."] },
-		{ kind = "toggle", key = "ui.notesOpen", needs = motorVentana, label = L["Expand step tips"], help = L["Start each step with its tip in full instead of one line."],
-			child = true, disabled = function() return not B.Ajuste("ui.showNotes") end },
-		{ kind = "slider", key = "ui.upcoming", needs = motorVentana, label = L["Upcoming steps"], min = 0, max = 6, step = 1, format = "%d", help = L["How many steps the Up next list holds; 0 turns it off."] },
-		{ kind = "toggle", key = "ui.upcomingOpen", needs = motorVentana, label = L["Expand Up next"], help = L["Start with the upcoming steps listed instead of collapsed."] },
-		{ kind = "toggle", key = "ui.newInForever", label = L["Mark quests new in Forever"],
+	{ page = GUIDE, key = "guide", icon = "window", order = 10, tab = T("Ventana"), section = T("Lo que muestra"),
+		subtitle = T("Tu guía en pantalla, la flecha y sus rutas, y lo que Alfa hace por ti."), controls = {
+		{ kind = "toggle", key = "ui.shown", label = T("Mostrar la guía"), help = T("También con /alfa guia o con su tecla."), search = "show guide, hide guide, toggle window, open window" },
+		{ kind = "toggle", key = "ui.compact", label = T("Modo compacto"), help = T("Solo la cabecera y las metas del paso de ahora."), search = "minimal, small, smaller window, simple" },
+		{ kind = "toggle", key = "ui.showNotes", label = T("Notas del paso"), help = T("La nota de cada paso, bajo sus metas.") },
+		{ kind = "toggle", key = "ui.newInForever", label = T("Marcar las misiones nuevas de Forever"),
 			help = T("Una marquita de infinito junto al nombre de las misiones que agregó Forever: en la guía, en «Mientras estás aquí», en el buscador y al pasar el ratón por una misión."),
 			search = "new in forever, infinity, new quest, forever quest, mark, badge" },
-		{ kind = "toggle", key = "update.card", label = L["Tell me when a newer Alfa is out"],
-			help = L["At login, a card on the guide window says a newer Alfa is out and how to update; Got it keeps it away for a day. A line in the guide window stays until you update. Two or more updates behind, both show even with this off (the card at most once a day)."],
-			search = "update, new version, outdated, old version, release, curseforge, alfa client, upgrade" },
 	} },
 	-- Core/Engine.lua, Dynamic Questing (Own.hereBuild): quick objectives of later steps close by, in the guide
 	-- window's "While you're here" panel. The setting keys keep their behavior.whileHere* names.
-	{ page = GUIDE, tab = L["Window"], section = L["Dynamic Questing"], controls = {
-		{ kind = "toggle", key = "behavior.whileHere", label = L["Dynamic Questing"],
-			help = L["Suggests objectives from later steps when you are near them, from your quest log and what is around you. They show under the step in a \"While you're here\" panel: click one to point the arrow there; right-click to dismiss it around here (dismissed twice, it stays away for the zone)."],
+	{ page = GUIDE, tab = T("Ventana"), section = T("Mientras estás aquí"), controls = {
+		{ kind = "toggle", key = "behavior.whileHere", label = T("Mientras estás aquí"),
+			help = T("Te sugiere metas de pasos de más adelante cuando pasas cerca, de tu registro de misiones y de lo que hay alrededor. Salen bajo el paso, en «Mientras estás aquí»: clic para que la flecha vaya ahí; clic derecho para quitarla de aquí (quitada dos veces, no vuelve en esta zona)."),
 			search = "while you're here, nearby objective, grab it now, on the way, later step, opportunistic, detour" },
-		{ kind = "slider", key = "behavior.whileHereRadius", label = L["How close"], min = 60, max = 400, step = 10,
+		{ kind = "slider", key = "behavior.whileHereRadius", label = T("Qué tan cerca"), min = 60, max = 400, step = 10,
 			format = function(v) return Pr.distancia(v) end,
-			help = L["How near the middle of its spawn area you must be for a suggestion to show. It goes again a little further out."],
+			help = T("Lo cerca que debes estar de donde sale algo para que te lo sugiera. Se quita un poco más lejos."),
 			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
-		{ kind = "toggle", key = "behavior.whileHereTurnins", label = L["Include nearby hand-ins"],
-			help = L["Also a quest ready to hand in whose NPC is a little out of your way, when the guide hands it in later."],
+		{ kind = "toggle", key = "behavior.whileHereTurnins", label = T("También entregas cercanas"),
+			help = T("También una misión lista para entregar cuyo PNJ te queda un poco fuera del camino, si la guía la entrega más adelante."),
 			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
-		{ kind = "slider", key = "behavior.whileHereTurninSeconds", label = L["Hand-ins: how far out of your way"], min = 0, max = 60, step = 5,
-			format = function(v) return L["%d s"]:format(v) end,
-			help = L["The seconds of extra walking a hand-in may cost, to its NPC and back on your way. One in the town you are in always shows; 0 keeps to those."],
+		{ kind = "slider", key = "behavior.whileHereTurninSeconds", label = T("Entregas: cuánto desvío"), min = 0, max = 60, step = 5,
+			format = function(v) return T("%d s"):format(v) end,
+			help = T("Los segundos de camino de más que puede costar una entrega, ir al PNJ y volver. Las del pueblo donde estás salen siempre; con 0, solo esas."),
 			search = "hand in, turn in, detour, out of the way, seconds, nearby hand-ins",
 			child = true, disabled = function() return not (B.Ajuste("behavior.whileHere") and B.Ajuste("behavior.whileHereTurnins")) end },
-		{ kind = "toggle", key = "behavior.whileHereFlights", label = L["Flight paths you pass"],
-			help = L["Also a friendly flight master near you whose flight path you haven't learned yet. Learning it ticks the guide's later step for it too."],
+		{ kind = "toggle", key = "behavior.whileHereFlights", label = T("Vuelos por los que pasas"),
+			help = T("También un maestro de vuelo amigo cerca cuyo vuelo aún no aprendes. Al aprenderlo, el paso de la guía que lo pide también queda hecho."),
 			search = "flight path, flight master, taxi, learn, discover, getfp",
 			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
-		{ kind = "toggle", key = "behavior.whileHereSound", label = L["Sound for a new suggestion"],
-			help = L["A soft chime for each new suggestion (once when several come together), at the game's sound effects volume."],
+		{ kind = "toggle", key = "behavior.whileHereSound", label = T("Sonido con cada sugerencia"),
+			help = T("Un tintineo suave con cada sugerencia nueva (uno solo si llegan varias juntas), al volumen de los efectos del juego."),
 			search = "chime, sound, audio, ding, alert",
 			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
-		{ kind = "toggle", key = "behavior.whileHereStepKey", label = L["Step key targets their mobs"],
-			help = L["The step key also targets the mobs of the suggestions, nearest first, after the current step's own. It changes only out of combat."],
+		{ kind = "toggle", key = "behavior.whileHereStepKey", label = T("La tecla del paso también los selecciona"),
+			help = T("La tecla del paso también selecciona a los enemigos de las sugerencias, el más cercano primero, después de los del paso. Cambia solo fuera de combate."),
 			search = "step key, target, targetexact, keybind, binding",
 			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
 	} },
-	{ page = GUIDE, tab = L["Window"], section = L["Combat"], controls = {
-		{ kind = "dropdown", key = "ui.combat", label = L["In combat"], help = L["What the window does while you fight."], search = "hide in combat, fade in combat, fighting",
-			choices = { { value = "show", label = L["Keep visible"] }, { value = "fade", label = L["Fade out"] }, { value = "hide", label = L["Hide"] } } },
+	{ page = GUIDE, tab = T("Ventana"), section = T("Combate"), controls = {
+		{ kind = "dropdown", key = "ui.combat", label = T("En combate"), help = T("Lo que hace la guía mientras peleas."), search = "hide in combat, fade in combat, fighting",
+			choices = { { value = "show", label = T("Seguir a la vista") }, { value = "fade", label = T("Atenuar") }, { value = "hide", label = T("Ocultar") } } },
 	} },
-	{ page = GUIDE, tab = L["Window"], section = L["Dungeons and battlegrounds"], controls = {
-		{ kind = "dropdown", key = "ui.instance", label = L["In dungeons and battlegrounds"],
-			help = L["What the window, its buttons and alerts do in dungeons, raids, battlegrounds and arenas. Guide window in the minimap button's menu, the key binding or /alfa opens it there until you leave."],
+	{ page = GUIDE, tab = T("Ventana"), section = T("Mazmorras y campos de batalla"), controls = {
+		{ kind = "dropdown", key = "ui.instance", label = T("En mazmorras y campos de batalla"),
+			help = T("Lo que hacen la guía, sus botones y sus avisos en mazmorras, bandas, campos de batalla y arenas. «Ventana de guía» en el menú del lobo, su tecla o /alfa guia la abren ahí hasta que salgas."),
 			search = "dungeon, raid, battleground, arena, instance, hide, pvp, healer",
-			choices = { { value = "show", label = L["Keep visible"] }, { value = "hide", label = L["Hide"] } } },
+			choices = { { value = "show", label = T("Seguir a la vista") }, { value = "hide", label = T("Ocultar") } } },
 	} },
 	-- Ways to show and hide Polestar without typing: UI/Launcher.lua's floating button, and the minimap
 	-- button (Maps/MinimapButton.lua; also on Map and Quality of Life), next to the rules above. Hiding
 	-- Polestar (Core/Init.lua) is per character: so is whether it keeps the arrow.
-	{ page = GUIDE, tab = L["Window"], section = L["Show and hide"], controls = {
-		{ kind = "toggle", key = "ui.launcher", label = L["Floating button"],
-			help = L["A small Alfa button you can put anywhere on the screen. Click to hide or show Alfa, right-click for a menu, drag to move it. It hides with the window in combat and in dungeons when those are set to Hide."],
+	{ page = GUIDE, tab = T("Ventana"), section = T("Mostrar y ocultar"), controls = {
+		{ kind = "toggle", key = "ui.launcher", label = T("Botón flotante"),
+			help = T("Un botón pequeño con el lobo que pones donde quieras. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo. Se esconde con la guía en combate y en mazmorras si ahí la tienes en «Ocultar»."),
 			search = "launcher, floating icon, floating button, show, hide, toggle, open alfa, quick" },
-		{ kind = "toggle", key = "maps.minimapButton", label = L["Minimap button"],
-			help = L["A Alfa button on the edge of the minimap. Click to hide or show Alfa, right-click for a menu, drag to move it."],
+		{ kind = "toggle", key = "maps.minimapButton", label = T("Lobo del minimapa"),
+			help = T("El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo."),
 			search = "minimap icon, minimap button, hide button, launcher" },
-		{ kind = "toggle", label = L["Keep the arrow when hidden"],
-			help = L["Hiding Alfa leaves the arrow, its travel button and its arrival sound. This character only."],
+		{ kind = "toggle", label = T("Dejar la flecha al ocultar Alfa"),
+			help = T("Al ocultar Alfa se quedan la flecha, su botón de viaje y su sonido al llegar. Solo para este personaje."),
 			search = "hide alfa, hidden, arrow only, keep arrow, minimap button, hide all",
 			get = function() return B.OcultoConFlecha() end, set = function(on) B.OcultarConFlecha(on) end },
 	} },
-	{ page = GUIDE, tab = L["Window"], section = L["Position"], controls = {
-		{ kind = "toggle", key = "ui.locked", needs = motorVentana, label = L["Lock window"], help = L["Prevents moving and resizing."], search = "lock, move, drag, resize, unlock" },
-		{ kind = "toggle", key = "ui.lockHud", label = L["Lock arrow and buttons"],
-			help = L["Stops stray drags on the arrow, the action buttons and the flight and instance timers. Shift-drag still moves them."] },
-		{ kind = "toggle", key = "ui.growUp", needs = motorVentana, label = L["Grow upward"], help = L["Keep the bottom edge in place, so longer steps extend the window up."] },
-		{ kind = "toggle", key = "ui.barsBottom", needs = motorVentana, label = L["Bar at the bottom"], help = L["With Grow upward, put the tabs and the step bar at the bottom edge, next to where the window is pinned."],
-			child = true, disabled = function() return not B.Ajuste("ui.growUp") end },
-		{ kind = "button", icon = "reset", button = L["Reset"], label = L["Reset position"], help = L["Put the guide window back in its corner."], needs = motorVentana, onClick = function() B.PonerAjuste("ui.pos", nil) end },
+	{ page = GUIDE, tab = T("Ventana"), section = T("Lugar"), controls = {
+		{ kind = "toggle", key = "ui.lockHud", label = T("Fijar la flecha y los botones"),
+			help = T("Que no se muevan por un arrastre sin querer la flecha, los botones de acción y los relojes de vuelo y de instancias. Con Mayús se siguen moviendo.") },
 	} },
-	{ page = GUIDE, tab = L["Arrow & routes"], section = L["Arrow"], controls = {
-		H({ kind = "toggle", key = "nav.arrow", label = L["Show arrow"], help = L["Points to the current goal. Its look and colours are under Appearance, Arrow."],
-			search = "arrow, waypoint, pointer, direction, compass, navigation, hud" }),
-		H({ kind = "toggle", key = "nav.hideArrowWithGuide", label = L["Hide the arrow with the guide"], help = L["When the guide window is hidden, hide the arrow too."],
-			child = true, disabled = function() return not B.Ajuste("nav.arrow") end }),
-		H({ kind = "toggle", key = "nav.arrowEta", label = L["Arrival time"], help = L["Estimated time under the distance."], search = "eta, time left, travel time" }),
+	{ page = GUIDE, tab = T("Flecha y rutas"), section = T("Flecha"), controls = {
+		{ kind = "toggle", key = "nav.arrow", label = T("Mostrar la flecha"), help = T("Te señala la meta de ahora. Su aspecto y sus colores están en Apariencia › Flecha."),
+			search = "arrow, waypoint, pointer, direction, compass, navigation, hud" },
+		{ kind = "toggle", key = "nav.hideArrowWithGuide", label = T("Ocultar la flecha con la guía"), help = T("Si ocultas la guía, la flecha se va con ella."),
+			child = true, disabled = function() return not B.Ajuste("nav.arrow") end },
+		{ kind = "toggle", key = "nav.arrowEta", label = T("Tiempo para llegar"), help = T("Cuánto te falta, bajo la distancia."), search = "eta, time left, travel time" },
 		-- Alfa 1.3.9: la flecha mínima (Nav/Arrow.lua).
-		H({ kind = "toggle", key = "nav.arrowMinimo", label = T("Flecha mínima"), help = T("Solo la flecha y la distancia: sin la meta, sin el tiempo y sin la tarjeta del camino al muelle."),
-			search = "minimal arrow, compact, only distance, clean, flecha mínima, sencilla" }),
+		{ kind = "toggle", key = "nav.arrowMinimo", label = T("Flecha mínima"), help = T("Solo la flecha y la distancia: sin la meta, sin el tiempo y sin la tarjeta del camino al muelle."),
+			search = "minimal arrow, compact, only distance, clean, flecha mínima, sencilla" },
 		-- Alfa 1.4.0 (33): lugar, tamaño y si la escondiste, por personaje (Nav/Arrow.lua).
-		H({ kind = "toggle", key = "nav.flechaPorPersonaje", label = T("Flecha de cada personaje"), help = T("Cada personaje recuerda dónde pusiste la flecha, su tamaño y si la escondiste. Apagado: la misma flecha para toda la cuenta."),
-			search = "per character, position, size, hidden, por personaje, lugar, tamaño, escondida" }),
+		{ kind = "toggle", key = "nav.flechaPorPersonaje", label = T("Flecha de cada personaje"), help = T("Cada personaje recuerda dónde pusiste la flecha, su tamaño y si la escondiste. Apagado: la misma flecha para toda la cuenta."),
+			search = "per character, position, size, hidden, por personaje, lugar, tamaño, escondida" },
 		-- Alfa 1.4.0 (69): la tarjeta del viaje en dos renglones (Nav/Arrow.lua).
-		H({ kind = "toggle", key = "nav.viajeCompacto", label = T("Tarjeta de viaje compacta"), help = T("Barcos, zepelines, vuelos y portales en dos renglones; el detalle al pasar el ratón. Se cierra con su X o con clic derecho."),
-			search = "travel card, boat, zeppelin, flight, compact, small, close, tarjeta, viaje, compacta, barco, vuelo" }),
-		{ kind = "dropdown", key = "nav.distanceUnit", label = L["Distances"], help = L["How the arrow, map tooltips, rares and the death helper show distances."], search = "units, yards, metres, metric, distance",
-			choices = { { value = "yards", label = L["Yards (the game's unit)"] }, { value = "metres", label = L["Metres"] } } },
-		H({ kind = "toggle", key = "nav.arrivalSound", label = L["Arrival sound"], help = L["A soft chime when you reach a waypoint."], search = "sound, chime, audio, ding" }),
-		H({ kind = "button", icon = "reset", button = L["Reset"], label = L["Reset arrow position"], help = L["Back to the top of the screen. Drag the arrow to move it."],
+		{ kind = "toggle", key = "nav.viajeCompacto", label = T("Tarjeta de viaje compacta"), help = T("Barcos, zepelines, vuelos y portales en dos renglones; el detalle al pasar el ratón. Se cierra con su X o con clic derecho."),
+			search = "travel card, boat, zeppelin, flight, compact, small, close, tarjeta, viaje, compacta, barco, vuelo" },
+		{ kind = "dropdown", key = "nav.distanceUnit", label = T("Distancias"), help = T("Cómo dicen las distancias la flecha, el mapa, los raros y la ayuda al morir."), search = "units, yards, metres, metric, distance",
+			choices = { { value = "yards", label = T("Yardas (las del juego)") }, { value = "metres", label = T("Metros") } } },
+		{ kind = "toggle", key = "nav.arrivalSound", label = T("Sonido al llegar"), help = T("Un tintineo suave al llegar a cada punto."), search = "sound, chime, audio, ding" },
+		{ kind = "button", icon = "reset", button = T("Restablecer"), label = T("Devolver la flecha a su lugar"), help = T("Vuelve arriba al centro de la pantalla. Para moverla, arrástrala."),
 			onClick = function() Pr.restablecerFlecha() end,
-			needs = Pr.puedeRestablecerFlecha }),
+			needs = Pr.puedeRestablecerFlecha },
 	} },
-	{ page = GUIDE, tab = L["Arrow & routes"], section = L["Routes"], controls = {
-		H({ kind = "toggle", key = "nav.travel", label = L["Plan travel routes"], help = L["Flights, boats and your hearthstone when they are faster. Off: the arrow points straight at the goal."],
-			search = "flight, taxi, flight path, boat, zeppelin, hearth, hearthstone, route planning, fastest way, fps, frame rate, performance, lag, stutter, cpu, slow" }),
-		H({ kind = "toggle", key = "nav.teleports", label = L["Class teleports"], help = L["Routes may start with a Teleport spell you know (a mage's city teleports, a druid's Moonglade) when it is faster. A city teleport needs a Rune of Teleportation in your bags."],
+	{ page = GUIDE, tab = T("Flecha y rutas"), section = T("Rutas"), controls = {
+		{ kind = "toggle", key = "nav.travel", label = T("Planear el viaje"), help = T("Vuelos, barcos y tu piedra de hogar cuando te llevan más rápido. Apagado: la flecha apunta derecho a la meta."),
+			search = "flight, taxi, flight path, boat, zeppelin, hearth, hearthstone, route planning, fastest way, fps, frame rate, performance, lag, stutter, cpu, slow" },
+		{ kind = "toggle", key = "nav.teleports", label = T("Teletransportes de tu clase"), help = T("La ruta puede empezar con un teletransporte que conoces (los de ciudad del mago, Claro de la Luna del druida) si es más rápido. El de ciudad pide una runa de teletransporte en tus bolsas."),
 			search = "teleport, portal, mage, druid, moonglade",
-			child = true, disabled = function() return not B.Ajuste("nav.travel") end }),
-		H({ kind = "toggle", key = "nav.detourCaption", label = L["Detour captions"], help = L["Under a walk in the journey, say when it goes round a town of the other faction: \"Detour around Southshore\". It only says so: the route and the arrow stay as they are."],
+			child = true, disabled = function() return not B.Ajuste("nav.travel") end },
+		{ kind = "toggle", key = "nav.detourCaption", label = T("Avisar los rodeos"), help = T("Bajo un tramo a pie, te dice cuando rodea un pueblo de la otra facción. Solo lo dice: la ruta y la flecha siguen igual."),
 			search = "detour, enemy town, hostile town, avoid, go round, journey",
-			child = true, disabled = function() return not B.Ajuste("nav.travel") end }),
-		H({ kind = "toggle", key = "nav.navRouting", label = L["Walk real paths"], help = "La flecha sigue caminos por el suelo alrededor de acantilados, agua y muros, con los mapas para caminar de Alfa. Apagado: apunta directo a cada parada.",
-			search = "pathfinding, pathing, router, walking, avoid cliffs, mountains, fps, frame rate, performance, lag, stutter, cpu, slow" }),
-		H({ kind = "toggle", key = "nav.routeLines", label = L["Route lines"], help = "El camino a la meta en el mapa del mundo y el minimapa: una línea o puntos donde caminas, líneas donde vuelas, navegas o montas, y los tramos que siguen más tenues.",
+			child = true, disabled = function() return not B.Ajuste("nav.travel") end },
+		{ kind = "toggle", key = "nav.navRouting", label = T("Caminar por caminos de verdad"), help = "La flecha sigue caminos por el suelo alrededor de acantilados, agua y muros, con los mapas para caminar de Alfa. Apagado: apunta directo a cada parada.",
+			search = "pathfinding, pathing, router, walking, avoid cliffs, mountains, fps, frame rate, performance, lag, stutter, cpu, slow" },
+		{ kind = "toggle", key = "nav.routeLines", label = T("Líneas de ruta"), help = "El camino a la meta en el mapa del mundo y el minimapa: una línea o puntos donde caminas, líneas donde vuelas, navegas o montas, y los tramos que siguen más tenues.",
 			search = "path line, route on map, sparkles, dots",
-			gear = { tip = L["Line style"], onClick = function() local U = Motor.UI() if U and U.ShowLineStyle then U.ShowLineStyle() end end } }),
-		H({ kind = "dropdown", key = "nav.lineStyle", label = L["Line style"],
-			help = L["How the route lines are drawn: one solid line, Alfa's dots, or sparkles that drift along the way to the goal (dots while Reduce motion is on)."],
+			gear = Pr.engraneLinea() },
+		{ kind = "dropdown", key = "nav.lineStyle", label = T("Estilo de la línea"),
+			help = T("Cómo se dibujan las líneas de ruta: una línea seguida, los puntos de Alfa o chispas que avanzan hacia la meta (puntos mientras «Menos movimiento» esté prendido)."),
 			search = "route style, solid line, path line, dots, sparkles, breadcrumbs",
-			choices = function() local R = Motor.Rutas() return R and R.STYLE_CHOICES or {} end,
-			needs = function() return Motor.Rutas() ~= nil end,
-			child = true, disabled = function() return not B.Ajuste("nav.routeLines") end }),
-		{ kind = "toggle", key = "nav.shareTransit", label = L["Share boat times"], help = L["Riding a boat, zeppelin, tram or lift times it; your guild and group get those times and you get theirs, so the arrow can say when the next one leaves."],
+			choices = { { value = "line", label = T("Línea") }, { value = "dots", label = T("Puntos") }, { value = "sparkle", label = T("Chispas") } },
+			child = true, disabled = function() return not B.Ajuste("nav.routeLines") end },
+		{ kind = "toggle", key = "nav.shareTransit", label = T("Compartir los horarios de barcos"), help = T("Al subir a un barco, zepelín, tranvía o elevador, Alfa toma su horario; tu hermandad y tu grupo reciben los tuyos y tú los suyos, así la flecha te dice cuándo sale el siguiente."),
 			search = "boat, zeppelin, tram, ship, transport, schedule" },
 	} },
-	{ page = GUIDE, tab = L["Arrow & routes"], section = L["Other waypoints"], controls = {
-		H({ kind = "toggle", key = "nav.blizzardWaypoint", label = L["Blizzard waypoint"], help = L["Also set the game's own map pin and tracking."], search = "map pin, waypoint, user waypoint, supertrack" }),
+	{ page = GUIDE, tab = T("Flecha y rutas"), section = T("Otros puntos"), controls = {
+		{ kind = "toggle", key = "nav.blizzardWaypoint", label = T("Punto del juego"), help = T("También pone el marcador del propio juego en el mapa."), search = "map pin, waypoint, user waypoint, supertrack" },
 		-- An addon of waypoints Alfa works with: only while it is loaded.
-		H({ kind = "toggle", key = "nav.tomtom", label = L["Mirror to TomTom"], help = L["Adds the target as a TomTom waypoint when TomTom is loaded."], search = "waypoints, tomtom",
-			needs = function() return loaded("TomTom") end }),
-		H({ kind = "toggle", key = "nav.useTomTomArrow", label = L["Use TomTom's arrow"], help = L["Hides Alfa's arrow in favour of TomTom's, except on the way to another continent, where TomTom's arrow cannot point."],
+		{ kind = "toggle", key = "nav.tomtom", label = T("Copiar a TomTom"), help = T("Con TomTom cargado, le pasa también la meta como punto suyo."), search = "waypoints, tomtom",
+			needs = function() return loaded("TomTom") end },
+		{ kind = "toggle", key = "nav.useTomTomArrow", label = T("Usar la flecha de TomTom"), help = T("Oculta la flecha de Alfa y deja la de TomTom, salvo camino a otro continente, adonde la de TomTom no sabe apuntar."),
 			needs = function() return loaded("TomTom") end,
-			child = true, disabled = function() return not B.Ajuste("nav.tomtom") end }),
+			child = true, disabled = function() return not B.Ajuste("nav.tomtom") end },
 	} },
 	-- Alfa (1.2.0): las misiones, en un solo lugar (Misiones > Misiones).
-	{ page = QUESTING, key = "questing", tab = L["Quests"], section = L["Automation"], controls = {
-		{ kind = "toggle", key = "behavior.closeSkipped", label = L["Close offers the guide skips"], help = L["After Alfa accepts or turns in a quest, closes the quest window the NPC opens next when the guide skips its quests. Hold Shift to keep it open."],
+	{ page = QUESTING, key = "questing", tab = T("Misiones"), section = T("Automático"), controls = {
+		{ kind = "toggle", key = "behavior.autoAccept", label = T("Aceptar las misiones de la guía"),
+			help = T("Solo las de los pasos que siguen en tus guías abiertas. Mantén Mayús para no aceptar."),
+			search = "auto accept, auto quest, accept quests automatically, autoaccept, pick up quests, aceptar" },
+		{ kind = "toggle", key = "behavior.autoTurnin", label = T("Entregar las misiones de la guía"),
+			help = T("Entrega sola las misiones de tus guías. Mantén Mayús para no entregar."),
+			search = "auto turn in, hand in, complete quests automatically, autoturnin, entregar" },
+		{ kind = "toggle", key = "behavior.closeSkipped", label = T("Cerrar lo que la guía no toma"), help = T("Después de que Alfa acepte o entregue una misión, cierra la ventana que abre el PNJ si la guía no toma sus misiones. Mantén Mayús para dejarla abierta."),
 			search = "close quest window, auto close, skip quests" },
-		{ kind = "toggle", key = "behavior.warnClosing", label = L["Warn about missable quests"], help = L["Before you take a quest that closes another for good, says which in chat and leaves the accept to you."],
+		{ kind = "toggle", key = "behavior.warnClosing", label = T("Avisar de misiones que se pierden"), help = T("Antes de tomar una misión que cierra otra para siempre, te dice cuál en el chat y te deja aceptarla a ti."),
 			search = "missable, exclusive quests, breadcrumb, warning" },
-		{ kind = "toggle", key = "behavior.skipGrey", label = L["Skip grey quests"], help = L["Leaves out grey quests and their turn-ins, unless a later quest needs them first."],
+		{ kind = "toggle", key = "behavior.skipGrey", label = T("Saltar las misiones grises"), help = T("Deja fuera las misiones grises y sus entregas, salvo que una de más adelante las pida antes."),
 			search = "gray quests, low level quests, trivial, skip easy quests" },
 		-- The answer at a group quest (`when group`) not answered one by one
 		-- (Discovery > Group quests): ask at each, or do or skip them all.
-		{ kind = "dropdown", key = "behavior.groupQuests", label = L["Group quests"],
-			help = L["Elite and escort quests the guides mark for a group. Ask at each, or answer them all: with a group (a party levelling together) or skip them (solo). Discovery, Group quests changes one."],
-			choices = { { value = "ask", label = L["Ask me at each"] }, { value = "do", label = L["Do them with a group"] }, { value = "skip", label = L["Skip them"] } },
-			needs = function() local E = Motor.Guia(); return E and E.GroupQuests and #E.GroupQuests() > 0 end },
+		{ kind = "dropdown", key = "behavior.groupQuests", label = T("Misiones de grupo"),
+			help = T("Las de élite y de escolta que la guía marca para grupo. Que te pregunte en cada una, o una sola respuesta para todas: hacerlas en grupo (si suben juntos) o saltarlas (si vas solo)."),
+			choices = { { value = "ask", label = T("Preguntarme en cada una") }, { value = "do", label = T("Hacerlas en grupo") }, { value = "skip", label = T("Saltarlas") } },
+			needs = function() local AG = Pr.alfaGuia() return AG ~= nil and type(AG.GruposPendientes) == "function" and #AG.GruposPendientes() > 0 end },
 		-- A quest the route had passed that leaves the log (Engine Own.holdLost,
 		-- #1365): the guide window asks, or the answer is always the same.
-		{ kind = "dropdown", key = "behavior.lostQuests", label = L["When you abandon a guide quest"],
-			help = L["Ask me: the guide stays on its step, leads you back to the quest giver, and the guide window asks. Or always go back for the quest, or always skip it and the quests that follow from it; chat says which."],
-			choices = { { value = "ask", label = L["Ask me"] }, { value = "back", label = L["Always go back for it"] }, { value = "skip", label = L["Always skip it"] } },
+		{ kind = "dropdown", key = "behavior.lostQuests", label = T("Si abandonas una misión de la guía"),
+			help = T("Preguntarme: la guía se queda en su paso, te lleva de vuelta a quien la da y te pregunta. O siempre volver por ella, o siempre saltarla junto con las que siguen de ella; el chat te dice cuáles."),
+			choices = { { value = "ask", label = T("Preguntarme") }, { value = "back", label = T("Volver siempre por ella") }, { value = "skip", label = T("Saltarla siempre") } },
 			search = "abandon, abandoned quest, dropped quest, failed quest, quest log, go back, skip" },
 	} },
-	{ page = GUIDE, tab = L["Automation"], section = L["Guides"], controls = {
-		{ kind = "toggle", key = "behavior.autoSelectGuide", label = L["Pick a guide for me"], help = L["Opens the suggested guide when no tab is open."], search = "auto guide, choose guide, suggested guide" },
-		{ kind = "dropdown", key = "behavior.guideEnd", label = L["When a leveling guide ends"], help = L["Ask me: a window says the guide is done and offers the next one. Continue automatically: the next guide loads in the same tab."],
-			choices = { { value = "ask", label = L["Ask me"] }, { value = "continue", label = L["Continue automatically"] } } },
-		{ kind = "dropdown", key = "behavior.routeChoice", label = L["Where to level next"], help = L["Where a guide offers more than one zone to continue in (/alfa path)."],
-			choices = { { value = "ask", label = L["Let me choose"] }, { value = "recommended", label = L["Take the recommended zone"] } } },
+	{ page = GUIDE, tab = T("Automático"), section = T("Guías"), controls = {
+		{ kind = "toggle", key = "behavior.autoSelectGuide", label = T("Elegir una guía por mí"), help = T("Si no tienes ninguna abierta, abre la que Alfa te sugiere."), search = "auto guide, choose guide, suggested guide" },
+		{ kind = "dropdown", key = "behavior.guideEnd", label = T("Al terminar una guía de nivel"), help = T("Preguntarme: un aviso te dice que la terminaste y te ofrece la siguiente. Seguir solo: la siguiente se abre en la misma pestaña."),
+			choices = { { value = "ask", label = T("Preguntarme") }, { value = "continue", label = T("Seguir solo") } } },
+		{ kind = "dropdown", key = "behavior.routeChoice", label = T("Dónde seguir"), help = T("Cuando una guía te ofrece más de una zona para seguir."),
+			choices = { { value = "ask", label = T("Déjame elegir") }, { value = "recommended", label = T("Ir a la recomendada") } } },
 		-- `die` steps (Core/Engine.lua, Own.deathskips): the player's choice, never in Hardcore.
-		{ kind = "toggle", key = "behavior.deathskips", label = L["Use deathskips"], search = "death skip, die on purpose, corpse run, spirit healer",
-			help = L["Where dying on purpose and taking the Spirit Healer's resurrection gets you there sooner, the guide shows a step for it. It costs durability and, from level 11, resurrection sickness. Always off on Hardcore characters."],
+		{ kind = "toggle", key = "behavior.deathskips", label = T("Morir a propósito"), search = "death skip, die on purpose, corpse run, spirit healer",
+			help = T("Donde morir a propósito y revivir con el ángel te deja antes en tu destino, la guía te pone un paso para eso. Cuesta durabilidad y, desde el nivel 11, el malestar de resurrección. Siempre apagado en personajes Hardcore."),
 			get = function() return B.Ajuste("behavior.deathskips") and not O.Hardcore() end,
 			disabled = function() return O.Hardcore() end },
 		trainReminder(),
-		{ kind = "toggle", key = "behavior.offerClassQuests", label = L["Offer class quests"],
-			help = L["When one of your class's Class guides opens (your level, its first quest), the guide window offers to open it in a tab."] },
-		{ kind = "button", icon = "reset", button = L["Reset"], danger = true, label = L["Reset guide progress"], help = L["Manual check-offs and skips, current guide, from your last quest progress on."], confirm = true,
-			confirmTitle = L["Reset guide progress?"], confirmAction = L["Reset progress"],
+		{ kind = "toggle", key = "behavior.offerClassQuests", label = T("Ofrecer las misiones de clase"),
+			help = T("Cuando una misión de tu clase se abre para ti (por tu nivel), Alfa te ofrece seguirla en una pestaña.") },
+		{ kind = "button", icon = "reset", button = T("Restablecer"), danger = true, label = T("Restablecer el avance de la guía"), help = T("Lo que marcaste y omitiste a mano en la guía que sigues, desde tu último avance de misiones."), confirm = true,
+			confirmTitle = T("¿Restablecer el avance de la guía?"), confirmAction = T("Restablecer el avance"),
 			confirmText = function()
 				local g = Pr.guiaActual()
 				local name = g and g.titulo
-				if name then return string.format(L["Your manual check-offs and skipped steps in %s are cleared from your last quest progress on. Quests you have done stay done, and the guide stays where they put you."], name) end
-				return L["Your manual check-offs and skipped steps in the current guide are cleared from your last quest progress on. Quests you have done stay done, and the guide stays where they put you."]
+				if name then return string.format(T("Lo que marcaste y los pasos que omitiste a mano en %s se borran desde tu último avance de misiones. Las misiones que hiciste siguen hechas, y la guía queda donde ellas te dejan."), name) end
+				return T("Lo que marcaste y los pasos que omitiste a mano en la guía que sigues se borran desde tu último avance de misiones. Las misiones que hiciste siguen hechas, y la guía queda donde ellas te dejan.")
 			end,
 			onClick = function() Pr.reiniciarGuia() end,
 			needs = function() return Pr.puedeReiniciarGuia() end },
@@ -612,36 +642,36 @@ local BUILTIN = {
 	-- guide window's own look, the arrow. Every change repaints live, the
 	-- preview over Colour & type with it. The accent's sources sit together
 	-- in their own section.
-	{ page = LOOK, key = "appearance", icon = "palette", order = 20, tab = L["Colour & type"], section = L["Accent"],
+	{ page = LOOK, key = "appearance", icon = "palette", order = 20, tab = T("Color y letra"), section = T("Acento"),
 		preview = function(view) return O.LookPreview(view) end,
-		subtitle = L["Colours, type, window frames and the arrow. Everything repaints as you change it; right-click a setting to reset it."], controls = {
-		{ kind = "color", key = "ui.accent", label = L["Accent colour"], linked = { "ui.matchAccent", "ui.classAccent" }, search = "theme colour, highlight colour, tint",
-			help = L["Click to pick your own, right-click to go back to the scheme's."],
+		subtitle = T("Colores, letra, marcos de las ventanas y la flecha. Todo se repinta al cambiarlo; clic derecho en un ajuste lo devuelve a como venía."), controls = {
+		{ kind = "color", key = "ui.accent", label = T("Color de acento"), linked = { "ui.matchAccent", "ui.classAccent" }, search = "theme colour, highlight colour, tint",
+			help = T("Clic para elegir el tuyo; clic derecho para volver al del esquema."),
 			shown = function() return K.Acento() end,
 			source = function()
-				if K.SigueAcentoClase() then return (UnitClass and UnitClass("player")) or L["Class colour"] end
+				if K.SigueAcentoClase() then return (UnitClass and UnitClass("player")) or T("Color de tu clase") end
 				return K.SigueAcentoExterno() and "EllesmereUI" or T("Verde de La Jauría")
 			end },
-		{ kind = "toggle", key = "ui.classAccent", label = L["Class colour"],
-			help = L["The accent follows your class: warlock purple, shaman blue, druid orange. Picking your own accent turns this off."] },
+		{ kind = "toggle", key = "ui.classAccent", label = T("Color de tu clase"),
+			help = T("El acento sigue a tu clase: morado de brujo, azul de chamán, naranja de druida. Si eliges tu propio acento, esto se apaga.") },
 	} },
-	{ page = LOOK, tab = L["Colour & type"], section = L["Background"], controls = {
-		{ kind = "dropdown", key = "ui.scheme", label = L["Colour scheme"], disabled = houseOnly, search = "theme, dark mode, darker",
+	{ page = LOOK, tab = T("Color y letra"), section = T("Fondo"), controls = {
+		{ kind = "dropdown", key = "ui.scheme", label = T("Esquema de color"), disabled = houseOnly, search = "theme, dark mode, darker",
 			help = "El tono de los fondos: Grafito es el de Alfa, Noche el más oscuro y Pizarra un gris neutro.",
 			choices = function() return Pi.Esquemas() end },
-		{ kind = "color", key = "ui.bgColor", label = L["Background colour"], disabled = houseOnly,
-			help = L["The ground of every Alfa window. Right-click to go back to the scheme's. Text always stays legible: a colour too light for it is darkened."],
+		{ kind = "color", key = "ui.bgColor", label = T("Color de fondo"), disabled = houseOnly,
+			help = T("El fondo de todas las ventanas de Alfa. Clic derecho para volver al del esquema. El texto siempre se lee: un color demasiado claro se oscurece."),
 			shown = function() return K.Color("bg") end,
 			source = function() return O.SchemeLabel() end },
-		{ kind = "slider", key = "ui.brightness", label = L["Brightness"], disabled = houseOnly, min = -1, max = 1, step = 0.05, format = O.Signed,
-			help = L["Lifts or lowers every background together. Right-click to reset."] },
-		{ kind = "slider", key = "ui.bgOpacity", label = L["Background opacity"], min = 0, max = 1, step = 0.05, format = percent,
-			help = L["The background opacity of every Alfa window: how much of the world shows through. Right-click to reset."] },
+		{ kind = "slider", key = "ui.brightness", label = T("Brillo"), disabled = houseOnly, min = -1, max = 1, step = 0.05, format = O.Signed,
+			help = T("Aclara u oscurece todos los fondos a la vez. Clic derecho: como venía.") },
+		{ kind = "slider", key = "ui.bgOpacity", label = T("Opacidad del fondo"), min = 0, max = 1, step = 0.05, format = percent,
+			help = T("Qué tanto se ve el mundo a través del fondo de las ventanas de Alfa. Clic derecho: como venía.") },
 	} },
-	{ page = LOOK, tab = L["Colour & type"], section = L["Type & motion"], controls = {
-		{ kind = "dropdown", key = "ui.font", label = L["Font"], search = "typeface, text, letters", help = "La letra del aspecto (Inter en el de Alfa, Fira Sans en Halo, la del juego en los demás) o la que elijas.",
+	{ page = LOOK, tab = T("Color y letra"), section = T("Letra y movimiento"), controls = {
+		{ kind = "dropdown", key = "ui.font", label = T("Letra"), search = "typeface, text, letters", help = "La letra del aspecto (Inter en el de Alfa, Fira Sans en Halo, la del juego en los demás) o la que elijas.",
 			choices = function()
-				local list = { { value = "skin", label = L["The skin's font"] }, { value = "opensans", label = "Open Sans" }, { value = "game", label = L["Game font"] },
+				local list = { { value = "skin", label = T("La del aspecto") }, { value = "opensans", label = "Open Sans" }, { value = "game", label = T("La del juego") },
 					{ value = "inter", label = "Inter" }, { value = "fira", label = "Fira Sans" } }
 				if (K.AspectoExterno() ~= nil) then list[#list + 1] = { value = "ellesmere", label = "EllesmereUI" } end
 				return list
@@ -655,453 +685,451 @@ local BUILTIN = {
 				B.PonerAjuste("ui.font", v)
 				if (K.AspectoExterno() ~= nil) then B.PonerAjuste("ui.matchFont", false) end
 			end },
-		{ kind = "slider", key = "ui.textSize", label = L["Text size"], min = 0.8, max = 1.4, step = 0.05, format = percent, search = "font size, bigger text, smaller text, readability",
-			help = L["The size of Alfa's text, apart from the window scale. Changes at once. Right-click to reset."] },
-		{ kind = "toggle", key = "ui.reduceMotion", label = L["Reduce motion"], help = L["No sliding or popping; fades stay short."],
+		{ kind = "slider", key = "ui.textSize", label = T("Tamaño del texto"), min = 0.8, max = 1.4, step = 0.05, format = percent, search = "font size, bigger text, smaller text, readability",
+			help = T("El tamaño de las letras de Alfa, aparte de la escala de la ventana. Cambia al momento. Clic derecho: como venía.") },
+		{ kind = "toggle", key = "ui.reduceMotion", label = T("Menos movimiento"), help = T("Sin deslizar ni rebotar; los desvanecidos, cortos."),
 			search = "animations, motion sickness, fps, frame rate, performance, lag, stutter, cpu, slow" },
-		{ kind = "toggle", key = "ui.classCardSound", label = L["Class quest chime"],
+		{ kind = "toggle", key = "ui.classCardSound", label = T("Sonido de las misiones de clase"),
 			disabled = function() return not Pr.sonidoDelJuego() end,
-			help = L["A short chime the first time a class quest chain's card shows. Off while the game's sound effects are off."] },
+			help = T("Un tintineo corto la primera vez que sale el aviso de una cadena de tu clase. Callado si los efectos de sonido del juego están apagados.") },
 	} },
-	{ page = LOOK, tab = L["Windows"], section = L["Frame"], controls = {
-		{ kind = "dropdown", key = "ui.skin", label = L["Skin"], search = "theme, look, style, frame",
+	{ page = LOOK, tab = T("Ventanas"), section = T("Marco"), controls = {
+		{ kind = "dropdown", key = "ui.skin", label = T("Aspecto"), search = "theme, look, style, frame",
 			help = T("Alfa (el de siempre), Clásico WoW (marcos y letras del juego), Cristal (transparente), La Jauría nocturno (azul de noche y plata de luna) o Fogata (carbón y brasas). El modo compacto y tus colores funcionan en todos."),
 			choices = function()
 				local list = {}
 				for i, e in ipairs(K.ESTILOS) do list[i] = { value = e.piel, label = K.NombreEstilo(e.id) or T(e.nombre) } end
 				return list
 			end },
-		{ kind = "toggle", key = "ui.border", label = L["Window border"], help = L["The line around every Alfa window."] },
-		{ kind = "color", key = "ui.borderColor", label = L["Border colour"], linked = { "ui.borderAccent" }, disabled = borderOff, child = true,
-			help = L["Click to pick your own, right-click to go back to the scheme's hairline."],
+		{ kind = "toggle", key = "ui.border", label = T("Borde de las ventanas"), help = T("La línea alrededor de cada ventana de Alfa.") },
+		{ kind = "color", key = "ui.borderColor", label = T("Color del borde"), linked = { "ui.borderAccent" }, disabled = borderOff, child = true,
+			help = T("Clic para elegir el tuyo; clic derecho para volver a la línea fina del esquema."),
 			shown = function() return K.Color("windowBorder") end,
-			source = function() return B.Ajuste("ui.borderAccent") and L["Accent"] or L["Hairline"] end },
-		{ kind = "toggle", key = "ui.borderAccent", label = L["Accent border"], disabled = borderOff, child = true,
-			help = L["The border takes your accent colour. Picking your own border colour turns this off."] },
-		{ kind = "slider", key = "ui.borderSize", label = L["Border thickness"], min = 1, max = 4, step = 1, format = px, disabled = borderOff, child = true,
-			help = L["In screen pixels; a thicker border grows outward. Right-click to reset."] },
-		{ kind = "toggle", key = "ui.shadow", label = L["Window shadow"], disabled = houseOnly, help = L["The soft shadow under every window."] },
+			source = function() return B.Ajuste("ui.borderAccent") and T("Acento") or T("Línea fina") end },
+		{ kind = "toggle", key = "ui.borderAccent", label = T("Borde de acento"), disabled = borderOff, child = true,
+			help = T("El borde toma tu color de acento. Si eliges un color propio para el borde, esto se apaga.") },
+		{ kind = "slider", key = "ui.borderSize", label = T("Grosor del borde"), min = 1, max = 4, step = 1, format = px, disabled = borderOff, child = true,
+			help = T("En píxeles de la pantalla; uno más grueso crece hacia afuera. Clic derecho: como venía.") },
+		{ kind = "toggle", key = "ui.shadow", label = T("Sombra de las ventanas"), disabled = houseOnly, help = T("La sombra suave bajo cada ventana.") },
 	} },
-	{ page = LOOK, tab = L["Windows"], section = L["Guide window"], controls = {
-		{ kind = "dropdown", key = "ui.style", label = L["Style"], help = L["Transparent drops every background and border; text is outlined and the controls appear when you hover the window."],
-			choices = { { value = "standard", label = L["Standard"] }, { value = "transparent", label = L["Transparent"] } } },
-		{ kind = "dropdown", key = "ui.backing", label = L["Backing"], child = true, disabled = function() return B.Ajuste("ui.style") ~= "transparent" end,
-			help = L["With Transparent: Soft lays a light shade behind each line of text, Dark a dark backing behind the whole window. Off: the outlined text alone on the world."],
-			search = "transparent, background, shade, dark, readable, contrast",
-			choices = { { value = "soft", label = L["Soft"] }, { value = "dark", label = L["Dark"] }, { value = "none", label = L["Off"] } } },
-		{ kind = "toggle", key = "ui.barShown", label = L["Keep the bar shown"], child = true, disabled = function() return B.Ajuste("ui.style") ~= "transparent" end,
-			help = L["With Transparent, the tabs and the step bar stay on screen instead of only under the cursor."],
-			search = "transparent, bar, header, readable, always, show" },
-		{ kind = "slider", key = "ui.scale", label = L["Window scale"], min = 0.6, max = 1.6, step = 0.05, format = percent, search = "size, bigger, smaller, zoom" },
-		{ kind = "slider", key = "ui.width", label = L["Width"], min = 260, max = 560, step = 10, format = "%d", search = "wide, wider, size" },
-		{ kind = "slider", key = "ui.opacity", label = L["Window opacity"], min = 0.3, max = 1, step = 0.05, format = percent, search = "transparency, alpha, see through",
-			help = L["The whole guide window, text included. The background's own opacity is under Colour & type."] },
-	} },
-	{ page = LOOK, tab = L["Windows"], section = L["Menus"], controls = {
-		{ kind = "slider", key = "ui.menuScale", label = L["Menu scale"], min = 0.7, max = 1.4, step = 0.05, format = percent, release = true,
-			help = L["The guide menu and this window; applies when you let go. Right-click to reset."] },
+	{ page = LOOK, tab = T("Ventanas"), section = T("Menús"), controls = {
+		{ kind = "slider", key = "ui.menuScale", label = T("Tamaño de esta ventana"), min = 0.7, max = 1.4, step = 0.05, format = percent, release = true,
+			help = T("Esta ventana y sus menús; se aplica al soltar. Clic derecho: como venía.") },
 		-- 1.5.0 (U18): las dos escalas juntas (esta y la de las ventanas de Alfa).
 		{ kind = "toggle", key = "nucleo.escalaJunta", label = T("Mismo tamaño que las otras ventanas"),
 			help = T("Esta ventana y las demás ventanas de Alfa usan un solo tamaño: mover uno mueve el otro. Apagado, cada una lleva el suyo."),
 			search = "scale, size, same, together, one scale, escala, tamaño, junta, misma, ventanas" },
-		{ kind = "toggle", key = "ui.gameMenuButton", label = L["Button in the game menu"],
+		{ kind = "toggle", key = "ui.gameMenuButton", label = T("Botón en el menú del juego"),
 			help = T("Un botón «Alfa» en el menú Esc, como el ícono del minimapa: clic, abre la ventana de Alfa; clic derecho, el menú de Alfa."),
 			search = "game menu, escape, esc, main menu, button, open alfa" },
 	} },
-	{ page = LOOK, tab = L["Arrow"], section = L["Arrow"], controls = {
-		H({ kind = "dropdown", key = "nav.arrowStyle", label = L["Arrow style"], choices = { { value = "skin", label = L["The skin's arrow"] }, { value = "lobo", label = T("Lobo") },
-			{ value = "3d", label = L["3D"] }, { value = "flat", label = L["Flat"] } } }),
-		H({ kind = "slider", key = "nav.arrowScale", label = L["Arrow scale"], min = 0.5, max = 2, step = 0.05, format = percent, search = "arrow size, bigger arrow, smaller arrow" }),
-		H({ kind = "slider", key = "nav.arrowAlpha", label = L["Arrow opacity"], min = 0.2, max = 1, step = 0.05, format = percent, search = "arrow transparency, alpha" }),
+	{ page = LOOK, tab = T("Flecha"), section = T("Flecha"), controls = {
+		{ kind = "dropdown", key = "nav.arrowStyle", label = T("Estilo de la flecha"), choices = { { value = "skin", label = T("La del aspecto") }, { value = "lobo", label = T("Lobo") },
+			{ value = "3d", label = T("3D") }, { value = "flat", label = T("Plana") } } },
+		{ kind = "slider", key = "nav.arrowScale", label = T("Tamaño de la flecha"), min = 0.5, max = 2, step = 0.05, format = percent, search = "arrow size, bigger arrow, smaller arrow" },
+		{ kind = "slider", key = "nav.arrowAlpha", label = T("Opacidad de la flecha"), min = 0.2, max = 1, step = 0.05, format = percent, search = "arrow transparency, alpha" },
 	} },
-	{ page = LOOK, tab = L["Arrow"], section = L["Colours"], controls = {
-		{ kind = "color", key = "nav.arrowColor", label = L["Arrow colour"],
-			help = L["The arrow on its way; the target's pin on the maps and the route's stops wear it too. Right-click to go back to the accent."],
+	{ page = LOOK, tab = T("Flecha"), section = T("Colores"), controls = {
+		{ kind = "color", key = "nav.arrowColor", label = T("Color de la flecha"),
+			help = T("La flecha en camino; también la marca de la meta en los mapas y las paradas de la ruta. Clic derecho para volver al acento."),
 			shown = function() return K.Color("arrow") end,
-			source = function() return L["Accent"] end },
-		{ kind = "color", key = "nav.arrowNearColor", label = L["Arrival colour"],
-			help = L["The arrow as it closes on the target, and the ring when you arrive. Right-click to go back to jade."],
+			source = function() return T("Acento") end },
+		{ kind = "color", key = "nav.arrowNearColor", label = T("Color al llegar"),
+			help = T("La flecha cuando ya estás cerca, y el aro al llegar. Clic derecho para volver al jade."),
 			shown = function() return K.Color("arrowNear") end,
-			source = function() return L["Jade"] end },
+			source = function() return T("Jade") end },
 	} },
-	{ page = LOOK, tab = L["Arrow"], section = L["Map icons"], controls = {
-		{ kind = "dropdown", key = "nav.mapIcons", label = L["Icon pack"],
+	{ page = LOOK, tab = T("Flecha"), section = T("Íconos del mapa"), controls = {
+		{ kind = "dropdown", key = "nav.mapIcons", label = T("Estilo de los íconos"),
 			help = T("El medallón bajo cada marca del mapa y del minimapa: el de Alfa o solo el símbolo, sin medallón."),
-			choices = { { value = "skin", label = L["The skin's icons"] }, { value = "alfa", label = L["Alfa"] },
-				{ value = "bare", label = L["Glyphs only"] } } },
-		{ kind = "slider", key = "nav.minimapIconSize", label = L["Minimap icon size"], min = 0.5, max = 1.5, step = 0.05, format = percent,
-			help = L["Alfa's marks on the minimap; the world map keeps its own. A mark over your arrow fades so the arrow shows through it. Right-click to reset."] },
+			choices = { { value = "skin", label = T("Los del aspecto") }, { value = "alfa", label = T("Alfa") },
+				{ value = "bare", label = T("Solo el símbolo") } } },
+		{ kind = "slider", key = "nav.minimapIconSize", label = T("Tamaño de los íconos del minimapa"), min = 0.5, max = 1.5, step = 0.05, format = percent,
+			help = T("Las marcas de Alfa en el minimapa (el mapa del mundo lleva el suyo). Una marca sobre tu flecha se aclara para que la veas. Clic derecho: como venía.") },
 	} },
 
 	-- Everything Polestar draws on the world map and the minimap, in one
 	-- place. The sections are declared here, in this order; the Quests,
 	-- Rares and Maps modules register their controls into them by name.
-	{ page = MAP, key = "map", icon = "icon-explore", order = 30, tab = L["Guide & quests"], section = L["Guide"],
-		subtitle = L["What Alfa draws on the world map and the minimap. Quest, rare and travel icons start off."], controls = {
-		{ kind = "toggle", key = "nav.worldPins", label = L["Guide pins on the world map"], search = "map pins, icons, markers, waypoint, world map",
-			help = L["The arrow's target, the stops of its travel route, the step's other goals, the areas their mobs and objects spawn in, and the route lines."] },
-		{ kind = "toggle", key = "nav.minimapPins", label = L["Guide pin on the minimap"], help = L["The arrow's target, the areas it spawns in, and the route line."], search = "map pins, icons, markers, waypoint, minimap" },
-		H({ kind = "toggle", key = "nav.minimapRoute", label = L["Route line on the minimap"],
-			help = L["The way to the goal on the minimap. Off keeps the guide pin there and the line on the world map. Its colour, opacity and size: the gear beside Guide > Arrow & routes > Route lines."],
+	{ page = MAP, key = "map", icon = "icon-explore", order = 30, tab = T("Guía y misiones"), section = T("Guía"),
+		subtitle = T("Lo que Alfa dibuja en el mapa del mundo y en el minimapa. Los íconos de misiones, raros y viajes vienen apagados."), controls = {
+		{ kind = "toggle", key = "nav.worldPins", label = T("Marcas de la guía en el mapa del mundo"), search = "map pins, icons, markers, waypoint, world map",
+			help = T("La meta de la flecha, las paradas de su viaje, las otras metas del paso, las zonas donde salen sus enemigos y objetos, y las líneas de ruta.") },
+		{ kind = "toggle", key = "nav.minimapPins", label = T("Marca de la guía en el minimapa"), help = T("La meta de la flecha, las zonas donde sale y la línea de ruta."), search = "map pins, icons, markers, waypoint, minimap" },
+		{ kind = "toggle", key = "nav.minimapRoute", label = T("Línea de ruta en el minimapa"),
+			help = T("El camino a la meta en el minimapa. Apagado, ahí queda la marca de la guía y la línea solo en el mapa del mundo."),
 			search = "route line, path, dots, minimap, herbs, gathering, mining, clutter",
-			disabled = function() return not B.Ajuste("nav.minimapPins") end }),
-		{ kind = "toggle", key = "nav.upcomingPins", label = L["Numbered pins for the steps ahead"],
-			help = L["A small pin with its step number where each of the next steps takes you, fainter the further ahead. As many as Up next shows, else five."] },
-		H({ kind = "toggle", key = "nav.trailDots", label = L["Trail dots along the travel route"],
-			help = L["Moving dots from you to the target on the world map and the minimap, along the travel route, while route lines are off."],
-			disabled = function() return B.Ajuste("nav.routeLines") end }),
+			disabled = function() return not B.Ajuste("nav.minimapPins") end },
+		{ kind = "toggle", key = "nav.upcomingPins", label = T("Números de los pasos que siguen"),
+			help = T("Una marquita con su número donde te lleva cada uno de los cinco pasos que siguen, más tenue entre más adelante.") },
+		{ kind = "toggle", key = "nav.trailDots", label = T("Puntos por el camino del viaje"),
+			help = T("Puntos que avanzan de ti a la meta en el mapa del mundo y el minimapa, por el camino del viaje, mientras las líneas de ruta estén apagadas."),
+			disabled = function() return B.Ajuste("nav.routeLines") end },
 	} },
-	{ page = MAP, tab = L["Guide & quests"], section = L["Quest markers"], controls = {} },
-	{ page = MAP, tab = L["Rares & travel"], section = L["Rares and treasures"], controls = {} },
-	{ page = MAP, tab = L["Rares & travel"], section = L["Dungeons and travel"], controls = {} },
-	{ page = MAP, tab = L["Rares & travel"], section = L["NPC services"], controls = {} },
-	{ page = MAP, tab = L["Zones"], section = L["Zones"], controls = {} },
-	{ page = MAP, tab = L["Zones"], section = L["Coordinates"], controls = {} },
+	{ page = MAP, tab = T("Guía y misiones"), section = T("Marcas de misiones"), controls = {} },
+	{ page = MAP, tab = T("Raros y viajes"), section = T("Raros y tesoros"), controls = {} },
+	{ page = MAP, tab = T("Raros y viajes"), section = T("Mazmorras y viajes"), controls = {} },
+	{ page = MAP, tab = T("Raros y viajes"), section = T("Servicios de los PNJ"), controls = {} },
+	{ page = MAP, tab = T("Zonas"), section = T("Zonas"), controls = {} },
+	{ page = MAP, tab = T("Zonas"), section = T("Coordenadas"), controls = {} },
 }
 
 -- Pages filled by modules alone: Quests, QoL, Gear and Talents on Questing; Lookup,
 -- Dungeons, Rares and Characters on Discovery; QoL and Maps on Quality of Life.
 for _, list in ipairs({
-	declare(QUESTING, "questing", "icon-accept", 40, L["Quest information, rewards and gear advice, and the quest buttons."], {
-		{ L["Quests"], { L["Faster questing"], L["Automation"], L["Quest database"], L["Tooltips and quest log"] } },
-		{ L["Rewards & gear"], { L["Quest rewards"], L["Loot and merchants"], L["Gear advice"], L["Comparison"] } },
-		-- Talents: { L["Talents"], { L["Talent plan"] } } here once the plans are back (Talents.lua, T.SOON).
-		{ L["Buttons"], { L["Action buttons"] } },
+	declare(QUESTING, "questing", "icon-accept", 40, T("Lo que sabes de cada misión, sus recompensas, consejos de equipo y los botones de misión."), {
+		{ T("Misiones"), { T("Misiones más rápidas"), T("Automático"), T("Datos de misiones"), T("Globos y registro de misiones") } },
+		{ T("Recompensas y equipo"), { T("Recompensas de misiones"), T("Botín y comerciantes"), T("Consejos de equipo"), T("Comparar") } },
+		-- Talents: { T("Talentos"), { T("Plan de talentos") } } here once the plans are back (Talents.lua, T.SOON).
+		{ T("Botones"), { T("Botones de acción") } },
 	}),
-	declare(DISCOVERY, "discovery", "search", 50, L["Lookup, the dungeon journal and rares: finding things in the world."], {
-		{ L["Lookup"], { L["How to get anything"] } },
+	declare(DISCOVERY, "discovery", "search", 50, T("Buscar, las mazmorras y los raros: encontrar cosas en el mundo."), {
+		{ T("Buscar"), { T("Cómo conseguir cualquier cosa") } },
 		-- 1.3.9: el nombre del juego solo si es un texto (en Forever puede no existir).
-		{ L["Dungeons"], { type(rawget(_G, "ENCOUNTER_JOURNAL")) == "string" and ENCOUNTER_JOURNAL or T("Diario de mazmorras"), L["Dungeons in leveling guides"] } },
-		{ L["Rares"], { L["When a rare shows up"], L["How rares are noticed"], L["History"] } },
-		{ L["Characters"], { L["Characters"] } },
+		{ T("Mazmorras"), { type(rawget(_G, "ENCOUNTER_JOURNAL")) == "string" and ENCOUNTER_JOURNAL or T("Diario de mazmorras"), T("Mazmorras en las guías de nivel") } },
+		{ T("Raros"), { T("Cuando aparece un raro"), T("Cómo se notan los raros"), T("Historial") } },
+		{ T("Personajes"), { T("Personajes") } },
 	}),
-	declare(QOL, "qualityoflife", "qol-toggles", 60, L["Small conveniences: questing, travel, invitations, merchants, bags, trackers and the map."], {
+	declare(QOL, "qualityoflife", "qol-toggles", 60, T("Comodidades pequeñas: misiones, viajes, invitaciones, comerciantes, bolsas, contadores y el mapa."), {
 		-- Conveniences that also live on their home pages (Questing, Guide, Map): players look for them here (Fitz, 2026-11-05).
-		{ L["Quests"], { L["Faster questing"], L["Quest rewards"], L["Action buttons"], L["Tooltips and quest log"] } },
-		{ L["Travel"], { L["Flight masters"], L["Hearthstone"], L["Flight timer"], L["Along the route"], L["Nearby services"], L["Death"] } },
-		{ L["Social"], { L["Requests"], L["Blocking"] } },
-		{ L["Vendors"], { L["Merchants"], L["Restock"], L["Bags"], L["Trainers"] } },
-		{ L["Trackers"], { L["Experience"], L["Instances"], L["Instance limits"] } },
-		{ L["Map"], { L["Minimap"], L["Coordinates"] } },
+		{ T("Misiones"), { T("Misiones más rápidas"), T("Recompensas de misiones"), T("Botones de acción"), T("Globos y registro de misiones") } },
+		{ T("Viajes"), { T("Maestros de vuelo"), T("Piedra de hogar"), T("Reloj de vuelo"), T("Por el camino"), T("Servicios cercanos"), T("Al morir") } },
+		{ T("Social"), { T("Peticiones"), T("Bloquear") } },
+		{ T("Mercaderes"), { T("Vendedores"), T("Reponer"), T("Bolsas"), T("Instructores") } },
+		{ T("Contadores"), { T("Experiencia"), T("Instancias"), T("Límite de instancias") } },
+		{ T("Mapa"), { T("Minimapa"), T("Coordenadas") } },
 	}),
 }) do
 	for _, spec in ipairs(list) do BUILTIN[#BUILTIN + 1] = spec end
 end
 
 for _, spec in ipairs(BUILTIN) do add(spec, true) end
-add({ page = QOL, tab = L["Vendors"], section = L["Trainers"], controls = { trainReminder() } }, true)
+add({ page = QOL, tab = T("Mercaderes"), section = T("Instructores"), controls = { trainReminder() } }, true)
+
+-- 1.5.0 (oleada 3): las filas que vivían en las páginas del motor y ahora son
+-- de partes de Alfa (los raros: Alfa_Nucleo/Raros.lua; el clic en el mapa y el
+-- botón de viaje: Alfa_Mundo; el grupo: Alfa_Manada/Grupo*.lua; el lobo y las
+-- coordenadas del minimapa). Cada una sale solo si su ajuste tiene valor de fábrica.
+do
+	local function raros() return rawget(_G, "AlfaRaros") end
+	local function apagados() return not B.Ajuste("rares.enabled") end
+	local function sinAvisos() return apagados() or not B.Ajuste("rares.alerts") end
+	local function sinSonido() return sinAvisos() or not B.Ajuste("rares.sound") end
+	local function minutos(v) return string.format(T("%d min"), v) end
+	local function segundos(v) return string.format(T("%d s"), v) end
+	add({ page = DISCOVERY, tab = T("Raros"), section = T("Cuando aparece un raro"), controls = {
+		{ kind = "toggle", key = "rares.enabled", label = T("Raros"),
+			help = T("Alfa vigila a los raros y los tesoros, y recuerda cuándo te topaste con cada uno. Sus marcas en el mapa están en Mundo › Capas."),
+			search = "rare, elite, silver dragon, rare spawn, treasure, chest, raro, tesoro, cofre" },
+		{ kind = "toggle", key = "rares.alerts", label = T("Avisar de los raros"), disabled = apagados,
+			help = T("Una tarjeta con su nombre, su nivel y lo lejos que está, y la flecha lista para ir."),
+			search = "rare alert, notification, popup, aviso, tarjeta" },
+		{ kind = "toggle", key = "rares.treasureAlerts", label = T("También de los tesoros"), child = true, disabled = sinAvisos,
+			help = T("Los tesoros que el juego marca en el minimapa.") },
+		{ kind = "toggle", key = "rares.combatAlerts", label = T("Avisar en combate"), child = true, disabled = sinAvisos,
+			help = T("Apagado, el aviso espera a que termine la pelea, si el raro se vio en el último minuto.") },
+		{ kind = "toggle", key = "rares.sound", label = T("Con sonido"), child = true, disabled = sinAvisos,
+			help = T("Un sonido con cada aviso.") },
+		{ kind = "dropdown", key = "rares.soundKit", label = T("Sonido"), child = true, disabled = sinSonido,
+			help = T("Suena por el canal general del juego."),
+			choices = { { value = "raid", label = T("Alerta de banda") }, { value = "ready", label = T("¿Todos listos?") }, { value = "whisper", label = T("Susurro") } } },
+		{ kind = "slider", key = "rares.cooldown", label = T("Un aviso por raro cada"), min = 1, max = 60, step = 1, format = minutos,
+			disabled = sinAvisos, help = T("El mismo raro se queda callado este rato después de avisar.") },
+		{ kind = "slider", key = "rares.toastSeconds", label = T("El aviso se queda"), min = 5, max = 60, step = 1, format = segundos,
+			disabled = sinAvisos, help = T("Con el ratón encima, se queda hasta que lo quites.") },
+		{ kind = "toggle", key = "rares.founder", label = T("Avisar cuando el fundador de Alfa anda cerca"), disabled = apagados,
+			help = T("Una tarjeta te lo dice y el botón de raros lo selecciona para saludarlo. Una vez al día como mucho, nunca en combate ni en mazmorras."),
+			search = "founder, toxic, wave, hello, fundador, saludar" },
+		{ kind = "button", icon = "play", button = T("Probar"), label = T("Ver un aviso de prueba"), disabled = sinAvisos,
+			help = T("Sale un aviso de muestra, con su sonido, para ver cómo se ve."),
+			needs = function() local R = raros() return R ~= nil and type(R.Muestra) == "function" end,
+			onClick = function() local R = raros() if R and R.Muestra then R.Muestra() end end },
+	} }, true)
+	add({ page = DISCOVERY, tab = T("Raros"), section = T("Cómo se notan los raros"), controls = {
+		{ kind = "toggle", key = "rares.vignettes", label = T("Marcas del minimapa"), disabled = apagados,
+			help = T("Los raros y tesoros que el juego marca en el minimapa, con su distancia exacta.") },
+		{ kind = "toggle", key = "rares.nameplates", label = T("Placas de nombre"), disabled = apagados,
+			help = T("La placa de un raro al aparecer. Pide las placas de enemigos prendidas.") },
+		{ kind = "toggle", key = "rares.target", label = T("Tu objetivo"), disabled = apagados,
+			help = T("Cuando seleccionas a un raro.") },
+		{ kind = "toggle", key = "rares.mouseover", label = T("Bajo el ratón"), disabled = apagados,
+			help = T("Cuando pasas el ratón sobre un raro en el mundo.") },
+	} }, true)
+	add({ page = DISCOVERY, tab = T("Raros"), section = T("Historial"), controls = {
+		{ kind = "button", icon = "reset", button = T("Borrar"), danger = true, label = T("Borrar el historial de raros"),
+			help = T("Olvida cuándo viste a cada raro y tesoro (en todos tus personajes)."), confirm = true,
+			confirmTitle = T("¿Borrar el historial de raros?"), confirmAction = T("Borrar"),
+			confirmText = T("Alfa olvida cuándo viste a cada raro y tesoro. No se puede deshacer."),
+			needs = function() local R = raros() return R ~= nil and type(R.Borrar) == "function" end,
+			onClick = function() local R = raros() if R and R.Borrar then R.Borrar() end end },
+	} }, true)
+	-- El mapa y la flecha.
+	add({ page = GUIDE, tab = T("Flecha y rutas"), section = T("Otros puntos"), controls = {
+		{ kind = "toggle", key = "nav.mapPlan", label = T("Mayús y clic en un mapa para ir ahí"),
+			help = T("Mayús y clic en el mapa del mundo o en el minimapa, y la flecha te lleva; sobre un ícono del mapa, Alt y clic. Otro clic en el mismo lugar lo quita."),
+			search = "shift click, map, waypoint, go there, mayus, clic, mapa, ir" },
+		{ kind = "toggle", key = "nav.nearbyMenu", label = T("Servicios cercanos en el menú del mapa"),
+			help = T("El menú de rastreo del mapa y del minimapa te busca el instructor, vendedor, posada, banco y demás más cercanos."),
+			search = "nearby, tracking, trainer, vendor, inn, bank, cerca, rastreo" },
+	} }, true)
+	add({ page = GUIDE, tab = T("Flecha y rutas"), section = T("Flecha"), controls = {
+		{ kind = "toggle", key = "nav.castPrompt", label = T("Botón de viaje"),
+			help = T("Cuando la ruta pide tu piedra de hogar o un portal, un botón para usarlo de un clic (y su tecla)."),
+			search = "travel button, hearthstone, portal, teleport, boton, viaje, piedra" },
+	} }, true)
+	-- Tu grupo (Ajustes › Misiones › Grupo).
+	local function sinChat() return not B.Ajuste("party.chat") end
+	add({ page = QUESTING, tab = T("Grupo"), section = T("Tu grupo con Alfa"), controls = {
+		{ kind = "toggle", key = "party.share", label = T("Compartir mi avance con mi grupo"),
+			help = T("Quien de tu grupo también usa Alfa ve tus cuentas bajo sus metas, tu paso y tu nivel. Son mensajes ocultos solo para tu grupo; nada sale en el chat."),
+			search = "party, group, share, progress, grupo, compartir" },
+		{ kind = "toggle", key = "party.show", label = T("Ver el avance de mi grupo en la guía"),
+			help = T("Sus cuentas bajo tus metas, y quién no tiene una misión que tú sí, con un botón para compartirla.") },
+		{ kind = "toggle", key = "party.panel", label = T("Panel del grupo"),
+			help = T("Se abre solo cuando alguien de tu grupo también usa Alfa: el nivel, el paso y lo que le falta de cada uno; clic en un nombre y la flecha lo sigue. Si lo cierras, se queda cerrado; /alfa party lo abre otra vez.") },
+		{ kind = "toggle", key = "party.lootNeeds", label = T("Decir quién necesita un botín de misión"),
+			help = T("En el botín o en una tirada, una línea bajo el objeto de misión que alguien de tu grupo necesita y tú no. Alfa no tira ni dice nada por ti.") },
+	} }, true)
+	add({ page = QUESTING, tab = T("Grupo"), section = T("En el chat del grupo"), controls = {
+		{ kind = "toggle", key = "party.chat", label = T("Contarle a mi grupo cómo van mis misiones"),
+			help = T("Una línea en el chat del grupo con el enlace de la misión cuando terminas sus metas, y otra cuando está lista para entregar. La ve todo tu grupo, use Alfa o no. Nunca si vas solo ni en banda."),
+			search = "party chat, announce, objective, tell, chat, grupo, avisar" },
+		{ kind = "toggle", key = "party.chatLoot", label = T("Avisar cuando consigo un objeto que inicia una misión"), child = true, disabled = sinChat,
+			help = T("Una línea en el chat del grupo con el objeto y la misión que inicia.") },
+		{ kind = "toggle", key = "party.chatEcho", label = T("Ver también mis líneas en mi chat"), child = true, disabled = sinChat,
+			help = T("Apagado, tu grupo ve lo que Alfa dice por ti y tu chat queda limpio.") },
+		{ kind = "toggle", key = "party.chatOnlyNeeded", label = T("Solo si alguien del grupo no tiene Alfa"), child = true, disabled = sinChat,
+			help = T("Mientras todo tu grupo use Alfa, nada sale en el chat: ven tu avance en su guía.") },
+		{ kind = "toggle", key = "party.chatHideOthers", label = T("Ocultar las líneas de Alfa de los demás"),
+			help = T("Las líneas de Alfa de tu grupo salen de tu chat.") },
+	} }, true)
+	-- El lobo y las coordenadas del minimapa, en Comodidades › Minimapa y coordenadas.
+	add({ page = QOL, tab = T("Mapa"), section = T("Minimapa"), controls = {
+		{ kind = "toggle", key = "maps.minimapButton", label = T("Lobo del minimapa"),
+			help = T("El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo."),
+			search = "minimap icon, minimap button, hide button, launcher, lobo, boton" },
+	} }, true)
+	add({ page = QOL, tab = T("Mapa"), section = T("Coordenadas"), controls = {
+		{ kind = "toggle", key = "maps.minimapCoords", label = T("Coordenadas en el minimapa"),
+			help = T("Tu posición, abajo en el minimapa."), search = "coordinates, coords, position, minimap, coordenadas" },
+	} }, true)
+end
 
 -- Integrations: a section per supported addon, each registered by its
 -- module with needs = the addon is present (Compat.AddOnPresent), so only
 -- installed addons show. The page stays in the list with none (`empty`:
 -- the line it shows then).
-add({ page = L["Integrations"], key = "integrations", icon = "plug", order = 65,
-	subtitle = L["Settings for other addons Alfa works with, shown when they are installed."],
-	empty = L["None of the addons Alfa works with is installed."] }, true)
-add({ page = L["Integrations"], section = "EllesmereUI", controls = {
-	{ kind = "toggle", key = "ui.matchAccent", label = L["Match EllesmereUI accent"],
-		help = L["Follow EllesmereUI's accent, live. Picking your own accent turns this off."],
+add({ page = T("Otros addons"), key = "integrations", icon = "plug", order = 65,
+	subtitle = T("Ajustes para otros addons con los que Alfa se lleva bien; salen cuando los tienes instalados."),
+	empty = T("No tienes instalado ninguno de los addons con los que Alfa se lleva.") }, true)
+add({ page = T("Otros addons"), section = "EllesmereUI", controls = {
+	{ kind = "toggle", key = "ui.matchAccent", label = T("Acento de EllesmereUI"),
+		help = T("Sigue al momento el acento de EllesmereUI. Si eliges tu propio acento, esto se apaga."),
 		needs = function() return (K.AspectoExterno() ~= nil) end },
-	{ kind = "toggle", key = "ui.matchFont", label = L["Match EllesmereUI font"],
-		help = L["Follow EllesmereUI's font, live. Choosing another font turns this off."],
+	{ kind = "toggle", key = "ui.matchFont", label = T("Letra de EllesmereUI"),
+		help = T("Sigue al momento la letra de EllesmereUI. Si eliges otra letra, esto se apaga."),
 		needs = function() return (K.AspectoExterno() ~= nil) end },
 } }, true)
-add({ page = L["Integrations"], section = "Spoken", controls = {
-	{ kind = "toggle", key = "behavior.spokenDelay", label = L["Wait for Spoken"],
-		help = L["Waits 200 ms before each automatic quest accept, turn-in and reward pick, so Spoken has time to notice the window and read it."],
+add({ page = T("Otros addons"), section = "Spoken", controls = {
+	{ kind = "toggle", key = "behavior.spokenDelay", label = T("Esperar a Spoken"),
+		help = T("Espera 200 ms antes de aceptar, entregar o elegir recompensa solo, para que Spoken alcance a leer la ventana."),
 		search = "voice, narration, read aloud, dialogue, delay",
 		needs = function() return loaded("Spoken_Quests") end },
 } }, true)
 
 ---------------------------------------------------------------------------
--- Custom pages: Recorder status and About
+-- Custom pages: About
 ---------------------------------------------------------------------------
 
--- The Recorder's state from its SavedVariables (schema 2, docs/RECORDING.md):
--- the chunks waiting for the uploader, their size, the last one it confirmed.
-local function recorderState()
-	local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Alfa_Recorder")
-	local db = AlfaRecorderDB
-	if not loaded then return { installed = false } end
-	local out = { installed = true, enabled = false, chunks = 0, bytes = 0, acked = 0 }
-	if type(db) == "table" then
-		out.enabled = db.enabled == true -- opt-in: off until the player starts it
-		if type(db.chunks) == "table" then
-			for _, text in pairs(db.chunks) do
-				out.chunks = out.chunks + 1
-				if type(text) == "string" then out.bytes = out.bytes + #text end
-			end
-		end
-		if type(db.acked) == "number" then out.acked = db.acked end
-	end
-	return out
-end
-O.RecorderState = recorderState
 
-local function recorderCommand(arg)
-	if AlfaRecorder_Command then AlfaRecorder_Command(arg) end
-end
-
--- Two widgets side by side in the body's columns at y, sized by
--- layout(widget, width) -> height and both as tall as the taller. -> height
+-- Dos piezas lado a lado en las dos columnas del cuerpo, a la altura y; las
+-- dos quedan del alto de la más alta. medir(pieza, ancho) -> alto. -> ese alto
 local function placePair(view, pair, y, cw, layout)
-	local h = 0
-	for col, w in ipairs(pair) do
-		w:ClearAllPoints()
-		w:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad + (col - 1) * (cw + GAP), -y)
-		w:Show()
-		h = max(h, layout(w, cw))
+	local alto = 0
+	for i = 1, #pair do
+		local pieza = pair[i]
+		pieza:ClearAllPoints()
+		pieza:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad + (i - 1) * (cw + GAP), -y)
+		pieza:Show()
+		alto = max(alto, layout(pieza, cw))
 	end
-	for _, w in ipairs(pair) do w:SetHeight(h) end
-	return h
+	for i = 1, #pair do pair[i]:SetHeight(alto) end
+	return alto
 end
 
-local function buildRecorder(view)
-	local rows = {
-		status = P.FilaInfo(view, L["Status"]),
-		chunks = P.FilaInfo(view, L["Waiting to upload"], L["Chunks the Alfa Uploader has not sent yet."]),
-		size = P.FilaInfo(view, L["Stored"]),
-		acked = P.FilaInfo(view, L["Last uploaded chunk"]),
-	}
-	local header = P.EncabezadoSeccion(view)
-	P.PonerSeccion(header, L["Recordings"])
-	local actions = P.EncabezadoSeccion(view)
-	P.PonerSeccion(actions, L["Actions"])
-	local toggle = P.Mosaico(view, "record", L["Start recording"], L["Write quests, routes and world data for guide authors. Off until you start it."], function(self)
-		recorderCommand(self.psOn and "off" or "on")
-		view.Refresh()
-	end)
-	local status = P.Mosaico(view, "info", L["Print status"], L["Chunks waiting, the last upload and the install id, in chat."], function() recorderCommand("status") end)
-	local window = P.Mosaico(view, "record", L["Recorder window"], L["Position trails, marks and the list of spots to walk, in a small window."], function() recorderCommand("ui") end)
-	local note = texto(view, "note", "textDim")
-	note:SetWordWrap(true)
-	note:SetSpacing(3)
-	note:SetJustifyV("TOP")
-	view.Refresh = function()
-		local st = recorderState()
-		local cw = (win.BodyWidth - GAP) / 2
-		local y = 8
-		header:ClearAllPoints()
-		header:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-		header:SetWidth(win.BodyWidth)
-		y = y + 44
-		if not st.installed then
-			for _, r in pairs(rows) do r:Hide() end
-			actions:Hide(); toggle:Hide(); status:Hide(); window:Hide()
-			note:SetText(L["The Alfa Recorder addon is not loaded. Enable it in the AddOns list on the character screen to record your play for guide authoring."])
-			note:SetWidth(win.BodyWidth)
-			note:ClearAllPoints()
-			note:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y - 6)
-			note:Show()
-			return y + note:GetStringHeight() + 24
-		end
-		note:Hide()
-		rows.status.Value:SetText(st.enabled and L["Recording"] or L["Off"])
-		colorear(rows.status.Value, st.enabled and "success" or "textDim")
-		rows.chunks.Value:SetText(st.chunks)
-		rows.size.Value:SetText(string.format(L["%d KiB"], floor(st.bytes / 1024 + 0.5)))
-		rows.acked.Value:SetText(st.acked > 0 and st.acked or "\226\128\147")
-		y = y + placePair(view, { rows.status, rows.chunks }, y, cw, P.AcomodarFila)
-		y = y + placePair(view, { rows.size, rows.acked }, y, cw, P.AcomodarFila)
-		actions:ClearAllPoints()
-		actions:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-		actions:SetWidth(win.BodyWidth)
-		actions:Show()
-		y = y + 44 + 4
-		toggle.psOn = st.enabled
-		toggle.Title:SetText(st.enabled and L["Stop recording"] or L["Start recording"])
-		toggle.psTitle = toggle.Title:GetText()
-		toggle.Desc:SetText(st.enabled and L["Nothing more is written until you start it again."] or L["Write quests, routes and world data for guide authors. Off until you start it."])
-		y = y + placePair(view, { toggle, status }, y, cw, P.AcomodarMosaico) + 8
-		return y + placePair(view, { window }, y, cw, P.AcomodarMosaico) + 24
-	end
+-- Un texto largo de una página propia: con salto de línea; lo demás, si se pide.
+-- op: { h = "LEFT", v = "TOP", interlinea = 4 }
+function Pr.parrafo(padre, rol, color, op)
+	local fs = texto(padre, rol, color)
+	fs:SetWordWrap(true)
+	if op.interlinea then fs:SetSpacing(op.interlinea) end
+	if op.h then fs:SetJustifyH(op.h) end
+	if op.v then fs:SetJustifyV(op.v) end
+	return fs
 end
 
--- The About hero: the sidebar's lockup at full size. The emblem (64, its ink
--- on the 32 edge, in its glow), then the wordmark (Media/UI/wordmark.tga,
--- 1:1, its ink 3px into the box and on rows 4-27), the tagline under it, and
--- the version with the release stage's chip.
+-- Acerca de. Arriba, el lobo (el emblema de 64, con su tinta en la orilla de
+-- 32) y ALFA en mayúsculas espaciadas, la línea de la comunidad y la versión
+-- con su etapa; con una traducción hecha con IA, una nota y el Discord. Luego
+-- «Por qué Alfa», y una pila de bloques (título y texto): la historia, el
+-- Discord (con su cuadro para copiar), los comandos (con la bienvenida y las
+-- novedades) y los créditos. Al final, el mantenimiento en dos mosaicos.
 local HERO_H = 96
+local ALTO_TITULO = 44 -- lo que ocupa el encabezado de un bloque
 local function buildAbout(view)
 	local hero = CreateFrame("Frame", nil, view)
 	hero:SetHeight(HERO_H)
-	local emblem = textura(hero, "ARTWORK", "emblem", "accent")
-	emblem:SetSize(64, 64)
-	emblem:SetPoint("TOPLEFT", hero, "TOPLEFT", -9, -16)
-	local TEXT_X = 66 -- 20px after the emblem's ink
-	-- ALFA in spaced capitals, as in the window's header.
-	local word = texto(hero, "hero", "text")
-	word:SetText("A L F A")
-	word:SetPoint("TOPLEFT", hero, "TOPLEFT", TEXT_X, -12)
-	local tag = texto(hero, "note", "textDim")
-	tag:SetText(L["A community project"] .. "  \194\183  " .. L["Leveling guides for World of Warcraft: Forever."])
-	tag:SetPoint("TOPLEFT", hero, "TOPLEFT", TEXT_X, -45)
-	local ver = texto(hero, "small", "textMuted")
-	local function versionLine()
-		local v = L["Version"] .. " " .. tostring(B.version or "dev")
+	local X_TEXTO = 66 -- a 20 px de la tinta del emblema
+	local emblema = textura(hero, "ARTWORK", "emblem", "accent")
+	emblema:SetSize(64, 64)
+	emblema:SetPoint("TOPLEFT", hero, "TOPLEFT", -9, -16)
+	local nombre = texto(hero, "hero", "text")
+	nombre:SetText("A L F A")
+	nombre:SetPoint("TOPLEFT", hero, "TOPLEFT", X_TEXTO, -12)
+	local lema = texto(hero, "note", "textDim")
+	lema:SetText(T("Un proyecto de la comunidad") .. "  \194\183  " .. T("Todo lo que la manada necesita en World of Warcraft: Forever."))
+	lema:SetPoint("TOPLEFT", hero, "TOPLEFT", X_TEXTO, -45)
+	local version = texto(hero, "small", "textMuted")
+	version:SetPoint("TOPLEFT", hero, "TOPLEFT", X_TEXTO, -68)
+	-- «Versión 1.5.0 · 1,2 MB»: lo que Alfa ocupa ahora, si se sabe.
+	local function lineaVersion()
+		local partes = { T("Versión") .. " " .. tostring(B.version or "dev") }
 		local kb = Ar.Memoria()
-		if not kb then return v end
-		if kb >= 1024 then return v .. "  \194\183  " .. string.format(L["%.1f MB"], kb / 1024) end
-		return v .. "  \194\183  " .. string.format(L["%d KB"], floor(kb + 0.5))
+		if kb then
+			partes[2] = kb >= 1024 and string.format(T("%.1f MB"), kb / 1024) or string.format(T("%d KB"), floor(kb + 0.5))
+		end
+		return table.concat(partes, "  \194\183  ")
 	end
-	ver:SetText(versionLine())
-	ver:SetPoint("TOPLEFT", hero, "TOPLEFT", TEXT_X, -68)
-	local stage = P.Chip(hero)
-	stage:SetPoint("LEFT", ver, "RIGHT", 8, 0)
-	view.Stage = stage
-	-- On a client reading an AI-made translation (ns.AITranslation), a line
-	-- under the hero says so, with the Discord invite where players help fix it.
-	local aiNote = texto(view, "note", "textDim")
-	aiNote:SetWordWrap(true)
-	aiNote:SetJustifyH("LEFT")
-	aiNote:SetText(L["This translation was made with AI. Help improve it on Discord."])
-	local aiLink = P.Enlace(view, (B.DISCORD:gsub("^%a+://", "")), function() B.Emitir("SHOW_DISCORD") end)
-	view.AINote, view.AILink = aiNote, aiLink
-	local function block(title, text)
-		local h = P.EncabezadoSeccion(view)
-		P.PonerSeccion(h, title)
-		local fs = texto(view, "note", "textDim")
-		fs:SetWordWrap(true)
-		fs:SetSpacing(4)
-		fs:SetJustifyV("TOP")
-		fs:SetText(text)
-		return h, fs
-	end
-	local hex = "|c" .. K.Hex("text")
-	-- Why Polestar: the manifesto, right under the hero. Body type so it reads
-	-- as the page's lead; what Polestar does not claim stands out in text
-	-- colour; the closing line apart in Title and text. The beta paragraph
-	-- goes with the release stage.
-	local whyH = P.EncabezadoSeccion(view)
-	P.PonerSeccion(whyH, L["Why Alfa"])
-	local paras = {
-		L["Alfa is La Jauría's all-in-one for WoW Forever: guides, map, bags, builds, fishing, trading and your pack, in one place and with one look."],
-		hex .. L["Alfa is free and open source, under the GPL-3.0. The free projects it builds on are credited below, in Credits and licenses."] .. "|r",
-		L["Made by toxic3000 and La Jauría. Come play with the pack: our Discord is open to everyone."],
+	version:SetText(lineaVersion())
+	local etapa = P.Chip(hero)
+	etapa:SetPoint("LEFT", version, "RIGHT", 8, 0)
+	view.Stage = etapa
+
+	local notaIA = Pr.parrafo(view, "note", "textDim", { h = "LEFT" })
+	notaIA:SetText(T("Esta traducción se hizo con IA. Ayúdanos a mejorarla en Discord."))
+	local enlaceIA = P.Enlace(view, (B.DISCORD:gsub("^%a+://", "")), function() B.Emitir("SHOW_DISCORD") end)
+	view.AINote, view.AILink = notaIA, enlaceIA
+
+	local claro = "|c" .. K.Hex("text")
+	-- Por qué Alfa: en letra del cuerpo, lo de la licencia en el color del texto;
+	-- la línea de cierre aparte, en grande. El párrafo de la beta va con la etapa.
+	local porQue = P.EncabezadoSeccion(view)
+	P.PonerSeccion(porQue, T("Por qué Alfa"))
+	local hex = claro
+	local razones = {
+		T("Alfa es el todo en uno de La Jauría para WoW Forever: guías, mapa, bolsas, builds, pesca, comercio y tu manada, en un solo lugar y con un solo estilo."),
+		hex .. T("Alfa es libre y de código abierto, bajo la GPL-3.0. Los proyectos libres en los que se apoya tienen su crédito abajo, en Créditos y licencias.") .. "|r",
+		T("Hecho por toxic3000 y La Jauría. Ven a jugar con la manada: nuestro Discord está abierto para todos."),
 	}
-	if Ar.etapa then
-		paras[#paras + 1] = L["It is young and still in beta, so expect the odd wrong step, waypoint or quest. Every report and every fix tunes it, and together we'll get it where it should be."]
+	if Ar.etapa then razones[#razones + 1] = T("Todavía es joven y está en beta: puede salir algún paso, punto o misión fuera de lugar. Cada reporte y cada arreglo lo afina, y juntos lo dejaremos como debe ser.") end
+	local textoPorQue = Pr.parrafo(view, "body", "textDim", { h = "LEFT", v = "TOP", interlinea = 4 })
+	textoPorQue:SetText(table.concat(razones, "\n\n"))
+	local cierre = texto(view, "title", "text")
+	cierre:SetText(T("Guía a tu manada."))
+
+	-- La pila de bloques: { titulo, texto, despues = fn(y, ancho) -> y }.
+	local bloques = {}
+	local function bloque(titulo, cuerpo, despues)
+		local enc = P.EncabezadoSeccion(view)
+		P.PonerSeccion(enc, titulo)
+		local fs = Pr.parrafo(view, "note", "textDim", { v = "TOP", interlinea = 4 })
+		fs:SetText(cuerpo)
+		bloques[#bloques + 1] = { titulo = enc, texto = fs, despues = despues }
 	end
-	local whyText = texto(view, "body", "textDim")
-	whyText:SetWordWrap(true)
-	whyText:SetSpacing(4)
-	whyText:SetJustifyH("LEFT")
-	whyText:SetJustifyV("TOP")
-	whyText:SetText(table.concat(paras, "\n\n"))
-	local whyClose = texto(view, "title", "text")
-	whyClose:SetText(L["Lead your pack."])
-	-- Alfa (1.2.8): la historia de Alfa y de La Jauría, Lya, y en qué se basa.
-	local storyH, storyText = block(T("La historia de Alfa"), T("Alfa nació en La Jauría, la comunidad de Toxic (toxic3000) en WoW Forever: un solo addon con todo lo que la manada necesita para jugar, con un solo estilo.") .. "\n\n"
-		.. T("Lya, la loba negra que te acompaña, está en memoria de la perrita de Toxic. Te platica de cada zona, te da consejos y, claro, le encantan las salchichas.") .. "\n\n"
-		.. T("Por dentro, Alfa está construido sobre Polestar, de fitzforge y The Polestar authors (GPL-3.0): su motor de guías, flecha y datos. Alfa lo adapta, le suma sus propios módulos y sigue siendo libre."))
-	-- El Discord de La Jauría, en un cuadro para copiar (sin abrir nada fuera del juego).
-	local discH, discText = block(T("La Jauría en Discord"), T("Ven a jugar con la manada, pregunta lo que quieras o cuéntanos si algo falla. Haz clic en el cuadro y cópialo con Ctrl+C (Cmd+C en Mac)."))
-	local discBox = P.CajaCopiar(view)
-	P.TextoCopiar(discBox, B.DISCORD or "https://discord.gg/hUNjA6BJwh")
-	view.DiscordBox = discBox
-	-- 1.3.6: los comandos de Alfa en tu idioma, los que más sirven primero.
-	local cmdH, cmdText = block(L["Commands"], hex .. "/alfa|r   " .. T("abrir o cerrar esta ventana") .. "\n"
+	local function poner(marco, y, ancho)
+		marco:ClearAllPoints()
+		marco:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
+		if ancho then marco:SetWidth(ancho) end
+	end
+	local DISCORD = B.DISCORD or "https://discord.gg/hUNjA6BJwh"
+
+	-- La historia de Alfa y de La Jauría, Lya, y de dónde viene (1.2.8).
+	bloque(T("La historia de Alfa"), T("Alfa nació en La Jauría, la comunidad de Toxic (toxic3000) en WoW Forever: un solo addon con todo lo que la manada necesita para jugar, con un solo estilo.") .. "\n\n"
+		.. T("Lya, la loba negra que te acompaña, está en memoria de la perrita de Toxic. Te platica de cada zona, te da consejos y, claro, le encantan las salchichas."))
+	-- El Discord, en un cuadro para copiar (nada se abre fuera del juego).
+	local cajaDiscord = P.CajaCopiar(view)
+	P.TextoCopiar(cajaDiscord, DISCORD)
+	view.DiscordBox = cajaDiscord
+	bloque(T("La Jauría en Discord"), T("Ven a jugar con la manada, pregunta lo que quieras o cuéntanos si algo falla. Haz clic en el cuadro y cópialo con Ctrl+C (Cmd+C en Mac)."), function(y, ancho)
+		y = y + 4
+		cajaDiscord:SetWidth(math.min(ancho, 320))
+		poner(cajaDiscord, y)
+		P.TextoCopiar(cajaDiscord, DISCORD)
+		return y + cajaDiscord:GetHeight() + 12
+	end)
+	-- Los comandos que más sirven, en tu idioma (1.3.6); debajo, la bienvenida y las novedades.
+	local bienvenida = P.Boton(view, T("Ver la bienvenida otra vez"), function() B.Emitir("SHOW_WELCOME") end)
+	local novedades = P.Boton(view, T("Novedades"), function() B.Emitir("SHOW_WHATSNEW") end)
+	view.Welcome, view.WhatsNew = bienvenida, novedades
+	bloque(T("Comandos"), hex .. "/alfa|r   " .. T("abrir o cerrar esta ventana") .. "\n"
 		.. hex .. "/alfa ayuda|r   " .. T("pregúntale a Lya cómo funciona Alfa") .. "\n"
 		.. hex .. "/alfa recorrido|r   " .. T("vuelve a ver el recorrido por Alfa") .. "\n"
 		.. hex .. "/alfa guia|r   " .. T("mostrar u ocultar la ventana de guía") .. "\n"
 		.. hex .. "/alfa acomodar|r   " .. T("mueve con el ratón lo que Alfa pone en pantalla") .. "\n"
 		.. hex .. "/alfa reportar|r   " .. T("cuéntanos si algo falla") .. "\n"
-		.. hex .. "/alfa rendimiento|r   " .. T("cuánta memoria y procesador usa Alfa"))
-	local welcome = P.Boton(view, L["Show the welcome again"], function() B.Emitir("SHOW_WELCOME") end)
-	view.Welcome = welcome
-	local whatsNew = P.Boton(view, L["What's new"], function() B.Emitir("SHOW_WHATSNEW") end)
-	view.WhatsNew = whatsNew
-	-- Alfa: créditos y licencias de lo que usa, y el aviso de marcas
-	local credH, credText = block(T("Créditos y licencias"), T("Alfa lo hace toxic3000 para La Jauría. Es software libre (GPL-3.0) y su código está en github.com/toxic3000/alfa-forever.") .. "\n\n"
-		.. T("Alfa usa código y datos de estos proyectos libres, con sus avisos de autor y sus licencias incluidos en cada carpeta:") .. "\n"
-		.. T("• Polestar, de The Polestar authors (GPL-3.0): el motor de guías, navegación y datos (github.com/fitzforge/polestar).") .. "\n"
-		.. T("• Shortest Path Forever, de Cillian Berragan (GPL-3.0-or-later): la navegación y los servicios cercanos.") .. "\n"
-		.. T("• pfQuest, de shagu (MIT): datos de misiones, PNJ y objetos.") .. "\n"
-		.. T("• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.") .. "\n"
-		.. T("• OpenMap, de OpenMap contributors (MIT): la lógica del mapa continuo y las máscaras de territorio.") .. "\n"
+		.. hex .. "/alfa rendimiento|r   " .. T("cuánta memoria y procesador usa Alfa"), function(y)
+		y = y + 4
+		poner(bienvenida, y)
+		novedades:ClearAllPoints()
+		novedades:SetPoint("LEFT", bienvenida, "RIGHT", 8, 0)
+		return y + bienvenida:GetHeight() + 12
+	end)
+	-- Créditos y licencias de lo que usa, y el aviso de marcas.
+	bloque(T("Créditos y licencias"), T("Alfa lo hace toxic3000 para La Jauría. Es software libre (GPL-3.0) y su código está en github.com/toxic3000/alfa-forever.") .. "\n\n"
+		.. T("Alfa usa datos y piezas de estos proyectos libres, con sus avisos de autor y sus licencias incluidos en cada carpeta:") .. "\n"
+		.. T("• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos de Alfa (misiones, PNJ, objetos, viajes y nodos de recolección), solo números y lugares.") .. "\n"
+		.. T("Alfa nació en 2026 sobre Polestar (GPL-3.0, The Polestar authors). Desde la 1.5.0 todo el código, los datos y el arte de Alfa son propios; gracias a Polestar por el punto de partida.") .. "\n"
+		.. T("• OpenMap, de OpenMap contributors (MIT): la forma de reconocer nombres con apellido y reino en La Jauría.") .. "\n"
 
 		.. T("• Letras Inter, Fira Sans y Open Sans (SIL Open Font License 1.1).") .. "\n"
-		.. T("• Los datos que trae Polestar también vienen de QuestieDB, Efficient Games (CC BY 4.0), VMaNGOS, CMaNGOS y Factoruide (GPL) y de ForeverLevelingBiS de Thunder (MIT); sus avisos están en cada LICENSE-DATA.txt.") .. "\n"
+		.. T("• Inspirado en Shortest Path Forever, de Cillian Berragan, y en pfQuest, de shagu: la navegación y los datos de Alfa ahora son propios, hechos de nuevo.") .. "\n"
 		.. T("• El logo, el lobo, Lya y los módulos propios de Alfa son de toxic3000 / La Jauría (GPL-3.0).") .. "\n\n"
 		.. T("Alfa no está afiliado a esos proyectos ni ellos lo respaldan; gracias a todos por compartir su trabajo.") .. "\n\n"
 		.. T("World of Warcraft, Warcraft y Blizzard Entertainment son marcas de Blizzard Entertainment, Inc. El arte del juego y del mapa es de Blizzard. Alfa no está afiliado a Blizzard. Discord es marca de Discord Inc."))
-	local maintH = P.EncabezadoSeccion(view)
-	P.PonerSeccion(maintH, L["Maintenance"])
-	local resetAll = P.Mosaico(view, "reset", L["Reset all settings"], L["Every Alfa setting back to default. Progress is kept."],
+
+	local mantenimiento = P.EncabezadoSeccion(view)
+	P.PonerSeccion(mantenimiento, T("Mantenimiento"))
+	local todo = P.Mosaico(view, "reset", T("Restablecer todos los ajustes"), T("Todos los ajustes de Alfa vuelven a como venían. Tu avance se queda."),
 		function()
-			P.Modal({ title = L["Reset all settings?"], icon = "reset", danger = true, action = L["Reset all"],
-				text = L["Every Alfa setting goes back to its default. Your guides and progress are kept."],
+			P.Modal({ title = T("¿Restablecer todos los ajustes?"), icon = "reset", danger = true, action = T("Restablecer todo"),
+				text = T("Todos los ajustes de Alfa vuelven a como venían. Tus guías y tu avance se quedan."),
 				onAccept = function() if B.RestablecerAjustes then B.RestablecerAjustes() end end })
 		end, { danger = true })
-	local resetPos = P.Mosaico(view, "window", L["Reset positions"], L["Guide window, arrow and these windows."], resetPositions)
-	view.ResetAll = resetAll
+	local lugares = P.Mosaico(view, "window", T("Devolver todo a su lugar"), T("La guía, la flecha y estas ventanas."), resetPositions)
+	view.ResetAll = todo
+
 	view.Refresh = function()
-		ver:SetText(versionLine())
-		Ar.PonerEtapa(stage)
-		local width = win.BodyWidth
-		local cw = (width - GAP) / 2
+		version:SetText(lineaVersion())
+		Ar.PonerEtapa(etapa)
+		local ancho = win.BodyWidth
 		local y = 12
-		hero:ClearAllPoints()
-		hero:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-		hero:SetWidth(width)
+		poner(hero, y, ancho)
 		y = y + HERO_H
-		local ai = Pr.traduccionIA()
-		aiNote:SetShown(ai)
-		aiLink:SetShown(ai)
-		if ai then
-			aiNote:SetWidth(width)
-			aiNote:ClearAllPoints()
-			aiNote:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-			y = y + aiNote:GetStringHeight() + 4
-			aiLink:ClearAllPoints()
-			aiLink:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-			y = y + aiLink:GetHeight() + 12
+		local conIA = Pr.traduccionIA()
+		notaIA:SetShown(conIA)
+		enlaceIA:SetShown(conIA)
+		if conIA then
+			poner(notaIA, y, ancho)
+			y = y + notaIA:GetStringHeight() + 4
+			poner(enlaceIA, y)
+			y = y + enlaceIA:GetHeight() + 12
 		end
-		whyH:ClearAllPoints()
-		whyH:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-		whyH:SetWidth(width)
-		y = y + 44 + 6
-		whyText:SetWidth(width)
-		whyText:ClearAllPoints()
-		whyText:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-		y = y + whyText:GetStringHeight() + 22
-		whyClose:ClearAllPoints()
-		whyClose:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-		y = y + whyClose:GetStringHeight() + 8
-		for _, pair in ipairs({ { storyH, storyText }, { discH, discText }, { cmdH, cmdText }, { credH, credText } }) do
-			pair[1]:ClearAllPoints()
-			pair[1]:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-			pair[1]:SetWidth(width)
-			y = y + 44 + 6
-			pair[2]:SetWidth(width)
-			pair[2]:ClearAllPoints()
-			pair[2]:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-			y = y + pair[2]:GetStringHeight() + 8
-			-- Alfa: el cuadro con la invitación, debajo de su texto.
-			if pair[1] == discH then
-				y = y + 4
-				discBox:SetWidth(math.min(width, 320))
-				discBox:ClearAllPoints()
-				discBox:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-				P.TextoCopiar(discBox, B.DISCORD or "https://discord.gg/hUNjA6BJwh")
-				y = y + discBox:GetHeight() + 12
-			end
-			-- The welcome and what's new again, under the commands that
-			-- they introduce.
-			if pair[1] == cmdH then
-				y = y + 4
-				welcome:ClearAllPoints()
-				welcome:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-				whatsNew:ClearAllPoints()
-				whatsNew:SetPoint("LEFT", welcome, "RIGHT", 8, 0)
-				y = y + welcome:GetHeight() + 12
-			end
+		poner(porQue, y, ancho)
+		y = y + ALTO_TITULO + 6
+		poner(textoPorQue, y, ancho)
+		y = y + textoPorQue:GetStringHeight() + 22
+		poner(cierre, y)
+		y = y + cierre:GetStringHeight() + 8
+		for _, b in ipairs(bloques) do
+			poner(b.titulo, y, ancho)
+			y = y + ALTO_TITULO + 6
+			poner(b.texto, y, ancho)
+			y = y + b.texto:GetStringHeight() + 8
+			if b.despues then y = b.despues(y, ancho) end
 		end
-		maintH:ClearAllPoints()
-		maintH:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-		maintH:SetWidth(width)
-		y = y + 44 + 4
-		return y + placePair(view, { resetAll, resetPos }, y, cw, P.AcomodarMosaico) + 24
+		poner(mantenimiento, y, ancho)
+		y = y + ALTO_TITULO + 4
+		return y + placePair(view, { todo, lugares }, y, (ancho - GAP) / 2, P.AcomodarMosaico) + 24
 	end
 end
 
@@ -1165,41 +1193,7 @@ end
 local function guideNow()
 	local AG = Pr.alfaGuia()
 	if AG then return Pr.guiaPropiaAhora(AG) end
-	local E = Motor.Guia()
-	if not (E and E.GetGuide) then return nil end
-	local ok, g = pcall(E.GetGuide)
-	if not ok or type(g) ~= "table" then return nil end
-	local info = { title = g.title or g.id or "" }
-	local okp, done, total = pcall(E.GetProgress)
-	if okp and type(done) == "number" and type(total) == "number" then info.done, info.total = done, total end
-	local live = E.GetLiveStep and E.GetLiveStep() or nil
-	local i = type(live) == "number" and live or (E.GetStepIndex and E.GetStepIndex()) or nil
-	if type(live) ~= "number" and info.total and info.total > 0 and info.done >= info.total then
-		info.finished = true
-		return info
-	end
-	if type(i) ~= "number" then return info end
-	local okv, v = pcall(E.GetStepView, i)
-	if not okv or type(v) ~= "table" then return info end
-	if E.StepNumber then info.num = E.StepNumber(i) end
-	if E.StepTotal then info.count = E.StepTotal() end
-	local U = Motor.UI()
-	info.step = U and U.StepSummary and U.StepSummary(v) or v.title or ""
-	local goals, used = {}, {}
-	local list = type(v.goals) == "table" and v.goals or {}
-	local function take(k)
-		local gv = list[k]
-		if #goals >= 3 or type(gv) ~= "table" or used[k] or gv.folded or not OPEN[gv.status] then return end
-		used[k] = true
-		local ok, text = false, nil
-		if U and U.GoalText then ok, text = pcall(U.GoalText, gv) end
-		if not ok then text = gv.text end
-		goals[#goals + 1] = { t = gv.t, text = type(text) == "string" and text or (gv.text or "") }
-	end
-	if type(v.current) == "number" then take(v.current) end
-	for k, gv in ipairs(list) do if type(gv) == "table" and gv.t ~= "note" then take(k) end end
-	info.goals = goals
-	return info
+	return nil
 end
 
 local function buildGuide(view)
@@ -1261,7 +1255,7 @@ local function buildGuide(view)
 		card.Empty:SetShown(not hasStep)
 		card.Pick:SetShown(info == nil)
 		if info then
-			card.Title:SetText(info.title ~= "" and info.title or L["Guide"])
+			card.Title:SetText(info.title ~= "" and info.title or T("Guía"))
 			card.Title:SetWidth(inner)
 			card.Title:ClearAllPoints()
 			card.Title:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -y)
@@ -1352,31 +1346,17 @@ end
 add({ page = "Tu guía", key = "guia", icon = "guides", order = 3,
 	subtitle = "La guía que sigues, tu paso de ahora y todo lo de las guías a un clic.", custom = buildGuide }, true)
 
--- Las guías de la comunidad y «Guiding Stars» son páginas del motor (sus
--- paquetes de guías y quienes apoyan a Polestar): solo mientras el motor las trae.
-do
-	local U = Motor.UI()
-	if U and U.Packs and U.Packs.Build then
-		add({ page = L["Community guides"], key = "guidepacks", icon = "layers", order = 70, subtitle = L["Guides made by other players: switch them on or off, and choose where suggestions come from."],
-			custom = U.Packs.Build, dot = U.Packs.HasProblems }, true)
-	end
-	if U and U.Thanks and U.Thanks.Build then
-		add({ page = L["Guiding Stars"], key = "thanks", icon = "star", order = 80, subtitle = T("Quienes apoyan, construyen y reportan errores de Polestar, el motor en el que se basa Alfa."),
-			custom = U.Thanks.Build }, true)
-	end
-end
-add({ page = REC, key = "recorder", icon = "record", order = 90, subtitle = L["The data recorder for guide authors."], custom = buildRecorder }, true)
 add({ page = ABOUT, key = "about", icon = "info", order = 100, subtitle = T("La historia de Alfa y de La Jauría, el Discord, los comandos y los créditos."), custom = buildAbout }, true)
 
 -- Page keys from before the pages were regrouped (and older section names)
 -- reach the page, and the tab, that holds those settings now.
 local ALIASES = {
-	guidewindow = { "guide", L["Window"] }, general = { "guide", L["Window"] }, window = { "guide", L["Window"] },
-	navigation = { "guide", L["Arrow & routes"] }, nav = { "guide", L["Arrow & routes"] }, arrow = { "guide", L["Arrow & routes"] },
-	automation = { "guide", L["Automation"] }, behavior = { "guide", L["Automation"] }, behaviour = { "guide", L["Automation"] },
-	quests = { "questing", L["Quests"] }, gear = { "questing", L["Rewards & gear"] },
-	lookup = { "discovery", L["Lookup"] }, dungeons = { "discovery", L["Dungeons"] }, rares = { "discovery", L["Rares"] },
-	characters = { "discovery", L["Characters"] }, alts = { "discovery", L["Characters"] },
+	guidewindow = { "guide", T("Ventana") }, general = { "guide", T("Ventana") }, window = { "guide", T("Ventana") },
+	navigation = { "guide", T("Flecha y rutas") }, nav = { "guide", T("Flecha y rutas") }, arrow = { "guide", T("Flecha y rutas") },
+	automation = { "guide", T("Automático") }, behavior = { "guide", T("Automático") }, behaviour = { "guide", T("Automático") },
+	quests = { "questing", T("Misiones") }, gear = { "questing", T("Recompensas y equipo") },
+	lookup = { "discovery", T("Buscar") }, dungeons = { "discovery", T("Mazmorras") }, rares = { "discovery", T("Raros") },
+	characters = { "discovery", T("Personajes") }, alts = { "discovery", T("Personajes") },
 	look = { "appearance" }, qol = { "comodidades" }, qualityoflife = { "comodidades" },
 }
 
@@ -1413,10 +1393,10 @@ function O.LookPreview(view)
 	end)
 
 	local label = texto(f, "caption", "textMuted")
-	label:SetText(L["Preview"])
+	label:SetText(T("Vista previa"))
 	label:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -12)
 	local live = texto(f, "small", "textMuted")
-	live:SetText(L["Live"])
+	live:SetText(T("En vivo"))
 	live:SetPoint("TOPRIGHT", f, "TOPRIGHT", -14, -12)
 	local dot = textura(f, "ARTWORK", "circle", "success")
 	dot:SetSize(6, 6)
@@ -1435,10 +1415,10 @@ function O.LookPreview(view)
 	tabGlyph:SetSize(10, 10)
 	tabGlyph:SetPoint("LEFT", gw, "TOPLEFT", MINI_PAD, -12)
 	local tab = texto(gw, "small", "text")
-	tab:SetText(L["Tirisfal Glades"])
+	tab:SetText(T("Valle de la Manada"))
 	tab:SetPoint("LEFT", tabGlyph, "RIGHT", 6, 0)
 	local range = texto(gw, "small", "textMuted")
-	range:SetText("(1\226\128\14713)")
+	range:SetText("(1\226\128\14710)")
 	range:SetPoint("LEFT", tab, "RIGHT", 4, 0)
 	local tabRule = P.Divisor(gw)
 	tabRule:SetPoint("TOPLEFT", gw, "TOPLEFT", 0, -24)
@@ -1448,10 +1428,10 @@ function O.LookPreview(view)
 	tabBar:SetPoint("BOTTOMLEFT", gw, "TOPLEFT", MINI_PAD - 2, -24)
 	K.Pintar(tabBar, function(t) t:SetWidth(K.AnchoTexto(tab) + 10 + 6 + 4) end)
 	local title = texto(gw, "heading", "text")
-	title:SetText(L["Garren's Haunt"])
+	title:SetText(T("La loma del lobo"))
 	title:SetPoint("TOPLEFT", gw, "TOPLEFT", MINI_PAD, -32)
 	local zone = texto(gw, "small", "textMuted")
-	zone:SetText(L["Tirisfal Glades"])
+	zone:SetText(T("Valle de la Manada"))
 	zone:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
 	local function goal(y, glyph, glyphColor, textColor)
 		local g = textura(gw, "ARTWORK", glyph, glyphColor)
@@ -1463,10 +1443,10 @@ function O.LookPreview(view)
 		return g, t
 	end
 	local _, done = goal(76, "check", "success", "textMuted")
-	done:SetText(L["Collect Doom Weed"] .. " 10/10")
+	done:SetText(T("Recoge flores de luna") .. " 10/10")
 	local curGlyph, cur = goal(96, "icon-kill", "text", "text")
 	K.Pintar(cur, function(fs)
-		fs:SetText(string.format(L["Kill %s"], "|c" .. K.Hex("npc") .. L["Rot Hide Mongrel"] .. "|r") .. "  2/5")
+		fs:SetText(string.format(T("Derrota a %s"), "|c" .. K.Hex("npc") .. T("lobos sarnosos") .. "|r") .. "  2/5")
 	end)
 	local curBar = textura(gw, "ARTWORK", nil, "accent")
 	curBar:SetSize(2, 16)
@@ -1483,94 +1463,86 @@ function O.LookPreview(view)
 	arrow:SetSize(56, 56)
 	if arrow.SetRotation then arrow:SetRotation(-0.35) end
 	local dist = texto(f, "display", "text")
-	dist:SetText(L["381 yd"])
+	dist:SetText(Pr.distancia(381))
 	dist:SetPoint("TOP", arrow, "BOTTOM", 0, -2)
 	local to = texto(f, "small", "textDim")
 	to:SetPoint("TOP", dist, "BOTTOM", 0, -2)
 	K.Pintar(to, function(fs)
-		fs:SetText(string.format(L["Go to %s"], "|c" .. K.Hex("place") .. L["Brill"] .. "|r"))
+		fs:SetText(string.format(T("Ve a %s"), "|c" .. K.Hex("place") .. T("la aldea de la manada") .. "|r"))
 	end)
 
-	-- -> the preview's height, its parts placed across `width`.
-	function f:Layout(width)
-		self:SetWidth(width)
-		local x = max(110, floor(width * 0.255))
-		gw:ClearAllPoints()
-		gw:SetPoint("TOPLEFT", self, "TOPLEFT", x, -28)
-		local right = x + MINI_W
-		arrow:ClearAllPoints()
-		arrow:SetPoint("TOP", self, "TOPLEFT", right + floor((width - right) / 2), -28)
-		f.Lift:ClearAllPoints()
-		f.Lift:SetSize(width * 0.7, PREVIEW_H * 1.6)
-		f.Lift:SetPoint("CENTER", self, "TOPLEFT", width * 0.4, -PREVIEW_H * 0.4)
-		f.Band:SetTexCoord(Pi.CoordsBanda(width, Pi.ALTO_BANDA))
+	-- Acomoda la vista previa a `ancho`: la ventanita a un cuarto del borde (110
+	-- al menos), la flecha al centro de lo que sobra a su derecha y el brillo
+	-- detrás. -> su alto
+	function f:Layout(ancho)
+		local izquierda = max(110, floor(ancho * 0.255))
+		local libre = ancho - izquierda - MINI_W
+		self:SetWidth(ancho)
+		for _, x in ipairs({ gw, arrow, self.Lift }) do x:ClearAllPoints() end
+		gw:SetPoint("TOPLEFT", self, "TOPLEFT", izquierda, -28)
+		arrow:SetPoint("TOP", self, "TOPLEFT", izquierda + MINI_W + floor(libre / 2), -28)
+		self.Lift:SetSize(ancho * 0.7, PREVIEW_H * 1.6)
+		self.Lift:SetPoint("CENTER", self, "TOPLEFT", ancho * 0.4, -PREVIEW_H * 0.4)
+		self.Band:SetTexCoord(Pi.CoordsBanda(ancho, Pi.ALTO_BANDA))
 		return PREVIEW_H
 	end
 	return f
 end
 
 ---------------------------------------------------------------------------
--- Controls and the grid
+-- Los controles y su columna
 ---------------------------------------------------------------------------
 
+-- ¿Se muestra este control? Lo que pide (needs) tiene que estar; un botón
+-- siempre; una fila de tecla si hay con qué; un interruptor o deslizador sin
+-- clave con get/set (algo por personaje, no un ajuste), también; los demás,
+-- solo si su ajuste tiene valor de fábrica (si no, saldría muerto).
+local POR_PERSONAJE = { toggle = true, slider = true }
 local function available(c)
 	if c.needs and not c.needs() then return false end
-	if c.kind == "button" then return true end
-	if c.kind == "binding" then local G = Motor.Mando() return G ~= nil and G.BindingRow ~= nil end
-	-- A toggle or slider with get/set and no key holds state that is no setting (per character).
-	if (c.kind == "toggle" or c.kind == "slider") and not c.key and c.get and c.set then return true end
-	return B.AjusteDeFabrica and B.AjusteDeFabrica(c.key) ~= nil
+	local tipo = c.kind
+	if tipo == "button" then return true end
+	if tipo == "binding" then return (Pr.mando() and Pr.mando().BindingRow) ~= nil or K.Atajo ~= nil end
+	if POR_PERSONAJE[tipo] and c.key == nil and c.get and c.set then return true end
+	return B.AjusteDeFabrica ~= nil and B.AjusteDeFabrica(c.key) ~= nil
 end
 
--- A control's label: a string, or a function that names it when it is drawn
--- (a name in the client's language that is not loaded at registration).
+-- El nombre de un control en tu idioma: un texto, o una función que lo da al
+-- dibujarse (un nombre del juego que aún no estaba al registrarse).
 local function labelOf(c)
-	if type(c.label) == "function" then return T(c.label() or "") end
-	return T(c.label)
+	local n = c.label
+	if type(n) == "function" then n = n() or "" end
+	return T(n)
 end
 
--- A control's description in the client's language. The guidance options
--- name the guiding addon they defer to (Nav.HandoffOption) only while it is
--- there to guide.
-local HANDOFF_WHY = L["Greyed out while Shortest Path Forever guides: it does this itself."]
--- Alfa 1.4.3 (99): «Llegó en la 1.4.2»: cada ajuste dice en qué versión
--- llegó (src/Alfa_Nucleo/Llegadas.lua, AlfaNucleo.TextoLlegada).
+-- Su descripción en tu idioma, con «Llegó en la 1.4.2» al final si se sabe
+-- (Alfa 1.4.3: src/Alfa_Nucleo/Llegadas.lua, AlfaNucleo.TextoLlegada).
 local function llegada(c)
 	local Nu = rawget(_G, "AlfaNucleo")
-	if not (type(Nu) == "table" and type(Nu.TextoLlegada) == "function" and type(c.key) == "string") then return nil end
-	local ok, t = pcall(Nu.TextoLlegada, c.key)
-	return ok and type(t) == "string" and t or nil
+	local f = type(Nu) == "table" and Nu.TextoLlegada or nil
+	if type(f) ~= "function" or type(c.key) ~= "string" then return nil end
+	local ok, t = pcall(f, c.key)
+	if ok and type(t) == "string" then return t end
+	return nil
 end
 local function helpOf(c)
-	local help = T(c.help)
-	local nota = llegada(c)
-	if type(help) ~= "string" then
-		if help == nil and nota then return nota end
-		return help
-	end
-	local Nv = Motor.Nav()
-	local H = Nv and Nv.handoff
-	if not (H and H.Available and H.Available()) then
-		local at = help:find(HANDOFF_WHY, 1, true)
-		if at then help = help:sub(1, at - 1):gsub("%s+$", "") end
-		if help == "" then help = nil end
-	end
-	if nota then help = help and (help .. " " .. nota) or nota end
-	return help
+	local ayuda, nota = T(c.help), llegada(c)
+	if type(ayuda) == "string" then return nota and (ayuda .. " " .. nota) or ayuda end
+	if ayuda == nil then return nota end
+	return ayuda
 end
 
 -- Alfa 1.4.3: el nombre de un ajuste como lo dice su fila («Mostrar la
 -- flecha»), para /alfa seguro y el reporte. -> nombre | nil
 function O.EtiquetaDe(key)
 	if type(key) ~= "string" then return nil end
-	for _, p in ipairs(pageList) do
-		for _, t in ipairs(p.tabs or {}) do
-			for _, s in ipairs(t.sections or {}) do
-				for _, c in ipairs(s.controls or {}) do
-					if c.key == key then
-						local ok, n = pcall(labelOf, c)
-						if ok and type(n) == "string" and n ~= "" then return n end
-					end
+	for _, pg in ipairs(pageList) do
+		for _, t in ipairs(pg.tabs or {}) do
+			for _, sec in ipairs(t.sections or {}) do
+				for _, c in ipairs(sec.controls or {}) do
+					local ok, n = false, nil
+					if c.key == key then ok, n = pcall(labelOf, c) end
+					if ok and type(n) == "string" and n ~= "" then return n end
 				end
 			end
 		end
@@ -1578,535 +1550,305 @@ function O.EtiquetaDe(key)
 	return nil
 end
 
+-- Las opciones de un desplegable como las pide la pieza: { value, text }.
 local function choicesOf(c)
-	local out = {}
-	local list = c.choices
-	if type(list) == "function" then list = list() end
-	for i, ch in ipairs(list or {}) do out[i] = { value = ch.value, text = ch.text or ch.label or tostring(ch.value) } end
-	return out
+	local fuente = c.choices
+	if type(fuente) == "function" then fuente = fuente() end
+	local opciones = {}
+	for i = 1, #(fuente or {}) do
+		local o = fuente[i]
+		opciones[i] = { value = o.value, text = o.text or o.label or tostring(o.value) }
+	end
+	return opciones
 end
 
-local function makeControl(parent, c)
-	local w
-	if c.kind == "toggle" then
-		w = P.Interruptor(parent, labelOf(c), c.key, helpOf(c), nil, (c.gear or c.get or c.set) and { gear = c.gear, get = c.get, set = c.set } or nil)
-	elseif c.kind == "slider" then
-		local opts
-		if c.release or c.get or c.set then opts = { release = c.release, get = c.get, set = c.set } end
-		w = P.Deslizador(parent, labelOf(c), c.key, c.min or 0, c.max or 1, c.step or 0.1, c.format, helpOf(c), nil, opts)
-	elseif c.kind == "dropdown" then
-		local choices = type(c.choices) == "function" and function() return choicesOf(c) end or choicesOf(c)
-		w = P.Desplegable(parent, labelOf(c), c.key, choices, helpOf(c), nil, (c.get or c.set) and { get = c.get, set = c.set } or nil)
-	elseif c.kind == "color" then
-		w = P.Muestra(parent, labelOf(c), c.key, helpOf(c), { shown = c.shown, source = c.source, linked = c.linked })
-	elseif c.kind == "button" then
-		-- A row with its button at the right; a consequential one (confirm)
-		-- asks first, in the shared dialog.
-		w = P.FilaAccion(parent, labelOf(c), helpOf(c), T(c.button) or L["Run"], function()
+-- Lo que se le pasa a una pieza cuando el control trae su propio get/set.
+local function propio(c, extra)
+	if not (c.get or c.set or extra) then return nil end
+	local t = { get = c.get, set = c.set }
+	for k, v in pairs(extra or {}) do t[k] = v end
+	return t
+end
+
+-- Cada tipo de control -> la pieza del Kit que lo dibuja.
+local PIEZA = {
+	toggle = function(padre, c)
+		return P.Interruptor(padre, labelOf(c), c.key, helpOf(c), nil, propio(c, c.gear and { gear = c.gear } or nil))
+	end,
+	slider = function(padre, c)
+		return P.Deslizador(padre, labelOf(c), c.key, c.min or 0, c.max or 1, c.step or 0.1, c.format, helpOf(c), nil,
+			propio(c, c.release and { release = c.release } or nil))
+	end,
+	dropdown = function(padre, c)
+		local opciones = choicesOf(c)
+		if type(c.choices) == "function" then opciones = function() return choicesOf(c) end end
+		return P.Desplegable(padre, labelOf(c), c.key, opciones, helpOf(c), nil, propio(c))
+	end,
+	color = function(padre, c)
+		return P.Muestra(padre, labelOf(c), c.key, helpOf(c), { shown = c.shown, source = c.source, linked = c.linked })
+	end,
+	-- Una fila con su botón a la derecha; uno que pesa (confirm) pregunta antes.
+	button = function(padre, c)
+		local function alClic()
 			if not c.confirm then return c.onClick() end
-			local text = c.confirmText
-			if type(text) == "function" then text = text() end
-			P.Modal({ title = T(c.confirmTitle) or labelOf(c), text = T(text) or helpOf(c), icon = c.icon or "reset",
+			local dice = c.confirmText
+			if type(dice) == "function" then dice = dice() end
+			P.Modal({ title = T(c.confirmTitle) or labelOf(c), text = T(dice) or helpOf(c), icon = c.icon or "reset",
 				action = T(c.confirmAction or c.button) or labelOf(c), danger = true, onAccept = c.onClick })
-		end, { icon = c.icon, danger = c.danger })
-	elseif c.kind == "binding" then
-		w = Motor.Mando().BindingRow(parent, c)
-		w.psControl = c
-		return w
-	end
-	if c.disabled then P.ApagarCuando(w, c.disabled) end
+		end
+		return P.FilaAccion(padre, labelOf(c), helpOf(c), T(c.button) or T("Hacer"), alClic, { icon = c.icon, danger = c.danger })
+	end,
+	binding = function(padre, c) return Pr.filaTecla(padre, c) end,
+}
+
+local function makeControl(parent, c)
+	local hacer = PIEZA[c.kind]
+	local w = hacer and hacer(parent, c)
+	if not w then return nil end
+	if c.disabled and c.kind ~= "binding" then P.ApagarCuando(w, c.disabled) end
 	w.psControl = c
 	return w
 end
--- A control from its spec, as the pages make them (UI/LineStyle.lua).
+-- Un control desde su registro, como lo arman las páginas.
 O.Control = makeControl
 
--- A section's controls in one column from y, each row showing its
--- description under its label and marking a setting off its default. In the
--- house style they sit in one panel (its ground and inner hairline, a
--- hairline between rows). A child (c.child: a setting that depends on the
--- one above it) is indented on a connector, dimmed while that one is off.
--- `cache` maps control spec -> widget; `panel` is the section's (W.RowPanel)
--- or nil. -> new y
+-- Los controles de una sección en una columna desde y: cada fila con su
+-- descripción bajo el nombre y la marca de «no está como venía». En el
+-- aspecto de Alfa van en un panel (su fondo y su línea fina, y una línea
+-- entre filas); uno hijo (c.child: depende del de arriba) va con sangría y su
+-- conector, tenue mientras el de arriba está apagado. cache: control -> fila;
+-- panel: el de la sección o nil. -> la y de abajo
 local ROW_INSET, CHILD_INSET, SECTION_GAP = 16, 40, 22
+local function filaDe(view, c, cache)
+	local fila = cache[c]
+	if fila then return fila end
+	fila = makeControl(view, c)
+	P.DetallesFila(fila, { inset = c.child and CHILD_INSET or ROW_INSET, child = c.child })
+	cache[c] = fila
+	return fila
+end
 function O.Rows(view, controls, y, cache, panel)
-	local width = win.BodyWidth
-	local top = y
-	for i, c in ipairs(controls) do
-		local w = cache[c]
-		if not w then
-			w = makeControl(view, c)
-			P.DetallesFila(w, { inset = c.child and CHILD_INSET or ROW_INSET, child = c.child })
-			cache[c] = w
-		end
-		w:ClearAllPoints()
-		w:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-		w:Show()
-		if w.Refresh then w:Refresh() end
-		y = y + P.AcomodarFila(w, width)
-		if w.Rule then w.Rule:SetShown(i < #controls) end
+	local ancho = win.BodyWidth
+	local arriba = y
+	local ultimo = #controls
+	for i = 1, ultimo do
+		local fila = filaDe(view, controls[i], cache)
+		fila:ClearAllPoints()
+		fila:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
+		fila:Show()
+		if fila.Refresh then fila:Refresh() end
+		y = y + P.AcomodarFila(fila, ancho)
+		if fila.Rule then fila.Rule:SetShown(i ~= ultimo) end
 	end
-	if panel then
-		panel:ClearAllPoints()
-		panel:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -top)
-		panel:SetSize(width, max(1, y - top))
-		panel:SetShown(not K.Clasico())
-	end
+	if not panel then return y end
+	panel:ClearAllPoints()
+	panel:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -arriba)
+	panel:SetSize(ancho, max(1, y - arriba))
+	panel:SetShown(not K.Clasico())
 	return y
 end
 
--- The visible controls of a section.
+-- Los controles de una sección que se pueden mostrar.
 local function visible(section)
-	local out = {}
+	local quedan = {}
 	for _, c in ipairs(section.controls) do
-		if available(c) then out[#out + 1] = c end
+		if available(c) then quedan[#quedan + 1] = c end
 	end
-	return out
+	return quedan
 end
 
--- Sections top down from y: each its plain heading over its panel of rows.
--- groups: { { name, controls }, ... }; the view keeps its headers and
--- panels (view.headers, view.panels). Controls not placed are hidden.
--- -> new y
+-- Una pieza de la lista `campo` de la vista (encabezados, paneles), creada la
+-- primera vez que se necesita.
+local function piezaDeVista(view, campo, n, crear)
+	local lista = view[campo]
+	if not lista[n] then lista[n] = crear() end
+	return lista[n]
+end
+
+-- Las secciones de arriba abajo desde y: cada una con su encabezado sencillo
+-- sobre su panel de filas. grupos: { { name, controls } }. Lo que no se pone,
+-- se esconde. -> la y de abajo
 local function layoutSections(view, groups, y)
-	for _, w in pairs(view.cache) do w:Hide() end
-	local n = 0
-	for gi, g in ipairs(groups) do
-		n = n + 1
-		local h = view.headers[n]
-		if not h then
-			h = P.EncabezadoSeccion(view, { plain = true })
-			view.headers[n] = h
-		end
-		local panel = view.panels[n]
-		if not panel then
-			panel = P.PanelFila(view)
-			view.panels[n] = panel
-		end
+	for _, fila in pairs(view.cache) do fila:Hide() end
+	local total = #groups
+	for n = 1, total do
+		local g = groups[n]
+		local enc = piezaDeVista(view, "headers", n, function() return P.EncabezadoSeccion(view, { plain = true }) end)
+		local panel = piezaDeVista(view, "panels", n, function() return P.PanelFila(view) end)
+		enc:SetShown(g.name ~= "")
 		if g.name ~= "" then
-			P.PonerSeccion(h, T(g.name))
-			h:ClearAllPoints()
-			h:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-			h:SetWidth(win.BodyWidth)
-			h:Show()
+			P.PonerSeccion(enc, T(g.name))
+			enc:ClearAllPoints()
+			enc:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
+			enc:SetWidth(win.BodyWidth)
 			y = y + P.ALTO_SECCION
-		else
-			h:Hide()
 		end
 		y = O.Rows(view, g.controls, y, view.cache, panel)
-		if gi < #groups then y = y + SECTION_GAP end
+		if n < total then y = y + SECTION_GAP end
 	end
-	for i = n + 1, #view.headers do view.headers[i]:Hide() end
-	for i = n + 1, #view.panels do view.panels[i]:Hide() end
+	for _, campo in ipairs({ "headers", "panels" }) do
+		local lista = view[campo]
+		for i = total + 1, #lista do lista[i]:Hide() end
+	end
 	return y
 end
 
--- A view = one page tab rendered into its own frame (built once).
+-- Lo que dice una pestaña sin nada que mostrar (su módulo no está cargado).
+local function vistaVacia(view, p)
+	for _, fila in pairs(view.cache) do fila:Hide() end
+	for _, campo in ipairs({ "headers", "panels" }) do
+		for _, x in ipairs(view[campo]) do x:Hide() end
+	end
+	if rawget(view, "Preview") then view.Preview:Hide() end
+	local vacio = rawget(view, "Empty")
+	if not vacio then
+		vacio = texto(view, "note", "textMuted")
+		vacio:SetWordWrap(true)
+		view.Empty = vacio
+	end
+	vacio:SetText(p.empty or T("Aún no hay nada que ajustar aquí: el módulo de esta página no está cargado."))
+	vacio:SetWidth(win.BodyWidth)
+	vacio:ClearAllPoints()
+	vacio:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -24)
+	vacio:Show()
+	view.empty = true
+	return 80
+end
+
+-- Un marco para una vista en el cuerpo de la ventana, a todo su ancho, con
+-- dónde guardar sus filas, encabezados y paneles.
+function Pr.vistaNueva()
+	local cuerpo = win.Body
+	local v = CreateFrame("Frame", nil, cuerpo)
+	v:SetPoint("TOPLEFT", cuerpo, "TOPLEFT", 0, 0)
+	v:SetPoint("RIGHT", cuerpo, "RIGHT", 0, 0)
+	v.cache, v.headers, v.panels = {}, {}, {}
+	return v
+end
+
+-- Una vista = una pestaña de una página en su propio marco (se arma una vez).
 local function buildView(p, t)
-	local view = CreateFrame("Frame", nil, win.Body)
-	view:SetPoint("TOPLEFT", win.Body, "TOPLEFT", 0, 0)
-	view:SetPoint("RIGHT", win.Body, "RIGHT", 0, 0)
-	view.cache, view.headers, view.panels = {}, {}, {}
+	local view = Pr.vistaNueva()
 	if p.custom and t.name == "" then
 		p.custom(view)
-	else
-		view.Refresh = function()
-			local y = 16
-			local groups = {}
-			for _, s in ipairs(t.sections) do
-				local list = visible(s)
-				if #list > 0 then groups[#groups + 1] = { name = s.name, controls = list } end
-			end
-			if #groups == 0 then
-				for _, w in pairs(view.cache) do w:Hide() end
-				for _, h in ipairs(view.headers) do h:Hide() end
-				for _, pn in ipairs(view.panels) do pn:Hide() end
-				if rawget(view, "Preview") then view.Preview:Hide() end
-				if not rawget(view, "Empty") then
-					view.Empty = texto(view, "note", "textMuted")
-					view.Empty:SetWordWrap(true)
-				end
-				view.Empty:SetText(p.empty or L["Nothing to set here yet: the module behind this page is not loaded."])
-				view.Empty:SetWidth(win.BodyWidth)
-				view.Empty:ClearAllPoints()
-				view.Empty:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -24)
-				view.Empty:Show()
-				view.empty = true
-				return 80
-			end
-			view.empty = false
-			if rawget(view, "Empty") then view.Empty:Hide() end
-			-- The tab's preview over its sections.
-			if t.preview then
-				if not rawget(view, "Preview") then view.Preview = t.preview(view) end
-				view.Preview:ClearAllPoints()
-				view.Preview:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-				view.Preview:Show()
-				y = y + view.Preview:Layout(win.BodyWidth) + SECTION_GAP
-			end
-			y = layoutSections(view, groups, y)
-			return y + 24
+		return view
+	end
+	view.Refresh = function()
+		local grupos = {}
+		for _, sec in ipairs(t.sections) do
+			local lista = visible(sec)
+			if lista[1] then grupos[#grupos + 1] = { name = sec.name, controls = lista } end
 		end
+		if not grupos[1] then return vistaVacia(view, p) end
+		view.empty = false
+		if rawget(view, "Empty") then view.Empty:Hide() end
+		local y = 16
+		-- La vista previa de la pestaña, sobre sus secciones.
+		if t.preview then
+			local previa = rawget(view, "Preview") or t.preview(view)
+			view.Preview = previa
+			previa:ClearAllPoints()
+			previa:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
+			previa:Show()
+			y = y + previa:Layout(win.BodyWidth) + SECTION_GAP
+		end
+		return layoutSections(view, grupos, y) + 24
 	end
 	return view
 end
 
 ---------------------------------------------------------------------------
--- Search: every searchable control across pages, as one page of results.
---
--- Forgiving, so a vague or misspelled hint still finds the setting
--- (docs/ARCHITECTURE.md, "Options registry"). A control's words are worked
--- out once (searchTokens): its label; its `search` terms (English synonyms)
--- and its key's words ("autoAccept": auto, accept), with the English label
--- on a translated client; its section, tab and page; its help. They are
--- folded (lower case, accents off) and each two neighbours are also joined
--- ("auto loot" gives "autoloot"). Every query word must match one of them, as
--- the whole word, its start, a typo off (one letter for 4-7 letters, two for
--- 8 or more) or inside it (4 bytes for ASCII: "lag" is not in "flag"; a
--- query word still holding non-ASCII text after folding, such as one Chinese
--- character, has no floor); filler words ("the", "turn", "off") only add to a
--- match. The label counts most, then the search terms and key, then the
--- section, tab and page, then the help; typos and inside-a-word matches least.
+-- El buscador de ajustes: cada ajuste a la vista, de todas las páginas, en una
+-- sola página de resultados. Perdona: una pista vaga o con un error de dedo
+-- igual encuentra el ajuste. Las palabras de un ajuste se arman una vez
+-- (palabrasDe): su nombre; sus palabras escondidas (`search`) y las de su
+-- clave («autoAccept»: auto, accept), con su nombre en inglés en un cliente
+-- traducido; su sección, pestaña y página; su descripción. Cómo se puntúa:
+-- UI/BuscarAjustes.lua (AlfaBase.BuscarAjustes).
 ---------------------------------------------------------------------------
 
 local searchView
-local byte, find = string.byte, string.find
+local function Ba() return B.BuscarAjustes end
+local function fold(s) return Ba().Plegar(s) end
+O.SINONIMOS = B.BuscarAjustes and B.BuscarAjustes.SINONIMOS or {}
 
--- Folding: ASCII lower case, Latin accents dropped (é -> e, ß -> ss), Cyrillic capitals lowered.
-local FOLD = {}
-do
-	local function span(from, to, out)
-		for b = from, to do FOLD[string.char(195, b)] = out end
-	end
-	span(128, 133, "a"); span(134, 134, "ae"); span(135, 135, "c"); span(136, 139, "e"); span(140, 143, "i")
-	span(144, 144, "d"); span(145, 145, "n"); span(146, 150, "o"); span(152, 152, "o"); span(153, 156, "u")
-	span(157, 157, "y"); span(158, 158, "th"); span(159, 159, "ss")
-	span(160, 165, "a"); span(166, 166, "ae"); span(167, 167, "c"); span(168, 171, "e"); span(172, 175, "i")
-	span(176, 176, "d"); span(177, 177, "n"); span(178, 182, "o"); span(184, 184, "o"); span(185, 188, "u")
-	span(189, 189, "y"); span(190, 190, "th"); span(191, 191, "y")
-	FOLD["\197\146"], FOLD["\197\147"] = "oe", "oe"
-	for b = 144, 159 do FOLD[string.char(208, b)] = string.char(208, b + 32) end -- А-П
-	for b = 160, 175 do FOLD[string.char(208, b)] = string.char(209, b - 32) end -- Р-Я
-	FOLD["\208\129"] = "\209\145" -- Ё
-end
-
-local function fold(s)
-	return (s:lower():gsub("[\195\197\208][\128-\191]", FOLD))
-end
-
--- American spellings and short forms, read as the words the labels use.
-local SPELLING = { color = "colour", colors = "colours", gray = "grey", meter = "metre", meters = "metres",
-	center = "centre", behavior = "behaviour", favorite = "favourite", coords = "coordinates" }
-
--- Words a question carries ("how do I turn off the tracker"): they add to a
--- control's score when one of its words is the same, and are not required.
-local FILLER = {}
-for w in ("a an the of to in on at and or for my me i is it how do can turn off enable disable toggle set setting settings option options where want"):gmatch("%S+") do FILLER[w] = true end
-
--- Alfa 1.4.0 (60): sinónimos. Una palabra buscada vale también por sus
--- parecidas (en español y en inglés), con un poco menos de puntaje que la
--- palabra misma: «teclas» encuentra los atajos, «mochila» las bolsas,
--- «fuente» la letra, «facción» la temática de tu bando. Las claves y las
--- palabras ya van dobladas (minúsculas, sin acentos).
-local SINONIMOS = {}
-do
-	local grupos = {
-		"teclas tecla atajo atajos keybind keybinds binding hotkey shortcut",
-		"letra letras fuente font texto tipografia",
-		"color colour colores acento tema",
-		"tema estilo skin theme apariencia look",
-		"tamano escala scale size grande zoom",
-		"sonido sonidos audio aullido sound ruido volumen",
-		"flecha arrow navegacion brujula",
-		"mapa map minimapa minimap",
-		"bolsas bags inventario mochila bolsa",
-		"oro gold dinero plata money",
-		"mision misiones quest quests",
-		"guia guias guide ruta rutas route",
-		"esconder ocultar hide quitar invisible",
-		"avisos aviso alertas notificaciones alerts notifications campanita",
-		"lya loba perrita mascota companera",
-		"bando faccion faction horda alianza horde alliance",
-		"daltonico daltonismo colorblind",
-		"contraste contrast accesibilidad accessibility leer",
-		"ventana ventanas window pantalla",
-		"pesca pescar fishing pez peces",
-		"chat mensajes chats",
-		"restablecer reset reiniciar fabrica defaults",
-		"idioma lenguaje language traduccion",
-		"talentos talents builds",
-		"curacion curar heal healing sanar",
-		"recoleccion recolectar minar mineria herboristeria gathering",
-	}
-	for _, g in ipairs(grupos) do
-		local ws = {}
-		for w in g:gmatch("%S+") do ws[#ws + 1] = w end
-		for _, w in ipairs(ws) do
-			local l = SINONIMOS[w] or {}
-			for _, x in ipairs(ws) do if x ~= w then l[#l + 1] = x end end
-			SINONIMOS[w] = l
-		end
-	end
-end
-O.SINONIMOS = SINONIMOS
-
-local LABEL, KEY, TERMS, PLACE, HELP = 1, 2, 3, 4, 5
--- By field, the score of a match inside a word, a typo off, the word's start, the whole word.
--- Alfa (1.3.2): el nombre de la página, la pestaña o la sección (PLACE) pesa
--- más que las palabras escondidas (TERMS), y la descripción (HELP) lo menos.
-local SCORE = { { 12, 30, 80, 100 }, { 10, 25, 65, 75 }, { 10, 25, 60, 70 }, { 10, 25, 70, 85 }, { 3, 0, 20, 25 } }
--- Two query words that are one of the control's joined pairs ("minimap
--- icon" for a "minimap icon" term) add this, by kind of match.
-local PHRASE = { 0, 10, 20, 40 }
-
--- Translated text -> its English (the keys of L), built at the first search.
+-- El texto que ves -> su inglés (así «minimap» encuentra «Minimapa» en
+-- cualquier idioma). Se arma en la primera búsqueda con el inglés de la
+-- interfaz propia (AlfaBase.Ingles, Interfaz/Textos*.lua): la clave en español
+-- y su traducción al idioma del cliente dan las dos ese inglés.
 local english
 local function englishOf(s)
 	if not english then
 		english = {}
-		for en, tr in pairs(L) do
-			if type(en) == "string" and type(tr) == "string" and tr ~= en then english[tr] = en end
+		local EN = B.Ingles
+		for es, en in pairs(type(EN) == "table" and EN or {}) do
+			if type(es) == "string" and type(en) == "string" then
+				if es ~= en then english[es] = en end
+				local tr = T(es)
+				if type(tr) == "string" and tr ~= en then english[tr] = en end
+			end
 		end
 	end
 	return s and english[s]
 end
 
-local function addWords(words, fields, text, field, join)
-	if type(text) ~= "string" or text == "" then return end
-	local prev
-	for word in fold(text):gmatch("[%w\128-\255]+") do
-		local w = SPELLING[word] or word
-		words[#words + 1], fields[#fields + 1] = w, field
-		if join and prev then words[#words + 1], fields[#fields + 1] = prev .. w, field end
-		prev = w
-	end
+-- Las palabras de un ajuste, guardadas en él mientras su nombre no cambie (el
+-- de una función de nombre cambia con el idioma).
+local function palabrasDe(c)
+	local nombre = labelOf(c) or ""
+	local g = c.psFind
+	if g and g.label == nombre then return g end
+	local C = Ba().CAMPO
+	local clave = type(c.key) == "string" and (c.key:match("[^.]+$"):gsub("(%l)(%u)", "%1 %2")) or nil
+	g = Ba().Palabras({
+		{ nombre, C.NOMBRE, true }, { c.search, C.TERMINOS, true }, { clave, C.CLAVE, true },
+		{ englishOf(nombre), C.TERMINOS, true }, { T(c.section), C.LUGAR, true }, { T(c.tab), C.LUGAR, true },
+		{ c.page and O.PageLabel(c.page), C.LUGAR, true }, { helpOf(c), C.AYUDA, false },
+	})
+	g.label = nombre
+	c.psFind = g
+	return g
 end
 
--- A control's searchable words and the field of each, kept on the control
--- until its label changes (a label function's name for the client).
-local function searchTokens(c)
-	local label = labelOf(c) or ""
-	local s = c.psFind
-	if s and s.label == label then return s end
-	s = { label = label, words = {}, fields = {} }
-	local w, f = s.words, s.fields
-	addWords(w, f, label, LABEL, true)
-	addWords(w, f, c.search, TERMS, true)
-	if type(c.key) == "string" then addWords(w, f, (c.key:match("[^.]+$"):gsub("(%l)(%u)", "%1 %2")), KEY, true) end
-	addWords(w, f, englishOf(label), TERMS, true)
-	addWords(w, f, T(c.section), PLACE, true)
-	addWords(w, f, T(c.tab), PLACE, true)
-	addWords(w, f, c.page and O.PageLabel(c.page), PLACE, true)
-	addWords(w, f, helpOf(c), HELP, false)
-	c.psFind = s
-	return s
-end
-
--- Optimal string alignment distance (a swap of two neighbours is one edit)
--- between the bytes qb[1..lq] and the word t; cap + 1 once it is over cap.
-local rowA, rowB, rowC, tb = {}, {}, {}, {}
-local function distance(qb, lq, t, cap)
-	local lt = #t
-	if lt - lq > cap or lq - lt > cap then return cap + 1 end
-	for j = 1, lt do tb[j] = byte(t, j) end
-	local r0, r1, r2 = rowA, rowB, rowC
-	for j = 0, lt do r1[j] = j end
-	for i = 1, lq do
-		local a, low = qb[i], i
-		r2[0] = i
-		for j = 1, lt do
-			local b = tb[j]
-			local v = r1[j - 1] + (a == b and 0 or 1)
-			if r1[j] + 1 < v then v = r1[j] + 1 end
-			if r2[j - 1] + 1 < v then v = r2[j - 1] + 1 end
-			if i > 1 and j > 1 and a == tb[j - 1] and qb[i - 1] == b and r0[j - 2] + 1 < v then v = r0[j - 2] + 1 end
-			r2[j] = v
-			if v < low then low = v end
-		end
-		if low > cap then return cap + 1 end
-		r0, r1, r2 = r1, r2, r0
-	end
-	return r1[lt]
-end
-
--- A query word and what it made of each word met so far (kinds), kept
--- across keystrokes: typing on changes only the last word.
-local memo, memoCount = {}, 0
-local function wordMemo(q)
-	local m = memo[q]
-	if m then return m end
-	if memoCount >= 64 then memo, memoCount = {}, 0 end
-	local qb = {}
-	for i = 1, #q do qb[i] = byte(q, i) end
-	m = { q = q, qb = qb, n = #q, cap = #q >= 8 and 2 or 1, nonAscii = find(q, "[\128-\255]") ~= nil, kinds = {} }
-	memo[q], memoCount = m, memoCount + 1
-	return m
-end
-
--- 4 the whole word, 3 its start, 2 a typo off, 1 inside it, 0 no match.
-local function kindOf(m, t)
-	local k = m.kinds[t]
-	if k then return k end
-	local q, lq = m.q, m.n
-	if t == q then
-		k = 4
-	elseif #t > lq and find(t, q, 1, true) == 1 then
-		k = 3
-	elseif lq >= 4 and distance(m.qb, lq, t, m.cap) <= m.cap then
-		k = 2
-	elseif (lq >= 4 or m.nonAscii) and find(t, q, 1, true) then
-		k = 1
-	else
-		k = 0
-	end
-	m.kinds[t] = k
-	return k
-end
-
-local qwords, qfiller, qpairs, seen = {}, {}, {}, {}
-local qsyn = {} -- Alfa 1.4.0 (60): los sinónimos de cada palabra buscada (memos) o false
-
--- The query's words into qwords (memos) and qfiller, each word joined to
--- the one before into qpairs. -> count
+-- La consulta de ahora (Ba().Consulta) y cuántas palabras tiene.
+local consulta
 local function parseQuery(q)
-	local n, needed, prev = 0, 0, nil
-	for word in fold(q or ""):gmatch("[%w\128-\255]+") do
-		local w = SPELLING[word] or word
-		n = n + 1
-		qwords[n], qfiller[n] = wordMemo(w), FILLER[w] or false
-		qpairs[n] = prev and wordMemo(prev .. w) or false
-		local sin = SINONIMOS[w]
-		if sin then
-			local l = {}
-			for i, x in ipairs(sin) do l[i] = wordMemo(x) end
-			qsyn[n] = l
-		else
-			qsyn[n] = false
-		end
-		if not FILLER[w] then needed = needed + 1 end
-		prev = w
-	end
-	if needed == 0 then
-		for i = 1, n do qfiller[i] = false end
-	end
-	return n
+	consulta = Ba().Consulta(q)
+	return consulta and consulta.n or 0
 end
+local function placeBonus(_, ...) return consulta and Ba().BonoLugar(consulta, ...) or 0 end
 
--- A control's score for the query, 0 when a word it needs matches nothing.
-local function scoreOf(c, nw)
-	local s = searchTokens(c)
-	local tw, tf = s.words, s.fields
-	local total = 0
-	for i = 1, nw do
-		local m, filler, best, phrase = qwords[i], qfiller[i], 0, 0
-		local pair = qpairs[i]
-		local sin = qsyn[i]
-		for j = 1, #tw do
-			local k = kindOf(m, tw[j])
-			if k == 4 or (k > 0 and not filler) then
-				local v = SCORE[tf[j]][k]
-				if v > best then best = v end
-			end
-			-- Alfa 1.4.0 (60): un sinónimo, entero o su comienzo, vale un poco menos.
-			if sin and not filler then
-				for _, sm in ipairs(sin) do
-					local ks = kindOf(sm, tw[j])
-					if ks >= 3 then
-						local v = floor(SCORE[tf[j]][ks] * 0.85)
-						if v > best then best = v end
-					end
-				end
-			end
-			if pair and tf[j] ~= HELP then
-				local pk = PHRASE[kindOf(pair, tw[j])] or 0
-				if pk > phrase then phrase = pk end
-			end
-		end
-		if best == 0 and not filler then return 0 end
-		total = total + best + phrase
-	end
-	return total
-end
-
--- Alfa (1.3.2): cuánto suma a un grupo que su página o su pestaña se llamen
--- como lo buscado (cada palabra que importa, entera o su comienzo).
-local function placeBonus(nw, ...)
-	local words = {}
-	for i = 1, select("#", ...) do
-		local text = select(i, ...)
-		if type(text) == "string" then
-			for w in fold(text):gmatch("[%w\128-\255]+") do words[#words + 1] = SPELLING[w] or w end
-		end
-	end
-	local any = false
-	for i = 1, nw do
-		if not qfiller[i] then
-			local hit = false
-			for j = 1, #words do if kindOf(qwords[i], words[j]) >= 3 then hit = true break end end
-			if not hit then return 0 end
-			any = true
-		end
-	end
-	return any and 40 or 0
-end
-
-local function byScore(a, b)
-	if a.psScore ~= b.psScore then return a.psScore > b.psScore end
-	return a.psOrder < b.psOrder
-end
-
-local function byBest(a, b)
-	if a.best ~= b.best then return a.best > b.best end
-	return a.order < b.order
-end
-
--- Up to three labels nearest a query nothing matched: each word scores as
--- in a search, and a word further off than a typo by how close it comes to
--- one of the control's words (help aside).
-local function suggest(nw)
-	local list = {}
-	for _, p in ipairs(pageList) do
-		for _, t in ipairs(p.tabs) do
+-- Cada ajuste que se puede mostrar, de todas las páginas, una vez: fn(c, página, pestaña).
+local function cadaAjuste(fn)
+	for _, pg in ipairs(pageList) do
+		for _, t in ipairs(pg.tabs) do
 			for _, sec in ipairs(t.sections) do
 				for _, c in ipairs(sec.controls) do
-					if available(c) then
-						local s = searchTokens(c)
-						local total = 0
-						for i = 1, nw do
-							local m = qwords[i]
-							if not qfiller[i] and m.n >= 3 then
-								local cap, best = math.max(1, floor(m.n / 2)), 0
-								for j = 1, #s.words do
-									if s.fields[j] ~= HELP then
-										local k, v = kindOf(m, s.words[j]), 0
-										if k >= 2 then
-											v = SCORE[s.fields[j]][k]
-										else
-											local d = distance(m.qb, m.n, s.words[j], cap)
-											if d <= cap then v = 10 - floor(10 * d / (cap + 1)) end
-										end
-										if v > best then best = v end
-									end
-								end
-								total = total + best
-							end
-						end
-						if total > 0 then list[#list + 1] = { label = s.label, score = total, order = #list } end
-					end
+					if available(c) then fn(c, pg, t) end
 				end
 			end
 		end
 	end
-	table.sort(list, function(a, b)
-		if a.score ~= b.score then return a.score > b.score end
-		return a.order < b.order
+end
+
+-- «¿Quisiste decir…?»: hasta tres nombres cerca de lo buscado cuando nada coincide.
+local function suggest()
+	local cercanos = {}
+	cadaAjuste(function(c)
+		local g = palabrasDe(c)
+		local v = Ba().Cercania(consulta, g)
+		if v > 0 then cercanos[#cercanos + 1] = { nombre = g.label, v = v, n = #cercanos } end
 	end)
-	local out, named = {}, {}
-	for _, e in ipairs(list) do
-		if #out == 3 then break end
-		if e.label ~= "" and not named[e.label] then
-			named[e.label] = true
-			out[#out + 1] = e.label
+	table.sort(cercanos, function(x, y)
+		if x.v ~= y.v then return x.v > y.v end
+		return x.n < y.n
+	end)
+	local out, dichos = {}, {}
+	for _, e in ipairs(cercanos) do
+		if #out >= 3 then break end
+		if e.nombre ~= "" and not dichos[e.nombre] then
+			dichos[e.nombre] = true
+			out[#out + 1] = e.nombre
 		end
 	end
 	return out
@@ -2199,70 +1941,72 @@ local function prepararFilas(alListo)
 	B.Despues(0, siguiente)
 end
 
--- -> { { title = "Page · Tab", controls = { ... } }, ... }, count, suggestions
--- Each control once (a setting shown on two pages, under the first), the
--- best first in its group, the group with the best match first. With no
--- match, suggestions: up to three labels near the query.
+-- Lo buscado en todos los ajustes -> grupos { { title = "Página · Pestaña",
+-- controls, best, pageKey, tabName } }, cuántos, sugerencias. Cada ajuste una
+-- vez (uno que sale en dos páginas, en la primera); en cada grupo, el que más
+-- se parece primero; y primero el grupo con el mejor (y su página o pestaña
+-- llamada como lo buscado). Sin nada: hasta tres sugerencias.
 function O.Search(q)
-	local groups, count = {}, 0
-	local nw = parseQuery(q)
-	if nw == 0 then return groups, 0 end
-	for k in pairs(seen) do seen[k] = nil end
-	local order = 0
-	for _, p in ipairs(pageList) do
-		for _, t in ipairs(p.tabs) do
-			local list, best
-			local function mirar(c)
-				order = order + 1
+	local grupos, total = {}, 0
+	if parseQuery(q) == 0 then return grupos, 0 end
+	local vistos, orden = {}, 0
+	for _, pg in ipairs(pageList) do
+		for _, t in ipairs(pg.tabs) do
+			local lista, mejor = nil, 0
+			local function medir(c)
+				orden = orden + 1
 				local clave = c.key or c.psClave
-				if available(c) and not (clave and seen[clave]) then
-					local score = scoreOf(c, nw)
-					if score > 0 then
-						if clave then seen[clave] = true end
-						c.psScore, c.psOrder = score, order
-						list = list or {}
-						list[#list + 1] = c
-						if not best or score > best then best = score end
-					end
-				end
+				if not available(c) or (clave and vistos[clave]) then return end
+				local v = Ba().Puntaje(consulta, palabrasDe(c))
+				if v <= 0 then return end
+				if clave then vistos[clave] = true end
+				c.psScore, c.psOrder = v, orden
+				lista = lista or {}
+				lista[#lista + 1] = c
+				if v > mejor then mejor = v end
 			end
-			for _, s in ipairs(t.sections) do
-				for _, c in ipairs(s.controls) do mirar(c) end
+			for _, sec in ipairs(t.sections) do
+				for _, c in ipairs(sec.controls) do medir(c) end
 			end
 			-- 1.4.8 (U34): y las filas del Kit de la vista propia (pestaña "").
-			if t.name == "" and p.custom and filasKit[p] then
-				for _, c in ipairs(filasKit[p]) do mirar(c) end
+			if t.name == "" and pg.custom and filasKit[pg] then
+				for _, c in ipairs(filasKit[pg]) do medir(c) end
 			end
-			if list then
-				table.sort(list, byScore)
-				local pname = O.PageLabel(p)
-				-- Alfa (1.3.2): el grupo que se llama como lo que buscas va primero.
-				best = best + placeBonus(nw, pname, T(t.name))
-				groups[#groups + 1] = { title = t.name ~= "" and (pname .. "  \194\183  " .. T(t.name)) or pname, controls = list, best = best, order = #groups + 1,
-					pageKey = p.key, tabName = t.name } -- Alfa 1.4.0 (60): para ir directo al ajuste
-				count = count + #list
+			if lista then
+				table.sort(lista, function(x, y)
+					if x.psScore ~= y.psScore then return x.psScore > y.psScore end
+					return x.psOrder < y.psOrder
+				end)
+				local nombre = O.PageLabel(pg)
+				grupos[#grupos + 1] = { title = t.name ~= "" and (nombre .. "  \194\183  " .. T(t.name)) or nombre,
+					controls = lista, best = mejor + placeBonus(nil, nombre, T(t.name)), order = #grupos + 1,
+					pageKey = pg.key, tabName = t.name } -- Alfa 1.4.0 (60): para ir directo al ajuste
+				total = total + #lista
 			end
 		end
 	end
-	if count == 0 then return groups, 0, suggest(nw) end
-	table.sort(groups, byBest)
-	return groups, count
+	if total == 0 then return grupos, 0, suggest() end
+	table.sort(grupos, function(x, y)
+		if x.best ~= y.best then return x.best > y.best end
+		return x.order < y.order
+	end)
+	return grupos, total
 end
 
 ---------------------------------------------------------------------------
 -- Alfa (1.2.8): Buscar en todo Alfa. Debajo de los ajustes, las misiones,
--- los raros y los PNJ del Codex que se llaman como lo que escribes (la
--- búsqueda del motor, Search.Query, sobre los índices del Codex: unos
--- string.find, sin leer registros). Con 3 letras o más, un momento después
--- de la última tecla (TODO_ESPERA), hasta TODO_POR_GRUPO por grupo. Un clic:
--- la misión abre su ficha de la Enciclopedia; un raro o un PNJ, la flecha a
--- su lugar más cercano (o su ficha si no se sabe dónde). En combate no se
--- carga el Codex: solo se busca si ya estaba cargado.
+-- los raros y los PNJ que se llaman como lo que escribes. 1.5.0 (oleada 3):
+-- con lo de Alfa: las misiones de AlfaDatos con su nombre del juego, los
+-- raros que viste (AlfaRaros) y los PNJ del catálogo de la Enciclopedia (si
+-- ya está armado). Con 3 letras o más, un momento después de la última tecla
+-- (TODO_ESPERA), hasta TODO_POR_GRUPO por grupo. Un clic: la misión abre su
+-- ficha de la Enciclopedia; un raro o un PNJ, la flecha a su lugar más cercano
+-- (o su ficha si no se sabe dónde). Nada se carga en combate.
 ---------------------------------------------------------------------------
 local TODO_GRUPOS = {
-	{ kind = "quest", titulo = "Misiones" },
-	{ kind = "rare", titulo = "Raros" },
-	{ kind = "npc", titulo = "PNJ" },
+	{ kind = "quest", tipo = "mision", titulo = "Misiones" },
+	{ kind = "rare", tipo = "raro", titulo = "Raros" },
+	{ kind = "npc", tipo = "pnj", titulo = "PNJ" },
 }
 local TODO_POR_GRUPO, TODO_MIN, TODO_ESPERA = 5, 3, 0.3
 local todo = { query = nil, grupos = nil, pendiente = false }
@@ -2274,10 +2018,47 @@ local function encAPI()
 	return nil
 end
 
-local function todoDisponible()
-	local S, C = Motor.Buscar()
-	return encAPI() ~= nil and S and type(S.Query) == "function" and C and C.IsLoaded and true or false
+local function todoDisponible() return encAPI() ~= nil end
+
+-- Las misiones de AlfaDatos cuyo nombre (el del juego) lleva lo escrito.
+local function buscarMisiones(fq, n)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and AD.Cada and AD.Nombre) then return nil end
+	if not (AD.Listo and AD.Listo()) and InCombatLockdown and InCombatLockdown() then return nil end
+	local filas = {}
+	AD.Cada("misiones", function(id)
+		local nombre = AD.Nombre("mision", id)
+		if type(nombre) == "string" and fold(nombre):find(fq, 1, true) then
+			filas[#filas + 1] = { kind = "quest", id = id, title = nombre }
+		end
+		return #filas >= n
+	end)
+	return filas
 end
+-- Los raros y tesoros que viste (el historial de AlfaRaros), con su nombre.
+local function buscarRaros(fq, n)
+	local R = rawget(_G, "AlfaRaros")
+	local h = type(R) == "table" and type(R.Historial) == "function" and R.Historial() or nil
+	if type(h) ~= "table" then return nil end
+	local filas = {}
+	for _, e in pairs(h) do
+		if #filas >= n then break end
+		if type(e) == "table" and type(e.name) == "string" and fold(e.name):find(fq, 1, true) then
+			filas[#filas + 1] = { kind = e.kind == "treasure" and "treasure" or "rare", id = e.id, title = e.name,
+				map = e.map, x = e.x, y = e.y }
+		end
+	end
+	table.sort(filas, function(a, b) return a.title < b.title end)
+	return filas
+end
+-- Los PNJ: los del catálogo de la Enciclopedia (solo si ya lo armó).
+local function buscarPnj(_, n, q)
+	local E = encAPI()
+	if not (E and type(E.Resultados) == "function") then return nil end
+	local ok, filas = pcall(E.Resultados, "pnj", q, n)
+	return ok and filas or nil
+end
+TODO_GRUPOS[1].buscar, TODO_GRUPOS[2].buscar, TODO_GRUPOS[3].buscar = buscarMisiones, buscarRaros, buscarPnj
 
 -- Letras de lo escrito, sin espacios (una letra con acento cuenta una).
 local function letras(q)
@@ -2331,19 +2112,10 @@ function O.BuscarTodo(q)
 		if #cmds > 0 then grupos[#grupos + 1] = { kind = "comando", titulo = T("Comandos"), filas = cmds } end
 		if #teclas > 0 then grupos[#grupos + 1] = { kind = "tecla", titulo = T("Atajos de teclado"), filas = teclas } end
 	end
-	if not todoDisponible() then return grupos end
-	local S, C = Motor.Buscar()
-	if InCombatLockdown and InCombatLockdown() and not C.IsLoaded() then return grupos end
-	local kinds = {}
-	for _, g in ipairs(TODO_GRUPOS) do kinds[g.kind] = true end
-	local ok, res = pcall(S.Query, q, { kinds = kinds, perKind = TODO_POR_GRUPO, limit = TODO_POR_GRUPO * #TODO_GRUPOS })
-	if not ok or type(res) ~= "table" then return grupos end
+	if not todoDisponible() or fq == "" then return grupos end
 	for _, g in ipairs(TODO_GRUPOS) do
-		local filas = {}
-		for _, r in ipairs(res) do
-			if r.kind == g.kind and #filas < TODO_POR_GRUPO then filas[#filas + 1] = r end
-		end
-		if #filas > 0 then grupos[#grupos + 1] = { kind = g.kind, titulo = T(g.titulo), filas = filas } end
+		local ok, filas = pcall(g.buscar, fq, TODO_POR_GRUPO, q)
+		if ok and type(filas) == "table" and #filas > 0 then grupos[#grupos + 1] = { kind = g.kind, titulo = T(g.titulo), filas = filas } end
 	end
 	return grupos
 end
@@ -2503,13 +2275,10 @@ O.PreguntasLya = preguntasLya
 
 renderSearch = function()
 	if not searchView then
-		searchView = CreateFrame("Frame", nil, win.Body)
-		searchView:SetPoint("TOPLEFT", win.Body, "TOPLEFT", 0, 0)
-		searchView:SetPoint("RIGHT", win.Body, "RIGHT", 0, 0)
-		searchView.cache, searchView.headers, searchView.panels = {}, {}, {}
+		searchView = Pr.vistaNueva()
 		searchView.Empty = texto(searchView, "note", "textMuted")
 		searchView.Hint = texto(searchView, "note", "textMuted")
-		searchView.Hint:SetText(L["Did you mean:"])
+		searchView.Hint:SetText(T("¿Quisiste decir…?"))
 		searchView.Links = {}
 		-- Sin ajustes que coincidan, quien escribe "cobre" o "lobo de guerra"
 		-- quizá busca algo del juego: la Enciclopedia de Alfa (si está).
@@ -2564,33 +2333,32 @@ renderSearch = function()
 	local links = searchView.Links
 	local shown = nada and suggestions and #suggestions or 0
 	searchView.Hint:SetShown(shown > 0)
+	local function arriba(marco, alto)
+		marco:ClearAllPoints()
+		marco:SetPoint("TOPLEFT", searchView, "TOPLEFT", SH.pad, -alto)
+	end
 	if nada then
-		searchView.Empty:SetText(corta and T("Escribe un poco más para buscar.") or string.format(T("No encontré «%s» en Alfa."), query))
-		searchView.Empty:ClearAllPoints()
-		searchView.Empty:SetPoint("TOPLEFT", searchView, "TOPLEFT", SH.pad, -24)
+		local dice = corta and T("Escribe un poco más para buscar.") or string.format(T("No encontré «%s» en Alfa."), query)
+		searchView.Empty:SetText(dice)
+		arriba(searchView.Empty, 24)
 		y = 80
-		if shown > 0 then
-			searchView.Hint:ClearAllPoints()
-			searchView.Hint:SetPoint("TOPLEFT", searchView, "TOPLEFT", SH.pad, -56)
-			-- Each suggestion a link that searches for it.
-			for i = 1, shown do
-				local link = links[i]
-				if not link then
-					link = P.Enlace(searchView, "", function(self)
-						win.Search:SetText(self.psQuery)
-						O.SetQuery(self.psQuery)
-					end)
-					link.psTip = nil
-					links[i] = link
-				end
-				link.psQuery = suggestions[i]
-				P.TextoEnlace(link, suggestions[i])
-				link:ClearAllPoints()
-				link:SetPoint("TOPLEFT", searchView, "TOPLEFT", SH.pad, -(56 + 24 * i))
-				link:Show()
+		-- «¿Quisiste decir…?» y cada sugerencia, un enlace que la busca.
+		if shown > 0 then arriba(searchView.Hint, 56) end
+		for i = 1, shown do
+			local enlace = links[i] or P.Enlace(searchView, "", function(self)
+				win.Search:SetText(self.psQuery)
+				O.SetQuery(self.psQuery)
+			end)
+			if not links[i] then
+				enlace.psTip = nil
+				links[i] = enlace
 			end
-			y = 56 + 24 * shown + 32
+			enlace.psQuery = suggestions[i]
+			P.TextoEnlace(enlace, suggestions[i])
+			arriba(enlace, 56 + 24 * i)
+			enlace:Show()
 		end
+		if shown > 0 then y = 56 + 24 * shown + 32 end
 		local E = rawget(_G, "AlfaEnciclopedia")
 		local enc = searchView.Enciclopedia
 		local yEnc = shown > 0 and (y - 8) or 56
@@ -2667,7 +2435,7 @@ renderSearch = function()
 	searchView.psEnBusqueda = true
 	if O.LyaHelp then O.LyaHelp(nil) end
 	if Ar.IconoPagina then Ar.IconoPagina(win, "search") end
-	Ar.Titulo(win, L["Search"], count == 1 and L["1 setting matches"] or string.format(L["%d settings match"], count))
+	Ar.Titulo(win, T("Buscar"), count == 1 and T("1 ajuste coincide") or string.format(T("%d ajustes coinciden"), count))
 	Ar.Pestanas(win, nil)
 	searchView:Show()
 	Ar.Cuerpo(win, y + 16)
@@ -2691,37 +2459,46 @@ end
 -- needs something missing) is left out of the tab row, and a page with no
 -- such tab out of the sidebar; declared pages fill as modules register.
 local function tabHasControls(t)
-	for _, s in ipairs(t.sections) do
-		for _, c in ipairs(s.controls) do
-			if available(c) then return true end
+	local hay = false
+	for i = 1, #t.sections do
+		local lista = t.sections[i].controls
+		for j = 1, #lista do
+			hay = hay or available(lista[j])
+			if hay then return true end
 		end
 	end
 	return false
 end
 
+-- Las pestañas que se ven de una página. Alfa (1.2.0): la vista propia es la
+-- pestaña "" y va primero (se agrega si la página aún no la tiene); junto a
+-- ella, las demás que tengan algo. Sin ninguna, la primera.
 local function shownTabs(p)
-	local out = {}
-	-- Alfa (1.2.0): la vista propia es la pestaña "" y va primero; junto a
-	-- ella, las pestañas normales que tengan algo.
+	local propia
 	if p.custom then
-		for _, t in ipairs(p.tabs) do if t.name == "" then out[1] = t end end
-		if not out[1] then out[1] = { name = "", sections = {} } p.tabs[#p.tabs + 1] = out[1] end
-	end
-	for _, t in ipairs(p.tabs) do
-		if t.name ~= "" or not p.custom then
-			if tabHasControls(t) then out[#out + 1] = t end
+		for _, t in ipairs(p.tabs) do
+			if t.name == "" and not propia then propia = t end
+		end
+		if not propia then
+			propia = { name = "", sections = {} }
+			p.tabs[#p.tabs + 1] = propia
 		end
 	end
-	if #out == 0 then out[1] = p.tabs[1] end
-	return out
+	local lista = { propia }
+	for _, t in ipairs(p.tabs) do
+		local esPropia = p.custom and t.name == ""
+		if not esPropia and tabHasControls(t) then lista[#lista + 1] = t end
+	end
+	if lista[1] == nil then lista = { p.tabs[1] } end
+	return lista
 end
 
+-- Una página sale en la ventana si es propia, dice algo vacía o tiene algo que ajustar.
 local function pageShown(p)
 	if p.custom or p.empty then return true end
-	for _, t in ipairs(p.tabs) do
-		if tabHasControls(t) then return true end
-	end
-	return false
+	local tiene = false
+	for i = 1, #p.tabs do tiene = tiene or tabHasControls(p.tabs[i]) end
+	return tiene
 end
 
 ---------------------------------------------------------------------------
@@ -3076,15 +2853,15 @@ end
 -- -> page, the tab an old page key points at (nil: the page's first). A
 -- page's own key wins over an alias of the same name.
 local function pageByKey(key)
-	key = key and keyOf(key)
-	for _, p in ipairs(pageList) do
-		if p.key == key then return p end
-	end
-	local alias = key and ALIASES[key]
-	if not alias then return nil end
-	for _, p in ipairs(pageList) do
-		if p.key == alias[1] then return p, alias[2] end
-	end
+	if not key then return nil end
+	local clave = keyOf(key)
+	local propia = paginaConClave(clave)
+	if propia then return propia end
+	local vieja = ALIASES[clave]
+	if not vieja then return nil end
+	local p = paginaConClave(vieja[1])
+	if p then return p, vieja[2] end
+	return nil
 end
 
 -- 1.3.6: `keep` (la vista que se va a mostrar) no se oculta: ocultarla y volver
@@ -3122,7 +2899,7 @@ local function resetText(p)
 		local ok, t = pcall(r.texto, labels)
 		if ok and type(t) == "string" and t ~= "" then return t end
 	end
-	return string.format(L["Every setting on %s goes back to its default."], p.name)
+	return string.format(T("Todos los ajustes de %s vuelven a como venían."), p.name)
 end
 O.ResetText = function(key) local p = pageByKey(key) return p and resetText(p) or nil end
 
@@ -3193,19 +2970,19 @@ local function renderFooter(p)
 	pieForma, win.psPieHecho = forma, true
 	local left = {}
 	if forma == "restablecer" then
-		left[#left + 1] = { label = L["Reset page"], opts = { icon = "reset", ghost = true }, onClick = function()
+		left[#left + 1] = { label = T("Restablecer página"), opts = { icon = "reset", ghost = true }, onClick = function()
 			local pagina = pieDe
 			if not pagina then return end
-			P.Modal({ title = L["Reset this page?"], icon = "reset", danger = true, action = L["Reset page"],
+			P.Modal({ title = T("¿Restablecer esta página?"), icon = "reset", danger = true, action = T("Restablecer página"),
 				text = resetText(pagina),
 				onAccept = function() O.ResetPage(pagina) end })
 		end }
 	end
-	left[#left + 1] = { label = L["Reload UI"], onClick = function() if ReloadUI then ReloadUI() end end, opts = { icon = "reload", ghost = true } }
+	left[#left + 1] = { label = T("Recargar"), onClick = function() if ReloadUI then ReloadUI() end end, opts = { icon = "reload", ghost = true } }
 	-- 1.3.9 (39): «Deshacer», solo cuando hay algo que deshacer.
 	left[#left + 1] = { label = T("Deshacer"), onClick = function() O.Deshacer() end, opts = { icon = "reset", ghost = true } }
 	win.psDeshacerI = #left
-	Ar.Pie(win, left, { { label = L["Close"], onClick = function() win:Hide() end } })
+	Ar.Pie(win, left, { { label = T("Cerrar"), onClick = function() win:Hide() end } })
 	if pintarDeshacer then pintarDeshacer() end
 end
 
@@ -3342,11 +3119,8 @@ function O.Select(key, tabName)
 		u.optionsTabs[p.key] = t.name ~= "" and t.name or nil
 	end
 	p.views = p.views or {}
-	local view = p.views[t.name]
-	if not view then
-		view = buildView(p, t)
-		p.views[t.name] = view
-	end
+	local view = p.views[t.name] or buildView(p, t)
+	p.views[t.name] = view
 	hideViews(view)
 	if searchView then searchView.psEnBusqueda, searchView.psRes = false, nil end
 	renderNav()
@@ -3489,20 +3263,21 @@ end
 -- first tab or the previous page's last (LB / RB on a gamepad).
 function O.StepTab(delta)
 	if not win then return end
-	local list, at = {}, nil
-	local order = {}
-	for _, s in ipairs(SECCIONES) do order[#order + 1] = s.key end
-	order[#order + 1] = AJUSTES.key
-	for _, sk in ipairs(order) do
-		for _, p in ipairs(pagesOf(sk)) do
-			for _, t in ipairs(shownTabs(p)) do
-				list[#list + 1] = { p.key, t.name }
-				if p == current and t == currentTab then at = #list end
+	-- Todas las pestañas en el orden de la ventana: sección por sección, y Ajustes al final.
+	local recorrido, aqui = {}, 0
+	local secciones = {}
+	for i, sec in ipairs(SECCIONES) do secciones[i] = sec.key end
+	secciones[#secciones + 1] = AJUSTES.key
+	for _, clave in ipairs(secciones) do
+		for _, pg in ipairs(pagesOf(clave)) do
+			for _, t in ipairs(shownTabs(pg)) do
+				recorrido[#recorrido + 1] = { pg.key, t.name }
+				if pg == current and t == currentTab then aqui = #recorrido end
 			end
 		end
 	end
-	local to = list[(at or 0) + delta]
-	if to then O.Select(to[1], to[2]) end
+	local destino = recorrido[aqui + delta]
+	if destino then O.Select(destino[1], destino[2]) end
 end
 
 -- The main window: the top shell (W.Shell, opts.top), its search over every
@@ -3511,7 +3286,7 @@ local function build()
 	win = Ar.Ventana("AlfaOptions", {
 		-- 1.4.0 (82): con la barra lateral (W.SIDE): secciones en columna y la
 		-- cabecera de la página con su ícono y el título en grande.
-		top = true, lateral = true, title = "", scalePath = "ui.menuScale", searchPlaceholder = { T("Buscar en Alfa"), L["Search"] },
+		top = true, lateral = true, title = "", scalePath = "ui.menuScale", searchPlaceholder = { T("Buscar en Alfa"), T("Buscar") },
 		-- 1.3.6: busca cuando dejas de teclear (BUSCAR_ESPERA), no en cada letra:
 		-- con la primera letra se pintaban cientos de filas y, sin resultados,
 		-- las sugerencias recorrían todo en cada tecla. Borrar es al momento.
@@ -3541,7 +3316,7 @@ local function build()
 	-- 1.5.0 (U25): Tab / Mayús+Tab y Espacio con el ratón sobre la ventana (Kit/Ventanas.lua).
 	if K.Teclado then K.Teclado(win) end
 	-- A gamepad moves through the page (UI/Gamepad.lua); LB / RB step the tabs.
-	local G = Motor.Mando()
+	local G = Pr.mando()
 	-- 1.5.0: el menú del Kit también se lleva con el mando (P.AlCrearMenu, Kit/Piezas.lua).
 	if G and G.Register and P.AlCrearMenu and not O.psMenuMando then
 		O.psMenuMando = true
@@ -3562,12 +3337,6 @@ end
 -- reaches the page that holds it). Without one it opens on Hoy.
 local function mostrarVentana(section)
 	if not win then build() end
-	local U = Motor.UI()
-	local hub = U and U.Picker and U.Picker.frame
-	if hub and hub:IsShown() then
-		if not win:IsShown() and U.Picker.TakePlace then U.Picker.TakePlace(win, hub) end
-		hub:Hide()
-	end
 	win:Show()
 	-- 1.3.2: sin página pedida, la última que viste en esta sesión.
 	-- 1.4.3 (UX-A2): tras /reload, la que viste la última vez con este personaje.
@@ -3713,9 +3482,8 @@ function O.MenuItems(anchor, opts)
 				Combate.AlternarMedidor()
 			end }
 	end
-	local Nav = Motor.Nav()
-	if Nav and Nav.ToggleArrow then
-		items[#items + 1] = { text = B.Ajuste("nav.arrow") and T("Ocultar la flecha") or T("Mostrar la flecha"), icon = "dart", onClick = Nav.ToggleArrow }
+	if B.AjusteDeFabrica and B.AjusteDeFabrica("nav.arrow") ~= nil then
+		items[#items + 1] = { text = B.Ajuste("nav.arrow") and T("Ocultar la flecha") or T("Mostrar la flecha"), icon = "dart", onClick = Pr.alternarFlecha }
 	end
 	-- 1.3.6: «Esconder todo Alfa» (no solo cerrar la ventana) y, al hacerlo,
 	-- cómo volver: quien lo usaba para cerrar la ventana se quedaba sin Alfa.
@@ -3749,20 +3517,19 @@ end
 -- A new font measures every label, value and description anew: the
 -- sections, the pills and the page on screen are laid out again.
 -- (Al entrar: las piezas son del Kit, que carga después del motor.)
-B.AlConectar(function() P.AlCambiarLetra(function()
+-- Otra letra mide todo de nuevo: los resultados de la búsqueda, o las
+-- secciones, las pastillas y la página a la vista.
+local function alCambiarLetra()
 	if not (win and win:IsShown()) then return end
-	if query ~= "" then
-		renderSearch()
-		return
-	end
+	if query ~= "" then return renderSearch() end
 	O.RefreshNav()
-	local view = O.view
-	if view and view:IsShown() and view.Refresh then
-		local h = view.Refresh()
-		view:SetHeight(h)
-		Ar.Cuerpo(win, h)
-	end
-end) end)
+	local vista = O.view
+	if not (vista and vista:IsShown() and vista.Refresh) then return end
+	local alto = vista.Refresh()
+	vista:SetHeight(alto)
+	Ar.Cuerpo(win, alto)
+end
+B.AlConectar(function() P.AlCambiarLetra(alCambiarLetra) end)
 
 -- Late pages (a module's) and their dots show in the sections at once.
 B.Escuchar("ALFA_MODULO", function() if win and win:IsShown() then renderNav() end end)
@@ -3828,17 +3595,14 @@ end
 
 -- The widgets on a page tab (tests and preview): key -> widget.
 function O.Controls(key, tabName)
+	local filas = {}
 	local p = pageByKey(key)
-	local out = {}
-	if not p or not p.views then return out end
-	for name, view in pairs(p.views) do
-		if not tabName or name == tabName then
-			for c, w in pairs(view.cache) do
-				if c.key then out[c.key] = w else out[labelOf(c)] = w end
-			end
+	for nombre, vista in pairs(p and p.views or {}) do
+		if tabName == nil or tabName == nombre then
+			for c, fila in pairs(vista.cache) do filas[c.key or labelOf(c)] = fila end
 		end
 	end
-	return out
+	return filas
 end
 
 -- The pages and tabs the sidebar and tab row show, in order.
@@ -3917,6 +3681,7 @@ do
 	function V.Repintar(...) return O.RefreshNav(...) end
 	function V.SeccionDe(...) return O.SectionOf(...) end
 	function V.EtiquetaDePagina(...) return O.PageLabel(...) end
+	function V.Nombre(...) return Pr.nombre(...) end -- 1.5.0 (oleada 3): el nombre propio de una página, pestaña o sección (también desde el viejo en inglés)
 	-- ControlDe, MenuAlfa y MenuItems ya se llaman así.
 	-- 1.4.8 (F): lo que los módulos todavía leían con su nombre del motor.
 	function V.Pagina() return O.page end                  -- (era O.page) la página a la vista
@@ -4158,15 +3923,15 @@ local function registerSettingsCategory()
 	word:SetText("A L F A")
 	word:SetPoint("TOPLEFT", canvas, "TOPLEFT", 66, -16)
 	local tag = texto(canvas, "note", "textDim")
-	tag:SetText(L["A community project"])
+	tag:SetText(T("Un proyecto de la comunidad"))
 	tag:SetPoint("TOPLEFT", canvas, "TOPLEFT", 66, -48)
 	local stage = P.Chip(canvas)
 	stage:SetPoint("LEFT", tag, "RIGHT", 8, 0)
 	Ar.PonerEtapa(stage)
 	local sub = texto(canvas, "note", "textDim")
-	sub:SetText(L["Leveling guides for World of Warcraft: Forever."])
+	sub:SetText(T("Todo lo que la manada necesita en World of Warcraft: Forever."))
 	sub:SetPoint("TOPLEFT", canvas, "TOPLEFT", 16, -80)
-	local open = P.Boton(canvas, L["Open Alfa settings"], function()
+	local open = P.Boton(canvas, T("Abrir la ventana de Alfa"), function()
 		-- Closing the game's Settings panel is protected in combat: from addon
 		-- code it would fail and blame Polestar. Leave it open then, and with
 		-- the gamepad interface, whose focus a panel closed from addon code
@@ -4174,9 +3939,9 @@ local function registerSettingsCategory()
 		local panel = SettingsPanel
 		if panel and panel.IsShown and panel:IsShown() and HideUIPanel then
 			if B.MandoActivo() then
-				B.Escribir(L["Close the game menu to see Alfa's settings."])
+				B.Escribir(T("Cierra el menú del juego para ver la ventana de Alfa."))
 			elseif InCombatLockdown and InCombatLockdown() then
-				B.Escribir(L["Close the game menu to see Alfa's settings (it cannot be closed for you in combat)."])
+				B.Escribir(T("Cierra el menú del juego para ver la ventana de Alfa (en combate no se puede cerrar por ti)."))
 			else
 				HideUIPanel(panel)
 			end
@@ -4184,34 +3949,20 @@ local function registerSettingsCategory()
 		mostrarVentana()
 	end, { primary = true })
 	open:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -16)
-	local ok, category = pcall(Settings.RegisterCanvasLayoutCategory, canvas, "Alfa")
-	if ok and category then
-		pcall(Settings.RegisterAddOnCategory, category)
-		O.categoria = category
-		local U = Motor.UI()
-		if U then U.settingsCategory = category end -- (compatibilidad: el motor la lee ahí)
-	end
+	local bien, categoria = pcall(Settings.RegisterCanvasLayoutCategory, canvas, "Alfa")
+	if not (bien and categoria) then return end
+	pcall(Settings.RegisterAddOnCategory, categoria)
+	O.categoria = categoria
 end
 
 -- 1.4.8: al entrar (la tarjeta se dibuja con el Kit, que carga después del motor).
 B.AlConectar(registerSettingsCategory)
 
 ---------------------------------------------------------------------------
--- 1.5.0: abrir y cerrar la ventana por los mensajes de siempre (SHOW_OPTIONS,
--- TOGGLE_OPTIONS). Mientras el motor está, él los atiende con lo que se le
--- publica abajo (UI.ShowOptions); sin él, la ventana los escucha sola.
--- COMPATIBILIDAD CON EL MOTOR: la ventana guía, el selector de guías y la
--- página de Polestar la piden como UI.Options / UI.ShowOptions (se va con él).
+-- Abrir y cerrar la ventana por los mensajes de siempre (SHOW_OPTIONS,
+-- TOGGLE_OPTIONS): el lobo del minimapa, su tecla, /alfa y los módulos.
 ---------------------------------------------------------------------------
-do
-	local U = Motor.UI()
-	if U then
-		U.Options = O
-		U.ShowOptions = mostrarVentana
-	else
-		B.Escuchar("SHOW_OPTIONS", function(pagina) mostrarVentana(pagina) end)
-		B.Escuchar("TOGGLE_OPTIONS", function()
-			if win and win:IsShown() then win:Hide() else mostrarVentana() end
-		end)
-	end
-end
+B.Escuchar("SHOW_OPTIONS", function(pagina) mostrarVentana(pagina) end)
+B.Escuchar("TOGGLE_OPTIONS", function()
+	if win and win:IsShown() then win:Hide() else mostrarVentana() end
+end)

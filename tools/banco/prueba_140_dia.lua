@@ -188,6 +188,7 @@ local indice0 = mt.__index
 local PROTEGIDAS = { SetAttribute = true, Show = true, Hide = true, SetPoint = true, ClearAllPoints = true,
   SetSize = true, SetWidth = true, SetHeight = true, SetParent = true, SetShown = true, EnableMouse = true }
 local cuenta = { ganchos = 0, scripts = 0 }
+local ganchosPor = {} -- (con BANCO_DIA_FUGAS, el último día) quién -> cuántos ganchos nuevos
 local envoltura = {}
 -- Con BANCO_DIA_FUGAS=1, quién crea cada marco o textura nueva del último día.
 local FUGAS = os and os.getenv and os.getenv("BANCO_DIA_FUGAS")
@@ -209,7 +210,11 @@ mt.__index = function(t, k)
     return function(self, ...) local o = v(self, ...) origen[o] = quien() return o end
   end
   if k == "HookScript" then
-    envoltura.HookScript = envoltura.HookScript or function(self, ...) cuenta.ganchos = cuenta.ganchos + 1 return v(self, ...) end
+    envoltura.HookScript = envoltura.HookScript or function(self, ...)
+      cuenta.ganchos = cuenta.ganchos + 1
+      if rastrear then local q = quien() ganchosPor[q] = (ganchosPor[q] or 0) + 1 end
+      return v(self, ...)
+    end
     return envoltura.HookScript
   end
   if PROTEGIDAS[k] and seguros[t] then
@@ -222,7 +227,11 @@ mt.__index = function(t, k)
   return v
 end
 local hsf = hooksecurefunc
-hooksecurefunc = function(...) cuenta.ganchos = cuenta.ganchos + 1 return hsf(...) end
+hooksecurefunc = function(...)
+  cuenta.ganchos = cuenta.ganchos + 1
+  if rastrear then local q = quien() ganchosPor[q] = (ganchosPor[q] or 0) + 1 end
+  return hsf(...)
+end
 -- Funciones restringidas (HasRestrictions): solo con un clic del jugador.
 local function restringida(nombre)
   return function() NOTE("ADDON_ACTION_BLOCKED", nombre .. " llamada sin un clic del jugador\n" .. debug.traceback("", 2)) end
@@ -662,7 +671,9 @@ do
 end
 local medidas = {}
 for d = 1, DIAS do
-  rastrear = FUGAS and d == DIAS or false
+  -- (BANCO_DIA_FUGAS=todos: quién crea marcos y ganchos cada día desde el 2.º)
+  rastrear = FUGAS and (d == DIAS or (FUGAS == "todos" and d >= 2)) or false
+  if rastrear then for k in pairs(ganchosPor) do ganchosPor[k] = nil end end
   local desde = #ALL_FRAMES()
   unDia(d)
   if rastrear then
@@ -673,7 +684,8 @@ for d = 1, DIAS do
       local c = origen[o] or ("(sin origen) " .. tostring(rawget(o, "_kind")))
       por[c] = (por[c] or 0) + 1
     end
-    for c, n in pairs(por) do print(("FUGA %3d  %s"):format(n, c)) end
+    for c, n in pairs(por) do print(("FUGA D%d %3d  %s"):format(d, n, c)) end
+    for c, n in pairs(ganchosPor) do print(("FUGA GANCHO D%d %3d  %s"):format(d, n, c)) end
   end
   medidas[d] = foto()
   print(("DIA %d: %d marcos, %d ganchos, %d tareas del reloj, %d tickers vivos, %d OnUpdate corriendo"):format(d, medidas[d].marcos,
@@ -685,15 +697,28 @@ end
 -- vez; con los secretos al azar, puede tocarle al último día) ya no crece; una fuga
 -- sigue creciendo y falla igual.
 local extra
-if medidas[DIAS].marcos > medidas[DIAS - 1].marcos then
-  unDia(DIAS + 1)
-  extra = foto()
-  print(("DIA %d (de más): %d marcos, %d ganchos, %d tareas del reloj, %d tickers vivos, %d OnUpdate corriendo"):format(DIAS + 1,
-    extra.marcos, extra.ganchos, extra.tareas, extra.tickers, extra.onupdate))
+-- 1.5.0 (oleada 3, D): también si crecieron los ganchos: con los secretos al azar, la brújula de
+-- la mazmorra (Alfa_Mazmorras/Brujula.lua, armar: una sola vez) puede armarse recién el último día
+-- y pone sus ganchos (K.ConInfo, K.Movible) ese día; una fuga de verdad sigue creciendo y falla igual.
+-- 1.5.0 (cierre): hasta 3 días de más. Con los secretos al azar y 8 escenas a la vez, otra pieza
+-- de una sola vez (una insignia de Curación, la fila de un panel) puede caer en el día de más;
+-- se sigue mientras crezca, y falla si crece los 3: una fuga crece todos los días.
+local previo = medidas[DIAS]
+local function crecio(a, b) return b.marcos > a.marcos or b.ganchos > a.ganchos end
+if crecio(medidas[DIAS - 1], medidas[DIAS]) then
+  for k = 1, 3 do
+    unDia(DIAS + k)
+    local f = foto()
+    print(("DIA %d (de más): %d marcos, %d ganchos, %d tareas del reloj, %d tickers vivos, %d OnUpdate corriendo"):format(DIAS + k,
+      f.marcos, f.ganchos, f.tareas, f.tickers, f.onupdate))
+    extra = { a = previo, b = f }
+    if not crecio(previo, f) then break end
+    previo = f
+  end
 end
 step("de un día al siguiente nada crece", function()
   local a, b = medidas[DIAS - 1], medidas[DIAS]
-  if extra then a, b = medidas[DIAS], extra end
+  if extra then a, b = extra.a, extra.b end
   check(b.marcos - a.marcos <= 0, ("los marcos crecen cada día: %d -> %d (+%d)"):format(a.marcos, b.marcos, b.marcos - a.marcos))
   check(b.ganchos - a.ganchos <= 0, ("los ganchos (HookScript/hooksecurefunc) crecen cada día: %d -> %d"):format(a.ganchos, b.ganchos))
   check(b.tareas - a.tareas <= 0, ("las tareas del reloj crecen cada día: %d -> %d"):format(a.tareas, b.tareas))

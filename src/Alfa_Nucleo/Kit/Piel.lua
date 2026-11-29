@@ -82,16 +82,22 @@ end
 
 -- Las medidas que cambian en Clásico WoW (filas, botones, menús, ventanas); en
 -- la casa vale la de quien pregunta.
-local MEDIDAS_JUEGO = {
-	row = 28, menuRow = 22, menuPad = 6, menuWidth = 260, servicesWidth = 290,
-	buttonH = 22, buttonPad = 14, dropdownW = 170, dropdownH = 24, chevron = 10, chevronInset = 6,
-	sliderW = 120, valueW = 56, checkbox = 18,
-	shellW = 930, shellH = 690, shellSidebar = 200, shellTabs = 32, shellPad = 28, shellFooter = 56,
-	pickerW = 1100, pickerH = 640, pickerDetail = 380, pickerSidebar = 230,
-	guidePad = 12, guideIconGap = 9, guideTabs = 28, guideNav = 32, guideNavBtn = 20, guideNavIcon = 12,
-	guideIconBtnW = 20, guideIconBtnH = 20, guideIcon = 11, guideRow = 22, guideCheck = 15,
-	guideProgress = 14, guideGrip = 8, guideFoot = 28, guideUpRow = 20, guideUpToggle = 26, guideNavGap = 4,
-}
+local MEDIDAS_JUEGO = {}
+for _, grupo in ipairs({
+	-- filas, casillas y menús
+	{ row = 28, checkbox = 18, menuRow = 22, menuPad = 6, menuWidth = 260, servicesWidth = 290 },
+	-- botones, desplegables y deslizadores
+	{ buttonH = 22, buttonPad = 14, chevron = 10, chevronInset = 6, dropdownW = 170, dropdownH = 24, sliderW = 120, valueW = 56 },
+	-- la ventana grande y la biblioteca
+	{ shellW = 930, shellH = 690, shellPad = 28, shellSidebar = 200, shellTabs = 32, shellFooter = 56 },
+	{ pickerW = 1100, pickerH = 640, pickerSidebar = 230, pickerDetail = 380 },
+	-- la ventana de guía
+	{ guidePad = 12, guideRow = 22, guideCheck = 15, guideIcon = 11, guideIconGap = 9, guideIconBtnW = 20, guideIconBtnH = 20 },
+	{ guideTabs = 28, guideNav = 32, guideNavBtn = 20, guideNavIcon = 12, guideNavGap = 4, guideFoot = 28 },
+	{ guideProgress = 14, guideGrip = 8, guideUpRow = 20, guideUpToggle = 26 },
+}) do
+	for clave, v in pairs(grupo) do MEDIDAS_JUEGO[clave] = v end
+end
 function Pi.Metrica(clave, deLaCasa)
 	if enLaCasa() then return deLaCasa end
 	local v = MEDIDAS_JUEGO[clave]
@@ -569,35 +575,61 @@ local function desnudo(f)
 end
 
 ---------------------------------------------------------------------------
--- El arte del juego (Clásico WoW): archivos de la interfaz del cliente y sus
--- coordenadas. [nombre] = { archivo, ancho, alto, izq, der, arriba, abajo }
+-- El arte del juego (Clásico WoW). Los archivos son los que usa la interfaz
+-- del propio cliente (sus plantillas de FrameXML: menús desplegables,
+-- pestañas de opciones, barras de desplazamiento, la de lanzamiento...). Cada
+-- pieza se anota por carpeta con el tamaño en que se dibuja y, si no se usa
+-- entera, el rectángulo que se toma en píxeles del archivo:
+--   nombre = { archivo, ancho, alto [, { anchoArchivo, altoArchivo, x0, x1, y0, y1 }] }
+-- y queda en ARTE[nombre] = { ruta, ancho, alto, izq, der, arriba, abajo }.
 ---------------------------------------------------------------------------
-local ARTE = {
-	tile = { "Interface\\Tooltips\\UI-Tooltip-Background", 64, 64, 0, 1, 0, 1 },
-	rim = { "Interface\\ChatFrame\\ChatFrameTab", 64, 32, 0, 1, 0, 1 },
-	header = { "Interface\\DialogFrame\\UI-DialogBox-Header", 256, 64, 0, 1, 0, 1 },
-	tab = { "Interface\\OptionsFrame\\UI-OptionsFrame-InActiveTab", 111, 25, 9 / 128, 120 / 128, 7 / 32, 1 },
-	tabActive = { "Interface\\OptionsFrame\\UI-OptionsFrame-ActiveTab", 114, 31, 7 / 128, 121 / 128, 0, 31 / 32 },
-	check = { "Interface\\Buttons\\UI-CheckBox-Up", 32, 32, 0, 1, 0, 1 },
-	checkOn = { "Interface\\Buttons\\UI-CheckBox-Check", 32, 32, 0, 1, 0, 1 },
-	slThumb = { "Interface\\Buttons\\UI-SliderBar-Button-Horizontal", 32, 32, 0, 1, 0, 1 },
-	ddArrow = { "Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up", 32, 32, 0, 1, 0, 1 },
-	ddLeft = { "Interface\\Glues\\CharacterCreate\\CharacterCreate-LabelFrame", 25, 64, 0, 0.1953125, 0, 1 },
-	ddMiddle = { "Interface\\Glues\\CharacterCreate\\CharacterCreate-LabelFrame", 115, 64, 0.1953125, 0.8046875, 0, 1 },
-	ddRight = { "Interface\\Glues\\CharacterCreate\\CharacterCreate-LabelFrame", 25, 64, 0.8046875, 1, 0, 1 },
-	close = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Up", 32, 32, 0, 1, 0, 1 },
-	closeDown = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Down", 32, 32, 0, 1, 0, 1 },
-	closeLit = { "Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight", 32, 32, 0, 1, 0, 1 },
-	prev = { "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up", 32, 32, 0, 1, 0, 1 },
-	next = { "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up", 32, 32, 0, 1, 0, 1 },
-	rowLit = { "Interface\\QuestFrame\\UI-QuestTitleHighlight", 128, 16, 0, 1, 0, 1 },
-	selected = { "Interface\\Buttons\\UI-Listbox-Highlight2", 128, 16, 0, 1, 0, 1 },
-	statusFill = { "Interface\\TargetingFrame\\UI-StatusBar", 64, 8, 0, 1, 0, 1 },
-	scrollUp = { "Interface\\Buttons\\UI-ScrollBar-ScrollUpButton-Up", 16, 16, 0.2, 0.8, 0.25, 0.75 },
-	scrollDown = { "Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up", 16, 16, 0.2, 0.8, 0.25, 0.75 },
-	knob = { "Interface\\Buttons\\UI-ScrollBar-Knob", 16, 16, 0.25, 0.75, 0.25, 0.75 },
-	castbar = { "Interface\\CastingBar\\UI-CastingBar-Border", 224, 32, 16 / 256, 240 / 256, 16 / 64, 48 / 64 },
-}
+local ARTE = {}
+do
+	local CARPETAS = {
+		["Interface\\Buttons\\"] = {
+			check = { "UI-CheckBox-Up", 32, 32 },
+			checkOn = { "UI-CheckBox-Check", 32, 32 },
+			close = { "UI-Panel-MinimizeButton-Up", 32, 32 },
+			closeDown = { "UI-Panel-MinimizeButton-Down", 32, 32 },
+			closeLit = { "UI-Panel-MinimizeButton-Highlight", 32, 32 },
+			prev = { "UI-SpellbookIcon-PrevPage-Up", 32, 32 },
+			next = { "UI-SpellbookIcon-NextPage-Up", 32, 32 },
+			selected = { "UI-Listbox-Highlight2", 128, 16 },
+			slThumb = { "UI-SliderBar-Button-Horizontal", 32, 32 },
+			ddArrow = { "UI-ScrollBar-ScrollDownButton-Up", 32, 32 },
+			-- las flechas y el botón de la barra de desplazamiento, sin su orilla vacía
+			scrollUp = { "UI-ScrollBar-ScrollUpButton-Up", 16, 16, { 20, 20, 4, 16, 5, 15 } },
+			scrollDown = { "UI-ScrollBar-ScrollDownButton-Up", 16, 16, { 20, 20, 4, 16, 5, 15 } },
+			knob = { "UI-ScrollBar-Knob", 16, 16, { 4, 4, 1, 3, 1, 3 } },
+		},
+		["Interface\\Glues\\CharacterCreate\\"] = {
+			-- la caja del menú desplegable en tres partes (256 de ancho: 50 + 156 + 50)
+			ddLeft = { "CharacterCreate-LabelFrame", 25, 64, { 256, 1, 0, 50, 0, 1 } },
+			ddMiddle = { "CharacterCreate-LabelFrame", 115, 64, { 256, 1, 50, 206, 0, 1 } },
+			ddRight = { "CharacterCreate-LabelFrame", 25, 64, { 256, 1, 206, 256, 0, 1 } },
+		},
+		["Interface\\OptionsFrame\\"] = {
+			tab = { "UI-OptionsFrame-InActiveTab", 111, 25, { 128, 32, 9, 120, 7, 32 } },
+			tabActive = { "UI-OptionsFrame-ActiveTab", 114, 31, { 128, 32, 7, 121, 0, 31 } },
+		},
+		["Interface\\CastingBar\\"] = {
+			castbar = { "UI-CastingBar-Border", 224, 32, { 256, 64, 16, 240, 16, 48 } },
+		},
+		["Interface\\TargetingFrame\\"] = { statusFill = { "UI-StatusBar", 64, 8 } },
+		["Interface\\QuestFrame\\"] = { rowLit = { "UI-QuestTitleHighlight", 128, 16 } },
+		["Interface\\Tooltips\\"] = { tile = { "UI-Tooltip-Background", 64, 64 } },
+		["Interface\\ChatFrame\\"] = { rim = { "ChatFrameTab", 64, 32 } },
+		["Interface\\DialogFrame\\"] = { header = { "UI-DialogBox-Header", 256, 64 } },
+	}
+	for carpeta, piezas in pairs(CARPETAS) do
+		for nombre, d in pairs(piezas) do
+			local r = d[4]
+			local izq, der, arriba, abajo = 0, 1, 0, 1
+			if r then izq, der, arriba, abajo = r[3] / r[1], r[4] / r[1], r[5] / r[2], r[6] / r[2] end
+			ARTE[nombre] = { carpeta .. d[1], d[2], d[3], izq, der, arriba, abajo }
+		end
+	end
+end
 -- Las piezas del juego por su papel (lo que preguntan las piezas del Kit).
 local JUEGO = {
 	source = "file",

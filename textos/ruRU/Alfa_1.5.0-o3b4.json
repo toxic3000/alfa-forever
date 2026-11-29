@@ -1,0 +1,20 @@
+{
+ "%s %d, %d": "%s %d, %d",
+ "(sin descubrir)": "(не открыт)",
+ "Clic para buscar aquí después": "Щелкните, чтобы искать здесь дальше",
+ "Clic: lánzalo para el siguiente tramo del viaje": "Щелчок: произнесите его для следующего отрезка пути",
+ "Desde %s": "Из %s",
+ "Duración del viaje": "В пути",
+ "Hechizo de viaje": "Заклинание перемещения",
+ "Lugar %d de %d": "Место %d из %d",
+ "Maestro de vuelo, aún no lo descubres": "Распорядитель полетов, еще не открыт",
+ "Maestro de vuelo, ya lo conoces": "Распорядитель полетов, известен",
+ "Más…": "Еще…",
+ "No hay ruta hasta ese lugar.": "До этого места нельзя проложить маршрут.",
+ "Ruta del viaje, paso %d de %d": "Маршрут, шаг %d из %d",
+ "Sale más o menos cada": "Отходит примерно каждые",
+ "También aparece aquí": "Появляется и здесь",
+ "Tu piedra de hogar está aquí": "Ваш камень возвращения привязан здесь",
+ "Vuelos desde aquí": "Полеты отсюда",
+ "otro lado": "другая сторона"
+}

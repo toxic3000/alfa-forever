@@ -3,13 +3,14 @@
 -- esfuerzo llevan) y para armar sus pasos con el formato de guía del motor.
 -- toxic3000 / La Jauría. GPL-3.0.
 --
--- Todo sale del Codex del motor (A.Codex) y de su Lookup (A.Lookup): quién
--- da y recibe cada misión, sus objetivos, sus recompensas, su XP. El camino
+-- Todo sale de los datos de Alfa (M.BD, Datos.lua: AlfaDatos y los nombres
+-- del juego): quién da y recibe cada misión, sus objetivos, sus recompensas,
+-- su XP. El camino
 -- se mide en línea recta (M.LineaRecta): el buscador de rutas tarda más por
 -- consulta y aquí se comparan cientos.
 
 --
---   Indice.CodexListo() -> ok, motivo         -- carga el Codex (nunca en combate)
+--   Indice.CodexListo() -> ok, motivo         -- carga los datos de Alfa (nunca en combate)
 --   Indice.Pedir(fn(indice | nil, motivo))    -- el índice (lo arma en segundo plano la primera vez)
 --   Indice.Listo() -> indice | nil
 --   Indice.Disponible(e, usadas, nivel) -> bool
@@ -22,7 +23,7 @@
 --   Indice.MaterialSugerido() -> itemId | nil, Indice.HayClase() -> bool
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local I = {}
 M.Indice = I
 
@@ -33,8 +34,8 @@ local LEJOS = 7200 -- segundos: un punto que no se puede medir
 I.LEJOS = LEJOS
 local MAX_NIVEL_NPC = 63
 
-local function LK() return M.Motor("Lookup") end
-local function CX() return M.Motor("Codex") end
+local function LK() return M.BD end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 
 local function hecha(id)
@@ -64,34 +65,18 @@ function I.NivelDecimal(p)
 	return p.level + min(0.99, frac)
 end
 
+-- (1.5.0: el nombre de siempre; ahora son los datos de Alfa, M.BD)
 function I.CodexListo()
-	local C = CX()
-	if not (C and C.Load) then return false, "missing" end
-	if InCombatLockdown and InCombatLockdown() then
-		if C.IsLoaded and C.IsLoaded() then
-			if M.Disp then M.Disp.Cargar() end
-			return true
-		end
-		return false, "combat"
-	end
-	-- 1.5.0: los datos de Alfa también (facción, raza y clase de cada misión: bloqueo)
-	local AD = rawget(_G, "AlfaDatos")
-	if AD and AD.Cargar then pcall(AD.Cargar) end
-	if C.IsLoaded and C.IsLoaded() then
-		if M.Disp then M.Disp.Cargar() end
-		return true
-	end
-	local ok, motivo = C.Load()
-	-- La base de misiones también: dice previas, excluyentes y profesión.
+	local ok, motivo = M.BD.Cargar()
 	if ok and M.Disp then M.Disp.Cargar() end
 	return ok and true or false, motivo
 end
 
--- Por qué no se pudo leer el Codex, en palabras.
+-- Por qué no se pudieron leer los datos, en palabras.
 function I.TextoMotivo(m)
 	if m == "combat" then return L["Espera a salir de combate."] end
-	if m == "missing" then return L["Falta la carpeta Alfa_Codex: reinstala Alfa."] end
-	if m == "disabled" then return L["Alfa_Codex está apagado en la lista de addons."] end
+	if m == "missing" then return L["Falta la carpeta Alfa_Datos: reinstala Alfa."] end
+	if m == "disabled" then return L["Alfa_Datos está apagado en la lista de addons."] end
 	return L["No se pudieron leer los datos del juego."]
 end
 
@@ -114,11 +99,11 @@ local function punto(s, kind, id, name)
 	return { map = s.map, x = s.x, y = s.y, f = marco(s.f), z = s.z, kind = kind, id = id, name = name }
 end
 
--- Lookup.QuestEnd -> punto (nunca uno de la otra facción).
+-- Quien da o recibe (M.BD.FinDe) -> punto (nunca uno de la otra facción).
 local function finDe(lista, desde, p)
 	local Lk = LK()
-	if not (Lk and Lk.QuestEnd) then return nil end
-	local e = Lk.QuestEnd(lista, desde, p, true)
+	if not (Lk and Lk.FinDe) then return nil end
+	local e = Lk.FinDe(lista, desde, p, true)
 	if not e or e.hostile or not e.spawn then return nil end
 	return punto(e.spawn, e.npc and "npc" or "object", e.npc or e.object, e.name)
 end
@@ -126,7 +111,7 @@ I.FinDe = finDe
 
 function I.Puntos(e, desde, p)
 	local C = CX()
-	local q = C and C.Quest(e.id)
+	local q = C and C.Mision(e.id)
 	if not q then return nil end
 	local dador = finDe(q.start, desde, p)
 	local fin = finDe(q["end"], dador or desde, p)
@@ -180,11 +165,11 @@ local function armar(ceder)
 	local C, Lk, Cp = CX(), LK(), CP()
 	local p = I.Jugador()
 	local ids = {}
-	C.Each("quest", function(id) if type(id) == "number" then ids[#ids + 1] = id end end)
+	C.CadaMision(function(id) if type(id) == "number" then ids[#ids + 1] = id end end)
 	local lista, porId = {}, {}
 	local total = #ids
 	for i, id in ipairs(ids) do
-		local q = C.Quest(id)
+		local q = C.Mision(id)
 		if q and M.num(q.level, 0) > 0 and q.level <= MAX_NIVEL_NPC then
 			local why = bloqueo(q, p)
 			if not why or why == "level" then
@@ -192,7 +177,7 @@ local function armar(ceder)
 				local dador = #(st.npc or {}) + #(st.object or {}) > 0
 				local entrega = #(fin.npc or {}) + #(fin.object or {}) > 0
 				if entrega and (dador or enRegistro(id)) then
-					local quien = Lk.QuestFor and Lk.QuestFor(q)
+					local quien = Lk.ParaQuien(q)
 					local e = {
 						id = id, lvl = q.level, min = M.num(q.minLevel, 1), xp = M.num(q.xp), zone = q.zone,
 						clase = quien and quien.classes ~= nil or false,
@@ -270,9 +255,7 @@ end
 
 -- La XP que te da a `nivel` (menos si está muy por debajo de ti).
 function I.XPPara(e, nivel)
-	local Lv = M.Motor("Levels")
-	local parte = 1
-	if Lv and Lv.Share then parte = M.num(Lv.Share(floor(nivel), e.lvl), 1) end
+	local parte = M.num(M.XP.Parte(floor(nivel), e.lvl), 1)
 	return floor(I.XP(e) * parte + 0.5)
 end
 
@@ -306,7 +289,7 @@ end
 -- Segundos de trabajo de sus objetivos, a ojo.
 function I.Esfuerzo(e)
 	local C = CX()
-	local q = C and C.Quest(e.id)
+	local q = C and C.Mision(e.id)
 	local s = 45
 	for _, o in ipairs(q and q.objectives or {}) do
 		local n = M.num(o.count, 1)
@@ -327,66 +310,50 @@ local function grupoDe(npc)
 end
 I.GrupoDe = grupoDe
 
--- 1.4.0: ¿está leída la parte del Codex de ese grupo ("npc", "object",
--- "item"...)? El Codex va por partes (tools/tramos.py) y una parte que no se
--- pudo leer (en combate antes del núcleo, o apagada) devuelve nil, igual que
--- algo que no existe: sin esto, un objetivo sin lugar por falta de datos se
--- tomaba por «dentro de una mazmorra» y la misión iba a «Para después».
+-- 1.4.0: ¿están leídos los datos de ese grupo ("npc", "object", "item"...)?
+-- Sin datos, un objetivo sin lugar no es «dentro de una mazmorra» (la misión
+-- iba a «Para después»). 1.5.0: los datos de Alfa van en un solo paquete.
 function I.Cargado(grupo)
-	local C = CX()
-	if not (C and C.NeedGroup) then return true end
-	local ok, si = pcall(C.NeedGroup, grupo)
-	return ok and si == true
+	return M.BD.Listo()
 end
 
 -- Dónde se junta un objeto de misión: la fuente con más probabilidad que
 -- tenga lugar conocido. -> spawn, registro, tipo, id, lista de spawns, sinCargar
 local function fuenteObjeto(itemId, desde)
 	local C, Lk = CX(), LK()
-	local item = C.Item(itemId)
-	if not item then return nil, nil, nil, nil, nil, not I.Cargado("item") end
-	local falta = false
-	local mejor, mejorP, rec, tipo, fid, spawns
+	-- 1.5.0: sin lugar en los datos de Alfa no es «dentro de una mazmorra»: solo
+	-- lo es lo que tiene sus lugares en una (r.instance). Lo demás: no se sabe (falta).
+	local item = C.Objeto(itemId)
+	if not item then return nil, nil, nil, nil, nil, true end
+	-- 1.5.0: la fuente que menos tarda, no solo la más probable: el camino hasta su
+	-- lugar más cercano más lo que cuesta juntarlo (100 / % por unos segundos por
+	-- intento), como Recoleccion. Así un 20 % al lado gana a un 40 % en otra zona.
+	local adentro = false
+	local mejor, mejorC, rec, tipo, fid, spawns
 	for _, src in ipairs(item.sources or {}) do
 		local r, k, id
-		if src.type == "drop" and src.npc then r, k, id = C.Npc(src.npc), "npc", src.npc
-		elseif src.type == "object" and src.object then r, k, id = C.Object(src.object), "object", src.object end
-		if k and not r and not I.Cargado(k) then falta = true end
-		local p = src.chance or 0
-		if r and r.spawns and #r.spawns > 0 and (not mejor or p > mejorP) then
-			mejor, mejorP, rec, tipo, fid, spawns = Lk.Nearest(r.spawns, desde, true), p, r, k, id, r.spawns
-		end
-	end
-	return mejor, rec, tipo, fid, spawns, (mejor == nil and falta)
-end
-
--- Las misiones de mazmorra (la lista de misiones de cada mazmorra del
--- motor): sus objetivos se hacen DENTRO, aunque el dato del objeto o del PNJ
--- traiga un punto en el mapa de afuera (el cofre del Manuscrito de Lorgalis,
--- en Cavernas de Brazanegra, mandaba la flecha a ese punto). -> clave, nombre
-local porMision -- [qid] = clave de la mazmorra
-function I.Mazmorra(qid)
-	qid = tonumber(qid)
-	if not qid then return nil end
-	if not porMision then
-		local D = M.Motor("Dungeons")
-		if not (D and D.List and D.Quests) then return nil end
-		if D.Load then pcall(D.Load) end
-		local ok, lista = pcall(D.List)
-		if not (ok and type(lista) == "table" and #lista > 0) then return nil end
-		porMision = {}
-		for _, d in ipairs(lista) do
-			local okq, qs = pcall(D.Quests, d.key)
-			for _, mq in ipairs(okq and type(qs) == "table" and qs or {}) do
-				if mq.id and not porMision[mq.id] then porMision[mq.id] = d.key end
+		if src.type == "drop" and src.npc then r, k, id = C.Pnj(src.npc), "npc", src.npc
+		elseif src.type == "object" and src.object then r, k, id = C.ObjetoMundo(src.object), "object", src.object end
+		if r and r.instance then adentro = true end
+		local p = math.max(1, src.chance or 1)
+		if r and r.spawns and #r.spawns > 0 and not r.instance then
+			local s, t = Lk.Cerca(r.spawns, desde, true)
+			local c = M.num(t, LEJOS) + (100 / p) * (k == "npc" and 25 or 20)
+			if s and (not mejor or c < mejorC) then
+				mejor, mejorC, rec, tipo, fid, spawns = s, c, r, k, id, r.spawns
 			end
 		end
 	end
-	local clave = porMision[qid]
-	if not clave then return nil end
-	local D = M.Motor("Dungeons")
-	local d = D and D.Get and D.Get(clave)
-	return clave, d and d.name or clave
+	return mejor, rec, tipo, fid, spawns, (mejor == nil and not adentro)
+end
+
+-- Las misiones de mazmorra (las que los datos de Alfa ponen en cada una): sus
+-- objetivos se hacen DENTRO, aunque el dato del objeto o del PNJ traiga un
+-- punto en el mapa de afuera (el cofre del Manuscrito de Lorgalis, en
+-- Cavernas de Brazanegra, mandaba la flecha a ese punto). -> clave, nombre
+function I.Mazmorra(qid)
+	local clave, nombre = M.BD.MazmorraDeMision(qid)
+	return clave, nombre
 end
 
 -- Si el registro del juego marca la misión como de mazmorra o banda (el
@@ -404,20 +371,16 @@ end
 
 -- La entrada de esa mazmorra como punto { map, x, y, f } (o nil).
 function I.EntradaMazmorra(clave)
-	local D = M.Motor("Dungeons")
-	if not (clave and D and D.Entrance) then return nil end
-	local map, x, y, f = D.Entrance(clave)
-	if not (map and x and y) then return nil end
-	return { map = map, x = x, y = y, f = f }
+	return M.BD.EntradaMazmorra(clave)
 end
 
 -- El primer lugar de sus objetivos, si piden grupo y si algo queda dentro
 -- de una mazmorra (sin lugar en el mundo). 1.4.0: el cuarto valor, sinCargar,
--- dice que no se sabe dónde está algo porque su parte del Codex no está leída
+-- dice que no se sabe dónde está algo porque los datos no están leídos
 -- (no es «dentro»).
 function I.Objetivo(e, desde)
 	local C, Lk = CX(), LK()
-	local q = C and C.Quest(e.id)
+	local q = C and C.Mision(e.id)
 	-- una misión de mazmorra: dentro, con la entrada como lugar
 	local mz = I.Mazmorra(e.id)
 	if q and mz then
@@ -429,22 +392,23 @@ function I.Objetivo(e, desde)
 	for _, o in ipairs(q.objectives or {}) do
 		local s, falta
 		if (o.type == "kill" or o.type == "talk") and o.id then
-			local npc = C.Npc(o.id)
+			local npc = C.Pnj(o.id)
 			if npc then
 				if npc.instance then dentro = true end
 				if o.type == "kill" and grupoDe(npc) then grupo = true end
-				s = Lk.Nearest(npc.spawns, desde, true)
+				s = Lk.Cerca(npc.spawns, desde, true)
+				falta = not npc.instance
 			else
-				falta = not I.Cargado("npc")
+				falta = true
 			end
 		elseif o.type == "item" and o.id then
 			local rec
 			s, rec, _, _, _, falta = fuenteObjeto(o.id, desde)
 			if rec and grupoDe(rec) then grupo = true end
 		elseif o.type == "object" and o.id then
-			local obj = C.Object(o.id)
-			s = obj and Lk.Nearest(obj.spawns, desde, true)
-			if not obj then falta = not I.Cargado("object") end
+			local obj = C.ObjetoMundo(o.id)
+			s = obj and Lk.Cerca(obj.spawns, desde, true)
+			falta = not (obj and obj.instance)
 		elseif o.map then
 			s = o
 		end
@@ -460,8 +424,7 @@ function I.Objetivo(e, desde)
 end
 
 ---------------------------------------------------------------------------
--- Los pasos de una misión, como los arma el Lookup del motor
--- (Lookup.QuestStep), pero midiendo en línea recta.
+-- Los pasos de una misión, midiendo en línea recta.
 ---------------------------------------------------------------------------
 
 local SPOTS_CAMPO, SPOTS_AREA, AREA_YARDAS = 6, 10, 250
@@ -532,14 +495,14 @@ local function metaNpc(t, q, pt)
 	if pt.kind == "object" then g.object, g.objName = pt.id, pt.name else g.npc, g.npcName = pt.id, pt.name end
 	en(g, pt)
 	local Lk = LK()
-	if Lk and Lk.SpawnZ then
-		local z = Lk.SpawnZ(pt.kind == "object" and "object" or "npc", pt.id, pt)
+	if Lk and Lk.Altura then
+		local z = Lk.Altura(pt.kind == "object" and "object" or "npc", pt.id, pt)
 		if z then g.z = z end
 	end
 	return g
 end
 
--- q: registro del Codex. -> { aceptar = meta | nil, objetivos = { meta... }, entregar = meta,
+-- q: registro de M.BD.Mision. -> { aceptar = meta | nil, objetivos = { meta... }, entregar = meta,
 --   dador, objetivo, fin (puntos), grupo, dentro } | nil (sin entrega conocida)
 function I.PasosMision(q, desde)
 	local C, Lk = CX(), LK()
@@ -568,16 +531,16 @@ function I.PasosMision(q, desde)
 		local n = M.num(o.count, 1)
 		local g, falta
 		if o.type == "kill" and o.id then
-			local npc = C.Npc(o.id)
-			falta = not npc and not I.Cargado("npc")
+			local npc = C.Pnj(o.id)
+			falta = not (npc and npc.instance)
 			local nombre = (npc and npc.name) or o.text or format(L["PNJ %d"], o.id)
-			local s = npc and Lk.Nearest(npc.spawns, aqui, true)
+			local s = npc and Lk.Cerca(npc.spawns, aqui, true)
 			g = en({ t = "kill", target = nombre, npc = o.id, tame = o.tame, quest = q.id, oi = oi, count = n, title = q.title, group = grupoDe(npc) }, s)
 			lugares(g, npc and npc.spawns)
 			if npc and npc.instance then out.dentro = true end
 			if g.group then out.grupo = true end
 		elseif o.type == "item" and o.id then
-			local nombre = (C.Name("item", o.id)) or o.text or M.NombreObjeto(o.id)
+			local nombre = (C.Nombre("item", o.id)) or o.text or M.NombreObjeto(o.id)
 			local s, rec, tipo, fid, spawns
 			s, rec, tipo, fid, spawns, falta = fuenteObjeto(o.id, aqui)
 			g = en({ t = "collect", item = o.id, itemName = nombre, quest = q.id, oi = oi, count = n, title = q.title, group = grupoDe(tipo == "npc" and rec or nil) }, s)
@@ -585,14 +548,14 @@ function I.PasosMision(q, desde)
 			lugares(g, spawns)
 			if g.group then out.grupo = true end
 		elseif o.type == "talk" and o.id then
-			local npc = C.Npc(o.id)
-			falta = not npc and not I.Cargado("npc")
-			local s = npc and Lk.Nearest(npc.spawns, aqui, true)
+			local npc = C.Pnj(o.id)
+			falta = not (npc and npc.instance)
+			local s = npc and Lk.Cerca(npc.spawns, aqui, true)
 			g = en({ t = "talk", npc = o.id, npcName = (npc and npc.name) or o.text or format(L["PNJ %d"], o.id), quest = q.id, oi = oi, title = q.title }, s)
 		elseif o.type == "object" and o.id then
-			local obj = C.Object(o.id)
-			falta = not obj and not I.Cargado("object")
-			local s = obj and Lk.Nearest(obj.spawns, aqui, true)
+			local obj = C.ObjetoMundo(o.id)
+			falta = not (obj and obj.instance)
+			local s = obj and Lk.Cerca(obj.spawns, aqui, true)
 			g = en({ t = "interact", object = o.id, objName = (obj and obj.name) or o.text or L["Objeto"], quest = q.id, oi = oi, count = n, title = q.title }, s)
 			lugares(g, obj and obj.spawns)
 		else
@@ -701,7 +664,7 @@ end
 -- -> { map, x, y, f, spots, spread, from, fromId, fromKind } | nil
 function I.Recoleccion(itemId, desde)
 	local C, Lk = CX(), LK()
-	local item = C and C.Item(itemId)
+	local item = C and C.Objeto(itemId, true) -- (los materiales vienen del catálogo de Alfa)
 	if not (item and Lk) then return nil end
 	local nivel = I.Jugador().level
 	local mejor, costo
@@ -709,15 +672,15 @@ function I.Recoleccion(itemId, desde)
 	for _, src in ipairs(item.sources or {}) do
 		local r, k, id, p
 		if src.type == "object" and src.object and (src.chance == nil or src.chance >= 25) then
-			r, k, id, p = C.Object(src.object), "object", src.object, src.chance or 100
+			r, k, id, p = C.ObjetoMundo(src.object), "object", src.object, src.chance or 100
 		elseif src.type == "drop" and src.npc and (src.chance or 0) >= 5 and not src.instance then
-			local npc = C.Npc(src.npc)
+			local npc = C.Pnj(src.npc)
 			if npc and not npc.instance and not grupoDe(npc) and M.num(npc.level, nivel) <= nivel + 2 then
 				r, k, id, p = npc, "npc", src.npc, src.chance
 			end
 		end
 		if r and r.spawns and #r.spawns > 0 then
-			local s, t = Lk.Nearest(r.spawns, desde, true)
+			local s, t = Lk.Cerca(r.spawns, desde, true)
 			t = M.num(t, LEJOS)
 			local c = t + (k == "npc" and (100 / p) * 25 or (100 / p) * 20)
 			if s and (not costo or c < costo) then

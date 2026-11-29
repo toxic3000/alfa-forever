@@ -18,7 +18,6 @@
  "Fallida": "Échouée",
  "Fallidas, grises (ya no dan XP) o muy lejos: las marca para abandonar. Las de grupo o mazmorra quedan fuera de la ruta.": "Échouées, grises (elles ne donnent plus d'XP) ou très loin : il les coche pour les abandonner. Celles de groupe ou de donjon restent hors de l'itinéraire.",
  "Falta el final del texto: cópialo completo.": "La fin du texte manque : copiez-le en entier.",
- "Falta la carpeta Alfa_Codex: reinstala Alfa.": "Le dossier Alfa_Codex est manquant : réinstallez Alfa.",
  "Fijada: Alfa no la cambia al recalcular.": "Épinglée : Alfa ne la change pas en recalculant.",
  "Fijar en este tramo": "Épingler dans ce tronçon",
  "Fin de tu ruta. Arma la siguiente en /alfa rutas.": "Fin de votre itinéraire. Construisez le suivant avec /alfa rutas.",
@@ -108,5 +107,6 @@
  "Otras armas": "Autres armes",
  "Otro material del catálogo...": "Autre matériau du catalogue...",
  "PNJ %d": "PNJ %d",
- "Para abandonar": "À abandonner"
+ "Para abandonar": "À abandonner",
+ "Falta la carpeta Alfa_Datos: reinstala Alfa.": "Le dossier Alfa_Datos est manquant : réinstallez Alfa."
 }

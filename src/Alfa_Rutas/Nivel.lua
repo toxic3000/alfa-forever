@@ -1,16 +1,16 @@
 -- Alfa - Rutas: pasos de nivel claros (toxic3000 / La Jauría). GPL-3.0.
 -- 1.2.9
 --
--- Cuando tu paso de ahora es «Sube al nivel N» (la meta `level` del motor),
+-- Cuando tu paso de ahora es «Sube al nivel N» (la meta «subir» de la guía),
 -- el aviso del rastreador lo dice claro: cuánta experiencia te falta, una
 -- barrita con tu nivel de ahora y «dónde rinde más»: los enemigos cerca de ti,
 -- de tu nivel, que además cuentan para una misión de tu registro (matarlos o
 -- lo que sueltan). Con «Llévame» la flecha va a su lugar más cercano.
 --
--- Los datos son los del motor y solo se leen: el Codex (misiones de tu
--- registro, sus objetivos, quién suelta cada objeto, nivel y lugares de cada
--- enemigo), Levels.MobXP (la experiencia por enemigo) y N.Cliente.MapaAMundo (las
--- yardas). Nada en combate ni con el Codex sin cargar (la última respuesta se
+-- Los datos son los de Alfa y solo se leen (M.BD: misiones de tu registro, sus
+-- objetivos, quién suelta cada objeto, nivel y lugares de cada enemigo),
+-- M.XP.Enemigo (la experiencia por enemigo) y N.Cliente.MapaAMundo (las
+-- yardas). Nada en combate ni sin los datos cargados (la última respuesta se
 -- guarda un rato). Ajuste rutas.nivelClaro.
 --
 --   Nivel.Meta(v) -> gv | nil              la meta de nivel abierta del paso v
@@ -19,7 +19,7 @@
 --   Nivel.Aviso(v, live) -> el aviso del rastreador | nil
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Nv = {}
 M.Nivel = Nv
 
@@ -35,7 +35,7 @@ local MAX_LUGARES = 60      -- lugares de cada enemigo que se miran
 local LEJOS = 1500          -- yardas: más lejos ya no es «cerca de ti»
 local VIGENCIA = 20         -- segundos que vale la respuesta
 
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function encendido() return N.Ajuste(M.ID .. ".nivelClaro") ~= false end
@@ -55,15 +55,12 @@ function Nv.Meta(v)
 	return nil
 end
 
--- La experiencia de cada nivel (la tabla de niveles del motor, si está).
-local function tablaXP()
-	local Lv = A.Levels
-	return Lv and type(Lv.LEVEL_XP) == "table" and Lv.LEVEL_XP or nil
-end
+-- La experiencia de cada nivel (la tabla de niveles de Alfa, M.XP).
+local function tablaXP() return M.XP.NIVEL end
 
 -- 1.5.0: la experiencia que falta para el nivel de la meta (el motor propio
 -- no la trae): lo que falta de esta barra y, si la meta está más arriba, cada
--- nivel de en medio; sin la tabla de niveles, nil (no se inventa).
+-- nivel de en medio (de M.XP).
 local function xpFalta(meta, nivel, xp, xpMax)
 	if xpMax <= 0 or meta <= nivel then return nil end
 	local falta = max(0, xpMax - xp)
@@ -106,12 +103,12 @@ local function enemigosDeMisiones(C, Cp)
 		n = n + 1
 		if n > MAX_MISIONES then break end
 		local lista = not (Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid))
-		local q = lista and C.Quest and C.Quest(qid)
+		local q = lista and C.Mision and C.Mision(qid)
 		for _, o in ipairs(type(q) == "table" and q.objectives or {}) do
 			if o.type == "kill" and o.id then
 				out[o.id] = out[o.id] or qid
-			elseif o.type == "item" and o.id and C.Item then
-				local it = C.Item(o.id)
+			elseif o.type == "item" and o.id and C.Objeto then
+				local it = C.Objeto(o.id)
 				local fuentes = {}
 				for _, s in ipairs(type(it) == "table" and it.sources or {}) do
 					if s.type == "drop" and s.npc and not s.instance then fuentes[#fuentes + 1] = s end
@@ -128,14 +125,13 @@ local cache, cacheEn = nil, -1e9
 
 function Nv.Olvidar() cache, cacheEn = nil, -1e9 end
 
--- 1.3.2: sin el Codex, con la base de misiones (Ligero.lua): los enemigos
+-- 1.3.2: sin los datos de Alfa, con la base ligera (Ligero.lua): los enemigos
 -- que pide cada misión de tu registro y dónde andan. La base no trae su
 -- nivel: se toma el de la misión (casi siempre el de sus enemigos).
 local function sinCodex(Cp, desde, yc, ywx, ywy)
 	local Lg = M.Ligero
 	if not (Lg and Lg.Listo()) then return nil end
 	local nivel = jugador()
-	local Lv = A.Levels
 	local mejor, puntos = nil, -1
 	local n = 0
 	for _, qid in ipairs(Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
@@ -144,7 +140,7 @@ local function sinCodex(Cp, desde, yc, ywx, ywy)
 		local lista = Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid)
 		local lvl = not lista and (M.num(Cp.NivelMision and Cp.NivelMision(qid), nil) or Lg.Nivel(qid)) or nil
 		if lvl and lvl >= nivel - ABAJO and lvl <= nivel + ARRIBA then
-			local xp = Lv and Lv.MobXP and select(2, pcall(Lv.MobXP, nivel, lvl, false))
+			local xp = M.XP.Enemigo(nivel, lvl, false)
 			xp = M.num(xp, 0)
 			if xp > 0 then
 				for _, e in ipairs(Lg.Enemigos(qid)) do
@@ -181,7 +177,7 @@ function Nv.DondeRinde(forzar)
 	if enCombate() then return cache or nil end
 	local C, Cp = CX(), CP()
 	if not Cp then return nil end
-	if not (C and C.IsLoaded and C.IsLoaded() and C.Npc and C.Quest) then
+	if not (C and C.Listo and C.Listo() and C.Pnj and C.Mision) then
 		local desde = M.Aqui()
 		local yc, ywx, ywy = mundo(desde)
 		if not yc then return nil end
@@ -193,14 +189,13 @@ function Nv.DondeRinde(forzar)
 	local yc, ywx, ywy = mundo(desde)
 	if not yc then return nil end
 	local nivel = jugador()
-	local Lv = A.Levels
 	local mejor, puntos = nil, -1
 	for npc, qid in pairs(enemigosDeMisiones(C, Cp)) do
-		local r = C.Npc(npc)
+		local r = C.Pnj(npc)
 		local lvl = type(r) == "table" and M.num(r.level, nil)
 		if lvl and not r.elite and not r.rare and not r.boss and not r.instance
 			and lvl >= nivel - ABAJO and lvl <= nivel + ARRIBA then
-			local xp = Lv and Lv.MobXP and select(2, pcall(Lv.MobXP, nivel, lvl, false))
+			local xp = M.XP.Enemigo(nivel, lvl, false)
 			xp = M.num(xp, 0)
 			if xp > 0 then
 				local cerca, lugar = nil, nil
@@ -256,18 +251,17 @@ function Nv.Barra(falta, xp, xpMax, nivel, meta)
 	local total = xpMax
 	local tabla = tablaXP()
 	for l = nivel + 1, (meta or nivel + 1) - 1 do total = total + M.num(tabla and tabla[l], 0) end
-	-- Sin la tabla, lo que dice el motor: lo hecho más lo que falta.
+	-- Sin la tabla, lo hecho más lo que falta.
 	if total <= xpMax and (meta or 0) > nivel + 1 then total = xp + falta end
 	if total <= 0 then return nil end
 	return min(1, max(0, (total - falta) / total))
 end
 
--- 1.3.7: tu ritmo de experiencia por hora (el del motor), o nil.
+-- 1.3.7: tu ritmo de experiencia por hora (1.5.0: el de Comodidades, AlfaComodidades.Experiencia), o nil.
 local function xpPorHora()
-	local Q = A.QoL
-	local X = type(Q) == "table" and Q.XP
-	if type(X) ~= "table" or type(X.GetStats) ~= "function" then return nil end
-	local ok, st = pcall(X.GetStats)
+	local C = rawget(_G, "AlfaComodidades")
+	if type(C) ~= "table" or type(C.Experiencia) ~= "function" then return nil end
+	local ok, st = pcall(C.Experiencia)
 	local r = ok and type(st) == "table" and M.num(st.rate, 0) or 0
 	return r > 0 and r or nil
 end
@@ -323,4 +317,4 @@ N.Evento("QUEST_ACCEPTED", function() cacheEn = -1e9 end)
 N.Evento("QUEST_REMOVED", function() cacheEn = -1e9 end)
 N.Evento("ZONE_CHANGED_NEW_AREA", function() cacheEn = -1e9 end)
 N.Evento("PLAYER_LEVEL_UP", function() cacheEn = -1e9 end)
-N.Escuchar("CODEX_LOADED", function() cacheEn = -1e9 end) -- 1.3.2: ya con el Codex, lo de verdad
+N.Escuchar("ALFA_DATOS_LISTOS", function() cacheEn = -1e9 end) -- 1.3.2: ya con los datos de Alfa, lo de verdad

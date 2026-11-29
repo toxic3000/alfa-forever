@@ -4,11 +4,11 @@
 --
 -- Una ventana con todos los lugares a los que se viaja: los pueblos con
 -- maestro de vuelo, las posadas, los muelles de barcos y zepelines, las
--- estaciones del tranvía y los portales (de los datos de viaje del motor,
--- Nav.GetTravelData, solo los de tu facción o neutrales). 1.3.1: el tranvía
--- salía como «Muelle de Forjaz» y los portales no salían. Eliges uno y la flecha te lleva: el motor arma el
+-- estaciones del tranvía y los portales (de la red de viaje de Alfa,
+-- N.Viaje.LugaresDeViaje y N.Viaje.Portales, solo los de tu facción o neutrales). 1.3.1: el tranvía
+-- salía como «Muelle de Forjaz» y los portales no salían. Eliges uno y la flecha te lleva: N.Viaje arma el
 -- camino más rápido con vuelos, barcos, zepelines, portales, tu piedra de
--- hogar y a pie (Nav/Travel.lua) y Alfa te enseña la lista de tramos
+-- hogar y a pie y Alfa te enseña la lista de tramos
 -- («1. Vuela a Ventormenta · 3 min»). Ajuste rutas.llevame. Tecla
 -- ALFA_RUTAS_LLEVAME y /alfa llevame [lugar].
 --
@@ -19,7 +19,7 @@
 --   Viaje.Abrir()
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local Vj = {}
 M.Viaje = Vj
 
@@ -36,11 +36,15 @@ local function faccion()
 	return 3
 end
 
-local function mia(mascara)
-	if not mascara or mascara == 0 then return true end
-	local f = faccion()
-	if f == 3 then return true end
-	return (mascara == 3) or (mascara == f)
+-- Un punto de la red en su mapa del juego (copia) | nil (M.BD.EnMapa, Datos.lua).
+local function enMapa(p) return M.BD.EnMapa(p) end
+
+-- El nombre de un lugar: el que sabe el viaje (lo del juego) o su zona.
+local function nombreDe(p)
+	local V = N.Viaje
+	local n = V and type(V.NombreLugar) == "function" and V.NombreLugar(p)
+	if n then return n end
+	return p and p.map and M.Zona(p.map) or "?"
 end
 
 local ICONO = { vuelo = "ic-ruta", posada = "house", muelle = "ic-huella", tranvia = "ic-ruta", portal = "ic-cerca" }
@@ -48,9 +52,8 @@ local ICONO = { vuelo = "ic-ruta", posada = "house", muelle = "ic-huella", tranv
 local cache
 function Vj.Destinos()
 	if cache and cache.f == faccion() then return cache.lista end
-	local Nav = A.Nav
-	local T = Nav and Nav.travel
-	local ok, d = pcall(function() return Nav and Nav.GetTravelData and Nav.GetTravelData() end)
+	local V = N.Viaje
+	local d = V and type(V.LugaresDeViaje) == "function" and V.LugaresDeViaje() or nil
 	local lista, visto = {}, {}
 	local function agregar(p, nombre, tipo)
 		if not (p and p.map and p.x and p.y and type(nombre) == "string" and nombre ~= "") then return end
@@ -61,39 +64,43 @@ function Vj.Destinos()
 		lista[#lista + 1] = { nombre = nombre, zona = zona, map = p.map, x = p.x, y = p.y, f = p.f, tipo = tipo, clave = clave,
 			plegado = M.Plegar(nombre .. " " .. (zona or "")) }
 	end
-	if ok and type(d) == "table" then
-		for _, n in ipairs(d.taxi or {}) do
-			if mia(n.faction) and not n.class then
-				agregar(n, (T and T.TaxiName and T.TaxiName(n)) or n.name, "vuelo")
+	if type(d) == "table" then
+		for _, n in ipairs(d.vuelos or {}) do
+			local nodo = V.Nodo and V.Nodo(n.id)
+			local p = enMapa(n)
+			if p then
+				local nombre = p.name or (nodo and (nodo.nombre or nodo.name))
+				agregar(p, type(nombre) == "string" and nombre ~= "" and nombre or nombreDe(p), "vuelo")
 			end
 		end
-		for _, inn in ipairs(d.inns or {}) do
-			agregar(inn, format(L["Posada de %s"], (T and T.PlaceName and T.PlaceName(inn)) or inn.name), "posada")
+		for _, inn in ipairs(d.posadas or {}) do
+			local p = enMapa(inn)
+			if p then agregar(p, format(L["Posada de %s"], tostring(nombreDe(p))), "posada") end
 		end
-		for _, t in ipairs(d.transports or {}) do
-			if mia(t.faction) then
-				for _, e in ipairs({ t.a, t.b }) do
-					local lugar = (T and T.PlaceName and T.PlaceName(e)) or e.name
+		for _, t in ipairs(d.transportes or {}) do
+			for _, e in ipairs({ t.a, t.b }) do
+				local p = enMapa(e)
+				if p then
+					local lugar = nombreDe(p)
 					-- 1.3.1: el tranvía (Ventormenta-Forjaz) no es un muelle.
-					if t.kind == "tram" then
-						agregar(e, format(L["Tranvía de %s"], tostring(lugar)), "tranvia")
+					if t.tipo == "tranvia" then
+						agregar(p, format(L["Tranvía de %s"], tostring(lugar)), "tranvia")
 					else
-						agregar(e, format(t.kind == "zeppelin" and L["Torre de zepelines de %s"] or L["Muelle de %s"], tostring(lugar)), "muelle")
+						agregar(p, format(t.tipo == "zepelin" and L["Torre de zepelines de %s"] or L["Muelle de %s"], tostring(lugar)), "muelle")
 					end
 				end
 			end
 		end
 		-- 1.3.1: los portales (Darnassus-Rut'theran y los de Forever): la
 		-- entrada de cada uno, con el lugar al que lleva.
-		for _, t in ipairs(d.portals or {}) do
-			if mia(t.faction) and type(t.a) == "table" and type(t.b) == "table" then
-				local destino = (T and T.PlaceName and T.PlaceName(t.b)) or t.b.name or t.name
-				agregar(t.a, format(L["Portal a %s"], tostring(destino)), "portal")
-			end
+		for _, t in ipairs(type(V.Portales) == "function" and V.Portales() or {}) do
+			local a, b2 = enMapa(t.a), enMapa(t.b)
+			if a and b2 then agregar(a, format(L["Portal a %s"], tostring(nombreDe(b2))), "portal") end
 		end
 	end
 	table.sort(lista, function(a, b) return a.plegado < b.plegado end)
-	cache = { f = faccion(), lista = lista }
+	-- (sin la red de viaje todavía, no se guarda: la próxima vez se vuelve a mirar)
+	if #lista > 0 then cache = { f = faccion(), lista = lista } end
 	return lista
 end
 
@@ -292,6 +299,9 @@ local function botonArriba()
 	else llenarCiudades() end
 end
 
+-- El vacío de la lista (VentanaSimple lo copia en cada Llenar).
+local VACIO = { lobo = "atento", titulo = L["No encontré ese lugar"], texto = L["Prueba con el nombre del pueblo o de la zona."] }
+
 function llenar()
 	if not (ventana and ventana:IsShown()) then return end
 	if ventana.modo == "ciudades" or ventana.modo == "ciudad" then return end
@@ -307,6 +317,14 @@ function llenar()
 	end
 	ventana.modo = "destinos"
 	local lista = Vj.Buscar(buscado)
+	-- 1.5.0: sin buscar nada y sin lugares (la red de viaje aún no cargó: en combate, o
+	-- recién entraste), el vacío lo dice y trae «Probar otra vez» (antes no tenía salida).
+	if buscado == "" and #lista == 0 then
+		VACIO.titulo, VACIO.texto = L["Aún no tengo los lugares de viaje"], L["Se cargan fuera de combate. Prueba otra vez en un momento."]
+		VACIO.accion = { texto = L["Probar otra vez"], icono = "ic-ruta", alClic = function() llenar() end }
+	else
+		VACIO.titulo, VACIO.texto, VACIO.accion = L["No encontré ese lugar"], L["Prueba con el nombre del pueblo o de la zona."], nil
+	end
 	ventana:Llenar(lista, L["Llévame a…"], M.Plural(#lista, L["%d lugar"], L["%d lugares"]),
 		L["Elige a dónde ir: Alfa arma el camino con vuelos, barcos, zepelines, portales y a pie."])
 end
@@ -319,7 +337,7 @@ local function armar()
 		-- 1.4.2: Enter te lleva al primero de la lista.
 		buscador = { ayuda = L["Buscar un lugar…"], alCambiar = function(t) buscado = t or "" llenar() end,
 			alEnter = function(t) Vj.IrAlPrimero(t) end },
-		vacio = { lobo = "atento", titulo = L["No encontré ese lugar"], texto = L["Prueba con el nombre del pueblo o de la zona."] },
+		vacio = VACIO,
 		crear = function(fila)
 			fila.Icono = K.Icono(fila, "ic-ruta", 14, "acento")
 			fila.Icono:SetPoint("LEFT", fila, "LEFT", 10, 0)

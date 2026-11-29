@@ -53,7 +53,14 @@ local EN = {
 	["Usa tu hechizo de viaje"] = "Use your travel spell",
 	["%s: ahorra %d min"] = "%s: saves %d min",
 	-- 1.5.0: /alfa way y /alfa arrow propios
-	["Uso: /alfa way <x> <y> [nombre]"] = "Usage: /alfa way <x> <y> [name]",
+	-- 1.5.0 (oleada 3): /way propio y «Saltar este tramo»
+	["Uso: /way [zona] <x> <y> [texto]  ·  /way reset"] = "Usage: /way [zone] <x> <y> [text]  ·  /way reset",
+	["No encontré la zona «%s»."] = "I couldn't find the zone “%s”.",
+	["Saltar este tramo"] = "Skip this leg",
+	["Dar este tramo por hecho"] = "Mark this leg done",
+	["Ya vas a bordo: este tramo no se puede saltar."] = "You're already on board: this leg can't be skipped.",
+	["La flecha no va por un viaje con tramos."] = "The arrow isn't following a trip with legs.",
+	["Salta el tramo de ahora del viaje y planea el resto sin él"] = "Skips the current leg of the trip and plans the rest without it",
 	["Aquí el juego no da tu posición (en mazmorras y en algunos mapas)."] = "The game gives no position here (in dungeons and on some maps).",
 	["Pon la flecha en x y de tu mapa (sin nada, la quita)"] = "Point the arrow at x y on your map (nothing clears it)",
 	["La flecha: mostrar, ocultar o devolverla a su lugar"] = "The arrow: show, hide or put it back in place",

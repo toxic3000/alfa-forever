@@ -237,6 +237,11 @@ local function paso()
 				local m = Mp.Marco(id)
 				if m then
 					m.tipo, m.padre = info.mapType, info.parentMapID
+					-- 1.5.0: si es una ciudad (el juego lo dice; tools/territorios.py no les arma máscara)
+					if C.IsCityMap then
+						local okC, ciudad = pcall(C.IsCityMap, id)
+						if okC and ciudad == true then m.ciudad = true end
+					end
 					t.marcos[id] = m
 					t.ultimoMapa = id
 					if info.mapType == CONTINENTE and C.GetMapInfoAtPosition then t.continentes[#t.continentes + 1] = id end

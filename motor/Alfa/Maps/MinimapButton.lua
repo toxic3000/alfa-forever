@@ -23,7 +23,7 @@
 --   Mm.Refrescar()                    lo pone, lo quita o lo acomoda según los ajustes
 --   Mm.Boton()                        el botón (nil si nunca se creó)
 
-local _, ns = ...
+
 local B = AlfaBase
 local T = B.T
 
@@ -239,13 +239,3 @@ B.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == "maps.minimapButton" or ruta == "maps.minimapButtonAngle" or ruta == "maps" or ruta == "" then Mm.Refrescar() end
 end)
 B.AlConectar(Mm.Refrescar)
-
----------------------------------------------------------------------------
--- COMPATIBILIDAD CON EL MOTOR (1.5.0): el botón flotante (UI/Launcher.lua y su
--- parche), la ventana de Alfa (UI/Options.lua), Alfa_Comodidades/Minimapa.lua y
--- las pruebas todavía lo piden con los nombres del motor. Se va con él.
----------------------------------------------------------------------------
-if type(ns.Maps) == "table" then
-	ns.Maps.ButtonTip, ns.Maps.PaintHidden, ns.Maps.ShowMenu = Mm.Globo, Mm.PintarOculto, Mm.Menu
-	ns.Maps.OpenAlfa, ns.Maps.RefreshMinimapButton = Mm.AbrirAlfa, Mm.Refrescar
-end

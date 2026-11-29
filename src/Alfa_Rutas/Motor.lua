@@ -450,6 +450,10 @@ function G.Abrir(id)
 		local AD = rawget(_G, "AlfaDatos")
 		if AD and AD.Cargar and not enCombate() then pcall(AD.Cargar) end
 		P.Pedir(true)
+	elseif motivo == "combate" then
+		-- 1.5.0 (serie de pruebas, escenario 4): lo que espera a la pelea es abrirla entera
+		-- (con los datos de Alfa y la flecha), no solo su pestaña (la misma clave la reemplaza).
+		N.FueraDeCombate("rutas.guia.abrir", function() G.Abrir(id) end)
 	end
 	return i, motivo
 end

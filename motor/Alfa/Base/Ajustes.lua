@@ -52,13 +52,13 @@ end
 local hecha
 
 local function base()
-	local db = AlfaDB
-	if type(db) ~= "table" then
-		db = { schema = 1 }
-		AlfaDB = db
-		hecha = db
+	-- (sin lo guardado todavía: una nueva, y se recuerda que se hizo aquí)
+	if type(AlfaDB) ~= "table" then
+		hecha = { schema = 1 }
+		AlfaDB = hecha
 	end
-	if type(db.settings) ~= "table" then db.settings = {} end
+	local db = AlfaDB
+	db.settings = type(db.settings) == "table" and db.settings or {}
 	return db
 end
 B.BaseAjustes = base

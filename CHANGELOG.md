@@ -1,18 +1,70 @@
 # Cambios de Alfa
 
-## 1.5.0 — (título) (29/11/2026)
+## 1.5.0 — Alfa, independiente (29/11/2026)
 
-(Una línea de qué trae.)
+Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y su arte son de Alfa. Sin Polestar ni ningún otro addon dentro. Y quedan hechas 298 de las 300 mejoras del camino 1.4.7–1.5.0 (las otras 2 pasan a la 1.5.1).
 
 **Español**
 
-*Arreglos de lo que viste en el juego*
-- 
+*Alfa, toda tuya*
+- Guías propias para subir del 1 al 60 en cada raza (también Skyborne), armadas por Alfa con los datos libres de VMaNGOS y CMaNGOS: menos cruces de continente y menos tiempo matando bichos.
+- Un motor de guías propio: el rastreador, «Mis rutas», «Cerrar mis misiones» y las guías de oficio corren sobre él. Nuevo en el rastreador: «‹» para el paso anterior, la rueda del ratón, «Reabrir» la última pestaña y fijar o soltar una misión.
+- Las misiones disponibles se leen como el juego: basta una de las previas cuando el juego pide una.
+- Ventana, Ajustes, flecha, mapa, minimapa, raros, comodidades, grupo y mando, reescritos por Alfa con el mismo aspecto. Las texturas están dibujadas de nuevo con la paleta de Alfa.
+- Builds de talentos propios para las 9 clases. Si un talento no existe en Forever, «Aplicar» lo salta y te lo dice.
+- Alfa entra mucho más rápido: unos 45 ms en lugar de más de 160.
+- El instalador quita las piezas viejas (con respaldo). Si queda alguna cargada, Alfa la apaga al entrar y te avisa una vez.
+- Tus ajustes, tus misiones omitidas y fijadas, el historial de raros y tus tiempos de vuelo se conservan.
+
+*Más útil*
+- «Buscar cerca» con los datos de Alfa: posada, banco, buzón, instructores, comida y flechas de tu bando.
+- `/way` propio (le deja `/way` a TomTom si lo tienes) y «Saltar este tramo» en el viaje.
+- En la ficha de un enemigo o PNJ: qué da, qué vende y qué suelta. El botín de los jefes viene con su porcentaje y «visto por ti».
+- «Prepárame» y «Entregar» de las mazmorras arman un plan en Mis planes.
+- Las marcas de misiones en el mapa y el minimapa siguen, dibujadas por Alfa.
+- Los mapas de Alfa recortan cada zona a su propia tierra al acercarte.
+
+*Más amable*
+- Lya en tres niveles: «Acompáñame», «Lo importante» (de fábrica) o «Cuando la llame». Si ya habías elegido, se respeta.
+- Letra en tres tamaños; «Lo que cambiaste» en Ajustes con «Volver a como venía»; las ventanas de Alfa se recorren con Tab y Espacio.
+- Tarjeta «Lo que compartes con la manada», con «Dejar de compartir todo».
+- Un perfil por personaje, ofrecido con un clic.
+- Aceptar misiones solo ya no toma una misión que te cerraría otra.
+
+*Más firme*
+- Funciona con los datos «secretos» del juego en mazmorras y en combate (nombres, vida, nivel, velocidad).
+- Menos memoria y menos trabajo: el inglés y los demás idiomas se cargan solo si los usas; los datos, las guías y los consejos se cargan cuando hacen falta.
 
 **English**
 
-*Fixes for what you saw in the game*
-- 
+*Alfa, all yours*
+- Alfa's own 1–60 leveling guides for every race (Skyborne too), built by Alfa from the free VMaNGOS and CMaNGOS data: fewer continent crossings and less grinding.
+- Alfa's own guide engine: the tracker, «My routes», «Close my quests» and profession guides run on it. New on the tracker: «‹» for the previous step, the mouse wheel, «Reopen» the last tab and pin or release a quest.
+- Available quests read prerequisites like the game: one previous quest is enough when the game asks for one.
+- Window, Settings, arrow, map, minimap, rares, conveniences, party and gamepad, rewritten by Alfa with the same look. Textures are newly drawn in Alfa's palette.
+- Alfa's own talent builds for the 9 classes. If a talent doesn't exist in Forever, «Apply» skips it and tells you.
+- Alfa loads much faster: about 45 ms instead of over 160.
+- The installer removes the old pieces (with a backup). If one is still loaded, Alfa turns it off at login and tells you once.
+- Your settings, skipped and pinned quests, rares history and flight times are kept.
+
+*More useful*
+- «Search nearby» on Alfa's data: inn, bank, mailbox, trainers, food and arrows of your faction.
+- Alfa's own `/way` (it leaves `/way` to TomTom if you have it) and «Skip this leg» while travelling.
+- On an enemy or NPC tooltip: what it gives, sells and drops. Boss loot shows its % and «seen by you».
+- Dungeon «Prepare me» and «Hand in» build a plan in My plans.
+- Quest markers on the map and minimap remain, drawn by Alfa.
+- Alfa's maps crop each zone to its own land when zoomed in.
+
+*Friendlier*
+- Lya in three levels: «Come along», «The important stuff» (default) or «When I call». Your earlier choice is kept.
+- Text in three sizes; «What you changed» in Settings with «Back to default»; Alfa's windows can be walked with Tab and Space.
+- A «What you share with the pack» card, with «Stop sharing everything».
+- A per-character profile, offered with one click.
+- Auto-accept never takes a quest that would close another one for you.
+
+*Steadier*
+- Works with the game's «secret» values in dungeons and combat (names, health, level, speed).
+- Less memory and work: English and other languages load only if you use them; data, guides and tips load when needed.
 
 ## 1.4.9 — Navegación propia (29/11/2026)
 

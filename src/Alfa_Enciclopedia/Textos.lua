@@ -732,3 +732,12 @@ M.EN["suelta %s"] = "drops %s"
 M.EN["vende %d cosa"] = "sells %d thing"
 M.EN["vende %d cosas"] = "sells %d things"
 M.EN["visto por ti: %d de %d"] = "seen by you: %d of %d"
+
+-- 1.5.0, oleada 3 (B3): GloboOrigen.lua
+M.EN["De %s"] = "From %s"
+M.EN["Alt+clic: de dónde sale"] = "Alt-click: where it comes from"
+M.EN["Montura: %s"] = "Mount: %s"
+M.EN["/alfa montura: cómo se consigue"] = "/alfa montura: how to get it"
+M.EN["La Enciclopedia en los globos está apagada (Ajustes > Enciclopedia)."] = "The Encyclopedia on tooltips is turned off (Options > Encyclopedia)."
+M.EN["Tu blanco (o quien tienes bajo el ratón) no va en una montura que conozca."] = "Your target (or whoever is under your mouse) is not riding a mount I know."
+M.EN["busca en la Enciclopedia la montura de tu blanco"] = "looks up your target's mount in the Encyclopedia"

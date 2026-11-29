@@ -19,6 +19,38 @@ function UnitLevel() return 33 end
 function UnitEffectiveLevel() return 33 end
 C_Map.GetBestMapForUnit = function() return 1437 end
 C_Map.GetPlayerMapPosition = function() return { x = 0.10, y = 0.60, GetXY = function() return 0.10, 0.60 end } end
+-- puente 1.5.0 (oleada 3, C): los lugares de los datos de Alfa van en yardas del mundo
+-- y el juego los pasa al mapa: Los Humedales (1437) y Crestagrana (1433), como el cliente.
+do
+  local ZONAS = {
+    { ui = 1437, c = 0, top = -2079.1667, bottom = -4833.3333, left = -389.5833, right = -4525 },
+    { ui = 1433, c = 0, top = -8575, bottom = -10022.917, left = -1570.833, right = -3741.667 },
+    -- (y el resto de cada continente, en un mapa de prueba que lo cubre entero)
+    { ui = 9000, c = 0, top = 20000, bottom = -20000, left = 20000, right = -20000 },
+    { ui = 9001, c = 1, top = 20000, bottom = -20000, left = 20000, right = -20000 },
+  }
+  local function V2(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
+  local function XY(v) if v.GetXY then return v:GetXY() end return v.x, v.y end
+  C_Map.GetMapPosFromWorldPos = function(c, pos)
+    local wx, wy = XY(pos)
+    for _, F in ipairs(ZONAS) do
+      if c == F.c then
+        local x, y = (F.left - wy) / (F.left - F.right), (F.top - wx) / (F.top - F.bottom)
+        if x >= 0 and x <= 1 and y >= 0 and y <= 1 then return F.ui, V2(x, y) end
+      end
+    end
+    return nil
+  end
+  C_Map.GetWorldPosFromMapPos = function(ui, pos)
+    for _, F in ipairs(ZONAS) do
+      if ui == F.ui then
+        local x, y = XY(pos)
+        return F.c, V2(F.top + (F.bottom - F.top) * y, F.left + (F.right - F.left) * x)
+      end
+    end
+    return nil
+  end
+end
 
 -- El registro: una de mazmorra (Brazanegra) y dos grises sin terminar: las tres «para después».
 local LOG, ORDEN, HECHAS, NIVEL = {}, {}, { [169] = true }, { [416] = 11, [418] = 11, [1199] = 25, [1105] = 30, [1176] = 30, [512] = 36 }

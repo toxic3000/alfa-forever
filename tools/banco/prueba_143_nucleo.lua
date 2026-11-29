@@ -351,7 +351,9 @@ PASO("14. «Cómo va Alfa»: semáforo por módulo y «Apagar»", function()
   for _, d in ipairs(lista) do porNombre[d.nombre] = d end
   REVISA(porNombre.Alfa_Pesca and porNombre.Alfa_Pesca.apagable, "Pesca debía poder apagarse")
   REVISA(porNombre.Alfa_Nucleo and not porNombre.Alfa_Nucleo.apagable, "el Núcleo no se apaga desde aquí")
-  REVISA(porNombre.Alfa_Guides and porNombre.Alfa_Guides.datos, "las guías son datos")
+  -- 1.5.0: sin el motor las guías son las de Alfa (Alfa_Guias, tools/guias.py); con él, Alfa_Guides.
+  local guias = CON_MOTOR() and porNombre.Alfa_Guides or porNombre.Alfa_Guias
+  REVISA(guias and guias.datos, "las guías son datos")
   local apagado, recargo
   local dis, rl = C_AddOns.DisableAddOn, ReloadUI
   C_AddOns.DisableAddOn = function(n) apagado = n end
@@ -418,20 +420,43 @@ local TECHOS = { -- «KB» del banco (lo que cuelga de su espacio), medidos al c
 BANCO_MEMORIA = {}
 PASO("15. Ningún módulo pasa su techo de memoria", function()
   local compartido = { [_G] = true, [Alfa] = true, [AlfaNucleo] = true, [AlfaNucleo.Kit] = true, [UIParent] = true }
-  for _, n in ipairs({ "WorldFrame", "AlfaCapa", "AlfaDB", "AlfaNucleoDB", "AlfaCharDB", "AlfaNucleoCharDB", "Minimap", "DEFAULT_CHAT_FRAME" }) do
+  -- 1.5.0 (oleada 3, D): sin Polestar, lo que antes era «el motor» (compartido) es la base de
+  -- Alfa (AlfaBase), su navegación (AlfaViaje, con la red de Alfa_Viajes) y los datos a pedido
+  -- (AlfaDatos, con Alfa_Datos*): ningún módulo los guarda; el que los nombra no los paga.
+  for _, n in ipairs({ "WorldFrame", "AlfaCapa", "AlfaDB", "AlfaNucleoDB", "AlfaCharDB", "AlfaNucleoCharDB", "Minimap", "DEFAULT_CHAT_FRAME",
+      "AlfaBase", "AlfaViaje", "AlfaDatos" }) do
     local x = rawget(_G, n)
     if type(x) == "table" then compartido[x] = true end
   end
   if K.Raiz then compartido[K.Raiz()] = true end
+  -- (y lo que entregan los paquetes de datos: las tablas locales donde AlfaDatos y AlfaViaje
+  -- guardan su texto e índices; son los datos a pedido, no el estado de un módulo)
+  local ALMACENES = { crudo = true, lineas = true, nLineas = true, anillos = true, ids = true, derivados = true, obj = true, red = true }
+  for _, api in ipairs({ rawget(_G, "AlfaDatos"), rawget(_G, "AlfaViaje") }) do
+    if type(api) == "table" then
+      for _, f in pairs(api) do
+        if type(f) == "function" then
+          for i = 1, 60 do
+            local nom, v = debug.getupvalue(f, i)
+            if not nom then break end
+            if ALMACENES[nom] and type(v) == "table" then compartido[v] = true end
+          end
+        end
+      end
+    end
+  end
   compartido[string] = true
   compartido[table] = true
   compartido[math] = true
   for n in pairs(TECHOS) do compartido[NS_OF(n)] = true end
   compartido[NS_OF("Alfa")] = true
-  local function medir(raiz, carpeta)
-    local visto = {}
-    for k in pairs(compartido) do visto[k] = true end
-    visto[raiz] = nil
+  local function medir(raiz, carpeta, comun)
+    local visto = comun
+    if not visto then
+      visto = {}
+      for k in pairs(compartido) do visto[k] = true end
+      visto[raiz] = nil
+    end
     local total, pila = 0, { raiz }
     while #pila > 0 do
       local x = table.remove(pila)
@@ -483,6 +508,50 @@ PASO("15. Ningún módulo pasa su techo de memoria", function()
   end
   table.sort(linea)
   print("MEMORIA KB: " .. table.concat(linea, " "))
+  -- (BANCO_MEMORIA_DESGLOSE=Alfa_Nucleo: lo que pesa cada cosa que cuelga de su espacio,
+  -- cada una medida aparte; sirve para saber qué creció)
+  local des = os and os.getenv and os.getenv("BANCO_MEMORIA_DESGLOSE")
+  if des and LOADED[des] then
+    -- (cada cosa paga lo que nadie antes nombró: en orden de nombre, suman el total)
+    local ns, filas, claves = NS_OF(des), {}, {}
+    local comun = {}
+    for k in pairs(compartido) do comun[k] = true end
+    comun[ns] = true
+    for k in pairs(ns) do claves[#claves + 1] = k end
+    table.sort(claves, function(a, b) return tostring(a) < tostring(b) end)
+    for _, k in ipairs(claves) do
+      local v = ns[k]
+      if type(v) == "table" and not comun[v] then
+        comun[v] = true
+        for k2, v2 in pairs(v) do
+          if type(v2) == "table" or type(v2) == "function" or type(v2) == "string" then
+            filas[#filas + 1] = { tostring(k) .. "." .. tostring(k2), medir(v2, des .. string.char(92), comun) }
+          end
+        end
+      elseif type(v) == "function" and not comun[v] then
+        -- una función de sus archivos: lo que guardan sus valores de afuera, cosa por cosa
+        comun[v] = true
+        local info = debug.getinfo(v, "S")
+        local suya = info and type(info.short_src) == "string" and info.short_src:find(des .. string.char(92), 1, true) == 1
+        for i = 1, suya and 60 or 0 do
+          local nom, u = debug.getupvalue(v, i)
+          if not nom then break end
+          if type(u) == "table" and not comun[u] then
+            comun[u] = true
+            for k2, v2 in pairs(u) do
+              filas[#filas + 1] = { tostring(k) .. ":" .. nom .. "." .. tostring(k2), medir(v2, des .. string.char(92), comun) }
+            end
+          elseif type(u) == "function" or type(u) == "string" or type(u) == "table" then
+            filas[#filas + 1] = { tostring(k) .. ":" .. nom, medir(u, des .. string.char(92), comun) }
+          end
+        end
+      elseif type(v) == "string" then
+        filas[#filas + 1] = { tostring(k), medir(v, des .. string.char(92), comun) }
+      end
+    end
+    table.sort(filas, function(a, b) return a[2] > b[2] end)
+    for i = 1, math.min(40, #filas) do print(("DESGLOSE %s %-36s %7.0f KB"):format(des, filas[i][1], filas[i][2])) end
+  end
 end)
 
 -- 20. Una banda de 40 con todo prendido: cuánto tarda Alfa por cuadro.

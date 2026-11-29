@@ -14,14 +14,12 @@ Escribe dos grupos de imagenes:
                          (cut, cut-line4..10), la perilla de los interruptores
                          (knob), los iconos de las secciones (sec-*) y de las
                          funciones (ic-*) y las variantes del lobo (lobo-*),
-                         todos de tools/iconos.py con el mismo trazo. Se anotan
-                         en motor/BASE.json como nuevas.
+                         todos de tools/iconos.py con el mismo trazo.
 
 Todas son blancas con transparencia: el tema del juego las tine. Se dibujan a
 8x y se reducen, para que los bordes diagonales queden suaves.
 Con una carpeta, deja ahi una hoja PNG para verlas sobre el fondo grafito.
 """
-import json
 import math
 import pathlib
 import sys
@@ -31,7 +29,6 @@ from PIL import Image, ImageDraw
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 MARCA = RAIZ / "marca" / "Alfa" / "Media" / "UI"
 NUEVAS = RAIZ / "motor" / "Alfa" / "Media" / "UI"
-BASE = RAIZ / "motor" / "BASE.json"
 F = 8  # sobremuestreo
 BLANCO = (255, 255, 255, 255)
 
@@ -184,10 +181,8 @@ def hoja(piezas, carpeta: pathlib.Path):
 
 
 def anotar_nuevas(nombres):
-    base = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else {}
-    for n in nombres:
-        base.setdefault(f"Alfa/Media/UI/{n}.tga", None)
-    BASE.write_text(json.dumps(base, indent=1, sort_keys=True), encoding="utf-8")
+    """(Hasta la 1.4.9 las anotaba en motor/BASE.json; desde la 1.5.0 todo motor/ es de Alfa.)"""
+    return None
 
 
 def main() -> int:

@@ -72,16 +72,120 @@ local function leerPunto(s)
 end
 P.LeerPunto2 = leerPunto
 
-B.Comando("way", function(texto)
+-- 1.5.0 (oleada 3, B): el mapa por su nombre («Elwynn Forest», «bosque de elwynn»):
+-- los nombres del juego, sin mayúsculas ni acentos. Se arma una vez, la primera
+-- vez que alguien escribe una zona (nunca al entrar).
+local porNombre
+local function llano(s)
+	s = s:lower()
+	local cambios = { ["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ú"] = "u", ["ü"] = "u", ["ñ"] = "n",
+		["à"] = "a", ["è"] = "e", ["ç"] = "c", ["â"] = "a", ["ê"] = "e", ["ô"] = "o", ["'"] = "" }
+	for de, a in pairs(cambios) do s = s:gsub(de, a) end
+	return (s:gsub("%s+", " "):match("^%s*(.-)%s*$"))
+end
+P.Llano = llano
+
+function P.MapaPorNombre(nombre)
+	local M = rawget(_G, "C_Map")
+	if not (M and M.GetMapInfo) then return nil end
+	if not porNombre then
+		porNombre = {}
+		-- (zonas y ciudades primero: un continente o una mazmorra con el mismo nombre pierde)
+		local PESO = { [3] = 3, [4] = 2, [5] = 1, [2] = 1 }
+		local peso = {}
+		for id = 1, 2500 do
+			local ok, info = pcall(M.GetMapInfo, id)
+			local n = ok and type(info) == "table" and info.name
+			if type(n) == "string" and n ~= "" then
+				local k = llano(n)
+				local w = PESO[info.mapType] or 0
+				if not porNombre[k] or w > (peso[k] or 0) then porNombre[k], peso[k] = id, w end
+			end
+		end
+	end
+	nombre = llano(nombre or "")
+	if nombre == "" then return nil end
+	local exacto = porNombre[nombre]
+	if exacto then return exacto end
+	-- Un pedazo del nombre («elwynn»): el más corto que lo tenga.
+	local mejor, largo
+	for k, id in pairs(porNombre) do
+		if k:find(nombre, 1, true) and (not largo or #k < largo) then mejor, largo = id, #k end
+	end
+	return mejor
+end
+
+-- «/way [zona] x y [texto]» -> mapa | nil (tu mapa), x, y, texto | nil, motivo
+function P.LeerWay(texto)
 	texto = texto or ""
-	if texto:match("^%s*$") then V.Borrar() return end
-	local x, y, nombre = leerPunto(texto)
-	if not x then B.Escribir(T("Uso: /alfa way <x> <y> [nombre]")) return end
-	local Cl = P.Cl()
-	local mapa = Cl and Cl.PosicionEnMapa and Cl.PosicionEnMapa()
-	if not mapa then B.Escribir(T("Aquí el juego no da tu posición (en mazmorras y en algunos mapas).")) return end
-	V.Destino(mapa, x, y, nombre ~= "" and nombre or nil)
-end, T("Pon la flecha en x y de tu mapa (sin nada, la quita)"), true)
+	local zona, resto = nil, texto
+	if not texto:match("^%s*[%d%.]") then
+		-- La zona va antes del primer número suelto.
+		local antes, desde = texto:match("^%s*(.-)%s+([%d%.].*)$")
+		if not antes or antes == "" then return nil, "uso" end
+		zona, resto = antes:gsub("^#", ""), desde
+	end
+	local x, y, nombre = leerPunto(resto)
+	if not x then return nil, "uso" end
+	local mapa
+	if zona then
+		mapa = tonumber(zona) or P.MapaPorNombre(zona)
+		if not mapa then return nil, "zona", zona end
+	end
+	return mapa or false, x, y, nombre ~= "" and nombre or nil
+end
+
+local function way(texto)
+	texto = texto or ""
+	local orden = texto:lower():match("^%s*(%S*)%s*$")
+	if texto:match("^%s*$") then
+		-- (sin nada: quita la flecha, como siempre, y dice cómo se usa)
+		V.Borrar()
+		B.Escribir(T("Uso: /way [zona] <x> <y> [texto]  ·  /way reset"))
+		return
+	end
+	if orden == "reset" or orden == "clear" or orden == "borrar" then V.Borrar() return end
+	local mapa, x, y, nombre = P.LeerWay(texto)
+	if mapa == nil then
+		if x == "zona" then
+			B.Escribir(format(T("No encontré la zona «%s»."), tostring(y)))
+		else
+			B.Escribir(T("Uso: /way [zona] <x> <y> [texto]  ·  /way reset"))
+		end
+		return
+	end
+	if not mapa then
+		local Cl = P.Cl()
+		mapa = Cl and Cl.PosicionEnMapa and Cl.PosicionEnMapa()
+		if not mapa then B.Escribir(T("Aquí el juego no da tu posición (en mazmorras y en algunos mapas).")) return end
+	end
+	V.Destino(mapa, x, y, nombre)
+end
+P.Way = way
+
+B.Comando("way", way, T("Pon la flecha en x y de tu mapa (sin nada, la quita)"), true)
+
+-- /way propio, solo si ningún otro addon cargado ya lo tiene (TomTom y los demás
+-- mandan: nunca se pelea por él). Se mira al entrar, cuando todos ya cargaron.
+function P.WayDeOtro()
+	for k, v in pairs(_G) do
+		if type(k) == "string" and type(v) == "string" and k:sub(1, 6) == "SLASH_" and v:lower() == "/way"
+			and k ~= "SLASH_ALFAWAY1" then
+			return k
+		end
+	end
+	return nil
+end
+
+function P.RegistrarWay()
+	if rawget(_G, "SLASH_ALFAWAY1") or P.WayDeOtro() then return false end
+	local lista = rawget(_G, "SlashCmdList")
+	if type(lista) ~= "table" then return false end
+	_G.SLASH_ALFAWAY1 = "/way"
+	lista.ALFAWAY = way
+	return true
+end
+B.AlConectar(function() P.RegistrarWay() end)
 
 B.Comando("arrow", function(texto)
 	local que = (texto or ""):lower():match("^%s*(%S*)") or ""

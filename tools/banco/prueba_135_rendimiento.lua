@@ -38,8 +38,9 @@ step("N.Juntar y ns.Coalesced: una vez por cuadro", function()
   local n1, n2, ultimo = 0, 0, nil
   local g = N.Juntar(function(x) n1 = n1 + 1; ultimo = x end)
   g(1) g(2) g(3)
-  local h = A.Coalesced(function() n2 = n2 + 1 end)
-  h() h() h()
+  -- 1.5.0: ns.Coalesced era del motor; sin él solo queda N.Juntar (lo de Alfa).
+  local h = A.Coalesced and A.Coalesced(function() n2 = n2 + 1 end)
+  if h then h() h() h() else n2 = 1 RETIRADO("ns.Coalesced del motor", "N.Juntar, este mismo paso") end
   T(2)
   if n1 ~= 1 or ultimo ~= 3 then falla(("N.Juntar corrió %d veces con %s"):format(n1, tostring(ultimo))) end
   if n2 ~= 1 then falla("ns.Coalesced corrió " .. n2 .. " veces") end
@@ -47,6 +48,8 @@ end)
 
 step("cambiar de zona: Nav se recalcula una vez", function()
   local Nav = A.Nav
+  -- 1.5.0: Nav.Refresh era la navegación del motor; N.Viaje no recalcula al cambiar de zona.
+  if not CON_MOTOR() then RETIRADO("Nav.Refresh del motor al cambiar de zona", "prueba_149_viaje.lua, prueba_150_flecha.lua (N.Viaje)") return end
   local veces = 0
   local orig = Nav.Refresh
   Nav.Refresh = function(...) veces = veces + 1 return orig(...) end
@@ -78,6 +81,8 @@ end)
 
 step("Names recuerda las criaturas ya vistas", function()
   local Na = A.Names
+  -- 1.5.0: Names era el motor (los nombres que aprendía); los de Alfa los da el juego y AlfaDatos.
+  if not CON_MOTOR() then RETIRADO("Names.learnGuid del motor", "prueba_150_datos_api.lua (AlfaDatos)") return end
   if not (Na and Na.Learn and Na.learnGuid) then falla("falta Names.learnGuid") return end
   local veces = 0
   local orig = Na.learnGuid
@@ -122,6 +127,8 @@ end)
 
 step("la siguiente guía no se suelta aunque se pida", function()
   local E, G = A.Engine, A.Guides
+  -- 1.5.0: Engine/Guides (soltar y armar guías del motor) ya no existen; las guías son de AlfaGuia.
+  if not CON_MOTOR() then RETIRADO("Guides.Release del motor", "prueba_150_motor_guias.lua (AlfaGuia)") return end
   local g = E.GetGuide and E.GetGuide()
   local nx = g and rawget(g, "next")
   if type(nx) ~= "string" then print("  (sin siguiente)") return end
@@ -166,6 +173,7 @@ end)
 
 step("la siguiente guía queda armada", function()
   local E, G = A.Engine, A.Guides
+  if not CON_MOTOR() then RETIRADO("la siguiente guía armada por el motor", "prueba_150_motor_guias.lua (AlfaGuia)") return end
   local g = E.GetGuide and E.GetGuide()
   local nx = g and rawget(g, "next")
   if type(nx) ~= "string" then print("  (la guía de ahora no tiene siguiente: nada que armar)") return end
@@ -216,6 +224,8 @@ end)
 -- con la ficha (qref) contra leer todas las guías.
 step("ClassGuide y FollowLog responden igual que antes", function()
   local G, CT = A.Guides, A.UI and A.UI.ClassToast
+  -- 1.5.0: la tarjeta de clase y FollowLog eran del motor (UI/ClassToast.lua, retirado).
+  if not CON_MOTOR() then RETIRADO("ClassGuide y FollowLog del motor", "prueba_150_motor_guias.lua (AlfaGuia)") return end
   local C = A.Compat
   -- Todas armadas, para comparar sin la ficha.
   InCombatLockdown = function() return true end

@@ -35,6 +35,9 @@ local ESENCIAL = { Alfa = true, Alfa_Nucleo = true, Alfa_Bienvenida = true, Alfa
 local function esDatos(n)
 	return n:find("^Alfa_Guides") or n:find("^Alfa_Codex") or n == "Alfa_QuestDB" or n == "Alfa_ItemDB" or n == "Alfa_Nav"
 		or n:find("^Alfa_%l%l%u%u$") ~= nil
+		-- 1.5.0: los paquetes propios de datos, guías, viajes e idiomas (tools/build.py --sin-polestar)
+		or n:find("^Alfa_Datos") ~= nil or n:find("^Alfa_Guias") ~= nil or n == "Alfa_Viajes" or n:find("^Alfa_Textos_") ~= nil
+		or n == "Alfa_Ingles" or n == "Alfa_Recoleccion_Nodos" or n == "Alfa_Mazmorras_Consejos"
 end
 
 local NOMBRES = { Alfa = "Motor (guías y flecha)", Alfa_Nucleo = "Núcleo", Alfa_Inicio = "Hoy", Alfa_Rutas = "Ruta",

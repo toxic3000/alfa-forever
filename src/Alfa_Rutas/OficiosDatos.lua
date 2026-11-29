@@ -2,18 +2,18 @@
 -- Jauría). GPL-3.0. 1.3.9.
 --
 -- Lo que no está en otra parte de Alfa y las guías de oficios necesitan:
--- qué guía del motor trae las recetas de cada oficio, su herramienta, los
--- rangos (tope, habilidad y nivel para aprender el siguiente), de qué
--- cuero sale en cada tramo de Desuello. Las
+-- cada oficio, su herramienta, los rangos (tope, habilidad y nivel para
+-- aprender el siguiente), de qué cuero sale en cada tramo de Desuello. Las
 -- recetas, sus colores, sus reactivos, los instructores y los vendedores
--- salen de las guías del motor (Alfa_Guides); los nodos de cada zona, de
--- Recolección (GatherLite); los precios, de Comercio. Oficios.lua arma la guía.
+-- salen de los datos de Alfa (AlfaDatos y Alfa_Datos_Objetos, de VMaNGOS y
+-- CMaNGOS); los nodos de cada zona, de Recolección (con sus propios datos);
+-- los precios, de Comercio. Oficios.lua arma la guía.
 
 local ADDON, M = ...
 local D = {}
 M.OficiosDatos = D
 
--- Los cuatro tramos de cada guía (las secciones del motor).
+-- Los cuatro tramos de cada guía (sus secciones).
 D.TRAMOS = { { 1, 75 }, { 75, 150 }, { 150, 225 }, { 225, 300 } }
 
 -- Los rangos: tope, desde qué habilidad y nivel se aprenden (el juego clásico).
@@ -25,21 +25,22 @@ D.RANGOS = {
 }
 
 -- tipo: "juntar" (recolección) | "crear" (fabricación).
--- en: el nombre del motor (el token {skill:N} se lee en el idioma del cliente).
--- motor: la guía del motor con sus recetas, instructores y vendedores.
+-- en: su nombre en inglés (la clave de la habilidad en las metas de oficio).
+-- vieja: el id de la guía de oficio de Polestar que esta reemplaza (si alguna
+-- sigue registrada, la Biblioteca no la repite: Of.Oculta).
 -- recurso: el tipo de Recolección (sus nodos); buscar: el hechizo de rastreo.
 D.OFICIOS = {
-	[186] = { clave = "mineria", en = "Mining", tipo = "juntar", motor = "forever/professions/mining", recurso = "mineria", buscar = 2580, herramienta = 2901, icono = 2770, forja = true },
-	[182] = { clave = "herboristeria", en = "Herbalism", tipo = "juntar", motor = "forever/professions/herbalism", recurso = "hierbas", buscar = 2383, icono = 2447 },
-	[393] = { clave = "desuello", en = "Skinning", tipo = "juntar", motor = "forever/professions/skinning", herramienta = 7005, icono = 2318 },
-	[164] = { clave = "herreria", en = "Blacksmithing", tipo = "crear", motor = "forever/professions/blacksmithing", herramienta = 5956, icono = 2862, yunque = true },
-	[171] = { clave = "alquimia", en = "Alchemy", tipo = "crear", motor = "forever/professions/alchemy", icono = 118 },
-	[197] = { clave = "sastreria", en = "Tailoring", tipo = "crear", motor = "forever/professions/tailoring", icono = 2996 },
-	[165] = { clave = "peleteria", en = "Leatherworking", tipo = "crear", motor = "forever/professions/leatherworking", icono = 2304 },
-	[202] = { clave = "ingenieria", en = "Engineering", tipo = "crear", motor = "forever/professions/engineering", icono = 4357 },
-	[333] = { clave = "encantamiento", en = "Enchanting", tipo = "crear", motor = "forever/professions/enchanting", icono = 10940 },
-	[185] = { clave = "cocina", en = "Cooking", tipo = "crear", motor = "forever/professions/cooking", icono = 2681, secundario = true },
-	[129] = { clave = "auxilios", en = "First Aid", tipo = "crear", motor = "forever/professions/first-aid", icono = 1251, secundario = true },
+	[186] = { clave = "mineria", en = "Mining", tipo = "juntar", vieja = "forever/professions/mining", recurso = "mineria", buscar = 2580, herramienta = 2901, icono = 2770, forja = true },
+	[182] = { clave = "herboristeria", en = "Herbalism", tipo = "juntar", vieja = "forever/professions/herbalism", recurso = "hierbas", buscar = 2383, icono = 2447 },
+	[393] = { clave = "desuello", en = "Skinning", tipo = "juntar", vieja = "forever/professions/skinning", herramienta = 7005, icono = 2318 },
+	[164] = { clave = "herreria", en = "Blacksmithing", tipo = "crear", vieja = "forever/professions/blacksmithing", herramienta = 5956, icono = 2862, yunque = true },
+	[171] = { clave = "alquimia", en = "Alchemy", tipo = "crear", vieja = "forever/professions/alchemy", icono = 118 },
+	[197] = { clave = "sastreria", en = "Tailoring", tipo = "crear", vieja = "forever/professions/tailoring", icono = 2996 },
+	[165] = { clave = "peleteria", en = "Leatherworking", tipo = "crear", vieja = "forever/professions/leatherworking", icono = 2304 },
+	[202] = { clave = "ingenieria", en = "Engineering", tipo = "crear", vieja = "forever/professions/engineering", icono = 4357 },
+	[333] = { clave = "encantamiento", en = "Enchanting", tipo = "crear", vieja = "forever/professions/enchanting", icono = 10940 },
+	[185] = { clave = "cocina", en = "Cooking", tipo = "crear", vieja = "forever/professions/cooking", icono = 2681, secundario = true },
+	[129] = { clave = "auxilios", en = "First Aid", tipo = "crear", vieja = "forever/professions/first-aid", icono = 1251, secundario = true },
 }
 
 -- El orden en el Asistente y en la Biblioteca.

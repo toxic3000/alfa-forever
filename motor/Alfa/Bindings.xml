@@ -1,0 +1,47 @@
+<Bindings>
+	<!-- Alfa 1.5.0: los atajos del addon Alfa, escritos de nuevo sin Polestar.
+	     Los nombres (ALFA_*, CLICK Alfa*Button) son los de siempre: el juego
+	     guarda cada tecla por ese nombre, así que nadie pierde la suya.
+	     Las funciones y los BINDING_NAME_ALFA_* viven en UI/Teclas.lua (Alfa.Bindings). -->
+	<Binding name="ALFA_TOGGLE" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.Toggle then Alfa.Bindings.Toggle() end
+	</Binding>
+	<Binding name="ALFA_HIDE" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.Hide then Alfa.Bindings.Hide() end
+	</Binding>
+	<Binding name="ALFA_NEXT" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.Next then Alfa.Bindings.Next() end
+	</Binding>
+	<Binding name="ALFA_PREV" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.Prev then Alfa.Bindings.Prev() end
+	</Binding>
+	<Binding name="ALFA_FOCUS" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.Focus then Alfa.Bindings.Focus() end
+	</Binding>
+	<Binding name="ALFA_MENU" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.Menu then Alfa.Bindings.Menu() end
+	</Binding>
+	<Binding name="ALFA_OPTIONS" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.Options then Alfa.Bindings.Options() end
+	</Binding>
+	<Binding name="ALFA_REPORT" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.Report then Alfa.Bindings.Report() end
+	</Binding>
+	<Binding name="ALFA_NEXT_WAYPOINT" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.NextWaypoint then Alfa.Bindings.NextWaypoint() end
+	</Binding>
+	<Binding name="ALFA_PREV_WAYPOINT" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.PrevWaypoint then Alfa.Bindings.PrevWaypoint() end
+	</Binding>
+	<Binding name="ALFA_REOPEN_TAB" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if Alfa and Alfa.Bindings and Alfa.Bindings.ReopenTab then Alfa.Bindings.ReopenTab() end
+	</Binding>
+	<!-- Los botones seguros: la tecla hace clic en el botón de ese nombre. -->
+	<Binding name="CLICK AlfaQuestItemButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
+	<Binding name="CLICK AlfaTargetButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
+	<Binding name="CLICK AlfaRareButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
+	<Binding name="CLICK AlfaHearthButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
+	<Binding name="CLICK AlfaStepButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
+	<Binding name="CLICK AlfaTravelButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
+	<Binding name="CLICK AlfaBagButton:LeftButton" category="Alfa" searchTags="BINDING_TAG_ALFA"/>
+</Bindings>

@@ -6,7 +6,7 @@
 -- recuerda). Encendido, al cerrar la última misión de la ruta Alfa sigue
 -- solo con dos paradas más:
 --   1. tu entrenador de clase, si ya te puede enseñar algo (las habilidades
---      de tu nivel que aún no sabes, Alfa.QoL.Spells del motor);
+--      de tu nivel que aún no sabes, de lo que Alfa leyó en tu instructor);
 --   2. quien repara y compra: vendes lo gris y reparas.
 -- La flecha va con «Buscar cerca» (Cerca.lua: el más cercano por tiempo de
 -- camino) y pasa a la siguiente al cerrar la ventana del entrenador
@@ -18,7 +18,7 @@
 --   Ciudad.Estado() -> { i, paradas } | nil
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Cd = {}
 M.Ciudad = Cd
 
@@ -30,19 +30,13 @@ local CIERRA = { class = "TRAINER_CLOSED", repair = "MERCHANT_CLOSED" }
 
 function Cd.Prendido() return N.Ajuste(M.ID .. ".cerrarCiudad") == true end
 
--- Las habilidades que tu entrenador ya te puede enseñar.
+-- Las habilidades que tu entrenador ya te puede enseñar (1.5.0: lo que Alfa leyó
+-- en tu instructor, N.PorAprender de Alfa_Inicio; antes de verlo una vez, 0).
 function Cd.PorEntrenar()
-	local Q = A.QoL
-	local Sp = type(Q) == "table" and Q.Spells
-	local lv = UnitLevel and UnitLevel("player")
-	lv = N.Leer(lv) -- 1.4.0: («Leer and Leer(x) or x» devolvía el secreto)
-	if type(Sp) ~= "table" or type(Sp.NewAt) ~= "function" or type(lv) ~= "number" then return 0 end
-	local n = 0
-	for l = 1, lv do
-		local ok, list = pcall(Sp.NewAt, l)
-		if ok and type(list) == "table" then n = n + #list end
-	end
-	return n
+	local lv = UnitLevel and N.LeerNumero(UnitLevel("player")) -- 1.4.0: nunca el secreto
+	if type(N.PorAprender) ~= "function" or not lv then return 0 end
+	local ok, n = pcall(N.PorAprender, lv)
+	return ok and tonumber(n) or 0
 end
 
 function Cd.Paradas()

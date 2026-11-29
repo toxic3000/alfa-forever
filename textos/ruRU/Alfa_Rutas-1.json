@@ -40,7 +40,6 @@
  "Alfa no pudo armar el camino a %s (%s). Míralo en el Buscador.": "Alfa не смог проложить путь к %s (%s). Посмотрите в «Поиске».",
  "Alfa no sabe de dónde sale este objeto.": "Alfa не знает, откуда берется этот предмет.",
  "Alfa vuelve a elegir desde donde estás ahora (las misiones fijas se quedan).": "Alfa заново выбирает от вашего текущего места (закрепленные задания остаются).",
- "Alfa_Codex está apagado en la lista de addons.": "Alfa_Codex выключен в списке модификаций.",
  "Aquí verás las misiones de cada tramo. Agrega tu primer tramo a la izquierda.": "Здесь будут задания каждого этапа. Добавьте первый этап слева.",
  "Arcos": "Луки",
  "Arma tu propia ruta, libera tus misiones y encuentra cualquier objeto del juego.": "Составьте свой маршрут, разберите задания и найдите любой предмет в игре.",
@@ -124,7 +123,6 @@
  "Fallida": "Провалено",
  "Fallidas, grises (ya no dan XP) o muy lejos: las marca para abandonar. Las de grupo o mazmorra quedan fuera de la ruta.": "Проваленные, серые (уже не дают опыта) или слишком далекие: отмечает их, чтобы отказаться. Групповые и задания подземелий не попадают в маршрут.",
  "Falta el final del texto: cópialo completo.": "Не хватает конца текста: скопируйте его целиком.",
- "Falta la carpeta Alfa_Codex: reinstala Alfa.": "Нет папки Alfa_Codex: переустановите Alfa.",
  "Fijada: Alfa no la cambia al recalcular.": "Закреплено: Alfa не меняет это при пересчете.",
  "Fijar en este tramo": "Закрепить в этом этапе",
  "Fin de tu ruta. Arma la siguiente en /alfa rutas.": "Конец маршрута. Составьте следующий в /alfa rutas.",
@@ -159,5 +157,7 @@
  "Alfa está armando tu ruta…": "Alfa составляет ваш маршрут...",
  "Alfa está eligiendo…": "Alfa выбирает...",
  "Buscando otras misiones…": "Ищем другие задания...",
- "Cambiar nombre…": "Переименовать..."
+ "Cambiar nombre…": "Переименовать...",
+ "Falta la carpeta Alfa_Datos: reinstala Alfa.": "Нет папки Alfa_Datos: переустановите Alfa.",
+ "Alfa_Datos está apagado en la lista de addons.": "Alfa_Datos выключен в списке модификаций."
 }

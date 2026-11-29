@@ -29,6 +29,19 @@ local function step(nombre, fn, ...)
   end
 end
 local function check(cond, msg) if not cond then NOTE("1.4.0 revisión", msg) end end
+-- puente 1.5.0 (sin Polestar en el armado): los arreglos 1 a 3 eran del motor de guías y del
+-- Codex de Polestar (paquetes de pasos por tramo, Codex por partes). Sin el motor ya no hay
+-- tales paquetes; lo que cubre lo mismo en Alfa va en cada RETIRADO.
+local MOTOR = CON_MOTOR()
+local CUBRE = {
+  ["1"] = "AlfaGuia arma sus guías de Alfa_Guias (prueba_150_motor_guias) y Alfa_Nucleo/Viejas.lua apaga las carpetas viejas (prueba_150_sin_polestar)",
+  ["2"] = "«Revisar Alfa» con las partes nuevas (Diagnostico.lua, prueba_150_sin_polestar)",
+  ["3"] = "AlfaDatos nunca carga en combate (prueba_150_datos_api) y AlfaGuia no arma guías pesadas en combate (prueba_150_motor_guias)",
+}
+local function pasoMotor(nombre, fn)
+  if MOTOR then return step(nombre, fn) end
+  RETIRADO(nombre, CUBRE[nombre:match("^(%d)")])
+end
 
 local A = Alfa
 local ns = NS_OF("Alfa")
@@ -87,6 +100,11 @@ end
 ---------------------------------------------------------------------------
 -- 1 en tres corridas (tools/prueba.py): el avance de verdad, ida y vuelta.
 ---------------------------------------------------------------------------
+if FASE ~= "sola" and not MOTOR then
+  RETIRADO("1 (fase " .. FASE .. "): el avance de una guía sin su paquete", CUBRE["1"])
+  print(("PRUEBA: revisión 1.4.0 (fase %s), %d pasos, errores: %d"):format(FASE, pasos, #ERRORS))
+  return
+end
 if FASE ~= "sola" then
   local PARTE = "Alfa_Guides_Horde_Pasos2"
   local id, g = guiaDe(PARTE)
@@ -150,9 +168,9 @@ end
 local FALTA = "Alfa_Guides_Horde_Pasos3"
 BANCO_SIN_ADDON[FALTA] = "falta"
 BANCO_SIN_ADDON["Alfa_Codex_Mundo"] = "falta"
-local idFalta = guiaDe(FALTA)
+local idFalta = MOTOR and guiaDe(FALTA) or nil
 local sembrado
-do
+if idFalta then
   -- Un avance guardado de la sesión anterior, con su forma (la de los pasos de
   -- verdad, que este relleno no tiene).
   local s = ns.CharState()
@@ -182,7 +200,7 @@ entrar()
 local cargadasEnCombate = {}
 for _, n in ipairs(cargas) do cargadasEnCombate[#cargadasEnCombate + 1] = n end
 
-step("1: la guía sin su paquete no borra el avance guardado", function()
+pasoMotor("1: la guía sin su paquete no borra el avance guardado", function()
   check(idFalta ~= nil, "no hay guía en " .. FALTA)
   if not idFalta then return end
   local i = abierta(idFalta)
@@ -203,7 +221,7 @@ end)
 ---------------------------------------------------------------------------
 -- 2. La instalación a medias, dicha
 ---------------------------------------------------------------------------
-step("2: «Faltan partes» y «Activar módulo» con las carpetas nuevas", function()
+pasoMotor("2: «Faltan partes» y «Activar módulo» con las carpetas nuevas", function()
   local falt = A.Data.CheckInstall()
   local hay = {}
   for _, n in ipairs(falt) do hay[n] = true end
@@ -237,7 +255,7 @@ end)
 -- 3. En combate, nada pesado
 ---------------------------------------------------------------------------
 
-step("3: los pasos de una guía que no sigues esperan al fin del combate", function()
+pasoMotor("3: los pasos de una guía que no sigues esperan al fin del combate", function()
   local PARTE = "Alfa_Guides_Horde_Pasos2"
   local id, g = guiaDe(PARTE)
   check(id ~= nil and not LOADED[PARTE], "en combate se cargó " .. PARTE .. " al entrar (no es de la guía que sigues)")
@@ -257,7 +275,7 @@ step("3: los pasos de una guía que no sigues esperan al fin del combate", funct
   check(LOADED[PARTE] and #s2 == g.stepCount, "en combate no se leyó la guía que pidió el jugador")
 end)
 
-step("3: el Codex por partes no se carga en combate", function()
+pasoMotor("3: el Codex por partes no se carga en combate", function()
   local C = A.Codex
   C.Load()
   check(C.IsLoaded(), "el núcleo del Codex no cargó")
@@ -286,7 +304,7 @@ step("3: el Codex por partes no se carga en combate", function()
   check(C.Preload({ "npc" }) == false, "Preload dio por cargada la parte que falta")
 end)
 
-step("3: un fallo al cargar en combate no se reintenta en cada lectura", function()
+pasoMotor("3: un fallo al cargar en combate no se reintenta en cada lectura", function()
   local PARTE = "Alfa_Guides_Pasos"
   local id, g
   for _, h in ipairs(G.List() or {}) do
@@ -408,8 +426,11 @@ end)
 -- 6. La flecha encima de una ventana de Alfa
 ---------------------------------------------------------------------------
 step("6: la flecha subida encima de una ventana no toma el ratón", function()
-  local Nav = A.Nav
-  local Arrow = Nav and Nav.arrow
+  -- (puente 1.5.0: la flecha es la de N.Viaje: Flecha(), VentanasDeAlfa, Muestra y DestinoActual;
+  -- el espejo del motor viejo, A.Nav, solo si sigue)
+  local viejo = A.Nav and A.Nav.arrow and A.Nav.VentanasDeAlfa and A.Nav or nil
+  local Nav = viejo or AlfaNucleo.Viaje
+  local Arrow = viejo and viejo.arrow or (Nav and Nav.Flecha and Nav.Flecha())
   check(Arrow and Arrow.EvitarVentanas and Arrow.TomaRaton, "falta Arrow.TomaRaton")
   if not (Arrow and Arrow.TomaRaton) then return end
   local function con(t, campos, fn)
@@ -427,9 +448,11 @@ step("6: la flecha subida encima de una ventana no toma el ratón", function()
   v:Show()
   Nav.VentanasDeAlfa[#Nav.VentanasDeAlfa + 1] = v
   A.Set("nav.arrowPos", nil)
-  con(Nav, { Sample = function() return "travel", 892, 0.3 end, GetTarget = function() return T end,
+  local campos = viejo and { Sample = function() return "travel", 892, 0.3 end, GetTarget = function() return T end,
     TomTomArrowGuides = function() return false end, HandedOff = function() return false end,
-    HiddenWithGuide = function() return false end }, function()
+    HiddenWithGuide = function() return false end }
+    or { Muestra = function() return "travel", 892, 0.3 end, DestinoActual = function() return T end }
+  con(Nav, campos, function()
     con(A, { ArrowHidden = function() return false end }, function()
       Arrow:OnTarget(T)
       Arrow:Refresh()
@@ -452,6 +475,7 @@ step("6: la flecha subida encima de una ventana no toma el ratón", function()
       Arrow.frame:Hide()
     end)
   end)
+  table.remove(Nav.VentanasDeAlfa)
 end)
 
 ---------------------------------------------------------------------------

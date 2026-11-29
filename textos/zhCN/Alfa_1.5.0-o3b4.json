@@ -1,0 +1,20 @@
+{
+ "%s %d, %d": "%s %d, %d",
+ "(sin descubrir)": "（未发现）",
+ "Clic para buscar aquí después": "点击后下次在这里寻找",
+ "Clic: lánzalo para el siguiente tramo del viaje": "点击：为下一段旅程施放",
+ "Desde %s": "从%s出发",
+ "Duración del viaje": "行程",
+ "Hechizo de viaje": "旅行法术",
+ "Lugar %d de %d": "第 %d 处，共 %d 处",
+ "Maestro de vuelo, aún no lo descubres": "飞行管理员，尚未发现",
+ "Maestro de vuelo, ya lo conoces": "飞行管理员，已知",
+ "Más…": "更多…",
+ "No hay ruta hasta ese lugar.": "无法规划到该地点的路线。",
+ "Ruta del viaje, paso %d de %d": "旅行路线，第 %d 步，共 %d 步",
+ "Sale más o menos cada": "大约每隔",
+ "También aparece aquí": "这里也会出现",
+ "Tu piedra de hogar está aquí": "你的炉石绑定在这里",
+ "Vuelos desde aquí": "从这里出发的航线",
+ "otro lado": "另一边"
+}

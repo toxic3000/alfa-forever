@@ -40,7 +40,6 @@
  "Alfa no pudo armar el camino a %s (%s). Míralo en el Buscador.": "Alfa가 %s(%s)까지 가는 길을 만들지 못했습니다. 찾아보기에서 확인하세요.",
  "Alfa no sabe de dónde sale este objeto.": "Alfa가 이 아이템의 출처를 모릅니다.",
  "Alfa vuelve a elegir desde donde estás ahora (las misiones fijas se quedan).": "Alfa가 지금 위치에서 다시 고릅니다(고정한 퀘스트는 남습니다).",
- "Alfa_Codex está apagado en la lista de addons.": "애드온 목록에서 Alfa_Codex가 꺼져 있습니다.",
  "Aquí verás las misiones de cada tramo. Agrega tu primer tramo a la izquierda.": "각 구간의 퀘스트가 여기에 표시됩니다. 왼쪽에서 첫 구간을 추가하세요.",
  "Arcos": "활",
  "Arma tu propia ruta, libera tus misiones y encuentra cualquier objeto del juego.": "나만의 경로를 만들고, 퀘스트 목록을 정리하고, 게임의 모든 아이템을 찾아보세요.",
@@ -108,5 +107,6 @@
  "Alfa está armando tu ruta…": "Alfa가 경로를 만드는 중...",
  "Alfa está eligiendo…": "Alfa가 고르는 중...",
  "Buscando otras misiones…": "다른 퀘스트를 찾는 중...",
- "Cambiar nombre…": "이름 바꾸기..."
+ "Cambiar nombre…": "이름 바꾸기...",
+ "Alfa_Datos está apagado en la lista de addons.": "애드온 목록에서 Alfa_Datos가 꺼져 있습니다."
 }

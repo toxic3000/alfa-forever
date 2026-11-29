@@ -13,6 +13,13 @@
 -- Codex (tools/tramos.py, partir_codex):
 -- 7. Cargar el Codex no carga objetos, PNJ ni misiones; preguntar por un
 --    objeto carga solo su parte; en combate sin núcleo, nada (como antes).
+-- 1.5.0 (oleada 3, D): esta escena prueba el motor de Polestar, que ya no viaja en Alfa.
+-- Sin él no hay nada que probar aquí; lo de Alfa lo cubre la escena que dice RETIRADO.
+if not CON_MOTOR() then
+  RETIRADO("las guías del motor por tramo (tools/tramos.py) y el Codex en partes", "prueba_150_motor_guias.lua y prueba_150_datos_api.lua (AlfaGuia y AlfaDatos, a pedido)")
+  PRUEBA_FIN("1.5.0: las guías del motor por tramo (tools/tramos.py) y el Codex en partes")
+  return
+end
 local pasos = 0
 local function step(nombre, fn)
   pasos = pasos + 1

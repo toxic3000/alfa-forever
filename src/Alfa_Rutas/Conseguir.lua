@@ -7,15 +7,15 @@
 -- Escribes la meta («40 barras de cobre», «20 tela de seda», «10 pociones de
 -- sanación», «100 de oro») y Alfa arma los pasos con lo que ya sabe:
 --   * las recetas: las fundiciones de Minería (OficiosDatos: D.FUNDIR,
---     D.ALEACION, D.RINDE), las de las guías de oficios del motor (sus metas
---     «craft» con reactivos) y las que Comercio leyó del juego al abrir tu
---     oficio (con lo que rinde cada una). Nada inventado ni de webs.
+--     D.ALEACION, D.RINDE), las de los datos de Alfa (Alfa_Datos_Objetos, de
+--     VMaNGOS y CMaNGOS) y las que Comercio leyó del juego al abrir tu oficio
+--     (con lo que rinde cada una). Nada inventado ni de webs.
 --   * lo que tienes: bolsas, banco (Bolsas) y tus otros personajes;
 --   * de dónde sale lo demás: Recolección (minas y hierbas: la zona más
 --     cercana, la recomendada para tu nivel y facción y la de más nodos, con
 --     «Llévame» a cada una; cambia sola al cambiar de zona), la tela (de
 --     humanoides de qué nivel y en qué zonas), el cuero, los comerciantes de
---     las guías y el precio de la subasta (Comercio) para comparar comprar
+--     tu facción (datos de Alfa) y el precio de la subasta (Comercio) para comparar comprar
 --     contra juntar.
 -- Los pasos van de lo más hondo a la meta («Juntar 40 menas», «Fundir 40
 -- barras») y se siguen como cualquier plan (Planes.lua: metas «objeto» con su
@@ -33,7 +33,7 @@
 --   AlfaRuta.Conseguir(texto | id, cantidad) abre la ventana (VistaConseguir.lua)
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local D = M.OficiosDatos
 
 local Cs = {}
@@ -84,7 +84,7 @@ local function agregar(t, item, r)
 	end
 	for _, x in ipairs(l) do
 		if x.spell and r.spell and x.spell == r.spell then
-			-- La misma receta del juego y de la guía: el juego dice lo que rinde.
+			-- La misma receta del juego y de los datos: el juego dice lo que rinde.
 			if r.fuente == "juego" then x.rinde, x.reagents = r.rinde or x.rinde, r.reagents end
 			if r.sabe then x.sabe = true end
 			return
@@ -93,34 +93,41 @@ local function agregar(t, item, r)
 	l[#l + 1] = r
 end
 
-local function leerGuias(t)
-	local Gd = A.Guides
-	if not (Gd and type(Gd.Get) == "function") then return end
+-- 1.5.0 (oleada 3): las recetas de los oficios de fabricación, de los datos de
+-- Alfa (Alfa_Datos_Objetos: objeto, lo que rinde y sus reactivos), y quién vende
+-- cada material (t.vende, al pedirlo: los comerciantes de tu facción).
+local function leerPropios(t)
+	local Ofi = Of()
+	local Dt = Ofi and Ofi.DatosAlfa and Ofi.DatosAlfa()
+	if not (Dt and Dt.RecetasDe and Dt.Receta) then return end
 	for _, linea in ipairs(D.ORDEN) do
-		local o = D.OFICIOS[linea]
-		if o.tipo == "crear" then
-			local g = llamar(Gd.Get, o.motor)
-			local ok, steps = pcall(function() return g and g.steps end)
-			if ok and type(steps) == "table" then
-				for _, s in ipairs(steps) do
-					for _, goal in ipairs(type(s) == "table" and type(s.goals) == "table" and s.goals or {}) do
-						if goal.t == "craft" and goal.item and type(goal.reagents) == "table" then
-							local re = {}
-							for i, r in ipairs(goal.reagents) do
-								re[i] = { item = r.item, count = r.count or 1 }
-								if r.itemName and not t.en[r.item] then t.en[r.item] = r.itemName end
-							end
-							if goal.itemName and not t.en[goal.item] then t.en[goal.item] = goal.itemName end
-							agregar(t, goal.item, { item = goal.item, linea = linea, spell = goal.spell, reagents = re, rinde = 1, fuente = "motor" })
-						elseif goal.t == "buy" and goal.item and type(goal.candidates) == "table" and not t.vende[goal.item] then
-							t.vende[goal.item] = goal
-							if goal.itemName and not t.en[goal.item] then t.en[goal.item] = goal.itemName end
-						end
-					end
+		if D.OFICIOS[linea].tipo == "crear" then
+			for _, sid in ipairs(Dt.RecetasDe(linea)) do
+				local r = llamar(Dt.Receta, sid)
+				if type(r) == "table" and r.objeto and #r.reactivos > 0 then
+					local re = {}
+					for i, x in ipairs(r.reactivos) do re[i] = { item = x.id, count = x.n } end
+					agregar(t, r.objeto, { item = r.objeto, linea = linea, spell = sid, reagents = re, rinde = r.cuantos or 1, fuente = "alfa" })
 				end
 			end
 		end
 	end
+	local hechos = {}
+	setmetatable(t.vende, { __index = function(_, item)
+		if type(item) ~= "number" then return nil end
+		local v = hechos[item]
+		if v == nil then
+			v = false
+			local f = llamar(Dt.FuentesDe, item) or llamar(Dt.Fuentes, item)
+			if type(f) == "table" and f.vende and f.vende[1] then
+				local ctx = { fac = Ofi.CodigoFaccion(Ofi.Jugador()) }
+				local c = Ofi.Candidatos(ctx, Dt, f.vende)
+				if #c > 0 then v = { t = "buy", item = item, count = 1, candidates = c } end
+			end
+			hechos[item] = v
+		end
+		return v or nil
+	end })
 end
 
 local function leerCatalogo(t)
@@ -150,10 +157,10 @@ local function leerManada(t)
 	end
 end
 
--- -> { recetas = { [item] = { receta, ... } }, vende = { [item] = meta buy del motor }, en = { [item] = nombre en inglés } }
+-- -> { recetas = { [item] = { receta, ... } }, vende = { [item] = meta «buy» con sus comerciantes } }
 function Cs.Indice(forzar)
 	if indice and not forzar and ahora() - indiceT < 60 then return indice end
-	local t = { recetas = {}, vende = {}, en = {} }
+	local t = { recetas = {}, vende = {} }
 	for bar, mena in pairs(D.FUNDIR) do
 		if not D.ALEACION[bar] then
 			agregar(t, bar, { item = bar, linea = 186, reagents = { { item = mena, count = 1 } }, rinde = D.RINDE[bar] or 1, fuente = "fundir" })
@@ -162,8 +169,8 @@ function Cs.Indice(forzar)
 	for bar, par in pairs(D.ALEACION) do
 		agregar(t, bar, { item = bar, linea = 186, reagents = { { item = par[1], count = 1 }, { item = par[2], count = 1 } }, rinde = D.RINDE[bar] or 1, fuente = "fundir" })
 	end
-	-- Las guías del motor pueden cargar un paquete: nunca en combate.
-	if not enCombate() then leerGuias(t) end
+	-- Los datos de Alfa pueden cargar un paquete: nunca en combate.
+	if not enCombate() then leerPropios(t) end
 	leerCatalogo(t)
 	leerManada(t)
 	indice, indiceT = t, ahora()
@@ -398,7 +405,7 @@ function Cs.TextoTela(id)
 	return concat(partes, " ")
 end
 
--- El comerciante más cercano de tu facción que lo vende (de las guías). -> candidato | nil
+-- El comerciante más cercano de tu facción que lo vende (de los datos de Alfa). -> candidato | nil
 function Cs.Vendedor(id)
 	local goal = Cs.Indice().vende[id]
 	if not (goal and type(goal.candidates) == "table") then return nil end
@@ -509,10 +516,7 @@ end
 Cs.Candidatos = candidatos
 
 local function nombresDe(id)
-	local t = Cs.Indice()
-	local n = { M.NombreObjeto(id) }
-	if t.en[id] then n[#n + 1] = t.en[id] end
-	return n
+	return { M.NombreObjeto(id) }
 end
 
 -- -> { { id, nombre, como, puntos }, ... } (lo que Alfa sabe armar o juntar primero)
@@ -551,20 +555,30 @@ function Cs.Buscar(consulta, tope)
 			out[#out + 1] = { id = c.id, nombre = M.NombreObjeto(c.id), por = c.por, puntos = mejor }
 		end
 	end
-	-- Lo demás, del buscador del motor (cualquier objeto: «Guíame» busca de dónde
-	-- sale), con las mismas palabras y la misma regla; cuenta menos que lo que
-	-- Alfa sabe armar.
+	-- Lo demás: cualquier objeto del catálogo de Alfa (Alfa_Datos_Objetos) cuyo
+	-- nombre ya sabe el juego en tu idioma («Guíame» busca de dónde sale), con las
+	-- mismas palabras y la misma regla; cuenta menos que lo que Alfa sabe armar.
 	if #out < tope and not enCombate() then
-		local S = M.Motor("Search")
-		local lista = S and type(S.Query) == "function" and llamar(S.Query, concat(q, " "), { kinds = { item = true }, limit = 20 }) or nil
-		for _, r in ipairs(type(lista) == "table" and lista or {}) do
-			local id = tonumber(r.id)
-			local nombre = type(r.title) == "string" and r.title or (id and M.NombreObjeto(id))
-			local p = r.kind == "item" and id and not visto[id] and nombre and puntaje(q, nombre)
-			if p then
-				visto[id] = true
-				out[#out + 1] = { id = id, nombre = nombre, por = "buscador", puntos = p - 1 }
-			end
+		local Ofi = Of()
+		local Dt = Ofi and Ofi.DatosAlfa and Ofi.DatosAlfa()
+		local CI = rawget(_G, "C_Item")
+		local nombreDe = type(CI) == "table" and CI.GetItemNameByID
+		if Dt and Dt.CadaObjeto and type(nombreDe) == "function" then
+			local extra = 0
+			Dt.CadaObjeto(function(id)
+				if not visto[id] then
+					local ok, nombre = pcall(nombreDe, id)
+					if ok and type(nombre) == "string" and nombre ~= "" and not N.Secreto(nombre) then
+						local p = puntaje(q, nombre)
+						if p then
+							visto[id] = true
+							out[#out + 1] = { id = id, nombre = nombre, por = "buscador", puntos = p - 1 }
+							extra = extra + 1
+							if extra >= 20 then return true end
+						end
+					end
+				end
+			end)
 		end
 	end
 	table.sort(out, function(a, b)

@@ -32,6 +32,12 @@ LISTA = RAIZ / "src" / "Alfa_Mundo" / "Territorios.lua"
 LADO = 256      # texeles de cada máscara
 BORDE = 3.0     # texeles de difuminado (desenfoque de la orilla)
 CONTINENTE, ZONA = 2, 3
+# Las ciudades no llevan máscara (Lienzo.lua las pinta con su orilla redonda antes de mirarla).
+# Las seis capitales, por su uiMapID del cliente clásico (los números del juego, no datos de nadie):
+# Ventormenta 1453, Orgrimmar 1454, Forjaz 1455, Cima del Trueno 1456, Darnassus 1457 y
+# Entrañas 1458. Además, todo mapa que tools/mapas.json marque `ciudad = true` (el juego lo dice
+# con C_Map.IsCityMap al medir con /alfa mapas): así salen solas las ciudades propias de Forever.
+CIUDADES = {1453, 1454, 1455, 1456, 1457, 1458}
 CABECERA = ("-- Alfa - Mundo: armado por tools/territorios.py con los mapas que Alfa midió en el juego\n"
             "-- (/alfa mapas). No se edita a mano. Las zonas con máscara de su territorio\n"
             "-- (Media/Territorios/<zona>.tga) para «Más detalle al acercar el mapa» (Lienzo.lua).\n"
@@ -76,6 +82,8 @@ def main() -> int:
         for z, m in marcos.items():
             if m.get("tipo") != ZONA or m.get("padre") != cont or m.get("c") != mc.get("c"):
                 continue
+            if z in CIUDADES or m.get("ciudad") is True:
+                continue
             # El rectángulo de la zona en el continente (0..1).
             x0, x1 = (mc["left"] - m["left"]) / ancho_c, (mc["left"] - m["right"]) / ancho_c
             y0, y1 = (mc["top"] - m["top"]) / alto_c, (mc["top"] - m["bottom"]) / alto_c
@@ -100,6 +108,11 @@ def main() -> int:
                 rgba = Image.merge("RGBA", (im, im, im, im))
                 rgba.save(DESTINO / f"{z}.tga")
     print(f"{len(hechas)} zonas con su máscara de territorio")
+    if not ver and DESTINO.is_dir():
+        for viejo in DESTINO.glob("*.tga"):
+            if viejo.stem.isdigit() and int(viejo.stem) not in hechas:
+                viejo.unlink()
+                print(f"Quitada {viejo.name} (ya no lleva máscara)")
     if not ver:
         escribir_lista(hechas)
         print(f"Escrito {LISTA.relative_to(RAIZ).as_posix()} y {DESTINO.relative_to(RAIZ).as_posix()}/")

@@ -1,0 +1,9 @@
+{
+ "Dar este tramo por hecho": "将这一段标为完成",
+ "La flecha no va por un viaje con tramos.": "箭头没有在跟随分段的旅程。",
+ "No encontré la zona «%s».": "没有找到区域“%s”。",
+ "Salta el tramo de ahora del viaje y planea el resto sin él": "跳过旅程的当前一段，并重新规划其余路线",
+ "Saltar este tramo": "跳过这一段",
+ "Uso: /way [zona] <x> <y> [texto]  ·  /way reset": "用法：/way [区域] <x> <y> [文字]  ·  /way reset",
+ "Ya vas a bordo: este tramo no se puede saltar.": "你已经在船上了：这一段不能跳过。"
+}

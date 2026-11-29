@@ -29,6 +29,14 @@ print("errores al entrar:", #ERRORS)
 
 local A = Alfa
 local G = A.Guides
+-- puente 1.5.0: las guías diferidas eran del motor de guías de Polestar. Las de
+-- Alfa vienen en paquetes a pedido por tramo (Alfa_Guias_<Facción>_<n>) y se
+-- leen al abrirlas: lo prueban prueba_150_motor_guias.lua y prueba_150_jugador.lua.
+if not CON_MOTOR() or type(G) ~= "table" or type(G.List) ~= "function" then
+  RETIRADO("las guías del motor con pasos diferidos", "prueba_150_motor_guias.lua, prueba_150_jugador.lua")
+  print(("PRUEBA: guías diferidas, %d pasos, errores: %d"):format(pasos, #ERRORS))
+  return
+end
 
 local function armadas()
   local n, quien = 0, {}

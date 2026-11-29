@@ -2,22 +2,22 @@
 -- La Jauría). GPL-3.0. 1.4.0 (28)
 --
 -- Bajo una entrega del rastreador: «Elige: Garrote de raíz (+12 %)», la
--- recompensa que le sirve a tu clase y tu especialización. La decide el
--- consejo de equipo del motor (Alfa.Gear: la mejora más grande, o si
--- ninguna mejora, la que mejor puntúa para ti), con la lista de recompensas
--- de cada misión de su base de objetos (Gear.QuestPick). En una misión por
--- tomar solo sale si es una mejora («Al entregarla: …»).
+-- recompensa que le sirve a tu clase y tu especialización. 1.5.0: la decide el
+-- juicio de equipo de Alfa (N.Equipo, Alfa_Builds/Puntaje.lua: la mejora más
+-- grande o, si ninguna mejora, la que mejor puntúa para ti), con las
+-- recompensas a elegir de cada misión de los datos de Alfa (M.BD.Mision). En
+-- una misión por tomar solo sale si es una mejora («Al entregarla: …»).
 --
 -- Se mira poco: una vez por misión (se olvida cuando cambia tu equipo, tu
--- nivel o tu especialización: GEAR_UPDATED) y nunca en combate (en combate
--- se dice lo que ya se sabía). Ajuste rutas.recompensaGuia (de fábrica, sí);
--- también lo apaga el consejo de equipo del motor (gear.rewards).
+-- nivel o tu especialización: GEAR_UPDATED y ALFA_EQUIPO) y nunca en combate (en
+-- combate se dice lo que ya se sabía). Ajuste rutas.recompensaGuia (de fábrica,
+-- sí); también lo apagan gear.enabled y gear.rewards.
 --
 --   Recompensa.De(qid, tipo) -> { id, nombre, mejora, ganancia } | nil
 --   Recompensa.Texto(meta) -> «Elige: …» | nil
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Rc = {}
 M.Recompensa = Rc
 
@@ -28,17 +28,10 @@ local cache = {} -- qid -> resultado | false
 local function encendido() return N.Ajuste(M.ID .. ".recompensaGuia") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
-local function nombre(id)
-	local D = A.ItemDB
-	local n = D and D.ItemName and select(2, pcall(D.ItemName, id))
-	if type(n) ~= "string" or n == "" then n = M.NombreObjeto(id) end
-	return n
-end
+local function nombre(id) return M.NombreObjeto(id) end
 
 local function color(id)
-	local D = A.ItemDB
-	local ok, r = pcall(function() return D and D.Get and D.Get(id) end)
-	local q = ok and type(r) == "table" and tonumber(r.quality) or nil
+	local q = M.BD.Calidad(id)
 	local CI = rawget(_G, "C_Item")
 	if q and type(CI) == "table" and CI.GetItemQualityColor then
 		local ok2, cr, cg, cb = pcall(CI.GetItemQualityColor, q)
@@ -49,31 +42,53 @@ local function color(id)
 	return nil
 end
 
+local function equipo()
+	local E = N.Equipo
+	if type(E) ~= "table" or type(E.Comparar) ~= "function" then return nil end
+	if E.Activo and not E.Activo() then return nil end
+	if N.Ajuste("gear.rewards") == false then return nil end
+	return E
+end
+
 local function ganancia(e)
-	local G = A.Gear
-	if not (e and e.upgrade) then return nil end
-	if G and G.GainText and e.pct then
-		local ok, s = pcall(G.GainText, e.pct)
-		if ok and type(s) == "string" and s ~= "" then return s end
-	end
+	local E = N.Equipo
+	if not (e and e.upgrade and e.pct and E and E.TextoGanancia) then return nil end
+	local ok, s = pcall(E.TextoGanancia, e.pct)
+	if ok and type(s) == "string" and s ~= "" then return s end
 	return nil
 end
 
--- La elección del motor para la misión (con sus ajustes de equipo).
-local function elegir(qid, tipo)
-	local u = A.UI
-	local GP = u and u.GearPick
-	if GP and GP.PickFor then
-		local ok, p = pcall(GP.PickFor, { t = tipo or "turnin", quest = qid, status = "active" })
-		if ok then return p end
-		return nil
+-- Cada recompensa a elegir juzgada por N.Equipo: { id, usable, upgrade, pct, delta, score }.
+local function juzgar(qid)
+	local E = equipo()
+	if not E then return nil end
+	local out = {}
+	for _, id in ipairs(Rc.Opciones(qid)) do
+		id = tonumber(id)
+		if id then
+			local okC, r = pcall(E.Comparar, id)
+			r = okC and type(r) == "table" and r or nil
+			local okM, mejora, delta, pct = pcall(E.EsMejora, id)
+			local okP, sc = pcall(E.Puntuar, id)
+			out[#out + 1] = { id = id, usable = r and r.usable and true or false, upgrade = okM and mejora or false,
+				delta = okM and tonumber(delta) or nil, pct = okM and tonumber(pct) or nil, score = okP and tonumber(sc) or nil }
+		end
 	end
-	local G = A.Gear
-	if not (G and G.QuestPick and G.IsEnabled and G.IsEnabled()) then return nil end
-	local ok, p = pcall(G.QuestPick, qid)
-	p = ok and p or nil
-	if tipo == "accept" and not (p and p.upgrade) then return nil end
-	return p
+	return out
+end
+
+-- La mejor para ti: la mejora más grande; sin mejoras, la que más puntúa de las que puedes usar.
+-- -> { entry = la elegida, choices = todas } | nil
+local function elegir(qid, tipo)
+	local lista = juzgar(qid)
+	if not lista or #lista == 0 then return nil end
+	local mejor
+	for _, e in ipairs(lista) do
+		if e.upgrade and (not mejor or not mejor.upgrade or (e.delta or 0) > (mejor.delta or 0)) then mejor = e
+		elseif not (mejor and mejor.upgrade) and e.usable and e.score and (not mejor or e.score > (mejor.score or -1e9)) then mejor = e end
+	end
+	if tipo == "accept" and not (mejor and mejor.upgrade) then return nil end
+	return { entry = mejor, choices = lista }
 end
 
 function Rc.De(qid, tipo)
@@ -107,8 +122,8 @@ end
 ---------------------------------------------------------------------------
 -- 1.4.3 (35): comparar todas antes de llegar. En el menú de una misión del
 -- registro («Alfa: ¿qué recompensa me conviene?»): la mejor para tu clase
--- comparada con lo que traes puesto (el consejo de equipo del motor: Gear
--- .QuestPick, su % sobre lo puesto) y la que más vale al venderla (el precio
+-- comparada con lo que traes puesto (N.Equipo: su % sobre lo puesto) y la que
+-- más vale al venderla (el precio
 -- del comerciante del juego, C_Item.GetItemInfo). Solo se dice; elegir es tuyo.
 --   Rc.Opciones(qid) -> { itemID, ... }      Rc.TieneOpciones(qid) -> bool
 --   Rc.Comparar(qid) -> { opciones = { { id, nombre, mejora, ganancia, usable, venta } },
@@ -119,17 +134,22 @@ end
 function Rc.Opciones(qid)
 	qid = tonumber(qid)
 	if not qid or N.Secreto(qid) then return {} end
-	local D = A.ItemDB
-	if D and type(D.Quest) == "function" then
-		local ok, q = pcall(D.Quest, qid)
-		if ok and type(q) == "table" and type(q.choices) == "table" and #q.choices > 0 then return q.choices end
+	-- (los datos de Alfa; una de Forever que no traen, lo que dice tu registro del juego)
+	local q = M.BD.Mision(qid)
+	if q and type(q.choices) == "table" and #q.choices > 0 then return q.choices end
+	local QL = rawget(_G, "C_QuestLog")
+	local n = QL and QL.IsOnQuest and N.Si(select(2, pcall(QL.IsOnQuest, qid)))
+	local idx = n and QL.GetLogIndexForQuestID and N.LeerNumero(select(2, pcall(QL.GetLogIndexForQuestID, qid)))
+	local cuantas, info = rawget(_G, "GetNumQuestLogChoices"), rawget(_G, "GetQuestLogChoiceInfo")
+	if not (idx and type(cuantas) == "function" and type(info) == "function") then return {} end
+	local out = {}
+	local okN, total = pcall(cuantas, qid)
+	for i = 1, okN and N.LeerNumero(total) or 0 do
+		local ok, _, _, _, _, _, id = pcall(info, i)
+		id = ok and N.LeerNumero(id) or nil
+		if id then out[#out + 1] = id end
 	end
-	local C = M.Motor("Codex")
-	if C and C.IsLoaded and C.IsLoaded() and C.Quest then
-		local ok, q = pcall(C.Quest, qid)
-		if ok and type(q) == "table" and type(q.choices) == "table" then return q.choices end
-	end
-	return {}
+	return out
 end
 
 function Rc.TieneOpciones(qid)
@@ -152,12 +172,7 @@ function Rc.Comparar(qid)
 	if not qid or enCombate() then return nil end
 	local ids = Rc.Opciones(qid)
 	if #ids < 2 then return nil end
-	local G = A.Gear
-	local lista
-	if G and G.QuestPick and (not G.IsEnabled or G.IsEnabled()) then
-		local ok, p = pcall(G.QuestPick, qid)
-		lista = ok and type(p) == "table" and p.choices or nil
-	end
+	local lista = juzgar(qid)
 	local porId = {}
 	for _, e in ipairs(lista or {}) do if e.id then porId[tonumber(e.id)] = e end end
 	local r = { opciones = {} }
@@ -209,6 +224,7 @@ end
 
 function Rc.Olvidar() cache = {} end
 N.Escuchar("GEAR_UPDATED", Rc.Olvidar)
+N.Escuchar("ALFA_EQUIPO", Rc.Olvidar)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".recompensaGuia" or ruta == "gear.rewards" or ruta == "" then Rc.Olvidar() end
 end)

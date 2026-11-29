@@ -21,7 +21,7 @@
 --   Cerrar.Cuentas() -> { listas, faltan, total, fuera }
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local I, T, P, D = M.Indice, M.Tareas, M.Plan, M.Disp
 local Cr = {}
 M.Cerrar = Cr
@@ -33,7 +33,7 @@ local LEJOS = 600 -- segundos: una parada a más de 10 minutos de camino "queda 
 local GRUPO_YARDAS = 120 -- puntos así de cerca se miden como uno
 local DIRECTO = 240 -- segundos: lo que está así de cerca se mide en línea recta
 
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 
 local function pj() return M.Personaje() end
@@ -82,7 +82,7 @@ Cr.NIVEL_ALTO = 5
 
 local function revisarUna(qid, desde, aqui, p, enLog)
 	local C, Cp = CX(), CP()
-	local q = C.Quest(qid)
+	local q = C.Mision(qid)
 	local it = { id = qid, titulo = M.TituloMision(qid), enLog = enLog, extra = esExtra(qid), razones = {} }
 	it.nivel = (enLog and Cp.NivelMision and Cp.NivelMision(qid)) or (q and q.level)
 	if enLog then
@@ -645,7 +645,7 @@ local function armar(lista, filtro, idx, ceder, alAvanzar)
 						if not usadas[qid] and not I.Hecha(qid) then
 							usadas[qid] = true
 							local C = CX()
-							local q = C and C.Quest(qid)
+							local q = C and C.Mision(qid)
 							local pm = q and I.PasosMision(q, desde)
 							if pm then
 								pm.q = q

@@ -1,0 +1,9 @@
+{
+ "Dar este tramo por hecho": "Marquer cette étape comme faite",
+ "La flecha no va por un viaje con tramos.": "La flèche ne suit pas un trajet en étapes.",
+ "No encontré la zona «%s».": "Je n’ai pas trouvé la zone « %s ».",
+ "Salta el tramo de ahora del viaje y planea el resto sin él": "Passe l’étape actuelle du trajet et planifie le reste sans elle",
+ "Saltar este tramo": "Passer cette étape",
+ "Uso: /way [zona] <x> <y> [texto]  ·  /way reset": "Utilisation : /way [zone] <x> <y> [texte]  ·  /way reset",
+ "Ya vas a bordo: este tramo no se puede saltar.": "Tu es déjà à bord : cette étape ne peut pas être passée."
+}

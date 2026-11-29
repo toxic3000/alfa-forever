@@ -60,3 +60,14 @@
 - Mundo pide `V.RedAPie(fn)`. Territorios: falta `tools/mapas.json` (sale de `/alfa mapas` en el juego).
 - Comentarios de `Rutas/Oficios*.lua` nombran GatherLite; `Bienvenida/Pasos.lua` ofrece el terreno (ya no hace nada): quitar.
 - Ascensores: solo si el juego da z; revisar en el juego.
+
+## Cierre de la oleada 3 (lista para el agente de arreglos final)
+- 140_revision2: `AlfaGuia.EmpiezaConVerbo` (C).
+- Recolección y «Guíame» de la Enciclopedia / rutas de minería.
+- 140_misiones: la elección de recompensa se corta a los 300 s.
+- 150_motor_guias: 0,595 ms bajo carga (tope 0,55): medir con la máquina libre; no subir el tope sin medir.
+- `Alfa_Mundo/PinesViaje.lua`: temporizador suelto.
+- 140_dia: los marcos crecen ~147 por día (fuga real a buscar con BANCO_DIA_FUGAS=1).
+- Alfa_Nucleo memoria 3602 KB contra 3600: revisar qué creció (¿textos en el núcleo en vez de los paquetes Alfa_Textos_*?).
+- Borrar herramientas viejas de Polestar (paso 2 de D) y `sin_polestar.py --aceptar`; borrar dist15*/ y dist-sin-polestar/.
+- En el juego: filas nuevas de Ajustes (raros, grupo), comandos /alfa de guía, «Buscar en todo Alfa», la piel Clásico, «Seleccionar» del raro.

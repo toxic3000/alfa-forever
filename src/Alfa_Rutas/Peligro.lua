@@ -2,9 +2,9 @@
 -- 1.2.8
 --
 -- Al entrar a una zona cuyos enemigos están muy por encima de ti (su nivel
--- más bajo es el tuyo + 4 o más, la misma regla del motor en Nav/Danger.lua),
+-- más bajo es el tuyo + 4 o más),
 -- un aviso corto una vez por zona y sesión: «Cuidado: aquí los enemigos son
--- nivel 30–35». Los niveles son los del motor (Maps.GetZoneLevels, solo se
+-- nivel 30–35». Los niveles son los de Alfa (AlfaMundo.NivelesZona, solo se
 -- leen) y, si faltan, los del cliente (C_Map.GetMapLevels). Una subzona sin
 -- niveles propios toma los de su zona. Nunca en instancias ni en combate (lo
 -- de una pelea se dice al terminarla). Ajuste rutas.zonaPeligrosa.
@@ -13,7 +13,7 @@
 --   Peligro.Niveles(uiMapID) -> min, max, uiMapID de la zona | nil
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local L = M.L
 local N = M.N
 local Pg = {}
 M.Peligro = Pg
@@ -39,10 +39,11 @@ local dichas = {}  -- uiMapID de zona -> true (esta sesión)
 local esperaAnuncio = {} -- uiMapID -> true: se espera a ver si salió el anuncio de zona (1.3.8 revisión)
 local esperando = false -- llegó en combate: se mira al terminar
 
+-- 1.5.0: los niveles de zona de Alfa (AlfaMundo.NivelesZona) y, sin ellos, los del juego.
 local function nivelesDe(id)
-	local Mp = A.Maps
-	if Mp and type(Mp.GetZoneLevels) == "function" then
-		local ok, lo, hi = pcall(Mp.GetZoneLevels, id)
+	local Mu = rawget(_G, "AlfaMundo")
+	if type(Mu) == "table" and type(Mu.NivelesZona) == "function" then
+		local ok, lo, hi = pcall(Mu.NivelesZona, id)
 		lo, hi = ok and num(lo), ok and num(hi)
 		if lo and hi then return lo, hi end
 	end

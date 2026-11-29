@@ -8,7 +8,7 @@
 --     facción y tu nivel con su ruta de nodos (Recolección), qué nodos dan
 --     puntos y en qué color, cuándo ir al instructor y la herramienta;
 --   * fabricación (OficiosCrear.lua): las recetas de cada tramo en orden (de
---     las guías del motor: la más barata que sigue en naranja o amarillo),
+--     los datos de Alfa: la más barata que sigue en naranja o amarillo),
 --     cuántas hacer, los materiales del tramo con lo que ya tienes y lo de tus
 --     otros personajes descontado, dónde comprar lo que se vende, dónde se
 --     junta lo demás y dónde aprender cada receta.
@@ -18,10 +18,11 @@
 -- ids alfa-oficios/<oficio>), con la categoría Profesiones de la Biblioteca y
 -- del Asistente.
 -- 1.5.0: los textos ya llevan el nombre del juego (Of.Tok da el nombre, no un
--- «{item:id}» que traducía el motor viejo). Lo único que se sigue leyendo del
--- motor viejo son sus guías de oficio como datos (instructores por rango, qué
--- se compra y a quién, qué se junta: leerMotor); sin ellas la guía se arma igual,
--- con menos detalle (docs/notas-1.5.0/guias.md).
+-- «{item:id}» que traducía el motor viejo). Oleada 3: los instructores de cada
+-- rango, las recetas (colores, reactivos, quién las enseña o las vende), lo que
+-- se compra y a quién y lo que se junta salen de los datos de Alfa (AlfaDatos y
+-- Alfa_Datos_Objetos, de VMaNGOS y CMaNGOS: leerPropios), nunca de las guías de
+-- otro addon.
 --
 -- Al cargar solo se registra una ficha corta por oficio (sin pasos de verdad);
 -- la guía se arma al abrirla (Of.Abrir, la Biblioteca, el Asistente,
@@ -33,11 +34,11 @@
 --   Of.Armar(linea) -> def | nil, motivo        (sin registrarla)
 --   Of.Preparar(id) -> true si la armó (para la Biblioteca)
 --   Of.Abrir(linea) -> ok                       (la arma, la registra y la abre)
---   Of.Oculta(g) -> bool                        (la guía del motor que esta reemplaza)
+--   Of.Oculta(g) -> bool                        (la guía de oficio vieja que esta reemplaza)
 --   AlfaRuta.GuiaOficio(linea), AlfaRuta.TieneGuiaOficio(linea)
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 local D = M.OficiosDatos
 local Of = {}
 M.OficiosGuia = Of
@@ -84,11 +85,7 @@ function Of.Nombre(linea)
 	local C = N.Cliente
 	local n = C and C.NombreOficio and C.NombreOficio(linea)
 	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
-	local AL = A.L
-	local o = D.OFICIOS[linea]
-	local en = o and o.en
-	local t = en and type(AL) == "table" and rawget(AL, en)
-	if type(t) == "string" then return t end
+	-- (sin el nombre del juego: el de Alfa, en tu idioma)
 	return L[ES[linea] or "?"]
 end
 
@@ -150,7 +147,7 @@ function Of.Precio(id)
 end
 
 ---------------------------------------------------------------------------
--- El contexto de una guía en armado: tokens y la guía del motor
+-- El contexto de una guía en armado: tokens y los datos de Alfa del oficio
 ---------------------------------------------------------------------------
 
 local function nombreSuelto(kind, id)
@@ -163,8 +160,7 @@ local function nombreSuelto(kind, id)
 		local n = M.Zona and M.Zona(id)
 		if type(n) == "string" and n ~= "" then return n end
 	elseif kind == "skill" then
-		local o = D.OFICIOS[id]
-		return o and o.en
+		return Of.Nombre(id)
 	elseif kind == "spell" then
 		local CS = rawget(_G, "C_Spell")
 		local n = type(CS) == "table" and CS.GetSpellName and CS.GetSpellName(id)
@@ -174,66 +170,259 @@ local function nombreSuelto(kind, id)
 end
 
 -- El nombre de un objeto, hechizo, zona u oficio para los textos de la guía,
--- en el idioma del juego (1.5.0: antes un «{kind:id}» que traducía el motor
--- viejo al mostrarlo). Sin el nombre del juego, el inglés de los datos
--- traducido si Alfa lo sabe, o «#id».
-function Of.Tok(ctx, kind, id, en)
+-- en el idioma del juego. Mientras el juego no lo trae: el que se le pasó, o
+-- «#id» (y se le pide al juego para la próxima vez).
+function Of.Tok(ctx, kind, id, base)
 	local k = kind .. ":" .. tostring(id)
 	local n = ctx.names[k]
 	if n then return n end
 	if kind == "skill" then n = Of.Nombre(id) else n = nombreSuelto(kind, id) end
 	if not n then
-		local base = (type(en) == "string" and en ~= "" and en) or ctx.motorNames[k]
-		local AL = A.L
-		n = base and ((type(AL) == "table" and rawget(AL, base)) or base) or ("#" .. tostring(id))
+		n = (type(base) == "string" and base ~= "" and base) or ("#" .. tostring(id))
 		if kind == "item" and M.NombreObjeto then M.NombreObjeto(id) end -- (lo pide al juego para la próxima vez)
 	end
 	ctx.names[k] = n
 	return n
 end
 
--- Lee la guía del motor de este oficio: sus pasos que son para ti, sus
--- instructores por rango, lo que se compra y lo que se junta (por objeto).
-local function leerMotor(ctx)
-	ctx.pasosMotor, ctx.trenes, ctx.compras, ctx.recoger = {}, {}, {}, {}
-	local Gd = A.Guides
-	local g = Gd and Gd.Get and Gd.Get(ctx.of.motor)
-	if not g then return false end
-	local ok, steps = pcall(function() return g.steps end)
-	if not ok or type(steps) ~= "table" then return false end
-	if type(g.names) == "table" then
-		for k, v in pairs(g.names) do ctx.motorNames[k] = v end
-	end
-	local Gm = Gd.Matches
-	for _, s in ipairs(steps) do
-		if type(s) == "table" and (not Gm or Gm(s.only, ctx.p)) then
-			ctx.pasosMotor[#ctx.pasosMotor + 1] = s
-			for _, goal in ipairs(s.goals or {}) do
-				if goal.t == "train" and type(goal.rank) == "number" and not ctx.trenes[goal.rank] then
-					ctx.trenes[goal.rank] = goal
-				elseif goal.t == "buy" and goal.item and not ctx.compras[goal.item] then
-					ctx.compras[goal.item] = goal
-				elseif goal.t == "collect" and goal.item and not goal.quest then
-					local l = ctx.recoger[goal.item] or {}
-					ctx.recoger[goal.item] = l
-					l[#l + 1] = goal
+---------------------------------------------------------------------------
+-- 1.5.0 (oleada 3): los datos del oficio salen de Alfa (AlfaDatos y su
+-- catálogo Alfa_Datos_Objetos: VMaNGOS y CMaNGOS, solo números). De ahí:
+--   ctx.trenes[r]   el instructor de cada rango (los de tu facción, con su lugar);
+--                   sin instructor, el libro que lo enseña si lo vende alguien
+--   ctx.compras[id] lo que vende un comerciante de tu facción (reactivos, la
+--                   herramienta, las recetas), como meta «buy» con sus candidatos
+--   ctx.recoger[id] lo que se junta (lo suelta un PNJ o sale de un objeto del mundo)
+--   ctx.recetas     las recetas que puedes aprender: la sabes al aprender el oficio,
+--                   te la enseña un instructor o la vende un comerciante de tu facción
+--   ctx.pasosMotor  los pasos de rango (en orden), los que recorre OficiosCrear
+-- compras y recoger se calculan al pedirlos (una vez por objeto y por guía).
+---------------------------------------------------------------------------
+
+local LUGARES_POR_PNJ = 3
+
+local function datosAlfa()
+	local d = rawget(_G, "AlfaDatos")
+	if type(d) ~= "table" or type(d.Oficio) ~= "function" then return nil end
+	if InCombatLockdown and InCombatLockdown() then return nil end
+	if not ((d.Listo and d.Listo()) or (d.Cargar and d.Cargar())) then return nil end
+	if not (d.CargarObjetos and d.CargarObjetos()) then return nil end
+	return d
+end
+Of.DatosAlfa = datosAlfa
+
+-- El lado de un PNJ ("A" | "H" | nil: de los dos) y si es para ti.
+local function ladoDe(Dt, npc)
+	local ok, info = pcall(Dt.Info, npc)
+	return ok and type(info) == "table" and info.lado or nil
+end
+
+-- Los lugares de unos PNJ de tu facción, como candidatos de una meta
+-- ({ npc, map, x, y, faction }): la guía va al más cercano.
+function Of.Candidatos(ctx, Dt, npcs)
+	local out = {}
+	for _, npc in ipairs(npcs or {}) do
+		local lado = ladoDe(Dt, npc)
+		if not (lado and ctx.fac and lado ~= ctx.fac) then
+			local ok, l = pcall(Dt.Lugares, npc)
+			if ok and type(l) == "table" then
+				for k = 1, min(#l, LUGARES_POR_PNJ) do
+					local s = l[k]
+					if s.map and s.x and s.y then
+						out[#out + 1] = { npc = npc, map = s.map, x = s.x, y = s.y, z = s.z, faction = lado }
+					end
 				end
+			end
+		end
+	end
+	return out
+end
+
+-- De unos PNJ, el de tu facción más cercano a ti (por sus puntos en el mundo,
+-- AlfaDatos.Mundo: no hace falta que el juego los pase a un mapa). Sin tu lugar,
+-- el primero de tu facción. -> npc | nil
+function Of.MasCercano(ctx, Dt, npcs)
+	local C = N.Cliente
+	local pc, px, py
+	if C and C.PosicionJugador then
+		local ok, a, b, c = pcall(C.PosicionJugador)
+		if ok then pc, px, py = a, b, c end
+	end
+	local mejor, dm, primero
+	for _, npc in ipairs(npcs or {}) do
+		local lado = ladoDe(Dt, npc)
+		if not (lado and ctx.fac and lado ~= ctx.fac) then
+			primero = primero or npc
+			if pc and type(px) == "number" and Dt.Mundo then
+				local ok, l = pcall(Dt.Mundo, npc)
+				for _, w in ipairs(ok and type(l) == "table" and l or {}) do
+					if w.c == pc then
+						local d = (w.wx - px) ^ 2 + (w.wy - py) ^ 2
+						if not dm or d < dm then mejor, dm = npc, d end
+					end
+				end
+			end
+		end
+	end
+	return mejor or primero
+end
+
+-- Quién vende un objeto (los comerciantes de las bases).
+local function vendedores(Dt, item)
+	local f = Dt.FuentesDe and select(2, pcall(Dt.FuentesDe, item))
+	if type(f) ~= "table" and Dt.Fuentes then f = select(2, pcall(Dt.Fuentes, item)) end
+	return type(f) == "table" and f or nil
+end
+
+-- ¿Lo vende sin límite? (un comerciante con existencias contadas no sirve para
+-- subir un oficio: la tela vil de un solo vendedor)
+local function sinLimite(Dt, npc, item)
+	if not Dt.Vende then return true end
+	local ok, l = pcall(Dt.Vende, npc)
+	if not (ok and type(l) == "table") then return true end
+	for _, v in ipairs(l) do if v.id == item then return (v.maximo or 0) == 0 end end
+	return true
+end
+
+local function compraDe(ctx, Dt, item)
+	local f = vendedores(Dt, item)
+	if not (f and f.vende and f.vende[1]) then return nil end
+	-- (una receta o un libro sí: casi siempre se venden de a uno)
+	local o = Dt.Objeto and select(2, pcall(Dt.Objeto, item))
+	local receta = type(o) == "table" and o.clase == 9
+	local quien = {}
+	for _, v in ipairs(f.vende) do if receta or sinLimite(Dt, v, item) then quien[#quien + 1] = v end end
+	local npc = Of.MasCercano(ctx, Dt, quien)
+	if not npc then return nil end
+	local c = Of.Candidatos(ctx, Dt, quien)
+	return { t = "buy", item = item, count = 1, npc = npc, candidates = #c > 0 and c or nil }
+end
+
+local function recogerDe(Dt, item)
+	local f = vendedores(Dt, item)
+	if not f or #(f.pnj or {}) + #(f.obj or {}) == 0 then return nil end
+	return { { t = "collect", item = item } }
+end
+
+-- Lo que pesa un material sin precio de subasta (OficiosCrear: la receta más
+-- barata por punto), de dónde sale según los datos: de un nodo o de una criatura
+-- común que lo suelta seguido, 1; si casi nunca cae, más; si solo lo sueltan
+-- élites o jefes (las bandas), o es épico, mucho más (nunca «lo más barato»).
+local PESO_ELITE, PESO_EPICO, PESO_RARO_TOPE = 25, 50, 10
+local function pesoDe(Dt, item, hondo)
+	local v = 1
+	local f = vendedores(Dt, item)
+	if f and #(f.pnj or {}) + #(f.obj or {}) == 0 and f.fabrica and f.fabrica[1] and (hondo or 0) < 2 then
+		-- (lo fabrica otro oficio, como la barra de arcanita: lo que pesan sus reactivos)
+		local okR, r = pcall(Dt.Receta, f.fabrica[1])
+		if okR and type(r) == "table" and #r.reactivos > 0 then
+			v = 0
+			for _, x in ipairs(r.reactivos) do v = v + (x.n or 1) * pesoDe(Dt, x.id, (hondo or 0) + 1) end
+			v = v / max(1, r.cuantos or 1)
+		end
+	elseif f then
+		local comun, elite = 0, false
+		for _, x in ipairs(f.pnj or {}) do
+			local ok, info = pcall(Dt.Info, x.id)
+			local rango = ok and type(info) == "table" and info.rango or 0
+			if rango == 0 then comun = max(comun, x.pct or 0) else elite = true end
+		end
+		if #(f.obj or {}) > 0 then
+			v = 1
+		elseif comun > 0 then
+			v = comun >= 10 and 1 or min(PESO_RARO_TOPE, 10 / comun)
+		elseif elite then
+			v = PESO_ELITE
+		end
+	end
+	local o = Dt.Objeto and select(2, pcall(Dt.Objeto, item))
+	local q = type(o) == "table" and o.calidad or 1
+	if q >= 4 then v = max(v, PESO_EPICO) elseif q == 3 then v = max(v, 5) end
+	return v
+end
+
+-- ¿Tienes la reputación que pide comprar una receta? (sin pedir, sí)
+local function repAlcanza(Dt, libro)
+	local o = Dt.Objeto and select(2, pcall(Dt.Objeto, libro))
+	local fac = type(o) == "table" and o.repFaccion or 0
+	if not fac or fac <= 0 then return true end
+	local C = N.Cliente
+	local ok, st = false, nil
+	if C and C.Reputacion then ok, st = pcall(C.Reputacion, fac) end
+	-- (el juego da la reacción, 1-8; la base pide el rango, 0-7)
+	return ok and type(st) == "number" and st >= (o.repRango or 0) + 1 or false
+end
+
+-- Una tabla que se llena al pedirla (nil: no hay).
+local function perezosa(fn)
+	local hecho = {}
+	return setmetatable({}, { __index = function(_, k)
+		if type(k) ~= "number" then return nil end
+		local v = hecho[k]
+		if v == nil then
+			local ok, r = pcall(fn, k)
+			v = ok and r or false
+			hecho[k] = v
+		end
+		return v or nil
+	end })
+end
+
+local function leerPropios(ctx)
+	ctx.pasosMotor, ctx.trenes, ctx.recetas = {}, {}, {}
+	local Dt = datosAlfa()
+	if not Dt then
+		ctx.compras, ctx.recoger, ctx.peso = {}, {}, {}
+		return false
+	end
+	ctx.compras = perezosa(function(item) return compraDe(ctx, Dt, item) end)
+	ctx.recoger = perezosa(function(item) return recogerDe(Dt, item) end)
+	ctx.peso = perezosa(function(item) return pesoDe(Dt, item) end)
+	local of = Dt.Oficio(ctx.linea)
+	for r = 1, #D.RANGOS do
+		local npc = of and Of.MasCercano(ctx, Dt, of.rangos[r])
+		if npc then
+			local c = Of.Candidatos(ctx, Dt, of.rangos[r])
+			ctx.trenes[r] = { t = "train", skill = ctx.of.en, skillLine = ctx.linea, rank = r, npc = npc, candidates = #c > 0 and c or nil }
+		elseif of and of.libros[r] and ctx.compras[of.libros[r]] then
+			-- (Cocina, Primeros auxilios: Experto y Artesano vienen en un libro)
+			local b = ctx.compras[of.libros[r]]
+			ctx.trenes[r] = { t = "buy", item = b.item, count = 1, npc = b.npc, candidates = b.candidates, libro = true }
+		end
+		-- (el rango se aprende al llegar al tope del anterior: 75, 150, 225)
+		ctx.pasosMotor[#ctx.pasosMotor + 1] = { pos = r == 1 and 1 or D.RANGOS[r - 1].tope,
+			goals = { { t = "train", skillLine = ctx.linea, rank = r } } }
+	end
+	-- Las recetas que puedes aprender.
+	for _, sid in ipairs(Dt.RecetasDe and Dt.RecetasDe(ctx.linea) or {}) do
+		local ok, r = pcall(Dt.Receta, sid)
+		-- (sin recarga: la tela lunar o una transmutación no se repiten para subir)
+		if ok and type(r) == "table" and r.gris > r.amarillo and #r.reactivos > 0 and (r.recarga or 0) == 0 then
+			local como
+			if r.alAprender then como = "oficio"
+			elseif r.instructor then como = "instructor"
+			elseif r.ensena and ctx.compras[r.ensena] and repAlcanza(Dt, r.ensena) then como = "comprar" end
+			if como then
+				local reactivos = {}
+				for i, x in ipairs(r.reactivos) do reactivos[i] = { item = x.id, count = x.n } end
+				ctx.recetas[#ctx.recetas + 1] = { spell = sid, item = (r.objeto or 0) > 0 and r.objeto or nil, rinde = r.cuantos or 1,
+					reagents = reactivos, yellow = r.amarillo, grey = r.gris, desde = max(1, r.rango or 1), como = como,
+					libro = como == "comprar" and r.ensena or nil, costo = r.instructor }
 			end
 		end
 	end
 	return true
 end
 
--- Una copia de una meta del motor, con sus candidatos solo de tu facción.
+-- Una copia de una meta, con sus candidatos solo de tu facción.
 function Of.Copiar(ctx, goal, extra)
 	local c = M.Copia(goal)
 	setmetatable(c, nil)
 	if type(goal.spotsPacked) == "string" then c.spotsPacked = goal.spotsPacked c.spots = nil end
 	if type(c.candidates) == "table" then
-		local Gd = A.Guides
 		local out = {}
 		for _, x in ipairs(c.candidates) do
-			if not (Gd and Gd.CandidateMatches) or Gd.CandidateMatches(x, ctx.p) then out[#out + 1] = x end
+			if not (type(x) == "table" and x.faction and ctx.fac and x.faction ~= ctx.fac) then out[#out + 1] = x end
 		end
 		c.candidates = #out > 0 and out or c.candidates
 	end
@@ -247,9 +436,9 @@ function Of.Ctx(linea)
 	local p = jugador()
 	local rank, mx = Of.Habilidad(linea)
 	local ctx = { linea = linea, of = o, p = p, fac = codigoFaccion(p), nivel = p.level or 1, rank = rank or 0, max = mx or 0,
-		conoce = rank ~= nil, names = {}, motorNames = {}, steps = {} }
-	ctx.motorOk = leerMotor(ctx)
-	ctx.skillTok = Of.Tok(ctx, "skill", linea, o.en)
+		conoce = rank ~= nil, names = {}, steps = {} }
+	ctx.datosOk = leerPropios(ctx)
+	ctx.skillTok = Of.Tok(ctx, "skill", linea)
 	ctx.juego = Of.RecetasJuego(linea)
 	return ctx
 end
@@ -450,9 +639,10 @@ end
 
 function Of.Tiene(linea) return D.OFICIOS[tonumber(linea) or 0] ~= nil end
 
--- Las guías del motor que estas reemplazan (la Biblioteca no las repite).
+-- Las guías de oficio viejas (las de Polestar, por su id) que estas reemplazan:
+-- si alguna sigue registrada, la Biblioteca no la repite.
 local REEMPLAZA = {}
-for _, o in pairs(D.OFICIOS) do REEMPLAZA[o.motor] = true end
+for _, o in pairs(D.OFICIOS) do REEMPLAZA[o.vieja] = true end
 function Of.Oculta(g)
 	return type(g) == "table" and REEMPLAZA[g.id] == true and registrado
 end
@@ -494,6 +684,9 @@ local function revisarAbierta(id)
 	id = id or (a and a.id)
 	if type(id) ~= "string" or not Of.LineaDe(id) or armadas[id] then return end
 	local linea = Of.LineaDe(id)
+	-- 1.5.0 (oleada 3): una vez por guia y sesion: registrar la guia avisa ALFA_GUIA otra vez
+	-- (sin esto, una guia cuyo id no es el de su oficio se volvia a armar sin fin).
+	armadas[id] = true
 	N.FueraDeCombate("rutas.oficioAbierto", function() Of.Instalar(linea) end)
 end
 N.Escuchar("ALFA_GUIA", function(id) revisarAbierta(id) end)

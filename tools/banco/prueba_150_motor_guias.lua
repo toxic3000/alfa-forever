@@ -310,6 +310,16 @@ PASO("costo: evaluar los pasos es barato", function()
     print(format("guía de 300 pasos: %.3f ms por evaluación (cambió el registro), %.3f ms de cero (al abrirla)", ms, cero))
     REVISA(ms < 0.55, format("evaluar 300 pasos cuesta %.3f ms (el motor viejo, ~0,55 por ráfaga)", ms))
     REVISA(cero < 2, format("abrir una guía de 300 pasos cuesta %.3f ms", cero))
+    -- 1.5.0 (final): lo que no cambia en una evaluación se mira una vez antes de recorrer
+    -- los pasos (los datos de Alfa, las marcas, lo omitido), no por cada meta.
+    local D = rawget(_G, "AlfaDatos")
+    if D and type(D.Listo) == "function" then
+      local n, orig = 0, D.Listo
+      D.Listo = function(...) n = n + 1 return orig(...) end
+      P.Pedir(true)
+      D.Listo = orig
+      REVISA(n <= 2, format("evaluar 300 pasos pregunta %d veces si los datos están listos (una basta)", n))
+    end
   end
   G.CerrarPestana(G.Pestanas() and #G.Pestanas(), true)
 end)

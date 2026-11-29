@@ -63,6 +63,14 @@ if FASE == "0" then
     AlfaDB.alfaSchema = nil
     AlfaDB.settings.comodidades = { grifos = true, colores = true }
   end)
+  -- 1.5.0 (oleada 3, B1): lo que guardaba el motor (raros y vuelos) para la migración 7.
+  step("fase 0: raros y vuelos guardados por el motor", function()
+    AlfaDB.rares = { history = { Forever = { ["rare:61"] = { kind = "rare", id = 61, name = "Thuros", t = 500, n = 4 } } }, founderAt = 1700000000 }
+    AlfaCharDB = AlfaCharDB or {}
+    AlfaCharDB.flightTimes = { ["12>4"] = 95 }
+    if type(AlfaNucleoDB) == "table" then AlfaNucleoDB.raros = nil end
+    if type(AlfaNucleoCharDB) == "table" then AlfaNucleoCharDB.vuelos = nil end
+  end)
   print("FASE 0 lista: cuenta de antes")
 elseif FASE == "1" then
   step("fase 1: la mudanza de la 1.2.0 conserva lo de antes", function()
@@ -145,6 +153,18 @@ elseif FASE == "1" then
       end
     end
   end)
+  step("fase 1: la migración 7 copió los raros y los vuelos del motor (sin borrarlos)", function()
+    local h = AlfaNucleoDB and AlfaNucleoDB.raros and AlfaNucleoDB.raros.historial
+    local e = h and h.Forever and h.Forever["rare:61"]
+    if not (e and e.name == "Thuros" and e.n == 4) then error("el historial de raros del motor no pasó a AlfaNucleoDB.raros") end
+    if AlfaNucleoDB.raros.fundadorEn ~= 1700000000 then error("no pasó cuándo se vio al fundador") end
+    local v = AlfaNucleoCharDB and AlfaNucleoCharDB.vuelos
+    if not (v and v.tiempos and v.tiempos["12>4"] == 95) then error("los tiempos de vuelo del motor no pasaron a AlfaNucleoCharDB.vuelos") end
+    if not (AlfaDB.rares.history.Forever["rare:61"] and AlfaCharDB.flightTimes["12>4"] == 95) then error("la migración 7 borró lo del motor") end
+    if not (AlfaDB.alfaMigraciones and AlfaDB.alfaMigraciones[7]) then error("la migración 7 no quedó anotada") end
+    -- Lo que Alfa anote desde aquí es suyo: tras recargar no se repite la copia.
+    e.n = 9
+  end)
   print("FASE 1 lista: ajustes guardados")
 else
   step("fase 2: la mudanza no se repite", function()
@@ -162,6 +182,11 @@ else
     local n = N.CorrerMigraciones()
     if n ~= 0 then error("la migración corrió otra vez tras recargar (" .. tostring(n) .. ")") end
     if AlfaDB.pruebaMigracion ~= 1 then error("pruebaMigracion = " .. tostring(AlfaDB.pruebaMigracion)) end
+  end)
+  step("fase 2: la migración 7 no se repite y lo copiado sigue", function()
+    local e = AlfaNucleoDB and AlfaNucleoDB.raros and AlfaNucleoDB.raros.historial.Forever["rare:61"]
+    if not (e and e.n == 9) then error("tras recargar, la copia de raros volvió a pisar lo de Alfa: " .. tostring(e and e.n)) end
+    if not (AlfaNucleoCharDB.vuelos and AlfaNucleoCharDB.vuelos.tiempos["12>4"] == 95) then error("se perdieron los vuelos copiados") end
   end)
   step("fase 2: solo se guarda lo que no es de fábrica", function()
     A.Set("maps.taxiPins", A.GetDefault("maps.taxiPins"))

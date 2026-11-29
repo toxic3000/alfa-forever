@@ -694,6 +694,97 @@ function V.Tramos()
 end
 
 ---------------------------------------------------------------------------
+-- 1.5.0 (oleada 3, B): «Saltar este tramo». Un vuelo, barco, zepelín, tranvía,
+-- portal, piedra o hechizo se deja fuera y el resto del viaje se planea sin él
+-- (desde donde estás); una caminata se da por hecha y la flecha pasa al
+-- siguiente. Lo saltado vale para este destino: con otro, se olvida.
+--   V.PuedeSaltarTramo() -> true | nil     V.SaltarTramo() -> true, kind | nil, motivo
+---------------------------------------------------------------------------
+local evitar, evitarPara = {}, nil
+P.evitarVersion = 0
+
+function P.Evitar()
+	local t = V.DestinoActual()
+	if evitarPara ~= t then
+		if next(evitar) ~= nil then
+			for k in pairs(evitar) do evitar[k] = nil end
+			P.evitarVersion = P.evitarVersion + 1
+		end
+		evitarPara = t
+	end
+	return evitar
+end
+
+-- La clave de lo que se deja fuera, según el tramo (la de Ruta.lua).
+local function claveEvitar(leg)
+	local k = leg.kind
+	if k == "fly" then
+		local n = leg.from and leg.from.nodo or (leg.nodos and leg.nodos[1])
+		return n and ("n" .. n) or nil
+	elseif RIDES[k] then
+		local id = leg.transport and leg.transport.id or leg.transporte
+		return id ~= nil and ("t" .. tostring(id)) or nil
+	elseif k == "portal" then
+		local id = leg.transport and leg.transport.id or leg.portal
+		return id ~= nil and ("p" .. tostring(id)) or nil
+	elseif k == "hearth" then
+		return "piedra"
+	elseif k == "teleport" then
+		local id = leg.spell or leg.hechizo
+		return id ~= nil and ("h" .. tostring(id)) or nil
+	end
+	return nil
+end
+
+-- 1.5.0 (serie de pruebas, escenario 3): «a bordo» empieza a BOARD yardas del muelle, o
+-- sea, en cuanto llegas a esperar. Mientras sigues en el muelle (no ha salido) todavía
+-- puedes no tomarlo; ya en camino, no.
+local function yaSalio(leg)
+	if not S.abordo then return false end
+	local from = leg and leg.from
+	if not (from and from.c and from.wx and from.wy) then return true end
+	local pc, px, py = P.Mundo(nil)
+	return not pc or yardas(pc, px, py, from.c, from.wx, from.wy) > BOARD
+end
+
+function V.PuedeSaltarTramo()
+	local leg = S.Active() and S.CurrentLeg()
+	if not leg or yaSalio(leg) then return nil end
+	return leg.kind == "walk" or claveEvitar(leg) ~= nil or nil
+end
+
+function V.SaltarTramo()
+	if not S.Active() then return nil, "sinViaje" end
+	local leg = S.CurrentLeg()
+	if not leg then return nil, "sinViaje" end
+	if yaSalio(leg) then return nil, "abordo" end
+	S.abordo = false
+	if leg.kind == "walk" then
+		avanzar()
+		return true, "walk"
+	end
+	local k = claveEvitar(leg)
+	if not k then return nil, "sinClave" end
+	local ev = P.Evitar()
+	ev[k] = true
+	P.evitarVersion = P.evitarVersion + 1
+	S.sucio = true
+	S.Revisar()
+	return true, leg.kind
+end
+
+-- El texto del menú de la flecha (para quien arma el menú: Alfa_Rutas/Flecha.lua).
+function V.TextoSaltarTramo()
+	local leg = S.CurrentLeg()
+	return T(leg and leg.kind == "walk" and "Dar este tramo por hecho" or "Saltar este tramo")
+end
+
+B.Comando("skipleg", function()
+	local ok, motivo = V.SaltarTramo()
+	if not ok then B.Escribir(T(motivo == "abordo" and "Ya vas a bordo: este tramo no se puede saltar." or "La flecha no va por un viaje con tramos.")) end
+end, T("Salta el tramo de ahora del viaje y planea el resto sin él"), true)
+
+---------------------------------------------------------------------------
 -- Los horarios de Alfa: cada barco, zepelín y tranvía tiene su período (las
 -- bases de los servidores) y Alfa mide en el muelle cuándo sale (Aprende.lua,
 -- o lo que te pasó un lobo de tu hermandad: Alfa_Mundo/Horarios.lua). Con una
@@ -802,6 +893,38 @@ function V.Portales()
 	for i, t in ipairs(red.portales) do
 		out[i] = { id = t.id, a = punto(t.a), b = punto(t.b), nivel = t.nivel }
 	end
+	return out
+end
+
+-- 1.5.0 (oleada 3): lo que Alfa_Mundo pinta en el mapa del juego (puntos de
+-- vuelo, muelles, posadas), solo los de tu facción y los neutrales (y de tu
+-- clase): copias, nil sin el paquete de viajes.
+--   V.LugaresDeViaje() -> { vuelos = { { id, c, wx, wy, faccion, conocido, destinos = { id, ... } } },
+--       transportes = { { id, tipo, a, b, periodo, viaje } }, posadas = { { id, c, wx, wy } } }
+function V.LugaresDeViaje()
+	local red = P.Red()
+	if not red then return nil end
+	local faccion = P.Faccion and P.Faccion() or 0
+	local conocidos = P.Conocidos and P.Conocidos() or {}
+	local clase = select(2, UnitClass and UnitClass("player"))
+	local function deja(m) return m == nil or m == 3 or faccion == 0 or m == faccion end
+	local out = { vuelos = {}, transportes = {}, posadas = {} }
+	for _, nd in ipairs(red.lista) do
+		if deja(nd.faccion) and (not nd.clase or nd.clase == clase) then
+			local destinos = {}
+			for b in pairs(red.vuelos[nd.id] or {}) do destinos[#destinos + 1] = b end
+			table.sort(destinos)
+			out.vuelos[#out.vuelos + 1] = { id = nd.id, c = nd.c, wx = nd.wx, wy = nd.wy, faccion = nd.faccion,
+				conocido = conocidos[nd.id] and true or false, destinos = destinos }
+		end
+	end
+	for _, t in ipairs(red.transportes) do
+		if deja(t.faccion) then
+			out.transportes[#out.transportes + 1] = { id = t.id, tipo = t.tipo, a = punto(t.a), b = punto(t.b),
+				periodo = t.periodo, viaje = t.viaje }
+		end
+	end
+	for _, p in ipairs(red.posadas) do out.posadas[#out.posadas + 1] = { id = p.id, c = p.c, wx = p.wx, wy = p.wy } end
 	return out
 end
 

@@ -55,21 +55,34 @@ C_Map.GetBestMapForUnit = function() return 1436 end
 C_Map.GetPlayerMapPosition = function() return { x = 0.56, y = 0.47, GetXY = function() return 0.56, 0.47 end } end
 -- puente 1.5.0: los lugares de los datos de Alfa van en yardas del mundo y el juego
 -- los pasa al mapa: Páramos de Poniente (1436) en el mundo, como el cliente.
+-- puente 1.5.0 (oleada 3, C): también Elwynn (1429) y Crestagrana (1433): las ocho
+-- misiones de la prueba están en las tres (antes el Codex del motor traía el mapa).
 do
-  local F = { c = 0, top = -9400, bottom = -11733.333, left = 3016.6667, right = -483.3333 }
+  local ZONAS = {
+    { ui = 1436, c = 0, top = -9400, bottom = -11733.333, left = 3016.6667, right = -483.3333 },
+    { ui = 1429, c = 0, top = -7939.583, bottom = -10254.166, left = 1535.417, right = -1935.417 },
+    { ui = 1433, c = 0, top = -8575, bottom = -10022.917, left = -1570.833, right = -3741.667 },
+  }
   local function V2(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
   local function XY(v) if v.GetXY then return v:GetXY() end return v.x, v.y end
   C_Map.GetMapPosFromWorldPos = function(c, pos)
-    if c ~= F.c then return nil end
     local wx, wy = XY(pos)
-    local x, y = (F.left - wy) / (F.left - F.right), (F.top - wx) / (F.top - F.bottom)
-    if x < 0 or x > 1 or y < 0 or y > 1 then return nil end
-    return 1436, V2(x, y)
+    for _, F in ipairs(ZONAS) do
+      if c == F.c then
+        local x, y = (F.left - wy) / (F.left - F.right), (F.top - wx) / (F.top - F.bottom)
+        if x >= 0 and x <= 1 and y >= 0 and y <= 1 then return F.ui, V2(x, y) end
+      end
+    end
+    return nil
   end
   C_Map.GetWorldPosFromMapPos = function(ui, pos)
-    if ui ~= 1436 then return nil end
-    local x, y = XY(pos)
-    return F.c, V2(F.top + (F.bottom - F.top) * y, F.left + (F.right - F.left) * x)
+    for _, F in ipairs(ZONAS) do
+      if ui == F.ui then
+        local x, y = XY(pos)
+        return F.c, V2(F.top + (F.bottom - F.top) * y, F.left + (F.right - F.left) * x)
+      end
+    end
+    return nil
   end
 end
 
@@ -359,8 +372,12 @@ end)
 ---------------------------------------------------------------------------
 local capas = {}
 step("«Empezar»: la ruta abierta, la flecha en la primera parada y la ruta en el mapa", function()
-  local P = A.Pins
-  local setReal = P.SetLayer
+  -- puente 1.5.0 (oleada 3, C): los pines son de N.Pines; la capa se mira ahí.
+  local Pn = AlfaNucleo.Pines
+  local P = { SetLayer = Pn.Capa }
+  local setReal = Pn.Capa
+  local capaAntes = Pn.Capa
+  Pn.Capa = function(n, p, o) capas[n] = p return setReal(n, p, o) end
   P.SetLayer = function(n, p, o) capas[n] = p return setReal(n, p, o) end
   local st = Ct.Estado()
   local primera = st.paradas and st.paradas[1]
@@ -417,6 +434,7 @@ step("«Empezar»: la ruta abierta, la flecha en la primera parada y la ruta en 
     end
   end
   P.SetLayer = setReal
+  Pn.Capa = capaAntes
 end)
 
 ---------------------------------------------------------------------------

@@ -334,6 +334,10 @@ local GUARDABLE = { oculta = true, esperar = true, ocupada = true, pronto = true
 local function guardable(c, por)
 	if c.pedido or c.alEntrar or c.importante == "siempre" or c.id == "presentacion1" then return false end
 	if por ~= nil and not GUARDABLE[por] then return false end
+	-- 1.5.0 (serie de pruebas, escenario 2): con «Lo importante» o «Cuando la llame», lo
+	-- que no es importante tampoco se guarda para después de entrar (antes, oculta al
+	-- entrar, un dato de la zona se colaba en «Mientras entrabas» de quien empieza).
+	if not c.importante and (Ce.Frecuencia() == "importantes" or Ce.Frecuencia() == "llamada") then return false end
 	return Ce.Entrando()
 end
 

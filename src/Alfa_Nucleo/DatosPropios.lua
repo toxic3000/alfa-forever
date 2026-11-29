@@ -9,7 +9,8 @@
 -- mapa (C_Map.GetMapPosFromWorldPos): así cada punto cae en la zona que dice el
 -- juego, sin tablas de mapas de nadie.
 --
---   AlfaDatos.Cargar() -> bool           (carga el paquete; en combate, false)
+--   AlfaDatos.Cargar() -> bool           (carga el paquete; en combate, false; al cargar,
+--                                         N.Emitir("ALFA_DATOS_LISTOS"), 1.5.0)
 --   AlfaDatos.Listo() -> bool            (ya cargado)
 --   AlfaDatos.Mision(qid) -> { nivel, min, razas, clases, inicio, fin, conObjeto, antes,
 --       activaAntes, exclusiva, objetivos = { tipo, id, cuantos, ... }, area, oficio,
@@ -45,6 +46,10 @@
 --   Catálogo (paquete aparte Alfa_Datos_Objetos: AD.CargarObjetos, AD.ObjetosListos,
 --       AD.MotivoObjetos, AD.ActivarObjetos): AD.Objeto(id), AD.CadaObjeto(fn), AD.CuantosObjetos(),
 --       AD.FuentesDe(item), AD.Receta(hechizo), AD.STAT, AD.GRUPO
+-- 1.5.0, oleada 3 (ESQUEMA_OBJETOS 2, las guías de oficio de Alfa): Receta(hechizo) gana
+--       instructor (lo que cobra si la enseña un instructor; nil: no), alAprender (la sabes al
+--       aprender el oficio) y recarga (segundos); AD.RecetasDe(oficio) -> { hechizo, ... }; AD.Oficio(oficio) ->
+--       { linea, rangos = { [1..4] = { npc, ... } }, libros = { [1..4] = objeto } }
 --   Nombres del juego: AD.Nombre(tipo, id) también "pnj" (globo del juego), "hechizo",
 --       "faccion", "mapa", "area", "instancia"; AD.PedirNombre(tipo, id), AD.AlNombre(fn),
 --       AD.NombrePendiente(tipo, id)
@@ -116,9 +121,10 @@ end
 -- catálogo, fuentes de todos los objetos y recetas). Solo lo cargan quienes lo
 -- usan (la Enciclopedia, la búsqueda de equipo de Builds): pesa unos 2 MB.
 AD.ADDON_OBJETOS = "Alfa_Datos_Objetos"
-AD.ESQUEMA_OBJETOS = 1
-AD.TIPOS_OBJETOS = { "catalogo", "fuentes", "recetas" }
-local DE_OBJETOS = { catalogo = true, fuentes = true, recetas = true }
+-- (2: recetas con sus instructores y el tipo «oficios», para las guías de oficio de Alfa)
+AD.ESQUEMA_OBJETOS = 2
+AD.TIPOS_OBJETOS = { "catalogo", "fuentes", "recetas", "oficios" }
+local DE_OBJETOS = { catalogo = true, fuentes = true, recetas = true, oficios = true }
 local obj = { cargado = false, intentado = false, motivo = nil, esquema = nil }
 local function faltanObjetos()
 	local out = {}
@@ -164,6 +170,8 @@ local REINTENTAR = { DISABLED = true, DEP_DISABLED = true, DEP_MISSING = true, D
 	DEP_LOADABLE = true, NOT_DEMAND_LOADED = true, ERROR = true, SIN_RESPUESTA = true }
 
 local function alCargarPaquete()
+	-- 1.5.0 (oleada 3): quien esperaba los datos (Rutas) se entera: "ALFA_DATOS_LISTOS".
+	if N.Emitir then pcall(N.Emitir, "ALFA_DATOS_LISTOS") end
 	-- 1.4.8 (R18): en cuanto carga, los índices al revés se arman en lotes.
 	if C_Timer and C_Timer.After then C_Timer.After(1, function() if cargado then AD.PrepararIndices() end end) end
 end
@@ -1299,8 +1307,57 @@ function AD.Receta(hechizo)
 	if not s then return nil end
 	local c = campos(s)
 	local r = { hechizo = hechizo, objeto = num(c[1]), cuantos = num(c[2]) or 1, oficio = num(c[3]), rango = num(c[4]) or 0,
-		amarillo = num(c[5]) or 0, gris = num(c[6]) or 0, reactivos = pares(c[7], "id", "n"), ensena = num(c[8]) }
+		amarillo = num(c[5]) or 0, gris = num(c[6]) or 0, reactivos = pares(c[7], "id", "n"), ensena = num(c[8]),
+		-- 1.5.0, oleada 3 (ESQUEMA_OBJETOS 2): instructor = lo que cobra si la enseña un instructor (nil: no);
+		-- alAprender = la sabes en cuanto aprendes el oficio
+		instructor = num(c[9]) == 1 and (num(c[10]) or 0) or nil, alAprender = num(c[11]) == 1 or nil,
+		recarga = num(c[12]) or 0 } -- (segundos: la tela lunar, las transmutaciones)
 	if r.ensena == 0 then r.ensena = nil end
+	cache[clave] = r
+	return r
+end
+
+-- 1.5.0, oleada 3: las recetas de un oficio -> { hechizo, ... } (en orden; el índice
+-- se arma una vez de una pasada por el texto, sin armar un registro por receta).
+function AD.RecetasDe(oficio)
+	oficio = tonumber(oficio)
+	if not oficio or not AD.CargarObjetos() then return {} end
+	local t = derivados.recetasDe
+	if not t then
+		t = {}
+		for _, b in ipairs(crudo.recetas or {}) do
+			for id, resto in gmatch(b, "\n(%d+)\t([^\n]*)") do
+				local of = tonumber(match(resto, "^[^;]*;[^;]*;(%d+)"))
+				if of then
+					local l = t[of]
+					if not l then l = {} t[of] = l end
+					l[#l + 1] = tonumber(id)
+				end
+			end
+		end
+		for _, l in pairs(t) do table.sort(l) end
+		derivados.recetasDe = t
+	end
+	return copia(t[oficio])
+end
+
+-- 1.5.0, oleada 3: un oficio -> { linea, rangos = { [1..4] = { npc, ... } }, libros = { [1..4] = objeto } } | nil
+-- (rangos: quién enseña Aprendiz, Oficial, Experto y Artesano; libros: el objeto que enseña
+-- un rango, como los de Cocina o Primeros auxilios)
+function AD.Oficio(oficio)
+	oficio = tonumber(oficio)
+	if not oficio then return nil end
+	local clave = "of:" .. oficio
+	if cache[clave] then return cache[clave] end
+	local s = AD.CargarObjetos() and linea("oficios", oficio)
+	if not s then return nil end
+	local c = campos(s)
+	local r = { linea = oficio, rangos = {}, libros = {} }
+	for k = 1, 4 do
+		r.rangos[k] = numeros(c[k])
+		local l = num(c[4 + k])
+		r.libros[k] = l and l > 0 and l or nil
+	end
 	cache[clave] = r
 	return r
 end

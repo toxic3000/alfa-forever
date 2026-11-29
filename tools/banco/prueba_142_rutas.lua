@@ -70,6 +70,21 @@ local function puente149(t, campos)
   return function() for i = #out, 1, -1 do local o = out[i] o[1][o[2]] = o[4] end end
 end
 local function con(t, campos, fn)
+  -- 1.5.0 (oleada 3, D): sin el motor (A.Engine, A.Levels...) no hay nada que fingir: lo
+  -- de Alfa ya no lo lee, y la parte con AlfaGuia de cada paso sigue probando lo mismo.
+  -- puente 1.5.0 (oleada 3, C): la vista del paso que la prueba le daba al motor de
+  -- guías (A.Engine) la lee la flecha de AlfaGuia (Vista, Guia).
+  if t == nil and not CON_MOTOR() and (campos.GetStepView or campos.GetGuide) and AlfaGuia then
+    local G = AlfaGuia
+    local antesV, antesG = G.Vista, G.Guia
+    if campos.GetStepView then G.Vista = campos.GetStepView end
+    if campos.GetGuide then G.Guia = campos.GetGuide end
+    local ok, e = pcall(fn)
+    G.Vista, G.Guia = antesV, antesG
+    if not ok then error(e, 0) end
+    return
+  end
+  if t == nil and not CON_MOTOR() then return fn() end
   local antes = {}
   for k, v in pairs(campos) do antes[k] = { v = t[k] } t[k] = v end
   local deshacer149 = puente149(t, campos)

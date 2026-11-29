@@ -25,6 +25,7 @@ FIRE_EVENT("PLAYER_LOGIN")
 FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)
 RUN_TIMERS(3)
 
+if CON_MOTOR() then
 step("Carga ligera: el ritmo no carga el Codex", function()
   local C, Lv = ns.Codex, ns.Levels
   check(C and Lv and Lv.Pace, "falta el Codex o Levels")
@@ -38,6 +39,9 @@ step("Carga ligera: el ritmo no carga el Codex", function()
   check(cargas == 0, "el ritmo de la ventana de guía cargó el Codex")
   check(Lv.ligero == nil, "Levels.ligero quedó puesto")
 end)
+else
+  RETIRADO("el ritmo de Levels sin cargar el Codex del motor", "prueba_150_datos_api.lua (AlfaDatos a pedido)")
+end
 
 step("Carga ligera: la base de Recolección viene compacta", function()
   local M = NS_OF("Alfa_Recoleccion")
@@ -103,11 +107,14 @@ step("Acerca de Alfa: historia, Discord y versión", function()
   end
   local todo = table.concat(textos, "\n")
   check(todo:find("perrita de Toxic", 1, true), "falta la historia de Lya")
-  check(todo:find("Polestar, de fitzforge", 1, true), "falta en qué se basa Alfa")
-  check(todo:find("ForeverLevelingBiS", 1, true), "faltan los créditos de los datos")
+  -- (1.5.0: de dónde viene Alfa lo cuenta su línea de historia en «Créditos y licencias»)
+  check(todo:find("sobre Polestar", 1, true), "falta en qué se basa Alfa")
+  -- 1.5.0: los datos de ForeverLevelingBiS venían con el motor; sin él ya no viajan (tools/legal.py).
+  if CON_MOTOR() then check(todo:find("ForeverLevelingBiS", 1, true), "faltan los créditos de los datos") end
   check(not todo:lower():find("paypal") and not todo:lower():find("don[ae]"), "Acerca de habla de donaciones")
 end)
 
+if CON_MOTOR() then
 step("Estrellas guía: créditos de Polestar", function()
   UI.ShowOptions("thanks")
   RUN_TIMERS(1)
@@ -120,18 +127,35 @@ step("Estrellas guía: créditos de Polestar", function()
   check(todo:find("Polestar", 1, true), "Estrellas guía no dice que son de Polestar")
   check(not todo:find("hacer posible Alfa", 1, true), "Estrellas guía sigue diciendo que son de Alfa")
 end)
+else
+  RETIRADO("«Estrellas guía», la página de créditos del motor (UI/Thanks.lua)", "«Créditos y licencias» de Options.lua (tools/legal.py)")
+end
 
 step("Buscar en todo Alfa", function()
   -- Los nombres de las marcas de banda, como en el juego (el banco no los trae).
   for i = 1, 8 do if type(rawget(_G, "RAID_TARGET_" .. i)) ~= "string" then rawset(_G, "RAID_TARGET_" .. i, "Marca " .. i) end end
-  local C = ns.Codex
-  C.Load()
-  check(C.IsLoaded(), "el Codex no cargó")
-  -- Las primeras letras de una misión y de un raro del Codex.
+  -- puente 1.5.0: sin el Codex del motor, una misión de AlfaDatos con su nombre
+  -- del juego y un raro que viste (el historial de AlfaRaros).
+  local AD, R = AlfaDatos, AlfaRaros
+  check(AD and AD.Cargar and AD.Cargar(), "AlfaDatos no cargó")
   local mision, raro
-  C.Each("quest", function(id, name) if type(name) == "string" and #name >= 8 then mision = name return false end end)
-  C.Each("rare", function(id, name) if type(name) == "string" and #name >= 6 then raro = { id = id, name = name } return false end end)
-  check(mision and raro, "el Codex no trae misiones o raros")
+  AD.Cada("misiones", function(id)
+    local n = AD.Nombre("mision", id)
+    if type(n) == "string" and #n >= 8 then mision = n return true end
+  end)
+  if not mision then
+    -- (el banco no sabe el nombre de ninguna: le damos uno, como el juego)
+    local id
+    AD.Cada("misiones", function(q) id = q return true end)
+    local QL = C_QuestLog or {}
+    local antes = QL.GetTitleForQuestID
+    QL.GetTitleForQuestID = function(q) if q == id then return "Lobos de la colina" end return antes and antes(q) end
+    C_QuestLog = QL
+    mision = "Lobos de la colina"
+  end
+  raro = { id = 61, name = "Lobo de ojos rojos" }
+  R.Anotar({ kind = "rare", id = raro.id, name = raro.name }, { map = 1429, x = 50, y = 50 }, time(), false)
+  check(mision and raro, "no hay una misión o un raro para buscar")
   local g = O.BuscarTodo(mision:sub(1, 6))
   local hayMision = false
   for _, x in ipairs(g) do

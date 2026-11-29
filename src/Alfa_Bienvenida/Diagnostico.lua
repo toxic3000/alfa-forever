@@ -50,7 +50,8 @@ Dg.CHOQUES = {
 		claves = { ["recoleccion.mapa"] = false, ["recoleccion.minimapa"] = false } },
 	{ id = "tomtom", addons = { "TomTom" },
 		texto = "Con %s salen dos flechas a la vez. Alfa puede usar la de TomTom y esconder la suya.",
-		claves = { ["nav.useTomTomArrow"] = true }, boton = "Usar solo una flecha" },
+		-- (1.5.0: la flecha de TomTom guía si Alfa le copia el destino: las dos van juntas, Viaje/Puentes.lua)
+		claves = { ["nav.tomtom"] = true, ["nav.useTomTomArrow"] = true }, boton = "Usar solo una flecha" },
 	{ id = "medidor", addons = { "Details", "Recount", "Skada" },
 		texto = "%s ya mide tu daño: el medidor de Alfa sobra.",
 		claves = { ["combate.medidorModo"] = "apagado" } },
@@ -77,9 +78,19 @@ Dg.CHOQUES = {
 }
 
 -- Las partes de Alfa (las que siempre cargan y las que cargan al pedirlas).
-local PARTES = { "Alfa", "Alfa_Nucleo", "Alfa_Bienvenida", "Alfa_Idioma", "Alfa_Inicio", "Alfa_Rutas", "Alfa_Lya",
+-- 1.5.0: sin Polestar las partes son otras (tools/build.py --sin-polestar): los
+-- datos propios, la red de viaje y las guías de Alfa. Las de antes solo cuentan
+-- mientras el motor de antes siga en el addon Alfa (Alfa.Engine).
+local function conMotorViejo()
+	local A = rawget(_G, "Alfa")
+	return type(A) == "table" and rawget(A, "Engine") ~= nil
+end
+local MODULOS = { "Alfa", "Alfa_Nucleo", "Alfa_Bienvenida", "Alfa_Idioma", "Alfa_Inicio", "Alfa_Rutas", "Alfa_Lya",
 	"Alfa_Manada", "Alfa_Bolsas", "Alfa_Builds", "Alfa_Combate", "Alfa_Comercio", "Alfa_Comodidades", "Alfa_Curacion",
-	"Alfa_Enciclopedia", "Alfa_Mazmorras", "Alfa_Mundo", "Alfa_Pesca", "Alfa_Recoleccion", "Alfa_Vista",
+	"Alfa_Enciclopedia", "Alfa_Mazmorras", "Alfa_Mundo", "Alfa_Pesca", "Alfa_Recoleccion", "Alfa_Vista" }
+local DATOS_PROPIOS = { "Alfa_Datos", "Alfa_Datos_Objetos", "Alfa_Viajes", "Alfa_Guias", "Alfa_Recoleccion_Nodos",
+	"Alfa_Mazmorras_Consejos" }
+local PARTES_VIEJAS = {
 	-- 1.3.6: y los paquetes de datos (guías, Codex, misiones, objetos, caminos):
 	-- «Revisar Alfa» los ofrece cuando faltan guías o datos.
 	"Alfa_Guides", "Alfa_Guides_Alliance", "Alfa_Guides_Horde", "Alfa_Codex", "Alfa_QuestDB", "Alfa_ItemDB", "Alfa_Nav",
@@ -90,9 +101,21 @@ local PARTES = { "Alfa", "Alfa_Nucleo", "Alfa_Bienvenida", "Alfa_Idioma", "Alfa_
 	"Alfa_Guides_Pasos", "Alfa_Codex_Objetos", "Alfa_Codex_Mundo" }
 
 -- 1.3.6: sin estos (o sin las guías de tu facción) Alfa no tiene guías ni datos.
-local DATOS_ESENCIALES = { "Alfa_Guides", "Alfa_Codex", "Alfa_QuestDB", "Alfa_Nav",
+local ESENCIALES_VIEJOS = { "Alfa_Guides", "Alfa_Codex", "Alfa_QuestDB", "Alfa_Nav",
 	-- 1.4.0: sin estos, las guías de oficios y demás salen sin pasos y las fichas del Codex vacías.
 	"Alfa_Guides_Pasos", "Alfa_Codex_Objetos", "Alfa_Codex_Mundo" }
+
+local function lista(...)
+	local out = {}
+	for i = 1, select("#", ...) do
+		for _, n in ipairs((select(i, ...))) do out[#out + 1] = n end
+	end
+	return out
+end
+local function partesDeAlfa()
+	if conMotorViejo() then return lista(MODULOS, PARTES_VIEJAS) end
+	return lista(MODULOS, DATOS_PROPIOS)
+end
 
 -- Los interruptores principales: si casi todos están apagados, algo pasó.
 local PRINCIPALES = { "bolsas.reemplazar", "curacion.activo", "combate.rotacion", "recoleccion.mapa", "pesca.activo",
@@ -177,7 +200,7 @@ end
 local function partes(out)
 	local version = tostring(N.version or "dev")
 	local apagadas, otras, sinCargar = {}, {}, {}
-	for _, n in ipairs(PARTES) do
+	for _, n in ipairs(partesDeAlfa()) do
 		if existe(n) then
 			if not encendido(n) then
 				apagadas[#apagadas + 1] = n
@@ -191,12 +214,17 @@ local function partes(out)
 	-- 1.3.6: los paquetes de datos que ni siquiera están instalados.
 	local faltan = {}
 	local esenciales = {}
-	for i, n in ipairs(DATOS_ESENCIALES) do esenciales[i] = n end
+	local viejo = conMotorViejo()
+	for i, n in ipairs(viejo and ESENCIALES_VIEJOS or DATOS_PROPIOS) do esenciales[i] = n end
 	local f = UnitFactionGroup and UnitFactionGroup("player")
-	if f == "Alliance" or f == "Horde" then
+	if (f == "Alliance" or f == "Horde") and viejo then
 		esenciales[#esenciales + 1] = "Alfa_Guides_" .. f
 		-- 1.4.0: y los pasos de tus guías, por tramo de nivel.
 		for i = 1, 3 do esenciales[#esenciales + 1] = "Alfa_Guides_" .. f .. "_Pasos" .. i end
+	elseif f == "Alliance" or f == "Horde" then
+		-- 1.5.0: las guías de Alfa de tu facción, por tramo (tools/guias.py).
+		local bando = f == "Alliance" and "Alianza" or "Horda"
+		for i = 1, 3 do esenciales[#esenciales + 1] = "Alfa_Guias_" .. bando .. "_" .. i end
 	end
 	for _, n in ipairs(esenciales) do
 		if not existe(n) then faltan[#faltan + 1] = n end

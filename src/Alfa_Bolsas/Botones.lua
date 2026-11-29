@@ -443,6 +443,15 @@ end
 -- Pintar
 ---------------------------------------------------------------------------
 
+-- 1.5.0 (oleada 3): el objeto del paso vivo (AlfaComodidades, qol.bagGlow).
+function M.DelPaso(id)
+	local C = rawget(_G, "AlfaComodidades")
+	if not (id and type(C) == "table" and C.ObjetoDelPaso and C.Manda and C.On) then return false end
+	if not (C.Manda("bagGlow") and C.On("bagGlow")) then return false end
+	local ok, x = pcall(C.ObjetoDelPaso)
+	return ok and x == id or false
+end
+
 local function calidadColor(q)
 	local r, g, b
 	local f = C_Item and C_Item.GetItemQualityColor
@@ -555,7 +564,8 @@ function B.Pintar(b, ent)
 		p.mejora:Hide()
 	end
 
-	local esMision = rec.mision or e.clase == 12
+	-- 1.5.0 (oleada 3): qol.bagGlow, el objeto que pide el paso de la guía también brilla.
+	local esMision = rec.mision or e.clase == 12 or M.DelPaso(rec.i)
 	if M.Get("brilloMision") and esMision then
 		p.mision:Hide()
 		pintarBrillo(b, p, rec.bang)

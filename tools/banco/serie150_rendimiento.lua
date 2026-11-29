@@ -1,0 +1,187 @@
+-- Serie 1.5.0, escenario 9: el presupuesto de rendimiento.
+--
+-- (La lectura de archivos al entrar, tope 120 ms, la mide tools/serie150.py con
+-- tools/perfil.py: aquí no hay reloj de archivos.)
+--   1. lo que carga al entrar: al entrar mismo, solo lo que siempre carga (los módulos sin
+--      «LoadOnDemand») y el catálogo de guías; ningún paquete a pedido. Después, con calma
+--      (sus relojes, unos segundos tras entrar), solo los que piden el mapa y el minimapa:
+--      la red de viaje (Alfa_Viajes: salidas de zona y pines de viaje) y los puntos de
+--      recolección (Alfa_Recoleccion_Nodos, a los 6 s). Nunca los pesados: Alfa_Datos, sus
+--      objetos, los paquetes de guías, el inglés ni los consejos de mazmorra;
+--   2. evaluar una guía: menos de 0,55 ms por vuelta (corre sola: tools/serie150.py la pone
+--      primero, sin otras escenas a la vez);
+--   3. días de juego simulados: ni los marcos ni los ganchos crecen de un día al siguiente
+--      (lo que se llena hasta un tope, como la lista de lo que te dijo Lya, se deja llenar:
+--      hasta 5 días; si al 5.º sigue creciendo, es una fuga).
+-- Falla con HEAD (tools/falla_antes.py): al entrar cargaban Alfa_Codex, Alfa_QuestDB, Alfa_Nav... del motor.
+local f = io.open("tools/banco/serie150_comun.lua", "rb") assert(loadstring(f:read("*a"), "@serie150_comun.lua"))() f:close()
+local S = SERIE
+S.Escenario(9, "presupuesto de rendimiento")
+local TOPE_EVALUAR_MS = 0.55
+-- Los paquetes a pedido que sí pueden cargar unos segundos después de entrar (y por qué).
+local A_PEDIDO_TRAS_ENTRAR = { Alfa_Viajes = "las salidas de zona y los pines de viaje del minimapa",
+  Alfa_Recoleccion_Nodos = "los puntos de recolección del minimapa (a los 6 s)" }
+-- Lo que hay justo al entrar (antes de correr un solo reloj).
+local alEntrar
+local rt = RUN_TIMERS
+RUN_TIMERS = function(...)
+  if not alEntrar then
+    alEntrar = {}
+    for n in pairs(LOADED) do alEntrar[n] = true end
+  end
+  return rt(...)
+end
+
+-- Los ganchos que se ponen (para ver si crecen día a día).
+local ganchos = 0
+local mt = getmetatable(CreateFrame("Frame"))
+local indice0 = mt.__index
+local hs
+mt.__index = function(t, k)
+  local v = indice0(t, k)
+  if k == "HookScript" and type(v) == "function" then
+    hs = hs or function(self, ...) ganchos = ganchos + 1 return v(self, ...) end
+    return hs
+  end
+  return v
+end
+local hsf = hooksecurefunc
+hooksecurefunc = function(...) ganchos = ganchos + 1 return hsf(...) end
+
+PRUEBA_ENTRAR()
+local N = AlfaNucleo
+local G = rawget(_G, "AlfaGuia")
+local AD = rawget(_G, "AlfaDatos")
+local O = N.Ventana
+
+PASO("1. lo que carga al entrar", function()
+  RUN_TIMERS = rt
+  REVISA(alEntrar, "no se vio la entrada")
+  local justo, luego, mal = {}, {}, {}
+  for n in pairs(LOADED) do
+    local m = ADDON_META[n]
+    local aPedido = m and m.LoadOnDemand == "1"
+    if alEntrar and alEntrar[n] then
+      justo[#justo + 1] = n
+      if aPedido then mal[#mal + 1] = n .. " (al entrar mismo)" end
+    else
+      luego[#luego + 1] = n
+      if aPedido and not A_PEDIDO_TRAS_ENTRAR[n] then mal[#mal + 1] = n .. " (tras entrar)" end
+    end
+  end
+  table.sort(justo) table.sort(luego)
+  print("   al entrar: " .. table.concat(justo, ", "))
+  print("   unos segundos después: " .. table.concat(luego, ", "))
+  REVISA(#mal == 0, "cargó lo que es a pedido: " .. table.concat(mal, ", "))
+  for _, n in ipairs({ "Alfa_Datos", "Alfa_Datos_Objetos", "Alfa_Guias_Horda_1", "Alfa_Guias_Alianza_1", "Alfa_Ingles", "Alfa_Mazmorras_Consejos" }) do
+    REVISA(not LOADED[n], n .. " cargó al entrar")
+  end
+  REVISA(LOADED.Alfa_Guias, "el catálogo de guías (Alfa_Guias) no está al entrar")
+end)
+
+PASO("2. evaluar una guía cuesta menos de " .. TOPE_EVALUAR_MS .. " ms", function()
+  local s = G.Sugerencias(1)[1]
+  REVISA(s and G.Abrir(s.id), "no se abrió la guía")
+  REVISA(AD.Listo(), "sin datos de Alfa")
+  local P = G._p
+  -- (el reloj de verdad: el del banco da siempre 0)
+  local dps = debugprofilestop
+  debugprofilestop = function() return os.clock() * 1000 end
+  P.Pedir(true)
+  local m = P.medida
+  local n0, ms0 = m.n, m.ms
+  for _ = 1, 300 do P.Pedir(true) end
+  local n, ms = m.n - n0, m.ms - ms0
+  debugprofilestop = dps
+  local cada = n > 0 and ms / n or 999
+  print(("   %d vueltas, %.3f ms cada una (tope %.2f)"):format(n, cada, TOPE_EVALUAR_MS))
+  REVISA(n >= 300, "no se midieron las vueltas")
+  REVISA(cada < TOPE_EVALUAR_MS, ("evaluar la guía cuesta %.3f ms (tope %.2f)"):format(cada, TOPE_EVALUAR_MS))
+end)
+
+-- Un día de juego: misiones, botín, peleas, zonas, la ventana, la flecha, el mapa y el chat.
+local q = 50000
+local function dia(d)
+  for hora = 1, 6 do
+    q = q + 1
+    FIRE_EVENT("QUEST_ACCEPTED", q) FIRE_EVENT("QUEST_LOG_UPDATE")
+    FIRE_EVENT("CHAT_MSG_LOOT", "Recibes botín: [Piel de jabalí].")
+    FIRE_EVENT("BAG_UPDATE_DELAYED")
+    S.Combate(true)
+    for _ = 1, 3 do FIRE_EVENT("UNIT_HEALTH", "player") TIEMPO_CORTO(0.5) end
+    S.Combate(false)
+    FIRE_EVENT("QUEST_TURNED_IN", q, 100, 0)
+    FIRE_EVENT("ZONE_CHANGED_NEW_AREA") FIRE_EVENT("ZONE_CHANGED")
+    FIRE_EVENT("PLAYER_XP_UPDATE", "player")
+    if hora == 2 then
+      for _, k in ipairs({ "inicio", "rutas", "manada", "bolsas", "mundo", "lya" }) do O.Abrir(k) TIEMPO_CORTO(0.3) end
+      O.Cerrar()
+    end
+    if hora == 3 then
+      N.Viaje.Destino(1411, 40 + d, 50, "Prueba " .. d)
+      for _ = 1, 3 do TIEMPO(1) end
+      N.Viaje.Borrar()
+    end
+    if hora == 4 then
+      if WorldMapFrame then WorldMapFrame:Show() TIEMPO_CORTO(0.5) WorldMapFrame:Hide() end
+      FIRE_EVENT("MERCHANT_SHOW") TIEMPO(1) FIRE_EVENT("MERCHANT_CLOSED")
+    end
+    if hora == 5 then FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false) end
+    TIEMPO(30)
+  end
+  collectgarbage("collect")
+  return #ALL_FRAMES(), ganchos
+end
+
+-- BANCO_FUGAS=1: quién crea los marcos nuevos del tercer día (para buscar una fuga)
+local origen
+if os.getenv("BANCO_FUGAS") then
+  local n0 = 0
+  local function quien()
+    local out = {}
+    for l in debug.traceback("", 3):gmatch("[^\n]+") do
+      if l:find("Alfa", 1, true) and not l:find("serie150", 1, true) then out[#out + 1] = l:gsub("^%s+", "") if #out >= 4 then break end end
+    end
+    return table.concat(out, " < ")
+  end
+  local cf = CreateFrame
+  CreateFrame = function(...) local f = cf(...) if origen then origen[#origen + 1] = "marco " .. quien() end return f end
+  local mt2 = getmetatable(cf("Frame"))
+  local i0 = mt2.__index
+  mt2.__index = function(t, k)
+    local v = i0(t, k)
+    if origen and (k == "CreateTexture" or k == "CreateFontString" or k == "CreateLine" or k == "CreateMaskTexture") and type(v) == "function" then
+      return function(self, ...) origen[#origen + 1] = k .. " " .. quien() return v(self, ...) end
+    end
+    return v
+  end
+end
+
+PASO("3. días de juego: ni marcos ni ganchos crecen", function()
+  local m = {}
+  local DIAS = 5
+  local d = 0
+  while d < DIAS do
+    d = d + 1
+    if os.getenv("BANCO_FUGAS") and d >= 3 then origen = {} end
+    local fr, gh = dia(d)
+    if origen then
+      local cuenta = {}
+      for _, o in ipairs(origen) do cuenta[o] = (cuenta[o] or 0) + 1 end
+      local l = {}
+      for o, c in pairs(cuenta) do l[#l + 1] = { o, c } end
+      table.sort(l, function(a, b) return a[2] > b[2] end)
+      for i = 1, math.min(#l, 25) do print(("   FUGA %3d %s"):format(l[i][2], l[i][1]:sub(1, 400))) end
+      origen = nil
+    end
+    m[d] = { fr, gh }
+    print(("   día %d: %d marcos, %d ganchos"):format(d, fr, gh))
+    -- (al menos tres días; desde el 3.º, un día que no crece cierra la cuenta)
+    if d >= 3 and fr <= m[d - 1][1] and gh <= m[d - 1][2] then break end
+  end
+  REVISA(m[d][1] <= m[d - 1][1], ("los marcos crecen cada día hasta el %d.º: %d -> %d"):format(d, m[d - 1][1], m[d][1]))
+  REVISA(m[d][2] <= m[d - 1][2], ("los ganchos crecen cada día hasta el %d.º: %d -> %d"):format(d, m[d - 1][2], m[d][2]))
+  REVISA(#S.bloqueos == 0, "bloqueos: " .. table.concat(S.bloqueos, "; "))
+end)
+
+S.Fin()

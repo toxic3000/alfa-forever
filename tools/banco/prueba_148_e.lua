@@ -86,6 +86,7 @@ PASO("qol: los ajustes de siempre, con sus valores de fábrica", function()
   REVISA(AlfaComodidades.On("sellJunk") == true and AlfaComodidades.On("repairGuild") == false, "AlfaComodidades.On no lee el ajuste")
 end)
 
+if CON_MOTOR() then
 PASO("qol: sin cesión del puente, Alfa no vende ni repara (lo hace el motor)", function()
   ceder(false)
   REVISA(not Ca.Escuchando("MERCHANT_SHOW"), "Alfa escucha al comerciante sin que el puente se lo ceda")
@@ -98,6 +99,9 @@ PASO("qol: sin cesión del puente, Alfa no vende ni repara (lo hace el motor)", 
   REVISA((MC.Mercader.Visita().vendidas or 0) == 0, "Alfa vendió sin cesión")
   for i = antes + 1, #impreso do REVISA(not impreso[i]:find("que no te serv", 1, true), "Alfa dijo que vendió sin cesión") end
 end)
+else
+  RETIRADO("sin cesión del puente, la venta del motor (Alfa ya hace todo, sin motor que ceda)", "prueba_148_e.lua: «con la cesión, vende lo gris…» y prueba_150_comodidades.lua")
+end
 
 PASO("qol: con la cesión, vende lo gris y lo marcado como basura, nunca lo demás", function()
   ceder(true)

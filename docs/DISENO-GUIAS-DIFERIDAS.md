@@ -1,5 +1,7 @@
 # Diseño: guías con pasos diferidos (1.3.4, «la manada ligera»)
 
+> **1.5.0:** Alfa ya no se arma desde Polestar: tools/diferir.py y tools/tramos.py y `motor/BASE.json` se quitaron (ver `docs/notas-1.5.0/oleada3-D.md`). Lo de abajo es la historia de cómo era.
+
 Estado: **aplicado** (20/11/2026). Lo que quedó, en corto:
 - `tools/diferir.py` (lo llama `build.py`): `steps` → `stepCount` + `stepsSrc`, y en la ficha `qref` (q/p/c) y `groupQuests`. Hay 73 guías que arman tablas antes de registrarse (`local candidateRecords = ...`); ese **preámbulo** va también al principio de `stepsSrc`, y si la ficha no lo usa sale de `register()` (queda la marca `-- alfa: preambulo en stepsSrc`). `--revertir` devuelve el archivo idéntico, byte por byte.
 - Parches (`tools/parches.py`, bloque 1.3.4): `Guides.QuestGuides(kind, q)` en `Core/Guides.lua`; `Closes.lua` y `Unlocks.lua` arman su índice por misión, al preguntar; `Own.sweep` no suelta pasos en combate (lo hace al salir).

@@ -110,8 +110,8 @@ def revisar(dist: pathlib.Path | None = None) -> tuple[list, dict]:
     return problemas, cuentas
 
 
-OBJETOS_TIPOS = ("catalogo", "fuentes", "recetas")
-OBJETOS_MINIMOS = {"catalogo": 15000, "fuentes": 8000, "recetas": 500}
+OBJETOS_TIPOS = ("catalogo", "fuentes", "recetas", "oficios")
+OBJETOS_MINIMOS = {"catalogo": 15000, "fuentes": 8000, "recetas": 500, "oficios": 11}
 
 
 def revisar_objetos(dist: pathlib.Path | None = None) -> tuple[list, dict]:

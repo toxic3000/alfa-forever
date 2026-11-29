@@ -17,6 +17,7 @@ Indices.lua
 Origen.lua
 Fichas.lua
 Blanco.lua
+GloboOrigen.lua
 Coleccion.lua
 Legado.lua
 Cuadro.lua

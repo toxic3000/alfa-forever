@@ -827,3 +827,12 @@ M.EN["Objeto n.º %d"] = "Item #%d"
 M.EN["el instructor de tu clase"] = "your class trainer"
 M.EN["Instructor"] = "Trainer"
 M.EN["%s o %s"] = "%s or %s"
+-- 1.5.0 (oleada 3, B2): rangos viejos (Hechizos.lua)
+M.EN["Primero suelta lo que llevas en el cursor y vuelve a tocar «Actualizar mis barras»."] = "Empty the cursor first, then press \"Update my bars\" again."
+M.EN["Puse el rango más alto en 1 botón de tus barras."] = "Upgraded 1 action button to the highest rank."
+M.EN["Puse el rango más alto en %d botones de tus barras."] = "Upgraded %d action buttons to the highest rank."
+M.EN["Actualizo tus barras al terminar la pelea."] = "I'll update your bars when the fight ends."
+-- 1.5.0 (oleada 3, F): talentos que tu árbol de Forever no tiene (Builds.lua)
+M.EN["Este talento no existe en Forever; lo dejé para que lo elijas tú: %s"] = "This talent doesn't exist in Forever; I left that point for you to choose: %s"
+M.EN["Estos talentos no existen en Forever; los dejé para que los elijas tú: %s"] = "These talents don't exist in Forever; I left those points for you to choose: %s"
+M.EN["Todavía no se pueden tomar (su fila no se abre o les falta el de la flecha): %s."] = "Can't be taken yet (their row isn't open or they need the talent before them): %s."

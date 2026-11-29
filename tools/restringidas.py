@@ -135,7 +135,7 @@ def revisar(imprimir=False) -> list:
     """-> lista de problemas («nueva: archivo|función (línea)»)."""
     nombres = restringidas()
     if not nombres:
-        return ["no encontré la documentación del juego (python -I tools/fetch_upstream.py)"]
+        return ["no encontré la documentación del juego (referencia/wow-ui-source, rama «forever»)"]
     lista = leer_lista()
     problemas, vistos = [], set()
     for rel, n, f in usos(nombres):

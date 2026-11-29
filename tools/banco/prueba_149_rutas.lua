@@ -448,7 +448,8 @@ PASO("U75: «Revisar Alfa» con su botón", function()
   local Nav = A.Nav
   if not (Ce and Nav) then return end
   conAvisos(function()
-    con(Nav, { nearby = false }, function() Ce.Ir("auction") end)
+    -- puente 1.5.0 (oleada 3, C): el buscador es de Rutas (CercaBuscar.lua); sin él, el aviso.
+    con(R, { CercaBuscar = false }, function() Ce.Ir("auction") end)
   end)
   local a = ultimo()
   REVISA(a and not (a.texto or ""):find("/alfa", 1, true), "el aviso manda a escribir un comando: " .. tostring(a and a.texto))

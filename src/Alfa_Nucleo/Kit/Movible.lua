@@ -649,6 +649,17 @@ end
 -- Eventos
 ---------------------------------------------------------------------------
 
+-- Los paquetes de Alfa que solo traen datos o textos (ninguno crea marcos).
+local PREFIJOS_DATOS = { "Alfa_Datos", "Alfa_Viajes", "Alfa_Guias", "Alfa_Ingles", "Alfa_Textos_",
+	"Alfa_Recoleccion_Nodos", "Alfa_Mazmorras_Consejos" }
+local function soloDatos(nombre)
+	for _, p in ipairs(PREFIJOS_DATOS) do
+		if nombre:sub(1, #p) == p then return true end
+	end
+	return false
+end
+K.MovibleSoloDatos = soloDatos
+
 if N.Evento then
 	N.Evento("MODIFIER_STATE_CHANGED", function() prestarRaton() end)
 	-- La pelea: nadie se queda con el ratón prestado.
@@ -660,7 +671,14 @@ if N.Evento then
 	end)
 	N.Evento("PLAYER_ENTERING_WORLD", function() buscarPendientes() end)
 	-- (un módulo que carga tarde arma sus marcos al cargar: se buscan en un momento)
-	N.Evento("ADDON_LOADED", function()
+	N.Evento("ADDON_LOADED", function(_, nombre)
+		-- 1.5.0: los paquetes de datos y de textos de Alfa que cargan a pedido (al buscar,
+		-- al seguir una guía, al viajar) no arman marcos: no hay nada que buscar. Tampoco
+		-- con todo ya unido a su marco. (Antes cada uno dejaba una tarea agarrada a toda la lista.)
+		if type(nombre) == "string" and soloDatos(nombre) then return end
+		local falta = false
+		for _, e in ipairs(LISTA) do if not e.marco then falta = true break end end
+		if not falta then return end
 		-- 1.4.7 (O16): en la ráfaga de ADDON_LOADED al entrar, el plazo no se reinicia con cada uno.
 		if N.UnaSiNo then N.UnaSiNo("kit.movibles.cargo", 1, buscarPendientes) else buscarPendientes() end
 	end)

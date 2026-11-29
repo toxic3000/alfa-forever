@@ -8,15 +8,15 @@ Esta es la misma página que ves en el juego en **Alfa > Acerca de > Créditos y
 
 Alfa lo hace toxic3000 para La Jauría. Es software libre (GPL-3.0) y su código está en github.com/toxic3000/alfa-forever.
 
-Alfa usa código y datos de estos proyectos libres, con sus avisos de autor y sus licencias incluidos en cada carpeta:
+Alfa usa datos y piezas de estos proyectos libres, con sus avisos de autor y sus licencias incluidos en cada carpeta:
 
-- Polestar, de The Polestar authors (GPL-3.0): el motor de guías, navegación y datos (github.com/fitzforge/polestar).
-- Shortest Path Forever, de Cillian Berragan (GPL-3.0-or-later): la navegación y los servicios cercanos.
-- pfQuest, de shagu (MIT): datos de misiones, PNJ y objetos.
-- VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.
-- OpenMap, de OpenMap contributors (MIT): la lógica del mapa continuo y las máscaras de territorio.
+- VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos de Alfa (misiones, PNJ, objetos, viajes y nodos de recolección), solo números y lugares.
+
+Alfa nació en 2026 sobre Polestar (GPL-3.0, The Polestar authors). Desde la 1.5.0 todo el código, los datos y el arte de Alfa son propios; gracias a Polestar por el punto de partida.
+
+- OpenMap, de OpenMap contributors (MIT): la forma de reconocer nombres con apellido y reino en La Jauría.
 - Letras Inter, Fira Sans y Open Sans (SIL Open Font License 1.1).
-- Los datos que trae Polestar también vienen de QuestieDB, Efficient Games (CC BY 4.0), VMaNGOS, CMaNGOS y Factoruide (GPL) y de ForeverLevelingBiS de Thunder (MIT); sus avisos están en cada LICENSE-DATA.txt.
+- Inspirado en Shortest Path Forever, de Cillian Berragan, y en pfQuest, de shagu: la navegación y los datos de Alfa ahora son propios, hechos de nuevo.
 - El logo, el lobo, Lya y los módulos propios de Alfa son de toxic3000 / La Jauría (GPL-3.0).
 
 Alfa no está afiliado a esos proyectos ni ellos lo respaldan; gracias a todos por compartir su trabajo.
@@ -27,15 +27,15 @@ World of Warcraft, Warcraft y Blizzard Entertainment son marcas de Blizzard Ente
 
 Alfa is made by toxic3000 for La Jauría. It is free software (GPL-3.0) and its source is at github.com/toxic3000/alfa-forever.
 
-Alfa uses code and data from these free projects, with their copyright notices and licenses included in each folder:
+Alfa uses data and pieces from these free projects, with their author notices and licenses included in each folder:
 
-- Polestar, by The Polestar authors (GPL-3.0): the guide, navigation and data engine (github.com/fitzforge/polestar).
-- Shortest Path Forever, by Cillian Berragan (GPL-3.0-or-later): navigation and nearby services.
-- pfQuest, by shagu (MIT): quest, NPC and object data.
-- VMaNGOS (GPL-2.0 or later) and CMaNGOS Classic-DB (GPL-3.0): Alfa's own data (quests, NPCs and items), numbers and places only.
-- OpenMap, by OpenMap contributors (MIT): the seamless map logic and territory masks.
+- VMaNGOS (GPL-2.0 or later) and CMaNGOS Classic-DB (GPL-3.0): Alfa's data (quests, NPCs, items, travel and gathering nodes), only numbers and places.
+
+Alfa was born in 2026 on Polestar (GPL-3.0, The Polestar authors). Since 1.5.0 all of Alfa's code, data and art are its own; thanks to Polestar for the starting point.
+
+- OpenMap, by OpenMap contributors (MIT): how La Jauría recognizes names with a surname and realm.
 - Inter, Fira Sans and Open Sans typefaces (SIL Open Font License 1.1).
-- The data Polestar ships also comes from QuestieDB, Efficient Games (CC BY 4.0), VMaNGOS, CMaNGOS and Factoruide (GPL) and from ForeverLevelingBiS by Thunder (MIT); their notices are in each LICENSE-DATA.txt.
+- Inspired by Shortest Path Forever, by Cillian Berragan, and pfQuest, by shagu: Alfa's navigation and data are now its own, made anew.
 - The logo, the wolf, Lya and Alfa's own modules are by toxic3000 / La Jauría (GPL-3.0).
 
 Alfa is not affiliated with or endorsed by those projects; thanks to all of them for sharing their work.
@@ -47,10 +47,6 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks of Blizzar
 | Archivo / File | Qué cubre (en español) |
 |---|---|
 | `Alfa/LICENSE` | Alfa y Polestar (GPL-3.0) |
-| `Alfa_Codex/LICENSE-DATA.txt` | las fuentes de datos del Codex |
-| `Alfa_Guides/LICENSE-DATA.txt` | las fuentes de datos de las guías |
-| `Alfa_Nav/LICENSE` | la navegación (Shortest Path Forever, GPL) |
-| `Alfa_Nav/CREDITS.md` | los créditos de la navegación |
 | `Alfa_Recoleccion/LICENSE-VMaNGOS.txt` | el índice de nodos de Recolección: VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Recoleccion/LICENSE-CMaNGOS.md` | el índice de nodos de Recolección: CMaNGOS Classic-DB (GPL-3.0) |
 | `Alfa_Recoleccion/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (Recolección) |
@@ -70,7 +66,7 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks of Blizzar
 | `Alfa_Mundo/LICENSE-CMaNGOS.md` | el mapa de Alfa: CMaNGOS Classic-DB (GPL-3.0) |
 | `Alfa_Mundo/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (mapa) |
 | `Alfa_Manada/LICENSE-OpenMap.txt` | la lógica de OpenMap en el mapa de la manada (MIT) |
-| `Alfa_Builds/LICENSE-Polestar.txt` | lo de Polestar en Talentos (GPL-3.0) |
+| `Alfa_Builds/LICENSE-VMaNGOS.txt` | los talentos de los builds: VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa/Media/Fonts/Inter-OFL.txt` | la letra Inter (OFL) |
 | `Alfa/Media/Fonts/FiraSans-OFL.txt` | la letra Fira Sans (OFL) |
 | `Alfa/Media/Fonts/OpenSans-OFL.txt` | la letra Open Sans (OFL) |

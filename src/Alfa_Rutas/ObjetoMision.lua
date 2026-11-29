@@ -22,7 +22,7 @@
 --   Objeto.Pintar()
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local Ob = {}
 M.Objeto = Ob
 

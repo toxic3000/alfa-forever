@@ -1,0 +1,9 @@
+{
+ "Dar este tramo por hecho": "Dar este trecho por concluído",
+ "La flecha no va por un viaje con tramos.": "A seta não está seguindo uma viagem com trechos.",
+ "No encontré la zona «%s».": "Não encontrei a zona “%s”.",
+ "Salta el tramo de ahora del viaje y planea el resto sin él": "Pula o trecho atual da viagem e planeja o resto sem ele",
+ "Saltar este tramo": "Pular este trecho",
+ "Uso: /way [zona] <x> <y> [texto]  ·  /way reset": "Uso: /way [zona] <x> <y> [texto]  ·  /way reset",
+ "Ya vas a bordo: este tramo no se puede saltar.": "Você já está a bordo: este trecho não pode ser pulado."
+}

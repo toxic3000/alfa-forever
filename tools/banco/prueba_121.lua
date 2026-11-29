@@ -228,8 +228,9 @@ local NODOS = { [101] = enKalimdor(60, 52), [102] = enKalimdor(55, 40), [103] = 
 local enAire = false
 A.Compat.IsOnTaxi = function() return enAire end
 AlfaNucleo.Cliente.EnVuelo = A.Compat.IsOnTaxi -- puente 1.4.8
-A.Maps.Client.TaxiSlot = function(slot) return 100 + slot, "Nodo " .. slot .. ", Kalimdor" end
-A.Nav.GetTaxiNode = function(id) local p = NODOS[id] return p and { c = p[1], wx = p[2], wy = p[3] } end
+-- puente 1.5.0: sin Polestar no hay A.Maps ni A.Nav (los nodos los da N.Viaje).
+if rawget(A, "Maps") then A.Maps.Client.TaxiSlot = function(slot) return 100 + slot, "Nodo " .. slot .. ", Kalimdor" end end
+if rawget(A, "Nav") then A.Nav.GetTaxiNode = function(id) local p = NODOS[id] return p and { c = p[1], wx = p[2], wy = p[3] } end end
 GetNumRoutes = function() return 2 end
 TaxiGetNodeSlot = function(slot, i, origen) if origen then return i end return i + 1 end
 -- puente 1.5.0: el tiempo de vuelo lo da N.Viaje (medido o estimado), menos lo que llevas en el aire.

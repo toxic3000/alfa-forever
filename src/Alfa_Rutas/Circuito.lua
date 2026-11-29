@@ -17,7 +17,7 @@
 --   Circuito.Ahora()                arma, instala y abre la guía
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local I = M.Indice
 local Ci = {}
 M.Circuito = Ci
@@ -32,7 +32,7 @@ local MAX_TOMAR = 12   -- misiones nuevas que entran como mucho
 local MAX_PASADAS = 6  -- vueltas de 2-opt
 
 local function CP() return N.Cliente end
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function encendido() return N.Ajuste(M.ID .. ".circuito") ~= false end
 
@@ -143,7 +143,7 @@ local function partes(idx, desde, ceder)
 	local out, usadas = {}, {}
 	-- Las que llevas: lo que falta o su entrega, aquí.
 	for _, qid in ipairs(Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
-		local q = C.Quest(qid)
+		local q = C.Mision(qid)
 		local pm = q and I.PasosMision(q, desde)
 		if pm and not pm.dentro and not pm.sinCargar then
 			pm.q = q
@@ -174,7 +174,7 @@ local function partes(idx, desde, ceder)
 		local n = 0
 		for _, c in ipairs(nuevas) do
 			if n >= MAX_TOMAR then break end
-			local q = C.Quest(c.e.id)
+			local q = C.Mision(c.e.id)
 			local pm = q and I.PasosMision(q, desde)
 			if pm and not pm.dentro and not pm.sinCargar and not (evitar and pm.grupo) and pm.aceptar and enMapa(pm.fin, map) then
 				pm.q = q

@@ -82,7 +82,7 @@ step("El aviso de viaje habla como La Jauría", function()
 end)
 
 step("La tarjeta de raros: Lya lo olfateó", function()
-  local Tt = ns.Rares and ns.Rares.Toast
+  local Tt = RAROS_MOTOR().Toast
   check(Tt and Tt.Show, "no está la tarjeta de raros")
   Tt.Show({ kind = "rare", id = 61, name = "Thuros Dedosligeros", level = 29, zone = "Bosque de Elwynn",
     map = 1429, x = 0.5, y = 0.5, yards = 85 })
@@ -102,7 +102,7 @@ step("La tarjeta de raros: Lya lo olfateó", function()
 end)
 
 step("El fundador es Toxic", function()
-  local R = ns.Rares
+  local R = RAROS_MOTOR()
   check(R.FOUNDER == "Toxic Darunia", "el fundador es " .. tostring(R.FOUNDER))
   check(R.IsFounder("Toxic Darunia") and R.IsFounder("Toxic Darunia-Reino"), "no reconoce a Toxic")
   check(not R.IsFounder("Fitz Alfa"), "todavía reconoce al de Polestar")

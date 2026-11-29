@@ -312,6 +312,11 @@ PASO("36. La flecha a pie o en montura: el precio de caminar y el camino que se 
   local largo = { from = { c = 1, wx = 0, wy = 0 }, to = { c = 1, wx = 4000, wy = 0 }, seconds = 700 }
   local replanes = 0
   local T = A.Nav.travel
+  -- puente 1.5.0 (oleada 3, C): sin el motor, rehacer el camino es volver a poner el
+  -- mismo destino en N.Viaje (Mover); se cuenta ahí también.
+  local Vj = AlfaNucleo.Viaje
+  local destino = { map = 1411, x = 50, y = 50 }
+  con(Vj, { DestinoActual = function() return destino end, Mover = function() replanes = replanes + 1 return true end }, function()
   con(T, { Replan = function() replanes = replanes + 1 end }, function()
     con(A.Nav, { GetTarget = function() return { map = 1411, x = 50, y = 50 } end }, function()
       Mt.Cambiar("pie")
@@ -328,6 +333,7 @@ PASO("36. La flecha a pie o en montura: el precio de caminar y el camino que se 
         REVISA(not Mt.EnMontura(), "en «según vayas», a pie cuenta como montura")
       end)
     end)
+  end)
   end)
   REVISA(replanes >= 3, "cambiar el modo no rehace el camino de la flecha (" .. replanes .. ")")
   REVISA(opcion(Ru.Flecha.Opciones(), "Camino:"), "el clic derecho de la flecha no trae «Camino: …»")

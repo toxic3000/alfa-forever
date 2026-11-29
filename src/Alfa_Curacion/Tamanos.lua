@@ -113,6 +113,14 @@ function Tm.Actual() return actual end
 function Tm.Restablecer()
 	M.Datos().tamanos = {}
 	actual = nil
+	-- 1.5.0: y las medidas de ahora, a las de fábrica. «Restablecer página» pone cada
+	-- ajuste de fábrica uno por uno, y el de «porTamano» volvía a poner las de antes
+	-- (las de solo) justo antes de llegar aquí: se quedaban como nuevas «de siempre».
+	if not M.EnCombate() then
+		poniendo = true
+		for _, k in ipairs(CLAVES) do N.Set(ID, k, nil) end
+		poniendo = false
+	end
 	if activo() and not M.EnCombate() then Tm.Cambiar() end
 end
 

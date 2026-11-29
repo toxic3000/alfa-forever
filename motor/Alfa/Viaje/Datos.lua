@@ -285,6 +285,15 @@ local function armarCaminos()
 	return g
 end
 
+-- 1.5.0 (oleada 3, lo pidió Alfa_Mundo/Entradas.lua): la red a pie para otros módulos.
+--   V.RedAPie(fn) -> { c, x, y, lados = { [a] = { [b] = yardas } } } | nil   (solo leer;
+--   nil mientras se arma: fn() al terminar; en combate, lo ya armado o nil)
+function V.RedAPie(fn)
+	if InCombatLockdown and InCombatLockdown() then return P.caminos end
+	local ok, g = pcall(P.PrepararCaminos, fn)
+	return ok and g or nil
+end
+
 -- -> la red a pie | nil (todavía armándose: vuelve a preguntar; fn() al terminar)
 function P.PrepararCaminos(fn)
 	if P.caminos then

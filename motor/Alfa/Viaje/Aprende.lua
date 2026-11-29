@@ -663,16 +663,24 @@ P.AlSalirDelMundo, P.AlEntrarAlMundo = alSalirDelMundo, alEntrarAlMundo
 ---------------------------------------------------------------------------
 local reloj = nil
 local function arrancarMuestras()
-	if reloj or not (B.Repetidor and C_Timer and C_Timer.NewTicker) then return end
+	if reloj then return end
 	-- Cada 2 s cerca de un muelle; si no, cada 10 s (una lectura de posición).
 	local cuenta10 = 0
-	reloj = B.Repetidor(2, function()
+	local function muestra()
 		cuenta10 = cuenta10 + 1
 		if P.cercaDeMuelle or muelle or cuenta10 >= 5 then
 			cuenta10 = 0
 			P.Muestra()
 		end
-	end)
+	end
+	-- 1.5.0: en el reloj de Alfa (una tarea con clave, se ve en /alfa rendimiento),
+	-- nunca un C_Timer.NewTicker suelto. Sin el núcleo (banco del motor solo), el repetidor.
+	local Nu = rawget(_G, "AlfaNucleo")
+	if Nu and Nu.Cada then
+		reloj = Nu.Cada("viaje.muestras", 2, muestra)
+	elseif B.Repetidor and C_Timer and C_Timer.NewTicker then
+		reloj = B.Repetidor(2, muestra)
+	end
 end
 P.ArrancarMuestras = arrancarMuestras
 

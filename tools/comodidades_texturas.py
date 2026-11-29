@@ -10,6 +10,7 @@ juego con SetVertexColor, del color del estilo):
   com-moneda.tga   moneda (la recompensa que más vale)
   com-mira.tga     mira (el botón de blanco y el de raros)
   com-brillo.tga   brillo suave redondo (detrás de un botón)
+  com-infinito.tga el ∞ de las misiones nuevas de Forever (MisionesDatos.lua)
 Nada copiado: son formas geométricas con borde suavizado (4x4 muestras por píxel).
 """
 import math
@@ -77,6 +78,21 @@ def main():
 
     tga("com-mira.tga", 64, mira)
     tga("com-brillo.tga", 64, lambda x, y: max(0.0, 1 - math.hypot(x, y)) ** 2)
+
+    # 1.5.0 (oleada 3): el ∞ de las misiones nuevas de Forever. Una lemniscata
+    # (x² + y²)² = a²(x² − y²) con trazo parejo: la distancia a la curva se
+    # aproxima con |f| / |∇f|. Cabe en la franja del medio (se recorta 32x16).
+    def infinito(x, y):
+        a = 0.86
+        r2 = x * x + y * y
+        f = r2 * r2 - a * a * (x * x - y * y)
+        gx = 4 * x * r2 - 2 * a * a * x
+        gy = 4 * y * r2 + 2 * a * a * y
+        g = math.hypot(gx, gy)
+        d = abs(f) / g if g > 1e-6 else 0.0
+        return max(0.0, min(1.0, (0.11 - d) / 0.03))
+
+    tga("com-infinito.tga", 32, infinito)
     print("texturas en", SALIDA.relative_to(RAIZ).as_posix())
 
 

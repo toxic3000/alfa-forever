@@ -40,7 +40,6 @@
  "Alfa no pudo armar el camino a %s (%s). Míralo en el Buscador.": "Alfa konnte den Weg zu %s (%s) nicht erstellen. Schau in „Nachschlagen“ nach.",
  "Alfa no sabe de dónde sale este objeto.": "Alfa weiß nicht, woher dieser Gegenstand kommt.",
  "Alfa vuelve a elegir desde donde estás ahora (las misiones fijas se quedan).": "Alfa wählt neu ab deinem aktuellen Standort (fixierte Quests bleiben).",
- "Alfa_Codex está apagado en la lista de addons.": "Alfa_Codex ist in der AddOn-Liste ausgeschaltet.",
  "Aquí verás las misiones de cada tramo. Agrega tu primer tramo a la izquierda.": "Hier siehst du die Quests jeder Etappe. Füge links deine erste Etappe hinzu.",
  "Arcos": "Bögen",
  "Arma tu propia ruta, libera tus misiones y encuentra cualquier objeto del juego.": "Bau deine eigene Route, räum dein Questlog auf und finde jeden Gegenstand im Spiel.",
@@ -108,5 +107,6 @@
  "Alfa está armando tu ruta…": "Alfa baut deine Route...",
  "Alfa está eligiendo…": "Alfa wählt aus...",
  "Buscando otras misiones…": "Suche andere Quests...",
- "Cambiar nombre…": "Umbenennen..."
+ "Cambiar nombre…": "Umbenennen...",
+ "Alfa_Datos está apagado en la lista de addons.": "Alfa_Datos ist in der AddOn-Liste ausgeschaltet."
 }

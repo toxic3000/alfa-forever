@@ -12,7 +12,7 @@
 -- ParaTi, Titulo); cada una se lee de su ficha (M.Guias.Info), sin armar pasos.
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 local B = {}
 M.Biblioteca = B

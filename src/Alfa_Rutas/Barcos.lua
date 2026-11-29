@@ -4,11 +4,11 @@
 --
 -- Cada muelle y torre de zepelines de tu facción (o neutral) lleva un pin en
 -- el mapa del mundo con cuánto falta para que llegue («1:20») y, al pasar el
--- ratón, a dónde va y cuándo sale. Los horarios son los del motor
--- (Nav/Transit.lua: el aviso de barcos lee lo mismo): un barco que alguien
+-- ratón, a dónde va y cuándo sale. Los horarios son los de Alfa
+-- (N.Viaje.Horarios(): el aviso de barcos lee lo mismo): un barco que alguien
 -- ya tomó tiene la hora exacta; si no, «espera de unos 3 min» (sin cuenta
--- atrás, porque nadie lo ha medido). Los muelles salen de los datos de viaje
--- (Nav.GetTravelData().transports). Mientras el mapa está abierto la cuenta
+-- atrás, porque nadie lo ha medido). Los muelles salen de la red de viaje de
+-- Alfa (N.Viaje.LugaresDeViaje().transportes). Mientras el mapa está abierto la cuenta
 -- se pone al día cada segundo; cerrado, nada corre. Ajuste rutas.horarios.
 --
 -- 1.3.1: el segundo lo da el reloj de Alfa (N.Cada "rutas.barcos", fuera de
@@ -22,7 +22,7 @@
 --   Barcos.Pintar()
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local Bc = {}
 M.Barcos = Bc
 
@@ -40,16 +40,7 @@ local function TR()
 	return V and type(V.Horarios) == "function" and V.Horarios() or nil
 end
 
-local function faccion()
-	local f = UnitFactionGroup and UnitFactionGroup("player")
-	if f == "Alliance" then return 1 elseif f == "Horde" then return 2 end
-	return 3
-end
-
-local function mia(m)
-	local f = faccion()
-	return not m or m == 3 or f == 3 or m == f
-end
+-- (de tu facción o neutrales: ya lo filtra N.Viaje.LugaresDeViaje)
 
 local function cuenta(seg)
 	seg = max(0, ceil(seg))
@@ -57,10 +48,17 @@ local function cuenta(seg)
 end
 Bc.Cuenta = cuenta
 
+-- El nombre de un muelle: el que aprendió el viaje (N.Viaje.NombreLugar) o el de su zona.
 local function nombre(p)
-	local T = A.Nav and A.Nav.travel
-	return (T and T.PlaceName and T.PlaceName(p)) or (p and p.name) or "?"
+	local V = N.Viaje
+	local n = V and type(V.NombreLugar) == "function" and V.NombreLugar(p)
+	if n then return n end
+	return (p and p.map and M.Zona(p.map)) or "?"
 end
+
+-- Un extremo de la red de viaje en su mapa del juego (M.BD.EnMapa, Datos.lua).
+local function enMapa(p) return M.BD.EnMapa(p) end
+local TIPO = { barco = "boat", zepelin = "zeppelin" }
 
 -- 1.3.4: sin tablas ni funciones nuevas que no hagan falta (corre cada
 -- segundo con el mapa abierto).
@@ -94,21 +92,33 @@ local function agregar(out, t, lado, e, otro, X, ahora)
 		segundos = llega, sale = sale, siguiente = siguiente, map = e.map, x = e.x, y = e.y, f = e.f }
 end
 
+-- (la red solo cambia al cargar o aprender: los muelles en su mapa se guardan)
+local muelles, muellesDe = nil, nil
 function Bc.Lista()
-	local Nav, X = A.Nav, TR()
-	if not (Nav and Nav.GetTravelData) then return {} end
-	local ok, d = pcall(Nav.GetTravelData)
-	if not (ok and type(d) == "table") then return {} end
+	local V, X = N.Viaje, TR()
+	if not (V and type(V.LugaresDeViaje) == "function") then return {} end
+	-- (nunca carga la red de viaje: eso lo hace abrir el mapa, Bc.Pintar)
+	if type(V.Listo) == "function" and not V.Listo() then return {} end
+	if not muelles or muellesDe ~= (V.Listo and V.Listo()) then
+		local d = V.LugaresDeViaje()
+		if not d then return {} end
+		muelles, muellesDe = {}, V.Listo and V.Listo()
+		for _, t in ipairs(d.transportes or {}) do
+			local kind = TIPO[t.tipo]
+			if kind then
+				muelles[#muelles + 1] = { id = t.id, kind = kind, a = enMapa(t.a), b = enMapa(t.b) }
+			end
+		end
+	end
 	local ahora = X and X.Now and X.Now() or 0
 	local out = {}
-	for _, t in ipairs(d.transports or {}) do
-		if (t.kind == "boat" or t.kind == "zeppelin") and mia(t.faction) then
-			agregar(out, t, "a", t.a, t.b, X, ahora)
-			agregar(out, t, "b", t.b, t.a, X, ahora)
-		end
+	for _, t in ipairs(muelles) do
+		agregar(out, t, "a", t.a, t.b, X, ahora)
+		agregar(out, t, "b", t.b, t.a, X, ahora)
 	end
 	return out
 end
+function Bc.Olvidar() muelles = nil end
 
 local function rgb(nombre)
 	local r, g, b = K.Color(nombre)
@@ -188,12 +198,12 @@ end
 local function quitar(P)
 	N.Quitar(RELOJ)
 	firma = nil
-	if P and P.ClearLayer then P.ClearLayer(CAPA) end
+	if P and P.Limpiar then P.Limpiar(CAPA) end
 end
 
 function Bc.Pintar()
-	local P = A.Pins
-	if not (P and P.SetLayer and P.ClearLayer) then return end
+	local P = N.Pines
+	if not (P and P.Capa and P.Limpiar) then return end
 	local mapa = rawget(_G, "WorldMapFrame")
 	if not encendido() or not (mapa and mapa:IsShown()) then
 		quitar(P)
@@ -206,7 +216,7 @@ function Bc.Pintar()
 	if nueva == firma then return end
 	firma = nueva
 	local pines = Bc.Pines(lista)
-	if #pines > 0 then P.SetLayer(CAPA, pines, { world = true, minimap = false, edge = false }) else P.ClearLayer(CAPA) end
+	if #pines > 0 then P.Capa(CAPA, pines, { mundo = true, minimapa = false, borde = false }) else P.Limpiar(CAPA) end
 end
 
 -- El mapa del juego dice cuándo se abre y se cierra.
@@ -215,9 +225,20 @@ local function vigilar()
 	local mapa = rawget(_G, "WorldMapFrame")
 	if not mapa or vigilado then return end
 	vigilado = true
-	mapa:HookScript("OnShow", function() Bc.Pintar() end)
-	mapa:HookScript("OnHide", function() quitar(A.Pins) end)
-	if mapa:IsShown() then Bc.Pintar() end
+	mapa:HookScript("OnShow", function() Bc.Abrir() end)
+	mapa:HookScript("OnHide", function() quitar(N.Pines) end)
+	-- (al entrar, nada: ni la red de viaje ni el reloj; los pone abrir el mapa)
+end
+
+-- El jugador abrió el mapa: la red de viaje se carga si hace falta (fuera de
+-- combate; es lo que trae los muelles) y se pinta.
+function Bc.Abrir()
+	local V = N.Viaje
+	if encendido() and V and type(V.Listo) == "function" and not V.Listo() and type(V.Cargar) == "function"
+		and not (InCombatLockdown and InCombatLockdown()) then
+		pcall(V.Cargar)
+	end
+	Bc.Pintar()
 end
 
 N.AlConectar(function()

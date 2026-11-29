@@ -425,7 +425,8 @@ local function saludar()
 	if not libre("login") then return end -- espera: combate, cinemática o instancia
 	saludoPendiente = false
 	datos().introDia = M.HoyDia() -- 1.4.9 (U11)
-	local nombre = UnitName and UnitName("player")
+	-- 1.5.0: el nombre puede llegar en secreto (mazmorras, combate): sin poder leerlo, el saludo va sin nombre.
+	local nombre = UnitName and N.Leer(UnitName("player"))
 	local texto = type(nombre) == "string" and nombre ~= "" and string.format(L["¡De vuelta en la manada, %s!"], nombre) or nil
 	if M.Intro then M.Intro(nil, { texto = texto }) end
 end

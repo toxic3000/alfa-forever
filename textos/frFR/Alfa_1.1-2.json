@@ -124,7 +124,6 @@
  "Explicar por qué, unas pocas veces": "Expliquer pourquoi, quelques fois",
  "Falta algo.": "Il manque quelque chose.",
  "Faltan los datos del mundo": "Données du monde manquantes",
- "Faltan los datos del mundo de Alfa (la carpeta Alfa_Codex): instala todas las carpetas de Alfa.": "Les données du monde d'Alfa manquent (le dossier Alfa_Codex) : installez tous les dossiers d'Alfa.",
  "Feral": "Farouche",
  "Fijar tu hogar en la posada de tu guía": "Lier ton foyer à l'auberge de ton guide",
  "Fondo, pestañas y caja de escribir con tu estilo.": "Fond, onglets et champ de saisie à ton style.",
@@ -244,5 +243,6 @@
  "Lya en tu pantalla": "Lya sur ton écran",
  "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "Le maître de vol, l'auberge, la réparation, la banque... le plus proche (/alfa cerca ayuda).",
  "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa ne sait pas encore d'où elle vient ; si tu l'as déjà, tu la vois dans ton journal des montures.",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "Les fenêtres de discussion, leurs onglets et la zone de saisie prennent le style choisi ci-dessous et changent avec lui. Désactivé, le chat habituel revient aussitôt."
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "Les fenêtres de discussion, leurs onglets et la zone de saisie prennent le style choisi ci-dessous et changent avec lui. Désactivé, le chat habituel revient aussitôt.",
+ "Faltan los datos del mundo de Alfa (la carpeta Alfa_Datos): instala todas las carpetas de Alfa.": "Les données du monde d'Alfa manquent (le dossier Alfa_Datos) : installez tous les dossiers d'Alfa."
 }

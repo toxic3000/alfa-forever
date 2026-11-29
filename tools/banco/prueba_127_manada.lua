@@ -65,6 +65,13 @@ local function ponerHistorial(h)
   local r = GetRealmName and GetRealmName()
   if type(r) ~= "string" or r == "" then r = "?" end
   AlfaDB.rares = { history = { [r] = h } }
+  -- puente 1.5.0 (oleada 3): sin Polestar el historial es el de AlfaRaros
+  -- (AlfaNucleoDB.raros.historial[reino]): se pone ahí también.
+  local R = rawget(_G, "AlfaRaros")
+  if type(R) == "table" and R.Historial and R.Reino then
+    R.Historial()
+    AlfaNucleo.Datos("raros").historial[R.Reino()] = h
+  end
 end
 step("El mapa: la guarida en el cuadro y la marca del llamado", function()
   local Mapa = MN.Mapa

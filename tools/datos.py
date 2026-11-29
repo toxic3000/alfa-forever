@@ -68,6 +68,11 @@ patch 10); lo que no tenga, de CMaNGOS.
     objetos (clase, calidad, ranura, niveles, quién lo usa, grupo, estadísticas con los bonos
     de equipar), fuentes de todos (quién lo suelta, cofres, comerciantes, misiones,
     contenedores, recetas, pesca, botín del mundo) y recetas (objeto, oficio, rangos, reactivos).
+1.5.0, oleada 3 (ESQUEMA_OBJETOS 2): las guías de oficio de Alfa sin las de Polestar.
+  - recetas: campos 9-12 (la enseña un instructor, lo que cobra, la sabes al aprender el oficio, su recarga).
+  - oficios (nuevo): por línea de oficio, los instructores de cada rango (el hechizo de rango
+    es el de efecto 118 con su paso; npc_trainer y npc_trainer_template enseñan con un hechizo
+    de efecto 36) y el objeto que enseña un rango (los libros).
 """
 from __future__ import annotations
 
@@ -85,6 +90,7 @@ SALIDA = FUENTES / "datos"
 NOTAS = RAIZ / "docs" / "notas-1.4.6" / "datos.md"
 POLESTAR = RAIZ / "upstream" / "polestar-0.3.7.2"
 PATCH = 10  # 1.12 en VMaNGOS
+BUILD = 5875  # 1.12.1 (las filas de VMaNGOS con build_min/build_max)
 # 1.4.8 (C5): la versión del formato del paquete (D.Agregar("esquema", N)). Súbela
 # cuando cambie lo que lee Alfa_Nucleo/DatosPropios.lua (y su AD.ESQUEMA con ella).
 #   1: 1.4.6-1.4.7 (sin línea de esquema)
@@ -97,7 +103,7 @@ PATCH = 10  # 1.12 en VMaNGOS
 ESQUEMA = 4
 # 1.5.0: el formato de Alfa_Datos_Objetos (catálogo, fuentes de todos los objetos y
 # recetas): lo lee AlfaDatos (AD.ESQUEMA_OBJETOS). Súbelo cuando cambie.
-ESQUEMA_OBJETOS = 1
+ESQUEMA_OBJETOS = 2
 RADIO = 60.0  # yardas: puntos más cerca que esto van en el mismo grupo
 
 # Tipos de objetivo (igual orden que usa hoy el motor, para cambiar sin dolor en la fase 3)
@@ -486,7 +492,7 @@ def armar(c, jefes=None, ft=None) -> dict:
 #               15 más probables), cofres, comerciantes, misiones que lo dan (y a
 #               elegir), dentro de qué contenedor, qué receta lo fabrica, dónde se pesca,
 #               y si es botín del mundo (lo sueltan más de 40 a menos del 1 %)
-#   recetas     (Alfa_Datos_Objetos) cada hechizo de oficio que fabrica algo: objeto,
+#   recetas     (Alfa_Datos_Objetos) cada hechizo de oficio que fabrica algo (o encanta: objeto 0): objeto,
 #               cuántos, oficio, rango, reactivos y el objeto que lo enseña
 # ---------------------------------------------------------------------------
 CONTINENTES = {0, 1}
@@ -512,6 +518,64 @@ def _c(r, *nombres, d=0):
         if v is not None:
             return v
     return d
+
+
+def instructores(bases, hay, efectos_de: dict, ct: dict, cat: dict) -> tuple[dict, dict]:
+    """1.5.0, oleada 3 (las guías de oficio de Alfa): quién enseña cada receta y cada
+    rango de oficio.
+    Los instructores no enseñan la receta: lanzan un hechizo «aprender» (efecto 36)
+    cuyo disparo es la receta o el rango. npc_trainer va por PNJ y
+    npc_trainer_template por plantilla (creature_template.trainer_id en VMaNGOS,
+    TrainerTemplateId en CMaNGOS). VMaNGOS manda; CMaNGOS solo suma lo que falta.
+    El hechizo de cada rango (Aprendiz ... Artesano) es el de efecto 118 (habilidad)
+    con su paso (1-4) y su oficio; el libro de un rango, el objeto que lo enseña.
+    efectos_de: hechizo -> [(efecto, aura, base + 1, misc, disparo, objeto), ...].
+    -> ensenan { hechizo: { pnj: (costo, habilidad, nivel) } },
+       oficios { línea: (pnj de Aprendiz, de Oficial, de Experto, de Artesano (texto «a,b»),
+                 libro 1, libro 2, libro 3, libro 4) }"""
+    ensena_hechizo, rango_de = {}, {}
+    for sid, efs in efectos_de.items():
+        for e, _, base, misc, t, _ in efs:
+            if e == 36 and t > 0 and sid not in ensena_hechizo:
+                ensena_hechizo[sid] = t
+            if e == 118 and misc in OFICIOS and 1 <= base <= 4:
+                rango_de[sid] = (misc, base)
+    por_plantilla = defaultdict(set)
+    for i, r in ct.items():
+        t = int(_c(r, "trainer_id", "trainertemplateid") or 0)
+        if t > 0:
+            por_plantilla[t].add(i)
+    ensenan = {}
+    for c in bases:
+        de_base = defaultdict(dict)
+        for tabla in ("npc_trainer", "npc_trainer_template"):
+            if tabla not in hay[c]:
+                continue
+            for r in filas(c, tabla):
+                bmin, bmax = r.get("build_min"), r.get("build_max")
+                if (bmin and int(bmin) > BUILD) or (bmax and int(bmax) < BUILD):
+                    continue
+                sp = int(r["spell"] or 0)
+                sp = ensena_hechizo.get(sp, sp)
+                quien = [r["entry"]] if tabla == "npc_trainer" else sorted(por_plantilla.get(r["entry"], ()))
+                for pnj in quien:
+                    if pnj in ct:
+                        de_base[sp].setdefault(pnj, (int(r.get("spellcost") or 0), int(r.get("reqskillvalue") or 0),
+                                                     int(r.get("reqlevel") or 0)))
+        for sp, t in de_base.items():
+            if sp not in ensenan:
+                ensenan[sp] = t
+    rangos = defaultdict(lambda: [[], [], [], [], 0, 0, 0, 0])
+    for sid, (sk, n) in rango_de.items():
+        rangos[sk][n - 1] = sorted(set(rangos[sk][n - 1]) | set(ensenan.get(sid, {})))
+    for i in sorted(cat):
+        rr = cat[i]
+        if rr[13] in rango_de:
+            sk, n = rango_de[rr[13]]
+            if not rangos[sk][3 + n]:
+                rangos[sk][3 + n] = i
+    oficios = {sk: tuple(",".join(map(str, x)) if isinstance(x, list) else x for x in v) for sk, v in rangos.items()}
+    return ensenan, oficios
 
 
 def armar_extra(v, cm, d) -> dict:
@@ -605,21 +669,31 @@ def armar_extra(v, cm, d) -> dict:
 
     # --- recetas (hechizos de oficio que fabrican algo) ------------------------
     sla = {}
+    al_aprender = set()  # 1.5.0 (oficios): las que sabes al aprender el oficio
     if v and "skill_line_ability" in hay[v]:
         for r in filas(v, "skill_line_ability"):
             if r["skill_id"] in OFICIOS:
                 sla[r["spell_id"]] = (r["skill_id"], int(r.get("req_skill_value") or 0), int(r.get("min_value") or 0),
                                       int(r.get("max_value") or 0))
+                if int(r.get("learn_on_get_skill") or 0) > 0:
+                    al_aprender.add(r["spell_id"])
     ensena = {}  # hechizo -> objeto que lo enseña
     for i, rr in cat.items():
         if rr[12] == 3 and rr[13]:
             ensena.setdefault(rr[13], i)
+    # --- 1.5.0 (oficios): quién enseña cada receta y cada rango de oficio -------
+    ensenan, out["oficios"] = instructores(bases, hay, {sid: efectos(sid) for sid in st}, ct, cat)
+
     recetas = {}
     for sid, (sk, rango, amarillo, gris) in sla.items():
         s = st.get(sid)
         if not s:
             continue
         hecho = next(((e, item, base) for e, _, base, _, _, item in efectos(sid) if e == 24 and item > 0), None)
+        if not hecho and any(e == 53 for e, *_ in efectos(sid)):
+            # 1.5.0, oleada 3: los encantamientos (efecto 53) no fabrican un objeto
+            # pero suben el oficio: van con objeto 0 (la guía de Encantamiento los usa).
+            hecho = (53, 0, 1)
         if not hecho:
             continue
         reactivos = []
@@ -627,7 +701,12 @@ def armar_extra(v, cm, d) -> dict:
             ri, rn = int(_c(s, f"reagent{k}")), int(_c(s, f"reagentcount{k}"))
             if ri > 0 and rn > 0:
                 reactivos += [ri, rn]
-        recetas[sid] = (hecho[1], max(1, hecho[2]), sk, rango, amarillo, gris, ",".join(map(str, reactivos)), ensena.get(sid, 0))
+        recetas[sid] = (hecho[1], max(1, hecho[2]), sk, rango, amarillo, gris, ",".join(map(str, reactivos)), ensena.get(sid, 0),
+                        # 1.5.0 (oficios): la enseña un instructor, lo que cobra, la sabes al aprender el oficio
+                        1 if sid in ensenan else 0, min((x[0] for x in ensenan.get(sid, {}).values()), default=0),
+                        1 if sid in al_aprender else 0,
+                        # y su recarga en segundos (la tela lunar, las transmutaciones: no sirven para subir)
+                        max(int(_c(s, "recoverytime") or 0), int(_c(s, "categoryrecoverytime") or 0)) // 1000)
     out["recetas"] = recetas
 
     # --- botín de los contenedores y de la pesca -------------------------------
@@ -695,7 +774,8 @@ def armar_extra(v, cm, d) -> dict:
             if p > rec[item]["dentro"].get(caja, 0):
                 rec[item]["dentro"][caja] = p
     for sid, r in recetas.items():
-        rec[r[0]]["fabrica"].add(sid)
+        if r[0] > 0:  # (un encantamiento no fabrica ningún objeto)
+            rec[r[0]]["fabrica"].add(sid)
     for a, (_, l) in out["pesca"].items():
         for item, p in l:
             rec[item]["pesca"][a] = p
@@ -1167,23 +1247,19 @@ CONTINENTE, ZONA, MAZMORRA = 2, 3, 4
 
 
 def marcos() -> dict:
-    """uiMapID -> marco del mapa (coordenadas del mundo).
-    De tools/mapas.json (lo que Alfa midió en el juego con /alfa mapas, tools/mapas.py); si no
-    está, de los marcos que Polestar leyó del cliente (provisional, solo zonas y sin rejilla)."""
+    """uiMapID -> marco del mapa (coordenadas del mundo), de tools/mapas.json: lo que Alfa midió
+    en el juego con /alfa mapas (tools/mapas.py), con la rejilla de la zona en cada punto de
+    cada continente. 1.5.0 (oleada 3): sin respaldo de Polestar; sin el archivo, no se arma nada."""
     propio = RAIZ / "tools" / "mapas.json"
-    if propio.exists():
-        m = json.loads(propio.read_text(encoding="utf-8"))
-        lado = int(m.get("lado") or 400)
-        REJILLA.clear()
-        for k, filas in (m.get("rejilla") or {}).items():
-            REJILLA[int(k)] = (lado, filas)
-        return {int(k): v for k, v in m["marcos"].items()}
-    t = (POLESTAR / "Polestar_QuestDB" / "MapFrames.lua").read_text(encoding="utf-8")
-    out = {}
-    for m in re.finditer(r"\[(\d+)\] = \{([^}]*)\}", t):
-        v = dict((k, float(x)) for k, x in re.findall(r"(\w+)=(-?[\d.]+)", m.group(2)))
-        out[int(m.group(1))] = v
-    return out
+    if not propio.exists():
+        raise SystemExit("Falta tools/mapas.json (los marcos de los mapas): en el juego, /alfa mapas; "
+                         "luego .venv/Scripts/python -I tools/mapas.py")
+    m = json.loads(propio.read_text(encoding="utf-8"))
+    lado = int(m.get("lado") or 400)
+    REJILLA.clear()
+    for k, filas in (m.get("rejilla") or {}).items():
+        REJILLA[int(k)] = (lado, filas)
+    return {int(k): v for k, v in m["marcos"].items()}
 
 
 def dentro(f: dict, x: float, y: float):
@@ -1587,9 +1663,13 @@ def escribir_extra(dest, cab, extra):
              + 'D.Agregar("catalogo", [[\n' + _lineas(extra["catalogo"], cat) + "\n]])\n")
     # fuentes: PNJ (id,%,...);objetos del mundo (id,%,...);comerciantes;misiones que lo dan;
     #   a elegir;dentro de (objeto,%,...);recetas (hechizo,...);pesca (área,%,...);botín del mundo (nivel mín,máx)
-    # recetas: objeto;cuántos;oficio;rango para aprender;amarillo;gris;reactivos (objeto,n,...);objeto que la enseña
+    # recetas: objeto;cuántos;oficio;rango para aprender;amarillo;gris;reactivos (objeto,n,...);objeto que la enseña;
+    #   la enseña un instructor (1);lo que cobra (cobre);la sabes al aprender el oficio (1);recarga (s)
+    # oficios (1.5.0): línea de oficio -> instructores de Aprendiz;de Oficial;de Experto;de Artesano
+    #   (PNJ,...);el objeto que enseña cada rango (los libros de Cocina, Primeros auxilios, Pesca)
     escribir(o / "Fuentes.lua", cab_o + 'D.Agregar("fuentes", [[\n' + _lineas(extra["fuentes"], lambda v: ";".join(v).rstrip(";")) + "\n]])\n"
-             + 'D.Agregar("recetas", [[\n' + _lineas(extra["recetas"], _campos) + "\n]])\n")
+             + 'D.Agregar("recetas", [[\n' + _lineas(extra["recetas"], _campos) + "\n]])\n"
+             + 'D.Agregar("oficios", [[\n' + _lineas(extra["oficios"], _campos) + "\n]])\n")
     escribir(o / "Alfa_Datos_Objetos.toc", TOC_OBJETOS)
     escribir(o / "LEEME.md", LEEME_OBJETOS)
     for base, archivo, nombre in (("vmangos", "LICENSE", "LICENSE-VMaNGOS.txt"), ("cmangos", "LICENSE.md", "LICENSE-CMaNGOS.md"),

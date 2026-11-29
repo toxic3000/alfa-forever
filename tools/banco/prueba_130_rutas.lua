@@ -218,6 +218,8 @@ end)
 step("Las grises que no valen la pena, con «Abandonar» que pregunta", function()
   local Gr = Ru.Grises
   check(Gr and Gr.Lista, "falta Grises.lua")
+  -- puente 1.5.0 (oleada 3, C): el premio de cada misión sale de los datos de Alfa (ya cargados).
+  if AlfaDatos and AlfaDatos.Cargar then AlfaDatos.Cargar() end
   local abandonadas, dialogo = {}, nil
   con(Cp, { GetLogQuests = function() return { 801, 802, 803, 804 } end,
     IsQuestReadyForTurnIn = function(q) return q == 804 end }, function()
@@ -266,6 +268,8 @@ step("El botón del objeto del motor: nombre, avance, tecla y la huella al poder
     propio = true
     b = CreateFrame("Button", "AlfaQuestItemButton", UIParent)
     b.Label = b:CreateFontString(nil, "OVERLAY")
+    -- 1.5.0: sin el motor el botón de verdad no existe y este de prueba necesita su letra, como el de Alfa
+    b.Label:SetFontObject(GameFontNormal)
   end
   check(_G.AlfaPasoObjeto == nil, "Alfa hizo otro botón seguro del objeto")
   b.itemID = 9001

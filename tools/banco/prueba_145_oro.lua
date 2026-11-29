@@ -408,7 +408,12 @@ PASO("14. Lo que no sabe se dice claro, y tu manada te dice qué lleva", functio
   Rm.Oir(nil, "Malo", { "s", "778", "1", "1", "abc" })
   REVISA(not AlfaComercio.MaterialesDe(777) and not AlfaComercio.MaterialesDe(778), "guardó una respuesta mala")
   -- El plan ya la desarma.
+  -- (puente 1.5.0, oleada 3: los datos de Alfa ya traen la receta de la poción; aquí
+  -- se prueba lo que Alfa no sabe, como una receta solo de Forever: sin ellos)
+  local datosReal = Ru.OficiosGuia.DatosAlfa
+  Ru.OficiosGuia.DatosAlfa = function() return nil end
   Cs.Indice(true)
+  Ru.OficiosGuia.DatosAlfa = datosReal
   local rc = Cs.Receta(POCION)
   REVISA(rc and rc.fuente == "manada", "Conseguir no usa la receta de la manada")
   local plan = Cs.Armar(POCION, 5)

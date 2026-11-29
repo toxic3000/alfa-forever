@@ -124,7 +124,6 @@
  "Explicar por qué, unas pocas veces": "Ein paar Mal erklären, warum",
  "Falta algo.": "Es fehlt etwas.",
  "Faltan los datos del mundo": "Weltdaten fehlen",
- "Faltan los datos del mundo de Alfa (la carpeta Alfa_Codex): instala todas las carpetas de Alfa.": "Alfas Weltdaten fehlen (der Ordner Alfa_Codex): Installiere alle Ordner von Alfa.",
  "Feral": "Wilder Kampf",
  "Fijar tu hogar en la posada de tu guía": "Deinen Ruhestein im Gasthaus deines Guides binden",
  "Fondo, pestañas y caja de escribir con tu estilo.": "Hintergrund, Tabs und Eingabefeld in deinem Stil.",
@@ -244,5 +243,6 @@
  "Lya en tu pantalla": "Lya auf deinem Bildschirm",
  "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "Flugmeister, Gasthaus, Reparatur, Bank... der nächstgelegene (/alfa cerca ayuda).",
  "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa weiß noch nicht, woher es kommt; wenn du es schon hast, siehst du es in deinem Reittierführer.",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "Chatfenster, ihre Reiter und das Eingabefeld übernehmen den Stil, den du unten wählst, und wechseln mit ihm. Schaltest du es aus, ist der gewohnte Chat sofort zurück."
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "Chatfenster, ihre Reiter und das Eingabefeld übernehmen den Stil, den du unten wählst, und wechseln mit ihm. Schaltest du es aus, ist der gewohnte Chat sofort zurück.",
+ "Faltan los datos del mundo de Alfa (la carpeta Alfa_Datos): instala todas las carpetas de Alfa.": "Alfas Weltdaten fehlen (der Ordner Alfa_Datos): Installiere alle Ordner von Alfa."
 }

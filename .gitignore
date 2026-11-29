@@ -17,3 +17,5 @@ docs/manual/*.pdf
 instalador/buzon_local.json
 # Bases libres de servidores (tools/fuentes.py); se bajan, no se suben.
 fuentes/
+# Armados de prueba de los agentes (1.5.0).
+dist15*/

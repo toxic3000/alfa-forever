@@ -18,6 +18,14 @@ local A = N.A
 local K = N.Kit
 local Ar = K.Armazon
 local W = A.Widgets
+-- puente 1.5.0: esta escena comparaba, pieza por pieza, el Kit con su gemelo
+-- de Widgets/Theme del motor. Sin el motor no hay gemelo: lo que se ve igual lo
+-- vigilan ahora las capturas.
+if not (type(W) == "table" and rawget(W, "Shell") and rawget(W, "Button")) then
+  RETIRADO("los gemelos del motor (Widgets/Theme) para comparar el Kit", "las capturas de tools/banco/vistas.lua (tools/regresion.py), prueba_140_ventana.lua, prueba_botones.lua")
+  PRUEBA_FIN()
+  return
+end
 
 local function conAjustes(aj, fn)
   local antes = {}

@@ -345,10 +345,11 @@ end
 -- ¿Es esta misión para ti? Solo lo que no cambia jugando (raza y clase de la
 -- base); el orden y el nivel los lleva la guía. Se guarda por sesión.
 local paraTi = {}
-local function misionParaTi(q)
+-- (d: los datos ya pedidos en esta evaluación; sin él se piden aquí)
+local function misionParaTi(q, d)
 	local v = paraTi[q]
 	if v ~= nil then return v end
-	local d = AD()
+	if d == nil then d = AD() end
 	if not d then return true end -- (sin datos aún: no se decide, se vuelve a preguntar)
 	local m = mision(d, q)
 	v = true
@@ -361,8 +362,8 @@ P.OlvidarParaTi = function() paraTi = {} end
 
 -- ¿Qué le falta a una misión para tomarla? "previas" | "nivel" | nil (de los
 -- datos de Alfa; sin ellos, nada: se deja abierta).
-function P.FaltaParaTomar(q)
-	local d = AD()
+function P.FaltaParaTomar(q, d)
+	if d == nil then d = AD() end
 	local m = mision(d, q)
 	if not m then return nil end
 	for _, a in ipairs(m.antes or {}) do
@@ -381,30 +382,44 @@ end
 ---------------------------------------------------------------------------
 -- ¿Hecho? (por objetivo y por paso)
 ---------------------------------------------------------------------------
+-- 1.5.0: lo que no cambia en toda una evaluación se mira una vez antes de
+-- recorrer los pasos (P.Evaluar): los datos, si la guía tiene marcas u omitidos
+-- y tus misiones omitidas. Fuera de una evaluación (la flecha, la vista) cx es
+-- nil y se mira en el momento, como antes.
+local CX = { d = false, marcas = false, omitidos = false, omitidas = false }
+
 -- -> true | false, motivo
-local function aplica(o)
+local function aplica(o, cx)
 	if o.razas and not razaParaTi(o.razas) then return false, "raza" end
 	if o.clases and juego.claseBit and band(o.clases, juego.claseBit) == 0 then return false, "clase" end
 	if o.tras and not hecha(o.tras) then return false, "tras" end
 	if o.sinHacer and hecha(o.sinHacer) then return false, "camino" end
-	if type(o.conOficio) == "table" then
-		local r = rango(o.conOficio[1])
-		if not r or (o.conOficio[2] and r < o.conOficio[2]) then return false, "oficio" end
+	local co = o.conOficio
+	if co and type(co) == "table" then
+		local r = rango(co[1])
+		if not r or (co[2] and r < co[2]) then return false, "oficio" end
 	end
 	local q = o.mision
-	if q and DE_MISION[o.tipo] and not hecha(q) and not enMision(q) then
-		local v = misionParaTi(q)
-		if v ~= true then return false, v end
+	if q and DE_MISION[o.tipo] then
+		-- (si es para ti ya se sabe casi siempre: entonces no hace falta mirar tu registro)
+		local v = paraTi[q]
+		if v ~= true and not hecha(q) and not enMision(q) then
+			if v == nil then v = misionParaTi(q, cx and cx.d) end
+			if v ~= true then return false, v end
+		end
 	end
 	return true
 end
 
 -- estado de un objetivo: "hecha" | "abierta" | "pendiente" | "omitida" | "na", cur, max
--- (g = lo guardado de la guía, paso, j = su número)
-local function estadoObjetivo(o, g, paso, j)
-	local ok, motivo = aplica(o)
+-- (g = lo guardado de la guía, paso, j = su número; cx, el de P.Evaluar o nil)
+local function estadoObjetivo(o, g, paso, j, cx)
+	local ok, motivo = aplica(o, cx)
 	if not ok then return "na", nil, nil, motivo end
-	if g and (next(g.marcas) or next(g.omitidos)) then
+	local conMarcas
+	if cx then conMarcas = cx.marcas
+	else conMarcas = g and (next(g.marcas) or next(g.omitidos)) end
+	if conMarcas then
 		local ks = paso.ks
 		if not ks then ks = {} paso.ks = ks end
 		local k = ks[j]
@@ -415,11 +430,12 @@ local function estadoObjetivo(o, g, paso, j)
 	local q = o.mision
 	local tipo = o.tipo
 	if q and DE_MISION[tipo] then
-		if P.estado.omitidas[q] and not hecha(q) then return "omitida", nil, nil, "omitida" end
+		local om = cx and cx.omitidas or P.estado.omitidas
+		if om[q] and not hecha(q) then return "omitida", nil, nil, "omitida" end
 		if tipo == "aceptar" then
 			if hecha(q) or enMision(q) then return "hecha" end
 			-- aún no se puede tomar (falta entregar la de antes, o nivel): espera
-			local falta = P.FaltaParaTomar(q)
+			local falta = P.FaltaParaTomar(q, cx and cx.d)
 			if falta then return "pendiente", nil, nil, falta end
 			return "abierta"
 		elseif tipo == "entregar" then
@@ -477,24 +493,33 @@ P.EstadoObjetivo = estadoObjetivo
 local HECHA = { hecha = true, omitida = true }
 
 -- -> estado del paso ("hecho" | "omitido" | "na" | "pendiente"), firme
-local function estadoPaso(paso, g)
-	if type(paso) ~= "table" or type(paso.objetivos) ~= "table" then return "na", false end
+-- (los pasos ya revisados una vez: tabla con su lista de metas; no se vuelve a mirar el tipo)
+local BIEN_ARMADO = setmetatable({}, { __mode = "k" })
+local function estadoPaso(paso, g, cx)
+	if not BIEN_ARMADO[paso] then
+		if type(paso) ~= "table" or type(paso.objetivos) ~= "table" then return "na", false end
+		BIEN_ARMADO[paso] = true
+	end
+	local objs = paso.objetivos
 	-- un paso de oficio «hasta rango N»: con tu oficio ahí, hecho (aunque falte lo demás)
 	local h = paso.hastaOficio
-	if type(h) == "table" and h[1] and h[2] then
+	if h and type(h) == "table" and h[1] and h[2] then
 		local r = rango(h[1])
 		if r and r >= h[2] then return "hecho", false end
 	end
-	if g and g.omitidos[paso.clave] then return "omitido" end
+	if cx then
+		if cx.omitidos and cx.omitidos[paso.clave] then return "omitido" end
+	elseif g and g.omitidos[paso.clave] then return "omitido" end
 	local aplican, abiertas, omitidas, requeridas, hechas, firme = 0, 0, 0, 0, 0, true
 	local hayNoNota = paso.hayNoNota
 	if hayNoNota == nil then
 		hayNoNota = false
-		for _, o in ipairs(paso.objetivos) do if o.tipo ~= "nota" then hayNoNota = true break end end
+		for _, o in ipairs(objs) do if o.tipo ~= "nota" then hayNoNota = true break end end
 		paso.hayNoNota = hayNoNota
 	end
-	for j, o in ipairs(paso.objetivos) do
-		local e = estadoObjetivo(o, g, paso, j)
+	for j = 1, #objs do
+		local o = objs[j]
+		local e = estadoObjetivo(o, g, paso, j, cx)
 		if e ~= "na" then
 			aplican = aplican + 1
 			if e == "omitida" then omitidas = omitidas + 1 elseif e == "hecha" then hechas = hechas + 1 end
@@ -503,7 +528,7 @@ local function estadoPaso(paso, g)
 			if requerida then requeridas = requeridas + 1 end
 			if not HECHA[e] and requerida then abiertas = abiertas + 1 end
 		end
-		if not (o.mision and DE_MISION[o.tipo] and hecha(o.mision)) then firme = false end
+		if firme and not (o.mision and DE_MISION[o.tipo] and hecha(o.mision)) then firme = false end
 	end
 	if aplican == 0 then return "na", false end
 	if abiertas > 0 then return "pendiente", false end
@@ -587,23 +612,30 @@ function P.Evaluar()
 	local primera = not mismo -- (la primera vez que se mira esta guía: lo que mirabas se queda)
 	local vivo, hechos, total = nil, 0, 0
 	local cambio = false
+	local cx = CX
+	cx.d = AD() or false
+	cx.marcas = (g and (next(g.marcas) or next(g.omitidos))) and true or false
+	cx.omitidos = (g and next(g.omitidos)) and g.omitidos or false
+	cx.omitidas = P.estado.omitidas
+	local firmes, estados = ev.firmes, ev.estados
 	for i, paso in ipairs(a.pasos) do
 		local e
-		if ev.firmes[i] then
+		if firmes[i] then
 			e = "hecho"
 		else
 			local firme
-			e, firme = estadoPaso(paso, g)
-			if firme then ev.firmes[i] = true end
+			e, firme = estadoPaso(paso, g, cx)
+			if firme then firmes[i] = true end
 		end
 		if e ~= "na" and e ~= "opcional" then
 			total = total + 1
 			if e == "hecho" or e == "omitido" then hechos = hechos + 1 end
 		end
 		if e == "pendiente" and not vivo then vivo = i e = "vivo" end
-		if ev.estados[i] ~= e then cambio = true end
-		ev.estados[i] = e
+		if estados[i] ~= e then cambio = true end
+		estados[i] = e
 	end
+	cx.d, cx.omitidos, cx.omitidas = false, false, false
 	for i = #a.pasos + 1, #ev.estados do ev.estados[i] = nil end
 	ev.vivo, ev.hechos, ev.total = vivo, hechos, total
 	ev.gen = ev.gen + 1
@@ -865,11 +897,17 @@ local function nombrePnj(id)
 	local t = id and d and d.Nombre and d.Nombre("pnj", id)
 	return type(t) == "string" and t ~= "" and t or nil
 end
+P.pedidos = P.pedidos or {}
 local function nombreObjeto(id)
 	local C = Cl()
 	local t = id and C and C.NombreObjeto and C.NombreObjeto(id)
 	if type(t) == "string" and t ~= "" then return t end
-	if id and C and C.PedirObjeto then C.PedirObjeto(id, function() P.vistas = {} N.Emitir("ALFA_GUIA_AVANCE") end) end
+	-- (una vez por objeto: si el juego contesta al momento, repintar no vuelve a pedirlo
+	-- y no se encadena sin fin: vista -> nombre -> pedido -> aviso -> vista)
+	if id and C and C.PedirObjeto and not P.pedidos[id] then
+		P.pedidos[id] = true
+		C.PedirObjeto(id, function() P.vistas = {} N.Emitir("ALFA_GUIA_AVANCE") end)
+	end
 	return nil
 end
 local function nombreZona(mapa)
@@ -885,10 +923,32 @@ local VERBOS = {}
 for v in ("ve vé vuelve habla toma entra sal sube baja cruza busca mata usa sigue espera nada corre camina lleva "
 	.. "entrega acepta recoge junta llega vuela go talk return take enter exit leave climb cross find kill use follow "
 	.. "wait swim run walk head speak turn accept collect gather fly reach"):gmatch("%S+") do VERBOS[v] = true end
+-- (y en los otros idiomas de Alfa: lo que traduce «Ve a %s» y los verbos de ir)
+for v in ("va vas aller allez rends-toi rendez-vous parle prends geh gehe sprich nimm ir vai fale pegue "
+	.. "иди идите идти поговорите возьмите"):gmatch("%S+") do VERBOS[v] = true end
+local PREFIJOS = { "ve a", "go to", "geh zu", "aller à", "ir até", "идти к", "이동", "前往" }
+
+-- 1.5.0 (oleada 3): ¿el texto ya empieza con lo que hay que hacer? (lo que hacía el
+-- EmpiezaConVerbo del motor, escrito de cero): el «Ve a» de tu idioma (L["Ve a %s"]),
+-- los de los otros idiomas de Alfa, o un verbo de la lista como primera palabra.
+-- «Vea» no es «Ve a». -> bool
+local function empiezaConVerbo(t)
+	if type(t) ~= "string" or t == "" then return false end
+	local s = t:gsub("^%s+", "")
+	local bajo = s:lower()
+	local propio = L["Ve a %s"]
+	local p = type(propio) == "string" and propio:match("^(.-)%s*%%s") or nil
+	if p and p ~= "" and bajo:sub(1, #p) == p:lower() then return true end
+	for _, x in ipairs(PREFIJOS) do
+		if bajo:sub(1, #x) == x then return true end
+	end
+	local w = s:match("^([^%s,.:;]+)")
+	return w ~= nil and (VERBOS[w:lower()] or VERBOS[w]) == true
+end
+G.EmpiezaConVerbo = empiezaConVerbo
+
 local function conVerbo(t)
-	local w = t:match("^%s*([^%s,.:;]+)")
-	w = w and w:lower() or ""
-	if VERBOS[w] then return t end
+	if empiezaConVerbo(t) then return t end
 	return format(L["Ve a %s"], t)
 end
 
@@ -980,6 +1040,23 @@ end
 P.PorQue = porQue
 
 -- espejo del motor viejo (puente 1.5.0; se va en la 1.5.2)
+-- 1.5.0 (oleada 3): la experiencia que falta para llegar al nivel `meta` | nil
+-- (lo de tu barra y, si está más arriba, cada nivel de en medio de M.XP).
+function P.XPFalta(meta)
+	meta = tonumber(meta)
+	local nivel = N.LeerNumero(UnitLevel and UnitLevel("player"))
+	local xp = N.LeerNumero(UnitXP and UnitXP("player"))
+	local xpMax = N.LeerNumero(UnitXPMax and UnitXPMax("player"))
+	if not (meta and nivel and xp and xpMax) or xpMax <= 0 or meta <= nivel then return nil end
+	local falta = math.max(0, xpMax - xp)
+	for l = nivel + 1, meta - 1 do
+		local n = M.XP and M.XP.Nivel(l)
+		if not n then return nil end
+		falta = falta + n
+	end
+	return falta
+end
+
 local T_VIEJO = { aceptar = "accept", hacer = "complete", entregar = "turnin", ir = "goto", volar = "fly", barco = "boat",
 	piedra = "hearth", entrenar = "train", comprar = "buy", subir = "level", juntar = "collect", fabricar = "craft",
 	oficio = "skill", nota = "note" }
@@ -1054,7 +1131,15 @@ function G.Vista(i)
 		m.index, m.t, m.status, m.text, m.quest, m.npc, m.item = j, T_VIEJO[o.tipo], E_VIEJO[e], m.texto, o.mision, o.pnj, o.objeto
 		m.map, m.optional, m.note = m.mapa, o.opcional and true or false, o.nota
 		m.progress = m.avance and { cur = m.avance.cur, max = m.avance.max, kind = "count" } or nil
+		-- 1.5.0 (oleada 3): para la placa de llegada de la flecha, el nivel de una meta
+		-- «subir» y la experiencia que falta (M.XP, la tabla de niveles de Alfa).
+		if o.tipo == "subir" then
+			m.level = o.nivel
+			m.xpLeft = P.XPFalta(o.nivel)
+		end
 		m.tickable = o.tipo ~= "nota" and e ~= "na"
+		-- (los otros lugares de un objetivo de área, como los puso Rutas: { x, y, r } en su mapa)
+		m.spots = type(o.spots) == "table" and o.spots or nil
 		m.ticked = g and g.marcas[paso.clave .. "#" .. j] or nil
 		m.unavailableText = (e == "na" and motivo == "raza" and L["No es para tu raza"]) or (e == "na" and motivo == "clase" and L["No es para tu clase"]) or nil
 		metas[j] = m

@@ -4,9 +4,9 @@
 -- El maestro de vuelo, el posadero, dónde reparar, el banco, el buzón, la
 -- casa de subastas, tu entrenador, los de profesión, el vendedor, los
 -- componentes y los establos: el más cercano por tiempo de camino, con la
--- flecha y la ruta. Es la versión de Alfa de los "servicios cercanos" del
--- motor (Alfa.Nav.nearby: Find da el lugar y los segundos, Go pone la flecha
--- y la ruta); el motor ya filtra por facción y por continente.
+-- flecha y la ruta. 1.5.0: el buscador es de Alfa (CercaBuscar.lua, con los
+-- datos de Alfa: Find da el lugar y los segundos, Go pone la flecha y la ruta;
+-- ya filtra por facción y deja fuera lo de las mazmorras).
 --
 -- La ventana es un menú propio hecho con el Kit (como K.Menu, pero con dos
 -- líneas por fila y páginas): cada fila dice, cuando ya se sabe, cuál es el
@@ -29,7 +29,7 @@
 -- Comando: /alfa cerca [tipo] [profesión]. Tecla: Bindings.xml.
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 
 local Ce = {}
@@ -54,15 +54,10 @@ local RIDING = 762 -- equitación: no tiene entrenador de oficio
 local DOT = "  \194\183  "
 
 ---------------------------------------------------------------------------
--- El motor
+-- El buscador (CercaBuscar.lua)
 ---------------------------------------------------------------------------
 
-local function cerca()
-	local Nav = A.Nav
-	local nb = type(Nav) == "table" and Nav.nearby
-	if type(nb) == "table" and type(nb.Find) == "function" and type(nb.Go) == "function" then return nb end
-	return nil
-end
+local function cerca() return M.CercaBuscar end
 
 local function Cp() return N.Cliente end
 
@@ -90,8 +85,7 @@ local function aqui()
 end
 
 local function codexCargado()
-	local X = M.Motor("Codex")
-	return X and type(X.IsLoaded) == "function" and llamar(X.IsLoaded) and true or false
+	return M.BD.Listo()
 end
 
 local function zona(map)
@@ -101,7 +95,7 @@ local function zona(map)
 	return nil
 end
 
--- El continente de un lugar (los del Codex ya lo traen; el entrenador de clase no).
+-- El continente de un lugar (los de los datos ya lo traen).
 local function continente(p)
 	if p.c then return p.c end
 	local C = Cp()
@@ -112,7 +106,7 @@ end
 -- Los tipos
 ---------------------------------------------------------------------------
 
--- La clase de un tipo en el motor (Nearby.KINDS: titled, uses...).
+-- La clase de un tipo (CercaBuscar.KINDS: titled, uses...).
 local function claseMotor(tipo)
 	local nb = cerca()
 	for _, k in ipairs(nb and nb.KINDS or {}) do
@@ -144,8 +138,8 @@ local TIPOS = {
 		para = function(c) return c == "HUNTER" end },
 }
 
--- La página del vendedor (lo que vende), en el orden del motor; flechas, balas
--- y armas a distancia solo para quien las usa (Nearby.Fits).
+-- La página del vendedor (lo que vende); flechas, balas y armas a distancia
+-- solo para quien las usa (CercaBuscar.Fits).
 local VENDEDOR = {
 	{ tipo = "food", nombre = L["Comida y bebida"], icono = "icon-buy" },
 	{ tipo = "vendor", nombre = L["El vendedor más cercano"], icono = "icon-vendor" },
@@ -251,7 +245,7 @@ local function vigente(e)
 	return true
 end
 
--- Busca de verdad (el Codex se carga la primera vez, fuera de combate).
+-- Busca de verdad (los datos se cargan la primera vez, fuera de combate).
 -- -> { place, seg } | { por = motivo }
 local function buscar(tipo, linea)
 	local nb = cerca()
@@ -270,7 +264,7 @@ local function buscar(tipo, linea)
 	end
 	e.t = ahora()
 	e.c, e.x, e.y = aqui()
-	-- "En combate" (el Codex sin cargar) no se guarda: al salir se vuelve a buscar.
+	-- "En combate" (sin los datos) no se guarda: al salir se vuelve a buscar.
 	if e.por ~= "combat" then guardado[clave(tipo, linea)] = e end
 	return e
 end
@@ -281,11 +275,13 @@ local function sabido(tipo, linea)
 	return nil
 end
 
--- El nombre del lugar: "Keina (Arquera)" para los vendedores, como el motor.
--- Un buzón no tiene nombre (el motor lo llama "Buzón"): nil.
+-- El nombre del lugar (el del juego; mientras llega, lo que es: «Posadero»).
+-- Un buzón no tiene nombre: nil.
 local function nombreLugar(tipo, p)
 	if tipo == "mailbox" then return nil end
-	local n = type(p.name) == "string" and p.name ~= "" and p.name or "?"
+	local n = type(p.name) == "string" and p.name ~= "" and p.name
+	if not n and p.kind == "npc" and p.id then n = M.BD.Nombre("npc", p.id) end
+	n = n or Ce.Nombre(tipo)
 	local k = claseMotor(tipo)
 	if k and k.titled and type(p.sub) == "string" and p.sub ~= "" then n = format("%s (%s)", n, p.sub) end
 	return n
@@ -341,7 +337,7 @@ local function motivoLargo(tipo, linea, por)
 	elseif por == "combat" then
 		return L["En combate no puedo buscar: inténtalo al terminar la pelea."]
 	elseif por == "missing" then
-		return L["Faltan los datos del mundo de Alfa (la carpeta Alfa_Codex): instala todas las carpetas de Alfa."]
+		return L["Faltan los datos del mundo de Alfa (la carpeta Alfa_Datos): instala todas las carpetas de Alfa."]
 	elseif por == "disabled" then
 		-- 1.4.8 (U31/U75): sin el nombre del motor, y con su botón (conArreglo).
 		return L["Los datos del mundo de Alfa están apagados: «Revisar Alfa» los prende con un clic."]
@@ -416,8 +412,8 @@ function Ce.Ir(tipo, linea, auto)
 		M.Aviso(Ce.Nombre(t, linea), motivoLargo(t, linea, por), conArreglo(por, { icono = "ic-aviso", tono = "aviso" }))
 		return false
 	end
-	-- El motor pone la flecha, arma la ruta y lo dice en el chat. Si algo
-	-- falla después de poner la flecha, el viaje nuevo dice que sí quedó.
+	-- El buscador pone la flecha y arma el viaje. Si algo falla después de
+	-- poner la flecha, el viaje nuevo dice que sí quedó.
 	local antes = enViaje()
 	local ok, puesto = pcall(nb.Go, t, linea)
 	if not ok and geterrorhandler then geterrorhandler()(puesto) end
@@ -450,13 +446,12 @@ end
 -- El menú
 ---------------------------------------------------------------------------
 
-local F, atrapa
+local F
 local filas = {}
 local est = { pagina = "inicio", dueno = nil, turno = 0 }
 
 local function cerrar()
 	if F then F:Hide() end
-	if atrapa then atrapa:Hide() end
 end
 Ce.Cerrar = cerrar
 
@@ -717,15 +712,11 @@ function pintar()
 end
 
 local function construir()
-	atrapa = CreateFrame("Button", nil, UIParent)
-	atrapa:SetAllPoints(UIParent)
-	atrapa:SetFrameStrata("FULLSCREEN_DIALOG")
-	atrapa:RegisterForClicks("AnyUp")
-	atrapa:SetScript("OnClick", cerrar)
-	atrapa:Hide()
+	-- 1.5.0 (oleada 3): sin capa de pantalla completa que atrape el clic (la guardia
+	-- del ratón la marcaba): un clic fuera del menú lo cierra y sigue de largo al mundo.
 	F = CreateFrame("Frame", "AlfaCercaMenu", UIParent)
 	F:SetFrameStrata("FULLSCREEN_DIALOG")
-	F:SetFrameLevel(atrapa:GetFrameLevel() + 10)
+	F:SetFrameLevel(20)
 	F:SetClampedToScreen(true)
 	F:EnableMouse(true)
 	F:SetWidth(ANCHO)
@@ -749,7 +740,6 @@ local function construir()
 		F.Linea:SetPoint("TOPRIGHT", F, "TOPRIGHT", -12, -(CAB - 4))
 	end
 	F:SetScript("OnHide", function()
-		if atrapa then atrapa:Hide() end
 		est.turno = est.turno + 1
 	end)
 	F:Hide()
@@ -769,14 +759,17 @@ function Ce.Menu(ancla, pagina)
 	K.CerrarMenu()
 	est.dueno = type(ancla) == "table" and ancla or nil
 	est.pagina = PAGINAS[pagina or ""] and pagina or "inicio"
-	-- En combate, sin la capa que atrapa los clics: la pelea manda (1.2.0).
-	if not (InCombatLockdown and InCombatLockdown()) then atrapa:Show() end
 	F:Show()
 	pintar()
 end
 
--- Al entrar en combate la capa se quita (el menú sigue, con su X).
-N.Evento("PLAYER_REGEN_DISABLED", function() if atrapa then atrapa:Hide() end end)
+-- Un clic fuera del menú (y de quien lo abrió) lo cierra; el clic sigue al mundo.
+N.Evento("GLOBAL_MOUSE_DOWN", function()
+	if not (F and F:IsShown()) or F:IsMouseOver() then return end
+	local d = est.dueno
+	if d and d.IsMouseOver and d:IsMouseOver() then return end
+	cerrar()
+end)
 
 -- Al salir de combate, las filas que decían «Después del combate» se buscan ya.
 N.Evento("PLAYER_REGEN_ENABLED", function() if F and F:IsShown() then pintar() end end)

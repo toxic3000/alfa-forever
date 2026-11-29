@@ -1,14 +1,17 @@
-"""Construye Alfa: Polestar renombrado + parches de Alfa + modulos propios.
+"""Construye Alfa (1.5.0: sin Polestar).
 
-Uso:  python -I tools/build.py            (deja todo en dist/)
+Uso:  python -I tools/build.py            (deja todo en dist/; ALFA_DIST elige otra carpeta)
 
-1. Toma upstream/polestar-<version>/ (bajado con tools/fetch_upstream.py).
-2. Cambia Polestar por Alfa en codigo y textos (tools/renombrar.py), sin tocar
-   comentarios ni avisos de licencia, y renombra carpetas y archivos.
-3. Aplica los parches de tools/parches.py (cada uno debe encajar exactamente;
-   si Polestar cambio ese codigo, la construccion se detiene y lo dice).
-4. Copia los modulos propios de src/ (Alfa_*).
-5. Escribe dist/NOTICE-ALFA.txt con la procedencia.
+1. El addon Alfa sale de motor/ (su .toc propio, motor/Alfa/Alfa.toc, y sus
+   atajos, motor/Alfa/Bindings.xml); encima, la marca (marca/), su LICENSE (la
+   GPL-3.0 de Alfa) y su README.txt.
+2. Copia los módulos propios de src/ (Alfa_*), con la versión de tools/alfa.json
+   en cada .toc.
+3. Los textos de cada idioma, a su paquete a pedido (Alfa_Textos_<idioma>), y el
+   inglés a Alfa_Ingles (tools/ingles.py); el idioma de Alfa, elegible (AlfaIdioma).
+4. Revisa lo que no se puede perder (TOC_FIJO, ATAJOS_FIJOS), que no salga ninguna
+   carpeta de antes de la 1.5.0 (CARPETAS_VIEJAS) y escribe dist/NOTICE-ALFA.txt.
+Ningún archivo de upstream/ ni parche: Alfa ya no se arma desde Polestar.
 """
 import json
 import os
@@ -18,14 +21,8 @@ import shutil
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import parches  # noqa: E402
-import renombrar  # noqa: E402
-import diferir  # noqa: E402
-import tramos  # noqa: E402
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-TEXTO = {".lua": renombrar.cambiar_lua, ".xml": renombrar.cambiar_xml,
-         ".toc": renombrar.cambiar_toc}
 SALTO = chr(10)
 RETORNO = chr(13)
 
@@ -65,92 +62,236 @@ def ajustar_toc(src: str, cfg: dict, principal: bool) -> str:
             continue
         if principal and m and (m.group(1).startswith("Title-") or m.group(1).startswith("Notes-")):
             if m.group(1) not in campos:
-                continue  # los titulos y notas por idioma de Polestar se quitan
+                continue  # los títulos y notas por idioma que no vienen de tools/alfa.json se quitan
         out.append(linea)
     faltan = [f"## {k}: {v}" for k, v in campos.items() if k not in vistos]
     if faltan:
         pos = max(i for i, l in enumerate(out) if l.startswith("##")) + 1
         out[pos:pos] = faltan
-    # 1.4.7: la base propia de Alfa (motor/Alfa/Base, AlfaBase) carga antes que
-    # el motor; su puente (Base/Puente.lua) entra justo despues de Core/Init.lua.
-    if principal and "Base\\Base.xml" not in out:
-        core = next((i for i, l in enumerate(out) if l.strip() == "Core\\Core.xml"), None)
-        if core is None:
-            raise SystemExit("Alfa.toc sin Core\\Core.xml: no se sabe donde va Base\\Base.xml")
-        out.insert(core, "Base\\Base.xml")
-    # 1.4.9: la navegación propia (motor/Alfa/Viaje, AlfaViaje) carga justo despues de la base.
-    if principal and "Viaje\\Viaje.xml" not in out:
-        out.insert(out.index("Base\\Base.xml") + 1, "Viaje\\Viaje.xml")
     return SALTO.join(out) + SALTO
 
 
-def main() -> int:
-    cfg = json.loads((RAIZ / "tools" / "alfa.json").read_text(encoding="utf-8"))
-    base = RAIZ / "upstream" / f"polestar-{cfg['upstream']}"
-    if not base.is_dir():
-        print(f"Falta {base}: corre tools/fetch_upstream.py {cfg['upstream']}")
-        return 1
-    dist = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
+# ---------------------------------------------------------------------------
+# 1.5.0: el addon Alfa, solo de motor/Alfa (su .toc y sus atajos propios)
+# ---------------------------------------------------------------------------
+# Lo que el .toc de Alfa NO puede perder (lo guardado de cada jugador y sus
+# atajos): build.py se detiene si el .toc propio deja de decirlo.
+TOC_FIJO = {
+    "Interface": "16001",
+    "SavedVariables": "AlfaDB",
+    "SavedVariablesPerCharacter": "AlfaCharDB",
+    "IconTexture": "Interface\\AddOns\\Alfa\\Media\\UI\\logo",
+    "AddonCompartmentFunc": "Alfa_OnAddonCompartmentClick",
+    "AddonCompartmentFuncOnEnter": "Alfa_OnAddonCompartmentEnter",
+    "AddonCompartmentFuncOnLeave": "Alfa_OnAddonCompartmentLeave",
+}
+ATAJOS_FIJOS = [
+    "ALFA_TOGGLE", "ALFA_HIDE", "ALFA_NEXT", "ALFA_PREV", "ALFA_FOCUS", "ALFA_MENU", "ALFA_OPTIONS",
+    "ALFA_REPORT", "ALFA_NEXT_WAYPOINT", "ALFA_PREV_WAYPOINT", "ALFA_REOPEN_TAB",
+    "CLICK AlfaQuestItemButton:LeftButton", "CLICK AlfaTargetButton:LeftButton", "CLICK AlfaRareButton:LeftButton",
+    "CLICK AlfaHearthButton:LeftButton", "CLICK AlfaStepButton:LeftButton", "CLICK AlfaTravelButton:LeftButton",
+    "CLICK AlfaBagButton:LeftButton",
+]
+# Las carpetas que armaba Alfa hasta la 1.4.9 (desde Polestar) y que ya no existen: el
+# instalador (tools/instalar.py, instalador/) las quita de AddOns y Alfa_Nucleo
+# (Viejas.lua) las apaga si alguien las dejó al copiar el zip a mano.
+CARPETAS_VIEJAS = re.compile(r"^Alfa_(Codex(_\w+)?|Guides(_\w+)?|Nav(_\w+)?|QuestDB|ItemDB"
+                             r"|deDE|esES|esMX|frFR|koKR|ptBR|ruRU|zhCN|zhTW|itIT)$")
+IDIOMAS_PAQUETE = "Alfa_Textos_{loc}"
+CARGA_IDIOMA = "CargaIdioma.lua"
+
+_README = """Alfa {version}
+El todo en uno de La Jauria para World of Warcraft: Forever. Hecho por toxic3000.
+
+Instalar
+- Lo facil: Instalar-Alfa.exe ({web}/releases/latest/download/Instalar-Alfa.exe).
+- A mano: con el juego cerrado, borra las carpetas Alfa* que tengas en
+  World of Warcraft/_forever_/Interface/AddOns/ (tus ajustes no se pierden:
+  viven en WTF/), copia ahi todas las carpetas Alfa* del zip y vuelve a abrir
+  el juego (un /reload no carga carpetas nuevas).
+
+Codigo, reportes y versiones: {web}
+Discord de La Jauria: {discord}
+
+Licencia
+Alfa es software libre bajo la GNU General Public License, version 3 (LICENSE).
+Los creditos y avisos de autor de todo lo que usa estan en NOTICE-ALFA.txt,
+en la pagina "Acerca de" del juego y en los archivos LICENSE* y CREDITOS.md
+de cada carpeta.
+"""
+
+_NOTICE = """Alfa {version} - toxic3000 / La Jauria
+
+Alfa es software libre bajo la GNU GPL version 3 (ver Alfa/LICENSE).
+Alfa nacio en 2026 sobre Polestar (GPL-3.0, The Polestar authors, {repo}).
+Desde la 1.5.0 todo el codigo, los datos y el arte de Alfa son propios; gracias
+a Polestar por el punto de partida (ver «Acerca de» > Creditos y licencias).
+Los datos de misiones, PNJ, objetos, viajes y nodos salen de VMaNGOS (GPL-2.0 o
+posterior) y CMaNGOS Classic-DB (GPL-3.0): sus licencias viajan junto a cada
+paquete de datos (LICENSE-VMaNGOS.txt, LICENSE-CMaNGOS.md, COPYRIGHT-CMaNGOS.md).
+Las letras Inter, Fira Sans y Open Sans van con su licencia SIL OFL 1.1
+(Alfa/Media/Fonts/*-OFL.txt).
+"""
+
+CARGA_IDIOMA_LUA = """-- Alfa: los textos de los módulos en el idioma de Alfa (generado por tools/build.py; no editar).
+-- Va primero en Alfa_Nucleo: cada idioma viaja en su paquete a pedido (Alfa_Textos_<idioma>),
+-- así al entrar solo se lee el tuyo. En español y en inglés no se carga ninguno.
+do
+	local hay = { %s }
+	local loc = (AlfaIdioma and AlfaIdioma()) or (GetLocale and GetLocale()) or "enUS"
+	if hay[loc] and not (AlfaNucleoIdiomas and AlfaNucleoIdiomas[loc]) then
+		local cargar = (C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn
+		if cargar then pcall(cargar, "Alfa_Textos_" .. loc) end
+	end
+end
+"""
+
+
+def _toc_idioma(cfg: dict, loc: str) -> str:
+    return SALTO.join([
+        "## Interface: 16001",
+        f"## Title: |cff8be04eAlfa|r - {loc}",
+        f"## Notes: Alfa's texts in {loc}. Loaded on demand only when Alfa is in that language.",
+        f"## Notes-esMX: Los textos de Alfa en {loc}. Se carga solo cuando Alfa está en ese idioma.",
+        "## Author: toxic3000 - La Jauria",
+        "## Version: " + str(cfg["version"]),
+        "## X-License: GPL-3.0-only",
+        "## Category: Alfa",
+        "## Group: Alfa",
+        "## LoadOnDemand: 1",
+        "",
+        "Textos.lua",
+    ]) + SALTO
+
+
+def paquetes_de_idioma(dist: pathlib.Path, cfg: dict, idiomas: pathlib.Path) -> list:
+    """Cada Alfa_Nucleo/Idiomas/<loc>.lua a su paquete Alfa_Textos_<loc> (LoadOnDemand) y
+    el cargador CargaIdioma.lua como primer archivo de Alfa_Nucleo. -> los idiomas."""
+    hechos = []
+    for origen in sorted(idiomas.glob("*.lua")):
+        loc = origen.stem
+        paquete = dist / IDIOMAS_PAQUETE.format(loc=loc)
+        paquete.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origen, paquete / "Textos.lua")
+        escribir(paquete / f"{paquete.name}.toc", _toc_idioma(cfg, loc).encode("utf-8").decode("latin-1"))
+        hechos.append(loc)
+    shutil.rmtree(idiomas)
+    nucleo = dist / "Alfa_Nucleo"
+    lista = ", ".join(f"{l} = true" for l in hechos)
+    escribir(nucleo / CARGA_IDIOMA, (CARGA_IDIOMA_LUA % lista).encode("utf-8").decode("latin-1"))
+    toc = nucleo / "Alfa_Nucleo.toc"
+    lineas = leer(toc).split(SALTO)
+    for i, linea in enumerate(lineas):
+        s = linea.strip()
+        if s and not s.startswith("#"):
+            lineas.insert(i, CARGA_IDIOMA + ("\r" if linea.endswith("\r") else ""))
+            break
+    escribir(toc, SALTO.join(lineas))
+    return hechos
+
+
+def _campos_toc(texto: str) -> dict:
+    out = {}
+    for linea in lineas_de(texto):
+        m = re.match(r"^##\s*([A-Za-z0-9_-]+)\s*:\s*(.*?)\s*$", linea)
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def toc_propio(cfg: dict, dist: pathlib.Path) -> list:
+    """Escribe dist/Alfa/Alfa.toc desde motor/Alfa/Alfa.toc. -> errores (lo que no se puede perder)."""
+    plantilla = RAIZ / "motor" / "Alfa" / "Alfa.toc"
+    if not plantilla.exists():
+        return ["falta motor/Alfa/Alfa.toc (el .toc propio de Alfa)"]
+    texto = ajustar_toc(leer(plantilla), cfg, True)
+    campos = _campos_toc(texto)
+    errores = [f"Alfa.toc: «## {k}» debe ser «{v}» (es «{campos.get(k)}»): lo guardado o los atajos de los jugadores dependen de eso"
+               for k, v in TOC_FIJO.items() if campos.get(k) != v]
+    archivos = [l.strip() for l in lineas_de(texto) if l.strip() and not l.lstrip().startswith("#")]
+    alfa = dist / "Alfa"
+    listados = set()
+    for a in archivos:
+        ruta = alfa / a.replace("\\", "/")
+        if not ruta.is_file():
+            print(f"AVISO: motor/Alfa/Alfa.toc nombra {a}, que ya no existe (se quita de la lista)")
+            texto = SALTO.join(l for l in texto.split(SALTO) if l.strip() != a) + SALTO
+            continue
+        listados.add(ruta.resolve())
+        if ruta.suffix.lower() == ".xml":
+            for f in re.findall(r'file="([^"]+)"', leer(ruta)):
+                listados.add((ruta.parent / f.replace("\\", "/")).resolve())
+    for lua in sorted(alfa.rglob("*.lua")):
+        if lua.resolve() not in listados:
+            print(f"AVISO: motor/Alfa/{lua.relative_to(alfa).as_posix()} no está en motor/Alfa/Alfa.toc: no se carga")
+    escribir(alfa / "Alfa.toc", texto)
+    atajos = leer(alfa / "Bindings.xml") if (alfa / "Bindings.xml").exists() else ""
+    nombres = re.findall(r'<Binding\s+name="([^"]+)"', atajos)
+    errores += [f"Bindings.xml: falta el atajo {n} (la tecla que cada jugador le puso se perdería)"
+                for n in ATAJOS_FIJOS if n not in nombres]
+    return errores
+
+
+def revisar_botones(dist: pathlib.Path) -> None:
+    # Una tecla CLICK solo sirve si algún archivo de Alfa crea ese botón (con su nombre).
+    codigo = "".join(leer(f) for f in dist.rglob("*.lua") if f.parts[len(dist.parts)] in ("Alfa", "Alfa_Comodidades", "Alfa_Rutas", "Alfa_Bolsas", "Alfa_Nucleo", "Alfa_Mundo"))
+    for n in ATAJOS_FIJOS:
+        m = re.match(r"CLICK (\w+):", n)
+        if m and f'"{m.group(1)}"' not in codigo:
+            print(f"AVISO: ningún archivo crea {m.group(1)}: su tecla ({n}) no hace nada")
+
+
+def armar(cfg: dict, dist: pathlib.Path) -> int:
+    """motor/ (el addon Alfa), marca/, src/ y los paquetes de datos propios."""
     if dist.exists():
         shutil.rmtree(dist)
-
-    archivos = 0
-    for origen in sorted(base.rglob("*")):
-        if origen.is_dir():
+    dist.mkdir(parents=True)
+    motor = RAIZ / "motor"
+    copiados = 0
+    for origen in sorted(motor.rglob("*")):
+        if not origen.is_file():
             continue
-        rel = origen.relative_to(base)
-        rel_nuevo = pathlib.Path(*[renombrar.cambiar(p) for p in rel.parts])
-        destino = dist / rel_nuevo
-        fn = TEXTO.get(origen.suffix.lower())
-        if fn:
-            texto = fn(leer(origen))
-            if origen.suffix.lower() == ".toc":
-                principal = rel_nuevo.parts[0] == "Alfa"
-                texto = ajustar_toc(texto, cfg, principal)
-            escribir(destino, texto)
-        else:
-            destino.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(origen, destino)
-        archivos += 1
-
-    # La marca de Alfa (tools/marca.py) reemplaza imagenes del motor.
+        destino = dist / origen.relative_to(motor)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(origen, destino)
+        copiados += 1
     marca = RAIZ / "marca"
     if marca.is_dir():
         for origen in marca.rglob("*"):
             if origen.is_file():
                 destino = dist / origen.relative_to(marca)
-                if not destino.exists():
-                    print(f"AVISO: marca/{origen.relative_to(marca)} no reemplaza nada del motor")
                 destino.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(origen, destino)
-
-    errores = parches.aplicar(dist, cfg)
+    alfa = dist / "Alfa"
+    shutil.copy2(RAIZ / "LICENSE", alfa / "LICENSE")
+    web = cfg["urls"]["issues"].rsplit("/issues", 1)[0]
+    (alfa / "README.txt").write_text(_README.format(version=cfg["version"], web=web, discord=cfg["urls"]["discord"]),
+                                     encoding="utf-8", newline="\r\n")
+    errores = toc_propio(cfg, dist)
     if errores:
-        print("PARCHES QUE NO ENCAJARON (Polestar cambio ese codigo):")
+        print("EL ADDON ALFA NO SE PUEDE ARMAR ASÍ:")
         for e in errores:
             print("  -", e)
         return 1
+    propios, cambiadas, revisadas, limpiadas = modulos_y_textos(dist, cfg)
+    revisar_botones(dist)
+    viejas = sorted(p.name for p in dist.iterdir() if p.is_dir() and CARPETAS_VIEJAS.match(p.name))
+    if viejas:
+        print("CARPETAS DE ANTES DE LA 1.5.0 EN EL BUILD (no deben salir):", ", ".join(viejas))
+        return 1
+    (dist / "NOTICE-ALFA.txt").write_text(_NOTICE.format(version=cfg["version"], repo=cfg["urls"]["repo"]),
+                                          encoding="utf-8")
+    idiomas = sorted(p.name for p in dist.iterdir() if p.name.startswith("Alfa_Textos_"))
+    print(f"OK {dist.name}/: {copiados} archivos propios del addon Alfa, {propios} modulos propios, "
+          f"{len(idiomas)} paquetes de idioma, idioma elegible en {cambiadas} archivos, "
+          f"orillas limpias en {limpiadas} de {revisadas} texturas; ningún archivo de upstream/ ni parche")
+    return 0
 
-    # Interfaz propia de Alfa: archivos del motor reescritos por completo (motor/).
-    # Si la base de Polestar de un archivo cambio, se avisa para revisarlo.
-    motor = RAIZ / "motor"
-    if motor.is_dir():
-        import hashlib
-        base_json = motor / "BASE.json"
-        bases = json.loads(base_json.read_text(encoding="utf-8")) if base_json.exists() else {}
-        for origen in sorted(motor.rglob("*")):
-            if not origen.is_file() or origen == base_json:
-                continue
-            rel = origen.relative_to(motor).as_posix()
-            destino = dist / rel
-            esperado = bases.get(rel)
-            if esperado and destino.exists() and hashlib.sha256(destino.read_bytes()).hexdigest() != esperado:
-                print(f"AVISO: Polestar cambio {rel}; revisar motor/{rel} por si hay algo que traer")
-            if rel not in bases:
-                print(f"AVISO: motor/{rel} no esta en motor/BASE.json (usa tools/motor.py)")
-            destino.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(origen, destino)
 
+def modulos_y_textos(dist: pathlib.Path, cfg: dict) -> tuple:
+    """Los módulos de src/, vendor/, las orillas de las texturas, los textos de cada
+    idioma, el inglés a pedido y el idioma elegible.
+    -> (módulos, archivos con idioma elegible, texturas revisadas, limpiadas)"""
     propios = 0
     src = RAIZ / "src"
     if src.is_dir():
@@ -194,19 +335,11 @@ def main() -> int:
             r, c = sangrado.aplicar(carpeta)
             revisadas, limpiadas = revisadas + r, limpiadas + c
 
-    # Los textos de los modulos en cada idioma van en el paquete de ese idioma
-    # del motor (Alfa_<loc>, LoadOnDemand): asi al entrar solo se lee uno, no 7.
+    # Los textos de los módulos en cada idioma: cada uno a su paquete a pedido,
+    # Alfa_Textos_<idioma> (paquetes_de_idioma): al entrar solo se lee el tuyo.
     idiomas = dist / "Alfa_Nucleo" / "Idiomas"
     if idiomas.is_dir():
-        for origen in sorted(idiomas.glob("*.lua")):
-            paquete = dist / f"Alfa_{origen.stem}"
-            toc = paquete / f"Alfa_{origen.stem}.toc"
-            if not toc.exists():
-                print(f"AVISO: no hay paquete Alfa_{origen.stem} para {origen.name}; se queda fuera")
-                continue
-            shutil.copy2(origen, paquete / "AlfaModulos.lua")
-            escribir(toc, leer(toc).rstrip(SALTO) + SALTO + "AlfaModulos.lua" + SALTO)
-        shutil.rmtree(idiomas)
+        paquetes_de_idioma(dist, cfg, idiomas)
 
     # 1.5.0 (O19): el inglés de los módulos (M.EN), a un paquete a pedido que
     # solo se carga cuando Alfa no está en español (tools/ingles.py).
@@ -223,40 +356,13 @@ def main() -> int:
         if "GetLocale()" in texto:
             escribir(lua, texto.replace("GetLocale()", "(AlfaIdioma or GetLocale)()"))
             cambiadas += 1
+    return propios, cambiadas, revisadas, limpiadas
 
-    # Guías con pasos diferidos (1.3.4, docs/DISENO-GUIAS-DIFERIDAS.md): al
-    # entrar solo se lee un texto por guía; los pasos, al abrirla.
-    try:
-        diferidas = diferir.diferir(dist)
-    except diferir.NoEncaja as e:
-        print("GUÍAS QUE NO SE PUDIERON DIFERIR:", e)
-        return 1
 
-    # Guías por tramo de nivel (1.4.0, tools/tramos.py): los pasos van a un
-    # paquete a pedido por tramo; al entrar solo se leen las fichas.
-    try:
-        tramos_hechos = tramos.partir(dist, cfg["version"])
-        codex_partes = tramos.partir_codex(dist, cfg["version"])
-    except tramos.NoEncaja as e:
-        print("GUÍAS QUE NO SE PUDIERON PARTIR POR TRAMO:", e)
-        return 1
-
-    (dist / "NOTICE-ALFA.txt").write_text(
-        f"Alfa {cfg['version']} - toxic3000 / La Jauria\n\n"
-        f"Alfa es software libre bajo la GNU GPL version 3 (ver Alfa/LICENSE).\n"
-        f"Esta basado en Polestar {cfg['upstream']} de The Polestar authors\n"
-        f"({cfg['urls']['repo']}), GPL-3.0, que a su vez incluye trabajo de\n"
-        f"Shortest Path Forever de Cillian Berragan (GPL-3.0-or-later) y datos de\n"
-        f"pfQuest (MIT) y otras fuentes listadas en cada LICENSE-DATA.txt.\n"
-        f"Los avisos de copyright originales se conservan sin cambios.\n",
-        encoding="utf-8")
-
-    if not cfg["urls"].get("discord"):
-        print("AVISO: falta el enlace de Discord de La Jauria en tools/alfa.json")
-    print(f"OK dist/: {archivos} archivos de Polestar convertidos, "
-          f"{len(parches.PARCHES)} parches, {propios} modulos propios, idioma elegible en {cambiadas} archivos, "
-          f"orillas limpias en {limpiadas} de {revisadas} texturas, {diferidas} guías diferidas en {len(tramos_hechos)} paquetes de pasos, Codex en {len(codex_partes) + 1} partes")
-    return 0
+def main() -> int:
+    cfg = json.loads((RAIZ / "tools" / "alfa.json").read_text(encoding="utf-8"))
+    dist = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
+    return armar(cfg, dist)
 
 
 if __name__ == "__main__":

@@ -93,15 +93,15 @@ step("Quien no usa Alfa, tú o alguien en combate: nada", function()
 end)
 
 step("El fundador sale con el anuncio de Alfa, corto", function()
-  local T = ns.Rares and ns.Rares.Toast
+  local T = RAROS_MOTOR().Toast
   check(T and T.Show, "falta la tarjeta de raros") if not (T and T.Show) then return end
   anuncios = {}
-  T.Show({ kind = "founder", name = ns.Rares.FOUNDER, zone = "Orgrimmar" })
+  T.Show({ kind = "founder", name = RAROS_MOTOR().FOUNDER, zone = "Orgrimmar" })
   check(#anuncios == 1, "el fundador no salió con el anuncio de Alfa")
   local o = anuncios[1]
   if o then
     check((o.segundos or 99) <= 10, "el anuncio del fundador dura más de 10 s")
-    check(o.titulo == ns.Rares.FOUNDER, "el anuncio del fundador no trae su nombre")
+    check(o.titulo == RAROS_MOTOR().FOUNDER, "el anuncio del fundador no trae su nombre")
   end
   check(not (T.frame and T.frame:IsShown()), "salió también la tarjeta vieja")
 end)
@@ -124,4 +124,4 @@ UnitIsPlayer, UnitIsUnit, IsInInstance = esJugadorReal, esUnidadReal, instReal
 print(("prueba_132_cerca: %d pasos, %d errores"):format(pasos, #ERRORS))
 
 -- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
-PRUEBA_FIN("132_cerca")
+PRUEBA_FIN("132_cerca", pasos)

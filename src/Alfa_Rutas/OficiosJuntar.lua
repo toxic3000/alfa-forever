@@ -1,18 +1,19 @@
 -- Alfa - Rutas: las guías de oficios de recolección (Minería, Herboristería,
 -- Desuello). toxic3000 / La Jauría. GPL-3.0. 1.3.9.
 --
--- Minería y Herboristería, con los nodos de Recolección (GatherLite): cada
+-- Minería y Herboristería, con los nodos de Recolección (sus datos propios): cada
 -- tramo se parte donde aparece un recurso nuevo y donde se aprende un rango;
 -- en cada parte, los nodos que te dan puntos (naranja o amarillo, si no hay,
 -- verdes), la mejor zona para tu facción y tu nivel (AlfaRecoleccion.Zonas:
 -- puntos y densidad) y una vuelta por sus lugares con más nodos. Las partes
 -- seguidas con la misma zona se juntan en un solo paso.
--- Desuello (y las otras dos si Recolección no está): las zonas de bestias de
--- la guía del motor que son para ti, con su vuelta.
--- Los instructores de cada rango y la herramienta salen de la guía del motor.
+-- Desuello (y las otras dos si Recolección no está): por tramos, con el nivel
+-- de las bestias que te dan puntos y las zonas de ese nivel (Alfa_Mundo).
+-- Los instructores de cada rango y la herramienta salen de los datos de Alfa
+-- (Oficios.lua, leerPropios).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local D = M.OficiosDatos
 local J = {}
 M.OficiosJuntar = J
@@ -249,10 +250,44 @@ local function conRecoleccion(ctx, d)
 end
 
 ---------------------------------------------------------------------------
--- Con la guía del motor (Desuello, o sin Recolección)
+-- Por tramos (Desuello, o Minería y Herboristería sin Recolección)
 ---------------------------------------------------------------------------
 
-local function conMotor(ctx)
+-- Zonas de tu continente con criaturas de ese nivel (Alfa_Mundo: los niveles de
+-- cada zona, de los datos de Alfa o del juego). -> { uiMapID, ... } (hasta 2)
+local function zonasDeNivel(nivel)
+	local AM = rawget(_G, "AlfaMundo")
+	local Cm = rawget(_G, "C_Map")
+	if not (type(AM) == "table" and type(AM.NivelesZona) == "function" and type(Cm) == "table"
+		and Cm.GetBestMapForUnit and Cm.GetMapInfo and Cm.GetMapChildrenInfo) then return {} end
+	local ok, mapa = pcall(Cm.GetBestMapForUnit, "player")
+	mapa = ok and N.LeerNumero(mapa) or nil
+	-- (sube hasta el continente)
+	local cont
+	for _ = 1, 6 do
+		if not mapa then break end
+		local okI, info = pcall(Cm.GetMapInfo, mapa)
+		if not (okI and type(info) == "table") then break end
+		if info.mapType == 2 then cont = mapa break end
+		mapa = info.parentMapID
+	end
+	if not cont then return {} end
+	local okH, hijos = pcall(Cm.GetMapChildrenInfo, cont, 3, true)
+	local out = {}
+	for _, z in ipairs(okH and type(hijos) == "table" and hijos or {}) do
+		local okN, lo, hi = pcall(AM.NivelesZona, z.mapID)
+		if okN and type(lo) == "number" and type(hi) == "number" and nivel >= lo and nivel <= hi then
+			out[#out + 1] = { mapa = z.mapID, centro = math.abs((lo + hi) / 2 - nivel) }
+		end
+	end
+	table.sort(out, function(a, b) if a.centro ~= b.centro then return a.centro < b.centro end return a.mapa < b.mapa end)
+	local l = {}
+	for i = 1, min(2, #out) do l[i] = out[i].mapa end
+	return l
+end
+J.ZonasDeNivel = zonasDeNivel
+
+local function porTramos(ctx)
 	local Ofi = Of()
 	local o = ctx.of
 	local herramienta = o.herramienta and ctx.compras[o.herramienta]
@@ -260,42 +295,45 @@ local function conMotor(ctx)
 	if herramienta then extra[1] = Ofi.Copiar(ctx, herramienta, { count = 1 }) end
 	local r1 = Ofi.PasoRango(ctx, 1, extra)
 	if o.herramienta then r1.note = r1.note .. " " .. format(L["Necesitas %s en tus bolsas: sin ella no puedes."], Ofi.Tok(ctx, "item", o.herramienta)) end
+	-- Partes: cada tramo, partido donde se aprende un rango (50, 125, 200).
+	local cortes = { 1 }
+	for _, c in ipairs(D.CORTES_RANGO) do cortes[#cortes + 1] = c end
+	for _, t in ipairs(D.TRAMOS) do cortes[#cortes + 1] = t[2] end
+	table.sort(cortes)
 	local rangoEn = {}
 	for r, rg in ipairs(D.RANGOS) do if r > 1 then rangoEn[rg.desde] = r end end
-	local hechos = {}
-	local desde = 1
 	local hay = false
-	for _, s in ipairs(ctx.pasosMotor) do
-		local hasta, mapa
-		local metas = {}
-		for _, g in ipairs(s.goals or {}) do
-			if g.t == "skill" and type(g.level) == "number" then hasta = g.level end
-			if g.t == "goto" then metas[#metas + 1] = Ofi.Copiar(ctx, g) mapa = mapa or g.map end
-		end
-		if hasta and mapa and hasta > desde then
-			for v = desde, hasta - 1 do
-				local r = rangoEn[v]
-				if r and not hechos[r] then hechos[r] = true Ofi.PasoRango(ctx, r) end
-			end
-			metas[#metas + 1] = Ofi.MetaHabilidad(ctx, hasta)
-			local zonaTok = Ofi.Tok(ctx, "zone", mapa)
+	local ultimo
+	for i = 1, #cortes - 1 do
+		local desde, hasta = cortes[i], cortes[i + 1]
+		if hasta > desde and desde ~= ultimo then
+			ultimo = desde
+			local r = rangoEn[desde]
+			if r then Ofi.PasoRango(ctx, r) end
+			local metas = { Ofi.MetaHabilidad(ctx, hasta) }
 			local lineas = {}
+			local nv
 			if o.clave == "desuello" then
-				local nv = D.NivelDesollar(desde)
+				nv = D.NivelDesollar(desde)
 				local bajo = max(1, nv - 5)
 				local cueros = {}
 				for _, it in ipairs(D.CUEROS[Ofi.Tramo(desde)] or {}) do cueros[#cueros + 1] = Ofi.Tok(ctx, "item", it) end
 				lineas[1] = format(L["Con %d puedes desollar bestias hasta nivel %d: las de nivel %d a %d te dan más puntos."], desde, nv, bajo, nv)
 				lineas[2] = L["Mata y desuella toda bestia con piel de tu camino: cada desuello en naranja o amarillo es un punto."]
 				if #cueros > 0 then lineas[3] = format(L["Sale: %s."], concat(cueros, ", ")) end
-				Ofi.Paso(ctx, Ofi.Tramo(hasta - 1), format(L["Bestias hasta %d"], hasta), concat(lineas, "\n"), metas, hasta)
 			else
 				lineas[1] = format(L["Da la vuelta por los puntos y recoge todo lo que veas hasta %s %d."], ctx.skillTok, hasta)
 				if o.forja then lineas[2] = L["Cuando se llenen tus bolsas, funde en una forja: también sube Minería."] end
-				Ofi.Paso(ctx, Ofi.Tramo(hasta - 1), format(L["%s hasta %d"], zonaTok, hasta), concat(lineas, "\n"), metas, hasta)
 			end
+			local zonas = nv and zonasDeNivel(max(1, nv - 2)) or {}
+			if #zonas > 0 then
+				local nombres = {}
+				for k, z in ipairs(zonas) do nombres[k] = Ofi.Tok(ctx, "zone", z) end
+				lineas[#lineas + 1] = format(L["Bestias de ese nivel, por ejemplo en %s."], concat(nombres, ", "))
+			end
+			local titulo = o.clave == "desuello" and format(L["Bestias hasta %d"], hasta) or format(L["%s hasta %d"], ctx.skillTok, hasta)
+			Ofi.Paso(ctx, Ofi.Tramo(hasta - 1), titulo, concat(lineas, "\n"), metas, hasta)
 			hay = true
-			desde = hasta
 		end
 	end
 	return hay
@@ -305,5 +343,5 @@ function J.Armar(ctx)
 	local d = ctx.of.recurso and datosRecoleccion()
 	if d and conRecoleccion(ctx, d) then return true end
 	ctx.steps = {}
-	return conMotor(ctx)
+	return porTramos(ctx)
 end

@@ -21,7 +21,8 @@ local K = N.Kit
 local Mz = NS_OF("Alfa_Mazmorras")
 local D, P, Pj, Md, Ct, Pm = Mz.D, Mz.P, Mz.PinJefe, Mz.MapaDentro, Mz.Cotejo, Mz.ParaMi
 local AD = rawget(_G, "AlfaDatos")
-local Dg = Alfa.Dungeons
+-- 1.5.0: sin el motor no hay Alfa.Dungeons que vaciar: lo de Alfa ya corre sin él.
+local Dg = Alfa.Dungeons or {}
 N.Set(D.ID, "historia", false)
 local KEY = "deadmines"
 

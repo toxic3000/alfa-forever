@@ -120,7 +120,6 @@
  "Explicar por qué, unas pocas veces": "說明原因，只顯示幾次",
  "Falta algo.": "缺少某些內容。",
  "Faltan los datos del mundo": "缺少世界資料",
- "Faltan los datos del mundo de Alfa (la carpeta Alfa_Codex): instala todas las carpetas de Alfa.": "缺少 Alfa 的世界資料（Alfa_Codex 資料夾）：請安裝 Alfa 的所有資料夾。",
  "Feral": "野性",
  "Fijar tu hogar en la posada de tu guía": "把你的爐石綁定在指南的旅店",
  "Fondo, pestañas y caja de escribir con tu estilo.": "背景、分頁與輸入框使用你的風格。",
@@ -248,5 +247,6 @@
  "Lya volvió. Dale clic cuando quieras un consejo.": "Lya 回來了。想聽建議時就點她。",
  "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "飛行管理員、旅店、修理、銀行...最近的那個（/alfa cerca ayuda）。",
  "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa 還不知道它從哪裡來；如果你已經有了，可以在坐騎圖鑑裡看到。",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "聊天視窗、分頁和輸入框會採用你在下面選的樣式，並隨之變化。關閉後，原來的聊天馬上就回來。"
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "聊天視窗、分頁和輸入框會採用你在下面選的樣式，並隨之變化。關閉後，原來的聊天馬上就回來。",
+ "Faltan los datos del mundo de Alfa (la carpeta Alfa_Datos): instala todas las carpetas de Alfa.": "缺少 Alfa 的世界資料（Alfa_Datos 資料夾）：請安裝 Alfa 的所有資料夾。"
 }

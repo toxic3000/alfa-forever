@@ -82,6 +82,9 @@ local Rs = Ru.Rastreador
 
 local NADA = {}
 local function con(t, campos, fn)
+  -- 1.5.0 (oleada 3, D): sin el motor (A.Engine, A.Levels...) no hay nada que fingir: lo
+  -- de Alfa ya no lo lee, y la parte con AlfaGuia de cada paso sigue probando lo mismo.
+  if t == nil and not CON_MOTOR() then return fn() end
   local antes = {}
   -- (el puente de Compat al cliente se escribe por su __newindex)
   local leer = t == COMPAT and function(x, k) return x[k] end or rawget
@@ -300,8 +303,8 @@ end)
 
 step("El aviso de nivel: la barra hacia la meta y «unos N»", function()
   local Nv = Ru.Nivel
-  local Lv = A.Levels
-  con(Lv, { LEVEL_XP = setmetatable({}, { __index = function() return 1000 end }) }, function()
+  -- 1.5.0: la experiencia de cada nivel es la de Alfa (Rutas/Nivel.lua lee M.XP.NIVEL), no la del motor.
+  con(Ru.XP, { NIVEL = setmetatable({}, { __index = function() return 1000 end }) }, function()
     -- Nivel 10 con 500 de 1000; la meta es el 12: lo hecho 500 de 2000.
     local b = Nv.Barra(1500, 500, 1000, 10, 12)
     check(b and math.abs(b - 0.25) < 0.01, "la barra no va hacia la meta: " .. tostring(b))
@@ -406,7 +409,10 @@ step("«Ya llegaste» cuando la flecha lo dice", function()
   local T = { label = "La torre", map = 1411, x = 50, y = 50, r = 8 }
   local modo = "travel"
   -- (1.5.0 puente: el destino y su distancia son de N.Viaje)
-  con(N.Viaje, { DestinoActual = function() return T end, Desfase = function() return 5, 0 end }, function()
+  -- 1.5.0: el modo de la flecha es el de la flecha de Alfa (N.Viaje.Flecha, Rastreador.lua).
+  local flecha = { GetMode = function() return modo end }
+  con(N.Viaje, { DestinoActual = function() return T end, Desfase = function() return 5, 0 end,
+    Flecha = function() return flecha end }, function()
   con(Nav, { GetTarget = function() return T end, TargetOffset = function() return 5, 0 end, arrow = { GetMode = function() return modo end } }, function()
     con(COMPAT, { IsInInstance = function() return false end, IsOnTaxi = function() return false end }, function()
       local t = AlfaRuta.Distancia()

@@ -38,7 +38,7 @@ local sqrt, format, concat = math.sqrt, string.format, table.concat
 local OTRO = 1e6 -- yardas: otro continente (o sin medida) va después de todo lo de aquí
 local MIN_LISTAS = 2
 
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
@@ -59,7 +59,7 @@ function Vt.Listas(sinCargar)
 	if sinCargar then
 		-- 1.3.2: sin el Codex, la base de misiones dice a quién se entrega
 		-- (Ligero.lua); sin ninguna de las dos, no se sabe.
-		if not (C.IsLoaded and C.IsLoaded()) then
+		if not (C.Listo and C.Listo()) then
 			local Lg = M.Ligero
 			if not (Lg and Lg.Listo()) then return nil, "missing" end
 			local desde = M.Aqui()
@@ -80,7 +80,7 @@ function Vt.Listas(sinCargar)
 	local out = {}
 	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 		if Cp.ListaParaEntregar(qid) then
-			local q = C.Quest and C.Quest(qid)
+			local q = C.Mision and C.Mision(qid)
 			local ok, fin = false, nil
 			if q and I.FinDe then ok, fin = pcall(I.FinDe, q["end"], desde, p) end
 			out[#out + 1] = { qid = qid, titulo = M.TituloMision(qid), p = ok and fin or nil }
@@ -328,7 +328,7 @@ function Vt.Sumar()
 	end
 	if not nuevas then return 0 end
 	local C = CX()
-	local lista = Vt.Listas(not (C and C.IsLoaded and C.IsLoaded()))
+	local lista = Vt.Listas(not (C and C.Listo and C.Listo()))
 	if not lista then return 0 end
 	local sumadas = {}
 	local nuevasParadas = {}

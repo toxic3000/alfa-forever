@@ -34,6 +34,7 @@ Tm.MIN = 6           -- capturas de ese pez para hablar de su horario
 Tm.FUERA = 10        -- capturas de otros peces fuera de esas horas (sí pescabas entonces)
 Tm.VENTANA = 12      -- horas como mucho
 Tm.ANTES = 15 * 60   -- el aviso del concurso, tantos segundos antes
+Tm.RECIEN = 10 * 60  -- «¡Empezó!» solo si empezó hace menos que esto (entrar a media hora no es noticia)
 
 local function datos() return N.DatosPersonaje(M.ID) end
 
@@ -193,8 +194,12 @@ function Tm.Revisar(ahora)
 			elseif enCurso and not t[clave .. ":empezo"] then
 				t[clave .. ":empezo"] = ahora
 				t[clave .. ":antes"] = t[clave .. ":antes"] or ahora
-				K.Aviso({ id = "pesca." .. ev.id, titulo = ev.empezo(), texto = ev.texto(), icono = "ic-pesca", tono = "exito",
-					duracion = 12, accion = ev.guiar and { texto = L["Guíame"], alClic = ev.guiar } or nil })
+				-- 1.5.0: si entras (o despiertas la pesca) con el concurso ya andando, no es
+				-- que «empezó»: se anota sin avisar (el próximo sí se avisa antes y al empezar).
+				if ahora - inicio <= Tm.RECIEN then
+					K.Aviso({ id = "pesca." .. ev.id, titulo = ev.empezo(), texto = ev.texto(), icono = "ic-pesca", tono = "exito",
+						duracion = 12, accion = ev.guiar and { texto = L["Guíame"], alClic = ev.guiar } or nil })
+				end
 			end
 		end
 	end

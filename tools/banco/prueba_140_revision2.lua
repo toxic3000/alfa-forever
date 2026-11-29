@@ -114,10 +114,18 @@ local function conPiedra(fn)
   local GT, R = Nav.GetTarget, rawget(_G, "AlfaRuta")
   local ent = R and R.EntregasPiedra
   Nav.GetTarget = function() return { label = "Mata a Espía de la Hermandad para obtener Sello de Alterac" } end
+  -- puente 1.5.0: sin Polestar la flecha lee su destino de N.Viaje.
+  local V = AlfaNucleo.Viaje
+  local Cl = AlfaBase.Cliente
+  local PJ = rawget(Cl, "PosicionJugador")
+  Cl.PosicionJugador = function() return 1, 0, -4500 end
+  if V and V.Destino then V.Destino(1411, 50, 50, "Mata a Espía de la Hermandad para obtener Sello de Alterac", "e") end
   if R then R.EntregasPiedra = function() return 1 end end
   Arrow.frame:Show()
   local ok, err = pcall(fn)
   Nav.GetTarget = GT
+  if V and V.Soltar then V.Soltar() end
+  Cl.PosicionJugador = PJ
   if R then R.EntregasPiedra = ent end
   if not ok then error(err) end
 end
@@ -268,26 +276,32 @@ end)
 
 ---------------------------------------------------------------------------
 step("6: la flecha no repite el verbo en los 10 idiomas", function()
-  local verbo = A.EmpiezaConVerbo
+  -- puente 1.5.0 (oleada 3, C): las etiquetas las arma AlfaGuia (MotorPasos.lua) con su
+  -- propia regla, AlfaGuia.EmpiezaConVerbo, y su «Ve a %s» traducido (los textos de Rutas).
+  local verbo = A.EmpiezaConVerbo or (AlfaGuia and AlfaGuia.EmpiezaConVerbo)
   check(type(verbo) == "function", "falta EmpiezaConVerbo")
   if type(verbo) ~= "function" then return end
-  local L = A.L
-  local real = rawget(L, "Go to")
+  local Ru = NS_OF("Alfa_Rutas")
+  local deAlfa = not A.EmpiezaConVerbo
+  local L = deAlfa and Ru.L or A.L
+  local CLAVE = deAlfa and "Ve a %s" or "Go to"
+  local function poner(v) rawset(L, CLAVE, deAlfa and (v .. " %s") or v) end
+  local real = rawget(L, CLAVE)
   local IDIOMAS = {
     { "enUS", "Go to", " the camp" }, { "esMX", "Ve a", "l lugar 1" }, { "esES", "Ve a", " la posada" },
     { "deDE", "Geh zu", " dem Lager" }, { "frFR", "Aller à", " la tour" }, { "ptBR", "Ir até", " o acampamento" },
     { "ruRU", "Идти к", " лагерю" }, { "koKR", "이동", " 골드샤이어" }, { "zhCN", "前往", "暴风城" }, { "zhTW", "前往", "暴風城" },
   }
   for _, t in ipairs(IDIOMAS) do
-    rawset(L, "Go to", t[2])
+    poner(t[2])
     check(verbo(t[2] .. t[3]), t[1] .. ": «" .. t[2] .. t[3] .. "» no cuenta como que ya empieza con el verbo")
     check(not verbo("Campamento del norte"), t[1] .. ": un lugar sin verbo cuenta como verbo")
   end
-  rawset(L, "Go to", "Aller à")
+  poner("Aller à")
   check(verbo("Va au camp") and verbo("Rends-toi à la tour"), "frFR: «Va…» o «Rends-toi…» no cuentan como verbo")
-  rawset(L, "Go to", "Ve a")
+  poner("Ve a")
   check(not verbo("Vea"), "«Vea» cuenta como «Ve a»")
-  rawset(L, "Go to", real)
+  rawset(L, CLAVE, real)
 end)
 
 ---------------------------------------------------------------------------

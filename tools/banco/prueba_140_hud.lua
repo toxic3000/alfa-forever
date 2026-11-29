@@ -48,7 +48,7 @@ if Alfa.UI.Options and Alfa.UI.Options.frame then Alfa.UI.Options.frame:Hide() e
 local A = Alfa
 local N = AlfaNucleo
 local K = N.Kit
-local E = A.Engine
+local E = A.Engine or {} -- (puente 1.5.0: sin el motor de Polestar, la vista es de AlfaGuia)
 local Ru = NS_OF("Alfa_Rutas")
 local Rs = Ru.Rastreador
 
@@ -113,7 +113,7 @@ local function vistaJuego(i)
   end
   return v
 end
-E.GetStepView = vistaJuego
+if gsv then E.GetStepView = vistaJuego end
 -- puente 1.5.0: el rastreador lee la vista del motor propio (AlfaGuia.Vista): las
 -- mismas metas, con sus campos en español (y el espejo del motor viejo).
 local TIPO = { collect = "hacer", kill = "hacer", turnin = "entregar" }
@@ -143,12 +143,20 @@ METAS = {
   { t = "turnin", status = "pending", text = "Entrega Muertes nobles a Mariscal Dughan" },
 }
 -- La flecha: lejos, al norte.
-local Nav = A.Nav
+-- (puente 1.5.0: la flecha es de N.Viaje: DestinoActual, Desfase y Distancia; el espejo
+-- del motor viejo, A.Nav, solo si sigue)
+local Nav = A.Nav or {}
 local gt, to = Nav.GetTarget, Nav.TargetOffset
 Nav.GetTarget = function() return { label = "Espía de la Hermandad", r = 8 } end
 Nav.TargetOffset = function() return 5549, 0 end
 local FS = A.FormatDistance
 A.FormatDistance = function(d) return string.format("%d yd", math.floor(d + 0.5)) end
+local NV = N.Viaje
+local nvAntes = { da = NV.DestinoActual, de = NV.Desfase, di = NV.Distancia, fl = NV.Flecha }
+NV.DestinoActual = function() return { label = "Espía de la Hermandad", r = 8 } end
+NV.Desfase = function() return 5549, 0 end
+NV.Distancia = function(d) return string.format("%d yd", math.floor(d + 0.5)) end
+NV.Flecha = function() return nil end
 
 local function rect(f) return f:GetLeft(), f:GetRight(), f:GetBottom(), f:GetTop() end
 local function seEnciman(a, b, m)
@@ -403,7 +411,8 @@ step("81: los avisos con su estilo y su lugar", function()
 end)
 
 Nav.GetTarget, Nav.TargetOffset, A.FormatDistance = gt, to, FS
-E.GetStepView = gsv
+NV.DestinoActual, NV.Desfase, NV.Distancia, NV.Flecha = nvAntes.da, nvAntes.de, nvAntes.di, nvAntes.fl
+if gsv then E.GetStepView = gsv end
 AlfaGuia.Vista = vistaAlfa
 
 

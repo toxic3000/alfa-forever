@@ -23,7 +23,7 @@
 -- Comando: /alfa confirmar
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 local ESP = K.ESP
 local Cf = {}
 M.Confirmar = Cf
@@ -208,7 +208,7 @@ local function datos()
 	return d
 end
 
-local function version() return tostring(A.version or N.version or "dev") end
+local function version() return tostring(N.version or "dev") end
 
 function Cf.Estado(id)
 	local r = datos().r[id]

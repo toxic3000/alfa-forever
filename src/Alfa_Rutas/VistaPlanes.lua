@@ -187,20 +187,37 @@ local function resultados(padre, alElegir)
 	return r
 end
 
--- Busca en el Codex (el buscador del motor). -> { { id, kind, titulo, sub } }, motivo
-local function buscar(texto, kinds, cuantos)
-	local S = M.Motor("Search")
-	if not (S and type(S.Query) == "function") then return {}, L["El buscador no está disponible."] end
-	if (texto or ""):len() < 2 then return {}, nil end
-	local ok, lista = pcall(S.Query, texto, { kinds = kinds, limit = cuantos or 8, subtitles = true })
-	if not ok or type(lista) ~= "table" then return {}, L["No pude buscar ahora: inténtalo al salir de combate."] end
+-- Busca por nombre (1.5.0: el buscador de la Enciclopedia, con los nombres del
+-- juego en tu idioma; su catálogo se arma la primera vez, fuera de combate).
+-- -> { { id, kind, titulo, sub } }, motivo
+local function buscarEn(tipo, texto, kinds, cuantos)
+	local E = rawget(_G, "AlfaEnciclopedia")
+	if not (type(E) == "table" and type(E.Resultados) == "function") then return nil, L["El buscador no está disponible."] end
+	if InCombatLockdown and InCombatLockdown() then return nil, L["No pude buscar ahora: inténtalo al salir de combate."] end
+	local lista = llamar(E.Resultados, tipo, texto, cuantos or 8)
+	if type(lista) ~= "table" then return nil, L["Buscando…"] end
 	local out = {}
 	for _, r in ipairs(lista) do
 		if r.id and kinds[r.kind] then
-			out[#out + 1] = { id = r.id, kind = r.kind, titulo = r.title or tostring(r.id), sub = type(r.subtitle) == "string" and r.subtitle or nil }
+			local sub = type(E.Subtitulo) == "function" and r.kind ~= "quest" and llamar(E.Subtitulo, "item", r.id) or nil
+			out[#out + 1] = { id = r.id, kind = r.kind, titulo = r.title or tostring(r.id), sub = type(sub) == "string" and sub or nil }
 		end
 	end
-	return out, #out == 0 and L["Nada con ese nombre."] or nil
+	return out
+end
+local function buscar(texto, kinds, cuantos)
+	if (texto or ""):len() < 2 then return {}, nil end
+	local out, motivo = {}, nil
+	for tipo, kind in pairs({ objeto = "item", mision = "quest" }) do
+		local quiere = kinds[kind] or (tipo == "objeto" and (kinds.mount or kinds.pet or kinds.recipe or kinds.tabard))
+		if quiere then
+			local l, m = buscarEn(tipo, texto, kinds, cuantos)
+			for _, r in ipairs(l or {}) do out[#out + 1] = r end
+			motivo = motivo or m
+		end
+	end
+	if #out > 0 then return out end
+	return out, motivo or L["Nada con ese nombre."]
 end
 
 ---------------------------------------------------------------------------
@@ -549,14 +566,16 @@ local function marcadores()
 	return out
 end
 
+-- Las mazmorras con entrada conocida (AlfaMazmorras.Lista: los datos de Alfa).
 local function mazmorras()
 	local out = {}
-	local D = M.Motor("Dungeons")
-	for _, d in ipairs(D and llamar(D.List) or {}) do
-		local e = d.entrance
-		if e and e.map and e.x and e.y then
-			local lv = d.minLevel and format("  \194\183  %d+", d.minLevel) or ""
-			out[#out + 1] = { valor = d.key, texto = (d.name or d.key) .. lv, dato = d }
+	local AM = rawget(_G, "AlfaMazmorras")
+	for _, d in ipairs(AM and type(AM.Lista) == "function" and llamar(AM.Lista) or {}) do
+		local e = d.entrada
+		if type(e) == "table" and e.map and e.x and e.y then
+			local lv = d.min and format("  \194\183  %d+", d.min) or ""
+			out[#out + 1] = { valor = d.key, texto = (d.nombre or d.key) .. lv,
+				dato = { key = d.key, name = d.nombre, minLevel = d.min, entrance = e } }
 		end
 	end
 	return out

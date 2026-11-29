@@ -1,0 +1,1532 @@
+errores al entrar:	0
+AVISO: no hay pines en la vista del banco; arrastre sobre pin sin probar
+PRUEBA: 154 pasos, 0 errores
+-- prueba_116.lua
+errores al entrar:	0
+PRUEBA: 1.1.6, 7 pasos, 0 errores
+-- prueba_117.lua
+errores al entrar:	0
+PRUEBA: mapa 1.1.7, 5 pasos, 0 errores
+-- prueba_118.lua
+errores al entrar:	0
+PRUEBA: 1.1.8, 7 pasos, 0 errores
+-- prueba_120.lua
+errores al entrar:	0
+PRUEBA: 1.2.0, 6 pasos, 0 errores
+-- prueba_121.lua
+errores al entrar:	0
+PRUEBA: 1.2.1, 13 pasos, 0 errores
+-- prueba_122.lua
+errores al entrar:	0
+PRUEBA: 1.2.2 invitar y rotación, 11 pasos, 0 errores
+-- prueba_124.lua
+PRUEBA: 1.2.4 avisos de La Jauría, 6 pasos, 0 errores
+-- prueba_125.lua
+PRUEBA: 1.2.5 misiones en el chat, 9 pasos, 0 errores
+-- prueba_126.lua
+PRUEBA: 1.2.6 Lya dice los avisos y el seguimiento, 8 pasos, 0 errores
+-- prueba_127.lua
+PRUEBA: 1.2.7 perfiles, recorrido y Enciclopedia, 6 pasos, 0 errores
+-- prueba_127_lya.lua
+PRUEBA: 1.2.7 Lya en mazmorras, su ánimo, la salchicha y la despedida, 8 pasos, 0 errores
+-- prueba_127_manada.lua
+PRUEBA: 1.2.7 La Jauría (mapa, raro, cazar juntos, saludo, logros), 5 pasos, 0 errores
+-- prueba_127_rutas.lua
+PRUEBA: 1.2.7 rutas (una hora, cadenas, grises, deshacer, ritmo), 5 pasos, 0 errores
+-- prueba_128.lua
+PRUEBA: 1.2.8 pesca y descanso, 2 pasos, 0 errores
+-- prueba_128_comercio.lua
+PRUEBA: 1.2.8 buzón, sesión y bolsas llenas, 10 pasos, 0 errores
+-- prueba_128_interfaz.lua
+FALLA EN: Carga ligera: el ritmo no carga el Codex
+   1.2.8: falta el Codex o Levels
+   paso Carga ligera: el ritmo no carga el Codex: drive.lua:32: attempt to index local 'C' (a nil value)
+FALLA EN: Acerca de Alfa: historia, Discord y versión
+   1.2.8: faltan los créditos de los datos
+FALLA EN: Estrellas guía: créditos de Polestar
+   1.2.8: Estrellas guía no dice que son de Polestar
+FALLA EN: Buscar en todo Alfa
+   paso Buscar en todo Alfa: drive.lua:128: attempt to index local 'C' (a nil value)
+PRUEBA: 1.2.8 interfaz, 6 pasos, 5 errores
+ERROR x1 1.2.8: falta el Codex o Levels
+ERROR x1 paso Carga ligera: el ritmo no carga el Codex: drive.lua:32: attempt to index local 'C' (a nil value)
+ERROR x1 1.2.8: faltan los créditos de los datos
+ERROR x1 1.2.8: Estrellas guía no dice que son de Polestar
+ERROR x1 paso Buscar en todo Alfa: drive.lua:128: attempt to index local 'C' (a nil value)
+-- prueba_128_lya.lua
+PRUEBA: 1.2.8 Lya, tu historia, aprende, tus oficios y el fin de la mazmorra, 14 pasos, 0 errores
+-- prueba_128_manada.lua
+PRUEBA: 1.2.8 La Jauría (cita, quién va, raros con reloj, notas, página), 6 pasos, 0 errores
+-- prueba_128_rutas.lua
+PRUEBA: 1.2.8 rutas (vuelta a entregar, piedra, zona peligrosa, recompensa), 9 pasos, 0 errores
+-- prueba_129_comercio.lua
+PRUEBA: 1.2.9 comercio y bolsas, 10 pasos, 0 errores
+-- prueba_129_inicio.lua
+PRUEBA: 1.2.9 inicio, 9 pasos, 0 errores
+-- prueba_129_lya.lua
+PRUEBA: 1.2.9 Lya, Mundo y Mazmorras, 12 pasos, 0 errores
+-- prueba_129_manada.lua
+PRUEBA: 1.2.9 La Jauría (plano, quién tiene, logros, semana, página), 6 pasos, 0 errores
+-- prueba_129_nucleo.lua
+PRUEBA: 1.2.9 núcleo, 24 pasos, 0 errores
+-- prueba_129_optim.lua
+FALLA EN: Reloj: las tareas de los módulos están tras entrar, sin temporizadores sueltos
+   1.2.9 optim: quedan temporizadores sueltos en: @Alfa_Rutas\Barcos.lua
+PRUEBA: 1.2.9 optimización y uniones, 11 pasos, 1 errores
+   1.2.9 optim: quedan temporizadores sueltos en: @Alfa_Rutas\Barcos.lua
+ERROR x1 1.2.9 optim: quedan temporizadores sueltos en: @Alfa_Rutas\Barcos.lua
+-- prueba_129_rutas.lua
+FALLA EN: La llegada de un área: «Busca por aquí», la acción, «4 de 6» y «Siguiente lugar»
+   1.2.9 rutas: el avance no dice «4 de 6»: nil
+   1.2.9 rutas: falta la barrita del avance
+   1.2.9 rutas: el avance no se puso al día: nil
+FALLA EN: Un paso de nivel en la llegada: «Sube al nivel 30: te falta 20%»
+   1.2.9 rutas: el nivel no dice «Sube al nivel 30: te falta 20%»: Sube al nivel 30
+   1.2.9 rutas: el nivel no trae su barrita
+   1.2.9 rutas: con más de un nivel no dice cuánta experiencia falta: Sube al nivel 30
+   paso de nivel del motor: (ninguna guía cargada con uno)
+PRUEBA: 1.2.9 rutas, 11 pasos, 6 errores
+ERROR x1 1.2.9 rutas: el avance no dice «4 de 6»: nil
+ERROR x1 1.2.9 rutas: falta la barrita del avance
+ERROR x1 1.2.9 rutas: el avance no se puso al día: nil
+ERROR x1 1.2.9 rutas: el nivel no dice «Sube al nivel 30: te falta 20%»: Sube al nivel 30
+ERROR x1 1.2.9 rutas: el nivel no trae su barrita
+ERROR x1 1.2.9 rutas: con más de un nivel no dice cuánta experiencia falta: Sube al nivel 30
+-- prueba_130_bolsas.lua
+PRUEBA: 1.3.0 bolsas y comercio, 14 pasos, 0 errores
+-- prueba_130_combate.lua
+errores al entrar:	0
+PRUEBA: 1.3.0 Combate, 12 pasos, 0 errores
+-- prueba_130_curacion.lua
+PRUEBA: 14 pasos, 0 errores
+-- prueba_130_interfaz.lua
+PRUEBA: 1.3.0 interfaz (estilos, pantalla limpia, leer mejor, atajos, ayuda), 15 pasos, 0 errores
+-- prueba_130_lya.lua
+PRUEBA: 1.3.0 Lya y Mundo, 12 pasos, 0 errores
+-- prueba_130_manada.lua
+PRUEBA: 1.3.0 La Jauría (spots, tablón, mentor, botín, guaridas, calendario, red), 7 pasos, 0 errores
+-- prueba_130_rutas.lua
+FALLA EN: Las grises que no valen la pena, con «Abandonar» que pregunta
+   paso Las grises que no valen la pena, con «Abandonar» que pregunta: drive.lua:108: drive.lua:108: drive.lua:108: drive.lua:228: attempt to get length of local 'l' (a nil value)
+FALLA EN: «Llévame a…»: los lugares de tu facción, el viaje y sus tramos
+   1.3.0 rutas: no está el vuelo de tu facción
+   1.3.0 rutas: no está la posada
+   1.3.0 rutas: los muelles no son los de tu facción
+   1.3.0 rutas: buscar «orgri» no encontró Orgrimmar
+   1.3.0 rutas: no empezó el viaje
+   1.3.0 rutas: la flecha no apunta al destino
+   1.3.0 rutas: no empezó el viaje del motor
+   1.3.0 rutas: los tramos no son los del motor
+   1.3.0 rutas: la ventana no muestra los tramos del viaje
+FALLA EN: Barcos y zepelines en el mapa, con su cuenta atrás
+   1.3.0 rutas: no salieron los dos lados del zepelín de tu facción (y nada de la otra)
+   1.3.0 rutas: 1.3.7: el lado medido no dice «1 min 20 s»: nil
+   1.3.0 rutas: sin medir no dice la espera de siempre: nil
+   1.3.0 rutas: el pin no es de zepelín
+   1.3.0 rutas: ningún pin lleva la cuenta atrás en minutos
+   1.3.0 rutas: con el mapa abierto no puso la capa
+PRUEBA: 1.3.0 rutas, 9 pasos, 16 errores
+ERROR x1 paso Las grises que no valen la pena, con «Abandonar» que pregunta: drive.lua:108: drive.lua:108: drive.lua:108: drive.lua:228: attempt to get length of local 'l' (a nil value)
+ERROR x1 1.3.0 rutas: no está el vuelo de tu facción
+ERROR x1 1.3.0 rutas: no está la posada
+ERROR x1 1.3.0 rutas: los muelles no son los de tu facción
+ERROR x1 1.3.0 rutas: buscar «orgri» no encontró Orgrimmar
+ERROR x1 1.3.0 rutas: no empezó el viaje
+ERROR x1 1.3.0 rutas: la flecha no apunta al destino
+ERROR x1 1.3.0 rutas: no empezó el viaje del motor
+ERROR x1 1.3.0 rutas: los tramos no son los del motor
+ERROR x1 1.3.0 rutas: la ventana no muestra los tramos del viaje
+ERROR x1 1.3.0 rutas: no salieron los dos lados del zepelín de tu facción (y nada de la otra)
+ERROR x1 1.3.0 rutas: 1.3.7: el lado medido no dice «1 min 20 s»: nil
+ERROR x1 1.3.0 rutas: sin medir no dice la espera de siempre: nil
+ERROR x1 1.3.0 rutas: el pin no es de zepelín
+ERROR x1 1.3.0 rutas: ningún pin lleva la cuenta atrás en minutos
+ERROR x1 1.3.0 rutas: con el mapa abierto no puso la capa
+-- prueba_131_bolsas.lua
+PRUEBA: 1.3.1 Hoy y bolsas, 13 pasos, 0 errores
+-- prueba_131_combate.lua
+errores al entrar:	0
+PRUEBA: 1.3.1 combate y curación, 9 pasos, 0 errores
+-- prueba_131_manada.lua
+PRUEBA: 1.3.1 La Jauría, 12 pasos, 0 errores
+-- prueba_131_nucleo.lua
+PRUEBA: 1.3.1 núcleo y Lya, 16 pasos, 0 errores
+-- prueba_131_rutas.lua
+FALLA EN: «Siguiente lugar» no toma el ratón desde que empieza la pelea
+   1.3.1 rutas: en combate la llegada no se puso al día o tomó el ratón
+FALLA EN: La placa de llegada: con avance se queda; sin avance se va sola y vuelve solo si algo cambia
+   1.3.1 rutas: con avance que contar la placa se fue
+   1.3.1 rutas: con el avance la placa no volvió a salir para quedarse
+   1.3.1 rutas: con la placa de vuelta, la flecha no toma el ratón
+   1.3.1 rutas: la placa con avance se fue sola
+FALLA EN: Barcos: N.Cada con el mapa abierto, nada con el mapa cerrado y la capa solo si cambia
+   1.3.1 rutas: al abrir el mapa no puso la capa: 0
+   1.3.1 rutas: sin horario medido volvió a publicar la capa sin cambios (0 veces)
+   1.3.1 rutas: con la cuenta atrás no se puso al día cada segundo (0 veces)
+FALLA EN: «Llévame a…»: el tranvía no es un muelle y los portales salen
+   1.3.1 rutas: el tranvía no salió como «Tranvía de Stormwind»
+   1.3.1 rutas: el muelle de verdad ya no sale
+   1.3.1 rutas: el portal de Darnassus no salió (con su entrada)
+   1.3.1 rutas: buscar «portal a rut» no encontró el portal
+PRUEBA: 1.3.1 rutas, 8 pasos, 12 errores
+ERROR x1 1.3.1 rutas: en combate la llegada no se puso al día o tomó el ratón
+ERROR x1 1.3.1 rutas: con avance que contar la placa se fue
+ERROR x1 1.3.1 rutas: con el avance la placa no volvió a salir para quedarse
+ERROR x1 1.3.1 rutas: con la placa de vuelta, la flecha no toma el ratón
+ERROR x1 1.3.1 rutas: la placa con avance se fue sola
+ERROR x1 1.3.1 rutas: al abrir el mapa no puso la capa: 0
+ERROR x1 1.3.1 rutas: sin horario medido volvió a publicar la capa sin cambios (0 veces)
+ERROR x1 1.3.1 rutas: con la cuenta atrás no se puso al día cada segundo (0 veces)
+ERROR x1 1.3.1 rutas: el tranvía no salió como «Tranvía de Stormwind»
+ERROR x1 1.3.1 rutas: el muelle de verdad ya no sale
+ERROR x1 1.3.1 rutas: el portal de Darnassus no salió (con su entrada)
+ERROR x1 1.3.1 rutas: buscar «portal a rut» no encontró el portal
+-- prueba_131_varios.lua
+PRUEBA: 1.3.1 buzón, minimapa, anuncios y acomodar, 9 pasos, 0 errores
+-- prueba_132_ajustes.lua
+FALLA EN: Buscador: el grupo que se llama como lo buscado va primero
+   1.3.2 ajustes: «minimapa» no lleva primero a Minimapa y coordenadas: Apariencia  ·  Flecha
+   1.3.2 ajustes: «mercaderes» no lleva primero a su pestaña: Mundo
+FALLA EN: Comodidades › Minimapa y coordenadas, y el botón del minimapa en un solo lugar
+   1.3.2 ajustes: Comodidades no tiene «Minimapa y coordenadas»: , Viajes, Comerciantes, Misiones, Bolsas, Entrenadores, Al nadar, Experiencia
+   1.3.2 ajustes: el botón del minimapa sale 0 veces: 
+PRUEBA: 1.3.2 ajustes, 8 pasos, 4 errores
+ERROR x1 1.3.2 ajustes: «minimapa» no lleva primero a Minimapa y coordenadas: Apariencia  ·  Flecha
+ERROR x1 1.3.2 ajustes: «mercaderes» no lleva primero a su pestaña: Mundo
+ERROR x1 1.3.2 ajustes: Comodidades no tiene «Minimapa y coordenadas»: , Viajes, Comerciantes, Misiones, Bolsas, Entrenadores, Al nadar, Experiencia
+ERROR x1 1.3.2 ajustes: el botón del minimapa sale 0 veces: 
+-- prueba_132_cerca.lua
+PRUEBA: 132_cerca, 0 pasos, 0 errores
+-- prueba_132_hoy.lua
+PRUEBA: 1.3.2 Hoy, bolsas, buzón y paisaje, 7 pasos, 0 errores
+-- prueba_132_manada.lua
+PRUEBA: 1.3.2 La Jauría y Lya, 8 pasos, 0 errores
+-- prueba_132_menu.lua
+FALLA EN: El ícono del minimapa: clic derecho abre el menú de Alfa por secciones
+   paso El ícono del minimapa: clic derecho abre el menú de Alfa por secciones: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+FALLA EN: Una sección de varias páginas abre su lista con «‹ Volver»
+   paso Una sección de varias páginas abre su lista con «‹ Volver»: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+FALLA EN: El clic del ícono abre la ventana en la última página que viste
+   paso El clic del ícono abre la ventana en la última página que viste: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+FALLA EN: La lista de addons: el mismo clic y el mismo menú
+   paso La lista de addons: el mismo clic y el mismo menú: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+FALLA EN: El botón «Alfa» del menú Esc: abre la ventana y su clic derecho, el mismo menú
+   paso El botón «Alfa» del menú Esc: abre la ventana y su clic derecho, el mismo menú: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+FALLA EN: Elegir una fila desde el menú Esc cierra el menú Esc
+   paso Elegir una fila desde el menú Esc cierra el menú Esc: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+FALLA EN: Sin terminar la configuración, el menú lleva a la configuración
+   paso Sin terminar la configuración, el menú lleva a la configuración: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+PRUEBA: 132_menu, 0 pasos, 7 errores
+ERROR x1 paso El ícono del minimapa: clic derecho abre el menú de Alfa por secciones: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+ERROR x1 paso Una sección de varias páginas abre su lista con «‹ Volver»: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+ERROR x1 paso El clic del ícono abre la ventana en la última página que viste: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+ERROR x1 paso La lista de addons: el mismo clic y el mismo menú: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+ERROR x1 paso El botón «Alfa» del menú Esc: abre la ventana y su clic derecho, el mismo menú: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+ERROR x1 paso Elegir una fila desde el menú Esc cierra el menú Esc: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+ERROR x1 paso Sin terminar la configuración, el menú lleva a la configuración: drive.lua:62: attempt to call field 'HideMenu' (a nil value)
+-- prueba_132_personaje.lua
+errores al entrar:	0
+PRUEBA: 1.3.2 personaje, 10 pasos, 0 errores
+-- prueba_132_rutas.lua
+FALLA EN: La piedra de hogar a tiempo sale sin el Codex (con la base de misiones) y no lo carga
+   1.3.2 rutas: sin el Codex no supo a quién se entrega cada misión
+   1.3.2 rutas: sin el Codex la piedra de hogar no avisó: pocas
+   1.3.2 rutas: el aviso no dice «3 de tus 4»
+FALLA EN: «Sube al nivel N»: dónde rinde más, sin el Codex
+   1.3.2 rutas: sin el Codex no dijo dónde rinde más: nil
+   1.3.2 rutas: el lugar no es el del enemigo
+   1.3.2 rutas: el aviso de nivel no dice dónde rinde más
+FALLA EN: Barcos: «4 min» hasta el último minuto, el texto exacto al pasar el ratón
+   1.3.2 rutas: al abrir el mapa no puso la capa
+   1.3.2 rutas: con más de un minuto la capa se volvió a publicar cada segundo (0)
+   1.3.2 rutas: la insignia no dice los minutos
+   1.3.2 rutas: 1.3.7: el cuadro del ratón no trae el texto exacto: nil
+   1.3.2 rutas: en el último minuto no se puso al día cada segundo
+PRUEBA: 1.3.2 rutas, 10 pasos, 11 errores
+ERROR x1 1.3.2 rutas: sin el Codex no supo a quién se entrega cada misión
+ERROR x1 1.3.2 rutas: sin el Codex la piedra de hogar no avisó: pocas
+ERROR x1 1.3.2 rutas: el aviso no dice «3 de tus 4»
+ERROR x1 1.3.2 rutas: sin el Codex no dijo dónde rinde más: nil
+ERROR x1 1.3.2 rutas: el lugar no es el del enemigo
+ERROR x1 1.3.2 rutas: el aviso de nivel no dice dónde rinde más
+ERROR x1 1.3.2 rutas: al abrir el mapa no puso la capa
+ERROR x1 1.3.2 rutas: con más de un minuto la capa se volvió a publicar cada segundo (0)
+ERROR x1 1.3.2 rutas: la insignia no dice los minutos
+ERROR x1 1.3.2 rutas: 1.3.7: el cuadro del ratón no trae el texto exacto: nil
+ERROR x1 1.3.2 rutas: en el último minuto no se puso al día cada segundo
+-- prueba_133_entrada.lua
+PRUEBA: 1.3.3 entrada en silencio, 11 pasos, 0 errores
+-- prueba_133_hoy.lua
+PRUEBA: 1.3.3 Hoy, bolsas y comercio, 7 pasos, 0 errores
+-- prueba_133_manada.lua
+PRUEBA: 1.3.3 La Jauría y Lya, 6 pasos, 0 errores
+-- prueba_133_personaje.lua
+errores al entrar:	0
+PRUEBA: 1.3.3 personaje, 7 pasos, 0 errores
+-- prueba_133_rutas.lua
+FALLA EN: Seguir la ruta del grupo: Pedírselas, Seguir su ruta, Compartir, el freno y nada en banda
+   1.3.3 rutas: no vio las 2 misiones que lleva Ana
+   1.3.3 rutas: el rastreador no ofreció «Pedírselas» y «Seguir su ruta»: nil
+   1.3.3 rutas: Grupo.Aviso no trae lo de la ruta del grupo
+   paso Seguir la ruta del grupo: Pedírselas, Seguir su ruta, Compartir, el freno y nada en banda: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:228: attempt to index local 'd' (a nil value)
+FALLA EN: «Llévame a…»: lo más cerca primero, con «≈ N min» u «otro continente»
+   1.3.3 rutas: no va lo más cerca primero: 
+   paso «Llévame a…»: lo más cerca primero, con «≈ N min» u «otro continente»: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: Alfa_Rutas\Viaje.lua:181: attempt to index local 'd' (a nil value)
+PRUEBA: 1.3.3 rutas, 7 pasos, 6 errores
+ERROR x1 1.3.3 rutas: no vio las 2 misiones que lleva Ana
+ERROR x1 1.3.3 rutas: el rastreador no ofreció «Pedírselas» y «Seguir su ruta»: nil
+ERROR x1 1.3.3 rutas: Grupo.Aviso no trae lo de la ruta del grupo
+ERROR x1 paso Seguir la ruta del grupo: Pedírselas, Seguir su ruta, Compartir, el freno y nada en banda: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:228: attempt to index local 'd' (a nil value)
+ERROR x1 1.3.3 rutas: no va lo más cerca primero: 
+ERROR x1 paso «Llévame a…»: lo más cerca primero, con «≈ N min» u «otro continente»: drive.lua:103: drive.lua:103: drive.lua:103: drive.lua:103: Alfa_Rutas\Viaje.lua:181: attempt to index local 'd' (a nil value)
+-- prueba_134_guias.lua
+errores al entrar:	0
+FALLA EN: al entrar casi nada se arma
+   paso al entrar casi nada se arma: drive.lua:46: attempt to index upvalue 'G' (a nil value)
+    sys.exit(main())
+             ^^^^^^
+    return main_una()
+           ^^^^^^^^^^
+    named(SCRIPT, 'drive.lua')
+ESCENA ROTA: prueba_134_guias.lua lupa.lua51.LuaError: drive.lua:59: attempt to index local 'G' (a nil value)
+-- prueba_135_cuadros.lua
+errores al entrar:	0
+PRUEBA: cuadros, 3 pasos, errores: 0
+-- prueba_135_escenarios.lua
+errores al entrar:	0
+PRUEBA: aceptación 1.3.5, 6 pasos, errores: 0
+-- prueba_135_rendimiento.lua
+errores al entrar:	0
+PRUEBA: 1.3.5 rendimiento, 13 pasos, errores: 0
+-- prueba_136_resumen.lua
+errores al entrar:	0
+PRUEBA: resumen 1.3.6, 3 pasos, errores: 0
+-- prueba_136_ventana.lua
+errores al entrar:	0
+PRUEBA: ventana 1.3.6, 9 pasos, errores: 0
+-- prueba_137_anuncios.lua
+PRUEBA: 137_anuncios, 0 pasos, 0 errores
+-- prueba_137_cierre.lua
+PRUEBA: 1.3.7 cierre, 8 pasos, 0 errores
+-- prueba_137_comodidades.lua
+PRUEBA: comodidades 1.3.7, 9 pasos, errores: 0
+-- prueba_137_hoy.lua
+PRUEBA: 1.3.7 Hoy, 7 pasos, 0 errores
+-- prueba_137_medidor.lua
+errores al entrar:	0
+PRUEBA: medidor 1.3.7, 20 pasos, errores: 0
+-- prueba_137_momentos.lua
+PRUEBA: 1.3.7 los momentos, 12 pasos, 0 errores
+-- prueba_137_mundo.lua
+PRUEBA: 1.3.7 mundo, 12 pasos, 0 errores
+-- prueba_137_nivel.lua
+PRUEBA: 1.3.7 subir de nivel sin ventanas encimadas, 5 pasos, 0 errores
+-- prueba_137_oficios.lua
+PRUEBA: 1.3.7 oficios, 16 pasos, 0 errores
+-- prueba_137_oro.lua
+PRUEBA: 1.3.7 oro, 9 pasos, 0 errores
+-- prueba_137_pesca.lua
+PRUEBA: 1.3.7 pesca, 10 pasos, 0 errores
+-- prueba_137_receta.lua
+PRUEBA: 1.3.7-fix receta, 4 pasos, 0 errores
+-- prueba_137_revision.lua
+PRUEBA: 1.3.7 revisión, 19 pasos, 0 errores
+-- prueba_137_rutas.lua
+PRUEBA: 1.3.7 rutas, 10 pasos, 0 errores
+-- prueba_137b_bugs.lua
+AVISO (otra área): src/Alfa_Rutas/Escolta.lua:45: si (de IsInInstance, línea 44) se prueba sin ver si es secreto  |  return ok and si == true
+AVISO (otra área): src/Alfa_Rutas/SalirZona.lua:47: si (de IsInInstance, línea 46) se prueba sin ver si es secreto  |  return ok and si == true
+AVISO (otra área): src/Alfa_Rutas/Pendientes.lua:35: si (de IsInInstance, línea 34) se prueba sin ver si es secreto  |  return ok and si == true
+AVISO (otra área): src/Alfa_Comercio/Precios.lua:992: dentro (de IsInInstance, línea 991) se prueba sin ver si es secreto  |  if ok and dentro == true then return nil end
+PRUEBA: 1.3.7 bugs, 9 pasos, 0 errores, 4 avisos de otras áreas
+-- prueba_137b_curacion.lua
+PRUEBA: 137b_curacion, 0 pasos, 0 errores
+-- prueba_137b_enciclopedia.lua
+AVISO: la lista de la enciclopedia quedó vacía en el banco
+PRUEBA: 137b_enciclopedia, 0 pasos, 0 errores
+-- prueba_137b_notificaciones.lua
+PRUEBA: 137b_notificaciones, 0 pasos, 0 errores
+-- prueba_137c_bugs.lua
+CASO cuenta de la 1.2.x
+PRUEBA: 1.3.7c bugs [cuenta de la 1.2.x], 9 pasos, 0 errores, 21 marcos seguros vigilados
+CASO /reload en mazmorra con secretos
+PRUEBA: 1.3.7c bugs [/reload en mazmorra con secretos], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO /reload en combate en mazmorra
+PRUEBA: 1.3.7c bugs [/reload en combate en mazmorra], 11 pasos, 0 errores, 20 marcos seguros vigilados
+CASO /reload en grifo
+PRUEBA: 1.3.7c bugs [/reload en grifo], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO /reload muerto (fantasma)
+PRUEBA: 1.3.7c bugs [/reload muerto (fantasma)], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO /reload en banda de 40 en combate
+PRUEBA: 1.3.7c bugs [/reload en banda de 40 en combate], 11 pasos, 0 errores, 20 marcos seguros vigilados
+CASO juego en alemán, en mazmorra
+PRUEBA: 1.3.7c bugs [juego en alemán, en mazmorra], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO juego en chino, en banda
+PRUEBA: 1.3.7c bugs [juego en chino, en banda], 7 pasos, 0 errores, 21 marcos seguros vigilados
+CASO juego en chino, /reload en combate
+PRUEBA: 1.3.7c bugs [juego en chino, /reload en combate], 10 pasos, 0 errores, 20 marcos seguros vigilados
+CASO interfaz al 64 %, Sencillo
+PRUEBA: 1.3.7c bugs [interfaz al 64 %, Sencillo], 7 pasos, 0 errores, 21 marcos seguros vigilados
+CASO interfaz al 120 %, Completo, en grifo
+PRUEBA: 1.3.7c bugs [interfaz al 120 %, Completo, en grifo], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO Sencillo en combate
+PRUEBA: 1.3.7c bugs [Sencillo en combate], 11 pasos, 0 errores, 20 marcos seguros vigilados
+CASO solo el núcleo
+    sys.exit(main())
+             ^^^^^^
+    return main_una()
+           ^^^^^^^^^^
+    for k, v in toc_meta(folder).items():
+                ^^^^^^^^^^^^^^^^
+    toc = next(folder.glob("*.toc"))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+CASO sin Alfa_Inicio
+PRUEBA: 1.3.7c bugs [sin Alfa_Inicio], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Rutas
+PRUEBA: 1.3.7c bugs [sin Alfa_Rutas], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Enciclopedia
+PRUEBA: 1.3.7c bugs [sin Alfa_Enciclopedia], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Builds
+PRUEBA: 1.3.7c bugs [sin Alfa_Builds], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Bolsas
+PRUEBA: 1.3.7c bugs [sin Alfa_Bolsas], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Manada
+PRUEBA: 1.3.7c bugs [sin Alfa_Manada], 8 pasos, 0 errores, 20 marcos seguros vigilados
+CASO sin Alfa_Mazmorras
+PRUEBA: 1.3.7c bugs [sin Alfa_Mazmorras], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Mundo
+PRUEBA: 1.3.7c bugs [sin Alfa_Mundo], 8 pasos, 0 errores, 20 marcos seguros vigilados
+CASO sin Alfa_Comodidades
+PRUEBA: 1.3.7c bugs [sin Alfa_Comodidades], 8 pasos, 0 errores, 16 marcos seguros vigilados
+CASO sin Alfa_Comercio
+PRUEBA: 1.3.7c bugs [sin Alfa_Comercio], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Recoleccion
+PRUEBA: 1.3.7c bugs [sin Alfa_Recoleccion], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Pesca
+PRUEBA: 1.3.7c bugs [sin Alfa_Pesca], 8 pasos, 0 errores, 16 marcos seguros vigilados
+CASO sin Alfa_Combate
+PRUEBA: 1.3.7c bugs [sin Alfa_Combate], 11 pasos, 0 errores, 20 marcos seguros vigilados
+CASO sin Alfa_Curacion
+PRUEBA: 1.3.7c bugs [sin Alfa_Curacion], 10 pasos, 0 errores, 11 marcos seguros vigilados
+CASO sin Alfa_Bienvenida
+PRUEBA: 1.3.7c bugs [sin Alfa_Bienvenida], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Lya
+PRUEBA: 1.3.7c bugs [sin Alfa_Lya], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Vista
+PRUEBA: 1.3.7c bugs [sin Alfa_Vista], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Codex
+PRUEBA: 1.3.7c bugs [sin Alfa_Codex], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Idioma
+PRUEBA: 1.3.7c bugs [sin Alfa_Idioma], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO sin Alfa_Nav_Kalimdor
+PRUEBA: 1.3.7c bugs [sin Alfa_Nav_Kalimdor], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO cuenta real más vieja (WTF-20261117-120954)
+PRUEBA: 1.3.7c bugs [cuenta real más vieja (WTF-20261117-120954)], 10 pasos, 0 errores, 21 marcos seguros vigilados
+CASO cuenta real más vieja (WTF-20261117-120954), /reload en mazmorra
+PRUEBA: 1.3.7c bugs [cuenta real más vieja (WTF-20261117-120954), /reload en mazmorra], 8 pasos, 0 errores, 21 marcos seguros vigilados
+CASO cuenta real de hoy (WTF-20261129-001936)
+PRUEBA: 1.3.7c bugs [cuenta real de hoy (WTF-20261129-001936)], 10 pasos, 0 errores, 21 marcos seguros vigilados
+CASO cuenta real de hoy (WTF-20261129-001936), /reload en mazmorra
+PRUEBA: 1.3.7c bugs [cuenta real de hoy (WTF-20261129-001936), /reload en mazmorra], 8 pasos, 0 errores, 21 marcos seguros vigilados
+-- prueba_137c_mundo.lua
+PRUEBA: 137c_mundo, 0 pasos, 0 errores
+-- prueba_137c_personaje.lua
+PRUEBA: 137c_personaje, 0 pasos, 0 errores
+-- prueba_137c_ventana.lua
+PRUEBA: 137c_ventana, 0 pasos, 0 errores
+-- prueba_137d_datos.lua
+PRUEBA: 137d_datos, 0 pasos, 0 errores
+-- prueba_137e_planes.lua
+FALLA EN: Abrir la 13.ª quita sola la más vieja que no sigues ni fijaste; Deshacer la devuelve
+   paso Abrir la 13.ª quita sola la más vieja que no sigues ni fijaste; Deshacer la devuelve: drive.lua:223: attempt to index local 'GF' (a nil value)
+PRUEBA: 137e_planes, 0 pasos, 1 errores
+ERROR x1 paso Abrir la 13.ª quita sola la más vieja que no sigues ni fijaste; Deshacer la devuelve: drive.lua:223: attempt to index local 'GF' (a nil value)
+-- prueba_138_avisos.lua
+   [anuncio] La manada viaja | Isla Theramore | ¡Tierra a la vista! Llegas en 
+   [anuncio] La manada desembarca | Marjal Revolcafango | Niveles 35–45
+   [anuncio] Zona peligrosa | Desolace | Zona de nivel 30–40 y tú eres 20: ve con cuidado
+   [anuncio] Aterrizas en | Los Humedales | Puerto de Menethil  ·  Niveles 20–30
+   [anuncio] Tierra amiga | Durotar | Niveles 1–10
+   [lya] Nivel 41: misiones nuevas. Con tu nivel se abren misiones nuevas. ¿Te enseño cuáles tienes cerca?
+   [lya] Ya puedes aprender a montar. Cuesta 100 con tu instructor de equitación. Todavía no te alcanza el oro.
+   [anuncio] La manada aúlla | ¡Nivel 41! | Visita a tu instructor una vez y te diré qué hay nuevo en cada nivel.
+   [anuncio] Lya olfateó un raro | Mor'Ladim | Nivel 35 Raro
+PRUEBA: 138_avisos, 0 pasos, 0 errores
+-- prueba_138_candado.lua
+PRUEBA: 138_candado, 0 pasos, 0 errores
+-- prueba_138_cierre.lua
+PRUEBA: 138_cierre, 0 pasos, 0 errores
+-- prueba_138_curacion.lua
+PRUEBA: 138_curacion, 0 pasos, 0 errores
+-- prueba_138_enciclopedia.lua
+PRUEBA: 138_enciclopedia, 0 pasos, 0 errores
+-- prueba_138_facciones.lua
+FALLA EN: Solo las guías de tu facción; las de clase lejanas no se arman al entrar
+   1.3.8 facciones: no hay guías
+PRUEBA: 138_facciones, 0 pasos, 1 errores
+ERROR x1 1.3.8 facciones: no hay guías
+-- prueba_138_mundo.lua
+PRUEBA: 138_mundo, 0 pasos, 0 errores
+-- prueba_138_oficios.lua
+PRUEBA: 1.3.8 oficios, 10 pasos, errores: 0
+-- prueba_138_pantallas.lua
+PRUEBA: 1.3.8 pantallas	bien
+-- prueba_138_pesca.lua
+PRUEBA: 1.3.8 pesca, 13 pasos, 0 errores
+-- prueba_138_revision.lua
+PRUEBA: 138_revision, 0 pasos, 0 errores
+-- prueba_139_avisos.lua
+PRUEBA: 139_avisos, 0 pasos, 0 errores
+-- prueba_139_bandos.lua
+PRUEBA: 139_bandos, 0 pasos, 0 errores
+-- prueba_139_bolsas.lua
+PRUEBA: 1.3.9 bolsas, 9 pasos, 0 errores
+-- prueba_139_calidad.lua
+FALLA EN: 97. Todos los comandos /alfa responden sin error
+   1.3.9 calidad: comandos que no responden nada: /alfa way
+AVISOS: 124 avisos del código x 10 idiomas = 1240 revisados; 0 se cortan; 26 textos sin traducir (salen en español)
+   30 min memoria   162.4 MB ·  34 tareas del reloj · 53476 marcos · lo guardado   21.2 KB
+   1 h    memoria   162.3 MB ·  34 tareas del reloj · 53476 marcos · lo guardado   21.2 KB
+   2 h    memoria   162.3 MB ·  34 tareas del reloj · 53476 marcos · lo guardado   21.3 KB
+   3 h    memoria   162.3 MB ·  34 tareas del reloj · 53476 marcos · lo guardado   21.3 KB
+PRUEBA: 139_calidad, 0 pasos, 1 errores
+ERROR x1 1.3.9 calidad: comandos que no responden nada: /alfa way
+-- prueba_139_flecha.lua
+PRUEBA: 139_flecha, 0 pasos, 0 errores
+-- prueba_139_interfaz.lua
+PRUEBA: 1.3.9 interfaz, 20 pasos, 0 errores
+-- prueba_139_misiones.lua
+FALLA EN: Hoy: «Cerrar mis misiones» con el último atajo en «solo listas»
+   1.3.9 misiones: no entraron las 8: 4
+   1.3.9 misiones: no son 3 zonas: 1
+   1.3.9 misiones: el resumen no dice «8 misiones · 3 zonas · unos N · +N XP»: 4 misiones  ·  1 zona  ·  unos 34 min  ·  +3,486 XP
+   1.3.9 misiones: la ventana no muestra el resumen
+FALLA EN: «Quitar algunas»: casillas marcadas de fábrica; quitar una rehace el resumen
+   1.3.9 misiones: quitar la de Elwynn no rehízo el resumen: 4 misiones, 1 zonas
+   1.3.9 misiones: volver a ponerla no la metió
+FALLA EN: «Empezar»: la ruta abierta, la flecha en la primera parada y la ruta en el mapa
+   paso «Empezar»: la ruta abierta, la flecha en la primera parada y la ruta en el mapa: drive.lua:363: attempt to index local 'P' (a nil value)
+FALLA EN: Abandonar una del plan lo rehace solo
+   1.3.9 misiones: abandonar una del plan no lo deja «sin estar al día»
+FALLA EN: Al entregar: «¡Lista! Sigue: X»; al cerrar la última, el festejo con la cuenta
+   1.3.9 misiones: al entregar no dijo «¡Lista! Sigue: X»
+   1.3.9 misiones: no dice cuántas faltan: nil
+   1.3.9 misiones: la cuenta no sumó la entrega
+   1.3.9 misiones: al cerrar la última no hubo festejo
+   1.3.9 misiones: el festejo no trae la cuenta: nil
+FALLA EN: En común con tu grupo: «¿armamos la ruta juntos?»
+   1.3.9 misiones: no vio las 3 en común con Yuki
+   1.3.9 misiones: el rastreador no ofrece armar la ruta juntos: nil
+   1.3.9 misiones: la ruta juntos no trae solo las 3 en común: 4
+   1.3.9 misiones: la ruta juntos cambió tu atajo
+PRUEBA: 139_misiones, 0 pasos, 17 errores
+ERROR x1 1.3.9 misiones: no entraron las 8: 4
+ERROR x1 1.3.9 misiones: no son 3 zonas: 1
+ERROR x1 1.3.9 misiones: el resumen no dice «8 misiones · 3 zonas · unos N · +N XP»: 4 misiones  ·  1 zona  ·  unos 34 min  ·  +3,486 XP
+ERROR x1 1.3.9 misiones: la ventana no muestra el resumen
+ERROR x1 1.3.9 misiones: quitar la de Elwynn no rehízo el resumen: 4 misiones, 1 zonas
+ERROR x1 1.3.9 misiones: volver a ponerla no la metió
+ERROR x1 paso «Empezar»: la ruta abierta, la flecha en la primera parada y la ruta en el mapa: drive.lua:363: attempt to index local 'P' (a nil value)
+ERROR x1 1.3.9 misiones: abandonar una del plan no lo deja «sin estar al día»
+ERROR x1 1.3.9 misiones: al entregar no dijo «¡Lista! Sigue: X»
+ERROR x1 1.3.9 misiones: no dice cuántas faltan: nil
+ERROR x1 1.3.9 misiones: la cuenta no sumó la entrega
+ERROR x1 1.3.9 misiones: al cerrar la última no hubo festejo
+ERROR x1 1.3.9 misiones: el festejo no trae la cuenta: nil
+ERROR x1 1.3.9 misiones: no vio las 3 en común con Yuki
+ERROR x1 1.3.9 misiones: el rastreador no ofrece armar la ruta juntos: nil
+ERROR x1 1.3.9 misiones: la ruta juntos no trae solo las 3 en común: 4
+ERROR x1 1.3.9 misiones: la ruta juntos cambió tu atajo
+-- prueba_139_misiones2.lua
+FALLA EN: Las grises sin terminar van a «Para después», al final; la de mazmorra dice dónde
+   1.3.9 misiones 2: no llegó al resumen: vacio
+   1.3.9 misiones 2: las de su nivel no entraron
+   1.3.9 misiones 2: «Para después» no trae las 3: 512,1105,1176,1199,416,418
+   1.3.9 misiones 2: la de Brazanegra no dice que es de mazmorra y gris: Ya no te da experiencia: suéltala o métela si quieres
+   1.3.9 misiones 2: «Meterla» no metió la gris
+   1.3.9 misiones 2: no hay paradas de entrega
+FALLA EN: «Entregar mis misiones» (solo listas): lo de fuera, en una nota, con su porqué
+   1.3.9 misiones 2: no armó «Entregar mis misiones»
+   1.3.9 misiones 2: lo que queda fuera no va en una sola nota: 0
+   1.3.9 misiones 2: no dice que aún no está lista: 
+   1.3.9 misiones 2: la nota no se corta con «y N más»: 
+FALLA EN: El plan de misiones terminado con misiones en el registro: «¡Plan cumplido!» y «Cerrar mis N misiones»
+   paso El plan de misiones terminado con misiones en el registro: «¡Plan cumplido!» y «Cerrar mis N misiones»: drive.lua:157: attempt to index upvalue 'E' (a nil value)
+PRUEBA: 139_misiones2, 0 pasos, 11 errores
+ERROR x1 1.3.9 misiones 2: no llegó al resumen: vacio
+ERROR x1 1.3.9 misiones 2: las de su nivel no entraron
+ERROR x1 1.3.9 misiones 2: «Para después» no trae las 3: 512,1105,1176,1199,416,418
+ERROR x1 1.3.9 misiones 2: la de Brazanegra no dice que es de mazmorra y gris: Ya no te da experiencia: suéltala o métela si quieres
+ERROR x1 1.3.9 misiones 2: «Meterla» no metió la gris
+ERROR x1 1.3.9 misiones 2: no hay paradas de entrega
+ERROR x1 1.3.9 misiones 2: no armó «Entregar mis misiones»
+ERROR x1 1.3.9 misiones 2: lo que queda fuera no va en una sola nota: 0
+ERROR x1 1.3.9 misiones 2: no dice que aún no está lista: 
+ERROR x1 1.3.9 misiones 2: la nota no se corta con «y N más»: 
+ERROR x1 paso El plan de misiones terminado con misiones en el registro: «¡Plan cumplido!» y «Cerrar mis N misiones»: drive.lua:157: attempt to index upvalue 'E' (a nil value)
+-- prueba_139_modulos.lua
+PRUEBA: 1.3.9 modulos, 17 pasos, 0 errores
+-- prueba_139_oficios.lua
+FALLA EN: la Biblioteca y el Asistente
+   paso la Biblioteca y el Asistente: drive.lua:248: attempt to index upvalue 'Gd' (a nil value)
+PRUEBA: 1.3.9 oficios, 13 pasos, errores: 1
+ERROR x1 paso la Biblioteca y el Asistente: drive.lua:248: attempt to index upvalue 'Gd' (a nil value)
+-- prueba_139_revision.lua
+PRUEBA: 1.3.9 revisión, 11 pasos, errores: 0
+-- prueba_140_acomodar.lua
+PRUEBA: 1.4.0 acomodar, 0 errores
+-- prueba_140_anuncios.lua
+PRUEBA: 140_anuncios, 0 pasos, 0 errores
+-- prueba_140_bolsas.lua
+PRUEBA: 1.4.0 bolsas, 16 pasos, 0 errores
+-- prueba_140_bugs.lua
+PRUEBA: 1.4.0 bugs, errores: 0
+-- prueba_140_control.lua
+errores al entrar:	0
+PRUEBA: 140_control, 0 pasos, 0 errores
+-- prueba_140_depuracion.lua
+FALLA EN: 1: Indice.Objetivo distingue «sin datos leídos» de «dentro de una mazmorra»
+   paso 1: Indice.Objetivo distingue «sin datos leídos» de «dentro de una mazmorra»: drive.lua:87: attempt to index local 't' (a nil value)
+FALLA EN: 1: Indice.PasosMision marca sinCargar, no dentro
+   paso 1: Indice.PasosMision marca sinCargar, no dentro: drive.lua:87: attempt to index local 't' (a nil value)
+FALLA EN: 1: «Cerrar mis misiones» no manda a «En mazmorra» lo que no está leído
+   paso 1: «Cerrar mis misiones» no manda a «En mazmorra» lo que no está leído: drive.lua:87: attempt to index local 't' (a nil value)
+PRUEBA: 1.4.0 depuracion, 7 pasos, 3 errores
+ERROR x1 paso 1: Indice.Objetivo distingue «sin datos leídos» de «dentro de una mazmorra»: drive.lua:87: attempt to index local 't' (a nil value)
+ERROR x1 paso 1: Indice.PasosMision marca sinCargar, no dentro: drive.lua:87: attempt to index local 't' (a nil value)
+ERROR x1 paso 1: «Cerrar mis misiones» no manda a «En mazmorra» lo que no está leído: drive.lua:87: attempt to index local 't' (a nil value)
+-- prueba_140_dia.lua
+PRUEBA: 1.4.0 un día de juego, 96 pasos, 0 errores
+FALLA EN: de un día al siguiente nada crece
+   1.4.0 dia: los ganchos (HookScript/hooksecurefunc) crecen cada día: 2309 -> 2315
+PRUEBA: 1.4.0 un día de juego, 96 pasos, 1 errores
+ERROR x1 1.4.0 dia: los ganchos (HookScript/hooksecurefunc) crecen cada día: 2309 -> 2315
+-- prueba_140_diario.lua
+PRUEBA: 1.4.0 diario, 13 pasos, errores: 0
+-- prueba_140_hud.lua
+    sys.exit(main())
+             ^^^^^^
+    return main_una()
+           ^^^^^^^^^^
+    named(SCRIPT, 'drive.lua')
+ESCENA ROTA: prueba_140_hud.lua lupa.lua51.LuaError: drive.lua:98: attempt to index local 'E' (a nil value)
+-- prueba_140_interfaz.lua
+PRUEBA: 1.4.0 interfaz, 15 pasos, 0 errores
+-- prueba_140_misiones.lua
+FALLA EN: 28: qué recompensa elegir
+   1.4.0 misiones: no dice qué elegir: nil
+   1.4.0 misiones: sin mejora no debe decir ganancia: nil
+   1.4.0 misiones: el rastreador no dice «Elige: …» bajo la entrega
+PRUEBA CORTADA: prueba_140_misiones.lua cortado a los 300 s con 90 MB
+-- prueba_140_mundo.lua
+PRUEBA: 140_mundo, 0 pasos, 0 errores
+-- prueba_140_oficios.lua
+    sys.exit(main())
+             ^^^^^^
+    return main_una()
+           ^^^^^^^^^^
+    named(SCRIPT, 'drive.lua')
+ESCENA ROTA: prueba_140_oficios.lua lupa.lua51.LuaError: drive.lua:271: attempt to index field 'Engine' (a nil value)
+-- prueba_140_pantallas.lua
+PRUEBA: 1.4.0 pantallas	bien
+-- prueba_140_pulido.lua
+FALLA EN: 110: un error de dedo sugiere el comando y no llena el chat
+   1.4.0 pulido: ajustes no sugiere options
+PRUEBA: 140_pulido, 0 pasos, 1 errores
+ERROR x1 1.4.0 pulido: ajustes no sugiere options
+-- prueba_140_revision.lua
+    sys.exit(main())
+             ^^^^^^
+    return main_una()
+           ^^^^^^^^^^
+    named(SCRIPT, 'drive.lua')
+    sys.exit(main())
+             ^^^^^^
+    return main_una()
+           ^^^^^^^^^^
+    named(SCRIPT, 'drive.lua')
+    sys.exit(main())
+             ^^^^^^
+    return main_una()
+           ^^^^^^^^^^
+    named(SCRIPT, 'drive.lua')
+    sys.exit(main())
+             ^^^^^^
+    return main_una()
+           ^^^^^^^^^^
+    named(SCRIPT, 'drive.lua')
+ESCENA ROTA: prueba_140_revision.lua lupa.lua51.LuaError: drive.lua:39: attempt to index upvalue 'G' (a nil value)
+ESCENA ROTA: prueba_140_revision.lua lupa.lua51.LuaError: drive.lua:39: attempt to index upvalue 'G' (a nil value)
+ESCENA ROTA: prueba_140_revision.lua lupa.lua51.LuaError: drive.lua:39: attempt to index upvalue 'G' (a nil value)
+ESCENA ROTA: prueba_140_revision.lua lupa.lua51.LuaError: drive.lua:39: attempt to index upvalue 'G' (a nil value)
+-- prueba_140_revision2.lua
+FALLA EN: 3: Mayús en las placas: la que se ve, sin separarlas
+   1.4.0 revision2: aparte, con Mayús el tirador no salió sobre la placa
+FALLA EN: 5: Mayús+arrastre mueve el anuncio que se ve
+   1.4.0 revision2: no se ve el anuncio de prueba (espera: ?)
+FALLA EN: 6: la flecha no repite el verbo en los 10 idiomas
+   1.4.0 revision2: falta EmpiezaConVerbo
+PRUEBA: 1.4.0 revision2, errores: 3
+ERROR x1 1.4.0 revision2: aparte, con Mayús el tirador no salió sobre la placa
+ERROR x1 1.4.0 revision2: no se ve el anuncio de prueba (espera: ?)
+ERROR x1 1.4.0 revision2: falta EmpiezaConVerbo
+-- prueba_140_secretos.lua
+FALLA EN: motor: Compat, Party, Maps, Death, Rest y UI.FinderLine con secretos (parches SECRETOS_140)
+   1.4.0 secretos: no está A.Party
+PRUEBA: 1.4.0 secretos, 9 pasos, 51 funciones en secreto, 1 errores
+ERROR x1 1.4.0 secretos: no está A.Party
+-- prueba_140_social.lua
+PRUEBA: 140_social, 0 pasos, 0 errores
+-- prueba_140_velocidad.lua
+PRUEBA: 1.5.0: las guías del motor por tramo (tools/tramos.py) y el Codex en partes, 0 pasos, 0 errores
+-- prueba_140_ventana.lua
+PRUEBA: 140_ventana, 0 pasos, 0 errores
+-- prueba_141_materiales.lua
+errores al entrar:	0
+   	El lugar recomendado	·	Los Humedales · 144 puntos · En otro continente: barco o vuelo (cuesta oro)
+   	La de más nodos	·	Montañas Crestagrana · 149 puntos · En otro continente: barco o vuelo (cuesta oro)
+   	Otra zona	·	Laderas de Trabalomas · 102 puntos · En otro continente: barco o vuelo (cuesta oro)
+   	Otra zona	·	Sierra Espolón · 101 puntos · En otro continente: barco o vuelo (cuesta oro)
+   	Otra zona	·	Frondavil · 64 puntos · En otro continente: barco o vuelo (cuesta oro)
+FALLA EN: Las opciones: cerca de ti, recomendado y otras, con su viaje
+   1.4.1 materiales: la primera opción no es «Cerca de ti»
+FALLA EN: La Enciclopedia: «Guíame» de un mineral abre el menú y no va a un punto fijo
+   1.4.1 materiales: elegir «Cerca de ti» no armó la ruta en la zona más cercana
+   1.4.1 materiales: elegir otra zona no armó la ruta en esa zona
+PRUEBA: 1.4.1 materiales, 3 pasos, 3 errores
+ERROR x1 1.4.1 materiales: la primera opción no es «Cerca de ti»
+ERROR x1 1.4.1 materiales: elegir «Cerca de ti» no armó la ruta en la zona más cercana
+ERROR x1 1.4.1 materiales: elegir otra zona no armó la ruta en esa zona
+-- prueba_141_misiones.lua
+errores al entrar:	0
+FALLA EN: Todas para después: vienen elegidas y un clic arma y arranca la ruta
+   1.4.1 misiones: ninguna de «Para después» se puede ubicar (el banco no las sabe)
+   1.4.1 misiones: el botón no dice cuántas mete: Elige cuáles hacer
+   1.4.1 misiones: el botón de armar está apagado
+   1.4.1 misiones: quitar la casilla no bajó el número
+   1.4.1 misiones: «Armar la ruta» no arrancó la ruta (fase vacio)
+   1.4.1 misiones: la ruta no quedó en marcha
+   1.4.1 misiones: la ventana no se cerró al arrancar la ruta
+FALLA EN: Resumen normal: marcar una de «Para después» la suma y arranca
+   1.4.1 misiones: no llegó al resumen: vacio
+   1.4.1 misiones: el botón no dice «Empezar»: Elige cuáles hacer
+   1.4.1 misiones: no hay una de «Para después» que pueda entrar
+PRUEBA: 1.4.1 misiones, 3 pasos, 10 errores
+ERROR x1 1.4.1 misiones: ninguna de «Para después» se puede ubicar (el banco no las sabe)
+ERROR x1 1.4.1 misiones: el botón no dice cuántas mete: Elige cuáles hacer
+ERROR x1 1.4.1 misiones: el botón de armar está apagado
+ERROR x1 1.4.1 misiones: quitar la casilla no bajó el número
+ERROR x1 1.4.1 misiones: «Armar la ruta» no arrancó la ruta (fase vacio)
+ERROR x1 1.4.1 misiones: la ruta no quedó en marcha
+ERROR x1 1.4.1 misiones: la ventana no se cerró al arrancar la ruta
+ERROR x1 1.4.1 misiones: no llegó al resumen: vacio
+ERROR x1 1.4.1 misiones: el botón no dice «Empezar»: Elige cuáles hacer
+ERROR x1 1.4.1 misiones: no hay una de «Para después» que pueda entrar
+-- prueba_141_mover.lua
+errores al entrar:	0
+PRUEBA: 1.4.1 mover, 4 pasos, 0 errores
+-- prueba_141_raton.lua
+errores al entrar:	0
+PRUEBA: 141_raton, 0 pasos, 0 errores
+-- prueba_141_viaje.lua
+errores al entrar:	0
+PRUEBA: 1.4.1 viaje, 2 pasos, 0 errores
+-- prueba_142_combate.lua
+errores al entrar:	0
+PRUEBA: 1.4.2 combate, 11 pasos, 0 errores
+-- prueba_142_economia.lua
+errores al entrar:	0
+FALLA EN: 7. Dónde subir Minería: lo que te da puntos, en la mejor zona, con su ruta
+   1.4.2 economía: no armó la ruta para subir Minería
+   1.4.2 economía: la ruta no pasa por el estaño
+   1.4.2 economía: la ruta para subir no empezó a guiar
+   1.4.2 economía: el aviso no dice qué te da puntos: nil
+FALLA EN: 9. Mayús+clic en un pin del mapa arma la ruta por ese recurso
+   1.4.2 economía: Mayús+clic no armó la ruta del estaño en Los Humedales
+   1.4.2 economía: la ruta no es la del estaño en esa zona
+   1.4.2 economía: la ruta del pin no empezó a guiar
+PRUEBA: 1.4.2 economía, 12 pasos, 7 errores
+ERROR x1 1.4.2 economía: no armó la ruta para subir Minería
+ERROR x1 1.4.2 economía: la ruta no pasa por el estaño
+ERROR x1 1.4.2 economía: la ruta para subir no empezó a guiar
+ERROR x1 1.4.2 economía: el aviso no dice qué te da puntos: nil
+ERROR x1 1.4.2 economía: Mayús+clic no armó la ruta del estaño en Los Humedales
+ERROR x1 1.4.2 economía: la ruta no es la del estaño en esa zona
+ERROR x1 1.4.2 economía: la ruta del pin no empezó a guiar
+-- prueba_142_ficha.lua
+errores al entrar:	0
+PRUEBA: 1.4.2 ficha, 6 pasos, 0 errores
+-- prueba_142_mapa.lua
+errores al entrar:	0
+PRUEBA: 1.4.2 mapa, 2 pasos, 0 errores
+-- prueba_142_objetos.lua
+errores al entrar:	0
+PRUEBA: 1.4.2 objetos, 3 pasos, 0 errores
+-- prueba_142_portada.lua
+errores al entrar:	0
+PRUEBA: 1.4.2 portada, 2 pasos, 0 errores
+-- prueba_142_rutas.lua
+errores al entrar:	0
+FALLA EN: 1. «Alfa: llévame» desde tu registro: al objetivo que te falta o a quien la recibe
+   1.4.2 rutas: el clic derecho en una misión del registro no trae «Alfa: llévame»
+   1.4.2 rutas: una misión lista no dice «Alfa: llévame a entregarla»
+PRUEBA: 1.4.2 rutas, 11 pasos, 2 errores
+ERROR x1 1.4.2 rutas: el clic derecho en una misión del registro no trae «Alfa: llévame»
+ERROR x1 1.4.2 rutas: una misión lista no dice «Alfa: llévame a entregarla»
+-- prueba_142_social.lua
+errores al entrar:	0
+PRUEBA: 1.4.2 social, 12 pasos, 0 errores
+-- prueba_143_bolsas.lua
+errores al entrar:	0
+PRUEBA: 1.4.3 bolsas, 11 pasos, 0 errores
+-- prueba_143_combate.lua
+errores al entrar:	0
+PRUEBA: 1.4.3 combate, 15 pasos, 0 errores
+-- prueba_143_comercio.lua
+errores al entrar:	0
+PRUEBA: 1.4.3 comercio, 17 pasos, 0 errores
+-- prueba_143_lya.lua
+errores al entrar:	0
+PRUEBA: 1.4.3 lya, 17 pasos, 0 errores
+-- prueba_143_manada.lua
+errores al entrar:	0
+PRUEBA: 1.4.3 manada, 15 pasos, 0 errores
+-- prueba_143_mapa.lua
+errores al entrar:	0
+PRUEBA: 1.4.3 mapa de mazmorra, 13 pasos, 0 errores
+-- prueba_143_nucleo.lua
+errores al entrar:	0
+FALLA EN: 14. «Cómo va Alfa»: semáforo por módulo y «Apagar»
+   1.4.3 nucleo: las guías son datos
+FALLA EN: 15. Ningún módulo pasa su techo de memoria
+   1.4.3 nucleo: Alfa_Mundo guarda 1371 KB (su techo: 600 KB)
+   1.4.3 nucleo: Alfa_Nucleo guarda 8544 KB (su techo: 3600 KB)
+PRUEBA: 1.4.3 nucleo, 17 pasos, 3 errores
+ERROR x1 1.4.3 nucleo: las guías son datos
+ERROR x1 1.4.3 nucleo: Alfa_Mundo guarda 1371 KB (su techo: 600 KB)
+ERROR x1 1.4.3 nucleo: Alfa_Nucleo guarda 8544 KB (su techo: 3600 KB)
+-- prueba_143_opt.lua
+PRUEBA: 1.5.0: Engine.GetStepView compartida (parche de optimización del motor), 0 pasos, 0 errores
+-- prueba_143_oro.lua
+errores al entrar:	0
+FALLA EN: 1. Leer lo que escribes
+   1.4.3 oro: «lingotes de cobre» no encontró la Barra de cobre: nil
+   1.4.3 oro: «tela de seda» no encontró el Paño de seda: nil
+   1.4.3 oro: «barras de bronce x 20» no salió
+   	1	Juntar 6 × Objeto 2770	|	Te faltan 6. / • El lugar recomendado: Durotar · 268 puntos · En otro continente: barco o vuelo (cuesta oro) / • Otra zona: Mulgore · 179 puntos · En otro continente: barco o vuelo (cuesta oro) / Unos 3 nodos (≈ 3 min).
+   	2	Sacar 3 × Objeto 2771 de lo guardado	|	Tienes 3 en el banco.
+   	3	Juntar 10 × Objeto 2771	|	Te faltan 7 de 10 (lo que tienes ya está contado). / • El lugar recomendado: Sierra Espolón · 101 puntos · En otro continente: barco o vuelo (cuesta oro) / • La de más nodos: Laderas de Trabalomas · 102 puntos · En otro continente: barco o vuelo (cuesta oro) / Unos 4 nodos (≈ 4 min).
+   	4	Fundir 10 × Objeto 2840	|	Te faltan 6 de 10 (lo que tienes ya está contado). 6 veces en una forja (casi siempre junto al instructor de Minería).
+   	5	Fundir 10 × Objeto 3576	|	Te faltan 10. 10 veces en una forja (casi siempre junto al instructor de Minería).
+   	6	Fundir 20 × Objeto 2841	|	Te faltan 20. 10 veces en una forja (casi siempre junto al instructor de Minería).
+   	El lugar recomendado: Durotar	->	El lugar recomendado: Durotar
+FALLA EN: 2b. Dónde cambia con tu zona
+   1.4.3 oro: al cambiar de zona, el «dónde» siguió igual: El lugar recomendado: Durotar
+FALLA EN: 2c. El comerciante más cercano es el de tu posición, no el primero de la lista
+   1.4.3 oro: «lo vende» no eligió al comerciante más cercano: Lejos
+FALLA EN: 4. La ventana: buscar, elegir, los pasos y Seguir
+   1.4.3 oro: no encontró el bronce en la ventana
+   	1	juntar-mineria	93	566935	Junta y vende 185 × Objeto 2770	|	≈ |cffc7c7cf47|rp |cffeda55f50|rc c/u en la subasta. Unos 93 nodos, 1 h 33 min. (Con tu ritmo real en cuanto recolectes un rato.)
+   	2	vender	3	500000	Vende lo que no usas: |cffffd7002|ro |cffc7c7cf50|rp	|	6 cosas en tus bolsas que nadie usa. El comerciante más cercano y listo.
+   	3	misiones	nil	nil	Mi ruta: hacer oro	|	Misiones que dejan dinero y materiales de tu profesión para vender.
+   	nil
+FALLA EN: 9. (plan 58) La vuelta de tu nivel en tu zona, con tiempo y nodos por hora
+   1.4.3 oro: no armó la vuelta en tu zona
+   1.4.3 oro: la vuelta no es de lo que te da puntos
+   1.4.3 oro: la vuelta no dice cuánto rinde: nil
+   1.4.3 oro: el aviso de la vuelta no dice cuánto tarda y rinde
+PRUEBA: 1.4.3 oro, 13 pasos, 10 errores
+ERROR x1 1.4.3 oro: «lingotes de cobre» no encontró la Barra de cobre: nil
+ERROR x1 1.4.3 oro: «tela de seda» no encontró el Paño de seda: nil
+ERROR x1 1.4.3 oro: «barras de bronce x 20» no salió
+ERROR x1 1.4.3 oro: al cambiar de zona, el «dónde» siguió igual: El lugar recomendado: Durotar
+ERROR x1 1.4.3 oro: «lo vende» no eligió al comerciante más cercano: Lejos
+ERROR x1 1.4.3 oro: no encontró el bronce en la ventana
+ERROR x1 1.4.3 oro: no armó la vuelta en tu zona
+ERROR x1 1.4.3 oro: la vuelta no es de lo que te da puntos
+ERROR x1 1.4.3 oro: la vuelta no dice cuánto rinde: nil
+ERROR x1 1.4.3 oro: el aviso de la vuelta no dice cuánto tarda y rinde
+-- prueba_143_rutas.lua
+errores al entrar:	0
+FALLA EN: 32. Misión de escolta o con tiempo: el aviso antes de aceptarla
+   1.4.3 rutas: la misión con tiempo no dice cuánto tienes: nada
+   1.4.3 rutas: salieron 1 avisos (la escolta repetida o la normal también avisaron)
+FALLA EN: 34. «Eso ya lo tienes guardado»: en tu banco, con otro personaje, y al abrir el banco
+   1.4.3 rutas: no dice que ya tienes 4 en tu banco: nada
+   1.4.3 rutas: no dice que otro de tus personajes lo tiene
+   1.4.3 rutas: al abrir el banco no dice qué sacar para tus misiones
+   1.4.3 rutas: salieron 0 avisos (esperaba 3: banco, otro personaje, al abrir el banco)
+FALLA EN: 35. Qué recompensa te conviene: la mejor para tu clase y la que más vale al venderla
+   1.4.3 rutas: el aviso no dice la mejor para tu clase con su mejora: Qué recompensa te conviene | “Misión 200”
+   1.4.3 rutas: el aviso no dice cuál vale más al venderla: Qué recompensa te conviene | “Misión 200”
+FALLA EN: 36. La flecha a pie o en montura: el precio de caminar y el camino que se rehace
+   1.4.3 rutas: cambiar el modo no rehace el camino de la flecha (0)
+FALLA EN: 39. Cadenas: cuántas faltan para terminarla y qué da al final
+   1.4.3 rutas: la cadena no dice cuántas faltan y su premio: Cadena: te faltan 3 para terminarla · al final: Objeto 6200
+   1.4.3 rutas: el menú de la misión no dice cuánto falta de su cadena
+   1.4.3 rutas: al entregar, no dice cuántas faltan de la cadena: Sigue la cadena | Te faltan 2 de 4 para terminar la cadena. Al final: Objeto 6200.
+FALLA EN: 40. «Llévame a…» por ciudad: banco, subasta, maestros, buzón y posada
+   1.4.3 rutas: en Orgrimmar falta la categoría «mailbox»
+PRUEBA: 1.4.3 rutas, 13 pasos, 13 errores
+ERROR x1 1.4.3 rutas: la misión con tiempo no dice cuánto tienes: nada
+ERROR x1 1.4.3 rutas: salieron 1 avisos (la escolta repetida o la normal también avisaron)
+ERROR x1 1.4.3 rutas: no dice que ya tienes 4 en tu banco: nada
+ERROR x1 1.4.3 rutas: no dice que otro de tus personajes lo tiene
+ERROR x1 1.4.3 rutas: al abrir el banco no dice qué sacar para tus misiones
+ERROR x1 1.4.3 rutas: salieron 0 avisos (esperaba 3: banco, otro personaje, al abrir el banco)
+ERROR x1 1.4.3 rutas: el aviso no dice la mejor para tu clase con su mejora: Qué recompensa te conviene | “Misión 200”
+ERROR x1 1.4.3 rutas: el aviso no dice cuál vale más al venderla: Qué recompensa te conviene | “Misión 200”
+ERROR x1 1.4.3 rutas: cambiar el modo no rehace el camino de la flecha (0)
+ERROR x1 1.4.3 rutas: la cadena no dice cuántas faltan y su premio: Cadena: te faltan 3 para terminarla · al final: Objeto 6200
+ERROR x1 1.4.3 rutas: el menú de la misión no dice cuánto falta de su cadena
+ERROR x1 1.4.3 rutas: al entregar, no dice cuántas faltan de la cadena: Sigue la cadena | Te faltan 2 de 4 para terminar la cadena. Al final: Objeto 6200.
+ERROR x1 1.4.3 rutas: en Orgrimmar falta la categoría «mailbox»
+-- prueba_143_uxa.lua
+errores al entrar:	0
+PRUEBA: 1.4.3 uxa, 25 pasos, 0 errores
+-- prueba_143_uxb.lua
+errores al entrar:	0
+PRUEBA: 1.4.3 uxb, 21 pasos, 0 errores
+-- prueba_144_econ.lua
+errores al entrar:	0
+PRUEBA: 1.4.4 econ, 6 pasos, 0 errores
+-- prueba_144_nucman.lua
+errores al entrar:	0
+PRUEBA: 1.4.4 nucman, 8 pasos, 0 errores
+-- prueba_144_ruco.lua
+errores al entrar:	0
+PRUEBA: 1.4.4 ruco, 6 pasos, 0 errores
+-- prueba_145_calidad.lua
+errores al entrar:	0
+PRUEBA: 1.4.5 calidad, 4 pasos, 0 errores
+-- prueba_145_mapa.lua
+errores al entrar:	0
+PRUEBA: 1.4.5 mapa de mazmorra, 18 pasos, 0 errores
+-- prueba_145_opt.lua
+PRUEBA: 1.4.5 optimización, 7 pasos, 0 errores
+-- prueba_145_oro.lua
+errores al entrar:	0
+PRUEBA: 1.4.5 oro, 9 pasos, 0 errores
+-- prueba_145_ux.lua
+errores al entrar:	0
+PRUEBA: 1.4.5 ux, 9 pasos, 0 errores
+-- prueba_145_vender.lua
+errores al entrar:	0
+PRUEBA: 1.4.5 precio sugerido, 3 pasos, 0 errores
+-- prueba_146_datos_juego.lua
+errores al entrar:	0
+PRUEBA: 1.4.6 datos en el juego, 16 pasos, 0 errores
+-- prueba_146_datos_propios.lua
+errores al entrar:	0
+PRUEBA: 1.4.6 datos propios, 3 pasos, 0 errores
+-- prueba_146_mapa_botin.lua
+errores al entrar:	0
+PRUEBA: 1.4.6 mapa: botín y 3D, 9 pasos, 0 errores
+-- prueba_146_nivel.lua
+errores al entrar:	0
+PRUEBA: 1.4.6 nivel, 9 pasos, 0 errores
+-- prueba_146_pesca.lua
+PRUEBA: 1.4.6 pesca, 3 pasos, 0 errores
+-- prueba_146_podio.lua
+errores al entrar:	0
+PRUEBA: 1.4.6 podio, 11 pasos, 0 errores
+-- prueba_147_aprende.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 aprende, 10 pasos, 0 errores
+-- prueba_147_base.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 base, 12 pasos, 0 errores
+-- prueba_147_c.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 paquete C, 21 pasos, 0 errores
+-- prueba_147_datos.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 datos, 1 pasos, 0 errores
+-- prueba_147_e.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 e, 7 pasos, 0 errores
+-- prueba_147_fabrica.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 fábrica, 1 pasos, 0 errores
+-- prueba_147_mazmorras_combate.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 mazmorras y combate, 10 pasos, 0 errores
+-- prueba_147_motor.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 motor, 5 pasos, 0 errores
+-- prueba_147_nucleo.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 nucleo, 15 pasos, 0 errores
+-- prueba_147_pesca.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 pesca, 3 pasos, 0 errores
+-- prueba_147_recoleccion.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 recolección, 4 pasos, 0 errores
+-- prueba_147_rutas.lua
+errores al entrar:	0
+PRUEBA: 1.4.7 rutas, 8 pasos, 0 errores
+-- prueba_148_bienvenida.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 bienvenida, 7 pasos, 0 errores
+-- prueba_148_c_comercio.lua
+errores al entrar:	0
+PRUEBA: 148_c_comercio, 5 pasos, 0 errores
+-- prueba_148_c_mundo.lua
+errores al entrar:	0
+PRUEBA: 148_c_mundo, 4 pasos, 0 errores
+-- prueba_148_c_pesca.lua
+errores al entrar:	0
+PRUEBA: 148_c_pesca, 4 pasos, 0 errores
+-- prueba_148_cliente.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 cliente, 10 pasos, 0 errores
+-- prueba_148_d_bolsas.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 bolsas y enciclopedia, 8 pasos, 0 errores
+-- prueba_148_d_equipo.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 equipo y talentos, 10 pasos, 0 errores
+-- prueba_148_d_mazmorras.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 mazmorras (paquete D), 10 pasos, 0 errores
+-- prueba_148_e.lua
+errores al entrar:	0
+FALLA EN: qol: sin cesión del puente, Alfa no vende ni repara (lo hace el motor)
+   1.4.8 e: Alfa escucha al comerciante sin que el puente se lo ceda
+   1.4.8 e: Alfa dice que vende sin cesión
+   1.4.8 e: Alfa vendió sin cesión
+   1.4.8 e: Alfa dijo que vendió sin cesión
+PRUEBA: 1.4.8 e, 18 pasos, 4 errores
+ERROR x1 1.4.8 e: Alfa escucha al comerciante sin que el puente se lo ceda
+ERROR x1 1.4.8 e: Alfa dice que vende sin cesión
+ERROR x1 1.4.8 e: Alfa vendió sin cesión
+ERROR x1 1.4.8 e: Alfa dijo que vendió sin cesión
+-- prueba_148_escritorio.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 escritorio, 7 pasos, 0 errores
+-- prueba_148_f.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 F, 10 pasos, 0 errores
+-- prueba_148_g.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 g, 12 pasos, 0 errores
+-- prueba_148_kit.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 kit, 11 pasos, 0 errores
+-- prueba_148_perfiles.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 perfiles, 7 pasos, 0 errores
+-- prueba_148_rutas.lua
+errores al entrar:	0
+FALLA EN: U31/U75: sin «Codex» y con «Revisar Alfa»
+   1.4.8 rutas: el aviso no dice qué hacer: No conozco ese lugar. Prueba: vuelo, posada, reparar, banco, buzón, subasta, entrenador, oficio, vendedor, comida, componentes o establo.
+   1.4.8 rutas: el aviso manda a «Revisar Alfa» sin su botón
+PRUEBA: 1.4.8 rutas, 10 pasos, 2 errores
+ERROR x1 1.4.8 rutas: el aviso no dice qué hacer: No conozco ese lugar. Prueba: vuelo, posada, reparar, banco, buzón, subasta, entrenador, oficio, vendedor, comida, componentes o establo.
+ERROR x1 1.4.8 rutas: el aviso manda a «Revisar Alfa» sin su botón
+-- prueba_148_sesion.lua
+errores al entrar:	0
+PRUEBA: 1.4.8 sesión, 10 pasos, 0 errores
+-- prueba_149_b_mundo.lua
+errores al entrar:	0
+PRUEBA: 1.4.9 mundo, 13 pasos, 0 errores
+-- prueba_149_c.lua
+errores al entrar:	0
+PRUEBA: 1.4.9 c, 22 pasos, 0 errores
+-- prueba_149_cuentas.lua
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.4.9 cuentas viejas, 6 pasos, 0 errores
+-- prueba_149_d_bolsas.lua
+errores al entrar:	0
+PRUEBA: 1.4.9 bolsas y enciclopedia (paquete D), 8 pasos, 0 errores
+-- prueba_149_d_mazmorras.lua
+errores al entrar:	0
+FALLA EN: Viaje: «Llévame a la entrada» con N.Viaje, sin el motor
+   paso Viaje: «Llévame a la entrada» con N.Viaje, sin el motor: drive.lua:78: attempt to index upvalue 'Dg' (a nil value)
+FALLA EN: Viaje: qué tan lejos queda cada entrada, sin DirectTravelCost ni PlayerPoint
+   paso Viaje: qué tan lejos queda cada entrada, sin DirectTravelCost ni PlayerPoint: drive.lua:78: attempt to index upvalue 'Dg' (a nil value)
+FALLA EN: Viaje: entrada en tierra enemiga y el plan de entrega, propios
+   paso Viaje: entrada en tierra enemiga y el plan de entrega, propios: drive.lua:78: attempt to index upvalue 'Dg' (a nil value)
+PRUEBA: 1.4.9 mazmorras (paquete D), 11 pasos, 3 errores
+ERROR x1 paso Viaje: «Llévame a la entrada» con N.Viaje, sin el motor: drive.lua:78: attempt to index upvalue 'Dg' (a nil value)
+ERROR x1 paso Viaje: qué tan lejos queda cada entrada, sin DirectTravelCost ni PlayerPoint: drive.lua:78: attempt to index upvalue 'Dg' (a nil value)
+ERROR x1 paso Viaje: entrada en tierra enemiga y el plan de entrega, propios: drive.lua:78: attempt to index upvalue 'Dg' (a nil value)
+-- prueba_149_eta.lua
+errores al entrar:	0
+FALLA EN: 1. Parado a pie: el estimado a tu paso
+   1.4.9 tiempo de la flecha: la flecha no está en camino: nil
+   1.4.9 tiempo de la flecha: parado a pie: «nil», se esperaba «≈ 2 min a pie»
+FALLA EN: 2. Montado: tu montura (la épica que se vio), no la de fábrica
+   1.4.9 tiempo de la flecha: parado y montado: «nil», se esperaba «≈ 1 min 12 s montado» (con 14 yd/s)
+FALLA EN: 3. IsMounted en secreto: nada truena y sale «a pie»
+   1.4.9 tiempo de la flecha: con IsMounted en secreto: «nil»
+FALLA EN: 5. Caminando: el tiempo sale de cuánto te acercas
+   1.4.9 tiempo de la flecha: la velocidad de cierre no es tu paso: 0
+   1.4.9 tiempo de la flecha: caminando, el tiempo no salió de la velocidad de cierre: nil
+FALLA EN: 6. Un salto: de golpe 600 yd más cerca, la velocidad de cierre empieza de cero
+   1.4.9 tiempo de la flecha: tras el salto el tiempo no es el estimado a tu paso: «nil»
+PRUEBA: 149_eta, 8 pasos, 7 errores
+ERROR x1 1.4.9 tiempo de la flecha: la flecha no está en camino: nil
+ERROR x1 1.4.9 tiempo de la flecha: parado a pie: «nil», se esperaba «≈ 2 min a pie»
+ERROR x1 1.4.9 tiempo de la flecha: parado y montado: «nil», se esperaba «≈ 1 min 12 s montado» (con 14 yd/s)
+ERROR x1 1.4.9 tiempo de la flecha: con IsMounted en secreto: «nil»
+ERROR x1 1.4.9 tiempo de la flecha: la velocidad de cierre no es tu paso: 0
+ERROR x1 1.4.9 tiempo de la flecha: caminando, el tiempo no salió de la velocidad de cierre: nil
+ERROR x1 1.4.9 tiempo de la flecha: tras el salto el tiempo no es el estimado a tu paso: «nil»
+-- prueba_149_f.lua
+errores al entrar:	0
+PRUEBA: 1.4.9 f, 11 pasos, 0 errores
+-- prueba_149_flecha.lua
+errores al entrar:	0
+PRUEBA: 149_flecha, 8 pasos, 0 errores
+-- prueba_149_g.lua
+errores al entrar:	0
+PRUEBA: 1.4.9 g, 19 pasos, 0 errores
+-- prueba_149_rutas.lua
+errores al entrar:	0
+FALLA EN: U75: «Revisar Alfa» con su botón
+   1.4.9 rutas: el aviso no trae «Revisar Alfa»
+PRUEBA: 1.4.9 rutas, 13 pasos, 1 errores
+ERROR x1 1.4.9 rutas: el aviso no trae «Revisar Alfa»
+-- prueba_149_viaje.lua
+errores al entrar:	0
+PRUEBA: 1.4.9 viaje, 4 pasos, 0 errores
+-- prueba_149_viaje_borde.lua
+errores al entrar:	0
+PRUEBA: 1.4.9 viaje (bordes), 11 pasos, 0 errores
+-- prueba_150_comodidades.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 comodidades, 22 pasos, 0 errores
+-- prueba_150_datos_api.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 datos: la API de AlfaDatos, 9 pasos, 0 errores
+-- prueba_150_datos_builds.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 datos: builds sin el motor, 7 pasos, 0 errores
+-- prueba_150_datos_enciclopedia.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 datos: la Enciclopedia sin el motor, 11 pasos, 0 errores
+-- prueba_150_datos_mazmorras.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 datos: mazmorras sin el motor, 11 pasos, 0 errores
+-- prueba_150_entregas.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 entregas, 2 pasos, 0 errores
+-- prueba_150_flecha.lua
+errores al entrar:	0
+PRUEBA: 150_flecha, 13 pasos, 0 errores
+-- prueba_150_idiomas.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 idiomas, 4 pasos, 0 errores
+-- prueba_150_jugador.lua
+errores al entrar:	0
+   entregas sin paso de hacer: 1126
+   entregas sin paso de hacer: 1126
+   entregas sin paso de hacer: 1126
+   entregas sin paso de hacer: 1126
+   entregas sin paso de hacer: 1261; 3506; 1126
+   entregas sin paso de hacer: 1261; 3506; 1126
+   entregas sin paso de hacer: 1261; 3506; 1126
+   entregas sin paso de hacer: 1261; 3506; 1126
+   entregas sin paso de hacer: 1126
+   entregas sin paso de hacer: 1261; 3506; 1126
+PRUEBA: 1.5.0 guias: jugador 1-60, 14 pasos, 0 errores
+-- prueba_150_motor_guias.lua
+errores al entrar:	0
+FALLA EN: costo: evaluar los pasos es barato
+   1.5.0 motor de guias: evaluar 300 pasos cuesta 0.550 ms (el motor viejo, ~0,55 por ráfaga)
+PRUEBA: 1.5.0 motor de guias, 17 pasos, 1 errores
+ERROR x1 1.5.0 motor de guias: evaluar 300 pasos cuesta 0.550 ms (el motor viejo, ~0,55 por ráfaga)
+-- prueba_150_mundo.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 mundo, 13 pasos, 0 errores
+-- prueba_150_o3a.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 interfaz de la guía (o3a), 6 pasos, 0 errores
+-- prueba_150_o3b_comodidades.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 o3b comodidades, 13 pasos, 0 errores
+-- prueba_150_o3b_flecha.lua
+errores al entrar:	0
+PRUEBA: 150_o3b_flecha, 10 pasos, 0 errores
+-- prueba_150_o3b_grupo.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 o3b grupo, 7 pasos, 0 errores
+-- prueba_150_o3b_mando.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 o3b mando, 6 pasos, 0 errores
+-- prueba_150_o3b_mapa.lua
+errores al entrar:	0
+PRUEBA: 150_o3b_mapa, 10 pasos, 0 errores
+-- prueba_150_o3b_misiones.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 o3b misiones, 10 pasos, 0 errores
+-- prueba_150_o3b_misionesmapa.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 misiones en el mapa, 9 pasos, 0 errores
+-- prueba_150_o3b_raros.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 raros propios, 15 pasos, 0 errores
+-- prueba_150_o3b_way.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 o3b way y tramos, 7 pasos, 0 errores
+-- prueba_150_o3c_oficios.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 o3c oficios, 7 pasos, 0 errores
+-- prueba_150_o3c_rutas.lua
+errores al entrar:	0
+ESCENA SIN FIN: prueba_150_o3c_rutas.lua (no llegó a PRUEBA_FIN() o run.py no terminó)
+-- prueba_150_planes.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 planes, 7 pasos, 0 errores
+-- prueba_150_primerdia.lua
+errores al entrar:	0
+   aviso: Nivel 2: misiones nuevas
+   anuncio: ¡Nivel 2!
+   aviso: Sigue la cadena
+   aviso: Sigue la cadena
+   aviso: Nivel 3: misiones nuevas
+   Lya: racha3
+   anuncio: ¡Nivel 3!
+PRUEBA: 1.5.0 primer día, 2 pasos, 0 errores
+-- prueba_150_recarga.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 recarga, 3 pasos, 0 errores
+errores al entrar:	0
+PRUEBA: 1.5.0 recarga, 3 pasos, 0 errores
+-- prueba_150_recoleccion.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 recolección, 11 pasos, 0 errores
+-- prueba_150_rutas_datos.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 rutas datos, 5 pasos, 0 errores
+-- prueba_150_sin_polestar.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 sin Polestar, 7 pasos, 0 errores
+-- prueba_150_social.lua
+errores al entrar:	0
+FALLA EN: La Jauría: el historial de raros guardado y el fundador, sin el motor
+   1.5.0 social: no leyó el historial de raros de este reino
+PRUEBA: 1.5.0 social, 17 pasos, 1 errores
+ERROR x1 1.5.0 social: no leyó el historial de raros de este reino
+-- prueba_150_ventana.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 ventana, 8 pasos, 0 errores
+-- prueba_150_ventana_a.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 piel y paleta del Kit, 4 pasos, 0 errores
+-- prueba_150_ventana_b.lua
+errores al entrar:	0
+    sys.exit(main())
+             ^^^^^^
+    return main_una()
+           ^^^^^^^^^^
+    named(SCRIPT, 'drive.lua')
+ESCENA ROTA: prueba_150_ventana_b.lua lupa.lua51.LuaError: drive.lua:58: attempt to call field 'Skin' (a nil value)
+-- prueba_150_ventana_c.lua
+errores al entrar:	0
+FALLA EN: se ve igual que el del motor: Alfa
+   paso se ve igual que el del motor: Alfa: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: se ve igual que el del motor: Clásico WoW
+   paso se ve igual que el del motor: Clásico WoW: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: se ve igual que el del motor: Cristal
+   paso se ve igual que el del motor: Cristal: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: se ve igual que el del motor: Nocturno
+   paso se ve igual que el del motor: Nocturno: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: se ve igual que el del motor: Fogata
+   paso se ve igual que el del motor: Fogata: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: se ve igual que el del motor: Alfa con letra grande
+   paso se ve igual que el del motor: Alfa con letra grande: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: se ve igual que el del motor: Fogata con letra grande
+   paso se ve igual que el del motor: Fogata con letra grande: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: se ve igual que el del motor: texto al 130 %
+   paso se ve igual que el del motor: texto al 130 %: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: se ve igual que el del motor: acento de tu clase
+   paso se ve igual que el del motor: acento de tu clase: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: se ve igual que el del motor: escala de los menús 120 %
+   paso se ve igual que el del motor: escala de los menús 120 %: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: al cambiar de estilo con la ventana abierta, las dos se repintan igual
+   paso al cambiar de estilo con la ventana abierta, las dos se repintan igual: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: elegir una sección, pastilla, pestaña, fila o botón del pie llama con lo mismo
+   paso elegir una sección, pastilla, pestaña, fila o botón del pie llama con lo mismo: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: arrastrar mueve la ventana, la X y Esc la cierran
+   paso arrastrar mueve la ventana, la X y Esc la cierran: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: la escala de la cabecera guarda el ajuste al soltar y la rueda la mueve
+   paso la escala de la cabecera guarda el ajuste al soltar y la rueda la mueve: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+FALLA EN: medidas, partes y escala que cabe, como el motor
+   paso medidas, partes y escala que cabe, como el motor: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+PRUEBA: 1.5.0 ventana C (armazón), 18 pasos, 15 errores
+ERROR x1 paso se ve igual que el del motor: Alfa: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso se ve igual que el del motor: Clásico WoW: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso se ve igual que el del motor: Cristal: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso se ve igual que el del motor: Nocturno: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso se ve igual que el del motor: Fogata: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso se ve igual que el del motor: Alfa con letra grande: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso se ve igual que el del motor: Fogata con letra grande: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso se ve igual que el del motor: texto al 130 %: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso se ve igual que el del motor: acento de tu clase: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso se ve igual que el del motor: escala de los menús 120 %: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso al cambiar de estilo con la ventana abierta, las dos se repintan igual: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso elegir una sección, pastilla, pestaña, fila o botón del pie llama con lo mismo: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso arrastrar mueve la ventana, la X y Esc la cierran: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso la escala de la cabecera guarda el ajuste al soltar y la rueda la mueve: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+ERROR x1 paso medidas, partes y escala que cabe, como el motor: drive.lua:130: attempt to call field 'Ventana' (a nil value)
+-- prueba_150_ventana_d.lua
+errores al entrar:	0
+FALLA EN: los reemplazos son de Alfa
+   1.5.0 ventana d: la Enciclopedia, las Mazmorras o la Bienvenida no tomaron su ventana
+FALLA EN: buscar, mazmorras y bienvenida llevan a las páginas de Alfa
+   paso buscar, mazmorras y bienvenida llevan a las páginas de Alfa: drive.lua:222: attempt to call field 'ShowLookup' (a nil value)
+PRUEBA: 1.5.0 ventana d, 8 pasos, 2 errores
+ERROR x1 1.5.0 ventana d: la Enciclopedia, las Mazmorras o la Bienvenida no tomaron su ventana
+ERROR x1 paso buscar, mazmorras y bienvenida llevan a las páginas de Alfa: drive.lua:222: attempt to call field 'ShowLookup' (a nil value)
+-- prueba_150_ventana_e.lua
+errores al entrar:	0
+PRUEBA: 1.5.0 ventana e, 7 pasos, 0 errores
+-- prueba_ajustes.lua
+errores al entrar:	0
+PRUEBA: ajustes fase 0, 3 pasos, 0 errores
+errores al entrar:	0
+FALLA EN: fase 1: Ajustes en orden (1.2.0)
+   paso fase 1: Ajustes en orden (1.2.0): drive.lua:119: falta qol.sellJunk en Comodidades
+PRUEBA: ajustes fase 1, 6 pasos, 1 errores
+ERROR x1 paso fase 1: Ajustes en orden (1.2.0): drive.lua:119: falta qol.sellJunk en Comodidades
+errores al entrar:	0
+PRUEBA: ajustes fase 2, 5 pasos, 0 errores
+-- prueba_botones.lua
+errores al entrar:	0
+PRUEBA: botones, 749 probados, 0 con error, 62 sin efecto, errores: 0
+ERROR botones: vacío sin salida: No encontré ese lugar (nuevo; arréglalo o acéptalo con python -I tools/botones.py --aceptar)
+AVISO BOTONES: 1 nuevos, 16 conocidos (tools/botones.json)
+-- prueba_combate.lua
+errores al entrar:	0
+PRUEBA: combate y barras, 16 pasos
+-- prueba_humedales.lua
+errores al entrar:	0
+FALLA EN: humedales: el plan de 7 misiones las hace y las entrega
+   paso humedales: el plan de 7 misiones las hace y las entrega: drive.lua:136: no se abrió el plan
+PRUEBA: humedales, 1 pasos, errores: 1
+ERROR x1 paso humedales: el plan de 7 misiones las hace y las entrega: drive.lua:136: no se abrió el plan
+-- prueba_insignias.lua
+errores al entrar:	0
+AVISO: el motor no expone Hooks.OnUnitTooltip; se prueba I.AlCuadro directo
+FALLA EN: Cuadro del jugador: una línea para quien tiene insignia, ninguna para los demás
+   paso Cuadro del jugador: una línea para quien tiene insignia, ninguna para los demás: drive.lua:193: con el gancho dos veces, la Alfa sacó 2 líneas de insignia
+PRUEBA: 1.2.0 insignias, 7 pasos, 1 errores
+ERROR x1 paso Cuadro del jugador: una línea para quien tiene insignia, ninguna para los demás: drive.lua:193: con el gancho dos veces, la Alfa sacó 2 líneas de insignia
+-- prueba_kit.lua
+errores al entrar:	0
+PRUEBA: 21 pasos, 0 errores
+-- prueba_letras.lua
+errores al entrar:	0
+PRUEBA: letras, 28 combinaciones, 0 descentrados, 0 con poco contraste, errores: 0
+-- prueba_nucleo.lua
+errores al entrar:	0
+AVISO: Talentos no tomó SPELL_CARDS
+AVISO: sin foto del árbol en el banco
+PRUEBA: 15 pasos, 0 errores
+-- prueba_rutas.lua
+errores al entrar:	0
+AVISO: 1028 trae objetivos en los datos; la prueba no aplica
+PRUEBA: rutas, 10 pasos, errores: 0
+GUÍAS DIFERIDAS: 0 guías comparadas, 0 distintas de como venían
+PERFIL: lectura al entrar 48 ms (tope 120), 0 guías armadas (tope 8)
+PERFIL: mazmorra 60 s 22 ms, basura 1482 KB
+PERFIL: banda 40 50 ms, basura 3936 KB
+PERFIL: globo de objeto 5 s 2 ms (tope 150)
+AVISO VISUAL: pagina-bienvenida cambió desde la 1.4.6: 44 piezas nuevas, 1 ya no están, 1460 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-bienvenida.png
+      texto nuevo: Cuándo te recibe
+      texto nuevo: La intro del lobo y la luna te da la bienvenida al entrar al juego. Un clic o Esc la salta
+      texto nuevo: Lo que cambiaste
+      texto nuevo: Normal
+AVISO VISUAL: pagina-bolsas cambió desde la 1.4.6: 1 piezas nuevas, 1 ya no están, 0 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-bolsas.png
+      texto nuevo: Tus bolsas, tu banco y lo de cada personaje.
+AVISO VISUAL: pagina-builds cambió desde la 1.4.6: 22 piezas nuevas, 787 ya no están, 413 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-builds.png
+      texto nuevo: # de # puntos
+      texto nuevo: ?
+      texto nuevo: Fuera del plan
+      texto nuevo: Más adelante
+AVISO VISUAL: pagina-comercio cambió desde la 1.4.6: 1 piezas nuevas, 1 ya no están, 0 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-comercio.png
+      texto nuevo: Lo que más oro te deja: vender, subastar o transformar.
+AVISO VISUAL: pagina-comodidades cambió desde la 1.4.6: 16 piezas nuevas, 6 ya no están, 0 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-comodidades.png
+      texto nuevo: Al nadar
+      texto nuevo: Bolsas
+      texto nuevo: Comerciantes
+      texto nuevo: Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomo
+AVISO VISUAL: pagina-enciclopedia cambió desde la 1.4.6: 0 piezas nuevas, 84 ya no están, 223 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-enciclopedia.png
+AVISO VISUAL: pagina-inicio cambió desde la 1.4.6: 16 piezas nuevas, 123 ya no están, 722 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-inicio.png
+      texto nuevo: # espacios libres
+      texto nuevo: Alfa ya camina sola: sus guías, su mapa, su flecha y sus ventanas son de Alfa, sin depende
+      texto nuevo: Durotar
+      texto nuevo: LO PRIMERO AHORA
+AVISO VISUAL: pagina-lya cambió desde la 1.4.6: 6 piezas nuevas, 6 ya no están, 584 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-lya.png
+      texto nuevo: A tu lado
+      texto nuevo: Lo importante
+      texto nuevo: Lo importante: al caer, al subir de nivel, tus logros y lo que tú le pidas.
+      texto nuevo: Te da consejos cortos y ánimo sin repetirse: cada frase sale tres veces como mucho. Dale c
+AVISO VISUAL: pagina-manada cambió desde la 1.4.6: 10 piezas nuevas, 452 ya no están, 945 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-manada.png
+      texto nuevo: #
+      texto nuevo: Compartir lo que Alfa aprende
+      texto nuevo: Cómo funciona la Red
+      texto nuevo: Dejar de compartir todo
+AVISO VISUAL: pagina-mazmorras cambió desde la 1.4.6: 20 piezas nuevas, 43 ya no están, 207 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-mazmorras.png
+      texto nuevo: Durotar
+      texto nuevo: Niveles #–#
+      texto nuevo: No hay misiones que puedas tomar ahora: te llevo a la entrada.
+AVISO VISUAL: pagina-mundo cambió desde la 1.4.6: 2 piezas nuevas, 18 ya no están, 307 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-mundo.png
+      texto nuevo: Dibuja el arte completo de cada zona recortado a su forma, cuando esta versión de Alfa tra
+AVISO VISUAL: pagina-pantallas cambió desde la 1.4.6: 8 piezas nuevas, 0 ya no están, 0 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-pantallas.png
+      texto nuevo: Lo que cambiaste
+AVISO VISUAL: pagina-planes cambió desde la 1.4.6: 1 piezas nuevas, 56 ya no están, 9 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-planes.png
+      texto nuevo: No sigues nada ahora. Elige una guía en la Biblioteca o pregúntale al asistente qué hacer.
+AVISO VISUAL: pagina-rutas cambió desde la 1.4.6: 5 piezas nuevas, 87 ya no están, 676 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-pagina-rutas.png
+      texto nuevo: EMPIEZA AQUÍ
+      texto nuevo: Elegir mi camino
+      texto nuevo: Subir de nivel, profesiones, hacer oro o mazmorras: dos clics y Alfa te lleva.
+      texto nuevo: ¿Qué quieres hacer hoy?
+AVISO VISUAL: ventana-mapa cambió desde la 1.4.6: 1 piezas nuevas, 1 ya no están, 0 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-ventana-mapa.png
+AVISO VISUAL: ventana-rastreador cambió desde la 1.4.6: 6 piezas nuevas, 11 ya no están, 24 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-ventana-rastreador.png
+      texto nuevo: Alfa
+      texto nuevo: Elige qué quieres hacer y Alfa te lleva paso a paso.
+      texto nuevo: No sigues ninguna guía
+      texto nuevo: ¿Qué quieres hacer?
+AVISO VISUAL: ventana-reporte cambió desde la 1.4.6: 1 piezas nuevas, 1 ya no están, 0 se movieron -> C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-dif-ventana-reporte.png
+      texto nuevo: Código: #Y#MN
+VISUAL: 22 capturas, 17 cambiaron desde la 1.4.6
+IDIOMA esMX galeria142.lua: FALLA EN: lista
+   paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+IDIOMA esMX galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+IDIOMA esES galeria142.lua: FALLA EN: lista
+   paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+IDIOMA esES galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+AVISO IDIOMA enUS vistas.lua: CORTADO shot-ventana-reporte (ancho): Comment
+IDIOMA enUS galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+IDIOMA deDE galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+AVISO IDIOMA frFR vistas.lua: CORTADO shot-pagina-lya (ancho): Saucisses que tu lui as données
+IDIOMA frFR galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+IDIOMA ptBR galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+IDIOMA ruRU galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+IDIOMA koKR galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-bienvenida (ancho): 设置与帮助
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-mazmorras (ancho): 所有地下城
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-combate (ancho): 你的战斗工具
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-enciclopedia (ancho): 你想查询什么
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-lya (ancho): 她告诉过你的话
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-mundo (ancho): 随心定制地图
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-inicio (ancho): 你有多少时间？
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-rutas (ancho): 完成我的任务
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-bolsas (ancho): 你的银行和随身物品
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-comercio (ancho): 你的购物清单
+AVISO IDIOMA zhCN vistas.lua: CORTADO shot-pagina-pesca (ancho): 按键与钓鱼模式
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-combate: Alfa 用游戏官方的伤害统计来绘制你小队的伤害，而你的客户端没有它。所以图表不会自动显示。
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-combate: 战斗结束后，这里会留下总结：你的伤害、你的治疗和打你最痛的东西。
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-combate: 如果你在战斗中倒下，这里会留下击倒你的原因：致命一击、伤你最重的攻击，以及本可避免多少。
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-combate: 学会能打断法术的技能后，你的目标一开始施法就会提醒你。
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-vista: 更多草地、更远的地平线、淡淡的雾和阳光光束。好看又不吃配置。
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-enciclopedia: 所有坐骑：每一匹如何获得、需要什么，以及你是否已拥有。
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-enciclopedia: 你这个等级需要什么：骑术、金币、该找谁以及你的职业坐骑。
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-rutas: 飞行管理员、旅店、修理、银行等，箭头带你去。
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-rutas: 这里的所有任务，按最佳顺序，跟着箭头走。
+AVISO IDIOMA zhCN vistas.lua: SALE shot-pagina-rutas: 去任何地方：飞行、船只、飞艇、传送门和步行。
+AVISO IDIOMA zhCN galeria142.lua: CORTADO shot-142-subastas (ancho): 你的购物清单
+AVISO IDIOMA zhCN galeria142.lua: CORTADO shot-142-companeros (ancho): 你的狩猎伙伴
+AVISO IDIOMA zhCN galeria142.lua: CORTADO shot-142-portada (ancho): 你有多少时间？
+AVISO IDIOMA zhCN galeria142.lua: SALE shot-142-portada: 从你的等级出发的最快路线，一个任务接一个任务。
+IDIOMA zhCN galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-bienvenida (ancho): 設定與說明
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-combate (ancho): 你的戰鬥工具
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-recoleccion (ancho): 要採集什麼
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-enciclopedia (ancho): 你想查詢什麼
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-lya (ancho): 她告訴過你的話
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-mundo (ancho): 隨心打造地圖
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-inicio (ancho): 你有多少時間？
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-rutas (ancho): 完成我的任務
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-bolsas (ancho): 你的銀行與隨身物品
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-comercio (ancho): 你的購物清單
+AVISO IDIOMA zhTW vistas.lua: CORTADO shot-pagina-pesca (ancho): 按鍵與釣魚模式
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-combate: Alfa 用遊戲官方的傷害統計來繪製你隊伍的傷害，而你的用戶端沒有它。所以圖表不會自動顯示。
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-combate: 戰鬥結束後，這裡會留下總結：你的傷害、你的治療和打你最痛的東西。
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-combate: 如果你在戰鬥中倒下，這裡會留下擊倒你的原因：致命一擊、傷你最重的攻擊，以及本可避免多少。
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-combate: 學會能打斷法術的技能後，你的目標一開始施法就會提醒你。
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-vista: 更多草地、更遠的地平線、淡淡的霧與陽光光束。好看又不吃配備。
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-enciclopedia: 所有坐騎：每一匹如何取得、需要什麼，以及你是否已擁有。
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-enciclopedia: 你這個等級需要什麼：騎術、金幣、該找誰以及你的職業坐騎。
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-rutas: 飛行管理員、旅店、修理、銀行等，箭頭帶你去。
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-rutas: 這裡的所有任務，依最佳順序，跟著箭頭走。
+AVISO IDIOMA zhTW vistas.lua: SALE shot-pagina-rutas: 去任何地方：飛行、船隻、飛艇、傳送門和步行。
+AVISO IDIOMA zhTW galeria142.lua: CORTADO shot-142-subastas (ancho): 你的購物清單
+AVISO IDIOMA zhTW galeria142.lua: CORTADO shot-142-companeros (ancho): 你的狩獵夥伴
+AVISO IDIOMA zhTW galeria142.lua: CORTADO shot-142-portada (ancho): 你有多少時間？
+AVISO IDIOMA zhTW galeria142.lua: SALE shot-142-portada: 從你的等級出發的最快路線，一個任務接一個任務。
+IDIOMA zhTW galeria142.lua: ERROR x1 paso lista: drive.lua:244: attempt to call field 'Motor' (a nil value)
+IDIOMAS: 10 lenguas, 20 escenas, 52 textos cortados, 12 errores
+ORILLAS: 0 pixeles de orilla sucia en los iconos
+TEXTURAS: 0 nombres de textura que no existen
+GLOBALES: 0 globales por accidente
+LEGAL motor/Alfa/Viaje/Comando.lua:162 nombra el addon «TomTom» fuera de lo declarado (detectarlo para convivir o darle crédito: anotarlo en PERMITIDOS de tools/legal.py)
+LEGAL no encontré «Créditos y licencias» en motor/Alfa/UI/Options.lua
+LEGAL: 2 avisos o créditos que faltan
+DATOS: 0 problemas en el paquete de datos (36270 registros)
+DATOS.PY: 0 fallas en 63 casos de tools/datos.py
+CUENTAS: 0 cuentas del banco con datos de alguien
+CLAVES: 0 nuevas (9 de antes, en tools/claves.json)
+JUEGO: 0 nuevas (3 de antes, en tools/juego.json)
+GUIAS: 0 problemas en las guías generadas
+RESTRINGIDAS: motor/Alfa/Theme/Widgets.lua|:SetPropagateKeyboardInput ya no se usa (quitarla de tools/restringidas.json)
+RESTRINGIDA nueva: src/Alfa_Comodidades/EspacioBolsas.lua|DeleteCursorItem (línea 222; revisar que vaya desde un clic o botón seguro y anotarla en tools/restringidas.json)
+RESTRINGIDAS: 1 usos sin revisar
+MEMORIA: 0 módulos pasan su techo
+SECRETOS: 0 lecturas que devolverían el secreto
+TRAMPAS: 0 nuevas (13 de antes, en tools/trampas.json)
+RED: 0 letras repetidas
+MAPA: 0 archivos sin cabecera, docs/MAPA.md atrasado (python -I tools/mapa.py)
+POLESTAR: 231 usos (src 0, motor/ 28, parches 196, archivos reescritos 7; detalle: python -I tools/sin_polestar.py)
+POLESTAR BAJA archivos reescritos: 16 -> 7
+POLESTAR BAJA motor: Comodidades del motor: 49 -> 9
+POLESTAR BAJA motor: Compatibilidad con el cliente: 55 -> 0
+POLESTAR BAJA motor: Datos: 9 -> 0
+POLESTAR BAJA motor: Equipo: 8 -> 0
+POLESTAR BAJA motor: Interfaz del motor: 1130 -> 0
+POLESTAR BAJA motor: Mapas: 6 -> 0
+POLESTAR BAJA motor: Motor de guías: 174 -> 0
+POLESTAR BAJA motor: Navegación: 45 -> 0
+POLESTAR BAJA motor: Núcleo del motor (eventos, ajustes, tiempos, comandos): 115 -> 11
+POLESTAR BAJA src: Comodidades del motor: 11 -> 0
+POLESTAR BAJA src: Datos: 209 -> 0
+POLESTAR BAJA src: Equipo: 13 -> 0
+POLESTAR BAJA src: Interfaz del motor: 2 -> 0
+POLESTAR BAJA src: Mapas: 3 -> 0
+POLESTAR BAJA src: Motor de guías: 28 -> 0
+POLESTAR BAJA src: Navegación: 54 -> 0
+POLESTAR BAJA src: Núcleo del motor (eventos, ajustes, tiempos, comandos): 15 -> 0
+POLESTAR: bajó; acéptalo con python -I tools/sin_polestar.py --aceptar
+FALLA EN: parecido: dist/Alfa_Nucleo/Kit/Piel.lua tiene 24 líneas seguidas iguales a Polestar (polestar-0.3.7.2/Polestar/Theme/GameSkins.lua)
+FALLA EN: parecido: dist/Alfa/Rares/Toast.lua tiene 10 líneas seguidas iguales a Polestar (polestar-0.3.7.2/Polestar/Rares/Toast.lua)
+FALLA EN: parecido: dist/Alfa_Builds/Puntaje.lua tiene 9 líneas seguidas iguales a Polestar (polestar-0.3.7.2/Polestar/Gear/Gear.lua)
+PARECIDO: 3 archivos con un tramo igual de 8 líneas o más
+TEXTURAS PROPIAS: bien: TEXTURAS PROPIAS: 147 de 147 al día
+TIEMPO: 624 s con 8 a la vez
+RESULTADO: con problemas

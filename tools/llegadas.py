@@ -3,7 +3,7 @@
 1. Corre tools/banco/llegadas.lua (con ALFA_DIST, después de tools/build.py)
    para saber todos los ajustes de fábrica de ahora.
 2. Para cada versión publicada desde la 1.3.1 (sus etiquetas vX.Y.Z), mira si
-   el código de esa versión (src/, motor/ y tools/parches.py) ya nombraba
+   el código de esa versión (src/, motor/ y, hasta la 1.4.9, tools/parches.py) ya nombraba
    todas las partes del ajuste después de la primera («viajeCompacto» de
    «nav.viajeCompacto»). La primera versión que las nombra es la suya; lo que
    ya estaba en la 1.3.0 no se anota (es de antes), y lo que ninguna nombraba
@@ -258,7 +258,10 @@ def palabras_ahora() -> tuple:
                 x = palabras_codigo(p.name, p.read_bytes())
                 todas |= x[0]
                 archivos.append((p.relative_to(RAIZ).as_posix(), x))
-    todas |= palabras_codigo("parches.py", (RAIZ / "tools" / "parches.py").read_bytes())[0]
+    # (hasta la 1.4.9 también tools/parches.py; desde la 1.5.0 ya no existe: sale de git en las versiones viejas)
+    parches = RAIZ / "tools" / "parches.py"
+    if parches.exists():
+        todas |= palabras_codigo("parches.py", parches.read_bytes())[0]
     return todas, fabrica_de(archivos)
 
 
@@ -330,6 +333,36 @@ def main() -> int:
             llego = ahora_v
         if llego:
             por_version.setdefault(llego, []).append(ruta)
+    # 1.5.0: una respuesta ya dada no se pierde. Sin el motor, los ajustes que antes
+    # salían de A.RegisterDefaults ahora salen de N.Fabrica y sus palabras ya estaban
+    # en la 1.3.0, así que se «olvidaban». Lo que el Llegadas.lua del último commit ya
+    # decía se queda; solo se agrega lo nuevo.
+    antes = {}
+    try:
+        viejo = subprocess.run(["git", "show", "HEAD:src/Alfa_Nucleo/Llegadas.lua"], cwd=RAIZ,
+                               capture_output=True, check=True).stdout.decode("utf-8")
+        ver = None
+        for linea in viejo.splitlines():
+            m = re.match(r'\s*\["([0-9.]+)"\]\s*=\s*\{', linea)
+            if m:
+                ver = m.group(1)
+                continue
+            m = re.match(r'\s*"([A-Za-z0-9_.:]+)",', linea)
+            if m and ver:
+                antes[m.group(1)] = ver
+    except (subprocess.CalledProcessError, OSError):
+        pass
+    rutas_ahora = {r for r, _ in ajustes}
+    ya = {r for lista in por_version.values() for r in lista}
+    for ruta, ver in antes.items():
+        if ruta not in rutas_ahora:
+            continue
+        for v in list(por_version):
+            if ruta in por_version[v] and v != ver:
+                por_version[v].remove(ruta)
+        if ruta not in por_version.get(ver, []):
+            por_version.setdefault(ver, []).append(ruta)
+    por_version = {v: sorted(set(l)) for v, l in por_version.items() if l}
     lineas = [
         "-- Alfa - Núcleo: en qué versión llegó cada ajuste (1.4.3, mejora 99).",
         "-- toxic3000 / La Jauría. GPL-3.0.",

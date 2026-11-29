@@ -34,12 +34,13 @@ import time
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SITE = RAIZ / ".venv" / "Lib" / "site-packages"
+# Lo que el juego carga al entrar (lo demás, a pedido). 1.5.0: sin los paquetes del
+# motor de Polestar; el catálogo de las guías de Alfa (Alfa_Guias) sí carga al entrar.
 MODULOS = ",".join([
-    "Alfa", "Alfa_esMX", "Alfa_Idioma", "Alfa_Nucleo", "Alfa_Guides", "Alfa_Guides_Horde", "Alfa_Guides_Orc",
-    "Alfa_Codex", "Alfa_ItemDB", "Alfa_QuestDB", "Alfa_Nav", "Alfa_Nav_Kalimdor", "Alfa_Inicio", "Alfa_Rutas",
+    "Alfa", "Alfa_Idioma", "Alfa_Nucleo", "Alfa_Inicio", "Alfa_Rutas",
     "Alfa_Enciclopedia", "Alfa_Builds", "Alfa_Bolsas", "Alfa_Manada", "Alfa_Mazmorras", "Alfa_Mundo",
     "Alfa_Comodidades", "Alfa_Comercio", "Alfa_Recoleccion", "Alfa_Pesca", "Alfa_Combate", "Alfa_Curacion",
-    "Alfa_Bienvenida", "Alfa_Lya", "Alfa_Vista"])
+    "Alfa_Bienvenida", "Alfa_Lya", "Alfa_Vista", "Alfa_Guias"])
 TOPE_MB, TOPE_S = 3000, 300
 DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
 
@@ -113,40 +114,6 @@ def correr(escena: str, entorno: dict | None = None, modulos: str | None = None,
     return salida, cortado
 
 
-def _guias() -> tuple:
-    """-> (líneas para imprimir, True si algo salió mal). Sin tocar DIST."""
-    import shutil
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-    import diferir
-    import tramos
-    copia = pathlib.Path(tempfile.mkdtemp(prefix="alfa_guias_")) / "dist"
-    try:
-        shutil.copytree(DIST, copia, ignore=shutil.ignore_patterns("Media", "*.tga", "*.blp", "*.ogg", "*.mp3", "*.ttf"))
-        tramos.juntar(copia)  # 1.4.0: los pasos de vuelta en Guides.lua
-        for nombre in diferir.PAQUETES:
-            p = copia / nombre / "Guides.lua"
-            if p.exists():
-                p.write_bytes(diferir.revertir(p.read_bytes().decode("latin-1")).encode("latin-1"))
-        a, ca = correr("volcar_guias.lua")
-        b, cb = correr("volcar_guias.lua", dist=copia)
-    finally:
-        shutil.rmtree(copia.parent, ignore_errors=True)
-    ga = [l for l in a if l.startswith("GUIA ")]
-    gb = [l for l in b if l.startswith("GUIA ")]
-    distintas = [x for x, y in zip(ga, gb) if x != y]
-    lineas = [f"GUÍAS DIFERIDAS: {len(ga)} guías comparadas, {len(distintas)} distintas de como venían"]
-    lineas += ["    " + x for x in distintas[:5]]
-    return lineas, bool(ca or cb or not ga or len(ga) != len(gb) or distintas)
-
-
-def guias_iguales() -> bool:
-    """-> True si algo salió mal."""
-    lineas, malo = _guias()
-    for l in lineas:
-        print(l)
-    return malo
-
-
 TOPE_CARGA_MS, TOPE_ARMADAS = 120, 8
 # 1.4.8 (O4): el globo de un objeto 5 s (25 veces sus ganchos); hoy ~45 ms en el banco.
 TOPE_GLOBO_MS = 150
@@ -159,10 +126,11 @@ def tope_entrada() -> bool:
                        text=True, encoding="utf-8", errors="replace", env={**os.environ, "ALFA_DIST": str(DIST), "PYTHONIOENCODING": "utf-8"})
     m = re.search(r"== CARGA de archivos: ([\d.]+) ms", r.stdout)
     g = re.search(r"GU\S{1,3}AS al entrar: \d+ registradas, (\d+) diferidas", r.stdout)
-    if not (m and g):
+    # 1.5.0: sin el motor de guías de Polestar no hay «guías armadas» que contar (0).
+    if not m:
         print("PERFIL: no se pudo medir la entrada")
         return True
-    carga, armadas = float(m.group(1)), int(g.group(1))
+    carga, armadas = float(m.group(1)), int(g.group(1)) if g else 0
     print(f"PERFIL: lectura al entrar {carga:.0f} ms (tope {TOPE_CARGA_MS}), {armadas} guías armadas (tope {TOPE_ARMADAS})")
     # 1.4.8 (O3/O4): la mazmorra y la banda se informan; el globo de objeto tiene tope.
     malo = carga > TOPE_CARGA_MS or armadas > TOPE_ARMADAS
@@ -244,7 +212,7 @@ def _escena(escena: str) -> tuple:
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
         import fabrica
         salida, cortado = correr(escena)
-        salida = [l for l in salida if not l.startswith(fabrica.MARCA)] + fabrica.lineas_para_prueba(salida)
+        salida = [l for l in salida if not l.startswith(fabrica.MARCA)] + fabrica.lineas_para_prueba(salida, True)
         return salida, cortado
     if escena == "prueba_botones.lua":
         # 1.4.8 (U70/U71): botones sin nombre y vacíos sin salida contra los
@@ -297,7 +265,6 @@ def main() -> int:
     orden = sorted(escenas, key=lambda e: (e not in LARGAS, LARGAS.index(e) if e in LARGAS else 0))
     with ThreadPoolExecutor(max_workers=hilos()) as pool:
         futuro_escena = {e: pool.submit(_escena, e) for e in orden if e not in solas}
-        futuro_guias = pool.submit(_guias)
         futuro_galeria = {g: pool.submit(correr, g) for g in galerias}
         futuro_lengua = [(clave, pool.submit(fn)) for clave, fn in trabajos_lenguas]
 
@@ -343,12 +310,6 @@ def main() -> int:
         if salen:
             print(f"{salen} textos se salen de su caja (revisar: alineación)")
             malo = True
-        # Guías diferidas (1.3.4): las 260 guías, ya armadas por el motor, deben
-        # quedar iguales con los pasos diferidos y como venían (diferir.py --revertir).
-        lineas_guias, guias_malas = futuro_guias.result()
-        for l in lineas_guias:
-            print(l)
-        malo = guias_malas or malo
         # El tope de la entrada (tools/perfil.py): lectura de archivos y guías armadas.
         print(texto_entrada, end="")
         malo = entrada_mala or malo
@@ -360,8 +321,9 @@ def main() -> int:
     errores_visual, _ = regresion.revisar()
     malo = bool(errores_visual) or malo
     # 1.4.3 (97): las escenas visuales clave en las 10 lenguas (tools/lenguas.py):
-    # un error de Lua falla; un texto cortado sale como AVISO IDIOMA.
-    texto_lenguas, lenguas_malas = lenguas.informe(resultados_lenguas)
+    # un error de Lua falla; desde la 1.5.0 también un texto CORTADO o que SALE
+    # de su caja en cualquier lengua (estricto).
+    texto_lenguas, lenguas_malas = lenguas.informe(resultados_lenguas, estricto=True)
     for l in texto_lenguas:
         print(l)
     malo = lenguas_malas or malo
@@ -458,6 +420,19 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("GUIAS: no se pudo revisar:", e)
         malo = True
+    # 1.5.0 (oleada 3, F): el orden de talentos de los builds es de Alfa
+    # (tools/talentos.py --revisar): filas, flechas, rangos y 51 puntos al 60,
+    # y Builds/<Clase>.lua al día con el generador.
+    try:
+        import talentos
+        problemas_talentos = talentos.revisar()
+        for m in problemas_talentos[:40]:
+            print("TALENTOS", m)
+        print(f"TALENTOS: {len(talentos.BUILDS)} builds, {len(problemas_talentos)} problemas")
+        malo = bool(problemas_talentos) or malo
+    except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
+        print("TALENTOS: no se pudo revisar:", e)
+        malo = True
     # 1.4.3 (98): funciones restringidas del juego (HasRestrictions) fuera de la
     # lista revisada (tools/restringidas.py, tools/restringidas.json).
     import restringidas
@@ -542,6 +517,10 @@ def main() -> int:
         import sin_polestar
         n_polestar, desglose = sin_polestar.contar()
         print(f"POLESTAR: {n_polestar} usos ({desglose}; detalle: python -I tools/sin_polestar.py)")
+        # 1.5.0: Alfa ya no usa Polestar: un solo uso que vuelva es falla.
+        if n_polestar > 0:
+            print("POLESTAR VOLVIÓ: Alfa no puede usar nada del motor de Polestar (python -I tools/sin_polestar.py)")
+            malo = True
         suben, bajan = sin_polestar.trinquete()
         for m in suben:
             print("POLESTAR SUBE", m)
@@ -553,6 +532,31 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("POLESTAR: no se pudo contar:", e)
         malo = True
+    # 1.5.0 (oleada 3, A): nada del build se parece de más a Polestar
+    # (tools/parecido.py --revisar): ningún archivo que viaja con un tramo de 8
+    # líneas seguidas iguales a uno de upstream/ (sin upstream/, no hay con qué
+    # comparar y pasa).
+    if (RAIZ / "tools" / "parecido.py").exists():
+        r = subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "parecido.py"), "--revisar"], cwd=RAIZ,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env={**os.environ, "ALFA_DIST": str(DIST), "PYTHONIOENCODING": "utf-8"})
+        lineas_p = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()
+        for l in lineas_p[:-1]:
+            print(l)
+        print(lineas_p[-1] if lineas_p else "PARECIDO: (sin salida)")
+        malo = r.returncode != 0 or malo
+    # 1.5.0 (oleada 3, E): las texturas propias de Alfa (tools/texturas_alfa.py): cada
+    # una está y la hizo el generador (ninguna viene de Polestar).
+    if (RAIZ / "tools" / "texturas_alfa.py").exists():
+        r = subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "texturas_alfa.py"), "--revisar"], cwd=RAIZ,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        ultima = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-1:] or ["(sin salida)"]
+        print(f"TEXTURAS PROPIAS: {'bien' if r.returncode == 0 else 'con problemas'}: {ultima[0]}")
+        if r.returncode != 0:
+            for l in ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-20:]:
+                print("TEXTURAS PROPIAS FALLA", l)
+            malo = True
+    malo = (sys.stdout.flush() or subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "serie150.py"), "--dist", str(DIST)], cwd=RAIZ).returncode != 0) or malo  # 1.5.0: la serie de punta a punta (tools/serie150.py)
     print(f"TIEMPO: {time.time() - inicio:.0f} s con {hilos()} a la vez")
     print("RESULTADO:", "con problemas" if malo else "todo bien")
     return 1 if malo else 0

@@ -1,25 +1,7 @@
 {
  "partes": {
-  "archivos reescritos": 16,
-  "motor: Comodidades del motor": 49,
-  "motor: Compatibilidad con el cliente": 55,
-  "motor: Datos": 9,
-  "motor: Equipo": 8,
-  "motor: Interfaz del motor": 1130,
-  "motor: Mapas": 6,
-  "motor: Motor de guías": 174,
-  "motor: Navegación": 45,
-  "motor: Núcleo del motor (eventos, ajustes, tiempos, comandos)": 115,
-  "motor: Raros": 8,
-  "parches": 196,
-  "src: Comodidades del motor": 11,
-  "src: Datos": 209,
-  "src: Equipo": 13,
-  "src: Interfaz del motor": 2,
-  "src: Mapas": 3,
-  "src: Motor de guías": 28,
-  "src: Navegación": 54,
-  "src: Núcleo del motor (eventos, ajustes, tiempos, comandos)": 15
+  "archivos reescritos": 0,
+  "parches": 0
  },
- "total": 2146
+ "total": 0
 }

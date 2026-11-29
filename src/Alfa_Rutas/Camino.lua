@@ -8,7 +8,7 @@
 -- elige; "Después" la deja para luego (el rastreador la vuelve a ofrecer).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 
 local ipairs, format, floor = ipairs, string.format, math.floor

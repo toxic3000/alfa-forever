@@ -7,7 +7,7 @@
 3. **Instalar**: espera a que WoW esté cerrado, descarga el zip de la última versión publicada, revisa su firma SHA-256 y reemplaza las carpetas de Alfa. Si algo falla, deja todo como estaba. Si Windows no deja escribir, pide permiso de administrador y sigue solo.
 4. **Listo**: cómo empezar en el juego y el Discord de La Jauría.
 
-No toca los ajustes ni los demás addons. Quita las carpetas de Alfa que ya no vengan en la versión nueva, pero solo si su TOC dice que son de Alfa. En WTF solo cambia una cosa: la palabra `enviado` de los reportes del buzón que ya mandó (ver **Buzón**).
+No toca los ajustes ni los demás addons. Quita las carpetas de Alfa que ya no vengan en la versión nueva, pero solo si su TOC dice que son de Alfa. Desde la 1.5.0 eso incluye las que Alfa armaba desde Polestar (`Alfa_Codex*`, `Alfa_Guides*`, `Alfa_Nav*`, `Alfa_QuestDB`, `Alfa_ItemDB`, `Alfa_deDE`… cuyo TOC dice «Author: Alfa»); antes de borrarlas guarda una copia en `%LOCALAPPDATA%\AlfaInstaladorespaldos\AddOns-viejas-<fecha>.zip` (las 3 últimas). En WTF solo cambia una cosa: la palabra `enviado` de los reportes del buzón que ya mandó (ver **Buzón**).
 
 Como siempre baja la última versión publicada, el mismo `.exe` sirve para actualizar.
 
@@ -29,6 +29,7 @@ python -I instalador/instalador.py --capturas CARPETA      # fotos de cada panta
 python -I instalador/instalador.py --solo-buzon            # solo manda los reportes pendientes (no instala)
 python -I instalador/instalador.py --sin-buzon             # la ventana sin mandar reportes
 python -I instalador/prueba_buzon.py                       # prueba del buzón (WTF falso; formulario y Discord falsos locales)
+python -I instalador/prueba_viejas.py                      # 1.5.0: quita las carpetas de antes (Alfa_Codex...) con copia; no toca otros addons
 ```
 
 ## Buzón: los reportes del juego le llegan solos a Toxic

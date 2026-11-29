@@ -14,7 +14,7 @@
 --   Recoger.Desbloquear(qid)   ídem para una misión
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local I, T, P, D = M.Indice, M.Tareas, M.Plan, M.Disp
 local R = {}
 M.Recoger = R
@@ -25,7 +25,7 @@ local floor, max, min, format = math.floor, math.max, math.min, string.format
 local CERCA = 420 -- segundos (línea recta): lo que se recoge queda a menos de 7 minutos
 local MAXIMO = 10
 
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 
 -- Cuántas caben en el registro.
@@ -50,7 +50,7 @@ local function armar(idx, ceder)
 	local elegidas = {}
 	for i, e in ipairs(idx.lista) do
 		if e.lvl > gris and e.lvl <= p.level + 2 and not I.EnRegistro(e.id) and I.Disponible(e, usadas, p.level) then
-			local q = C.Quest(e.id)
+			local q = C.Mision(e.id)
 			local dador = q and I.FinDe(q.start, desde, p)
 			if dador then
 				local t = I.Viaje(desde, dador)

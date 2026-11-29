@@ -193,8 +193,9 @@ AlfaMazmorras = {
 	Lista = function()
 		local out = {}
 		for _, d in ipairs(D.Lista()) do
+			-- (1.5.0, oleada 3: Rutas lee también la entrada: { map, x, y, f } | nil)
 			out[#out + 1] = { key = d.key, nombre = d.name, zona = d.zoneName, min = d.minLevel, max = d.maxLevel,
-				tipo = d.kind, jefes = d.bosses }
+				tipo = d.kind, jefes = d.bosses, entrada = D.Entrada(d.key) }
 		end
 		return out
 	end,

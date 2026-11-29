@@ -1,7 +1,6 @@
 -- Alfa - Rutas: el planificador. Elige las misiones de cada tramo, las
--- ordena por el camino más corto con el planificador de paradas del motor
--- (Dungeons.PlanStops, el mismo de "recoger misiones" en los diarios de
--- mazmorra) y las convierte en pasos de guía. toxic3000 / La Jauría. GPL-3.0.
+-- ordena por el camino más corto (el vecino más cercano, con el costo de
+-- cada tramo) y las convierte en pasos de guía. toxic3000 / La Jauría. GPL-3.0.
 --
 --   Plan.De(ruta) -> plan | nil          -- el plan guardado de este personaje, si sigue al día
 --   Plan.Armar(ruta, fn(plan | nil, motivo), alAvanzar?)
@@ -14,7 +13,7 @@
 --          tramos = { [uid] = { rama, quests = { id... }, item?, zona?, fuente?, xp, oro, desde, hasta, notas = {...} } } }
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local I, T = M.Indice, M.Tareas
 local P = {}
 M.Plan = P
@@ -22,8 +21,7 @@ M.Plan = P
 local type, ipairs, pairs, tonumber, tostring = type, ipairs, pairs, tonumber, tostring
 local floor, max, min, format, concat = math.floor, math.max, math.min, string.format, table.concat
 
-local function LK() return M.Motor("Lookup") end
-local function CX() return M.Motor("Codex") end
+local function CX() return M.BD end
 local function CP() return N.Cliente end
 
 local function ajuste(clave) return N.Get(M.ID, clave) end
@@ -34,19 +32,19 @@ local function conjunto(lista)
 	return s
 end
 
--- nivel decimal + xp -> nivel decimal (con la tabla de XP del motor).
+-- nivel decimal + xp -> nivel decimal (con la tabla de niveles de Alfa, M.XP).
 local function sumarXP(nivel, xp)
-	local Lv = M.Motor("Levels")
-	local tabla, tope = Lv and Lv.LEVEL_XP, Lv and M.num(Lv.MAX_LEVEL, 60) or 60
-	if type(tabla) ~= "table" or xp <= 0 then return nivel end
+	local X = M.XP
+	local tope = X.Max()
+	if xp <= 0 then return nivel end
 	local l = floor(nivel)
 	if l >= tope then return tope end
-	local need = M.num(tabla[l], 0)
+	local need = M.num(X.Nivel(l), 0)
 	local actual = (nivel - l) * need + xp
 	while l < tope and need > 0 and actual >= need do
 		actual = actual - need
 		l = l + 1
-		need = M.num(tabla[l], 0)
+		need = M.num(X.Nivel(l), 0)
 	end
 	if l >= tope then return tope end
 	return l + (need > 0 and actual / need or 0)
@@ -57,7 +55,7 @@ local function titulo(qid)
 	local C, Cp = CX(), CP()
 	local t = Cp and Cp.TituloMision and Cp.TituloMision(qid)
 	if t then return t end
-	local q = C and C.Quest(qid)
+	local q = C and C.Mision(qid)
 	return q and q.title or format(L["Misión %d"], qid)
 end
 P.Titulo = titulo
@@ -201,7 +199,7 @@ P.SubirHasta = subirHasta
 -- Misiones de clase: la cadena más corta que termina en una recompensa
 -- (el "objeto único"), con sus misiones previas en orden.
 local function elegirClase(ctx, tramo, pt, idx, ceder)
-	local Lk, C = LK(), CX()
+	local C = CX()
 	local quitar = conjunto(tramo.quitar)
 	local margen = M.num(ajuste("margen"), 2)
 	local function agregar(qid)
@@ -271,38 +269,87 @@ local function elegirClase(ctx, tramo, pt, idx, ceder)
 	-- Para seguir midiendo el camino: donde se entrega la última.
 	local ultima = pt.quests[#pt.quests]
 	if ultima and C then
-		local q = C.Quest(ultima)
+		local q = C.Mision(ultima)
 		local fin = q and I.FinDe(q["end"], ctx.pos, ctx.p)
 		if fin then ctx.pos = fin end
 	end
 end
 
--- "Botín de Edwin VanCleef · Las Minas de la Muerte": de dónde sale, en una línea.
+-- 1.5.0: de dónde sale un objeto, de los datos de Alfa: quién lo suelta, quién
+-- lo vende (de tu lado), en qué cofre o veta, o qué misión lo da. Cada fila:
+-- { tipo, label, detail, chance, available, why, whyText, punto }; la mejor
+-- primero (la que puedes ya, con lugar; luego lo seguro; luego lo más probable).
+local function fuentesObjeto(item)
+	local BD = M.BD
+	local rec = BD.Objeto(item, true)
+	local p = I.Jugador()
+	local desde = M.Aqui()
+	local out = {}
+	local function conLugar(f, lugares)
+		local s, t = BD.Cerca(lugares or {}, desde)
+		if s then f.punto, f.travel = s, t end
+		f.detail = s and M.Zona(s.map) or nil
+		return f
+	end
+	for _, src in ipairs(rec and rec.sources or {}) do
+		local f
+		if src.type == "drop" then
+			local n = BD.Pnj(src.npc)
+			if n and not n.instance then
+				f = conLugar({ tipo = "drop", label = format(L["Lo suelta %s"], n.name or format(L["PNJ %d"], src.npc)),
+					chance = src.chance, available = true }, n.spawns)
+				if n.level and n.level > (p.level or 1) + 3 then
+					f.available, f.why, f.whyText = false, "level", format(L["Nivel %d"], n.level - 3)
+				end
+			end
+		elseif src.type == "vendor" then
+			local n = BD.Pnj(src.npc)
+			if n and BD.LadoBien(n.faction, p) then
+				f = conLugar({ tipo = "vendor", label = format(L["Lo vende %s"], n.name or format(L["PNJ %d"], src.npc)),
+					chance = 100, available = true }, n.spawns)
+			end
+		elseif src.type == "object" then
+			local o = BD.ObjetoMundo(src.object)
+			if o and not o.instance then
+				f = conLugar({ tipo = "object", label = o.name or M.NombreObjeto(item), chance = src.chance, available = true }, o.spawns)
+			end
+		end
+		if f then out[#out + 1] = f end
+	end
+	-- Las misiones que lo dan (del catálogo, si ya está cargado).
+	local D = rawget(_G, "AlfaDatos")
+	local fd = D and D.ObjetosListos and D.ObjetosListos() and D.FuentesDe and D.FuentesDe(item)
+	for _, qid in ipairs(fd and fd.mision or {}) do
+		local q = BD.Mision(qid)
+		if q and not I.Hecha(qid) and BD.LadoBien(q.faction, p) then
+			local f = { tipo = "quest", label = M.TituloMision(qid), chance = 100, available = true }
+			local dador = I.FinDe(q.start, desde, p)
+			if dador then f.punto, f.travel, f.detail = dador, M.LineaRecta(desde, dador), M.Zona(dador.map) end
+			if (q.minLevel or 1) > (p.level or 1) then f.available, f.why, f.whyText = false, "level", format(L["Nivel %d"], q.minLevel) end
+			out[#out + 1] = f
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.available ~= b.available then return a.available end
+		if (a.punto ~= nil) ~= (b.punto ~= nil) then return a.punto ~= nil end
+		if (a.chance or 0) ~= (b.chance or 0) then return (a.chance or 0) > (b.chance or 0) end
+		return (a.travel or 1e9) < (b.travel or 1e9)
+	end)
+	return out
+end
+P.FuentesObjeto = fuentesObjeto
+
+-- "Lo suelta Edwin VanCleef · Las Minas de la Muerte": de dónde sale, en una línea.
 local function textoFuente(item)
-	local Lk = LK()
-	if not (Lk and Lk.Sources) then return nil end
-	local C = CX()
-	local rec = C and C.Item(item)
-	local ok, lista = pcall(Lk.Sources, rec and rec.kind or "item", item, true)
-	if not ok or type(lista) ~= "table" then return nil end
-	local fila = Lk.BestSource and Lk.BestSource(lista) or lista[1]
+	local fila = fuentesObjeto(item)[1]
 	if not fila then return nil end
 	if fila.detail and fila.label then return fila.label .. " \194\183 " .. fila.detail end
 	return fila.label or fila.detail
 end
 P.TextoFuente = textoFuente
 
--- La fuente con la que se armaría la guía de un objeto (Lookup.BestSource:
--- la primera a tu alcance que se pueda guiar).
-local function mejorFuente(item)
-	local Lk = LK()
-	if not (Lk and Lk.Sources and Lk.BestSource) then return nil end
-	local C = CX()
-	local rec = C and C.Item(item)
-	local ok, lista = pcall(Lk.Sources, rec and rec.kind or "item", item)
-	if not ok or type(lista) ~= "table" then return nil end
-	return Lk.BestSource(lista)
-end
+-- La mejor forma de conseguirlo (la primera a tu alcance con lugar).
+local function mejorFuente(item) return fuentesObjeto(item)[1] end
 P.MejorFuente = mejorFuente
 
 local function armarPlan(ruta, idx, ceder)
@@ -457,18 +504,59 @@ local function claveNpc(g)
 	return nil
 end
 
--- Sin el planificador del motor: la parada más cercana lista, una tras otra.
-local function ordenSimple(paradas, desde)
-	local orden, hechas, aqui = {}, {}, desde
-	for _ = 1, #paradas do
-		local bi, bc
+-- 1.5.0: el orden propio de las paradas (antes el planificador del motor).
+--   1. Por zonas: se termina la zona donde estás y se pasa a la más cercana con
+--      algo listo para hacer; nunca se vuelve a una zona ya dejada si se puede evitar.
+--   2. Dentro de una zona, lo más cercano listo (sus dependencias hechas), y las
+--      entregas («T») después de lo que falta hacer ahí (tomar «A», hacer «O»).
+--   3. Luego se mejora moviendo cada parada a otro lugar del recorrido mientras
+--      ahorre camino sin romper una dependencia ni lo de arriba (pocas vueltas).
+local MEJORAR_VUELTAS, MEJORAR_TOPE = 3, 25
+local function zonaDe(s) return s.inP and s.inP.map or nil end
+
+local function ordenSimple(paradas, desde, costo)
+	costo = costo or I.Viaje
+	local n = #paradas
+	local orden, hechas, aqui, zona = {}, {}, desde, nil
+	local function lista(s)
+		for _, d in ipairs(s.deps) do if not hechas[d] then return false end end
+		return true
+	end
+	for _ = 1, n do
+		local bi, bc, bt
+		-- lo de esta zona primero (y en ella, lo que no es entrega primero)
 		for i, s in ipairs(paradas) do
-			if not hechas[i] then
-				local lista = true
-				for _, d in ipairs(s.deps) do if not hechas[d] then lista = false end end
-				if lista then
-					local c = I.Viaje(aqui, s.inP)
-					if not bc or c < bc then bi, bc = i, c end
+			if not hechas[i] and lista(s) and zona ~= nil and zonaDe(s) == zona then
+				local t = s.tipo == "T" and 1 or 0
+				local c = costo(aqui, s.inP)
+				if not bi or t < bt or (t == bt and c < bc) then bi, bc, bt = i, c, t end
+			end
+		end
+		-- La zona siguiente: la que menos paradas tiene esperando algo de otra zona
+		-- (así no hay que volver), luego lo que no es entrega, luego lo más cerca.
+		if not bi then
+			local esperan = {}
+			for _, s in ipairs(paradas) do
+				local z = zonaDe(s)
+				if z and not esperan[z] then
+					local nz = 0
+					for k, x in ipairs(paradas) do
+						if not hechas[k] and zonaDe(x) == z then
+							for _, d in ipairs(x.deps) do
+								if not hechas[d] and zonaDe(paradas[d]) ~= z then nz = nz + 1 break end
+							end
+						end
+					end
+					esperan[z] = nz
+				end
+			end
+			local be
+			for i, s in ipairs(paradas) do
+				if not hechas[i] and lista(s) then
+					local e = esperan[zonaDe(s) or false] or 0
+					local t = s.tipo == "T" and 1 or 0
+					local c = costo(aqui, s.inP)
+					if not bi or e < be or (e == be and (t < bt or (t == bt and c < bc))) then bi, bc, bt, be = i, c, t, e end
 				end
 			end
 		end
@@ -476,20 +564,84 @@ local function ordenSimple(paradas, desde)
 		hechas[bi] = true
 		orden[#orden + 1] = bi
 		aqui = paradas[bi].outP or aqui
+		zona = zonaDe(paradas[bi]) or zona
+	end
+	if #orden < 3 or #orden > MEJORAR_TOPE or #orden ~= n then return orden end
+	-- (cada costo una sola vez: el buscador de caminos es lo caro)
+	local ini, entre = {}, {}
+	for i, s in ipairs(paradas) do
+		ini[i] = costo(desde, s.inP) or 0
+		entre[i] = {}
+		for j, t in ipairs(paradas) do
+			if i ~= j then entre[i][j] = costo(s.outP or s.inP, t.inP) or 0 end
+		end
+	end
+	local function total(o)
+		local t = ini[o[1]]
+		for k = 2, #o do t = t + entre[o[k - 1]][o[k]] end
+		return t
+	end
+	-- Lo que no se rompe al mejorar: las dependencias, cada zona de una vez y,
+	-- en cada zona, ninguna parada por hacer después de una entrega (salvo si
+	-- depende de ella: una cadena).
+	local function malas(o)
+		local pos, cuenta = {}, 0
+		for k, i in ipairs(o) do pos[i] = k end
+		for k, i in ipairs(o) do
+			for _, d in ipairs(paradas[i].deps) do if (pos[d] or 0) >= k then return nil end end
+		end
+		local vistas, ultima = {}, nil
+		for _, i in ipairs(o) do
+			local z = zonaDe(paradas[i])
+			if z ~= ultima then
+				if z and vistas[z] then cuenta = cuenta + 1 end
+				if z then vistas[z] = true end
+				ultima = z
+			end
+		end
+		for k, i in ipairs(o) do
+			if paradas[i].tipo == "T" then
+				local z = zonaDe(paradas[i])
+				for k2 = k + 1, #o do
+					local j = o[k2]
+					if zonaDe(paradas[j]) == z and paradas[j].tipo == "O" then
+						local depende = false
+						for _, d in ipairs(paradas[j].deps) do if pos[d] >= k then depende = true end end
+						if not depende then cuenta = cuenta + 1 end
+					end
+				end
+			end
+		end
+		return cuenta
+	end
+	local mejor, malasAhora = total(orden), malas(orden) or 0
+	for _ = 1, MEJORAR_VUELTAS do
+		local cambio = false
+		for a = 1, #orden do
+			for b = 1, #orden do
+				if a ~= b then
+					local prueba = {}
+					for k, i in ipairs(orden) do if k ~= a then prueba[#prueba + 1] = i end end
+					table.insert(prueba, b, orden[a])
+					local m = malas(prueba)
+					if m and m <= malasAhora then
+						local t = total(prueba)
+						if t < mejor - 1 or m < malasAhora then orden, mejor, malasAhora, cambio = prueba, t, m, true end
+					end
+				end
+			end
+		end
+		if not cambio then break end
 	end
 	return orden
 end
+P.OrdenSimple = ordenSimple
 
 -- costo(a, b) -> segundos: el camino entre dos puntos (por omisión, en
 -- línea recta; Cerrar.lua le da uno con vuelos y la piedra de hogar).
 local function ordenar(paradas, desde, costo)
 	if #paradas == 0 then return {} end
-	local D = M.Motor("Dungeons")
-	if D and type(D.PlanStops) == "function" then
-		local ok, orden = pcall(D.PlanStops, paradas, desde, nil, costo or I.Viaje)
-		if ok and type(orden) == "table" and #orden == #paradas then return orden end
-	end
-	return ordenSimple(paradas, desde)
+	return ordenSimple(paradas, desde, costo)
 end
 P.Ordenar = ordenar
 
@@ -615,7 +767,7 @@ local function pasosMisiones(ids, desde, ceder, notas, costo)
 	local C = CX()
 	local partes = {}
 	for _, qid in ipairs(ids) do
-		local q = C and C.Quest(qid)
+		local q = C and C.Mision(qid)
 		local pm = q and I.PasosMision(q, desde)
 		if pm and not I.Hecha(qid) then
 			pm.q = q
@@ -632,11 +784,10 @@ end
 P.PasosMisiones = pasosMisiones
 
 local function nombreProfesion(linea)
-	local Lk = LK()
-	local en = Lk and Lk.ProfessionName and Lk.ProfessionName(linea)
-	if not en then return L["la profesión"] end
-	local EL = A.L
-	return (type(EL) == "table" and EL[en]) or en
+	local Cl = N.Cliente
+	local n = Cl and Cl.NombreOficio and Cl.NombreOficio(linea)
+	if type(n) ~= "string" or n == "" or N.Secreto(n) then return L["la profesión"] end
+	return n
 end
 
 local function pasosRecoleccion(item, cantidad, desde)

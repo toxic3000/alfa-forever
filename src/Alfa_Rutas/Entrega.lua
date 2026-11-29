@@ -17,7 +17,7 @@
 --   Entrega.Pin() -> el pin puesto | nil (para el banco)
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 local En = {}
 M.Entrega = En
 
@@ -67,8 +67,8 @@ local puesto -- { clave, pin }
 local function quitar()
 	if not puesto then return end
 	puesto = nil
-	local P = A.Pins
-	if P and P.ClearLayer then pcall(P.ClearLayer, CAPA) end
+	local P = N.Pines
+	if P and P.Limpiar then pcall(P.Limpiar, CAPA) end
 end
 
 -- Quien la recibe: su nombre lo da el juego (lo aprendido de AlfaDatos), nunca el paquete.
@@ -84,8 +84,8 @@ end
 local function poner(g, v)
 	local clave = tostring(g.mision) .. ":" .. tostring(g.mapa) .. ":" .. tostring(g.x) .. ":" .. tostring(g.y)
 	if puesto and puesto.clave == clave then return true end
-	local P = A.Pins
-	if not (P and P.SetLayer) then return false end
+	local P = N.Pines
+	if not (P and P.Capa) then return false end
 	local r, gg, b = K.Color("acento")
 	local quien = nombreDe(g)
 	local mision = (g.mision and M.TituloMision(g.mision)) or ""
@@ -96,7 +96,7 @@ local function poner(g, v)
 			if mision ~= "" then tip:AddLine(format(L["Entrégale: %s"], mision), K.Color("acento")) end
 			tip:AddLine(L["Alfa lo marca porque ya estás cerca."], K.Color("textoSuave"))
 		end }
-	local ok = pcall(P.SetLayer, CAPA, { pin }, { world = false, minimap = true, edge = false })
+	local ok = pcall(P.Capa, CAPA, { pin }, { world = false, minimap = true, edge = false })
 	if ok then puesto = { clave = clave, pin = pin, quien = quien } end
 	return ok
 end

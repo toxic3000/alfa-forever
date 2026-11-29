@@ -255,13 +255,20 @@ local function enCombate() return pelea or ((InCombatLockdown and InCombatLockdo
 
 -- La placa de llegada de la flecha (Nav/Arrow.lua, Arrow.PlacaMarco).
 local function placa()
-	local A = N.A
-	local Nv = A and rawget(A, "Nav")
-	local Ar = type(Nv) == "table" and rawget(Nv, "arrow")
+	-- 1.5.0 (oleada 3, B): la flecha es de N.Viaje (sin Polestar no hay N.A.Nav), y
+	-- solo estorba la placa que de veras se ve (con la flecha escondida, su placa
+	-- queda «mostrada» pero no se ve: antes hacía esperar al anuncio).
+	local V = rawget(N, "Viaje")
+	local Ar = type(V) == "table" and type(V.Flecha) == "function" and V.Flecha() or nil
+	if type(Ar) ~= "table" then
+		local A = N.A
+		local Nv = type(A) == "table" and rawget(A, "Nav")
+		Ar = type(Nv) == "table" and rawget(Nv, "arrow")
+	end
 	local fn = type(Ar) == "table" and rawget(Ar, "PlacaMarco")
 	if type(fn) ~= "function" then return nil end
 	local ok, p = pcall(fn)
-	if ok and type(p) == "table" and p.IsShown and p:IsShown() then return p end
+	if ok and type(p) == "table" and p.IsVisible and p:IsVisible() then return p end
 	return nil
 end
 

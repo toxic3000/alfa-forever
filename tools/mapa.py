@@ -37,7 +37,7 @@ SINTOMAS = [
     ("Los avisos pequeños y Lya diciéndolos", "`src/Alfa_Nucleo/Kit/Ventanas.lua` (`K.Aviso`), `src/Alfa_Nucleo/Momentos.lua`, `src/Alfa_Lya/Cerebro.lua`.",
      "`prueba_138_avisos.lua`, `prueba_139_avisos.lua`"),
     ("La flecha, sus placas o la tarjeta de viaje", "`motor/Alfa/Nav/Arrow.lua`.", "`prueba_139_flecha.lua`"),
-    ("Una guía o un paso que no avanza", "`src/Alfa_Rutas/` (Guias, Rastreador, Ruta), paquetes de pasos de `tools/tramos.py`.",
+    ("Una guía o un paso que no avanza", "`src/Alfa_Rutas/` (Guias, Rastreador, Ruta), paquetes de pasos de `tools/guias.py` (`Alfa_Guias_<facción>_<tramo>`).",
      "`prueba_134_guias.lua`, `prueba_140_misiones.lua`"),
     ("Un ajuste que no se guarda o cambia solo", "`motor/Alfa/UI/Options.lua`, migraciones `N.Migracion` (`src/Alfa_Nucleo/`).",
      "`prueba_ajustes.lua` (3 fases)"),

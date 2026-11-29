@@ -18,7 +18,6 @@
  "Fallida": "Fehlgeschlagen",
  "Fallidas, grises (ya no dan XP) o muy lejos: las marca para abandonar. Las de grupo o mazmorra quedan fuera de la ruta.": "Fehlgeschlagen, grau (geben keine EP mehr) oder sehr weit weg: markiert sie zum Abbrechen. Gruppen- und Dungeonquests bleiben außerhalb der Route.",
  "Falta el final del texto: cópialo completo.": "Das Ende des Textes fehlt: Kopiere ihn vollständig.",
- "Falta la carpeta Alfa_Codex: reinstala Alfa.": "Der Ordner Alfa_Codex fehlt: Installiere Alfa neu.",
  "Fijada: Alfa no la cambia al recalcular.": "Fixiert: Alfa ändert sie beim Neuberechnen nicht.",
  "Fijar en este tramo": "In dieser Etappe fixieren",
  "Fin de tu ruta. Arma la siguiente en /alfa rutas.": "Ende deiner Route. Bau die nächste unter /alfa rutas.",
@@ -108,5 +107,6 @@
  "Otras armas": "Andere Waffen",
  "Otro material del catálogo...": "Anderes Material aus dem Katalog...",
  "PNJ %d": "NPC %d",
- "Para abandonar": "Zum Abbrechen"
+ "Para abandonar": "Zum Abbrechen",
+ "Falta la carpeta Alfa_Datos: reinstala Alfa.": "Der Ordner Alfa_Datos fehlt: Installiere Alfa neu."
 }

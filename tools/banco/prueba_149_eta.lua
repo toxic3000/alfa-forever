@@ -34,7 +34,8 @@ poner(_G, "GetShapeshiftFormID", function() return juego.forma end)
 poner(V, "Camino", function() return nil, "prueba" end)
 
 
-local ERA = A.MapFrames and A.MapFrames.era or {}
+-- puente 1.5.0: sin Polestar, los marcos de N.Cliente (del juego; en el banco, tools/banco/marcos.lua).
+local ERA = type(A) == "table" and rawget(A, "MapFrames") and A.MapFrames.era or AlfaBase.Cliente.MARCOS_ERA
 local function aMapa(c, wx, wy)
   local mejor, area
   for mapa, b in pairs(ERA) do

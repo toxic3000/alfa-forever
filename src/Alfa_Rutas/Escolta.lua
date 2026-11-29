@@ -8,12 +8,12 @@
 --    la bolsa llena de pendientes; si muere, la misión falla.»
 --   «Misión con tiempo: tienes 15 min desde que la aceptes.»
 -- De dónde se sabe:
---   * el tiempo: la base de misiones del motor (QuestDB.TimeLimit; nunca se
---     carga aquí) y, si ya la aceptaste sin ver la ventana (aceptar solo),
+--   * el tiempo: los datos de Alfa (su límite; nunca se cargan aquí) y, si ya
+--     la aceptaste sin ver la ventana (aceptar solo),
 --     C_QuestLog.GetTimeAllowed al llegar a tu registro (QUEST_ACCEPTED);
 --   * la escolta: el texto de la misión en tu idioma («escolta», «escort»,
 --     «eskort», «сопров», «호위», «护送»...) o un objetivo de tipo «suceso»
---     de la base con esas palabras en el objetivo.
+--     de tu registro con esas palabras en el objetivo.
 -- Una vez por misión en la sesión; nada en combate (el aviso espera) ni en
 -- una instancia. Ajuste rutas.avisoEscolta (de fábrica, sí).
 --
@@ -62,18 +62,12 @@ local function hablaDeEscolta(t)
 	return false
 end
 
--- El tiempo de la misión: la base del motor (si está cargada) o tu registro.
+-- El tiempo de la misión: los datos de Alfa o tu registro.
 local function segundos(qid)
 	-- 1.4.7: primero los datos de Alfa (su límite de tiempo, en segundos).
 	local m = M.MisionPropia(qid)
 	local lim = m and tonumber(m.limite)
 	if lim and lim > 0 then return lim end
-	local Q = M.Motor("QuestDB")
-	if Q and Q.IsLoaded and Q.IsLoaded() and type(Q.TimeLimit) == "function" then
-		local ok, s = pcall(Q.TimeLimit, qid)
-		s = ok and N.LeerNumero(s) or nil
-		if s and s > 0 then return s end
-	end
 	local QL = rawget(_G, "C_QuestLog")
 	if QL and type(QL.GetTimeAllowed) == "function" and type(QL.IsOnQuest) == "function" then
 		local okE, en = pcall(QL.IsOnQuest, qid)
@@ -86,14 +80,15 @@ local function segundos(qid)
 	return nil
 end
 
--- ¿La base del motor dice que tiene un «suceso» (llevar a alguien, llegar a un lugar)?
+-- ¿Tiene un «suceso» (llevar a alguien, llegar a un lugar)? 1.5.0: lo dice el
+-- registro del juego (un objetivo de tipo «event»); los datos de Alfa no lo traen.
 local function tieneSuceso(qid)
-	local Q = M.Motor("QuestDB")
-	if not (Q and Q.IsLoaded and Q.IsLoaded() and type(Q.GetQuest) == "function") then return false end
-	local ok, q = pcall(Q.GetQuest, qid)
-	if not (ok and type(q) == "table") then return false end
-	for _, o in ipairs(q.objectives or {}) do
-		if o.kind == "event" then return true end
+	local QL = rawget(_G, "C_QuestLog")
+	if not (QL and type(QL.GetQuestObjectives) == "function") then return false end
+	local ok, objs = pcall(QL.GetQuestObjectives, qid)
+	if not (ok and type(objs) == "table") then return false end
+	for _, o in ipairs(objs) do
+		if type(o) == "table" and o.type == "event" then return true end
 	end
 	return false
 end

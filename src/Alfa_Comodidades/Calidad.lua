@@ -58,6 +58,10 @@ Ca.FABRICA = {
 	rewardHighlight = true, rewardAutoPick = false, rewardEquip = false, wearOffer = true,
 	flightAutoOpen = true, flightHighlight = true, flightAutoTake = false,
 	stepGossip = true, skipGossip = true, autoBind = false, deathHelper = true,
+	-- 1.5.0 (oleada 3): las que quedaban en el motor (VueloReloj, Montar,
+	-- MisionesMazmorra, Aire, EspacioBolsas, Empieza, TeclaPaso; Alfa_Builds/Hechizos).
+	questLoot = true, bagGlow = true, stepInteract = false, ridingReminder = true, breathWarning = false,
+	instanceTrack = true, levelUpSpells = true, oldRanks = true,
 }
 
 -- Con estos addons prendidos para el personaje, la comodidad que ellos ya
@@ -103,6 +107,9 @@ Ca.PROPIAS = {
 	rewardHighlight = true, rewardAutoPick = true, rewardEquip = true, wearOffer = true,
 	flightAutoOpen = true, flightHighlight = true, flightAutoTake = true,
 	stepGossip = true, skipGossip = true, autoBind = true, deathHelper = true,
+	-- 1.5.0 (oleada 3): el motor las mira con su QoL.On: cedidas, callan allá.
+	questLoot = true, bagSpace = true, bagsLow = true, stepInteract = true, ridingReminder = true,
+	breathWarning = true, instanceTrack = true, levelUpSpells = true, oldRanks = true,
 }
 
 -- Lo que el motor hace aunque su ajuste esté apagado para él (no pasa por su
@@ -110,7 +117,9 @@ Ca.PROPIAS = {
 -- flechas de las bolsas. Alfa las hace solo sin el motor, o cuando el puente
 -- se las apagó al motor (AlfaBase.ComodidadesApagadas = { clave = true }):
 -- nunca dos que escriben lo mismo.
-Ca.SIN_PUERTA = { xpTracker = true, equipo = true }
+-- 1.5.0 (oleada 3): bagGlow también (el motor brilla en las bolsas del juego;
+-- Alfa en las suyas, sin el motor).
+Ca.SIN_PUERTA = { xpTracker = true, equipo = true, bagGlow = true }
 
 -- ¿Sigue cargado el motor? (el puente lo sabe por su nombre; sin puente o en
 -- el banco «sin motor», no)
@@ -141,6 +150,9 @@ function Ca.Manda(clave)
 		return not Ca.HayMotor()
 	end
 	if not Ca.PROPIAS[clave] then return false end
+	-- 1.5.0 (oleada 3): sin el motor (el armado sin Polestar no carga el
+	-- puente que las cedía) todas las propias son de Alfa.
+	if not Ca.HayMotor() then return true end
 	local c = type(B) == "table" and rawget(B, "ComodidadesCedidas") or nil
 	if c == true then return true end
 	return type(c) == "table" and c[clave] == true or false

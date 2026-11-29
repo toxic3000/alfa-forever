@@ -280,7 +280,14 @@ step("rutas: tomar 1027 pone el plan al día solo", function()
   local s = entrega(1027)
   if not s then error("el plan no se puso al día con 1027\n" .. describir()) end
   local fl = metaFlecha()
-  if not fl or fl.t == "turnin" or fl.quest ~= 1027 then error("la flecha no va a lo que falta de 1027\n" .. describir()) end
+  -- puente 1.5.0: el Pomo de hierro (objeto 19021) no tiene lugar en las bases
+  -- (VMaNGOS ni CMaNGOS): sin lugar, la flecha no puede ir; lo que importa es que
+  -- nunca vaya a entregarla sin terminar y que el paso de 1027 esté.
+  local q27 = Ru.BD.Mision(1027)
+  local pm27 = q27 and Ru.Indice.PasosMision(q27, Ru.Aqui())
+  local sinLugar = pm27 and pm27.objetivos[1] and not pm27.objetivos[1].map
+  if fl and fl.t == "turnin" and fl.quest == 1027 then error("la flecha va a entregar 1027 sin terminar\n" .. describir()) end
+  if not sinLugar and (not fl or fl.quest ~= 1027) then error("la flecha no va a lo que falta de 1027\n" .. describir()) end
   local sello = Ru.Personaje().liberarSello
   if not (sello and sello.log and sello.log[1027] == false) then error("el plan no guardó lo que vio del registro") end
   if not Ru.Cerrar.AlDia() then error("el plan sigue sin estar al día") end
@@ -330,13 +337,13 @@ step("rutas: objetivos que solo da el registro", function()
   -- 1028: el Codex no le da objetivos; aquí el juego lista uno sin hacer.
   poner(1028, false, { objetivo("Ofrenda en el santuario", false) })
   registro()
-  local C = A.Codex
-  local q = C.Quest(1028)
-  if not q or #(q.objectives or {}) > 0 then print("AVISO: 1028 trae objetivos en el Codex; la prueba no aplica") return end
-  local pm = Ru.Indice.PasosMision(q, A.PlayerPoint())
+  -- puente 1.5.0: los datos de Alfa (M.BD) en vez del Codex del motor.
+  local q = Ru.BD.Mision(1028)
+  if not q or #(q.objectives or {}) > 0 then print("AVISO: 1028 trae objetivos en los datos; la prueba no aplica") return end
+  local pm = Ru.Indice.PasosMision(q, Ru.Aqui())
   if not (pm and pm.objetivos[1] and pm.objetivos[1].t == "complete") then error("sin objetivos en el Codex, el plan no pide completarla") end
   -- Y en una ruta: sus pasos piden completarla antes de entregarla.
-  local pasosR = Ru.Plan.PasosMisiones({ 1028 }, A.PlayerPoint(), function() end, {})
+  local pasosR = Ru.Plan.PasosMisiones({ 1028 }, Ru.Aqui(), function() end, {})
   local vista = {}
   for _, p in ipairs(pasosR) do for _, m in ipairs(p.goals) do vista[#vista + 1] = m.t end end
   local hecha, entregada = nil, nil

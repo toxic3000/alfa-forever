@@ -11,7 +11,7 @@
 --   el motor lo pide por su nombre viejo, al final del archivo)
 -- Solo frases cortas y completas (anclas ^...$): una nota larga no cambia.
 
-local _, ns = ...
+
 local B = AlfaBase
 
 local type, ipairs = type, ipairs
@@ -110,7 +110,3 @@ function B.TituloDeGuia(en, idioma)
 	end
 	return nil
 end
-
--- COMPATIBILIDAD CON EL MOTOR (1.5.0): su GuideTexts.lua (parche de tools/parches.py)
--- lo pide con este nombre; se va con él.
-ns.TituloDeGuia = B.TituloDeGuia

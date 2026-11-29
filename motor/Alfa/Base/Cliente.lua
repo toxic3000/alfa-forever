@@ -435,6 +435,48 @@ end
 -- los llena quien tiene esos datos (el puente: los de las guías del motor).
 Cl.MARCOS_ERA = Cl.MARCOS_ERA or {}
 
+-- 1.5.0 (oleada 3, B): sin Polestar nadie los llena, así que cada marco se saca
+-- cuando hace falta y se recuerda: primero lo medido con /alfa mapas
+-- (AlfaNucleoDB.mapas.marcos), si no, el juego mismo (las esquinas (0,0) y
+-- (1,1) del mapa con C_Map.GetWorldPosFromMapPos). En combate no se mide:
+-- se responde «no sé» y se vuelve a intentar después. Un mapa sin marco se
+-- recuerda como «no hay» (false) para no preguntar cada vez.
+local sinMarco = {}
+local function marcoDelJuego(mapa)
+	local M = rawget(_G, "C_Map")
+	if not (M and M.GetWorldPosFromMapPos and type(mapa) == "number") then return nil end
+	local ok, c, p0 = pcall(M.GetWorldPosFromMapPos, mapa, vec(0, 0))
+	if not ok or not c or secreto(c) or not p0 then return nil end
+	local ok2, c2, p1 = pcall(M.GetWorldPosFromMapPos, mapa, vec(1, 1))
+	if not ok2 or c2 ~= c or not p1 then return nil end
+	local top, left = xy(p0)
+	local bottom, right = xy(p1)
+	if secreto(top) or secreto(left) or secreto(bottom) or secreto(right) then return nil end
+	top, left, bottom, right = tonumber(top), tonumber(left), tonumber(bottom), tonumber(right)
+	if not (top and left and bottom and right) or top == bottom or left == right then return nil end
+	return { c = c, top = top, left = left, bottom = bottom, right = right }
+end
+function Cl.MarcoDeMapa(mapa)
+	if type(mapa) ~= "number" then return nil end
+	local m = rawget(Cl.MARCOS_ERA, mapa)
+	if m then return m end
+	if sinMarco[mapa] then return nil end
+	local db = rawget(_G, "AlfaNucleoDB")
+	local med = type(db) == "table" and type(db.mapas) == "table" and type(db.mapas.marcos) == "table" and db.mapas.marcos[mapa]
+	if type(med) == "table" and med.c and med.top and med.bottom and med.left and med.right then
+		m = { c = med.c, top = med.top, bottom = med.bottom, left = med.left, right = med.right }
+	else
+		local pelea = rawget(_G, "InCombatLockdown")
+		if pelea and pelea() then return nil end
+		m = marcoDelJuego(mapa)
+	end
+	if m then rawset(Cl.MARCOS_ERA, mapa, m) else sinMarco[mapa] = true end
+	return m
+end
+if getmetatable(Cl.MARCOS_ERA) == nil then
+	setmetatable(Cl.MARCOS_ERA, { __index = function(_, mapa) return Cl.MarcoDeMapa(mapa) end })
+end
+
 local function aMundo(mapa, x, y)
 	local M = C_Map
 	if not (M and M.GetWorldPosFromMapPos) then return nil end

@@ -246,6 +246,25 @@ local function textoFallos(resumen)
 	return format(L["No se pudo comprar: %s"], table.concat(out, "; "))
 end
 
+-- 1.5.0 (o3f): la línea de lo que Alfa dejó libre porque tu árbol no lo tiene.
+local function lineaReservados(nombres)
+	if not (nombres and #nombres > 0) then return nil end
+	if #nombres == 1 then
+		return format(L["Este talento no existe en Forever; lo dejé para que lo elijas tú: %s"], nombres[1])
+	end
+	return format(L["Estos talentos no existen en Forever; los dejé para que los elijas tú: %s"], table.concat(nombres, ", "))
+end
+M.LineaReservados = lineaReservados
+
+local function juntar(...)
+	local out = {}
+	for i = 1, select("#", ...) do
+		local s = select(i, ...)
+		if s and s ~= "" then out[#out + 1] = s end
+	end
+	return #out > 0 and table.concat(out, "\n\n") or nil
+end
+
 local function refrescar()
 	T.Invalidar()
 	if M.Pagina then M.Pagina.Rehacer() end
@@ -274,12 +293,13 @@ local function alTerminar(bien, resumen)
 			-- Se aplicó una parte: un clic para seguir con lo que quedó.
 			K.Aviso({ lobo = "atento", tono = "aviso", duracion = 12, icono = "ic-talentos",
 				titulo = faltan == 1 and L["Te falta 1 punto del plan"] or format(L["Te faltan %d puntos del plan"], faltan),
-				texto = format(L["Aprendiste %d rangos; el juego dejó el resto para otro paso. Sigue y los pongo."], n),
+				texto = juntar(format(L["Aprendiste %d rangos; el juego dejó el resto para otro paso. Sigue y los pongo."], n),
+					lineaReservados(resumen and resumen.reservados)),
 				accion = { texto = L["Seguir [continuar]"], icono = "ic-seguir", alClic = function() M.PedirAplicar() end } })
 		else
 			K.Aviso({ lobo = "aullando", tono = "exito", duracion = 6,
 				titulo = n == 1 and L["Listo: aprendiste 1 rango de talento"] or format(L["Listo: aprendiste %d rangos de talento"], n),
-				texto = textoFallos(resumen) })
+				texto = juntar(textoFallos(resumen), lineaReservados(resumen and resumen.reservados)) })
 		end
 		if N.Sonido and SOUNDKIT then pcall(N.Sonido, SOUNDKIT.UI_TALENT_COMMIT or SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878, "SFX") end
 	else
@@ -312,9 +332,12 @@ function M.PedirAplicar()
 	local res = T.Resolver(b, vivo)
 	local st = T.Estado(b, vivo, res)
 	local plan = T.PlanCompra(b, vivo, res)
+	local reservados = T.NombresReservados(plan)
 	if #plan.compras == 0 then
 		local msg
-		if not st.siguiente then
+		if #reservados > 0 then
+			msg = lineaReservados(reservados)
+		elseif not st.siguiente then
 			msg = L["Ya tienes todos los talentos de este plan. ¡Bien hecho!"]
 		elseif (vivo.libres or 0) == 0 and #st.fuera > 0 then
 			msg = L["Todos tus puntos ya están gastados y parte de ellos fuera de este plan de talentos. Para cambiarte a este plan, reinicia tus talentos con tu entrenador de clase; después Alfa te los aplica con un clic."]
@@ -333,8 +356,18 @@ function M.PedirAplicar()
 	if plan.pendientes > 0 then
 		partes[#partes + 1] = format(L["Los otros %d puntos del plan llegan con tus próximos niveles."], plan.pendientes)
 	end
-	if #res.faltan > 0 then
+	if #reservados > 0 then
+		partes[#partes + 1] = lineaReservados(reservados)
+	elseif #res.faltan > 0 then
 		partes[#partes + 1] = format(L["Se saltan (no están en tu árbol): %s."], table.concat(res.faltan, ", "))
+	end
+	if #plan.bloqueados > 0 then
+		local nb, vistos = {}, {}
+		for _, p in ipairs(plan.bloqueados) do
+			local n = T.Nombre(p.spell) or plan.nombreDe[p.spell] or tostring(p.spell)
+			if not vistos[n] then vistos[n] = true nb[#nb + 1] = n end
+		end
+		partes[#partes + 1] = format(L["Todavía no se pueden tomar (su fila no se abre o les falta el de la flecha): %s."], table.concat(nb, ", "))
 	end
 	if #st.fuera > 0 then
 		partes[#partes + 1] = L["Tienes puntos fuera del plan: Alfa no los quita, solo agrega."]
@@ -464,6 +497,38 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 	avisadoAlEntrar = true
 	N.Despues(8, function() T.Invalidar() end)
 end)
+-- 1.5.0 (o3f): si todavía no hay lectura guardada de tu árbol, se lee la primera
+-- vez que abres la ventana de talentos del juego (fuera de combate; en combate,
+-- al terminar la pelea). Así Alfa conoce los talentos propios de Forever, sus
+-- filas y flechas, aunque nunca hayas abierto la página de Talentos de Alfa.
+local VENTANAS_TALENTOS = { "PlayerSpellsFrame", "ClassTalentFrame", "PlayerTalentFrame" }
+local enganchadas = {}
+
+function M.AprenderArbol()
+	if T.Foto() then return false end
+	if InCombatLockdown() then
+		N.FueraDeCombate("builds.aprenderArbol", M.AprenderArbol)
+		return false
+	end
+	T.Invalidar()
+	local vivo = T.Actual()
+	return vivo ~= nil and T.Foto() ~= nil
+end
+
+function M.EngancharVentanasTalentos()
+	for _, nombre in ipairs(VENTANAS_TALENTOS) do
+		local f = rawget(_G, nombre)
+		if type(f) == "table" and not enganchadas[nombre] and K.Enganchar(f, "OnShow", function()
+			if not T.Foto() then M.AprenderArbol() end
+		end) then
+			enganchadas[nombre] = true
+		end
+	end
+end
+
+N.Evento("ADDON_LOADED", function() M.EngancharVentanasTalentos() end)
+M.EngancharVentanasTalentos()
+
 -- Aplicar se puede o no según el combate: la página lo dice.
 N.Evento("PLAYER_REGEN_DISABLED", function() if M.Pagina then M.Pagina.Rehacer() end end)
 N.Evento("PLAYER_REGEN_ENABLED", function() if M.Pagina then M.Pagina.Rehacer() end end)

@@ -128,9 +128,28 @@ def main_una() -> int:
         named(pathlib.Path(guardadas).read_text(encoding="utf-8"), "guardadas.lua")
     for name in ADDONS:
         load_addon(name)
+    # 1.5.0 (oleada 3, D): sin Polestar en el build, las escenas viejas encuentran su «Alfa» en lo propio.
+    if not (DIST / "Alfa_Codex").is_dir() and (HERE / "puente_sin_polestar.lua").exists():
+        named((HERE / "puente_sin_polestar.lua").read_text(encoding="utf-8"), "puente_sin_polestar.lua")
     # 1.5.0 (paquete 5): lo que las pruebas viejas le ponen al Nav del motor, también a N.Viaje.
     if (HERE / "puente150.lua").exists():
         named((HERE / "puente150.lua").read_text(encoding="utf-8"), "puente150.lua")
+    # 1.5.0 (oleada 3, B): los marcos de los mapas para N.Cliente (los de tools/mapas.json si
+    # existe; si no, unos inventados para el banco, marcados como tales: tools/banco/marcos.lua).
+    if (HERE / "marcos.lua").exists():
+        mapas_json = HERE.parent / "mapas.json"
+        if mapas_json.exists():
+            import json
+            marcos = json.loads(mapas_json.read_text(encoding="utf-8")).get("marcos") or {}
+            t = lua.table()
+            for k, m in marcos.items():
+                if all(x in m for x in ("c", "top", "bottom", "left", "right")):
+                    t[int(k)] = lua.table(**{x: m[x] for x in ("c", "top", "bottom", "left", "right")})
+            g.BANCO_MAPAS_MARCOS = t
+        named((HERE / "marcos.lua").read_text(encoding="utf-8"), "marcos.lua")
+    # 1.5.0 (oleada 3, C): lo que las pruebas viejas de Rutas le ponen al motor, también a lo propio.
+    if (HERE / "puente150_rutas.lua").exists():
+        named((HERE / "puente150_rutas.lua").read_text(encoding="utf-8"), "puente150_rutas.lua")
     # 1.5.0 (C73): la vuelta de esta corrida (BANCO_RECARGA), para la escena.
 
     g.BANCO_FASE_RECARGA = int(os.environ.get("BANCO_VUELTA") or 0)
@@ -185,7 +204,7 @@ def main_una() -> int:
         destino = pathlib.Path(os.environ["BANCO_CAPTURAS"]) if os.environ.get("BANCO_CAPTURAS") else HERE
         destino.mkdir(parents=True, exist_ok=True)
         g.SNAP_UTF8()  # 1.4.1: los textos con bytes rotos, como ERROR
-        for name, snap in snaps.items():
+        for name, snap in snaps.items():
             entries = [dict(e.items()) for e in snap.entries.values()]
             rect = (snap.l, snap.b, snap.w, snap.h)
             out = destino / ("shot-%s.png" % name)

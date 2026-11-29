@@ -12,9 +12,10 @@ Cuenta, sin tocar nada de Polestar:
      y luego «C.GetMapName»; «local function Lk() return A.Lookup end» y luego
      «Lk().Algo»). Por función usada y por módulo.
   2. Lo que los archivos propios de motor/ usan del motor («ns.Algo»), y qué
-     archivos de motor/ son nuevos de Alfa y cuáles reescriben uno de Polestar
-     (motor/BASE.json: null = nuevo; un hash = la base de Polestar que reescribe).
-  3. Los parches de tools/parches.py (PARCHES y AGREGADOS), por archivo y por parte.
+     archivos de motor/ todavía vienen de Polestar (tools/legal.py,
+     DERIVADOS_POLESTAR; hasta la 1.4.9, motor/BASE.json).
+  3. Los parches sobre Polestar (hasta la 1.4.9, tools/parches.py; desde la 1.5.0
+     ya no existen: cuenta 0, y si alguien vuelve a traer ese archivo, cuenta otra vez).
   4. Los datos (fase 2): qué funciones de Codex, QuestDB, ItemDB, Lookup, Nav,
      Dungeons, Guides y Levels llama Alfa y qué campos lee de lo que devuelven
      (aproximado: variables asignadas con esa llamada y sus «.campo» en las
@@ -25,6 +26,7 @@ Es un conteo por texto (no un analizador de Lua): los alias se siguen en orden
 dentro de cada archivo, así que un nombre reutilizado puede caer en otra parte.
 Sirve para medir el avance de una versión a otra, no como lista exacta.
 prueba.py lo usa como línea «POLESTAR: N usos» y, desde la 1.4.7, como trinquete (falla si una parte sube).
+1.5.0: la cuenta es 0; prueba.py falla con un solo uso que vuelva (además del trinquete).
 """
 import collections
 import json
@@ -243,8 +245,14 @@ def _partir_comas(s: str) -> list:
 
 
 def motor_archivos() -> tuple:
-    """-> (nuevos, reescritos): archivos .lua de motor/ (motor/BASE.json)."""
-    base = json.loads((MOTOR / "BASE.json").read_text(encoding="utf-8")) if (MOTOR / "BASE.json").exists() else {}
+    """-> (nuevos, reescritos): archivos .lua de motor/. Reescrito = lo que tools/legal.py lleva en
+    DERIVADOS_POLESTAR (lo que todavía viene de Polestar; vacía desde la 1.5.0)."""
+    import legal
+    base = {}
+    for patron, _ in legal.DERIVADOS_POLESTAR:
+        if patron.startswith("motor/"):
+            for f in RAIZ.glob(patron):
+                base[f.relative_to(MOTOR).as_posix()] = "derivado"
     nuevos, reescritos = [], []
     for ruta in sorted(MOTOR.rglob("*.lua")):
         rel = ruta.relative_to(MOTOR).as_posix()
@@ -254,6 +262,8 @@ def motor_archivos() -> tuple:
 
 def parches_de() -> tuple:
     """-> (Counter por archivo, Counter por parte, cuántos PARCHES, cuántos AGREGADOS)."""
+    if not (RAIZ / "tools" / "parches.py").exists():  # 1.5.0: ya no hay parches sobre Polestar
+        return collections.Counter(), collections.Counter(), 0, 0
     import parches
     por_archivo = collections.Counter(r for r, *_ in parches.PARCHES)
     por_archivo.update(r for r, *_ in parches.AGREGADOS)

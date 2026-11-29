@@ -40,7 +40,6 @@
  "Alfa no pudo armar el camino a %s (%s). Míralo en el Buscador.": "Alfa n'a pas pu tracer le chemin vers %s (%s). Consultez-le dans Recherche.",
  "Alfa no sabe de dónde sale este objeto.": "Alfa ne sait pas d'où vient cet objet.",
  "Alfa vuelve a elegir desde donde estás ahora (las misiones fijas se quedan).": "Alfa choisit à nouveau à partir de votre position actuelle (les quêtes épinglées restent).",
- "Alfa_Codex está apagado en la lista de addons.": "Alfa_Codex est désactivé dans la liste des addons.",
  "Aquí verás las misiones de cada tramo. Agrega tu primer tramo a la izquierda.": "Ici, vous verrez les quêtes de chaque tronçon. Ajoutez votre premier tronçon à gauche.",
  "Arcos": "Arcs",
  "Arma tu propia ruta, libera tus misiones y encuentra cualquier objeto del juego.": "Construisez votre propre itinéraire, libérez votre journal de quêtes et trouvez n'importe quel objet du jeu.",
@@ -108,5 +107,6 @@
  "Alfa está armando tu ruta…": "Alfa construit votre itinéraire...",
  "Alfa está eligiendo…": "Alfa fait son choix...",
  "Buscando otras misiones…": "Recherche d'autres quêtes...",
- "Cambiar nombre…": "Renommer..."
+ "Cambiar nombre…": "Renommer...",
+ "Alfa_Datos está apagado en la lista de addons.": "Alfa_Datos est désactivé dans la liste des addons."
 }

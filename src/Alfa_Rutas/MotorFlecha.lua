@@ -52,8 +52,8 @@ function P.Flecha()
 	-- otro destino puesto a mano (o por otro módulo): se respeta hasta que lo suelten
 	if actual and actual ~= mio and (not V.DestinoPropio or V.DestinoPropio()) then return end
 	if actual == nil and mio then mio, ultimo = nil, nil end -- lo soltaron: la guía vuelve
-	local mapa, x, y, etiqueta = nil, nil, nil, nil
-	if flechaOn() then mapa, x, y, etiqueta = G.Destino() end
+	local mapa, x, y, etiqueta, meta, paso = nil, nil, nil, nil, nil, nil
+	if flechaOn() then mapa, x, y, etiqueta, meta, paso = G.Destino() end
 	if not mapa then
 		if mio and actual == mio then V.Soltar() end
 		mio, ultimo = nil, nil
@@ -61,8 +61,37 @@ function P.Flecha()
 	end
 	local k = mapa .. ":" .. floor(x * 10) .. ":" .. floor(y * 10)
 	if k == ultimo and mio and actual == mio then return end
-	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia" })
-	if t then mio, ultimo = t, k end
+	-- 1.5.0 (oleada 3): de qué paso y meta es (la placa de llegada: «4 de 6»,
+	-- «Sube al nivel 30») y sus otros lugares, si los tiene (V.OtroPunto -> G.OtroPunto).
+	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia", paso = paso, meta = meta and meta.indice })
+	if t then
+		mio, ultimo = t, k
+		t.spots = meta and type(meta.spots) == "table" and #meta.spots > 1 and meta.spots or nil
+		t.spotIndex = nil
+	end
+end
+
+-- 1.5.0 (oleada 3): otro lugar del objetivo de ahora (clic en «Siguiente lugar»
+-- de la flecha: N.Viaje.OtroPunto). t: el destino de la guía; i: el lugar que
+-- se pide (nil: el siguiente). -> bool
+function G.OtroPunto(t, i)
+	local V = N.Viaje
+	if not (t and t == mio and type(t.spots) == "table" and #t.spots > 1 and V and V.Mover) then return false end
+	local n = #t.spots
+	local k = tonumber(i) or ((tonumber(t.spotIndex) or 1) % n + 1)
+	local s = t.spots[k]
+	if not (s and s.x and s.y) then return false end
+	local mapa = s.map or s.mapa or t.map
+	if not (V.Mover(t, mapa, s.x, s.y)) then
+		-- (el destino de la guía no es «propio» de N.Viaje: se pone otra vez)
+		local nuevo = V.Destino(mapa, s.x, s.y, t.label, { marco = "guia", paso = t.stepIndex, meta = t.goalIndex })
+		if not nuevo then return false end
+		nuevo.spots, t = t.spots, nuevo
+		mio = nuevo
+	end
+	t.spotIndex = k
+	ultimo = mapa .. ":" .. floor(s.x * 10) .. ":" .. floor(s.y * 10)
+	return true
 end
 
 -- Llevar la flecha a una meta (clic en la meta): -> true, etiqueta
@@ -71,7 +100,7 @@ function G.ApuntarMeta(i, j)
 	local m = v and v.objetivos[tonumber(j) or 0]
 	local V = N.Viaje
 	if not (m and m.mapa and V and V.Destino) then return false end
-	local t = V.Destino(m.mapa, m.x, m.y, m.texto, { marco = "guia" })
+	local t = V.Destino(m.mapa, m.x, m.y, m.texto, { marco = "guia", paso = tonumber(i), meta = tonumber(j) })
 	if t then mio, ultimo = t, m.mapa .. ":" .. floor(m.x * 10) .. ":" .. floor(m.y * 10) end
 	return t and true or false, m.texto
 end
@@ -82,6 +111,12 @@ N.Escuchar("WAYPOINT_CHANGED", function()
 end)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".guiaFlecha" then P.Flecha() end
+end)
+-- 1.5.0 (serie de pruebas, escenario 2): G.Abrir evalúa el primer paso antes de cargar los
+-- datos de Alfa (sin ellos, la meta aún no tiene lugar); cuando llegan, nada más cambiaba
+-- y la flecha no salía hasta tocar el registro de misiones. Ya con los datos, se pone.
+N.Escuchar("ALFA_DATOS_LISTOS", function()
+	if G.Actual() then P.flechaSucia = true P.Pedir() end
 end)
 
 ---------------------------------------------------------------------------

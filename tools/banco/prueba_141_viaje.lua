@@ -32,6 +32,7 @@ PASO("El elevador tiene su tarjeta y su línea de Alfa", function()
   REVISA(Arrow.TARJETA and Arrow.TARJETA.lift and Arrow.TARJETA.lift.icono == "viaje-elevador", "el elevador no tiene su dibujo propio")
 end)
 
+if CON_MOTOR() then
 PASO("Los textos del motor para el elevador, con la voz de Alfa", function()
   local ruta = (os.getenv("ALFA_DIST") or "dist") .. "/Alfa_esMX/Interface.lua"
   local f = io.open(ruta, "rb")
@@ -45,6 +46,9 @@ PASO("Los textos del motor para el elevador, con la voz de Alfa", function()
     REVISA(ultimo and ultimo:find("elevador", 1, true), "«" .. clave .. "» sigue con el texto de Polestar: " .. tostring(ultimo))
   end
 end)
+else
+  RETIRADO("los textos del elevador en el paquete de idioma del motor (Alfa_esMX/Interface.lua)", "prueba_141_viaje.lua: «La tarjeta del elevador» (los textos de Alfa en Arrow.lua)")
+end
 
 PASO("Cada transporte de la tarjeta tiene su dibujo en el build", function()
   for kind, v in pairs(Arrow and Arrow.TARJETA or {}) do

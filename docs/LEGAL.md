@@ -42,3 +42,35 @@ Contestar con calma y rápido, y quitar lo que pidan aunque creamos tener razón
 
 ## Bases de servidores (desde la 1.4.6)
 - **VMaNGOS** (GPL-2.0 o posterior) y **CMaNGOS Classic-DB** (GPL-3.0), bajadas con `tools/fuentes.py` (firmas en `tools/fuentes.json`). Se toman solo ids, coordenadas y relaciones; ningún texto de Blizzard. Cuando sus datos viajen en Alfa: su crédito en «Créditos y licencias» y en `CREDITOS.md`, y el `LICENSE.md` de CMaNGOS junto al paquete de datos.
+
+## Sin Polestar en el armado (1.5.0, oleada 3)
+
+`python -I tools/build.py --sin-polestar` arma Alfa sin ningún archivo de `upstream/` ni parche: el addon `Alfa` sale solo de `motor/Alfa` (su `.toc` propio) y los datos, de VMaNGOS y CMaNGOS (`src/Alfa_Datos*`, `Alfa_Viajes`, `Alfa_Guias*`, `Alfa_Recoleccion_Nodos`). Así queda cada tercero:
+
+| Qué | ¿Viaja sin Polestar? | Crédito |
+|---|---|---|
+| **Polestar** (GPL-3.0) | No (oleada 3: `DERIVADOS_POLESTAR` vacía, `tools/parecido.py` sin tramos de 8 líneas ni funciones iguales). Antes: mientras quedara algo que viniera de él: `tools/legal.py`, `DERIVADOS_POLESTAR` (partes de la flecha `Nav/Arrow.lua` y archivos de `motor/` que reescriben uno suyo). El orden de talentos de los builds ya es de Alfa (agente F, `tools/talentos.py`, datos de VMaNGOS). | La historia, siempre (obligatoria en `tools/legal.py`, `HISTORIA_POLESTAR`): «Alfa nació en 2026 sobre Polestar (GPL-3.0, The Polestar authors). Desde la 1.5.0 todo el código, los datos y el arte de Alfa son propios; gracias a Polestar por el punto de partida.» `Alfa/LICENSE` es la GPL-3.0 de Alfa. |
+| Datos del motor (QuestieDB, pfQuest, Efficient Games, Factoruide, ForeverLevelingBiS) | No (eran `Alfa_Codex*`, `Alfa_QuestDB`, `Alfa_ItemDB`, `Alfa_Guides*`). | Se quita. |
+| **Shortest Path Forever** (GPL-3.0-or-later) | No (era `Alfa_Nav*`; la navegación es `motor/Alfa/Viaje` con datos de VMaNGOS/CMaNGOS). | «Inspirado en». |
+| **pfQuest** (MIT) | No. | «Inspirado en». |
+| **GatherLite** (MIT) | No (la base de nodos es propia desde la 1.5.0). | Se quita. |
+| **TerrainWorldMap** (MIT) | No. | Se quita. |
+| **OpenMap** (MIT) | Solo la idea de comparar nombres con apellido y reino en `Alfa_Manada` (código propio), con su aviso `LICENSE-OpenMap.txt`. | Se queda mientras viaje su aviso. |
+| Letras Inter, Fira Sans, Open Sans (OFL 1.1) | Sí, ahora desde `motor/Alfa/Media/Fonts` con sus `*-OFL.txt` (huellas en `tools/huellas.json`). | Se queda. |
+| Texturas de `Alfa/Media/Map`, `Nav` y `UI` que eran de Polestar | No: las 147 se dibujan de cero con `tools/texturas_alfa.py` (mismos nombres, tamaños y rejillas) y son de Alfa (GPL-3.0, como el resto). Ver «Texturas propias». | Ninguno (dibujo propio). |
+
+`tools/legal.py` sabe cuál build revisa: sin `Alfa_Codex` en el build no pide los avisos de las carpetas del motor, pide el crédito de Polestar solo mientras `DERIVADOS_POLESTAR` no esté vacía y avisa («LEGAL AVISO») si «Créditos y licencias» todavía nombra a un proyecto que ya no viaja sin decir «Inspirado en». Quien reescriba de cero uno de `DERIVADOS_POLESTAR` lo quita de esa lista.
+
+Al actualizar, el instalador y `tools/instalar.py` quitan de AddOns las carpetas de antes (con copia: `respaldos/AddOns-viejas-<fecha>.zip`, o `%LOCALAPPDATA%\AlfaInstalador\respaldos` en el instalador), y en el juego `Alfa_Nucleo/Viejas.lua` apaga la que siga encendida (nunca borra archivos).
+
+## Texturas propias (1.5.0, oleada 3)
+
+Hasta la 1.4.9 los glifos, aros, brillos, pines, la flecha (plana, 3D y los dardos), el reloj de arena, las medallas del mapa y las piezas de nueve partes (`shadow`, `veil-soft`) venían de Polestar (`Media/Map`, `Media/Nav`, `Media/UI`). Desde la 1.5.0 son de Alfa:
+
+- `python -I tools/texturas_alfa.py` las dibuja **de cero** en `motor/Alfa/Media/{Map,Nav,UI}` con el lápiz y el trazo de los íconos de Alfa (`tools/iconos.py`) y los transportes de `tools/bandos.py`. Ningún pixel se copia, se calca ni se deriva de `upstream/`: de Polestar solo se tomó el **nombre** y el **tamaño** de cada archivo y lo que el código de Alfa espera de él (tinte, coordenadas, la rejilla de 100 cuadros de `Nav/arrow3d`), para que el código las use igual. El resultado es determinista: `--revisar` falla si un archivo no es el que sale del generador.
+- `UI/discord` ya **no** es el logo de Discord (marca registrada): es un glifo neutro de charla (dos globos). El texto junto a él sigue diciendo «Discord».
+- `UI/founder-emblem` es la medalla de Hogar con el lobo de la marca de Alfa; `Map/medallion-alfa` conserva la forma y los colores de siempre (disco azul noche con canto de oro), dibujado de nuevo con el degradado y el filo de las medallas de Alfa.
+- `tools/legal.py` (punto 7) revisa que cada una esté en `motor/` y en el build y que **ninguna** sea igual, pixel por pixel, a un archivo de Polestar cuando `upstream/` está a mano (un cuadro de un solo color, como `UI/white`, no cuenta). No llevan huella en `tools/huellas.json`: son propias, no de terceros.
+- Las que traía `marca/` (`logo`, `emblem`, `band`, `glow` de UI, `wordmark`, `watermark`) ya eran de Alfa (`tools/marca.py`, `tools/interfaz.py`).
+
+**Máscaras de territorio de Mundo (oleada 3):** `src/Alfa_Mundo/Media/Territorios/<zona>.tga` (49) y `Territorios.lua` las arma `tools/territorios.py` solo con `tools/mapas.json` (lo que el juego contesta a `C_Map.GetMapInfoAtPosition` y `C_Map.GetWorldPosFromMapPos` con `/alfa mapas`): blanco con alfa, obra de Alfa; nada de OpenMap (sus `MapFeather*` ya no viajan) ni arte del juego. No llevan huella: no son de terceros.

@@ -64,11 +64,11 @@ function B.NombreReputacion(n)
 	return GetText and GetText(clave, UnitSex and UnitSex("player")) or _G[clave]
 end
 
+-- El nombre de una calidad de objeto en tu idioma (el texto del juego
+-- ITEM_QUALITY<n>_DESC: «Poco común», «Raro»...), o nil.
 function B.NombreCalidad(q)
-	if type(q) ~= "number" then return nil end
-	local s = _G["ITEM_QUALITY" .. q .. "_DESC"]
-	if type(s) == "string" and s ~= "" then return s end
-	return nil
+	local nombre = type(q) == "number" and rawget(_G, "ITEM_QUALITY" .. tostring(q) .. "_DESC") or nil
+	return (type(nombre) == "string" and nombre ~= "") and nombre or nil
 end
 
 B.Publicar("Escribir", "Sonido", "Comillas", "NombreReputacion", "NombreCalidad", "DISCORD")

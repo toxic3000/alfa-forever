@@ -40,6 +40,25 @@ function UnitLevel() return 28 end
 function UnitEffectiveLevel() return 28 end
 C_Map.GetBestMapForUnit = function() return 1437 end
 C_Map.GetPlayerMapPosition = function() return { x = 0.146, y = 0.361, GetXY = function() return 0.146, 0.361 end } end
+-- puente 1.5.0 (oleada 3, C): los lugares de los datos de Alfa van en yardas del mundo
+-- y el juego los pasa al mapa: Los Humedales (1437) en el mundo, como el cliente.
+do
+  local F = { c = 0, top = -2079.1667, bottom = -4833.3333, left = -389.5833, right = -4525 }
+  local function V2(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
+  local function XY(v) if v.GetXY then return v:GetXY() end return v.x, v.y end
+  C_Map.GetMapPosFromWorldPos = function(c, pos)
+    if c ~= F.c then return nil end
+    local wx, wy = XY(pos)
+    local x, y = (F.left - wy) / (F.left - F.right), (F.top - wx) / (F.top - F.bottom)
+    if x < 0 or x > 1 or y < 0 or y > 1 then return nil end
+    return 1437, V2(x, y)
+  end
+  C_Map.GetWorldPosFromMapPos = function(ui, pos)
+    if ui ~= 1437 then return nil end
+    local x, y = XY(pos)
+    return F.c, V2(F.top + (F.bottom - F.top) * y, F.left + (F.right - F.left) * x)
+  end
+end
 
 -- El registro de misiones del juego, a mano.
 local LOG, ORDEN, HECHAS = {}, {}, {}
@@ -126,6 +145,18 @@ local function describir()
 end
 
 step("humedales: el plan de 7 misiones las hace y las entrega", function()
+  -- puente 1.5.0 (oleada 3, C): 98208 y 98221 son de Forever (las bases no las traen):
+  -- Rutas las conoce cuando Alfa las aprendió jugando (Alfa_Nucleo/Aprende.lua: quién
+  -- las recibe y dónde está). Aquí, lo aprendido de un jugador que ya habló con esa PNJ
+  -- en el Puerto de Menethil (antes lo daba la base de misiones del motor).
+  local Ap = AlfaNucleo.Aprende
+  if Ap and Ap.Datos then
+    local d = Ap.Datos()
+    d.p[200901] = { { 0, -3731.7, -803.1 }, n = "Capitana del puerto", f = 1 }
+    d.m[98208] = { d = 200901, r = 200901, n = 28, f = 1 }
+    d.m[98221] = { d = 200901, r = 200901, n = 28, f = 1, ob = { 3, 0, 1 } }
+    if AlfaDatos.OlvidarCache then AlfaDatos.OlvidarCache() end
+  end
   local avisos, viejo = {}, Ru.Aviso
   Ru.Aviso = function(t, x, o) avisos[#avisos + 1] = tostring(t) .. ": " .. tostring(x) return viejo(t, x, o) end
   Ru.Cerrar.Ahora("todas")

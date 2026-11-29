@@ -71,6 +71,7 @@ local function transporteDelMotor(id)
   for _, t in ipairs(Nav.GetTravelData().transports) do if t.id == id then return t end end
 end
 
+if CON_MOTOR() then
 PASO("Forever: el barco del puerto de Ventormenta se aprende viéndolo dos veces", function()
   local t = transporteDelMotor("boat-stormwind-auberdine")
   REVISA(t, "el motor del banco no trae el barco de Forever")
@@ -89,6 +90,9 @@ PASO("Forever: el barco del puerto de Ventormenta se aprende viéndolo dos veces
   local s = P.Cuenta().saltos[1]
   REVISA(s and s.viaje and s.viaje >= 60 and s.viaje <= 120, "el viaje aprendido no es el visto: " .. tostring(s and s.viaje))
 end)
+else
+  RETIRADO("el barco de Forever tomado de los datos de viaje del motor (Nav.GetTravelData)", "prueba_149_viaje.lua: «Lo aprendido» y «Lo que cuesta»; prueba_150_flecha.lua")
+end
 
 -- Los viajes: { nombre, facción, desde, hasta, tramos que debe tener, rareza del motor }
 local function p(c, x, y) return { c = c, wx = x, wy = y } end
@@ -129,10 +133,13 @@ local VIAJES = {
 local function conocerTodo(faccion)
   local f = faccion == "Alliance" and 1 or 2
   -- El motor: sus nodos de la facción (CharState, como al abrir el mapa de vuelo).
-  local flags = A.CharState().flags
-  flags.taxi = {}
-  for _, n in ipairs(Nav.GetTravelData().taxi) do
-    if n.faction == 3 or n.faction == f then flags.taxi[n.id] = true end
+  -- 1.5.0: sin el motor solo queda lo de Alfa (abajo).
+  if CON_MOTOR() then
+    local flags = A.CharState().flags
+    flags.taxi = {}
+    for _, n in ipairs(Nav.GetTravelData().taxi) do
+      if n.faction == 3 or n.faction == f then flags.taxi[n.id] = true end
+    end
   end
   -- Alfa: los suyos.
   local d = P.Personaje()
@@ -170,6 +177,7 @@ local function sanos(tramos, desde, hasta)
 end
 
 local MOTOR_ANTES = {}
+if CON_MOTOR() then
 PASO("~30 viajes: la ruta de Alfa contra lo que estima hoy el motor (±25 %)", function()
   local dentro, comparados, peores = 0, 0, {}
   local faccion = nil
@@ -223,6 +231,9 @@ PASO("~30 viajes: la ruta de Alfa contra lo que estima hoy el motor (±25 %)", f
   REVISA(comparados >= 24, "se compararon pocos viajes: " .. comparados)
   print(("VIAJES: %d de %d dentro de ±25 %% del motor (%d con rareza del motor, ninguno más lento)"):format(dentro, comparados, #VIAJES - comparados))
 end)
+else
+  RETIRADO("la ruta de Alfa contra la estimación del motor (±25 %)", "prueba_149_viaje.lua: «Lo aprendido» y «Lo que cuesta»; prueba_150_flecha.lua")
+end
 
 PASO("El puente: N.Viaje.Destino y Nav.SetTarget son el mismo destino", function()
   local t = V.Destino(1453, 50, 50, "Prueba", { marco = "e", retener = true, parada = "innkeeper", z = 12, aviso = "ojo" })
@@ -315,6 +326,7 @@ PASO("Lo aprendido: el mapa de vuelo, un vuelo medido y la salida de un barco", 
   end)
 end)
 
+if CON_MOTOR() then
 PASO("N.Viaje.Distancia dice lo mismo que el motor", function()
   for _, y in ipairs({ 0, 7, 120.4, 999, 1000, 2500 }) do
     REVISA(V.Distancia(y) == A.FormatDistance(y), "yardas: " .. V.Distancia(y) .. " contra " .. A.FormatDistance(y))
@@ -327,6 +339,9 @@ PASO("N.Viaje.Distancia dice lo mismo que el motor", function()
   end
   N.PonerAjuste("nav.distanceUnit", "yards")
 end)
+else
+  RETIRADO("N.Viaje.Distancia contra FormatDistance del motor", "prueba_149_viaje.lua: «Lo aprendido» y «Lo que cuesta»; prueba_150_flecha.lua")
+end
 
 PASO("Lo que cuesta: una ruta sin nada guardado y la red a pie", function()
   conocerTodo("Horde")

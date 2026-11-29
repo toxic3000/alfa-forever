@@ -1,6 +1,6 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
-	<!-- Alfa 1.4.7: la base propia de Alfa (AlfaBase). Carga antes que el motor
-	     (Core\Core.xml); el puente (Puente.lua) la conecta con él. -->
+	<!-- Alfa 1.4.7: la base propia de Alfa (AlfaBase). 1.5.0: carga primero en
+	     motor/Alfa/Alfa.toc (ya no hay motor de Polestar ni puente). -->
 	<Script file="Base.lua"/>
 	<Script file="Eventos.lua"/>
 	<Script file="Mensajes.lua"/>

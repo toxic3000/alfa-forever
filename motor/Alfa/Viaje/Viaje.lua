@@ -169,6 +169,8 @@ local function aplicar(decir)
 	actual = nuevo
 	if cambio or decir then P.Olvidar() end
 	if decir then avisar(actual) end
+	-- 1.5.0: los puentes (Puentes.lua: otra flecha y el punto del juego) siguen al destino
+	if cambio and P.AlCambiarDestino then pcall(P.AlCambiarDestino) end
 end
 P.AplicarDestino = aplicar
 

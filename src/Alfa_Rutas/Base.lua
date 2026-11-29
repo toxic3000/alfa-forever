@@ -17,13 +17,12 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
-M.ADDON, M.N, M.A, M.L = ADDON, N, A, L
+M.ADDON, M.N, M.L = ADDON, N, L
 M.K = N.Kit
 M.ID = "rutas"
-M.PACK = "mis-rutas" -- el paquete de guías del motor donde viven las rutas ("Mis rutas")
+M.PACK = "mis-rutas" -- el paquete de guías donde viven las rutas ("Mis rutas")
 
 local type, pairs, ipairs, tonumber, tostring = type, pairs, ipairs, tonumber, tostring
 local floor, format, concat = math.floor, string.format, table.concat
@@ -73,8 +72,9 @@ function M.Minutos(seg)
 end
 
 -- 1.3.7: la experiencia que te da una misión al entregarla (97, 98): la del
--- juego (GetQuestLogRewardXP, ya con tu nivel) y, sin ella, la del Codex si
--- ya está cargado (nunca se carga aquí). -> xp | nil
+-- juego (GetQuestLogRewardXP, ya con tu nivel) y, sin ella, la de los datos
+-- de Alfa si ya están cargados (nunca se cargan aquí), con el castigo por
+-- nivel de M.XP. -> xp | nil
 function M.XPMision(qid)
 	qid = tonumber(qid)
 	if not qid then return nil end
@@ -83,20 +83,13 @@ function M.XPMision(qid)
 		local ok, xp = pcall(f, qid)
 		if ok and type(xp) == "number" and not (issecretvalue and issecretvalue(xp)) and xp > 0 then return xp end
 	end
-	local C = M.Motor("Codex")
-	if C and C.IsLoaded and C.IsLoaded() and C.Quest then
-		local ok, q = pcall(C.Quest, qid)
-		local xp = ok and type(q) == "table" and tonumber(q.xp) or nil
-		if xp and xp > 0 then
-			local Lv = M.Motor("Levels")
-			local nivel = UnitLevel and N.LeerNumero(UnitLevel("player"), 1) -- 1.4.0: secreto
-			local parte = 1
-			if Lv and Lv.Share and tonumber(q.level or q.lvl) then
-				local okS, p = pcall(Lv.Share, nivel, tonumber(q.level or q.lvl))
-				if okS and tonumber(p) then parte = p end
-			end
-			return floor(xp * parte + 0.5)
-		end
+	local BD = M.BD
+	local q = BD and BD.Listo() and BD.Mision(qid)
+	local xp = type(q) == "table" and tonumber(q.xp) or nil
+	if xp and xp > 0 then
+		local nivel = UnitLevel and N.LeerNumero(UnitLevel("player"), 1) -- 1.4.0: secreto
+		local parte = tonumber(q.level) and M.XP.Parte(nivel, q.level) or 1
+		return floor(xp * parte + 0.5)
 	end
 	return nil
 end
@@ -135,22 +128,24 @@ function M.Plural(n, uno, varios)
 	return format(n == 1 and uno or varios, n)
 end
 
--- Texto en minúsculas y sin acentos, para buscar.
+-- Texto en minúsculas, sin acentos ni signos, para buscar (1.5.0: propio; también
+-- las mayúsculas acentuadas y el cirílico): "Paño de lino" -> "pano de lino".
+local SIN_ACENTO = {}
+for base, letras in pairs({ a = "àáâãäåÀÁÂÃÄÅ", c = "çÇ", e = "èéêëÈÉÊË", i = "ìíîïÌÍÎÏ", n = "ñÑ",
+	o = "òóôõöøÒÓÔÕÖØ", u = "ùúûüÙÚÛÜ", y = "ýÿÝ" }) do
+	for ch in letras:gmatch("[\192-\223][\128-\191]") do SIN_ACENTO[ch] = base end
+end
+SIN_ACENTO["\195\159"] = "ss"
+local function cirilicaMinuscula(a, b)
+	local cp = (a:byte() - 192) * 64 + (b:byte() - 128)
+	if cp >= 0x410 and cp <= 0x42F then cp = cp + 32 elseif cp == 0x401 then cp = 0x451 end
+	return string.char(192 + floor(cp / 64), 128 + cp % 64)
+end
 function M.Plegar(s)
 	if type(s) ~= "string" then return "" end
-	local S = A.Search
-	if S and type(S.Fold) == "function" then
-		local ok, r = pcall(S.Fold, s)
-		if ok and type(r) == "string" then return (r:gsub("^%s+", "")) end
-	end
-	return s:lower()
-end
-
--- Algo del motor que puede no estar: A.Lookup, A.Codex...
-function M.Motor(nombre)
-	local v = A[nombre]
-	if type(v) == "table" then return v end
-	return nil
+	s = s:gsub("\195[\128-\191]", SIN_ACENTO):gsub("(\208)([\128-\191])", cirilicaMinuscula)
+	s = s:lower():gsub("[%p%c]", " "):gsub("%s+", " ")
+	return (s:gsub("^ ", ""):gsub(" $", ""))
 end
 
 -- 1.4.7: los datos propios de Alfa (AlfaDatos, Alfa_Nucleo/DatosPropios.lua),
@@ -190,20 +185,18 @@ M.RAMA = {
 		uno = L["Conseguir %s"], varios = L["Conseguir %d de %s"], desc = L["Un objeto que quieres: Alfa arma el camino para conseguirlo, con lo que haga falta antes."] },
 }
 
--- El nombre de un objeto para mostrar (Codex en tu idioma, o el cliente).
+-- El nombre de un objeto para mostrar (el del juego, en tu idioma).
 -- 1.4.8 (C30): el nombre si ya se sabe, o nil (nunca «Objeto 1234»): lo que se
 -- guarda lleva el id y el nombre sale al pintar.
 function M.NombreConocido(id)
 	id = tonumber(id)
 	if not id then return nil end
-	-- 1.4.7: primero el juego (AlfaDatos.Nombre: en tu idioma, sin cargar nada)
-	-- y, si aún no lo trae, el Codex del motor.
+	-- (AlfaDatos.Nombre: el del juego en tu idioma, sin cargar nada; si aún no
+	-- lo sabe, se lo pide para la próxima vez)
 	local D = rawget(_G, "AlfaDatos")
 	local n = type(D) == "table" and type(D.Nombre) == "function" and D.Nombre("objeto", id) or nil
 	if type(n) == "string" and n ~= "" then return n end
-	local C = M.Motor("Codex")
-	n = C and C.IsLoaded and C.IsLoaded() and C.Name and C.Name("item", id)
-	if type(n) == "string" and n ~= "" then return n end
+	if type(D) == "table" and type(D.PedirNombre) == "function" then pcall(D.PedirNombre, "objeto", id) end
 	return nil
 end
 
@@ -216,14 +209,13 @@ function M.NombreObjeto(id)
 	return M.NombreConocido(id) or M.NombreProvisional(id)
 end
 
--- El título de una misión en tu idioma (el cliente, el Codex o su número).
+-- El título de una misión en tu idioma (el del juego o, mientras llega, su número).
 function M.TituloMision(qid)
 	local Cp = N.Cliente
 	local t = Cp and Cp.TituloMision and Cp.TituloMision(qid)
 	if type(t) == "string" and t ~= "" then return t end
-	local C = M.Motor("Codex")
-	local q = C and C.IsLoaded and C.IsLoaded() and C.Quest(qid)
-	if q and q.title then return q.title end
+	local n = M.BD and M.BD.Nombre("quest", qid)
+	if n then return n end
 	return format(L["Misión %d"], tonumber(qid) or 0)
 end
 

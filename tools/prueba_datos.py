@@ -244,7 +244,66 @@ def correr() -> tuple[list, int]:
     caso("C22: la altura del punto más cercano al centro", datos.lugares([(36, 10.0, 10.0), (36, 12.0, 11.0)], zs).count(",") == 4,
          datos.lugares([(36, 10.0, 10.0), (36, 12.0, 11.0)], zs))
     caso("C22: en un continente no hay altura", datos.lugares([(0, 10.0, 10.0)], {(0, 10.0, 10.0): 5}).count(",") == 3)
+    # 1.5.0, oleada 3: quién enseña cada receta y cada rango de oficio (datos.instructores)
+    v2 = sqlite3.connect(":memory:")
+    v2.row_factory = sqlite3.Row
+    v2.execute("create table npc_trainer (entry, spell, spellcost, reqskill, reqskillvalue, reqlevel, build_min, build_max)")
+    v2.execute("create table npc_trainer_template (entry, spell, spellcost, reqskill, reqskillvalue, reqlevel, build_min, build_max)")
+    # 500 enseña el rango Aprendiz de Herrería (hechizo 9001 -> 2018) y una receta (9002 -> 2663, 50 de cobre);
+    # 501 por plantilla 7 enseña el Oficial (9003 -> 3100); 502 solo en un parche viejo (build 4000).
+    v2.executemany("insert into npc_trainer values (?,?,?,?,?,?,?,?)",
+                   [(500, 9001, 10, 0, 0, 5, 0, 5875), (500, 9002, 50, 164, 30, 0, 0, 5875), (502, 9001, 10, 0, 0, 5, 0, 4000)])
+    v2.execute("insert into npc_trainer_template values (7, 9003, 500, 164, 50, 10, 0, 5875)")
+    cm2 = sqlite3.connect(":memory:")
+    cm2.row_factory = sqlite3.Row
+    cm2.execute("create table npc_trainer (entry, spell, spellcost, reqskill, reqskillvalue, reqlevel)")
+    # CMaNGOS dice otro costo de la receta (VMaNGOS manda) y suma un PNJ para un rango nuevo (Experto)
+    cm2.executemany("insert into npc_trainer values (?,?,?,?,?,?)", [(500, 9002, 99, 164, 30, 0), (503, 9004, 1000, 164, 125, 20)])
+    hay2 = {v2: {"npc_trainer", "npc_trainer_template"}, cm2: {"npc_trainer"}}
+    efs = {9001: [(36, 0, 1, 0, 2018, 0)], 9002: [(36, 0, 1, 0, 2663, 0)], 9003: [(36, 0, 1, 0, 3100, 0)],
+           9004: [(36, 0, 1, 0, 3538, 0)],
+           2018: [(118, 0, 1, 164, 0, 0)], 3100: [(118, 0, 2, 164, 0, 0)], 3538: [(118, 0, 3, 164, 0, 0)],
+           18260: [(118, 0, 4, 185, 0, 0)], 2663: [(24, 0, 1, 0, 0, 2853)]}
+    ct2 = {500: {"entry": 500}, 501: {"entry": 501, "trainer_id": 7}, 502: {"entry": 502}, 503: {"entry": 503}}
+    cat2 = {16073: (9, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 18260)}
+    ens, ofi = datos.instructores([v2, cm2], hay2, efs, ct2, cat2)
+    caso("1.5.0 o3: la receta la enseña quien lanza su hechizo «aprender» (efecto 36)", 500 in ens.get(2663, {}), ens.get(2663))
+    caso("1.5.0 o3: VMaNGOS manda en lo que cobra", ens.get(2663, {}).get(500, (0,))[0] == 50, ens.get(2663))
+    caso("1.5.0 o3: el rango por su efecto 118 y su paso", ofi.get(164, ("",))[0] == "500", ofi.get(164))
+    caso("1.5.0 o3: una fila de un parche viejo no cuenta", "502" not in str(ofi.get(164, ("",))[0]), ofi.get(164))
+    caso("1.5.0 o3: por plantilla (creature_template.trainer_id)", ofi.get(164, ("", ""))[1] == "501", ofi.get(164))
+    caso("1.5.0 o3: CMaNGOS llena el rango que VMaNGOS no trae", ofi.get(164, ("", "", ""))[2] == "503", ofi.get(164))
+    caso("1.5.0 o3: el libro que enseña un rango", ofi.get(185, (0,) * 8)[7] == 16073, ofi.get(185))
+    experiencia(caso)
     return fallas, casos
+
+
+def experiencia(caso):
+    """1.5.0 (oleada 3, C): una sola regla de experiencia. La de Rutas en el juego
+    (src/Alfa_Rutas/Datos.lua: M.XP) es la misma de tools/guias.py (factor_mision,
+    diferencia_cero) y su tabla de niveles es la de las bases (player_xp_for_level)."""
+    import re
+    import guias
+    raiz = pathlib.Path(__file__).resolve().parent.parent
+    lua = (raiz / "src" / "Alfa_Rutas" / "Datos.lua").read_text(encoding="utf-8")
+
+    def tabla(nombre):
+        m = re.search(r"XP\." + nombre + r" = \{(.*?)\n\}", lua, re.S) or re.search(r"XP\." + nombre + r" = \{(.*?)\}\n", lua, re.S)
+        return m.group(1) if m else ""
+    nivel = [int(x) for x in re.findall(r"\d+", tabla("NIVEL"))]
+    cero = [tuple(map(int, p)) for p in re.findall(r"\{\s*(\d+),\s*(\d+)\s*\}", tabla("CERO"))]
+    parte = {int(k): float(v) for k, v in re.findall(r"\[(\d+)\]\s*=\s*([\d.]+)", tabla("PARTE"))}
+    caso("1.5.0 o3: M.XP.CERO = diferencia_cero de guias.py",
+         len(cero) > 5 and all(guias.diferencia_cero(L) == next((z for t, z in cero if L <= t), 17) for L in range(1, 61)), cero)
+    caso("1.5.0 o3: M.XP.PARTE = factor_mision de guias.py",
+         all(abs(guias.factor_mision(30, 30 - d) - (1.0 if d <= 5 else parte.get(d, 0.1))) < 1e-9 for d in range(-3, 15)), parte)
+    base = raiz / "fuentes" / "vmangos" / "mundo.sqlite"
+    if base.is_file():
+        c = sqlite3.connect(str(base))
+        xs = [r[0] for r in c.execute("select xp_for_next_level from player_xp_for_level where lvl <= 60 order by lvl")]
+        caso("1.5.0 o3: M.XP.NIVEL = player_xp_for_level de las bases", xs == nivel, (len(xs), len(nivel)))
+    else:
+        caso("1.5.0 o3: M.XP.NIVEL tiene los 60 niveles", len(nivel) == 60, len(nivel))
 
 
 def main() -> int:

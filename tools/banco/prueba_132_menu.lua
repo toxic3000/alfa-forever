@@ -30,7 +30,8 @@ RUN_TIMERS(3)
 
 local UI = ns.UI
 local O = UI.Options
-local W = ns.Widgets
+-- puente 1.5.0: el menú es el del Kit (K.Piezas.CerrarMenu), ya no el de Widgets del motor.
+local W = { HideMenu = function() local Pz = AlfaNucleo.Kit.Piezas if Pz and Pz.CerrarMenu then Pz.CerrarMenu() end end }
 
 -- Las filas que muestra el menú ahora (texto de cada fila visible).
 local function filas()

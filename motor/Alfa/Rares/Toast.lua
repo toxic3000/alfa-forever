@@ -32,7 +32,6 @@
 --   Tr.Macro(aviso)      la macro de «Seleccionarlo» (nil: sin botón)
 --   Tr.marco, Tr.seguro  (una vez armada)
 
-local _, ns = ...
 local B = AlfaBase
 local T = B.T
 
@@ -286,25 +285,29 @@ local function armar()
 	if marcaElegida("mob") == "cycle" then marcasCiclo = marcasCiclo + 1 end
 end
 
+-- El botón seguro que selecciona va encima del botón «Seleccionar» de la
+-- tarjeta, sin dibujo propio: lo que se ve es el de la tarjeta, así que el
+-- ratón que entra o sale del seguro se le pasa a él (con su brillo).
+local function pasarRaton(script, brillar)
+	return function()
+		local visible = f.Target
+		if brillar then visible:LockHighlight() else visible:UnlockHighlight() end
+		local fn = visible:GetScript(script)
+		if fn then fn(visible) end
+	end
+end
+
 local function crearSeguro()
-	local s = CreateFrame("Button", "AlfaRareCardTarget", UIParent, "SecureActionButtonTemplate")
-	-- El juego le pasa los clics de un addon sin decir si son del ratón: con
-	-- los dos registrados y useOnKeyDown en false, actúa una vez, al soltar,
-	-- diga lo que diga ActionButtonUseKeyDown.
-	s:RegisterForClicks("AnyUp", "AnyDown")
-	-- El botón de la tarjeta es el que se ve: el ratón le llega desde aquí.
-	s:SetScript("OnEnter", function()
-		f.Target:LockHighlight()
-		local h = f.Target:GetScript("OnEnter")
-		if h then h(f.Target) end
-	end)
-	s:SetScript("OnLeave", function()
-		f.Target:UnlockHighlight()
-		local h = f.Target:GetScript("OnLeave")
-		if h then h(f.Target) end
-	end)
-	Tr.seguro = s
-	if not bloqueo() then s:Hide() end
+	local boton = CreateFrame("Button", "AlfaRareCardTarget", UIParent, "SecureActionButtonTemplate")
+	-- Los clics que el juego le pasa a un botón de addon no dicen si bajan o
+	-- suben: se aceptan los dos y, con useOnKeyDown apagado al armarlo, el
+	-- botón actúa una sola vez, al soltar.
+	boton:RegisterForClicks("AnyDown", "AnyUp")
+	boton:SetScript("OnEnter", pasarRaton("OnEnter", true))
+	boton:SetScript("OnLeave", pasarRaton("OnLeave", false))
+	Tr.seguro = boton
+	if bloqueo() then return end
+	boton:Hide()
 end
 
 ---------------------------------------------------------------------------
@@ -323,14 +326,17 @@ local function ponerEnSuLugar()
 	anclar(0)
 end
 
--- Degradado vertical: arriba un color, abajo otro.
-local function degradado(t, r1, g1, b1, a1, r2, g2, b2, a2)
-	if t.SetGradient and CreateColor then
-		t:SetVertexColor(1, 1, 1, 1)
-		t:SetGradient("VERTICAL", CreateColor(r2, g2, b2, a2), CreateColor(r1, g1, b1, a1))
-	else
-		t:SetVertexColor(r2, g2, b2, (a1 + a2) / 2)
+-- La banda de arriba se oscurece hacia abajo: del color `alto` (arriba) al
+-- `bajo` (abajo), cada uno { r, g, b }. Un cliente sin degradados la pinta del
+-- color de abajo.
+local function degradado(t, alto, bajo)
+	if not (t.SetGradient and CreateColor) then
+		t:SetVertexColor(bajo[1], bajo[2], bajo[3], 1)
+		return
 	end
+	t:SetVertexColor(1, 1, 1, 1)
+	-- (el juego pide primero el color de abajo y luego el de arriba)
+	t:SetGradient("VERTICAL", CreateColor(bajo[1], bajo[2], bajo[3], 1), CreateColor(alto[1], alto[2], alto[3], 1))
 end
 
 local function crear()
@@ -357,9 +363,7 @@ local function crear()
 	f.Night:SetAllPoints(arriba)
 	K.Pintar(f.Night, function(t)
 		t:SetShown(not K.Clasico())
-		local tr, tg, tb = K.Color("scrim")
-		local br, bg, bb = K.Color("bg")
-		degradado(t, tr, tg, tb, 1, br, bg, bb, 1)
+		degradado(t, { K.Color("scrim") }, { K.Color("bg") })
 	end)
 	f.Haze = P.Bruma(arriba, { height = BANDA, sub = -6 })
 	f.Band = Pi.Banda(arriba, "BACKGROUND", -5)
@@ -478,6 +482,9 @@ local function sonar()
 	if id then pcall(B.Sonido, id, "Master") end
 end
 Tr.Sonar = sonar
+-- 1.5.0 (oleada 3): el olfato de Alfa (Alfa_Nucleo/Raros.lua) pide el sonido
+-- antes de avisar; suena cuando el aviso de verdad sale.
+function Tr.PedirSonido() sonidoPendiente = true end
 
 -- ¿Sigue cerca? Recién visto, sí; luego, si su viñeta o su placa siguen ahí.
 local function sigueCerca(a)
@@ -662,20 +669,3 @@ end)
 B.Escuchar("ALFA_HIDDEN", function(oculto)
 	if oculto and f and f:IsShown() then Tr.Ocultar() end
 end)
-
----------------------------------------------------------------------------
--- COMPATIBILIDAD CON EL MOTOR (1.5.0): quien ve los raros todavía es el motor
--- (Rares/Rares.lua, Detect.lua): toca su sonido antes de avisar; aquí se
--- cambia por «hay que sonar», y suena (con los ajustes de siempre) cuando el
--- anuncio de verdad sale. Las pruebas y el motor llaman la tarjeta por su
--- nombre viejo (Rares.Toast). Se va cuando Alfa vea los raros por su cuenta.
----------------------------------------------------------------------------
-local Rm = ns.Rares
-if type(Rm) == "table" then
-	if type(Rm.PlaySound) == "function" then Rm.PlaySound = function() sonidoPendiente = true end end
-	Rm.Toast = { Show = Tr.Mostrar, Hide = Tr.Ocultar, Facts = Tr.Datos, Distance = Tr.Distancia,
-		TargetMacro = Tr.Macro, Current = Tr.Actual }
-	setmetatable(Rm.Toast, { __index = function(_, k)
-		if k == "frame" then return Tr.marco elseif k == "secure" then return Tr.seguro end
-	end })
-end

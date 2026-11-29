@@ -14,6 +14,7 @@
 --       mundo = true (mapa del juego), minimapa = true, tipoMinimo = nil
 --       (Enum.UIMapType: solo en mapas así de chicos o más), escala = 1 }
 --       (también entiende world, minimap, minMapType y scale del motor)
+--       borde = true (o edge): en el minimapa, lo de lejos se pega a la orilla
 --   Pn.Limpiar(nombre)  Pn.Visible(nombre, si)  Pn.EsVisible(nombre) -> bool
 --   Pn.Lista(nombre) -> pines | nil   Pn.Version(nombre) -> n   Pn.Capas() -> { nombre, ... }
 --   Pn.AlCambiar(fn)                fn(nombre) cuando una capa cambia, se muestra o se oculta
@@ -110,6 +111,8 @@ function Pn.Capa(nombre, pines, op)
 	c.minimapa = si(op.minimapa, op.minimap, true)
 	c.tipoMinimo = tonumber(op.tipoMinimo or op.minMapType)
 	c.escala = tonumber(op.escala or op.scale) or 1
+	-- 1.5.0: borde = en el minimapa, lo que queda lejos se pega a la orilla (el destino)
+	c.borde = si(op.borde, op.edge, false)
 	c.wc, c.wx, c.wy = {}, {}, {}   -- dónde está cada pin en el mundo (false: no se supo)
 	c.enMapa = nil                    -- { mapa, x = {}, y = {} } del mapa del juego a la vista
 	c.version = c.version + 1
@@ -588,11 +591,14 @@ local function calcularMundo()
 	W.n, W.pintado = n, 0
 end
 
+-- Un pin en el lienzo del mapa: x, y en 0-100 del mapa; s, su escala (el
+-- punto se divide por ella: el centro queda donde va aunque el pin crezca).
 local function colocarMundo(f, x, y, s)
 	local v = W.vista
+	local px, py = v.width * x / 100, v.height * y / 100
 	f:SetScale(s)
 	f:ClearAllPoints()
-	f:SetPoint("CENTER", v.canvas, "TOPLEFT", v.width * x / 100 / s, -v.height * y / 100 / s)
+	f:SetPoint("CENTER", v.canvas, "TOPLEFT", px / s, -py / s)
 end
 
 local function ocultarMundoDesde(k)
@@ -839,11 +845,11 @@ local function dibujarMini(forzar)
 				local wc, wx, wy = enMundo(cp, i)
 				if wc == c and type(p) == "table" and not p.areaOnly then
 					local dn, dw = wx - px, wy - py
-					if dn * dn + dw * dw <= alcance2 then
+					if cp.borde or dn * dn + dw * dw <= alcance2 then
 						local tam = (tonumber(p.minimapSize) or tonumber(p.size) or 14) * medida * cp.escala
 						local limite = mitad - tam * 0.5
 						local x, y, fuera = Pn.Proyectar(dn, dw, giro, radio, mitad, giro ~= nil, cuadrado, limite)
-						if not fuera then
+						if not fuera or cp.borde then
 							k = k + 1
 							local f = pinMini(k)
 							if f.amPin ~= p or f.amMedida ~= tam then

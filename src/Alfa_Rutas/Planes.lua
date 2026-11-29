@@ -31,7 +31,7 @@
 --   AgregarMeta(id, meta) (una meta como las de arriba).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 
 local Pl = {}
@@ -904,7 +904,7 @@ end
 ---------------------------------------------------------------------------
 
 -- El entrenador de equitación de cada raza y la facción que da el descuento
--- (los datos del recordatorio de equitación del motor, QoL/Riding.lua).
+-- (los lugares de siempre; la facción da el descuento de AlfaComodidades.CostoMontar).
 local EQUITACION = {
 	Orc = { mapa = 1454, x = 69.4, y = 13.1, faccion = 76 },
 	Troll = { mapa = 1411, x = 55.3, y = 75.5, faccion = 530 },
@@ -921,9 +921,11 @@ local function equitacion()
 	local C = Cp()
 	local info = C and llamar(C.Jugador) or {}
 	local e = info.race == "Skyborne" and EQUITACION_SKYBORNE[info.faction or ""] or EQUITACION[info.race or ""]
+	-- 1.5.0: lo que cobra aprender a montar, de Comodidades (AlfaComodidades.CostoMontar,
+	-- con el descuento de tu reputación); sin Comodidades, los 100 de oro de siempre.
 	local costo = 1000000
-	local R = A.QoL and A.QoL.Riding
-	if R and type(R.EffectiveCost) == "function" then costo = M.num(llamar(R.EffectiveCost, 1, e and e.faccion), costo) end
+	local Ac = rawget(_G, "AlfaComodidades")
+	if type(Ac) == "table" and type(Ac.CostoMontar) == "function" then costo = M.num(llamar(Ac.CostoMontar, 1, e and e.faccion), costo) end
 	return e, costo
 end
 
@@ -936,10 +938,9 @@ local PLANTILLAS = {
 		metas = function()
 			local AM = AlfaMazmorras
 			local reco = AM and AM.Recomendada and llamar(AM.Recomendada)
-			local D = M.Motor("Dungeons")
-			local d = reco and reco.key and D and llamar(D.Get, reco.key)
-			local e = d and d.entrance
+			local e = reco and reco.key and M.BD.EntradaMazmorra(reco.key)
 			if not (e and e.map and e.x and e.y) then return nil end
+			local d = { name = reco.nombre }
 			local out = {}
 			if reco.min and reco.min > nivel() then out[#out + 1] = { tipo = "nivel", nivel = reco.min } end
 			out[#out + 1] = { tipo = "lugar", modo = "servicio", servicio = "repair", nombre = L["Reparar tu equipo"] }

@@ -110,7 +110,8 @@ step("valores secretos en lo nuevo", function()
   FIRE_EVENT("NAME_PLATE_UNIT_ADDED", SECRETO)
   local gOrig = UnitGUID
   UnitGUID = function() return SECRETO end
-  A.Names.Learn("target")
+  -- 1.5.0: Names era el motor; sin él no hay nada que aprender (los nombres los da el juego).
+  if A.Names then A.Names.Learn("target") else RETIRADO("Names.Learn del motor con un GUID secreto") end
   UnitGUID = gOrig
   issecretvalue = real
 end)

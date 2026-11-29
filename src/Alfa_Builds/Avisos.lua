@@ -135,8 +135,9 @@ local function avisoHechizos(p)
 	local m = p.modelo or {}
 	local nombres, costo = {}, 0
 	for _, s in ipairs(m.spells or {}) do
-		local n = nombreHechizo(s.id)
-		if s.rank then n = format(L["%s (rango %d)"], n, s.rank) end
+		-- 1.5.0: sin el motor, el hechizo viene por su nombre (lo que leyó Alfa en tu instructor).
+		local n = s.texto or s.nombre or nombreHechizo(s.id)
+		if s.rank and not s.texto then n = format(L["%s (rango %d)"], n, s.rank) end
 		nombres[#nombres + 1] = n
 		costo = costo + (s.cost or 0)
 	end

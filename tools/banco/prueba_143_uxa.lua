@@ -142,6 +142,7 @@ PASO("UX-A5: una tarjeta con el título cortado lo dice completo", function()
   c:Hide()
 end)
 
+if CON_MOTOR() then
 PASO("UX-A6: la lista de pasos dice que tiene clic derecho", function()
   local SL = A.UI.StepList
   local W = NS_OF("Alfa").Widgets
@@ -168,6 +169,9 @@ PASO("UX-A6: la lista de pasos dice que tiene clic derecho", function()
   REVISA(hay, "el globo de un paso no dice que el clic derecho empieza desde ahí")
   SL.Toggle(false)
 end)
+else
+  RETIRADO("UX-A6: la lista de pasos de la ventana de guía del motor (UI/StepList.lua, retirada)", "prueba_150_ventana_c.lua (los pasos en la página Ruta)")
+end
 
 PASO("UX-A7: /alfa lya con una palabra que no existe no esconde a Lya", function()
   local antes = A.Get("lya.mostrar")

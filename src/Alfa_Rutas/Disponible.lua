@@ -7,9 +7,9 @@
 -- facción, la raza, la clase, las fiestas y la profesión.
 -- 1.5.0 (R23): con los datos propios de Alfa (AlfaDatos.Mision: VMaNGOS y
 -- CMaNGOS, más lo aprendido en Forever) y lo que dice el juego (C_QuestLog:
--- hechas y en el registro; tu nivel y tus profesiones). La base del motor solo
--- se mira para una misión nueva de Forever (id 30000 o más) que Alfa aún no
--- conoce. La reputación que pide una misión no viene en los datos propios: no
+-- hechas y en el registro; tu nivel y tus profesiones). 1.5.0, oleada 3: una
+-- misión nueva de Forever (id 30000 o más) que Alfa aún no aprendió no se
+-- cierra por nada (no se sabe qué pide). La reputación que pide una misión no viene en los datos propios: no
 -- se cierra nada por eso (docs/notas-1.5.0/guias.md).
 --
 -- Lo que falta se arregla de dos formas, sin preguntar:
@@ -38,7 +38,7 @@
 --   Disp.Ficha(qid) -> la ficha (para el banco)
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local D = {}
 M.Disp = D
 
@@ -54,8 +54,7 @@ local function AD()
 	local d = rawget(_G, "AlfaDatos")
 	return (type(d) == "table" and d.Listo and d.Listo()) and d or nil
 end
--- (solo para las de Forever que Alfa aún no conoce: la base del motor)
-local function QD() return M.Motor("QuestDB") end
+
 
 local function hecha(q)
 	local C = CP()
@@ -119,15 +118,7 @@ end
 -- Máscaras de raza clásicas: Alianza = Humano 1, Enano 4, Elfo de la noche 8, Gnomo 64.
 local ALIANZA, HORDA = 1 + 4 + 8 + 64, 2 + 16 + 32 + 128
 
--- Un campo de lista de la base del motor (un número o una tabla con huecos al final).
-local function lista(v)
-	if type(v) == "number" then return { v } end
-	local out = {}
-	if type(v) == "table" then
-		for _, x in ipairs(v) do out[#out + 1] = x end
-	end
-	return out
-end
+
 
 ---------------------------------------------------------------------------
 -- La ficha de una misión: sus requisitos
@@ -160,24 +151,12 @@ local function deAlfa(qid)
 	return f
 end
 
--- De la base del motor (solo una de Forever que Alfa no conoce). -> ficha | nil
-local function delMotor(qid)
-	if qid < FOREVER then return nil end
-	local Q = QD()
-	if not (Q and Q.IsLoaded and Q.IsLoaded() and Q.QuestRecord) then return nil end
-	local r = Q.QuestRecord(qid)
-	if not r then return nil end
-	local F = Q.F
-	return { id = qid, motor = r, min = tonumber(r[F.MIN]), preAll = lista(r[F.PRE_ALL]),
-		preAnyG = #lista(r[F.PRE]) > 0 and { lista(r[F.PRE]) } or {}, activa = {}, excl = lista(r[F.EXCL]),
-		skill = tonumber(r[F.SKILL]), fiesta = r[F.HOLIDAY] and true or nil }
-end
-
--- -> ficha | nil. Nunca carga datos.
+-- -> ficha | nil. Nunca carga datos. (1.5.0: una de Forever que Alfa aún no
+-- aprendió no tiene ficha: no se sabe qué pide antes y no se cierra por eso.)
 local function ficha(qid)
 	local f = fichas[qid]
 	if f ~= nil then return f or nil end
-	f = deAlfa(qid) or delMotor(qid)
+	f = deAlfa(qid)
 	if f then
 		fichas[qid] = f
 	elseif datosListos() and qid < FOREVER then
@@ -546,6 +525,6 @@ for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLA
 	if N.Evento then N.Evento(ev, D.Limpiar) end
 end
 if N.Escuchar then
-	N.Escuchar("QUESTDB_LOADED", function() fichas = {} D.Limpiar() end)
+	N.Escuchar("ALFA_DATOS_LISTOS", function() fichas = {} D.Limpiar() end)
 end
 function D.Olvidar() fichas = {} D.Limpiar() end -- (el banco: otro jugador, otros datos)

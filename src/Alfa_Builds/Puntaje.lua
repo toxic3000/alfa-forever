@@ -105,24 +105,26 @@ local NOMBRE_RANURA = {
 	[15] = "BACKSLOT", [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT", [18] = "RANGEDSLOT",
 }
 
--- Las claves de C_Item.GetItemStats -> las de Alfa.
-local STATS = {
-	ITEM_MOD_STRENGTH_SHORT = "str", ITEM_MOD_AGILITY_SHORT = "agi", ITEM_MOD_STAMINA_SHORT = "sta",
-	ITEM_MOD_INTELLECT_SHORT = "int", ITEM_MOD_SPIRIT_SHORT = "spi", RESISTANCE0_NAME = "armor",
-	ITEM_MOD_HEALTH_SHORT = "health", ITEM_MOD_MANA_SHORT = "mana",
-	ITEM_MOD_DAMAGE_PER_SECOND_SHORT = "dps",
-	ITEM_MOD_ATTACK_POWER_SHORT = "ap", ITEM_MOD_RANGED_ATTACK_POWER_SHORT = "rap",
-	ITEM_MOD_SPELL_POWER_SHORT = "sp", ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "sp",
-	ITEM_MOD_SPELL_HEALING_DONE_SHORT = "heal",
-	ITEM_MOD_MANA_REGENERATION_SHORT = "mp5", ITEM_MOD_POWER_REGEN0_SHORT = "mp5",
-	ITEM_MOD_HEALTH_REGEN_SHORT = "hp5", ITEM_MOD_HEALTH_REGENERATION_SHORT = "hp5",
-	ITEM_MOD_CRIT_RATING_SHORT = "crit", ITEM_MOD_CRIT_MELEE_RATING_SHORT = "crit",
-	ITEM_MOD_HIT_RATING_SHORT = "hit", ITEM_MOD_HIT_MELEE_RATING_SHORT = "hit",
-	ITEM_MOD_CRIT_SPELL_RATING_SHORT = "spellCrit", ITEM_MOD_HIT_SPELL_RATING_SHORT = "spellHit",
-	ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "defense", ITEM_MOD_DODGE_RATING_SHORT = "dodge",
-	ITEM_MOD_PARRY_RATING_SHORT = "parry", ITEM_MOD_BLOCK_RATING_SHORT = "block",
-	ITEM_MOD_BLOCK_VALUE_SHORT = "blockValue",
-}
+-- C_Item.GetItemStats da cada estadística por el nombre de su texto en el
+-- juego (sus GlobalStrings: ITEM_MOD_*_SHORT, RESISTANCE0_NAME para la
+-- armadura). Por cada clave de Alfa, los nombres del juego que cuentan como
+-- ella (varios: el juego tiene, por ejemplo, el crítico general y el cuerpo a
+-- cuerpo); de ahí sale STATS[nombre del juego] = clave de Alfa.
+local STATS = {}
+for clave, nombres in pairs({
+	str = "STRENGTH", agi = "AGILITY", sta = "STAMINA", int = "INTELLECT", spi = "SPIRIT",
+	health = "HEALTH", mana = "MANA", dps = "DAMAGE_PER_SECOND",
+	ap = "ATTACK_POWER", rap = "RANGED_ATTACK_POWER",
+	sp = "SPELL_POWER SPELL_DAMAGE_DONE", heal = "SPELL_HEALING_DONE",
+	mp5 = "MANA_REGENERATION POWER_REGEN0", hp5 = "HEALTH_REGEN HEALTH_REGENERATION",
+	crit = "CRIT_RATING CRIT_MELEE_RATING", hit = "HIT_RATING HIT_MELEE_RATING",
+	spellCrit = "CRIT_SPELL_RATING", spellHit = "HIT_SPELL_RATING",
+	defense = "DEFENSE_SKILL_RATING", dodge = "DODGE_RATING", parry = "PARRY_RATING",
+	block = "BLOCK_RATING", blockValue = "BLOCK_VALUE",
+}) do
+	for nombre in nombres:gmatch("%S+") do STATS["ITEM_MOD_" .. nombre .. "_SHORT"] = clave end
+end
+STATS.RESISTANCE0_NAME = "armor"
 E.STATS = STATS
 
 -- Lo que cada clase puede llevar (reglas del juego clásico). Armadura:
@@ -181,6 +183,19 @@ function E.Jugador()
 end
 
 function E.Activo() return ajuste("gear.enabled", true) ~= false end
+
+-- 1.5.0 (oleada 3, B): los de fábrica de «gear» eran del motor (Gear/Gear.lua);
+-- sin él los pone Alfa con los mismos valores. Las líneas del globo, las
+-- flechas de las bolsas y la recompensa los leen (Alfa_Comodidades/Mejoras.lua,
+-- Recompensas.lua) y la rama de cada clase empieza en «auto».
+if N.AjusteDeFabrica and N.AjusteDeFabrica("gear.enabled") == nil then
+	local spec = {}
+	for _, c in ipairs({ "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }) do
+		spec[c] = "auto"
+	end
+	N.Fabrica("gear", { enabled = true, tooltip = true, rewards = true, pickTooltip = true, bagArrows = true,
+		useBags = true, hideForPawn = false, minUpgrade = 1, spec = spec })
+end
 
 ---------------------------------------------------------------------------
 -- Objetos

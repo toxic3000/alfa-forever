@@ -20,7 +20,9 @@ local function SNAP(name, root, extra)
   local entries, l, b, w, h = DUMP(root, extra)
   SNAPSHOTS[name] = { entries = entries, l = l, b = b, w = w, h = h }
 end
+local pasos = 0
 local function step(nombre, fn, ...)
+  pasos = pasos + 1
   local antes = #ERRORS
   local ok, e = xpcall(fn, debug.traceback, ...)
   if not ok then NOTE("paso " .. nombre, e) end
@@ -679,7 +681,7 @@ step("8. Lo útil de cada tipo: descanso, tu nivel, misiones, Lya corta, raro si
   Z.Niveles = gl
   -- El raro: la zona donde ya estás no se repite.
   local ns = NS_OF("Alfa")
-  local Tt = ns.Rares and ns.Rares.Toast
+  local Tt = RAROS_MOTOR().Toast
   if Tt and Tt.Show then
     limpiar()
     Tt.Show({ kind = "rare", id = 61, name = "Thuros", level = 29, zone = "Marjal Revolcafango", map = 1429, x = 50, y = 50, yards = 85 })
@@ -692,4 +694,4 @@ step("8. Lo útil de cada tipo: descanso, tu nivel, misiones, Lya corta, raro si
 end)
 
 -- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).
-PRUEBA_FIN("140_anuncios")
+PRUEBA_FIN("140_anuncios", pasos)

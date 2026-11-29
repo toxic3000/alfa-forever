@@ -175,27 +175,49 @@ local RUTA_DALTONICO = { routeFlight = hex("56b4e9"), routeBoat = hex("f0e442"),
 
 -- Clásico WoW: los colores del juego (texto blanco, títulos en oro) con sus
 -- fondos, líneas y lavados propios.
-local CLASICO = {
-	bg = hex("101010", 0.85), bgBottom = hex("101010", 0.85), panel = hex("000000", 0.92), panelAlt = hex("000000"),
-	sidebar = hex("000000", 0), footer = hex("000000", 0), sky = hex("2C200C"), skyBottom = hex("150F06"),
-	text = hex("FFFFFF"), textDim = hex("CCCCCC"), textMuted = hex("9D9D9D"), textOff = hex("808080"),
-	title = hex("FFD100"), ink = hex("FFFFFF"), star = hex("FFFFFF", 0), shade = hex("000000"),
-	scrim = hex("000000"), onAccent = hex("17130E"), shadow = hex("000000", 0.7), accent = hex("FFD100"),
-	veil = hex("000000", 0), veilWindow = hex("000000", 0), menuBg = hex("000000", 0.92),
-	inputBg = hex("000000"), control = hex("000000"),
-	accentLine = hex("969696", 0.6), padSelect = hex("FFD100", 0.14), chipAccent = hex("FFD100", 0.16),
-	separator = hex("969696", 0.45), rowLine = hex("FFFFFF", 0.06),
-	border = hex("696969"), windowEdge = hex("696969"), divider = hex("969696", 0.45), hover = hex("FFFFFF", 0.08),
-	selected = hex("FFD100", 0.14), toggle = hex("000000"), track = hex("000000"),
-	progress = hex("000000", 0.75), chip = hex("000000", 0.6), box = hex("8A7A5A"),
-	thumb = hex("FFE27A"), swatch = hex("FFFFFF", 0.25), watermark = hex("FFFFFF", 0.028), mover = hex("FFD100", 0.12),
-	frameEdge = hex("9A7A34"), frameEdgeDark = hex("5C4518"), titleLine = hex("6B5420"),
-	success = hex("1EFF00"), arrive = hex("58C04A"), todo = hex("FFD100"), warning = hex("FF8040"),
-	later = hex("FF8040"), danger = hex("FF8040"), manual = hex("C77DFF"), skipped = hex("71D5FF"),
-	icon = hex("FFD100"), iconHover = hex("FFFFFF"), buttonText = hex("FFD100"), personName = hex("FFD100"), tabRest = hex("FFD100"),
-	rowLabel = hex("FFD100"), navRest = hex("FFD100"),
-	link = hex("FFD100"), npc = hex("FFFFFF"), discord = hex("5865F2"),
-}
+-- Por color (y su opacidad, si no es entera): los papeles que lo llevan.
+local CLASICO = {}
+for _, c in ipairs({
+	{ "000000", nil, "panelAlt shade scrim inputBg control toggle track" },
+	{ "000000", 0, "sidebar footer veil veilWindow" },
+	{ "000000", 0.6, "chip" },
+	{ "000000", 0.7, "shadow" },
+	{ "000000", 0.75, "progress" },
+	{ "000000", 0.92, "panel menuBg" },
+	{ "101010", 0.85, "bg bgBottom" },
+	{ "150F06", nil, "skyBottom" },
+	{ "17130E", nil, "onAccent" },
+	{ "1EFF00", nil, "success" },
+	{ "2C200C", nil, "sky" },
+	{ "5865F2", nil, "discord" },
+	{ "58C04A", nil, "arrive" },
+	{ "5C4518", nil, "frameEdgeDark" },
+	{ "696969", nil, "border windowEdge" },
+	{ "6B5420", nil, "titleLine" },
+	{ "71D5FF", nil, "skipped" },
+	{ "808080", nil, "textOff" },
+	{ "8A7A5A", nil, "box" },
+	{ "969696", 0.45, "separator divider" },
+	{ "969696", 0.6, "accentLine" },
+	{ "9A7A34", nil, "frameEdge" },
+	{ "9D9D9D", nil, "textMuted" },
+	{ "C77DFF", nil, "manual" },
+	{ "CCCCCC", nil, "textDim" },
+	{ "FF8040", nil, "warning later danger" },
+	{ "FFD100", nil, "title accent todo icon buttonText personName tabRest rowLabel navRest link" },
+	{ "FFD100", 0.12, "mover" },
+	{ "FFD100", 0.14, "padSelect selected" },
+	{ "FFD100", 0.16, "chipAccent" },
+	{ "FFE27A", nil, "thumb" },
+	{ "FFFFFF", nil, "text ink iconHover npc" },
+	{ "FFFFFF", 0, "star" },
+	{ "FFFFFF", 0.028, "watermark" },
+	{ "FFFFFF", 0.06, "rowLine" },
+	{ "FFFFFF", 0.08, "hover" },
+	{ "FFFFFF", 0.25, "swatch" },
+}) do
+	for papel in c[3]:gmatch("%S+") do CLASICO[papel] = hex(c[1], c[2]) end
+end
 
 -- La tinta de los lavados, por papel (y un poco más en los esquemas claros y en Cristal).
 local LAVADOS = {
@@ -1036,13 +1058,15 @@ K.AJUSTES_ASPECTO = ASPECTO
 -- Un color propio a la vez: elegir uno apaga sus rivales (el tuyo, el de tu
 -- clase, el de EllesmereUI; para el borde, el tuyo o el acento).
 local COLORES = { ["ui.accent"] = true, ["ui.borderColor"] = true }
-local RIVALES = {
-	["ui.accent"] = { "ui.matchAccent", "ui.classAccent" },
-	["ui.matchAccent"] = { "ui.accent", "ui.classAccent" },
-	["ui.classAccent"] = { "ui.accent", "ui.matchAccent" },
-	["ui.borderColor"] = { "ui.borderAccent" },
-	["ui.borderAccent"] = { "ui.borderColor" },
-}
+-- Los ajustes que se excluyen: elegir uno de un grupo apaga los demás.
+local RIVALES = {}
+for _, grupo in ipairs({ { "ui.accent", "ui.matchAccent", "ui.classAccent" }, { "ui.borderColor", "ui.borderAccent" } }) do
+	for _, ruta in ipairs(grupo) do
+		local otros = {}
+		for _, x in ipairs(grupo) do if x ~= ruta then otros[#otros + 1] = x end end
+		RIVALES[ruta] = otros
+	end
+end
 local function apagar(ruta)
 	if COLORES[ruta] then
 		if not tres(ajuste(ruta)) then return false end
@@ -1536,6 +1560,9 @@ end
 local function anchoLetra(c, sig)
 	if c < 128 then
 		if c == 32 then return 0.3 end
+		-- 1.5.0: la «m» y la «w» miden casi un cuadro («Comment» salía «Comm…»).
+		if c == 77 or c == 87 then return 1.0 end
+		if c == 109 or c == 119 then return 0.9 end
 		if c >= 65 and c <= 90 then return 0.72 end
 		if c >= 97 and c <= 122 then return 0.56 end
 		if c >= 48 and c <= 57 then return 0.62 end

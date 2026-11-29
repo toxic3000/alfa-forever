@@ -95,6 +95,15 @@ C_DamageMeter = {
 }
 
 local A, N = Alfa, AlfaNucleo
+-- puente 1.5.0: sin Polestar no hay A.Reemplazos; la tarjeta se pide al registro propio (N.Reemplazo).
+local function llamar(clave, p)
+  local fn = N.Reemplazo and N.Reemplazo(clave)
+  if fn then fn(p) return true end
+  local Am = rawget(_G, "Alfa")
+  local R = type(Am) == "table" and rawget(Am, "Reemplazos")
+  if type(R) == "table" and rawget(R, "Llamar") then return R.Llamar(clave, p) end
+  return false
+end
 local K = N.Kit
 -- La entrada de Alfa (la del Núcleo, simulada: puede no estar todavía).
 local entrandoReal = rawget(N, "Entrando")
@@ -166,7 +175,7 @@ step("Al entrar: la tarjeta de rangos viejos espera a que termine la entrada", f
   avisos = {}
   local porLya = K.PorLya
   K.PorLya = function() return false end -- (que no la diga Lya: aquí se mira el aviso)
-  check(A.Reemplazos.Llamar("SPELL_CARDS", pedido), "Talentos no tomó la tarjeta de hechizos del motor")
+  check(llamar("SPELL_CARDS", pedido), "Talentos no tomó la tarjeta de hechizos del motor")
   check(not hay(avisos, "rango viejo"), "mientras Alfa entra salió la tarjeta de rangos viejos")
   check(Bd.TarjetaEsperando(), "la tarjeta de rangos viejos no quedó esperando")
   -- Termina la entrada: sale.
@@ -177,12 +186,12 @@ step("Al entrar: la tarjeta de rangos viejos espera a que termine la entrada", f
   -- O tras la primera pelea, aunque la entrada siga (y después ya no espera).
   entrando = true
   avisos = {}
-  A.Reemplazos.Llamar("SPELL_CARDS", pedido)
+  llamar("SPELL_CARDS", pedido)
   check(not hay(avisos, "rango viejo"), "otra vez entrando, salió la tarjeta")
   entrar() salir()
   check(hay(avisos, "rango viejo"), "tras la primera pelea no salió la tarjeta de rangos viejos")
   avisos = {}
-  A.Reemplazos.Llamar("SPELL_CARDS", pedido)
+  llamar("SPELL_CARDS", pedido)
   check(not Bd.TarjetaEsperando(), "después de tu primera pelea la tarjeta volvió a esperar")
   K.PorLya = porLya
   entrando = false

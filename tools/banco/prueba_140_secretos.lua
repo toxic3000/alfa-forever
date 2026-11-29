@@ -201,8 +201,20 @@ step("motor: Compat, Party, Maps, Death, Rest y UI.FinderLine con secretos (parc
         "Party.UnitInfo devolvió un secreto")
     end
     sinError("Party.NeedText", P.NeedText, { unit = "party1", name = "Nimzy", need = 2 })
+  elseif rawget(_G, "AlfaGrupo") then
+    -- puente 1.5.0: sin Polestar el grupo es de Alfa_Manada (AlfaGrupo): mismas preguntas con secretos.
+    local G = AlfaGrupo
+    local ok, lista = sinError("AlfaGrupo.Lista", G.Lista)
+    if ok and type(lista) == "table" then
+      for _, f in ipairs(lista) do
+        check(not issecretvalue(f.nivel) and not issecretvalue(f.clase), "AlfaGrupo.Lista devolvió un secreto")
+      end
+    end
+    sinError("AlfaGrupo.TextoNecesita", G.TextoNecesita, { unidad = "party1", nombre = "Nimzy", falta = 2 })
+    sinError("AlfaGrupo.Miembros", G.Miembros)
+    sinError("AlfaGrupo.Diagnostico", G.Diagnostico)
   else
-    NOTE("1.4.0 secretos", "no está A.Party")
+    NOTE("1.4.0 secretos", "no está A.Party ni AlfaGrupo")
   end
   local Mp = A.Maps and A.Maps.Client
   if Mp and Mp.GetInstance then sinError("Maps.Client.GetInstance", Mp.GetInstance) end

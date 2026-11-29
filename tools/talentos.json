@@ -1,0 +1,2298 @@
+{
+ "DRUID": {
+  "Blood Frenzy": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 2,
+   "spell": 16952
+  },
+  "Brutal Impact": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 2,
+   "spell": 16940
+  },
+  "Faerie Fire (Feral)": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 4,
+   "spell": 16857
+  },
+  "Feline Swiftness": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 1,
+   "spell": 17002
+  },
+  "Feral Aggression": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 5,
+   "spell": 16858
+  },
+  "Feral Charge": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 1,
+   "spell": 16979
+  },
+  "Feral Instinct": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 5,
+   "spell": 16947
+  },
+  "Ferocity": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 5,
+   "spell": 16934
+  },
+  "Furor": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 17056
+  },
+  "Gift of Nature": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 17104
+  },
+  "Heart of the Wild": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 5,
+   "spell": 17003
+  },
+  "Improved Enrage": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 2,
+   "spell": 17079
+  },
+  "Improved Entangling Roots": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 3,
+   "spell": 16918
+  },
+  "Improved Healing Touch": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 17069
+  },
+  "Improved Mark of the Wild": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 17050
+  },
+  "Improved Moonfire": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 5,
+   "spell": 16821
+  },
+  "Improved Nature's Grasp": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 4,
+   "spell": 17245
+  },
+  "Improved Regrowth": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 17074
+  },
+  "Improved Rejuvenation": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 3,
+   "spell": 17111
+  },
+  "Improved Shred": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 2,
+   "spell": 16966
+  },
+  "Improved Starfire": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 5,
+   "spell": 16850
+  },
+  "Improved Thorns": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 3,
+   "spell": 16836
+  },
+  "Improved Tranquility": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 2,
+   "spell": 17123
+  },
+  "Improved Wrath": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 5,
+   "spell": 16814
+  },
+  "Insect Swarm": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 5570
+  },
+  "Leader of the Pack": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 1,
+   "spell": 17007
+  },
+  "Moonfury": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 5,
+   "spell": 16896
+  },
+  "Moonglow": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 3,
+   "spell": 16845
+  },
+  "Moonkin Form": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 1,
+   "spell": 24858
+  },
+  "Natural Shapeshifter": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 3,
+   "spell": 16833
+  },
+  "Natural Weapons": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 5,
+   "spell": 16902
+  },
+  "Nature's Focus": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 17063
+  },
+  "Nature's Grace": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 1,
+   "spell": 16880
+  },
+  "Nature's Grasp": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 6,
+   "spell": 16689
+  },
+  "Nature's Reach": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 2,
+   "spell": 16819
+  },
+  "Nature's Swiftness": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 1,
+   "spell": 17116
+  },
+  "Omen of Clarity": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 1,
+   "spell": 16864
+  },
+  "Predatory Strikes": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 3,
+   "spell": 16972
+  },
+  "Primal Fury": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 2,
+   "spell": 16958
+  },
+  "Reflection": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 3,
+   "spell": 17106
+  },
+  "Savage Fury": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 2,
+   "spell": 16998
+  },
+  "Sharpened Claws": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 3,
+   "spell": 16942
+  },
+  "Subtlety": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 17118
+  },
+  "Swiftmend": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 1,
+   "spell": 18562
+  },
+  "Thick Hide": {
+   "primero": 1,
+   "rama": "feral",
+   "rangos": 5,
+   "spell": 16929
+  },
+  "Tranquil Spirit": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 24968
+  },
+  "Vengeance": {
+   "primero": 1,
+   "rama": "balance",
+   "rangos": 5,
+   "spell": 16909
+  }
+ },
+ "HUNTER": {
+  "Aimed Shot": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 6,
+   "spell": 19434
+  },
+  "Barrage": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 3,
+   "spell": 19461
+  },
+  "Bestial Discipline": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 2,
+   "spell": 19590
+  },
+  "Bestial Swiftness": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 1,
+   "spell": 19596
+  },
+  "Bestial Wrath": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 1,
+   "spell": 19574
+  },
+  "Clever Traps": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 2,
+   "spell": 19239
+  },
+  "Counterattack": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 3,
+   "spell": 19306
+  },
+  "Deflection": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 5,
+   "spell": 19295
+  },
+  "Deterrence": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 1,
+   "spell": 19263
+  },
+  "Efficiency": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 5,
+   "spell": 19416
+  },
+  "Endurance Training": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 5,
+   "spell": 19583
+  },
+  "Entrapment": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 5,
+   "spell": 19184
+  },
+  "Ferocity": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 5,
+   "spell": 19598
+  },
+  "Frenzy": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 5,
+   "spell": 19621
+  },
+  "Hawk Eye": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 3,
+   "spell": 19498
+  },
+  "Humanoid Slaying": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 3,
+   "spell": 19151
+  },
+  "Improved Arcane Shot": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 5,
+   "spell": 19454
+  },
+  "Improved Aspect of the Hawk": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 5,
+   "spell": 19552
+  },
+  "Improved Aspect of the Monkey": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 5,
+   "spell": 19549
+  },
+  "Improved Concussive Shot": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 5,
+   "spell": 19407
+  },
+  "Improved Eyes of the Beast": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 2,
+   "spell": 19557
+  },
+  "Improved Feign Death": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 2,
+   "spell": 19286
+  },
+  "Improved Hunter's Mark": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 5,
+   "spell": 19421
+  },
+  "Improved Mend Pet": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 2,
+   "spell": 19572
+  },
+  "Improved Revive Pet": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 2,
+   "spell": 24443
+  },
+  "Improved Scorpid Sting": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 3,
+   "spell": 19491
+  },
+  "Improved Serpent Sting": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 5,
+   "spell": 19464
+  },
+  "Improved Wing Clip": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 5,
+   "spell": 19228
+  },
+  "Intimidation": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 1,
+   "spell": 19577
+  },
+  "Killer Instinct": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 3,
+   "spell": 19370
+  },
+  "Lethal Shots": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 5,
+   "spell": 19426
+  },
+  "Lightning Reflexes": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 5,
+   "spell": 19168
+  },
+  "Monster Slaying": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 3,
+   "spell": 24293
+  },
+  "Mortal Shots": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 5,
+   "spell": 19485
+  },
+  "Pathfinding": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 2,
+   "spell": 19559
+  },
+  "Ranged Weapon Specialization": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 5,
+   "spell": 19507
+  },
+  "Savage Strikes": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 2,
+   "spell": 19159
+  },
+  "Scatter Shot": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 1,
+   "spell": 19503
+  },
+  "Spirit Bond": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 2,
+   "spell": 19578
+  },
+  "Surefooted": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 3,
+   "spell": 19290
+  },
+  "Survivalist": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 5,
+   "spell": 19255
+  },
+  "Thick Hide": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 3,
+   "spell": 19609
+  },
+  "Trap Mastery": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 2,
+   "spell": 19376
+  },
+  "Trueshot Aura": {
+   "primero": 1,
+   "rama": "marksmanship",
+   "rangos": 3,
+   "spell": 19506
+  },
+  "Unleashed Fury": {
+   "primero": 1,
+   "rama": "beastmastery",
+   "rangos": 5,
+   "spell": 19616
+  },
+  "Wyvern Sting": {
+   "primero": 1,
+   "rama": "survival",
+   "rangos": 3,
+   "spell": 19386
+  }
+ },
+ "MAGE": {
+  "Arcane Concentration": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 5,
+   "spell": 11213
+  },
+  "Arcane Focus": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 5,
+   "spell": 11222
+  },
+  "Arcane Instability": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 3,
+   "spell": 15058
+  },
+  "Arcane Meditation": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 3,
+   "spell": 18462
+  },
+  "Arcane Mind": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 5,
+   "spell": 11232
+  },
+  "Arcane Power": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 1,
+   "spell": 12042
+  },
+  "Arcane Resilience": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 1,
+   "spell": 28574
+  },
+  "Arcane Subtlety": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 2,
+   "spell": 11210
+  },
+  "Arctic Reach": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 2,
+   "spell": 16757
+  },
+  "Blast Wave": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 5,
+   "spell": 11113
+  },
+  "Burning Soul": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 2,
+   "spell": 11083
+  },
+  "Cold Snap": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 1,
+   "spell": 12472
+  },
+  "Combustion": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 1,
+   "spell": 11129
+  },
+  "Critical Mass": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 3,
+   "spell": 11115
+  },
+  "Elemental Precision": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 3,
+   "spell": 29438
+  },
+  "Fire Power": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 5,
+   "spell": 11124
+  },
+  "Flame Throwing": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 2,
+   "spell": 11100
+  },
+  "Frost Channeling": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 3,
+   "spell": 11160
+  },
+  "Frost Warding": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 2,
+   "spell": 11189
+  },
+  "Frostbite": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 3,
+   "spell": 11071
+  },
+  "Ice Barrier": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 4,
+   "spell": 11426
+  },
+  "Ice Block": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 1,
+   "spell": 11958
+  },
+  "Ice Shards": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 5,
+   "spell": 11207
+  },
+  "Ignite": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 5,
+   "spell": 11119
+  },
+  "Impact": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 5,
+   "spell": 11103
+  },
+  "Improved Arcane Explosion": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 3,
+   "spell": 11242
+  },
+  "Improved Arcane Missiles": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 5,
+   "spell": 11237
+  },
+  "Improved Blizzard": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 3,
+   "spell": 11185
+  },
+  "Improved Cone of Cold": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 3,
+   "spell": 11190
+  },
+  "Improved Counterspell": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 2,
+   "spell": 11255
+  },
+  "Improved Fire Blast": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 3,
+   "spell": 11078
+  },
+  "Improved Fire Ward": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 2,
+   "spell": 11094
+  },
+  "Improved Fireball": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 5,
+   "spell": 11069
+  },
+  "Improved Flamestrike": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 3,
+   "spell": 11108
+  },
+  "Improved Frost Nova": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 2,
+   "spell": 11165
+  },
+  "Improved Frostbolt": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 5,
+   "spell": 11070
+  },
+  "Improved Mana Shield": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 2,
+   "spell": 11252
+  },
+  "Improved Scorch": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 3,
+   "spell": 11095
+  },
+  "Incinerate": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 2,
+   "spell": 18459
+  },
+  "Magic Absorption": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 5,
+   "spell": 29441
+  },
+  "Magic Attunement": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 2,
+   "spell": 11247
+  },
+  "Master of Elements": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 3,
+   "spell": 29074
+  },
+  "Permafrost": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 3,
+   "spell": 11175
+  },
+  "Piercing Ice": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 3,
+   "spell": 11151
+  },
+  "Presence of Mind": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 1,
+   "spell": 12043
+  },
+  "Pyroblast": {
+   "primero": 1,
+   "rama": "fire",
+   "rangos": 8,
+   "spell": 11366
+  },
+  "Shatter": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 5,
+   "spell": 11170
+  },
+  "Wand Specialization": {
+   "primero": 1,
+   "rama": "arcane",
+   "rangos": 2,
+   "spell": 6057
+  },
+  "Winter's Chill": {
+   "primero": 1,
+   "rama": "frost",
+   "rangos": 5,
+   "spell": 11180
+  }
+ },
+ "PALADIN": {
+  "Anticipation": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 5,
+   "spell": 20096
+  },
+  "Benediction": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 5,
+   "spell": 20101
+  },
+  "Blessing of Kings": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 1,
+   "spell": 20217
+  },
+  "Blessing of Sanctuary": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 4,
+   "spell": 20911
+  },
+  "Consecration": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 26573
+  },
+  "Conviction": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 5,
+   "spell": 20117
+  },
+  "Deflection": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 5,
+   "spell": 20060
+  },
+  "Divine Favor": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 1,
+   "spell": 20216
+  },
+  "Divine Intellect": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 20257
+  },
+  "Divine Strength": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 20262
+  },
+  "Eye for an Eye": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 2,
+   "spell": 9799
+  },
+  "Guardian's Favor": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 2,
+   "spell": 20174
+  },
+  "Healing Light": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 3,
+   "spell": 20237
+  },
+  "Holy Power": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 5923
+  },
+  "Holy Shield": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 3,
+   "spell": 20925
+  },
+  "Holy Shock": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 3,
+   "spell": 20473
+  },
+  "Illumination": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 20210
+  },
+  "Improved Blessing of Might": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 5,
+   "spell": 20042
+  },
+  "Improved Blessing of Wisdom": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 2,
+   "spell": 20244
+  },
+  "Improved Concentration Aura": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 3,
+   "spell": 20254
+  },
+  "Improved Devotion Aura": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 5,
+   "spell": 20138
+  },
+  "Improved Hammer of Justice": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 3,
+   "spell": 20487
+  },
+  "Improved Judgement": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 2,
+   "spell": 25956
+  },
+  "Improved Lay on Hands": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 2,
+   "spell": 20234
+  },
+  "Improved Retribution Aura": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 2,
+   "spell": 20091
+  },
+  "Improved Righteous Fury": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 3,
+   "spell": 20468
+  },
+  "Improved Seal of Righteousness": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 20224
+  },
+  "Improved Seal of the Crusader": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 3,
+   "spell": 20335
+  },
+  "Lasting Judgement": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 3,
+   "spell": 20359
+  },
+  "One-Handed Weapon Specialization": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 5,
+   "spell": 20196
+  },
+  "Precision": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 3,
+   "spell": 20189
+  },
+  "Pursuit of Justice": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 2,
+   "spell": 26022
+  },
+  "Reckoning": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 5,
+   "spell": 20177
+  },
+  "Redoubt": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 5,
+   "spell": 20127
+  },
+  "Repentance": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 1,
+   "spell": 20066
+  },
+  "Sanctity Aura": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 1,
+   "spell": 20218
+  },
+  "Seal of Command": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 5,
+   "spell": 20375
+  },
+  "Shield Specialization": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 3,
+   "spell": 20148
+  },
+  "Spiritual Focus": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 20205
+  },
+  "Toughness": {
+   "primero": 1,
+   "rama": "protection",
+   "rangos": 5,
+   "spell": 20143
+  },
+  "Two-Handed Weapon Specialization": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 3,
+   "spell": 20111
+  },
+  "Unyielding Faith": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 2,
+   "spell": 9453
+  },
+  "Vengeance": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 5,
+   "spell": 20049
+  },
+  "Vindication": {
+   "primero": 1,
+   "rama": "retribution",
+   "rangos": 3,
+   "spell": 9452
+  }
+ },
+ "PRIEST": {
+  "Blackout": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 5,
+   "spell": 15268
+  },
+  "Blessed Recovery": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 3,
+   "spell": 27811
+  },
+  "Darkness": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 5,
+   "spell": 15259
+  },
+  "Divine Fury": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 18530
+  },
+  "Divine Spirit": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 4,
+   "spell": 14752
+  },
+  "Force of Will": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 5,
+   "spell": 18544
+  },
+  "Healing Focus": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 2,
+   "spell": 14913
+  },
+  "Holy Nova": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 6,
+   "spell": 15237
+  },
+  "Holy Reach": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 2,
+   "spell": 27789
+  },
+  "Holy Specialization": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 14889
+  },
+  "Improved Fade": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 2,
+   "spell": 15274
+  },
+  "Improved Healing": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 3,
+   "spell": 14912
+  },
+  "Improved Inner Fire": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 3,
+   "spell": 14747
+  },
+  "Improved Mana Burn": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 2,
+   "spell": 14750
+  },
+  "Improved Mind Blast": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 5,
+   "spell": 15273
+  },
+  "Improved Power Word: Fortitude": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 2,
+   "spell": 14749
+  },
+  "Improved Power Word: Shield": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 3,
+   "spell": 14748
+  },
+  "Improved Prayer of Healing": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 3,
+   "spell": 14911
+  },
+  "Improved Psychic Scream": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 2,
+   "spell": 15392
+  },
+  "Improved Renew": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 3,
+   "spell": 14908
+  },
+  "Improved Shadow Word: Pain": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 2,
+   "spell": 15275
+  },
+  "Improved Vampiric Embrace": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 2,
+   "spell": 27839
+  },
+  "Inner Focus": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 1,
+   "spell": 14751
+  },
+  "Inspiration": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 3,
+   "spell": 14892
+  },
+  "Lightwell": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 3,
+   "spell": 724
+  },
+  "Martyrdom": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 2,
+   "spell": 14531
+  },
+  "Meditation": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 3,
+   "spell": 14521
+  },
+  "Mental Agility": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 5,
+   "spell": 14520
+  },
+  "Mental Strength": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 5,
+   "spell": 18551
+  },
+  "Mind Flay": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 6,
+   "spell": 15407
+  },
+  "Power Infusion": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 1,
+   "spell": 10060
+  },
+  "Searing Light": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 2,
+   "spell": 14909
+  },
+  "Shadow Affinity": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 3,
+   "spell": 15318
+  },
+  "Shadow Focus": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 5,
+   "spell": 15260
+  },
+  "Shadow Reach": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 3,
+   "spell": 17322
+  },
+  "Shadow Weaving": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 5,
+   "spell": 15257
+  },
+  "Shadowform": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 1,
+   "spell": 15473
+  },
+  "Silence": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 1,
+   "spell": 15487
+  },
+  "Silent Resolve": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 5,
+   "spell": 14523
+  },
+  "Spell Warding": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 27900
+  },
+  "Spirit Tap": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 5,
+   "spell": 15270
+  },
+  "Spirit of Redemption": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 1,
+   "spell": 20711
+  },
+  "Spiritual Guidance": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 14901
+  },
+  "Spiritual Healing": {
+   "primero": 1,
+   "rama": "holy",
+   "rangos": 5,
+   "spell": 14898
+  },
+  "Unbreakable Will": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 5,
+   "spell": 14522
+  },
+  "Vampiric Embrace": {
+   "primero": 1,
+   "rama": "shadow",
+   "rangos": 1,
+   "spell": 15286
+  },
+  "Wand Specialization": {
+   "primero": 1,
+   "rama": "discipline",
+   "rangos": 5,
+   "spell": 14524
+  }
+ },
+ "ROGUE": {
+  "Adrenaline Rush": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 1,
+   "spell": 13750
+  },
+  "Aggression": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 3,
+   "spell": 18427
+  },
+  "Blade Flurry": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 1,
+   "spell": 13877
+  },
+  "Camouflage": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 5,
+   "spell": 13975
+  },
+  "Cold Blood": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 1,
+   "spell": 14177
+  },
+  "Dagger Specialization": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 5,
+   "spell": 13706
+  },
+  "Deadliness": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 5,
+   "spell": 30902
+  },
+  "Deflection": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 5,
+   "spell": 13713
+  },
+  "Dirty Deeds": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 2,
+   "spell": 14082
+  },
+  "Dual Wield Specialization": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 5,
+   "spell": 13715
+  },
+  "Elusiveness": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 2,
+   "spell": 13981
+  },
+  "Endurance": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 2,
+   "spell": 13742
+  },
+  "Fist Weapon Specialization": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 5,
+   "spell": 13707
+  },
+  "Ghostly Strike": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 1,
+   "spell": 14278
+  },
+  "Heightened Senses": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 2,
+   "spell": 30894
+  },
+  "Hemorrhage": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 3,
+   "spell": 16511
+  },
+  "Improved Ambush": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 3,
+   "spell": 14079
+  },
+  "Improved Backstab": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 3,
+   "spell": 13733
+  },
+  "Improved Eviscerate": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 3,
+   "spell": 14162
+  },
+  "Improved Expose Armor": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 2,
+   "spell": 14168
+  },
+  "Improved Gouge": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 3,
+   "spell": 13741
+  },
+  "Improved Kick": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 2,
+   "spell": 13754
+  },
+  "Improved Kidney Shot": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 3,
+   "spell": 14174
+  },
+  "Improved Poisons": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 5,
+   "spell": 14113
+  },
+  "Improved Sap": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 3,
+   "spell": 14076
+  },
+  "Improved Sinister Strike": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 2,
+   "spell": 13732
+  },
+  "Improved Slice and Dice": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 3,
+   "spell": 14165
+  },
+  "Improved Sprint": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 2,
+   "spell": 13743
+  },
+  "Initiative": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 3,
+   "spell": 13976
+  },
+  "Lethality": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 5,
+   "spell": 14128
+  },
+  "Lightning Reflexes": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 5,
+   "spell": 13712
+  },
+  "Mace Specialization": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 5,
+   "spell": 13709
+  },
+  "Malice": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 5,
+   "spell": 14138
+  },
+  "Master of Deception": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 5,
+   "spell": 13958
+  },
+  "Murder": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 2,
+   "spell": 14158
+  },
+  "Opportunity": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 5,
+   "spell": 14057
+  },
+  "Precision": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 5,
+   "spell": 13705
+  },
+  "Premeditation": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 1,
+   "spell": 14183
+  },
+  "Preparation": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 1,
+   "spell": 14185
+  },
+  "Relentless Strikes": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 1,
+   "spell": 14179
+  },
+  "Remorseless Attacks": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 2,
+   "spell": 14144
+  },
+  "Riposte": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 1,
+   "spell": 14251
+  },
+  "Ruthlessness": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 3,
+   "spell": 14156
+  },
+  "Seal Fate": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 5,
+   "spell": 14186
+  },
+  "Serrated Blades": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 3,
+   "spell": 14171
+  },
+  "Setup": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 3,
+   "spell": 13983
+  },
+  "Sleight of Hand": {
+   "primero": 1,
+   "rama": "subtlety",
+   "rangos": 2,
+   "spell": 30892
+  },
+  "Sword Specialization": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 5,
+   "spell": 13960
+  },
+  "Vigor": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 1,
+   "spell": 14983
+  },
+  "Vile Poisons": {
+   "primero": 1,
+   "rama": "assassination",
+   "rangos": 5,
+   "spell": 16513
+  },
+  "Weapon Expertise": {
+   "primero": 1,
+   "rama": "combat",
+   "rangos": 2,
+   "spell": 30919
+  }
+ },
+ "SHAMAN": {
+  "Ancestral Healing": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 3,
+   "spell": 16176
+  },
+  "Ancestral Knowledge": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 5,
+   "spell": 17485
+  },
+  "Anticipation": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 5,
+   "spell": 16254
+  },
+  "Call of Flame": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 3,
+   "spell": 16038
+  },
+  "Call of Thunder": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 5,
+   "spell": 16041
+  },
+  "Concussion": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 5,
+   "spell": 16035
+  },
+  "Convection": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 5,
+   "spell": 16039
+  },
+  "Earth's Grasp": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 2,
+   "spell": 16043
+  },
+  "Elemental Devastation": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 3,
+   "spell": 30160
+  },
+  "Elemental Focus": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 1,
+   "spell": 16164
+  },
+  "Elemental Fury": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 1,
+   "spell": 16089
+  },
+  "Elemental Mastery": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 1,
+   "spell": 16166
+  },
+  "Elemental Warding": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 3,
+   "spell": 28996
+  },
+  "Elemental Weapons": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 3,
+   "spell": 16266
+  },
+  "Enhancing Totems": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 2,
+   "spell": 16259
+  },
+  "Eye of the Storm": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 3,
+   "spell": 29062
+  },
+  "Flurry": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 5,
+   "spell": 16256
+  },
+  "Guardian Totems": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 2,
+   "spell": 16258
+  },
+  "Healing Focus": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 16181
+  },
+  "Healing Grace": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 3,
+   "spell": 29187
+  },
+  "Healing Way": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 3,
+   "spell": 29206
+  },
+  "Improved Fire Totems": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 2,
+   "spell": 16086
+  },
+  "Improved Ghost Wolf": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 2,
+   "spell": 16262
+  },
+  "Improved Healing Wave": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 16182
+  },
+  "Improved Lightning Shield": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 3,
+   "spell": 16261
+  },
+  "Improved Reincarnation": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 2,
+   "spell": 16184
+  },
+  "Improved Weapon Totems": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 2,
+   "spell": 29192
+  },
+  "Lightning Mastery": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 5,
+   "spell": 16578
+  },
+  "Mana Tide Totem": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 3,
+   "spell": 16190
+  },
+  "Nature's Guidance": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 3,
+   "spell": 16180
+  },
+  "Nature's Swiftness": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 1,
+   "spell": 16188
+  },
+  "Parry": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 1,
+   "spell": 16268
+  },
+  "Purification": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 16178
+  },
+  "Restorative Totems": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 16187
+  },
+  "Reverberation": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 5,
+   "spell": 16040
+  },
+  "Shield Specialization": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 5,
+   "spell": 16253
+  },
+  "Storm Reach": {
+   "primero": 1,
+   "rama": "elemental",
+   "rangos": 2,
+   "spell": 28999
+  },
+  "Stormstrike": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 1,
+   "spell": 17364
+  },
+  "Thundering Strikes": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 5,
+   "spell": 16255
+  },
+  "Tidal Focus": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 16179
+  },
+  "Tidal Mastery": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 16194
+  },
+  "Totemic Focus": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 5,
+   "spell": 16173
+  },
+  "Totemic Mastery": {
+   "primero": 1,
+   "rama": "restoration",
+   "rangos": 1,
+   "spell": 16189
+  },
+  "Toughness": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 5,
+   "spell": 16252
+  },
+  "Two-Handed Axes and Maces": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 1,
+   "spell": 16269
+  },
+  "Weapon Mastery": {
+   "primero": 1,
+   "rama": "enhancement",
+   "rangos": 5,
+   "spell": 29082
+  }
+ },
+ "WARLOCK": {
+  "Aftermath": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 5,
+   "spell": 18119
+  },
+  "Amplify Curse": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 1,
+   "spell": 18288
+  },
+  "Bane": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 5,
+   "spell": 17788
+  },
+  "Cataclysm": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 5,
+   "spell": 17778
+  },
+  "Conflagrate": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 4,
+   "spell": 17962
+  },
+  "Curse of Exhaustion": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 1,
+   "spell": 18223
+  },
+  "Dark Pact": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 3,
+   "spell": 18220
+  },
+  "Demonic Embrace": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 5,
+   "spell": 18697
+  },
+  "Demonic Sacrifice": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 1,
+   "spell": 18788
+  },
+  "Destructive Reach": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 2,
+   "spell": 17917
+  },
+  "Devastation": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 5,
+   "spell": 18130
+  },
+  "Emberstorm": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 2,
+   "spell": 17954
+  },
+  "Fel Concentration": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 5,
+   "spell": 17783
+  },
+  "Fel Domination": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 1,
+   "spell": 18708
+  },
+  "Fel Intellect": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 5,
+   "spell": 18731
+  },
+  "Fel Stamina": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 5,
+   "spell": 18748
+  },
+  "Grim Reach": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 2,
+   "spell": 18218
+  },
+  "Improved Corruption": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 5,
+   "spell": 17810
+  },
+  "Improved Curse of Agony": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 3,
+   "spell": 18827
+  },
+  "Improved Curse of Exhaustion": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 4,
+   "spell": 18310
+  },
+  "Improved Curse of Weakness": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 3,
+   "spell": 18179
+  },
+  "Improved Drain Life": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 5,
+   "spell": 17804
+  },
+  "Improved Drain Mana": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 2,
+   "spell": 17864
+  },
+  "Improved Drain Soul": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 2,
+   "spell": 18213
+  },
+  "Improved Enslave Demon": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 5,
+   "spell": 18821
+  },
+  "Improved Firebolt": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 2,
+   "spell": 18126
+  },
+  "Improved Firestone": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 2,
+   "spell": 18767
+  },
+  "Improved Health Funnel": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 2,
+   "spell": 18703
+  },
+  "Improved Healthstone": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 2,
+   "spell": 18692
+  },
+  "Improved Immolate": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 5,
+   "spell": 17815
+  },
+  "Improved Imp": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 3,
+   "spell": 18694
+  },
+  "Improved Lash of Pain": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 2,
+   "spell": 18128
+  },
+  "Improved Life Tap": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 2,
+   "spell": 18182
+  },
+  "Improved Searing Pain": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 5,
+   "spell": 17927
+  },
+  "Improved Shadow Bolt": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 5,
+   "spell": 17793
+  },
+  "Improved Spellstone": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 2,
+   "spell": 18774
+  },
+  "Improved Succubus": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 3,
+   "spell": 18754
+  },
+  "Improved Voidwalker": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 3,
+   "spell": 18705
+  },
+  "Intensity": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 2,
+   "spell": 18135
+  },
+  "Master Demonologist": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 1,
+   "spell": 23785
+  },
+  "Master Summoner": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 2,
+   "spell": 18709
+  },
+  "Nightfall": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 2,
+   "spell": 18094
+  },
+  "Pyroclasm": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 2,
+   "spell": 18096
+  },
+  "Ruin": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 1,
+   "spell": 17959
+  },
+  "Shadow Mastery": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 5,
+   "spell": 18271
+  },
+  "Shadowburn": {
+   "primero": 1,
+   "rama": "destruction",
+   "rangos": 6,
+   "spell": 17877
+  },
+  "Siphon Life": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 4,
+   "spell": 18265
+  },
+  "Soul Link": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 1,
+   "spell": 19028
+  },
+  "Suppression": {
+   "primero": 1,
+   "rama": "affliction",
+   "rangos": 5,
+   "spell": 18174
+  },
+  "Unholy Power": {
+   "primero": 1,
+   "rama": "demonology",
+   "rangos": 5,
+   "spell": 18769
+  }
+ }
+}

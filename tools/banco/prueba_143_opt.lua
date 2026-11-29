@@ -14,6 +14,13 @@
 --
 -- Topes (si se pasan, falla): vistas armadas al entrar y en un minuto de juego.
 -- Números de antes/después: docs/notas-1.4.3/opt.md.
+-- 1.5.0 (oleada 3, D): esta escena prueba el motor de Polestar, que ya no viaja en Alfa.
+-- Sin él no hay nada que probar aquí; lo de Alfa lo cubre la escena que dice RETIRADO.
+if not CON_MOTOR() then
+  RETIRADO("Engine.GetStepView compartida (parche de optimización del motor)", "prueba_150_motor_guias.lua (el costo de AlfaGuia por cuadro)")
+  PRUEBA_FIN("1.5.0: Engine.GetStepView compartida (parche de optimización del motor)")
+  return
+end
 PRUEBA_AREA("1.4.3 optimización")
 PRUEBA_ENTRAR()
 local A, N = Alfa, AlfaNucleo

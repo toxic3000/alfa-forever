@@ -36,6 +36,9 @@ local E = A.Engine
 
 local NADA = {}
 local function con(t, campos, fn)
+  -- 1.5.0 (oleada 3, D): sin el motor (A.Engine, A.Levels...) no hay nada que fingir: lo
+  -- de Alfa ya no lo lee, y la parte con AlfaGuia de cada paso sigue probando lo mismo.
+  if t == nil and not CON_MOTOR() then return fn() end
   local antes = {}
   for k, v in pairs(campos) do
     antes[k] = { v = rawget(t, k) }

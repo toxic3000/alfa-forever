@@ -26,6 +26,31 @@ def font(path_hint: str, size: float, fonts_dir: pathlib.Path):
     return FONTS[key]
 
 
+# 1.5.0: el chino y el hangul con una letra que los tiene (en el juego, ARKai y
+# 2002.TTF; las de Alfa no los traen y PIL dibujaría cuadros angostos que miden
+# menos que la letra de verdad). Miden una letra entera (1 em), como en mock.lua.
+CJK_LETRAS = {"hangul": [r"C:\Windows\Fonts\malgun.ttf"], "han": [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\msjh.ttc"]}
+RE_HANGUL = re.compile("[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]")
+RE_CJK = re.compile("[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef\u1100-\u11ff]")
+
+
+def font_cjk(text: str, size: float):
+    """-> la letra CJK para ese texto o None (si no tiene CJK o no hay letra)."""
+    if not RE_CJK.search(text):
+        return None
+    tipo = "hangul" if RE_HANGUL.search(text) else "han"
+    key = ("cjk-" + tipo, round(size))
+    if key not in FONTS:
+        FONTS[key] = None
+        for ruta in CJK_LETRAS[tipo]:
+            try:
+                FONTS[key] = ImageFont.truetype(ruta, max(6, round(size)))
+                break
+            except OSError:
+                pass
+    return FONTS[key]
+
+
 def symbol(size):
     key = ("sym", round(size))
     if key not in FONTS:
@@ -114,18 +139,56 @@ def pegar(base, img, caja, color, tc):
     base.paste(img.convert("RGB"), (int(round(x0)), int(round(y0))), a)
 
 
+RE_HAN_PIEZA = re.compile(r"\|c[0-9a-fA-F]{8}|\|r|\|T[^|]*\|t|[⺀-鿿豈-﫿＀-￯]")
+
+
+def _piezas(palabra):
+    """Una palabra (sin espacios) -> piezas donde el juego puede partir el renglón:
+    entera, o letra por letra en chino (un color «|c...» va pegado a lo que sigue)."""
+    if not RE_CJK.search(palabra) or RE_HANGUL.search(palabra):
+        return [palabra]
+    piezas, pend, pos = [], "", 0
+    for m in RE_HAN_PIEZA.finditer(palabra):
+        if m.start() > pos:
+            pend += palabra[pos:m.start()]
+        tok = m.group(0)
+        pos = m.end()
+        if tok.startswith("|"):
+            pend += tok
+            continue
+        # el signo de cierre («，。：？）») no empieza renglón: va con la letra de antes
+        if piezas and tok in "，。：；？！）、」』】" and not plain(pend).strip():
+            piezas[-1] += pend + tok
+        else:
+            piezas.append(pend + tok)
+        pend = ""
+    resto = pend + palabra[pos:]
+    if resto:
+        if piezas and not plain(resto).strip():
+            piezas[-1] += resto
+        else:
+            piezas.append(resto)
+    return piezas or [palabra]
+
+
 def wrap(draw, text, fnt, width):
     lines = []
     for para in text.split("\n"):
-        words = para.split(" ")
+        # 1.5.0: el juego parte el chino entre dos letras cualesquiera (sin
+        # espacios); cada letra CJK es su propia «palabra» y se pega sin espacio.
         line = ""
-        for w in words:
-            cand = (line + " " + w) if line else w
-            if width > 0 and draw.textlength(plain(cand), font=fnt) > width and line:
-                lines.append(line)
-                line = w
-            else:
-                line = cand
+        primera = True
+        for w in para.split(" "):
+            piezas = _piezas(w)
+            for j, p in enumerate(piezas):
+                sep = " " if (j == 0 and not primera and line) else ""
+                cand = line + sep + p
+                if width > 0 and line and draw.textlength(plain(cand), font=fnt) > width and plain(p).strip():
+                    lines.append(line)
+                    line = p
+                else:
+                    line = cand
+            primera = False
         lines.append(line)
     return lines
 
@@ -251,7 +314,7 @@ def render(entries, rect, out_path, fonts_dir, scale=1.25):
             text = e.get("text") or ""
             if text == "":
                 continue
-            fnt = font(e.get("fontpath", ""), e["size"] * scale, fonts_dir)
+            fnt = font_cjk(text, e["size"] * scale) or font(e.get("fontpath", ""), e["size"] * scale, fonts_dir)
             width = e["setw"] * scale if e["setw"] and e["setw"] > 0 else 0
             if e["wrap"] and width > 0:
                 lines = wrap(d, text, fnt, width)

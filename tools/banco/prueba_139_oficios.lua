@@ -245,9 +245,14 @@ end)
 
 ---------------------------------------------------------------------------
 step("la Biblioteca y el Asistente", function()
-  local Gm = Gd.Get("forever/professions/mining")
-  check(Gm == nil or Of.Oculta(Gm), "la guía de Minería del motor no se esconde")
-  check(not Of.Oculta(Gd.Get("forever/professions/fishing") or {}), "se escondió la de Pesca (no tiene reemplazo)")
+  if Gd then
+    local Gm = Gd.Get("forever/professions/mining")
+    check(Gm == nil or Of.Oculta(Gm), "la guía de Minería del motor no se esconde")
+    check(not Of.Oculta(Gd.Get("forever/professions/fishing") or {}), "se escondió la de Pesca (no tiene reemplazo)")
+  else
+    -- puente 1.5.0 (oleada 3, C): sin el motor no hay guías de oficio de Polestar que esconder.
+    RETIRADO("esconder las guías de oficio del motor", "las guías de oficio son solo las de Alfa (prueba_150_o3c_oficios)")
+  end
   local mios = Of.Mios()
   check(#mios >= 2, "sin tus oficios")
   Ru.Asistente.Abrir("profesiones")
@@ -350,13 +355,6 @@ end)
 local Cr = Ru.OficiosCrear
 local TORIO, RUNICA = 12359, 14047
 
--- Cuánto pide el tramo 4 de un material, con la guía armada y con la clásica.
-local function cuanto(ctx, id)
-  local ahora = Cr.Demanda(ctx, 4, 225)
-  local antes = Cr.Demanda(ctx, 4, 225, false, ctx.craftsGuia[4])
-  return math.ceil((ahora[id] or 0) - 0.001), math.ceil((antes[id] or 0) - 0.001)
-end
-
 -- Simula subir de 225 a 300 con las recetas del tramo (sus «hasta N»): cada
 -- punto, la que toca; llega a 300 sin huecos ni recetas en gris.
 local function llega(def, n)
@@ -376,14 +374,14 @@ local function llega(def, n)
   return x
 end
 
--- { oficio, material, nivel, ¿baja? }. Herrería: de nivel 50 las botas
--- imperiales (su misión pide nivel 50); antes, el hacha ornamentada hasta 293
--- y el hacha enorme al final, contra «el hacha enorme hasta 300» que la propia
--- guía dice sin las botas. Sastrería: las tres recetas de tela rúnica que trae
--- la guía ya son las más baratas por punto (de 260 a 300 no hay otra con
--- colores y reactivos conocidos): no baja, pero tampoco sube.
+-- puente 1.5.0 (oleada 3): ya no hay guía clásica (la de Polestar) con qué
+-- comparar: las recetas salen de los datos de Alfa y el plan de cada tramo ES
+-- la receta más barata por punto. Se revisa contra lo que pedía la guía vieja
+-- (Herrería 225–300: 1,943 barras de torio; Sastrería: 3,195 telas rúnicas),
+-- que llegue a 300 y que nunca use un material de banda o épico como «barato».
+local PEDIA = { [TORIO] = 1943, [RUNICA] = 3195 }
 local nivelReal = UnitLevel
-for _, caso in ipairs({ { 164, TORIO, 23, true }, { 164, TORIO, 55, true }, { 197, RUNICA, 23, false } }) do
+for _, caso in ipairs({ { 164, TORIO, 23 }, { 164, TORIO, 55 }, { 197, RUNICA, 23 } }) do
   step(("más barato: %s 225–300 (nivel %d)"):format(caso[1] == 164 and "Herrería" or "Sastrería", caso[3]), function()
     UnitLevel = function() return caso[3] end
     HAB[caso[1]] = { 230, 300 }
@@ -391,28 +389,20 @@ for _, caso in ipairs({ { 164, TORIO, 23, true }, { 164, TORIO, 55, true }, { 19
     UnitLevel = nivelReal
     check(def ~= nil, "no se armó la guía " .. caso[1])
     if not def then return end
-    local ahora, antes = cuanto(ctx, caso[2])
+    local ahora = math.ceil((Cr.Demanda(ctx, 4, 225)[caso[2]] or 0) - 0.001)
     local co = ctx.costos and ctx.costos[4] or {}
-    print(("%d 225-300 nivel %d: %d (antes %d); costo %s -> %s (%s)"):format(caso[1], caso[3], ahora, antes, tostring(co.antes), tostring(co.ahora), tostring(co.modo)))
+    print(("%d 225-300 nivel %d: %d (la guía vieja pedía %d); costo %s (%s)"):format(caso[1], caso[3], ahora, PEDIA[caso[2]], tostring(co.ahora), tostring(co.modo)))
     check(llega(def, 4) == 300, "la guía ya no llega a 300")
-    if not caso[4] then
-      check(antes > 0 and ahora <= antes, ("subió: %d de %d"):format(ahora, antes))
-      check(co.ahora and co.antes and co.ahora <= co.antes, "el plan cuesta más que la guía clásica")
-      return
+    check(ctx.optimizado and ctx.optimizado[4], "el tramo 225–300 no tiene plan")
+    check(ahora < PEDIA[caso[2]] * 0.8, ("pide casi lo de la guía vieja: %d de %d"):format(ahora, PEDIA[caso[2]]))
+    -- Ningún material de banda (élites, jefes) ni épico en las recetas del tramo.
+    for _, g in ipairs(ctx.crafts[4] or {}) do
+      for _, r in ipairs(g.reagents or {}) do
+        local w = ctx.peso and ctx.peso[r.item]
+        check(not w or w < 25, ("una receta del tramo pide algo de banda o épico: %s (peso %s)"):format(tostring(r.item), tostring(w)))
+      end
     end
-    check(ctx.optimizado and ctx.optimizado[4], "el tramo 225–300 no se abarató")
-    check(antes > 0 and ahora < antes * 0.8, ("no bajó mucho: %d de %d"):format(ahora, antes))
-    -- La cabecera de los materiales lo dice.
-    local mat
-    for _, s in ipairs(def.steps) do if s.section == 4 and s.title:find("225", 1, true) and s.note and s.note:find("guía clásica", 1, true) then mat = s end end
-    check(mat ~= nil, "la cabecera del tramo no dice cuánto bajó")
-    if mat then
-      local linea = mat.note:match("^[^\n]+")
-      check(linea:find(def.names["item:" .. caso[2]] or ("{item:" .. caso[2] .. "}"), 1, true) and linea:find((tostring(antes):gsub("(%d)(%d%d%d)$", "%1,%2")), 1, true),
-        "la cabecera no dice el material y lo de antes: " .. linea)
-      print(linea)
-    end
-    -- Las recetas siguen con su salto por habilidad, y lo intermedio va antes.
+    -- Las recetas siguen con su salto por habilidad.
     for _, s in ipairs(def.steps) do
       if s.section == 4 then
         local hasta
@@ -439,6 +429,9 @@ step("más barato: los demás tramos y oficios siguen armándose y llegando", fu
         print(("  %d tramo %d: %s -> %s%s"):format(linea, n, tostring(co.antes and math.floor(co.antes)), tostring(co.ahora and math.floor(co.ahora)), ctx.optimizado[n] and " (más barato)" or ""))
         local x = llega(def, n)
         check(x == Ru.OficiosDatos.TRAMOS[n][2] or not ctx.optimizado[n], ("%d: el tramo %d llega a %d"):format(linea, n, x))
+        -- puente 1.5.0 (oleada 3): con los datos de Alfa todos los tramos tienen plan, salvo
+        -- Cocina 225–300 (su rango Artesano viene de una misión: sin instructor ni libro a la venta)
+        check(ctx.optimizado[n] or (linea == 185 and n == 4), ("%d: el tramo %d sin recetas"):format(linea, n))
       end
     end
   end

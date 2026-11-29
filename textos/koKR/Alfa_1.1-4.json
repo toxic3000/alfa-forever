@@ -100,7 +100,6 @@
  "Este paso": "이 단계",
  "Falta algo.": "빠진 것이 있습니다.",
  "Faltan los datos del mundo": "월드 데이터 없음",
- "Faltan los datos del mundo de Alfa (la carpeta Alfa_Codex): instala todas las carpetas de Alfa.": "Alfa 월드 데이터(Alfa_Codex 폴더)가 없습니다. Alfa 폴더를 모두 설치하세요.",
  "Guarda o cambia tu mascota": "소환수 보관 또는 교체",
  "Hasta qué nivel": "목표 레벨",
  "Ir a un lugar": "장소로 이동",
@@ -242,5 +241,6 @@
  "Buscar cerca (vuelo, posada, reparar…)": "근처 찾기 (비행, 여관, 수리...)",
  "Buscar cerca…": "근처 찾기...",
  "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "비행 조련사, 여관, 수리, 은행... 가장 가까운 곳 (/alfa cerca ayuda).",
- "Tus metas en tu orden: un objeto, oro, una profesión, un lugar…": "내 순서대로 정한 목표: 아이템, 골드, 전문 기술, 장소..."
+ "Tus metas en tu orden: un objeto, oro, una profesión, un lugar…": "내 순서대로 정한 목표: 아이템, 골드, 전문 기술, 장소...",
+ "Faltan los datos del mundo de Alfa (la carpeta Alfa_Datos): instala todas las carpetas de Alfa.": "Alfa 월드 데이터(Alfa_Datos 폴더)가 없습니다. Alfa 폴더를 모두 설치하세요."
 }
