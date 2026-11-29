@@ -13,7 +13,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -74,12 +73,18 @@ function Of.Leer()
 	return lista
 end
 
--- El instructor más cercano: "Nombre, en Zona" o nil.
+-- El instructor más cercano: "Nombre, en Zona" o nil. 1.5.0: de «Buscar cerca»
+-- (AlfaCerca, Rutas), sin los servicios cercanos del motor.
 local function instructor(linea)
-	local Nav = A.Nav
-	local nb = type(Nav) == "table" and Nav.nearby
-	if enCombate() or type(nb) ~= "table" or type(nb.Find) ~= "function" then return nil end
-	local ok, place = pcall(nb.Find, "trainer", linea)
+	local Ce = rawget(_G, "AlfaCerca")
+	if enCombate() or type(Ce) ~= "table" then return nil end
+	if type(Ce.Lugar) ~= "function" then
+		local okT, t = false, nil
+		if type(Ce.Texto) == "function" then okT, t = pcall(Ce.Texto, "trainer", linea) end
+		t = okT and texto(t) or nil
+		return t and format(L["Tu instructor más cercano: %s."], t) or nil
+	end
+	local ok, place = pcall(Ce.Lugar, "trainer", linea)
 	if not ok or type(place) ~= "table" then return nil end
 	local nombre = texto(place.name)
 	if not nombre then return nil end

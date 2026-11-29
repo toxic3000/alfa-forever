@@ -48,6 +48,25 @@ function UnitLevel() return 24 end
 function UnitEffectiveLevel() return 24 end
 C_Map.GetBestMapForUnit = function() return 1440 end
 C_Map.GetPlayerMapPosition = function() return { x = 0.535, y = 0.47, GetXY = function() return 0.535, 0.47 end } end
+-- puente 1.5.0: los lugares vienen de los datos de Alfa en yardas del mundo y el
+-- juego los pasa al mapa: Vallefresno (1440) en el mundo, como el cliente.
+do
+  local F = { c = 1, top = 4672.9165, bottom = 829.16663, left = 1699.9999, right = -4066.6665 }
+  local function V2(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
+  local function XY(v) if v.GetXY then return v:GetXY() end return v.x, v.y end
+  C_Map.GetMapPosFromWorldPos = function(c, pos)
+    if c ~= F.c then return nil end
+    local wx, wy = XY(pos)
+    local x, y = (F.left - wy) / (F.left - F.right), (F.top - wx) / (F.top - F.bottom)
+    if x < 0 or x > 1 or y < 0 or y > 1 then return nil end
+    return 1440, V2(x, y)
+  end
+  C_Map.GetWorldPosFromMapPos = function(ui, pos)
+    if ui ~= 1440 then return nil end
+    local x, y = XY(pos)
+    return F.c, V2(F.top + (F.bottom - F.top) * y, F.left + (F.right - F.left) * x)
+  end
+end
 
 -- El registro de misiones del juego, a mano.
 local LOG, ORDEN, HECHAS = {}, {}, {}
@@ -86,7 +105,22 @@ print("errores al entrar:", #ERRORS)
 for i = 1, #ERRORS do print("   " .. tostring(ERRORS[i]):sub(1, 400)) end
 
 local A = Alfa
-local E = A.Engine
+-- puente 1.5.0: las guías van por el motor propio (AlfaGuia); lo que la prueba
+-- pedía al motor viejo se lee con los mismos nombres de AlfaGuia.
+local G = AlfaGuia
+local E = {
+  GetGuide = function() return G.Actual() end,
+  GetStepCount = function() return G.Total() end,
+  GetStepView = function(i) return G.Vista(i) end,
+  GetStepIndex = function() return G.Indice() end,
+  GetLiveStep = function() return (G.PasoVivo()) end,
+  Goto = function(i) return G.Ir(i) end,
+  Skip = function() return G.Omitir() end,
+  GetProgress = function() return G.Avance() end,
+  SkipQuest = function(q, si) return G.OmitirMision(q, si) end,
+  IsQuestSkipped = function(q) return G.MisionOmitida(q) end,
+  GoalDone = function(s, g) return G.MetaHecha(s, g) end,
+}
 local Ru = NS_OF("Alfa_Rutas")
 
 -- Las tareas de Alfa corren en el OnUpdate de su marco (Tareas.lua).
@@ -107,13 +141,14 @@ local function correr()
 end
 
 local function meta(s, g)
-  local guia = E.GetGuide()
-  return guia and guia.steps[s] and guia.steps[s].goals[g]
+  local v = E.GetStepView(s)
+  return v and v.goals[g]
 end
--- La meta a la que apunta la flecha.
+-- La meta a la que apunta la flecha (puente 1.5.0: AlfaGuia.Destino da la meta y su paso).
 local function metaFlecha()
-  local wp = E.GetWaypoint()
-  return wp and meta(wp.stepIndex, wp.goalIndex), wp
+  local mapa, _, _, etiqueta, m, i = G.Destino()
+  if not mapa then return nil end
+  return m, { label = etiqueta, stepIndex = i, goalIndex = m and m.indice }
 end
 local function describir()
   local out = {}
@@ -147,9 +182,9 @@ local function rastreadorDice(trozo)
 end
 -- El paso de la entrega de q y su índice de meta.
 local function entrega(q)
-  local guia = E.GetGuide()
-  for s, paso in ipairs(guia and guia.steps or {}) do
-    for g, m in ipairs(paso.goals) do
+  for s = 1, E.GetStepCount() do
+    local v = E.GetStepView(s)
+    for g, m in ipairs(v and v.goals or {}) do
       if m.t == "turnin" and m.quest == q then return s, g end
     end
   end
@@ -258,8 +293,8 @@ end)
 ---------------------------------------------------------------------------
 step("rutas: un plan pedido otra vez no hereda los pasos omitidos", function()
   local n = 0
-  while E.GetStepIndex() and n < 40 do E.Skip() n = n + 1 T(1) end
-  if E.GetStepIndex() then error("no se pudieron omitir todos los pasos") end
+  while E.GetLiveStep() and n < 40 do E.Skip() n = n + 1 T(1) end
+  if E.GetLiveStep() then error("no se pudieron omitir todos los pasos") end
   local hechos, todos = E.GetProgress()
   print("  todo omitido: " .. tostring(hechos) .. " de " .. tostring(todos) .. " hechos, sin paso")
   -- 1.2.3: el rastreador dice que el plan se quedó sin paso (no «No sigues ninguna guía»).
@@ -270,7 +305,7 @@ step("rutas: un plan pedido otra vez no hereda los pasos omitidos", function()
   T(3)
   local g = E.GetGuide()
   if not (g and g.id == Ru.Guias.IdLiberar()) then error("el plan nuevo no es la guía activa") end
-  if not E.GetStepIndex() then error("el plan pedido otra vez sigue sin paso (heredó lo omitido)\n" .. describir()) end
+  if not E.GetLiveStep() then error("el plan pedido otra vez sigue sin paso (heredó lo omitido)\n" .. describir()) end
 end)
 
 -- 1.2.3: lo mismo con «Omitir esta misión», que el motor guarda por misión
@@ -284,7 +319,7 @@ step("rutas: un plan pedido otra vez no hereda las misiones omitidas", function(
   for _, q in ipairs(ORDEN) do
     if E.IsQuestSkipped(q) then error("la misión " .. q .. " sigue omitida en el plan nuevo") end
   end
-  if not E.GetStepIndex() then error("el plan pedido otra vez sigue sin paso (heredó las misiones omitidas)\n" .. describir()) end
+  if not E.GetLiveStep() then error("el plan pedido otra vez sigue sin paso (heredó las misiones omitidas)\n" .. describir()) end
 end)
 
 ---------------------------------------------------------------------------

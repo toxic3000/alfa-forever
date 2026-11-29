@@ -259,7 +259,7 @@ end
 local function tarjetasFaltan(linea)
 	local rank = Of().Habilidad(linea) or 0
 	local Li = M.Lista
-	Li.Codex(true)
+	Li.Datos(true)
 	local out = {}
 	for _, x in ipairs(Of().Faltan(linea, rank)) do
 		local donde = Li.Donde(x.id)

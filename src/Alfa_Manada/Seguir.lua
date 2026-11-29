@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U = M.U
 local L = M.L
 
@@ -29,11 +28,14 @@ local PERDIDO = 45
 
 local sig -- { clave, nombre, tipo, objetivo, ticker, map, c, wx, wy, perdidoDesde }
 
--- 1.4.9: la flecha por N.Viaje (el destino, sostener, mover y el viaje). Lo
--- que N.Viaje no tiene todavía (decir que la flecha la lleva otra ventana o
--- que la guía se escondió) sigue en el motor mientras esté.
+-- 1.4.9: la flecha por N.Viaje (el destino, sostener, mover y el viaje).
+-- 1.5.0: sin el motor: si Alfa está oculto con la flecha, se dice aquí.
 local function nav() return N.Viaje end
-local function motorNav() local Nv = A.Nav return type(Nv) == "table" and Nv or nil end
+local function decirFlechaOculta()
+	if N.FlechaOculta and N.FlechaOculta() then
+		U.Decir(L["Alfa está oculto y la flecha con él: muéstralo desde el botón del minimapa para ver el rastro."])
+	end
+end
 
 local function etiqueta(tipo)
 	if tipo == "grupo" then return L["Tu grupo"] end
@@ -129,8 +131,6 @@ function S.A(fila)
 		U.Decir(L["No sabemos dónde está %s. Solo se puede seguir a tu grupo y a quien comparte su ubicación con Alfa."]:format(s.nombre))
 		return false
 	end
-	local Mo = motorNav()
-	if Mo and Mo.SayHandedOff and Mo.SayHandedOff() then return false end
 	if sig then
 		if sig.ticker then sig.ticker:Cancel() end
 		sig = nil
@@ -147,7 +147,7 @@ function S.A(fila)
 	s.ticker = N.Ticker("manada.seguir", CADA, tick)
 	sig = s
 	U.Decir(L["Siguiendo el rastro de %s. La flecha te lleva hasta su posición."]:format(s.nombre))
-	if Mo and Mo.SayGuideHidden then Mo.SayGuideHidden() end
+	decirFlechaOculta()
 	avisar()
 	return true
 end

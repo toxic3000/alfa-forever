@@ -17,7 +17,7 @@
 --   Sb.Menu(ancla) ; Sb.Vender() ; Sb.Mandar(nombre) ; Sb.Texto() -> «6 para vender · 2 para Garra»
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D = M.Datos
 
 local type, ipairs, pairs, tonumber, format, sort = type, ipairs, pairs, tonumber, string.format, table.sort

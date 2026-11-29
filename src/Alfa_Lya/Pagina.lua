@@ -10,7 +10,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -25,16 +24,32 @@ local LETRAS = {
 	{ valor = "enorme", texto = L["Muy grande"] },
 }
 
--- 1.4.3 (80): «Cuánto habla Lya», en tres niveles claros (los mismos valores de siempre).
-local MODOS = {
-	{ valor = "muchos", texto = L["Platica mucho"] },
-	{ valor = "pocos", texto = L["Platica poco"] },
-	{ valor = "importantes", texto = L["Solo lo importante"] },
+-- 1.4.3 (80): «Cuánto habla Lya», en tres niveles claros. 1.5.0 (U7):
+-- «Acompáñame», «Lo importante» (de fábrica) y «Cuando la llame»; en modo
+-- Completo, también «Acompáñame, a ratos» (el «Platica poco» de antes).
+local MODOS_TRES = {
+	{ valor = "muchos", texto = L["Acompáñame"] },
+	{ valor = "importantes", texto = L["Lo importante"] },
+	{ valor = "llamada", texto = L["Cuando la llame"] },
 }
+local MODOS_TODOS = {
+	{ valor = "muchos", texto = L["Acompáñame"] },
+	{ valor = "pocos", texto = L["Acompáñame, a ratos"] },
+	{ valor = "importantes", texto = L["Lo importante"] },
+	{ valor = "llamada", texto = L["Cuando la llame"] },
+}
+-- La lista de ahora: con «A ratos» en modo Completo (o si ya la tienes).
+local function modos()
+	local completo = not (N.Modo and N.Modo() == "sencillo")
+	return (completo or N.Get(ID, "frecuencia") == "pocos") and MODOS_TODOS or MODOS_TRES
+end
+M.ModosLya = modos
+M.NIVELES_LYA = MODOS_TRES
 local QUE_HACE = {
-	muchos = "Platica mucho: consejos del momento, datos de donde andas y plática en los ratos tranquilos.",
-	pocos = "Platica poco: lo mismo, pero la mitad de seguido; un consejo suelto cada 40 minutos.",
-	importantes = "Solo lo importante: al caer, al subir de nivel, tus logros y lo que tú le pidas.",
+	muchos = "Acompáñame: consejos del momento, datos de donde andas y plática en los ratos tranquilos.",
+	pocos = "Acompáñame, a ratos: lo mismo, pero la mitad de seguido.",
+	importantes = "Lo importante: al caer, al subir de nivel, tus logros y lo que tú le pidas.",
+	llamada = "Cuando la llame: nada por su cuenta. Te contesta cuando le das clic, con su tecla o con «Pregúntale a Lya»; tus avisos salen como avisos.",
 }
 local MODOS_HISTORIA = {
 	{ valor = "siempre", texto = L["Siempre"] },
@@ -42,7 +57,7 @@ local MODOS_HISTORIA = {
 	{ valor = "pedir", texto = L["Solo si le pido"] },
 	{ valor = "nunca", texto = L["Nunca"] },
 }
-local CORTO_MODO = { muchos = L["Platica mucho"], pocos = L["Platica poco"], importantes = L["Solo lo importante"] }
+local CORTO_MODO = { muchos = L["Acompáñame"], pocos = L["Acompáñame, a ratos"], importantes = L["Lo importante"], llamada = L["Cuando la llame"] }
 
 -- "2026-11-19" -> "19/11/2026"
 local function fechaBonita(f)
@@ -149,7 +164,7 @@ local function deslizador(clave, a, b, paso, formato)
 end
 
 local function visible() return N.Get(ID, "mostrar") ~= false end
-local function hablaMas() return visible() and Ce.Frecuencia() ~= "importantes" end
+local function hablaMas() return visible() and Ce.Frecuencia() ~= "importantes" and Ce.Frecuencia() ~= "llamada" end
 
 local function grupos(padre)
 	local ella = K.GrupoAjustes(padre, { titulo = L["Lya en tu pantalla"] })
@@ -163,7 +178,7 @@ local function grupos(padre)
 	local consejos = K.GrupoAjustes(padre, { titulo = L["Sus consejos"] })
 	consejos.cuanto = consejos:Fila({ titulo = L["Cuánto habla Lya"], activa = visible,
 		texto = L[QUE_HACE[Ce.Frecuencia()]],
-		control = function(fila) return K.Desplegable(fila, { opciones = MODOS, clave = ID .. ".frecuencia", ancho = 200 }) end })
+		control = function(fila) return K.Desplegable(fila, { opciones = modos(), clave = ID .. ".frecuencia", ancho = 200 }) end })
 	-- La línea de abajo dice lo que hace el nivel que tienes ahora.
 	function consejos:Llenar()
 		if self.cuanto and self.cuanto.alfaDatos then self.cuanto.alfaDatos.texto = L[QUE_HACE[Ce.Frecuencia()]] end
@@ -453,8 +468,8 @@ local CONTROLES = {
 		disabled = no(visible), help = L["Qué tan grande se ve Lya."], search = "lya size, scale" },
 	{ kind = "toggle", key = clave("bloqueado"), label = L["Bloquear su lugar"], disabled = no(visible),
 		help = L["Para no moverla sin querer. Sin bloquear, arrástrala a donde quieras."], search = "lock lya, move" },
-	{ kind = "dropdown", key = clave("frecuencia"), label = L["Cuánto habla Lya"], choices = elegir(MODOS), disabled = no(visible),
-		help = L["Platica mucho, platica poco o solo lo importante (al caer, al subir de nivel, tus logros y lo que le pidas)."],
+	{ kind = "dropdown", key = clave("frecuencia"), label = L["Cuánto habla Lya"], choices = elegir(MODOS_TODOS), disabled = no(visible),
+		help = L["Acompáñame (platica), Lo importante (al caer, al subir de nivel, tus logros y lo que le pidas) o Cuando la llame (solo si le hablas)."],
 		search = "tips frequency, how often, chatty, talk, quiet, cuantos consejos, cuanto habla, platica" },
 	{ kind = "slider", key = clave("minutos"), label = L["Minutos entre consejos"], min = 2, max = 30, step = 1, format = minutos,
 		child = true, disabled = no(hablaMas),

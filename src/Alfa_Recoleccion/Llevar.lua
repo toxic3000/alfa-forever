@@ -66,37 +66,93 @@ function Ll.GruposDe(item)
 	return out
 end
 
--- Puntos de un nodo por zona (de la base incluida), una vez por nodo.
+-- Puntos de un nodo por zona (del índice de la base: sin cargar los puntos),
+-- una vez por nodo; más las zonas que completa AlfaDatos (R55).
 local cuentas = {}
 function Ll.Puntos(clave)
 	local t = cuentas[clave]
 	if t then return t end
 	t = {}
 	local gr = grupo(clave)
-	-- 1.4.7: dos bases (la propia y la de respaldo): por zona, la que más trae.
-	local porBase = {}
-	for k, b in ipairs(R.Bases()) do
-		local cuenta = {}
-		porBase[k] = cuenta
-		for _, oid in ipairs(gr and gr.ids or {}) do
-			for mapa, xy in pairs(b[1][oid] or {}) do
-				-- La base compacta (dist) trae cada zona como texto «x,y,x,y».
-				local n = 0
-				if type(xy) == "string" then
-					local _, comas = xy:gsub(",", ",")
-					n = xy == "" and 0 or floor((comas + 1) / 2)
-				elseif type(xy) == "table" then
-					n = floor(#xy / 2)
-				end
-				if Ll.ZONAS[mapa] and n > 0 then cuenta[mapa] = (cuenta[mapa] or 0) + n end
-			end
+	for _, oid in ipairs(gr and gr.ids or {}) do
+		for mapa, n in pairs(M.ZONAS_ALFA and M.ZONAS_ALFA[oid] or {}) do
+			if Ll.ZONAS[mapa] and n > 0 then t[mapa] = (t[mapa] or 0) + n end
 		end
 	end
-	for _, cuenta in ipairs(porBase) do
-		for mapa, n in pairs(cuenta) do t[mapa] = max(t[mapa] or 0, n) end
+	for mapa, e in pairs(Ll.Completar(clave)) do
+		if not t[mapa] then t[mapa] = e.n end
 	end
 	cuentas[clave] = t
 	return t
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0 (R55): las zonas donde la base de Alfa no tiene un recurso pero los
+-- objetos del mundo de AlfaDatos sí (el juego dice en qué mapa cae cada punto):
+-- se ofrecen «sin ver aún» y sus puntos entran al índice de esa zona para que
+-- la ruta se pueda armar. Solo con AlfaDatos ya cargado (el mapa de Alfa, la Enciclopedia...:
+-- cargarlo pesa; Ll.PrepararDatos lo carga a mano, fuera de combate).
+--   Ll.Completar(clave) -> { [mapa] = { n, pts = { x, y, ... } } }   Ll.SinVer(clave, mapa) -> bool
+---------------------------------------------------------------------------
+local completas = {}
+local function datosListos()
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and type(AD.Listo) == "function" and AD.Listo() and type(AD.Lugares) == "function" then return AD end
+	return nil
+end
+function Ll.PrepararDatos()
+	if datosListos() then return true end
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or type(AD.Cargar) ~= "function" or (InCombatLockdown and InCombatLockdown()) then return false end
+	local ok, si = pcall(AD.Cargar)
+	if ok and si then
+		for k in pairs(cuentas) do cuentas[k] = nil end
+		for k in pairs(completas) do completas[k] = nil end
+	end
+	return ok and si and true or false
+end
+function Ll.Completar(clave)
+	local c = completas[clave]
+	if c then return c end
+	local AD = datosListos()
+	if not AD then return {} end
+	c = {}
+	local g = M.porClave[clave or ""]
+	local gr = g and M.GRUPOS[g]
+	for _, oid in ipairs(gr and gr.ids or {}) do
+		local enBase = M.ZONAS_ALFA and M.ZONAS_ALFA[oid] or {}
+		local ok, lugares = pcall(AD.Lugares, -oid)
+		for _, l in ipairs(ok and type(lugares) == "table" and lugares or {}) do
+			local mapa = l.map
+			if mapa and Ll.ZONAS[mapa] and not enBase[mapa] and type(l.x) == "number" and type(l.y) == "number" then
+				local e = c[mapa]
+				if not e then e = { n = 0, pts = {} } c[mapa] = e end
+				e.n = e.n + 1
+				e.pts[#e.pts + 1], e.pts[#e.pts + 2] = l.x / 100, l.y / 100
+			end
+		end
+	end
+	-- Una zona que la base no tiene de este recurso: sus puntos van al índice (sin ver aún).
+	for mapa, e in pairs(c) do
+		local yaHay = false
+		for _, oid in ipairs(gr and gr.ids or {}) do
+			if M.ZONAS_ALFA and M.ZONAS_ALFA[oid] and M.ZONAS_ALFA[oid][mapa] then yaHay = true end
+		end
+		if yaHay then c[mapa] = nil elseif g and R.AgregarExtra then R.AgregarExtra(mapa, g, e.pts) end
+	end
+	completas[clave] = c
+	return c
+end
+-- Todo se vuelve a contar (otra versión de AlfaDatos; el banco).
+function Ll.OlvidarCompletas()
+	for k in pairs(cuentas) do cuentas[k] = nil end
+	for k in pairs(completas) do completas[k] = nil end
+	for k in pairs(R.extras or {}) do R.extras[k] = nil end
+	if R.OlvidarIndices then R.OlvidarIndices() end
+end
+function Ll.SinVer(clave, mapa)
+	local c = completas[clave]
+	return c ~= nil and c[mapa] ~= nil
 end
 
 local function jugador()
@@ -153,15 +209,14 @@ function Ll.Distancia(claves, mapa, c, wx, wy)
 	for _, clave in ipairs(claves or {}) do
 		local gr = grupo(clave)
 		for _, oid in ipairs(gr and gr.ids or {}) do
-			local propia, respaldo = R.BaseEn(oid, mapa) -- 1.4.7: las dos bases
-			for _, xy in ipairs({ propia or false, respaldo or false }) do
-				if type(xy) == "string" then
-					for x, y in xy:gmatch("([%d%.]+),([%d%.]+)") do medir(tonumber(x), tonumber(y)) end
-				elseif type(xy) == "table" then
-					for i = 1, #xy - 1, 2 do medir(xy[i], xy[i + 1]) end
-				end
+			-- (1.5.0: la base de Alfa, que se carga aquí si hace falta)
+			local xy = (M.ZONAS_ALFA and M.ZONAS_ALFA[oid] and M.ZONAS_ALFA[oid][mapa]) and R.BaseEn(oid, mapa, true) or nil
+			if type(xy) == "string" then
+				for x, y in xy:gmatch("([%d%.]+),([%d%.]+)") do medir(tonumber(x), tonumber(y)) end
 			end
 		end
+		local e = completas[clave] and completas[clave][mapa]
+		if e then for i = 1, #e.pts - 1, 2 do medir(e.pts[i], e.pts[i + 1]) end end
 	end
 	return mejor and math.sqrt(mejor) or nil
 end
@@ -188,7 +243,12 @@ function Ll.Zonas(op)
 		if not pos and c and wx then pos = { c, wx, wy } end
 	end
 	local por = {}
-	local function sumar(clave, campo, peso)
+	-- 1.5.0 (C56): cada punto vale lo probable que es ver ESE recurso vivo ahí
+	-- (los grupos «uno de estos» de las bases: un punto de plata es plata pocas
+	-- veces). El nodo común donde puede salir el raro vale lo que dicen las
+	-- bases que trae del raro, y nada donde el raro ya tiene sus puntos.
+	local function sumar(clave, campo, peso, raro)
+		local esperado = M.ESPERADO_ALFA and M.ESPERADO_ALFA[clave] or nil
 		for mapa, n in pairs(Ll.Puntos(clave)) do
 			local z = por[mapa]
 			if not z then
@@ -196,11 +256,21 @@ function Ll.Zonas(op)
 				por[mapa] = z
 			end
 			z[campo] = z[campo] + n
-			z.efectivo = (z.efectivo or 0) + n * peso
+			local vale
+			if raro then
+				local p = M.EN_LUGAR_ALFA and M.EN_LUGAR_ALFA[raro] and M.EN_LUGAR_ALFA[raro][clave]
+				local propio = M.ESPERADO_ALFA and M.ESPERADO_ALFA[raro] and M.ESPERADO_ALFA[raro][mapa]
+				vale = (propio and propio > 0) and 0 or n * (p or peso)
+			else
+				vale = (esperado and esperado[mapa]) or n * peso
+			end
+			z.efectivo = (z.efectivo or 0) + vale
+			if Ll.SinVer(clave, mapa) then z.sinVer = true end
 		end
 	end
 	for _, c in ipairs(op.claves or {}) do sumar(c, "propios", 1) end
-	for _, c in ipairs(op.anfitriones or {}) do sumar(c, "anfitrion", 0.5) end
+	local raro = op.claves and op.claves[1]
+	for _, c in ipairs(op.anfitriones or {}) do sumar(c, "anfitrion", 0.5, raro) end
 	local lista, densMax = {}, 0
 	for mapa, z in pairs(por) do
 		z.puntos = z.propios + z.anfitrion
@@ -259,6 +329,7 @@ function Ll.Motivo(z, op)
 		partes[2] = format(L["%s sale a veces en lugar de %s: aquí hay %d."], nombreNodo(raro), nombreNodo(anfitrion), z.anfitrion)
 	end
 	-- 1.4.0: lo cerca que está.
+	if z.sinVer then partes[#partes + 1] = L["Ahí no los has visto aún: salen de los datos de Alfa."] end
 	if z.distancia then
 		local d = N.Viaje.Distancia and N.Viaje.Distancia(z.distancia) or (floor(z.distancia + 0.5) .. " yd")
 		partes[#partes + 1] = format(L["El más cercano está a %s de ti."], d)
@@ -308,8 +379,7 @@ function Ll.Buscar(texto)
 	local mejor, puntos
 	for _, gr in ipairs(M.GRUPOS) do
 		if (gr.tipo == "mineria" or gr.tipo == "hierbas") and type(gr.niveles) == "table" then
-			local nombres = { gr.es, gr.en }
-			for _, a in ipairs(gr.alias or {}) do nombres[#nombres + 1] = a end
+			local nombres = { gr.es, gr.en, R.Nombre(M.porClave[gr.clave]) }
 			for _, n in ipairs(nombres) do
 				local c = nucleo(n)
 				local p
@@ -336,6 +406,8 @@ function Ll.Llevar(cosa, op)
 	if InCombatLockdown and InCombatLockdown() then return false, "combate" end
 	op = op or {}
 	op.claves, op.anfitriones = pd.claves, pd.anfitriones
+	-- (O60: los puntos de la base; R55: lo de AlfaDatos, si ya está cargado: no se carga por esto)
+	if R.CargarBase then R.CargarBase(true) end
 	local zonas = Ll.Zonas(op)
 	local z = zonas[1]
 	-- 1.4.1: la zona que elegiste («Cerca de ti», «Recomendado» u otra).
@@ -441,6 +513,7 @@ function Ll.Opciones(cosa)
 		local partes = { nombreZona(z.mapa) }
 		if z.min and z.max then partes[#partes + 1] = format(L["nivel %d–%d"], z.min, z.max) end
 		partes[#partes + 1] = format(L["%d puntos"], z.puntos or 0)
+		if z.sinVer then partes[#partes + 1] = L["sin ver aún"] end
 		return table.concat(partes, " · ")
 	end
 	local function poner(modo, z, titulo, icono)
@@ -488,7 +561,70 @@ function Ll.Elegir(cosa, dueno, alListo)
 	return true, "menu"
 end
 
+---------------------------------------------------------------------------
+-- 1.5.0: «Llévame al banco» y «el instructor más cercano», con lo propio de Alfa
+-- (antes, el buscador del motor). Los lugares salen de BaseIndice.lua
+-- (M.SERVICIOS_ALFA: bancos e instructores de las bases, solo números); el
+-- mapa de cada punto lo dice el juego. Solo los de tu lado (o neutrales) y de
+-- tu continente.
+--   Ll.Servicio(cual) -> { c, wx, wy, mapa, x, y, yardas } | nil   (cual: "banco" | "mineria" | "hierbas" | "pesca")
+--   Ll.IrServicio(cual, etiqueta) -> true | false, motivo ("combate" | "lejos" | "flecha")
+---------------------------------------------------------------------------
+local servicios = {}
+local function listaServicio(cual)
+	local l = servicios[cual]
+	if l then return l end
+	l = {}
+	local s = M.SERVICIOS_ALFA and M.SERVICIOS_ALFA[cual]
+	if type(s) == "string" then
+		for c, x, y, ld in s:gmatch("(%-?%d+),(%-?%d+),(%-?%d+),(%d)") do
+			l[#l + 1] = { c = tonumber(c), wx = tonumber(x), wy = tonumber(y), lado = tonumber(ld) }
+		end
+	end
+	servicios[cual] = l
+	return l
+end
+
+local function enMapa(c, wx, wy)
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and type(AD.EnMapa) == "function" then return AD.EnMapa(c, wx, wy) end
+	return nil
+end
+
+function Ll.Servicio(cual)
+	local C = N.Cliente
+	local c, px, py
+	if C and C.PosicionJugador then c, px, py = C.PosicionJugador() end
+	if not (c and px and py) then return nil end
+	local p = jugador()
+	local lado = (p.faction == "Alliance" and 1) or (p.faction == "Horde" and 2) or 3
+	local mejor, md
+	for _, s in ipairs(listaServicio(cual)) do
+		if s.c == c and (lado == 3 or s.lado == 3 or s.lado == lado) then
+			local dx, dy = s.wx - px, s.wy - py
+			local d = dx * dx + dy * dy
+			if not md or d < md then mejor, md = s, d end
+		end
+	end
+	if not mejor then return nil end
+	local mapa, x, y = enMapa(mejor.c, mejor.wx, mejor.wy)
+	return { c = mejor.c, wx = mejor.wx, wy = mejor.wy, mapa = mapa, x = x, y = y, yardas = math.sqrt(md) }
+end
+
+function Ll.IrServicio(cual, etiqueta)
+	if InCombatLockdown and InCombatLockdown() then return false, "combate" end
+	local s = Ll.Servicio(cual)
+	if not s then return false, "lejos" end
+	local V = N.Viaje
+	if not (s.mapa and V and V.Destino) then return false, "flecha" end
+	local t = V.Destino(s.mapa, s.x, s.y, etiqueta)
+	if not t then return false, "flecha" end
+	if V.Empezar then V.Empezar(t, etiqueta) end
+	return true
+end
+
 AlfaRecoleccion = type(rawget(_G, "AlfaRecoleccion")) == "table" and rawget(_G, "AlfaRecoleccion") or {}
+AlfaRecoleccion.Servicio = function(cual) return Ll.Servicio(cual) end
 AlfaRecoleccion.Opciones = function(cosa) return Ll.Opciones(cosa) end
 AlfaRecoleccion.Elegir = function(cosa, dueno, alListo) return Ll.Elegir(cosa, dueno, alListo) end
 AlfaRecoleccion.Llevar = function(cosa, op) return Ll.Llevar(cosa, op) end

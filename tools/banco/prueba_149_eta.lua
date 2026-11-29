@@ -29,6 +29,10 @@ poner(_G, "GetUnitSpeed", function() return juego.ahora, juego.correr, 7, 4.72 e
 poner(_G, "IsMounted", function() return juego.montado end)
 poner(_G, "IsSwimming", function() return juego.nada end)
 poner(_G, "GetShapeshiftFormID", function() return juego.forma end)
+-- 1.5.0 (puente): sin el motor, el último tramo va por la red a pie de Alfa;
+-- aquí se mide el tiempo en línea recta (el jugador camina derecho al destino).
+poner(V, "Camino", function() return nil, "prueba" end)
+
 
 local ERA = A.MapFrames and A.MapFrames.era or {}
 local function aMapa(c, wx, wy)

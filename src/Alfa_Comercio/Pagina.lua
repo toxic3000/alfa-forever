@@ -20,7 +20,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local ESP = K.ESP
 local L = M.L
@@ -107,14 +106,13 @@ M.AnalizarBolsas = analizar
 if type(AlfaComercio) == "table" then AlfaComercio.AnalizarBolsas = analizar end
 
 ---------------------------------------------------------------------------
--- Ir a un lugar con la flecha del motor (Alfa.Nav.nearby)
+-- Ir a un lugar con la flecha (1.5.0: «Buscar cerca» de Alfa, AlfaCerca)
 ---------------------------------------------------------------------------
 
 local function irA(clase)
-	local Nav = A.Nav
-	local cerca = Nav and Nav.nearby
-	if cerca and cerca.Go then
-		local ok, r = pcall(cerca.Go, clase)
+	local Ce = rawget(_G, "AlfaCerca")
+	if type(Ce) == "table" and type(Ce.Ir) == "function" then
+		local ok, r = pcall(Ce.Ir, clase)
 		if ok then return r end
 	end
 	N.Imprimir(L["No pude buscar el lugar más cercano. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa."])
@@ -630,7 +628,7 @@ local function bloqueCompras(padre)
 	function b:Llenar()
 		local Li = M.Lista
 		local metas = Li.Metas()
-		if #metas > 0 then Li.Codex(true) end
+		if #metas > 0 then Li.Datos(true) end
 		local mats, listos, total = Li.Materiales()
 		local d = { icono = "ic-lista" }
 		local tarjeta = self.Tarjeta

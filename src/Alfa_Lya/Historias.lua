@@ -39,7 +39,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -375,19 +374,12 @@ local function deMiRuta(q)
 		local ok, si = pcall(R.EsDeMiRuta, q, "accept")
 		if ok and si then return true end
 	end
-	local E = A.Engine
-	if E and type(E.WantsQuest) == "function" then
-		local ok, si = pcall(E.WantsQuest, "accept", q)
-		if ok and si then return true end
-	end
-	return false
+	-- 1.5.0: el motor de guías propio (N.Guia).
+	return N.Guia ~= nil and N.Guia.QuiereMision(q, "aceptar")
 end
 
 local function guiaActiva()
-	local E = A.Engine
-	if not (E and type(E.GetGuide) == "function") then return false end
-	local ok, g = pcall(E.GetGuide)
-	return ok and g ~= nil and N.Ajuste("ui.shown") ~= false
+	return N.Guia ~= nil and N.Guia.Hay() and N.Ajuste("ui.shown") ~= false
 end
 
 ---------------------------------------------------------------------------

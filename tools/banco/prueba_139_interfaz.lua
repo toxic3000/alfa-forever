@@ -322,12 +322,13 @@ step("76: ocultar y reordenar las partes de Hoy, y volver al de fábrica", funct
 end)
 
 step("42: un título de paso que quedó en inglés no sale en Hoy", function()
-  local E = A.Engine
-  local GUIA = { id = "prueba-139", title = "Vallefresno" }
-  local vista = { title = "Into Vallefresno", current = 1,
-    goals = { { t = "goto", text = "The road north to Splintertree Post", status = "todo", index = 1 } } }
-  con(E, { GetGuide = function() return GUIA end, GetLiveStep = function() return 1 end, GetStepView = function() return vista end,
-    GetProgress = function() return 1, 5 end, StepNumber = function() return 2 end, StepTotal = function() return 5 end }, function()
+  -- puente 1.5.0: Hoy lee la guía del motor propio (AlfaGuia, por N.Guia)
+  local GUIA = { id = "prueba-139", titulo = "Vallefresno" }
+  local vista = { texto = "Into Vallefresno", tipo = "ir", actual = 1,
+    metas = { { tipo = "ir", texto = "The road north to Splintertree Post", estado = "abierta" } } }
+  if N.Reloj and N.Reloj.OlvidarCompartidos then N.Reloj.OlvidarCompartidos() end
+  con(AlfaGuia, { Actual = function() return GUIA end, Indice = function() return 1 end, PasoVivo = function() return 1, vista end,
+    Vista = function() return vista end, Avance = function() return 1, 5 end }, function()
     local d = P.TarjetaPaso()
     check(d, "sin tarjeta del paso")
     if d then
@@ -401,8 +402,10 @@ end)
 ---------------------------------------------------------------------------
 step("39: «Deshacer» devuelve el último cambio de un ajuste", function()
   A.Fire("SHOW_OPTIONS", "bienvenida") RUN_TIMERS(1)
+  -- (1.5.0: «Letra más grande» va de la mano con nucleo.letra y son dos ajustes de un
+  -- solo cambio; aquí uno que va solo)
   O.OlvidarDeshacer()
-  local antes = A.Get("nucleo.letraGrande") and true or false
+  local antes = A.Get("nucleo.daltonico") and true or false
   -- Lo que Alfa cambia sola no se deshace: solo lo que pide el jugador.
   con(N, { PidioJugador = function() return false end }, function() A.Set("bienvenida.anuncios", false) end)
   check(not O.PuedeDeshacer(), "un cambio que no pidió el jugador quedó para deshacer")
@@ -410,7 +413,7 @@ step("39: «Deshacer» devuelve el último cambio de un ajuste", function()
   O.OlvidarDeshacer()
   local pj = N.PidioJugador
   N.PidioJugador = function() return true end
-  A.Set("nucleo.letraGrande", not antes)
+  A.Set("nucleo.daltonico", not antes)
   RUN_TIMERS(1)
   check(O.PuedeDeshacer(), "no hay nada que deshacer tras un cambio")
   local f = O.frame or rawget(_G, "AlfaOptions")
@@ -418,7 +421,7 @@ step("39: «Deshacer» devuelve el último cambio de un ajuste", function()
   for _, b in ipairs(f.footerButtons.left) do if b:IsShown() and textosDe(b):find("Deshacer", 1, true) then hay = true end end
   check(hay, "el pie no muestra «Deshacer»")
   check(O.Deshacer() == 1, "Deshacer no devolvió un ajuste")
-  check((A.Get("nucleo.letraGrande") and true or false) == antes, "Deshacer no lo dejó como estaba")
+  check((A.Get("nucleo.daltonico") and true or false) == antes, "Deshacer no lo dejó como estaba")
   check(not O.PuedeDeshacer(), "Deshacer se quedó con algo")
   -- Restablecer página es un solo cambio (se deshace de una vez).
   A.Set("bienvenida.aullido", false)
@@ -497,9 +500,10 @@ end)
 -- 77: Planes
 ---------------------------------------------------------------------------
 step("77: Planes se reordena (las pestañas de la guía) y se ve en el mapa", function()
-  local E = A.Engine
+  -- puente 1.5.0: las pestañas son del motor propio (AlfaGuia.MoverPestana)
+  local E = AlfaGuia
   local movido
-  con(E, { MoveTab = function(a, b) movido = { a, b } end }, function()
+  con(E, { MoverPestana = function(a, b) movido = { a, b } return true end }, function()
     check(Ru.MoverPlan(3, 1), "MoverPlan no movió")
   end)
   check(movido and movido[1] == 3 and movido[2] == 1, "no pidió mover la pestaña 3 a la 1")

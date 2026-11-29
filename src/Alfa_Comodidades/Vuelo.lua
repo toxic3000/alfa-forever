@@ -18,7 +18,7 @@
 -- tiempo es una estimación ("~").
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 
 local legible = M.Legible
@@ -296,6 +296,18 @@ local function parar()
 	end
 end
 
+local enganchada = false
+local function engancharBarra()
+	if enganchada then return end
+	local base = rawget(_G, "AlfaFlightTimer")
+	if not (type(base) == "table" and base.HookScript) then return end
+	enganchada = true
+	construir(base)
+	base:HookScript("OnShow", function() M.Seguro(arrancar) end)
+	base:HookScript("OnHide", function() M.Seguro(parar) end)
+	if base:IsShown() then arrancar() end
+end
+
 N.AlConectar(function()
 	-- Un /reload en el aire: el viaje guardado sigue si es reciente.
 	local d = N.DatosPersonaje(M.ID)
@@ -314,16 +326,11 @@ N.AlConectar(function()
 	else
 		d.viaje = nil
 	end
-	-- La barra de vuelo del motor (Maps.GetFlightFrame la crea si aún no existe,
-	-- así no depende del orden en que el juego corre los OnLogin; 1.1.6).
-	local Maps = A.Maps
-	local base = Maps and Maps.GetFlightFrame and Maps.GetFlightFrame() or _G.AlfaFlightTimer
-	if not (base and base.HookScript) then return end
-	construir(base)
-	base:HookScript("OnShow", function() M.Seguro(arrancar) end)
-	base:HookScript("OnHide", function() M.Seguro(parar) end)
-	if base:IsShown() then arrancar() end
+	engancharBarra()
 end)
+-- 1.5.0: la barra del temporizador de vuelo se busca por su nombre (sin el
+-- motor); si aún no existe al entrar, se vuelve a buscar al despegar.
+N.Evento("PLAYER_CONTROL_LOST", function() if not enganchada then engancharBarra() end end)
 
 M.AlCambiar({ "vueloParada" }, function()
 	if not activo() then ocultar() elseif ticker then actualizar() end

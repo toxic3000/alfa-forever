@@ -16,7 +16,7 @@
 -- en combate. En el banco, la última casilla es "comprar otra" con su costo.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D = M.Datos
 local K = N.Kit
 

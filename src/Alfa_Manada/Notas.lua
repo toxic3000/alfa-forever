@@ -28,7 +28,6 @@
 -- 1.3.6: «buen lugar para juntar» en vez de «spot de farmeo» en lo que lees (la capa y /alfa spot siguen igual).
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local No = {}
@@ -242,7 +241,7 @@ end
 
 local firmas = {}
 local function capa(nombre, lista, color, icono, visible, forzar)
-	local P = A.Pins
+	local P = N.Pines
 	local pins, partes = {}, {}
 	local mini = on("minimapa")
 	if visible then
@@ -262,14 +261,14 @@ local function capa(nombre, lista, color, icono, visible, forzar)
 	local f = (mini and "m" or "-") .. table.concat(partes, "|")
 	if forzar or f ~= firmas[nombre] then
 		firmas[nombre] = f
-		pcall(P.SetLayer, nombre, pins, { world = true, minimap = mini, edge = false })
+		pcall(P.Capa, nombre, pins, { world = true, minimap = mini, edge = false })
 	end
-	pcall(P.SetLayerVisible, nombre, visible)
+	pcall(P.Visible, nombre, visible)
 end
 
 function No.Pintar(forzar)
-	local P = A.Pins
-	if not (P and P.SetLayer) then return end
+	local P = N.Pines
+	if not (P and P.Capa) then return end
 	local r, g, b = acento()
 	capa(CAPA, activo() and No.Lista("nota") or {}, { r, g, b, 1 }, "icon-note", activo(), forzar)
 	-- 1.3.0: los spots de farmeo, en su propia capa (dorados).

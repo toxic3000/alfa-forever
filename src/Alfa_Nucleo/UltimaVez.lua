@@ -18,7 +18,6 @@
 -- Ajuste: nucleo.ultimaVez (de fábrica, prendido).
 
 local _, N = ...
-local A = N.A
 local K = N.Kit
 local L = K and K.L or N.Textos(N.EN)
 
@@ -66,15 +65,12 @@ end
 
 -- Tu guía y su avance: nombre, hechos, total | nil.
 local function guia()
-	local E = A and A.Engine
-	if not (E and E.GetGuide) then return nil end
-	local g = llamar(E.GetGuide)
-	if type(g) ~= "table" then return nil end
-	local nombre = texto(g.title) or texto(g.name)
-	local U2 = A.UI and A.UI.GuideLabel
-	if type(U2) == "function" then nombre = texto(llamar(U2, g)) or nombre end
-	local hechos, total = llamar(E.GetProgress)
-	hechos, total = tonumber(hechos), tonumber(total)
+	-- 1.5.0: del motor de guías propio (N.Guia).
+	local G = N.Guia
+	local g = G and G.Actual()
+	if not g then return nil end
+	local nombre = texto(g.titulo)
+	local hechos, total = G.Avance()
 	if not (nombre and total and total > 0 and hechos) then return nil end
 	return nombre, hechos, total
 end

@@ -15,6 +15,11 @@
 --   AlfaMazmorras.Recomendada() -> { key, nombre, zona, min, max, modo, recoger, esperan, hecha } | nil
 --   AlfaMazmorras.Preparar(key) -> true         recoge lo que puedes tomar y te lleva a la entrada
 --   AlfaMazmorras.Frase(key) -> texto           qué hará Prepárame, en palabras
+--   AlfaMazmorras.Clave(mapa) -> key | nil      (1.5.0) la mazmorra de un mapa de instancia
+--   AlfaMazmorras.Lista() -> { { key, nombre, zona, min, max, tipo, jefes }, ... }   (1.5.0) desde los datos propios
+--   AlfaMazmorras.Entregar(key) -> true | false  (1.5.0) entrega lo que terminaste (plan de Alfa; si no, dice por qué)
+-- 1.5.0: DUNGEON_TOAST ya no depende del motor: Alfa la pide sola al subir de
+-- nivel (M.RevisarAbiertas, una vez por mazmorra y personaje).
 --   1.3.7:
 --   AlfaMazmorras.Tarjeta() -> t | nil   la tarjeta de Hoy con tu mazmorra:
 --       { key, nombre, modo, titulo, texto ("Minas de la Muerte · 3 misiones para recoger"),
@@ -27,7 +32,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D, P, V = M.D, M.P, M.V
@@ -47,16 +51,13 @@ end, function() return V.Visible() end)
 ---------------------------------------------------------------------------
 local actual -- { pedido, aviso, turno, cerrado }
 
-local function CT() return A.UI and A.UI.ClassToast end
-
--- Le dice al motor que el aviso se fue (una sola vez, y solo si sigue siendo el suyo).
+-- Le dice a quien lo pidió que el aviso se fue (una sola vez).
 local function cerrar(a)
 	if not a or a.cerrado then return end
 	a.cerrado = true
 	if actual == a then actual = nil end
-	local ct = CT()
 	local p = a.pedido
-	if p and p.Cerrar and (not ct or ct.current == p.modelo) then D.Llamar(p.Cerrar) end
+	if p and p.Cerrar then D.Llamar(p.Cerrar) end
 end
 
 local function alOcultar(self)
@@ -67,7 +68,7 @@ local function alOcultar(self)
 	end
 end
 
-N.Reemplazar("DUNGEON_TOAST", function(p)
+local function tarjeta(p)
 	if p.accion == "ocultar" then
 		-- El motor lo cerró (otro aviso, un cambio de ajuste): se quita el nuestro.
 		local a = actual
@@ -81,7 +82,11 @@ N.Reemplazar("DUNGEON_TOAST", function(p)
 	local m = p.modelo or {}
 	local key = m.dungeon
 	if type(key) ~= "string" then error("DUNGEON_TOAST sin mazmorra") end
-	local d = D.Info(key) or (A.Dungeons and A.Dungeons.Get and D.Llamar(A.Dungeons.Get, key)) or { name = key }
+	-- (una vez por mazmorra y personaje, la pida quien la pida)
+	local dp = N.DatosPersonaje(D.ID)
+	if type(dp.anunciadas) ~= "table" then dp.anunciadas = {} end
+	dp.anunciadas[key] = true
+	local d = D.Info(key) or { name = D.Nombre(key) }
 	local e = P.Estado(key)
 	local rango = d.minLevel and (d.maxLevel and d.maxLevel ~= d.minLevel and (d.minLevel .. "\226\128\147" .. d.maxLevel) or tostring(d.minLevel))
 	local partes = {}
@@ -114,9 +119,49 @@ N.Reemplazar("DUNGEON_TOAST", function(p)
 	end
 	if actual and actual ~= a then cerrar(actual) end
 	actual = a
-	-- Por si el aviso cede su lugar a otro sin ocultarse: el motor no se queda esperando.
+	-- Por si el aviso cede su lugar a otro sin ocultarse: quien lo pidió no se queda esperando.
 	if N.Despues then N.Despues(40, function() cerrar(a) end) end
-end)
+end
+N.Reemplazar("DUNGEON_TOAST", tarjeta)
+
+---------------------------------------------------------------------------
+-- 1.5.0: la tarjeta la decide Alfa (antes el motor): al subir de nivel, la
+-- mazmorra cuyas misiones se te acaban de abrir (las que ya puedes recoger),
+-- una sola vez por personaje y mazmorra, la que mejor te queda. Con el ajuste
+-- de siempre (dungeons.headsUp; sin él, sí) y fuera de combate.
+---------------------------------------------------------------------------
+local function anunciadas()
+	local d = N.DatosPersonaje(D.ID)
+	if type(d.anunciadas) ~= "table" then d.anunciadas = {} end
+	return d.anunciadas
+end
+
+function M.RevisarAbiertas()
+	if N.Ajuste and N.Ajuste("dungeons.headsUp") == false then return nil end
+	if not D.Datos() then return nil end
+	local nivel, lado = D.Nivel(), D.Lado()
+	local ya = anunciadas()
+	local mejor, distancia
+	for _, d in ipairs(D.Lista()) do
+		local lo, hi = d.minLevel or 99, d.maxLevel or d.minLevel or 60
+		if not ya[d.key] and nivel >= lo - 1 and nivel <= hi and not D.CapitalEnemiga(d.key, lado) then
+			local e = P.Estado(d.key)
+			if #e.recoger > 0 then
+				local b = D.MejorNivel(d.key) or lo
+				local dist = math.abs(b - nivel)
+				if not mejor or dist < distancia then mejor, distancia = d, dist end
+			end
+		end
+	end
+	if not mejor then return nil end
+	ya[mejor.key] = true
+	tarjeta({ modelo = { dungeon = mejor.key } })
+	return mejor.key
+end
+
+N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, fn) return fn end)("mazmorras.abiertas", function()
+	N.FueraDeCombate("mazmorras.abiertas", function() M.RevisarAbiertas() end)
+end))
 
 ---------------------------------------------------------------------------
 -- El contrato
@@ -135,7 +180,24 @@ AlfaMazmorras = {
 		}
 	end,
 	Preparar = function(key) return P.Preparar(key) end,
+	-- 1.5.0: entregar lo que terminaste de esa mazmorra (un plan de Alfa a quien recibe cada una). -> true | false
+	Entregar = function(key) return P.Entregar(key) end,
 	Frase = function(key) return P.Frase(P.Estado(key)) end,
+	-- 1.5.0: la clave de la mazmorra de un mapa de instancia (la Enciclopedia la usa).
+	Clave = function(mapa) return D.Clave(mapa) end,
+	-- 1.5.0 (O57): el paquete de consejos (Alfa_Mazmorras_Consejos) entrega los suyos al cargar.
+	RecibirConsejos = function(t) return D.RecibirConsejos(t) end,
+	-- 1.5.0 (para el paquete 6): la lista de mazmorras desde los datos propios (sin el motor).
+	--   -> { { key, nombre, zona, min, max, tipo ("dungeon" | "raid"), jefes (cuántos) }, ... } (por nivel)
+	-- Sin los datos cargados (en combate), lo guardado en la cuenta.
+	Lista = function()
+		local out = {}
+		for _, d in ipairs(D.Lista()) do
+			out[#out + 1] = { key = d.key, nombre = d.name, zona = d.zoneName, min = d.minLevel, max = d.maxLevel,
+				tipo = d.kind, jefes = d.bosses }
+		end
+		return out
+	end,
 }
 
 -- 1.3.7: la tarjeta de Hoy («X · 3 misiones para recoger · Prepárame»).

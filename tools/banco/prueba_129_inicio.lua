@@ -457,10 +457,23 @@ step("Camino al 60: lo que falta, tu ritmo y tus tramos", function()
   CA.Anotar()
   check(c.camino.dias[hoy].xp == antes + 500, "el minuto de juego no sumó la XP de hoy")
   -- Los tramos con las guías y las mazmorras.
-  con(A, { Guides = setmetatable({ List = function() return GUIAS end, GuideMatches = function() return true end, SuggestSource = false },
-    { __index = A.Guides }) }, function()
-    con(A, { Dungeons = { List = function() return MAZ end, BestAt = function(k) return ({ wc = 20, sm = 34, mc = 60 })[k] end,
-      EnemyCapital = function() return nil end } }, function()
+  -- puente 1.5.0: las guías del motor propio (AlfaGuia.Lista) y la lista de
+  -- mazmorras de Alfa (AlfaMazmorras.Lista), sin los del motor.
+  local CAT = { Leveling = "nivel", Professions = "oficio" }
+  local GuiaFalsa = setmetatable({ Lista = function()
+    local out = {}
+    for i, g in ipairs(GUIAS) do
+      out[i] = { id = g.id, titulo = g.title, desde = g.minLevel, hasta = g.maxLevel, categoria = CAT[g.category or "Leveling"] }
+    end
+    return out
+  end }, { __index = rawget(_G, "AlfaGuia") })
+  local MazLista = setmetatable({ Lista = function()
+    local out = {}
+    for i, d in ipairs(MAZ) do out[i] = { key = d.key, nombre = d.name, tipo = d.kind, min = d.minLevel, max = d.maxLevel } end
+    return out
+  end }, { __index = rawget(_G, "AlfaMazmorras") })
+  con(_G, { AlfaGuia = GuiaFalsa }, function()
+    con(_G, { AlfaMazmorras = MazLista }, function()
       local t = CA.Tramos()
       local d = {}
       for i, x in ipairs(t) do d[i] = x.desde .. "-" .. x.hasta .. ":" .. x.id end

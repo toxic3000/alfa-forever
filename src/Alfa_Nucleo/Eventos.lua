@@ -78,3 +78,65 @@ function N.PorPrefijo(prefijo, fn)
 		end
 	end)
 end
+
+---------------------------------------------------------------------------
+-- 1.5.0 (O66): eventos pesados solo mientras sirven. Los de unidad (UNIT_*)
+-- llegan cientos de veces en grupo o banda; un módulo dormido (su ajuste
+-- apagado, sin grupo, fuera de lo que le toca) no debe ni recibirlos.
+--   N.Pesado(clave, evento, unidades, fn, activo) -> marco
+--       unidades: nil (todas), "player" o { "party1", "party2" } (hasta 2, como el juego)
+--       activo(): true mientras debe escuchar; se vuelve a mirar al cambiar un
+--       ajuste, el grupo, la zona o al entrar (y con N.RevisarPesados()).
+--   N.PesadoOyendo(clave) -> bool   (para el banco)
+---------------------------------------------------------------------------
+do
+	local pesados = {}
+	local function revisar(p)
+		local ok, on = pcall(p.activo)
+		on = ok and on and true or false
+		if on == p.oyendo then return end
+		if on then
+			local bien = false
+			if p.unidades and p.marco.RegisterUnitEvent then
+				bien = pcall(p.marco.RegisterUnitEvent, p.marco, p.evento, p.unidades[1], p.unidades[2])
+			end
+			if not bien then bien = pcall(p.marco.RegisterEvent, p.marco, p.evento) end
+			p.oyendo = bien and true or false
+		else
+			pcall(p.marco.UnregisterEvent, p.marco, p.evento)
+			p.oyendo = false
+		end
+	end
+	function N.RevisarPesados()
+		for _, p in pairs(pesados) do revisar(p) end
+	end
+	local revisarPronto = N.Juntar(N.RevisarPesados)
+	local oyendo = false
+	function N.Pesado(clave, evento, unidades, fn, activo)
+		assert(type(clave) == "string" and type(evento) == "string" and type(fn) == "function", "Pesado: clave, evento y función")
+		if type(unidades) == "string" then unidades = { unidades } end
+		local p = pesados[clave]
+		if not p then
+			p = { marco = CreateFrame("Frame"), oyendo = false }
+			pesados[clave] = p
+		elseif p.oyendo then
+			pcall(p.marco.UnregisterEvent, p.marco, p.evento)
+			p.oyendo = false
+		end
+		p.evento, p.unidades, p.activo = evento, unidades, type(activo) == "function" and activo or function() return true end
+		p.marco:SetScript("OnEvent", function(_, ev, ...) N.Correr(fn, ev, ...) end)
+		revisar(p)
+		if not oyendo then
+			oyendo = true
+			if N.Escuchar then N.Escuchar("SETTING_CHANGED", revisarPronto) end
+			if N.Evento then
+				for _, ev in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do N.Evento(ev, revisarPronto) end
+			end
+		end
+		return p.marco
+	end
+	function N.PesadoOyendo(clave)
+		local p = pesados[clave]
+		return p ~= nil and p.oyendo == true
+	end
+end

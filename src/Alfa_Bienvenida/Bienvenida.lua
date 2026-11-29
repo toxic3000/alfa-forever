@@ -62,7 +62,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 
 local ID = "bienvenida"
@@ -233,14 +232,15 @@ local function alAbrirAlfa()
 end
 
 -- Por los dos caminos que abren la ventana: N.Ventana.Abrir (los módulos) y el
--- del motor (el minimapa y el menú Esc, mientras la ventana sea del motor).
+-- mensaje SHOW_OPTIONS (el minimapa, el menú Esc, la lista de addons). 1.5.0:
+-- sin el gancho a la interfaz del motor.
 if hooksecurefunc then
 	local V = N.Ventana
 	if type(V) == "table" and type(V.Abrir) == "function" then
 		hooksecurefunc(V, "Abrir", function() K.Llamar(alAbrirAlfa) end)
 	end
-	if A.UI then pcall(hooksecurefunc, A.UI, "ShowOptions", function() K.Llamar(alAbrirAlfa) end) end
 end
+N.Escuchar("SHOW_OPTIONS", function() N.Despues(0, function() K.Llamar(alAbrirAlfa) end) end)
 
 N.Evento("PLAYER_ENTERING_WORLD", function(_, inicio, recarga)
 	if inicio == true and not recarga then N.DatosPersonaje(ID).aulloSesion = nil end
@@ -258,8 +258,8 @@ local function enCinematica()
 end
 
 local function eleccionDeCamino()
-	local RC = A.UI and A.UI.RouteChoice
-	return RC and RC.IsShown and RC.IsShown() or false
+	-- 1.5.0: la elección de camino es de Rutas (N.Reemplazar "ROUTE_CHOICE").
+	return N.ReemplazoVisible and N.ReemplazoVisible("ROUTE_CHOICE") == true or false
 end
 
 local function libre(motivo)

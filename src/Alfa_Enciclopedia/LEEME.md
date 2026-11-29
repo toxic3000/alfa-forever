@@ -1,6 +1,6 @@
 # Alfa - Enciclopedia
 
-La wiki del juego dentro de Alfa: **todos** los objetos, monturas, mascotas, PNJ, misiones, zonas y raros, aunque no los tengas, con dónde conseguirlos y cómo llegar. Reemplaza el buscador del motor (`SHOW_LOOKUP`) y su sección de raros (`SHOW_RARES`). Todo es código propio de Alfa sobre los datos del motor (`Alfa_Codex`, `Alfa_ItemDB`, `Lookup`): no copia datos.
+La wiki del juego dentro de Alfa: **todos** los objetos, monturas, mascotas, PNJ, misiones, zonas y raros, aunque no los tengas, con dónde conseguirlos y cómo llegar. Reemplaza el buscador del motor (`SHOW_LOOKUP`) y su sección de raros (`SHOW_RARES`). Todo es código propio de Alfa sobre los datos propios de Alfa (1.5.0: `AlfaDatos`, con `Alfa_Datos` y, a pedido, `Alfa_Datos_Objetos`; `Datos.lua` arma los registros y ordena las fuentes) y los nombres que da el juego en tu idioma (`Nombres.lua` pide los que faltan, de a pocos): nada del motor.
 
 - **Ventana** (`K.Ventana` + `K.ListaFicha`): buscador en español o en inglés (también `#12345` por número), los tipos con cuántos encuentra cada uno (si el tuyo no tiene nada y otro sí, cambia solo), los filtros del tipo y la lista virtual con la ficha.
 - **Filtros:** objetos por tipo, subtipo (solo si el tipo tiene varios), calidad, nivel, ranura y "Puedo usar" (clase, armadura, armas, nivel y profesión, con el motor de equipo); PNJ por oficio; misiones por nivel y "Para mí"; raros y tesoros, y "En mi zona". Las opciones salen de lo que hay.

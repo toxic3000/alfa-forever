@@ -74,6 +74,12 @@ end
 
 step("Con pasos omitidos Hoy no dice «Guía completa»; terminada, «Seguir con X»", function()
   vistas = { { status = "done" }, { status = "done", skipped = true, title = "Mata jabalíes" }, { status = "done" } }
+  -- puente 1.5.0: Hoy lee la guía del motor propio (N.Guia); el rastreador, la de siempre.
+  -- (los pasos de AlfaGuia traen el espejo del motor viejo: status, skipped, title)
+  vistas[1].estado, vistas[3].estado = "hecho", "hecho"
+  vistas[2].estado, vistas[2].texto = "omitido", "Mata jabalíes"
+  local propia = GUIA_FALSA({ id = GUIA.id, titulo = GUIA.title, total = 3, hechos = 3, indice = 3, pasos = vistas })
+  con(_G, { AlfaGuia = propia }, function()
   con(E, motorFalso(), function()
     con(Ru.Rastreador, { Fin = function() return nil end }, function()
       local d = P.TarjetaPaso()
@@ -82,13 +88,14 @@ step("Con pasos omitidos Hoy no dice «Guía completa»; terminada, «Seguir con
       check(d and (d.texto or ""):find("quedó 1 paso", 1, true), "no dice «quedó 1 paso sin hacer»: " .. tostring(d and d.texto))
       check(d and d.secundaria and d.secundaria.texto == "Recuperar lo omitido", "no ofrece «Recuperar lo omitido»")
       -- Terminada de verdad: la que sigue a un clic.
-      vistas[2].skipped = nil
+      vistas[2].skipped, vistas[2].estado = nil, "hecho"
       con(Ru.Siguiente, { Proponer = function() return { id = "otra", nombre = "Los Baldíos (10-20)" } end }, function()
         local d2 = P.TarjetaPaso()
         check(d2 and d2.fin, "con todo hecho Hoy no dice que terminó")
         check(d2 and d2.accion and d2.accion.texto == "Seguir con Los Baldíos (10-20)", "Hoy no propone la que sigue: " .. tostring(d2 and d2.accion and d2.accion.texto))
       end)
     end)
+  end)
   end)
 end)
 

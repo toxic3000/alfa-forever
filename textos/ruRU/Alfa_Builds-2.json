@@ -104,7 +104,6 @@
  "Ese build es para otra clase.": "Этот билд для другого класса.",
  "Ese talento necesita antes otro talento completo (la flecha del árbol).": "Для этого таланта сначала нужен другой талант целиком (стрелка в дереве).",
  "Ese texto es demasiado largo para un build.": "Этот текст слишком длинный для билда.",
- "Eso no es una cadena de build de Alfa. Empieza con ALFA1;": "Это не строка билда Alfa. Она начинается с ALFA1;",
  "Espalda": "Спина",
  "Espera a que el tanque tenga al enemigo bien agarrado antes de pegar fuerte.": "Подождите, пока танк надежно удержит противника, прежде чем бить сильно.",
  "Espíritu": "Дух",
@@ -128,5 +127,6 @@
  "Fuego para subir": "Огонь для прокачки",
  "Fuerza": "Сила",
  "Furia": "Неистовство",
- "Furia con dos armas": "Неистовство с двумя оружиями"
+ "Furia con dos armas": "Неистовство с двумя оружиями",
+ "Esa cadena no es un build de Alfa: empieza con ALFA1;": "Это не строка билда Alfa. Она начинается с ALFA1;"
 }

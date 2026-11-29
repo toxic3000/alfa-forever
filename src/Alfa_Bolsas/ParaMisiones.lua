@@ -10,15 +10,16 @@
 --   * con el banco abierto: «Saca lo de tus misiones», con «Sacarlo», que lo
 --     pasa a tus bolsas por lotes (Lotes.lua, el clic derecho del juego), solo
 --     lo que falta (montón por montón).
--- Las misiones y sus objetivos son los del motor (Alfa.QuestDB:
--- ObjectivesForItem, con cur/max/done de tu registro). Nada en combate,
--- nunca sin tu clic. Ajuste bolsas.paraMisiones (sí).
+-- 1.5.0 (R48): las misiones que piden cada objeto salen de los datos de Alfa
+-- (AlfaDatos.PideObjeto) y cuánto falta, de tu registro del juego (C_QuestLog:
+-- M.FaltaDeMisiones, Bolsas.lua). Nada en combate, nunca sin tu clic.
+-- Ajuste bolsas.paraMisiones (sí).
 --
 --   Pm.Lista(enVivo) -> { { id, enBanco, falta, titulo, casillas = { { bolsa, casilla, cuantos } } } }
 --   Pm.Sacar(lista) -> true si empezó
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D = M.Datos
 local K = N.Kit
 
@@ -30,28 +31,15 @@ M.ParaMisiones = Pm
 local function encendido() return M.Get("paraMisiones") ~= false end
 
 local function Q()
-	local q = A and A.QuestDB
-	if type(q) ~= "table" or type(q.ObjectivesForItem) ~= "function" then return nil end
-	if type(q.IsRunning) == "function" and not q.IsRunning() then return nil end
-	return q
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or type(AD.PideObjeto) ~= "function" then return nil end
+	return AD
 end
 
 -- Lo que una misión de tu registro aún pide de ese objeto: -> falta, título
-local function falta(q, id)
-	local ok, objs = pcall(q.ObjectivesForItem, id)
-	if not ok or type(objs) ~= "table" then return 0 end
-	local mas, titulo = 0, nil
-	for _, o in ipairs(objs) do
-		if type(o) == "table" and not o.done then
-			local f = (M.Num(o.max) or 1) - (M.Num(o.cur) or 0)
-			if f > mas then
-				mas = f
-				local okT, t = pcall(q.GetQuestTitle, o.q)
-				titulo = okT and M.Texto(t) or nil
-			end
-		end
-	end
-	return mas, titulo
+local function falta(_, id)
+	local f, titulo = M.FaltaDeMisiones(id, true)
+	return f or 0, titulo
 end
 
 -- Lo que hay en tu banco: id -> { cuantos, casillas }

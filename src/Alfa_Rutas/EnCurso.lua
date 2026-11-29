@@ -1,16 +1,16 @@
 -- Alfa - Rutas: «Lo que sigues» (1.3.7), todo lo que tienes en curso
 -- (toxic3000 / La Jauría). GPL-3.0.
 --
--- El motor deja abiertas hasta Engine.MAX_TABS guías a la vez (12 desde la
--- 1.3.7; tools/parches.py): las que abres tú, y también los planes, rutas,
+-- El motor deja abiertas hasta AlfaGuia.MAX_PESTANAS guías a la vez (Motor.lua;
+-- 1.5.0: el motor propio): las que abres tú, y también los planes, rutas,
 -- circuitos y recogidas que arma Alfa (cada uno es una guía en su pestaña).
 -- Se ven y se manejan en la sección Planes de la ventana de Alfa
 -- (PaginaPlanes.lua): cuánto llevas de cada una, cuándo la tocaste, Seguir,
 -- Fijar y Quitar (con Deshacer). Tu plan de metas (Mis planes) sale también,
 -- aunque no ocupa pestaña.
 --
--- Con las 12 ocupadas, abrir otra no se bloquea: el motor llama a
--- Engine.HacerLugar (EC.HacerLugar) y Alfa quita la que tocaste hace más
+-- Con todas ocupadas, abrir otra no se bloquea: el motor llama a
+-- AlfaGuia.HacerLugar (EC.HacerLugar) y Alfa quita la que tocaste hace más
 -- tiempo (a igual, la que da menos experiencia), nunca la que sigues ni las
 -- fijadas, con un aviso «Quité "X" para hacer lugar» y su Deshacer. Solo si
 -- todas están fijadas sale el cuadro «¿cuál quitas?» (EC.Elegir).
@@ -27,7 +27,7 @@
 -- AlfaRuta.CuentaPlanes(), AlfaRuta.TextoLleno().
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 
 local EC = {}
@@ -38,7 +38,7 @@ local format, floor, max, min, concat = string.format, math.floor, math.max, mat
 
 local PAGINA = "planes" -- la sección Planes (PaginaPlanes.lua)
 
-local function E() return M.Motor("Engine") end
+local function G() return M.Guia end
 local function ahora() return (GetServerTime and GetServerTime()) or (time and time()) or 0 end
 local function llamar(fn, ...)
 	if type(fn) ~= "function" then return nil end
@@ -80,8 +80,7 @@ end
 function EC.Fijada(id) return type(id) == "string" and fijadas()[id] == true end
 
 local function guiaActiva()
-	local e = E()
-	local g = e and e.GetGuide and llamar(e.GetGuide)
+	local g = G().Actual()
 	return type(g) == "table" and g.id or nil
 end
 
@@ -89,28 +88,21 @@ end
 -- La lista
 ---------------------------------------------------------------------------
 function EC.Maximo()
-	local e = E()
-	return (e and tonumber(e.MAX_TABS)) or 12
+	return tonumber(G().MAX_PESTANAS) or 12
 end
 
-local function pestanas(conCuentas)
-	local e = E()
-	if not (e and e.GetTabs) then return {}, 0 end
-	local ok, tabs, activa = pcall(e.GetTabs, conCuentas)
+local function pestanas()
+	local ok, tabs, activa = pcall(G().Pestanas)
 	if not ok or type(tabs) ~= "table" then return {}, 0 end
 	return tabs, tonumber(activa) or 0
 end
 
-local function guiaDe(id)
-	local Gd = M.Motor("Guides")
-	return Gd and Gd.Get and llamar(Gd.Get, id) or nil
-end
+local function fichaDe(id) return G().Ficha(id) end
 
 local function nombreDe(t)
-	local g = guiaDe(t.guideId)
-	local n = g and M.NombreGuia and M.NombreGuia(g)
+	local n = G().Titulo(t.id)
 	if type(n) == "string" and n ~= "" then return n end
-	return type(t.title) == "string" and t.title ~= "" and t.title or tostring(t.guideId or "?")
+	return type(t.titulo) == "string" and t.titulo ~= "" and t.titulo or tostring(t.id or "?")
 end
 
 function EC.Cuantas()
@@ -132,11 +124,12 @@ function EC.Lista()
 	local tabs, activa = pestanas(true)
 	local toc, fij = tocadas(), fijadas()
 	for i, t in ipairs(tabs) do
-		if type(t) == "table" and t.guideId then
-			out[#out + 1] = { tipo = "guia", indice = i, id = t.guideId, nombre = nombreDe(t), activa = i == activa,
-				fijada = fij[t.guideId] == true,
-				paso = tonumber(t.stepNumber), pasos = tonumber(t.stepTotal), hechos = tonumber(t.done), total = tonumber(t.total),
-				tocada = tonumber(toc[t.guideId]) }
+		if type(t) == "table" and t.id then
+			local paso = (i == activa) and G().Indice() or nil
+			out[#out + 1] = { tipo = "guia", indice = i, id = t.id, nombre = nombreDe(t), activa = i == activa,
+				fijada = fij[t.id] == true,
+				paso = tonumber(paso), pasos = (i == activa) and G().Total() or nil, hechos = tonumber(t.hechos), total = tonumber(t.total),
+				tocada = tonumber(toc[t.id]) }
 		end
 	end
 	local Pl = M.Planes
@@ -190,8 +183,8 @@ local refrescar
 local deshacer -- { guias = { { id, at } }, activa = id, plan = id } | { lugar = { id, at }, nueva = id, activa = id }
 
 local function indiceDe(id)
-	for i, t in ipairs((pestanas(false))) do
-		if t.guideId == id then return i end
+	for i, t in ipairs((pestanas())) do
+		if t.id == id then return i end
 	end
 	return nil
 end
@@ -203,10 +196,9 @@ function EC.Seguir(it)
 		if AlfaPlanes and AlfaPlanes.Abrir then AlfaPlanes.Abrir(it.id) end
 		return true
 	end
-	local e = E()
 	local i = indiceDe(it.id)
-	if not (e and e.SelectTab and i) then return false end
-	llamar(e.SelectTab, i)
+	if not i then return false end
+	llamar(G().ElegirPestana, i)
 	tocar(it.id)
 	if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
 	if refrescar then refrescar() end
@@ -228,22 +220,12 @@ local function avisoDeshacer(titulo, texto, conPlanes)
 	M.Aviso(titulo, texto, { icono = "ic-lista", pedido = true, lya = false, historial = false, acciones = acs })
 end
 
--- Quita la pestaña del motor que ya no está en la ventana de guía: el aviso de
--- «pestaña cerrada» de esa ventana sobra (ya va el de Alfa, con su Deshacer).
-local function sinAvisoDelMotor()
-	local UI = A.UI
-	local GF = UI and UI.GuideFrame
-	if GF and type(GF.notices) == "table" then GF.notices.closedTab = nil end
-end
-
--- Cierra la pestaña de la guía `id` (como la X del motor: queda entre las
--- cerradas, para volver a abrirla en su lugar). -> true
+-- Cierra la pestaña de la guía `id` (como la X: queda entre las cerradas,
+-- para volver a abrirla en su lugar). -> true
 local function cerrarGuia(id)
-	local e = E()
 	local i = indiceDe(id)
-	if not (e and e.CloseTab and i) then return false end
-	llamar(e.CloseTab, i)
-	sinAvisoDelMotor()
+	if not i then return false end
+	llamar(G().CerrarPestana, i)
 	return indiceDe(id) == nil
 end
 
@@ -316,23 +298,23 @@ function EC.Deshacer()
 		local Pl = M.Planes
 		if Pl and Pl.Seguir then hizo = Pl.Seguir(d.plan) and true or false end
 	end
-	local e = E()
+	local Gu = G()
 	-- La que se quitó para hacer lugar: se va la nueva y vuelve ella.
-	if d.lugar and e and e.ReopenClosedTab then
+	if d.lugar then
 		if d.nueva and indiceDe(d.nueva) then cerrarGuia(d.nueva) end
-		if not indiceDe(d.lugar.id) and llamar(e.ReopenClosedTab, d.lugar.id) then hizo = true end
+		if not indiceDe(d.lugar.id) and llamar(Gu.ReabrirCerrada, d.lugar.id) then hizo = true end
 		local i = d.activa and indiceDe(d.activa)
-		if i and e.SelectTab then llamar(e.SelectTab, i) end
+		if i then llamar(Gu.ElegirPestana, i) end
 	end
-	if d.guias and e and e.ReopenClosedTab then
+	if d.guias then
 		-- En el orden en que estaban (de izquierda a derecha), cada una a su lugar.
 		table.sort(d.guias, function(a, b) return (a.at or 99) < (b.at or 99) end)
 		for _, g in ipairs(d.guias) do
-			if not indiceDe(g.id) and llamar(e.ReopenClosedTab, g.id) then hizo = true end
+			if not indiceDe(g.id) and llamar(Gu.ReabrirCerrada, g.id) then hizo = true end
 		end
 		-- Reabrir activa la guía: se vuelve a la que seguías.
 		local i = d.activa and indiceDe(d.activa)
-		if i and e.SelectTab then llamar(e.SelectTab, i) end
+		if i then llamar(Gu.ElegirPestana, i) end
 	end
 	if refrescar then refrescar() end
 	M.Avisar("SEGUIR", "encurso")
@@ -347,9 +329,9 @@ end
 -- mazmorra...) casi nada.
 local function experienciaDe(it)
 	if type(it.id) == "string" and it.id:find("^lookup/") then return 0 end
-	local g = guiaDe(it.id)
-	local cat = g and g.category
-	if cat ~= nil and cat ~= "" and cat ~= "Leveling" then return 0 end
+	local g = fichaDe(it.id)
+	local cat = g and g.categoria
+	if cat ~= nil and cat ~= "" and cat ~= "nivel" then return 0 end
 	if it.pasos and it.paso then return max(0, it.pasos - it.paso) + 1 end
 	if it.total then return max(0, it.total - (it.hechos or 0)) + 1 end
 	return 1
@@ -409,15 +391,13 @@ local function empezarNueva()
 end
 
 local function elegida(it, nuevoId)
-	local e = E()
-	if not (e and e.OpenTab) then return false end
 	local activa = guiaActiva()
 	local at = indiceDe(it.id)
 	fijadas()[it.id] = nil
 	if not cerrarGuia(it.id) then return false end
 	if elegir then elegir:Cerrar() end
 	pendiente = nil
-	local i = llamar(e.OpenTab, nuevoId, true)
+	local i = llamar(G().AbrirPestana, nuevoId, true)
 	deshacer = { lugar = { id = it.id, at = at }, nueva = i and nuevoId or nil, activa = activa }
 	avisoDeshacer(format(L["Quité «%s» para hacer lugar"], it.nombre), i and L["La nueva ya arrancó: sigue la flecha."] or nil, true)
 	if i then
@@ -502,8 +482,7 @@ function EC.Elegir(nuevoId)
 		elegir:SetPie({ cancelar }, { editar })
 		elegir.alAcomodar = function() if elegir:IsShown() and pendiente then pcall(llenarElegir, pendiente) end end
 	end
-	local g = guiaDe(nuevoId)
-	local nombre = g and M.NombreGuia and M.NombreGuia(g) or (g and g.title) or nuevoId
+	local nombre = G().Titulo(nuevoId) or nuevoId
 	elegir:SetTitulo(format(L["Ya sigues %d guías"], EC.Maximo()), format(L["¿Cuál quitas para seguir «%s»?"], nombre), "ic-lista")
 	elegir:Abrir()
 	local ok, err = pcall(llenarElegir, nuevoId)
@@ -562,12 +541,12 @@ EC.Refrescar = function() refrescar() end
 -- Lo que cambia
 ---------------------------------------------------------------------------
 if N.Escuchar then
-	N.Escuchar("GUIDE_CHANGED", function(id)
+	N.Escuchar("ALFA_GUIA", function(id)
 		tocar(type(id) == "string" and id or guiaActiva())
 		refrescar()
 	end)
-	N.Escuchar("STEP_CHANGED", function() tocar(guiaActiva()) end)
-	N.Escuchar("TABS_CHANGED", function() refrescar() end)
+	N.Escuchar("ALFA_GUIA_PASO", function() tocar(guiaActiva()) end)
+	N.Escuchar("ALFA_GUIA_PESTANAS", function() refrescar() end)
 end
 M.Escuchar("PLAN_AVANCE", function()
 	local Pl = M.Planes
@@ -576,11 +555,9 @@ M.Escuchar("PLAN_AVANCE", function()
 	refrescar()
 end)
 
--- El motor pregunta aquí al abrir una guía con las 12 ocupadas (tools/parches.py).
-do
-	local e = E()
-	if e then e.HacerLugar = function(id) return EC.HacerLugar(id) end end
-end
+-- El motor pregunta aquí al abrir una guía con todas las pestañas ocupadas
+-- (AlfaGuia.AbrirPestana llama G.HacerLugar(id) si existe y vuelve a intentar).
+G().HacerLugar = function(id) return EC.HacerLugar(id) end
 
 -- AlfaRuta (Contrato.lua lo completa).
 local R = AlfaRuta or {}

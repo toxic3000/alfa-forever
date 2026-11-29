@@ -24,6 +24,7 @@
 --
 --   Me.Basura(bolsa, ranura) -> id, cantidad, precio c/u | nil
 --   Me.Visita() -> { vendidas, ganado, reparado, conHermandad } (la última)
+--   Me.Ocupado() -> bool   (1.5.0) aún vende: lo del paso se compra al terminar
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -213,6 +214,9 @@ function Me.AlCerrar()
 end
 
 function Me.Visita() return ultima end
+
+-- 1.5.0: todavía vendiendo (Compras.lua espera a que termine para comprar).
+function Me.Ocupado() return abierto and cn > 0 and ci <= cn end
 
 Ca.MientrasOn({ "sellJunk", "autoRepair" }, "MERCHANT_SHOW", function() Me.AlAbrir() end)
 Ca.MientrasOn({ "sellJunk", "autoRepair" }, "MERCHANT_CLOSED", function() Me.AlCerrar() end)

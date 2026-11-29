@@ -1,0 +1,29 @@
+{
+  "nota": "1.5.0 (C72): entregas medidas en el banco con AlfaDatos (quien da y quien recibe, dónde está quien recibe en el mundo) y N.Viaje.Estimar (segundos de quien da a quien recibe, sin piedra). Todo por confirmar en el juego. Se vuelven a medir con tools/banco/medir_entregas.lua; las compara tools/banco/prueba_150_entregas.lua.",
+  "entregas": [
+    {"qid": 783, "inicio": 823, "fin": 197, "c": 0, "wx": -8903, "wy": -163, "yardas": 41, "segundos": 7, "confirmar": "por confirmar en el juego"},
+    {"qid": 7, "inicio": 197, "fin": 197, "c": 0, "wx": -8903, "wy": -163, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 33, "inicio": 196, "fin": 196, "c": 0, "wx": -8869, "wy": -163, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 18, "inicio": 823, "fin": 823, "c": 0, "wx": -8934, "wy": -136, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 15, "inicio": 197, "fin": 197, "c": 0, "wx": -8903, "wy": -163, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 21, "inicio": 197, "fin": 197, "c": 0, "wx": -8903, "wy": -163, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 54, "inicio": 197, "fin": 240, "c": 0, "wx": -9466, "wy": 74, "yardas": 611, "segundos": 109, "confirmar": "por confirmar en el juego"},
+    {"qid": 47, "inicio": 241, "fin": 241, "c": 0, "wx": -9496, "wy": 73, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 4641, "inicio": 10176, "fin": 3143, "c": 1, "wx": -600, "wy": -4186, "yardas": 65, "segundos": 12, "confirmar": "por confirmar en el juego"},
+    {"qid": 788, "inicio": 3143, "fin": 3143, "c": 1, "wx": -600, "wy": -4186, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 789, "inicio": 3143, "fin": 3143, "c": 1, "wx": -600, "wy": -4186, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 792, "inicio": 3145, "fin": 3145, "c": 1, "wx": -629, "wy": -4228, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 794, "inicio": 3145, "fin": 3145, "c": 1, "wx": -629, "wy": -4228, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 805, "inicio": 3145, "fin": 3188, "c": 1, "wx": -826, "wy": -4921, "yardas": 720, "segundos": 129, "confirmar": "por confirmar en el juego"},
+    {"qid": 747, "inicio": 2980, "fin": 2980, "c": 1, "wx": -2913, "wy": -258, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 750, "inicio": 2980, "fin": 2980, "c": 1, "wx": -2913, "wy": -258, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 3376, "inicio": 3209, "fin": 3209, "c": 1, "wx": -2893, "wy": -240, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 456, "inicio": 2079, "fin": 2079, "c": 1, "wx": 10329, "wy": 826, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 457, "inicio": 2079, "fin": 2079, "c": 1, "wx": 10329, "wy": 826, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 3116, "inicio": 2079, "fin": 3593, "c": 1, "wx": 10527, "wy": 778, "yardas": 204, "segundos": 36, "confirmar": "por confirmar en el juego"},
+    {"qid": 179, "inicio": 658, "fin": 658, "c": 0, "wx": -6215, "wy": 328, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 3361, "inicio": 8416, "fin": 8416, "c": 0, "wx": -6098, "wy": 396, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 364, "inicio": 1569, "fin": 1569, "c": 0, "wx": 1843, "wy": 1640, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"},
+    {"qid": 376, "inicio": 1661, "fin": 1661, "c": 0, "wx": 1848, "wy": 1639, "yardas": 0, "segundos": 0, "confirmar": "por confirmar en el juego"}
+  ]
+}

@@ -22,7 +22,7 @@
 -- Cliente: GetMoney, PLAYER_MONEY, CHAT_MSG_LOOT, GetRealZoneText.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local type, pairs, tonumber, floor, max, format = type, pairs, tonumber, math.floor, math.max, string.format
 

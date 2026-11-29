@@ -112,7 +112,7 @@ end
 
 local function armarRed()
 	local t0 = P.Reloj()
-	local r = { nodos = {}, lista = {}, vuelos = {}, transportes = {}, portales = {}, posadas = {}, hechizos = {} }
+	local r = { nodos = {}, lista = {}, vuelos = {}, transportes = {}, portales = {}, posadas = {}, hechizos = {}, elevadores = {} }
 	lineas(crudo.nodos, function(id, s)
 		local f = partes(s)
 		local n = { id = id, c = tonumber(f[1]), wx = tonumber(f[2]), wy = tonumber(f[3]), faccion = tonumber(f[4]) or 3,
@@ -154,7 +154,18 @@ local function armarRed()
 			r.hechizos[#r.hechizos + 1] = p
 		end
 	end)
+	-- 1.5.0: los elevadores (lugar, sus dos pisos y lo que tardan); un paquete viejo no los trae.
+	lineas(crudo.elevadores, function(id, s)
+		local f = partes(s)
+		local p = punto(f[1])
+		local abajo, arriba = tonumber(f[2]), tonumber(f[3])
+		if p and abajo and arriba then
+			p.id, p.abajo, p.arriba, p.segundos, p.objeto = id, abajo, arriba, tonumber(f[4]) or 15, tonumber(f[5])
+			r.elevadores[#r.elevadores + 1] = p
+		end
+	end)
 	P.medidas.red = P.Reloj() - t0
+
 	P.medidas.nodos = #r.lista
 	return r
 end
@@ -327,46 +338,77 @@ local function masCerca(g, c, x, y)
 end
 
 -- Los puntos del medio de a hacia b (de su vuelta guardada).
+-- 1.5.0: las vueltas de un tramo se leen del texto una sola vez (antes, en
+-- cada camino: con la flecha fuera del camino, uno cada 2 s y su basura).
+local leidas = setmetatable({}, { __mode = "k" }) -- [g] = { [clave] = { x, y, ... } | false }
+local function puntosDe(g, clave)
+	local memo = leidas[g]
+	if not memo then memo = {} leidas[g] = memo end
+	local v = memo[clave]
+	if v ~= nil then return v or nil end
+	local s = g.vueltas[clave]
+	if not s then memo[clave] = false return nil end
+	v = {}
+	for x, y in gmatch(s, "(%-?%d+),(%-?%d+)") do
+		v[#v + 1] = tonumber(x)
+		v[#v + 1] = tonumber(y)
+	end
+	memo[clave] = v
+	return v
+end
 local function vuelta(g, a, b, out)
-	local s = g.vueltas[a .. ">" .. b]
-	if s then
-		for x, y in gmatch(s, "(%-?%d+),(%-?%d+)") do
-			out[#out + 1] = tonumber(x)
-			out[#out + 1] = tonumber(y)
-		end
+	local v = puntosDe(g, a .. ">" .. b)
+	if v then
+		for i = 1, #v do out[#out + 1] = v[i] end
 		return
 	end
-	s = g.vueltas[b .. ">" .. a]
-	if not s then return end
-	local tmp = {}
-	for x, y in gmatch(s, "(%-?%d+),(%-?%d+)") do tmp[#tmp + 1] = { tonumber(x), tonumber(y) } end
-	for i = #tmp, 1, -1 do
-		out[#out + 1] = tmp[i][1]
-		out[#out + 1] = tmp[i][2]
+	v = puntosDe(g, b .. ">" .. a)
+	if not v then return end
+	for i = #v - 1, 1, -2 do
+		out[#out + 1] = v[i]
+		out[#out + 1] = v[i + 1]
 	end
 end
+-- Las tablas de la búsqueda, las mismas cada vez (se vacían al empezar).
+local limpiar = rawget(_G, "wipe")
+local function vaciar(t)
+	if limpiar then limpiar(t) else for k in pairs(t) do t[k] = nil end end
+	return t
+end
+local A_COSTO, A_DE, A_ABIERTO, A_HECHO, A_F = {}, {}, {}, {}, {}
 
 local CAMINO_DIRECTO = 120 -- yardas: más cerca que esto se va derecho
 local TOPE_NODOS = 4000
 
 -- Un camino a pie por la red: { x, y, x, y, ... } (del primero al último, en yardas del mundo), yardas.
-function V.Camino(c, x1, y1, x2, y2)
+-- 1.5.0: `out` (opcional) es la tabla donde se escribe (se vacía antes): quien
+-- pide caminos seguido (la flecha) no deja una tabla nueva cada vez.
+local function recta(out, x1, y1, x2, y2)
+	if not out then return { x1, y1, x2, y2 } end
+	vaciar(out)
+	out[1], out[2], out[3], out[4] = x1, y1, x2, y2
+	return out
+end
+local A_CADENA = {}
+function V.Camino(c, x1, y1, x2, y2, out)
 	c, x1, y1, x2, y2 = tonumber(c), tonumber(x1), tonumber(y1), tonumber(x2), tonumber(y2)
 	if not (c and x1 and y1 and x2 and y2) then return nil, "punto" end
+	if type(out) ~= "table" then out = nil end
 	local recto = P.Yardas(c, x1, y1, c, x2, y2)
-	if recto <= CAMINO_DIRECTO then return { x1, y1, x2, y2 }, recto end
+	if recto <= CAMINO_DIRECTO then return recta(out, x1, y1, x2, y2), recto end
 	if P.EnCombate() and not P.caminos then return nil, "combate" end
 	local g = P.PrepararCaminos()
 	if not g then return nil, P.armandoCaminos and "preparando" or "sinDatos" end
 	local a, da = masCerca(g, c, x1, y1)
 	local b, db = masCerca(g, c, x2, y2)
-	if not (a and b) then return { x1, y1, x2, y2 }, recto end
+	if not (a and b) then return recta(out, x1, y1, x2, y2), recto end
 	-- A* por la red (las yardas de cada lado; la línea recta como cota).
 	local gx, gy = g.x, g.y
-	local costo, de, abierto, hecho = { [a] = 0 }, {}, { a }, {}
+	local costo, de, abierto, hecho, f = vaciar(A_COSTO), vaciar(A_DE), vaciar(A_ABIERTO), vaciar(A_HECHO), vaciar(A_F)
+	costo[a], abierto[1] = 0, a
 	local tx, ty = gx[b], gy[b]
-	local function h(id) local dx, dy = gx[id] - tx, gy[id] - ty return sqrt(dx * dx + dy * dy) end
-	local f = { [a] = h(a) }
+	local dx0, dy0 = gx[a] - tx, gy[a] - ty
+	f[a] = sqrt(dx0 * dx0 + dy0 * dy0)
 	local vistos = 0
 	while #abierto > 0 do
 		local mi, mf = 1, f[abierto[1]]
@@ -386,21 +428,28 @@ function V.Camino(c, x1, y1, x2, y2)
 				local nc = costo[u] + y
 				if costo[v] == nil or nc < costo[v] then
 					if costo[v] == nil then abierto[#abierto + 1] = v end
-					costo[v], de[v], f[v] = nc, u, nc + h(v)
+					local dx, dy = gx[v] - tx, gy[v] - ty
+					costo[v], de[v], f[v] = nc, u, nc + sqrt(dx * dx + dy * dy)
+
 				end
 			end
 		end
 	end
-	if costo[b] == nil then return { x1, y1, x2, y2 }, recto end
-	local cadena = { b }
+	if costo[b] == nil then return recta(out, x1, y1, x2, y2), recto end
+	local cadena = vaciar(A_CADENA)
+	cadena[1] = b
 	while cadena[#cadena] ~= a do cadena[#cadena + 1] = de[cadena[#cadena]] end
-	local out = { x1, y1 }
+	if out then vaciar(out) else out = {} end
+	out[1], out[2] = x1, y1
+
 	for i = #cadena, 1, -1 do
 		local id = cadena[i]
-		out[#out + 1], out[#out + 1] = gx[id], gy[id]
+		out[#out + 1] = gx[id]
+		out[#out + 1] = gy[id]
 		local sig = cadena[i - 1]
 		if sig then vuelta(g, id, sig, out) end
 	end
-	out[#out + 1], out[#out + 1] = x2, y2
+	out[#out + 1] = x2
+	out[#out + 1] = y2
 	return out, da + costo[b] + db
 end

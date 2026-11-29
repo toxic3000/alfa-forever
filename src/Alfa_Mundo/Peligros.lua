@@ -1,27 +1,34 @@
--- Alfa - Mundo: los peligros de tu zona (1.3.0). toxic3000 / La Jauría. GPL-3.0.
+-- Alfa - Mundo: los peligros y los raros de tu zona (1.3.0). toxic3000 / La Jauría. GPL-3.0.
 --
--- Una capa propia de N.Pines (Pines.lua), mundo.peligros: los élites y los raros
--- peligrosos de la zona donde estás, según los datos de criaturas de Alfa
--- (1.4.9: AlfaDatos.Info, rango 1 élite, 2 raro élite, 4 raro; antes el Codex
--- del motor, que queda de respaldo si AlfaDatos no está) contra tu nivel:
---   * un élite cuenta si su nivel más alto no es gris para ti (todavía pega);
---   * un raro cuenta si es élite o si te pasa por 2 niveles o más;
---   * lo de dentro de mazmorras y bandas no (eso es la página Mazmorras).
--- Rojo si te pasa por 3 niveles o más; ámbar si no. Un pin por criatura y por
--- grupo de apariciones cercanas; PINES como mucho, los más peligrosos primero.
+-- Dos capas propias de N.Pines (Pines.lua), de la zona donde estás, según los
+-- datos de criaturas de Alfa (AlfaDatos.Info: rango 1 élite, 2 raro élite,
+-- 4 raro; 1.5.0, R52: solo AlfaDatos, ya sin el Codex del motor):
+--   mundo.peligros  los élites y los raros que te pueden ganar, contra tu nivel:
+--     * un élite cuenta si su nivel más alto no es gris para ti (todavía pega);
+--     * un raro cuenta si es élite o si te pasa por 2 niveles o más;
+--     * lo de dentro de mazmorras y bandas no (eso es la página Mazmorras).
+--     Rojo si te pasa por 3 niveles o más; ámbar si no. Un pin por grupo de
+--     apariciones cercanas; PINES como mucho, los más peligrosos primero.
+--   mundo.raros     (1.5.0, R54) TODOS los raros de tu zona, peligrosos o no, con
+--     su reloj: cada cuánto suelen volver (el tiempo de reaparición de las
+--     bases) y, si viste caer a uno (en tu blanco o bajo el ratón, ya muerto),
+--     cuánto le falta. Lo visto queda por personaje (AlfaNucleoCharDB.mundo.raros),
+--     solo de las últimas 24 h y con tope.
 --
 -- El índice (zona -> criaturas) se arma una vez por sesión, poco a poco (unos
 -- ms por cuadro, fuera de combate) y solo con los datos ya cargados: los carga
 -- el mapa de Alfa al abrirse (Marcas.lua, Mc.PrepararDatos) o cualquier otra cosa
--- que los use. Nada se arma con la capa apagada. Con AlfaDatos, quien ofrece algo
+-- que los use. Nada se arma con las dos capas apagadas. Quien ofrece algo
 -- (misiones, comercio, un guardia que charla: banderas) no cuenta: es de los tuyos.
 --
---   Pe.Indexar(listo)  Pe.Lista(zona) -> { criatura, ... }  Pe.Refrescar()
+--   Pe.Indexar(listo)  Pe.Lista(zona) -> { { c, peligro }, ... }  Pe.Refrescar()
 --   Pe.Peligro(c, nivel) -> "alto" | "medio" | nil
+--   Pe.Raros(zona) -> { criatura, ... }
+--   Pe.Reloj(c, ahora) -> texto, falta (s; 0 = ya pudo volver) | nil
+--   Pe.VioCaer(id, cuando)   Pe.Vistos() -> { [id] = cuándo }
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local Geo = M.Geo
 
@@ -31,17 +38,21 @@ local sort = table.sort
 local Pe = {}
 M.Peligros = Pe
 
-local CAPA = "mundo.peligros"
-Pe.CAPA = CAPA
-local LOTE = 300
-local PRESUPUESTO_MS = 3 -- 1.4.9: por cuadro, con AlfaDatos
+local CAPA, CAPA_RAROS = "mundo.peligros", "mundo.raros"
+Pe.CAPA, Pe.CAPA_RAROS = CAPA, CAPA_RAROS
+local PRESUPUESTO_MS = 3 -- por cuadro
 local PINES = 40
+local PINES_RAROS = 30
 local GRUPO = 6 -- 1.4.0 (72): % del mapa: los peligros más juntos que esto van en un solo pin con su número
 local CERCA = 4 -- % del mapa: apariciones más juntas que esto comparten pin
+local VISTO_MAX = 24 * 3600 -- s: lo que viste caer vale un día
+local TOPE_VISTOS = 200
+local OTRA_VEZ = 120        -- s: verlo muerto otra vez en este tiempo no cuenta como otra caída
 
 local login = false
 local indice        -- zona -> { criatura, ... } (nil: sin armar)
-local armando       -- { ids, i, porZona }
+local raros         -- zona -> { raro, ... } (se arma con el índice)
+local armando       -- { ids, i, porZona, raros, listo }
 
 local function secreto(v) return issecretvalue ~= nil and type(v) ~= "nil" and issecretvalue(v) and true or false end
 
@@ -56,6 +67,9 @@ end
 local function color(nombre) local r, g, b = rgb(nombre) return { r, g, b, 1 } end
 
 local function activa() return N.Ajuste(CAPA) ~= false end
+local function activaRaros() return N.Ajuste(CAPA_RAROS) ~= false end
+
+local function ahora() return (time and time()) or 0 end
 
 local function nivelJugador()
 	local n = Geo.NivelJugador and Geo.NivelJugador()
@@ -64,8 +78,10 @@ local function nivelJugador()
 	return not secreto(n) and tonumber(n) or 1
 end
 
--- El nivel más alto que ya no da experiencia (gris), como el motor.
+-- El nivel más alto que ya no da experiencia (gris), la regla del juego.
 local function gris(nivel)
+	local AD = rawget(_G, "AlfaDatos")
+	if AD and type(AD.NivelGris) == "function" then return AD.NivelGris(nivel) end
 	if nivel <= 5 then return 0 end
 	if nivel <= 39 then return nivel - 5 - floor(nivel / 10) end
 	if nivel <= 59 then return nivel - 1 - floor(nivel / 5) end
@@ -90,19 +106,7 @@ end
 ---------------------------------------------------------------------------
 -- El índice
 ---------------------------------------------------------------------------
-local function codex()
-	local X = A.Codex
-	if not (X and type(X.IsLoaded) == "function" and X.IsLoaded()) then return nil end
-	return X
-end
-
--- Una criatura del Codex (ya cargado): ok, tabla.
-local function delCodex(X, id)
-	if not X then return false, nil end
-	return pcall(X.Npc, id) -- (sin Npc, pcall da false)
-end
-
--- 1.4.9: los datos de Alfa, si ya están cargados.
+-- Los datos de Alfa, si ya están cargados.
 local function datos()
 	local D = rawget(_G, "AlfaDatos")
 	if not (type(D) == "table" and D.Listo and D.Listo() and D.Cada and D.Info and D.Mundo and D.EnMapa) then return nil end
@@ -115,10 +119,11 @@ local function reloj()
 	return (os and os.clock and os.clock() or 0) * 1000
 end
 
--- Una criatura de AlfaDatos con la forma de las del Codex (para anotar): élite y
--- raro por su rango, sus niveles, y cada punto en el mapa de su zona (una cueva
--- cuenta como su zona, Niveles.lua). Los jefes (rango 3) y lo que tiene banderas
--- (misiones, comercio, guardias) no. El nombre lo da el juego o lo aprendido.
+-- Una criatura de AlfaDatos con la forma que se anota: élite y raro por su
+-- rango, sus niveles, su tiempo de reaparición y cada punto en el mapa de su
+-- zona (una cueva cuenta como su zona, Niveles.lua). Los jefes (rango 3) y lo
+-- que tiene banderas (misiones, comercio, guardias) no. El nombre lo da el
+-- juego o lo aprendido (si no, el cuadro dice su tipo y su nivel).
 local RANGO = { [1] = { elite = true }, [2] = { elite = true, rare = true }, [4] = { rare = true } }
 local function deDatos(D, id)
 	local info = D.Info(id)
@@ -137,22 +142,14 @@ local function deDatos(D, id)
 	end
 	if #spawns == 0 then return nil end
 	local nombre = D.Nombre and D.Nombre("pnj", id) or nil
-	if not nombre then
-		-- (el del motor, solo si ya está cargado: nunca se carga por un nombre)
-		local ok, n = delCodex(codex(), id)
-		nombre = ok and type(n) == "table" and n.name or nil
-	end
-	return { name = nombre, level = info.nivelMin, levelMax = info.nivelMax, elite = r.elite, rare = r.rare, spawns = spawns }
+	return { name = nombre, level = info.nivelMin, levelMax = info.nivelMax, elite = r.elite, rare = r.rare, spawns = spawns,
+		reaparece = tonumber(info.reaparece) or 0 }
 end
 Pe.DeDatos = deDatos
 
--- Una criatura y sus apariciones en cada zona (agrupadas).
--- 1.3.1: cada punto lleva su marco (f = "e": Era, como casi todo el Codex).
--- Sin él, el mapa leía el punto como del juego y en las zonas que Forever
--- movió el pin salía corrido. Solo se juntan puntos del mismo marco.
--- 1.4.0 (72): un PNJ de tu facción (o de las dos) no es un peligro: en
--- Forjaz salían decenas de calaveras sobre los guardias y los entrenadores
--- (élites amistosos). Solo cuentan los que no te son amistosos.
+-- 1.4.0 (72): un PNJ de tu facción (o de las dos) no es un peligro. Con
+-- AlfaDatos ya no hay facción (quien tiene banderas queda fuera antes), pero
+-- quien anote a mano una criatura con `faction` («A», «H», «AH») la respeta.
 local FACCION = { Alliance = "A", Horde = "H" }
 local function amistoso(f)
 	if type(f) ~= "string" or f == "" then return false end
@@ -163,7 +160,10 @@ local function amistoso(f)
 end
 Pe.Amistoso = amistoso
 
-local function anotar(porZona, id, n)
+-- Una criatura y sus apariciones en cada zona (agrupadas). Un punto puede
+-- llevar su marco (f = "e": Era) y solo se juntan puntos del mismo marco
+-- (los de AlfaDatos ya vienen en el mapa del juego: sin marco).
+local function anotar(porZona, id, n, porZonaRaros)
 	if type(n) ~= "table" or n.instance or n.boss or not (n.elite or n.rare) then return end
 	if amistoso(n.faction) or (type(n.roles) == "table" and #n.roles > 0) then return end
 	if type(n.spawns) ~= "table" then return end
@@ -182,44 +182,39 @@ local function anotar(porZona, id, n)
 		end
 	end
 	for map, puntos in pairs(zonas) do
+		local c = { id = id, name = n.name, level = n.level, levelMax = n.levelMax,
+			elite = n.elite and true or false, rare = n.rare and true or false, puntos = puntos,
+			reaparece = tonumber(n.reaparece) or 0 }
 		local lista = porZona[map]
 		if not lista then lista = {} porZona[map] = lista end
-		lista[#lista + 1] = { id = id, name = n.name, level = n.level, levelMax = n.levelMax,
-			elite = n.elite and true or false, rare = n.rare and true or false, puntos = puntos }
+		lista[#lista + 1] = c
+		if c.rare and porZonaRaros then
+			local l2 = porZonaRaros[map]
+			if not l2 then l2 = {} porZonaRaros[map] = l2 end
+			l2[#l2 + 1] = c
+		end
 	end
 end
 
 local function paso()
 	local b = armando
 	if not b then return end
-	local D = b.datos and datos()
-	local X = not b.datos and codex()
-	if not (D or X) then armando = nil return end
+	local D = datos()
+	if not D then armando = nil return end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.peligros", function() N.Despues(0, paso) end)
 		return
 	end
-	if D then
-		local t0 = reloj()
-		while b.i <= #b.ids do
-			local id = b.ids[b.i]
-			local ok, n = pcall(deDatos, D, id)
-			if ok and n then anotar(b.porZona, id, n) end
-			b.i = b.i + 1
-			if reloj() - t0 >= PRESUPUESTO_MS then break end
-		end
-	else
-		local hasta = math.min(#b.ids, b.i + LOTE - 1)
-		for i = b.i, hasta do
-			local id = b.ids[i]
-			local ok, n = delCodex(X, id)
-			if ok then anotar(b.porZona, id, n) end
-		end
-		b.i = hasta + 1
+	local t0 = reloj()
+	while b.i <= #b.ids do
+		local id = b.ids[b.i]
+		local ok, n = pcall(deDatos, D, id)
+		if ok and n then anotar(b.porZona, id, n, b.raros) end
+		b.i = b.i + 1
+		if reloj() - t0 >= PRESUPUESTO_MS then break end
 	end
 	if b.i > #b.ids then
-		indice = b.porZona
-		Pe.DeAlfa = b.datos
+		indice, raros = b.porZona, b.raros
 		armando = nil
 		local fin = b.listo
 		Pe.Refrescar()
@@ -229,34 +224,26 @@ local function paso()
 	end
 end
 
--- Arma el índice (una vez); `listo` al terminar.
+-- Arma el índice (una vez, con AlfaDatos ya cargado); `listo` al terminar.
 function Pe.Indexar(listo)
 	if indice then if listo then listo() end return true end
 	if armando then return false end
-	local ids, vistos = {}, {}
 	local D = datos()
-	if D then
-		D.Cada("pnj", function(id) ids[#ids + 1] = id end)
-	else
-		local X = codex()
-		if not (X and type(X.Each) == "function" and type(X.Npc) == "function") then return false end
-		for _, tipo in ipairs({ "rare", "npc" }) do
-			pcall(X.Each, tipo, function(id)
-				id = tonumber(id)
-				if id and not vistos[id] then vistos[id] = true ids[#ids + 1] = id end
-			end)
-		end
-	end
-	armando = { ids = ids, i = 1, porZona = {}, listo = listo, datos = D ~= nil }
+	if not D then return false end
+	local ids = {}
+	D.Cada("pnj", function(id) ids[#ids + 1] = id end)
+	armando = { ids = ids, i = 1, porZona = {}, raros = {}, listo = listo }
 	N.Despues(0, paso)
 	return false
 end
 
 function Pe.Listo() return indice ~= nil end
--- (para el banco) anotar una criatura del Codex y poner un índice armado a mano.
+-- (para el banco) anotar una criatura (con la forma de deDatos) y poner un índice armado a mano.
 Pe.Anotar = anotar
-function Pe.PonerIndice(t) indice = t end
-function Pe.Olvidar() indice, armando = nil, nil end
+function Pe.PonerIndice(t, r) indice, raros = t, r or raros or {} end
+function Pe.Olvidar() indice, raros, armando = nil, nil, nil end
+-- (para quien lo leía: el índice siempre sale de AlfaDatos)
+Pe.DeAlfa = true
 
 -- Los peligros de una zona para tu nivel, los más peligrosos primero.
 function Pe.Lista(zona, nivel)
@@ -275,8 +262,97 @@ function Pe.Lista(zona, nivel)
 	return out
 end
 
+-- Los raros de una zona (todos), por nivel.
+function Pe.Raros(zona)
+	local out = {}
+	for _, c in ipairs(raros and zona and raros[zona] or {}) do out[#out + 1] = c end
+	sort(out, function(a, b)
+		local la, lb = tonumber(a.levelMax or a.level) or 0, tonumber(b.levelMax or b.level) or 0
+		if la ~= lb then return la < lb end
+		return a.id < b.id
+	end)
+	return out
+end
+
 ---------------------------------------------------------------------------
--- La capa
+-- El reloj de los raros (R54)
+---------------------------------------------------------------------------
+local function vistos()
+	local d = N.DatosPersonaje("mundo")
+	if type(d.raros) ~= "table" then d.raros = {} end
+	return d.raros
+end
+Pe.Vistos = vistos
+
+-- Lo viejo se va; si hay demasiado, lo más viejo primero.
+local function podar(t, cuando)
+	local n, viejo, idViejo = 0, nil, nil
+	for id, v in pairs(t) do
+		if type(v) ~= "number" or cuando - v > VISTO_MAX then
+			t[id] = nil
+		else
+			n = n + 1
+			if not viejo or v < viejo then viejo, idViejo = v, id end
+		end
+	end
+	if n > TOPE_VISTOS and idViejo then t[idViejo] = nil end
+end
+
+function Pe.VioCaer(id, cuando)
+	id, cuando = tonumber(id), tonumber(cuando) or ahora()
+	if not id then return false end
+	local t = vistos()
+	local antes = tonumber(t[id])
+	if antes and cuando - antes < OTRA_VEZ then return false end
+	t[id] = cuando
+	podar(t, cuando)
+	return true
+end
+
+-- «Suele volver en ~1 h», y si lo viste caer, lo que le falta.
+function Pe.Reloj(c, cuando)
+	if type(c) ~= "table" then return nil end
+	cuando = cuando or ahora()
+	local cada = tonumber(c.reaparece) or 0
+	local visto = tonumber(vistos()[c.id])
+	if visto and cuando - visto > VISTO_MAX then visto = nil end
+	if visto and cada > 0 then
+		local falta = visto + cada - cuando
+		local hace = N.Duracion(cuando - visto, true)
+		if falta > 0 then return format(L["Lo viste caer hace %s: vuelve en ~%s."], hace, N.Duracion(falta, true)), falta end
+		return format(L["Lo viste caer hace %s: ya pudo volver."], hace), 0
+	end
+	if visto then return format(L["Lo viste caer hace %s."], N.Duracion(cuando - visto, true)), nil end
+	if cada > 0 then return format(L["Suele volver en ~%s."], N.Duracion(cada, true)), nil end
+	return nil
+end
+
+-- El id de una criatura por su GUID («Creature-0-...-id-...»), si se puede leer.
+local function idDe(unidad)
+	local g = UnitGUID and UnitGUID(unidad)
+	if type(g) ~= "string" or secreto(g) then return nil end
+	local tipo, _, _, _, _, id = strsplit("-", g)
+	if tipo ~= "Creature" then return nil end
+	return tonumber(id)
+end
+
+local function mirar(unidad)
+	if not (activaRaros() and raros) then return end
+	local Cl = N.Cliente
+	if Cl and Cl.EnInstancia and Cl.EnInstancia() then return end
+	local id = idDe(unidad)
+	if not id then return end
+	local muerto = UnitIsDead and UnitIsDead(unidad)
+	if secreto(muerto) or not muerto then return end
+	local D = rawget(_G, "AlfaDatos")
+	local info = D and D.Info and D.Listo and D.Listo() and D.Info(id)
+	if not (info and (info.rango == 2 or info.rango == 4)) then return end
+	if Pe.VioCaer(id) then Pe.Pronto(1) end
+end
+Pe.Mirar = mirar
+
+---------------------------------------------------------------------------
+-- Las capas
 ---------------------------------------------------------------------------
 local function textoNivel(c)
 	local lo, hi = tonumber(c.level), tonumber(c.levelMax)
@@ -288,6 +364,11 @@ local function tipo(c)
 	if c.rare and c.elite then return L["Raro élite"] end
 	if c.rare then return L["Raro"] end
 	return L["Élite"]
+end
+
+local function nombreDe(c)
+	if type(c.name) == "string" and c.name ~= "" and not secreto(c.name) then return c.name end
+	return format(L["%s, nivel %s"], tipo(c), textoNivel(c))
 end
 
 -- 1.4.0 (72): los peligros cercanos van juntos en un pin con su número
@@ -368,22 +449,54 @@ local function pines(zona)
 end
 Pe.Pines = pines
 
+-- Los raros: un pin por punto (a lo más PINES_RAROS), con su reloj en el cuadro.
+local function pinesRaros(zona)
+	local lista = {}
+	local col, nivel = color("rare"), nivelJugador()
+	for _, c in ipairs(Pe.Raros(zona)) do
+		local peligro = Pe.Peligro(c, nivel)
+		for _, pt in ipairs(c.puntos) do
+			if #lista >= PINES_RAROS then return lista end
+			local nombre = nombreDe(c)
+			lista[#lista + 1] = {
+				map = zona, x = pt.x, y = pt.y, f = pt.f, icon = "map:rare", size = 14, color = col,
+				ring = peligro == "alto" and color("danger") or nil, priority = 2, label = nombre,
+				tooltip = function(tip)
+					tip:SetText(nombre, rgb("rare"))
+					tip:AddLine(format(L["%s, nivel %s"], tipo(c), textoNivel(c)), rgb("textDim"))
+					local texto, falta = Pe.Reloj(c)
+					if texto then tip:AddLine(texto, rgb(falta == 0 and "success" or "text")) end
+					if peligro == "alto" then tip:AddLine(L["Muy peligroso para tu nivel: mejor con grupo o rodéalo."], rgb("danger")) end
+				end,
+			}
+		end
+	end
+	return lista
+end
+Pe.PinesRaros = pinesRaros
+
+local function poner(Pins, capa, lista)
+	if lista and #lista > 0 then
+		Pins.Capa(capa, lista, { mundo = true, minimapa = false })
+	else
+		Pins.Limpiar(capa)
+	end
+end
+
 function Pe.Refrescar()
 	local Pins = N.Pines
 	if not (login and Pins) then return end
 	local zona = M.Descubrir and M.Descubrir.Zona()
-	if not (activa() and zona) then Pins.Limpiar(CAPA) return end
+	local p, r = activa(), activaRaros()
+	if not ((p or r) and zona) then Pins.Limpiar(CAPA) Pins.Limpiar(CAPA_RAROS) return end
 	if not indice then
 		Pins.Limpiar(CAPA)
+		Pins.Limpiar(CAPA_RAROS)
 		Pe.Indexar()
 		return
 	end
-	local lista = pines(zona)
-	if #lista > 0 then
-		Pins.Capa(CAPA, lista, { mundo = true, minimapa = false })
-	else
-		Pins.Limpiar(CAPA)
-	end
+	poner(Pins, CAPA, p and pines(zona) or nil)
+	poner(Pins, CAPA_RAROS, r and pinesRaros(zona) or nil)
 end
 
 local pendiente = false
@@ -416,16 +529,15 @@ for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP" }) do
 	local fn = function() if login then pronto(2) end end
 	N.Evento(ev, ev == "PLAYER_LEVEL_UP" and N.TrasNivel and N.TrasNivel("mundo.peligros", fn) or fn)
 end
+-- R54: un raro muerto en tu blanco o bajo el ratón (nada en combate que pese: una búsqueda por id).
+N.Evento("PLAYER_TARGET_CHANGED", function() pcall(mirar, "target") end)
+N.Evento("UPDATE_MOUSEOVER_UNIT", function() pcall(mirar, "mouseover") end)
+-- Los datos de Alfa, al cargarse (por quien sea).
+N.Evento("ADDON_LOADED", function(_, nombre)
+	if nombre == "Alfa_Datos" and login and (activa() or activaRaros()) then pronto(2) end
+end)
 if N.Escuchar then
-	N.Escuchar("CODEX_LOADED", function() if login and activa() and not indice then pronto(1) end end)
-	-- 1.4.9: los datos de Alfa, al cargarse (por quien sea), mandan sobre los del motor.
-	N.Evento("ADDON_LOADED", function(_, nombre)
-		if nombre == "Alfa_Datos" and login and activa() then
-			if indice and not Pe.DeAlfa then Pe.Olvidar() end
-			pronto(2)
-		end
-	end)
 	N.Escuchar("SETTING_CHANGED", function(path)
-		if path == "" or path == "mundo" or path == CAPA then pronto(0) end
+		if path == "" or path == "mundo" or path == CAPA or path == CAPA_RAROS then pronto(0) end
 	end)
 end

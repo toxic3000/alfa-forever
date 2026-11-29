@@ -56,10 +56,11 @@ local function ultimo() return avisos[#avisos] end
 -- Las capas del mapa que se pintan.
 local capas = {}
 do
-  local P = A.Pins
-  if P and P.SetLayer then
-    local sl = P.SetLayer
-    P.SetLayer = function(nombre, pins, o, ...) capas[nombre] = pins return sl(nombre, pins, o, ...) end
+  -- puente 1.5.0: los pines de Alfa (N.Pines.Capa).
+  local P = N.Pines
+  if P and P.Capa then
+    local sl = P.Capa
+    P.Capa = function(nombre, pins, o, ...) capas[nombre] = pins return sl(nombre, pins, o, ...) end
   end
 end
 

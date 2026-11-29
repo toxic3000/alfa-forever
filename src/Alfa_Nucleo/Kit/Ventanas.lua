@@ -366,7 +366,140 @@ function K.Ventana(opts)
 	v:Hide()
 	cerrarConEsc(opts.nombre)
 	v:Reacomodar()
+	if opts.teclado ~= false then K.Teclado(v) end
 	return v
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0 (U25): el teclado en las ventanas de Alfa. Con el ratón sobre una
+-- ventana (y fuera de combate), Tab y Mayús+Tab van de un botón al siguiente
+-- en el orden en que se leen (de arriba abajo, de izquierda a derecha), con un
+-- aro del acento alrededor; Espacio o Intro lo pulsan. Las demás teclas, y
+-- todas con el ratón fuera de la ventana o en combate, siguen siendo del juego
+-- (Tab vuelve a ser «el enemigo más cercano»). Un campo de texto con el foco
+-- toma sus teclas como siempre. Esc la cierra como antes (K.CerrarConEsc).
+--   K.Teclado(marco)        lo prende en un marco (K.Ventana lo hace solo;
+--                           opts.teclado = false lo deja fuera)
+--   K.Enfocables(marco) -> { boton, ... }   en orden de lectura
+--   K.Enfocar(marco, boton|nil), K.Enfocado(marco) -> boton | nil
+--   K.TeclaVentana(marco, tecla) -> true si la tomó Alfa (lo que hace OnKeyDown)
+-- Un botón que no debe recibir el foco: boton.alfaSinTeclado = true.
+---------------------------------------------------------------------------
+local aroFoco
+local function aro()
+	if aroFoco then return aroFoco end
+	aroFoco = CreateFrame("Frame", nil, K.Raiz())
+	aroFoco:SetFrameStrata("TOOLTIP")
+	aroFoco:EnableMouse(false)
+	if K.SinRaton then K.SinRaton(aroFoco, "aro del teclado") end
+	aroFoco.caja = K.Caja(aroFoco, { fondo = false, borde = "acento", corte = K.CORTE.control })
+	aroFoco:Hide()
+	return aroFoco
+end
+
+local function enfocable(b)
+	return b.IsObjectType and b:IsObjectType("Button") and b:IsVisible() and b:IsEnabled()
+		and (not b.IsMouseEnabled or b:IsMouseEnabled()) and not rawget(b, "alfaSinTeclado")
+end
+
+function K.Enfocables(raiz)
+	local out = {}
+	local rl, rb, rw, rh = raiz:GetRect()
+	local function dentro(l, bb, w, h)
+		if not (rl and l) then return true end
+		local cx, cy = l + w / 2, bb + h / 2
+		return cx >= rl and cx <= rl + rw and cy >= rb and cy <= rb + rh
+	end
+	local function bajar(f, hondo)
+		if hondo > 24 or not f.GetChildren then return end
+		for _, h in ipairs({ f:GetChildren() }) do
+			if h ~= aroFoco and h.IsVisible and h:IsVisible() then
+				if enfocable(h) then
+					local l, bb, w, hh = h:GetRect()
+					if l and w and w > 0 and hh and hh > 0 and dentro(l, bb, w, hh) then
+						out[#out + 1] = { b = h, x = l, y = bb + hh }
+					end
+				end
+				bajar(h, hondo + 1)
+			end
+		end
+	end
+	bajar(raiz, 0)
+	-- De arriba abajo (con 4 px de holgura: los de una misma fila van juntos) y de izquierda a derecha.
+	table.sort(out, function(a, b)
+		if math.abs(a.y - b.y) > 4 then return a.y > b.y end
+		return a.x < b.x
+	end)
+	for i, e in ipairs(out) do out[i] = e.b end
+	return out
+end
+
+function K.Enfocado(v) return v and rawget(v, "alfaFoco") or nil end
+
+function K.Enfocar(v, b)
+	if not v then return end
+	v.alfaFoco = b
+	local r = aro()
+	if not b then
+		if r.alfaDe == v then r:Hide() r.alfaDe = nil end
+		return
+	end
+	r.alfaDe = v
+	r:ClearAllPoints()
+	r:SetPoint("TOPLEFT", b, "TOPLEFT", -3, 3)
+	r:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 3, -3)
+	r:SetFrameLevel((b:GetFrameLevel() or 1) + 8)
+	r:Show()
+end
+
+local function propagar(v, si)
+	if v.SetPropagateKeyboardInput and not (InCombatLockdown and InCombatLockdown()) then
+		pcall(v.SetPropagateKeyboardInput, v, si)
+	end
+end
+
+function K.TeclaVentana(v, tecla)
+	if InCombatLockdown and InCombatLockdown() then return false end
+	if not (v:IsVisible() and v.IsMouseOver and v:IsMouseOver()) then
+		if rawget(v, "alfaFoco") then K.Enfocar(v, nil) end
+		return false
+	end
+	local foco = rawget(v, "alfaFoco")
+	if foco and not enfocable(foco) then foco = nil K.Enfocar(v, nil) end
+	if tecla == "TAB" then
+		local lista = K.Enfocables(v)
+		if #lista == 0 then return false end
+		local atras = IsShiftKeyDown and IsShiftKeyDown()
+		local i
+		for j, b in ipairs(lista) do if b == foco then i = j end end
+		if not i then i = atras and #lista or 1
+		elseif atras then i = i > 1 and i - 1 or #lista
+		else i = i < #lista and i + 1 or 1 end
+		K.Enfocar(v, lista[i])
+		return true
+	end
+	if (tecla == "SPACE" or tecla == "ENTER") and foco then
+		if foco.Click then foco:Click("LeftButton") end
+		-- (el clic pudo cerrar la ventana o esconder el botón)
+		if not enfocable(foco) then K.Enfocar(v, nil) end
+		return true
+	end
+	return false
+end
+
+function K.Teclado(v)
+	if not v or rawget(v, "alfaTeclado") or not v.EnableKeyboard then return end
+	v.alfaTeclado = true
+	v:EnableKeyboard(true)
+	propagar(v, true)
+	v:HookScript("OnKeyDown", function(self, tecla)
+		local mia = K.TeclaVentana(self, tecla)
+		if not mia then propagar(self, true) return end
+		propagar(self, false)
+		-- Solo esa tecla: la siguiente vuelve a ser del juego (por si llega la pelea).
+		K.Despues(0, function() propagar(self, true) end)
+	end)
+	v:HookScript("OnHide", function(self) K.Enfocar(self, nil) end)
 end
 
 ---------------------------------------------------------------------------
@@ -775,7 +908,11 @@ local function armarAviso()
 	a.Titulo = K.Texto(a, "encabezado", "texto")
 	a.Texto = K.Texto(a, "nota", "textoSuave")
 	-- El botón no se llama "Cerrar": a:Cerrar(turno) (abajo) es la función para quitar el aviso.
-	a.BotonCerrar = K.BotonIcono(a, "ic-cerrar", function() quitar(a) end, { tam = 18, icono = 9, ayuda = L["Cerrar"] })
+	a.BotonCerrar = K.BotonIcono(a, "ic-cerrar", function()
+		-- 1.5.0 (U29): tres cierres con la X del mismo módulo -> «¿Callo estos?» (una vez).
+		if K.CerroConX then K.Llamar(K.CerroConX, a) end
+		quitar(a)
+	end, { tam = 18, icono = 9, ayuda = L["Cerrar"] })
 	a.BotonCerrar:SetPoint("RIGHT", bf, "RIGHT", -4, 0)
 	-- Entra: aparece y se desliza 16 px desde la derecha. Sale: se desvanece.
 	local ag = a:CreateAnimationGroup()
@@ -871,6 +1008,40 @@ function K.CallarFirma(firma)
 	end
 	return true
 end
+-- 1.5.0 (U29): quien cierra con la X tres avisos del mismo módulo (en esta
+-- sesión) recibe una sola vez la pregunta «¿Callo estos?», con «Sí, cállalos»
+-- (K.CallarFirma, con su «Deshacer») o «No, déjalos». Se pregunta una vez por
+-- módulo y nunca más (AlfaNucleoDB.kit.preguntoCallar[firma]); ni por los que
+-- no se callan, ni si ya están callados, ni por la pregunta misma.
+K.CIERRES_PARA_PREGUNTAR = 3
+local cierresX = {}
+function K.CierresConX(firma) return cierresX[firma] or 0 end
+function K.CerroConX(a)
+	local firma = a and a.alfaFirma
+	if type(firma) ~= "string" or firma == "" or NO_SE_CALLAN[firma] or (a.alfaO and a.alfaO.alfaPreguntaCallar) then return false end
+	if N.Ajuste and N.Ajuste("nucleo.avisos." .. firma) == false then return false end
+	local datos = N.Datos and N.Datos("kit")
+	local ya = datos and type(datos.preguntoCallar) == "table" and datos.preguntoCallar[firma]
+	if ya then return false end
+	cierresX[firma] = (cierresX[firma] or 0) + 1
+	if cierresX[firma] < K.CIERRES_PARA_PREGUNTAR then return false end
+	if datos then
+		datos.preguntoCallar = type(datos.preguntoCallar) == "table" and datos.preguntoCallar or {}
+		datos.preguntoCallar[firma] = true
+	end
+	local nombre = K.NombreFirma(firma)
+	K.Aviso({
+		titulo = L["¿Callo estos?"],
+		texto = string.format(L["Cerraste tres avisos de «%s». ¿Los callo? Seguirán guardados en la campanita."], nombre),
+		icono = "ic-aviso", firma = "alfa", alfaPreguntaCallar = true, duracion = 15, pedido = true, lya = false,
+		acciones = {
+			{ texto = L["Sí, cállalos"], alClic = function() K.CallarFirma(firma) end },
+			{ texto = L["No, déjalos"], alClic = function() end },
+		},
+	})
+	return true
+end
+
 function K.MenuAviso(a)
 	if not a or (InCombatLockdown and InCombatLockdown()) or not K.Menu then return false end
 	local firma = a.alfaFirma or "alfa"

@@ -24,7 +24,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 
@@ -375,11 +374,12 @@ end
 -- «Lo que sigue»: lo más útil ahora, cada uno con su botón.
 function Fi.LoQueSigue(d)
 	local out = {}
-	local E = A.Engine
-	local okG, g = pcall(function() return E and E.GetGuide and E.GetGuide() end)
-	local okS, paso = pcall(function() return E and E.GetCurrentStep and E.GetCurrentStep() end)
-	if okG and type(g) == "table" then
-		local titulo = okS and type(paso) == "table" and leer(paso.title) or leer(g.title)
+	-- 1.5.0: del motor de guías propio (N.Guia).
+	local Gu = N.Guia
+	local g = Gu and Gu.Actual()
+	if g then
+		local i = Gu.Indice()
+		local titulo = (i and Gu.Texto(N.VistaPaso(i))) or g.titulo
 		out[#out + 1] = { icono = "ic-huella", texto = format(L["Tu guía: %s"], tostring(titulo or "")), boton = L["Seguir"],
 			alClic = function() local P = M.Pagina if P and P.SeguirRuta then P.SeguirRuta() end end }
 	end

@@ -1,6 +1,6 @@
 -- Alfa - Enciclopedia: los índices al revés (toxic3000 / La Jauría). GPL-3.0.
 --
--- El Codex dice de dónde sale cada objeto; la enciclopedia también quiere lo
+-- Los datos de Alfa dicen de dónde sale cada objeto; la enciclopedia también quiere lo
 -- contrario: lo que vende o suelta un PNJ, lo que da un cofre o un banco de
 -- peces, lo que hay dentro de un contenedor, las misiones que da o pide
 -- cada quien y lo que hay en cada zona. Se arman una vez por sesión, por
@@ -13,7 +13,7 @@
 -- Cada fila de vende/suelta/da/contiene es un número: M.Empacar(id, probabilidad).
 
 local ADDON, M = ...
-local A, L, K = M.A, M.L, M.K
+local L, K = M.L, M.K
 local I = {}
 M.Indices = I
 
@@ -53,7 +53,7 @@ local function lista(t, clave)
 end
 
 ---------------------------------------------------------------------------
--- Objetos: se llama una vez por cada registro del Codex (Catalogo.lua)
+-- Objetos: se llama una vez por cada registro de objeto (Catalogo.lua)
 ---------------------------------------------------------------------------
 local vende, suelta, da, contiene, receta = {}, {}, {}, {}, {}
 local nuevos
@@ -102,7 +102,7 @@ local daNpc, recibeNpc, daObjeto, empiezaItem, pideItem, pideMatar, porZona = {}
 function I.MisionesListas() return listos.misiones end
 
 local function pasoMisiones()
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	local c = M.Cat.Col("mision")
 	local n = c and c.n or 0
 	local i = 0
@@ -165,7 +165,7 @@ end
 
 function I.PrepararMisiones(fn)
 	if listos.misiones then return K.Llamar(fn, true) end
-	if not M.CodexListo() then return K.Llamar(fn, false) end
+	if not M.DatosListos() then return K.Llamar(fn, false) end
 	-- Necesita el catálogo de misiones (sus filas).
 	M.Cat.Pedir("mision", function(ok)
 		if ok then empezarMisiones(fn) elseif fn then K.Llamar(fn, false) end
@@ -183,13 +183,13 @@ function I.PideMatar(npc) return lista(pideMatar, npc) end
 function I.PorZona(zona) return porZona[zona] or VACIA end
 
 -- ¿La puedes tomar? (bando, raza, clase, nivel y que no la hayas hecho), con
--- las mismas reglas que el motor (Lookup.QuestBlock).
+-- las reglas de Alfa (M.Lk.QuestBlock, Datos.lua).
 local ligera = {}
 local jugador
 AlfaNucleo.Evento("PLAYER_LEVEL_UP", function() jugador = nil end)
 
 local function bloqueoFila(j, id)
-	local Lk = A.Lookup
+	local Lk = M.Lk
 	if not (j and Lk and Lk.QuestBlock and Lk.PlayerInfo) then return nil end
 	if not jugador then jugador = Lk.PlayerInfo() end
 	ligera.id = id
@@ -220,12 +220,11 @@ local raro = {} -- "rare:61" -> { zona, nivel, elite }
 function I.RarosListos() return listos.raros end
 
 local function pasoRaros()
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	local lista = {}
-	if C then
-		C.Each("rare", function(id) lista[#lista + 1] = { "rare", id } end)
-		C.Each("treasure", function(id) lista[#lista + 1] = { "treasure", id } end)
-	end
+	-- (1.5.0: las filas del catálogo de raros, ya armado)
+	local c = M.Cat.Col("raro")
+	for i = 1, c and c.n or 0 do lista[#lista + 1] = { M.Cat.Kind(c, i), c.id[i] } end
 	local i = 0
 	local t = {}
 	return function()
@@ -247,15 +246,18 @@ end
 
 function I.PrepararRaros(fn)
 	if listos.raros then return K.Llamar(fn, true) end
-	if not M.CodexListo() then return K.Llamar(fn, false) end
+	if not M.DatosListos() then return K.Llamar(fn, false) end
 	if M.Corriendo("raros") then
 		if fn then M.Tarea("raros", nil, fn) end
 		return
 	end
-	M.Tarea("raros", pasoRaros(), function(ok)
-		listos.raros = ok
-		if M.alIndice then K.Llamar(M.alIndice, "raros") end
-		if fn then K.Llamar(fn, ok) end
+	M.Cat.Pedir("raro", function(bien)
+		if not bien then if fn then K.Llamar(fn, false) end return end
+		M.Tarea("raros", pasoRaros(), function(ok)
+			listos.raros = ok
+			if M.alIndice then K.Llamar(M.alIndice, "raros") end
+			if fn then K.Llamar(fn, ok) end
+		end)
 	end)
 end
 
@@ -287,7 +289,7 @@ local SERVICIOS = { "flightmaster", "innkeeper", "banker", "auctioneer", "repair
 function I.ServiciosListos() return listos.servicios end
 
 local function pasoServicios()
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	local trabajo = {}
 	if C then
 		for _, rol in ipairs(SERVICIOS) do
@@ -322,15 +324,19 @@ end
 
 function I.PrepararServicios(fn)
 	if listos.servicios then return K.Llamar(fn, true) end
-	if not M.CodexListo() then return K.Llamar(fn, false) end
+	if not M.DatosListos() then return K.Llamar(fn, false) end
 	if M.Corriendo("servicios") then
 		if fn then M.Tarea("servicios", nil, fn) end
 		return
 	end
-	M.Tarea("servicios", pasoServicios(), function(ok)
-		listos.servicios = ok
-		if M.alIndice then K.Llamar(M.alIndice, "servicios") end
-		if fn then K.Llamar(fn, ok) end
+	-- (los oficios de cada PNJ salen al armar el catálogo de PNJ)
+	M.Cat.Pedir("pnj", function(bien)
+		if not bien then if fn then K.Llamar(fn, false) end return end
+		M.Tarea("servicios", pasoServicios(), function(ok)
+			listos.servicios = ok
+			if M.alIndice then K.Llamar(M.alIndice, "servicios") end
+			if fn then K.Llamar(fn, ok) end
+		end)
 	end)
 end
 
@@ -339,11 +345,11 @@ I.SERVICIOS = SERVICIOS
 
 -- Las mazmorras y bandas cuya entrada está en esta zona.
 function I.MazmorrasDeZona(zona)
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	local out = {}
 	if not C then return out end
-	C.Each("instance", function(clave)
-		local inst = C.Instance(clave)
+	C.Each("instance", function(mapa)
+		local inst = C.Instance(mapa)
 		if inst and inst.entrance and inst.entrance.map == zona then out[#out + 1] = inst end
 	end)
 	sort(out, function(a, b) return ((a.levels or VACIA)[1] or 0) < ((b.levels or VACIA)[1] or 0) end)

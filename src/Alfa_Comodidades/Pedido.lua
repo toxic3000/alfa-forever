@@ -16,7 +16,7 @@
 --   Pe.Confianza(guid) -> bool
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local Pe = {}
 M.Pedido = Pe

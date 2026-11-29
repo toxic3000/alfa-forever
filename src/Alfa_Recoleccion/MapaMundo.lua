@@ -53,6 +53,7 @@ local function puntos(tipo, zonas)
 	local lista, partes = {}, {}
 	local color = colorTipo(tipo)
 	for _, mapa in ipairs(zonas) do
+		if not R.BaseCargada() and R.EsConocido(mapa) then R.CargarBase(true) end -- (O60: el mapa abierto)
 		local idx = R.IndiceSiHay(mapa)
 		if idx and idx.n > 0 then
 			local celdas = {}

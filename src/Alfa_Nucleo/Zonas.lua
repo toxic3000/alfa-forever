@@ -9,7 +9,7 @@
 --              grifo, al salir de una pantalla de carga): su nombre con el color
 --              de quién es (verde amistosa, rojo hostil, ámbar disputada, azul
 --              santuario, C_PvP.GetZonePVPInfo), el rincón donde estás y su
---              rango de niveles (Maps.GetZoneLevels del motor: ya cargado, sin el Codex).
+--              rango de niveles (Z.NIVELES; las nuevas de Forever, AlfaMundo.NivelesZona).
 --   subzona    al pasar a otro rincón (ZONE_CHANGED): chico, de fábrica.
 --   descubrir  el mensaje del juego al descubrir (ERR_ZONE_EXPLORED[_XP]):
 --              destello dorado, la experiencia ganada y, la primera vez en esa
@@ -37,7 +37,6 @@
 -- Ajustes: anuncios.<tipo> (Kit/Anuncio.lua), anuncios.subzonaChica, anuncios.sonido.
 
 local _, N = ...
-local A = N.A
 local K = N.Kit
 local L = K and K.L or N.Textos(N.EN)
 
@@ -239,15 +238,15 @@ function Z.Niveles(mapa)
 	if not mapa then return nil end
 	local fijo = Z.NIVELES[tonumber(mapa) or 0]
 	if fijo == false then return nil end
-	local Maps = A.Maps
-	if Maps and type(Maps.GetZoneLevels) == "function" then
-		local lo, hi = llamar(Maps.GetZoneLevels, mapa)
-		lo, hi = tonumber(lo), tonumber(hi)
-		if lo and hi then
-			-- Lo medido por el motor se corrige con el rango de siempre (si el
-			-- motor dice otra cosa, otra versión de sus datos, se le cree).
-			if fijo and lo == fijo[3] and hi == fijo[4] then return fijo[1], fijo[2] end
-			return lo, hi
+	-- 1.5.0: el rango de siempre de cada zona; las que no lo tienen (las nuevas
+	-- de Forever), el que Alfa mide con sus datos (AlfaMundo.NivelesZona); y si
+	-- no, el del juego. Sin los niveles del motor.
+	if not fijo then
+		local AM = rawget(_G, "AlfaMundo")
+		if type(AM) == "table" and type(AM.NivelesZona) == "function" then
+			local lo, hi = llamar(AM.NivelesZona, mapa)
+			lo, hi = tonumber(lo), tonumber(hi)
+			if lo and hi and lo > 0 and hi >= lo then return lo, hi end
 		end
 	end
 	if fijo then return fijo[1], fijo[2] end
@@ -753,16 +752,34 @@ local function ejemploMazmorra()
 	return nil
 end
 
+-- 1.5.0: la muestra del aviso de barco, zepelín o tranvía, propia (era la del
+-- motor): el mismo anuncio, con su cuenta atrás y su sonido.
+local TRANSPORTE = {
+	barco = { texto = "El barco a %s ya viene", sonido = 566652 },
+	zepelin = { texto = "El zepelín a %s ya viene", sonido = 566719 },
+	tranvia = { texto = "El tranvía a %s ya viene", sonido = 566056 },
+}
+Z.TRANSPORTE = TRANSPORTE
+function Z.ProbarTransporte(tipo, lugar)
+	local t = TRANSPORTE[tipo] or TRANSPORTE.barco
+	if not (K and K.Anuncio) then return false end
+	local hasta = ahora() + 20
+	local sonido = N.Ajuste("nav.alertSound") ~= false and function()
+		if PlaySoundFile then pcall(PlaySoundFile, t.sonido, "Master") end
+	end or false
+	local ok, salio = pcall(K.Anuncio, { sobre = L["La manada viaja"], titulo = format(L[t.texto], lugar or L["Puerto de Menethil"]),
+		estilo = TRANSPORTE[tipo] and tipo or "barco", prioridad = 1, clave = "viaje", segundos = 8, caduca = hasta, sonido = sonido,
+		cuenta = { hasta = hasta, formato = L["Prepárate: llega en %s"], final = L["¡Ya llegó! Vamos, manada"] } })
+	return ok and salio and true or false
+end
+
 function Z.Probar(tipo)
 	if not (K and K.Anuncio) then return false end
 	K.QuitarAnuncio()
 	local zona, sub = nombres()
 	zona = zona or L["Llegas a"]
 	if tipo == "barco" or tipo == "zepelin" or tipo == "tranvia" then
-		local Al = A.Nav and A.Nav.alerts
-		local kind = tipo == "barco" and "boat" or tipo == "zepelin" and "zeppelin" or "tram"
-		if Al and Al.ShowSample then Al.ShowSample(kind, tipo ~= "barco" and zona or nil) return true end
-		return false
+		return Z.ProbarTransporte(tipo, tipo ~= "barco" and zona or nil)
 	end
 	local o
 	if tipo == "zona" or tipo == "peligro" or tipo == "ciudad" then

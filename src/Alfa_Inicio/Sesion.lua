@@ -32,7 +32,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local type, tonumber, floor, max, min, format = type, tonumber, math.floor, math.max, math.min, string.format
@@ -102,21 +101,10 @@ function S.Borrar()
 end
 
 ---------------------------------------------------------------------------
--- XP: el contador del motor
+-- XP: lo cuenta Alfa (1.5.0: sin el contador del motor), de UnitXP/UnitXPMax
 ---------------------------------------------------------------------------
 
-local function statsMotor()
-	local Q = A.QoL
-	local X = type(Q) == "table" and Q.XP
-	if type(X) ~= "table" or type(X.GetStats) ~= "function" then return nil end
-	local ok, st = pcall(X.GetStats)
-	if ok and type(st) == "table" then return st end
-	return nil
-end
-S.StatsMotor = statsMotor
-
-local motorPrev     -- sessionXP del motor la última vez que se leyó
-local propio = {}   -- sin el motor: { nivel, xp, max } de la última lectura
+local propio = {}   -- { nivel, xp, max } de la última lectura
 
 ---------------------------------------------------------------------------
 -- 1.4.8 (C35): el bono de descanso de lo ganado
@@ -222,23 +210,6 @@ end
 
 local function sumarXP()
 	local a = S.Actual()
-	local st = statsMotor()
-	local sx = st and num(st.sessionXP)
-	if sx then
-		if motorPrev == nil then
-			motorPrev = sx
-			return
-		end
-		local d = sx - motorPrev
-		if d < 0 then d = sx end -- el motor reinició su sesión
-		motorPrev = sx
-		if d > 0 then
-			a.xp = (num(a.xp) or 0) + d
-			sumarBono(bonoDe(d))
-			anotarMuestra()
-		end
-		return
-	end
 	local lv = nivel()
 	local xp = num(UnitXP and UnitXP("player"))
 	local mx = num(UnitXPMax and UnitXPMax("player"))
@@ -345,9 +316,7 @@ local function empezar(inicial, recarga)
 	if not num(a.oro) then a.oro = dinero() or 0 end
 	if not num(a.oro0) then a.oro0 = a.oro end
 	a.nivel = nivel() or a.nivel
-	-- Desde aquí se cuenta: lo que el motor ya traía no es de esta sesión.
-	local st = statsMotor()
-	motorPrev = st and num(st.sessionXP) or nil
+	-- Desde aquí se cuenta.
 	leerPropio()
 	descansoPrev = leerDescansoXP()
 	if not num(a.bono) then a.bono = 0 end
@@ -485,7 +454,6 @@ function S.Estado()
 	e.misiones, e.niveles, e.muertes = num(a.misiones) or 0, num(a.niveles) or 0, num(a.muertes) or 0
 	e.nivel0 = num(a.nivel0)
 
-	local st = statsMotor()
 	local lv = nivel() or 1
 	local xpNow = num(UnitXP and UnitXP("player")) or 0
 	local xpMax = num(UnitXPMax and UnitXPMax("player")) or 0
@@ -494,17 +462,11 @@ function S.Estado()
 	e.nivel, e.xpAhora, e.xpMax, e.descanso = lv, xpNow, xpMax, rested
 	e.maximo = xpMax <= 0 or (maxLv ~= nil and lv >= maxLv)
 	e.falta = e.maximo and 0 or max(0, xpMax - xpNow)
-	e.ritmo, e.ritmoBase, e.subir, e.motor, e.medido = nil, nil, nil, st ~= nil, nil
+	e.ritmo, e.ritmoBase, e.subir, e.motor, e.medido = nil, nil, nil, false, nil
 	-- 1.4.8 (C36): primero el ritmo de Alfa, medido cerca de tu nivel.
 	local medido, medidoBase = S.Medir()
 	if medido then
 		e.ritmo, e.ritmoBase, e.medido = medido, medidoBase, true
-	end
-	if st then
-		local rate = num(st.rate)
-		if not e.ritmo and rate and rate > 0 then e.ritmo, e.medido = rate, true end
-		if not medido then e.subir = num(st.timeToLevel) end
-		if st.maxed == true then e.maximo = true end
 	end
 	if not e.ritmo and e.prom > 0 then e.ritmo, e.medido = e.prom, true end
 	-- 1.4.8 (C35): sin medida propia, el ritmo sin el descanso sale de la parte

@@ -21,7 +21,7 @@
 --   Mj.Oferta() -> { id, link, slot, pct } | nil ; Mj.Poner(o) ; Mj.Revisar()
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 
 local type, pairs, ipairs, tonumber, format = type, pairs, ipairs, tonumber, string.format
@@ -43,13 +43,13 @@ local function equipo()
 	return E
 end
 
--- El vigía del motor, si está encendido.
+-- 1.5.0: el vigía de las comodidades (Alfa_Comodidades/Mejoras.lua, el que
+-- reemplaza al del motor), si está encendido y es de Alfa.
 local function vigia()
-	local Q = A.QoL
-	local W = Q and Q.Wear
-	if not (W and type(W.Offer) == "function") then return nil end
+	local C = M.Comodidades()
+	if not (C and type(C.Oferta) == "function" and type(C.Manda) == "function" and C.Manda("wearOffer")) then return nil end
 	if N.Ajuste("qol.wearOffer") == false then return nil end
-	return W
+	return C
 end
 
 local function idDe(link) return M.ItemID(link) end
@@ -111,7 +111,7 @@ function Mj.Oferta()
 	if not encendido() then return nil end
 	local W = vigia()
 	if W then
-		local o = M.Llamar(W.Offer)
+		local o = M.Llamar(W.Oferta)
 		if type(o) == "table" and o.id and o.link then return { id = o.id, link = o.link, slot = o.slot, pct = o.pct, motor = true } end
 		return nil
 	end
@@ -140,12 +140,12 @@ function Mj.Poner(o)
 		end
 		return false
 	end
-	-- Del vigía del motor: él lo pone (y sabe cuándo quedó puesto).
+	-- Del vigía de las comodidades: él lo pone (y sabe cuándo quedó puesto).
 	if o.motor then
 		local W = vigia()
-		local ahora = W and M.Llamar(W.Offer)
-		if W and type(W.Take) == "function" and type(ahora) == "table" and ahora.id == o.id then
-			M.Seguro(W.Take)
+		local ahora = W and M.Llamar(W.Oferta)
+		if W and type(W.Ponerla) == "function" and type(ahora) == "table" and ahora.id == o.id then
+			M.Seguro(W.Ponerla)
 			return true
 		end
 	end

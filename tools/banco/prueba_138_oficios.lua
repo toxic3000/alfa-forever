@@ -122,27 +122,42 @@ step("16. recetas de vendedor que te faltan cerca, sin las que ya tienes", funct
   end
   check(Rz.Listo(), "el índice de recetas no terminó")
   -- Un vendedor de mentira en tu zona (Durotar, 1411) y otro en otra zona.
-  local C = A.Codex
-  local npcReal, itemReal, eachReal = C.Npc, C.Item, C.Each
-  C.Npc = function(id)
-    if id == 900001 then return { name = "Vendedora Sheena", faction = "H", spawns = { { map = 1411, x = 50, y = 50 } } } end
-    if id == 900002 then return { name = "Vendedor Lejano", faction = "H", spawns = { { map = 1454, x = 40, y = 40 } } } end
-    if id == 900003 then return { name = "Vendedor Alianza", faction = "A", spawns = { { map = 1411, x = 10, y = 10 } } } end
-    return npcReal(id)
+  -- 1.5.0 (puente): los datos de Alfa (AlfaDatos), no el Codex del motor;
+  -- R45: la de existencias limitadas es la que su vendedor tiene con tope (maxcount).
+  local AD = AlfaDatos
+  local real = {}
+  for _, k in ipairs({ "ObjetosListos", "CadaObjeto", "Objeto", "FuentesDe", "Fuentes", "Vende", "Lugares", "Info", "Nombre" }) do real[k] = AD[k] end
+  local PNJ = {
+    [900001] = { nombre = "Vendedora Sheena", lado = "H", map = 1411, x = 50, y = 50 },
+    [900002] = { nombre = "Vendedor Lejano", lado = "H", map = 1454, x = 40, y = 40 },
+    [900003] = { nombre = "Vendedor Alianza", lado = "A", map = 1411, x = 10, y = 10 },
+  }
+  local REC = {
+    [800001] = { oficio = 171, rango = 50, hechizo = 70001, vende = { 900002 } },
+    [800002] = { oficio = 171, rango = 80, hechizo = 70002, vende = { 900001 } },
+    [800003] = { oficio = 171, rango = 40, hechizo = 70003, vende = { 900003 } },
+    [800004] = { oficio = 171, rango = 200, hechizo = 70004, vende = { 900001 } },
+  }
+  AD.ObjetosListos = function() return true end
+  AD.CadaObjeto = function(fn) for _, id in ipairs({ 800001, 800002, 800003, 800004 }) do fn(id) end end
+  AD.Objeto = function(id)
+    local r = REC[id]
+    if r then return { id = id, grupo = "recipe", oficio = r.oficio, rango = r.rango, hechizo = r.hechizo } end
+    return real.Objeto(id)
   end
-  C.Each = function(kind, fn)
-    if kind ~= "recipe" then return eachReal(kind, fn) end
-    fn(800001, "Recipe: A", 2) fn(800002, "Recipe: B", 2) fn(800003, "Recipe: C", 2) fn(800004, "Recipe: D", 2)
+  AD.FuentesDe = function(id) local r = REC[id] if r then return { vende = r.vende, pnj = {}, obj = {} } end return real.FuentesDe(id) end
+  AD.Vende = function(npc)
+    if npc == 900001 then return { { id = 800002, maximo = 1 }, { id = 800004, maximo = 0 } } end
+    if PNJ[npc] then return {} end
+    return real.Vende(npc)
   end
-  C.Item = function(id)
-    local r = {
-      [800001] = { reqSkill = 171, reqSkillRank = 50, spell = 70001, sources = { { type = "vendor", npc = 900002 } } },
-      [800002] = { reqSkill = 171, reqSkillRank = 80, spell = 70002, sources = { { type = "vendor", npc = 900001, limited = true } } },
-      [800003] = { reqSkill = 171, reqSkillRank = 40, spell = 70003, sources = { { type = "vendor", npc = 900003 } } },
-      [800004] = { reqSkill = 171, reqSkillRank = 200, spell = 70004, sources = { { type = "vendor", npc = 900001 } } },
-    }
-    return r[id] or itemReal(id)
+  AD.Lugares = function(ref)
+    local p = PNJ[ref]
+    if p then return { { map = p.map, x = p.x, y = p.y } } end
+    return real.Lugares(ref)
   end
+  AD.Info = function(npc) local p = PNJ[npc] if p then return { id = npc, lado = p.lado, es = {} } end return real.Info(npc) end
+  AD.Nombre = function(tipo, id) local p = tipo == "pnj" and PNJ[id] if p then return p.nombre end return real.Nombre(tipo, id) end
   local mundoReal = COMPAT.MapToWorld
   local posReal = COMPAT.GetPlayerWorldPosition
   COMPAT.MapToWorld = function(map, x, y) return 1, x * 10 + (map == 1454 and 1000 or 0), y * 10 end
@@ -188,7 +203,7 @@ step("16. recetas de vendedor que te faltan cerca, sin las que ya tienes", funct
   end
   v:Cerrar()
   A.Nav.SetTarget = st
-  C.Npc, C.Item, C.Each = npcReal, itemReal, eachReal
+  for k, f in pairs(real) do AD[k] = f end
   COMPAT.MapToWorld, COMPAT.GetPlayerWorldPosition = mundoReal, posReal
   COMPAT.GetSkillRank = habilidad
   Rz.Olvidar()

@@ -30,7 +30,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local Aviso = M.Aviso
 local num, texto, miles = M.num, M.texto, M.miles
@@ -80,16 +79,64 @@ local function irA(tipo)
 		if not ok and geterrorhandler then geterrorhandler()(err) end
 		return
 	end
-	local Nav = A.Nav
-	local near = type(Nav) == "table" and Nav.nearby
-	if type(near) == "table" and type(near.Go) == "function" then
-		local ok, puesto = pcall(near.Go, tipo)
-		if ok and puesto and N.EmpezarRuta then N.EmpezarRuta() end
-	else
-		N.Imprimir(L["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. /alfa diagnostico te dice cuál prender."])
-	end
+	N.Imprimir(L["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. /alfa diagnostico te dice cuál prender."])
 end
 R.IrA = irA
+
+-- 1.5.0: lo que se leía del motor, propio.
+-- ¿Se ve tu guía? (el rastreador de Rutas; si no, lo que dice la base)
+local function guiaAlaVista()
+	local Ru = rawget(_G, "AlfaRuta")
+	if type(Ru) == "table" and type(Ru.RastreadorVisible) == "function" then
+		local ok, si = pcall(Ru.RastreadorVisible)
+		if ok then return si == true end
+	end
+	local B = N.Base
+	if type(B) == "table" and type(B.GuiaVisible) == "function" then
+		local ok, si = pcall(B.GuiaVisible)
+		return ok and si == true
+	end
+	return false
+end
+R.GuiaAlaVista = guiaAlaVista
+
+-- En cuántos pasos tu guía te lleva a entrenar (1 = el de ahora) o nil, mirando
+-- los próximos 15 pasos (N.Guia y la lectura compartida N.VistaPaso).
+local ENTRENA = { entrenar = true, train = true }
+function R.PasosAEntrenar()
+	local Gu = N.Guia
+	local i = Gu and Gu.PasoVivo()
+	if type(i) ~= "number" then return nil end
+	for k = i, i + 14 do
+		local v = N.VistaPaso(k)
+		if type(v) ~= "table" then return nil end
+		if ENTRENA[v.tipo] then return k - i + 1 end
+	end
+	return nil
+end
+
+-- Lo gris que menos vale en tus bolsas: «Nombre ×3» o nil (fuera de combate).
+function R.LoQueMenosVale()
+	local C, I = C_Container, C_Item
+	if combate() or not (C and C.GetContainerNumSlots and C.GetContainerItemInfo and I and I.GetItemInfo) then return nil end
+	local menor, nombre, cuantos
+	for bag = 0, NUM_BAG_SLOTS or 4 do
+		local okN, n = pcall(C.GetContainerNumSlots, bag)
+		for slot = 1, (okN and num(n)) or 0 do
+			local ok, info = pcall(C.GetContainerItemInfo, bag, slot)
+			if ok and type(info) == "table" and num(info.quality) == 0 and num(info.itemID) then
+				local okI, nom, _, _, _, _, _, _, _, _, _, precio = pcall(I.GetItemInfo, info.itemID)
+				precio = okI and num(precio) or nil
+				local cant = num(info.stackCount) or 1
+				if precio and precio > 0 and (not menor or precio * cant < menor) then
+					menor, nombre, cuantos = precio * cant, texto(nom), cant
+				end
+			end
+		end
+	end
+	if not nombre then return nil end
+	return cuantos > 1 and format("%s \195\151%d", nombre, cuantos) or nombre
+end
 
 local function cambio()
 	if M.Pagina and M.Pagina.Pintar then M.Pagina.Pintar() end
@@ -221,17 +268,7 @@ N.Evento("PLAYER_EQUIPMENT_CHANGED", revisarDurabilidadPronto)
 
 -- Espacios libres y totales de las bolsas que aceptan cualquier objeto.
 function R.Bolsas()
-	local Q = A.QoL
-	local Sp = type(Q) == "table" and Q.Space
-	if type(Sp) == "table" then
-		for _, fn in ipairs({ Sp.Free, Sp.Count }) do
-			if type(fn) == "function" then
-				local ok, f, t = pcall(fn)
-				f, t = ok and num(f) or nil, ok and num(t) or nil
-				if f and t and t > 0 then return f, t end
-			end
-		end
-	end
+	-- 1.5.0: del juego (sin el contador del motor); las bolsas especiales no cuentan.
 	local C = C_Container
 	if not (C and C.GetContainerNumFreeSlots and C.GetContainerNumSlots) then return nil end
 	local f, t = 0, 0
@@ -286,15 +323,8 @@ local function revisarBolsas()
 	anotarDicho("bolsasLlenas")
 	bolsasEn = ahora()
 	local txt = L["Vende lo gris con cualquier vendedor o tira algo que ya no uses."]
-	local Q = A.QoL
-	local Sp = type(Q) == "table" and Q.Space
-	if type(Sp) == "table" and type(Sp.Cheapest) == "function" and type(Sp.ItemText) == "function" then
-		local ok, j = pcall(Sp.Cheapest)
-		if ok and type(j) == "table" then
-			local ok2, nombre = pcall(Sp.ItemText, j)
-			if ok2 and type(nombre) == "string" then txt = txt .. "\n" .. format(L["Lo que menos vale: %s"], nombre) end
-		end
-	end
+	local barato = R.LoQueMenosVale()
+	if barato then txt = txt .. "\n" .. format(L["Lo que menos vale: %s"], barato) end
 	-- Con Bolsas (y el consejo de Comercio): qué vender y cuánto te dan. 1.1.9.
 	local B = rawget(_G, "AlfaBolsas")
 	if type(B) == "table" and type(B.Venta) == "function" then
@@ -325,45 +355,40 @@ N.Evento("BAG_UPDATE_DELAYED", revisarBolsasPronto)
 local entrenar = { n = 0, costo = 0, listo = false }
 
 -- Las habilidades que tu entrenador de clase ya te puede enseñar, de todos
--- los niveles hasta el tuyo (Alfa.QoL.Spells.NewAt deja fuera las que sabes).
+-- los niveles hasta el tuyo. 1.5.0: de lo que Alfa leyó en tu instructor
+-- (N.PorAprender, Nivel.lua), sin las listas del motor; sin haberlo visto
+-- todavía, «listo» queda en false.
 local function contarEntrenar()
-	local Q = A.QoL
-	local Sp = type(Q) == "table" and Q.Spells
+	local f = rawget(N, "PorAprender")
 	local lv = nivel()
-	if type(Sp) ~= "table" or type(Sp.NewAt) ~= "function" or not lv then
+	if type(f) ~= "function" or not lv then
 		entrenar.listo = false
 		return
 	end
-	local n, costo = 0, 0
-	for l = 1, lv do
-		local ok, list = pcall(Sp.NewAt, l)
-		if ok and type(list) == "table" then
-			for _, s in ipairs(list) do
-				n = n + 1
-				costo = costo + (num(s.cost) or 0)
-			end
-		end
+	local ok, n, costo, conocido = pcall(f, lv)
+	if not ok or not conocido then
+		entrenar.n, entrenar.costo, entrenar.listo = 0, 0, false
+		return
 	end
-	entrenar.n, entrenar.costo, entrenar.listo = n, costo, true
+	entrenar.n, entrenar.costo, entrenar.listo = num(n) or 0, num(costo) or 0, true
 end
 
 function R.Entrenar()
 	return entrenar
 end
 
--- Dónde entrenar: lo mismo que dicen la nota de la guía y la tarjeta del motor.
+-- Dónde entrenar. 1.5.0: si tu guía (N.Guia) pasa por el entrenador en los
+-- próximos pasos, lo dice; si no, el más cercano de «Buscar cerca».
 local function dondeEntrenar(trainer)
-	local E = A.Engine
-	if not trainer and type(E) == "table" and type(E.TrainingAdvice) == "function" then
-		local ok, adv = pcall(E.TrainingAdvice)
-		if ok and type(adv) == "table" then
-			if adv.guide and num(adv.steps) then
-				-- El motor cuenta el paso de ahora como el 1 (Engine.GuideTrainStop).
-				if adv.steps <= 1 then return L["El paso de ahora de tu guía te lleva a entrenar."], false end
-				return format(L["La guía te lleva a entrenar en %d pasos."], adv.steps), false
-			end
-			trainer = adv.trainer
-		end
+	local pasos = not trainer and R.PasosAEntrenar() or nil
+	if pasos then
+		if pasos <= 1 then return L["El paso de ahora de tu guía te lleva a entrenar."], false end
+		return format(L["La guía te lleva a entrenar en %d pasos."], pasos), false
+	end
+	if not trainer then
+		local Ce = rawget(_G, "AlfaCerca")
+		local t = type(Ce) == "table" and type(Ce.Texto) == "function" and Ce.Texto("class")
+		if type(t) == "string" and t ~= "" then return format(L["Tu entrenador: %s."], t), true end
 	end
 	if type(trainer) == "table" and texto(trainer.npcName) then
 		local zona = type(N.Cliente.NombreMapaJuego) == "function" and num(trainer.map) and N.Cliente.NombreMapaJuego(trainer.map)
@@ -413,7 +438,7 @@ N.Escuchar("CLASS_TRAINED", revisarEntrenarPronto)
 
 -- La nota de entrenar del motor, solo si la ventana de la guía no se ve.
 N.Escuchar("TRAIN_DUE", function(_level, trainer)
-	if not on("recEntrenar") or A.GuideShown() then return end
+	if not on("recEntrenar") or guiaAlaVista() then return end
 	contarEntrenar()
 	avisarEntrenar(type(trainer) == "table" and trainer or nil)
 end)

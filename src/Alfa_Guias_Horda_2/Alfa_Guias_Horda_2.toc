@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r - Guías (Horda 20-40)
+## Notes: Los pasos de las guías de subir de nivel de Alfa para la Horda, niveles 20 a 40. Se cargan al abrir una.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## X-Alfa-Guias: 1
+## Dependencies: Alfa_Rutas
+## LoadOnDemand: 1
+## Category: Alfa
+
+Pasos1.lua

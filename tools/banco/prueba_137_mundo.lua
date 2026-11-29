@@ -360,9 +360,10 @@ step("113/114/115: la experiencia a tu nivel, la guía de la zona y el tamaño",
   check(F.XPTuya(q, 60) == 0, "al 60 dio experiencia")
   local _, gris = F.XPTuya(q, 40)
   check(gris == true, "una misión 20 niveles abajo no salió gris")
-  con(A, { Guides = { List = function() return {
-      { id = "g1", zone = 1411, minLevel = 1, maxLevel = 6 }, { id = "g2", zone = 1411, minLevel = 6, maxLevel = 12 },
-      { id = "otra", zone = 1413, minLevel = 10, maxLevel = 20 } } end, GuideMatches = function() return true end } }, function()
+  -- (puente 1.5.0: las guías de Alfa, AlfaGuia.Lista, en vez de las del motor)
+  con(_G, { AlfaGuia = { Lista = function() return {
+      { id = "g1", zona = 1411, min = 1, max = 6 }, { id = "g2", zona = 1411, min = 6, max = 12 },
+      { id = "otra", zona = 1413, min = 10, max = 20 } } end } }, function()
     con(En, { MiNivel = function() return 9 end }, function()
       check(F.GuiaDeZona(1411) == "g2", "no eligió la guía de la zona de tu nivel: " .. tostring(F.GuiaDeZona(1411)))
       check(F.GuiaDeZona(1440) == nil, "sin guía de esa zona devolvió una")

@@ -336,6 +336,7 @@ motor:SetScript("OnUpdate", N.Protegido(function(self, dt)
 			R.diag.enviados = R.diag.enviados + 1
 			sumarCosto("salen", m.texto:sub(2, 2), #m.texto)
 			R.diag.ultimo, R.diag.por = m.texto:sub(1, 2), canal
+			R.diag.ultimoEn = ahora -- 1.5.0 (U60): cuándo salió el último
 			if ok then R.diag.resultado = r == nil and "ok" or r else R.diag.resultado = "error" end
 			if not ok or r == nil or r == true or r == EXITO then
 				-- Salió (o el juego no dice nada más).
@@ -692,6 +693,7 @@ procesar = function(_, prefijo, texto, canal, remitente, _, _, localID, nombreCa
 	local tipo, resto = texto:match(PATRON_TIPO)
 	if not tipo then return end
 	R.diag.recibidos = R.diag.recibidos + 1
+	R.diag.recibidoEn, R.diag.recibidoPor = U.Ahora(), canal -- 1.5.0 (U60): cuándo llegó el último y por dónde
 	sumarCosto("llegan", tipo, #texto)
 	oirLobo() -- (1.4.8, R35)
 	protoLeido = proto

@@ -211,6 +211,8 @@ local function calcular()
 	listaIdx = nil
 	local v = vista
 	if not (v and v.shown and activo()) or N.Oculto() then return end
+	-- (1.5.0, O60: el mapa abierto es un pedido del jugador: los puntos ya, si no es en combate)
+	if not R.BaseCargada() and R.EsConocido(v.mapID) then R.CargarBase(true) end
 	local idx = R.IndiceSiHay(v.mapID)
 	if not idx then return end
 	listaIdx = idx

@@ -23,7 +23,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local function hay(id) return N.ModuloPorId and N.ModuloPorId(id) ~= nil end
@@ -53,10 +52,11 @@ end
 
 function M.Rol()
 	local clase = M.Clase()
-	local G = A.Gear
-	if type(G) == "table" and type(G.GetSpec) == "function" then
-		local ok, k, _, fuente = pcall(G.GetSpec)
-		if ok and type(k) == "string" and fuente ~= "custom" then
+	-- 1.5.0: la rama de N.Equipo (Alfa_Builds), sin el equipo del motor.
+	local G = N.Equipo
+	if type(G) == "table" and type(G.Rama) == "function" then
+		local ok, k = pcall(G.Rama)
+		if ok and type(k) == "string" then
 			if clase and CURA[clase] and CURA[clase][k] then return "cura" end
 			if clase and TANQUE[clase] and TANQUE[clase][k] then return "tanque" end
 			return "dano"
@@ -141,11 +141,8 @@ function M.PantallasDeAjustes()
 						texto = "Una loba negra que te da consejos y ánimo en el camino, sin estorbar. En memoria de una gran perrita.",
 						existe = function() return rawget(_G, "AlfaLya") ~= nil and existe("lya.mostrar") end },
 				} },
-				{ titulo = "Mapa de Alfa", filas = {
-					fila({ id = "terreno", titulo = "El terreno real en el mapa",
-						texto = "Al acercar se ven las montañas y el relieve, igual que en el minimapa. Apagado: el mapa pintado del juego." },
-						modo("mundo.estiloMapa", "terreno", "clasico")),
-				} },
+				-- (1.5.0: «El terreno real en el mapa» se fue (ya no hay mosaicos del relieve): el mapa
+				-- de Alfa es siempre el pintado del juego; mundo.estiloMapa se sigue leyendo)
 				{ titulo = "Paisaje", filas = {
 					fila({ id = "paisaje", titulo = "Un paisaje más bonito",
 						texto = "Más pasto, más horizonte, niebla ligera y rayos de sol, sin pedirle de más a tu PC. Se deshace en Mundo > Paisaje y gráficos (o /alfa paisaje)." },
@@ -417,7 +414,7 @@ M.EXTRAS = {
 	-- 1.2.5: avisar a tu grupo de tus misiones, a la vista (REGLAS-BLIZZARD.md: se pregunta, viene apagado).
 	{ "chatGrupo", "ic-manada" },
 	{ "rotacion", "ic-nivel" }, { "curar", "ic-curacion" }, { "avisos", "ic-alerta" }, { "resaltar", "ic-misiones" },
-	{ "recoleccion", "ic-recoleccion" }, { "terreno", "ic-mapa" }, { "paisaje", "ic-mundo" },
+	{ "recoleccion", "ic-recoleccion" }, { "paisaje", "ic-mundo" },
 	{ "estiloChat", "ic-conexiones" }, { "estiloMinimapa", "ic-cerca" }, { "estiloBarras", "ic-rejilla" },
 	{ "bando", "ic-apariencia" }, -- 1.4.0 (67)
 }

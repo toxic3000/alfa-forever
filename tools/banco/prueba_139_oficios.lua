@@ -62,7 +62,19 @@ local Ru = NS_OF("Alfa_Rutas")
 local Rc = NS_OF("Alfa_Recoleccion")
 local Of = Ru.OficiosGuia
 local Gd = A.Guides
-local E = A.Engine
+-- puente 1.5.0: las guías de oficio de Alfa viven en el motor propio (AlfaGuia):
+-- su ficha (categoría «oficio») y sus pasos (AlfaGuia._p.Pasos); las del motor viejo
+-- (lo que reemplazan) se siguen leyendo con A.Guides.
+local Gu = AlfaGuia
+local function guiaAlfa(id)
+  local f = Gu.Ficha(id)
+  if not f then return nil end
+  return { id = id, category = f.categoria == "oficio" and "Professions" or f.categoria, steps = Gu._p.Pasos(id) }
+end
+local E = {
+  GetGuide = function() return Gu.Actual() end,
+  GetStepIndex = function() return Gu.Indice() end,
+}
 
 -- El mundo: cada mapa es un cuadro de 4000 x 4000 yardas en su propio continente.
 local mundoReal = A.Compat.MapToWorld
@@ -89,7 +101,7 @@ local function pasoCon(def, fn) for i, s in ipairs(def.steps) do if fn(s) then r
 step("al cargar solo hay fichas (nada armado)", function()
   check(type(Of) == "table", "falta OficiosGuia")
   for _, linea in ipairs(Ru.OficiosDatos.ORDEN) do
-    local g = Gd.Get(Of.Id(linea))
+    local g = guiaAlfa(Of.Id(linea))
     check(g ~= nil, "falta la ficha de " .. linea)
     local h = g and rawget(g, "steps")
     check(type(h) == "table" and #h == 1, "la ficha de " .. linea .. " no es corta: " .. tostring(h and #h))
@@ -138,7 +150,8 @@ step("Minería: tramos, zonas de Recolección, vuelta, instructor y saltos", fun
     if g.t == "buy" and g.item == 2901 then tienePico = true end
   end
   check(tieneTren and tienePico, "el primer paso no tiene instructor y pico")
-  check(def.names["skill:186"] == "Mining", "sin el nombre del token de Minería")
+  -- (puente 1.5.0: los textos ya llevan el nombre del juego, no un «{skill:186}» que traducía el motor viejo)
+  check(def.names["skill:186"] == Of.Nombre(186), "sin el nombre de Minería: " .. tostring(def.names["skill:186"]))
   -- Lo registra y lo abre: los pasos pasados se saltan.
   check(Of.Abrir(186), "no se abrió la guía de Minería")
   T(3)
@@ -150,13 +163,16 @@ step("Minería: tramos, zonas de Recolección, vuelta, instructor y saltos", fun
   FIRE_EVENT("SKILL_LINES_CHANGED")
   T(3)
   local i = E.GetStepIndex and E.GetStepIndex()
-  local s = i and g.steps[i]
-  local cerca = s and s.when and s.when[1] and s.when[1].n
-  check(s and (s.section or 0) >= 2, "con 130 la guía sigue en el tramo " .. tostring(s and s.section) .. " (" .. tostring(s and s.title) .. ")")
+  -- (puente 1.5.0: el tramo va en `extra.tramo`; «hasta N» es su meta de oficio)
+  local s = i and g.pasos[i]
+  local cerca
+  for _, o in ipairs(s and s.objetivos or {}) do if o.tipo == "oficio" and o.oficio == 186 then cerca = o.rango end end
+  local tramo = s and s.extra and s.extra.tramo
+  check(s and (tramo or 0) >= 2, "con 130 la guía sigue en el tramo " .. tostring(tramo) .. " (" .. tostring(s and s.titulo) .. ")")
   check(not cerca or cerca > 130, "el paso actual ya lo pasaste: " .. tostring(cerca))
   local F = rawget(_G, "AlfaRastreador")
   if F then F:Show() T(2) SNAP("mineria", F) end
-  print("Minería:", #def.steps, "pasos; actual:", tostring(s and s.title))
+  print("Minería:", #def.steps, "pasos; actual:", tostring(s and s.titulo))
 end)
 
 ---------------------------------------------------------------------------
@@ -180,7 +196,7 @@ step("Herrería: recetas por tramo, materiales con tus otros personajes desconta
   local mat = pasoCon(def, function(s) return s.title:find("75", 1, true) and s.note and s.note:find("Lobita", 1, true) end)
   check(mat ~= nil, "el paso de materiales del primer tramo no dice lo de Lobita")
   if mat then
-    check(mat.note:find("{item:2835}", 1, true) ~= nil, "materiales sin la piedra basta")
+    check(mat.note:find(def.names["item:2835"] or "{item:2835}", 1, true) ~= nil, "materiales sin la piedra basta") -- (puente 1.5.0: su nombre)
     for _, g in ipairs(mat.goals) do
       if g.item == 2835 then
         check(g.count and g.count < 200, "la meta de piedra no descuenta a Lobita: " .. tostring(g.count))
@@ -221,8 +237,8 @@ step("cada oficio arma su guía (y se registra)", function()
     HAB[linea] = HAB[linea] or { 1, 75 }
     local ok, motivo = Of.Instalar(linea)
     check(ok, "no se instaló " .. linea .. ": " .. tostring(motivo))
-    local g = Gd.Get(Of.Id(linea))
-    local st = g and rawget(g, "steps")
+    local g = guiaAlfa(Of.Id(linea))
+    local st = g and g.steps
     check(type(st) == "table" and #st > 3, "la guía de " .. linea .. " quedó corta: " .. tostring(st and #st))
   end
 end)
@@ -310,7 +326,7 @@ step("clic en la flecha: la siguiente parada", function()
   local Ruta = Rc.Ruta
   local r = Ruta.Actual()
   if not (r and r.guiando) then return end
-  local Nav = A.Nav
+  local Nav = N.Viaje -- (puente 1.5.0: la ranura de la flecha es de N.Viaje)
   check(Nav.OtroLugar == Ruta.Gancho, "la ruta no registró el gancho de la flecha")
   local k = r.siguiente
   local flecha = rawget(_G, "AlfaNavArrow")
@@ -392,7 +408,7 @@ for _, caso in ipairs({ { 164, TORIO, 23, true }, { 164, TORIO, 55, true }, { 19
     check(mat ~= nil, "la cabecera del tramo no dice cuánto bajó")
     if mat then
       local linea = mat.note:match("^[^\n]+")
-      check(linea:find("{item:" .. caso[2] .. "}", 1, true) and linea:find((tostring(antes):gsub("(%d)(%d%d%d)$", "%1,%2")), 1, true),
+      check(linea:find(def.names["item:" .. caso[2]] or ("{item:" .. caso[2] .. "}"), 1, true) and linea:find((tostring(antes):gsub("(%d)(%d%d%d)$", "%1,%2")), 1, true),
         "la cabecera no dice el material y lo de antes: " .. linea)
       print(linea)
     end

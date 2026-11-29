@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r - Guías
+## Notes: El catálogo de las guías de subir de nivel de Alfa (sus pasos van en paquetes que se cargan al abrir una).
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## X-Alfa-Guias: 1
+## Dependencies: Alfa_Rutas
+## Category: Alfa
+
+Catalogo.lua

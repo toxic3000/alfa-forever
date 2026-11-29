@@ -441,12 +441,18 @@ PASO("15. Ningún módulo pasa su techo de memoria", function()
         if t == "string" then total = total + 25 + #x
         elseif t == "table" then
           total = total + 56
+          -- 1.5.0: una tabla débil (__mode «k» o «v», como las del Kit que anotan
+          -- cada marco pintado) no retiene lo que apunta: cuenta su lugar, no lo ajeno.
+          local mt = debug.getmetatable(x)
+          local modo = type(mt) == "table" and rawget(mt, "__mode") or nil
+          local debilK = type(modo) == "string" and modo:find("k", 1, true) ~= nil
+          local debilV = type(modo) == "string" and modo:find("v", 1, true) ~= nil
           for k, v in pairs(x) do
             total = total + 40
             -- (el padre de un marco no es del módulo: sus hijos sí)
             if k ~= "_parent" then
-              if type(k) == "table" or type(k) == "string" or type(k) == "function" then pila[#pila + 1] = k end
-              if type(v) == "table" or type(v) == "string" or type(v) == "function" then pila[#pila + 1] = v end
+              if not debilK and (type(k) == "table" or type(k) == "string" or type(k) == "function") then pila[#pila + 1] = k end
+              if not debilV and (type(v) == "table" or type(v) == "string" or type(v) == "function") then pila[#pila + 1] = v end
             end
           end
 

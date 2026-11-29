@@ -17,7 +17,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local type, floor, max = type, math.floor, math.max

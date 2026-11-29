@@ -28,7 +28,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local R = M.Rec
 local num, texto, miles = M.num, M.texto, M.miles
@@ -108,20 +107,19 @@ local ROL_CLIENTE = { HEALER = "cura", TANK = "tanque", DAMAGER = "dano" }
 function K.Rol()
 	local clase = claseJugador()
 	local key, label, source
-	local G = A.Gear
-	if type(G) == "table" and type(G.GetSpec) == "function" then
-		local ok, k, l, s = pcall(G.GetSpec)
+	-- 1.5.0: la rama de N.Equipo (Alfa_Builds), sin el equipo del motor.
+	local G = N.Equipo
+	if type(G) == "table" and type(G.Rama) == "function" then
+		local ok, k, l, s = pcall(G.Rama)
 		if ok then key, label, source = k, l, s end
 	end
-	-- Sin puntos gastados ("default") la rama es la de subir de nivel del
-	-- motor: vale para el rol, pero no se muestra como si la hubieras elegido.
+	-- Sin puntos gastados («fabrica») la rama es la de siempre de tu clase:
+	-- vale para el rol, pero no se muestra como si la hubieras elegido.
 	local nombre
-	if type(label) == "string" and label ~= "" and source ~= "custom" and source ~= "default" then
-		local Lm = A.L
-		local t = type(Lm) == "table" and Lm[label] or label
-		nombre = ((type(t) == "string" and t or label):gsub("%s*%b()", ""))
+	if type(label) == "string" and label ~= "" and source ~= "fabrica" then
+		nombre = (label:gsub("%s*%b()", ""))
 	end
-	if type(key) == "string" and source ~= "custom" then
+	if type(key) == "string" then
 		if CURA[clase] and CURA[clase][key] then return "cura", nombre end
 		if TANQUE[clase] and TANQUE[clase][key] then return "tanque", nombre end
 		return "dano", nombre
@@ -217,9 +215,9 @@ local function contarMejoras()
 	mejoras.sucio = false
 	mejoras.en = GetTime and GetTime() or 0
 	mejoras.n, mejoras.primera, mejoras.apagado = nil, nil, false
-	local G = A.Gear
-	if type(G) ~= "table" or type(G.IsUpgrade) ~= "function" then return end
-	if type(G.IsEnabled) == "function" and not G.IsEnabled() then
+	local G = N.Equipo -- 1.5.0: sin el equipo del motor
+	if type(G) ~= "table" or type(G.EsMejora) ~= "function" then return end
+	if type(G.Activo) == "function" and not G.Activo() then
 		mejoras.apagado = true
 		return
 	end
@@ -233,10 +231,10 @@ local function contarMejoras()
 			local ok2, link = pcall(C.GetContainerItemLink, bag, slot)
 			link = ok2 and texto(link) or nil
 			if link then
-				local ok3, up = pcall(G.IsUpgrade, link)
+				local ok3, up = pcall(G.EsMejora, link)
 				local sirve = ok3 and up == true
-				if not sirve and type(G.FillsEmptySlot) == "function" then
-					local ok4, f = pcall(G.FillsEmptySlot, link)
+				if not sirve and type(G.LlenaHueco) == "function" then
+					local ok4, f = pcall(G.LlenaHueco, link)
 					sirve = ok4 and f == true
 				end
 				if sirve then
@@ -591,9 +589,9 @@ function K.Tarjetas()
 	if rol == "cura" and hay("curacion") and POR_CLASE[clase .. "_cura"] then return POR_CLASE[clase .. "_cura"] end
 	-- El chamán de mejora pelea con su arma encantada.
 	if clase == "SHAMAN" then
-		local G = A.Gear
+		local G = N.Equipo
 		local ok, key = false, nil
-		if type(G) == "table" and type(G.GetSpec) == "function" then ok, key = pcall(G.GetSpec) end
+		if type(G) == "table" and type(G.Rama) == "function" then ok, key = pcall(G.Rama) end
 		if ok and key == "enhancement" then return { T.totems, T.escudo, T.arma } end
 	end
 	return POR_CLASE[clase] or { T.talentos, T.mejoras, T.mana }

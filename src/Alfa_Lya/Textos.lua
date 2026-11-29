@@ -4,7 +4,7 @@ local ADDON, M = ...
 
 M.ID = "lya"
 -- Ajustes (AlfaDB.settings.lya); lya.pos se guarda al arrastrarla.
-M.AJUSTES = { mostrar = true, frecuencia = "muchos", frecuenciaAntes = "muchos", minutos = 3, tamano = 64, sonido = false, bloqueado = false,
+M.AJUSTES = { mostrar = true, frecuencia = "importantes", frecuenciaAntes = "muchos", minutos = 3, tamano = 64, sonido = false, bloqueado = false,
 	-- Historias.lua: siempre | aveces | pedir | nunca; minutos entre historias; el final al entregar
 	historias = "aveces", minutosHistoria = 10, epilogo = true,
 	-- Dia.lua (1.2.5): un aullido al entregar una misión; aullar cuando sube de nivel alguien de tu grupo
@@ -2287,5 +2287,19 @@ M.EN["Después de recargar, la manada sigue en tu mapa (tenue hasta que cada lob
 M.EN["¿Cuánto ruido quieres? Elige Tranquilo, Normal o Todo en Estilo y sonido, y deshazlo si no te gusta. Y la intro del lobo ahora te recibe una vez al día."] = "How much noise do you want? Pick Quiet, Normal or Everything in Style and sound, and undo it if you don't like it. And the wolf intro now greets you once a day."
 M.EN["«Siempre a la mano» te dice qué comerciante cercano vende lo que te falta, y después de vender los grises puedes ver lo que vendiste y recomprarlo."] = "«Always at hand» tells you which nearby vendor sells what you're missing, and after selling your grays you can see what you sold and buy it back."
 M.EN["Si subes dos niveles de golpe, te digo todo lo nuevo de tu instructor; y en Hoy, cuántas misiones te quedan aquí que todavía dan experiencia."] = "If you go up two levels at once, I tell you everything new at your trainer; and in Today, how many quests you have left here that still give experience."
+
+-- 1.5.0 (paquete social)
+M.EN["Acompáñame"] = "Keep me company"
+M.EN["Acompáñame, a ratos"] = "Keep me company, now and then"
+M.EN["Lo importante"] = "Just what matters"
+M.EN["Cuando la llame"] = "When I call her"
+M.EN["Acompáñame: consejos del momento, datos de donde andas y plática en los ratos tranquilos."] = "Keep me company: tips for the moment, facts about where you are and chat in the quiet moments."
+M.EN["Acompáñame, a ratos: lo mismo, pero la mitad de seguido."] = "Keep me company, now and then: the same, but half as often."
+M.EN["Lo importante: al caer, al subir de nivel, tus logros y lo que tú le pidas."] = "Just what matters: when you fall, when you level up, your achievements and whatever you ask her."
+M.EN["Cuando la llame: nada por su cuenta. Te contesta cuando le das clic, con su tecla o con «Pregúntale a Lya»; tus avisos salen como avisos."] = "When I call her: nothing on her own. She answers when you click her, with her key or with \"Ask Lya\"; your notices show up as notices."
+M.EN["Acompáñame (platica), Lo importante (al caer, al subir de nivel, tus logros y lo que le pidas) o Cuando la llame (solo si le hablas)."] = "Keep me company (she chats), Just what matters (when you fall, when you level up, your achievements and whatever you ask) or When I call her (only if you talk to her)."
+-- 1.5.0 (arreglos): «Lo nuevo para ti» de la 1.5.0
+M.EN["Alfa ya camina sola: sus guías, su mapa, su flecha y sus ventanas son de Alfa, sin depender de otro addon."] = "Alfa now walks on her own: her guides, her map, her arrow and her windows are all Alfa's, with no other addon needed."
+M.EN["Tú eliges cuánto te platico: «Acompáñame», «Lo importante» o «Cuando la llame». De fábrica te digo solo lo importante."] = "You choose how much I chat: \"Keep me company\", \"Just what matters\" or \"When I call her\". Out of the box I only tell you what matters."
 
 M.L = AlfaNucleo.Textos(M.EN)

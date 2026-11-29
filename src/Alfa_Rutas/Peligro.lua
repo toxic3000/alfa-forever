@@ -140,8 +140,7 @@ end
 -- es la peligrosa), abierta como cualquier guía: la flecha te lleva.
 function Pg.Salida()
 	local Sg = M.Siguiente
-	local E = A.Engine
-	local actual = E and E.GetGuide and E.GetGuide()
+	local actual = M.Guia.Actual()
 	local p = Sg and Sg.Buscar(type(actual) == "table" and actual.id or nil)
 	if not p then
 		M.Aviso(L["Zona peligrosa"], L["No encontré una guía para tu nivel: abre la biblioteca de guías."], { icono = "ic-aviso", tono = "aviso" })

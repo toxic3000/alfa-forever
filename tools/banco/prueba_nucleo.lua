@@ -225,17 +225,18 @@ end)
 step("equipo: un error no deja la búsqueda trabada", function()
   local E = Bd.Equipo
   local b0 = Bd.BuildElegido and Bd.BuildElegido()
-  local DB = A.ItemDB
-  if not (E and b0 and DB and DB.Get) then print("AVISO: sin build o sin base de objetos para buscar equipo") return end
+  -- puente 1.5.0: la búsqueda recorre los objetos de Alfa (AlfaDatos.Objeto), no el ItemDB del motor
+  local DB = rawget(_G, "AlfaDatos")
+  if not (E and b0 and DB and DB.Objeto) then print("AVISO: sin build o sin base de objetos para buscar equipo") return end
   local listo = 0
   local ok, razon = E.Buscar(b0, function() listo = listo + 1 end)
   -- Después de Buscar (que carga la base): el primer pedazo choca con un objeto roto.
-  local viejoGet, viejoErr = DB.Get, geterrorhandler
+  local viejoGet, viejoErr = DB.Objeto, geterrorhandler
   local reportado = 0
   geterrorhandler = function() return function() reportado = reportado + 1 end end
-  DB.Get = function() error("objeto roto") end
+  DB.Objeto = function() error("objeto roto") end
   T(3)
-  DB.Get, geterrorhandler = viejoGet, viejoErr
+  DB.Objeto, geterrorhandler = viejoGet, viejoErr
   if not ok then print("AVISO: la búsqueda de equipo no arrancó en el banco: " .. tostring(razon)) return end
   if E.Ocupado() then error("la búsqueda quedó trabada en «Buscando…» tras un error") end
   if reportado == 0 then error("el error no se reportó") end

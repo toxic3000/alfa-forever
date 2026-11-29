@@ -126,25 +126,25 @@ end)
 -- 2. La guía terminada de verdad
 ---------------------------------------------------------------------------
 
-local GUIA = { id = "prueba-137", title = "Durotar", steps = { {}, {}, {} } }
+-- puente 1.5.0: el motor de guías propio (AlfaGuia), de mentira
+local GUIA = { id = "prueba-137", titulo = "Durotar", title = "Durotar", total = 3, pasos = { {}, {}, {} } }
 local vistas
 local function motorFalso(extra)
   local t = {
-    GetLiveStep = function() return nil end,
-    GetGuide = function() return GUIA end,
-    GetStepView = function(i) return vistas[i] end,
-    GetProgress = function() return 3, 3 end,
-    SkippedOut = function() return nil end,
-    GetRouteChoice = function() return nil end,
-    NextGuide = function() return nil end,
+    PasoVivo = function() return nil end,
+    Actual = function() return GUIA end,
+    Vista = function(i) return vistas[i] end,
+    Avance = function() return 3, 3 end,
+    Siguientes = function() return {} end,
+    Titulo = function(id) return id == GUIA.id and GUIA.titulo or nil end,
   }
   for k, v in pairs(extra or {}) do t[k] = v end
   return t
 end
 
 step("Con pasos omitidos la guía no está terminada; terminada, «¡Terminaste!» y nunca «Seguir con »", function()
-  vistas = { { status = "done" }, { status = "done", skipped = true, title = "Mata jabalíes" }, { status = "done" } }
-  con(E, motorFalso({ Unskip = function(i) vistas[i].skipped = nil return true end }), function()
+  vistas = { { estado = "hecho" }, { estado = "omitido", texto = "Mata jabalíes" }, { estado = "hecho" } }
+  con(AlfaGuia, motorFalso({ Desomitir = function(i) vistas[i].estado = "hecho" return true end }), function()
     check(AlfaRuta.GuiaTerminada() == false, "con un paso omitido dice que la guía terminó")
     local c = AlfaRuta.Cierre()
     check(c and not c.terminada and c.omitidos == 1, "el cierre no cuenta el omitido")
@@ -154,7 +154,7 @@ step("Con pasos omitidos la guía no está terminada; terminada, «¡Terminaste!
         check(AlfaRuta.Recuperar(c), "«Recuperar lo omitido» no lo recuperó")
       end)
     end)
-    check(vistas[2].skipped == nil, "el paso sigue omitido")
+    check(vistas[2].estado == "hecho", "el paso sigue omitido")
     check(AlfaRuta.GuiaTerminada() == true, "con todo hecho no dice que terminó")
     -- La página Ruta: «¡Terminaste!», no «Faltan 0 pasos».
     con(Ru.Siguiente, { Proponer = function() return { id = "otra", nombre = "Los Baldíos (10-20)" } end }, function()
@@ -170,14 +170,16 @@ step("Con pasos omitidos la guía no está terminada; terminada, «¡Terminaste!
 end)
 
 step("El camino que se abre en dos: «Elegir mi camino»", function()
-  vistas = { { status = "done" }, { status = "done" }, { status = "done" } }
+  vistas = { { estado = "hecho" }, { estado = "hecho" }, { estado = "hecho" } }
   local ofrecida = false
-  con(E, motorFalso({ GetRouteChoice = function() return { options = { "a", "b" } } end, OfferRouteChoice = function() ofrecida = true end }), function()
-    local c = AlfaRuta.Cierre()
-    check(c and c.elegir, "con dos caminos no ofrece elegir")
-    check(AlfaRuta.TextoCierre(c) == "Elegir mi camino", "el botón no dice «Elegir mi camino»")
-    AlfaRuta.SeguirCierre(c)
-    check(ofrecida, "«Elegir mi camino» no abrió la elección")
+  con(AlfaGuia, motorFalso({ Siguientes = function() return { "a", "b" } end }), function()
+    con(Ru.Camino, { Mostrar = function() ofrecida = true end }, function()
+      local c = AlfaRuta.Cierre()
+      check(c and c.elegir, "con dos caminos no ofrece elegir")
+      check(AlfaRuta.TextoCierre(c) == "Elegir mi camino", "el botón no dice «Elegir mi camino»")
+      AlfaRuta.SeguirCierre(c)
+      check(ofrecida, "«Elegir mi camino» no abrió la elección")
+    end)
   end)
 end)
 
@@ -187,13 +189,14 @@ end)
 
 step("La Biblioteca: «Guías con esta misión», recientes, favoritas y el detalle", function()
   local B = Ru.Biblioteca
-  local G = A.Guides
+  -- puente 1.5.0: la Biblioteca lee AlfaGuia (Misiones, Terminada, Pestanas), no el motor viejo.
+  local G = AlfaGuia
   -- Las guías que son para este personaje (las que la Biblioteca enseña).
   B.Abrir({ categoria = "todas" })
   local _, lista = B.DatosBanco()
   check(#lista > 2, "el banco no tiene guías para probar")
   local una = lista[1] and lista[1].id
-  con(G, { QuestGuides = function(k, q) if k == "q" and q == 4242 then return { una } end return nil end }, function()
+  con(G, { Misiones = function(id) if id == una then return { 4242 } end return {} end }, function()
     B.Abrir({ mision = 4242 })
     local reco, out = B.DatosBanco()
     check(reco == nil, "con el filtro de la misión sale la recomendada")
@@ -219,7 +222,8 @@ step("La Biblioteca: «Guías con esta misión», recientes, favoritas y el deta
   d.v:Cerrar()
   B.Favorita(lista[3].id, false)
   -- El estado de cada guía.
-  con(E, { GetGuideState = function(id) if id == "x1" then return "done" end return "started", 11, 80 end }, function()
+  con(G, { Terminada = function(id) return id == "x1" end,
+    Pestanas = function() return { { id = "x2", hechos = 11, total = 80 } }, 1 end }, function()
     check(B.EstadoDe({ id = "x1" }) == "Terminada", "una guía hecha no dice «Terminada»")
     check(B.EstadoDe({ id = "x2" }) == "Paso 12 de 80", "una guía empezada no dice «Paso 12 de 80»: " .. tostring(B.EstadoDe({ id = "x2" })))
   end)
@@ -278,7 +282,8 @@ step("La Vuelta: cuenta igual, dice cuáles quedaron fuera, se guarda y suma", f
         end)
       end)
       -- Ya entregando con «Cerrar mis misiones»: no se ofrece otra vez.
-      con(E, { GetGuide = function() return { id = "mis-rutas/liberar" } end }, function()
+      -- puente 1.5.0: la guía activa del motor propio (AlfaGuia.Actual)
+      con(AlfaGuia, { Actual = function() return { id = "mis-rutas/liberar" } end }, function()
         check(Vt.Entregando(), "con «Cerrar mis misiones» abierta no sabe que ya entregas")
         check(Vt.Aviso() == nil, "la Vuelta se ofrece aunque ya estás entregando")
       end)
@@ -303,12 +308,16 @@ step("El aviso de nivel: la barra hacia la meta y «unos N»", function()
     local b1 = Nv.Barra(500, 500, 1000, 10, 11)
     check(b1 and math.abs(b1 - 0.5) < 0.01, "con la meta al siguiente nivel la barra cambió: " .. tostring(b1))
   end)
-  local v = { index = 4, goals = { { t = "level", status = "active", xpLeft = 1400, subject = "12" } } }
+  -- puente 1.5.0: la vista del motor propio (tipo «subir», nivel 12); los 1400
+  -- que faltan salen de tu barra (nivel 11, 0 de 1400)
+  local v = { index = 4, objetivos = { { tipo = "subir", estado = "abierta", nivel = 12 } } }
   con(Nv, { DondeRinde = function() return { nombre = "Jabalí", nivel = 10, xp = 100, titulo = "La caza", p = {} } end,
     XPPorHora = function() return 3360 end }, function()
     -- (sin descanso: con él, desde la 1.4.8, cada uno cuenta doble; prueba_148_rutas)
     local d
-    con(_G, { GetXPExhaustion = function() return nil end }, function() d = Nv.Aviso(v, 4) end)
+    con(Ru.Indice, { Jugador = function() return { level = 11, xp = 0, xpMax = 1400 } end }, function()
+      con(_G, { GetXPExhaustion = function() return nil end }, function() d = Nv.Aviso(v, 4) end)
+    end)
     check(d and d.texto and d.texto:find("unos 14 Jabalí", 1, true), "no dice «unos 14 Jabalí»: " .. tostring(d and d.texto))
   end)
 end)
@@ -354,9 +363,10 @@ step("El ritmo no cuenta el vuelo; las capitales; la siguiente, de tu nivel", fu
   end)
   -- La siguiente guía, solo de tu nivel.
   local Sg = Ru.Siguiente
-  check(Sg.DeTuNivel({ minLevel = 10, maxLevel = 20 }, 15), "una guía de tu nivel no vale")
-  check(not Sg.DeTuNivel({ minLevel = 30, maxLevel = 40 }, 18), "una guía de nivel 30 vale para alguien de 18")
-  check(Sg.DeTuNivel({ minLevel = 19, maxLevel = 25 }, 18), "una guía que empieza en tu siguiente nivel no vale")
+  -- puente 1.5.0: la ficha del motor propio (desde, hasta)
+  check(Sg.DeTuNivel({ desde = 10, hasta = 20 }, 15), "una guía de tu nivel no vale")
+  check(not Sg.DeTuNivel({ desde = 30, hasta = 40 }, 18), "una guía de nivel 30 vale para alguien de 18")
+  check(Sg.DeTuNivel({ desde = 19, hasta = 25 }, 18), "una guía que empieza en tu siguiente nivel no vale")
 end)
 
 ---------------------------------------------------------------------------
@@ -376,7 +386,7 @@ step("El menú de una meta: Llévame, Ver en el mapa y Omitir con Deshacer", fun
   end)
   -- Omitir una misión: con «Deshacer».
   local omitida
-  con(E, { SkipQuest = function(q, on) omitida = on and q or nil return true end }, function()
+  con(AlfaGuia, { OmitirMision = function(q, on) omitida = (on ~= false) and q or nil return true end }, function()
     conAvisos(function()
       Rs.OmitirMision(777, "La caza")
       local o = ultimo()
@@ -395,6 +405,8 @@ end)
 step("«Ya llegaste» cuando la flecha lo dice", function()
   local T = { label = "La torre", map = 1411, x = 50, y = 50, r = 8 }
   local modo = "travel"
+  -- (1.5.0 puente: el destino y su distancia son de N.Viaje)
+  con(N.Viaje, { DestinoActual = function() return T end, Desfase = function() return 5, 0 end }, function()
   con(Nav, { GetTarget = function() return T end, TargetOffset = function() return 5, 0 end, arrow = { GetMode = function() return modo end } }, function()
     con(COMPAT, { IsInInstance = function() return false end, IsOnTaxi = function() return false end }, function()
       local t = AlfaRuta.Distancia()
@@ -403,6 +415,8 @@ step("«Ya llegaste» cuando la flecha lo dice", function()
       check(AlfaRuta.Distancia() == "Ya llegaste", "la flecha llegó y no dice «Ya llegaste»")
     end)
   end)
+  end)
 end)
+
 
 print(("PRUEBA: 1.3.7 rutas, %d pasos, %d errores"):format(pasos, #ERRORS))

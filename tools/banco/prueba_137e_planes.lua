@@ -1,5 +1,5 @@
 -- Prueba de la 1.3.7 (quinta tanda), «Planes» y el tope de guías:
---   1. guardar y restaurar 12 guías tras un /reload simulado (CharState.tabs);
+--   1. guardar y restaurar 12 guías tras un /reload simulado (1.5.0: AlfaCharDB.guia);
 --   2. la sección Planes existe entre Hoy y Aventura (barra, Ctrl+2, el menú
 --      de Alfa, el buscador, Alfa sencillo), con su número «12/12» y las 12;
 --   3. Seguir cambia la activa; Quitar y Deshacer; Fijar;
@@ -7,9 +7,9 @@
 --      (a igual, la de menos experiencia), con su aviso, Deshacer y «Ver Planes»;
 --   5. con las 12 fijadas, el cuadro «¿cuál quitas?»: al elegir, la nueva arranca;
 --   6. «Guíame» de la Enciclopedia (caña de pescar de hierro grande y otros):
---      con espacio y lleno arranca y cierra la Enciclopedia; con todas fijadas,
+--      1.5.0: pone la flecha y cierra la Enciclopedia (ya no abre una guía); antes: con todas fijadas,
 --      el cuadro de elegir; el ajuste «cerrar al guiar» apagado la deja abierta;
---   7. la barra de pestañas de la ventana de guía con 12 no se desborda («+N»);
+--   7. el menú del rastreador lista las 12 (1.5.0: la ventana de guía del motor ya no lleva pestañas);
 --   8. abandonar una misión pide confirmación (Planes y el rastreador).
 -- Con BANCO_FOTOS=1 dibuja tools/banco/shot-137e-*.png.
 SNAPSHOTS = {}
@@ -38,24 +38,36 @@ local K = N.Kit
 local ns = NS_OF("Alfa")
 local Ru = NS_OF("Alfa_Rutas")
 local En = NS_OF("Alfa_Enciclopedia")
-local E, G = A.Engine, A.Guides
+-- puente 1.5.0: las guías y sus pestañas son del motor propio (AlfaGuia); el
+-- banco no trae guías generadas, así que la prueba registra 16 de subir de
+-- nivel con misiones de verdad (Villanorte y Elwynn) y guarda 12 abiertas.
+local G = AlfaGuia
+local E = {
+  GetTabs = function() return (G.Pestanas()) end,
+  GetGuide = function() return G.Actual() end,
+  CloseTab = function(i) return G.CerrarPestana(i) end,
+  ReopenClosedTab = function(id) return G.ReabrirCerrada(id) end,
+  SelectTab = function(i) return G.ElegirPestana(i) end,
+  OpenTab = function(id, activar) return G.AbrirPestana(id, activar) end,
+}
 local EC = Ru.EnCurso
 
 ---------------------------------------------------------------------------
 -- 1. Las 12 guardadas de la sesión anterior vuelven al entrar
 ---------------------------------------------------------------------------
 local ids = {}
-for _, h in ipairs(G.List() or {}) do
-  if #ids >= 16 then break end
-  local g = G.Get(h.id)
-  if g and (g.category == nil or g.category == "" or g.category == "Leveling") then ids[#ids + 1] = h.id end
+local MISIONES = { 783, 7, 5261, 33, 15, 18, 3903, 3904, 3905, 6, 21, 2158, 54, 47, 60, 61 }
+for i = 1, 16 do
+  local id = "prueba137e/" .. i
+  G.Registrar({ id = id, categoria = "nivel", faccion = "A", niveles = { i, i + 2 }, zona = 1429,
+    pasos = { { objetivos = { { tipo = "aceptar", mision = MISIONES[i] } } }, { objetivos = { { tipo = "entregar", mision = MISIONES[i] } } } } })
+  ids[#ids + 1] = id
 end
 check(#ids >= 14, "el banco no tiene 14 guías de subir de nivel: " .. #ids)
 do
-  local s = ns.CharState()
-  s.tabs = {}
-  for i = 1, 12 do s.tabs[i] = ids[i] end
-  s.activeTab = 5
+  AlfaCharDB = type(AlfaCharDB) == "table" and AlfaCharDB or {}
+  AlfaCharDB.guia = { v = 1, pestanas = {}, activa = 5, cerradas = {}, guias = {}, omitidas = {}, fijadas = {}, heredado = 1 }
+  for i = 1, 12 do AlfaCharDB.guia.pestanas[i] = ids[i] end
 end
 
 FIRE_EVENT("PLAYER_LOGIN")
@@ -73,14 +85,14 @@ end
 local function abierta(id) for _, x in ipairs(abiertas()) do if x == id then return true end end return false end
 
 step("Guardar y restaurar 12 guías tras un /reload", function()
-  check(E.MAX_TABS == 12, "el tope del motor no es 12: " .. tostring(E.MAX_TABS))
+  check(G.MAX_PESTANAS == 12, "el tope del motor no es 12: " .. tostring(G.MAX_PESTANAS))
   local ab = abiertas()
   check(#ab == 12, "no se restauraron las 12 pestañas: " .. #ab)
   for i = 1, 12 do check(ab[i] == ids[i], "la pestaña " .. i .. " no volvió en su lugar") end
   check(E.GetGuide() and E.GetGuide().id == ids[5], "la activa no volvió (la 5.ª)")
-  local s = ns.CharState()
-  check(type(s.tabs) == "table" and #s.tabs == 12, "no se guardan las 12: " .. tostring(s.tabs and #s.tabs))
-  check(s.activeTab == 5, "no se guarda cuál sigues: " .. tostring(s.activeTab))
+  local s = AlfaCharDB.guia
+  check(type(s.pestanas) == "table" and #s.pestanas == 12, "no se guardan las 12: " .. tostring(s.pestanas and #s.pestanas))
+  check(s.activa == 5, "no se guarda cuál sigues: " .. tostring(s.activa))
   -- Reabrir una cerrada con 11 abiertas (el tope viejo era 6).
   local cerrada = ids[9]
   E.CloseTab(9)
@@ -224,7 +236,11 @@ step("A igual antigüedad, se va la que da menos experiencia", function()
   tocarTodas(5000)
   for i = 1, 12 do Ru.Personaje().tocadas[ids[i]] = 5000 end
   -- Una guía de un objeto (casi no da experiencia) entre las abiertas.
-  local gid = A.Lookup.Guide("item", 6256)
+  -- (1.5.0: una guía de juntar un objeto, sin misiones: no da experiencia)
+  local gid = "prueba137e/objeto"
+  G.Registrar({ id = gid, categoria = "plan", titulo = "Caña de pescar",
+    pasos = { { objetivos = { { tipo = "juntar", objeto = 6256, cuantos = 1 } } } } })
+  E.OpenTab(gid, true)
   check(type(gid) == "string" and abierta(gid), "no se abrió la guía de la caña")
   check(#abiertas() == 12, "al abrir la de la caña no se hizo lugar")
   Ru.Personaje().tocadas[gid] = 5000
@@ -301,93 +317,70 @@ local function guiarDesdeEnciclopedia(item)
   correr(2)
 end
 
-step("«Guíame» con espacio: la caña y otros objetos arrancan y cierran la Enciclopedia", function()
-  -- Con lugar: se quitan cuatro.
-  for k = 1, 4 do local t = abiertas() E.CloseTab(#t, true) end
-  check(#abiertas() == 8, "no quedaron 8")
-  -- Caña de pescar de hierro grande (se pesca), la fuerte (se compra), la de siempre y la de Blump (misión).
+-- 1.5.0 (puente): «Guíame» de la Enciclopedia ya no arma una guía del motor
+-- (lookup/item/...): pone la flecha a la mejor fuente para ti (datos de Alfa) y
+-- cierra la Enciclopedia y la ventana de Alfa; no abre ni quita pestañas de guía.
+step("«Guíame»: la caña y otros objetos ponen la flecha y cierran la Enciclopedia", function()
+  local V = N.Viaje
+  -- (el juego simulado pasa los puntos del mundo a mapas: todo cae en Durotar)
+  local posReal = C_Map.GetMapPosFromWorldPos
+  C_Map.GetMapPosFromWorldPos = function(c, p) return 1411, { x = 0.5, y = 0.5, GetXY = function() return 0.5, 0.5 end } end
+  local antes = #abiertas()
+  -- Caña de pescar de hierro grande (de un banco de restos), la fuerte y la de siempre (se compran), la de Blump (misión).
   for _, item in ipairs({ 6367, 6365, 6256, 12225 }) do
+    if V and V.Borrar then V.Borrar() end
     ns.UI.ShowOptions("enciclopedia")
     guiarDesdeEnciclopedia(item)
-    local g = E.GetGuide()
-    check(g and g.id == "lookup/item/" .. item, "«Guíame» no arrancó la guía de " .. item .. ": " .. tostring(g and g.id))
+    local d = V and V.DestinoActual and V.DestinoActual()
+    check(d and d.map == 1411, "«Guíame» no puso la flecha a la fuente de " .. item)
     check(not (ventanaEnc() and ventanaEnc():IsShown()), "la Enciclopedia no se cerró al guiar (" .. item .. ")")
     check(not O.frame:IsShown(), "la ventana de Alfa no se cerró al guiar (" .. item .. ")")
     check(A.Get("ui.shown"), "la ventana de guía no quedó a la vista")
   end
-end)
-
-local function sinLookups()
-  for i = #abiertas(), 1, -1 do if abiertas()[i]:find("^lookup/") then E.CloseTab(i, true) end end
-end
-
-step("«Guíame» con las 12: quita la más vieja, arranca y cierra la Enciclopedia", function()
-  sinLookups()
-  for _, id in ipairs(ids) do if #abiertas() < 12 and not abierta(id) then E.OpenTab(id, false) end end
-  check(#abiertas() == 12, "no hay 12 abiertas")
-  dichos = {}
-  guiarDesdeEnciclopedia(6367)
-  local g = E.GetGuide()
-  check(g and g.id == "lookup/item/6367", "lleno, «Guíame» no arrancó: " .. tostring(g and g.id))
-  check(#abiertas() == 12, "no siguen 12")
-  check(not (ventanaEnc() and ventanaEnc():IsShown()), "lleno, la Enciclopedia no se cerró")
-  local hizo
-  for _, o in ipairs(dichos) do if type(o.titulo) == "string" and o.titulo:find("para hacer lugar", 1, true) then hizo = true end end
-  check(hizo, "no avisó qué quitó")
-end)
-
-step("«Guíame» con las 12 fijadas: el cuadro de elegir, y al elegir arranca y cierra", function()
-  sinLookups()
-  for _, id in ipairs(ids) do if #abiertas() < 12 and not abierta(id) then E.OpenTab(id, false) EC.Fijar(id, true) end end
-  check(#abiertas() == 12, "no hay 12")
-  for _, id in ipairs(abiertas()) do EC.Fijar(id, true) end
-  guiarDesdeEnciclopedia(6365)
-  local filas, v = filasElegir()
-  check(v and v:IsShown() and #filas == 12, "no salió el cuadro de elegir desde la Enciclopedia")
-  if filas[2] then FIRE(filas[2].Boton, "OnClick", "LeftButton") end
-  correr(2)
-  local g = E.GetGuide()
-  check(g and g.id == "lookup/item/6365", "al elegir, la nueva no arrancó: " .. tostring(g and g.id))
-  check(not (ventanaEnc() and ventanaEnc():IsShown()), "al elegir, la Enciclopedia no se cerró")
-  for _, id in ipairs(abiertas()) do EC.Fijar(id, false) end
+  check(#abiertas() == antes, "«Guíame» abrió o quitó pestañas de guía")
+  C_Map.GetMapPosFromWorldPos = posReal
 end)
 
 step("Con «Cerrar la Enciclopedia al darle Guíame» apagado, se queda abierta", function()
   check(A.Get("enciclopedia.cerrarAlGuiar") == true, "el ajuste no viene prendido de fábrica")
+  local posReal = C_Map.GetMapPosFromWorldPos
+  C_Map.GetMapPosFromWorldPos = function(c, p) return 1411, { x = 0.5, y = 0.5, GetXY = function() return 0.5, 0.5 end } end
   A.Set("enciclopedia.cerrarAlGuiar", false)
   guiarDesdeEnciclopedia(6256)
-  check(E.GetGuide().id == "lookup/item/6256", "no arrancó")
   check(ventanaEnc() and ventanaEnc():IsShown(), "se cerró aunque el ajuste está apagado")
   A.Set("enciclopedia.cerrarAlGuiar", nil)
   if ventanaEnc() then ventanaEnc():Hide() end
+  C_Map.GetMapPosFromWorldPos = posReal
 end)
 
 ---------------------------------------------------------------------------
 -- 7. La barra de pestañas con 12
 ---------------------------------------------------------------------------
-step("La barra de pestañas de la ventana de guía con 12 no se desborda", function()
+-- 1.5.0: la ventana de guía del motor ya no se usa; las pestañas van en el
+-- menú del rastreador (Rastreador.lua, menuGuia): las 12, la activa marcada.
+step("El menú del rastreador lista las 12 guías abiertas", function()
   for _, id in ipairs(ids) do if #abiertas() < 12 and not abierta(id) then E.OpenTab(id, false) end end
   check(#abiertas() == 12, "no hay 12")
   A.Set("ui.shown", true)
-  A.Fire("TABS_CHANGED")
+  Ru.Rastreador.Mostrar()
   correr(2)
-  local GF = ns.UI.GuideFrame
-  GF.RenderTabs()
-  local Fr = rawget(_G, "AlfaGuideFrame")
-  local strip = Fr and Fr.psStrip
-  check(strip ~= nil, "no hay barra de pestañas")
-  if not strip then return end
-  local der = strip:GetRight()
-  for _, c in ipairs({ strip:GetChildren() }) do
-    if c:IsShown() and c.GetRight and c:GetRight() and der then
-      check(c:GetRight() <= der + 0.5, "algo se sale de la barra de pestañas")
-      if c.psIndex then check(c:GetWidth() >= 29.5, "una pestaña quedó más angosta que su ícono: " .. c:GetWidth()) end
+  local cab = Ru.Rastreador.Piezas().cab
+  local op
+  local menuOrig = K.Menu
+  K.Menu = function(_, o) op = o end
+  if cab and cab.Menu then FIRE(cab.Menu, "OnClick", "LeftButton") end
+  K.Menu = menuOrig
+  local guias, activa = 0, 0
+  local nombres = {}
+  for i = 1, 12 do nombres[G.Titulo(abiertas()[i]) or "?"] = true end
+  for _, o in ipairs(op or {}) do
+    if type(o.texto) == "string" and nombres[o.texto] then
+      guias = guias + 1
+      if o.icono == "ic-huella" then activa = activa + 1 end
     end
   end
-  check(strip.More and strip.More:IsShown(), "con 12 no sale «+N»")
-  check(strip.Add:IsShown() and not strip.Add.psFull, "el + quedó lleno aunque se puede hacer lugar")
-  if not Fr:IsShown() then Fr:Show() end
-  SNAP("pestanas", Fr)
+  check(guias == 12, "el menú del rastreador no lista las 12: " .. guias)
+  check(activa == 1, "el menú no marca la que sigues")
 end)
 
 ---------------------------------------------------------------------------

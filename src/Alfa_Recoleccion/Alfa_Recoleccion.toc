@@ -9,9 +9,8 @@
 ## Category: Alfa
 
 Textos.lua
+BaseIndice.lua
 Catalogo.lua
-Base.lua
-BaseAlfa.lua
 Nodos.lua
 Deteccion.lua
 Pines.lua

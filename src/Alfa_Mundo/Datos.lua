@@ -2,9 +2,8 @@
 --
 -- Todo el mundo se dibuja en "unidades de mundo": el mapa de Azeroth (947)
 -- normalizado, 0..1 de izquierda a derecha y de arriba abajo. Cada mapa
--- (continente, zona, ciudad) se coloca con C_Map.GetMapRectOnMap(mapa, 947)
--- (ver CREDITOS.md). Nada aquí escribe en el mapa de Blizzard: solo se leen
--- datos del cliente.
+-- (continente, zona, ciudad) se coloca con C_Map.GetMapRectOnMap(mapa, 947).
+-- Nada aquí escribe en el mapa de Blizzard: solo se leen datos del cliente.
 --
 --   Geo.Rect(mapa) -> l, r, t, b            su rectángulo en 947 (o nil)
 --   Geo.DeMapa(mapa, x, y) -> u, v          x, y en porcentaje (0..100)
@@ -208,13 +207,16 @@ function Geo.DeYardas(c, wx, wy)
 end
 
 ---------------------------------------------------------------------------
--- Qué hay bajo un punto: continente y zona (o ciudad). Una ciudad cuenta
--- solo en el centro de su rectángulo, porque el continente la da para todo
--- su rectángulo (ver CREDITOS.md).
+-- Qué hay bajo un punto: continente y zona (o ciudad), como lo dice el juego
+-- (C_Map.GetMapInfoAtPosition). 1.5.0, regla propia para las ciudades: el
+-- continente contesta «la ciudad» en todo su rectángulo, que se come un buen
+-- pedazo de la zona de alrededor; aquí una ciudad solo cuenta dentro del óvalo
+-- que cabe en la parte central de su rectángulo (RADIO_CIUDAD), y fuera de él
+-- manda la zona que la rodea (la que contiene su centro).
 ---------------------------------------------------------------------------
 
-local BORDE_CIUDAD = 0.25
-local zonaDeCiudad = {}
+local RADIO_CIUDAD = 0.45 -- del centro a la orilla del rectángulo = 1
+local rodea = {}          -- ciudad -> zona que la rodea | false
 
 local function infoEn(mapa, x, y)
 	local ok, info = llamar(api("GetMapInfoAtPosition"), mapa, x, y)
@@ -222,57 +224,58 @@ local function infoEn(mapa, x, y)
 	return nil
 end
 
--- La zona que rodea a una ciudad: la que contiene su centro.
-local function zonaDe(ciudad, cont)
-	local z = zonaDeCiudad[ciudad]
+local function zonaQueRodea(ciudad, cont)
+	local z = rodea[ciudad]
 	if z ~= nil then return z or nil end
 	z = false
 	local l, r, t, b = Geo.Rect(ciudad)
 	if l then
 		local cu, cv = (l + r) / 2, (t + b) / 2
+		local mejor
 		for _, zona in ipairs(Geo.Zonas(cont)) do
 			if not zona.ciudad then
 				local zl, zr, zt, zb = Geo.Rect(zona.id)
+				-- La más chica que contiene el centro (la más precisa).
 				if zl and cu >= zl and cu <= zr and cv >= zt and cv <= zb then
-					z = zona.id
-					break
+					local area = (zr - zl) * (zb - zt)
+					if not mejor or area < mejor then mejor, z = area, zona.id end
 				end
 			end
 		end
 	end
-	zonaDeCiudad[ciudad] = z
+	rodea[ciudad] = z
 	return z or nil
+end
+
+-- ¿El punto (u, v del mundo) cae en el óvalo de la ciudad?
+local function enLaCiudad(ciudad, u, v)
+	local l, r, t, b = Geo.Rect(ciudad)
+	if not l then return true end
+	local dx = (u - (l + r) / 2) / ((r - l) / 2)
+	local dy = (v - (t + b) / 2) / ((b - t) / 2)
+	return dx * dx + dy * dy <= RADIO_CIUDAD * RADIO_CIUDAD
 end
 
 -- -> continente, zona (o ciudad) | nil
 function Geo.Cadena(u, v)
 	if not (num(u) and num(v)) then return nil end
-	local info = infoEn(MUNDO, u, v)
-	if not (info and info.mapType == CONTINENTE) then return nil end
-	local cont = info.mapID
+	local c = infoEn(MUNDO, u, v)
+	if not (c and c.mapType == CONTINENTE) then return nil end
+	local cont = c.mapID
 	local l, r, t, b = Geo.Rect(cont)
 	if not l then return cont end
-	local cx, cy = (u - l) / (r - l), (v - t) / (b - t)
-	local z = infoEn(cont, cx, cy)
+	local z = infoEn(cont, (u - l) / (r - l), (v - t) / (b - t))
 	if not (z and z.mapType == ZONA) then return cont end
-	if esCiudad(z.mapID) then
-		local zl, zr, zt, zb = Geo.Rect(z.mapID)
-		local dentro = false
-		if zl then
-			local fx, fy = (u - zl) / (zr - zl), (v - zt) / (zb - zt)
-			dentro = min(fx, 1 - fx) >= BORDE_CIUDAD and min(fy, 1 - fy) >= BORDE_CIUDAD
-		end
-		if not dentro then
-			local alrededor = zonaDe(z.mapID, cont)
-			if alrededor then return cont, alrededor end
-		end
+	if esCiudad(z.mapID) and not enLaCiudad(z.mapID, u, v) then
+		local alrededor = zonaQueRodea(z.mapID, cont)
+		if alrededor then return cont, alrededor end
 	end
 	return cont, z.mapID
 end
 
 ---------------------------------------------------------------------------
 -- Niveles de zona (1.4.9): los de los datos de Alfa (Niveles.lua); mientras se
--- calculan, los del motor (respaldo hasta la 1.5.0) y luego los del cliente.
+-- calculan, los del juego (1.5.0: ya sin tabla del motor).
 ---------------------------------------------------------------------------
 
 function Geo.Niveles(zona)
@@ -359,7 +362,7 @@ function Geo.Orientacion()
 	return f
 end
 
--- Un pin del motor (Polestar.Pins): map/x/y (f = "e" en el marco Era) o c/wx/wy.
+-- Un pin (N.Pines): map/x/y (f = "e" en el marco Era) o c/wx/wy.
 function Geo.DePin(p)
 	if type(p) ~= "table" then return nil end
 	if num(p.c) and num(p.wx) and num(p.wy) then return Geo.DeYardas(p.c, p.wx, p.wy) end

@@ -52,3 +52,4 @@ Ignorados.lua
 Rezagados.lua
 Aprende.lua
 Viajes.lua
+LoQueCompartes.lua

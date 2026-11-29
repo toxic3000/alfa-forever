@@ -36,21 +36,26 @@ local function mundo(p)
 	return nil
 end
 
+-- 1.5.0: a dónde va la guía (AlfaGuia.Destino), como un destino de la flecha.
+local function guiaDestino()
+	local G = M.Guia
+	if not (G and G.Destino) then return nil end
+	local mapa, x, y, etiqueta = G.Destino()
+	if not mapa then return nil end
+	return { map = mapa, x = x, y = y, label = etiqueta }
+end
+
 local function destinoDelPaso()
 	-- 1.3.8: «Toma el grifo» puso la flecha en el maestro de vuelo: el paso es tu destino de antes.
 	local v = M.Grifo and M.Grifo.Vuelta and M.Grifo.Vuelta()
 	if type(v) == "table" and v.map then return v end
 	if type(v) == "table" and v.guia then
-		local E = A.Engine
-		local w = E and E.GetWaypoint and E.GetWaypoint()
-		if type(w) == "table" then return w end
+		local w = guiaDestino()
+		if w then return w end
 	end
 	local Nav = N.Viaje
 	local t = Nav and Nav.DestinoActual and Nav.DestinoActual()
-	if not t then
-		local E = A.Engine
-		t = E and E.GetWaypoint and E.GetWaypoint()
-	end
+	if not t then t = guiaDestino() end
 	return type(t) == "table" and t or nil
 end
 
@@ -187,8 +192,12 @@ end
 
 function Vu.Marcar()
 	Vu.Quitar()
+	-- (la ruta ya marcó su vuelo: 1.5.0, lo dice Comodidades, AlfaComodidades.Vuelo;
+	-- mientras el motor siga cargado, también su marca)
+	local C = rawget(_G, "AlfaComodidades")
+	if type(C) == "table" and type(C.Vuelo) == "function" and C.Vuelo() then return nil, "motor" end
 	local Fl = A.QoL and A.QoL.Flight
-	if Fl and Fl.node then return nil, "motor" end -- la ruta ya marcó su vuelo
+	if Fl and Fl.node then return nil, "motor" end
 	local d, motivo = Vu.Mejor()
 	if not d then return nil, motivo end
 	local b = botonDe(d.slot)

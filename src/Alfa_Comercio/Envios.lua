@@ -433,17 +433,49 @@ end
 En.Pintar = function() pintar() end
 function En.Placa() return placa end
 
--- Mientras el buzón está abierto se mira cada medio segundo si estás en la
--- pestaña de enviar (el juego no avisa al cambiar de pestaña).
+-- 1.5.0 (O49): sin sondeo. El juego no avisa al cambiar de pestaña, pero la
+-- de enviar es un marco (SendMailFrame) que se muestra y se oculta: un gancho
+-- a su OnShow/OnHide (K.Enganchar, que no le prende el ratón) pinta la placa.
+-- La del buzón (Buzon.lua), al mostrarse u ocultarse, la vuelve a colocar; y
+-- el combate la esconde y la devuelve. (Antes: cada medio segundo con el
+-- buzón abierto.)
+local enganchada, enganchadaBz = false, false
+local buzonAbierto = false
+local function alCambiarPestana()
+	if not buzonAbierto or M.Ajuste("buzonAlt") == false then return end
+	pintar()
+end
+local function enganchar()
+	if not enganchada then
+		local f = rawget(_G, "SendMailFrame")
+		if type(f) == "table" and f.HookScript then
+			K.Enganchar(f, "OnShow", alCambiarPestana)
+			K.Enganchar(f, "OnHide", alCambiarPestana)
+			enganchada = true
+		end
+	end
+	if not enganchadaBz then
+		local bz = M.Buzon and M.Buzon.Placa and M.Buzon.Placa()
+		if type(bz) == "table" and bz.HookScript then
+			K.Enganchar(bz, "OnShow", function() if placa and placa:IsShown() then colocar() end end)
+			K.Enganchar(bz, "OnHide", function() if placa and placa:IsShown() then colocar() end end)
+			enganchadaBz = true
+		end
+	end
+end
+En.Enganchar = enganchar
 N.Evento("MAIL_SHOW", function()
+	buzonAbierto = true
 	if M.Ajuste("buzonAlt") == false then return end
-	N.Cada("comercio.envios", 0.5, function()
-		local ver = enviarVisible() and not enCombate()
-		if ver ~= (placa and placa:IsShown() or false) or (ver and preparando) then pintar() end
-		if placa and placa:IsShown() then colocar() end
-	end)
+	enganchar()
+	pintar()
+	-- La placa del buzón se arma un momento después (Buzon.lua): su gancho también.
+	N.Una("comercio.envios", 0.3, function() enganchar() if placa and placa:IsShown() then colocar() end end)
 end)
+N.Evento("PLAYER_REGEN_DISABLED", function() if buzonAbierto and placa and placa:IsShown() then pintar() end end)
+N.Evento("PLAYER_REGEN_ENABLED", function() if buzonAbierto then alCambiarPestana() end end)
 N.Evento("MAIL_CLOSED", function()
+	buzonAbierto = false
 	N.Quitar("comercio.envios")
 	if preparando then fin(nil) end
 	if placa then placa.estado = nil placa:Hide() end

@@ -8,7 +8,9 @@
 -- Reglas (las mismas ideas que el motor):
 --   * Mantener Mayús deja todo en tus manos.
 --   * No acepta misiones grises (triviales), ni las que piden confirmar JcJ,
---     ni las que cierran otra misión para siempre (Alfa.Closes).
+--     ni las que cierran otra misión para siempre (1.5.0, R58: las de un grupo
+--     excluyente de los datos de Alfa, AlfaDatos.Mision(q).exclusiva, cuando
+--     aún puedes tomar otra del grupo; lo dice una vez).
 --   * No entrega misiones que piden oro, monedas o materiales de oficio
 --     (tela, minerales, hierbas...): eso lo decides tú, y lo dice en el chat.
 --   * Con varias recompensas para elegir no entrega: eliges tú (o "Tomar la
@@ -33,7 +35,7 @@
 -- documentación; otros addons los usan en Forever y aquí van protegidos.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local legible = M.Legible
 
@@ -47,13 +49,18 @@ local function activo() return M.Get("misiones") and not M.Shift() end
 local dejadas = {}
 
 ---------------------------------------------------------------------------
--- Lo que hace el motor con las misiones de la guía
+-- Lo que hace la guía con sus misiones (1.5.0: la guía de Alfa, AlfaGuia;
+-- sin ella, nada es de la guía)
 ---------------------------------------------------------------------------
 
+local function guia() local G = rawget(_G, "AlfaGuia") return type(G) == "table" and G or nil end
+
+-- AlfaGuia.QuiereMision(q, verbo): verbo «aceptar» | «entregar» (los de antes: accept, turnin, direct).
+local VERBO = { accept = "aceptar", turnin = "entregar", direct = "entregar" }
 local function quiere(verbo, q)
-	local E = A.Engine
-	if not (E and E.WantsQuest) then return false end
-	local ok, si = pcall(E.WantsQuest, verbo, q)
+	local G = guia()
+	if not (G and type(G.QuiereMision) == "function") then return false end
+	local ok, si = pcall(G.QuiereMision, q, VERBO[verbo] or verbo)
 	return ok and si and true or false
 end
 
@@ -78,7 +85,7 @@ end
 local function soloRuta() return N.Ajuste("ruta.soloRuta") == true end
 
 -- Si la misión es de tu ruta: lo dice la ruta de Alfa (AlfaRuta.EnRuta, si
--- la publica) y, si no, la guía que sigues en el motor (Engine.WantsQuest).
+-- la publica) y, si no, la guía que sigues (AlfaGuia.QuiereMision).
 local function enRuta(q)
 	q = legible(q)
 	if not (q and q ~= 0) then return false end
@@ -92,11 +99,11 @@ end
 
 local function puedeAceptar(q) return not soloRuta() or enRuta(q) end
 
--- Antes de pedir algo en la ventana: que el motor no la cierre en ese
--- momento ("cerrar lo que la guía no toma", Automation.Keep; 1.1.6).
+-- Antes de pedir algo en la ventana: que la guía no la cierre en ese
+-- momento ("cerrar lo que la guía no toma"; 1.1.6). 1.5.0: AlfaGuia.Mantener(seg).
 local function pedir()
-	local Au = A.Automation
-	if Au and Au.Keep then Au.Keep(2) end
+	local G = guia()
+	if G and type(G.Mantener) == "function" then pcall(G.Mantener, 2) end
 end
 
 ---------------------------------------------------------------------------
@@ -188,11 +195,13 @@ local function llenaYAvisa()
 	return true
 end
 
--- Para el motor (Automation.onDetail): true = no la aceptes.
-function A.LogFullHold()
+-- Para la guía (antes el motor, Automation.onDetail): true = no la aceptes.
+-- 1.5.0: AlfaComodidades.BitacoraLlena() (la guía la pregunta antes de aceptar).
+local function noAceptar()
 	if QuestGetAutoAccept and legible(QuestGetAutoAccept()) then return false end
 	return llenaYAvisa()
 end
+AlfaComodidades.BitacoraLlena = noAceptar
 
 -- Con espacio otra vez, el aviso puede volver a salir la próxima vez.
 N.Evento("QUEST_LOG_UPDATE", function()
@@ -281,6 +290,61 @@ N.Evento("QUEST_ACCEPTED", function(_, a, b)
 end)
 
 ---------------------------------------------------------------------------
+-- 1.5.0 (R58): una misión de un grupo excluyente (ExclusiveGroup > 0 de las
+-- bases: solo una del grupo se puede hacer). Tomarla cierra para siempre las
+-- otras del grupo que todavía puedes tomar (AlfaDatos.Elegible). Los grupos se
+-- arman una vez, a pedido, fuera de combate (solo si la misión es de uno).
+-- -> los nombres de las que cierra («Fulana», «Mengana») | nil
+---------------------------------------------------------------------------
+local grupos -- exclusiva -> { qid, ... }
+
+local function armarGrupos(AD)
+	grupos = {}
+	if not AD.Cada then return grupos end
+	AD.Cada("misiones", function(q)
+		local ok, m = pcall(AD.Mision, q)
+		local g = ok and type(m) == "table" and tonumber(m.exclusiva) or nil
+		if g and g > 0 then
+			local l = grupos[g]
+			if not l then l = {} grupos[g] = l end
+			l[#l + 1] = q
+		end
+	end)
+	return grupos
+end
+
+local function nombreMision(q)
+	local C = N.Cliente
+	local t = C and C.TituloMision and C.TituloMision(q)
+	if type(t) ~= "string" or t == "" then
+		local AD = rawget(_G, "AlfaDatos")
+		t = type(AD) == "table" and AD.Nombre and AD.Nombre("mision", q) or nil
+	end
+	return (type(t) == "string" and t ~= "") and (N.Comillas and N.Comillas(t) or t) or ("#" .. q)
+end
+
+local function cierraOtras(q)
+	q = legible(q)
+	if not q or (InCombatLockdown and InCombatLockdown()) then return nil end
+	local m = datosMision(q, true)
+	local g = m and tonumber(m.exclusiva)
+	if not (g and g > 0) then return nil end
+	local AD = rawget(_G, "AlfaDatos")
+	local l = (grupos or armarGrupos(AD))[g] or {}
+	local C = N.Cliente
+	local nombres = {}
+	for _, otra in ipairs(l) do
+		if otra ~= q and not (C and ((C.EnMision and C.EnMision(otra)) or (C.MisionHecha and C.MisionHecha(otra)))) then
+			local ok, si = pcall(AD.Elegible, otra)
+			if ok and si then nombres[#nombres + 1] = nombreMision(otra) end
+		end
+	end
+	if #nombres == 0 then return nil end
+	return table.concat(nombres, ", ")
+end
+M.CierraOtras = function(q) return cierraOtras(q) end
+
+---------------------------------------------------------------------------
 -- Ventanas de misión
 ---------------------------------------------------------------------------
 
@@ -293,10 +357,10 @@ local function alDetalle()
 	if not quiereFrecuencia(frecuenciaDetalle()) then return end -- sin marcarla: puedes encender ese tipo luego
 	if trivial(q) then return dejar() end
 	if QuestFlagsPVP and legible(QuestFlagsPVP()) then return dejar() end
-	local Cl = A.Closes
-	if Cl and Cl.HoldsOffer then
-		local ok, cierra = pcall(Cl.HoldsOffer)
-		if ok and cierra then return dejar() end
+	local cierra = cierraOtras(q)
+	if cierra then
+		dejar()
+		return avisar(q, string.format(L["No tomé %s: tomarla cierra para siempre %s. Tómala tú si es la que quieres."], titulo(), cierra))
 	end
 	if QuestGetAutoAccept and legible(QuestGetAutoAccept()) then
 		if AcknowledgeAutoAcceptQuest then AcknowledgeAutoAcceptQuest() end
@@ -487,15 +551,16 @@ local function ordenPropio(lista)
 end
 
 -- -> índice de la mejor, "upgrade" | "value"; nil, "esperar" (faltan datos)
+-- 1.5.0: con Recompensas.lua (el juicio de equipo de Alfa, N.Equipo).
 local function laMejor()
-	local R = A.QoL and A.QoL.Rewards
+	local R = M.Recompensas
 	local lista, completa, orden, por
-	if R and type(R.ReadChoices) == "function" and type(R.Rank) == "function" then
-		local ok, l, c = pcall(R.ReadChoices, false)
+	if R and type(R.Leer) == "function" and type(R.Ordenar) == "function" then
+		local ok, l, c = pcall(R.Leer, false)
 		if ok and type(l) == "table" then
 			lista, completa = l, c
 			if completa and #lista >= 2 then
-				local okR, o, r = pcall(R.Rank, lista)
+				local okR, o, r = pcall(R.Ordenar, lista)
 				if okR and type(o) == "table" then orden, por = o, r end
 			end
 		end
@@ -625,8 +690,7 @@ end)
 
 -- Ajustes > Misiones: junto a lo demás de las misiones.
 do
-	local LM = A.L or {}
-	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = M.PestanaMisiones(),
 		section = L["Recompensas"], controls = {
 			{ kind = "toggle", key = M.ID .. ".recompensa", label = L["Marcar la mejor recompensa para ti"],
 				help = L["Una huella sobre la mejor para tu clase (o la que más vale al venderla) y «Alfa te recomienda». Nunca elige por ti."],
@@ -650,5 +714,5 @@ N.Evento("GOSSIP_SHOW", evento(alDialogo))
 M.Misiones = { Detalle = alDetalle, Progreso = alProgreso, Completar = alCompletar, Saludo = alSaludo, Dialogo = alDialogo, Dejadas = dejadas,
 	SoloRuta = soloRuta, EnRuta = enRuta,
 	-- 1.2.8: la recompensa recomendada
-	Recompensa = alCompletarRecompensa, LaMejor = laMejor, Rec = rec,
+	Recompensa = alCompletarRecompensa, LaMejor = laMejor, Rec = rec, CierraOtras = cierraOtras,
 	MarcarRecompensa = function() ocultarRecompensa() return marcarRecompensa(0, rec.turno) end }

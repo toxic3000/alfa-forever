@@ -259,7 +259,14 @@ local SECRETAS = { "UnitHealth", "UnitHealthMax", "UnitHealthPercent", "UnitPowe
   "GetRaidTargetIndex", "IsInInstance", "GetInstanceInfo" }
 local prendidos = false
 local function prender() if not prendidos then SECRETOS_PRENDER(SECRETAS) prendidos = true end end
-local function apagar() if prendidos then SECRETOS_APAGAR() prendidos = false end end
+-- 1.5.0 (C74): con BANCO_SECRETOS=azar (tools/prueba.py la corre otra vez así)
+-- los secretos van prendidos todo el día y cada respuesta sale secreta o no al
+-- azar: fuera de combate, al entrar, en el mapa, en las bolsas...
+local function apagar() if prendidos and not SECRETOS_AZAR then SECRETOS_APAGAR() prendidos = false end end
+if SECRETOS_AZAR then
+  print("secretos al azar, semilla " .. tostring(SECRETOS_SEMILLA))
+  prender()
+end
 
 ---------------------------------------------------------------------------
 -- Entrar
@@ -269,7 +276,9 @@ Alfa.Hidden = Alfa.Hidden or function() return false end
 if AlfaBienvenida and AlfaBienvenida.Pendiente then AlfaBienvenida.Pendiente = function() return false end end
 local A, N = Alfa, AlfaNucleo
 local K = N.Kit
-local E = A.Engine
+-- puente 1.5.0: la guía del día va por el motor propio (AlfaGuia): seguirla y
+-- omitir pasos es con él (el motor viejo ya no lleva las guías de Rutas).
+local E = { GetGuide = function() return AlfaGuia.Actual() end, Skip = function() return AlfaGuia.Omitir() end }
 local Ru = NS_OF("Alfa_Rutas")
 local B = NS_OF("Alfa_Bolsas")
 local Bv = NS_OF("Alfa_Bienvenida")
@@ -639,6 +648,18 @@ local function foto()
   local onu, quienes = conOnUpdate()
   return { marcos = #ALL_FRAMES(), ganchos = cuenta.ganchos, tareas = tareas(), tickers = tickersVivos(), onupdate = onu, quienes = quienes }
 end
+-- 1.5.0: lo que se arma una sola vez y a pedido (la placa de los anuncios, Kit/
+-- Anuncio.lua) se arma antes de contar: con los secretos al azar, el primer anuncio
+-- de zona podía salir hasta el último día, y armar su placa ese día no es que algo
+-- crezca de un día al siguiente.
+do
+  local Kt = AlfaNucleo.Kit
+  if Kt and Kt.Anuncio then
+    pcall(Kt.Anuncio, { titulo = "Calentando", segundos = 1, prioridad = 1 })
+    RUN_TIMERS(2)
+    if Kt.QuitarAnuncio then pcall(Kt.QuitarAnuncio) end
+  end
+end
 local medidas = {}
 for d = 1, DIAS do
   rastrear = FUGAS and d == DIAS or false
@@ -659,8 +680,20 @@ for d = 1, DIAS do
     medidas[d].ganchos, medidas[d].tareas, medidas[d].tickers, medidas[d].onupdate))
   if FUGAS and d == DIAS then for _, q in ipairs(medidas[d].quienes) do print("ONUPDATE", q) end end
 end
+-- 1.5.0: si el último día salieron marcos nuevos, un día más: lo que se arma una
+-- sola vez y a pedido (la brújula de una mazmorra, una placa que sale por primera
+-- vez; con los secretos al azar, puede tocarle al último día) ya no crece; una fuga
+-- sigue creciendo y falla igual.
+local extra
+if medidas[DIAS].marcos > medidas[DIAS - 1].marcos then
+  unDia(DIAS + 1)
+  extra = foto()
+  print(("DIA %d (de más): %d marcos, %d ganchos, %d tareas del reloj, %d tickers vivos, %d OnUpdate corriendo"):format(DIAS + 1,
+    extra.marcos, extra.ganchos, extra.tareas, extra.tickers, extra.onupdate))
+end
 step("de un día al siguiente nada crece", function()
   local a, b = medidas[DIAS - 1], medidas[DIAS]
+  if extra then a, b = medidas[DIAS], extra end
   check(b.marcos - a.marcos <= 0, ("los marcos crecen cada día: %d -> %d (+%d)"):format(a.marcos, b.marcos, b.marcos - a.marcos))
   check(b.ganchos - a.ganchos <= 0, ("los ganchos (HookScript/hooksecurefunc) crecen cada día: %d -> %d"):format(a.ganchos, b.ganchos))
   check(b.tareas - a.tareas <= 0, ("las tareas del reloj crecen cada día: %d -> %d"):format(a.tareas, b.tareas))

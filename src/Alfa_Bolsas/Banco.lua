@@ -16,7 +16,7 @@
 -- botón haga la compra (Camelot/BankFrame.lua, CONFIRM_BUY_BANK_TAB).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D, O = M.Datos, M.Objetos
 local K = N.Kit
 
@@ -56,11 +56,7 @@ local function enBanco()
 	return ids
 end
 
-local function guardaLaGuia(id)
-	local Q = A.QoL
-	local kept = Q and Q.Kept
-	return type(kept) == "function" and M.Leer(M.Llamar(kept, id)) ~= nil
-end
+local function guardaLaGuia(id) return M.GuardaLaGuia(id) end
 
 -- Lo que llevas (bolsas 0 a 5): -> { { bolsa, casilla, id, cantidad, e, rec, cat }, ... }
 local function lo_que_llevas()

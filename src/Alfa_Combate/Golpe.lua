@@ -8,7 +8,7 @@
 -- pelear basta la barra, sin números que cambian a cada rato.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local G = {}
 M.Golpe = G
 

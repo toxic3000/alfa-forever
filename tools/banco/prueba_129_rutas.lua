@@ -205,6 +205,9 @@ step("Un paso de nivel en la llegada: «Sube al nivel 30: te falta 20%»", funct
   local T = { label = "Sube al nivel 30", stepIndex = 2, goalIndex = 1, spots = { {}, {} }, map = 1440, x = 50, y = 50 }
   local vista = { index = 2, goals = { { t = "level", status = "active", xpLeft = 280 } } }
   local guia = { id = "x", steps = { [2] = { goals = { { t = "level", level = 30 } } } } }
+  -- (1.5.0 puente: la experiencia del nivel la da el juego, UnitXPMax, ya no el motor)
+  local xpMaxReal = UnitXPMax
+  UnitXPMax = function() return 1400 end
   con(A.Levels, { Player = function() return { level = 30, xp = 1120, xpMax = 1400 } end }, function()
     llegar(T, "search", vista, guia, function()
       local d = Arrow.Llegada()
@@ -217,7 +220,9 @@ step("Un paso de nivel en la llegada: «Sube al nivel 30: te falta 20%»", funct
       check(d and d.accion and d.accion:find("te faltan", 1, true), "con más de un nivel no dice cuánta experiencia falta: " .. tostring(d and d.accion))
     end)
   end)
+  UnitXPMax = xpMaxReal
 end)
+
 
 step("El paso de nivel del motor ya no dice «nivel nivel y porcentaje»", function()
   check(A.T("Sube al nivel") == "Sube al nivel", "falta el texto «Sube al nivel» del motor")
@@ -282,7 +287,9 @@ step("Pasos de nivel: lo que falta, la barra y dónde rinde más", function()
     [802] = { objectives = { { type = "item", id = 500, count = 5 } } },
     [803] = { objectives = { { type = "kill", id = 23, count = 5 } } },
   }
-  local v = { index = 4, goals = { { t = "level", status = "active", xpLeft = 400, subject = "13" } } }
+  -- puente 1.5.0: la vista del motor propio (objetivos con tipo «subir», su nivel;
+  -- lo que falta para el nivel que sigue sale de tu barra: 1000 - 600)
+  local v = { index = 4, objetivos = { { tipo = "subir", estado = "abierta", nivel = 13 } } }
   conCodex(npcs, quests, function()
     Nv.Olvidar()
     local r = Nv.DondeRinde(true)
@@ -310,6 +317,9 @@ step("Pasos de nivel: lo que falta, la barra y dónde rinde más", function()
     check(Nv.Aviso(v, 4) == nil, "salió con rutas.nivelClaro apagado")
     A.Set("rutas.nivelClaro", nil)
     -- El rastreador lo muestra con su barrita.
+    local Gu = AlfaGuia
+    con(Gu, { Actual = function() return { id = "x", pasos = {}, total = 4 } end, Indice = function() return 4 end,
+      PasoVivo = function() return 4, v end, Vista = function() return v end, Perdida = function() return nil end }, function()
     con(E, { GetGuide = function() return { id = "x", steps = {} } end, GetStepIndex = function() return 4 end,
       GetLiveStep = function() return 4 end, GetStepView = function() return v end,
       LostQuestion = function() return nil end, GroupQuestion = function() return nil end }, function()
@@ -318,6 +328,7 @@ step("Pasos de nivel: lo que falta, la barra y dónde rinde más", function()
         local a = Ru.Rastreador.AvisoDeAhora()
         check(a and a.barra and a.titulo:find("Te faltan", 1, true), "el rastreador no muestra el paso de nivel claro")
       end)
+    end)
     end)
   end)
 end)
@@ -330,10 +341,11 @@ step("Antes de una de élite: el aviso con «Llamar a la manada»", function()
   local Gr = Ru.Grupo
   check(Gr and Gr.Aviso and Gr.Elite, "falta Grupo.lua")
   Gr.Reiniciar()
-  local ahora = { index = 7, goals = { { t = "goto", status = "active" } } }
-  local sigue = { index = 8, goals = { { t = "kill", status = "pending", quest = 7701, party = { kind = "elite", rank = 1 } } } }
+  -- puente 1.5.0: vistas del motor propio; una meta de grupo trae `grupo`
+  local ahora = { index = 7, objetivos = { { tipo = "ir", estado = "abierta" } } }
+  local sigue = { index = 8, objetivos = { { tipo = "hacer", estado = "pendiente", mision = 7701, grupo = { kind = "elite", rank = 1 } } } }
   local llamado = 0
-  con(E, { GetStepView = function(i) return i == 8 and sigue or ahora end }, function()
+  con(AlfaGuia, { Vista = function(i) return i == 8 and sigue or ahora end }, function()
     con(Ru, { TituloMision = function() return "El jefe kobold" end }, function()
       con(AlfaManada, { Llamar = function() llamado = llamado + 1 return true end }, function()
         local d = Gr.Aviso(ahora, 7)
@@ -427,18 +439,22 @@ end)
 step("Al terminar una guía, la siguiente para tu nivel a un clic", function()
   local Sg = Ru.Siguiente
   check(Sg and Sg.Proponer, "falta Siguiente.lua")
-  local Gd = A.Guides
+  -- puente 1.5.0: las sugerencias, los nombres y lo terminado del motor propio (AlfaGuia)
+  local Gd = AlfaGuia
   local abierta
-  local H = { actual = { id = "actual", title = "Durotar" }, hecha = { id = "hecha", title = "Ya hecha" }, otra = { id = "otra", title = "Los Baldíos" } }
-  con(Gd, { Suggestions = function() return { "actual", "hecha", "otra" } end, Get = function(id) return H[id] end }, function()
-    con(E, { GetGuide = function() return { id = "actual" } end, GetGuideState = function(id) return id == "hecha" and "done" or "new" end }, function()
+  local H = { actual = { id = "actual", titulo = "Durotar" }, hecha = { id = "hecha", titulo = "Ya hecha" }, otra = { id = "otra", titulo = "Los Baldíos" } }
+  con(Gd, { Sugerencias = function() return { H.actual, H.hecha, H.otra } end, Titulo = function(id) return H[id] and H[id].titulo end,
+    Terminada = function(id) return id == "hecha" end, Ficha = function(id) return H[id] end }, function()
+    con(Gd, { Actual = function() return { id = "actual", titulo = "Durotar" } end }, function()
       con(Ru.Biblioteca, { Seguir = function(id) abierta = id end }, function()
         Sg.Olvidar()
         local p = Sg.Proponer()
         check(p and p.id == "otra", "no propuso la siguiente (ni la de ahora ni una hecha): " .. tostring(p and p.id))
         -- El fin del motor con el rastreador oculto: el aviso flotante.
-        local fin = A.Reemplazo and A.Reemplazo("GUIDE_END")
-        check(fin ~= nil, "no hay reemplazo de GUIDE_END")
+        -- puente 1.5.0: el fin de una guía ya no llega del motor (GUIDE_END): el
+        -- rastreador lo arma solo al avisar AlfaGuia (ALFA_GUIA_FIN) con PedidoFin.
+        local fin = Ru.Rastreador and Ru.Rastreador.PedidoFin
+        check(fin ~= nil, "no hay fin de guía en el rastreador")
         local avisos = {}
         local av, pl = K.Aviso, K.PorLya
         K.Aviso = function(o) avisos[#avisos + 1] = o return {} end

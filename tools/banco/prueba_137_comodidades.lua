@@ -76,14 +76,16 @@ step("bitácora llena: no acepta y avisa una vez", function()
   check(aceptadas == 0, "con la bitácora llena intentó aceptar (" .. aceptadas .. ")")
   check(#impreso - antes == 1, "el aviso de la bitácora llena salió " .. (#impreso - antes) .. " veces, no una")
   check(tostring(impreso[#impreso]):find("llena", 1, true), "el aviso no dice que la bitácora está llena")
-  check(A.LogFullHold and A.LogFullHold() == true, "el motor (ns.LogFullHold) no la deja con la bitácora llena")
+  -- 1.5.0 (puente): la guía pregunta a AlfaComodidades.BitacoraLlena (antes el motor, ns.LogFullHold).
+  local Hold = AlfaComodidades.BitacoraLlena
+  check(Hold and Hold() == true, "la guía (AlfaComodidades.BitacoraLlena) no la deja con la bitácora llena")
   -- Una que el juego ya aceptó solo sigue igual.
   rawset(_G, "QuestGetAutoAccept", function() return true end)
-  check(A.LogFullHold() == false, "una misión que el juego acepta solo quedó detenida")
+  check(Hold() == false, "una misión que el juego acepta solo quedó detenida")
   rawset(_G, "QuestGetAutoAccept", function() return false end)
   -- Apagado el ajuste, como antes.
   poner("bitacoraLlena", false)
-  check(A.LogFullHold() == false, "con el ajuste apagado igual la detuvo")
+  check(Hold() == false, "con el ajuste apagado igual la detuvo")
   poner("bitacoraLlena", true)
   -- Con espacio otra vez, acepta (y el aviso puede volver otro día).
   enLog = 39

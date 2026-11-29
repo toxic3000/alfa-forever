@@ -14,11 +14,12 @@
 -- (PRESUPUESTO_MS por cuadro, nunca en combate) y solo si AlfaDatos ya está
 -- cargado (lo carga el mapa de Alfa al abrirse, o lo que lo pida): nada se carga
 -- desde aquí. Lo calculado queda en AlfaNucleoDB.mundo.nivelesZona. Mientras no
--- esté, se usa la tabla del motor (respaldo hasta la 1.5.0) y luego la del juego.
+-- esté (y en las zonas que las bases no traen, las de Forever), la del juego
+-- (C_Map.GetMapLevels). 1.5.0: la tabla vieja del motor ya no se usa.
 --
---   Nv.De(zona) -> lo, hi, fuente ("alfa" | "motor" | "juego") | nil
+--   Nv.De(zona) -> lo, hi, fuente ("alfa" | "juego") | nil
 --   Nv.Calcular(listo) -> true si ya estaba   Nv.Listo() -> bool   Nv.Olvidar()
---   Nv.Comparar() -> { { zona, alfa = { lo, hi }, motor = { lo, hi } }, ... }
+--   Nv.Comparar() -> { { zona, alfa = { lo, hi }, juego = { lo, hi } }, ... }
 --   Nv.DeLista(niveles) -> lo, hi | nil   (el cálculo, para el banco)
 
 local _, M = ...
@@ -202,16 +203,9 @@ end
 AlfaMundo = type(rawget(_G, "AlfaMundo")) == "table" and AlfaMundo or {}
 AlfaMundo.NivelesZona = function(zona) return Nv.De(zona) end
 
--- La tabla vieja del motor, solo como respaldo y para comparar (se va en la 1.5.0).
-local function delMotor(zona)
-	local A = N.A
-	local Maps = A and A.Maps
-	if not (Maps and type(Maps.GetZoneLevels) == "function") then return nil end
-	local ok, lo, hi = pcall(Maps.GetZoneLevels, zona)
-	if ok and type(lo) == "number" and type(hi) == "number" then return lo, hi end
-	return nil
-end
-
+-- 1.5.0: sin la tabla vieja del motor (venía de otro addon). Mientras Alfa no
+-- termina su cuenta (o para una zona que las bases no traen, como las de
+-- Forever), el rango que dice el propio juego.
 local function delJuego(zona)
 	local C = rawget(_G, "C_Map")
 	if not (C and C.GetMapLevels) then return nil end
@@ -230,20 +224,18 @@ function Nv.De(zona)
 	else
 		Nv.Calcular()
 	end
-	local lo, hi = delMotor(zona)
-	if lo then return lo, hi, "motor" end
-	lo, hi = delJuego(zona)
+	local lo, hi = delJuego(zona)
 	if lo then return lo, hi, "juego" end
 	return nil
 end
 
--- Lo calculado contra la tabla del motor (para /alfa niveles y las notas).
+-- Lo calculado contra lo que dice el juego (para /alfa niveles y las notas).
 function Nv.Comparar()
 	local out = {}
 	local g = Nv.Listo() and guardado().z or {}
 	for zona, v in pairs(g) do
-		local lo, hi = delMotor(zona)
-		out[#out + 1] = { zona = zona, alfa = { v[1], v[2] }, motor = lo and { lo, hi } or nil }
+		local lo, hi = delJuego(zona)
+		out[#out + 1] = { zona = zona, alfa = { v[1], v[2] }, juego = lo and { lo, hi } or nil }
 	end
 	sort(out, function(a, b) return a.zona < b.zona end)
 	return out
@@ -261,8 +253,8 @@ local function comando(resto)
 	if type(resto) == "string" and resto:lower():find("toda") then
 		for _, e in ipairs(Nv.Comparar()) do
 			local nombre = M.Geo.Nombre(e.zona) or tostring(e.zona)
-			local antes = e.motor and format("%d-%d", e.motor[1], e.motor[2]) or "-"
-			N.Imprimir(format(L["%s: %d-%d (antes %s)"], nombre, e.alfa[1], e.alfa[2], antes))
+			local juego = e.juego and format("%d-%d", e.juego[1], e.juego[2]) or "-"
+			N.Imprimir(format(L["%s: %d-%d (el juego dice %s)"], nombre, e.alfa[1], e.alfa[2], juego))
 		end
 		return
 	end

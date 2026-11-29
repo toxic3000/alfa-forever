@@ -21,7 +21,8 @@ local IBLOOD, SSPEC, IRONW, ANTIC, IREV, ITC = 12301, 12298, 12962, 12297, 12797
 local LSTAND, MDEF, IDISARM, DEFI, ISUNDER, VANG, ISBASH = 12975, 1310316, 12313, 12792, 12308, 1310317, 12311
 local ISWALL, CBLOW, FRAGE, BASTION, SSLAM = 12312, 12809, 29787, 16538, 23922
 
-M.Clase({
+-- 1.5.0 (O74): la tabla se arma solo si es tu clase (Datos.lua, M.Clase).
+M.Clase("WARRIOR", function() return {
 	clase = "WARRIOR",
 	nombre = L["Guerrero"],
 	especialidades = {
@@ -470,4 +471,4 @@ M.Clase({
 			},
 		},
 	},
-})
+} end)

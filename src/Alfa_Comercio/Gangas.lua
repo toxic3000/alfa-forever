@@ -39,7 +39,7 @@ function M.ValorNormal(id, r, hoy)
 	r = r or M.Reino()
 	local s = type(r.h) == "table" and r.h[id] or nil
 	if type(s) ~= "string" then return nil end
-	hoy = hoy or floor(M.Ahora() / DIA)
+	hoy = hoy or M.DiaDe(M.Ahora()) -- 1.5.0 (C60): tu día
 	local suma, n = 0, 0
 	for _, e in ipairs(M.LeerHistoria(s)) do
 		local d, p = e[1], e[2]

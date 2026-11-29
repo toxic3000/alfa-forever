@@ -265,10 +265,26 @@ local function revisarViaje(inf, espera)
 end
 
 montar()
+-- 1.5.0 (puente): los nombres de los lugares los da el juego (el maestro de
+-- vuelo, la zona en un punto del mapa del continente: C_Map.GetMapInfoAtPosition),
+-- ya no el motor. El banco no trae esa consulta: aquí, con los marcos de la época.
+do
+  local deUi = { [1415] = 0, [1414] = 1 }
+  poner(C_Map, "GetMapPosFromWorldPos", function(c, v, ui)
+    if ui and deUi[ui] == c and type(v) == "table" then return ui, { x = v.x, y = v.y } end
+    return nil
+  end)
+  poner(C_Map, "GetMapInfoAtPosition", function(ui, x, y)
+    local mapa = deUi[ui] and aMapa(deUi[ui], x, y)
+    return mapa and { mapID = mapa, name = "Zona " .. mapa } or nil
+  end)
+end
 local ok, e = pcall(function()
 
 PASO("Los colores de la flecha (del Kit) son los mismos que daba el motor", function()
+  if not (Nav and Nav.RGB) then return end -- (sin el motor no hay con qué comparar)
   for _, n in ipairs({ "arrow", "arrowNear", "arrowText", "arrowNearText", "text", "textDim", "textMuted", "place", "npc", "shade" }) do
+
     local r1, g1, b1 = Arrow.RGB(n)
     local r2, g2, b2 = Nav.RGB(n)
     REVISA(math.abs(r1 - r2) + math.abs(g1 - g2) + math.abs(b1 - b2) < 0.002,
@@ -348,7 +364,7 @@ PASO("/reload a bordo del zepelín: la flecha sigue donde iba", function()
   V.Soltar()
 end)
 
-PASO("En combate, otro destino: la del motor mientras tanto; al salir, la de Alfa", function()
+PASO("En combate, otro destino: derecho mientras tanto; al salir, la ruta de Alfa", function()
   POS.c, POS.wx, POS.wy = 1, 1677.6, -4315.7
   P.Olvidar()
   estado.pelea = true
@@ -358,7 +374,9 @@ PASO("En combate, otro destino: la del motor mientras tanto; al salir, la de Alf
   Arrow:OnTarget(t)
   tick(0.3)
   REVISA(Arrow.frame:IsShown(), "en combate la flecha no se ve")
-  REVISA(V.Fuente() == "motor" and S.legs == nil and S.motivo == "combate", "en combate (sin nada guardado) no siguió al motor: " .. tostring(V.Fuente()) .. " " .. tostring(S.motivo))
+  -- 1.5.0: sin ruta guardada, en combate la flecha apunta derecho (de Alfa; antes, la del motor).
+  REVISA(V.Fuente() == "propio" and S.legs == nil and S.motivo == "combate", "en combate (sin nada guardado) no apuntó derecho: " .. tostring(V.Fuente()) .. " " .. tostring(S.motivo))
+  REVISA(Arrow.GetMode() == "far" or Arrow.GetMode() == "travel", "en combate la flecha no apunta: " .. tostring(Arrow.GetMode()))
   estado.pelea = false
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   for _ = 1, 12 do tick(0.3) end

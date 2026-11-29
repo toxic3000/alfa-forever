@@ -11,7 +11,7 @@
 --   Ac.Que() -> "vender" | "banco" | nil, cuántas casillas ; Ac.Hacer() ; Ac.Activo()
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D = M.Datos
 
 local format = string.format

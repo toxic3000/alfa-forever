@@ -47,6 +47,17 @@ Ca.FABRICA = {
 	autoReleasePvP = false, hideQuestTracker = false,
 	declineDuels = false, declineGuildInvites = false, declinePartyStrangers = false,
 	acceptPartyFriends = false, acceptSummon = false, acceptResurrect = false,
+	-- 1.5.0: las que iban con la guía y el equipo (Paso.lua, Botones.lua,
+	-- Dialogos.lua, MapaVuelo.lua, Compras.lua, Recompensas.lua, Mejoras.lua,
+	-- Fantasma.lua, Experiencia.lua), con los valores de siempre.
+	itemButton = true, targetButton = true, targetPlate = true, targetAnnounce = false,
+	rareButton = true, hearthButton = true, markTarget = false, pingTarget = false,
+	markMob = "8", markNpc = "1", buttonScale = 1, buttonTextSide = "right",
+	xpTracker = true, xpTargetMark = true, boostedRest = true,
+	buyGoals = false, restock = true,
+	rewardHighlight = true, rewardAutoPick = false, rewardEquip = false, wearOffer = true,
+	flightAutoOpen = true, flightHighlight = true, flightAutoTake = false,
+	stepGossip = true, skipGossip = true, autoBind = false, deathHelper = true,
 }
 
 -- Con estos addons prendidos para el personaje, la comodidad que ellos ya
@@ -55,6 +66,7 @@ Ca.FABRICA = {
 local CUBIERTAS = {
 	sellJunk = "EllesmereUIQoL", autoRepair = "EllesmereUIQoL", repairGuild = "EllesmereUIQoL",
 	fastLoot = "EllesmereUIQoL", hideErrors = "EllesmereUIQoL", acceptPartyFriends = "EllesmereUIFriends",
+	skipGossip = "EllesmereUIQoL",
 }
 
 local function hayAddon(nombre)
@@ -82,7 +94,33 @@ Ca.PROPIAS = {
 	instantQuestText = true, fastLoot = true, hideErrors = true, autoReleasePvP = true, hideQuestTracker = true,
 	declineDuels = true, declineGuildInvites = true, declinePartyStrangers = true,
 	acceptPartyFriends = true, acceptSummon = true, acceptResurrect = true,
+	-- 1.5.0
+	itemButton = true, targetButton = true, targetPlate = true, targetAnnounce = true,
+	rareButton = true, hearthButton = true, markTarget = true, pingTarget = true,
+	markMob = true, markNpc = true, buttonScale = true, buttonTextSide = true,
+	xpTargetMark = true, boostedRest = true,
+	buyGoals = true, restock = true,
+	rewardHighlight = true, rewardAutoPick = true, rewardEquip = true, wearOffer = true,
+	flightAutoOpen = true, flightHighlight = true, flightAutoTake = true,
+	stepGossip = true, skipGossip = true, autoBind = true, deathHelper = true,
 }
+
+-- Lo que el motor hace aunque su ajuste esté apagado para él (no pasa por su
+-- QoL.On): la cuenta de la experiencia, las líneas de equipo del globo y las
+-- flechas de las bolsas. Alfa las hace solo sin el motor, o cuando el puente
+-- se las apagó al motor (AlfaBase.ComodidadesApagadas = { clave = true }):
+-- nunca dos que escriben lo mismo.
+Ca.SIN_PUERTA = { xpTracker = true, equipo = true }
+
+-- ¿Sigue cargado el motor? (el puente lo sabe por su nombre; sin puente o en
+-- el banco «sin motor», no)
+function Ca.HayMotor()
+	local B = rawget(_G, "AlfaBase")
+	local f = type(B) == "table" and rawget(B, "NavDelMotor")
+	if type(f) ~= "function" then return false end
+	local ok, nav = pcall(f)
+	return ok and nav ~= nil
+end
 
 local rutas = {}
 function Ca.On(clave)
@@ -96,8 +134,13 @@ end
 
 -- Alfa hace esta comodidad: el puente se la cedió.
 function Ca.Manda(clave)
-	if not Ca.PROPIAS[clave] then return false end
 	local B = rawget(_G, "AlfaBase")
+	if Ca.SIN_PUERTA[clave] then
+		local ap = type(B) == "table" and rawget(B, "ComodidadesApagadas") or nil
+		if type(ap) == "table" and ap[clave] == true then return true end
+		return not Ca.HayMotor()
+	end
+	if not Ca.PROPIAS[clave] then return false end
 	local c = type(B) == "table" and rawget(B, "ComodidadesCedidas") or nil
 	if c == true then return true end
 	return type(c) == "table" and c[clave] == true or false
@@ -301,18 +344,32 @@ function Ca.Proteger(nombre, fn)
 	return true
 end
 
--- -> motivo | nil: por qué nunca se vende ni se tira.
-function Ca.PorQueProtegido(id)
+-- -> motivo | nil: por qué nunca se vende ni se tira. salvo: el nombre de un
+-- protector que no se pregunta (1.5.0: la sugerencia de Bolsas, sin «mision»).
+function Ca.PorQueProtegido(id, salvo)
 	if type(id) ~= "number" then return nil end
 	if Ca.Marca(id) == "keep" then return "marca" end
 	for i = 1, #protectores do
-		local ok, motivo = pcall(protectores[i].fn, id)
+		local ok, motivo = false, nil
+		if protectores[i].nombre ~= salvo then ok, motivo = pcall(protectores[i].fn, id) end
 		if ok and motivo then return protectores[i].nombre end
 	end
 	return nil
 end
 
 function Ca.Protegido(id) return Ca.PorQueProtegido(id) ~= nil end
+
+-- ¿Lo protege ese protector en particular? (1.5.0: «guia», «candado», «mision»)
+function Ca.LoProtege(nombre, id)
+	if type(id) ~= "number" then return false end
+	for i = 1, #protectores do
+		if protectores[i].nombre == nombre then
+			local ok, motivo = pcall(protectores[i].fn, id)
+			return ok and motivo and true or false
+		end
+	end
+	return false
+end
 
 function Ca.EsBasura(id) return Ca.Marca(id) == "junk" and not Ca.Protegido(id) end
 
@@ -323,7 +380,7 @@ AlfaComodidades = {
 	PROPIAS = Ca.PROPIAS,
 	On = Ca.On, Manda = Ca.Manda, Mayus = Ca.Mayus, Libres = Ca.Libres,
 	Marca = Ca.Marca, PonerMarca = Ca.PonerMarca, Protegido = Ca.Protegido, EsBasura = Ca.EsBasura,
-	Proteger = Ca.Proteger,
+	Proteger = Ca.Proteger, ProtegidoPor = Ca.PorQueProtegido, LoProtege = Ca.LoProtege,
 	-- (nunca «Me and Me.Basura(...)»: el «and» deja solo el primer valor)
 	BasuraEn = function(bolsa, ranura)
 		local Me = M.Mercader

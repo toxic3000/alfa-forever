@@ -171,10 +171,18 @@ local function escalaTexto()
 	return max(0.8, min(1.4, v))
 end
 
+-- 1.5.0 (U24): uno o dos escalones de la escala (K.NivelLetra); los títulos
+-- de 26 o más ya son grandes y quedan igual.
 local function escalon(tam)
-	if type(tam) ~= "number" or tam >= 26 or not K.LetraGrande() then return tam end
-	for _, s in ipairs(ESCALA_GRANDE) do
-		if s > tam then return s end
+	if type(tam) ~= "number" or tam >= 26 then return tam end
+	local n = K.NivelLetra and K.NivelLetra() or (K.LetraGrande() and 1 or 0)
+	for _ = 1, n do
+		local sig = tam
+		for _, s in ipairs(ESCALA_GRANDE) do
+			if s > tam then sig = s break end
+		end
+		tam = sig
+		if tam >= 26 then break end
 	end
 	return tam
 end
@@ -219,10 +227,14 @@ end
 
 -- Cambia la letra solo si es otra (así no se vuelve a medir); una letra que no
 -- carga cae a la del juego.
+-- (1.5.0: un texto al que el Kit nunca le puso letra la recibe siempre: lo que
+-- dice GetFont antes de la primera puede ser la de una plantilla.)
+local conCara = setmetatable({}, { __mode = "k" })
 function K.PonerCara(fs, archivo, tam, banderas)
 	banderas = banderas or ""
 	local a, t, b = fs:GetFont()
-	if a == archivo and t == tam and (b or "") == banderas then return end
+	if conCara[fs] and a == archivo and t == tam and (b or "") == banderas then return end
+	conCara[fs] = true
 	local juego = letraJuego()
 	if archivo ~= juego then
 		local ok, puesto = pcall(fs.SetFont, fs, archivo, tam, banderas)
@@ -237,13 +249,15 @@ local conEscritura = setmetatable({}, { __mode = "k" }) -- texto -> la letra de 
 
 -- La sombra: la suave de Alfa (1, -1 en el color "shade", 0.6; 1 con contorno);
 -- en Clásico WoW, la dura del juego.
+local sinSombra = setmetatable({}, { __mode = "k" }) -- texto -> true (1.5.0: K.SinSombra)
 local function sombra(fs)
 	if not fs.SetShadowOffset then return end
 	fs:SetShadowOffset(1, -1)
 	if K.Clasico() then
-		fs:SetShadowColor(0, 0, 0, 1)
+		fs:SetShadowColor(0, 0, 0, sinSombra[fs] and 0 or 1)
 		return
 	end
+	if sinSombra[fs] then fs:SetShadowColor(0, 0, 0, 0) return end
 	local r, g, b = K.Color("shade")
 	fs:SetShadowColor(r, g, b, conContorno[fs] and 1 or 0.6)
 end
@@ -266,6 +280,11 @@ local function pintarLetra(fs, rol)
 	conEscritura[fs] = otra or false
 	if otra then ruta = otra end
 	if conContorno[fs] then banderas = "OUTLINE" end
+	-- Sin sombra, tampoco contorno (una letra externa trae el suyo): tinta
+	-- oscura con borde negro sobre un acento claro se ve borrosa.
+	if sinSombra[fs] and banderas then
+		banderas = banderas:gsub("THICKOUTLINE", ""):gsub("OUTLINE", ""):gsub("^,+", ""):gsub(",+$", ""):gsub(",,+", ",")
+	end
 	K.PonerCara(fs, ruta, tam, banderas)
 	sombra(fs)
 	otraVez(fs)
@@ -293,6 +312,16 @@ function K.Letra(fs, rol)
 	K.TEXTOS[fs] = true
 	pintarLetra(fs, rol)
 	return fs
+end
+
+-- 1.5.0: un texto sin sombra (tinta oscura sobre un relleno de acento: un
+-- botón principal); sigue al cambiar el aspecto. K.SinSombra(fs, false) la devuelve.
+function K.SinSombra(fs, si)
+	if type(fs) ~= "table" or not fs.SetFont then return end
+	local antes = sinSombra[fs]
+	sinSombra[fs] = si and true or nil
+	local rol = conLetra[fs]
+	if rol and antes ~= sinSombra[fs] then pintarLetra(fs, rol) else sombra(fs) end
 end
 
 -- Texto con contorno (se lee sobre cualquier fondo); sigue al cambiar el aspecto.
@@ -324,7 +353,9 @@ end
 ---------------------------------------------------------------------------
 local function pintarColor(region)
 	local r, g, b, a = K.Color(region.alfaToken or "text")
-	a = region.psVeiled and 0 or (a or 1) * (region.psAlpha or 1)
+	-- alfaVelado (1.5.0: la piel de Clásico WoW tapa el glifo con su arte) o
+	-- psVeiled (lo que tapa la piel del motor): queda en 0.
+	a = (region.alfaVelado or region.psVeiled) and 0 or (a or 1) * (region.psAlpha or 1)
 	if region:GetObjectType() == "Texture" then
 		region:SetVertexColor(r, g, b, a)
 	else
@@ -332,6 +363,10 @@ local function pintarColor(region)
 	end
 end
 local function nada() end
+-- Vuelve a poner su color (tras quitarle el velo).
+function K.Recolorear(region)
+	if type(region) == "table" and region.alfaToken then pintarColor(region) end
+end
 
 function K.Colorear(region, color, alfa)
 	if color == nil then

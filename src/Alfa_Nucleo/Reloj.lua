@@ -450,20 +450,19 @@ function N.Compartido(clave, seg, fn, ...)
 	return unpack(r, 1, r.n)
 end
 
+-- 1.5.0: del motor de guías propio (N.Guia, Guia.lua), con la misma memoria de 1 s.
 function N.VistaPaso(i)
-	local A = N.A
-	local E = A and A.Engine
-	local get = E and E.GetStepView
-	if type(get) ~= "function" then return nil end
-	if type(i) ~= "number" then return get(i) end
-	local guia = type(E.GetGuide) == "function" and E.GetGuide() or nil
-	local vivo = type(E.GetLiveStep) == "function" and E.GetLiveStep() or nil
+	local G = N.Guia
+	if not (G and G.Motor and G.Motor()) or type(i) ~= "number" then return nil end
+	local guia = G.Actual()
+	guia = guia and guia.id or nil
+	local vivo = G.PasoVivo()
 	local now = ahora()
 	local c = vistas[i]
-	if c and c.get == get and c.guia == guia and c.vivo == vivo and now - c.t < 1 and now >= c.t then return c.v end
-	local v = get(i)
+	if c and c.guia == guia and c.vivo == vivo and now - c.t < 1 and now >= c.t then return c.v end
+	local v = G.Vista(i)
 	if type(v) == "table" then
-		vistas[i] = { v = v, t = now, get = get, guia = guia, vivo = vivo }
+		vistas[i] = { v = v, t = now, guia = guia, vivo = vivo }
 	else
 		vistas[i] = nil
 	end
@@ -484,7 +483,10 @@ do
 	function N.Reloj.OlvidosPorDiario() return olvidosDiario end
 	if N.Escuchar then
 		for _, m in ipairs({ "STEP_CHANGED", "STEP_UPDATED", "GUIDE_CHANGED", "GUIDE_PLACED", "GUIDE_CONTINUED", "GUIDE_COMPLETED",
-			"PLAYER_SKIPPED_STEP", "PLAYER_SKIPPED_QUEST", "STEP_SKIPPED", "ROUTE_CHOSEN", "WAYPOINT_CHANGED", "TABS_CHANGED" }) do
+			"PLAYER_SKIPPED_STEP", "PLAYER_SKIPPED_QUEST", "STEP_SKIPPED", "ROUTE_CHOSEN", "WAYPOINT_CHANGED", "TABS_CHANGED",
+			-- 1.5.0: los del motor de guías propio (AlfaGuia, Alfa_Rutas/Motor.lua)
+			"ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE", "ALFA_GUIA_VISTA", "ALFA_GUIA_PESTANAS", "ALFA_GUIA_OMITIDO",
+			"ALFA_GUIA_FIN", "ALFA_GUIAS" }) do
 			N.Escuchar(m, olvidar)
 		end
 	end

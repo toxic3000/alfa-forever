@@ -14,7 +14,7 @@
 -- Misiones: C_QuestLog.GetNumQuestLogEntries / GetInfo (QuestLogDocumentation.lua).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D = M.Datos
 
 local type, pairs, ipairs, tonumber, format = type, pairs, ipairs, tonumber, string.format
@@ -78,31 +78,34 @@ N.Evento("QUEST_REMOVED", anotarLuego)
 N.Evento("QUEST_LOG_UPDATE", primeraLectura)
 N.AlConectar(anotarLuego)
 
--- Los objetos que piden las misiones de tus otros personajes (el Codex se
--- carga al ver la página): -> { [itemID] = nombre del personaje }, { [itemID] = true } (los tuyos)
+-- Los objetos que piden las misiones de tus otros personajes (los datos de
+-- Alfa, AlfaDatos.Mision: se cargan al ver la página, nunca en combate):
+-- -> { [itemID] = nombre del personaje }, { [itemID] = true } (los tuyos)
 local function objetosDeMisiones()
-	local X = A.Codex
-	if not (X and X.Quest) then return {}, {} end
+	local X = rawget(_G, "AlfaDatos")
+	if not (type(X) == "table" and X.Mision) then return {}, {} end
 	-- Sin misiones de otros personajes no hace falta cargar el Codex.
 	local hay = false
 	for _, p in ipairs(D.Lista()) do
 		if not D.EsActual(p.clave) and not p.otraFaccion and type(p.r.misiones) == "table" and #p.r.misiones > 0 then hay = true break end
 	end
 	if not hay then return {}, {} end
-	if not (X.IsLoaded and X.IsLoaded()) then
-		if M.EnCombate() or not X.Load then return {}, {} end
-		local ok, si = pcall(X.Load)
+	if not (X.Listo and X.Listo()) then
+		if M.EnCombate() or not X.Cargar then return {}, {} end
+		local ok, si = pcall(X.Cargar)
 		if not (ok and si) then return {}, {} end
 	end
 	local deOtros, mios = {}, {}
 	for _, p in ipairs(D.Lista()) do
 		local propio = D.EsActual(p.clave)
 		for _, q in ipairs(type(p.r.misiones) == "table" and p.r.misiones or {}) do
-			local ok, rec = pcall(X.Quest, q)
-			if ok and type(rec) == "table" then
-				for _, o in ipairs(rec.objectives or {}) do
-					if o.type == "item" and type(o.id) == "number" then
-						if propio then mios[o.id] = true elseif not deOtros[o.id] and not p.otraFaccion then deOtros[o.id] = p.r.nombre or p.clave end
+			local ok, rec = pcall(X.Mision, q)
+			local ob = ok and type(rec) == "table" and rec.objetivos
+			if type(ob) == "table" then
+				for i = 1, #ob - 1, 3 do
+					local id = ob[i + 1]
+					if ob[i] == 2 and type(id) == "number" and id > 0 then
+						if propio then mios[id] = true elseif not deOtros[id] and not p.otraFaccion then deOtros[id] = p.r.nombre or p.clave end
 					end
 				end
 			end
@@ -115,11 +118,7 @@ end
 -- Lo que sugiere
 ---------------------------------------------------------------------------
 
-local function guardaLaGuia(id)
-	local Q = A.QoL
-	local kept = Q and Q.Kept
-	return type(kept) == "function" and M.Leer(M.Llamar(kept, id)) ~= nil
-end
+local function guardaLaGuia(id) return M.GuardaLaGuia(id) end
 
 -- Las recetas de tus otros personajes que usan el objeto: -> "Lobato (Herrería)" | nil
 local function paraOtro(id)

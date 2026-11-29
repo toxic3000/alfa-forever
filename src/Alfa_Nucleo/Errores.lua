@@ -482,3 +482,51 @@ if N.Comando then
 		N.VerErrores((q == "copiar" or q == "copy") and "copiar" or nil)
 	end, (N.Kit and N.Kit.L or N.Textos(N.EN))["tus errores de Alfa: verlos y copiarlos para tu reporte (/alfa errores borrar los quita)"])
 end
+
+---------------------------------------------------------------------------
+-- 1.5.0: lo que el juego le bloqueó a Alfa (ADDON_ACTION_BLOCKED y
+-- ADDON_ACTION_FORBIDDEN), propio: era la lista del motor. Las últimas 5 de
+-- la sesión, las repetidas juntas.
+--   N.Bloqueos() -> { { addon, fn, where, count, at }, ... }   (la más nueva al final; solo leer)
+---------------------------------------------------------------------------
+do
+	local MAX_BLOQUEOS = 5
+	local bloqueos = {}
+	local function deAlfa(addon)
+		return type(addon) == "string" and (addon == "Alfa" or addon:find("^Alfa_") ~= nil)
+	end
+	-- Dónde: el primer archivo de Alfa en la pila que no es este.
+	local function donde()
+		if type(debugstack) ~= "function" then return nil end
+		local ok, pila = pcall(debugstack, 3, 40, 0)
+		if not ok or type(pila) ~= "string" then return nil end
+		for ruta, linea in pila:gmatch("AddOns[/\](Alfa[%w_]*[/\][^:\"%]\n]-%.lua)\"?%]?:(%d+)") do
+			local rel = ruta:gsub("\\", "/")
+			if not rel:find("Alfa_Nucleo/Errores.lua", 1, true) then return rel .. ":" .. linea end
+		end
+		return nil
+	end
+	function N.AnotarBloqueo(addon, fn)
+		if not deAlfa(addon) then return false end
+		fn = tostring(fn or "?")
+		local where = donde()
+		local at = date and date("%H:%M:%S") or "?"
+		for i = 1, #bloqueos do
+			local e = bloqueos[i]
+			if e.addon == addon and e.fn == fn and e.where == where then
+				table.remove(bloqueos, i)
+				e.count, e.at = e.count + 1, at
+				bloqueos[#bloqueos + 1] = e
+				return true
+			end
+		end
+		if #bloqueos >= MAX_BLOQUEOS then table.remove(bloqueos, 1) end
+		bloqueos[#bloqueos + 1] = { addon = addon, fn = fn, where = where, count = 1, at = at }
+		return true
+	end
+	function N.Bloqueos() return bloqueos end
+	if N.Evento then
+		N.Evento("ADDON_ACTION_BLOCKED", function(_, addon, fn) N.AnotarBloqueo(addon, fn) end)
+		N.Evento("ADDON_ACTION_FORBIDDEN", function(_, addon, fn) N.AnotarBloqueo(addon, fn) end)
+	end
+end

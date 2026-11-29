@@ -19,7 +19,7 @@
 --   AlfaRuta.ComprarFalta() (Contrato.lua): lo mismo, para Comercio y los demás
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Cm = {}
 M.Comprar = Cm
 
@@ -29,7 +29,7 @@ local type, ipairs, tonumber, pcall, format, max = type, ipairs, tonumber, pcall
 
 local MAX_PASOS = 12 -- pasos hacia adelante donde buscar el de materiales
 
-local function E() return A.Engine end
+local function G() return M.Guia end
 local function encendido() return N.Ajuste(M.ID .. ".comprarFalta") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
@@ -49,24 +49,23 @@ end
 -- Los materiales de un paso: sus metas de juntar o comprar un objeto.
 local function materialesDe(paso)
 	local out = {}
-	for _, x in ipairs(type(paso) == "table" and paso.goals or {}) do
-		local id, n = tonumber(x.item), tonumber(x.count)
-		if id and n and n > 0 and not x.quest and (x.t == "collect" or x.t == "buy") then out[#out + 1] = { id = id, n = n, x = x } end
+	for _, x in ipairs(type(paso) == "table" and paso.objetivos or {}) do
+		local id, n = tonumber(x.objeto), tonumber(x.cuantos)
+		if id and n and n > 0 and not x.mision and (x.tipo == "juntar" or x.tipo == "comprar") then out[#out + 1] = { id = id, n = n, x = x } end
 	end
 	return out
 end
 
 -- El paso de materiales que toca: el de ahora o el siguiente de su tramo.
 local function pasoMateriales(g, live)
-	local e = E()
-	local s0 = g.steps[live]
-	local tramo = type(s0) == "table" and s0.section or nil
-	for s = live, math.min(#g.steps, live + MAX_PASOS) do
-		local paso = g.steps[s]
+	local s0 = g.pasos[live]
+	local tramo = type(s0) == "table" and s0.seccion or nil
+	for s = live, math.min(#g.pasos, live + MAX_PASOS) do
+		local paso = g.pasos[s]
 		if type(paso) == "table" then
-			if s > live and tramo and paso.section and paso.section ~= tramo then break end
-			local v = e and e.GetStepView and e.GetStepView(s)
-			local fuera = type(v) == "table" and (v.status == "done" or v.status == "na" or v.skipped)
+			if s > live and tramo and paso.seccion and paso.seccion ~= tramo then break end
+			local v = G().Vista(s)
+			local fuera = type(v) == "table" and (v.estado == "hecho" or v.estado == "na" or v.estado == "omitido")
 			local mats = materialesDe(paso)
 			if #mats > 0 and not fuera then return s, mats end
 		end
@@ -88,10 +87,9 @@ end
 
 function Cm.Faltan()
 	if not encendido() then return nil, "apagado" end
-	local e = E()
-	local g = e and e.GetGuide and e.GetGuide()
-	local live = e and e.GetLiveStep and e.GetLiveStep()
-	if not (oficio(g) and type(g.steps) == "table" and live) then return nil, "guia" end
+	local g = G().Actual()
+	local live = G().PasoVivo()
+	if not (oficio(g) and type(g.pasos) == "table" and live) then return nil, "guia" end
 	local s, mats = pasoMateriales(g, live)
 	if not s then return nil, "paso" end
 	local out, total, todos = {}, 0, true

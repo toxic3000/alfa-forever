@@ -48,30 +48,42 @@ end
 
 -- La meta de nivel abierta del paso (su vista).
 function Nv.Meta(v)
-	if type(v) ~= "table" or type(v.goals) ~= "table" then return nil end
-	for _, gv in ipairs(v.goals) do
-		if type(gv) == "table" and gv.t == "level" and (gv.status == "active" or gv.status == "pending") then return gv end
+	if type(v) ~= "table" or type(v.objetivos) ~= "table" then return nil end
+	for _, gv in ipairs(v.objetivos) do
+		if type(gv) == "table" and gv.tipo == "subir" and (gv.estado == "abierta" or gv.estado == "pendiente") then return gv end
 	end
 	return nil
 end
 
--- El nivel de la meta: el del paso en la guía (la vista no lo trae suelto).
-local function nivelDe(v, gv)
-	local e = A.Engine
-	local g = e and e.GetGuide and e.GetGuide()
-	local paso = type(g) == "table" and type(g.steps) == "table" and g.steps[v.index]
-	for _, goal in ipairs(paso and paso.goals or {}) do
-		if goal.t == "level" and tonumber(goal.level) then return tonumber(goal.level) end
+-- La experiencia de cada nivel (la tabla de niveles del motor, si está).
+local function tablaXP()
+	local Lv = A.Levels
+	return Lv and type(Lv.LEVEL_XP) == "table" and Lv.LEVEL_XP or nil
+end
+
+-- 1.5.0: la experiencia que falta para el nivel de la meta (el motor propio
+-- no la trae): lo que falta de esta barra y, si la meta está más arriba, cada
+-- nivel de en medio; sin la tabla de niveles, nil (no se inventa).
+local function xpFalta(meta, nivel, xp, xpMax)
+	if xpMax <= 0 or meta <= nivel then return nil end
+	local falta = max(0, xpMax - xp)
+	if meta == nivel + 1 then return falta end
+	local tabla = tablaXP()
+	if not tabla then return nil end
+	for l = nivel + 1, meta - 1 do
+		local n = M.num(tabla[l], nil)
+		if not n then return nil end
+		falta = falta + n
 	end
-	local n = tonumber(type(gv.subject) == "string" and gv.subject:match("^(%d+)"))
-	return n
+	return falta
 end
 
 function Nv.Falta(v)
 	local gv = Nv.Meta(v)
 	if not gv then return nil end
 	local nivel, xp, xpMax = jugador()
-	return M.num(gv.xpLeft, nil), xp, xpMax, nivelDe(v, gv) or nivel + 1
+	local meta = tonumber(gv.nivel) or nivel + 1
+	return xpFalta(meta, nivel, xp, xpMax), xp, xpMax, meta
 end
 
 ---------------------------------------------------------------------------
@@ -242,8 +254,7 @@ function Nv.Barra(falta, xp, xpMax, nivel, meta)
 	falta, xp, xpMax = M.num(falta, 0), M.num(xp, 0), M.num(xpMax, 0)
 	if xpMax <= 0 then return nil end
 	local total = xpMax
-	local Lv = A.Levels
-	local tabla = Lv and type(Lv.LEVEL_XP) == "table" and Lv.LEVEL_XP or nil
+	local tabla = tablaXP()
 	for l = nivel + 1, (meta or nivel + 1) - 1 do total = total + M.num(tabla and tabla[l], 0) end
 	-- Sin la tabla, lo que dice el motor: lo hecho más lo que falta.
 	if total <= xpMax and (meta or 0) > nivel + 1 then total = xp + falta end

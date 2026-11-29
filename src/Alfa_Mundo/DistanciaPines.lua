@@ -7,8 +7,8 @@
 -- noreste» (en yardas o metros, como la flecha), o «Aquí mismo». En otro
 -- continente no dice nada.
 --
--- Cómo: Alfa.Pins.SetLayer se envuelve una vez (y las capas propias, N.Pines,
--- pasan por Pines.AlPoner); cada pin con cuadro guarda su
+-- Cómo: las capas de N.Pines (Pines.lua) pasan por Pines.AlPoner antes de
+-- guardarse (1.5.0: solo las propias; las del motor ya no); cada pin con cuadro guarda su
 -- cuadro de antes y recibe uno que lo pinta igual y agrega la línea al final
 -- (se calcula al pasar el ratón: nada de trabajo mientras no lo miras). Las
 -- capas de La Jauría ya dicen la distancia en su cuadro: se dejan como están.
@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local type, pairs, ipairs, pcall, tonumber, tostring = type, pairs, ipairs, pcall, tonumber, tostring
@@ -51,7 +50,8 @@ local function yo()
 	return c, x, y
 end
 
--- Dónde está el pin en yardas: c, norte, oeste.
+-- Dónde está el pin en yardas: c, norte, oeste (1.5.0, C54: por N.Cliente,
+-- que pregunta al juego con C_Map; nada del motor).
 local function dondePin(p)
 	local c, wx, wy = tonumber(p.c), tonumber(p.wx), tonumber(p.wy)
 	if c and wx and wy then return c, wx, wy end
@@ -112,33 +112,7 @@ local function envolverCapa(nombre, pins)
 	end
 end
 
-local Pins = A.Pins
-if type(Pins) == "table" and type(Pins.SetLayer) == "function" and not Pins.alfaDistancia then
-	Pins.alfaDistancia = true
-	local original = Pins.SetLayer
-	Pins.SetLayer = function(nombre, pins, opts, ...)
-		-- Un error aquí nunca debe impedir que la capa se pinte.
-		pcall(envolverCapa, nombre, pins)
-		return original(nombre, pins, opts, ...)
-	end
-	DP.Original = original
-end
--- 1.4.9: las capas propias de Alfa (N.Pines, Pines.lua) pasan por aquí antes de guardarse.
+-- Las capas de Alfa (N.Pines, Pines.lua) pasan por aquí antes de guardarse.
 if N.Pines and type(N.Pines.AlPoner) == "function" then
 	N.Pines.AlPoner(function(nombre, pins) pcall(envolverCapa, nombre, pins) end)
 end
-
--- Las capas que se publicaron antes de que Mundo cargara (las vuelve a mirar
--- al entrar; las nuevas pasan por SetLayer).
-function DP.Repasar(nombres)
-	local P = A.Pins
-	if not (P and type(P.GetLayer) == "function") then return end
-	for _, n in ipairs(nombres) do
-		local ok, pins = pcall(P.GetLayer, n)
-		if ok then pcall(envolverCapa, n, pins) end
-	end
-end
-
-local CONOCIDAS = { "maps.services", "quests.available", "quests.objectives", "quests.turnin", "rares.treasure", "rares.rare",
-	"maps.inns", "maps.docks", "maps.taxi", "maps.dungeons", "nav.upcoming", "nav.goals", "nav.spots", "qol.death", "nav.target" }
-if type(N.AlConectar) == "function" then N.AlConectar(function() DP.Repasar(CONOCIDAS) end) end

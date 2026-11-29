@@ -245,8 +245,15 @@ local function conOficios(fn)
   local nivel = 30
   UnitLevel = function() return nivel end
   A.Nav = { nearby = { Find = function(tipo, linea) return { name = "Brom Puñoférreo", map = 1426 }, 40 end, Go = function() return true end } }
+  -- puente 1.5.0: el instructor más cercano sale de «Buscar cerca» (AlfaCerca.Lugar), sin el motor.
+  local Ce = rawget(_G, "AlfaCerca") or {}
+  local ceAntes, lugarAntes = rawget(_G, "AlfaCerca"), Ce.Lugar
+  Ce.Lugar = function(tipo, linea) return { name = "Brom Puñoférreo", map = 1426 }, 40 end
+  AlfaCerca = Ce
   local ok, e = pcall(fn, function(n) nivel = n end)
   C_SkillInfo, UnitLevel, A.Nav = S, ul, nav
+  Ce.Lugar = lugarAntes
+  AlfaCerca = ceAntes
   if not ok then error(e) end
 end
 

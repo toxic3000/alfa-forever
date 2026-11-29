@@ -1695,6 +1695,18 @@ local function grupos(ui, padre)
 		titulo = L["Que la manada vea a mi personaje en el mapa"], texto = "",
 		control = interruptor("compartir", function() N.Datos(ID).preguntado = true end),
 	})
+	-- 1.5.0 (U58, U59): todo lo que compartes, con «Dejar de compartir todo»;
+	-- (U60) y cómo viaja (la vía y los últimos mensajes).
+	ui.filaLoQue = rastro:Fila({ titulo = L["Lo que compartes con la manada"], texto = "",
+		control = function(fila)
+			ui.botonDejar = K.Boton(fila, L["Dejar de compartir todo"], function()
+				local Lq = M.LoQueCompartes
+				if Lq then Lq.DejarTodo() end
+				M.Avisar()
+			end, { tipo = "secundario" })
+			return ui.botonDejar
+		end })
+	ui.filaRed = rastro:Fila({ titulo = L["Cómo funciona la Red"], texto = "" })
 	local mapa = K.GrupoAjustes(padre, { titulo = L["En el mapa"] })
 	mapa:Fila({ titulo = L["Tu grupo en el mapa"], control = interruptor("capaGrupo"),
 		texto = L["Tu grupo o banda en el mapa y el minimapa, con el color de su clase."] })
@@ -1900,6 +1912,11 @@ local function firma(ui, gente)
 	partes[#partes + 1] = #gente
 	partes[#partes + 1] = M.Gente.Lobos and M.Gente.Lobos() or 0 -- 1.3.9: el marcador
 	partes[#partes + 1] = M.Guaridas.version
+	-- 1.5.0 (U58, U60): lo que compartes y los últimos mensajes de la Red (al minuto)
+	local d = M.Red.diag or {}
+	local function minuto(t) return type(t) == "number" and floor((U.Ahora() - t) / 60) or "" end
+	partes[#partes + 1] = minuto(d.ultimoEn) .. ":" .. minuto(d.recibidoEn)
+	partes[#partes + 1] = M.LoQueCompartes and #M.LoQueCompartes.Prendidas() or 0
 	partes[#partes + 1] = M.Juntos and M.Juntos.version or 0 -- 1.2.7
 	-- 1.2.8: citas, notas, raros con reloj y la hora (los «hace X min»).
 	partes[#partes + 1] = (M.Cita and M.Cita.version or 0) .. ":" .. (M.Notas and M.Notas.version or 0) .. ":" .. (M.Reloj and M.Reloj.version or 0)
@@ -1988,6 +2005,13 @@ local function llenar(ui)
 	ui.clan:Llenar()
 	ui.lya:Llenar()
 	ui.filaCompartir.alfaDatos.texto = textoCompartir()
+	local Lq = M.LoQueCompartes
+	if Lq and ui.filaLoQue and ui.filaRed then
+		local hay = #Lq.Prendidas() > 0
+		ui.filaLoQue.alfaDatos.texto = Lq.Texto()
+		if ui.botonDejar then ui.botonDejar:SetActivo(hay, L["Ya no compartes nada con la manada."]) end
+		ui.filaRed.alfaDatos.texto = Lq.TextoRed()
+	end
 	-- 1.4.0 (116)
 	local Ca = M.Callados
 	if ui.filaCallados and ui.botonCallados and Ca then

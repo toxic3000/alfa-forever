@@ -14,7 +14,7 @@
 --   * Solo lee: no anuncia nada ni toca nada del juego.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local D = M.Medidor
 local Dt = {}
 M.Detalle = Dt

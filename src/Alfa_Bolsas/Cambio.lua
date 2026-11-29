@@ -23,7 +23,7 @@
 --   Cb.Armar() ; Cb.Macro(c) -> texto del macro de las armas ; Cb.Barra() ; Cb.AlSalir() -> nombre | nil
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 local ESP = K.ESP
 

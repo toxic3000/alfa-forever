@@ -288,11 +288,20 @@ end)
 step("98. lo de tus misiones en el banco: lo dice con el banco abierto y «Sacarlo» saca solo lo que falta", function()
   local Pm = Bo.ParaMisiones
   check(Pm ~= nil, "no cargó ParaMisiones.lua")
-  local Q = A.QuestDB
-  local viejo = { Q.ObjectivesForItem, Q.IsRunning, Q.GetQuestTitle }
-  Q.IsRunning = function() return true end
-  Q.ObjectivesForItem = function(id) if id == 2318 then return { { q = 33, cur = 2, max = 8, done = false } } end return nil end
-  Q.GetQuestTitle = function(q) return q == 33 and "Pieles para Eldrin" or nil end
+  -- 1.5.0 (puente, R48): qué misión lo pide sale de los datos de Alfa
+  -- (AlfaDatos.PideObjeto) y cuánto falta, de tu registro del juego (N.Cliente).
+  local AD, Cl = AlfaDatos, AlfaNucleo.Cliente
+  local viejo = { AD.PideObjeto, AD.Listo, AD.IndicesListos, Cl.EnMision, Cl.ObjetivosMision, Cl.TituloMision, Cl.ListaParaEntregar }
+  AD.Listo = function() return true end
+  AD.IndicesListos = function() return true end
+  AD.PideObjeto = function(id) if id == 2318 then return { 33 } end return {} end
+  Cl.EnMision = function(q) return q == 33 end
+  Cl.ListaParaEntregar = function() return false end
+  Cl.ObjetivosMision = function(q)
+    if q == 33 then return { { text = "Piel ligera: 2/8", type = "item", finished = false, numFulfilled = 2, numRequired = 8 } } end
+    return nil
+  end
+  Cl.TituloMision = function(q) return q == 33 and "Pieles para Eldrin" or nil end
   for b = 6, 8 do bolsas[b] = {} numCasillas[b] = 4 end
   bolsas[6][1] = objeto(2318, 4)
   bolsas[7][2] = objeto(2318, 4)
@@ -316,7 +325,8 @@ step("98. lo de tus misiones en el banco: lo dice con el banco abierto y «Sacar
     T(1)
   end)
   for b = 6, 8 do bolsas[b] = nil numCasillas[b] = nil end
-  Q.ObjectivesForItem, Q.IsRunning, Q.GetQuestTitle = viejo[1], viejo[2], viejo[3]
+  AD.PideObjeto, AD.Listo, AD.IndicesListos, Cl.EnMision, Cl.ObjetivosMision, Cl.TituloMision, Cl.ListaParaEntregar =
+    viejo[1], viejo[2], viejo[3], viejo[4], viejo[5], viejo[6], viejo[7]
 end)
 
 ---------------------------------------------------------------------------

@@ -2,9 +2,12 @@
 --
 -- Para un oficio: las recetas que se compran a un vendedor y que aún no
 -- tienes, las de tu zona primero y luego las más cercanas de tu continente,
--- con su vendedor, dónde está y si ya te alcanza la habilidad. Todo sale del
--- Codex del motor (las recetas traen su oficio, la habilidad que piden, el
--- hechizo que enseñan y quién las vende; los PNJ, su facción y dónde están).
+-- con su vendedor, dónde está y si ya te alcanza la habilidad. 1.5.0: todo
+-- sale de los datos de Alfa (el catálogo de objetos, AlfaDatos.Objeto: el
+-- oficio, la habilidad que piden y el hechizo que enseñan; quién las vende,
+-- AlfaDatos.FuentesDe/Fuentes; los PNJ, su lado y dónde están, AlfaDatos.Info
+-- y Lugares). R45: una receta de existencias limitadas es la que su vendedor
+-- tiene con tope (AlfaDatos.Vende: maximo > 0, el maxcount de las bases).
 -- Lo de entrenador (lo que enseña tu instructor) lo dice la guía: aquí va su
 -- botón «Tu instructor más cercano».
 --
@@ -15,7 +18,7 @@
 -- (por el hechizo que enseña) o, si el juego lo sabe, IsPlayerSpell.
 --
 --   Rz.Listo() -> bool                     ¿ya está el índice?
---   Rz.Preparar(alTerminar)                arma el índice (una vez; carga el Codex fuera de combate)
+--   Rz.Preparar(alTerminar)                arma el índice (una vez; carga los datos fuera de combate)
 --   Rz.Buscar(linea, rank) -> { { id, nombre, req, puede, vendedor, map, x, y, f, zona, aqui, dist, limitada }, ... }, motivo
 --   Rz.Ir(x) -> bool                       la flecha al vendedor (tu clic)
 
@@ -38,8 +41,14 @@ local npcs = {}     -- npc -> { nombre, faccion, spawns } | false
 
 local function secreto(v) return type(v) ~= "nil" and issecretvalue ~= nil and issecretvalue(v) and true or false end
 
-local function codex(cargar)
-	return M.Lista and M.Lista.Codex and M.Lista.Codex(cargar) or nil
+-- Los datos de Alfa con el catálogo de objetos (se carga a pedido, nunca en combate).
+local function datos(cargar)
+	local AD = M.Lista and M.Lista.Datos and M.Lista.Datos(cargar) or nil
+	if not (AD and AD.Objeto and AD.CadaObjeto) then return nil end
+	if AD.ObjetosListos and AD.ObjetosListos() then return AD end
+	if not cargar or (InCombatLockdown and InCombatLockdown()) or not AD.CargarObjetos then return nil end
+	local ok, si = pcall(AD.CargarObjetos)
+	return ok and si and AD or nil
 end
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -52,30 +61,50 @@ local function avisar()
 	for _, fn in ipairs(lista) do pcall(fn) end
 end
 
-local function armar(C)
+-- R45: ¿este vendedor tiene la receta con tope (maxcount > 0)?
+local topes = {} -- npc -> { [item] = maximo } | false
+function Rz.Tope(AD, npc, item)
+	local t = topes[npc]
+	if t == nil then
+		t = false
+		local ok, l = pcall(AD.Vende, npc)
+		if ok and type(l) == "table" then
+			t = {}
+			for _, v in ipairs(l) do if v.id then t[v.id] = tonumber(v.maximo) or 0 end end
+		end
+		topes[npc] = t
+	end
+	return t and t[item] or nil
+end
+
+local function vendedoresDe(AD, id)
+	local f
+	if AD.FuentesDe then f = select(2, pcall(AD.FuentesDe, id)) end
+	if type(f) ~= "table" or #(f.vende or {}) == 0 then f = AD.Fuentes and select(2, pcall(AD.Fuentes, id)) or nil end
+	return type(f) == "table" and f.vende or nil
+end
+
+local function armar(AD)
 	local ids = {}
-	pcall(C.Each, "recipe", function(id, _, _, status)
-		if status ~= "retired" and status ~= "nosource" and type(id) == "number" then ids[#ids + 1] = id end
+	AD.CadaObjeto(function(id)
+		if type(id) == "number" then ids[#ids + 1] = id end
 	end)
 	local t = {}
 	for i, id in ipairs(ids) do
-		local ok, rec = pcall(C.Item, id)
-		if ok and type(rec) == "table" and type(rec.reqSkill) == "number" then
-			local vend, limitada = nil, false
-			for _, s in ipairs(rec.sources or {}) do
-				if s.type == "vendor" and type(s.npc) == "number" then
-					vend = vend or {}
-					vend[#vend + 1] = s.npc
-					if s.limited then limitada = true end
+		local ok, rec = pcall(AD.Objeto, id)
+		if ok and type(rec) == "table" and rec.grupo == "recipe" and type(rec.oficio) == "number" and rec.oficio > 0 then
+			local vend = vendedoresDe(AD, id)
+			if type(vend) == "table" and #vend > 0 then
+				local limitada = false
+				for _, npc in ipairs(vend) do
+					if (Rz.Tope(AD, npc, id) or 0) > 0 then limitada = true break end
 				end
-			end
-			if vend then
-				local lista = t[rec.reqSkill]
+				local lista = t[rec.oficio]
 				if not lista then
 					lista = {}
-					t[rec.reqSkill] = lista
+					t[rec.oficio] = lista
 				end
-				lista[#lista + 1] = { id = id, req = tonumber(rec.reqSkillRank) or 1, spell = rec.spell, vendedores = vend, limitada = limitada }
+				lista[#lista + 1] = { id = id, req = tonumber(rec.rango) or 1, spell = rec.hechizo, vendedores = vend, limitada = limitada }
 			end
 		end
 		if i % 25 == 0 then M.Ceder() end
@@ -92,8 +121,8 @@ function Rz.Preparar(alTerminar)
 	if alTerminar then esperan[#esperan + 1] = alTerminar end
 	if preparando then return false end
 	if enCombate() then return false end
-	local C = codex(true)
-	if not C or type(C.Each) ~= "function" or type(C.Item) ~= "function" then return false end
+	local C = datos(true)
+	if not C then return false end
 	preparando = true
 	local puesta = M.Tarea("recetasZona", function()
 		-- Sin pcall alrededor: M.Ceder no puede ceder a través de él (un error
@@ -110,7 +139,7 @@ function Rz.Preparar(alTerminar)
 end
 
 -- Para las pruebas.
-function Rz.Olvidar() indice, preparando, npcs = nil, false, {} end
+function Rz.Olvidar() indice, preparando, npcs, topes = nil, false, {}, {} end
 
 ---------------------------------------------------------------------------
 -- Buscar
@@ -131,14 +160,23 @@ end
 local function npc(id)
 	local hit = npcs[id]
 	if hit ~= nil then return hit or nil end
-	local C = codex(false)
-	local ok, r = false, nil
-	if C and C.Npc then ok, r = pcall(C.Npc, id) end
-	if not ok or type(r) ~= "table" or r.instance then
+	local AD = M.Lista and M.Lista.Datos and M.Lista.Datos(false)
+	local ok, lugares = false, nil
+	if AD and AD.Lugares then ok, lugares = pcall(AD.Lugares, id) end
+	if not ok or type(lugares) ~= "table" or #lugares == 0 then
 		npcs[id] = false
 		return nil
 	end
-	local x = { nombre = r.name, faccion = r.faction, spawns = r.spawns or {} }
+	local info = AD.Info and select(2, pcall(AD.Info, id)) or nil
+	local nombre = AD.Nombre and select(2, pcall(AD.Nombre, "pnj", id)) or nil
+	-- (los puntos dentro de una instancia traen su altura: esos no se cuentan)
+	local spawns = {}
+	for _, l in ipairs(lugares) do if l.z == nil then spawns[#spawns + 1] = l end end
+	if #spawns == 0 then
+		npcs[id] = false
+		return nil
+	end
+	local x = { nombre = type(nombre) == "string" and nombre or nil, faccion = type(info) == "table" and info.lado or nil, spawns = spawns }
 	npcs[id] = x
 	return x
 end
@@ -197,7 +235,7 @@ function Rz.Buscar(linea, rank)
 	if not indice then
 		if enCombate() then return {}, "combate" end
 		Rz.Preparar()
-		return {}, indice and nil or (codex(false) and "cargando" or "codex")
+		return {}, indice and nil or (datos(false) and "cargando" or "codex")
 	end
 	local lista = linea and indice[linea]
 	if not lista then return {}, nil end

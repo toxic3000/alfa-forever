@@ -19,7 +19,7 @@
 --   MiNivel.Saltar(d) -> ok
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Mn = {}
 M.MiNivel = Mn
 
@@ -29,7 +29,7 @@ local type, ipairs, tonumber, pcall, format = type, ipairs, tonumber, pcall, str
 
 local MIN_SALTO = 4 -- pasos: saltar menos que esto no vale la pena decirlo
 
-local function E() return A.Engine end
+local function G() return M.Guia end
 local function encendido() return N.Ajuste(M.ID .. ".saltarNivel") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
@@ -39,45 +39,45 @@ local function miNivel()
 	return M.num(N.Leer(p.level), 1)
 end
 
-local function aplica(e, s, gi)
-	if not e.Applies then return true end
-	local ok, r = pcall(e.Applies, s, gi)
-	return not ok or r ~= false
+-- ¿Es para este personaje? (la meta en la vista del motor)
+local function aplica(s, gi)
+	local v = G().Vista(s)
+	local m = v and v.objetivos[gi]
+	return not (m and m.estado == "na")
 end
 
 local function deOficio(g)
-	for _, paso in ipairs(g.steps or {}) do
-		for _, x in ipairs(paso.goals or {}) do
-			if x.t == "skill" or (x.t == "craft" and x.untilSkill) then return true end
+	for _, paso in ipairs(g.pasos or {}) do
+		for _, x in ipairs(paso.objetivos or {}) do
+			if x.tipo == "oficio" or (x.tipo == "entrenar" and x.oficio) or (x.tipo == "fabricar" and x.hastaRango) then return true end
 		end
 	end
 	return false
 end
 
-local function titulo(e, s)
-	local v = e.GetStepView and e.GetStepView(s)
-	local t = type(v) == "table" and v.title
+local function titulo(s)
+	local v = G().Vista(s)
+	local t = type(v) == "table" and v.texto
 	return (type(t) == "string" and t ~= "") and t or format(L["Paso %d"], s)
 end
 
 local guardado -- { clave, d }
 
 function Mn.Destino()
-	local e = E()
-	if not (encendido() and e and e.GetGuide and e.GetLiveStep) then return nil end
-	local g = e.GetGuide()
-	local live = e.GetLiveStep()
-	if type(g) ~= "table" or type(g.steps) ~= "table" or not live then return nil end
+	if not encendido() then return nil end
+	local g = G().Actual()
+	local live = G().PasoVivo()
+	if type(g) ~= "table" or type(g.pasos) ~= "table" or not live then return nil end
 	local nivel = miNivel()
 	local clave = tostring(g.id) .. ":" .. live .. ":" .. nivel
 	if guardado and guardado.clave == clave then return guardado.d end
 	local d
 	if not deOficio(g) then
 		local ultimo, meta, atras
-		for s = live, #g.steps do
-			for gi, x in ipairs(g.steps[s].goals or {}) do
-				local n = x.t == "level" and tonumber(x.level)
-				if n and aplica(e, s, gi) then
+		for s = live, #g.pasos do
+			for gi, x in ipairs(g.pasos[s].objetivos or {}) do
+				local n = x.tipo == "subir" and tonumber(x.nivel)
+				if n and aplica(s, gi) then
 					if n <= nivel then
 						ultimo, meta = s, n
 						if n < nivel then atras = true end
@@ -87,10 +87,10 @@ function Mn.Destino()
 		end
 		if ultimo and atras then
 			local destino = ultimo + 1
-			if destino > #g.steps then
+			if destino > #g.pasos then
 				d = { chica = true, meta = meta, nivel = nivel }
 			elseif destino - live >= MIN_SALTO then
-				d = { paso = destino, titulo = titulo(e, destino), meta = meta, nivel = nivel, salto = destino - live }
+				d = { paso = destino, titulo = titulo(destino), meta = meta, nivel = nivel, salto = destino - live }
 			end
 		end
 	end
@@ -111,8 +111,7 @@ function Mn.Aviso(v, live)
 	if not (v and live and v.index == live) or enCombate() then return nil end
 	local d = Mn.Destino()
 	if not d then return nil end
-	local e = E()
-	local g = e and e.GetGuide and e.GetGuide()
+	local g = G().Actual()
 	local id = type(g) == "table" and tostring(g.id) or "?"
 	if d.chica then
 		local sig = M.Siguiente and M.Siguiente.Proponer and M.Siguiente.Proponer() or nil
@@ -129,5 +128,5 @@ function Mn.Aviso(v, live)
 		uno = { L["Saltar a mi nivel"], function() Mn.Saltar(d) end } }
 end
 
-for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_SKIPPED" }) do N.Escuchar(msg, Mn.Olvidar) end
+for _, msg in ipairs({ "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_OMITIDO" }) do N.Escuchar(msg, Mn.Olvidar) end
 N.Evento("PLAYER_LEVEL_UP", Mn.Olvidar)

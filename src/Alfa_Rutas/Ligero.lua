@@ -78,22 +78,22 @@ local function vector(x, y)
 	return { x = x, y = y, GetXY = function(v) return v.x, v.y end }
 end
 
+-- 1.5.0 (C31): un punto de un mapa en el mundo, siempre por el juego
+-- (C_Map.GetWorldPosFromMapPos). Las coordenadas «de la época clásica» (f = "e")
+-- eran del motor (sus marcos de zona); ya no se convierten: sin el juego, nil.
 local function mundo(map, x, y, f)
+	if f == "e" then return nil end
 	local C = rawget(_G, "C_Map")
-	if not f and C and C.GetWorldPosFromMapPos and map and x and y then
-		local ok, c, pos = pcall(C.GetWorldPosFromMapPos, map, vector(x / 100, y / 100))
-		if ok and c and type(pos) == "table" then
-			local wx, wy
-			if type(pos.GetXY) == "function" then wx, wy = pos:GetXY() else wx, wy = pos.x, pos.y end
-			if type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
-		end
-	end
-	local Cp = CP()
-	if not (Cp and Cp.MapaAMundo and map and x and y) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapaAMundo, map, x, y, f)
-	if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
+	if not (C and C.GetWorldPosFromMapPos and map and x and y) then return nil end
+	local ok, c, pos = pcall(C.GetWorldPosFromMapPos, map, vector(x / 100, y / 100))
+	if not (ok and c and (type(pos) == "table" or type(pos) == "userdata")) then return nil end
+	if issecretvalue and (issecretvalue(c) or issecretvalue(pos)) then return nil end
+	local wx, wy
+	if pos.GetXY then wx, wy = pos:GetXY() else wx, wy = pos.x, pos.y end
+	if type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
 	return nil
 end
+Lg.Mundo = mundo -- (el banco)
 
 -- Las referencias de un campo "una o una lista" (PNJ > 0, objeto < 0).
 local function refs(Q, v)

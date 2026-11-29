@@ -2908,7 +2908,7 @@ local function setEmpty(kind)
 		end
 		empty.Primary:Show()
 		W.SetButtonText(empty.Secondary, L["Community guides"])
-		empty.Secondary.psAction = function() UI.ShowOptions("guidepacks") end
+		empty.Secondary.psAction = function() B.Ventana.Abrir("guidepacks") end
 		empty.Secondary:Show()
 	elseif kind == "noguides" and UI.Packs and UI.Packs.OwnGuidesOff() then
 		-- Polestar Guides installed but unticked in the AddOns list: one
@@ -2924,7 +2924,7 @@ local function setEmpty(kind)
 		empty.Title:SetText(L["No guides shown"])
 		empty.Text:SetText(L["The community addons are switched off. Turn one on under Options, Community guides (/alfa packs)."])
 		W.SetButtonText(empty.Primary, L["Community guides"])
-		empty.Primary.psAction = function() UI.ShowOptions("guidepacks") end
+		empty.Primary.psAction = function() B.Ventana.Abrir("guidepacks") end
 		empty.Primary:Show()
 	elseif kind == "noguides" then
 		empty.Title:SetText(L["No guides installed"])
@@ -4711,7 +4711,7 @@ local function openMenu(button)
 		{ separator = true },
 		{ text = L["Reset guide progress"], icon = "reset", confirm = true, disabled = not hasGuide, tip = L["Clears your manual check-offs and skipped steps in this guide from your last quest progress on. The guide stays where your quests put you."],
 			onClick = function() if E and E.ResetProgress then E.ResetProgress() end end },
-		{ text = ns.T("Ajustes"), icon = "gear", onClick = function() UI.ShowOptions() end },
+		{ text = ns.T("Ajustes"), icon = "gear", onClick = function() B.Ventana.Abrir() end },
 		{ text = L["Hide window"], icon = "close", onClick = function()
 			B.PonerAjuste("ui.shown", false)
 			B.Escribir(L["Guide window hidden. Type /alfa to bring it back."])

@@ -7,9 +7,12 @@
 -- toman el ratón y también se ven con la interfaz oculta (Alt+Z), para las
 -- capturas.
 --   * Nada se crea hasta que enciendes un filtro.
---   * El grano se mueve con el reloj de Alfa (1.3.2: N.Cada("vista.grano",
---     0.07), unas 14 veces por segundo; antes, un OnUpdate en cada cuadro), solo
---     mientras está encendido y a la vista; al apagarlo, la tarea se quita.
+--   * El grano se mueve con una animación del juego (1.5.0, O75: un
+--     AnimationGroup de TextureCoordTranslation que corre sus coordenadas a
+--     saltos cortos: el reloj de Alfa ni se entera). Si el juego no la tiene,
+--     con el reloj de Alfa como antes (1.3.2: N.Cada("vista.grano", 0.07)).
+--     Solo mientras está encendido; al apagarlo se para (o se quita la tarea).
+--     F.GranoEnMovimiento() -> "animacion" | "reloj" | nil
 --   * Las barras de cine solo cambian cómo se ve: no dan más FPS.
 -- Ajustes: vista.vineta, vinetaFuerza, grano, granoFuerza, granoMover,
 -- barras, barrasAlto, tinte, tinteFuerza.
@@ -46,6 +49,27 @@ local function get(k) return N.Get(ID, k) end
 local function num(k, d) local v = tonumber(get(k)) return v or d end
 
 local raiz, tinte, velo, vineta, grano, arriba, abajo
+local animGrano -- el AnimationGroup del grano (nil: el juego no tiene la animación)
+local movimiento -- "animacion" | "reloj" | nil
+
+-- Saltos de la textura (fracciones de su tamaño): cortos y en direcciones
+-- distintas, para que el grano tiemble como el de una película.
+local SALTOS = { { 0.37, 0.61 }, { -0.53, 0.29 }, { 0.71, -0.43 }, { -0.29, -0.67 }, { 0.47, 0.19 }, { -0.73, 0.01 } }
+local function armarAnimacionGrano()
+	if animGrano or not (grano and grano.CreateAnimationGroup) then return end
+	local ok, ag = pcall(grano.CreateAnimationGroup, grano)
+	if not (ok and ag) then return end
+	local bien = pcall(function()
+		for i, s in ipairs(SALTOS) do
+			local a = ag:CreateAnimation("TextureCoordTranslation")
+			a:SetOffset(s[1], s[2])
+			a:SetDuration(0.07)
+			a:SetOrder(i)
+		end
+		ag:SetLooping("REPEAT")
+	end)
+	if bien then animGrano = ag end
+end
 
 local function crear()
 	if raiz then return end
@@ -74,6 +98,7 @@ local function crear()
 	grano = raiz:CreateTexture(nil, "ARTWORK")
 	grano:SetTexture(MEDIA .. "grano", "REPEAT", "REPEAT")
 	grano:SetAllPoints(raiz)
+	armarAnimacionGrano()
 
 	arriba = raiz:CreateTexture(nil, "OVERLAY")
 	arriba:SetColorTexture(0, 0, 0, 1)
@@ -102,14 +127,22 @@ local function moverGrano()
 end
 F.MoverGrano = moverGrano
 
--- Mover el grano (o dejar de moverlo) con el reloj de Alfa.
+-- Mover el grano (o dejar de moverlo): con su animación o, sin ella, con el reloj de Alfa.
 local function relojGrano(si)
-	if si then
+	if si and animGrano then
+		N.Quitar("vista.grano")
+		if not animGrano:IsPlaying() then animGrano:Play() end
+		movimiento = "animacion"
+	elseif si then
 		if not N.HayTarea("vista.grano") then N.Cada("vista.grano", GRANO_CADA, moverGrano) end
+		movimiento = "reloj"
 	else
 		N.Quitar("vista.grano")
+		if animGrano then animGrano:Stop() end
+		movimiento = nil
 	end
 end
+function F.GranoEnMovimiento() return movimiento end
 
 function F.Activos()
 	return get("vineta") == true or get("grano") == true or get("barras") == true

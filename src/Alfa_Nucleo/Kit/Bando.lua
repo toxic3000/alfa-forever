@@ -30,7 +30,6 @@
 
 local _, N = ...
 local K = N.Kit
-local A = N.A
 local L = K.L
 
 local type, ipairs = type, ipairs
@@ -113,10 +112,9 @@ local function retocar(out)
 	local ac = K.AcentoBando(t, fondos)
 	out.accent = ac
 	local r, g, b = ac[1], ac[2], ac[3]
-	local Th = A and A.Theme
-	if Th and Th.Contrast and esColor(out.text) then
+	if esColor(out.text) then
 		local tinta = { 0.06, 0.04, 0.03, 1 }
-		out.onAccent = (Th.Contrast(tinta, ac) >= Th.Contrast(out.text, ac)) and tinta
+		out.onAccent = (K.Contraste(tinta, ac) >= K.Contraste(out.text, ac)) and tinta
 			or { out.text[1], out.text[2], out.text[3], 1 }
 	end
 	local fuerte = K.AltoContraste and K.AltoContraste()
@@ -136,12 +134,12 @@ local function retocar(out)
 		out.arrowText = { r, g, b, 1 }
 	end
 end
-if A and A.Theme and A.Theme.Retoque then A.Theme.Retoque(retocar) end
+K.Retoque(retocar)
 
 -- En el banco: cambia de bando sin recargar y repinta todo.
 function K.ProbarBando(l)
 	K.bandoPrueba = l
-	if A and A.Theme and A.Theme.Refresh then A.Theme.Refresh() end
+	K.Refrescar()
 	if K.AdornarBandoTodas then K.AdornarBandoTodas() end
 end
 
@@ -433,7 +431,13 @@ function K.TarjetaBando(padre, l, ancho)
 	f.Titulo:SetPoint("LEFT", f, "TOPLEFT", 14, -1 - H / 2)
 	K.Escribir(f.Titulo, L[t.titulo])
 	local x = 14
-	local ac = K.AcentoBando(t, { { K.Color("panel") } })
+	-- (el saludo va sobre el panel, que deja ver un poco del metal de su borde:
+	-- se mide contra los dos y contra lo que de verdad se ve, la mezcla)
+	local pr, pg, pb, pa = K.Color("panel")
+	pa = tonumber(pa) or 1
+	local m = t.metal
+	local visto = { m[1] * (1 - pa) + pr * pa, m[2] * (1 - pa) + pg * pa, m[3] * (1 - pa) + pb * pa, 1 }
+	local ac = K.AcentoBando(t, { { pr, pg, pb, 1 }, visto })
 	f.Saludo = K.Texto(f, "subtitulo", ac)
 	f.Saludo:SetPoint("TOPLEFT", f, "TOPLEFT", x, -H - 14)
 	f.Saludo:SetWidth(ancho - 2 * x)
@@ -450,9 +454,8 @@ function K.TarjetaBando(padre, l, ancho)
 	f.Boton = K.Plano(f, ac, "ARTWORK", 0)
 	f.Boton:SetSize(104, 28)
 	f.Boton:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", x, 42)
-	local Th = A and A.Theme
 	local tinta = { 0.06, 0.04, 0.03, 1 }
-	local sobre = (Th and Th.Contrast and Th.Contrast(tinta, ac) < Th.Contrast({ 1, 1, 1, 1 }, ac)) and { 1, 1, 1, 1 } or tinta
+	local sobre = (K.Contraste(tinta, ac) < K.Contraste({ 1, 1, 1, 1 }, ac)) and { 1, 1, 1, 1 } or tinta
 	f.BotonTexto = K.Texto(f, "boton", sobre)
 	f.BotonTexto:SetPoint("CENTER", f.Boton, "CENTER", 0, 0)
 	K.Escribir(f.BotonTexto, L["Seguir"])

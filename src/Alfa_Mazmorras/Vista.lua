@@ -22,7 +22,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D, P, Pz = M.D, M.P, M.Pz
@@ -53,7 +52,6 @@ V.estado = estado
 
 local vista, ui -- la vista de la página y sus piezas
 
-local function Dg() return A.Dungeons end
 
 ---------------------------------------------------------------------------
 -- Ayudas
@@ -108,9 +106,9 @@ local function capitalEnemiga(key, lado)
 	return lado and D.CapitalEnemiga(key, lado) and true or false
 end
 
+-- 1.5.0: propio (D.MejorNivel), sin Dungeons.BestAt.
 local function mejorNivel(key)
-	local x = Dg()
-	local b = x and x.BestAt and llamar(x.BestAt, key)
+	local b = D.MejorNivel(key)
 	return type(b) == "number" and b or nil
 end
 
@@ -591,7 +589,6 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 	r.SecCotejo:Set(L["Antes de entrar"], { cuenta = #cot > 0 and format(L["%d de %d"], hechos, #cot) or nil })
 	K.Mostrar(r.SecCotejo, #cot > 0)
 	K.Mostrar(r.Cotejo, #cot > 0)
-	local x = Dg()
 	local v, total = D.Cuenta(key)
 	local h = D.Hecha(key)
 	local verMapa = total > 1 and (D.MazmorraActual() == key or v > 0)
@@ -606,7 +603,7 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 		datos[#datos + 1] = { variante = "compacta", icono = "ic-misiones", titulo = L["Misiones para ti"], valor = tostring(tuyas),
 			texto = #e.recoger > 0 and cuantas(#e.recoger, L["1 para recoger ahora"], L["%d para recoger ahora"]) or nil }
 	end
-	local xs = x and x.QuestXP and llamar(x.QuestXP, key)
+	local xs = D.XPMisiones(key)
 	if type(xs) == "table" and not xs.maxed and (xs.levels or 0) >= 0.1 then
 		datos[#datos + 1] = { variante = "compacta", icono = "ic-nivel", titulo = L["Sus misiones dan"], valor = format(L["+%s niveles"], decimal(xs.levels)) }
 	end
@@ -630,8 +627,9 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 	K.Mostrar(r.Datos, #datos > 0)
 	-- Requisitos y llaves (sobre todo de las bandas).
 	local reqs = {}
-	for _, a in ipairs(x and x.Attunements and llamar(x.Attunements, key, lado) or {}) do
-		local st = x.AttunementState and llamar(x.AttunementState, a)
+	-- 1.5.0: los requisitos propios (D.Requisitos), sin Dungeons.Attunements.
+	for _, a in ipairs(D.Requisitos(key, lado)) do
+		local st = D.EstadoRequisito(a)
 		local listo = type(st) == "table" and st.done
 		local falta = type(st) == "table" and st.left or nil
 		reqs[#reqs + 1] = {
@@ -639,13 +637,14 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 			sobre = Pz.Mayus(listo and L["Ya lo tienes"] or (falta and falta > 0 and cuantas(falta, L["Te falta 1 paso"], L["Te faltan %d pasos"]) or L["Pendiente"])),
 			titulo = a.name or "?", texto = a.note,
 			insignias = { { NOMBRE_REQ[a.kind] or L["Requisito"], "neutro" } },
-			secundaria = not listo and { texto = L["Guíame"], alClic = function()
-				-- (sin "x.Attune and ...": el and se queda solo con el primer valor y perdía el porqué)
-				local gid, porque
-				if x.Attune then gid, porque = llamar(x.Attune, key, a.id) end
-				if gid then if N.EmpezarRuta then N.EmpezarRuta() else N.PonerAjuste("ui.shown", true) end
-				elseif K.Aviso then K.Aviso({ titulo = L["No pude armar esa guía"], texto = porque == "tabs" and ((AlfaRuta and AlfaRuta.TextoLleno and AlfaRuta.TextoLleno()) or L["Tienes seis guías abiertas: cierra una y vuelve a intentarlo."]) or nil, icono = "ic-alerta", tono = "aviso",
-					accion = porque == "tabs" and AlfaRuta and AlfaRuta.AccionLleno and AlfaRuta.AccionLleno() or nil }) end -- 1.3.7
+			secundaria = not listo and a.quests and a.quests[1] and { texto = L["Guíame"], alClic = function()
+				-- (sin "x and f()": el and se queda solo con el primer valor y perdía el porqué)
+				local ok, porque = D.GuiarRequisito(a)
+				if ok then if N.EmpezarRuta then N.EmpezarRuta() else N.PonerAjuste("ui.shown", true) end
+				elseif porque == "combat" and N.FueraDeCombate then
+					N.FueraDeCombate("mazmorras.requisito", function() if D.GuiarRequisito(a) and N.EmpezarRuta then N.EmpezarRuta() end end)
+					if K.Aviso then K.Aviso({ titulo = L["Lo hago en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 }) end
+				elseif K.Aviso then K.Aviso({ titulo = L["No pude armar esa guía"], icono = "ic-alerta", tono = "aviso" }) end
 			end } or nil,
 		}
 	end
@@ -772,6 +771,9 @@ local function datosCelda(e, key, nombreJefe)
 	if o.tipo then sub[#sub + 1] = o.tipo end
 	if type(o.req) == "number" and o.req > 1 then sub[#sub + 1] = format(L["Niv. %d"], o.req) end
 	if nombreJefe then sub[#sub + 1] = nombreJefe end
+	-- 1.5.0 (C8): lo que viste tú, junto al % de los datos.
+	local salio, abiertos = D.Visto(tonumber(e.jefe), e.id)
+	if abiertos then sub[#sub + 1] = format(L["visto por ti: %d de %d"], salio, abiertos) end
 	local c = { id = e.id, nombre = o.nombre, calidad = o.calidad, icono = o.icono, sub = unir(sub), chance = e.chance }
 	if D.Obtenido(e, key) then
 		c.marca = "tienes"
@@ -1193,7 +1195,7 @@ local function llenarProgreso(g)
 end
 
 ---------------------------------------------------------------------------
--- Sin datos todavía (el Codex se carga fuera de combate)
+-- Sin datos todavía (los datos de Alfa se cargan fuera de combate)
 ---------------------------------------------------------------------------
 
 local function llenarSinDatos(v, razon)
@@ -1207,7 +1209,7 @@ local function llenarSinDatos(v, razon)
 			accion = { texto = L["Prenderlo"], icono = "ic-seguir", alClic = function() N.PonerAjuste("dungeons.enabled", true) V.RefrescarPronto() end } })
 	else
 		v:Set({ lobo = "vacio", titulo = L["Faltan los datos de las mazmorras"],
-			texto = L["No se encontró la carpeta Alfa_Codex. Reinstala Alfa completo."] })
+			texto = L["No encontré los datos de Alfa (Alfa_Datos). Reinstala Alfa completo."] })
 	end
 end
 
@@ -1388,9 +1390,7 @@ local function buscarMazmorra(texto)
 		if not dentro and n:find(q, 1, true) then dentro = d.key end
 	end
 	if inicio or dentro then return inicio or dentro end
-	local x = Dg()
-	local key = x and x.Find and llamar(x.Find, texto)
-	return type(key) == "string" and key or nil
+	return D.Buscar(texto)
 end
 V.Buscar = buscarMazmorra
 

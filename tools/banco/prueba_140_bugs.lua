@@ -249,7 +249,9 @@ step("Paisaje y gráficos: la estrella dice qué marca", function()
 end)
 
 step("La flecha no repite el verbo («Ve a Ve al lugar 1»)", function()
-  local E = Alfa.Engine
+  -- puente 1.5.0: la guía va por el motor propio (AlfaGuia): su meta trae el texto
+  -- entero (`texto`, «Ve a …» ya puesto), sin verbo y sujeto aparte.
+  local E = AlfaGuia and { GetStepView = function(i) return AlfaGuia.Vista(i) end }
   local Ru = NS_OF("Alfa_Rutas")
   check(E and Ru and Ru.Guias, "falta el motor o las guías")
   if not (E and Ru and Ru.Guias) then return end
@@ -265,13 +267,13 @@ step("La flecha no repite el verbo («Ve a Ve al lugar 1»)", function()
     local g = v and v.goals and v.goals[1]
     check(g, "sin meta en el paso " .. i)
     if g then
-      local dice = ((g.verb or "") ~= "" and (g.verb .. " ") or "") .. tostring(g.subject or g.text or "")
+      local dice = tostring(g.texto or g.text or "")
       if i <= 4 then
         check(not dice:find("Ve a Ve", 1, true) and not dice:find("Ve a Habla", 1, true) and not dice:find("Ve a Vuelve", 1, true)
           and not dice:find("Ve a Go", 1, true), "el verbo se repite: " .. dice)
         check(dice:find(t, 1, true), "no dice el texto de la guía: " .. dice)
       else
-        check((g.verb or "") ~= "", "un lugar sin verbo ya no dice «Ve a»: " .. dice)
+        check(dice:find("^Ve a ") ~= nil and dice:find(t, 1, true) ~= nil, "un lugar sin verbo ya no dice «Ve a»: " .. dice)
       end
     end
   end

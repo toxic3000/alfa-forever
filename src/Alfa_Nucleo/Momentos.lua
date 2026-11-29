@@ -48,7 +48,6 @@
 --   N.GrupoCentroAvisos(padre) -> grupo de ajustes   N.ProbarAviso(firma)
 
 local _, N = ...
-local A = N.A
 local K = N.Kit
 local L = K and K.L or N.Textos(N.EN)
 
@@ -914,6 +913,14 @@ local DE_DONDE = { calma = "Mientras tenías la calma", entrada = "Mientras entr
 -- (los 4 con más), más «Otros» para los que no son de ninguno.
 local filtro = "todos"
 local FILTROS_MODULO = 4
+-- 1.5.0 (U30): las pestañas por origen (las mismas claves de DE_DONDE).
+local PESTANAS_ORIGEN = {
+	{ valor = "deentrada", origen = "entrada", texto = "Al entrar" },
+	{ valor = "decalma", origen = "calma", texto = "Con la calma" },
+	{ valor = "delya", origen = "lya", texto = "De Lya" },
+}
+local ORIGEN_DE = {}
+for _, o in ipairs(PESTANAS_ORIGEN) do ORIGEN_DE[o.valor] = o.origen end
 local function claveFiltro(e)
 	local spec = N.ModuloDeAviso(e)
 	return spec and spec.id or "otros"
@@ -934,6 +941,13 @@ local function opcionesFiltro(todos)
 	-- (1.4.0: si todos están sin ver, «Sin ver» es lo mismo que «Todos»: no va,
 	-- y así los filtros caben sin cortarse.)
 	if sinVer > 0 and sinVer < #todos then opciones[#opciones + 1] = { valor = "sinver", texto = L["Sin ver"], cuenta = sinVer } end
+	-- 1.5.0 (U30): una sola ventana de «lo que te perdiste»: también por de
+	-- dónde vino (al entrar, con la calma, de Lya), si separa algo.
+	for _, o in ipairs(PESTANAS_ORIGEN) do
+		local n = 0
+		for _, e in ipairs(todos) do if e.origen == o.origen then n = n + 1 end end
+		if n > 0 and n < #todos then opciones[#opciones + 1] = { valor = o.valor, texto = L[o.texto], cuenta = n } end
+	end
 	local mods = {}
 	for _, k in ipairs(orden) do if k ~= "otros" then mods[#mods + 1] = k end end
 	table.sort(mods, function(a, b) if por[a] ~= por[b] then return por[a] > por[b] end return a < b end)
@@ -959,6 +973,7 @@ end
 local function pasaFiltro(e, mods)
 	if filtro == "todos" then return true end
 	if filtro == "sinver" then return not e.visto end
+	if ORIGEN_DE[filtro] then return e.origen == ORIGEN_DE[filtro] end
 	local k = claveFiltro(e)
 	if filtro == "otros" then
 		for i = 1, math.min(#mods, FILTROS_MODULO) do if mods[i] == k then return false end end
@@ -1206,8 +1221,11 @@ local function armarVentana()
 	ventana:SetPie({ K.Boton(ventana, L["Cerrar"], function() ventana:Cerrar() end, { tipo = "primario" }) }, { ui.borrar, ui.marcar })
 end
 
-function N.VerAvisos()
+-- pestana (1.5.0, U30): "todos" | "sinver" | "deentrada" | "decalma" | "delya"
+-- | la clave de un módulo; sin ella, la última que miraste.
+function N.VerAvisos(pestana)
 	if not K then return end
+	if type(pestana) == "string" and pestana ~= "" then filtro = pestana end
 	if not ventana then armarVentana() end
 	ventana:Abrir()
 	llenarVentana()
@@ -1322,24 +1340,14 @@ local function irA(tipo)
 		if ok and puesto and N.EmpezarRuta then N.EmpezarRuta() end
 		return
 	end
-	local Nav = A and A.Nav
-	local near = type(Nav) == "table" and Nav.nearby
-	if type(near) == "table" and type(near.Go) == "function" then
-		local ok, puesto = pcall(near.Go, tipo)
-		if ok and puesto and N.EmpezarRuta then N.EmpezarRuta() end
-	end
 end
 
+-- 1.5.0: lo que tu instructor ya te enseña, de lo que Alfa leyó en él (Hoy, Nivel.lua).
 local function porAprender(lv)
-	local Q = A and A.QoL
-	local Sp = type(Q) == "table" and Q.Spells
-	if type(Sp) ~= "table" or type(Sp.NewAt) ~= "function" or not lv then return 0 end
-	local n = 0
-	for l = 1, lv do
-		local ok, l2 = pcall(Sp.NewAt, l)
-		if ok and type(l2) == "table" then n = n + #l2 end
-	end
-	return n
+	local f = rawget(N, "PorAprender")
+	if type(f) ~= "function" or not lv then return 0 end
+	local ok, n = pcall(f, lv)
+	return ok and tonumber(n) or 0
 end
 
 local mostrarResumen
@@ -1373,10 +1381,11 @@ mostrarResumen = function()
 		N.Anotar("entrenador:" .. lv)
 	end
 	local Mz = rawget(_G, "AlfaMazmorras")
-	-- 1.3.7: solo con el Codex ya cargado (cargarlo aquí son ~7 MB en tu primer nivel).
-	local X = A and A.Codex
+	-- 1.3.7: solo con los datos ya cargados (cargarlos aquí pesa en tu primer
+	-- nivel). 1.5.0: los datos propios de Alfa (AlfaDatos), no el Codex del motor.
+	local AD = rawget(_G, "AlfaDatos")
 	local okX, codex = false, false
-	if type(X) == "table" and type(X.IsLoaded) == "function" then okX, codex = pcall(X.IsLoaded) end
+	if type(AD) == "table" and type(AD.Listo) == "function" then okX, codex = pcall(AD.Listo) end
 	if okX and codex and type(Mz) == "table" and type(Mz.Recomendada) == "function" then
 		local ok, d = pcall(Mz.Recomendada)
 		if ok and type(d) == "table" and tonumber(d.min) == lv and not d.hecha and type(d.nombre) == "string" then

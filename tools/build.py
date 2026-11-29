@@ -208,6 +208,11 @@ def main() -> int:
             escribir(toc, leer(toc).rstrip(SALTO) + SALTO + "AlfaModulos.lua" + SALTO)
         shutil.rmtree(idiomas)
 
+    # 1.5.0 (O19): el inglés de los módulos (M.EN), a un paquete a pedido que
+    # solo se carga cuando Alfa no está en español (tools/ingles.py).
+    import ingles
+    ingles.aplicar(dist, cfg)
+
     # El idioma de Alfa puede no ser el del juego (src/Alfa_Idioma): toda
     # pregunta por el idioma pasa por AlfaIdioma, y sin ese addon, por el juego.
     cambiadas = 0

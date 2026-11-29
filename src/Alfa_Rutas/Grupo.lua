@@ -23,7 +23,7 @@
 --   Grupo.Aviso(v, live) -> el aviso del rastreador | nil
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Gr = {}
 M.Grupo = Gr
 
@@ -36,18 +36,14 @@ local VIGENCIA = 5 -- segundos que vale lo que se sabe del grupo
 
 local function CX() return M.Motor("Codex") end
 local function CP() return N.Cliente end
-local function E() return A.Engine end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 local function leer(v) if secreto(v) then return nil end return v end
 local function on(clave) return N.Ajuste(M.ID .. "." .. clave) ~= false end
 
-local function engine(fn, ...)
-	local e = E()
-	local f = e and e[fn]
-	if type(f) ~= "function" then return nil end
-	local ok, a, b = pcall(f, ...)
-	if ok then return a, b end
-	return nil
+-- 1.5.0: la vista de un paso del motor propio (AlfaGuia.Vista).
+local function vista(i)
+	local ok, v = pcall(M.Guia.Vista, i)
+	return ok and v or nil
 end
 
 local function enGrupo()
@@ -74,10 +70,12 @@ end
 local TIPOS = { elite = true, group = true }
 local vistas = {} -- quest (o "paso:n") -> true: ya dicho y entendido
 
+-- 1.5.0: una meta de grupo trae `grupo = { kind = "elite" | "group", rank, size }`
+-- (lo pone quien arma la guía; el motor viejo lo llamaba `party`).
 local function eliteEn(v)
-	for _, gv in ipairs(type(v) == "table" and v.goals or {}) do
-		local p = type(gv) == "table" and gv.party
-		if type(p) == "table" and TIPOS[p.kind] and (gv.status == "active" or gv.status == "pending") then return gv, p end
+	for _, gv in ipairs(type(v) == "table" and v.objetivos or {}) do
+		local p = type(gv) == "table" and (gv.grupo or gv.party)
+		if type(p) == "table" and TIPOS[p.kind] and (gv.estado == "abierta" or gv.estado == "pendiente") then return gv, p end
 	end
 	return nil
 end
@@ -85,14 +83,14 @@ end
 function Gr.Elite(v, live)
 	if not (v and live and v.index == live) then return nil end
 	for paso = live, live + 1 do
-		local vv = paso == live and v or engine("GetStepView", paso)
+		local vv = paso == live and v or vista(paso)
 		local gv, p = eliteEn(vv)
 		if gv then
-			local clave = gv.quest or ("paso:" .. paso)
+			local clave = gv.mision or ("paso:" .. paso)
 			if not vistas[clave] then
-				local titulo = gv.quest and M.TituloMision(gv.quest) or gv.subject or gv.text
+				local titulo = gv.mision and M.TituloMision(gv.mision) or gv.texto
 				if secreto(titulo) then titulo = nil end
-				return { quest = gv.quest, clave = clave, titulo = titulo, tipo = p.kind, rango = p.rank, tam = p.size, paso = paso, ahora = paso == live }
+				return { quest = gv.mision, clave = clave, titulo = titulo, tipo = p.kind, rango = p.rank, tam = p.size, paso = paso, ahora = paso == live }
 			end
 		end
 	end

@@ -13,10 +13,17 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
-M.N, M.A, M.L = N, A, L
+M.N, M.L = N, L
+
+-- 1.5.0: la pestaña «Misiones» de Ajustes > Misiones con el mismo nombre que
+-- le da la ventana (sus textos), sin pasar por el motor.
+function M.PestanaMisiones()
+	local B = rawget(_G, "AlfaBase")
+	local t = type(B) == "table" and type(B.Traducir) == "function" and B.Traducir("Quests") or nil
+	return (type(t) == "string" and t ~= "") and t or L["Misiones"]
+end
 local ID = "comodidades"
 M.ID = ID
 

@@ -293,7 +293,12 @@ step("73. antes: la zona de más puntos aunque esté lejos", function()
   local c, px, py = Cm.GetPlayerWorldPosition()
   antes73 = z and Ll.Distancia(pd.claves, z.mapa, c, px, py)
   print(("73 antes: %s, la veta más cercana a %s yd"):format(z and Ll.NombreZona(z.mapa) or "?", tostring(antes73 and math.floor(antes73))))
-  check(z and z.mapa ~= HUMEDALES, "la prueba ya no reproduce el caso de Toxic (antes elegía otra zona)")
+  -- Puente 1.5.0: con la base propia (más puntos de estaño en Los Humedales) ya gana tu zona aun
+  -- sin tu posición; entonces no hay «antes» con qué comparar la distancia.
+  if z and z.mapa == HUMEDALES then
+    print("73 antes: (1.5.0) con la base propia ya gana Los Humedales sin tu posición")
+    antes73 = nil
+  end
 end)
 
 step("73. ahora: tu zona de tu nivel, la veta más cercana y un circuito corto", function()
@@ -316,7 +321,7 @@ step("73. ahora: tu zona de tu nivel, la veta más cercana y un circuito corto",
     math.floor(primera), tostring(antes73 and math.floor(antes73)), math.floor(r.largo)))
   check(r.n <= 30 and r.n >= 10, "el circuito no es corto: " .. r.n)
   check(math.abs(primera - cerca) < 1, "la flecha no empieza en la parada más cercana")
-  check(antes73 and primera < antes73 / 2, "la flecha no quedó mucho más cerca que antes")
+  check(not antes73 or primera < antes73 / 2, "la flecha no quedó mucho más cerca que antes")
   check(primera < 600, "la primera parada sigue lejos: " .. math.floor(primera))
   Ruta.Borrar()
 end)
@@ -325,8 +330,10 @@ step("73. un paso «Junta 20 de Mena de estaño» del motor usa la ruta corta", 
   -- La guía del motor apunta a un lugar lejano (a ~2,000 yardas, como en el juego).
   local paso = { title = "Junta 20 de Mena de estaño", goals = { { t = "collect", item = ESTANO, count = 20, map = 1433, x = 50, y = 50 } } }
   local guia = { id = "prueba/estano", steps = { paso } }
-  A.Engine.GetGuide = function() return guia end
-  A.Engine.GetWaypoint = function() return { kind = "collect", stepIndex = 1, goalIndex = 1, map = 1433, x = 50, y = 50 } end
+  -- Puente 1.5.0: la guía es la de Alfa (AlfaGuia), no la del motor.
+  local guiaAntes = rawget(_G, "AlfaGuia")
+  AlfaGuia = { Actual = function() return guia end,
+    Destino = function() return { kind = "collect", stepIndex = 1, goalIndex = 1, map = 1433, x = 50, y = 50 } end }
   Ju.Olvidar()
   A.Fire("WAYPOINT_CHANGED")
   T(1)
@@ -339,7 +346,7 @@ step("73. un paso «Junta 20 de Mena de estaño» del motor usa la ruta corta", 
     local d = aStop(r, r.siguiente)
     print(("73 paso de guía: la flecha a %d yd (la guía apuntaba a otra zona)"):format(math.floor(d)))
     check(d < 600, "la flecha del paso sigue lejos")
-    local tgt = A.Nav.GetTarget()
+    local tgt = N.Viaje.DestinoActual()
     check(tgt and tgt.map == HUMEDALES, "la flecha no apunta a la ruta")
   end
   -- Otra vez el mismo paso: no la rehace.
@@ -358,7 +365,7 @@ step("73. un paso «Junta 20 de Mena de estaño» del motor usa la ruta corta", 
   Ju.Olvidar()
   A.Fire("WAYPOINT_CHANGED") T(1)
   check(Ruta.Actual() == nil, "armó ruta para algo que no se recolecta")
-  A.Engine.GetGuide, A.Engine.GetWaypoint = real.gg, real.gw
+  AlfaGuia = guiaAntes
 end)
 Cm.MapToWorld, Cm.GetPlayerMapPosition, Cm.GetUnitZone, Cm.GetPlayerInfo = real.mw, real.pmp, real.zona, real.pi
 AlfaNucleo.Cliente.MapaAMundo = CL__antes.MapaAMundo -- puente 1.4.8
@@ -389,20 +396,22 @@ step("31. el paso de materiales ofrece comprar lo que falta y arma la lista", fu
   for i in pairs(g and g.pasos or {}) do if not cual or i > cual then cual = i end end
   check(cual ~= nil, "ningún paso de materiales tiene algo que comprar")
   if not cual then return end
-  local def = A.Guides.Get(id)
-  check(def.steps[cual].title:find("Tus materiales", 1, true), "el paso de comprar no es el de materiales: " .. tostring(def.steps[cual].title))
+  -- (puente 1.5.0: la guía armada la guarda Oficios, Of.ultimo; AlfaGuia tiene su copia)
+  local def = Of.ultimo and Of.ultimo.def
+  check(def and def.steps[cual].title:find("Tus materiales", 1, true), "el paso de comprar no es el de materiales: " .. tostring(def.steps[cual].title))
   local linea, lista = Oc.Faltan(id, cual)
   check(linea == 164 and #lista > 0, "Oc.Faltan no da lo que falta")
   local hayTorio = false
   for _, x in ipairs(lista or {}) do if x.id == TORIO then hayTorio = true end end
   check(hayTorio, "el torio del tramo 225–300 no está para comprar")
   -- La sugerencia del rastreador.
-  local gg = A.Engine.GetGuide
-  A.Engine.GetGuide = function() return { id = id } end
+  -- (puente 1.5.0: la guía de ahora es la de AlfaGuia)
+  local gg = AlfaGuia.Actual
+  AlfaGuia.Actual = function() return { id = id, total = 0, pasos = {} } end
   local d = Oc.Aviso({ index = cual }, cual)
   check(d and d.uno and d.uno[1] == "Comprar lo que falta" and d.clave, "sin sugerencia «Comprar lo que falta»")
   check(Oc.Aviso({ index = cual }, cual + 1) == nil, "sugiere comprar mirando otro paso")
-  A.Engine.GetGuide = gg
+  AlfaGuia.Actual = gg
   avisos = {}
   if d then d.uno[2]() end
   local meta

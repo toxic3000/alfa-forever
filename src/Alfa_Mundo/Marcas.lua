@@ -4,19 +4,18 @@
 -- Sobre el arte, en un marco sin escala (los íconos guardan su tamaño con
 -- el zoom):
 --   * nombres y niveles de cada zona (zonas.nombres, zonas.niveles);
---   * las capas de íconos del motor tal como las publica Polestar.Pins
---     (misiones, raros, mazmorras, vuelos, servicios, la guía...): las
---     mismas que en el mapa del juego, con su cuadro y su clic, encendidas
---     o apagadas por sus propios ajustes (Capas.lua);
+--   * las capas de íconos de N.Pines (Pines.lua: misiones, raros, mazmorras,
+--     vuelos, servicios, la guía...): las mismas que en el mapa del juego,
+--     con su cuadro y su clic, encendidas o apagadas por sus propios ajustes
+--     (Capas.lua);
 --   * tus marcadores (Marcadores.lua), que llegan como una capa más;
 --   * tu grupo (esencial.grupo) y tú.
 -- Clic derecho en un pin que no es tuyo: seguirlo o guardarlo como marcador.
--- Cada capa del motor entra a partir de un zoom (ZOOM) para no llenar el
--- mundo entero de íconos.
+-- Cada capa entra a partir de un zoom (CAPAS_MOTOR) para no llenar el mundo
+-- entero de íconos.
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local Geo, Lz = M.Geo, M.Lienzo
 
@@ -30,14 +29,15 @@ local MAPA = "Interface\\AddOns\\Alfa\\Media\\Map\\"
 local NAV = "Interface\\AddOns\\Alfa\\Media\\Nav\\"
 local FLECHA = "Interface\\Minimap\\MinimapArrow"
 
--- Las capas de Polestar.Pins que se ven en el mapa de Alfa, de abajo
--- arriba, con el zoom desde el que entran. Los puntos de vuelo (maps.taxi,
+-- Las capas conocidas que se ven en el mapa de Alfa, de abajo arriba, con el
+-- zoom desde el que entran (1.5.0: todas de N.Pines; los nombres son los de
+-- siempre, así una capa que un módulo publica con ese nombre sale igual). Los puntos de vuelo (maps.taxi,
 -- Maps/TravelPins.lua: los de tu facción y los neutrales, verdes si ya los
 -- conoces y ámbar con "?" si no) entran con el continente entero.
 local CAPAS_MOTOR = {
 	{ "maps.services", 7 }, { "mundo.provisiones", 5 }, { "mundo.entrenadores", 5 }, { "quests.available", 4 }, { "quests.objectives", 3.5 }, { "quests.turnin", 3.5 },
 	{ "mundo.salidas", 6 }, { "mundo.portales", 3 }, { "mundo.porDescubrir", 2.5 },
-	{ "rares.treasure", 4 }, { "rares.rare", 3.5 }, { "mundo.peligros", 3 }, { "mundo.misionesColor", 3 }, { "maps.inns", 3.5 }, { "maps.docks", 2.2 }, { "maps.taxi", 1.5 }, { "mundo.vuelosFaltan", 1.5 },
+	{ "rares.treasure", 4 }, { "rares.rare", 3.5 }, { "mundo.raros", 3.5 }, { "mundo.peligros", 3 }, { "mundo.misionesColor", 3 }, { "maps.inns", 3.5 }, { "maps.docks", 2.2 }, { "maps.taxi", 1.5 }, { "mundo.vuelosFaltan", 1.5 },
 	{ "maps.dungeons", 1.6 }, { "nav.upcoming", 1.6 }, { "nav.goals", 2.5 }, { "nav.spots", 3 }, { "nav.route", 1.4 },
 	{ "qol.death", 0 }, { "nav.target", 0 },
 }
@@ -235,26 +235,19 @@ local function poner(f, x, y)
 end
 
 ---------------------------------------------------------------------------
--- Capas del motor: sus pines pasados a unidades de mundo, una vez por
--- versión de la capa (Pins.GetLayer devuelve una tabla nueva en cada SetLayer)
+-- Las capas: sus pines pasados a unidades de mundo, una vez por versión de
+-- la capa (N.Pines.Lista devuelve una tabla nueva en cada Capa)
 ---------------------------------------------------------------------------
 
 local cache = {} -- capa -> { pines, u = {}, v = {} }
 local dibujadas = {} -- capa -> la tabla de pines (o false) que se dibujó por última vez
 local zAhora = 1
 
--- 1.4.9: una capa propia (N.Pines) o, si no la hay con ese nombre, la del motor
--- (las de otros módulos y las del motor mismo, mientras sigan ahí). -> pines | nil
+-- Una capa de N.Pines, si existe y se ve. -> pines | nil
 local function capaDe(nombre)
 	local Pn = N.Pines
-	if Pn and Pn.Lista(nombre) then
-		return Pn.EsVisible(nombre) and Pn.Lista(nombre) or nil
-	end
-	local Pins = A.Pins
-	if not (Pins and type(Pins.GetLayer) == "function" and type(Pins.IsLayerVisible) == "function") then return nil end
-	if not Pins.IsLayerVisible(nombre) then return nil end
-	local pines = Pins.GetLayer(nombre)
-	return type(pines) == "table" and pines or nil
+	if not (Pn and Pn.Lista(nombre)) then return nil end
+	return Pn.EsVisible(nombre) and Pn.Lista(nombre) or nil
 end
 Mc.CapaDe = capaDe
 
@@ -277,7 +270,7 @@ local function puntos(nombre)
 	return c
 end
 
--- Una capa de Pins en la vista; n: los pines puestos hasta ahora. -> n
+-- Una capa en la vista; n: los pines puestos hasta ahora. -> n
 local function dibujarCapa(nombre, desde, z, tam, n)
 	local c = puntos(nombre)
 	dibujadas[nombre] = c and c.pines or false
@@ -324,7 +317,7 @@ local function dibujarMotor(z, tam)
 	-- De arriba abajo: si se llega a MAX_PINES, se cortan las de abajo (servicios,
 	-- misiones) y nunca el destino, la muerte o tus marcadores. Lo que queda
 	-- encima lo decide p.priority (vestir), no el orden en que se dibujan.
-	-- Las capas de otros módulos que publican sus pines en Alfa.Pins con el
+	-- Las capas de otros módulos que publican sus pines en N.Pines con el
 	-- mismo id (o el de `pines`) también salen aquí, desde su `zoom`.
 	local Capas = M.Capas
 	local modulos = Capas.Modulos()
@@ -649,7 +642,7 @@ function Mc.Colocar(cu, cv, k, vw, vh, z)
 	paso(dibujarYo)
 end
 
--- Alguna capa de Pins cambió (o se mostró u ocultó) desde que se dibujó.
+-- Alguna capa cambió (o se mostró u ocultó) desde que se dibujó.
 local function capasCambiaron()
 	local function cambio(nombre)
 		local p = capaDe(nombre)
@@ -682,41 +675,23 @@ function Mc.Latido()
 	paso(dibujarYo)
 end
 
--- Al abrir el mapa: si alguna capa necesita el Codex (mazmorras, servicios,
--- raros), se carga una vez; el motor rehace sus capas al terminar.
+-- Al abrir el mapa: los datos de Alfa (AlfaDatos), una vez y fuera de
+-- combate, para lo que los usa (peligros y raros, entrenadores y provisiones,
+-- niveles de zona); las misiones por color piden los suyos. 1.5.0: nada del
+-- Codex del motor.
 function Mc.PrepararDatos()
-	-- 1.3.8: las misiones por color usan la base de misiones, no el Codex (MisionesColor.lua).
 	if M.MisionesColor and N.Ajuste("mundo.misionesColor") ~= false then pcall(M.MisionesColor.Preparar) end
-	-- 1.4.9: los peligros y los niveles de zona salen de los datos de Alfa (se
-	-- cargan aquí, fuera de combate, una vez); el Codex queda para lo demás.
-	local Pe = M.Peligros
 	local D = rawget(_G, "AlfaDatos")
-	local conDatos = false
-	if type(D) == "table" and type(D.Cargar) == "function" and (N.Ajuste("mundo.peligros") ~= false or N.Ajuste("maps.zoneLevels")) then
-		local ok, si = pcall(D.Cargar)
-		conDatos = ok and si and true or false
-		if conDatos then
-			if Pe and N.Ajuste("mundo.peligros") ~= false and not (Pe.Listo() and Pe.DeAlfa) then
-				if Pe.Listo() then Pe.Olvidar() end
-				Pe.Pronto(0)
-			end
-			if M.Niveles then pcall(M.Niveles.Calcular) end
-		end
-	end
-	local X = A.Codex
-	if not (X and type(X.IsLoaded) == "function" and type(X.Load) == "function") then return end
-	-- 1.3.0: sin los datos de Alfa, los peligros de tu zona se arman con el Codex ya cargado.
-	if X.IsLoaded() then
-		if not conDatos and Pe and N.Ajuste("mundo.peligros") ~= false and not Pe.Listo() then Pe.Pronto(0) end
-		-- 1.4.0: tus entrenadores y tus provisiones (Servicios.lua).
-		local Sv = M.Servicios
-		if Sv and (N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false) and not Sv.Listo() then Sv.Pronto(0) end
-		return
-	end
-	if N.Ajuste("maps.dungeonPins") or N.Ajuste("maps.servicePins") or N.Ajuste("rares.worldRares") or N.Ajuste("rares.worldTreasures") or (N.Ajuste("mundo.peligros") and not conDatos)
-		or N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false then
-		pcall(X.Load)
-	end
+	local quieren = N.Ajuste("mundo.peligros") ~= false or N.Ajuste("mundo.raros") ~= false or N.Ajuste("maps.zoneLevels")
+		or N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false
+	if not (type(D) == "table" and type(D.Cargar) == "function" and quieren) then return end
+	local ok, si = pcall(D.Cargar)
+	if not (ok and si) then return end
+	local Pe = M.Peligros
+	if Pe and (N.Ajuste("mundo.peligros") ~= false or N.Ajuste("mundo.raros") ~= false) and not Pe.Listo() then Pe.Pronto(0) end
+	if M.Niveles then pcall(M.Niveles.Calcular) end
+	local Sv = M.Servicios
+	if Sv and (N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false) and not Sv.Listo() then Sv.Pronto(0) end
 end
 
 function Mc.CuantosPines() return enUso end

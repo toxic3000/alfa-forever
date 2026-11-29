@@ -11,7 +11,7 @@
 --   Oc.Aviso(v, live) -> sugerencia del rastreador | nil ; Oc.Comprar(id, indice) -> ok
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 
 local type, ipairs, format, max = type, ipairs, string.format, math.max
 
@@ -57,8 +57,7 @@ end
 
 function Oc.Aviso(v, live)
 	if not (v and live and v.index == live) then return nil end
-	local E = A.Engine
-	local g = E and E.GetGuide and E.GetGuide()
+	local g = M.Guia.Actual()
 	if not (g and Of() and Of().LineaDe(g.id)) then return nil end
 	local id, i = g.id, v.index
 	local linea, lista, costo, completo = Oc.Faltan(id, i)

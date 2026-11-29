@@ -80,6 +80,10 @@ local N = AlfaNucleo
 local K = N.Kit
 local A = Alfa
 local E = A.Engine
+-- puente 1.5.0: las guías de Rutas las lleva el motor propio (AlfaGuia); la flecha
+-- del motor (paso 2) sigue leyendo A.Engine.
+local Gu = AlfaGuia
+local EG = { GetGuide = function() return Gu.Actual() end, GetLiveStep = function() return (Gu.PasoVivo()) end }
 local Ru = NS_OF("Alfa_Rutas")
 
 ---------------------------------------------------------------------------
@@ -224,7 +228,8 @@ end
 step("3: la ruta de Recolección trae «Siguiente lugar» y en combate nada invisible atrapa clics", function()
   check(Arrow and Arrow.Llegada, "falta la flecha")
   local hay = true
-  Nav.OtroLugar = { disponible = function() return hay end, ir = function() return true end }
+  -- (1.5.0 puente: la ruta propia se apunta en N.Viaje.OtroLugar)
+  AlfaNucleo.Viaje.OtroLugar = { disponible = function() return hay end, ir = function() return true end }
   local Tg = { label = "Ruta 3/12: Veta de estaño", map = 1440, x = 50, y = 50 }
   for _, estado in ipairs({ "arrived", "search" }) do
     hay = true
@@ -247,7 +252,7 @@ step("3: la ruta de Recolección trae «Siguiente lugar» y en combate nada invi
       FIRE_EVENT("PLAYER_REGEN_ENABLED")
     end)
   end
-  Nav.OtroLugar = nil
+  AlfaNucleo.Viaje.OtroLugar = nil
 end)
 
 ---------------------------------------------------------------------------
@@ -327,12 +332,12 @@ step("5: restablecer una guía de niveles va al primer paso que te falta", funct
   poner(5009, false)
   FIRE_EVENT("QUEST_LOG_UPDATE") T(2)
   Ru.Guias.Abrir(id) T(3)
-  local g = E.GetGuide()
+  local g = EG.GetGuide()
   check(g and g.id == id, "no se abrió la guía de niveles de prueba")
   check(Rb.Detectar() == 3, "no se ubicó antes de la primera que falta (entregar la 5002): " .. tostring(Rb.Detectar()))
   check(Rb.Restablecer(true), "no restableció")
   T(2)
-  check(E.GetLiveStep() == 4, "restablecida no quedó en «Entrega la 5002» (el 4): " .. tostring(E.GetLiveStep()))
+  check(EG.GetLiveStep() == 4, "restablecida no quedó en «Entrega la 5002» (el 4): " .. tostring(EG.GetLiveStep()))
   -- Sin nada hecho, no salta nada.
   HECHAS[5001] = nil
   quitar(5002)
@@ -359,7 +364,7 @@ step("6: con solo las de «Para después» en tu registro, el cierre ya no ofrec
     { title = "Entrega", goals = { { t = "turnin", quest = 6100, title = "Misión 6100", npc = 344, npcName = "Magistrado", map = 1433, x = 29.7, y = 44.2 } } },
   })), "no se instaló el plan")
   Ru.Guias.Abrir(idL) T(3)
-  check(E.GetLiveStep() == nil, "el plan no está terminado")
+  check(EG.GetLiveStep() == nil, "el plan no está terminado")
   check(Cr.QuedanParaPlan() == 0, "las de «Para después» cuentan: " .. tostring(Cr.QuedanParaPlan()))
   local c = Rs.Cierre()
   check(c and not c.cerrar, "el cierre sigue ofreciendo cerrar las de «Para después»")

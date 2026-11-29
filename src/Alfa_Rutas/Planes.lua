@@ -475,7 +475,22 @@ Pl.ICONO = { objeto = "ic-bolsas", oro = "ic-oro", prof = "ic-oficios", lugar = 
 Pl.NOMBRE = { objeto = L["Conseguir un objeto"], oro = L["Juntar oro"], prof = L["Subir una profesión"], lugar = L["Ir a un lugar"],
 	mision = L["Una misión"], nivel = L["Llegar a un nivel"], nota = L["Nota libre"] }
 
-local rt = { lugar = {} } -- lo que no se guarda: el lugar de cada meta de servicio
+local rt = { lugar = {}, lejos = {} } -- lo que no se guarda: el lugar de cada meta de servicio; lo lejos que empezó
+
+-- O26 (1.5.0): a cuántas yardas cuenta «llegaste», según el lugar y lo lejos
+-- que estaba al empezar: un PNJ (servicio) se pide de cerca; la entrada de una
+-- mazmorra, en su explanada; un punto que empezó muy lejos (otro continente o
+-- del otro lado de la zona) tiene un poco más de margen.
+function Pl.RadioLlegar(m, d)
+	local base = LLEGAR
+	if m.modo == "servicio" then base = 15 elseif m.mazmorra then base = 40 end
+	if m.uid and d then
+		local d0 = rt.lejos[m.uid]
+		if not d0 or d > d0 then rt.lejos[m.uid] = d d0 = d end
+		if d0 >= 1500 then base = base + 10 end
+	end
+	return base
+end
 
 -- Dónde queda una meta con lugar: mapa, x, y, f, nombre (o nil).
 local function destino(m)
@@ -530,8 +545,13 @@ function Pl.Estado(m)
 	elseif t == "lugar" then
 		local mapa, x, y, f = destino(m)
 		local d = mapa and distancia(mapa, x, y, f)
+		-- O26 (1.5.0): pasar volando por encima no cuenta como llegar.
+		local C = Cp()
+		if d and C and C.EnVuelo and llamar(C.EnVuelo) then
+			return false, 0, 1, L["En vuelo: cuenta al aterrizar"]
+		end
 		if d then
-			if d <= LLEGAR then return true, 1, 1, L["Ya llegaste"] end
+			if d <= Pl.RadioLlegar(m, d) then return true, 1, 1, L["Ya llegaste"] end
 			local txt = type(N.Viaje.Distancia) == "function" and llamar(N.Viaje.Distancia, d) or format("%d yd", floor(d + 0.5))
 			return false, 0, 1, format(L["A %s"], txt)
 		end
@@ -627,13 +647,8 @@ local function flechaA(mapa, x, y, nombre, f, auto)
 	return true
 end
 
--- La guía del motor hacia un objeto (la misma "Guíame" de la Enciclopedia).
+-- La guía hacia un objeto (de dónde sale, con los datos de Alfa: Guias.GuiarObjeto).
 local function guiarObjeto(m)
-	local Lk = M.Motor("Lookup")
-	if not (Lk and type(Lk.Guide) == "function") then
-		M.Aviso(Pl.Titulo(m), L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."], { icono = "ic-aviso", tono = "aviso" })
-		return
-	end
 	if InCombatLockdown and InCombatLockdown() then
 		M.TrasPelea(Pl.Titulo(m), "guiarObjeto", function() guiarObjeto(m) end, "hago")
 		return
@@ -647,7 +662,12 @@ local function guiarObjeto(m)
 			return
 		end
 	end
-	local ok, gid, motivo = pcall(Lk.Guide, m.kind or "item", m.item)
+	local ok, gid, motivo
+	if (m.kind or "item") == "item" then
+		ok, gid, motivo = pcall(M.Guias.GuiarObjeto, m.item, m.cantidad)
+	else
+		ok, gid, motivo = true, nil, "noguide"
+	end
 	if ok and gid then
 		M.Empezar()
 		M.Aviso(Pl.Titulo(m), L["Guía abierta en una pestaña nueva: sigue la flecha."], { icono = "ic-guia" })
@@ -661,6 +681,7 @@ local function guiarObjeto(m)
 	local textos = {
 		tabs = L["Ya tienes seis guías abiertas: cierra una y vuelve a intentar."],
 		nosource = L["No se conoce de dónde sale."], noguide = L["No hay un camino que Alfa pueda guiar para esto."],
+		datos = L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."],
 		disabled = L["El buscador de Alfa está apagado (Ajustes > Descubrimiento): enciéndelo y te armo la guía."],
 	}
 	local texto = ok and textos[motivo] or L["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."]

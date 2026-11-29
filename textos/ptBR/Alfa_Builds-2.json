@@ -114,7 +114,6 @@
  "Ese build es para otra clase.": "Essa build é para outra classe.",
  "Ese talento necesita antes otro talento completo (la flecha del árbol).": "Esse talento precisa antes de outro talento completo (a seta da árvore).",
  "Ese texto es demasiado largo para un build.": "Esse texto é longo demais para uma build.",
- "Eso no es una cadena de build de Alfa. Empieza con ALFA1;": "Isso não é um código de build do Alfa. Ele começa com ALFA1;",
  "Espalda": "Costas",
  "Espera a que el tanque tenga al enemigo bien agarrado antes de pegar fuerte.": "Espere o tanque segurar bem o inimigo antes de bater forte.",
  "Espíritu": "Espírito",
@@ -128,5 +127,6 @@
  "Evita golpes críticos y aplastantes: lo más importante para un tanque.": "Evita acertos críticos e esmagadores: o mais importante para um tanque.",
  "Explicar por qué": "Explicar por quê",
  "Fallas menos golpes, sobre todo contra monstruos de nivel más alto que el tuyo.": "Você erra menos golpes, principalmente contra monstros de nível mais alto que o seu.",
- "Fallas menos golpes.": "Você erra menos golpes."
+ "Fallas menos golpes.": "Você erra menos golpes.",
+ "Esa cadena no es un build de Alfa: empieza con ALFA1;": "Isso não é um código de build do Alfa. Ele começa com ALFA1;"
 }

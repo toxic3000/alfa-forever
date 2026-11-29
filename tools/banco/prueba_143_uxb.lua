@@ -312,6 +312,12 @@ PASO("UX-B14 y B15. Tus marcadores: la distancia y Enter en el buscador", functi
   F:Hide()
   -- La Biblioteca de guías: Enter abre la primera que encontró.
   local B = MR.Biblioteca
+  -- (puente 1.5.0: la Biblioteca lista las guías de AlfaGuia; sin guías generadas en
+  -- el banco, una de prueba para buscar)
+  if AlfaGuia and AlfaGuia.Registrar then
+    AlfaGuia.Registrar({ id = "prueba143/a", titulo = "Guía de la manada", categoria = "nivel", niveles = { 1, 60 },
+      pasos = { { objetivos = { { tipo = "subir", nivel = 2 } } } } })
+  end
   B.Abrir()
   TIEMPO_CORTO(0.4)
   local bus = B.Buscador and B.Buscador()

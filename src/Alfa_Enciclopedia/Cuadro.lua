@@ -19,7 +19,7 @@
 --   Cu.Comparar(id, piezas, dueno), Cu.Piezas(id, inv) -> { { puesto = ranura } | { bolsa, ranura }, ... }
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local F = M.F
 local Cu = {}
 M.Cuadro = Cu

@@ -9,7 +9,7 @@
 -- también van a la búsqueda de ajustes de la ventana de Alfa.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 
 local ipairs, format, floor = ipairs, string.format, math.floor
@@ -445,8 +445,7 @@ local MISIONES = {
 		search = "quest log full, log is full, auto accept error" },
 }
 do
-	local LM = A.L or {}
-	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = LM["Quests"] or "Quests",
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = M.PestanaMisiones(),
 		section = L["Todas las misiones"], controls = MISIONES })
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 end

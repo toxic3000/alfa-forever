@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Ce = {}
@@ -44,9 +43,7 @@ local function enCombate()
 end
 
 local function fundador(nombre)
-	local R = A.Rares
-	local f = type(R) == "table" and R.FOUNDER
-	if type(f) ~= "string" then return false end
+	local f = U.FUNDADOR
 	return U.Clave(nombre) == U.Clave(f)
 end
 
@@ -111,10 +108,6 @@ function Ce.Olvidar()
 	N.DatosPersonaje(ID).cercaDia = nil
 end
 
--- El juego pasa el nombre del evento primero; la unidad no se lee si es secreta.
-N.Evento("NAME_PLATE_UNIT_ADDED", function(_, unit)
-	if issecretvalue and issecretvalue(unit) then return end
-	Ce.Revisar(unit)
-end)
-N.Evento("PLAYER_TARGET_CHANGED", function() Ce.Revisar("target") end)
-N.Evento("UPDATE_MOUSEOVER_UNIT", function() Ce.Revisar("mouseover") end)
+-- 1.5.0 (O51): las placas, el ratón y tu objetivo, por el oído común del
+-- Núcleo (N.AlVerUnidad: la unidad ya revisada, nunca secreta).
+N.AlVerUnidad("manada.cerca", function(unit) Ce.Revisar(unit) end, { enCombate = true })

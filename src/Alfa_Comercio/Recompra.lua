@@ -20,7 +20,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -51,11 +50,11 @@ local function calidad(link)
 	return num(q), texto(equipo)
 end
 
+-- 1.5.0: el juicio de equipo de Alfa (N.Equipo.Flecha: lo mismo que la flecha de las bolsas).
 local function esMejora(link)
-	local G = A and A.Gear
-	local B = G and G.Bags
-	if not (B and type(B.IsUpgrade) == "function") then return false end
-	local ok, si = pcall(B.IsUpgrade, link)
+	local E = N.Equipo
+	if not (type(E) == "table" and type(E.Flecha) == "function") then return false end
+	local ok, si = pcall(E.Flecha, link)
 	return ok and si == true
 end
 

@@ -28,7 +28,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -70,10 +69,27 @@ end
 
 function Ce.Activa() return N.Get(ID, "mostrar") ~= false and not bienvenidaPendiente() end
 
+-- 1.5.0 (U7): Lya en tres niveles: «Acompáñame» (muchos; «A ratos» = pocos,
+-- en modo Completo), «Lo importante» (importantes, el de fábrica) y «Cuando la
+-- llame» (llamada: nada por su cuenta; solo lo que le pides).
+Ce.NIVELES = { muchos = true, pocos = true, importantes = true, llamada = true }
 function Ce.Frecuencia()
 	local v = N.Get(ID, "frecuencia")
-	return (v == "pocos" or v == "importantes") and v or "muchos"
+	return Ce.NIVELES[v] and v or "importantes"
 end
+function Ce.SoloSiLaLlamas() return Ce.Frecuencia() == "llamada" end
+
+-- 1.5.0 (U7): la migración 9. De fábrica ahora «Lo importante»; quien ya
+-- tenía Alfa y nunca eligió sigue como estaba (platica mucho). Nunca encima de
+-- lo que ya eligió. Una cuenta nueva empieza con el de fábrica.
+function Ce.Migracion150(db, o)
+	local s = type(db) == "table" and type(db.settings) == "table" and db.settings or nil
+	if not s then return end
+	if not (type(o) == "table" and o.vieja) and N.CuentaNueva and N.CuentaNueva() then return end
+	s[ID] = type(s[ID]) == "table" and s[ID] or {}
+	if s[ID].frecuencia == nil then s[ID].frecuencia = "muchos" end
+end
+if N.Migracion then N.Migracion(9, Ce.Migracion150) end
 
 function Ce.Silenciada() return (tonumber(datos().silencio) or 0) > reloj() end
 -- 1.4.7 (U41): cuánto le queda callada (segundos, 0 si ya habla).
@@ -89,7 +105,7 @@ function Ce.AlternarImportante(si)
 		N.Set(ID, "frecuencia", "importantes")
 	else
 		local antes = N.Get(ID, "frecuenciaAntes")
-		N.Set(ID, "frecuencia", (antes == "pocos" or antes == "muchos") and antes or "muchos")
+		N.Set(ID, "frecuencia", (antes == "pocos" or antes == "muchos" or antes == "llamada") and antes or "muchos")
 	end
 	return si
 end
@@ -167,6 +183,8 @@ local function motivo(c)
 	if not c.pedido and M.Aprende and M.Aprende.Callada(c) then return "callada" end
 	if Ce.Silenciada() and not c.pedido then return "silencio" end
 	if not c.importante and not c.pedido and Ce.Frecuencia() == "importantes" then return "modo" end
+	-- 1.5.0 (U7): «Cuando la llame»: nada por su cuenta (los avisos salen como avisos).
+	if not c.pedido and Ce.Frecuencia() == "llamada" then return "modo" end
 	-- 1.2.7: c.enMazmorra deja hablar dentro de una instancia (el consejo de la
 	-- mazmorra, la despedida); nunca en combate.
 	if enCombate() or (enInstancia() and not c.enMazmorra) or escribiendo() then return "esperar" end
@@ -570,13 +588,6 @@ local function irA(tipo)
 		if ok and puesto then N.EmpezarRuta() end
 		return
 	end
-	local Nav = A.Nav
-	local near = type(Nav) == "table" and Nav.nearby
-	if type(near) == "table" and type(near.Go) == "function" then
-		local ok, puesto = pcall(near.Go, tipo)
-		if ok and puesto then N.EmpezarRuta() end
-		return
-	end
 	N.Imprimir(L["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. /alfa diagnostico te dice cuál prender."])
 end
 
@@ -653,17 +664,13 @@ local function bolsasLibres()
 	return fr, t
 end
 
+-- 1.5.0: lo que tu instructor ya te enseña, de lo que Alfa leyó en él (Hoy, Nivel.lua).
 local function porEntrenar()
-	local Q = A.QoL
-	local Sp = type(Q) == "table" and Q.Spells
+	local f = rawget(N, "PorAprender")
 	local lv = num(UnitLevel and UnitLevel("player"))
-	if type(Sp) ~= "table" or type(Sp.NewAt) ~= "function" or not lv then return 0 end
-	local n = 0
-	for l = 1, lv do
-		local ok, lista = pcall(Sp.NewAt, l)
-		if ok and type(lista) == "table" then n = n + #lista end
-	end
-	return n
+	if type(f) ~= "function" or not lv then return 0 end
+	local ok, n = pcall(f, lv)
+	return ok and tonumber(n) or 0
 end
 
 local function listas()

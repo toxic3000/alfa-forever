@@ -3,17 +3,16 @@
 --
 -- Cada tipo (objetos, PNJ, misiones, zonas, raros) es una tabla de columnas
 -- (una tabla por dato), armada una vez por sesión, por lotes, la primera vez
--- que se abre la enciclopedia, a partir del índice de nombres del Codex.
--- Para gastar poca memoria (son unos 38 000 nombres), cada fila guarda:
---   id     el id del Codex
---   nom    " nombre en inglés" o " inglés\1 tu idioma", plegados (sin
---          acentos ni mayúsculas): así se busca en los dos idiomas a la vez
+-- que se abre la enciclopedia, con los ids de los datos de Alfa (AlfaDatos).
+-- 1.5.0: cada fila guarda:
+--   id     el id (objeto, PNJ, misión, zona...)
+--   k      su tipo (item, mount, npc, rare, treasure, quest, zone...)
+--   nom    " nombre en tu idioma", plegado (sin acentos ni mayúsculas), el que da
+--          el juego; vacío mientras no lo dice (Nombres.lua lo pide y lo pone)
 --   q      calidad + 1 (0: no se sabe), +10 si ya no se consigue, +20 sin fuente
---   kinds  el grupo del Codex por tramos ({ desde, hasta, kind }), no por fila
---   orden  las filas por nombre en tu idioma
--- Los objetos suman, en segundo plano, sus facetas: tipo, subtipo y ranura en
--- un número (f) desde el cliente (sin pedir nada al servidor), y el nivel y
--- la profesión desde su registro del Codex.
+--   orden  las filas por nombre (lo que aún no tiene nombre, al final)
+-- Los objetos suman, en segundo plano, sus facetas (tipo, subtipo, ranura, nivel
+-- y profesión, del catálogo de Alfa) y los índices al revés (Indices.lua).
 --
 --   Cat.Pedir(tipo, fn(ok, motivo))     arma el catálogo la primera vez
 --   Cat.Listo(tipo), Cat.Total(tipo), Cat.Col(tipo), Cat.Kind(c, i), Cat.Calidad(c, i)
@@ -25,7 +24,7 @@
 -- (TIPO.completar) y filtran con M.Col.Filtro.
 
 local ADDON, M = ...
-local A, L, K = M.A, M.L, M.K
+local L, K = M.L, M.K
 local Cat = {}
 M.Cat = Cat
 
@@ -46,29 +45,51 @@ function Cat.Listo(tipo) return estado[tipo] == "listo" end
 function Cat.Col(tipo) return col[tipo] end
 function Cat.Total(tipo) local c = col[tipo] return c and c.n or 0 end
 
+-- 1.5.0: plegar un texto para buscar (propio): minúsculas, sin acentos (también
+-- en las mayúsculas acentuadas y en cirílico) y sin signos, con un espacio al
+-- principio: " pano de lino". Así se busca igual con o sin acentos.
+local ACENTOS = {}
+do
+	local grupos = {
+		a = "àáâãäåÀÁÂÃÄÅ", c = "çÇ", e = "èéêëÈÉÊË", i = "ìíîïÌÍÎÏ", n = "ñÑ", o = "òóôõöøÒÓÔÕÖØ",
+		u = "ùúûüÙÚÛÜ", y = "ýÿÝ",
+	}
+	for base, letras in pairs(grupos) do
+		for ch in letras:gmatch("[\192-\223][\128-\191]") do ACENTOS[ch] = base end
+	end
+	ACENTOS["\195\159"] = "ss" -- ß
+end
+local function minusculaCirilica(a, b)
+	local n = (a:byte() - 192) * 64 + (b:byte() - 128) -- (punto de código)
+	if n >= 0x410 and n <= 0x42F then n = n + 32
+	elseif n == 0x401 then n = 0x451 end
+	return string.char(192 + floor(n / 64), 128 + n % 64)
+end
 local function fold(s)
-	local S = A.Search
-	if S and type(S.Fold) == "function" then return S.Fold(s) end
-	s = (" " .. tostring(s or "")):lower():gsub("[%p%c]", " "):gsub("%s+", " ")
+	s = tostring(s or "")
+	s = s:gsub("[\195][\128-\191]", ACENTOS)
+	s = s:gsub("([\208])([\128-\191])", minusculaCirilica)
+	s = (" " .. s):lower():gsub("[%p%c]", " "):gsub("%s+", " ")
 	return s
 end
 Cat.Plegar = fold
 
+-- El nombre que ya se sabe (sin preguntar nada al servidor).
 local function localName(kind, id)
-	local S = A.Search
-	if not (S and type(S.LocalName) == "function") then return nil end
-	local ok, n = pcall(S.LocalName, kind, id)
-	return ok and type(n) == "string" and n ~= "" and n or nil
+	local n = M.NombreSiSe(kind, id)
+	return type(n) == "string" and n ~= "" and n or nil
 end
-
 Cat.NombreLocal = localName
 
--- El grupo del Codex de la fila i.
+-- El tipo (kind) de la fila i: cada fila guarda el suyo (c.k); las que suma
+-- Coleccion.lua van por tramos (c.kinds = { desde, hasta, kind }).
 local function kindDe(c, i)
+	local k = c.k and c.k[i]
+	if k then return k end
 	local ks = c.kinds
-	for k = 1, #ks do
-		local t = ks[k]
-		if i <= t[2] then return t[3] end
+	for x = 1, #ks do
+		local t = ks[x]
+		if i >= (t[1] or 1) and i <= t[2] then return t[3] end
 	end
 	return nil
 end
@@ -83,12 +104,70 @@ function Cat.Calidad(c, i)
 end
 
 ---------------------------------------------------------------------------
--- Armar un catálogo: las líneas del índice del Codex de cada grupo
--- ("\2<plegado>\1<id>,<calidad>,<estado>,<largo>\n"), por lotes.
+-- Armar un catálogo (1.5.0): los ids de AlfaDatos de cada tipo, por lotes; el
+-- nombre de cada fila es el que el juego ya sabe (los demás llegan después:
+-- Nombres.lua los pide de a pocos y los pone en su fila).
 ---------------------------------------------------------------------------
-local LINEA = "\2([^\1]*)\1([^,]*),(%d*),(%a?),%d+\n"
-local POR_PASO = 700
-local ESTADO = { r = 10, n = 20 }
+local POR_PASO = 400
+local RAROS = { [2] = true, [4] = true }
+
+local function AD() return rawget(_G, "AlfaDatos") end
+local function info(id) local D = AD() local ok, r = pcall(D.Info, id) return ok and r or nil end
+local function objeto(id) local D = AD() local ok, r = pcall(D.Objeto, id) return ok and r or nil end
+local function sinFuente(id)
+	local D = AD()
+	if not D.FuentesDe then return false end
+	local ok, f = pcall(D.FuentesDe, id)
+	return ok and f == nil
+end
+
+-- Cada tipo: sus etapas { ids = fn -> lista, clase = fn(id) -> kind, calidad | nil }
+local function etapaObjetos(grupo)
+	local B = M.Base
+	return { ids = function() return B.IdsDe("catalogo") end, clase = function(id)
+		local o = objeto(id)
+		if not o then return nil end
+		local kind = B.KIND_DE_GRUPO[o.grupo] or "item"
+		if grupo and kind ~= grupo then return nil end
+		return kind, (o.calidad or -1) + 1 + (sinFuente(id) and 20 or 0)
+	end }
+end
+local roles -- (lo que juntan los PNJ al armarse: rol -> { id })
+local ETAPAS = {
+	objeto = function() return { etapaObjetos(nil) } end,
+	montura = function() return { etapaObjetos("mount") } end,
+	mascota = function() return { etapaObjetos("pet") } end,
+	pnj = function()
+		roles = {}
+		return { { ids = function() return M.Base.IdsDe("pnj") end, clase = function(id)
+			local r = info(id)
+			for _, rol in ipairs(M.Base.RolesDe(r)) do
+				local l = roles[rol]
+				if not l then l = {} roles[rol] = l end
+				l[#l + 1] = id
+			end
+			if r and RAROS[r.rango] then return nil end
+			return "npc", 0
+		end } }
+	end,
+	mision = function() return { { ids = function() return M.Base.IdsDe("misiones") end, clase = function() return "quest", 0 end } } end,
+	zona = function() return { { ids = function() return M.Base.Zonas() end, clase = function() return "zone", 0 end } } end,
+	raro = function()
+		return {
+			{ ids = function() return M.Base.IdsDe("pnj") end, clase = function(id)
+				local r = info(id)
+				if r and RAROS[r.rango] then return "rare", 0 end
+				return nil
+			end },
+			{ ids = function() return M.Base.IdsDe("objetos_mundo") end, clase = function(id)
+				local D = AD()
+				local ok, x = pcall(D.ObjetoMundoInfo, id)
+				if ok and x and x.clase == "cofre" then return "treasure", 0 end
+				return nil
+			end },
+		}
+	end,
+}
 
 local function terminar(tipo, ok, motivo)
 	estado[tipo] = ok and "listo" or nil
@@ -96,74 +175,87 @@ local function terminar(tipo, ok, motivo)
 	esperan[tipo] = nil
 	for _, fn in ipairs(lista) do K.Llamar(fn, ok, motivo) end
 	if ok and M.alCatalogo then K.Llamar(M.alCatalogo, tipo) end
+	if ok and M.Nombres then M.Nombres.Empezar(tipo) end
 end
 
--- El orden de base: por nombre en tu idioma (o en inglés). Se ordenan
--- cadenas (rápido, en C) con el número de fila al final de cada una.
+-- El orden de base: por nombre en tu idioma. Se ordenan cadenas (rápido, en C)
+-- con el número de fila al final de cada una; lo que aún no tiene nombre, al final.
 local function ordenar(c)
 	local claves = {}
 	for i = 1, c.n do
-		local s = c.nom[i]
+		local s = c.nom[i] or ""
 		local corte = find(s, "\1", 2, true)
-		claves[i] = (corte and sub(s, corte + 1) or s) .. "\0" .. format("%06d", i)
+		if corte then s = sub(s, corte + 1) end
+		if s == "" or s == " " then s = "\255" end
+		claves[i] = s .. "\0" .. format("%06d", i)
 	end
 	sort(claves)
 	local orden = {}
 	for p = 1, #claves do orden[p] = tonumber(sub(claves[p], -6)) end
 	c.orden = orden
+	c.desordenado = nil
+end
+Cat.Ordenar = ordenar
+
+-- Pone el nombre (llegado del juego) en su fila. -> true si cambió
+function Cat.PonerNombre(tipo, kind, id, nombre)
+	local c = col[tipo]
+	local f = c and c.filaDe and c.filaDe[kind]
+	local i = f and f[id]
+	if not i or type(nombre) ~= "string" or nombre == "" then return false end
+	local nuevo = fold(nombre)
+	if c.nom[i] == nuevo then return false end
+	c.nom[i] = nuevo
+	c.desordenado = true
+	return true
 end
 
 local function armar(tipo)
-	local C = M.CodexListo()
+	local B = M.DatosListos()
 	local t = M.TIPO[tipo]
-	local c = { n = 0, id = {}, nom = {}, q = {}, kinds = {} }
-	local g, pos, blob = 0, 1, nil
+	local c = { n = 0, id = {}, nom = {}, q = {}, kinds = {}, k = {}, filaDe = {} }
+	local etapas = ETAPAS[tipo] and ETAPAS[tipo]() or {}
+	local e, lista, i = 0, nil, 0
 	avance["cat:" .. tipo] = 0
 	return function()
-		if not C then return true end
-		-- El siguiente grupo del Codex.
-		while not blob do
-			if g > 0 then
-				local ks = c.kinds
-				local desde = #ks > 0 and ks[#ks][2] + 1 or 1
-				if c.n >= desde then ks[#ks + 1] = { desde, c.n, t.kinds[g] } end
-			end
-			g = g + 1
-			local kind = t.kinds[g]
-			if not kind then
-				-- Un tipo puede sumar filas propias y sus datos (Coleccion.lua).
-				if t.completar then t.completar(c, C) end
-				ordenar(c)
-				col[tipo] = c
-				avance["cat:" .. tipo] = 1
-				return true
-			end
-			local b = C.Index(kind)
-			if type(b) == "string" then blob, pos = b, 1 end
-		end
-		local kind = t.kinds[g]
+		if not B then return true end
 		local hechas = 0
 		while hechas < POR_PASO do
-			local s, e, plegado, rawId, q, st = find(blob, LINEA, pos)
-			if not s then
-				blob = nil
-				break
+			if not lista then
+				e = e + 1
+				if not etapas[e] then
+					if tipo == "pnj" and roles then B.PonerRoles(roles) roles = nil end
+					-- Un tipo puede sumar filas propias y sus datos (Coleccion.lua).
+					if t.completar then t.completar(c, B) end
+					ordenar(c)
+					col[tipo] = c
+					avance["cat:" .. tipo] = 1
+					return true
+				end
+				lista, i = etapas[e].ids() or {}, 0
 			end
-			pos = e + 1
-			local id = tonumber(rawId)
-			if id then
-				local n = c.n + 1
-				c.n = n
-				c.id[n] = id
-				local en = " " .. plegado
-				local loc = localName(kind, id)
-				local lf = loc and fold(loc)
-				c.nom[n] = (lf and lf ~= en) and (en .. "\1" .. lf) or en
-				c.q[n] = (tonumber(q) or -1) + 1 + (ESTADO[st] or 0)
+			i = i + 1
+			local id = lista[i]
+			if id == nil then
+				lista = nil
+			else
+				local kind, q = etapas[e].clase(id)
+				if kind then
+					local n = c.n + 1
+					c.n = n
+					c.id[n], c.k[n], c.q[n] = id, kind, q or 0
+					local f = c.filaDe[kind]
+					if not f then f = {} c.filaDe[kind] = f end
+					f[id] = n
+					local nombre = localName(kind, id)
+					-- (un objeto del mundo sin nombre se busca por lo que es: «cofre», «hierba»)
+					if not nombre and (kind == "object" or kind == "treasure") then nombre = M.NombreProvisional(kind, id) end
+					c.nom[n] = nombre and fold(nombre) or ""
+				end
 			end
 			hechas = hechas + 1
 		end
-		avance["cat:" .. tipo] = blob and pos / #blob or avance["cat:" .. tipo]
+		avance["cat:" .. tipo] = lista and #lista > 0 and (e - 1 + i / #lista) / max(1, #etapas) or avance["cat:" .. tipo]
 		return false
 	end
 end
@@ -171,7 +263,7 @@ end
 -- Pide el catálogo de un tipo: fn(ok, motivo) cuando esté (enseguida si ya está).
 function Cat.Pedir(tipo, fn)
 	if estado[tipo] == "listo" then return K.Llamar(fn, true) end
-	local C, motivo = M.Codex()
+	local C, motivo = M.Datos()
 	if not C then return K.Llamar(fn, false, motivo) end
 	esperan[tipo] = esperan[tipo] or {}
 	if fn then esperan[tipo][#esperan[tipo] + 1] = fn end
@@ -208,6 +300,8 @@ Cat.EQUIPO = EQUIPO
 local facetas = { lista = false, nivel = false } -- lista: tipo y ranura; nivel: nivel y profesión
 function Cat.Facetas() return facetas end
 
+-- 1.5.0: del catálogo de objetos de Alfa (AlfaDatos.Objeto: clase, subclase,
+-- ranura y nivel, sin pedir nada al servidor); si no está, lo que dice el cliente.
 local function instantaneo(id)
 	local f = C_Item and C_Item.GetItemInfoInstant
 	if type(f) ~= "function" then return nil end
@@ -216,28 +310,20 @@ local function instantaneo(id)
 	return c, s, EQUIPO[loc] or 0
 end
 
-local function itemDB()
-	local DB = A.ItemDB
-	if not (DB and DB.IsLoaded) then return nil end
-	if not DB.IsLoaded() and DB.Load then pcall(DB.Load) end
-	return DB.IsLoaded() and DB or nil
-end
-
--- Un objeto suelto (su ficha): tipo, subtipo, ranura y lo que dice la base
--- de objetos del motor (niveles, clases, estadísticas).
+-- Un objeto suelto (su ficha): tipo, subtipo, ranura y lo que dice el catálogo
+-- (niveles, clases, estadísticas: el registro de Datos.lua).
 function Cat.DatosRapidos(id, kind)
-	local cls, sb, iv = instantaneo(id)
-	local DB = itemDB()
-	local rec = DB and DB.Get(id)
-	local rq, il, allow
-	if rec then
-		cls, sb, iv = cls or rec.class, sb or rec.subclass, (iv and iv > 0) and iv or rec.inv
-		rq, il, allow = rec.req, rec.ilvl, rec.allow
+	local o = M.Base.ObjetoRapido(id)
+	local cls, sb, iv, rq, il, allow
+	if o then
+		cls, sb, iv, rq, il, allow = o.clase, o.subclase, o.inv, o.req, o.ilvl, o.clases
+	else
+		cls, sb, iv = instantaneo(id)
 	end
 	if kind == "mount" then cls, sb = MONTURA, 0
 	elseif kind == "pet" then cls, sb = MASCOTA, 0
 	elseif kind == "recipe" and not cls then cls = 9 end
-	return cls, sb, iv, rq, il, allow, rec
+	return cls, sb, iv, rq, il, allow, o and M.Base.Item(id) or nil
 end
 
 local function empacar(cls, sb, iv) return ((cls or -1) + 2) * 10000 + ((sb or -1) + 2) * 100 + (iv or 0) end
@@ -246,24 +332,24 @@ function Cat.Subtipo(i) local c = col.objeto local f = c and c.f and c.f[i] retu
 function Cat.Inv(i) local c = col.objeto local f = c and c.f and c.f[i] return f and f % 100 or 0 end
 function Cat.Req(i) local c = col.objeto return c and c.req and c.req[i] or nil end
 
+-- Tipo, ranura, nivel y profesión de cada fila, del catálogo (rápido: un número por fila).
 local function pasoFacetas()
 	local c = col.objeto
 	local i = 0
-	-- Sin la respuesta del cliente (un cliente viejo o el banco de pruebas),
-	-- la base de objetos del motor.
-	local sinCliente = not (C_Item and type(C_Item.GetItemInfoInstant) == "function")
-	local DB = sinCliente and itemDB() or nil
-	c.f, c.req = {}, {}
+	c.f, c.req, c.skill = {}, {}, {}
 	avance.facetas = 0
 	return function()
 		local hasta = min(c.n, i + 1500)
 		for j = i + 1, hasta do
 			local id, kind = c.id[j], kindDe(c, j)
-			local cls, sb, iv = instantaneo(id)
-			local rq = false
-			if DB then
-				local rec = DB.Get(id)
-				if rec then cls, sb, iv, rq = rec.class, rec.subclass, rec.inv, rec.req end
+			local o = M.Base.ObjetoRapido(id)
+			local cls, sb, iv, rq
+			if o then
+				cls, sb, iv, rq = o.clase, o.subclase, o.inv, o.req or 0
+				if o.oficio and o.oficio > 0 then c.skill[j] = o.oficio * 1000 + (o.rango or 0) end
+			else
+				cls, sb, iv = instantaneo(id)
+				rq = 0
 			end
 			if kind == "mount" then cls, sb = MONTURA, 0
 			elseif kind == "pet" then cls, sb = MASCOTA, 0
@@ -277,29 +363,21 @@ local function pasoFacetas()
 	end
 end
 
--- El nivel y la profesión, del registro del Codex de cada objeto. Este
--- mismo recorrido arma los índices inversos de Indices.lua (quién lo vende,
--- qué suelta cada quien, qué contiene).
+-- Los registros de cada objeto (sus fuentes): arma los índices inversos de
+-- Indices.lua (quién lo vende, qué suelta cada quien, qué contiene).
 local function pasoRegistros()
 	local c = col.objeto
-	local C = M.CodexListo()
+	local B = M.DatosListos()
 	local i = 0
-	c.skill = {}
 	avance.registros = 0
 	local I = M.Indices
 	if I and I.Empezar then I.Empezar() end
 	return function()
-		if not C then return true end
+		if not B then return true end
 		local hasta = min(c.n, i + 120)
 		for j = i + 1, hasta do
-			local rec = C.Item(c.id[j])
-			if rec then
-				if not c.req[j] then c.req[j] = rec.reqLevel or 0 end
-				if rec.reqSkill then c.skill[j] = rec.reqSkill * 1000 + (rec.reqSkillRank or 0) end
-				if I and I.Objeto then I.Objeto(rec) end
-			elseif not c.req[j] then
-				c.req[j] = 0
-			end
+			local rec = B.Item(c.id[j])
+			if rec and I and I.Objeto then I.Objeto(rec) end
 		end
 		i = hasta
 		avance.registros = c.n > 0 and i / c.n or 1
@@ -661,7 +739,7 @@ local function contexto(tipo, f)
 		ctx.lo, ctx.hi = rangoNivel(f.nivel)
 	elseif tipo == "pnj" then
 		if f.rol then
-			local C = M.CodexListo()
+			local C = M.DatosListos()
 			local ids = C and C.WithRole(f.rol) or {}
 			ctx.rol = {}
 			for _, id in ipairs(ids) do ctx.rol[id] = true end
@@ -701,7 +779,7 @@ local cubetas = { {}, {}, {}, {}, {}, {} }
 
 -- 1.3.8: lo de tu facción primero. Los PNJ (y los maestros de vuelo) de la
 -- otra facción van al final, en el mismo orden; con «Solo tu facción»
--- (f.bando = "mio") no salen. El bando de cada PNJ se lee del Codex una vez
+-- (f.bando = "mio") no salen. El bando de cada PNJ se lee de los datos una vez
 -- por sesión y solo de lo que encontró la búsqueda (con más de TOPE_BANDO
 -- resultados y sin pedir «Solo tu facción», queda el orden de siempre).
 local bandoDe = {} -- id -> "A" | "H" | false
@@ -709,7 +787,7 @@ function Cat.BandoPnj(id)
 	if id == nil then return false end
 	local b = bandoDe[id]
 	if b == nil then
-		local C = M.CodexListo()
+		local C = M.DatosListos()
 		local ok, n = false, nil
 		if C and C.Npc then ok, n = pcall(C.Npc, id) end
 		local fa = ok and type(n) == "table" and n.faction or nil

@@ -14,7 +14,7 @@
 --   Co.Diferencias(link) -> { { clave, delta }, ... } | nil ; Co.Linea(link) -> texto | nil
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local type, pairs, ipairs, abs, floor, format = type, pairs, ipairs, math.abs, math.floor, string.format
 

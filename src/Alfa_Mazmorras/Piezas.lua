@@ -3,7 +3,7 @@
 --
 -- Todas son bloques del Kit (docs/KIT.md): :Acomodar(ancho[, altoMin]) -> alto,
 -- se crean una vez y se reutilizan, y se pintan con tokens.
---   Pz.Arte(padre, tam)              el arte de la mazmorra (su pantalla de carga)
+--   Pz.Arte(padre, tam)              el arte de la mazmorra (1.5.0: un pedazo de su plano, del juego)
 --   Pz.TarjetaMazmorra(padre)        tarjeta de la rejilla: arte, nombre, datos, insignias, avance
 --   Pz.Cabecera(padre, alVolver)     arriba de la página de una mazmorra
 --   Pz.BloqueJefe(padre)             un jefe: estado, nombre, consejos, botín y misiones
@@ -15,7 +15,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -43,10 +42,24 @@ function Pz.Mayus(s)
 	end))
 end
 
+-- 1.5.0: el arte es el del juego: un pedazo del plano de la mazmorra (su mapa
+-- por dentro, C_Map.GetMapArtLayerTextures), el del centro. Sin plano, el ícono.
+local arteCache = {}
 local function arteDe(key)
-	local Dg = A.Dungeons
-	local art = Dg and Dg.Art and D.Llamar(Dg.Art, key)
-	return type(art) == "table" and art.file and art or nil
+	local c = arteCache[key]
+	if c ~= nil then return c or nil end
+	local ui = D.PlanoDe and D.PlanoDe(key)
+	if not ui then return nil end -- (no se guarda: el plano se sabe al cargar los datos)
+	local Cm = rawget(_G, "C_Map")
+	local tiles = Cm and Cm.GetMapArtLayerTextures and D.Llamar(Cm.GetMapArtLayerTextures, ui, 1)
+	if type(tiles) ~= "table" or not tiles[1] then
+		arteCache[key] = false
+		return nil
+	end
+	-- (los planos vienen en 4 x 3 pedazos: el 6 es el del centro)
+	local art = { file = tiles[#tiles >= 12 and 6 or 1], l = 0.06, r = 0.94, t = 0.06, b = 0.94, lift = 0.2 }
+	arteCache[key] = art
+	return art
 end
 
 ---------------------------------------------------------------------------

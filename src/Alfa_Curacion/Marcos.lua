@@ -107,23 +107,30 @@ M.porUnidad = porUnidad
 ---------------------------------------------------------------------------
 
 local curvaDisipar, curvaPorcentaje
-do
+-- 1.5.0 (U69): los puntos de la curva con los colores del Kit (M.ColorTipo:
+-- daltonismo y estilo); se rehace al cambiar el estilo o el modo para daltonismo.
+local PUNTO_TIPO = { "Magic", "Curse", "Disease", "Poison" } -- 1, 2, 3, 4 (tipo de disipación del juego)
+local function armarCurvaDisipar()
 	local CU = C_CurveUtil
-	if CU and CU.CreateColorCurve and CreateColor then
-		local ok, c = pcall(CU.CreateColorCurve)
-		if ok and c then
-			local bien = pcall(function()
-				if c.SetType and Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step then c:SetType(Enum.LuaCurveType.Step) end
-				c:AddPoint(0, CreateColor(DISIPAR[1], DISIPAR[2], DISIPAR[3], 1))
-				c:AddPoint(1, CreateColor(0.2, 0.6, 1, 1))    -- magia
-				c:AddPoint(2, CreateColor(0.6, 0, 1, 1))      -- maldición
-				c:AddPoint(3, CreateColor(0.6, 0.4, 0, 1))    -- enfermedad
-				c:AddPoint(4, CreateColor(0, 0.6, 0, 1))      -- veneno
-			end)
-			if bien then curvaDisipar = c end
+	if not (CU and CU.CreateColorCurve and CreateColor) then return end
+	local ok, c = pcall(CU.CreateColorCurve)
+	if not (ok and c) then return end
+	local bien = pcall(function()
+		if c.SetType and Enum and Enum.LuaCurveType and Enum.LuaCurveType.Step then c:SetType(Enum.LuaCurveType.Step) end
+		c:AddPoint(0, CreateColor(DISIPAR[1], DISIPAR[2], DISIPAR[3], 1))
+		for i, t in ipairs(PUNTO_TIPO) do
+			local col = M.ColorTipo and M.ColorTipo(t) or M.TIPOS[t].color
+			c:AddPoint(i, CreateColor(col[1], col[2], col[3], 1))
 		end
-	end
+	end)
+	if bien then curvaDisipar = c end
 end
+M.ArmarCurvaDisipar = armarCurvaDisipar
+armarCurvaDisipar()
+if T and T.AlCambiarEstilo then T.AlCambiarEstilo(function() armarCurvaDisipar() end) end
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta == "nucleo.daltonico" or ruta == "nucleo" or ruta == "" then armarCurvaDisipar() end
+end)
 
 -- (1.3.8 revisión) La documentación no dice si UnitHealthPercent va de 0 a 1
 -- o de 0 a 100. Se averigua una vez fuera de combate comparándolo con
@@ -789,7 +796,7 @@ local function disipar(b)
 		end)
 	end
 	if not pintado and tipo then
-		local col = M.TIPOS[tipo].color
+		local col = M.ColorTipo(tipo)
 		colorBorde(c.disipar, col[1], col[2], col[3], 1)
 		pintado = true
 	end
@@ -1008,7 +1015,7 @@ local function cuadroCombate(self)
 	local tipo = self.alfaTipo
 	if tipo and M.TIPOS[tipo] then
 		local r = M.RanuraQueQuita(tipo)
-		local col = M.TIPOS[tipo].color
+		local col = M.ColorTipo(tipo)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(r and string.format(L["%s: quítalo con %s."], M.TIPOS[tipo].nombre, M.NombreRanura(r):lower())
 			or string.format(L["%s: ningún clic lo quita."], M.TIPOS[tipo].nombre), col[1], col[2], col[3], true)
@@ -1021,7 +1028,7 @@ local function cuadroCombate(self)
 					GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 					GameTooltip:AddLine(L["Tiene un perjuicio que puedes quitar:"], 1, 1, 1, true)
 				end
-				local col = M.TIPOS[t].color
+				local col = M.ColorTipo(t)
 				GameTooltip:AddLine(string.format(L["%s: %s"], M.TIPOS[t].nombre, M.NombreRanura(r)), col[1], col[2], col[3], true)
 				lineas = lineas + 1
 			end
@@ -1040,7 +1047,7 @@ local function alEntrar(self)
 	local tipo = self.alfaTipo
 	if tipo and M.TIPOS[tipo] then
 		local r = M.RanuraQueQuita(tipo)
-		local col = M.TIPOS[tipo].color
+		local col = M.ColorTipo(tipo)
 		GameTooltip:AddLine(r and string.format(L["%s: quítalo con %s."], M.TIPOS[tipo].nombre, M.NombreRanura(r):lower())
 			or string.format(L["%s: ningún clic lo quita."], M.TIPOS[tipo].nombre), col[1], col[2], col[3], true)
 	end

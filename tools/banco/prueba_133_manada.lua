@@ -37,6 +37,9 @@ local MN = NS_OF("Alfa_Manada")
 local Ly = NS_OF("Alfa_Lya")
 local R, U = MN.Red, MN.U
 local Ce, UI = Ly.Cerebro, Ly.UI
+-- puente 1.5.0 (U7): de fábrica Lya ahora dice solo «Lo importante»; estas
+-- pruebas son de su plática de siempre, en «Acompáñame» (lya.frecuencia = muchos).
+N.Set("lya", "frecuencia", "muchos")
 local map = A.Compat.GetPlayerMapPosition()
 
 local salidos, avisos = {}, {}

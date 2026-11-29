@@ -1,7 +1,7 @@
 -- Prueba de la 1.2.1, el mapa (tools/prueba.py la corre con las demás prueba_*.lua):
---   * el terreno: los lados que dan a un hueco se difuminan (la máscara justa
---     según hacia dónde crece la rejilla) y una tanda de texturas que espera
---     a una que no llega aparece sola, sin dejar un hueco;
+--   * 1.5.0: el terreno por mosaicos ya no viene (el mapa es el arte pintado, de
+--     una pieza) y sus orillas propias están en el paquete; una tanda de texturas
+--     que espera a una que no llega aparece sola, sin dejar un hueco;
 --   * con el estilo clásico el arte de cada zona sigue; las zonas siguen
 --     contando como a la vista para los demás módulos;
 --   * la ruta de la flecha se dibuja en el mapa de Alfa, con el aro del
@@ -46,7 +46,7 @@ if AlfaBienvenida and AlfaBienvenida.Pendiente then AlfaBienvenida.Pendiente = f
 
 local Mu = NS_OF("Alfa_Mundo")
 local Lz, V, Tr, Mc = Mu.Lienzo, Mu.Ventana, Mu.Trayecto, Mu.Marcas
-local S = A.RouteStrokes
+local V2 = AlfaViaje -- puente 1.5.0: la ruta de la flecha sale de N.Viaje (Trazos), ya no del motor
 
 local vista
 local function cuadros(n)
@@ -65,33 +65,24 @@ local function enKalimdor(x, y)
   return { c, wx, wy }
 end
 
-step("terreno: la máscara de cada mosaico según sus vecinos", function()
-  if not Lz.Bordes then error("falta Lienzo.Bordes") end
-  local mos = {}
-  local function hay(col, fila) mos[col * 64 + fila] = { col = col, fila = fila } end
-  hay(10, 10); hay(11, 10) -- el mosaico y su vecino de la columna siguiente
-  -- La columna crece a la derecha (bx > 0) y la fila hacia abajo (by > 0):
-  -- solo el este tiene vecino; norte (1) + sur (4) + oeste (8) se difuminan.
-  local m = mos[10 * 64 + 10]
-  local n = Lz.Bordes({ mos = mos, bx = 8, by = 8 }, m)
-  if n ~= 13 then error("con el vecino al este la máscara debía ser 13 y fue " .. tostring(n)) end
-  -- La rejilla al revés (bx < 0): la columna siguiente queda a la izquierda.
-  n = Lz.Bordes({ mos = mos, bx = -8, by = 8 }, m)
-  if n ~= 7 then error("con el vecino al oeste la máscara debía ser 7 y fue " .. tostring(n)) end
-  -- Un vecino que no cargó (malo) es un hueco.
-  mos[11 * 64 + 10].malo = true
-  n = Lz.Bordes({ mos = mos, bx = 8, by = 8 }, m)
-  if n ~= 15 then error("un vecino que no cargó no cuenta como hueco") end
-  -- Rodeado: sin máscara.
-  hay(9, 10); hay(10, 9); hay(10, 11); mos[11 * 64 + 10].malo = nil
-  if Lz.Bordes({ mos = mos, bx = 8, by = 8 }, m) ~= 0 then error("un mosaico rodeado no debe difuminarse") end
+step("terreno: ya no viene; el mapa es el pintado del juego, de una pieza", function()
+  if Lz.Bordes then error("sigue el código del terreno por mosaicos") end
+  if not Lz.TerrenoRoto() then error("el terreno debería decir que no viene") end
+  A.Set("mundo.estiloMapa", "terreno")
+  Lz.Estilo()
+  if not Lz.ArteDeZonas() then error("con el estilo «terreno» guardado, el arte de las zonas debe verse") end
 end)
 
-step("terreno: las máscaras existen en el paquete", function()
+step("las orillas y los trazos propios están en el paquete", function()
+  local dist = os.getenv("ALFA_DIST") or "dist"
+  for _, f in ipairs({ "Borde/borde-continente", "Borde/borde-ciudad", "Ruta/punto", "Ruta/aro", "Ruta/linea-suave" }) do
+    local h = io.open(dist .. "/Alfa_Mundo/Media/" .. f .. ".tga", "rb")
+    if not h then error("falta Media/" .. f .. ".tga (tools/bordes.py)") end
+    h:close()
+  end
   for i = 1, 15 do
-    local f = io.open("dist/Alfa_Mundo/Media/Borde/borde-" .. i .. ".tga", "rb")
-    if not f then error("falta Media/Borde/borde-" .. i .. ".tga (tools/bordes.py)") end
-    f:close()
+    local h = io.open(dist .. "/Alfa_Mundo/Media/Borde/borde-" .. i .. ".tga", "rb")
+    if h then h:close() error("quedó la máscara del terreno borde-" .. i .. ".tga") end
   end
 end)
 
@@ -127,23 +118,35 @@ end)
 
 -- La ruta de prueba: de donde estás (Durotar en el banco) a un punto al norte.
 local INICIO, META = enKalimdor(60, 52), enKalimdor(64, 40)
-local caminoA = S.Path("walk", { INICIO, enKalimdor(61, 48), enKalimdor(63, 44), META }, false)
-local caminoB = S.Path("boat", { META, enKalimdor(70, 30) }, true)
+local function puntos(lista)
+  local t = { lista[1][1] }
+  for _, p in ipairs(lista) do t[#t + 1] = p[2] t[#t + 1] = p[3] end
+  return t
+end
+local TRAZOS = {
+  { kind = "walk", puntos = puntos({ INICIO, enKalimdor(61, 48), enKalimdor(63, 44), META }), actual = true },
+  { kind = "boat", puntos = puntos({ META, enKalimdor(70, 30) }), actual = false },
+}
 local yoAhora = { INICIO[1], INICIO[2], INICIO[3] }
 A.Compat.GetPlayerWorldPosition = function() return yoAhora[1], yoAhora[2], yoAhora[3] end
 AlfaNucleo.Cliente.PosicionJugador = A.Compat.GetPlayerWorldPosition -- puente 1.4.8
-local pathsReal = A.RouteLines.GetPaths
+local real = { DestinoActual = V2.DestinoActual, MundoDestino = V2.MundoDestino, Trazos = V2.Trazos, Seguimiento = V2.Seguimiento }
+-- (con lo demás del viaje real: la flecha lo lee)
+local seguimiento = setmetatable({ version = 5150 }, { __index = function(_, k) local s = real.Seguimiento and real.Seguimiento() return type(s) == "table" and s[k] or nil end })
 local function conRuta(on)
   if on then
-    A.Nav.GetTarget = function() return { label = "Puerto de prueba" } end
-    A.Nav.GetTargetWorld = function() return META[1], META[2], META[3] end
-    A.RouteLines.GetPaths = function() return { caminoA, caminoB } end
+    V2.DestinoActual = function() return { label = "Puerto de prueba" } end
+    V2.MundoDestino = function() return META[1], META[2], META[3] end
+    V2.Trazos = function() return TRAZOS end
+    V2.Seguimiento = function() return seguimiento end
   else
     -- Sin destino (el banco trae el de la guía: aquí se quita).
-    A.Nav.GetTarget = function() return nil end
-    A.Nav.GetTargetWorld = function() return nil end
-    A.RouteLines.GetPaths = pathsReal
+    V2.DestinoActual = function() return nil end
+    V2.MundoDestino = function() return nil end
+    V2.Trazos = function() return nil end
+    V2.Seguimiento = real.Seguimiento
   end
+  seguimiento.version = seguimiento.version + 1
   Tr.Cambio()
 end
 
@@ -174,23 +177,29 @@ end)
 step("ruta: la línea empieza justo donde estás (yardas bien puestas en el mapa)", function()
   A.Set("nav.lineStyle", "line")
   cuadros(4)
-  local s, margen = Tr.Trazos(INICIO[1])
+  -- 1.5.0: los trazos propios, en unidades de la vista (y hacia abajo).
+  local s = Tr.Trazos(INICIO[1])
   if not (s and s.n > 0) then error("sin trazos en Kalimdor") end
   local px, py = Tr.AVista(yoAhora[1], yoAhora[2], yoAhora[3])
-  -- El dueño de las líneas tiene su esquina en (-margen, -margen) de la vista;
-  -- sus trazos van con y negativa hacia abajo.
-  local x, y = -margen + s.x1[1], -margen - s.y1[1]
+  local x, y = s.x1[1], s.y1[1]
   if math.abs(x - px) > 2 or math.abs(y - py) > 2 then
     error(string.format("la línea empieza en (%.1f, %.1f) y tú estás en (%.1f, %.1f)", x, y, px, py))
   end
-  -- Y termina en el destino del último tramo dibujado en este continente.
+  -- Y llega al destino.
   local mx, my = Tr.AVista(META[1], META[2], META[3])
   local cerca = false
   for i = 1, s.n do
-    local ex, ey = -margen + s.x2[i], -margen - s.y2[i]
-    if math.abs(ex - mx) < 3 and math.abs(ey - my) < 3 then cerca = true break end
+    if math.abs(s.x2[i] - mx) < 3 and math.abs(s.y2[i] - my) < 3 then cerca = true break end
   end
   if not cerca then error("ningún trazo llega al destino") end
+  -- C51: lo que mide un camino se guarda con su versión: otra ruta no lee lo de antes.
+  local c1 = Tr.Caminos()[1]
+  local a1 = Tr.Acumulado(c1)
+  if Tr.Acumulado(c1) ~= a1 then error("lo medido del camino no se guardó") end
+  conRuta(true)
+  cuadros(2)
+  local c2 = Tr.Caminos()[1]
+  if c2 == c1 or c2.clave == c1.clave then error("una ruta nueva reusó el camino de la vieja") end
 end)
 
 step("ruta: al caminar, el camino empieza donde vas y la distancia baja", function()
@@ -223,7 +232,9 @@ A.Maps.Client.TaxiSlot = function(slot) return 100 + slot, "Nodo " .. slot .. ",
 A.Nav.GetTaxiNode = function(id) local p = NODOS[id] return p and { c = p[1], wx = p[2], wy = p[3] } end
 GetNumRoutes = function() return 2 end
 TaxiGetNodeSlot = function(slot, i, origen) if origen then return i end return i + 1 end
-A.Maps.GetFlight = function() return "Nodo 3", 42, "estimate" end
+-- puente 1.5.0: el tiempo de vuelo lo da N.Viaje (medido o estimado), menos lo que llevas en el aire.
+local tiempoReal = V2.TiempoVuelo
+V2.TiempoVuelo = function(a, b) if a == 101 and b == 103 then return 42.9 end return tiempoReal and tiempoReal(a, b) end
 -- puente 1.4.9: Trayecto lee la ranura del juego (C_TaxiMap) y el nodo de N.Viaje.
 GetTaxiMapID = function() return 1414 end
 local taxiMapa = rawget(_G, "C_TaxiMap") or {}
@@ -257,7 +268,7 @@ step("vuelo: en el aire se dibuja y la ficha dice a dónde vas", function()
   local titulo = ficha.Nombre:GetText() or ""
   if not titulo:find("Nodo 3", 1, true) then error("la ficha no dice a dónde vuelas: " .. titulo) end
   -- 1.3.9 (74): el tiempo como la flecha y el rastreador («42 s», antes «0:42»).
-  if not (ficha.Datos:GetText() or ""):find("42 s", 1, true) then error("la ficha no dice el tiempo de vuelo: " .. tostring(ficha.Datos:GetText())) end
+  if not (ficha.Datos:GetText() or ""):find("4[12] s") then error("la ficha no dice el tiempo de vuelo: " .. tostring(ficha.Datos:GetText())) end
 end)
 
 step("vuelo: su capa lo apaga", function()
@@ -290,4 +301,6 @@ step("tú: resaltado en el mapa, con su pulso", function()
 end)
 
 V.Cerrar()
+for k, f in pairs(real) do V2[k] = f end
+V2.TiempoVuelo = tiempoReal
 print("PRUEBA: 1.2.1, " .. pasos .. " pasos, " .. #ERRORS .. " errores")

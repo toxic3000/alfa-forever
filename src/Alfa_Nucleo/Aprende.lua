@@ -1004,8 +1004,10 @@ oir("QUEST_PROGRESS", function() Ap.AlProgreso() end)
 oir("QUEST_COMPLETE", function() Ap.AlCompletar() end)
 oir("QUEST_TURNED_IN", function(_, q, x, o) Ap.AlEntregar(nil, q, x, o) end)
 oir("LOOT_OPENED", function() Ap.AlBotin() end)
-oir("PLAYER_TARGET_CHANGED", function() Ap.AlVerUnidad("target") end)
-oir("UPDATE_MOUSEOVER_UNIT", function() Ap.AlVerUnidad("mouseover") end)
+-- 1.5.0 (O51): tu objetivo y el ratón, por el oído común (N.AlVerUnidad; sin placas, como antes).
+if N.AlVerUnidad then
+	N.AlVerUnidad("nucleo.aprende", function(unit) Ap.AlVerUnidad(unit) end, { placa = false, enCombate = true })
+end
 oir("MERCHANT_SHOW", function() Ap.AlPapel("v") end)
 oir("TRAINER_SHOW", function() Ap.AlPapel("i") end)
 oir("BANKFRAME_OPENED", function() Ap.AlPapel("b") end)

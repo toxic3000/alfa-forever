@@ -30,7 +30,6 @@ local CERCA = 120 -- yardas
 local SALIR = 150 -- yardas: se quita más lejos (sin parpadeo en el borde)
 local CADA = 1
 
-local function E() return A.Engine end
 local function CP() return N.Cliente end
 local function encendido() return N.Ajuste(M.ID .. ".entregaMinimapa") ~= false and not (N.Oculto and N.Oculto()) end
 
@@ -41,14 +40,11 @@ local function enInstancia()
 end
 
 function En.Meta()
-	local e = E()
-	if not (e and e.GetLiveStep and e.GetStepView) then return nil end
-	local vivo = e.GetLiveStep()
-	local v = vivo and e.GetStepView(vivo)
-	if type(v) ~= "table" or not v.current then return nil end
-	local g = v.goals and v.goals[v.current]
-	if type(g) ~= "table" or g.t ~= "turnin" or not (g.map and g.x and g.y) then return nil end
-	if g.status == "done" or g.status == "skipped" or g.status == "na" then return nil end
+	local ok, vivo, v = pcall(M.Guia.PasoVivo)
+	if not ok or type(v) ~= "table" or not v.actual then return nil end
+	local g = v.objetivos and v.objetivos[v.actual]
+	if type(g) ~= "table" or g.tipo ~= "entregar" or not (g.mapa and g.x and g.y) then return nil end
+	if g.estado ~= "abierta" and g.estado ~= "pendiente" then return nil end
 	return g, v
 end
 
@@ -56,7 +52,7 @@ end
 local function distancia(g)
 	local Cp = CP()
 	if not (Cp and Cp.MapaAMundo and Cp.PosicionJugador) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapaAMundo, g.map, g.x, g.y, g.f)
+	local ok, c, wx, wy = pcall(Cp.MapaAMundo, g.mapa, g.x, g.y)
 	if not (ok and c and type(wx) == "number") then return nil end
 	local ok2, c2, px, py = pcall(Cp.PosicionJugador)
 	if not ok2 then return nil end
@@ -75,25 +71,25 @@ local function quitar()
 	if P and P.ClearLayer then pcall(P.ClearLayer, CAPA) end
 end
 
-local function nombreDe(g, v)
-	for _, gr in ipairs(type(v.groups) == "table" and v.groups or {}) do
-		for _, i in ipairs(gr.goals or {}) do
-			if i == v.current and type(gr.name) == "string" and gr.name ~= "" then return gr.name end
-		end
-	end
-	if type(g.npcName) == "string" and g.npcName ~= "" then return g.npcName end
+-- Quien la recibe: su nombre lo da el juego (lo aprendido de AlfaDatos), nunca el paquete.
+local function nombreDe(g)
+	local AD = rawget(_G, "AlfaDatos")
+	local n = g.pnj and AD and AD.Nombre and AD.Nombre("pnj", g.pnj)
+	if type(n) == "string" and n ~= "" then return n end
+	-- (o el que ya traía la meta: el motor lo pone en `nombre`)
+	if type(g.nombre) == "string" and g.nombre ~= "" then return g.nombre end
 	return nil
 end
 
 local function poner(g, v)
-	local clave = tostring(g.quest) .. ":" .. tostring(g.map) .. ":" .. tostring(g.x) .. ":" .. tostring(g.y)
+	local clave = tostring(g.mision) .. ":" .. tostring(g.mapa) .. ":" .. tostring(g.x) .. ":" .. tostring(g.y)
 	if puesto and puesto.clave == clave then return true end
 	local P = A.Pins
 	if not (P and P.SetLayer) then return false end
 	local r, gg, b = K.Color("acento")
-	local quien = nombreDe(g, v)
-	local mision = (type(g.title) == "string" and g.title ~= "") and g.title or (g.quest and M.TituloMision(g.quest)) or ""
-	local pin = { map = g.map, x = g.x, y = g.y, f = g.f, icon = "map:quest-turnin", size = 18, minimapSize = 20,
+	local quien = nombreDe(g)
+	local mision = (g.mision and M.TituloMision(g.mision)) or ""
+	local pin = { map = g.mapa, x = g.x, y = g.y, icon = "map:quest-turnin", size = 18, minimapSize = 20,
 		color = { r or 1, gg or 0.8, b or 0.2, 1 }, ring = { r or 1, gg or 0.8, b or 0.2, 0.8 }, glow = true, state = "focus", priority = 5,
 		tooltip = function(tip)
 			tip:SetText(quien or L["Entrega aquí"], K.Color("texto"))
@@ -133,7 +129,7 @@ local function vigilar()
 end
 En.Vigilar = vigilar
 
-for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_UPDATED", "STEP_SKIPPED" }) do
+for _, msg in ipairs({ "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE", "ALFA_GUIA_OMITIDO" }) do
 	N.Escuchar(msg, function() N.Una("rutas.entregaVer", 0.2, vigilar) end)
 end
 N.Evento("QUEST_TURNED_IN", function() N.Una("rutas.entregaVer", 0.5, vigilar) end)

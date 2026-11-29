@@ -206,11 +206,8 @@ local TAPAN = { "AlfaEnciclopediaVentana", "AlfaAsistente", "AlfaBiblioteca", "A
 function N.EmpezarRuta()
 	if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
 	local function cerrar()
-		local UI = A and A.UI
-		for _, parte in ipairs({ "Options", "Picker" }) do
-			local f = UI and UI[parte] and UI[parte].frame
-			if f and f.IsShown and f:IsShown() then f:Hide() end
-		end
+		-- 1.5.0: la ventana de Alfa (N.Ventana); la biblioteca de guías va en TAPAN.
+		N.CerrarVentana()
 		for _, nombre in ipairs(TAPAN) do
 			local f = rawget(_G, nombre)
 			if f and f.IsShown and f:IsShown() then f:Hide() end
@@ -277,11 +274,41 @@ function N.AltoPagina()
 end
 
 -- Margen a los lados de una página (el contenido empieza ahí).
+-- 1.5.0: medido en la propia ventana (el cuerpo es el ancho útil más un margen a cada lado).
 function N.MargenPagina()
-	local W = A.Widgets
-	local p = W and W.SHELL and W.SHELL.pad
-	return type(p) == "number" and p or 32
+	local O = N.Ventana
+	local win = type(O) == "table" and O.frame
+	local cuerpo, util = win and win.Body, win and win.BodyWidth
+	if type(cuerpo) == "table" and type(cuerpo.GetWidth) == "function" and type(util) == "number" then
+		local p = (cuerpo:GetWidth() - util) / 2
+		if p > 0 and p < 200 then return p end
+	end
+	return 32
 end
+
+-- 1.5.0: el alto del contenido de la ventana de Alfa y su barra (lo que antes
+-- hacía la interfaz del motor): el área desplazable toma el alto nuevo y la
+-- barra se acomoda con su propio OnSizeChanged.
+local function medirCuerpo(win, h)
+	local sf = type(win) == "table" and win.Scroll
+	if type(sf) ~= "table" then return end
+	h = h > 1 and h or 1
+	sf.psSized = true
+	sf.psContent = h
+	if type(win.psViewH) == "number" then sf.psView = win.psViewH end
+	if sf.Child and sf.Child.SetHeight then sf.Child:SetHeight(h) end
+	if sf.UpdateScrollChildRect then sf:UpdateScrollChildRect() end
+	local acomodar = sf.GetScript and sf:GetScript("OnSizeChanged")
+	if type(acomodar) == "function" then pcall(acomodar, sf) end
+end
+local function desplazar(win, y)
+	local sf = type(win) == "table" and win.Scroll
+	if type(sf) ~= "table" or type(sf.SetVerticalScroll) ~= "function" then return end
+	sf:SetVerticalScroll(y > 0 and y or 0)
+	local acomodar = sf.GetScript and sf:GetScript("OnSizeChanged")
+	if type(acomodar) == "function" then pcall(acomodar, sf) end
+end
+N.MedirCuerpoVentana = medirCuerpo
 
 -- Mide otra vez una página que está a la vista (cambió algo) y ajusta el
 -- desplazamiento de la ventana.
@@ -294,8 +321,7 @@ function N.RehacerPagina(view)
 	if type(h) ~= "number" then return end
 	view:SetHeight(h)
 	local O = N.Ventana
-	local W = A.Widgets
-	if O and O.frame and W and W.ShellBody then W.ShellBody(O.frame, h) end
+	if O and O.frame then medirCuerpo(O.frame, h) end
 end
 
 -- La página `id`, si está a la vista: se vuelve a medir y dibujar (1.1.9: así
@@ -320,9 +346,8 @@ end
 -- La ventana de Alfa vuelve al principio de la página que muestra.
 function N.SubirPagina()
 	local O = N.Ventana
-	local W = A.Widgets
 	local win = O and O.frame
-	if W and W.ScrollTo and win and win.Scroll then W.ScrollTo(win.Scroll, 0) end
+	if win then desplazar(win, 0) end
 end
 
 -- Cierra la ventana de Alfa (si está abierta).
@@ -336,9 +361,50 @@ end
 -- "Reemplazos"): desde ese momento el motor llama a fn(pedido) en lugar de
 -- mostrar la suya. visible(): opcional, si tu ventana está a la vista.
 -- -> true | false, por qué
+-- 1.5.0: la lista es de Alfa (N.Reemplazo, N.ReemplazoVisible). Mientras el
+-- motor viva, se le pasa por la base (AlfaBase.Reemplazar, del puente); sin
+-- él, los mensajes que abren ventanas (SHOW_*) se desvían aquí mismo.
+local reemplazos = {} -- clave -> { fn, visible }
+local MENSAJES_REEMPLAZO = {
+	SHOW_PICKER = { SHOW_PICKER = function() return {} end, TOGGLE_PICKER = function() return { alternar = true } end },
+	SHOW_LOOKUP = { SHOW_LOOKUP = function(q, k, id) return { buscar = q, tipo = k, id = id } end },
+	SHOW_DUNGEON = { SHOW_DUNGEON = function(key) return { mazmorra = key } end },
+	SHOW_TALENTS = { SHOW_TALENTS = function() return {} end },
+	SHOW_RARES = { SHOW_RARES = function(kind, id) return { tipo = kind, id = id } end },
+	SHOW_ALTS = { SHOW_ALTS = function() return {} end },
+	SHOW_IMPORT = { SHOW_IMPORT = function() return {} end },
+	SHOW_WELCOME = { SHOW_WELCOME = function() return { motivo = "asked", Listo = function() N.Emitir("WELCOME_CLOSED") end } end },
+	SHOW_WHATSNEW = { SHOW_WHATSNEW = function() return { motivo = "asked" } end },
+}
 function N.Reemplazar(clave, fn, visible)
-	if not (A and A.Reemplazar) then return false, "el motor no tiene reemplazos" end
-	return A.Reemplazar(clave, fn, visible)
+	if type(clave) ~= "string" then return false, "Reemplazar: falta la clave" end
+	if fn ~= nil and type(fn) ~= "function" then return false, "Reemplazar: fn debe ser una funcion (o nil)" end
+	if visible ~= nil and type(visible) ~= "function" then return false, "Reemplazar: visible debe ser una funcion (o nil)" end
+	reemplazos[clave] = fn and { fn = fn, visible = visible } or nil
+	local delMotor = type(B) == "table" and B.Reemplazar
+	if type(delMotor) == "function" then
+		local ok, bien, porque = pcall(delMotor, clave, fn, visible)
+		if ok and bien then return true end
+		if not MENSAJES_REEMPLAZO[clave] then return ok and bien or false, porque end
+	end
+	for msg, armar in pairs(MENSAJES_REEMPLAZO[clave] or {}) do
+		N.Desviar(msg, fn and function(...)
+			local ok = pcall(fn, armar(...))
+			return ok
+		end or nil)
+	end
+	return true
+end
+function N.Reemplazo(clave)
+	local r = reemplazos[clave]
+	return r and r.fn or nil
+end
+function N.ReemplazoVisible(clave)
+	local r = reemplazos[clave]
+	if not r then return nil end
+	if not r.visible then return false end
+	local ok, v = pcall(r.visible)
+	return ok and v and true or false
 end
 
 -- Dentro de una página propia (construir), dibuja controles estándar del motor
@@ -584,7 +650,25 @@ end
 -- (Media/moneda-<metal>-<estilo>, tools/monedas.py); en Clásico WoW, las del
 -- juego. N.DineroTexto da "12o 34p 56c" sin íconos, para textos que se copian
 -- (una caja de texto muestra los códigos de los íconos tal cual).
-local LETRAS = N.espanol and { "o", "p", "c" } or { "g", "s", "c" }
+-- 1.5.0 (C75): las letras del dinero en tu idioma. Las del juego (GOLD_AMOUNT_SYMBOL...)
+-- cuando el idioma de Alfa es el del juego; si no (o sin ellas), las de cada idioma.
+local LETRAS_IDIOMA = {
+	esMX = { "o", "p", "c" }, esES = { "o", "p", "c" }, ptBR = { "o", "p", "c" },
+	deDE = { "g", "s", "k" }, frFR = { "po", "pa", "pc" }, ruRU = { "з", "с", "м" },
+	zhCN = { "金", "银", "铜" }, zhTW = { "金", "銀", "銅" },
+}
+local function letrasDinero()
+	local loc = N.locale or "enUS"
+	local real = rawget(_G, "GetLocale")
+	local okR, delJuego = false, nil
+	if type(real) == "function" then okR, delJuego = pcall(real) end
+	if okR and delJuego == loc then
+		local g, s, c = rawget(_G, "GOLD_AMOUNT_SYMBOL"), rawget(_G, "SILVER_AMOUNT_SYMBOL"), rawget(_G, "COPPER_AMOUNT_SYMBOL")
+		if type(g) == "string" and g ~= "" and type(s) == "string" and s ~= "" and type(c) == "string" and c ~= "" then return { g, s, c } end
+	end
+	return LETRAS_IDIOMA[loc] or { "g", "s", "c" }
+end
+N.LetrasDinero = letrasDinero
 local COLOR = { "|cffffd700", "|cffc7c7cf", "|cffeda55f" }
 local METAL = { "oro", "plata", "cobre" }
 local DEL_JUEGO = { "Interface\\MoneyFrame\\UI-GoldIcon", "Interface\\MoneyFrame\\UI-SilverIcon", "Interface\\MoneyFrame\\UI-CopperIcon" }
@@ -631,7 +715,7 @@ local function dinero(cobre, corto, conIconos)
 	local valores = { math.floor(cobre / 10000), math.floor(cobre / 100) % 100, cobre % 100 }
 	local partes = {}
 	local function poner(i)
-		local marca = conIconos and iconoMoneda(i) or LETRAS[i]
+		local marca = conIconos and iconoMoneda(i) or letrasDinero()[i]
 		partes[#partes + 1] = COLOR[i] .. (i == 1 and N.Numero(valores[i]) or valores[i]) .. "|r" .. marca
 	end
 	local o, p, c = valores[1], valores[2], valores[3]
@@ -1005,4 +1089,94 @@ N.AlConectar(function()
 	if type(N.RevisarAjustes) == "function" then pcall(N.RevisarAjustes) end
 	N.CorrerMigraciones()
 	if type(N.RespaldoSemanal) == "function" then pcall(N.RespaldoSemanal) end
+	if N.CorrerMigracionesDatos then N.CorrerMigracionesDatos() end
 end)
+
+---------------------------------------------------------------------------
+-- 1.5.0 (R11): migraciones de los datos de un módulo (AlfaNucleoDB[id]), por
+-- módulo y con su propio número: la versión de sus datos va en
+-- AlfaNucleoDB[id]._v. Cada paso corre una sola vez, en orden, al entrar al
+-- juego (o al momento si el módulo se registra después). Unos datos vacíos
+-- (módulo nuevo) no tienen nada que mudar: quedan en el número más alto. Un
+-- paso que falla se reintenta la próxima vez; a la tercera se salta (se anota
+-- en /alfa errores) y siguen los demás, como las de los ajustes (R6).
+--   N.MigracionDatos(id, n, fn)    fn(datos) muda los datos de `id` a la versión n
+--   N.VersionDatos(id) -> n        la versión de sus datos (0: nunca migrados)
+--   N.CorrerMigracionesDatos(id?) -> cuántos pasos corrieron
+-- Opcional: solo los módulos que la piden tienen «_v» en sus datos.
+---------------------------------------------------------------------------
+do
+	local porModulo = {} -- id -> { { n, fn }, ... }
+	local pendientes = {}
+	local conectado = false
+	local MAX_FALLOS = 3
+
+	function N.VersionDatos(id)
+		local db = rawget(_G, "AlfaNucleoDB")
+		local d = type(db) == "table" and rawget(db, id)
+		return type(d) == "table" and tonumber(d._v) or 0
+	end
+
+	local function correr(id)
+		local lista = porModulo[id]
+		if not lista then return 0 end
+		table.sort(lista, function(a, b) return a.n < b.n end)
+		local d = N.Datos(id)
+		local v = tonumber(d._v) or 0
+		local tope = lista[#lista].n
+		if v >= tope then return 0 end
+		-- Datos vacíos: nada que mudar.
+		local vacio = true
+		for k in pairs(d) do if k ~= "_v" and k ~= "_vf" then vacio = false break end end
+		if vacio then
+			d._v, d._vf = tope, nil
+			return 0
+		end
+		local corridas = 0
+		for _, m in ipairs(lista) do
+			if m.n > v then
+				local fallos = type(d._vf) == "table" and d._vf or {}
+				local ok, err = pcall(m.fn, d)
+				if ok then
+					fallos[m.n] = nil
+					v = m.n
+					d._v = v
+					corridas = corridas + 1
+				else
+					fallos[m.n] = (tonumber(fallos[m.n]) or 0) + 1
+					d._vf = fallos
+					if N.AnotarError then pcall(N.AnotarError, "migración de datos " .. tostring(id) .. " " .. m.n .. ": " .. tostring(err)) end
+					if fallos[m.n] < MAX_FALLOS then return corridas end
+					-- A la tercera: se salta y siguen las demás.
+					v = m.n
+					d._v = v
+				end
+			end
+		end
+		if type(d._vf) == "table" and next(d._vf) == nil then d._vf = nil end
+		return corridas
+	end
+
+	function N.CorrerMigracionesDatos(id)
+		conectado = true
+		if id then return correr(id) end
+		local n = 0
+		for clave in pairs(porModulo) do n = n + correr(clave) end
+		return n
+	end
+
+	function N.MigracionDatos(id, n, fn)
+		n = tonumber(n)
+		assert(type(id) == "string" and n and n >= 1 and type(fn) == "function", "MigracionDatos: id, número y función")
+		local lista = porModulo[id] or {}
+		for _, m in ipairs(lista) do assert(m.n ~= n, "MigracionDatos: número repetido " .. id .. " " .. n) end
+		lista[#lista + 1] = { n = n, fn = fn }
+		porModulo[id] = lista
+		-- Ya dentro del juego (un módulo que se cargó después): en el siguiente
+		-- cuadro, cuando ya registró todos sus pasos (así corren en orden).
+		if conectado and not pendientes[id] then
+			pendientes[id] = true
+			N.Despues(0, function() pendientes[id] = nil correr(id) end)
+		end
+	end
+end

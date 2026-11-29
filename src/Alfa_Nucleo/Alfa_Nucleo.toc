@@ -13,7 +13,10 @@ Textos.lua
 Nucleo.lua
 Reloj.lua
 Eventos.lua
+Unidades.lua
 Diario.lua
+Guia.lua
+Lecturas.lua
 Faccion.lua
 Comandos.lua
 Entrada.lua
@@ -29,6 +32,9 @@ Kit\Ayuda.lua
 Kit\Bloques.lua
 Kit\Ventanas.lua
 Kit\Comun.lua
+Kit\Piel.lua
+Kit\Piezas.lua
+Kit\Armazon.lua
 Kit\Anuncio.lua
 Kit\Firmas.lua
 Kit\Plantillas.lua

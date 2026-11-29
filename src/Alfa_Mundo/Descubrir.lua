@@ -1,16 +1,17 @@
 -- Alfa - Mundo: lo que te falta en tu zona (1.2.9). toxic3000 / La Jauría. GPL-3.0.
 --
--- Dos capas propias de Alfa.Pins, para la zona donde estás:
+-- Dos capas propias de N.Pines, para la zona donde estás:
 --   mundo.porDescubrir  los rincones de la zona que todavía no exploras: las
 --                       piezas del mapa que el juego aún te tapa (las mismas
---                       que revela «Zonas sin descubrir»: UI.ZoneArt del motor
---                       contra C_MapExplorationInfo.GetExploredMapTextures), un
+--                       que revela «Zonas sin descubrir»: 1.5.0, las que Alfa ya
+--                       conoce de tus otros personajes, Exploracion.lua, contra
+--                       C_MapExplorationInfo.GetExploredMapTextures), un
 --                       pin en el centro de cada una. Descubrir da experiencia;
 --                       cuánto, Alfa lo aprende del mensaje del juego al
 --                       descubrir (ERR_ZONE_EXPLORED_XP) y lo dice en el pin.
 --   mundo.vuelosFaltan  los maestros de vuelo de tu facción (y los neutrales)
---                       de tu zona que todavía no conoces (Nav.UnknownTaxiOn
---                       del motor). Clic: la flecha te lleva.
+--                       de tu zona que todavía no conoces (N.Viaje.NodosPorAprender).
+--                       Clic: la flecha te lleva.
 -- Se rehacen al cambiar de zona, al descubrir algo, al abrir el mapa de vuelos
 -- y al cambiar sus ajustes. Solo tu zona: unas decenas de pines a lo mucho.
 --
@@ -19,7 +20,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local Geo = M.Geo
 
@@ -60,13 +60,6 @@ end
 ---------------------------------------------------------------------------
 -- Rincones por descubrir
 ---------------------------------------------------------------------------
-local function explorado(zona)
-	local X = C_MapExplorationInfo
-	if not (X and X.GetExploredMapTextures) then return nil end
-	local ok, lista = pcall(X.GetExploredMapTextures, zona)
-	return ok and type(lista) == "table" and lista or nil
-end
-
 -- 1.4.9: las piezas del arte (desde la 3.ª: { ancho, alto, x, y }) que ningún
 -- pedazo explorado del juego cubre (mismo tamaño y lugar), en orden.
 local function noExploradas(arte, explorados)
@@ -91,19 +84,22 @@ local function noExploradas(arte, explorados)
 end
 Ds.NoExploradas = noExploradas
 
+-- 1.5.0: las piezas que Alfa conoce de la zona y tú todavía no (Exploracion.lua).
+local function faltan(zona)
+	local Ex = M.Exploracion
+	if not (zona and Ex) then return nil end
+	local ok, l = pcall(Ex.Faltan, zona)
+	return ok and type(l) == "table" and l or nil
+end
+
 -- -> { { x, y }, ... } en 0-100 del mapa de la zona (vacía si no se sabe).
 function Ds.Rincones(zona)
 	local out = {}
-	local ZA = A.UI and A.UI.ZoneArt
-	if not (zona and ZA and type(ZA.FullOverlays) == "function") then return out end
-	local info = Geo.Capa(zona)
-	if not info then return out end
-	local ok, arte = pcall(ZA.FullOverlays, zona, info.tileWidth, info.tileHeight)
-	if not (ok and type(arte) == "table") then return out end
-	local bien, faltan = pcall(noExploradas, arte, explorado(zona))
-	if not (bien and type(faltan) == "table") then return out end
+	local info = zona and Geo.Capa(zona)
+	local lista = info and faltan(zona)
+	if not lista then return out end
 	local w, h = info.layerWidth, info.layerHeight
-	for _, o in ipairs(faltan) do
+	for _, o in ipairs(lista) do
 		local ow, oh, ox, oy = tonumber(o[1]), tonumber(o[2]), tonumber(o[3]), tonumber(o[4])
 		if ow and oh and ox and oy and w > 0 and h > 0 then
 			out[#out + 1] = { x = (ox + ow / 2) / w * 100, y = (oy + oh / 2) / h * 100 }
@@ -112,21 +108,21 @@ function Ds.Rincones(zona)
 	return out
 end
 
--- 1.3.0: el modo explorador. -> descubiertos, total (nil si el juego no da
--- el arte completo de esa zona). Cada pieza del mapa que el juego te tapa es
--- un rincón: los mismos de «Por descubrir».
+-- 1.3.0: el modo explorador. -> descubiertos, total (nil si no se sabe). Cada
+-- pieza del mapa que el juego te tapa es un rincón: los mismos de «Por
+-- descubrir». 1.5.0: el total es lo que Alfa conoce de la zona (de todos tus
+-- personajes); si no conoce nada que te falte, no se sabe si la completaste
+-- (nil): nunca dice «completa» por no saber.
 function Ds.Progreso(zona)
-	local ZA = A.UI and A.UI.ZoneArt
-	if not (zona and ZA and type(ZA.FullOverlays) == "function") then return nil end
-	local info = Geo.Capa(zona)
-	if not info then return nil end
-	local ok, arte = pcall(ZA.FullOverlays, zona, info.tileWidth, info.tileHeight)
-	if not (ok and type(arte) == "table") then return nil end
-	local total = #arte - 2
+	local Ex = M.Exploracion
+	if not (zona and Ex and Geo.Capa(zona)) then return nil end
+	local lista = faltan(zona)
+	if not lista or #lista == 0 then return nil end
+	local ok, todas = pcall(Ex.Todas, zona)
+	if not (ok and type(todas) == "table") then return nil end
+	local total = #todas
 	if total <= 0 then return nil end
-	local bien, faltan = pcall(noExploradas, arte, explorado(zona))
-	if not (bien and type(faltan) == "table") then return nil end
-	return total - #faltan, total
+	return total - #lista, total
 end
 
 -- 1.3.6: lo ya medido del modo explorador, por continente.

@@ -53,6 +53,25 @@ function UnitLevel() return 18 end
 function UnitEffectiveLevel() return 18 end
 C_Map.GetBestMapForUnit = function() return 1436 end
 C_Map.GetPlayerMapPosition = function() return { x = 0.56, y = 0.47, GetXY = function() return 0.56, 0.47 end } end
+-- puente 1.5.0: los lugares de los datos de Alfa van en yardas del mundo y el juego
+-- los pasa al mapa: Páramos de Poniente (1436) en el mundo, como el cliente.
+do
+  local F = { c = 0, top = -9400, bottom = -11733.333, left = 3016.6667, right = -483.3333 }
+  local function V2(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
+  local function XY(v) if v.GetXY then return v:GetXY() end return v.x, v.y end
+  C_Map.GetMapPosFromWorldPos = function(c, pos)
+    if c ~= F.c then return nil end
+    local wx, wy = XY(pos)
+    local x, y = (F.left - wy) / (F.left - F.right), (F.top - wx) / (F.top - F.bottom)
+    if x < 0 or x > 1 or y < 0 or y > 1 then return nil end
+    return 1436, V2(x, y)
+  end
+  C_Map.GetWorldPosFromMapPos = function(ui, pos)
+    if ui ~= 1436 then return nil end
+    local x, y = XY(pos)
+    return F.c, V2(F.top + (F.bottom - F.top) * y, F.left + (F.right - F.left) * x)
+  end
+end
 
 -- El registro de misiones del juego, a mano.
 local LOG, ORDEN, HECHAS, NIVEL = {}, {}, {}, {}
@@ -96,7 +115,21 @@ registro()
 local A = Alfa
 local N = AlfaNucleo
 local K = AlfaNucleo.Kit
-local E = A.Engine
+-- puente 1.5.0: las guías las lleva el motor propio (AlfaGuia); lo que la prueba
+-- pedía al motor viejo se lee con los nombres de AlfaGuia (la vista trae el espejo
+-- title/skipped).
+local Gu = AlfaGuia
+local E = {
+  GetGuide = function() return Gu.Actual() end,
+  GetLiveStep = function() return (Gu.PasoVivo()) end,
+  GetStepView = function(i) return Gu.Vista(i) end,
+  Skip = function() return Gu.Omitir() end,
+  GetWaypoint = function()
+    local mapa, _, _, etiqueta, m, i = Gu.Destino()
+    if not mapa then return nil end
+    return { label = etiqueta, stepIndex = i, goalIndex = m and m.indice }
+  end,
+}
 local Ru = NS_OF("Alfa_Rutas")
 local Ct, Cr, Rs = Ru.CerrarTodo, Ru.Cerrar, Ru.Rastreador
 check(Ct and Ct.Abrir, "falta CerrarTodo.lua")
@@ -400,8 +433,9 @@ step("Abandonar una del plan lo rehace solo", function()
   correr()
   local g = E.GetGuide()
   local sigue = false
-  for _, s in ipairs(g and g.steps or {}) do
-    for _, m in ipairs(s.goals) do if m.quest == 22 then sigue = true end end
+  -- (puente 1.5.0: los pasos del motor propio traen `objetivos` con `mision`)
+  for _, s in ipairs(g and g.pasos or {}) do
+    for _, m in ipairs(s.objetivos) do if m.mision == 22 then sigue = true end end
   end
   check(not sigue, "el plan sigue con la que abandonaste")
   check(Cr.AlDia(), "el plan no quedó al día")
@@ -605,6 +639,10 @@ step("Restablecer la guía de minería (omitida de más) y empezar desde el paso
   local Cp = A.Compat
   local rankReal = Cp.GetSkillRank
   Cp.GetSkillRank = function(l) if l == 186 or l == "Minería" then return rango end return rankReal and rankReal(l) or nil end
+  -- (puente 1.5.0: el motor propio lee el rango por N.Cliente.RangoOficio)
+  local Cl = N.Cliente
+  local rangoReal = Cl.RangoOficio
+  Cl.RangoOficio = function(l) if l == 186 or l == "Minería" then return rango, 300 end return rangoReal and rangoReal(l) or nil end
   local function hasta(n) return { title = "Minería hasta " .. n, goals = { { t = "skill", skill = "Minería", skillLine = 186, level = n } } } end
   local id = Ru.Guias.IdEspecial("recoger")
   local def = Ru.Guias.Def(id, "Minería de prueba", {
@@ -659,6 +697,7 @@ step("Restablecer la guía de minería (omitida de más) y empezar desde el paso
   for _, o in ipairs(menu or {}) do if o.texto == "Empezar desde este paso" then hay = true end end
   check(hay, "el clic derecho de un paso no trae «Empezar desde este paso»")
   Cp.GetSkillRank = rankReal
+  Cl.RangoOficio = rangoReal
 end)
 
 print(("1.3.9 misiones: %d pasos, %d errores"):format(pasos, #ERRORS))

@@ -136,6 +136,10 @@ Ln.PUNTOS = {
 		ver = abrir(function() N.Abrir("comercio") end) },
 	{ version = "1.4.9", icono = "ic-nivel", modulo = "inicio", texto = "Si subes dos niveles de golpe, te digo todo lo nuevo de tu instructor; y en Hoy, cuántas misiones te quedan aquí que todavía dan experiencia.", nivelMax = 59, peso = 2,
 		ver = abrir(hoy) },
+	-- 1.5.0: Alfa sola, y Lya a tu ritmo.
+	{ version = "1.5.0", icono = "ic-lobo", texto = "Alfa ya camina sola: sus guías, su mapa, su flecha y sus ventanas son de Alfa, sin depender de otro addon.", peso = 6 },
+	{ version = "1.5.0", icono = "ic-lobo", texto = "Tú eliges cuánto te platico: «Acompáñame», «Lo importante» o «Cuando la llame». De fábrica te digo solo lo importante.", peso = 5,
+		ver = abrir(function() N.Abrir("lya") end) },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

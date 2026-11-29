@@ -14,7 +14,7 @@
 --   Ra.Nivel(link) -> nivel | nil ; Ra.Pintar("player" | unidad) ; Ra.Texto(boton) -> nivel, durabilidad
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local type, ipairs, tonumber, floor, format = type, ipairs, tonumber, math.floor, string.format
 

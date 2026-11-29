@@ -7,10 +7,12 @@
 -- pasos («Into X», «Back to X», «X: kill these as you meet them»...), con
 -- sus huecos ({zone:1440}, {npc:3145}) intactos: GuideTexts los llena después
 -- con el nombre del juego en tu idioma.
---   ns.TituloDeGuia(ingles, idioma) -> texto en tu idioma | nil
+--   AlfaBase.TituloDeGuia(ingles, idioma) -> texto en tu idioma | nil (1.5.0: en la base;
+--   el motor lo pide por su nombre viejo, al final del archivo)
 -- Solo frases cortas y completas (anclas ^...$): una nota larga no cambia.
 
 local _, ns = ...
+local B = AlfaBase
 
 local type, ipairs = type, ipairs
 local match, gsub = string.match, string.gsub
@@ -89,12 +91,12 @@ for _, f in ipairs(FORMAS) do porPatron[f[1]] = f end
 for _, f in ipairs(FORMAS) do
 	if type(f[2]) == "string" then f[2] = porPatron[POR_NOMBRE[f[2]]][2] end
 end
-ns.FORMAS_TITULO = FORMAS
+B.FORMAS_TITULO = FORMAS
 
 local IDIOMA = { esMX = "es", esES = "es", deDE = "de", frFR = "fr", ptBR = "pt", ruRU = "ru", koKR = "ko", zhCN = "zhCN", zhTW = "zhTW" }
 
 -- El título de un paso que su guía no traduce, por su forma; nil si no tiene una de estas.
-function ns.TituloDeGuia(en, idioma)
+function B.TituloDeGuia(en, idioma)
 	local clave = IDIOMA[idioma or ""]
 	if not clave or type(en) ~= "string" or en == "" or #en > 90 or en:find("\n", 1, true) then return nil end
 	for _, f in ipairs(FORMAS) do
@@ -108,3 +110,7 @@ function ns.TituloDeGuia(en, idioma)
 	end
 	return nil
 end
+
+-- COMPATIBILIDAD CON EL MOTOR (1.5.0): su GuideTexts.lua (parche de tools/parches.py)
+-- lo pide con este nombre; se va con él.
+ns.TituloDeGuia = B.TituloDeGuia

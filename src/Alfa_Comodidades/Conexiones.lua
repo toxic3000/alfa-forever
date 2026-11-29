@@ -23,7 +23,7 @@
 --   Co.AlEnlace(link) -> true si era de Alfa (el clic en «Invitar»)
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local Co = {}
 M.Conexiones = Co

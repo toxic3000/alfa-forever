@@ -19,7 +19,7 @@
 -- pieza al cambiar se pone en una segunda pasada (PLAYER_EQUIPMENT_CHANGED).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local type, pairs, ipairs, tonumber, format, sort = type, pairs, ipairs, tonumber, string.format, table.sort
 

@@ -115,6 +115,13 @@ local function oculto(msg) return R.FiltroSistema ~= nil and R.FiltroSistema(nil
 -- 1. Susurros a quien no está
 ---------------------------------------------------------------------------
 
+-- puente 1.5.0: el historial de raros de Alfa (AlfaDB.rares.history[reino],
+-- MN.U.HistorialRaros), sin el módulo de raros del motor.
+local function ponerHistorial(h)
+  local r = GetRealmName and GetRealmName()
+  if type(r) ~= "string" or r == "" then r = "?" end
+  AlfaDB.rares = { history = { [r] = h } }
+end
 step("Tu mentor desconectado: su aviso no sale y no se le cuenta nada", function()
   local Me = MN.Mentor
   conRed(function()
@@ -355,12 +362,11 @@ end)
 
 step("Un raro que viste caído no cuenta como cazado por ti", function()
   local Rl, Lo = MN.Reloj, MN.Logros
-  local Ra = A.Rares
-  check(Ra and Ra.History, "falta el historial de raros del motor")
-  if not (Ra and Ra.History) then return end
+  -- puente 1.5.0: el historial de raros guardado (sin el motor).
+  check(MN.U and MN.U.HistorialRaros, "falta el historial de raros de Alfa (U.HistorialRaros)")
   Rl.Olvidar()
-  local hist, h = Ra.History, {}
-  Ra.History = function() return h end
+  local antesRaros, h = AlfaDB.rares, {}
+  ponerHistorial(h)
   local reloj = GetServerTime()
   local un = UnitName
   local function raro(key, nombre) h[key] = { kind = "rare", id = 70, name = nombre, dead = reloj, t = reloj, map = map, x = 30, y = 40 } end
@@ -402,7 +408,7 @@ step("Un raro que viste caído no cuenta como cazado por ti", function()
     check(salio("^1E|r|Gorlash$", "GUILD"), "tu caza no le llegó a tu hermandad (1E|r)")
     A.Set("manada.logrosCompartir", false)
   end)
-  Ra.History = hist
+  AlfaDB.rares = antesRaros
   Rl.Olvidar()
   if not ok then error(e) end
 end)

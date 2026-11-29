@@ -371,8 +371,7 @@ end
 ---------------------------------------------------------------------------
 
 local function guiaAbierta()
-	local E = A.Engine
-	return E and type(E.GetGuide) == "function" and llamar(E.GetGuide) ~= nil
+	return llamar(M.Guia.Actual) ~= nil
 end
 
 local function volverAGuia()
@@ -845,6 +844,8 @@ local G = AlfaCerca or {}
 AlfaCerca = G
 G.Menu = function(ancla, pagina) return Ce.Menu(ancla, pagina) end
 G.Ir = function(tipo, linea) return Ce.Ir(tipo, linea) end
+-- 1.5.0: el lugar del más cercano (sin buscar ni mover la flecha) -> lo que da Ce.Lugar
+G.Lugar = function(tipo, linea) return Ce.Lugar(tipo, linea) end
 G.Tipos = function() return Ce.Tipos() end
 G.Texto = function(tipo, linea) return Ce.Texto(tipo, linea) end
 G.Nombre = function(tipo, linea) return Ce.Nombre(tipo, linea) end

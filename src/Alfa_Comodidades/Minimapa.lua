@@ -24,7 +24,7 @@
 -- (MinimapMixin:OnMouseWheel de Blizzard): no hace falta nada aquí.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local MASCARA_CUADRADA = "Interface\\Buttons\\WHITE8X8"
 
@@ -72,10 +72,12 @@ local function refrescarBorde()
 	borde:SetShown(cuadrado and not (M.EstiloMinimapaActivo and M.EstiloMinimapaActivo()))
 end
 
--- El botón del motor se coloca según la forma: que se acomode ya.
+-- El botón de Alfa se coloca según la forma: que se acomode ya (1.5.0: el
+-- de la base, AlfaBase.Minimapa, sin el motor).
 local function moverBotonAlfa()
-	local Maps = A.Maps
-	if Maps and Maps.RefreshMinimapButton then M.Seguro(Maps.RefreshMinimapButton) end
+	local B = rawget(_G, "AlfaBase")
+	local Mm = type(B) == "table" and B.Minimapa
+	if type(Mm) == "table" and type(Mm.Refrescar) == "function" then M.Seguro(Mm.Refrescar) end
 end
 
 local function ponerCuadrado(si)

@@ -1,46 +1,48 @@
 -- Alfa - Mundo: tus entrenadores y tus provisiones en el mapa (1.4.0, mejoras
 -- 35 y 36). toxic3000 / La Jauría. GPL-3.0.
 --
--- Dos capas propias de Alfa.Pins, solo de la zona donde estás:
+-- Dos capas propias de N.Pines, solo de la zona donde estás:
 --   mundo.entrenadores  el entrenador de tu clase y los de TUS oficios (si
 --                       aún no tienes ninguno, los de todos, para elegir);
 --   mundo.provisiones   quien vende comida y agua y quien repara.
 -- Son las que pide el jugador al llegar a un pueblo («¿dónde entreno?»,
--- «¿dónde compro agua?»), sin prender toda la capa de servicios del motor.
--- Si esa capa ya pinta la misma categoría (maps.servicePins con su filtro),
--- aquí no se repite.
+-- «¿dónde compro agua?»).
 --
--- Los datos son los papeles de los PNJ del Codex ("class:MAGE",
--- "trainer:186", "sells:food", "repair"): solo los amistosos para tu
--- facción y fuera de mazmorras. Se leen una vez por sesión, poco a poco (LOTE
--- por cuadro, fuera de combate) y solo con el Codex ya cargado (lo carga el
--- mapa de Alfa al abrirse, Marcas.lua). Nada se arma con las capas apagadas.
+-- 1.5.0 (R53): los datos son los de Alfa: lo que hace cada PNJ, de sus banderas
+-- (AlfaDatos.Info: entrena, vende, repara; de un entrenador, si es de clase y de
+-- cuál), lo que vende (AlfaDatos.Vende + ObjetoInfo: comida o agua) y, de
+-- ServiciosDatos.lua (tools/servicios.py), a qué facción atiende y qué oficio
+-- enseña. Solo los que te atienden y fuera de mazmorras. Se leen una vez por
+-- sesión, poco a poco (unos ms por cuadro, fuera de combate) y solo con los
+-- datos ya cargados (los carga el mapa de Alfa al abrirse, Marcas.lua). Nada se
+-- arma con las capas apagadas. Ya nada del Codex del motor.
 --
 --   Sv.Indexar(listo)  Sv.Listo()  Sv.Refrescar()
---   Sv.Entrenadores(zona) -> { { id, nombre, sub, que, puntos = { { x, y, f, z } } } }
---   Sv.Provisiones(zona)  -> lo mismo, con { comida, reparar }
+--   Sv.Entrenadores(zona) -> { { id, nombre, que, puntos = { { map, x, y } } } }
+--   Sv.Provisiones(zona)  -> lo mismo, con que = { comida, reparar }
+--   Sv.Datos(id) -> facción (1 A, 2 H, 3 las dos, 0 ninguna), oficio | nil
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local type, ipairs, pairs, pcall, tonumber, tostring, format, abs = type, ipairs, pairs, pcall, tonumber, tostring, string.format, math.abs
-local sort = table.sort
+local sort, find, sub = table.sort, string.find, string.sub
 
 local Sv = {}
 M.Servicios = Sv
 
 local CAPA_E, CAPA_P = "mundo.entrenadores", "mundo.provisiones"
 Sv.CAPA_E, Sv.CAPA_P = CAPA_E, CAPA_P
-local LOTE = 120
+local PRESUPUESTO_MS = 3
 local CERCA = 3   -- % del mapa: dos apariciones del mismo PNJ así de juntas son una
 local RIDING = 762
-local FACCION = { Alliance = "A", Horde = "H" }
+-- La clase del juego (UnitClass) -> su número en las bases (trainer_class).
+local CLASE = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
 
 local login = false
-local datos   -- papel -> { { id, nombre, sub, spawns, otros = { papel = true } } } (nil: sin leer)
-local leyendo -- { cola = { papel, ... }, i, ids, papel, porPapel, listo }
+local indice  -- zona -> { e, ... }  (e = { id, nombre, puntos, clase, oficio, comida, reparar })
+local leyendo -- { ids, i, porZona, listo }
 
 local function secreto(v) return issecretvalue ~= nil and type(v) ~= "nil" and issecretvalue(v) and true or false end
 
@@ -60,6 +62,12 @@ local function info()
 	local C = N.Cliente
 	local ok, i = pcall(function() return C and C.Jugador and C.Jugador() end)
 	return ok and type(i) == "table" and i or {}
+end
+
+local function reloj()
+	local f = rawget(_G, "debugprofilestop")
+	if type(f) == "function" then return f() end
+	return (os and os.clock and os.clock() or 0) * 1000
 end
 
 -- Tus oficios: las líneas que ya aprendiste (sin la equitación).
@@ -87,180 +95,198 @@ local function nombreOficio(linea)
 	return L["tu oficio"]
 end
 
--- Los papeles que hay que leer.
-local function papeles()
-	local lista = {}
-	if prendida(CAPA_E) then
-		local i = info()
-		if type(i.class) == "string" then lista[#lista + 1] = "class:" .. i.class end
-		local C = N.Cliente
-		for _, linea in pairs(C and C.OFICIOS or {}) do
-			if linea ~= RIDING then lista[#lista + 1] = "trainer:" .. linea end
+---------------------------------------------------------------------------
+-- ServiciosDatos.lua: «id<TAB>facción[;oficio]» por línea, en orden de id
+---------------------------------------------------------------------------
+local cacheDatos = {}
+function Sv.Datos(id)
+	id = tonumber(id)
+	local texto = M.SERVICIOS
+	if not (id and type(texto) == "string") then return nil end
+	local c = cacheDatos[id]
+	if c == nil then
+		c = false
+		local _, fin = find(texto, "\n" .. id .. "\t", 1, true)
+		if fin then
+			local resto = sub(texto, fin + 1, (find(texto, "\n", fin + 1, true) or #texto + 1) - 1)
+			local f, o = resto:match("^(%d+);?(%d*)$")
+			if f then c = { tonumber(f), tonumber(o) } end
 		end
+		cacheDatos[id] = c
 	end
-	if prendida(CAPA_P) then
-		lista[#lista + 1] = "sells:food"
-		lista[#lista + 1] = "repair"
-	end
-	return lista
+	if not c then return nil end
+	return c[1], c[2]
 end
+
+-- ¿Te atiende? (sin dato: sí, como antes con lo neutral)
+local function teAtiende(id)
+	local f = Sv.Datos(id)
+	if not f then return true end
+	local mia = info().faction
+	if mia == "Alliance" then return f % 2 == 1 end
+	if mia == "Horde" then return f >= 2 end
+	return f == 3
+end
+Sv.TeAtiende = teAtiende
 
 ---------------------------------------------------------------------------
 -- La lectura (una vez, poco a poco)
 ---------------------------------------------------------------------------
-local function codex()
-	local X = A.Codex
-	if not (X and type(X.IsLoaded) == "function" and X.IsLoaded() and type(X.WithRole) == "function" and type(X.Npc) == "function") then return nil end
-	return X
+local function datos()
+	local D = rawget(_G, "AlfaDatos")
+	if not (type(D) == "table" and D.Listo and D.Listo() and D.Cada and D.Info and D.Lugares) then return nil end
+	return D
 end
 
-local function amistoso(f)
-	local mio = FACCION[info().faction or ""]
-	return f == nil or f == "AH" or (mio ~= nil and type(f) == "string" and f:find(mio, 1, true) ~= nil)
+local vendeComida = {}
+local function comida(D, id)
+	local v = vendeComida[id]
+	if v ~= nil then return v end
+	v = false
+	local lista = D.Vende and D.Vende(id)
+	for _, e in ipairs(lista or {}) do
+		local o = D.ObjetoInfo and D.ObjetoInfo(e.id)
+		if o and (o.tipo == "comida" or o.tipo == "agua") then v = true break end
+	end
+	vendeComida[id] = v
+	return v
 end
 
--- Un PNJ y sus apariciones (agrupadas), o nil.
-local function leerPnj(X, id)
-	local ok, n = pcall(X.Npc, id)
-	if not (ok and type(n) == "table") or n.instance or not amistoso(n.faction) then return nil end
-	local pts = {}
-	for _, s in ipairs(type(n.spawns) == "table" and n.spawns or {}) do
-		local map, x, y = tonumber(s.map), tonumber(s.x), tonumber(s.y)
-		if map and x and y and x >= 0 and x <= 100 and y >= 0 and y <= 100 then
-			local f = s.f == "e" and "e" or nil
-			local junto = false
-			for _, p in ipairs(pts) do
-				if p.map == map and p.f == f and abs(p.x - x) < CERCA and abs(p.y - y) < CERCA then junto = true break end
-			end
-			if not junto then pts[#pts + 1] = { map = map, x = x, y = y, f = f, z = tonumber(s.z) } end
+-- Lo que hace un PNJ para ti: e | nil
+local function leer(D, id, clase)
+	local i = D.Info(id)
+	if not (i and i.es) then return nil end
+	local e = { id = id }
+	local algo = false
+	if i.es.entrena and i.entrenador then
+		if i.entrenador.tipo == 0 and clase and i.entrenador.clase == clase then e.clase, algo = true, true end
+		if i.entrenador.tipo == 2 then
+			local _, oficio = Sv.Datos(id)
+			if oficio then e.oficio, algo = oficio, true end
 		end
 	end
-	if #pts == 0 then return nil end
-	local nombre = n.name
-	if type(nombre) ~= "string" or nombre == "" or secreto(nombre) then nombre = nil end
-	local sub = type(n.subName) == "string" and n.subName ~= "" and not secreto(n.subName) and n.subName or nil
-	return { id = id, nombre = nombre, sub = sub, puntos = pts }
+	if i.es.repara then e.reparar, algo = true, true end
+	if i.es.vende and comida(D, id) and not (e.clase or e.oficio) then e.comida, algo = true, true end
+	if not algo or not teAtiende(id) then return nil end
+	return e
+end
+
+local function anotar(porZona, D, e)
+	local Nv = M.Niveles
+	for _, s in ipairs(D.Lugares(e.id) or {}) do
+		local map, x, y = tonumber(s.map), tonumber(s.x), tonumber(s.y)
+		local zona = map and Nv and Nv.ZonaDe and Nv.ZonaDe(map) or map
+		if zona and zona ~= map then
+			local C = N.Cliente
+			if C and C.MundoAMapa and s.c then
+				local ok, a, b = pcall(C.MundoAMapa, s.c, s.wx, s.wy, zona)
+				x, y = ok and N.LeerNumero(a) or nil, ok and N.LeerNumero(b) or nil
+			end
+		end
+		if zona and x and y and x >= 0 and x <= 100 and y >= 0 and y <= 100 then
+			local lista = porZona[zona]
+			if not lista then lista = {} porZona[zona] = lista end
+			local r
+			for _, o in ipairs(lista) do if o.id == e.id then r = o break end end
+			if not r then
+				r = { id = e.id, clase = e.clase, oficio = e.oficio, comida = e.comida, reparar = e.reparar, puntos = {} }
+				lista[#lista + 1] = r
+			end
+			local junto = false
+			for _, p in ipairs(r.puntos) do
+				if abs(p.x - x) < CERCA and abs(p.y - y) < CERCA then junto = true break end
+			end
+			if not junto then r.puntos[#r.puntos + 1] = { map = zona, x = x, y = y } end
+		end
+	end
 end
 
 local function paso()
 	local b = leyendo
 	if not b then return end
-	local X = codex()
-	if not X then leyendo = nil return end
+	local D = datos()
+	if not D then leyendo = nil return end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.servicios", function() N.Despues(0, paso) end)
 		return
 	end
-	local hechos = 0
-	while hechos < LOTE do
-		if not b.ids then
-			b.papel = b.cola[b.i]
-			if not b.papel then break end
-			local ok, ids = pcall(X.WithRole, b.papel)
-			b.ids, b.j, b.porPapel[b.papel] = ok and type(ids) == "table" and ids or {}, 1, {}
-		end
-		local id = b.ids[b.j]
-		if id then
-			local p = leerPnj(X, id)
-			if p then local l = b.porPapel[b.papel] l[#l + 1] = p end
-			b.j = b.j + 1
-			hechos = hechos + 1
-		else
-			b.ids, b.i = nil, b.i + 1
-		end
+	local t0 = reloj()
+	while b.i <= #b.ids do
+		local id = b.ids[b.i]
+		local ok, e = pcall(leer, D, id, b.clase)
+		if ok and e then pcall(anotar, b.porZona, D, e) end
+		b.i = b.i + 1
+		if reloj() - t0 >= PRESUPUESTO_MS then break end
 	end
-	if b.cola[b.i] then N.Despues(0, paso) return end
-	-- Los entrenadores que también son vendedores venden lo de su oficio: fuera de «comida».
-	local entrenan = {}
-	for papel, l in pairs(b.porPapel) do
-		if papel:sub(1, 8) == "trainer:" or papel:sub(1, 6) == "class:" then for _, p in ipairs(l) do entrenan[p.id] = true end end
-	end
-	if b.porPapel["sells:food"] then
-		local quedan = {}
-		for _, p in ipairs(b.porPapel["sells:food"]) do if not entrenan[p.id] then quedan[#quedan + 1] = p end end
-		b.porPapel["sells:food"] = quedan
-	end
-	datos = b.porPapel
+	if b.i <= #b.ids then N.Despues(0, paso) return end
+	indice = b.porZona
 	leyendo = nil
 	local fin = b.listo
 	Sv.Refrescar()
 	if fin then pcall(fin) end
 end
 
--- Lee los papeles (una vez por sesión); `listo` al terminar. -> true si ya estaban.
+-- Lee los datos (una vez por sesión); `listo` al terminar. -> true si ya estaban.
 function Sv.Indexar(listo)
-	local quiero = papeles()
-	if datos then
-		local falta = false
-		for _, p in ipairs(quiero) do if not datos[p] then falta = true end end
-		if not falta then if listo then listo() end return true end
-	end
+	if indice then if listo then listo() end return true end
 	if leyendo then return false end
-	if not codex() or #quiero == 0 then return false end
-	local cola = {}
-	for _, p in ipairs(quiero) do if not (datos and datos[p]) then cola[#cola + 1] = p end end
-	leyendo = { cola = cola, i = 1, porPapel = datos or {}, listo = listo }
+	local D = datos()
+	if not D or not (prendida(CAPA_E) or prendida(CAPA_P)) then return false end
+	-- Solo los que tienen algo que ofrecer (ServiciosDatos los trae a todos): pocos.
+	local ids = {}
+	for id in (M.SERVICIOS or ""):gmatch("\n(%d+)\t") do ids[#ids + 1] = tonumber(id) end
+	leyendo = { ids = ids, i = 1, porZona = {}, listo = listo, clase = CLASE[info().class or ""] }
 	N.Despues(0, paso)
 	return false
 end
 
-function Sv.Listo() return datos ~= nil end
-function Sv.Olvidar() datos, leyendo = nil, nil end
+function Sv.Listo() return indice ~= nil end
+function Sv.Olvidar() indice, leyendo = nil, nil end
 
 ---------------------------------------------------------------------------
 -- Lo de una zona
 ---------------------------------------------------------------------------
-local function deZona(lista, zona, que, out, visto)
-	for _, p in ipairs(lista or {}) do
-		local pts = {}
-		for _, s in ipairs(p.puntos) do if s.map == zona then pts[#pts + 1] = s end end
-		if #pts > 0 then
-			local e = visto[p.id]
-			if e then
-				e.que[que] = true
-			else
-				e = { id = p.id, nombre = p.nombre, sub = p.sub, puntos = pts, que = { [que] = true } }
-				visto[p.id] = e
-				out[#out + 1] = e
-			end
-		end
-	end
+local function nombreDe(e)
+	local D = rawget(_G, "AlfaDatos")
+	local n = D and D.Nombre and D.Nombre("pnj", e.id)
+	if type(n) == "string" and n ~= "" and not secreto(n) then return n end
+	return nil
+end
+
+local function copia(e, que)
+	return { id = e.id, nombre = nombreDe(e), puntos = e.puntos, que = que }
 end
 
 local function ordenar(out)
-	sort(out, function(a, b) return (a.nombre or "") < (b.nombre or "") end)
+	sort(out, function(a, b)
+		local na, nb = a.nombre or "", b.nombre or ""
+		if na ~= nb then return na < nb end
+		return a.id < b.id
+	end)
 	return out
 end
 
--- ¿La capa de servicios del motor ya pinta esta categoría?
-local function delMotor(cat)
-	return N.Ajuste("maps.servicePins") == true and N.Ajuste("maps.serviceFilters." .. cat) == true
-end
-
 function Sv.Entrenadores(zona)
-	local out, visto = {}, {}
-	if not (datos and zona) then return out end
-	local i = info()
-	if type(i.class) == "string" and not delMotor("class") then deZona(datos["class:" .. i.class], zona, "clase", out, visto) end
-	if not delMotor("trainer") then
-		local mios = Sv.MisOficios()
-		-- Sin oficios todavía: todos, para que elijas.
-		local C = N.Cliente
-		local lineas = mios
-		if #mios == 0 then
-			lineas = {}
-			for _, l in pairs(C and C.OFICIOS or {}) do if l ~= RIDING then lineas[#lineas + 1] = l end end
-		end
-		for _, linea in ipairs(lineas) do deZona(datos["trainer:" .. linea], zona, linea, out, visto) end
+	local out = {}
+	if not (indice and zona) then return out end
+	local mios = {}
+	for _, l in ipairs(Sv.MisOficios()) do mios[l] = true end
+	local todos = next(mios) == nil -- sin oficios todavía: todos, para que elijas
+	for _, e in ipairs(indice[zona] or {}) do
+		local que = {}
+		if e.clase then que.clase = true end
+		if e.oficio and (todos or mios[e.oficio]) then que[e.oficio] = true end
+		if next(que) then out[#out + 1] = copia(e, que) end
 	end
 	return ordenar(out)
 end
 
 function Sv.Provisiones(zona)
-	local out, visto = {}, {}
-	if not (datos and zona) then return out end
-	if not delMotor("vendor") then deZona(datos["sells:food"], zona, "comida", out, visto) end
-	if not delMotor("repair") then deZona(datos["repair"], zona, "reparar", out, visto) end
+	local out = {}
+	if not (indice and zona) then return out end
+	for _, e in ipairs(indice[zona] or {}) do
+		if e.comida or e.reparar then out[#out + 1] = copia(e, { comida = e.comida or nil, reparar = e.reparar or nil }) end
+	end
 	return ordenar(out)
 end
 
@@ -270,7 +296,7 @@ end
 local function llevar(e, s)
 	local Nav = N.Viaje
 	if not (Nav and type(Nav.Destino) == "function") then return end
-	pcall(Nav.Destino, s.map, s.x, s.y, e.nombre or L["Tu destino"], s.f, "npc", s.z)
+	pcall(Nav.Destino, s.map, s.x, s.y, e.nombre or L["Tu destino"], nil, "npc")
 end
 
 local function queHace(e)
@@ -294,12 +320,11 @@ local function pines(lista, icono, tono, prioridad)
 		local nombre = e.nombre or que
 		for _, s in ipairs(e.puntos) do
 			out[#out + 1] = {
-				map = s.map, x = s.x, y = s.y, f = s.f, icon = type(icono) == "function" and icono(e) or icono, size = 15,
+				map = s.map, x = s.x, y = s.y, icon = type(icono) == "function" and icono(e) or icono, size = 15,
 				color = col, priority = prioridad, label = nombre,
 				tooltip = function(tip)
 					tip:SetText(nombre, rgb("text"))
-					if e.sub then tip:AddLine(e.sub, rgb("textDim")) end
-					tip:AddLine(que, rgb(tono))
+					if e.nombre then tip:AddLine(que, rgb(tono)) end
 					tip:AddLine(L["Clic: la flecha te lleva."], rgb("textDim"))
 				end,
 				onClick = function(boton) if boton == "LeftButton" then llevar(e, s) end end,
@@ -326,8 +351,10 @@ function Sv.Refrescar()
 	local zona = M.Descubrir and M.Descubrir.Zona()
 	local e, p = prendida(CAPA_E), prendida(CAPA_P)
 	if not ((e or p) and zona) then Pins.Limpiar(CAPA_E) Pins.Limpiar(CAPA_P) return end
-	if not Sv.Indexar() then
-		if not datos then Pins.Limpiar(CAPA_E) Pins.Limpiar(CAPA_P) return end
+	if not Sv.Indexar() and not indice then
+		Pins.Limpiar(CAPA_E)
+		Pins.Limpiar(CAPA_P)
+		return
 	end
 	poner(Pins, CAPA_E, e and pines(Sv.Entrenadores(zona), iconoEntrenador, "npc", 2) or nil)
 	poner(Pins, CAPA_P, p and pines(Sv.Provisiones(zona), iconoProvision, "place", 1) or nil)
@@ -361,12 +388,11 @@ end
 for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "SKILL_LINES_CHANGED" }) do
 	N.Evento(ev, function() if login then pronto(2) end end)
 end
+N.Evento("ADDON_LOADED", function(_, nombre)
+	if nombre == "Alfa_Datos" and login and (prendida(CAPA_E) or prendida(CAPA_P)) then pronto(2) end
+end)
 if N.Escuchar then
-	N.Escuchar("CODEX_LOADED", function() if login and (prendida(CAPA_E) or prendida(CAPA_P)) then pronto(1) end end)
 	N.Escuchar("SETTING_CHANGED", function(path)
-		if path == "" or path == "mundo" or path == CAPA_E or path == CAPA_P or path == "maps.servicePins"
-			or (type(path) == "string" and path:find("^maps%.serviceFilters")) then
-			pronto(0)
-		end
+		if path == "" or path == "mundo" or path == CAPA_E or path == CAPA_P then pronto(0) end
 	end)
 end

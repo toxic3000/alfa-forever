@@ -25,6 +25,7 @@ import ctypes.wintypes as wt
 import io
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -70,10 +71,28 @@ def memoria_mb(p) -> int:
     return 0
 
 
+def entorno_de(escena: str) -> dict:
+    """1.5.0 (C73): lo que una escena pide del banco en su cabecera, con líneas
+    «-- banco: NOMBRE=valor» entre sus 20 primeras (BANCO_RECARGA=2: dos vueltas
+    con un /reload en medio). Lo que se le pasa a correr() manda sobre esto."""
+    ruta = RAIZ / "tools" / "banco" / escena
+    out = {}
+    try:
+        lineas = ruta.read_text(encoding="utf-8", errors="replace").splitlines()[:20]
+    except OSError:
+        return out
+    for l in lineas:
+        m = re.match(r"^--\s*banco:\s*([A-Z_][A-Z0-9_]*)=(\S+)\s*$", l)
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
 def correr(escena: str, entorno: dict | None = None, modulos: str | None = None, dist=None):
     """-> (líneas de salida, None o por qué se cortó). `dist` (1.4.3) corre contra
     otra carpeta sin tocar DIST (así se puede usar desde varios hilos a la vez)."""
     dist = pathlib.Path(dist) if dist else DIST
+    entorno = {**entorno_de(escena), **(entorno or {})}
     codigo = ("import sys, runpy; sys.path.insert(0, %r); sys.argv = ['run.py', %r, %r, %r]; "
               "runpy.run_path(%r, run_name='__main__')" % (str(SITE), str(dist), modulos or MODULOS, escena, str(RAIZ / "tools" / "banco" / "run.py")))
     p = subprocess.Popen([sys.executable, "-u", "-c", codigo], cwd=RAIZ, stdout=subprocess.PIPE,
@@ -213,6 +232,12 @@ def _escena(escena: str) -> tuple:
             import shutil
             shutil.rmtree(carpeta, ignore_errors=True)
         return salida, cortado
+    if escena == "prueba_140_dia.lua":
+        # 1.5.0 (C74): el día de juego otra vez, con los secretos al azar (cada
+        # respuesta del juego sale secreta o no: BANCO_SECRETOS=azar, semilla fija).
+        salida, cortado = correr(escena)
+        s, c = correr(escena, {"BANCO_SECRETOS": "azar"})
+        return salida + ["-- prueba_140_dia.lua con BANCO_SECRETOS=azar"] + s, cortado or c
     if escena == "prueba_147_fabrica.lua":
         # 1.4.7: los valores de fábrica contra tools/banco/referencia/fabrica.json
         # (tools/fabrica.py): una ruta que falta o que cambió falla.
@@ -238,7 +263,12 @@ def _escena(escena: str) -> tuple:
 
 # Las que más tardan van primero, para que no queden solas al final.
 LARGAS = ("prueba_149_cuentas.lua", "prueba_137c_bugs.lua", "prueba.lua", "prueba_140_revision.lua", "prueba_ajustes.lua", "prueba_botones.lua",
-          "prueba_letras.lua", "prueba_140_dia.lua")
+          "prueba_letras.lua", "prueba_140_dia.lua", "prueba_150_jugador.lua")  # (1.5.0: el jugador 1-60, ~1 min)
+# 1.5.0: las escenas que miden milisegundos (lo peor de una frase de Lya, de una
+# ruta, de evaluar los pasos) corren solas, antes de las demás, como el tope de la
+# entrada: con 8 a la vez, el reloj del banco (tiempo real) se llevaba los tirones
+# de las otras y fallaban sin que Alfa fuera más lenta. Los topes son los mismos.
+SOLAS = ("prueba_140_control.lua", "prueba_149_viaje.lua", "prueba_150_motor_guias.lua")
 
 
 def main() -> int:
@@ -257,6 +287,7 @@ def main() -> int:
     with contextlib.redirect_stdout(buf):
         entrada_mala = tope_entrada()
     texto_entrada = buf.getvalue()
+    solas = {e: _escena(e) for e in SOLAS if (RAIZ / "tools" / "banco" / e).is_file()}
 
     # prueba.lua y las pruebas de cada área (tools/banco/prueba_*.lua).
     escenas = ["prueba.lua"] + sorted(x.name for x in (RAIZ / "tools" / "banco").glob("prueba_*.lua"))
@@ -265,13 +296,13 @@ def main() -> int:
     trabajos_lenguas = lenguas.trabajos()
     orden = sorted(escenas, key=lambda e: (e not in LARGAS, LARGAS.index(e) if e in LARGAS else 0))
     with ThreadPoolExecutor(max_workers=hilos()) as pool:
-        futuro_escena = {e: pool.submit(_escena, e) for e in orden}
+        futuro_escena = {e: pool.submit(_escena, e) for e in orden if e not in solas}
         futuro_guias = pool.submit(_guias)
         futuro_galeria = {g: pool.submit(correr, g) for g in galerias}
         futuro_lengua = [(clave, pool.submit(fn)) for clave, fn in trabajos_lenguas]
 
         for escena in escenas:
-            salida, cortado = futuro_escena[escena].result()
+            salida, cortado = solas[escena] if escena in solas else futuro_escena[escena].result()
             if escena != "prueba.lua":
                 print("--", escena)
             for l in salida:
@@ -415,6 +446,18 @@ def main() -> int:
         except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
             print(f"{etiqueta}: no se pudo revisar:", e)
             malo = True
+    # 1.5.0 (oleada 2): las guías de subir de nivel generadas (tools/guias.py --revisar):
+    # previas, niveles, máscaras de raza y clase, catálogo y tamaños, sin generarlas.
+    try:
+        import guias
+        problemas_guias = guias.revisar()
+        for m in problemas_guias[:40]:
+            print("GUIAS", m)
+        print(f"GUIAS: {len(problemas_guias)} problemas en las guías generadas")
+        malo = bool(problemas_guias) or malo
+    except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
+        print("GUIAS: no se pudo revisar:", e)
+        malo = True
     # 1.4.3 (98): funciones restringidas del juego (HasRestrictions) fuera de la
     # lista revisada (tools/restringidas.py, tools/restringidas.json).
     import restringidas

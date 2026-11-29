@@ -628,6 +628,11 @@ local function retoques140(out)
 		local ok, err = pcall(Theme.RETOQUES[i], out)
 		if not ok and geterrorhandler then geterrorhandler()(err) end
 	end
+	-- Alfa 1.5.0: los retoques viven en el Kit (K.Retoque: alto contraste, tu
+	-- bando); el tema los toma de ahí para que sus ventanas se vean igual.
+	local Nu = rawget(_G, "AlfaNucleo")
+	local Kit = type(Nu) == "table" and Nu.Kit
+	if type(Kit) == "table" and type(Kit.CorrerRetoques) == "function" then Kit.CorrerRetoques(out) end
 end
 
 local function rutas139(out)
@@ -1117,6 +1122,10 @@ end
 local ESCALA_GRANDE = { 10, 11, 12, 13, 15, 18, 22, 26 }
 function Theme.LetraGrande() return get("nucleo.letraGrande") and true or false end
 function Theme.Escalon(size)
+	-- Alfa 1.5.0 (U24): la letra tiene tres escalones; los cuenta el Kit.
+	local Nu = rawget(_G, "AlfaNucleo")
+	local Kit = type(Nu) == "table" and Nu.Kit
+	if type(Kit) == "table" and type(Kit.Escalon) == "function" then return Kit.Escalon(size) end
 	if type(size) ~= "number" or size >= 26 or not Theme.LetraGrande() then return size end
 	for _, s in ipairs(ESCALA_GRANDE) do
 		if s > size then return s end
@@ -2421,6 +2430,12 @@ if B.Escuchar then
 		S = primitives
 		Theme.Refresh()
 	end)
+end
+
+-- Alfa 1.5.0: el Kit arma su propia paleta; cuando la rehace por algo que no
+-- es un ajuste (el bando de prueba, K.Refrescar), el tema la sigue.
+if B.Escuchar then
+	B.Escuchar("ALFA_PALETA", function() Theme.Refresh() end)
 end
 
 -- Keep the shadow and border crisp when the pixel grid moves.

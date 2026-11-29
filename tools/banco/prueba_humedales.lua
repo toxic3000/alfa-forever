@@ -87,7 +87,16 @@ print("errores al entrar:", #ERRORS)
 for i = 1, #ERRORS do print("   " .. tostring(ERRORS[i]):sub(1, 400)) end
 
 local A = Alfa
-local E = A.Engine
+-- puente 1.5.0: el plan va por el motor propio (AlfaGuia); lo que la prueba pedía al
+-- motor viejo se lee con los nombres de AlfaGuia (la vista trae el espejo goals/t/quest/status).
+local Gu = AlfaGuia
+local E = {
+  GetGuide = function() return Gu.Actual() end,
+  GetStepCount = function() return Gu.Total() end,
+  GetStepView = function(i) return Gu.Vista(i) end,
+  GetStepIndex = function() return Gu.Indice() end,
+  GetLiveStep = function() return (Gu.PasoVivo()) end,
+}
 local Ru = NS_OF("Alfa_Rutas")
 local marco
 local function correr()
@@ -128,10 +137,11 @@ step("humedales: el plan de 7 misiones las hace y las entrega", function()
   print(describir())
   if not E.GetStepIndex() then error("el plan no tiene paso") end
   local entregas, hacer = {}, {}
-  for _, s in ipairs(g.steps) do
-    for _, m in ipairs(s.goals) do
-      if m.t == "turnin" then entregas[m.quest] = true end
-      if m.quest and m.t ~= "turnin" and m.t ~= "note" then hacer[m.quest] = true end
+  -- (puente 1.5.0: los pasos del motor propio traen `objetivos` con `tipo` y `mision`)
+  for _, s in ipairs(g.pasos) do
+    for _, m in ipairs(s.objetivos) do
+      if m.tipo == "entregar" then entregas[m.mision] = true end
+      if m.mision and m.tipo ~= "entregar" and m.tipo ~= "nota" then hacer[m.mision] = true end
     end
   end
   for _, q in ipairs({ 285, 98208, 472, 464, 471, 289, 98221 }) do

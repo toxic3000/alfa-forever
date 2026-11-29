@@ -25,10 +25,9 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
-M.N, M.A, M.K, M.L = N, A, K, L
+M.N, M.K, M.L = N, K, L
 
 local ID = "combate"
 M.ID = ID

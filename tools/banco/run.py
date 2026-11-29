@@ -42,8 +42,7 @@ def toc_meta(folder: pathlib.Path) -> dict:
     return meta
 
 
-def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+def main_una() -> int:
     lua = lua51.LuaRuntime(unpack_returned_tuples=True)
     named = lua.eval("function(src, name) local f, e = loadstring(src, '@' .. name) if not f then error(e) end return f() end")
     named((HERE / "mock.lua").read_text(encoding="utf-8"), "mock.lua")
@@ -129,8 +128,18 @@ def main() -> int:
         named(pathlib.Path(guardadas).read_text(encoding="utf-8"), "guardadas.lua")
     for name in ADDONS:
         load_addon(name)
+    # 1.5.0 (paquete 5): lo que las pruebas viejas le ponen al Nav del motor, también a N.Viaje.
+    if (HERE / "puente150.lua").exists():
+        named((HERE / "puente150.lua").read_text(encoding="utf-8"), "puente150.lua")
+    # 1.5.0 (C73): la vuelta de esta corrida (BANCO_RECARGA), para la escena.
+
+    g.BANCO_FASE_RECARGA = int(os.environ.get("BANCO_VUELTA") or 0)
+    g.BANCO_VUELTAS = int(os.environ.get("BANCO_RECARGA") or 0)
     named(SCRIPT, 'drive.lua')
     if guardadas:
+        # Como al salir o con /reload: el juego avisa antes de escribir lo guardado.
+        if os.environ.get("BANCO_RECARGA"):
+            FIRE_EVENT("PLAYER_LOGOUT")
         nombres = []
         for name in ADDONS:
             meta = g.ADDON_META[name]
@@ -205,6 +214,40 @@ def main() -> int:
         print("ERROR x%d %s" % (seen[k], e))
     print("errors:", len(errs))
     return 1 if errs else 0
+
+
+def main() -> int:
+    """1.5.0 (C73): BANCO_RECARGA=n corre la escena n veces en procesos de Lua
+    nuevos, con las variables guardadas de la vuelta anterior (como un /reload:
+    PLAYER_LOGOUT, se escribe lo guardado, se cargan otra vez todos los módulos).
+    La escena sabe en qué vuelta va por BANCO_FASE_RECARGA (1..n). Sin ella, una vez."""
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    try:
+        vueltas = int(os.environ.get("BANCO_RECARGA") or 0)
+    except ValueError:
+        vueltas = 0
+    if vueltas <= 1:
+        return main_una()
+    import tempfile
+    carpeta = pathlib.Path(tempfile.mkdtemp(prefix="alfa_recarga_"))
+    archivo = carpeta / "guardadas.lua"
+    antes = {k: os.environ.get(k) for k in ("BANCO_GUARDADAS", "BANCO_VUELTA")}
+    malo = 0
+    try:
+        os.environ["BANCO_GUARDADAS"] = str(archivo)
+        for vuelta in range(1, vueltas + 1):
+            os.environ["BANCO_VUELTA"] = str(vuelta)
+            print("BANCO_RECARGA: vuelta %d de %d" % (vuelta, vueltas))
+            malo = main_una() or malo
+    finally:
+        for k, v in antes.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        import shutil
+        shutil.rmtree(carpeta, ignore_errors=True)
+    return malo
 
 
 if __name__ == "__main__":

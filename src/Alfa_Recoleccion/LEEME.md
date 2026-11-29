@@ -1,6 +1,6 @@
 # Alfa - Recolección
 
-Muestra en el mapa del mundo y en el minimapa los nodos de **minería**, **hierbas**, **bancos de peces** y **tesoros** de WoW Forever: los de la base propia de Alfa (`BaseAlfa.lua`, desde la 1.4.7: unos 28 000 puntos de VMaNGOS y CMaNGOS, armada por `tools/nodos.py`), lo que la base de respaldo (`Base.lua`, unos 35 000 puntos en 46 zonas) tiene y la propia no (se va cuando la propia cubra el 95 %: `docs/notas-1.4.7/nodos.md`; el origen de cada una está en `CREDITOS.md`), más los que tú descubres al recolectar. Arma **rutas de farmeo** en tu zona y lleva el **historial** de lo que recolectas.
+Muestra en el mapa del mundo y en el minimapa los nodos de **minería**, **hierbas**, **bancos de peces** y **tesoros** de WoW Forever: los de la base propia de Alfa (unos 30 000 puntos de VMaNGOS y CMaNGOS, armada por `tools/nodos.py`; desde la 1.5.0 es la única y se carga a pedido: el índice chico, `BaseIndice.lua`, al entrar, y los puntos, el paquete `Alfa_Recoleccion_Nodos`, la primera vez que el mapa, el minimapa o una ruta los piden), más los que tú descubres al recolectar (y lo que solo tiene Forever, que Alfa aprende la primera vez que lo recolectas). Arma **rutas de farmeo** en tu zona y lleva el **historial** de lo que recolectas. Cobertura y origen: `docs/notas-1.5.0/nodos.md` y `CREDITOS.md`.
 
 ## Qué hace
 
@@ -11,7 +11,9 @@ Muestra en el mapa del mundo y en el minimapa los nodos de **minería**, **hierb
 - **Detección** por el hechizo (enviado, terminado y botín) y además por el objeto que da el botín, así reconoce nodos con nombres que no conoce (y los aprende) y los bancos de peces.
 - **Ruta de farmeo**: en tu zona, junta los nodos del tipo o recurso elegido en paradas, los ordena en una vuelta cerrada corta (vecino más cercano + 2-opt, sin trabar el juego) y la dibuja en el mapa. "Guiarme" pone la flecha en la parada más cercana y pasa a la siguiente al llegar o al recolectar ahí. No incluye lo que tu habilidad aún no alcanza.
 - **Historial** (por personaje): esta sesión por recurso y por tipo, por hora, lo que obtuviste, por zona y las sesiones anteriores. Una sesión sigue tras un `/reload`.
-- **Sin otros addons**: Alfa no depende de ningún addon de recolección ni importa de ellos; la base incluida (con su aviso de licencia MIT) y lo que tú descubres son todo lo que usa.
+- **Sin otros addons**: Alfa no depende de ningún addon de recolección ni importa de ellos; su base propia y lo que tú descubres son todo lo que usa.
+- **Lo que sale vacío pesa menos** (1.5.0): una parada a la que llegas y no hay nada se recuerda; la siguiente ruta la deja para después (y recolectar ahí lo olvida).
+- **«Llévame»** elige la zona por lo probable que es ver vivo lo que buscas (la plata sale pocas veces en las vetas de estaño: lo dicen las bases), y completa con los datos de Alfa las zonas donde la base no lo tiene («sin ver aún»).
 - **Página con el Kit** (`Recoleccion.lua`): arriba tu ruta de farmeo con la acción de ahora (crearla, guiarte con su avance en huellas, detenerla o borrarla) y qué recolectar (tipo y recurso); después esta sesión en números (solo si ya recolectaste algo); lo recolectado en listas que solo aparecen con datos (por recurso, objetos, por zona, sesiones anteriores; sin nada, el lobo dormido con qué hacer); los ajustes y tus datos (borrar lo descubierto o el historial, con confirmación).
 - **Alfa_Mundo**: si está, cada tipo es una capa en su control de capas (`recoleccion.mineria`, `recoleccion.hierbas`, `recoleccion.pesca`, `recoleccion.tesoros`).
 

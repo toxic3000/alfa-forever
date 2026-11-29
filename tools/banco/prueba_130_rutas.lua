@@ -270,7 +270,9 @@ step("El botón del objeto del motor: nombre, avance, tecla y la huella al poder
   check(_G.AlfaPasoObjeto == nil, "Alfa hizo otro botón seguro del objeto")
   b.itemID = 9001
   b:Show()
-  con(A.QoL, { CurrentStep = function() return { goals = { { t = "use", item = 9001, status = "active", progress = { cur = 2, max = 5 } } } } end }, function()
+  -- puente 1.5.0: el avance sale del paso vivo del motor propio (AlfaGuia.PasoVivo)
+  local vista = { objetivos = { { tipo = "hacer", objeto = 9001, estado = "abierta", avance = { cur = 2, max = 5 } } } }
+  con(AlfaGuia, { PasoVivo = function() return 1, vista end }, function()
     con(Ru, { NombreObjeto = function() return "Antorcha" end }, function()
       Ob.Enganchar()
       Ob.Pintar()
@@ -456,6 +458,9 @@ step("Barcos y zepelines en el mapa, con su cuenta atrás", function()
     NextArrival = function(kind, id, now, lado) if lado == "a" then return 80, 110, true end return nil end,
     NextDeparture = function() return 175, 100, false end,
   }
+  -- puente 1.5.0: los horarios son de Alfa (N.Viaje.Horarios), con los mismos nombres
+  local horariosAntes = AlfaNucleo.Viaje.Horarios
+  AlfaNucleo.Viaje.Horarios = function() return X end
   con(Nav, { GetTravelData = function() return DATOS end }, function()
     con(A, { Transit = X, Pins = { SetLayer = function(n, p) capas[n] = p end, ClearLayer = function(n) capas[n] = false end } }, function()
       local l = Bc.Lista()
@@ -484,6 +489,7 @@ step("Barcos y zepelines en el mapa, con su cuenta atrás", function()
       A.Set("rutas.horarios", nil)
     end)
   end)
+  AlfaNucleo.Viaje.Horarios = horariosAntes
 end)
 
 ---------------------------------------------------------------------------

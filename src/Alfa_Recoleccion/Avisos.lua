@@ -17,7 +17,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local R = M.R
 local L = N.Textos(M.EN)
@@ -138,8 +137,17 @@ function Av.AlError(texto)
 			local En = rawget(_G, "AlfaEnciclopedia")
 			if enBanco and enBanco > 0 then
 				acciones = { { texto = L["Llévame al banco"], alClic = function()
-					local cerca = A.Nav and A.Nav.nearby
-					if cerca and cerca.Go then pcall(cerca.Go, "bank") end
+					-- (1.5.0: el banco más cercano de tu lado, con lo propio de Alfa)
+					local Ll = M.Llevar
+					local ok, por = false, nil
+					if Ll and Ll.IrServicio then ok, por = Ll.IrServicio("banco", L["Banco"]) end
+					if not ok then
+						N.Imprimir(por == "combate" and L["Te llevo en cuanto termine la pelea."]
+							or L["No sé dónde queda un banco desde aquí: pregúntale a un guardia de la ciudad."])
+						if por == "combate" and N.FueraDeCombate then
+							N.FueraDeCombate("recoleccion.banco", function() Ll.IrServicio("banco", L["Banco"]) end)
+						end
+					end
 				end } }
 			elseif type(En) == "table" and type(En.Abrir) == "function" then
 				acciones = { { texto = L["¿Dónde la compro?"], alClic = function() pcall(En.Abrir, "objeto", h.id) end } }

@@ -23,7 +23,7 @@
 -- condición no se cumple (salvo `sobreVida`, que entonces no estorba).
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local P = {}
 M.Prioridad = P
 
@@ -86,13 +86,15 @@ local function nivel() return numero(M.Llamar(UnitLevel, "player")) end
 ---------------------------------------------------------------------------
 function P.Ramas() return M.PRIORIDADES[M.Clase() or ""] or {} end
 
--- La de tus talentos según el motor (Gear cuenta tus puntos): clave, fuente.
+-- La de tus talentos según el juicio de equipo de Alfa (N.Equipo.Rama: cuenta
+-- tus puntos; 1.5.0, antes el del motor): clave, "talents" | otra fuente.
 local function claveMotor()
-	local G = A.Gear
-	if type(G) ~= "table" or type(G.GetSpec) ~= "function" then return nil end
-	local ok, k, _, fuente = pcall(G.GetSpec)
-	if ok and type(k) == "string" then return k, fuente end
-	return nil
+	local E = N.Equipo
+	if type(E) ~= "table" or type(E.Rama) ~= "function" then return nil end
+	local ok, k, _, fuente = pcall(E.Rama)
+	if not (ok and type(k) == "string") then return nil end
+	if fuente == "talentos" or fuente == "build" then fuente = "talents" end
+	return k, fuente
 end
 
 local function elegir(defs)

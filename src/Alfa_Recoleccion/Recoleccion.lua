@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local R, Ruta = M.R, M.Ruta
 local L = N.Textos(M.EN)
@@ -187,15 +186,18 @@ local function tipoRuta()
 end
 R.TipoRuta = tipoRuta
 
--- La flecha al instructor de una profesión más cercano (Buscar cerca del
--- motor: Alfa.Nav.nearby.Go("trainer", línea)); sin eso, cómo encontrarlo.
+-- La flecha al instructor de una profesión más cercano (1.5.0: con lo propio
+-- de Alfa, Llevar.lua Ll.IrServicio); sin eso, cómo encontrarlo.
+local OFICIO_TIPO = { [186] = "mineria", [182] = "hierbas", [356] = "pesca" }
 local function irInstructor(linea)
-	local Nav = A.Nav
-	local near = type(Nav) == "table" and Nav.nearby
-	if type(near) == "table" and type(near.Go) == "function" then
-		local ok, puesto = pcall(near.Go, "trainer", linea)
-		if ok and puesto and N.EmpezarRuta then N.EmpezarRuta() end
-		return
+	local Ll = M.Llevar
+	local tipo = OFICIO_TIPO[linea]
+	if tipo and Ll and Ll.IrServicio then
+		local ok = Ll.IrServicio(tipo, L["Instructor de %s"]:format(R.NombreOficio(tipo) or ""))
+		if ok then
+			if N.EmpezarRuta then N.EmpezarRuta() end
+			return
+		end
 	end
 	N.Imprimir(L["Pregúntale a un guardia de la ciudad por el instructor de la profesión."])
 end

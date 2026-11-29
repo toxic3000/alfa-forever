@@ -201,7 +201,8 @@ step("«Sube al nivel N»: dónde rinde más, sin el Codex", function()
         local r = Nv.DondeRinde(true)
         check(r and r.npc == 31 and r.mision == 802, "sin el Codex no dijo dónde rinde más: " .. tostring(r and r.nombre))
         check(r and r.p and r.p.x == 51, "el lugar no es el del enemigo")
-        local d = Nv.Aviso({ index = 4, goals = { { t = "level", status = "active", xpLeft = 400, subject = "13" } } }, 4)
+        -- puente 1.5.0: la vista del motor propio (tipo «subir», su nivel)
+        local d = Nv.Aviso({ index = 4, objetivos = { { tipo = "subir", estado = "abierta", nivel = 13 } } }, 4)
         check(d and d.texto and d.texto:find("Ladrón Mano Negra", 1, true) and d.uno, "el aviso de nivel no dice dónde rinde más")
       end)
     end)
@@ -383,6 +384,9 @@ step("Barcos: «4 min» hasta el último minuto, el texto exacto al pasar el rat
     NextArrival = function(kind, id, now, lado) if lado == "a" then return llega - (now - t0), llega + 30 - (now - t0), true end return nil end,
     NextDeparture = function() return 175, 100, false end,
   }
+  -- puente 1.5.0: los horarios son de Alfa (N.Viaje.Horarios), con los mismos nombres
+  local horariosAntes = N.Viaje.Horarios
+  N.Viaje.Horarios = function() return X end
   local pines
   WorldMapFrame:Hide()
   con(Nav, { GetTravelData = function() return DATOS end }, function()
@@ -409,6 +413,7 @@ step("Barcos: «4 min» hasta el último minuto, el texto exacto al pasar el rat
       WorldMapFrame:Hide()
     end)
   end)
+  N.Viaje.Horarios = horariosAntes
 end)
 
 step("El circuito cede mientras ordena (el 2-opt no traba el juego)", function()

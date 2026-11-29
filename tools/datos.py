@@ -51,6 +51,23 @@ patch 10); lo que no tenga, de CMaNGOS.
     guarda en tools/datos_resumen.json y se compara con el de la corrida anterior:
     avisa caídas de más del 2 % y crecimientos de más del 20 %.
   - ESQUEMA 3 (por los dos tipos nuevos).
+
+1.5.0 (oleada 2 de guías): «antes» y «antes_una» como el servidor: de las previas
+  (PrevQuestId y las que apuntan aquí con NextQuestId) basta UNA, salvo las de un
+  ExclusiveGroup < 0 (todas las de su grupo). Mismo formato (el ESQUEMA no cambia).
+
+1.5.0 (paquete 3: Enciclopedia, Mazmorras y Builds sin el motor; ESQUEMA 4):
+  - misiones: recompensas, a elegir, dinero, reputación, xp y hechizo (campos 17-22);
+    pnj_info: el lado de cada PNJ por su plantilla de facción (campo 8, lado_de).
+  - C22: fuera de los continentes cada grupo de lugares lleva su altura (5.º número).
+  - Mazmorras.lua: mazmorras (tipo, niveles, jugadores, entradas por areatrigger, jefes de
+    los encuentros en orden, misiones por zona y por objetivos dentro), pesca (R31: lo que
+    se pesca en cada área y el nivel que pide), pools (C21: «uno de estos») y obj_info
+    (cofre, hierba, mineral, banco de peces, de misión, buzón).
+  - Alfa_Datos_Objetos (paquete aparte, a pedido; ESQUEMA_OBJETOS 1): catálogo de todos los
+    objetos (clase, calidad, ranura, niveles, quién lo usa, grupo, estadísticas con los bonos
+    de equipar), fuentes de todos (quién lo suelta, cofres, comerciantes, misiones,
+    contenedores, recetas, pesca, botín del mundo) y recetas (objeto, oficio, rangos, reactivos).
 """
 from __future__ import annotations
 
@@ -74,7 +91,13 @@ PATCH = 10  # 1.12 en VMaNGOS
 #   2: 1.4.8: misiones con «antes_una» (campo 16) y «activa_antes» de NextQuestId < 0;
 #      pnj_info, objetos_info y vende
 #   3: 1.4.9: pnj_fiesta y obj_fiesta (R19)
-ESQUEMA = 3
+#   4: 1.5.0: misiones con recompensas, a elegir, dinero, reputación, xp y hechizo
+#      (campos 17-22); pnj_info con su lado (campo 8); alturas fuera de los continentes
+#      (C22); mazmorras, pesca (R31), pools (C21) y obj_info (Mazmorras.lua)
+ESQUEMA = 4
+# 1.5.0: el formato de Alfa_Datos_Objetos (catálogo, fuentes de todos los objetos y
+# recetas): lo lee AlfaDatos (AD.ESQUEMA_OBJETOS). Súbelo cuando cambie.
+ESQUEMA_OBJETOS = 1
 RADIO = 60.0  # yardas: puntos más cerca que esto van en el mismo grupo
 
 # Tipos de objetivo (igual orden que usa hoy el motor, para cambiar sin dolor en la fase 3)
@@ -122,8 +145,35 @@ def plantillas(c, tabla, clave="entry"):
 # Armar desde una base
 # ---------------------------------------------------------------------------
 
-def armar(c, jefes=None) -> dict:
-    d = {"misiones": {}, "pnj": defaultdict(list), "objetos_mundo": defaultdict(list), "objetos": {}}
+def lado_de(fila) -> int:
+    """1.5.0 (pnj_info, campo 8): de qué lado es un PNJ por su plantilla de facción
+    (faction_template de VMaNGOS): 1 Alianza (hostil solo a la Horda), 2 Horda (hostil
+    solo a la Alianza), 0 los dos o ninguno (neutral, monstruos)."""
+    if not fila:
+        return 0
+    h = int(fila.get("hostile_mask") or 0)
+    if h & 4 and not h & 2:
+        return 1
+    if h & 2 and not h & 4:
+        return 2
+    return 0
+
+
+def plantillas_faccion(c) -> dict:
+    """1.5.0: id de plantilla de facción -> su fila (VMaNGOS; CMaNGOS no la trae)."""
+    if not c or "faction_template" not in {x[0] for x in c.execute("select name from sqlite_master")}:
+        return {}
+    out = {}
+    for r in filas(c, "faction_template"):
+        i = r["id"]
+        if i not in out or (r.get("build") or 0) >= (out[i].get("build") or 0):
+            out[i] = r
+    return out
+
+
+def armar(c, jefes=None, ft=None) -> dict:
+    d = {"misiones": {}, "pnj": defaultdict(list), "objetos_mundo": defaultdict(list), "objetos": {},
+         "z": defaultdict(dict)}  # 1.5.0 (C22): ref (PNJ > 0, objeto < 0) -> {(mapa, x, y): altura} fuera de los continentes
     qt = plantillas(c, "quest_template")
     ct = plantillas(c, "creature_template")
     gt = plantillas(c, "gameobject_template")
@@ -143,30 +193,49 @@ def armar(c, jefes=None) -> dict:
         if r.get("start_quest") or r.get("startquest"):
             con_objeto[r.get("start_quest") or r.get("startquest")].add(i)
 
-    # 1.4.8 (C17): NextQuestId y ExclusiveGroup como los lee el servidor.
-    #   NextQuestId > 0: hay que terminar esta para tomar la siguiente; si esta va
-    #     en un ExclusiveGroup > 0 (una de varias), basta UNA del grupo («antes_una»);
-    #     con ExclusiveGroup < 0, TODAS las del grupo («antes»).
-    #   NextQuestId < 0: la siguiente solo se toma mientras esta está en tu diario
-    #     («activa_antes»).
-    siguiente = defaultdict(set)  # misión -> las que la abren (todas)
-    una = defaultdict(lambda: defaultdict(set))  # misión -> grupo -> las que la abren (una basta)
+    # 1.5.0 (oleada 2 de guías): las previas como las lee el servidor (mangos,
+    # SatisfyQuestPreviousQuest). Las previas de una misión son su PrevQuestId y cada
+    # misión cuyo NextQuestId apunta a ella; basta UNA entregada, salvo que esa vaya en
+    # un ExclusiveGroup < 0: entonces hacen falta TODAS las de su grupo.
+    #   - una sola previa posible -> «antes» = [esa] (obligatoria)
+    #   - varias (cualquiera basta) -> «antes_una» = [[todas ellas]]
+    #   - solo un grupo de «todas» -> «antes» = el grupo entero
+    #   - mezcla (una de estas, o todo ese grupo): no cabe en el formato; se guarda la
+    #     forma de «una de» (más estricta que el servidor, nunca más suelta)
+    #   PrevQuestId < 0 o NextQuestId < 0: solo mientras la otra está en tu diario
+    #   («activa_antes»).
+    apuntan = defaultdict(set)    # misión -> las que la abren con NextQuestId > 0
     activa_sig = defaultdict(set)  # misión -> las que deben estar en el diario
+    por_grupo = defaultdict(set)   # ExclusiveGroup -> sus misiones
     for q, r in qt.items():
         n = r.get("nextquestid") or 0
         g = r.get("exclusivegroup") or 0
+        if g:
+            por_grupo[g].add(q)
         if n > 0:
-            if g > 0:
-                una[n][g].add(q)
-            else:
-                siguiente[n].add(q)
+            apuntan[n].add(q)
         elif n < 0:
             activa_sig[-n].add(q)
-    for n, grupos_ in una.items():
-        for g, qs in list(grupos_.items()):
-            if len(qs) < 2:  # una sola del grupo abre la siguiente: es obligatoria
-                siguiente[n] |= qs
-                del grupos_[g]
+
+    def previas(q, r):
+        """-> (antes, antes_una) como el servidor."""
+        una, todas = set(), {}
+        candidatas = set(apuntan.get(q, ()))
+        p = r.get("prevquestid") or 0
+        if p > 0:
+            candidatas.add(p)
+        for x in candidatas:
+            g = (qt.get(x) or {}).get("exclusivegroup") or 0
+            if g < 0:
+                todas[g] = por_grupo[g] - {q}
+            else:
+                una.add(x)
+        if una:
+            return ([], [sorted(una)]) if len(una) > 1 else (sorted(una), [])
+        if todas:
+            g = min(todas)
+            return sorted(todas[g]), []
+        return [], []
 
     for q, r in qt.items():
         obj = []
@@ -180,12 +249,8 @@ def armar(c, jefes=None) -> dict:
             a, n = r.get(f"reqitemid{k}") or 0, r.get(f"reqitemcount{k}") or 0
             if a > 0:
                 obj += [OBJETO, a, n]
-        pre = set()
+        pre, grupos_una = previas(q, r)
         p = r.get("prevquestid") or 0
-        if p > 0:
-            pre.add(p)
-        pre |= siguiente.get(q, set())
-        grupos_una = [sorted(qs) for _, qs in sorted(una.get(q, {}).items()) if qs]
         activa = ({-p} if p < 0 else set()) | activa_sig.get(q, set())
         d["misiones"][q] = {
             "nivel": r.get("questlevel") or 0,
@@ -195,7 +260,7 @@ def armar(c, jefes=None) -> dict:
             "inicio": sorted(inicio.get(q, ())),
             "fin": sorted(fin.get(q, ())),
             "con_objeto": sorted(con_objeto.get(q, ())),
-            "antes": sorted(pre),
+            "antes": pre,
             "antes_una": grupos_una,
             "activa_antes": sorted(activa),
             "exclusiva": r.get("exclusivegroup") or 0,
@@ -204,6 +269,17 @@ def armar(c, jefes=None) -> dict:
             "oficio": [r.get("requiredskill") or 0, r.get("requiredskillvalue") or 0] if r.get("requiredskill") else [],
             "limite": r.get("limittime") or 0,
             "entrega_obj": [r["srcitemid"]] if r.get("srcitemid") else [],
+            # 1.5.0: lo que da al entregarla (solo números: objeto y cuántos, dinero,
+            # reputación por facción, experiencia de la base y el hechizo que enseña).
+            "recompensas": [x for k in range(1, 5) if (r.get(f"rewitemid{k}") or 0) > 0
+                            for x in (r[f"rewitemid{k}"], max(1, r.get(f"rewitemcount{k}") or 1))],
+            "elegir": [x for k in range(1, 7) if (r.get(f"rewchoiceitemid{k}") or 0) > 0
+                       for x in (r[f"rewchoiceitemid{k}"], max(1, r.get(f"rewchoiceitemcount{k}") or 1))],
+            "dinero": max(0, int(r.get("reworreqmoney") or 0)),
+            "rep": [x for k in range(1, 6) if (r.get(f"rewrepfaction{k}") or 0) > 0 and (r.get(f"rewrepvalue{k}") or 0)
+                    for x in (r[f"rewrepfaction{k}"], int(r[f"rewrepvalue{k}"]))],
+            "xp": max(0, int(r.get("rewxp") or 0)),
+            "hechizo": int(r.get("rewspellcast") or r.get("rewspell") or 0),
         }
 
     # 1.4.7 (R15): en CMaNGOS un punto con id 0 lo llena el servidor con uno de
@@ -234,6 +310,8 @@ def armar(c, jefes=None) -> dict:
         for i in ids:
             if i > 0:
                 d["pnj"][i].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
+                if r["map"] not in CONTINENTES and r.get("position_z") is not None:  # 1.5.0 (C22)
+                    d["z"][i][(r["map"], round(r["position_x"], 1), round(r["position_y"], 1))] = round(r["position_z"])
                 puntos_pnj[i] += 1
                 if fs:
                     de_fiesta_pnj[i][0] += 1
@@ -264,7 +342,8 @@ def armar(c, jefes=None) -> dict:
             tclase = r.get("trainer_class") if r.get("trainer_class") is not None else r.get("trainerclass")
         ts = sorted(reaparece.get(e, ()))
         d["pnj_info"][e] = (int(r.get("rank") or 0), int(nmin or 0), int(nmax or 0), int(flags or 0),
-                            ttipo, tclase or None, ts[len(ts) // 2] if ts else 0)
+                            ttipo, tclase or None, ts[len(ts) // 2] if ts else 0,
+                            lado_de((ft or {}).get(r.get("faction") or 0)))
     puntos_obj, de_fiesta_obj = defaultdict(int), defaultdict(lambda: [0, set()])
     for r in filas(c, "gameobject"):
         i = r.get("id") or 0
@@ -272,6 +351,8 @@ def armar(c, jefes=None) -> dict:
         for e in ([i] if i > 0 else obj_guid.get(r["guid"], [])):
             if e > 0:
                 d["objetos_mundo"][e].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
+                if r["map"] not in CONTINENTES and r.get("position_z") is not None:  # 1.5.0 (C22)
+                    d["z"][-e][(r["map"], round(r["position_x"], 1), round(r["position_y"], 1))] = round(r["position_z"])
                 puntos_obj[e] += 1
                 if fs:
                     de_fiesta_obj[e][0] += 1
@@ -384,6 +465,368 @@ def armar(c, jefes=None) -> dict:
         if lista:
             d["botin"][e] = lista
     return d
+
+
+# ---------------------------------------------------------------------------
+# 1.5.0: lo que pedían a las bases del motor la Enciclopedia, Mazmorras y
+# Builds (paquete 3 de la 1.5.0). Solo números, como todo lo demás:
+#   mazmorras   cada mapa de instancia: tipo, niveles, jugadores, entradas (los
+#               areatrigger que llevan a ella, en el mundo), jefes (encuentro, PNJ
+#               que lo cierra, orden) y sus misiones (por zona y por objetivos dentro)
+#   pesca       (R31) lo que se pesca en cada zona o área (fishing_loot_template) y
+#               el nivel de Pesca que pide (skill_fishing_base_level)
+#   pools       (C21) los PNJ y objetos del mundo que salen «uno de estos» (pool_*)
+#   obj_info    de cada objeto del mundo con lugar: tipo y clase (cofre, hierba,
+#               mineral, banco de peces, de misión, buzón)
+#   catalogo    (Alfa_Datos_Objetos) cada objeto del juego: clase, subclase, calidad,
+#               ranura, niveles, quién lo puede usar, oficio y reputación que pide, su
+#               grupo (montura, mascota, receta, tabardo), el hechizo que enseña o
+#               invoca, la misión que empieza, si es único, sus estadísticas
+#   fuentes     (Alfa_Datos_Objetos) de dónde sale CADA objeto: quién lo suelta (los
+#               15 más probables), cofres, comerciantes, misiones que lo dan (y a
+#               elegir), dentro de qué contenedor, qué receta lo fabrica, dónde se pesca,
+#               y si es botín del mundo (lo sueltan más de 40 a menos del 1 %)
+#   recetas     (Alfa_Datos_Objetos) cada hechizo de oficio que fabrica algo: objeto,
+#               cuántos, oficio, rango, reactivos y el objeto que lo enseña
+# ---------------------------------------------------------------------------
+CONTINENTES = {0, 1}
+OFICIOS = {164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393, 129}
+MENAS = {2770, 2771, 2772, 2775, 2776, 3858, 7911, 10620, 11370}  # lo que da una veta al minarla
+FUENTES_TOPE = 15        # PNJ por objeto en «fuentes»
+MUNDO_PNJ, MUNDO_PCT = 40, 1.0  # más de 40 que lo sueltan a menos del 1 %: botín del mundo
+
+# Estadísticas: el número de Alfa (lo lee Alfa_Nucleo/DatosPropios.lua, AD.STAT).
+# stat_type de item_template -> código; las de los hechizos de equipar (aura -> código).
+STAT_TIPO = {0: 1, 1: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7}  # maná, salud, agilidad, fuerza, intelecto, espíritu, aguante
+STAT_AURA = {13: 8, 135: 9, 99: 10, 124: 11, 52: 12, 54: 13, 71: 14, 55: 15, 49: 16, 47: 17, 51: 18,
+             158: 19, 85: 20, 161: 21}
+#   8 poder con hechizos, 9 sanación, 10 poder de ataque, 11 a distancia, 12 crítico, 13 golpe,
+#   14 crítico con hechizos, 15 golpe con hechizos, 16 esquivar, 17 parar, 18 bloquear,
+#   19 valor de bloqueo, 20 maná cada 5 s, 21 salud cada 5 s, 22 defensa (aura 30, habilidad 95)
+
+
+def _c(r, *nombres, d=0):
+    """El primer campo que exista (las dos bases nombran distinto)."""
+    for n in nombres:
+        v = r.get(n)
+        if v is not None:
+            return v
+    return d
+
+
+def armar_extra(v, cm, d) -> dict:
+    """1.5.0: los tipos nuevos (arriba). v manda; cm llena lo que falte."""
+    bases = [c for c in (v, cm) if c]
+    hay = {c: {x[0] for x in c.execute("select name from sqlite_master")} for c in bases}
+    it = {}
+    for c in reversed(bases):  # (VMaNGOS al final: pisa a CMaNGOS)
+        it.update(plantillas(c, "item_template"))
+    st = {}
+    for c in reversed(bases):
+        if "spell_template" in hay[c]:
+            clave = "entry" if "entry" in columnas(c, "spell_template") else "id"
+            for r in filas(c, "spell_template"):
+                i = r[clave]
+                if i not in st or (r.get("build") or 0) >= (st[i].get("build") or 0):
+                    st[i] = r
+    ct = {}
+    for c in reversed(bases):
+        ct.update(plantillas(c, "creature_template"))
+    gt = {}
+    for c in reversed(bases):
+        gt.update(plantillas(c, "gameobject_template"))
+    out = {}
+
+    # --- catálogo de objetos --------------------------------------------------
+    def efectos(sid):
+        s = st.get(sid)
+        if not s:
+            return []
+        return [(int(_c(s, f"effect{k}")), int(_c(s, f"effectapplyauraname{k}")), int(_c(s, f"effectbasepoints{k}")) + 1,
+                 int(_c(s, f"effectmiscvalue{k}")), int(_c(s, f"effecttriggerspell{k}")), int(_c(s, f"effectitemtype{k}")))
+                for k in (1, 2, 3)]
+
+    def es_montura(sid):
+        return any(a == 78 for _, a, *_ in efectos(sid))
+
+    def es_mascota(sid):
+        return any(e == 97 for e, *_ in efectos(sid))
+
+    cat = {}
+    for i, r in it.items():
+        if i <= 0:
+            continue
+        clase, sub = int(_c(r, "class")), int(_c(r, "subclass"))
+        inv = int(_c(r, "inventory_type", "inventorytype"))
+        s1, s2 = int(_c(r, "spellid_1")), int(_c(r, "spellid_2"))
+        grupo, hechizo = 0, 0
+        if clase == 9:
+            grupo = 3
+            # lo que enseña: el hechizo «aprender» (efecto 36) dice cuál; o el segundo, tras 483
+            hechizo = next((t for e, _, _, _, t, _ in efectos(s1) if e == 36 and t > 0), 0) if s1 else 0
+            if not hechizo and s1 in (483, 55884) and s2:
+                hechizo = s2
+        elif inv == 19:
+            grupo = 4
+        if s1 and es_montura(s1):
+            grupo, hechizo = 1, s1
+        elif s1 and es_mascota(s1):
+            grupo, hechizo = 2, s1
+        elif s1 in (483, 55884) and s2 and es_montura(s2):
+            grupo, hechizo = 1, s2
+        stats = {}
+        if inv > 0:
+            for k in range(1, 11):
+                t, val = _c(r, f"stat_type{k}"), _c(r, f"stat_value{k}")
+                if val and t in STAT_TIPO:
+                    stats[STAT_TIPO[t]] = stats.get(STAT_TIPO[t], 0) + int(val)
+            for k in range(1, 6):
+                sid, gatillo = int(_c(r, f"spellid_{k}")), int(_c(r, f"spelltrigger_{k}"))
+                if sid and gatillo == 1:  # al equipar
+                    for e, aura, base, misc, _, _ in efectos(sid):
+                        if e != 6:
+                            continue
+                        if aura in STAT_AURA:
+                            stats[STAT_AURA[aura]] = stats.get(STAT_AURA[aura], 0) + base
+                        elif aura == 30 and misc == 95:
+                            stats[22] = stats.get(22, 0) + base
+        cat[i] = (clase, sub, int(_c(r, "quality")), inv, int(_c(r, "required_level", "requiredlevel")),
+                  int(_c(r, "item_level", "itemlevel")), int(_c(r, "allowable_class", "allowableclass")),
+                  int(_c(r, "allowable_race", "allowablerace")), int(_c(r, "required_skill", "requiredskill")),
+                  int(_c(r, "required_skill_rank", "requiredskillrank")),
+                  int(_c(r, "required_reputation_faction", "requiredreputationfaction")),
+                  int(_c(r, "required_reputation_rank", "requiredreputationrank")), grupo, hechizo,
+                  int(_c(r, "start_quest", "startquest")), int(_c(r, "bonding")),
+                  1 if int(_c(r, "max_count", "maxcount")) == 1 else 0,
+                  ",".join(f"{k}:{val}" for k, val in sorted(stats.items()) if val),
+                  int(_c(r, "armor")), int(_c(r, "dmg_min1")), int(_c(r, "dmg_max1")), int(_c(r, "delay")),
+                  int(_c(r, "sell_price", "sellprice")), int(_c(r, "buy_price", "buyprice")))
+    out["catalogo"] = cat
+
+    # --- recetas (hechizos de oficio que fabrican algo) ------------------------
+    sla = {}
+    if v and "skill_line_ability" in hay[v]:
+        for r in filas(v, "skill_line_ability"):
+            if r["skill_id"] in OFICIOS:
+                sla[r["spell_id"]] = (r["skill_id"], int(r.get("req_skill_value") or 0), int(r.get("min_value") or 0),
+                                      int(r.get("max_value") or 0))
+    ensena = {}  # hechizo -> objeto que lo enseña
+    for i, rr in cat.items():
+        if rr[12] == 3 and rr[13]:
+            ensena.setdefault(rr[13], i)
+    recetas = {}
+    for sid, (sk, rango, amarillo, gris) in sla.items():
+        s = st.get(sid)
+        if not s:
+            continue
+        hecho = next(((e, item, base) for e, _, base, _, _, item in efectos(sid) if e == 24 and item > 0), None)
+        if not hecho:
+            continue
+        reactivos = []
+        for k in range(1, 9):
+            ri, rn = int(_c(s, f"reagent{k}")), int(_c(s, f"reagentcount{k}"))
+            if ri > 0 and rn > 0:
+                reactivos += [ri, rn]
+        recetas[sid] = (hecho[1], max(1, hecho[2]), sk, rango, amarillo, gris, ",".join(map(str, reactivos)), ensena.get(sid, 0))
+    out["recetas"] = recetas
+
+    # --- botín de los contenedores y de la pesca -------------------------------
+    ref = defaultdict(list)
+    for c in bases:
+        for r in filas(c, "reference_loot_template"):
+            ref[r["entry"]].append(r)
+        break  # (las referencias de la base que manda)
+
+    def tabla(nombre):
+        por = defaultdict(list)
+        for c in bases:
+            if nombre in hay[c]:
+                for r in filas(c, nombre):
+                    por[r["entry"]].append(r)
+                break
+        return {e: probabilidades_botin(rs, ref) for e, rs in por.items()}
+
+    dentro = tabla("item_loot_template")
+    pesca_t = tabla("fishing_loot_template")
+    nivel_pesca = {}
+    for c in bases:
+        if "skill_fishing_base_level" in hay[c]:
+            for r in filas(c, "skill_fishing_base_level"):
+                nivel_pesca[r["entry"]] = int(r["skill"])
+            break
+    out["pesca"] = {a: (nivel_pesca.get(a, 0), sorted(((i, round(abs(p), 1)) for i, p in t.items() if i in it and abs(p) >= 0.1),
+                                                      key=lambda x: (-x[1], x[0]))[:30])
+                    for a, t in pesca_t.items() if a > 0 and t}
+
+    # --- fuentes de cada objeto ------------------------------------------------
+    rec = defaultdict(lambda: {"pnj": {}, "obj": {}, "vende": set(), "mision": set(), "elegir": set(), "dentro": {},
+                               "fabrica": set(), "pesca": {}})
+    for item, r in d.get("objetos", {}).items():
+        pass  # (las de misión ya vienen enteras en «objetos»: aquí se arman todas otra vez)
+    # quién lo suelta: el botín de cada plantilla de PNJ (con su % mejor)
+    cl = tabla("creature_loot_template")
+    gl = tabla("gameobject_loot_template")
+    for e, r in ct.items():
+        lid = r.get("loot_id") or r.get("lootid") or 0
+        for item, p in cl.get(lid, {}).items():
+            p = abs(p)
+            if p > rec[item]["pnj"].get(e, 0):
+                rec[item]["pnj"][e] = p
+    for e, r in gt.items():
+        lid = r.get("data1") or 0
+        if r.get("type") in (3, 25) and lid:
+            for item, p in gl.get(lid, {}).items():
+                p = abs(p)
+                if p > rec[item]["obj"].get(e, 0):
+                    rec[item]["obj"][e] = p
+    for e, t in d.get("vende", {}).items():
+        for item, _ in t:
+            rec[item]["vende"].add(e)
+    for q, m in d.get("misiones", {}).items():
+        rr = m.get("recompensas", [])
+        for k in range(0, len(rr), 2):
+            rec[rr[k]]["mision"].add(q)
+        ee = m.get("elegir", [])
+        for k in range(0, len(ee), 2):
+            rec[ee[k]]["elegir"].add(q)
+    for caja, t in dentro.items():
+        for item, p in t.items():
+            p = abs(p)
+            if p > rec[item]["dentro"].get(caja, 0):
+                rec[item]["dentro"][caja] = p
+    for sid, r in recetas.items():
+        rec[r[0]]["fabrica"].add(sid)
+    for a, (_, l) in out["pesca"].items():
+        for item, p in l:
+            rec[item]["pesca"][a] = p
+    fuentes = {}
+    for item, f in rec.items():
+        if item not in it:
+            continue
+        pnj = sorted(f["pnj"].items(), key=lambda x: (-x[1], x[0]))
+        mundo = ""
+        if len(pnj) > MUNDO_PNJ and pnj[0][1] < MUNDO_PCT:
+            niveles = [lv for e, _ in pnj for lv in ((ct[e].get("level_min") or ct[e].get("minlevel") or 0),
+                                                      (ct[e].get("level_max") or ct[e].get("maxlevel") or 0)) if e in ct and lv]
+            mundo = f"{min(niveles)},{max(niveles)}" if niveles else "1,60"
+            pnj = []
+        fuentes[item] = (
+            ",".join(f"{e},{p:g}" for e, p in ((e, round(p, 2)) for e, p in pnj[:FUENTES_TOPE])),
+            ",".join(f"{e},{p:g}" for e, p in sorted(((e, round(p, 2)) for e, p in f["obj"].items()), key=lambda x: (-x[1], x[0]))[:FUENTES_TOPE]),
+            ",".join(map(str, sorted(f["vende"])[:FUENTES_TOPE])),
+            ",".join(map(str, sorted(f["mision"]))), ",".join(map(str, sorted(f["elegir"]))),
+            ",".join(f"{e},{p:g}" for e, p in sorted(((e, round(p, 2)) for e, p in f["dentro"].items()), key=lambda x: (-x[1], x[0]))[:FUENTES_TOPE]),
+            ",".join(map(str, sorted(f["fabrica"]))),
+            ",".join(f"{a},{p:g}" for a, p in sorted(f["pesca"].items(), key=lambda x: (-x[1], x[0]))[:FUENTES_TOPE]),
+            mundo)
+    out["fuentes"] = {i: t for i, t in fuentes.items() if any(t)}
+
+    # --- objetos del mundo: tipo y clase ---------------------------------------
+    obj_info = {}
+    for e in d.get("objetos_mundo", {}):
+        r = gt.get(e)
+        if not r:
+            continue
+        tipo = int(r.get("type") or 0)
+        lid = r.get("data1") or 0
+        clase = 0
+        botin = gl.get(lid, {}) if tipo == 3 and lid else {}
+        if tipo == 25:
+            clase = 4
+        elif tipo == 2:
+            clase = 5
+        elif tipo == 19:
+            clase = 6
+        elif tipo == 3:
+            if any(i in MENAS for i in botin):
+                clase = 3
+            elif any(int(_c(it.get(i, {}), "bag_family", "bagfamily")) == 6 for i in botin):
+                clase = 2
+            elif botin:
+                clase = 1
+        if clase:
+            obj_info[e] = (tipo, clase)
+    out["obj_info"] = obj_info
+
+    # --- pools: «uno de estos» --------------------------------------------------
+    pools = {}
+    if v and "pool_template" in hay[v]:
+        tope = {r["entry"]: int(r.get("max_limit") or 0) for r in filas(v, "pool_template")}
+        madre = {r["pool_id"]: r["mother_pool"] for r in filas(v, "pool_pool")} if "pool_pool" in hay[v] else {}
+        ent_pnj, ent_obj = defaultdict(set), defaultdict(set)
+        guid_pnj = {r["guid"]: r.get("id") or 0 for r in filas(v, "creature")}
+        guid_obj = {r["guid"]: r.get("id") or 0 for r in filas(v, "gameobject")}
+        miembros = defaultdict(set)
+        for tabla_, guids, signo in (("pool_creature", guid_pnj, 1), ("pool_gameobject", guid_obj, -1)):
+            for r in filas(v, tabla_):
+                e = guids.get(r["guid"]) or 0
+                if e > 0:
+                    p = r["pool_entry"]
+                    p = madre.get(p, p)  # (los grupos de vetas: el pool madre junta varios)
+                    miembros[p].add(signo * e)
+        for p, refs in miembros.items():
+            if len(refs) >= 2:
+                pools[p] = (max(1, tope.get(p, 1) or 1), sorted(refs))
+    out["pools"] = pools
+
+    # --- mazmorras ------------------------------------------------------------
+    maz = {}
+    if v and "map_template" in hay[v]:
+        mapas = plantillas(v, "map_template")
+        it_cm = {r["map"]: r for r in filas(cm, "instance_template")} if cm and "instance_template" in hay[cm] else {}
+        trig = {r["id"]: r for r in filas(v, "areatrigger_template")} if "areatrigger_template" in hay[v] else {}
+        entradas = defaultdict(list)
+        for r in filas(v, "areatrigger_teleport"):
+            t = trig.get(r["id"])
+            if t and t["map_id"] in CONTINENTES and r["target_map"] not in CONTINENTES:
+                entradas[r["target_map"]].append((t["map_id"], round(t["x"]), round(t["y"]), round(t["z"]), int(r.get("required_level") or 0)))
+        jefes = defaultdict(list)
+        if cm and "instance_dungeon_encounters" in hay[cm]:
+            cierra = {r["entry"]: r["creditEntry"] for r in cm.execute(
+                "select entry, creditEntry from instance_encounters where creditType = 0 and creditEntry > 0")}
+            for r in cm.execute("select Id, MapId, EncounterIndex from instance_dungeon_encounters where Difficulty = 0"):
+                jefes[r[1]].append((int(r[2]), int(r[0]), int(cierra.get(r[0], 0))))
+        areas = defaultdict(set)
+        if "area_template" in hay[v]:
+            for r in filas(v, "area_template"):
+                if r["map_id"] not in CONTINENTES:
+                    areas[r["map_id"]].add(r["entry"])
+        # misiones de cada instancia: su zona es un área de la instancia, o lo que
+        # piden matar/juntar solo está ahí dentro (o lo sueltan PNJ de ahí dentro)
+        solo_en = {}
+        for e, pts in d.get("pnj", {}).items():
+            ms = {p[0] for p in pts}
+            if len(ms) == 1:
+                solo_en[e] = next(iter(ms))
+        misiones = defaultdict(set)
+        for q, m in d.get("misiones", {}).items():
+            for mp, ars in areas.items():
+                if m.get("area") in ars:
+                    misiones[mp].add(q)
+            ob = m.get("objetivos", [])
+            for k in range(0, len(ob) - 2, 3):
+                t, i = ob[k], ob[k + 1]
+                if t == MATAR and solo_en.get(i) not in (None, 0, 1):
+                    misiones[solo_en[i]].add(q)
+                elif t == OBJETO:
+                    f = rec.get(i)
+                    dentro_de = {solo_en.get(e) for e in (f["pnj"] if f else {}) if f["pnj"][e] > 0}
+                    dentro_de.discard(None)
+                    if len(dentro_de) == 1 and not dentro_de & CONTINENTES:
+                        misiones[next(iter(dentro_de))].add(q)
+        for mp, r in mapas.items():
+            tipo = int(r.get("map_type") or 0)
+            if tipo not in (1, 2) or mp in CONTINENTES:
+                continue
+            ic = it_cm.get(mp, {})
+            lmin, lmax = int(ic.get("levelMin") or ic.get("levelmin") or 0), int(ic.get("levelMax") or ic.get("levelmax") or 0)
+            maz[mp] = (tipo, lmin, lmax, int(r.get("player_limit") or 0),
+                       "|".join(",".join(map(str, e)) for e in sorted(set(entradas.get(mp, ())))),
+                       ",".join(f"{o}:{enc}:{npc}" for o, enc, npc in sorted(jefes.get(mp, ()))),
+                       ",".join(map(str, sorted(misiones.get(mp, ())))),
+                       ",".join(map(str, sorted(areas.get(mp, ())))))
+    out["mazmorras"] = maz
+    return out
 
 
 def fiestas(c, hay) -> dict:
@@ -949,6 +1392,7 @@ Pnj.lua
 ObjetosMundo.lua
 Objetos.lua
 Botin.lua
+Mazmorras.lua
 """
 LEEME = """# Alfa_Datos
 
@@ -967,16 +1411,26 @@ afiliadas a Blizzard.
 """
 
 
-def lugares(puntos):
-    """Grupos en coordenadas del mundo: «mapa,x,y,radio|...» (el juego los pasa a cada mapa)."""
-    return "|".join(f"{m},{round(x)},{round(y)},{r}" for m, x, y, r, n in grupos(puntos))
+def lugares(puntos, zs=None):
+    """Grupos en coordenadas del mundo: «mapa,x,y,radio|...» (el juego los pasa a cada mapa).
+    1.5.0 (C22): fuera de los continentes, «mapa,x,y,radio,altura»: la altura del punto más
+    cercano al centro del grupo (para escoger el piso de una mazmorra)."""
+    out = []
+    for m, x, y, r, n in grupos(puntos):
+        z = None
+        if zs and m not in CONTINENTES:
+            cerca = [(math.hypot(px - x, py - y), pz) for (pm, px, py), pz in zs.items() if pm == m]
+            if cerca:
+                z = min(cerca)[1]
+        out.append(f"{m},{round(x)},{round(y)},{r}" + (f",{z}" if z is not None else ""))
+    return "|".join(out)
 
 
 def escribir(ruta: pathlib.Path, texto: str) -> None:
     ruta.write_bytes(texto.encode("utf-8"))  # siempre LF, como el resto de src/
 
 
-def escribir_paquete(d, fr=None):
+def escribir_paquete(d, fr=None, zs=None, extra=None):
     dest = PAQUETE
     dest.mkdir(parents=True, exist_ok=True)
     cab = ("-- Alfa - Datos: armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS\n"
@@ -993,14 +1447,18 @@ def escribir_paquete(d, fr=None):
             r["nivel"], r["min"], r["razas"] or "", r["clases"] or "", lista(r["inicio"]), lista(r["fin"]),
             lista(r["con_objeto"]), lista(r["antes"]), lista(r["activa_antes"]), r["exclusiva"] or "",
             lista(r["objetivos"]), r["area"] or "", lista(r["oficio"]), r["limite"] or "", lista(r["entrega_obj"]),
-            "/".join(lista(g) for g in r.get("antes_una", ())))).rstrip(";"))
+            "/".join(lista(g) for g in r.get("antes_una", ())),
+            # 1.5.0: recompensas (objeto,cuántos,...);a elegir;dinero;reputación (facción,valor,...);xp;hechizo
+            lista(r.get("recompensas", ())), lista(r.get("elegir", ())), r.get("dinero") or "",
+            lista(r.get("rep", ())), r.get("xp") or "", r.get("hechizo") or "")).rstrip(";"))
     # 1.4.8 (C5): la versión del formato va primero; Alfa_Nucleo/DatosPropios.lua
     # (AD.ESQUEMA) no usa un paquete de otro formato.
     escribir(dest / "Misiones.lua", cab + f'D.Agregar("esquema", "{ESQUEMA}")\n'
              + 'D.Agregar("misiones", [[\n' + "\n".join(m) + "\n]])\n")
     # pnj / objetos del mundo: «mapa,x,y,radio|...» en yardas del mundo
     for clave, archivo in (("pnj", "Pnj.lua"), ("objetos_mundo", "ObjetosMundo.lua")):
-        out = [f"{i}\t" + lugares(d[clave][i]) for i in sorted(d[clave]) if i > 0 and d[clave][i]]  # R15
+        signo = 1 if clave == "pnj" else -1
+        out = [f"{i}\t" + lugares(d[clave][i], (zs or {}).get(signo * i)) for i in sorted(d[clave]) if i > 0 and d[clave][i]]  # R15
         texto = cab + f'D.Agregar("{clave}", [[\n' + "\n".join(out) + "\n]])\n"
         if clave == "pnj":
             # 1.4.8 (R16) pnj_info: rango;nivel mín;nivel máx;banderas;tipo de entrenador;clase que entrena;segundos para volver
@@ -1043,6 +1501,8 @@ def escribir_paquete(d, fr=None):
     en = [f"{k}\t{v}" for k, v in sorted(d.get("encuentros", {}).items())]
     escribir(dest / "Botin.lua", cab + 'D.Agregar("botin", [[\n' + "\n".join(b) + "\n]])\n"
              + 'D.Agregar("encuentros", [[\n' + "\n".join(en) + "\n]])\n")
+    if extra is not None:
+        escribir_extra(dest, cab, extra)
     escribir(dest / "Alfa_Datos.toc", TOC)
     escribir(dest / "LEEME.md", LEEME)
     for base, archivo, nombre in (("vmangos", "LICENSE", "LICENSE-VMaNGOS.txt"), ("cmangos", "LICENSE.md", "LICENSE-CMaNGOS.md"),
@@ -1051,6 +1511,92 @@ def escribir_paquete(d, fr=None):
         if origen.exists():
             (dest / nombre).write_bytes(origen.read_bytes())
     return {p.name: p.stat().st_size for p in dest.glob("*.lua")}
+
+
+PAQUETE_OBJETOS = RAIZ / "src" / "Alfa_Datos_Objetos"
+TOC_OBJETOS = """## Interface: 16001
+## Title: |cff8be04eAlfa|r - Datos de objetos
+## Notes: El catálogo de objetos de Alfa: de dónde sale cada uno, sus recetas y sus estadísticas. Se carga al abrir la Enciclopedia o buscar equipo.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa_Nucleo
+## LoadOnDemand: 1
+## Category: Alfa
+
+Catalogo.lua
+Fuentes.lua
+"""
+LEEME_OBJETOS = """# Alfa_Datos_Objetos
+
+El catálogo de objetos de Alfa (1.5.0): cada objeto del juego con su clase, calidad,
+ranura, niveles, quién lo puede usar y sus estadísticas; de dónde sale cada uno (quién lo
+suelta, cofres, comerciantes, misiones, contenedores, recetas, pesca) y cada receta de
+oficio con sus reactivos. Lo arma `python -I tools/datos.py` junto con Alfa_Datos, desde
+las mismas dos bases libres; no se edita a mano. Va aparte porque solo lo piden la
+Enciclopedia y la búsqueda de equipo de Builds: así quien no los abre no lo carga.
+
+- VMaNGOS (https://github.com/vmangos/core), GPL-2.0 o posterior: LICENSE-VMaNGOS.txt
+- CMaNGOS Classic-DB (https://github.com/cmangos/classic-db), GPL-3.0: LICENSE-CMaNGOS.md y COPYRIGHT-CMaNGOS.md
+
+Solo números (ids, clases, niveles, porcentajes, precios). Ningún texto de Blizzard: los
+nombres los da el juego. World of Warcraft es marca de Blizzard Entertainment; ni Alfa
+ni estas bases están afiliadas a Blizzard.
+"""
+
+
+def _lineas(t: dict, como) -> str:
+    return "\n".join(f"{i}\t" + como(t[i]) for i in sorted(t) if isinstance(i, int) and i > 0)
+
+
+def _campos(v) -> str:
+    return ";".join("" if x in (0, "", None) else str(x) for x in v).rstrip(";")
+
+
+def escribir_extra(dest, cab, extra):
+    """1.5.0: Mazmorras.lua (en Alfa_Datos) y el paquete Alfa_Datos_Objetos."""
+    # mazmorras: tipo (1 mazmorra, 2 banda);nivel mín;nivel máx;jugadores;entradas
+    #   (mapa,x,y,z,nivel que pide|...: los areatrigger que llevan adentro, en el mundo);
+    #   jefes (orden:encuentro:PNJ que lo cierra,...);misiones;áreas de la instancia
+    # pesca (R31): área -> nivel de Pesca;objeto,%,objeto,%...
+    # pools (C21): pool -> cuántos a la vez;ref,ref,... (PNJ > 0, objeto del mundo < 0)
+    # obj_info: objeto del mundo -> tipo del juego;clase (1 cofre, 2 hierba, 3 mineral,
+    #   4 banco de peces, 5 de misión, 6 buzón)
+    texto = cab
+    texto += 'D.Agregar("mazmorras", [[\n' + _lineas(extra["mazmorras"], _campos) + "\n]])\n"
+    texto += 'D.Agregar("pesca", [[\n' + _lineas(extra["pesca"], lambda v: f"{v[0] or ''};" + lista(x for par in v[1] for x in (par[0], f"{par[1]:g}"))) + "\n]])\n"
+    texto += 'D.Agregar("pools", [[\n' + _lineas(extra["pools"], lambda v: f"{v[0]};" + lista(v[1])) + "\n]])\n"
+    texto += 'D.Agregar("obj_info", [[\n' + _lineas(extra["obj_info"], _campos) + "\n]])\n"
+    escribir(dest / "Mazmorras.lua", texto)
+    # Alfa_Datos_Objetos
+    o = PAQUETE_OBJETOS
+    o.mkdir(parents=True, exist_ok=True)
+    cab_o = cab.replace("-- Alfa - Datos:", "-- Alfa - Datos de objetos:")
+    # catalogo: clase;subclase;calidad;ranura;nivel;nivel de objeto;clases;razas;oficio;rango;
+    #   facción de reputación;rango de reputación;grupo (1 montura, 2 mascota, 3 receta, 4 tabardo);
+    #   hechizo (lo que enseña o invoca);misión que empieza;ligado (1 al recoger, 2 al equipar...);
+    #   único;estadísticas (código:valor,...: AD.STAT);armadura;daño mín;daño máx;velocidad (ms);venta;compra
+    # (clases o razas -1 = todas: van vacías)
+    def cat(v):
+        v = list(v)
+        for k in (6, 7):
+            if v[k] in (-1, 0) or v[k] >= 32767:
+                v[k] = ""
+        return _campos(v) if v[0] else "0;" + _campos(v[1:])
+    escribir(o / "Catalogo.lua", cab_o + f'D.Agregar("esquema_objetos", "{ESQUEMA_OBJETOS}")\n'
+             + 'D.Agregar("catalogo", [[\n' + _lineas(extra["catalogo"], cat) + "\n]])\n")
+    # fuentes: PNJ (id,%,...);objetos del mundo (id,%,...);comerciantes;misiones que lo dan;
+    #   a elegir;dentro de (objeto,%,...);recetas (hechizo,...);pesca (área,%,...);botín del mundo (nivel mín,máx)
+    # recetas: objeto;cuántos;oficio;rango para aprender;amarillo;gris;reactivos (objeto,n,...);objeto que la enseña
+    escribir(o / "Fuentes.lua", cab_o + 'D.Agregar("fuentes", [[\n' + _lineas(extra["fuentes"], lambda v: ";".join(v).rstrip(";")) + "\n]])\n"
+             + 'D.Agregar("recetas", [[\n' + _lineas(extra["recetas"], _campos) + "\n]])\n")
+    escribir(o / "Alfa_Datos_Objetos.toc", TOC_OBJETOS)
+    escribir(o / "LEEME.md", LEEME_OBJETOS)
+    for base, archivo, nombre in (("vmangos", "LICENSE", "LICENSE-VMaNGOS.txt"), ("cmangos", "LICENSE.md", "LICENSE-CMaNGOS.md"),
+                                  ("cmangos", "COPYRIGHT.md", "COPYRIGHT-CMaNGOS.md")):
+        origen = FUENTES / base / archivo
+        if origen.exists():
+            (o / nombre).write_bytes(origen.read_bytes())
 
 
 # ---------------------------------------------------------------------------
@@ -1213,15 +1759,20 @@ def main() -> int:
     if cm and "instance_encounters" in {x[0] for x in cm.execute("select name from sqlite_master")}:
         jefes = {r["creditEntry"] for r in cm.execute("select creditEntry from instance_encounters where creditType = 0 and creditEntry > 0")}
     print("Armando desde VMaNGOS...")
-    d = armar(v, jefes) if v else None
+    ft = plantillas_faccion(v)  # 1.5.0: el lado de cada PNJ (CMaNGOS no trae faction_template)
+    d = armar(v, jefes, ft) if v else None
     if cm:
         print("Armando desde CMaNGOS...")
-        dc = armar(cm, jefes)
+        dc = armar(cm, jefes, ft)
         bases = comparar_bases(d, dc) if d and "--sin-comparar" not in sys.argv else ""  # C18 (antes de juntar)
         d, cuenta = juntar(d, dc) if d else (dc, {k: (0, len(dc[k])) for k in dc})
     else:
         cuenta = {k: (len(d[k]), 0) for k in d}
+    zs = d.pop("z", {})  # 1.5.0 (C22): las alturas no van al json (claves de tupla)
+    cuenta.pop("z", None)
     aprendido = sumar_aprendido(d)
+    print("Armando lo de la 1.5.0 (mazmorras, pesca, pools, catálogo de objetos)...")
+    extra = armar_extra(v, cm, d)
     if aprendido:
         print("Lo aprendido en Forever:", ", ".join(f"{k} {v}" for k, v in sorted(aprendido.items())))
     errores, avisos = revisar(d, plantillas_ids(v, cm))
@@ -1235,7 +1786,7 @@ def main() -> int:
     fr = marcos()
     SALIDA.mkdir(parents=True, exist_ok=True)
     (SALIDA / "alfa_datos.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=list), encoding="utf-8")
-    tam = escribir_paquete(d, fr)
+    tam = escribir_paquete(d, fr, zs, extra)
     resumen = ["| Datos | De VMaNGOS | Añadidos de CMaNGOS |", "|---|---|---|"]
     for k, (a, b) in cuenta.items():
         resumen.append(f"| {k} | {a} | {b} |")

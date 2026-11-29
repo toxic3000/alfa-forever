@@ -55,7 +55,18 @@ local QDB_FALSA = {
   IsEligible = function() return true end,
   PlayerContext = function() return {} end,
 }
+-- puente 1.5.0 (R24): las cadenas salen de los datos de Alfa (AlfaDatos.Mision.antes
+-- y AlfaDatos.Siguientes): las mismas tres misiones de mentira van a su paquete.
+local AD = rawget(_G, "AlfaDatos")
+local enAD = false
 local function conBase(fn)
+  if not enAD and AD and AD.Cargar and AD.Cargar() then
+    AD.Agregar("misiones", "990001\t10;1;;;;;;;;;;\n990002\t22;1;;;;;;990001;;;;\n990003\t23;1;;;;;;;;;;")
+    if AD.OlvidarIndices then AD.OlvidarIndices() end
+    if Ru.Disp and Ru.Disp.Olvidar then Ru.Disp.Olvidar() end
+    if Ru.Cadenas and Ru.Cadenas.Olvidar then Ru.Cadenas.Olvidar() end
+    enAD = true
+  end
   local antes = A.QuestDB
   A.QuestDB = QDB_FALSA
   local ok, e = pcall(fn)
@@ -135,12 +146,15 @@ end)
 step("Omitir ofrece deshacer un minuto", function()
   local Rs = Ru.Rastreador
   check(Rs.Omitir and Rs.OfrecerDeshacer, "faltan Rastreador.Omitir y OfrecerDeshacer")
-  local gg, sk, un, vw = E.GetGuide, E.Skip, E.Unskip, E.GetStepView
+  -- puente 1.5.0: el rastreador omite con el motor propio (AlfaGuia)
+  local E = AlfaGuia
+  local gg, sk, un, vw, ix = E.Actual, E.Omitir, E.Desomitir, E.Vista, E.Indice
   local deshecho
-  E.GetGuide = function() return { id = "Alfa/prueba" } end
-  E.Skip = function() return 3 end
-  E.Unskip = function(i) deshecho = i return true end
-  E.GetStepView = function() return { title = "Habla con Gornek", goals = {} } end
+  E.Actual = function() return { id = "Alfa/prueba", total = 5, pasos = {} } end
+  E.Indice = function() return 3 end
+  E.Omitir = function() return 3 end
+  E.Desomitir = function(i) deshecho = i return true end
+  E.Vista = function() return { texto = "Habla con Gornek", title = "Habla con Gornek", objetivos = {}, goals = {} } end
   local avisos = conAvisos(function() Rs.Omitir() end)
   local a = avisos[1]
   check(a and a.titulo == "Omitiste un paso" and a.accion and a.accion.texto == "Deshacer", "no salió «Omitiste un paso» con «Deshacer»")
@@ -154,19 +168,21 @@ step("Omitir ofrece deshacer un minuto", function()
   check(deshecho == nil, "deshizo después de un minuto")
   -- Otra guía: tampoco.
   avisos = conAvisos(function() Rs.Omitir() end)
-  E.GetGuide = function() return { id = "Alfa/otra" } end
+  E.Actual = function() return { id = "Alfa/otra", total = 5, pasos = {} } end
   if avisos[1] and avisos[1].accion then conAvisos(function() avisos[1].accion.alClic() end) end
   check(deshecho == nil, "deshizo en otra guía")
-  E.GetGuide, E.Skip, E.Unskip, E.GetStepView = gg, sk, un, vw
+  E.Actual, E.Omitir, E.Desomitir, E.Vista, E.Indice = gg, sk, un, vw, ix
 end)
 
 step("El ritmo por paso y lo que falta", function()
   local H = Ru.Hora
   check(type(AlfaRuta.Estimado) == "function", "falta AlfaRuta.Estimado")
   Ru.Personaje().ritmo = nil
-  local gg, gp, lv = E.GetGuide, E.GetProgress, E.GetLiveStep
-  E.GetGuide = function() return { id = "Alfa/ritmo" } end
-  E.GetProgress = function() return 10, 30 end
+  -- puente 1.5.0: Hora lee el motor propio (AlfaGuia), no A.Engine
+  local Gu = AlfaGuia
+  local gg, gp, lv = Gu.Actual, Gu.Avance, Gu.PasoVivo
+  Gu.Actual = function() return { id = "Alfa/ritmo" } end
+  Gu.Avance = function() return 10, 30 end
   check(AlfaRuta.Estimado() == nil, "estimó sin medidas")
   for _ = 1, 4 do H.Muestra(120) end
   check(AlfaRuta.Estimado() == nil, "estimó con solo 4 medidas")
@@ -174,7 +190,7 @@ step("El ritmo por paso y lo que falta", function()
   check(AlfaRuta.Estimado() == 40, "20 pasos a 2 min no dieron 40 min: " .. tostring(AlfaRuta.Estimado()))
   -- El paso vivo avanza: una medida más.
   local vivo = 5
-  E.GetLiveStep = function() return vivo end
+  Gu.PasoVivo = function() return vivo end
   H.AlCambiarPaso()
   local n = H.Ritmo().n
   NOW = NOW + 60
@@ -192,7 +208,13 @@ step("El ritmo por paso y lo que falta", function()
   H.AlCambiarPaso()
   H.AlOmitir()
   check(H.Ritmo().n == n + 1, "contó un paso omitido")
-  E.GetGuide, E.GetProgress, E.GetLiveStep = gg, gp, lv
+  -- 1.5.0: el motor propio avisa que omitiste antes de mover el paso vivo
+  NOW = NOW + 30
+  vivo = 9
+  H.AlOmitir()
+  H.AlCambiarPaso()
+  check(H.Ritmo().n == n + 1, "contó un paso omitido (aviso antes del paso)")
+  Gu.Actual, Gu.Avance, Gu.PasoVivo = gg, gp, lv
   Ru.Personaje().ritmo = nil
 end)
 

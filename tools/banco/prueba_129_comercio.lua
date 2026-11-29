@@ -103,15 +103,18 @@ end
 -- 6. «Ponte esto»
 ---------------------------------------------------------------------------
 
-local Q = A.QoL or {}
-local wearReal = Q.Wear
+-- 1.5.0 (puente): el vigía es el de las comodidades propias (AlfaComodidades.Oferta), no el del motor.
+local CQ = AlfaComodidades
+local ofertaReal, ponerlaReal = CQ.Oferta, CQ.Ponerla
+local cedidasReal = AlfaBase.ComodidadesCedidas
 local oferta
 local tomadas = 0
 step("Ponte esto: el aviso del vigía del motor y Ponérmelo", function()
   check(Mj and Mj.Revisar, "falta Mejora.lua") if not Mj then return end
   check(A.Get("bolsas.ponteEsto") == true, "bolsas.ponteEsto no viene prendido")
-  A.QoL = Q
-  Q.Wear = { Offer = function() return oferta end, Take = function() tomadas = tomadas + 1 oferta = nil end }
+  AlfaBase.ComodidadesCedidas = true
+  CQ.Oferta = function() return oferta end
+  CQ.Ponerla = function() tomadas = tomadas + 1 oferta = nil end
   A.Set("qol.wearOffer", true)
   avisos = {}
   oferta = { id = 9001, link = "|cff1eff00|Hitem:9001::::::::|h[Túnica del lobo]|h|r", slot = 5, pct = 12 }
@@ -187,7 +190,7 @@ step("Ponte esto: sin el vigía del motor, Alfa mira las bolsas", function()
   A.Set("bolsas.ponteEsto", true)
   A.Set("qol.wearOffer", true)
   AlfaNucleo.Equipo = G0
-  Q.Wear = wearReal
+  CQ.Oferta, CQ.Ponerla, AlfaBase.ComodidadesCedidas = ofertaReal, ponerlaReal, cedidasReal
   vaciar()
   bolsasCambian()
 end)

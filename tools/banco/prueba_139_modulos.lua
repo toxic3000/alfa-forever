@@ -274,10 +274,11 @@ local Cu = NS_OF("Alfa_Curacion")
 
 step("47. mapas de clics guardados y por rama", function()
   local spec = "sagrado"
-  local G = A.Gear or {}
-  A.Gear = G
-  local getSpec = G.GetSpec
-  G.GetSpec = function() return spec, spec == "sagrado" and "Sagrado" or "Sombra", "talents" end
+  -- 1.5.0 (puente): la rama la dice el juicio de equipo de Alfa (N.Equipo.Rama), no el Gear del motor.
+  local G = N.Equipo or {}
+  N.Equipo = G
+  local getSpec = G.Rama
+  G.Rama = function() return spec, spec == "sagrado" and "Sagrado" or "Sombra", "talentos" end
   local d = Cu.Datos()
   d.mapas, d.mapaActivo = nil, nil
   d.mapa = { ["1"] = { t = "spell", id = 2050 }, ["2"] = { t = "target" } }
@@ -316,7 +317,7 @@ step("47. mapas de clics guardados y por rama", function()
   SNAP("curacion-mapas", esc)
   esc:Hide()
   check(Cu.BorrarMapa(id2) and #Cu.MapasGuardados() == 1, "no borró el mapa")
-  G.GetSpec = getSpec
+  G.Rama = getSpec
 end)
 
 step("85. el dibujo del ratón", function()
@@ -542,7 +543,10 @@ step("91. errores de dedo", function()
 end)
 
 step("90/91. la ficha plegable, «Guíame» fijo y la búsqueda con errores", function()
-  E.V.Abrir({ texto = "silk clth", tipo = "objeto" })
+  -- (puente 1.5.0: los nombres los da el juego, en tu idioma; aquí, el simulado)
+  local nombreReal = C_Item.GetItemNameByID
+  C_Item.GetItemNameByID = function(id) if tonumber(id) == 4306 then return "Paño de seda" end return nombreReal(id) end
+  E.V.Abrir({ texto = "paño de sedda", tipo = "objeto" })
   T(30)
   local v = rawget(_G, "AlfaEnciclopediaVentana")
   check(v and v:IsShown(), "la Enciclopedia no abrió") if not v then return end

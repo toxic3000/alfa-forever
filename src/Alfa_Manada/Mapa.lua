@@ -23,7 +23,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U = M.U
 local L = M.L
 local ID = M.ID
@@ -187,8 +186,8 @@ local function cuadroLlamado(l)
 end
 
 function Mapa.PintarLlamados(forzar)
-	local P = A.Pins
-	if not (P and P.SetLayer) then return end
+	local P = N.Pines
+	if not (P and P.Capa) then return end
 	local ahora = U.Ahora()
 	local pins, firma = {}, {}
 	local mini = N.Get(ID, "minimapa") and true or false
@@ -220,15 +219,15 @@ function Mapa.PintarLlamados(forzar)
 	firma = (mini and "m" or "-") .. table.concat(firma, "|")
 	if forzar or firma ~= firmaLlamados then
 		firmaLlamados = firma
-		pcall(P.SetLayer, LLAMADOS, pins, { world = true, minimap = mini, edge = false })
+		pcall(P.Capa, LLAMADOS, pins, { world = true, minimap = mini, edge = false })
 	end
-	pcall(P.SetLayerVisible, LLAMADOS, N.Get(ID, "llamados") ~= false)
+	pcall(P.Visible, LLAMADOS, N.Get(ID, "llamados") ~= false)
 end
 
 -- Rehace los pines si algo cambió (o con `forzar`).
 function Mapa.Refrescar(forzar)
-	local P = A.Pins
-	if not (P and P.SetLayer) then return end
+	local P = N.Pines
+	if not (P and P.Capa) then return end
 	Mapa.PintarLlamados(forzar) -- 1.2.7 (barato: solo si cambió o caducó)
 	local G = M.Gente
 	local sigue = M.Seguir.Actual()
@@ -290,17 +289,17 @@ function Mapa.Refrescar(forzar)
 		firma = table.concat(firma, "|")
 		if forzar or c.firma ~= firma then
 			c.firma = firma
-			pcall(P.SetLayer, c.id, porCapa[capa], { world = true, minimap = mini, edge = false })
+			pcall(P.Capa, c.id, porCapa[capa], { world = true, minimap = mini, edge = false })
 		end
-		pcall(P.SetLayerVisible, c.id, capaActiva(capa))
+		pcall(P.Visible, c.id, capaActiva(capa))
 	end
 end
 
 -- Un ajuste de capa cambió: se ve o se esconde ya.
 function Mapa.AlCambiarAjustes()
-	local P = A.Pins
-	if P and P.SetLayerVisible then
-		for _, capa in ipairs(ORDEN) do pcall(P.SetLayerVisible, CAPAS[capa].id, capaActiva(capa)) end
+	local P = N.Pines
+	if P and P.Visible then
+		for _, capa in ipairs(ORDEN) do pcall(P.Visible, CAPAS[capa].id, capaActiva(capa)) end
 	end
 	Mapa.Refrescar(true)
 	Mapa.AvisarMundo()

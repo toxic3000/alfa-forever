@@ -7,13 +7,16 @@
 --   * C_TooltipInfo.GetUnit(unidad): sus líneas de objetivo de misión
 --     (Enum.TooltipDataLineType.QuestObjective) que aún no están completas y
 --     son tuyas (no las de otro del grupo, que van tras su nombre);
---   * los datos de misiones del motor (Alfa.QuestDB.ObjectivesForNpc por el
---     id del PNJ), para lo que el cuadro no diga;
+--   * los datos de Alfa (1.5.0, R49): los bichos que cuentan para una misión de
+--     tu registro que aún te falta (AlfaDatos.Mision(q).objetivos) y los que
+--     sueltan un objeto que te falta juntar (AlfaDatos.Fuentes), por el id del
+--     PNJ, para lo que el cuadro no diga (se arma una vez por cambio de tu
+--     registro, fuera de combate; en combate se usa lo armado);
 --   * UnitIsQuestBoss.
 -- Si algo llega secreto (mazmorras, encuentros) se toma como "no se sabe" y
 -- la placa queda sin marca, sin errores. El motor ya pone su calavera en las
--- placas de lo que hay que matar (qol.nameplateIcons): si está a la vista,
--- Alfa no repite el ícono y solo agrega el brillo.
+-- placas de lo que hay que matar (qol.nameplateIcons, apagado de fábrica);
+-- desde la 1.5.0 Alfa ya no lo mira (se va con el motor).
 -- Se repasa al aparecer una placa, al cambiar tu registro de misiones y al
 -- salir de combate. Los objetos del mundo (cajas, plantas...) no se pueden
 -- marcar desde un addon.
@@ -24,7 +27,7 @@
 -- de verdad cambió), no con cada QUEST_LOG_UPDATE.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local MM = {}
 M.MarcaMision = MM
 
@@ -93,22 +96,85 @@ local function porCuadro(unidad)
 	return false
 end
 
-local function porMotor(unidad)
-	local Q, C = A.QuestDB, N.Cliente
-	if type(Q) ~= "table" or type(Q.ObjectivesForNpc) ~= "function" then return nil end
-	if type(C) ~= "table" or type(C.IdPnj) ~= "function" then return nil end
-	if type(Q.IsRunning) == "function" then
-		local ok, si = pcall(Q.IsRunning)
-		if ok and not si then return nil end
+-- 1.5.0 (R49): id del PNJ -> true, armado de tu registro con los datos de Alfa.
+local faltan, genFaltan, armando = nil, nil, false
+
+local function objetivosDe(Cl, q)
+	local lista = Cl.ObjetivosMision and Cl.ObjetivosMision(q)
+	local matar, juntar = false, false
+	for _, o in ipairs(type(lista) == "table" and lista or {}) do
+		if not o.finished then
+			if o.type == "monster" then matar = true elseif o.type == "item" then juntar = true end
+		end
 	end
+	-- Sin lo que dice el juego, se cuenta como que falta (los datos deciden).
+	if type(lista) ~= "table" then matar, juntar = true, true end
+	return matar, juntar
+end
+
+function MM.ArmarFaltan()
+	local AD, Cl = rawget(_G, "AlfaDatos"), N.Cliente
+	if type(AD) ~= "table" or not (AD.Mision and AD.Fuentes) or type(Cl) ~= "table" or not Cl.MisionesDelDiario then return nil end
+	if not (AD.Listo and AD.Listo()) then return nil end
+	local out = {}
+	local ok, qs = pcall(Cl.MisionesDelDiario)
+	for _, q in ipairs(ok and type(qs) == "table" and qs or {}) do
+		if not (Cl.ListaParaEntregar and Cl.ListaParaEntregar(q)) then
+			local okM, m = pcall(AD.Mision, q)
+			local ob = okM and type(m) == "table" and m.objetivos
+			if type(ob) == "table" then
+				local matar, juntar = objetivosDe(Cl, q)
+				for i = 1, #ob - 1, 3 do
+					local t, id, n = ob[i], ob[i + 1], tonumber(ob[i + 2]) or 1
+					if t == 1 and matar and type(id) == "number" and id > 0 then
+						out[id] = true
+					elseif t == 2 and juntar and type(id) == "number" and id > 0
+						and ((Cl.CuantosObjetos and Cl.CuantosObjetos(id)) or 0) < n then
+						local okF, f = pcall(AD.Fuentes, id)
+						for _, p in ipairs(okF and type(f) == "table" and f.pnj or {}) do
+							if (p.pct or 0) > 0 and p.id then out[p.id] = true end
+						end
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Los datos se cargan una sola vez, unos segundos después de que haga falta
+-- y fuera de combate (nunca al aparecer una placa).
+local function pedirDatos()
+	if armando then return end
+	armando = true
+	N.Una("combate.marcaDatos", 5, function()
+		armando = false
+		local AD = rawget(_G, "AlfaDatos")
+		if type(AD) ~= "table" or (InCombatLockdown and InCombatLockdown()) then return end
+		if AD.Cargar and AD.Cargar() then
+			genFaltan = nil
+			if encendida() and MM.Ver then MM.Ver() end
+		end
+	end)
+end
+
+local function porMotor(unidad)
+	local C = N.Cliente
+	if type(C) ~= "table" or type(C.IdPnj) ~= "function" then return nil end
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" then return nil end
+	if not (AD.Listo and AD.Listo()) then
+		if not (InCombatLockdown and InCombatLockdown()) then pedirDatos() end
+		return nil
+	end
+	local gen = type(N.Diario) == "function" and N.Diario() or 0
+	if genFaltan ~= gen and not (InCombatLockdown and InCombatLockdown()) then
+		faltan, genFaltan = MM.ArmarFaltan(), gen
+	end
+	if not faltan then return nil end
 	local ok, npc = pcall(C.IdPnj, unidad)
 	if not ok or type(npc) ~= "number" then return nil end
-	local ok2, lista = pcall(Q.ObjectivesForNpc, npc)
-	if not ok2 or type(lista) ~= "table" then return false end
-	for _, o in ipairs(lista) do
-		if type(o) == "table" and not o.done and not (type(o.entry) == "table" and o.entry.ready) then return true end
-	end
-	return false
+	return faltan[npc] == true
 end
 
 function MM.Falta(unidad)
@@ -228,13 +294,8 @@ local function soltar(unidad)
 	reserva[#reserva + 1] = m
 end
 
--- ¿El motor ya muestra su ícono de misión en esta placa?
-local function iconoDelMotor(unidad)
-	local Q = A.QuestDB
-	if type(Q) ~= "table" or type(Q.NameplateIcon) ~= "function" then return false end
-	local ok, ic = pcall(Q.NameplateIcon, unidad)
-	return ok and type(ic) == "table" and ic.IsShown and ic:IsShown() and true or false
-end
+-- (1.5.0: el ícono de misión del motor ya no se mira: se va con él.)
+local function iconoDelMotor() return false end
 
 local function poner(unidad)
 	local placa = placaDe(unidad)

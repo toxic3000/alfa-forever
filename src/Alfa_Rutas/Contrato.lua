@@ -53,7 +53,7 @@
 -- seguimiento de objetivos.
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Cr = M.Cerrar
 
 local type, tonumber, ipairs = type, tonumber, ipairs
@@ -115,17 +115,16 @@ function R.Disponible(qid)
 	return false, M.Disp.Texto(motivo, info)
 end
 
+local VERBO = { accept = "aceptar", turnin = "entregar" }
 function R.EsDeMiRuta(qid, verbo)
 	qid = tonumber(qid)
 	if not qid then return false end
-	local E = A.Engine
-	if E and E.WantsQuest then
-		local verbos = verbo and { verbo } or { "accept", "turnin" }
-		for _, v in ipairs(verbos) do
-			local ok, si = pcall(E.WantsQuest, v, qid, 9999)
-			if ok and si then return true end
-		end
-	end
+	-- 1.5.0: el motor propio (de aquí en adelante en tu guía); `verbo` como antes
+	-- ("accept" | "turnin") o en español ("aceptar" | "entregar").
+	local G = M.Guia
+	local v = VERBO[verbo] or verbo
+	local ok, si = pcall(G.QuiereMision, qid, v)
+	if ok and si then return true end
 	return Cr.EnPlan(qid)
 end
 -- El nombre con que la busca Comodidades (área H).
@@ -135,6 +134,8 @@ function R.SoloRuta() return N.Ajuste("ruta.soloRuta") ~= false end
 function R.Listas() return Cr.ListasAhora() end
 function R.Biblioteca() M.Biblioteca.Abrir() end
 function R.MostrarGuia() M.Empezar() end
+-- 1.5.0: la lista de todos los pasos de tu guía (el detalle del rastreador)
+function R.VerPasos() if M.Rastreador and M.Rastreador.AbrirDetalle then M.Rastreador.AbrirDetalle("pasos") return true end return false end
 function R.RastreadorVisible() return M.Rastreador.Visible() and true or false end
 -- 1.2.6: el fin pendiente de tu guía (lo que dice el rastreador), para Hoy:
 -- { complete, undone, label, next, nextLabel } o nil.
@@ -265,10 +266,9 @@ end
 
 -- 1.3.8: tu guía de ahora y seguir una por su id (La Jauría: compartir tu ruta).
 function R.GuiaActual()
-	local E = A.Engine
-	local g = E and E.GetGuide and E.GetGuide()
+	local g = M.Guia.Actual()
 	if type(g) ~= "table" or type(g.id) ~= "string" then return nil end
-	return { id = g.id, nombre = M.NombreGuia(g) or g.id }
+	return { id = g.id, nombre = M.Guia.Titulo(g.id) or g.id }
 end
 function R.NombreGuia(id) return type(id) == "string" and M.NombreGuia(id) or nil end
 function R.SeguirGuia(id)

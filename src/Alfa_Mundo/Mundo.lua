@@ -153,24 +153,10 @@ local function interruptor(clave)
 	return function(fila) return K.Interruptor(fila, { clave = clave }) end
 end
 
--- Los dos estilos del mapa de Alfa (también en el engrane del mapa).
-local function opcionesEstilo()
-	local roto = Lz.TerrenoRoto()
-	return {
-		{ valor = "terreno", texto = L["Terreno, como el minimapa"], icono = "ic-mundo",
-			apagada = roto or nil, motivo = roto and L["Este cliente no carga los mosaicos del minimapa: se ve el arte pintado."] or nil },
-		{ valor = "clasico", texto = L["Clásico, el arte pintado del juego"], icono = "ic-mapa" },
-	}
-end
-M.OpcionesEstilo = opcionesEstilo
-
 local function ajustesMapa(padre)
 	local g = K.GrupoAjustes(padre, { titulo = L["El mapa de Alfa"] })
-	g:Fila({ titulo = L["Estilo del mapa"],
-		texto = L["Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego."],
-		control = function(fila)
-			return K.Desplegable(fila, { clave = "mundo.estiloMapa", ancho = 260, opciones = opcionesEstilo() })
-		end })
+	-- 1.5.0: sin la fila «Estilo del mapa»: el terreno por mosaicos ya no viene y
+	-- el mapa siempre es el pintado del juego (mundo.estiloMapa se sigue leyendo).
 	g:Fila({ titulo = L["Abrir el mapa de Alfa con la tecla del mapa"], control = interruptor("mundo.teclaM"),
 		texto = L["La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa."] })
 	g:Fila({ titulo = L["Botones de Alfa en el mapa del juego"], control = interruptor("mundo.botonMapa"),
@@ -192,7 +178,7 @@ local function ajustesMapa(padre)
 		texto = L["En esta página, cuánto llevas descubierto de cada zona de tu continente y lo que te falta."] })
 	g.detalle = g:Fila({ titulo = L["Más detalle al acercar el mapa"], control = interruptor("mundo.detalle"),
 		activa = function() return Lz.HayTexturas() end,
-		texto = L["Dibuja el arte completo de cada zona recortado a su forma, con las texturas de detalle incluidas. Sin ellas el mapa sigue completo, solo más suave entre zona y zona."] })
+		texto = L["Dibuja el arte completo de cada zona recortado a su forma, cuando esta versión de Alfa trae esa forma. Sin ella el mapa sigue completo, solo más suave entre zona y zona."] })
 	return g
 end
 
@@ -362,12 +348,9 @@ local function construir(view)
 		ui.marcadores:Llenar()
 		ui.explorador:Llenar()
 		ui.ajustes:Refrescar()
-		local faltan, roto = not Lz.HayTexturas(), Lz.TerrenoRoto()
-		K.Mostrar(ui.sinTexturas, faltan or roto)
-		local notas = {}
-		if faltan then notas[#notas + 1] = L["Faltan las texturas de detalle en la carpeta Media de Alfa_Mundo: el mapa se dibuja solo con el arte del juego."] end
-		if roto then notas[#notas + 1] = L["Este cliente no carga los mosaicos del minimapa: se ve el arte pintado."] end
-		if #notas > 0 then K.Escribir(ui.sinTexturas, table.concat(notas, " ")) end
+		-- 1.5.0: sin terreno ni texturas de terceros ya no hay nada que avisar aquí:
+		-- el mapa siempre se dibuja completo con el arte del juego.
+		K.Mostrar(ui.sinTexturas, false)
 		ui.capas:Llenar()
 	end)
 	M.vista = view
@@ -411,6 +394,7 @@ N.Modulo({
 		vuelosFaltan = true, -- los vuelos de tu zona que no conoces (Descubrir.lua, 1.2.9)
 		vueloCerca = true, -- 1.4.0 (diario): aviso al pasar cerca de un vuelo que no conoces (VueloCerca.lua)
 		peligros = true,    -- los élites y raros peligrosos de tu zona (Peligros.lua, 1.3.0)
+		raros = true,       -- 1.5.0 (R54): los raros de tu zona con su reloj (Peligros.lua)
 		misionesColor = true, -- 1.3.8: misiones de tu zona por color de dificultad (MisionesColor.lua)
 		entrenadores = true, -- 1.4.0 (35): el de tu clase y los de tus oficios en tu zona (Servicios.lua)
 		provisiones = true,  -- 1.4.0 (36): comida, agua y reparación en tu zona (Servicios.lua)
@@ -442,14 +426,12 @@ N.Modulo({
 		{ kind = "toggle", key = "mundo.porDescubrir", label = L["Por descubrir"], search = "explore, unexplored, discover, exploration xp, explorar" },
 		{ kind = "toggle", key = "mundo.vuelosFaltan", label = L["Vuelos que te faltan"], search = "flight paths, missing, taxi, flight master, vuelos" },
 		{ kind = "toggle", key = "mundo.peligros", label = L["Peligros"], search = "danger, elites, dangerous rares, elite mobs, peligro" },
+		{ kind = "toggle", key = "mundo.raros", label = L["Raros de tu zona"], search = "rares, rare mobs, respawn, timer, raros, reaparece, reloj" },
 		{ kind = "toggle", key = "mundo.entrenadores", label = L["Tus entrenadores"], search = "trainers, class trainer, profession trainer, entrenador, clase, oficios, profesiones" },
 		{ kind = "toggle", key = "mundo.provisiones", label = L["Comida, agua y reparación"], search = "food, water, drink, repair, vendor, comida, agua, bebida, reparar, vendedor" },
 		{ kind = "toggle", key = "mundo.horariosManada", label = L["Horarios de barcos con La Jauría"], search = "boat, zeppelin, tram, schedule, timetable, share, guild, barco, zepelín, horario, compartir" },
 		{ kind = "toggle", key = "mundo.misionesColor", label = L["Misiones por color"], search = "quests, quest givers, difficulty, color, green, yellow, orange, red, misiones, dificultad" },
 		{ kind = "toggle", key = "mundo.explorador", label = L["Modo explorador"], search = "explorer, exploration progress, subzones, discovered, explorar" },
-		{ kind = "dropdown", key = "mundo.estiloMapa", label = L["Estilo del mapa"],
-			choices = { { value = "terreno", label = L["Terreno, como el minimapa"] }, { value = "clasico", label = L["Clásico, el arte pintado del juego"] } },
-			search = "map style, terrain, minimap, classic, estilo, terreno, minimapa" },
 	},
 	construir = construir,
 })
@@ -491,4 +473,37 @@ if type(N.AlConectar) == "function" then
 			if N.Ajuste("maps.dockPins") == false then N.PonerAjuste("maps.dockPins", true) end
 		end
 	end)
+end
+
+-- 1.5.0 (C13): los mapas que Alfa midió (/alfa mapas, Alfa_Nucleo/Mapas.lua)
+-- son de una versión del juego. Si el juego cambió de versión desde entonces,
+-- se sugiere medirlos otra vez, UNA sola vez por versión (con su botón), unos
+-- segundos después de entrar y nunca en combate. Sin medición vieja, nada.
+local function versionJuego()
+	if not GetBuildInfo then return nil end
+	local ok, v, b = pcall(GetBuildInfo)
+	if not ok then return nil end
+	return tostring(v or "?") .. "." .. tostring(b or "?")
+end
+M.VersionJuego = versionJuego
+
+function M.SugerirMapas()
+	local db = rawget(_G, "AlfaNucleoDB")
+	local medidos = type(db) == "table" and type(db.mapas) == "table" and db.mapas.juego or nil
+	local ahora = versionJuego()
+	if type(medidos) ~= "string" or not ahora or medidos == ahora then return false end
+	local d = N.Datos(ID)
+	if d.mapasSugerido == ahora then return false end
+	local Mp = N.Mapas
+	if not (Mp and type(Mp.Medir) == "function") or (Mp.Midiendo and Mp.Midiendo()) then return false end
+	if InCombatLockdown and InCombatLockdown() then return false end
+	d.mapasSugerido = ahora
+	K.Aviso({ id = "mundo.mapasViejos", icono = "ic-mapa", prioridad = "util", duracion = 14,
+		titulo = L["El juego cambió de versión"],
+		texto = L["Los mapas que Alfa midió son de la versión anterior. Medirlos otra vez toma unos segundos y deja los lugares justos."],
+		acciones = { { texto = L["Medir los mapas"], alClic = function() Mp.Medir() end } } })
+	return true
+end
+if type(N.AlConectar) == "function" then
+	N.AlConectar(function() N.Despues(30, function() pcall(M.SugerirMapas) end) end)
 end

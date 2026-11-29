@@ -1,33 +1,36 @@
 -- Alfa - Mundo: tu camino en el mapa de Alfa (toxic3000 / La Jauría). GPL-3.0.
 --
 -- (1.2.1) Sobre el arte y bajo los pines del mapa continuo:
---   * la ruta de la flecha: la misma que el motor dibuja en el mapa del juego
---     y en el minimapa (Maps/RouteLines.lua, RouteLines.GetPaths), con su
---     estilo (nav.lineStyle: la línea o los puntos; los destellos van como
---     línea) y empezando donde vas;
---   * mientras vuelas en grifo, el vuelo que tomaste, por donde vuela el
---     maestro de vuelo (FlightTracks), de donde vas hasta donde aterrizas;
+--   * la ruta de la flecha (1.5.0: la de Alfa, N.Viaje.Trazos: cada tramo con
+--     sus puntos en yardas, la caminata por la red a pie de Alfa, el vuelo por
+--     sus escalas), empezando donde vas, con su estilo (nav.lineStyle: la línea
+--     o los puntos) y su grosor (nav.lineWidth);
+--   * mientras vuelas en grifo, el vuelo que tomaste, por sus escalas, de donde
+--     vas hasta donde aterrizas;
 --   * el destino, con un aro que late, y arriba a la izquierda una ficha:
 --     a dónde vas y cuánto falta (por el camino y en tiempo). Clic: el mapa
 --     muestra todo el camino, de ti al destino.
 --
--- Las líneas son las de RouteStrokes (Strokes.Map), con una "vista" por
--- continente que cubre solo la ventana (más MARGEN): un camino largo no
--- trabaja ni dibuja fuera de lo que se ve. Se redibujan al mover el mapa, al
--- cambiar la ruta o el estilo, y unas veces por segundo si te mueves.
+-- 1.5.0: el dibujo es propio (antes las líneas y su pintor venían del motor):
+-- cada tramo se pasa a la vista una vez por dibujo, se salta lo que cae fuera
+-- de la ventana (más MARGEN), y cada pedazo es una línea con su contorno debajo
+-- o una fila de puntos. Se redibuja al mover el mapa, al cambiar la ruta o el
+-- estilo, y unas veces por segundo si te mueves. Los caminos solo se rearman
+-- cuando la ruta de la flecha cambia (su versión), y lo que mide cada uno
+-- (yardas acumuladas) se guarda con esa versión (C51).
 --
 -- Interruptores: la línea, la capa "Línea de la ruta" (nav.routeLines); el
--- vuelo, "Tu vuelo en el mapa" (mundo.vueloEnMapa). Con Alfa oculto
--- (Alfa.Hidden) no se dibuja nada.
+-- vuelo, "Tu vuelo en el mapa" (mundo.vueloEnMapa). Con Alfa oculto no se
+-- dibuja nada.
 --
--- El pintor (pintar: cada trazo en un par de líneas, el contorno debajo)
--- sigue al del motor (Maps/RouteLines.lua), que a su vez sigue el de
--- Shortest Path Forever (UI/Route.lua) de Cillian Berragan,
--- GPL-3.0-or-later, usado con su permiso (CREDITOS.md).
+--   Tr.Crear(vista)  Tr.Colocar(cu, cv, k, vw, vh, z)  Tr.Latido()  Tr.Encuadre()
+--   Tr.Caminos() -> { camino, ... }, vuelo   camino = { kind, n, c = {}, x = {}, y = {}, later, clave }
+--   Tr.Camino(kind, puntos, later, clave) -> camino   (puntos = { { c, x, y }, ... })
+--   Tr.Falta(caminos, c, x, y, esVuelo) -> yardas   Tr.Meta() -> c, x, y, nombre, esVuelo
+--   Tr.AVista(c, wx, wy) -> x, y   Tr.Proyecciones()   Tr.Ranura(slot) -> id, nombre   Tr.AlTomar(slot)
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local Geo, Lz = M.Geo, M.Lienzo
@@ -38,20 +41,26 @@ local format = string.format
 local Tr = {}
 M.Trayecto = Tr
 
-local NAV = "Interface\\AddOns\\Alfa\\Media\\Nav\\"
-local DOT, SOFT, ARO = NAV .. "pin-fill", NAV .. "line-soft", NAV .. "ring"
-local UNDER_ALPHA, SOFT_ALPHA = 0.5, 0.75 -- los del motor (RouteLines)
+local RUTA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Ruta\\"
+local PUNTO, SUAVE, ARO = RUTA .. "punto", RUTA .. "linea-suave", RUTA .. "aro"
+local ALFA_CONTORNO, ALFA_SUAVE = 0.5, 0.75
 local MARGEN = 40           -- unidades de la vista que se dibujan fuera de ella
-local ALCANCE = 60          -- yardas: el camino a pie empieza en ti si estás así de cerca
-local ALCANCE_VUELO = 250   -- yardas: el vuelo (sus esquinas van recortadas)
+local ALCANCE = 150         -- yardas: el camino a pie empieza en ti si estás así de cerca de un pedazo
+local ALCANCE_VUELO = 250   -- yardas: el vuelo
 local MOVIDO = 4            -- yardas que te mueves antes de volver a dibujar
 local DESPEGUE = 20         -- segundos tras elegir el vuelo en que aún se espera despegar
 local VIGENCIA = 3600       -- un vuelo guardado vale una hora (un /reload en el aire)
-local MARCA_PARADA, MARCA_META = 6, 10 -- radio (unidades) del hueco de los puntos junto a un pin
+local HUECO_PARADA, HUECO_META = 6, 10 -- radio (unidades) sin puntos junto a una parada y al destino
 local FICHA_MAX = 380       -- ancho máximo de la ficha
--- Colores del tema por tipo de tramo (los del motor: Maps/RouteLines.lua).
--- 1.3.9 (40): los tokens de la ruta del tema (cambian con el modo para daltonismo).
+local TOPE_TRAZOS = 700     -- pedazos por continente, a lo más
+local GROSOR = { 2, 8, 4 }  -- mínimo, máximo y de fábrica de nav.lineWidth
+local REVISAR_RUTA = 2      -- s: cada cuánto se mira si la caminata de la flecha ya tiene su camino
+-- Colores del tema por tipo de tramo (cambian con el modo para daltonismo).
 local TOKEN = { walk = "routeWalk", flight = "routeFlight", boat = "routeBoat", zeppelin = "routeZeppelin", tram = "routeTram", lift = "routeTram" }
+-- Los tramos de N.Viaje que se dibujan (portal, piedra y hechizos te llevan al momento: sin línea).
+local DIBUJA = { walk = "walk", fly = "flight", flight = "flight", boat = "boat", zeppelin = "zeppelin", tram = "tram", lift = "lift" }
+-- nav.dotColor: un solo color para lo que se camina.
+local TINTES = { white = { 1, 1, 1 }, cyan = { 0.25, 0.88, 1 }, magenta = { 1, 0.35, 0.85 } }
 
 local raiz, vista
 local duenos = {}          -- continente del juego -> marco con sus líneas
@@ -60,8 +69,8 @@ for kind in pairs(TOKEN) do colores[kind] = { 1, 1, 1 } end
 local paleta = colores
 local revision, dibujada = 0, -1
 local ultimo = {}          -- c, x, y de tu posición en el último dibujo
-local progreso = setmetatable({}, { __mode = "k" }) -- camino -> índice del punto que sigue
-local largos = setmetatable({}, { __mode = "k" })   -- camino -> { n, acumulado = {} }
+local progreso = {}        -- clave del camino -> índice del punto que sigue
+local largos = {}          -- clave del camino -> { version, n, [i] = yardas acumuladas } (C51)
 local ficha, aro
 
 local function cambio() revision = revision + 1 end
@@ -74,8 +83,7 @@ Tr.Cambio = cambio
 local function oculto() return N.Oculto and N.Oculto() or false end
 
 local function legible(v)
-	local C = N.Cliente
-	if C and C.Secreto and C.Secreto(v) then return nil end
+	if N.Secreto(v) then return nil end
 	return v
 end
 
@@ -135,11 +143,24 @@ local function aMundo(c, wx, wy)
 	return (p.x0 + (wy - p.ya) / p.dy * p.cw) / W, (p.y0 + (wx - p.xa) / p.dx * p.ch) / H
 end
 
+-- Un camino: kind, puntos { { c, x, y }, ... }; later = no es el tramo de ahora.
+function Tr.Camino(kind, puntos, later, clave)
+	local p = { kind = kind, c = {}, x = {}, y = {}, n = 0, later = later and true or false, clave = clave }
+	for _, q in ipairs(puntos) do
+		p.n = p.n + 1
+		p.c[p.n], p.x[p.n], p.y[p.n] = q[1], q[2], q[3]
+	end
+	if not p.clave then
+		p.clave = format("%s:%d:%.0f:%.0f", tostring(kind), p.n, p.x[1] or 0, p.y[p.n] or 0)
+	end
+	return p
+end
+
 ---------------------------------------------------------------------------
 -- El vuelo que tomaste
 ---------------------------------------------------------------------------
 
-local vuelo -- { path, nombre, c, wx, wy (aterrizaje), t (GetTime al elegir), enAire }
+local vuelo -- { path, nombre, c, wx, wy (aterrizaje), t (GetTime al elegir), enAire, despegue, nodos }
 
 -- 1.4.9: el nodo y el nombre de una ranura del mapa de vuelo, del juego
 -- (C_TaxiMap.GetAllTaxiNodes da el id; TaxiNodeName, el nombre). -> id | nil, nombre | nil
@@ -180,12 +201,11 @@ local function corto(nombre)
 end
 
 local function armarVuelo(pts, nodos, nombre)
-	local S = A.RouteStrokes
-	if not (S and #pts >= 2) then return nil end
+	if #pts < 2 then return nil end
 	local fin = pts[#pts]
 	return {
-		path = S.Path("flight", pts, false, A.FlightTracks, nodos), nombre = corto(nombre),
-		c = fin[1], wx = fin[2], wy = fin[3], pts = pts, nodos = nodos,
+		path = Tr.Camino("flight", pts, false, "vuelo:" .. tostring(nodos[1]) .. ":" .. tostring(nodos[#nodos])),
+		nombre = corto(nombre), c = fin[1], wx = fin[2], wy = fin[3], pts = pts, nodos = nodos,
 	}
 end
 
@@ -206,8 +226,7 @@ local function soltarVuelo()
 end
 
 -- Al elegir el destino en el mapa de vuelo (TakeTaxiNode, enganchado, nunca
--- reemplazado): sus escalas con GetNumRoutes y TaxiGetNodeSlot, como hace el
--- motor para dibujarla en el mapa de vuelo.
+-- reemplazado): sus escalas con GetNumRoutes y TaxiGetNodeSlot.
 local function alTomar(slot)
 	slot = tonumber(slot)
 	if not slot then return end
@@ -247,32 +266,31 @@ Tr.AlTomar = alTomar
 if TakeTaxiNode and hooksecurefunc then
 	hooksecurefunc("TakeTaxiNode", function(slot)
 		local ok, err = pcall(alTomar, slot)
-		if not ok and A.Debug then A.Debug("Alfa_Mundo: " .. tostring(err)) end
+		if not ok and N.AnotarError then N.AnotarError("Alfa_Mundo: " .. tostring(err)) end
 	end)
+end
+
+local function despego()
+	if vuelo and not vuelo.enAire then
+		vuelo.enAire, vuelo.despegue = true, GetTime and GetTime() or 0
+		cambio()
+	end
 end
 
 -- Despegó, aterrizó o nunca subió.
 local function vigilarVuelo()
 	if not vuelo then return end
 	if enElAire() then
-		if not vuelo.enAire then
-			vuelo.enAire = true
-			cambio()
-		end
+		despego()
 	elseif vuelo.enAire or (GetTime and GetTime() or 0) - (vuelo.t or 0) > DESPEGUE then
 		soltarVuelo()
 	end
 end
 
--- El reloj de vuelo del motor avisa al despegar y al aterrizar aunque el mapa
--- esté cerrado (vigilarVuelo solo corre con el mapa abierto).
-N.Escuchar("FLIGHT_STARTED", function()
-	if vuelo and not vuelo.enAire then
-		vuelo.enAire = true
-		cambio()
-	end
-end)
-N.Escuchar("FLIGHT_ENDED", function() soltarVuelo() end)
+-- Al despegar y al aterrizar el juego te quita y te devuelve el control (aunque el
+-- mapa esté cerrado: vigilarVuelo solo corre con el mapa abierto).
+N.Evento("PLAYER_CONTROL_LOST", function() if vuelo then N.Despues(0.5, function() if enElAire() then despego() end end) end end)
+N.Evento("PLAYER_CONTROL_GAINED", function() if vuelo and vuelo.enAire and not enElAire() then soltarVuelo() end end)
 
 -- Un /reload en el aire: el vuelo guardado sigue si es reciente y sano.
 N.AlConectar(function()
@@ -287,7 +305,12 @@ N.AlConectar(function()
 	local ahora = time and time() or 0
 	if sano and enElAire() and ahora - (tonumber(g.t) or 0) < VIGENCIA then
 		vuelo = armarVuelo(g.pts, g.nodos, g.nombre)
-		if vuelo then vuelo.enAire, vuelo.t = true, GetTime and GetTime() or 0 end
+		if vuelo then
+			-- (cuánto llevas en el aire: desde que lo elegiste, lo guardado)
+			local hace = ahora - (tonumber(g.t) or ahora)
+			vuelo.enAire, vuelo.t = true, GetTime and GetTime() or 0
+			vuelo.despegue = vuelo.t - max(0, hace)
+		end
 	else
 		d.vuelo = nil
 	end
@@ -298,16 +321,55 @@ local function vueloVisible()
 end
 
 ---------------------------------------------------------------------------
--- La ruta de la flecha
+-- La ruta de la flecha (N.Viaje.Trazos), armada una vez por versión de la ruta
 ---------------------------------------------------------------------------
+
+local ruta = { firma = nil, caminos = nil, mirada = -100 }
+
+local function versionRuta()
+	local V = N.Viaje
+	local S = V and V.Seguimiento and V.Seguimiento()
+	return type(S) == "table" and S.version or nil
+end
+
+local function armarRuta()
+	local V = N.Viaje
+	if not (V and type(V.Trazos) == "function") then return nil end
+	local ok, trazos = pcall(V.Trazos)
+	if not (ok and type(trazos) == "table" and #trazos > 0) then return nil end
+	local ver = versionRuta() or 0
+	local out = {}
+	for i, t in ipairs(trazos) do
+		local kind = DIBUJA[t.kind]
+		local pts = t.puntos
+		if kind and type(pts) == "table" and #pts >= 5 then
+			local c, lista = pts[1], {}
+			for k = 2, #pts - 1, 2 do lista[#lista + 1] = { c, pts[k], pts[k + 1] } end
+			out[#out + 1] = Tr.Camino(kind, lista, not t.actual, format("ruta:%s:%d:%d", tostring(ver), i, #lista))
+		end
+	end
+	return out
+end
 
 local function rutaVisible()
 	if not N.Ajuste("nav.routeLines") or oculto() then return nil end
-	local Nav, RL = N.Viaje, A.RouteLines
-	if not (Nav and Nav.DestinoActual and Nav.DestinoActual() and RL and type(RL.GetPaths) == "function") then return nil end
-	local paths = RL.GetPaths()
-	if type(paths) ~= "table" or #paths == 0 then return nil end
-	return paths
+	local V = N.Viaje
+	if not (V and V.DestinoActual and V.DestinoActual()) then return nil end
+	-- Se rearma solo si la ruta cambió o, cada REVISAR_RUTA s, por si la caminata
+	-- de ahora ya tiene su camino por la red a pie (llega después, poco a poco).
+	local ahora = GetTime and GetTime() or 0
+	local ver = versionRuta()
+	if ruta.firma ~= ver or ahora - ruta.mirada >= REVISAR_RUTA then
+		ruta.mirada = ahora
+		local c = armarRuta()
+		local primero = c and c[1]
+		local firma = primero and primero.clave or nil
+		if ruta.firma ~= ver or ruta.primera ~= firma then
+			ruta.firma, ruta.primera, ruta.caminos = ver, firma, c
+			cambio()
+		end
+	end
+	return ruta.caminos
 end
 
 -- Lo que se dibuja, en orden: el vuelo (si vas en uno) y la ruta. Con el
@@ -317,9 +379,9 @@ local function caminos()
 	for i = #lista, 1, -1 do lista[i] = nil end
 	local v = vueloVisible() and vuelo or nil
 	if v then lista[1] = v.path end
-	local ruta = rutaVisible()
-	if ruta then
-		for _, p in ipairs(ruta) do
+	local r = rutaVisible()
+	if r then
+		for _, p in ipairs(r) do
 			if not (v and p.kind == "flight" and not p.later) then lista[#lista + 1] = p end
 		end
 	end
@@ -327,15 +389,14 @@ local function caminos()
 end
 Tr.Caminos = caminos
 
--- El destino: mientras vas en grifo, donde aterrizas (lo que importa en el
--- aire; la ruta sigue dibujada para después); si no, el de la flecha.
+-- El destino: mientras vas en grifo, donde aterrizas; si no, el de la flecha.
 -- -> c, wx, wy, nombre, esVuelo
 local function meta()
 	local v = vueloVisible() and vuelo or nil
 	if v then return v.c, v.wx, v.wy, v.nombre, true end
-	local ruta = rutaVisible()
+	local r = rutaVisible()
 	local Nav = N.Viaje
-	if ruta and Nav and Nav.MundoDestino then
+	if r and Nav and Nav.MundoDestino then
 		local c, x, y = Nav.MundoDestino()
 		if c and x and y then
 			local t = Nav.DestinoActual()
@@ -347,11 +408,18 @@ local function meta()
 end
 Tr.Meta = meta
 
--- Yardas a lo largo de un camino, acumuladas por punto (una vez por camino).
+-- C51: yardas a lo largo de un camino, acumuladas por punto, guardadas con su
+-- clave (que lleva la versión de la ruta): una ruta nueva no lee lo de otra.
+local nLargos = 0
 local function acumulado(path)
-	local a = largos[path]
-	if a and a.n == path.n then return a end
-	a = { n = path.n, [1] = 0 }
+	local clave = path.clave or path
+	local a = largos[clave]
+	if a and a.n == path.n and a.de == path then return a end
+	if nLargos > 64 then
+		for k in pairs(largos) do largos[k] = nil end
+		nLargos = 0
+	end
+	a = { n = path.n, de = path, [1] = 0 }
 	local cs, xs, ys = path.c, path.x, path.y
 	for i = 2, path.n do
 		local d = 0
@@ -361,9 +429,11 @@ local function acumulado(path)
 		end
 		a[i] = a[i - 1] + d
 	end
-	largos[path] = a
+	if not largos[clave] then nLargos = nLargos + 1 end
+	largos[clave] = a
 	return a
 end
+Tr.Acumulado = acumulado
 
 -- Lo que falta por el camino, en yardas, desde (c, x, y). En el aire, solo
 -- el vuelo: la ficha habla de donde aterrizas.
@@ -378,7 +448,7 @@ local function falta(caminosAhora, c, x, y, esVuelo)
 		local a = acumulado(path)
 		local desde = 1
 		if i == 1 then
-			local k = progreso[path]
+			local k = progreso[path.clave]
 			if k and c and path.c[k] == c then
 				local dx, dy = path.x[k] - x, path.y[k] - y
 				total = total + sqrt(dx * dx + dy * dy)
@@ -394,103 +464,126 @@ local function falta(caminosAhora, c, x, y, esVuelo)
 end
 Tr.Falta = falta
 
--- Segundos que faltan: el vuelo, del reloj de vuelo del motor; la ruta, de su
--- plan de viaje (lo mismo que dice la flecha).
+-- Segundos que faltan. El vuelo: lo que dura (medido o estimado, N.Viaje) menos
+-- lo que llevas en el aire. La ruta: lo mismo que dice la flecha.
 local function segundos(esVuelo)
+	local V = N.Viaje
+	if not V then return nil end
 	if esVuelo then
-		local Maps = A.Maps
-		if Maps and Maps.GetFlight then
-			local ok, _, s = pcall(Maps.GetFlight)
-			if ok and type(s) == "number" then return max(0, s) end
+		local v = vuelo
+		if not (v and v.nodos and V.TiempoVuelo) then return nil end
+		local s = V.TiempoVuelo(v.nodos[1], v.nodos[#v.nodos])
+		if type(s) ~= "number" then return nil end
+		local llevas = v.despegue and ((GetTime and GetTime() or 0) - v.despegue) or 0
+		return max(0, s - llevas)
+	end
+	local S = V.Seguimiento and V.Seguimiento()
+	if type(S) == "table" and S.Active and S.Active() and S.Remaining and S.CurrentLeg then
+		local leg = S.CurrentLeg()
+		local c, x, y = yo()
+		local dist
+		if leg and leg.kind == "walk" and leg.to and c and leg.to.c == c then
+			local dx, dy = leg.to.wx - x, leg.to.wy - y
+			dist = sqrt(dx * dx + dy * dy)
 		end
+		local ok, s = pcall(S.Remaining, dist)
+		if ok and type(s) == "number" and s >= 0 and s < 36000 then return s end
 		return nil
 	end
-	local T = A.Nav and A.Nav.travel
-	if not (T and T.Progress and T.Remaining) then return nil end
-	local ok, s = pcall(function()
-		local _, y = T.Progress()
-		return T.Remaining(y, true)
-	end)
-	if ok and type(s) == "number" and s >= 0 and s < 36000 then return s end
+	local d = V.DistanciaDestino and V.DistanciaDestino()
+	local vel = V.Velocidad and V.Velocidad()
+	if type(d) == "number" and type(vel) == "number" and vel > 0 then return d * (V.RODEO or 1.25) / vel end
 	return nil
 end
 
 ---------------------------------------------------------------------------
--- Pintar: cada trazo en su par de líneas (el contorno debajo del centro)
+-- Pintar: cada pedazo en una línea (con su contorno debajo) o en puntos
 ---------------------------------------------------------------------------
 
-local function textura(dueno, i, punto, suave)
-	local uso = punto and "punto" or suave and "suave" or "plano"
-	if dueno.usos[i] == uso then return end
-	dueno.usos[i] = uso
-	local linea, borde = dueno.lineas[i], dueno.bordes[i]
-	if punto then
-		linea:SetTexture(DOT)
-		borde:SetTexture(DOT)
-	else
-		linea:SetColorTexture(1, 1, 1, 1)
-		if suave then borde:SetTexture(SOFT) else borde:SetColorTexture(1, 1, 1, 1) end
-	end
-	linea:SetTexCoord(0, 1, 0, 1)
-	borde:SetTexCoord(0, 1, 0, 1)
+-- El estilo: "line" o "dots" (los destellos van como línea).
+local function estilo()
+	local e = N.Ajuste("nav.lineStyle")
+	return e == "dots" and "dots" or "line"
 end
 
-local function pintar(dueno, s)
-	local lineas, bordes = dueno.lineas, dueno.bordes
-	local n = s.n
-	for i = 1, n do
-		local linea, borde = lineas[i], bordes[i]
-		if not linea then
-			borde = dueno:CreateLine(nil, "ARTWORK", nil, -1)
-			linea = dueno:CreateLine(nil, "ARTWORK")
-			lineas[i], bordes[i] = linea, borde
-		end
-		local suave = s.soft[i]
-		textura(dueno, i, s.dot[i], suave)
-		local x1, y1, x2, y2 = s.x1[i], s.y1[i], s.x2[i], s.y2[i]
-		local ux, uy, alfa = s.ux[i], s.uy[i], s.alpha[i]
-		local grueso = s.under[i]
-		if grueso > 0 then
-			borde:SetAlpha(alfa * (suave and SOFT_ALPHA or UNDER_ALPHA))
-			borde:SetThickness(grueso)
-			borde:SetStartPoint("TOPLEFT", dueno, x1 - ux, y1 - uy)
-			borde:SetEndPoint("TOPLEFT", dueno, x2 + ux, y2 + uy)
-			borde:SetVertexColor(debajo[1], debajo[2], debajo[3])
-			borde:Show()
-		else
-			borde:Hide()
-		end
-		local col = s.color[i]
-		linea:SetVertexColor(col[1], col[2], col[3])
-		linea:SetAlpha(alfa)
-		linea:SetThickness(s.width[i])
-		linea:SetStartPoint("TOPLEFT", dueno, x1, y1)
-		linea:SetEndPoint("TOPLEFT", dueno, x2, y2)
-		linea:Show()
-	end
-	for i = n + 1, dueno.usados do
-		lineas[i]:Hide()
-		bordes[i]:Hide()
-	end
-	dueno.usados = n
+local function grosor()
+	local w = tonumber(N.Ajuste("nav.lineWidth")) or GROSOR[3]
+	return max(GROSOR[1], min(GROSOR[2], w))
 end
 
 local function dueno(c)
 	local d = duenos[c]
 	if d then return d end
-	local S = A.RouteStrokes
 	d = CreateFrame("Frame", nil, raiz)
 	d:EnableMouse(false)
-	d.lineas, d.bordes, d.usos, d.usados = {}, {}, {}, 0
-	d.trazos = S.New()
-	d.vista = { marks = {}, markCount = 0 }
+	d:SetAllPoints(raiz)
+	d.lineas, d.bordes, d.puntos = {}, {}, {}
+	d.x1, d.y1, d.x2, d.y2 = {}, {}, {}, {} -- (dónde va cada línea, en la vista: para el banco)
+	d.nLineas, d.nPuntos, d.usadasL, d.usadasP = 0, 0, 0, 0
 	duenos[c] = d
 	return d
 end
 
+local function linea(d, x1, y1, x2, y2, col, ancho, alfa)
+	local i = d.nLineas + 1
+	if i > TOPE_TRAZOS then return end
+	d.nLineas = i
+	local l, b = d.lineas[i], d.bordes[i]
+	if not l then
+		b = d:CreateLine(nil, "ARTWORK", nil, -1)
+		l = d:CreateLine(nil, "ARTWORK")
+		b:SetTexture(SUAVE)
+		l:SetColorTexture(1, 1, 1, 1)
+		d.lineas[i], d.bordes[i] = l, b
+	end
+	-- El contorno: un poco más ancho y largo, difuminado, del color del fondo.
+	local dx, dy = x2 - x1, y2 - y1
+	local largo = sqrt(dx * dx + dy * dy)
+	local ux, uy = 0, 0
+	if largo > 0 then ux, uy = dx / largo * ancho * 0.5, dy / largo * ancho * 0.5 end
+	b:SetThickness(ancho * 2.2)
+	b:SetVertexColor(debajo[1], debajo[2], debajo[3])
+	b:SetAlpha(alfa * ALFA_SUAVE)
+	b:SetStartPoint("TOPLEFT", d, x1 - ux, -(y1 - uy))
+	b:SetEndPoint("TOPLEFT", d, x2 + ux, -(y2 + uy))
+	b:Show()
+	l:SetThickness(ancho)
+	l:SetVertexColor(col[1], col[2], col[3])
+	l:SetAlpha(alfa)
+	l:SetStartPoint("TOPLEFT", d, x1, -y1)
+	l:SetEndPoint("TOPLEFT", d, x2, -y2)
+	l:Show()
+	d.x1[i], d.y1[i], d.x2[i], d.y2[i] = x1, y1, x2, y2
+end
+
+local function punto(d, x, y, col, tam, alfa)
+	local i = d.nPuntos + 1
+	if i > TOPE_TRAZOS then return end
+	d.nPuntos = i
+	local t = d.puntos[i]
+	if not t then
+		t = d:CreateTexture(nil, "ARTWORK")
+		t:SetTexture(PUNTO)
+		d.puntos[i] = t
+	end
+	t:SetSize(tam, tam)
+	t:SetVertexColor(col[1], col[2], col[3])
+	t:SetAlpha(alfa)
+	t:ClearAllPoints()
+	t:SetPoint("CENTER", d, "TOPLEFT", x, -y)
+	t:Show()
+end
+
+-- Lo que sobró del dibujo anterior se esconde.
+local function terminar(d)
+	for i = d.nLineas + 1, d.usadasL do d.lineas[i]:Hide() d.bordes[i]:Hide() end
+	for i = d.nPuntos + 1, d.usadasP do d.puntos[i]:Hide() end
+	d.usadasL, d.usadasP = d.nLineas, d.nPuntos
+end
+
 local function limpiar(d)
-	d.trazos.n = 0
-	pintar(d, d.trazos)
+	d.nLineas, d.nPuntos = 0, 0
+	terminar(d)
 	d:Hide()
 end
 
@@ -502,9 +595,7 @@ local function recolorear()
 	end
 	local ok, r, g, b = pcall(K.Color, "scrim")
 	if ok and type(r) == "number" then debajo[1], debajo[2], debajo[3] = r, g, b end
-	-- nav.dotColor: un solo color para lo que se camina (como el motor).
-	local RL = A.RouteLines
-	local tinte = RL and RL.DOT_COLORS and RL.DOT_COLORS[N.Ajuste("nav.dotColor")]
+	local tinte = TINTES[N.Ajuste("nav.dotColor")]
 	if tinte then
 		paleta = {}
 		for kind, c in pairs(colores) do paleta[kind] = kind == "walk" and tinte or c end
@@ -513,19 +604,141 @@ local function recolorear()
 	end
 end
 
--- El estilo del motor: "line" (también por los destellos) o nil (puntos).
-local function estilo()
-	local RL = A.RouteLines
-	local e = RL and RL.Style and RL.Style() or N.Ajuste("nav.lineStyle")
-	if e == "dots" then return nil end
-	return "line"
+-- ¿El pedazo de (x1, y1) a (x2, y2) cruza la ventana (más MARGEN)?
+local function enVista(x1, y1, x2, y2, vw, vh)
+	if (x1 < -MARGEN and x2 < -MARGEN) or (x1 > vw + MARGEN and x2 > vw + MARGEN) then return false end
+	if (y1 < -MARGEN and y2 < -MARGEN) or (y1 > vh + MARGEN and y2 > vh + MARGEN) then return false end
+	return true
 end
 
-local function grosor()
-	local S = A.RouteStrokes
-	local w = tonumber(N.Ajuste("nav.lineWidth")) or S.LINE_WIDTH
-	local r = S.LINE_WIDTHS
-	return max(r[1], min(r[2], w))
+-- El punto del primer camino que sigue a tu posición (nunca para atrás): el
+-- pedazo más cercano a ti de los que quedan adelante, si estás a su alcance;
+-- el camino arranca en ti y sigue desde el final de ese pedazo.
+local function aSegmento(px, py, ax, ay, bx, by)
+	local dx, dy = bx - ax, by - ay
+	local l2 = dx * dx + dy * dy
+	local t = l2 > 0 and ((px - ax) * dx + (py - ay) * dy) / l2 or 0
+	if t < 0 then t = 0 elseif t > 1 then t = 1 end
+	local qx, qy = ax + dx * t - px, ay + dy * t - py
+	return qx * qx + qy * qy
+end
+
+local function avanzar(lst, c, x, y, esVuelo)
+	local first = lst[1]
+	if not (first and c) then return nil end
+	if not (esVuelo or (first.kind == "walk" and not first.later)) then return nil end
+	local clave = first.clave
+	local desde = progreso[clave] or 1
+	local alcance = esVuelo and ALCANCE_VUELO or ALCANCE
+	local mejor, md = nil, alcance * alcance
+	-- En el primer punto (o aún antes): el camino sale de ahí.
+	if first.c[desde] == c then
+		local dx, dy = first.x[desde] - x, first.y[desde] - y
+		if dx * dx + dy * dy <= md then mejor, md = desde, dx * dx + dy * dy end
+	end
+	for i = desde, first.n - 1 do
+		if first.c[i] == c and first.c[i + 1] == c then
+			local d = aSegmento(x, y, first.x[i], first.y[i], first.x[i + 1], first.y[i + 1])
+			if d <= md then mejor, md = i + 1, d end
+		end
+	end
+	if mejor and mejor > desde - 1 then progreso[clave] = mejor end
+	return progreso[clave]
+end
+
+-- Dibuja un camino en el marco de su continente.
+local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo)
+	local col = paleta[path.kind] or paleta.walk
+	local ancho = grosor()
+	local alfa = path.later and 0.6 or 1
+	local puntos = estilo() == "dots"
+	local ix, iy -- el punto de partida
+	local i0 = 1
+	if desde and c == path.c[1] then
+		ix, iy = aVista(c, x, y)
+		i0 = desde
+	end
+	local px, py = ix, iy
+	local pc = ix and c or nil
+	local finX, finY = aVista(path.c[path.n], path.x[path.n], path.y[path.n])
+	local resto = 0 -- (puntos) lo que sobró del último pedazo
+	local paso = max(8, ancho * 3)
+	local hueco = esUltimo and HUECO_META or HUECO_PARADA
+	for i = i0, path.n do
+		local ci = path.c[i]
+		local qx, qy = aVista(ci, path.x[i], path.y[i])
+		if qx and pc == ci and px and enVista(px, py, qx, qy, vw, vh) then
+			if puntos then
+				local dx, dy = qx - px, qy - py
+				local largo = sqrt(dx * dx + dy * dy)
+				local t = resto
+				while t < largo do
+					local sx, sy = px + dx * t / largo, py + dy * t / largo
+					local lejos = not finX or ((sx - finX) ^ 2 + (sy - finY) ^ 2 > hueco * hueco)
+					if lejos then punto(d, sx, sy, col, ancho + 2, alfa) end
+					t = t + paso
+				end
+				resto = t - largo
+			else
+				linea(d, px, py, qx, qy, col, ancho, alfa)
+			end
+		end
+		px, py, pc = qx, qy, ci
+	end
+end
+
+local vistaAhora = {}
+
+local function dibujar()
+	if not raiz then return end
+	dibujada = revision
+	local a = Lz.Ahora()
+	local vw, vh = vistaAhora.vw, vistaAhora.vh
+	local lst, v = caminos()
+	local c, x, y = yo()
+	ultimo.c, ultimo.x, ultimo.y = c, x, y
+	if not (a and a.k and a.ox and vw and #lst > 0) then
+		for _, d in pairs(duenos) do limpiar(d) end
+		Tr.QuitarAro()
+		Tr.QuitarFicha()
+		return
+	end
+	local desde = avanzar(lst, c, x, y, v ~= nil)
+	local usados = {}
+	for pc in pairs(proyecciones()) do
+		local pasa = false
+		for _, path in ipairs(lst) do
+			for i = 1, path.n do if path.c[i] == pc then pasa = true break end end
+			if pasa then break end
+		end
+		if pasa then
+			local d = dueno(pc)
+			d.nLineas, d.nPuntos = 0, 0
+			for i, path in ipairs(lst) do
+				trazar(d, path, vw, vh, (i == 1 and desde) or nil, c, x, y, i == #lst)
+			end
+			terminar(d)
+			d:Show()
+			usados[pc] = true
+		end
+	end
+	for pc, d in pairs(duenos) do
+		if not usados[pc] then limpiar(d) end
+	end
+	-- El destino y la ficha.
+	local mc, mx, my, nombre, esVuelo = meta()
+	local dx, dy
+	if mc then dx, dy = aVista(mc, mx, my) end
+	if dx and dx >= -20 and dy >= -20 and dx <= vw + 20 and dy <= vh + 20 then
+		Tr.PonerAro(dx, dy, esVuelo)
+	else
+		Tr.QuitarAro()
+	end
+	if mc then
+		Tr.PonerFicha(nombre, falta(lst, c, x, y, esVuelo), segundos(esVuelo), esVuelo)
+	else
+		Tr.QuitarFicha()
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -548,15 +761,15 @@ local function crearAro()
 	aro.pulso.t:SetAllPoints()
 	latir(aro.pulso, 1, 2.4, 1.6)
 	aro.punto = aro:CreateTexture(nil, "OVERLAY")
-	aro.punto:SetTexture(DOT)
+	aro.punto:SetTexture(PUNTO)
 	aro.punto:SetSize(9, 9)
 	aro.punto:SetPoint("CENTER")
 	aro:Hide()
 end
 
 -- El aro del destino: latiendo (fijo con "menos movimiento"). El punto del
--- centro solo con el vuelo: la ruta ya tiene el pin del destino del motor.
-local function ponerAro(x, y, esVuelo)
+-- centro solo con el vuelo: la ruta ya tiene el pin del destino.
+function Tr.PonerAro(x, y, esVuelo)
 	if not aro then crearAro() end
 	local r, g, b = 1, 0.8, 0.3
 	local ok, cr, cg, cb = pcall(K.Color, esVuelo and "success" or "accent")
@@ -573,7 +786,7 @@ local function ponerAro(x, y, esVuelo)
 	M.Marcas.Latiendo(aro.pulso)
 end
 
-local function quitarAro()
+function Tr.QuitarAro()
 	if not aro then return end
 	if aro.pulso.latido and aro.pulso.latido:IsPlaying() then aro.pulso.latido:Stop() end
 	aro:Hide()
@@ -600,12 +813,12 @@ local function crearFicha()
 end
 
 local mostrado = {}
-local function ponerFicha(nombre, yardas, segs, esVuelo)
+function Tr.PonerFicha(nombre, yardas, segs, esVuelo)
 	if not ficha then crearFicha() end
 	local titulo = esVuelo and format(L["En vuelo a %s"], nombre or L["tu destino"]) or (nombre or L["Destino"])
 	local partes = {}
 	if yardas and yardas >= 1 then
-		local fmt = N.Viaje.Distancia
+		local fmt = N.Viaje and N.Viaje.Distancia
 		partes[#partes + 1] = fmt and fmt(yardas, { round = yardas >= 200 and 10 or 1 }) or format(L["%d yd"], floor(yardas + 0.5))
 	end
 	if segs then
@@ -630,125 +843,9 @@ local function ponerFicha(nombre, yardas, segs, esVuelo)
 	ficha:Show()
 end
 
-local function quitarFicha()
+function Tr.QuitarFicha()
 	if ficha then ficha:Hide() end
 	mostrado.titulo = nil
-end
-
----------------------------------------------------------------------------
--- Dibujar
----------------------------------------------------------------------------
-
-local vistaAhora = {}
-
--- La vista de Strokes.Map para el continente c: la ventana (más MARGEN) como
--- si fuera un mapa, con sus yardas en las esquinas.
-local function vistaDe(d, p, a, vw, vh)
-	local v = d.vista
-	local X0, Y0, X1, Y1 = -MARGEN, -MARGEN, vw + MARGEN, vh + MARGEN
-	local function wy(X) return p.ya + ((X - a.ox) / a.k - p.x0) * p.dy / p.cw end
-	local function wx(Y) return p.xa + ((Y - a.oy) / a.k - p.y0) * p.dx / p.ch end
-	local l, r, t, b = wy(X0), wy(X1), wx(Y0), wx(Y1)
-	if r == l or b == t then return nil end
-	v.c, v.left, v.top, v.kx, v.ky = p.c, l, t, 1 / (r - l), 1 / (b - t)
-	v.width, v.height = X1 - X0, Y1 - Y0
-	v.scale = d:GetEffectiveScale() or 1
-	if not (v.scale > 0) then v.scale = 1 end
-	v.small = (vistaAhora.z or 1) < 3
-	v.colors = paleta
-	v.style, v.lineWidth, v.chevrons = estilo(), grosor(), false
-	d:ClearAllPoints()
-	d:SetPoint("TOPLEFT", raiz, "TOPLEFT", X0, -Y0)
-	d:SetSize(v.width, v.height)
-	return v
-end
-
--- Las marcas donde los puntos dejan hueco (los pines de cada parada y el destino).
-local function marcas(v, lst)
-	local m, n = v.marks, 0
-	for i, path in ipairs(lst) do
-		local k = path.n
-		if k >= 1 and path.c[k] == v.c then
-			m[n * 3 + 1] = (path.y[k] - v.left) * v.kx
-			m[n * 3 + 2] = (path.x[k] - v.top) * v.ky
-			m[n * 3 + 3] = i == #lst and MARCA_META or MARCA_PARADA
-			n = n + 1
-		end
-	end
-	v.markCount = n
-end
-
--- El punto del primer camino que sigue a tu posición (nunca para atrás).
-local function avanzar(lst, c, x, y, esVuelo)
-	local first = lst[1]
-	if not (first and c) then return nil end
-	if not (esVuelo or (first.kind == "walk" and not first.later)) then return nil end
-	local S = A.RouteStrokes
-	local i = S.Live(first, c, x, y, progreso[first], esVuelo and ALCANCE_VUELO or ALCANCE)
-	if i then progreso[first] = i end
-	return progreso[first]
-end
-
-local function dibujar()
-	if not raiz then return end
-	dibujada = revision
-	local S = A.RouteStrokes
-	local a = Lz.Ahora()
-	local vw, vh = vistaAhora.vw, vistaAhora.vh
-	local lst, v = caminos()
-	local c, x, y = yo()
-	ultimo.c, ultimo.x, ultimo.y = c, x, y
-	if not (S and a and a.k and a.ox and vw and #lst > 0) then
-		for _, d in pairs(duenos) do limpiar(d) end
-		quitarAro()
-		quitarFicha()
-		return
-	end
-	local desde = avanzar(lst, c, x, y, v ~= nil)
-	local usados = {}
-	for pc, p in pairs(proyecciones()) do
-		-- Solo los continentes que cruzan la ventana y por donde pasa el camino.
-		local sx0, sy0 = a.ox + p.x0 * a.k, a.oy + p.y0 * a.k
-		local sx1, sy1 = sx0 + p.cw * a.k, sy0 + p.ch * a.k
-		local cruza = sx0 < vw + MARGEN and sx1 > -MARGEN and sy0 < vh + MARGEN and sy1 > -MARGEN
-		local pasa = false
-		if cruza then
-			for _, path in ipairs(lst) do
-				for i = 1, path.n do if path.c[i] == pc then pasa = true break end end
-				if pasa then break end
-			end
-		end
-		if pasa then
-			local d = dueno(pc)
-			local vista2 = vistaDe(d, p, a, vw, vh)
-			if vista2 then
-				marcas(vista2, lst)
-				local from = desde ~= nil and c == pc
-				vista2.from, vista2.fromIndex, vista2.fromC, vista2.fromX, vista2.fromY = from, desde, c, x, y
-				S.Map(d.trazos, lst, vista2)
-				pintar(d, d.trazos)
-				d:Show()
-				usados[pc] = true
-			end
-		end
-	end
-	for pc, d in pairs(duenos) do
-		if not usados[pc] then limpiar(d) end
-	end
-	-- El destino y la ficha.
-	local mc, mx, my, nombre, esVuelo = meta()
-	local dx, dy
-	if mc then dx, dy = aVista(mc, mx, my) end
-	if dx and dx >= -20 and dy >= -20 and dx <= vw + 20 and dy <= vh + 20 then
-		ponerAro(dx, dy, esVuelo)
-	else
-		quitarAro()
-	end
-	if mc then
-		ponerFicha(nombre, falta(lst, c, x, y, esVuelo), segundos(esVuelo), esVuelo)
-	else
-		quitarFicha()
-	end
 end
 
 ---------------------------------------------------------------------------
@@ -783,6 +880,7 @@ end
 function Tr.Latido()
 	if not (raiz and vistaAhora.vw) then return end
 	vigilarVuelo()
+	rutaVisible() -- (si la ruta cambió, sube la revisión)
 	local c, x, y = yo()
 	local movido = c ~= ultimo.c or (x and ultimo.x and ((x - ultimo.x) ^ 2 + (y - ultimo.y) ^ 2 >= MOVIDO * MOVIDO))
 	if revision ~= dibujada or movido then
@@ -792,7 +890,7 @@ function Tr.Latido()
 	local mc, _, _, nombre, esVuelo = meta()
 	if mc and ficha and ficha:IsShown() then
 		local lst = caminos()
-		ponerFicha(nombre, falta(lst, c, x, y, esVuelo), segundos(esVuelo), esVuelo)
+		Tr.PonerFicha(nombre, falta(lst, c, x, y, esVuelo), segundos(esVuelo), esVuelo)
 	end
 end
 
@@ -823,14 +921,19 @@ end
 function Tr.Vuelo() return vuelo end
 function Tr.Dibujados()
 	local n = 0
-	for _, d in pairs(duenos) do if d:IsShown() then n = n + d.usados end end
+	for _, d in pairs(duenos) do if d:IsShown() then n = n + d.nLineas + d.nPuntos end end
 	return n
 end
 function Tr.Ficha() return ficha end
-function Tr.Trazos(c) local d = duenos[c] return d and d.trazos, MARGEN end
 function Tr.Aro() return aro end
+-- Las líneas dibujadas en un continente: { n, x1, y1, x2, y2 } (unidades de la vista, y hacia abajo).
+function Tr.Trazos(c)
+	local d = duenos[c]
+	if not (d and d:IsShown()) then return nil end
+	return { n = d.nLineas, x1 = d.x1, y1 = d.y1, x2 = d.x2, y2 = d.y2 }, 0
+end
 
-N.Escuchar("NAV_ROUTE_GEOMETRY", cambio)
+N.Escuchar("ALFA_VIAJE_RUTA", cambio)
 local MIRAR = {
 	["nav.routeLines"] = true, ["nav.lineStyle"] = true, ["nav.lineWidth"] = true, ["nav.dotColor"] = true,
 	["nav"] = true, [""] = true, ["mundo.vueloEnMapa"] = true, ["ui.reduceMotion"] = true,

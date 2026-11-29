@@ -114,9 +114,9 @@
  "Ese build es para otra clase.": "다른 직업용 빌드입니다.",
  "Ese talento necesita antes otro talento completo (la flecha del árbol).": "그 특성은 먼저 다른 특성을 끝까지 찍어야 합니다(트리의 화살표).",
  "Ese texto es demasiado largo para un build.": "빌드 텍스트로는 너무 깁니다.",
- "Eso no es una cadena de build de Alfa. Empieza con ALFA1;": "Alfa 빌드 문자열이 아닙니다. ALFA1;로 시작해야 합니다.",
  "Espalda": "등",
  "Espera a que el tanque tenga al enemigo bien agarrado antes de pegar fuerte.": "방어 전담이 적을 확실히 붙잡을 때까지 기다린 뒤 세게 때리세요.",
  "Espíritu": "정신력",
- "Esquivar": "회피"
+ "Esquivar": "회피",
+ "Esa cadena no es un build de Alfa: empieza con ALFA1;": "Alfa 빌드 문자열이 아닙니다. ALFA1;로 시작해야 합니다."
 }

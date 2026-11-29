@@ -9,17 +9,6 @@
 ## Category: Alfa
 
 Textos.lua
-Consejos\SimaIgnea.lua
-Consejos\CuevasDeLosLamentos.lua
-Consejos\MinasDeLaMuerte.lua
-Consejos\CastilloDeColmilloOscuro.lua
-Consejos\MazmorrasDeVentormenta.lua
-Consejos\CavernasDeBrazanegra.lua
-Consejos\Gnomeregan.lua
-Consejos\HoradoRajacieno.lua
-Consejos\MonasterioEscarlata.lua
-Consejos\ZahurdaRajacieno.lua
-Consejos\Uldaman.lua
 Datos.lua
 Avisos.lua
 Plan.lua

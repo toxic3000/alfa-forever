@@ -19,10 +19,11 @@ FIRE_EVENT("PLAYER_LOGIN")
 FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)
 RUN_TIMERS(3)
 
+-- 1.5.0 (puente): la flecha sigue a N.Viaje, no al Nav del motor: aquí se
+-- simula N.Viaje (su muestra, su destino, el otro lugar) y la guía (V.Guia).
 local A = AlfaNucleo.A
-local E = A.Engine
-local Nav = A.Nav
-local Arrow = Nav and Nav.arrow
+local V = AlfaNucleo.Viaje
+local Arrow = V.Flecha()
 
 local function con(t, campos, fn)
   local antes = {}
@@ -42,22 +43,20 @@ end
 
 local function llegar(target, estado, fn)
   local veces = 0
-  con(Nav, {
-    Sample = function() return estado, 3, 0 end,
-    GetTarget = function() return target end,
-    NextSpot = function() if target.spots then veces = veces + 1 return true end return false end,
-    TomTomArrowGuides = function() return false end,
-    HandedOff = function() return false end,
-    HiddenWithGuide = function() return false end,
+  local guia = {
+    Vista = function() return { index = 1, goals = { { t = "kill", status = "active" } } } end,
+    Guia = function() return nil end,
+  }
+  con(V, {
+    Muestra = function() return estado, 3, 0 end,
+    DestinoActual = function() return target end,
+    OtroPunto = function() if target.spots then veces = veces + 1 return true end return false end,
+    Guia = function() return guia end,
   }, function()
-    con(E, { GetStepView = function() return { index = 1, goals = { { t = "kill", status = "active" } } } end, GetGuide = function() return nil end }, function()
-      con(A, { ArrowHidden = function() return false end }, function()
-        Arrow:OnTarget(target)
-        fn(function() return veces end)
-        Arrow:OnTarget(nil)
-        Arrow.frame:Hide()
-      end)
-    end)
+    Arrow:OnTarget(target)
+    fn(function() return veces end)
+    Arrow:OnTarget(nil)
+    Arrow.frame:Hide()
   end)
 end
 
@@ -76,18 +75,18 @@ step("Área con varios lugares: el clic en la flecha sigue sirviendo después de
   end)
 end)
 
-step("Ruta propia (Nav.OtroLugar): el clic en la flecha va a su siguiente parada", function()
+step("Ruta propia (N.Viaje.OtroLugar): el clic en la flecha va a su siguiente parada", function()
   local idas = 0
-  Nav.OtroLugar = { disponible = function() return true end, ir = function() idas = idas + 1 return true end }
+  V.OtroLugar = { disponible = function() return true end, ir = function() idas = idas + 1 return true end }
   local T = { label = "Ruta 3/12: Veta de estaño", map = 1440, x = 50, y = 50 }
   llegar(T, "search", function()
     pasaElRato()
     check(Arrow.frame:IsMouseEnabled(), "con una ruta propia la flecha no toma el ratón tras el rato")
     FIRE(Arrow.frame, "OnMouseDown", "LeftButton")
     FIRE(Arrow.frame, "OnMouseUp", "LeftButton")
-    check(idas == 1, "el clic no llamó a Nav.OtroLugar.ir")
+    check(idas == 1, "el clic no llamó a N.Viaje.OtroLugar.ir")
   end)
-  Nav.OtroLugar = nil
+  V.OtroLugar = nil
 end)
 
 step("Sin otro lugar: la placa se va y nada invisible atrapa clics", function()
@@ -108,10 +107,11 @@ step("La distancia del rastreador con la velocidad secreta no truena", function(
   local T = { label = "Mena de plata", map = 1440, x = 50, y = 50 }
   local vieja = GetUnitSpeed
   SECRETOS_PRENDER({ "GetUnitSpeed" })
-  con(Nav, {
-    GetTarget = function() return T end,
-    TargetOffset = function() return 300, 200 end,
+  con(V, {
+    DestinoActual = function() return T end,
+    Desfase = function() return 300, 200 end,
   }, function()
+
     local ok, txt, tono, _, seg = pcall(Rs.Distancia)
     check(ok, "Rs.Distancia truena con la velocidad secreta: " .. tostring(txt))
     check(ok and type(txt) == "string" and type(seg) == "number", "sin texto o sin tiempo con la velocidad secreta")

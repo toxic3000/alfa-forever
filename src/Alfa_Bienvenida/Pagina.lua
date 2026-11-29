@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -59,7 +58,7 @@ local function grupos(ui, padre)
 	local Pf = M.Perfiles
 	if Pf and Pf.RUIDO then
 		sonido:Fila({ titulo = L["¿Cuánto ruido?"],
-			texto = L["Tranquilo: sin anuncios grandes ni sonidos de más, y Lya habla poco. Normal: como viene Alfa. Todo: los avisos también al entrar y Lya aúlla con tus misiones. Lo puedes deshacer."],
+			texto = L["Tranquilo: sin anuncios grandes ni sonidos de más, y Lya solo habla cuando la llamas. Normal: como viene Alfa. Todo: los avisos también al entrar y Lya te acompaña platicando y aúlla con tus misiones. Lo puedes deshacer."],
 			control = function(fila)
 				local s = K.Segmentos(fila, { estilo = "segmentos", opciones = Pf.OpcionesRuido(), valor = Pf.RuidoActual(),
 					alCambiar = function(v) N.FueraDeCombate("bienvenida.ruido", function() Pf.Ruido(v) end) end })
@@ -173,8 +172,11 @@ local function grupos(ui, padre)
 			get = function() local p = N.Ajuste("nav.placasPos") return not (type(p) == "table" and p.point) end,
 			set = function(v)
 				if v then N.PonerAjuste("nav.placasPos", nil) return end
-				local Nv = rawget(A, "Nav")
-				local Ar = type(Nv) == "table" and rawget(Nv, "arrow")
+				-- 1.5.0: la flecha propia (N.Viaje.Flecha), sin el motor.
+				local V = N.Viaje
+				local okF, Ar = false, nil
+				if type(V) == "table" and type(V.Flecha) == "function" then okF, Ar = pcall(V.Flecha) end
+				Ar = okF and Ar or nil
 				if type(Ar) == "table" and Ar.SepararPlacas then Ar.SepararPlacas() end
 			end }) end })
 

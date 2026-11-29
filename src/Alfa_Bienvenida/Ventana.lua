@@ -23,7 +23,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -38,6 +37,7 @@ M.Ventana = Vt
 local HISTORIAL_MAX = 12
 local RECIENTES_MAX = 5
 local ALTO_MIN = 600
+local ALTO_FABRICA = 700 -- el alto con que se arma la ventana de Alfa
 -- Ideas para empezar a buscar (cada una encuentra algo en Alfa).
 local IDEAS = { "Talentos", "Bolsas", "Flecha", "Atajos", "Letra", "Pesca" }
 
@@ -228,7 +228,10 @@ end
 
 local function armarVolver(win)
 	volver = K.BotonIcono(win.Main or win, "chevron-left", function() Vt.Atras() end, { tam = 24, icono = 14, tipo = "secundario" })
-	local alto = (A.Widgets and A.Widgets.TOP and A.Widgets.TOP.pills) or 46
+	-- 1.5.0: el alto de la fila de pestañas, medido en la ventana (sin la interfaz del motor).
+	local fila = rawget(win, "PillRow")
+	local alto = fila and fila.GetHeight and tonumber(fila:GetHeight()) or 46
+	if alto <= 0 then alto = 46 end
 	if rawget(win, "PageHead") then
 		-- 1.4.0 (82): con la barra lateral, junto al ícono de la cabecera de la página.
 		local pad = N.MargenPagina() -- 1.4.8: el margen de la página, del núcleo
@@ -323,8 +326,9 @@ local function restaurar(win)
 end
 
 local function armarAsa(win)
-	-- El alto con que se arma (W.TOP.height): medirla aquí podía dar otro.
-	altoFabrica = (A.Widgets and A.Widgets.TOP and A.Widgets.TOP.height) or win:GetHeight() or 700
+	-- El alto con que se arma la ventana (700, el de su diseño): medirla aquí
+	-- podía dar otro (la guardada). 1.5.0: sin la interfaz del motor.
+	altoFabrica = tonumber(rawget(win, "alfaAltoFabrica")) or ALTO_FABRICA
 	if win.SetResizable then win:SetResizable(true) end
 	local ancho = win:GetWidth()
 	local function limites()

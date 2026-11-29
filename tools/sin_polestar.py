@@ -70,7 +70,9 @@ def limpio(ruta: pathlib.Path) -> str:
     for tipo, t in renombrar.trozos_lua(src):
         if tipo == "comentario":
             out.append("\n" * t.count("\n"))
-        elif tipo == "texto" and ("\n" in t or len(t) > 60):
+        # 1.5.0: también los textos con espacio (frases para el jugador: «Hola, soy Alfa. …»);
+        # los nombres que sí cuentan, como M.Motor("Compat"), nunca llevan espacio.
+        elif tipo == "texto" and ("\n" in t or len(t) > 60 or " " in t):
             out.append('""' + "\n" * t.count("\n"))
         else:
             out.append(t)

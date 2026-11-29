@@ -213,11 +213,27 @@ end)
 ---------------------------------------------------------------------------
 -- «Lo que sigues» (1.3.7e: la sección Planes, hasta 12 guías)
 ---------------------------------------------------------------------------
-local E, G = A.Engine, A.Guides
+-- puente 1.5.0: las guías y sus pestañas son del motor propio (AlfaGuia). El banco
+-- no trae guías generadas: se registran 14 de prueba con misiones de verdad.
+local Gu = AlfaGuia
+local E = {
+  GetTabs = function() return (Gu.Pestanas()) end,
+  GetGuide = function() return Gu.Actual() end,
+  CloseTab = function(i, callado) return Gu.CerrarPestana(i, callado) end,
+  OpenTab = function(id, activar) return Gu.AbrirPestana(id, activar) end,
+}
+local G = { List = function() return Gu.Lista({ categoria = "nivel" }) end, Get = function(id) return Gu.Ficha(id) end }
+do
+  local MIS = { 783, 7, 5261, 33, 15, 18, 3903, 3904, 3905, 6, 21, 2158, 54, 47 }
+  for i = 1, #MIS do
+    Gu.Registrar({ id = "prueba137b/" .. i, categoria = "nivel", faccion = "A", niveles = { i, i + 2 }, zona = 1429,
+      pasos = { { objetivos = { { tipo = "aceptar", mision = MIS[i] } } }, { objetivos = { { tipo = "entregar", mision = MIS[i] } } } } })
+  end
+end
 local EC = Ru.EnCurso
 local O = ns.UI.Options
 local ids = {}
-local MAXI = E.MAX_TABS or 12
+local MAXI = Gu.MAX_PESTANAS or 12
 
 local function abiertas()
   local t = {}
@@ -333,28 +349,11 @@ step("Ya no cabe otra (todas fijadas): «Editar planes» y el cuadro de elegir",
   local v = rawget(_G, "AlfaRutasElegir")
   check(v and v:IsShown(), "la Biblioteca llena no abre el cuadro de elegir")
   if v then v:Hide() end
-  -- Desde el selector de guías del motor.
-  if ns.UI.Picker and ns.UI.Picker.Load then ns.UI.Picker.Load(ids[MAXI + 1], true) end
-  v = rawget(_G, "AlfaRutasElegir")
-  check(v and v:IsShown(), "el selector del motor lleno no abre el cuadro de elegir")
-  if v then v:Hide() end
+  -- (1.5.0: el selector y la ventana de guía del motor ya no abren guías de Alfa; lo
+  -- que hacían es el motor propio, que con todas fijadas no abre una de más.)
+  check(Gu.AbrirPestana(ids[MAXI + 1], true) == nil, "el motor abrió una de más con todas fijadas")
   check(#abiertas() == MAXI, "se abrió una de más")
-  -- La pestaña + de la ventana de guía, llena y todo fijado, abre Planes.
-  local GF = ns.UI and ns.UI.GuideFrame
-  A.Set("ui.shown", true)
-  A.Fire("TABS_CHANGED")
-  correr(2)
-  if GF and GF.RenderTabs then GF.RenderTabs() end
-  local F = rawget(_G, "AlfaGuideFrame")
-  local add = F and F.psStrip and F.psStrip.Add
-  check(add and add.psFull, "la ventana de guía no sabe que las pestañas están llenas")
-  if add and add.psFull then
-    check(add:IsEnabled(), "el + lleno quedó apagado")
-    FIRE(add, "OnClick", "LeftButton")
-    RUN_TIMERS(2)
-    check(O.frame:IsShown() and O.page.key == "planes", "el + lleno no abrió Planes")
-    O.frame:Hide()
-  end
+  check(not AlfaRuta.PuedeAbrir(), "dice que cabe otra con todas fijadas")
   for _, id in ipairs(abiertas()) do EC.Fijar(id, false) end
   for i = #(E.GetTabs() or {}), 1, -1 do E.CloseTab(i, true) end
   Ru.Planes.Dejar()

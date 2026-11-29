@@ -49,10 +49,21 @@
 -- (V.Seguimiento: los tramos de Alfa, o los del motor solo donde Alfa todavía
 -- no tiene respuesta), el destino (V.DestinoActual), los horarios (V.Horarios)
 -- y las distancias (V.Distancia). Ver motor/Alfa/Viaje/Seguir.lua.
-local ADDON, ns = ...
-local Nav = ns.Nav
-local L = ns.L
+-- 1.5.0: sin el motor. La flecha oye a N.Viaje (WAYPOINT_CHANGED, la ruta) y
+-- a la base (los ajustes nav.*, el aspecto del Kit) y se repasa sola una vez
+-- por segundo mientras hay destino (al bajar del grifo, al salir de una
+-- mazmorra); sus textos son los de Alfa (Tx: la clave en español, el inglés
+-- en motor/Alfa/Viaje/Textos.lua).
+local ADDON = ...
 local V = AlfaViaje
+local function Tx(es) return V._p.T(es) end
+-- El lavado del disco al pasar el ratón (el del Kit; antes de que cargue el núcleo, el de siempre).
+local function lavado()
+	local N = rawget(_G, "AlfaNucleo")
+	local K = type(N) == "table" and N.Kit or nil
+	if type(K) == "table" and type(K.Lavado) == "function" then return K.Lavado("mover") end
+	return 1, 0.82, 0, 0.06
+end
 
 local exp, sin, abs, floor, min, max, pi = math.exp, math.sin, math.abs, math.floor, math.min, math.max, math.pi
 local function wrap(a)
@@ -114,7 +125,7 @@ dial:SetPoint("TOP", frame, "TOP", 0, 0)
 -- Shown behind the part that takes the mouse while hovering it, so it reads
 -- as movable.
 local mover = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-mover:SetColorTexture(Nav.Wash("mover"))
+mover:SetColorTexture(lavado())
 mover:Hide()
 
 -- Only the dial takes the mouse: the text under it would otherwise catch
@@ -394,8 +405,7 @@ local Arrow = {
 	wolf = wolf, wolfEdge = wolfEdge, wolfPaw = wolfPaw,
 	glass = glass, glassBody = glassBody, glassSand = glassSand,
 }
-Nav.arrow = Arrow
--- 1.4.9: la flecha también desde N.Viaje (Alfa_Rutas/Flecha.lua, Acomodar...).
+-- La flecha desde N.Viaje (Alfa_Rutas/Flecha.lua, Acomodar...; el puente se la da también al motor).
 V.Flecha = function() return Arrow end
 
 -- Sheet frame for a heading (radians, counter-clockwise, 0 = straight ahead):
@@ -708,14 +718,14 @@ end
 local pelea = false
 local function enCombate() return pelea or (InCombatLockdown and InCombatLockdown()) or false end
 
--- 1.3.9: el clic en la flecha lleva a «otro lugar». Primero el del motor (un
--- área con varios lugares, Nav.NextSpot); si no, quien guía la flecha con una
+-- 1.3.9: el clic en la flecha lleva a «otro lugar». Primero el de la guía (un
+-- área con varios lugares, V.OtroPunto); si no, quien guía la flecha con una
 -- ruta propia (Recolección, buscar un material...) se apunta en
--- Nav.OtroLugar = { disponible = fn() -> bool, ir = fn() -> bool }.
+-- V.OtroLugar = { disponible = fn() -> bool, ir = fn() -> bool }.
 local function hayOtroLugar()
 	local t = V.DestinoActual()
 	if t and t.spots then return true end
-	local o = V.OtroLugar or Nav.OtroLugar
+	local o = V.OtroLugar
 	if type(o) == "table" and type(o.disponible) == "function" then
 		local ok, si = pcall(o.disponible)
 		return ok and si and true or false
@@ -725,7 +735,7 @@ end
 
 local function irOtroLugar()
 	if V.OtroPunto() then return true end
-	local o = V.OtroLugar or Nav.OtroLugar
+	local o = V.OtroLugar
 	if type(o) == "table" and type(o.ir) == "function" then
 		local ok, si = pcall(o.ir)
 		return ok and si and true or false
@@ -860,7 +870,7 @@ local function armarLlegada(K)
 	f.Relleno:SetPoint("TOPLEFT", f.Pista, "TOPLEFT", 0, 0)
 	f.Relleno:SetPoint("BOTTOMLEFT", f.Pista, "BOTTOMLEFT", 0, 0)
 	if K.Boton then
-		f.Siguiente = K.Boton(f, ns.T("Siguiente lugar"), function()
+		f.Siguiente = K.Boton(f, Tx("Siguiente lugar"), function()
 			if not enCombate() then irOtroLugar() end
 		end, { tam = "chico", icono = "ic-huella" })
 		f.Siguiente:Hide()
@@ -872,37 +882,39 @@ local function armarLlegada(K)
 end
 
 -- Lo que dice la meta a la que llegaste: { accion, cur, max, avance, xp } o nil.
+-- (la vista del paso la da la guía: V.Guia().Vista(i) y .Guia())
 local function metaDeLlegada(target)
-	local E = ns.Engine
-	if not (target and E and E.GetStepView and target.stepIndex and target.goalIndex) then return nil end
-	local ok, v = pcall(E.GetStepView, target.stepIndex)
+	local G = V.Guia and V.Guia(target)
+	local vista = G and G.Vista
+	if not (target and type(vista) == "function" and target.stepIndex and target.goalIndex) then return nil end
+	local ok, v = pcall(vista, target.stepIndex)
 	local gv = ok and type(v) == "table" and type(v.goals) == "table" and v.goals[target.goalIndex] or nil
 	if type(gv) ~= "table" then return nil end
 	local d = {}
 	if gv.t == "level" then
-		local p = ns.Levels and ns.Levels.Player and ns.Levels.Player() or {}
-		local xpMax = tonumber(p.xpMax) or 0
+		local xpMax = V._p.Numero(UnitXPMax and UnitXPMax("player")) or 0
 		local falta = tonumber(gv.xpLeft)
-		local goal = E.GetGuide and E.GetGuide()
-		local step = goal and goal.steps and goal.steps[target.stepIndex]
+		local okG, goal = false, nil
+		if type(G.Guia) == "function" then okG, goal = pcall(G.Guia) end
+		local step = okG and type(goal) == "table" and goal.steps and goal.steps[target.stepIndex]
 		local g = step and step.goals and step.goals[target.goalIndex]
-		local lvl = g and tonumber(g.level)
+		local lvl = tonumber(gv.level) or (g and tonumber(g.level))
 		if lvl and falta and xpMax > 0 then
 			if falta <= xpMax then
-				d.accion = ns.T("Sube al nivel %d: te falta %d %%"):format(lvl, math.max(1, math.ceil(falta / xpMax * 100)))
+				d.accion = Tx("Sube al nivel %d: te falta %d %%"):format(lvl, math.max(1, math.ceil(falta / xpMax * 100)))
 				d.cur, d.max, d.xp = xpMax - falta, xpMax, true
 			else
-				d.accion = ns.T("Sube al nivel %d: te faltan %s de experiencia"):format(lvl, BreakUpLargeNumbers and BreakUpLargeNumbers(falta) or tostring(falta))
+				d.accion = Tx("Sube al nivel %d: te faltan %s de experiencia"):format(lvl, BreakUpLargeNumbers and BreakUpLargeNumbers(falta) or tostring(falta))
 			end
 		elseif lvl then
-			d.accion = ns.T("Sube al nivel %d"):format(lvl)
+			d.accion = Tx("Sube al nivel %d"):format(lvl)
 		end
 		return d
 	end
 	local pr = gv.progress
 	if type(pr) == "table" and tonumber(pr.cur) and tonumber(pr.max) and pr.max > 1 then
 		d.cur, d.max = pr.cur, pr.max
-		d.avance = ns.T("%d de %d"):format(pr.cur, pr.max)
+		d.avance = Tx("%d de %d"):format(pr.cur, pr.max)
 	end
 	return d
 end
@@ -998,7 +1010,7 @@ local function pintarLlegada(m)
 	f.Lobo:SetTexture(K.Lobo(f.alfaBusca and "atento" or "aullando"))
 	letra(K, f.Sobre, "mayus")
 	f.Sobre:SetTextColor(tr, tg, tb, 1)
-	f.Sobre:SetText(K.Mayus(m == "search" and ns.T("Busca por aquí") or ns.T("Llegaste")))
+	f.Sobre:SetText(K.Mayus(m == "search" and Tx("Busca por aquí") or Tx("Llegaste")))
 	letra(K, f.Accion, "cuerpo")
 	f.Accion:SetTextColor(K.Color("texto"))
 	f.Accion:SetText(accion)
@@ -1142,7 +1154,7 @@ local function estadoPiedra()
 	local C = C_Item
 	if C and type(C.GetItemCount) == "function" then
 		local ok, cuenta = pcall(C.GetItemCount, PIEDRA)
-		if ok and type(cuenta) == "number" and cuenta < 1 then return ns.T("No traes tu piedra de hogar.") end
+		if ok and type(cuenta) == "number" and cuenta < 1 then return Tx("No traes tu piedra de hogar.") end
 	end
 	local fn = (C_Container and C_Container.GetItemCooldown) or (C and C.GetItemCooldown)
 	if type(fn) == "function" then
@@ -1150,10 +1162,10 @@ local function estadoPiedra()
 		if ok and not (issecretvalue and (issecretvalue(inicio) or issecretvalue(dura))) then
 			inicio, dura = tonumber(inicio) or 0, tonumber(dura) or 0
 			local falta = inicio > 0 and dura > 1.5 and (inicio + dura - GetTime()) or 0
-			if falta > 0 then return ns.T("Tu piedra está lista en %d min."):format(math.max(1, math.ceil(falta / 60))) end
+			if falta > 0 then return Tx("Tu piedra está lista en %d min."):format(math.max(1, math.ceil(falta / 60))) end
 		end
 	end
-	return ns.T("Tu piedra está lista.")
+	return Tx("Tu piedra está lista.")
 end
 
 local function textoPiedra(leg)
@@ -1167,13 +1179,13 @@ local function textoPiedra(leg)
 		local ok, k = pcall(R.EntregasPiedra)
 		n = ok and tonumber(k) or 0
 	end
-	if not lugar then return ns.T("Usa tu piedra de hogar: te lleva a tu posada.") end
+	if not lugar then return Tx("Usa tu piedra de hogar: te lleva a tu posada.") end
 	if n > 0 and min then
-		if n == 1 then return ns.T("Vuelves a %s: entregas 1 misión y te ahorras %d min caminando."):format(lugar, min) end
-		return ns.T("Vuelves a %s: entregas %d misiones y te ahorras %d min caminando."):format(lugar, n, min)
+		if n == 1 then return Tx("Vuelves a %s: entregas 1 misión y te ahorras %d min caminando."):format(lugar, min) end
+		return Tx("Vuelves a %s: entregas %d misiones y te ahorras %d min caminando."):format(lugar, n, min)
 	end
-	if min then return ns.T("Vuelves a %s y te ahorras %d min caminando."):format(lugar, min) end
-	return ns.T("Vuelves a %s."):format(lugar)
+	if min then return Tx("Vuelves a %s y te ahorras %d min caminando."):format(lugar, min) end
+	return Tx("Vuelves a %s."):format(lugar)
 end
 
 local function pintarPiedra(leg)
@@ -1185,13 +1197,13 @@ local function pintarPiedra(leg)
 	local lineas = {}
 	local meta = target and target.label
 	if type(meta) == "string" and meta ~= "" and not (issecretvalue and issecretvalue(meta)) then
-		lineas[#lineas + 1] = ns.T("Después: %s"):format(meta)
+		lineas[#lineas + 1] = Tx("Después: %s"):format(meta)
 	end
 	lineas[#lineas + 1] = estadoPiedra()
 	local T = V.Seguimiento()
 	local okR, secs = false, nil
 	if T and T.Remaining then okR, secs = pcall(T.Remaining, nil) end
-	if okR and tonumber(secs) then lineas[#lineas + 1] = ns.T("Llegas en unos %d min"):format(math.max(1, math.ceil(secs / 60))) end
+	if okR and tonumber(secs) then lineas[#lineas + 1] = Tx("Llegas en unos %d min"):format(math.max(1, math.ceil(secs / 60))) end
 	local nota = table.concat(lineas, "\n")
 	local firma = "piedra|" .. accion .. "|" .. nota
 	local cambio = firma ~= f.alfaFirma
@@ -1206,7 +1218,7 @@ local function pintarPiedra(leg)
 	f.Lobo:SetTexture(K.Lobo("atento"))
 	letra(K, f.Sobre, "mayus")
 	f.Sobre:SetTextColor(tr, tg, tb, 1)
-	f.Sobre:SetText(K.Mayus(ns.T("Usa tu piedra de hogar")))
+	f.Sobre:SetText(K.Mayus(Tx("Usa tu piedra de hogar")))
 	letra(K, f.Accion, "cuerpo")
 	f.Accion:SetTextColor(K.Color("texto"))
 	f.Accion:SetText(accion)
@@ -1311,13 +1323,13 @@ end
 
 local function destino(leg)
 	-- 1.4.1: el elevador dice «hacia arriba» o «hacia abajo» (como lo verías tú).
-	if leg.kind == "lift" then return leg.side == "top" and ns.T("abajo") or ns.T("arriba") end
+	if leg.kind == "lift" then return leg.side == "top" and Tx("abajo") or Tx("arriba") end
 	local T = V.Seguimiento()
 	local p = leg.to
 	local n = p and ((T and T.PlaceName and T.PlaceName(p)) or p.name)
 	if type(n) ~= "string" or n == "" then
 		-- 1.4.1: el elevador lleva arriba o abajo aunque el punto no tenga nombre.
-		if leg.kind == "lift" then return leg.side == "top" and ns.T("abajo") or ns.T("arriba") end
+		if leg.kind == "lift" then return leg.side == "top" and Tx("abajo") or Tx("arriba") end
 		return nil
 	end
 	return n:match("^([^,]+)") or n
@@ -1328,34 +1340,34 @@ function Arrow.TextoViaje(leg, secsTotal)
 	if not v then return nil end
 	local lugar = destino(leg)
 	if not lugar then return nil end
-	local linea, debajo = ns.T(v.toma):format(lugar), v.debajo and ns.T(v.debajo) or nil
+	local linea, debajo = Tx(v.toma):format(lugar), v.debajo and Tx(v.debajo) or nil
 	local X = V.Horarios()
 	local id = type(leg.transport) == "table" and leg.transport.id or leg.transport or leg.lift -- (1.4.1: el elevador)
 	if v.abordo and X and id and X.NextDeparture then
 		local now = X.Now and X.Now() or 0
 		local riding = X.Riding and X.Riding(now)
 		if type(riding) == "table" and riding.kind == leg.kind then
-			linea = ns.T(v.abordo):format(lugar)
+			linea = Tx(v.abordo):format(lugar)
 		else
 			local llega, sale = X.NextArrival(leg.kind, id, now, leg.side)
 			local espera, _, medido = X.NextDeparture(leg.kind, id, now, leg.side)
 			if llega and llega <= 0 and sale then
-				linea = ns.T(v.aqui):format(mmss(sale))
+				linea = Tx(v.aqui):format(mmss(sale))
 			elseif llega and medido then
-				linea = linea .. "  \194\183  " .. ns.T("sale en %s"):format(cuantoFalta(espera or llega, true))
+				linea = linea .. "  \194\183  " .. Tx("sale en %s"):format(cuantoFalta(espera or llega, true))
 			elseif espera then
-				linea = linea .. "  \194\183  " .. ns.T("sale en %s"):format(cuantoFalta(espera, false))
+				linea = linea .. "  \194\183  " .. Tx("sale en %s"):format(cuantoFalta(espera, false))
 			end
 			-- El siguiente (el horario real, cuando alguien de la manada lo midió).
 			if medido and espera then
 				local sig = X.NextDeparture(leg.kind, id, now + espera + 5, leg.side)
-				if sig then debajo = ns.T("Si lo pierdes, el siguiente sale en %s"):format(duracionRedonda(espera + 5 + sig)) end
+				if sig then debajo = Tx("Si lo pierdes, el siguiente sale en %s"):format(duracionRedonda(espera + 5 + sig)) end
 			elseif espera then
-				debajo = ns.T("Hora aproximada: aún nadie lo ha medido")
+				debajo = Tx("Hora aproximada: aún nadie lo ha medido")
 			end
 		end
 	end
-	local llegas = secsTotal and ns.T("Llegas en %s"):format(duracionRedonda(secsTotal)) or nil
+	local llegas = secsTotal and Tx("Llegas en %s"):format(duracionRedonda(secsTotal)) or nil
 	return linea, debajo, llegas
 end
 
@@ -1580,7 +1592,7 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 	if not v then return nil end
 	local lugar = destino(leg)
 	if not lugar then return nil end
-	local d = { estado = estado, kind = leg.kind, titulo = ns.T(v.titulo):format(lugar) }
+	local d = { estado = estado, kind = leg.kind, titulo = Tx(v.titulo):format(lugar) }
 	local X = V.Horarios()
 	local id = type(leg.transport) == "table" and leg.transport.id or leg.transport or leg.lift -- (1.4.1: el elevador)
 	local now = X and X.Now and X.Now() or 0
@@ -1594,7 +1606,7 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 		end
 	end
 	if estado == "camino" then
-		d.sobre = ns.T(v.ir)
+		d.sobre = Tx(v.ir)
 		if yardas then d.distancia = V.Distancia(floor(yardas + 0.5)) end
 		-- Alfa 1.4.3 (37): y en cuánto llegas al muelle a tu paso de verdad
 		-- (montado, corriendo o caminando; la velocidad secreta no se compara).
@@ -1605,7 +1617,7 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 		end
 		d.paso = 1
 	elseif estado == "abordo" or estado == "llegando" then
-		d.sobre = estado == "llegando" and ns.T(v.llegando or "¡Tierra a la vista!") or ns.T("A bordo")
+		d.sobre = estado == "llegando" and Tx(v.llegando or "¡Tierra a la vista!") or Tx("A bordo")
 		d.paso = 3
 		local ride
 		if X and X.NextDeparture and id then
@@ -1614,13 +1626,13 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 		end
 		local falta = d.llegaEn
 		if falta then
-			d.cuenta, d.cuentaSobre = mmss(falta), ns.T("llegas en")
+			d.cuenta, d.cuentaSobre = mmss(falta), Tx("llegas en")
 			local total = tonumber(ride) or tonumber(leg.seconds) or 0
 			if total > 0 then d.frac = math.max(0, math.min(1, 1 - falta / total)) end
 			d.urge = falta <= 10
 		end
 	else
-		d.sobre = ns.T(v.espera)
+		d.sobre = Tx(v.espera)
 		d.paso = 2
 	end
 	-- La salida (barco, zepelín, tranvía): la cuenta real o la espera de siempre.
@@ -1628,48 +1640,48 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 		local llega, sale = X.NextArrival(leg.kind, id, now, leg.side)
 		local espera, _, medido = X.NextDeparture(leg.kind, id, now, leg.side)
 		if llega and llega <= 0 and sale then
-			if estado == "muelle" then d.sobre = ns.T(v.aqui) end
-			d.cuenta, d.cuentaSobre = mmss(sale), ns.T("zarpa en")
+			if estado == "muelle" then d.sobre = Tx(v.aqui) end
+			d.cuenta, d.cuentaSobre = mmss(sale), Tx("zarpa en")
 			d.frac = 1
 			d.urge = sale <= 10
 		elseif medido and (espera or llega) then
 			local s = espera or llega
-			d.cuenta, d.cuentaSobre = mmss(s), ns.T("sale en")
+			d.cuenta, d.cuentaSobre = mmss(s), Tx("sale en")
 			d.urge = s <= 10
 			local sig = espera and X.NextDeparture(leg.kind, id, now + espera + 5, leg.side)
-			if sig then d.nota = ns.T("Si lo pierdes, el siguiente sale en %s"):format(duracionRedonda(espera + 5 + sig)) end
+			if sig then d.nota = Tx("Si lo pierdes, el siguiente sale en %s"):format(duracionRedonda(espera + 5 + sig)) end
 			d.medido = true
 			d.restante = s
 			-- 1.4.0 (37): el horario lo midió un lobo de tu hermandad (Alfa_Mundo/Horarios.lua).
 			-- (1.4.9: también V.HorarioDeLaManada y AlfaMundo.HorarioDeLaManada)
 			local Mu = rawget(_G, "AlfaMundo")
-			local hm = V.HorarioDeLaManada or (type(Mu) == "table" and Mu.HorarioDeLaManada) or Nav.HorarioDeLaManada
+			local hm = V.HorarioDeLaManada or (type(Mu) == "table" and Mu.HorarioDeLaManada)
 			local de = type(hm) == "function" and hm(id) or nil
 			if type(de) == "string" and de ~= "" then
 				d.deLaManada = de
-				d.nota = (d.nota and (d.nota .. "\n") or "") .. ns.T("Horario medido por %s, de La Jauría"):format(de)
+				d.nota = (d.nota and (d.nota .. "\n") or "") .. Tx("Horario medido por %s, de La Jauría"):format(de)
 			end
 		elseif espera then
-			d.cuenta, d.cuentaSobre = ("~%d min"):format(math.max(1, floor(espera / 60 + 0.5))), ns.T("sale en")
+			d.cuenta, d.cuentaSobre = ("~%d min"):format(math.max(1, floor(espera / 60 + 0.5))), Tx("sale en")
 			d.espera = true -- sin horario: la barra espera
 			local cada = math.max(1, floor(espera * 2 / 60 + 0.5))
-			d.nota = ns.T("Sale cada ~%d min"):format(cada) .. "\n" .. ns.T("Mide el horario: espéralo aquí una vez")
+			d.nota = Tx("Sale cada ~%d min"):format(cada) .. "\n" .. Tx("Mide el horario: espéralo aquí una vez")
 		end
 	elseif leg.kind == "fly" and estado ~= "abordo" then
 		local s = tonumber(leg.seconds)
-		if s and s > 0 then d.cuenta, d.cuentaSobre = duracionRedonda(s), ns.T("de vuelo") end
-		if estado == "camino" then d.nota = ns.T("Habla con el maestro de vuelo") end
+		if s and s > 0 then d.cuenta, d.cuentaSobre = duracionRedonda(s), Tx("de vuelo") end
+		if estado == "camino" then d.nota = Tx("Habla con el maestro de vuelo") end
 	elseif leg.kind == "portal" and estado == "camino" then
-		d.nota = ns.T("Lo cruzas y llegas al momento")
+		d.nota = Tx("Lo cruzas y llegas al momento")
 	end
 	-- La ruta: Tú, el muelle (o la torre...) y el destino.
 	local T = V.Seguimiento()
 	local muelle = leg.from and T and T.PlaceName and T.PlaceName(leg.from)
-	if type(muelle) ~= "string" or muelle == "" or (issecretvalue and issecretvalue(muelle)) then muelle = ns.T(v.lugar) end
+	if type(muelle) ~= "string" or muelle == "" or (issecretvalue and issecretvalue(muelle)) then muelle = Tx(v.lugar) end
 	muelle = muelle:match("^([^,]+)") or muelle
-	d.puntos = { ns.T("Tú"), muelle, lugar }
+	d.puntos = { Tx("Tú"), muelle, lugar }
 	-- A bordo la cuenta ya dice cuándo llegas: «llegas en» solo si después hay más camino.
-	if secsTotal and not (d.llegaEn and secsTotal < d.llegaEn + 60) then d.llegas = ns.T("llegas en %s"):format(duracionRedonda(secsTotal)) end
+	if secsTotal and not (d.llegaEn and secsTotal < d.llegaEn + 60) then d.llegas = Tx("llegas en %s"):format(duracionRedonda(secsTotal)) end
 	return d
 end
 
@@ -1720,7 +1732,7 @@ local function detalle(f)
 	if d.llegas then GameTooltip:AddLine(d.llegas:sub(1, 1):upper() .. d.llegas:sub(2), r, g, b) end
 	GameTooltip:AddLine(" ")
 	local mr, mg, mb = Arrow.RGB("textMuted")
-	GameTooltip:AddLine(ns.T("Clic derecho o la X: cerrarla"), mr, mg, mb)
+	GameTooltip:AddLine(Tx("Clic derecho o la X: cerrarla"), mr, mg, mb)
 	GameTooltip:Show()
 end
 
@@ -1735,7 +1747,7 @@ Arrow.CerrarTarjeta = function() if tarjeta then cerrar(tarjeta) end end
 
 local function armarCompacta(K, f)
 	if f.Cerrar then return end
-	f.Cerrar = K.BotonIcono(f, "ic-cerrar", function() cerrar(f) end, { tam = 18, icono = 9, ayuda = ns.T("Cerrar") })
+	f.Cerrar = K.BotonIcono(f, "ic-cerrar", function() cerrar(f) end, { tam = 18, icono = 9, ayuda = Tx("Cerrar") })
 	f.Cerrar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
 	f:SetScript("OnEnter", detalle)
 	f:SetScript("OnLeave", function(self) if GameTooltip:GetOwner() == self then GameTooltip:Hide() end end)
@@ -1829,10 +1841,10 @@ function pintarCompacta(K, f, d, abajo)
 	local dos = d.sobre or ""
 	-- Corto y completo: «Maestro de vuelo · 1066 yd», no «Habla con el…».
 	local v = TARJETA[d.kind]
-	if v and v.corto and (dos == ns.T(v.ir) or (d.kind == "fly" and dos == ns.T(v.espera))) then dos = ns.T(v.corto) end
+	if v and v.corto and (dos == Tx(v.ir) or (d.kind == "fly" and dos == Tx(v.espera))) then dos = Tx(v.corto) end
 	if d.distancia and d.estado == "camino" then dos = d.distancia .. "  \194\183  " .. dos
 	elseif d.distancia then dos = dos .. "  \194\183  " .. d.distancia end
-	if d.deLaManada and d.estado ~= "camino" then dos = ns.T("Horario medido por %s, de La Jauría"):format(d.deLaManada) end
+	if d.deLaManada and d.estado ~= "camino" then dos = Tx("Horario medido por %s, de La Jauría"):format(d.deLaManada) end
 	local anchoDos = TJ_COMPACTA - x - TJ_PAD - anchoCuenta
 	letra(K, f.Sobre, "pequeno")
 	f.Sobre:SetTextColor(K.Color("textoSuave"))
@@ -2243,24 +2255,24 @@ local function setMode(m)
 			distText:SetTextColor(Arrow.RGB("arrowNearText"))
 			-- An area objective is never done by standing somewhere: look around,
 			-- then move on (a click on the arrow, or the next spot comes up by itself).
-			distText:SetText(m == "search" and L["Search here"] or L["Arrived"])
+			distText:SetText(m == "search" and Tx("Busca por aquí") or Tx("Llegaste"))
 			if m == "search" then
 				etaColor()
-				etaText:SetText(L["Click the arrow for the next spot"])
+				etaText:SetText(Tx("Haz clic en la flecha para ir al siguiente lugar"))
 				etaText:Show()
 			end
 		end
 	elseif m == "far" then
 		local r, g, b = Arrow.RGB("place")
 		distText:SetTextColor(r, g, b, 1)
-		distText:SetText(V.ZonaDestino() or L["Unknown zone"])
+		distText:SetText(V.ZonaDestino() or Tx("Zona desconocida"))
 		etaColor()
-		etaText:SetText(L["On another continent"])
+		etaText:SetText(Tx("En otro continente"))
 		etaText:Show()
 	elseif m == "nopos" then
 		-- Nothing to point at or measure; the label (target or route leg) stays.
 		distText:SetTextColor(Arrow.RGB("textDim"))
-		distText:SetText(L["No position here"])
+		distText:SetText(Tx("Aquí no hay posición"))
 	elseif act then
 		-- Act here: "Fly to Lakeshire", "Take the zeppelin to Undercity", "Hearth to Goldshire".
 		local T = V.Seguimiento()
@@ -2349,12 +2361,14 @@ local function applyStyle(new)
 	tint(tintR, tintG, tintB)
 end
 
--- Shortest Path Forever's own arrow guides while the target is handed to it (Nav/Handoff.lua),
--- TomTom's while it is used and can point at the target (Nav.TomTomArrowGuides). Hiding
--- Polestar takes it unless the arrow is kept (ns.ArrowHidden).
+-- Escondida con Alfa (salvo «Conservar la flecha»), sin destino, o con la guía
+-- cerrada si nav.hideArrowWithGuide (nunca en el camino a tu cuerpo: V.Retenido).
 local function shouldShow()
-	return AlfaBase.Ajuste("nav.arrow") and not (AlfaBase.Oculto() and not AlfaBase.OcultoConFlecha()) and not Nav.HiddenWithGuide() and V.DestinoActual() ~= nil
-		and not Nav.TomTomArrowGuides() and not Nav.HandedOff()
+	local B = AlfaBase
+	if not B.Ajuste("nav.arrow") or V.DestinoActual() == nil then return false end
+	if B.Oculto() and not B.OcultoConFlecha() then return false end
+	if B.Ajuste("nav.hideArrowWithGuide") and not V.Retenido() and B.GuiaAbierta and not B.GuiaAbierta() then return false end
+	return true
 end
 
 -- Alfa 1.3.7: los tiempos como en todo Alfa (N.Duracion: «1 h 13 min»,
@@ -2371,7 +2385,7 @@ local function showSeconds(secs)
 	secs = floor(secs + 0.5)
 	if secs ~= lastEta then
 		lastEta = secs
-		etaText:SetText(ns.T("%s en total"):format(duracion(secs)))
+		etaText:SetText(Tx("%s en total"):format(duracion(secs)))
 	end
 	etaText:Show()
 end
@@ -2529,7 +2543,7 @@ local function sample(elapsed)
 			local clave = (montado and 1e7 or 0) + secs
 			if clave ~= lastEta then
 				lastEta = clave
-				etaText:SetText(ns.T(montado and "≈ %s montado" or "≈ %s a pie"):format(duracion(secs)))
+				etaText:SetText(Tx(montado and "≈ %s montado" or "≈ %s a pie"):format(duracion(secs)))
 			end
 			etaText:Show()
 		else
@@ -2577,8 +2591,7 @@ local CAPA_PROPIA = "MEDIUM"
 local VENTANAS_ALFA = { "AlfaBolsasVentana", "AlfaBolsasBanco", "AlfaGuideFrame", "AlfaWelcome", "AlfaWhatsNew",
 	"AlfaRastreador", "AlfaEscritorioMarco", "AlfaMazmorrasResumen", "AlfaCombateMedidor" }
 -- 1.4.9: la misma lista también en N.Viaje (V.VentanasDeAlfa).
-V.VentanasDeAlfa = V.VentanasDeAlfa or Nav.VentanasDeAlfa or {}
-Nav.VentanasDeAlfa = V.VentanasDeAlfa
+V.VentanasDeAlfa = V.VentanasDeAlfa or {}
 local encima, encimaNombre -- la ventana que la flecha tiene debajo ahora
 -- 1.4.0 (revisión): subida encima de una ventana de Alfa, la flecha no toma
 -- el ratón: el disco quedaría sobre casillas y botones de esa ventana, y un
@@ -2888,8 +2901,12 @@ local PROPIOS = { ["nav.arrowPos"] = "pos", ["nav.arrowScale"] = "escala", ["nav
 local poniendo = false
 local function flechaPropia(crear)
 	if not AlfaBase.Ajuste("nav.flechaPorPersonaje") then return nil end
-	local s = ns.CharState and ns.CharState()
-	if type(s) ~= "table" then return nil end
+	local s = AlfaCharDB -- (lo de este personaje: AlfaCharDB.flecha, la ruta de siempre)
+	if type(s) ~= "table" then
+		if not crear then return nil end
+		s = {}
+		AlfaCharDB = s
+	end
 	if type(s.flecha) ~= "table" then
 		if not crear then return nil end
 		s.flecha = {}
@@ -2950,15 +2967,13 @@ local function applyPosition()
 	end
 end
 
--- 1.4.9: también V.RestablecerFlecha (Nav.ResetArrowPosition se va con el motor).
 function V.RestablecerFlecha()
 	AlfaBase.PonerAjuste("nav.arrowPos", nil)
 end
-Nav.ResetArrowPosition = V.RestablecerFlecha
 
 local moving = false
 frame:SetScript("OnDragStart", function(self)
-	if ns.DragLocked() then return end
+	if AlfaBase.ArrastreBloqueado() then return end
 	moving = true
 	self:StartMoving()
 end)
@@ -2972,11 +2987,11 @@ frame:SetScript("OnDragStop", function(self)
 end)
 
 frame:SetScript("OnEnter", function(self)
-	mover:SetShown(not ns.DragLocked())
+	mover:SetShown(not AlfaBase.ArrastreBloqueado())
 	GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-	GameTooltip:SetText(L["Alfa arrow"])
-	GameTooltip:AddLine(AlfaBase.Ajuste("ui.lockHud") and L["Shift-drag to move."] or L["Drag to move."], Arrow.RGB("text"))
-	if hayOtroLugar() then GameTooltip:AddLine(L["Click for the next spot."], Arrow.RGB("text")) end
+	GameTooltip:SetText(Tx("Flecha de Alfa"))
+	GameTooltip:AddLine(AlfaBase.Ajuste("ui.lockHud") and Tx("Mayús+arrastrar para moverla.") or Tx("Arrastra para moverla."), Arrow.RGB("text"))
+	if hayOtroLugar() then GameTooltip:AddLine(Tx("Haz clic para ir al siguiente lugar."), Arrow.RGB("text")) end
 	-- 1.4.0 (2): la meta entera, si en la flecha va acortada.
 	if Meta.entera ~= "" and Meta.entera ~= Meta.mostrada and labelText:IsShown() then
 		GameTooltip:AddLine(" ")
@@ -3026,35 +3041,27 @@ function Arrow:OnSettings()
 	self:Refresh()
 end
 
--- The style a setting stands for: "skin" takes the skin's.
+-- The style a setting stands for: "skin" takes the skin's (la piel del Kit).
 function Arrow.StyleFor(v)
 	if v == "skin" or v == nil then
-		local Theme = ns.Theme
-		return SKIN_ARROW[Theme and Theme.SkinKey and Theme.SkinKey() or "alfa"] or "3d"
+		local N = rawget(_G, "AlfaNucleo")
+		local K = type(N) == "table" and N.Kit or nil
+		local piel = type(K) == "table" and type(K.ClavePiel) == "function" and K.ClavePiel() or "alfa"
+		return SKIN_ARROW[piel] or "3d"
 	end
 	if v == "flat" or v == "halo" or v == "hearth" or v == "lobo" then return v end
 	return "3d"
 end
 
--- The countdown line (timerText): while a timed quest's timer runs, the
--- countdown of the arrow's target's quest, else of the timer that ends
--- first (a "Fly to" or a walk on the way to a delivery's hand-in has no
--- quest of its own), as Timed.Countdown words and colours it. Set on
--- QUEST_TIMER (each second a timer runs, once when the last one stops) and
--- on a new target; no work of its own per frame.
+-- La cuenta de una misión con tiempo (timerText), entre la distancia y la
+-- meta: la de la misión del destino (C_QuestLog.GetTimeAllowed) o, si el
+-- destino no es de una misión (un vuelo, la caminata a entregarla), la que
+-- termina primero (GetQuestTimers). En el color de aviso con menos de 5 min y
+-- de peligro con menos de 1. Se mira en el repaso de cada segundo (Arrow.Repaso)
+-- y al cambiar de destino; nada por cuadro.
 local timerShown -- the countdown on screen, or nil
 local function syncTimer()
-	local T = ns.Timed
-	local text
-	if T then
-		local target = V.DestinoActual()
-		local q = target and target.quest
-		text = q and T.Countdown(q)
-		if not text then
-			q = T.Soonest()
-			text = q and T.Countdown(q)
-		end
-	end
+	local text = Arrow.TextoTiempo()
 	if text == timerShown then return end
 	local was = timerShown ~= nil
 	timerShown = text
@@ -3072,20 +3079,20 @@ function Arrow:OnTheme()
 	Arrow.OlvidarTinte() -- 1.4.5: otros colores del tema
 	if Arrow.OlvidarRespaldo then Arrow.OlvidarRespaldo() end
 	applyStyle(Arrow.StyleFor(AlfaBase.Ajuste("nav.arrowStyle")))
+	local hud = Arrow.LetraHud
 	if skinStyle() then
-		-- The handoff's arrow text: distance Display 20, name 12, line 11.
-		Nav.SetHudFont(distText, "number", 20)
-		Nav.SetHudFont(labelText, "body", 12)
-		Nav.SetHudFont(etaText, "small", 11)
+		hud(distText, "number", 20)
+		hud(labelText, "body", 12)
+		hud(etaText, "small", 11)
 		labelText:SetTextColor(Arrow.RGB("npc"))
 	else
-		Nav.SetHudFont(distText, "number", 16)
-		Nav.SetHudFont(labelText, "body", 12)
-		Nav.SetHudFont(etaText, "small", 12)
+		hud(distText, "number", 16)
+		hud(labelText, "body", 12)
+		hud(etaText, "small", 12)
 		labelText:SetTextColor(Arrow.RGB("text"))
 	end
 	etaColor()
-	Nav.SetHudFont(timerText, "small", skinStyle() and 11 or 12)
+	hud(timerText, "small", skinStyle() and 11 or 12)
 	-- 1.4.0 (2): otra letra, otro ancho: la meta se vuelve a acomodar.
 	do local e = Meta.entera Meta.entera = false ponerMeta(e) end
 	-- Its colours are the theme's: set it afresh.
@@ -3094,7 +3101,7 @@ function Arrow:OnTheme()
 	labelText:ClearAllPoints()
 	labelText:SetPoint("TOP", distText, "BOTTOM", 0, -5)
 	syncTimer()
-	mover:SetColorTexture(Nav.Wash("mover"))
+	mover:SetColorTexture(lavado())
 	local m = mode
 	mode = nil
 	if m then setMode(m) end
@@ -3114,11 +3121,13 @@ function Arrow:OnTarget(target)
 	syncTimer()
 	self:Refresh()
 end
--- 1.4.9: sin el motor (la 1.5.0, el banco «sin motor») el destino es de
--- N.Viaje y avisa WAYPOINT_CHANGED: la flecha lo oye. Con el motor, él llama
--- a OnTarget (el mismo aviso llega dos veces: no se oye).
-AlfaBase.Escuchar("WAYPOINT_CHANGED", function(t)
-	if AlfaBase.NavDelMotor and AlfaBase.NavDelMotor() then return end
+-- El destino es de N.Viaje y avisa WAYPOINT_CHANGED: la flecha lo oye (el
+-- punto que avisa la guía también: N.Viaje lo toma antes, carga primero).
+-- (el mismo destino avisado por otro, no: la flecha no se rearma por nada)
+AlfaBase.Escuchar("WAYPOINT_CHANGED", function(p)
+	local t = V.DestinoActual()
+	if t == Arrow.ultimoDestino and p ~= t then return end
+	Arrow.ultimoDestino = t
 	Arrow:OnTarget(t)
 end)
 
@@ -3274,5 +3283,105 @@ if UIParent and UIParent.HookScript then UIParent:HookScript("OnSizeChanged", re
 -- Dos pantallas (Alfa_Bienvenida/Escritorio*.lua) avisa al mover el mundo y al volver.
 AlfaBase.Escuchar("ALFA_ESCRITORIO", function() remedirLuego() end)
 end
+---------------------------------------------------------------------------
+-- 1.5.0: lo que antes le daba el motor a la flecha, propio.
+--   Arrow.LetraHud(fs, rol, tam)  la letra del Kit para leerse sobre el mundo:
+--                                 con contorno y la sombra del tema
+--   Arrow.TextoTiempo() -> texto | nil   la cuenta de una misión con tiempo
+--   Arrow.Cablear()               quién le avisa a la flecha qué cambió
+---------------------------------------------------------------------------
+do
+local HUD_PESO = { number = "semibold", body = "medium", small = "medium" }
+local function kitDe()
+	local N = rawget(_G, "AlfaNucleo")
+	local K = type(N) == "table" and N.Kit or nil
+	return type(K) == "table" and K or nil
+end
 
-Nav.RegisterModule(Arrow)
+function Arrow.LetraHud(fs, rol, tam)
+	local K = kitDe()
+	local cara = K and type(K.Cara) == "function" and K.Cara(HUD_PESO[rol] or "medium") or STANDARD_TEXT_FONT
+	local ok, si = pcall(fs.SetFont, fs, cara, tam, "OUTLINE")
+	if not (ok and si) then fs:SetFont(STANDARD_TEXT_FONT, tam, "OUTLINE") end
+	local r, g, b = Arrow.RGB("shade")
+	fs:SetShadowColor(r, g, b, 0.8)
+	fs:SetShadowOffset(1, -1)
+end
+
+-- Segundos que le quedan a una misión con tiempo (nil si no corre o no se sabe).
+local function quedaMision(q)
+	local QL = rawget(_G, "C_QuestLog")
+	local f = QL and QL.GetTimeAllowed
+	if type(f) ~= "function" or not q then return nil end
+	local ok, total, pasado = pcall(f, q)
+	local Pn = V._p.Numero
+	total, pasado = ok and Pn(total) or nil, ok and Pn(pasado) or nil
+	if not (total and pasado) or total <= 0 then return nil end
+	local queda = total - pasado
+	return queda > 0 and queda or nil
+end
+
+-- La que termina primero de todas las que corren (GetQuestTimers: los segundos de cada una).
+local function laPrimera()
+	local f = rawget(_G, "GetQuestTimers")
+	if type(f) ~= "function" then return nil end
+	local res = { pcall(f) }
+	if not res[1] then return nil end
+	local mejor
+	for i = 2, #res do
+		local s = V._p.Numero(res[i])
+		if s and s > 0 and (not mejor or s < mejor) then mejor = s end
+	end
+	return mejor
+end
+
+local ARENA = "|TInterface\\AddOns\\" .. ADDON .. "\\Media\\UI\\hourglass:12:12|t"
+function Arrow.TextoTiempo()
+	local t = V.DestinoActual()
+	local s = quedaMision(t and t.quest) or laPrimera()
+	if not s then return nil end
+	local K = kitDe()
+	local token = s < 60 and "danger" or s < 300 and "warning" or "text"
+	local r, g, b = 1, 1, 1
+	if K and type(K.Color) == "function" then r, g, b = K.Color(token) end
+	s = floor(s + 0.5)
+	local reloj = ("%d:%02d"):format(floor(s / 60), s % 60)
+	return ("%s |cff%02x%02x%02x%s|r"):format(ARENA, floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5),
+		Tx("Te quedan %s"):format(reloj))
+end
+
+function Arrow.Cablear()
+	local B = AlfaBase
+	-- Una vez por segundo mientras hay destino (escondida no hay OnUpdate: así vuelve al bajar del grifo).
+	if V.AlRepaso then V.AlRepaso(function() Arrow:Refresh() Arrow.SyncTimer() end) end
+	B.Escuchar("SETTING_CHANGED", function(ruta)
+		if ruta == "" or ruta == "nav" or (type(ruta) == "string" and ruta:sub(1, 4) == "nav.") then
+			Arrow:OnSettings()
+		elseif ruta == "ui.shown" or ruta == "ui" then
+			Arrow:Refresh()
+		end
+	end)
+	B.Escuchar("GUIDE_SHOWN", function() Arrow:Refresh() end)
+	B.Escuchar("ALFA_HIDDEN", function() Arrow:Refresh() end)
+	local function situacion() Arrow:Refresh() end
+	for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
+		"PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED" }) do
+		B.Evento(ev, situacion)
+	end
+	-- El aspecto: al cargar y con cada cambio del Kit (carga después del motor).
+	local function tema() Arrow:OnTheme() end
+	B.AlCargar(function() tema() Arrow:OnSettings() end)
+	B.AlConectar(function()
+		local K = kitDe()
+		if K and type(K.AlCambiarEstilo) == "function" then K.AlCambiarEstilo(tema) end
+		tema()
+		local t = V.DestinoActual()
+		Arrow.ultimoDestino = t
+		Arrow:OnTarget(t)
+	end)
+end
+end
+
+
+Arrow.Cablear()
+

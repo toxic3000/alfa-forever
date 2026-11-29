@@ -1,194 +1,298 @@
--- The rare alert (PolestarRareToast): a small card in Polestar's world with
--- the welcome's chrome, read in three steps. On top, under the gold rim
--- (W.Rim), a compact night band (the band, and in the house style a
--- scrim-to-ground gradient and the haze) carrying what it is: the rare's
--- glyph in a ring in its kind's colour, its name in Title and one line of
--- what it is (level and kind, zone). Under a hairline, how far: the
--- distance in Heading after the dart ("85 yd", "In sight" or "Known spawn
--- 120 yd"), then what to do, on the right: "Target" (a rare, not a
--- treasure: see below), "Show rare" or "Show treasure" (the Rares section at
--- it: its drop, places and history) and "Set waypoint" (primary; Nav to the
--- vignette's live position, else where it was seen, else its nearest known
--- spawn). It slides in from above, drains a hairline while it waits, holds
--- while the cursor is on it, and closes itself after rares.toastSeconds.
--- Drag to move (saved in rares.toastPoint). One alert at a time: a newer one
--- replaces it.
+-- Alfa - la tarjeta de un raro (toxic3000 / La Jauría). GPL-3.0.
 --
--- Target: the card's own buttons cannot target (a protected action), so a
--- secure button (PolestarRareCardTarget, parented to UIParent) lies over the
--- card's Target button and runs QoL.Buttons.RareCardMacro: /targetexact the
--- rare, /ping it for the group, and its mark while "Mark what they target"
--- is on. Its macro is set, and it is anchored to the card, only out of
--- combat, when the card appears: a protected frame anchored to the card
--- would stop the card moving or closing in a fight, so PLAYER_REGEN_DISABLED
--- (before the lockdown starts) lets go of it. In a fight, or when the card
--- appeared in one, the Target button is disabled, its tooltip pointing at
--- the rare button and its key; the fight's end arms it again.
+-- 1.5.0: escrita de nuevo para Alfa (paquete 2), con el mismo aspecto.
 --
--- The founder's alert (alert.kind "founder", Rares.FounderSighting) has the
--- same card: his crest alone (founder-emblem, 40 px, untinted, no ring, where
--- the others have their tinted glyph in the ring), "The Polestar founder is nearby!", his name and the
--- zone, and in the row a nudge to wave; its Target button targets him and
--- waves (QoL.Buttons.FounderMacro, as the rare button does).
+-- Cuando el motor ve un raro, un tesoro o al fundador (RARE_SPOTTED), sale el
+-- anuncio grande de Alfa (K.Anuncio). Con los anuncios grandes apagados
+-- (bienvenida.anuncios), esta tarjeta:
+--   arriba, la banda de noche (el cielo, la bruma y la banda del estilo): Lya
+--     atenta con el ícono de lo que es en un disco, quién lo encontró («Lya
+--     olfateó un raro»), su nombre y una línea de lo que es (nivel, tipo, zona);
+--   abajo, a cuánto está (o «A la vista», o dónde suele salir) y qué hacer, a
+--     la derecha: «Seleccionarlo» (no en tesoros), «Su ficha» y «Ir de caza»
+--     (la principal: la flecha al raro, a donde se vio o a donde suele salir).
+-- Baja desde arriba con un fundido, una línea se vacía mientras espera (con
+-- una huella que camina), se queda mientras el ratón está encima y se va sola
+-- tras rares.toastSeconds. Se arrastra (rares.toastPoint). Una a la vez.
 --
---   Rares.Toast.Show(alert)   alert as Rares.AlertOf builds it
---   Rares.Toast.Hide()
---   Rares.Toast.Facts(alert)  "Level 11 Rare  ·  Elwynn Forest"
---   Rares.Toast.Distance(alert) "85 yd" | "In sight" | "Known spawn 120 yd" | the founder's nudge | nil
---   Rares.Toast.TargetMacro(alert) the Target button's macro, nil: no button
---   Rares.Toast.frame         the frame, once shown
---   Rares.Toast.secure        PolestarRareCardTarget, once shown
+-- Seleccionar es una acción protegida: un botón seguro propio
+-- (AlfaRareCardTarget, bajo UIParent) va encima de «Seleccionarlo» con la
+-- macro /targetexact del raro, su /ping para el grupo y su marca (con «Marcar
+-- lo que seleccionan»). Se arma solo fuera de combate; PLAYER_REGEN_DISABLED
+-- (antes del bloqueo) lo suelta para que la tarjeta pueda moverse y cerrarse
+-- en la pelea, y el botón se ve apagado, con un globo que manda al botón de
+-- raros y su tecla. Al terminar la pelea se arma otra vez.
+-- El fundador: su escudo solo (sin disco), «¡El fundador de Alfa anda cerca!»
+-- y «Saludar» (lo selecciona y lo saluda).
+--
+--   AlfaBase.Tarjeta = Tr
+--   Tr.Mostrar(aviso), Tr.Ocultar(), Tr.Actual()
+--   Tr.Datos(aviso)      «Nivel 11 Raro  ·  Bosque de Elwynn»
+--   Tr.Distancia(aviso)  «85 yd» | «A la vista» | «Donde suele salir: 120 yd» | lo del fundador | nil
+--   Tr.Macro(aviso)      la macro de «Seleccionarlo» (nil: sin botón)
+--   Tr.marco, Tr.seguro  (una vez armada)
 
-local ADDON, ns = ...
-local Rares, Theme, W = ns.Rares, ns.Theme, ns.Widgets
--- 1.4.8: el Kit de Alfa (carga después del motor; la tarjeta se arma al
--- primer raro, ya con el Kit): colores, letra, texturas y animaciones.
-local K = setmetatable({}, { __index = function(_, k)
+local _, ns = ...
+local B = AlfaBase
+local T = B.T
+
+local floor, max, min, format, concat = math.floor, math.max, math.min, string.format, table.concat
+local type, ipairs, pcall, tonumber = type, ipairs, pcall, tonumber
+
+local Tr = {}
+B.Tarjeta = Tr
+
+-- Medidas: ANCHO al menos; hasta ANCHO_MAX si el nombre, los datos o los
+-- botones lo piden (una traducción, una zona de nombre largo).
+local ANCHO, ANCHO_MAX, BANDA, FILA = 380, 520, 68, 48
+local BAJAR = 7 -- el nombre y los datos bajan esto bajo la línea de quién lo encontró
+local LOBA, DISCO = 40, 18
+local MARGEN = 16
+local ARO = 32
+local ESCUDO = 40
+local TEXTO_X = MARGEN + ARO + 12
+local PUNTO = "  \194\183  "
+local LUGAR = { "TOP", 0, -132 }
+
+local f, actual
+
+local function Kit()
 	local Nu = rawget(_G, "AlfaNucleo")
-	local Kit = type(Nu) == "table" and rawget(Nu, "Kit")
-	return type(Kit) == "table" and Kit[k] or nil
-end })
-local L = ns.L
-
-local floor, max, min, ceil, format, concat = math.floor, math.max, math.min, math.ceil, string.format, table.concat
-
-local T = {}
-Rares.Toast = T
-
--- WIDTH at least; wider, up to MAX_W, when a longer name, facts line or the
--- distance and buttons need it (a translation, a long zone name).
-local WIDTH, MAX_W, BAND_H, ROW_H = 380, 520, 68, 48
-local KICK = 7 -- the name and facts move down this much under the kicker line
-local WOLF, BADGE = 40, 18
-local PAD = 16
-local RING = 32
-local GLYPH, FOUNDER_CREST = 16, 40
-local TEXT_X = PAD + RING + 12
-local DOT = "  \194\183  "
-local DEFAULT = { "TOP", 0, -132 }
-
-local f, current
-
-local function house()
-	return not K.Clasico()
+	local K = type(Nu) == "table" and rawget(Nu, "Kit")
+	return type(K) == "table" and K or nil
 end
 
--- Su lugar (f.psAnchor: punto, marco, punto, x, y): la entrada baja hasta él.
-local function anclar(dy)
-	local p = f.psAnchor
-	f:ClearAllPoints()
-	f:SetPoint(p[1], p[2], p[3], p[4], p[5] + (dy or 0))
+local function ajuste(clave) return B.Ajuste("rares." .. clave) end
+local function bloqueo() return InCombatLockdown and InCombatLockdown() and true or false end
+local function legible(v) return type(v) == "string" and v ~= "" and not (issecretvalue and issecretvalue(v)) end
+
+-- El color de cada tipo en la paleta: raro, tesoro (el de los objetos), el fundador (el oro de las misiones).
+local function colorDe(tipo)
+	if tipo == "founder" then return "quest" end
+	return tipo == "treasure" and "object" or "rare"
 end
 
-local function place()
-	local p = Rares.Get("toastPoint")
-	if type(p) ~= "table" or type(p[1]) ~= "string" then p = DEFAULT end
-	f.psAnchor = { p[1], UIParent, p[1], tonumber(p[2]) or 0, tonumber(p[3]) or 0 }
-	anclar(0)
+local function nivelTexto(desde, hasta)
+	if desde == -1 then return "??" end
+	if not desde then return nil end
+	if hasta and hasta ~= desde then return desde .. "\226\128\147" .. hasta end
+	return tostring(desde)
 end
 
-local function waypoint()
-	local a = current
-	if not a then return end
-	-- A vignette still on the minimap has a fresher place than the alert's.
-	local live = a.vignette and Rares.Detect and Rares.Detect.VignetteWhere and Rares.Detect.VignetteWhere(a.vignette)
-	local map, x, y, fr = a.map, a.x, a.y, a.f
-	if live then map, x, y, fr = live.map, live.x, live.y, nil end
-	if not (map and x and y) then return end
-	local N = ns.Nav
-	if N and N.SetTarget then N.SetTarget(map, x, y, a.name, fr) end
-	T.Hide()
+local function tipoTexto(tipo, elite)
+	if tipo == "treasure" then return T("Tesoro") end
+	return elite and T("Raro de élite") or T("Raro")
 end
 
-local function showRare()
-	local a = current
-	if not a then return end
-	Rares.Show(a.kind, a.id)
-	T.Hide()
+local function yardas(yd)
+	if not yd then return nil end
+	local V = B.Viaje
+	if V and V.Distancia then return V.Distancia(yd, { round = 5, compact = true }) end
+	return format("%d yd", floor(yd / 5 + 0.5) * 5)
 end
 
-local function lockdown()
-	return InCombatLockdown and InCombatLockdown() and true or false
+---------------------------------------------------------------------------
+-- Lo que dice
+---------------------------------------------------------------------------
+function Tr.Datos(a)
+	if a.kind == "founder" then return a.zone and (a.name .. PUNTO .. a.zone) or a.name end
+	local nivel = nivelTexto(a.level, a.levelMax)
+	local tipo = tipoTexto(a.kind, a.elite)
+	local partes = { nivel and (format(T("Nivel %s"), nivel) .. " " .. tipo) or tipo }
+	if a.zone then partes[2] = a.zone end
+	return concat(partes, PUNTO)
 end
 
--- The Target button's macro for alert a: the founder's wave
--- (Buttons.FounderMacro), else a rare's (not a treasure, nor the options'
--- placeholder sample), by its name; nil without QoL's buttons or for a name
--- that cannot be a macro line.
-function T.TargetMacro(a)
-	local B = ns.QoL and ns.QoL.Buttons
+function Tr.Distancia(a)
+	if a.kind == "founder" then
+		if a.enemy then return T("Otra facción: saluda desde una distancia segura") end
+		return a.button and T("Saluda con el botón de raro") or T("Ve a saludar")
+	end
+	if a.yards then return yardas(a.yards) end
+	if a.inSight then return T("A la vista") end
+	if a.spawnYards then return format(T("Aparición conocida %s"), yardas(a.spawnYards)) end
+	return nil
+end
+
+---------------------------------------------------------------------------
+-- La macro de «Seleccionarlo» (y «Saludar»)
+---------------------------------------------------------------------------
+local TOPE_MACRO = 255
+local MARCA_DE_FABRICA = { mob = 8, npc = 1 }
+local marcasCiclo = 0
+
+local function nombreSeguro(n) return legible(n) and not n:find("%c") end
+
+local function bandera(fn, ...)
+	if type(fn) ~= "function" then return false end
+	local bien, v = pcall(fn, ...)
+	if not bien or (issecretvalue and issecretvalue(v)) then return nil end
+	return v and true or false
+end
+
+-- Si puedes poner íconos: solo, líder o ayudante de banda: «set»; en un grupo
+-- sin mando, «free» (solo a quien no tiene uno); en una banda sin mando, nil.
+local function puedeMarcar()
+	local banda = bandera(IsInRaid)
+	local grupo = banda or bandera(IsInGroup)
+	if banda == false and grupo == false then return "set" end
+	if bandera(UnitIsGroupLeader, "player") then return "set" end
+	if banda == false then return "free" end
+	return bandera(UnitIsGroupAssistant, "player") and "set" or nil
+end
+
+local function marcaElegida(tipo)
+	local v = B.Ajuste(tipo == "npc" and "qol.markNpc" or "qol.markMob")
+	if v == "cycle" then return v end
+	v = tonumber(v)
+	if v and v >= 1 and v <= 8 and v == floor(v) then return v end
+	return MARCA_DE_FABRICA[tipo]
+end
+
+local function lineaMarca()
+	if not B.Ajuste("qol.markTarget") then return nil end
+	local puede = puedeMarcar()
+	if not puede then return nil end
+	local icono = marcaElegida("mob")
+	local quien = "/tm [@target,harm,nodead]"
+	if icono ~= "cycle" then return quien .. (puede == "set" and " !" or " ~") .. icono end
+	local otra, libres = marcaElegida("npc"), {}
+	for i = 1, 8 do if i ~= otra then libres[#libres + 1] = i end end
+	return quien .. " ~" .. libres[marcasCiclo % #libres + 1]
+end
+
+local function lineaPing()
+	local c = rawget(_G, "SLASH_PING1")
+	if type(c) ~= "string" or not c:find("^/[^%s%c]+$") then return nil end
+	return c .. " [@target]"
+end
+
+function Tr.Macro(a)
 	if type(a) ~= "table" or a.kind == "treasure" or (a.source == "sample" and not a.id) then return nil end
-	if a.kind == "founder" then return B and B.FounderMacro and B.FounderMacro(a.name) or nil end
-	if not (B and B.RareCardMacro) then return nil end
-	return B.RareCardMacro(a.name)
+	local nombre = a.name
+	if not nombreSeguro(nombre) then return nil end
+	if a.kind == "founder" then
+		-- Fuera de combate desde nada; su nombre completo, y si no, el primero; y saludar.
+		local l = { "/cleartarget [nocombat]", "/targetexact " .. nombre }
+		local primero = nombre:match("^(%S+)%s")
+		if primero then l[#l + 1] = "/targetexact [noexists] " .. primero end
+		l[#l + 1] = "/wave"
+		return concat(l, "\n")
+	end
+	local l = { "/cleartarget [nocombat]", "/targetexact " .. nombre, "/cleartarget [dead]" }
+	l[#l + 1] = lineaPing()
+	l[#l + 1] = lineaMarca()
+	local texto = concat(l, "\n")
+	if #texto > TOPE_MACRO then return nil end
+	return texto
 end
 
--- Let go of the secure button: hidden and anchored nowhere. Out of combat
--- only (PLAYER_REGEN_DISABLED runs before the lockdown).
-local function disarm()
-	local s = T.secure
-	if not s or lockdown() then return end
+local function teclaTexto(k)
+	if not legible(k) then return nil end
+	local t = GetBindingText and GetBindingText(k)
+	return legible(t) and t or k
+end
+
+---------------------------------------------------------------------------
+-- Las acciones
+---------------------------------------------------------------------------
+-- Donde está ahora la viñeta del minimapa (más fresca que el aviso): en tu
+-- mapa, o en el primero de sus padres que la tenga.
+local function dondeVineta(vguid)
+	local V, M = C_VignetteInfo, C_Map
+	if not (vguid and V and V.GetVignettePosition and M and M.GetBestMapForUnit) then return nil end
+	local mapa = M.GetBestMapForUnit("player")
+	for _ = 1, 4 do
+		if not mapa or mapa == 0 then return nil end
+		local bien, p = pcall(V.GetVignettePosition, vguid, mapa)
+		if bien and p then
+			local x, y
+			if p.GetXY then x, y = p:GetXY() else x, y = p.x, p.y end
+			if x and y and not (x == 0 and y == 0) then return mapa, x * 100, y * 100 end
+		end
+		local info = M.GetMapInfo and M.GetMapInfo(mapa)
+		mapa = info and info.parentMapID
+	end
+	return nil
+end
+
+local function irDeCaza()
+	local a = actual
+	if not a then return end
+	local mapa, x, y, marco = a.map, a.x, a.y, a.f
+	local vm, vx, vy = dondeVineta(a.vignette)
+	if vm then mapa, x, y, marco = vm, vx, vy, nil end
+	if not (mapa and x and y) then return end
+	local V = B.Viaje
+	if V and V.Destino then V.Destino(mapa, x, y, a.name, marco) end
+	Tr.Ocultar()
+end
+
+local function suFicha()
+	local a = actual
+	if not a then return end
+	B.Emitir("SHOW_RARES", a.kind, a.id)
+	Tr.Ocultar()
+end
+
+-- Suelta el botón seguro: oculto y sin ancla. Solo fuera de combate.
+local function soltar()
+	local s = Tr.seguro
+	if not s or bloqueo() then return end
 	s:Hide()
 	s:ClearAllPoints()
 end
 
--- The card's Target button: shown for an alert with a macro; enabled once
--- the secure button over it has that macro, else disabled, with a tooltip
--- naming the rare button and its key.
-local function paintTarget(shown, armed)
+-- «Seleccionarlo»: a la vista si hay macro; prendido cuando el seguro ya la
+-- tiene encima; si no, apagado y con un globo que manda al botón de raros.
+local function pintarSeleccionar(visible, armado)
 	local b = f.Target
-	b:SetShown(shown)
-	b:SetEnabled(armed)
-	b:SetAlpha(armed and 1 or 0.5)
-	if armed or not shown then
+	b:SetShown(visible)
+	b:SetEnabled(armado)
+	b:SetAlpha(armado and 1 or 0.5)
+	if armado or not visible then
 		b.psTip, b.psTipLines = nil, nil
 		return
 	end
-	local B = ns.QoL and ns.QoL.Buttons
-	local key = GetBindingKey and GetBindingKey("CLICK AlfaRareButton:LeftButton")
-	key = key and (B and B.KeyText and B.KeyText(key) or key)
+	local K = Kit()
+	local tecla = teclaTexto(GetBindingKey and GetBindingKey("CLICK AlfaRareButton:LeftButton"))
 	local r, g, bl = K.Color("textDim")
 	b.psTip = b.Label:GetText()
-	b.psTipLines = { { key and format(L["The card can't target during a fight. Use the rare button or its key (%s)."], key)
-		or L["The card can't target during a fight. Use the rare button."], r, g, bl } }
+	b.psTipLines = { { tecla and format(T("La tarjeta no puede seleccionar durante un combate. Usa el botón de raro o su tecla (%s)."), tecla)
+		or T("La tarjeta no puede seleccionar durante un combate. Usa el botón de raro."), r, g, bl } }
 end
 
--- Give the secure button the current alert's macro and lay it over the
--- card's Target button, out of combat; in combat the button shows disabled.
-local function arm()
-	local text = current and T.TargetMacro(current)
-	if not text then
-		disarm()
-		paintTarget(false, false)
+local function armar()
+	local texto = actual and Tr.Macro(actual)
+	if not texto then
+		soltar()
+		pintarSeleccionar(false, false)
 		return
 	end
-	if lockdown() then
-		paintTarget(true, false)
+	if bloqueo() then
+		pintarSeleccionar(true, false)
 		return
 	end
-	local s = T.secure
+	local s = Tr.seguro
 	s:SetAttribute("useOnKeyDown", false)
 	s:SetAttribute("type", "macro")
-	s:SetAttribute("macrotext", text)
+	s:SetAttribute("macrotext", texto)
 	s:ClearAllPoints()
 	s:SetAllPoints(f.Target)
 	s:SetFrameStrata(f:GetFrameStrata())
 	s:SetFrameLevel(f.Target:GetFrameLevel() + 2)
 	s:Show()
-	paintTarget(true, true)
+	pintarSeleccionar(true, true)
+	if marcaElegida("mob") == "cycle" then marcasCiclo = marcasCiclo + 1 end
 end
 
-local function buildSecure()
+local function crearSeguro()
 	local s = CreateFrame("Button", "AlfaRareCardTarget", UIParent, "SecureActionButtonTemplate")
-	-- The client hands an addon's secure button its clicks without saying
-	-- they are the mouse's (SecureTemplates.xml), so SecureActionButton_OnClick
-	-- acts on the press when useOnKeyDown (nil: the ActionButtonUseKeyDown
-	-- CVar, on by default) says so, else on the release. Registered for
-	-- the release only, a press-acting button did nothing (0.3.6: Target on
-	-- the card never targeted). Both are registered, and arm() sets
-	-- useOnKeyDown false: one action, on the release, whatever the CVar.
+	-- El juego le pasa los clics de un addon sin decir si son del ratón: con
+	-- los dos registrados y useOnKeyDown en false, actúa una vez, al soltar,
+	-- diga lo que diga ActionButtonUseKeyDown.
 	s:RegisterForClicks("AnyUp", "AnyDown")
-	-- The card's button draws it: hover reaches it from here.
+	-- El botón de la tarjeta es el que se ve: el ratón le llega desde aquí.
 	s:SetScript("OnEnter", function()
 		f.Target:LockHighlight()
 		local h = f.Target:GetScript("OnEnter")
@@ -199,43 +303,28 @@ local function buildSecure()
 		local h = f.Target:GetScript("OnLeave")
 		if h then h(f.Target) end
 	end)
-	T.secure = s
-	-- Made in a fight (a /reload): shown but anchored nowhere until it ends.
-	if not lockdown() then s:Hide() end
+	Tr.seguro = s
+	if not bloqueo() then s:Hide() end
 end
 
--- What it is: "Level 11 Rare  ·  Elwynn Forest".
-function T.Facts(a)
-	if a.kind == "founder" then
-		return a.zone and (a.name .. DOT .. a.zone) or a.name
-	end
-	local parts = {}
-	local lv = Rares.LevelText(a.level, a.levelMax)
-	local kind = Rares.KindText(a.kind, a.elite)
-	parts[1] = lv and (format(L["Level %s"], lv) .. " " .. kind) or kind
-	if a.zone then parts[#parts + 1] = a.zone end
-	return concat(parts, DOT)
+---------------------------------------------------------------------------
+-- La tarjeta
+---------------------------------------------------------------------------
+local function anclar(dy)
+	local p = f.alfaAncla
+	f:ClearAllPoints()
+	f:SetPoint(p[1], p[2], p[3], p[4], p[5] + (dy or 0))
 end
 
--- How far: its distance, in sight, or (not its own position: the waypoint
--- is a spawn) the known spawn's; nil when unknown.
-local function capital(s)
-	return (s:gsub("^%l", string.upper))
+local function ponerEnSuLugar()
+	local p = ajuste("toastPoint")
+	if type(p) ~= "table" or type(p[1]) ~= "string" then p = LUGAR end
+	f.alfaAncla = { p[1], UIParent, p[1], tonumber(p[2]) or 0, tonumber(p[3]) or 0 }
+	anclar(0)
 end
 
-function T.Distance(a)
-	if a.kind == "founder" then
-		if a.enemy then return L["Other faction: wave from a safe distance"] end
-		return a.button and L["Say hi with the rare button"] or L["Go say hi"]
-	end
-	if a.yards then return Rares.YardsText(a.yards) end
-	if a.inSight then return capital(L["in sight"]) end
-	if a.spawnYards then return capital(format(L["known spawn %s"], Rares.YardsText(a.spawnYards))) end
-	return nil
-end
-
--- A texture's vertical gradient, top colour then bottom colour.
-local function vgrad(t, r1, g1, b1, a1, r2, g2, b2, a2)
+-- Degradado vertical: arriba un color, abajo otro.
+local function degradado(t, r1, g1, b1, a1, r2, g2, b2, a2)
 	if t.SetGradient and CreateColor then
 		t:SetVertexColor(1, 1, 1, 1)
 		t:SetGradient("VERTICAL", CreateColor(r2, g2, b2, a2), CreateColor(r1, g1, b1, a1))
@@ -244,73 +333,73 @@ local function vgrad(t, r1, g1, b1, a1, r2, g2, b2, a2)
 	end
 end
 
-local function build()
-	f = CreateFrame("Frame", "AlfaRareToast", AlfaBase.Capa)
-	f:SetSize(WIDTH, BAND_H + ROW_H)
+local function crear()
+	local K = Kit()
+	local P, Pi = K.Piezas, K.Piel
+	f = CreateFrame("Frame", "AlfaRareToast", B.Capa)
+	f:SetSize(ANCHO, BANDA + FILA)
 	f:SetFrameStrata("HIGH")
 	f:SetClampedToScreen(true)
 	f:SetMovable(true)
 	f:EnableMouse(true)
 	f:RegisterForDrag("LeftButton")
-	-- A toast: the game's looks give it the guide window's light frame.
-	f.psLight = true
-	Theme.Skin(f, "window")
+	f.psLight = true -- en el estilo del juego, el marco claro de la ventana de guía
+	Pi.Pintar(f, "window")
 
-	-- The night band: what it is.
-	local head = CreateFrame("Frame", nil, f)
-	head:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
-	head:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
-	head:SetHeight(BAND_H)
-	f.Head = head
-	f.Night = head:CreateTexture(nil, "BACKGROUND", nil, -8)
+	-- La banda de noche: qué es.
+	local arriba = CreateFrame("Frame", nil, f)
+	arriba:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+	arriba:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+	arriba:SetHeight(BANDA)
+	f.Head = arriba
+	f.Night = arriba:CreateTexture(nil, "BACKGROUND", nil, -8)
 	f.Night:SetTexture(K.Medio("white"))
-	f.Night:SetAllPoints(head)
+	f.Night:SetAllPoints(arriba)
 	K.Pintar(f.Night, function(t)
-		t:SetShown(house())
+		t:SetShown(not K.Clasico())
 		local tr, tg, tb = K.Color("scrim")
 		local br, bg, bb = K.Color("bg")
-		vgrad(t, tr, tg, tb, 1, br, bg, bb, 1)
+		degradado(t, tr, tg, tb, 1, br, bg, bb, 1)
 	end)
-	if W.Haze then f.Haze = W.Haze(head, { height = BAND_H, sub = -6 }) end
-	f.Band = Theme.Band(head, "BACKGROUND", -5)
-	f.Band:SetAllPoints(head)
-	f.Band:SetTexCoord(Theme.BandCoords(WIDTH - 2, BAND_H))
-	f.BandRule = W.Divider(f)
-	f.BandRule:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -(BAND_H + 1))
-	f.BandRule:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -(BAND_H + 1))
+	f.Haze = P.Bruma(arriba, { height = BANDA, sub = -6 })
+	f.Band = Pi.Banda(arriba, "BACKGROUND", -5)
+	if f.Band then
+		f.Band:SetAllPoints(arriba)
+		f.Band:SetTexCoord(Pi.CoordsBanda(ANCHO - 2, BANDA))
+	end
+	f.BandRule = P.Divisor(f)
+	f.BandRule:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -(BANDA + 1))
+	f.BandRule:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -(BANDA + 1))
 
-	-- The glyph in a ring, in its kind's colour (Theme "rare", "object").
-	-- La Jauría (1.2.4): Lya, alert, is the one who sniffed it out; what it
-	-- is (a rare's mark, a chest) rides on a small disc at her lower right.
-	-- The ring stays as the hidden anchor, so the text doesn't move.
-	f.Ring = K.TexturaAspecto(head, "ARTWORK", "qol-ring", "rare")
-	f.Ring:SetSize(RING, RING)
-	f.Ring:SetPoint("LEFT", head, "LEFT", PAD - 1, 0)
+	-- Lya atenta sobre el aro (que queda invisible: es el ancla del texto) y,
+	-- abajo a la derecha, en un disco, lo que es.
+	f.Ring = K.TexturaAspecto(arriba, "ARTWORK", "qol-ring", "rare")
+	f.Ring:SetSize(ARO, ARO)
+	f.Ring:SetPoint("LEFT", arriba, "LEFT", MARGEN - 1, 0)
 	f.Ring:SetAlpha(0)
-	f.Glyph = K.TexturaAspecto(head, "OVERLAY", "lobo-atento")
-	f.Glyph:SetSize(WOLF, WOLF)
+	f.Glyph = K.TexturaAspecto(arriba, "OVERLAY", "lobo-atento")
+	f.Glyph:SetSize(LOBA, LOBA)
 	f.Glyph:SetPoint("CENTER", f.Ring, "CENTER", 0, 0)
-	f.BadgeBack = K.TexturaAspecto(head, "OVERLAY", "circle", "bg", 1)
-	f.BadgeBack:SetSize(BADGE + 4, BADGE + 4)
+	f.BadgeBack = K.TexturaAspecto(arriba, "OVERLAY", "circle", "bg", 1)
+	f.BadgeBack:SetSize(DISCO + 4, DISCO + 4)
 	f.BadgeBack:SetPoint("CENTER", f.Ring, "BOTTOMRIGHT", -2, 3)
-	f.Badge = K.TexturaAspecto(head, "OVERLAY", "qol-target", "rare", 2)
-	f.Badge:SetSize(BADGE - 6, BADGE - 6)
+	f.Badge = K.TexturaAspecto(arriba, "OVERLAY", "qol-target", "rare", 2)
+	f.Badge:SetSize(DISCO - 6, DISCO - 6)
 	f.Badge:SetPoint("CENTER", f.BadgeBack, "CENTER", 0, 0)
 
-	f.Name = K.TextoAspecto(head, "title", "title") -- the transport banner's title colour too (gold in the game's looks)
-	f.Name:SetPoint("BOTTOMLEFT", f.Ring, "RIGHT", 12, 1 - KICK)
-	f.Name:SetPoint("RIGHT", head, "RIGHT", -40, 0)
+	f.Name = K.TextoAspecto(arriba, "title", "title")
+	f.Name:SetPoint("BOTTOMLEFT", f.Ring, "RIGHT", 12, 1 - BAJAR)
+	f.Name:SetPoint("RIGHT", arriba, "RIGHT", -40, 0)
 	f.Name:SetJustifyH("LEFT")
 	f.Name:SetWordWrap(false)
-	f.Facts = K.TextoAspecto(head, "small", "textDim")
-	f.Facts:SetPoint("TOPLEFT", f.Ring, "RIGHT", 12, -3 - KICK)
-	f.Facts:SetPoint("RIGHT", head, "RIGHT", -PAD, 0)
+	f.Facts = K.TextoAspecto(arriba, "small", "textDim")
+	f.Facts:SetPoint("TOPLEFT", f.Ring, "RIGHT", 12, -3 - BAJAR)
+	f.Facts:SetPoint("RIGHT", arriba, "RIGHT", -MARGEN, 0)
 	f.Facts:SetJustifyH("LEFT")
 	f.Facts:SetWordWrap(false)
-	-- Who found it, over the name: "Lya sniffed out a rare".
-	f.Kicker = K.TextoAspecto(head, "caption", "accent")
+	f.Kicker = K.TextoAspecto(arriba, "caption", "accent")
 	f.Kicker:SetPoint("BOTTOMLEFT", f.Name, "TOPLEFT", 0, 2)
-	f.Kicker:SetPoint("RIGHT", head, "RIGHT", -40, 0)
+	f.Kicker:SetPoint("RIGHT", arriba, "RIGHT", -40, 0)
 	f.Kicker:SetJustifyH("LEFT")
 	for _, fs in ipairs({ f.Kicker, f.Name, f.Facts }) do
 		K.Pintar(fs, function(t)
@@ -320,35 +409,33 @@ local function build()
 		end)
 	end
 
-	f.Close = W.IconButton(head, "close", 22, ns.T("Dejarlo ir"), function() T.Hide() end, 12)
-	f.Close:SetPoint("TOPRIGHT", head, "TOPRIGHT", -8, -8)
+	f.Close = P.BotonIcono(arriba, "close", 22, T("Dejarlo ir"), function() Tr.Ocultar() end, 12)
+	f.Close:SetPoint("TOPRIGHT", arriba, "TOPRIGHT", -8, -8)
 
-	-- The row: how far, then what to do (the primary action rightmost).
-	local rowY = BAND_H + 1 + ROW_H / 2
+	-- La fila: a cuánto está y qué hacer (la principal, a la derecha).
+	local yFila = BANDA + 1 + FILA / 2
 	f.Dart = K.TexturaAspecto(f, "ARTWORK", "ic-huella", "rare")
 	f.Dart:SetSize(14, 14)
-	f.Dart:SetPoint("LEFT", f, "TOPLEFT", PAD, -rowY)
+	f.Dart:SetPoint("LEFT", f, "TOPLEFT", MARGEN, -yFila)
 	f.Distance = K.TextoAspecto(f, "heading", "text")
 	f.Distance:SetPoint("LEFT", f.Dart, "RIGHT", 8, 0)
 	f.Distance:SetWordWrap(false)
 
-	f.Waypoint = W.Button(f, ns.T("Ir de caza"), waypoint, { primary = true, height = 28, icon = "ic-huella" })
-	f.Waypoint:SetPoint("RIGHT", f, "TOPRIGHT", -PAD, -rowY)
-	f.Open = W.Button(f, ns.T("Su ficha"), showRare, { height = 28, icon = "search" })
-	-- Drawn here; the secure button over it does the click (see arm).
-	-- The plain button only gets a click the secure one missed (not laid
-	-- over it yet): lay it over now, and say so.
-	f.Target = W.Button(f, ns.T("Seleccionarlo"), function()
-		if lockdown() then return end
-		arm()
-		AlfaBase.Escribir(ns.T("Toca «Seleccionarlo» otra vez, o usa el botón de raros."))
+	f.Waypoint = P.Boton(f, T("Ir de caza"), irDeCaza, { primary = true, height = 28, icon = "ic-huella" })
+	f.Waypoint:SetPoint("RIGHT", f, "TOPRIGHT", -MARGEN, -yFila)
+	f.Open = P.Boton(f, T("Su ficha"), suFicha, { height = 28, icon = "search" })
+	-- El que se ve; el clic lo hace el seguro de encima. Si le llega un clic
+	-- (el seguro aún no estaba encima), se pone encima ya y se dice.
+	f.Target = P.Boton(f, T("Seleccionarlo"), function()
+		if bloqueo() then return end
+		armar()
+		B.Escribir(T("Toca «Seleccionarlo» otra vez, o usa el botón de raros."))
 	end, { height = 28, icon = "qol-target" })
-	buildSecure()
+	crearSeguro()
 
-	f.Timer = W.ProgressLine(f, 2)
+	f.Timer = P.Avance(f, 2)
 	f.Timer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 1, 1)
 	f.Timer:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-	-- A paw print walks along the line as it drains.
 	f.Paw = K.TexturaAspecto(f, "OVERLAY", "ic-huella", "accent")
 	f.Paw:SetSize(10, 10)
 	f.Paw:SetPoint("BOTTOM", f, "BOTTOMLEFT", 6, 4)
@@ -356,227 +443,239 @@ local function build()
 	f:SetScript("OnDragStart", function(self) self:StartMoving() end)
 	f:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
-		local point, _, _, x, y = self:GetPoint(1)
-		if point then AlfaBase.PonerAjuste("rares.toastPoint", { point, floor(x + 0.5), floor(y + 0.5) }) end
+		local p, _, _, x, y = self:GetPoint(1)
+		if p then B.PonerAjuste("rares.toastPoint", { p, floor(x + 0.5), floor(y + 0.5) }) end
 	end)
-	f:SetScript("OnUpdate", AlfaBase.Protegido(function(self, elapsed)
+	f:SetScript("OnUpdate", B.Protegido(function(self, dt)
 		if self:IsMouseOver() then return end
-		self.psLeft = (self.psLeft or 0) - elapsed
-		local total = self.psTotal or 1
-		local frac = max(0, self.psLeft) / total
-		-- 1.4.7 (O24): la línea y la huella solo se mueven cuando cambia el
-		-- píxel (o el ancho de la tarjeta), no en cada cuadro.
+		self.alfaQueda = (self.alfaQueda or 0) - dt
+		local parte = max(0, self.alfaQueda) / (self.alfaTotal or 1)
+		-- La línea y la huella se mueven solo cuando cambia el píxel (o el ancho).
 		local ancho = self:GetWidth()
-		local pixel = floor(frac * (ancho - 2) + 0.5)
-		if pixel ~= self.psPixel or ancho ~= self.psAncho then
-			self.psPixel, self.psAncho = pixel, ancho
-			W.SetProgress(self.Timer, frac, ancho - 2)
-			self.Paw:SetPoint("BOTTOM", self, "BOTTOMLEFT", 6 + (ancho - 12) * frac, 4)
+		local px = floor(parte * (ancho - 2) + 0.5)
+		if px ~= self.alfaPx or ancho ~= self.alfaAncho then
+			self.alfaPx, self.alfaAncho = px, ancho
+			P.PonerAvance(self.Timer, parte, ancho - 2)
+			self.Paw:SetPoint("BOTTOM", self, "BOTTOMLEFT", 6 + (ancho - 12) * parte, 4)
 		end
-		if self.psLeft <= 0 then T.Hide() end
+		if self.alfaQueda <= 0 then Tr.Ocultar() end
 	end))
-	-- The rim's light kept inside the band.
-	if W.Rim then W.Rim(f, { height = BAND_H }) end
+	-- La luz del aro, dentro de la banda.
+	P.Aro(f, { height = BANDA })
 	f:Hide()
-	T.frame = f
+	Tr.marco = f
 end
 
--- Alfa 1.2.7: the animated announcement (AlfaNucleo.Kit.Anuncio) in place
--- of the card, unless turned off (bienvenida.anuncios). A click hunts it
--- (the waypoint); targeting stays on the rare button and its key.
--- Alfa 1.3.7: a rare jumps in with a bounce, a treasure's glow turns, the
--- founder comes with the pack's paw prints; the sighting's sound plays when
--- the announcement really shows (Rares.PlaySound waits for it, below). In a
--- fight or a dungeon: a small icon now, and the big one after the fight if
--- the rare is still around (Rares.Nearby). A stale one is never shown late.
-local sonar = Rares.PlaySound
+---------------------------------------------------------------------------
+-- El anuncio grande (lo de siempre desde la 1.2.7) o la tarjeta
+---------------------------------------------------------------------------
 local sonidoPendiente = false
-if type(sonar) == "function" then
-	Rares.PlaySound = function() sonidoPendiente = true end
+local function sonar()
+	if not ajuste("sound") then return end
+	local kit = ({ raid = "RAID_WARNING", ready = "READY_CHECK", whisper = "UI_RAID_BOSS_WHISPER_WARNING" })[ajuste("soundKit")]
+	local id = ({ raid = 8959, ready = 8960, whisper = 37666 })[ajuste("soundKit")]
+	id = (kit and SOUNDKIT and SOUNDKIT[kit]) or id
+	if id then pcall(B.Sonido, id, "Master") end
 end
-local function sonido()
-	if type(sonar) == "function" then pcall(sonar) end
-end
+Tr.Sonar = sonar
 
+-- ¿Sigue cerca? Recién visto, sí; luego, si su viñeta o su placa siguen ahí.
 local function sigueCerca(a)
 	local desde = GetTime()
 	return function()
-		-- Recién visto cuenta como cerca (la lista se llena un poco después).
-		if GetTime() - desde < 5 or not (Rares.Nearby and a.name) then return true end
-		local ok, lista = pcall(Rares.Nearby)
-		if not ok or type(lista) ~= "table" then return true end
-		for _, n in ipairs(lista) do if n == a.name then return true end end
+		if GetTime() - desde < 5 or not legible(a.name) then return true end
+		local V = C_VignetteInfo
+		if V and V.GetVignettes and V.GetVignetteInfo then
+			local bien, lista = pcall(V.GetVignettes)
+			for _, g in ipairs(bien and type(lista) == "table" and lista or {}) do
+				local ok, info = pcall(V.GetVignetteInfo, g)
+				if ok and type(info) == "table" and legible(info.name) and info.name == a.name then return true end
+			end
+		end
+		for _, u in ipairs({ "target", "mouseover" }) do
+			local n = UnitName and UnitName(u)
+			if legible(n) and n == a.name then return true end
+		end
+		for i = 1, 40 do
+			local u = "nameplate" .. i
+			if UnitExists and UnitExists(u) then
+				local n = UnitName(u)
+				if legible(n) and n == a.name then return true end
+			end
+		end
 		return false
 	end
 end
 
 local function enInstancia()
-	local C = AlfaBase.Cliente
+	local C = B.Cliente
 	return C and C.EnInstancia and C.EnInstancia() and true or false
 end
 
 local function anuncio(a, conSonido)
-	local N = rawget(_G, "AlfaNucleo")
-	local K = N and N.Kit
+	local Nu = rawget(_G, "AlfaNucleo")
+	local K = Kit()
 	if not (K and K.Anuncio) then return false end
 	local estilo = a.kind == "founder" and "manada" or a.kind == "treasure" and "tesoro" or "raro"
-	-- 1.3.7: este tipo apagado o No molestar: nada (ni tarjeta ni sonido);
-	-- solo con los anuncios grandes apagados sale la tarjeta de antes.
-	local get = AlfaBase.Ajuste
-	if get and get("bienvenida.anuncios") == false then return false end
-	if get and get("anuncios." .. estilo) == false then return "nada" end
-	if N.EnCalma and N.EnCalma() then return "nada" end
-	if K.AnuncioPrendido then
-		if not K.AnuncioPrendido(estilo) then return false end
-	elseif N.Get and N.Get("bienvenida", "anuncios") == false then
-		return false
-	end
-	local snd = conSonido and sonido or false
-	-- 1.3.2 (Toxic): el fundador también sale con el anuncio de Alfa, y corto.
+	-- Este tipo apagado o «No molestar»: nada (ni tarjeta ni sonido); solo
+	-- con los anuncios grandes apagados sale la tarjeta.
+	if B.Ajuste("bienvenida.anuncios") == false then return false end
+	if B.Ajuste("anuncios." .. estilo) == false then return "nada" end
+	if Nu.EnCalma and Nu.EnCalma() then return "nada" end
+	if K.AnuncioPrendido and not K.AnuncioPrendido(estilo) then return false end
+	local snd = conSonido and sonar or false
 	if a.kind == "founder" then
-		current = a
-		return K.Anuncio({ sobre = ns.T("El alfa de La Jauría anda cerca"), titulo = a.name or "", estilo = estilo,
-			clave = "raro", texto = T.Distance(a) or "", lobo = "aullando", segundos = 8, sonido = snd, caduca = GetTime() + 60 })
+		actual = a
+		return K.Anuncio({ sobre = T("El alfa de La Jauría anda cerca"), titulo = a.name or "", estilo = estilo,
+			clave = "raro", texto = Tr.Distancia(a) or "", lobo = "aullando", segundos = 8, sonido = snd, caduca = GetTime() + 60 })
 	end
-	local dist = T.Distance(a)
-	local texto = T.Facts(a)
-	-- 1.4.0 (77): la zona donde ya estás no se repite en el anuncio.
+	local dist = Tr.Distancia(a)
+	local texto = Tr.Datos(a)
+	-- La zona donde ya estás no se repite.
 	local aqui = GetRealZoneText and GetRealZoneText()
-	if a.zone and type(aqui) == "string" and not (issecretvalue and issecretvalue(aqui)) and aqui == a.zone then
-		texto = texto:gsub(DOT:gsub("%p", "%%%0") .. a.zone:gsub("%p", "%%%0") .. "$", "")
+	if a.zone and legible(aqui) and aqui == a.zone then
+		texto = texto:gsub(PUNTO:gsub("%p", "%%%0") .. a.zone:gsub("%p", "%%%0") .. "$", "")
 	end
-	texto = texto .. (dist and (DOT .. dist) or "")
+	texto = texto .. (dist and (PUNTO .. dist) or "")
 	local puede = a.map ~= nil and a.x ~= nil
-	local o = { sobre = a.kind == "treasure" and ns.T("Lya encontró un tesoro") or ns.T("Lya olfateó un raro"),
+	local o = { sobre = a.kind == "treasure" and T("Lya encontró un tesoro") or T("Lya olfateó un raro"),
 		titulo = a.name or "", texto = texto, lobo = "atento", segundos = 7, estilo = estilo, clave = "raro",
 		caduca = GetTime() + 60, vigente = sigueCerca(a), sonido = snd,
-		alClic = puede and function() current = a waypoint() end or nil, pista = puede and ns.T("Clic: ir de caza") or nil }
-	-- 1.3.7: en plena pelea o en una mazmorra, un ícono chico ya; el grande
-	-- después (al terminar la pelea), si el raro sigue ahí.
-	if lockdown() or enInstancia() then
+		alClic = puede and function() actual = a irDeCaza() end or nil, pista = puede and T("Clic: ir de caza") or nil }
+	-- En plena pelea o en una mazmorra: un ícono chico ya; el grande después,
+	-- si el raro sigue ahí (en una mazmorra, solo el chico).
+	if bloqueo() or enInstancia() then
 		if K.AnuncioChico then
 			K.AnuncioChico({ titulo = a.name or "", lobo = "atento", color = estilo == "tesoro" and "oro" or "raro", segundos = 6 })
 		end
-		if snd then sonido() end
+		if snd then sonar() end
 		o.sonido = false
-		if enInstancia() then current = a return true end
+		if enInstancia() then actual = a return true end
 	end
-	current = a
+	actual = a
 	return K.Anuncio(o)
 end
 
-function T.Show(a)
+function Tr.Mostrar(a)
 	if type(a) ~= "table" then return end
 	local conSonido = sonidoPendiente
 	sonidoPendiente = false
 	if anuncio(a, conSonido) then return end
-	if conSonido then sonido() end
-	if not f then build() end
-	current = a
-	local founder = a.kind == "founder"
-	-- The founder: his crest alone, untinted, a little over the ring's size
-	-- (the ring stays the hidden anchor, so the text doesn't move).
-	if founder then
+	if conSonido then sonar() end
+	if not f then crear() end
+	local K = Kit()
+	local P, Pi = K.Piezas, K.Piel
+	actual = a
+	local fundador = a.kind == "founder"
+	if fundador then
 		f.Glyph:SetTexture(K.Medio("founder-emblem"))
-		f.Glyph:SetSize(FOUNDER_CREST, FOUNDER_CREST)
-		K.Colorear(f.Glyph, nil)
-		f.Glyph:SetVertexColor(1, 1, 1, 1)
+		f.Glyph:SetSize(ESCUDO, ESCUDO)
 	else
 		f.Glyph:SetTexture(K.Medio("lobo-atento"))
-		f.Glyph:SetSize(WOLF, WOLF)
-		K.Colorear(f.Glyph, nil)
-		f.Glyph:SetVertexColor(1, 1, 1, 1)
+		f.Glyph:SetSize(LOBA, LOBA)
 		f.Badge:SetTexture(K.Medio(a.kind == "treasure" and "icon-treasure" or "qol-target"))
-		K.Colorear(f.Badge, Rares.ColorName(a.kind))
+		K.Colorear(f.Badge, colorDe(a.kind))
 	end
-	f.Badge:SetShown(not founder)
-	f.BadgeBack:SetShown(not founder)
-	f.Kicker:SetText(founder and ns.T("El alfa de La Jauría anda cerca") or a.kind == "treasure" and ns.T("Lya encontró un tesoro")
-		or ns.T("Lya olfateó un raro"))
-	f.Name:SetText(founder and L["The Alfa founder is nearby!"] or a.name or "")
-	f.Facts:SetText(T.Facts(a))
-	local dist = T.Distance(a)
+	K.Colorear(f.Glyph, nil)
+	f.Glyph:SetVertexColor(1, 1, 1, 1)
+	f.Badge:SetShown(not fundador)
+	f.BadgeBack:SetShown(not fundador)
+	f.Kicker:SetText(fundador and T("El alfa de La Jauría anda cerca") or a.kind == "treasure" and T("Lya encontró un tesoro")
+		or T("Lya olfateó un raro"))
+	f.Name:SetText(fundador and T("¡El fundador de Alfa está cerca!") or a.name or "")
+	f.Facts:SetText(Tr.Datos(a))
+	local dist = Tr.Distancia(a)
 	f.Distance:SetText(dist or "")
 	f.Distance:SetShown(dist ~= nil)
 	f.Dart:SetShown(dist ~= nil)
 	f.Waypoint:SetShown(a.map ~= nil and a.x ~= nil)
-	-- The button names what it opens; its width follows the label.
-	W.SetButtonText(f.Open, ns.T("Su ficha"))
-	W.SetButtonText(f.Waypoint, a.kind == "treasure" and ns.T("Ir por él") or ns.T("Ir de caza"))
+	P.TextoBoton(f.Open, T("Su ficha"))
+	P.TextoBoton(f.Waypoint, a.kind == "treasure" and T("Ir por él") or T("Ir de caza"))
 	f.Open:SetShown(a.id ~= nil)
-	f.Target:SetShown(T.TargetMacro(a) ~= nil)
-	W.SetButtonText(f.Target, founder and L["Wave"] or ns.T("Seleccionarlo"))
-	-- The shown buttons right to left, the primary rightmost, 8px apart.
-	local buttons, last = 0, nil
+	f.Target:SetShown(Tr.Macro(a) ~= nil)
+	P.TextoBoton(f.Target, fundador and T("Saludar") or T("Seleccionarlo"))
+	-- Los botones que se ven, de derecha a izquierda, a 8 px.
+	local botones, previo = 0, nil
 	for _, b in ipairs({ f.Waypoint, f.Open, f.Target }) do
 		if b:IsShown() then
 			b:ClearAllPoints()
-			if last then
-				b:SetPoint("RIGHT", last, "LEFT", -8, 0)
-				buttons = buttons + 8
+			if previo then
+				b:SetPoint("RIGHT", previo, "LEFT", -8, 0)
+				botones = botones + 8
 			else
-				b:SetPoint("RIGHT", f, "TOPRIGHT", -PAD, -(BAND_H + 1 + ROW_H / 2))
+				b:SetPoint("RIGHT", f, "TOPRIGHT", -MARGEN, -(BANDA + 1 + FILA / 2))
 			end
-			buttons = buttons + b:GetWidth()
-			last = b
+			botones = botones + b:GetWidth()
+			previo = b
 		end
 	end
-	local distW = dist and (14 + 8 + (K.AnchoTexto(f.Distance)) + 16) or 0
-	local need = max(WIDTH,
-		TEXT_X + (K.AnchoTexto(f.Name)) + 40,
-		TEXT_X + (K.AnchoTexto(f.Kicker)) + 40,
-		TEXT_X + (K.AnchoTexto(f.Facts)) + PAD,
-		PAD + distW + buttons + PAD)
-	local width = min(MAX_W, need)
-	f:SetWidth(width)
-	if W.LayoutRim then W.LayoutRim(f) end
-	f.Distance:SetWidth(max(1, width - PAD * 2 - 22 - buttons - 16))
-	f.Band:SetTexCoord(Theme.BandCoords(width - 2, BAND_H))
-	local secs = tonumber(Rares.Get("toastSeconds")) or 20
-	f.psTotal, f.psLeft = secs, secs
-	f.psPixel, f.psAncho = nil, nil
-	W.SetProgress(f.Timer, 1, width - 2)
-	local wasShown = f:IsShown()
-	place()
+	local anchoDist = dist and (14 + 8 + K.AnchoTexto(f.Distance) + 16) or 0
+	local ancho = min(ANCHO_MAX, max(ANCHO,
+		TEXTO_X + K.AnchoTexto(f.Name) + 40,
+		TEXTO_X + K.AnchoTexto(f.Kicker) + 40,
+		TEXTO_X + K.AnchoTexto(f.Facts) + MARGEN,
+		MARGEN + anchoDist + botones + MARGEN))
+	f:SetWidth(ancho)
+	P.AcomodarAro(f)
+	f.Distance:SetWidth(max(1, ancho - MARGEN * 2 - 22 - botones - 16))
+	if f.Band then f.Band:SetTexCoord(Pi.CoordsBanda(ancho - 2, BANDA)) end
+	local seg = tonumber(ajuste("toastSeconds")) or 20
+	f.alfaTotal, f.alfaQueda = seg, seg
+	f.alfaPx, f.alfaAncho = nil, nil
+	P.PonerAvance(f.Timer, 1, ancho - 2)
+	local yaEstaba = f:IsShown()
+	ponerEnSuLugar()
 	f:Show()
-	arm()
-	if not wasShown then
-		-- One authored moment: it settles in from above while it fades up.
+	armar()
+	if not yaEstaba then
+		-- Baja desde arriba mientras aparece.
 		f.alfaAlValor = function(_, dy) anclar(dy) end
 		K.Animar(f, "alpha", 0, 1, K.ANIM.lento, "out")
 		K.Animar(f, "valor", 18, 0, K.ANIM.lento * 1.5, "out")
 	end
 end
 
-function T.Hide()
-	current = nil
-	disarm()
+function Tr.Ocultar()
+	actual = nil
+	soltar()
 	if f then f:Hide() end
 end
 
--- A fight starts: before the lockdown, let go of the secure button so the
--- card may still move and close; the Target button shows disabled. The
--- fight's end arms it again for the card still showing.
-AlfaBase.Evento("PLAYER_REGEN_DISABLED", function()
-	if not (f and current) then return end
-	disarm()
-	paintTarget(T.TargetMacro(current) ~= nil, false)
+function Tr.Actual() return actual end
+
+-- Empieza una pelea: antes del bloqueo se suelta el seguro (la tarjeta puede
+-- moverse y cerrarse); al terminar, se arma otra vez si sigue a la vista.
+B.Evento("PLAYER_REGEN_DISABLED", function()
+	if not (f and actual) then return end
+	soltar()
+	pintarSeleccionar(Tr.Macro(actual) ~= nil, false)
+end)
+B.Evento("PLAYER_REGEN_ENABLED", function()
+	if f and actual and f:IsShown() then armar() else soltar() end
 end)
 
-AlfaBase.Evento("PLAYER_REGEN_ENABLED", function()
-	if f and current and f:IsShown() then arm() else disarm() end
+-- Con Alfa oculto no sale (un raro es noticia, no algo para después), y
+-- ocultar Alfa la quita.
+B.Escuchar("RARE_SPOTTED", function(a)
+	if not B.Oculto() then Tr.Mostrar(a) end
+end)
+B.Escuchar("ALFA_HIDDEN", function(oculto)
+	if oculto and f and f:IsShown() then Tr.Ocultar() end
 end)
 
-function T.Current() return current end
-
--- Not while Polestar is hidden (Rares.lua sends none then either): a
--- sighting is news, not something to show after.
-AlfaBase.Escuchar("RARE_SPOTTED", function(a)
-	if not AlfaBase.Oculto() then T.Show(a) end
-end)
-
--- Hiding Polestar ends the alert (and lets go of the secure button, out of
--- combat; in a fight it was let go of as it began).
-AlfaBase.Escuchar("ALFA_HIDDEN", function(hidden)
-	if hidden and f and f:IsShown() then T.Hide() end
-end)
+---------------------------------------------------------------------------
+-- COMPATIBILIDAD CON EL MOTOR (1.5.0): quien ve los raros todavía es el motor
+-- (Rares/Rares.lua, Detect.lua): toca su sonido antes de avisar; aquí se
+-- cambia por «hay que sonar», y suena (con los ajustes de siempre) cuando el
+-- anuncio de verdad sale. Las pruebas y el motor llaman la tarjeta por su
+-- nombre viejo (Rares.Toast). Se va cuando Alfa vea los raros por su cuenta.
+---------------------------------------------------------------------------
+local Rm = ns.Rares
+if type(Rm) == "table" then
+	if type(Rm.PlaySound) == "function" then Rm.PlaySound = function() sonidoPendiente = true end end
+	Rm.Toast = { Show = Tr.Mostrar, Hide = Tr.Ocultar, Facts = Tr.Datos, Distance = Tr.Distancia,
+		TargetMacro = Tr.Macro, Current = Tr.Actual }
+	setmetatable(Rm.Toast, { __index = function(_, k)
+		if k == "frame" then return Tr.marco elseif k == "secure" then return Tr.seguro end
+	end })
+end

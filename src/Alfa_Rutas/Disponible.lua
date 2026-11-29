@@ -3,20 +3,23 @@
 --
 -- Regla de la ruta: nunca mandarte a una misión que no puedes hacer, a menos
 -- de que la ruta agregue lo que falta. Se mira el nivel, las misiones previas
--- ("todas" y "una de"), las excluyentes, la facción, la raza, la clase, las
--- fiestas, la profesión y la reputación, con la base de misiones del motor
--- (A.QuestDB, la más completa) y el Codex (A.Codex: previas, nivel, reputación)
--- y con lo que dice el juego (C_QuestLog: hechas y en el registro; tu nivel,
--- tus profesiones y tus reputaciones).
+-- ("todas" y "una de"), las que piden otra en tu registro, las excluyentes, la
+-- facción, la raza, la clase, las fiestas y la profesión.
+-- 1.5.0 (R23): con los datos propios de Alfa (AlfaDatos.Mision: VMaNGOS y
+-- CMaNGOS, más lo aprendido en Forever) y lo que dice el juego (C_QuestLog:
+-- hechas y en el registro; tu nivel y tus profesiones). La base del motor solo
+-- se mira para una misión nueva de Forever (id 30000 o más) que Alfa aún no
+-- conoce. La reputación que pide una misión no viene en los datos propios: no
+-- se cierra nada por eso (docs/notas-1.5.0/guias.md).
 --
 -- Lo que falta se arregla de dos formas, sin preguntar:
 --   - se agrega antes (las previas en orden, con sus propias previas; un nivel
 --     que falta: misiones de XP y el paso "Llega a nivel N", Plan.lua);
 --   - o, si no se arregla haciendo algo (otra facción, raza o clase, una fiesta,
---     una excluyente ya hecha, una profesión que no tienes, una reputación que
---     no alcanzas), la misión queda fuera con su motivo.
+--     una excluyente ya hecha, una profesión que no tienes), la misión queda
+--     fuera con su motivo.
 --
---   Disp.Cargar() -> bool                      carga la base de misiones (nunca en combate)
+--   Disp.Cargar() -> bool                      carga los datos (nunca en combate)
 --   Disp.Estado(qid, opts) -> ok, motivo, info opts = { usadas = { [qid] = true }, nivel = n }
 --       motivo: "registro" (ya la tienes; ok) | "hecha" | "nivel" | "previas" | "excluida"
 --               | "profesion" | "reputacion" | "faccion" | "raza" | "clase" | "fiesta"
@@ -30,14 +33,9 @@
 --               bloquea (la misión de la cadena que la cierra) }
 --   Disp.Desbloquear(qid) -> { cadena = { qid, ... }, nivel, motivo?, info?, bloquea?, antes? }
 --   Disp.TextoAntes(cadena, nivel) -> "«A», «B», nivel 20" | nil (sin la misión misma)
---   Disp.Bloqueo(qid) -> texto | nil           lo que la cierra sin remedio (para el motor)
+--   Disp.Bloqueo(qid) -> texto | nil           lo que la cierra sin remedio
 --   Disp.Resumen(qid) -> antes | nil, noDisponible | nil   (para Mis planes)
---   Disp.Cadena(qid) -> { { quest, title, step, preAll }, ... } | nil
---       los pasos de la cadena que trae qid, para que el motor los meta en una
---       guía que no la da (A.Requisitos.Cadena, Own.alfaFeeder del motor)
---
--- El motor pregunta Bloqueo y Cadena por A.Requisitos (tools/parches.py,
--- REQUISITOS): sin eso todo sigue como antes.
+--   Disp.Ficha(qid) -> la ficha (para el banco)
 
 local ADDON, M = ...
 local A, L, N = M.A, M.L, M.N
@@ -49,10 +47,14 @@ local floor, max, format, concat = math.floor, math.max, string.format, table.co
 
 local MAX_PROFUNDO = 10 -- previas de previas que se siguen, como mucho
 local REP_NEUTRAL = 4
+local FOREVER = 30000 -- desde aquí, las misiones nuevas de Forever (las bases no las traen)
 
 local function CP() return N.Cliente end
-local function CX() return M.Motor("Codex") end
-local function LK() return M.Motor("Lookup") end
+local function AD()
+	local d = rawget(_G, "AlfaDatos")
+	return (type(d) == "table" and d.Listo and d.Listo()) and d or nil
+end
+-- (solo para las de Forever que Alfa aún no conoce: la base del motor)
 local function QD() return M.Motor("QuestDB") end
 
 local function hecha(q)
@@ -66,23 +68,14 @@ local function enRegistro(q)
 end
 
 function D.Cargar()
-	local Q = QD()
-	if not Q then return false end
-	if Q.IsLoaded and Q.IsLoaded() then return true end
+	if AD() then return true end
 	if InCombatLockdown and InCombatLockdown() then return false end
-	if Q.Load then pcall(Q.Load) end
-	return Q.IsLoaded and Q.IsLoaded() or false
+	local d = rawget(_G, "AlfaDatos")
+	if type(d) == "table" and d.Cargar then pcall(d.Cargar) end
+	return AD() ~= nil
 end
 
-local function cargada()
-	local Q = QD()
-	return Q and Q.IsLoaded and Q.IsLoaded() and Q.CheckAvailable and true or false
-end
-
-local function codexListo()
-	local C = CX()
-	return C and C.IsLoaded and C.IsLoaded() and true or false
-end
+local function datosListos() return AD() ~= nil end
 
 -- El rango de una profesión: 0 si no la tienes, nil si el cliente no lo dice
 -- (entonces no se cierra nada por eso).
@@ -102,20 +95,31 @@ local function reputacion(faccion)
 	return type(r) == "number" and r or REP_NEUTRAL
 end
 
+-- Tu nivel, raza y clase (del juego).
 local function jugador()
-	local Lk = LK()
-	local p = Lk and Lk.PlayerInfo and Lk.PlayerInfo() or {}
-	p.level = M.num(p.level, 1)
+	local C = CP()
+	local j = C and C.Jugador and C.Jugador() or {}
+	local p = { level = M.num(j.level, 1), faction = j.faction }
+	if UnitRace then p.raza = N.LeerNumero((select(3, UnitRace("player"))), nil) end
+	if UnitClass then p.clase = N.LeerNumero((select(3, UnitClass("player"))), nil) end
 	return p
 end
 
--- Los motivos de la base de misiones, en los nuestros.
-local DE_QDB = {
-	eligibility = "faccion", done = "hecha", active = "registro", level = "nivel", grey = "gris",
-	prerequisite = "previas", exclusive = "excluida", skill = "profesion", unknown = "desconocida",
-}
+local function band(a, b)
+	local bt = rawget(_G, "bit")
+	-- (el de verdad, si de verdad suma bits: un «bit» de otro addon o de una prueba puede no hacerlo)
+	if bt and bt.band and bt.band(5, 3) == 1 then return bt.band(a, b) end
+	local r, v = 0, 1
+	while a > 0 and b > 0 do
+		if a % 2 == 1 and b % 2 == 1 then r = r + v end
+		a, b, v = floor(a / 2), floor(b / 2), v * 2
+	end
+	return r
+end
+-- Máscaras de raza clásicas: Alianza = Humano 1, Enano 4, Elfo de la noche 8, Gnomo 64.
+local ALIANZA, HORDA = 1 + 4 + 8 + 64, 2 + 16 + 32 + 128
 
--- Un campo de lista de la base (un número o una tabla con huecos al final).
+-- Un campo de lista de la base del motor (un número o una tabla con huecos al final).
 local function lista(v)
 	if type(v) == "number" then return { v } end
 	local out = {}
@@ -126,114 +130,122 @@ local function lista(v)
 end
 
 ---------------------------------------------------------------------------
--- La ficha de una misión: sus requisitos, de la base y del Codex
+-- La ficha de una misión: sus requisitos
 ---------------------------------------------------------------------------
 
-local fichas = {} -- qid -> ficha | false (ninguna base la conoce)
+local fichas = {} -- qid -> ficha | false (nadie la conoce)
 
--- -> { id, min, preAll, preAny, excl, skill, fiesta, repF, repS, qdb, cx } | nil
--- Nunca carga datos: sin la base ni el Codex cargados no hay ficha.
-local function ficha(qid)
-	local f = fichas[qid]
-	local conQDB = cargada()
-	if f ~= nil and (f == false or f.conQDB == conQDB) then return f or nil end
-	local Q = conQDB and QD() or nil
-	local r = Q and Q.QuestRecord(qid)
-	local C = CX()
-	local cq = codexListo() and C.Quest(qid) or nil
-	if not (r or cq) then
-		if conQDB or codexListo() then fichas[qid] = false end
-		return nil
+-- De los datos de Alfa. -> ficha | nil
+local function deAlfa(qid)
+	local d = AD()
+	local m = d and d.Mision(qid)
+	if not m then return nil end
+	local f = { id = qid, propia = true, min = m.min, razas = m.razas, clases = m.clases, preAll = {}, preAnyG = {}, activa = {} }
+	for _, a in ipairs(m.antes or {}) do
+		if a > 0 then f.preAll[#f.preAll + 1] = a else f.activa[#f.activa + 1] = -a end
 	end
-	f = { id = qid, conQDB = conQDB }
-	if r then
-		local F = Q.F
-		f.qdb = r
-		f.min = tonumber(r[F.MIN])
-		f.preAll, f.preAny, f.excl = lista(r[F.PRE_ALL]), lista(r[F.PRE]), lista(r[F.EXCL])
-		f.skill = tonumber(r[F.SKILL])
-		f.fiesta = r[F.HOLIDAY] and true or nil
+	for _, g in ipairs(m.antesUna or {}) do
+		if #g > 0 then f.preAnyG[#f.preAnyG + 1] = g end
 	end
-	if cq then
-		f.cx = cq
-		f.min = f.min or tonumber(cq.minLevel)
-		if not r then f.preAll, f.preAny, f.excl = lista(cq.pre), lista(cq.preAny), {} end
-		f.repF, f.repS = tonumber(cq.repFaction), tonumber(cq.repStanding)
+	for _, a in ipairs(m.activaAntes or {}) do f.activa[#f.activa + 1] = a end
+	f.exclusiva = (m.exclusiva and m.exclusiva > 0) and m.exclusiva or nil
+	local of = m.oficio or {}
+	if (of[1] or 0) > 0 then f.skill = of[1] end
+	-- de una fiesta del año: quien la da solo sale en la fiesta
+	if d.EsDeFiesta and #(m.inicio or {}) > 0 then
+		local todas = true
+		for _, ref in ipairs(m.inicio) do if not d.EsDeFiesta(ref) then todas = false break end end
+		if todas then f.fiesta = true end
 	end
-	fichas[qid] = f
 	return f
 end
 
--- La clase, la raza o la facción que la cierran: para decirlo claro.
-local function porQuien(qid, p)
-	local C, Lk = CX(), LK()
-	local q = codexListo() and C.Quest(qid)
-	if not (q and Lk and Lk.QuestBlock) then return "faccion" end
-	local pp = {}
-	for k, v in pairs(p or jugador()) do pp[k] = v end
-	pp.level = 999
-	local why = Lk.QuestBlock(q, pp)
-	if why == "race" then return "raza" end
-	if why == "class" then return "clase" end
-	return "faccion"
+-- De la base del motor (solo una de Forever que Alfa no conoce). -> ficha | nil
+local function delMotor(qid)
+	if qid < FOREVER then return nil end
+	local Q = QD()
+	if not (Q and Q.IsLoaded and Q.IsLoaded() and Q.QuestRecord) then return nil end
+	local r = Q.QuestRecord(qid)
+	if not r then return nil end
+	local F = Q.F
+	return { id = qid, motor = r, min = tonumber(r[F.MIN]), preAll = lista(r[F.PRE_ALL]),
+		preAnyG = #lista(r[F.PRE]) > 0 and { lista(r[F.PRE]) } or {}, activa = {}, excl = lista(r[F.EXCL]),
+		skill = tonumber(r[F.SKILL]), fiesta = r[F.HOLIDAY] and true or nil }
+end
+
+-- -> ficha | nil. Nunca carga datos.
+local function ficha(qid)
+	local f = fichas[qid]
+	if f ~= nil then return f or nil end
+	f = deAlfa(qid) or delMotor(qid)
+	if f then
+		fichas[qid] = f
+	elseif datosListos() and qid < FOREVER then
+		fichas[qid] = false
+	end
+	return f
+end
+D.Ficha = ficha
+
+-- ¿Cerrada por una excluyente que ya hiciste (o que tienes, o que la ruta hace)?
+-- (AlfaDatos.Elegible lo sabe con sus índices: se le pasa un jugador que ya
+-- hizo las previas y sin nivel, para que solo diga lo de la excluyente.)
+local function excluidaPor(f, usadas)
+	if f.excl then
+		for _, x in ipairs(f.excl) do
+			if hecha(x) or enRegistro(x) or (usadas and usadas[x]) then return x end
+		end
+		return nil
+	end
+	if not f.exclusiva then return nil end
+	local d = AD()
+	if not (d and d.Elegible) then return nil end
+	local previas = {}
+	for _, a in ipairs(f.preAll or {}) do previas[a] = true end
+	for _, g in ipairs(f.preAnyG or {}) do for _, a in ipairs(g) do previas[a] = true end end
+	local ok, motivo = d.Elegible(f.id, { nivel = 999, hecha = function(q)
+		if q == f.id then return false end
+		if previas[q] then return true end
+		return hecha(q) or enRegistro(q) or (usadas and usadas[q] and true) or false
+	end })
+	if not ok and motivo == "excluida" then return true end
+	return nil
 end
 
 -- Lo que la cierra a ella misma, sin contar sus previas ni el nivel: lo que
 -- no se arregla haciendo otras misiones. usadas: las que la ruta hace antes.
 -- -> motivo, info | nil
 local function cerrada(f, p, usadas)
-	local q = f.id
-	if f.qdb then
-		local Q = QD()
-		local ctx = Q.PlayerContext and Q.PlayerContext(nil, {}) or {}
-		if Q.IsEligible and not Q.IsEligible(f.qdb, ctx) then
-			if f.fiesta then return "fiesta", {} end
-			return porQuien(q, p), {}
-		end
-	elseif f.cx then
-		local Lk = LK()
-		if Lk and Lk.QuestBlock then
-			local pp = {}
-			for k, v in pairs(p) do pp[k] = v end
-			pp.level = 999
-			local why = Lk.QuestBlock(f.cx, pp)
-			if why == "faction" then return "faccion", {} end
-			if why == "race" then return "raza", {} end
-			if why == "class" then return "clase", {} end
+	local r = tonumber(f.razas)
+	if r and r > 0 and p.raza then
+		local yo = 2 ^ (p.raza - 1)
+		-- 1.5.0: una raza que no es de las 8 clásicas (Skyborne) entra en las de toda su facción
+		local suya = p.raza > 8 and (p.faction == "Alliance" and ALIANZA or p.faction == "Horde" and HORDA) or nil
+		if band(r, yo) == 0 and not (suya and band(r, suya) == suya) then
+			-- toda de la otra facción, o solo de otras razas de la tuya
+			local mia = band(yo, ALIANZA) ~= 0 and ALIANZA or (band(yo, HORDA) ~= 0 and HORDA or nil)
+			if mia and band(r, mia) == 0 then return "faccion", {} end
+			return "raza", {}
 		end
 	end
-	for _, x in ipairs(f.excl or {}) do
-		if hecha(x) or enRegistro(x) or (usadas and usadas[x]) then return "excluida", { por = x } end
-	end
+	local c = tonumber(f.clases)
+	if c and c > 0 and p.clase and band(c, 2 ^ (p.clase - 1)) == 0 then return "clase", {} end
+	if f.fiesta then return "fiesta", {} end
+	local x = excluidaPor(f, usadas)
+	if x then return "excluida", { por = x ~= true and x or nil } end
 	if f.skill and rango(f.skill) == 0 then return "profesion", { linea = f.skill } end
-	if f.repF and f.repS and reputacion(f.repF) < f.repS then
-		return "reputacion", { rep = { faccion = f.repF, nivel = f.repS } }
-	end
 	return nil
 end
 
--- Las previas que faltan de una misión (todas las de `preAll` y una de `pre`
--- en la base; todas las de `pre` y una de `preAny` en el Codex).
-local function faltanQDB(r, F, hechaFn)
+-- Las previas que faltan: todas las de preAll y, de cada grupo «una de», la
+-- primera si no hiciste ninguna.
+local function faltanDe(f, hechaFn)
 	local out = {}
-	for _, p in ipairs(lista(r[F.PRE_ALL])) do if not hechaFn(p) then out[#out + 1] = p end end
-	local any = lista(r[F.PRE])
-	if #any > 0 then
+	for _, p in ipairs(f.preAll or {}) do if not hechaFn(p) then out[#out + 1] = p end end
+	for _, g in ipairs(f.preAnyG or {}) do
 		local una = false
-		for _, p in ipairs(any) do if hechaFn(p) then una = true break end end
-		if not una then out[#out + 1] = any[1] end
-	end
-	return out
-end
-
-local function faltanCodex(q, hechaFn)
-	local out = {}
-	for _, p in ipairs(q.pre or {}) do if not hechaFn(p) then out[#out + 1] = p end end
-	local any = q.preAny
-	if type(any) == "table" and #any > 0 then
-		local una = false
-		for _, p in ipairs(any) do if hechaFn(p) then una = true break end end
-		if not una then out[#out + 1] = any[1] end
+		for _, p in ipairs(g) do if hechaFn(p) then una = true break end end
+		if not una then out[#out + 1] = g[1] end
 	end
 	return out
 end
@@ -245,71 +257,41 @@ function D.Estado(qid, opts)
 	local usadas = opts.usadas or {}
 	if enRegistro(qid) then return true, "registro", {} end
 	if hecha(qid) or usadas[qid] then return false, "hecha", {} end
+	local f = ficha(qid)
+	if not f then return false, "desconocida", {} end
 	local p = jugador()
 	local nivel = floor(M.num(opts.nivel, p.level))
 	local function hechaFn(q) return usadas[q] or hecha(q) end
-	-- La reputación solo la sabe el Codex: se mira siempre.
-	local f = ficha(qid)
-	local function conRep(ok, m, info)
-		if f and f.repF and f.repS and (ok or m == "previas" or m == "nivel") and reputacion(f.repF) < f.repS then
-			return false, "reputacion", { rep = { faccion = f.repF, nivel = f.repS } }
-		end
-		return ok, m, info
+	local m, info = cerrada(f, p, usadas)
+	if m then return false, m, info end
+	if f.min and nivel < f.min then return false, "nivel", { nivel = f.min } end
+	-- las que solo se toman con otra en tu registro
+	if f.activa and #f.activa > 0 then
+		local alguna = false
+		for _, a in ipairs(f.activa) do if enRegistro(a) or usadas[a] then alguna = true break end end
+		if not alguna then return false, "previas", { faltan = { f.activa[1] }, nivel = f.min } end
 	end
-	if cargada() then
-		local Q = QD()
-		local ctx = Q.PlayerContext and Q.PlayerContext(nil, {}) or {}
-		ctx.level = nivel
-		local ok, why = Q.CheckAvailable(qid, ctx, hechaFn, function(q) return enRegistro(q) or (usadas[q] and true or false) end,
-			{ lowLevel = true, skillRank = rango })
-		if ok then return conRep(true, nil, {}) end
-		local r = Q.QuestRecord(qid)
-		local F = Q.F
-		if why ~= "unknown" and r and F then
-			local m = DE_QDB[why] or "desconocida"
-			local info = { nivel = r[F.MIN], linea = r[F.SKILL] }
-			if m == "faccion" then
-				if r[F.HOLIDAY] then m = "fiesta" else m = porQuien(qid, p) end
-			elseif m == "previas" then
-				info.faltan = faltanQDB(r, F, hechaFn)
-			end
-			return conRep(false, m, info)
-		end
-	end
-	-- Sin la base de misiones: el Codex.
-	local C, Lk = CX(), LK()
-	local q = codexListo() and C.Quest(qid)
-	if not q then return false, "desconocida", {} end
-	if Lk and Lk.QuestBlock then
-		local pp = {}
-		for k, v in pairs(p) do pp[k] = v end
-		pp.level = nivel
-		local why = Lk.QuestBlock(q, pp)
-		if why == "faction" then return false, "faccion", {} end
-		if why == "race" then return false, "raza", {} end
-		if why == "class" then return false, "clase", {} end
-		if why == "done" then return false, "hecha", {} end
-		if why == "level" then return conRep(false, "nivel", { nivel = q.minLevel }) end
-	end
-	local faltan = faltanCodex(q, hechaFn)
-	if #faltan > 0 then return conRep(false, "previas", { faltan = faltan, nivel = q.minLevel }) end
-	return conRep(true, nil, {})
+	local faltan = faltanDe(f, hechaFn)
+	if #faltan > 0 then return false, "previas", { faltan = faltan, nivel = f.min } end
+	return true, nil, {}
 end
 
 -- Lo que se arregla haciendo algo (subir de nivel, hacer las previas) frente
 -- a lo que no (o no haciendo misiones: aprender una profesión, subir una
--- reputación). "desconocida" (las bases no cargaron o no está la misión) no
+-- reputación). "desconocida" (los datos no cargaron o no está la misión) no
 -- es ninguna de las dos: no se omite ni se bloquea por eso.
 local IMPOSIBLE = { faccion = true, raza = true, clase = true, hecha = true, excluida = true, fiesta = true,
 	profesion = true, reputacion = true }
 function D.Imposible(motivo) return IMPOSIBLE[motivo] or false end
 
 local function nombreProfesion(linea)
-	local Lk = LK()
-	local en = linea and Lk and Lk.ProfessionName and Lk.ProfessionName(linea)
-	if not en then return L["su profesión"] end
-	local EL = A.L
-	return (type(EL) == "table" and EL[en]) or en
+	local C = CP()
+	local n = linea and C and C.NombreOficio and C.NombreOficio(linea)
+	if type(n) == "string" and n ~= "" then return n end
+	local Of = M.Oficios
+	n = linea and Of and Of.Nombre and Of.Nombre(linea)
+	if type(n) == "string" and n ~= "" then return n end
+	return L["su profesión"]
 end
 D.NombreProfesion = nombreProfesion
 
@@ -317,9 +299,7 @@ local function nombreFaccion(id)
 	local C = CP()
 	local nombre = C and C.Reputacion and select(5, C.Reputacion(id))
 	if type(nombre) == "string" and nombre ~= "" then return nombre end
-	local X = CX()
-	local f = codexListo() and X.Faction and X.Faction(id)
-	return f and f.name or format(L["la facción %d"], tonumber(id) or 0)
+	return format(L["la facción %d"], tonumber(id) or 0)
 end
 
 local function nombreRango(n)
@@ -422,14 +402,14 @@ local function visitar(qid, ctx, prof)
 		nivel = max(nivel, nv)
 		if not (ctx.usadas[p] or hecha(p)) then deps[#deps + 1] = p end
 	end
-	if #f.preAny > 0 then
+	for _, grupo in ipairs(f.preAnyG or {}) do
 		local lista0 = false
-		for _, p in ipairs(f.preAny) do
+		for _, p in ipairs(grupo) do
 			if ctx.usadas[p] or hecha(p) or en[p] then lista0 = true break end
 		end
 		if not lista0 then
 			local mejor, primera
-			for _, p in ipairs(f.preAny) do
+			for _, p in ipairs(grupo) do
 				local ok, sub, nv, m2, i2 = visitar(p, ctx, prof + 1)
 				if ok then
 					local costo = #sub + (nv > ctx.p.level and 1000 or 0) - (enRegistro(p) and 500 or 0)
@@ -506,7 +486,7 @@ function D.Desbloquear(qid)
 end
 
 ---------------------------------------------------------------------------
--- Para el motor y para Mis planes (con memoria hasta que algo cambie)
+-- Para el rastreador y para Mis planes (con memoria hasta que algo cambie)
 ---------------------------------------------------------------------------
 
 local memoBloqueo, memoResumen = {}, {}
@@ -515,8 +495,8 @@ function D.Limpiar()
 	memoBloqueo, memoResumen = {}, {}
 end
 
--- Lo que la cierra sin remedio para el motor: texto | nil. Ni carga datos
--- ni cierra lo que está en el registro o ya hecho (eso lo ve el motor).
+-- Lo que la cierra sin remedio: texto | nil. Ni carga datos ni cierra lo
+-- que está en el registro o ya hecho.
 function D.Bloqueo(qid)
 	qid = tonumber(qid)
 	if not qid then return nil end
@@ -528,7 +508,7 @@ function D.Bloqueo(qid)
 			if f then
 				local m, info = cerrada(f, jugador(), nil)
 				if m then v = D.Texto(m, info) end
-			elseif not (cargada() or codexListo()) then
+			elseif not datosListos() then
 				return nil -- sin datos todavía: se vuelve a preguntar
 			end
 		end
@@ -545,7 +525,7 @@ function D.Resumen(qid)
 	local v = memoResumen[qid]
 	if v == nil then
 		v = false
-		if not (enRegistro(qid) or hecha(qid)) and (cargada() or codexListo()) then
+		if not (enRegistro(qid) or hecha(qid)) and datosListos() then
 			local r = D.Resolver(qid)
 			if not r.ok then
 				v = { no = D.Texto(r.motivo, r.info) }
@@ -560,66 +540,12 @@ function D.Resumen(qid)
 	return v.antes, v.no
 end
 
--- Los pasos de una misión de la cadena (los de Indice.PasosMision: el que la
--- da, sus objetivos, el que la recibe). Una de mazmorra o de grupo no entra
--- en una guía de otro: nil.
-local function pasoDe(qid, desde)
-	local C, I = CX(), M.Indice
-	local q = codexListo() and C.Quest(qid)
-	if not (q and I and I.PasosMision) then return nil end
-	if I.Mazmorra and I.Mazmorra(qid) then return nil end
-	local pm = I.PasosMision(q, desde)
-	if not pm or pm.grupo or pm.mazmorra then return nil end
-	-- Un objetivo sin lugar conocido va sin flecha (dice qué hacer); uno
-	-- dentro de una instancia no.
-	for _, o in ipairs(q.objectives or {}) do
-		local npc = (o.type == "kill" or o.type == "talk") and o.id and C.Npc(o.id)
-		if npc and npc.instance then return nil end
-	end
-	local goals = {}
-	if not enRegistro(qid) then
-		if not pm.aceptar then return nil end
-		goals[1] = M.Copia(pm.aceptar)
-	end
-	for _, g in ipairs(pm.objetivos) do goals[#goals + 1] = M.Copia(g) end
-	goals[#goals + 1] = M.Copia(pm.entregar)
-	return { title = q.title, goals = goals }, q.title, pm.fin
-end
-
--- La cadena que trae qid, paso por paso, para una guía del motor que no la
--- da. Toda debe poderse tomar ya (sin nivel de más): si no, nil y el motor la
--- deja fuera como antes.
-function D.Cadena(qid)
-	qid = tonumber(qid)
-	if not (qid and codexListo()) then return nil end
-	local r = D.Resolver(qid)
-	if not r.ok or r.nivel then return nil end
-	local desde = M.Aqui()
-	local out = {}
-	for _, q in ipairs(r.cadena) do
-		local paso, titulo, fin = pasoDe(q, desde)
-		if not paso then return nil end
-		out[#out + 1] = { quest = q, title = titulo, step = paso, preAll = (r.dep[q] and #r.dep[q] > 0) and r.dep[q] or nil }
-		desde = fin or desde
-	end
-	return #out > 0 and out or nil
-end
-
 -- Lo que cambia la respuesta: una misión tomada, entregada o quitada, el
 -- nivel, las profesiones, las reputaciones y los datos al cargar.
 for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED", "UPDATE_FACTION" }) do
 	if N.Evento then N.Evento(ev, D.Limpiar) end
 end
 if N.Escuchar then
-	N.Escuchar("CODEX_LOADED", function() fichas = {} D.Limpiar() end)
 	N.Escuchar("QUESTDB_LOADED", function() fichas = {} D.Limpiar() end)
 end
-
--- El motor pregunta por aquí (tools/parches.py, REQUISITOS).
-do
-	local R = A.Requisitos
-	if type(R) == "table" then
-		R.Bloqueo = D.Bloqueo
-		R.Cadena = D.Cadena
-	end
-end
+function D.Olvidar() fichas = {} D.Limpiar() end -- (el banco: otro jugador, otros datos)

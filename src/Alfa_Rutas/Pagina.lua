@@ -26,14 +26,11 @@ local vista
 local function rehacer() if vista then N.RehacerPagina(vista) end end
 M.Rehacer = rehacer
 
-local function E() return A.Engine end
-
 local function guiaActual()
-	local e = E()
-	local g = e and e.GetGuide and e.GetGuide()
+	local Gu = M.Guia
+	local g = Gu and Gu.Actual and Gu.Actual()
 	if not g then return nil end
-	local done, total = 0, 0
-	if e.GetProgress then done, total = e.GetProgress() end
+	local done, total = Gu.Avance()
 	return g, done or 0, total or 0
 end
 
@@ -50,14 +47,13 @@ local function accion()
 			secundaria = { texto = L["Cerrar todas mis misiones"], alClic = function() Cr.Ahora() end } }
 	end
 	if g then
-		local u = A.UI
-		local nombre = u and u.GuideLabel and u.GuideLabel(g) or g.title
+		local nombre = g.titulo or g.id
 		-- 1.3.7: la guía terminada ya no dice «Faltan 0 pasos» (74): dice
 		-- «¡Terminaste!» y ofrece la que sigue, lo mismo que el rastreador y Hoy.
 		local Rs = M.Rastreador
 		local c = Rs and Rs.Cierre and Rs.Cierre()
 		if c and c.terminada then
-			return { lobo = "aullando", tono = "exito", sobre = L["Tu guía"], titulo = c.cerrar and L["¡Plan cumplido!"] or L["¡Terminaste!"],
+			return { lobo = "aullando", tono = "exito", sobre = L["Tu guía"], titulo = c.cerrar and L["¡Ruta de entregas cumplida!"] or L["¡Terminaste!"],
 				-- 1.3.9 (revisión): el plan de misiones cumplido, con las que te quedan.
 				texto = c.cerrar and M.Plural(c.quedan or 0, L["Te queda %d misión en tu registro: Alfa arma la ruta para cerrarla."],
 					L["Te quedan %d misiones en tu registro: Alfa arma la ruta para cerrarlas."])
@@ -243,9 +239,9 @@ N.Evento("QUEST_TURNED_IN", luego)
 N.Evento("QUEST_ACCEPTED", luego)
 N.Evento("QUEST_REMOVED", luego)
 N.Evento("BAG_UPDATE_DELAYED", luego)
-N.Escuchar("GUIDE_CHANGED", luego)
-N.Escuchar("STEP_CHANGED", luego)
-N.Escuchar("TABS_CHANGED", luego) -- 1.3.7: «Lo que sigues» cuenta tus guías abiertas
+N.Escuchar("ALFA_GUIA", luego)
+N.Escuchar("ALFA_GUIA_PASO", luego)
+N.Escuchar("ALFA_GUIA_PESTANAS", luego) -- 1.3.7: «Lo que sigues» cuenta tus guías abiertas
 M.Escuchar("NIVEL", luego)
 M.Escuchar("SEGUIR", luego)
 M.Escuchar("CERRAR", luego)

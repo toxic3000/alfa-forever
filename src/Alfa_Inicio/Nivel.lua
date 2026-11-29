@@ -193,7 +193,10 @@ local function leerLista()
 		if nombre and tipo ~= "header" then
 			local l = num(uno("GetTrainerServiceLevelReq", i))
 			if l and l > 0 then
-				lista[#lista + 1] = { n = nombre, r = rango, l = floor(l) }
+				-- 1.5.0: s = ya lo sabes («used»); c = lo que cuesta (para «por aprender»).
+				local costo = num(uno("GetTrainerServiceCost", i))
+				lista[#lista + 1] = { n = nombre, r = rango, l = floor(l), s = tipo == "used" or nil,
+					c = costo and costo > 0 and floor(costo) or nil }
 				if rango then conRango = conRango + 1 end
 				if not niveles[l] then niveles[l], distintos = true, distintos + 1 end
 			end
@@ -255,6 +258,26 @@ function Nv.Instructor(nivel, desde)
 	end)
 	return out
 end
+
+-- 1.5.0: lo que tu instructor de clase ya te puede enseñar (de todos tus
+-- niveles hasta `nivel`), de lo que Alfa leyó en él: sin las listas del
+-- motor. Lo que ya sabías al visitarlo no cuenta, y al aprenderlo allí su
+-- lista se vuelve a leer (TRAINER_UPDATE).
+--   N.PorAprender(nivel) -> n, costo, conocido   (conocido = false: Alfa aún no vio a tu instructor)
+function Nv.PorAprender(nivel)
+	nivel = num(nivel) or num(uno("UnitLevel", "player"))
+	local c = deMiClase()
+	if not (c and nivel and next(c.hechizos)) then return 0, 0, false end
+	local n, costo = 0, 0
+	for _, s in pairs(c.hechizos) do
+		if type(s) == "table" and type(s.l) == "number" and s.l <= nivel and not s.s then
+			n = n + 1
+			costo = costo + (num(s.c) or 0)
+		end
+	end
+	return n, costo, true
+end
+N.PorAprender = Nv.PorAprender
 
 -- 1.4.9 (C38): ¿el filtro del instructor esconde lo «No disponible»? (nil: no se sabe)
 function Nv.FiltroEsconde()

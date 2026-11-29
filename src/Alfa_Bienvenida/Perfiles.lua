@@ -33,7 +33,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -282,7 +281,7 @@ Pf.FABRICA = FABRICA
 Pf.RUIDO_ORDEN = { "tranquilo", "normal", "todo" }
 Pf.RUIDO = {
 	tranquilo = { ["bienvenida.anuncios"] = false, ["anuncios.sonido"] = false, ["bienvenida.alEntrar"] = "silencio",
-		["nucleo.sonidos"] = "importantes", ["lya.frecuencia"] = "pocos", ["lya.festejos"] = false, ["lya.aullidoMision"] = false,
+		["nucleo.sonidos"] = "importantes", ["lya.frecuencia"] = "llamada", ["lya.festejos"] = false, ["lya.aullidoMision"] = false,
 		["manada.saludo"] = false, ["manada.lobosCerca"] = false, ["nucleo.callarRepetidos"] = true },
 	normal = { ["bienvenida.anuncios"] = FABRICA, ["anuncios.sonido"] = FABRICA, ["bienvenida.alEntrar"] = FABRICA,
 		["nucleo.sonidos"] = FABRICA, ["lya.frecuencia"] = FABRICA, ["lya.festejos"] = FABRICA, ["lya.aullidoMision"] = FABRICA,
@@ -688,3 +687,111 @@ N.Comando("rendimiento", function(resto)
 	rendimiento()
 	if M.Rendimiento and M.Rendimiento.Abrir then M.Rendimiento.Abrir() end
 end, L["cuánta memoria y procesador usa cada parte de Alfa"])
+
+---------------------------------------------------------------------------
+-- 1.5.0 (R65): un perfil para cada personaje, ofrecido con un clic. Los
+-- ajustes son de la cuenta: si juegas con otro personaje y cambias algo, al
+-- volver con este Alfa ya no es como lo dejaste. Si este personaje tiene su
+-- perfil (el que guardaste con su nombre, o el que elegiste «para este
+-- personaje») y tus ajustes de ahora son otros, al entrar Alfa ofrece ponerlo
+-- de un clic (una vez por sesión); con «Siempre con este personaje» lo pone
+-- solo cada vez que entras, con «Deshacer». Sin perfil suyo y con perfiles de
+-- otros, ofrece guardar los de ahora como el suyo. Nunca en combate.
+--   Pf.DelPersonaje() -> nombre | nil       Pf.Vincular(nombre | nil)
+--   Pf.Difiere(nombre) -> bool              Pf.Automatico() -> bool   Pf.PonerAutomatico(si)
+--   Pf.OfrecerAlEntrar() -> "puesto" | "ofrecido" | "guardar" | nil, por qué
+---------------------------------------------------------------------------
+local function delPersonaje() return N.DatosPersonaje(M.ID) end
+
+function Pf.DelPersonaje()
+	local g = guardados()
+	local v = delPersonaje().perfil
+	if type(v) == "string" and type(g[v]) == "table" then return v end
+	local n = Pf.NombreSugerido()
+	if type(g[n]) == "table" then return n end
+	return nil
+end
+
+function Pf.Vincular(nombre)
+	delPersonaje().perfil = type(nombre) == "string" and nombre ~= "" and nombre or nil
+end
+function Pf.Automatico() return delPersonaje().perfilAuto == true end
+function Pf.PonerAutomatico(si) delPersonaje().perfilAuto = si and true or nil end
+
+-- ¿Tus ajustes de ahora son otros que los del perfil? (sin lo que no es ajuste)
+function Pf.Difiere(nombre)
+	local p = guardados()[nombre]
+	if type(p) ~= "table" then return false end
+	local ahora = foto()
+	for ruta, v in pairs(p) do if not esMeta(ruta) and ahora[ruta] ~= v then return true end end
+	for ruta, v in pairs(ahora) do if not esMeta(ruta) and p[ruta] == nil and v ~= nil then return true end end
+	return false
+end
+
+local function ponerSuyo(nombre, solo)
+	if not Pf.Aplicar(nombre) then return false end
+	if K.Aviso then
+		K.Aviso({ titulo = format(L["Usas el perfil «%s»"], nombre), icono = "ic-exito", lya = false,
+			texto = solo and L["Lo puse al entrar, como pediste para este personaje. Algunas cosas se ven completas al recargar."]
+				or L["Algunas cosas se ven completas al recargar."],
+			acciones = { { texto = L["Deshacer"], alClic = function() Pf.Aplicar(L[Pf.ANTES]) end },
+				{ texto = L["Recargar ahora"], alClic = function() if ReloadUI then ReloadUI() end end } } })
+	end
+	return true
+end
+
+local ofrecido = false
+function Pf.OfrecerAlEntrar()
+	if ofrecido then return nil, "ya" end
+	if InCombatLockdown and InCombatLockdown() then return nil, "combate" end
+	local d = delPersonaje()
+	if d.perfilNoPreguntar then return nil, "noPreguntar" end
+	local nombre = Pf.DelPersonaje()
+	if nombre then
+		if not Pf.Difiere(nombre) then return nil, "igual" end
+		ofrecido = true
+		if Pf.Automatico() then return ponerSuyo(nombre, true) and "puesto" or nil, "aplicar" end
+		if not K.Aviso then return nil, "sinAviso" end
+		K.Aviso({ id = "bienvenida.perfilPersonaje", titulo = L["Tu perfil de este personaje"], icono = "ic-ajustes", prioridad = 3,
+			texto = format(L["Tus ajustes cambiaron desde que jugaste con este personaje. ¿Pongo su perfil «%s»?"], nombre),
+			acciones = {
+				{ texto = L["Ponerlo"], alClic = function() ponerSuyo(nombre) end },
+				{ texto = L["Siempre con este personaje"], alClic = function()
+					Pf.Vincular(nombre)
+					Pf.PonerAutomatico(true)
+					ponerSuyo(nombre, true)
+				end },
+			} })
+		return "ofrecido"
+	end
+	-- Sin perfil suyo, pero con perfiles de otros: guardar los de ahora como el suyo.
+	local otros = 0
+	for n in pairs(guardados()) do if n ~= L[Pf.ANTES] and n ~= L["Antes de restaurar"] then otros = otros + 1 end end
+	if otros == 0 then return nil, "sinPerfiles" end
+	if d.perfilOfrecido then return nil, "yaOfrecido" end
+	ofrecido = true
+	d.perfilOfrecido = true
+	if not K.Aviso then return nil, "sinAviso" end
+	local n = Pf.NombreSugerido()
+	K.Aviso({ id = "bienvenida.perfilGuardar", titulo = L["Un perfil para este personaje"], icono = "ic-ajustes", prioridad = 3,
+		texto = format(L["Tus otros personajes tienen su perfil. ¿Guardo cómo tienes Alfa ahora como «%s»? Al volver con este personaje te lo ofrezco."], n),
+		acciones = { { texto = L["Guardar su perfil"], alClic = function()
+			Pf.Guardar(n)
+			Pf.Vincular(n)
+			K.Aviso({ titulo = L["Perfil guardado"], texto = format(L["Tu configuración quedó guardada como «%s»."], n), icono = "ic-exito", lya = false })
+		end } } })
+	return "guardar"
+end
+-- (para el banco) como recién entrando.
+function Pf.OlvidarOfrecido() ofrecido = false end
+
+-- Al entrar: cuando ya hay calma (sin pelea ni pantalla de carga).
+N.AlConectar(function()
+	N.Despues(12, function()
+		if N.AlLibre then
+			N.AlLibre("bienvenida.perfilPersonaje", function() pcall(Pf.OfrecerAlEntrar) end, 3)
+		else
+			pcall(Pf.OfrecerAlEntrar)
+		end
+	end)
+end)

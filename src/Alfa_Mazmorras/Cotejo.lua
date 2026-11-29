@@ -202,7 +202,9 @@ function Ct.RevisarLlegada()
 	if #faltan == 0 then return false end
 	local lineas = {}
 	for i, t in ipairs(faltan) do
-		if i > 4 then lineas[#lineas + 1] = N.Plural(#faltan - 4, L["y %d cosa más"], L["y %d cosas más"]) break end
+		-- 1.5.0: hasta 5 (con las misiones de la mazmorra de los datos propios,
+		-- lo de antes de un jefe quedaba fuera)
+		if i > 5 then lineas[#lineas + 1] = N.Plural(#faltan - 5, L["y %d cosa más"], L["y %d cosas más"]) break end
 		lineas[#lineas + 1] = "\194\183 " .. t
 	end
 	local libre = N.AlLibre or function(_, f) f() end

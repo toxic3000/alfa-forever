@@ -14,7 +14,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local R = M.R
 local L = N.Textos(M.EN)
 
@@ -76,6 +75,8 @@ local function paradas(idx, b, tipo, recurso, radio)
 	end
 	for _, p in ipairs(lista) do
 		p.wx, p.wy, p.x, p.y = p.wx / p.n, p.wy / p.n, p.x / p.n, p.y / p.n
+		-- 1.5.0 (R56): lo que ya saliste a ver y estaba vacío pesa menos.
+		p.peso = R.PesoVacio and R.PesoVacio(idx.mapa, p.wx, p.wy) or 1
 		local mejor, mejorN = nil, 0
 		for g, n in pairs(p.grupos) do
 			if n > mejorN or (n == mejorN and g < mejor) then mejor, mejorN = g, n end
@@ -220,7 +221,9 @@ local function lasMasCercanas(lista, n, px, py)
 	local orden = {}
 	for k, p in ipairs(lista) do
 		local dx, dy = p.wx - px, p.wy - py
-		orden[k] = { p = p, d = dx * dx + dy * dy }
+		-- (R56: una parada que suele estar vacía queda «más lejos»)
+		local peso = p.peso or 1
+		orden[k] = { p = p, d = (dx * dx + dy * dy) / (peso * peso) }
 	end
 	table.sort(orden, function(a, b) return a.d < b.d end)
 	local out = {}
@@ -237,6 +240,7 @@ function Ruta.Crear(tipo, recurso, mapID, alListo, op)
 	op = op or {}
 	mapID = mapID or Ruta.ZonaActual()
 	if not mapID then return false, L["No sé en qué zona estás."] end
+	if R.CargarBase then R.CargarBase(true) end -- (O60: lo pidió el jugador: los puntos ya)
 	local idx = R.IndiceSiHay(mapID)
 	local b = R.Limites(mapID)
 	if not (idx and b) then return false, L["No hay nodos conocidos en esta zona."] end
@@ -299,7 +303,7 @@ local function apuntar(k)
 end
 Ruta.Apuntar = function(k) return apuntar(k) end
 
--- 1.3.9: el clic en la flecha (Arrow.lua: A.Nav.OtroLugar) pasa a la
+-- 1.3.9: el clic en la flecha (N.Viaje.OtroLugar) pasa a la
 -- siguiente parada libre mientras esta ruta guía; se suelta al parar.
 local gancho
 gancho = {
@@ -321,16 +325,16 @@ gancho = {
 	end,
 }
 local ganchoAntes
--- (Nav.OtroLugar lo lee la flecha del motor, motor/Alfa/Nav/Arrow.lua: no tiene pareja en N.Viaje todavía)
+-- (1.5.0: la ranura de N.Viaje, la que lee la flecha: motor/Alfa/Viaje/Seguir.lua)
 local function tomarGancho()
-	local Nav = A.Nav
-	if not Nav then return end
-	if Nav.OtroLugar ~= gancho then ganchoAntes = Nav.OtroLugar end
-	Nav.OtroLugar = gancho
+	local V = N.Viaje
+	if type(V) ~= "table" then return end
+	if V.OtroLugar ~= gancho then ganchoAntes = V.OtroLugar end
+	V.OtroLugar = gancho
 end
 local function soltarGancho()
-	local Nav = A.Nav
-	if Nav and Nav.OtroLugar == gancho then Nav.OtroLugar = ganchoAntes end
+	local V = N.Viaje
+	if type(V) == "table" and V.OtroLugar == gancho then V.OtroLugar = ganchoAntes end
 	ganchoAntes = nil
 end
 Ruta.Gancho = gancho
@@ -396,6 +400,9 @@ local function avanzar(motivo)
 	ruta.vacio = ruta.vacio or {}
 	ruta.vacio[k] = GetTime()
 	ruta.llegada = nil
+	-- 1.5.0 (R56): se recuerda (otra vez pesa menos); recolectar ahí lo devuelve.
+	if motivo == "vacio" and R.AnotarVacio then R.AnotarVacio(ruta.mapa, ruta.wx[k], ruta.wy[k])
+	elseif motivo == "recolectado" and R.AnotarLleno then R.AnotarLleno(ruta.mapa, ruta.wx[k], ruta.wy[k]) end
 	local sig = siguienteLibre(k)
 	if motivo == "vacio" then N.Imprimir(L["Aquí no hay ahora; voy al siguiente (%d de %d)."]:format(sig, ruta.n)) end
 	apuntar(sig)

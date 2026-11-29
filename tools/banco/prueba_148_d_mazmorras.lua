@@ -280,25 +280,31 @@ end)
 
 ---------------------------------------------------------------------------
 PASO("U26: «Prepárame» en combate se hace al terminar la pelea", function()
-  local A = Alfa
-  local Dg = A.Dungeons or {}
-  local real = { pick = Dg.PickUp, est = P.Estado, combate = InCombatLockdown }
+  -- Puente 1.5.0 (R42): «Prepárame» ya no es la guía del motor (Dungeons.PickUp)
+  -- sino un plan de Alfa (AlfaPlanes.Recibir): se cuenta cuántos arma.
+  local Pl = rawget(_G, "AlfaPlanes")
+  if type(Pl) ~= "table" then Pl = {} AlfaPlanes = Pl end
+  local real = { rec = Pl.Recibir, seg = Pl.Seguir, est = P.Estado, combate = InCombatLockdown }
   local avisos = {}
   local aviso = K.Aviso
   K.Aviso = function(o) avisos[#avisos + 1] = o.titulo return aviso(o) end
   local enCombate = true
   InCombatLockdown = function() return enCombate end
   local pedidos = 0
-  Dg.PickUp = function() pedidos = pedidos + 1 if enCombate then return nil, "combat" end return 7, nil end
-  P.Estado = function() return { recoger = { 1 }, esperan = {}, listas = {} } end
+  Pl.Recibir = function(nombre, metas) pedidos = pedidos + 1 return { id = "p-prueba", nombre = nombre, metas = metas } end
+  Pl.Seguir = function() end
+  P.Estado = function() return { recoger = { { quest = { id = 214, title = "Pañuelos rojos de seda" },
+    giver = { kind = "npc", id = 820, name = "Exploradora Riell", map = 1436, x = 56, y = 47 }, pre = {} } },
+    esperan = {}, listas = 0, llevas = 0, lista = {} } end
   FIRE_EVENT("PLAYER_REGEN_DISABLED")
   P.Preparar("deadmines")
   REVISA(avisos[#avisos] == "Lo hago en cuanto termine la pelea.", "en combate no dijo que lo hace al terminar: " .. tostring(avisos[#avisos]))
+  REVISA(pedidos == 0, "armó la ruta en plena pelea")
   enCombate = false
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   RUN_TIMERS(3)
-  REVISA(pedidos == 2, "al terminar la pelea no armó la ruta: " .. pedidos)
-  Dg.PickUp, P.Estado, InCombatLockdown, K.Aviso = real.pick, real.est, real.combate, aviso
+  REVISA(pedidos == 1, "al terminar la pelea no armó la ruta: " .. pedidos)
+  Pl.Recibir, Pl.Seguir, P.Estado, InCombatLockdown, K.Aviso = real.rec, real.seg, real.est, real.combate, aviso
   if P.Olvidar then P.Olvidar() end
 end)
 

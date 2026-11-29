@@ -53,7 +53,9 @@ function Pm.Lista(key)
 			end
 			if #objetos > 0 then
 				table.sort(objetos, function(a, b) if a.mejora ~= b.mejora then return a.mejora end return (a.chance or 0) > (b.chance or 0) end)
-				out[#out + 1] = { jefe = jf, nombre = jf.nombre or "?", objetos = objetos }
+				-- (1.5.0: el nombre llega del globo del juego; mientras, «Jefe N», nunca «?»)
+				local nombre = type(jf.nombre) == "string" and jf.nombre or format(L["Jefe %d"], tonumber(jf.orden) or (#out + 1))
+				out[#out + 1] = { jefe = jf, nombre = nombre, objetos = objetos }
 			end
 		end
 	end
@@ -88,7 +90,7 @@ function Pm.DeJefe(key, jefe)
 	local out = {}
 	for _, j in ipairs(Pm.Lista(key)) do
 		local jf = j.jefe
-		if jf == jefe or jf.nombre == jefe or (jefe ~= nil and jf.npc == jefe) or (type(jefe) == "table" and jefe.nombre == jf.nombre) then
+		if jf == jefe or jf.nombre == jefe or j.nombre == jefe or (jefe ~= nil and jf.npc == jefe) or (type(jefe) == "table" and jefe.nombre == jf.nombre) then
 			for _, o in ipairs(j.objetos) do if o.mejora then out[#out + 1] = o.nombre end end
 		end
 	end

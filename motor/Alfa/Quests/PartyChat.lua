@@ -1,488 +1,504 @@
--- Party chat: in a party, plain chat lines about your quests that everyone in
--- the party sees, Polestar or not, each starting with a star marker:
---   "{rt1} Polestar: [Plagued Lands] Plagued Hide 5/5, Rabid Wolves 8/8"
---   "{rt1} Polestar: [Plagued Lands] is ready to turn in"
---   "{rt1} Polestar: looted [Mysterious Letter], which starts [The Dark Iron War]"
--- with the client's quest and item links. `{rt1}` is the chat token every
--- client draws as the Star raid icon (ruRU sends its own star name,
--- `{звезда}`); the marker is L["{rt1} Polestar: "]. Square brackets go out
--- only inside real links: the server rewrites plain ones. Group play's hidden
--- addon messages (Quests/Party.lua) are separate and never reach chat.
+-- Alfa - tus misiones en el chat (toxic3000 / La Jauría). GPL-3.0.
 --
--- Rules: settings party.chat (objectives and ready quests) and party.chatLoot
--- (a looted item that starts a quest), both on unless the player turned them
--- off; a party or an instance group only, never solo or in a raid; only the
--- QUEST_LOG_UPDATE, PLAYER_ENTERING_WORLD and CHAT_MSG_LOOT listeners while
--- in one. Objectives of one quest finished within BATCH seconds go out as one
--- line; the read in which the quest becomes ready gives the ready line alone,
--- and drops the objectives still waiting. Each objective and each quest is
--- said at most once while the quest stays in the log: a count that drops and
--- comes back says nothing. For SETTLE seconds after login, a reload, joining a
--- party, the setting turned on or a loading screen, reads only learn the log
--- (the client fills counts in late), so nothing already done is said. Lines
--- go out GAP seconds apart, each under MAX_BYTES (the objective list is cut,
--- never a link); while the client locks chat (InChatMessagingLockdown: boss
--- encounters and the like) they wait, and one held over MAX_AGE is dropped.
--- With party.chatOnlyNeeded on, nothing goes out while every member online
--- runs Polestar (Party.AllRunPolestar). The first line sent says once per
--- account where to turn it off.
+-- 1.5.0: escrito de nuevo para Alfa (paquete 2); dice lo mismo, cuando mismo.
 --
--- A chat filter on the party and instance channels draws Polestar's star
--- (the addon's logo) in place of the marker's token for Polestar users, drops
--- your own lines unless party.chatEcho is on, and drops other players' lines
--- with party.chatHideOthers on.
+-- Líneas cortas sobre tus misiones, cada una con la marca de Alfa al
+-- principio ({rt1} es la estrella de banda, que todo cliente dibuja; en ruso
+-- el cliente escribe {звезда}):
+--   «{rt1} Alfa: [Pieles de jabalí] Pieles 5/5, Lobos 8/8»
+--   «{rt1} Alfa: [Pieles de jabalí] está lista para entregar»
+--   «{rt1} Alfa: consiguió [Carta misteriosa], que inicia [La guerra del Hierro Negro]»
+--   «{rt1} Alfa: ¡Misión completada: [Pieles de jabalí]!»
+-- con los enlaces del juego (los corchetes sueltos los cambia el servidor: se quitan).
+--
+-- Dónde salen (reglas de Blizzard, docs/REGLAS-BLIZZARD.md, 3):
+--   * solo, o en grupo con party.chat apagado (de fábrica): en TU chat, con
+--     el lobo de Alfa en lugar de la marca; nadie más las ve;
+--   * en grupo con party.chat: en el chat del grupo (o de la instancia), una
+--     cada GAP s, esperando si el juego bloquea el chat (jefes), y la primera
+--     vez por cuenta Alfa dice dónde apagarlo; nunca en una banda;
+--   * con party.chatOnlyNeeded, nada al grupo mientras todos los conectados
+--     tienen Alfa (lo dicen sus mensajes ocultos del grupo).
+-- party.chatLoot: el objeto que recoges y que inicia una misión.
+-- Lo de un mismo instante se junta: los objetivos de una misión hechos en
+-- JUNTAR s, una línea; la que queda lista dice solo eso; varias listas a la
+-- vez, en tu chat, una sola línea («3 misiones listas para entregar: …»).
+-- Cada objetivo y cada misión se dice una vez mientras sigue en tu registro.
+-- Al entrar, recargar, entrar a un grupo o tras una pantalla de carga, las
+-- primeras CALMA s solo se aprende el registro (el juego llena las cuentas
+-- tarde): nada de lo ya hecho se dice.
+-- El filtro del chat del grupo: tus propias líneas se ven solo con
+-- party.chatEcho; las de otros, ocultas con party.chatHideOthers; y en las de
+-- Alfa la marca se dibuja como el lobo.
+--
+--   AlfaBase.ChatGrupo = Cg
+--   Cg.LineaObjetivos(enlace, textos) -> texto | nil     (cabe en TOPE bytes)
+--   Cg.Lista(enlace), Cg.SoltarListas()                  (las listas que se juntan)
+--   Cg.Local(texto) -> texto con el lobo                 (para tu chat)
+--   Cg.Marca(texto) -> largo de la marca | nil           (si es una línea de Alfa)
+--   Cg.TodosConAlfa() -> bool
+--   Cg.ICONO, Cg.TOPE
 
--- Alfa 1.2.5: tus líneas salen siempre en tu propio chat (nadie más las ve),
--- con el lobo de Alfa en vez de la estrella: solo, o en grupo con party.chat
--- apagado (de fábrica: las reglas de Blizzard piden no llenar el chat de
--- otros). Con party.chat, en grupo van al chat del grupo. Y al entregar una
--- misión, «¡Misión completada: [Misión]!» (QUEST_TURNED_IN).
-
-local ADDON, ns = ...
+local ADDON = ...
 local B = AlfaBase
-local L, LC = ns.L, ns.LC
+local T = B.T
 
-local ipairs, pairs, type, tonumber = ipairs, pairs, type, tonumber
-local concat = table.concat
+local ipairs, pairs, type, tonumber, concat, remove = ipairs, pairs, type, tonumber, table.concat, table.remove
 
-local PartyChat = {}
-ns.PartyChat = PartyChat
+local Cg = {}
+B.ChatGrupo = Cg
 
-local READ_DELAY = 0.5 -- seconds after QUEST_LOG_UPDATE: one read per burst
-local SETTLE = 5 -- seconds in which reads only learn the log
-local BATCH = 3 -- seconds a quest's finished objectives wait for more of it
-local GAP = 1.5 -- seconds between two lines
-local LOCK_RETRY = 2 -- seconds between looks while chat is locked
-local MAX_AGE = 120 -- seconds a line may wait
-local MAX_QUEUE = 5
-local MAX_BYTES = 255 -- the most a chat message carries
-local ELLIPSIS = "\226\128\166"
-PartyChat.MAX_BYTES = MAX_BYTES
+local ESPERA_LEER = 0.5 -- tras QUEST_LOG_UPDATE: una lectura por ráfaga
+local CALMA = 5 -- segundos en que solo se aprende el registro
+local JUNTAR = 3 -- los objetivos de una misión esperan esto a los que siguen
+local GAP = 1.5 -- entre dos líneas al grupo
+local REINTENTO = 2 -- mientras el juego bloquea el chat
+local VIEJA = 120 -- una línea que esperó esto se tira
+local COLA_MAX = 5
+local TOPE = 255 -- lo más que lleva un mensaje del chat
+local PUNTOS = "\226\128\166"
+Cg.TOPE = TOPE
+Cg.ICONO = "|TInterface\\AddOns\\" .. ADDON .. "\\Media\\UI\\logo:0|t"
 
-local live = false -- in a party with party.chat or party.chatLoot on
-local logLive, lootLive = false, false -- the log and loot listeners registered
-local state = {} -- quest id -> { done = { [objective index] = true }, ready = bool }
-local batches = {} -- quest id -> { objective text, ... } waiting BATCH seconds
-local queue = {} -- { text, at } lines waiting to go out
-local lootSaid = {} -- quest id -> true: its starting item was said this session
-local settleUntil = 0
-local readPending, pumpPending = false, false
-local lastSentAt
-local onTurnIn -- (abajo)
+-- La marca y los separadores por idioma (el formato del chat del grupo).
+local idioma = GetLocale and GetLocale() or "enUS"
+local MARCA = (idioma == "ruRU" and "{звезда} Alfa: ") or (idioma == "frFR" and "{rt1} Alfa : ") or "{rt1} Alfa: "
+local COMA = (idioma == "zhCN" or idioma == "zhTW") and "，" or ", "
+local FICHAS = { "{rt1}", "{звезда}" }
 
-local function grouped()
-	return IsInGroup and IsInGroup() and not (IsInRaid and IsInRaid()) or false
+local Cl = B.Cliente
+
+local enMarcha = false -- escuchando (no en banda)
+local oyeRegistro, oyeBotin = false, false
+local visto = {} -- qid -> { hechos = { [i] = true }, lista = bool }
+local juntando = {} -- qid -> { texto, ... }
+local cola = {} -- { texto, cuando }
+local dichoBotin = {} -- qid -> true: su objeto ya se dijo esta sesión
+local dichaEntrega = {} -- qid -> momento
+local calmaHasta = 0
+local leyendo, enviando = false, false
+local ultimoEnvio
+local listas -- los enlaces de las que quedaron listas juntas
+
+local function ahora() return GetTime() end
+
+local function enGrupo()
+	if not (IsInGroup and IsInGroup()) then return false end
+	return not (IsInRaid and IsInRaid())
 end
 
-local function chatType()
+local function canal()
 	if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
 	return "PARTY"
 end
 
-local function locked()
+local function chatBloqueado()
 	local C = C_ChatInfo
 	return C and C.InChatMessagingLockdown and C.InChatMessagingLockdown() and true or false
 end
 
--- Text that goes out as it is: square brackets dropped, which the server
--- would turn into parentheses (only links may carry them).
-local function plain(s)
-	return (s:gsub("[%[%]]", ""))
+local function sinCorchetes(s) return (s:gsub("[%[%]]", "")) end
+
+-- A lo más n bytes, sin partir una letra de UTF-8.
+local function recortar(s, n)
+	if #s <= n then return s end
+	while n > 0 do
+		local b = s:byte(n + 1)
+		if b < 0x80 or b >= 0xC0 then break end
+		n = n - 1
+	end
+	return s:sub(1, n)
 end
 
--- The client's link (what a shift-click on the quest puts in chat), else its
--- title as plain text in quote marks (ns.Quoted); nil when neither can be read.
-local function questLink(q)
-	local Cl = B.Cliente
-	local link = GetQuestLink and GetQuestLink(q)
-	if type(link) == "string" and not Cl.Secreto(link) and link ~= "" then return link end
-	local title = Cl.TituloMision(q) or (ns.Names and ns.Names.Quest and ns.Names.Quest(q))
-		or (ns.QuestDB and ns.QuestDB.GetQuestTitle and ns.QuestDB.GetQuestTitle(q))
-	if type(title) == "string" and not Cl.Secreto(title) and title ~= "" then return B.Comillas(plain(title)) end
+local function legible(v) return type(v) == "string" and v ~= "" and not Cl.Secreto(v) end
+
+-- El enlace del juego (lo que pondría un Mayús+clic) o, si no, el título entre
+-- comillas; nil si no hay ninguno.
+local function enlace(q)
+	local l = GetQuestLink and GetQuestLink(q)
+	if legible(l) then return l end
+	local t = Cl.TituloMision(q)
+	if not legible(t) then
+		local D = rawget(_G, "AlfaDatos")
+		if type(D) == "table" and type(D.Nombre) == "function" then
+			local bien, n = pcall(D.Nombre, "mision", q)
+			if bien then t = n end
+		end
+	end
+	if legible(t) then return B.Comillas(sinCorchetes(t)) end
 	return nil
 end
 
--- s cut to at most n bytes, never inside a UTF-8 character.
-local function cut(s, n)
-	if #s <= n then return s end
-	local i = n
-	while i > 0 do
-		local b = s:byte(i + 1)
-		if b < 0x80 or b >= 0xC0 then break end
-		i = i - 1
+-- «[Misión] Pieles 5/5, Lobos 8/8»: los objetivos que quepan; lo demás, «…».
+function Cg.LineaObjetivos(l, textos)
+	local cabe = TOPE - #MARCA - #l - 1
+	if cabe <= #PUNTOS or #textos == 0 then return nil end
+	for n = #textos, 1, -1 do
+		local lista = concat(textos, COMA, 1, n)
+		if n < #textos then lista = lista .. COMA .. PUNTOS end
+		if #lista <= cabe then return l .. " " .. lista end
 	end
-	return s:sub(1, i)
+	return l .. " " .. recortar(textos[1], cabe - #PUNTOS) .. PUNTOS
 end
 
--- The marker every line starts with.
-local function marker() return L["{rt1} Alfa: "] end
+---------------------------------------------------------------------------
+-- Quién del grupo tiene Alfa: lo dicen sus mensajes ocultos del grupo
+-- (prefijo «Alfa», canal PARTY). Se olvida a quien ya no está en el grupo.
+---------------------------------------------------------------------------
+local conAlfa = {}
 
--- "[Plagued Lands] Plagued Hide 5/5, Rabid Wolves 8/8": the objectives as
--- many as fit under MAX_BYTES, the rest cut to an ellipsis; nil when not even
--- the link fits.
-function PartyChat.ObjectivesLine(link, texts)
-	local frame = LC("party chat", "%s %s")
-	local room = MAX_BYTES - #marker() - #frame:format(link, "")
-	if room <= #ELLIPSIS or #texts == 0 then return nil end
-	local sep = LC("party chat", ", ")
-	for n = #texts, 1, -1 do
-		local list = concat(texts, sep, 1, n)
-		if n < #texts then list = list .. sep .. ELLIPSIS end
-		if #list <= room then return frame:format(link, list) end
+function Cg.TodosConAlfa()
+	if not enGrupo() then return false end
+	local n = GetNumSubgroupMembers and GetNumSubgroupMembers() or 0
+	if n == 0 then return false end
+	for i = 1, n do
+		local u = "party" .. i
+		-- (UnitIsConnected puede llegar secreto: sin poder leerlo, cuenta como conectado)
+		local conectado = true
+		if UnitIsConnected then
+			local c = UnitIsConnected(u)
+			if not Cl.Secreto(c) and c == false then conectado = false end
+		end
+		if conectado then
+			local nombre = Cl.NombreCompleto(u)
+			if not (nombre and conAlfa[nombre]) then return false end
+		end
 	end
-	return frame:format(link, cut(texts[1], room - #ELLIPSIS) .. ELLIPSIS)
+	return true
 end
 
--- Once per account, with the first line: where to turn it off.
-local function tellOnce()
+local function alMensajeOculto(_, prefijo, _, canalDe, quien)
+	if prefijo ~= "Alfa" or canalDe ~= "PARTY" or not legible(quien) then return end
+	local Nu = rawget(_G, "AlfaNucleo")
+	if type(Nu) == "table" and type(Nu.FaccionAjena) == "function" and Nu.FaccionAjena(quien) then return end
+	local nombre = Cl.NombreRemitente(quien)
+	if nombre then conAlfa[nombre] = true end
+end
+
+local function olvidarIdos()
+	if not (IsInGroup and IsInGroup()) then conAlfa = {} return end
+	local siguen = {}
+	for i = 1, (GetNumSubgroupMembers and GetNumSubgroupMembers() or 0) do
+		local nombre = Cl.NombreCompleto("party" .. i)
+		if nombre and conAlfa[nombre] then siguen[nombre] = true end
+	end
+	conAlfa = siguen
+end
+
+local function callarAlGrupo() return B.Ajuste("party.chatOnlyNeeded") and Cg.TodosConAlfa() or false end
+
+---------------------------------------------------------------------------
+-- La salida
+---------------------------------------------------------------------------
+local function avisarUnaVez()
 	local db = B.BaseAjustes()
 	if db.partyChatTold then return end
 	db.partyChatTold = true
-	B.Escribir(L["Alfa told your party about your quest progress in chat (Options > Questing > Quests > Group to change this)."])
+	B.Escribir(T("Alfa le contó a tu grupo en el chat cómo van tus misiones (Ajustes > Misiones > Grupo, para cambiarlo)."))
 end
 
--- Every member online runs Polestar, and the player asked to stay quiet then.
-local function allHaveAlfa()
-	local P = ns.Party
-	return B.Ajuste("party.chatOnlyNeeded") and P and P.AllRunAlfa and P.AllRunAlfa() or false
+local function aTuChat(texto)
+	local c = DEFAULT_CHAT_FRAME
+	if c and c.AddMessage then c:AddMessage(Cg.Local(texto)) end
 end
 
-local function pump()
-	pumpPending = false
-	local now = GetTime()
-	while queue[1] and now - queue[1].at > MAX_AGE do table.remove(queue, 1) end
-	if not queue[1] then return end
-	local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-	-- Solo, o sin party.chat (1.2.5): en tu propio chat, sin esperas ni bloqueos.
-	if live and (not grouped() or not B.Ajuste("party.chat")) then
-		local out = DEFAULT_CHAT_FRAME
-		while queue[1] do
-			local line = table.remove(queue, 1)
-			if out and out.AddMessage then out:AddMessage(PartyChat.Local(line.text)) end
-		end
+local function sacar()
+	enviando = false
+	local t = ahora()
+	while cola[1] and t - cola[1].cuando > VIEJA do remove(cola, 1) end
+	if not cola[1] then return end
+	-- Solo, o sin party.chat: todo a tu chat, sin esperas.
+	if enMarcha and not (enGrupo() and B.Ajuste("party.chat")) then
+		while cola[1] do aTuChat(remove(cola, 1).texto) end
 		return
 	end
-	if not (live and send) or allHaveAlfa() then
-		queue = {}
+	local mandar = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+	if not (enMarcha and mandar) or callarAlGrupo() then
+		cola = {}
 		return
 	end
-	local wait
-	if locked() then
-		wait = LOCK_RETRY
-	elseif lastSentAt and now - lastSentAt < GAP then
-		wait = GAP - (now - lastSentAt)
+	local espera
+	if chatBloqueado() then
+		espera = REINTENTO
+	elseif ultimoEnvio and t - ultimoEnvio < GAP then
+		espera = GAP - (t - ultimoEnvio)
+	else
+		mandar(remove(cola, 1).texto, canal())
+		ultimoEnvio = t
+		avisarUnaVez()
+		if not cola[1] then return end
+		espera = GAP
 	end
-	if not wait then
-		local line = table.remove(queue, 1)
-		send(line.text, chatType())
-		lastSentAt = now
-		tellOnce()
-		if not queue[1] then return end
-		wait = GAP
-	end
-	pumpPending = true
-	B.Despues(wait, pump)
+	enviando = true
+	B.Despues(espera, sacar)
 end
 
-local function say(text)
-	if not text or #queue >= MAX_QUEUE then return end
-	text = marker() .. text
-	if #text > MAX_BYTES then return end
-	queue[#queue + 1] = { text = text, at = GetTime() }
-	if not pumpPending then pump() end
+local function decir(texto)
+	if not texto or #cola >= COLA_MAX then return end
+	texto = MARCA .. texto
+	if #texto > TOPE then return end
+	cola[#cola + 1] = { texto = texto, cuando = ahora() }
+	if not enviando then sacar() end
 end
 
--- "Plagued Hide 5/5": the objective's name as the log words it, and its counts.
-local function objectiveText(o)
-	if B.Cliente.Secreto(o.text) then return nil end
-	local label = plain(B.Cliente.EtiquetaObjetivo(o.text))
-	local counts = o.numFulfilled .. "/" .. o.numRequired
-	if label == "" then return counts end
-	return label .. " " .. counts
-end
-
-local function flushBatch(q, b)
-	if batches[q] ~= b then return end
-	batches[q] = nil
-	if not logLive or #b == 0 then return end
-	local link = questLink(q)
-	if link then say(PartyChat.ObjectivesLine(link, b)) end
-end
-
--- Alfa 1.3.8 (mejora 8): the quests that turn ready together go in one line
--- in your own chat («3 misiones listas para entregar: [A], [B], [C]»); in the
--- party's chat each keeps its own line (it carries the link they click).
-local readyBatch
-local function flushReady()
-	local b = readyBatch
-	readyBatch = nil
-	if not b or #b == 0 then return end
-	if #b == 1 or (grouped() and B.Ajuste("party.chat")) then
-		for _, link in ipairs(b) do say(L["%s is ready to turn in"]:format(link)) end
+-- Las que quedaron listas juntas: en tu chat, una línea; al grupo, una cada una
+-- (cada una lleva su enlace).
+function Cg.SoltarListas()
+	local l = listas
+	listas = nil
+	if not l or #l == 0 then return end
+	if #l == 1 or (enGrupo() and B.Ajuste("party.chat")) then
+		for _, e in ipairs(l) do decir(T("%s está lista para entregar"):format(e)) end
 		return
 	end
-	local N = rawget(_G, "AlfaNucleo")
-	local head = N and N.Plural and N.Plural(#b, ns.T("%d misión lista para entregar"), ns.T("%d misiones listas para entregar"))
-		or ns.T("%d misiones listas para entregar"):format(#b)
-	local line = head .. ": " .. table.concat(b, ", ")
-	if live and DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
-		DEFAULT_CHAT_FRAME:AddMessage(PartyChat.Local(marker() .. line))
+	local Nu = rawget(_G, "AlfaNucleo")
+	local cabeza
+	if type(Nu) == "table" and type(Nu.Plural) == "function" then
+		cabeza = Nu.Plural(#l, T("%d misión lista para entregar"), T("%d misiones listas para entregar"))
+	else
+		cabeza = T("%d misiones listas para entregar"):format(#l)
 	end
+	if enMarcha then aTuChat(MARCA .. cabeza .. ": " .. concat(l, ", ")) end
 end
-function PartyChat.Lista(link)
-	if not readyBatch then
-		readyBatch = {}
-		B.Despues(BATCH, flushReady)
-	end
-	readyBatch[#readyBatch + 1] = link
-end
-PartyChat.FlushReady = flushReady -- (tests)
 
--- A quest first seen is learned, never said. `finished` is the client's
--- verdict on an objective: Forever can report 1/1 on one not done yet.
-local function check(q, objs, quiet)
-	local ready = B.Cliente.ListaParaEntregar(q)
-	local s = state[q]
-	if not s then
-		s = { done = {}, ready = ready }
-		for i, o in ipairs(objs) do
-			if o.finished then s.done[i] = true end
-		end
-		state[q] = s
+function Cg.Lista(e)
+	if not listas then
+		listas = {}
+		B.Despues(JUNTAR, Cg.SoltarListas)
+	end
+	listas[#listas + 1] = e
+end
+
+---------------------------------------------------------------------------
+-- El registro de misiones
+---------------------------------------------------------------------------
+local function textoObjetivo(o)
+	if Cl.Secreto(o.text) then return nil end
+	local nombre = sinCorchetes(Cl.EtiquetaObjetivo(o.text) or "")
+	local cuenta = o.numFulfilled .. "/" .. o.numRequired
+	if nombre == "" then return cuenta end
+	return nombre .. " " .. cuenta
+end
+
+local function soltarObjetivos(q, grupo)
+	if juntando[q] ~= grupo then return end
+	juntando[q] = nil
+	if not oyeRegistro or #grupo == 0 then return end
+	local e = enlace(q)
+	if e then decir(Cg.LineaObjetivos(e, grupo)) end
+end
+
+-- La primera vez que se ve una misión solo se aprende. `finished` es lo que
+-- dice el juego: Forever puede mostrar 1/1 en uno que aún no se cumple.
+local function revisar(q, objetivos, callado)
+	local lista = Cl.ListaParaEntregar(q)
+	local v = visto[q]
+	if not v then
+		v = { hechos = {}, lista = lista }
+		for i, o in ipairs(objetivos) do if o.finished then v.hechos[i] = true end end
+		visto[q] = v
 		return
 	end
-	local newly = {}
-	for i, o in ipairs(objs) do
-		if o.finished and not s.done[i] then
-			s.done[i] = true
-			newly[#newly + 1] = o
+	local nuevos = {}
+	for i, o in ipairs(objetivos) do
+		if o.finished and not v.hechos[i] then
+			v.hechos[i] = true
+			nuevos[#nuevos + 1] = o
 		end
 	end
-	local nowReady = ready and not s.ready
-	if nowReady then s.ready = true end
-	if quiet or (not nowReady and #newly == 0) then return end
-	if nowReady then
-		-- The ready line says it all: objectives still waiting are dropped.
-		batches[q] = nil
-		local link = questLink(q)
-		if link then PartyChat.Lista(link) end
+	local recienLista = lista and not v.lista
+	if recienLista then v.lista = true end
+	if callado or (not recienLista and #nuevos == 0) then return end
+	if recienLista then
+		juntando[q] = nil -- «lista para entregar» lo dice todo
+		local e = enlace(q)
+		if e then Cg.Lista(e) end
 		return
 	end
-	local b = batches[q]
-	if not b then
-		b = {}
-		batches[q] = b
-		B.Despues(BATCH, function() flushBatch(q, b) end)
+	local grupo = juntando[q]
+	if not grupo then
+		grupo = {}
+		juntando[q] = grupo
+		B.Despues(JUNTAR, function() soltarObjetivos(q, grupo) end)
 	end
-	for _, o in ipairs(newly) do
-		local text = objectiveText(o)
-		if text then b[#b + 1] = text end
+	for _, o in ipairs(nuevos) do
+		local t = textoObjetivo(o)
+		if t then grupo[#grupo + 1] = t end
 	end
 end
 
-local function read()
-	readPending = false
-	if not logLive then return end
-	local Q, Cl = C_QuestLog, B.Cliente
-	if not (Q and Q.GetNumQuestLogEntries and Q.GetInfo) then return end
-	local quiet = GetTime() < settleUntil
-	local seen = {}
-	for i = 1, Q.GetNumQuestLogEntries() or 0 do
-		local info = Q.GetInfo(i)
-		local q = info and not info.isHeader and not info.isHidden and info.questID
-		if q and q > 0 and not seen[q] then
-			seen[q] = true
-			local objs = Cl.ObjetivosMision(q)
-			if objs then check(q, objs, quiet) end
+local function leer()
+	leyendo = false
+	if not oyeRegistro then return end
+	local callado = ahora() < calmaHasta
+	local enRegistro = {}
+	for _, q in ipairs(Cl.MisionesDelDiario() or {}) do
+		if not enRegistro[q] then
+			enRegistro[q] = true
+			local objetivos = Cl.ObjetivosMision(q)
+			if objetivos then revisar(q, objetivos, callado) end
 		end
 	end
-	-- Gone from the log (turned in, abandoned): taken again, it starts over.
-	for q in pairs(state) do
-		if not seen[q] and not Cl.EnMision(q) then
-			state[q] = nil
-			batches[q] = nil
-		end
+	-- Ya no está (entregada, abandonada): si la vuelves a tomar, empieza de nuevo.
+	for q in pairs(visto) do
+		if not enRegistro[q] and not Cl.EnMision(q) then visto[q], juntando[q] = nil, nil end
 	end
 end
 
-local function onLog()
-	if readPending then return end
-	readPending = true
-	B.Despues(READ_DELAY, read)
+local function alRegistro()
+	if leyendo then return end
+	leyendo = true
+	B.Despues(ESPERA_LEER, leer)
 end
 
-local function settle()
-	settleUntil = GetTime() + SETTLE
-	onLog()
+local function calmar()
+	calmaHasta = ahora() + CALMA
+	alRegistro()
 end
 
--- Entregada (1.2.5): «¡Misión completada: [Misión]!». El título se lee antes
--- de que el registro la suelte; si ya no está, de la base de misiones.
-local turnedSaid = {}
-function onTurnIn(_, q)
+local function alEntregar(_, q)
 	q = tonumber(q)
-	if not (logLive and q) or B.Cliente.Secreto(q) then return end
-	local ahora = GetTime()
-	if turnedSaid[q] and ahora - turnedSaid[q] < 30 then return end
-	turnedSaid[q] = ahora
-	local link = questLink(q)
-	if link then say(ns.T("¡Misión completada: %s!"):format(link)) end
+	if not (oyeRegistro and q) or Cl.Secreto(q) then return end
+	local t = ahora()
+	if dichaEntrega[q] and t - dichaEntrega[q] < 30 then return end
+	dichaEntrega[q] = t
+	local e = enlace(q)
+	if e then decir(T("¡Misión completada: %s!"):format(e)) end
 end
 
 ---------------------------------------------------------------------------
--- Loot that starts a quest
+-- El objeto que recoges e inicia una misión (lo dice el juego: la misión del
+-- objeto en tus bolsas, que todavía no tienes).
 ---------------------------------------------------------------------------
-
--- The client's own lines for your loot (GlobalStrings LOOT_ITEM_SELF_MULTIPLE
--- "You receive loot: %sx%d.", LOOT_ITEM_SELF "You receive loot: %s.", in the
--- client's language) as patterns capturing the item link; the multiple one
--- first, as the single one would match it too.
-local lootPatterns
-local function patterns()
-	if lootPatterns then return lootPatterns end
-	lootPatterns = {}
-	for _, fmt in ipairs({ LOOT_ITEM_SELF_MULTIPLE, LOOT_ITEM_SELF }) do
-		if type(fmt) == "string" then
-			local p = fmt:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+local patrones
+local function patronesBotin()
+	if patrones then return patrones end
+	patrones = {}
+	-- «Recibes botín: %sx%d.» antes que «Recibes botín: %s.» (la segunda encaja en la primera).
+	for _, f in ipairs({ LOOT_ITEM_SELF_MULTIPLE, LOOT_ITEM_SELF }) do
+		if type(f) == "string" then
+			local p = f:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
 			p = p:gsub("%%%%s", "(.+)", 1):gsub("%%%%d", "%%d+")
-			lootPatterns[#lootPatterns + 1] = "^" .. p .. "$"
+			patrones[#patrones + 1] = "^" .. p .. "$"
 		end
 	end
-	return lootPatterns
+	return patrones
 end
 
--- The first quest item `id` starts that you have neither done nor taken,
--- from the quest database (as the item tooltip's "Starts a quest" line).
-local function startedBy(id)
-	local Q, Cl = ns.QuestDB, B.Cliente
-	local list = Q and Q.StartedBy and Q.StartedBy(id)
-	for _, q in ipairs(list or {}) do
-		if not lootSaid[q] and not Cl.MisionHecha(q) and not Cl.EnMision(q) then return q end
+local function misionDelObjeto(id)
+	local C = C_Container
+	if not (C and C.GetContainerNumSlots and C.GetContainerItemID and C.GetContainerItemQuestInfo) then return nil end
+	for bolsa = 0, (NUM_BAG_SLOTS or 4) do
+		for r = 1, C.GetContainerNumSlots(bolsa) or 0 do
+			if C.GetContainerItemID(bolsa, r) == id then
+				local info = C.GetContainerItemQuestInfo(bolsa, r)
+				local q = type(info) == "table" and tonumber(info.questID) or nil
+				if q and q > 0 and not info.isActive and not dichoBotin[q] and not Cl.MisionHecha(q) and not Cl.EnMision(q) then
+					return q
+				end
+			end
+		end
 	end
 	return nil
 end
 
-local function onLoot(_, msg)
-	local Cl = B.Cliente
-	if not lootLive or type(msg) ~= "string" or Cl.Secreto(msg) then return end
-	local link
-	for _, p in ipairs(patterns()) do
-		link = msg:match(p)
-		if link then break end
+local function alBotin(_, msg)
+	if not oyeBotin or not legible(msg) then return end
+	local objeto
+	for _, p in ipairs(patronesBotin()) do
+		objeto = msg:match(p)
+		if objeto then break end
 	end
-	local id = link and tonumber(link:match("|Hitem:(%d+)"))
-	local q = id and startedBy(id)
-	if not q then return end
-	lootSaid[q] = true
-	-- A quest not taken yet: its link needs the client to know it.
-	Cl.PedirMision(q)
-	B.Despues(READ_DELAY, function()
-		if not lootLive then return end
-		local ql = questLink(q)
-		if ql then say(L["looted %s, which starts %s"]:format(link, ql)) end
+	local id = objeto and tonumber(objeto:match("|Hitem:(%d+)"))
+	if not id then return end
+	-- El objeto llega a la bolsa justo después del mensaje.
+	B.Despues(ESPERA_LEER, function()
+		if not oyeBotin then return end
+		local q = misionDelObjeto(id)
+		if not q then return end
+		dichoBotin[q] = true
+		Cl.PedirMision(q) -- su enlace pide que el juego la conozca
+		B.Despues(ESPERA_LEER, function()
+			if not oyeBotin then return end
+			local e = enlace(q)
+			if e then decir(T("consiguió %s, que inicia %s"):format(objeto, e)) end
+		end)
 	end)
 end
 
 ---------------------------------------------------------------------------
--- Listening
+-- Prender y apagar lo que se escucha
 ---------------------------------------------------------------------------
+local function poner(ev, fn, si)
+	if si then B.Evento(ev, fn) else B.QuitarEvento(ev, fn) end
+end
 
--- Listens while a setting is on and you are in a party; solo, only the
--- roster events (with a setting on).
-local function apply()
-	-- 1.2.5: las líneas de tus misiones salen siempre (en tu chat si no van al grupo).
-	local chat, loot = true, B.Ajuste("party.chatLoot") and true or false
-	local enabled = chat or loot
-	if enabled then
-		B.Evento("GROUP_ROSTER_UPDATE", apply)
-		B.Evento("GROUP_LEFT", apply)
-	else
-		B.QuitarEvento("GROUP_ROSTER_UPDATE", apply)
-		B.QuitarEvento("GROUP_LEFT", apply)
+local function aplicar()
+	-- Las líneas de tus misiones salen siempre (a tu chat si no van al grupo).
+	local botin = B.Ajuste("party.chatLoot") and true or false
+	B.Evento("GROUP_ROSTER_UPDATE", aplicar)
+	B.Evento("GROUP_LEFT", aplicar)
+	enMarcha = not (IsInRaid and IsInRaid())
+	if not enMarcha then cola = {} end
+	olvidarIdos()
+	if enMarcha ~= oyeRegistro then
+		oyeRegistro = enMarcha
+		poner("QUEST_LOG_UPDATE", alRegistro, enMarcha)
+		poner("PLAYER_ENTERING_WORLD", calmar, enMarcha)
+		poner("QUEST_TURNED_IN", alEntregar, enMarcha)
+		if enMarcha then calmar() else visto, juntando = {}, {} end
 	end
-	-- 1.2.5: también solo (las líneas van a tu chat); nunca en banda.
-	local on = enabled and not (IsInRaid and IsInRaid())
-	live = on
-	if not on then queue = {} end
-	local wantLog, wantLoot = on and chat, on and loot
-	if wantLog ~= logLive then
-		logLive = wantLog
-		if wantLog then
-			B.Evento("QUEST_LOG_UPDATE", onLog)
-			B.Evento("PLAYER_ENTERING_WORLD", settle)
-			B.Evento("QUEST_TURNED_IN", onTurnIn)
-			settle()
-		else
-			B.QuitarEvento("QUEST_LOG_UPDATE", onLog)
-			B.QuitarEvento("PLAYER_ENTERING_WORLD", settle)
-			B.QuitarEvento("QUEST_TURNED_IN", onTurnIn)
-			state, batches = {}, {}
-		end
-	end
-	if wantLoot ~= lootLive then
-		lootLive = wantLoot
-		if wantLoot then
-			B.Evento("CHAT_MSG_LOOT", onLoot)
-		else
-			B.QuitarEvento("CHAT_MSG_LOOT", onLoot)
-		end
+	local quiereBotin = enMarcha and botin
+	if quiereBotin ~= oyeBotin then
+		oyeBotin = quiereBotin
+		poner("CHAT_MSG_LOOT", alBotin, quiereBotin)
 	end
 end
 
 ---------------------------------------------------------------------------
--- The chat filter: Polestar's star for Polestar users
+-- El filtro del chat del grupo
 ---------------------------------------------------------------------------
-
--- The tokens the marker starts with in every language (the locales'
--- L["{rt1} Polestar: "]: "{rt1} Polestar: ", frFR "{rt1} Polestar : ",
--- ruRU "{звезда} Polestar: ").
-local TOKENS = { "{rt1}", "{звезда}" }
-PartyChat.ICON = "|TInterface\\AddOns\\" .. ADDON .. "\\Media\\UI\\logo:0|t"
-
--- Una línea para tu propio chat (solo): el lobo de Alfa en vez de la marca.
-function PartyChat.Local(text)
-	local n = PartyChat.MarkerToken(text)
-	if n then return PartyChat.ICON .. text:sub(n + 1) end
-	return PartyChat.ICON .. " " .. text
-end
-
--- A line's marker token length, nil when it is no Polestar line.
-function PartyChat.MarkerToken(msg)
-	if type(msg) ~= "string" or B.Cliente.Secreto(msg) then return nil end
-	for _, t in ipairs(TOKENS) do
-		if msg:sub(1, #t) == t and msg:find("^ Alfa ?: ", #t + 1) then return #t end
+function Cg.Marca(msg)
+	if not legible(msg) then return nil end
+	for _, f in ipairs(FICHAS) do
+		if msg:sub(1, #f) == f and msg:find("^ Alfa ?: ", #f + 1) then return #f end
 	end
 	return nil
 end
 
--- ChatFrameUtil.AddMessageEventFilter's callback: true drops the line;
--- false and the arguments shows it with them.
-local function filter(_, _, msg, author, ...)
-	local n = PartyChat.MarkerToken(msg)
+function Cg.Local(texto)
+	local n = Cg.Marca(texto)
+	if n then return Cg.ICONO .. texto:sub(n + 1) end
+	return Cg.ICONO .. " " .. texto
+end
+
+-- true tira la línea; false y los argumentos la muestran con ellos.
+local function filtro(_, _, msg, autor, ...)
+	local n = Cg.Marca(msg)
 	if not n then return false end
-	if B.Cliente.SoyYo(author) then
+	if Cl.SoyYo(autor) then
 		if not B.Ajuste("party.chatEcho") then return true end
 	elseif B.Ajuste("party.chatHideOthers") then
 		return true
 	end
-	return false, PartyChat.ICON .. msg:sub(n + 1), author, ...
+	return false, Cg.ICONO .. msg:sub(n + 1), autor, ...
 end
 
-local FILTERED = { "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER" }
-local filtering = false
-local function addFilter()
-	local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
-	if filtering or not add then return end
-	filtering = true
-	for _, ev in ipairs(FILTERED) do add(ev, filter) end
+local CANALES = { "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER" }
+local conFiltro = false
+local function ponerFiltro()
+	local agregar = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
+	if conFiltro or not agregar then return end
+	conFiltro = true
+	for _, ev in ipairs(CANALES) do agregar(ev, filtro) end
 end
 
+B.Evento("CHAT_MSG_ADDON", alMensajeOculto)
 B.AlConectar(function()
-	addFilter()
-	apply()
+	ponerFiltro()
+	aplicar()
 end)
-B.Escuchar("SETTING_CHANGED", function(path)
-	if type(path) == "string" and (path == "" or path == "party" or path:find("^party%.chat")) and B.Conectado() then
-		apply()
-	end
+B.Escuchar("SETTING_CHANGED", function(ruta)
+	if type(ruta) ~= "string" or not B.Conectado() then return end
+	if ruta == "" or ruta == "party" or ruta:find("^party%.chat") then aplicar() end
 end)

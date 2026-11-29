@@ -29,6 +29,33 @@ local HISTORIA = 14
 
 M.ID = "comercio"
 
+-- 1.5.0 (C60): el día del historial es TU día (la medianoche de tu reloj), no
+-- el del meridiano de Greenwich: un precio visto a las 11 de la noche ya no cae
+-- en «mañana». El desfase de tu hora se calcula una vez por hora de juego
+-- (cambia con el horario de verano).
+local desfase, desfaseDesde, desfaseHasta = 0, 1, 0
+local function calcularDesfase(t)
+	local fecha, hora = rawget(_G, "date") or (os and os.date), rawget(_G, "time") or (os and os.time)
+	if type(fecha) ~= "function" or type(hora) ~= "function" then return 0 end
+	local ok, l = pcall(fecha, "*t", t)
+	local ok2, u = pcall(fecha, "!*t", t)
+	if not (ok and ok2 and type(l) == "table" and type(u) == "table") then return 0 end
+	u.isdst = l.isdst
+	local okL, tl = pcall(hora, l)
+	local okU, tu = pcall(hora, u)
+	if not (okL and okU and type(tl) == "number" and type(tu) == "number") then return 0 end
+	return tl - tu
+end
+function M.DiaDe(t)
+	t = tonumber(t) or 0
+	if t < desfaseDesde or t >= desfaseHasta then
+		desfase = calcularDesfase(t)
+		desfaseDesde = t - t % 3600
+		desfaseHasta = desfaseDesde + 3600
+	end
+	return floor((t + desfase) / DIA)
+end
+
 ---------------------------------------------------------------------------
 -- Utilidades
 ---------------------------------------------------------------------------
@@ -256,32 +283,76 @@ function M.EscribirHistoria(lista, desde)
 	return #partes > 0 and table.concat(partes, ",") or nil
 end
 
+-- 1.5.0 (O46): el historial se lee y se escribe en dos listas que se
+-- reusan (días y precios): anotar un precio ya no arma tablas nuevas (el
+-- escaneo de la subasta anota miles seguidas).
+local dias, precios, partes = {}, {}, {}
+local function leerEn(s)
+	local n, antes = 0, nil
+	if type(s) ~= "string" then return 0 end
+	for mas, d, p in s:gmatch("(%+?)(%d+):(%d+)") do
+		d = tonumber(d)
+		if mas == "+" and antes then d = antes + d end
+		antes = d
+		n = n + 1
+		dias[n], precios[n] = d, tonumber(p)
+	end
+	return n
+end
+local function escribirDe(desde, n)
+	local k, antes = 0, nil
+	for i = desde, n do
+		local d, p = dias[i], precios[i]
+		k = k + 1
+		if antes and d > antes then partes[k] = "+" .. (d - antes) .. ":" .. p else partes[k] = d .. ":" .. p end
+		antes = d
+	end
+	for i = #partes, k + 1, -1 do partes[i] = nil end
+	return k > 0 and table.concat(partes, ",", 1, k) or nil
+end
+M.LeerHistoriaEn = function(s) return leerEn(s), dias, precios end
+
 -- Agrega el precio del día al historial (el mínimo del día).
 function M.Historia(r, id, precio, fecha)
-	local dia = floor(fecha / DIA)
-	local lista = M.LeerHistoria(r.h[id])
-	local ultimo = lista[#lista]
-	if ultimo and ultimo[1] == dia then
-		if precio < ultimo[2] then ultimo[2] = precio end
+	local dia = M.DiaDe(fecha)
+	local n = leerEn(r.h[id])
+	if n > 0 and dias[n] == dia then
+		if precio < precios[n] then precios[n] = precio end
 	else
-		lista[#lista + 1] = { dia, precio }
+		n = n + 1
+		dias[n], precios[n] = dia, precio
 	end
-	r.h[id] = M.EscribirHistoria(lista, math.max(1, #lista - HISTORIA + 1))
+	r.h[id] = escribirDe(math.max(1, n - HISTORIA + 1), n)
 end
 
--- Tendencia: el último precio contra el promedio de los anteriores.
+-- 1.5.0 (C59): la mediana de una parte de la lista (sin tocarla): un día raro
+-- (alguien que vendió regalado, o a precio de locura) ya no mueve la tendencia.
+local orden = {}
+local function mediana(lista, desde, hasta)
+	local k = 0
+	for i = desde, hasta do
+		k = k + 1
+		orden[k] = lista[i]
+	end
+	for i = #orden, k + 1, -1 do orden[i] = nil end
+	if k == 0 then return nil end
+	table.sort(orden)
+	if k % 2 == 1 then return orden[(k + 1) / 2] end
+	return (orden[k / 2] + orden[k / 2 + 1]) / 2
+end
+M.Mediana = mediana
+
+-- Tendencia: el último precio contra la mediana de los anteriores.
 -- -> fracción (+0.12 = sube 12 %) o nil sin historia suficiente.
 function M.Tendencia(id)
 	local r = M.Reino()
 	local s = r.h[id]
 	if type(s) ~= "string" then return nil end
-	local lista = M.LeerHistoria(s)
-	if #lista < 2 then return nil end
-	local suma = 0
-	for i = 1, #lista - 1 do suma = suma + lista[i][2] end
-	local prom = suma / (#lista - 1)
-	if prom <= 0 then return nil end
-	return (lista[#lista][2] - prom) / prom
+	local n = leerEn(s)
+	if n < 2 then return nil end
+	local base = mediana(precios, 1, n - 1)
+	if not base or base <= 0 then return nil end
+	return (precios[n] - base) / base
 end
 
 -- 1.4.3 (plan 56): la tendencia en palabras, con tus propias lecturas (hacen
@@ -447,7 +518,7 @@ function M.Podar(ahora, enTarea)
 	local d = M.Datos()
 	ahora = ahora or M.Ahora()
 	local limite = ahora - PODAR_DIAS * DIA
-	local desdeDia = floor((ahora - HISTORIA_DIAS * DIA) / DIA)
+	local desdeDia = M.DiaDe(ahora - HISTORIA_DIAS * DIA)
 	local quitados = 0
 	local vuelta = 0
 	local function ceder()
@@ -871,7 +942,7 @@ local function leerComerciante()
 	d.comprarDe = type(d.comprarDe) == "table" and d.comprarDe or {}
 	d.comprarT = type(d.comprarT) == "table" and d.comprarT or {}
 	d.comerciantesPos = type(d.comerciantesPos) == "table" and d.comerciantesPos or {}
-	local hoy = floor(M.Ahora() / DIA)
+	local hoy = M.DiaDe(M.Ahora())
 	local quien = N.Leer(UnitName and UnitName("npc"))
 	local zona = N.Leer(GetRealZoneText and GetRealZoneText())
 	local donde
@@ -944,7 +1015,7 @@ function M.PodarComprar()
 	for _ in pairs(d.comprar) do n = n + 1 end
 	if n <= M.TOPE_COMPRAR then return 0 end
 	local lista = {}
-	local hoy = floor(M.Ahora() / DIA)
+	local hoy = M.DiaDe(M.Ahora())
 	for id in pairs(d.comprar) do
 		if not d.comprarT[id] then d.comprarT[id] = hoy end
 		lista[#lista + 1] = id

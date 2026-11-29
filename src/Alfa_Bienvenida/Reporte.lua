@@ -27,7 +27,7 @@
 -- reino. Lleva el tipo, tu texto, la versión de Alfa y del cliente, el idioma,
 -- tu clase y nivel, la zona, la guía que seguías y, si es un error, los
 -- últimos errores de Lua de Alfa (con su versión y cuántas veces salieron) y
--- lo que el juego le bloqueó (Alfa.Blocked). Cabe en un mensaje de Discord.
+-- lo que el juego le bloqueó (N.Bloqueos). Cabe en un mensaje de Discord.
 --
 -- El buzón (contrato con el instalador): la variable guardada AlfaNucleoDB
 -- (WTF/Account/<CUENTA>/SavedVariables/Alfa_Nucleo.lua), en
@@ -50,7 +50,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -260,7 +259,7 @@ local function renglones(t)
 			pon("Error: ninguno atrapado en esta sesión")
 		end
 		-- Lo que el juego le bloqueó a Alfa.
-		local ok2, b = pcall(function() return A.Blocked and A.Blocked() end)
+		local ok2, b = pcall(function() return N.Bloqueos and N.Bloqueos() end) -- 1.5.0: la lista de Alfa (Errores.lua)
 		b = ok2 and type(b) == "table" and b or {}
 		if #b == 0 then
 			pon("Acciones bloqueadas: ninguna")

@@ -161,6 +161,9 @@ local function pintar()
 	elseif p == 2 then
 		sobre = format(L["Paso %d de %d"], 2, 3)
 		texto = Pv.Principal(estado.clave)
+		-- 1.5.0 (U10): y el control de verdad con el que empieza la página.
+		local _, nombre = Pv.ControlPrincipal()
+		if nombre then texto = texto .. "\n" .. format(L["Empieza por aquí: «%s»."], nombre) end
 		franja.Ensenar:SetTexto(L["Siguiente"])
 	else
 		sobre = format(L["Paso %d de %d"], 3, 3)
@@ -179,12 +182,24 @@ local function pintar()
 	-- (una página con pestañas no muestra su título: se señalan las pestañas)
 	local titulo = win and ((win.Title and win.Title:IsShown() and (win.Title:GetText() or "") ~= "" and win.Title) or win.TabRow)
 	if p == 1 then senalar(titulo)
-	elseif p == 2 then senalar(win and (win.Scroll or win.Body))
+	elseif p == 2 then senalar(Pv.ControlPrincipal() or (win and (win.Scroll or win.Body)))
 	elseif p == 3 then senalar(win and win.psLyaHelp)
 	elseif marco then marco:Hide() end
 end
 
 function Pv.Visible() return franja ~= nil and franja:IsShown() end
+
+-- 1.5.0 (U10): el paso 2 señala un control de verdad de la página (el primero
+-- que se ve y se puede tocar: N.Ventana.ControlPrincipal); sin uno, el cuerpo.
+-- -> marco, nombre | nil
+function Pv.ControlPrincipal()
+	local O = N.Ventana
+	if not (O and type(O.ControlPrincipal) == "function") then return nil end
+	local ok, f, nombre = pcall(O.ControlPrincipal)
+	if not ok or not f then return nil end
+	if type(nombre) == "string" and #nombre > 60 then nombre = nil end
+	return f, nombre
+end
 
 -- 1.4.8 (U75): Lya con las preguntas de esta página (lo mismo que el «?»).
 function Pv.HayLya()

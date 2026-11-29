@@ -1,314 +1,292 @@
--- Alfa 1.3.2: el botón «Alfa» del menú Esc hace lo mismo que el ícono del
--- minimapa: clic, cierra el menú y abre la ventana de Alfa (la última página
--- que viste); clic derecho, el mismo menú de Alfa (UI/Options.lua,
--- O.MenuAlfa); y el mismo cuadro al pasar el ratón (Maps.ButtonTip).
+-- Alfa - el botón «Alfa» del menú Esc (toxic3000 / La Jauría). GPL-3.0.
 --
--- A "Polestar" button in the game menu (Esc), setting ui.gameMenuButton (on
--- by default, under Appearance > Windows > Menus). It works in combat too.
+-- 1.5.0: escrito de nuevo para Alfa (paquete 2), igual al usarlo:
+--   * clic: cierra el menú Esc y abre la ventana de Alfa (la última página
+--     vista), trayendo de vuelta un Alfa oculto; sirve también en combate;
+--   * clic derecho: el menú de Alfa, a su derecha (el Esc sigue abierto hasta
+--     que eliges una fila);
+--   * al pasar el ratón, el mismo cuadro que el lobo del minimapa.
+-- Ajuste ui.gameMenuButton (de fábrica prendido; Apariencia > Ventanas > Menús).
 --
--- Where: in the addon section near the top (Fitz, 2026-11-09: not under
--- "Return to Game"). Forever's menu (Blizzard_GameMenu) builds its buttons
--- in InitButtons from a pool, then a vertical layout stacks every shown
--- child by layoutIndex, a button's topPadding opening a section (Options,
--- Shop | AddOns, Edit Mode, Support, Macros | Log Out, Exit Game | Return to
--- Game). Ours is our own child of the menu with a layoutIndex between Shop's
--- (Options' without a shop) and the next button's and a section's padding:
--- a small section of its own after Shop. With EllesmereUI's button shown
--- there (EllesmereUI anchors its buttons below Shop and moves the menu's
--- buttons down to make room), ours goes right under EllesmereUI's last
--- button, and a spacer of ours in the layout keeps the room for it.
+-- Dónde: en la sección de addons de arriba, tras «Tienda» (u «Opciones» sin
+-- tienda). El menú de Forever arma sus botones en InitButtons y los apila por
+-- layoutIndex; el nuestro es hijo suyo con un layoutIndex entre el de la
+-- tienda y el siguiente, abriendo su propia sección. Si EllesmereUI puso los
+-- suyos bajo la tienda, el nuestro va justo debajo de su último botón y un
+-- separador nuestro guarda su lugar en el apilado.
+-- Aspecto: con la plantilla de botón del propio menú (se ve como sus
+-- vecinos); si una piel restyla los botones del menú, cada vez que se abre el
+-- nuestro copia, solo leyendo, lo que se ve del botón al que sigue (qué
+-- texturas esconde, la letra y su color) y, si esos van planos, le pone un
+-- fondo plano propio con borde (con EllesmereUI, su propio borde).
+-- Nada de Blizzard se escribe ni se mueve: los marcos son nuestros, el gancho
+-- tras InitButtons solo lee. Un menú viejo (sin InitButtons) lo lleva bajo su
+-- orilla de abajo. Con la interfaz de mando no hay botón.
 --
--- Look: ours is made from the menu's own button template (its buttonTemplate,
--- GameMenuFrameButtonTemplate: the plain client's red three-slice button),
--- so it looks like its neighbours. A skin that restyles the menu's pooled
--- buttons (EllesmereUI's flat dark buttons) never reaches ours, so each time
--- the menu opens ours mirrors the button it follows, read only: a template
--- texture hidden there is hidden on ours, the label takes its font and
--- colour, and a skinned neighbour (its three slices hidden) gets a flat
--- inset of ours behind the label in the skin's colour and border (when
--- EllesmereUI is loaded, through its own border function on our frame).
---
--- Taint: nothing of Blizzard's is written or moved. Our frames are made
--- under UIParent and then set under the menu; the hook after InitButtons
--- only reads the pool's buttons (their text, layoutIndex and size) and sets
--- fields on our own frames; the menu's own Layout places them. A client
--- with no InitButtons (the older menu of fixed buttons) gets the button
--- below the menu's bottom edge. Esc keeps closing the menu as before.
---
--- With the gamepad interface (ns.GamepadUI) there is no button: its focus
--- owns the game menu, and a frame of ours in it would be one more to walk.
---
--- Cost: two frames, made the first time the menu opens with the setting on.
+--   AlfaBase.BotonEsc = Be
+--   Be.Abrir(), Be.Menu(boton), Be.Espejo(boton, vecino), Be.Refrescar(), Be.Boton(), Be.Separador()
 
-local ADDON, ns = ...
 local B = AlfaBase
-local UI = ns.UI
 
-B.Fabrica("ui", {
-	gameMenuButton = true,
-})
+B.Fabrica("ui", { gameMenuButton = true })
 
-local GameMenu = {}
-UI.GameMenu = GameMenu
+local type, ipairs, pcall = type, ipairs, pcall
 
-local SECTION = 20 -- the menu's own section gap (MainMenuFrameMixin.AddSection)
-local GAP = 4 -- under EllesmereUI's last button, as its two buttons are apart
+local Be = {}
+B.BotonEsc = Be
 
-local button, spacer, ref -- ref: the menu's button ours follows this opening
-local look -- our flat inset for a skinned menu: { frame, bg, edges, hl }
+local SECCION = 20 -- el espacio con que el menú abre una sección
+local BAJO_EUI = 4 -- bajo el último botón de EllesmereUI
 
-local function closeMenu()
-	local menu = _G.GameMenuFrame
-	if menu and menu:IsShown() and not B.MandoActivo() then
-		if HideUIPanel then HideUIPanel(menu) else menu:Hide() end
-	end
+local boton, separador, vecino -- vecino: el botón del menú que sigue el nuestro
+local plano -- { marco, fondo, orillas, brillo }: el fondo plano para un menú con piel
+
+local function quiere() return B.Ajuste("ui.gameMenuButton") and not B.MandoActivo() end
+
+local function cerrarEsc()
+	local m = rawget(_G, "GameMenuFrame")
+	if not (m and m:IsShown()) or B.MandoActivo() then return end
+	if HideUIPanel then HideUIPanel(m) else m:Hide() end
 end
 
--- A way in that stays while Alfa is hidden: it brings Alfa back, then opens
--- Alfa's window (Alfa 1.3.2: the same as the minimap button's click).
-function GameMenu.Open()
-	closeMenu()
+local function globo(self)
+	local Mm = B.Minimapa
+	if Mm and Mm.Globo then Mm.Globo(self, nil, true) end
+end
+local function sinGlobo(self)
+	local Nu = rawget(_G, "AlfaNucleo")
+	local P = type(Nu) == "table" and Nu.Kit and Nu.Kit.Piezas
+	if P and P.OcultarGlobo then P.OcultarGlobo(self)
+	elseif GameTooltip and GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+end
+
+function Be.Abrir()
+	cerrarEsc()
 	B.Ocultar(false)
 	B.Emitir("SHOW_OPTIONS")
 end
 
--- Right-click: Alfa's menu, beside the button. The game menu stays open
--- under it until a row is picked; a row that opens something closes it.
-function GameMenu.Menu(b)
-	local O = B.Ventana -- (N.Ventana: la ventana de Alfa, UI/Options.lua)
-	if not (O and O.MenuAlfa) then return GameMenu.Open() end
-	if ns.Widgets then ns.Widgets.HideTooltip(b) end
-	return O.MenuAlfa(b, { point = "TOPLEFT", relPoint = "TOPRIGHT", x = 6, y = 0 })
+function Be.Menu(b)
+	local V = B.Ventana
+	if not (V and V.MenuAlfa) then return Be.Abrir() end
+	sinGlobo(b)
+	return V.MenuAlfa(b, { point = "TOPLEFT", relPoint = "TOPRIGHT", x = 6, y = 0 })
 end
 
-local function wanted() return B.Ajuste("ui.gameMenuButton") and not B.MandoActivo() end
-
-local function build(menu, template)
-	if button then return button end
-	button = CreateFrame("Button", "AlfaGameMenuButton", UIParent, template)
-	button:SetParent(menu)
-	button:SetSize(144, 21)
-	button:SetText("Alfa")
-	button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	button:SetScript("OnClick", function(self, which)
+local function crear(menu, plantilla)
+	if boton then return boton end
+	-- Creado bajo UIParent y luego puesto en el menú: nada del menú se toca al crearlo.
+	local b = CreateFrame("Button", "AlfaGameMenuButton", UIParent, plantilla)
+	b:SetParent(menu)
+	b:SetSize(144, 21)
+	b:SetText("Alfa")
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b:SetScript("OnClick", function(self, cual)
 		if SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION then B.Sonido(SOUNDKIT.IG_MAINMENU_OPTION) end
-		if which == "RightButton" then return GameMenu.Menu(self) end
-		GameMenu.Open()
+		if cual == "RightButton" then Be.Menu(self) else Be.Abrir() end
 	end)
-	-- The same tooltip as the minimap button's (Maps.ButtonTip).
-	button:HookScript("OnEnter", function(self)
-		local M = ns.Maps
-		if M and M.ButtonTip then M.ButtonTip(self, nil, true) end
-	end)
-	button:HookScript("OnLeave", function(self)
-		if ns.Widgets then ns.Widgets.HideTooltip(self) end
-	end)
-	button:Hide()
-	return button
+	b:HookScript("OnEnter", globo)
+	b:HookScript("OnLeave", sinGlobo)
+	b:Hide()
+	boton = b
+	return b
 end
 
--- The pooled button ours follows: Shop, else Options; and the next layout
--- index after it (the next button's, or one more).
-local function anchorButton(menu)
+-- El botón del menú que seguimos (Tienda; si no, Opciones), su layoutIndex y
+-- el siguiente índice que ya usa el menú (o uno más).
+local function tras(menu)
 	local pool = menu.buttonPool
 	if not (pool and pool.EnumerateActive) then return nil end
-	local shop, options, indexes = nil, nil, {}
+	local tienda, opciones, usados = nil, nil, {}
 	for b in pool:EnumerateActive() do
-		local text = b.GetText and b:GetText()
-		if text ~= nil and text == _G.BLIZZARD_STORE then shop = b end
-		if text ~= nil and text == _G.GAMEMENU_OPTIONS then options = b end
-		if type(b.layoutIndex) == "number" then indexes[#indexes + 1] = b.layoutIndex end
+		local t = b.GetText and b:GetText()
+		if t ~= nil and t == rawget(_G, "BLIZZARD_STORE") then tienda = b end
+		if t ~= nil and t == rawget(_G, "GAMEMENU_OPTIONS") then opciones = b end
+		if type(b.layoutIndex) == "number" then usados[#usados + 1] = b.layoutIndex end
 	end
-	local after = shop or options
-	if not (after and type(after.layoutIndex) == "number") then return nil end
-	local nextIndex = after.layoutIndex + 1
-	for _, i in ipairs(indexes) do
-		if i > after.layoutIndex and i < nextIndex then nextIndex = i end
+	local ref = tienda or opciones
+	if not (ref and type(ref.layoutIndex) == "number") then return nil end
+	local desde, hasta = ref.layoutIndex, ref.layoutIndex + 1
+	for _, i in ipairs(usados) do
+		if i > desde and i < hasta then hasta = i end
 	end
-	return after, after.layoutIndex, nextIndex
+	return ref, desde, hasta
 end
 
--- EllesmereUI's last button shown under Shop this time, or nil: it shows them
--- out of combat unless its settings hide them (EllesmereUIDB, read only).
-local function ellesmereLast()
-	local main, unlock = _G.EllesmereUI_GameMenuButton, _G.EllesmereUI_UnlockMenuButton
-	if not main or (InCombatLockdown and InCombatLockdown()) then return nil end
-	local db = _G.EllesmereUIDB
-	local showMain = not (type(db) == "table" and db.hideGameMenuButton)
-	local showUnlock = unlock ~= nil and type(db) == "table" and db.hideUnlockMenuButton == false
-	if showUnlock then return unlock end
-	if showMain then return main end
+-- El último botón que EllesmereUI muestra esta vez bajo la tienda, o nil
+-- (sus ajustes, solo leídos; en combate no los muestra).
+local function ultimoDeEUI()
+	local principal, desbloquear = rawget(_G, "EllesmereUI_GameMenuButton"), rawget(_G, "EllesmereUI_UnlockMenuButton")
+	if not principal or (InCombatLockdown and InCombatLockdown()) then return nil end
+	local db = rawget(_G, "EllesmereUIDB")
+	local conDb = type(db) == "table"
+	if desbloquear and conDb and db.hideUnlockMenuButton == false then return desbloquear end
+	if not (conDb and db.hideGameMenuButton) then return principal end
 	return nil
 end
 
--- A skinned menu button: its three-slice parts are there and hidden.
-local function skinned(r)
-	local parts = 0
+-- Un botón del menú con piel: tiene sus tres partes y las tres escondidas.
+local function conPiel(r)
+	local partes = 0
 	for _, k in ipairs({ "Left", "Middle", "Right" }) do
 		local t = r[k]
 		if type(t) == "table" and t.GetAlpha then
 			if (t:GetAlpha() or 1) > 0 then return false end
-			parts = parts + 1
+			partes = partes + 1
 		end
 	end
-	return parts > 0
+	return partes > 0
 end
 
-local function textures(f)
-	local out = {}
+local function texturasDe(f)
+	local lista = {}
 	for _, r in ipairs({ f:GetRegions() }) do
-		if r.IsObjectType and r:IsObjectType("Texture") then out[#out + 1] = r end
+		if r.IsObjectType and r:IsObjectType("Texture") then lista[#lista + 1] = r end
 	end
-	return out
+	return lista
 end
 
--- Our flat inset: the skin's background and a 1px border, 2px inside the
--- button (as the skinned neighbour's inset sits), a light hover.
-local function flatLook(b)
-	if look then return look end
+-- El fondo plano: 2 px adentro del botón (como el del vecino con piel), una
+-- orilla de 1 px y un brillo suave al pasar el ratón.
+local function fondoPlano(b)
+	if plano then return plano end
 	local f = CreateFrame("Frame", nil, UIParent)
 	f:SetParent(b)
 	f:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2)
 	f:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
 	f:SetFrameLevel(b:GetFrameLevel())
-	local bg = f:CreateTexture(nil, "BACKGROUND", nil, -6)
-	bg:SetAllPoints(f)
-	local edges = {}
-	for i, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+	local fondo = f:CreateTexture(nil, "BACKGROUND", nil, -6)
+	fondo:SetAllPoints(f)
+	local orillas = {}
+	local LADOS = {
+		{ "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true },
+		{ "TOPLEFT", "BOTTOMLEFT", false }, { "TOPRIGHT", "BOTTOMRIGHT", false },
+	}
+	for i, l in ipairs(LADOS) do
 		local e = f:CreateTexture(nil, "OVERLAY", nil, 7)
-		e:SetPoint(side[1], f, side[1], 0, 0)
-		e:SetPoint(side[2], f, side[2], 0, 0)
-		if i <= 2 then e:SetHeight(1) else e:SetWidth(1) end
-		edges[i] = e
+		e:SetPoint(l[1], f, l[1], 0, 0)
+		e:SetPoint(l[2], f, l[2], 0, 0)
+		if l[3] then e:SetHeight(1) else e:SetWidth(1) end
+		orillas[i] = e
 	end
-	local hl = b:CreateTexture(nil, "HIGHLIGHT")
-	hl:SetAllPoints(f)
-	hl:SetColorTexture(1, 1, 1, 0.1)
-	look = { frame = f, bg = bg, edges = edges, hl = hl }
-	return look
+	local brillo = b:CreateTexture(nil, "HIGHLIGHT")
+	brillo:SetAllPoints(f)
+	brillo:SetColorTexture(1, 1, 1, 0.1)
+	plano = { marco = f, fondo = fondo, orillas = orillas, brillo = brillo }
+	return plano
 end
 
--- Ours takes the look of the menu's button r (read only).
-function GameMenu.Mirror(b, r)
-	b, r = b or button, r or ref
+-- El nuestro toma lo que se ve del botón del menú `r` (solo leyendo).
+function Be.Espejo(b, r)
+	b, r = b or boton, r or vecino
 	if not (b and r) then return end
-	local skin = skinned(r)
-	local theirs, n = textures(r), 0
-	for _, t in ipairs(textures(b)) do
-		if not (look and (t == look.hl)) then
-			n = n + 1
-			local other = theirs[n]
-			t:SetAlpha(skin and other and (other:GetAlpha() or 1) or 1)
+	local piel = conPiel(r)
+	local suyas, i = texturasDe(r), 0
+	for _, t in ipairs(texturasDe(b)) do
+		if not (plano and t == plano.brillo) then
+			i = i + 1
+			local otra = suyas[i]
+			t:SetAlpha((piel and otra) and (otra:GetAlpha() or 1) or 1)
 		end
 	end
-	local mine, other = b:GetFontString(), r.GetFontString and r:GetFontString()
-	if mine and other then
-		local path, size, flags = other:GetFont()
-		if path then mine:SetFont(path, size, flags or "") end
-		local cr, cg, cb, ca = other:GetTextColor()
-		if cr then mine:SetTextColor(cr, cg, cb, ca or 1) end
+	local mio, suyo = b:GetFontString(), r.GetFontString and r:GetFontString()
+	if mio and suyo then
+		local archivo, tam, banderas = suyo:GetFont()
+		if archivo then mio:SetFont(archivo, tam, banderas or "") end
+		local cr, cg, cb, ca = suyo:GetTextColor()
+		if cr then mio:SetTextColor(cr, cg, cb, ca or 1) end
 	end
-	if not skin then
-		if look then look.frame:Hide(); look.hl:Hide() end
+	if not piel then
+		if plano then plano.marco:Hide() plano.brillo:Hide() end
 		return
 	end
-	local l = flatLook(b)
-	local db, eui = _G.EllesmereUIDB, _G.EllesmereUI
+	local p = fondoPlano(b)
+	local db, eui = rawget(_G, "EllesmereUIDB"), rawget(_G, "EllesmereUI")
 	local c = type(db) == "table" and type(db.popupMenuButtonBackgroundColor) == "table" and db.popupMenuButtonBackgroundColor or nil
-	l.bg:SetColorTexture(c and c.r or 0.1, c and c.g or 0.1, c and c.b or 0.1, c and c.a or 0.8)
-	local themed = type(eui) == "table" and type(eui._applyBlizzardConfiguredBorder) == "function"
-		and pcall(eui._applyBlizzardConfiguredBorder, l.frame, "popupMenuButton", 1)
-	for _, e in ipairs(l.edges) do
-		if themed then e:Hide() else e:SetColorTexture(1, 1, 1, 0.08); e:Show() end
+	p.fondo:SetColorTexture(c and c.r or 0.1, c and c.g or 0.1, c and c.b or 0.1, c and c.a or 0.8)
+	local suBorde = type(eui) == "table" and type(eui._applyBlizzardConfiguredBorder) == "function"
+		and pcall(eui._applyBlizzardConfiguredBorder, p.marco, "popupMenuButton", 1)
+	for _, e in ipairs(p.orillas) do
+		if suBorde then e:Hide() else e:SetColorTexture(1, 1, 1, 0.08) e:Show() end
 	end
-	l.frame:Show()
-	l.hl:Show()
+	p.marco:Show()
+	p.brillo:Show()
 end
 
--- After the menu's InitButtons, before its Layout: place ours for this opening.
-local function place(menu)
-	local b = button
-	if not wanted() then
-		if b then b:Hide() end
-		if spacer then spacer:Hide() end
-		return
-	end
-	local after, index, nextIndex = anchorButton(menu)
-	if not after then
-		if b then b:Hide() end
-		if spacer then spacer:Hide() end
-		return
-	end
-	b = build(menu, type(menu.buttonTemplate) == "string" and menu.buttonTemplate or "MainMenuFrameButtonTemplate")
-	ref = after
-	local w, h = after:GetWidth(), after:GetHeight()
+local function esconder()
+	if boton then boton:Hide() end
+	if separador then separador:Hide() end
+end
+
+-- Tras InitButtons del menú (antes de que lo apile): el nuestro en su lugar.
+local function alArmarMenu(menu)
+	if not quiere() then return esconder() end
+	local ref, desde, hasta = tras(menu)
+	if not ref then return esconder() end
+	local b = crear(menu, type(menu.buttonTemplate) == "string" and menu.buttonTemplate or "MainMenuFrameButtonTemplate")
+	vecino = ref
+	local w, h = ref:GetWidth(), ref:GetHeight()
 	if w and w > 0 and h and h > 0 then b:SetSize(w, h) end
-	local mid = index + (nextIndex - index) / 2
-	local eui = ellesmereLast()
+	local entre = desde + (hasta - desde) / 2
+	local eui = ultimoDeEUI()
 	b:ClearAllPoints()
 	if eui then
-		-- Under EllesmereUI's buttons; our spacer holds our room in the layout.
-		if not spacer then
-			spacer = CreateFrame("Frame", nil, UIParent)
-			spacer:SetParent(menu)
+		if not separador then
+			separador = CreateFrame("Frame", nil, UIParent)
+			separador:SetParent(menu)
 		end
-		spacer:SetSize(1, b:GetHeight() + GAP)
-		spacer.layoutIndex, spacer.topPadding = mid, nil
-		spacer:Show()
+		separador:SetSize(1, b:GetHeight() + BAJO_EUI)
+		separador.layoutIndex, separador.topPadding = entre, nil
+		separador:Show()
 		b.layoutIndex, b.topPadding = nil, nil
-		b:SetPoint("TOP", eui, "BOTTOM", 0, -GAP)
+		b:SetPoint("TOP", eui, "BOTTOM", 0, -BAJO_EUI)
 	else
-		if spacer then spacer:Hide() end
-		b.layoutIndex, b.topPadding = mid, SECTION
+		if separador then separador:Hide() end
+		b.layoutIndex, b.topPadding = entre, SECCION
 	end
-	GameMenu.Mirror(b, after)
+	Be.Espejo(b, ref)
 	b:Show()
 end
 
--- The older menu (no InitButtons): our button below the menu's bottom edge.
-function GameMenu.Refresh()
-	local menu = _G.GameMenuFrame
-	if not menu or GameMenu.managed then return end
-	if wanted() then
-		build(menu, "UIPanelButtonTemplate")
-		local ref = _G.GameMenuButtonContinue
-		local w, h = ref and ref:GetWidth() or 0, ref and ref:GetHeight() or 0
-		button:SetSize(w > 0 and w or 144, h > 0 and h or 21)
-		button:ClearAllPoints()
-		button:SetPoint("TOP", menu, "BOTTOM", 0, -4)
-		button:Show()
-	elseif button then
-		button:Hide()
-	end
-end
-
--- The button, once made (nil before the menu first opened with it on).
-function GameMenu.Button() return button end
-function GameMenu.Spacer() return spacer end
-
-local function hook()
-	local menu = _G.GameMenuFrame
-	if not menu or GameMenu.hooked then return end
-	GameMenu.hooked = true
-	-- The menu's own layout methods are its mixin's, copied into its table.
-	if type(rawget(menu, "InitButtons")) == "function" then
-		GameMenu.managed = true
-		hooksecurefunc(menu, "InitButtons", place)
-		menu:HookScript("OnShow", function() if button and button:IsShown() then GameMenu.Mirror() end end)
+-- El menú viejo (botones fijos, sin InitButtons): bajo su orilla.
+function Be.Refrescar()
+	local menu = rawget(_G, "GameMenuFrame")
+	if not menu or Be.conInit then return end
+	if not quiere() then
+		if boton then boton:Hide() end
 		return
 	end
-	menu:HookScript("OnShow", GameMenu.Refresh)
+	crear(menu, "UIPanelButtonTemplate")
+	local cont = rawget(_G, "GameMenuButtonContinue")
+	local w, h = cont and cont:GetWidth() or 0, cont and cont:GetHeight() or 0
+	boton:SetSize(w > 0 and w or 144, h > 0 and h or 21)
+	boton:ClearAllPoints()
+	boton:SetPoint("TOP", menu, "BOTTOM", 0, -4)
+	boton:Show()
 end
 
--- Turned off with the menu open: ours go now (the menu closes its gap when
--- it opens next); turned on, they come with the next opening.
-B.Escuchar("SETTING_CHANGED", function(path)
-	if path ~= "ui.gameMenuButton" and path ~= "ui" and path ~= "" then return end
-	if not GameMenu.managed then return GameMenu.Refresh() end
-	if not wanted() then
-		if button then button:Hide() end
-		if spacer then spacer:Hide() end
+function Be.Boton() return boton end
+function Be.Separador() return separador end
+
+local function engancharMenu()
+	local menu = rawget(_G, "GameMenuFrame")
+	if not menu or Be.enganchado then return end
+	Be.enganchado = true
+	if type(rawget(menu, "InitButtons")) == "function" then
+		Be.conInit = true
+		hooksecurefunc(menu, "InitButtons", alArmarMenu)
+		menu:HookScript("OnShow", function() if boton and boton:IsShown() then Be.Espejo() end end)
+	else
+		menu:HookScript("OnShow", Be.Refrescar)
 	end
+end
+
+-- Apagado con el menú abierto: se va ya (el menú cierra el hueco la próxima
+-- vez); prendido, sale la próxima vez que se abre.
+B.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta ~= "ui.gameMenuButton" and ruta ~= "ui" and ruta ~= "" then return end
+	if not Be.conInit then return Be.Refrescar() end
+	if not quiere() then esconder() end
 end)
 
-B.AlConectar(hook)
+B.AlConectar(engancharMenu)

@@ -1,0 +1,13 @@
+# Instrucciones comunes para los paquetes de la 1.5.0 (Alfa independiente)
+
+Todo lo de `docs/notas-1.4.7/BRIEF.md`, `docs/notas-1.4.8/BRIEF.md` y `docs/notas-1.4.9/BRIEF.md` sigue valiendo — **léelos enteros, sobre todo la barra de calidad** (muy pulcro; óptimo en cualquier PC; para el novato y el experto; no agregar marca de La Jauría; conservar el tema, los colores y el estilo de Alfa Forever). Lee también `docs/PLAN-1.4.7-1.5.0.md` (sección 1.5.0 y «Riesgos») y `docs/notas-1.4.8/pendientes.md` (lo que quedó de versiones anteriores; si algo de ahí cae en tus carpetas, hazlo).
+
+**La meta de la 1.5.0:** Alfa sin Polestar ni ningún addon ajeno (fuera también GatherLite, los niveles de pfQuest, OpenMap y TerrainWorldMap). Al terminar esta oleada, **en tus archivos no debe quedar ningún uso del motor** (`A.*`, `Alfa.*`, `ns.*` del motor, `M.Motor(...)`): `python -I tools/sin_polestar.py --contar` de tus módulos → 0. Lo que no tenga reemplazo propio todavía: anótalo con precisión en tus notas (qué, dónde, qué falta) — no lo inventes en tu módulo y no lo dejes en silencio.
+
+**Escribir de cero, nunca copiar:** donde hoy hay código que vino de Polestar (los archivos de `motor/` que «reescriben uno de Polestar», o funciones del motor que hoy se llaman), escribe la versión de Alfa **leyendo el comportamiento** (qué hace, qué espera quien lo llama) pero **sin copiar su código** (ni estructura calcada ni comentarios). Mismo aspecto y mismo comportamiento para el jugador; los ajustes guardados (`AlfaDB.settings`, `AlfaCharDB`, `AlfaNucleoDB`) se leen con las mismas rutas.
+
+Cambios para esta versión:
+- Notas en `docs/notas-1.5.0/<paq>.md`; textos en `textos/<loc>/Alfa_1.5.0-<paq>.json`; build en `ALFA_DIST=dist15-<paq>`.
+- Las APIs propias: `docs/notas-1.4.7/base.md` (AlfaBase), `docs/notas-1.4.8/base.md` (N.Cliente, Kit, N.Capa, N.Ventana), `docs/notas-1.4.9/base.md` (N.Viaje), `src/Alfa_Mundo/Pines.lua` (N.Pines), `src/Alfa_Nucleo/Diario.lua` (N.AlDiario), `src/Alfa_Nucleo/DatosPropios.lua` (AlfaDatos), `src/Alfa_Builds/Puntaje.lua` (N.Equipo), `src/Alfa_Comodidades/Calidad.lua` (AlfaComodidades). Si necesitas algo nuevo en una API que no es tuya, agrégalo **en tus carpetas** como ayudante y anótalo para el coordinador.
+- Pruebas viejas que simulaban el motor: simula lo propio («puente 1.5.0»). Cada cambio con su prueba que **falle con HEAD** (`python -I tools/falla_antes.py`).
+- `tools/sin_polestar.py --contar` no debe subir; no corras `--aceptar`. `tools/fabrica.py` sin cambios salvo lo que tu encargo pida con su migración (números libres desde la 6: pregunta por mensaje al coordinador antes de tomar uno).

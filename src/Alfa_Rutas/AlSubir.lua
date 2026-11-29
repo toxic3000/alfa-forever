@@ -14,7 +14,7 @@
 -- Ajuste: rutas.nuevasNivel (de fábrica, sí). Comando: /alfa rutas nuevas.
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 local Su = {}
 M.AlSubir = Su
 
@@ -31,8 +31,7 @@ local function miNivel() return tonumber(UnitLevel and UnitLevel("player")) or 1
 
 -- ¿Vas siguiendo una guía que aún no terminas?
 local function enGuia()
-	local E = A.Engine
-	local ok, g = pcall(function() return E and E.GetGuide and E.GetGuide() end)
+	local ok, g = pcall(M.Guia.Actual)
 	if not (ok and g) then return false end
 	return not (M.GuiaTerminada and M.GuiaTerminada())
 end

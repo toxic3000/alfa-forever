@@ -82,3 +82,54 @@ if os and os.getenv and os.getenv("BANCO_FORMATO_POSICIONAL") then
   string.format = posicional
   format = posicional
 end
+
+-- 1.5.0 (puente): el motor de guías propio simulado, para las pruebas que
+-- antes simulaban el del motor (A.Engine). Lo que leen Hoy, Lya, La Jauría y
+-- la Bienvenida por N.Guia (src/Alfa_Nucleo/Guia.lua):
+--   local G = GUIA_FALSA({ id, titulo, pasos = { paso, ... }, vivo = i | nil,
+--     indice = i, hechos = n, total = n, quiere = { [qid] = true }, lista = { ficha, ... } })
+--   CON(_G, { AlfaGuia = G }, function() ... end)
+-- paso = { texto, tipo, estado, metas = { { tipo, texto, estado, plegada } }, actual }
+function GUIA_FALSA(o)
+  o = o or {}
+  local G = {}
+  function G.Actual()
+    if not o.id then return nil end
+    return { id = o.id, titulo = o.titulo or o.id, total = o.total or #(o.pasos or {}) }
+  end
+  -- (como el de verdad, MotorPasos.lua: cada paso sabe su número, index)
+  local function paso(i)
+    local p = (o.pasos or {})[i]
+    if type(p) == "table" and p.index == nil then p.index = i end
+    return p
+  end
+  function G.PasoVivo()
+    if not (o.id and o.vivo) then return nil end
+    return o.vivo, paso(o.vivo)
+  end
+  function G.Vista(i) return paso(i) end
+  function G.Indice() return o.indice or o.vivo end
+  function G.Total() return o.total or #(o.pasos or {}) end
+  function G.Avance()
+    if not o.id then return 0, 0 end
+    return o.hechos or 0, o.total or #(o.pasos or {})
+  end
+  function G.QuiereMision(q) return (o.quiere or {})[q] == true end
+  function G.Lista() return o.lista or {} end
+  G.datos = o
+  return G
+end
+
+-- Cambia campos de una tabla mientras corre fn y los devuelve después
+-- (CON_NADA quita el campo).
+CON_NADA = {}
+function CON(t, campos, fn)
+  local antes = {}
+  for k, v in pairs(campos) do
+    antes[k] = { v = rawget(t, k) }
+    if v == CON_NADA then rawset(t, k, nil) else rawset(t, k, v) end
+  end
+  local ok, e = pcall(fn)
+  for k, a in pairs(antes) do rawset(t, k, a.v) end
+  if not ok then error(e, 0) end
+end

@@ -19,8 +19,7 @@ local ipairs, type, format, min = ipairs, type, string.format, math.min
 local v, asis
 local est = { camino = nil }
 
-local function G() return A.Guides end
-local function U() return A.UI end
+local function AG() return M.Guia end
 
 local CAMINOS = {
 	{ clave = "nivel", icono = "ic-nivel", tono = "exito", titulo = L["Subir de nivel"], texto = L["Una guía para tu nivel y tu zona, o tu propia ruta de misiones."] },
@@ -49,23 +48,19 @@ end
 
 -- Las guías de una categoría para tu personaje, las sugeridas primero.
 local function guiasDe(cat, cuantas)
-	local Gd = G()
-	if not Gd then return {} end
-	local C = N.Cliente
-	local p = C and C.Jugador and C.Jugador() or {}
+	local Gu = AG()
+	if not (Gu and Gu.Lista) then return {} end
 	local out = {}
-	for _, g in ipairs(Gd.List and Gd.List() or {}) do
-		if (g.category == cat or (cat == "Leveling" and g.category == nil)) and (not Gd.GuideMatches or Gd.GuideMatches(g, p)) then
-			out[#out + 1] = g
-		end
+	for _, f in ipairs(Gu.Lista({ paraMi = true })) do
+		local g = M.Guias.Info(f.id)
+		if g and g.category == cat then out[#out + 1] = g end
 	end
 	return out
 end
 
 local function tarjetaGuia(g, sobre)
-	local u = U()
-	local lugar = u and u.GuidePlace and u.GuidePlace(g)
-	local lv = u and u.LevelRange and u.LevelRange(g.minLevel, g.maxLevel)
+	local lugar = g.zoneName
+	local lv = M.Guias.Niveles(g.minLevel, g.maxLevel)
 	local ins = {}
 	if lv then ins[#ins + 1] = { format(L["Nivel %s"], lv), "neutro" } end
 	return { icono = "ic-guia", titulo = g.title or g.id, texto = lugar or g.pitch, sobre = sobre, insignias = ins,
@@ -77,9 +72,9 @@ local function opciones(camino)
 	local out = {}
 	local listas = M.Cerrar.ListasAhora()
 	if camino == "nivel" then
-		local Gd = G()
-		local id = Gd and Gd.Suggest and Gd.Suggest()
-		local g = id and Gd.Get(id)
+		local Gu = AG()
+		local s = Gu and Gu.Sugerencias and Gu.Sugerencias(1)
+		local g = s and s[1] and M.Guias.Info(s[1].id)
 		if listas >= M.Vuelta.MIN then
 			out[#out + 1] = { icono = "ic-misiones", tono = "exito", titulo = format(L["Entrega tus %d misiones listas"], listas),
 				texto = L["Primero cobra lo que ya hiciste: una ruta por el camino más corto, junta por PNJ."],
@@ -150,8 +145,7 @@ local function opciones(camino)
 		local reco = AM and AM.Recomendada and AM.Recomendada()
 		if reco and reco.key then
 			local ins = {}
-			local u = A.UI
-			local lv = u and u.LevelRange and u.LevelRange(reco.min, reco.max)
+			local lv = M.Guias.Niveles(reco.min, reco.max)
 			if lv then ins[#ins + 1] = { format(L["Nivel %s"], lv), "mazmorra" } end
 			if (reco.recoger or 0) > 0 then ins[#ins + 1] = { M.Plural(reco.recoger, L["%d misión para recoger"], L["%d misiones para recoger"]), "acento" } end
 			local frase = AM.Frase and AM.Frase(reco.key)

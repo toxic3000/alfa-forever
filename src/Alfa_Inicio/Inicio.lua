@@ -39,7 +39,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local S, R, Aviso, CL = M.Sesion, M.Rec, M.Aviso, M.Clase
@@ -383,12 +382,13 @@ local function cifrasPortada()
 		lista[#lista + 1] = { clave = "sesion", icono = "ic-reloj", titulo = L["Tu sesión"], valor = N.Duracion(e.dur or 0, true),
 			ayuda = tar.texto .. "\n" .. (tar.ayuda or "") }
 	end
-	local E = A.Engine
-	local okG, g = pcall(function() return E and E.GetGuide and E.GetGuide() end)
-	local okP, hechos, todos = pcall(function() return E.GetProgress() end)
-	hechos, todos = okP and num(hechos) or nil, okP and num(todos) or nil
-	if okG and type(g) == "table" and todos and todos > 0 then
-		local nombre = texto(g.title) or L["Tu guía"]
+	-- 1.5.0: del motor de guías propio (N.Guia).
+	local Gu = N.Guia
+	local g = Gu and Gu.Actual()
+	local hechos, todos = 0, 0
+	if g then hechos, todos = Gu.Avance() end
+	if g and todos > 0 then
+		local nombre = texto(g.titulo) or L["Tu guía"]
 		lista[#lista + 1] = { clave = "guia", icono = "ic-huella", titulo = L["Tu guía"],
 			valor = format("%d %%", floor(math.min(1, (hechos or 0) / todos) * 100 + 0.5)),
 			ayuda = format(L["%s: %d de %d pasos hechos"], nombre, hechos or 0, todos), pie = L["Clic: seguir tu guía"],
@@ -667,38 +667,34 @@ P.SeguirRuta = seguirRuta
 -- Ver pasos: la lista de pasos de tu guía.
 local function verPasos()
 	empezar()
+	-- 1.5.0: la lista de pasos es de Rutas (AlfaRuta.VerPasos; sin ella, su página).
 	N.Despues(0.1, function()
-		local SL = A.UI and A.UI.StepList
-		if type(SL) ~= "table" or type(SL.Toggle) ~= "function" then return end
-		if type(SL.On) == "function" and SL.On() then return end
-		pcall(SL.Toggle, true)
+		local R = rawget(_G, "AlfaRuta")
+		if type(R) ~= "table" then return end
+		local f = type(R.VerPasos) == "function" and R.VerPasos or R.Pagina
+		if type(f) == "function" then pcall(f) end
 	end)
 	cerrarVentana()
 end
 
-local ABIERTA = { active = true, pending = true }
+-- 1.5.0: las metas del motor de guías propio (estado «abierta»).
+local ABIERTA = { abierta = true, active = true, pending = true }
 
 local function textoMeta(g)
-	local UI = A.UI
-	if type(UI) == "table" and type(UI.GoalText) == "function" then
-		local ok, s = pcall(UI.GoalText, g)
-		if ok and type(s) == "string" and s ~= "" then return s end
-	end
-	return texto(g.text) or ""
+	return texto(g.texto) or ""
 end
 
 -- El paso vivo de la guía activa: { guia, num, total, titulo, verbo, metas,
 -- hechos, todos } o { guia, fin = true }; nil sin guía.
 local function pasoActual()
-	local E = A.Engine
-	if type(E) ~= "table" or type(E.GetGuide) ~= "function" then return nil end
-	local ok, g = pcall(E.GetGuide)
-	if not ok or type(g) ~= "table" then return nil end
-	local info = { guia = texto(g.title) or "", id = type(g.id) == "string" and g.id or nil }
-	local okp, hechos, todos = pcall(E.GetProgress)
-	if okp then info.hechos, info.todos = num(hechos) or 0, num(todos) or 0 end
-	local live = type(E.GetLiveStep) == "function" and E.GetLiveStep() or nil
-	local i = type(live) == "number" and live or (type(E.GetStepIndex) == "function" and E.GetStepIndex()) or nil
+	-- 1.5.0: del motor de guías propio (N.Guia), sin el del motor.
+	local Gu = N.Guia
+	local g = Gu and Gu.Actual()
+	if not g then return nil end
+	local info = { guia = g.titulo or "", id = g.id }
+	info.hechos, info.todos = Gu.Avance()
+	local live = Gu.PasoVivo()
+	local i = live or Gu.Indice()
 	if type(live) ~= "number" and info.todos and info.todos > 0 and info.hechos >= info.todos then
 		-- 1.3.7: sin paso vivo el motor cuenta los omitidos como hechos: la
 		-- guía terminó solo si cada paso está hecho de verdad, lo mismo que
@@ -712,40 +708,31 @@ local function pasoActual()
 		return info
 	end
 	if type(i) ~= "number" then return info end
-	local okv, v = pcall(N.VistaPaso or E.GetStepView, i) -- 1.3.9 (19): la lectura compartida
+	local okv, v = pcall(N.VistaPaso, i) -- 1.3.9 (19): la lectura compartida
 	if not okv or type(v) ~= "table" then return info end
-	if type(E.StepNumber) == "function" then info.num = num(E.StepNumber(i)) end
-	if type(E.StepTotal) == "function" then info.total = num(E.StepTotal()) end
-	local UI = A.UI
-	if type(UI) == "table" and type(UI.StepSummary) == "function" then
-		local oks, s = pcall(UI.StepSummary, v)
-		if oks and type(s) == "string" then info.titulo = s end
-	end
-	info.titulo = (info.titulo and info.titulo ~= "" and info.titulo) or texto(v.title) or ""
-	-- 1.3.9 (42): nada en inglés mezclado: con un título que quedó en inglés,
-	-- el mismo del rastreador (lo que pide su meta, en tu idioma).
-	local sinTraducir, tituloPaso = deRuta("SinTraducir"), deRuta("TituloPaso")
-	if sinTraducir and tituloPaso and sinTraducir(info.titulo) then
-		local okt, t = pcall(tituloPaso, v)
-		info.titulo = okt and type(t) == "string" and t or ""
-	end
+	info.num, info.total = i, info.todos
+	info.titulo = Gu.Texto(v) or ""
+	-- 1.3.9 (42): nada en inglés mezclado: un título que quedó en inglés no
+	-- sale (lo dice su meta, en tu idioma).
+	local sinTraducir = deRuta("SinTraducir")
+	if sinTraducir and sinTraducir(info.titulo) then info.titulo = "" end
 	-- La meta de ahora primero, luego las demás abiertas (sin notas), tres a lo más.
 	local metas, usadas = {}, {}
-	local goals = type(v.goals) == "table" and v.goals or {}
+	local goals = type(v.metas) == "table" and v.metas or {}
 	local function tomar(k)
 		local gv = goals[k]
-		if type(gv) ~= "table" or usadas[k] or gv.folded or not ABIERTA[gv.status] then return end
+		if type(gv) ~= "table" or usadas[k] or gv.plegada or not ABIERTA[gv.estado] then return end
 		usadas[k] = true
 		local tm = textoMeta(gv)
 		-- 1.3.9 (42): una meta que quedó en inglés no se muestra (como en el rastreador).
 		local sinT = deRuta("SinTraducir")
 		if sinT and sinT(tm) then return end
-		metas[#metas + 1] = { t = gv.t, texto = tm }
+		metas[#metas + 1] = { t = gv.tipo, texto = tm }
 	end
-	if type(v.current) == "number" then tomar(v.current) end
+	if type(v.actual) == "number" then tomar(v.actual) end
 	for k, gv in ipairs(goals) do
 		if #metas >= 3 then break end
-		if type(gv) == "table" and gv.t ~= "note" then tomar(k) end
+		if type(gv) == "table" and gv.tipo ~= "nota" and gv.tipo ~= "note" then tomar(k) end
 	end
 	if #metas == 0 then
 		for k = 1, #goals do
@@ -754,7 +741,8 @@ local function pasoActual()
 		end
 	end
 	info.metas = metas
-	info.verbo = metas[1] and metas[1].t or "goto"
+	info.verbo = (metas[1] and metas[1].t) or (type(v.tipo) == "string" and v.tipo) or "ir"
+	if info.titulo == "" and metas[1] then info.titulo = metas[1].texto end
 	return info
 end
 
@@ -763,6 +751,9 @@ local VERBO = {
 	collect = "ic-bolsas", loot = "ic-bolsas", talk = "ic-personajes", use = "ic-seguir", fly = "ic-mapa",
 	taxi = "ic-mapa", hearth = "ic-hoy", train = "ic-nivel", level = "ic-nivel", note = "ic-info", fish = "ic-pesca",
 	buy = "ic-comercio",
+	-- 1.5.0: los pasos del motor de guías propio (AlfaGuia)
+	ir = "ic-flecha", aceptar = "ic-misiones", entregar = "ic-exito", hacer = "ic-raros", volar = "ic-mapa",
+	barco = "ic-mapa", piedra = "ic-hoy", entrenar = "ic-nivel", comprar = "ic-comercio", subir = "ic-nivel", nota = "ic-info",
 }
 
 -- Rumbo de la flecha en ocho vientos: dn hacia el norte, dw hacia el oeste.
@@ -983,13 +974,35 @@ local function distanciaPaso()
 end
 
 -- Una firma de lo que la tarjeta dice: si no cambió, no se vuelve a acomodar.
+-- 1.5.0 (O69): sin armar tablas cada segundo: la firma es un número que sube
+-- solo cuando algo de lo que se ve cambió (lo de antes se guarda campo por
+-- campo en una sola tabla, la misma siempre).
+local vistoPaso = { n = 0, version = 0, ins = {} }
 local function firmaPaso(d)
-	if not d then return "" end
-	local t = { d.titulo or "", d.texto or "", d.sobre or "" }
-	for _, x in ipairs(d.insignias or {}) do t[#t + 1] = x[1] end
-	if d.progreso then t[#t + 1] = d.progreso.actual .. "/" .. d.progreso.total end
-	return table.concat(t, "|")
+	local v = vistoPaso
+	if not d then
+		if v.hay then v.hay = false v.version = v.version + 1 end
+		return v.version
+	end
+	local cambio = not v.hay or v.titulo ~= (d.titulo or "") or v.texto ~= (d.texto or "") or v.sobre ~= (d.sobre or "")
+	local pa, pt = d.progreso and d.progreso.actual, d.progreso and d.progreso.total
+	if v.pa ~= pa or v.pt ~= pt then cambio = true end
+	local ins = d.insignias
+	local n = type(ins) == "table" and #ins or 0
+	if n ~= v.n then cambio = true end
+	for i = 1, n do
+		local x = ins[i]
+		local s = type(x) == "table" and x[1] or nil
+		if v.ins[i] ~= s then cambio = true v.ins[i] = s end
+	end
+	if cambio then
+		v.hay, v.titulo, v.texto, v.sobre, v.pa, v.pt, v.n = true, d.titulo or "", d.texto or "", d.sobre or "", pa, pt, n
+		for i = n + 1, #v.ins do v.ins[i] = nil end
+		v.version = v.version + 1
+	end
+	return v.version
 end
+P.FirmaPaso = firmaPaso
 
 ---------------------------------------------------------------------------
 -- 3. Cerrar y recoger misiones
@@ -1091,8 +1104,35 @@ local PESO = { peligro = 1, aviso = 2, acento = 3, exito = 4 }
 
 local function curacion() local C0 = rawget(_G, "AlfaCuracion") return type(C0) == "table" and C0 or nil end
 
+-- 1.5.0 (O70): las alertas se arman solo si cambió algo de lo que las decide
+-- (Hoy las mira cada 3 s): la firma es de valores sueltos, sin tablas.
+local CLAVES_ALERTA = { "equipo", "bolsas", "entrenar", "buff", "comida", "curacion" }
+local alertasHechas, alertasFirma
+P.alertasArmadas = 0
+local function firmaEntradaAlertas(st)
+	local e, bo, en, bu = st.equipo, st.bolsas, st.entrenar, st.buff
+	local Co, Cu = M.Comida, curacion()
+	local desc = 0
+	if K.Descartado then
+		for i, c in ipairs(CLAVES_ALERTA) do if K.Descartado("hoy.alerta." .. c) then desc = desc + 2 ^ i end end
+	end
+	local pend = Cu and type(Cu.AsistentePendiente) == "function" and Cu.AsistentePendiente() and 1 or 0
+	local co = 0
+	if Co and Co.Bajo() then
+		local b = Co.Estado().bajo
+		co = (b.comida and 1 or 0) + (b.agua and 2 or 0)
+	end
+	return format("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s", tostring(e.pct and floor(e.pct + 0.5)), tostring(e.slot), tostring(e.gastadas),
+		tostring(bo.libres), tostring(bo.total), tostring(R.UmbralBolsas()), tostring(en.listo), tostring(en.n), tostring(en.costo),
+		tostring(bu.estado), tostring(bu.nombre), co, pend, desc, tostring(N.Get("inicio", "durAviso")), tostring(N.Get("inicio", "durUrgente")),
+		tostring(N.Get("inicio", "entrenarMin")))
+end
+
 local function alertas()
 	local st = R.Estado()
+	local firmaE = firmaEntradaAlertas(st)
+	if alertasHechas and firmaE == alertasFirma then return alertasHechas end
+	P.alertasArmadas = P.alertasArmadas + 1
 	local lista = {}
 	local durAviso = tonumber(N.Get("inicio", "durAviso")) or 30
 	local durUrg = tonumber(N.Get("inicio", "durUrgente")) or 10
@@ -1158,12 +1198,15 @@ local function alertas()
 	for _, a in ipairs(lista) do
 		local clave = "hoy.alerta." .. a.clave
 		if not (K.Descartado and K.Descartado(clave)) then
-			a.descartar = K.Descartado and { clave = clave, alDescartar = function() if P.Relayout then P.Relayout() end end } or nil
+			a.descartar = K.Descartado and { clave = clave, alDescartar = function() alertasHechas = nil if P.Relayout then P.Relayout() end end } or nil
 			quedan[#quedan + 1] = a
 		end
 	end
+	alertasHechas, alertasFirma = quedan, firmaE
 	return quedan
 end
+-- (para el banco y quien cambia algo que no está en la firma)
+function P.OlvidarAlertas() alertasHechas = nil end
 
 local function firmaAlertas(lista)
 	local t = {}
@@ -1308,6 +1351,38 @@ local RAPIDOS = { "flight", "innkeeper", "repair", "bank", "mailbox", "class" }
 local CORTO = { flight = L["Vuelo"], innkeeper = L["Posada"], repair = L["Reparar"], bank = L["Banco"],
 	mailbox = L["Buzón"], class = L["Mi entrenador"] }
 
+-- 1.5.0 (U43): los de la fila los eliges tú (inicio.cercaRapidos: sus tipos,
+-- separados por comas, en su orden); de fábrica, los de siempre.
+local MAX_RAPIDOS = 8
+N.Fabrica("inicio", { cercaRapidos = table.concat(RAPIDOS, ",") })
+local function rapidosElegidos()
+	local v = N.Get("inicio", "cercaRapidos")
+	local out, visto = {}, {}
+	if type(v) == "string" then
+		for tipo in v:gmatch("[^,%s]+") do
+			if not visto[tipo] and #out < MAX_RAPIDOS then out[#out + 1], visto[tipo] = tipo, true end
+		end
+	end
+	if #out == 0 then return RAPIDOS end
+	return out
+end
+P.RapidosElegidos = rapidosElegidos
+-- Pone o quita un lugar de la fila (al final; nunca deja la fila vacía). -> si quedó en la fila
+function P.ElegirRapido(tipo)
+	if type(tipo) ~= "string" or tipo == "" then return nil end
+	local lista, hay = {}, false
+	for _, t in ipairs(rapidosElegidos()) do
+		if t == tipo then hay = true else lista[#lista + 1] = t end
+	end
+	if hay and #lista == 0 then return true end
+	if not hay then
+		if #lista >= MAX_RAPIDOS then return false end
+		lista[#lista + 1] = tipo
+	end
+	N.Set("inicio", "cercaRapidos", table.concat(lista, ","))
+	return not hay
+end
+
 local function cercaApi()
 	local Ce = rawget(_G, "AlfaCerca")
 	if type(Ce) == "table" and type(Ce.Ir) == "function" and type(Ce.Tipos) == "function" then return Ce end
@@ -1324,11 +1399,37 @@ local function rapidos()
 		if type(t) == "table" and type(t.tipo) == "string" then hay[t.tipo] = t end
 	end
 	local out = {}
-	for _, tipo in ipairs(RAPIDOS) do
+	for _, tipo in ipairs(rapidosElegidos()) do
 		if hay[tipo] then out[#out + 1] = hay[tipo] end
 	end
 	return out
 end
+
+-- El menú para elegir los de la fila: cada lugar con su palomita si ya está.
+local function menuRapidos(boton)
+	local Ce = cercaApi()
+	if not Ce then return end
+	local ok, tipos = pcall(Ce.Tipos)
+	local elegidos = {}
+	for _, t in ipairs(rapidosElegidos()) do elegidos[t] = true end
+	local ops = {}
+	for _, t in ipairs(ok and type(tipos) == "table" and tipos or {}) do
+		if type(t) == "table" and type(t.tipo) == "string" and not t.pagina then
+			ops[#ops + 1] = { valor = t.tipo, texto = tostring(t.nombre or CORTO[t.tipo] or t.tipo), icono = elegidos[t.tipo] and "ic-exito" or "ic-mas" }
+		end
+	end
+	ops[#ops + 1] = { separador = true }
+	ops[#ops + 1] = { valor = "_fabrica", texto = L["Como venían"], icono = "ic-ajustes" }
+	K.Menu(boton, ops, nil, function(v)
+		if v == "_fabrica" then
+			N.Set("inicio", "cercaRapidos", table.concat(RAPIDOS, ","))
+		elseif P.ElegirRapido(v) == false then
+			N.Imprimir(format(L["En la fila caben %d lugares: quita uno para poner otro."], MAX_RAPIDOS))
+		end
+		if P.Relayout then P.Relayout() end
+	end, 240)
+end
+P.MenuRapidos = menuRapidos
 
 -- Lo que dice al pasar el ratón: el más cercano si ya se sabe (sin buscar).
 local function infoCerca(tipo, nombre)
@@ -1369,6 +1470,13 @@ local function nuevoCerca(padre)
 		end
 		for i = #lista + 1, #self.botones do self.botones[i]:Hide() end
 		self.alfaN = #lista
+		-- 1.5.0 (U43): elegir los de la fila.
+		if not self.Elegir then
+			self.Elegir = K.BotonIcono(self, "ic-ajustes", function(bt) menuRapidos(bt) end,
+				{ tam = K.ALTO.botonChico, ayuda = L["Elegir los lugares de esta fila"],
+					ayudaTexto = L["Pon o quita lugares de «Buscar cerca» en Hoy. «Más lugares» tiene todos."] })
+		end
+		K.Mostrar(self.Elegir, #lista > 0)
 		K.Mostrar(self, #lista > 0)
 	end
 	function b:Acomodar(ancho)
@@ -1385,6 +1493,12 @@ local function nuevoCerca(padre)
 			bt:ClearAllPoints()
 			bt:SetPoint("TOPLEFT", self, "TOPLEFT", x, -fila)
 			x = x + w + ESP.s
+		end
+		if self.Elegir and self.Elegir:IsShown() then
+			local w = K.ALTO.botonChico
+			if x > 0 and x + w > ancho then x, fila = 0, fila + K.ALTO.botonChico + ESP.s end
+			self.Elegir:ClearAllPoints()
+			self.Elegir:SetPoint("TOPLEFT", self, "TOPLEFT", x, -fila)
 		end
 		local alto = fila + K.ALTO.botonChico
 		self:SetSize(ancho, alto)

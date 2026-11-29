@@ -17,7 +17,7 @@
 -- silenciado al salir, así que se vuelve a aplicar al entrar.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 M.SONIDOS = {
 	{ clave = "silenciarErrores", cvar = "Sound_EnableErrorSpeech" },

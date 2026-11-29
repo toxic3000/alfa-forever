@@ -20,7 +20,7 @@
 -- él, el precio del comerciante.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D, O = M.Datos, M.Objetos
 local K = N.Kit
 
@@ -40,9 +40,17 @@ local function comercio()
 end
 S.Comercio = comercio
 
+-- 1.5.0: las marcas de las comodidades propias (AlfaComodidades), con los
+-- nombres de antes (Get, Set, Protected, Junk) para lo de abajo.
+local puente = {}
 local function marcas()
-	local Q = A.QoL
-	return Q and type(Q.Marks) == "table" and Q.Marks or nil
+	local C = M.Comodidades()
+	if not (C and C.Marca and C.PonerMarca) then return nil end
+	puente.Get, puente.Set, puente.Junk = C.Marca, C.PonerMarca, C.EsBasura
+	-- Lo protegido de siempre (para guardar, candado, la guía), sin lo que pide
+	-- una misión que puedes tomar: eso lo decide la sugerencia (como antes).
+	puente.Protected = function(id) return C.ProtegidoPor and C.ProtegidoPor(id, "mision") ~= nil or false end
+	return puente
 end
 
 local function precioVenta(id)
@@ -59,11 +67,7 @@ local function esMejora(link)
 	return M.Leer(M.Llamar(E.Flecha, link)) and true or false
 end
 
-local function guardaLaGuia(id)
-	local Q = A.QoL
-	local kept = Q and Q.Kept
-	return type(kept) == "function" and M.Leer(M.Llamar(kept, id)) ~= nil
-end
+local function guardaLaGuia(id) return M.GuardaLaGuia(id) end
 
 -- Espacio libre en las bolsas que aceptan cualquier objeto: -> libres, total
 function S.Espacio()
@@ -261,8 +265,8 @@ function S.MarcarChatarra()
 	end
 	S.Invalidar()
 	if #marcados > 0 then
-		local Q = A.QoL
-		local vende = Q and Q.On and M.Leer(M.Llamar(Q.On, "sellJunk"))
+		local C = M.Comodidades()
+		local vende = C and C.On and M.Leer(M.Llamar(C.On, "sellJunk"))
 		N.Imprimir(format(vende and L["Marcaste como chatarra: %s. Se vende sola al hablar con un comerciante."]
 			or L["Marcaste como chatarra: %s. Véndela con «Vender la chatarra» en el comerciante."], S.Nombres(marcados, 6)))
 	end
@@ -286,8 +290,8 @@ function S.LlevarBanco() return irA("bank") end
 
 -- La chatarra que se puede vender ahora (la regla del motor). -> lista, valor
 local function chatarraAhora()
-	local V = A.QoL and A.QoL.Vendor
-	local junkAt = V and V.JunkAt
+	local C = M.Comodidades()
+	local junkAt = C and C.BasuraEn
 	local C = C_Container
 	local lista, valor = {}, 0
 	if type(junkAt) ~= "function" or not C then return lista, 0 end

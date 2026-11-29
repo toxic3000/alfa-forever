@@ -99,12 +99,14 @@ end)
 ---------------------------------------------------------------------------
 step("19. Una sola lectura de la guía por segundo", function()
   check(type(N.VistaPaso) == "function" and type(N.Compartido) == "function", "falta N.VistaPaso o N.Compartido (Reloj.lua)")
-  local E = A.Engine
-  if not (N.VistaPaso and E and E.GetStepView and E.GetLiveStep) then return end
-  local vivo = E.GetLiveStep()
-  if type(vivo) ~= "number" then print("AVISO: sin paso vivo en el banco") return end
-  local real, lecturas = E.GetStepView, 0
-  E.GetStepView = function(i, ...)
+  -- puente 1.5.0: la lectura es la del motor de guías propio (N.Guia -> AlfaGuia.Vista).
+  local vivo = 2
+  local propia = GUIA_FALSA({ id = "prueba-19", titulo = "Durotar", vivo = vivo, total = 3, hechos = 1, pasos = {
+    { texto = "Uno" }, { texto = "Mata jabalíes", tipo = "hacer", metas = {} }, { texto = "Tres" } } })
+  local E = propia
+  if not N.VistaPaso then return end
+  local real, lecturas = E.Vista, 0
+  E.Vista = function(i, ...)
     local v = real(i, ...)
     if i ~= vivo or type(v) ~= "table" then return v end
     lecturas = lecturas + 1
@@ -113,6 +115,8 @@ step("19. Una sola lectura de la guía por segundo", function()
     copia._lectura = lecturas
     return copia
   end
+  local guiaAntes = rawget(_G, "AlfaGuia")
+  AlfaGuia = propia
   local ok, e = pcall(function()
     -- Hoy (AlfaInicio.Paso), el rastreador y el panel del Escritorio en el mismo segundo.
     N.Olvidar()
@@ -124,7 +128,7 @@ step("19. Una sola lectura de la guía por segundo", function()
     check(lecturas - antes == 1, "en un segundo la guía se leyó " .. (lecturas - antes) .. " veces (debía ser 1)")
     -- Un cambio de la guía la olvida enseguida; un segundo después, también.
     local v1 = N.VistaPaso(vivo)
-    A.Fire("STEP_UPDATED")
+    A.Fire("ALFA_GUIA_AVANCE")
     local v2 = N.VistaPaso(vivo)
     check(v1 and v2 and (v2._lectura or 0) > (v1._lectura or 0), "después de un cambio de la guía se leyó la vista vieja")
     NOW = NOW + 1.5
@@ -132,9 +136,9 @@ step("19. Una sola lectura de la guía por segundo", function()
     check(v3 and (v3._lectura or 0) > (v2._lectura or 0), "un segundo después no se volvió a leer")
     -- Lo mismo que leer directo.
     local x, y = N.VistaPaso(vivo), real(vivo)
-    check(type(x) == "table" and type(y) == "table" and x.title == y.title, "la vista compartida no es la del motor")
+    check(type(x) == "table" and type(y) == "table" and x.texto == y.texto, "la vista compartida no es la del motor de guías")
   end)
-  E.GetStepView = real
+  AlfaGuia = guiaAntes
   if not ok then error(e, 0) end
 end)
 
@@ -333,7 +337,11 @@ local function diccionario(loc)
       if mod then
         local f = loadfile(DIST .. "/" .. nombre:gsub("\\", "/"))
         local M2 = {}
+        -- 1.5.0 (O19): el inglés del módulo vive en el paquete a pedido Alfa_Ingles.
+        local guardado, pi = rawget(_G, "AlfaNucleoIngles"), loadfile(DIST .. "/Alfa_Ingles/" .. mod .. ".lua")
+        if pi then AlfaNucleoIngles = {} pcall(pi) end
         if f and pcall(f, mod, M2) and type(M2.EN) == "table" then for k, v in pairs(M2.EN) do d[k] = v end end
+        AlfaNucleoIngles = guardado
       end
     end
     return d

@@ -24,7 +24,7 @@
 -- línea (lineID) para que la segunda ventana diga lo mismo.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 local ID = M.ID
 

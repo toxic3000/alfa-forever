@@ -369,21 +369,19 @@ local Mc2 = Mu.MisionesColor
 step("Misiones por color: los colores y la capa", function()
   check(Mc2.Color(20, 20) == "buena" and Mc2.Color(23, 20) == "dificil" and Mc2.Color(25, 20) == "peligrosa"
     and Mc2.Color(17, 20) == "facil" and Mc2.Color(12, 20) == nil, "los colores por nivel no son los del juego")
-  local F = { TITLE = 1, LEVEL = 2, MIN = 3, START = 7, HOLIDAY = 16 }
-  local Q = {
-    F = F, IsLoaded = function() return true end, QuestIds = function() return { 1, 2, 3, 4, 5 } end,
-    QuestRecord = function(q) return ({ [1] = { "A", 20, 18, nil, nil, nil, 101 }, [2] = { "B", 24, 20, nil, nil, nil, 102 },
-      [3] = { "C", 26, 22, nil, nil, nil, 103 }, [4] = { "D", 17, 14, nil, nil, nil, 104 }, [5] = { "E", 10, 5, nil, nil, nil, 105 } })[q] end,
-    Each = function(v) if type(v) == "table" then return ipairs(v) end return ipairs({ v }) end,
-    EachSpawn = function(ref, fn, a, b) fn(a, b, 1433, nil, 10 + ref % 100 * 10, 50) return 1 end,
-    IsEligible = function() return true end,
-    CheckAvailable = function(q, ctx) return q ~= 3 or ctx.level >= 22 end,
-    PlayerContext = function(_, ctx) ctx.level = 20 return ctx end,
-    GetQuestTitle = function(q) return "Misión " .. q end,
-    GreyLevel = function(n) return n - 5 - math.floor(n / 10) end,
-    Load = function() return true end,
+  -- puente 1.5.0: los datos de Alfa (AlfaDatos), ya no la base de misiones del motor.
+  local NIVEL = { [1] = 20, [2] = 24, [3] = 26, [4] = 17, [5] = 10 }
+  local D = {
+    Listo = function() return true end, Cargar = function() return true end,
+    Cada = function(tipo, fn) if tipo == "misiones" then for q = 1, 5 do fn(q) end end end,
+    Mision = function(q) return NIVEL[q] and { id = q, nivel = NIVEL[q], inicio = { 100 + q } } or nil end,
+    Lugares = function(ref) return { { map = 1433, x = 10 + ref % 100 * 10, y = 50 } } end,
+    Elegible = function(q, ctx) return q ~= 3 or (ctx and ctx.nivel or 0) >= 22 end,
+    EsDeFiesta = function() return false end,
+    Nombre = function(tipo, q) return tipo == "mision" and ("Misión " .. q) or nil end,
+    NivelGris = function(n) return n - 5 - math.floor(n / 10) end,
   }
-  con(A, { QuestDB = Q }, function()
+  con(_G, { AlfaDatos = D }, function()
     con(Mu.Descubrir, { Zona = function() return 1433 end }, function()
       con(_G, { UnitLevel = function() return 20 end }, function()
         Mc2.Olvidar()
@@ -401,7 +399,7 @@ step("Misiones por color: los colores y la capa", function()
         check(#pines == 3 and pines[1].color == Mc2.COLORES.dificil, "los pines no van de la más difícil a la más fácil")
         Mc2.Refrescar()
         local capa = capaPines("mundo.misionesColor")
-        check(type(capa) == "table" and #capa == 3, "la capa no se publicó en Alfa.Pins")
+        check(type(capa) == "table" and #capa == 3, "la capa no se publicó en N.Pines")
         A.Set("mundo.misionesColor", false)
         Mc2.Refrescar()
         local vacia = capaPines("mundo.misionesColor")

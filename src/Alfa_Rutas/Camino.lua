@@ -3,7 +3,7 @@
 --
 -- Reemplaza la elección de camino del motor (ROUTE_CHOICE, docs/KIT.md): una
 -- ventana del Kit con la opción que Alfa recomienda en grande (la más rápida
--- para tu nivel, Engine.GetRouteChoice) y las demás en tarjetas, cada una con
+-- para tu nivel; 1.5.0: AlfaGuia.Siguientes, M.Camino.Mostrar) y las demás, cada una con
 -- su zona, sus niveles, cuántas misiones trae y cuánto tarda. Un clic la
 -- elige; "Después" la deja para luego (el rastreador la vuelve a ofrecer).
 
@@ -17,8 +17,7 @@ local v, ui, pedido = nil, {}, nil
 
 local function insignias(o, tono)
 	local out = {}
-	local u = A.UI
-	local lv = u and u.LevelRange and u.LevelRange(o.minLevel, o.maxLevel)
+	local lv = M.Guias.Niveles(o.minLevel, o.maxLevel)
 	if lv then out[#out + 1] = { format(L["Nivel %s"], lv), tono or "neutro" } end
 	if o.quests and o.quests > 0 then out[#out + 1] = { M.Plural(o.quests, L["%d misión"], L["%d misiones"]), "neutro" } end
 	if o.seconds and o.seconds > 0 then out[#out + 1] = { format(L["≈ %s"], M.Minutos(o.seconds)), "neutro", "ic-reloj" } end
@@ -89,3 +88,24 @@ N.Reemplazar("ROUTE_CHOICE", function(p)
 	end
 	mostrar(p)
 end, function() return v ~= nil and v:IsShown() end)
+
+-- 1.5.0: con el motor propio, la elección sale de AlfaGuia.Siguientes(id): la
+-- primera es la recomendada (la que el autor puso primero). La pide el
+-- rastreador al terminar una guía con varios caminos. -> true si la mostró
+M.Camino = {}
+function M.Camino.Mostrar(desde)
+	local Gu = M.Guia
+	local ids = Gu and Gu.Siguientes and Gu.Siguientes(desde) or {}
+	if #ids == 0 then return false end
+	local opciones = {}
+	for i, id in ipairs(ids) do
+		local g = M.Guias.Info(id)
+		if g then
+			opciones[#opciones + 1] = { id = id, title = g.title, zoneName = g.zoneName, pitch = g.pitch,
+				minLevel = g.minLevel, maxLevel = g.maxLevel, recommended = i == 1, open = M.Guias.Abierta(id) }
+		end
+	end
+	if #opciones == 0 then return false end
+	mostrar({ eleccion = { options = opciones }, Elegir = function(id) M.Guias.Abrir(id) end })
+	return true
+end

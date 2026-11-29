@@ -1,0 +1,765 @@
+-- Alfa - Comodidades: los botones del paso, con código propio (1.5.0). toxic3000 / La Jauría. GPL-3.0.
+--
+-- Los botones de siempre, con sus mismos nombres (las teclas que ya tenías
+-- asignadas siguen sirviendo: «CLICK AlfaQuestItemButton:LeftButton»...) y
+-- sus mismos ajustes «qol.*». Escritos de cero contra la documentación del
+-- juego (referencia/): el motor solo se leyó para saber qué hacía cada uno.
+--
+--   AlfaQuestItemButton  el objeto que pide el paso vivo (Paso.lua: un
+--                        objetivo «usar», o el objeto especial de una misión
+--                        del paso en tu bitácora). qol.itemButton
+--   AlfaHearthButton     tu piedra de hogar mientras el paso (o el tramo de la
+--                        ruta de la flecha) dice volver con ella. qol.hearthButton
+--   AlfaTargetButton     /targetexact de los bichos del paso (los que cuentan
+--                        para la misión y los que sueltan lo que juntas, de los
+--                        datos de Alfa: AlfaDatos.Mision y AlfaDatos.Fuentes) o,
+--                        sin bichos, de sus PNJ. Cada clic pasa al siguiente
+--                        nombre. qol.targetButton (+ targetPlate, targetAnnounce)
+--   AlfaRareButton       /targetexact de los raros cerca (AlfaComodidades.FuenteRaros). qol.rareButton
+--   AlfaStepButton       solo una tecla: lo primero que se puede hacer del paso
+--                        (su objeto, la piedra, sus bichos o su PNJ).
+--   qol.markTarget/markMob/markNpc: /tm al final; qol.pingTarget: /ping.
+--
+-- Cada cambio de atributo, de visibilidad o de lugar va por N.FueraDeCombate:
+-- en combate el botón sigue haciendo lo de antes y se cambia al terminar. El
+-- ícono, la cuenta, la recarga y el color de alcance son texturas: cambian
+-- siempre. Arrastrar uno (fuera de combate; con la interfaz fija, Mayús)
+-- mueve el juego entero; el lugar es por personaje (AlfaCharDB.qol.buttonPos,
+-- el de siempre).
+--
+--   Bt.Nombres() -> { nombre, ... }          los del botón de blanco (solo leer)
+--   Bt.Macro(lista, primero, marca, ping) -> texto | nil
+--   Bt.Objeto() -> itemID | nil              lo que lleva el botón del objeto
+--   Bt.QuierePiedra() -> bool
+--   Bt.Restablecer()                         los botones a su lugar de fábrica
+
+local ADDON, M = ...
+local N, L = M.N, M.L
+local Ca, Pa = M.Calidad, M.Paso
+
+local type, pairs, ipairs, pcall, rawget, tostring, tonumber = type, pairs, ipairs, pcall, rawget, tostring, tonumber
+local concat, format = table.concat, string.format
+
+local Bt = {}
+M.Botones = Bt
+
+local TAM, ESPACIO = 36, 44
+local LUGAR = { "CENTER", "CENTER", 260, -140 }
+local FILA = { AlfaHearthButton = 1, AlfaQuestItemButton = 0, AlfaTargetButton = -1, AlfaRareButton = -2 }
+local PIEDRA = 6948
+local TOPE_MACRO = 255
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
+
+local function num(v) return N.LeerNumero(v) end
+local function juego(n) local f = rawget(_G, n) return type(f) == "function" and f or nil end
+local function enCombate() local f = juego("InCombatLockdown") return f and f() and true or false end
+local function Cl() return N.Cliente or {} end
+
+local function manda()
+	return Ca.Manda("itemButton") or Ca.Manda("targetButton") or Ca.Manda("hearthButton") or Ca.Manda("rareButton")
+end
+
+---------------------------------------------------------------------------
+-- Los nombres y las macros
+---------------------------------------------------------------------------
+
+-- Un nombre que puede ir después de /targetexact: texto sin caracteres de
+-- control (una línea nueva sería otra línea de la macro).
+function Bt.NombreSeguro(n) return type(n) == "string" and n ~= "" and not n:find("[%z\1-\31\127]") end
+
+-- Quién puede poner íconos de banda: solo, líder o ayudante de banda: «set»;
+-- en un grupo sin mandar: «free» (solo a quien no tiene); en banda sin mando: nil.
+local function bandera(f, ...)
+	f = juego(f)
+	if not f then return false end
+	local ok, v = pcall(f, ...)
+	if not ok or N.Secreto(v) then return nil end
+	return v and true or false
+end
+function Bt.PuedeMarcar()
+	local banda = bandera("IsInRaid")
+	local grupo = banda or bandera("IsInGroup")
+	if banda == false and grupo == false then return "set" end
+	if bandera("UnitIsGroupLeader", "player") then return "set" end
+	if banda == false then return "free" end
+	return bandera("UnitIsGroupAssistant", "player") and "set" or nil
+end
+
+local MARCA_AJUSTE = { mob = "qol.markMob", npc = "qol.markNpc" }
+local MARCA_FABRICA = { mob = 8, npc = 1 }
+local OTRA = { mob = "npc", npc = "mob" }
+local clics = 0
+local function marcaDe(tipo)
+	local v = N.Ajuste(MARCA_AJUSTE[tipo])
+	if v == "cycle" then return v end
+	v = tonumber(v)
+	if v and v >= 1 and v <= 8 and v == math.floor(v) then return v end
+	return MARCA_FABRICA[tipo]
+end
+
+-- La línea /tm del tipo («mob» o «npc»): «!» deja el ícono aunque vuelvas a
+-- apretar; «~» solo lo pone en quien no tiene uno. «cycle»: uno nuevo por clic.
+function Bt.LineaMarca(tipo)
+	if not tipo or not Ca.On("markTarget") then return nil end
+	local puede = Bt.PuedeMarcar()
+	if not puede then return nil end
+	local icono = marcaDe(tipo)
+	if icono ~= "cycle" then return "/tm [@target] " .. (puede == "set" and "!" or "~") .. icono end
+	local otra, libres = marcaDe(OTRA[tipo]), {}
+	for i = 1, 8 do if i ~= otra then libres[#libres + 1] = i end end
+	return "/tm [@target] ~" .. libres[clics % #libres + 1]
+end
+
+function Bt.LineaPing()
+	local c = rawget(_G, "SLASH_PING1")
+	if type(c) ~= "string" or not c:find("^/[^%s%c]+$") then return nil end
+	return c .. " [@target]"
+end
+local function pingMision()
+	if not Ca.On("pingTarget") or not Bt.PuedeMarcar() then return nil end
+	return Bt.LineaPing()
+end
+
+-- La macro: fuera de combate empieza sin blanco; cada nombre solo si aún no
+-- hay blanco vivo; los cadáveres se sueltan. Lo que no cabe en 255 letras se
+-- quita del final (el primero, la marca y el ping se quedan).
+function Bt.Macro(lista, primero, marca, ping)
+	local n = #lista
+	if n == 0 then return nil end
+	local orden = {}
+	for k = 0, n - 1 do
+		local nombre = lista[((primero or 1) - 1 + k) % n + 1]
+		if Bt.NombreSeguro(nombre) then orden[#orden + 1] = nombre end
+	end
+	local cuantos = #orden
+	if cuantos == 0 then return nil end
+	local cola = (ping and ("\n" .. ping) or "") .. (marca and ("\n" .. marca) or "")
+	local texto
+	repeat
+		local l = { "/cleartarget [nocombat]" }
+		for k = 1, cuantos do
+			l[#l + 1] = (k == 1 and "/targetexact " or "/targetexact [noexists] ") .. orden[k]
+			l[#l + 1] = "/cleartarget [dead]"
+		end
+		texto = concat(l, "\n") .. cola
+		cuantos = cuantos - 1
+	until #texto <= TOPE_MACRO or cuantos == 0
+	if #texto > TOPE_MACRO then return nil end
+	return texto
+end
+
+---------------------------------------------------------------------------
+-- Lo que pide el paso
+---------------------------------------------------------------------------
+local function AD() local D = rawget(_G, "AlfaDatos") return type(D) == "table" and D or nil end
+
+local function nombrePnj(id, dado)
+	if Bt.NombreSeguro(dado) then return dado end
+	local D = AD()
+	if not (D and D.Nombre and id) then return nil end
+	local ok, s = pcall(D.Nombre, "pnj", id)
+	return ok and Bt.NombreSeguro(s) and s or nil
+end
+
+local function cuantos(id)
+	local f = Cl().CuantosObjetos
+	return f and (num(f(id)) or 0) or 0
+end
+
+local function enVuelo()
+	local f = Cl().EnVuelo
+	return f and f() and true or false
+end
+
+-- Los datos de Alfa de una misión (nunca en combate: cargarlos pesa).
+local function datosMision(q)
+	local D = AD()
+	if not (D and D.Mision and q) or enCombate() then return nil end
+	if D.Listo and not D.Listo() then return nil end
+	local ok, m = pcall(D.Mision, q)
+	return ok and type(m) == "table" and m or nil
+end
+
+local function lista(q)
+	local f = Cl().ListaParaEntregar
+	return f and f(q) and true or false
+end
+
+-- El objeto especial de una misión de tu bitácora (GetQuestLogSpecialItemInfo).
+local function objetoDelDiario(q)
+	local Q, especial = rawget(_G, "C_QuestLog"), juego("GetQuestLogSpecialItemInfo")
+	if not (type(Q) == "table" and Q.GetLogIndexForQuestID and especial) then return nil end
+	local ok, i = pcall(Q.GetLogIndexForQuestID, q)
+	if not ok or not num(i) then return nil end
+	local okE, enlace = pcall(especial, i)
+	enlace = okE and N.Leer(enlace)
+	return type(enlace) == "string" and tonumber(enlace:match("item:(%d+)")) or nil
+end
+
+function Bt.Objeto()
+	if enVuelo() then return nil end
+	local paso = Pa.Actual()
+	if not paso then return nil end
+	local abiertos = Pa.Abiertos(paso)
+	for _, o in ipairs(abiertos) do
+		if o.tipo == "usar" and o.objeto and cuantos(o.objeto) > 0 then return o.objeto end
+	end
+	for _, o in ipairs(abiertos) do
+		if o.mision and o.tipo ~= "aceptar" then
+			local id = objetoDelDiario(o.mision)
+			if id and cuantos(id) > 0 then return id end
+			local m = o.tipo == "hacer" and datosMision(o.mision)
+			local ob = m and m.objetivos
+			if type(ob) == "table" then
+				for i = 1, #ob - 1, 3 do
+					if ob[i] == 3 and type(ob[i + 1]) == "number" and cuantos(ob[i + 1]) > 0 then return ob[i + 1] end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+function Bt.QuierePiedra()
+	if cuantos(PIEDRA) <= 0 or enVuelo() then return false end
+	if Pa.Hay("piedra") then return true end
+	local V = N.Viaje
+	if V and V.Tramos then
+		local ok, tramos, i = pcall(V.Tramos)
+		local t = ok and type(tramos) == "table" and i and tramos[i]
+		if type(t) == "table" and (t.kind == "hearth" or t.tipo == "piedra") then return true end
+	end
+	return false
+end
+
+local VERBO_PNJ = { aceptar = true, entregar = true, hablar = true, entrenar = true, comprar = true, posada = true, volar = false }
+local nombres, tipos, vistos = {}, {}, {}
+
+local function agregar(n, tipo)
+	if not Bt.NombreSeguro(n) or vistos[n] then return end
+	vistos[n] = true
+	nombres[#nombres + 1] = n
+	tipos[#nombres] = tipo
+end
+
+-- -> nombres, tipos («mob» | «npc»): los bichos del paso; sin bichos, sus PNJ.
+function Bt.Nombres(paso)
+	for k = #nombres, 1, -1 do nombres[k], tipos[k] = nil, nil end
+	for k in pairs(vistos) do vistos[k] = nil end
+	paso = paso or Pa.Actual()
+	if not paso then return nombres, tipos end
+	local abiertos = Pa.Abiertos(paso)
+	local D = AD()
+	for _, o in ipairs(abiertos) do
+		if o.tipo == "hacer" then
+			if type(o.nombres) == "table" then for _, n in ipairs(o.nombres) do agregar(n, "mob") end end
+			if o.mision and not lista(o.mision) then
+				local m = datosMision(o.mision)
+				local ob = m and m.objetivos
+				if type(ob) == "table" then
+					for i = 1, #ob - 1, 3 do
+						local t, id = ob[i], ob[i + 1]
+						if t == 1 then
+							agregar(nombrePnj(id), "mob")
+						elseif t == 2 and D and D.Fuentes and type(id) == "number" then
+							local okF, f = pcall(D.Fuentes, id)
+							local pnj = okF and type(f) == "table" and f.pnj or nil
+							for j = 1, math.min(type(pnj) == "table" and #pnj or 0, 3) do agregar(nombrePnj(pnj[j].id), "mob") end
+						end
+					end
+				end
+			end
+		end
+	end
+	if #nombres == 0 then
+		for _, o in ipairs(abiertos) do
+			if VERBO_PNJ[o.tipo] and o.pnj then agregar(nombrePnj(o.pnj, o.nombre), "npc") end
+		end
+	end
+	return nombres, tipos
+end
+
+---------------------------------------------------------------------------
+-- Los botones
+---------------------------------------------------------------------------
+local base, item, piedra, blanco, raro, tecla
+local juego_ = {}
+
+local function lugarGuardado()
+	local p = Ca.Estado().buttonPos
+	return type(p) == "table" and p or LUGAR
+end
+
+local function escala() return tonumber(N.Ajuste("qol.buttonScale")) or 1 end
+
+local LADOS = { right = { "LEFT", "RIGHT", 8, 0 }, left = { "RIGHT", "LEFT", -8, 0 }, above = { "BOTTOM", "TOP", 0, 4 }, below = { "TOP", "BOTTOM", 0, -4 } }
+local function ponerEtiqueta(b)
+	local a = LADOS[N.Ajuste("qol.buttonTextSide")] or LADOS.right
+	if a == LADOS.above and b == raro then a = LADOS.below end
+	b.Etiqueta:ClearAllPoints()
+	b.Etiqueta:SetPoint(a[1], b, a[2], a[3], a[4])
+end
+
+local function acomodar()
+	if not base then return end
+	N.FueraDeCombate("comodidades.botones.lugar", function()
+		local p, s = lugarGuardado(), escala()
+		base:SetScale(s)
+		base:ClearAllPoints()
+		base:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+		for _, b in ipairs(juego_) do
+			b:SetScale(s)
+			b:ClearAllPoints()
+			b:SetPoint("CENTER", base, "CENTER", 0, (FILA[b:GetName()] or 0) * ESPACIO)
+		end
+	end)
+	for _, b in ipairs(juego_) do ponerEtiqueta(b) end
+end
+
+local moviendo
+local function soltar()
+	if not moviendo then return end
+	moviendo:StopMovingOrSizing()
+	local a, _, b, x, y = moviendo:GetPoint(1)
+	moviendo = nil
+	if a then Ca.Estado().buttonPos = { a, b, x, y } end
+end
+
+local function teclaDe(b)
+	local f = juego("GetBindingKey")
+	local k = f and f("CLICK " .. b:GetName() .. ":LeftButton")
+	if type(k) ~= "string" or k == "" then return "" end
+	local mods, resto = "", k
+	local CORTO = { ALT = "a", CTRL = "c", SHIFT = "s", META = "m" }
+	while true do
+		local m, r = resto:match("^(%u+)%-(.+)$")
+		if not (m and CORTO[m]) then break end
+		mods, resto = mods .. CORTO[m], r
+	end
+	local nb = resto:match("^BUTTON(%d+)$")
+	if nb then return mods .. "M" .. nb end
+	if resto == "MOUSEWHEELUP" then return mods .. "MwU" end
+	if resto == "MOUSEWHEELDOWN" then return mods .. "MwD" end
+	local t = juego("GetBindingText")
+	local s = t and t(resto, true)
+	return mods .. ((type(s) == "string" and s ~= "") and s or resto)
+end
+
+Bt.TeclaDe = teclaDe -- la tecla de un botón, en corto («F», «cM4»): Rutas/ObjetoMision.lua
+
+local function pintar(b)
+	local K = N.Kit
+	local r, g, bl = K.Color("panel")
+	b.Fondo:SetVertexColor(r, g, bl, 0.95)
+	b.Cuenta:SetTextColor(K.Color("texto"))
+	b.Tecla:SetTextColor(K.Color("textoSuave"))
+	if not b.colorEtiqueta then b.Etiqueta:SetTextColor(K.Color("textoSuave")) end
+	if b.Borde then M.BordeFino(b, b.encima and "acento" or "lineaFuerte", 1, "BORDER") end
+end
+
+local function nuevo(nombre, globo)
+	local K = N.Kit
+	local b = CreateFrame("Button", nombre, UIParent, "SecureActionButtonTemplate")
+	b:SetSize(TAM, TAM)
+	b:SetFrameStrata("MEDIUM")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b:RegisterForDrag("LeftButton")
+	b:Hide()
+	b.Fondo = b:CreateTexture(nil, "BACKGROUND")
+	b.Fondo:SetColorTexture(1, 1, 1, 1)
+	b.Fondo:SetAllPoints(b)
+	b.Icono = b:CreateTexture(nil, "ARTWORK")
+	b.Icono:SetPoint("TOPLEFT", 2, -2)
+	b.Icono:SetPoint("BOTTOMRIGHT", -2, 2)
+	b.Icono:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	local luz = b:CreateTexture(nil, "HIGHLIGHT")
+	luz:SetColorTexture(1, 1, 1, 0.08)
+	luz:SetAllPoints(b.Icono)
+	b.Recarga = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+	b.Recarga:SetAllPoints(b.Icono)
+	b.Cuenta = b:CreateFontString(nil, "OVERLAY")
+	K.Fuente(b.Cuenta, "insignia")
+	b.Cuenta:SetPoint("BOTTOMRIGHT", -3, 3)
+	b.Tecla = b:CreateFontString(nil, "OVERLAY")
+	K.Fuente(b.Tecla, "pequeno")
+	b.Tecla:SetPoint("TOPLEFT", 3, -3)
+	b.Tecla:SetPoint("TOPRIGHT", -3, -3)
+	b.Tecla:SetJustifyH("LEFT")
+	b.Tecla:SetWordWrap(false)
+	b.Etiqueta = b:CreateFontString(nil, "OVERLAY")
+	K.Fuente(b.Etiqueta, "pequeno")
+	-- Los nombres de siempre del botón, para quien le suma algo encima
+	-- (Rutas/ObjetoMision.lua): Label = la etiqueta, Icon = el ícono,
+	-- itemID = el objeto que lleva, tint = "near" | "far" | nil (alcance).
+	b.Label, b.Icon = b.Etiqueta, b.Icono
+	b.Borde = true
+	K.Pintar(b, pintar)
+	-- (los scripts de ratón: los botones sí toman el clic)
+	b:SetScript("OnEnter", function(self)
+		self.encima = true
+		pintar(self)
+		local T = rawget(_G, "GameTooltip")
+		if T and globo then
+			T:SetOwner(self, "ANCHOR_RIGHT")
+			globo(self, T)
+			local fijo = N.Ajuste("ui.lockHud")
+			T:AddLine(fijo and L["Mayús y arrastra para moverlos."] or L["Arrastra para moverlos."], 0.6, 0.6, 0.6)
+			T:Show()
+		end
+	end)
+	b:SetScript("OnLeave", function(self)
+		self.encima = nil
+		pintar(self)
+		local T = rawget(_G, "GameTooltip")
+		if T and T.GetOwner and T:GetOwner() == self then T:Hide() end
+	end)
+	b:SetScript("OnDragStart", function()
+		if enCombate() then return end
+		if N.ArrastreBloqueado and N.ArrastreBloqueado() then return end
+		moviendo = base
+		base:StartMoving()
+	end)
+	b:SetScript("OnDragStop", soltar)
+	b:SetScript("OnHide", function() if moviendo then soltar() end end)
+	b.Tecla:SetText(teclaDe(b))
+	return b
+end
+
+local function pintarObjeto(b)
+	local id = b.id
+	if not id then return end
+	local Cc = Cl()
+	b.Icono:SetTexture((Cc.IconoObjeto and Cc.IconoObjeto(id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+	local n = cuantos(id)
+	b.Cuenta:SetText(n > 1 and tostring(n) or "")
+	local f = (rawget(_G, "C_Container") or {}).GetItemCooldown or (rawget(_G, "C_Item") or {}).GetItemCooldown
+	local ok, ini, dur = false, 0, 0
+	if type(f) == "function" then ok, ini, dur = pcall(f, id) end
+	ini, dur = ok and num(ini) or 0, ok and num(dur) or 0
+	local cd = b.Recarga
+	if dur and dur > 0 then
+		if cd.SetCooldown then cd:SetCooldown(ini, dur) end
+	elseif cd.Clear then
+		cd:Clear()
+	elseif cd.SetCooldown then
+		cd:SetCooldown(0, 0)
+	end
+	local usable = true
+	local CI = rawget(_G, "C_Item")
+	if type(CI) == "table" and CI.IsUsableItem then
+		local okU, si = pcall(CI.IsUsableItem, id)
+		usable = not okU or N.Leer(si) ~= false
+	end
+	b.Icono:SetDesaturated(n == 0 or not usable)
+end
+
+-- El color de alcance: solo mientras se ve, cada 0,2 s y nunca en combate
+-- (el juego no deja preguntar el alcance a un addon en combate).
+local function alcance(b, dt)
+	b.t = (b.t or 0) + dt
+	if b.t < 0.2 then return end
+	b.t = 0
+	local CI = rawget(_G, "C_Item")
+	local lejos, tinte = false, nil
+	if b.id and not enCombate() and type(CI) == "table" and CI.IsItemInRange and juego("UnitExists") and UnitExists("target") then
+		local ok, si = pcall(CI.IsItemInRange, b.id, "target")
+		local v = ok and N.Leer(si)
+		lejos = v == false
+		tinte = (v == true and "near") or (v == false and "far") or nil
+	end
+	if lejos ~= b.lejos or tinte ~= b.tint then
+		-- (b.tint antes del color: quien engancha SetVertexColor ya lee el nuevo)
+		b.lejos, b.tint = lejos, tinte
+		if lejos then b.Icono:SetVertexColor(N.Kit.Color("peligro")) else b.Icono:SetVertexColor(1, 1, 1, 1) end
+	end
+end
+
+local function ponerObjeto(b, id)
+	b.quiere = id
+	N.FueraDeCombate("comodidades.botones." .. b:GetName(), function()
+		local x = b.quiere
+		b:SetAttribute("type", x and "item" or nil)
+		b:SetAttribute("item", x and ("item:" .. x) or nil)
+		b.id, b.itemID, b.lejos, b.tint = x, x, nil, nil
+		if x then pintarObjeto(b) b:Show() else b:Hide() end
+	end)
+	if b.id then pintarObjeto(b) end
+end
+
+local function globoObjeto(b, T)
+	if b.id and T.SetItemByID then T:SetItemByID(b.id) end
+end
+
+local estado = { lista = {}, tipos = {}, firma = nil, ciclo = 1 }
+local raros = { lista = {}, firma = nil, ciclo = 1 }
+local pasoTecla = { tipo = nil, valor = nil, lista = {}, firma = nil, ciclo = 1 }
+
+local COLOR_TIPO = { mob = "peligro", npc = "exito" }
+local function ponerBlanco(b)
+	N.FueraDeCombate("comodidades.botones.blanco", function()
+		local tipo = estado.tipos[estado.ciclo]
+		local texto = Bt.Macro(estado.lista, estado.ciclo, Bt.LineaMarca(tipo), tipo == "mob" and pingMision() or nil)
+		b:SetAttribute("type", texto and "macro" or nil)
+		b:SetAttribute("macrotext", texto)
+		local frente = estado.lista[estado.ciclo]
+		b.Etiqueta:SetText(frente or "")
+		local plato = Ca.On("targetPlate")
+		b.colorEtiqueta = plato and COLOR_TIPO[tipo] or nil
+		if b.colorEtiqueta then b.Etiqueta:SetTextColor(N.Kit.Color(b.colorEtiqueta)) else b.Etiqueta:SetTextColor(N.Kit.Color("textoSuave")) end
+		if texto then b:Show() else b:Hide() end
+	end)
+end
+
+local function globoBlanco(b, T)
+	T:SetText(L["Apuntar a lo que pide el paso"])
+	for i, n in ipairs(estado.lista) do
+		local r, g, bl = N.Kit.Color(i == estado.ciclo and "texto" or "textoSuave")
+		T:AddLine(n, r, g, bl)
+	end
+	T:AddLine(L["Otro clic: el siguiente nombre."], 0.6, 0.6, 0.6)
+end
+
+local fuentesRaros = {}
+-- Otro módulo (o el puente) dice qué raros hay cerca: fn() -> { nombre, ... }
+function Bt.FuenteRaros(nombre, fn)
+	if nombre == nil then return end
+	fuentesRaros[nombre] = type(fn) == "function" and fn or nil
+	Bt.Pronto()
+end
+local function rarosCerca()
+	local out, visto = {}, {}
+	for _, fn in pairs(fuentesRaros) do
+		local ok, l = pcall(fn)
+		for _, n in ipairs(ok and type(l) == "table" and l or {}) do
+			if Bt.NombreSeguro(n) and not visto[n] then visto[n] = true out[#out + 1] = n end
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+local function ponerRaro(b)
+	N.FueraDeCombate("comodidades.botones.raro", function()
+		local texto = Bt.Macro(raros.lista, raros.ciclo, nil, Bt.LineaPing())
+		b:SetAttribute("type", texto and "macro" or nil)
+		b:SetAttribute("macrotext", texto)
+		b.Etiqueta:SetText(raros.lista[raros.ciclo] or "")
+		if texto then b:Show() else b:Hide() end
+	end)
+end
+local function globoRaro(b, T)
+	T:SetText(L["Apuntar al raro"])
+	for _, n in ipairs(raros.lista) do T:AddLine(n, 1, 1, 1) end
+	T:AddLine(L["Otro clic: el siguiente nombre."], 0.6, 0.6, 0.6)
+end
+
+-- La tecla del paso: lo primero que se puede hacer.
+function Bt.AccionPaso()
+	local MV = M.MapaVuelo
+	local nodo = MV and MV.NodoParaTomar and MV.NodoParaTomar()
+	if nodo then return "vuelo", nodo end
+	local paso = Pa.Actual()
+	if not paso then return nil end
+	for _, o in ipairs(Pa.Abiertos(paso)) do
+		if not o.opcional then
+			if o.tipo == "usar" and o.objeto and cuantos(o.objeto) > 0 and not enVuelo() then return "objeto", o.objeto end
+			if o.tipo == "piedra" and not o.fijar and Bt.QuierePiedra() then return "objeto", PIEDRA end
+			if o.tipo == "hacer" then
+				local l = Bt.Nombres(paso)
+				if #l > 0 and tipos[1] == "mob" then return "blanco", l end
+			end
+			if VERBO_PNJ[o.tipo] then
+				local n = nombrePnj(o.pnj, o.nombre)
+				if n then return "pnj", n end
+			end
+		end
+	end
+	local id = Bt.Objeto()
+	if id then return "objeto", id end
+	return nil
+end
+
+local function ponerTecla(b)
+	N.FueraDeCombate("comodidades.botones.tecla", function()
+		local texto, obj
+		if pasoTecla.tipo == "blanco" then
+			texto = Bt.Macro(pasoTecla.lista, pasoTecla.ciclo, Bt.LineaMarca("mob"), pingMision())
+		elseif pasoTecla.tipo == "pnj" then
+			texto = Bt.Macro({ pasoTecla.valor }, 1, Bt.LineaMarca("npc"))
+		elseif pasoTecla.tipo == "objeto" then
+			obj = "item:" .. pasoTecla.valor
+		end
+		b:SetAttribute("type", obj and "item" or texto and "macro" or nil)
+		b:SetAttribute("item", obj)
+		b:SetAttribute("macrotext", texto)
+	end)
+end
+
+local function siguienteMarca(tipo)
+	if not tipo or not Ca.On("markTarget") or marcaDe(tipo) ~= "cycle" or not Bt.PuedeMarcar() then return false end
+	clics = clics + 1
+	return true
+end
+
+local function armar()
+	if base then return end
+	base = CreateFrame("Frame", nil, UIParent)
+	base:SetSize(TAM, TAM)
+	base:SetMovable(true)
+	base:SetClampedToScreen(true)
+	base:SetClampRectInsets(0, 0, ESPACIO, -2 * ESPACIO)
+	item = nuevo("AlfaQuestItemButton", globoObjeto)
+	item:SetScript("OnUpdate", function(self, dt) alcance(self, dt) end)
+	piedra = nuevo("AlfaHearthButton", globoObjeto)
+	blanco = nuevo("AlfaTargetButton", globoBlanco)
+	blanco.Icono:SetTexture(MEDIA .. "com-mira")
+	blanco.Icono:SetTexCoord(0, 1, 0, 1)
+	N.Kit.Pintar(blanco.Icono, function(t) t:SetVertexColor(N.Kit.Color("peligro")) end)
+	blanco:HookScript("PostClick", function(_, _, abajo)
+		if abajo then return end
+		local n = #estado.lista
+		local tipo = estado.tipos[estado.ciclo]
+		if n > 1 then estado.ciclo = estado.ciclo % n + 1 end
+		if siguienteMarca(tipo) or n > 1 then ponerBlanco(blanco) ponerTecla(tecla) end
+	end)
+	raro = nuevo("AlfaRareButton", globoRaro)
+	raro.Icono:SetTexture(MEDIA .. "com-mira")
+	raro.Icono:SetTexCoord(0, 1, 0, 1)
+	N.Kit.Pintar(raro.Icono, function(t) t:SetVertexColor(N.Kit.Color("raro")) end)
+	raro:HookScript("PostClick", function(_, _, abajo)
+		if abajo then return end
+		local n = #raros.lista
+		if n > 1 then raros.ciclo = raros.ciclo % n + 1 ponerRaro(raro) end
+	end)
+	tecla = CreateFrame("Button", "AlfaStepButton", UIParent, "SecureActionButtonTemplate")
+	tecla:RegisterForClicks("AnyUp", "AnyDown")
+	tecla:Hide()
+	tecla:HookScript("PostClick", function(_, _, abajo)
+		if abajo then return end
+		if pasoTecla.tipo == "vuelo" then
+			local MV = M.MapaVuelo
+			if MV and MV.Tomar then MV.Tomar() end
+			return
+		end
+		local n = #pasoTecla.lista
+		if pasoTecla.tipo == "blanco" and n > 1 then pasoTecla.ciclo = pasoTecla.ciclo % n + 1 end
+		if siguienteMarca(pasoTecla.tipo == "pnj" and "npc" or pasoTecla.tipo == "blanco" and "mob" or nil) or n > 1 then
+			ponerTecla(tecla)
+			ponerBlanco(blanco)
+		end
+	end)
+	juego_ = { piedra, item, blanco, raro }
+	for _, b in ipairs(juego_) do
+		b:HookScript("OnShow", function() for _, o in ipairs(juego_) do ponerEtiqueta(o) end end)
+	end
+	Bt.item, Bt.piedra, Bt.blanco, Bt.raro, Bt.tecla = item, piedra, blanco, raro, tecla
+	acomodar()
+end
+
+local function firmaMarca()
+	if not Ca.On("markTarget") then return (pingMision() or "") .. "\n" end
+	return tostring(marcaDe("mob")) .. " " .. tostring(marcaDe("npc")) .. " " .. tostring(Bt.PuedeMarcar()) .. "\n" .. (pingMision() or "") .. "\n"
+end
+
+function Bt.Repasar()
+	if not manda() then
+		if item then
+			ponerObjeto(item, nil)
+			ponerObjeto(piedra, nil)
+			estado.lista, estado.firma = {}, nil
+			ponerBlanco(blanco)
+			raros.lista, raros.firma = {}, nil
+			ponerRaro(raro)
+		end
+		return
+	end
+	-- Los botones seguros se crean fuera de combate (un /reload en una pelea:
+	-- se arman al terminar).
+	if not base and enCombate() then
+		N.FueraDeCombate("comodidades.botones.armar", Bt.Pronto)
+		return
+	end
+	armar()
+	local visible = not N.Oculto()
+	local paso = Pa.Actual()
+	ponerObjeto(item, Ca.Activa("itemButton") and visible and Bt.Objeto() or nil)
+	ponerObjeto(piedra, Ca.Activa("hearthButton") and visible and Bt.QuierePiedra() and PIEDRA or nil)
+
+	local l, t = {}, {}
+	if Ca.Activa("targetButton") and visible and paso then l, t = Bt.Nombres(paso) end
+	local nombresFirma = concat(l, "\n")
+	local firma = firmaMarca() .. nombresFirma
+	if firma ~= estado.firma then
+		estado.firma = firma
+		local cl, ct = {}, {}
+		for i = 1, #l do cl[i], ct[i] = l[i], t[i] end
+		if nombresFirma ~= estado.nombresFirma then
+			estado.nombresFirma = nombresFirma
+			if #cl > 0 and Ca.On("targetAnnounce") then N.Imprimir(format(L["Apuntando a: %s"], concat(cl, ", "))) end
+		end
+		estado.lista, estado.tipos, estado.ciclo = cl, ct, 1
+		ponerBlanco(blanco)
+	end
+
+	local r = (Ca.Activa("rareButton") and visible) and rarosCerca() or {}
+	local fr = concat(r, "\n")
+	if fr ~= raros.firma then
+		raros.firma, raros.lista, raros.ciclo = fr, r, 1
+		ponerRaro(raro)
+	end
+
+	local tipo, valor = Bt.AccionPaso()
+	local copia = {}
+	if tipo == "blanco" then for i = 1, #valor do copia[i] = valor[i] end end
+	local ft = firmaMarca() .. tostring(tipo) .. "\n" .. (tipo == "blanco" and concat(copia, "\n") or tostring(valor))
+	if ft ~= pasoTecla.firma then
+		pasoTecla.firma, pasoTecla.tipo, pasoTecla.ciclo, pasoTecla.lista = ft, tipo, 1, copia
+		pasoTecla.valor = tipo ~= "blanco" and valor or nil
+		ponerTecla(tecla)
+	end
+end
+
+local pendiente = false
+function Bt.Pronto()
+	if pendiente then return end
+	pendiente = true
+	N.Despues(0, function()
+		pendiente = false
+		N.LlamarProtegido(Bt.Repasar)
+	end)
+end
+
+function Bt.Restablecer()
+	Ca.Estado().buttonPos = nil
+	acomodar()
+end
+
+local function repintarObjetos()
+	if item and item.id then pintarObjeto(item) end
+	if piedra and piedra.id then pintarObjeto(piedra) end
+end
+
+Pa.AlCambiar(Bt.Pronto)
+N.AlConectar(Bt.Pronto)
+N.Evento("PLAYER_REGEN_DISABLED", soltar)
+N.Evento("BAG_UPDATE_DELAYED", function() repintarObjetos() Bt.Pronto() end)
+N.Evento("BAG_UPDATE_COOLDOWN", repintarObjetos)
+N.Evento("GROUP_ROSTER_UPDATE", Bt.Pronto)
+N.Evento("PARTY_LEADER_CHANGED", Bt.Pronto)
+N.Evento("PLAYER_CONTROL_LOST", Bt.Pronto)
+N.Evento("PLAYER_CONTROL_GAINED", Bt.Pronto)
+N.Evento("UPDATE_BINDINGS", function()
+	for _, b in ipairs(juego_) do b.Tecla:SetText(teclaDe(b)) end
+end)
+N.Escuchar("RARE_NEARBY", Bt.Pronto)
+N.Escuchar("ALFA_RAROS", Bt.Pronto)
+N.Escuchar("FLIGHT_MARK_CHANGED", Bt.Pronto)
+N.Escuchar("ALFA_HIDDEN", Bt.Pronto)
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if type(ruta) ~= "string" then return end
+	if ruta == "" or ruta == "qol" or ruta == "qol.buttonScale" or ruta == "qol.buttonTextSide" then acomodar() end
+	if ruta == "" or ruta == "qol" or ruta:sub(1, 4) == "qol." then
+		estado.firma, pasoTecla.firma = nil, nil
+		Bt.Pronto()
+	end
+end)

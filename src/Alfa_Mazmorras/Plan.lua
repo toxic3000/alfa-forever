@@ -5,11 +5,14 @@
 -- misión que todavía no puedes tomar. «Prepárame» recoge solo las que ya
 -- puedes tomar y dice qué les falta a las otras.
 --
--- El motor arma el plan (Dungeons.PickupPlan con la regla de la tarjeta de
--- mazmorra: una misión se ofrece desde un nivel debajo del suyo, nunca debajo
--- del que pide el juego) y la guía que las recoge (Dungeons.PickUp con la
--- misma regla); aquí se revisa ese plan una vez más: una misión cuya cadena
--- pasa por una previa de un nivel que aún no tienes espera, con su porqué.
+-- 1.5.0 (R42): todo propio, sin el motor. Las misiones de la mazmorra salen de
+-- los datos de Alfa (D.Misiones); se recoge lo que ya puedes tomar con la regla
+-- de siempre (una misión se ofrece desde un nivel debajo del suyo, nunca debajo
+-- del que pide el juego), con la primera previa de su cadena que te falta; una
+-- cuya cadena pasa por una previa de un nivel que aún no tienes espera, con su
+-- porqué. «Prepárame» arma un plan de Alfa (Mis planes: ir a quien la da, tomarla,
+-- y al final la entrada) y lo sigue con la flecha; «Entregar», otro igual con
+-- quien recibe cada una.
 --
 --   P.Estado(key) -> e      (en caché hasta que cambie tu registro o tu nivel)
 --     e.recoger  = { t, ... }    las que se recogen ahora (t del plan: quest, rec, giver, pre)
@@ -26,7 +29,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -38,8 +40,6 @@ local P = {}
 M.P = P
 
 local llamar = D.Llamar
-
-local function Dg() return A.Dungeons end
 
 local function hecha(id)
 	local C = N.Cliente
@@ -122,8 +122,8 @@ function P.Revisar()
 end
 
 N.Evento("QUEST_LOG_UPDATE", function() revisar = true end)
-N.Escuchar("CODEX_LOADED", function() P.Olvidar() end)
-N.Escuchar("NAMES_LOADED", function() P.Olvidar() end)
+-- 1.5.0: al llegar los nombres del juego (títulos, quien da) se rehace.
+D.AlCambiar(function(que) if que == "nombres" then P.Olvidar() end end)
 
 ---------------------------------------------------------------------------
 -- Para quién es una misión (clase, raza)
@@ -150,26 +150,60 @@ local function empiezaDentro(q)
 	return false
 end
 
--- Cerrada para siempre: una de las que la cierran (su grupo excluyente, la
--- misión a la que lleva) ya está hecha o en tu registro.
+-- Cerrada para siempre: otra de su grupo excluyente ya está hecha (los datos
+-- de Alfa: AlfaDatos.Elegible dice «excluida»).
 local function cerrada(q)
-	for _, id in ipairs(type(q.closedBy) == "table" and q.closedBy or {}) do
-		if hecha(id) or enRegistro(id) then return true end
-	end
-	return false
+	return D.Cerrada(q) == true
 end
 
 -- La primera misión de su cadena que todavía no haces.
 local function primeraPendiente(key, q)
-	local Dgx = Dg()
 	for _, id in ipairs(type(q.chain) == "table" and q.chain or {}) do
-		if not hecha(id) and not enRegistro(id) then
-			local cq = Dgx.Quest and llamar(Dgx.Quest, key, id)
-			return cq
-		end
+		if not hecha(id) and not enRegistro(id) then return D.Mision(key, id) end
 	end
 	return nil
 end
+
+-- 1.5.0 (R42): lo que se recoge ahora y lo que espera (antes Dungeons.PickupPlan).
+--   -> { take = { { quest, rec = { minLevel }, giver, pre = { mision, ... } } },
+--        waiting = { { quest, level, needs } } }
+-- Gris para ti: ya no da experiencia a tu nivel (la fórmula clásica, AlfaDatos.NivelGris).
+local function gris(q, nivel)
+	local AD = rawget(_G, "AlfaDatos")
+	local g = AD and AD.NivelGris and AD.NivelGris(nivel)
+	return type(g) == "number" and type(q.level) == "number" and q.level > 0 and q.level <= g or false
+end
+P.Gris = gris
+
+local function planRecoger(key)
+	local plan = { take = {}, waiting = {} }
+	local nivel, lado = D.Nivel(), D.Lado()
+	for _, q in ipairs(D.Misiones(key, lado)) do
+		if not hecha(q.id) and not enRegistro(q.id) and not cerrada(q) and not gris(q, nivel) then
+			local _, why = D.ParaQuien(q)
+			local dentro = q.start and q.start.inside
+			if not why and not dentro and not q.startItem then
+				local pre = {}
+				for _, id in ipairs(q.chain or {}) do
+					if not hecha(id) and not enRegistro(id) then
+						local r = D.Mision(key, id)
+						if r then pre[#pre + 1] = r end
+					end
+				end
+				local primera = pre[1] or q
+				local g = primera.start
+				local desde = max(q.minLevel or 1, (q.level or 1) - 1)
+				if g and g.map and g.x and g.y then
+					plan.take[#plan.take + 1] = { quest = q, rec = { minLevel = desde }, giver = g, pre = pre }
+				elseif (primera.minLevel or 1) > nivel then
+					plan.waiting[#plan.waiting + 1] = { quest = q, level = primera.minLevel, needs = pre[1] }
+				end
+			end
+		end
+	end
+	return plan
+end
+P.PlanRecoger = planRecoger
 
 ---------------------------------------------------------------------------
 -- 1.4.9: lo que se entrega al salir, propio (antes Dungeons.HandinPlan):
@@ -210,11 +244,10 @@ local function receptorDeDatos(id, aqui, nombre)
 end
 
 function P.PlanEntrega(key)
-	local Dgx = Dg()
-	if not (Dgx and Dgx.Quests and type(key) == "string") then return nil end
+	if type(key) ~= "string" then return nil end
 	local plan = { hand = {}, unfinished = {}, inside = {}, unplaced = {} }
 	local aqui = D.Aqui()
-	for _, pq in ipairs(llamar(Dgx.Quests, key) or {}) do
+	for _, pq in ipairs(D.Misiones(key)) do
 		if type(pq) == "table" and type(pq.id) == "number" and enRegistro(pq.id) and not hecha(pq.id) then
 			local f = type(pq.finish) == "table" and pq.finish or nil
 			if not lista(pq.id, pq) then
@@ -256,14 +289,11 @@ function P.Estado(key)
 	local e = cache[key]
 	if e then return e end
 	P.recalculos = P.recalculos + 1
-	local Dgx = Dg()
 	e = { key = key, recoger = {}, esperan = {}, listas = 0, llevas = 0, lista = {}, camino = {} }
-	if not (Dgx and Dgx.Quests) then
-		cache[key] = e
-		return e
-	end
+	-- (sin los datos de Alfa todavía no se sabe: no se guarda, se vuelve a ver)
+	if not D.Datos() then return e end
 	local nivel, lado = D.Nivel(), D.Lado()
-	local plan = Dgx.PickupPlan and llamar(Dgx.PickupPlan, key, true) or nil
+	local plan = planRecoger(key)
 	local entrega = P.PlanEntrega(key)
 	e.plan = type(plan) == "table" and plan or nil
 	e.entrega = type(entrega) == "table" and entrega or nil
@@ -300,10 +330,9 @@ function P.Estado(key)
 	for _, q in ipairs(e.entrega and e.entrega.inside or {}) do dentro[q.id] = true end
 
 	-- Cada misión tuya, con su estado y lo que le falta.
-	for _, q in ipairs(llamar(Dgx.Quests, key, lado) or {}) do
+	for _, q in ipairs(D.Misiones(key, lado)) do
 		local f = { q = q, nivel = q.level }
-		local who, why
-		if Dgx.QuestFor then who, why = llamar(Dgx.QuestFor, q) end
+		local who, why = D.ParaQuien(q)
 		local p = porId[q.id]
 		if hecha(q.id) then
 			f.grupo, f.estado, f.tono = "hechas", L["Hecha"], "exito"
@@ -322,7 +351,7 @@ function P.Estado(key)
 				f.texto = L["Ya la terminaste: entrégala dentro de la mazmorra."]
 			else
 				f.estado, f.tono, f.orden = L["En curso"], "acento", 3
-				f.texto = Dgx.ObjectiveText and llamar(Dgx.ObjectiveText, q) or nil
+				f.texto = D.TextoObjetivos(q)
 				f.vivo = true -- su texto se lee al momento (P.Texto)
 			end
 		elseif p and p.toma then
@@ -353,6 +382,10 @@ function P.Estado(key)
 				f.texto = faltan == 1 and L["Te falta 1 nivel para tomarla."]
 					or faltan > 1 and format(L["Te faltan %d niveles para tomarla."], faltan) or nil
 			end
+		elseif gris(q, nivel) then
+			-- 1.5.0: una gris no se recoge (no da experiencia): se dice por qué.
+			f.grupo, f.estado, f.tono = "otras", L["Gris para ti"], "neutro"
+			f.texto = L["Ya no da experiencia a tu nivel: Alfa no te manda por ella."]
 		elseif cerrada(q) then
 			f.grupo, f.estado, f.tono = "otras", L["Ya no aplica"], "neutro"
 			f.texto = L["Tomaste otra misión de su grupo: esta ya no se abre."]
@@ -387,8 +420,7 @@ end
 function P.Texto(f)
 	if type(f) ~= "table" then return nil end
 	if f.vivo and f.q then
-		local Dgx = Dg()
-		local t = Dgx and Dgx.ObjectiveText and llamar(Dgx.ObjectiveText, f.q)
+		local t = D.TextoObjetivos(f.q)
 		if type(t) == "string" then return t end
 	end
 	return f.texto
@@ -443,14 +475,6 @@ local function aviso(o)
 	if K and K.Aviso then K.Aviso(o) else N.Imprimir(o.titulo .. (o.texto and (" " .. o.texto) or "")) end
 end
 
-local function porque(razon)
-	-- 1.3.7: el tope es de 12 y solo se llena con todas fijadas (Alfa_Rutas/EnCurso.lua).
-	if razon == "tabs" then return (AlfaRuta and AlfaRuta.TextoLleno and AlfaRuta.TextoLleno()) or L["Tienes seis guías abiertas: cierra una y vuelve a intentarlo."] end
-	if razon == "off" then return L["El diario de mazmorras de Alfa está apagado (Ajustes > Descubrimiento > Mazmorras)."] end
-	if razon == "combat" then return L["Espera a salir de combate."] end
-	return format(L["No se pudo armar la guía (%s)."], tostring(razon or "?"))
-end
-
 -- 1.4.9: la flecha propia (D.GuiarEntrada con N.Viaje), sin Dungeons.GuideTo.
 function P.Entrada(key)
 	if type(key) ~= "string" then return false end
@@ -465,30 +489,98 @@ function P.Entrada(key)
 	return false
 end
 
+-- 1.5.0 (R42): las paradas por el camino más corto (de la más cercana a ti a
+-- la siguiente más cercana), juntando a quien da o recibe varias.
+local function ordenar(paradas)
+	local aqui = D.Aqui()
+	local out, quedan = {}, {}
+	for i, p in ipairs(paradas) do quedan[i] = p end
+	local desde = aqui
+	while #quedan > 0 do
+		local mejor, mi, cuanto = nil, nil, nil
+		for i, p in ipairs(quedan) do
+			local s = desde and D.Lejania(desde, p.punto) or nil
+			if not mejor or (s and (not cuanto or s < cuanto)) then mejor, mi, cuanto = p, i, s end
+		end
+		table.remove(quedan, mi)
+		out[#out + 1] = mejor
+		desde = mejor.punto
+	end
+	return out
+end
+
+local function agrupar(lista, quien, verbo)
+	local porQuien, paradas = {}, {}
+	for _, t in ipairs(lista) do
+		local g = quien(t)
+		if g and g.map and g.x and g.y then
+			local clave = tostring(g.kind) .. ":" .. tostring(g.id)
+			local p = porQuien[clave]
+			if not p then
+				p = { punto = { map = g.map, x = g.x, y = g.y }, nombre = g.name, misiones = {} }
+				porQuien[clave] = p
+				paradas[#paradas + 1] = p
+			end
+			p.misiones[#p.misiones + 1] = t
+		end
+	end
+	return ordenar(paradas)
+end
+
+-- Arma y sigue un plan de Alfa (Mis planes) con esas paradas; sin Mis planes
+-- (Rutas apagado), la flecha a la primera. -> true | false
+local function seguirPlan(nombrePlan, paradas, final, verbo, deMision)
+	local metas = {}
+	for _, p in ipairs(paradas) do
+		local titulos = {}
+		for i, t in ipairs(p.misiones) do titulos[i] = deMision(t) end
+		metas[#metas + 1] = { tipo = "lugar", modo = "punto", mapa = p.punto.map, x = p.punto.x, y = p.punto.y,
+			nombre = p.nombre or (titulos[1] and citar(titulos[1].title)) or nil }
+		for _, q in ipairs(titulos) do
+			metas[#metas + 1] = { tipo = "mision", quest = q.id, verbo = verbo, titulo = q.title }
+		end
+	end
+	if final then
+		metas[#metas + 1] = { tipo = "lugar", modo = "punto", mapa = final.map, x = final.x, y = final.y, nombre = final.nombre, mazmorra = final.key }
+	end
+	if #metas == 0 then return false end
+	local Pl = rawget(_G, "AlfaPlanes")
+	if type(Pl) == "table" and type(Pl.Recibir) == "function" and type(Pl.Seguir) == "function" then
+		local ok, pl = pcall(Pl.Recibir, nombrePlan, metas)
+		if ok and type(pl) == "table" and pl.id then
+			pcall(Pl.Seguir, pl.id)
+			if N.EmpezarRuta then N.EmpezarRuta() end
+			return true
+		end
+	end
+	-- Sin Mis planes: la flecha a la primera parada.
+	local p = paradas[1]
+	if p then return P.Llevame(p.punto, p.nombre) end
+	if final then return P.Entrada(final.key) end
+	return false
+end
+
 function P.Preparar(key)
-	local Dgx = Dg()
-	if not (Dgx and type(key) == "string") then return false end
+	if type(key) ~= "string" then return false end
+	-- 1.4.8 (U26): en combate se arma al terminar la pelea.
+	if InCombatLockdown and InCombatLockdown() then
+		if N.FueraDeCombate then N.FueraDeCombate("mazmorras.preparar", function() P.Preparar(key) end) end
+		aviso({ titulo = L["Lo hago en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 })
+		return false
+	end
 	P.Olvidar()
 	local e = P.Estado(key)
 	local nombre = D.Nombre(key)
-	if #e.recoger > 0 and Dgx.PickUp then
-		local gid, razon = llamar(Dgx.PickUp, key, true)
-		if gid then
-			if N.EmpezarRuta then N.EmpezarRuta() else N.PonerAjuste("ui.shown", true) end
+	if #e.recoger > 0 then
+		local en = D.Entrada(key)
+		local final = en and { map = en.map, x = en.x, y = en.y, nombre = nombre, key = key } or nil
+		local paradas = agrupar(e.recoger, function(t) return t.giver end)
+		if #paradas > 0 and seguirPlan(format(L["Prepárame: %s"], nombre), paradas, final, "accept",
+			function(t) return (t.pre and t.pre[1]) or t.quest end) then
+			if M.Cotejo and M.Cotejo.Empezar then M.Cotejo.Empezar(key) end
 			aviso({ titulo = format(L["En marcha hacia %s"], nombre), lobo = "atento", tono = "acento", duracion = 9,
 				texto = P.Frase(e) })
 			return true
-		end
-		-- 1.4.8 (U26): en combate se arma al terminar la pelea.
-		if razon == "combat" and N.FueraDeCombate then
-			N.FueraDeCombate("mazmorras.preparar", function() P.Preparar(key) end)
-			aviso({ titulo = L["Lo hago en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 })
-			return false
-		end
-		if razon ~= "nothing" then
-			aviso({ titulo = L["No pude preparar la ruta"], texto = porque(razon), icono = "ic-alerta", tono = "aviso",
-				accion = razon == "tabs" and AlfaRuta and AlfaRuta.AccionLleno and AlfaRuta.AccionLleno() or nil }) -- 1.3.7
-			return false
 		end
 	end
 	if P.Entrada(key) then
@@ -499,23 +591,21 @@ function P.Preparar(key)
 end
 
 function P.Entregar(key)
-	local Dgx = Dg()
-	if not (Dgx and Dgx.HandIn) then return false end
-	local gid, razon = llamar(Dgx.HandIn, key)
-	if gid then
-		if N.EmpezarRuta then N.EmpezarRuta() else N.PonerAjuste("ui.shown", true) end
-		aviso({ titulo = L["A entregar tus misiones"], lobo = "aullando", tono = "exito", duracion = 6,
-			texto = L["La guía te lleva a quien recibe cada una."] })
-		return true
-	end
-	if razon == "combat" and N.FueraDeCombate then
-		N.FueraDeCombate("mazmorras.entregar", function() P.Entregar(key) end)
+	if type(key) ~= "string" then return false end
+	if InCombatLockdown and InCombatLockdown() then
+		if N.FueraDeCombate then N.FueraDeCombate("mazmorras.entregar", function() P.Entregar(key) end) end
 		aviso({ titulo = L["Lo hago en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 })
 		return false
 	end
-	local texto = razon ~= "nothing" and porque(razon) or P.TextoEntrega(P.PlanEntrega(key))
-	aviso({ titulo = L["Nada que entregar todavía"], texto = texto, icono = "ic-info", tono = "neutro",
-		accion = razon == "tabs" and AlfaRuta and AlfaRuta.AccionLleno and AlfaRuta.AccionLleno() or nil }) -- 1.3.7
+	local plan = P.PlanEntrega(key)
+	local paradas = plan and agrupar(plan.hand, function(h) return h.ender end) or {}
+	if #paradas > 0 and seguirPlan(format(L["Entregar: %s"], D.Nombre(key)), paradas, nil, "turnin",
+		function(h) return h.quest end) then
+		aviso({ titulo = L["A entregar tus misiones"], lobo = "aullando", tono = "exito", duracion = 6,
+			texto = L["La flecha te lleva a quien recibe cada una."] })
+		return true
+	end
+	aviso({ titulo = L["Nada que entregar todavía"], texto = P.TextoEntrega(plan), icono = "ic-info", tono = "neutro" })
 	return false
 end
 

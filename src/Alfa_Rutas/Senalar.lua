@@ -24,7 +24,7 @@
 -- Ajuste: rutas.senalarObjetos (de fábrica, prendido).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local Sn = {}
 M.Senalar = Sn
 
@@ -78,7 +78,6 @@ end
 ---------------------------------------------------------------------------
 -- ¿Hace falta?
 ---------------------------------------------------------------------------
-local TOMAR = { interact = true, use = true, loot = true, collect = true }
 
 local function objetivosDeObjeto()
 	local QL = C_QuestLog
@@ -99,12 +98,13 @@ local function objetivosDeObjeto()
 	return false
 end
 
+-- 1.5.0: la meta de ahora de la guía (AlfaGuia.Destino) va a un objeto del
+-- mundo (un enemigo no: eso lo marca su placa de nombre).
 local function pasoDeTomar()
-	local E = A.Engine
-	local ok, w = pcall(function() return E and E.GetWaypoint and E.GetWaypoint() end)
-	if not (ok and type(w) == "table") then return false end
-	-- (un enemigo no: eso lo marca su placa de nombre)
-	return TOMAR[w.kind] == true and not w.npc and not w.unit
+	local G = M.Guia
+	local ok, mapa, _, _, _, m = pcall(G.Destino)
+	if not (ok and mapa and type(m) == "table") then return false end
+	return m.objetoMundo ~= nil and not m.pnj
 end
 
 function Sn.HaceFalta()

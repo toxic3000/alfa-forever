@@ -14,6 +14,8 @@
 -- omitido, lo marcado y el paso). Se piden desde el menú de la guía del
 -- rastreador, el clic derecho de un paso (rastreador, detalle y ventana de
 -- guía), la pestaña de la ventana de guía, Planes y /alfa guia restablecer.
+-- 1.5.0: sobre el motor propio (AlfaGuia, Motor.lua); lo guardado de cada
+-- guía está en AlfaCharDB.guia.guias[id].
 --
 --   Restablecer.Restablecer(sinPreguntar) -> ok
 --   Restablecer.Detectar() -> paso | nil      hasta dónde lo de antes queda atrás
@@ -21,45 +23,35 @@
 --   Restablecer.Deshacer() -> ok             Restablecer.PuedeDeshacer() -> bool
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 local Rb = {}
 M.Restablecer = Rb
 
-local type, ipairs, pairs, tonumber, pcall = type, ipairs, pairs, tonumber, pcall
+local type, ipairs, tonumber = type, ipairs, tonumber
 local format = string.format
 
-local function E() return M.Motor("Engine") end
+local function G() return M.Guia end
 local function CP() return N.Cliente end
 
--- Lo que el motor guarda por guía (CharState()[campo][guía]); lo mismo que
--- Guias.Olvidar borra.
-local CAMPOS = { "manual", "skipped", "when", "skipStored", "added", "gone", "behind", "passedBefore", "lostQuests",
-	"guideEnds", "shapes", "stepKeys", "shapeVersions", "ownShapes", "pins" }
-
-local function estado()
-	if type(A.CharState) ~= "function" then return nil end
-	local ok, s = pcall(A.CharState)
-	return ok and type(s) == "table" and s or nil
-end
-
 local function guia()
-	local e = E()
-	return e and e.GetGuide and e.GetGuide() or nil
+	local g = G()
+	return g and g.Actual and g.Actual() or nil
 end
 
 local function nombre(g)
-	local u = A.UI
-	local n = u and u.GuideLabel and select(2, pcall(u.GuideLabel, g))
-	if type(n) ~= "string" or n == "" then n = g and g.title or L["Tu guía"] end
+	local n = g and (g.titulo or G().Titulo(g.id))
+	if type(n) ~= "string" or n == "" then n = L["Tu guía"] end
 	return n
 end
+
+local function vivo() return (G().PasoVivo()) end
 
 -- Las misiones de la guía (para volver a abrir las que omitiste).
 local function misionesDe(g)
 	local out, visto = {}, {}
-	for _, s in ipairs(g and g.steps or {}) do
-		for _, x in ipairs(s.goals or {}) do
-			local q = tonumber(x.quest)
+	for _, s in ipairs(g and g.pasos or {}) do
+		for _, x in ipairs(s.objetivos or {}) do
+			local q = tonumber(x.mision)
 			if q and not visto[q] then visto[q] = true out[#out + 1] = q end
 		end
 	end
@@ -67,23 +59,22 @@ local function misionesDe(g)
 end
 
 ---------------------------------------------------------------------------
--- Deshacer: una foto de lo que el motor guardaba de esta guía
+-- Deshacer: una foto de lo que la guía guardaba (AlfaCharDB.guia.guias[id])
 ---------------------------------------------------------------------------
 local foto
 
+local function guardado()
+	local P = M.GuiaP
+	return P and P.Estado and P.Estado() or nil
+end
+
 local function tomarFoto(g, que)
-	local s = estado()
-	local e = E()
-	if not (s and g) then return nil end
-	local f = { id = g.id, que = que, campos = {}, misiones = {}, vivo = e.GetLiveStep and e.GetLiveStep() or nil,
-		vista = e.GetStepIndex and e.GetStepIndex() or nil }
-	for _, c in ipairs(CAMPOS) do
-		if type(s[c]) == "table" and s[c][g.id] ~= nil then f.campos[c] = M.Copia(s[c][g.id]) end
-	end
-	if e.IsQuestSkipped then
-		for _, q in ipairs(misionesDe(g)) do
-			if e.IsQuestSkipped(q) then f.misiones[#f.misiones + 1] = q end
-		end
+	local e = guardado()
+	if not (g and e) then return nil end
+	local f = { id = g.id, que = que, guia = e.guias[g.id] and M.Copia(e.guias[g.id]) or nil, misiones = {},
+		vivo = vivo(), vista = G().Indice() }
+	for _, q in ipairs(misionesDe(g)) do
+		if G().MisionOmitida(q) then f.misiones[#f.misiones + 1] = q end
 	end
 	return f
 end
@@ -94,19 +85,17 @@ function Rb.PuedeDeshacer()
 end
 
 function Rb.Deshacer()
-	local g, s, e = guia(), estado(), E()
-	if not (foto and g and s and e and g.id == foto.id) then return false end
+	local g, e = guia(), guardado()
+	if not (foto and g and e and g.id == foto.id) then return false end
 	local f = foto
 	foto = nil
-	for _, c in ipairs(CAMPOS) do
-		if type(s[c]) ~= "table" then s[c] = {} end
-		s[c][f.id] = f.campos[c] and M.Copia(f.campos[c]) or nil
-	end
-	for _, q in ipairs(f.misiones) do pcall(e.SkipQuest, q, true) end
-	-- Goto vuelve a calcular el paso de ahora con lo guardado y mira el de antes.
-	local a = f.vivo or f.vista
-	if a and e.Goto then pcall(e.Goto, a) end
-	if f.vista and f.vista ~= a and e.Goto then pcall(e.Goto, f.vista) end
+	e.guias[f.id] = f.guia and M.Copia(f.guia) or nil
+	for _, q in ipairs(f.misiones) do G().OmitirMision(q, true) end
+	local P = M.GuiaP
+	P.Olvidar(f.id)
+	P.Pedir(true)
+	-- y el paso que mirabas
+	if f.vista and f.vista ~= vivo() then G().Ir(f.vista) end
 	M.Aviso(L["Volvió como estaba"], nombre(g), { icono = "ic-exito" })
 	if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
 	return true
@@ -120,50 +109,39 @@ end
 ---------------------------------------------------------------------------
 -- Dónde vas, según el juego
 ---------------------------------------------------------------------------
-local SIEMPRE = { skill = true, level = true }
+-- Metas que el juego contesta siempre (tu nivel y tu oficio no bajan).
+local function deHabilidad(x)
+	return x.tipo == "subir" or x.tipo == "oficio" or (x.tipo == "entrenar" and x.oficio ~= nil)
+		or (x.tipo == "fabricar" and x.hastaRango ~= nil)
+end
 
 local function hechaLaMision(q)
 	local Cp = CP()
-	if Cp and Cp.MisionHecha and Cp.MisionHecha(q) then return true end
-	local f = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
-	if type(f) == "function" then
-		local ok, r = pcall(f, q)
-		if ok and N.Leer(r) == true then return true end
-	end
-	return false
+	return Cp and Cp.MisionHecha and Cp.MisionHecha(q) and true or false
 end
 local function enRegistro(q)
 	local Cp = CP()
 	return Cp and Cp.EnMision and Cp.EnMision(q) and true or false
 end
 
--- ¿Es para este personaje? (la condición del paso y de la meta, en el motor).
-local function aplica(e, s, gi)
-	if not e.Applies then return true end
-	local ok, r = pcall(e.Applies, s, gi)
-	return not ok or r ~= false
-end
-
 -- ¿Es guía de oficio? (metas de habilidad o de «craftear hasta N»).
 local function deOficio(g)
-	for _, paso in ipairs(g.steps or {}) do
-		for _, x in ipairs(paso.goals or {}) do
-			if x.t == "skill" or (x.t == "craft" and x.untilSkill) then return true end
+	for _, paso in ipairs(g.pasos or {}) do
+		for _, x in ipairs(paso.objetivos or {}) do
+			if x.tipo ~= "subir" and deHabilidad(x) then return true end
 		end
 	end
 	return false
 end
 
 -- Una meta que el juego puede contestar: true (hecha), false (te falta) o
--- nil (no dice nada: un viaje, una nota...).
-local function segunElJuego(e, s, gi, x)
-	local t = x.t
-	if SIEMPRE[t] or (t == "craft" and x.untilSkill) then
-		local ok, r = pcall(e.GoalDone, s, gi)
-		return ok and r == true
-	elseif (t == "turnin" or t == "accept") and tonumber(x.quest) then
-		local q = tonumber(x.quest)
-		return hechaLaMision(q) or (t == "accept" and enRegistro(q))
+-- nil (no dice nada: un viaje, una nota...). m = la misma meta en la vista.
+local function segunElJuego(x, m)
+	if deHabilidad(x) then
+		return m ~= nil and m.estado == "hecha"
+	elseif (x.tipo == "entregar" or x.tipo == "aceptar") and tonumber(x.mision) then
+		local q = tonumber(x.mision)
+		return hechaLaMision(q) or (x.tipo == "aceptar" and enRegistro(q))
 	end
 	return nil
 end
@@ -177,15 +155,17 @@ end
 --     tienes). Una misión de mucho más adelante que ya llevas en tu registro
 --     no te salta media guía.
 function Rb.Detectar()
-	local g, e = guia(), E()
-	if not (g and e and e.GoalDone) then return nil end
+	local g = guia()
+	if not g then return nil end
 	local oficio = deOficio(g)
 	local ultimo
-	for s, paso in ipairs(g.steps or {}) do
+	for s, paso in ipairs(g.pasos or {}) do
 		local hecho, falta = false, false
-		for gi, x in ipairs(paso.goals or {}) do
-			if aplica(e, s, gi) then
-				local r = segunElJuego(e, s, gi, x)
+		local v = G().Vista(s)
+		for gi, x in ipairs(paso.objetivos or {}) do
+			local m = v and v.objetivos[gi]
+			if not (m and m.estado == "na") then
+				local r = segunElJuego(x, m)
 				if r == true then hecho = true elseif r == false then falta = true end
 			end
 		end
@@ -207,23 +187,18 @@ end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
 local function hacerRestablecer()
-	local g, e = guia(), E()
-	if not (g and e) then return false end
+	local g = guia()
+	if not g then return false end
 	foto = tomarFoto(g, "restablecer")
 	-- 1. Olvidar todo lo tuyo de esta guía (también las misiones omitidas).
-	for _, q in ipairs(foto and foto.misiones or {}) do pcall(e.SkipQuest, q, false) end
-	M.Guias.Olvidar(g.id)
-	if e.ResetProgress then pcall(e.ResetProgress) end
+	for _, q in ipairs(foto and foto.misiones or {}) do G().OmitirMision(q, false) end
+	G().Reiniciar(g.id)
 	-- 2. Ubicarte: lo de antes del último paso hecho queda atrás.
 	local hecho = Rb.Detectar()
-	local total = e.GetStepCount and e.GetStepCount() or 0
-	if hecho and e.SkipUpTo then
-		pcall(e.SkipUpTo, math.min(total, hecho + 1))
-	end
-	local vivo = e.GetLiveStep and e.GetLiveStep()
-	if vivo and e.Goto then pcall(e.Goto, vivo) end
-	local v = vivo and e.GetStepView and e.GetStepView(vivo)
-	local donde = v and type(v.title) == "string" and v.title ~= "" and format(L["Sigues en: %s."], v.title) or L["Tu guía quedó al día."]
+	if hecho then G().SaltarHasta(math.min(G().Total(), hecho + 1)) end
+	local i = vivo()
+	local v = i and G().Vista(i)
+	local donde = v and type(v.texto) == "string" and v.texto ~= "" and format(L["Sigues en: %s."], v.texto) or L["Tu guía quedó al día."]
 	avisoConDeshacer(format(L["Restableciste %s"], nombre(g)), donde)
 	if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
 	return true
@@ -252,20 +227,19 @@ end
 -- Empezar desde un paso
 ---------------------------------------------------------------------------
 local function hacerDesde(paso)
-	local g, e = guia(), E()
-	if not (g and e and g.steps and g.steps[paso]) then return false end
+	local g = guia()
+	if not (g and g.pasos and g.pasos[paso]) then return false end
 	foto = tomarFoto(g, "desde")
-	local vivo = e.GetLiveStep and e.GetLiveStep()
 	-- Los de este paso en adelante que omitiste se abren otra vez.
-	if e.Unskip then
-		for s = paso, #g.steps do pcall(e.Unskip, s) end
+	for s = paso, #g.pasos do
+		if G().Omitido(s) then G().Desomitir(s) end
 	end
-	vivo = e.GetLiveStep and e.GetLiveStep()
 	-- Los de antes quedan atrás (omitidos, sin borrar lo que ya hiciste).
-	if vivo and vivo < paso and e.SkipUpTo then pcall(e.SkipUpTo, paso) end
-	if e.Goto then pcall(e.Goto, paso) end
-	local v = e.GetStepView and e.GetStepView(paso)
-	avisoConDeshacer(L["La guía sigue desde aquí"], v and type(v.title) == "string" and v.title ~= "" and v.title or format(L["Paso %d"], paso))
+	local i = vivo()
+	if i and i < paso then G().SaltarHasta(paso) end
+	G().Ir(paso)
+	local v = G().Vista(paso)
+	avisoConDeshacer(L["La guía sigue desde aquí"], v and type(v.texto) == "string" and v.texto ~= "" and v.texto or format(L["Paso %d"], paso))
 	if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
 	return true
 end
@@ -273,18 +247,17 @@ end
 function Rb.EmpezarDesde(paso, sinPreguntar)
 	paso = tonumber(paso)
 	local g = guia()
-	if not (paso and g and g.steps and g.steps[paso]) then return false end
+	if not (paso and g and g.pasos and g.pasos[paso]) then return false end
 	if enCombate() then
 		M.TrasPelea(L["Empezar desde este paso"], "empezarDesde", function() Rb.EmpezarDesde(paso, sinPreguntar) end, sinPreguntar and "hago" or "pregunto")
 		return false
 	end
 	if sinPreguntar then return hacerDesde(paso) end
-	local e = E()
-	local v = e and e.GetStepView and e.GetStepView(paso)
+	local v = G().Vista(paso)
 	K.Dialogo({
 		titulo = L["¿Empezar desde este paso?"],
 		texto = format(L["La guía sigue desde «%s». Los pasos de antes quedan omitidos (lo que ya hiciste no se pierde) y puedes deshacerlo."],
-			v and v.title or format(L["Paso %d"], paso)),
+			v and v.texto or format(L["Paso %d"], paso)),
 		aceptar = L["Empezar desde aquí"], alAceptar = function() hacerDesde(paso) end,
 	})
 	return true
@@ -293,8 +266,7 @@ end
 -- Para los menús: las dos opciones (la de un paso, si se da).
 function Rb.Opciones(paso)
 	local op = {}
-	local e = E()
-	if paso and e and e.GetLiveStep and paso ~= e.GetLiveStep() then
+	if paso and paso ~= vivo() then
 		op[#op + 1] = { valor = function() Rb.EmpezarDesde(paso) end, texto = L["Empezar desde este paso"], icono = "ic-huella" }
 	end
 	op[#op + 1] = { valor = function() Rb.Restablecer() end, texto = L["Restablecer esta guía"], icono = "ic-ruta" }

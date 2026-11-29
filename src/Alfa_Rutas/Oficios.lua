@@ -14,13 +14,19 @@
 --     junta lo demás y dónde aprender cada receta.
 -- Cada paso tiene su meta real (la habilidad, «hasta N») y se salta solo si
 -- ya la pasaste (`when` de habilidad), así «Restablecer esta guía» sabe
--- dónde vas. Viven en su propio paquete del motor (alfa-oficios), con la
--- categoría Profesiones de la Biblioteca y del Asistente.
+-- dónde vas. Son guías del motor propio (AlfaGuia, categoría "oficio",
+-- ids alfa-oficios/<oficio>), con la categoría Profesiones de la Biblioteca y
+-- del Asistente.
+-- 1.5.0: los textos ya llevan el nombre del juego (Of.Tok da el nombre, no un
+-- «{item:id}» que traducía el motor viejo). Lo único que se sigue leyendo del
+-- motor viejo son sus guías de oficio como datos (instructores por rango, qué
+-- se compra y a quién, qué se junta: leerMotor); sin ellas la guía se arma igual,
+-- con menos detalle (docs/notas-1.5.0/guias.md).
 --
 -- Al cargar solo se registra una ficha corta por oficio (sin pasos de verdad);
 -- la guía se arma al abrirla (Of.Abrir, la Biblioteca, el Asistente,
--- Comercio > Oficios) o si el motor abre la ficha por su cuenta (una pestaña
--- guardada): GUIDE_CHANGED la arma en cuanto puede.
+-- Comercio > Oficios) o si se abre la ficha por su cuenta (una pestaña
+-- guardada): ALFA_GUIA la arma en cuanto puede.
 --
 --   Of.Id(linea) -> "alfa-oficios/mineria" ; Of.LineaDe(id) -> linea | nil
 --   Of.Habilidad(linea) -> rank, max | nil
@@ -167,13 +173,23 @@ local function nombreSuelto(kind, id)
 	return nil
 end
 
--- "{kind:id}" y su nombre en inglés (el motor lo pone en el idioma del cliente).
+-- El nombre de un objeto, hechizo, zona u oficio para los textos de la guía,
+-- en el idioma del juego (1.5.0: antes un «{kind:id}» que traducía el motor
+-- viejo al mostrarlo). Sin el nombre del juego, el inglés de los datos
+-- traducido si Alfa lo sabe, o «#id».
 function Of.Tok(ctx, kind, id, en)
 	local k = kind .. ":" .. tostring(id)
-	if not ctx.names[k] then
-		ctx.names[k] = (type(en) == "string" and en ~= "" and en) or ctx.motorNames[k] or nombreSuelto(kind, id) or ("#" .. tostring(id))
+	local n = ctx.names[k]
+	if n then return n end
+	if kind == "skill" then n = Of.Nombre(id) else n = nombreSuelto(kind, id) end
+	if not n then
+		local base = (type(en) == "string" and en ~= "" and en) or ctx.motorNames[k]
+		local AL = A.L
+		n = base and ((type(AL) == "table" and rawget(AL, base)) or base) or ("#" .. tostring(id))
+		if kind == "item" and M.NombreObjeto then M.NombreObjeto(id) end -- (lo pide al juego para la próxima vez)
 	end
-	return "{" .. k .. "}"
+	ctx.names[k] = n
+	return n
 end
 
 -- Lee la guía del motor de este oficio: sus pasos que son para ti, sus
@@ -323,7 +339,7 @@ function Of.Armar(linea)
 	if not armador then return nil, "armador" end
 	local ok, err = pcall(armador.Armar, ctx)
 	if not ok then
-		if A.Debug then A.Debug("Oficios: " .. tostring(err)) end
+		if N.AnotarError then N.AnotarError("Oficios: " .. tostring(err)) end
 		return nil, "error", err
 	end
 	if #ctx.steps == 0 then return nil, "vacia" end
@@ -337,37 +353,39 @@ end
 local registrado = false
 local armadas = {} -- id -> true: ya tiene sus pasos de verdad (esta sesión)
 
+local function AG() return M.Guia end
 local function paquete()
-	if registrado then return true end
-	if type(A.RegisterPack) ~= "function" then return false end
-	local ok = A.RegisterPack({
-		addon = ADDON, id = PACK, format = 9, title = L["Guías de oficios de Alfa"], author = "Alfa",
-		version = tostring(N.version or "1"), license = "GPL-3.0-only",
-		notes = L["Una guía por oficio, por tramos, armada para tu personaje al abrirla."],
-	})
-	registrado = ok and true or false
+	registrado = AG() ~= nil and type(AG().Registrar) == "function"
 	return registrado
 end
 
-local function avisarMotor()
-	if N.Conectado and N.Conectado() then
-		N.Emitir("GUIDES_REGISTERED")
-		N.Emitir("PACKS_CHANGED", PACK)
+-- Una guía de oficio en el formato de AlfaGuia (de la forma de siempre, Guias.Convertir).
+local function aGuia(def, linea)
+	local g = M.Guias.Convertir(def)
+	g.categoria, g.oculta, g.especial = "oficio", nil, nil
+	g.niveles = { def.minLevel or 1, def.maxLevel or 60 }
+	g.nota = def.pitch
+	g.oficio = linea
+	-- Un paso que ya dejaste atrás por tu habilidad (comprar el pico de un tramo que
+	-- pasaste) también está hecho: vale el «hasta N» del paso que sigue.
+	local siguiente
+	for i = #g.pasos, 1, -1 do
+		local p = g.pasos[i]
+		if p.hastaOficio then siguiente = p.hastaOficio elseif siguiente then p.hastaOficio = siguiente end
 	end
+	return g
 end
 
 -- La ficha de cada oficio: lo que la Biblioteca enseña antes de abrirla.
 local function ficha(linea)
 	local o = D.OFICIOS[linea]
-	local names = { ["skill:" .. linea] = o.en }
-	local tok = "{skill:" .. linea .. "}"
+	local nombre = Of.Nombre(linea)
 	return {
-		id = Of.Id(linea), pack = PACK, title = tok .. " 1-300", category = "Professions",
-		author = "Alfa", version = 1, minLevel = o.tipo == "juntar" and 1 or 5, maxLevel = 60,
+		id = Of.Id(linea), title = nombre .. " 1-300", author = "Alfa",
+		minLevel = o.tipo == "juntar" and 1 or 5, maxLevel = 60,
 		pitch = o.tipo == "juntar" and L["Por tramos: la mejor zona para tu nivel con su ruta, qué da puntos y cuándo ir al instructor."]
 			or L["Por tramos: qué receta hacer y cuántas, tus materiales con lo que ya tienes descontado y dónde comprar lo demás."],
-		keywords = { L["profesión"], L["oficio"], o.en, Of.Nombre(linea), "alfa" }, names = names,
-		steps = { { title = format(L["Preparando tu guía de %s…"], tok),
+		steps = { { title = format(L["Preparando tu guía de %s…"], nombre),
 			goals = { { t = "note", text = L["Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca."] } } } },
 	}
 end
@@ -376,7 +394,7 @@ function Of.Fichas()
 	if not paquete() then return false end
 	for _, linea in ipairs(D.ORDEN) do
 		local id = Of.Id(linea)
-		if not armadas[id] then A.RegisterGuide(ficha(linea)) end
+		if not armadas[id] then AG().Registrar(aGuia(ficha(linea), linea)) end
 	end
 	return true
 end
@@ -386,7 +404,7 @@ function Of.Instalar(linea)
 	if not paquete() then return false, "paquete" end
 	local def, ctx = Of.Armar(linea)
 	if not def then return false, ctx end
-	local ok, err = A.RegisterGuide(def)
+	local ok, err = AG().Registrar(aGuia(def, linea))
 	if not ok then return false, err end
 	armadas[def.id] = true
 	Of.ultimo = { linea = linea, def = def }
@@ -398,7 +416,6 @@ function Of.Instalar(linea)
 	end
 	Of.comprar = Of.comprar or {}
 	Of.comprar[def.id] = { linea = linea, pasos = porIndice }
-	avisarMotor()
 	return true
 end
 
@@ -473,13 +490,13 @@ end
 Of.Fichas()
 
 local function revisarAbierta(id)
-	local E = M.Motor("Engine")
-	id = id or (E and E.GetGuide and E.GetGuide() and E.GetGuide().id)
+	local a = AG() and AG().Actual and AG().Actual()
+	id = id or (a and a.id)
 	if type(id) ~= "string" or not Of.LineaDe(id) or armadas[id] then return end
 	local linea = Of.LineaDe(id)
 	N.FueraDeCombate("rutas.oficioAbierto", function() Of.Instalar(linea) end)
 end
-N.Escuchar("GUIDE_CHANGED", function(id) revisarAbierta(id) end)
+N.Escuchar("ALFA_GUIA", function(id) revisarAbierta(id) end)
 N.AlConectar(function()
 	if N.Una then N.Una("rutas.oficioAbierto", 3, function() revisarAbierta() end) end
 end)

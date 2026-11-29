@@ -24,7 +24,7 @@
 -- se vuelve a pintar (su firma es la misma). Los botones se reutilizan.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D, O, B = M.Datos, M.Objetos, M.Botones
 local K = N.Kit
 local ESP = K.ESP
@@ -81,9 +81,8 @@ local function esMejora(link)
 end
 
 local function esChatarraMarcada(id)
-	local Q = A.QoL
-	local Mk = Q and Q.Marks
-	return Mk and Mk.Junk and M.Leer(M.Llamar(Mk.Junk, id)) and true or false
+	local C = M.Comodidades()
+	return C and C.EsBasura and M.Leer(M.Llamar(C.EsBasura, id)) and true or false
 end
 
 -- Cuántas casillas del llavero se muestran (como el llavero de Blizzard).

@@ -21,7 +21,7 @@
 
 -- 1.3.6: en lo que lees dice «plan de talentos» en vez de «build» (las claves de datos siguen igual).
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 local T = M.Arbol
 local P = {}
@@ -133,22 +133,40 @@ local function parrafo(padre, rol, color, lineas)
 	return f
 end
 
--- Mueve la ventana principal hasta un bloque de la página.
-local function irABloque(b)
+-- 1.5.0: mover la ventana principal sin el motor: la ventana de Alfa si sabe
+-- hacerlo (N.Ventana.Desplazar), si no, su marco de desplazamiento del juego
+-- (SetVerticalScroll, dentro de su rango) y que su barra se acomode
+-- (OnVerticalScroll / OnSizeChanged, lo que ella misma escucha).
+local function desplazar(y)
 	local O = N.Ventana
+	if O and type(O.Desplazar) == "function" then
+		local ok = pcall(O.Desplazar, y)
+		if ok then return end
+	end
 	local win = O and O.frame
-	local W = A.Widgets
-	if not (b and view and win and win.Scroll and W and W.ScrollTo) then return end
-	local arriba, top = K.num(view:GetTop(), 0), K.num(b:GetTop(), 0)
-	if arriba > 0 and top > 0 then W.ScrollTo(win.Scroll, max(0, arriba - top - ESP.base)) end
+	local sf = win and win.Scroll
+	if not (sf and sf.SetVerticalScroll) then return end
+	local tope = sf.GetVerticalScrollRange and K.num(sf:GetVerticalScrollRange(), nil) or nil
+	y = max(0, y or 0)
+	if tope and tope >= 0 then y = math.min(y, tope) end
+	sf:SetVerticalScroll(y)
+	for _, s in ipairs({ "OnVerticalScroll", "OnSizeChanged" }) do
+		local f = sf.GetScript and sf:GetScript(s)
+		if type(f) == "function" then
+			pcall(f, sf, s == "OnVerticalScroll" and y or nil)
+			break
+		end
+	end
 end
 
-local function alInicio()
-	local O = N.Ventana
-	local win = O and O.frame
-	local W = A.Widgets
-	if win and win.Scroll and W and W.ScrollTo then W.ScrollTo(win.Scroll, 0) end
+-- Mueve la ventana principal hasta un bloque de la página.
+local function irABloque(b)
+	if not (b and view) then return end
+	local arriba, top = K.num(view:GetTop(), 0), K.num(b:GetTop(), 0)
+	if arriba > 0 and top > 0 then desplazar(max(0, arriba - top - ESP.base)) end
 end
+
+local function alInicio() desplazar(0) end
 
 ---------------------------------------------------------------------------
 -- 1. Qué poner ahora (la tarjeta grande)
@@ -754,7 +772,12 @@ local function filaObjeto(padre)
 	f.Origen = K.Texto(f, "pequeno", "textoTenue")
 	f.Mejora = K.Insignia(f, "", "neutro")
 	f.Nivel = K.Insignia(f, "", "neutro")
-	f.Guia = K.Boton(f, L["Cómo conseguirlo"], function(self) local p = self:GetParent() if p.id then M.Equipo.Guiar(p.id) end end,
+	f.Guia = K.Boton(f, L["Cómo conseguirlo"], function(self)
+		local p = self:GetParent()
+		if not p.id then return end
+		local _, texto = M.Equipo.Guiar(p.id, self)
+		if type(texto) == "string" and texto ~= "" then N.Imprimir(texto) end
+	end,
 		{ tipo = "fantasma", tam = "chico", icono = "ic-seguir", ayuda = L["Abre la guía de Alfa que te lleva a conseguir este objeto."] })
 	function f:Set(it, nv)
 		self.id = it.id

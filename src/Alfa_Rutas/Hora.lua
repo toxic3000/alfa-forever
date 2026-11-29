@@ -17,7 +17,6 @@
 -- por personaje (N.DatosPersonaje("rutas").ritmo = { prom, n }).
 
 local ADDON, M = ...
-local A = M.A
 local N = M.N
 local H = {}
 M.Hora = H
@@ -30,7 +29,7 @@ local MIN_MEDIDAS = 5 -- con menos, no se estima
 local MAX_SALTO = 3   -- un avance de más pasos de golpe no es un paso hecho
 local PESO = 0.15     -- cuánto pesa una medida nueva (cuando ya hay varias)
 
-local function E() return A.Engine end
+local function G() return M.Guia end
 
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
@@ -290,17 +289,16 @@ N.Evento("AUCTION_HOUSE_SHOW", function() poner("subasta", true) end)
 N.Evento("AUCTION_HOUSE_CLOSED", function() poner("subasta", false) end)
 
 local marca -- { guia, paso, t, p }: dónde y cuándo empezó el paso vivo (p: H.Pausa() de entonces)
+local omitidoEn -- (1.5.0) cuándo omitiste un paso: ese avance no es un paso hecho
 
 local function alCambiarPaso()
-	local e = E()
-	if not (e and e.GetGuide and e.GetLiveStep) then return end
-	local okG, g = pcall(e.GetGuide)
-	local okV, vivo = pcall(e.GetLiveStep)
+	local okG, g = pcall(G().Actual)
+	local okV, vivo = pcall(G().PasoVivo)
 	local id = okG and type(g) == "table" and g.id or nil
 	vivo = okV and tonumber(vivo) or nil
 	local ahora = GetTime()
 	if not (id and vivo) then marca = nil return end
-	if marca and marca.guia == id and vivo > marca.paso then
+	if marca and marca.guia == id and vivo > marca.paso and omitidoEn ~= ahora then
 		local pasos = vivo - marca.paso
 		local fuera = H.Pausa() - (marca.p or H.Pausa())
 		if pasos <= MAX_SALTO then H.Muestra(max(0, ahora - marca.t - fuera) / pasos) end
@@ -311,19 +309,20 @@ local function alCambiarPaso()
 end
 H.AlCambiarPaso = alCambiarPaso
 
-N.Escuchar("STEP_CHANGED", alCambiarPaso)
-N.Escuchar("GUIDE_CHANGED", function() marca = nil alCambiarPaso() end)
--- Un paso omitido no es un paso hecho: el motor avisa después de mover el
--- paso vivo (Engine.Skip: STEP_CHANGED y luego PLAYER_SKIPPED_STEP), así que
--- la medida de ese mismo instante se quita.
+N.Escuchar("ALFA_GUIA_PASO", alCambiarPaso)
+N.Escuchar("ALFA_GUIA", function() marca = nil alCambiarPaso() end)
+-- Un paso omitido no es un paso hecho. El motor propio avisa que omitiste
+-- (ALFA_GUIA_OMITIDO) antes de mover el paso vivo: el avance de ese mismo
+-- instante no se mide; y si ya se midió (otro orden), la medida se quita.
 function H.AlOmitir()
-	if ultima and ultima.t == GetTime() then
+	omitidoEn = GetTime()
+	if ultima and ultima.t == omitidoEn then
 		local r = ritmo()
 		r.prom, r.n = ultima.prom, ultima.n
 	end
 	ultima = nil
 end
-N.Escuchar("PLAYER_SKIPPED_STEP", function() H.AlOmitir() end)
+N.Escuchar("ALFA_GUIA_OMITIDO", function() H.AlOmitir() end)
 
 -- 1.3.7: cuánto te tomaría una guía de `pasos` pasos a tu ritmo (la
 -- Biblioteca, 96). -> minutos | nil (pocas medidas)
@@ -337,9 +336,8 @@ end
 function H.Estimado()
 	local r = ritmo()
 	if r.n < MIN_MEDIDAS or r.prom <= 0 then return nil end
-	local e = E()
-	if not (e and e.GetGuide and e.GetProgress and e.GetGuide()) then return nil end
-	local ok, hechos, todos = pcall(e.GetProgress)
+	if not G().Actual() then return nil end
+	local ok, hechos, todos = pcall(G().Avance)
 	if not ok then return nil end
 	local quedan = M.num(todos, 0) - M.num(hechos, 0)
 	if quedan <= 0 then return nil end

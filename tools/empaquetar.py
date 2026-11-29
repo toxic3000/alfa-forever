@@ -41,11 +41,21 @@ if not DIST.is_absolute():
 # Lo que tiene que viajar con Alfa_Datos (datos de VMaNGOS GPL-2+ y CMaNGOS GPL-3).
 DATOS = "Alfa_Datos"
 DATOS_ARCHIVOS = ["Alfa_Datos.toc", "Misiones.lua", "Pnj.lua", "ObjetosMundo.lua", "Objetos.lua", "Botin.lua",
-                  "LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md", "LEEME.md"]
+                  "Mazmorras.lua", "LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md", "LEEME.md"]
+# 1.5.0: los paquetes a pedido nuevos (carpeta -> lo que tiene que traer). Todos
+# viajan solos (el zip lleva cada carpeta de dist/), pero uno vacío o sin sus
+# licencias no se arma.
+LICENCIAS_DATOS = ["LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md", "LEEME.md"]
+A_PEDIDO = {
+    "Alfa_Datos_Objetos": ["Alfa_Datos_Objetos.toc", "Catalogo.lua", "Fuentes.lua"] + LICENCIAS_DATOS,
+    "Alfa_Recoleccion_Nodos": ["Alfa_Recoleccion_Nodos.toc", "BaseAlfa.lua"] + LICENCIAS_DATOS,
+    "Alfa_Mazmorras_Consejos": ["Alfa_Mazmorras_Consejos.toc", "Entregar.lua"],
+    "Alfa_Ingles": ["Alfa_Ingles.toc", "Alfa_Nucleo.lua"],
+}
 # 1.4.9: la red de viaje propia (tools/viajes.py), con las mismas licencias.
 VIAJES = "Alfa_Viajes"
 VIAJES_ARCHIVOS = ["Alfa_Viajes.toc", "Nodos.lua", "Vuelos.lua", "Transportes.lua", "Portales.lua", "Posadas.lua",
-                   "Hechizos.lua", "Caminos.lua", "LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md",
+                   "Hechizos.lua", "Elevadores.lua", "Caminos.lua", "LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md",
                    "LEEME.md"]
 # Nada de desarrollo en el zip.
 EXT_MALAS = {".py", ".pyc", ".bak", ".orig", ".rej", ".tmp", ".log", ".swp", ".psd", ".blend", ".zip", ".exe"}
@@ -101,6 +111,25 @@ def revisar_datos() -> list[str]:
     if not v.is_dir():
         return malos + [f"falta {VIAJES} (la red de viaje de Alfa): corre tools/viajes.py y tools/build.py"]
     malos += [f"falta {VIAJES}/{a}" for a in VIAJES_ARCHIVOS if not (v / a).is_file()]
+    for carpeta, archivos in A_PEDIDO.items():
+        c = DIST / carpeta
+        if not c.is_dir():
+            malos.append(f"falta {carpeta} (un paquete a pedido de Alfa): corre tools/build.py")
+            continue
+        malos += [f"falta {carpeta}/{a}" for a in archivos if not (c / a).is_file()]
+    if (DIST / "Alfa_Mazmorras_Consejos").is_dir() and not any((DIST / "Alfa_Mazmorras_Consejos" / "Consejos").glob("*.lua")):
+        malos.append("Alfa_Mazmorras_Consejos sin consejos (Consejos/*.lua)")
+    # 1.5.0 (oleada 2): las guías de subir de nivel propias (tools/guias.py): el catálogo y
+    # un paquete de pasos por facción y tramo, cada uno con sus avisos de licencia.
+    for g in ["Alfa_Guias"] + [f"Alfa_Guias_{f}_{t}" for f in ("Alianza", "Horda") for t in (1, 2, 3)]:
+        c = DIST / g
+        if not (c / f"{g}.toc").is_file():
+            malos.append(f"falta {g} (las guías de Alfa): corre tools/guias.py y tools/build.py")
+            continue
+        malos += [f"falta {g}/{a}" for a in ("LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md")
+                  if not (c / a).is_file()]
+        if g != "Alfa_Guias" and not any(c.glob("Pasos*.lua")):
+            malos.append(f"{g} sin pasos (Pasos*.lua)")
     return malos
 
 

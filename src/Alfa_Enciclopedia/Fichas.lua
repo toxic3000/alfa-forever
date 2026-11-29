@@ -3,8 +3,8 @@
 --
 -- Cada función arma un modelo (solo datos, sin marcos) que Ventana.lua
 -- dibuja. Una sección sin datos no se agrega: la ficha nunca muestra algo
--- vacío. Las fuentes las ordena el motor (Lookup.Sources: lo que puedes
--- hacer primero, luego lo más rápido para ti).
+-- vacío. Las fuentes las ordena Alfa (M.Lk.Sources, Datos.lua: lo que puedes
+-- hacer primero, luego lo más cerca de ti), con los datos de Alfa (AlfaDatos).
 --
 --   F.Construir(kind, id) -> ficha | nil
 --   ficha = { kind, id, icono = { objeto, calidad } | { ic, tono }, sobre, titulo, color = { r, g, b },
@@ -13,10 +13,10 @@
 --             acciones = { guiar = fn, mapa = { punto, ... }, ruta = fn, vincular = fn },
 --             secciones = { { clave, titulo, filas, total } } }
 --   fila  = { icono, titulo, color, texto, valor, tenue, ir = { kind, id }, punto = { map, x, y, f, nombre, icono },
---             guia = { kind, id, fila del motor } }
+--             guia = { kind, id, fila de M.Lk.Sources } }
 
 local ADDON, M = ...
-local A, L, K, N = M.A, M.L, M.K, M.N
+local L, K, N = M.L, M.K, M.N
 local F = {}
 M.F = F
 local I = M.Indices
@@ -26,8 +26,21 @@ local floor, max, min, format = math.floor, math.max, math.min, string.format
 local sort, concat = table.sort, table.concat
 local SEP = M.SEP
 
-local function Codex() return M.CodexListo() end
-local function Lk() return A.Lookup end
+-- (una ficha que se pide desde fuera carga los datos si faltan; nunca en combate)
+local function Base() return (M.Datos()) end
+local function Lk() return M.Lk end
+local function AD() return rawget(_G, "AlfaDatos") end
+
+-- 1.5.0 (C8): lo que viste tú: «visto por ti: 3 de 40» (AlfaDatos.Visto).
+local function vistoTexto(ref, item)
+	local D = AD()
+	local ok, v = false, nil
+	if D and D.Visto then ok, v = pcall(D.Visto, ref) end
+	if not (ok and type(v) == "table" and (v.abiertos or 0) > 0) then return nil end
+	if item then return format(L["visto por ti: %d de %d"], v.objetos[item] or 0, v.abiertos) end
+	return N.Plural(v.abiertos, L["lo abriste %d vez"], L["lo abriste %d veces"])
+end
+F.VistoTexto = vistoTexto
 
 -- Si ya armaste una ruta propia en la página Ruta (sus datos de cuenta,
 -- N.Datos("rutas").rutas, solo se leen).
@@ -36,7 +49,7 @@ local function tienesRuta()
 	return type(d) == "table" and type(d.rutas) == "table" and next(d.rutas) ~= nil
 end
 
--- Por qué una fuente no es para ti todavía (los códigos del motor, en palabras de Alfa).
+-- Por qué una fuente no es para ti todavía (los códigos de M.Lk, en palabras de Alfa).
 local POR_QUE = {
 	faction = L["De la otra facción"], race = L["No es para tu raza"], class = L["No es para tu clase"],
 	level = L["Aún no tienes el nivel"], done = L["Ya la hiciste"], reputation = L["Te falta reputación"],
@@ -76,7 +89,7 @@ local function punto(map, x, y, f, nombre, icono, z)
 end
 
 local function colorObjeto(id)
-	local C = Codex()
+	local C = Base()
 	local q
 	if C then
 		local ok, r = pcall(C.Item, id)
@@ -97,7 +110,7 @@ local function filaObjeto(id, texto, valor)
 end
 
 local function filaMision(id, texto)
-	local C = Codex()
+	local C = Base()
 	local q = C and C.Quest(id)
 	local hecha = N.Cliente.MisionHecha(id)
 	return { icono = { ic = "ic-misiones", tono = hecha and "exito" or "oro" }, titulo = q and q.title or M.Nombre("quest", id),
@@ -150,24 +163,13 @@ end
 F.PuntosDe = puntosDe
 
 ---------------------------------------------------------------------------
--- Los bancos de peces (objetos del Codex por su nombre en inglés)
+-- Los bancos de peces (1.5.0: lo dicen los datos de Alfa, AD.ObjetoMundoInfo)
 ---------------------------------------------------------------------------
-local pesca
 local function esPesca(objeto)
-	if not pesca then
-		pesca = {}
-		local C = Codex()
-		if C then
-			C.Each("object", function(id, nombre)
-				local n = type(nombre) == "string" and nombre:lower() or ""
-				if n:find("school", 1, true) or n:find("wreckage", 1, true) or n:find("floating debris", 1, true)
-					or n:find("oil spill", 1, true) or n:find("elemental water", 1, true) then
-					pesca[id] = true
-				end
-			end)
-		end
-	end
-	return pesca[objeto] == true
+	local D = AD()
+	if not (D and D.ObjetoMundoInfo and objeto) then return false end
+	local ok, x = pcall(D.ObjetoMundoInfo, objeto)
+	return ok and type(x) == "table" and x.clase == "pesca" or false
 end
 F.EsPesca = esPesca
 
@@ -185,9 +187,9 @@ local function lugarDe(r, nombre)
 	return punto(r.map, r.x, r.y, r.f, nombre or r.label, ICONO_MAPA[r.type])
 end
 
--- Una fuente del motor -> fila de la ficha, y la sección a la que va.
+-- Una fuente (M.Lk.Sources) -> fila de la ficha, y la sección a la que va.
 local function filaFuente(r, kind, id)
-	local C = Codex()
+	local C = Base()
 	local src = type(r.src) == "table" and r.src or {}
 	local fl = { tenue = not r.available or nil, guia = r.guideable and { kind = kind, id = id, fila = r } or nil }
 	local lugar = (r.zone or (r.map and M.Zona(r.map))) and M.Lugar(r.map, r.x, r.y) or nil
@@ -206,6 +208,7 @@ local function filaFuente(r, kind, id)
 		else
 			fl.texto = unir(npc and nivelTexto(npc.level, npc.levelMax), lugar, npc and npc.rare and L["raro"] or nil, npc and npc.elite and L["élite"] or nil)
 		end
+		fl.texto = unir(fl.texto, src.npc and vistoTexto(src.npc, id) or nil)
 		fl.orden = -(r.chance or 0)
 	elseif r.type == "vendor" then
 		fl.icono = { ic = "ic-comercio", tono = "acento" }
@@ -242,6 +245,15 @@ local function filaFuente(r, kind, id)
 		fl.valor = M.Porcentaje(r.chance)
 		fl.texto = lugar
 		fl.ir = src.object and { kind = "object", id = src.object } or nil
+		fl.texto = unir(fl.texto, src.object and vistoTexto(-src.object, id) or nil)
+		fl.orden = -(r.chance or 0)
+	elseif r.type == "fishing" then
+		-- 1.5.0 (R31): dónde se pesca (el área y el nivel de Pesca que pide).
+		clave = "pesca"
+		fl.icono = { ic = "ic-pesca", tono = "acento" }
+		fl.titulo = r.label or L["Pesca"]
+		fl.valor = M.Porcentaje(r.chance)
+		fl.texto = r.skill and r.skill > 0 and format(L["Pide Pesca %d"], r.skill) or nil
 		fl.orden = -(r.chance or 0)
 	elseif r.type == "container" then
 		local color, q
@@ -299,7 +311,7 @@ local SECCIONES_OBJETO = {
 	{ "world", L["Botín del mundo"] },
 }
 
--- Las estadísticas de la base de objetos del motor, en un orden fijo.
+-- Las estadísticas del catálogo de Alfa, en un orden fijo.
 local STATS = {
 	{ "armor", L["Armadura"] }, { "str", L["Fuerza"] }, { "agi", L["Agilidad"] }, { "sta", L["Aguante"] },
 	{ "int", L["Intelecto"] }, { "spi", L["Espíritu"] }, { "ap", L["Poder de ataque"] }, { "rap", L["Poder de ataque a distancia"] },
@@ -340,7 +352,7 @@ local function tipoTexto(kind, cls, sb)
 end
 
 function F.Objeto(id)
-	local C = Codex()
+	local C = Base()
 	local rec = C and C.Item(id)
 	if not rec then return nil end
 	local kind = rec.kind or "item"
@@ -367,7 +379,7 @@ function F.Objeto(id)
 	elseif rec.status == "nosource" then f.insignias[#f.insignias + 1] = { L["Sin fuente conocida"], "neutro" } end
 	local tienes = N.Cliente.CuantosObjetos and N.Cliente.CuantosObjetos(id, true)
 	if type(tienes) == "number" and tienes > 0 then f.insignias[#f.insignias + 1] = { format(L["Tienes %d"], tienes), "exito" } end
-	-- ¿Te sirve? El motor de equipo decide por clase, armadura y armas.
+	-- ¿Te sirve? N.Equipo (Alfa_Builds) decide por clase, armadura y armas.
 	local E = N.Equipo
 	if dbrec and (cls == 2 or cls == 4) and iv and iv > 0 and E and E.Usable then
 		local ok, puede, motivo, desde = pcall(E.Usable, dbrec)
@@ -382,7 +394,7 @@ function F.Objeto(id)
 	-- Monturas y mascotas: si ya la tienes y qué pide (Coleccion.lua).
 	if (kind == "mount" or kind == "pet") and M.Col then M.Col.Enriquecer(f, rec, kind, id) end
 
-	-- De dónde sale (el motor ordena: lo que puedes primero, lo más rápido).
+	-- De dónde sale (M.Lk ordena: lo que puedes primero, lo más cerca).
 	local lista = {}
 	local L2 = Lk()
 	if L2 and L2.Sources then
@@ -442,22 +454,15 @@ function F.Objeto(id)
 		seccion(f, "pide", L["Lo piden estas misiones"], piden)
 	end
 
-	-- Lo mejor para ti: la guía cuidada que lo junta, o la mejor fuente.
-	local curada, mejor
-	if L2 and L2.CuratedGuide then
-		local ok, g = pcall(L2.CuratedGuide, kind, id)
-		if ok and type(g) == "string" then curada = g end
-	end
+	-- Lo mejor para ti: la mejor fuente (lo que puedes, lo más cerca).
+	local mejor
 	if L2 and L2.BestSource then mejor = L2.BestSource(lista) end
-	if type(curada) == "string" then
-		local G = A.Guides and A.Guides.Get and A.Guides.Get(curada)
-		f.mejor = { sobre = L["Hay una guía de Alfa"], titulo = G and G.title or curada, texto = L["Guíame te lleva paso a paso."], icono = "ic-guia" }
-	elseif mejor then
+	if mejor then
 		local fl = filaFuente(mejor, kind, id)
 		if fl then f.mejor = { sobre = L["Lo mejor para ti"], titulo = fl.titulo, texto = unir(fl.texto, fl.valor, fl.viaje), ir = fl.ir, icono = fl.icono and fl.icono.ic } end
 	end
 
-	f.acciones.guiar = (type(curada) == "string" or mejor or F.EsRecoleccion(kind, id)) and function(dueno) return F.Guiar(kind, id, mejor, dueno, true) end or nil
+	f.acciones.guiar = (mejor or F.EsRecoleccion(kind, id)) and function(dueno) return F.Guiar(kind, id, mejor, dueno, true) end or nil
 	f.acciones.mapa = puntosDe(f.secciones)
 	-- "Quiero este objeto" tiene un botón: Agregar a Mis planes (Alfa_Rutas,
 	-- una meta "conseguir este objeto" en tu plan de ahora). Agregar a mi
@@ -507,7 +512,7 @@ local function filasLugares(lista, nombre, icono, kind, id)
 end
 
 local function filasVende(id)
-	local C = Codex()
+	local C = Base()
 	local out = {}
 	for _, oid in ipairs(I.Vende(id)) do
 		local rec = C.Item(oid)
@@ -522,11 +527,11 @@ local function filasVende(id)
 	return out
 end
 
-local function filasSuelta(lista)
+local function filasSuelta(lista, ref)
 	local out = {}
 	for _, v in ipairs(lista) do
 		local oid, p = M.Desempacar(v)
-		local fl = filaObjeto(oid, nil, M.Porcentaje(p))
+		local fl = filaObjeto(oid, ref and vistoTexto(ref, oid) or nil, M.Porcentaje(p))
 		fl.orden = -(p or 0)
 		out[#out + 1] = fl
 	end
@@ -537,11 +542,10 @@ local function filasSuelta(lista)
 	return out
 end
 
+-- 1.5.0: el historial de raros de tu reino (solo se lee: M.Base.HistorialRaros).
 local function ultimaVez(kind, id)
-	local R = A.Rares
-	if not (R and R.History and R.Key) then return nil end
-	local ok, h = pcall(R.History)
-	local e = ok and type(h) == "table" and h[R.Key(kind, id)]
+	local h = M.Base.HistorialRaros()
+	local e = type(h) == "table" and h[(kind == "treasure" and "treasure:" or "rare:") .. tostring(id)]
 	if not (type(e) == "table" and e.t) then return nil end
 	local ahora = N.Cliente.Ahora and N.Cliente.Ahora() or time()
 	local hace = max(0, ahora - e.t)
@@ -553,7 +557,7 @@ local function ultimaVez(kind, id)
 end
 
 function F.Pnj(id, kindPedido)
-	local C = Codex()
+	local C = Base()
 	local npc = C and C.Npc(id)
 	if not npc then return nil end
 	local kind = npc.rare and "rare" or (kindPedido == "rare" and "rare" or "npc")
@@ -573,7 +577,7 @@ function F.Pnj(id, kindPedido)
 		if n and #f.insignias < 5 then f.insignias[#f.insignias + 1] = { n, "acento" } end
 	end
 
-	-- Dónde está (el motor lo ordena por lo cerca que te queda).
+	-- Dónde está (M.Lk lo ordena por lo cerca que te queda).
 	local lugares = {}
 	local L2 = Lk()
 	if L2 and L2.Sources then
@@ -604,7 +608,7 @@ function F.Pnj(id, kindPedido)
 		seccion(f, "vende", L["Vende"], filasVende(id))
 		local suelta = I.Suelta(id)
 		if #suelta > 0 then
-			seccion(f, "suelta", L["Suelta"], filasSuelta(suelta))
+			seccion(f, "suelta", L["Suelta"], filasSuelta(suelta, id))
 			conBotin = true
 		end
 	else
@@ -626,16 +630,40 @@ function F.Pnj(id, kindPedido)
 		seccion(f, "matar", L["Misiones que piden derrotarlo"], matar)
 	end
 
+	F.UnoDeEstos(f, id)
 	f.acciones.guiar = #filas > 0 and function(dueno) return F.Guiar(kind, id, nil, dueno) end or nil
 	f.acciones.mapa = puntosDe(f.secciones)
 	return f
+end
+
+-- 1.5.0 (C21): los que salen «uno de estos» (pool de las bases): en el mismo
+-- lugar aparece uno de los del grupo, no todos a la vez. ref: PNJ > 0, objeto < 0.
+function F.UnoDeEstos(f, ref)
+	local D = AD()
+	local ok, p = false, nil
+	if D and D.Pool then ok, p = pcall(D.Pool, ref) end
+	if not (ok and type(p) == "table" and type(p.miembros) == "table" and #p.miembros > 1) then return end
+	local filas = {}
+	for _, otro in ipairs(p.miembros) do
+		if otro ~= ref and #filas < 12 then
+			local kind = otro > 0 and "npc" or "object"
+			local oid = otro > 0 and otro or -otro
+			filas[#filas + 1] = { icono = { ic = otro > 0 and "ic-personajes" or "ic-recoleccion", tono = "acento" },
+				titulo = M.Nombre(kind, oid), color = otro > 0 and "pnj" or nil, ir = { kind = kind, id = oid } }
+		end
+	end
+	local s = seccion(f, "pool", L["Sale uno de estos"], filas)
+	if s then
+		s.cuenta = p.tope and p.tope > 1 and format(L["%d a la vez"], p.tope) or nil
+		f.insignias[#f.insignias + 1] = { L["Uno de varios"], "neutro" }
+	end
 end
 
 ---------------------------------------------------------------------------
 -- Objetos del mundo y tesoros (cofres, vetas, bancos de peces)
 ---------------------------------------------------------------------------
 function F.Cosa(id, kindPedido)
-	local C = Codex()
+	local C = Base()
 	local obj = C and C.Object(id)
 	if not obj then return nil end
 	local kind = obj.treasure and "treasure" or (kindPedido or "object")
@@ -657,7 +685,7 @@ function F.Cosa(id, kindPedido)
 	end
 	local da = {}
 	if I.Listo("objetos") then
-		da = filasSuelta(I.Da(id))
+		da = filasSuelta(I.Da(id), -id)
 	elseif obj.loot and #obj.loot > 0 then
 		for k = 1, #obj.loot do da[k] = filaObjeto(obj.loot[k]) end
 		f.nota = L["Preparando lo que da… la ficha se completa sola."]
@@ -672,6 +700,7 @@ function F.Cosa(id, kindPedido)
 		local cuando, e = ultimaVez("treasure", id)
 		if cuando then f.datos = { titulo = L["Visto por última vez"], filas = { { L["Cuándo"], cuando }, e.map and { L["Dónde"], M.Lugar(e.map, e.x, e.y) or "?" } or nil } } end
 	end
+	F.UnoDeEstos(f, -id)
 	f.acciones.guiar = #filas > 0 and function() return F.Guiar(kind == "treasure" and "treasure" or "object", id) end or nil
 	f.acciones.mapa = puntosDe(f.secciones)
 	return f
@@ -694,7 +723,7 @@ end
 -- Quién da o recibe una misión (PNJ u objeto), en su lugar más cercano a ti;
 -- los del otro bando, atenuados.
 local function filasExtremo(ext, tipo)
-	local C, L2 = Codex(), Lk()
+	local C, L2 = Base(), Lk()
 	local out = {}
 	if type(ext) ~= "table" then return out end
 	local desde = M.Aqui()
@@ -741,13 +770,13 @@ local OBJETIVO_TEXTO = {
 
 -- 1.3.7: la experiencia de una misión a tu nivel, como la da el juego: toda
 -- hasta 5 niveles arriba de la misión, luego 80/60/40/20 % y 10 % desde 10
--- arriba (Levels.Share del motor), redondeada como el juego (a 5, o a 50
--- arriba de 1000). -> xp | nil, gris
+-- arriba (M.Lk.Share, la regla del juego clásico), redondeada como el juego
+-- (a 5, o a 50 arriba de 1000). -> xp | nil, gris
 function F.XPTuya(q, nivel)
 	if type(q) ~= "table" or type(q.xp) ~= "number" or q.xp <= 0 then return nil end
 	nivel = nivel or M.MiNivel()
-	local Lv = A.Levels
-	local maximo = (Lv and Lv.MAX_LEVEL) or 60
+	local Lv = M.Lk
+	local maximo = Lv.MAX_LEVEL()
 	local gris = false
 	local Cl = N.Cliente
 	if type(q.level) == "number" and Cl and Cl.Trivial then
@@ -767,7 +796,7 @@ function F.XPTuya(q, nivel)
 end
 
 function F.Mision(id)
-	local C = Codex()
+	local C = Base()
 	local q = C and C.Quest(id)
 	if not q then return nil end
 	local f = nueva("quest", id)
@@ -793,7 +822,7 @@ function F.Mision(id)
 		end
 		if not why and previasAbiertas(q) then why = "pre" end
 		-- Si no se puede, la ruta de Alfa lo explica mejor ("Antes: «...»",
-		-- "Disponible a nivel 20"); decide el motor, como al guiar.
+		-- "Disponible a nivel 20"); decide la regla de M.Lk.QuestBlock.
 		local texto = why and (POR_QUE[why] or L["Todavía no es para ti"]) or nil
 		if why and R and type(R.Disponible) == "function" then
 			local ok, si, porque = pcall(R.Disponible, id)
@@ -923,7 +952,7 @@ local ROL_ICONO = { flightmaster = "map:flightmaster", innkeeper = "map:inn", ba
 	weapon = "map:trainer-weapon", trainer = "map:trainer-profession" }
 
 function F.Zona(id)
-	local C = Codex()
+	local C = Base()
 	local z = C and C.Zone(id)
 	local nombre = M.Zona(id) or (z and z.name)
 	if not nombre then return nil end
@@ -1032,19 +1061,18 @@ function F.Zona(id)
 end
 
 -- 1.3.7: la guía de subir de nivel de una zona (la que te queda mejor por
--- nivel, de tu bando, raza y clase). -> id | nil
+-- nivel). 1.5.0: de las guías de Alfa (AlfaGuia.Lista, el motor de guías propio;
+-- sin él, ninguna). -> id | nil
+local function Guias() local G = rawget(_G, "AlfaGuia") return type(G) == "table" and G or nil end
 function F.GuiaDeZona(mapa)
-	local G = A.Guides
-	if not (G and type(G.List) == "function" and type(mapa) == "number") then return nil end
-	local Cl = N.Cliente
-	local p = Cl and Cl.Jugador and Cl.Jugador() or {}
+	local G = Guias()
+	if not (G and type(G.Lista) == "function" and type(mapa) == "number") then return nil end
 	local nivel = M.MiNivel()
 	local mejor, dist
-	local ok, lista = pcall(G.List)
-	for _, g in ipairs(ok and lista or {}) do
-		if g.zone == mapa and (g.category == nil or g.category == "" or g.category == "Leveling")
-			and (not G.GuideMatches or G.GuideMatches(g, p)) then
-			local lo, hi = g.minLevel or 1, g.maxLevel or g.minLevel or 60
+	local ok, lista = pcall(G.Lista)
+	for _, g in ipairs(ok and type(lista) == "table" and lista or {}) do
+		if type(g) == "table" and g.id and (g.zona == mapa or g.zone == mapa) then
+			local lo, hi = g.min or g.minLevel or 1, g.max or g.maxLevel or g.min or g.minLevel or 60
 			local d = nivel < lo and (lo - nivel) or (nivel > hi and (nivel - hi) or 0)
 			if not mejor or d < dist then mejor, dist = g.id, d end
 		end
@@ -1060,10 +1088,10 @@ local function sinLugar()
 	return L["Ya tienes seis guías abiertas: cierra una y vuelve a intentar."]
 end
 
--- Abre una guía: su pestaña si ya está, una nueva, o la de ahora.
+-- Abre una guía de Alfa (AlfaGuia): en su pestaña si ya está, o en una nueva.
 function F.AbrirGuia(gid)
-	local E = A.Engine
-	if not (E and gid) then return false, L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] end
+	local G = Guias()
+	if not (G and gid) then return false, L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] end
 	if InCombatLockdown() then
 		-- 1.4.8 (U26): la guía se abre al terminar la pelea (abrirla es tu clic).
 		N.FueraDeCombate("enciclopedia.abrirGuia", function()
@@ -1072,21 +1100,11 @@ function F.AbrirGuia(gid)
 		end)
 		return true, L["Te llevo en cuanto termine la pelea."]
 	end
-	local tabs = E.GetTabs and E.GetTabs() or {}
-	for i, t in ipairs(tabs) do
-		if t.guideId == gid then
-			if E.SelectTab then E.SelectTab(i) end
-			F.Empezar()
-			return true, L["Guía abierta: sigue la flecha."]
-		end
-	end
-	if E.OpenTab then
-		if not E.OpenTab(gid, true) then return false, sinLugar() end
-	elseif E.SetGuide then
-		E.SetGuide(gid)
-	else
-		return false, L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."]
-	end
+	local abrir = G.AbrirPestana or G.Abrir
+	if type(abrir) ~= "function" then return false, L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] end
+	local ok, si = pcall(abrir, gid)
+	if not ok then return false, L["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."] end
+	if si == false then return false, sinLugar() end
 	F.Empezar()
 	return true, L["Guía abierta en una pestaña nueva: sigue la flecha."]
 end
@@ -1121,14 +1139,11 @@ function F.Construir(kind, id)
 	return nil
 end
 
--- "Guíame": la guía del motor (Lookup.Guide) en una pestaña nueva; `fila`
--- (opcional) guía a esa fuente en lugar de la mejor.
+-- "Guíame" (1.5.0, propio): un mineral o una hierba, a sus zonas (Recolección);
+-- una misión de tu registro, con «Llévame» de la ruta; lo demás, la flecha al
+-- lugar más cercano de la fuente elegida (`fila`) o de la mejor para ti.
 local MOTIVO = {
-	disabled = L["El buscador de Alfa está apagado (Ajustes > Descubrimiento): enciéndelo y te armo la guía."],
-	tabs = L["Ya tienes seis guías abiertas: cierra una y vuelve a intentar."],
-	login = L["Espera a terminar de entrar al juego."],
 	nosource = L["No se conoce de dónde sale."],
-	noguide = L["No hay un camino que Alfa pueda guiar para esto."],
 	nolocation = L["No se sabe en qué lugar está."],
 	combat = L["Te llevo en cuanto termine la pelea."],
 }
@@ -1164,7 +1179,6 @@ end
 function F.Guiar(kind, id, fila, dueno, porOmision)
 	if porOmision and fila and F.EsRecoleccion(kind, id) then fila = nil end
 	local L2 = Lk()
-	if not (L2 and L2.Guide) then return false, L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] end
 	if InCombatLockdown() then
 		-- 1.4.8 (U26): «Guíame» en combate te lleva al terminar la pelea.
 		N.FueraDeCombate("enciclopedia.guiar", function()
@@ -1194,27 +1208,29 @@ function F.Guiar(kind, id, fila, dueno, porOmision)
 			return true
 		end
 	end
-	local ok, gid, motivo = pcall(L2.Guide, kind, id, fila)
-	if ok and not gid and motivo == "mount" and not fila then
-		-- Una montura sin guía cuidada: a su mejor fuente (el motor no la arma sola).
-		local lista = L2.Sources(kind, id)
-		local mejor = L2.BestSource(lista)
-		if mejor then ok, gid, motivo = pcall(L2.Guide, kind, id, mejor) end
-		if ok and gid then
-			empezar()
-			return true, L["Te llevo a la mejor fuente. Recuerda que una montura pide nivel, equitación y oro."]
+	-- Una misión: si ya la llevas, la ruta te lleva a lo que falta o a quien la recibe.
+	if kind == "quest" and not fila then
+		local R = rawget(_G, "AlfaRuta")
+		if N.Cliente.EnMision and N.Cliente.EnMision(id) and type(R) == "table" and type(R.LlevameMision) == "function" then
+			local okL, si = pcall(R.LlevameMision, id)
+			if okL and si then empezar() return true end
 		end
 	end
-	if not ok then return false, L["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."] end -- 1.4.1: nunca el error crudo
-	if gid then
-		empezar()
-		return true, L["Guía abierta en una pestaña nueva: sigue la flecha."]
+	if fila and fila.type == "quest" and type(fila.src) == "table" and fila.src.quest and not fila.map then
+		return F.Guiar("quest", fila.src.quest, nil, dueno)
 	end
-	if motivo == "tabs" then return false, sinLugar() end
-	return false, MOTIVO[motivo] or L["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."] -- 1.4.1: sin el motivo interno
+	local lista = L2.Sources(kind == "rare" and "rare" or kind, id)
+	local r = fila or L2.BestSource(lista)
+	if not r then return false, #lista == 0 and MOTIVO.nosource or MOTIVO.nolocation end
+	if not (r.map and r.x and r.y) then return false, MOTIVO.nolocation end
+	local nombre = r.label or M.Nombre(kind, id)
+	local V = M.V
+	if V and V.Flecha then V.Flecha({ map = r.map, x = r.x, y = r.y, f = r.f, z = r.z, nombre = nombre }, true) end
+	empezar()
+	return true, format(L["Te llevo a %s: sigue la flecha."], nombre)
 end
 
--- El enlace en el chat: el del juego, o uno armado con el nombre del Codex.
+-- El enlace en el chat: el del juego, o uno armado con el nombre que da el juego.
 function F.Enlace(kind, id)
 	if M.ES_OBJETO[kind] or kind == "item" then
 		local link = N.Cliente.EnlaceObjeto(id)
@@ -1229,7 +1245,7 @@ function F.Enlace(kind, id)
 		return format("|c%s|Hitem:%d::::::::|h[%s]|h|r", hex, id, M.Nombre("item", id))
 	end
 	if kind == "quest" then
-		local C = Codex()
+		local C = Base()
 		local q = C and C.Quest(id)
 		return format("|cffffff00|Hquest:%d:%d|h[%s]|h|r", id, q and q.level or 0, q and q.title or M.Nombre("quest", id))
 	end

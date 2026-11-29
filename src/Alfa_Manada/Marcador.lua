@@ -128,6 +128,17 @@ local function columna(padre, letra)
 	c.Nota = K.Texto(c, "pequeno", "textoSuave")
 	c.Nota:SetJustifyH("CENTER")
 	c.Tuyo = K.Texto(c, "insignia", { t.color[1], t.color[2], t.color[3], 1 })
+	-- 1.5.0 (U72): el color de su bando, pero que se lea sobre el oscuro de la
+	-- columna (4,5:1; 7:1 con «Alto contraste»): K.AcentoBando lo aclara sin
+	-- cambiarle el tono. El fondo es su oscuro al 0,92 sobre el panel.
+	K.Pintar(c.Tuyo, function(fs)
+		K.Fuente(fs)
+		local pr, pg, pb = K.Color("panel")
+		local o = t.oscuro
+		local fondo = { o[1] * 0.92 + pr * 0.08, o[2] * 0.92 + pg * 0.08, o[3] * 0.92 + pb * 0.08, 1 }
+		local ac = K.AcentoBando(t, { fondo, { o[1], o[2], o[3], 1 } }) or t.color
+		fs:SetTextColor(ac[1], ac[2], ac[3], 1)
+	end)
 	c.Tuyo:SetJustifyH("CENTER")
 	return c
 end

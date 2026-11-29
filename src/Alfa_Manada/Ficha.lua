@@ -28,7 +28,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local U, L, ID = M.U, M.L, M.ID
 
@@ -116,9 +115,7 @@ function Fi.Mia()
 		end
 	end
 	if guia then
-		local E = A.Engine
-		local ok, n = pcall(function() return E and E.GetStepIndex and E.GetStepIndex() end)
-		paso = ok and num(n) or nil
+		paso = N.Guia and num(N.Guia.Indice()) or nil
 	end
 	return { nivel = num(UnitLevel and UnitLevel("player")) or 0, clase = clase, oficios = misOficios(), objetos = misObjetos(),
 		guia = guia, paso = paso }

@@ -17,7 +17,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local R, Ruta = M.R, M.Ruta
 local L = N.Textos(M.EN)

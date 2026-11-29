@@ -15,22 +15,21 @@
 --     y, si llevas 30 s y 50 yd desde el último plan, se toma la respuesta
 --     nueva solo si va por OTRO camino (el mismo camino conserva su avance);
 --   * un /reload a medio viaje sigue donde ibas (AlfaCharDB.alfaViaje.sigue).
--- Mientras el motor siga aquí, lo que Alfa todavía no sabe hacer sale del
--- motor (el puente, motor/Alfa/Base/Puente.lua): si el motor camina al MISMO
--- lugar que Alfa (el mismo maestro de vuelo, el mismo muelle, el destino),
--- la caminata la guía él (sus caminos medidos, los elevadores, puertas,
--- puentes y túneles con su letrero, los pueblos enemigos); los horarios de
--- los barcos (Nav/Transit.lua) y los nombres de los lugares que el juego no
--- da. Si Alfa no tiene respuesta (sin su paquete, en combate al cambiar de
--- destino, sin saber dónde estás), la flecha sigue la del motor como antes.
+-- 1.5.0: todo es de Alfa, sin el motor. Las caminatas van por la red a pie
+-- propia, con sus elevadores (Elevadores.lua: «Toma el elevador hacia
+-- arriba») y el aviso de los pueblos de la otra facción por donde pasas; los
+-- horarios son los que Alfa midió en cada muelle (o lo que te pasó la
+-- manada) sobre el período de las bases; los nombres, los del juego y los
+-- aprendidos. Sin respuesta de Alfa (sin su paquete, en combate al cambiar
+-- de destino, sin saber dónde estás) la flecha apunta derecho al destino.
 --
 --   V.Muestra() -> estado, yardas, ángulo, norte, oeste, medido   (lo que Nav.Sample daba)
 --   V.EstadoOculto(estado) -> bool    V.Piso() -> "up" | "down" | nil
 --   V.Seguimiento() -> el viaje que sigue la flecha: { Active, CurrentLeg, NextLeg,
 --                      CurrentLabel, Remaining, TakeWarning, PlaceName, version }
 --                      (los nombres del motor: la flecha lo lee igual venga de quien venga)
---   V.Fuente() -> "propio" | "motor" | nil  (quién guió la última muestra)
---   V.Horarios() -> { Now, NextDeparture, NextArrival, Riding, Caption } (lo de Nav/Transit.lua)
+--   V.Fuente() -> "propio" | nil  (la última muestra; "propio" siempre que hay destino)
+--   V.Horarios() -> { Now, NextDeparture, NextArrival, Riding, Caption }  (Horarios.lua)
 --   V.NombreLugar(p) -> el nombre de un extremo de tramo | nil
 --   V.Trazos() -> { { kind, puntos = { c, x, y, x, y, ... }, actual }, ... }  (para dibujar la ruta)
 --   V.TiempoVuelo(a, b) -> segundos, medido | nil   (C53: lo medido de punta a punta manda)
@@ -42,13 +41,13 @@ local V, B = AlfaViaje, AlfaBase
 local P = V._p
 
 local type, pairs, ipairs, tonumber, rawget, pcall, next = type, pairs, ipairs, tonumber, rawget, pcall, next
-local sqrt, floor, atan2, pi, max, huge = math.sqrt, math.floor, math.atan2 or math.atan, math.pi, math.max, math.huge
+local sqrt, floor, atan2, pi, max, huge, abs = math.sqrt, math.floor, math.atan2 or math.atan, math.pi, math.max, math.huge, math.abs
 local format = string.format
 
 local REACH, REACH_MUELLE = 12, 40 -- yardas: llegaste al fin de una caminata (a un muelle, más holgado)
 local BOARD, LEAVE, DOCK_ARRIVE = 60, 90, 120
 local REVISAR, REPLAN_AFTER, REPLAN_MOVED = 3, 30, 50
-local MISMO_LUGAR = 60  -- yardas: el motor camina «al mismo lugar» que Alfa
+
 local RODEO = V.RODEO or 1.25
 local GUARDA = 1800     -- s: un viaje guardado vale tras un /reload si es así de reciente
 local PIEDRA_ID = 6948
@@ -83,7 +82,7 @@ local function T(es) return P.T(es) end
 
 ---------------------------------------------------------------------------
 -- Nombres (las bases no traen textos): lo aprendido del juego, el maestro de
--- vuelo como lo nombra el juego y, mientras esté, el motor (el puente).
+-- vuelo como lo nombra el juego y, si no, la zona del lugar.
 ---------------------------------------------------------------------------
 local function corto(n)
 	if type(n) ~= "string" or n == "" or (issecretvalue and issecretvalue(n)) then return nil end
@@ -111,9 +110,6 @@ S.ZonaDe = zonaDe
 local function nombreNodo(id)
 	local n = V.Nodo(id)
 	local nombre = n and n.nombre
-	if type(nombre) ~= "string" or nombre == "" then
-		nombre = B.LugarDelMotor and B.LugarDelMotor("fly", nil, nil, nil, id) or nil
-	end
 	if (type(nombre) ~= "string" or nombre == "") and n then nombre = zonaDe(n) end
 	return corto(nombre)
 end
@@ -163,8 +159,36 @@ S.TEXTOS = { TOMA = TOMA, TOMA_SOLO = TOMA_SOLO, CAMINA_A = CAMINA_A }
 
 local function punto(p) return { c = p.c, wx = p.wx, wy = p.wy } end
 
--- S.propios[id del motor] = { t = transporte propio, lado } (para los horarios aprendidos).
-S.propios = {}
+-- ¿Una caminata pasa por un pueblo de la otra facción? Los pueblos son sus
+-- maestros de vuelo (la red de viaje: los de una sola facción); se mira la
+-- recta del tramo, a ENEMIGO yardas. -> el aviso | nil
+local ENEMIGO = 250
+local function cercaDelTramo(x, y, ax, ay, bx, by)
+	local dx, dy = bx - ax, by - ay
+	local l2 = dx * dx + dy * dy
+	local k = l2 > 0 and ((x - ax) * dx + (y - ay) * dy) / l2 or 0
+	if k < 0 then k = 0 elseif k > 1 then k = 1 end
+	local px, py = ax + dx * k - x, ay + dy * k - y
+	return sqrt(px * px + py * py)
+end
+local function puebloEnemigo(leg)
+	local f = P.Faccion()
+	local red = P.Red()
+	local a, b = leg.from, leg.to
+	if f == 0 or not red or a.c ~= b.c then return nil end
+	local otro = 3 - f
+	local mejor, md
+	for _, n in ipairs(red.lista or {}) do
+		if n.c == a.c and n.faccion == otro then
+			local d = cercaDelTramo(n.wx, n.wy, a.wx, a.wy, b.wx, b.wy)
+			if d <= ENEMIGO and (not md or d < md) then mejor, md = n, d end
+		end
+	end
+	if not mejor then return nil end
+	local nombre = nombreNodo(mejor.id)
+	return nombre and format(T("Pueblo enemigo: %s"), nombre) or T("Pasas por un pueblo enemigo")
+end
+S.PuebloEnemigo = puebloEnemigo
 
 local function adaptar(tramos, objetivo)
 	local legs = {}
@@ -185,20 +209,16 @@ local function adaptar(tramos, objetivo)
 			leg.label = leg.to.name and format(T("Vuela a %s"), leg.to.name) or T("Vuela")
 		elseif RIDES[kind] then
 			local propio, lado = leg.transporte, leg.lado
-			local tp = transporteDe(propio)
-			local eid, eside, nf, nt
-			if B.TransporteDelMotor then eid, eside, nf, nt = B.TransporteDelMotor(kind, leg.from, leg.to) end
-			leg.transport = { id = eid or propio, propio = propio }
-			leg.side = eid and eside or lado
-			if eid and tp then S.propios[eid] = { t = tp, lado = lado } end
-			leg.from.name = P.NombreAprendido(P.ClaveMuelle(propio, lado)) or corto(nf) or zonaDe(leg.from)
-			leg.to.name = P.NombreAprendido(P.ClaveMuelle(propio, otroLado(lado))) or corto(nt) or zonaDe(leg.to)
+			leg.transport = { id = propio, propio = propio }
+			leg.side = lado
+			leg.viaje = (leg.seconds or 0) - (leg.espera or 0)
+			leg.from.name = P.NombreAprendido(P.ClaveMuelle(propio, lado)) or zonaDe(leg.from)
+			leg.to.name = P.NombreAprendido(P.ClaveMuelle(propio, otroLado(lado))) or zonaDe(leg.to)
 				or (i == #legs - 1 or i == #legs) and zonaDelDestino() or nil
 			leg.label = leg.to.name and format(T(TOMA[kind]), leg.to.name) or T(TOMA_SOLO[kind])
 		elseif kind == "portal" then
 			leg.transport = { id = leg.portal, propio = leg.portal }
-			local n = B.LugarDelMotor and B.LugarDelMotor("portal", leg.to.c, leg.to.wx, leg.to.wy) or nil
-			leg.to.name = corto(n) or zonaDe(leg.to) or zonaDelDestino()
+			leg.to.name = zonaDe(leg.to) or zonaDelDestino()
 			leg.label = leg.to.name and format(T(TOMA.portal), leg.to.name) or T(TOMA_SOLO.portal)
 		elseif kind == "hearth" then
 			local posada = V.Posada()
@@ -213,9 +233,11 @@ local function adaptar(tramos, objetivo)
 			leg.label = n and format(T("Lanza %s"), n) or T("Usa tu hechizo de viaje")
 		end
 	end
-	-- Las caminatas: a dónde van (el maestro de vuelo, el muelle, el portal) o la meta.
+	-- Las caminatas: a dónde van (el maestro de vuelo, el muelle, el portal) o la
+	-- meta, y si pasan por un pueblo de la otra facción (lo dice la flecha al empezar).
 	for i, leg in ipairs(legs) do
 		if leg.kind == "walk" then
+			leg.aviso = puebloEnemigo(leg)
 			local sig = legs[i + 1]
 			if sig then
 				leg.label = T(CAMINA_A[sig.kind] or "Camina")
@@ -264,7 +286,12 @@ end
 local function avisar()
 	S.version = S.version + 1
 	S.camino = nil
-	if B.Emitir then B.Emitir("ALFA_VIAJE_RUTA", S.legs, S.legs and S.ci or nil) end
+	if B.Emitir then
+		B.Emitir("ALFA_VIAJE_RUTA", S.legs, S.legs and S.ci or nil)
+		-- (los botones del paso, Alfa_Comodidades/Botones.lua, despiertan con este: la piedra de un tramo)
+		B.Emitir("FLIGHT_MARK_CHANGED")
+	end
+
 end
 
 -- Un /reload a medio viaje: el viaje guardado, si es al mismo destino y reciente.
@@ -277,6 +304,8 @@ local function recuperar(t)
 	S.legs, S.ci = g.legs, tonumber(g.ci) or 1
 	if S.ci > #S.legs then return false end
 	S.abordo = g.abordo and true or false
+	S.abordoEn = S.abordo and (P.Ahora() - max(0, P.Servidor() - (tonumber(g.desde) or P.Servidor()))) or nil
+
 	S.limite = S.abordo and P.Ahora() + 2 * ((S.legs[S.ci].seconds or 0) + 60) or nil
 	S.desde = P.Ahora() - max(0, P.Servidor() - (tonumber(g.desde) or P.Servidor()))
 	S.planEn = P.Ahora()
@@ -378,7 +407,16 @@ function S.Active() return S.legs ~= nil and #S.legs > 1 and S.ci <= #S.legs end
 function S.CurrentLeg() return S.legs and S.legs[S.ci] end
 function S.NextLeg() return S.legs and S.legs[S.ci + 1] end
 function S.PlaceName(p) return V.NombreLugar(p) end
-function S.TakeWarning() return nil end -- (los pueblos enemigos: del motor, cuando camina al mismo lugar)
+-- El aviso de la caminata de ahora (un pueblo enemigo en el camino), una sola
+-- vez por tramo y por plan: la flecha lo enseña unos segundos al empezar.
+function S.TakeWarning()
+	local leg = S.legs and S.legs[S.ci]
+	if not (leg and leg.kind == "walk" and leg.aviso) then return nil end
+	local clave = S.version * 1000 + S.ci
+	if S.avisoDicho == clave then return nil end
+	S.avisoDicho = clave
+	return leg.aviso
+end
 
 function S.CurrentLabel()
 	local leg = S.legs and S.legs[S.ci]
@@ -413,6 +451,8 @@ end
 -- Una caminata por la red a pie de Alfa: el punto del camino que sigue (unas
 -- yardas adelante) y lo que queda por el camino. Sin red (o en combate) derecho.
 local ADELANTE, FUERA, RECAMINO = 20, 160, 2 -- yardas; yardas fuera del camino; s entre caminos nuevos
+local SIN_CAMINO = { lejos = true, sinDatos = true, punto = true }
+
 local function porCamino(leg, pc, px, py)
 	local to = leg.to
 	if to.c ~= pc then return nil end
@@ -420,15 +460,24 @@ local function porCamino(leg, pc, px, py)
 	-- (nunca en combate; y a lo más uno cada RECAMINO s: un camino es una búsqueda)
 	if (ca == nil or (ca and ca.fuera)) and not P.EnCombate() and P.Ahora() - (S.caminoEn or -huge) >= RECAMINO then
 		S.caminoEn = P.Ahora()
-		local pts = V.Camino(pc, px, py, to.wx, to.wy)
+		-- (1.5.0: las mismas tablas cada vez: fuera del camino se busca otro cada
+		-- 2 s y antes cada uno dejaba sus tablas; V.Trazos da una copia)
+		local pts, motivo = V.Camino(pc, px, py, to.wx, to.wy, S.bufPts)
 		-- (la red a pie se arma en pedazos la primera vez: mientras, derecho)
 		if pts and #pts >= 4 then
+			S.bufPts = pts
 			-- Lo que queda desde cada punto hasta el final, una vez (nada por muestra).
-			local resto, n = {}, #pts
+			local resto, n = S.bufResto or {}, #pts
+			S.bufResto = resto
+			for k in pairs(resto) do resto[k] = nil end
 			resto[n - 1] = 0
 			for k = n - 3, 1, -2 do resto[k] = resto[k + 2] + yardas(pc, pts[k], pts[k + 1], pc, pts[k + 2], pts[k + 3]) end
-			ca = { pts = pts, i = 3, resto = resto }
-		elseif pts then
+			ca = S.bufCa or {}
+			S.bufCa = ca
+			ca.pts, ca.i, ca.resto, ca.fuera = pts, 3, resto, nil
+
+		elseif pts or SIN_CAMINO[motivo] then
+			-- (1.5.0: sin camino por la red, derecho hasta el próximo tramo: no se vuelve a buscar cada 2 s)
 			ca = false
 		end
 		S.camino = ca
@@ -480,6 +529,7 @@ function S.Apuntar(pc, px, py)
 				local d = yardas(pc, px, py, from.c, from.wx, from.wy)
 				if not S.abordo and d <= BOARD then
 					S.abordo = true
+					S.abordoEn = P.Ahora()
 					S.limite = P.Ahora() + 2 * ((leg.seconds or 0) + 60)
 					guardar()
 				elseif S.abordo and P.Ahora() > (S.limite or huge) then
@@ -500,35 +550,76 @@ end
 local OCULTOS = { none = true, instance = true, taxi = true, unknown = true }
 function V.EstadoOculto(estado) return OCULTOS[estado] or false end
 
--- El piso ("up" | "down" | nil) lo dice el motor en su muestra: se le pregunta
--- solo cuando la flecha lo lee (piso = "motor"), no en cada muestra.
+-- El piso del destino ("up" | "down" | nil): cerca de él, con su altura (z)
+-- y la tuya (V.Altura, si el juego la da), si quedó arriba o abajo de ti.
+local PISO_CERCA, PISO_ALTO = 20, 6 -- yardas: así de cerca se mira; así de alto es un piso
 local piso
-function V.Piso()
-	if piso == "motor" then return B.PisoDelMotor and B.PisoDelMotor() or nil end
-	return piso
-end
+function V.Piso() return piso end
 function V.Fuente() return P.fuente end
 
-local function delMotor(Nv)
-	P.fuente = "motor"
-	piso = "motor"
-	return Nv.Sample()
+local function pisoDe(d)
+	local _, _, _, tz = V.MundoDestino()
+	if not (tz and d and d <= PISO_CERCA) then return nil end
+	local z = V.Altura and V.Altura() or nil
+	if not z then return nil end
+	if tz - z > PISO_ALTO then return "up" end
+	if z - tz > PISO_ALTO then return "down" end
+	return nil
 end
 
--- Sin motor: derecho al destino, con la llegada (el sonido y NAV_ARRIVED, una vez por llegada).
-local function directaPropia(t, pc, px, py)
+-- 1.5.0: los elevadores (Cima del Trueno, Entrañas, el Gran Elevador...). Si tu
+-- destino está en otro piso (su altura y la tuya, si el juego las da) y un
+-- elevador une los dos pisos cerca de ti y del destino, la flecha va al
+-- elevador y dice arriba o abajo (el mismo glifo del piso). -> elevador, sube | nil
+local ELEV_RADIO, ELEV_PISO, ELEV_META = 300, 8, 25 -- yardas: cerca; tu piso; el piso del destino
+local function elevadorPara(pc, px, py, tx, ty)
+	local _, _, _, tz = V.MundoDestino()
+	local z = tz and V.Altura and V.Altura()
+	if not (z and tz) or abs(tz - z) < 2 * PISO_ALTO then return nil end
+	local red = P.Red()
+	local lista = red and red.elevadores
+	if not (lista and lista[1]) then return nil end
+	local sube = tz > z
+	local mejor, md
+	for i = 1, #lista do
+		local e = lista[i]
+		if e.c == pc then
+			local yo, meta = yardas(pc, px, py, pc, e.wx, e.wy), yardas(pc, tx, ty, pc, e.wx, e.wy)
+			local desde, hasta = sube and e.abajo or e.arriba, sube and e.arriba or e.abajo
+			if yo <= ELEV_RADIO and meta <= ELEV_RADIO and abs(z - desde) <= ELEV_PISO and abs(tz - hasta) <= ELEV_META
+				and (not md or yo + meta < md) then
+				mejor, md = e, yo + meta
+			end
+		end
+	end
+	return mejor, sube
+end
+S.ElevadorPara = elevadorPara
+
+-- Derecho al destino (o por la red a pie en el último tramo), con la llegada:
+-- el sonido y NAV_ARRIVED, una vez por llegada (alejarte la vuelve a armar).
+local function directa(t, pc, px, py)
 	piso = nil
 	local tc, tx, ty = V.MundoDestino()
 	if not tc then return "unknown" end
 	if not pc then return "nopos" end
 	if pc ~= tc then return "far" end
+	local e, sube = elevadorPara(pc, px, py, tx, ty)
+	if e then
+		piso = sube and "up" or "down"
+		local d1, a1, dn1, dw1 = toward(px, py, e.wx, e.wy)
+		return "travel", d1 + yardas(pc, e.wx, e.wy, tc, tx, ty), a1, dn1, dw1
+	end
 	local d, a, dn, dw = toward(px, py, tx, ty)
 	local area = tonumber(t.area)
+
 	if area and area > 0 then d = d > area and d - area or 0 end
 	local r = t.r or V.RADIO
+	-- (un piso arriba o abajo del destino todavía no es llegar: Entrañas, cuevas, torres)
+	piso = pisoDe(d)
 	if S.llego == t then
-		if d > r + max(5, r * 0.5) then S.llego = nil end
-	elseif d <= r then
+		if d > r + max(5, r * 0.5) or piso then S.llego = nil end
+	elseif d <= r and not piso then
 		S.llego = t
 		if B.Ajuste and B.Ajuste("nav.arrivalSound") and B.SonidoDelMotor then
 			pcall(B.SonidoDelMotor, (SOUNDKIT and SOUNDKIT.MAP_PING) or 3175, "SFX", true)
@@ -546,47 +637,14 @@ local function directaPropia(t, pc, px, py)
 	return "travel", d, a, dn, dw
 end
 
--- ¿El motor camina al mismo lugar que Alfa (el fin de la caminata de ahora o,
--- en el último tramo, el destino)? Se decide una vez por tramo de Alfa y por
--- versión de la ruta del motor: nada que recorrer en cada muestra.
-local function delega(Nv, modo)
-	if not B.MotorCaminaA then return false end
-	local Tm = Nv.travel
-	local ev = type(Tm) == "table" and Tm.version or nil
-	if S.delegaV ~= ev or S.delegaS ~= S.version or S.delegaCi ~= S.ci or S.delegaM ~= modo then
-		local leg = S.legs and S.legs[S.ci]
-		local fin = (modo == "walk" and leg) and leg.to or nil
-		local fc, fx, fy
-		if fin then fc, fx, fy = fin.c, fin.wx, fin.wy else fc, fx, fy = V.MundoDestino() end
-		S.delega = fc ~= nil and B.MotorCaminaA(fc, fx, fy, MISMO_LUGAR) or false
-		S.delegaV, S.delegaS, S.delegaCi, S.delegaM = ev, S.version, S.ci, modo
-	end
-	return S.delega
-end
-
--- El último tramo (o una ruta que es solo caminar): con el motor, su muestra
--- (la de siempre si camina al mismo lugar; si no, derecho al destino).
-local function ultimo(Nv, t, pc, px, py)
-	if Nv then
-		if delega(Nv, nil) then return delMotor(Nv) end
-		P.fuente = "propio"
-		if B.MuestraDirecta then
-			local s, d, a, dn, dw, m = B.MuestraDirecta()
-			piso = "motor"
-			if s == "instruction" then s = "nopos" end
-			return s, d, a, dn, dw, m
-		end
-	end
-	P.fuente = "propio"
+local function sinPosicion()
 	local Cl = P.Cl()
 	if Cl and Cl.EnInstancia and Cl.EnInstancia() then return "instance" end
 	if Cl and Cl.EnVuelo and Cl.EnVuelo() then return "taxi" end
-	if not pc then pc, px, py = P.Mundo(nil) end
-	return directaPropia(t, pc, px, py)
+	return nil
 end
 
 function V.Muestra()
-	local Nv = P.Motor()
 	-- (C50) tu velocidad en este estado, a lo más una vez por segundo
 	local ahora = P.Ahora()
 	if ahora - (S.velEn or -1) >= 1 then
@@ -599,34 +657,20 @@ function V.Muestra()
 		P.fuente, piso = nil, nil
 		return "none"
 	end
-	-- Sin respuesta de Alfa: la del motor, como antes.
-	if not S.legs and Nv then return delMotor(Nv) end
-	-- Solo caminar: el último tramo (la muestra del motor ya mira instancia, vuelo y posición).
-	if not S.Active() then return ultimo(Nv, t) end
-	-- Guía el motor esta caminata (lo de antes sigue valiendo): su muestra; lo
-	-- de Alfa (¿llegaste al fin del tramo?) se mira cuatro veces por segundo.
-	if Nv and S.delega and S.delegaM == "walk" and S.delegaS == S.version and S.delegaCi == S.ci
-		and ahora - (S.apuntaEn or -1) < 0.25 then
-		local Tm = Nv.travel
-		if type(Tm) == "table" and S.delegaV == Tm.version then return delMotor(Nv) end
-	end
-	S.apuntaEn = ahora
 	P.fuente = "propio"
-	local Cl = P.Cl()
-	if Cl and Cl.EnInstancia and Cl.EnInstancia() then return "instance" end
-	if Cl and Cl.EnVuelo and Cl.EnVuelo() then return "taxi" end
+	local oculto = sinPosicion()
+	if oculto then piso = nil return oculto end
 	local pc, px, py = P.Mundo(nil)
+	-- Solo caminar (o sin ruta todavía): derecho al destino.
+	if not S.Active() then return directa(t, pc, px, py) end
 	if not pc then
+		piso = nil
 		local leg = S.legs[S.ci]
-		if leg and leg.kind ~= "walk" then piso = nil return "instruction" end
-		if Nv then return delMotor(Nv) end
+		if leg and leg.kind ~= "walk" then return "instruction" end
 		return "nopos"
 	end
 	local modo, ac, ax, ay = S.Apuntar(pc, px, py)
-	if modo == nil then return ultimo(Nv, t, pc, px, py) end
-	-- Caminando: si el motor camina al mismo lugar, su detalle.
-	if Nv and modo == "walk" and delega(Nv, modo) then return delMotor(Nv) end
-	P.fuente = "propio"
+	if modo == nil then return directa(t, pc, px, py) end
 	piso = nil
 	if modo == "instruction" then
 		if ac == pc then return "instruction", toward(px, py, ax, ay) end
@@ -640,91 +684,81 @@ function V.Muestra()
 	return "travel", quedan or d, a, dn, dw, quedan ~= nil
 end
 
--- El viaje que sigue la flecha ahora (el de Alfa o, si guía el motor, el suyo).
-function V.Seguimiento()
-	if P.fuente == "motor" or not S.legs then
-		local Nv = P.Motor()
-		local Tm = Nv and Nv.travel
-		if type(Tm) == "table" then return Tm end
-	end
-	return S
-end
+-- El viaje que sigue la flecha ahora (con los nombres de siempre: Active, CurrentLeg...).
+function V.Seguimiento() return S end
 
 -- Los tramos que sigue la flecha y el de ahora.
 function V.Tramos()
-	if S.legs and P.fuente ~= "motor" then return S.legs, S.ci, "propio" end
-	local Nv = P.Motor()
-	if Nv and Nv.GetRoute then
-		local legs, ci = Nv.GetRoute()
-		return legs, ci, "motor"
-	end
 	if S.legs then return S.legs, S.ci, "propio" end
 	return nil
 end
 
 ---------------------------------------------------------------------------
--- Los horarios (lo de Nav/Transit.lua): los del motor mientras esté (sus
--- avistamientos); lo que Alfa midió en el muelle cuando el motor no tiene
--- hora; y, sin nada, la espera promedio (medio período).
+-- Los horarios de Alfa: cada barco, zepelín y tranvía tiene su período (las
+-- bases de los servidores) y Alfa mide en el muelle cuándo sale (Aprende.lua,
+-- o lo que te pasó un lobo de tu hermandad: Alfa_Mundo/Horarios.lua). Con una
+-- salida medida, la cuenta es exacta: la próxima es esa más vueltas enteras
+-- del período. Sin nada medido, la espera promedio (medio período).
+--   X.Now() -> segundos del servidor
+--   X.NextDeparture(kind, id, now, side) -> espera, viaje, medido
+--   X.NextArrival(kind, id, now, side)   -> llega en, sale en, true | nil (solo medido)
+--   X.Riding(now) -> { kind, route, dock, arriveIn } | nil   (a bordo: cuánto falta)
+--   X.Caption(kind, id, now, side) -> «Sale en 1:20» | nil
 ---------------------------------------------------------------------------
 local X = {}
-local function motorX()
-	local f = B.HorariosDelMotor
-	local E = f and f() or nil
-	return type(E) == "table" and E or nil
-end
+-- Lo que un transporte se queda atracado antes de salir (segundos): la
+-- llegada que avisan los avisos es la salida menos esto.
+local ATRACADO = { boat = 25, zeppelin = 25, tram = 10 }
+X.ATRACADO = ATRACADO
 
-function X.Now()
-	local E = motorX()
-	if E and E.Now then return E.Now() end
-	return P.Servidor()
-end
+function X.Now() return P.Servidor() end
 
-local function propioDe(id)
-	local o = S.propios[id]
-	if o then return o.t, o.lado end
+local function transporte(id)
 	if type(id) == "table" then id = id.propio or id.id end
-	local t = type(id) == "number" and transporteDe(id) or nil
-	return t, nil
+	if id == nil then return nil end
+	return transporteDe(id) or transporteDe(tonumber(id))
 end
 
 function X.NextDeparture(kind, id, now, side)
-	if type(id) == "table" then id = id.id end
-	local E = motorX()
-	local w, r, timed
-	if E and E.NextDeparture and type(id) == "string" then
-		w, r, timed = E.NextDeparture(kind, id, now, side)
-		if w and timed then return w, r, true end
-	end
-	local t, lado = propioDe(id)
-	if t then
-		local despues = now and (now - X.Now()) or 0
-		local ew, er = P.Espera(t, lado or side, despues)
-		if ew then return ew, er or r or t.viaje or t.periodo / 3, true end
-		if w then return w, r, false end
-		return t.periodo / 2, t.viaje or t.periodo / 3, false
-	end
-	return w, r, timed
+	local t = transporte(id)
+	if not t then return nil end
+	local despues = now and (now - X.Now()) or 0
+	local ew, er = P.Espera(t, side, despues)
+	local viaje = er or t.viaje or t.periodo / 3
+	if ew then return ew, viaje, true end
+	return t.periodo / 2, viaje, false
 end
 
 function X.NextArrival(kind, id, now, side)
-	if type(id) == "table" then id = id.id end
-	local E = motorX()
-	if E and E.NextArrival and type(id) == "string" then return E.NextArrival(kind, id, now, side) end
-	return nil
+	local espera, _, medido = X.NextDeparture(kind, id, now, side)
+	if not (espera and medido) then return nil end
+	local atracado = ATRACADO[kind] or 20
+	return espera - atracado, espera, true
 end
 
 function X.Riding(now)
-	local E = motorX()
-	if E and E.Riding then return E.Riding(now) end
-	return nil
+	local leg = S.abordo and S.legs and S.legs[S.ci]
+	if not (leg and RIDES[leg.kind]) then return nil end
+	local viaje = leg.viaje
+	if not (type(viaje) == "number" and viaje > 0) then viaje = leg.seconds or 0 end
+	local pasado = P.Ahora() - (S.abordoEn or P.Ahora())
+	local falta = viaje - pasado
+	if falta < 0 then falta = 0 end
+	local id = leg.transport and leg.transport.id
+	return { kind = leg.kind, route = id, dock = leg.to and leg.to.name or nil, arriveIn = falta }
+end
+
+local function mmss(s)
+	s = floor((s or 0) + 0.5)
+	if s < 0 then s = 0 end
+	return format("%d:%02d", floor(s / 60), s % 60)
 end
 
 function X.Caption(kind, id, now, side)
-	if type(id) == "table" then id = id.id end
-	local E = motorX()
-	if E and E.Caption and type(id) == "string" then return E.Caption(kind, id, now, side) end
-	return nil
+	if not RIDES[kind] then return nil end
+	local espera, _, medido = X.NextDeparture(kind, id, now, side)
+	if not (espera and medido) then return nil end
+	return format(T("Sale en %s"), mmss(espera))
 end
 function V.Horarios() return X end
 
@@ -743,7 +777,7 @@ function V.Trazos()
 			pts = { f.c }
 			for _, id in ipairs(leg.stops) do
 				local n = V.Nodo(id)
-				if n then pts[#pts + 1], pts[#pts + 1] = n.wx, n.wy end
+				if n then pts[#pts + 1] = n.wx pts[#pts + 1] = n.wy end
 			end
 		elseif leg.kind == "walk" and f.c == t.c then
 			local camino = i == ci and S.camino and S.camino.pts or nil
@@ -796,3 +830,35 @@ B.AlCargar(function()
 		if not (S.abordo and leg and RIDES[leg.kind]) then S.sucio = true end
 	end)
 end)
+
+---------------------------------------------------------------------------
+-- 1.5.0: el repaso de cada segundo mientras hay destino (lo que hacía el
+-- reloj del Nav del motor): la flecha escondida no tiene OnUpdate, y así
+-- vuelve sola al bajar del grifo, al salir de una mazmorra o tras un barco a
+-- otro continente; los avisos de transporte miran aquí si ya llega el barco.
+-- Sin destino no corre nada.
+--   V.AlRepaso(fn)   fn() una vez por segundo mientras haya destino
+---------------------------------------------------------------------------
+do
+	local repasos, reloj = {}, nil
+	function V.AlRepaso(fn)
+		if type(fn) == "function" then repasos[#repasos + 1] = fn end
+	end
+	local function repasar()
+		if not V.DestinoActual() then
+			if reloj then reloj:Cancel() reloj = nil end
+			return
+		end
+		for i = 1, #repasos do B.LlamarProtegido(repasos[i]) end
+	end
+	function P.Repaso()
+		local hay = V.DestinoActual() ~= nil
+		if hay and not reloj and B.Repetidor then
+			reloj = B.Repetidor(1, repasar)
+		elseif not hay and reloj then
+			reloj:Cancel()
+			reloj = nil
+		end
+	end
+	B.Escuchar("WAYPOINT_CHANGED", function() P.Repaso() end)
+end

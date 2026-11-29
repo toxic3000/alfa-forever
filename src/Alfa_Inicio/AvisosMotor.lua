@@ -17,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local Aviso = M.Aviso
@@ -158,8 +157,11 @@ local function misionDeClase(p, m)
 end
 
 local function actualizacion(p, m)
-	local U = A.Update
-	local n = U and llamar(U.Notice)
+	-- 1.5.0: lo que sabe la manada (AlfaManada.VersionNueva, Censo.lua), sin el aviso del motor.
+	local n
+	local Ma = rawget(_G, "AlfaManada")
+	local nueva = type(Ma) == "table" and llamar(Ma.VersionNueva)
+	if type(nueva) == "string" then n = { latest = nueva, mine = N.version } end
 	local s = { tipo = "info", lobo = "atento", segundos = 16,
 		texto = L["Actualízala con la app de CurseForge o con el zip más reciente, y luego cierra y vuelve a abrir el juego."],
 		botones = { { texto = L["Entendido"], fn = p.Despues } } }
@@ -269,7 +271,7 @@ local function notas(s)
 end
 
 local function pintarCeldas(t, s, ancho)
-	local MAXN = (A.Levels and A.Levels.MAX_LEVEL) or 60
+	local MAXN = N.NivelMaximo and N.NivelMaximo() or 60
 	local desde = s.from.level
 	local hasta = min(s.to.level, MAXN - 1, desde + CELDAS - 1)
 	local n = max(1, hasta - desde + 1)
@@ -314,7 +316,7 @@ local function pintarCeldas(t, s, ancho)
 end
 
 local function acomodarTip(t, s)
-	local MAXN = (A.Levels and A.Levels.MAX_LEVEL) or 60
+	local MAXN = N.NivelMaximo and N.NivelMaximo() or 60
 	local ancho = ANCHO_TIP
 	local dentro = ancho - 2 * PAD_TIP
 	t:SetWidth(ancho)

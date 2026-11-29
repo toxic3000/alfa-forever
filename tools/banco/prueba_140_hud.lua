@@ -114,6 +114,29 @@ local function vistaJuego(i)
   return v
 end
 E.GetStepView = vistaJuego
+-- puente 1.5.0: el rastreador lee la vista del motor propio (AlfaGuia.Vista): las
+-- mismas metas, con sus campos en español (y el espejo del motor viejo).
+local TIPO = { collect = "hacer", kill = "hacer", turnin = "entregar" }
+local ESTADO = { active = "abierta", pending = "pendiente", done = "hecha" }
+local vistaAlfa = AlfaGuia.Vista
+AlfaGuia.Vista = function(i)
+  local v = vistaAlfa(i)
+  if v and METAS and v.indice == 1 then
+    local c = {}
+    for k, x in pairs(v) do c[k] = x end
+    local metas = {}
+    for k, g in ipairs(METAS) do
+      local m = {}
+      for a, b in pairs(g) do m[a] = b end
+      m.index, m.indice, m.tipo, m.estado, m.texto = k, k, TIPO[g.t], ESTADO[g.status], g.text
+      if g.progress then m.avance = { cur = g.progress.cur, max = g.progress.max } end
+      metas[k] = m
+    end
+    c.goals, c.objetivos, c.metas, c.current, c.actual = metas, metas, metas, 1, 1
+    return c
+  end
+  return v
+end
 METAS = {
   { t = "collect", status = "active", text = "Mata a Espía de la Hermandad para obtener Sello de Alterac", progress = { cur = 0, max = 7 } },
   { t = "kill", status = "active", text = "Mata a Jabalí moteado", progress = { cur = 3, max = 8 } },
@@ -381,6 +404,7 @@ end)
 
 Nav.GetTarget, Nav.TargetOffset, A.FormatDistance = gt, to, FS
 E.GetStepView = gsv
+AlfaGuia.Vista = vistaAlfa
 
 
 -- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).

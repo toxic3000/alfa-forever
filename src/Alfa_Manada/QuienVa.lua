@@ -17,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Qv = {}
@@ -52,36 +51,9 @@ function Qv.Mazmorras(zona, nivel)
 		visto[nombre] = true
 		out[#out + 1] = { nombre = nombre, min = mn, max = mx }
 	end
-	local Dg = A.Dungeons
-	local function delMotor()
-		if type(Dg) ~= "table" or type(Dg.List) ~= "function" or (InCombatLockdown and InCombatLockdown()) then return end
-		local ok, l = pcall(Dg.List)
-		if not (ok and type(l) == "table") then return end
-		for _, d in ipairs(l) do
-			if type(d) == "table" then
-				local z = d.zone or (type(d.entrance) == "table" and d.entrance.map)
-				sumar(U.Texto(d.name), tonumber(z), d.minLevel, d.maxLevel, d.kind)
-			end
-		end
-	end
-	local function guardadas()
-		local okD, dm = pcall(N.Datos, "mazmorras")
-		local e = okD and type(dm) == "table" and dm.entradas
-		if type(e) ~= "table" then return false end
-		local hay = false
-		for _, x in pairs(e) do
-			hay = true
-			if type(x) == "table" then sumar(U.Texto(x.nombre), tonumber(x.m), x.min, x.max, x.tipo) end
-		end
-		return hay
-	end
-	-- Sin cargar el Codex de más: el diario del motor si ya está cargado; si
-	-- no, lo guardado por Alfa_Mazmorras; y solo sin nada de eso, el diario.
-	local cargado = type(Dg) == "table" and type(Dg.Meta) == "function" and select(2, pcall(Dg.Meta)) ~= nil
-	if cargado or type(Dg) == "table" and type(Dg.Meta) ~= "function" then
-		delMotor()
-	elseif not guardadas() then
-		delMotor()
+	-- 1.5.0: la lista de mazmorras de Alfa (N.Mazmorras, sin el diario del motor).
+	for _, d in ipairs(N.Mazmorras and N.Mazmorras() or {}) do
+		sumar(U.Texto(d.nombre), d.zona, d.min, d.max, d.tipo)
 	end
 	sort(out, function(a, b) return a.min < b.min end)
 	return out

@@ -172,7 +172,8 @@ PASO("colores, letra y texturas del aspecto", function()
   REVISA(type(K.Pixel(UIParent)) == "number", "K.Pixel no dio un número")
   local veces = 0
   K.AlCambiarEstilo(function() veces = veces + 1 end)
-  if T.Refresh then T.Refresh() end
+  -- 1.5.0 (puente): el aspecto lo cambia el Kit (K.Refrescar), ya no el tema del motor.
+  K.Refrescar()
   REVISA(veces >= 1, "K.AlCambiarEstilo no avisó al cambiar el aspecto")
 end)
 

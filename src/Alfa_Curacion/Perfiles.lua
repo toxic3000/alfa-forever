@@ -2,8 +2,8 @@
 --
 -- Hasta seis mapas de clics por personaje (uno por especialización, o los que
 -- quieras): «Guardar este» copia tus clics de ahora; un clic en uno lo usa.
--- Cada mapa recuerda la rama de talentos con la que se guardó (A.Gear.GetSpec
--- del motor): con curacion.mapaPorRama (de fábrica, sí), al cambiar tus
+-- Cada mapa recuerda la rama de talentos con la que se guardó (N.Equipo.Rama,
+-- el juicio de equipo de Alfa; 1.5.0): con curacion.mapaPorRama (de fábrica, sí), al cambiar tus
 -- talentos a esa rama, Alfa pone su mapa solo y te lo dice. Todo cambio de
 -- clics se aplica fuera de combate (M.AplicarMapa ya espera).
 -- Datos por personaje (M.Datos()): mapas = { { id, nombre, rama, mapa, preajuste, izqSel, t } }, mapaActivo.
@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -41,12 +40,12 @@ local function buscar(id)
 end
 M.MapaGuardado = buscar
 
--- La rama de talentos de ahora (la del motor, por tus puntos) -> clave, nombre | nil
+-- La rama de talentos de ahora (por tus puntos, N.Equipo.Rama) -> clave, nombre | nil
 function M.RamaActual()
-	local G = A.Gear
-	if type(G) ~= "table" or type(G.GetSpec) ~= "function" then return nil end
-	local ok, k, nombre, fuente = pcall(G.GetSpec)
-	if not ok or type(k) ~= "string" or fuente == "default" then return nil end
+	local E = N.Equipo
+	if type(E) ~= "table" or type(E.Rama) ~= "function" then return nil end
+	local ok, k, nombre, fuente = pcall(E.Rama)
+	if not ok or type(k) ~= "string" or fuente == "fabrica" then return nil end
 	if type(nombre) ~= "string" or nombre == "" then nombre = nil end
 	if nombre then nombre = nombre:gsub("%s*%b()", "") end
 	return k, nombre

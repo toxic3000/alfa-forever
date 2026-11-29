@@ -3,6 +3,10 @@
 local ADDON, M = ...
 
 M.EN = {
+	-- 1.5.0 (paquete 2: la paleta del Kit)
+	["Grafito"] = "Graphite",
+	["Noche"] = "Night",
+	["Pizarra"] = "Slate",
 	-- 1.4.0 (interfaz)
 	["¡Lok'tar, %s!"] = "Lok'tar, %s!",
 	["La Horda caza contigo hoy. Fuerza y honor."] = "The Horde hunts with you today. Strength and honor.",
@@ -98,6 +102,12 @@ M.EN = {
 	["Sin tecla"] = "No key",
 	["El juego no aceptó esa tecla."] = "The game refused that key.",
 	["Esa tecla ya tiene dueño"] = "That key is taken",
+	-- 1.5.0: las teclas de Alfa sin el motor (K.Teclas)
+	["otro addon"] = "another addon",
+	["Haz clic otra vez para ponerla de todos modos."] = "Click again to set it anyway.",
+	["La usa el mando del juego: %s."] = "The game's gamepad setup uses %s.",
+	["La usa %s: %s."] = "%s uses %s.",
+	["La usa «%s»."] = "Used by \"%s\".",
 	["Haz clic y pulsa la tecla que quieras (Esc cancela). Clic derecho la quita."] = "Click, then press the key you want (Escape cancels). Right-click removes it.",
 	-- Plantillas
 	["Otras opciones"] = "Other options",
@@ -523,3 +533,37 @@ M.EN["Restaurar"] = "Restore"
 M.EN["Datos restaurados"] = "Data restored"
 M.EN["Volvió %d parte. Algunas cosas se ven completas al recargar la interfaz."] = "%d part came back. Some things show in full after reloading the interface."
 M.EN["Volvieron %d partes. Algunas cosas se ven completas al recargar la interfaz."] = "%d parts came back. Some things show in full after reloading the interface."
+
+-- 1.5.0 (paquete social)
+M.EN["La manada viaja"] = "The pack travels"
+M.EN["El barco a %s ya viene"] = "The boat to %s is coming"
+M.EN["El zepelín a %s ya viene"] = "The zeppelin to %s is coming"
+M.EN["El tranvía a %s ya viene"] = "The tram to %s is coming"
+M.EN["Prepárate: llega en %s"] = "Get ready: it arrives in %s"
+M.EN["¡Ya llegó! Vamos, manada"] = "We're here! Let's go, pack"
+M.EN["Puerto de Menethil"] = "Menethil Harbor"
+
+-- 1.5.0 (paquete 2, el armazón de la ventana: Kit/Armazon.lua)
+M.EN["Versión"] = "Version"
+M.EN["Escala de los menús"] = "Menu scale"
+M.EN["El menú de guías y esta ventana; se aplica al soltar. Clic derecho para restablecer."] = "The guide menu and this window; applies when you let go. Right-click to reset."
+M.EN["Un proyecto comunitario"] = "A community project"
+M.EN["Alfa en Discord"] = "Alfa on Discord"
+M.EN["Informa de problemas, pide ayuda y entérate primero de las guías nuevas."] = "Report problems, ask for help and hear about new guides first."
+M.EN["Nivel %d"] = "Level %d"
+M.EN["Nivel máximo"] = "Maximum level"
+M.EN["%d %% de experiencia"] = "%d %% experience"
+M.EN["%d %% descansada"] = "%d %% rested"
+
+-- 1.5.0 (paquete 2): las piezas de la ventana (Kit/Piezas.lua)
+M.EN["Haz clic para copiar"] = "Click to copy"
+M.EN["Haz clic otra vez para confirmar"] = "Click again to confirm"
+M.EN["Restablecer valor predeterminado"] = "Reset to default"
+M.EN["Entendido"] = "Got it"
+M.EN["¿Callo estos?"] = "Shall I hush these?"
+M.EN["Cerraste tres avisos de «%s». ¿Los callo? Seguirán guardados en la campanita."] = "You closed three \"%s\" notices. Shall I hush them? They'll still be kept in the bell."
+M.EN["Sí, cállalos"] = "Yes, hush them"
+M.EN["No, déjalos"] = "No, keep them"
+M.EN["Al entrar"] = "At login"
+M.EN["Con la calma"] = "During quiet time"
+M.EN["De Lya"] = "From Lya"

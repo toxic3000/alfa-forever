@@ -320,6 +320,7 @@ Transportes.lua
 Portales.lua
 Posadas.lua
 Hechizos.lua
+Elevadores.lua
 Caminos.lua
 """
 LEEME = """# Alfa_Viajes
@@ -352,6 +353,42 @@ def bloque(tipo, filas):
     return f'V.Agregar("{tipo}", [[\n' + "\n".join(filas) + "\n]])\n"
 
 
+def elevadores(v, c, nodos, tramos):
+    """1.5.0: los elevadores (Cima del Trueno, Entrañas, el Gran Elevador...): los tramos de CMaNGOS «en transporte»
+    cuyo objeto es un elevador (gameobject_template tipo 11 de VMaNGOS, sin el tranvía ni los barcos), en los
+    continentes. Uno por objeto y lugar: dónde está (x, y), sus dos pisos (z) y lo que tarda (el extra_cost más largo).
+    La flecha los usa para apuntar al elevador y decir arriba o abajo cuando tu destino está en otro piso."""
+    tipo11 = {r[0] for r in v.execute("select entry from gameobject_template where type = 11")}
+    altura = {r[0]: r[1] for r in c.execute("select id, z from ai_playerbot_travelnode")}
+    grupos = defaultdict(lambda: {"xs": [], "ys": [], "zs": [], "seg": 0.0, "c": None})
+    for t in tramos:
+        o = t["object"]
+        if t["type"] != 3 or o not in tipo11 or o in TRANSPORTES or o == TRANVIA_ID or 176080 <= o <= 176086:
+            continue
+        for n in (t["node_id"], t["to_node_id"]):
+            m, x, y, _ = nodos[n]
+            z = altura.get(n)
+            if z is None:
+                continue
+            if m not in CONTINENTES:
+                continue
+            g = grupos[(o, m, round(x / 5), round(y / 5))]
+            g["c"] = m
+            g["xs"].append(float(x))
+            g["ys"].append(float(y))
+            g["zs"].append(float(z))
+            g["seg"] = max(g["seg"], float(t["extra_cost"] or 0))
+    out = []
+    for (o, m, _, _), g in sorted(grupos.items()):
+        zmin, zmax = min(g["zs"]), max(g["zs"])
+        if zmax - zmin < 15:
+            continue  # las puertas de abajo de Entrañas: no son otro piso
+        x, y = sum(g["xs"]) / len(g["xs"]), sum(g["ys"]) / len(g["ys"])
+        out.append({"id": len(out) + 1, "objeto": o, "c": m, "x": x, "y": y, "abajo": zmin, "arriba": zmax,
+                    "seg": max(5, round(g["seg"]))})
+    return out
+
+
 def armar():
     v, c = abrir("vmangos"), abrir("cmangos")
     taxis = nodos_de_vuelo(v)
@@ -364,8 +401,9 @@ def armar():
     pos = posadas(v, plant)
     he = hechizos(v, c)
     ca = caminos(c, nodos, tramos)
+    el = elevadores(v, c, nodos, tramos)
     return {"taxis": {i: taxis[i] for i in sorted(usados)}, "vuelos": vu, "transportes": tr, "portales": po,
-            "posadas": pos, "hechizos": he, "caminos": ca}
+            "posadas": pos, "hechizos": he, "caminos": ca, "elevadores": el}
 
 
 def textos(d):
@@ -393,6 +431,10 @@ def textos(d):
     out["Posadas.lua"] = CABECERA + bloque("posadas", ps)
     he = [f"{h['id']}\t{p3(h['p'])};{h['reactivo']}" for h in d["hechizos"]]
     out["Hechizos.lua"] = CABECERA + bloque("hechizos", he)
+    # id<TAB>c,x,y;z de abajo;z de arriba;segundos;objeto
+    el = [f"{e['id']}\t{e['c']},{r1(e['x'])},{r1(e['y'])};{r1(e['abajo'])};{r1(e['arriba'])};{e['seg']};{e['objeto']}"
+          for e in d["elevadores"]]
+    out["Elevadores.lua"] = CABECERA + bloque("elevadores", el)
     ca = d["caminos"]
     pn = [f"{i}\t{p3(p)}" for i, p in ca["nodos"].items()]
     por = defaultdict(list)
@@ -425,7 +467,9 @@ def main() -> int:
     t = textos(d)
     ca = d["caminos"]
     print(f"nodos de vuelo: {len(d['taxis'])}, vuelos directos: {sum(len(x) for x in d['vuelos'].values())}")
-    print(f"transportes: {len(d['transportes'])}, portales: {len(d['portales'])}, posadas: {len(d['posadas'])}, hechizos: {len(d['hechizos'])}")
+    print(f"transportes: {len(d['transportes'])}, portales: {len(d['portales'])}, posadas: {len(d['posadas'])}, hechizos: {len(d['hechizos'])},"
+          f" elevadores: {len(d['elevadores'])}")
+
     print(f"a pie: {len(ca['nodos'])} puntos, {len(ca['lados'])} tramos; vueltas: {ca['guardados']} de {ca['puntos']} puntos"
           f" (±{TOLERANCIA:g} yd), en {len(ca['vueltas'])} tramos")
     total = 0

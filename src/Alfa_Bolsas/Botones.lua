@@ -27,11 +27,10 @@
 -- piezas del brillo se crean solo en los botones que lo necesitan.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 -- 1.4.8: solo el tono del borde (Theme.Wash) sigue en el tema del motor: el
 -- Kit todavía no tiene su pareja (lo pasa el paquete F).
-local T = A.Theme
 
 local type, pairs, ipairs, tonumber, floor, max = type, pairs, ipairs, tonumber, math.floor, math.max
 local next, format, tostring = next, string.format, tostring
@@ -226,11 +225,9 @@ end
 local function pintarPozo(b, p)
 	local r, g, bb = M.Color("shade", 0, 0, 0.02)
 	p.fondo:SetVertexColor(r, g, bb, 0.42)
-	local br, bg, bbb, ba = 1, 1, 1, 0.09
-	if T and T.Wash then
-		local ok, x, y, z, w = pcall(T.Wash, "border")
-		if ok and type(x) == "number" then br, bg, bbb, ba = x, y, z, w end
-	end
+	-- 1.5.0: el velo del borde, con el color del texto del estilo (sin el tema del motor).
+	local br, bg, bbb = K.Color("texto")
+	local ba = 0.09
 	ponerMarco(p.borde, b, pixel(b), br, bg, bbb, ba)
 end
 

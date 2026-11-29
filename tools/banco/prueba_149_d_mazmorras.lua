@@ -25,6 +25,29 @@ local Dg = Alfa.Dungeons
 N.Set(D.ID, "historia", false)
 local KEY = "deadmines"
 
+-- Puente 1.5.0: el diario ya no es el del motor sino los datos de Alfa, y lo
+-- que ellos no dicen lo dice el juego: aquí el juego simulado pasa los puntos
+-- del mundo a mapas (Páramos de Poniente para el continente 0, las Minas por
+-- dentro), dice el nombre de la instancia y el de quien recibe la misión (su globo).
+do
+  local real = { pos = C_Map.GetMapPosFromWorldPos, zona = GetRealZoneText, globo = rawget(_G, "C_TooltipInfo") }
+  local function V2(x, y) return { x = x, y = y, GetXY = function(s) return s.x, s.y end } end
+  C_Map.GetMapPosFromWorldPos = function(c, p, piso)
+    local x, y = p:GetXY()
+    if c == 0 then return 1436, V2(0.3 + (math.abs(y) % 1000) / 2500, 0.3 + (math.abs(x) % 1000) / 2500) end
+    if c == 36 then return piso or 291, V2(0.3 + (math.abs(y) % 500) / 1250, 0.3 + (math.abs(x) % 500) / 1250) end
+    return nil
+  end
+  GetRealZoneText = function(id) if id == 36 then return "Minas de la Muerte" end return real.zona(id) end
+  C_TooltipInfo = { GetHyperlink = function(enlace)
+    local id = tonumber(tostring(enlace):match("Creature%-0%-0%-0%-0%-(%d+)%-"))
+    local nombres = { [820] = "Exploradora Riell", [639] = "Edwin VanCleef", [646] = "Don Mamporro", [644] = "Rhahk'Zor" }
+    return { lines = { nombres[id] and { leftText = nombres[id] } or nil } }
+  end }
+  if AD and AD.OlvidarCache then AD.OlvidarCache() end
+  if D.OlvidarCaches then D.OlvidarCaches() end
+end
+
 local avisos = {}
 local avisoReal = K.Aviso
 K.Aviso = function(o) avisos[#avisos + 1] = o return avisoReal(o) end

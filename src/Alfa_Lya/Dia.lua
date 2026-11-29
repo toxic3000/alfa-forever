@@ -240,7 +240,13 @@ local function felicitar(nombre, nivel)
 	pcall(send, format(L["¡Felicidades por el nivel %d, %s! Auuuu."], nivel, nombre), canal)
 end
 
-N.Evento("UNIT_LEVEL", function(_, unit)
+-- 1.5.0 (O66): UNIT_LEVEL solo mientras estás en grupo y Lya aúlla por ellos
+-- (sin grupo o con lya.aullarGrupo apagado, el juego ni lo manda).
+local function oirNiveles()
+	if N.Get(ID, "aullarGrupo") == false then return false end
+	return IsInGroup and IsInGroup() and true or false
+end
+local alNivel = function(_, unit)
 	if type(unit) ~= "string" or (issecretvalue and issecretvalue(unit)) then return end
 	if not unit:match("^party%d$") then return end
 	local guid = texto(UnitGUID and UnitGUID(unit))
@@ -254,7 +260,8 @@ N.Evento("UNIT_LEVEL", function(_, unit)
 	M.Cerebro.Decir({ importante = true, aullar = true,
 		texto = format(L["¡%s subió a nivel %d! Auuuu, felicidades."], nombre, nivel),
 		acciones = { { texto = L["Felicitar en el grupo"], fn = function() felicitar(nombre, nivel) end } } })
-end)
+end
+if N.Pesado then N.Pesado("lya.nivelGrupo", "UNIT_LEVEL", nil, alNivel, oirNiveles) else N.Evento("UNIT_LEVEL", alNivel) end
 
 -- Los niveles de tu grupo al formarse, para notar cuándo suben.
 N.Evento("GROUP_ROSTER_UPDATE", function()

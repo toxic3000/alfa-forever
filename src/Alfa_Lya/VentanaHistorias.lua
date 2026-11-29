@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -304,18 +303,15 @@ local function seguir(q)
 		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
 		return
 	end
-	local Lk = A.Lookup
-	if Lk and type(Lk.Guide) == "function" then
-		local ok, gid = pcall(Lk.Guide, "quest", q)
-		if ok and gid then
-			N.EmpezarRuta()
-			return
-		end
-	end
-	-- Sin la guía del motor: a tu plan de misiones (Rutas avisa y la arma).
+	-- 1.5.0: a tu plan de misiones (Rutas avisa y la arma); si no entra, la
+	-- flecha directo a ella (AlfaRuta.LlevameMision). Sin la guía del motor.
 	local R = rawget(_G, "AlfaRuta")
 	if type(R) == "table" and type(R.AgregarMision) == "function" then
 		local ok, puesto = pcall(R.AgregarMision, q)
+		if ok and puesto then return end
+	end
+	if type(R) == "table" and type(R.LlevameMision) == "function" then
+		local ok, puesto = pcall(R.LlevameMision, q)
 		if ok and puesto then return end
 	end
 	N.Imprimir(L["Ahora no pude armar el camino a esta misión."])

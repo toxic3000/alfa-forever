@@ -24,7 +24,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local U = M.U
@@ -445,3 +444,5 @@ AlfaManada = type(AlfaManada) == "table" and AlfaManada or {}
 AlfaManada.Censo = function() return Ce.Lista() end
 AlfaManada.Conectados = function() return Ce.Conectados() end
 AlfaManada.AbrirLobos = function() return Ce.Abrir() end
+-- 1.5.0: la versión más nueva que la manada confirma (Hoy la usa en su tarjeta). -> versión, quién | nil
+AlfaManada.VersionNueva = function() return Ce.Nueva() end

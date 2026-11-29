@@ -221,7 +221,7 @@ local ORO = { 0.949, 0.816, 0.42 }
 local VERDE = I.VERDE
 
 local function pinDe(capa, nombre)
-  local pines = A.Pins.GetLayer(capa)
+  local pines = AlfaNucleo.Pines.Lista(capa)
   for _, p in ipairs(type(pines) == "table" and pines or {}) do
     if p.badge == nombre then return p end
   end
@@ -249,7 +249,7 @@ step("Mapa: quien comparte sale con la huella y los de la lista con su aro", fun
     G.Oido("ines colmillo", "Inés Colmillo", "canal", { map = 1411, x = 55, y = 60, nivel = 30, clase = "MAGE" })
     Mapa.Refrescar(true)
     T(1)
-    local manada = A.Pins.GetLayer("manada.jauria")
+    local manada = AlfaNucleo.Pines.Lista("manada.jauria")
     if type(manada) ~= "table" or #manada ~= 3 then error("la capa manada.jauria tiene " .. tostring(type(manada) == "table" and #manada or manada) .. " pines; se esperaban 3") end
     local grupo = pinDe("manada.grupo", "Rocío")
     if not grupo then error("tu grupo no salió en manada.grupo") end
@@ -318,7 +318,7 @@ step("Mapa: al dejar de compartir, nadie de la manada queda", function()
   T(3)
   Mapa.Refrescar(true)
   T(1)
-  local manada = A.Pins.GetLayer("manada.jauria")
+  local manada = AlfaNucleo.Pines.Lista("manada.jauria")
   if type(manada) == "table" and #manada > 0 then error(#manada .. " pines de la manada siguen en el mapa sin compartir") end
   if not pinDe("manada.grupo", "Rocío") then error("tu grupo dejó de verse al dejar de compartir (se ve siempre)") end
 end)

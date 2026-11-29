@@ -13,7 +13,7 @@ Revisa:
      (Wowhead, warcraft.wiki.gg, Icy Veins...) no se permite en ningún lado:
      regla 3 de docs/LEGAL.md. Una dirección web que no es de Alfa, tampoco.
   3. (1.4.3, mejora 92) Que los archivos de terceros con licencia (vendor/, la
-     base de GatherLite, la tabla de TerrainWorldMap, los LICENSE-*) sigan como
+     las bases de VMaNGOS y CMaNGOS, los LICENSE-*) sigan como
      se revisaron: su huella sha256 está en tools/huellas.json. Si alguien los
      cambia (o se quita su aviso), esto falla hasta revisar y correr --huellas.
   4. (1.4.3, mejora 93) Que CREDITOS.md (la página pública en GitHub) diga lo
@@ -41,25 +41,42 @@ AVISOS = [
     ("Alfa_Guides/LICENSE-DATA.txt", "las fuentes de datos de las guías"),
     ("Alfa_Nav/LICENSE", "la navegación (Shortest Path Forever, GPL)"),
     ("Alfa_Nav/CREDITS.md", "los créditos de la navegación"),
-    ("Alfa_Recoleccion/LICENSE-GatherLite.txt", "GatherLite (MIT)"),
+    # 1.5.0 (paquete 5): Recolección y su base de nodos, propias (VMaNGOS y CMaNGOS); fuera GatherLite.
+    ("Alfa_Recoleccion/LICENSE-VMaNGOS.txt", "el índice de nodos de Recolección: VMaNGOS (GPL-2.0 o posterior)"),
+    ("Alfa_Recoleccion/LICENSE-CMaNGOS.md", "el índice de nodos de Recolección: CMaNGOS Classic-DB (GPL-3.0)"),
+    ("Alfa_Recoleccion/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (Recolección)"),
+    ("Alfa_Recoleccion_Nodos/LICENSE-VMaNGOS.txt", "la base de nodos de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
+    ("Alfa_Recoleccion_Nodos/LICENSE-CMaNGOS.md", "la base de nodos de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
+    ("Alfa_Recoleccion_Nodos/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (nodos)"),
     ("Alfa_Datos/LICENSE-VMaNGOS.txt", "los datos propios de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa_Datos/LICENSE-CMaNGOS.md", "los datos propios de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
     ("Alfa_Datos/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard"),
+    # 1.5.0 (paquete 3): el catálogo de objetos, de las mismas bases.
+    ("Alfa_Datos_Objetos/LICENSE-VMaNGOS.txt", "el catálogo de objetos de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
+    ("Alfa_Datos_Objetos/LICENSE-CMaNGOS.md", "el catálogo de objetos de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
+    ("Alfa_Datos_Objetos/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (objetos)"),
     ("Alfa_Viajes/LICENSE-VMaNGOS.txt", "la red de viaje propia de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa_Viajes/LICENSE-CMaNGOS.md", "la red de viaje propia de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
     ("Alfa_Viajes/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (viajes)"),
-    ("Alfa_Mundo/LICENSE-OpenMap.txt", "OpenMap (MIT)"),
-    ("Alfa_Mundo/LICENSE-TerrainWorldMap.txt", "TerrainWorldMap (MIT)"),
-    ("Alfa_Mundo/Media/Territorios/LICENSE-OpenMap.txt", "las máscaras de OpenMap (MIT)"),
-    ("Alfa_Mundo/Media/Territorios/NOTICE.md", "la procedencia de las máscaras de OpenMap"),
+    # 1.5.0 (paquete 5): Mundo sin OpenMap ni TerrainWorldMap; sus servicios, de VMaNGOS.
+    ("Alfa_Mundo/LICENSE-VMaNGOS.txt", "los servicios del mapa de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
+    ("Alfa_Mundo/LICENSE-CMaNGOS.md", "el mapa de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
+    ("Alfa_Mundo/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (mapa)"),
     ("Alfa_Manada/LICENSE-OpenMap.txt", "la lógica de OpenMap en el mapa de la manada (MIT)"),
     ("Alfa_Builds/LICENSE-Polestar.txt", "lo de Polestar en Talentos (GPL-3.0)"),
     ("Alfa/Media/Fonts/Inter-OFL.txt", "la letra Inter (OFL)"),
     ("Alfa/Media/Fonts/FiraSans-OFL.txt", "la letra Fira Sans (OFL)"),
     ("Alfa/Media/Fonts/OpenSans-OFL.txt", "la letra Open Sans (OFL)"),
 ]
+# 1.5.0 (oleada 2): las guías de subir de nivel propias (tools/guias.py), de los mismos datos:
+# el catálogo y un paquete de pasos por facción y tramo, cada uno con sus avisos.
+GUIAS = ["Alfa_Guias"] + [f"Alfa_Guias_{f}_{t}" for f in ("Alianza", "Horda") for t in (1, 2, 3)]
+AVISOS += [(f"{p}/{lic}", f"las guías de Alfa ({p}): {que}") for p in GUIAS for lic, que in (
+    ("LICENSE-VMaNGOS.txt", "VMaNGOS (GPL-2.0 o posterior)"), ("LICENSE-CMaNGOS.md", "CMaNGOS Classic-DB (GPL-3.0)"),
+    ("COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard"))]
 # Lo que debe nombrar la página de créditos (motor/Alfa/UI/Options.lua, ya en el build).
-CREDITOS = ["Polestar", "Shortest Path Forever", "pfQuest", "GatherLite", "VMaNGOS", "CMaNGOS Classic-DB", "OpenMap", "TerrainWorldMap", "QuestieDB", "SIL Open Font License"]
+# (1.5.0, paquete 5: fuera pfQuest, GatherLite y TerrainWorldMap; OpenMap queda por Alfa_Manada)
+CREDITOS = ["Polestar", "Shortest Path Forever", "VMaNGOS", "CMaNGOS Classic-DB", "OpenMap", "QuestieDB", "SIL Open Font License"]
 
 # --- 2. Nombres de otros addons y sitios de datos ---------------------------
 # Otros addons (nombre exacto, como palabra). «Details» solo con «!» porque también
@@ -94,18 +111,12 @@ PERMITIDOS = [
     ("src/Alfa_Nucleo/Errores.lua", {"BugSack", "BugGrabber"}, "convive con BugSack: los errores siguen llegándole"),
     ("src/Alfa_Nucleo/Informe.lua", {"BugSack", "Details", "WeakAuras"}, "el informe técnico lista los otros addons cargados"),
     ("src/Alfa_Builds/Pesos.lua", {"Pawn"}, "lee el formato de texto de escalas «( Pawn: v1 ...)» para importar"),
-    ("src/Alfa_Mundo/Datos.lua", {"pfQuest"}, "crédito: los niveles de zona vienen de pfQuest (MIT)"),
-    ("src/Alfa_Mundo/Trayecto.lua", {"Shortest Path Forever"}, "crédito de la navegación"),
-    ("src/Alfa_Mundo/Lienzo.lua", {"TerrainWorldMap", "OpenMap"}, "crédito: el terreno y las máscaras (MIT)"),
-    ("src/Alfa_Mundo/TerrenoDatos.lua", {"TerrainWorldMap"}, "crédito: la tabla de mosaicos (MIT)"),
-    ("src/Alfa_Mundo/*.lua", {"OpenMap"}, "crédito: la lógica del mapa continuo (MIT)"),
+    ("src/Alfa_Comodidades/Mejoras.lua", {"Pawn"}, "convive con Pawn: con gear.hideForPawn las flechas de las bolsas son suyas"),
+    # (1.5.0, paquete 5: Mundo, Recolección, la flecha y los avisos de transporte ya no nombran a nadie)
     ("src/Alfa_Manada/*.lua", {"OpenMap"}, "crédito: la lógica del mapa (MIT)"),
-    ("src/Alfa_Recoleccion/*.lua", {"GatherLite"}, "crédito: la base de nodos (MIT)"),
-    ("src/Alfa_Rutas/Oficios*.lua", {"GatherLite"}, "crédito: los nodos de Recolección (MIT)"),
+    ("src/Alfa_Rutas/Oficios*.lua", {"GatherLite"}, "comentarios viejos que nombran la base de antes (paquete de Rutas)"),
     ("motor/Alfa/UI/Options.lua", "*", "«Créditos y licencias» y la opción de la flecha de TomTom"),
     ("motor/Alfa/Interfaz/Textos.lua", "*", "el inglés de «Créditos y licencias» y de la importación de escalas de Pawn"),
-    ("motor/Alfa/Nav/Arrow.lua", {"TomTom", "Shortest Path Forever"}, "hace de TomTom para otros addons; crédito de la navegación"),
-    ("motor/Alfa/Nav/Alerts.lua", {"Shortest Path Forever"}, "crédito: los horarios de los barcos"),
     ("motor/Alfa/Maps/MinimapButton.lua", {"Leatrix"}, "convive con el minimapa de Leatrix Plus"),
     # Las traducciones repiten los textos de arriba (créditos, TomTom, Pawn).
     ("src/Alfa_Nucleo/Idiomas/*.lua", {"Polestar", "Shortest Path Forever", "pfQuest", "GatherLite", "OpenMap", "TerrainWorldMap",
@@ -116,13 +127,21 @@ PERMITIDOS = [
 # --- 3. Huellas de lo de terceros -------------------------------------------
 # (glob desde la raíz, aviso que debe estar al lado, de qué es)
 TERCEROS = [
-    ("vendor/**", "vendor/Alfa_Mundo/Media/Territorios/LICENSE-OpenMap.txt", "máscaras de OpenMap (MIT)"),
-    ("src/Alfa_Recoleccion/Base.lua", "src/Alfa_Recoleccion/LICENSE-GatherLite.txt", "base de nodos de GatherLite (MIT)"),
+    ("src/Alfa_Recoleccion/BaseIndice.lua", "src/Alfa_Recoleccion/LICENSE-VMaNGOS.txt", "índice de nodos de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
+    ("src/Alfa_Recoleccion/BaseIndice.lua", "src/Alfa_Recoleccion/LICENSE-CMaNGOS.md", "índice de nodos de Alfa desde CMaNGOS (GPL-3.0)"),
+    ("src/Alfa_Recoleccion_Nodos/*.lua", "src/Alfa_Recoleccion_Nodos/LICENSE-VMaNGOS.txt", "base de nodos de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
+    ("src/Alfa_Recoleccion_Nodos/*.lua", "src/Alfa_Recoleccion_Nodos/LICENSE-CMaNGOS.md", "base de nodos de Alfa desde CMaNGOS (GPL-3.0)"),
+    ("src/Alfa_Mundo/ServiciosDatos.lua", "src/Alfa_Mundo/LICENSE-VMaNGOS.txt", "servicios del mapa de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Datos/*.lua", "src/Alfa_Datos/LICENSE-CMaNGOS.md", "datos propios de Alfa desde CMaNGOS (GPL-3.0)"),
     ("src/Alfa_Datos/*.lua", "src/Alfa_Datos/LICENSE-VMaNGOS.txt", "datos propios de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
+    ("src/Alfa_Datos_Objetos/*.lua", "src/Alfa_Datos_Objetos/LICENSE-CMaNGOS.md", "catálogo de objetos de Alfa desde CMaNGOS (GPL-3.0)"),
+    ("src/Alfa_Datos_Objetos/*.lua", "src/Alfa_Datos_Objetos/LICENSE-VMaNGOS.txt", "catálogo de objetos de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Viajes/*.lua", "src/Alfa_Viajes/LICENSE-CMaNGOS.md", "red de viaje propia de Alfa desde CMaNGOS (GPL-3.0)"),
     ("src/Alfa_Viajes/*.lua", "src/Alfa_Viajes/LICENSE-VMaNGOS.txt", "red de viaje propia de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
-    ("src/Alfa_Mundo/TerrenoDatos.lua", "src/Alfa_Mundo/LICENSE-TerrainWorldMap.txt", "tabla de TerrainWorldMap (MIT)"),
+
+    # 1.5.0 (oleada 2): las guías propias (tools/guias.py)
+    *[(f"src/{p}/*.lua", f"src/{p}/{lic}", f"guías de Alfa ({p}) desde {base}")
+      for p in GUIAS for lic, base in (("LICENSE-CMaNGOS.md", "CMaNGOS (GPL-3.0)"), ("LICENSE-VMaNGOS.txt", "VMaNGOS (GPL-2.0 o posterior)"))],
     ("src/**/LICENSE-*.txt", None, "avisos de licencia de terceros"),
     ("LICENSE", None, "la GPL-3.0 de Alfa"),
 ]

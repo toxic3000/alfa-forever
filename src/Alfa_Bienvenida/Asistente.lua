@@ -671,6 +671,9 @@ end
 ---------------------------------------------------------------------------
 -- 8. La Jauría: siempre un sí explícito
 ---------------------------------------------------------------------------
+-- 1.5.0 (U59): lo que se comparte aunque no te dejes ver en el mapa.
+function M.NotaComparte() return L["Aunque digas que no, Alfa le dice a tu hermandad qué versión de Alfa usas («Lobos con Alfa») y le da tu ficha (nivel, oficios y lo que fabricas) cuando te la piden. Todo lo que compartes está en La Jauría, con «Dejar de compartir todo»."] end
+
 local function pasoJauria()
 	return {
 		id = "jauria", corto = "La Jauría",
@@ -689,6 +692,8 @@ local function pasoJauria()
 				guardar = function(x) local m = manada() if m then m.Compartir(x and true or false) end end,
 			})
 			nota(pila, L["Lo apagas o lo enciendes cuando quieras en Manada > La Jauría."])
+			-- 1.5.0 (U59): lo que se comparte aunque no te dejes ver.
+			nota(pila, M.NotaComparte())
 		end,
 		alMostrar = function() if ui.opJauria then ui.opJauria:Refrescar() end end,
 		resumen = function()

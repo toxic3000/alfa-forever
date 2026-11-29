@@ -651,7 +651,7 @@ local function armar(lista, filtro, idx, ceder, alAvanzar)
 								pm.q = q
 								destino[#destino + 1] = pm
 							else
-								notas[#notas + 1] = format(L["No sé dónde se entrega %s: la saqué del plan."], M.Citar(M.TituloMision(qid)))
+								notas[#notas + 1] = format(L["No sé dónde se entrega %s: la saqué de la ruta de entregas."], M.Citar(M.TituloMision(qid)))
 							end
 						end
 						ceder()
@@ -743,7 +743,7 @@ local function armar(lista, filtro, idx, ceder, alAvanzar)
 		local MAX = 4
 		local lista = concat(porque, "; ", 1, math.min(MAX, #porque))
 		if #porque > MAX then lista = lista .. "; " .. format(L["y %d más"], #porque - MAX) end
-		ultimo.goals[#ultimo.goals + 1] = { t = "note", text = format(L["Fuera de este plan: %s."], lista) }
+		ultimo.goals[#ultimo.goals + 1] = { t = "note", text = format(L["Fuera de esta ruta de entregas: %s."], lista) }
 	end
 	local listas, total = 0, #ahora + #despues
 	for _, pm in ipairs(ahora) do if pm.listo then listas = listas + 1 end end
@@ -828,35 +828,35 @@ function Cr.Instalar(def, notas, sello, callado)
 	-- (1.2.3): el motor las guarda por misión, para todas las guías, y
 	-- sin esto cada plan nuevo las seguía saltando y quedaba sin paso.
 	-- Pediste cerrarlas: vuelven.
-	local Eng = M.Motor("Engine")
-	if Eng and Eng.IsQuestSkipped and Eng.SkipQuest then
+	local Gu = M.Guia
+	if Gu and Gu.MisionOmitida and Gu.OmitirMision then
 		for qid in pairs(sello and sello.dentro or {}) do
-			if Eng.IsQuestSkipped(qid) then Eng.SkipQuest(qid, false) end
+			if Gu.MisionOmitida(qid) then Gu.OmitirMision(qid, false) end
 		end
 	end
 	if not M.Guias.Instalar(def) then
-		M.Aviso(L["No armé el plan"], L["No pude abrir la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."], { icono = "ic-aviso", tono = "aviso" })
+		M.Aviso(L["No armé la ruta de entregas"], L["No pude abrir la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."], { icono = "ic-aviso", tono = "aviso" })
 		return false, "motor"
 	end
 	pj().liberarSello = sello
 	local i, por = M.Guias.Abrir(def.id)
 	-- Que abra en su paso de ahora, no en uno que mirabas del plan viejo
 	-- (el motor puede volver a guardar ese paso al cambiar la guía).
-	if i and Eng and Eng.GetLiveStep and Eng.GetStepIndex and Eng.Goto then
-		local vivo = Eng.GetLiveStep()
-		if vivo and Eng.GetStepIndex() ~= vivo then pcall(Eng.Goto, vivo) end
+	if i and Gu and Gu.PasoVivo and Gu.Indice and Gu.Ir then
+		local vivo = Gu.PasoVivo()
+		if vivo and Gu.Indice() ~= vivo then pcall(Gu.Ir, vivo) end
 	end
 	if not callado then
 		for k, n in ipairs(notas or {}) do
 			if k > 3 then break end
-			M.Aviso(L["Ojo con tu plan"], n, { icono = "ic-info", tono = "aviso" })
+			M.Aviso(L["Ojo con tu ruta de entregas"], n, { icono = "ic-info", tono = "aviso" })
 		end
 		if i then
-			M.Aviso(L["Plan en marcha"], L["Sigue la flecha: las paradas van en el orden más corto, juntas por PNJ."], { lobo = "aullando" })
+			M.Aviso(L["Ruta de entregas en marcha"], L["Sigue la flecha: las paradas van en el orden más corto, juntas por PNJ."], { lobo = "aullando" })
 		end
 	end
 	if not i and por == "tabs" then
-		M.EnCurso.AvisoLleno(L["Es el máximo a la vez. Quita una que ya no uses y vuelve a armar tu plan."])
+		M.EnCurso.AvisoLleno(L["Es el máximo a la vez. Quita una que ya no uses y vuelve a armar tu ruta de entregas."])
 	end
 	M.Avisar("SEGUIR", "liberar")
 	return i ~= nil, por
@@ -870,8 +870,8 @@ function Cr.Ahora(filtro, alListo)
 	M.Aviso(L["Armando «Cerrar mis misiones»…"], L["Alfa mide los caminos (vuelos y piedra de hogar): tarda unos segundos."], { icono = "ic-misiones" })
 	Cr.Armar({ filtro = filtro }, function(def, motivo, notas, sello)
 		if not def then
-			local texto = (motivo == "nada" or motivo == "vacio") and L["No tienes misiones para este plan con ese filtro."] or I.TextoMotivo(motivo)
-			M.Aviso(L["No armé el plan"], texto, { icono = "ic-aviso", tono = "aviso", importante = "siempre" })
+			local texto = (motivo == "nada" or motivo == "vacio") and L["No tienes misiones para esta ruta de entregas con ese filtro."] or I.TextoMotivo(motivo)
+			M.Aviso(L["No armé la ruta de entregas"], texto, { icono = "ic-aviso", tono = "aviso", importante = "siempre" })
 			if alListo then alListo(false) end
 			return
 		end

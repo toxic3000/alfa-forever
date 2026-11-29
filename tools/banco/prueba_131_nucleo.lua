@@ -44,6 +44,9 @@ local B = NS_OF("Alfa_Bienvenida")
 local Ly = NS_OF("Alfa_Lya")
 local Pf, Rc = B.Perfiles, B.Recorrido
 local Ce, UI, Fm = Ly.Cerebro, Ly.UI, Ly.FinMazmorra
+-- puente 1.5.0 (U7): de fábrica Lya ahora dice solo «Lo importante»; estas
+-- pruebas son de su plática de siempre, en «Acompáñame» (lya.frecuencia = muchos).
+N.Set("lya", "frecuencia", "muchos")
 
 -- Los ajustes de antes de la prueba, para dejarlos como estaban.
 local ajustesAntes = N.CopiarTabla(A.DB().settings)
@@ -579,21 +582,24 @@ step("Migraciones: se anotan una por una; la de un módulo que se prende despué
   check(type(h) == "table" and h[1] and h[2] and h[3], "no se sembró el conjunto de las migraciones hechas")
   h = type(h) == "table" and h or {}
   local corrio = {}
-  -- La 9, de un módulo que sí está: corre.
-  N.Migracion(9, function() corrio[9] = (corrio[9] or 0) + 1 end)
+  -- Dos números de prueba por encima de las de verdad (la 1.5.0 ya usa la 8 y la 9):
+  -- «nueve» hace de la nueva y «ocho» de la de un módulo apagado.
+  local ocho, nueve = hoy + 10, hoy + 11
+  -- La nueva, de un módulo que sí está: corre.
+  N.Migracion(nueve, function() corrio[9] = (corrio[9] or 0) + 1 end)
   N.CorrerMigraciones()
-  check(corrio[9] == 1 and db.alfaSchema == 9 and h[9], "la migración 9 no corrió o no se anotó")
-  -- La 8 era de un módulo apagado: se prende después y corre aunque ya se vaya en la 9.
-  N.Migracion(8, function() corrio[8] = (corrio[8] or 0) + 1 end)
+  check(corrio[9] == 1 and db.alfaSchema == nueve and h[nueve], "la migración " .. nueve .. " no corrió o no se anotó")
+  -- La de un módulo apagado: se prende después y corre aunque ya se vaya en la nueva.
+  N.Migracion(ocho, function() corrio[8] = (corrio[8] or 0) + 1 end)
   N.CorrerMigraciones()
   check(corrio[8] == 1, "la migración de un módulo que se prendió después no corrió")
-  check(db.alfaSchema == 9 and h[8], "la migración 8 no quedó anotada (o bajó el número)")
+  check(db.alfaSchema == nueve and h[ocho], "la migración " .. ocho .. " no quedó anotada (o bajó el número)")
   -- Hechas, no vuelven a correr.
   N.CorrerMigraciones()
   check(corrio[8] == 1 and corrio[9] == 1, "una migración corrió dos veces")
-  -- Unos ajustes de la 8 (un respaldo de antes): vuelve a correr la 9, no la 8.
-  N.MigrarDesde(8)
-  check(corrio[9] == 2 and corrio[8] == 1 and db.alfaSchema == 9, "N.MigrarDesde no volvió a correr solo las de después")
+  -- Unos ajustes de la «ocho» (un respaldo de antes): vuelve a correr la nueva, no la «ocho».
+  N.MigrarDesde(ocho)
+  check(corrio[9] == 2 and corrio[8] == 1 and db.alfaSchema == nueve, "N.MigrarDesde no volvió a correr solo las de después")
   db.alfaMigraciones, db.alfaSchema = antesSet, antesN
 end)
 

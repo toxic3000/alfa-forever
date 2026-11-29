@@ -1,5 +1,5 @@
--- Alfa - Enciclopedia: su página en la ventana de Alfa, los reemplazos del
--- motor y lo que usan los demás módulos (toxic3000 / La Jauría). GPL-3.0.
+-- Alfa - Enciclopedia: su página en la ventana de Alfa, los reemplazos de lo
+-- que fue del motor y lo que usan los demás módulos (toxic3000 / La Jauría). GPL-3.0.
 --
 -- La página (Aventura > Enciclopedia) es un Tablero: arriba, en grande,
 -- abrir la enciclopedia; debajo, un acceso por tipo (con cuántos hay cuando
@@ -15,11 +15,15 @@
 --       o el del motor ("item", "npc", "quest", "zone", "rare", "treasure", "object"...);
 --       sin id abre ese tipo. AlfaEnciclopedia.Buscar(texto), .Cerrar(), .Visible()
 --   AlfaEnciclopedia.Flecha(tipo, id) -> bool   la flecha al lugar más cercano de un PNJ o
---       raro ("npc", "rare", "pnj", "raro"); false si el Codex no está o no se sabe dónde
+--       raro ("npc", "rare", "pnj", "raro"); false si los datos no están o no se sabe dónde
 --       (1.2.8, para «Buscar en todo Alfa» de la ventana de Ajustes)
+--   AlfaEnciclopedia.Subtitulo(tipo, id) -> «Lo suelta X (20 %)» | nil   (1.5.0: de dónde sale, en corto)
+--   AlfaEnciclopedia.Guiar(tipo, id, dueno) -> ok, texto   (1.5.0: el «Guíame» de su ficha, desde otro módulo)
+-- 1.5.0: Alt+clic en un objeto (bolsas, botín, chat) abre su ficha (N.ClicObjeto,
+-- ajuste lookup.altClick) sin el buscador del motor.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local V, Cat = M.V, M.Cat
 local ID = M.ID
 
@@ -47,17 +51,31 @@ function API.Cerrar() return V.Cerrar() end
 function API.Flecha(tipo, id)
 	local kind = M.KindDe(tipo)
 	if not (kind == "npc" or kind == "rare") or id == nil then return false end
-	local C = M.Codex()
+	local C = M.Datos()
 	if not (C and C.Npc) then return false end
 	local ok, ent = pcall(C.Npc, id)
 	if not (ok and type(ent) == "table" and type(ent.spawns) == "table" and ent.spawns[1]) then return false end
-	local Lk = A.Lookup
-	local s = Lk and Lk.Nearest and Lk.Nearest(ent.spawns, M.Aqui(), true) or ent.spawns[1]
+	local s = M.Lk.Nearest(ent.spawns, M.Aqui()) or ent.spawns[1]
 	if not (s and s.map and s.x and s.y) then return false end
 	V.Flecha({ map = s.map, x = s.x, y = s.y, f = s.f, z = s.z, nombre = ent.name })
 	return true
 end
 function API.Visible() return V.Visible() end
+-- 1.5.0: «Guíame» a algo desde otro módulo (Builds: «Cómo conseguirlo»), igual que el
+-- botón de su ficha. -> ok, texto para el jugador | nil
+function API.Guiar(tipo, id, dueno)
+	local kind = M.KindDe(tipo)
+	if not (kind and id ~= nil and M.F and M.F.Guiar) then return false end
+	local ok, si, texto = pcall(M.F.Guiar, kind, tonumber(id) or id, nil, dueno, true)
+	if not ok then return false end
+	return si, texto
+end
+function API.Subtitulo(tipo, id)
+	local kind = M.KindDe(tipo) or "item"
+	if not (M.DatosListos() and id) then return nil end
+	local ok, s = pcall(M.Lk.Subtitle, kind, tonumber(id) or id)
+	return ok and s or nil
+end
 -- 1.3.9: lo último que viste, para el Escritorio -> { { kind, id, nombre } }
 function API.Recientes()
 	local d = N.DatosPersonaje(ID)
@@ -74,9 +92,25 @@ end
 ---------------------------------------------------------------------------
 -- Reemplazos: la enciclopedia en lugar del buscador y los raros del motor
 ---------------------------------------------------------------------------
+-- Una guía: en las guías de Alfa (AlfaGuia), si están.
 local function abrirGuia(id)
-	local LK = A.UI and A.UI.Lookup
-	if LK and LK.OpenGuide then return LK.OpenGuide(id) end
+	if M.F and M.F.AbrirGuia then return M.F.AbrirGuia(id) end
+end
+
+-- 1.5.0: Alt+clic en un objeto abre su ficha (antes lo hacía el buscador del motor).
+local ultimoAlt
+if N.ClicObjeto then
+	N.ClicObjeto("Alfa_Enciclopedia", function(enlace, id)
+		if not (IsAltKeyDown and IsAltKeyDown()) or IsShiftKeyDown and IsShiftKeyDown() or IsControlKeyDown and IsControlKeyDown() then return end
+		if N.Ajuste and N.Ajuste("lookup.altClick") == false then return end
+		id = tonumber(id) or (type(enlace) == "string" and tonumber(enlace:match("item:(%d+)")))
+		if not id then return end
+		-- (una sola vez por clic, aunque llegue por dos lados)
+		local t = GetTime and GetTime() or 0
+		if ultimoAlt and ultimoAlt.id == id and t - ultimoAlt.t < 0.3 then return end
+		ultimoAlt = { id = id, t = t }
+		V.Abrir({ kind = "item", id = id })
+	end)
 end
 
 N.Reemplazar("SHOW_LOOKUP", function(p)
@@ -98,7 +132,7 @@ end, V.Visible)
 -- La página
 ---------------------------------------------------------------------------
 local function contar(tipo)
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	local meta = C and C.Meta and C.Meta()
 	local c = type(meta) == "table" and type(meta.counts) == "table" and meta.counts
 	if not c then return nil end
@@ -153,7 +187,7 @@ local function recientes(padre)
 		for i = 1, math.min(8, #lista) do
 			local r = lista[i]
 			if type(r) == "table" and r.k and r.id ~= nil then
-				local nombre = M.CodexListo() and M.Nombre(r.k, r.id) or nil
+				local nombre = M.DatosListos() and M.NombreSiSe(r.k, r.id) or nil
 				datos[#datos + 1] = { variante = "compacta", icono = ICONO[r.k] or "ic-enciclopedia",
 					titulo = nombre or r.nombre or tostring(r.id), texto = CLASE[r.k],
 					alClic = function() V.Abrir({ kind = r.k, id = r.id }) end }
@@ -207,11 +241,15 @@ N.Modulo({
 	-- 1.3.6: subtítulo corto (la ventana esconde los de más de 60 letras).
 	subtitulo = L["Todo el juego: objetos, monturas, PNJ, misiones y más."],
 	construir = construir,
-	ajustes = { cuadro = "normal", cerrarAlGuiar = true }, -- 1.3.7: Cuadro.lua; cerrarAlGuiar: Fichas.lua
+	-- 1.3.7: Cuadro.lua; cerrarAlGuiar: Fichas.lua; 1.5.0 (R60) fichaBlanco: Blanco.lua
+	ajustes = { cuadro = "normal", cerrarAlGuiar = true, fichaBlanco = true },
 	controles = {
 		{ kind = "toggle", key = ID .. ".cerrarAlGuiar", label = L["Cerrar la Enciclopedia al darle «Guíame»"],
 			help = L["Al arrancar la guía se cierra (y la ventana de Alfa, si de ahí vino): queda la flecha y el rastreador."],
 			search = "guide me, close, encyclopedia, guiame, cerrar" },
+		{ kind = "toggle", key = ID .. ".fichaBlanco", label = L["Lo que sabe de un PNJ, en su globo"],
+			help = L["Al pasar el ratón por un PNJ: las misiones que tiene para ti, lo que vende y lo mejor que suelta. Solo con lo que Alfa ya tiene cargado: nunca frena el juego."],
+			search = "npc tooltip, quests, sells, drops, pnj, globo, vende, suelta" },
 		{ kind = "dropdown", key = ID .. ".cuadro", label = L["Cuadro del objeto al pasar el ratón"],
 			help = L["Cuánto esperar con el ratón quieto antes de enseñarlo. Con Mayús lo ves al momento y comparado con tu equipo; con clic derecho, comparar y más."],
 			choices = (function()

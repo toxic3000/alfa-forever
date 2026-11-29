@@ -1,5 +1,5 @@
 -- Prueba de la 1.3.0, Lya y Mundo (tools/prueba.py la corre con las demás prueba_*.lua):
---   * Mundo: los peligros de tu zona (élites y raros del Codex contra tu
+--   * Mundo: los peligros de tu zona (élites y raros de AlfaDatos contra tu
 --     nivel, capa mundo.peligros) y el modo explorador (rincones descubiertos
 --     de cada zona, en la página);
 --   * Lya: las Lyas del grupo se saludan y platican (prefijo AlfaLya, solo al
@@ -369,29 +369,41 @@ step("Peligros: élites y raros del Codex contra tu nivel, en tu zona, sin lo de
   check(Pe.Peligro({ rare = true, level = 21 }, 20) == nil, "un raro 1 arriba salió como peligro")
   check(Pe.Peligro({ rare = true, level = 24 }, 20) == "alto", "un raro 4 arriba no es peligro alto")
   check(Pe.Peligro({ level = 40 }, 20) == nil, "una criatura normal salió como peligro")
+  -- puente 1.5.0: los datos de Alfa (AlfaDatos), ya no el Codex del motor. Rango 1 élite,
+  -- 2 raro élite, 4 raro, 3 jefe (fuera); cada punto se pone en su mapa con EnMapa.
   local npcs = {
-    [11] = { name = "Ogro élite", level = 22, levelMax = 23, elite = true, spawns = { { map = 1411, x = 40, y = 40 }, { map = 1411, x = 41, y = 41 }, { map = 1411, x = 70, y = 20 } } },
-    [12] = { name = "Raro feroz", level = 25, rare = true, spawns = { { map = 1411, x = 10, y = 10 } } },
-    [13] = { name = "Jabalí", level = 25, spawns = { { map = 1411, x = 20, y = 20 } } },
-    [14] = { name = "Jefe de mazmorra", level = 25, elite = true, instance = "deadmines", spawns = { { map = 1411, x = 30, y = 30 } } },
-    [15] = { name = "Élite viejo", level = 5, elite = true, spawns = { { map = 1411, x = 50, y = 50 } } },
-    [16] = { name = "Élite de otra zona", level = 25, elite = true, spawns = { { map = 1413, x = 50, y = 50 } } },
+    [11] = { name = "Ogro élite", rango = 1, nivelMin = 22, nivelMax = 23, pts = { { 1411, 40, 40 }, { 1411, 41, 41 }, { 1411, 70, 20 } } },
+    [12] = { name = "Raro feroz", rango = 4, nivelMin = 25, nivelMax = 25, reaparece = 3600, pts = { { 1411, 10, 10 } } },
+    [13] = { name = "Jabalí", rango = 0, nivelMin = 25, nivelMax = 25, pts = { { 1411, 20, 20 } } },
+    [14] = { name = "Jefe de mazmorra", rango = 3, nivelMin = 25, nivelMax = 25, pts = { { 1411, 30, 30 } } },
+    [15] = { name = "Élite viejo", rango = 1, nivelMin = 5, nivelMax = 5, pts = { { 1411, 50, 50 } } },
+    [16] = { name = "Élite de otra zona", rango = 1, nivelMin = 25, nivelMax = 25, pts = { { 1413, 50, 50 } } },
   }
-  local cargas = 0
-  local Cx = {
-    IsLoaded = function() return true end, Load = function() cargas = cargas + 1 return true end,
-    Each = function(kind, fn) if kind == "npc" then for id in pairs(npcs) do fn(id, npcs[id].name) end else fn(12, "Raro feroz") end end,
-    Npc = function(id) return npcs[id] end,
+  local donde, cargas, listo = {}, 0, true
+  local D = {
+    Listo = function() return listo end, Cargar = function() cargas = cargas + 1 listo = true return true end,
+    Cada = function(tipo, fn) if tipo == "pnj" then for id in pairs(npcs) do fn(id) end end end,
+    Info = function(id) local n = npcs[id] return n and { id = id, rango = n.rango, nivelMin = n.nivelMin, nivelMax = n.nivelMax, banderas = 0, reaparece = n.reaparece or 0, es = {} } end,
+    Mundo = function(id)
+      local out = {}
+      for k, p in ipairs(npcs[id] and npcs[id].pts or {}) do
+        local wx = id * 100 + k
+        donde[wx] = p
+        out[#out + 1] = { c = 0, wx = wx, wy = 0, r = 0 }
+      end
+      return out
+    end,
+    EnMapa = function(_, wx) local p = donde[wx] if p then return p[1], p[2], p[3] end end,
+    Nombre = function(tipo, id) return tipo == "pnj" and npcs[id] and npcs[id].name or nil end,
+    NivelGris = AlfaDatos and AlfaDatos.NivelGris,
   }
-  local C, ul, zona = A.Codex, UnitLevel, Ds.Zona
-  A.Codex = Cx
-  -- puente 1.4.9: sin los datos de Alfa, Peligros usa el Codex (aquí, el de prueba); la capa vive en N.Pines.
-  local adListo, adCargar = AlfaDatos and AlfaDatos.Listo, AlfaDatos and AlfaDatos.Cargar
-  if AlfaDatos then AlfaDatos.Listo = function() return false end AlfaDatos.Cargar = function() return false end end
+  local ul, zona = UnitLevel, Ds.Zona
   UnitLevel = function() return 20 end
   local gn = Mn.Geo.NivelJugador
   Mn.Geo.NivelJugador = function() return 20 end
   Ds.Zona = function() return 1411 end
+  local adReal = rawget(_G, "AlfaDatos")
+  AlfaDatos = D
   Pe.Olvidar()
   Pe.Refrescar()
   RUN_TIMERS(5)
@@ -413,14 +425,21 @@ step("Peligros: élites y raros del Codex contra tu nivel, en tu zona, sin lo de
     local s = table.concat(lineas, " ")
     check(s:find("nivel", 1, true) and s:find("peligroso", 1, true), "el pin no dice su nivel y el peligro: " .. s)
   end
-  -- Al abrir el mapa con el Codex sin cargar, se carga por los peligros.
-  local apagados = {}
-  for _, k in ipairs({ "maps.dungeonPins", "maps.servicePins", "rares.worldRares", "rares.worldTreasures" }) do apagados[k] = A.Get(k) A.Set(k, false) end
-  Cx.IsLoaded = function() return false end
+  -- R54: el raro dice cada cuánto vuelve y, si lo viste caer, cuánto le falta.
+  local raros = AlfaNucleo.Pines.Lista("mundo.raros")
+  check(type(raros) == "table" and #raros == 1, "la capa «Raros de tu zona» no salió con su raro")
+  local feroz = Pe.Raros(1411)[1]
+  check(feroz and Pe.Reloj(feroz, 0) and Pe.Reloj(feroz, 0):find("1 h", 1, true), "el raro no dice que suele volver en ~1 h: " .. tostring(feroz and Pe.Reloj(feroz, 0)))
+  Pe.VioCaer(12, 1000)
+  local txt, falta = Pe.Reloj(feroz, 1000 + 1200)
+  check(falta == 2400 and txt:find("40 min", 1, true), "visto caer hace 20 min, no dice que vuelve en ~40 min: " .. tostring(txt))
+  txt, falta = Pe.Reloj(feroz, 1000 + 4000)
+  check(falta == 0, "pasada la hora, no dice que ya pudo volver: " .. tostring(txt))
+  Pe.Vistos()[12] = nil
+  -- Al abrir el mapa con los datos sin cargar, se cargan (una vez) por los peligros.
+  listo = false
   Mn.Marcas.PrepararDatos()
-  check(cargas == 1, "al abrir el mapa no se cargó el Codex para los peligros")
-  for k, v in pairs(apagados) do A.Set(k, v) end
-  Cx.IsLoaded = function() return true end
+  check(cargas >= 1, "al abrir el mapa no se cargaron los datos de Alfa para los peligros")
   A.Set("mundo.peligros", false)
   RUN_TIMERS(2)
   check(not AlfaNucleo.Pines.Lista("mundo.peligros") or #AlfaNucleo.Pines.Lista("mundo.peligros") == 0, "apagada, la capa siguió")
@@ -437,8 +456,8 @@ step("Peligros: élites y raros del Codex contra tu nivel, en tu zona, sin lo de
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   RUN_TIMERS(5)
   check(Pe.Listo(), "al terminar el combate el índice no se armó")
-  A.Codex, UnitLevel, Ds.Zona, Mn.Geo.NivelJugador = C, ul, zona, gn
-  if AlfaDatos then AlfaDatos.Listo, AlfaDatos.Cargar = adListo, adCargar end
+  UnitLevel, Ds.Zona, Mn.Geo.NivelJugador = ul, zona, gn
+  AlfaDatos = adReal
   Pe.Olvidar()
   Pe.Refrescar()
   RUN_TIMERS(3)
@@ -449,18 +468,17 @@ end)
 ---------------------------------------------------------------------------
 step("Modo explorador: rincones descubiertos de cada zona, tu zona primero", function()
   local Geo = Mn.Geo
-  local ZA, X, zonas, zona, jug, cad = A.UI.ZoneArt, C_MapExplorationInfo, Geo.Zonas, Ds.Zona, Geo.Jugador, Geo.Cadena
-  local arte = {
-    [1411] = { 256, 256, { 100, 100, 0, 0, 1 }, { 200, 100, 500, 300, 2 } },
-    [1412] = { 256, 256, { 100, 100, 0, 0, 1 }, { 100, 100, 100, 0, 2 }, { 100, 100, 200, 0, 3 } },
-    [1413] = { 256, 256, { 100, 100, 0, 0, 1 } },
+  local X, zonas, zona, jug, cad = C_MapExplorationInfo, Geo.Zonas, Ds.Zona, Geo.Jugador, Geo.Cadena
+  -- puente 1.5.0: las piezas que Alfa conoce (de tus otros personajes, Exploracion.lua).
+  local dm = AlfaNucleo.Datos("mundo")
+  local antesPiezas = dm.piezas
+  dm.piezas = {
+    [1411] = { ["100:100:0:0"] = "100,100,0,0,0,1", ["200:100:500:300"] = "200,100,500,300,0,2" },
+    [1412] = { ["100:100:0:0"] = "100,100,0,0,0,1", ["100:100:100:0"] = "100,100,100,0,0,2", ["100:100:200:0"] = "100,100,200,0,0,3" },
+    [1413] = { ["100:100:0:0"] = "100,100,0,0,0,1" },
   }
-  local vistos = {
-    [1411] = { { textureWidth = 100, textureHeight = 100, offsetX = 0, offsetY = 0 } },
-    [1412] = { { textureWidth = 100, textureHeight = 100, offsetX = 0, offsetY = 0 } },
-    [1413] = { { textureWidth = 100, textureHeight = 100, offsetX = 0, offsetY = 0 } },
-  }
-  A.UI.ZoneArt = setmetatable({ FullOverlays = function(z) return arte[z] end }, { __index = ZA })
+  local uno = { { textureWidth = 100, textureHeight = 100, offsetX = 0, offsetY = 0, fileDataIDs = { 1 } } }
+  local vistos = { [1411] = uno, [1412] = uno, [1413] = uno }
   C_MapExplorationInfo = { GetExploredMapTextures = function(z) return vistos[z] end }
   Geo.Zonas = function() return { { id = 1412 }, { id = 1413 }, { id = 1411 }, { id = 9999 } } end
   Ds.Zona = function() return 1411 end
@@ -468,10 +486,13 @@ step("Modo explorador: rincones descubiertos de cada zona, tu zona primero", fun
   Geo.Cadena = function() return 1414, 1411 end
   local h, t = Ds.Progreso(1411)
   check(h == 1 and t == 2, "el avance de tu zona está mal: " .. tostring(h) .. "/" .. tostring(t))
+  -- 1413: Alfa no conoce nada que te falte ahí: no dice «completa» por no saber.
+  check(Ds.Progreso(1413) == nil, "una zona de la que Alfa no sabe nada más salió como completa")
+  Ds.OlvidarExplorador()
   local lista, r = Ds.Explorador()
-  check(#lista == 3 and lista[1].zona == 1411 and lista[1].mia, "tu zona no va primero (o se coló una zona sin datos)")
-  check(lista[3] and lista[3].zona == 1413, "las zonas completas no van al final")
-  check(r.completas == 1 and r.zonas == 3 and r.hechos == 3 and r.total == 6, "el resumen del explorador está mal")
+  check(#lista == 2 and lista[1].zona == 1411 and lista[1].mia, "tu zona no va primero (o se coló una zona sin datos)")
+  check(lista[2] and lista[2].zona == 1412, "falta la zona que conoce Alfa")
+  check(r.completas == 0 and r.zonas == 2 and r.hechos == 2 and r.total == 5, "el resumen del explorador está mal")
   -- La página lo enseña.
   local ok, e = pcall(function() A.Fire("SHOW_OPTIONS", "mundo") RUN_TIMERS(2) end)
   check(ok, "la página Mundo falló: " .. tostring(e))
@@ -479,7 +500,8 @@ step("Modo explorador: rincones descubiertos de cada zona, tu zona primero", fun
   ok, e = pcall(function() A.Fire("SHOW_OPTIONS", "mundo") RUN_TIMERS(2) end)
   check(ok, "la página Mundo falló con el explorador apagado: " .. tostring(e))
   A.Set("mundo.explorador", true)
-  A.UI.ZoneArt, C_MapExplorationInfo, Geo.Zonas, Ds.Zona, Geo.Jugador, Geo.Cadena = ZA, X, zonas, zona, jug, cad
+  C_MapExplorationInfo, Geo.Zonas, Ds.Zona, Geo.Jugador, Geo.Cadena = X, zonas, zona, jug, cad
+  dm.piezas = antesPiezas
 end)
 
 step("Las páginas: Lya (con sus retos) y Mundo abren sin errores", function()

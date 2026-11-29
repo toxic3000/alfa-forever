@@ -22,6 +22,9 @@ local K = N.Kit
 local Ly = NS_OF("Alfa_Lya")
 local In = NS_OF("Alfa_Inicio")
 local Ce = Ly.Cerebro
+-- puente 1.5.0 (U7): de fábrica Lya ahora dice solo «Lo importante»; estas
+-- pruebas son de su plática de siempre, en «Acompáñame» (lya.frecuencia = muchos).
+N.Set("lya", "frecuencia", "muchos")
 local datos = function() return N.DatosPersonaje("lya") end
 
 -- Lo que dice Lya, sin pasar por su globo (para mirar el texto y sus botones).

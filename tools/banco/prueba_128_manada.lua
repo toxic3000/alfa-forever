@@ -59,6 +59,13 @@ local function salio(patron, canal)
 end
 local function ultimo() return avisos[#avisos] end
 
+-- puente 1.5.0: el historial de raros de Alfa (AlfaDB.rares.history[reino],
+-- MN.U.HistorialRaros), sin el módulo de raros del motor.
+local function ponerHistorial(h)
+  local r = GetRealmName and GetRealmName()
+  if type(r) ~= "string" or r == "" then r = "?" end
+  AlfaDB.rares = { history = { [r] = h } }
+end
 step("Los ajustes de fábrica", function()
   for _, k in ipairs({ "citas", "quienVa", "rarosReloj", "notas" }) do
     check(A.Get("manada." .. k) == true, "manada." .. k .. " no viene prendido de fábrica")
@@ -142,11 +149,13 @@ step("¿Quién va?", function()
   local Qv = MN.QuienVa
   check(Qv and Qv.Revisar and Qv.Mazmorras, "falta QuienVa.lua")
   local zona = U.ZonaDe(map)
-  local dg, nivel, invite, combate = A.Dungeons, UnitLevel, C_PartyInfo and C_PartyInfo.InviteUnit, InCombatLockdown
-  A.Dungeons = { List = function() return {
-    { name = "Las Minas de la Muerte", zone = zona, minLevel = 17, maxLevel = 26, kind = "dungeon" },
-    { name = "Una banda", zone = zona, minLevel = 15, maxLevel = 30, kind = "raid" },
-  } end }
+  local nivel, invite, combate = UnitLevel, C_PartyInfo and C_PartyInfo.InviteUnit, InCombatLockdown
+  -- puente 1.5.0: la lista de mazmorras de Alfa (AlfaMazmorras.Lista), sin el diario del motor.
+  local mzAntes = rawget(_G, "AlfaMazmorras")
+  AlfaMazmorras = setmetatable({ Lista = function() return {
+    { key = "minas", nombre = "Las Minas de la Muerte", zona = zona, min = 17, max = 26, tipo = "dungeon" },
+    { key = "banda", nombre = "Una banda", zona = zona, min = 15, max = 30, tipo = "raid" },
+  } end }, { __index = mzAntes })
   UnitLevel = function() return 20 end
   C_PartyInfo = C_PartyInfo or {}
   local invitados = {}
@@ -176,7 +185,7 @@ step("¿Quién va?", function()
     A.Set("manada.quienVa", true)
   end)
   -- Nada en el chat: ningún mensaje de chat salió.
-  A.Dungeons, UnitLevel, InCombatLockdown = dg, nivel, combate
+  AlfaMazmorras, UnitLevel, InCombatLockdown = mzAntes, nivel, combate
   if invite then C_PartyInfo.InviteUnit = invite end
   Qv.Olvidar()
 end)
@@ -185,10 +194,9 @@ step("Raros con reloj", function()
   local Rl = MN.Reloj
   check(Rl and Rl.Anotar and Rl.Texto, "falta Reloj.lua")
   Rl.Olvidar()
-  local Ra = A.Rares
-  local hist = Ra and Ra.History
+  local antesRaros = AlfaDB.rares
   local h = { ["rare:61"] = { kind = "rare", id = 61, name = "Mor'Ladim", dead = RELOJ, t = RELOJ, map = map, x = 30, y = 40 } }
-  if Ra then Ra.History = function() return h end end
+  ponerHistorial(h)
   conRed(function()
     A.Set("manada.rarosManada", true)
     salidos = {}
@@ -246,16 +254,17 @@ step("Raros con reloj", function()
     check(Rl.Texto("Rak'shiri") == nil, "apagado, siguió diciendo cuándo lo cazaron")
     A.Set("manada.rarosReloj", true)
   end)
-  if Ra then Ra.History = hist end
+  AlfaDB.rares = antesRaros
 end)
 
 step("Notas del lobo", function()
   local No = MN.Notas
   check(No and No.Agregar and No.Lista, "falta Notas.lua")
-  local P = A.Pins
+  -- puente 1.5.0: los pines de Alfa (N.Pines.Capa).
+  local P = AlfaNucleo.Pines
   local capas = {}
-  local setLayer = P and P.SetLayer
-  if P then P.SetLayer = function(id, pins) capas[id] = pins end end
+  local setLayer = P and P.Capa
+  if P then P.Capa = function(id, pins) capas[id] = pins end end
   check(select(2, No.Agregar("   ")) == "texto", "dejó una nota vacía")
   conRed(function()
     salidos = {}
@@ -297,7 +306,7 @@ step("Notas del lobo", function()
     check(#No.Lista() == 2, "apagado compartir, siguieron las notas de otros")
     check(No.Borrar(n.id) and #No.Lista() == 1, "no borró la nota")
   end)
-  if P then P.SetLayer = setLayer end
+  if P then P.Capa = setLayer end
 end)
 
 step("La página con los bloques nuevos", function()

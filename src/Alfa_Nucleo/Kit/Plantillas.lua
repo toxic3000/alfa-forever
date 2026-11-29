@@ -12,7 +12,6 @@
 
 local _, N = ...
 local K = N.Kit
-local A = N.A
 local L = K.L
 
 local floor, max, min, type, ipairs = math.floor, math.max, math.min, type, ipairs
@@ -402,9 +401,8 @@ K.AlRepintar(K.EnsuciarPaginas)
 -- (W.OnFontChanged) llega a la ventana antes que K.Repintar al Kit, así que
 -- la página lo compara ella misma.
 local function aspecto()
-	local T = A and A.Theme
-	if T and T.FontSpec then
-		local ok, cara, tam, banderas = pcall(T.FontSpec, "body")
+	if K.Letra then
+		local ok, cara, tam, banderas = pcall(K.Letra, "body")
 		if ok then return tostring(cara) .. "|" .. tostring(tam) .. "|" .. tostring(banderas) .. "|" .. K.Estilo() end
 	end
 	return K.Estilo()

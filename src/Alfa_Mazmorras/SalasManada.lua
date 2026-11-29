@@ -135,7 +135,7 @@ function Sm.Anotar(clave, mapa, sala, x, y)
 	votos[llave] = ya
 	if ya[clave] then return false end
 	ya[clave] = true
-	local t = time and time() or 0
+	local t = D.Ahora() -- 1.5.0 (C48): la hora del servidor, la misma para toda la hermandad
 	if type(p) ~= "table" then
 		local n = 0
 		for _ in pairs(m) do n = n + 1 end

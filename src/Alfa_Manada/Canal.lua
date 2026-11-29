@@ -31,7 +31,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U = M.U
 
 local C = {}

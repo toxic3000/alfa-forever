@@ -279,7 +279,7 @@ function Po.Calcular(inicio, lugar, tipo)
 		local g = lista[i]
 		out[i] = { nombre = g.nombre, clase = g.clase, yo = g.yo, premios = g.premios, dano = g.dano }
 	end
-	return { lugar = lugar, tipo = tipo or "mazmorra", t = (time and time()) or 0, gente = out, oculto = oculto }
+	return { lugar = lugar, tipo = tipo or "mazmorra", t = D.Ahora(), gente = out, oculto = oculto } -- 1.5.0 (C48)
 end
 
 -- Cuántos premios de verdad hay (sin contar «Huella fiel»).

@@ -1,16 +1,15 @@
 -- Alfa - Enciclopedia: lo común (toxic3000 / La Jauría). GPL-3.0.
 --
--- Los datos son los del motor (Alfa_Codex, Alfa_ItemDB y las funciones de
--- Lookup): aquí no se copia nada, solo se lee y se pone en palabras de Alfa.
---   M.Codex() -> Codex | nil, motivo     carga el Codex (nunca en combate)
+-- 1.5.0: los datos son los propios de Alfa (AlfaDatos) y los del juego
+-- (Datos.lua); los nombres, siempre del juego en tu idioma.
+--   M.Codex() / M.Datos() -> datos | nil, motivo   los carga (nunca en combate)
 --   M.Tarea(nombre, paso, fin)           trabajo por lotes en segundo plano
 --   M.Nombre(kind, id), M.Zona(map), M.Coords(x, y), M.Porcentaje(p)
 --   M.TIPOS, M.PROFESIONES, M.ROLES, M.RAZAS: los nombres que muestra Alfa
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
-M.N, M.A, M.K = N, A, N.Kit
+M.N, M.K = N, N.Kit
 M.L = N.Textos(M.EN)
 M.ID = "enciclopedia"
 
@@ -22,31 +21,12 @@ M.DOT = "  \194\183  "
 M.SEP = " \194\183 "
 
 ---------------------------------------------------------------------------
--- El Codex: se carga la primera vez que abres la enciclopedia (nunca al
--- iniciar sesión ni en combate).
+-- 1.5.0: los datos son los de Alfa (Datos.lua: AlfaDatos y el juego). Se
+-- cargan la primera vez que abres la enciclopedia (nunca al iniciar sesión ni
+-- en combate). M.Codex / M.CodexListo se quedan como nombres de siempre.
 ---------------------------------------------------------------------------
-function M.Codex()
-	local C = A.Codex
-	if type(C) ~= "table" or type(C.IsLoaded) ~= "function" then return nil, "missing" end
-	-- 1.4.0 (revisión): y sus partes (objetos, PNJ y misiones), ya que se van a
-	-- usar: fuera de combate, ya; en combate, al terminar (Codex.Preload).
-	if C.IsLoaded() then
-		if C.Preload then C.Preload() end
-		return C
-	end
-	if InCombatLockdown() then return nil, "combat" end
-	local ok, motivo = C.Load()
-	if ok and C.IsLoaded() and C.Preload then C.Preload() end
-	if ok and C.IsLoaded() then return C end
-	return nil, motivo or "missing"
-end
-
--- El Codex ya cargado, sin intentar cargarlo.
-function M.CodexListo()
-	local C = A.Codex
-	if type(C) == "table" and type(C.IsLoaded) == "function" and C.IsLoaded() then return C end
-	return nil
-end
+function M.Codex() return M.Datos() end
+function M.CodexListo() return M.DatosListos() end
 
 -- Por qué no hay datos, en palabras del jugador.
 -- 1.3.6: sin nombres de carpeta ni códigos; «Revisar Alfa» (Ventana.lua) ayuda con el resto.
@@ -138,36 +118,121 @@ N.Evento("PLAYER_REGEN_ENABLED", function()
 end)
 
 ---------------------------------------------------------------------------
--- Nombres y lugares (en el idioma del cliente cuando el motor lo sabe)
+-- Nombres y lugares (en el idioma del cliente: los da el juego)
 ---------------------------------------------------------------------------
-local GRUPO_NOMBRE = { item = "item", mount = "item", pet = "item", recipe = "item", tabard = "item",
-	npc = "npc", rare = "npc", object = "object", treasure = "object", quest = "quest" }
+-- 1.5.0: los nombres los da el juego, en tu idioma (AlfaDatos.Nombre: C_Item,
+-- C_QuestLog, el globo de cada criatura, C_Spell, C_Map) o lo que Alfa aprendió;
+-- nunca un paquete de nombres. Lo que el juego aún no sabe se le pide (de a
+-- pocos: Nombres.lua) y mientras tanto se dice qué es, sin inventar un nombre.
+local TIPO_AD = { item = "objeto", mount = "objeto", pet = "objeto", recipe = "objeto", tabard = "objeto",
+	npc = "pnj", rare = "pnj", quest = "mision", object = "objeto_mundo", treasure = "objeto_mundo",
+	mountspell = "hechizo", faction = "faccion", instance = "instancia" }
+M.TIPO_AD = TIPO_AD
+M.nombresPnj = {} -- id -> nombre (lo que el juego ya contestó en esta sesión)
+local pidio = {}  -- "pnj:id" -> momento en que se le preguntó al juego
+local segundo, directos = 0, 0
+M.ESPERA_NOMBRE = 12 -- segundos: «Cargando nombre…» antes de rendirse
 
 -- Las guías propias (Coleccion.lua, Legado.lua): kind "guia", id -> nombre.
 M.GUIAS = {}
 
+local function AD() local d = rawget(_G, "AlfaDatos") return type(d) == "table" and d or nil end
+local function reloj() return GetTime and GetTime() or 0 end
+
+-- El nombre si ya se sabe, sin preguntarle nada al servidor. -> texto | nil
+function M.NombreSiSe(kind, id)
+	if id == nil then return nil end
+	if kind == "zone" then return M.Zona(id) end
+	if kind == "guia" then return M.GUIAS[id] end
+	local t = TIPO_AD[kind]
+	local D = AD()
+	if not (t and D and D.Nombre) then return nil end
+	id = tonumber(id)
+	if not id then return nil end
+	if t == "pnj" then
+		local s = M.nombresPnj[id]
+		if s then return s end
+		-- (lo aprendido en Forever; el globo del juego solo con M.Nombre)
+		if type(D.DeLoAprendido) == "function" then
+			local ok, v = pcall(D.DeLoAprendido, "pnj", id, "nombre")
+			if ok and type(v) == "string" and v ~= "" then return v end
+		end
+		return nil
+	end
+	local ok, s = pcall(D.Nombre, t, id)
+	s = ok and s or nil
+	if not s and kind == "mountspell" and M.Col and M.Col.NombreDiario then s = M.Col.NombreDiario(id) end
+	return s
+end
+
+-- Mientras el juego no lo dice: qué es (un cofre, una hierba...) o su número.
+local CLASE_OBJETO = { cofre = L["Cofre"], hierba = L["Hierba"], mineral = L["Veta de mineral"], pesca = L["Banco de peces"],
+	mision = L["Objeto de misión"], buzon = L["Buzón"] }
+function M.NombreProvisional(kind, id)
+	local t = TIPO_AD[kind]
+	if t == "objeto" then return format(L["Objeto n.º %d"], tonumber(id) or 0) end
+	if t == "mision" then return format(L["Misión n.º %d"], tonumber(id) or 0) end
+	if t == "pnj" then
+		local cuando = pidio["pnj:" .. tostring(id)]
+		if cuando and reloj() - cuando < M.ESPERA_NOMBRE then return L["Cargando nombre…"] end
+		return format(L["PNJ n.º %d"], tonumber(id) or 0)
+	end
+	if t == "objeto_mundo" then
+		local D = AD()
+		local info = D and D.ObjetoMundoInfo and D.ObjetoMundoInfo(tonumber(id))
+		return info and CLASE_OBJETO[info.clase] or L["Objeto del mundo"]
+	end
+	if t == "faccion" then return format(L["Facción %d"], tonumber(id) or 0) end
+	if t == "instancia" then return L["Mazmorra"] end
+	return tostring(id)
+end
+
+-- El nombre para mostrar: el del juego; si aún no lo sabe, se le pide (una
+-- vez) y mientras tanto el provisional.
 function M.Nombre(kind, id)
 	if id == nil then return "?" end
-	if kind == "zone" then return M.Zona(id) or tostring(id) end
-	if kind == "guia" then return M.GUIAS[id] or tostring(id) end
-	local C = M.CodexListo()
-	if not C then return tostring(id) end
-	if kind == "mountspell" then
-		-- Una montura que es un hechizo (de clase, o del diario de monturas).
-		local s = C.Spell(id)
-		local nombre = s and s.name
-		if not nombre and M.Col and M.Col.NombreDiario then nombre = M.Col.NombreDiario(id) end
-		return nombre or tostring(id)
+	local s = M.NombreSiSe(kind, id)
+	if s then return s end
+	if kind == "zone" or kind == "guia" then return tostring(id) end
+	local t = TIPO_AD[kind]
+	local D = AD()
+	local n = tonumber(id)
+	if t and D and n then
+		local clave = t .. ":" .. n
+		if not pidio[clave] then
+			pidio[clave] = reloj()
+			if t == "pnj" then
+				-- Una vez el globo del juego (si el juego ya lo conoce, contesta al
+				-- momento); con muchas filas a la vez (bajando rápido por la lista), las
+				-- demás van a la cola de AlfaDatos, de a pocos por segundo.
+				local s0 = floor(reloj())
+				if s0 ~= segundo then segundo, directos = s0, 0 end
+				if directos < 10 then
+					directos = directos + 1
+					local ok, v = pcall(D.Nombre, "pnj", n)
+					if ok and type(v) == "string" and v ~= "" then
+						M.nombresPnj[n] = v
+						return v
+					end
+				end
+				if D.PedirNombre then pcall(D.PedirNombre, "pnj", n) end
+			elseif (t == "objeto" or t == "mision") and D.PedirNombre then
+				pcall(D.PedirNombre, t, n)
+			end
+		end
 	end
-	if kind == "instance" then
-		local inst = C.Instance(id)
-		return inst and inst.name or tostring(id)
+	return M.NombreProvisional(kind, id)
+end
+
+-- Lo que el juego contestó tarde: los PNJ de la cola de AlfaDatos.
+do
+	local D = AD()
+	if D and D.AlNombre then
+		D.AlNombre(function(tipo, id, nombre)
+			if tipo == "pnj" and type(nombre) == "string" then M.nombresPnj[id] = nombre end
+			if M.AlNombreLlego then M.AlNombreLlego(tipo, id, nombre) end
+		end)
 	end
-	if kind == "faction" then
-		local f = C.Faction(id)
-		return f and f.name or tostring(id)
-	end
-	return C.Name(GRUPO_NOMBRE[kind] or kind, id) or tostring(id)
 end
 
 function M.Zona(map)
@@ -354,8 +419,8 @@ M.PROFESIONES = {
 
 function M.NombreProfesion(linea)
 	if M.PROFESIONES[linea] then return M.PROFESIONES[linea] end
-	local Lk = A.Lookup
-	local n = Lk and Lk.ProfessionName and Lk.ProfessionName(linea)
+	-- 1.5.0: el nombre que da el juego (M.Lk, Datos.lua)
+	local n = M.Lk and M.Lk.ProfessionName and M.Lk.ProfessionName(linea)
 	return n or L["Profesión"]
 end
 

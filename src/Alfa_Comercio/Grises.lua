@@ -24,7 +24,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -65,13 +64,6 @@ local function basura(bolsa, ranura)
 			if id then return id, n or 1, p end
 			return nil
 		end
-	end
-	local Q = A and A.QoL
-	local V = Q and Q.Vendor
-	if V and type(V.JunkAt) == "function" then
-		local ok, id, n, p = pcall(V.JunkAt, bolsa, ranura)
-		if ok and id then return id, n or 1, p end
-		if ok then return nil end
 	end
 	local C = cont()
 	if not (C and C.GetContainerItemInfo) then return nil end
@@ -132,8 +124,8 @@ local function propias() local C = rawget(_G, "AlfaComodidades") return type(C) 
 local function mayusAhora()
 	local C = propias()
 	if C and type(C.Mayus) == "function" then return C.Mayus() and true or false end
-	local Q = A and A.QoL
-	return Q and type(Q.Shift) == "function" and Q.Shift() and true or false
+	local Cl = N.Cliente
+	return Cl and Cl.Mayus and Cl.Mayus() and true or false
 end
 local function saltado() return conMayus or mayusAhora() end
 Gr.AbrioConMayus = function() return conMayus end
@@ -143,9 +135,7 @@ local function hazSolo(clave)
 	if saltado() then return false end
 	local C = propias()
 	if C then return C.On(clave) and true or false end
-	local Q = A and A.QoL
-	if not (Q and type(Q.On) == "function") then return false end
-	return Q.On(clave) and true or false
+	return false
 end
 local function motorVende() return hazSolo("sellJunk") end
 local function motorRepara() return hazSolo("autoRepair") end

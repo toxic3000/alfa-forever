@@ -16,7 +16,6 @@
 -- (N.FueraDeCombate). Los ajustes: nucleo.limpia<Grupo> (true = se esconde).
 
 local _, N = ...
-local A = N.A
 local L = N.Kit and N.Kit.L or N.Textos(N.EN)
 
 local type, ipairs, pairs, pcall, rawget = type, ipairs, pairs, pcall, rawget
@@ -181,7 +180,7 @@ end
 
 BINDING_NAME_ALFA_PANTALLA_LIMPIA = L["Pantalla limpia: solo lo esencial"]
 
-if A then
+do
 	-- Un ajuste que cambia con la pantalla limpia puesta se aplica al momento.
 	if N.Escuchar then
 		N.Escuchar("SETTING_CHANGED", function(ruta)

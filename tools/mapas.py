@@ -6,14 +6,18 @@ Uso (después de /alfa mapas y de salir del juego o /reload):
 
 tools/datos.py usa tools/mapas.json para poner cada punto del mundo en su zona.
 Solo números (marcos de cada mapa y la zona en cada punto de cada continente);
-ningún nombre. Compara además los marcos con los de Polestar, para ver que se
-midieron bien (deberían coincidir casi al centímetro en lo clásico).
+ningún nombre.
+
+1.5.0 (C14): lo guardado se lee campo por campo, sabiendo qué es cada cosa
+(marcos: por id de mapa; rejilla: por continente, sus filas en orden), en vez
+de adivinar por las claves: una tabla de mapas que justo tenía los ids 1..n
+salía como lista y perdía sus ids, y a una rejilla con una fila sin medir se le
+corrían las demás. Ya no compara con los marcos de Polestar (se fue).
 """
 from __future__ import annotations
 
 import json
 import pathlib
-import re
 import sys
 
 import lupa.lua51 as lua51
@@ -21,16 +25,52 @@ import lupa.lua51 as lua51
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 WTF = pathlib.Path(r"C:\Program Files (x86)\World of Warcraft\_forever_\WTF")
 SALIDA = RAIZ / "tools" / "mapas.json"
-POLESTAR = RAIZ / "upstream" / "polestar-0.3.7.2" / "Polestar_QuestDB" / "MapFrames.lua"
+CAMPOS_MARCO = ("c", "top", "left", "bottom", "right", "tipo", "padre")
 
 
-def a_python(v):
-    if lua51.lua_type(v) == "table":
-        claves = list(v.keys())
-        if claves and all(isinstance(k, int) for k in claves) and sorted(claves) == list(range(1, len(claves) + 1)):
-            return [a_python(v[k]) for k in claves]
-        return {k: a_python(v[k]) for k in claves}
-    return v
+def tabla(v) -> dict:
+    """Una tabla de Lua como diccionario (sus claves tal cual), o {} si no es tabla."""
+    if lua51.lua_type(v) != "table":
+        return {}
+    return {k: v[k] for k in v.keys()}
+
+
+def numero(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def leer_marcos(v) -> dict:
+    """marcos[uiMapID] = { c, top, left, bottom, right, tipo, padre } (solo números)."""
+    out = {}
+    for k, m in tabla(v).items():
+        if not isinstance(k, int):
+            continue
+        campos = tabla(m)
+        marco = {c: numero(campos.get(c)) for c in CAMPOS_MARCO if numero(campos.get(c)) is not None}
+        if all(c in marco for c in ("c", "top", "left", "bottom", "right")):
+            out[k] = marco
+    return out
+
+
+def leer_rejilla(v, lado: int) -> dict:
+    """rejilla[continente] = [fila 1, fila 2, ...] (texto «zona*veces,...»); una fila que falta queda vacía."""
+    out = {}
+    for cont, filas in tabla(v).items():
+        if not isinstance(cont, int):
+            continue
+        f = tabla(filas)
+        out[cont] = [f.get(j) if isinstance(f.get(j), str) else "" for j in range(1, lado + 1)]
+    return out
+
+
+def a_python(m) -> dict | None:
+    campos = tabla(m)
+    if not campos:
+        return None
+    lado = int(numero(campos.get("lado")) or 400)
+    return {"juego": campos.get("juego") if isinstance(campos.get("juego"), str) else None,
+            "cuando": numero(campos.get("cuando")), "lado": lado,
+            "marcos": leer_marcos(campos.get("marcos")), "rejilla": leer_rejilla(campos.get("rejilla"), lado)}
 
 
 def leer(archivo: pathlib.Path):
@@ -58,28 +98,13 @@ def main() -> int:
     if not m:
         print("No hay mapas medidos: en el juego escribe /alfa mapas, espera el aviso y sal del juego (o /reload).")
         return 1
-    marcos = {int(k): v for k, v in m["marcos"].items()}
-    rejilla = {int(k): v for k, v in (m.get("rejilla") or {}).items()}
+    marcos = m["marcos"]
+    rejilla = m["rejilla"]
     datos = {"juego": m.get("juego"), "cuando": m.get("cuando"), "lado": m.get("lado"),
              "marcos": {str(k): marcos[k] for k in sorted(marcos)},
              "rejilla": {str(k): rejilla[k] for k in sorted(rejilla)}}
     SALIDA.write_bytes((json.dumps(datos, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
     print(f"Escrito {SALIDA.relative_to(RAIZ)}: {len(marcos)} mapas, {len(rejilla)} continentes con su rejilla")
-    if POLESTAR.exists():
-        t = POLESTAR.read_text(encoding="utf-8")
-        iguales, distintos = 0, []
-        for mm in re.finditer(r"\[(\d+)\] = \{([^}]*)\}", t):
-            ui = int(mm.group(1))
-            p = dict((k, float(x)) for k, x in re.findall(r"(\w+)=(-?[\d.]+)", mm.group(2)))
-            n = marcos.get(ui)
-            if not n:
-                continue
-            dif = max(abs(p[k] - n[k]) for k in ("top", "left", "bottom", "right"))
-            if dif < 1 and int(p["c"]) == int(n["c"]):
-                iguales += 1
-            else:
-                distintos.append((ui, round(dif, 1)))
-        print(f"Contra los marcos de Polestar: {iguales} iguales, {len(distintos)} distintos {distintos[:10]}")
     return 0
 
 

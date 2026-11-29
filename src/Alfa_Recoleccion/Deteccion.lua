@@ -1,15 +1,17 @@
 -- Alfa - Recolección: saber qué recolectaste y dónde (toxic3000 / La Jauría, GPL-3.0).
 --
--- Método adaptado de código MIT (ver CREDITOS.md):
---   UNIT_SPELLCAST_SENT     el hechizo de minar, herborizar, abrir o forzar,
---                           con el nombre de lo que tocas: se anota dónde estás
---   UNIT_SPELLCAST_SUCCEEDED terminó: el nodo cuenta una vez más
---   LOOT_OPENED             el botín de ese nodo va al historial
--- Además, el botín dice qué objeto del juego lo dio (GetLootSourceInfo: su
--- GUID trae el ID del objeto). Así se reconoce un nodo aunque su nombre no
--- esté en el catálogo (y se aprende ese nombre para la próxima), y también
--- los bancos de peces, que se pescan sin un hechizo propio.
--- Nada de esto corre en instancias.
+-- Con lo que dice el juego en cada paso (1.5.0: reescrito por Alfa, sin nada
+-- de otros addons):
+--   UNIT_SPELLCAST_SENT      vas a minar, herborizar, abrir o forzar: el juego
+--                            da el nombre de lo que tocas y aquí se anota dónde estás
+--   UNIT_SPELLCAST_SUCCEEDED terminó: ese nodo cuenta una vez más
+--   LOOT_OPENED              el botín va al historial, y su origen
+--                            (GetLootSourceInfo: el GUID trae el id del objeto del
+--                            juego) dice qué era aunque el nombre no se conociera
+--                            (el nombre se aprende) y cuenta los bancos de peces
+-- Un objeto que el catálogo no trae (lo que solo tiene WoW Forever) queda como
+-- recurso aprendido, con el nombre que le dio el juego (M.AgregarAprendido) y
+-- guardado en N.Datos("recoleccion").recursos. Nada de esto corre en instancias.
 
 local _, M = ...
 local N = AlfaNucleo
@@ -85,7 +87,7 @@ local function armarNombres()
 		end
 		poner(gr.es)
 		poner(gr.en)
-		for _, a in ipairs(gr.alias or {}) do poner(a) end
+		poner(R.Nombre(g)) -- (en tu idioma, por el diccionario)
 	end
 	-- Los nombres que se aprendieron del botín.
 	local aprendidos = R.Datos().nombres
@@ -170,6 +172,29 @@ local ultimo = 0          -- GetTime() del último nodo anotado
 
 local function limpiar() for k in pairs(seg) do seg[k] = nil end end
 
+-- El objeto que más da un botín (el ícono de un recurso aprendido).
+local function principal(objetos)
+	local mejor, n = nil, 0
+	for id, c in pairs(objetos or {}) do
+		if c > n or (c == n and mejor and id < mejor) then mejor, n = id, c end
+	end
+	return mejor
+end
+
+-- -> el grupo nuevo | nil. Guardado: N.Datos("recoleccion").recursos[id] = { t, n, i }
+function R.AprenderRecurso(oid, tipo, nombre, objetos)
+	if type(nombre) ~= "string" or nombre == "" or secreto(nombre) or not M.AgregarAprendido then return nil end
+	local item = principal(objetos)
+	local g = M.AgregarAprendido(oid, tipo, nombre, item)
+	if not g then return nil end
+	local D = R.Datos()
+	if type(D.recursos) ~= "table" then D.recursos = {} end
+	D.recursos[oid] = { t = tipo, n = nombre, i = item }
+	porNombre = nil
+	if R.Refiltrar then R.Refiltrar() end
+	return g
+end
+
 local function anotar(g, mapID, x, y, objectID)
 	R.Registrar(g, mapID, x, y, objectID)
 	R.Anotar(g, mapID)
@@ -213,6 +238,10 @@ local function alAbrirBotin()
 	local ahora = GetTime()
 	local objeto = objetoDelBotin()
 	local gObjeto = objeto and M.porObjeto[objeto]
+	-- 1.5.0: un objeto que nadie conoce, abierto con tu hechizo de oficio: se aprende.
+	if objeto and not gObjeto and seg.termino and ahora - seg.termino < 3 and not seg.g and seg.tipo then
+		gObjeto = R.AprenderRecurso(objeto, seg.tipo, seg.nombre, leerBotin())
+	end
 	if seg.termino and ahora - seg.termino < 3 then
 		if not seg.contado and gObjeto and M.GRUPOS[gObjeto].tipo == seg.tipo then
 			-- El nombre no estaba en el catálogo: el botín dice qué era.

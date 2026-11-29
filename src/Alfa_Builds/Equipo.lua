@@ -1,11 +1,13 @@
 -- Alfa - Builds: equipo meta por ranura (toxic3000 / La Jauría). GPL-3.0.
 --
--- Recorre los objetos del Codex del motor (Alfa_Codex, se carga a pedido y
--- solo fuera de combate), se queda con los que tu clase puede usar cerca de
--- tu nivel, los puntúa con los pesos del build (Pesos.lua, N.Equipo.Puntuar) y
--- guarda los mejores de cada ranura. El trabajo se reparte en pedazos por
--- cuadro para no trabar el juego. "Cómo conseguirlo" usa el buscador del
--- motor (Lookup.Guide / Lookup.Show, el mismo "Guíame").
+-- 1.5.0: recorre el catálogo de objetos de Alfa (Alfa_Datos_Objetos: AlfaDatos.Objeto,
+-- se carga a pedido y solo fuera de combate; antes el Codex y el ItemDB del motor),
+-- se queda con los que tu clase puede usar cerca de tu nivel, los puntúa con los
+-- pesos del build (Pesos.lua, N.Equipo.Puntuar, con las estadísticas del catálogo:
+-- también los bonos de equipar) y guarda los mejores de cada ranura. El trabajo se
+-- reparte en pedazos por cuadro para no trabar el juego. "Cómo conseguirlo" es el
+-- «Guíame» de la Enciclopedia (AlfaEnciclopedia.Guiar) y «De dónde sale», su
+-- AlfaEnciclopedia.Subtitulo. Los nombres, del juego.
 --
 --   E.Buscar(build, alListo)   alListo(resultado | nil, razon)
 --   E.Resultado(build) -> resultado en caché (mismo build y nivel) | nil
@@ -16,8 +18,18 @@
 --   req, calidad, mejora (porcentaje sobre lo que llevas | nil) } } } }, nivel }
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local function Eq() return N.Equipo end
+local function Datos() return rawget(_G, "AlfaDatos") end
+local format = string.format
+
+-- Un objeto del catálogo como lo lee N.Equipo.DeRegistro (y su nivel de objeto).
+local function registro(AD, id)
+	local r = AD.Objeto(id)
+	if not r then return nil end
+	return { inv = r.inv, clase = r.clase, subclase = r.subclase, req = r.req, calidad = r.calidad, quality = r.calidad,
+		stats = r.stats, unique = r.unico, allow = r.clases, ilvl = r.ilvl, grupo = r.grupo }
+end
 local E = {}
 M.Equipo = E
 
@@ -216,12 +228,12 @@ local function paso()
 end
 
 trozo = function(t)
-	local Q, DB = Eq(), A.ItemDB
+	local Q, AD = Eq(), Datos()
 	local fin = math.min(#t.ids, t.i + POR_CUADRO)
 	for k = t.i + 1, fin do
 		local id = t.ids[k]
-		local rec = DB.Get(id)
-		if rec and grupoDeInv[rec.inv] then
+		local rec = registro(AD, id)
+		if rec and not rec.grupo and grupoDeInv[rec.inv] and (rec.calidad or 0) >= 2 and (rec.calidad or 0) <= 4 then
 			local req = rec.req or 0
 			local cerca
 			if req > 0 then
@@ -229,7 +241,8 @@ trozo = function(t)
 			else
 				cerca = (rec.ilvl or 0) <= t.nivel + ADELANTE + 2 and (rec.ilvl or 0) >= t.nivel - ATRAS
 			end
-			if cerca then
+			-- (solo lo que se consigue: con alguna fuente en los datos)
+			if cerca and AD.FuentesDe(id) then
 				local info = Q.DeRegistro(rec, id)
 				if info then
 					local ok, usable, _, minLevel = pcall(Q.Usable, info)
@@ -239,7 +252,7 @@ trozo = function(t)
 								local s = puntuar(info, t.w, g.clave == "secundaria")
 								if s and s > 0 then
 									t.mejores[g.clave] = t.mejores[g.clave] or {}
-									insertar(t.mejores[g.clave], { id = id, puntos = s, req = math.max(req, minLevel or 0), calidad = rec.quality })
+									insertar(t.mejores[g.clave], { id = id, puntos = s, req = math.max(req, minLevel or 0), calidad = rec.calidad })
 								end
 							end
 						end
@@ -270,17 +283,11 @@ function E.Buscar(b, alListo, alAvance)
 	end
 	local w = M.Pesos.Pesos(b)
 	if not w then return false, "pesos" end
-	local C, DB, Q = A.Codex, A.ItemDB, Eq()
-	if not (C and C.Load and C.Each and DB and DB.Get and Q) then return false, "codex" end
-	local ok = C.Load()
-	if not ok then return false, "codex" end
-	if DB.Load then DB.Load() end
+	local AD, Q = Datos(), Eq()
+	if not (AD and AD.CargarObjetos and AD.CadaObjeto and AD.Objeto and Q) then return false, "codex" end
+	if not AD.CargarObjetos() then return false, "codex" end
 	local ids = {}
-	C.Each("item", function(id, _, calidad, estado)
-		if type(id) == "number" and estado ~= "retired" and estado ~= "nosource" and (calidad or 0) >= 2 and (calidad or 0) <= 4 then
-			ids[#ids + 1] = id
-		end
-	end)
+	AD.CadaObjeto(function(id) ids[#ids + 1] = id end)
 	if #ids == 0 then return false, "codex" end
 	trabajo = { build = b, ids = ids, i = 0, mejores = {}, w = w, alListo = alListo, alAvance = alAvance,
 		nivel = tonumber(N.Leer(UnitLevel("player"))) or 1, dual = E.PuedeDosArmas(), dosManos = E.LlevasDosManos() }
@@ -296,26 +303,46 @@ E.RAZONES = {
 }
 
 -- Nombre, color y de dónde sale.
+-- 1.5.0: el nombre lo da el juego (en tu idioma); si aún no lo tiene se le pide
+-- y la página se repinta al llegar (ITEM_DATA_LOAD_RESULT, abajo).
 function E.Nombre(id)
-	local C = A.Codex
-	local n = N.Cliente.NombreObjeto(id) or (C and C.IsLoaded and C.IsLoaded() and C.Name("item", id))
-		or (A.ItemDB and A.ItemDB.ItemName and A.ItemDB.ItemName(id))
-	return n or ("#" .. tostring(id))
+	local n = N.Cliente.NombreObjeto(id)
+	if n then return n end
+	local AD = Datos()
+	if AD and AD.PedirNombre then AD.PedirNombre("objeto", id) end
+	return format(L["Objeto n.º %d"], tonumber(id) or 0)
 end
 
+-- De dónde sale, en corto (la Enciclopedia: AlfaEnciclopedia.Subtitulo).
 function E.Origen(id)
-	local Lk = A.Lookup
-	if not (Lk and Lk.Subtitle) then return nil end
-	local ok, s = pcall(Lk.Subtitle, "item", id)
+	local Ec = rawget(_G, "AlfaEnciclopedia")
+	if not (type(Ec) == "table" and type(Ec.Subtitulo) == "function") then return nil end
+	local ok, s = pcall(Ec.Subtitulo, "item", id)
 	return ok and s or nil
 end
 
-function E.Guiar(id)
-	local Lk = A.Lookup
-	if not Lk then return end
-	local guia = Lk.Guide and Lk.Guide("item", id)
-	if not guia and Lk.Show then Lk.Show(nil, "item", id) end
+-- «Cómo conseguirlo»: el «Guíame» de la Enciclopedia; sin él, su ficha.
+function E.Guiar(id, dueno)
+	local Ec = rawget(_G, "AlfaEnciclopedia")
+	if type(Ec) ~= "table" then return false end
+	if type(Ec.Guiar) == "function" then
+		local ok, si, texto = pcall(Ec.Guiar, "item", id, dueno)
+		if ok and si then return true, texto end
+		if ok and texto then return false, texto end
+	end
+	if type(Ec.Abrir) == "function" then pcall(Ec.Abrir, "item", id) return true end
+	return false
 end
+
+local repintar
+N.Evento("ITEM_DATA_LOAD_RESULT", function()
+	if repintar or not (M.Pagina and M.Pagina.Rehacer and M.Pagina.Visible and M.Pagina.Visible()) then return end
+	repintar = true
+	N.Despues(0.5, function()
+		repintar = nil
+		pcall(M.Pagina.Rehacer)
+	end)
+end)
 
 -- 1.4.8: con los eventos del juego (antes el aviso GEAR_UPDATED del motor).
 -- Al cambiar de nivel, E.Resultado ya no da lo de antes (mira el nivel).

@@ -1,12 +1,11 @@
 -- Alfa - Enciclopedia: monturas y mascotas (toxic3000 / La Jauría). GPL-3.0.
 --
 -- Los tipos "montura" y "mascota" de la enciclopedia: todos los objetos que
--- el Codex del motor pone en sus grupos "mount" y "pet" (los que enseñan el
--- hechizo de una montura o una mascota), más las monturas que son un hechizo
--- (las de clase del Codex, y las del diario de monturas del juego que el Codex
--- también conoce o que ya tienes). Nada de listas a mano: solo los datos de
--- clase que el Codex no une (qué misión da la montura de clase) y las razas
--- con su instructor de equitación y su vendedor (los PNJ del motor).
+-- el catálogo de Alfa pone en sus grupos "mount" y "pet" (1.5.0: los que invocan
+-- una montura o una mascota, AlfaDatos.Objeto), más las monturas que son un
+-- hechizo (las de clase y las del diario de monturas del juego que ningún objeto
+-- enseña). A mano solo lo que los datos no unen: qué misión da la montura de
+-- clase y las razas con su instructor de equitación y su vendedor.
 --
 -- Si ya la tienes (lo primero que conteste, de lo más fiable a lo menos):
 --   montura: C_MountJournal (GetMountFromItem/GetMountFromSpell y
@@ -26,7 +25,7 @@
 --   M.FICHAS_GUIA.montura              la guía "Mi primera montura"
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Cat, F = M.Cat, M.F
 local Col = {}
 M.Col = Col
@@ -71,13 +70,13 @@ function Col.PuntosLegado(id)
 	return nil
 end
 
--- Las recompensas del registro del Legado (sus objetos del Codex). 1.4.3:
+-- Las recompensas del registro del Legado (sus objetos). 1.4.3:
 -- cuántos puntos pide cada una lo dice solo el juego (Legado.lua lo lee de
 -- C_MajorFactions); nada de datos de webs (docs/LEGAL.md, regla 3).
 Col.LEGADO = { [276236] = true, [277714] = true, [277717] = true, [277718] = true }
 
--- Las monturas de clase (hechizos del Codex con su clase) y la misión que las
--- da (el final de su cadena en el Codex; el motor nombra las de nivel 40).
+-- Las monturas de clase (su hechizo y su clase: Datos.lua) y la misión que las
+-- da (el final de su cadena).
 local CLASE_MONTURA = {
 	[5784] = { mision = 4490, previas = { 3631, 4489, 4487, 4488 } }, -- Brujo, nivel 40
 	[23161] = { mision = 7631 },                                    -- Brujo, nivel 60
@@ -86,8 +85,8 @@ local CLASE_MONTURA = {
 }
 
 -- Tu raza: su instructor de equitación, su vendedor de monturas y su ciudad
--- (para la rebaja de la reputación). Los PNJ son los del motor (QoL/Riding y
--- los vendedores del Codex); los nombres y lugares salen del Codex.
+-- (para la rebaja de la reputación). Los nombres los da el juego y los lugares,
+-- los datos de Alfa.
 local RAZAS = {
 	Human = { instructor = 4732, vendedor = 384, faccion = 72 },
 	Dwarf = { instructor = 4772, vendedor = 1261, faccion = 47 },
@@ -248,7 +247,7 @@ function Col.Tiene(kind, id)
 	local clave = kind .. ":" .. tostring(id)
 	local v = cache[clave]
 	if v ~= nil then if v == "no" then return false elseif v == "?" then return nil end return v end
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	local item, spell
 	if kind == "mountspell" then spell = id
 	else
@@ -285,26 +284,17 @@ end
 -- Equitación y tu raza
 ---------------------------------------------------------------------------
 -- -> rango (nil: no la tienes o no se sabe), tiene la de nivel 40, tiene la de nivel 60
+-- 1.5.0: de tu habilidad de equitación (la de aprendiz llega a 75, la de oficial a 150).
 function Col.Equitacion()
-	local rango, tope = N.Cliente.RangoOficio(EQUITACION)
-	local R = A.QoL and A.QoL.Riding
-	local t1, t2
-	if R and type(R.HasRiding) == "function" then
-		local ok, a = pcall(R.HasRiding, 1)
-		local ok2, b = pcall(R.HasRiding, 2)
-		t1, t2 = ok and a or false, ok2 and b or false
-	else
-		t1, t2 = (rango or 0) > 0, (tope or 0) >= 150
-	end
-	return rango, t1, t2
+	local rango = N.Cliente.RangoOficio(EQUITACION)
+	local r = tonumber(rango) or 0
+	return rango, r > 0, r >= 150
 end
 
--- El costo de entrenar (cobre) con la rebaja de tu ciudad, del motor; nil si no lo sabe.
+-- El costo de entrenar (cobre). 1.5.0: los datos de Alfa no traen lo que cobra
+-- cada instructor; sin un dato del juego, no se dice (nunca se inventa).
 function Col.CostoEquitacion(tier, faccion)
-	local R = A.QoL and A.QoL.Riding
-	if not (R and type(R.EffectiveCost) == "function") then return nil end
-	local ok, c = pcall(R.EffectiveCost, tier, faccion)
-	return ok and tonumber(c) or nil
+	return nil
 end
 
 function Col.Raza()
@@ -368,11 +358,8 @@ local function datosDeRegistro(c, i, rec, C, kind)
 	for _, s in ipairs(rec and rec.sources or {}) do
 		local clave = DE_CODEX[s.type]
 		if s.type == "quest" and s.quest then
-			-- Las misiones "Legacy Reward: ..." son las recompensas del Legado.
-			-- (el nombre en inglés está en el índice de búsqueda del Codex)
-			local blob = C.Index("quest")
+			-- Las recompensas del Legado (sus objetos: Col.LEGADO).
 			if Col.LEGADO[id] then clave = "legado" end
-			if type(blob) == "string" and string.find(blob, "\2legacy reward[^\1]*\1" .. tostring(s.quest) .. ",") then clave = "legado" end
 		end
 		bits = sumarBit(bits, BIT[clave or "otro"])
 		if s.type == "vendor" and type(s.cost) == "number" and s.cost > 0 then precio = min(precio or s.cost, s.cost) end
@@ -437,10 +424,11 @@ local function completar(c, C, kind)
 			end
 		end
 	end)
-	-- Monturas del diario que ya tienes y que el Codex no conoce.
+	-- 1.5.0: las monturas del diario del juego que ningún objeto enseña (las que
+	-- el juego no esconde, y las tuyas).
 	if d then
 		for sid, e in pairs(d) do
-			if e.tiene and not hechizos[sid] and not vistos[sid] and not C.Spell(sid) then
+			if (e.tiene or not e.oculta) and not hechizos[sid] and not vistos[sid] and not M.Base.MONTURAS_CLASE[sid] then
 				local i = agregarFila(c, sid, nil, e.nombre, 0, "mountspell")
 				c.src[i], c.nivel[i], c.lado[i], c.spell[i], c.tier[i] = BIT.otro, 0, e.lado, sid, 0
 			end
@@ -550,14 +538,14 @@ local function insigniaTiene(f, t, kind)
 	else f.insignias[#f.insignias + 1] = { L["El juego no dice si la tienes"], "neutro" } end
 end
 
--- El lugar más cercano a ti (el buscador del motor): en out.s (lugar) y out.t (segundos).
+-- El lugar más cercano a ti (M.Lk.Nearest): en out.s (lugar) y out.t (segundos).
 local function masCerca(spawns, out)
-	local Lk = A.Lookup
-	if Lk and Lk.Nearest and spawns then out.s, out.t = Lk.Nearest(spawns, M.Aqui(), true) end
+	local Lk = M.Lk
+	if Lk and Lk.Nearest and spawns then out.s, out.t = Lk.Nearest(spawns, M.Aqui()) end
 end
 
 local function filaNpc(id, texto)
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	local npc = C and C.Npc(id)
 	if not npc then return nil end
 	local cerca = {}
@@ -578,7 +566,7 @@ end
 function Col.Enriquecer(f, rec, kind, id)
 	local t = Col.Tiene(kind, id)
 	insigniaTiene(f, t, kind)
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	local filas = {}
 	local nivel = rec.reqLevel or 0
 	local miNivel = M.MiNivel()
@@ -655,7 +643,7 @@ end
 -- La ficha de una montura que es un hechizo (de clase o del diario)
 ---------------------------------------------------------------------------
 function Col.FichaHechizo(sid)
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	if not (C and sid) then return nil end
 	local s = C.Spell(sid)
 	local nombre = M.Nombre("mountspell", sid)
@@ -723,20 +711,23 @@ M.GUIAS.montura = L["Mi primera montura"]
 M.FICHAS_GUIA = M.FICHAS_GUIA or {}
 
 -- Las monturas que vende un PNJ, de la más barata a la más cara: { id, precio, tier }
+-- (1.5.0: lo que vende, de AlfaDatos.Vende, y cuáles son monturas)
 local function monturasDe(vendedor)
-	local C = M.CodexListo()
+	local C = M.DatosListos()
+	local D = rawget(_G, "AlfaDatos")
 	local out = {}
-	if not (C and vendedor) then return out end
-	C.Each("mount", function(id, _, _, status)
-		if status then return end
-		local rec = C.Item(id)
-		for _, s in ipairs(rec and rec.sources or {}) do
-			if s.type == "vendor" and s.npc == vendedor then
-				out[#out + 1] = { id = id, precio = s.cost or 0, tier = tierDe(rec) }
-				break
+	if not (C and D and D.Vende and vendedor) then return out end
+	local ok, lista = pcall(D.Vende, vendedor)
+	for _, v in ipairs(ok and lista or {}) do
+		local rec = C.Item(v.id)
+		if rec and rec.kind == "mount" then
+			local precio = 0
+			for _, s in ipairs(rec.sources or {}) do
+				if s.type == "vendor" and s.npc == vendedor then precio = s.cost or 0 break end
 			end
+			out[#out + 1] = { id = v.id, precio = precio, tier = tierDe(rec) }
 		end
-	end)
+	end
 	sort(out, function(a, b) if a.precio ~= b.precio then return a.precio < b.precio end return a.id < b.id end)
 	return out
 end
@@ -818,7 +809,7 @@ M.FICHAS_GUIA.montura = function()
 
 	-- La montura de tu clase, si la hay.
 	local deClase = {}
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	for sid in pairs(CLASE_MONTURA) do
 		local s = C and C.Spell(sid)
 		if s and s.class == p.class then
@@ -840,6 +831,7 @@ M.FICHAS_GUIA.montura = function()
 	}
 	f.parrafos = { { titulo = L["Paso a paso"], textos = pasos, arriba = false } }
 	if not r then f.nota = L["Alfa no tiene el instructor de tu raza: busca «equitación» en PNJ."] end
+	if r and not costo then f.nota = L["Lo que cobra el instructor lo verás al hablar con él."] end
 	f.acciones.guiar = siguiente and function() return F.Guiar("npc", siguiente) end or nil
 	f.acciones.mapa = F.PuntosDe(f.secciones)
 	return f

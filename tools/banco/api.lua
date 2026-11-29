@@ -113,12 +113,26 @@ do
     return rtostring(v)
   end
   local guardadas = {}
+  -- 1.5.0 (C74): BANCO_SECRETOS=azar: cada respuesta sale en secreto o no, al
+  -- azar (como el juego, que esconde unas sí y otras no según dónde estás), con
+  -- una semilla fija (BANCO_SEMILLA, de fábrica 150): la misma corrida sale igual.
+  local azar = os and os.getenv and os.getenv("BANCO_SECRETOS") == "azar"
+  local semilla = tonumber(os and os.getenv and os.getenv("BANCO_SEMILLA") or "150") or 150
+  SECRETOS_AZAR = azar
+  SECRETOS_SEMILLA = semilla
+  SECRETOS_AL_AZAR = 0
+  local function toca()
+    semilla = (semilla * 1103515245 + 12345) % 2147483648
+    return math.floor(semilla / 65536) % 2 == 0
+  end
   function SECRETOS_PRENDER(nombres)
     for _, n in ipairs(nombres) do
       local f = rawget(_G, n)
       if guardadas[n] == nil and rtype(f) == "function" then
         guardadas[n] = f
         rawset(_G, n, function(...)
+          if azar and not toca() then return f(...) end
+          if azar then SECRETOS_AL_AZAR = SECRETOS_AL_AZAR + 1 end
           local r = { f(...) }
           for i = 1, table.maxn(r) do if r[i] ~= nil then r[i] = nuevo(r[i]) end end
           return unpack(r, 1, table.maxn(r))
@@ -200,8 +214,46 @@ function strsplit(sep, s, n)
 end
 function strjoin(sep, ...) return table.concat({ ... }, sep) end
 function strconcat(...) return table.concat({ ... }) end
-bit = { band = function(a, b) return 0 end, bor = function() return 0 end, bxor = function() return 0 end,
-  lshift = function() return 0 end, rshift = function() return 0 end }
+-- 1.5.0: la biblioteca bit de verdad (como la del juego, LuaBitOp: 32 bits y el
+-- resultado con signo). Antes daba siempre 0 y las máscaras (razas, clases,
+-- banderas) no cerraban nada en el banco.
+do
+  local floor = math.floor
+  local M32 = 4294967296
+  local function u32(x) x = floor(tonumber(x) or 0) % M32 if x < 0 then x = x + M32 end return x end
+  local function con_signo(x) if x >= 2147483648 then return x - M32 end return x end
+  local function op2(a, b, f)
+    local r, p = 0, 1
+    for _ = 1, 32 do
+      local ra, rb = a % 2, b % 2
+      if f(ra, rb) then r = r + p end
+      a, b, p = (a - ra) / 2, (b - rb) / 2, p * 2
+    end
+    return r
+  end
+  local function y(ra, rb) return ra == 1 and rb == 1 end
+  local function o(ra, rb) return ra == 1 or rb == 1 end
+  local function ox(ra, rb) return ra ~= rb end
+  local function junta(f, ...)
+    local n = select("#", ...)
+    local r = u32((select(1, ...)))
+    for i = 2, n do r = op2(r, u32((select(i, ...))), f) end
+    return con_signo(r)
+  end
+  bit = {
+    tobit = function(x) return con_signo(u32(x)) end,
+    band = function(...) return junta(y, ...) end,
+    bor = function(...) return junta(o, ...) end,
+    bxor = function(...) return junta(ox, ...) end,
+    bnot = function(x) return con_signo(M32 - 1 - u32(x)) end,
+    lshift = function(x, n) return con_signo(u32(u32(x) * 2 ^ (floor(n) % 32))) end,
+    rshift = function(x, n) return con_signo(floor(u32(x) / 2 ^ (floor(n) % 32))) end,
+    arshift = function(x, n)
+      local v = con_signo(u32(x))
+      return con_signo(u32(floor(v / 2 ^ (floor(n) % 32))))
+    end,
+  }
+end
 function CopyTable(t) local o = {} for k, v in pairs(t) do o[k] = type(v) == "table" and CopyTable(v) or v end return o end
 function Mixin(o, ...) for i = 1, select("#", ...) do for k, v in pairs((select(i, ...))) do o[k] = v end end return o end
 function CreateFromMixins(...) return Mixin({}, ...) end

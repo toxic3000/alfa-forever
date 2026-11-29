@@ -417,8 +417,8 @@ panel:Show()
 
 local function conRecompensas(lista, completa, fn, sinMotor)
   local Mi = Co.Misiones
-  local R = A.QoL and A.QoL.Rewards
-  local rank = R and R.Rank
+  -- 1.5.0 (puente): las recompensas son de Alfa (Alfa_Comodidades/Recompensas.lua), no del motor.
+  local R = Co.Recompensas
   local qi = QuestInfoFrame
   QuestInfoFrame = { rewardsFrame = panel }
   con(_G, {
@@ -427,18 +427,13 @@ local function conRecompensas(lista, completa, fn, sinMotor)
     GetQuestItemLink = function(_, i) return "item:" .. (7000 + i) end,
   }, function()
     if sinMotor or not R then
-      local q = A.QoL
-      if q then
-        local antes = q.Rewards
-        q.Rewards = nil
-        local ok, e = pcall(fn, Mi)
-        q.Rewards = antes
-        if not ok then error(e) end
-      else
-        fn(Mi)
-      end
+      local antes = Co.Recompensas
+      Co.Recompensas = nil
+      local ok, e = pcall(fn, Mi)
+      Co.Recompensas = antes
+      if not ok then error(e) end
     else
-      con(R, { ReadChoices = function() return lista, completa end, Rank = rank }, function() fn(Mi) end)
+      con(R, { Leer = function() return lista, completa end }, function() fn(Mi) end)
     end
   end)
   QuestInfoFrame = qi

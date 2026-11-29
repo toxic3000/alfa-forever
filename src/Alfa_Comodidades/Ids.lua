@@ -13,7 +13,7 @@
 -- motor. Nada con valores secretos ni en cuadros prohibidos (IsForbidden).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local Id = {}
 M.Ids = Id

@@ -13,3 +13,4 @@ Pnj.lua
 ObjetosMundo.lua
 Objetos.lua
 Botin.lua
+Mazmorras.lua

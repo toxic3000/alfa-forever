@@ -22,10 +22,93 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
-M.N, M.A, M.L = N, A, L
+M.N, M.L = N, L
+
+-- 1.5.0: las comodidades propias (Alfa_Comodidades, AlfaComodidades), sin el
+-- motor: las marcas, lo protegido, lo que se vende solo. Carga después de
+-- Bolsas: se busca al usarlo.
+function M.Comodidades()
+	local C = rawget(_G, "AlfaComodidades")
+	return type(C) == "table" and C or nil
+end
+
+-- 1.5.0 (R48): lo que tus misiones piden de un objeto, sin el motor: qué
+-- misiones lo piden (los datos de Alfa, AlfaDatos.PideObjeto) y, de las que
+-- llevas en tu registro, cuánto falta según el juego (C_QuestLog: el objetivo
+-- de objeto con su nombre; si el juego no lo dice, la cuenta de los datos
+-- menos lo que llevas en las bolsas). Nunca en combate (los datos no se cargan
+-- en combate); sin datos, nada.
+-- -> falta (0 si nada), título de la misión que más pide, qid
+local function nombreObjeto(id)
+	local CI = rawget(_G, "C_Item")
+	local f = type(CI) == "table" and CI.GetItemNameByID
+	if type(f) ~= "function" then return nil end
+	local ok, s = pcall(f, id)
+	s = ok and N.Leer(s)
+	return type(s) == "string" and s ~= "" and s or nil
+end
+
+-- cargar: cargar los datos si faltan (al aceptar, con el banco); sin él (al
+-- pintar las bolsas) solo si ya están, con sus índices armados.
+function M.FaltaDeMisiones(id, cargar)
+	id = tonumber(id)
+	local AD = rawget(_G, "AlfaDatos")
+	local Cl = N.Cliente
+	if not (id and type(AD) == "table" and AD.PideObjeto and AD.Mision and Cl and Cl.EnMision) then return 0 end
+	if InCombatLockdown and InCombatLockdown() then return 0 end
+	if AD.Listo and not AD.Listo() then
+		if not (cargar and AD.Cargar and AD.Cargar()) then return 0 end
+	end
+	if not cargar and AD.IndicesListos and not AD.IndicesListos() then return 0 end
+	local ok, qs = pcall(AD.PideObjeto, id)
+	if not ok or type(qs) ~= "table" then return 0 end
+	local nombre
+	local mas, titulo, deCual = 0, nil, nil
+	for _, q in ipairs(qs) do
+		if Cl.EnMision(q) and not (Cl.ListaParaEntregar and Cl.ListaParaEntregar(q)) then
+			local f
+			local objs = Cl.ObjetivosMision and Cl.ObjetivosMision(q)
+			if type(objs) == "table" then
+				nombre = nombre or nombreObjeto(id)
+				local deObjeto, uno = 0, nil
+				for _, o in ipairs(objs) do
+					if o.type == "item" then
+						deObjeto = deObjeto + 1
+						uno = uno or o
+						if nombre and type(o.text) == "string" and o.text:find(nombre, 1, true) then
+							f = o.finished and 0 or math.max(0, (o.numRequired or 0) - (o.numFulfilled or 0))
+						end
+					end
+				end
+				if f == nil and deObjeto == 1 and uno then
+					f = uno.finished and 0 or math.max(0, (uno.numRequired or 0) - (uno.numFulfilled or 0))
+				end
+			end
+			if f == nil then
+				local okM, m = pcall(AD.Mision, q)
+				local ob = okM and type(m) == "table" and m.objetivos
+				for i = 1, type(ob) == "table" and #ob - 1 or 0, 3 do
+					if ob[i] == 2 and ob[i + 1] == id then
+						f = math.max(0, (tonumber(ob[i + 2]) or 1) - ((Cl.CuantosObjetos and Cl.CuantosObjetos(id)) or 0))
+					end
+				end
+			end
+			if (f or 0) > mas then
+				mas, deCual = f, q
+				titulo = Cl.TituloMision and Cl.TituloMision(q) or nil
+			end
+		end
+	end
+	return mas, titulo, deCual
+end
+
+-- Lo que la guía pide para un paso de más adelante (no se deposita ni se vende).
+function M.GuardaLaGuia(id)
+	local C = M.Comodidades()
+	return C and type(C.LoProtege) == "function" and C.LoProtege("guia", id) or false
+end
 M.ID = "bolsas"
 
 local type, tonumber, pairs, pcall = type, tonumber, pairs, pcall

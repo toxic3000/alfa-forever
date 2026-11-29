@@ -93,6 +93,17 @@ function P.Medidos()
 	return out
 end
 
+-- 1.5.0: el reino donde se midió una salida (las vueltas dependen de cuándo
+-- arrancó cada servidor: lo medido en otro reino no vale aquí).
+local function reino()
+	local f = rawget(_G, "GetRealmName")
+	local ok, r = false, nil
+	if type(f) == "function" then ok, r = pcall(f) end
+	if ok and type(r) == "string" and r ~= "" and not (issecretvalue and issecretvalue(r)) then return r end
+	return "?"
+end
+P.Reino = reino
+
 -- La espera y el viaje de un transporte desde un lado, llegando ahí `despues` segundos desde ahora.
 function P.Espera(t, lado, despues)
 	local d = cuenta()
@@ -100,6 +111,7 @@ function P.Espera(t, lado, despues)
 	if type(b) ~= "table" then return nil, nil end
 	local viaje = tonumber(b.viaje)
 	local salida, periodo = tonumber(b.salida), t.periodo
+	if b.reino and b.reino ~= reino() then salida = nil end
 	local espera
 	if salida and periodo and periodo > 0 then
 		local llego = P.Servidor() + (despues or 0)
@@ -208,15 +220,22 @@ function V.Anotar(tipo, datos, deOtro)
 		if not id or (lado ~= "a" and lado ~= "b") then return false end
 		d.barcos[id] = d.barcos[id] or {}
 		local b = d.barcos[id][lado] or {}
-		if deOtro and b.salida then return false end
+		-- Lo de otro no pisa lo tuyo de este reino.
+		if deOtro and b.salida and not b.deOtro and b.reino == reino() then return false end
 		local salida, viaje = tonumber(datos.salida), tonumber(datos.viaje)
-		if salida then b.salida = salida end
+		if salida then
+			b.salida, b.reino = salida, reino()
+			b.visto = tonumber(datos.visto) or P.Servidor()
+			b.deOtro = deOtro and true or nil
+		end
 		if viaje and viaje > 5 and viaje < 900 then
 			b.viajeM = promedio(b.viajeM, viaje)
 			b.viaje = b.viajeM.s
 		end
 		d.barcos[id][lado] = b
 		cambio()
+		-- (Alfa_Mundo/Horarios.lua: lo que mediste tú se comparte con la hermandad)
+		if salida and B.Emitir then B.Emitir("NAV_TRANSIT", { [id] = true }, not deOtro) end
 		return true
 	end
 	return false
@@ -229,7 +248,10 @@ function V.Aprendido()
 	for k, v in pairs(d.vuelos) do out.vuelos[k] = v.s end
 	for id, lados in pairs(d.barcos) do
 		out.barcos[id] = {}
-		for lado, b in pairs(lados) do out.barcos[id][lado] = { salida = b.salida, viaje = b.viaje } end
+		for lado, b in pairs(lados) do
+			out.barcos[id][lado] = { salida = b.salida, viaje = b.viaje, visto = b.visto, reino = b.reino, propio = not b.deOtro }
+		end
+
 	end
 	return out
 end
@@ -363,20 +385,15 @@ end
 function P.HeredarDelMotor()
 	local d = personaje()
 	if not d or d.delMotor then return end
-	local Nv = P.Motor()
-	if not Nv then return end
+	-- 1.5.0: sin preguntarle al motor. Los vuelos que ya conocías están en lo
+	-- guardado de este personaje (AlfaCharDB.flags.taxi, la ruta de siempre):
+	-- se leen tal cual; la posada se aprende la próxima vez que uses la piedra.
 	d.delMotor = true
-	local ok, k = pcall(function() return Nv.GetKnownTaxiNodes and Nv.GetKnownTaxiNodes() end)
-	if ok and type(k) == "table" then
+	local s = type(AlfaCharDB) == "table" and AlfaCharDB.flags
+	local k = type(s) == "table" and s.taxi
+	if type(k) == "table" then
 		for id, si in pairs(k) do
 			if si and tonumber(id) then d.conocidos[tonumber(id)] = true end
-		end
-	end
-	if not d.piedra then
-		local ok2, inn = pcall(function() return Nv.BoundInn and Nv.BoundInn() end)
-		local Cl = P.Cl()
-		if ok2 and type(inn) == "table" and inn.c and inn.wx and inn.wy then
-			d.piedra = { c = inn.c, wx = inn.wx, wy = inn.wy, nombre = Cl and Cl.Hogar and Cl.Hogar() or nil }
 		end
 	end
 	cambio()

@@ -136,7 +136,8 @@ step("«Entregar mis misiones» (solo listas): lo de fuera, en una nota, con su 
   check(def ~= nil, "no armó «Entregar mis misiones»")
   local notas = {}
   for _, paso in ipairs(def and def.steps or {}) do
-    for _, g in ipairs(paso.goals) do if g.t == "note" and tostring(g.text):find("Fuera de este plan", 1, true) then notas[#notas + 1] = g.text end end
+    -- (1.5.0, U47: el plan de cerrar misiones ahora es tu «ruta de entregas»)
+    for _, g in ipairs(paso.goals) do if g.t == "note" and tostring(g.text):find("Fuera de esta ruta de entregas", 1, true) then notas[#notas + 1] = g.text end end
   end
   check(#notas == 1, "lo que queda fuera no va en una sola nota: " .. #notas)
   local n = notas[1] or ""

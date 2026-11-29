@@ -78,57 +78,85 @@ end)
 ---------------------------------------------------------------------------
 -- 7. Cuando caes
 ---------------------------------------------------------------------------
-step("Cuando caes: el consejo del motor, con números, una vez por caída", function()
-  local g, Q = UnitIsGhost, A.QoL.GetDeathAdvice
-  local ul = UnitLevel
+-- puente 1.5.0: el consejo es solo de Alfa (sin el del motor): tu cuerpo
+-- (C_DeathInfo), las yardas del juego (C_Map) y la debilidad de tu nivel; la
+-- flecha por N.Viaje.Destino.
+local N = AlfaNucleo
+local function conCuerpo(yardas, fn)
+  local Mp, Di = C_Map, C_DeathInfo
+  local V = N.Viaje
+  local destino = V and V.Destino
+  local puesto
+  C_DeathInfo = { GetCorpseMapPosition = function(m) return { x = 0.6, y = 0.4, GetXY = function() return 0.6, 0.4 end } end }
+  C_Map = setmetatable({
+    GetBestMapForUnit = function() return 1411 end,
+    GetPlayerMapPosition = function() return { x = 0.5, y = 0.5, GetXY = function() return 0.5, 0.5 end } end,
+    GetWorldPosFromMapPos = function(_, v)
+      local x = v.GetXY and v:GetXY() or v.x
+      local w = x >= 0.55 and yardas or 0
+      return 1, { x = w, y = 0, GetXY = function() return w, 0 end }
+    end,
+  }, { __index = Mp })
+  if V then V.Destino = function(map, x, y, nombre) puesto = { map = map, x = x, y = y, nombre = nombre } return {} end end
+  local ok, e = pcall(fn, function() return puesto end)
+  C_Map, C_DeathInfo = Mp, Di
+  if V then V.Destino = destino end
+  if not ok then error(e, 0) end
+end
+
+step("Cuando caes: el consejo de Alfa, con números, una vez por caída", function()
+  local g, ul = UnitIsGhost, UnitLevel
   UnitIsGhost = function() return true end
   UnitLevel = function() return 30 end
-  A.QoL.GetDeathAdvice = function()
-    return { choice = "corpse", corpseYards = 230, corpseSeconds = 33, healerYards = 90, sickness = 600 }
-  end
-  local n = #dichos
-  conLya(function()
-    FIRE_EVENT("PLAYER_DEAD")
-    FIRE_EVENT("PLAYER_ALIVE")
-    RUN_TIMERS(3)
+  conCuerpo(230, function(puesto)
+    local n = #dichos
+    conLya(function()
+      FIRE_EVENT("PLAYER_DEAD")
+      FIRE_EVENT("PLAYER_ALIVE")
+      RUN_TIMERS(3)
+    end)
+    local c = dijo("Tu cuerpo está a", n)
+    check(c and c.importante, "Lya no dijo a cuánto está tu cuerpo")
+    check(c and c.texto:find("25 %", 1, true) and c.texto:find("10 min", 1, true), "no dijo lo que cuesta el ángel a tu nivel: " .. tostring(c and c.texto))
+    check(c and c.texto:find("33 s", 1, true), "no dijo cuánto tardas corriendo (230 yardas): " .. tostring(c and c.texto))
+    check(c and c.texto:find("Yo correría por tu cuerpo", 1, true), "no dijo qué conviene")
+    check(c and c.acciones and c.acciones[1].texto == "Vuelve a tu cuerpo", "falta «Vuelve a tu cuerpo»")
+    local p = puesto()
+    check(p and p.map == 1411 and math.abs(p.x - 60) < 0.01 and math.abs(p.y - 40) < 0.01, "la flecha no quedó en tu cuerpo en 0-100")
+    local n2 = #dichos
+    conLya(function() FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
+    check(not dijo("ángel", n2), "Lya repitió el consejo en la misma caída")
+    FIRE_EVENT("PLAYER_UNGHOST")
   end)
-  local c = dijo("Tu cuerpo está a", n)
-  check(c and c.importante, "Lya no dijo a cuánto está tu cuerpo")
-  check(c and c.texto:find("25 %", 1, true) and c.texto:find("10 min", 1, true), "no dijo lo que cuesta el ángel a tu nivel: " .. tostring(c and c.texto))
-  check(c and c.texto:find("Yo correría por tu cuerpo", 1, true), "no dijo qué conviene")
-  check(c and not c.acciones, "con el motor sosteniendo la flecha, Lya ofreció otra")
-  local n2 = #dichos
-  conLya(function() FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
-  check(not dijo("ángel", n2), "Lya repitió el consejo en la misma caída")
-  A.QoL.GetDeathAdvice = function() return { choice = "healer", corpseYards = 900, corpseSeconds = 130, healerYards = 40, sickness = 0 } end
-  local n3 = #dichos
-  conLya(function() FIRE_EVENT("PLAYER_DEAD") FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
-  local c3 = dijo("conviene el ángel", n3)
-  check(c3 and c3.texto:find("no quedas débil", 1, true), "sin debilidad, Lya no dijo que conviene el ángel")
-  UnitIsGhost, A.QoL.GetDeathAdvice, UnitLevel = g, Q, ul
+  -- Lejos y con debilidad corta comparada: conviene el ángel.
+  conCuerpo(9000, function()
+    local n3 = #dichos
+    conLya(function() FIRE_EVENT("PLAYER_DEAD") FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
+    local c3 = dijo("conviene el ángel", n3)
+    check(c3 and c3.texto:find("10 min", 1, true), "lejos de tu cuerpo, Lya no dijo que conviene el ángel")
+    FIRE_EVENT("PLAYER_UNGHOST")
+  end)
+  UnitIsGhost, UnitLevel = g, ul
 end)
 
-step("Cuando caes: sin el motor, la flecha a tu cuerpo en 0-100; apagado, nada", function()
-  local g, Q, Di, nav, ul = UnitIsGhost, A.QoL.GetDeathAdvice, C_DeathInfo, A.Nav.SetTarget, UnitLevel
+step("Cuando caes: a nivel bajo no quedas débil; apagado, nada", function()
+  local g, ul = UnitIsGhost, UnitLevel
   UnitIsGhost = function() return true end
   UnitLevel = function() return 8 end
-  A.QoL.GetDeathAdvice = function() return nil end
-  C_DeathInfo = { GetCorpseMapPosition = function(m) return { x = 0.6, y = 0.4, GetXY = function() return 0.6, 0.4 end } end }
-  local puesto
-  A.Nav.SetTarget = function(map, x, y, nombre) puesto = { map = map, x = x, y = y, nombre = nombre } return {} end
-  local n = #dichos
-  conLya(function() FIRE_EVENT("PLAYER_DEAD") FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
-  check(puesto and puesto.map == 1411 and math.abs(puesto.x - 60) < 0.01 and math.abs(puesto.y - 40) < 0.01,
-    "la flecha no quedó en tu cuerpo en 0-100")
-  local c = dijo("no quedas débil", n)
-  check(c and c.acciones and c.acciones[1].texto == "Vuelve a tu cuerpo", "sin el motor, falta «Vuelve a tu cuerpo»") -- 1.4.0 (45): antes «Llévame a mi cuerpo»
-  A.Set("lya.muerte", false)
-  local n2 = #dichos
-  conLya(function() FIRE_EVENT("PLAYER_DEAD") FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
-  check(not dijo("ángel", n2), "con lya.muerte apagado Lya dio el consejo")
-  A.Set("lya.muerte", true)
-  FIRE_EVENT("PLAYER_UNGHOST")
-  UnitIsGhost, A.QoL.GetDeathAdvice, C_DeathInfo, A.Nav.SetTarget, UnitLevel = g, Q, Di, nav, ul
+  conCuerpo(400, function()
+    local n = #dichos
+    conLya(function() FIRE_EVENT("PLAYER_DEAD") FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
+    local c = dijo("no quedas débil", n)
+    check(c and c.acciones and c.acciones[1].texto == "Vuelve a tu cuerpo", "a nivel 8, falta «Vuelve a tu cuerpo» o «no quedas débil»")
+    FIRE_EVENT("PLAYER_UNGHOST")
+    A.Set("lya.muerte", false)
+    local n2 = #dichos
+    conLya(function() FIRE_EVENT("PLAYER_DEAD") FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
+    check(not dijo("ángel", n2), "con lya.muerte apagado Lya dio el consejo")
+    A.Set("lya.muerte", true)
+    FIRE_EVENT("PLAYER_UNGHOST")
+  end)
+  UnitIsGhost, UnitLevel = g, ul
 end)
 
 ---------------------------------------------------------------------------
@@ -323,10 +351,13 @@ end)
 step("Mundo: los rincones por descubrir de tu zona, con la experiencia que dio el último", function()
   local Ds, Geo = Mn.Descubrir, Mn.Geo
   check(Mn.Capas.PorId("zonas.porDescubrir") and Mn.Capas.PorId("viaje.vuelosFaltan"), "las capas nuevas no están en el control de capas")
-  local zonaReal, ZA, X = Ds.Zona, A.UI.ZoneArt, C_MapExplorationInfo
+  local zonaReal, X = Ds.Zona, C_MapExplorationInfo
   Ds.Zona = function() return 1411 end
-  A.UI.ZoneArt = setmetatable({ FullOverlays = function() return { 256, 256, { 100, 100, 0, 0, 1 }, { 200, 100, 500, 300, 2 } } end }, { __index = ZA })
-  C_MapExplorationInfo = { GetExploredMapTextures = function() return { { textureWidth = 100, textureHeight = 100, offsetX = 0, offsetY = 0 } } end }
+  -- puente 1.5.0: las piezas que Alfa ya conoce (de otro personaje: Exploracion.lua), no la tabla del motor.
+  local piezas = AlfaNucleo.Datos("mundo")
+  local antesPiezas = piezas.piezas
+  piezas.piezas = { [1411] = { ["100:100:0:0"] = "100,100,0,0,0,1", ["200:100:500:300"] = "200,100,500,300,0,2" } }
+  C_MapExplorationInfo = { GetExploredMapTextures = function() return { { textureWidth = 100, textureHeight = 100, offsetX = 0, offsetY = 0, fileDataIDs = { 1 } } } end }
   local r = Ds.Rincones(1411)
   check(#r == 1 and math.abs(r[1].x - 600 / 1002 * 100) < 0.01 and math.abs(r[1].y - 350 / 668 * 100) < 0.01, "los rincones por descubrir están mal")
   ERR_ZONE_EXPLORED_XP = "Descubierto: %s: %d puntos de experiencia."
@@ -345,7 +376,8 @@ step("Mundo: los rincones por descubrir de tu zona, con la experiencia que dio e
   RUN_TIMERS(2)
   check(not capaPines("mundo.porDescubrir") or #capaPines("mundo.porDescubrir") == 0, "apagada, la capa siguió")
   A.Set("mundo.porDescubrir", true)
-  Ds.Zona, A.UI.ZoneArt, C_MapExplorationInfo = zonaReal, ZA, X
+  Ds.Zona, C_MapExplorationInfo = zonaReal, X
+  piezas.piezas = antesPiezas
 end)
 
 step("Mundo: los vuelos que te faltan en tu zona; clic, la flecha", function()
@@ -388,6 +420,8 @@ step("Mazmorras: la tarjeta del jefe por tu papel, con tus misiones, sin atrapar
   local Ev, D, P = Mz.EnVivo, Mz.D, Mz.P
   local ii, guid, listo, actual, jefes, estado, isv, icl = IsInInstance, UnitGUID, D.Listo, D.MazmorraActual, D.Jefes, P.Estado, issecretvalue, InCombatLockdown
   local SECRETO = {}
+  -- 1.5.0 (O57): los consejos viven en Alfa_Mazmorras_Consejos, a pedido.
+  check(D.CargarConsejos and D.CargarConsejos(), "no se cargaron los consejos de las mazmorras (a pedido)")
   local objetivo = "Creature-0-1-2-3-644-00001"
   IsInInstance = function() return true, "party" end
   UnitGUID = function(u) if u == "target" then return objetivo end return "Player-1-0001" end

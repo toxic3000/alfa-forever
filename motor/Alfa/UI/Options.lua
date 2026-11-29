@@ -22,24 +22,133 @@
 
 local ADDON, ns = ...
 local B = AlfaBase
-local UI, Theme, W = ns.UI, ns.Theme, ns.Widgets
 -- 1.4.8: el Kit de Alfa (src/Alfa_Nucleo/Kit). El núcleo carga después del
 -- motor: K lo busca al usarlo (la ventana se arma al abrirla, ya con el Kit).
-local K = setmetatable({}, { __index = function(_, k)
-	local Nu = rawget(_G, "AlfaNucleo")
-	local Kit = type(Nu) == "table" and rawget(Nu, "Kit")
-	return type(Kit) == "table" and Kit[k] or nil
-end })
+-- 1.5.0: la ventana entera con las piezas de Alfa (Kit/Piel.lua, Piezas.lua,
+-- Armazon.lua): Pi = la piel, P = las piezas, Ar = el armazón. Igual, al usarlas.
+local K, Pi, P, Ar
+do
+	local function kit()
+		local Nu = rawget(_G, "AlfaNucleo")
+		local Kit = type(Nu) == "table" and rawget(Nu, "Kit")
+		return type(Kit) == "table" and Kit or nil
+	end
+	K = setmetatable({}, { __index = function(_, k) local Kit = kit() return Kit and Kit[k] end })
+	local function parte(nombre)
+		return setmetatable({}, { __index = function(_, k)
+			local Kit = kit()
+			local t = Kit and Kit[nombre]
+			return type(t) == "table" and t[k] or nil
+		end })
+	end
+	Pi, P, Ar = parte("Piel"), parte("Piezas"), parte("Armazon")
+end
 local L = ns.L
 local floor, max, min, ipairs, pairs, type = math.floor, math.max, math.min, ipairs, pairs, type
 
-local SH = W.SHELL
+-- Las medidas del armazón (Ar.MEDIDAS): se leen al usarlas.
+local SH = setmetatable({}, { __index = function(_, k) local m = Ar.MEDIDAS return m and m[k] end })
 local GAP = 24 -- between the two columns of the Recorder's and About's tiles
 -- Los textos nuevos de la interfaz: claves en espanol (Interfaz/Textos.lua).
-local T = ns.T
+local T = B.T
 
 local O = {}
-UI.Options = O
+
+---------------------------------------------------------------------------
+-- 1.5.0: COMPATIBILIDAD CON EL MOTOR. Lo que la ventana todavía lee del motor
+-- porque aún no tiene pareja propia; todo pasa por aquí y se va con Polestar
+-- (docs/notas-1.5.0/ventana.md, «Lo que queda»). Cada uno da nil sin el motor
+-- y quien lo usa sigue andando sin él.
+--   Motor.Nav()      la flecha del motor: HandoffOption/handoff (Shortest Path
+--                    Forever), ToggleArrow (con sus avisos)
+--   Motor.Guia()     el motor de guías (Engine): solo si AlfaGuia no está
+--   Motor.UI()       las ventanas del motor: Picker, StepSummary/GoalText,
+--                    ShowLineStyle, ClassCard, Packs, Thanks (sus páginas)
+--   Motor.Rutas()    RouteLines (los estilos de la línea de ruta)
+--   Motor.Buscar()   Search + Codex (el buscador «En todo Alfa»)
+--   Motor.Mando()    Gamepad (navegar la ventana con el mando, filas de tecla)
+-- Y lo que el motor lee de la ventana (UI.Options, UI.ShowOptions,
+-- UI.settingsCategory): se publica al final del archivo.
+---------------------------------------------------------------------------
+local Motor = {}
+-- Ayudantes propios de la ventana (en una tabla: el archivo llega al tope de 200 locales).
+local Pr = {}
+function Motor.Nav() return ns.Nav end
+function Motor.Guia() if rawget(_G, "AlfaGuia") then return nil end return ns.Engine end
+function Motor.UI() return ns.UI end
+function Motor.Rutas() return ns.RouteLines end
+function Motor.Buscar() return ns.Search, ns.Codex end
+function Motor.Mando() return ns.Gamepad end
+
+-- El motor de guías propio (src/Alfa_Rutas/Motor.lua, AlfaGuia) primero; el
+-- del motor solo mientras AlfaGuia no está.
+function Pr.alfaGuia()
+	local AG = rawget(_G, "AlfaGuia")
+	return type(AG) == "table" and AG or nil
+end
+-- -> { titulo } de la guía que sigues, o nil.
+function Pr.guiaActual()
+	local AG = Pr.alfaGuia()
+	if AG and type(AG.Actual) == "function" then
+		local ok, g = pcall(AG.Actual)
+		if ok and type(g) == "table" then return { titulo = g.titulo or g.id } end
+		return nil
+	end
+	local E = Motor.Guia()
+	if not (E and E.GetGuide) then return nil end
+	local ok, g = pcall(E.GetGuide)
+	if ok and type(g) == "table" then return { titulo = g.title or g.id } end
+end
+function Pr.puedeReiniciarGuia()
+	local AG = Pr.alfaGuia()
+	if AG then return type(AG.Reiniciar) == "function" end
+	local E = Motor.Guia()
+	return E and E.ResetProgress and true or false
+end
+function Pr.reiniciarGuia()
+	local AG = Pr.alfaGuia()
+	if AG then
+		if type(AG.Reiniciar) == "function" then pcall(AG.Reiniciar) end
+		return
+	end
+	local E = Motor.Guia()
+	if E and E.ResetProgress then E.ResetProgress() end
+end
+-- La distancia como la lee el jugador (yardas o metros: N.Viaje.Distancia).
+function Pr.distancia(yd)
+	local V = B.Viaje
+	if type(V) == "table" and type(V.Distancia) == "function" then return V.Distancia(yd) end
+	return string.format("%d yd", floor((tonumber(yd) or 0) + 0.5))
+end
+-- Los efectos de sonido del juego están prendidos (para el aviso de las
+-- misiones de clase, que suena con ellos).
+function Pr.sonidoDelJuego()
+	if not GetCVar then return true end
+	return GetCVar("Sound_EnableAllSound") ~= "0" and GetCVar("Sound_EnableSFX") ~= "0"
+end
+-- Lo guardado de la ventana por personaje (AlfaCharDB.ui: la última página y
+-- su pestaña). crear: arma las tablas si faltan.
+function Pr.estadoVentana(crear)
+	local cs = rawget(_G, "AlfaCharDB")
+	if type(cs) ~= "table" then
+		if not crear then return nil end
+		cs = {}
+		AlfaCharDB = cs
+	end
+	if type(cs.ui) ~= "table" then
+		if not crear then return nil end
+		cs.ui = {}
+	end
+	return cs.ui
+end
+-- ¿Este cliente lee una traducción de Alfa hecha con IA? (docs/IDIOMAS.md: las
+-- siete que no son español ni inglés). «Acerca de» lo dice, con el Discord.
+Pr.TRADUCCION_IA = { deDE = true, frFR = true, koKR = true, ptBR = true, ruRU = true, zhCN = true, zhTW = true }
+function Pr.traduccionIA()
+	local idioma = rawget(_G, "AlfaIdioma")
+	local loc = (type(idioma) == "function" and idioma()) or (GetLocale and GetLocale()) or nil
+	return Pr.TRADUCCION_IA[loc] == true
+end
 
 local win
 local pages, pageList = {}, {} -- name -> page; ordered list
@@ -65,8 +174,8 @@ end
 
 -- The name of the colour scheme in use.
 function O.SchemeLabel()
-	local key = Theme.SchemeKey()
-	for _, c in ipairs(Theme.SchemeChoices()) do
+	local key = Pi.Esquema()
+	for _, c in ipairs(Pi.Esquemas()) do
 		if c.value == key then return c.text end
 	end
 	return key
@@ -241,18 +350,29 @@ local GUIDE, LOOK, MAP, QUESTING, DISCOVERY, QOL, REC, ABOUT =
 	L["Guide"], L["Appearance"], L["Map"], L["Questing"], L["Discovery"], L["Quality of Life"], L["Recorder"], L["About"]
 QOL_UNIDA = QOL
 
+-- La flecha a su lugar de fábrica (Nav/Arrow.lua: N.Viaje.RestablecerFlecha).
+function Pr.puedeRestablecerFlecha()
+	local V = B.Viaje
+	return type(V) == "table" and type(V.RestablecerFlecha) == "function"
+end
+function Pr.restablecerFlecha()
+	if Pr.puedeRestablecerFlecha() then B.Viaje.RestablecerFlecha() end
+end
+
 local function resetPositions()
 	B.PonerAjuste("ui.pos", nil)
 	-- The party panel re-places itself on the change (UI/PartyPanel.lua).
 	B.PonerAjuste("party.panelPos", nil)
-	if ns.Nav and ns.Nav.ResetArrowPosition then ns.Nav.ResetArrowPosition() end
+	Pr.restablecerFlecha()
 	if win then
 		win:ClearAllPoints()
 		win:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
 	end
-	if UI.Picker and UI.Picker.frame then
-		UI.Picker.frame:ClearAllPoints()
-		UI.Picker.frame:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
+	local U = Motor.UI()
+	local hub = U and U.Picker and U.Picker.frame
+	if hub then
+		hub:ClearAllPoints()
+		hub:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
 	end
 end
 O.ResetPositions = resetPositions
@@ -269,13 +389,16 @@ local function houseOnly() return K.Clasico() end
 local function px(v) return string.format(L["%d px"], floor(v + 0.5)) end
 -- Guidance options with no effect while Shortest Path Forever guides (Nav/Handoff.lua).
 local function H(c)
-	local N = ns.Nav
+	local N = Motor.Nav()
 	return N and N.HandoffOption and N.HandoffOption(c) or c
 end
 -- Ajustes de la ventana de guía del motor que no hacen nada cuando el
 -- seguimiento de Alfa la reemplaza (Alfa_Rutas, Reemplazar "GUIDE_FRAME"):
 -- solo se ven si la ventana del motor es la que está en uso.
-local function motorVentana() return not (ns.Reemplazo and ns.Reemplazo("GUIDE_FRAME")) end
+local function motorVentana()
+	local Rz = B.Reemplazos
+	return not (type(Rz) == "table" and Rz.Reemplazo and Rz.Reemplazo("GUIDE_FRAME"))
+end
 
 -- A page's tabs and sections in their order, for modules to fill.
 local function declare(page, key, icon, order, subtitle, tabs)
@@ -326,7 +449,7 @@ local BUILTIN = {
 			help = L["Suggests objectives from later steps when you are near them, from your quest log and what is around you. They show under the step in a \"While you're here\" panel: click one to point the arrow there; right-click to dismiss it around here (dismissed twice, it stays away for the zone)."],
 			search = "while you're here, nearby objective, grab it now, on the way, later step, opportunistic, detour" },
 		{ kind = "slider", key = "behavior.whileHereRadius", label = L["How close"], min = 60, max = 400, step = 10,
-			format = function(v) return ns.FormatDistance(v) end,
+			format = function(v) return Pr.distancia(v) end,
 			help = L["How near the middle of its spawn area you must be for a suggestion to show. It goes again a little further out."],
 			child = true, disabled = function() return not B.Ajuste("behavior.whileHere") end },
 		{ kind = "toggle", key = "behavior.whileHereTurnins", label = L["Include nearby hand-ins"],
@@ -391,20 +514,20 @@ local BUILTIN = {
 			child = true, disabled = function() return not B.Ajuste("nav.arrow") end }),
 		H({ kind = "toggle", key = "nav.arrowEta", label = L["Arrival time"], help = L["Estimated time under the distance."], search = "eta, time left, travel time" }),
 		-- Alfa 1.3.9: la flecha mínima (Nav/Arrow.lua).
-		H({ kind = "toggle", key = "nav.arrowMinimo", label = ns.T("Flecha mínima"), help = ns.T("Solo la flecha y la distancia: sin la meta, sin el tiempo y sin la tarjeta del camino al muelle."),
+		H({ kind = "toggle", key = "nav.arrowMinimo", label = T("Flecha mínima"), help = T("Solo la flecha y la distancia: sin la meta, sin el tiempo y sin la tarjeta del camino al muelle."),
 			search = "minimal arrow, compact, only distance, clean, flecha mínima, sencilla" }),
 		-- Alfa 1.4.0 (33): lugar, tamaño y si la escondiste, por personaje (Nav/Arrow.lua).
-		H({ kind = "toggle", key = "nav.flechaPorPersonaje", label = ns.T("Flecha de cada personaje"), help = ns.T("Cada personaje recuerda dónde pusiste la flecha, su tamaño y si la escondiste. Apagado: la misma flecha para toda la cuenta."),
+		H({ kind = "toggle", key = "nav.flechaPorPersonaje", label = T("Flecha de cada personaje"), help = T("Cada personaje recuerda dónde pusiste la flecha, su tamaño y si la escondiste. Apagado: la misma flecha para toda la cuenta."),
 			search = "per character, position, size, hidden, por personaje, lugar, tamaño, escondida" }),
 		-- Alfa 1.4.0 (69): la tarjeta del viaje en dos renglones (Nav/Arrow.lua).
-		H({ kind = "toggle", key = "nav.viajeCompacto", label = ns.T("Tarjeta de viaje compacta"), help = ns.T("Barcos, zepelines, vuelos y portales en dos renglones; el detalle al pasar el ratón. Se cierra con su X o con clic derecho."),
+		H({ kind = "toggle", key = "nav.viajeCompacto", label = T("Tarjeta de viaje compacta"), help = T("Barcos, zepelines, vuelos y portales en dos renglones; el detalle al pasar el ratón. Se cierra con su X o con clic derecho."),
 			search = "travel card, boat, zeppelin, flight, compact, small, close, tarjeta, viaje, compacta, barco, vuelo" }),
 		{ kind = "dropdown", key = "nav.distanceUnit", label = L["Distances"], help = L["How the arrow, map tooltips, rares and the death helper show distances."], search = "units, yards, metres, metric, distance",
 			choices = { { value = "yards", label = L["Yards (the game's unit)"] }, { value = "metres", label = L["Metres"] } } },
 		H({ kind = "toggle", key = "nav.arrivalSound", label = L["Arrival sound"], help = L["A soft chime when you reach a waypoint."], search = "sound, chime, audio, ding" }),
 		H({ kind = "button", icon = "reset", button = L["Reset"], label = L["Reset arrow position"], help = L["Back to the top of the screen. Drag the arrow to move it."],
-			onClick = function() if ns.Nav and ns.Nav.ResetArrowPosition then ns.Nav.ResetArrowPosition() end end,
-			needs = function() return ns.Nav and ns.Nav.ResetArrowPosition end }),
+			onClick = function() Pr.restablecerFlecha() end,
+			needs = Pr.puedeRestablecerFlecha }),
 	} },
 	{ page = GUIDE, tab = L["Arrow & routes"], section = L["Routes"], controls = {
 		H({ kind = "toggle", key = "nav.travel", label = L["Plan travel routes"], help = L["Flights, boats and your hearthstone when they are faster. Off: the arrow points straight at the goal."],
@@ -419,12 +542,12 @@ local BUILTIN = {
 			search = "pathfinding, pathing, router, walking, avoid cliffs, mountains, fps, frame rate, performance, lag, stutter, cpu, slow" }),
 		H({ kind = "toggle", key = "nav.routeLines", label = L["Route lines"], help = "El camino a la meta en el mapa del mundo y el minimapa: una línea o puntos donde caminas, líneas donde vuelas, navegas o montas, y los tramos que siguen más tenues.",
 			search = "path line, route on map, sparkles, dots",
-			gear = { tip = L["Line style"], onClick = function() if UI.ShowLineStyle then UI.ShowLineStyle() end end } }),
+			gear = { tip = L["Line style"], onClick = function() local U = Motor.UI() if U and U.ShowLineStyle then U.ShowLineStyle() end end } }),
 		H({ kind = "dropdown", key = "nav.lineStyle", label = L["Line style"],
 			help = L["How the route lines are drawn: one solid line, Alfa's dots, or sparkles that drift along the way to the goal (dots while Reduce motion is on)."],
 			search = "route style, solid line, path line, dots, sparkles, breadcrumbs",
-			choices = ns.RouteLines and ns.RouteLines.STYLE_CHOICES or {},
-			needs = function() return ns.RouteLines end,
+			choices = function() local R = Motor.Rutas() return R and R.STYLE_CHOICES or {} end,
+			needs = function() return Motor.Rutas() ~= nil end,
 			child = true, disabled = function() return not B.Ajuste("nav.routeLines") end }),
 		{ kind = "toggle", key = "nav.shareTransit", label = L["Share boat times"], help = L["Riding a boat, zeppelin, tram or lift times it; your guild and group get those times and you get theirs, so the arrow can say when the next one leaves."],
 			search = "boat, zeppelin, tram, ship, transport, schedule" },
@@ -451,7 +574,7 @@ local BUILTIN = {
 		{ kind = "dropdown", key = "behavior.groupQuests", label = L["Group quests"],
 			help = L["Elite and escort quests the guides mark for a group. Ask at each, or answer them all: with a group (a party levelling together) or skip them (solo). Discovery, Group quests changes one."],
 			choices = { { value = "ask", label = L["Ask me at each"] }, { value = "do", label = L["Do them with a group"] }, { value = "skip", label = L["Skip them"] } },
-			needs = function() local E = ns.Engine; return E and E.GroupQuests and #E.GroupQuests() > 0 end },
+			needs = function() local E = Motor.Guia(); return E and E.GroupQuests and #E.GroupQuests() > 0 end },
 		-- A quest the route had passed that leaves the log (Engine Own.holdLost,
 		-- #1365): the guide window asks, or the answer is always the same.
 		{ kind = "dropdown", key = "behavior.lostQuests", label = L["When you abandon a guide quest"],
@@ -476,13 +599,13 @@ local BUILTIN = {
 		{ kind = "button", icon = "reset", button = L["Reset"], danger = true, label = L["Reset guide progress"], help = L["Manual check-offs and skips, current guide, from your last quest progress on."], confirm = true,
 			confirmTitle = L["Reset guide progress?"], confirmAction = L["Reset progress"],
 			confirmText = function()
-				local g = ns.Engine and ns.Engine.GetGuide and ns.Engine.GetGuide()
-				local name = g and (g.title or g.id)
+				local g = Pr.guiaActual()
+				local name = g and g.titulo
 				if name then return string.format(L["Your manual check-offs and skipped steps in %s are cleared from your last quest progress on. Quests you have done stay done, and the guide stays where they put you."], name) end
 				return L["Your manual check-offs and skipped steps in the current guide are cleared from your last quest progress on. Quests you have done stay done, and the guide stays where they put you."]
 			end,
-			onClick = function() if ns.Engine and ns.Engine.ResetProgress then ns.Engine.ResetProgress() end end,
-			needs = function() return ns.Engine and ns.Engine.ResetProgress end },
+			onClick = function() Pr.reiniciarGuia() end,
+			needs = function() return Pr.puedeReiniciarGuia() end },
 	} },
 
 	-- How everything looks: colour and type, the windows' frames and the
@@ -505,7 +628,7 @@ local BUILTIN = {
 	{ page = LOOK, tab = L["Colour & type"], section = L["Background"], controls = {
 		{ kind = "dropdown", key = "ui.scheme", label = L["Colour scheme"], disabled = houseOnly, search = "theme, dark mode, darker",
 			help = "El tono de los fondos: Grafito es el de Alfa, Noche el más oscuro y Pizarra un gris neutro.",
-			choices = function() return Theme.SchemeChoices() end },
+			choices = function() return Pi.Esquemas() end },
 		{ kind = "color", key = "ui.bgColor", label = L["Background colour"], disabled = houseOnly,
 			help = L["The ground of every Alfa window. Right-click to go back to the scheme's. Text always stays legible: a colour too light for it is darkened."],
 			shown = function() return K.Color("bg") end,
@@ -537,7 +660,7 @@ local BUILTIN = {
 		{ kind = "toggle", key = "ui.reduceMotion", label = L["Reduce motion"], help = L["No sliding or popping; fades stay short."],
 			search = "animations, motion sickness, fps, frame rate, performance, lag, stutter, cpu, slow" },
 		{ kind = "toggle", key = "ui.classCardSound", label = L["Class quest chime"],
-			disabled = function() return not (UI.ClassCard and UI.ClassCard.GameSoundOn()) end,
+			disabled = function() return not Pr.sonidoDelJuego() end,
 			help = L["A short chime the first time a class quest chain's card shows. Off while the game's sound effects are off."] },
 	} },
 	{ page = LOOK, tab = L["Windows"], section = L["Frame"], controls = {
@@ -577,6 +700,10 @@ local BUILTIN = {
 	{ page = LOOK, tab = L["Windows"], section = L["Menus"], controls = {
 		{ kind = "slider", key = "ui.menuScale", label = L["Menu scale"], min = 0.7, max = 1.4, step = 0.05, format = percent, release = true,
 			help = L["The guide menu and this window; applies when you let go. Right-click to reset."] },
+		-- 1.5.0 (U18): las dos escalas juntas (esta y la de las ventanas de Alfa).
+		{ kind = "toggle", key = "nucleo.escalaJunta", label = T("Mismo tamaño que las otras ventanas"),
+			help = T("Esta ventana y las demás ventanas de Alfa usan un solo tamaño: mover uno mueve el otro. Apagado, cada una lleva el suyo."),
+			search = "scale, size, same, together, one scale, escala, tamaño, junta, misma, ventanas" },
 		{ kind = "toggle", key = "ui.gameMenuButton", label = L["Button in the game menu"],
 			help = T("Un botón «Alfa» en el menú Esc, como el ícono del minimapa: clic, abre la ventana de Alfa; clic derecho, el menú de Alfa."),
 			search = "game menu, escape, esc, main menu, button, open alfa" },
@@ -731,21 +858,21 @@ end
 
 local function buildRecorder(view)
 	local rows = {
-		status = W.InfoRow(view, L["Status"]),
-		chunks = W.InfoRow(view, L["Waiting to upload"], L["Chunks the Alfa Uploader has not sent yet."]),
-		size = W.InfoRow(view, L["Stored"]),
-		acked = W.InfoRow(view, L["Last uploaded chunk"]),
+		status = P.FilaInfo(view, L["Status"]),
+		chunks = P.FilaInfo(view, L["Waiting to upload"], L["Chunks the Alfa Uploader has not sent yet."]),
+		size = P.FilaInfo(view, L["Stored"]),
+		acked = P.FilaInfo(view, L["Last uploaded chunk"]),
 	}
-	local header = W.SectionHeader(view)
-	W.SetSection(header, L["Recordings"])
-	local actions = W.SectionHeader(view)
-	W.SetSection(actions, L["Actions"])
-	local toggle = W.ActionTile(view, "record", L["Start recording"], L["Write quests, routes and world data for guide authors. Off until you start it."], function(self)
+	local header = P.EncabezadoSeccion(view)
+	P.PonerSeccion(header, L["Recordings"])
+	local actions = P.EncabezadoSeccion(view)
+	P.PonerSeccion(actions, L["Actions"])
+	local toggle = P.Mosaico(view, "record", L["Start recording"], L["Write quests, routes and world data for guide authors. Off until you start it."], function(self)
 		recorderCommand(self.psOn and "off" or "on")
 		view.Refresh()
 	end)
-	local status = W.ActionTile(view, "info", L["Print status"], L["Chunks waiting, the last upload and the install id, in chat."], function() recorderCommand("status") end)
-	local window = W.ActionTile(view, "record", L["Recorder window"], L["Position trails, marks and the list of spots to walk, in a small window."], function() recorderCommand("ui") end)
+	local status = P.Mosaico(view, "info", L["Print status"], L["Chunks waiting, the last upload and the install id, in chat."], function() recorderCommand("status") end)
+	local window = P.Mosaico(view, "record", L["Recorder window"], L["Position trails, marks and the list of spots to walk, in a small window."], function() recorderCommand("ui") end)
 	local note = texto(view, "note", "textDim")
 	note:SetWordWrap(true)
 	note:SetSpacing(3)
@@ -774,8 +901,8 @@ local function buildRecorder(view)
 		rows.chunks.Value:SetText(st.chunks)
 		rows.size.Value:SetText(string.format(L["%d KiB"], floor(st.bytes / 1024 + 0.5)))
 		rows.acked.Value:SetText(st.acked > 0 and st.acked or "\226\128\147")
-		y = y + placePair(view, { rows.status, rows.chunks }, y, cw, W.LayoutRow)
-		y = y + placePair(view, { rows.size, rows.acked }, y, cw, W.LayoutRow)
+		y = y + placePair(view, { rows.status, rows.chunks }, y, cw, P.AcomodarFila)
+		y = y + placePair(view, { rows.size, rows.acked }, y, cw, P.AcomodarFila)
 		actions:ClearAllPoints()
 		actions:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
 		actions:SetWidth(win.BodyWidth)
@@ -785,8 +912,8 @@ local function buildRecorder(view)
 		toggle.Title:SetText(st.enabled and L["Stop recording"] or L["Start recording"])
 		toggle.psTitle = toggle.Title:GetText()
 		toggle.Desc:SetText(st.enabled and L["Nothing more is written until you start it again."] or L["Write quests, routes and world data for guide authors. Off until you start it."])
-		y = y + placePair(view, { toggle, status }, y, cw, W.LayoutTile) + 8
-		return y + placePair(view, { window }, y, cw, W.LayoutTile) + 24
+		y = y + placePair(view, { toggle, status }, y, cw, P.AcomodarMosaico) + 8
+		return y + placePair(view, { window }, y, cw, P.AcomodarMosaico) + 24
 	end
 end
 
@@ -812,14 +939,14 @@ local function buildAbout(view)
 	local ver = texto(hero, "small", "textMuted")
 	local function versionLine()
 		local v = L["Version"] .. " " .. tostring(B.version or "dev")
-		local kb = W.AddonMemory()
+		local kb = Ar.Memoria()
 		if not kb then return v end
 		if kb >= 1024 then return v .. "  \194\183  " .. string.format(L["%.1f MB"], kb / 1024) end
 		return v .. "  \194\183  " .. string.format(L["%d KB"], floor(kb + 0.5))
 	end
 	ver:SetText(versionLine())
 	ver:SetPoint("TOPLEFT", hero, "TOPLEFT", TEXT_X, -68)
-	local stage = W.Chip(hero)
+	local stage = P.Chip(hero)
 	stage:SetPoint("LEFT", ver, "RIGHT", 8, 0)
 	view.Stage = stage
 	-- On a client reading an AI-made translation (ns.AITranslation), a line
@@ -828,11 +955,11 @@ local function buildAbout(view)
 	aiNote:SetWordWrap(true)
 	aiNote:SetJustifyH("LEFT")
 	aiNote:SetText(L["This translation was made with AI. Help improve it on Discord."])
-	local aiLink = W.Link(view, (B.DISCORD:gsub("^%a+://", "")), function() UI.ShowDiscord() end)
+	local aiLink = P.Enlace(view, (B.DISCORD:gsub("^%a+://", "")), function() B.Emitir("SHOW_DISCORD") end)
 	view.AINote, view.AILink = aiNote, aiLink
 	local function block(title, text)
-		local h = W.SectionHeader(view)
-		W.SetSection(h, title)
+		local h = P.EncabezadoSeccion(view)
+		P.PonerSeccion(h, title)
 		local fs = texto(view, "note", "textDim")
 		fs:SetWordWrap(true)
 		fs:SetSpacing(4)
@@ -845,14 +972,14 @@ local function buildAbout(view)
 	-- as the page's lead; what Polestar does not claim stands out in text
 	-- colour; the closing line apart in Title and text. The beta paragraph
 	-- goes with the release stage.
-	local whyH = W.SectionHeader(view)
-	W.SetSection(whyH, L["Why Alfa"])
+	local whyH = P.EncabezadoSeccion(view)
+	P.PonerSeccion(whyH, L["Why Alfa"])
 	local paras = {
 		L["Alfa is La Jauría's all-in-one for WoW Forever: guides, map, bags, builds, fishing, trading and your pack, in one place and with one look."],
 		hex .. L["Alfa is free and open source, under the GPL-3.0. The free projects it builds on are credited below, in Credits and licenses."] .. "|r",
 		L["Made by toxic3000 and La Jauría. Come play with the pack: our Discord is open to everyone."],
 	}
-	if ns.stage then
+	if Ar.etapa then
 		paras[#paras + 1] = L["It is young and still in beta, so expect the odd wrong step, waypoint or quest. Every report and every fix tunes it, and together we'll get it where it should be."]
 	end
 	local whyText = texto(view, "body", "textDim")
@@ -869,8 +996,8 @@ local function buildAbout(view)
 		.. T("Por dentro, Alfa está construido sobre Polestar, de fitzforge y The Polestar authors (GPL-3.0): su motor de guías, flecha y datos. Alfa lo adapta, le suma sus propios módulos y sigue siendo libre."))
 	-- El Discord de La Jauría, en un cuadro para copiar (sin abrir nada fuera del juego).
 	local discH, discText = block(T("La Jauría en Discord"), T("Ven a jugar con la manada, pregunta lo que quieras o cuéntanos si algo falla. Haz clic en el cuadro y cópialo con Ctrl+C (Cmd+C en Mac)."))
-	local discBox = W.CopyBox(view)
-	W.SetCopyText(discBox, B.DISCORD or "https://discord.gg/hUNjA6BJwh")
+	local discBox = P.CajaCopiar(view)
+	P.TextoCopiar(discBox, B.DISCORD or "https://discord.gg/hUNjA6BJwh")
 	view.DiscordBox = discBox
 	-- 1.3.6: los comandos de Alfa en tu idioma, los que más sirven primero.
 	local cmdH, cmdText = block(L["Commands"], hex .. "/alfa|r   " .. T("abrir o cerrar esta ventana") .. "\n"
@@ -880,9 +1007,9 @@ local function buildAbout(view)
 		.. hex .. "/alfa acomodar|r   " .. T("mueve con el ratón lo que Alfa pone en pantalla") .. "\n"
 		.. hex .. "/alfa reportar|r   " .. T("cuéntanos si algo falla") .. "\n"
 		.. hex .. "/alfa rendimiento|r   " .. T("cuánta memoria y procesador usa Alfa"))
-	local welcome = W.Button(view, L["Show the welcome again"], function() B.Emitir("SHOW_WELCOME") end)
+	local welcome = P.Boton(view, L["Show the welcome again"], function() B.Emitir("SHOW_WELCOME") end)
 	view.Welcome = welcome
-	local whatsNew = W.Button(view, L["What's new"], function() B.Emitir("SHOW_WHATSNEW") end)
+	local whatsNew = P.Boton(view, L["What's new"], function() B.Emitir("SHOW_WHATSNEW") end)
 	view.WhatsNew = whatsNew
 	-- Alfa: créditos y licencias de lo que usa, y el aviso de marcas
 	local credH, credText = block(T("Créditos y licencias"), T("Alfa lo hace toxic3000 para La Jauría. Es software libre (GPL-3.0) y su código está en github.com/toxic3000/alfa-forever.") .. "\n\n"
@@ -890,28 +1017,27 @@ local function buildAbout(view)
 		.. T("• Polestar, de The Polestar authors (GPL-3.0): el motor de guías, navegación y datos (github.com/fitzforge/polestar).") .. "\n"
 		.. T("• Shortest Path Forever, de Cillian Berragan (GPL-3.0-or-later): la navegación y los servicios cercanos.") .. "\n"
 		.. T("• pfQuest, de shagu (MIT): datos de misiones, PNJ y objetos.") .. "\n"
-		.. T("• GatherLite, de Wuild (MIT): la base de nodos de recolección.") .. "\n"
 		.. T("• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.") .. "\n"
 		.. T("• OpenMap, de OpenMap contributors (MIT): la lógica del mapa continuo y las máscaras de territorio.") .. "\n"
-		.. T("• TerrainWorldMap, de Dramacydal (MIT): la tabla de mosaicos del terreno del mapa.") .. "\n"
+
 		.. T("• Letras Inter, Fira Sans y Open Sans (SIL Open Font License 1.1).") .. "\n"
 		.. T("• Los datos que trae Polestar también vienen de QuestieDB, Efficient Games (CC BY 4.0), VMaNGOS, CMaNGOS y Factoruide (GPL) y de ForeverLevelingBiS de Thunder (MIT); sus avisos están en cada LICENSE-DATA.txt.") .. "\n"
 		.. T("• El logo, el lobo, Lya y los módulos propios de Alfa son de toxic3000 / La Jauría (GPL-3.0).") .. "\n\n"
 		.. T("Alfa no está afiliado a esos proyectos ni ellos lo respaldan; gracias a todos por compartir su trabajo.") .. "\n\n"
 		.. T("World of Warcraft, Warcraft y Blizzard Entertainment son marcas de Blizzard Entertainment, Inc. El arte del juego y del mapa es de Blizzard. Alfa no está afiliado a Blizzard. Discord es marca de Discord Inc."))
-	local maintH = W.SectionHeader(view)
-	W.SetSection(maintH, L["Maintenance"])
-	local resetAll = W.ActionTile(view, "reset", L["Reset all settings"], L["Every Alfa setting back to default. Progress is kept."],
+	local maintH = P.EncabezadoSeccion(view)
+	P.PonerSeccion(maintH, L["Maintenance"])
+	local resetAll = P.Mosaico(view, "reset", L["Reset all settings"], L["Every Alfa setting back to default. Progress is kept."],
 		function()
-			W.Modal({ title = L["Reset all settings?"], icon = "reset", danger = true, action = L["Reset all"],
+			P.Modal({ title = L["Reset all settings?"], icon = "reset", danger = true, action = L["Reset all"],
 				text = L["Every Alfa setting goes back to its default. Your guides and progress are kept."],
 				onAccept = function() if B.RestablecerAjustes then B.RestablecerAjustes() end end })
 		end, { danger = true })
-	local resetPos = W.ActionTile(view, "window", L["Reset positions"], L["Guide window, arrow and these windows."], resetPositions)
+	local resetPos = P.Mosaico(view, "window", L["Reset positions"], L["Guide window, arrow and these windows."], resetPositions)
 	view.ResetAll = resetAll
 	view.Refresh = function()
 		ver:SetText(versionLine())
-		W.SetStageChip(stage)
+		Ar.PonerEtapa(stage)
 		local width = win.BodyWidth
 		local cw = (width - GAP) / 2
 		local y = 12
@@ -919,7 +1045,7 @@ local function buildAbout(view)
 		hero:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
 		hero:SetWidth(width)
 		y = y + HERO_H
-		local ai = ns.AITranslation()
+		local ai = Pr.traduccionIA()
 		aiNote:SetShown(ai)
 		aiLink:SetShown(ai)
 		if ai then
@@ -957,7 +1083,7 @@ local function buildAbout(view)
 				discBox:SetWidth(math.min(width, 320))
 				discBox:ClearAllPoints()
 				discBox:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
-				W.SetCopyText(discBox, B.DISCORD or "https://discord.gg/hUNjA6BJwh")
+				P.TextoCopiar(discBox, B.DISCORD or "https://discord.gg/hUNjA6BJwh")
 				y = y + discBox:GetHeight() + 12
 			end
 			-- The welcome and what's new again, under the commands that
@@ -975,7 +1101,7 @@ local function buildAbout(view)
 		maintH:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
 		maintH:SetWidth(width)
 		y = y + 44 + 4
-		return y + placePair(view, { resetAll, resetPos }, y, cw, W.LayoutTile) + 24
+		return y + placePair(view, { resetAll, resetPos }, y, cw, P.AcomodarMosaico) + 24
 	end
 end
 
@@ -988,8 +1114,58 @@ end
 
 local OPEN = { active = true, pending = true }
 
+-- 1.5.0: el tipo de cada objetivo del motor de guías propio -> el ícono de
+-- su verbo (Pi.IconoVerbo, los mismos íconos de siempre).
+Pr.VERBO_DE_TIPO = { aceptar = "accept", entregar = "turnin", hacer = "complete", ir = "goto", volar = "fly",
+	barco = "goto", piedra = "hearth", entrenar = "train", comprar = "buy", subir = "level", nota = "note",
+	hablar = "talk", usar = "use", matar = "kill", recoger = "collect", aprender = "learn", fabricar = "craft" }
+
+-- La guía de ahora leída del motor de guías propio (AlfaGuia), con la misma
+-- forma que la del motor: title, done, total, finished, num, count, step, goals.
+function Pr.guiaPropiaAhora(AG)
+	local function llamar(nombre, ...)
+		local fn = AG[nombre]
+		if type(fn) ~= "function" then return nil end
+		local r = { pcall(fn, ...) }
+		if not r[1] then return nil end
+		return unpack(r, 2, #r)
+	end
+	local g = llamar("Actual")
+	if type(g) ~= "table" then return nil end
+	local info = { title = tostring(g.titulo or g.id or "") }
+	local hechos, total = llamar("Avance")
+	if type(hechos) == "number" and type(total) == "number" then info.done, info.total = hechos, total end
+	local i, v = llamar("PasoVivo")
+	if type(i) ~= "number" and info.total and info.total > 0 and info.done >= info.total then
+		info.finished = true
+		return info
+	end
+	if type(i) ~= "number" then i = llamar("Indice") end
+	if type(i) ~= "number" then return info end
+	if type(v) ~= "table" then v = llamar("Vista", i) end
+	if type(v) ~= "table" then return info end
+	info.num = i
+	local cuantos = llamar("Total")
+	if type(cuantos) == "number" then info.count = cuantos end
+	info.step = type(v.texto) == "string" and v.texto or ""
+	local goals, used = {}, {}
+	local metas = type(v.metas) == "table" and v.metas or {}
+	local function tomar(k)
+		local m = metas[k]
+		if #goals >= 3 or type(m) ~= "table" or used[k] or m.plegada or (m.estado and m.estado ~= "abierta" and m.estado ~= "vivo") then return end
+		used[k] = true
+		goals[#goals + 1] = { t = Pr.VERBO_DE_TIPO[m.tipo] or "note", text = type(m.texto) == "string" and m.texto or "" }
+	end
+	if type(v.actual) == "number" then tomar(v.actual) end
+	for k, m in ipairs(metas) do if type(m) == "table" and m.tipo ~= "nota" then tomar(k) end end
+	info.goals = goals
+	return info
+end
+
 local function guideNow()
-	local E = ns.Engine
+	local AG = Pr.alfaGuia()
+	if AG then return Pr.guiaPropiaAhora(AG) end
+	local E = Motor.Guia()
 	if not (E and E.GetGuide) then return nil end
 	local ok, g = pcall(E.GetGuide)
 	if not ok or type(g) ~= "table" then return nil end
@@ -1007,7 +1183,8 @@ local function guideNow()
 	if not okv or type(v) ~= "table" then return info end
 	if E.StepNumber then info.num = E.StepNumber(i) end
 	if E.StepTotal then info.count = E.StepTotal() end
-	info.step = UI.StepSummary and UI.StepSummary(v) or v.title or ""
+	local U = Motor.UI()
+	info.step = U and U.StepSummary and U.StepSummary(v) or v.title or ""
 	local goals, used = {}, {}
 	local list = type(v.goals) == "table" and v.goals or {}
 	local function take(k)
@@ -1015,7 +1192,7 @@ local function guideNow()
 		if #goals >= 3 or type(gv) ~= "table" or used[k] or gv.folded or not OPEN[gv.status] then return end
 		used[k] = true
 		local ok, text = false, nil
-		if UI.GoalText then ok, text = pcall(UI.GoalText, gv) end
+		if U and U.GoalText then ok, text = pcall(U.GoalText, gv) end
 		if not ok then text = gv.text end
 		goals[#goals + 1] = { t = gv.t, text = type(text) == "string" and text or (gv.text or "") }
 	end
@@ -1028,10 +1205,10 @@ end
 local function buildGuide(view)
 	local card = CreateFrame("Frame", nil, view)
 	card:SetFrameLevel(view:GetFrameLevel())
-	Theme.Skin(card, "panel")
+	Pi.Pintar(card, "panel")
 	card.Head = texto(card, "small", "textMuted")
 	card.Head:SetText(T("Guía actual"))
-	card.Step = W.Chip(card)
+	card.Step = P.Chip(card)
 	card.Title = texto(card, "title", "text")
 	card.StepTitle = texto(card, "heading", "text")
 	card.StepTitle:SetWordWrap(true)
@@ -1042,23 +1219,23 @@ local function buildGuide(view)
 		local text = texto(card, "body", i == 1 and "text" or "textDim")
 		card.Lines[i] = { icon = icon, text = text }
 	end
-	card.Prog = W.ProgressLine(card, 3)
+	card.Prog = P.Avance(card, 3)
 	card.Pct = texto(card, "number", "textDim")
 	card.Pct:SetJustifyH("RIGHT")
 	card.Empty = texto(card, "note", "textDim")
 	card.Empty:SetWordWrap(true)
 	card.Empty:SetJustifyV("TOP")
-	card.Pick = W.Button(card, T("Elegir una guía"), function() B.Emitir("SHOW_PICKER") end, { primary = true })
+	card.Pick = P.Boton(card, T("Elegir una guía"), function() B.Emitir("SHOW_PICKER") end, { primary = true })
 
-	local head = W.SectionHeader(view, { plain = true })
-	W.SetSection(head, T("A un clic"))
-	local window = W.ActionTile(view, "window", "", T("Muéstrala u ocúltala. También con su tecla o con /alfa guia."), function()
+	local head = P.EncabezadoSeccion(view, { plain = true })
+	P.PonerSeccion(head, T("A un clic"))
+	local window = P.Mosaico(view, "window", "", T("Muéstrala u ocúltala. También con su tecla o con /alfa guia."), function()
 		B.Emitir("TOGGLE_FRAME")
 		B.Despues(0, function() if view:IsShown() and view.Refresh then view.Refresh() end end)
 	end)
-	local pick = W.ActionTile(view, "guides", T("Elegir otra guía"), T("Todas las guías por zona y nivel, con la que Alfa te sugiere para ti."), function() B.Emitir("SHOW_PICKER") end)
-	local lookup = W.ActionTile(view, "search", T("Buscador"), T("Cómo conseguir cualquier objeto, misión o PNJ, y qué guía te lleva ahí."), function() B.Emitir("SHOW_LOOKUP") end)
-	local journal = W.ActionTile(view, "icon-dungeon", T("Diario de mazmorras"), T("Jefes, botín y la entrada de cada mazmorra y banda."), function() B.Emitir("SHOW_DUNGEON") end)
+	local pick = P.Mosaico(view, "guides", T("Elegir otra guía"), T("Todas las guías por zona y nivel, con la que Alfa te sugiere para ti."), function() B.Emitir("SHOW_PICKER") end)
+	local lookup = P.Mosaico(view, "search", T("Buscador"), T("Cómo conseguir cualquier objeto, misión o PNJ, y qué guía te lleva ahí."), function() B.Emitir("SHOW_LOOKUP") end)
+	local journal = P.Mosaico(view, "icon-dungeon", T("Diario de mazmorras"), T("Jefes, botín y la entrada de cada mazmorra y banda."), function() B.Emitir("SHOW_DUNGEON") end)
 
 	local function layoutCard(width)
 		local info = guideNow()
@@ -1072,9 +1249,9 @@ local function buildGuide(view)
 			-- Alfa 1.4.0: con el avance de la guía (el del rastreador y Hoy): el paso
 			-- que sigue a los hechos, no el número dentro de la parte que se ve.
 			if info.total and info.total > 0 and info.done then
-				W.SetChip(card.Step, string.format(T("Paso %d de %d"), math.min(info.done + 1, info.total), info.total), "accent")
+				P.PonerChip(card.Step, string.format(T("Paso %d de %d"), math.min(info.done + 1, info.total), info.total), "accent")
 			else
-				W.SetChip(card.Step, info.count and string.format(T("Paso %d de %d"), info.num, info.count) or string.format(T("Paso %d"), info.num), "accent")
+				P.PonerChip(card.Step, info.count and string.format(T("Paso %d de %d"), info.num, info.count) or string.format(T("Paso %d"), info.num), "accent")
 			end
 			card.Step:ClearAllPoints()
 			card.Step:SetPoint("TOPRIGHT", card, "TOPRIGHT", -14, -(y - 3))
@@ -1100,7 +1277,7 @@ local function buildGuide(view)
 			y = y + math.ceil(card.StepTitle:GetStringHeight()) + 10
 			for i, g in ipairs(info.goals or {}) do
 				local l = card.Lines[i]
-				l.icon:SetTexture(Theme.VerbIcon(g.t))
+				l.icon:SetTexture(Pi.IconoVerbo(g.t))
 				l.icon:ClearAllPoints()
 				l.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 18, -(y + 2))
 				l.text:SetText(g.text)
@@ -1134,7 +1311,7 @@ local function buildGuide(view)
 			card.Prog:ClearAllPoints()
 			card.Prog:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -y)
 			card.Prog:SetWidth(inner - 48)
-			W.SetProgress(card.Prog, info.done / info.total, inner - 48)
+			P.PonerAvance(card.Prog, info.done / info.total, inner - 48)
 			y = y + 14
 		end
 		return y + 6
@@ -1152,20 +1329,20 @@ local function buildGuide(view)
 		head:ClearAllPoints()
 		head:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
 		head:SetWidth(width)
-		y = y + W.PLAIN_SECTION_H + 4
-		local shown = ns.GuideShown and ns.GuideShown()
+		y = y + P.ALTO_SECCION + 4
+		local shown = B.GuiaVisible and B.GuiaVisible()
 		window.psTitle = shown and T("Ocultar la ventana de guía") or T("Mostrar la ventana de guía")
 		window.Title:SetText(window.psTitle)
 		local cw = (width - GAP) / 2
-		y = y + placePair(view, { window, pick }, y, cw, W.LayoutTile) + 10
-		return y + placePair(view, { lookup, journal }, y, cw, W.LayoutTile) + 24
+		y = y + placePair(view, { window, pick }, y, cw, P.AcomodarMosaico) + 10
+		return y + placePair(view, { lookup, journal }, y, cw, P.AcomodarMosaico) + 24
 	end
 	-- The guide moves on, or its window shows or hides: the page follows.
 	local function again()
 		if view:IsShown() and view.Refresh then
 			local h = view.Refresh()
 			view:SetHeight(h)
-			if win and O.view == view then W.ShellBody(win, h) end
+			if win and O.view == view then Ar.Cuerpo(win, h) end
 		end
 	end
 	for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_UPDATED", "GUIDE_COMPLETED", "ALFA_HIDDEN" }) do B.Escuchar(msg, again) end
@@ -1175,10 +1352,19 @@ end
 add({ page = "Tu guía", key = "guia", icon = "guides", order = 3,
 	subtitle = "La guía que sigues, tu paso de ahora y todo lo de las guías a un clic.", custom = buildGuide }, true)
 
-add({ page = L["Community guides"], key = "guidepacks", icon = "layers", order = 70, subtitle = L["Guides made by other players: switch them on or off, and choose where suggestions come from."],
-	custom = UI.Packs.Build, dot = UI.Packs.HasProblems }, true)
-add({ page = L["Guiding Stars"], key = "thanks", icon = "star", order = 80, subtitle = T("Quienes apoyan, construyen y reportan errores de Polestar, el motor en el que se basa Alfa."),
-	custom = UI.Thanks.Build }, true)
+-- Las guías de la comunidad y «Guiding Stars» son páginas del motor (sus
+-- paquetes de guías y quienes apoyan a Polestar): solo mientras el motor las trae.
+do
+	local U = Motor.UI()
+	if U and U.Packs and U.Packs.Build then
+		add({ page = L["Community guides"], key = "guidepacks", icon = "layers", order = 70, subtitle = L["Guides made by other players: switch them on or off, and choose where suggestions come from."],
+			custom = U.Packs.Build, dot = U.Packs.HasProblems }, true)
+	end
+	if U and U.Thanks and U.Thanks.Build then
+		add({ page = L["Guiding Stars"], key = "thanks", icon = "star", order = 80, subtitle = T("Quienes apoyan, construyen y reportan errores de Polestar, el motor en el que se basa Alfa."),
+			custom = U.Thanks.Build }, true)
+	end
+end
 add({ page = REC, key = "recorder", icon = "record", order = 90, subtitle = L["The data recorder for guide authors."], custom = buildRecorder }, true)
 add({ page = ABOUT, key = "about", icon = "info", order = 100, subtitle = T("La historia de Alfa y de La Jauría, el Discord, los comandos y los créditos."), custom = buildAbout }, true)
 
@@ -1212,18 +1398,18 @@ function O.LookPreview(view)
 	-- a soft lift of the sky colour behind the window, the inner hairline.
 	-- Alfa: a scrim panel with its corners cut, no sky and no light (the
 	-- other skins' band still shows in it).
-	local cut = Theme.CUT.panel
-	f.Ground = Theme.CutShape(f, cut, cut, "BACKGROUND", -8)
+	local cut = Pi.CORTE.panel
+	f.Ground = Pi.Forma(f, cut, cut, "BACKGROUND", -8)
 	f.Lift = textura(f, "BACKGROUND", "glow", nil, -7)
 	f.Lift:Hide()
-	f.Band = Theme.Band(f, "BACKGROUND", -6)
+	f.Band = Pi.Banda(f, "BACKGROUND", -6)
 	f.Band:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	f.Band:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-	f.Band:SetHeight(Theme.BAND_H)
+	f.Band:SetHeight(Pi.ALTO_BANDA)
 	K.Pintar(f, function(self)
 		self.Ground:SetColor(K.Color("scrim"))
 		local r, g, b, a = K.Color("line")
-		Theme.CutBorder(self, cut, cut, r, g, b, a)
+		Pi.Borde(self, cut, cut, r, g, b, a)
 	end)
 
 	local label = texto(f, "caption", "textMuted")
@@ -1239,12 +1425,12 @@ function O.LookPreview(view)
 	-- The guide window, in the window paint of the skin in use.
 	local gw = CreateFrame("Frame", nil, f)
 	gw:SetWidth(MINI_W)
-	Theme.Skin(gw, "window")
-	local band = Theme.Band(gw, "BACKGROUND", -5)
+	Pi.Pintar(gw, "window")
+	local band = Pi.Banda(gw, "BACKGROUND", -5)
 	band:SetPoint("TOPLEFT", gw, "TOPLEFT", 0, 0)
 	band:SetPoint("TOPRIGHT", gw, "TOPRIGHT", 0, 0)
 	band:SetHeight(48)
-	band:SetTexCoord(Theme.BandCoords(MINI_W, 48))
+	band:SetTexCoord(Pi.CoordsBanda(MINI_W, 48))
 	local tabGlyph = textura(gw, "ARTWORK", "icon-level", "accent")
 	tabGlyph:SetSize(10, 10)
 	tabGlyph:SetPoint("LEFT", gw, "TOPLEFT", MINI_PAD, -12)
@@ -1254,7 +1440,7 @@ function O.LookPreview(view)
 	local range = texto(gw, "small", "textMuted")
 	range:SetText("(1\226\128\14713)")
 	range:SetPoint("LEFT", tab, "RIGHT", 4, 0)
-	local tabRule = W.Divider(gw)
+	local tabRule = P.Divisor(gw)
 	tabRule:SetPoint("TOPLEFT", gw, "TOPLEFT", 0, -24)
 	tabRule:SetPoint("TOPRIGHT", gw, "TOPRIGHT", 0, -24)
 	local tabBar = textura(gw, "ARTWORK", nil, "accent")
@@ -1286,10 +1472,10 @@ function O.LookPreview(view)
 	curBar:SetSize(2, 16)
 	curBar:SetPoint("LEFT", gw, "LEFT", 0, 0)
 	curBar:SetPoint("TOP", curGlyph, "CENTER", 0, 8)
-	local progress = W.ProgressLine(gw, 3)
+	local progress = P.Avance(gw, 3)
 	progress:SetPoint("TOPLEFT", gw, "TOPLEFT", MINI_PAD, -112)
 	progress:SetPoint("TOPRIGHT", gw, "TOPRIGHT", -MINI_PAD, -112)
-	W.SetProgress(progress, 0.38, MINI_W - 2 * MINI_PAD)
+	P.PonerAvance(progress, 0.38, MINI_W - 2 * MINI_PAD)
 	gw:SetHeight(112 + 3 + 9)
 
 	-- The arrow toward the goal, its distance and where it goes.
@@ -1317,7 +1503,7 @@ function O.LookPreview(view)
 		f.Lift:ClearAllPoints()
 		f.Lift:SetSize(width * 0.7, PREVIEW_H * 1.6)
 		f.Lift:SetPoint("CENTER", self, "TOPLEFT", width * 0.4, -PREVIEW_H * 0.4)
-		f.Band:SetTexCoord(Theme.BandCoords(width, Theme.BAND_H))
+		f.Band:SetTexCoord(Pi.CoordsBanda(width, Pi.ALTO_BANDA))
 		return PREVIEW_H
 	end
 	return f
@@ -1330,7 +1516,7 @@ end
 local function available(c)
 	if c.needs and not c.needs() then return false end
 	if c.kind == "button" then return true end
-	if c.kind == "binding" then return ns.Gamepad ~= nil and ns.Gamepad.BindingRow ~= nil end
+	if c.kind == "binding" then local G = Motor.Mando() return G ~= nil and G.BindingRow ~= nil end
 	-- A toggle or slider with get/set and no key holds state that is no setting (per character).
 	if (c.kind == "toggle" or c.kind == "slider") and not c.key and c.get and c.set then return true end
 	return B.AjusteDeFabrica and B.AjusteDeFabrica(c.key) ~= nil
@@ -1362,7 +1548,8 @@ local function helpOf(c)
 		if help == nil and nota then return nota end
 		return help
 	end
-	local H = ns.Nav and ns.Nav.handoff
+	local Nv = Motor.Nav()
+	local H = Nv and Nv.handoff
 	if not (H and H.Available and H.Available()) then
 		local at = help:find(HANDOFF_WHY, 1, true)
 		if at then help = help:sub(1, at - 1):gsub("%s+$", "") end
@@ -1402,32 +1589,32 @@ end
 local function makeControl(parent, c)
 	local w
 	if c.kind == "toggle" then
-		w = W.Toggle(parent, labelOf(c), c.key, helpOf(c), nil, (c.gear or c.get or c.set) and { gear = c.gear, get = c.get, set = c.set } or nil)
+		w = P.Interruptor(parent, labelOf(c), c.key, helpOf(c), nil, (c.gear or c.get or c.set) and { gear = c.gear, get = c.get, set = c.set } or nil)
 	elseif c.kind == "slider" then
 		local opts
 		if c.release or c.get or c.set then opts = { release = c.release, get = c.get, set = c.set } end
-		w = W.Slider(parent, labelOf(c), c.key, c.min or 0, c.max or 1, c.step or 0.1, c.format, helpOf(c), nil, opts)
+		w = P.Deslizador(parent, labelOf(c), c.key, c.min or 0, c.max or 1, c.step or 0.1, c.format, helpOf(c), nil, opts)
 	elseif c.kind == "dropdown" then
 		local choices = type(c.choices) == "function" and function() return choicesOf(c) end or choicesOf(c)
-		w = W.Dropdown(parent, labelOf(c), c.key, choices, helpOf(c), nil, (c.get or c.set) and { get = c.get, set = c.set } or nil)
+		w = P.Desplegable(parent, labelOf(c), c.key, choices, helpOf(c), nil, (c.get or c.set) and { get = c.get, set = c.set } or nil)
 	elseif c.kind == "color" then
-		w = W.Swatch(parent, labelOf(c), c.key, helpOf(c), { shown = c.shown, source = c.source, linked = c.linked })
+		w = P.Muestra(parent, labelOf(c), c.key, helpOf(c), { shown = c.shown, source = c.source, linked = c.linked })
 	elseif c.kind == "button" then
 		-- A row with its button at the right; a consequential one (confirm)
 		-- asks first, in the shared dialog.
-		w = W.ActionRow(parent, labelOf(c), helpOf(c), T(c.button) or L["Run"], function()
+		w = P.FilaAccion(parent, labelOf(c), helpOf(c), T(c.button) or L["Run"], function()
 			if not c.confirm then return c.onClick() end
 			local text = c.confirmText
 			if type(text) == "function" then text = text() end
-			W.Modal({ title = T(c.confirmTitle) or labelOf(c), text = T(text) or helpOf(c), icon = c.icon or "reset",
+			P.Modal({ title = T(c.confirmTitle) or labelOf(c), text = T(text) or helpOf(c), icon = c.icon or "reset",
 				action = T(c.confirmAction or c.button) or labelOf(c), danger = true, onAccept = c.onClick })
 		end, { icon = c.icon, danger = c.danger })
 	elseif c.kind == "binding" then
-		w = ns.Gamepad.BindingRow(parent, c)
+		w = Motor.Mando().BindingRow(parent, c)
 		w.psControl = c
 		return w
 	end
-	if c.disabled then W.SetDisabledWhen(w, c.disabled) end
+	if c.disabled then P.ApagarCuando(w, c.disabled) end
 	w.psControl = c
 	return w
 end
@@ -1449,14 +1636,14 @@ function O.Rows(view, controls, y, cache, panel)
 		local w = cache[c]
 		if not w then
 			w = makeControl(view, c)
-			W.RowDetails(w, { inset = c.child and CHILD_INSET or ROW_INSET, child = c.child })
+			P.DetallesFila(w, { inset = c.child and CHILD_INSET or ROW_INSET, child = c.child })
 			cache[c] = w
 		end
 		w:ClearAllPoints()
 		w:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
 		w:Show()
 		if w.Refresh then w:Refresh() end
-		y = y + W.LayoutRow(w, width)
+		y = y + P.AcomodarFila(w, width)
 		if w.Rule then w.Rule:SetShown(i < #controls) end
 	end
 	if panel then
@@ -1488,21 +1675,21 @@ local function layoutSections(view, groups, y)
 		n = n + 1
 		local h = view.headers[n]
 		if not h then
-			h = W.SectionHeader(view, { plain = true })
+			h = P.EncabezadoSeccion(view, { plain = true })
 			view.headers[n] = h
 		end
 		local panel = view.panels[n]
 		if not panel then
-			panel = W.RowPanel(view)
+			panel = P.PanelFila(view)
 			view.panels[n] = panel
 		end
 		if g.name ~= "" then
-			W.SetSection(h, T(g.name))
+			P.PonerSeccion(h, T(g.name))
 			h:ClearAllPoints()
 			h:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
 			h:SetWidth(win.BodyWidth)
 			h:Show()
-			y = y + W.PLAIN_SECTION_H
+			y = y + P.ALTO_SECCION
 		else
 			h:Hide()
 		end
@@ -2088,7 +2275,7 @@ local function encAPI()
 end
 
 local function todoDisponible()
-	local S, C = ns.Search, ns.Codex
+	local S, C = Motor.Buscar()
 	return encAPI() ~= nil and S and type(S.Query) == "function" and C and C.IsLoaded and true or false
 end
 
@@ -2145,11 +2332,11 @@ function O.BuscarTodo(q)
 		if #teclas > 0 then grupos[#grupos + 1] = { kind = "tecla", titulo = T("Atajos de teclado"), filas = teclas } end
 	end
 	if not todoDisponible() then return grupos end
-	local C = ns.Codex
+	local S, C = Motor.Buscar()
 	if InCombatLockdown and InCombatLockdown() and not C.IsLoaded() then return grupos end
 	local kinds = {}
 	for _, g in ipairs(TODO_GRUPOS) do kinds[g.kind] = true end
-	local ok, res = pcall(ns.Search.Query, q, { kinds = kinds, perKind = TODO_POR_GRUPO, limit = TODO_POR_GRUPO * #TODO_GRUPOS })
+	local ok, res = pcall(S.Query, q, { kinds = kinds, perKind = TODO_POR_GRUPO, limit = TODO_POR_GRUPO * #TODO_GRUPOS })
 	if not ok or type(res) ~= "table" then return grupos end
 	for _, g in ipairs(TODO_GRUPOS) do
 		local filas = {}
@@ -2207,8 +2394,8 @@ local function layoutTodo(grupos, y)
 	sv.todo = sv.todo or { heads = {}, links = {}, subs = {} }
 	local pool = sv.todo
 	if not pool.header then
-		pool.header = W.SectionHeader(sv)
-		W.SetSection(pool.header, T("En todo Alfa"))
+		pool.header = P.EncabezadoSeccion(sv)
+		P.PonerSeccion(pool.header, T("En todo Alfa"))
 	end
 	for _, w in ipairs(pool.heads) do w:Hide() end
 	for _, w in ipairs(pool.links) do w:Hide() end
@@ -2238,7 +2425,7 @@ local function layoutTodo(grupos, y)
 			nl = nl + 1
 			local link, sub = pool.links[nl], pool.subs[nl]
 			if not link then
-				link = W.Link(sv, "", function(self) O.AbrirTodo(self.psResultado) end)
+				link = P.Enlace(sv, "", function(self) O.AbrirTodo(self.psResultado) end)
 				sub = texto(sv, "note", "textDim")
 				sub:SetWordWrap(false)
 				pool.links[nl], pool.subs[nl] = link, sub
@@ -2248,7 +2435,7 @@ local function layoutTodo(grupos, y)
 				or (r.kind == "comando") and T("Dejarlo escrito en tu chat: pulsa Enter para usarlo")
 				or (r.kind == "tecla") and T("Abrir tus atajos para cambiarla")
 				or T("Poner la flecha hasta ahí")
-			W.SetLinkText(link, tostring(r.title or r.id))
+			P.TextoEnlace(link, tostring(r.title or r.id))
 			link:ClearAllPoints()
 			link:SetPoint("TOPLEFT", sv, "TOPLEFT", SH.pad + 8, -y)
 			link:Show()
@@ -2326,7 +2513,7 @@ renderSearch = function()
 		searchView.Links = {}
 		-- Sin ajustes que coincidan, quien escribe "cobre" o "lobo de guerra"
 		-- quizá busca algo del juego: la Enciclopedia de Alfa (si está).
-		searchView.Enciclopedia = W.Link(searchView, "", function()
+		searchView.Enciclopedia = P.Enlace(searchView, "", function()
 			local E = rawget(_G, "AlfaEnciclopedia")
 			if type(E) == "table" and type(E.Buscar) == "function" then pcall(E.Buscar, query) end
 		end)
@@ -2389,7 +2576,7 @@ renderSearch = function()
 			for i = 1, shown do
 				local link = links[i]
 				if not link then
-					link = W.Link(searchView, "", function(self)
+					link = P.Enlace(searchView, "", function(self)
 						win.Search:SetText(self.psQuery)
 						O.SetQuery(self.psQuery)
 					end)
@@ -2397,7 +2584,7 @@ renderSearch = function()
 					links[i] = link
 				end
 				link.psQuery = suggestions[i]
-				W.SetLinkText(link, suggestions[i])
+				P.TextoEnlace(link, suggestions[i])
 				link:ClearAllPoints()
 				link:SetPoint("TOPLEFT", searchView, "TOPLEFT", SH.pad, -(56 + 24 * i))
 				link:Show()
@@ -2408,7 +2595,7 @@ renderSearch = function()
 		local enc = searchView.Enciclopedia
 		local yEnc = shown > 0 and (y - 8) or 56
 		if not corta and type(E) == "table" and type(E.Buscar) == "function" and query and query ~= "" then
-			W.SetLinkText(enc, string.format(T("Buscar «%s» en la Enciclopedia"), query))
+			P.TextoEnlace(enc, string.format(T("Buscar «%s» en la Enciclopedia"), query))
 			-- Debajo de "¿Quisiste decir?" y sus enlaces, o del aviso si no hay.
 			enc:ClearAllPoints()
 			enc:SetPoint("TOPLEFT", searchView, "TOPLEFT", SH.pad, -yEnc)
@@ -2422,14 +2609,14 @@ renderSearch = function()
 		local Lya = rawget(_G, "AlfaLya")
 		if not corta and type(Lya) == "table" and type(Lya.Guia) == "function" then
 			if not searchView.Lya then
-				searchView.Lya = W.Link(searchView, "", function()
+				searchView.Lya = P.Enlace(searchView, "", function()
 					local Ly = rawget(_G, "AlfaLya")
 					if type(Ly) ~= "table" then return end
 					if type(Ly.Buscar) == "function" then Ly.Buscar(query) elseif type(Ly.Guia) == "function" then Ly.Guia() end
 				end)
 				searchView.Lya.psTip = nil
 			end
-			W.SetLinkText(searchView.Lya, string.format(T("Preguntarle a Lya por «%s»"), query))
+			P.TextoEnlace(searchView.Lya, string.format(T("Preguntarle a Lya por «%s»"), query))
 			searchView.Lya:ClearAllPoints()
 			searchView.Lya:SetPoint("TOPLEFT", searchView, "TOPLEFT", SH.pad, -yEnc)
 			searchView.Lya:Show()
@@ -2446,12 +2633,12 @@ renderSearch = function()
 			local link = lp[i]
 			if c then
 				if not link then
-					link = W.Link(searchView, "", function(self) if self.psControl then self.psControl.onClick() end end)
+					link = P.Enlace(searchView, "", function(self) if self.psControl then self.psControl.onClick() end end)
 					link.psTip = T("Pregúntale a Lya")
 					lp[i] = link
 				end
 				link.psControl = c
-				W.SetLinkText(link, c.label)
+				P.TextoEnlace(link, c.label)
 				link:ClearAllPoints()
 				link:SetPoint("TOPLEFT", searchView, "TOPLEFT", SH.pad + 12, -yL)
 				link:Show()
@@ -2479,11 +2666,11 @@ renderSearch = function()
 	if not searchView.psEnBusqueda and O.RefreshNav then O.RefreshNav() end
 	searchView.psEnBusqueda = true
 	if O.LyaHelp then O.LyaHelp(nil) end
-	if W.ShellPageIcon then W.ShellPageIcon(win, "search") end
-	W.ShellTitle(win, L["Search"], count == 1 and L["1 setting matches"] or string.format(L["%d settings match"], count))
-	W.ShellTabs(win, nil)
+	if Ar.IconoPagina then Ar.IconoPagina(win, "search") end
+	Ar.Titulo(win, L["Search"], count == 1 and L["1 setting matches"] or string.format(L["%d settings match"], count))
+	Ar.Pestanas(win, nil)
 	searchView:Show()
-	W.ShellBody(win, y + 16)
+	Ar.Cuerpo(win, y + 16)
 	O.results = { groups = groups, count = count, suggestions = suggestions }
 	if not corta then
 		prepararFilas(function()
@@ -2792,7 +2979,7 @@ local function renderNav()
 	local searching = query ~= ""
 	local active = (not searching and current) and sectionOf(current) or nil
 	local items = sectionItems()
-	W.ShellSections(win, items, active, function(k)
+	Ar.Secciones(win, items, active, function(k)
 		if k == CAMPANA then
 			local Nu = rawget(_G, "AlfaNucleo")
 			if type(Nu) == "table" and type(Nu.VerAvisos) == "function" then Nu.VerAvisos() end
@@ -2802,19 +2989,19 @@ local function renderNav()
 	end)
 	pintarCampana(items)
 	if searching or not current then
-		W.ShellPills(win, nil)
+		Ar.Pildoras(win, nil)
 		return
 	end
 	local pages = pagesOf(active)
 	if #pages <= 1 then
-		W.ShellPills(win, nil)
+		Ar.Pildoras(win, nil)
 		return
 	end
 	local pills = {}
 	for i, p in ipairs(pages) do
 		pills[i] = { key = p.key, label = O.PageLabel(p), icon = p.icon, dot = p.dot and p.dot() or nil }
 	end
-	W.ShellPills(win, pills, current.key, function(k) O.Select(k) end)
+	Ar.Pildoras(win, pills, current.key, function(k) O.Select(k) end)
 end
 
 -- Alfa 1.2.5: un «?» junto al título de cada página. Lya (AlfaLya.Guia)
@@ -2823,7 +3010,7 @@ local function lyaHelp(p)
 	if not (win and win.Title) then return end
 	local b = win.psLyaHelp
 	if not b then
-		b = W.IconButton(win.Title:GetParent(), "ic-info", 22, ns.T("Pregúntale a Lya"), function()
+		b = P.BotonIcono(win.Title:GetParent(), "ic-info", 22, T("Pregúntale a Lya"), function()
 			local Lya = rawget(_G, "AlfaLya")
 			if type(Lya) == "table" and type(Lya.Guia) == "function" then Lya.Guia(nil, win.psLyaKey) end
 		end, 14)
@@ -2838,11 +3025,11 @@ local function lyaHelp(p)
 	-- «?» (antes quedaba debajo: «Hoy ⓘu día con la manada…»); si ya no cabe
 	-- entero en la fila, no sale (como cuando la fila no tiene lugar).
 	local sub = win.Subtitle
-	b.psTip, b.psTipLines = ns.T("Pregúntale a Lya"), nil
+	b.psTip, b.psTipLines = T("Pregúntale a Lya"), nil
 	-- 1.4.0 (82): con la barra lateral, lo que no cupo en la cabecera sale aquí.
 	if rawget(win, "psSubtitleHidden") and b:IsShown() then
 		local texto = win.psSubtitle
-		if type(texto) == "string" and texto ~= "" then b.psTip, b.psTipLines = texto, { ns.T("Clic: pregúntale a Lya") } end
+		if type(texto) == "string" and texto ~= "" then b.psTip, b.psTipLines = texto, { T("Clic: pregúntale a Lya") } end
 	end
 	if sub and b:IsShown() and win.Title:IsShown() and sub.GetNumPoints then
 		for i = 1, sub:GetNumPoints() do
@@ -2857,7 +3044,7 @@ local function lyaHelp(p)
 					-- no se pierde: sale al pasar el ratón por el «?».
 					local texto = sub:GetText()
 					if type(texto) == "string" and texto ~= "" and not (issecretvalue and issecretvalue(texto)) then
-						b.psTip, b.psTipLines = texto, { ns.T("Clic: pregúntale a Lya") }
+						b.psTip, b.psTipLines = texto, { T("Clic: pregúntale a Lya") }
 					end
 				end
 				break
@@ -2870,8 +3057,8 @@ O.LyaHelp = lyaHelp
 function O.RefreshNav()
 	renderNav()
 	if win and current and query == "" then
-		if W.ShellPageIcon then W.ShellPageIcon(win, O.IconoDePagina(current)) end
-		W.ShellTitle(win, O.PageLabel(current), T(current.subtitle))
+		if Ar.IconoPagina then Ar.IconoPagina(win, O.IconoDePagina(current)) end
+		Ar.Titulo(win, O.PageLabel(current), T(current.subtitle))
 		lyaHelp(current)
 	end
 end
@@ -3009,7 +3196,7 @@ local function renderFooter(p)
 		left[#left + 1] = { label = L["Reset page"], opts = { icon = "reset", ghost = true }, onClick = function()
 			local pagina = pieDe
 			if not pagina then return end
-			W.Modal({ title = L["Reset this page?"], icon = "reset", danger = true, action = L["Reset page"],
+			P.Modal({ title = L["Reset this page?"], icon = "reset", danger = true, action = L["Reset page"],
 				text = resetText(pagina),
 				onAccept = function() O.ResetPage(pagina) end })
 		end }
@@ -3018,7 +3205,7 @@ local function renderFooter(p)
 	-- 1.3.9 (39): «Deshacer», solo cuando hay algo que deshacer.
 	left[#left + 1] = { label = T("Deshacer"), onClick = function() O.Deshacer() end, opts = { icon = "reset", ghost = true } }
 	win.psDeshacerI = #left
-	W.ShellFooter(win, left, { { label = L["Close"], onClick = function() win:Hide() end } })
+	Ar.Pie(win, left, { { label = L["Close"], onClick = function() win:Hide() end } })
 	if pintarDeshacer then pintarDeshacer() end
 end
 
@@ -3107,8 +3294,8 @@ O.RestablecerTodo = restablecerTodo
 function O.PestanaRecordada(key)
 	local t = O.ultimaPestana and O.ultimaPestana[key]
 	if t then return t end
-	local ok, u = pcall(function() local cs = ns.CharState and ns.CharState() return type(cs) == "table" and cs.ui end)
-	if ok and type(u) == "table" and type(u.optionsTabs) == "table" then return u.optionsTabs[key] end
+	local u = Pr.estadoVentana(false)
+	if type(u) == "table" and type(u.optionsTabs) == "table" then return u.optionsTabs[key] end
 end
 
 -- -> la página y la pestaña a la vista (para el banco y quien lo necesite).
@@ -3127,7 +3314,7 @@ function O.Select(key, tabName)
 	current = p
 	ultima[sectionOf(p)] = p.key
 	O.ultimaVista = p.key
-	W.HideMenu()
+	P.CerrarMenu()
 	local desdeBusqueda = query ~= ""
 	-- 1.3.6: elegir una página cancela lo que estaba por buscarse (lo tecleado
 	-- hace menos de BUSCAR_ESPERA) y deja la caja limpia.
@@ -3148,8 +3335,8 @@ function O.Select(key, tabName)
 	-- abre en «Viajes» si ahí te quedaste.
 	O.ultimaPestana = O.ultimaPestana or {}
 	O.ultimaPestana[p.key] = t.name
-	local okU, u = pcall(function() local cs = ns.CharState and ns.CharState() if type(cs) ~= "table" then return nil end cs.ui = type(cs.ui) == "table" and cs.ui or {} return cs.ui end)
-	if okU and type(u) == "table" then
+	local u = Pr.estadoVentana(true)
+	if type(u) == "table" then
 		u.optionsPage = p.key
 		u.optionsTabs = type(u.optionsTabs) == "table" and u.optionsTabs or {}
 		u.optionsTabs[p.key] = t.name ~= "" and t.name or nil
@@ -3168,21 +3355,21 @@ function O.Select(key, tabName)
 		tabs = {}
 		for i, tt in ipairs(list) do tabs[i] = { key = tt.name, label = tt.name == "" and O.PageLabel(p) or T(tt.name) } end
 	end
-	W.ShellTabs(win, tabs, t.name, function(name) O.Select(p.key, name) end)
-	if W.ShellPageIcon then W.ShellPageIcon(win, O.IconoDePagina(p)) end
-	W.ShellTitle(win, O.PageLabel(p), T(p.subtitle))
+	Ar.Pestanas(win, tabs, t.name, function(name) O.Select(p.key, name) end)
+	if Ar.IconoPagina then Ar.IconoPagina(win, O.IconoDePagina(p)) end
+	Ar.Titulo(win, O.PageLabel(p), T(p.subtitle))
 	lyaHelp(p)
 	local h = view.Refresh()
 	view:SetHeight(h)
 	view:Show()
 	if p.custom and t.name == "" then pcall(indexarFilas, p, view) end
-	W.ShellBody(win, h)
+	Ar.Cuerpo(win, h)
 	-- 1.3.6: al volver a una página, donde la dejaste (si sigue cabiendo); desde
 	-- el buscador o la primera vez, arriba.
 	local visto = not desdeBusqueda and view.psScrollVisto or 0
 	local alto = win.Scroll.GetHeight and win.Scroll:GetHeight() or 0
 	if type(alto) ~= "number" or alto <= 0 or visto > h - alto then visto = 0 end
-	W.ScrollTo(win.Scroll, visto)
+	P.DesplazarA(win.Scroll, visto)
 	renderFooter(p)
 	-- Switching pages is frequent: a short fade, no movement.
 	-- Alfa 1.4.0 (82): al cambiar de página, la nueva entra con un fundido y
@@ -3252,7 +3439,7 @@ function O.IrAlAjuste(c, pageKey, tabName)
 	end
 	if not (w and w.GetTop and view.GetTop) then return false end
 	local dy = (view:GetTop() or 0) - (w:GetTop() or 0)
-	if type(dy) == "number" and dy > 40 then W.ScrollTo(win.Scroll, math.max(0, dy - 40)) end
+	if type(dy) == "number" and dy > 40 then P.DesplazarA(win.Scroll, math.max(0, dy - 40)) end
 	if not w.psResalte then
 		w.psResalte = w:CreateTexture(nil, "BACKGROUND", nil, 7)
 		w.psResalte:SetAllPoints(w)
@@ -3321,7 +3508,7 @@ end
 -- The main window: the top shell (W.Shell, opts.top), its search over every
 -- setting. The Discord mark sits in its footer.
 local function build()
-	win = W.Shell("AlfaOptions", {
+	win = Ar.Ventana("AlfaOptions", {
 		-- 1.4.0 (82): con la barra lateral (W.SIDE): secciones en columna y la
 		-- cabecera de la página con su ícono y el título en grande.
 		top = true, lateral = true, title = "", scalePath = "ui.menuScale", searchPlaceholder = { T("Buscar en Alfa"), L["Search"] },
@@ -3351,11 +3538,19 @@ local function build()
 	end
 	-- Alfa 1.4.0 (58): la X dice la tecla que abre y cierra esta ventana.
 	if win.Close then win.Close.psTecla = "ALFA_OPTIONS" end
+	-- 1.5.0 (U25): Tab / Mayús+Tab y Espacio con el ratón sobre la ventana (Kit/Ventanas.lua).
+	if K.Teclado then K.Teclado(win) end
 	-- A gamepad moves through the page (UI/Gamepad.lua); LB / RB step the tabs.
-	if ns.Gamepad and ns.Gamepad.Register then
-		ns.Gamepad.Register(win, {
+	local G = Motor.Mando()
+	-- 1.5.0: el menú del Kit también se lleva con el mando (P.AlCrearMenu, Kit/Piezas.lua).
+	if G and G.Register and P.AlCrearMenu and not O.psMenuMando then
+		O.psMenuMando = true
+		P.AlCrearMenu(function(m, spec) G.Register(m, spec) end)
+	end
+	if G and G.Register then
+		G.Register(win, {
 			initial = function(rows)
-				for i, w in ipairs(rows) do if ns.Gamepad.Within(w, win.Body) then return i end end
+				for i, w in ipairs(rows) do if G.Within(w, win.Body) then return i end end
 			end,
 			prevTab = function() O.StepTab(-1) end,
 			nextTab = function() O.StepTab(1) end,
@@ -3367,23 +3562,23 @@ end
 -- reaches the page that holds it). Without one it opens on Hoy.
 local function mostrarVentana(section)
 	if not win then build() end
-	local hub = UI.Picker and UI.Picker.frame
+	local U = Motor.UI()
+	local hub = U and U.Picker and U.Picker.frame
 	if hub and hub:IsShown() then
-		if not win:IsShown() then UI.Picker.TakePlace(win, hub) end
+		if not win:IsShown() and U.Picker.TakePlace then U.Picker.TakePlace(win, hub) end
 		hub:Hide()
 	end
 	win:Show()
 	-- 1.3.2: sin página pedida, la última que viste en esta sesión.
 	-- 1.4.3 (UX-A2): tras /reload, la que viste la última vez con este personaje.
 	if not section and not O.ultimaVista then
-		local ok, u = pcall(function() local cs = ns.CharState and ns.CharState() return type(cs) == "table" and cs.ui end)
-		if ok and type(u) == "table" and type(u.optionsPage) == "string" then O.ultimaVista = u.optionsPage end
+		local u = Pr.estadoVentana(false)
+		if type(u) == "table" and type(u.optionsPage) == "string" then O.ultimaVista = u.optionsPage end
 	end
 	local last = not section and O.ultimaVista and pageByKey(O.ultimaVista)
 	if last and not listed(last) then last = nil end
 	O.Select(section or (last and last.key) or defaultPage().key)
 end
-UI.ShowOptions = mostrarVentana
 
 ---------------------------------------------------------------------------
 -- 1.3.2: el menú de Alfa, uno solo para el clic derecho del ícono del
@@ -3427,7 +3622,7 @@ local function menuSeccion(anchor, s, opts)
 	for _, p in ipairs(pagesOf(s.key)) do
 		items[#items + 1] = { text = O.PageLabel(p), icon = p.icon or s.icon, onClick = abrirPagina(p.key) }
 	end
-	W.ShowMenu(anchor, O.SalirDelEsc(items), opts)
+	P.Menu(anchor, O.SalirDelEsc(items), opts)
 end
 
 -- Lo que trae el menú, en orden (también para las pruebas): una tabla de
@@ -3506,7 +3701,7 @@ function O.MenuItems(anchor, opts)
 			items[#items + 1] = { text = T("Reparar mi pantalla"), icon = "window", onClick = function() Escritorio.Reparar() end }
 		end
 	end
-	items[#items + 1] = { text = T("Ventana de guía"), icon = "window", checked = ns.GuideShown and ns.GuideShown() or nil,
+	items[#items + 1] = { text = T("Ventana de guía"), icon = "window", checked = B.GuiaVisible and B.GuiaVisible() or nil,
 		onClick = function() B.Emitir("TOGGLE_FRAME") end }
 	-- 1.3.7: el medidor de daño (Alfa_Combate), a la vista o fuera.
 	local Combate = rawget(_G, "AlfaCombate")
@@ -3518,7 +3713,7 @@ function O.MenuItems(anchor, opts)
 				Combate.AlternarMedidor()
 			end }
 	end
-	local Nav = ns.Nav
+	local Nav = Motor.Nav()
 	if Nav and Nav.ToggleArrow then
 		items[#items + 1] = { text = B.Ajuste("nav.arrow") and T("Ocultar la flecha") or T("Mostrar la flecha"), icon = "dart", onClick = Nav.ToggleArrow }
 	end
@@ -3545,15 +3740,16 @@ end
 -- Abre el menú junto a `anchor` (o lo cierra si ya está abierto ahí).
 -- volver: viene de «‹ Volver» y se abre aunque el menú esté a la vista.
 function O.MenuAlfa(anchor, opts, volver)
-	if not (W and W.ShowMenu and anchor) then return end
-	if not volver and W.MenuShown(anchor) then return W.HideMenu() end
+	if not (P.Menu and anchor) then return end
+	if not volver and P.MenuAbierto(anchor) then return P.CerrarMenu() end
 	opts = opts or MENU_OPTS
-	return W.ShowMenu(anchor, O.SalirDelEsc(O.MenuItems(anchor, opts)), opts)
+	return P.Menu(anchor, O.SalirDelEsc(O.MenuItems(anchor, opts)), opts)
 end
 
 -- A new font measures every label, value and description anew: the
 -- sections, the pills and the page on screen are laid out again.
-W.OnFontChanged(function()
+-- (Al entrar: las piezas son del Kit, que carga después del motor.)
+B.AlConectar(function() P.AlCambiarLetra(function()
 	if not (win and win:IsShown()) then return end
 	if query ~= "" then
 		renderSearch()
@@ -3564,9 +3760,9 @@ W.OnFontChanged(function()
 	if view and view:IsShown() and view.Refresh then
 		local h = view.Refresh()
 		view:SetHeight(h)
-		W.ShellBody(win, h)
+		Ar.Cuerpo(win, h)
 	end
-end)
+end) end)
 
 -- Late pages (a module's) and their dots show in the sections at once.
 B.Escuchar("ALFA_MODULO", function() if win and win:IsShown() then renderNav() end end)
@@ -3659,7 +3855,7 @@ function O.Pages()
 end
 
 -- Every module's registrations, now and later.
-W.OnOptionsRegistered(function(spec) add(spec, false) end)
+B.AlRegistrarPagina(function(spec) add(spec, false) end)
 
 ---------------------------------------------------------------------------
 -- /alfa sin nada abre o cierra la ventana principal (y trae de vuelta un
@@ -3741,6 +3937,211 @@ do
 end
 
 ---------------------------------------------------------------------------
+-- 1.5.0 (U10): el control de verdad con el que empieza la página a la vista
+-- (para «Enséñame», Alfa_Bienvenida/PrimeraVez.lua): el primero en orden de
+-- lectura de los que se pueden tocar y se ven dentro del cuerpo (sin bajar).
+--   O.ControlPrincipal() -> marco, titulo | nil
+---------------------------------------------------------------------------
+do
+	local function textoDe(f)
+		for _, campo in ipairs({ "Texto", "Text", "Label", "Titulo", "Title" }) do
+			local fs = rawget(f, campo)
+			if type(fs) == "table" and fs.GetText then
+				local t = fs:GetText()
+				if type(t) == "string" and t ~= "" and not (issecretvalue and issecretvalue(t)) then return t end
+			end
+		end
+	end
+	-- El nombre de lo que se señala: el de su fila (del Kit o de un ajuste), o su texto.
+	local function tituloDe(b)
+		local f = b
+		for _ = 1, 5 do
+			if not f then break end
+			local d = rawget(f, "alfaDatos")
+			if type(d) == "table" and type(d.titulo) == "string" and d.titulo ~= "" then return d.titulo end
+			local c = rawget(f, "psControl")
+			if type(c) == "table" then
+				local ok, n = pcall(labelOf, c)
+				if ok and type(n) == "string" and n ~= "" then return n end
+			end
+			f = f.GetParent and f:GetParent() or nil
+		end
+		return textoDe(b)
+	end
+	function O.ControlPrincipal()
+		local view = O.view
+		if not (win and win:IsShown() and view and view:IsShown() and K.Enfocables) then return nil end
+		local caja = win.Scroll or win.Body
+		local sl, sb, sw, sh = caja:GetRect()
+		for _, b in ipairs(K.Enfocables(view)) do
+			local l, bb, w, h = b:GetRect()
+			if l and sl and bb >= sb - 1 and bb + h <= sb + sh + 1 and l >= sl - 1 and l + w <= sl + sw + 1 then
+				return b, tituloDe(b)
+			end
+		end
+		return nil
+	end
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0 (U18): una sola escala para todas las ventanas de Alfa, si quieres.
+-- Con nucleo.escalaJunta, la escala de esta ventana (ui.menuScale, 70-140 %)
+-- y la de las demás (nucleo.escalaVentanas, 80-130 %, Kit/Estilos.lua) van
+-- juntas: mover una mueve la otra (cada una dentro de su tope). Al prenderlo,
+-- esta toma la de las demás. Apagado de fábrica: nadie ve un cambio.
+--   O.EscalaJunta() -> bool
+---------------------------------------------------------------------------
+do
+	B.Fabrica("nucleo", { escalaJunta = false })
+	local ajustando = false
+	local function acotar(v, lo, hi)
+		v = tonumber(v) or 1
+		return math.floor(max(lo, min(hi, v)) * 100 + 0.5) / 100
+	end
+	function O.EscalaJunta() return B.Ajuste("nucleo.escalaJunta") == true end
+	local function poner(ruta, v)
+		if ajustando then return end
+		ajustando = true
+		pcall(B.PonerAjuste, ruta, v)
+		ajustando = false
+	end
+	B.Escuchar("SETTING_CHANGED", function(ruta)
+		if ajustando or not O.EscalaJunta() then return end
+		if ruta == "nucleo.escalaVentanas" then
+			local v = acotar(B.Ajuste("nucleo.escalaVentanas"), 0.7, 1.4)
+			if math.abs((tonumber(B.Ajuste("ui.menuScale")) or 1) - v) > 0.001 then poner("ui.menuScale", v) end
+		elseif ruta == "ui.menuScale" then
+			local v = acotar(B.Ajuste("ui.menuScale"), 0.8, 1.3)
+			if math.abs((tonumber(B.Ajuste("nucleo.escalaVentanas")) or 1) - v) > 0.001 then poner("nucleo.escalaVentanas", v) end
+		elseif ruta == "nucleo.escalaJunta" then
+			poner("ui.menuScale", acotar(B.Ajuste("nucleo.escalaVentanas"), 0.7, 1.4))
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0 (U37): «Lo que cambiaste», en Ajustes. Todos los ajustes que no están
+-- como venían, juntos por página, para cambiarlos ahí mismo (cada fila con su
+-- punto y su cuadrito de restablecer) o volverlos todos a como venían con un
+-- clic (con aviso antes, y «Deshacer» después). Las filas del Kit de las
+-- páginas propias salen con su «Ver» (te lleva a la fila). No cuentan lo que
+-- se guarda aparte al restablecer (GUARDAR_AL_RESTABLECER: la escala).
+--   O.Cambiados() -> grupos { { name, controls } }, claves { clave, ... }
+--   O.VolverComoVenia() -> cuántos ajustes volvieron (false en combate)
+---------------------------------------------------------------------------
+do
+	local function cambiado(clave)
+		return type(clave) == "string" and not GUARDAR_AL_RESTABLECER[clave] and P.Cambiado(clave) and true or false
+	end
+
+	function O.Cambiados()
+		local grupos, claves, vistas = {}, {}, {}
+		for _, p in ipairs(pageList) do
+			if p.key ~= "cambios" then
+				for _, t in ipairs(p.tabs) do
+					local lista
+					local function mirar(c, clave)
+						if clave and not vistas[clave] and cambiado(clave) and available(c) then
+							vistas[clave] = true
+							claves[#claves + 1] = clave
+							lista = lista or {}
+							lista[#lista + 1] = c
+						end
+					end
+					for _, s in ipairs(t.sections) do
+						for _, c in ipairs(s.controls) do mirar(c, c.key) end
+					end
+					if t.name == "" and p.custom and filasKit[p] then
+						for _, c in ipairs(filasKit[p]) do mirar(c, c.psClave) end
+					end
+					if lista then
+						local nombre = O.PageLabel(p)
+						grupos[#grupos + 1] = { name = t.name ~= "" and (nombre .. "  \194\183  " .. T(t.name)) or nombre, controls = lista }
+					end
+				end
+			end
+		end
+		return grupos, claves
+	end
+
+	function O.VolverComoVenia()
+		if InCombatLockdown and InCombatLockdown() then
+			if B.Escribir then B.Escribir(T("Restablecer espera a que termine el combate.")) end
+			return false
+		end
+		local _, claves = O.Cambiados()
+		for _, clave in ipairs(claves) do B.PonerAjuste(clave, nil) end
+		return #claves
+	end
+
+	local function construir(view)
+		local intro = texto(view, "note", "textDim")
+		intro:SetWordWrap(true)
+		intro:SetJustifyH("LEFT")
+		intro:SetText(T("Los ajustes que ya no están como venían. Cámbialos aquí mismo, o vuélvelos todos a como venían."))
+		local vacio = texto(view, "body", "textMuted")
+		vacio:SetWordWrap(true)
+		vacio:SetJustifyH("LEFT")
+		vacio:SetText(T("Todo está como venía: no has cambiado ningún ajuste."))
+		local boton
+		boton = P.Boton(view, T("Volver a como venía"), function()
+			local _, claves = O.Cambiados()
+			if #claves == 0 then return end
+			P.Modal({ title = T("¿Volver todo a como venía?"), icon = "reset", danger = true, action = T("Volver a como venía"),
+				text = string.format(#claves == 1 and T("%d ajuste vuelve a como venía. Si te arrepientes, «Deshacer» lo regresa.")
+					or T("%d ajustes vuelven a como venían. Si te arrepientes, «Deshacer» los regresa."), #claves),
+				onAccept = function()
+					O.VolverComoVenia()
+					if view:IsShown() and view.Refresh then
+						local h = view.Refresh()
+						view:SetHeight(h)
+						if win and O.view == view then Ar.Cuerpo(win, h) end
+					end
+				end })
+		end, { icon = "reset" })
+		view.Refresh = function()
+			local width = win.BodyWidth
+			local y = 16
+			intro:SetWidth(width)
+			intro:ClearAllPoints()
+			intro:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
+			y = y + intro:GetStringHeight() + 12
+			local grupos, claves = O.Cambiados()
+			boton:ClearAllPoints()
+			boton:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
+			boton:SetShown(#claves > 0)
+			vacio:SetShown(#claves == 0)
+			if #claves == 0 then
+				layoutSections(view, {}, y)
+				vacio:SetWidth(width)
+				vacio:ClearAllPoints()
+				vacio:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -y)
+				return y + vacio:GetStringHeight() + 32
+			end
+			y = y + boton:GetHeight() + 20
+			y = layoutSections(view, grupos, y)
+			return y + 24
+		end
+		-- (La lista se arma al abrir la página: una fila que vuelves a como venía
+		-- aquí mismo se queda hasta la próxima vez, con su punto apagado, para no
+		-- moverse bajo el ratón.)
+		-- Las filas del Kit de las páginas que no abriste: se arman y la lista se rehace.
+		view:HookScript("OnShow", function()
+			prepararFilas(function()
+				if view:IsShown() and view.Refresh then
+					local h = view.Refresh()
+					view:SetHeight(h)
+					if win and O.view == view then Ar.Cuerpo(win, h) end
+				end
+			end)
+		end)
+	end
+
+	add({ page = "Lo que cambiaste", key = "cambios", icon = "reset", order = 99,
+		subtitle = "Los ajustes que ya no están como venían, juntos, y volver a como venía con un clic.", custom = construir }, true)
+end
+
+---------------------------------------------------------------------------
 -- Blizzard Settings: a "Polestar" entry under AddOns that opens our window.
 ---------------------------------------------------------------------------
 
@@ -3759,13 +4160,13 @@ local function registerSettingsCategory()
 	local tag = texto(canvas, "note", "textDim")
 	tag:SetText(L["A community project"])
 	tag:SetPoint("TOPLEFT", canvas, "TOPLEFT", 66, -48)
-	local stage = W.Chip(canvas)
+	local stage = P.Chip(canvas)
 	stage:SetPoint("LEFT", tag, "RIGHT", 8, 0)
-	W.SetStageChip(stage)
+	Ar.PonerEtapa(stage)
 	local sub = texto(canvas, "note", "textDim")
 	sub:SetText(L["Leveling guides for World of Warcraft: Forever."])
 	sub:SetPoint("TOPLEFT", canvas, "TOPLEFT", 16, -80)
-	local open = W.Button(canvas, L["Open Alfa settings"], function()
+	local open = P.Boton(canvas, L["Open Alfa settings"], function()
 		-- Closing the game's Settings panel is protected in combat: from addon
 		-- code it would fail and blame Polestar. Leave it open then, and with
 		-- the gamepad interface, whose focus a panel closed from addon code
@@ -3780,15 +4181,37 @@ local function registerSettingsCategory()
 				HideUIPanel(panel)
 			end
 		end
-		UI.ShowOptions()
+		mostrarVentana()
 	end, { primary = true })
 	open:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -16)
 	local ok, category = pcall(Settings.RegisterCanvasLayoutCategory, canvas, "Alfa")
 	if ok and category then
 		pcall(Settings.RegisterAddOnCategory, category)
-		UI.settingsCategory = category
+		O.categoria = category
+		local U = Motor.UI()
+		if U then U.settingsCategory = category end -- (compatibilidad: el motor la lee ahí)
 	end
 end
 
 -- 1.4.8: al entrar (la tarjeta se dibuja con el Kit, que carga después del motor).
 B.AlConectar(registerSettingsCategory)
+
+---------------------------------------------------------------------------
+-- 1.5.0: abrir y cerrar la ventana por los mensajes de siempre (SHOW_OPTIONS,
+-- TOGGLE_OPTIONS). Mientras el motor está, él los atiende con lo que se le
+-- publica abajo (UI.ShowOptions); sin él, la ventana los escucha sola.
+-- COMPATIBILIDAD CON EL MOTOR: la ventana guía, el selector de guías y la
+-- página de Polestar la piden como UI.Options / UI.ShowOptions (se va con él).
+---------------------------------------------------------------------------
+do
+	local U = Motor.UI()
+	if U then
+		U.Options = O
+		U.ShowOptions = mostrarVentana
+	else
+		B.Escuchar("SHOW_OPTIONS", function(pagina) mostrarVentana(pagina) end)
+		B.Escuchar("TOGGLE_OPTIONS", function()
+			if win and win:IsShown() then win:Hide() else mostrarVentana() end
+		end)
+	end
+end

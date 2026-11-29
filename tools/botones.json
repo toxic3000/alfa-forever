@@ -1,15 +1,15 @@
 {
  "sin nombre": [
   "Ficha.lua | (sin ícono)",
-  "Widgets.lua | (sin ícono)"
+  "Piezas.lua | (sin ícono)"
  ],
  "vacío sin salida": [
   "Aún no hay historias",
   "El medidor no está disponible",
-  "Elige una captura",
+  "Elige algo de la lista",
   "Elige una misión",
+  "No encontramos nada",
   "No silenciaste a ningún lobo",
-  "Pide la lista a tu hermandad",
   "Todavía no conozco tus recetas",
   "Todavía no has pescado nada en esta sesión",
   "Todavía no recolectas nada",

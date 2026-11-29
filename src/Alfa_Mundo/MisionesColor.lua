@@ -1,6 +1,6 @@
 -- Alfa - Mundo: misiones cercanas por color (1.3.8). toxic3000 / La Jauría. GPL-3.0.
 --
--- Una capa propia de Alfa.Pins, mundo.misionesColor: quien te da misiones en
+-- Una capa propia de N.Pines, mundo.misionesColor: quien te da misiones en
 -- tu zona que ya puedes tomar, con el color de lo difícil que es para tu
 -- nivel, como el registro de misiones del juego:
 --   verde: fácil (2 niveles o más por debajo del tuyo, sin ser gris)
@@ -9,14 +9,15 @@
 --   rojo: peligrosa (5 arriba o más)
 -- Las grises no salen (no dan experiencia que valga).
 --
--- Los datos son los de la base de misiones del motor (A.QuestDB,
--- Alfa_QuestDB): nada del Codex. La base no se carga al entrar: se pide al
--- abrir el mapa de Alfa con la capa encendida (Marcas.lua, Mc.PrepararDatos),
--- o se usa si ya la cargó otra cosa (QUESTDB_LOADED). El índice (zona ->
--- misiones que te tocan por facción, raza y clase, con el lugar de quien la
--- da) se arma una vez por sesión, poco a poco (LOTE misiones por cuadro,
--- nunca en combate). Si puedes tomarla ya (nivel, previas, excluyentes, ni
--- hecha ni en tu registro) lo dice la base del motor (Q.CheckAvailable).
+-- 1.5.0: los datos son los de Alfa (AlfaDatos: VMaNGOS y CMaNGOS, más lo que
+-- Alfa aprende de Forever), ya nada del motor. No se cargan al entrar: se
+-- piden al abrir el mapa de Alfa con la capa encendida (Marcas.lua,
+-- Mc.PrepararDatos), o se usan si ya los cargó otra cosa (ADDON_LOADED de
+-- Alfa_Datos). El índice (zona -> misiones que te tocan por raza y clase, sin
+-- las de fiesta, con el lugar de quien la da) se arma una vez por sesión, poco
+-- a poco (unos ms por cuadro, nunca en combate). Si puedes tomarla ya (nivel,
+-- previas, excluyentes, hecha) lo dice AlfaDatos.Elegible, y que no esté en tu
+-- registro, el juego (C_QuestLog).
 --
 --   Mc2.Preparar()  Mc2.Indexar(listo)  Mc2.Lista(zona, nivel) -> { e, ... }
 --   Mc2.Color(nivelMision, nivel) -> "facil" | "buena" | "dificil" | "peligrosa" | nil (gris)
@@ -24,7 +25,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local type, ipairs, pairs, pcall, tonumber, format, floor = type, ipairs, pairs, pcall, tonumber, string.format, math.floor
@@ -35,7 +35,7 @@ M.MisionesColor = Mc2
 
 local CAPA = "mundo.misionesColor"
 Mc2.CAPA = CAPA
-local LOTE = 150
+local PRESUPUESTO_MS = 3
 local PINES = 60
 local CERCA = 1.5 -- % del mapa: dos misiones del mismo PNJ comparten pin
 
@@ -51,15 +51,22 @@ local ORDEN = { peligrosa = 1, dificil = 2, buena = 3, facil = 4 }
 
 local login = false
 local pedido = false -- el mapa de Alfa pidió la capa (no se arma sola al entrar)
-local indice   -- zona -> { { q, nivel, x, y, f }, ... }
+local indice   -- zona -> { { q, nivel, x, y }, ... }
 local armando  -- { ids, i, porZona, ctx, listo }
 
 local function activa() return N.Ajuste(CAPA) ~= false end
-local function QD()
-	local Q = A.QuestDB
-	return type(Q) == "table" and Q or nil
+local function AD() local d = rawget(_G, "AlfaDatos") return type(d) == "table" and d or nil end
+-- Los datos de Alfa, si ya están cargados.
+local function lista()
+	local D = AD()
+	if not (D and D.Listo and D.Listo() and D.Cada and D.Mision and D.Lugares and D.Elegible) then return nil end
+	return D
 end
-local function lista() local Q = QD() return Q and type(Q.IsLoaded) == "function" and Q.IsLoaded() and Q or nil end
+local function reloj()
+	local f = rawget(_G, "debugprofilestop")
+	if type(f) == "function" then return f() end
+	return (os and os.clock and os.clock() or 0) * 1000
+end
 
 local function nivelJugador()
 	local n = UnitLevel and UnitLevel("player")
@@ -95,26 +102,40 @@ function Mc2.NombreColor(c) return c and NOMBRE[c] and L[NOMBRE[c]] or nil end
 -- El índice
 ---------------------------------------------------------------------------
 
-local function anotar(Q, F, porZona, q, ctx)
-	local okR, r = pcall(Q.QuestRecord, q)
-	if not (okR and type(r) == "table") then return end
-	if r[F.HOLIDAY] then return end
-	local okE, eleg = pcall(Q.IsEligible, r, ctx)
-	if not (okE and eleg) then return end
-	local start = r[F.START]
-	if start == nil then return end
-	local nivel = tonumber(r[F.LEVEL])
+-- Tu raza y tu clase (los números del juego): las misiones que no son para ti
+-- no entran al índice.
+local function jugador()
+	local raza = UnitRace and N.LeerNumero((select(3, UnitRace("player"))))
+	local clase = UnitClass and N.LeerNumero((select(3, UnitClass("player"))))
+	return { raza = raza, clase = clase }
+end
+
+local function anotar(D, porZona, q, ctx)
+	local m = D.Mision(q)
+	if not (m and type(m.inicio) == "table" and #m.inicio > 0) then return end
+	local ok, eleg = pcall(D.Elegible, q, ctx)
+	if not (ok and eleg) then return end
+	local Nv = M.Niveles
 	local vistos = {}
-	for _, ref in Q.Each(start) do
-		if type(ref) == "number" then
-			pcall(Q.EachSpawn, ref, function(_, _, map, f, x, y)
-				map, x, y = tonumber(map), tonumber(x), tonumber(y)
-				if not (map and x and y) or vistos[map] then return end
-				vistos[map] = true
-				local l = porZona[map]
-				if not l then l = {} porZona[map] = l end
-				l[#l + 1] = { q = q, nivel = nivel, x = x, y = y, f = f }
-			end)
+	for _, ref in ipairs(m.inicio) do
+		if not (D.EsDeFiesta and D.EsDeFiesta(ref)) then
+			for _, s in ipairs(D.Lugares(ref) or {}) do
+				local map, x, y = tonumber(s.map), tonumber(s.x), tonumber(s.y)
+				local zona = map and Nv and Nv.ZonaDe and Nv.ZonaDe(map) or map
+				if zona and zona ~= map then
+					local C = N.Cliente
+					if C and C.MundoAMapa and s.c then
+						local bien, a, b = pcall(C.MundoAMapa, s.c, s.wx, s.wy, zona)
+						x, y = bien and N.LeerNumero(a) or nil, bien and N.LeerNumero(b) or nil
+					end
+				end
+				if zona and x and y and not vistos[zona] then
+					vistos[zona] = true
+					local l = porZona[zona]
+					if not l then l = {} porZona[zona] = l end
+					l[#l + 1] = { q = q, nivel = tonumber(m.nivel), x = x, y = y }
+				end
+			end
 		end
 	end
 end
@@ -122,16 +143,18 @@ end
 local function paso()
 	local b = armando
 	if not b then return end
-	local Q = lista()
-	if not Q then armando = nil return end
+	local D = lista()
+	if not D then armando = nil return end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.misionesColor", function() N.Despues(0, paso) end)
 		return
 	end
-	local F = Q.F
-	local hasta = math.min(#b.ids, b.i + LOTE - 1)
-	for i = b.i, hasta do anotar(Q, F, b.porZona, b.ids[i], b.ctx) end
-	b.i = hasta + 1
+	local t0 = reloj()
+	while b.i <= #b.ids do
+		pcall(anotar, D, b.porZona, b.ids[b.i], b.ctx)
+		b.i = b.i + 1
+		if reloj() - t0 >= PRESUPUESTO_MS then break end
+	end
 	if b.i > #b.ids then
 		indice = b.porZona
 		armando = nil
@@ -147,14 +170,11 @@ end
 function Mc2.Indexar(listo)
 	if indice then if listo then listo() end return true end
 	if armando then return false end
-	local Q = lista()
-	if not (Q and type(Q.QuestIds) == "function" and type(Q.QuestRecord) == "function" and type(Q.EachSpawn) == "function"
-		and type(Q.Each) == "function" and type(Q.IsEligible) == "function" and type(Q.F) == "table") then return false end
-	local okI, ids = pcall(Q.QuestIds)
-	if not (okI and type(ids) == "table") then return false end
-	local ctx = {}
-	if type(Q.PlayerContext) == "function" then pcall(Q.PlayerContext, nil, ctx) end
-	armando = { ids = ids, i = 1, porZona = {}, ctx = ctx, listo = listo }
+	local D = lista()
+	if not D then return false end
+	local ids = {}
+	D.Cada("misiones", function(q) ids[#ids + 1] = q end)
+	armando = { ids = ids, i = 1, porZona = {}, ctx = jugador(), listo = listo }
 	N.Despues(0, paso)
 	return false
 end
@@ -162,7 +182,7 @@ end
 function Mc2.Listo() return indice ~= nil end
 function Mc2.Olvidar() indice, armando = nil, nil end
 
--- La base de misiones: si no está, se pide (al abrir el mapa de Alfa).
+-- Los datos de Alfa: si no están, se piden (al abrir el mapa de Alfa).
 function Mc2.Preparar()
 	if not (login and activa()) then return false end
 	pedido = true
@@ -170,11 +190,11 @@ function Mc2.Preparar()
 		if not indice then Mc2.Indexar() end
 		return true
 	end
-	local Q = QD()
-	if not (Q and type(Q.Load) == "function") or (InCombatLockdown and InCombatLockdown()) then return false end
-	local ok = pcall(Q.Load)
-	if ok and lista() then Mc2.Indexar() end
-	return ok
+	local D = AD()
+	if not (D and type(D.Cargar) == "function") or (InCombatLockdown and InCombatLockdown()) then return false end
+	local ok, si = pcall(D.Cargar)
+	if ok and si and lista() then Mc2.Indexar() end
+	return ok and si and true or false
 end
 
 ---------------------------------------------------------------------------
@@ -205,22 +225,20 @@ local function enRegistro(q)
 	return false
 end
 
--- Las de una zona que puedes tomar ya, con su color: { { q, nivel, x, y, f, color }, ... }
+-- Las de una zona que puedes tomar ya, con su color: { { q, nivel, x, y, color }, ... }
 -- (las más difíciles primero; a lo más PINES).
 function Mc2.Lista(zona, nivel)
 	local out = {}
-	local Q = lista()
-	if not (indice and zona and Q) then return out end
+	local D = lista()
+	if not (indice and zona and D) then return out end
 	nivel = nivel or nivelJugador()
-	local ctx = {}
-	if type(Q.PlayerContext) == "function" then pcall(Q.PlayerContext, nil, ctx) end
-	ctx.level = nivel
+	local ctx = jugador()
+	ctx.nivel, ctx.hecha, ctx.activa = nivel, hecha, enRegistro
 	for _, e in ipairs(indice[zona] or {}) do
-		local ok, puede = false, false
-		if type(Q.CheckAvailable) == "function" then ok, puede = pcall(Q.CheckAvailable, e.q, ctx, hecha, enRegistro, nil) end
-		if ok and puede then
+		local ok, puede = pcall(D.Elegible, e.q, ctx)
+		if ok and puede and not enRegistro(e.q) then
 			local c = Mc2.Color(e.nivel, nivel)
-			if c then out[#out + 1] = { q = e.q, nivel = e.nivel, x = e.x, y = e.y, f = e.f, color = c } end
+			if c then out[#out + 1] = { q = e.q, nivel = e.nivel, x = e.x, y = e.y, color = c } end
 		end
 	end
 	sort(out, function(a, b)
@@ -235,9 +253,10 @@ end
 -- La capa
 ---------------------------------------------------------------------------
 
+-- El título lo da el juego (o lo aprendido): AlfaDatos.Nombre.
 local function titulo(q)
-	local Q = QD()
-	local t = Q and type(Q.GetQuestTitle) == "function" and select(2, pcall(Q.GetQuestTitle, q)) or nil
+	local D = AD()
+	local t = D and D.Nombre and D.Nombre("mision", q) or nil
 	if type(t) ~= "string" or N.Secreto(t) or t == "" then t = format(L["Misión %d"], q) end
 	return t
 end
@@ -330,7 +349,9 @@ for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "QUEST_ACCEPTED", "QUEST_TURNED_I
 	N.Evento(ev, ev == "PLAYER_LEVEL_UP" and N.TrasNivel and N.TrasNivel("mundo.misionesColor", luego) or luego)
 end
 if N.Escuchar then
-	N.Escuchar("QUESTDB_LOADED", function() if login and pedido and activa() and not indice then Mc2.Indexar() end end)
+	N.Evento("ADDON_LOADED", function(_, nombre)
+		if nombre == "Alfa_Datos" and login and pedido and activa() and not indice then N.Despues(1, function() Mc2.Indexar() end) end
+	end)
 	N.Escuchar("SETTING_CHANGED", function(path)
 		if path == "" or path == "mundo" or path == CAPA then
 			if activa() and pedido and not indice then Mc2.Preparar() end

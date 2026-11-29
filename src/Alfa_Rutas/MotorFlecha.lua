@@ -1,0 +1,257 @@
+-- Alfa - Rutas: el motor de guías, la flecha y lo que pasa en el juego (1.5.0).
+-- toxic3000 / La Jauría. GPL-3.0.
+--
+-- La flecha va al objetivo de ahora del paso vivo (N.Viaje.Destino; si pones
+-- otro destino a mano, la guía no lo pisa hasta que lo sueltes). Lo que no
+-- dice el registro de misiones se logra aquí: llegar a un lugar (ir, barco),
+-- aterrizar (volar), la piedra de hogar, el entrenador. Todo por eventos o con
+-- un reloj de 1 s que solo corre mientras el paso vivo espera que llegues.
+
+local ADDON, M = ...
+local N, L = M.N, M.L
+local G, P = M.Guia, M.GuiaP
+
+local type, pairs, ipairs, tonumber = type, pairs, ipairs, tonumber
+local sqrt, floor = math.sqrt, math.floor
+
+local function Cl() return N.Cliente end
+
+local LLEGAR = { ir = 15, barco = 120, volar = 150 } -- yardas de fábrica
+
+---------------------------------------------------------------------------
+-- A dónde va la flecha
+---------------------------------------------------------------------------
+-- -> mapa, x, y, etiqueta, objetivo (la vista de la meta), i
+function G.Destino()
+	local i, v = G.PasoVivo()
+	if not v then return nil end
+	local m = v.actual and v.objetivos[v.actual]
+	if not (m and m.mapa) then
+		-- otra meta abierta con lugar (nunca una que espera: entregar una misión
+		-- sin terminar, tomar una que aún no se puede)
+		for _, o in ipairs(v.objetivos) do
+			if o.mapa and o.estado == "abierta" then m = o break end
+		end
+	end
+	if not (m and m.mapa and m.x and m.y) then return nil end
+	return m.mapa, m.x, m.y, m.texto, m, i
+end
+
+local mio -- el destino que puso la guía (la tabla que devolvió N.Viaje)
+local ultimo -- "mapa:x:y" de lo último puesto
+function G.EsMiDestino(t) return t ~= nil and t == mio end
+
+local function flechaOn()
+	return N.Get(M.ID, "guiaFlecha") ~= false
+end
+
+function P.Flecha()
+	local V = N.Viaje
+	if not (V and V.Destino and V.DestinoActual) then return end
+	local actual = V.DestinoActual()
+	-- otro destino puesto a mano (o por otro módulo): se respeta hasta que lo suelten
+	if actual and actual ~= mio and (not V.DestinoPropio or V.DestinoPropio()) then return end
+	if actual == nil and mio then mio, ultimo = nil, nil end -- lo soltaron: la guía vuelve
+	local mapa, x, y, etiqueta = nil, nil, nil, nil
+	if flechaOn() then mapa, x, y, etiqueta = G.Destino() end
+	if not mapa then
+		if mio and actual == mio then V.Soltar() end
+		mio, ultimo = nil, nil
+		return
+	end
+	local k = mapa .. ":" .. floor(x * 10) .. ":" .. floor(y * 10)
+	if k == ultimo and mio and actual == mio then return end
+	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia" })
+	if t then mio, ultimo = t, k end
+end
+
+-- Llevar la flecha a una meta (clic en la meta): -> true, etiqueta
+function G.ApuntarMeta(i, j)
+	local v = G.Vista(i)
+	local m = v and v.objetivos[tonumber(j) or 0]
+	local V = N.Viaje
+	if not (m and m.mapa and V and V.Destino) then return false end
+	local t = V.Destino(m.mapa, m.x, m.y, m.texto, { marco = "guia" })
+	if t then mio, ultimo = t, m.mapa .. ":" .. floor(m.x * 10) .. ":" .. floor(m.y * 10) end
+	return t and true or false, m.texto
+end
+
+N.Escuchar("WAYPOINT_CHANGED", function()
+	-- se soltó el destino a mano: la guía lo retoma enseguida
+	if N.UnaSiNo then N.UnaSiNo("rutas.guia.flecha", 0.5, function() P.flechaSucia = true if G.Actual() then P.Flecha() end end) end
+end)
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta == M.ID .. ".guiaFlecha" then P.Flecha() end
+end)
+
+---------------------------------------------------------------------------
+-- Llegar (ir, barco, volar): un reloj de 1 s solo mientras hace falta
+---------------------------------------------------------------------------
+local function porLlegar()
+	local a = G.Actual()
+	local i = a and P.Vivo()
+	if not i then return nil end
+	local paso = a.pasos[i]
+	local g = P.DeGuia(a.id)
+	local out
+	for j, o in ipairs(paso.objetivos) do
+		if LLEGAR[o.tipo] then
+			local e = P.EstadoObjetivo(o, g, paso, j)
+			if e == "abierta" then
+				out = out or {}
+				out[#out + 1] = j
+			end
+		end
+	end
+	return out, a, paso
+end
+
+local function revisarLlegada()
+	local js, a, paso = porLlegar()
+	if not js then
+		N.Quitar("rutas.guia.llegar")
+		return
+	end
+	local C = Cl()
+	if C and C.EnInstancia and C.EnInstancia() then return end
+	local c, x, y = P.Aqui()
+	if not c then return end
+	local volando = C and C.EnVuelo and C.EnVuelo()
+	for _, j in ipairs(js) do
+		local o = paso.objetivos[j]
+		local p = P.Lugar(o, c, x, y)
+		local d = p and P.Dist(c, x, y, p)
+		local r = (p and tonumber(p.r) and p.r > 0 and o.tipo == "ir" and p.r) or LLEGAR[o.tipo]
+		if d and d <= r and not (o.tipo == "volar" and volando) then
+			P.Lograr(a.id, paso, j)
+		end
+	end
+end
+P.RevisarLlegada = revisarLlegada
+
+local function vigilar()
+	if porLlegar() then
+		N.Cada("rutas.guia.llegar", 1, revisarLlegada)
+	else
+		N.Quitar("rutas.guia.llegar")
+	end
+end
+P.Vigilar = vigilar
+
+N.Escuchar("ALFA_GUIA_PASO", vigilar)
+N.Escuchar("ALFA_GUIA", vigilar)
+
+---------------------------------------------------------------------------
+-- Eventos del juego
+---------------------------------------------------------------------------
+-- Lograr las metas abiertas del paso vivo que cumplen prueba(o).
+local function lograrVivas(prueba)
+	local a = G.Actual()
+	local i = a and P.Vivo()
+	if not i then return false end
+	local paso = a.pasos[i]
+	local g = P.DeGuia(a.id)
+	local alguna = false
+	for j, o in ipairs(paso.objetivos) do
+		if prueba(o) and P.EstadoObjetivo(o, g, paso, j) == "abierta" then
+			P.Lograr(a.id, paso, j)
+			alguna = true
+		end
+	end
+	return alguna
+end
+
+local PIEDRA = 8690
+N.Evento("UNIT_SPELLCAST_SUCCEEDED", function(_, unidad, _, hechizo)
+	if unidad ~= "player" or N.LeerNumero(hechizo, nil) ~= PIEDRA then return end
+	lograrVivas(function(o) return o.tipo == "piedra" and o.usar end)
+end)
+N.Evento("HEARTHSTONE_BOUND", function()
+	lograrVivas(function(o) return o.tipo == "piedra" and o.fijar end)
+end)
+
+-- El entrenador de tu clase: se abre y se cierra su ventana (sin ser de oficio).
+local conEntrenador = false
+N.Evento("TRAINER_SHOW", function()
+	local f = rawget(_G, "IsTradeskillTrainer")
+	conEntrenador = not (type(f) == "function" and f())
+end)
+N.Evento("TRAINER_CLOSED", function()
+	if not conEntrenador then return end
+	conEntrenador = false
+	local e = P.Estado()
+	e.entrenado = N.LeerNumero(UnitLevel and UnitLevel("player"), e.entrenado)
+	lograrVivas(function(o) return o.tipo == "entrenar" and not o.oficio end)
+	N.Emitir("ALFA_GUIA_AVANCE")
+end)
+
+-- Lo que cambia sin el registro de misiones: nivel, bolsas, oficios, datos de misiones.
+local function pedir() if G.Actual() then P.Pedir() end end
+N.Evento("PLAYER_LEVEL_UP", pedir)
+N.Evento("BAG_UPDATE_DELAYED", pedir)
+N.Evento("SKILL_LINES_CHANGED", pedir)
+N.Evento("QUEST_DATA_LOAD_RESULT", function() P.vistas = {} if G.Actual() then N.UnaSiNo("rutas.guia.nombres", 0.3, function() N.Emitir("ALFA_GUIA_AVANCE") end) end end)
+if N.AlDiario then
+	N.AlDiario("rutas.guia", function() if G.Actual() then P.Pedir() end end)
+else
+	N.Evento("QUEST_LOG_UPDATE", pedir)
+end
+-- Al tomar o entregar, ya (no esperar a la ráfaga).
+N.Evento("QUEST_TURNED_IN", function() P.OlvidarCompletas() if G.Actual() then P.Pedir() end end)
+N.Evento("PLAYER_ENTERING_WORLD", function() P.OlvidarCompletas() end)
+
+---------------------------------------------------------------------------
+-- Entrenar: hechizos nuevos de tu clase (los niveles pares)
+---------------------------------------------------------------------------
+-- -> { nivel, pnj, mapa, x, y } | nil
+function G.Entrenar()
+	local nivel = N.LeerNumero(UnitLevel and UnitLevel("player"), nil)
+	if not nivel or nivel < 2 then return nil end
+	local e = P.Estado()
+	local par = nivel - nivel % 2
+	if (tonumber(e.entrenado) or 1) >= par then return nil end
+	local out = { nivel = par }
+	local c, x, y = P.Aqui()
+	if not P.EnCombate() then
+		local p = P.Lugar({ tipo = "entrenar" }, c, x, y)
+		if p then
+			out.pnj = p.pnj
+			out.mapa, out.x, out.y = P.EnMapa(p)
+		end
+	end
+	return out
+end
+
+---------------------------------------------------------------------------
+-- «Mientras estás aquí»: lo de más adelante en la guía que te queda cerca
+---------------------------------------------------------------------------
+local CERCA_YD, CERCA_PASOS = 150, 40
+local cerca = { t = -1e9 }
+function G.Cerca()
+	local a = G.Actual()
+	local vivo = a and P.Vivo()
+	if not vivo then return {} end
+	local ahora = GetTime and GetTime() or 0
+	if cerca.id == a.id and cerca.vivo == vivo and ahora - cerca.t < 3 then return cerca.l end
+	local out = {}
+	local c, x, y = P.Aqui()
+	if c and not P.EnCombate() then
+		local g = P.DeGuia(a.id)
+		for i = vivo + 1, math.min(a.total, vivo + CERCA_PASOS) do
+			local paso = a.pasos[i]
+			for j, o in ipairs(paso.objetivos) do
+				if (o.tipo == "aceptar" or o.tipo == "hacer") and P.EstadoObjetivo(o, g, paso, j) == "abierta" then
+					local p = P.Lugar(o, c, x, y)
+					local d = p and P.Dist(c, x, y, p)
+					if d and d <= CERCA_YD then
+						local mapa, mx, my = P.EnMapa(p)
+						out[#out + 1] = { paso = i, meta = j, texto = P.Texto(o, mapa), mapa = mapa, x = mx, y = my, yardas = d, mision = o.mision }
+					end
+				end
+			end
+		end
+		table.sort(out, function(p, q) return p.yardas < q.yardas end)
+	end
+	cerca.id, cerca.vivo, cerca.t, cerca.l = a.id, vivo, ahora, out
+	return out
+end

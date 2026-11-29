@@ -17,7 +17,7 @@
 -- (-1); el banco: las pestañas del personaje (6 a 14).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local type, pairs, ipairs, tonumber, next = type, pairs, ipairs, tonumber, next
 local floor = math.floor

@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, ID = M.U, M.ID
 local I = M.Insignias
 
@@ -102,14 +101,13 @@ local function nivelMaximo(unit)
 end
 
 -- 1.2.7: cuántos raros distintos llevas vistos (el historial de raros del
--- motor, A.Rares.History: de la cuenta en este reino). Solo se lee.
+-- motor, guardado en AlfaDB.rares: de la cuenta en este reino). Solo se lee
+-- (1.5.0: U.HistorialRaros, sin el módulo de raros del motor).
 local cuentaRaros
 function R.RarosVistos()
 	if cuentaRaros then return cuentaRaros end
-	local Ra = A.Rares
-	if not (type(Ra) == "table" and type(Ra.History) == "function") then return 0 end
-	local ok, h = pcall(Ra.History)
-	if not ok or type(h) ~= "table" then return 0 end
+	local h = U.HistorialRaros()
+	if type(h) ~= "table" then return 0 end
 	local n = 0
 	for _, e in pairs(h) do
 		if type(e) == "table" and e.kind == "rare" then n = n + 1 end

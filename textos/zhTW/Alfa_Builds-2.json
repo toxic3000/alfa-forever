@@ -4,7 +4,6 @@
  "Ese build es para otra clase.": "這個配點是給其他職業的。",
  "Ese talento necesita antes otro talento completo (la flecha del árbol).": "這個天賦需要先點滿另一個天賦（天賦樹中的箭頭）。",
  "Ese texto es demasiado largo para un build.": "這段文字太長，不可能是配點字串。",
- "Eso no es una cadena de build de Alfa. Empieza con ALFA1;": "這不是 Alfa 的配點字串。配點字串以 ALFA1; 開頭",
  "Espalda": "背部",
  "Espera a que el tanque tenga al enemigo bien agarrado antes de pegar fuerte.": "等坦克穩住敵人的仇恨後再全力輸出。",
  "Espíritu": "精神",
@@ -118,5 +117,6 @@
  "Los últimos puntos.": "最後的點數。",
  "Mago": "法師",
  "Maldiciones y daño con el tiempo: pones tus hechizos y el monstruo muere solo mientras pasas al siguiente.": "詛咒與持續傷害：上完法術後怪物會自己死掉，你可以直接打下一隻。",
- "Mano principal": "主手"
+ "Mano principal": "主手",
+ "Esa cadena no es un build de Alfa: empieza con ALFA1;": "這不是 Alfa 的配點字串。配點字串以 ALFA1; 開頭"
 }

@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r - Datos de objetos
+## Notes: El catálogo de objetos de Alfa: de dónde sale cada uno, sus recetas y sus estadísticas. Se carga al abrir la Enciclopedia o buscar equipo.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa_Nucleo
+## LoadOnDemand: 1
+## Category: Alfa
+
+Catalogo.lua
+Fuentes.lua

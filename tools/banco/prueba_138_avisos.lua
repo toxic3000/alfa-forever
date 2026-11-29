@@ -211,8 +211,10 @@ end
 ---------------------------------------------------------------------------
 -- 1. El mensaje del barco en la flecha
 ---------------------------------------------------------------------------
-local X = ns.Transit
-local Ar = Nav.arrow
+-- 1.5.0 (puente): los horarios, la flecha y los avisos son de N.Viaje.
+local Vj = AlfaNucleo.Viaje
+local X = Vj.Horarios()
+local Ar = Vj.Flecha()
 local horario = { medido = false, llega = nil, sale = nil, espera = 175, viaje = 300, siguiente = 840, abordo = false }
 local real = { NextArrival = X.NextArrival, NextDeparture = X.NextDeparture, Riding = X.Riding, Now = X.Now }
 local function conHorario()
@@ -228,7 +230,19 @@ local function conHorario()
   end
   X.Riding = function() if horario.abordo then return { kind = "boat", route = "r1", dock = "Isla Theramore", arriveIn = 60 } end return nil end
 end
-local function sinHorario() for k, v in pairs(real) do X[k] = v end end
+-- (Alfa_Rutas/Barcos.lua todavía lee los horarios del motor: los dos, iguales)
+local Xm = ns.Transit
+local realM = Xm and { NextArrival = Xm.NextArrival, NextDeparture = Xm.NextDeparture, Riding = Xm.Riding, Now = Xm.Now }
+local conPropio = conHorario
+conHorario = function()
+  conPropio()
+  if Xm then for k in pairs(realM) do Xm[k] = X[k] end end
+end
+local function sinHorario()
+  for k, v in pairs(real) do X[k] = v end
+  if Xm then for k, v in pairs(realM) do Xm[k] = v end end
+end
+
 local muelle = { name = "Isla Theramore", c = 0, wx = 1, wy = 1, map = 1445, x = 0.6, y = 0.4 }
 local function tramo(kind)
   return { kind = kind, label = "Take the boat to Theramore Isle", to = muelle, from = { c = 0, wx = 0, wy = 0 },
@@ -279,21 +293,17 @@ step("La flecha sobre el muelle (la captura)", function()
   horario.medido, horario.llega, horario.sale = true, 95, 118
   local f = Ar.frame
   local leg = tramo("boat")
-  local T = Nav.travel
+  local T = Vj.Seguimiento()
   local guarda = {}
   for _, k in ipairs({ "Active", "CurrentLeg", "CurrentLabel", "Remaining" }) do guarda[k] = T[k] end
-  local gNav = { Sample = Nav.Sample, GetTarget = Nav.GetTarget, HiddenWithGuide = Nav.HiddenWithGuide,
-    TomTomArrowGuides = Nav.TomTomArrowGuides, HandedOff = Nav.HandedOff, IsHiddenState = Nav.IsHiddenState }
+  local gNav = { Muestra = Vj.Muestra, DestinoActual = Vj.DestinoActual }
   T.Active = function() return true end
   T.CurrentLeg = function() return leg end
   T.CurrentLabel = function() return "Toma el barco a Isla Theramore\nBarco: espera promedio 2:55" end
   T.Remaining = function() return 1135 end
-  Nav.Sample = function() return "instruction", 0 end
-  Nav.GetTarget = function() return { label = "Ve a 23.8, 77.3", map = 1445, x = 0.238, y = 0.773 } end
-  Nav.HiddenWithGuide = function() return false end
-  Nav.TomTomArrowGuides = function() return false end
-  Nav.HandedOff = function() return false end
-  Nav.IsHiddenState = function() return false end
+  local meta = { label = "Ve a 23.8, 77.3", map = 1445, x = 0.238, y = 0.773 }
+  Vj.Muestra = function() return "instruction", 0 end
+  Vj.DestinoActual = function() return meta end
   A.Set("nav.arrow", true)
   f:ClearAllPoints()
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
@@ -319,7 +329,7 @@ step("La flecha sobre el muelle (la captura)", function()
   end
   f:Hide()
   for k, fn in pairs(guarda) do T[k] = fn end
-  for k, fn in pairs(gNav) do Nav[k] = fn end
+  for k, fn in pairs(gNav) do Vj[k] = fn end
   sinHorario()
 end)
 
@@ -348,9 +358,9 @@ step("Llegar en barco: un mensaje de cada cosa", function()
   local riding = X.Riding
   local llega = NOW + 19
   X.Riding = function() local r = llega - NOW if r <= 0 then return nil end return { kind = "boat", route = "r-theramore", dock = "Isla Theramore", arriveIn = r } end
-  local gs = ns.GuideShown
-  ns.GuideShown = function() return true end
-  Nav.alerts.Check()
+  local gs = AlfaBase.GuiaVisible
+  AlfaBase.GuiaVisible = function() return true end
+  Vj.Avisos.Check()
   correr(20)
   X.Riding = riding
   -- Bajas del barco: otra zona, otro rincón; el juego saca su nombre.
@@ -360,8 +370,9 @@ step("Llegar en barco: un mensaje de cada cosa", function()
   check(not zt:IsShown(), "al llegar en barco salió el nombre del juego (Alfa lo va a decir)")
   FIRE_EVENT("ZONE_CHANGED")
   correr(40)
-  ns.GuideShown = gs
+  AlfaBase.GuiaVisible = gs
   revisarSuceso("llegar en barco", 4, 2)
+
   check(hay("anuncio", "Tierra a la vista"), "a bordo no dijo «¡Tierra a la vista!»")
   local z = hay("anuncio", "Marjal Revolcafango")
   check(z and z.texto:find("La manada desembarca", 1, true), "la zona no dice que la manada desembarca")
@@ -672,11 +683,12 @@ step("Avisos parecidos que llegan juntos van en uno", function()
   K.Aviso({ titulo = "Recogiste un mineral", texto = "Plata", lya = false })
   check(salidas[#salidas].texto:find("Plata") and not salidas[#salidas].texto:find("Cobre"), "se juntó con uno de hace 30 s")
   -- Las misiones listas en tu chat: una sola línea.
-  local PC = ns.PartyChat or (ns.Quests and ns.Quests.PartyChat)
-  if PC and PC.Lista and PC.FlushReady then
+  -- 1.5.0: el chat de tus misiones es de Alfa (AlfaBase.ChatGrupo; antes ns.PartyChat del motor).
+  local PC = AlfaBase.ChatGrupo
+  if PC and PC.Lista and PC.SoltarListas then
     limpiar()
     for _, q in ipairs({ "[El lobo hambriento]", "[Pieles de jabalí]", "[Correo para Gamon]" }) do PC.Lista(q) end
-    PC.FlushReady()
+    PC.SoltarListas()
     local n = 0
     for _, s in ipairs(salidas) do if s.canal == "chat" then n = n + 1 end end
     check(n <= 1, "las misiones listas salieron en " .. n .. " líneas del chat")

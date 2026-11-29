@@ -948,3 +948,9 @@ M.EN["Aquí todo es gris"] = "Everything here is gray"
 M.EN["Lo que llevas en %s ya casi no da experiencia: sube a %s."] = "What you have in %s barely gives experience anymore: move on to %s."
 M.EN["Lo que llevas en %s ya casi no da experiencia: busca una zona de tu nivel."] = "What you have in %s barely gives experience anymore: look for a zone at your level."
 M.EN["Tus avisos: elige cuáles y cuándo"] = "Your notices: choose which and when"
+
+-- 1.5.0 (paquete social)
+M.EN["Como venían"] = "As they came"
+M.EN["En la fila caben %d lugares: quita uno para poner otro."] = "The row fits %d places: remove one to add another."
+M.EN["Elegir los lugares de esta fila"] = "Choose the places in this row"
+M.EN["Pon o quita lugares de «Buscar cerca» en Hoy. «Más lugares» tiene todos."] = "Add or remove \"Search nearby\" places on Today. \"More places\" has them all."

@@ -15,7 +15,7 @@
 --   Fl.Menu()                                             lo abre junto a la flecha
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 local Fl = {}
 M.Flecha = Fl
 
@@ -35,9 +35,16 @@ local function si(fn, ...)
 end
 
 local function hayGuia()
-	local E = A.Engine
-	local ok, g = pcall(function() return E and E.GetGuide and E.GetGuide() end)
+	local ok, g = pcall(M.Guia.Actual)
 	return ok and g ~= nil
+end
+
+-- 1.5.0: un destino puesto a mano (el de la guía también es propio de N.Viaje
+-- cuando no hay motor: ese no cuenta).
+local function destinoAMano(V)
+	if not si(V.DestinoPropio) then return false end
+	local t = V.DestinoActual and V.DestinoActual()
+	return not (M.Guia.EsMiDestino and M.Guia.EsMiDestino(t))
 end
 
 local function esconder()
@@ -52,7 +59,7 @@ function Fl.Opciones()
 	if Ar and si(Ar.HayOtroLugar) then
 		op[#op + 1] = { valor = function() if Ar.OtroLugar then Ar.OtroLugar() end end, texto = L["Otro lugar"], icono = "ic-huella" }
 	end
-	if V and si(V.DestinoPropio) and hayGuia() then
+	if V and destinoAMano(V) and hayGuia() then
 		op[#op + 1] = { valor = function() if V.VolverALaGuia then V.VolverALaGuia() end end, texto = L["Volver a la guía"], icono = "ic-guia" }
 	end
 	if M.IrMision then

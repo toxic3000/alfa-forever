@@ -74,13 +74,14 @@ step("Desbloquear te regresa a tu guía", function()
   local Ru = NS_OF("Alfa_Rutas")
   local G = Ru.Guias
   check(G.RecordarVuelta and G.Volver, "faltan RecordarVuelta y Volver")
-  local E = A.Engine
-  local gg = E.GetGuide
-  E.GetGuide = function() return { id = "Alfa/bosque-del-ocaso" } end
+  -- puente 1.5.0: la guía activa es la del motor propio (AlfaGuia.Actual)
+  local E = AlfaGuia
+  local gg = E.Actual
+  E.Actual = function() return { id = "Alfa/bosque-del-ocaso" } end
   G.RecordarVuelta()
-  E.GetGuide = function() return { id = G.IdEspecial("desbloquear") } end
+  E.Actual = function() return { id = G.IdEspecial("desbloquear") } end
   G.RecordarVuelta() -- (desde el propio «Desbloquear» no se pisa)
-  E.GetGuide = gg
+  E.Actual = gg
   check(Ru.Personaje().vuelta == "Alfa/bosque-del-ocaso", "no recordó la guía de la que venías")
   local abierta
   local ab = G.Abrir

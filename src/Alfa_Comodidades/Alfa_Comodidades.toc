@@ -14,6 +14,16 @@ Mercader.lua
 Marcas.lua
 Peticiones.lua
 Juego.lua
+Paso.lua
+Botones.lua
+MapaVuelo.lua
+Dialogos.lua
+Compras.lua
+Recompensas.lua
+Mejoras.lua
+Fantasma.lua
+Experiencia.lua
+Opciones.lua
 Estilo.lua
 Misiones.lua
 Vuelo.lua

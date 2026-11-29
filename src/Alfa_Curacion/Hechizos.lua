@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 M.L = L
 
@@ -192,6 +191,24 @@ M.TIPOS = {
 	Poison = { nombre = L["Veneno"], color = { 0, 0.6, 0 }, icono = "Interface\\RaidFrame\\Raid-Icon-DebuffPoison" },
 }
 M.ORDEN_TIPOS = { "Magic", "Curse", "Poison", "Disease" }
+
+-- 1.5.0 (U69): el color de cada tipo de perjuicio es el del Kit
+-- (K.ColorPerjuicio: sigue el modo para daltonismo, nucleo.daltonico, y el
+-- estilo); el de M.TIPOS queda de respaldo. -> { r, g, b } (una tabla por tipo,
+-- que se reusa: solo leer)
+local colorTipo = {}
+function M.ColorTipo(tipo)
+	local t = M.TIPOS[tipo]
+	if not t then return nil end
+	local c = colorTipo[tipo]
+	if not c then c = {} colorTipo[tipo] = c end
+	local K = M.N and M.N.Kit or (AlfaNucleo and AlfaNucleo.Kit)
+	local r, g, b
+	if K and K.ColorPerjuicio then r, g, b = K.ColorPerjuicio(tipo) end
+	if not r then r, g, b = t.color[1], t.color[2], t.color[3] end
+	c[1], c[2], c[3] = r, g, b
+	return c
+end
 
 -- El buff de tu clase: grupos de claves; tenerlo de cualquiera de su grupo
 -- cuenta. El primero de cada grupo que conoces es el que lanzas tú.

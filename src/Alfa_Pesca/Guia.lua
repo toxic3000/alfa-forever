@@ -6,19 +6,20 @@
 --     de Nat Pagle) o en qué aguas seguir subiendo, con su botón.
 --   * De 1 a 300: los cuatro tramos con sus zonas (orientativo) y el cebo que
 --     conviene; el tuyo marcado.
---   * Cerca de ti: los bancos de peces de tu zona (Codex: dónde salen y lo
---     que dan, el más cercano con "Llévame") y lo que tú sacas aquí.
+--   * Cerca de ti: los bancos de peces de tu zona (los datos de Alfa: dónde
+--     salen y lo que dan, el más cercano con "Llévame") y lo que tú sacas aquí.
 --   * Instructores y vendedores: Buscar cerca (Alfa_Rutas) y Guíame; y sus
 --     marcadores en el mapa (capas "pesca.instructores" y "pesca.vendedores"
---     de Alfa_Mundo, con los datos del Codex).
+--     de Alfa_Mundo, con N.Pines).
 --   * Equipo y cebos: lo que suma Pesca en Forever y cómo se consigue.
---   * Misiones de pesca (Codex) y el concurso de Tuercespina con su próxima
---     fecha en tu hora.
--- El Codex se carga al abrir esta pestaña o al encender una capa, nunca al entrar.
+--   * Misiones de pesca y el concurso de Tuercespina con su próxima fecha en tu hora.
+-- 1.5.0: todo de los datos de Alfa (AlfaDatos), sin el Codex del motor: los
+-- instructores son los que enseñan y venden la caña básica; los vendedores, los
+-- que venden cañas o cebos (AlfaDatos.Fuentes(...).vende); su lado, AlfaDatos.Info.
+-- Los datos se cargan al abrir esta pestaña o al encender una capa, nunca al entrar.
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local V = M.V
@@ -42,6 +43,26 @@ local function paraMi(fac)
 	return not mia or fac:find(mia, 1, true) ~= nil
 end
 
+-- Un PNJ de los datos de Alfa, con la forma de siempre: { id, name, faction, spawns }.
+local pnjs = {}
+local function pnj(C, id)
+	local hit = pnjs[id]
+	if hit ~= nil then return hit or nil end
+	local okL, lugares = pcall(C.Lugares, id)
+	if not okL or type(lugares) ~= "table" or #lugares == 0 then pnjs[id] = false return nil end
+	local info = C.Info and select(2, pcall(C.Info, id)) or nil
+	local nombre = C.Nombre and select(2, pcall(C.Nombre, "pnj", id)) or nil
+	local x = { id = id, name = type(nombre) == "string" and nombre or nil, faction = type(info) == "table" and info.lado or nil,
+		spawns = lugares, entrena = type(info) == "table" and info.es and info.es.entrena or false }
+	pnjs[id] = x
+	return x
+end
+
+local function vendenDe(C, item)
+	local ok, f = pcall(C.Fuentes, item)
+	return ok and type(f) == "table" and f.vende or {}
+end
+
 local function hecha(q)
 	local C = C_QuestLog
 	if C and C.IsQuestFlaggedCompleted then
@@ -54,12 +75,13 @@ end
 ---------------------------------------------------------------------------
 -- Datos del Codex: instructores, vendedores, fuentes
 ---------------------------------------------------------------------------
+-- Los instructores de pesca: los que enseñan y venden la caña básica.
 local function instructores(C)
 	local out = {}
-	if not (C and C.WithRole) then return out end
-	for _, id in ipairs(C.WithRole("trainer:" .. M.SKILL) or {}) do
-		local ok, npc = pcall(C.Npc, id)
-		if ok and npc and paraMi(npc.faction) then out[#out + 1] = npc end
+	if not (C and C.Fuentes and C.Lugares) then return out end
+	for _, id in ipairs(vendenDe(C, M.CANA_BASICA)) do
+		local npc = pnj(C, id)
+		if npc and npc.entrena and paraMi(npc.faction) then out[#out + 1] = npc end
 	end
 	return out
 end
@@ -67,44 +89,39 @@ end
 -- Los PNJ que venden cañas o cebos.
 local function vendedores(C)
 	local out, visto = {}, {}
-	if not C then return out end
+	if not (C and C.Fuentes and C.Lugares) then return out end
 	for _, item in ipairs({ M.CANA_BASICA, 6530, 6532, 6533 }) do
-		local ok, rec = pcall(C.Item, item)
-		if ok and rec then
-			for _, s in ipairs(rec.sources or {}) do
-				if s.type == "vendor" and s.npc and not visto[s.npc] then
-					visto[s.npc] = true
-					local okN, npc = pcall(C.Npc, s.npc)
-					if okN and npc and paraMi(npc.faction) then out[#out + 1] = npc end
-				end
+		for _, id in ipairs(vendenDe(C, item)) do
+			if not visto[id] then
+				visto[id] = true
+				local npc = pnj(C, id)
+				if npc and not npc.entrena and paraMi(npc.faction) then out[#out + 1] = npc end
 			end
 		end
 	end
 	return out
 end
 
-local FUENTE = {
-	vendor = L["lo venden"], drop = L["botín de criaturas"], object = L["sale en el mundo"], quest = L["recompensa de misión"],
-	gift = L["te lo da un PNJ"], craft = L["se fabrica"], rep = L["con reputación"], container = L["sale de un contenedor"],
-	pvp = L["JcJ"], world = L["botín del mundo"],
-}
-
--- -> "Pide Pesca 100 · lo venden" (y el texto largo para el cuadro)
+-- -> "Pide Pesca 100 · lo venden" (los datos de Alfa; con el catálogo de
+-- objetos ya cargado, también lo que pide y si lo da una misión)
 local function comoConseguir(C, id)
-	if not C then return nil end
-	local ok, rec = pcall(C.Item, id)
-	if not ok or not rec then return nil end
-	local partes, tipos = {}, {}
-	if rec.reqSkill == M.SKILL and (rec.reqSkillRank or 0) > 1 then partes[#partes + 1] = format(L["pide Pesca %d"], rec.reqSkillRank) end
-	for _, s in ipairs(rec.sources or {}) do
-		local t = s.type == "craft" and s.profession and format(L["se fabrica (%s)"], s.profession) or FUENTE[s.type]
-		if t and not tipos[t] then
-			tipos[t] = true
-			partes[#partes + 1] = t
-		end
-		if #partes >= 3 then break end
-	end
-	if rec.status == "retired" then partes[#partes + 1] = L["ya no se consigue"] end
+	if not (C and C.Fuentes) then return nil end
+	local ok, f = pcall(C.Fuentes, id)
+	f = ok and type(f) == "table" and f or nil
+	local listo = C.ObjetosListos and C.ObjetosListos()
+	local rec = listo and C.Objeto and select(2, pcall(C.Objeto, id)) or nil
+	local mas = listo and C.FuentesDe and select(2, pcall(C.FuentesDe, id)) or nil
+	if type(rec) ~= "table" then rec = nil end
+	if type(mas) ~= "table" then mas = nil end
+	if not f and not mas and not rec then return nil end
+	local partes = {}
+	if rec and rec.oficio == M.SKILL and (rec.rango or 0) > 1 then partes[#partes + 1] = format(L["pide Pesca %d"], rec.rango) end
+	if (f and #f.vende > 0) or (mas and #mas.vende > 0) then partes[#partes + 1] = L["lo venden"] end
+	if (f and #f.pnj > 0) or (mas and #mas.pnj > 0) then partes[#partes + 1] = L["botín de criaturas"] end
+	if (f and #f.obj > 0) or (mas and #mas.obj > 0) then partes[#partes + 1] = L["sale en el mundo"] end
+	if mas and (#(mas.mision or {}) > 0 or #(mas.elegir or {}) > 0) then partes[#partes + 1] = L["recompensa de misión"] end
+	if mas and #(mas.fabrica or {}) > 0 then partes[#partes + 1] = L["se fabrica"] end
+	while #partes > 3 do partes[#partes] = nil end
 	if #partes == 0 then partes[1] = L["no se sabe de dónde sale"] end
 	return table.concat(partes, DOT)
 end
@@ -180,17 +197,17 @@ local function pinesDe(lista, icono, que)
 end
 
 local function pintarCapas()
-	local P = A.Pins
-	if not (P and P.SetLayer and P.ClearLayer) then return end
+	local P = N.Pines
+	if not (P and P.Capa and P.Limpiar) then return end
 	local C = V.CodexListo()
 	for clave, capa in pairs(CAPAS) do
 		if capaActiva(capa) and C then
 			local lista = clave == "instructores" and instructores(C) or vendedores(C)
 			local icono = clave == "instructores" and "map:trainer-profession" or "map:vendor"
 			local que = clave == "instructores" and L["Instructor de pesca"] or L["Vende cañas y cebos"]
-			pcall(P.SetLayer, capa, pinesDe(lista, icono, que), { world = true, minimap = true })
+			pcall(P.Capa, capa, pinesDe(lista, icono, que), { mundo = true, minimapa = true })
 		else
-			pcall(P.ClearLayer, capa)
+			pcall(P.Limpiar, capa)
 		end
 	end
 end
@@ -233,6 +250,7 @@ end
 
 N.AlConectar(function() registrar() end)
 N.Escuchar("CODEX_LOADED", function() pintarCapas() end)
+N.Escuchar("ALFA_DATOS_LISTOS", function() pnjs = {} pintarCapas() end)
 
 -- Los bancos de peces en el mapa: la capa de Recolección, si está.
 local function verBancos()
@@ -352,15 +370,14 @@ local function bancosAqui(C)
 		if aqui then
 			local nombre
 			local mejor
-			if C then
-				local ok, obj = pcall(C.Object, banco)
-				if ok and obj then
-					nombre = obj.name
-					for _, s in ipairs(obj.spawns or {}) do
-						if s.map == mapa then
-							local dd = distancia(s, c, x, y)
-							if dd and (not mejor or dd < mejor) then mejor = dd end
-						end
+			if C and C.Lugares then
+				local ok, lugares = pcall(C.Lugares, -banco)
+				local n = C.Nombre and select(2, pcall(C.Nombre, "objeto_mundo", banco)) or nil
+				if type(n) == "string" and n ~= "" then nombre = n end
+				for _, s in ipairs(ok and type(lugares) == "table" and lugares or {}) do
+					if s.map == mapa then
+						local dd = (c and s.c == c and s.wx) and math.sqrt((s.wx - x) ^ 2 + (s.wy - y) ^ 2) or distancia(s, c, x, y)
+						if dd and (not mejor or dd < mejor) then mejor = dd end
 					end
 				end
 			end
@@ -457,13 +474,16 @@ local function tarjetasMisiones(C)
 	local out = {}
 	if not C then return out end
 	for _, q in ipairs(M.MISIONES) do
-		local ok, rec = pcall(C.Quest, q)
-		if ok and rec and paraMi(rec.faction) then
+		local ok, rec = pcall(C.Mision, q)
+		local lado = ok and rec and C.Lado and select(2, pcall(C.Lado, q)) or nil
+		if ok and rec and paraMi(type(lado) == "string" and lado or nil) then
 			local h = hecha(q)
+			local Cl = N.Cliente
+			local titulo = (Cl and Cl.TituloMision and Cl.TituloMision(q)) or (C.Nombre and select(2, pcall(C.Nombre, "mision", q))) or nil
 			out[#out + 1] = {
 				variante = "compacta", icono = "ic-misiones", tono = h and "exito" or "acento",
-				titulo = rec.title or format(L["Misión %d"], q),
-				texto = rec.minLevel and format(L["Desde nivel %d"], rec.minLevel) or nil,
+				titulo = type(titulo) == "string" and titulo or format(L["Misión %d"], q),
+				texto = rec.min and rec.min > 0 and format(L["Desde nivel %d"], rec.min) or nil,
 				valor = h and L["hecha"] or nil,
 				alClic = not h and function() V.Guiar("quest", q) end or nil,
 				ayuda = not h and L["Clic: Guíame a la misión."] or nil,

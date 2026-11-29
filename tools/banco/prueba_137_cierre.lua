@@ -203,6 +203,10 @@ step("«Ver el camino en el mapa» desde Hoy (105)", function()
     GetStepIndex = function() return 2 end,
     GetStepView = function() return { title = "Mata jabalíes", goals = {} } end,
   }
+  -- puente 1.5.0: Hoy lee la guía del motor propio (N.Guia).
+  local propia = GUIA_FALSA({ id = "prueba-cierre", titulo = "Durotar", total = 3, hechos = 1, vivo = 2, pasos = {
+    {}, { texto = "Mata jabalíes", tipo = "hacer", metas = {} }, {} } })
+  CON(_G, { AlfaGuia = propia }, function()
   con(E, motor, function()
     con(AlfaRuta, { VerEnMapa = function() abrio = true return true end }, function()
       local d = P.TarjetaPaso()
@@ -213,9 +217,12 @@ step("«Ver el camino en el mapa» desde Hoy (105)", function()
       check(abrio, "«Ver el camino en el mapa» no abrió el mapa")
     end)
   end)
+  end)
+  CON(_G, { AlfaGuia = GUIA_FALSA({}) }, function()
   con(E, { GetGuide = function() return nil end }, function()
     P.TarjetaPaso()
     check(not buscar(P.Misiones(), "Ver el camino en el mapa"), "sin guía sale «Ver el camino en el mapa»")
+  end)
   end)
 end)
 

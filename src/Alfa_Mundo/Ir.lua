@@ -4,19 +4,19 @@
 --   /alfa ir <nombre>
 -- Busca, en este orden, y la flecha te lleva al primero que encuentre:
 --   1. tus marcadores (por nombre o nota);
---   2. un PNJ por su nombre (el buscador del motor sobre el Codex, en tu
---      idioma): de sus lugares, el más cercano a ti (tu continente primero);
+--   2. un PNJ por su nombre (1.5.0: los que Alfa ya conoce por nombre, lo que
+--      aprende al verlos en el juego, en tu idioma; sus lugares de AlfaDatos y
+--      de lo aprendido): de sus lugares, el más cercano a ti (tu continente primero);
 --   3. una zona o una ciudad (el centro de su mapa).
 -- Lo amistoso primero: un PNJ de la otra facción solo si no hay otro con ese
 -- nombre. Sin nombre abre «Llévame a…» (Rutas). Si no encuentra nada, lo dice
--- y abre «Llévame a…» con lo que escribiste. Nunca en combate: lee el Codex
--- (lo espera y lo hace al salir).
+-- y abre «Llévame a…» con lo que escribiste. Nunca en combate: lee los datos
+-- de Alfa (lo espera y lo hace al salir).
 --   Ir.Buscar(texto) -> { tipo = "marcador" | "pnj" | "zona", nombre, sub, mapa, x, y, f, z, m } | nil, por qué
 --   Ir.Ir(texto) -> true | false, por qué
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local type, ipairs, pairs, pcall, tonumber, tostring, format = type, ipairs, pairs, pcall, tonumber, tostring, string.format
@@ -24,7 +24,7 @@ local type, ipairs, pairs, pcall, tonumber, tostring, format = type, ipairs, pai
 local Ir = {}
 M.Ir = Ir
 
-local FACCION = { Alliance = "A", Horde = "H" }
+local TOPE = 12 -- PNJ con ese nombre que se miran a lo más
 
 local function simple(t)
 	local Bu = M.Buscar
@@ -32,11 +32,6 @@ local function simple(t)
 	return type(t) == "string" and t:lower() or ""
 end
 
-local function info()
-	local C = N.Cliente
-	local ok, i = pcall(function() return C and C.Jugador and C.Jugador() end)
-	return ok and type(i) == "table" and i or {}
-end
 
 -- Dónde estás, en el mundo: c, wx, wy (o nil).
 local function aqui()
@@ -56,20 +51,17 @@ local function aqui()
 	return { c = c, wx = wx, wy = wy }
 end
 
--- El lugar de un PNJ más cercano a ti -> spawn | nil.
-local function masCerca(spawns, yo)
-	local C = N.Cliente
+-- El lugar de un PNJ más cercano a ti (lugares de AlfaDatos.Lugares: map, x, y
+-- y su punto del mundo c, wx, wy) -> lugar | nil.
+local function masCerca(lugares, yo)
 	local mejor, nivel, dist
-	for _, s in ipairs(type(spawns) == "table" and spawns or {}) do
+	for _, s in ipairs(type(lugares) == "table" and lugares or {}) do
 		local map, x, y = tonumber(s.map), tonumber(s.x), tonumber(s.y)
 		if map and x and y then
 			local t, d = 1, 0
-			if yo and C and C.MapaAMundo then
-				local c, wx, wy = C.MapaAMundo(map, x, y, s.f)
-				if c then
-					d = (wx - yo.wx) ^ 2 + (wy - yo.wy) ^ 2
-					t = c == yo.c and 0 or 1
-				end
+			if yo and s.c then
+				d = ((s.wx or 0) - yo.wx) ^ 2 + ((s.wy or 0) - yo.wy) ^ 2
+				t = s.c == yo.c and 0 or 1
 			end
 			if not mejor or t < nivel or (t == nivel and d < dist) then mejor, nivel, dist = s, t, d end
 		end
@@ -77,31 +69,52 @@ local function masCerca(spawns, yo)
 	return mejor
 end
 
-local function amistoso(f)
-	local mio = FACCION[info().faction or ""]
-	return f == nil or f == "AH" or (mio ~= nil and type(f) == "string" and f:find(mio, 1, true) ~= nil)
+-- ¿Te atiende? Lo que dicen los datos de servicios (Servicios.lua); sin dato, sí.
+local function amistoso(id)
+	local Sv = M.Servicios
+	if Sv and Sv.TeAtiende then return Sv.TeAtiende(id) end
+	return true
 end
 
+-- Los PNJ que Alfa conoce por nombre (los que viste: Alfa_Nucleo/Aprende.lua)
+-- cuyo nombre lleva lo que escribiste: { { id, nombre }, ... }, el nombre
+-- exacto primero y luego el más corto.
+local function conocidos(q)
+	local Ap = N.Aprende
+	local d = Ap and Ap.Datos and Ap.Datos()
+	local out = {}
+	for id, r in pairs(type(d) == "table" and type(d.p) == "table" and d.p or {}) do
+		local nombre = type(r) == "table" and r.n
+		if type(nombre) == "string" and nombre ~= "" and not N.Secreto(nombre) then
+			local s = simple(nombre)
+			if s:find(q, 1, true) then out[#out + 1] = { id = tonumber(id), nombre = nombre, exacto = s == q } end
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.exacto ~= b.exacto then return a.exacto end
+		if #a.nombre ~= #b.nombre then return #a.nombre < #b.nombre end
+		return (a.id or 0) < (b.id or 0)
+	end)
+	return out
+end
+Ir.Conocidos = conocidos
+
 local function buscarPnj(texto)
-	local S, X = A.Search, A.Codex
-	if not (S and type(S.Query) == "function" and X and type(X.Npc) == "function") then return nil end
-	local ok, res = pcall(S.Query, texto, { kinds = { npc = true }, limit = 12, subtitles = false })
-	if not (ok and type(res) == "table") then return nil end
 	local q = simple(texto)
+	if q == "" then return nil end
+	local D = rawget(_G, "AlfaDatos")
+	if not (type(D) == "table" and D.Lugares) then return nil end
+	if D.Cargar and not (D.Listo and D.Listo()) then pcall(D.Cargar) end
 	local yo = aqui()
-	local otro -- uno de la otra facción, por si no hay más
-	for _, r in ipairs(res) do
-		local bien, n = pcall(X.Npc, r.id)
-		if bien and type(n) == "table" and not n.instance and type(n.spawns) == "table" and #n.spawns > 0 then
-			local s = masCerca(n.spawns, yo)
-			local nombre = type(r.title) == "string" and r.title or n.name
-			if s and type(nombre) == "string" then
-				local e = { tipo = "pnj", nombre = nombre, sub = type(n.subName) == "string" and n.subName ~= "" and n.subName or nil,
-					mapa = tonumber(s.map), x = tonumber(s.x), y = tonumber(s.y), f = s.f, z = tonumber(s.z), id = r.id,
-					exacto = simple(nombre) == q }
-				if amistoso(n.faction) then return e end
-				otro = otro or e
-			end
+	local otro -- uno que no te atiende, por si no hay más
+	for i, r in ipairs(conocidos(q)) do
+		if i > TOPE then break end
+		local s = r.id and masCerca(D.Lugares(r.id), yo)
+		if s then
+			local e = { tipo = "pnj", nombre = r.nombre, mapa = tonumber(s.map), x = tonumber(s.x), y = tonumber(s.y), id = r.id,
+				exacto = r.exacto }
+			if amistoso(r.id) then return e end
+			otro = otro or e
 		end
 	end
 	return otro
@@ -118,7 +131,7 @@ function Ir.Buscar(texto)
 			return { tipo = "marcador", nombre = l.nombre, mapa = l.m.mapa, x = l.m.x, y = l.m.y, m = l.m }
 		end
 	end
-	-- 2. Un PNJ (lee el Codex: nunca en combate).
+	-- 2. Un PNJ (lee los datos de Alfa: nunca en combate).
 	if InCombatLockdown and InCombatLockdown() then return nil, "combate" end
 	local p = buscarPnj(texto)
 	-- Una zona o ciudad con ese nombre gana a un PNJ que solo se le parece.

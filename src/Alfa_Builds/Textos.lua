@@ -137,7 +137,7 @@ M.EN = {
 	["Talentos de %s"] = "%s's talents",
 	["Pega primero una cadena de build de Alfa."] = "Paste an Alfa build string first.",
 	["Ese texto es demasiado largo para un build."] = "That text is too long for a build.",
-	["Eso no es una cadena de build de Alfa. Empieza con ALFA1;"] = "That is not an Alfa build string. It starts with ALFA1;",
+	["Esa cadena no es un build de Alfa: empieza con ALFA1;"] = "That is not an Alfa build string. It starts with ALFA1;",
 	["Ese build es para otra clase."] = "That build is for another class.",
 	["La cadena no trae talentos válidos."] = "The string has no valid talents.",
 	["Ya tienes demasiados builds importados. Borra alguno primero."] = "You already have too many imported builds. Delete one first.",
@@ -822,3 +822,8 @@ M.EN["Te falta 1 punto del plan"] = "1 point of the plan left"
 M.EN["Te faltan %d puntos del plan"] = "%d points of the plan left"
 M.EN["Aprendiste %d rangos; el juego dejó el resto para otro paso. Sigue y los pongo."] = "You learned %d ranks; the game left the rest for another step. Continue and I'll place them."
 M.EN["Seguir [continuar]"] = "Continue"
+-- 1.5.0 (paquete 3: datos propios)
+M.EN["Objeto n.º %d"] = "Item #%d"
+M.EN["el instructor de tu clase"] = "your class trainer"
+M.EN["Instructor"] = "Trainer"
+M.EN["%s o %s"] = "%s or %s"

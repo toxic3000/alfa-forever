@@ -19,7 +19,7 @@
 -- Cliente: C_Container.GetContainerItemInfo (ContainerDocumentation.lua).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local type, ipairs, pairs, format = type, ipairs, pairs, string.format
 

@@ -17,7 +17,7 @@ local Pn = N.Pines -- (Alfa_Mundo/Pines.lua; nil sin Alfa_Mundo)
 local R, P = M.R, M.P
 local L = N.Textos(M.EN)
 
-local abs = math.abs
+local abs, floor = math.abs, math.floor
 local ID = R.ID
 
 local Mini = {}
@@ -128,6 +128,11 @@ local function dibujar(forzar)
 	local limite = mitad - tam * 0.45
 	local limite2 = limite * limite
 	local Project = Pn.Proyectar
+	-- 1.5.0 (O63): cada pin se mueve solo si cambió de píxel (y se viste solo si
+	-- cambió lo que es): quieto o caminando despacio, casi nada que tocar.
+	local K = N.Kit
+	local pixel = K and K.Pixel and K.Pixel(Minimap) or 1
+	if not (pixel and pixel > 0) then pixel = 1 end
 	local k = 0
 	for j = 1, cand.n do
 		local x, y = Project(cand.wx[j] - px, cand.wy[j] - py, giro, radio, mitad, giro ~= nil, cuadrado, nil)
@@ -137,17 +142,27 @@ local function dibujar(forzar)
 			k = k + 1
 			local f = pin(k)
 			local idx, i = cand.idx[j], cand.i[j]
-			f.psIdx, f.psI = idx, i
 			local g = idx.g[i]
 			local tenue = not R.Puede(g)
 			-- 1.4.2: lo que recolectaste hace poco, tenue (aún no vuelve).
 			local reciente = P.Reciente(idx.d[i]) ~= nil
-			P.Aplicar(f, g, tam, tenue, nil, reciente)
-			-- El juego dibuja tu flecha bajo todo lo del minimapa: lo que la tapa se aclara.
-			local r = FLECHA + tam * 0.5
-			f:SetAlpha(P.Alfa(tenue, reciente) * ((x * x + y * y < r * r) and 0.35 or 1))
-			f:ClearAllPoints()
-			f:SetPoint("CENTER", Minimap, "CENTER", x, y)
+			if f.psIdx ~= idx or f.psI ~= i or f.psTam ~= tam or f.psTenue ~= tenue or f.psReciente ~= reciente
+				or f.psVersion ~= R.version then
+				P.Aplicar(f, g, tam, tenue, nil, reciente)
+				f.psTam, f.psTenue, f.psReciente, f.psVersion = tam, tenue, reciente, R.version
+				f.psPx = nil
+			end
+			f.psIdx, f.psI = idx, i
+			local qx, qy = floor(x / pixel + 0.5), floor(y / pixel + 0.5)
+			if f.psPx ~= qx or f.psPy ~= qy then
+				f.psPx, f.psPy = qx, qy
+				-- El juego dibuja tu flecha bajo todo lo del minimapa: lo que la tapa se aclara.
+				local r = FLECHA + tam * 0.5
+				f:SetAlpha(P.Alfa(tenue, reciente) * ((x * x + y * y < r * r) and 0.35 or 1))
+				f:ClearAllPoints()
+				f:SetPoint("CENTER", Minimap, "CENTER", qx * pixel, qy * pixel)
+				Mini.movidas = (Mini.movidas or 0) + 1
+			end
 			if not f:IsShown() then f:Show() end
 		end
 	end
@@ -164,6 +179,7 @@ local function despertar()
 	end
 end
 Mini.Despertar = despertar
+Mini.Dibujar = function(forzar) return dibujar(forzar) end -- (para las pruebas)
 
 function Mini.Instalar()
 	if motor or not Minimap then return end

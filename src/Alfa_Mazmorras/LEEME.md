@@ -79,12 +79,19 @@ límite de 5 instancias por hora), `Consumibles.lua` (ajuste `consumibles`) y
 
 ## Archivos
 
-`Datos.lua` (diario del motor, botín del Codex, progreso, eventos), `Avisos.lua` (CVars
-de los avisos de jefes), `Plan.lua` (qué misiones puedes tomar y qué les falta),
-`Piezas.lua` (bloques propios hechos con el Kit), `Ajustes.lua`, `Vista.lua` (la
-página), `Reemplazos.lua`, `Capa.lua` (minimapa), `Consejos/*.lua`.
+`Datos.lua` (el diario propio desde los datos de Alfa: lista, entradas, jefes,
+misiones, requisitos; botín de `AlfaDatos.Botin`; progreso, eventos y lo que se aprende
+al jugar: entradas y jefes de las mazmorras de Forever, el botín que viste, los pisos),
+`Avisos.lua` (CVars de los avisos de jefes), `Plan.lua` (qué misiones puedes tomar y qué
+les falta; «Prepárame» y «Entregar» como planes de Alfa), `Piezas.lua` (bloques propios
+hechos con el Kit), `Ajustes.lua`, `Vista.lua` (la página), `Reemplazos.lua`, `Capa.lua`
+(minimapa). 1.5.0: sin nada del motor (`Alfa.Dungeons`, `Codex`, `Pins`, `UI`).
 
-## Consejos (`Consejos/<Mazmorra>.lua`)
+## Consejos (`src/Alfa_Mazmorras_Consejos/Consejos/<Mazmorra>.lua`)
+
+1.5.0 (O57): van en su propio paquete a pedido, `Alfa_Mazmorras_Consejos`: se cargan
+la primera vez que se piden los jefes de una mazmorra (nunca al entrar ni en combate) y
+`Entregar.lua` se los da a esta página (`AlfaMazmorras.RecibirConsejos`).
 
 ```lua
 M.Consejos["deadmines"] = {

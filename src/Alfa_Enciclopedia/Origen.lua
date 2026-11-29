@@ -4,7 +4,7 @@
 -- Pedido de Toxic: «agregarle una etiqueta para saber si el objeto lo
 -- sueltan, te lo dan en la misión, se consigue de una serie de misiones, si
 -- está en Alianza o en Horda o zona neutral», «incluye la probabilidad».
--- Todo sale de las fuentes del Codex de cada objeto (rec.sources):
+-- Todo sale de las fuentes de cada objeto (rec.sources, de los datos de Alfa):
 --   drop      «Lo sueltan» (de un jefe o de un raro, se dice), con la mejor
 --             probabilidad que traen los datos (sin dato, sin número)
 --   quest     «Misión», o «Serie de misiones» si pide otra antes (pre/preAny)
@@ -14,7 +14,7 @@
 -- zona donde están los enemigos y los objetos (zonas de la Alianza, de la
 -- Horda y las demás, en disputa o neutrales: «Neutral»).
 --
--- Ligero: nada al entrar al juego ni sin el Codex ya cargado (solo lo usa la
+-- Ligero: nada al entrar al juego ni sin los datos ya cargados (solo lo usa la
 -- ventana). Cada objeto se calcula una vez por sesión y solo el que se ve
 -- (O.Resumen); los filtros «Cómo se consigue» y «Facción» y el orden «Más
 -- probable primero» piden O.Preparar (por lotes, en segundo plano, una vez).
@@ -27,7 +27,7 @@
 --   O.ORIGENES, O.BANDOS: las opciones de los filtros
 
 local ADDON, M = ...
-local A, L, K = M.A, M.L, M.K
+local L, K = M.L, M.K
 local O = {}
 M.Origen = O
 
@@ -79,7 +79,7 @@ function O.Olvidar()
 	resumen, probDe, npcDe, misionDe, objetoDe = {}, {}, {}, {}, {}
 end
 
-local function Codex() return M.CodexListo() end
+local function Base() return M.DatosListos() end
 
 -- Los lados de las zonas donde aparece algo (hasta 4 zonas distintas).
 local function ladosDe(spawns)
@@ -109,7 +109,7 @@ local function npc(id)
 	if id == nil then return nil end
 	local x = npcDe[id]
 	if x ~= nil then return x or nil end
-	local C = Codex()
+	local C = Base()
 	local ok, n = false, nil
 	if C and C.Npc then ok, n = pcall(C.Npc, id) end
 	if not (ok and type(n) == "table") then
@@ -131,20 +131,20 @@ local function lados(b, mas)
 	return out
 end
 
--- Misión: su lado (el del Codex o la base de misiones, el de quien la da, o
+-- Misión: su lado (el de los datos, el de quien la da, o
 -- el de su zona) y si es parte de una serie (pide otra antes).
 local function mision(id)
 	if id == nil then return nil end
 	local x = misionDe[id]
 	if x ~= nil then return x or nil end
-	local C = Codex()
+	local C = Base()
 	local ok, q = false, nil
 	if C and C.Quest then ok, q = pcall(C.Quest, id) end
 	if not (ok and type(q) == "table") then
 		if C then misionDe[id] = false end
 		return nil
 	end
-	local Lk = A.Lookup
+	local Lk = M.Lk
 	local side = q.faction
 	if not side and Lk and Lk.QuestSide then
 		local ok2, s = pcall(Lk.QuestSide, q)
@@ -165,41 +165,22 @@ local function mision(id)
 end
 O.Mision = mision
 
--- Objetos del mundo: bancos de peces, menas y hierbas (por su nombre en
--- inglés, el del Codex), cofres y lo demás.
-local HIERBAS = { "peacebloom", "silverleaf", "earthroot", "mageroyal", "briarthorn", "stranglekelp", "bruiseweed",
-	"wild steelbloom", "grave moss", "kingsblood", "liferoot", "fadeleaf", "goldthorn", "khadgar's whisker", "wintersbite",
-	"firebloom", "purple lotus", "arthas' tears", "sungrass", "blindweed", "ghost mushroom", "gromsblood", "golden sansam",
-	"dreamfoil", "mountain silversage", "plaguebloom", "icecap", "black lotus", "swiftthistle", "bloodthistle" }
-local tipoObjeto -- id -> clase, armado una vez de los nombres
+-- Objetos del mundo: bancos de peces, menas y hierbas, cofres y lo demás
+-- (1.5.0: lo dicen los datos de Alfa, AlfaDatos.ObjetoMundoInfo).
+local CLASE = { pesca = "pesca", hierba = "recoleccion", mineral = "recoleccion" }
 local function claseObjeto(oid)
 	if oid == nil then return "mundo" end
-	if not tipoObjeto then
-		local C = Codex()
-		if not C then return "mundo" end
-		tipoObjeto = {}
-		pcall(C.Each, "object", function(id, nombre)
-			local n = type(nombre) == "string" and nombre:lower() or ""
-			if n:find("school", 1, true) or n:find("wreckage", 1, true) or n:find("floating debris", 1, true)
-				or n:find("oil spill", 1, true) or n:find("elemental water", 1, true) then
-				tipoObjeto[id] = "pesca"
-			elseif n:find(" vein", 1, true) or n:find(" deposit", 1, true) then
-				tipoObjeto[id] = "recoleccion"
-			else
-				for _, h in ipairs(HIERBAS) do
-					if n == h or n:find(h, 1, true) == 1 then tipoObjeto[id] = "recoleccion" break end
-				end
-			end
-		end)
-	end
-	return tipoObjeto[oid] or "mundo"
+	local D = rawget(_G, "AlfaDatos")
+	if not (D and D.ObjetoMundoInfo) then return "mundo" end
+	local ok, x = pcall(D.ObjetoMundoInfo, oid)
+	return ok and type(x) == "table" and CLASE[x.clase] or "mundo"
 end
 O.ClaseObjeto = claseObjeto
 
 local function objetoLados(oid)
 	local x = objetoDe[oid]
 	if x ~= nil then return x end
-	local C = Codex()
+	local C = Base()
 	local ok, o = false, nil
 	if C and C.Object then ok, o = pcall(C.Object, oid) end
 	x = ok and type(o) == "table" and ladosDe(o.spawns) or 0
@@ -253,7 +234,7 @@ local function analizar(rec, tope)
 			if not tope or nv <= tope then
 				local l = 0
 				if t == "rep" and s.faction then
-					local C = Codex()
+					local C = Base()
 					local ok, fa = pcall(C.Faction, s.faction)
 					if ok and type(fa) == "table" then l = lado(fa.side) end
 				end
@@ -279,6 +260,11 @@ local function analizar(rec, tope)
 			b = lados(b, objetoLados(s.object))
 		elseif t == "container" then
 			m = ponerBit(m, BIT.contenedor)
+		elseif t == "fishing" then
+			-- 1.5.0 (R31): se pesca en esa zona
+			m = ponerBit(m, BIT.pesca)
+			local ch = s.chance and min(100, s.chance)
+			if ch and (not prob or ch > prob) then prob = ch end
 		elseif t == "world" then
 			m = ponerBit(m, BIT.botin)
 			b = lados(b, BANDO.N)
@@ -362,13 +348,13 @@ function O.Resumen(id)
 		local p = probDe[id]
 		return v % 65536, floor(v / 65536), p or nil
 	end
-	local C = Codex()
+	local C = Base()
 	local m, b, p = 0, 0, nil
 	if C then
 		local ok, rec = pcall(C.Item, id)
 		if ok and type(rec) == "table" then m, b, p = analizar(rec, TOPE_FILA) end
 	end
-	-- 1.4.9 (R59): sin el Codex (o si no lo conoce), los datos propios.
+	-- 1.4.9 (R59): sin el catálogo de objetos (o si no lo conoce), los datos de misiones.
 	if m == 0 then
 		local dm, db, dp = O.DeDatos(id, TOPE_FILA)
 		if dm then m, b, p = dm, db, dp
@@ -517,7 +503,7 @@ end
 ---------------------------------------------------------------------------
 local function unir(...) return M.F and M.F.Unir and M.F.Unir(...) or concat({ ... }, M.SEP) end
 
--- La mejor fila del motor de un tipo: la más probable de las que puedes
+-- La mejor fila de un tipo (M.Lk.Sources): la más probable de las que puedes
 -- (con un poco de peso por lo lejos: «la mejor probabilidad cerca»).
 local function mejorFila(lista, tipo)
 	local mejor, puntos
@@ -553,7 +539,7 @@ function O.Ficha(f, kind, id, rec, lista)
 	probDe[id] = p or false
 	local cats = categorias(m)
 	if #cats == 0 and b == 0 then return end
-	local C = Codex()
+	local C = Base()
 	local filas = {}
 	local ins = {}
 	for _, cat in ipairs(cats) do
@@ -562,7 +548,8 @@ function O.Ficha(f, kind, id, rec, lista)
 		ins[#ins + 1] = { t, TONO[cat], ICONO[cat] }
 		-- La fila del detalle: el mejor ejemplo, su lugar y «Guíame».
 		local tipo = (cat == "suelta" or cat == "jefe" or cat == "raro") and "drop" or (cat == "mision" or cat == "serie") and "quest"
-			or cat == "vendedor" and "vendor" or cat == "fabricado" and "craft" or (cat == "pesca" or cat == "recoleccion" or cat == "mundo") and "object"
+			or cat == "vendedor" and "vendor" or cat == "fabricado" and "craft" or cat == "pesca" and (mejorFila(lista, "fishing") and "fishing" or "object")
+			or (cat == "recoleccion" or cat == "mundo") and "object"
 			or cat == "rep" and "rep" or cat == "pvp" and "pvp" or cat == "regalo" and "gift" or cat == "contenedor" and "container" or "world"
 		local r = mejorFila(lista, tipo)
 		local src = r and type(r.src) == "table" and r.src or {}
@@ -634,7 +621,7 @@ function O.Fila(i)
 end
 
 local function paso()
-	local C = Codex()
+	local C = Base()
 	local c = M.Cat.Col("objeto")
 	local i = 0
 	local org, prob = {}, {}
@@ -658,7 +645,7 @@ end
 
 function O.Preparar(fn)
 	if listo then return K.Llamar(fn, true) end
-	if not Codex() then return K.Llamar(fn, false) end
+	if not Base() then return K.Llamar(fn, false) end
 	if armando then
 		if fn then M.Tarea("origenes", nil, fn) end
 		return

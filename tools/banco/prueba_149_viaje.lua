@@ -330,6 +330,8 @@ end)
 
 PASO("Lo que cuesta: una ruta sin nada guardado y la red a pie", function()
   conocerTodo("Horde")
+  -- (la basura de los pasos de antes no se cobra a la ruta: se junta antes de medir)
+  collectgarbage("collect")
   local peor, total, n = 0, 0, 0
   for vuelta = 1, 5 do
     for _, v in ipairs(VIAJES) do

@@ -59,14 +59,22 @@ local function salio(patron)
   return nil
 end
 
+-- puente 1.5.0: el historial de raros de Alfa (AlfaDB.rares.history[reino],
+-- MN.U.HistorialRaros), sin el módulo de raros del motor.
+local function ponerHistorial(h)
+  local r = GetRealmName and GetRealmName()
+  if type(r) ~= "string" or r == "" then r = "?" end
+  AlfaDB.rares = { history = { [r] = h } }
+end
 step("El mapa: la guarida en el cuadro y la marca del llamado", function()
   local Mapa = MN.Mapa
   check(Mapa.Llamado and Mapa.Llamados and Mapa.PintarLlamados, "faltan Mapa.Llamado, Llamados o PintarLlamados")
   conRed(function()
-    local P = A.Pins
+    -- puente 1.5.0: los pines de Alfa (N.Pines.Capa), sin los del motor.
+    local P = AlfaNucleo.Pines
     local capas = {}
-    local setLayer = P and P.SetLayer
-    if P then P.SetLayer = function(id, pins) capas[id] = pins end end
+    local setLayer = P and P.Capa
+    if P then P.Capa = function(id, pins) capas[id] = pins end end
     -- Un lobo de tu zona en su guarida.
     llega(("1P|%d|40.00|40.00|30|WARRIOR"):format(map), "Dana Ruiz")
     llega(("1G|%d|7|1"):format(map), "Dana Ruiz")
@@ -102,7 +110,7 @@ step("El mapa: la guarida en el cuadro y la marca del llamado", function()
     NOW = NOW + 200
     Mapa.PintarLlamados()
     check(#Mapa.Llamados() == 0, "la marca del llamado no se fue a los 3 minutos")
-    if P then P.SetLayer = setLayer end
+    if P then P.Capa = setLayer end
   end)
 end)
 
@@ -254,19 +262,18 @@ step("Los logros de la insignia en el retrato", function()
   UnitLevel = function() return 23 end
   Rt.Refrescar()
   check(ch and not ch.estrella:IsShown(), "la estrella sale antes del nivel máximo")
-  local Ra = A.Rares
-  if Ra and Ra.History then
-    local hist = Ra.History
-    Ra.History = function()
+  do
+    local antes = AlfaDB.rares
+    do
       local h = {}
       for i = 1, 100 do h["rare:" .. i] = { kind = "rare" } end
       h["treasure:1"] = { kind = "treasure" }
-      return h
+      ponerHistorial(h)
     end
     A.Fire("RARES_HISTORY", "rare:1")
     check(Rt.RarosVistos() == 100, "no contó los raros vistos")
     check(ch and ch.raros:IsShown(), "sin el detalle de los 100 raros")
-    Ra.History = hist
+    AlfaDB.rares = antes
     A.Fire("RARES_HISTORY", "rare:1")
   end
   -- Sin insignia, nada.

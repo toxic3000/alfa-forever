@@ -498,6 +498,20 @@ P.Ordenar = ordenar
 -- (se aceptan juntas las de un mismo PNJ y se entregan juntas); si son
 -- muchas, una parada por misión entera.
 -- ordenFn(paradas, desde, costo) -> orden (1.3.0: el circuito de la zona da el suyo).
+-- U50 (1.5.0): por qué va ahí cada paso del plan, en una línea.
+function P.PorQue(paso, k)
+	local a, t, o = 0, 0, 0
+	for _, g in ipairs(paso.goals or {}) do
+		if g.t == "accept" then a = a + 1 elseif g.t == "turnin" then t = t + 1 elseif g.t ~= "note" then o = o + 1 end
+	end
+	if t > 1 and a == 0 then return M.Plural(t, L["Junto por PNJ: entregas %d aquí."], L["Junto por PNJ: entregas %d aquí."]) end
+	if a > 1 and t == 0 then return M.Plural(a, L["Junto por PNJ: tomas %d aquí."], L["Junto por PNJ: tomas %d aquí."]) end
+	if a + t > 1 then return format(L["Junto por PNJ: entregas %d y tomas %d aquí."], t, a) end
+	if k == 1 then return L["Es lo más cerca de donde estás."] end
+	if o > 0 and a + t == 0 then return L["Sus objetivos te quedan de camino a la entrega."] end
+	return L["Sigue en el orden más corto desde la anterior."]
+end
+
 local function pasosDe(partes, desde, costo, ordenFn, maxFinas)
 	local paradas, porQuest = {}, {}
 	local finas = 0
@@ -590,6 +604,9 @@ local function pasosDe(partes, desde, costo, ordenFn, maxFinas)
 		end
 		aqui = s.outP or aqui
 	end
+	for k, paso in ipairs(pasos) do
+		if not paso.por then paso.por = P.PorQue(paso, k) end
+	end
 	return pasos, aqui
 end
 P.PasosDe = pasosDe
@@ -643,25 +660,11 @@ local function pasosRecoleccion(item, cantidad, desde)
 end
 
 local function pasosObjeto(item, cantidad, notas)
-	local Lk, C = LK(), CX()
 	local nombre = M.NombreObjeto(item)
-	local rec = C and C.Item(item)
-	local kind = rec and rec.kind or "item"
-	if Lk and Lk.BuildGuide then
-		local ok, def, motivo = pcall(Lk.BuildGuide, kind, item)
-		if ok and type(def) == "table" and type(def.steps) == "table" and #def.steps > 0 then
-			local pasos = M.Copia(def.steps)
-			if cantidad > 1 then
-				for _, s in ipairs(pasos) do
-					for _, g in ipairs(s.goals or {}) do
-						if g.t == "collect" and g.item == item then g.count = cantidad end
-					end
-				end
-			end
-			return pasos
-		end
-		notas[#notas + 1] = format(L["Alfa no pudo armar el camino a %s. Míralo en la Enciclopedia."], nombre)
-	end
+	-- 1.5.0: de dónde sale, con los datos de Alfa (antes Lookup.BuildGuide del motor viejo)
+	local ok, pasos = pcall(M.Guias.PasosObjeto, item, cantidad)
+	if ok and type(pasos) == "table" and #pasos > 0 then return pasos end
+	notas[#notas + 1] = format(L["Alfa no pudo armar el camino a %s. Míralo en la Enciclopedia."], nombre)
 	return { { title = nombre, goals = { { t = "collect", item = item, itemName = nombre, count = cantidad } },
 		note = L["Mira en la Enciclopedia de dónde sale."] } }
 end
@@ -686,7 +689,7 @@ end
 -- El paso que espera un nivel (la meta "level" del motor: se cumple sola al
 -- llegar), con lo que falta en XP.
 local function pasoNivel(nivel)
-	return { title = format(L["Llega a nivel %d"], nivel),
+	return { title = format(L["Llega a nivel %d"], nivel), por = format(L["Lo que sigue pide nivel %d: estas misiones te lo dan."], nivel),
 		goals = { { t = "level", level = nivel } },
 		note = L["Lo que sigue pide este nivel: hasta entonces, la guía no te manda allá."] }
 end

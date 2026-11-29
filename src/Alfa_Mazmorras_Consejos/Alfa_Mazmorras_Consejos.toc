@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r - Consejos de mazmorras
+## Notes: Los consejos por jefe de Alfa para cada mazmorra. Se cargan la primera vez que abres una mazmorra o enfrentas a un jefe.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa_Nucleo, Alfa_Mazmorras
+## LoadOnDemand: 1
+## Category: Alfa
+
+Consejos\SimaIgnea.lua
+Consejos\CuevasDeLosLamentos.lua
+Consejos\MinasDeLaMuerte.lua
+Consejos\CastilloDeColmilloOscuro.lua
+Consejos\MazmorrasDeVentormenta.lua
+Consejos\CavernasDeBrazanegra.lua
+Consejos\Gnomeregan.lua
+Consejos\HoradoRajacieno.lua
+Consejos\MonasterioEscarlata.lua
+Consejos\ZahurdaRajacieno.lua
+Consejos\Uldaman.lua
+Entregar.lua

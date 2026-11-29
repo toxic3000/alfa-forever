@@ -596,3 +596,24 @@ function M.Tareas()
 	end
 	return out
 end
+
+---------------------------------------------------------------------------
+-- 1.5.0: lo que La Jauría leía del módulo de raros del motor, propio.
+---------------------------------------------------------------------------
+-- El fundador de Alfa y de La Jauría (el saludo del cazador de raros).
+U.FUNDADOR = "Toxic Darunia"
+
+-- Los raros que viste (de la cuenta, en este reino): la misma tabla guardada
+-- de siempre (AlfaDB.rares.history[reino], { [clave] = { kind, name, map, x,
+-- y, t, dead } }). Solo se lee: nunca se crea ni se cambia desde aquí.
+-- -> tabla | nil
+function U.HistorialRaros()
+	local db = rawget(_G, "AlfaDB")
+	local raros = type(db) == "table" and rawget(db, "rares")
+	local h = type(raros) == "table" and raros.history
+	if type(h) ~= "table" then return nil end
+	local reino = GetRealmName and GetRealmName()
+	if type(reino) ~= "string" or reino == "" or (issecretvalue and issecretvalue(reino)) then reino = "?" end
+	local t = h[reino]
+	return type(t) == "table" and t or nil
+end

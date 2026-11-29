@@ -127,6 +127,26 @@ def correr() -> tuple[list, int]:
     v2 = datos.armar(q)
     caso("C17: basta una del grupo", v2["misiones"][5]["antes_una"] == [[3, 4]], v2["misiones"][5]["antes_una"])
     caso("C17: mientras esté en tu diario", m[7]["activa_antes"] == [6], m[7]["activa_antes"])
+    # 1.5.0 (guías): las previas como el servidor (basta una; un ExclusiveGroup < 0 las pide todas)
+    def con(sql):
+        x = base(juguete())
+        for linea in sql:
+            x.execute(linea)
+        return datos.armar(x)["misiones"]
+    v3 = con(["update quest_template set NextQuestId = 5 where entry in (3, 4)"])
+    caso("previas: dos que apuntan sin grupo -> basta una", v3[5]["antes"] == [] and v3[5]["antes_una"] == [[3, 4]],
+         (v3[5]["antes"], v3[5]["antes_una"]))
+    v3 = con(["update quest_template set NextQuestId = 5, ExclusiveGroup = -7 where entry in (3, 4)"])
+    caso("previas: grupo < 0 -> todas", v3[5]["antes"] == [3, 4] and v3[5]["antes_una"] == [], (v3[5]["antes"], v3[5]["antes_una"]))
+    v3 = con(["update quest_template set NextQuestId = 5 where entry = 3", "update quest_template set PrevQuestId = 1 where entry = 5"])
+    caso("previas: PrevQuestId y una que apunta -> basta una", v3[5]["antes_una"] == [[1, 3]] and v3[5]["antes"] == [],
+         (v3[5]["antes"], v3[5]["antes_una"]))
+    v3 = con(["update quest_template set NextQuestId = 5 where entry = 3"])
+    caso("previas: una sola que apunta -> obligatoria", v3[5]["antes"] == [3] and v3[5]["antes_una"] == [], (v3[5]["antes"], v3[5]["antes_una"]))
+    v3 = con(["update quest_template set PrevQuestId = -6 where entry = 7", "update quest_template set NextQuestId = 0 where entry = 6"])
+    caso("previas: PrevQuestId < 0 -> en el diario", v3[7]["activa_antes"] == [6] and v3[7]["antes"] == [], (v3[7]["activa_antes"], v3[7]["antes"]))
+    v3 = con(["update quest_template set PrevQuestId = 3 where entry = 5", "update quest_template set ExclusiveGroup = -7 where entry in (3, 4)"])
+    caso("previas: PrevQuestId en un grupo < 0 -> todo el grupo", v3[5]["antes"] == [3, 4], (v3[5]["antes"], v3[5]["antes_una"]))
     # R15
     caso("R15: el punto de id 0 va a cada id posible", any(p[1] == 900.0 for p in v["pnj"].get(102, ())) and
          sum(1 for p in v["pnj"][100] if p[1] == 900.0) == 1, (v["pnj"].get(100), v["pnj"].get(102)))
@@ -213,6 +233,17 @@ def correr() -> tuple[list, int]:
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     caso("RADIO sin cambiar", math.isclose(datos.RADIO, 60.0))
+    # 1.5.0 (paquete 3)
+    caso("1.5.0: el lado de un PNJ hostil solo a la Horda es la Alianza", datos.lado_de({"hostile_mask": 4}) == 1)
+    caso("1.5.0: hostil solo a la Alianza, la Horda", datos.lado_de({"hostile_mask": 10}) == 2)
+    caso("1.5.0: hostil a los dos (o a nadie), ninguno", datos.lado_de({"hostile_mask": 6}) == 0 and datos.lado_de({"hostile_mask": 0}) == 0
+         and datos.lado_de(None) == 0)
+    caso("1.5.0: _c toma el primer nombre que exista", datos._c({"b": 3}, "a", "b") == 3 and datos._c({}, "a", d=7) == 7)
+    # C22: fuera de los continentes cada grupo lleva su altura; en un continente, no.
+    zs = {(36, 10.0, 10.0): 55, (36, 12.0, 11.0): 57}
+    caso("C22: la altura del punto más cercano al centro", datos.lugares([(36, 10.0, 10.0), (36, 12.0, 11.0)], zs).count(",") == 4,
+         datos.lugares([(36, 10.0, 10.0), (36, 12.0, 11.0)], zs))
+    caso("C22: en un continente no hay altura", datos.lugares([(0, 10.0, 10.0)], {(0, 10.0, 10.0): 5}).count(",") == 3)
     return fallas, casos
 
 

@@ -15,7 +15,7 @@
 --   V.Abrir(pedido)  pedido = { texto, tipo, kind, id }   V.Cerrar(), V.Visible()
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Cat, I, F = M.Cat, M.Indices, M.F
 local Cu = M.Cuadro -- 1.3.7: el cuadro con retraso y el menú del clic derecho (Cuadro.lua)
 local V = {}
@@ -61,29 +61,30 @@ local function registrarCapa()
 			ayuda = L["Los lugares que pides ver en el mapa desde la Enciclopedia."], color = "acento", activa = true, esencial = true, zoom = 1,
 			-- Su interruptor también manda en el mapa del juego y el minimapa (no solo en el de Alfa).
 			alCambiar = function(on)
-				local Pn = A.Pins
-				if Pn and Pn.SetLayerVisible then Pn.SetLayerVisible(CAPA, on) end
+				local Pn = N.Pines
+				if Pn and Pn.Visible then Pn.Visible(CAPA, on) end
 			end })
 	end
 end
 
--- La flecha y la ruta del motor hasta un punto. Con el mapa de Alfa, como
+-- La flecha y el viaje propio (N.Viaje) hasta un punto. Con el mapa de Alfa, como
 -- sus marcadores (AlfaMundo.SeguirPunto: un viaje que vuelve a la guía al
 -- llegar, y avisa él); un punto en coordenadas de la era (f = "e") o sin
--- Mundo, directo con el motor, que respeta ese marco.
-local function flecha(p)
+-- Mundo, directo con N.Viaje, que respeta ese marco.
+-- callado: sin su aviso (quien la pidió, «Guíame», ya lo dice).
+local function flecha(p, callado)
 	if not p then return end
 	local Mu = AlfaMundo
 	if not p.f and type(Mu) == "table" and type(Mu.SeguirPunto) == "function" then
 		local ok, bien = pcall(Mu.SeguirPunto, p.map, p.x, p.y, p.nombre)
-		if ok and bien then return end
+		if ok and bien then return true end
 	end
 	local Nv = N.Viaje
 	if not (Nv and Nv.Destino) then return end
 	local t = Nv.Destino(p.map, p.x, p.y, p.nombre, p.f, nil, p.z)
 	if not t then return aviso(false, L["Ahí no se puede poner la flecha."]) end
 	if type(Nv.Empezar) == "function" then pcall(Nv.Empezar, t, p.nombre, L["Enciclopedia"], "arrive") end
-	aviso(true, format(L["La flecha te lleva a %s."], p.nombre or M.Zona(p.map) or "?"), L["Flecha puesta"])
+	if not callado then aviso(true, format(L["La flecha te lleva a %s."], p.nombre or M.Zona(p.map) or "?"), L["Flecha puesta"]) end
 end
 V.Flecha = flecha
 
@@ -99,10 +100,11 @@ local function abrirMapa(mapa)
 	aviso(false, L["El mapa no se abre en combate."])
 end
 
--- Los lugares de una ficha en el mapa (la capa de la Enciclopedia).
+-- Los lugares de una ficha en el mapa (la capa de la Enciclopedia, en los
+-- pines de Alfa: N.Pines, Alfa_Mundo).
 local function verEnMapa(puntos, mapa, clave)
-	local Pn = A.Pins
-	if not (Pn and Pn.SetLayer) then return end
+	local Pn = N.Pines
+	if not (Pn and Pn.Capa) then return end
 	registrarCapa()
 	local pines = {}
 	for k, p in ipairs(puntos or {}) do
@@ -113,15 +115,15 @@ local function verEnMapa(puntos, mapa, clave)
 		}
 	end
 	if #pines > 0 then
-		Pn.SetLayer(CAPA, pines, { world = true, minimap = true })
+		Pn.Capa(CAPA, pines, { mundo = true, minimapa = true })
 		est.enMapa = clave
 	end
 	abrirMapa(mapa or (puntos and puntos[1] and puntos[1].map))
 end
 
 local function quitarDelMapa()
-	local Pn = A.Pins
-	if Pn and Pn.ClearLayer then Pn.ClearLayer(CAPA) end
+	local Pn = N.Pines
+	if Pn and Pn.Limpiar then Pn.Limpiar(CAPA) end
 	est.enMapa = nil
 end
 
@@ -489,7 +491,14 @@ local function filaFicha(padre)
 		K.Escribir(self.Valor, d.valor or "")
 		self.Flecha:SetShown(d.punto ~= nil)
 		self.Guia:SetShown(d.guia ~= nil)
-		self:SetAlpha(d.tenue and 0.6 or 1)
+		-- 1.5.0 (U72): lo que todavía no es para ti va tenue, pero se lee: el
+		-- ícono a media luz y el título en el gris suave (antes la fila entera al
+		-- 0,6, y su nota quedaba en 2,9:1).
+		local tenue = d.tenue and true or false
+		self:SetAlpha(1)
+		self.Objeto:SetAlpha(tenue and 0.6 or 1)
+		self.Baldosa:SetAlpha(tenue and 0.6 or 1)
+		if tenue and type(d.color) ~= "table" and (d.color == nil or d.color == "texto") then K.ColorTexto(self.Titulo, "textoSuave") end
 		self:SetHeight((texto and texto ~= "") and 40 or 32)
 	end
 	function r:Acomodar(w)
@@ -851,7 +860,7 @@ local function lineaObjeto(c, i, k)
 end
 
 local function lineaDe(kind, id)
-	local C = M.CodexListo()
+	local C = M.DatosListos()
 	if not C then return "" end
 	if kind == "npc" or kind == "rare" then
 		local n = C.Npc(id)
@@ -1054,6 +1063,10 @@ local function cuentaTexto(n)
 	local c = Cat.Col(est.tipo)
 	if not c then return format(L["Preparando %s… %s"], PREPARA.catalogo, avanceTexto("cat:" .. est.tipo)) end
 	local base = n == 1 and L["1 resultado"] or format(L["%s resultados"], M.Miles(n))
+	-- 1.5.0: los nombres que el juego todavía está contando (Nombres.lua).
+	local sab, tot
+	if M.Nombres then sab, tot = M.Nombres.Avance(est.tipo) end
+	if sab and tot and tot > 0 then base = base .. M.SEP .. format(L["aprendiendo los nombres del juego (%s de %s)"], M.Miles(sab), M.Miles(tot)) end
 	if est.aprox and n > 0 then base = format(L["%s parecidos a lo que escribiste"], M.Miles(n)) end
 	if est.pend then
 		local que = PREPARA[est.pend] or est.pend
@@ -1066,11 +1079,12 @@ end
 
 local function vigilarAvance()
 	if reloj then return end
-	reloj = N.Ticker("enciclopedia.avance", 0.3, function() -- por A.Safe: un error, una vez (1.2.0)
+	reloj = N.Ticker("enciclopedia.avance", 0.3, function() -- (un error, una vez: 1.2.0)
 		if not (v and v:IsShown()) then reloj:Cancel() reloj = nil return end
 		K.Escribir(ui.lf.Cuenta, cuentaTexto(#(est.resultados[est.tipo] or {})))
 		local ocupado = false
 		for _ in pairs(M.tareas) do ocupado = true end
+		if M.Nombres and M.Nombres.Avance(est.tipo) then ocupado = true end
 		if not ocupado then reloj:Cancel() reloj = nil end
 	end)
 end
@@ -1557,7 +1571,7 @@ function V.Abrir(p)
 	local w, h = V.Tamano()
 	if not v:IsShown() and (floor(K.num(v:GetWidth(), 0)) ~= w or floor(K.num(v:GetHeight(), 0)) ~= h) then v:SetTamano(w, h) end
 	v:Abrir()
-	local C, motivo = M.Codex()
+	local C, motivo = M.Datos()
 	if not C then return V.MostrarMotivo(motivo) end
 	ocultarMotivo()
 	prepararTodo()
@@ -1580,9 +1594,10 @@ function V.Abrir(p)
 			return
 		end
 		if tipo then V.SetTipo(tipo, true) end
-		-- Lo buscamos por su nombre, así queda elegido en la lista.
-		local nombre = M.Nombre(kind, id)
-		est.texto = nombre ~= tostring(id) and nombre or ("#" .. tostring(id))
+		-- Lo buscamos por su nombre (el que ya da el juego; si no, por su número),
+		-- así queda elegido en la lista.
+		local nombre = M.NombreSiSe(kind, id)
+		est.texto = nombre or ("#" .. tostring(id))
 		ui.buscador:SetTexto(est.texto, true)
 		acomodar()
 		if tipo then
@@ -1613,6 +1628,43 @@ function V.Alternar(p) if V.Visible() then V.Cerrar() else V.Abrir(p) end end
 M.alCatalogo = function(tipo)
 	if not V.Visible() then return end
 	if tipo == est.tipo and #(est.resultados[tipo] or {}) == 0 then filtrar() else actualizarCuentas() end
+end
+
+-- 1.5.0: llegaron nombres del juego (Nombres.lua). Las filas a la vista se
+-- repintan (medio segundo después, todas juntas); la ficha abierta se rehace si
+-- su título era el provisional.
+local repintar = false
+M.alNombres = function()
+	if repintar or not V.Visible() then return end
+	repintar = true
+	C_Timer.After(0.5, function()
+		repintar = false
+		if not V.Visible() then return end
+		ui.lf.Lista:Refrescar()
+		local a, f = est.actual, est.ficha
+		if a and f and f.titulo and a.id ~= nil and f.titulo == M.NombreProvisional(a.kind, a.id) and M.NombreSiSe(a.kind, a.id) then
+			rehacerFichaActual()
+		end
+	end)
+end
+
+-- Un catálogo se volvió a ordenar con nombres nuevos: la misma búsqueda, sin
+-- perder la fila elegida ni la ficha abierta.
+M.alNombresOrden = function(tipo)
+	if not V.Visible() then return end
+	if tipo ~= est.tipo or not Cat.Listo(tipo) then return actualizarCuentas() end
+	-- (sin nada elegido ni encontrado, la búsqueda entera: también los parecidos)
+	if #(est.resultados[tipo] or {}) == 0 then return filtrar() end
+	local lista = ui.lf.Lista
+	local _, elegido = lista:Elegida()
+	local res, pend = Cat.Buscar(tipo, est.texto, est.filtros[tipo], {})
+	est.resultados[tipo], est.pend = res, pend
+	ui.lf:SetDatos(res, true)
+	lista.alfaElegida = nil
+	if elegido then for k, i in ipairs(res) do if i == elegido then lista.alfaElegida = k break end end end
+	lista:Refrescar()
+	K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
+	actualizarCuentas()
 end
 
 M.alFacetas = function(cual)

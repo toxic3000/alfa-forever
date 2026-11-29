@@ -4,6 +4,8 @@
 --   Cadenas.Siguientes(qid) -> { qid, ... }   las misiones que abre hacerla
 --       (las que la piden antes), para tu personaje y que aún no haces
 --   Cadenas.Siguiente(qid) -> qid, título | nil
+--   Cadenas.Abre(qid) -> «Esta misión abre “X”» | «Esta misión abre N misiones» | nil
+--       (1.5.0, R24: en la entrega del rastreador y en lo que dice cada paso)
 --   M.GrisValiosa(qid) -> motivo | nil   una misión gris que vale la pena:
 --       da un objeto raro o mejor, o abre una misión de la cadena que aún no
 --       es gris («Vale la pena: …»). El rastreador lo dice bajo su meta.
@@ -13,9 +15,11 @@
 -- abandonas, pierdes la cadena…». Solo cuando de verdad hay una que sigue.
 -- Lo que abandona Alfa misma (Plan.Abandonar, ya confirmado) no avisa.
 --
--- Los datos: la base de misiones del motor (A.QuestDB.FollowUps, su índice) o,
--- sin ella, el Codex (A.Codex.FollowUps). Nunca se cargan aquí, y en combate
--- no se busca nada (el índice se arma la primera vez que se pide).
+-- 1.5.0 (R24): los datos son los de Alfa: lo que pide cada misión antes
+-- (AlfaDatos.Mision.antes / antesUna) y su índice al revés (AlfaDatos.Siguientes);
+-- si es para ti, con las reglas de Disponible.lua (raza, clase, facción,
+-- excluyentes). Nunca se cargan aquí, y en combate no se busca nada. Lo que da
+-- de premio una misión solo se sabe de las de tu registro (el juego lo dice).
 
 local ADDON, M = ...
 local L, N = M.L, M.N
@@ -27,10 +31,11 @@ N.Fabrica(M.ID, { avisoCadena = true }) -- 1.4.0 (27)
 local type, ipairs, tonumber, pairs = type, ipairs, tonumber, pairs
 local format = string.format
 
-local function QD() return M.Motor("QuestDB") end
-local function CX() return M.Motor("Codex") end
 local function CP() return N.Cliente end
-local function LK() return M.Motor("Lookup") end
+local function AD()
+	local d = rawget(_G, "AlfaDatos")
+	return (type(d) == "table" and d.Listo and d.Listo()) and d or nil
+end
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
@@ -40,58 +45,43 @@ local function hecha(q)
 	return C and C.MisionHecha and C.MisionHecha(q) or false
 end
 
-local function codexListo()
-	local C = CX()
-	return C and C.IsLoaded and C.IsLoaded() and true or false
-end
-
-local function qdbLista()
-	local Q = QD()
-	return Q and Q.IsLoaded and Q.IsLoaded() and Q.FollowUps and Q.QuestRecord and true or false
-end
+local function datosListos() return AD() ~= nil end
 
 ---------------------------------------------------------------------------
 -- Lo que sigue en la cadena
 ---------------------------------------------------------------------------
 
-local function paraMi(Q, r, ctx)
-	if not (Q.IsEligible and ctx) then return true end
-	local ok, si = pcall(Q.IsEligible, r, ctx)
-	return not ok or si and true or false
+-- ¿Es para ti? (otra facción, raza o clase, una excluyente ya hecha: no; el
+-- nivel y las previas no cierran una cadena: se llega). Sin Disponible, sí.
+local CIERRA = { faccion = true, raza = true, clase = true, excluida = true, fiesta = true }
+local function paraMi(f)
+	local Dp = M.Disp
+	if not (Dp and Dp.Estado) then return true end
+	local ok, si, motivo = pcall(Dp.Estado, f, { nivel = 999 })
+	if not ok then return true end
+	return si or not CIERRA[motivo]
 end
 
 function Ch.Siguientes(qid)
 	qid = tonumber(qid)
 	local out = {}
 	if not qid or enCombate() then return out end
-	if qdbLista() then
-		local Q = QD()
-		local ctx = Q.PlayerContext and select(2, pcall(Q.PlayerContext, nil, {})) or nil
-		if type(ctx) ~= "table" then ctx = nil end
-		local ok, lista = pcall(Q.FollowUps, qid)
-		for _, f in ipairs(ok and type(lista) == "table" and lista or {}) do
-			local r = Q.QuestRecord(f)
-			if r and f ~= qid and paraMi(Q, r, ctx) and not hecha(f) then out[#out + 1] = f end
-		end
-		return out
+	local d = AD()
+	if not (d and d.Siguientes) then return out end
+	local ok, lista = pcall(d.Siguientes, qid)
+	for _, f in ipairs(ok and type(lista) == "table" and lista or {}) do
+		if f ~= qid and not hecha(f) and paraMi(f) then out[#out + 1] = f end
 	end
-	local C = CX()
-	if codexListo() and C.FollowUps then
-		local Lk = LK()
-		local p
-		if Lk and Lk.PlayerInfo and Lk.QuestBlock then
-			p = {}
-			for k, v in pairs(Lk.PlayerInfo() or {}) do p[k] = v end
-			p.level = 999 -- el nivel no cierra una cadena: se llega
-		end
-		local ok, lista = pcall(C.FollowUps, qid)
-		for _, q in ipairs(ok and type(lista) == "table" and lista or {}) do
-			local f = tonumber(q.id)
-			local cierra = p and Lk.QuestBlock(q, p)
-			if f and f ~= qid and not cierra and not hecha(f) then out[#out + 1] = f end
-		end
-	end
+	table.sort(out)
 	return out
+end
+
+-- 1.5.0 (R24): «Esta misión abre “X”» (o «abre N misiones»). -> texto | nil
+function Ch.Abre(qid)
+	local sig = Ch.Siguientes(qid)
+	if #sig == 0 then return nil end
+	if #sig == 1 then return format(L["Esta misión abre “%s”"], M.TituloMision(sig[1])) end
+	return M.Plural(#sig, L["Esta misión abre %d misión"], L["Esta misión abre %d misiones"])
 end
 
 function Ch.Siguiente(qid)
@@ -106,20 +96,15 @@ end
 
 local CALIDAD_RARA = 3
 
--- El nivel de una misión: el del registro, el del Codex o el de la base.
+-- El nivel de una misión: el del registro o el de los datos de Alfa.
 local function nivelDe(qid)
 	local Cp = CP()
 	local n = Cp and Cp.NivelMision and Cp.NivelMision(qid)
 	if type(n) == "number" and n > 0 then return n end
-	local C = CX()
-	local q = codexListo() and C.Quest(qid)
-	if q and type(q.level) == "number" and q.level > 0 then return q.level end
-	if qdbLista() then
-		local Q = QD()
-		local r = Q.QuestRecord(qid)
-		local v = r and Q.F and r[Q.F.LEVEL]
-		if type(v) == "number" and v > 0 then return v end
-	end
+	local d = AD()
+	local m = d and d.Mision(qid)
+	local v = m and tonumber(m.nivel)
+	if v and v > 0 then return v end
 	return nil
 end
 
@@ -135,22 +120,38 @@ local function jugadorNivel()
 	return p and M.num(p.level, 1) or 1
 end
 
--- El mejor objeto raro (o mejor) que da: itemID | nil.
-local function premio(qid)
-	local C = CX()
-	if not (codexListo() and C.Item) then return nil end
-	local q = C.Quest(qid)
-	if not q then return nil end
-	local mejor, calidad
-	for _, lista in ipairs({ q.rewards or {}, q.choices or {} }) do
-		for _, id in ipairs(lista) do
-			local it = C.Item(id)
-			local cal = it and tonumber(it.quality)
-			if cal and cal >= CALIDAD_RARA and (not calidad or cal > calidad) then mejor, calidad = id, cal end
+-- Lo que da de premio una misión de tu registro (el juego lo dice): { itemID, ... }.
+local function premios(qid)
+	local out = {}
+	local Cp = CP()
+	if not (Cp and Cp.EnMision and Cp.EnMision(qid)) then return out end
+	for _, par in ipairs({ { "GetNumQuestLogRewards", "GetQuestLogRewardInfo" }, { "GetNumQuestLogChoices", "GetQuestLogChoiceInfo" } }) do
+		local cuantos, info = rawget(_G, par[1]), rawget(_G, par[2])
+		if type(cuantos) == "function" and type(info) == "function" then
+			local ok, n = pcall(cuantos, qid)
+			n = ok and N.LeerNumero(n, 0) or 0
+			for i = 1, n do
+				local ok2, _, _, _, _, _, id = pcall(info, i, qid)
+				id = ok2 and N.LeerNumero(id, nil) or nil
+				if id then out[#out + 1] = id end
+			end
 		end
+	end
+	return out
+end
+
+-- El mejor objeto raro (o mejor) de una lista: itemID | nil.
+local function mejorDe(lista)
+	local Cp = CP()
+	local mejor, calidad
+	for _, id in ipairs(lista or {}) do
+		local cal = Cp and Cp.CalidadObjeto and tonumber(Cp.CalidadObjeto(id))
+		if cal and cal >= CALIDAD_RARA and (not calidad or cal > calidad) then mejor, calidad = id, cal end
 	end
 	return mejor
 end
+
+local function premio(qid) return mejorDe(premios(qid)) end
 
 -- 1.3.0: ¿es gris para ti? (Grises.lua) y su nivel.
 function Ch.EsGris(qid)
@@ -185,15 +186,15 @@ function M.GrisValiosa(qid)
 	-- En combate no se busca (lo de antes sí se dice).
 	if enCombate() then return nil end
 	-- Sin datos todavía: no se guarda, se vuelve a preguntar.
-	if not (codexListo() or qdbLista()) then return nil end
+	if not datosListos() then return nil end
 	local ok, motivo = pcall(calcularGris, qid, nivel)
 	motivo = ok and motivo or nil
 	cacheGris[qid] = { nivel = nivel, motivo = motivo or false }
 	return motivo
 end
 
--- Lo que llega de otra base (más datos cargados) se vuelve a mirar.
-N.Escuchar("CODEX_LOADED", function() cacheGris = {} end)
+-- (lo de antes de cargar los datos no se guardó: se vuelve a mirar solo)
+function Ch.Olvidar() cacheGris = {} end
 
 ---------------------------------------------------------------------------
 -- Al abandonar una misión
@@ -239,23 +240,16 @@ function Ch.Valor(qid)
 	local ok, d = pcall(Ca.De, qid)
 	if not ok or type(d) ~= "table" then return nil end
 	local siguen, xp, vistaEsta = 0, 0, false
-	local C = CX()
 	for _, x in ipairs(d.lista or {}) do
 		if x.estado == "esta" then
 			vistaEsta = true
 		elseif vistaEsta and x.estado ~= "hecha" then
 			siguen = siguen + 1
-			local r = C and C.Quest and C.Quest(x.qid)
-			xp = xp + (r and tonumber(r.xp) or 0)
+			xp = xp + (M.XPMision(x.qid) or 0)
 		end
 	end
 	if siguen == 0 then return nil end
-	local mejor, calidad
-	for _, it in ipairs(d.premio or {}) do
-		local i = C and C.Item and C.Item(it)
-		local cal = i and tonumber(i.quality)
-		if cal and cal >= CALIDAD_RARA and (not calidad or cal > calidad) then mejor, calidad = it, cal end
-	end
+	local mejor = mejorDe(d.premio)
 	local partes = { M.Plural(siguen, L["Abre %d misión más"], L["Abre %d misiones más"]) }
 	if xp > 0 then partes[#partes + 1] = format(L["+%s XP"], M.Miles(xp)) end
 	if mejor then partes[#partes + 1] = format(L["al final da %s"], M.NombreObjeto(mejor)) end

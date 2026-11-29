@@ -111,3 +111,15 @@ function V.Moviendote()
 	if ahora == nil then return nil end
 	return ahora > 0
 end
+
+-- 1.5.0: tu altura (yardas; la z de UnitPosition), para saber si el destino
+-- queda un piso arriba o abajo. nil si el juego no la da (secreta, o 0: sin altura).
+function V.Altura()
+	local f = rawget(_G, "UnitPosition")
+	if type(f) ~= "function" then return nil end
+	local ok, _, _, z = pcall(f, "player")
+	if not ok then return nil end
+	z = P.Numero(z)
+	if not z or z == 0 then return nil end
+	return z
+end

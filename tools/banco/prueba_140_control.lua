@@ -123,6 +123,8 @@ step("Lya: 50 frases cuestan poco y no cargan nada", function()
     function() Ce.EmpezoSesion(-99999) return Ce.Latido and Ce.Latido() end,
   }
   local peor, total, n, cual = 0, 0, 0, nil
+  -- (la basura de lo de antes no se cobra a Lya: se junta antes de medir)
+  collectgarbage("collect")
   for i = 1, 50 do
     UI.Callar(true)
     local t0 = clock()

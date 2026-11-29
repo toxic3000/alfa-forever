@@ -45,7 +45,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -324,8 +323,8 @@ local function alLlegar()
 			donde = L["Comercio > Tus subastas"],
 			-- 1.4.3 (UX-B19): y la flecha al buzón más cercano, a un clic.
 			acciones = { { texto = L["Llévame al buzón"], alClic = function()
-				local cerca = A.Nav and A.Nav.nearby
-				if cerca and cerca.Go then pcall(cerca.Go, "mailbox") end
+				local Ce = rawget(_G, "AlfaCerca")
+				if type(Ce) == "table" and type(Ce.Ir) == "function" then pcall(Ce.Ir, "mailbox") end
 			end } },
 		})
 	end

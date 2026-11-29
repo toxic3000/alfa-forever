@@ -16,10 +16,11 @@
 --   AlfaComercio.Lista.AgregarOficio(línea) -> true | false        (lo que falta para subir un oficio)
 --   AlfaComercio.Lista.Quitar(i), .Vaciar(), .Metas(), .Materiales(), .Completa()
 --   Li.Donde(id) -> «lo venden · botín de criaturas» | nil
+--   Li.Datos(cargar) -> AlfaDatos | nil   (1.5.0: los datos de Alfa, cargados fuera de combate)
+--   Li.Llevar(tipo, id) -> bool           (1.5.0: la flecha al lugar más cercano de donde sale)
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -41,10 +42,10 @@ end
 local function nombreObjeto(id)
 	local n = N.Cliente.NombreObjeto(id)
 	if type(n) == "string" and n ~= "" then return n end
-	local X = A.Codex
-	if X and X.IsLoaded and X.IsLoaded() and X.Name then
-		local ok, nombre = pcall(X.Name, "item", id)
-		if ok and type(nombre) == "string" then return nombre end
+	local X = rawget(_G, "AlfaDatos")
+	if type(X) == "table" and X.Nombre then
+		local ok, nombre = pcall(X.Nombre, "objeto", id)
+		if ok and type(nombre) == "string" and nombre ~= "" then return nombre end
 	end
 	N.Cliente.PedirObjeto(id)
 	return format(L["Objeto %s"], tostring(id))
@@ -269,52 +270,90 @@ end
 -- De dónde sale cada cosa (el Codex del motor; se carga al ver la lista)
 ---------------------------------------------------------------------------
 
-local FUENTE = {
-	vendor = "lo venden", drop = "botín de criaturas", object = "se recoge en el mundo", quest = "recompensa de misión",
-	gift = "te lo da un PNJ", rep = "con reputación", container = "sale de un contenedor", pvp = "JcJ", world = "botín del mundo",
-}
 local donde = {}
 
-function Li.Codex(cargar)
-	local C = A.Codex
-	if not C then return nil end
-	if C.IsLoaded and C.IsLoaded() then return C end
-	if not cargar or (InCombatLockdown and InCombatLockdown()) or not C.Load then return nil end
-	local ok, si = pcall(C.Load)
-	return ok and si and C or nil
+-- 1.5.0: los datos de Alfa (AlfaDatos), en lugar del Codex del motor. Nunca
+-- se cargan en combate. -> AlfaDatos | nil
+function Li.Datos(cargar)
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" then return nil end
+	if AD.Listo and AD.Listo() then return AD end
+	if not cargar or (InCombatLockdown and InCombatLockdown()) or not AD.Cargar then return nil end
+	local ok, si = pcall(AD.Cargar)
+	return ok and si and AD or nil
 end
 
+-- De dónde sale (lo venden, botín de criaturas, se recoge en el mundo y, con
+-- el catálogo de objetos cargado, si se fabrica o lo da una misión).
 function Li.Donde(id)
 	if donde[id] ~= nil then return donde[id] or nil end
-	local C = Li.Codex(false)
-	if not C then return nil end
-	local ok, rec = pcall(C.Item, id)
-	if not ok or type(rec) ~= "table" then
+	local AD = Li.Datos(false)
+	if not (AD and AD.Fuentes) then return nil end
+	local ok, f = pcall(AD.Fuentes, id)
+	f = ok and type(f) == "table" and f or nil
+	local mas = AD.ObjetosListos and AD.ObjetosListos() and AD.FuentesDe and select(2, pcall(AD.FuentesDe, id)) or nil
+	if type(mas) ~= "table" then mas = nil end
+	if not f and not mas then
 		donde[id] = false
 		return nil
 	end
-	local partes, vistos = {}, {}
-	for _, s in ipairs(rec.sources or {}) do
-		local t
-		if s.type == "craft" then
-			t = s.profession and format(L["se fabrica (%s)"], s.profession) or L["se fabrica"]
-		elseif FUENTE[s.type] then
-			t = L[FUENTE[s.type]]
-		end
-		if t and not vistos[t] then
-			vistos[t] = true
-			partes[#partes + 1] = t
-		end
-		if #partes >= 3 then break end
-	end
+	local partes = {}
+	if (f and #f.vende > 0) or (mas and #mas.vende > 0) then partes[#partes + 1] = L["lo venden"] end
+	if mas and #(mas.fabrica or {}) > 0 then partes[#partes + 1] = L["se fabrica"] end
+	if (f and #f.pnj > 0) or (mas and #mas.pnj > 0) then partes[#partes + 1] = L["botín de criaturas"] end
+	if (f and #f.obj > 0) or (mas and #mas.obj > 0) then partes[#partes + 1] = L["se recoge en el mundo"] end
+	if mas and (#(mas.mision or {}) > 0 or #(mas.elegir or {}) > 0) then partes[#partes + 1] = L["recompensa de misión"] end
+	while #partes > 3 do partes[#partes] = nil end
 	local texto = #partes > 0 and table.concat(partes, " \194\183 ") or false
 	donde[id] = texto
 	return texto or nil
 end
 
--- «Guíame»: la guía del motor a un objeto (tu clic).
+-- La flecha al lugar más cercano de un PNJ (ref > 0) o un objeto del mundo (ref < 0).
+local function alMasCercano(AD, ref, etiqueta)
+	local ok, lugares = pcall(AD.Lugares, ref)
+	if not ok or type(lugares) ~= "table" or #lugares == 0 then return false end
+	local Cl = N.Cliente
+	local c, x, y
+	if Cl and Cl.PosicionJugador then c, x, y = Cl.PosicionJugador() end
+	local mejor, dm
+	for _, l in ipairs(lugares) do
+		local d = (c and l.c == c and l.wx and x) and ((l.wx - x) ^ 2 + (l.wy - y) ^ 2) or nil
+		if not mejor or (d and (not dm or d < dm)) then mejor, dm = l, d end
+	end
+	local V = N.Viaje
+	if not (mejor and V and V.Destino) then return false end
+	local okD, si = pcall(V.Destino, mejor.map, mejor.x, mejor.y, etiqueta)
+	return okD and si ~= false
+end
+
+-- tipo: "item" | "npc" | "object" | "quest". -> bool
+function Li.Llevar(tipo, id)
+	local AD = Li.Datos(true)
+	if not (AD and AD.Lugares) then return false end
+	if tipo == "npc" then return alMasCercano(AD, id, AD.Nombre and AD.Nombre("pnj", id) or nil) end
+	if tipo == "object" then return alMasCercano(AD, -id, nil) end
+	if tipo == "quest" then
+		local R = rawget(_G, "AlfaRuta")
+		if type(R) == "table" and type(R.LlevameMision) == "function" then
+			local ok, si = pcall(R.LlevameMision, id)
+			if ok and si then return true end
+		end
+		local ok, m = pcall(AD.Mision, id)
+		local ini = ok and type(m) == "table" and m.inicio and m.inicio[1]
+		return ini and alMasCercano(AD, ini, AD.Nombre and AD.Nombre("mision", id) or nil) or false
+	end
+	local f = AD.MejorFuente and AD.MejorFuente(id)
+	if not f then return false end
+	local nombre = nombreObjeto(id)
+	if f.tipo == "objeto" then return alMasCercano(AD, -f.id, nombre) end
+	return alMasCercano(AD, f.id, nombre)
+end
+
+-- «Guíame»: la flecha a conseguir un objeto (tu clic). 1.5.0: sin la guía
+-- del motor; lo que se recolecta va a su mejor zona (AlfaRecoleccion.Llevar)
+-- y lo demás, al lugar más cercano de donde sale (los datos de Alfa).
 function Li.Guiar(id)
-	local Lk = A.Lookup
 	if InCombatLockdown and InCombatLockdown() then
 		-- 1.4.8 (U26): queda en espera y te guía al terminar la pelea.
 		N.FueraDeCombate("comercio.guiar", function() Li.Guiar(id) end)
@@ -331,25 +370,12 @@ function Li.Guiar(id)
 			return true
 		end
 	end
-	if not (Lk and Lk.Guide) then
-		N.Imprimir(L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."])
+	if not Li.Datos(true) then
+		N.Imprimir(Li.TextoMotivo("missing"))
 		return false
 	end
-	-- 1.3.7: la base de datos del motor se carga antes (sin ella siempre salía
-	-- «falta»), y el motivo que da el motor se dice tal cual (antes, siempre el mismo).
-	Li.Codex(true)
-	local ok, gid, motivo = pcall(Lk.Guide, "item", id)
-	if ok and gid then
-		if N.EmpezarRuta then pcall(N.EmpezarRuta) end
-		return true
-	end
-	-- 1.3.7: sin lugar para otra guía, el aviso con «Ver lo que sigues» (Alfa_Rutas/EnCurso.lua).
-	local R = rawget(_G, "AlfaRuta")
-	if ok and motivo == "tabs" and type(R) == "table" and type(R.AvisoLleno) == "function" then
-		R.AvisoLleno()
-		return false
-	end
-	N.Imprimir(Li.TextoMotivo(ok and motivo or nil))
+	if Li.Llevar("item", id) then return true end
+	N.Imprimir(Li.TextoMotivo("unknown"))
 	return false
 end
 

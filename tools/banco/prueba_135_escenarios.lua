@@ -188,26 +188,34 @@ end)
 -- 6. Cambiar de guía varias veces
 ---------------------------------------------------------------------------
 step("cambiar de guía: la siguiente armada, las viejas sueltas", function()
-  local E, G = A.Engine, A.Guides
+  -- puente 1.5.0: las guías son del motor propio (AlfaGuia, Alfa_Rutas/Motor*.lua):
+  -- se arman al pedirlas (MotorPasos.lua, P.Pasos) y Siguiente.lua arma de
+  -- antemano la que sigue. Hasta que lleguen las de subir de nivel (tools/guias.py),
+  -- seis de prueba en cadena, cada una con su siguiente.
+  local G = rawget(_G, "AlfaGuia")
+  local Ru = NS_OF("Alfa_Rutas")
+  local P = Ru and Ru.GuiaP
+  if not (G and G.Registrar and G.AbrirPestana and P and P.guias) then falla("falta el motor de guías propio (AlfaGuia)") return end
   local lvl = {}
-  for _, h in ipairs(G.List()) do
-    local g = G.Get(h.id)
-    if (h.category == nil or h.category == "Leveling") and g and type(rawget(g, "next")) == "string" then lvl[#lvl + 1] = h.id end
+  for i = 1, 6 do
+    local id = "prueba135/" .. i
+    lvl[i] = id
+    local lineas = { "Z1411" }
+    for k = 1, 20 do lineas[#lineas + 1] = "A" .. (991000 + i * 100 + k) end
+    G.Registrar({ id = id, esquema = 1, niveles = { i, i + 2 }, zona = 1411, categoria = "prueba",
+      siguiente = { "prueba135/" .. (i % 6 + 1) }, pasos = table.concat(lineas, "\n") })
   end
-  if #lvl < 3 then print("  (pocas guías con siguiente: " .. #lvl .. ")") return end
+  local function armada(id) local g = P.guias[id] return g and g.pasos ~= nil end
   local function armadas()
     local n = 0
-    for _, h in ipairs(G.List()) do
-      local g = G.Get(h.id)
-      if g and rawget(g, "stepsSrc") and rawget(g, "steps") then n = n + 1 end
-    end
+    for _, g in pairs(P.guias) do if g.pasos then n = n + 1 end end
     return n
   end
   local pico, cambios = 0, 0
-  for i = 1, math.min(6, #lvl) do
-    E.SetGuide(lvl[i])
-    local g = E.GetGuide and E.GetGuide()
-    if not (g and g.id == lvl[i]) then falla("SetGuide no cambió a " .. lvl[i]) end
+  for i = 1, #lvl do
+    G.AbrirPestana(lvl[i], true)
+    local g = G.Actual and G.Actual()
+    if not (g and g.id == lvl[i]) then falla("no cambió a " .. lvl[i]) end
     cambios = cambios + 1
     reloj = reloj + 4
     tic(1, 5)
@@ -215,21 +223,22 @@ step("cambiar de guía: la siguiente armada, las viejas sueltas", function()
     local n = armadas()
     if n > pico then pico = n end
     -- La siguiente de la guía de ahora, armada.
-    local nx = rawget(G.Get(lvl[i]) or {}, "next")
-    local s2 = type(nx) == "string" and G.Get(nx)
-    if s2 and not rawget(s2, "steps") then falla("al cambiar a " .. lvl[i] .. ", su siguiente (" .. nx .. ") no quedó armada") end
+    local nx = G.Siguientes(lvl[i])[1]
+    if nx and not armada(nx) then falla("al cambiar a " .. lvl[i] .. ", su siguiente (" .. nx .. ") no quedó armada") end
   end
   if cambios < 3 then falla("solo se cambió de guía " .. cambios .. " veces") end
   print(("  6 cambios de guía: a lo más %d guías armadas a la vez"):format(pico))
   if pico > 14 then falla("se quedaron armadas " .. pico .. " guías al cambiar de guía") end
-  -- En combate, limpiar no suelta nada; al terminar, sí.
+  -- En combate no se arma nada (ni se suelta); al terminar, sí.
   local viejo = InCombatLockdown
   InCombatLockdown = function() return true end
   local n0 = armadas()
-  A.Fire("TABS_CHANGED")
+  N.Emitir("ALFA_GUIA")
+  T(5)
   if armadas() < n0 then falla("se soltaron guías en combate") end
   InCombatLockdown = viejo
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
+  for _, id in ipairs(lvl) do G.Quitar(id) end
 end)
 
 print(("PRUEBA: aceptación 1.3.5, %d pasos, errores: %d"):format(pasos, #ERRORS))

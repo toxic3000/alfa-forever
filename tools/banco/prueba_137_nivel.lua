@@ -55,10 +55,10 @@ if UI then UI.Visible = function() return true end end
 -- Un punto de talento y una habilidad nueva para aprender en el nivel 24.
 AlfaBuilds = AlfaBuilds or {}
 AlfaBuilds.SiguienteTalento = function() return { ahora = true, libres = 1, nombre = "Golpe heroico", porque = "prueba" } end
-A.QoL = A.QoL or {}
-A.QoL.Spells = A.QoL.Spells or {}
-local newAt = A.QoL.Spells.NewAt
-A.QoL.Spells.NewAt = function(l) if l == 24 then return { { id = 1 } } end return {} end
+-- puente 1.5.0: lo que hay por aprender sale de lo que Alfa leyó en tu
+-- instructor (N.PorAprender, Alfa_Inicio/Nivel.lua), sin las listas del motor.
+local porAprender = rawget(AlfaNucleo, "PorAprender")
+AlfaNucleo.PorAprender = function(l) if (tonumber(l) or 0) >= 24 then return 1, 100, true end return 0, 0, true end
 
 -- Un recálculo pesado de prueba (como los de Rutas, Mazmorras, Talentos...).
 local recalculos = {}
@@ -193,5 +193,5 @@ step("Lo urgente no espera a que se haga lugar; lo demás hace fila", function()
   check(not N.Esperando("aviso:Fila 4|"), "el cuarto aviso se quedó esperando con lugar libre")
 end)
 
-A.QoL.Spells.NewAt = newAt
+AlfaNucleo.PorAprender = porAprender
 print("PRUEBA: 1.3.7 subir de nivel sin ventanas encimadas, " .. pasos .. " pasos, " .. #ERRORS .. " errores")

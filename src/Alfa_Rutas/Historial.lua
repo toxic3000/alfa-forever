@@ -21,7 +21,7 @@
 --   Historial.Abrir()
 
 local ADDON, M = ...
-local A, L, N, K = M.A, M.L, M.N, M.K
+local L, N, K = M.L, M.N, M.K
 local Hi = {}
 M.Historial = Hi
 
@@ -32,7 +32,7 @@ local MAX = 40
 local CADA = 30
 local HUECO = 120
 
-local function E() return A.Engine end
+local function G() return M.Guia end
 local function ahora() return time and time() or 0 end
 
 local function datos()
@@ -57,10 +57,9 @@ local function especial(id)
 end
 
 local function nombreDe(g)
-	local u = A.UI
-	local ok, s = pcall(function() return u and u.GuideLabel and u.GuideLabel(g) end)
-	if ok and type(s) == "string" and s ~= "" then return s end
-	return g.title or g.id
+	local s = G().Titulo(g.id)
+	if type(s) == "string" and s ~= "" then return s end
+	return g.titulo or g.id
 end
 
 local function curso(g, crear)
@@ -74,10 +73,9 @@ local function curso(g, crear)
 end
 
 local function guiaDeAhora()
-	local e = E()
-	local g = e and e.GetGuide and e.GetGuide()
+	local g = G().Actual()
 	if type(g) ~= "table" or type(g.id) ~= "string" or especial(g.id) then return nil end
-	return g, e.GetLiveStep and e.GetLiveStep() or nil
+	return g, (G().PasoVivo())
 end
 
 -- La guía de ahora terminada: a la lista (una vez por vuelta).
@@ -87,12 +85,9 @@ function Hi.Anotar(g)
 	local c = curso(g, true)
 	if c.hecha then return nil end
 	c.hecha = true
-	local e = E()
-	local _, total = 0, 0
-	if e and e.GetProgress then
-		local ok, _h, t = pcall(e.GetProgress)
-		if ok then total = tonumber(t) or 0 end
-	end
+	local total = 0
+	local ok, _h, t = pcall(G().Avance)
+	if ok then total = tonumber(t) or 0 end
 	local h = datos()
 	local x = { id = g.id, nombre = nombreDe(g), inicio = c.inicio, fin = ahora(), seg = floor(c.seg or 0),
 		pasos = total > 0 and total or nil, nivel0 = c.nivel0, nivel1 = nivel() }
@@ -212,7 +207,7 @@ end
 function Hi.Ventana() return ventana end
 
 N.Cada("rutas.historial", CADA, sumar)
-for _, msg in ipairs({ "GUIDE_COMPLETED", "STEP_CHANGED", "GUIDE_CHANGED" }) do
+for _, msg in ipairs({ "ALFA_GUIA_FIN", "ALFA_GUIA_PASO", "ALFA_GUIA" }) do
 	N.Escuchar(msg, function() N.Una("rutas.historialVer", 1, Hi.Revisar) end)
 end
 N.Evento("QUEST_TURNED_IN", function() N.Una("rutas.historialVer", 2, Hi.Revisar) end)

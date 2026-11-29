@@ -4,6 +4,14 @@
 --     del motor, la suya. Se listan las combinaciones y dónde salen;
 --   * si queda centrado en su botón, pestaña o píldora (más de 1.5 px de
 --     diferencia entre el centro del texto y el del botón).
+--   * 1.5.0 (U72): su contraste con lo que tiene debajo (WCAG): al menos 4,5:1,
+--     y 7:1 con «Alto contraste» (una vuelta más por cada página, sin clics).
+--     El fondo es el color de las texturas lisas bajo el centro del texto,
+--     mezcladas en el orden en que se dibujan (sobre el mundo, negro). No
+--     cuentan: un texto sobre un dibujo (ícono, retrato, arte del juego: su
+--     color no se sabe), un texto apagado (el de un botón que no se puede usar,
+--     o casi transparente: WCAG lo exime), la pista de un campo vacío y los
+--     números del juego sobre los íconos.
 -- Lo de abajo es de prueba_botones (cómo abre y clica).
 -- abre cada página de Alfa y clica cada botón a la vista, como un jugador.
 -- Si un clic muestra botones nuevos (una pestaña, un menú, un diálogo), los
@@ -257,12 +265,181 @@ local function cara(ruta)
   ruta = tostring(ruta or "?")
   return (ruta:gsub("^.*[/\]", ""))
 end
+-- 1.5.0 (U72): el contraste de cada texto con su fondo.
+-- El fondo de un texto lo dibujan sus padres (la ventana, el panel, la fila) y
+-- las texturas de su propio marco que van debajo de él: se mezclan en ese orden,
+-- sobre el mundo (negro), con la transparencia de cada una.
+local CAPA_N = { BACKGROUND = 1, BORDER = 2, ARTWORK = 3, OVERLAY = 4, HIGHLIGHT = 9 }
+local MINIMO = 4.5
+local bajos = {}        -- clave -> texto del aviso
+local medidosContraste, sinFondo, medidosAlto = 0, 0, 0
+local function lineal(c)
+  c = math.max(0, math.min(1, c or 0))
+  return c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4
+end
+local function lum(r, g, b) return 0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b) end
+local function razon(a, b)
+  local la, lb = lum(a[1], a[2], a[3]), lum(b[1], b[2], b[3])
+  if la < lb then la, lb = lb, la end
+  return (la + 0.05) / (lb + 0.05)
+end
+-- Una textura lisa (se sabe su color): un color puesto, la blanca de Alfa o del
+-- juego, las piezas de las formas del Kit (esquinas cortadas, bordes).
+local function lisa(tex)
+  if type(tex) ~= "string" then return false end
+  local n = tex:lower():gsub("^.*[/\\]", "")
+  return n == "color" or n == "white" or n == "white8x8" or n:find("^cut") ~= nil or n == "ui-tooltip-background"
+    or n:find("solid") ~= nil or n:find("^fill") ~= nil
+end
+local function colorDeTextura(c)
+  local vc = c._vc or { 1, 1, 1, 1 }
+  local gr = c._grad
+  if gr then
+    return { (gr[2][1] + gr[3][1]) / 2, (gr[2][2] + gr[3][2]) / 2, (gr[2][3] + gr[3][3]) / 2, ((gr[2][4] or 1) + (gr[3][4] or 1)) / 2 }
+  end
+  return { vc[1], vc[2], vc[3], vc[4] or 1 }
+end
+local function colorDelTexto(fs)
+  local t = fs._text or ""
+  local hex = t:match("^|c(%x%x%x%x%x%x%x%x)")
+  if hex then
+    return { tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, tonumber(hex:sub(7, 8), 16) / 255, tonumber(hex:sub(1, 2), 16) / 255 }
+  end
+  local c = fs._tc or { 1, 1, 1, 1 }
+  return { c[1], c[2], c[3], c[4] or 1 }
+end
+-- Un texto apagado (WCAG lo exime): el de un botón que no se puede usar.
+local function apagado(fs)
+  local f = fs._parent
+  for _ = 1, 3 do
+    if not f then break end
+    if f.IsEnabled and f:IsEnabled() == false then return true end
+    f = rawget(f, "_parent")
+  end
+  return false
+end
+-- Las ventanas entran con un fundido: se lleva a su final antes de medir
+-- (como hace DUMP antes de una captura), solo en los padres del texto.
+local Anim = rawget(A, "Anim")
+local function sinFundido(f)
+  if Anim and Anim.IsRunning and Anim.Stop then
+    for _, k in ipairs({ "alpha", "value" }) do
+      if Anim.IsRunning(f, k) then pcall(Anim.Stop, f, k) end
+    end
+  end
+  if K.TerminarAnimacion then
+    pcall(K.TerminarAnimacion, f, "alpha")
+    pcall(K.TerminarAnimacion, f, "valor")
+  end
+end
+local vistosContraste = setmetatable({}, { __mode = "k" })
+local function medirContraste(fs, donde, minimo)
+  if vistosContraste[fs] or not fs:IsVisible() then return end
+  local texto = (fs._text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|A.-|a", "")
+  if not texto:find("[%a\128-\255]") then vistosContraste[fs] = true return end -- solo números o signos
+  local cadena = {}
+  local f = fs._parent
+  while f do
+    cadena[#cadena + 1] = f
+    f = rawget(f, "_parent")
+  end
+  for i = #cadena, 1, -1 do sinFundido(cadena[i]) end
+  local l, b, w, h = fs:GetRect()
+  if not (l and w and w > 0 and h and h > 0) then return end
+  local cx, cy = l + w / 2, b + h / 2
+  -- Fuera de la pantalla o de lo que deja ver su lista desplazada: no se ve (aún).
+  local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+  if cx < 0 or cy < 0 or (sw and cx > sw) or (sh and cy > sh) then return end
+  for _, g in ipairs(cadena) do
+    if rawget(g, "_kind") == "ScrollFrame" or rawget(g, "_clips") then
+      local gl, gb, gw, gh = g:GetRect()
+      if gl and (cx < gl or cx > gl + gw or cy < gb or cy > gb + gh) then return end
+    end
+  end
+  vistosContraste[fs] = true
+  local col = colorDelTexto(fs)
+  local alfa = (col[4] or 1) * (fs._alpha or 1) * (fs._parent and fs._parent:GetEffectiveAlpha() or 1)
+  if alfa < 0.5 or apagado(fs) or rawget(fs, "alfaPista") then return end
+  if fs._parent and fs._parent._kind == "EditBox" then return end
+  -- Lo de debajo: de la raíz hacia el texto, cada marco con sus texturas por
+  -- capa; en el marco del texto, solo las que van antes que él.
+  local capaTexto = CAPA_N[fs._layer or "ARTWORK"] or 3
+  local fondo, alguna, hondo = { 0, 0, 0 }, false, nil
+  for i = #cadena, 1, -1 do
+    local g = cadena[i]
+    if g:IsShown() then
+      local ga = g:GetEffectiveAlpha() or 1
+      local texs = {}
+      for _, c in ipairs(rawget(g, "_children") or {}) do
+        if c._kind == "Texture" and c._shown and c._layer ~= "HIGHLIGHT" and c._tex ~= nil then
+          local capa = CAPA_N[c._layer or "ARTWORK"] or 3
+          if i > 1 or capa < capaTexto or (capa == capaTexto and (c._sub or 0) < (fs._sub or 0)) then
+            texs[#texs + 1] = { c = c, capa = capa, sub = c._sub or 0, n = #texs }
+          end
+        end
+      end
+      table.sort(texs, function(x, y)
+        if x.capa ~= y.capa then return x.capa < y.capa end
+        if x.sub ~= y.sub then return x.sub < y.sub end
+        return x.n < y.n
+      end)
+      for _, t in ipairs(texs) do
+        local c = t.c
+        local tl, tb, tw, th = c:GetRect()
+        if tl and tw and tw > 0 and th and th > 0 and cx >= tl and cx <= tl + tw and cy >= tb and cy <= tb + th then
+          local color = colorDeTextura(c)
+          local a = (c._alpha or 1) * ga * (color[4] or 1)
+          if a > 0.02 then
+            alguna = true
+            if not lisa(c._tex) then
+              if a >= 0.5 then fondo = nil end -- un dibujo: su color no se sabe
+            elseif fondo then
+              fondo = { fondo[1] * (1 - a) + color[1] * a, fondo[2] * (1 - a) + color[2] * a, fondo[3] * (1 - a) + color[3] * a }
+            elseif a >= 0.95 then
+              fondo = { color[1], color[2], color[3] }
+            end
+          end
+        end
+      end
+    end
+  end
+  if not (alguna and fondo) then sinFondo = sinFondo + 1 return end
+  local visto = { fondo[1] * (1 - alfa) + col[1] * alfa, fondo[2] * (1 - alfa) + col[2] * alfa, fondo[3] * (1 - alfa) + col[3] * alfa }
+  medidosContraste = medidosContraste + 1
+  local r = razon(visto, fondo)
+  if r + 1e-6 < minimo then
+    local clave = donde .. " > " .. texto:gsub("\n", " "):sub(1, 40)
+    if not bajos[clave] then
+      bajos[clave] = string.format("%.2f:1 (mínimo %.1f) texto %02x%02x%02x sobre %02x%02x%02x", r, minimo,
+        math.floor(visto[1] * 255 + 0.5), math.floor(visto[2] * 255 + 0.5), math.floor(visto[3] * 255 + 0.5),
+        math.floor(fondo[1] * 255 + 0.5), math.floor(fondo[2] * 255 + 0.5), math.floor(fondo[3] * 255 + 0.5))
+    end
+  end
+end
+-- Cada texto a la vista que no se midió todavía (para la vuelta de alto contraste).
+local function contrasteDe(donde, minimo)
+  for _, r in ipairs(raices()) do
+    local function ver(f, d)
+      if d > 60 or not f:IsShown() then return end
+      for _, c in ipairs(rawget(f, "_children") or {}) do
+        if c._kind == "FontString" then
+          if c._shown and type(c._text) == "string" and c._text ~= "" then medirContraste(c, donde, minimo) end
+        elseif c._kind ~= "Texture" then
+          ver(c, d + 1)
+        end
+      end
+    end
+    ver(r, 0)
+  end
+end
+
 local function medir(donde)
   for _, r in ipairs(raices()) do
     local function ver(f, d)
       if d > 60 or not f:IsShown() then return end
       if f._kind == "FontString" then
         local t = f._text
+        if type(t) == "string" and t ~= "" and not vistosContraste[f] then medirContraste(f, donde, MINIMO) end
         if type(t) == "string" and t ~= "" and f:IsVisible() and not vistos[f] then
           vistos[f] = true
           local ruta, tam = f:GetFont()
@@ -322,6 +499,24 @@ for _, id in ipairs(PAGINAS) do
 end
 cerrarTodo()
 
+-- 1.5.0 (U72): una vuelta más con «Alto contraste» (7:1), cada página sin clics.
+do
+  if N.Ocultar then N.Ocultar(false) end -- un clic de la vuelta (Zen) pudo esconder a Alfa
+  local antesAC = N.Ajuste and N.Ajuste("nucleo.altoContraste")
+  if N.PonerAjuste then N.PonerAjuste("nucleo.altoContraste", true) end
+  T(2)
+  vistosContraste = setmetatable({}, { __mode = "k" })
+  local antesN = medidosContraste
+  for _, id in ipairs(PAGINAS) do
+    abrirPagina(id)
+    contrasteDe(id .. " (alto contraste)", 7)
+  end
+  cerrarTodo()
+  medidosAlto = medidosContraste - antesN
+  if N.PonerAjuste then N.PonerAjuste("nucleo.altoContraste", antesAC) end
+  T(2)
+end
+
 local claves = {}
 for k in pairs(letras) do claves[#claves + 1] = k end
 table.sort(claves, function(a, b) return letras[a].n > letras[b].n end)
@@ -353,5 +548,11 @@ for _, k in ipairs(claves) do
   if not deAlfa and not muestra then NOTE("letras", "letra que no es la de Alfa: " .. k .. " [" .. table.concat(e.ejemplos, " / ") .. "]") end
 end
 for _, k in ipairs(dk) do NOTE("letras", "descentrado: " .. k .. ": " .. descentrados[k]) end
+local bk = {}
+for k in pairs(bajos) do bk[#bk + 1] = k end
+table.sort(bk)
+print(string.format("CONTRASTE: %d textos medidos (%d con alto contraste), %d sobre un dibujo o sin fondo (no cuentan), %d bajo el mínimo", medidosContraste, medidosAlto, sinFondo, #bk))
+for _, k in ipairs(bk) do print("  - " .. k .. ": " .. bajos[k]) end
+for _, k in ipairs(bk) do NOTE("letras", "contraste bajo: " .. k .. ": " .. bajos[k]) end
 if #ERRORS > 0 then print("FALLA EN: letras") for i = 1, #ERRORS do print("   " .. tostring(ERRORS[i]):sub(1, 300)) end end
-print(string.format("PRUEBA: letras, %d combinaciones, %d descentrados, errores: %d", #claves, #dk, #ERRORS))
+print(string.format("PRUEBA: letras, %d combinaciones, %d descentrados, %d con poco contraste, errores: %d", #claves, #dk, #bk, #ERRORS))

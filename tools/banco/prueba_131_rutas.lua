@@ -116,6 +116,16 @@ step("Sin el Codex las grises no se juzgan; «Misiones grises» lo carga y la de
     Name = function(kind, id) if kind == "item" and id == 5001 then return "Espada azul" end return nil end,
   }
   local avisos = {}
+  -- puente 1.5.0 (R24): el premio de una gris de tu registro lo dice el juego
+  -- (GetQuestLogRewardInfo), no el Codex; y los datos de Alfa dicen que ya cargaron.
+  local Cl, ADx = AlfaNucleo.Cliente, rawget(_G, "AlfaDatos")
+  local viejo = { rawget(_G, "GetNumQuestLogRewards"), rawget(_G, "GetQuestLogRewardInfo"), Cl.EnMision, Cl.CalidadObjeto, ADx and ADx.Listo }
+  GetNumQuestLogRewards = function(q) return q == 8131 and 1 or 0 end
+  GetQuestLogRewardInfo = function(i, q) if q == 8131 and i == 1 then return "Espada azul", 0, 1, 3, true, 5001 end end
+  Cl.EnMision = function(q) return q == 8131 or q == 8132 end
+  Cl.CalidadObjeto = function(id) return id == 5001 and 3 or 1 end
+  if ADx then ADx.Listo = function() return true end end
+  if Ru.Cadenas.Olvidar then Ru.Cadenas.Olvidar() end
   con(A, { Codex = Cx, QuestDB = { IsLoaded = function() return false end } }, function()
     con(Cp, { GetLogQuests = function() return { 8131, 8132 } end, IsQuestReadyForTurnIn = function() return false end,
       GetQuestLevel = function() return 5 end, IsQuestTrivial = function() return true end }, function()
@@ -149,6 +159,8 @@ step("Sin el Codex las grises no se juzgan; «Misiones grises» lo carga y la de
       end)
     end)
   end)
+  GetNumQuestLogRewards, GetQuestLogRewardInfo, Cl.EnMision, Cl.CalidadObjeto = viejo[1], viejo[2], viejo[3], viejo[4]
+  if ADx then ADx.Listo = viejo[5] end
 end)
 
 ---------------------------------------------------------------------------
@@ -401,7 +413,7 @@ end)
 -- 5. Peligros: el marco Era de cada aparición (B3)
 ---------------------------------------------------------------------------
 
-step("Peligros: cada pin guarda el marco de su aparición (f = \"e\" del Codex)", function()
+step("Peligros: cada pin guarda el marco de su aparición (f = \"e\")", function()
   local Mu = NS_OF("Alfa_Mundo")
   local Pe = Mu.Peligros
   check(Pe and Pe.Indexar and Mu.Descubrir, "falta Peligros.lua")
@@ -412,17 +424,16 @@ step("Peligros: cada pin guarda el marco de su aparición (f = \"e\" del Codex)"
       { map = 1440, x = 50.5, y = 50.5 },                                              -- otro marco: aparte
       { map = 1440, x = 20, y = 20 } } },
   }
-  local X = { IsLoaded = function() return true end,
-    Each = function(tipo, fn) if tipo == "npc" then for id in pairs(npcs) do fn(id) end end end,
-    Npc = function(id) return npcs[id] end }
   Pe.Olvidar()
-  -- puente 1.4.9: la capa vive en N.Pines; sin los datos de Alfa, Peligros usa el Codex (aquí, el de prueba).
+  -- puente 1.5.0: ya sin el Codex del motor; el índice se anota a mano (Pe.Anotar,
+  -- la misma forma que sale de AlfaDatos) y la capa vive en N.Pines.
   con(AlfaNucleo.Pines, { Capa = function(n, p) capas[n] = p end, Limpiar = function(n) capas[n] = false end }, function()
   con(AlfaDatos or {}, { Listo = function() return false end }, function()
-  con(A, { Codex = X }, function()
+  con(A, {}, function()
     con(Mu.Descubrir, { Zona = function() return 1440 end }, function()
-      Pe.Indexar()
-      RUN_TIMERS(5)
+      local porZona = {}
+      Pe.Anotar(porZona, 9001, npcs[9001])
+      Pe.PonerIndice(porZona)
       check(Pe.Listo(), "no armó el índice de peligros")
       Pe.Refrescar()
       local pines = capas["mundo.peligros"]
@@ -431,7 +442,7 @@ step("Peligros: cada pin guarda el marco de su aparición (f = \"e\" del Codex)"
       for _, p in ipairs(type(pines) == "table" and pines or {}) do
         if p.x == 50 then era = p elseif p.x == 20 then vivo = p end
       end
-      check(era and era.f == "e", "el pin del Codex perdió su marco Era (f = \"e\")")
+      check(era and era.f == "e", "el pin perdió su marco Era (f = \"e\")")
       check(vivo and vivo.f == nil, "un punto sin marco salió con marco")
     end)
   end)
@@ -461,6 +472,9 @@ step("Barcos: N.Cada con el mapa abierto, nada con el mapa cerrado y la capa sol
     NextArrival = function(kind, id, now, lado) if medido and lado == "a" then return t0 + 50 - now, t0 + 80 - now, true end return nil end, -- (1.3.2: el último minuto va al segundo)
     NextDeparture = function() return 175, 100, false end,
   }
+  -- puente 1.5.0: los horarios son de Alfa (N.Viaje.Horarios), con los mismos nombres
+  local horariosAntes = N.Viaje.Horarios
+  N.Viaje.Horarios = function() return X end
   WorldMapFrame:Hide()
   con(Nav, { GetTravelData = function() return DATOS end }, function()
     con(A, { Transit = X, Pins = { SetLayer = function(n) if n == "rutas.barcos" then sets = sets + 1 end end, ClearLayer = function() end } }, function()
@@ -480,6 +494,7 @@ step("Barcos: N.Cada con el mapa abierto, nada con el mapa cerrado y la capa sol
       check(not N.HayTarea("rutas.barcos"), "al cerrar el mapa siguió el reloj de los barcos")
     end)
   end)
+  N.Viaje.Horarios = horariosAntes
 end)
 
 ---------------------------------------------------------------------------

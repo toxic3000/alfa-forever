@@ -7,8 +7,8 @@
 -- con un clic que abre su diario en esta página.
 --
 -- Las posiciones salen de los datos de la cuenta (D.Entradas, guardados la
--- primera vez que se cargó el Codex), así que el minimapa no carga el Codex
--- al iniciar sesión.
+-- primera vez que se cargaron los datos de Alfa), así que el minimapa no carga
+-- nada al iniciar sesión.
 --
 -- Con Alfa_Mundo, la capa "mazmorras.entradas" vive en su control de capas
 -- (AlfaMundo.RegistrarCapa) y su estado manda; sin él, el ajuste
@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local T = N.Kit
 local L = N.Textos(M.EN)
 local D, V = M.D, M.V
@@ -73,10 +72,11 @@ end
 
 local pintando = false
 function Capa.Pintar()
-	local Pins = A.Pins
-	if not (Pins and Pins.SetLayer and Pins.ClearLayer) then return end
+	-- 1.5.0: los pines propios (N.Pines, Alfa_Mundo/Pines.lua), sin Alfa.Pins.
+	local Pins = N.Pines
+	if not (Pins and Pins.Capa and Pins.Limpiar) then return end
 	if not Capa.Activa() then
-		D.Llamar(Pins.ClearLayer, CAPA)
+		D.Llamar(Pins.Limpiar, CAPA)
 		return
 	end
 	local pins = {}
@@ -95,9 +95,9 @@ function Capa.Pintar()
 		end
 	end
 	if #pins == 0 then
-		D.Llamar(Pins.ClearLayer, CAPA)
+		D.Llamar(Pins.Limpiar, CAPA)
 	else
-		D.Llamar(Pins.SetLayer, CAPA, pins, { world = false, minimap = true, edge = false })
+		D.Llamar(Pins.Capa, CAPA, pins, { mundo = false, minimapa = true })
 	end
 end
 

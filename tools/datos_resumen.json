@@ -14,13 +14,14 @@
   "pnj_info": 7752,
   "vende": 961
  },
- "esquema": 3,
+ "esquema": 4,
  "paquete": {
   "Botin.lua": 36377,
-  "Misiones.lua": 212027,
+  "Mazmorras.lua": 76129,
+  "Misiones.lua": 303625,
   "Objetos.lua": 469628,
-  "ObjetosMundo.lua": 639512,
-  "Pnj.lua": 757048
+  "ObjetosMundo.lua": 652737,
+  "Pnj.lua": 777716
  },
  "radios": {
   "objetos_mundo": [

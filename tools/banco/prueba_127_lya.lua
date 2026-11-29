@@ -118,6 +118,11 @@ end)
 
 -- 1.3.7: el festejo de racha reemplaza al aullido de siempre (antes se sumaba).
 step("Dos niveles en 30 minutos: el festejo de racha en vez del aullido de siempre", function()
+  -- puente 1.5.0: como antes (el motor tenía una guía abierta en el banco), sigues una
+  -- guía, así Rutas no avisa «Nivel N: misiones nuevas» (AlSubir.lua) aparte de Lya.
+  local f = loadfile("tools/banco/guias_prueba.lua")
+  if f then f() end
+  if AlfaGuia and AlfaGuia.Abrir then AlfaGuia.Abrir("prueba/villanorte") end
   NOW = NOW + 5000
   local n = #dichos
   conLya(function()

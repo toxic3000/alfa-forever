@@ -13,7 +13,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -126,21 +125,47 @@ function V.RejillaObjetos(padre, min)
 	return r
 end
 
--- El Codex del motor (se carga al pedirlo, nunca al entrar).
+-- 1.5.0: los datos de Alfa (AlfaDatos), en lugar del Codex del motor (se
+-- cargan al pedirlo, nunca al entrar ni en combate). V.Codex/V.CodexListo
+-- quedan con su nombre de siempre para lo demás de Pesca.
 function V.Codex()
-	local C = A.Codex
-	if not (C and C.Load) then return nil end
-	local ok, cargado = pcall(C.Load)
-	if ok and cargado then return C end
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or not AD.Cargar then return nil end
+	if AD.Listo and AD.Listo() then return AD end
+	if InCombatLockdown and InCombatLockdown() then return nil end
+	local ok, si = pcall(AD.Cargar)
+	if ok and si then return AD end
 	return nil
 end
 
 function V.CodexListo()
-	local C = A.Codex
-	return C and C.IsLoaded and C.IsLoaded() and C or nil
+	local AD = rawget(_G, "AlfaDatos")
+	return type(AD) == "table" and AD.Listo and AD.Listo() and AD or nil
 end
 
--- "Guíame": la guía del motor a un objeto, PNJ o misión (tu clic).
+-- La flecha al lugar más cercano de un PNJ (ref > 0) o un objeto del mundo (ref < 0).
+local function alMasCercano(AD, ref, etiqueta)
+	local ok, lugares = pcall(AD.Lugares, ref)
+	if not ok or type(lugares) ~= "table" or #lugares == 0 then return false end
+	local c, x, y
+	local Cl = N.Cliente
+	if Cl and Cl.PosicionJugador then c, x, y = Cl.PosicionJugador() end
+	local mejor, dm
+	for _, l in ipairs(lugares) do
+		local d = (c and l.c == c and l.wx and x) and ((l.wx - x) ^ 2 + (l.wy - y) ^ 2) or nil
+		if not mejor or (d and (not dm or d < dm)) then mejor, dm = l, d end
+	end
+	local Vi = N.Viaje
+	if not (mejor and Vi and Vi.Destino) then return false end
+	local okD, si = pcall(Vi.Destino, mejor.map, mejor.x, mejor.y, etiqueta)
+	return okD and si ~= false
+end
+V.AlMasCercano = alMasCercano
+
+-- "Guíame": la flecha a un objeto, PNJ, banco o misión (tu clic). 1.5.0: sin
+-- la guía del motor: lo que se recolecta va a su mejor zona
+-- (AlfaRecoleccion.Llevar), una misión con «Llévame» de Rutas
+-- (AlfaRuta.LlevameMision) y lo demás al lugar más cercano (los datos de Alfa).
 local MOTIVO = {
 	disabled = L["El buscador de Alfa está apagado (Ajustes > Descubrimiento): enciéndelo y te armo la guía."],
 	tabs = L["Ya tienes seis guías abiertas: cierra una y vuelve a intentar."],
@@ -148,27 +173,49 @@ local MOTIVO = {
 	noguide = L["No hay un camino que Alfa pueda guiar para esto."],
 	nolocation = L["No se sabe en qué lugar está."],
 }
-function V.Guiar(kind, id)
-	local Lk = A.Lookup
-	if not (Lk and Lk.Guide) then
-		K.Aviso({ titulo = L["Guíame"], texto = L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."], icono = "ic-aviso", tono = "aviso" })
-		return false
+local function guiarPropio(kind, id)
+	if kind == "item" then
+		local AR = rawget(_G, "AlfaRecoleccion")
+		if type(AR) == "table" and type(AR.Llevar) == "function" then
+			local ok, si = pcall(AR.Llevar, id)
+			if ok and si then return true end
+		end
+	elseif kind == "quest" then
+		local R = rawget(_G, "AlfaRuta")
+		if type(R) == "table" and type(R.LlevameMision) == "function" then
+			local ok, si = pcall(R.LlevameMision, id)
+			if ok and si then return true end
+		end
 	end
+	local AD = V.Codex()
+	if not (AD and AD.Lugares) then return nil, "missing" end
+	if kind == "npc" then return alMasCercano(AD, id, AD.Nombre and AD.Nombre("pnj", id) or nil), "nolocation" end
+	if kind == "object" then return alMasCercano(AD, -id, L["Banco de peces"]), "nolocation" end
+	if kind == "quest" then
+		local ok, m = pcall(AD.Mision, id)
+		local ini = ok and type(m) == "table" and m.inicio and m.inicio[1]
+		if not ini then return false, "nosource" end
+		return alMasCercano(AD, ini, AD.Nombre and AD.Nombre("mision", id) or nil), "nolocation"
+	end
+	local f = AD.MejorFuente and AD.MejorFuente(id)
+	if not f then return false, "nosource" end
+	local nombre = V.NombreObjeto(id)
+	if f.tipo == "objeto" then return alMasCercano(AD, -f.id, nombre), "nolocation" end
+	return alMasCercano(AD, f.id, nombre), "nolocation"
+end
+
+function V.Guiar(kind, id)
 	if InCombatLockdown and InCombatLockdown() then
 		-- 1.4.8 (U26): queda en espera y te guía al terminar la pelea.
 		N.FueraDeCombate("pesca.guiar", function() V.Guiar(kind, id) end)
 		K.Aviso({ titulo = L["Guíame"], texto = L["Te llevo en cuanto termine la pelea."], icono = "ic-aviso", tono = "info" })
 		return false
 	end
-	local ok, gid, motivo = pcall(Lk.Guide, kind, id)
-	if ok and gid then
-		if N.EmpezarRuta then pcall(N.EmpezarRuta) end
-		return true
-	end
-	-- 1.3.7: sin lugar (las 12 fijadas): el cuadro de elegir de Rutas (EnCurso.lua).
-	local R = rawget(_G, "AlfaRuta")
-	if ok and motivo == "tabs" and type(R) == "table" and type(R.AvisoLleno) == "function" then
-		R.AvisoLleno()
+	local ok, si, motivo = pcall(guiarPropio, kind, id)
+	if ok and si then return true end
+	if not ok then motivo = nil end
+	if motivo == "missing" then
+		K.Aviso({ titulo = L["Guíame"], texto = L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."], icono = "ic-aviso", tono = "aviso" })
 		return false
 	end
 	K.Aviso({ titulo = L["Guíame"], texto = MOTIVO[motivo] or L["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."], icono = "ic-aviso", tono = "aviso" })
@@ -206,9 +253,9 @@ function V.NombreObjeto(id)
 	local e = M.Diario()[id]
 	if type(e) == "table" and type(e.nombre) == "string" then return e.nombre end
 	local C = V.CodexListo()
-	if C and C.Name then
-		local ok, nombre = pcall(C.Name, "item", id)
-		if ok and type(nombre) == "string" then return nombre end
+	if C and C.Nombre then
+		local ok, nombre = pcall(C.Nombre, "objeto", id)
+		if ok and type(nombre) == "string" and nombre ~= "" then return nombre end
 	end
 	if N.Cliente.PedirObjeto and type(id) == "number" then pcall(N.Cliente.PedirObjeto, id) end
 	return format(L["Objeto %s"], tostring(id))

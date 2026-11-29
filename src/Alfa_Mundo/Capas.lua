@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local type, pairs, ipairs, pcall, tonumber, tostring, next = type, pairs, ipairs, pcall, tonumber, tostring, next
@@ -396,6 +395,10 @@ motor(G_RAROS, "raros.tesorosMinimapa", "rares.minimapTreasures", L["Tesoros en 
 motor(G_RAROS, "raros.peligros", ID .. ".peligros", L["Peligros"],
 	L["Los élites y los raros de tu zona que te pueden ganar: en rojo los que te pasan por mucho. Se arman al abrir el mapa de Alfa."],
 	MAPA .. "kill", "danger", { propia = true })
+-- 1.5.0 (R54): todos los raros de tu zona, con cada cuánto vuelven (Peligros.lua).
+motor(G_RAROS, "raros.zona", ID .. ".raros", L["Raros de tu zona"],
+	L["Los raros de tu zona con cada cuánto suelen volver y, si viste caer a uno, cuánto le falta. Se arman al abrir el mapa de Alfa."],
+	MAPA .. "rare", "rare", { propia = true })
 
 -- Entradas y salidas: mazmorras y barcos (capas del motor, con sus ids de
 -- siempre), las salidas de cada zona y los portales (Entradas.lua).
@@ -407,7 +410,7 @@ motor(G_ENTRADAS, "entradas.salidas", ID .. ".salidas", L["Salidas de zona"],
 	MAPA .. "pass", "link", { propia = true, orden = 2,
 	  requiere = function()
 		local E = M.Entradas
-		return (E and E.HayDatos()) and true or false, L["Necesita las rutas a pie de Alfa (Alfa_Nav), que se cargan solas con «Seguir caminos reales» encendido."]
+		return (E and E.HayDatos()) and true or false, L["Se arman con los caminos de Alfa, que se cargan solos la primera vez que pides una ruta o abres el mapa de Alfa."]
 	  end })
 motor(G_ENTRADAS, "entradas.portales", ID .. ".portales", L["Portales"],
 	L["Los portales a pie que puedes usar, con a dónde llevan."], MAPA .. "portal", "link", { propia = true, orden = 4 })
@@ -542,10 +545,16 @@ API.pendientes = nil
 API.version = 1
 
 -- -> id | nil, error (el error se devuelve: nunca salta una ventana de
--- error al jugador por un registro mal hecho; con /alfa debug se anota)
+-- error al jugador por un registro mal hecho; 1.5.0: los últimos quedan en
+-- AlfaMundo.erroresCapas, para quien hace el módulo)
 function API.RegistrarCapa(spec)
 	local id, err = Capas.Registrar(spec)
-	if not id and type(A.Debug) == "function" then A.Debug(err) end
+	if not id then
+		local e = rawget(API, "erroresCapas") or {}
+		API.erroresCapas = e
+		if #e >= 10 then table.remove(e, 1) end
+		e[#e + 1] = tostring(err)
+	end
 	return id, err
 end
 

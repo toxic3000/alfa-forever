@@ -4,7 +4,6 @@
  "Ese build es para otra clase.": "这个方案是给其他职业的。",
  "Ese talento necesita antes otro talento completo (la flecha del árbol).": "这个天赋需要先点满另一个天赋（天赋树中的箭头）。",
  "Ese texto es demasiado largo para un build.": "这段文字太长，不是有效的方案。",
- "Eso no es una cadena de build de Alfa. Empieza con ALFA1;": "这不是 Alfa 的方案字符串。它应该以 ALFA1; 开头",
  "Espalda": "背部",
  "Espera a que el tanque tenga al enemigo bien agarrado antes de pegar fuerte.": "等坦克稳稳拉住敌人后再全力输出。",
  "Espíritu": "精神",
@@ -113,5 +112,6 @@
  "Los críticos hacen el doble de daño y al guerrero le dan más ira.": "暴击造成双倍伤害，还能给战士更多怒气。",
  "Los marcos solo se mueven fuera de combate.": "框体只能在非战斗状态下移动。",
  "Los otros %d puntos del plan llegan con tus próximos niveles.": "方案中其余 %d 点会随着你接下来的升级获得。",
- "Los talentos confirmados no se quitan gratis: revisa la lista antes de aceptar.": "确认后的天赋无法免费重置：接受前请检查列表。"
+ "Los talentos confirmados no se quitan gratis: revisa la lista antes de aceptar.": "确认后的天赋无法免费重置：接受前请检查列表。",
+ "Esa cadena no es un build de Alfa: empieza con ALFA1;": "这不是 Alfa 的方案字符串。它应该以 ALFA1; 开头"
 }

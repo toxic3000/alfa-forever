@@ -13,7 +13,7 @@
 --   Fl.Aplicar() ; Fl.Cajas() -> { caja } ; Fl.Cambiadas() -> { [caja] = true }
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local Fl = {}
 M.Flechas = Fl

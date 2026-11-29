@@ -30,8 +30,9 @@
 -- y "Todos los pasos" de la guía (clic: mirar ese paso). Una nota de la guía
 -- que sigue en inglés en un cliente en español no se muestra (no se mezclan
 -- idiomas): Rs.SinTraducir.
--- El motor sigue haciendo todo por dentro (pasos, flecha, automatización);
--- estas ventanas solo leen y piden (Alfa.Engine, Alfa.UI).
+-- 1.5.0: los pasos, la flecha y lo hecho los lleva el motor de guías propio
+-- (AlfaGuia, Motor*.lua); estas ventanas solo leen y piden. Cuándo se ve el
+-- rastreador lo decide él mismo (ui.shown, ui.combat, ui.instance).
 
 local ADDON, M = ...
 local A, L, N = M.A, M.L, M.N
@@ -60,42 +61,26 @@ local ui = {}
 local cxR -- las piezas de las metas del rastreador
 local est = { mostrar = false, fin = nil, pendiente = false }
 
-local function E() return A.Engine end
-local function U() return A.UI end
-
-local function engine(fn, ...)
-	local e = E()
-	local f = e and e[fn]
-	-- 1.3.9 (19): la vista de un paso, compartida con Hoy y el Escritorio (Reloj.lua).
-	if fn == "GetStepView" and f and N.VistaPaso then f = N.VistaPaso end
-	if type(f) ~= "function" then return nil end
-	local ok, a, b, c = pcall(f, ...)
-	if ok then return a, b, c end
-	return nil
-end
+-- 1.5.0: el motor de guías propio. (La vista de un paso ya no pasa por
+-- N.VistaPaso: ese ahora lee de AlfaGuia y daría una vuelta.)
+-- (se lee el global AlfaGuia en cada llamada: así Hoy, que lo lee por N.Guia, y el
+-- rastreador dicen lo mismo aunque alguien lo reemplace, como el banco; lo que el
+-- reemplazo no traiga sale del motor propio)
+local Gu = setmetatable({}, { __index = function(_, k)
+	local g = rawget(_G, "AlfaGuia")
+	local v = type(g) == "table" and g[k] or nil
+	if v == nil then v = M.Guia[k] end
+	return v
+end })
+local function vivo() return (Gu.PasoVivo()) end
 
 local function datos() return N.Datos(M.ID) end
 
 -- 1.3.7: el nombre de una guía (o de su id), nunca vacío: «Seguir con »
 -- salía sin nombre cuando la guía que sigue no traía etiqueta (84).
 local function nombreGuia(g)
-	if type(g) == "string" then
-		local G = A.Guides
-		local h
-		if G and type(G.Get) == "function" then
-			local ok, r = pcall(G.Get, g)
-			if ok and type(r) == "table" then h = r end
-		end
-		g = h
-	end
-	if type(g) ~= "table" then return nil end
-	local u = U()
-	local s
-	if u and type(u.GuideLabel) == "function" then
-		local ok, r = pcall(u.GuideLabel, g)
-		if ok then s = r end
-	end
-	if type(s) ~= "string" or s == "" then s = g.title end
+	local id = type(g) == "string" and g or (type(g) == "table" and g.id) or nil
+	local s = id and Gu.Titulo(id) or (type(g) == "table" and (g.titulo or g.title)) or nil
 	return type(s) == "string" and s ~= "" and s or nil
 end
 M.NombreGuia = nombreGuia
@@ -123,34 +108,33 @@ local DESHACER_SEG = 60
 function Rs.OfrecerDeshacer(guia, paso)
 	if not (guia and type(paso) == "number") then return end
 	local cuando = GetTime()
-	local v = engine("GetStepView", paso)
+	local v = Gu.Vista(paso)
 	local titulo = type(v) == "table" and Rs.TituloPaso and Rs.TituloPaso(v) or nil
 	M.Aviso(L["Omitiste un paso"], (titulo and titulo ~= "") and titulo or nil, {
 		icono = "ic-cerrar",
 		accion = { texto = L["Deshacer"], alClic = function()
-			local e = E()
-			local g = e and e.GetGuide and e.GetGuide()
+			local g = Gu.Actual()
 			if not (g and g.id == guia) or GetTime() - cuando > DESHACER_SEG then
 				M.Aviso(L["Ya no se puede deshacer"], L["Puedes volver a ese paso desde «Ver detalle»."], { icono = "ic-info" })
 				return
 			end
-			engine("Unskip", paso)
+			Gu.Desomitir(paso)
 		end },
 	})
 end
 
 function Rs.Omitir()
-	local e = E()
-	local g = e and e.GetGuide and e.GetGuide()
+	local g = Gu.Actual()
 	if not g then return end
-	local paso = engine("Skip")
+	-- (omite el paso que se ve, como siempre: en la vista previa, ese)
+	local paso = Gu.Omitir(Gu.Indice())
 	if type(paso) == "number" then Rs.OfrecerDeshacer(g.id, paso) end
 end
 
 -- 1.3.7: «Omitir esta misión» con su «Deshacer» (82), igual que un paso.
 function Rs.OmitirMision(q, titulo)
 	if type(q) ~= "number" then return end
-	if not engine("SkipQuest", q, true) then return end
+	if not Gu.OmitirMision(q, true) then return end
 	local cuando = GetTime()
 	if type(titulo) ~= "string" or titulo == "" then titulo = M.TituloMision(q) end
 	M.Aviso(L["Omitiste una misión"], titulo and M.Citar(titulo) or nil, {
@@ -160,7 +144,7 @@ function Rs.OmitirMision(q, titulo)
 				M.Aviso(L["Ya no se puede deshacer"], L["Puedes volver a ese paso desde «Ver detalle»."], { icono = "ic-info" })
 				return
 			end
-			engine("SkipQuest", q, false)
+			Gu.OmitirMision(q, false)
 		end },
 	})
 end
@@ -288,12 +272,44 @@ local function metaSinNota(g)
 	return p
 end
 
+-- La línea de abajo de una meta: los objetivos de la misión (del juego), su
+-- nota y la zona, si es otra que la tuya.
 local function sublinea(g, mapa)
-	local u = U()
-	if not (u and u.GoalSubline) then return nil end
-	local ok, s = pcall(u.GoalSubline, metaSinNota(g), mapa)
-	if ok and type(s) == "string" and s ~= "" then return s end
-	return nil
+	local partes = {}
+	if type(g.lineas) == "table" and #g.lineas > 1 then
+		for _, l in ipairs(g.lineas) do
+			if type(l.texto) == "string" and l.texto ~= "" then
+				partes[#partes + 1] = (l.hecho and "|cff808080" or "") .. l.texto .. (l.hecho and "|r" or "")
+			end
+		end
+	end
+	local nota = metaSinNota(g).note
+	if type(nota) == "string" and nota ~= "" then partes[#partes + 1] = nota end
+	if g.mapa and mapa and g.mapa ~= mapa then
+		local Cp = N.Cliente
+		local zona = Cp and Cp.NombreMapa and Cp.NombreMapa(g.mapa)
+		if type(zona) == "string" and zona ~= "" then partes[#partes + 1] = format(L["En %s"], zona) end
+	end
+	if #partes == 0 then return nil end
+	return table.concat(partes, "\n")
+end
+
+-- La línea de una meta, con su cuenta al final («Lobos  3/8»: SepararConteo la pone a la derecha).
+local function lineaMeta(g)
+	local t = g.texto or g.text or ""
+	local a = g.avance
+	if type(a) == "table" and tonumber(a.max) and a.max > 1 and g.estado ~= "hecha" then
+		t = format("%s  |cffd8d8d8%d/%d|r", t, tonumber(a.cur) or 0, a.max)
+	end
+	return t
+end
+Rs.LineaMeta = lineaMeta
+
+-- Lo hecho de una meta que cuenta (0-1), o nil.
+local function barraMeta(g)
+	local a = g.avance
+	if type(a) ~= "table" or not (tonumber(a.max) and a.max > 1) then return nil end
+	return min(1, max(0, (tonumber(a.cur) or 0) / a.max))
 end
 
 -- La nota de un paso, si dice algo y está en tu idioma.
@@ -308,31 +324,24 @@ end
 -- de ahora (o la primera), como la escribe el motor en tu idioma; sin nada
 -- en tu idioma, vacío (no se mezclan idiomas).
 local function tituloPaso(v)
-	local titulo = v and v.title
+	local titulo = v and (v.texto or v.title)
 	if type(titulo) == "string" and titulo ~= "" and not Rs.SinTraducir(titulo) then return titulo end
-	local u = U()
-	local plano = u and u.PlainGoalText
-	if type(plano) ~= "function" then return "" end
 	local meta
-	for _, g in ipairs(v and v.goals or {}) do
-		if g.status ~= "na" and g.t ~= "note" and not g.header then
-			if g.index == v.current then meta = g break end
+	for _, g in ipairs(v and v.objetivos or {}) do
+		if g.estado ~= "na" and g.tipo ~= "nota" then
+			if g.indice == v.actual then meta = g break end
 			meta = meta or g
 		end
 	end
-	if not meta then return "" end
-	local ok, s = pcall(plano, meta)
-	if ok and type(s) == "string" and s ~= "" and not Rs.SinTraducir(s) then return s end
+	local s = meta and meta.texto
+	if type(s) == "string" and s ~= "" and not Rs.SinTraducir(s) then return s end
 	return ""
 end
 Rs.TituloPaso = tituloPaso -- 1.2.7 (el aviso de Omitir)
 -- 1.3.9 (42): Hoy y el Escritorio lo leen por AlfaRuta.TituloPaso (Contrato.lua).
 
 -- El número de un paso como lo cuenta la guía (los pasos ocultos no cuentan).
-local function numeroPaso(i)
-	local u = U()
-	return u and u.StepNo and u.StepNo(i) or i
-end
+local function numeroPaso(i) return i end
 
 ---------------------------------------------------------------------------
 -- Entregas de misiones que aún no terminas
@@ -390,13 +399,16 @@ local OBRA = { kill = true, collect = true, interact = true, use = true, talk = 
 
 -- El primer paso de la guía (que no sea `menos`) con trabajo abierto de la misión q. -> índice | nil
 local function pasoDeLaObra(q, menos)
-	local e = E()
-	local g = e and e.GetGuide and e.GetGuide()
-	if not (g and type(g.steps) == "table") then return nil end
-	for k, paso in ipairs(g.steps) do
+	local g = Gu.Actual()
+	if not g then return nil end
+	for k, paso in ipairs(g.pasos) do
 		if k ~= menos then
-			for gi, meta in ipairs(paso.goals or {}) do
-				if meta.quest == q and OBRA[meta.t] and engine("Applies", k, gi) and not engine("GoalDone", k, gi) then return k end
+			for gi, meta in ipairs(paso.objetivos) do
+				if meta.mision == q and meta.tipo == "hacer" then
+					local v = Gu.Vista(k)
+					local m = v and v.objetivos[gi]
+					if m and m.estado ~= "na" and not m.hecho then return k end
+				end
 			end
 		end
 	end
@@ -450,10 +462,10 @@ function Rs.Plegar(si)
 end
 
 local function menuGuia(dueno)
-	local e = E()
-	local tabs, activa = engine("GetTabs")
+	local tabs, activa = Gu.Pestanas()
 	local op = {}
-	if e and e.GetGuide and e.GetGuide() then
+	local e = Gu.Actual()
+	if e then
 		op[#op + 1] = { valor = function() Rs.AbrirDetalle() end, texto = L["Ver detalle"], icono = "ic-lista" }
 		op[#op + 1] = { valor = function() N.PonerAjuste(M.ID .. ".seguimientoCompleto", compacto()) end,
 			texto = compacto() and L["Mostrar más en el seguimiento"] or L["Mostrar menos en el seguimiento"], icono = "ic-ventana" }
@@ -471,8 +483,8 @@ local function menuGuia(dueno)
 		op[#op + 1] = { separador = true }
 	end
 	for i, t in ipairs(tabs or {}) do
-		op[#op + 1] = { valor = function() if i ~= activa then engine("SelectTab", i) end end,
-			texto = (t.title or "?") .. (t.complete and ("  \194\183  " .. L["terminada"]) or ""), icono = i == activa and "ic-huella" or "ic-guia" }
+		op[#op + 1] = { valor = function() if i ~= activa then Gu.ElegirPestana(i) end end,
+			texto = (t.titulo or "?") .. (Gu.Terminada(t.id) and ("  \194\183  " .. L["terminada"]) or ""), icono = i == activa and "ic-huella" or "ic-guia" }
 	end
 	op[#op + 1] = { valor = function() if M.Biblioteca then M.Biblioteca.Abrir({ pestanaNueva = true }) end end, texto = L["Abrir otra guía…"], icono = "ic-mas" }
 	op[#op + 1] = { valor = function() if M.Asistente then M.Asistente.Abrir() end end, texto = L["¿Qué quieres hacer?"], icono = "ic-lobo" }
@@ -497,7 +509,7 @@ local function menuGuia(dueno)
 		op[#op + 1] = { valor = function() M.Cerca.Menu(dueno) end, texto = L["Buscar cerca…"], icono = "ic-cerca" }
 	end
 	if activa and e then
-		op[#op + 1] = { valor = function() engine("CloseTab", activa) end, texto = L["Cerrar esta pestaña"], icono = "ic-cerrar" }
+		op[#op + 1] = { valor = function() Gu.CerrarPestana(activa) end, texto = L["Cerrar esta pestaña"], icono = "ic-cerrar" }
 	end
 	op[#op + 1] = { valor = function() N.Abrir(M.ID) end, texto = L["Página Ruta"], icono = "ic-ruta" }
 	K.Menu(dueno, op, nil, function(fn) if type(fn) == "function" then fn() end end, 240)
@@ -530,19 +542,14 @@ local function menuMeta(fila)
 	local abierta = g.status ~= "done"
 	-- 1. Llévame
 	if abierta then
-		op[#op + 1] = { valor = function()
-			local ok, por, titulo = engine("AimGoal", s, g.index)
-			if not ok and por == "accept" and titulo then
-				M.Aviso(format(L["Primero toma %s"], M.Citar(titulo)), nil, { icono = "ic-flecha" })
-			end
-		end, texto = L["Llévame"], icono = "ic-flecha" }
+		op[#op + 1] = { valor = function() Rs.Apuntar(s, g) end, texto = L["Llévame"], icono = "ic-flecha" }
 	end
 	-- 2. Omitir (la misión, la meta opcional o el paso)
 	if q then
 		-- 1.3.7: con «Deshacer», igual que omitir un paso (82).
 		op[#op + 1] = { valor = function() Rs.OmitirMision(q, g.title or g.text) end, texto = L["Omitir esta misión"], icono = "ic-cerrar" }
 	elseif g.optional and abierta then
-		op[#op + 1] = { valor = function() engine("SkipGoal", s, g.index) end, texto = L["Omitir esta meta"], icono = "ic-cerrar" }
+		op[#op + 1] = { valor = function() Gu.OmitirMeta(s, g.index) end, texto = L["Omitir esta meta"], icono = "ic-cerrar" }
 	elseif abierta and g.t ~= "note" then
 		-- Sin misión, «Omitir» deja el paso (con su «Deshacer»).
 		op[#op + 1] = { valor = function() Rs.Omitir() end, texto = L["Omitir este paso"], icono = "ic-cerrar" }
@@ -557,13 +564,13 @@ local function menuMeta(fila)
 	end
 	local extra = {}
 	if g.tickable then
-		extra[#extra + 1] = { valor = function() engine("ToggleGoal", s, g.index) end, texto = g.ticked and L["Desmarcar"] or L["Marcar como hecha"], icono = "ic-exito" }
+		extra[#extra + 1] = { valor = function() Gu.MarcarMeta(s, g.index) end, texto = g.ticked and L["Desmarcar"] or L["Marcar como hecha"], icono = "ic-exito" }
 	end
 	if q and g.optional and abierta then
-		extra[#extra + 1] = { valor = function() engine("SkipGoal", s, g.index) end, texto = L["Omitir esta meta"], icono = "ic-cerrar" }
+		extra[#extra + 1] = { valor = function() Gu.OmitirMeta(s, g.index) end, texto = L["Omitir esta meta"], icono = "ic-cerrar" }
 	end
 	-- 1.3.9: que la guía siga desde este paso (con Deshacer).
-	if M.Restablecer and s ~= engine("GetLiveStep") then
+	if M.Restablecer and s ~= vivo() then
 		extra[#extra + 1] = { valor = function() M.Restablecer.EmpezarDesde(s) end, texto = L["Empezar desde este paso"], icono = "ic-huella" }
 	end
 	if q then
@@ -612,6 +619,19 @@ Rs.MenuMeta = menuMeta -- (para el banco)
 ---------------------------------------------------------------------------
 
 local function nuevoCx(padre) return { padre = padre, metas = {}, grupos = {}, cerca = {} } end
+
+-- La flecha a una meta (clic en la meta, «Llévame»). Sin lugar conocido (una
+-- misión que no se ha tomado y no se sabe quién la da), se dice.
+function Rs.Apuntar(s, g)
+	if not (s and g) then return false end
+	local ok = Gu.ApuntarMeta(s, g.index)
+	if not ok and g.quest and g.t == "turnin" and not (N.Cliente and N.Cliente.EnMision and N.Cliente.EnMision(g.quest)) then
+		M.Aviso(format(L["Primero toma %s"], M.Citar(g.title or M.TituloMision(g.quest))), nil, { icono = "ic-flecha" })
+	elseif not ok then
+		M.Aviso(L["Aún no sé dónde queda"], L["Alfa lo aprende al verlo en el juego. Mientras, guíate por el texto del paso."], { icono = "ic-info" })
+	end
+	return ok
+end
 
 -- 1.4.0 (80): cada meta con el ícono de lo que pide (en su ficha redonda):
 -- matar, conseguir, tomar, entregar, ir, hablar, usar... Hecha, la palomita.
@@ -665,7 +685,7 @@ local function filaMeta(cx, i)
 	local function info(self)
 		local g = self.alfaMeta
 		if self.alfaInfoEncima and g and g.detail and g.detail ~= "" and not Rs.SinTraducir(g.detail) then
-			K.MostrarInfo(self, U() and U().PlainGoalText and U().PlainGoalText(g) or "", g.detail)
+			K.MostrarInfo(self, g.texto or "", g.detail)
 		end
 	end
 	f:SetScript("OnEnter", function(self)
@@ -679,12 +699,7 @@ local function filaMeta(cx, i)
 	f:SetScript("OnClick", function(self, boton)
 		if boton == "RightButton" then return menuMeta(self) end
 		local g, s = self.alfaMeta, self.alfaPaso
-		if g and s then
-			local ok, por, titulo = engine("AimGoal", s, g.index)
-			if not ok and por == "accept" and titulo then
-				M.Aviso(format(L["Primero toma %s"], M.Citar(titulo)), nil, { icono = "ic-flecha" })
-			end
-		end
+		if g and s then Rs.Apuntar(s, g) end
 	end)
 	cx.metas[i] = f
 	return f
@@ -701,7 +716,14 @@ local function filaCerca(cx, i)
 	f.Texto:SetWordWrap(true)
 	f.Texto:SetPoint("TOPLEFT", f, "TOPLEFT", 18, 0)
 	f:SetScript("OnClick", function(self, boton)
-		if boton == "RightButton" then engine("DismissWhileHere", self.alfaI) else engine("AimWhileHere", self.alfaI) end
+		local c = self.alfaCerca
+		if not c then return end
+		if boton == "RightButton" then
+			Rs.cercaFuera[(c.mision or 0) .. ":" .. (c.paso or 0)] = true
+			if Rs.Luego then Rs.Luego() end
+		elseif c.mapa and N.Viaje and N.Viaje.Destino then
+			N.Viaje.Destino(c.mapa, c.x, c.y, c.texto)
+		end
 	end)
 	K.ConInfo(f, L["Mientras estás aquí"], L["Clic: la flecha te lleva. Clic derecho: ya no mostrarla."])
 	cx.cerca[i] = f
@@ -723,7 +745,6 @@ end
 -- Una fila de meta. lineas: el tope de líneas del texto; conSub: con su
 -- línea de abajo (lugar, notas); conBarra: con su barra de avance.
 local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBarra)
-	local u = U()
 	local f = filaMeta(cx, n)
 	f.alfaMeta, f.alfaPaso = g, v.index
 	local hecha = g.status == "done" or g.status == "skipped"
@@ -738,7 +759,7 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 	K.SetIcono(f.Marca.Ok, hecha and "ic-exito" or Rs.IconoMeta(g), tonoMarca)
 	f.Marca.Ok:Show()
 	f.Barra:SetShown(actual)
-	local linea = u and u.GoalLine and u.GoalLine(g) or (g.text or "")
+	local linea = lineaMeta(g)
 	-- 1.3.7: lo que da una entrega («+1,250 XP») y si con ella subes (97).
 	local xpTexto
 	if g.t == "turnin" and g.quest and not hecha and N.Ajuste(M.ID .. ".xpEntrega") ~= false then
@@ -771,7 +792,6 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 	f.Texto:ClearAllPoints()
 	f.Texto:SetPoint("TOPLEFT", f, "TOPLEFT", IZQ_META, -2)
 	local h = 2 + K.Parrafo(f.Texto, tw, lineas)
-	if u and u.FitCounts then pcall(u.FitCounts, f.Texto) end
 	tw = ancho - IZQ_META
 	local sub
 	if conSub and (not hecha or fuera) then
@@ -791,6 +811,11 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 		if not fuera and g.quest and (g.t == "accept" or g.t == "turnin") and M.GrisValiosa then
 			local vale = M.GrisValiosa(g.quest)
 			if vale then sub = sub and (sub .. "\n" .. vale) or vale end
+		end
+		-- 1.5.0 (R24): lo que abre entregarla («Esta misión abre “X”»).
+		if not fuera and g.quest and g.t == "turnin" and M.Cadenas and M.Cadenas.Abre then
+			local abre = M.Cadenas.Abre(g.quest)
+			if abre then sub = sub and (sub .. "\n" .. abre) or abre end
 		end
 		if xpTexto then sub = sub and (sub .. "\n" .. xpTexto) or xpTexto end
 	end
@@ -813,7 +838,7 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 	else
 		f.Sub:Hide()
 	end
-	local frac = conBarra and not fuera and u and u.GoalBar and u.GoalBar(g)
+	local frac = conBarra and not fuera and barraMeta(g)
 	if frac and not hecha then
 		f.Progreso:ClearAllPoints()
 		f.Progreso:SetPoint("TOPLEFT", f, "TOPLEFT", IZQ_META, -(h + 4))
@@ -839,9 +864,8 @@ end
 
 -- Todas las metas del paso, con sus grupos (la persona o el lugar) y notas.
 local function pintarMetas(cx, v, x, y, ancho, mapa)
-	local u = U()
 	local n, ng = 0, 0
-	local grupos = (u and u.StepGroups and v and #v.groups > 1) and v.groups or nil
+	local grupos = nil -- (1.5.0: el motor propio no parte el paso en grupos: cada meta dice su persona o lugar)
 	local orden = {}
 	if grupos then
 		-- El nombre de un grupo solo cuando dice algo nuevo: no el título del
@@ -852,7 +876,7 @@ local function pintarMetas(cx, v, x, y, ancho, mapa)
 			for _, k in ipairs(grp.goals or {}) do
 				local g = v.goals[k]
 				if g and g.status ~= "na" and not g.folded and not g.header and not notaEnIngles(g) then
-					local nombre = cabeza and u.GroupName and u.GroupName(v, grp) or nil
+					local nombre = cabeza and grp.name or nil
 					if nombre == anterior then nombre = nil end
 					if cabeza and nombre then anterior = nombre end
 					orden[#orden + 1] = { g = g, grupo = nombre, nuevoGrupo = cabeza and #orden > 0 }
@@ -925,13 +949,10 @@ end
 -- motor, fuera de combate).
 local function pintarObjeto(cx, x, y, ancho, soloCerca)
 	local o = cx.objeto
-	local Q = A.QoL
-	local B = Q and Q.Buttons
+	-- (el objeto que ya eligió el botón seguro del objeto de misión, ObjetoMision.lua)
 	local item
-	if B and B.ChooseQuestItem then
-		local ok, r = pcall(B.ChooseQuestItem)
-		if ok then item = r end
-	end
+	local bo = M.Objeto and M.Objeto.Boton and M.Objeto.Boton()
+	if bo and bo:IsShown() and tonumber(bo.itemID) then item = tonumber(bo.itemID) end
 	local Ob0 = M.Objeto
 	if item and soloCerca and not (Ob0 and Ob0.Cerca and Ob0.Cerca()) then item = nil end
 	if not item then
@@ -991,8 +1012,10 @@ end
 -- "Mientras estás aquí": hasta `tope` cosas. conTitulo: con su encabezado;
 -- sin él, una sola línea con el nombre delante.
 local function pintarCerca(cx, x, y, ancho, tope, conTitulo)
-	local lista = engine("GetWhileHereList") or {}
-	local u = U()
+	local lista = {}
+	for _, c in ipairs(Gu.Cerca() or {}) do
+		if not Rs.cercaFuera[(c.mision or 0) .. ":" .. (c.paso or 0)] then lista[#lista + 1] = c end
+	end
 	local n = 0
 	if not cx.cercaTit then
 		cx.cercaTit = K.Texto(cx.padre, "mayus", "acento")
@@ -1011,8 +1034,8 @@ local function pintarCerca(cx, x, y, ancho, tope, conTitulo)
 			local v = lista[i]
 			n = n + 1
 			local f = filaCerca(cx, n)
-			f.alfaI = i
-			local texto = u and u.HereText and u.HereText(v) or (v.hereText or v.text or "")
+			f.alfaCerca = v
+			local texto = v.texto or ""
 			if not conTitulo then texto = format(L["Mientras estás aquí: %s"], texto) end
 			K.Escribir(f.Texto, texto)
 			-- 1.3.7: en el compacto, dos líneas: con un nombre largo ya no se corta (80).
@@ -1042,6 +1065,8 @@ end
 ---------------------------------------------------------------------------
 -- La flecha: distancia y rumbo, en una línea
 ---------------------------------------------------------------------------
+
+Rs.cercaFuera = {} -- lo de «Mientras estás aquí» que ya no quieres ver (en la sesión)
 
 local RUMBOS = { L["al norte"], L["al noroeste"], L["al oeste"], L["al suroeste"],
 	L["al sur"], L["al sureste"], L["al este"], L["al noreste"] }
@@ -1426,7 +1451,7 @@ local function construir()
 		{ tipo = "fantasma", tam = "chico", icono = "ic-lista", ayuda = L["Todas las metas, notas y pasos de esta guía en otra ventana."] })
 	ui.omitir = K.Boton(F, L["Omitir"], function() Rs.Omitir() end, { tipo = "fantasma", tam = "chico", ayuda = L["Omite este paso: la guía sigue con el siguiente. Puedes volver a él desde «Ver detalle»."] })
 	-- Engine.Next solo deja mirar el paso que sigue (la guía avanza sola).
-	ui.siguiente = K.Boton(F, L["Ver el siguiente"], function() engine("Next") end,
+	ui.siguiente = K.Boton(F, L["Ver el siguiente"], function() Gu.Siguiente() end,
 		{ tipo = "secundario", tam = "chico", ayuda = L["Solo para mirar: tu paso de ahora no cambia. Alfa avanza sola cuando lo cumples."] })
 	ui.pieLinea = K.Linea(F, "linea")
 
@@ -1453,8 +1478,14 @@ local resueltas = {}
 
 local function aceptarBloqueado(v)
 	if not (v and v.goals and M.Disp) then return nil end
+	-- 1.5.0: una que espera a otra meta del mismo paso (entregar la de antes) no
+	-- está bloqueada: solo si en el paso ya no queda nada que hacer.
+	local activa = false
 	for _, g in ipairs(v.goals) do
-		if g.t == "accept" and g.quest and (g.status == "active" or g.status == "pending") then
+		if (g.status == "active" or g.status == "pending") and g.t ~= "accept" then activa = true break end
+	end
+	for _, g in ipairs(v.goals) do
+		if g.t == "accept" and g.quest and (g.status == "active" or (g.status == "pending" and not activa)) then
 			local ok, motivo, info = M.Disp.Estado(g.quest)
 			-- "desconocida": las bases no cargaron o no está; ni se omite ni se bloquea.
 			if not ok and motivo ~= "desconocida" then return g.quest, M.Disp.Texto(motivo, info), M.Disp.Imposible(motivo) end
@@ -1471,7 +1502,7 @@ local function finAlDia()
 	local m = fin and fin.modelo
 	if not m then return end
 	if not m.complete and M.GuiaTerminada and M.GuiaTerminada() then m.complete = true end
-	if not engine("GetGuide") then est.fin = nil end
+	if not Gu.Actual() then est.fin = nil end
 end
 Rs.FinAlDia = finAlDia
 
@@ -1500,19 +1531,12 @@ local function aviso(v, live)
 			end, (m.next or sig) and L["Seguir con la siguiente"] or nil }, -- 1.3.8: el texto corto si no cabe
 			dos = { L["Ahora no"], function() est.fin = nil if fin.Despues then fin.Despues() end Rs.Pintar() end } }
 	end
-	local q, titulo = engine("LostQuestion")
+	local q, titulo = Gu.Perdida()
 	if q then
 		return { tono = "aviso", icono = "ic-aviso", titulo = format(L["%s ya no está en tu registro"], M.Citar(titulo or M.TituloMision(q))),
 			texto = L["¿La vuelves a tomar o la sacas de la ruta?"],
-			uno = { L["La tomo otra vez"], function() engine("AnswerLost", q, "back") end },
-			dos = { L["Sacarla"], function() engine("AnswerLost", q, "skip") end } }
-	end
-	q, titulo = engine("GroupQuestion")
-	if q then
-		return { tono = "mazmorra", icono = "ic-manada", titulo = format(L["%s pide grupo"], M.Citar(titulo or M.TituloMision(q))),
-			texto = L["¿La haces con tu manada o la saltas?"],
-			uno = { L["La haré"], function() engine("AnswerGroup", q, "do") end },
-			dos = { L["Saltarla"], function() engine("AnswerGroup", q, "skip") end } }
+			uno = { L["La tomo otra vez"], function() Gu.ResponderPerdida(q, "volver") end },
+			dos = { L["Sacarla"], function() Gu.ResponderPerdida(q, "sacar") end } }
 	end
 	-- 1.2.8: la vuelta a entregar en curso («Entrega 2 de 4», Vuelta.lua).
 	local Vt = M.Vuelta
@@ -1526,7 +1550,7 @@ local function aviso(v, live)
 			if not resueltas[bq] and (imposible or not enCombate) then
 				resueltas[bq] = imposible and "lista" or "armando"
 				K.Despues(0, function()
-					if imposible then engine("SkipQuest", bq, true) return end
+					if imposible then Gu.OmitirMision(bq, true) return end
 					M.Recoger.Desbloquear(bq, function(bien)
 						if bien then
 							resueltas[bq] = "lista"
@@ -1553,23 +1577,23 @@ local function aviso(v, live)
 			texto = falta and format(L["Antes de entregarla te falta: %s."], falta) or L["Termínala antes de entregarla."] }
 		local volver = live and format(L["Volver al paso %d"], numeroPaso(live))
 		if obra then
-			d.uno = { obra == live and volver or L["Llévame a lo que falta"], function() engine("Goto", obra) end }
+			d.uno = { obra == live and volver or L["Llévame a lo que falta"], function() Gu.Ir(obra) end }
 		end
 		if live and v.index ~= live and obra ~= live then
-			d[d.uno and "dos" or "uno"] = { volver, function() engine("Goto", live) end }
+			d[d.uno and "dos" or "uno"] = { volver, function() Gu.Ir(live) end }
 		end
 		return d
 	end
 	-- Vista previa: mirar otro paso lleva la flecha a ese paso (el motor la
 	-- pone en el paso que se ve), no al de ahora; se dice cuál es el de ahora.
 	if v and live and v.index ~= live then
-		local ahora = engine("GetStepView", live)
+		local ahora = Gu.Vista(live)
 		local nombre = ahora and tituloPaso(ahora) or ""
 		local cual = nombre ~= "" and format(L["Tu paso de ahora es el %d: %s."], numeroPaso(live), nombre)
 			or format(L["Tu paso de ahora es el %d."], numeroPaso(live))
 		return { tono = "neutro", icono = "ic-info", titulo = format(L["Vista previa: paso %d"], numeroPaso(v.index)),
 			texto = cual .. " " .. L["La flecha te lleva a este paso, no al de ahora."],
-			uno = { format(L["Volver al paso %d"], numeroPaso(live)), function() engine("Goto", live) end } }
+			uno = { format(L["Volver al paso %d"], numeroPaso(live)), function() Gu.Ir(live) end } }
 	end
 	-- 1.2.9: lo que sigue es de élite o alguien de tu grupo no tiene una
 	-- misión tuya (Grupo.lua); en modo foco, eso espera.
@@ -1646,10 +1670,10 @@ end
 
 -- El aviso que el rastreador mostraría ahora (para el banco y Hoy, 1.2.9).
 function Rs.AvisoDeAhora()
-	local g = engine("GetGuide")
-	local i = g and engine("GetStepIndex")
-	local live = g and engine("GetLiveStep")
-	return aviso(i and engine("GetStepView", i), live)
+	local g = Gu.Actual()
+	local i = g and Gu.Indice()
+	local live = g and vivo()
+	return aviso(i and Gu.Vista(i), live)
 end
 
 -- La meta de ahora de tu plan, si sigues uno. comp: compacta (el título en
@@ -1806,11 +1830,10 @@ end
 
 -- El nombre de la guía y "Paso 12 de 80 · 15 %". -> nombre, línea, hechos, total
 local function resumenGuia(g, v)
-	local u = U()
-	local nombre = g and (u and u.GuideLabel and u.GuideLabel(g) or g.title) or L["Alfa"]
+	local nombre = g and nombreGuia(g) or L["Alfa"]
 	-- Un solo número: los pasos hechos (el número del paso que miras lo dice
 	-- la vista previa; "Paso 2" junto a "54 %" se contradecía).
-	local done, total = engine("GetProgress")
+	local done, total = Gu.Avance()
 	local linea = (total and total > 0) and format(L["%d de %d pasos hechos"], done or 0, total) or ""
 	-- 1.4.0 (25): el % y lo que te falta por tu ritmo (Hora.lua): «12 de 80
 	-- pasos · 15 % · ≈ 40 min». Lo que no quepa se quita (primero el tiempo).
@@ -1904,15 +1927,14 @@ local VACIO_DESBLOQUEADA = { lobo = "aullando", titulo = L["¡Ya la desbloqueast
 -- Terminada de verdad: sin paso vivo y cada paso suyo hecho (no omitido: sin
 -- paso vivo, el motor cuenta los omitidos como hechos en su avance).
 local function terminada()
-	if engine("GetLiveStep") then return false end
-	local g = engine("GetGuide")
-	local pasos = type(g) == "table" and type(g.steps) == "table" and g.steps or nil
-	if not pasos or #pasos == 0 then return false end
+	if vivo() then return false end
+	local g = Gu.Actual()
+	if not g or (tonumber(g.total) or 0) == 0 then return false end
 	local alguno = false
-	for i = 1, #pasos do
-		local v = engine("GetStepView", i)
-		if type(v) == "table" and v.status ~= "na" then
-			if v.status ~= "done" or v.skipped then return false end
+	for i = 1, tonumber(g.total) or 0 do
+		local v = Gu.Vista(i)
+		if type(v) == "table" and v.estado ~= "na" and v.estado ~= "opcional" then
+			if v.estado ~= "hecho" then return false end
 			alguno = true
 		end
 	end
@@ -1928,29 +1950,26 @@ M.GuiaTerminada = terminada
 -- `sig` es la que sigue en la ruta del motor (motor = true) o, sin ella, la
 -- que propone Alfa para tu nivel (Siguiente.lua).
 function Rs.Cierre()
-	if engine("GetLiveStep") then return nil end
-	local g = engine("GetGuide")
-	local pasos = type(g) == "table" and type(g.steps) == "table" and g.steps or nil
-	if not pasos or #pasos == 0 then return nil end
+	if vivo() then return nil end
+	local g = Gu.Actual()
+	if not g or (tonumber(g.total) or 0) == 0 then return nil end
 	local c = { id = g.id, nombre = nombreGuia(g), terminada = terminada(), omitidos = 0 }
 	local primera
-	for i = 1, #pasos do
-		local v = engine("GetStepView", i)
-		if type(v) == "table" and v.status ~= "na" and (v.skipped or v.status ~= "done") then
+	for i = 1, tonumber(g.total) or 0 do
+		local v = Gu.Vista(i)
+		if type(v) == "table" and v.estado ~= "na" and v.estado ~= "opcional" and v.estado ~= "hecho" then
 			c.omitidos = c.omitidos + 1
-			if v.skipped and not primera then primera = { step = i, title = v.title } end
+			if v.estado == "omitido" and not primera then primera = { step = i, title = v.texto } end
 		end
 	end
-	local fuera = engine("SkippedOut")
-	c.recuperar = (type(fuera) == "table" and fuera.step and fuera) or primera
+	c.recuperar = primera
 	local esp = M.Guias and M.Guias.Especial(g.id)
 	if not esp then
-		local ch = engine("GetRouteChoice", g.id)
-		if type(ch) == "table" and type(ch.options) == "table" and #ch.options >= 2 then
+		local sig = Gu.Siguientes(g.id)
+		if #sig >= 2 then
 			c.elegir = true
-		else
-			local nid = engine("NextGuide", g.id)
-			if type(nid) == "string" then c.sig = { id = nid, nombre = nombreGuia(nid), motor = true } end
+		elseif sig[1] then
+			c.sig = { id = sig[1], nombre = nombreGuia(sig[1]), motor = true }
 		end
 	end
 	-- 1.3.9 (revisión): «Cerrar/Entregar mis misiones» terminada con misiones
@@ -1974,18 +1993,22 @@ end
 -- recuperar lo omitido (el paso vuelve a abrirse y la guía sigue).
 function Rs.SeguirCierre(c)
 	if not c then return false end
-	if c.elegir then engine("OfferRouteChoice") return true end
+	if c.elegir then
+		if M.Camino and M.Camino.Mostrar then return M.Camino.Mostrar(c.id) ~= false end
+		N.Emitir("SHOW_PICKER")
+		return true
+	end
 	if c.cerrar and M.CerrarTodo then return M.CerrarTodo.Abrir({ origen = "fin" }) end
 	local s = c.sig
 	if not s then N.Emitir("SHOW_PICKER") return true end
-	if s.motor and engine("StartNext", c.id) then M.Empezar() return true end
+	if s.motor and Gu.Abrir(s.id) then M.Empezar() return true end
 	return M.Siguiente and M.Siguiente.Seguir(s)
 end
 
 function Rs.Recuperar(c)
 	local r = c and c.recuperar
 	if not (r and r.step) then return false end
-	local ok = engine("Unskip", r.step)
+	local ok = Gu.Desomitir(r.step)
 	if ok then
 		M.Empezar()
 		if M.Aviso then M.Aviso(L["Recuperaste lo omitido"], r.title and M.Citar(r.title) or nil, { icono = "ic-huella" }) end
@@ -2098,18 +2121,19 @@ local function finPermitida(g)
 end
 
 local function guiaDe(id)
-	local G = A.Guides
-	if type(id) ~= "string" or not (G and type(G.Get) == "function") then return nil end
-	local ok, h = pcall(G.Get, id)
-	return ok and type(h) == "table" and h or nil
+	local f = type(id) == "string" and Gu.Ficha(id)
+	if not f then return nil end
+	return { id = id, title = f.titulo or nombreGuia(id), zona = f.zona, desde = f.desde, hasta = f.hasta }
 end
 
 -- «Los Humedales · Niveles 30–33», como en la Biblioteca.
 local function metaGuia(h)
-	local u = U()
-	if type(h) ~= "table" or not (u and type(u.GuideMeta) == "function") then return nil end
-	local ok, s = pcall(u.GuideMeta, h)
-	return ok and type(s) == "string" and s ~= "" and s or nil
+	if type(h) ~= "table" then return nil end
+	local Cp = N.Cliente
+	local zona = h.zona and Cp and Cp.NombreMapa and Cp.NombreMapa(h.zona)
+	local niveles = (h.desde and h.hasta) and format(L["Niveles %d–%d"], h.desde, h.hasta) or nil
+	if type(zona) == "string" and zona ~= "" and niveles then return zona .. "  \194\183  " .. niveles end
+	return (type(zona) == "string" and zona ~= "" and zona) or niveles
 end
 
 -- Lo que dice la tarjeta (la guía ya está terminada). -> d
@@ -2147,7 +2171,7 @@ local function datosFin(g)
 end
 
 function Rs.CerrarFin()
-	est.finCerrada = idGuia(engine("GetGuide")) or true
+	est.finCerrada = idGuia(Gu.Actual()) or true
 	est.finPedida = nil
 	if F and F:IsShown() then Rs.Pintar() end
 end
@@ -2155,13 +2179,13 @@ end
 -- «¿Qué sigue?» del menú: la tarjeta vuelve (aunque el ajuste la apague).
 function Rs.PedirFin()
 	est.finCerrada = nil
-	est.finPedida = idGuia(engine("GetGuide"))
+	est.finPedida = idGuia(Gu.Actual())
 	if F and F:IsShown() then Rs.Pintar() end
 end
 
 -- La guía está terminada y su tarjeta no se ve (cerrada o apagada).
 function Rs.FinOculta()
-	local g = engine("GetGuide")
+	local g = Gu.Actual()
 	if not g or est.fin or finPermitida(g) then return false end
 	return terminada()
 end
@@ -2330,11 +2354,10 @@ end
 function Rs.Pintar()
 	if not (F and F:IsShown()) then return end
 	local comp = compacto()
-	local e = E()
-	local g = e and e.GetGuide and e.GetGuide()
-	local i = g and engine("GetStepIndex")
-	local live = g and engine("GetLiveStep")
-	local v = i and engine("GetStepView", i)
+	local g = Gu.Actual()
+	local i = g and Gu.Indice()
+	local live = g and vivo()
+	local v = i and Gu.Vista(i)
 	local x, ancho = PAD, ANCHO - 2 * PAD
 	-- Vista previa: miras otro paso que el de ahora.
 	local previa = v ~= nil and live ~= nil and v.index ~= live
@@ -2596,13 +2619,11 @@ local function construirDetalle()
 			fila.Texto:SetPoint("RIGHT", fila, "RIGHT", -8, 0)
 		end,
 		pintar = function(fila, i)
-			local v = engine("GetStepView", i)
-			local u = U()
-			fila.Num:SetText(tostring(u and u.StepNo and u.StepNo(i) or i))
-			local resumen = v and u and u.StepSummary and u.StepSummary(v) or ""
-			K.Escribir(fila.Texto, resumen)
-			local actual = i == engine("GetLiveStep")
-			local hecho = v and (v.status == "done" or v.skipped)
+			local v = Gu.Vista(i)
+			fila.Num:SetText(tostring(i))
+			K.Escribir(fila.Texto, v and tituloPaso(v) or "")
+			local actual = i == vivo()
+			local hecho = v and (v.estado == "hecho" or v.estado == "omitido")
 			fila.Hecho:SetShown(hecho and true or false)
 			K.ColorTexto(fila.Texto, actual and "acento" or (hecho and "textoTenue" or "texto"))
 		end,
@@ -2615,7 +2636,7 @@ local function construirDetalle()
 				end
 				return
 			end
-			engine("Goto", i)
+			Gu.Ir(i)
 			dvista = "paso"
 			dui.seg:SetValor("paso")
 			Rs.PintarDetalle()
@@ -2623,9 +2644,9 @@ local function construirDetalle()
 		elegir = false,
 	})
 	-- El pie: Anterior a la izquierda; Omitir y Siguiente a la derecha.
-	dui.atras = K.Boton(D, L["Anterior"], function() engine("Prev") end, { tipo = "fantasma", tam = "chico" })
+	dui.atras = K.Boton(D, L["Anterior"], function() Gu.Anterior() end, { tipo = "fantasma", tam = "chico" })
 	dui.omitir = K.Boton(D, L["Omitir"], function() Rs.Omitir() end, { tipo = "fantasma", tam = "chico", ayuda = L["Omite este paso: la guía sigue con el siguiente. Puedes volver a él con Anterior."] })
-	dui.siguiente = K.Boton(D, L["Ver el siguiente"], function() engine("Next") end,
+	dui.siguiente = K.Boton(D, L["Ver el siguiente"], function() Gu.Siguiente() end,
 		{ tipo = "secundario", tam = "chico", ayuda = L["Solo para mirar: tu paso de ahora no cambia. Alfa avanza sola cuando lo cumples."] })
 	D:SetPie({ dui.omitir, dui.siguiente }, { dui.atras })
 	D:SetScript("OnShow", function() Rs.PintarDetalle() end)
@@ -2634,11 +2655,10 @@ end
 
 function Rs.PintarDetalle()
 	if not (D and D:IsShown()) then return end
-	local e = E()
-	local g = e and e.GetGuide and e.GetGuide()
-	local i = g and engine("GetStepIndex")
-	local live = g and engine("GetLiveStep")
-	local v = i and engine("GetStepView", i)
+	local g = Gu.Actual()
+	local i = g and Gu.Indice()
+	local live = g and vivo()
+	local v = i and Gu.Vista(i)
 	local vacio = not (g and v)
 	local nombre, linea = resumenGuia(g, v)
 	D:SetTitulo(g and nombre or L["Detalle de la guía"], linea, "ic-guia")
@@ -2667,9 +2687,9 @@ function Rs.PintarDetalle()
 	if dvista == "pasos" and not vacio then
 		dui.scroll:Hide()
 		local datosLista = {}
-		local u = U()
-		for k = 1, engine("GetStepCount") or 0 do
-			if not (u and u.StepHidden and u.StepHidden(k)) then datosLista[#datosLista + 1] = k end
+		for k = 1, Gu.Total() do
+			local vk = Gu.Vista(k)
+			if vk and vk.estado ~= "na" then datosLista[#datosLista + 1] = k end
 		end
 		dui.lista:ClearAllPoints()
 		dui.lista:SetPoint("TOPLEFT", D.Cuerpo, "TOPLEFT", m - 4, -y)
@@ -2789,11 +2809,24 @@ Rs.Luego = luego
 -- Los reemplazos
 ---------------------------------------------------------------------------
 
--- GUIDE_FRAME: el motor dice si la ventana de guía se ve (ui.shown y sus
--- reglas de combate e instancias).
+-- 1.5.0: cuándo se ve el rastreador lo decide él (antes lo decía la ventana
+-- del motor por GUIDE_FRAME): con ui.shown, salvo en combate con ui.combat
+-- «hide» y dentro de una instancia con ui.instance «hide» (de fábrica) hasta
+-- que lo abras ahí (Rs.Mostrar).
+local adentroAbierto = false
+function Rs.DebeVerse()
+	if N.Ajuste("ui.shown") == false then return false end
+	local pelea = InCombatLockdown and InCombatLockdown()
+	if pelea and N.Ajuste("ui.combat") == "hide" then return false end
+	local Cp = N.Cliente
+	local dentro = Cp and Cp.EnInstancia and Cp.EnInstancia()
+	if dentro and not adentroAbierto and (N.Ajuste("ui.instance") or "hide") == "hide" then return false end
+	return true
+end
+
 local function pedidoVentana(p)
 	if not F then construir() end
-	est.mostrar = p.mostrar and true or false
+	est.mostrar = Rs.DebeVerse()
 	if est.mostrar then
 		-- 1.4.5 (15): al mostrarse, se pinta una vez (su OnShow); ya a la
 		-- vista, el motor lo vuelve a pedir a cada rato (al entrar, tres
@@ -2844,8 +2877,45 @@ local function pedidoFin(p)
 	end
 end
 
+-- (mientras la ventana del motor siga cargada, su pedido solo hace que el
+-- rastreador revise; lo que diga no cuenta)
 N.Reemplazar("GUIDE_FRAME", pedidoVentana, function() return F ~= nil and F:IsShown() end)
-N.Reemplazar("GUIDE_END", pedidoFin, function() return est.fin ~= nil end)
+N.Reemplazar("GUIDE_END", function() end, function() return est.fin ~= nil end)
+Rs.PedidoFin = pedidoFin -- (el fin de una guía: alTerminar, más abajo; y el banco)
+local function revisarVentana() pedidoVentana({}) end
+Rs.RevisarVentana = revisarVentana
+for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
+	N.Evento(ev, function(e) if e == "PLAYER_ENTERING_WORLD" then adentroAbierto = false end revisarVentana() end)
+end
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta == "ui.shown" or ruta == "ui.combat" or ruta == "ui.instance" or ruta == "" then revisarVentana() end
+end)
+if N.AlConectar then N.AlConectar(function() N.Despues(0.5, revisarVentana) end) end
+
+-- El fin de una guía (ALFA_GUIA_FIN): el aviso del rastreador con lo que sigue.
+local function alTerminar(id)
+	local g = Gu.Actual()
+	if not (g and g.id == id) then return end
+	-- las especiales (cerrar mis misiones, recoger, desbloquear) no traen tarjeta
+	-- de fin: su cuadro dice qué pasó («Tu plan se quedó sin paso», «¡Plan cumplido!»)
+	if M.Guias and M.Guias.Especial and M.Guias.Especial(id) then return end
+	local sig = Gu.Siguientes(id)
+	local undone = 0
+	for i = 1, tonumber(g.total) or 0 do
+		local v = Gu.Vista(i)
+		if v and v.estado == "omitido" then undone = undone + 1 end
+	end
+	local modelo = { complete = undone == 0, undone = undone, label = nombreGuia(g), choose = #sig >= 2 or nil,
+		next = #sig == 1 and sig[1] or nil, nextLabel = #sig == 1 and nombreGuia(sig[1]) or nil }
+	pedidoFin({ modelo = modelo,
+		Empezar = function()
+			if modelo.choose and M.Camino and M.Camino.Mostrar then M.Camino.Mostrar(id)
+			elseif modelo.next and Gu.Abrir(modelo.next) then M.Empezar()
+			else N.Emitir("SHOW_PICKER") end
+		end,
+		Despues = function() end })
+end
+N.Escuchar("ALFA_GUIA_FIN", alTerminar)
 
 -- Para la página Hoy (1.2.6): el fin pendiente de la guía, al día.
 function Rs.Fin()
@@ -2856,15 +2926,15 @@ end
 -- 1.2.6: «Desbloquear» terminada te regresa a tu guía aunque el rastreador
 -- esté oculto o muestre otra cosa (antes solo desde su cuadro vacío).
 local function revisarDesbloqueo()
-	local g = engine("GetGuide")
+	local g = Gu.Actual()
 	local id = type(g) == "table" and g.id
 	if M.Guias and M.Guias.Especial(id) == "desbloquear" and M.GuiaTerminada and M.GuiaTerminada() then volverDeDesbloquear() end
 end
-for _, msg in ipairs({ "GUIDE_COMPLETED", "STEP_CHANGED", "STEP_UPDATED" }) do N.Escuchar(msg, revisarDesbloqueo) end
+for _, msg in ipairs({ "ALFA_GUIA_FIN", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE" }) do N.Escuchar(msg, revisarDesbloqueo) end
 N.Evento("QUEST_TURNED_IN", function() N.Despues(1, revisarDesbloqueo) end)
 
-for _, msg in ipairs({ "GUIDE_CHANGED", "STEP_CHANGED", "STEP_UPDATED", "WAYPOINT_CHANGED", "WHILE_HERE_CHANGED",
-	"TABS_CHANGED", "GUIDE_COMPLETED", "PINS_CHANGED", "QUEST_TIMER", "STEP_SKIPPED", "ROUTE_CHOSEN" }) do
+for _, msg in ipairs({ "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_AVANCE", "ALFA_GUIA_VISTA", "ALFA_GUIA_PESTANAS",
+	"ALFA_GUIA_FIN", "ALFA_GUIA_OMITIDO", "WAYPOINT_CHANGED", "PINS_CHANGED", "QUEST_TIMER" }) do
 	N.Escuchar(msg, luego)
 end
 -- 1.4.9 (O29): el registro de misiones, una vez por ráfaga y solo si cambió (N.AlDiario).
@@ -2892,7 +2962,12 @@ M.Escuchar("PLAN_AVANCE", luego)
 M.Escuchar("VUELTA", luego)
 
 function Rs.Visible() return F ~= nil and F:IsShown() end
-function Rs.Mostrar() N.PonerAjuste("ui.shown", true) end
+function Rs.Mostrar()
+	-- (dentro de una instancia, abrirlo a mano lo deja abierto ahí)
+	adentroAbierto = true
+	N.PonerAjuste("ui.shown", true)
+	revisarVentana()
+end
 
 -- 1.4.5 (opt, mejoras 15 y 16): lo que el banco no ve, en /alfa confirmar.
 if N and N.Confirmar then

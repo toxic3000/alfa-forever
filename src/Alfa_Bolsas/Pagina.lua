@@ -9,7 +9,7 @@
 --   4. los ajustes, en grupos de filas.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D, V, R, S, Bc = M.Datos, M.Ventana, M.Reemplazo, M.Sugerencias, M.Banco
 local K = N.Kit
 local ESP = K.ESP

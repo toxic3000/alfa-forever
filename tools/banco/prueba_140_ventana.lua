@@ -210,6 +210,12 @@ step("82: Sencillo y Completo, y la búsqueda", function()
 end)
 
 step("82: la portada de Hoy", function()
+  -- puente 1.5.0: tu guía la da el motor de guías propio (N.Guia); sin una abierta en el banco, una simulada.
+  local guiaAntes = rawget(_G, "AlfaGuia")
+  if not (guiaAntes and guiaAntes.Actual and guiaAntes.Actual()) then
+    AlfaGuia = GUIA_FALSA({ id = "prueba-82", titulo = "Durotar", vivo = 2, total = 10, hechos = 4,
+      pasos = { {}, { texto = "Mata jabalíes", tipo = "hacer", metas = {} } } })
+  end
   local f = abrir("inicio")
   local s = P and P.saludo
   check(s and s:IsShown() and P.tablero.bloques[1].b == s, "la portada no va arriba de todo en Hoy")
@@ -252,6 +258,7 @@ step("82: la portada de Hoy", function()
   A.Set("nucleo.bando", false)
   K.ProbarBando(nil)
   f:Hide()
+  AlfaGuia = guiaAntes
 end)
 
 step("82: los 3 estilos", function()

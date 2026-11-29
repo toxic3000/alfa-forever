@@ -10,7 +10,8 @@
 local ADDON, M = ...
 local L = M.L
 
-M.Clase({
+-- 1.5.0 (O74): la tabla se arma solo si es tu clase (Datos.lua, M.Clase).
+M.Clase("PALADIN", function() return {
 	clase = "PALADIN",
 	nombre = L["Paladín"],
 	especialidades = {
@@ -117,4 +118,4 @@ M.Clase({
 			},
 		},
 	},
-})
+} end)

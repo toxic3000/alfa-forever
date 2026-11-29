@@ -127,13 +127,17 @@ PASO("C29: «unos N» cuenta la experiencia de descanso", function()
   REVISA(Nv.Enemigos(1400, 100, 500) == 9, "con 500 de descanso (5 dan el doble): " .. tostring(Nv.Enemigos(1400, 100, 500)))
   REVISA(Nv.Enemigos(1400, 100, 5000) == 7, "con descanso de sobra (todos el doble): " .. tostring(Nv.Enemigos(1400, 100, 5000)))
   end
-  local v = { index = 4, goals = { { t = "level", status = "active", xpLeft = 1400, subject = "12" } } }
+  -- puente 1.5.0: la vista del motor propio (tipo «subir», nivel 12); los 1400
+  -- que faltan salen de tu barra (nivel 11, 0 de 1400)
+  local v = { index = 4, objetivos = { { tipo = "subir", estado = "abierta", nivel = 12 } } }
   local function texto(desc)
     local d
     con(_G, { GetXPExhaustion = function() return desc end }, function()
       con(Nv, { DondeRinde = function() return { nombre = "Jabalí", nivel = 10, xp = 100, titulo = "La caza", p = {} } end,
         XPPorHora = function() return nil end }, function()
-        d = Nv.Aviso(v, 4)
+        con(R.Indice, { Jugador = function() return { level = 11, xp = 0, xpMax = 1400 } end }, function()
+          d = Nv.Aviso(v, 4)
+        end)
       end)
     end)
     return d and d.texto or ""
@@ -271,13 +275,16 @@ end)
 ---------------------------------------------------------------------------
 PASO("U49: «⋯» junto al paso abre el menú del clic derecho", function()
   local Rs = R.Rastreador
-  local vista = { index = 1, title = "Caza jabalíes", groups = {},
-    goals = { { t = "kill", status = "active", index = 1, text = "Jabalí: 0/5", quest = 92, title = "Misión 92" } } }
-  local guia = { id = "prueba/148", title = "Prueba", steps = { { verb = "kill" } } }
-  local motor = { GetGuide = function() return guia end, GetStepIndex = function() return 1 end, GetLiveStep = function() return 1 end,
-    GetStepView = function(i) if i == 1 then return vista end end, GetProgress = function() return 0, 1 end }
+  -- puente 1.5.0: el paso del motor de guías propio (AlfaGuia), con su espejo de campos
+  local meta = { t = "kill", status = "active", index = 1, text = "Jabalí: 0/5", quest = 92, title = "Misión 92",
+    tipo = "hacer", estado = "abierta", indice = 1, texto = "Jabalí: 0/5", mision = 92 }
+  local vista = { index = 1, indice = 1, title = "Caza jabalíes", texto = "Caza jabalíes", estado = "vivo", current = 1, actual = 1,
+    goals = { meta }, objetivos = { meta }, metas = { meta } }
+  local guia = { id = "prueba/148", titulo = "Prueba", title = "Prueba", total = 1, pasos = { {} } }
+  local motor = { Actual = function() return guia end, Indice = function() return 1 end, PasoVivo = function() return 1, vista end,
+    Vista = function(i) if i == 1 then return vista end end, Avance = function() return 0, 1 end }
   local menu
-  con(A, { Engine = setmetatable(motor, { __index = A.Engine }) }, function()
+  con(AlfaGuia, motor, function()
     con(K, { Menu = function(_, op) menu = op end }, function()
       N.PonerAjuste("rutas.seguimientoCompleto", true)
       Rs.Mostrar()

@@ -28,7 +28,7 @@
 -- ganchos de un botón ya enganchado (no se pueden quitar) salen enseguida.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 
 local Rc = {}

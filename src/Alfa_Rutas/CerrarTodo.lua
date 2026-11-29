@@ -49,7 +49,7 @@ local CAPA = "rutas.cerrarRuta"
 local function on(clave) return N.Ajuste(M.ID .. "." .. clave) ~= false end
 local function pj() return M.Personaje() end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
-local function E() return M.Motor("Engine") end
+local function GU() return M.Guia end
 local function CP() return N.Cliente end
 
 -- El estado del armado (uno a la vez).
@@ -701,10 +701,10 @@ local function trasEntrega(qid)
 	if quedan(c) == 0 then return festejar(c) end
 	if not on("cerrarSigue") then return end
 	if not (M.Guias.Activa and M.Guias.Activa() == "liberar") then return end
-	local e = E()
-	local vivo = e and e.GetLiveStep and e.GetLiveStep()
-	local vista = vivo and e.GetStepView and e.GetStepView(vivo)
-	local titulo = vista and vista.title
+	local e = GU()
+	local vista
+	if e and e.PasoVivo then vista = select(2, e.PasoVivo()) end
+	local titulo = vista and vista.texto
 	if type(titulo) ~= "string" or titulo == "" then return end
 	local falta = quedan(c)
 	M.Aviso(format(L["¡Lista! Sigue: %s"], titulo), M.Plural(falta, L["Te falta %d misión de tu ruta."], L["Te faltan %d misiones de tu ruta."]),
@@ -752,16 +752,16 @@ end
 
 function Ct.Pines()
 	local out = {}
-	local e = E()
-	if not (e and e.GetGuide and M.Guias.Activa and M.Guias.Activa() == "liberar") then return out end
-	local vivo = e.GetLiveStep and e.GetLiveStep()
+	local e = GU()
+	if not (e and e.Actual and M.Guias.Activa and M.Guias.Activa() == "liberar") then return out end
+	local vivo = (e.PasoVivo())
 	if not vivo then return out end
 	local Cp = CP()
 	local acento, tenue = rgb("acento"), rgb("textoSuave")
 	local antes, puntos = nil, 0
 	local n = 0
-	for s = vivo, e.GetStepCount() do
-		local vista = e.GetStepView(s)
+	for s = vivo, e.Total() do
+		local vista = e.Vista(s)
 		if vista and not ESTADO_FUERA[vista.status or ""] then
 			local g
 			-- La entrega o la toma manda (no su «Completa la misión», que va en el lugar de los objetivos).
@@ -853,7 +853,7 @@ local function repintarPronto()
 		Ct.PintarMapa()
 	end)
 end
-for _, msg in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED", "TABS_CHANGED" }) do N.Escuchar(msg, repintarPronto) end
+for _, msg in ipairs({ "ALFA_GUIA_PASO", "ALFA_GUIA", "ALFA_GUIA_PESTANAS" }) do N.Escuchar(msg, repintarPronto) end
 
 N.AlConectar(function()
 	local Mu = rawget(_G, "AlfaMundo")

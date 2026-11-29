@@ -24,7 +24,7 @@
 --   Or.Paso() -> "hecho" | "movi" | "espera" ; Or.Empezar() ; Or.Activo() ; Or.Detener()
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D, O = M.Datos, M.Objetos
 
 local type, ipairs, pairs, tonumber, tostring, format = type, ipairs, pairs, tonumber, tostring, string.format

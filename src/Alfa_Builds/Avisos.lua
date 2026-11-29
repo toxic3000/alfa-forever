@@ -13,7 +13,7 @@
 -- avisa al motor (pedido.Cerrar) para que pase el siguiente.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 
 local format, max, concat = string.format, math.max, table.concat
@@ -76,21 +76,59 @@ local function vigilar(a, duracion)
 	end)
 end
 
--- Dónde entrenar, como lo dice el motor (Engine.TrainingAdvice).
+-- 1.5.0: el instructor de tu clase más cercano, de los datos de Alfa (antes
+-- Engine.TrainingAdvice del motor): de tu bando, en tu continente. Fuera de
+-- combate (los datos no se cargan en una pelea). -> { npc, nombre, map, x, y } | nil
+local function instructorCerca()
+	if InCombatLockdown and InCombatLockdown() then return nil end
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and AD.Instructores and AD.Cargar and AD.Cargar()) then return nil end
+	local clase = N.LeerNumero((select(3, UnitClass("player"))))
+	local Cl = N.Cliente
+	local lado = Cl.Faccion and Cl.Faccion()
+	lado = lado == "Alliance" and "A" or lado == "Horde" and "H" or nil
+	local ok, mapa, x, y = pcall(Cl.PosicionEnMapa)
+	if not (ok and type(mapa) == "number" and type(x) == "number" and type(y) == "number") then return nil end
+	local okM, c, wx, wy = pcall(Cl.MapaAMundo, mapa, x, y)
+	if not (okM and c and wx and wy) then return nil end
+	local mejor, dist
+	for _, npc in ipairs(clase and AD.Instructores(0, clase) or {}) do
+		local info = AD.Info(npc)
+		if not (info and info.lado and lado and info.lado ~= lado) then
+			for _, l in ipairs(AD.Lugares(npc)) do
+				if l.c == c and l.map then
+					local d = (l.wx - wx) ^ 2 + (l.wy - wy) ^ 2
+					if not dist or d < dist then mejor, dist = { npc = npc, map = l.map, x = l.x, y = l.y }, d end
+				end
+			end
+		end
+	end
+	if mejor then
+		mejor.nombre = AD.Nombre("pnj", mejor.npc)
+		if not mejor.nombre and AD.PedirNombre then AD.PedirNombre("pnj", mejor.npc) end
+	end
+	return mejor
+end
+M.InstructorCerca = instructorCerca
+
+-- Dónde entrenar. -> texto, instructor (con lugar) | nil
 local function dondeEntrenar()
-	local E = A.Engine
-	local ok, adv = pcall(function() return E and E.TrainingAdvice and E.TrainingAdvice() end)
-	adv = ok and type(adv) == "table" and adv or {}
-	if adv.guide then
-		if (adv.steps or 0) <= 1 then return L["Tu guía te lleva a entrenar en este paso."], false end
-		return format(L["Tu guía te lleva a entrenar en %d pasos."], adv.steps), false
+	local t = instructorCerca()
+	if t then
+		local zona = N.Cliente.NombreMapa and N.Cliente.NombreMapa(t.map)
+		local quien = t.nombre or L["el instructor de tu clase"]
+		return zona and format(L["Entrenador: %s, en %s."], quien, zona) or format(L["Entrenador: %s."], quien), t
 	end
-	local t = adv.trainer
-	if t and t.npcName then
-		local zona = t.map and N.Cliente.NombreMapaJuego and N.Cliente.NombreMapaJuego(t.map)
-		return zona and format(L["Entrenador: %s, en %s."], t.npcName, zona) or format(L["Entrenador: %s."], t.npcName), true
-	end
-	return L["Apréndelos con el entrenador de tu clase, en cualquier capital."], false
+	return L["Apréndelos con el entrenador de tu clase, en cualquier capital."], nil
+end
+
+local function llevarAlInstructor(t)
+	local Nv = N.Viaje
+	if not (t and t.map and Nv and Nv.Destino) then return end
+	local quien = t.nombre or L["el instructor de tu clase"]
+	local v = Nv.Destino(t.map, t.x, t.y, quien)
+	if v and Nv.Empezar then Nv.Empezar(v, quien, L["Instructor"]) end
+	if v and N.EmpezarRuta then N.EmpezarRuta() end
 end
 
 local function avisoHechizos(p)
@@ -115,8 +153,8 @@ local function avisoHechizos(p)
 			or format(L["Cuestan %s; llevas %s."], N.Dinero(costo, true), N.Dinero(dinero, true))
 	end
 	local accion
-	if m.act and not m.noAct and llevar then
-		accion = { texto = L["Llévame"], alClic = function() if p.Actuar then p.Actuar() end end }
+	if llevar and not m.noAct then
+		accion = { texto = L["Llévame"], alClic = function() llevarAlInstructor(llevar) end }
 	end
 	return { titulo = titulo, texto = concat(partes, " "), icono = "ic-nivel", tono = "acento", duracion = m.hideAfter or 20, accion = accion },
 		m.spells and m.spells[1] and N.Cliente.IconoHechizo(m.spells[1].id) or nil
@@ -227,6 +265,41 @@ end
 
 local vistas = {} -- guía:misión -> etapa ya avisada ("aceptar" | "tomada")
 
+-- Lo que da una misión de clase, en tu idioma: el hechizo que enseña (C_Spell) o
+-- los objetos (C_Item; varios a elegir: «A o B»). -> nombre, enseña (bool) | nil
+local function nombrePremio(r)
+	if type(r) ~= "table" then return nil end
+	local Cl = N.Cliente
+	local function hechizo(id)
+		local S = rawget(_G, "C_Spell")
+		local ok, s = false, nil
+		if S and S.GetSpellName then ok, s = pcall(S.GetSpellName, id) end
+		return ok and type(s) == "string" and s ~= "" and not N.Secreto(s) and s or nil
+	end
+	if r.spell and (r.show == "spell" or r.kind == "ability") and r.show ~= "item" then
+		local s = hechizo(r.spell)
+		if s then return s, true end
+	end
+	if type(r.items) == "table" and #r.items > 0 then
+		local nombres = {}
+		for _, id in ipairs(r.items) do
+			local n = Cl.NombreObjeto and Cl.NombreObjeto(id)
+			if not n and Cl.PedirObjeto then Cl.PedirObjeto(id) end
+			nombres[#nombres + 1] = n
+		end
+		if #nombres == #r.items then
+			if r.choice and #nombres > 1 then return format(L["%s o %s"], concat(nombres, ", ", 1, #nombres - 1), nombres[#nombres]), false end
+			return nombres[1], false
+		end
+	end
+	if r.spell then
+		local s = hechizo(r.spell)
+		if s then return s, true end
+	end
+	return nil
+end
+M.NombrePremio = nombrePremio
+
 local function llevarA(goal, quien)
 	local Nv = N.Viaje
 	if not (goal and goal.map and goal.x and goal.y and Nv and Nv.Destino) then return end
@@ -242,10 +315,9 @@ N.Reemplazar("CLASS_CARD", function(p)
 	local etapa = m.tomada and "tomada" or "aceptar"
 	if vistas[clave] == etapa then return end
 	vistas[clave] = etapa
-	-- Lo que enseña o da la cadena.
-	local CC = A.UI and A.UI.ClassCard
-	local premio, aprende
-	if CC and CC.RewardName and m.recompensa then premio, aprende = CC.RewardName(m.recompensa) end
+	-- Lo que enseña o da la cadena (1.5.0: con los nombres del juego, sin UI.ClassCard).
+	local premio, aprende = nombrePremio(m.recompensa)
+	if not premio and type(m.nombreRecompensa) == "string" and m.nombreRecompensa ~= "" then premio = m.nombreRecompensa end
 	local partes = {}
 	if premio then partes[#partes + 1] = aprende and format(L["Te enseña %s."], premio) or format(L["Te da %s."], premio) end
 	-- Quién te la da (la meta de aceptar del paso).
@@ -253,8 +325,8 @@ N.Reemplazar("CLASS_CARD", function(p)
 	local goal = step and m.aceptar and step.goals[m.aceptar] or nil
 	local quien
 	if goal then
-		local Nm = A.Names
-		quien = (Nm and Nm.Npc and goal.npc and Nm.Npc(goal.npc)) or goal.npcName or goal.objName
+		local AD = rawget(_G, "AlfaDatos")
+		quien = (AD and AD.Nombre and goal.npc and AD.Nombre("pnj", goal.npc)) or goal.npcName or goal.objName
 	end
 	local accion
 	if m.tomada then

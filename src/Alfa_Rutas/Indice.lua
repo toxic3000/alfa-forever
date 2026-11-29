@@ -50,8 +50,8 @@ end
 I.EnRegistro = enRegistro
 
 function I.Jugador()
-	local Lk = LK()
-	local p = Lk and Lk.PlayerInfo and Lk.PlayerInfo() or {}
+	local Cp = CP()
+	local p = Cp and Cp.Jugador and Cp.Jugador() or {}
 	p.level = M.num(p.level, 1)
 	p.xp, p.xpMax = M.num(p.xp, 0), M.num(p.xpMax, 0)
 	return p
@@ -67,11 +67,20 @@ end
 function I.CodexListo()
 	local C = CX()
 	if not (C and C.Load) then return false, "missing" end
+	if InCombatLockdown and InCombatLockdown() then
+		if C.IsLoaded and C.IsLoaded() then
+			if M.Disp then M.Disp.Cargar() end
+			return true
+		end
+		return false, "combat"
+	end
+	-- 1.5.0: los datos de Alfa también (facción, raza y clase de cada misión: bloqueo)
+	local AD = rawget(_G, "AlfaDatos")
+	if AD and AD.Cargar then pcall(AD.Cargar) end
 	if C.IsLoaded and C.IsLoaded() then
 		if M.Disp then M.Disp.Cargar() end
 		return true
 	end
-	if InCombatLockdown and InCombatLockdown() then return false, "combat" end
 	local ok, motivo = C.Load()
 	-- La base de misiones también: dice previas, excluyentes y profesión.
 	if ok and M.Disp then M.Disp.Cargar() end
@@ -128,6 +137,32 @@ end
 -- El índice
 ---------------------------------------------------------------------------
 
+-- 1.5.0: por qué una misión no es para ti (antes Lookup.QuestBlock del motor
+-- viejo): otra facción, raza o clase (de los datos de Alfa), el nivel, o ya
+-- hecha. -> "faction" | "race" | "class" | "level" | "done" | nil
+local function bloqueo(q, p)
+	local AD = rawget(_G, "AlfaDatos")
+	local m = AD and AD.Listo and AD.Listo() and AD.Mision(q.id) or nil
+	if m then
+		local lado = AD.Lado and AD.Lado(q.id)
+		local fac = (p.faction == "Alliance" and "A") or (p.faction == "Horde" and "H") or nil
+		if lado and fac and lado ~= fac then return "faction" end
+		local band = M.GuiaP and M.GuiaP.band
+		local raza, clase
+		if UnitRace then raza = select(3, UnitRace("player")) end
+		if UnitClass then clase = select(3, UnitClass("player")) end
+		raza, clase = N.LeerNumero(raza, nil), N.LeerNumero(clase, nil)
+		if band and raza and (m.razas or 0) > 0 and band(m.razas, 2 ^ (raza - 1)) == 0 then return "race" end
+		if band and clase and (m.clases or 0) > 0 and band(m.clases, 2 ^ (clase - 1)) == 0 then return "class" end
+	end
+	local min = tonumber(q.minLevel) or (m and m.min)
+	if min and min > (p.level or 1) then return "level" end
+	local Cp = CP()
+	if Cp and Cp.MisionHecha and Cp.MisionHecha(q.id) then return "done" end
+	return nil
+end
+I.Bloqueo = bloqueo
+
 local indice -- { lista, porId, clave }
 local esperando = {}
 
@@ -151,7 +186,7 @@ local function armar(ceder)
 	for i, id in ipairs(ids) do
 		local q = C.Quest(id)
 		if q and M.num(q.level, 0) > 0 and q.level <= MAX_NIVEL_NPC then
-			local why = Lk.QuestBlock(q, p)
+			local why = bloqueo(q, p)
 			if not why or why == "level" then
 				local st, fin = q.start or {}, q["end"] or {}
 				local dador = #(st.npc or {}) + #(st.object or {}) > 0
@@ -525,7 +560,7 @@ function I.PasosMision(q, desde)
 	end
 	if out.aceptar then
 		out.aceptar.minLevel = q.minLevel
-		if Lk.AcceptPre then Lk.AcceptPre(out.aceptar, q) end
+		-- (1.5.0: lo que pide antes lo lleva el orden de la ruta; AlfaGuia no usa preAll/preAny)
 	end
 	local aqui = dador or desde
 	local evento

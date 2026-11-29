@@ -14,11 +14,14 @@
 -- ruta se suelta sin decir nada (deGuia).
 -- Una vez por paso; nunca en combate (espera a que termine); ajuste
 -- recoleccion.juntaRuta (de fábrica, sí).
---   Ju.Revisar() ; Ju.MetaDeAhora() -> goal, stepIndex, goalIndex | nil
+-- 1.5.0: sin el motor. La meta sale de la guía de Alfa (AlfaGuia, si está:
+-- su destino y la vista del paso) o del destino de la flecha (N.Viaje): un
+-- punto de guía de «juntar» trae kind = "collect" y su objeto (item, o la meta
+-- del paso por stepIndex/goalIndex).
+--   Ju.Revisar() ; Ju.MetaDeAhora() -> goal, stepIndex, goalIndex, guía | nil
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local ID = M.R.ID
 
@@ -29,20 +32,39 @@ M.Junta = Ju
 
 local hecha -- clave del paso que ya armó su ruta
 
-local function Engine() return A.Engine end
+local function llamar(f, ...)
+	if type(f) ~= "function" then return nil end
+	local ok, a = pcall(f, ...)
+	return ok and a or nil
+end
 
--- La meta «juntar» a la que va la flecha del motor ahora (de un nodo).
+-- El punto de guía de ahora y la guía: los de AlfaGuia si está; si no, el
+-- destino de la flecha (lo que la guía le puso).
+local function puntoDeGuia()
+	local G = rawget(_G, "AlfaGuia")
+	if type(G) == "table" and type(G.Destino) == "function" then
+		return llamar(G.Destino), llamar(G.Actual), G
+	end
+	local V = N.Viaje
+	return V and llamar(V.DestinoActual) or nil, nil, nil
+end
+
+-- La meta «juntar» a la que va la flecha ahora (de un nodo).
 function Ju.MetaDeAhora()
-	local E = Engine()
-	if not (E and E.GetGuide and E.GetWaypoint) then return nil end
-	local g = E.GetGuide()
-	local wp = E.GetWaypoint()
-	if not (g and type(wp) == "table" and wp.kind == "collect" and wp.stepIndex and wp.goalIndex) then return nil end
-	local paso = g.steps and g.steps[wp.stepIndex]
-	local goal = paso and paso.goals and paso.goals[wp.goalIndex]
+	local wp, g, G = puntoDeGuia()
+	if not (type(wp) == "table" and wp.kind == "collect") then return nil end
+	local goal
+	if type(wp.item) == "number" then
+		goal = { item = wp.item, count = wp.count or wp.cuantos }
+	elseif wp.stepIndex and wp.goalIndex then
+		-- la meta en el paso: la vista de AlfaGuia o los pasos de la guía
+		local paso = G and llamar(G.Vista, wp.stepIndex) or (type(g) == "table" and g.steps and g.steps[wp.stepIndex])
+		local metas = type(paso) == "table" and (paso.goals or paso.metas)
+		goal = type(metas) == "table" and metas[wp.goalIndex] or nil
+	end
 	if not (type(goal) == "table" and type(goal.item) == "number") then return nil end
 	if #M.Llevar.GruposDe(goal.item) == 0 then return nil end
-	return goal, wp.stepIndex, wp.goalIndex, g.id
+	return goal, wp.stepIndex, wp.goalIndex, type(g) == "table" and g.id or nil
 end
 
 local function clave(id, s, gi, item) return tostring(id) .. ":" .. tostring(s) .. ":" .. tostring(gi) .. ":" .. tostring(item) end

@@ -9,6 +9,9 @@
 
 Textos.lua
 Base.lua
+Motor.lua
+MotorPasos.lua
+MotorFlecha.lua
 VentanaSimple.lua
 Banda.lua
 Tareas.lua

@@ -686,19 +686,12 @@ local function botonCab(icono, ayuda, fn, texto)
 	return b
 end
 
--- El engrane: el estilo del mapa (terreno o clásico) y las opciones de Mundo.
+-- El engrane: las opciones de Mundo (1.5.0: el estilo del mapa ya no se elige:
+-- siempre el arte pintado del juego).
 local function menuAjustes(boton)
-	local opciones = {}
-	for _, o in ipairs(M.OpcionesEstilo()) do opciones[#opciones + 1] = o end
-	opciones[#opciones + 1] = { separador = true }
-	opciones[#opciones + 1] = { valor = "opciones", texto = L["Más opciones en la página Mundo"], icono = "ic-ajustes" }
-	local actual = N.Ajuste("mundo.estiloMapa") == "clasico" and "clasico" or "terreno"
-	K.Menu(boton, opciones, actual, function(v)
-		if v == "opciones" then
-			N.Abrir("mundo")
-		elseif v == "terreno" or v == "clasico" then
-			N.PonerAjuste("mundo.estiloMapa", v)
-		end
+	local opciones = { { valor = "opciones", texto = L["Más opciones en la página Mundo"], icono = "ic-ajustes" } }
+	K.Menu(boton, opciones, nil, function(v)
+		if v == "opciones" then N.Abrir("mundo") end
 	end, 280)
 	-- Junto al borde derecho de la ventana: el menú se abre hacia la izquierda.
 	local m = _G.AlfaKitMenu

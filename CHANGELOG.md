@@ -1,5 +1,19 @@
 # Cambios de Alfa
 
+## 1.5.0 — (título) (29/11/2026)
+
+(Una línea de qué trae.)
+
+**Español**
+
+*Arreglos de lo que viste en el juego*
+- 
+
+**English**
+
+*Fixes for what you saw in the game*
+- 
+
 ## 1.4.9 — Navegación propia (29/11/2026)
 
 La flecha sigue las rutas propias de Alfa: vuelos, barcos, zepelines, portales y piedra de hogar, con tu velocidad real. Y 77 mejoras más.

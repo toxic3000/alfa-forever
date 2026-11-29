@@ -23,7 +23,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local type, tonumber, tostring, pairs, ipairs, pcall, format, concat = type, tonumber, tostring, pairs, ipairs, pcall, string.format, table.concat
@@ -201,8 +200,7 @@ function Co.Guia(f)
 	local g = Co.PuedeGuia()
 	if not g then decir("sinGuia") return false, "sinGuia" end
 	if frenar("g:" .. clave) then decir("espera") return false, "espera" end
-	local E = A.Engine
-	local paso = E and E.GetStepIndex and tonumber(E.GetStepIndex()) or 0
+	local paso = N.Guia and N.Guia.Indice() or 0
 	local id = tostring(g.id):gsub("|", "")
 	if not M.Red.EnviarLibre("rg:" .. clave, format("%sr|g|%s|%d", V, id, paso), destino) then decir("red") return false, "red" end
 	U.Decir(format(L["Le compartiste tu guía «%s» a %s."], g.nombre or "?", f.nombre or "?"))

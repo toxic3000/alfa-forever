@@ -1,18 +1,20 @@
 -- Alfa - Mazmorras: datos y progreso (toxic3000 / La Jauría). GPL-3.0.
 --
--- Lee el diario del motor (Alfa.Dungeons: misiones, jefes, entrada), que
--- desde la 1.0 solo se ve a través de esta página (Reemplazos.lua), y le
--- suma lo que el motor no tiene:
---   * el botín de cada jefe, del Codex (Codex.Instance(key).bosses[i].items y
---     las fuentes de cada objeto, Codex.Item(id).sources: "drop" con su PNJ y
---     su probabilidad);
---   * los consejos por jefe (Consejos/*.lua, M.Consejos[key][id del PNJ]);
+-- 1.5.0: el diario es propio, sin el del motor. De dónde sale cada cosa:
+--   * la lista, sus niveles, entradas, jefes en orden y misiones: los datos de
+--     Alfa (AlfaDatos.Mazmorra: VMaNGOS y CMaNGOS, solo números) y, para las
+--     mazmorras propias de Forever, lo que Alfa aprende al jugarlas (la entrada
+--     por donde entraste, los jefes que venciste);
+--   * los nombres, del juego en tu idioma (GetRealZoneText de la instancia, el
+--     globo de cada jefe, C_Item, C_QuestLog), nunca de un paquete;
+--   * el botín de cada jefe: AlfaDatos.Botin (R41), con nombre, calidad e ícono
+--     del juego;
+--   * los consejos por jefe: Alfa_Mazmorras_Consejos (a pedido, O57), M.Consejos[key][id del PNJ];
 --   * el progreso de este personaje: jefes vencidos (ENCOUNTER_END y
---     BOSS_KILL, que dan el id del encuentro: el mismo `encounter` de las
---     páginas del motor), mazmorras hechas (su último jefe de encuentro),
---     botín obtenido (CHAT_MSG_LOOT dentro de la mazmorra, y lo que ya tienes)
---     y las pruebas por misiones entregadas (un jefe cuya misión de matarlo
---     ya entregaste está vencido).
+--     BOSS_KILL, que dan el id del encuentro), mazmorras hechas (su último
+--     jefe de encuentro), botín obtenido (CHAT_MSG_LOOT dentro de la mazmorra, y
+--     lo que ya tienes) y las pruebas por misiones entregadas (un jefe cuya
+--     misión de matarlo ya entregaste está vencido).
 -- Dentro de las mazmorras casi todo sobre los enemigos es secreto y no hay
 -- registro de combate: aquí no se calcula nada del enemigo, solo se leen los
 -- eventos de fin de encuentro y lo que el propio jugador recibe.
@@ -22,15 +24,17 @@
 --   jefes[key][idJefe] = { t = cuándo, por = "jefe"|"mision" }
 --   botin[idObjeto] = { k = key, j = idJefe | nil, t = cuándo, por = "botin"|"tienes" }
 -- Datos de la cuenta (N.Datos("mazmorras")):
---   entradas[key] = { mapa, m, x, y, f, nombre, min, max, tipo, jefes }   -- para el
---     minimapa y para saber en qué mazmorra estás sin cargar el Codex.
+--   entradas[key] = { mapa, m, x, y, f, nombre, min, max, tipo, jefes, ui }   -- para el
+--     minimapa y para saber en qué mazmorra estás sin cargar los datos.
+--   aprendidas[key] = { entrada = { m, x, y }, jefes = { [encuentro] = { npc, orden } } }  (1.5.0:
+--     las de Forever, que las bases no traen)
+--   vistos[npc] = { k = veces que abriste su botín, [itemID] = veces que salió }  (1.5.0, C8)
 --
 -- idJefe: el id de su PNJ como texto ("644"), "o<id>" para un cofre,
 -- "e<encuentro>" para un grupo sin PNJ (Los enanos perdidos).
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local D = {}
@@ -42,6 +46,7 @@ local type, pairs, ipairs, tonumber, tostring, pcall, next = type, pairs, ipairs
 local floor = math.floor
 local sort = table.sort
 local format, lower, find, match = string.format, string.lower, string.find, string.match
+local concat = table.concat
 
 ---------------------------------------------------------------------------
 -- Ayudas
@@ -130,48 +135,187 @@ local function cuenta()
 end
 
 ---------------------------------------------------------------------------
--- El diario del motor
+-- 1.5.0: el diario propio (sin Alfa.Dungeons)
 ---------------------------------------------------------------------------
 
--- -> listo, razón ("off", "combat", "missing", "nodata", "motor"...)
+-- Las mazmorras de Alfa: el mapa de la instancia y su clave. Las claves son las
+-- de siempre (tu progreso, las entradas guardadas y los consejos las usan).
+local CLAVES = {
+	[389] = "ragefire-chasm", [43] = "wailing-caverns", [36] = "deadmines", [33] = "shadowfang-keep",
+	[48] = "blackfathom-deeps", [34] = "stormwind-stockade", [90] = "gnomeregan", [47] = "razorfen-kraul",
+	[189] = "scarlet-monastery", [129] = "razorfen-downs", [70] = "uldaman", [209] = "zulfarrak",
+	[349] = "maraudon", [109] = "sunken-temple", [230] = "blackrock-depths", [229] = "blackrock-spire",
+	[429] = "dire-maul", [289] = "scholomance", [329] = "stratholme", [409] = "molten-core",
+	[249] = "onyxias-lair", [469] = "blackwing-lair", [309] = "zulgurub", [509] = "ruins-of-ahnqiraj",
+	[531] = "ahnqiraj-temple", [533] = "naxxramas",
+	-- Las de Forever: las bases no las traen (lo demás, de lo aprendido y del juego).
+	[2959] = "city-of-dalaran", [2998] = "excavation-site-wetlands", [2999] = "ruins-of-lordaeron", [3065] = "the-hall-of-thanes",
+}
+local FOREVER = { [2959] = true, [2998] = true, [2999] = true, [3065] = true }
+local MAPA_DE = {}
+for mapa, key in pairs(CLAVES) do MAPA_DE[key] = mapa end
+D.CLAVES, D.FOREVER = CLAVES, FOREVER
+
+function D.MapaDe(key) return type(key) == "string" and MAPA_DE[key] or nil end
+function D.ClaveDe(mapa) return CLAVES[tonumber(mapa) or 0] end
+
+-- Los datos de Alfa (se cargan fuera de combate; en combate, nil).
+local function datos()
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or type(AD.Cargar) ~= "function" then return nil end
+	if not (AD.Listo and AD.Listo()) and (InCombatLockdown and InCombatLockdown()) then return nil end
+	local ok, si = pcall(AD.Cargar)
+	return ok and si and AD or nil
+end
+D.Datos = datos
+
+-- -> listo, razón ("combat" | "nodata"). Sin los datos todavía hay lista (la
+-- de Alfa, con lo guardado en la cuenta): el progreso y los avisos siguen.
 function D.Listo()
-	local Dg = A.Dungeons
-	if not (Dg and Dg.Load) then return false, "motor" end
-	local ok, listo, razon = pcall(Dg.Load)
-	if not ok then return false, "error" end
-	return listo == true, razon
+	if datos() then return true end
+	local hay = next(cuenta().entradas) ~= nil
+	if InCombatLockdown and InCombatLockdown() then return hay, "combat" end
+	return hay, "nodata"
 end
 
-local lista -- Dungeons.List(), guardada mientras no cambien los nombres
+local lista -- la lista armada, guardada mientras no cambien los datos ni los nombres
 local jefesCache = {} -- key -> { jefe, ... }
+local misionesCache = {} -- key -> { mision, ... }
 local porEncuentro -- encounterID -> key
 
 local function olvidarCaches()
-	lista, jefesCache, porEncuentro = nil, {}, nil
+	lista, jefesCache, misionesCache, porEncuentro = nil, {}, {}, nil
+end
+D.OlvidarCaches = olvidarCaches
+
+local function aprendidas(key)
+	local d = cuenta()
+	if type(d.aprendidas) ~= "table" then d.aprendidas = {} end
+	local a = d.aprendidas[key]
+	if type(a) ~= "table" then a = {} d.aprendidas[key] = a end
+	if type(a.jefes) ~= "table" then a.jefes = {} end
+	return a
+end
+D.Aprendidas = aprendidas
+-- (solo para leer: no crea nada en los datos guardados)
+local VACIO = {}
+local function jefesAprendidos(key)
+	local a = cuenta().aprendidas
+	local t = type(a) == "table" and type(a[key]) == "table" and a[key].jefes
+	return type(t) == "table" and t or VACIO
+end
+
+-- El nombre de una mazmorra en tu idioma: el del juego (el mapa de la
+-- instancia), el guardado en la cuenta, o su clave.
+local function nombreDe(key, mapa)
+	local AD = rawget(_G, "AlfaDatos")
+	local s = AD and AD.Nombre and mapa and AD.Nombre("instancia", mapa)
+	if type(s) == "string" and s ~= "" then return s end
+	local e = cuenta().entradas[key]
+	return (e and type(e.nombre) == "string" and e.nombre) or key
+end
+
+-- El nombre de una zona (uiMapID), del juego.
+local function nombreZona(ui)
+	local C = N.Cliente
+	local s = ui and C and llamar(C.NombreMapa, ui)
+	return type(s) == "string" and s ~= "" and s or nil
 end
 
 -- Las entradas en los datos de la cuenta: el minimapa las pinta sin cargar
--- el Codex al iniciar sesión.
+-- nada al iniciar sesión.
 local function guardarEntradas(l)
 	local e = cuenta().entradas
 	for _, d in ipairs(l) do
 		local en = d.entrance
 		if type(d.key) == "string" then
+			local viejo = type(e[d.key]) == "table" and e[d.key] or {}
 			e[d.key] = {
-				mapa = d.map, m = en and en.map, x = en and en.x, y = en and en.y, f = en and en.f,
-				nombre = d.name, min = d.minLevel, max = d.maxLevel, tipo = d.kind, jefes = d.bosses,
+				mapa = d.map, m = en and en.map or viejo.m, x = en and en.x or viejo.x, y = en and en.y or viejo.y, f = en and en.f or viejo.f,
+				nombre = d.name or viejo.nombre, min = d.minLevel or viejo.min, max = d.maxLevel or viejo.max, tipo = d.kind or viejo.tipo,
+				jefes = (d.bosses and d.bosses > 0) and d.bosses or viejo.jefes, ui = viejo.ui,
 			}
 		end
 	end
 end
 
+-- La entrada más cercana a ti de las que trae la mazmorra (varias alas: la
+-- que te queda), si no la primera; si los datos no la tienen, la aprendida o
+-- la guardada.
+local function entradaDe(key, m, aqui)
+	local mejor, cuanto
+	for _, en in ipairs(m and m.entradas or {}) do
+		if en.map and en.x and en.y then
+			local p = { map = en.map, x = en.x, y = en.y }
+			local s = aqui and D.Lejania and D.Lejania(aqui, p) or nil
+			if not mejor or (s and (not cuanto or s < cuanto)) then mejor, cuanto = p, s end
+		end
+	end
+	if mejor then return mejor end
+	local a = cuenta().aprendidas
+	local ap = type(a) == "table" and a[key] and a[key].entrada
+	if type(ap) == "table" and ap.m and ap.x and ap.y then return { map = ap.m, x = ap.x, y = ap.y } end
+	local e = cuenta().entradas[key]
+	if type(e) == "table" and e.m and e.x and e.y then return { map = e.m, x = e.x, y = e.y, f = e.f } end
+	return nil
+end
+
+-- Una fila de la lista (los mismos campos que leía la página del motor).
+local function fila(mapa, key, AD)
+	local m = AD and AD.Mazmorra and AD.Mazmorra(mapa) or nil
+	local e = cuenta().entradas[key]
+	e = type(e) == "table" and e or {}
+	local en = entradaDe(key, m, D.Aqui and D.Aqui() or nil)
+	local d = {
+		key = key, map = mapa, forever = FOREVER[mapa] or nil,
+		kind = (m and m.tipo) or e.tipo or "dungeon",
+		minLevel = (m and m.min and m.min > 0 and m.min) or e.min,
+		maxLevel = (m and m.max and m.max > 0 and m.max) or e.max,
+		players = m and m.jugadores and m.jugadores > 0 and m.jugadores or nil,
+		entrance = en, zone = en and en.map or nil,
+	}
+	if d.minLevel and not d.maxLevel then d.maxLevel = 60 end
+	d.name = nombreDe(key, mapa)
+	d.zoneName = nombreZona(d.zone)
+	local jefes = 0
+	for _, j in ipairs(m and m.jefes or {}) do if j.encuentro then jefes = jefes + 1 end end
+	for _ in pairs(jefesAprendidos(key)) do if not (m and #m.jefes > 0) then jefes = jefes + 1 end end
+	d.bosses = jefes > 0 and jefes or e.jefes
+	-- misiones por bando (para «hay N para ti»)
+	local qa, qh = 0, 0
+	for _, q in ipairs(m and m.misiones or {}) do
+		local lado = AD.Lado and AD.Lado(q)
+		if not lado then
+			local r = AD.Mision(q)
+			local ref = r and r.inicio and r.inicio[1]
+			local info = ref and ref > 0 and AD.Info and AD.Info(ref)
+			lado = info and info.lado or nil
+		end
+		if lado ~= "H" then qa = qa + 1 end
+		if lado ~= "A" then qh = qh + 1 end
+	end
+	d.quests = { A = qa, H = qh }
+	return d
+end
+
 function D.Lista()
 	if lista then return lista end
-	local Dg = A.Dungeons
-	local l = Dg and llamar(Dg.List)
-	if type(l) ~= "table" or #l == 0 then return {} end
-	lista = l
-	guardarEntradas(l)
+	local AD = datos()
+	local l = {}
+	for mapa, key in pairs(CLAVES) do
+		local d = fila(mapa, key, AD)
+		-- (sin datos ni nada guardado no se sabe ni su rango: no sale todavía)
+		if d.minLevel or d.entrance or AD then l[#l + 1] = d end
+	end
+	table.sort(l, function(a, b)
+		local la, lb = a.minLevel or 99, b.minLevel or 99
+		if la ~= lb then return la < lb end
+		return a.key < b.key
+	end)
+	if AD then
+		lista = l
+		guardarEntradas(l)
+	end
 	return l
 end
 
@@ -185,57 +329,486 @@ function D.Info(key)
 	return nil
 end
 
--- El nombre de una mazmorra aunque el Codex no esté cargado.
+-- El nombre de una mazmorra aunque los datos no estén cargados.
 function D.Nombre(key)
 	local d = D.Info(key)
 	if d and d.name then return d.name end
-	local e = cuenta().entradas[key]
-	return (e and e.nombre) or key
+	return nombreDe(key, MAPA_DE[key])
 end
 
-local function idJefe(b, i)
-	if type(b.npc) == "number" then return tostring(b.npc) end
-	if type(b.object) == "number" then return "o" .. b.object end
-	if type(b.encounter) == "number" then return "e" .. b.encounter end
-	return "i" .. tostring(i)
+-- 1.5.0: el nivel que mejor le va (dentro de su rango): uno abajo de la
+-- mediana del nivel de sus jefes de encuentro (de los datos), si cae en el rango;
+-- si no, la mitad del rango. nil sin rango.
+function D.MejorNivel(key)
+	local d = D.Info(key)
+	if not (d and d.minLevel) then return nil end
+	local lo, hi = d.minLevel, d.maxLevel or d.minLevel
+	local AD = datos()
+	local niveles = {}
+	for _, j in ipairs(D.Jefes(key)) do
+		local info = AD and AD.Info and j.npc and AD.Info(tonumber(j.npc))
+		if info and info.nivelMax and info.nivelMax > 0 and not j.rol then niveles[#niveles + 1] = info.nivelMax end
+	end
+	sort(niveles)
+	local med = niveles[floor((#niveles + 1) / 2)]
+	if med and med - 1 >= lo and med - 1 <= hi then return med - 1 end
+	return floor((lo + hi) / 2)
 end
 
-local function consejosDe(t, b)
+-- 1.5.0: lo que valen sus misiones para ti, en niveles: la experiencia de las
+-- que aún puedes hacer (de tu bando, sin hacer) entre la que te falta para el
+-- siguiente nivel. -> { xp, levels, maxed } | nil
+function D.XPMisiones(key)
+	local AD = datos()
+	local mapa = MAPA_DE[key]
+	local m = AD and mapa and AD.Mazmorra(mapa)
+	if not m then return nil end
+	local nivel = D.Nivel()
+	local tope = (GetMaxPlayerLevel and N.LeerNumero(GetMaxPlayerLevel())) or 60
+	if nivel >= tope then return { xp = 0, levels = 0, maxed = true } end
+	local lado = D.Lado()
+	local C = N.Cliente
+	local xp = 0
+	for _, q in ipairs(m.misiones) do
+		local r = AD.Mision(q)
+		local suyo = AD.Lado(q)
+		if r and r.xp and r.xp > 0 and (not suyo or not lado or suyo == lado) and not (C and llamar(C.MisionHecha, q) == true) then
+			xp = xp + r.xp
+		end
+	end
+	local falta = UnitXPMax and N.LeerNumero(UnitXPMax("player")) or nil
+	if not falta or falta <= 0 then return { xp = xp, levels = 0 } end
+	return { xp = xp, levels = xp / falta }
+end
+
+-- 1.5.0: buscar una mazmorra por su nombre (en tu idioma) o su clave.
+function D.Buscar(texto)
+	if type(texto) ~= "string" then return nil end
+	local q = lower(texto):gsub("^%s+", ""):gsub("%s+$", "")
+	if q == "" then return nil end
+	local guion = q:gsub("%s+", "-")
+	for _, d in ipairs(D.Lista()) do
+		if d.key == q or d.key == guion or (type(d.name) == "string" and lower(d.name) == q) then return d.key end
+	end
+	for _, d in ipairs(D.Lista()) do
+		if type(d.name) == "string" and find(lower(d.name), q, 1, true) then return d.key end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------
+-- Los consejos: un paquete aparte que se carga la primera vez que se piden
+-- los jefes (O57: al entrar al juego no se leen).
+---------------------------------------------------------------------------
+D.ADDON_CONSEJOS = "Alfa_Mazmorras_Consejos"
+local consejosIntentado = false
+function D.RecibirConsejos(t)
+	if type(t) ~= "table" then return end
+	M.Consejos = M.Consejos or {}
+	for k, v in pairs(t) do M.Consejos[k] = v end
+	jefesCache = {}
+end
+local function cargarConsejos()
+	if M.Consejos and next(M.Consejos) then return true end
+	if consejosIntentado or (InCombatLockdown and InCombatLockdown()) then return false end
+	consejosIntentado = true
+	local C = rawget(_G, "C_AddOns")
+	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
+	if type(f) == "function" then pcall(f, D.ADDON_CONSEJOS) end
+	return M.Consejos ~= nil and next(M.Consejos) ~= nil
+end
+D.CargarConsejos = cargarConsejos
+
+local function consejosDe(t, j)
 	if type(t) ~= "table" then return nil end
-	return (b.npc and t[b.npc]) or (b.encounter and t["e" .. b.encounter]) or (b.object and t["o" .. b.object]) or nil
+	return (j.npc and t[j.npc]) or (j.encuentro and t["e" .. j.encuentro]) or (j.objeto and t["o" .. j.objeto]) or nil
 end
 
--- Los jefes de una página del motor, en orden, con sus consejos. El botín se
--- calcula aparte (D.BotinDe) para que indexar los encuentros sea liviano.
---   jefe = { id, orden, nombre, npc, objeto, nivel, encuentro, rol, final, misiones, consejos }
+-- El nombre de un jefe: el del juego (su globo), el aprendido en tu idioma, o
+-- el que diga su número mientras llega.
+local function nombreJefe(npc)
+	local AD = rawget(_G, "AlfaDatos")
+	local s = npc and AD and AD.Nombre and AD.Nombre("pnj", npc)
+	if s then return s end
+	if npc and M.PinJefe and M.PinJefe.Nombres then
+		for nombre, id in pairs(M.PinJefe.Nombres()) do
+			if tonumber(id) == npc and type(nombre) == "string" then return nombre end
+		end
+	end
+	if npc and AD and AD.PedirNombre then AD.PedirNombre("pnj", npc) end
+	return nil
+end
+D.NombreJefe = nombreJefe
+
+-- Las misiones de la mazmorra que tienen que ver con un jefe: matarlo, juntar lo
+-- que suelta o empezar con un objeto que suelta.
+local function misionesDeJefe(AD, m, npc)
+	if not (AD and m and npc) then return nil end
+	local botin = {}
+	for _, b in ipairs(AD.Botin and AD.Botin(npc) or {}) do botin[b.id] = true end
+	local out = {}
+	for _, q in ipairs(m.misiones or {}) do
+		local r = AD.Mision(q)
+		if r then
+			local como
+			local o = r.objetivos or {}
+			for i = 1, #o - 2, 3 do
+				if o[i] == 1 and o[i + 1] == npc then como = "kill" end
+				if not como and o[i] == 2 and botin[o[i + 1]] then como = "item" end
+			end
+			for _, it in ipairs(r.conObjeto or {}) do if not como and botin[it] then como = "starts" end end
+			if como then out[#out + 1] = { id = q, how = como } end
+		end
+	end
+	return #out > 0 and out or nil
+end
+
+-- Los jefes de una mazmorra, en orden, con sus consejos. El botín se calcula
+-- aparte (D.BotinDe) para que indexar los encuentros sea liviano.
+--   jefe = { id, orden, nombre, npc, objeto, nivel, encuentro, rol, final, misiones, consejos, indice }
 function D.Jefes(key)
 	if type(key) ~= "string" then return {} end
 	local c = jefesCache[key]
-	if c then return c end
-	local Dg = A.Dungeons
-	local bosses = Dg and llamar(Dg.Bosses, key)
-	if type(bosses) ~= "table" or #bosses == 0 then return {} end
+	-- (una lista armada en combate sin los consejos se rearma al salir: ahí se cargan)
+	if c and not (c.sinConsejos and not consejosIntentado and not (InCombatLockdown and InCombatLockdown())) then return c end
+	local AD = datos()
+	local mapa = MAPA_DE[key]
+	local m = AD and mapa and AD.Mazmorra(mapa) or nil
+	local conConsejos = cargarConsejos()
 	local consejos = M.Consejos and M.Consejos[key]
-	local out, ultimo = {}, nil
-	for i, b in ipairs(bosses) do
-		if type(b) == "table" then
-			local j = {
-				id = idJefe(b, i), orden = b.order or i, nombre = b.name, npc = b.npc, objeto = b.object,
-				nivel = b.level, encuentro = b.encounter, rol = b.role, misiones = b.quests,
-				consejos = consejosDe(consejos, b), indice = i,
-			}
-			out[#out + 1] = j
-			if not b.role then ultimo = j end
-		end
+	local out = {}
+	local base = {}
+	for _, b in ipairs(m and m.jefes or {}) do base[#base + 1] = { npc = b.npc, encuentro = b.encuentro } end
+	-- (lo aprendido al jugarla: las de Forever, y los encuentros que la base no trae)
+	local ya = {}
+	for _, b in ipairs(base) do if b.encuentro then ya[b.encuentro] = true end end
+	local extra = {}
+	for enc, a in pairs(jefesAprendidos(key)) do
+		enc = tonumber(enc)
+		if enc and not ya[enc] and type(a) == "table" then extra[#extra + 1] = { npc = tonumber(a.npc), encuentro = enc, orden = tonumber(a.orden) or 99 } end
+	end
+	sort(extra, function(a, b) if a.orden ~= b.orden then return a.orden < b.orden end return a.encuentro < b.encuentro end)
+	for _, b in ipairs(extra) do base[#base + 1] = b end
+	local ultimo
+	for i, b in ipairs(base) do
+		local info = AD and AD.Info and b.npc and AD.Info(b.npc)
+		local j = {
+			id = b.npc and tostring(b.npc) or ("e" .. tostring(b.encuentro)), orden = i, npc = b.npc,
+			nombre = nombreJefe(b.npc), nivel = info and info.nivelMax or nil, encuentro = b.encuentro,
+			misiones = misionesDeJefe(AD, m, b.npc), indice = i,
+		}
+		j.consejos = consejosDe(consejos, j)
+		out[#out + 1] = j
+		ultimo = j
 	end
 	if ultimo then ultimo.final = true end
-	jefesCache[key] = out
+	-- (sin los datos no se guarda; sin los consejos, se guarda marcada)
+	if not conConsejos then out.sinConsejos = true end
+	if AD then jefesCache[key] = out end
 	return out
 end
 
 function D.Consejos(key)
+	cargarConsejos()
 	local t = M.Consejos and M.Consejos[key]
 	return type(t) == "table" and t.general or nil
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0: las misiones de una mazmorra, desde los datos de Alfa.
+--   D.Misiones(key, lado) -> { mision, ... } (por nivel)   D.Mision(key, qid) -> mision | nil
+--   mision = { id, title, level, minLevel, faction, classes, races, inside, objectives =
+--     { { k = "kill"|"item"|"object", id, n } }, start, finish (= { kind, id, name, map, x, y, inside }),
+--     startItem = { id, name }, chain = { ids }, rewards = { items, choice, money, xp } }
+---------------------------------------------------------------------------
+local CLASE_ARCHIVO = { [1] = "WARRIOR", [2] = "PALADIN", [3] = "HUNTER", [4] = "ROGUE", [5] = "PRIEST",
+	[7] = "SHAMAN", [8] = "MAGE", [9] = "WARLOCK", [11] = "DRUID" }
+local RAZA_ARCHIVO = { [1] = "Human", [2] = "Orc", [3] = "Dwarf", [4] = "NightElf", [5] = "Scourge", [6] = "Tauren",
+	[7] = "Gnome", [8] = "Troll" }
+local bit = rawget(_G, "bit")
+local function deMascara(mascara, tabla)
+	if not (bit and type(mascara) == "number" and mascara > 0) then return nil end
+	local out = {}
+	for i, archivo in pairs(tabla) do
+		if bit.band(mascara, 2 ^ (i - 1)) ~= 0 then out[#out + 1] = archivo end
+	end
+	sort(out)
+	return #out > 0 and out or nil
+end
+
+local function nombreRef(ref)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (AD and AD.Nombre) then return nil end
+	if ref > 0 then return AD.Nombre("pnj", ref) or nombreJefe(ref) end
+	return AD.Nombre("objeto_mundo", -ref)
+end
+
+-- Quien da o recibe: en su lugar más cercano a ti (dentro de la instancia: inside).
+local function extremo(AD, refs, mapa, aqui)
+	local mejor, cuanto
+	for _, ref in ipairs(refs or {}) do
+		local dentro = false
+		for _, w in ipairs(AD.Mundo and AD.Mundo(ref) or {}) do if w.c == mapa then dentro = true end end
+		local e = { kind = ref > 0 and "npc" or "object", id = ref > 0 and ref or -ref, name = nombreRef(ref), inside = dentro or nil }
+		local puesto = false
+		for _, l in ipairs(AD.Lugares and AD.Lugares(ref) or {}) do
+			if l.c ~= mapa then
+				local s = aqui and D.Lejania(aqui, l) or nil
+				if not mejor or (s and (not cuanto or s < cuanto)) then
+					mejor, cuanto = { kind = e.kind, id = e.id, name = e.name, map = l.map, x = l.x, y = l.y }, s
+				end
+				puesto = true
+			end
+		end
+		if not puesto and not mejor then mejor = e end
+	end
+	return mejor
+end
+
+local function cadena(AD, qid)
+	local out, visto = {}, { [qid] = true }
+	local function subir(q, hondo)
+		if hondo > 12 then return end
+		local r = AD.Mision(q)
+		for _, a in ipairs(r and r.antes or {}) do
+			a = a < 0 and -a or a
+			if not visto[a] then
+				visto[a] = true
+				subir(a, hondo + 1)
+				out[#out + 1] = a
+			end
+		end
+	end
+	subir(qid, 0)
+	return out
+end
+
+local function misionDe(AD, key, qid, aqui)
+	local r = AD.Mision(qid)
+	if not r then return nil end
+	local mapa = MAPA_DE[key]
+	-- El bando: el de sus razas; si la misión no las pide, el de quien la da
+	-- (un PNJ de un solo bando no se la da al otro).
+	local lado = AD.Lado and AD.Lado(qid) or nil
+	if not lado then
+		local ref = r.inicio and r.inicio[1]
+		local info = ref and ref > 0 and AD.Info and AD.Info(ref)
+		lado = info and info.lado or nil
+	end
+	local q = {
+		id = qid, title = AD.Nombre and AD.Nombre("mision", qid) or nil, level = r.nivel, minLevel = r.min,
+		faction = lado, classes = deMascara(r.clases, CLASE_ARCHIVO),
+		races = deMascara(r.razas, RAZA_ARCHIVO), objectives = {}, chain = cadena(AD, qid),
+		rewards = { items = r.recompensas, choice = r.elegir, money = r.dinero, xp = r.xp },
+	}
+	if not q.title then
+		if AD.PedirNombre then AD.PedirNombre("mision", qid) end
+		q.title = format(L["Misión n.º %d"], qid)
+		q.sinNombre = true
+	end
+	local o = r.objetivos or {}
+	for i = 1, #o - 2, 3 do
+		local k = o[i] == 1 and "kill" or o[i] == 2 and "item" or o[i] == 3 and "object" or nil
+		if k then q.objectives[#q.objectives + 1] = { k = k, id = o[i + 1], n = o[i + 2] } end
+	end
+	q.start = extremo(AD, r.inicio, mapa, aqui)
+	q.finish = extremo(AD, r.fin, mapa, aqui)
+	q.inside = q.start and q.start.inside or nil
+	local item = r.conObjeto and r.conObjeto[1]
+	if item then
+		local C = N.Cliente
+		q.startItem = { id = item, name = C and llamar(C.NombreObjeto, item) or nil }
+	end
+	return q
+end
+
+function D.Misiones(key, lado)
+	if type(key) ~= "string" then return {} end
+	local todas = misionesCache[key]
+	if not todas then
+		local AD = datos()
+		local mapa = MAPA_DE[key]
+		local m = AD and mapa and AD.Mazmorra(mapa)
+		if not m then return {} end
+		todas = {}
+		local aqui = D.Aqui and D.Aqui() or nil
+		for _, qid in ipairs(m.misiones) do
+			local q = misionDe(AD, key, qid, aqui)
+			if q then todas[#todas + 1] = q end
+		end
+		sort(todas, function(a, b)
+			if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end
+			return a.id < b.id
+		end)
+		misionesCache[key] = todas
+	end
+	if not lado then return todas end
+	local out = {}
+	for _, q in ipairs(todas) do if not q.faction or q.faction == lado then out[#out + 1] = q end end
+	return out
+end
+
+function D.Mision(key, qid)
+	for _, q in ipairs(D.Misiones(key)) do if q.id == qid then return q end end
+	local AD = datos()
+	return AD and misionDe(AD, key, qid, D.Aqui and D.Aqui() or nil) or nil
+end
+
+-- Para quién es (clase, raza) y por qué no es para ti. -> who | nil, why ("class" | "race") | nil
+function D.ParaQuien(q)
+	if type(q) ~= "table" then return nil end
+	local who = (q.classes or q.races) and { classes = q.classes, races = q.races } or nil
+	local AD = datos()
+	local ok, porque = true, nil
+	if AD and AD.Elegible then ok, porque = AD.Elegible(q.id) end
+	local why = (not ok and porque == "clase") and "class" or (not ok and porque == "raza") and "race" or nil
+	return who, why
+end
+
+-- ¿La cierra otra de su grupo (una que ya hiciste o llevas)?
+function D.Cerrada(q)
+	local AD = datos()
+	if not (AD and AD.Elegible and type(q) == "table") then return false end
+	local ok, porque = AD.Elegible(q.id)
+	return not ok and porque == "excluida"
+end
+
+-- Sus objetivos en una línea cada uno: los del juego si la llevas (con tu
+-- avance), si no, los de los datos con sus nombres.
+function D.TextoObjetivos(q)
+	if type(q) ~= "table" then return nil end
+	local C = N.Cliente
+	local lista = C and llamar(C.ObjetivosMision, q.id)
+	if type(lista) == "table" and #lista > 0 then
+		local t = {}
+		for _, o in ipairs(lista) do if type(o.text) == "string" and o.text ~= "" then t[#t + 1] = o.text end end
+		if #t > 0 then return concat(t, "\n") end
+	end
+	local AD = rawget(_G, "AlfaDatos")
+	local t = {}
+	for _, o in ipairs(q.objectives or {}) do
+		local nombre
+		if o.k == "kill" then nombre = AD and AD.Nombre and AD.Nombre("pnj", o.id)
+		elseif o.k == "item" then nombre = C and llamar(C.NombreObjeto, o.id)
+		elseif o.k == "object" then nombre = AD and AD.Nombre and AD.Nombre("objeto_mundo", o.id) end
+		if nombre then
+			local base = o.k == "kill" and L["Derrota a %s"] or o.k == "item" and L["Consigue %s"] or L["Usa %s"]
+			local linea = format(base, nombre)
+			if (o.n or 1) > 1 then linea = linea .. " \195\151" .. o.n end
+			t[#t + 1] = linea
+		end
+	end
+	return #t > 0 and concat(t, "\n") or nil
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0: requisitos y llaves de las mazmorras (lo que sabe Alfa del juego
+-- clásico: la misión que te da acceso o la llave que abre). Su estado, del
+-- juego: la misión hecha o la llave en tus bolsas.
+--   D.Requisitos(key, lado) -> { { id, kind = "attunement" | "key", name, quest | nil, item | nil, faction }, ... }
+--   D.EstadoRequisito(r) -> { done, left }
+---------------------------------------------------------------------------
+local REQUISITOS = {
+	["molten-core"] = { { id = "nucleo", kind = "attunement", quest = 7848 } },
+	["onyxias-lair"] = { { id = "amuleto", kind = "attunement", item = 16309, quest = { A = 6502, H = 6602 } } },
+	["blackwing-lair"] = { { id = "mano", kind = "attunement", quest = 7761 } },
+	["blackrock-spire"] = { { id = "sello", kind = "key", item = 12344, quest = 4743 } },
+	["naxxramas"] = { { id = "ciudadela", kind = "attunement", quest = { 9121, 9122, 9123 } } },
+	["scholomance"] = { { id = "esqueleto", kind = "key", item = 13704, quest = { A = 5505, H = 5511 } } },
+	["blackrock-depths"] = { { id = "forjasombra", kind = "key", item = 11000, quest = 3802 } },
+	["stratholme"] = { { id = "ciudad", kind = "key", item = 12382 } },
+	["dire-maul"] = { { id = "creciente", kind = "key", item = 18249 } },
+	["maraudon"] = { { id = "cetro", kind = "item", item = 17191, quest = 7046 } },
+	["scarlet-monastery"] = { { id = "escarlata", kind = "key", item = 7146 } },
+	["gnomeregan"] = { { id = "taller", kind = "key", item = 6893 } },
+	["zulfarrak"] = { { id = "mazo", kind = "item", item = 9240 } },
+}
+D.REQUISITOS = REQUISITOS
+
+local function misionesDeReq(r, lado)
+	local q = r.quest
+	if type(q) == "number" then return { q } end
+	if type(q) == "table" then
+		if q.A or q.H then
+			if lado then return { q[lado] } end
+			return { q.A, q.H }
+		end
+		return q
+	end
+	return {}
+end
+
+function D.Requisitos(key, lado)
+	local out = {}
+	lado = lado or D.Lado()
+	for _, r in ipairs(REQUISITOS[key] or {}) do
+		local qs = misionesDeReq(r, lado)
+		local C = N.Cliente
+		local nombre = (r.item and C and llamar(C.NombreObjeto, r.item)) or nil
+		if not nombre and qs[1] then
+			local AD = rawget(_G, "AlfaDatos")
+			nombre = AD and AD.Nombre and AD.Nombre("mision", qs[1]) or nil
+			if not nombre and AD and AD.PedirNombre then AD.PedirNombre("mision", qs[1]) end
+		end
+		if not nombre and r.item and C and C.PedirObjeto then llamar(C.PedirObjeto, r.item) end
+		out[#out + 1] = { id = r.id, kind = r.kind, item = r.item, quests = qs, name = nombre or L["Requisito"],
+			faction = lado }
+	end
+	return out
+end
+
+-- -> { done = bool, left = pasos que faltan | nil }
+function D.EstadoRequisito(r)
+	if type(r) ~= "table" then return { done = false } end
+	local C = N.Cliente
+	if r.item and D.Tengo(r.item) then return { done = true, left = 0 } end
+	local AD = datos()
+	local hecha = false
+	for _, q in ipairs(r.quests or {}) do if C and llamar(C.MisionHecha, q) == true then hecha = true end end
+	if hecha then return { done = r.kind ~= "key" or not r.item, left = 0 } end
+	if not (AD and r.quests and r.quests[1]) then return { done = false } end
+	-- Pasos que faltan: la misión y las de antes que aún no haces.
+	local falta = 0
+	for _, a in ipairs(cadena(AD, r.quests[1])) do
+		if not (C and llamar(C.MisionHecha, a) == true) then falta = falta + 1 end
+	end
+	return { done = false, left = falta + 1 }
+end
+
+-- «Guíame» a un requisito: la ruta de Alfa con lo que pide la misión (y sus
+-- de antes). -> true | false, razón
+function D.GuiarRequisito(r)
+	local R = rawget(_G, "AlfaRuta")
+	local q = type(r) == "table" and r.quests and r.quests[1]
+	if not q then return false, "nothing" end
+	if InCombatLockdown and InCombatLockdown() then return false, "combat" end
+	if R and type(R.Desbloquear) == "function" then
+		local ok = pcall(R.Desbloquear, q)
+		if ok then return true end
+	end
+	return false, "nothing"
+end
+
+-- 1.5.0: la clave de la mazmorra de un mapa de instancia (para la Enciclopedia: AlfaMazmorras.Clave).
+function D.Clave(mapa) return CLAVES[tonumber(mapa) or 0] end
+
+-- 1.5.0: el plano (uiMapID) de una mazmorra: donde los datos ponen a su primer
+-- jefe (lo pasa el juego); se guarda en la cuenta para no cargar nada después.
+function D.PlanoDe(key)
+	local e = cuenta().entradas[key]
+	if type(e) == "table" and tonumber(e.ui) then return tonumber(e.ui) end
+	local AD = rawget(_G, "AlfaDatos")
+	if not (AD and AD.Listo and AD.Listo()) then return nil end
+	local mapa = MAPA_DE[key]
+	for _, j in ipairs(D.Jefes(key)) do
+		for _, l in ipairs(j.npc and AD.Lugares(tonumber(j.npc)) or {}) do
+			if l.c == mapa and l.map then
+				if type(e) == "table" then e.ui = l.map end
+				return l.map
+			end
+		end
+	end
+	return nil
 end
 
 ---------------------------------------------------------------------------
@@ -341,70 +914,80 @@ function D.VerEntradaEnMapa(key)
 end
 
 ---------------------------------------------------------------------------
--- Botín (Codex)
+-- Botín (1.5.0, R41: de los datos de Alfa, AlfaDatos.Botin, sin el Codex)
 ---------------------------------------------------------------------------
 
--- El jefe del Codex que corresponde al del motor: por PNJ, por cofre, o por
--- su lugar en la lista (los dos van en el mismo orden).
-local function jefeCodex(lista, j)
-	for _, cb in ipairs(lista) do
-		if j.npc and cb.npc == j.npc then return cb end
-		if j.objeto and cb.object == j.objeto then return cb end
+-- Lo que el cliente sabe de un objeto sin preguntar al servidor: su tipo.
+local INVTIPO_NADA = { [""] = true, INVTYPE_NON_EQUIP_IGNORE = true, INVTYPE_NON_EQUIP = true }
+local function instantaneo(id)
+	if not (C_Item and C_Item.GetItemInfoInstant) then return nil end
+	local _, tipo, subtipo, ranura, _, clase, subclase = llamar(C_Item.GetItemInfoInstant, id)
+	return clase, subclase, ranura, tipo, subtipo
+end
+
+-- La calidad: la del juego, o la del catálogo de Alfa si ya está cargado
+-- (no se carga aquí: pesa 2 MB y solo lo pide la Enciclopedia o Builds).
+local function calidadDe(id)
+	local C = N.Cliente
+	local q = C and llamar(C.CalidadObjeto, id)
+	if type(q) == "number" then return q end
+	local AD = rawget(_G, "AlfaDatos")
+	if AD and AD.ObjetosListos and AD.ObjetosListos() then
+		local r = AD.Objeto(id)
+		return r and r.calidad or nil
 	end
-	local cb = lista[j.indice]
-	if cb and not cb.npc and not cb.object and not j.npc and not j.objeto then return cb end
 	return nil
 end
 
--- Un objeto es "del jefe" cuando nadie más lo suelta (sus objetos de misión,
--- los objetos nuevos de Forever, raros pero suyos) o, desde poco común,
--- cuando él lo suelta seguido (5 % o más). El resto de lo que suelta desde
--- poco común (recetas, verdes y azules del mundo) va en "botín poco
--- probable", los EXTRA más probables. Lo común que sueltan muchos (tela,
--- comida, pociones, piedras) y lo gris no se listan.
-local PROPIO, EXTRA = 5, 15
+local function nivelDe(id)
+	local AD = rawget(_G, "AlfaDatos")
+	if AD and AD.ObjetosListos and AD.ObjetosListos() then
+		local r = AD.Objeto(id)
+		if r and r.req and r.req > 0 then return r.req end
+	end
+	if C_Item and C_Item.GetItemInfo then
+		local r = { llamar(C_Item.GetItemInfo, id) }
+		local n = legible(r[5])
+		if type(n) == "number" and n > 0 then return n end
+	end
+	return nil
+end
 
-local function clasificar(cb, j)
+-- Un objeto es "del jefe" si es de misión, o desde poco común con el 5 % o
+-- más (o épico); el resto de lo que suelta desde poco común va en "botín poco
+-- probable", los EXTRA más probables. Lo de todos los días (tela, comida,
+-- pociones: consumibles y materiales) y lo gris no se listan. Una calidad que el
+-- juego aún no trae se pide y la página se rehace al llegar (D.Objeto).
+local PROPIO, EXTRA = 5, 15
+D.PROPIO, D.EXTRA = PROPIO, EXTRA
+
+local function clasificar(lista, j)
 	local principal, extra = {}, {}
-	local X = A.Codex
-	if not (cb and type(cb.items) == "table" and X and X.Item) then return principal, extra end
 	local visto = {}
-	local grupo = not j.npc and not j.objeto
-	for _, id in ipairs(cb.items) do
-		if type(id) == "number" and not visto[id] then
+	for _, b in ipairs(lista or {}) do
+		local id = tonumber(b.id)
+		if id and not visto[id] then
 			visto[id] = true
-			local rec = llamar(X.Item, id)
-			if type(rec) == "table" and rec.status ~= "retired" then
-				local chance, suyo, otros = nil, false, false
-				for _, s in ipairs(rec.sources or {}) do
-					if s.type == "drop" and j.npc and s.npc == j.npc then
-						chance, suyo = s.chance, true
-					elseif s.type == "object" and j.objeto and s.object == j.objeto then
-						chance, suyo = s.chance, true
-					else
-						otros = true
-					end
-				end
-				local q = rec.quality
-				local e = { id = id, chance = chance, calidad = q, req = rec.reqLevel, nombre = rec.name, jefe = j.id }
-				if grupo then
-					if (q or 2) >= 2 then principal[#principal + 1] = e end
-				elseif suyo then
-					local seguido = type(chance) == "number" and chance >= PROPIO
-					if not otros and (q == nil or q >= 1) then
-						principal[#principal + 1] = e
-					elseif seguido and (q == nil or q >= 2) then
-						principal[#principal + 1] = e
-					elseif (q or 0) >= 2 then
-						extra[#extra + 1] = e
-					end
+			local clase = instantaneo(id)
+			local diario = (clase == 0 or clase == 7 or clase == 5) and not b.mision
+			if not diario then
+				local q = calidadDe(id)
+				local e = { id = id, chance = b.pct, calidad = q, req = nivelDe(id), jefe = j.id, mision = b.mision }
+				if b.mision then
+					principal[#principal + 1] = e
+				elseif q == nil then
+					if (b.pct or 0) >= PROPIO then principal[#principal + 1] = e else extra[#extra + 1] = e end
+				elseif q >= 4 or (q >= 2 and (b.pct or 0) >= PROPIO) then
+					principal[#principal + 1] = e
+				elseif q >= 2 then
+					extra[#extra + 1] = e
 				end
 			end
 		end
 	end
 	local function porChance(a, b)
-		local ca, cb2 = a.chance or 0, b.chance or 0
-		if ca ~= cb2 then return ca > cb2 end
+		local ca, cb = a.chance or 0, b.chance or 0
+		if ca ~= cb then return ca > cb end
 		return a.id < b.id
 	end
 	sort(principal, porChance)
@@ -413,14 +996,18 @@ local function clasificar(cb, j)
 	return principal, extra
 end
 
--- -> principal, extra (listas de { id, chance, calidad, req, nombre, jefe })
+-- -> principal, extra (listas de { id, chance, calidad, req, jefe, mision })
 function D.BotinDe(key, j)
 	if j.botin then return j.botin, j.extra end
-	local X = A.Codex
-	local inst = X and llamar(X.Instance, key)
-	local lista = type(inst) == "table" and type(inst.bosses) == "table" and inst.bosses or {}
-	j.botin, j.extra = clasificar(jefeCodex(lista, j), j)
-	return j.botin, j.extra
+	local AD = datos()
+	local lista = AD and AD.Botin and j.npc and AD.Botin(tonumber(j.npc)) or nil
+	local principal, extra = clasificar(lista, j)
+	-- (sin datos, o con calidades que aún no llegan, no se guarda: se rehace)
+	local completo = AD ~= nil
+	for _, e in ipairs(principal) do if e.calidad == nil and not e.mision then completo = false end end
+	for _, e in ipairs(extra) do if e.calidad == nil then completo = false end end
+	if completo then j.botin, j.extra = principal, extra end
+	return principal, extra
 end
 
 -- Todo el botín principal de la mazmorra, sin repetir, de mejor a peor.
@@ -445,41 +1032,38 @@ function D.BotinMazmorra(key)
 	return out
 end
 
--- Lo que el cliente sabe de un objeto, sin preguntar al servidor:
--- -> { nombre, calidad, icono, ranura, tipo, link }
-local INVTIPO_NADA = { [""] = true, INVTYPE_NON_EQUIP_IGNORE = true, INVTYPE_NON_EQUIP = true }
-
--- El registro del objeto en el Codex del motor, solo si ya está cargado.
-local function registroDelCodex(id)
-	local X = A.Codex
-	if not (X and X.IsLoaded and llamar(X.IsLoaded)) then return nil end
-	local rec = llamar(X.Item, id)
-	if type(rec) ~= "table" then return nil end
-	return rec, true
+-- 1.5.0 (C8): lo que viste tú de cada jefe: cuántas veces abriste su botín y
+-- cuántas salió cada cosa (lo anota LOOT_OPENED dentro de la mazmorra, abajo).
+-- -> veces que salió, veces que lo abriste | nil
+function D.Visto(npc, item)
+	npc = tonumber(npc)
+	local v = npc and cuenta().vistos
+	local t = type(v) == "table" and v[npc]
+	if type(t) ~= "table" or not tonumber(t.k) or t.k <= 0 then return nil end
+	return tonumber(t[item]) or 0, t.k
 end
 
+-- Lo que el cliente sabe de un objeto, sin preguntar al servidor (si no lo
+-- tiene, se le pide y se avisa al llegar):
+-- -> { nombre, calidad, icono, ranura, tipo, link, req }
 function D.Objeto(e)
 	local C = N.Cliente
 	local id = e.id
 	local o = {}
-	local rec
-	if not e.nombre then rec = registroDelCodex(id) end
-	o.nombre = (C and llamar(C.NombreObjeto, id)) or e.nombre or (rec and rec.name) or (L["Objeto"] .. " " .. tostring(id))
-	o.calidad = (C and llamar(C.CalidadObjeto, id)) or e.calidad or (rec and rec.quality)
-	o.req = e.req or (rec and rec.reqLevel)
+	o.nombre = (C and llamar(C.NombreObjeto, id)) or e.nombre or (L["Objeto"] .. " " .. tostring(id))
+	o.calidad = (C and llamar(C.CalidadObjeto, id)) or e.calidad or calidadDe(id)
+	o.req = e.req or nivelDe(id)
 	o.icono = C and llamar(C.IconoObjeto, id)
 	o.link = C and llamar(C.EnlaceObjeto, id)
-	if C_Item and C_Item.GetItemInfoInstant then
-		local _, tipo, subtipo, ranura = llamar(C_Item.GetItemInfoInstant, id)
-		if type(ranura) == "string" and not INVTIPO_NADA[ranura] then
-			local nombre = _G[ranura]
-			if type(nombre) == "string" and nombre ~= "" then o.ranura = nombre end
-		end
-		if type(subtipo) == "string" and subtipo ~= "" and o.ranura then
-			o.tipo = subtipo
-		elseif type(tipo) == "string" and tipo ~= "" then
-			o.tipo = tipo
-		end
+	local _, _, ranura, tipo, subtipo = instantaneo(id)
+	if type(ranura) == "string" and not INVTIPO_NADA[ranura] then
+		local nombre = _G[ranura]
+		if type(nombre) == "string" and nombre ~= "" then o.ranura = nombre end
+	end
+	if type(subtipo) == "string" and subtipo ~= "" and o.ranura then
+		o.tipo = subtipo
+	elseif type(tipo) == "string" and tipo ~= "" then
+		o.tipo = tipo
 	end
 	if (type(o.calidad) ~= "number" or not o.link) and C and C.PedirObjeto then llamar(C.PedirObjeto, id) end
 	return o
@@ -777,9 +1361,8 @@ function D.MazmorraActual()
 		end
 		return cands[1]
 	end
-	local Dg = A.Dungeons
-	local key = Dg and llamar(Dg.ForMap, mapa)
-	return type(key) == "string" and key or nil
+	-- 1.5.0: por su mapa de instancia (la lista de Alfa), sin Dungeons.ForMap.
+	return CLAVES[mapa]
 end
 
 -- El mapa de la interfaz donde estás (el piso o el ala) | nil. Nada secreto.
@@ -895,6 +1478,23 @@ local function alVencer(encId, nombre)
 					if tonumber(x.npc) == npc then key, j = d.key, x break end
 				end
 				if j then break end
+			end
+		end
+	end
+	-- 1.5.0: en una mazmorra que los datos no traen (las de Forever) o con un
+	-- encuentro que no tienen, el jefe se aprende al vencerlo: su encuentro, su
+	-- PNJ (si se sabe) y su orden.
+	local actual = D.MazmorraActual()
+	if not j and actual and D.MapaDe(actual) then
+		key = actual
+		local a = aprendidas(key)
+		if not a.jefes[encId] then
+			local n = 0
+			for _ in pairs(a.jefes) do n = n + 1 end
+			if n < 40 then
+				a.jefes[encId] = { npc = npcDelEncuentro(encId), orden = n + 1 }
+				jefesCache[key], lista, porEncuentro = nil, nil, nil
+				j = jefePorEncuentro(key, encId, nombre)
 			end
 		end
 	end
@@ -1058,15 +1658,178 @@ N.Evento("QUEST_TURNED_IN", function()
 end)
 
 ---------------------------------------------------------------------------
--- Cachés
+-- 1.5.0: lo que se aprende al jugar
+--   * la entrada por donde entraste (si los datos no la tienen: las de Forever,
+--     o una banda que se entra desde otra instancia), al cambiar de mapa;
+--   * C8: el botín que viste de cada jefe (LOOT_OPENED, una vez por cuerpo);
+--   * C22: en qué piso está cada altura de la mazmorra, por los PNJ que tienes
+--     en el blanco (uno con un solo lugar en la instancia: su altura es la de
+--     ese piso). AlfaDatos.Lugares lo usa (AD.PisoDe) para poner cada punto en
+--     el plano de su piso.
+-- Nada de esto en combate ni con valores secretos.
 ---------------------------------------------------------------------------
+local antesDeEntrar -- { map, x, y } tu lugar justo antes de la pantalla de carga
+N.Evento("PLAYER_LEAVING_WORLD", function()
+	local C = N.Cliente
+	if C and llamar(C.EnInstancia) then antesDeEntrar = nil return end
+	antesDeEntrar = D.Aqui()
+end)
 
-N.Escuchar("CODEX_LOADED", function()
-	olvidarCaches()
-	D.Lista()
-	D.Avisar("codex")
+function D.AprenderEntrada(key, p)
+	if not (type(key) == "string" and MAPA_DE[key] and type(p) == "table" and p.map and p.x and p.y) then return false end
+	local d = D.Info(key)
+	if d and d.entrance and not FOREVER[MAPA_DE[key]] then return false end -- (los datos ya la tienen)
+	local a = aprendidas(key)
+	a.entrada = { m = p.map, x = floor(p.x * 10 + 0.5) / 10, y = floor(p.y * 10 + 0.5) / 10 }
+	lista = nil
+	return true
+end
+
+local function alEntrar()
+	local p = antesDeEntrar
+	antesDeEntrar = nil
+	local C = N.Cliente
+	if not (p and C and llamar(C.EnInstancia)) then return end
+	local mapa = legible(llamar(C.MapaInstancia))
+	local key = type(mapa) == "number" and CLAVES[mapa] or nil
+	if key then D.AprenderEntrada(key, p) end
+end
+N.Evento("PLAYER_ENTERING_WORLD", function() alEntrar() end)
+
+-- C8: el botín de cada jefe que abriste.
+local cuerpos = {} -- GUID -> true (una vez por cuerpo, esta sesión)
+local function contarBotin()
+	local C = N.Cliente
+	if not (C and llamar(C.EnInstancia)) or (InCombatLockdown and InCombatLockdown()) then return end
+	local key = D.MazmorraActual()
+	if not key then return end
+	local jefes = {}
+	for _, j in ipairs(jefesCache[key] or {}) do if j.npc then jefes[tonumber(j.npc)] = true end end
+	if not next(jefes) then return end
+	local n = legible(llamar(rawget(_G, "GetNumLootItems")))
+	if type(n) ~= "number" or n <= 0 then return end
+	local d = cuenta()
+	if type(d.vistos) ~= "table" then d.vistos = {} end
+	local porCuerpo = {}
+	for slot = 1, math.min(n, 30) do
+		local link = legible(llamar(rawget(_G, "GetLootSlotLink"), slot))
+		local item = type(link) == "string" and tonumber(match(link, "item:(%d+)")) or nil
+		local fuentes = { llamar(rawget(_G, "GetLootSourceInfo"), slot) }
+		for i = 1, #fuentes, 2 do
+			local g = legible(fuentes[i])
+			local npc = M.PinJefe and M.PinJefe.NpcDeGuid and M.PinJefe.NpcDeGuid(g) or nil
+			if npc and jefes[npc] and not cuerpos[g] then
+				porCuerpo[g] = porCuerpo[g] or { npc = npc, items = {} }
+				if item then porCuerpo[g].items[item] = true end
+			end
+		end
+	end
+	for g, c in pairs(porCuerpo) do
+		cuerpos[g] = true
+		local t = d.vistos[c.npc]
+		if type(t) ~= "table" then t = { k = 0 } d.vistos[c.npc] = t end
+		t.k = (tonumber(t.k) or 0) + 1
+		for item in pairs(c.items) do t[item] = (tonumber(t[item]) or 0) + 1 end
+	end
+	if next(porCuerpo) then D.Avisar("botin") end
+end
+D.ContarBotin = contarBotin
+N.Evento("LOOT_OPENED", function() contarBotin() end)
+
+-- C22: los pisos. cuenta().pisos[mapa de la instancia][plano] = { zMin, zMax }
+local MARGEN_PISO = 8
+function D.PisoDe(c, z)
+	local t = cuenta().pisos
+	local p = type(t) == "table" and t[tonumber(c) or 0]
+	if type(p) ~= "table" or type(z) ~= "number" then return nil end
+	local mejor, dist
+	for ui, r in pairs(p) do
+		if type(r) == "table" and r[1] and r[2] then
+			local d = (z < r[1] and r[1] - z) or (z > r[2] and z - r[2]) or 0
+			if d <= MARGEN_PISO and (not dist or d < dist) then mejor, dist = tonumber(ui), d end
+		end
+	end
+	return mejor
+end
+
+function D.AprenderPiso(npc)
+	npc = tonumber(npc)
+	local C = N.Cliente
+	if not npc or (InCombatLockdown and InCombatLockdown()) or not (C and llamar(C.EnInstancia)) then return false end
+	local AD = rawget(_G, "AlfaDatos")
+	if not (AD and AD.Listo and AD.Listo() and AD.Mundo) then return false end
+	local mapa = legible(llamar(C.MapaInstancia))
+	local ui = D.MapaUI()
+	if type(mapa) ~= "number" or not ui then return false end
+	local z
+	local n = 0
+	for _, w in ipairs(AD.Mundo(npc)) do
+		if w.c == mapa then n = n + 1 z = w.z end
+	end
+	if n ~= 1 or type(z) ~= "number" then return false end
+	local d = cuenta()
+	if type(d.pisos) ~= "table" then d.pisos = {} end
+	local p = d.pisos[mapa]
+	if type(p) ~= "table" then p = {} d.pisos[mapa] = p end
+	local r = p[ui]
+	if type(r) ~= "table" then
+		p[ui] = { z, z }
+	elseif z >= r[1] and z <= r[2] then
+		return false
+	else
+		r[1], r[2] = math.min(r[1], z), math.max(r[2], z)
+	end
+	if AD.OlvidarCache then AD.OlvidarCache() end
+	return true
+end
+
+N.Evento("PLAYER_TARGET_CHANGED", function()
+	if InCombatLockdown and InCombatLockdown() then return end
+	local C = N.Cliente
+	if not (C and llamar(C.EnInstancia)) then return end
+	local g = legible(llamar(rawget(_G, "UnitGUID"), "target"))
+	local npc = M.PinJefe and M.PinJefe.NpcDeGuid and M.PinJefe.NpcDeGuid(g) or nil
+	if npc then D.AprenderPiso(npc) end
 end)
-N.Escuchar("NAMES_LOADED", function()
-	olvidarCaches()
-	D.Avisar("nombres")
-end)
+
+do
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and AD.PisoDe == nil then AD.PisoDe = function(c, z) return D.PisoDe(c, z) end end
+end
+
+---------------------------------------------------------------------------
+-- Cachés: los nombres llegan del juego cuando los tiene (AD.AlNombre)
+---------------------------------------------------------------------------
+local avisoNombres
+local function nombresLlegaron()
+	if avisoNombres then return end
+	avisoNombres = true
+	local function ya()
+		avisoNombres = nil
+		D.Avisar("nombres")
+	end
+	if N.Despues then N.Despues(0.5, ya) else ya() end
+end
+
+do
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and type(AD.AlNombre) == "function" then
+		AD.AlNombre(function(tipo, id, nombre)
+			local cambio = false
+			if tipo == "pnj" then
+				for _, js in pairs(jefesCache) do
+					for _, j in ipairs(js) do
+						if tonumber(j.npc) == id and j.nombre ~= nombre then j.nombre, cambio = nombre, true end
+					end
+				end
+			elseif tipo == "mision" then
+				for _, qs in pairs(misionesCache) do
+					for _, q in ipairs(qs) do
+						if q.id == id and q.sinNombre then q.title, q.sinNombre, cambio = nombre, nil, true end
+					end
+				end
+			end
+			if cambio then nombresLlegaron() end
+		end)
+	end
+end

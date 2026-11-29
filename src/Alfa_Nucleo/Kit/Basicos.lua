@@ -17,7 +17,6 @@
 
 local _, N = ...
 local K = N.Kit
-local A = N.A
 local L = K.L
 
 local floor, ceil, max, min, type, ipairs, pairs = math.floor, math.ceil, math.max, math.min, type, ipairs, pairs
@@ -416,8 +415,9 @@ end
 ---------------------------------------------------------------------------
 -- Atajo: la tecla (o el botón del mando) de una acción del juego. Clic y
 -- pulsa una tecla (Esc cancela); clic derecho la quita. Una tecla que ya usa
--- otra acción pide un segundo clic. Captura y guarda con el servicio de
--- teclas del motor (Alfa.Gamepad: Capture, Bind, Unbind, WhoUses).
+-- otra acción pide un segundo clic. 1.5.0: la captura y el guardado son de
+-- Alfa (K.Teclas, abajo), con las teclas del propio juego: SetBinding y
+-- SaveBindings, nunca en combate.
 --   K.Atajo(padre, { accion = "CLICK AlfaPescaBoton:LeftButton", ancho = 160 })
 ---------------------------------------------------------------------------
 local atajos = setmetatable({}, { __mode = "k" })
@@ -431,8 +431,237 @@ local function textoDeTecla(k)
 	return k
 end
 
+-- 1.5.0: las teclas de una acción, de Alfa (antes, el servicio del motor).
+--   Te.Texto(accion) -> «Ctrl + N» | nil       la tecla que tiene, en palabras
+--   Te.Teclas(accion) -> { "CTRL-N", ... }     todas las suyas
+--   Te.QuienUsa(accion, tecla) -> nil | { kind = "binding" | "gamepad" | "addon", name, action }
+--   Te.Conflicto(tecla, quien) -> texto        quién la tiene y qué pasa con otro clic
+--   Te.Poner(accion, tecla) -> bool            la pone (quita las suyas del mismo tipo) y guarda
+--   Te.Quitar(accion) -> bool                  quita las suyas (del teclado o del mando) y guarda
+--   Te.Capturar(alTomar) -> bool               espera una tecla: alTomar(tecla | nil = cancelada)
+--   Te.Parar(), Te.Capturando()
+local Te = {}
+K.Teclas = Te
+
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+
+-- Los modificadores, en el orden en que el juego los escribe («ALT-CTRL-SHIFT-N»).
+local MODIFICADORES = {
+	{ "ALT-", "IsAltKeyDown", "ALT_KEY_TEXT", "Alt" },
+	{ "CTRL-", "IsControlKeyDown", "CTRL_KEY_TEXT", "Ctrl" },
+	{ "SHIFT-", "IsShiftKeyDown", "SHIFT_KEY_TEXT", "Mayús" },
+}
+-- Lo que se pulsa solo y no es una tecla para guardar: los modificadores
+-- sueltos y los dos botones del ratón.
+local SUELTAS = {
+	LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true, LMETA = true,
+	RMETA = true, SHIFT = true, CTRL = true, ALT = true, META = true, UNKNOWN = true, BUTTON1 = true, BUTTON2 = true,
+}
+
+-- «SHIFT-PAD1» -> «PAD1», y la lista de sus modificadores.
+local function partes(tecla)
+	local mods, resto, seguir = {}, tecla, true
+	while seguir do
+		seguir = false
+		for _, m in ipairs(MODIFICADORES) do
+			if resto:sub(1, #m[1]) == m[1] and #resto > #m[1] then
+				mods[#mods + 1] = m
+				resto, seguir = resto:sub(#m[1] + 1), true
+			end
+		end
+	end
+	return resto, mods
+end
+local function esDelMando(tecla) return type(tecla) == "string" and (partes(tecla)):sub(1, 3) == "PAD" end
+
+function Te.Nombre(tecla)
+	if type(tecla) ~= "string" or tecla == "" then return nil end
+	local base, mods = partes(tecla)
+	local out = {}
+	for i, m in ipairs(mods) do
+		local g = rawget(_G, m[3])
+		out[i] = type(g) == "string" and g ~= "" and g or m[4]
+	end
+	out[#out + 1] = textoDeTecla(base) or base
+	return table.concat(out, " + ")
+end
+
+-- El contexto de teclas del juego de una acción (si el cliente los tiene).
+local function contexto(accion)
+	local KB = rawget(_G, "C_KeyBindings")
+	if not (KB and KB.GetBindingContextForAction) then return nil end
+	local ok, c = pcall(KB.GetBindingContextForAction, accion)
+	return ok and type(c) == "number" and c or nil
+end
+local function accionEn(tecla, conAddons, ctx)
+	if type(GetBindingAction) ~= "function" then return "" end
+	local ok, a
+	if ctx then ok, a = pcall(GetBindingAction, tecla, conAddons, ctx) else ok, a = pcall(GetBindingAction, tecla, conAddons) end
+	return ok and type(a) == "string" and a or ""
+end
+local function poner(tecla, accion, ctx)
+	if type(SetBinding) ~= "function" then return false end
+	local ok, r
+	if ctx then ok, r = pcall(SetBinding, tecla, accion, ctx) else ok, r = pcall(SetBinding, tecla, accion) end
+	return ok and r ~= false
+end
+local function guardar()
+	if type(SaveBindings) ~= "function" then return end
+	local ok, juego = pcall(GetCurrentBindingSet)
+	pcall(SaveBindings, ok and juego or 1)
+end
+
+function Te.Teclas(accion)
+	local out = {}
+	if type(GetBindingKey) ~= "function" or type(accion) ~= "string" then return out end
+	local ctx = contexto(accion)
+	local ok, lista = pcall(function()
+		if ctx then return { GetBindingKey(accion, nil, ctx) } end
+		return { GetBindingKey(accion) }
+	end)
+	if not ok then return out end
+	for _, t in ipairs(lista) do
+		if type(t) == "string" and t ~= "" then out[#out + 1] = t end
+	end
+	return out
+end
+
+-- Las del tipo que usas ahora (mando o teclado); si no hay, las del otro.
+local function lasQueSeVen(accion)
+	local mando = N.MandoActivo and N.MandoActivo() and true or false
+	local mias, otras = {}, {}
+	for _, t in ipairs(Te.Teclas(accion)) do
+		if esDelMando(t) == mando then mias[#mias + 1] = t else otras[#otras + 1] = t end
+	end
+	return #mias > 0 and mias or otras
+end
+
+function Te.Texto(accion) return Te.Nombre(lasQueSeVen(accion)[1]) end
+
+local function nombreDeAccion(accion)
+	local n = rawget(_G, "BINDING_NAME_" .. tostring(accion))
+	if type(n) == "string" and n ~= "" then return n end
+	return accion
+end
+
+function Te.QuienUsa(accion, tecla)
+	local guardada = accionEn(tecla, false)
+	local viva = accionEn(tecla, true)
+	-- Un addon que puso la suya encima (la que vale al jugar).
+	if viva ~= "" and viva ~= guardada and viva ~= accion then
+		return { kind = "addon", name = L["otro addon"], action = viva }
+	end
+	-- La interfaz de mando del juego, mientras está prendida.
+	local E, KB = rawget(_G, "Enum"), rawget(_G, "C_KeyBindings")
+	local ctx = E and E.BindingContext and E.BindingContext.GamepadModeInGameCore
+	if type(ctx) == "number" and KB and KB.IsBindingContextActive then
+		local ok, activo = pcall(KB.IsBindingContextActive, ctx)
+		local suya = ok and activo == true and accionEn(tecla, false, ctx) or ""
+		if suya ~= "" and suya ~= guardada and suya ~= accion then
+			return { kind = "gamepad", name = nombreDeAccion(suya), action = suya }
+		end
+	end
+	if guardada ~= "" and guardada ~= accion then
+		return { kind = "binding", name = nombreDeAccion(guardada), action = guardada }
+	end
+	return nil
+end
+
+function Te.Conflicto(tecla, quien)
+	local otraVez = L["Haz clic otra vez para ponerla de todos modos."]
+	if type(quien) ~= "table" then return otraVez end
+	if quien.kind == "gamepad" then return string.format(L["La usa el mando del juego: %s."], Te.Nombre(tecla) or tecla) .. " " .. otraVez end
+	if quien.kind == "addon" then return string.format(L["La usa %s: %s."], quien.name, Te.Nombre(tecla) or tecla) .. " " .. otraVez end
+	return string.format(L["La usa «%s»."], quien.name) .. " " .. otraVez
+end
+
+function Te.Poner(accion, tecla)
+	if enCombate() or type(tecla) ~= "string" then return false end
+	local ctx = contexto(accion)
+	local mando, quitadas = esDelMando(tecla), {}
+	for _, vieja in ipairs(Te.Teclas(accion)) do
+		if vieja ~= tecla and esDelMando(vieja) == mando then
+			poner(vieja, nil, ctx)
+			quitadas[#quitadas + 1] = vieja
+		end
+	end
+	if not poner(tecla, accion, ctx) then
+		for _, vieja in ipairs(quitadas) do poner(vieja, accion, ctx) end
+		return false
+	end
+	guardar()
+	return true
+end
+
+function Te.Quitar(accion)
+	if enCombate() then return false end
+	local ctx = contexto(accion)
+	for _, t in ipairs(lasQueSeVen(accion)) do poner(t, nil, ctx) end
+	guardar()
+	return true
+end
+
+-- La espera de una tecla: un marco a pantalla completa que lee el teclado
+-- (y los botones del mando), nunca el ratón; se va solo a los 20 s, con Esc
+-- o al entrar en combate.
+local ESPERA_MAX = 20
+local espera -- { alTomar, desde }
+local captura
+local function modificadores()
+	local s = ""
+	for _, m in ipairs(MODIFICADORES) do
+		local f = rawget(_G, m[2])
+		if type(f) == "function" then
+			local ok, abajo = pcall(f)
+			if ok and abajo == true then s = s .. m[1] end
+		end
+	end
+	return s
+end
+function Te.Capturando() return captura ~= nil and captura:IsShown() and espera ~= nil end
+function Te.Parar(tecla)
+	local e = espera
+	espera = nil
+	if captura then
+		if captura.EnableKeyboard then pcall(captura.EnableKeyboard, captura, false) end
+		if captura.EnableGamePadButton then pcall(captura.EnableGamePadButton, captura, false) end
+		captura:Hide()
+	end
+	if e and e.alTomar then e.alTomar(tecla) end
+end
+local function tomar(base)
+	if not espera or type(base) ~= "string" or SUELTAS[base] then return end
+	local mods = modificadores()
+	if base == "ESCAPE" and mods == "" then Te.Parar(nil) return end
+	Te.Parar(mods .. base)
+end
+function Te.Capturar(alTomar)
+	if enCombate() then return false end
+	if not captura then
+		captura = CreateFrame("Frame", "AlfaTeclaEspera", UIParent)
+		captura:SetAllPoints(UIParent)
+		captura:SetFrameStrata("FULLSCREEN_DIALOG")
+		captura:SetScript("OnKeyDown", function(_, tecla) tomar(tecla) end)
+		pcall(captura.SetScript, captura, "OnGamePadButtonDown", function(_, boton) tomar(boton) end)
+		captura:SetScript("OnUpdate", function()
+			if espera and ((GetTime and GetTime() or 0) - espera.desde >= ESPERA_MAX or enCombate()) then Te.Parar(nil) end
+		end)
+		captura:EnableMouse(false)
+		if K.SinRaton then K.SinRaton(captura, "AlfaTeclaEspera") end
+		captura:Hide()
+	end
+	if espera then Te.Parar(nil) end
+	espera = { alTomar = alTomar, desde = GetTime and GetTime() or 0 }
+	captura:Show()
+	if captura.EnableKeyboard then pcall(captura.EnableKeyboard, captura, true) end
+	if captura.EnableGamePadButton then pcall(captura.EnableGamePadButton, captura, true) end
+	if captura.SetPropagateKeyboardInput then pcall(captura.SetPropagateKeyboardInput, captura, false) end
+	return true
+end
+if N.Evento then N.Evento("PLAYER_REGEN_DISABLED", function() if espera then Te.Parar(nil) end end) end
+
 -- 1.4.9 (U14): quién usa ya una tecla, en palabras cortas (para el botón).
--- quien = lo que da Gamepad.WhoUses: { kind = "binding" | "gamepad" | "addon", name, action }
+-- quien = lo que da Te.QuienUsa: { kind = "binding" | "gamepad" | "addon", name, action }
 local function cortoLetras(s, n)
 	if type(s) ~= "string" then return nil end
 	local out, i, letras = {}, 1, 0
@@ -458,9 +687,7 @@ function K.Atajo(padre, opts)
 	local b = K.Boton(padre, "", nil, { tipo = "secundario", ancho = opts.ancho or 160 })
 	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	b.alfaAccion = opts.accion
-	local function G() return A and A.Gamepad end
 	function b:Leer()
-		local g = G()
 		local texto, color
 		if self.alfaEsperando then
 			texto, color = L["Pulsa una tecla…"], "acento"
@@ -470,11 +697,7 @@ function K.Atajo(padre, opts)
 		elseif self.alfaDice then
 			texto, color = self.alfaDice, "aviso"
 		else
-			local k = g and g.KeyText and g.KeyText(self.alfaAccion)
-			if not k and GetBindingKey then
-				local ok, k1 = pcall(GetBindingKey, self.alfaAccion)
-				k = ok and textoDeTecla(k1) or nil
-			end
+			local k = Te.Texto(self.alfaAccion)
 			texto, color = k or L["Sin tecla"], k and "texto" or "textoTenue"
 		end
 		self:SetTexto(texto)
@@ -482,48 +705,41 @@ function K.Atajo(padre, opts)
 		self:SetAncho(max(opts.ancho or 160, self:AnchoNatural()))
 	end
 	b.alClic = function(self, boton)
-		local g = G()
-		if not (g and g.Capture) or (InCombatLockdown and InCombatLockdown()) then return end
+		if enCombate() then return end
 		if boton == "RightButton" then
-			if g.IsCapturing and g.IsCapturing() then g.StopCapture(nil) return end
+			if Te.Capturando() then Te.Parar(nil) return end
 			self.alfaArmada, self.alfaDice = nil, nil
-			g.Unbind(self.alfaAccion)
+			Te.Quitar(self.alfaAccion)
 			self:Leer()
 			return
 		end
 		if self.alfaArmada then
 			local k = self.alfaArmada
 			self.alfaArmada = nil
-			if not g.Bind(self.alfaAccion, k) then self.alfaDice = L["El juego no aceptó esa tecla."] end
+			if not Te.Poner(self.alfaAccion, k) then self.alfaDice = L["El juego no aceptó esa tecla."] end
 			self:Leer()
 			return
 		end
 		self.alfaEsperando, self.alfaDice = true, nil
 		self:Leer()
-		g.Capture({
-			chords = g.ChordAllowed and g.ChordAllowed(self.alfaAccion),
-			say = function(t) self.alfaDice = t self:Leer() end,
-			done = function(k)
-				self.alfaEsperando, self.alfaDice = nil, nil
-				if k then
-					local quien = g.WhoUses and g.WhoUses(self.alfaAccion, k)
-					if quien then
-						self.alfaArmada = k
-						self.alfaQuien = quien
-						K.Despues(5, function() if self.alfaArmada == k then self.alfaArmada = nil self:Leer() end end)
-					elseif not g.Bind(self.alfaAccion, k) then
-						self.alfaDice = L["El juego no aceptó esa tecla."]
-					end
+		Te.Capturar(function(k)
+			self.alfaEsperando, self.alfaDice = nil, nil
+			if k then
+				local quien = Te.QuienUsa(self.alfaAccion, k)
+				if quien then
+					self.alfaArmada = k
+					self.alfaQuien = quien
+					K.Despues(5, function() if self.alfaArmada == k then self.alfaArmada = nil self:Leer() end end)
+				elseif not Te.Poner(self.alfaAccion, k) then
+					self.alfaDice = L["El juego no aceptó esa tecla."]
 				end
-				self:Leer()
-				if g.UpdateDriver then g.UpdateDriver() end
-			end,
-		})
+			end
+			self:Leer()
+		end)
 	end
 	K.ConInfo(b, function(self)
-		local g = G()
-		if self.alfaArmada and g and g.ConflictText and self.alfaQuien then
-			return L["Esa tecla ya tiene dueño"], g.ConflictText(self.alfaArmada, self.alfaQuien)
+		if self.alfaArmada and self.alfaQuien then
+			return L["Esa tecla ya tiene dueño"], Te.Conflicto(self.alfaArmada, self.alfaQuien)
 		end
 		return opts.titulo, L["Haz clic y pulsa la tecla que quieras (Esc cancela). Clic derecho la quita."]
 	end)

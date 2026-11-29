@@ -6,11 +6,10 @@
 --   todo tu equipo y la debilidad de resurrección a tu nivel) y cómo va ya tu
 --   equipo. Una vez por caída; siempre fuera de combate (un espíritu no pelea).
 --
---   La flecha: con «Cuerpo o ángel» del motor encendido (qol.deathHelper), el
---   motor ya la apunta y la sostiene a lo que conviene (QoL/Death.lua); Lya
---   lee su consejo (A.QoL.GetDeathAdvice) para que digan lo mismo. Sin él,
---   Lya pone la flecha en tu cuerpo (C_DeathInfo.GetCorpseMapPosition, en
---   0-100 para Nav.SetTarget) y te ofrece «Llévame a mi cuerpo».
+--   La flecha: Lya la pone en tu cuerpo (C_DeathInfo.GetCorpseMapPosition, en
+--   0-100 para N.Viaje.Destino) cuando conviene correr, y siempre te ofrece
+--   «Vuelve a tu cuerpo». 1.5.0: la cuenta es solo de Alfa (sin el consejo
+--   del motor): la debilidad sale de tu nivel (Forever: nada hasta el 10).
 --   lya.muerte lo apaga.
 --
 --   Mu.Consejo() -> { cuerpoYd, cuerpoSeg, choice, sickness, via, mapa, x, y, motor } | nil
@@ -18,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -40,17 +38,11 @@ local function esEspiritu() return UnitIsGhost and si(UnitIsGhost("player")) or 
 
 local function nivel() return num(UnitLevel and UnitLevel("player")) or 1 end
 
--- La debilidad a tu nivel: la que da el motor (lo que el juego te dio la última vez).
+-- La debilidad de resurrección a tu nivel (Forever: ninguna hasta el 10).
 local function debilidad()
-	local Q = A.QoL
-	local D = type(Q) == "table" and Q.Death
-	if type(D) == "table" and type(D.Sickness) == "function" then
-		local st = type(Q.State) == "function" and Q.State() or nil
-		local ok, s = pcall(D.Sickness, nivel(), type(st) == "table" and st.resSickness or nil)
-		if ok and tonumber(s) then return tonumber(s) end
-	end
 	return nivel() <= 10 and 0 or DEBIL
 end
+Mu.Debilidad = debilidad
 
 local function distancia(yd)
 	if type(N.Viaje.Distancia) == "function" then
@@ -106,17 +98,8 @@ local function cuerpoPropio()
 	return c
 end
 
--- Lo que conviene. Primero lo del motor (para que la flecha y Lya digan lo mismo).
+-- Lo que conviene (1.5.0: la cuenta de Alfa, sin el consejo del motor).
 function Mu.Consejo()
-	local Q = A.QoL
-	if type(Q) == "table" and type(Q.GetDeathAdvice) == "function" then
-		local ok, a = pcall(Q.GetDeathAdvice)
-		if ok and type(a) == "table" and a.choice then
-			return { motor = true, choice = a.choice, cuerpoYd = num(a.corpseYards), cuerpoSeg = num(a.corpseSeconds),
-				angelYd = num(a.healerYards), sickness = num(a.sickness) or debilidad(), via = type(a.via) == "string" and a.via or nil,
-				mapa = num(a.corpseMap), x = num(a.corpseX), y = num(a.corpseY) }
-		end
-	end
 	local c = cuerpoPropio()
 	if not c then return nil end
 	local s = debilidad()

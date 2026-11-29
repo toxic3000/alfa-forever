@@ -12,7 +12,8 @@
 Textos.lua
 Datos.lua
 Niveles.lua
-TerrenoDatos.lua
+Territorios.lua
+Exploracion.lua
 Capas.lua
 Pines.lua
 DistanciaPines.lua
@@ -20,6 +21,7 @@ Entradas.lua
 Descubrir.lua
 VueloCerca.lua
 Peligros.lua
+ServiciosDatos.lua
 Servicios.lua
 Horarios.lua
 MisionesColor.lua

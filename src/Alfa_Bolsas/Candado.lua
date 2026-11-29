@@ -51,7 +51,7 @@
 --   AlfaBolsas.AvisarCandado(id, link, donde)
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 
 local type, pairs, ipairs, tonumber, tostring, format = type, pairs, ipairs, tonumber, tostring, string.format
@@ -438,24 +438,6 @@ if N.LineasObjeto then
 		local dr, dg, db = M.Color("textDim", 0.7, 0.7, 0.75)
 		tooltip:AddLine(L["No se borra ni se vende por error. Alt+clic derecho para quitarlo."], dr, dg, db, true)
 	end)
-end
-
----------------------------------------------------------------------------
--- La regla del motor: lo protegido no se vende ni se borra solo
----------------------------------------------------------------------------
-
-do
-	local Q = A.QoL
-	local Mk = Q and Q.Marks
-	if type(Mk) == "table" and type(Mk.Protected) == "function" and not Mk.alfaCandado then
-		local antes = Mk.Protected
-		Mk.Protected = function(id)
-			local ok, si = pcall(Cd.ProtegeID, id)
-			if ok and si then return true end
-			return antes(id)
-		end
-		Mk.alfaCandado = true
-	end
 end
 
 -- 1.4.8: la venta y las marcas propias de Alfa (Alfa_Comodidades/Calidad.lua y

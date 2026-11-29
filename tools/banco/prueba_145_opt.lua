@@ -148,7 +148,7 @@ end)
 PASO("15: lo que cambia justo al entrar sí se ve (el pintado se junta, no se pierde)", function()
   -- Un paso que cambia: el rastreador lo pinta en la siguiente tanda.
   local antes = pintadas
-  A.Fire("STEP_UPDATED")
+  A.Fire("ALFA_GUIA_AVANCE") -- (puente 1.5.0: el aviso del motor propio; antes STEP_UPDATED)
   RUN_TIMERS(2)
   REVISA(pintadas > antes, "un cambio del paso después de entrar ya no repinta el rastreador")
   antes = pintadas

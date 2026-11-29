@@ -45,7 +45,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local U, L, ID = M.U, M.L, M.ID
 
@@ -789,8 +788,8 @@ local function lugarDe(z)
 end
 
 function Gu.PintarMapa(forzar)
-	local P = A.Pins
-	if not (P and P.SetLayer) then return end
+	local P = N.Pines
+	if not (P and P.Capa) then return end
 	local visible = N.Get(ID, "guaridasMapa") ~= false and on("compartir")
 	local pins, partes = {}, {}
 	if visible then
@@ -819,9 +818,9 @@ function Gu.PintarMapa(forzar)
 	local f = table.concat(partes, "|")
 	if forzar or f ~= firmaMapa then
 		firmaMapa = f
-		pcall(P.SetLayer, CAPA_MAPA, pins, { world = true, minimap = false, edge = false })
+		pcall(P.Capa, CAPA_MAPA, pins, { world = true, minimap = false, edge = false })
 	end
-	pcall(P.SetLayerVisible, CAPA_MAPA, visible)
+	pcall(P.Visible, CAPA_MAPA, visible)
 end
 
 ---------------------------------------------------------------------------
@@ -837,9 +836,8 @@ local function revisarPlacas()
 	end
 end
 
-N.Evento("NAME_PLATE_UNIT_ADDED", function(_, unit) if type(unit) == "string" then leerUnidad(unit) end end)
-N.Evento("PLAYER_TARGET_CHANGED", function() leerUnidad("target") end)
-N.Evento("UPDATE_MOUSEOVER_UNIT", function() leerUnidad("mouseover") end)
+-- 1.5.0 (O51): por el oído común del Núcleo (N.AlVerUnidad).
+N.AlVerUnidad("manada.guaridas", function(unit) leerUnidad(unit) end, { enCombate = true })
 -- Otra zona u otra capa: no se sabe hasta ver otra criatura.
 N.Evento("ZONE_CHANGED_NEW_AREA", olvidarMia)
 N.Evento("PLAYER_ENTERING_WORLD", olvidarMia)

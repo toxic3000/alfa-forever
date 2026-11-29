@@ -1,150 +1,142 @@
--- Alfa (docs/INTERFAZ.md): el clic izquierdo abre o cierra la ventana
--- principal de Alfa (y trae de vuelta un Alfa oculto); ocultar Alfa queda en
--- el menu del clic derecho, que conserva los accesos a cada modulo. El resto
--- es el de Polestar:
+-- Alfa - el lobo del minimapa (toxic3000 / La Jauría). GPL-3.0.
 --
--- A Polestar button on the edge of the minimap (setting maps.minimapButton,
--- on by default): click hides or shows everything Polestar shows
--- (Polestar.ToggleHidden; docs/ARCHITECTURE.md, "Hiding Polestar"), and
--- while Polestar is hidden the button stays, its logo greyed and dimmed, as
--- the way back; right-click opens Polestar's menu (the guide window, the
--- arrow, hiding, the guides, Lookup, the settings, a report), drag moves it
--- around the edge. Where it sits is
--- maps.minimapButtonAngle, in degrees (0 = east, counter-clockwise); on a
--- square minimap (GetMinimapShape, set by minimap addons) it rides the
--- square's edge instead of the circle.
+-- 1.5.0: escrito de nuevo para Alfa (paquete 2), con el mismo aspecto y lo
+-- mismo al usarlo:
+--   * clic: abre o cierra la ventana de Alfa (y trae de vuelta un Alfa oculto);
+--   * clic derecho: el menú de Alfa (el mismo de todas las entradas);
+--   * arrastrar: lo mueve por la orilla del minimapa (maps.minimapButtonAngle,
+--     en grados: 0 = este, contra el reloj; en un minimapa cuadrado va por la
+--     orilla del cuadrado);
+--   * con Alfa oculto se queda, gris y tenue: es el camino de vuelta.
+-- Se llama AlfaMinimapButton (su ícono, AlfaMinimapButtonIcon) y es hijo de
+-- Minimap: los addons que juntan botones del minimapa lo toman como a
+-- cualquiera, y si uno lo movió a su panel, el lugar es suyo (arrastrar o
+-- un minimapa de otro tamaño ya no lo regresan a la orilla).
+-- La lista de addons del juego hace lo mismo con Alfa_OnAddonCompartment*.
+-- Con maps.minimapButton apagado no se crea nada.
 --
--- Minimap button collectors (a flyout or a row of buttons gathered from
--- the minimap's named children) take it as they take any addon's button:
--- it is a Button named PolestarMinimapButton, a child of Minimap, with its
--- icon at button.Icon. Once one has moved it (into its own panel, or onto
--- its own row), the button is theirs to place: a drag or a resized
--- minimap no longer pulls it back to the edge, and click and right-click
--- work as before.
---
--- The game's addon compartment (the minimap's addon list, on clients that
--- have one: AddonCompartmentFrame) does the same through the globals the
--- .toc names: Polestar_OnAddonCompartmentClick / OnEnter / OnLeave.
---
--- Cost: nothing for a player who turned it off (no frame exists until the
--- setting is first on).
+--   AlfaBase.Minimapa = Mm
+--   Mm.Globo(dueno, arrastre, abre)   el cuadro del ratón (también el del botón flotante y el del Esc)
+--   Mm.PintarOculto(boton)            gris y tenue mientras Alfa está oculto
+--   Mm.Menu(ancla)                    el menú de Alfa junto a `ancla`
+--   Mm.AbrirAlfa()                    el clic de todas las entradas
+--   Mm.Refrescar()                    lo pone, lo quita o lo acomoda según los ajustes
+--   Mm.Boton()                        el botón (nil si nunca se creó)
 
-local ADDON, ns = ...
+local _, ns = ...
 local B = AlfaBase
-local Maps = ns.Maps
-local L = ns.L
+local T = B.T
 
-local abs, floor, max = math.abs, math.floor, math.max
-local cos, sin, atan2, rad, deg = math.cos, math.sin, math.atan2, math.rad, math.deg
+local abs, floor, max, cos, sin, atan2, rad, deg = math.abs, math.floor, math.max, math.cos, math.sin, math.atan2, math.rad, math.deg
 
-local SIZE = 32
-local EDGE = 5 -- pixels past the minimap's edge, so the button sits on its border
+local Mm = {}
+B.Minimapa = Mm
 
-local button
--- Where place() last put the button: "CENTER" of Minimap at these offsets.
-local placedX, placedY
+local LADO = 32 -- el botón
+local FUERA = 5 -- cuánto sale de la orilla del minimapa (queda sobre su borde)
+local VERDE = { 0.545, 0.878, 0.306 } -- el acento de La Jauría, sin el Kit
 
--- Whether the button still sits where place() put it (or nowhere yet). A
--- collector that reparented it or anchored it elsewhere owns its place.
-local function ours()
-	if button:GetParent() ~= Minimap then return false end
-	if placedX == nil then return true end
-	local point, rel, relPoint, x, y = button:GetPoint(1)
-	if point == nil then return true end
-	return point == "CENTER" and rel == Minimap and relPoint == "CENTER"
-		and abs((x or 0) - placedX) < 0.5 and abs((y or 0) - placedY) < 0.5
-end
+local boton
+local puestoX, puestoY -- donde lo dejó acomodar(): el centro del minimapa más esto
 
-local function angle()
-	local a = tonumber(B.Ajuste("maps.minimapButtonAngle"))
-	return a and a % 360 or 225
-end
-
-local function place(a)
-	if not ours() then return end
-	local x, y = cos(rad(a)), sin(rad(a))
-	if GetMinimapShape and GetMinimapShape() == "SQUARE" then
-		local m = max(abs(x), abs(y))
-		x, y = x / m, y / m
-	end
-	placedX, placedY = x * (Minimap:GetWidth() / 2 + EDGE), y * (Minimap:GetHeight() / 2 + EDGE)
-	button:ClearAllPoints()
-	button:SetPoint("CENTER", Minimap, "CENTER", placedX, placedY)
-end
-
--- The cursor's angle around the minimap's centre, in whole degrees.
-local function cursorAngle()
-	local mx, my = Minimap:GetCenter()
-	local scale = Minimap:GetEffectiveScale()
-	local cx, cy = GetCursorPosition()
-	return floor(deg(atan2(cy / scale - my, cx / scale - mx)) + 0.5) % 360
-end
-
--- The tooltip of the minimap button, the floating button (UI/Launcher.lua)
--- and the compartment's row: what a click does now, the menu, then `drag`.
--- opens: the click opens Alfa's main window (the minimap button's, Alfa).
--- 1.4.8: el Kit de Alfa (carga después del motor; el botón sale al entrar).
-local function kit()
+local function Kit()
 	local Nu = rawget(_G, "AlfaNucleo")
 	local K = type(Nu) == "table" and rawget(Nu, "Kit")
 	return type(K) == "table" and K or nil
 end
+
 local function acento()
-	local K = kit()
+	local K = Kit()
 	if K and K.Acento then return K.Acento() end
-	return 0.545, 0.878, 0.306 -- el verde de La Jauría
+	return VERDE[1], VERDE[2], VERDE[3]
 end
 
-function Maps.ButtonTip(owner, drag, opens)
-	local click
-	if opens then
-		click = B.Oculto() and { ns.T("Alfa está oculto: clic para mostrarlo y abrir su ventana"), acento() }
-			or ns.T("Clic: abrir o cerrar la ventana de Alfa")
-	else
-		click = B.Oculto() and { L["Alfa is hidden: click to show"], acento() } or L["Click: hide Alfa"]
+local function globo() local K = Kit() return K and K.Piezas end
+
+-- Sigue donde lo pusimos (o en ningún lado aún): si otro addon lo cambió de
+-- padre o de ancla, el lugar es de ese addon.
+local function esNuestro()
+	if boton:GetParent() ~= Minimap then return false end
+	if puestoX == nil then return true end
+	local p, rel, relP, x, y = boton:GetPoint(1)
+	if p == nil then return true end
+	return p == "CENTER" and rel == Minimap and relP == "CENTER"
+		and abs((x or 0) - puestoX) < 0.5 and abs((y or 0) - puestoY) < 0.5
+end
+
+local function anguloGuardado()
+	local a = tonumber(B.Ajuste("maps.minimapButtonAngle"))
+	if not a then return 225 end
+	return a % 360
+end
+
+local function acomodar(angulo)
+	if not esNuestro() then return end
+	local dx, dy = cos(rad(angulo)), sin(rad(angulo))
+	if GetMinimapShape and GetMinimapShape() == "SQUARE" then
+		local m = max(abs(dx), abs(dy))
+		dx, dy = dx / m, dy / m
 	end
-	-- Alfa 1.3.7: el numerito rojo dice qué es (la misma cuenta que la campanita).
-	local avisos
+	puestoX = dx * (Minimap:GetWidth() / 2 + FUERA)
+	puestoY = dy * (Minimap:GetHeight() / 2 + FUERA)
+	boton:ClearAllPoints()
+	boton:SetPoint("CENTER", Minimap, "CENTER", puestoX, puestoY)
+end
+
+-- El ángulo del cursor alrededor del centro del minimapa, en grados enteros.
+local function anguloCursor()
+	local cx, cy = Minimap:GetCenter()
+	local s = Minimap:GetEffectiveScale()
+	local x, y = GetCursorPosition()
+	return floor(deg(atan2(y / s - cy, x / s - cx)) + 0.5) % 360
+end
+
+-- El cuadro del ratón: qué hace el clic ahora, el menú, los avisos sin ver
+-- (la cuenta de la campanita) y, si se puede, cómo moverlo.
+function Mm.Globo(dueno, arrastre)
+	local lineas = {}
+	if B.Oculto() then
+		local r, g, b = acento()
+		lineas[1] = { T("Alfa está oculto: clic para mostrarlo y abrir su ventana"), r, g, b }
+	else
+		lineas[1] = T("Clic: abrir o cerrar la ventana de Alfa")
+	end
+	lineas[2] = T("Clic derecho: menú")
 	local Nu = rawget(_G, "AlfaNucleo")
 	local n = type(Nu) == "table" and type(Nu.AvisosSinVer) == "function" and Nu.AvisosSinVer() or 0
 	if n > 0 and type(Nu.TextoSinVer) == "function" then
-		avisos = { Nu.TextoSinVer(n) .. ": " .. ns.T("clic en el número rojo para verlos"), acento() }
+		local r, g, b = acento()
+		lineas[#lineas + 1] = { Nu.TextoSinVer(n) .. ": " .. T("clic en el número rojo para verlos"), r, g, b }
 	end
-	local lines = { click, L["Right-click: menu"] }
-	if avisos then lines[#lines + 1] = avisos end
-	if drag then lines[#lines + 1] = drag end
-	ns.Widgets.Tooltip(owner, "ANCHOR_LEFT", "Alfa", lines)
+	if arrastre then lineas[#lineas + 1] = arrastre end
+	local P = globo()
+	if P and P.Globo then P.Globo(dueno, "ANCHOR_LEFT", "Alfa", lineas) end
 end
 
-local function showTip(self)
-	local own = self == button
-	Maps.ButtonTip(self, own and L["Drag: move it around the minimap"] or nil, true)
+local function quitarGlobo(dueno)
+	local P = globo()
+	if P and P.OcultarGlobo then P.OcultarGlobo(dueno)
+	elseif GameTooltip and GameTooltip:GetOwner() == dueno then GameTooltip:Hide() end
 end
 
--- The look of a way back (this button, the floating one) while Polestar is
--- hidden: its logo greyed and dimmed.
-function Maps.PaintHidden(b)
-	local icon = b and b.Icon
-	if not icon then return end
-	local hidden = B.Oculto()
-	icon:SetDesaturated(hidden)
-	icon:SetAlpha(hidden and 0.4 or 1)
+local function globoPropio(self)
+	Mm.Globo(self, self == boton and T("Arrastrar: moverlo alrededor del minimapa") or nil)
 end
 
--- Polestar's menu from the minimap button, the floating button or the
--- compartment, opening beside `anchor`: the guide window, the arrow
--- (nav.arrow), hiding Polestar and whether that keeps the arrow, then the
--- windows, which bring a hidden Polestar back first.
-function Maps.ShowMenu(anchor)
-	-- Alfa 1.3.2: el mismo menú de Alfa en todas partes (UI/Options.lua).
-	local O = B.Ventana -- (N.Ventana: la ventana de Alfa, UI/Options.lua)
-	if O and O.MenuAlfa then return O.MenuAlfa(anchor) end
+function Mm.PintarOculto(b)
+	local icono = b and b.Icon
+	if not icono then return end
+	local oculto = B.Oculto() and true or false
+	icono:SetDesaturated(oculto)
+	icono:SetAlpha(oculto and 0.4 or 1)
 end
 
--- Alfa 1.3.2: el clic de cualquier entrada (este botón, la lista de addons,
--- el botón del menú Esc) hace lo mismo: abre o cierra la ventana de Alfa,
--- trayendo de vuelta un Alfa oculto.
-function Maps.OpenAlfa()
+function Mm.Menu(ancla)
+	local V = B.Ventana -- la ventana de Alfa (UI/Options.lua)
+	if V and V.MenuAlfa then return V.MenuAlfa(ancla) end
+end
+
+function Mm.AbrirAlfa()
 	if B.Oculto() then
 		B.Ocultar(false)
 		B.Emitir("SHOW_OPTIONS")
@@ -153,115 +145,107 @@ function Maps.OpenAlfa()
 	end
 end
 
--- The addon compartment's entry (Polestar.toc). The client passes the
--- addon's name, the mouse button and the compartment's row.
-function Alfa_OnAddonCompartmentClick(_, which, row)
-	if which == "RightButton" then
-		Maps.ShowMenu(row or UIParent)
-	else
-		Maps.OpenAlfa()
-	end
+-- La lista de addons del juego (el .toc nombra estas funciones).
+function Alfa_OnAddonCompartmentClick(_, cual, fila)
+	if cual == "RightButton" then Mm.Menu(fila or UIParent) else Mm.AbrirAlfa() end
+end
+function Alfa_OnAddonCompartmentEnter(_, fila)
+	if fila then globoPropio(fila) end
+end
+function Alfa_OnAddonCompartmentLeave(_, fila)
+	quitarGlobo(fila)
 end
 
-function Alfa_OnAddonCompartmentEnter(_, row)
-	if row then showTip(row) end
-end
-
-function Alfa_OnAddonCompartmentLeave(_, row)
-	if ns.Widgets then ns.Widgets.HideTooltip(row) end
-end
-
-local function build()
-	if button then return button end
-	local W = ns.Widgets
-	local K = kit()
-	if not (W and K and K.Pintar and Minimap) then return nil end
-	button = B.MarcoBajo("Button", "AlfaMinimapButton", Minimap)
-	button:SetSize(SIZE, SIZE)
-	button:SetFrameStrata("MEDIUM")
-	button:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 8)
-	button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	button:RegisterForDrag("LeftButton")
-	-- 1.4.8: el círculo y el brillo, del Kit (K.Medio, K.Color, K.Pintar).
-	local back = button:CreateTexture(nil, "BACKGROUND")
-	back:SetTexture(K.Medio("circle"))
-	K.Pintar(back, function(tx) tx:SetVertexColor(K.Color("panel")) end)
-	back:SetAllPoints(button)
-	-- Named PolestarMinimapButtonIcon: minimap tidiers that stand a proxy in
-	-- for the button (Leatrix Plus's Enhance minimap) take its icon from
-	-- _G[name .. "Icon"]; without it they took the last small region, the
-	-- hover's plain circle, and showed that as Polestar's icon.
-	local logo = button:CreateTexture("AlfaMinimapButtonIcon", "ARTWORK")
+local function crear()
+	if boton then return boton end
+	local K = Kit()
+	if not (K and K.Pintar and K.Medio and K.Color and Minimap) then return nil end
+	local b = B.MarcoBajo("Button", "AlfaMinimapButton", Minimap)
+	b:SetSize(LADO, LADO)
+	b:SetFrameStrata("MEDIUM")
+	b:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 8)
+	b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	b:RegisterForDrag("LeftButton")
+	local fondo = b:CreateTexture(nil, "BACKGROUND")
+	fondo:SetTexture(K.Medio("circle"))
+	fondo:SetAllPoints(b)
+	K.Pintar(fondo, function(t) t:SetVertexColor(K.Color("panel")) end)
+	-- Con nombre: los que ordenan el minimapa toman el ícono de _G[nombre .. "Icon"].
+	local logo = b:CreateTexture("AlfaMinimapButtonIcon", "ARTWORK")
 	logo:SetTexture(K.Medio("logo"))
-	logo:SetSize(SIZE - 10, SIZE - 10)
-	logo:SetPoint("CENTER", button, "CENTER", 0, 0)
-	button.Icon = logo
-	-- The hover: the accent at 25 %, the strength in its colour (kept through
-	-- theme repaints) and put back after any SetAlpha: in the client a
-	-- texture's SetAlpha sets that same alpha, so a button bar showing our
-	-- regions again at full alpha turned it into an opaque disc over the logo.
-	local hover = button:CreateTexture(nil, "HIGHLIGHT")
-	hover:SetTexture(K.Medio("circle"))
-	local function pintarBrillo(tx)
-		local r, g, b, a = K.Color("acento")
-		tx:SetVertexColor(r, g, b, (a or 1) * 0.25)
+	logo:SetSize(LADO - 10, LADO - 10)
+	logo:SetPoint("CENTER", b, "CENTER", 0, 0)
+	b.Icon = logo
+	-- El brillo al pasar el ratón: el acento a un cuarto. Una barra de botones
+	-- que le pone SetAlpha(1) a nuestras texturas lo volvía un disco opaco
+	-- sobre el logo: tras cada SetAlpha se vuelve a pintar.
+	local brillo = b:CreateTexture(nil, "HIGHLIGHT")
+	brillo:SetTexture(K.Medio("circle"))
+	brillo:SetAllPoints(b)
+	local function pintarBrillo(t)
+		local r, g, bl, a = K.Color("acento")
+		t:SetVertexColor(r, g, bl, (a or 1) * 0.25)
 	end
-	K.Pintar(hover, pintarBrillo)
-	if hooksecurefunc then hooksecurefunc(hover, "SetAlpha", pintarBrillo) end
-	hover:SetAllPoints(button)
-	button.Hover = hover
-	button:SetScript("OnClick", function(self, which)
-		if which == "RightButton" then
-			W.HideTooltip(self)
-			Maps.ShowMenu(self)
-		else
-			-- Alfa: the left click opens or closes the main window, bringing a
-			-- hidden Alfa back first (hiding it is in the menu).
-			Maps.OpenAlfa()
-			-- The tooltip under the cursor says what the next click does.
-			if GameTooltip and GameTooltip:GetOwner() == self then showTip(self) end
+	K.Pintar(brillo, pintarBrillo)
+	if hooksecurefunc then hooksecurefunc(brillo, "SetAlpha", pintarBrillo) end
+	b.Hover = brillo
+	b:SetScript("OnClick", function(self, cual)
+		if cual == "RightButton" then
+			quitarGlobo(self)
+			Mm.Menu(self)
+			return
 		end
+		Mm.AbrirAlfa()
+		-- El cuadro bajo el cursor dice ya lo que hace el siguiente clic.
+		if GameTooltip and GameTooltip:GetOwner() == self then globoPropio(self) end
 	end)
-	button:SetScript("OnEnter", showTip)
-	button:SetScript("OnLeave", function(self) W.HideTooltip(self) end)
-	button:SetScript("OnDragStart", function(self)
-		W.HideTooltip(self)
-		if not ours() then return end
-		self:SetScript("OnUpdate", B.Protegido(function() place(cursorAngle()) end))
+	b:SetScript("OnEnter", globoPropio)
+	b:SetScript("OnLeave", quitarGlobo)
+	b:SetScript("OnDragStart", function(self)
+		quitarGlobo(self)
+		if not esNuestro() then return end
+		self:SetScript("OnUpdate", B.Protegido(function() acomodar(anguloCursor()) end))
 	end)
-	button:SetScript("OnDragStop", function(self)
+	b:SetScript("OnDragStop", function(self)
 		if not self:GetScript("OnUpdate") then return end
 		self:SetScript("OnUpdate", nil)
-		B.PonerAjuste("maps.minimapButtonAngle", cursorAngle())
+		B.PonerAjuste("maps.minimapButtonAngle", anguloCursor())
 	end)
-	-- A resized minimap (Edit Mode, minimap addons) moves its edge.
+	-- Un minimapa de otro tamaño (modo de edición, addons) mueve su orilla.
 	Minimap:HookScript("OnSizeChanged", function()
-		if button:IsShown() then place(angle()) end
+		if b:IsShown() then acomodar(anguloGuardado()) end
 	end)
-	button:Hide()
-	return button
+	b:Hide()
+	boton = b
+	return b
 end
 
-function Maps.RefreshMinimapButton()
-	if B.Ajuste("maps.minimapButton") then
-		if not build() then return end
-		place(angle())
-		Maps.PaintHidden(button)
-		button:Show()
-	elseif button then
-		button:Hide()
+function Mm.Refrescar()
+	if not B.Ajuste("maps.minimapButton") then
+		if boton then boton:Hide() end
+		return
 	end
+	if not crear() then return end
+	acomodar(anguloGuardado())
+	Mm.PintarOculto(boton)
+	boton:Show()
 end
 
-B.Escuchar("ALFA_HIDDEN", function()
-	if button then Maps.PaintHidden(button) end
-end)
+function Mm.Boton() return boton end
 
-B.Escuchar("SETTING_CHANGED", function(path)
+B.Escuchar("ALFA_HIDDEN", function() if boton then Mm.PintarOculto(boton) end end)
+B.Escuchar("SETTING_CHANGED", function(ruta)
 	if not B.Conectado() then return end
-	if path == "maps.minimapButton" or path == "maps.minimapButtonAngle" or path == "maps" or path == "" then
-		Maps.RefreshMinimapButton()
-	end
+	if ruta == "maps.minimapButton" or ruta == "maps.minimapButtonAngle" or ruta == "maps" or ruta == "" then Mm.Refrescar() end
 end)
+B.AlConectar(Mm.Refrescar)
 
-B.AlConectar(Maps.RefreshMinimapButton)
+---------------------------------------------------------------------------
+-- COMPATIBILIDAD CON EL MOTOR (1.5.0): el botón flotante (UI/Launcher.lua y su
+-- parche), la ventana de Alfa (UI/Options.lua), Alfa_Comodidades/Minimapa.lua y
+-- las pruebas todavía lo piden con los nombres del motor. Se va con él.
+---------------------------------------------------------------------------
+if type(ns.Maps) == "table" then
+	ns.Maps.ButtonTip, ns.Maps.PaintHidden, ns.Maps.ShowMenu = Mm.Globo, Mm.PintarOculto, Mm.Menu
+	ns.Maps.OpenAlfa, ns.Maps.RefreshMinimapButton = Mm.AbrirAlfa, Mm.Refrescar
+end

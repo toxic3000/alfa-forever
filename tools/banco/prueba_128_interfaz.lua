@@ -43,7 +43,7 @@ step("Carga ligera: la base de Recolección viene compacta", function()
   local M = NS_OF("Alfa_Recoleccion")
   local R = M.R
   local hay, textos = 0, 0
-  for _, porMapa in pairs(M.BASE) do
+  for _, porMapa in pairs(R.CargarBase and R.CargarBase(true) or M.BASE) do -- (puente 1.5.0: la base propia, a pedido)
     for _, v in pairs(porMapa) do
       hay = hay + 1
       if type(v) == "string" then textos = textos + 1 end

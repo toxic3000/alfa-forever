@@ -16,7 +16,7 @@
 -- (GET_ITEM_INFO_RECEIVED), se avisa "ITEM" para volver a pintarlo.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local type, pairs, ipairs, tonumber, tostring = type, pairs, ipairs, tonumber, tostring
 local floor = math.floor

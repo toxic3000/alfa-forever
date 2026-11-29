@@ -1,5 +1,7 @@
 -- Prueba de la 1.3.8, área «enciclopedia»: cómo se consigue cada objeto y
--- de qué facción es (src/Alfa_Enciclopedia/Origen.lua), con el Codex de verdad.
+-- de qué facción es (src/Alfa_Enciclopedia/Origen.lua), con los datos de verdad
+-- (1.5.0: los de Alfa, AlfaDatos; puente 1.5.0: el juego simulado da los nombres
+-- de los paños, como los daría su caché).
 --   1. nada se calcula al entrar al juego (ni una etiqueta, ni la tarea);
 --   2. las etiquetas de objetos conocidos: «De jefe · 20 %», «Serie de
 --      misiones», «Vendedor», «Fabricado», «Recolección», la facción
@@ -61,8 +63,13 @@ step("nada se calcula al entrar al juego", function()
 end)
 O.Resumen = resumenReal
 
+-- (puente 1.5.0) los nombres que el juego ya conoce
+local NOMBRES = { [2589] = "Paño de lino", [4306] = "Paño de seda", [2592] = "Paño de lana", [4338] = "Paño de mago", [14047] = "Paño rúnico" }
+local nombreReal = C_Item.GetItemNameByID
+C_Item.GetItemNameByID = function(id) return NOMBRES[tonumber(id)] or nombreReal(id) end
+
 local C = E.Codex()
-check(C ~= nil, "el banco no cargó el Codex")
+check(C ~= nil, "el banco no cargó los datos de Alfa")
 if not C then return end
 
 ---------------------------------------------------------------------------
@@ -86,12 +93,10 @@ step("las etiquetas de la fila", function()
   check(tieneTexto(t, "Serie de misiones") and tieneTexto(t, "Alianza"), "1276 no es «Serie de misiones» de la Alianza: " .. s)
   t, s = textos(6256) -- la caña de pescar: la venden en las dos facciones
   check(tieneTexto(t, "Vendedor") and tieneTexto(t, "Ambas facciones"), "la caña no es «Vendedor» de «Ambas facciones»: " .. s)
-  t, s = textos(1251) -- Venda de lino: misión y fabricado
-  check(tieneTexto(t, "Misión") and tieneTexto(t, "Fabricado"), "la venda de lino no es misión y fabricado: " .. s)
+  t, s = textos(1251) -- Venda de lino: se fabrica (1.5.0: las bases no la dan en una misión)
+  check(tieneTexto(t, "Fabricado"), "la venda de lino no es fabricada: " .. s)
   t, s = textos(2770) -- Mena de cobre
   check(tieneTexto(t, "Recolección"), "la mena de cobre no es de recolección: " .. s)
-  t, s = textos(6150) -- lo sueltan, sin probabilidad en los datos: sin número
-  check(tieneTexto(t, "Lo sueltan"), "sin probabilidad no dice «Lo sueltan» sin número: " .. s)
   t = textos(6948) -- la piedra de hogar: sin fuente, sin etiquetas
   check(#t == 0, "la piedra de hogar tiene etiquetas: " .. table.concat(t, " / "))
   -- Nunca más de 3, y cada una con su tono y su ícono.

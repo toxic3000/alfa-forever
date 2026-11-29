@@ -551,7 +551,11 @@ local function diccionario(loc)
       if mod then
         local f = loadfile(DIST .. "/" .. nombre:gsub("\\", "/"))
         local M2 = {}
+        -- 1.5.0 (O19): el inglés del módulo vive en el paquete a pedido Alfa_Ingles.
+        local guardado, pi = rawget(_G, "AlfaNucleoIngles"), loadfile(DIST .. "/Alfa_Ingles/" .. mod .. ".lua")
+        if pi then AlfaNucleoIngles = {} pcall(pi) end
         if f and pcall(f, mod, M2) and type(M2.EN) == "table" then for k, v in pairs(M2.EN) do d[k] = v end end
+        AlfaNucleoIngles = guardado
       end
     end
     return d
@@ -665,13 +669,14 @@ step("8. Lo útil de cada tipo: descanso, tu nivel, misiones, Lya corta, raro si
   local c = Z.Corto(largo)
   check(#c <= 115 and #c < #largo, "Lya no se acorta en el anuncio: " .. #c)
   -- La zona peligrosa dice tu nivel.
-  local mz, gl = Z.MapaZona, A.Maps and A.Maps.GetZoneLevels
+  -- puente 1.5.0: el rango de la zona es el de Alfa (Z.Niveles), sin el motor.
+  local mz, gl = Z.MapaZona, Z.Niveles
   Z.MapaZona = function() return 1411 end
-  if A.Maps then A.Maps.GetZoneLevels = function() return 40, 45 end end
+  Z.Niveles = function() return 40, 45 end
   o = Z.Zona()
   check(o and o.estilo == "peligro" and o.texto and o.texto:find("30", 1, true), "la zona peligrosa no dice tu nivel: " .. tostring(o and o.texto))
   Z.MapaZona = mz
-  if A.Maps then A.Maps.GetZoneLevels = gl end
+  Z.Niveles = gl
   -- El raro: la zona donde ya estás no se repite.
   local ns = NS_OF("Alfa")
   local Tt = ns.Rares and ns.Rares.Toast

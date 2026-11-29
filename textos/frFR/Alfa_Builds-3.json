@@ -34,7 +34,6 @@
  "Ese build es para otra clase.": "Ce build est pour une autre classe.",
  "Ese talento necesita antes otro talento completo (la flecha del árbol).": "Ce talent exige d'abord un autre talent complet (la flèche de l'arbre).",
  "Ese texto es demasiado largo para un build.": "Ce texte est trop long pour un build.",
- "Eso no es una cadena de build de Alfa. Empieza con ALFA1;": "Ce n'est pas une chaîne de build d'Alfa. Elle commence par ALFA1;",
  "Espalda": "Dos",
  "Espera a que el tanque tenga al enemigo bien agarrado antes de pegar fuerte.": "Attendez que le tank ait bien l'ennemi en main avant de frapper fort.",
  "Espíritu": "Esprit",
@@ -98,5 +97,6 @@
  "Herrería fabrica escudos y piezas resistentes.": "La Forge fabrique des boucliers et des pièces résistantes.",
  "Herrería fabrica escudos y placas con defensa y aguante, justo lo que un tanque necesita.": "La Forge fabrique des boucliers et des plaques avec défense et endurance, exactement ce qu'il faut à un tank.",
  "Hombros": "Épaules",
- "Igual que lo tuyo": "Comme le vôtre"
+ "Igual que lo tuyo": "Comme le vôtre",
+ "Esa cadena no es un build de Alfa: empieza con ALFA1;": "Ce n'est pas une chaîne de build d'Alfa. Elle commence par ALFA1;"
 }

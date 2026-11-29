@@ -174,18 +174,19 @@ end)
 
 step("El botón «Alfa» del menú Esc: abre la ventana y su clic derecho, el mismo menú", function()
   cerrarTodo()
-  local GM = UI.GameMenu
-  check(GM and GM.Open, "falta UI.GameMenu")
+  -- 1.5.0: el botón del Esc es de Alfa (AlfaBase.BotonEsc; antes UI.GameMenu del motor).
+  local GM = AlfaBase.BotonEsc
+  check(GM and GM.Abrir, "falta AlfaBase.BotonEsc")
   if not GM then return end
   local opened = false
   local picker = false
   local off = ns.On("SHOW_PICKER", function() picker = true end)
-  GM.Open()
+  GM.Abrir()
   check(ventana(), "el botón del Esc no abrió la ventana de Alfa")
   check(not picker, "el botón del Esc abrió el selector de guías")
   cerrarTodo()
   -- El botón mismo: lo arma el menú Esc al abrirse; aquí, con su función.
-  local b = GM.Button and GM.Button()
+  local b = GM.Boton and GM.Boton()
   if b then
     FIRE(b, "OnClick", "RightButton")
     check(firma() == firmaMini, "el clic derecho del botón del Esc no da el mismo menú")
@@ -225,11 +226,15 @@ end)
 
 step("El cuadro del ratón dice lo mismo en el ícono y en la lista de addons", function()
   local dichos = {}
-  local orig = W.Tooltip
-  W.Tooltip = function(owner, anchor, title, lines) dichos[#dichos + 1] = (lines and lines[1]) return orig(owner, anchor, title, lines) end
+  -- 1.5.0: el cuadro es el del Kit (K.Piezas.Globo); sin él, el del motor.
+  local Pz = AlfaNucleo and AlfaNucleo.Kit and AlfaNucleo.Kit.Piezas
+  local tabla, campo = W, "Tooltip"
+  if Pz and Pz.Globo then tabla, campo = Pz, "Globo" end
+  local orig = tabla[campo]
+  tabla[campo] = function(owner, anchor, title, lines) dichos[#dichos + 1] = (lines and lines[1]) return orig(owner, anchor, title, lines) end
   FIRE(mini, "OnEnter")
   Alfa_OnAddonCompartmentEnter("Alfa", CreateFrame("Button", nil, UIParent))
-  W.Tooltip = orig
+  tabla[campo] = orig
   check(#dichos == 2, "faltó un cuadro")
   local a, b = dichos[1], dichos[2]
   if type(a) == "table" then a = a[1] end

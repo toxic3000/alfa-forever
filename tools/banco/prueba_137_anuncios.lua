@@ -76,8 +76,9 @@ IsResting = function() return mundo.resting end
 IsInInstance = function() return mundo.inst, mundo.instTipo end
 UnitLevel = function() return mundo.nivel end
 local nivelesZona = { [1411] = { 1, 10 } }
-local mapsReal = A.Maps and A.Maps.GetZoneLevels
-if A.Maps then A.Maps.GetZoneLevels = function(id) local v = nivelesZona[id] if v then return v[1], v[2] end return nil end end
+-- puente 1.5.0: el rango de la zona es el de Alfa (N.Zonas.Niveles), sin los niveles del motor.
+local mapsReal = Z.Niveles
+Z.Niveles = function(id) local v = nivelesZona[id] if v then return v[1], v[2] end return mapsReal(id) end
 
 local function pelea(on)
   mundo.combate = on
@@ -605,7 +606,7 @@ step("Ajustes: un interruptor y «Probar» por tipo", function()
   limpiar()
 end)
 
-if A.Maps then A.Maps.GetZoneLevels = mapsReal end
+Z.Niveles = mapsReal
 print("pasos:", pasos, "errores:", #ERRORS)
 
 -- 1.4.7 (R68): la linea final que lee tools/prueba.py (sin ella: ESCENA SIN FIN).

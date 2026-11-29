@@ -34,7 +34,11 @@ local type, ipairs, tostring, pcall = type, ipairs, tostring, pcall
 local format, floor, ceil, max, concat = string.format, math.floor, math.ceil, math.max, table.concat
 
 local function encendido() return N.Ajuste(M.ID .. ".horarios") ~= false end
-local function TR() return M.Motor("Transit") end
+-- 1.5.0: los horarios son de Alfa (N.Viaje.Horarios: mismos nombres que los del motor)
+local function TR()
+	local V = N.Viaje
+	return V and type(V.Horarios) == "function" and V.Horarios() or nil
+end
 
 local function faccion()
 	local f = UnitFactionGroup and UnitFactionGroup("player")

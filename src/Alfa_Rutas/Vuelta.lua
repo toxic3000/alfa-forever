@@ -25,7 +25,7 @@
 -- arma fuera de él (el Codex no se carga peleando).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local I = M.Indice
 local Vt = {}
 M.Vuelta = Vt
@@ -453,8 +453,7 @@ end
 -- guía de ahora «Cerrar mis misiones» (85).
 function Vt.Entregando()
 	if est then return true end
-	local E = A.Engine
-	local g = E and E.GetGuide and E.GetGuide()
+	local g = M.Guia.Actual()
 	local id = type(g) == "table" and g.id or nil
 	return id ~= nil and M.Guias and M.Guias.Especial and M.Guias.Especial(id) == "liberar" or false
 end

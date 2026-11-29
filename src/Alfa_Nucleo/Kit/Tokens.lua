@@ -7,8 +7,6 @@
 -- el repintado cuando cambia el aspecto (Ajustes > Apariencia).
 
 local _, N = ...
-local A = N.A
-local T = A and A.Theme
 
 local K = {}
 N.Kit = K
@@ -98,16 +96,530 @@ local DISENO_A = {
 }
 K.DISENO_A = DISENO_A
 
+---------------------------------------------------------------------------
+-- 1.5.0: la paleta es del Kit (antes la armaba el tema del motor). Los
+-- mismos colores de Alfa Forever, armados aquí:
+--   el esquema (Grafito, Noche, Pizarra; el de nocturno y Fogata con su
+--   estilo; el panel de EllesmereUI si está) o la piel de Clásico WoW,
+--   > tu color de fondo y su brillo, > el piso de lectura (7:1 el texto,
+--   4.5:1 el resto), > Cristal, > tu acento (el tuyo, el de tu clase o el de
+--   EllesmereUI), > los lavados, el borde de ventana y la flecha, > los
+--   retoques (K.Retoque: alto contraste, tu bando), > la ruta y tu clase.
+-- Los nombres de los colores son los de siempre ("bg", "text", "accent"...;
+-- el Kit los pide con los suyos por DEL_TEMA), así cada ventana, la del motor
+-- incluida, lee lo mismo.
+---------------------------------------------------------------------------
+local function ajuste(ruta) if N.Ajuste then return N.Ajuste(ruta) end end
+local function tres(c) return type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and type(c[3]) == "number" end
+local function copia(c) return { c[1], c[2], c[3], c[4] or 1 } end
+
+-- Lo que es igual en todo esquema: el estado y lo que nombra (una misión es
+-- del mismo oro en todos lados).
+local COMUNES = {
+	success = { 0.42, 0.85, 0.6, 1 }, warning = hex("f0b34a"), danger = hex("e86b5a"), gold = hex("f2d06b"),
+	quest = hex("f2d06b"), npc = { 0.58, 0.79, 1, 1 }, item = { 0.78, 0.68, 1, 1 }, place = { 0.96, 0.68, 0.52, 1 },
+	object = { 0.86, 0.79, 0.66, 1 }, level = { 0.96, 0.97, 0.99, 1 }, skill = { 0.6, 0.88, 0.46, 1 },
+	spell = { 0.47, 0.86, 0.93, 1 }, faction = { 0.97, 0.6, 0.79, 1 }, area = { 0.93, 0.75, 0.6, 1 },
+	achievement = { 1, 0.64, 0.32, 1 }, dungeon = { 0.64, 0.52, 1, 1 }, rare = { 1, 0.5, 0.32, 1 },
+}
+-- Tintes sobre el arte del juego (el mapa) y el relleno del peligro; fuera
+-- del piso de lectura.
+local ARTE = { mapUnexplored = { 0.6, 0.66, 0.9, 1 }, haze = { 0, 0, 0, 0 }, dangerFill = hex("e05a4f") }
+-- El color de una marca ajena, solo en su logo (Discord).
+local MARCAS = { discord = { 0.345, 0.396, 0.949, 1 } }
+
+-- Los esquemas: fondos (bg ventana, panel, panelAlt elevado, sidebar, footer,
+-- sky la cabecera), la escalera de texto, las líneas, la tinta de los
+-- lavados, la sombra, el velo, el texto sobre el acento y la sombra de la ventana.
+local function esquema(bg, panel, alto, lado, pie, cielo, texto, suave, tenue, linea, fuerte, velo, sobre, sombra)
+	return {
+		bg = hex(bg, 0.97), panel = hex(panel, 0.98), panelAlt = hex(alto), sidebar = hex(lado), footer = hex(pie),
+		sky = hex(cielo), text = hex(texto), textDim = hex(suave), textMuted = hex(tenue),
+		line = hex(linea), lineStrong = hex(fuerte), ink = { 1, 1, 1, 1 }, star = hex(linea), shade = { 0, 0, 0, 1 },
+		scrim = hex(velo), onAccent = hex(sobre), shadow = { 0, 0, 0, sombra },
+	}
+end
+local ESQUEMAS = {
+	dusk = esquema("101412", "18201b", "1f2a23", "0d110f", "141a16", "18201b", "e6efe4", "a3b1a4", "8a998b", "26302a", "34423a", "0b0e0c", "0d1a08", 0.55),
+	night = esquema("0b0e0c", "121915", "19221c", "080a09", "0e1310", "121915", "e3ece1", "9dab9e", "849285", "1f2823", "2c3832", "070908", "0d1a08", 0.6),
+	graphite = esquema("16191a", "1e2223", "262b2c", "121415", "1a1d1e", "1e2223", "eceeec", "b2b8b3", "959c97", "2c3233", "3a4142", "0e1011", "0d1a08", 0.55),
+	nocturno = esquema("0b0f1a", "121829", "1a2236", "080b14", "0e1322", "141b2e", "e8edf7", "aab5ca", "8f9ab0", "222b40", "323d57", "070a12", "0b1020", 0.6),
+	fogata = esquema("15110e", "1e1814", "28201a", "100c0a", "191410", "221b16", "f3eae0", "c2b4a5", "a09283", "302620", "43362c", "0d0a08", "1f0e04", 0.6),
+}
+K.ESQUEMAS = ESQUEMAS
+-- Los estilos de la casa con su esquema y su acento de fábrica (ui.skin = su id).
+local CASA = {
+	nocturno = { esquema = "nocturno", acento = hex("c8d3e6") },
+	fogata = { esquema = "fogata", acento = hex("ff9a4d") },
+}
+K.ESTILOS_CASA = CASA
+local VERDE = hex("8be04e")
+-- Acentos de fábrica de antes (el oro del motor, el verde): uno guardado igual
+-- no fue una elección del jugador.
+local ACENTOS_VIEJOS = { { 0.9, 0.73, 0.4 }, VERDE }
+
+-- Perjuicios (como los del juego) y la paleta de Okabe e Ito (daltonismo).
+local PERJUICIOS = {
+	debuffMagic = { 0.2, 0.6, 1, 1 }, debuffCurse = { 0.6, 0, 1, 1 }, debuffDisease = { 0.6, 0.4, 0, 1 },
+	debuffPoison = { 0, 0.6, 0, 1 }, debuffNone = { 0.8, 0, 0, 1 },
+}
+local DALTONICOS = {
+	success = hex("56b4e9"), arrive = hex("56b4e9"), warning = hex("f0e442"), later = hex("f0e442"),
+	danger = hex("f08a4b"), dangerFill = hex("d55e00"),
+	debuffMagic = hex("56b4e9"), debuffCurse = hex("cc79a7"), debuffDisease = hex("e69f00"),
+	debuffPoison = hex("009e73"), debuffNone = hex("d55e00"),
+}
+-- La ruta en los mapas: de qué color sale cada tramo, y en daltonismo.
+local RUTA = { routeWalk = "arrow", routeFlight = "success", routeBoat = "npc", routeZeppelin = "place", routeTram = "object" }
+local RUTA_DALTONICO = { routeFlight = hex("56b4e9"), routeBoat = hex("f0e442"), routeZeppelin = hex("e69f00"), routeTram = hex("cc79a7") }
+
+-- Clásico WoW: los colores del juego (texto blanco, títulos en oro) con sus
+-- fondos, líneas y lavados propios.
+local CLASICO = {
+	bg = hex("101010", 0.85), bgBottom = hex("101010", 0.85), panel = hex("000000", 0.92), panelAlt = hex("000000"),
+	sidebar = hex("000000", 0), footer = hex("000000", 0), sky = hex("2C200C"), skyBottom = hex("150F06"),
+	text = hex("FFFFFF"), textDim = hex("CCCCCC"), textMuted = hex("9D9D9D"), textOff = hex("808080"),
+	title = hex("FFD100"), ink = hex("FFFFFF"), star = hex("FFFFFF", 0), shade = hex("000000"),
+	scrim = hex("000000"), onAccent = hex("17130E"), shadow = hex("000000", 0.7), accent = hex("FFD100"),
+	veil = hex("000000", 0), veilWindow = hex("000000", 0), menuBg = hex("000000", 0.92),
+	inputBg = hex("000000"), control = hex("000000"),
+	accentLine = hex("969696", 0.6), padSelect = hex("FFD100", 0.14), chipAccent = hex("FFD100", 0.16),
+	separator = hex("969696", 0.45), rowLine = hex("FFFFFF", 0.06),
+	border = hex("696969"), windowEdge = hex("696969"), divider = hex("969696", 0.45), hover = hex("FFFFFF", 0.08),
+	selected = hex("FFD100", 0.14), toggle = hex("000000"), track = hex("000000"),
+	progress = hex("000000", 0.75), chip = hex("000000", 0.6), box = hex("8A7A5A"),
+	thumb = hex("FFE27A"), swatch = hex("FFFFFF", 0.25), watermark = hex("FFFFFF", 0.028), mover = hex("FFD100", 0.12),
+	frameEdge = hex("9A7A34"), frameEdgeDark = hex("5C4518"), titleLine = hex("6B5420"),
+	success = hex("1EFF00"), arrive = hex("58C04A"), todo = hex("FFD100"), warning = hex("FF8040"),
+	later = hex("FF8040"), danger = hex("FF8040"), manual = hex("C77DFF"), skipped = hex("71D5FF"),
+	icon = hex("FFD100"), iconHover = hex("FFFFFF"), buttonText = hex("FFD100"), personName = hex("FFD100"), tabRest = hex("FFD100"),
+	rowLabel = hex("FFD100"), navRest = hex("FFD100"),
+	link = hex("FFD100"), npc = hex("FFFFFF"), discord = hex("5865F2"),
+}
+
+-- La tinta de los lavados, por papel (y un poco más en los esquemas claros y en Cristal).
+local LAVADOS = {
+	border = 0.08, divider = 0.08, hover = 0.06, selected = 0.09, progress = 0.08, track = 0.12,
+	toggle = 0.14, box = 0.22, thumb = 0.22, swatch = 0.25, chip = 0.07, watermark = 0.028, mover = 0.06,
+}
+K.LAVADOS = LAVADOS
+local MAS_TINTA = { border = 0.1, divider = 0.1, selected = 0.12, hover = 0.07 }
+local LAVADO_ESQUEMA = {
+	dusk = MAS_TINTA, graphite = MAS_TINTA, ellesmere = MAS_TINTA, nocturno = MAS_TINTA, fogata = MAS_TINTA,
+	cristal = { border = 0.16, divider = 0.14, selected = 0.14, hover = 0.08 },
+}
+-- Cristal: la opacidad de cada fondo y de sus líneas, y la de la ventana.
+local CRISTAL_FONDOS = { bg = 0.74, panel = 0.5, panelAlt = 0.62, sidebar = 0.42, footer = 0.46, sky = 0.5 }
+local CRISTAL_LINEA, CRISTAL_LINEA_FUERTE, CRISTAL_VENTANA = 0.16, 0.28, 0.72
+K.CRISTAL_FONDOS = CRISTAL_FONDOS
+
+local FONDOS = { "bg", "panel", "panelAlt", "sidebar", "footer", "sky" }
+local PISO = { text = 7, textDim = 4.5, textMuted = 4.5 }
+
+-- Lo que la casa llama de otra manera en la piel del juego (y al revés).
+local EQUIVALE = {
+	line = "border", lineStrong = "border", dangerFill = "danger",
+	textOff = "textMuted", title = "text", link = "npc", todo = "accent", later = "warning", arrive = "success",
+	manual = "item", skipped = "spell", separator = "divider", rowLine = "divider", veil = "bg", veilWindow = "bg",
+	menuBg = "panel", control = "panelAlt", icon = "textDim", iconHover = "text", buttonText = "text",
+	personName = "npc", tabRest = "textDim", rowLabel = "text", navRest = "textDim",
+}
+
+-- Luz percibida (OKLab) para mover un fondo sin cambiarle el tono.
+local function lineal(c)
+	if c <= 0.04045 then return c / 12.92 end
+	return ((c + 0.055) / 1.055) ^ 2.4
+end
+local function gamma(c)
+	if c <= 0 then return 0 end
+	c = c <= 0.0031308 and 12.92 * c or 1.055 * c ^ (1 / 2.4) - 0.055
+	if c > 1 then return 1 end
+	return c
+end
+local function raizCubica(x) if x < 0 then return -((-x) ^ (1 / 3)) end return x ^ (1 / 3) end
+local function aLab(r, g, b)
+	r, g, b = lineal(r), lineal(g), lineal(b)
+	local l = raizCubica(0.4122214708 * r + 0.5363151677 * g + 0.0514459929 * b)
+	local m = raizCubica(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+	local s = raizCubica(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+	return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+		1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+		0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+end
+local function deLab(luz, a, b)
+	local l = (luz + 0.3963377774 * a + 0.2158037573 * b) ^ 3
+	local m = (luz - 0.1055613458 * a - 0.0638541728 * b) ^ 3
+	local s = (luz - 0.0894841775 * a - 1.291485548 * b) ^ 3
+	return gamma(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+		gamma(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+		gamma(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)
+end
+-- c con su luz movida dL (el croma por k), la misma opacidad.
+local function conLuz(c, dL, k)
+	local luz, a, b = aLab(c[1], c[2], c[3])
+	luz = luz + dL
+	if luz < 0 then luz = 0 elseif luz > 1 then luz = 1 end
+	k = k or 1
+	local r, g, bb = deLab(luz, a * k, b * k)
+	return { r, g, bb, c[4] or 1 }
+end
+
+function K.Luminancia(r, g, b) return 0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b) end
+function K.Contraste(c1, c2)
+	local a, b = K.Luminancia(c1[1], c1[2], c1[3]), K.Luminancia(c2[1], c2[2], c2[3])
+	if a < b then a, b = b, a end
+	return (a + 0.05) / (b + 0.05)
+end
+
+-- Los fondos alrededor de un color (tu fondo, el panel de EllesmereUI): los
+-- pasos de luz de Grafito alrededor de su ventana.
+local ALREDEDOR = { sidebar = -0.03, footer = -0.02, bg = 0, panel = 0.02, panelAlt = 0.055, sky = 0.09 }
+local function fondosDe(p, c)
+	for nombre, dL in pairs(ALREDEDOR) do
+		local g = conLuz(c, dL, nombre == "sky" and 1.6 or 1)
+		g[4] = p[nombre][4]
+		p[nombre] = g
+	end
+end
+
+-- Lo peor que se lee (como parte de su piso; >= 1 se lee): el texto en cada
+-- fondo y lo que nombra en todos menos la cabecera.
+local function peorLectura(p)
+	local peor = math.huge
+	for _, f in ipairs(FONDOS) do
+		for papel, piso in pairs(PISO) do
+			local q = K.Contraste(p[papel], p[f]) / piso
+			if q < peor then peor = q end
+		end
+		if f ~= "sky" then
+			for papel in pairs(COMUNES) do
+				local q = K.Contraste(p[papel], p[f]) / 4.5
+				if q < peor then peor = q end
+			end
+		end
+	end
+	return peor
+end
+
+-- Si algo no se lee, oscurece todos los fondos juntos lo justo (búsqueda por mitades).
+local function hastaQueSeLea(p)
+	if peorLectura(p) >= 1 then return end
+	local base = {}
+	for _, f in ipairs(FONDOS) do base[f] = p[f] end
+	local bien, mal = -1, 0
+	for _ = 1, 14 do
+		local medio = (bien + mal) / 2
+		for _, f in ipairs(FONDOS) do p[f] = conLuz(base[f], medio) end
+		if peorLectura(p) >= 1 then bien = medio else mal = medio end
+	end
+	for _, f in ipairs(FONDOS) do p[f] = conLuz(base[f], bien) end
+end
+
+-- EllesmereUI (Comun.lua lo recibe): su acento y su panel.
+local function externo() return K.AspectoExterno and K.AspectoExterno() end
+local function acentoExterno()
+	local S = externo()
+	if S and S.GetAccentColor then
+		local ok, r, g, b = pcall(S.GetAccentColor)
+		if ok and type(r) == "number" then return r, g, b end
+	end
+end
+local function panelExterno()
+	local S = externo()
+	if S and S.GetPanelColor then
+		local ok, r, g, b, a = pcall(S.GetPanelColor)
+		if ok and type(r) == "number" then return { r, g, b, type(a) == "number" and a or 1 } end
+	end
+end
+
+-- El color de tu clase, del cliente (sin respaldo: sin clase no hay color). -> r, g, b | nil
+local function colorDeMiClase()
+	if not UnitClass then return nil end
+	local _, archivo = UnitClass("player")
+	if not archivo or (issecretvalue and issecretvalue(archivo)) then return nil end
+	local CC = rawget(_G, "C_ClassColor")
+	local c = type(CC) == "table" and CC.GetClassColor and CC.GetClassColor(archivo)
+	if not (c and type(c.r) == "number") then
+		local R = rawget(_G, "RAID_CLASS_COLORS")
+		c = type(R) == "table" and R[archivo]
+	end
+	if c and type(c.r) == "number" then return c.r, c.g, c.b end
+	return nil
+end
+local function sigueClase()
+	if tres(ajuste("ui.accent")) or not ajuste("ui.classAccent") then return false end
+	return colorDeMiClase() ~= nil
+end
+local function sigueExterno()
+	if not externo() or tres(ajuste("ui.accent")) or sigueClase() then return false end
+	return ajuste("ui.matchAccent") and true or K.Esquema() == "ellesmere"
+end
+
+-- c llevado hacia el texto t hasta leerse a 4.5:1 sobre `fondo`. -> r, g, b
+local function subirHasta(fondo, t, c)
+	local r, g, b = c[1], c[2], c[3]
+	for _ = 1, 24 do
+		if K.Contraste({ r, g, b }, fondo) >= 4.5 then break end
+		r, g, b = r + (t[1] - r) * 0.15, g + (t[2] - g) * 0.15, b + (t[3] - b) * 0.15
+	end
+	return r, g, b
+end
+-- El lugar más claro donde se lee un nombre: el panel bajo el lavado de una fila elegida.
+local function masClaroDe(p)
+	local f, w = p.panel, p.selected
+	local a = w[4] or 0
+	return { f[1] + (w[1] - f[1]) * a, f[2] + (w[2] - f[2]) * a, f[3] + (w[3] - f[3]) * a }
+end
+
+-- La piel en uso: "classic" (Clásico WoW) o "alfa" (la casa: Alfa, Cristal,
+-- nocturno, Fogata). Las pieles viejas del motor que ya no se ofrecen se ven como Alfa.
+function K.ClavePiel() return ajuste("ui.skin") == "classic" and "classic" or "alfa" end
+-- El esquema de colores (ui.scheme): EllesmereUI solo mientras está; uno
+-- desconocido, Grafito.
+function K.Esquema()
+	local k = ajuste("ui.scheme")
+	if k == "ellesmere" then return externo() and "ellesmere" or "dusk" end
+	return ESQUEMAS[k] and k or "dusk"
+end
+local function esCristal() return ajuste("ui.skin") == "cristal" end
+K.EsCristal = esCristal
+
+-- Los retoques de la paleta (alto contraste, tu bando): cada uno recibe la
+-- paleta ya armada y la cambia en su lugar; uno que falla no detiene a los demás.
+K.RETOQUES = K.RETOQUES or {}
+function K.Retoque(fn) if type(fn) == "function" then K.RETOQUES[#K.RETOQUES + 1] = fn end end
+function K.CorrerRetoques(p)
+	for i = 1, #K.RETOQUES do
+		local ok, err = pcall(K.RETOQUES[i], p)
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	end
+end
+
+local function daltonico() return ajuste("nucleo.daltonico") and true or false end
+local function perjuicios(p)
+	for n, c in pairs(PERJUICIOS) do p[n] = copia(c) end
+	if daltonico() then for n, c in pairs(DALTONICOS) do p[n] = copia(c) end end
+end
+local function ruta(p)
+	for n, de in pairs(RUTA) do
+		local c = p[de] or p.accent
+		if c then p[n] = copia(c) end
+	end
+	if daltonico() then for n, c in pairs(RUTA_DALTONICO) do p[n] = copia(c) end end
+end
+-- Tu clase como segundo acento: "class" tal cual (rellenos, franjas) y
+-- "classText" llevado a que se lea (un nombre). Sin clase, el acento.
+local function deTuClase(p)
+	local r, g, b = colorDeMiClase()
+	p.class = r and { r, g, b, 1 } or copia(p.accent)
+	local tr, tg, tb = subirHasta(masClaroDe(p), p.text, p.class)
+	p.classText = { tr, tg, tb, 1 }
+end
+local function base(p, desde)
+	for n, c in pairs(COMUNES) do p[n] = copia(c) end
+	for n, c in pairs(ARTE) do p[n] = copia(c) end
+	for n, c in pairs(MARCAS) do p[n] = copia(c) end
+	for n, c in pairs(desde) do p[n] = copia(c) end
+end
+-- El acento que elegiste (el tuyo, el de tu clase o el de EllesmereUI). -> r, g, b | nil
+local function acentoElegido(p, clarito)
+	local propio = ajuste("ui.accent")
+	if tres(propio) then return propio[1], propio[2], propio[3] end
+	if sigueClase() then
+		if clarito then return subirHasta(p.panel, p.text, { colorDeMiClase() }) end
+		return colorDeMiClase()
+	end
+	if sigueExterno() then return acentoExterno() end
+end
+local function bordeYFlecha(p, r, g, b, bordeDeFabrica)
+	local borde = ajuste("ui.borderColor")
+	if tres(borde) then
+		p.windowBorder = { borde[1], borde[2], borde[3], 1 }
+	elseif ajuste("ui.borderAccent") then
+		p.windowBorder = { r, g, b, 0.8 }
+	else
+		p.windowBorder = copia(bordeDeFabrica)
+	end
+end
+
+local function armarClasico()
+	local p = {}
+	base(p, CLASICO)
+	local r, g, b = acentoElegido(p, false)
+	if r then p.accent = { r, g, b, 1 } end
+	r, g, b = p.accent[1], p.accent[2], p.accent[3]
+	p.scheme, p.skin = "classic", "classic"
+	bordeYFlecha(p, r, g, b, p.windowEdge or p.border)
+	local lejos, cerca = ajuste("nav.arrowColor"), ajuste("nav.arrowNearColor")
+	p.arrow = tres(lejos) and { lejos[1], lejos[2], lejos[3], 1 } or copia(p.accent)
+	p.arrowText = copia(p.arrow)
+	-- Las líneas de la casa, con el borde de esta piel.
+	if not p.line then p.line = copia(p.border) end
+	if not p.lineStrong then p.lineStrong = copia(p.border) end
+	perjuicios(p)
+	p.arrowNear = tres(cerca) and { cerca[1], cerca[2], cerca[3], 1 } or copia(p.arrive)
+	p.arrowNearText = copia(p.arrowNear)
+	K.CorrerRetoques(p)
+	ruta(p)
+	deTuClase(p)
+	return p
+end
+
+local function armarCasa()
+	local clave = K.Esquema()
+	local casa = CASA[ajuste("ui.skin")]
+	if casa then clave = casa.esquema end
+	local p = {}
+	base(p, ESQUEMAS[clave == "ellesmere" and "graphite" or clave])
+	perjuicios(p)
+	if clave == "ellesmere" then
+		local panel = panelExterno()
+		if panel then
+			fondosDe(p, panel)
+			p.bg[4] = panel[4]
+		end
+	end
+	local propio = ajuste("ui.bgColor")
+	if tres(propio) then fondosDe(p, propio) end
+	if tres(propio) or clave == "ellesmere" then
+		p.line, p.lineStrong = conLuz(p.bg, 0.075), conLuz(p.bg, 0.125)
+		p.line[4], p.lineStrong[4] = 1, 1
+	end
+	local brillo = ajuste("ui.brightness")
+	if type(brillo) == "number" and brillo ~= 0 then
+		for _, f in ipairs(FONDOS) do p[f] = conLuz(p[f], brillo * 0.2) end
+		p.line, p.lineStrong = conLuz(p.line, brillo * 0.2), conLuz(p.lineStrong, brillo * 0.2)
+	end
+	hastaQueSeLea(p)
+	local cristal = esCristal()
+	if cristal then
+		for f, a in pairs(CRISTAL_FONDOS) do if p[f] then p[f][4] = a end end
+		local t = p.text
+		p.line = { t[1], t[2], t[3], CRISTAL_LINEA }
+		p.lineStrong = { t[1], t[2], t[3], CRISTAL_LINEA_FUERTE }
+		p.shadow = { 0, 0, 0, 0.3 }
+	end
+	p.star = copia(p.line)
+	p.border, p.divider = copia(p.line), copia(p.line)
+	local r, g, b = acentoElegido(p, true)
+	if not r then
+		local fab = casa and casa.acento or VERDE
+		r, g, b = fab[1], fab[2], fab[3]
+	end
+	p.accent = { r, g, b, 1 }
+	if K.Contraste(p.text, p.accent) > K.Contraste(p.onAccent, p.accent) then p.onAccent = copia(p.text) end
+	p.scheme = clave
+	local tinta = cristal and LAVADO_ESQUEMA.cristal or LAVADO_ESQUEMA[clave]
+	for n, a in pairs(LAVADOS) do
+		if not p[n] then p[n] = { p.ink[1], p.ink[2], p.ink[3], (tinta and tinta[n]) or a } end
+	end
+	bordeYFlecha(p, r, g, b, p.border)
+	local lejos, cerca = ajuste("nav.arrowColor"), ajuste("nav.arrowNearColor")
+	p.arrow = tres(lejos) and { lejos[1], lejos[2], lejos[3], 1 } or copia(p.accent)
+	p.arrowNear = tres(cerca) and { cerca[1], cerca[2], cerca[3], 1 } or copia(p.success)
+	local claro = masClaroDe(p)
+	p.arrowText = { subirHasta(claro, p.text, p.arrow) }
+	p.arrowNearText = { subirHasta(claro, p.text, p.arrowNear) }
+	p.arrowText[4], p.arrowNearText[4] = 1, 1
+	for n, de in pairs(EQUIVALE) do
+		if not p[n] then p[n] = copia(p[de]) end
+	end
+	p.accentLine = { r, g, b, 0.35 }
+	p.padSelect = { r, g, b, 0.12 }
+	p.chipAccent = { r, g, b, 0.16 }
+	p.inputBg = { p.shade[1], p.shade[2], p.shade[3], 0.35 }
+	p.skin = "alfa"
+	K.CorrerRetoques(p)
+	ruta(p)
+	deTuClase(p)
+	return p
+end
+
+local PALETA -- la armada; nil = se arma en la siguiente lectura
+-- La paleta entera (solo para leer: pruebas, la ventana de ajustes).
+function K.Paleta()
+	if not PALETA then PALETA = K.ClavePiel() == "classic" and armarClasico() or armarCasa() end
+	return PALETA
+end
+-- La paleta se vuelve a armar en la siguiente lectura.
+function K.EnsuciarPaleta() PALETA = nil end
+
 -- token (nombre del Kit, del tema, o { r, g, b, a }) -> r, g, b, a
 function K.Color(token)
 	if type(token) == "table" then return token[1] or 1, token[2] or 1, token[3] or 1, token[4] or 1 end
-	if T and T.Color then
-		local r, g, b, a = T.Color(DEL_TEMA[token] or token)
-		if type(r) == "number" then return r, g, b, a or 1 end
-	end
-	local c = DISENO_A[token] or DISENO_A.texto
+	local p = K.Paleta()
+	local c = p[DEL_TEMA[token] or token] or p.text
 	return c[1], c[2], c[3], c[4] or 1
 end
+
+-- Un lavado de tinta (LAVADOS) como color; lo que no es lavado, el del borde.
+function K.Lavado(nombre)
+	local c = K.Paleta()[LAVADOS[nombre] and nombre or "border"]
+	return c[1], c[2], c[3], c[4]
+end
+-- El lugar más claro de la paleta (el panel bajo una fila elegida). -> { r, g, b }
+function K.FondoMasClaro() return masClaroDe(K.Paleta()) end
+-- Un fondo teñido de acento: `parte` del acento sobre el de la ventana, menos
+-- si el texto ya no se lee a 7:1 encima. -> r, g, b, a
+function K.FondoAcento(parte)
+	local p = K.Paleta()
+	local g, a, t = p.bg, p.accent, p.text
+	local k = parte
+	while true do
+		local c = { g[1] + (a[1] - g[1]) * k, g[2] + (a[2] - g[2]) * k, g[3] + (a[3] - g[3]) * k }
+		if k <= 0 or K.Contraste(t, c) >= 7 then return c[1], c[2], c[3], g[4] or 1 end
+		k = math.max(0, k - 0.02)
+	end
+end
+-- El borde de las ventanas: si se ve (ui.border) y su grosor en pixeles (ui.borderSize, 1-4).
+function K.BordeVentana()
+	if ajuste("ui.border") == false then return false, 0 end
+	local n = ajuste("ui.borderSize")
+	if type(n) ~= "number" then n = 1 end
+	return true, math.max(1, math.min(4, floor(n + 0.5)))
+end
+-- La opacidad del fondo de las ventanas (ui.bgOpacity; en Cristal, menos).
+function K.AlfaFondo()
+	local a = ajuste("ui.bgOpacity")
+	if type(a) ~= "number" then a = 0.94 end
+	if esCristal() then a = a * CRISTAL_VENTANA end
+	return a
+end
+-- Si se dibuja la banda de cabecera: nunca en la casa (Alfa la tiene lisa).
+function K.ConBanda() return ajuste("ui.band") ~= false and K.ClavePiel() ~= "alfa" end
+
+-- Los esquemas para elegir.
+function K.Esquemas()
+	local out = {
+		{ value = "dusk", text = K.L["Grafito"] }, { value = "night", text = K.L["Noche"] },
+		{ value = "graphite", text = K.L["Pizarra"] },
+	}
+	if externo() then out[#out + 1] = { value = "ellesmere", text = "EllesmereUI" } end
+	return out
+end
+
+-- Al entrar con un acento guardado igual a uno de fábrica de antes, ese
+-- acento no fue una elección: se quita (en un estilo de la casa con acento
+-- propio, el verde sí lo es).
+local function acentoViejo()
+	local db = N.BaseAjustes and N.BaseAjustes()
+	local ui = db and db.settings and db.settings.ui
+	if type(ui) ~= "table" then return end
+	local c = ui.accent
+	if tres(c) and CASA[ui.skin] then
+		-- se queda
+	elseif tres(c) then
+		for _, viejo in ipairs(ACENTOS_VIEJOS) do
+			local igual = true
+			for i = 1, 3 do if math.abs(c[i] - viejo[i]) > 0.002 then igual = false end end
+			if igual then ui.accent = nil end
+		end
+	elseif c ~= nil then
+		ui.accent = nil
+	end
+	PALETA = nil
+end
+if N.AlCargar then N.AlCargar(acentoViejo) end
 
 -- El mismo color con otra opacidad.
 function K.ConAlfa(token, alfa)
@@ -146,7 +658,53 @@ if N.Fabrica then
 end
 
 function K.Daltonico() return N.Ajuste and N.Ajuste("nucleo.daltonico") and true or false end
-function K.LetraGrande() return N.Ajuste and N.Ajuste("nucleo.letraGrande") and true or false end
+
+---------------------------------------------------------------------------
+-- 1.5.0 (U24): la letra en tres escalones (nucleo.letra): "normal", "grande"
+-- (un escalón más de la escala: lo que era «Letra más grande») y "enorme"
+-- (dos). nucleo.letraGrande sigue y va de la mano: prendido es «grande o
+-- más»; el interruptor de antes sigue mandando (apagarlo vuelve a normal,
+-- prenderlo da grande). La migración 8 deja en «grande» a quien la tenía.
+--   K.NivelLetra() -> 0 | 1 | 2      K.PonerNivelLetra(n)
+--   K.NIVELES_LETRA = { "normal", "grande", "enorme" }
+-- Lya (lya.letra) puede seguirlo: K.NivelLetra() 1 = su globoGrande, 2 = su globoEnorme.
+---------------------------------------------------------------------------
+if N.Fabrica then N.Fabrica("nucleo", { letra = "normal" }) end
+K.NIVELES_LETRA = { "normal", "grande", "enorme" }
+local NIVEL = { normal = 0, grande = 1, enorme = 2 }
+function K.NivelLetra()
+	local v = NIVEL[N.Ajuste and N.Ajuste("nucleo.letra") or "normal"] or 0
+	if v == 0 and N.Ajuste and N.Ajuste("nucleo.letraGrande") then v = 1 end
+	return v
+end
+function K.LetraGrande() return K.NivelLetra() >= 1 end
+function K.PonerNivelLetra(n)
+	if not N.PonerAjuste then return end
+	n = math.max(0, math.min(2, math.floor(tonumber(n) or 0)))
+	N.PonerAjuste("nucleo.letra", K.NIVELES_LETRA[n + 1])
+	N.PonerAjuste("nucleo.letraGrande", n >= 1)
+end
+-- Los dos ajustes de la mano: el interruptor de antes y los escalones.
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function(ruta)
+		if not (N.Ajuste and N.PonerAjuste) then return end
+		local letra, grande = N.Ajuste("nucleo.letra"), N.Ajuste("nucleo.letraGrande") and true or false
+		if ruta == "nucleo.letraGrande" then
+			if grande and letra ~= "grande" and letra ~= "enorme" then N.PonerAjuste("nucleo.letra", "grande")
+			elseif not grande and letra ~= "normal" and letra ~= nil then N.PonerAjuste("nucleo.letra", "normal") end
+		elseif ruta == "nucleo.letra" then
+			local quiere = (letra == "grande" or letra == "enorme")
+			if quiere ~= grande then N.PonerAjuste("nucleo.letraGrande", quiere) end
+		end
+	end)
+end
+-- Migración 8 (U24): «Letra más grande» prendido -> el escalón grande.
+function K.MigrarLetra(db)
+	local nu = type(db) == "table" and type(db.settings) == "table" and db.settings.nucleo
+	if type(nu) ~= "table" then return end
+	if nu.letraGrande == true and (nu.letra == nil or nu.letra == "normal") then nu.letra = "grande" end
+end
+if N.Migracion then N.Migracion(8, K.MigrarLetra) end
 
 ---------------------------------------------------------------------------
 -- 1.4.0 (66): «Alto contraste» (nucleo.altoContraste, apagado de fábrica).
@@ -164,17 +722,7 @@ function K.AltoContraste() return N.Ajuste and N.Ajuste("nucleo.altoContraste") 
 -- 1.4.8: K.Legible(r, g, b) (tres números) -> r, g, b: un color de fuera de la
 -- paleta (una calidad de objeto, la dificultad de una misión) llevado hacia el
 -- texto hasta que se lea sobre el fondo más claro (lo que era Theme.Legible).
--- 1.4.8 (F): el contraste (WCAG) es del Kit: K.Luminancia(r, g, b), K.Contraste(c1, c2).
-local function lineal(c)
-	if c <= 0.04045 then return c / 12.92 end
-	return ((c + 0.055) / 1.055) ^ 2.4
-end
-function K.Luminancia(r, g, b) return 0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b) end
-function K.Contraste(c1, c2)
-	local a, b = K.Luminancia(c1[1], c1[2], c1[3]), K.Luminancia(c2[1], c2[2], c2[3])
-	if a < b then a, b = b, a end
-	return (a + 0.05) / (b + 0.05)
-end
+-- 1.4.8 (F): el contraste (WCAG) es del Kit: K.Luminancia(r, g, b), K.Contraste(c1, c2) (arriba).
 
 -- El lugar más claro donde se lee un nombre: el panel bajo el resalte de una
 -- fila elegida. -> { r, g, b }
@@ -231,8 +779,8 @@ function K.Legible(c, fondos, minimo)
 end
 
 local FONDOS_CONTRASTE = { "bg", "panel", "panelAlt", "sidebar", "footer" }
-if T and T.Retoque then
-	T.Retoque(function(out)
+do
+	K.Retoque(function(out)
 		if not K.AltoContraste() then return end
 		local claro = out.bg and K.Luminancia(out.bg[1], out.bg[2], out.bg[3]) > 0.4
 		for _, n in ipairs(FONDOS_CONTRASTE) do
@@ -247,8 +795,26 @@ if T and T.Retoque then
 		out.text = claro and { 0, 0, 0, 1 } or { 1, 1, 1, 1 }
 		if out.textDim then out.textDim = K.Legible(out.textDim, fondos, 9) end
 		if out.textMuted then out.textMuted = K.Legible(out.textMuted, fondos, 7) end
+		-- 1.5.0 (U72): un color que también va como texto sobre su propia ficha
+		-- (el acento sobre lo elegido, el morado de una mazmorra sobre su chapa:
+		-- ese color a un 14-28 % sobre el fondo) se mide también contra ella.
+		local function conFicha(c)
+			for _ = 1, 3 do
+				local todos = {}
+				for _, f in ipairs(fondos) do
+					todos[#todos + 1] = f
+					for _, a in ipairs({ 0.14, 0.22, 0.28 }) do
+						todos[#todos + 1] = { f[1] * (1 - a) + c[1] * a, f[2] * (1 - a) + c[2] * a, f[3] * (1 - a) + c[3] * a, 1 }
+					end
+				end
+				local y = K.Legible(c, todos, 7)
+				if y[1] == c[1] and y[2] == c[2] and y[3] == c[3] then return y end
+				c = y
+			end
+			return c
+		end
 		if out.accent then
-			out.accent = K.Legible(out.accent, fondos, 7)
+			out.accent = conFicha(K.Legible(out.accent, fondos, 7))
 			local r, g, b = out.accent[1], out.accent[2], out.accent[3]
 			out.accentLine, out.padSelect, out.chipAccent = { r, g, b, 0.6 }, { r, g, b, 0.22 }, { r, g, b, 0.28 }
 			local tinta = { 0.04, 0.04, 0.04, 1 }
@@ -259,8 +825,8 @@ if T and T.Retoque then
 		out.lineStrong = { t[1], t[2], t[3], 0.6 }
 		out.border, out.divider = { t[1], t[2], t[3], 0.35 }, { t[1], t[2], t[3], 0.35 }
 		out.windowBorder = { t[1], t[2], t[3], 0.85 }
-		for _, n in ipairs({ "success", "warning", "danger", "gold", "quest", "npc", "item", "place", "rare" }) do
-			if type(out[n]) == "table" then out[n] = K.Legible(out[n], fondos, 7) end
+		for _, n in ipairs({ "success", "warning", "danger", "gold", "quest", "npc", "item", "place", "rare", "dungeon", "achievement" }) do
+			if type(out[n]) == "table" then out[n] = conFicha(K.Legible(out[n], fondos, 7)) end
 		end
 	end)
 end
@@ -284,12 +850,20 @@ function K.Tenir(token, texto) return "|c" .. K.Hex(token) .. tostring(texto) ..
 
 -- La clase del jugador (el segundo acento): { archivo, nombre, r, g, b, hex, texto = { r, g, b } }.
 function K.Clase()
-	if T and T.Clase then
-		local ok, c = pcall(T.Clase)
-		if ok and type(c) == "table" and type(c.r) == "number" then return c end
-	end
-	local r, g, b = K.Color("acento")
-	return { archivo = nil, nombre = "", r = r, g = g, b = b, hex = K.Hex("acento"), texto = { r, g, b } }
+	local nombre, archivo
+	if UnitClass then nombre, archivo = UnitClass("player") end
+	-- En mazmorras puede llegar secreto: ni se une ni se usa de clave.
+	if issecretvalue and issecretvalue(nombre) then nombre = nil end
+	if issecretvalue and issecretvalue(archivo) then archivo = nil end
+	local r, g, b
+	if type(archivo) == "string" and K.ColorClase then r, g, b = K.ColorClase(archivo) end
+	if not r then r, g, b = K.Color("acento") end
+	local tr, tg, tb = K.Color("claseTexto")
+	return {
+		archivo = archivo, nombre = nombre or "", r = r, g = g, b = b,
+		hex = ("ff%02x%02x%02x"):format(floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5)),
+		texto = { tr, tg, tb },
+	}
 end
 
 -- Los tonos de las piezas (insignias, tarjetas de estado, avisos): su color
@@ -310,12 +884,6 @@ end
 ---------------------------------------------------------------------------
 local pintores = setmetatable({}, { __mode = "k" })
 
-function K.Pintar(obj, fn)
-	pintores[obj] = fn
-	fn(obj)
-	return obj
-end
-
 -- Lo que se rehace antes de repintar (las formas que cambian de corte con el estilo).
 local antes = {}
 function K.AntesDeRepintar(fn) antes[#antes + 1] = fn end
@@ -326,16 +894,118 @@ function K.AntesDeRepintar(fn) antes[#antes + 1] = fn end
 -- de nuevo aunque sus datos sean los mismos (el token ya da otro color).
 K.genPintado = 0
 
+-- 1.5.0 (O14): un cambio de aspecto pinta ya solo lo que se ve. Lo que está
+-- en una ventana o página cerrada se pinta al abrirse (OnShow del marco
+-- oculto más cercano). Los textos se pintan siempre: su letra cambia lo que
+-- miden, y quien acomoda una página al abrirla los mide antes que nadie.
+local dormidos = setmetatable({}, { __mode = "k" })   -- obj -> { [fn] = true } que faltan
+local esperando = setmetatable({}, { __mode = "k" })  -- marco oculto -> { [obj] = true }
+local enganchado = setmetatable({}, { __mode = "k" }) -- marco -> true (su OnShow ya avisa)
+local SIEMPRE = { FontString = true, EditBox = true }
+
+local function correr(fn, obj)
+	local ok, err = pcall(fn, obj)
+	if not ok and geterrorhandler then geterrorhandler()(err) end
+end
+
+-- El marco que hace visible a obj (una textura o un texto: su padre). nil = no se sabe.
+local function duenoDe(obj)
+	if type(obj) ~= "table" or type(obj.GetObjectType) ~= "function" then return nil end
+	local ok, tipo = pcall(obj.GetObjectType, obj)
+	if not ok then return nil end
+	if SIEMPRE[tipo] then return nil end
+	if tipo == "Texture" or tipo == "Line" or tipo == "MaskTexture" then return obj.GetParent and obj:GetParent() or nil end
+	return obj
+end
+-- El marco oculto más cercano desde m hacia arriba (nil: todo a la vista).
+local function ocultoDesde(m)
+	local f = m
+	for _ = 1, 64 do
+		if type(f) ~= "table" or type(f.IsShown) ~= "function" then return nil end
+		if not f:IsShown() then return f end
+		f = f.GetParent and f:GetParent() or nil
+	end
+	return nil
+end
+
+local despertar
+local function dormir(obj, fn, oculto)
+	local d = dormidos[obj]
+	if not d then d = setmetatable({}, { __mode = "k" }) dormidos[obj] = d end
+	d[fn] = true
+	local lista = esperando[oculto]
+	if not lista then lista = setmetatable({}, { __mode = "k" }) esperando[oculto] = lista end
+	lista[obj] = true
+	if not enganchado[oculto] and oculto.HookScript then
+		enganchado[oculto] = true
+		pcall(oculto.HookScript, oculto, "OnShow", function(self) despertar(self) end)
+	end
+end
+
+-- El marco que tapa a obj, o nil si se ve (o si lo tapa él mismo: un marco
+-- cuyo pintor lo muestra o esconde se pinta siempre, si no nunca despertaría).
+local function quienTapa(obj)
+	local m = duenoDe(obj)
+	local oculto = m and ocultoDesde(m)
+	if oculto == obj then return nil end
+	return oculto
+end
+
+-- Pinta obj con fn ya si se ve; si no, cuando se vea.
+function K.PintarCuandoSeVea(obj, fn)
+	local oculto = quienTapa(obj)
+	if oculto then dormir(obj, fn, oculto) return false end
+	correr(fn, obj)
+	return true
+end
+
+local function despertarObj(obj)
+	local d = dormidos[obj]
+	if not d then return end
+	dormidos[obj] = nil
+	for fn in pairs(d) do
+		-- Si sigue sin verse (otro marco más arriba), espera a ese.
+		local oculto = quienTapa(obj)
+		if oculto then dormir(obj, fn, oculto) else correr(fn, obj) end
+	end
+end
+despertar = function(marco)
+	local lista = esperando[marco]
+	esperando[marco] = nil
+	if lista then for obj in pairs(lista) do despertarObj(obj) end end
+	-- Y todo lo que ya se vea aunque esperara a otro marco (uno que se mostró
+	-- por su padre, uno que cambió de padre): nada se queda con el color viejo.
+	local listos = {}
+	for obj in pairs(dormidos) do
+		if not quienTapa(obj) then listos[#listos + 1] = obj end
+	end
+	for i = 1, #listos do despertarObj(listos[i]) end
+end
+-- Pinta ya lo que esperaba de obj (para quien lo va a medir o enseñar a mano).
+function K.Despertar(obj)
+	local d = dormidos[obj]
+	if not d then return end
+	dormidos[obj] = nil
+	for fn in pairs(d) do correr(fn, obj) end
+end
+-- Cuántos objetos esperan a verse (pruebas).
+function K.Dormidos()
+	local n = 0
+	for _ in pairs(dormidos) do n = n + 1 end
+	return n
+end
+
+function K.Pintar(obj, fn)
+	pintores[obj] = fn
+	if dormidos[obj] then dormidos[obj] = nil end
+	fn(obj)
+	return obj
+end
+
 function K.Repintar()
 	K.genPintado = K.genPintado + 1
-	for i = 1, #antes do
-		local ok, err = pcall(antes[i])
-		if not ok and geterrorhandler then geterrorhandler()(err) end
-	end
-	for obj, fn in pairs(pintores) do
-		local ok, err = pcall(fn, obj)
-		if not ok and geterrorhandler then geterrorhandler()(err) end
-	end
+	for i = 1, #antes do correr(antes[i]) end
+	for obj, fn in pairs(pintores) do K.PintarCuandoSeVea(obj, fn) end
 	if K.alRepintar then
 		for i = 1, #K.alRepintar do pcall(K.alRepintar[i]) end
 	end
@@ -347,7 +1017,75 @@ function K.AlRepintar(fn)
 	K.alRepintar[#K.alRepintar + 1] = fn
 end
 
-if T and type(T.OnChanged) == "function" then T.OnChanged(K.Repintar) end
+---------------------------------------------------------------------------
+-- 1.5.0: cuándo cambia el aspecto (antes lo avisaba el tema del motor). Un
+-- ajuste del aspecto, el aviso de EllesmereUI, la clase al entrar o
+-- K.Refrescar() vuelven a armar la paleta y repintan todo.
+---------------------------------------------------------------------------
+local ASPECTO = {
+	["ui.accent"] = true, ["ui.font"] = true, ["ui.textSize"] = true, ["ui.skin"] = true, ["ui.scheme"] = true,
+	["ui.bgColor"] = true, ["ui.bgOpacity"] = true, ["ui.brightness"] = true, ["ui.matchAccent"] = true,
+	["ui.classAccent"] = true, ["ui.matchFont"] = true, ["ui.border"] = true, ["ui.borderColor"] = true,
+	["ui.borderAccent"] = true, ["ui.borderSize"] = true, ["ui.band"] = true, ["ui.shadow"] = true,
+	["nav.arrowColor"] = true, ["nav.arrowNearColor"] = true, ["nav.mapIcons"] = true,
+	["ui"] = true, ["nav"] = true, [""] = true,
+	["nucleo.daltonico"] = true, ["nucleo.letraGrande"] = true, ["nucleo.letra"] = true, ["nucleo"] = true,
+	["nucleo.bando"] = true, ["nucleo.altoContraste"] = true,
+}
+K.AJUSTES_ASPECTO = ASPECTO
+-- Un color propio a la vez: elegir uno apaga sus rivales (el tuyo, el de tu
+-- clase, el de EllesmereUI; para el borde, el tuyo o el acento).
+local COLORES = { ["ui.accent"] = true, ["ui.borderColor"] = true }
+local RIVALES = {
+	["ui.accent"] = { "ui.matchAccent", "ui.classAccent" },
+	["ui.matchAccent"] = { "ui.accent", "ui.classAccent" },
+	["ui.classAccent"] = { "ui.accent", "ui.matchAccent" },
+	["ui.borderColor"] = { "ui.borderAccent" },
+	["ui.borderAccent"] = { "ui.borderColor" },
+}
+local function apagar(ruta)
+	if COLORES[ruta] then
+		if not tres(ajuste(ruta)) then return false end
+		N.PonerAjuste(ruta, nil)
+	else
+		if not ajuste(ruta) then return false end
+		N.PonerAjuste(ruta, false)
+	end
+	return true
+end
+
+local function aspectoCambio()
+	PALETA = nil
+	K.Repintar()
+end
+-- Vuelve a armar la paleta y repinta todo (tras cambiar algo que lee un
+-- retoque, como el bando de prueba). Las ventanas que pinta el motor oyen ALFA_PALETA.
+function K.Refrescar()
+	aspectoCambio()
+	if N.Emitir then pcall(N.Emitir, "ALFA_PALETA") end
+end
+
+-- La paleta se ensucia antes de guardarse el ajuste: quien lea un color
+-- mientras se reparte el aviso ya lee la nueva.
+local Base = rawget(_G, "AlfaBase")
+if type(Base) == "table" and type(Base.AntesDePoner) == "function" then
+	Base.AntesDePoner(function(ruta) if ASPECTO[ruta] or ruta == nil then PALETA = nil end end)
+end
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function(ruta, valor)
+		local rivales = RIVALES[ruta]
+		if rivales and N.PonerAjuste and (COLORES[ruta] and tres(valor) or not COLORES[ruta] and valor) then
+			local cambio = false
+			for _, r in ipairs(rivales) do cambio = apagar(r) or cambio end
+			-- Cada rival apagado ya repintó con su propio aviso.
+			if cambio then return end
+		end
+		if ASPECTO[ruta] then aspectoCambio() end
+	end)
+	N.Escuchar("ALFA_ASPECTO_EXTERNO", aspectoCambio)
+end
+-- Con la clase ya segura (al entrar) se lee otra vez la paleta (sus tokens de clase).
+if N.AlConectar then N.AlConectar(aspectoCambio) end
 
 ---------------------------------------------------------------------------
 -- Estilos (docs/KIT.md, "Estilos"): tres maneras de verse que se cambian en
@@ -375,37 +1113,16 @@ K.ESTILOS = {
 }
 local ESTILO = {}
 for _, e in ipairs(K.ESTILOS) do ESTILO[e.id] = e end
-
 -- -> "alfa" | "clasico" | "cristal" | "nocturno" | "fogata"
--- 1.3.6: K.Estilo se lee muchísimo (cada pintado, cada corte). El estilo
--- sale solo de "ui.skin" (Theme.EstiloKey), así que se recuerda por el valor
--- crudo de ese ajuste: se sigue leyendo el ajuste (una lectura), pero sin
--- pcall ni Theme.EstiloKey cada vez. No se limpia con SETTING_CHANGED porque
--- el tema repinta (y lee el estilo) antes de que el Kit oiga ese aviso; con
--- la clave cruda nunca queda viejo, ni al importar un perfil o un respaldo.
-local estiloPorPiel = {}
-local SIN_PIEL = {} -- la clave de "ui.skin" sin valor (nil no puede ser clave)
-local function estiloDelTema()
-	local ok, v = pcall(T.EstiloKey)
-	if ok and ESTILO[v] then return v end
-	return "alfa"
-end
+-- El estilo sale solo de "ui.skin": "classic" es Clásico WoW, "cristal",
+-- "nocturno" y "fogata" son ellos; lo demás (también las pieles viejas del
+-- motor que ya no se ofrecen) es Alfa. Una lectura y una tabla: se lee
+-- muchísimo (cada pintado, cada corte).
+local ESTILO_DE = { classic = "clasico", cristal = "cristal", nocturno = "nocturno", fogata = "fogata" }
 function K.Estilo()
-	if not (T and T.EstiloKey) then return "alfa" end
-	-- Las pruebas que enseñan las pieles ocultas cambian la respuesta: sin memoria.
-	if T._testShowHidden or not (N.Ajuste) then return estiloDelTema() end
-	local crudo = N.Ajuste("ui.skin")
-	if crudo == nil then crudo = SIN_PIEL
-	elseif type(crudo) ~= "string" then return estiloDelTema() end
-	local v = estiloPorPiel[crudo]
-	if not v then
-		v = estiloDelTema()
-		estiloPorPiel[crudo] = v
-	end
-	return v
+	local crudo = N.Ajuste and N.Ajuste("ui.skin")
+	return type(crudo) == "string" and ESTILO_DE[crudo] or "alfa"
 end
--- 1.3.6: un cambio de tema vacía la memoria (por si el motor cambia las pieles).
-if T and type(T.OnChanged) == "function" then T.OnChanged(function() for k in pairs(estiloPorPiel) do estiloPorPiel[k] = nil end end) end
 function K.Clasico() return K.Estilo() == "clasico" end
 function K.Cristal() return K.Estilo() == "cristal" end
 -- 1.3.0: si en este estilo se elige el acento (Cristal, nocturno, Fogata).
@@ -466,8 +1183,8 @@ K.ACENTOS = {
 -- el verde de La Jauría. -> { r, g, b }
 function K.AcentoDeFabrica(id)
 	id = id or K.Estilo()
-	local casa = T and T.ESTILOS_CASA and T.ESTILOS_CASA[id]
-	if casa and casa.accent then return casa.accent end
+	local casa = CASA[id]
+	if casa and casa.acento then return casa.acento end
 	return K.ACENTOS[1].color
 end
 
@@ -476,11 +1193,11 @@ end
 -- estilos de la casa, de su esquema; los demás, del diseño A.
 function K.ColorEstilo(id, token)
 	if id == nil or id == K.Estilo() then return K.Color(token) end
-	local casa = T and T.ESTILOS_CASA and T.ESTILOS_CASA[id]
-	local esquema = casa and T.SCHEMES and T.SCHEMES[casa.scheme]
+	local casa = CASA[id]
+	local esquema = casa and ESQUEMAS[casa.esquema]
 	if esquema then
 		if token == "acento" then
-			local c = casa.accent
+			local c = casa.acento
 			return c[1], c[2], c[3], 1
 		end
 		local c = esquema[DEL_TEMA[token] or token]
@@ -567,7 +1284,7 @@ K.LetraDelJuego = letraDelJuego
 function K.Cara(peso)
 	local loc = GetLocale and GetLocale()
 	if CJK[loc] then return letraDelJuego() end
-	local clave = (T and T.FontKey and T.FontKey()) or "inter"
+	local clave = K.FamiliaLetra and K.FamiliaLetra() or (K.Clasico() and "game" or "inter")
 	if clave == "game" then
 		if loc ~= "ruRU" then return letraDelJuego() end
 		clave = "fira"
@@ -577,7 +1294,7 @@ function K.Cara(peso)
 end
 
 local function escalaTexto()
-	local v = T and T.TextScale and T.TextScale()
+	local v = K.EscalaTexto and K.EscalaTexto()
 	return type(v) == "number" and v or 1
 end
 
@@ -585,7 +1302,7 @@ end
 function K.Tamano(rol)
 	local spec = K.TIPO[rol] or K.TIPO.cuerpo
 	-- 1.3.0: con «Letra más grande», un escalón más de la escala (Theme.Escalon).
-	local base = (T and T.Escalon) and T.Escalon(spec[2]) or spec[2]
+	local base = K.Escalon and K.Escalon(spec[2]) or spec[2]
 	return floor(base * escalaTexto() * 2 + 0.5) / 2
 end
 
@@ -679,7 +1396,7 @@ function K.PantallaCambio()
 	pcall(K.Repintar)
 	local n = K.ReescribirTextos()
 	local O = N.Ventana
-	if O and O.frame and O.frame:IsShown() and T and T.RetextLater then pcall(T.RetextLater, O.frame) end
+	if O and O.frame and O.frame:IsShown() and K.ReescribirEn then pcall(K.ReescribirEn, O.frame) end
 	if N.Emitir then pcall(N.Emitir, "ALFA_PANTALLA") end
 	return n
 end
@@ -762,7 +1479,7 @@ function K.Escribir(fs, texto)
 		return
 	end
 	texto = texto ~= nil and tostring(texto) or ""
-	local otra = T and T.ScriptFont and T.ScriptFont(texto) or nil
+	local otra = K.LetraDeEscritura and K.LetraDeEscritura(texto) or nil
 	if type(otra) ~= "string" then otra = nil end
 	if otra ~= fs.alfaEscritura then
 		fs.alfaEscritura = otra

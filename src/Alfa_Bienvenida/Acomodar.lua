@@ -29,7 +29,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -75,10 +74,13 @@ local function ponerEn(f, p, rp, x, y)
 	f:SetPoint(p, UIParent, rp, x, y)
 end
 
+-- 1.5.0: la flecha propia (N.Viaje.Flecha, motor/Alfa/Nav/Arrow.lua), sin el motor.
 local function arrow()
-	local Nv = rawget(A, "Nav")
-	local Ar = type(Nv) == "table" and rawget(Nv, "arrow")
-	return type(Ar) == "table" and Ar or nil
+	local V = N.Viaje
+	local f = type(V) == "table" and V.Flecha
+	local ok, Ar = false, nil
+	if type(f) == "function" then ok, Ar = pcall(f) end
+	return ok and type(Ar) == "table" and Ar or nil
 end
 
 -- Los que guardan en un ajuste del motor como { "CENTER", dx, dy } (Maps.CompactFrame).
@@ -110,8 +112,8 @@ local REGISTRO = {
 			N.PonerAjuste("nav.arrowPos", { point = p, relPoint = rp, x = x, y = y })
 		end,
 		volver = function(f)
-			local Nav = A.Nav
-			if Nav and Nav.ResetArrowPosition then Nav.ResetArrowPosition() end
+			local V = N.Viaje
+			if V and V.RestablecerFlecha then V.RestablecerFlecha() end
 			ponerEn(f, "TOP", "TOP", 0, -140)
 		end,
 		escala = { get = function() return tonumber(N.Ajuste("nav.arrowScale")) or 1 end,
@@ -242,6 +244,15 @@ local velo, panel
 local marcas = {}      -- clave -> el recuadro de cada cosa
 local encendidos = {}  -- id de PROPIOS que encendimos nosotros
 local bloqueoAntes     -- N.ArrastreBloqueado de antes (mientras acomodas, nada está bloqueado)
+-- 1.5.0: «Fijar» (ui.lockHud) se suelta mientras acomodas; esto lo devuelve.
+local function fijarDeVuelta()
+	local d = N.Datos("bienvenida")
+	if d.fijarDeVuelta then
+		d.fijarDeVuelta = nil
+		N.PonerAjuste("ui.lockHud", true)
+	end
+end
+N.AlConectar(function() if not activo then fijarDeVuelta() end end)
 local arrastrado       -- el elemento que se arrastra
 local historia = {}    -- 1.4.9 (U15): { { foto, foto... }, ... } lo de antes de cada cambio
 local ruedaEn = {}     -- clave -> cuándo se anotó su último cambio de tamaño (la rueda junta los suyos)
@@ -753,13 +764,16 @@ function Ac.Abrir()
 	-- Mayús+arrastre no presta el ratón mientras acomodas (ya está todo a la mano).
 	if K.MoviblePrestarRaton then K.MoviblePrestarRaton() end
 	-- Mientras acomodas, nada está bloqueado (la flecha con «Fijar» incluida).
-	-- Las ventanas del Kit preguntan a N.ArrastreBloqueado; lo que sigue en el
-	-- motor, a su copia (A.DragLocked). Se sueltan las dos y vuelven al salir.
-	-- (Las dos son la misma de la base: N.ArrastreBloqueado vuelve a las dos.)
+	-- Las ventanas del Kit preguntan a N.ArrastreBloqueado; la flecha y lo
+	-- demás de la base, a ui.lockHud. 1.5.0: se sueltan los dos (sin la copia
+	-- del motor) y vuelven al salir; si el juego se cierra a la mitad, «Fijar»
+	-- vuelve al entrar (fijarDeVuelta).
 	if not bloqueoAntes then bloqueoAntes = N.ArrastreBloqueado end
-	local libre = function() return false end
-	N.ArrastreBloqueado = libre
-	A.DragLocked = libre
+	N.ArrastreBloqueado = function() return false end
+	if N.Ajuste("ui.lockHud") then
+		N.Datos("bienvenida").fijarDeVuelta = true
+		N.PonerAjuste("ui.lockHud", false)
+	end
 	-- El ancla de los avisos existe aunque no haya salido ninguno.
 	if K.AnclaAvisos then pcall(K.AnclaAvisos) end
 	if K.AnclaAnuncio then pcall(K.AnclaAnuncio) end
@@ -820,8 +834,8 @@ function Ac.Cerrar()
 	wipe(encendidos)
 	if bloqueoAntes then
 		N.ArrastreBloqueado = bloqueoAntes
-		A.DragLocked = bloqueoAntes
 	end
+	fijarDeVuelta()
 	bloqueoAntes = nil
 	N.Quitar("acomodar.todo")
 	if velo then velo:Hide() end

@@ -110,7 +110,13 @@ end
 local COMPAT = puenteCliente(A.Compat)
 local N = AlfaNucleo
 local K = AlfaNucleo.Kit
-local E = A.Engine
+-- puente 1.5.0: las guías de Rutas van por el motor propio (AlfaGuia).
+local Gu = AlfaGuia
+local E = {
+  GetProgress = function() return Gu.Avance() end,
+  GetLiveStep = function() return (Gu.PasoVivo()) end,
+  GetGuide = function() return Gu.Actual() end,
+}
 local Ru = NS_OF("Alfa_Rutas")
 local Rs = Ru.Rastreador
 
@@ -211,13 +217,14 @@ step("70: la banda del título, completa y alineada", function()
   SNAP("rastreador", F)
   -- Repintar con una guía sin nombre (GuideLabel nil y sin título) no da
   -- errores (el agente de bolsas vio K.Escribir(nil) a medio cambio).
-  local gl = A.UI.GuideLabel
-  A.UI.GuideLabel = function() return nil end
-  local gg = E.GetGuide
-  E.GetGuide = function() local g = gg() if g then return setmetatable({ title = false }, { __index = g }) end end
+  -- (puente 1.5.0: sin nombre en AlfaGuia: Titulo nil y la guía sin título)
+  local gt = Gu.Titulo
+  Gu.Titulo = function() return nil end
+  local gg = Gu.Actual
+  Gu.Actual = function() local g = gg() if g then return setmetatable({ title = false, titulo = false }, { __index = g }) end end
   local antesE = #ERRORS
   Rs.Pintar()
-  E.GetGuide, A.UI.GuideLabel = gg, gl
+  Gu.Actual, Gu.Titulo = gg, gt
   check(#ERRORS == antesE, "repintar una guía sin nombre da error")
   -- «Buscar cerca» también.
   Ru.Cerca.Menu(nil) T(2)

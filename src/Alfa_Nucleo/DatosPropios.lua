@@ -36,6 +36,18 @@
 --   AlfaDatos.Esquema() -> la versión del formato del paquete cargado (C5)
 --   AlfaDatos.Medir(tipo, ids) -> { ms, kb, hallados }  (R14: lo que cuesta buscar, para el banco)
 --   Mision(qid).antesUna = { { qid, ... }, ... }  (C17: basta una de cada grupo)
+-- 1.5.0 (paquete 3: Enciclopedia, Mazmorras y Builds sin el motor):
+--   Mision(qid) gana recompensas = { { id, n } }, elegir = { { id, n } }, dinero, rep = { { faccion, valor } },
+--       xp (la de la base) y hechizo; Info(npc).lado ("A" | "H" | nil); Mundo/Lugares traen z dentro
+--       de las instancias y Lugares escoge el piso con AD.PisoDe(c, z, ui) (C22, lo pone Alfa_Mazmorras)
+--   AD.Mazmorra(mapa), AD.Mazmorras(), AD.MazmorraDeEncuentro(enc), AD.MazmorraDeArea(area),
+--       AD.EntradaMazmorra(mapa); AD.Pesca(area) (R31); AD.Pool(ref) (C21); AD.ObjetoMundoInfo(id)
+--   Catálogo (paquete aparte Alfa_Datos_Objetos: AD.CargarObjetos, AD.ObjetosListos,
+--       AD.MotivoObjetos, AD.ActivarObjetos): AD.Objeto(id), AD.CadaObjeto(fn), AD.CuantosObjetos(),
+--       AD.FuentesDe(item), AD.Receta(hechizo), AD.STAT, AD.GRUPO
+--   Nombres del juego: AD.Nombre(tipo, id) también "pnj" (globo del juego), "hechizo",
+--       "faccion", "mapa", "area", "instancia"; AD.PedirNombre(tipo, id), AD.AlNombre(fn),
+--       AD.NombrePendiente(tipo, id)
 -- /alfa datos: si el paquete está y, con un PNJ en el blanco, a cuántas yardas lo
 -- ponen los datos de Alfa de donde lo tienes (para revisar los datos en el juego).
 
@@ -80,12 +92,14 @@ local esquema = nil -- 1.4.8 (C5): el formato del paquete (D.Agregar("esquema", 
 -- 1.4.8 (C5): el formato que sabe leer este Alfa. Un paquete de otro (un zip
 -- viejo mezclado con uno nuevo) no se usa: sus campos dirían otra cosa.
 -- 1.4.9: 3 (pnj_fiesta y obj_fiesta, R19).
-AD.ESQUEMA = 3
+-- 1.5.0: 4 (recompensas de las misiones, el lado de cada PNJ, alturas dentro de
+-- las instancias, mazmorras, pesca, pools y obj_info).
+AD.ESQUEMA = 4
 
 -- 1.4.7 (R13): un paquete a medias (un archivo que falta o no cargó) no vale:
 -- se exigen todos sus tipos. Uno nuevo de tools/datos.py se agrega aquí.
 AD.TIPOS = { "misiones", "pnj", "objetos_mundo", "objetos", "botin", "encuentros", "pnj_info", "objetos_info", "vende",
-	"pnj_fiesta", "obj_fiesta" }
+	"pnj_fiesta", "obj_fiesta", "mazmorras", "pesca", "pools", "obj_info" }
 local function faltan()
 	local out = {}
 	for _, t in ipairs(AD.TIPOS) do if not crudo[t] then out[#out + 1] = t end end
@@ -98,12 +112,35 @@ local function revisarCarga()
 	if cargado then motivo = nil end
 end
 
+-- 1.5.0: el catálogo de objetos va en otro paquete a pedido (Alfa_Datos_Objetos:
+-- catálogo, fuentes de todos los objetos y recetas). Solo lo cargan quienes lo
+-- usan (la Enciclopedia, la búsqueda de equipo de Builds): pesa unos 2 MB.
+AD.ADDON_OBJETOS = "Alfa_Datos_Objetos"
+AD.ESQUEMA_OBJETOS = 1
+AD.TIPOS_OBJETOS = { "catalogo", "fuentes", "recetas" }
+local DE_OBJETOS = { catalogo = true, fuentes = true, recetas = true }
+local obj = { cargado = false, intentado = false, motivo = nil, esquema = nil }
+local function faltanObjetos()
+	local out = {}
+	for _, t in ipairs(AD.TIPOS_OBJETOS) do if not crudo[t] then out[#out + 1] = t end end
+	return out
+end
+local function revisarObjetos()
+	obj.cargado = #faltanObjetos() == 0 and obj.esquema == AD.ESQUEMA_OBJETOS
+	if obj.cargado then obj.motivo = nil end
+end
+
 -- Lo llaman los archivos del paquete.
 function AD.Agregar(tipo, texto)
 	if type(tipo) ~= "string" or type(texto) ~= "string" then return end
 	if tipo == "esquema" then
 		esquema = tonumber(texto:match("%d+"))
 		revisarCarga()
+		return
+	end
+	if tipo == "esquema_objetos" then
+		obj.esquema = tonumber(texto:match("%d+"))
+		revisarObjetos()
 		return
 	end
 	local b = crudo[tipo]
@@ -113,7 +150,7 @@ function AD.Agregar(tipo, texto)
 	if texto:sub(-1) ~= "\n" then texto = texto .. "\n" end
 	b[#b + 1] = texto
 	lineas[tipo], nLineas[tipo], ids[tipo], anillos[tipo] = nil, nil, nil, nil
-	revisarCarga()
+	if DE_OBJETOS[tipo] then revisarObjetos() else revisarCarga() end
 end
 function AD.Esquema() return esquema end
 
@@ -185,11 +222,56 @@ function AD.Activar()
 	return AD.Cargar()
 end
 
+-- 1.5.0: el paquete del catálogo de objetos (Alfa_Datos_Objetos), igual que el de
+-- arriba: a pedido, nunca en combate, una vez (y otra si el motivo se arregla solo).
+function AD.ObjetosListos() return obj.cargado end
+function AD.CargarObjetos()
+	if obj.cargado then return true end
+	if enCombate() then
+		obj.motivo = obj.motivo or "COMBATE"
+		return false
+	end
+	if obj.intentado then return false end
+	obj.intentado = true
+	local C = rawget(_G, "C_AddOns")
+	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
+	if type(f) ~= "function" then obj.motivo = "SIN_API" return false end
+	local ok, cargo, razon = pcall(f, AD.ADDON_OBJETOS)
+	if obj.cargado then
+		obj.motivo = nil
+	elseif not ok then
+		obj.motivo = "ERROR"
+	elseif cargo then
+		if #faltanObjetos() == 0 and obj.esquema ~= AD.ESQUEMA_OBJETOS then obj.motivo = "ESQUEMA"
+		else obj.motivo = "INCOMPLETO" end
+	else
+		obj.motivo = type(razon) == "string" and razon ~= "" and razon or "SIN_RESPUESTA"
+	end
+	return obj.cargado
+end
+-- -> código (los de AD.Motivo) | nil si está cargado o no se ha intentado. Las
+-- palabras para el jugador las pone quien lo usa (la Enciclopedia, Builds).
+function AD.MotivoObjetos()
+	if obj.cargado or not obj.motivo then return nil end
+	return obj.motivo
+end
+function AD.ActivarObjetos()
+	local C = rawget(_G, "C_AddOns")
+	local en = (C and C.EnableAddOn) or rawget(_G, "EnableAddOn")
+	if type(en) ~= "function" then return false end
+	local yo = UnitName and UnitName("player")
+	if not (type(yo) == "string" and pcall(en, AD.ADDON_OBJETOS, yo)) then pcall(en, AD.ADDON_OBJETOS) end
+	obj.intentado = false
+	return AD.CargarObjetos()
+end
+
 -- Para el banco y para volver a intentar tras un /reload a medias.
 function AD.Olvidar()
 	crudo, cache, cargado, intentado, motivo, esquema = {}, setmetatable({}, { __mode = "v" }), false, false, nil, nil
 	lineas, nLineas, ids, anillos = {}, {}, {}, {}
+	obj.cargado, obj.intentado, obj.motivo, obj.esquema = false, false, nil, nil
 	if AD.OlvidarIndices then AD.OlvidarIndices() end
+	if AD.OlvidarDerivados then AD.OlvidarDerivados() end
 end
 
 -- 1.4.7 (C3): si el paquete carga por otro lado, o cuando otro addon termina
@@ -199,6 +281,15 @@ do
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("ADDON_LOADED")
 	f:SetScript("OnEvent", function(_, _, nombre)
+		-- 1.5.0: el del catálogo, igual.
+		if not obj.cargado then
+			if nombre == AD.ADDON_OBJETOS then
+				if #faltanObjetos() > 0 then obj.motivo = "INCOMPLETO"
+				elseif obj.esquema ~= AD.ESQUEMA_OBJETOS then obj.motivo = "ESQUEMA" end
+			elseif obj.motivo and REINTENTAR[obj.motivo] then
+				obj.intentado = false
+			end
+		end
 		if cargado then return end
 		if nombre == AD.ADDON then
 			if #faltan() > 0 and next(crudo) then motivo = "INCOMPLETO"
@@ -269,7 +360,13 @@ end
 
 local function linea(tipo, id)
 	id = tonumber(id)
-	if not id or not AD.Cargar() then return nil end
+	if not id then return nil end
+	-- 1.5.0: cada tipo, de su paquete
+	if DE_OBJETOS[tipo] then
+		if not AD.CargarObjetos() then return nil end
+	elseif not AD.Cargar() then
+		return nil
+	end
 	if id < 1 or id ~= floor(id) then return nil end
 	local c = lineas[tipo]
 	if not c then c = {} lineas[tipo], nLineas[tipo] = c, 0 end
@@ -291,6 +388,8 @@ local function linea(tipo, id)
 end
 -- (para el banco) cuántas posiciones guarda la caché de un tipo y su tope
 function AD.CacheLineas(tipo) return nLineas[tipo] or 0, TOPE_LINEAS end
+-- 1.5.0: olvida los registros armados (los lugares cambian si se aprende un piso: C22)
+function AD.OlvidarCache() cache = setmetatable({}, { __mode = "v" }) end
 
 -- Los ids de un tipo, en orden (solo números: para Cada y Cuantos).
 local function idsDe(tipo)
@@ -364,6 +463,13 @@ end
 
 local function num(s) return tonumber(s) end
 
+-- 1.5.0: «a,b,c,d» -> { { [ka] = a, [kb] = b }, { [ka] = c, [kb] = d } }
+local function pares(s, ka, kb)
+	local l, out = numeros(s), {}
+	for i = 1, #l - 1, 2 do out[#out + 1] = { [ka] = l[i], [kb] = l[i + 1] } end
+	return out
+end
+
 function AD.Mision(qid)
 	local clave = "m:" .. tostring(qid)
 	if cache[clave] then return cache[clave] end
@@ -385,6 +491,9 @@ function AD.Mision(qid)
 		antes = numeros(c[8]), activaAntes = numeros(c[9]), exclusiva = num(c[10]),
 		objetivos = numeros(c[11]), area = num(c[12]), oficio = numeros(c[13]),
 		limite = num(c[14]), entregaObj = numeros(c[15]), antesUna = una,
+		-- 1.5.0: lo que da al entregarla (campos 17-22).
+		recompensas = pares(c[17], "id", "n"), elegir = pares(c[18], "id", "n"), dinero = num(c[19]),
+		rep = pares(c[20], "faccion", "valor"), xp = num(c[21]), hechizo = num(c[22]),
 	}
 	cache[clave] = r
 	return r
@@ -398,8 +507,12 @@ function AD.Mundo(ref)
 	local s = linea(ref > 0 and "pnj" or "objetos_mundo", ref > 0 and ref or -ref)
 	local out = {}
 	if s then
-		for c, x, y, r in gmatch(s, "(%-?%d+),(%-?%d+),(%-?%d+),(%d+)") do
-			out[#out + 1] = { c = tonumber(c), wx = tonumber(x), wy = tonumber(y), r = tonumber(r) }
+		-- 1.5.0 (C22): dentro de una instancia el punto trae su altura (5.º número).
+		for g in gmatch(s, "[^|]+") do
+			local c, x, y, r, z = match(g, "^(%-?%d+),(%-?%d+),(%-?%d+),(%d+),?(%-?%d*)")
+			if c then
+				out[#out + 1] = { c = tonumber(c), wx = tonumber(x), wy = tonumber(y), r = tonumber(r), z = tonumber(z) }
+			end
 		end
 	end
 	cache[clave] = out
@@ -412,11 +525,14 @@ local function vector(x, y)
 	return { x = x, y = y, GetXY = function(v) return v.x, v.y end }
 end
 
--- Un punto del mundo en su mapa: uiMapID, x, y (0-100) | nil. Lo decide el juego.
-function AD.EnMapa(c, wx, wy)
+-- Un punto del mundo en su mapa: uiMapID, x, y (0-100) | nil. Lo decide el juego
+-- (1.5.0: o en el mapa que se le pide, `piso`: el plano de un piso de una mazmorra).
+function AD.EnMapa(c, wx, wy, piso)
 	local C = rawget(_G, "C_Map")
 	if not (C and C.GetMapPosFromWorldPos) then return nil end
-	local ok, ui, pos = pcall(C.GetMapPosFromWorldPos, c, vector(wx, wy))
+	local ok, ui, pos
+	if piso then ok, ui, pos = pcall(C.GetMapPosFromWorldPos, c, vector(wx, wy), piso)
+	else ok, ui, pos = pcall(C.GetMapPosFromWorldPos, c, vector(wx, wy)) end
 	if not ok or type(ui) ~= "number" or type(pos) ~= "table" then return nil end
 	local x, y
 	if type(pos.GetXY) == "function" then x, y = pos:GetXY() else x, y = pos.x, pos.y end
@@ -433,9 +549,18 @@ function AD.Lugares(ref)
 	local mundo = AD.Mundo(ref)
 	for _, p in ipairs(mundo) do
 		local ui, x, y = AD.EnMapa(p.c, p.wx, p.wy)
+		-- 1.5.0 (C22): dentro de una mazmorra de varios pisos, el piso que dice su
+		-- altura (lo que aprendió la Brújula: AD.PisoDe, de Alfa_Mazmorras).
+		if ui and p.z and type(AD.PisoDe) == "function" then
+			local okP, piso = pcall(AD.PisoDe, p.c, p.z, ui)
+			if okP and type(piso) == "number" and piso ~= ui then
+				local u2, x2, y2 = AD.EnMapa(p.c, p.wx, p.wy, piso)
+				if u2 == piso and x2 and x2 >= 0 and x2 <= 100 and y2 >= 0 and y2 <= 100 then ui, x, y = u2, x2, y2 end
+			end
+		end
 		-- 1.4.7 (R12): cada lugar lleva su punto del mundo (c, wx, wy): los que
 		-- no caen en ningún mapa se saltan y Lugares[i] ya no es Mundo[i].
-		if ui then out[#out + 1] = { map = ui, x = x, y = y, r = p.r, c = p.c, wx = p.wx, wy = p.wy } end
+		if ui then out[#out + 1] = { map = ui, x = x, y = y, r = p.r, c = p.c, wx = p.wx, wy = p.wy, z = p.z } end
 	end
 	-- 1.4.7 (C2): una lista vacía con puntos en el mundo es que el juego aún
 	-- no pasa puntos a mapas (C_Map no responde al entrar): no se guarda, así
@@ -530,6 +655,9 @@ function AD.Info(npc)
 	local r = { id = npc, rango = num(c[1]) or 0, nivelMin = num(c[2]) or 0, nivelMax = num(c[3]) or 0,
 		banderas = f, reaparece = num(c[7]) or 0, es = {} }
 	if r.nivelMax < r.nivelMin then r.nivelMax = r.nivelMin end
+	-- 1.5.0: de qué lado es (campo 8: 1 Alianza, 2 Horda; nada: los dos o ninguno)
+	local lado = num(c[8])
+	r.lado = lado == 1 and "A" or lado == 2 and "H" or nil
 	for nombre, b in pairs(BANDERAS) do r.es[nombre] = conBandera(f, b) end
 	if r.es.entrena then r.entrenador = { tipo = num(c[5]) or 0, clase = num(c[6]) } end
 	cache[clave] = r
@@ -584,9 +712,8 @@ end
 --   AD.ObjetivosDeObjeto(item) / AD.ObjetivosDePnj(npc) -> { qid, ... }
 --   AD.MasCerca(ref, mapa, x, y) -> { map, x, y, r }, distancia (en puntos 0-100) | nil
 --   AD.MejorFuente(item) -> { tipo = "pnj" | "objeto" | "vende", id, pct } | nil
---   AD.Mazmorra(id) -> { id, jefes = { npcID, ... } } | nil   (la entrada llega con su paquete)
---   AD.Nombre(tipo, id) -> texto | nil   ("objeto", "mision": del juego; "pnj",
---                                "objeto_mundo": lo aprendido). Nunca del paquete.
+--   AD.Mazmorra(mapa) -> la mazmorra con sus entradas, jefes y misiones (1.5.0: abajo)
+--   AD.Nombre(tipo, id) -> texto | nil   (del juego o de lo aprendido; nunca del paquete: abajo)
 ---------------------------------------------------------------------------
 
 function AD.Cada(tipo, fn)
@@ -793,7 +920,8 @@ local function jugadorDelJuego()
 	local Cl = N.Cliente
 	local activa = (Cl and Cl.EnMision) and function(q) return Cl.EnMision(q) and true or false end
 		or (Q and Q.IsOnQuest and function(q) return N.Si(Q.IsOnQuest(q)) end) or nil
-	return { nivel = nivel, raza = raza, clase = clase, hecha = hecha, activa = activa }
+	local faccion = UnitFactionGroup and UnitFactionGroup("player") or nil
+	return { nivel = nivel, raza = raza, clase = clase, faccion = faccion, hecha = hecha, activa = activa }
 end
 
 function AD.Elegible(qid, jugador)
@@ -802,7 +930,11 @@ function AD.Elegible(qid, jugador)
 	local j = type(jugador) == "table" and jugador or jugadorDelJuego()
 	if j.hecha and j.hecha(m.id) then return false, "hecha" end
 	if m.min and j.nivel and j.nivel < m.min then return false, "nivel" end
-	if bit and m.razas and m.razas > 0 and j.raza and not tiene(m.razas, 2 ^ (j.raza - 1)) then return false, "raza" end
+	if bit and m.razas and m.razas > 0 and j.raza and not tiene(m.razas, 2 ^ (j.raza - 1)) then
+		-- 1.5.0: una raza que no es de las 8 clásicas (Skyborne) entra en las de toda su facción
+		local f = j.raza > 8 and (j.faccion == "Alliance" and ALIANZA or j.faccion == "Horde" and HORDA) or nil
+		if not (f and bit.band(m.razas, f) == f) then return false, "raza" end
+	end
 	if bit and m.clases and m.clases > 0 and j.clase and not tiene(m.clases, 2 ^ (j.clase - 1)) then return false, "clase" end
 	if j.hecha then
 		for _, a in ipairs(m.antes) do
@@ -876,33 +1008,368 @@ function AD.MejorFuente(item)
 	return mejor
 end
 
+---------------------------------------------------------------------------
+-- 1.5.0: las mazmorras (tools/datos.py, tipo "mazmorras": map_template,
+-- instance_template, areatrigger_teleport/template, instance_dungeon_encounters e
+-- instance_encounters de las bases; solo números).
+--   AD.Mazmorra(mapa) -> { id, tipo = "dungeon" | "raid", min, max, jugadores,
+--       entradas = { { c, wx, wy, z, nivel, map, x, y }, ... }   (map/x/y: en el mapa
+--         de su zona, lo pasa el juego; nivel: el que pide para entrar),
+--       jefes = { { orden, encuentro, npc }, ... }   (npc nil: nadie lo cierra solo),
+--       misiones = { qid, ... }, areas = { área, ... } } | nil
+--     Lo aprendido en Forever suma jefes que las bases no traen.
+--   AD.Mazmorras() -> { mapa, ... }                (en orden)
+--   AD.MazmorraDeEncuentro(encuentro) -> mapa | nil, orden
+--   AD.MazmorraDeArea(area) -> mapa | nil
+--   AD.EntradaMazmorra(mapa) -> { map, x, y, nivel } | nil   (la primera que cae en un mapa)
+---------------------------------------------------------------------------
+local derivados = {} -- índices armados una vez por paquete (se olvidan con AD.Olvidar)
+function AD.OlvidarDerivados() derivados = {} end
+
 function AD.Mazmorra(id)
 	id = tonumber(id)
 	if not id then return nil end
-	local jefes = {}
-	-- (los encuentros por mazmorra y su entrada llegan con su paquete; hoy solo
-	-- se sabe el jefe de cada encuentro: AD.JefeDeEncuentro)
+	local clave = "z:" .. id
+	if cache[clave] then return cache[clave] end
+	local s = linea("mazmorras", id)
+	local r
+	if s then
+		local c = campos(s)
+		local t = num(c[1])
+		r = { id = id, tipo = t == 2 and "raid" or "dungeon", min = num(c[2]), max = num(c[3]), jugadores = num(c[4]),
+			entradas = {}, jefes = {}, misiones = numeros(c[7]), areas = numeros(c[8]) }
+		for g in gmatch(c[5] or "", "[^|]+") do
+			local l = numeros(g)
+			if #l >= 3 then
+				local e = { c = l[1], wx = l[2], wy = l[3], z = l[4], nivel = l[5] }
+				e.map, e.x, e.y = AD.EnMapa(e.c, e.wx, e.wy)
+				r.entradas[#r.entradas + 1] = e
+			end
+		end
+		for o, enc, npc in gmatch(c[6] or "", "(%d+):(%d+):(%d+)") do
+			npc = tonumber(npc)
+			r.jefes[#r.jefes + 1] = { orden = tonumber(o), encuentro = tonumber(enc), npc = npc and npc > 0 and npc or nil }
+		end
+		table.sort(r.jefes, function(a, b) return a.orden < b.orden end)
+	end
+	-- (lo aprendido: jefes que la base no trae, por su PNJ)
 	local aprendido = type(AD.DeLoAprendido) == "function" and AD.DeLoAprendido("mazmorra", id, "jefes")
-	if type(aprendido) == "table" then jefes = copia(aprendido) end
-	if #jefes == 0 then return nil end
-	return { id = id, jefes = jefes }
+	if type(aprendido) == "table" and #aprendido > 0 then
+		r = r or { id = id, tipo = "dungeon", entradas = {}, jefes = {}, misiones = {}, areas = {}, fuente = "aprendido" }
+		local ya = {}
+		for _, j in ipairs(r.jefes) do if j.npc then ya[j.npc] = true end end
+		for _, npc in ipairs(aprendido) do
+			npc = tonumber(npc)
+			if npc and not ya[npc] then
+				ya[npc] = true
+				r.jefes[#r.jefes + 1] = { orden = #r.jefes, npc = npc, aprendido = true }
+			end
+		end
+	end
+	-- (si el juego aún no pasa puntos a mapas, no se guarda: la próxima vez se pregunta)
+	local completa = true
+	for _, e in ipairs(r and r.entradas or {}) do if not e.map then completa = false end end
+	if r and completa then cache[clave] = r end
+	return r
+end
+
+function AD.Mazmorras()
+	if not AD.Cargar() then return {} end
+	return copia(idsDe("mazmorras"))
+end
+
+local function indiceMazmorras()
+	if derivados.mazmorras then return derivados.mazmorras end
+	local t = { enc = {}, orden = {}, area = {} }
+	for _, m in ipairs(AD.Mazmorras()) do
+		local s = linea("mazmorras", m)
+		local c = s and campos(s)
+		if c then
+			for o, enc in gmatch(c[6] or "", "(%d+):(%d+):%d+") do t.enc[tonumber(enc)], t.orden[tonumber(enc)] = m, tonumber(o) end
+			for _, a in ipairs(numeros(c[8])) do t.area[a] = m end
+		end
+	end
+	if AD.Listo() then derivados.mazmorras = t end
+	return t
+end
+function AD.MazmorraDeEncuentro(enc)
+	enc = tonumber(enc)
+	if not enc then return nil end
+	local t = indiceMazmorras()
+	return t.enc[enc], t.orden[enc]
+end
+function AD.MazmorraDeArea(area) return indiceMazmorras().area[tonumber(area) or 0] end
+
+function AD.EntradaMazmorra(mapa)
+	local m = AD.Mazmorra(mapa)
+	for _, e in ipairs(m and m.entradas or {}) do
+		if e.map and e.x and e.y then return { map = e.map, x = e.x, y = e.y, nivel = e.nivel } end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0 (R31): lo que se pesca en cada zona o área (fishing_loot_template) y el
+-- nivel de Pesca que pide (skill_fishing_base_level).
+--   AD.Pesca(area) -> { area, nivel, objetos = { { id, pct }, ... } } | nil
+-- 1.5.0 (C21): los PNJ y objetos del mundo que salen «uno de estos» (pool_*).
+--   AD.Pool(ref) -> { id, tope, miembros = { ref, ... } } | nil   (ref: PNJ > 0, objeto del mundo < 0)
+-- 1.5.0: qué es cada objeto del mundo.
+--   AD.ObjetoMundoInfo(id) -> { id, tipo, clase = "cofre" | "hierba" | "mineral" | "pesca" | "mision" | "buzon" } | nil
+---------------------------------------------------------------------------
+function AD.Pesca(area)
+	area = tonumber(area)
+	if not area then return nil end
+	local clave = "p:" .. area
+	if cache[clave] then return cache[clave] end
+	local s = linea("pesca", area)
+	if not s then return nil end
+	local c = campos(s)
+	local r = { area = area, nivel = num(c[1]) or 0, objetos = pares(c[2], "id", "pct") }
+	cache[clave] = r
+	return r
+end
+
+local function indicePools()
+	if derivados.pools then return derivados.pools end
+	local t = {}
+	if not AD.Cargar() then return t end
+	for _, b in ipairs(crudo.pools or {}) do
+		for id, resto in gmatch(b, "\n(%d+)\t([^\n]*)") do
+			local tope, refs = match(resto, "^(%d*);(.*)$")
+			local p = { id = tonumber(id), tope = tonumber(tope) or 1, miembros = numeros(refs) }
+			for _, ref in ipairs(p.miembros) do if not t[ref] then t[ref] = p end end
+		end
+	end
+	derivados.pools = t
+	return t
+end
+function AD.Pool(ref)
+	ref = tonumber(ref)
+	if not ref or ref == 0 then return nil end
+	return indicePools()[ref]
+end
+
+local CLASE_OBJETO_MUNDO = { "cofre", "hierba", "mineral", "pesca", "mision", "buzon" }
+function AD.ObjetoMundoInfo(id)
+	id = tonumber(id)
+	if not id then return nil end
+	local clave = "u:" .. id
+	if cache[clave] then return cache[clave] end
+	local s = linea("obj_info", id)
+	if not s then return nil end
+	local c = campos(s)
+	local r = { id = id, tipo = num(c[1]) or 0, clase = CLASE_OBJETO_MUNDO[num(c[2]) or 0] }
+	cache[clave] = r
+	return r
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0: los instructores de los datos (pnj_info: entrena, su tipo y su clase).
+--   AD.Instructores(tipo, clase) -> { npc, ... }   tipo: 0 de clase, 1 monturas,
+--     2 oficios, 3 mascotas (nil: todos); clase: la que entrena (1-11; nil: todas)
+-- El índice se arma una vez de una pasada por el texto del paquete (sin armar
+-- un registro por PNJ).
+---------------------------------------------------------------------------
+local function indiceInstructores()
+	if derivados.instructores then return derivados.instructores end
+	local t = {}
+	if not AD.Cargar() then return t end
+	for _, b in ipairs(crudo.pnj_info or {}) do
+		for id, resto in gmatch(b, "\n(%d+)\t([^\n]*)") do
+			local c = campos(resto)
+			if conBandera(num(c[4]) or 0, BANDERAS.entrena) then
+				t[#t + 1] = { id = tonumber(id), tipo = num(c[5]) or 0, clase = num(c[6]) }
+			end
+		end
+	end
+	derivados.instructores = t
+	return t
+end
+function AD.Instructores(tipo, clase)
+	local out = {}
+	for _, e in ipairs(indiceInstructores()) do
+		if (tipo == nil or e.tipo == tipo) and (clase == nil or e.clase == clase) then out[#out + 1] = e.id end
+	end
+	return out
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0 (C8): lo que viste tú. Cuántas veces abriste el botín de ese PNJ u
+-- objeto del mundo y cuántas salió cada cosa (lo que anota Alfa_Nucleo/Aprende.lua
+-- fuera de las instancias; dentro, Alfa_Mazmorras lleva su propia cuenta).
+--   AD.Visto(ref) -> { abiertos, objetos = { [item] = veces } } | nil   (ref: PNJ > 0, objeto < 0)
+---------------------------------------------------------------------------
+function AD.Visto(ref)
+	ref = tonumber(ref)
+	local Ap = N.Aprende
+	if not (ref and Ap and type(Ap.Datos) == "function") then return nil end
+	local ok, d = pcall(Ap.Datos)
+	local b = ok and type(d) == "table" and type(d.b) == "table" and d.b[ref]
+	if type(b) ~= "table" or not tonumber(b.k) or b.k <= 0 then return nil end
+	local out = { abiertos = b.k, objetos = {} }
+	for item, n in pairs(b) do
+		if type(item) == "number" and type(n) == "number" then out.objetos[item] = n end
+	end
+	return out
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0: el catálogo de objetos (Alfa_Datos_Objetos, a pedido).
+--   AD.Objeto(id) -> { id, clase, subclase, calidad, inv, req, ilvl, clases, razas
+--       (máscaras; nil = todas), oficio, rango, repFaccion, repRango,
+--       grupo ("mount" | "pet" | "recipe" | "tabard" | nil), hechizo (lo que enseña o
+--       invoca), empieza (misión), liga, unico, stats = { str, agi, sta, int, spi, sp, heal,
+--       ap, rap, crit, hit, spellCrit, spellHit, dodge, parry, block, blockValue, mp5, hp5,
+--       defense, mana, health, armor, dps }, armadura, danoMin, danoMax, velocidad (ms),
+--       venta, compra } | nil
+--   AD.CadaObjeto(fn)   fn(id) por cada objeto del catálogo, en orden; fn -> true para
+--   AD.FuentesDe(item) -> { pnj = { { id, pct } }, obj = { { id, pct } }, vende = { npc },
+--       mision = { qid }, elegir = { qid }, dentro = { { id, pct } } (contenedores),
+--       fabrica = { hechizo }, pesca = { { area, pct } }, mundo = { min, max } | nil } | nil
+--   AD.Receta(hechizo) -> { hechizo, objeto, cuantos, oficio, rango, amarillo, gris,
+--       reactivos = { { id, n } }, ensena (el objeto que la enseña) } | nil
+---------------------------------------------------------------------------
+AD.STAT = { "mana", "health", "agi", "str", "int", "spi", "sta", "sp", "heal", "ap", "rap", "crit", "hit",
+	"spellCrit", "spellHit", "dodge", "parry", "block", "blockValue", "mp5", "hp5", "defense" }
+AD.GRUPO = { "mount", "pet", "recipe", "tabard" }
+
+function AD.Objeto(id)
+	id = tonumber(id)
+	if not id then return nil end
+	local clave = "k:" .. id
+	if cache[clave] then return cache[clave] end
+	local s = linea("catalogo", id)
+	if not s then return nil end
+	local c = campos(s)
+	local r = {
+		id = id, clase = num(c[1]) or 0, subclase = num(c[2]) or 0, calidad = num(c[3]) or 1, inv = num(c[4]) or 0,
+		req = num(c[5]) or 0, ilvl = num(c[6]) or 0, clases = num(c[7]), razas = num(c[8]), oficio = num(c[9]),
+		rango = num(c[10]), repFaccion = num(c[11]), repRango = num(c[12]), grupo = AD.GRUPO[num(c[13]) or 0],
+		hechizo = num(c[14]), empieza = num(c[15]), liga = num(c[16]), unico = num(c[17]) == 1 or nil,
+		stats = {}, armadura = num(c[19]) or 0, danoMin = num(c[20]) or 0, danoMax = num(c[21]) or 0,
+		velocidad = num(c[22]) or 0, venta = num(c[23]) or 0, compra = num(c[24]) or 0,
+	}
+	for k, v in gmatch(c[18] or "", "(%d+):(%-?%d+)") do
+		local n = AD.STAT[tonumber(k)]
+		if n then r.stats[n] = (r.stats[n] or 0) + tonumber(v) end
+	end
+	if r.armadura > 0 then r.stats.armor = r.armadura end
+	if r.velocidad > 0 and r.danoMax > 0 then
+		r.stats.dps = floor((r.danoMin + r.danoMax) / 2 / (r.velocidad / 1000) * 10 + 0.5) / 10
+	end
+	cache[clave] = r
+	return r
+end
+
+function AD.CadaObjeto(fn)
+	if type(fn) ~= "function" or not AD.CargarObjetos() then return end
+	local l = idsDe("catalogo")
+	for i = 1, #l do
+		if fn(l[i]) == true then return end
+	end
+end
+function AD.CuantosObjetos()
+	if not AD.CargarObjetos() then return 0 end
+	return #idsDe("catalogo")
+end
+
+function AD.FuentesDe(item)
+	item = tonumber(item)
+	if not item then return nil end
+	local clave = "f:" .. item
+	if cache[clave] then return cache[clave] end
+	local s = linea("fuentes", item)
+	if not s then return nil end
+	local c = campos(s)
+	local m = numeros(c[9])
+	local r = { pnj = pares(c[1], "id", "pct"), obj = pares(c[2], "id", "pct"), vende = numeros(c[3]),
+		mision = numeros(c[4]), elegir = numeros(c[5]), dentro = pares(c[6], "id", "pct"), fabrica = numeros(c[7]),
+		pesca = pares(c[8], "area", "pct"), mundo = #m >= 2 and { min = m[1], max = m[2] } or nil }
+	cache[clave] = r
+	return r
+end
+
+function AD.Receta(hechizo)
+	hechizo = tonumber(hechizo)
+	if not hechizo then return nil end
+	local clave = "r:" .. hechizo
+	if cache[clave] then return cache[clave] end
+	local s = linea("recetas", hechizo)
+	if not s then return nil end
+	local c = campos(s)
+	local r = { hechizo = hechizo, objeto = num(c[1]), cuantos = num(c[2]) or 1, oficio = num(c[3]), rango = num(c[4]) or 0,
+		amarillo = num(c[5]) or 0, gris = num(c[6]) or 0, reactivos = pares(c[7], "id", "n"), ensena = num(c[8]) }
+	if r.ensena == 0 then r.ensena = nil end
+	cache[clave] = r
+	return r
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0: los nombres, siempre del juego en tu idioma (o de lo aprendido),
+-- nunca de un paquete.
+--   AD.Nombre(tipo, id) -> texto | nil
+--     "objeto" (C_Item), "mision" (C_QuestLog), "pnj" (lo aprendido, o el globo del
+--     juego de esa criatura: C_TooltipInfo.GetHyperlink("unit:Creature-...")),
+--     "objeto_mundo" (lo aprendido), "hechizo" (C_Spell), "faccion" (C_Reputation),
+--     "mapa" (C_Map, uiMapID), "area" (C_Map.GetAreaInfo), "instancia" (GetRealZoneText
+--     del mapa de la instancia)
+--   AD.PedirNombre(tipo, id) -> true si ya lo sabe; si no, se lo pide al juego
+--     (objeto, misión, PNJ) y avisa con AD.AlNombre cuando llega. Los PNJ van de a
+--     pocos por segundo (el juego pregunta al servidor por los que no conoce).
+--   AD.AlNombre(fn)  fn(tipo, id, nombre) al llegar un nombre pedido
+---------------------------------------------------------------------------
+local function texto(s) if type(s) == "string" and s ~= "" and not N.Secreto(s) then return s end return nil end
+local function llamarJuego(f, ...)
+	if type(f) ~= "function" then return nil end
+	local ok, a, b = pcall(f, ...)
+	if ok then return a, b end
+	return nil
+end
+
+local nombresPnj = {} -- id -> nombre (esta sesión, en tu idioma)
+local function pnjDelGlobo(id)
+	local T = rawget(_G, "C_TooltipInfo")
+	local d = T and llamarJuego(T.GetHyperlink, "unit:Creature-0-0-0-0-" .. id .. "-0000000000")
+	local l = type(d) == "table" and type(d.lines) == "table" and d.lines[1]
+	local s = type(l) == "table" and texto(l.leftText) or nil
+	-- (un globo vacío o de espera no es un nombre)
+	if s and (s == rawget(_G, "RETRIEVING_DATA") or s == rawget(_G, "UNKNOWN")) then s = nil end
+	return s
 end
 
 local function delJuego(tipo, id)
 	if tipo == "objeto" then
 		local C = rawget(_G, "C_Item")
-		local f = C and C.GetItemNameByID
-		if type(f) == "function" then
-			local ok, s = pcall(f, id)
-			if ok and type(s) == "string" and not N.Secreto(s) and s ~= "" then return s end
-		end
+		return texto(C and llamarJuego(C.GetItemNameByID, id)) or texto(C and llamarJuego(C.GetItemInfo, id))
 	elseif tipo == "mision" then
 		local Q = rawget(_G, "C_QuestLog")
-		local f = Q and Q.GetTitleForQuestID
-		if type(f) == "function" then
-			local ok, s = pcall(f, id)
-			if ok and type(s) == "string" and not N.Secreto(s) and s ~= "" then return s end
-		end
+		return texto(Q and llamarJuego(Q.GetTitleForQuestID, id))
+	elseif tipo == "pnj" then
+		local s = nombresPnj[id]
+		if s then return s end
+		s = pnjDelGlobo(id)
+		if s then nombresPnj[id] = s end
+		return s
+	elseif tipo == "hechizo" then
+		local S = rawget(_G, "C_Spell")
+		local s = texto(S and llamarJuego(S.GetSpellName, id))
+		if s then return s end
+		return texto((llamarJuego(rawget(_G, "GetSpellInfo"), id)))
+	elseif tipo == "faccion" then
+		local R = rawget(_G, "C_Reputation")
+		local d = R and llamarJuego(R.GetFactionDataByID, id)
+		if type(d) == "table" and texto(d.name) then return d.name end
+		return texto((llamarJuego(rawget(_G, "GetFactionInfoByID"), id)))
+	elseif tipo == "mapa" then
+		local C = rawget(_G, "C_Map")
+		local d = C and llamarJuego(C.GetMapInfo, id)
+		return type(d) == "table" and texto(d.name) or nil
+	elseif tipo == "area" then
+		local C = rawget(_G, "C_Map")
+		return texto(C and llamarJuego(C.GetAreaInfo, id))
+	elseif tipo == "instancia" then
+		return texto((llamarJuego(rawget(_G, "GetRealZoneText"), id)))
 	end
 	return nil
 end
@@ -910,13 +1377,116 @@ end
 function AD.Nombre(tipo, id)
 	id = tonumber(id)
 	if not id or type(tipo) ~= "string" then return nil end
+	-- (lo aprendido de un PNJ de Forever va primero: el juego puede no conocerlo)
+	if type(AD.DeLoAprendido) == "function" and (tipo == "pnj" or tipo == "objeto_mundo") then
+		local ok, v = pcall(AD.DeLoAprendido, tipo, id, "nombre")
+		if ok and texto(v) then return v end
+	end
 	local s = delJuego(tipo, id)
 	if s then return s end
-	if type(AD.DeLoAprendido) == "function" then
+	if type(AD.DeLoAprendido) == "function" and tipo ~= "pnj" and tipo ~= "objeto_mundo" then
 		local ok, v = pcall(AD.DeLoAprendido, tipo, id, "nombre")
-		if ok and type(v) == "string" and v ~= "" then return v end
+		if ok and texto(v) then return v end
 	end
 	return nil
+end
+
+-- Lo que se pidió y espera respuesta.
+local oyentesNombre = {}
+function AD.AlNombre(fn) if type(fn) == "function" then oyentesNombre[#oyentesNombre + 1] = fn end end
+local function avisarNombre(tipo, id, nombre)
+	for i = 1, #oyentesNombre do
+		local ok, err = pcall(oyentesNombre[i], tipo, id, nombre)
+		if not ok and geterrorhandler then geterrorhandler()(err) end
+	end
+end
+
+-- Los PNJ: una cola con tope por segundo (cada uno que el juego no conoce es
+-- una pregunta al servidor). Al volver a mirar su globo, el nombre ya está.
+AD.PNJ_POR_SEGUNDO = 8
+AD.PNJ_REINTENTOS = 3
+local colaPnj, enColaPnj, intentosPnj, relojPnj = {}, {}, {}, nil
+local function revisarPnj()
+	relojPnj = nil
+	if enCombate() then
+		relojPnj = C_Timer and C_Timer.After and true
+		if relojPnj then C_Timer.After(2, revisarPnj) end
+		return
+	end
+	local n = 0
+	while #colaPnj > 0 and n < AD.PNJ_POR_SEGUNDO do
+		local id = table.remove(colaPnj, 1)
+		enColaPnj[id] = nil
+		n = n + 1
+		local s = delJuego("pnj", id)
+		if s then
+			avisarNombre("pnj", id, s)
+		else
+			intentosPnj[id] = (intentosPnj[id] or 0) + 1
+			if intentosPnj[id] < AD.PNJ_REINTENTOS then
+				colaPnj[#colaPnj + 1] = id
+				enColaPnj[id] = true
+			end
+		end
+	end
+	if #colaPnj > 0 and C_Timer and C_Timer.After then
+		relojPnj = true
+		C_Timer.After(1, revisarPnj)
+	end
+end
+-- (para el banco) cuántos PNJ esperan su nombre
+function AD.PnjEnCola() return #colaPnj end
+-- ¿ya se le preguntó al juego por él (y no contestó)?
+function AD.NombrePendiente(tipo, id)
+	id = tonumber(id)
+	if tipo == "pnj" then return enColaPnj[id] == true or (intentosPnj[id] or 0) > 0 end
+	return false
+end
+
+function AD.PedirNombre(tipo, id)
+	id = tonumber(id)
+	if not id then return false end
+	if tipo == "pnj" then
+		-- (sin mirar el globo aquí: mirarlo ya es preguntarle al servidor; eso lo hace la cola)
+		if nombresPnj[id] then return true end
+		if type(AD.DeLoAprendido) == "function" then
+			local ok, v = pcall(AD.DeLoAprendido, "pnj", id, "nombre")
+			if ok and texto(v) then return true end
+		end
+	elseif AD.Nombre(tipo, id) then
+		return true
+	end
+	if tipo == "objeto" then
+		local C = rawget(_G, "C_Item")
+		if C and C.RequestLoadItemDataByID then llamarJuego(C.RequestLoadItemDataByID, id) end
+	elseif tipo == "mision" then
+		local Q = rawget(_G, "C_QuestLog")
+		if Q and Q.RequestLoadQuestByID then llamarJuego(Q.RequestLoadQuestByID, id) end
+	elseif tipo == "pnj" then
+		if not enColaPnj[id] and (intentosPnj[id] or 0) < AD.PNJ_REINTENTOS then
+			colaPnj[#colaPnj + 1] = id
+			enColaPnj[id] = true
+			if not relojPnj and C_Timer and C_Timer.After then
+				relojPnj = true
+				C_Timer.After(0.5, revisarPnj)
+			end
+		end
+	end
+	return false
+end
+
+local function alCargarDato(ev, id, bien)
+	if #oyentesNombre == 0 then return end
+	id = N.LeerNumero(id) -- (un secreto da nil, nunca el secreto)
+	if not id or bien == false then return end
+	local tipo = ev == "ITEM_DATA_LOAD_RESULT" and "objeto" or "mision"
+	local s = delJuego(tipo, id)
+	if s then avisarNombre(tipo, id, s) end
+end
+if N.Evento then
+	-- (N.Evento da false si el juego no tiene ese evento: no truena)
+	N.Evento("ITEM_DATA_LOAD_RESULT", alCargarDato)
+	N.Evento("QUEST_DATA_LOAD_RESULT", alCargarDato)
 end
 
 ---------------------------------------------------------------------------

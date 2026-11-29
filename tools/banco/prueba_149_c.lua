@@ -236,7 +236,7 @@ PASO("U6: «¿Cuánto ruido?» Tranquilo, Normal y Todo, con Deshacer", function
   if not Pf.Ruido then return end
   REVISA(Pf.RuidoActual() == "normal", "de fábrica no es «Normal»: " .. tostring(Pf.RuidoActual()))
   local ok, n = Pf.Ruido("tranquilo")
-  REVISA(ok and n > 0 and N.Ajuste("bienvenida.anuncios") == false and N.Ajuste("lya.frecuencia") == "pocos", "«Tranquilo» no calló a Alfa")
+  REVISA(ok and n > 0 and N.Ajuste("bienvenida.anuncios") == false and N.Ajuste("lya.frecuencia") == "llamada", "«Tranquilo» no calló a Alfa (1.5.0, U7: Lya en «Cuando la llame»)")
   REVISA(Pf.RuidoActual() == "tranquilo", "no reconoce «Tranquilo» puesto")
   REVISA(N.PuedeDeshacer and N.PuedeDeshacer(), "«Tranquilo» no se puede deshacer")
   if N.Deshacer then N.Deshacer() end

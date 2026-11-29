@@ -19,7 +19,7 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-M.N, M.A = N, N.A
+M.N = N
 M.EN = M.EN or {}
 local L = N.Textos(M.EN)
 M.L = L
@@ -187,10 +187,8 @@ local function expandir(b)
 end
 M.Expandir = expandir
 
-function M.Clase(def)
+local function registrar(def)
 	if type(def) ~= "table" or type(def.clase) ~= "string" then return end
-	local mia = claseJugador()
-	if mia and def.clase ~= mia then return end
 	def.builds = def.builds or {}
 	for _, b in ipairs(def.builds) do
 		b.clase = def.clase
@@ -201,7 +199,50 @@ function M.Clase(def)
 	clases[def.clase] = def
 end
 
-function M.DatosClase(token) return clases[token or claseJugador() or ""] end
+-- 1.5.0 (O74): solo tu clase al entrar. Cada archivo de Builds/ trae su tabla
+-- dentro de una función: M.Clase("MAGO", function() return { ... } end). La de
+-- tu clase se arma al cargar; las demás quedan sin armar (si el juego aún no
+-- dice tu clase, se arma la primera vez que se pide). Antes se armaban las
+-- nueve y se tiraban ocho.
+--   M.Clase(token, fn) | M.Clase(def)   (la forma vieja, una tabla, sigue valiendo)
+local pendientes = {} -- token -> fn
+function M.Clase(a, fn)
+	if type(a) == "string" and type(fn) == "function" then
+		local mia = claseJugador()
+		if mia ~= a then
+			pendientes[a] = fn
+			return
+		end
+		local ok, def = pcall(fn)
+		if ok then registrar(def) elseif geterrorhandler then geterrorhandler()(def) end
+		return
+	end
+	if type(a) ~= "table" or type(a.clase) ~= "string" then return end
+	local mia = claseJugador()
+	if mia and a.clase ~= mia then return end
+	registrar(a)
+end
+-- (para el banco) las clases armadas y las que esperan
+function M.ClasesArmadas()
+	local si, no = {}, {}
+	for k in pairs(clases) do si[#si + 1] = k end
+	for k in pairs(pendientes) do no[#no + 1] = k end
+	table.sort(si) table.sort(no)
+	return si, no
+end
+
+function M.DatosClase(token)
+	token = token or claseJugador() or ""
+	local d = clases[token]
+	if not d and pendientes[token] then
+		local fn = pendientes[token]
+		pendientes[token] = nil
+		local ok, def = pcall(fn)
+		if ok then registrar(def) elseif geterrorhandler then geterrorhandler()(def) end
+		d = clases[token]
+	end
+	return d
+end
 
 function M.Builds(token)
 	local d = M.DatosClase(token)
@@ -212,6 +253,8 @@ end
 function M.Build(id)
 	if not id then return nil end
 	if porId[id] then return porId[id] end
+	-- 1.5.0 (O74): tu clase se arma la primera vez que se pide (si al cargar el juego no la decía).
+	if next(pendientes) and M.DatosClase() and porId[id] then return porId[id] end
 	if M.Importado then return M.Importado(id) end
 end
 

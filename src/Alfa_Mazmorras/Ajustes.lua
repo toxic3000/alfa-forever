@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local D, Av = M.D, M.Avisos
 local ID = D.ID
@@ -22,10 +21,10 @@ local format = string.format
 local Aj = {}
 M.Ajustes = Aj
 
--- La página y la pestaña del motor (sus nombres en el idioma del cliente,
--- los mismos con que Options las declaró).
-local EL = A.L or {}
-local PAGINA, PESTANA = EL["Discovery"] or "Discovery", EL["Dungeons"] or "Dungeons"
+-- 1.5.0: la página «Descubrir» por su clave (la ventana la busca así aunque su
+-- nombre esté en otro idioma) y la pestaña con el nombre de Alfa, que es el
+-- mismo en los 10 idiomas que el que declara la ventana. Sin los textos del motor.
+local PAGINA, CLAVE, PESTANA = "discovery", "discovery", L["Mazmorras"]
 
 function Aj.Abrir() N.Emitir("SHOW_OPTIONS", "dungeons") end
 
@@ -219,9 +218,9 @@ local EN_VIVO = {
 
 N.Fabrica(ID, { nivelAvisos = 1 })
 
-local ok, err = N.Pagina({ page = PAGINA, tab = PESTANA, section = L["Tu diario de mazmorras"], controls = DIARIO })
+local ok, err = N.Pagina({ page = PAGINA, key = CLAVE, tab = PESTANA, section = L["Tu diario de mazmorras"], controls = DIARIO })
 if not ok and geterrorhandler then geterrorhandler()(err) end
-ok, err = N.Pagina({ page = PAGINA, tab = PESTANA, section = L["Avisos de jefes"], controls = AVISOS })
+ok, err = N.Pagina({ page = PAGINA, key = CLAVE, tab = PESTANA, section = L["Avisos de jefes"], controls = AVISOS })
 if not ok and geterrorhandler then geterrorhandler()(err) end
-ok, err = N.Pagina({ page = PAGINA, tab = PESTANA, section = L["La mazmorra en vivo"], controls = EN_VIVO })
+ok, err = N.Pagina({ page = PAGINA, key = CLAVE, tab = PESTANA, section = L["La mazmorra en vivo"], controls = EN_VIVO })
 if not ok and geterrorhandler then geterrorhandler()(err) end

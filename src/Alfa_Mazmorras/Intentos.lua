@@ -38,7 +38,9 @@ Iv.VUELTA = 2 * 3600 -- segundos sin volver a pelear con ese jefe para que la cu
 
 local function leer(v) return D.Legible(v) end
 local function activo() return N.Get(ID, "intentos") ~= false end
-local function ahora() return (time and time()) or 0 end
+-- 1.5.0 (C48): la hora del servidor (D.Ahora: GetServerTime), no la de tu
+-- computadora: con el reloj de la PC adelantado o atrasado la vuelta no se cortaba bien.
+local function ahora() return D.Ahora() end
 
 -- 1.4.8 (C45): la cuenta de la vuelta va en los datos del personaje (sobrevive
 -- a un /reload) y cada jefe se cuenta por su encuentro («e123»), no por su

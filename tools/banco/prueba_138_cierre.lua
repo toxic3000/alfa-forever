@@ -85,12 +85,48 @@ local function motor(extra)
   for k, v in pairs(extra or {}) do t[k] = v end
   return t
 end
-local GuiasReal = A.Guides.Get
+-- puente 1.5.0: el rastreador lee el motor propio (AlfaGuia). El motor de mentira
+-- de arriba (con los nombres viejos) se pasa a los de AlfaGuia aquí.
+local Gu = AlfaGuia
+local FICHAS = {}
+for _, g in ipairs({ GUIA, GUIA2, SIGH }) do
+  FICHAS[g.id] = { id = g.id, titulo = g.title, zona = g.zone, desde = g.minLevel, hasta = g.maxLevel }
+end
+local function aVista(v, i)
+  if type(v) ~= "table" then return v end
+  local estado = v.skipped and "omitido" or (v.status == "done" and "hecho") or (v.status == "current" and "vivo") or "pendiente"
+  local c = {}
+  for k, x in pairs(v) do c[k] = x end
+  c.indice, c.index, c.estado, c.texto = i, i, estado, v.title
+  c.objetivos, c.metas, c.goals = v.goals or {}, v.goals or {}, v.goals or {}
+  return c
+end
+local function aGuia(m)
+  local t = {}
+  t.PasoVivo = function() local i = m.GetLiveStep() if i then return i, aVista(m.GetStepView(i), i) end end
+  t.Actual = function()
+    local g = m.GetGuide()
+    if not g then return nil end
+    return { id = g.id, titulo = g.title, title = g.title, total = #(g.steps or {}), pasos = g.steps or {}, steps = g.steps }
+  end
+  t.Indice = function() return m.GetStepIndex() end
+  t.Vista = function(i) return aVista(m.GetStepView(i), i) end
+  t.Avance = function() return m.GetProgress() end
+  t.Total = function() return m.GetStepCount() end
+  t.Siguientes = function()
+    local ch = m.GetRouteChoice()
+    if type(ch) == "table" and type(ch.options) == "table" then return ch.options end
+    local n = m.NextGuide()
+    return n and { n } or {}
+  end
+  t.Pestanas = function() return m.GetTabs() end
+  t.Titulo = function(id) return FICHAS[id] and FICHAS[id].titulo or nil end
+  t.Ficha = function(id) return FICHAS[id] end
+  return t
+end
 local function conCierre(fn, extra)
-  con(E, motor(extra), function()
-    con(Ru.Siguiente, { Proponer = function() return SIG end }, function()
-      con(A.Guides, { Get = function(id) if id == SIGH.id then return SIGH end return GuiasReal and GuiasReal(id) end }, fn)
-    end)
+  con(Gu, aGuia(motor(extra)), function()
+    con(Ru.Siguiente, { Proponer = function() return SIG end }, fn)
   end)
 end
 
@@ -282,7 +318,7 @@ step("La que sigue: nombre, zona y niveles; «Seguir con esta guía» la abre", 
       check(abierta == SIGH.id, "«Seguir con esta guía» no abrió la que sigue")
     end)
     -- El camino que se abre en dos y sin la que sigue: el botón en la tarjeta.
-    con(E, { GetRouteChoice = function() return { options = { "a", "b" } } end }, function()
+    con(Gu, { Siguientes = function() return { "a", "b" } end }, function()
       Rs.Pintar()
       local t = P().fin
       check(not t.Sig:IsShown() and t.Accion:IsShown() and t.Accion.Texto:GetText() == "Elegir mi camino", "con dos caminos no ofrece «Elegir mi camino»")
@@ -368,8 +404,9 @@ end)
 ---------------------------------------------------------------------------
 
 step("El aviso del fin de guía: «Seguir con <nombre largo>» no sale de su tarjeta", function()
-  local fin = A.Reemplazo and A.Reemplazo("GUIDE_END")
-  check(fin ~= nil, "no hay reemplazo de GUIDE_END")
+  -- puente 1.5.0: el fin de guía lo arma el rastreador al avisar AlfaGuia (Rs.PedidoFin)
+  local fin = Rs.PedidoFin
+  check(fin ~= nil, "no hay fin de guía en el rastreador")
   if not fin then return end
   conCierre(function()
     for _, loc in ipairs({ "esMX", "deDE", "ruRU" }) do
@@ -399,7 +436,7 @@ step("Los otros cuadros vacíos: el botón nunca más ancho que el cuadro", func
   A.Set("rutas.seguimientoCompleto", false)
   Rs.Plegar(false)
   -- Sin guía.
-  con(E, motor({ GetGuide = function() return nil end }), function()
+  con(Gu, aGuia(motor({ GetGuide = function() return nil end })), function()
     for _, loc in ipairs({ "esMX", "deDE", "ruRU", "frFR" }) do
       conIdioma(loc, function()
         local v = P().vacio
@@ -415,7 +452,7 @@ step("Los otros cuadros vacíos: el botón nunca más ancho que el cuadro", func
   end)
   -- Sin paso (algo omitido): «Recuperar lo omitido».
   local vs = { { status = "done" }, { status = "done", skipped = true, title = "Mata a los raptores de las Tierras Altas de Arathi" }, { status = "done" } }
-  con(E, motor({ GetStepView = function(i) return vs[i] end }), function()
+  con(Gu, aGuia(motor({ GetStepView = function(i) return vs[i] end })), function()
     local v = P().vacio
     v.alfaVacio = nil
     Rs.Pintar()

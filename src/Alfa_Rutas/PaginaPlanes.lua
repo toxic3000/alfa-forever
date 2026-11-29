@@ -99,15 +99,15 @@ end
 -- de las pestañas de la ventana de guía, Engine.MoveTab); «Ver en el mapa»
 -- abre el mapa de Alfa con su camino (si no es la que sigues, primero la sigue).
 local arrastrada
-local function guiaDe(c)
+local function tarjetaDe(c)
 	local d = c and c.alfaDatos
 	local it = d and d.alfaIt
 	return it and it.tipo == "guia" and it or nil
 end
 function M.MoverPlan(desde, hasta)
-	local E = M.Motor and M.Motor("Engine") or (A and A.Engine)
-	if not (E and E.MoveTab) or type(desde) ~= "number" or type(hasta) ~= "number" or desde == hasta then return false end
-	local ok = pcall(E.MoveTab, desde, hasta)
+	local Gu = M.Guia
+	if not (Gu and Gu.MoverPestana) or type(desde) ~= "number" or type(hasta) ~= "number" or desde == hasta then return false end
+	local ok = pcall(Gu.MoverPestana, desde, hasta)
 	if vista then N.RehacerPagina(vista) end
 	return ok
 end
@@ -117,7 +117,7 @@ local function soltar(c)
 	arrastrada = nil
 	if not de then return end
 	for _, otra in ipairs(ui.rejilla and ui.rejilla.pool or {}) do
-		local it = guiaDe(otra)
+		local it = tarjetaDe(otra)
 		if otra ~= c and it and otra:IsVisible() and otra.IsMouseOver and otra:IsMouseOver() then
 			M.MoverPlan(de.indice, it.indice)
 			return
@@ -137,7 +137,7 @@ local function conFijar(c)
 	c.alfaConFijar = true
 	c:RegisterForDrag("LeftButton")
 	c:SetScript("OnDragStart", function(self)
-		local it = guiaDe(self)
+		local it = tarjetaDe(self)
 		if not it or (InCombatLockdown and InCombatLockdown()) then return end
 		arrastrada = it
 		self:SetAlpha(0.6)
@@ -208,8 +208,8 @@ local function llenar()
 	K.Escribir(ui.misionesTexto.Texto, #qs > 0 and L["¿Una que ya no quieres? Abandónala aquí: te pregunto antes, y se puede volver a pedir."]
 		or L["No tienes misiones en tu registro."])
 	K.Mostrar(ui.abandonar, #qs > 0)
-	local Eng = A.Engine
-	K.Mostrar(ui.restablecer, (Eng and Eng.GetGuide and Eng.GetGuide()) and true or false)
+	local Gu = M.Guia
+	K.Mostrar(ui.restablecer, (Gu and Gu.Actual and Gu.Actual()) and true or false)
 end
 
 local function construir(view)

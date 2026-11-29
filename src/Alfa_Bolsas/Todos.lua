@@ -13,7 +13,7 @@
 --   Bt.Texto(x) -> "Lobato: 7 en bolsas · Alt: 5 en banco"
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D, O = M.Datos, M.Objetos
 
 local type, pairs, ipairs, tonumber, format = type, pairs, ipairs, tonumber, string.format

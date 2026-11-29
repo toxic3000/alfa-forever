@@ -1,9 +1,9 @@
 -- Alfa - Recolección: los nodos, los filtros y el historial (toxic3000 / La Jauría, GPL-3.0).
 --
 -- Los nodos de cada zona se arman la primera vez que hacen falta (al abrir
--- el mapa en esa zona o al pasar cerca en el minimapa): los de la base
--- incluida (Base.lua) sin repetidos, más los que tú descubres al
--- recolectar, guardados en N.Datos("recoleccion").nodos[mapa]. Cada zona
+-- el mapa en esa zona o al pasar cerca en el minimapa): los de la base propia
+-- de Alfa (tools/nodos.py, desde VMaNGOS y CMaNGOS), más los que tú descubres
+-- al recolectar, guardados en N.Datos("recoleccion").nodos[mapa]. Cada zona
 -- queda en una cuadrícula de CELDAS x CELDAS para que el mapa y el minimapa
 -- lean solo lo que está a la vista.
 --
@@ -11,8 +11,12 @@
 -- pasan a yardas del mundo con los bordes del mapa (N.Cliente.MapaAMundo de dos
 -- esquinas): wx crece al norte, wy al oeste.
 --
--- La regla de "el mismo nodo" (0.0065 del mapa) y los colores del nivel de
--- habilidad están adaptados de código MIT (ver CREDITOS.md).
+-- 1.5.0: una sola base, la de Alfa (fuera la de otro addon), y a pedido (O60):
+-- lo chico (qué id es qué, cuántos puntos hay por zona: BaseIndice.lua) carga
+-- al entrar; los puntos (Alfa_Recoleccion_Nodos) la primera vez que el mapa, el
+-- minimapa, una ruta o «Llévame» los piden, nunca en combate (R.CargarBase).
+-- «El mismo nodo»: a menos de MISMO yardas en el mundo (en cada zona, su
+-- equivalente en el mapa).
 
 local _, M = ...
 local N = AlfaNucleo
@@ -26,31 +30,76 @@ local R = { ID = ID, version = 0 }
 M.R = R
 
 local CELDAS = 32         -- celdas por lado de la cuadrícula de cada zona
-local DUPLICADO = 0.003   -- dos puntos de la base más cerca que esto son uno
-local RANGO = 0.0065      -- hasta esta distancia del mapa es el mismo nodo
-local RANGO_PESCA = 0.012 -- al pescar estás lejos del banco
+local MISMO = 22          -- yardas: lo que recolectas a menos de esto es ese nodo
+local MISMO_PESCA = 42    -- al pescar estás lejos del banco
+local RANGO_SIN_MAPA = 0.0062 -- lo mismo, en el mapa, si el juego aún no da sus bordes
 local MAX_SESIONES = 12
+R.MISMO, R.MISMO_PESCA = MISMO, MISMO_PESCA
 
 ---------------------------------------------------------------------------
--- 1.4.7: dos bases. Primero la propia de Alfa (BaseAlfa.lua, armada por
--- tools/nodos.py desde VMaNGOS y CMaNGOS); la de GatherLite (Base.lua) queda
--- de respaldo: de ella solo entra lo que la propia no tiene cerca (RANGO).
--- Se borra cuando la propia cubra el 95 % (docs/notas-1.4.7/nodos.md).
--- Los ids de la base propia que el catálogo no tenía se suman a su recurso.
+-- La base a pedido (O60)
 ---------------------------------------------------------------------------
-for oid, clave in pairs(M.RECURSO_ALFA or {}) do
-	local g = M.porClave[clave]
-	if g and not M.porObjeto[oid] then
-		M.porObjeto[oid] = g
-		local ids = M.GRUPOS[g].ids
-		ids[#ids + 1] = oid
+R.PAQUETE = "Alfa_Recoleccion_Nodos"
+local base           -- [id][uiMapID] = "x,y,..." una vez cargada
+local cargando = false
+
+local function enCombate()
+	return (InCombatLockdown and InCombatLockdown()) and true or false
+end
+
+-- El paquete la entrega aquí (BaseAlfa.lua del paquete a pedido).
+AlfaRecoleccion = type(rawget(_G, "AlfaRecoleccion")) == "table" and rawget(_G, "AlfaRecoleccion") or {}
+AlfaRecoleccion._PonerBase = function(t)
+	if type(t) ~= "table" then return end
+	base = t
+end
+
+function R.BaseCargada() return base ~= nil end
+function R.SoltarBase() base = nil R.motivoBase = nil if R.OlvidarIndices then R.OlvidarIndices() end end -- (el banco)
+
+-- -> la base | nil. Sin cargar: la carga si se puede (fuera de combate); en
+-- combate, al terminar la pelea. Cuando llega, los índices se rehacen.
+-- (al entrar, nada pesado: lo que pida los puntos en los primeros segundos —el
+-- minimapa— espera ESPERA_ENTRADA s; lo que pide el jugador con un clic, no)
+local ESPERA_ENTRADA = 6
+local puede, pendiente = false, false
+function R.CargarBase(ya)
+	if base then return base end
+	if cargando then return nil end
+	if enCombate() then
+		if N.FueraDeCombate then N.FueraDeCombate("recoleccion.base", function() R.CargarBase(true) end) end
+		return nil
 	end
+	-- (sin el paquete —apagado o sin instalar— no se insiste a cada cuadro)
+	if R.motivoBase and not ya then return nil end
+	if not (ya or puede) then
+		if not pendiente and N.Despues then
+			pendiente = true
+			N.Despues(ESPERA_ENTRADA, function() puede = true R.CargarBase(true) end)
+		end
+		return nil
+	end
+	local C = rawget(_G, "C_AddOns")
+	local cargar = (type(C) == "table" and C.LoadAddOn) or rawget(_G, "LoadAddOn")
+	if type(cargar) ~= "function" then return nil end
+	cargando = true
+	local ok, si, motivo = pcall(cargar, R.PAQUETE)
+	cargando = false
+	R.motivoBase = (not ok and "error") or (not si and (motivo or "MISSING")) or nil
+	if base then
+		R.OlvidarIndices()
+		R.Avisar("nodos")
+	end
+	return base
 end
--- Las bases en orden: { tabla, deRespaldo }
-local function lasBases()
-	return { { M.BASE_ALFA or {}, false }, { M.BASE or {}, true } }
+
+-- Lo que trae la base de un objeto en una zona (texto «x,y,...» o nil). Con
+-- `cargar`, la pide si hace falta.
+function R.BaseEn(oid, mapID, cargar)
+	local b = base or (cargar and R.CargarBase(true)) or nil
+	local porMapa = b and b[oid]
+	return porMapa and porMapa[mapID] or nil
 end
-R.Bases = lasBases
 
 ---------------------------------------------------------------------------
 -- Avisos internos: el mapa, el minimapa, la ruta y la página escuchan.
@@ -72,7 +121,9 @@ R.Secreto = secreto
 function R.Nombre(g)
 	local gr = M.GRUPOS[g]
 	if not gr then return "?" end
-	return N.espanol and gr.es or gr.en
+	-- (lo aprendido trae el nombre que le da el juego; lo del catálogo, por el diccionario)
+	if gr.aprendido then return gr.es end
+	return L[gr.es] or gr.es
 end
 
 local NOMBRE_TIPO = {
@@ -171,6 +222,13 @@ local function datos()
 end
 R.Datos = datos
 
+-- Los índices se rehacen (llegó la base, cambió lo que se suma de otras fuentes).
+function R.OlvidarIndices(mapID)
+	if mapID then mapas[mapID] = nil return end
+	for k in pairs(mapas) do mapas[k] = nil end
+	conocidos = nil
+end
+
 local function personaje()
 	local P = N.DatosPersonaje(ID)
 	if type(P.zonas) ~= "table" then P.zonas = {} end
@@ -191,11 +249,11 @@ function R.MapasConocidos()
 			conocidos[#conocidos + 1] = m
 		end
 	end
-	for _, b in ipairs(lasBases()) do
-		for _, porMapa in pairs(b[1]) do
-			for mapID in pairs(porMapa) do poner(mapID) end
-		end
+	-- (del índice chico: no hace falta cargar los puntos para saber dónde hay)
+	for _, porMapa in pairs(M.ZONAS_ALFA or {}) do
+		for mapID in pairs(porMapa) do poner(mapID) end
 	end
+	for mapID in pairs(R.extras) do poner(mapID) end
 	for mapID in pairs(refDatos.nodos) do poner(mapID) end
 	table.sort(conocidos)
 	return conocidos
@@ -259,10 +317,8 @@ local function cercano(idx, x, y, g, r)
 	return mejor
 end
 
--- La base viene compacta en el juego (tools/build.py, 1.2.8): cada zona de
--- cada objeto es un texto "x,y,x,y,..." que se lee aquí la primera vez que
--- esa zona hace falta. Así no ocupa memoria lo que no visitas. Sin compactar
--- (src/ tal cual) sigue siendo una lista de números.
+-- Cada zona de cada objeto es un texto "x,y,x,y,..." que se lee aquí la
+-- primera vez que esa zona hace falta: no ocupa memoria lo que no visitas.
 local function puntosDe(v)
 	if type(v) ~= "string" then return v end
 	local t, n = {}, 0
@@ -274,72 +330,86 @@ local function puntosDe(v)
 end
 R.PuntosDe = puntosDe
 
--- 1.4.7: lo que traen las dos bases de un objeto en una zona -> propia, respaldo
--- (texto o lista de cada una, o nil).
-function R.BaseEn(oid, mapID)
-	local a, b = M.BASE_ALFA and M.BASE_ALFA[oid], M.BASE and M.BASE[oid]
-	return a and a[mapID], b and b[mapID]
-end
-
--- Las zonas de un objeto en cualquiera de las dos bases -> { [mapID] = true }
+-- Las zonas de un objeto en la base -> { [mapID] = true } (del índice chico).
 function R.ZonasDe(oid)
 	local out = {}
-	for _, b in ipairs(lasBases()) do
-		for mapID in pairs(b[1][oid] or {}) do out[mapID] = true end
-	end
+	for mapID in pairs(M.ZONAS_ALFA and M.ZONAS_ALFA[oid] or {}) do out[mapID] = true end
 	return out
 end
 
--- Para quien lee base[oid][mapa] (AlfaRecoleccion.Datos): las dos bases como
--- una sola, de solo lectura. Con las dos, una lista con los puntos de ambas.
+-- Para quien lee base[oid][mapa] (AlfaRecoleccion.Datos: las guías de oficio):
+-- la base de solo lectura; la carga la primera vez (fuera de combate).
 local vistaBase = setmetatable({}, { __index = function(_, oid)
-	if not ((M.BASE_ALFA and M.BASE_ALFA[oid]) or (M.BASE and M.BASE[oid])) then return nil end
-	return setmetatable({}, { __index = function(_, mapID)
-		local a, b = R.BaseEn(oid, mapID)
-		if not (a and b) then return a or b end
-		local t, pa, pb = {}, puntosDe(a), puntosDe(b)
-		for i = 1, #pa do t[i] = pa[i] end
-		for i = 1, #pb do t[#pa + i] = pb[i] end
-		return t
-	end })
+	if not (M.ZONAS_ALFA and M.ZONAS_ALFA[oid]) then return nil end
+	return setmetatable({}, { __index = function(_, mapID) return R.BaseEn(oid, mapID, true) end })
 end })
 R.VistaBase = vistaBase
-
-local function cuantosPuntos(v)
-	if type(v) == "string" then
-		if v == "" then return 0 end
-		local _, comas = v:gsub(",", ",")
-		return floor((comas + 1) / 2)
-	end
-	return type(v) == "table" and floor(#v / 2) or 0
-end
 
 local function grupoDe(rec)
 	if type(rec) ~= "table" then return nil end
 	return (rec.k and M.porClave[rec.k]) or (rec.o and M.porObjeto[rec.o]) or nil
 end
 
-local function rango(g)
+-- «El mismo nodo» en el mapa de una zona: MISMO yardas (o MISMO_PESCA) en sus unidades.
+local radios = {}
+local function rango(g, mapID)
 	local gr = M.GRUPOS[g]
-	return gr and gr.tipo == "pesca" and RANGO_PESCA or RANGO
+	local yd = gr and gr.tipo == "pesca" and MISMO_PESCA or MISMO
+	local por = radios[mapID]
+	if por == nil then
+		local b = R.Limites(mapID)
+		por = b and (b.ancho + b.alto) / 2 or false
+		if b then radios[mapID] = por end
+	end
+	if not por or por <= 0 then return yd == MISMO and RANGO_SIN_MAPA or RANGO_SIN_MAPA * MISMO_PESCA / MISMO end
+	return yd / por
+end
+R.Rango = rango
+-- (el banco: otro mundo de prueba)
+function R.OlvidarLimites()
+	for k in pairs(limites) do limites[k] = nil end
+	for k in pairs(radios) do radios[k] = nil end
+end
+
+-- 1.5.0 (R55): puntos de otra fuente para una zona sin puntos de la base
+-- (Llevar.lua: los objetos del mundo de AlfaDatos). R.extras[mapID][g] = { x, y, ... }
+R.extras = {}
+function R.AgregarExtra(mapID, g, puntos)
+	if not (mapID and M.GRUPOS[g] and type(puntos) == "table" and #puntos >= 2) then return end
+	local e = R.extras[mapID]
+	if not e then e = {} R.extras[mapID] = e end
+	e[g] = puntos
+	mapas[mapID] = nil
+	conocidos = nil
 end
 
 function R.Indice(mapID)
 	local D = datos()
 	local idx = mapas[mapID]
-	if idx then return idx end
-	idx = { mapa = mapID, n = 0, x = {}, y = {}, g = {}, d = {}, base = {}, celdas = {} }
-	-- 1.4.7: la base propia primero; de la de respaldo, lo que no esté ya cerca.
-	for _, b in ipairs(lasBases()) do
-		local radio = b[2] and RANGO or DUPLICADO
-		for obj, porMapa in pairs(b[1]) do
-			local g = M.porObjeto[obj]
-			local puntos = g and puntosDe(porMapa[mapID])
-			if puntos then
-				for i = 1, #puntos - 1, 2 do
-					local x, y = puntos[i], puntos[i + 1]
-					if not cercano(idx, x, y, g, radio) then agregar(idx, x, y, g, nil, true) end
+	-- (armado sin la base: se rehace en cuanto llega)
+	if idx and not (idx.sinBase and base) then return idx end
+	local b = base or R.CargarBase()
+	idx = { mapa = mapID, n = 0, x = {}, y = {}, g = {}, d = {}, base = {}, celdas = {}, sinBase = not b or nil }
+	-- O61: la base no trae repetidos (tools/nodos.py los junta al armarla): cada
+	-- punto entra sin buscar vecinos. Solo los ids de ESTA zona (el índice chico).
+	if b then
+		for oid, zonas in pairs(M.ZONAS_ALFA or {}) do
+			if zonas[mapID] then
+				local g = M.porObjeto[oid]
+				local puntos = g and b[oid] and puntosDe(b[oid][mapID])
+				if puntos then
+					for i = 1, #puntos - 1, 2 do agregar(idx, puntos[i], puntos[i + 1], g, nil, true) end
 				end
+			end
+		end
+	end
+	for g, puntos in pairs(R.extras[mapID] or {}) do
+		for i = 1, #puntos - 1, 2 do
+			local x, y = puntos[i], puntos[i + 1]
+			if not cercano(idx, x, y, g, rango(g, mapID)) then
+				local j = agregar(idx, x, y, g, nil, true)
+				idx.extra = idx.extra or {}
+				idx.extra[j] = true
 			end
 		end
 	end
@@ -349,7 +419,7 @@ function R.Indice(mapID)
 			local g = grupoDe(rec) -- nil si lo guardado no es una tabla: se salta
 			local x, y = g and tonumber(rec.x), g and tonumber(rec.y)
 			if g and x and y then
-				local j = cercano(idx, x, y, g, rango(g))
+				local j = cercano(idx, x, y, g, rango(g, mapID))
 				if j and not idx.d[j] then idx.d[j] = rec else agregar(idx, x, y, g, rec, false) end
 			end
 		end
@@ -373,7 +443,7 @@ local function redondear(v) return floor(v * 10000 + 0.5) / 10000 end
 local function anotarNodo(g, mapID, x, y, objectID, cuenta, cuando)
 	local D = datos()
 	local idx = R.Indice(mapID)
-	local j = cercano(idx, x, y, g, rango(g))
+	local j = cercano(idx, x, y, g, rango(g, mapID))
 	local rec = j and idx.d[j] or nil
 	if not rec then
 		local lista = D.nodos[mapID]
@@ -439,6 +509,69 @@ function R.Reaparece(clave, defecto)
 	return defecto, false, n
 end
 
+---------------------------------------------------------------------------
+-- 1.5.0 (R56): los lugares que salen vacíos. Una parada de ruta a la que
+-- llegaste y no había nada se recuerda (por celda de VACIO_CELDA yardas del
+-- mundo); cada vez pesa menos al armar la siguiente ruta (R.PesoVacio: 1 / (1 + n),
+-- y lo viejo se olvida a la mitad cada VACIO_MEDIA s); recolectar ahí le quita una.
+--   N.Datos("recoleccion").vacios[mapa]["x:y"] = { n, t }
+---------------------------------------------------------------------------
+local VACIO_CELDA, VACIO_MEDIA, VACIO_TOPE = 20, 2 * 86400, 1500
+R.VACIO_CELDA, R.VACIO_MEDIA = VACIO_CELDA, VACIO_MEDIA
+local function celdaVacia(wx, wy)
+	return floor(wx / VACIO_CELDA) .. ":" .. floor(wy / VACIO_CELDA)
+end
+local function vacios(mapID, crear)
+	local D = N.Datos(ID)
+	if type(D.vacios) ~= "table" then
+		if not crear then return nil end
+		D.vacios = {}
+	end
+	local t = D.vacios[mapID]
+	if type(t) ~= "table" and crear then t = {} D.vacios[mapID] = t end
+	return type(t) == "table" and t or nil
+end
+local function vigente(e, ahora)
+	local n, t = tonumber(e.n) or 0, tonumber(e.t) or ahora
+	if n <= 0 then return 0 end
+	return n * 0.5 ^ (math.max(0, ahora - t) / VACIO_MEDIA)
+end
+
+function R.AnotarVacio(mapID, wx, wy)
+	if not (mapID and wx and wy) then return end
+	local t = vacios(mapID, true)
+	local k = celdaVacia(wx, wy)
+	local ahora = time()
+	local e = t[k]
+	local n = e and vigente(e, ahora) or 0
+	t[k] = { n = floor((n + 1) * 10 + 0.5) / 10, t = ahora }
+	-- (un tope: lo más viejo se va)
+	local cuantos, viejo, kv = 0, math.huge, nil
+	for k2, e2 in pairs(t) do
+		cuantos = cuantos + 1
+		local te = type(e2) == "table" and tonumber(e2.t) or 0
+		if te < viejo then viejo, kv = te, k2 end
+	end
+	if cuantos > VACIO_TOPE and kv then t[kv] = nil end
+end
+
+function R.AnotarLleno(mapID, wx, wy)
+	local t = mapID and wx and wy and vacios(mapID, false)
+	local k = t and celdaVacia(wx, wy)
+	local e = k and t[k]
+	if type(e) ~= "table" then return end
+	local n = vigente(e, time()) - 1
+	if n <= 0.05 then t[k] = nil else t[k] = { n = floor(n * 10 + 0.5) / 10, t = time() } end
+end
+
+-- -> de 0 a 1: cuánto vale ese lugar al armar una ruta.
+function R.PesoVacio(mapID, wx, wy)
+	local t = mapID and wx and wy and vacios(mapID, false)
+	local e = t and t[celdaVacia(wx, wy)]
+	if type(e) ~= "table" then return 1 end
+	return 1 / (1 + vigente(e, time()))
+end
+
 function R.Registrar(g, mapID, x, y, objectID)
 	if not (M.GRUPOS[g] and mapID and x and y) then return nil end
 	local j, rec = anotarNodo(g, mapID, x, y, objectID, 1, time())
@@ -457,29 +590,19 @@ end
 -- Cuántos puntos trae la base y cuántos descubriste: base, propios, zonas.
 function R.Conteos()
 	local D = datos()
-	local base, propios = R.cuentaBase, 0
-	if not base then
-		base = 0
-		-- 1.4.7: por recurso y zona, la base que más trae (no se suman: casi todo está en las dos)
-		local porGrupo = {}
-		for k, b in ipairs(lasBases()) do
-			for obj, porMapa in pairs(b[1]) do
-				local g = M.porObjeto[obj] or 0
-				for mapID, puntos in pairs(porMapa) do
-					local clave = g * 100000 + mapID
-					local t = porGrupo[clave] or {}
-					porGrupo[clave] = t
-					t[k] = (t[k] or 0) + cuantosPuntos(puntos)
-				end
-			end
+	local enBase, propios = R.cuentaBase, 0
+	if not enBase then
+		-- (del índice chico: sin cargar los puntos)
+		enBase = 0
+		for _, porMapa in pairs(M.ZONAS_ALFA or {}) do
+			for _, n in pairs(porMapa) do enBase = enBase + (tonumber(n) or 0) end
 		end
-		for _, t in pairs(porGrupo) do base = base + max(t[1] or 0, t[2] or 0) end
-		R.cuentaBase = base
+		R.cuentaBase = enBase
 	end
 	for _, lista in pairs(D.nodos) do
 		if type(lista) == "table" then propios = propios + #lista end
 	end
-	return base, propios, #R.MapasConocidos()
+	return enBase, propios, #R.MapasConocidos()
 end
 
 ---------------------------------------------------------------------------

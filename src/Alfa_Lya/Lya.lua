@@ -150,8 +150,15 @@ local function dibujar()
 	f.Borde:SetTexCoord(l, r, t, b)
 end
 
+-- 1.5.0 (O68): los cuadros los pasa una animación del juego (un AnimationGroup
+-- que se repite cada `cada` segundos y avisa con OnLoop): corre en el juego, sin
+-- despertar el reloj de Alfa, y se detiene sola con Lya oculta. Donde el juego
+-- no la deja correr (o no avisa), el temporizador de siempre (N.Ticker).
+local reloj -- { grupo, paso }
 local function parar()
 	if ticker then ticker:Cancel() end
+	if reloj and reloj.andando then reloj.grupo:Stop() end
+	if reloj then reloj.andando = false end
 	ticker, tickerCada = nil, nil
 end
 
@@ -176,10 +183,38 @@ end
 local function andar()
 	local p = POSES[actualPose]
 	if not (f and f:IsVisible()) or combate or not p or #p < 2 then parar() return end
-	if ticker and tickerCada == p.cada then return end
+	if tickerCada == p.cada and (ticker or (reloj and reloj.andando)) then return end
 	parar()
 	tickerCada = p.cada
+	if UI.ConAnimacion ~= false and f.CreateAnimationGroup then
+		if not reloj then
+			local ok, g = pcall(f.CreateAnimationGroup, f)
+			if ok and type(g) == "table" and g.CreateAnimation and g.SetScript and g.SetLooping then
+				local a = g:CreateAnimation("Animation")
+				g:SetLooping("REPEAT")
+				g:SetScript("OnLoop", function() local okP, e = pcall(paso) if not okP and geterrorhandler then geterrorhandler()(e) end end)
+				reloj = { grupo = g, paso = a }
+			end
+		end
+		if reloj and reloj.paso and reloj.paso.SetDuration then
+			reloj.paso:SetDuration(p.cada)
+			reloj.grupo:Play()
+			-- ¿De verdad anda? (si no, el temporizador)
+			if reloj.grupo.IsPlaying and reloj.grupo:IsPlaying() == true then
+				reloj.andando = true
+				return
+			end
+			reloj.grupo:Stop()
+		end
+	end
 	ticker = N.Ticker("lya.cuadros", p.cada, paso) -- un solo reloj (1.2.9)
+end
+-- (para el banco) otra vez desde cero: la próxima pose arma su reloj.
+function UI.OlvidarReloj() parar() reloj = nil end
+-- (para el banco) cómo pasan sus cuadros: "animacion" | "reloj" | nil
+function UI.ComoAnda()
+	if reloj and reloj.andando then return "animacion" end
+	return ticker and "reloj" or nil
 end
 
 -- Pone la pose que toca (si cambió, desde su primer cuadro).
@@ -496,8 +531,9 @@ local function menu()
 	local Hi = M.Historias
 	local Ch = M.Charla
 	-- Cuántos consejos: una sola fila que va pasando de muchos a pocos y a solo importantes.
-	local FREC = { muchos = "Consejos: muchos", pocos = "Consejos: pocos", importantes = "Consejos: solo importantes" }
-	local SIGUE = { muchos = "pocos", pocos = "importantes", importantes = "muchos" }
+	-- 1.5.0 (U7): los tres niveles (y «A ratos», el de en medio de antes).
+	local FREC = { muchos = "Acompáñame", pocos = "Acompáñame, a ratos", importantes = "Lo importante", llamada = "Cuando la llame" }
+	local SIGUE = { muchos = "importantes", pocos = "importantes", importantes = "llamada", llamada = "muchos" }
 	local frec = Ce.Frecuencia()
 	local grupos = {
 		-- 1.2.4: lo primero, la guía de todo Alfa («Volver a mostrar los consejos

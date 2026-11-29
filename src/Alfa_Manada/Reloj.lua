@@ -26,7 +26,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Rl = {}
@@ -206,10 +205,8 @@ end
 
 local function alHistorial(key)
 	if not activo() or type(key) ~= "string" then return end
-	local Ra = A.Rares
-	if not (Ra and Ra.History) then return end
-	local ok, h = pcall(Ra.History)
-	local e = ok and type(h) == "table" and h[key]
+	local h = U.HistorialRaros()
+	local e = h and h[key]
 	if type(e) ~= "table" or e.kind == "treasure" then return end
 	local nombre = limpiar(e.name)
 	if not nombre then return end

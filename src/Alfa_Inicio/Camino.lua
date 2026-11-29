@@ -19,7 +19,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local num, texto = M.num, M.texto
 
@@ -188,26 +187,15 @@ local function jugador()
 end
 
 -- Las guías para subir de nivel que te tocan (de tu facción, raza y clase).
+-- 1.5.0: las del motor de guías propio (N.Guia.Lista ya las da filtradas).
 local function guias()
-	local G = A.Guides
-	if type(G) ~= "table" or type(G.List) ~= "function" then return {} end
-	local ok, lista = pcall(G.List)
-	if not ok or type(lista) ~= "table" then return {} end
-	local p = jugador()
-	local fuente = type(G.SuggestSource) == "function" and select(2, pcall(G.SuggestSource)) or nil
-	local out, dePack = {}, {}
-	for i, g in ipairs(lista) do
-		if type(g) == "table" and (g.category == nil or g.category == "Leveling") and tonumber(g.minLevel) then
-			local okM, sirve = true, true
-			if type(G.GuideMatches) == "function" then okM, sirve = pcall(G.GuideMatches, g, p) end
-			if okM and sirve then
-				local e = { g = g, i = i, lo = tonumber(g.minLevel), hi = max(tonumber(g.minLevel), tonumber(g.maxLevel) or tonumber(g.minLevel)) }
-				out[#out + 1] = e
-				if fuente and g.pack == fuente then dePack[#dePack + 1] = e end
-			end
-		end
+	local Gu = N.Guia
+	if not Gu then return {} end
+	local out = {}
+	for i, g in ipairs(Gu.Lista()) do
+		out[#out + 1] = { g = g, i = i, lo = g.min, hi = g.max }
 	end
-	return #dePack > 0 and dePack or out
+	return out
 end
 
 function Ca.Tramos()
@@ -243,13 +231,13 @@ function Ca.Tramos()
 			local R0 = rawget(_G, "AlfaRuta")
 			local okN, nombre = false, nil
 			if type(R0) == "table" and type(R0.NombreGuia) == "function" then okN, nombre = pcall(R0.NombreGuia, g.id) end
-			local zona = texto(g.zoneName)
+			local zona = texto(g.zona)
 			if zona and type(R0) == "table" and type(R0.SinTraducir) == "function" then
 				local okS, sin = pcall(R0.SinTraducir, zona)
 				if okS and sin then zona = nil end
 			end
 			tramos[#tramos + 1] = { desde = desde, hasta = hasta, id = g.id,
-				titulo = (okN and type(nombre) == "string" and nombre ~= "" and nombre) or texto(g.title) or tostring(g.id),
+				titulo = (okN and type(nombre) == "string" and nombre ~= "" and nombre) or texto(g.titulo) or tostring(g.id),
 				zona = zona, mazmorras = {} }
 		end
 		lv = max(hasta + 1, lv + 1)
@@ -268,45 +256,30 @@ end
 
 local LADO = { Alliance = "A", Horde = "H" }
 
--- 1.3.6: la lista se arma una vez por (nivel, tope, facción, Codex cargado
--- sí/no) y se guarda; antes se armaba en cada llenado de Hoy y del camino.
+-- 1.3.6: la lista se arma una vez por (nivel, tope, facción, cuántas mazmorras
+-- conoce Alfa) y se guarda; antes se armaba en cada llenado de Hoy y del camino.
 local guardadas = { clave = nil, lista = nil }
-
-local function codexCargado()
-	local Q = A.QuestDB
-	if type(Q) ~= "table" or type(Q.IsLoaded) ~= "function" then return false end
-	local ok, si = pcall(Q.IsLoaded)
-	return ok and si and true or false
-end
 
 function Ca.Mazmorras()
 	-- Los datos de las mazmorras vienen del Codex: nunca se piden peleando.
 	if InCombatLockdown and InCombatLockdown() then return {} end
-	local Dg = A.Dungeons
-	if type(Dg) ~= "table" or type(Dg.List) ~= "function" then return {} end
+	-- 1.5.0: la lista de mazmorras de Alfa (N.Mazmorras), sin el diario del motor.
+	if not N.Mazmorras then return {} end
+	local lista = N.Mazmorras()
 	local lv, top = nivelJugador(), tope()
 	local lado = LADO[jugador().faction or ""]
-	local clave = tostring(lv) .. ":" .. tostring(top) .. ":" .. tostring(lado) .. ":" .. (codexCargado() and "1" or "0")
+	local clave = tostring(lv) .. ":" .. tostring(top) .. ":" .. tostring(lado) .. ":" .. #lista
 	if guardadas.clave == clave and guardadas.lista then return guardadas.lista end
-	local ok, lista = pcall(Dg.List)
-	if not ok or type(lista) ~= "table" then return {} end
 	local out = {}
 	for _, d in ipairs(lista) do
-		if type(d) == "table" and d.kind ~= "raid" and tonumber(d.minLevel) then
-			local fuera = false
-			if lado and type(Dg.EnemyCapital) == "function" then
-				local okE, si = pcall(Dg.EnemyCapital, d.key, lado)
-				fuera = okE and si and true or false
-			end
-			local mejor
-			if type(Dg.BestAt) == "function" then
-				local okB, b = pcall(Dg.BestAt, d.key)
-				mejor = okB and tonumber(b) or nil
-			end
-			local lo, hi = tonumber(d.minLevel), tonumber(d.maxLevel) or tonumber(d.minLevel)
-			mejor = mejor or floor((lo + hi) / 2)
+		if d.tipo ~= "raid" and d.min then
+			local fuera = lado ~= nil and N.MazmorraEnemiga(d.key, lado)
+			local lo, hi = d.min, d.max or d.min
+			-- El mejor nivel: a un tercio de su rango (ya puedes con ella y aún da
+			-- experiencia y botín que te sirve).
+			local mejor = floor(lo + (hi - lo) / 3)
 			if not fuera and mejor >= lv and mejor < top then
-				out[#out + 1] = { key = d.key, nombre = texto(d.name) or tostring(d.key), nivel = mejor, min = lo, max = hi }
+				out[#out + 1] = { key = d.key, nombre = texto(d.nombre) or tostring(d.key), nivel = mejor, min = lo, max = hi }
 			end
 		end
 	end

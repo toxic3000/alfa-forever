@@ -12,7 +12,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -326,25 +325,23 @@ Es.Registrar({ id = "hoy", titulo = "Hoy", icono = "ic-hoy", texto = "Lo que con
 ---------------------------------------------------------------------------
 local VERBO = { ["goto"] = "ic-flecha", accept = "ic-misiones", turnin = "ic-exito", complete = "ic-exito", kill = "ic-raros",
 	collect = "ic-bolsas", loot = "ic-bolsas", talk = "ic-personajes", use = "ic-seguir", fly = "ic-mapa", taxi = "ic-mapa",
-	hearth = "ic-hoy", train = "ic-nivel", fish = "ic-pesca", buy = "ic-comercio" }
+	hearth = "ic-hoy", train = "ic-nivel", fish = "ic-pesca", buy = "ic-comercio",
+	-- 1.5.0: los pasos del motor de guías propio (AlfaGuia)
+	ir = "ic-flecha", aceptar = "ic-misiones", entregar = "ic-exito", hacer = "ic-raros", volar = "ic-mapa",
+	barco = "ic-mapa", piedra = "ic-hoy", entrenar = "ic-nivel", comprar = "ic-comercio", subir = "ic-nivel" }
 
 -- Los pasos que siguen (títulos), para el panel grande.
+-- 1.5.0: del motor de guías propio (N.Guia), con la lectura compartida (N.VistaPaso).
 local function siguientes(n)
-	local E, U = A.Engine, A.UI
-	if type(E) ~= "table" or type(E.GetLiveStep) ~= "function" then return {} end
-	local ok, i = pcall(E.GetLiveStep)
-	if not ok or type(i) ~= "number" then return {} end
+	local Gu = N.Guia
+	local i = Gu and Gu.PasoVivo()
+	if type(i) ~= "number" then return {} end
 	local out = {}
 	for k = i + 1, i + 12 do
 		if #out >= n then break end
-		local okv, v = pcall(N.VistaPaso or E.GetStepView, k) -- 1.3.9 (19): la lectura compartida
+		local okv, v = pcall(N.VistaPaso, k)
 		if not okv or type(v) ~= "table" then break end
-		local t
-		if type(U) == "table" and type(U.StepSummary) == "function" then
-			local oks, s = pcall(U.StepSummary, v)
-			if oks and type(s) == "string" and s ~= "" then t = s end
-		end
-		t = t or (type(v.title) == "string" and v.title ~= "" and v.title) or nil
+		local t = Gu.Texto(v)
 		if t then out[#out + 1] = t end
 	end
 	return out

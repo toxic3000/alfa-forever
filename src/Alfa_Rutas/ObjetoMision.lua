@@ -2,13 +2,14 @@
 -- Jauría). GPL-3.0.
 -- 1.3.0
 --
--- El motor ya tiene el botón seguro del objeto de misión del paso de ahora
--- (AlfaQuestItemButton, QoL/Buttons.lua: se arma fuera de combate, se mueve
+-- Comodidades tiene el botón seguro del objeto de misión del paso de ahora
+-- (AlfaQuestItemButton, Alfa_Comodidades/Botones.lua desde la 1.5.0, con los
+-- nombres de siempre: Label, Icon, itemID, tint; se arma fuera de combate, se mueve
 -- con el resto y se le pone tecla como «CLICK AlfaQuestItemButton:
 -- LeftButton»). Alfa no hace otro: le suma, solo con texturas y texto (nada
 -- seguro, así que también vale en combate):
 --   * el nombre del objeto y cuánto llevas («Antorcha · 2 de 5») junto al
---     botón, en la etiqueta que el motor deja vacía para este botón;
+--     botón, en la etiqueta que Comodidades deja vacía para este botón;
 --   * un aro de La Jauría que late cuando lo puedes usar ya (al alcance de
 --     tu objetivo y sin espera), para que no se te pase;
 --   * en el rastreador, la tecla que tiene (o cómo ponérsela).
@@ -41,27 +42,30 @@ function Ob.Tecla()
 	if not GetBindingKey then return nil end
 	local k = GetBindingKey(BINDING)
 	if type(k) ~= "string" or k == "" then return nil end
-	local B = A.QoL and A.QoL.Buttons
-	if B and B.KeyText then
-		local ok, t = pcall(B.KeyText, k)
+	-- 1.5.0: en corto como la pone el botón (AlfaComodidades.TeclaDe, Comodidades/Botones.lua)
+	local C, b = rawget(_G, "AlfaComodidades"), Ob.Boton()
+	if b and type(C) == "table" and type(C.TeclaDe) == "function" then
+		local ok, t = pcall(C.TeclaDe, b)
 		if ok and type(t) == "string" and t ~= "" then return t end
 	end
 	return k
 end
 
--- El avance de la meta "use" del paso de ahora con ese objeto (cur, max) | nil.
+-- El avance de la meta del paso de ahora con ese objeto (cur, max) | nil.
+-- 1.5.0: del motor propio (AlfaGuia.PasoVivo).
 local function avance(item)
-	local Q = A.QoL
-	local ok, view = pcall(function() return Q and Q.CurrentStep and Q.CurrentStep() end)
+	local ok, _, view = pcall(M.Guia.PasoVivo)
 	if not ok or type(view) ~= "table" then return nil end
-	for _, g in ipairs(view.goals or {}) do
-		if g.item == item and g.progress and tonumber(g.progress.max) and g.progress.max > 1 then
-			return tonumber(g.progress.cur) or 0, g.progress.max
+	for _, g in ipairs(view.objetivos or {}) do
+		local a = g.avance
+		if g.objeto == item and a and tonumber(a.max) and a.max > 1 then
+			return tonumber(a.cur) or 0, a.max
 		end
 	end
-	for _, g in ipairs(view.goals or {}) do
-		if g.status == "active" and g.progress and tonumber(g.progress.max) and g.progress.max > 1 then
-			return tonumber(g.progress.cur) or 0, g.progress.max
+	for _, g in ipairs(view.objetivos or {}) do
+		local a = g.avance
+		if g.estado == "abierta" and a and tonumber(a.max) and a.max > 1 then
+			return tonumber(a.cur) or 0, a.max
 		end
 	end
 	return nil
@@ -210,7 +214,7 @@ Ob.Enganchar = enganchar
 N.Evento("PLAYER_ENTERING_WORLD", function()
 	N.Despues(1, function() M.N.FueraDeCombate("rutas:objeto", enganchar) end)
 end)
-N.Escuchar("STEP_CHANGED", function() N.Despues(0.2, Ob.Pintar) end)
+N.Escuchar("ALFA_GUIA_PASO", function() N.Despues(0.2, Ob.Pintar) end)
 N.Evento("QUEST_LOG_UPDATE", function() if enganchado then Ob.Pintar() end end)
 N.Evento("PLAYER_TARGET_CHANGED", function() local b = Ob.Boton() if b and b.alfaAro then listoAntes = nil revisar() end end)
 -- La recarga empezó o terminó (la de tus objetos).

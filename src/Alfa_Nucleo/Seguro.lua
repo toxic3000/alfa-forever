@@ -35,7 +35,6 @@
 --       N.CambiosBasico() -> { { ruta, antes, despues }, ... } (lo que haría)
 
 local _, N = ...
-local A = N.A
 local K = setmetatable({}, { __index = function(_, k) local Kit = N.Kit return Kit and Kit[k] end })
 local L = N.Kit and N.Kit.L or N.Textos(N.EN)
 

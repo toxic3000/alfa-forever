@@ -2248,7 +2248,7 @@ end
 local function renderSections()
 	W.ShellSections(win, sectionItems(), section or GUIDES.key, function(key)
 		if key == HOME then
-			if UI.ShowOptions then UI.ShowOptions() end
+			if B.Ventana and B.Ventana.Abrir then B.Ventana.Abrir() end -- 1.5.0: la ventana de Alfa (N.Ventana)
 			return
 		end
 		P.ShowSection(key)
@@ -2793,7 +2793,8 @@ local function renderGuides()
 			y = UI.LookupRows(child, y, query, LIST_W, LIST_X)
 			local codex = UI.LookupTotal and UI.LookupTotal() or 0
 			if codex > 0 and not newTabMode then
-				W.ShellTitle(win, L["Guides"], string.format(L["%s  \194\183  %d in the Codex for \226\128\156%s\226\128\157"],
+				-- (1.5.0: sin «Codex» para el jugador: lo que encontró la Enciclopedia)
+				W.ShellTitle(win, L["Guides"], string.format(T("%s  ·  %d más en la Enciclopedia para «%s»"),
 					n == 1 and L["1 guide"] or string.format(L["%d guides"], n), codex, query))
 			end
 		end

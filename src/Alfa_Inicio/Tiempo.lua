@@ -28,7 +28,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local num, texto = M.num, M.texto
@@ -101,10 +100,10 @@ function T.MinPorMision()
 	-- Los pasos de tu guía: unos 3 pasos por misión (tomar, hacer, entregar).
 	local est = deRuta("Estimado")
 	local m = est and tonumber((llamar(est)))
-	local E = A.Engine
-	if m and m > 0 and type(E) == "table" and type(E.GetProgress) == "function" then
-		local ok, hechos, todos = pcall(E.GetProgress)
-		local quedan = ok and ((tonumber(todos) or 0) - (tonumber(hechos) or 0)) or 0
+	local Gu = N.Guia -- 1.5.0: del motor de guías propio
+	if m and m > 0 and Gu then
+		local hechos, todos = Gu.Avance()
+		local quedan = todos - hechos
 		if quedan > 0 then return max(2, min(20, m / quedan * 3)), "guia" end
 	end
 	return T.MIN_MISION, "normal"
@@ -179,12 +178,9 @@ function T.Mazmorra()
 	local d = llamar(Mz.Recomendada)
 	if type(d) ~= "table" or type(d.key) ~= "string" or d.modo == "pronto" then return nil end
 	local jefes
-	local Dg = A.Dungeons
-	if type(Dg) == "table" and type(Dg.List) == "function" then
-		local ok, l = pcall(Dg.List)
-		for _, x in ipairs(ok and type(l) == "table" and l or {}) do
-			if x.key == d.key then jefes = tonumber(x.bosses) end
-		end
+	-- 1.5.0: la lista de mazmorras de Alfa (N.Mazmorras), sin el diario del motor.
+	for _, x in ipairs(N.Mazmorras and N.Mazmorras() or {}) do
+		if x.key == d.key then jefes = tonumber(x.jefes) end
 	end
 	local m = jefes and max(45, min(120, 20 + jefes * 8)) or 60
 	return { key = d.key, nombre = texto(d.nombre) or d.key, min = m }
@@ -211,10 +207,7 @@ function T.Recoleccion()
 end
 
 local function hayGuia()
-	local E = A.Engine
-	if type(E) ~= "table" or type(E.GetGuide) ~= "function" then return false end
-	local ok, g = pcall(E.GetGuide)
-	return ok and type(g) == "table"
+	return N.Guia ~= nil and N.Guia.Hay() -- 1.5.0: del motor de guías propio
 end
 
 ---------------------------------------------------------------------------

@@ -38,6 +38,8 @@ M.EN = {
 	["Ajustes"] = "Settings",
 	["Buscar ajustes"] = "Search settings",
 	["Buscar «%s» en la Enciclopedia"] = "Search \"%s\" in the Encyclopedia",
+	-- 1.5.0 (arreglos): el buscador de guías, sin «Codex» (UI/Picker.lua)
+	["%s  ·  %d más en la Enciclopedia para «%s»"] = "%s  ·  %d more in the Encyclopedia for \"%s\"",
 	["Nivel %d"] = "Level %d",
 	["Nivel máximo"] = "Maximum level",
 	["%d %% de experiencia"] = "%d %% experience",
@@ -335,3 +337,62 @@ M.EN["Clic derecho: empezar desde este paso o restablecer la guía"] = "Right-cl
 
 -- 1.4.8 (F, U31): la marca de las misiones nuevas de Forever sin «Codex» (UI/Options.lua)
 M.EN["Una marquita de infinito junto al nombre de las misiones que agregó Forever: en la guía, en «Mientras estás aquí», en el buscador y al pasar el ratón por una misión."] = "A small infinity mark beside the name of quests Forever added: in the guide, in While you're here, in the search and when you hover a quest."
+
+
+-- 1.5.0 (paquete 2): la tarjeta de un raro, el lobo del minimapa y el chat de tus misiones
+-- (Rares/Toast.lua, Maps/MinimapButton.lua, Quests/PartyChat.lua): textos propios en vez de los del motor
+M.EN["Nivel %s"] = "Level %s"
+M.EN["Raro de élite"] = "Rare elite"
+M.EN["Raro"] = "Rare"
+M.EN["Tesoro"] = "Treasure"
+M.EN["A la vista"] = "In sight"
+M.EN["Aparición conocida %s"] = "Known spawn %s"
+M.EN["Otra facción: saluda desde una distancia segura"] = "Other faction: wave from a safe distance"
+M.EN["Saluda con el botón de raro"] = "Say hi with the rare button"
+M.EN["Ve a saludar"] = "Go say hi"
+M.EN["¡El fundador de Alfa está cerca!"] = "Alfa's founder is nearby!"
+M.EN["Saludar"] = "Wave"
+M.EN["La tarjeta no puede seleccionar durante un combate. Usa el botón de raro o su tecla (%s)."] = "The card can't target during a fight: use the rare button or its key (%s)."
+M.EN["La tarjeta no puede seleccionar durante un combate. Usa el botón de raro."] = "The card can't target during a fight: use the rare button."
+M.EN["%s está lista para entregar"] = "%s is ready to turn in"
+M.EN["consiguió %s, que inicia %s"] = "looted %s, which starts %s"
+M.EN["Alfa le contó a tu grupo en el chat cómo van tus misiones (Ajustes > Misiones > Grupo, para cambiarlo)."] = "Alfa told your party in chat how your quests are going (Settings > Quests > Group, to change it)."
+M.EN["Clic derecho: menú"] = "Right-click: menu"
+M.EN["Arrastrar: moverlo alrededor del minimapa"] = "Drag: move it around the minimap"
+M.EN["Lo que cambiaste"] = "What you changed"
+M.EN["Los ajustes que ya no están como venían, juntos, y volver a como venía con un clic."] = "The settings that are no longer as they came, together, and back to how they came in one click."
+M.EN["Los ajustes que ya no están como venían. Cámbialos aquí mismo, o vuélvelos todos a como venían."] = "The settings that are no longer as they came. Change them right here, or put them all back as they came."
+M.EN["Todo está como venía: no has cambiado ningún ajuste."] = "Everything is as it came: you haven't changed any setting."
+M.EN["Volver a como venía"] = "Back to how it came"
+M.EN["¿Volver todo a como venía?"] = "Put everything back as it came?"
+M.EN["%d ajuste vuelve a como venía. Si te arrepientes, «Deshacer» lo regresa."] = "%d setting goes back to how it came. If you change your mind, «Undo» brings it back."
+M.EN["%d ajustes vuelven a como venían. Si te arrepientes, «Deshacer» los regresa."] = "%d settings go back to how they came. If you change your mind, «Undo» brings them back."
+M.EN["Mismo tamaño que las otras ventanas"] = "Same size as the other windows"
+M.EN["Esta ventana y las demás ventanas de Alfa usan un solo tamaño: mover uno mueve el otro. Apagado, cada una lleva el suyo."] = "This window and Alfa's other windows share one size: moving one moves the other. Off, each keeps its own."
+---------------------------------------------------------------------------
+-- 1.5.0 (paquete 2): el traductor de la interfaz propia, en la base de Alfa.
+--   AlfaBase.T(es) -> el texto en el idioma del cliente
+-- La clave es el español; en inglés sale M.EN (de arriba y de los otros
+-- archivos de Interfaz), en los demás idiomas el diccionario del núcleo en
+-- cuanto existe. Un texto que no es clave vuelve tal cual. Es lo mismo que
+-- hacía el tema del motor (Theme.T), sin pasar por él.
+---------------------------------------------------------------------------
+do
+	local B = AlfaBase
+	local dic -- la tabla de AlfaNucleo.Textos, una vez cargado el núcleo
+	local ES = { esMX = true, esES = true }
+	if type(B) == "table" then
+		function B.T(es)
+			if type(es) ~= "string" or es == "" then return es end
+			if not dic then
+				local Nu = rawget(_G, "AlfaNucleo")
+				if type(Nu) == "table" and type(Nu.Textos) == "function" then dic = Nu.Textos(M.EN or {}) end
+			end
+			if dic then return dic[es] end
+			local loc = GetLocale and GetLocale()
+			if ES[loc] then return es end
+			local en = M.EN
+			return (type(en) == "table" and en[es]) or es
+		end
+	end
+end

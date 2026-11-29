@@ -43,8 +43,8 @@ local function armar(idx, ceder)
 	if not desde then return nil, "lugar" end
 	local cupo = min(MAXIMO, espacio())
 	if cupo <= 0 then return nil, "lleno" end
-	local Q = M.Motor("QuestDB")
-	local gris = Q and Q.GreyLevel and Q.GreyLevel(p.level) or (p.level - 6)
+	local AD = rawget(_G, "AlfaDatos")
+	local gris = AD and AD.NivelGris and AD.NivelGris(p.level) or (p.level - 6)
 	local nivel = I.NivelDecimal(p)
 	local usadas = {}
 	local elegidas = {}
@@ -89,6 +89,12 @@ local function armar(idx, ceder)
 			pasos[#pasos + 1] = paso
 			ultimo = k and { k = k, paso = paso } or nil
 		end
+	end
+	-- U50: cada paso dice por qué va ahí.
+	for k, paso in ipairs(pasos) do
+		local n = #paso.goals
+		paso.por = n > 1 and M.Plural(n, L["Junto por PNJ: tomas %d aquí."], L["Junto por PNJ: tomas %d aquí."])
+			or (k == 1 and L["Es lo más cerca de donde estás."]) or L["Sigue en el orden más corto desde la anterior."]
 	end
 	P.Anotar(pasos[1], M.Plural(#paradas, L["%d misión para tomar cerca de ti. Después, ciérrala con «Cerrar mis misiones»."], L["%d misiones para tomar cerca de ti. Después, ciérralas con «Cerrar mis misiones»."]))
 	return pasos, nil, #paradas

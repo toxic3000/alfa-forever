@@ -64,6 +64,14 @@ if A.UI.Options.frame then A.UI.Options.frame:Hide() end
 -- 1 y 2. El rastreador: la barra del avance y plegarlo
 ---------------------------------------------------------------------------
 
+-- puente 1.5.0: el rastreador sigue al motor propio (AlfaGuia); el banco no trae
+-- guías generadas: se abre la de prueba (tools/banco/guias_prueba.lua).
+do
+  local f = loadfile("tools/banco/guias_prueba.lua")
+  if f then f() end
+  if AlfaGuia and AlfaGuia.Abrir then AlfaGuia.Abrir("prueba/villanorte") end
+end
+
 step("El rastreador: la barra del avance en la cabecera", function()
   Rs.Plegar(false)
   Rs.Mostrar()
@@ -71,7 +79,7 @@ step("El rastreador: la barra del avance en la cabecera", function()
   local F = rawget(_G, "AlfaRastreador")
   check(F and F:IsShown(), "el rastreador no se ve")
   if not F then return end
-  local done, total = A.Engine.GetProgress()
+  local done, total = AlfaGuia.Avance()
   local c = F:GetChildren()
   -- La cabecera es el primer hijo con Avance.
   local cab
@@ -199,7 +207,7 @@ step("Cada pin dice a qué distancia está y hacia dónde", function()
     local pin = { c = 0, wx = 1000, wy = 1300, tooltip = "Posada" }
     local cuenta = 0
     local pin2 = { c = 0, wx = 1000, wy = 700, tooltip = function(tt) cuenta = cuenta + 1 tt:SetText("Maestro de vuelo") end }
-    A.Pins.SetLayer("prueba.137c", { pin, pin2 }, { minimap = true })
+    AlfaNucleo.Pines.Capa("prueba.137c", { pin, pin2 }, { minimapa = true }) -- puente 1.5.0: solo N.Pines
     check(type(pin.tooltip) == "function", "el pin no se envolvió")
     local t = cuadro()
     pin.tooltip(t)
@@ -208,7 +216,7 @@ step("Cada pin dice a qué distancia está y hacia dónde", function()
     pin2.tooltip(t)
     check(cuenta == 1 and t.lineas[1] == "Maestro de vuelo" and t.lineas[2] == "A 300 yd, al este", "el cuadro del vuelo: " .. table.concat(t.lineas, " | "))
     -- Publicar la misma tabla otra vez no la envuelve dos veces.
-    A.Pins.SetLayer("prueba.137c", { pin, pin2 }, { minimap = true })
+    AlfaNucleo.Pines.Capa("prueba.137c", { pin, pin2 }, { minimapa = true }) -- puente 1.5.0: solo N.Pines
     t = cuadro()
     pin2.tooltip(t)
     check(#t.lineas == 2 and cuenta == 2, "se envolvió dos veces: " .. table.concat(t.lineas, " | "))
@@ -220,15 +228,15 @@ step("Cada pin dice a qué distancia está y hacia dónde", function()
     A.Set("mundo.distanciaPines", true)
     -- La Jauría ya lo dice: no se toca.
     local lobo = { c = 0, wx = 1100, wy = 1000, tooltip = "Lobato" }
-    A.Pins.SetLayer("manada.jauria", { lobo }, {})
+    AlfaNucleo.Pines.Capa("manada.jauria", { lobo }, {})
     check(lobo.tooltip == "Lobato", "se envolvió un pin de La Jauría")
-    A.Pins.ClearLayer("manada.jauria")
+    AlfaNucleo.Pines.Limpiar("manada.jauria")
     -- Tu posición secreta: sin línea y sin errores.
     yo = { SECRETO(0), SECRETO(1000), SECRETO(1000) }
     t = cuadro()
     pin.tooltip(t)
     check(#t.lineas == 1, "con la posición secreta salió una distancia")
-    A.Pins.ClearLayer("prueba.137c")
+    AlfaNucleo.Pines.Limpiar("prueba.137c")
   end)
 end)
 

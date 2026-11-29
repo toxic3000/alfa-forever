@@ -485,16 +485,20 @@ end)
 ---------------------------------------------------------------------------
 step("80: los rangos y colores de las zonas", function()
   local Z = N.Zonas
-  local real = A.Maps and A.Maps.GetZoneLevels
-  -- Lo medido de más por el motor se corrige.
-  if A.Maps then A.Maps.GetZoneLevels = function(id) if id == 1412 then return 3, 27 end if id == 2548 then return 37, 57 end return nil end end
+  -- puente 1.5.0: lo que Alfa mide con sus datos (AlfaMundo.NivelesZona) no
+  -- pisa el rango de siempre; en las zonas nuevas de Forever, es el que vale.
+  local AM = rawget(_G, "AlfaMundo") or {}
+  local amAntes, real = rawget(_G, "AlfaMundo"), AM.NivelesZona
+  AM.NivelesZona = function(id) if id == 1412 then return 3, 27 end if id == 2548 then return 37, 57 end return nil end
+  AlfaMundo = AM
   local lo, hi = Z.Niveles(1412)
   check(lo == 1 and hi == 10, "Mulgore no se corrige a 1–10: " .. tostring(lo) .. "–" .. tostring(hi))
   lo, hi = Z.Niveles(2548)
   check(lo == 37 and hi == 57, "Riverglades (nueva de Forever) pierde su rango")
   check(Z.Niveles(1450) == nil, "el Claro de la Luna no debe decir niveles")
   check(Z.DUENO_ALFA[2482] and Z.NUEVAS_FOREVER[2521], "faltan las zonas nuevas de Forever")
-  if A.Maps then A.Maps.GetZoneLevels = real end
+  AM.NivelesZona = real
+  AlfaMundo = amAntes
 end)
 
 print("PRUEBA 1.3.9 bandos:", pasos, "pasos")

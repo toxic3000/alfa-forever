@@ -4,7 +4,8 @@
 -- que vas a hacer con él: para misión, para oficio, para equipar, para usar,
 -- para vender y lo demás. Usa lo que Alfa ya sabe:
 --   * para misión: lo que el juego marca de misión (o de la clase Misión) y lo
---     que pide una misión de tu registro (Alfa.QuestDB.ObjectivesForItem);
+--     que pide una misión de tu registro (1.5.0: M.FaltaDeMisiones, con los
+--     datos de Alfa y tu registro del juego);
 --   * para vender: la chatarra y lo que Sugerencias aconseja vender (sin
 --     candado, que no sea mejora ni de tus misiones);
 --   * para equipar: el equipo; para oficio: los materiales (O.EsMaterial, las
@@ -14,7 +15,7 @@
 --   U.Preparar(f) antes de pintar ;  U.De(ent) -> clave de U.GRUPOS
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local O = M.Objetos
 
 local type, pairs, ipairs, pcall, tonumber = type, pairs, ipairs, pcall, tonumber
@@ -54,16 +55,8 @@ end
 local function pideMision(id)
 	local hit = misiones[id]
 	if hit ~= nil then return hit end
-	local q = A and A.QuestDB
-	local si = false
-	if type(q) == "table" and type(q.ObjectivesForItem) == "function" and not (type(q.IsRunning) == "function" and not q.IsRunning()) then
-		local ok, objs = pcall(q.ObjectivesForItem, id)
-		if ok and type(objs) == "table" then
-			for _, o in ipairs(objs) do
-				if type(o) == "table" and not o.done then si = true break end
-			end
-		end
-	end
+	local ok, f = pcall(M.FaltaDeMisiones, id)
+	local si = ok and (f or 0) > 0 or false
 	misiones[id] = si
 	return si
 end

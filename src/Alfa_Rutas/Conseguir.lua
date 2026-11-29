@@ -943,10 +943,9 @@ function Cs.Ir(p, boton)
 	elseif como == "subasta" then
 		return cerca("auction")
 	end
-	-- Lo demás (tela, cuero, botín): la guía del motor hacia ese objeto.
-	local Lk = M.Motor("Lookup")
-	if Lk and type(Lk.Guide) == "function" then
-		local gid = llamar(Lk.Guide, "item", item)
+	-- Lo demás (tela, cuero, botín): la guía hacia ese objeto (de dónde sale, datos de Alfa).
+	if not (InCombatLockdown and InCombatLockdown()) and M.Guias.GuiarObjeto then
+		local gid = llamar(M.Guias.GuiarObjeto, item, falta)
 		if gid then
 			M.Empezar()
 			return true

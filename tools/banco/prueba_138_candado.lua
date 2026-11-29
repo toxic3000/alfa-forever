@@ -393,18 +393,20 @@ end)
 step("4. lo gris y lo demás se lo saltan", function()
   if not Cd then return end
   llenar()
-  local Q = A.QoL
-  local V = Q and Q.Vendor
-  check(V and V.JunkAt, "falta la regla del motor (QoL.Vendor.JunkAt)")
-  if V and V.JunkAt then
-    check(V.JunkAt(0, 2) == nil, "la regla del motor vendería la garra con candado")
-    check(V.JunkAt(0, 3) == 4866, "la regla del motor no vende el colmillo gris sin candado")
+  -- 1.5.0 (puente): la regla es la de las comodidades propias (AlfaComodidades), no la del motor.
+  local C = AlfaComodidades
+  check(C and C.BasuraEn, "falta la regla de Alfa (AlfaComodidades.BasuraEn)")
+  if C and C.BasuraEn then
+    check(C.BasuraEn(0, 2) == nil, "la regla de Alfa vendería la garra con candado")
+    -- (salvo que una misión que puedes tomar lo pida: eso tampoco se vende, R47)
+    check(C.BasuraEn(0, 3) == 4866 or C.LoProtege("mision", 4866), "la regla de Alfa no vende el colmillo gris sin candado")
   end
-  check(Q.Marks.Protected(4865) == true and Q.Marks.Protected(4866) ~= true, "Marks.Protected no dice lo del candado")
+  check(C.LoProtege("candado", 4865) == true and not C.LoProtege("candado", 4866), "AlfaComodidades no dice lo del candado")
+  check(C.Protegido(4865) == true, "lo que tiene candado no sale protegido")
   -- Marcada como chatarra y con candado: tampoco.
-  Q.Marks.Set(2589, "junk")
-  check(not Q.Marks.Junk(2589), "el lino con candado marcado como chatarra se vendería")
-  Q.Marks.Set(2589, nil)
+  C.PonerMarca(2589, "junk")
+  check(not C.EsBasura(2589), "el lino con candado marcado como chatarra se vendería")
+  C.PonerMarca(2589, nil)
   -- La venta sola al abrir el comerciante (si está prendida).
   usados = {}
   FIRE_EVENT("MERCHANT_SHOW")

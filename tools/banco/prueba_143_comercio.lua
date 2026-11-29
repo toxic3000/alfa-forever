@@ -158,6 +158,9 @@ local function tapan(widgets, momento)
     -- (el borde del minimapa: en el banco el minimapa no tiene lugar y cae abajo a la
     -- izquierda; en el juego va arriba a la derecha y en el estrato LOW)
     if tostring(v):find("MinimapaEstilo", 1, true) then return end
+    -- (1.5.0: lo mismo el lobo del minimapa, hijo de Minimap: en el banco cae abajo a la
+    -- izquierda, en (-21, -21), donde la pestaña de un comerciante a ×1,6 se sale de la pantalla)
+    if tostring(v):find("< Minimap <", 1, true) then return end
     if tostring(v):find("AlfaLya", 1, true) then NOTAS[#NOTAS + 1] = v else rawset(real, #real + 1, v) end
   end })
   for _, w in ipairs(widgets) do
