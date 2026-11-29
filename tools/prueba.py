@@ -366,6 +366,14 @@ def main() -> int:
     atrasado = not mapa.SALIDA.exists() or mapa.SALIDA.read_text(encoding="utf-8") != texto_mapa
     print(f"MAPA: {len(sin_cabecera)} archivos sin cabecera{', docs/MAPA.md atrasado (python -I tools/mapa.py)' if atrasado else ''}")
     malo = bool(sin_cabecera) or atrasado or malo
+    # 1.4.5 (fase 1 de docs/PLAN-SIN-POLESTAR.md): cuánto usa Alfa todavía de
+    # Polestar (tools/sin_polestar.py). Solo informa: nunca falla.
+    try:
+        import sin_polestar
+        n_polestar, desglose = sin_polestar.contar()
+        print(f"POLESTAR: {n_polestar} usos ({desglose}; detalle: python -I tools/sin_polestar.py)")
+    except Exception as e:  # noqa: BLE001 (informativo)
+        print("POLESTAR: no se pudo contar:", e)
     print(f"TIEMPO: {time.time() - inicio:.0f} s con {hilos()} a la vez")
     print("RESULTADO:", "con problemas" if malo else "todo bien")
     return 1 if malo else 0

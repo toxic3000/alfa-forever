@@ -126,3 +126,13 @@ Rajacieno y Uldaman.
 - **Antes del jefe** (`AntesDelJefe.lua`): Lya dice el consejo de TU papel (`mazmorras.lyaJefes`) y, si tanqueas o diriges, «Calavera» y «Cruz» con botones seguros `/tm 8` y `/tm 7` (`mazmorras.marcasJefe`). Fuera de combate, una vez por jefe y entrada.
 - **Lo que conviene llevar** (`Consumibles.lua`, `Co.Recomendados(key)`): pociones, vendas, venenos de pícaro y antídotos o remedios si sus consejos hablan de veneno o enfermedad; fila «consumibles» en la lista de cotejo y `Ct.Avisar(key)` (`/alfa mazmorras listo`).
 - Prueba: `tools/banco/prueba_143_combate.lua`.
+
+## 1.4.5 (el mapa y la brújula, más Zelda; plan 1.4.4: 3, 4, 6-10)
+
+- **Consejo por jefe** (`AntesDelJefe.lua`): `Aj.ConsejoJefe(key, jefe, papel)` / `AlfaMazmorras.ConsejoJefe` -> texto, papel (nil = para todos). `jefe` = tabla de `D.Jefes`, id, encuentro, PNJ o nombre. Lo usan el globo de cada pin del mapa (`Md.InfoPin`) y la ayuda de la brújula (`Bj.Ayuda`).
+- **Entrada** (`Brujula.lua`): `Bj.Entrada(mapa)` -> x, y, "juego" | "tu" | "sala"; se aprende al entrar (no al recargar: args de PLAYER_ENTERING_WORLD) con tu primera posición o la sala donde apareces (`AlfaNucleoDB.mazmorras.entradas`). El camino punteado empieza en ella.
+- **Aro propio** (`Media/brujula-aro.tga`, `tools/brujula.py`): N/O/S/E son texto del Kit (claves `N [rumbo]`...); con tu rumbo real la rosa gira (`Bj.GirarRosa`).
+- **Pisos**: `Bj.HaciaPiso(s, destino)` («sube»/«baja» por `relativeHeightIndex`), `Bj.Enlace(mapa, destino)` (el paso marcado por `GetMapLinksForMap`), botón «Ver ese piso» -> `Md.VerPiso(mapa)` / `Md.Abrir(mapa)`.
+- **Diagnósticos** (`/alfa errores`): `Bj.RevisarJefesDelJuego(s)` (GetEncountersOnMap vacío) y `Bj.RevisarTecla()` (la M tomada fuera: se devuelve sola). Puntos de `/alfa confirmar`: `mazmorras.jefesPlano/teclaM/entrada/pisos/salasManada`.
+- **Salas de la manada** (`SalasManada.lua`): Red tipo `s` por la hermandad, `1s|<idioma>|<mapa>|<x‰>|<y‰>|<sala>`; ajuste `mazmorras.salasManada` (apagado). Solo se mandan las tuyas, al salir de la instancia.
+- Prueba: `tools/banco/prueba_145_mapa.lua`.

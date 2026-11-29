@@ -702,7 +702,9 @@ end
 local function pintarFila(f)
 	local l = f.alfaLista
 	local on = l.alfaElegir ~= false and f.alfaI ~= nil and f.alfaI == l.alfaElegida
-	f.Fondo:SetShown(on or (f.alfaSobre and not f.alfaInerte and true or false))
+	-- 1.4.5 (18): la fila del cursor del teclado (menús del Kit) se ilumina como bajo el ratón.
+	local sobre = f.alfaSobre or (l.alfaCursor ~= nil and f.alfaI == l.alfaCursor)
+	f.Fondo:SetShown(on or (sobre and not f.alfaInerte and true or false))
 	-- 1.3.6: el SetColorTexture(1, 1, 1, 1) va una sola vez, al crear la fila (filaDe).
 	if on then f.Fondo:SetVertexColor(K.Color("elevado")) else f.Fondo:SetVertexColor(1, 1, 1, 0.04) end
 	f.Barra:SetShown(on)

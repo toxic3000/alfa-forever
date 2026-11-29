@@ -1,11 +1,13 @@
 """Hojas para que gente nativa revise las traducciones de Alfa (1.4.3, mejora 84).
 
 Uso (desde la raíz):
-  .venv/Scripts/python -I tools/revisores.py exportar [deDE,ruRU] [--solo Alfa_1.4.2] [--faltan]
+  .venv/Scripts/python -I tools/revisores.py exportar [deDE,ruRU] [--solo Alfa_1.4.2] [--faltan] [--carpeta docs/revisores] [--nombre 1.4]
         escribe textos/revision/<lengua>.csv, una hoja por lengua (se abre con
         Excel, Google Sheets o LibreOffice). --solo deja los textos de los
         archivos textos/<lengua>/<nombre>*.json (lo de una versión); --faltan,
-        solo los que aún no tienen traducción.
+        solo los que aún no tienen traducción. --carpeta escribe las hojas en otra
+        carpeta (1.4.5: docs/revisores, las que se reparten en el Discord) y
+        --nombre les agrega un apellido (deDE-1.4.csv).
   .venv/Scripts/python -I tools/revisores.py importar deDE hoja.csv
         lee la columna «corrección» de una hoja ya revisada y la guarda en
         textos/deDE/zzz_Revisada.json (se lee al final y gana sobre los demás).
@@ -54,10 +56,12 @@ def lugares() -> dict:
     return out
 
 
-def exportar(lenguas: list, solo: str | None, faltan: bool) -> int:
+def exportar(lenguas: list, solo: str | None, faltan: bool, carpeta: pathlib.Path | None = None,
+             apellido: str = "") -> int:
     fuente = textos.pares()
     donde = lugares()
-    SALIDA.mkdir(parents=True, exist_ok=True)
+    salida = carpeta or SALIDA
+    salida.mkdir(parents=True, exist_ok=True)
     for loc in lenguas:
         buenas, malas, _ = textos.revisar(loc, fuente)
         malas = dict(malas)
@@ -80,7 +84,7 @@ def exportar(lenguas: list, solo: str | None, faltan: bool) -> int:
                 continue
             filas.append([i, es, fuente[es]["en"], tx, estado,
                           f"{fuente[es]['origen']} ({donde[es]})" if es in donde else fuente[es]["origen"], "", ""])
-        destino = SALIDA / f"{loc}.csv"
+        destino = salida / (f"{loc}-{apellido}.csv" if apellido else f"{loc}.csv")
         tmp = destino.with_suffix(".csv.tmp")
         # utf-8 con BOM: Excel lo abre con los acentos y el cirílico bien.
         with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
@@ -137,6 +141,15 @@ def main() -> int:
         i = args.index("--solo")
         solo = args[i + 1]
         del args[i:i + 2]
+    carpeta, apellido = None, ""
+    if "--carpeta" in args:
+        i = args.index("--carpeta")
+        carpeta = RAIZ / args[i + 1]
+        del args[i:i + 2]
+    if "--nombre" in args:
+        i = args.index("--nombre")
+        apellido = args[i + 1]
+        del args[i:i + 2]
     faltan = "--faltan" in args
     lenguas = [a for a in args[1:] if not a.startswith("--")]
     lenguas = [x for x in (lenguas[0].split(",") if lenguas else textos.IDIOMAS) if x]
@@ -144,7 +157,7 @@ def main() -> int:
         if loc not in textos.IDIOMAS:
             print(f"No conozco la lengua {loc} (son: {', '.join(textos.IDIOMAS)})")
             return 2
-    return exportar(lenguas, solo, faltan)
+    return exportar(lenguas, solo, faltan, carpeta, apellido)
 
 
 if __name__ == "__main__":

@@ -1035,3 +1035,7 @@ M.EN["Se borran de esta lista. Se quedan %d con tu nota o tus estrellas."] = "Th
 M.EN["Todos"] = "All"
 M.EN["Ver a todos"] = "Show everyone"
 M.EN["¿Olvidar a tus compañeros de caza?"] = "Forget your hunting companions?"
+
+-- 1.4.5: experiencia (área ux)
+M.EN["Mayús+clic para pegar un objeto en Encargos"] = "Shift+click to paste an item into Requests"
+M.EN["1. Abre La Jauría y haz clic en el campo de «Encargos de oficio».\n2. Abre tus bolsas y haz Mayús+clic en un objeto.\nFunciona si: su enlace queda en el campo (no en el chat) y «Preguntar» busca ese objeto. Con el chat abierto, el enlace va al chat como siempre."] = "1. Open La Jauría and click the \"Crafting requests\" field.\n2. Open your bags and Shift+click an item.\nIt works if: its link lands in the field (not in chat) and \"Ask\" looks for that item. With the chat box open, the link goes to chat as always."

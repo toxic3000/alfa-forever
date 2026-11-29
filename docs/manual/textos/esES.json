@@ -162,7 +162,7 @@
               "**«¿Qué es esto?»** Mantén pulsada [[Alt]] y pasa el ratón por cualquier botón u opción de Alfa: te dice para qué sirve."
             ]},
             {"t": "h", "texto": "Más cómodo"},
-            {"t": "lista", "items": ["La ventana abre en la página y la pestaña donde te quedaste, también después de `/reload`.", "Si una búsqueda no encuentra nada, te ofrece **Borrar la búsqueda** o **Quitar filtros**; [[Enter]] abre lo primero que encontró.", "Más botones donde hacen falta: **Llévame a la posada**, **Llévame al banco**, **Abrir mis bolsas**, **¿Dónde la compro?** y **Ver la mazmorra**, entre otros.", "Cada botón te dice lo que hizo, y los textos que no caben se leen completos al pasar el ratón.", "Las pantallas vacías te explican qué hacer, y `/alfa ayuda <texto>` abre la ayuda ya buscando."]},
+            {"t": "lista", "items": ["La ventana abre en la página y la pestaña donde te quedaste, también después de `/reload`.", "Si una búsqueda no encuentra nada, te ofrece **Borrar la búsqueda** o **Quitar filtros**; [[Enter]] abre lo primero que encontró.", "Más botones donde hacen falta: **Llévame a la posada**, **Llévame al banco**, **Abrir mis bolsas**, **¿Dónde la compro?** y **Ver la mazmorra**, entre otros.", "Cada botón te dice lo que hizo, y los textos que no caben se leen completos al pasar el ratón.", "Las pantallas vacías te explican qué hacer, y `/alfa ayuda <texto>` abre la ayuda ya buscando.", "[[Esc]] borra el buscador, y los menús de Alfa se manejan con [[↑]], [[↓]], [[Enter]] y [[Esc]] (nunca en combate y sin quitarle teclas al juego).", "Al copiar con [[Ctrl]]+[[C]], Alfa te dice «¡Copiado!»."]},
             {"t": "lya", "pose": "aullar2", "texto": "¿Sabías que el lobo aúlla la primera vez que abres la ventana de Alfa en cada sesión? Es un aullido del propio juego, así que respeta tu volumen. Si lo prefieres en silencio, se desactiva en Estilo y sonido."}
           ]
         },
@@ -291,7 +291,7 @@
               {"t": "p", "texto": "¿Sin ideas? Empieza con una plantilla: *Mi primera montura*, *Oro para la montura*, *Preparar la mazmorra* o *Subir cocina y pesca juntas*."}
             ]},
             {"t": "h", "texto": "Un plan para conseguir…"},
-            {"t": "p", "texto": "¿Necesitas 40 lingotes de cobre, 20 de tela de seda o 100 de oro? Dile a Alfa lo que quieres y te arma los pasos. Está en la primera opción de **Hacer oro**, en **Mi propio plan** y con `/alfa conseguir`."},
+            {"t": "p", "texto": "¿Necesitas 40 lingotes de cobre, 20 de tela de seda o 100 de oro? Dile a Alfa lo que quieres y te arma los pasos. Está en la primera opción de **Hacer oro**, en **Mi propio plan** y con `/alfa conseguir`."}, {"t": "lista", "titulo": "Tu plan, más listo", "items": ["**El precio de cada comerciante.** Alfa lo aprende al visitarlo; tu plan compara comprarlo, subastarlo o reunirlo, y te lleva a lo más barato.", "**Forjas y yunques.** Alfa recuerda dónde fundiste o forjaste, y **A la forja** te lleva a la más cercana.", "**A tu ritmo.** Los tiempos del plan salen de lo que tú tardas de verdad en reunir, sin contar misiones ni ratos parado."]},
             {"t": "pasos", "titulo": "De la idea al plan", "items": ["Escribe lo que quieres y cuántos, con el nombre que tiene en el juego: «40 lingotes de cobre».", "Alfa descuenta lo que ya tienes en tus bolsas, tu banco y tus otros personajes.", "Te dice **dónde** juntar cada cosa desde la zona en la que estás: la más cercana, la recomendada y la de más nodos, cada una con **Llévame**. Si cambias de zona, se pone al día.", "Compara comprarlo en la subasta con juntarlo, y te dice cuántas veces fundir o fabricar y dónde.", "Síguelo con la flecha, como cualquier plan."]},
             {"t": "consejo", "texto": "¿Quieres oro y nada más? Escribe «100 de oro»: Alfa te muestra las formas que más oro por hora te dejan, la mejor primero, y nada que te lleve más de 8 horas."},
             {"t": "h", "texto": "Buscar cerca"},
@@ -352,7 +352,7 @@
             ]},
             {"t": "p", "texto": "**La mazmorra en vivo.** Al ponerle el objetivo a un jefe, arriba de la pantalla sale una tarjetita con su nombre, lo que te toca según tu papel (tanque, cura o daño) y tus misiones de ahí, marcadas. No atrapa clics y se va sola al terminar la pelea. Y antes de entrar, `/alfa listo` revisa que lleves lo necesario."},
             {"t": "h", "texto": "El mapa y la brújula de la mazmorra"},
-            {"t": "lista", "items": ["**Un mapa de aventura.** Los jefes en su lugar del plano, numerados en su orden: el siguiente resalta, los que cayeron se apagan con su marca de visto y el jefe final va más grande. Entre ellos, el camino punteado.", "**«Estás por aquí».** Dentro de las mazmorras el juego no le dice a ningún addon dónde estás exactamente, y Alfa no lo inventa: te marca la sala en la que estás (la aprende sola al pelear con cada jefe) o el tramo entre el último jefe que cayó y el siguiente. Si el juego sí da tu posición, sale tu flecha.", "**La brújula.** Una placa pequeña con el siguiente jefe, cuántos van, tu sala y hacia dónde queda («al noreste»). Un clic abre el mapa. Se mueve con **Acomodar** y en combate no toma clics.", "**Tu tecla del mapa.** Dentro de una mazmorra, la [[M]] abre el mapa de Alfa y [[Alt]]+[[M]] el del juego. Fuera, todo como siempre. Las dos cosas se apagan en **Ajustes > Mazmorras**."]},
+            {"t": "lista", "items": ["**Un mapa de aventura.** Los jefes en su lugar del plano, numerados en su orden: el siguiente resalta, los que cayeron se apagan con su marca de visto y el jefe final va más grande. Entre ellos, el camino punteado.", "**«Estás por aquí».** Dentro de las mazmorras el juego no le dice a ningún addon dónde estás exactamente, y Alfa no lo inventa: te marca la sala en la que estás (la aprende sola al pelear con cada jefe) o el tramo entre el último jefe que cayó y el siguiente. Si el juego sí da tu posición, sale tu flecha.", "**La brújula.** Una placa pequeña con el siguiente jefe, cuántos van, tu sala y hacia dónde queda («al noreste»). Un clic abre el mapa. Se mueve con **Acomodar** y en combate no toma clics.", "**El consejo de cada jefe.** Pasa el ratón por un jefe del mapa y te dice el consejo para tu papel.", "**La entrada.** Sale marcada con su reja, y el camino punteado empieza ahí.", "**El aro de la brújula.** Con su N, S, E y O, gira contigo; y la flecha ahora es más grande.", "**Sube o baja.** Si el siguiente jefe está en otro piso, la brújula te dice «Sube» o «Baja», con **Ver ese piso**.", "**Salas compartidas con tu hermandad.** Si lo activas en **Ajustes > Mazmorras** (viene desactivado), las salas que aprende la manada también te sirven, y «Estás por aquí» funciona desde tu primera visita.", "**Tu tecla del mapa.** Dentro de una mazmorra, la [[M]] abre el mapa de Alfa y [[Alt]]+[[M]] el del juego. Fuera, todo como siempre. Las dos cosas se apagan en **Ajustes > Mazmorras**."]},
             {"t": "tarjetas", "cols": 2, "titulo": "Antes, durante y después", "items": [{"icono": "aviso", "titulo": "Consejo antes de cada jefe", "texto": "Fuera de combate, Lya te da el consejo de tu papel. Si tanqueas o diriges, con botones de Calavera y Cruz."}, {"icono": "mazmorra", "titulo": "Listo para entrar", "texto": "Tu equipo, tus bolsas y los consumibles recomendados para tu clase y esa mazmorra (`/alfa mazmorras listo`)."}, {"icono": "lista", "titulo": "Resumen al terminar", "texto": "Tus caídas, los intentos por jefe y quién hizo más daño, curación e interrupciones."}, {"icono": "reloj", "titulo": "Historial", "texto": "Cada mazmorra con las veces que fuiste, tu mejor tiempo y tu botín."}]},
             {"t": "consejo", "texto": "El **modo historia** viene activado: los jefes que todavía no has vencido quedan por descubrir, sin spoilers. Sus consejos se pueden ver a propósito. Se cambia en **Ajustes > Descubrimiento**."},
             {"t": "lya", "pose": "atenta1", "texto": "Cuando llegas a una zona con una mazmorra para tu nivel, te digo quién de la manada está cerca y va a tu nivel, para que lo invites. Al entrar te doy un consejito con «Ver la mazmorra», y al salir te cuento cuánto tardasteis, cuántas veces caíste y lo mejor que sacaste."}
@@ -775,7 +775,7 @@
               "Aprende de lo que buscas a mano en la subasta y de lo que cuestan las cosas en los comerciantes.",
               "Lee tus recetas y calcula si te conviene fabricar; también desencantar, si tú o alguno de tus personajes puede.",
               "Recomienda lo que más oro deja, si supera al menos en un 10 % a venderlo; si nada deja oro, te dice que lo guardes.",
-              "Los precios de hace más de 60 días se olvidan solos."
+              "Los precios de hace más de 60 días se olvidan solos.", "¿Una receta que aún no has abierto? Sus materiales salen de tus personajes, del juego o preguntándole a tu manada."
             ]},
             {"t": "consejo", "texto": "Bolsas usa estos consejos: cuando se llenan, te dice qué vender y cuánto te dan."},
             {"t": "h", "texto": "Tus oficios, de 1 a 300"},
@@ -862,7 +862,7 @@
               {"icono": "conexiones", "titulo": "Guaridas en el mapa", "texto": "En vivo: en qué guaridas está la manada de cada zona y cuántos lobos hay en cada una."},
               {"icono": "hoy", "titulo": "El calendario de la manada", "texto": "Los siete días que vienen, cada uno con sus citas por hora."}
             ]},
-            {"t": "tarjetas", "cols": 2, "titulo": "La manada, más cerca", "items": [{"icono": "hoy", "titulo": "Citas de cada semana", "texto": "Citas que se repiten cada semana y «Recuérdamela» en la cita de otro lobo."}, {"icono": "oficios", "titulo": "¿Quién me hace esto?", "texto": "Pídeselo a quien tiene la receta (`/alfa encargo`). Y buscar grupo ya va con papel y nivel."}, {"icono": "huella", "titulo": "Mentores y hazañas", "texto": "«Busco mentor» o «Quiero ser mentor», y las hazañas de la manada."}, {"icono": "personajes", "titulo": "Con quién cazaste", "texto": "Con tu nota y tus estrellas, buscador y orden; y los aniversarios."}, {"icono": "reloj", "titulo": "La semana de la manada", "texto": "Lo que pasó en la semana, de un vistazo (`/alfa semana`)."}, {"icono": "alerta", "titulo": "Nadie se queda atrás", "texto": "Un aviso suave si un compañero se queda atrás o cae lejos, con **Llévame**. En bandas y peleas grandes, lo social descansa."}]},
+            {"t": "tarjetas", "cols": 2, "titulo": "La manada, más cerca", "items": [{"icono": "hoy", "titulo": "Citas de cada semana", "texto": "Citas que se repiten cada semana y «Recuérdamela» en la cita de otro lobo."}, {"icono": "oficios", "titulo": "¿Quién me hace esto?", "texto": "Pídeselo a quien tiene la receta (`/alfa encargo`). Y buscar grupo ya va con papel y nivel. Mayús+clic en un objeto lo pega en tu encargo."}, {"icono": "huella", "titulo": "Mentores y hazañas", "texto": "«Busco mentor» o «Quiero ser mentor», y las hazañas de la manada."}, {"icono": "personajes", "titulo": "Con quién cazaste", "texto": "Con tu nota y tus estrellas, buscador y orden; y los aniversarios."}, {"icono": "reloj", "titulo": "La semana de la manada", "texto": "Lo que pasó en la semana, de un vistazo (`/alfa semana`)."}, {"icono": "alerta", "titulo": "Nadie se queda atrás", "texto": "Un aviso suave si un compañero se queda atrás o cae lejos, con **Llévame**. En bandas y peleas grandes, lo social descansa."}]},
             {"t": "nota", "texto": "Casi todo lo de la manada necesita que compartas tu rastro; las citas y las notas, no. Cada cosa tiene su interruptor en los ajustes, al final de esta página, y lo que apagas ya no ocupa lugar."},
             {"t": "h", "texto": "El clan"},
             {"t": "p", "texto": "Al final de la página está La Jauría, el clan: su lema, lo que ofrece, el enlace del Discord para copiar y **Quiero unirme**, para pedir tu sitio en la manada."},
@@ -1183,6 +1183,10 @@
             "quiero": "Saber en qué sala de la mazmorra estás y qué jefe sigue",
             "cap": "mazmorras",
             "como": "`/alfa mazmorras`"
+          },
+          {
+            "quiero": "Saber si el siguiente jefe está arriba o abajo",
+            "cap": "mazmorras"
           }
         ]
       },
@@ -1232,6 +1236,15 @@
             "quiero": "Hacer 100 de oro con lo que más deja por hora",
             "cap": "ruta",
             "como": "`/alfa conseguir`"
+          },
+          {
+            "quiero": "Comprar tus materiales donde salgan más baratos",
+            "cap": "ruta",
+            "como": "`/alfa conseguir`"
+          },
+          {
+            "quiero": "Ir a la forja o al yunque más cercano",
+            "cap": "ruta"
           }
         ]
       },
@@ -1315,6 +1328,10 @@
             "quiero": "Ver qué parte de Alfa pesa más",
             "cap": "ajustes",
             "como": "`/alfa rendimiento`"
+          },
+          {
+            "quiero": "Manejar los menús de Alfa con el teclado",
+            "cap": "ventana"
           }
         ]
       },
@@ -1350,7 +1367,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.4.3: tu plan para conseguirlo", "items": ["**Un plan para conseguir…:** escribe «40 lingotes de cobre» o «100 de oro» y Alfa arma los pasos (`/alfa conseguir`).", "**Casillas del banco, sin problemas:** el banco del juego queda libre para comprar, con el botón **Banco del juego**.", "**El mapa y la brújula de la mazmorra:** los jefes en orden, la sala donde estás y hacia dónde queda el siguiente.", "**150 mejoras y Alfa más ligero:** y si algo nuevo te estorba, `/alfa seguro` lo apaga de un clic."]}
+    "mapa": {"titulo": "La 1.4.5: sin ataduras", "items": ["**El mapa y la brújula de la mazmorra:** el consejo de cada jefe al pasar el ratón, la entrada con su reja, un aro que gira contigo y «Sube» o «Baja» si el jefe está en otro piso.", "**Planes de oro que aprenden de ti:** el precio de cada comerciante, la forja más cercana y tiempos a tu ritmo real.", "**Más cómodo:** [[Esc]] borra el buscador, los menús se manejan con el teclado y «¡Copiado!» al copiar.", "**Más ligero:** al entrar, el rastreador se pinta 2 veces en vez de 10, y la flecha y el rastreador casi no gastan nada."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",

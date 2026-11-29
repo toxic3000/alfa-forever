@@ -109,3 +109,96 @@ function M.CruzaAlgo(propio, lista)
 	end
 	return false
 end
+
+---------------------------------------------------------------------------
+-- 1.4.5 (plan 5): la escala de verdad. Las cuentas de arriba ya pasan todo a
+-- píxeles de pantalla con GetEffectiveScale (la de la interfaz, la de la
+-- ventana del juego y la de Alfa pueden ser distintas). Aquí:
+--   * al cambiar la escala de la interfaz o el tamaño de la pantalla con una
+--     ventana abierta, la barra de la subasta y las placas del buzón se
+--     vuelven a colocar;
+--   * M.VigilarEscala() revisa, ya colocadas, que no crucen ninguna pestaña o
+--     botón del juego; si cruzan, lo anota en /alfa errores con las escalas
+--     (una vez por sesión y por combinación), para que Toxic lo vea en el juego.
+--   M.Escalas(propio, marco) -> "ui=0.80 ventana=0.80 alfa=0.64"
+---------------------------------------------------------------------------
+
+local anotados = {}
+
+function M.Escalas(propio, marco)
+	local ui = rawget(_G, "UIParent")
+	local function f(x) return string.format("%.2f", escala(x)) end
+	return "ui=" .. f(ui) .. " ventana=" .. f(marco) .. " alfa=" .. f(propio)
+end
+
+local function nombre(f)
+	local ok, n = pcall(function() return f:GetName() end)
+	return ok and type(n) == "string" and n or "?"
+end
+
+-- -> lista de { donde, propio, pestaña } que cruzan (y lo anota)
+function M.VigilarEscala()
+	local casos = {}
+	local AH = rawget(_G, "AuctionHouseFrame")
+	local barra = M.Barra and M.Barra()
+	if type(AH) == "table" and AH.IsShown and AH:IsShown() and barra and barra:IsShown() and M.PestanasSubasta then
+		casos[#casos + 1] = { "subasta", barra, AH, M.PestanasSubasta(AH) }
+	end
+	local MF = rawget(_G, "MailFrame")
+	if type(MF) == "table" and MF.IsShown and MF:IsShown() then
+		local lista = M.PestanasDe(MF, "MailFrameTab")
+		for _, p in ipairs({ { "buzon", M.Buzon and M.Buzon.Placa and M.Buzon.Placa() }, { "envios", M.Envios and M.Envios.Placa and M.Envios.Placa() } }) do
+			if p[2] and p[2].IsShown and p[2]:IsShown() then casos[#casos + 1] = { p[1], p[2], MF, lista } end
+		end
+	end
+	local out = {}
+	for _, c in ipairs(casos) do
+		local cruza, cual = M.CruzaAlgo(c[2], c[4])
+		if cruza then
+			local esc = M.Escalas(c[2], c[3])
+			out[#out + 1] = { donde = c[1], propio = c[2], pestana = cual, escalas = esc }
+			local llave = c[1] .. " " .. esc
+			if not anotados[llave] and N.AnotarError then
+				anotados[llave] = true
+				pcall(N.AnotarError, "Interface/AddOns/Alfa_Comercio/Pestanas.lua: la placa de " .. c[1]
+					.. " cruza " .. nombre(cual) .. " · " .. esc, nil)
+			end
+		end
+	end
+	return out
+end
+
+function M.Recolocar()
+	if M.Buzon and M.Buzon.Placa and M.Buzon.Placa() then
+		M.Buzon.Placa().alfaBajo = nil
+		if M.Buzon.Colocar then pcall(M.Buzon.Colocar) end
+	end
+	if M.Envios and M.Envios.Placa and M.Envios.Placa() then
+		M.Envios.Placa().alfaY = nil
+		if M.Envios.Colocar then pcall(M.Envios.Colocar) end
+	end
+	local barra = M.Barra and M.Barra()
+	if barra then
+		barra.alfaAncho, barra.alfaAbajo = nil, nil
+		if M.RefrescarBarra then pcall(M.RefrescarBarra) end
+	end
+	M.VigilarEscala()
+end
+
+local function luego() if N.Una then N.Una("comercio.escala", 0.3, M.Recolocar) else M.Recolocar() end end
+if N.A and N.A.RegisterEvent then
+	N.A.RegisterEvent("UI_SCALE_CHANGED", luego)
+	N.A.RegisterEvent("DISPLAY_SIZE_CHANGED", luego)
+	-- Ya colocadas, un vistazo al abrir (la placa del buzón sale tras pedir las cartas).
+	for _, ev in ipairs({ "AUCTION_HOUSE_SHOW", "MAIL_SHOW" }) do
+		N.A.RegisterEvent(ev, function() if N.Una then N.Una("comercio.vigilarEscala", 1.5, M.VigilarEscala) end end)
+	end
+end
+
+if N.Confirmar then
+	local L = M.L
+	N.Confirmar("comercio", {
+		{ id = "escala", area = L["Comercio"], titulo = L["La barra de la subasta y el buzón con otra escala"],
+			texto = L["1. En Opciones > Interfaz pon la escala de la interfaz en 0,8 y abre la subasta y el buzón.\n2. Haz lo mismo con 1,2 (o la más grande que deje el juego).\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ninguna pestaña ni botón del juego. Si alguna tapa algo, /alfa errores lo dice con las escalas."] },
+	})
+end

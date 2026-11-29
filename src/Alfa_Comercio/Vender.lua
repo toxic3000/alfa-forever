@@ -138,7 +138,7 @@ local function crear()
 	panel = CreateFrame("Frame", nil, K.Raiz())
 	if AH.GetFrameStrata then panel:SetFrameStrata(AH:GetFrameStrata()) end
 	panel:SetWidth(ANCHO)
-	panel:SetPoint("TOPLEFT", AH, "TOPRIGHT", 4, -24)
+	if panel.SetClampedToScreen then panel:SetClampedToScreen(true) end
 	panel.caja = K.Caja(panel, { fondo = "fondo", borde = "linea", corte = K.CORTE.panel })
 	panel.Marca = K.Marca(panel, K.CORTE.panel, "acento")
 	panel.Icono = K.Icono(panel, "ic-comercio", 18, "acento")
@@ -166,6 +166,25 @@ end
 
 local ALTO_BARRAS = 36
 
+-- 1.4.5 (21): a la derecha de la subasta si cabe; si no, a su izquierda; si
+-- tampoco, adentro, en su esquina de arriba a la derecha (bajo sus pestañas).
+local function colocar(p)
+	local AH = rawget(_G, "AuctionHouseFrame")
+	if type(AH) ~= "table" then return end
+	p:ClearAllPoints()
+	local raiz = p:GetParent() or UIParent
+	local s = K.num(AH.GetEffectiveScale and AH:GetEffectiveScale(), 1) / math.max(0.01, K.num(raiz.GetEffectiveScale and raiz:GetEffectiveScale(), 1))
+	local der, izq = K.num(AH:GetRight(), 0) * s, K.num(AH:GetLeft(), 0) * s
+	local ancho = K.num(raiz.GetWidth and raiz:GetWidth(), 0)
+	if ancho <= 0 then ancho = K.num(GetScreenWidth and GetScreenWidth(), 1920) end
+	if der + 4 + ANCHO <= ancho then
+		p:SetPoint("TOPLEFT", AH, "TOPRIGHT", 4, -24)
+	elseif izq - 4 - ANCHO >= 0 then
+		p:SetPoint("TOPRIGHT", AH, "TOPLEFT", -4, -24)
+	else
+		p:SetPoint("TOPRIGHT", AH, "TOPRIGHT", -8, -60)
+	end
+end
 local function pintar(e)
 	local p = crear()
 	if not p then return end
@@ -226,6 +245,7 @@ local function pintar(e)
 	end
 	poner(p.Pie, L["Alfa solo te sugiere: el precio lo pones tú."], 2)
 	p:SetHeight(y + ESP.s)
+	colocar(p)
 	p:Show()
 end
 

@@ -189,6 +189,8 @@ function M.Datos()
 	local d = N.Datos(M.ID)
 	d.reinos = type(d.reinos) == "table" and d.reinos or {}
 	d.comprar = type(d.comprar) == "table" and d.comprar or {}
+	d.comprarT = type(d.comprarT) == "table" and d.comprarT or {}
+	d.comprarDe = type(d.comprarDe) == "table" and d.comprarDe or {}
 	return d
 end
 
@@ -752,6 +754,9 @@ local function leerComerciante()
 	local d = M.Datos()
 	d.comerciantes = type(d.comerciantes) == "table" and d.comerciantes or {}
 	d.comprarDe = type(d.comprarDe) == "table" and d.comprarDe or {}
+	d.comprarT = type(d.comprarT) == "table" and d.comprarT or {}
+	d.comerciantesPos = type(d.comerciantesPos) == "table" and d.comerciantesPos or {}
+	local hoy = floor(M.Ahora() / DIA)
 	local quien = N.Leer(UnitName and UnitName("npc"))
 	local zona = N.Leer(GetRealZoneText and GetRealZoneText())
 	local donde
@@ -777,12 +782,68 @@ local function leerComerciante()
 			local _, _, p, s, _, _, _, e = GetMerchantItemInfo(i)
 			precio, pila, extra = p, s, e
 		end
-		if type(id) == "number" and type(precio) == "number" and precio > 0 and not extra then
+		if type(id) == "number" and type(precio) == "number" and precio > 0 and not extra
+			and not (issecretvalue and (issecretvalue(id) or issecretvalue(precio))) then
 			if type(pila) ~= "number" or pila < 1 then pila = 1 end
 			comprar[id] = floor(precio / pila + 0.5)
 			if idx then d.comprarDe[id] = idx end
+			d.comprarT[id] = hoy
 		end
 	end
+	-- 1.4.5: dónde estaba ese comerciante (para «Llévame» de los planes).
+	if idx then
+		local m, x, y = M.MiLugar()
+		if m then d.comerciantesPos[idx] = { m, x, y } end
+	end
+	M.PodarComprar()
+end
+
+-- 1.4.5 (plan 11): el lugar del jugador en el mapa de su zona, del juego
+-- (C_Map), en 0-100 como la flecha. -> mapa, x, y | nil (en instancias, nil)
+function M.MiLugar()
+	if IsInInstance then
+		local ok, dentro = pcall(IsInInstance)
+		if ok and dentro == true then return nil end
+	end
+	local CM = rawget(_G, "C_Map")
+	if not (type(CM) == "table" and CM.GetBestMapForUnit and CM.GetPlayerMapPosition) then return nil end
+	local ok, m = pcall(CM.GetBestMapForUnit, "player")
+	m = ok and N.Leer(m) or nil
+	if type(m) ~= "number" then return nil end
+	local ok2, pos = pcall(CM.GetPlayerMapPosition, m, "player")
+	if not (ok2 and type(pos) == "table") then return nil end
+	local x, y
+	if pos.GetXY then x, y = pos:GetXY() else x, y = pos.x, pos.y end
+	x, y = N.Leer(x), N.Leer(y)
+	if type(x) ~= "number" or type(y) ~= "number" or (x == 0 and y == 0) then return nil end
+	return m, floor(x * 1000 + 0.5) / 10, floor(y * 1000 + 0.5) / 10
+end
+
+-- 1.4.5 (plan 11): los precios del comerciante tienen tope. Sin fecha (de
+-- antes de la 1.4.5) cuentan como de hoy; lo que pase de TOPE_COMPRAR se va,
+-- lo más viejo primero.
+M.TOPE_COMPRAR = 2500
+function M.PodarComprar()
+	local d = M.Datos()
+	local n = 0
+	for _ in pairs(d.comprar) do n = n + 1 end
+	if n <= M.TOPE_COMPRAR then return 0 end
+	local lista = {}
+	local hoy = floor(M.Ahora() / DIA)
+	for id in pairs(d.comprar) do
+		if not d.comprarT[id] then d.comprarT[id] = hoy end
+		lista[#lista + 1] = id
+	end
+	table.sort(lista, function(a, b)
+		if d.comprarT[a] ~= d.comprarT[b] then return d.comprarT[a] < d.comprarT[b] end
+		return a < b
+	end)
+	local quitar = n - M.TOPE_COMPRAR
+	for i = 1, quitar do
+		local id = lista[i]
+		d.comprar[id], d.comprarT[id], d.comprarDe[id] = nil, nil, nil
+	end
+	return quitar
 end
 
 A.RegisterEvent("MERCHANT_SHOW", function()

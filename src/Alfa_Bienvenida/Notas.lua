@@ -482,3 +482,57 @@ function M.AbrirNotas(n)
 	K.Despues(0.3, acomodar)
 	return true
 end
+
+---------------------------------------------------------------------------
+-- 1.4.5 (24): «Lo nuevo para ti» (Lya, en Hoy) con todo lo de la versión.
+-- La Bienvenida le pasa a Lya sus puntos ya traducidos y con etiquetas: las
+-- notas de esa versión (M.NOTAS; su 3.er campo, si es un módulo, es su
+-- etiqueta y su «Ver») y los ajustes nuevos que el Núcleo sabe que llegaron
+-- en ella (N.LoNuevo / N.NombreAjuste, Seguro.lua). Lya elige los que son
+-- para ti (AlfaLya.LoNuevoParaTi).
+--   M.LoNuevoDeVersion(version) -> { { icono, texto, titulo, modulo, peso, ver, version }, ... }
+---------------------------------------------------------------------------
+local MODULOS = {
+	inicio = true, rutas = true, lya = true, manada = true, pesca = true, combate = true, curacion = true,
+	bolsas = true, comercio = true, mazmorras = true, mundo = true, recoleccion = true, enciclopedia = true,
+	builds = true, comodidades = true, vista = true, planes = true, pantallas = true,
+}
+local function etiqueta(id)
+	if type(id) ~= "string" then return nil end
+	if MODULOS[id] then return id end
+	return nil
+end
+
+function M.LoNuevoDeVersion(version)
+	local out = {}
+	if type(version) ~= "string" then return out end
+	for _, nota in ipairs(M.NOTAS or {}) do
+		if nota.version == version then
+			for _, p in ipairs(nota.puntos or {}) do
+				if type(p[2]) == "string" then
+					local ir = type(p[3]) == "string" and M.IR_NOTA[p[3]] or nil
+					out[#out + 1] = { icono = p[1], texto = L[p[2]], titulo = p.titulo and L[p.titulo] or nil,
+						modulo = etiqueta(p[3]), peso = 6, ver = ir, version = version }
+				end
+			end
+		end
+	end
+	if type(N.LoNuevo) == "function" and type(N.NombreAjuste) == "function" then
+		local ok, rutas = pcall(N.LoNuevo, version)
+		for _, ruta in ipairs(ok and type(rutas) == "table" and rutas or {}) do
+			local nombre = N.NombreAjuste(ruta)
+			local id = type(ruta) == "string" and ruta:match("^([^%.]+)%.") or nil
+			if type(nombre) == "string" and nombre ~= "" and nombre ~= ruta then
+				out[#out + 1] = { icono = "ic-ajustes", texto = format(L["Nuevo en Ajustes: «%s»."], nombre),
+					modulo = etiqueta(id), peso = 2, version = version,
+					ver = id and N.ModuloPorId and N.ModuloPorId(id) and function() N.Abrir(id) end or nil }
+			end
+		end
+	end
+	return out
+end
+
+A.OnLogin(function()
+	local Ly = rawget(_G, "AlfaLya")
+	if type(Ly) == "table" and type(Ly.LoNuevoAgregar) == "function" then Ly.LoNuevoAgregar("bienvenida", M.LoNuevoDeVersion) end
+end)

@@ -765,6 +765,44 @@ function K.AnchoTexto(fs)
 	return ceil(num(w))
 end
 
+-- 1.4.5 (20): lo que mide un texto de una línea a `tam` puntos, por sus
+-- letras (sin preguntarle al juego). Sirve de piso cuando el juego todavía
+-- no lo dibujó y mide de menos (las pestañas en ruso salían «Оруж…»): las
+-- letras del ruso y las mayúsculas son más anchas que las minúsculas latinas,
+-- y el chino o el coreano ocupan casi un cuadro entero. Los códigos de color
+-- y texturas no cuentan.
+local function anchoLetra(c, sig)
+	if c < 128 then
+		if c == 32 then return 0.3 end
+		if c >= 65 and c <= 90 then return 0.72 end
+		if c >= 97 and c <= 122 then return 0.56 end
+		if c >= 48 and c <= 57 then return 0.62 end
+		return 0.4
+	end
+	if c >= 0xE0 then return 1.0 end -- tres bytes: chino, coreano, japonés
+	-- Cirílico: D0 80..D0 AF son las mayúsculas (Ё, А-Я).
+	if c == 0xD0 and sig and sig <= 0xAF then return 0.78 end
+	if c == 0xD0 or c == 0xD1 then return 0.68 end
+	return 0.64 -- latinas con acento (á, ü, ß, ç...)
+end
+
+function K.AnchoEstimado(texto, tam)
+	if type(texto) ~= "string" or texto == "" then return 0 end
+	if issecretvalue and issecretvalue(texto) then return 0 end
+	local t = texto:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "  ")
+	local w, i, n = 0, 1, #t
+	while i <= n do
+		local c = t:byte(i)
+		w = w + anchoLetra(c, t:byte(i + 1))
+		if c < 128 then i = i + 1
+		elseif c >= 0xF0 then i = i + 4
+		elseif c >= 0xE0 then i = i + 3
+		elseif c >= 0xC0 then i = i + 2
+		else i = i + 1 end
+	end
+	return ceil(w * num(tam, 12))
+end
+
 -- 1.4.2 (Toxic: «el tiempo sale del recuadro»): que un texto de una línea
 -- quepa en `ancho`. Prueba los roles de la escala del Kit en orden (del más
 -- grande al más chico, p. ej. { "cifra", "titulo", "subtitulo" }) y se queda con

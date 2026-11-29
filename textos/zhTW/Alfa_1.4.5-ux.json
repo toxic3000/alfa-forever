@@ -1,0 +1,22 @@
+{
+ "¡Copiado!": "已複製！",
+ "Nuevo en Ajustes: «%s».": "設定中的新內容：「%s」。",
+ "Ventana de Alfa": "Alfa 視窗",
+ "Los menús con el teclado": "用鍵盤操作選單",
+ "1. Abre un menú de Alfa (un desplegable en Ajustes, o el clic derecho de Lya).\n2. Muévete con las flechas y elige con Enter; prueba también Esc.\n3. Con el menú abierto, camina con W y usa una tecla de tu barra.\nFunciona si: las flechas y Enter manejan el menú, Esc lo cierra y las demás teclas siguen siendo del juego. Al cerrarlo, las flechas vuelven a mover la cámara.": "1. 開啟 Alfa 的一個選單（設定裡的下拉清單，或 Lya 的右鍵）。\n2. 用方向鍵移動，按 Enter 選擇；也試試 Esc。\n3. 選單開著時，用 W 走路，再按一下快捷列上的鍵。\n成功的話：方向鍵和 Enter 操作選單，Esc 關閉它，其他鍵照常交給遊戲。關閉後方向鍵又能轉動鏡頭。",
+ "«¡Copiado!» con Ctrl+C": "Ctrl+C 顯示「已複製！」",
+ "1. Abre «Reportar a Toxic» y escribe algo, o «Compartir» de tu temporada.\n2. En un cuadro para copiar, pulsa Ctrl+C.\n3. Pégalo en el chat del juego con Ctrl+V.\nFunciona si: sale «¡Copiado!» un momento arriba del cuadro y lo pegado es el texto completo.": "1. 開啟「向 Toxic 回報」並寫點什麼，或開啟你賽季的「分享」。\n2. 在可複製的框裡按 Ctrl+C。\n3. 用 Ctrl+V 貼到遊戲聊天裡。\n成功的話：框上方會短暫出現「已複製！」，貼上的文字是完整的。",
+ "Esc en el buscador": "搜尋框裡的 Esc",
+ "1. Abre Alfa y escribe algo en «Buscar en Alfa».\n2. Pulsa Esc una vez y luego otra.\nFunciona si: el primer Esc borra la búsqueda (vuelve la página) y el segundo sale del campo; la ventana se cierra solo con un tercer Esc.": "1. 開啟 Alfa，在「在 Alfa 中搜尋」裡輸入點什麼。\n2. 按一次 Esc，再按一次。\n成功的話：第一次 Esc 清除搜尋（頁面回來），第二次離開輸入框；視窗只有第三次 Esc 才會關閉。",
+ "Pestañas en ruso y alemán": "俄語和德語的分頁",
+ "1. Elige el ruso o el alemán en Ajustes > Idioma y recarga.\n2. Abre Talentos, Enciclopedia, Ruta, Pesca, Paisaje y «Reportar a Toxic».\nFunciona si: ninguna pestaña sale cortada con «…» ni se encima con la de al lado, también la primera vez que abres cada página.": "1. 在 設定 > 語言 裡選俄語或德語，然後重載。\n2. 開啟天賦、百科、路線、釣魚、風景和「向 Toxic 回報」。\n成功的話：沒有分頁被「…」截斷，也不會和旁邊的重疊，每個頁面第一次開啟時也一樣。",
+ "En la ventana de Alfa, Esc borra lo que buscabas; otro Esc sale del buscador.": "在 Alfa 視窗裡，Esc 會清除你搜尋的內容；再按一次 Esc 離開搜尋框。",
+ "Los menús de Alfa se manejan con las flechas y Enter (fuera de combate; tus teclas del juego siguen igual).": "Alfa 的選單可以用方向鍵和 Enter 操作（非戰鬥中；你的遊戲按鍵不變）。",
+ "Mayús+clic en un objeto lo pega en «Encargos de oficio» de La Jauría, como en el chat.": "Shift+點擊物品，就像在聊天裡一樣，把它貼到 La Jauría 的「製作委託」裡。",
+ "Al pasar el ratón por una misión gris de tu registro, Alfa te dice que puedes soltarla.": "滑鼠移到任務日誌裡的灰色任務上，Alfa 會告訴你可以放棄它。",
+ "Mayús+clic para pegar un objeto en Encargos": "Shift+點擊把物品貼到委託",
+ "1. Abre La Jauría y haz clic en el campo de «Encargos de oficio».\n2. Abre tus bolsas y haz Mayús+clic en un objeto.\nFunciona si: su enlace queda en el campo (no en el chat) y «Preguntar» busca ese objeto. Con el chat abierto, el enlace va al chat como siempre.": "1. 開啟 La Jauría，點擊「製作委託」的輸入框。\n2. 開啟背包，Shift+點擊一個物品。\n成功的話：它的連結進入輸入框（不是聊天），「詢問」會查找這個物品。聊天框開著時，連結照常進入聊天。",
+ "Misión gris en el registro": "任務日誌裡的灰色任務",
+ "1. Ten en tu registro una misión gris (de nivel muy bajo para ti).\n2. Abre el registro de misiones (L) y pasa el ratón por ella.\nFunciona si: su cuadro dice «Misión gris: ya casi no te da experiencia» y que el clic derecho la suelta; en una misión normal no sale nada.": "1. 讓任務日誌裡有一個灰色任務（遠低於你的等級）。\n2. 開啟任務日誌（L），把滑鼠移到它上面。\n成功的話：它的提示寫著「灰色任務：幾乎不給經驗了」以及右鍵可以放棄；普通任務什麼也不顯示。",
+ "Clic derecho para soltarla con Alfa.": "右鍵用 Alfa 放棄它。"
+}

@@ -87,17 +87,45 @@ local function marcosBolsas()
 	return t
 end
 
+---------------------------------------------------------------------------
+-- 1.4.5 (plan 1): el diario de la visita al banco. Cada toque de Alfa a
+-- BankFrame (esconderlo, devolverlo, su estrato, su nivel, Raise) se anota
+-- con la hora; si el juego bloquea C_Bank.PurchaseBankTab, el diagnóstico
+-- (R.Diagnostico) dice qué estaba tocado y va a /alfa errores. Solo se anota:
+-- nada de esto toca el marco.
+---------------------------------------------------------------------------
+local TOPE_TOQUES = 12
+local diario = { toques = {} }  -- la visita de ahora (o la última)
+local antesDeVisita = {}        -- toques desde que cerró la visita anterior
+local ultimoDiag                -- el último diagnóstico (texto) | nil
+
+local function esBanco(f) return f ~= nil and f == rawget(_G, "BankFrame") end
+
+local function tocar(que)
+	local l = D.BancoAbierto() and diario.toques or antesDeVisita
+	if #l >= TOPE_TOQUES then table.remove(l, 1) end
+	l[#l + 1] = que
+end
+R.Tocar = tocar
+
 local function esconder(f)
 	if not (f and f.GetParent) or f:GetParent() == oculto then return end
 	antes[f] = antes[f] or { f:GetParent(), f:GetFrameStrata(), f:GetFrameLevel() }
 	f:SetParent(oculto)
+	if esBanco(f) then tocar("SetParent(oculto)") end
 end
 
 -- 1.4.3: su estrato y su nivel, solo si cambiaron (cada toque de Alfa a un
 -- marco del juego es uno menos).
 local function restaurar(f, a)
-	if a and a[2] and f.GetFrameStrata and f:GetFrameStrata() ~= a[2] then f:SetFrameStrata(a[2]) end
-	if a and a[3] and f.GetFrameLevel and f:GetFrameLevel() ~= a[3] then f:SetFrameLevel(a[3]) end
+	if a and a[2] and f.GetFrameStrata and f:GetFrameStrata() ~= a[2] then
+		f:SetFrameStrata(a[2])
+		if esBanco(f) then tocar("SetFrameStrata") end
+	end
+	if a and a[3] and f.GetFrameLevel and f:GetFrameLevel() ~= a[3] then
+		f:SetFrameLevel(a[3])
+		if esBanco(f) then tocar("SetFrameLevel") end
+	end
 end
 
 local function devolver(f)
@@ -107,6 +135,7 @@ local function devolver(f)
 	-- para que al volver no se muestre de golpe.
 	if f:IsShown() then f:Hide() end
 	f:SetParent(a[1] or UIParent)
+	if esBanco(f) then tocar("SetParent(suyo)") end
 	restaurar(f, a)
 end
 
@@ -205,14 +234,21 @@ function R.SoltarBanco()
 	if bank:GetParent() == oculto then
 		local a = antes[bank]
 		bank:SetParent(a and a[1] or UIParent)
+		tocar("SetParent(suyo)")
 		restaurar(bank, a)
 		bancoTomado = false
 	end
-	if D.BancoAbierto() then visitaJuego = true end
+	if D.BancoAbierto() then
+		visitaJuego = true
+		diario.soltado = true
+	end
 	-- La ventana de banco de Alfa, fuera (sin cerrar la visita).
 	if V.OcultarBanco then V.OcultarBanco() end
 	apartar()
-	if bank.Raise and bank:IsVisible() then pcall(bank.Raise, bank) end
+	if bank.Raise and bank:IsVisible() then
+		pcall(bank.Raise, bank)
+		tocar("Raise")
+	end
 	return bank:IsVisible() and true or false
 end
 
@@ -274,10 +310,51 @@ function R.PedirJuego()
 	return true
 end
 
+-- 1.4.5 (plan 1): qué estaba tocado cuando el juego bloqueó la compra.
+-- -> texto de una línea (sin nombres de personaje ni reino)
+function R.Diagnostico(addon, evento)
+	local bank = bancoJuego()
+	local partes = {}
+	partes[#partes + 1] = "culpa=" .. (type(addon) == "string" and addon ~= "" and addon or "?")
+	if evento then partes[#partes + 1] = tostring(evento) end
+	partes[#partes + 1] = "visita=" .. (diario.juego and "juego" or "alfa") .. (diario.limpia and "/limpia" or "")
+	partes[#partes + 1] = "alAbrir=" .. (diario.padreOculto and "oculto" or "suyo")
+	partes[#partes + 1] = "pedido=" .. tostring(diario.pedido or "no")
+	if diario.soltado then partes[#partes + 1] = "soltado" end
+	if bank then
+		partes[#partes + 1] = "ahora=" .. (bank:GetParent() == oculto and "oculto" or "suyo")
+		local a = antes[bank]
+		if a and a[2] and bank.GetFrameStrata and bank:GetFrameStrata() ~= a[2] then partes[#partes + 1] = "estrato=" .. tostring(bank:GetFrameStrata()) end
+	end
+	local function lista(l) return #l > 0 and table.concat(l, ",") or "ninguno" end
+	partes[#partes + 1] = "toques=" .. lista(diario.toques)
+	if #(diario.previos or {}) > 0 then partes[#partes + 1] = "antes=" .. lista(diario.previos) end
+	local n = 0
+	for _, f in ipairs(marcosBolsas()) do if f:GetParent() == oculto then n = n + 1 end end
+	partes[#partes + 1] = "bolsasOcultas=" .. n
+	if InCombatLockdown and InCombatLockdown() then partes[#partes + 1] = "combate" end
+	if R.Mando() then partes[#partes + 1] = "mando" end
+	local ventana = rawget(_G, "AlfaBolsasBanco")
+	if type(ventana) == "table" and ventana.IsShown and ventana:IsShown() then partes[#partes + 1] = "ventanaAlfa" end
+	return table.concat(partes, " ")
+end
+function R.UltimoDiagnostico() return ultimoDiag end
+
 -- El juego bloqueó la compra de una casilla.
-local function bloqueado(_, addon, funcion)
+local function bloqueado(evento, addon, funcion)
 	if issecretvalue and (issecretvalue(addon) or issecretvalue(funcion)) then return end
 	if type(funcion) ~= "string" or not funcion:find("PurchaseBankTab", 1, true) then return end
+	-- 1.4.5: a /alfa errores, con lo que estaba tocado (una vez por visita).
+	if not diario.anotado then
+		diario.anotado = true
+		local ok, texto = pcall(R.Diagnostico, addon, type(evento) == "string" and evento or nil)
+		if ok and texto then
+			ultimoDiag = texto
+			if N.AnotarError then
+				pcall(N.AnotarError, "Interface/AddOns/Alfa_Bolsas/Reemplazo.lua: el juego bloqueó PurchaseBankTab · " .. texto, nil)
+			end
+		end
+	end
 	R.UsarJuego(true, "bloqueo")
 	decir(L["El juego no dejó comprar la casilla"], VOLVER, { tono = "aviso", duracion = 20 })
 end
@@ -392,11 +469,16 @@ local ABIERTA_POR_BANCO = "AlfaBolsasBanco"
 A.RegisterEvent("BANKFRAME_OPENED", function()
 	compradasAlAbrir = compradasAhora()
 	local bank = bancoJuego()
+	-- 1.4.5 (plan 1): el diario de esta visita (lo de antes de abrir, aparte).
+	diario = { toques = {}, previos = antesDeVisita, padreOculto = bank and bank:GetParent() == oculto or false,
+		pedido = (D.Actual() or {}).bancoJuego }
+	antesDeVisita = {}
 	if not (bancoTomado and bank and bank:GetParent() == oculto) then
 		-- 1.4.3: la visita es la del juego (la primera, el ajuste apagado o
 		-- «el banco del juego» pedido): Alfa no lo toca; solo aparta sus ventanas.
 		if bank and bank:IsShown() then
 			visitaJuego, visitaLimpia = true, true
+			diario.juego, diario.limpia = true, true
 			M.Luego(0, apartar)
 			M.Luego(0.3, apartar)
 			if R.JuegoPedido() and R.Activo() then
@@ -432,6 +514,14 @@ end)
 
 A.OnLogin(function() M.Luego(0, R.Aplicar) end)
 
+-- 1.4.5 (plan 1): lo que se confirma en el juego (/alfa confirmar).
+if N.Confirmar then
+	N.Confirmar("bolsas", {
+		{ id = "casilla", area = L["Bolsas"], titulo = L["Comprar una casilla del banco"],
+			texto = L["1. Habla con un banquero y toca «Comprar» (o el «+» de la barra) en el banco de Alfa.\n2. Compra la casilla con el botón del juego.\n3. Si el juego no te deja, cierra el banco, vuelve a hablar con el banquero y cómprala en el banco del juego.\nFunciona si: la casilla se compra; y si el juego la bloqueó, /alfa errores dice qué tenía tocado Alfa (cópialo para Toxic)."] },
+	})
+end
+
 ---------------------------------------------------------------------------
 -- Para otros módulos (Lya, Inicio...): abrir las bolsas sin tocar las de
 -- Blizzard. Abrir las del juego desde código de Alfa (OpenAllBags,
@@ -444,6 +534,8 @@ A.OnLogin(function() M.Luego(0, R.Aplicar) end)
 ---------------------------------------------------------------------------
 AlfaBolsas = type(rawget(_G, "AlfaBolsas")) == "table" and rawget(_G, "AlfaBolsas") or {}
 AlfaBolsas.Activas = function() return R.Activo() end
+-- 1.4.5: el último diagnóstico de una compra de casilla bloqueada (texto) | nil.
+AlfaBolsas.DiagnosticoBanco = function() return R.UltimoDiagnostico() end
 -- Lo que se puede vender y cuánto vale, con el consejo de Comercio si está
 -- (Sugerencias.lua): para el aviso de bolsas llenas de Inicio. 1.1.9.
 --   -> cuántos, valor en cobre, "Lino ×12, Garra rota ×3 y 2 más"

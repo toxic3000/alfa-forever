@@ -27,6 +27,27 @@
 --     teclas se ponen y se quitan solo fuera de combate.
 --   Bj.Pines(mapa, key) ; Bj.Donde(s, pines) ; Bj.Rumbo(desde, hacia) ;
 --   Bj.Sala() ; Bj.Pintar() ; Bj.Visible()
+--
+-- 1.4.5 (plan 1.4.4, mejoras 3, 4, 6-10):
+--   * 3. Si el juego no trae los jefes de una mazmorra que Alfa conoce
+--     (GetEncountersOnMap vacío en todos sus pisos), se anota una vez en
+--     /alfa errores y el mapa lo dice (Alfa los aprende al pelear).
+--     Bj.RevisarJefesDelJuego(s) ; Bj.SinJefesDelJuego(mapa)
+--   * 4. Fuera de la mazmorra, si la tecla del mapa sigue abriendo el de Alfa,
+--     se devuelve sola y se anota (Bj.RevisarTecla). Si el jugador cambia la
+--     tecla del mapa de lugar (UPDATE_BINDINGS con otra tecla), se vuelve a poner.
+--   * 6. El consejo del siguiente jefe para tu papel en la ayuda de la brújula
+--     (AlfaMazmorras.ConsejoJefe, AntesDelJefe.lua).
+--   * 7. La entrada: si el juego la da (GetDungeonEntrancesForMap sobre el
+--     plano de la mazmorra) esa; si no, se aprende al entrar (no al recargar):
+--     tu primera posición que dé el juego, o la sala en la que apareces.
+--     Bj.Entrada(mapa) -> x, y, fuente ; Bj.AprenderEntrada(mapa, x, y, sala)
+--   * 8. Aro propio (Media/brujula-aro, tools/brujula.py) con N/O/S/E como
+--     texto del Kit; con tu rumbo, el aro y las letras giran contigo.
+--   * 9. Pisos: «Sube» / «Baja» (por relativeHeightIndex) y, si el juego marca
+--     el paso a ese piso (GetMapLinksForMap), la flecha apunta a él. Botón
+--     «Ver ese piso» abre el mapa en ese piso.
+--   * 10. Salas de la manada: SalasManada.lua (Bj.LugarSala usa las tuyas primero).
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -100,6 +121,33 @@ function Bj.Pines(mapa, key)
 	return c
 end
 function Bj.OlvidarPines() cache.t, cache.por = nil, {} end
+
+-- 1.4.5 (3): ¿el juego trae los jefes de esta mazmorra en su plano? Si en
+-- ninguno de sus pisos marca a nadie (y Alfa sí conoce sus jefes), se anota
+-- una vez por mapa y por sesión en /alfa errores: así Toxic sabe en qué
+-- mazmorras de Forever falta, y el mapa dice que Alfa los aprende al pelear.
+local revisados = {} -- mapa -> true (sin jefes del juego) | false
+function Bj.RevisarJefesDelJuego(s)
+	if not (s and s.dentro and type(s.key) == "string" and type(s.mapa) == "number") then return nil end
+	if revisados[s.mapa] ~= nil then return revisados[s.mapa] end
+	local hay = false
+	for _, j in ipairs(D.Jefes(s.key) or {}) do if not j.rol then hay = true break end end
+	if not hay then return nil end
+	local n = 0
+	for _, p in ipairs(s.pisos or {}) do n = n + #Bj.DelJuego(p.mapa) end
+	if #(s.pisos or {}) == 0 then n = #Bj.DelJuego(s.mapa) end
+	local sin = n == 0
+	revisados[s.mapa] = sin
+	if sin and N.AnotarError then
+		local EJ = rawget(_G, "C_EncounterJournal")
+		local existe = type(EJ) == "table" and type(EJ.GetEncountersOnMap) == "function"
+		N.AnotarError(format("Interface/AddOns/Alfa_Mazmorras/Brujula.lua: C_EncounterJournal.GetEncountersOnMap %s en %s (mapa %d)",
+			existe and "no trae jefes" or "no existe", s.key, s.mapa), nil)
+	end
+	return sin
+end
+function Bj.SinJefesDelJuego(mapa) return mapa ~= nil and revisados[mapa] == true end
+function Bj.OlvidarRevision() revisados = {} end
 
 armarPines = function(mapa, key)
 	local out = {}
@@ -175,14 +223,131 @@ function Bj.AprenderSala(mapa, sala, x, y)
 		if n >= TOPE_SALAS then return false end
 	end
 	t[sala] = { x = floor(x * 1000 + 0.5) / 1000, y = floor(y * 1000 + 0.5) / 1000 }
+	-- 1.4.5 (10): lo que aprendes tú puede ir a la manada (SalasManada.lua, si lo prendes).
+	if type(Bj.alAprenderSala) == "function" then pcall(Bj.alAprenderSala, mapa, sala, t[sala].x, t[sala].y) end
 	return true
 end
 
+-- -> x, y, de ("tuya" | "manada") | nil. Las tuyas siempre ganan.
 function Bj.LugarSala(mapa, sala)
 	local t = type(sala) == "string" and salas(mapa)
 	local p = t and t[sala]
-	if type(p) == "table" and tonumber(p.x) and tonumber(p.y) then return tonumber(p.x), tonumber(p.y) end
+	if type(p) == "table" and tonumber(p.x) and tonumber(p.y) then return tonumber(p.x), tonumber(p.y), "tuya" end
+	local Sm = M.SalasManada
+	if type(sala) == "string" and Sm and Sm.Lugar then
+		local x, y = Sm.Lugar(mapa, sala)
+		if x then return x, y, "manada" end
+	end
 	return nil
+end
+
+---------------------------------------------------------------------------
+-- 1.4.5 (7): la entrada de la mazmorra
+---------------------------------------------------------------------------
+local function entradas()
+	local d = N.Datos(D.ID or "mazmorras")
+	if type(d.entradas) ~= "table" then d.entradas = {} end
+	return d.entradas
+end
+
+local function xy(p)
+	if type(p) ~= "table" then return nil end
+	local x, y
+	if type(p.GetXY) == "function" then
+		local ok, a, b = pcall(p.GetXY, p)
+		if ok then x, y = a, b end
+	else
+		x, y = p.x, p.y
+	end
+	x, y = N.LeerNumero(x), N.LeerNumero(y)
+	if x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 and not (x == 0 and y == 0) then return x, y end
+	return nil
+end
+
+-- Si el juego marca una entrada en el plano de la mazmorra misma.
+local function entradaDelJuego(mapa)
+	local EJ = rawget(_G, "C_EncounterJournal")
+	if not (type(EJ) == "table" and type(EJ.GetDungeonEntrancesForMap) == "function") then return nil end
+	local ok, lista = pcall(EJ.GetDungeonEntrancesForMap, mapa)
+	if not ok or type(lista) ~= "table" then return nil end
+	for _, e in ipairs(lista) do
+		if type(e) == "table" then
+			local x, y = xy(e.position)
+			if x then return x, y end
+		end
+	end
+	return nil
+end
+
+-- -> x, y, fuente ("juego" | "tu" | "sala") | nil
+function Bj.Entrada(mapa)
+	if type(mapa) ~= "number" then return nil end
+	local x, y = entradaDelJuego(mapa)
+	if x then return x, y, "juego" end
+	local e = entradas()[mapa]
+	if type(e) ~= "table" then return nil end
+	if tonumber(e.x) and tonumber(e.y) then return tonumber(e.x), tonumber(e.y), "tu" end
+	if type(e.sala) == "string" then
+		local sx, sy = Bj.LugarSala(mapa, e.sala)
+		if sx then return sx, sy, "sala" end
+	end
+	return nil
+end
+
+-- La primera posición de verdad gana; sin ella, la sala en la que apareces.
+function Bj.AprenderEntrada(mapa, x, y, sala)
+	if type(mapa) ~= "number" then return false end
+	local t = entradas()
+	local e = t[mapa]
+	if type(x) == "number" and type(y) == "number" and x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+		if type(e) == "table" and tonumber(e.x) then return false end
+		t[mapa] = { x = floor(x * 1000 + 0.5) / 1000, y = floor(y * 1000 + 0.5) / 1000, sala = type(e) == "table" and e.sala or sala }
+		return true
+	end
+	if type(sala) == "string" and sala ~= "" and not secreto(sala) and type(e) ~= "table" then
+		t[mapa] = { sala = sala }
+		return true
+	end
+	return false
+end
+
+local esperaEntrada -- { mapa, hasta }: mientras dura, tu primera posición es la entrada
+function Bj.EsperandoEntrada() return esperaEntrada end
+
+local function mirarEntrada()
+	local e = esperaEntrada
+	local ahora = GetTime and GetTime() or 0
+	if not e or ahora > e.hasta then esperaEntrada = nil N.Quitar("mazmorras.entrada") return end
+	local Md = M.MapaDentro
+	local s = Md and Md.Leer()
+	if not (s and s.dentro and s.mapa == e.mapa) then esperaEntrada = nil N.Quitar("mazmorras.entrada") return end
+	if s.x then
+		Bj.AprenderEntrada(s.mapa, s.x, s.y)
+		esperaEntrada = nil
+		N.Quitar("mazmorras.entrada")
+	end
+end
+Bj.MirarEntrada = mirarEntrada
+
+-- Al entrar a una mazmorra (no al recargar ni al conectarte dentro).
+function Bj.AlEntrar()
+	local Md = M.MapaDentro
+	local s = Md and Md.Leer()
+	if not (s and s.dentro and s.mapa) then esperaEntrada = nil return false end
+	if s.x then
+		Bj.AprenderEntrada(s.mapa, s.x, s.y)
+		esperaEntrada = nil
+		return true
+	end
+	Bj.AprenderEntrada(s.mapa, nil, nil, Bj.Sala())
+	-- Sin posición todavía: un rato, por si el juego la da al dar los primeros pasos.
+	local x = Bj.Entrada(s.mapa)
+	local e = entradas()[s.mapa]
+	if not (type(e) == "table" and tonumber(e.x)) then
+		esperaEntrada = { mapa = s.mapa, hasta = (GetTime and GetTime() or 0) + 60 }
+		N.Cada("mazmorras.entrada", 3, mirarEntrada)
+	end
+	return x ~= nil
 end
 
 ---------------------------------------------------------------------------
@@ -194,8 +359,8 @@ function Bj.Donde(s, pines)
 	if not (s and s.ver) then return nil end
 	if s.x and s.y and s.ver == s.mapa then return { x = s.x, y = s.y, fuente = "tu" } end
 	if s.ver == s.mapa then
-		local x, y = Bj.LugarSala(s.mapa, Bj.Sala())
-		if x then return { x = x, y = y, fuente = "sala" } end
+		local x, y, de = Bj.LugarSala(s.mapa, Bj.Sala())
+		if x then return { x = x, y = y, fuente = "sala", manada = de == "manada" or nil } end
 	end
 	-- 1.4.4 (revisión): en un piso donde no estás, no se inventa por dónde vas.
 	if s.mapa and s.ver ~= s.mapa then return nil end
@@ -207,7 +372,43 @@ function Bj.Donde(s, pines)
 	end
 	if antes and despues then return { x = (antes.x + despues.x) / 2, y = (antes.y + despues.y) / 2, fuente = "camino" } end
 	if antes and not despues then return { x = antes.x, y = antes.y, fuente = "camino" } end
+	-- 1.4.5 (7): nadie cayó en este piso todavía: el camino empieza en la entrada.
+	if not antes then
+		local ex, ey = Bj.Entrada(s.ver)
+		if ex then return { x = ex, y = ey, fuente = "entrada" } end
+	end
 	return nil
+end
+
+-- 1.4.5 (9): el paso de un piso a otro, si el juego lo marca en el plano
+-- (GetMapLinksForMap) -> { x, y, nombre } | nil
+function Bj.Enlace(mapa, destino)
+	local C = rawget(_G, "C_Map")
+	if not (type(mapa) == "number" and type(destino) == "number" and type(C) == "table" and type(C.GetMapLinksForMap) == "function") then return nil end
+	local ok, lista = pcall(C.GetMapLinksForMap, mapa)
+	if not ok or type(lista) ~= "table" then return nil end
+	for _, e in ipairs(lista) do
+		if type(e) == "table" and N.LeerNumero(e.linkedUiMapID) == destino then
+			local x, y = xy(e.position)
+			if x then
+				local nombre = e.name
+				if type(nombre) ~= "string" or secreto(nombre) or nombre == "" then nombre = nil end
+				return { x = x, y = y, nombre = nombre }
+			end
+		end
+	end
+	return nil
+end
+
+-- ¿El otro piso queda arriba o abajo? -> "sube" | "baja" | nil (no se sabe)
+function Bj.HaciaPiso(s, destino)
+	local aqui, alla
+	for _, p in ipairs(s and s.pisos or {}) do
+		if p.mapa == s.mapa then aqui = p end
+		if p.mapa == destino then alla = p end
+	end
+	if not (aqui and alla) or aqui.altura == alla.altura then return nil end
+	return alla.altura > aqui.altura and "sube" or "baja"
 end
 
 -- El rumbo en el plano (el norte arriba): ángulo para SetRotation (0 = arriba,
@@ -241,7 +442,15 @@ local function siguienteEn(s)
 	return nil
 end
 
--- Todo lo que dice la brújula -> { nombre, cuenta, total, sala, texto, flecha (ángulo) | nil, real }
+-- Todo lo que dice la brújula -> { nombre, cuenta, total, sala, texto, flecha (ángulo) | nil, real,
+--   cara (tu rumbo, si es real), consejo, papel, piso ("sube" | "baja" | "otro"), pisoMapa, pisoNombre }
+local function textoDesde(fuente, nombre, manada)
+	if fuente == "camino" then return format(L["Desde el último jefe, el siguiente queda %s."], nombre) end
+	if fuente == "entrada" then return format(L["Desde la entrada, el siguiente jefe queda %s."], nombre) end
+	if manada then return format(L["Según la manada, queda %s de esta sala."], nombre) end
+	return format(L["En el mapa, queda %s de esta sala."], nombre)
+end
+
 function Bj.Leer(s)
 	s = s or (M.MapaDentro and M.MapaDentro.Leer())
 	local r = {}
@@ -255,13 +464,37 @@ function Bj.Leer(s)
 		r.texto = L["¡Ya cayeron todos los jefes!"]
 		return r
 	end
+	-- 1.4.5 (6): lo que te toca ante él (en la ayuda de la placa).
+	local Aj = M.AntesDelJefe
+	if Aj and Aj.ConsejoJefe then
+		local ok, c, papel = pcall(Aj.ConsejoJefe, s.key, sig)
+		if ok and c then r.consejo, r.papel = c, papel end
+	end
 	local pin, piso = siguienteEn(s)
 	if not pin then
-		r.texto = L["El juego no marca a este jefe en el plano: sigue el camino de jefes."]
+		r.texto = Bj.SinJefesDelJuego(s.mapa) and L["El juego no marca a los jefes de esta mazmorra: Alfa los aprende al pelear con ellos. Sigue el camino de jefes."]
+			or L["El juego no marca a este jefe en el plano: sigue el camino de jefes."]
 		return r
 	end
 	if s.mapa and piso and piso.mapa ~= s.mapa then
-		r.texto = format(L["Está en otro piso: %s."], piso.nombre or "?")
+		-- 1.4.5 (9): sube o baja, y si el juego marca el paso, hacia él.
+		r.pisoMapa, r.pisoNombre = piso.mapa, piso.nombre or "?"
+		r.piso = Bj.HaciaPiso(s, piso.mapa) or "otro"
+		local enlace = Bj.Enlace(s.mapa, piso.mapa)
+		local donde = enlace and Bj.Donde({ ver = s.mapa, mapa = s.mapa, x = s.x, y = s.y }, Bj.Pines(s.mapa, s.key))
+		local ang, rumbo
+		if donde then ang, rumbo = Bj.Rumbo(donde, enlace) end
+		if ang then
+			local cara = donde.fuente == "tu" and rumboJugador() or nil
+			r.flecha, r.real, r.cara = cara and (ang - cara) or ang, cara ~= nil or nil, cara
+			r.texto = r.piso == "sube" and format(L["Sube a %s: el paso queda %s."], r.pisoNombre, rumbo)
+				or r.piso == "baja" and format(L["Baja a %s: el paso queda %s."], r.pisoNombre, rumbo)
+				or format(L["El siguiente jefe está en %s: el paso queda %s."], r.pisoNombre, rumbo)
+		else
+			r.texto = r.piso == "sube" and format(L["Sube: el siguiente jefe está arriba, en %s."], r.pisoNombre)
+				or r.piso == "baja" and format(L["Baja: el siguiente jefe está abajo, en %s."], r.pisoNombre)
+				or format(L["Está en otro piso: %s."], r.pisoNombre)
+		end
 		return r
 	end
 	local pines = Bj.Pines(s.mapa, s.key)
@@ -277,12 +510,11 @@ function Bj.Leer(s)
 	end
 	local cara = donde.fuente == "tu" and rumboJugador() or nil
 	if cara then
-		r.flecha, r.real = ang - cara, true
+		r.flecha, r.real, r.cara = ang - cara, true, cara
 		r.texto = format(L["Sigue la flecha: está %s."], nombre)
 	else
 		r.flecha = ang
-		r.texto = donde.fuente == "camino" and format(L["Desde el último jefe, el siguiente queda %s."], nombre)
-			or format(L["En el mapa, queda %s de esta sala."], nombre)
+		r.texto = textoDesde(donde.fuente, nombre, donde.manada)
 	end
 	return r
 end
@@ -291,7 +523,50 @@ end
 -- La placa de la brújula
 ---------------------------------------------------------------------------
 local placa
-local ANCHO, ALTO = 290, 62
+local ANCHO, ALTO = 300, 68
+-- 1.4.5 (8): el aro propio (tools/brujula.py) y la flecha más grande.
+Bj.ARO, Bj.FLECHA = 56, 32
+Bj.RADIO_LETRAS = 0.80 -- (fracción del medio aro: el mismo RADIO_LETRAS de tools/brujula.py)
+Bj.TEXTURA_ARO = "Interface\\AddOns\\Alfa_Mazmorras\\Media\\brujula-aro"
+-- Los puntos: su letra y su ángulo (0 = norte, crece hacia la izquierda, como GetPlayerFacing).
+local CARDINALES = { { "N [rumbo]", 0 }, { "O [rumbo]", pi / 2 }, { "S [rumbo]", pi }, { "E [rumbo]", 3 * pi / 2 } }
+local IZQ = Bj.ARO + 2 * ESP.s -- donde empieza el texto
+
+-- Gira la rosa: cara = tu rumbo (con la flecha real) o 0 (el norte arriba).
+local function girarRosa(cara)
+	cara = cara or 0
+	local rosa = placa.Rosa
+	if placa.Aro.SetRotation then placa.Aro:SetRotation(-cara) end
+	local radio = Bj.ARO / 2 * Bj.RADIO_LETRAS
+	for i, c in ipairs(CARDINALES) do
+		local t = c[2] - cara
+		local letra = placa.Letras[i]
+		letra:ClearAllPoints()
+		letra:SetPoint("CENTER", rosa, "CENTER", floor(-math.sin(t) * radio + 0.5), floor(math.cos(t) * radio + 0.5))
+	end
+	placa.cara = cara
+end
+Bj.GirarRosa = function(cara) if placa then girarRosa(cara) end end
+
+-- La ayuda de la placa: qué es y, si lo hay, lo que te toca ante el siguiente jefe.
+local PAPEL = { tanque = "Tanque", cura = "Cura", dano = "Daño" }
+local function ayuda()
+	local x = L["El siguiente jefe y hacia dónde queda. Un clic abre el mapa de la mazmorra."]
+	local r = placa and placa.r
+	if r and r.consejo then
+		local quien = r.papel and L[PAPEL[r.papel]] or L["Para todos"]
+		x = x .. "\n\n" .. K.Tenir("acento", format(L["Ante %s (%s):"], r.nombre or L["el jefe"], quien)) .. "\n" .. r.consejo
+	end
+	return L["Brújula de la mazmorra"], x
+end
+Bj.Ayuda = ayuda
+
+local function verPiso()
+	local r = placa and placa.r
+	local Md = M.MapaDentro
+	if not Md then return end
+	if r and r.pisoMapa and Md.VerPiso then Md.VerPiso(r.pisoMapa) elseif Md.Abrir then Md.Abrir() end
+end
 
 local function armar()
 	placa = CreateFrame("Button", "AlfaBrujula", K.Raiz and K.Raiz() or UIParent)
@@ -299,26 +574,46 @@ local function armar()
 	placa:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -240, -200)
 	placa:SetFrameStrata("MEDIUM")
 	placa.caja = K.Caja(placa, { fondo = "fondo", borde = "linea", corte = K.CORTE.panel })
-	placa.Aro = K.Icono(placa, "ic-mazmorra", 40, "textoTenue")
-	placa.Aro:SetPoint("LEFT", placa, "LEFT", ESP.s, 0)
-	placa.Aro:SetAlpha(0.35)
-	placa.Flecha = K.Icono(placa, "ic-flecha", 26, "acento", "OVERLAY")
-	placa.Flecha:SetPoint("CENTER", placa.Aro, "CENTER", 0, 0)
+	-- La rosa: el aro, N/O/S/E y la flecha al centro.
+	placa.Rosa = CreateFrame("Frame", nil, placa)
+	placa.Rosa:SetSize(Bj.ARO, Bj.ARO)
+	placa.Rosa:SetPoint("LEFT", placa, "LEFT", ESP.s, 0)
+	placa.Aro = placa.Rosa:CreateTexture(nil, "ARTWORK")
+	placa.Aro:SetAllPoints(placa.Rosa)
+	placa.Aro:SetTexture(Bj.TEXTURA_ARO)
+	local r, g, b = K.Color("textoSuave")
+	placa.Aro:SetVertexColor(r or 0.8, g or 0.8, b or 0.8, 0.9)
+	placa.Letras = {}
+	for i, c in ipairs(CARDINALES) do
+		local t = K.Texto(placa.Rosa, "pequeno", i == 1 and "acento" or "textoSuave", "OVERLAY")
+		K.Escribir(t, L[c[1]])
+		t:SetWordWrap(false)
+		placa.Letras[i] = t
+	end
+	placa.Flecha = K.Icono(placa.Rosa, "ic-flecha", Bj.FLECHA, "acento", "OVERLAY")
+	placa.Flecha:SetPoint("CENTER", placa.Rosa, "CENTER", 0, 0)
+	girarRosa(0)
 	placa.Titulo = K.Texto(placa, "etiqueta", "texto")
-	placa.Titulo:SetPoint("TOPLEFT", placa, "TOPLEFT", 40 + 2 * ESP.s, -ESP.s)
+	placa.Titulo:SetPoint("TOPLEFT", placa, "TOPLEFT", IZQ, -ESP.s)
 	placa.Titulo:SetPoint("RIGHT", placa, "RIGHT", -ESP.s, 0)
 	placa.Titulo:SetJustifyH("LEFT")
 	placa.Titulo:SetWordWrap(false)
 	placa.Texto = K.Texto(placa, "pequeno", "textoSuave")
 	placa.Texto:SetPoint("TOPLEFT", placa.Titulo, "BOTTOMLEFT", 0, -2)
 	placa.Texto:SetJustifyH("LEFT")
+	-- 1.4.5 (9): «Ver ese piso» cuando el siguiente jefe está en otro.
+	placa.VerPiso = K.Boton(placa, L["Ver ese piso"], verPiso, { tipo = "secundario", tam = "chico", icono = "ic-mapa",
+		ayuda = L["Abre el mapa de la mazmorra en el piso del siguiente jefe."] })
+	placa.VerPiso:Hide()
 	placa:SetScript("OnClick", function()
+		if placa.r and placa.r.pisoMapa then verPiso() return end
 		if M.MapaDentro and M.MapaDentro.Abrir then M.MapaDentro.Abrir() end
 	end)
-	if K.ConInfo then K.ConInfo(placa, L["Brújula de la mazmorra"], L["El siguiente jefe y hacia dónde queda. Un clic abre el mapa de la mazmorra."]) end
+	if K.ConInfo then K.ConInfo(placa, ayuda) end
 	placa:RegisterForClicks("LeftButtonUp")
 	-- 1.4.1: los scripts de ratón ya puestos; en combate no toma clics.
 	placa:EnableMouse(not enCombate())
+	placa.VerPiso:EnableMouse(not enCombate())
 	if K.Movible then pcall(K.Movible, placa, "mazmorras.brujula", { nombre = L["Brújula de la mazmorra"], orden = 70 }) end
 	placa:Hide()
 end
@@ -335,19 +630,37 @@ function Bj.Pintar()
 		return
 	end
 	if not placa then armar() end
+	-- Lo que se aprende de paso: con tu posición, la sala en la que estás y la entrada.
+	if s.x and s.mapa then
+		local sala = Bj.Sala()
+		if sala and not Bj.LugarSala(s.mapa, sala) then Bj.AprenderSala(s.mapa, sala, s.x, s.y) end
+		if esperaEntrada then mirarEntrada() end
+	end
+	pcall(Bj.RevisarJefesDelJuego, s)
 	local r = Bj.Leer(s)
+	placa.r = r
 	if not r then placa:Hide() return end
 	local cuenta = r.total and r.total > 0 and format(L["%d de %d"], r.vencidos or 0, r.total) or nil
 	local titulo = r.nombre and (cuenta and format("%s  ·  %s", r.nombre, cuenta) or r.nombre) or (cuenta or L["Brújula de la mazmorra"])
 	K.Escribir(placa.Titulo, titulo)
-	if K.Encajar then pcall(K.Encajar, placa.Titulo, ANCHO - 40 - 3 * ESP.s, { "etiqueta", "pequeno", "nota" }) end
+	if K.Encajar then pcall(K.Encajar, placa.Titulo, ANCHO - IZQ - ESP.s, { "etiqueta", "pequeno", "nota" }) end
 	local texto = r.texto or ""
 	if r.sala then texto = format(L["Estás en: %s."], r.sala) .. " " .. texto end
 	K.Escribir(placa.Texto, texto)
-	-- La placa crece con su texto (hasta 3 renglones): nada se sale de su caja.
-	local hT = K.Parrafo(placa.Texto, ANCHO - 40 - 3 * ESP.s, 3)
+	-- La placa crece con su texto (hasta 3 renglones) y el botón del piso: nada se sale de su caja.
+	local hT = K.Parrafo(placa.Texto, ANCHO - IZQ - ESP.s, 3)
 	local hTi = K.num(K.AltoTexto and K.AltoTexto(placa.Titulo), 14)
-	placa:SetHeight(max(ALTO, floor(ESP.s * 2 + hTi + 2 + hT + 0.5)))
+	local alto = ESP.s * 2 + hTi + 2 + hT
+	if r.pisoMapa then
+		placa.VerPiso:ClearAllPoints()
+		placa.VerPiso:SetPoint("TOPLEFT", placa.Texto, "BOTTOMLEFT", 0, -ESP.xs)
+		placa.VerPiso:Show()
+		alto = alto + ESP.xs + K.num(placa.VerPiso:GetHeight(), 20)
+	else
+		placa.VerPiso:Hide()
+	end
+	placa:SetHeight(max(ALTO, floor(alto + 0.5)))
+	girarRosa(r.real and r.cara or 0)
 	if r.flecha and placa.Flecha.SetRotation then
 		placa.Flecha:SetRotation(r.flecha)
 		placa.Flecha:Show()
@@ -367,9 +680,27 @@ local function luego() N.Una("mazmorras.brujulaCambio", 0.5, Bj.Pintar) end
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "ENCOUNTER_END", "BOSS_KILL" }) do
 	pcall(A.RegisterEvent, ev, luego)
 end
-A.RegisterEvent("PLAYER_REGEN_DISABLED", function() if placa then placa:EnableMouse(false) end end)
-A.RegisterEvent("PLAYER_REGEN_ENABLED", function() if placa then placa:EnableMouse(true) end luego() end)
+local function ratonPlaca(si)
+	if not placa then return end
+	placa:EnableMouse(si)
+	if placa.VerPiso then placa.VerPiso:EnableMouse(si) end
+end
+A.RegisterEvent("PLAYER_REGEN_DISABLED", function() ratonPlaca(false) end)
+A.RegisterEvent("PLAYER_REGEN_ENABLED", function() ratonPlaca(true) luego() end)
 A.On("SETTING_CHANGED", function(path) if type(path) == "string" and path:find("^" .. (D.ID or "mazmorras") .. "%.") then luego() end end)
+
+-- 1.4.5 (7): al entrar a la mazmorra (no al recargar ni al conectarte dentro), la entrada.
+local oido = CreateFrame("Frame")
+oido:RegisterEvent("PLAYER_ENTERING_WORLD")
+oido:SetScript("OnEvent", function(_, ev, login, recarga)
+	if ev == "PLAYER_ENTERING_WORLD" then
+		if login or recarga then return end
+		N.Una("mazmorras.entradaAlEntrar", 2, function() pcall(Bj.AlEntrar) end)
+	elseif ev == "UPDATE_BINDINGS" then
+		if Bj.AlCambiarTeclas then Bj.AlCambiarTeclas() end
+	end
+end)
+Bj.Oido = oido
 
 -- Al empezar la pelea contra un jefe: la sala en la que estás queda en su pin.
 A.RegisterEvent("ENCOUNTER_START", function(_, encuentro)
@@ -391,6 +722,8 @@ botonTecla:SetScript("OnClick", function() if M.MapaDentro then M.MapaDentro.Alt
 botonTecla:EnableMouse(false)
 botonTecla:Hide()
 local puestas = false
+local teclasPuestas = {} -- 1.4.5 (4): las teclas que Alfa tomó (para revisarlas al salir)
+local ultimas = nil      -- las teclas del mapa la última vez (UPDATE_BINDINGS)
 
 local function teclasMapa()
 	local f = rawget(_G, "GetBindingKey")
@@ -409,10 +742,19 @@ function Bj.Teclas()
 	if type(limpiar) ~= "function" or type(clic) ~= "function" then return end
 	local s = M.MapaDentro and M.MapaDentro.Leer()
 	local quiere = opt("mapaConM") and s and s.dentro and s.key ~= nil
+	local teclas = teclasMapa()
+	ultimas = table.concat(teclas, ",")
 	if puestas then pcall(limpiar, dueno) puestas = false end
-	if not quiere then return end
-	for _, tecla in ipairs(teclasMapa()) do
+	if not quiere then
+		-- 1.4.5 (4): fuera de la mazmorra, la tecla es del juego (si algo quedó, se devuelve y se anota).
+		Bj.RevisarTecla(s)
+		teclasPuestas = {}
+		return
+	end
+	teclasPuestas = {}
+	for _, tecla in ipairs(teclas) do
 		pcall(clic, dueno, false, tecla, "AlfaMazmorraMapaTecla")
+		teclasPuestas[#teclasPuestas + 1] = tecla
 		-- Alt + la tecla: el mapa del juego, como siempre.
 		-- (1.4.4: solo si esa tecla está libre: nunca se pisa lo que el jugador tenga ahí.)
 		local accion = rawget(_G, "GetBindingAction")
@@ -423,11 +765,68 @@ function Bj.Teclas()
 end
 function Bj.TeclasPuestas() return puestas end
 
--- (UPDATE_BINDINGS no: poner las teclas lo dispara y daría vueltas sin fin.)
+-- 1.4.5 (4): ¿la tecla del mapa sigue abriendo el de Alfa fuera de la mazmorra?
+-- Si sí, se devuelve sola (ClearOverrideBindings de Alfa) y se anota en
+-- /alfa errores. -> true si la devolvió, false si estaba bien, nil si no se puede ver.
+function Bj.RevisarTecla(s)
+	if enCombate() then return nil end
+	s = s or (M.MapaDentro and M.MapaDentro.Leer())
+	if s and s.dentro then return nil end
+	local accion = rawget(_G, "GetBindingAction")
+	if type(accion) ~= "function" then return nil end
+	local revisar, vistas = {}, {}
+	local function anotar(t) if type(t) == "string" and t ~= "" and not vistas[t] then vistas[t] = true revisar[#revisar + 1] = t end end
+	for _, t in ipairs(teclasPuestas) do anotar(t) end
+	for _, t in ipairs(teclasMapa()) do anotar(t) end
+	anotar("M")
+	local tomada
+	for _, tecla in ipairs(revisar) do
+		local ok, a = pcall(accion, tecla, true)
+		if ok and type(a) == "string" and a:find("AlfaMazmorraMapaTecla", 1, true) then tomada = tecla break end
+	end
+	if not tomada then return false end
+	local limpiar = rawget(_G, "ClearOverrideBindings")
+	if type(limpiar) == "function" then pcall(limpiar, dueno) end
+	puestas = false
+	if N.AnotarError then
+		N.AnotarError(format("Interface/AddOns/Alfa_Mazmorras/Brujula.lua: la tecla %s seguía abriendo el mapa de Alfa fuera de la mazmorra (ya se devolvió)", tomada), nil)
+	end
+	return true
+end
+
+-- Si el jugador cambia su tecla del mapa de lugar (UPDATE_BINDINGS): solo si
+-- de verdad cambió (poner las de Alfa también lo dispara: sin esto, vueltas sin fin).
+function Bj.AlCambiarTeclas()
+	local ahora = table.concat(teclasMapa(), ",")
+	if ahora == ultimas then return end
+	N.Una("mazmorras.teclaMapa", 1, Bj.Teclas)
+end
+pcall(oido.RegisterEvent, oido, "UPDATE_BINDINGS")
+
 for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA" }) do
 	pcall(A.RegisterEvent, ev, function() N.Una("mazmorras.teclaMapa", 1, Bj.Teclas) end)
 end
 A.On("SETTING_CHANGED", function(path) if path == (D.ID or "mazmorras") .. ".mapaConM" then Bj.Teclas() end end)
+
+---------------------------------------------------------------------------
+-- 1.4.5 (2-4, 7, 9, 10): lo que solo se confirma en el juego (/alfa confirmar)
+---------------------------------------------------------------------------
+if N.Confirmar then
+	N.Confirmar("mazmorras", {
+		{ id = "jefesPlano", area = L["Mapa de la mazmorra"], titulo = L["Los jefes en el plano de la mazmorra"],
+			texto = L["1. Entra a una mazmorra y abre su mapa (M).\n2. Mira si salen las calaveras numeradas de sus jefes.\n3. Escribe /alfa errores.\nFunciona si: salen los jefes, o si no salen, /alfa errores dice en qué mazmorra el juego no los trae y el mapa dice que Alfa los aprende al pelear."],
+			abrir = function() if M.MapaDentro then M.MapaDentro.Abrir() end end },
+		{ id = "teclaM", area = L["Mapa de la mazmorra"], titulo = L["La tecla M al salir de la mazmorra"],
+			texto = L["1. Dentro de una mazmorra, la M abre el mapa de Alfa.\n2. Sal de la mazmorra y aprieta M; luego /reload y otra vez M.\n3. Dentro, cambia tu tecla del mapa en el menú de teclas del juego.\nFunciona si: fuera siempre abre el mapa del juego, y dentro la tecla nueva abre el de Alfa. Si algo quedó tomado, /alfa errores lo dice y ya se devolvió."] },
+		{ id = "entrada", area = L["Mapa de la mazmorra"], titulo = L["La entrada marcada en el plano"],
+			texto = L["1. Entra a una mazmorra por su puerta (no con /reload dentro).\n2. Abre su mapa.\nFunciona si: la entrada sale marcada y el camino punteado empieza en ella (si el juego no da tu posición, sale cuando Alfa ya conoce la sala de la entrada)."],
+			abrir = function() if M.MapaDentro then M.MapaDentro.Abrir() end end },
+		{ id = "pisos", area = L["Mapa de la mazmorra"], titulo = L["Sube o baja en la brújula"],
+			texto = L["1. En una mazmorra de varios pisos, ve a un piso donde no esté el siguiente jefe.\n2. Mira la brújula y toca «Ver ese piso».\nFunciona si: dice «Sube» o «Baja» bien (no al revés) y el mapa se abre en el piso del jefe."] },
+		{ id = "salasManada", area = L["Mapa de la mazmorra"], titulo = L["Salas compartidas con tu hermandad"],
+			texto = L["1. Dos de la hermandad prenden «Compartir las salas que aprendo con mi hermandad» en Ajustes > Mazmorras.\n2. Uno vence a un jefe y sale de la mazmorra.\n3. El otro entra a esa mazmorra por primera vez y va a esa sala.\nFunciona si: su mapa dice «Estás por aquí» en esa sala."] },
+	})
+end
 
 AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
 AlfaMazmorras.Brujula = function() return Bj.Leer() end

@@ -234,9 +234,10 @@ end)
 PASO("21: lo nuevo para ti, según tu clase", function()
   local uc = UnitClass
   UnitClass = function() return "Sacerdote", "PRIEST", 5 end
-  local cura = AlfaLya.LoNuevoParaTi(nil, 20)
+  -- (1.4.5: sin lista, solo la versión de ahora; aquí, los puntos de la 1.4.3)
+  local cura = AlfaLya.LoNuevoParaTi(AlfaLya.LoNuevoTodos("1.4.3"), 20)
   UnitClass = function() return "Guerrero", "WARRIOR", 1 end
-  local guerrero = AlfaLya.LoNuevoParaTi(nil, 20)
+  local guerrero = AlfaLya.LoNuevoParaTi(AlfaLya.LoNuevoTodos("1.4.3"), 20)
   local function tiene(l, patron) for _, p in ipairs(l) do if p.texto:find(patron, 1, true) then return true end end return false end
   REVISA(tiene(cura, "Sanando"), "al sacerdote no le sale lo de sanar")
   REVISA(not tiene(guerrero, "Sanando"), "al guerrero le sale lo de sanar")

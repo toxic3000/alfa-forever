@@ -16,21 +16,21 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
-## Lo nuevo de la 1.4.3: tu plan para conseguirlo
+## Lo nuevo de la 1.4.5: sin ataduras
 
-Comprar casillas del banco otra vez sin problemas, el mapa y la brújula de las mazmorras, planes a tu medida («quiero 40 lingotes») y 150 mejoras más. [Todas las notas](CHANGELOG.md).
+La brújula de la mazmorra con aro de verdad, planes de oro que aprenden de ti, Alfa más ligero y el primer paso para que Alfa camine por su cuenta. [Todas las notas](CHANGELOG.md).
 
 | | |
 |---|---|
-| ![El mapa de la mazmorra](curseforge/galeria/69-143-mapa.png) | ![La brújula de la mazmorra](curseforge/galeria/70-143-brujula.png) |
-| **El mapa de la mazmorra** — los jefes en su lugar del plano, numerados en su orden y con el camino punteado; Alfa marca la sala o el tramo por donde vas, sin inventar tu posición. | **La brújula** — el siguiente jefe, cuántos van, la sala en la que estás y hacia dónde queda; dentro de la mazmorra, la M abre el mapa de Alfa (Alt+M, el del juego). |
-| ![Un plan para conseguirlo](curseforge/galeria/71-143-conseguir.png) | ![Quiero 100 de oro](curseforge/galeria/72-143-oro.png) |
-| **Un plan para conseguir…** (`/alfa conseguir`) — «40 lingotes de cobre» o «20 tela de seda»: descuenta lo que ya tienes y te dice dónde juntar cada cosa, con «Llévame». | **«100 de oro»** — las formas que más oro por hora te dejan, la mejor primero y con su tiempo; nada de más de 8 horas. |
-| ![Banco del juego](curseforge/galeria/73-143-banco.png) | |
-| **Comprar casillas, sin problemas** — al comprar, el banco del juego queda al frente; «Banco del juego» (`/alfa banco juego`) deja tu siguiente visita sin que Alfa lo toque. | **Y 150 mejoras más** — el resumen al terminar la mazmorra, el consejo de Lya antes de cada jefe, «¿Qué recompensa me conviene?», «Ya lo tienes en el banco», bolsas por uso, 24 logros de Alfa (`/alfa logros`), «Lo que pasó en la semana» (`/alfa semana`) y `/alfa seguro` para apagar de un clic lo nuevo. |
+| ![La brújula de la mazmorra](curseforge/galeria/70-143-brujula.png) | ![El mapa de la mazmorra](curseforge/galeria/69-143-mapa.png) |
+| **La brújula** — su propio aro (N, S, E, O) que gira contigo y una flecha más grande; si el siguiente jefe está en otro piso, te dice «Sube» o «Baja», con «Ver ese piso». | **El mapa de la mazmorra** — pasa el ratón por un jefe y te dice el consejo para tu papel; la entrada sale con su reja y el camino punteado empieza ahí. Opcional: salas compartidas con tu hermandad. |
+| ![Un plan para conseguirlo](curseforge/galeria/71-143-conseguir.png) | |
+| **Planes de oro que aprenden de ti** — el precio de cada comerciante que visitas (tu plan te lleva a lo más barato), «A la forja» a la más cercana, tiempos a tu ritmo real y los materiales de recetas que aún no abres, preguntándole a tu manada. | **Más cómodo y más ligero** — Esc borra el buscador, los menús de Alfa se manejan con ↑, ↓, Enter y Esc, «¡Copiado!» al copiar, Mayús+clic pega un objeto en tus encargos; y al entrar, el rastreador se pinta 2 veces en vez de 10. |
 
-## 1.4.2, 1.4.1 y 1.4.0
+## 1.4.4, 1.4.3, 1.4.2, 1.4.1 y 1.4.0
 
+- **1.4.4, la manada sin errores:** una revisión a fondo de la 1.4.3, con 23 errores encontrados y arreglados antes de que te tocaran.
+- **1.4.3, tu plan para conseguirlo:** el mapa y la brújula de la mazmorra, «Un plan para conseguir…» (`/alfa conseguir`), «100 de oro» con lo que más deja por hora, comprar casillas del banco sin problemas (`/alfa banco juego`) y 150 mejoras más.
 - **1.4.2, tu ficha de cazador:** tu ficha (`/alfa ficha`) con tu personaje en 3D y todos tus personajes, el mapa limpio de un clic, «¿Qué me tumbó?», «Faltan por revivir», «Con quién cazaste», Siempre a la mano, tus subastas y «Qué pica aquí».
 - **1.4.1, el ratón es tuyo:** los clics, la cámara y el volumen vuelven a ser tuyos (nada invisible de Alfa atrapa el ratón), «Cerrar mis misiones» con casillas, fuentes de materiales para elegir y el elevador en la flecha.
 - **1.4.0, la manada firme:** ventana con barra lateral y portada en Hoy, anuncios de cine, `/alfa acomodar` para mover todo, la temática de tu bando, `/alfa temporada`, guías por tramo de niveles y dos pantallas rehecho.

@@ -162,7 +162,7 @@
               "**«O que é isto?»** Segure [[Alt]] e passe o mouse sobre qualquer botão ou opção do Alfa: ele diz para que serve."
             ]},
             {"t": "h", "texto": "Mais confortável"},
-            {"t": "lista", "items": ["A janela abre na página e na aba onde você parou, mesmo depois de `/reload`.", "Se uma busca não encontra nada, ela oferece **Limpar a busca** ou **Limpar filtros**; [[Enter]] abre o primeiro resultado.", "Mais botões onde fazem falta: **Me leve à estalagem**, **Me leve ao banco**, **Abrir minhas bolsas**, **Onde compro?** e **Ver a masmorra**, entre outros.", "Cada botão diz o que fez, e os textos que não cabem podem ser lidos inteiros ao passar o mouse.", "As telas vazias explicam o que fazer, e `/alfa ayuda <texto>` abre a ajuda já buscando."]},
+            {"t": "lista", "items": ["A janela abre na página e na aba onde você parou, mesmo depois de `/reload`.", "Se uma busca não encontra nada, ela oferece **Limpar a busca** ou **Limpar filtros**; [[Enter]] abre o primeiro resultado.", "Mais botões onde fazem falta: **Me leve à estalagem**, **Me leve ao banco**, **Abrir minhas bolsas**, **Onde compro?** e **Ver a masmorra**, entre outros.", "Cada botão diz o que fez, e os textos que não cabem podem ser lidos inteiros ao passar o mouse.", "As telas vazias explicam o que fazer, e `/alfa ayuda <texto>` abre a ajuda já buscando.", "[[Esc]] limpa a busca, e os menus do Alfa funcionam com [[↑]], [[↓]], [[Enter]] e [[Esc]] (nunca em combate e sem tirar teclas do jogo).", "Ao copiar com [[Ctrl]]+[[C]], o Alfa diz «Copiado!»."]},
             {"t": "lya", "pose": "aullar2", "texto": "Sabia que o lobo uiva na primeira vez que você abre a janela do Alfa em cada sessão? É um uivo do próprio jogo, então ele respeita seu volume. Se preferir silêncio, dá para desativar em Estilo e som."}
           ]
         },
@@ -291,7 +291,7 @@
               {"t": "p", "texto": "Sem ideias? Comece com um modelo: *Minha primeira montaria*, *Ouro para a montaria*, *Preparar a masmorra* ou *Subir culinária e pesca juntas*."}
             ]},
             {"t": "h", "texto": "Um plano para conseguir…"},
-            {"t": "p", "texto": "Precisa de 40 barras de cobre, 20 tecidos de seda ou 100 de ouro? Diga ao Alfa o que você quer e ele monta os passos. É a primeira opção de **Fazer ouro**, em **Meu próprio plano** e com `/alfa conseguir`."},
+            {"t": "p", "texto": "Precisa de 40 barras de cobre, 20 tecidos de seda ou 100 de ouro? Diga ao Alfa o que você quer e ele monta os passos. É a primeira opção de **Fazer ouro**, em **Meu próprio plano** e com `/alfa conseguir`."}, {"t": "lista", "titulo": "Seu plano, mais esperto", "items": ["**O preço de cada vendedor.** O Alfa aprende ao visitá-lo; seu plano compara comprar, leiloar ou juntar, e leva você ao mais barato.", "**Forjas e bigornas.** O Alfa lembra onde você fundiu ou forjou, e **À forja** leva você à mais próxima.", "**No seu ritmo.** Os tempos do plano saem de quanto você realmente demora para juntar, sem contar missões nem tempo parado."]},
             {"t": "pasos", "titulo": "Da ideia ao plano", "items": ["Escreva o que quer e quantos, com o nome do jogo: «40 barra de cobre».", "O Alfa desconta o que você já tem nas bolsas, no banco e nos seus outros personagens.", "Ele diz **onde** juntar cada coisa a partir da sua zona: a mais próxima, a recomendada e a com mais nós, cada uma com **Me leve**. Se você muda de zona, ele se atualiza.", "Compara comprar na casa de leilões com juntar, e diz quantas vezes fundir ou fabricar e onde.", "Siga com a seta, como qualquer plano."]},
             {"t": "consejo", "texto": "Só quer ouro? Escreva «100 g»: o Alfa mostra as formas que dão mais ouro por hora, a melhor primeiro, e nada que leve mais de 8 horas."},
             {"t": "h", "texto": "Buscar perto"},
@@ -352,7 +352,7 @@
             ]},
             {"t": "p", "texto": "**A masmorra ao vivo.** Ao pôr um chefe no alvo, aparece no alto da tela um cartãozinho com o nome dele, o que cabe a você conforme seu papel (tanque, cura ou dano) e suas missões dali, marcadas. Não prende cliques e some sozinho ao fim da luta. E antes de entrar, `/alfa listo` confere se você leva o necessário."},
             {"t": "h", "texto": "O mapa e a bússola da masmorra"},
-            {"t": "lista", "items": ["**Um mapa de aventura.** Os chefes no seu lugar no mapa, numerados na ordem: o próximo se destaca, os que caíram se apagam com um visto e o chefe final é maior. Entre eles, o caminho pontilhado.", "**«Você está por aqui».** Dentro das masmorras o jogo não diz a nenhum addon onde você está exatamente, e o Alfa não inventa: marca a sala onde você está (aprende sozinho ao lutar com cada chefe) ou o trecho entre o último chefe que caiu e o próximo. Se o jogo der sua posição, aparece sua seta.", "**A bússola.** Uma placa pequena com o próximo chefe, quantos já caíram, sua sala e para onde fica («a nordeste»). Um clique abre o mapa. Ela se move com **Arrumar** e não pega cliques em combate.", "**Sua tecla do mapa.** Dentro de uma masmorra, a [[M]] abre o mapa do Alfa e [[Alt]]+[[M]] o do jogo. Fora, tudo como sempre. As duas coisas se desligam em **Opções > Masmorras**."]},
+            {"t": "lista", "items": ["**Um mapa de aventura.** Os chefes no seu lugar no mapa, numerados na ordem: o próximo se destaca, os que caíram se apagam com um visto e o chefe final é maior. Entre eles, o caminho pontilhado.", "**«Você está por aqui».** Dentro das masmorras o jogo não diz a nenhum addon onde você está exatamente, e o Alfa não inventa: marca a sala onde você está (aprende sozinho ao lutar com cada chefe) ou o trecho entre o último chefe que caiu e o próximo. Se o jogo der sua posição, aparece sua seta.", "**A bússola.** Uma placa pequena com o próximo chefe, quantos já caíram, sua sala e para onde fica («a nordeste»). Um clique abre o mapa. Ela se move com **Arrumar** e não pega cliques em combate.", "**A dica de cada chefe.** Passe o mouse sobre um chefe no mapa e ele mostra a dica para o seu papel.", "**A entrada.** Aparece marcada com sua grade, e o caminho pontilhado começa ali.", "**O aro da bússola.** Com seus N, S, L e O, ele gira com você; e a seta agora é maior.", "**Suba ou desça.** Se o próximo chefe está em outro andar, a bússola diz «Suba» ou «Desça», com **Ver esse andar**.", "**Salas compartilhadas com sua guilda.** Se você ligar em **Opções > Masmorras** (vem desligado), as salas que a matilha aprende também servem para você, e «Você está por aqui» funciona desde a primeira visita.", "**Sua tecla do mapa.** Dentro de uma masmorra, a [[M]] abre o mapa do Alfa e [[Alt]]+[[M]] o do jogo. Fora, tudo como sempre. As duas coisas se desligam em **Opções > Masmorras**."]},
             {"t": "tarjetas", "cols": 2, "titulo": "Antes, durante e depois", "items": [{"icono": "aviso", "titulo": "Dica antes de cada chefe", "texto": "Fora de combate, a Lya dá a dica do seu papel. Se você tanqueia ou lidera, com botões de Caveira e Xis."}, {"icono": "mazmorra", "titulo": "Pronto para entrar", "texto": "Seu equipamento, suas bolsas e os consumíveis recomendados para sua classe e essa masmorra (`/alfa mazmorras listo`)."}, {"icono": "lista", "titulo": "Resumo no final", "texto": "Suas mortes, as tentativas por chefe e quem fez mais dano, cura e interrupções."}, {"icono": "reloj", "titulo": "Histórico", "texto": "Cada masmorra com as vezes que você foi, seu melhor tempo e seu saque."}]},
             {"t": "consejo", "texto": "O **modo história** vem ativado: os chefes que você ainda não derrotou ficam por descobrir, sem spoilers. As dicas deles podem ser vistas de propósito. Mude em **Opções > Descoberta**."},
             {"t": "lya", "pose": "atenta1", "texto": "Quando você chega a uma zona com uma masmorra para o seu nível, eu digo quem da matilha está por perto e no seu nível, para você convidar. Ao entrar dou uma dica com «Ver a masmorra», e ao sair conto quanto tempo levaram, quantas vezes você caiu e o melhor que conseguiu."}
@@ -775,7 +775,7 @@
               "Aprende com o que você busca à mão no leilão e com o que as coisas custam nos mercadores.",
               "Lê suas receitas e calcula se vale a pena fabricar; também desencantar, se você ou algum dos seus personagens puder.",
               "Recomenda o que dá mais ouro, se ganhar pelo menos 10 % de vender; se nada der ouro, diz para você guardar.",
-              "Os preços de mais de 60 dias são esquecidos sozinhos."
+              "Os preços de mais de 60 dias são esquecidos sozinhos.", "Uma receita que você ainda não abriu? Os materiais saem dos seus personagens, do jogo ou perguntando à sua matilha."
             ]},
             {"t": "consejo", "texto": "Bolsas usa essas dicas: quando elas enchem, diz o que vender e quanto você recebe."},
             {"t": "h", "texto": "Suas profissões, de 1 a 300"},
@@ -862,7 +862,7 @@
               {"icono": "conexiones", "titulo": "Tocas no mapa", "texto": "Ao vivo: em que tocas a matilha de cada zona está e quantos lobos há em cada uma."},
               {"icono": "hoy", "titulo": "O calendário da matilha", "texto": "Os próximos sete dias, cada um com seus encontros por hora."}
             ]},
-            {"t": "tarjetas", "cols": 2, "titulo": "A matilha, mais perto", "items": [{"icono": "hoy", "titulo": "Encontros toda semana", "texto": "Encontros que se repetem toda semana e «Me lembre» no encontro de outro lobo."}, {"icono": "oficios", "titulo": "Quem faz isso para mim?", "texto": "Peça a quem tem a receita (`/alfa encargo`). E procurar grupo agora vem com papel e nível."}, {"icono": "huella", "titulo": "Mentores e façanhas", "texto": "«Procuro mentor» ou «Quero ser mentor», e as façanhas da matilha."}, {"icono": "personajes", "titulo": "Com quem você caçou", "texto": "Com sua nota e suas estrelas, busca e ordem; e os aniversários."}, {"icono": "reloj", "titulo": "A semana da matilha", "texto": "O que aconteceu na semana, num relance (`/alfa semana`)."}, {"icono": "alerta", "titulo": "Ninguém fica para trás", "texto": "Um aviso suave se um companheiro fica para trás ou cai longe, com **Me leve**. Em raides e lutas grandes, o social descansa."}]},
+            {"t": "tarjetas", "cols": 2, "titulo": "A matilha, mais perto", "items": [{"icono": "hoy", "titulo": "Encontros toda semana", "texto": "Encontros que se repetem toda semana e «Me lembre» no encontro de outro lobo."}, {"icono": "oficios", "titulo": "Quem faz isso para mim?", "texto": "Peça a quem tem a receita (`/alfa encargo`). E procurar grupo agora vem com papel e nível. Shift+clique num item cola ele no seu pedido."}, {"icono": "huella", "titulo": "Mentores e façanhas", "texto": "«Procuro mentor» ou «Quero ser mentor», e as façanhas da matilha."}, {"icono": "personajes", "titulo": "Com quem você caçou", "texto": "Com sua nota e suas estrelas, busca e ordem; e os aniversários."}, {"icono": "reloj", "titulo": "A semana da matilha", "texto": "O que aconteceu na semana, num relance (`/alfa semana`)."}, {"icono": "alerta", "titulo": "Ninguém fica para trás", "texto": "Um aviso suave se um companheiro fica para trás ou cai longe, com **Me leve**. Em raides e lutas grandes, o social descansa."}]},
             {"t": "nota", "texto": "Quase tudo da matilha precisa que você compartilhe seu rastro; os encontros e as notas, não. Cada coisa tem seu interruptor nas opções, no fim desta página, e o que você desliga não ocupa mais espaço."},
             {"t": "h", "texto": "O clã"},
             {"t": "p", "texto": "No final da página está La Jauría, o clã: o lema, o que oferece, o link do Discord para copiar e **Quero entrar**, para pedir seu lugar na matilha."},
@@ -1183,6 +1183,10 @@
             "quiero": "Saber em que sala da masmorra você está e qual chefe vem",
             "cap": "mazmorras",
             "como": "`/alfa mazmorras`"
+          },
+          {
+            "quiero": "Saber se o próximo chefe está em cima ou embaixo",
+            "cap": "mazmorras"
           }
         ]
       },
@@ -1232,6 +1236,15 @@
             "quiero": "Fazer 100 de ouro com o que mais rende por hora",
             "cap": "ruta",
             "como": "`/alfa conseguir`"
+          },
+          {
+            "quiero": "Comprar seus materiais onde saem mais baratos",
+            "cap": "ruta",
+            "como": "`/alfa conseguir`"
+          },
+          {
+            "quiero": "Ir à forja ou à bigorna mais próxima",
+            "cap": "ruta"
           }
         ]
       },
@@ -1315,6 +1328,10 @@
             "quiero": "Ver qual parte do Alfa pesa mais",
             "cap": "ajustes",
             "como": "`/alfa rendimiento`"
+          },
+          {
+            "quiero": "Usar os menus do Alfa com o teclado",
+            "cap": "ventana"
           }
         ]
       },
@@ -1350,7 +1367,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.4.3: seu plano para conseguir", "items": ["**Um plano para conseguir…:** escreva «40 barra de cobre» ou «100 g» e o Alfa monta os passos (`/alfa conseguir`).", "**Espaços do banco, sem problema:** o banco do jogo fica livre para comprar, com o botão **Banco do jogo**.", "**O mapa e a bússola da masmorra:** os chefes em ordem, a sala onde você está e para onde fica o próximo.", "**150 melhorias e um Alfa mais leve:** e se algo novo atrapalhar, `/alfa seguro` desliga num clique."]}
+    "mapa": {"titulo": "A 1.4.5: sem amarras", "items": ["**O mapa e a bússola da masmorra:** a dica de cada chefe ao passar o mouse, a entrada com sua grade, um aro que gira com você e «Suba» ou «Desça» se o chefe está em outro andar.", "**Planos de ouro que aprendem com você:** o preço de cada vendedor, a forja mais próxima e tempos no seu ritmo real.", "**Mais confortável:** [[Esc]] limpa a busca, os menus funcionam com o teclado e «Copiado!» ao copiar.", "**Mais leve:** ao entrar, o rastreador se desenha 2 vezes em vez de 10, e a seta e o rastreador quase não gastam nada."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",

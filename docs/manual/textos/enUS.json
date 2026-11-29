@@ -162,7 +162,7 @@
               "**“What’s this?”** Hold [[Alt]] and hover over any Alfa button or option: it tells you what it’s for."
             ]},
             {"t": "h", "texto": "More comfortable"},
-            {"t": "lista", "items": ["The window opens on the page and tab where you left off, even after `/reload`.", "If a search finds nothing, it offers **Clear the search** or **Clear filters**; [[Enter]] opens the first match.", "More buttons where you need them: **Take me to the inn**, **Take me to the bank**, **Open my bags**, **Where do I buy it?** and **See the dungeon**, among others.", "Every button tells you what it did, and texts that don’t fit can be read in full on hover.", "Empty screens explain what to do, and `/alfa ayuda <texto>` opens help already searching."]},
+            {"t": "lista", "items": ["The window opens on the page and tab where you left off, even after `/reload`.", "If a search finds nothing, it offers **Clear the search** or **Clear filters**; [[Enter]] opens the first match.", "More buttons where you need them: **Take me to the inn**, **Take me to the bank**, **Open my bags**, **Where do I buy it?** and **See the dungeon**, among others.", "Every button tells you what it did, and texts that don’t fit can be read in full on hover.", "Empty screens explain what to do, and `/alfa ayuda <texto>` opens help already searching.", "[[Esc]] clears the search box, and Alfa’s menus work with [[↑]], [[↓]], [[Enter]] and [[Esc]] (never in combat and without taking the game’s keys).", "When you copy with [[Ctrl]]+[[C]], Alfa tells you “Copied!”."]},
             {"t": "lya", "pose": "aullar2", "texto": "Did you know the wolf howls the first time you open the Alfa window each session? It’s a howl from the game itself, so it follows your volume. If you’d rather have silence, turn it off in Style and sound."}
           ]
         },
@@ -291,7 +291,7 @@
               {"t": "p", "texto": "Out of ideas? Start from a template: *My first mount*, *Gold for the mount*, *Get ready for the dungeon* or *Level cooking and fishing together*."}
             ]},
             {"t": "h", "texto": "A plan to get…"},
-            {"t": "p", "texto": "Need 40 copper bars, 20 silk cloth or 100 gold? Tell Alfa what you want and it builds the steps. It’s the first option in **Make gold**, in **My own plan** and with `/alfa conseguir`."},
+            {"t": "p", "texto": "Need 40 copper bars, 20 silk cloth or 100 gold? Tell Alfa what you want and it builds the steps. It’s the first option in **Make gold**, in **My own plan** and with `/alfa conseguir`."}, {"t": "lista", "titulo": "Your plan, smarter", "items": ["**Each vendor’s price.** Alfa learns it when you visit; your plan compares buying, the auction and gathering, and takes you to the cheapest.", "**Forges and anvils.** Alfa remembers where you smelted or smithed, and **To the forge** takes you to the nearest one.", "**At your pace.** Plan times come from how long you really take to gather, without counting quests or idle time."]},
             {"t": "pasos", "titulo": "From idea to plan", "items": ["Type what you want and how many, with its in-game name: “40 copper bar”.", "Alfa subtracts what you already have in your bags, your bank and your other characters.", "It tells you **where** to gather each thing from the zone you’re in: the nearest, the recommended one and the one with most nodes, each with **Take me there**. If you change zone, it updates.", "It compares buying at the auction house with gathering, and tells you how many times to smelt or craft and where.", "Follow it with the arrow, like any plan."]},
             {"t": "consejo", "texto": "Just want gold? Type “100 gold”: Alfa shows you the ways that earn the most gold per hour, best first, and nothing that would take you over 8 hours."},
             {"t": "h", "texto": "Find nearby"},
@@ -352,7 +352,7 @@
             ]},
             {"t": "p", "texto": "**The dungeon, live.** When you target a boss, a small card appears at the top of the screen with its name, your job for your role (tank, healer or damage) and your quests there, checked off. It doesn’t catch clicks and goes away by itself when the fight ends. And before you go in, `/alfa listo` checks you carry what you need."},
             {"t": "h", "texto": "The dungeon map and compass"},
-            {"t": "lista", "items": ["**An adventure map.** The bosses in their spot on the map, numbered in order: the next one stands out, the fallen ones dim with a check mark and the final boss is bigger. Between them, the dotted path.", "**“You’re around here.”** Inside dungeons the game doesn’t tell any addon exactly where you are, and Alfa doesn’t make it up: it marks the room you’re in (learned on its own as you fight each boss) or the stretch between the last fallen boss and the next. If the game does give your position, your arrow shows.", "**The compass.** A small plate with the next boss, how many are down, your room and which way it is (“to the northeast”). A click opens the map. Move it with **Arrange**; it takes no clicks in combat.", "**Your map key.** Inside a dungeon, [[M]] opens Alfa’s map and [[Alt]]+[[M]] the game’s. Outside, everything as always. Both can be turned off in **Settings > Dungeons**."]},
+            {"t": "lista", "items": ["**An adventure map.** The bosses in their spot on the map, numbered in order: the next one stands out, the fallen ones dim with a check mark and the final boss is bigger. Between them, the dotted path.", "**“You’re around here.”** Inside dungeons the game doesn’t tell any addon exactly where you are, and Alfa doesn’t make it up: it marks the room you’re in (learned on its own as you fight each boss) or the stretch between the last fallen boss and the next. If the game does give your position, your arrow shows.", "**The compass.** A small plate with the next boss, how many are down, your room and which way it is (“to the northeast”). A click opens the map. Move it with **Arrange**; it takes no clicks in combat.", "**Each boss’s tip.** Hover a boss on the map and it tells you the tip for your role.", "**The entrance.** It’s marked with its gate, and the dotted path starts there.", "**The compass ring.** With its N, S, E and W, it turns with you; and the arrow is bigger now.", "**Up or down.** If the next boss is on another floor, the compass says “Go up” or “Go down”, with **See that floor**.", "**Rooms shared with your guild.** If you turn it on in **Settings > Dungeons** (it comes off), the rooms the pack learns work for you too, and “You’re around here” works from your very first visit.", "**Your map key.** Inside a dungeon, [[M]] opens Alfa’s map and [[Alt]]+[[M]] the game’s. Outside, everything as always. Both can be turned off in **Settings > Dungeons**."]},
             {"t": "tarjetas", "cols": 2, "titulo": "Before, during and after", "items": [{"icono": "aviso", "titulo": "A tip before each boss", "texto": "Out of combat, Lya gives you the tip for your role. If you tank or lead, with Skull and Cross buttons."}, {"icono": "mazmorra", "titulo": "Ready to go in", "texto": "Your gear, your bags and the consumables recommended for your class and that dungeon (`/alfa mazmorras listo`)."}, {"icono": "lista", "titulo": "Summary at the end", "texto": "Your deaths, attempts per boss and who did the most damage, healing and interrupts."}, {"icono": "reloj", "titulo": "History", "texto": "Each dungeon with how many times you went, your best time and your loot."}]},
             {"t": "consejo", "texto": "**Story mode** comes turned on: bosses you haven’t beaten yet stay undiscovered, with no spoilers. You can still view their tips on purpose. Change it in **Settings > Discovery**."},
             {"t": "lya", "pose": "atenta1", "texto": "When you reach a zone with a dungeon for your level, I tell you who from the pack is nearby and at your level, so you can invite them. When you go in I give you a little tip with “See the dungeon”, and when you come out I tell you how long it took, how many times you fell and the best thing you got."}
@@ -775,7 +775,7 @@
               "It learns from what you look up by hand at the auction house and from what things cost at vendors.",
               "It reads your recipes and works out whether crafting pays off; disenchanting too, if you or one of your characters can.",
               "It recommends whatever earns the most gold, as long as it beats vendoring by at least 10%; if nothing earns gold, it tells you to keep the item.",
-              "Prices older than 60 days are forgotten on their own."
+              "Prices older than 60 days are forgotten on their own.", "A recipe you haven’t opened yet? Its materials come from your characters, from the game, or from asking your pack."
             ]},
             {"t": "consejo", "texto": "Bags uses this advice: when your bags fill up, it tells you what to sell and how much you’ll get."},
             {"t": "h", "texto": "Your professions, 1 to 300"},
@@ -862,7 +862,7 @@
               {"icono": "conexiones", "titulo": "Dens on the map", "texto": "Live: which dens the pack is in for each zone and how many wolves are in each one."},
               {"icono": "hoy", "titulo": "The pack calendar", "texto": "The next seven days, each with its events by the hour."}
             ]},
-            {"t": "tarjetas", "cols": 2, "titulo": "The pack, closer", "items": [{"icono": "hoy", "titulo": "Weekly meetups", "texto": "Meetups that repeat every week and “Remind me” on another wolf’s meetup."}, {"icono": "oficios", "titulo": "Who can make this for me?", "texto": "Ask whoever has the recipe (`/alfa encargo`). And looking for group now comes with role and level."}, {"icono": "huella", "titulo": "Mentors and feats", "texto": "“Looking for a mentor” or “I want to mentor”, and the pack’s feats."}, {"icono": "personajes", "titulo": "Who you hunted with", "texto": "With your note and stars, search and sorting; and anniversaries."}, {"icono": "reloj", "titulo": "The pack’s week", "texto": "What happened this week, at a glance (`/alfa semana`)."}, {"icono": "alerta", "titulo": "No one left behind", "texto": "A gentle alert if a groupmate falls behind or dies far away, with **Take me there**. In raids and big fights, social features rest."}]},
+            {"t": "tarjetas", "cols": 2, "titulo": "The pack, closer", "items": [{"icono": "hoy", "titulo": "Weekly meetups", "texto": "Meetups that repeat every week and “Remind me” on another wolf’s meetup."}, {"icono": "oficios", "titulo": "Who can make this for me?", "texto": "Ask whoever has the recipe (`/alfa encargo`). And looking for group now comes with role and level. Shift-click an item to paste it into your request."}, {"icono": "huella", "titulo": "Mentors and feats", "texto": "“Looking for a mentor” or “I want to mentor”, and the pack’s feats."}, {"icono": "personajes", "titulo": "Who you hunted with", "texto": "With your note and stars, search and sorting; and anniversaries."}, {"icono": "reloj", "titulo": "The pack’s week", "texto": "What happened this week, at a glance (`/alfa semana`)."}, {"icono": "alerta", "titulo": "No one left behind", "texto": "A gentle alert if a groupmate falls behind or dies far away, with **Take me there**. In raids and big fights, social features rest."}]},
             {"t": "nota", "texto": "Almost everything in the pack needs you to share your trail; meetups and notes don’t. Each thing has its own switch in the settings, at the end of this page, and whatever you switch off no longer takes up room."},
             {"t": "h", "texto": "The clan"},
             {"t": "p", "texto": "At the bottom of the page is La Jauría, the clan: its motto, what it offers, the Discord link to copy and **I want to join**, to ask for your place in the pack."},
@@ -1183,6 +1183,10 @@
             "quiero": "Know which dungeon room you’re in and which boss is next",
             "cap": "mazmorras",
             "como": "`/alfa mazmorras`"
+          },
+          {
+            "quiero": "Know if the next boss is upstairs or downstairs",
+            "cap": "mazmorras"
           }
         ]
       },
@@ -1232,6 +1236,15 @@
             "quiero": "Make 100 gold with what pays most per hour",
             "cap": "ruta",
             "como": "`/alfa conseguir`"
+          },
+          {
+            "quiero": "Buy your materials where they’re cheapest",
+            "cap": "ruta",
+            "como": "`/alfa conseguir`"
+          },
+          {
+            "quiero": "Go to the nearest forge or anvil",
+            "cap": "ruta"
           }
         ]
       },
@@ -1315,6 +1328,10 @@
             "quiero": "See which part of Alfa weighs the most",
             "cap": "ajustes",
             "como": "`/alfa rendimiento`"
+          },
+          {
+            "quiero": "Use Alfa’s menus with the keyboard",
+            "cap": "ventana"
           }
         ]
       },
@@ -1350,7 +1367,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.4.3: your plan to get it", "items": ["**A plan to get…:** type “40 copper bar” or “100 gold” and Alfa builds the steps (`/alfa conseguir`).", "**Bank slots, no trouble:** the game’s bank is free for buying, with the **Game’s bank** button.", "**The dungeon map and compass:** the bosses in order, the room you’re in and which way the next one is.", "**150 improvements and a lighter Alfa:** and if something new gets in your way, `/alfa seguro` turns it off in one click."]}
+    "mapa": {"titulo": "1.4.5: no strings attached", "items": ["**The dungeon map and compass:** each boss’s tip when you hover it, the entrance with its gate, a ring that turns with you and “Go up” or “Go down” if the boss is on another floor.", "**Gold plans that learn from you:** each vendor’s price, the nearest forge and times at your real pace.", "**More comfortable:** [[Esc]] clears the search, menus work with the keyboard and “Copied!” when you copy.", "**Lighter:** on login the tracker paints 2 times instead of 10, and the arrow and tracker use almost nothing."]}
   },
   "contraportada": {
     "titulo": "Join the pack",

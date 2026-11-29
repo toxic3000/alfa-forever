@@ -29,6 +29,8 @@
 --   N.AnunciosGrandes() -> bool   el ajuste que manda sobre los anuncios grandes
 --   N.MomentosActivos() -> bool   falso en el banco de pruebas salvo
 --       BANCO_MOMENTOS = true (sus escenas viejas prueban todo al instante)
+--   N.Cargando() -> bool   1.4.5: una pantalla de carga y sus 3 s de calma
+--       (también al entrar al juego): lo que se repinta a cada rato espera
 --
 -- Ajustes (nucleo.*): sonidos = "todos" | "importantes" | "ninguno",
 -- respetarDnd = true, resumenNivel = true, callarRepetidos = true (1.3.9),
@@ -227,6 +229,11 @@ local function nivelOcupado(t)
 	return dt < NIVEL_SIN_MARCO
 end
 function N.SubiendoNivel() return nivelOcupado(ahora()) end
+-- 1.4.5 (15): solo la carga (sin cinemáticas ni nivel), para quien repinta.
+function N.Cargando()
+	if banco() then return false end
+	return enCarga or ahora() < cargaHasta
+end
 
 local cineDesde = -huge
 local function cinematica()
@@ -391,9 +398,30 @@ local function soloCalma()
 	return alguno
 end
 
+-- 1.4.5 (16): la cola se asoma cuatro veces por segundo mientras algo espera
+-- (una pelea larga): las mismas dos listas en cada vuelta, no dos nuevas. Si
+-- una vuelta llama a otra (quien sale pide algo), esa usa listas suyas.
+local tiposVuelta, todosVuelta, enVuelta = {}, {}, false
+local function vaciar(l) for i = #l, 1, -1 do l[i] = nil end return l end
+local vuelta
 bombear = function()
+	if enVuelta then
+		local antesT, antesL = tiposVuelta, todosVuelta
+		tiposVuelta, todosVuelta = {}, {}
+		local ok, err = pcall(vuelta)
+		tiposVuelta, todosVuelta = antesT, antesL
+		if not ok then error(err, 0) end
+		return
+	end
+	enVuelta = true
+	local ok, err = pcall(vuelta)
+	enVuelta = false
+	vaciar(todosVuelta) -- (no se queda con lo que ya salió)
+	if not ok then error(err, 0) end
+end
+vuelta = function()
 	local t = ahora()
-	local tipos = {}
+	local tipos = vaciar(tiposVuelta)
 	for tipo in pairs(carriles) do tipos[#tipos + 1] = tipo end
 	-- Lo vencido se va (y quien lo pidió se entera).
 	for _, tipo in ipairs(tipos) do
@@ -421,7 +449,7 @@ bombear = function()
 	end
 	-- Lo que se ve: el primero que ya puede, de todos los carriles.
 	if t >= visibleProxima then
-		local todos = {}
+		local todos = vaciar(todosVuelta)
 		for _, tipo in ipairs(tipos) do
 			if tipo ~= "pesado" then
 				for _, e in ipairs(carriles[tipo].lista) do todos[#todos + 1] = e end

@@ -138,6 +138,18 @@ local function leerCatalogo(t)
 	end
 end
 
+-- 1.4.5 (plan 14): las recetas que tu manada te dijo qué llevan (Comercio,
+-- RecetasManada.lua: sin la base de Polestar; confirmadas con el juego si se puede).
+local function leerManada(t)
+	local Co = rawget(_G, "AlfaComercio")
+	if not (type(Co) == "table" and type(Co.RecetasManada) == "function") then return end
+	for _, r in ipairs(llamar(Co.RecetasManada) or {}) do
+		if r.item and type(r.reagents) == "table" then
+			agregar(t, r.item, { item = r.item, linea = r.linea, spell = r.spell, reagents = r.reagents, rinde = r.rinde or 1, fuente = "manada", quien = r.quien })
+		end
+	end
+end
+
 -- -> { recetas = { [item] = { receta, ... } }, vende = { [item] = meta buy del motor }, en = { [item] = nombre en inglés } }
 function Cs.Indice(forzar)
 	if indice and not forzar and ahora() - indiceT < 60 then return indice end
@@ -153,6 +165,7 @@ function Cs.Indice(forzar)
 	-- Las guías del motor pueden cargar un paquete: nunca en combate.
 	if not enCombate() then leerGuias(t) end
 	leerCatalogo(t)
+	leerManada(t)
 	indice, indiceT = t, ahora()
 	return t
 end
@@ -197,6 +210,25 @@ function Cs.Precio(id)
 	return Ofi and Ofi.Precio(id) or nil
 end
 
+-- 1.4.5 (plan 11): lo que cuesta comprárselo a un comerciante, de lo que
+-- Comercio vio en el juego al abrir su ventana. -> cobre c/u, «Nombre (Zona)», { mapa, x, y } | nil
+function Cs.PrecioComerciante(id)
+	local Co = rawget(_G, "AlfaComercio")
+	if not (type(Co) == "table" and type(Co.Vendedor) == "function") then return nil end
+	local c, quien, pos = llamar(Co.Vendedor, id)
+	if type(c) == "number" and c > 0 then return c, quien, pos end
+	return nil
+end
+
+-- 1.4.5 (plan 11): lo más barato de comprar (comerciante o subasta). -> cobre c/u, "comerciante" | "subasta" | nil
+function Cs.MejorCompra(id)
+	local com = Cs.PrecioComerciante(id)
+	local sub = Cs.Precio(id)
+	if com and (not sub or com <= sub) then return com, "comerciante" end
+	if sub then return sub, "subasta" end
+	return nil
+end
+
 -- Lo que paga el comerciante por uno (cobre) | nil
 function Cs.Venta(id)
 	local CI = rawget(_G, "C_Item")
@@ -220,7 +252,7 @@ function Cs.Como(id)
 	end
 	if D.ES_CUERO[id] then return "juntar", "cuero" end
 	if D.TELA[id] then return "juntar", "tela" end
-	if Cs.Indice().vende[id] then return "comprar", "vendedor" end
+	if Cs.Indice().vende[id] or Cs.PrecioComerciante(id) then return "comprar", "vendedor" end
 	if Cs.Precio(id) then return "comprar", "subasta" end
 	return "conseguir", "botin"
 end
@@ -534,7 +566,9 @@ function Cs.Armar(id, cantidad)
 	local costo, todo = 0, true
 	for _, p in pairs(porItem) do
 		if p.falta > 0 and not p.receta then
-			if p.precio then costo = costo + p.precio * p.falta
+			-- 1.4.5: lo más barato entre el comerciante y la subasta.
+			local c = Cs.MejorCompra(p.item)
+			if c then costo = costo + c * p.falta
 			elseif p.como ~= "vendedor" then todo = false end
 		end
 	end
@@ -570,26 +604,47 @@ function Cs.TextoPaso(p)
 		partes[#partes + 1] = format(L["Te faltan %d."], p.falta)
 	end
 	if p.tipo == "fundir" then
-		partes[#partes + 1] = format(L["%s en una forja (casi siempre junto al instructor de Minería)."],
-			M.Plural(p.veces, L["%d vez"], L["%d veces"]))
+		-- 1.4.5 (plan 12): la forja más cercana de las que ya usaste.
+		local f = Cs.Forja("forja")
+		if f then
+			partes[#partes + 1] = format(L["%s en una forja: la más cercana que ya usaste está en %s."],
+				M.Plural(p.veces, L["%d vez"], L["%d veces"]), Cs.TextoLugar(f))
+		else
+			partes[#partes + 1] = format(L["%s en una forja (casi siempre junto al instructor de Minería)."],
+				M.Plural(p.veces, L["%d vez"], L["%d veces"]))
+		end
 	elseif p.tipo == "fabricar" then
 		local Ofi = Of()
-		local oficio = Ofi and Ofi.Nombre(p.receta.linea) or "?"
+		local oficio = p.receta.linea and Ofi and Ofi.Nombre(p.receta.linea) or L["su oficio"]
 		partes[#partes + 1] = format(L["Con %s, %s."], oficio, M.Plural(p.veces, L["%d vez"], L["%d veces"]))
 		if p.receta.rinde and p.receta.rinde > 1 then partes[#partes + 1] = format(L["Cada una da %s."], N.Numero(p.receta.rinde)) end
-		if p.receta.fuente ~= "fundir" and not p.receta.sabe and Ofi and not Ofi.Habilidad(p.receta.linea) then
+		if p.receta.linea and p.receta.fuente ~= "fundir" and not p.receta.sabe and Ofi and not Ofi.Habilidad(p.receta.linea) then
 			partes[#partes + 1] = format(L["Te falta %s: un instructor te lo enseña."], oficio)
 		end
-		if p.receta.linea == 164 then partes[#partes + 1] = L["Necesitas un yunque (junto al instructor de Herrería)."] end
+		-- 1.4.5 (plan 14): de dónde salió la receta si no es tuya.
+		if p.receta.fuente == "manada" then
+			partes[#partes + 1] = p.receta.quien and format(L["Lo que lleva te lo dijo %s, de tu manada."], p.receta.quien) or L["Lo que lleva te lo dijo tu manada."]
+		end
+		if p.receta.linea == 164 then
+			local y = Cs.Forja("yunque")
+			partes[#partes + 1] = y and format(L["Necesitas un yunque: el más cercano que ya usaste está en %s."], Cs.TextoLugar(y))
+				or L["Necesitas un yunque (junto al instructor de Herrería)."]
+		end
 		if p.receta.linea == 185 then partes[#partes + 1] = L["Necesitas un fuego: una fogata o el de una posada."] end
 	elseif p.como == "recoleccion" then
 		-- Dónde, desde la zona en que estás: las dos primeras opciones (todas en «¿Dónde?»).
 		local ops = Cs.Donde(p.item)
 		for i = 1, min(2, #ops) do partes[#partes + 1] = "\n• " .. format(L["%s: %s"], ops[i].titulo, ops[i].texto) end
 		if #ops > 0 then partes[#partes + 1] = "\n" end
-		local seg, por = Cs.Ritmo()
+		-- 1.4.5 (plan 13): con tu ritmo de verdad (nodos por hora de tus sesiones, por tipo).
+		local seg, por, tuyo, porHora = Cs.Ritmo(Cs.TipoNodo(p.item))
 		local nodos = ceil(p.falta / por)
-		partes[#partes + 1] = format(L["Unos %s nodos (≈ %s)."], N.Numero(nodos), N.Duracion and N.Duracion(nodos * seg, true) or (ceil(nodos * seg / 60) .. " min"))
+		local dura = N.Duracion and N.Duracion(nodos * seg, true) or (ceil(nodos * seg / 60) .. " min")
+		if tuyo and porHora then
+			partes[#partes + 1] = format(L["Unos %s nodos (≈ %s a tu ritmo: %s nodos por hora)."], N.Numero(nodos), dura, N.Numero(porHora))
+		else
+			partes[#partes + 1] = format(L["Unos %s nodos (≈ %s)."], N.Numero(nodos), dura)
+		end
 		-- 1.4.3 (revisión): una cuenta de más de 8 h se dice como lo que es.
 		if nodos * seg > Cs.TOPE_MIN * 60 then
 			partes[#partes + 1] = p.precio and L["Es muchísimo para juntarlo: comprarlo te sale mejor."] or L["Es muchísimo para juntarlo de una vez: pártelo en varios días."]
@@ -599,23 +654,74 @@ function Cs.TextoPaso(p)
 	elseif p.como == "cuero" then
 		partes[#partes + 1] = L["Se desuella de bestias (Desuello)."]
 	elseif p.como == "vendedor" then
-		local v = Cs.Vendedor(p.item)
-		partes[#partes + 1] = v and v.npcName and format(L["Lo vende %s (%s)."], v.npcName, nombreZona(v.map)) or L["Lo venden los comerciantes."]
+		local _, quien = Cs.PrecioComerciante(p.item)
+		local v = not quien and Cs.Vendedor(p.item)
+		if quien then partes[#partes + 1] = format(L["Lo vende %s."], quien)
+		elseif v and v.npcName then partes[#partes + 1] = format(L["Lo vende %s (%s)."], v.npcName, nombreZona(v.map))
+		else partes[#partes + 1] = L["Lo venden los comerciantes."] end
 	elseif p.como == "botin" then
 		partes[#partes + 1] = L["Sale de botín o en la subasta: «Guíame» busca de dónde."]
+		-- 1.4.5 (plan 14): dicho claro, sin inventar.
+		partes[#partes + 1] = L["Si se fabrica, Alfa aún no sabe qué lleva: abre ese oficio una vez (con cualquiera de tus personajes) o pregúntale a tu manada."]
 	end
-	if p.precio and p.como ~= "vendedor" then
-		partes[#partes + 1] = format(L["En la subasta: ≈ %s c/u (%s por los %d)."], N.DineroTexto(p.precio, true), N.DineroTexto(p.precio * p.falta, true), p.falta)
-	end
+	local cmp = Cs.Comparar(p)
+	if cmp then partes[#partes + 1] = cmp end
 	return (concat(partes, " "):gsub(" ?\n ?", "\n"))
 end
 
--- Tu ritmo al juntar: segundos por nodo, objetos por nodo, si es tuyo.
-function Cs.Ritmo()
+-- 1.4.5 (plan 11): comprar al comerciante contra la subasta (contra juntar
+-- ya lo dice el paso con su tiempo). -> texto | nil
+function Cs.Comparar(p)
+	local falta = p.falta or 0
+	if falta <= 0 then return nil end
+	local com = Cs.PrecioComerciante(p.item)
+	local sub = p.precio
+	local partes = {}
+	if com then
+		partes[#partes + 1] = format(L["Con el comerciante: ≈ %s c/u (%s por los %d)."], N.DineroTexto(com, true), N.DineroTexto(com * falta, true), falta)
+	end
+	if sub then
+		partes[#partes + 1] = format(L["En la subasta: ≈ %s c/u (%s por los %d)."], N.DineroTexto(sub, true), N.DineroTexto(sub * falta, true), falta)
+	end
+	if com and sub then
+		if com < sub then partes[#partes + 1] = L["Comprarlo al comerciante te sale más barato."]
+		elseif sub < com then partes[#partes + 1] = L["En la subasta te sale más barato."] end
+	end
+	if #partes == 0 then return nil end
+	return concat(partes, " ")
+end
+
+-- De qué nodo sale (para tu ritmo por tipo). -> "mineria" | "hierbas" | nil
+function Cs.TipoNodo(item)
 	local R = AR()
-	local seg, por = nil, nil
-	if R and type(R.Ritmo) == "function" then seg, por = llamar(R.Ritmo) end
-	return seg or Cs.SEG_NODO, por or Cs.POR_NODO, seg ~= nil
+	return R and type(R.TipoDe) == "function" and llamar(R.TipoDe, item) or nil
+end
+
+-- 1.4.5 (plan 12): la forja o el yunque más cercano de los que ya usaste (Comercio). -> lugar | nil
+function Cs.Forja(tipo)
+	local Co = rawget(_G, "AlfaComercio")
+	if not (type(Co) == "table" and type(Co.ForjaCercana) == "function") then return nil end
+	local f = llamar(Co.ForjaCercana, tipo)
+	return type(f) == "table" and f.mapa and f or nil
+end
+
+-- «Forja (Orgrimmar) · 120 yd»
+function Cs.TextoLugar(f)
+	local t = format(L["%s (%s)"], f.nombre or "?", nombreZona(f.mapa))
+	if f.distancia then
+		local d = distancia({ distancia = f.distancia })
+		if d then t = t .. " · " .. d end
+	end
+	return t
+end
+
+-- Tu ritmo al juntar: segundos por nodo, objetos por nodo, si es tuyo, nodos por hora.
+-- 1.4.5 (plan 13): con `tipo`, el de ese tipo de nodo si ya hay bastante medido.
+function Cs.Ritmo(tipo)
+	local R = AR()
+	local seg, por, _, porHora = nil, nil, nil, nil
+	if R and type(R.Ritmo) == "function" then seg, por, _, porHora = llamar(R.Ritmo, tipo) end
+	return seg or Cs.SEG_NODO, por or Cs.POR_NODO, seg ~= nil, porHora or (seg and floor(3600 / max(1, seg) + 0.5)) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -693,9 +799,23 @@ function Cs.Ir(p, boton)
 		local _, banco = Cs.Tienes(item)
 		return cerca(banco > 0 and "bank" or "mailbox")
 	elseif tipo == "fundir" then
+		-- 1.4.5 (plan 12): a la forja más cercana que ya usaste; si no conoces
+		-- ninguna, al instructor de Minería (casi siempre hay una al lado).
+		local f = Cs.Forja("forja")
+		if f and flecha(f.mapa, f.x, f.y, f.nombre or L["Forja"]) then
+			M.Empezar()
+			return true
+		end
 		return cerca("trainer", 186)
 	elseif tipo == "fabricar" then
-		if oficio == 164 then return cerca("trainer", 164) end
+		if oficio == 164 then
+			local y = Cs.Forja("yunque")
+			if y and flecha(y.mapa, y.x, y.y, y.nombre or L["Yunque"]) then
+				M.Empezar()
+				return true
+			end
+			return cerca("trainer", 164)
+		end
 		if oficio == 185 then return cerca("innkeeper") end
 		local Ofi = Of()
 		if oficio and Ofi and not Ofi.Habilidad(oficio) then return cerca("trainer", oficio) end
@@ -717,6 +837,12 @@ function Cs.Ir(p, boton)
 		end
 		return Cs.LlevarA(item, ops[1] and ops[1].zona or nil, falta)
 	elseif como == "vendedor" then
+		-- 1.4.5 (plan 11): el comerciante donde ya lo compraste (Comercio vio dónde estaba).
+		local _, quien, pos = Cs.PrecioComerciante(item)
+		if type(pos) == "table" and pos.mapa and flecha(pos.mapa, pos.x, pos.y, quien or M.NombreObjeto(item)) then
+			M.Empezar()
+			return true
+		end
 		local v = Cs.Vendedor(item)
 		if v and flecha(v.map, v.x, v.y, v.npcName or M.NombreObjeto(item), v.f) then
 			M.Empezar()
@@ -841,8 +967,8 @@ function Cs.Oro(cobre)
 	end
 	-- 3. Juntar y vender: lo que tu habilidad junta y más vale.
 	local R = AR()
-	local seg, por, tuyo = Cs.Ritmo()
 	for _, tipo in ipairs({ "mineria", "hierbas" }) do
+		local seg, por, tuyo = Cs.Ritmo(tipo) -- 1.4.5: tu ritmo en ese tipo de nodo
 		local lista = R and type(R.LoQueJuntas) == "function" and llamar(R.LoQueJuntas, tipo) or nil
 		local mejor, mp, subasta
 		for _, x in ipairs(type(lista) == "table" and lista or {}) do

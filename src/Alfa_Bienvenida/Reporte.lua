@@ -541,6 +541,7 @@ local function cuadro(padre, o)
 		if usuario and o.alCambiar then K.Llamar(o.alCambiar, self:GetText() or "") end
 	end)
 	if o.soloCopiar then e:SetScript("OnMouseUp", function(self) self:HighlightText() end) end
+	if o.soloCopiar and K.AlCopiar then K.AlCopiar(e, c) end -- 1.4.5 (19): «¡Copiado!»
 	-- La ayuda del cuadro vacío, para escribir.
 	if not o.soloCopiar then
 		c.Ayuda = K.Texto(c, "texto", "textoTenue")

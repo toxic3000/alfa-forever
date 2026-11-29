@@ -82,6 +82,18 @@ local function tarjetaPaso(p, i, total)
 		accion = { texto = Cs.TextoIr(p.tipo, p.como, p.receta and p.receta.linea), icono = "ic-flecha", alClic = function(b) Cs.Ir(p, b) end },
 	}
 	if bolsas >= (p.meta or 1) then d.estado = { texto = L["Hecho"], tono = "exito" } end
+	-- 1.4.5 (plan 14): lo que Alfa no sabe cómo se hace, a tu manada.
+	local Co = rawget(_G, "AlfaComercio")
+	if p.como == "botin" and type(Co) == "table" and type(Co.PreguntarMateriales) == "function" then
+		d.secundaria = { texto = L["Preguntar a mi manada"], alClic = function()
+			local ok, _, texto = Co.PreguntarMateriales(p.item)
+			if ok then
+				M.Aviso(nombre, L["Le pregunté a tu manada qué lleva. Si alguien sabe, el plan se rehace solo."], { icono = "ic-oficios" })
+			elseif texto then
+				M.Aviso(nombre, texto, { icono = "ic-aviso", tono = "aviso" })
+			end
+		end }
+	end
 	return d
 end
 
@@ -94,7 +106,7 @@ local function pintarPlan()
 		partes[1] = format(L["¡Ya tienes los %d entre tus bolsas, tu banco y tus personajes!"], plan.cantidad)
 	else
 		partes[1] = L["Los pasos, de lo primero a lo último. Cada «Llévame» te dice a dónde y la flecha te guía."]
-		if plan.costo then partes[#partes + 1] = format(L["Comprar los materiales en la subasta: ≈ %s."], N.DineroTexto(plan.costo, true)) end
+		if plan.costo then partes[#partes + 1] = format(L["Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s."], N.DineroTexto(plan.costo, true)) end
 		if plan.precioHecho then partes[#partes + 1] = format(L["Comprarlo ya hecho: ≈ %s."], N.DineroTexto(plan.precioHecho, true)) end
 	end
 	ui.resumen:Set(table.concat(partes, " "))
@@ -277,6 +289,11 @@ local function pronto()
 	N.Una("rutas.conseguir", 0.5, rehacer)
 end
 A.RegisterEvent("BAG_UPDATE_DELAYED", pronto)
+-- 1.4.5 (plan 14): tu manada dijo qué lleva una receta: el índice se rehace.
+if A.On then A.On("ALFA_MATERIALES", function()
+	Cs.Indice(true)
+	pronto()
+end) end
 A.RegisterEvent("PLAYER_MONEY", pronto)
 A.RegisterEvent("ZONE_CHANGED_NEW_AREA", function()
 	Cs.OlvidarDonde()

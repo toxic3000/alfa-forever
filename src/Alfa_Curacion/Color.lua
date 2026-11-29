@@ -258,6 +258,32 @@ end
 ---------------------------------------------------------------------------
 -- El selector de colores del juego (fuera de combate: es una ventana del juego)
 ---------------------------------------------------------------------------
+-- 1.4.5 (plan 1.4.4, mejora 2): ¿SetupColorPickerAndShow llama ShowUIPanel
+-- por dentro en Forever? Mientras Alfa abre el selector, un gancho seguro
+-- (hooksecurefunc: no contamina nada) mira si el juego lo mete en su gestor
+-- de paneles. Si pasa: se anota una vez en /alfa errores y, desde entonces,
+-- Alfa lo abre a la antigua (solo :Show(), AlfaNucleoDB.curacion.selectorSinPanel).
+local abriendo, vigilado = false, false
+local function vigilarPanel()
+	if vigilado then return end
+	local h, mostrar = rawget(_G, "hooksecurefunc"), rawget(_G, "ShowUIPanel")
+	if type(h) ~= "function" or type(mostrar) ~= "function" then return end
+	vigilado = true
+	h("ShowUIPanel", function(marco)
+		if not abriendo or marco == nil or marco ~= rawget(_G, "ColorPickerFrame") then return end
+		M.selectorConPanel = true
+		local d = N.Datos(ID)
+		if not d.selectorSinPanel then
+			d.selectorSinPanel = true
+			if N.AnotarError then
+				N.AnotarError("Interface/AddOns/Alfa_Curacion/Color.lua: SetupColorPickerAndShow abrió el selector con ShowUIPanel (desde ahora Alfa lo abre solo con :Show())", nil)
+			end
+		end
+	end)
+end
+M.VigilarPanelColor = vigilarPanel
+function M.SelectorSinPanel() return N.Datos(ID).selectorSinPanel == true end
+
 function M.ElegirColor()
 	if M.EnCombate() then
 		N.Imprimir(L["Se puede al salir de combate."])
@@ -274,14 +300,20 @@ function M.ElegirColor()
 	local function cancelar() N.Set(ID, "colorUnico", antes) end
 	-- Elegir un color ya es querer «Un solo color».
 	if M.ModoColor() ~= "unico" then N.Set(ID, "colorModo", "unico") end
-	if CP.SetupColorPickerAndShow then
+	if CP.SetupColorPickerAndShow and not M.SelectorSinPanel() then
+		vigilarPanel()
+		abriendo = true
 		local ok = pcall(CP.SetupColorPickerAndShow, CP, { r = r, g = g, b = b, hasOpacity = false,
 			swatchFunc = poner, cancelFunc = cancelar })
+		abriendo = false
 		return ok
 	end
-	-- El selector de antes (sin SetupColorPickerAndShow).
+	-- El selector de antes (sin SetupColorPickerAndShow, o si este usa ShowUIPanel).
 	CP.func, CP.swatchFunc, CP.cancelFunc, CP.hasOpacity, CP.previousValues = poner, poner, cancelar, false, antes
+	CP.opacityFunc = nil
 	if CP.SetColorRGB then pcall(CP.SetColorRGB, CP, r, g, b) end
+	local rueda = type(CP.Content) == "table" and CP.Content.ColorPicker
+	if type(rueda) == "table" and rueda.SetColorRGB then pcall(rueda.SetColorRGB, rueda, r, g, b) end
 	-- 1.4.3: nunca ShowUIPanel desde Alfa: mete el selector en el gestor de
 	-- paneles del juego y lo contamina (luego otras ventanas no pueden hacer
 	-- acciones protegidas, como comprar una casilla del banco). Solo :Show().
@@ -302,3 +334,17 @@ A.On("SETTING_CHANGED", function(path)
 	end
 	M.RepintarColor()
 end)
+
+-- 1.4.5 (plan 1.4.4, mejora 2): lo que se confirma en el juego (/alfa confirmar).
+if type(M.EN) == "table" then
+	M.EN["Selector de color de Curación"] = "Healing color picker"
+	M.EN["1. En Curación > Color elige «Un solo color» y toca «Elegir color».\n2. Elige un color y cierra el selector.\n3. Abre el banco y compra una casilla (o cualquier botón del juego que pida un clic tuyo).\n4. Escribe /alfa errores.\nFunciona si: el color se pone, el juego no bloquea nada después y /alfa errores no dice «ShowUIPanel». Si lo dice, Alfa ya cambió solo a la forma segura: prueba otra vez."] = "1. In Healing > Color pick «One color» and tap «Pick color».\n2. Pick a color and close the picker.\n3. Open the bank and buy a slot (or any game button that needs your click).\n4. Type /alfa errores.\nIt works if: the color applies, the game blocks nothing afterwards and /alfa errores doesn't say «ShowUIPanel». If it does, Alfa already switched to the safe way on its own: try again."
+	M.EN["Curación"] = M.EN["Curación"] or "Healing"
+end
+if N.Confirmar then
+	N.Confirmar("curacion", {
+		{ id = "selectorColor", area = L["Curación"], titulo = L["Selector de color de Curación"],
+			texto = L["1. En Curación > Color elige «Un solo color» y toca «Elegir color».\n2. Elige un color y cierra el selector.\n3. Abre el banco y compra una casilla (o cualquier botón del juego que pida un clic tuyo).\n4. Escribe /alfa errores.\nFunciona si: el color se pone, el juego no bloquea nada después y /alfa errores no dice «ShowUIPanel». Si lo dice, Alfa ya cambió solo a la forma segura: prueba otra vez."],
+			abrir = function() N.Abrir(ID) end },
+	})
+end

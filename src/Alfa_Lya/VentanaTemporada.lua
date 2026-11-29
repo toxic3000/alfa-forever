@@ -127,6 +127,7 @@ local function cuadroCopiar(padre)
 	end)
 	e:SetScript("OnMouseUp", function(self) self:HighlightText() end)
 	e:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+	if K.AlCopiar then K.AlCopiar(e, c) end -- 1.4.5 (19): «¡Copiado!»
 	c:SetScript("OnMouseDown", function() e:SetFocus() end)
 	c:SetScript("OnShow", function() c.Pista:Show() end)
 	c:SetScript("OnHide", function() c.Pista:Hide() end)

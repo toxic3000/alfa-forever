@@ -14,35 +14,29 @@
 
 ---
 
-## 🆕 New in 1.4.3 — your plan to get it / Lo nuevo: tu plan para conseguirlo
+## 🆕 New in 1.4.5 — no strings attached / Lo nuevo: sin ataduras
 
-**Buying bank slots works again, the dungeon map and compass, plans made to measure ("I want 40 bars") and 150 more improvements.** · **Comprar casillas del banco otra vez sin problemas, el mapa y la brújula de las mazmorras, planes a tu medida («quiero 40 lingotes») y 150 mejoras más.**
-
-![The dungeon map](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/69-143-mapa.png)
-
-**🗺️ The dungeon map / El mapa de la mazmorra** — inside a dungeon, the bosses in their place on the map, numbered in order, with the dotted path between them; the ones you beat dim with a check mark and the final boss is bigger. In there the game doesn't tell any addon your exact position, so Alfa doesn't make one up: it marks the room you're in or the stretch between the last boss and the next. · Dentro de la mazmorra, los jefes en su lugar del plano, numerados en su orden, con el camino punteado entre ellos; los que cayeron se apagan con su palomita y el jefe final va más grande. Ahí dentro el juego no le dice a ningún addon tu posición exacta, así que Alfa no la inventa: te marca la sala en la que estás o el tramo entre el último jefe y el siguiente.
+**A dungeon compass with a real ring, gold plans that learn from you, a lighter Alfa and the first step for Alfa to stand on its own.** · **La brújula de la mazmorra con aro de verdad, planes de oro que aprenden de ti, Alfa más ligero y el primer paso para que Alfa camine por su cuenta.**
 
 ![The dungeon compass](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/70-143-brujula.png)
 
-**🧭 The compass / La brújula** — a small plate with the next boss, how many are down, the room you're in and which way it is. Your map key (M) opens Alfa's map inside a dungeon (Alt+M, the game's); outside, everything as always. · Una placa chica con el siguiente jefe, cuántos van, la sala en la que estás y hacia dónde queda. Tu tecla del mapa (M) abre el de Alfa dentro de la mazmorra (Alt+M, el del juego); afuera, todo como siempre.
+**🧭 The dungeon map and compass / El mapa y la brújula de la mazmorra** — hover a boss on the map and it tells you the tip for your role; the entrance is marked with its gate and the dotted path starts there; the compass has its own ring (N, S, E, W) that turns with you and a bigger arrow, and if the next boss is on another floor it says "Go up" or "Go down", with "See that floor". Optional and off by default: rooms shared with your guild, so "You're around here" works from your very first visit. · Pasa el ratón por un jefe del mapa y te dice el consejo para tu papel; la entrada sale marcada con su reja y el camino punteado empieza ahí; la brújula trae su propio aro (N, S, E, O) que gira contigo y una flecha más grande, y si el siguiente jefe está en otro piso te dice «Sube» o «Baja», con «Ver ese piso». Opcional y apagado de fábrica: salas compartidas con tu hermandad, para que «Estás por aquí» funcione desde tu primera visita.
 
-![A plan to get it](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/71-143-conseguir.png)
+**💰 Gold plans that learn from you / Planes de oro que aprenden de ti** — Alfa learns each vendor's price as you visit them, so your plan compares vendor, auction and gathering and takes you to the cheapest; it remembers where you smelted or smithed, and "To the forge" takes you to the nearest one; your plans' times follow your real gathering pace; and materials for recipes you haven't opened come from your characters, the game, or by asking your pack. · Alfa aprende el precio de cada comerciante que visitas: tu plan compara comerciante, subasta y juntarlo, y te lleva al más barato; recuerda dónde fundiste o forjaste, y «A la forja» te lleva a la más cercana; los tiempos de tus planes van a tu ritmo real de recolección; y los materiales de recetas que aún no abres salen de tus personajes, del juego o preguntándole a tu manada.
 
-**🎯 A plan to get… / Un plan para conseguir…** (`/alfa conseguir`, or the first option in "Make gold") — type "40 copper bars", "20 silk cloth" or "100 gold" and Alfa builds the steps: it subtracts what you already have in bags, bank and other characters, tells you **where** to gather each thing from the zone you're in (the nearest, the recommended and the one with most nodes, each with "Take me"), compares buying at the auction house with gathering, and tells you how many times to smelt or craft. · Escribe «40 lingotes de cobre», «20 tela de seda» o «100 de oro» y Alfa arma los pasos: descuenta lo que ya tienes en bolsas, banco y otros personajes, te dice **dónde** juntar cada cosa según la zona en la que estás (la más cercana, la recomendada y la de más nodos, cada una con «Llévame»), compara comprarlo en la subasta con juntarlo y te dice cuántas veces fundir o fabricar.
+**⌨️ More comfortable / Más cómodo** — Esc clears the search box; Alfa's menus work with ↑, ↓, Enter and Esc (never in combat and without taking the game's keys); "Copied!" when you copy with Ctrl+C; Shift+click an item to paste it into your La Jauría requests; and tabs no longer get cut off in Russian or German. · Esc borra el buscador; los menús de Alfa se manejan con ↑, ↓, Enter y Esc (nunca en combate y sin quitarle teclas al juego); «¡Copiado!» al copiar con Ctrl+C; Mayús+clic en un objeto lo pega en tus encargos de La Jauría; y las pestañas ya no se cortan en ruso ni en alemán.
 
-![I want 100 gold](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/72-143-oro.png)
-
-**💰 "100 gold" / «100 de oro»** — the ways that earn you the most gold per hour, best first and with their time; nothing that takes you more than 8 hours. · Las formas que más oro por hora te dejan, la mejor primero y con su tiempo; nada que te lleve más de 8 horas.
-
-![Game bank](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/73-143-banco.png)
-
-**🏦 Buying bank slots, fixed / Comprar casillas del banco, arreglado** — when you buy, the game's bank comes to the front and nothing from Alfa covers it. New **"Game bank"** button (or `/alfa banco juego`): your next visit shows the game's own bank, untouched by Alfa. The mailbox, auction house and vendor keep their tabs in sight too. · Al comprar, el banco del juego queda al frente y nada de Alfa lo tapa. Nuevo botón **«Banco del juego»** (o `/alfa banco juego`): tu siguiente visita sale con el banco del juego, sin que Alfa lo toque. El buzón, la subasta y el comerciante también dejan ver sus pestañas.
-
-**✨ And 150 more / Y 150 mejoras más** — a summary when the dungeon ends and Lya's tip before each boss; "Which reward suits me?"; "You already have it in the bank"; bags sorted by use and a search across every character's bank (`/alfa banco <text>`); 24 Alfa achievements of its own (`/alfa logros`); "What happened this week" (`/alfa semana`); `/alfa seguro` to turn off this version's new things in one click; and Alfa lighter while you follow a guide. · Un resumen al terminar la mazmorra y el consejo de Lya antes de cada jefe; «¿Qué recompensa me conviene?»; «Ya lo tienes en el banco»; bolsas por uso y buscar en el banco de todos tus personajes (`/alfa banco <texto>`); 24 logros propios de Alfa (`/alfa logros`); «Lo que pasó en la semana» (`/alfa semana`); `/alfa seguro` para apagar de un clic lo nuevo de esta versión; y Alfa más ligero mientras sigues una guía. [Full notes / Notas completas](https://github.com/toxic3000/alfa-forever/blob/main/CHANGELOG.md)
+**🪶 Lighter and more its own / Más ligero y más tuyo** — on login the tracker paints 2 times instead of 10, and the arrow and tracker barely use anything. And the first step for Alfa to have its own engine, data and guides: from this version on, nothing new leans on the engine it was born from. · Al entrar, el rastreador se pinta 2 veces en vez de 10, y la flecha y el rastreador casi no gastan nada. Y el primer paso para que Alfa tenga motor, datos y guías propios: desde esta versión, nada nuevo se apoya en el motor del que nació. [Full notes / Notas completas](https://github.com/toxic3000/alfa-forever/blob/main/CHANGELOG.md)
 
 > If something breaks, tell us with `/alfa reportar`, on [Discord](https://discord.gg/hUNjA6BJwh), in the comments or on [GitHub](https://github.com/toxic3000/alfa-forever/issues). · Si algo falla, avísanos con `/alfa reportar`, en el [Discord de La Jauría](https://discord.gg/hUNjA6BJwh), en los comentarios o en [GitHub](https://github.com/toxic3000/alfa-forever/issues).
 
 ---
+
+## 1.4.4 and 1.4.3 — your plan to get it / tu plan para conseguirlo
+
+![The dungeon map](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/69-143-mapa.png)
+
+**1.4.3:** the dungeon map and compass, **A plan to get…** (`/alfa conseguir`: "40 copper bars" or "100 gold", with where to gather each thing and the ways that earn the most gold per hour), buying bank slots fixed with the **"Game bank"** button (`/alfa banco juego`), and 150 more improvements. **1.4.4:** a deep review of all of it — 23 bugs found and fixed before they reached you. · **1.4.3:** el mapa y la brújula de la mazmorra, **Un plan para conseguir…** (`/alfa conseguir`: «40 lingotes de cobre» o «100 de oro», con dónde juntar cada cosa y las formas que más oro por hora te dejan), comprar casillas del banco arreglado con el botón **«Banco del juego»** (`/alfa banco juego`) y 150 mejoras más. **1.4.4:** una revisión a fondo de todo eso: 23 errores encontrados y arreglados antes de que te tocaran.
 
 ## 1.4.2 — your hunter's card / tu ficha de cazador
 
@@ -54,15 +48,9 @@
 
 **Clicks, camera and volume are yours again**, and nothing invisible of Alfa catches your mouse; "Close my quests" with checkboxes, material sources to choose from, and the elevator on the arrow. · **Los clics, la cámara y el volumen vuelven a ser tuyos**, y nada invisible de Alfa atrapa tu ratón; «Cerrar mis misiones» con casillas, fuentes de materiales para elegir y el elevador en la flecha.
 
-## 1.4.0 — the steady pack / la manada firme
-
-![Alfa's window](https://raw.githubusercontent.com/toxic3000/alfa-forever/main/curseforge/galeria/49-140-ventana-hoy.png)
-
-**A new look, everything moves, faster and steadier** — a window with a sidebar and a Today cover, cinematic announcements, `/alfa acomodar` to move everything, your faction's theme, `/alfa temporada`, guides that load only your level range and two screens redone. · Ventana con barra lateral y portada en Hoy, anuncios de cine, `/alfa acomodar` para mover todo, la temática de tu bando, `/alfa temporada`, guías que cargan solo tu tramo de niveles y dos pantallas rehecho.
-
 ## Earlier / Antes
 
-**1.3.9** close my quests, Alfa's own profession guides, the travel card, the Big Bad Wolf bug reports and dungeons from the inside · **1.3.8** two screens, item lock, angler level and the Encyclopedia's labels · **1.3.7** every zone announced, notices that wait their turn, the damage meter and your gold once. · **1.3.9** cerrar mis misiones, guías de profesión propias, la tarjeta de viaje, el Lobo Malo y las mazmorras por dentro · **1.3.8** dos pantallas, candado, nivel de pescador y etiquetas en la Enciclopedia · **1.3.7** cada zona se anuncia, avisos que esperan su turno, el medidor y tu oro una sola vez. [All notes / Todas las notas](https://github.com/toxic3000/alfa-forever/blob/main/CHANGELOG.md)
+**1.4.0** a window with a sidebar, cinematic announcements, `/alfa acomodar` to move everything and guides that load only your level range · **1.3.9** close my quests, Alfa's own profession guides, the travel card, the Big Bad Wolf bug reports and dungeons from the inside · **1.3.8** two screens, item lock, angler level and the Encyclopedia's labels · **1.3.7** every zone announced, notices that wait their turn, the damage meter and your gold once. · **1.4.0** ventana con barra lateral, anuncios de cine, `/alfa acomodar` para mover todo y guías que cargan solo tu tramo de niveles · **1.3.9** cerrar mis misiones, guías de profesión propias, la tarjeta de viaje, el Lobo Malo y las mazmorras por dentro · **1.3.8** dos pantallas, candado, nivel de pescador y etiquetas en la Enciclopedia · **1.3.7** cada zona se anuncia, avisos que esperan su turno, el medidor y tu oro una sola vez. [All notes / Todas las notas](https://github.com/toxic3000/alfa-forever/blob/main/CHANGELOG.md)
 
 ---
 

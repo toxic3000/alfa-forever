@@ -35,6 +35,8 @@ Pila.lua
 Subastas.lua
 Reponer.lua
 Grises.lua
+Forjas.lua
+RecetasManada.lua
 Reventa.lua
 OroHora.lua
 VentanaOficios.lua

@@ -435,3 +435,6 @@ M.EN["Lo que me perdí"] = "What I missed"
 M.EN["Cómo va Alfa"] = "How Alfa is doing"
 M.EN["Modo seguro (apagar o devolver lo nuevo)"] = "Safe mode (turn off or bring back what's new)"
 M.EN["Reportar a Toxic"] = "Report to Toxic"
+
+-- 1.4.5: experiencia (área ux)
+M.EN["¡Copiado!"] = "Copied!"

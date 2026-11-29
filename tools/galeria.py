@@ -183,8 +183,8 @@ VISTAS = [
     # 1.4.3 (tools/banco/galeria143.lua): el mapa de la mazmorra, tu plan para conseguirlo y el banco.
     ("shot-143-mapa.png", "El mapa de la mazmorra", "Los jefes en su lugar y en su orden, el camino punteado y por dónde vas.",
      "The bosses in their place and order, the dotted path and where you are."),
-    ("shot-143-brujula.png", "La brújula de la mazmorra", "El siguiente jefe, cuántos van, la sala en la que estás y hacia dónde queda.",
-     "The next boss, how many are down, the room you're in and which way it is."),
+    ("shot-143-brujula.png", "La brújula de la mazmorra", "Su aro gira contigo: el siguiente jefe, la sala en la que estás y hacia dónde queda.",
+     "Its ring turns with you: the next boss, the room you're in and which way it is."),
     ("shot-143-conseguir.png", "Un plan para conseguirlo", "Dices qué y cuánto; Alfa descuenta lo que ya tienes y te dice dónde juntar cada cosa.",
      "Say what and how much; Alfa counts what you already have and tells you where to gather it."),
     ("shot-143-oro.png", "Quiero 100 de oro", "Las formas que más oro por hora te dejan, la mejor primero y con su tiempo.",
@@ -394,6 +394,15 @@ def banner():
     return im
 
 
+def nombre_de(archivo: str) -> str:
+    """shot-g-inicio.png -> inicio.png (el nombre de la imagen sin su número)."""
+    nombre = archivo[len("shot-"):]
+    for prefijo in ("g-", "v-"):
+        if nombre.startswith(prefijo):
+            nombre = nombre[len(prefijo):]
+    return nombre
+
+
 def main() -> int:
     SALIDA.mkdir(parents=True, exist_ok=True)
     faltan = [a for a, *_ in VISTAS if not (BANCO / a).exists()]
@@ -407,11 +416,24 @@ def main() -> int:
     if desc.exists():
         import re as _re
         enlazadas = set(_re.findall(r"galeria/([\w.\-]+\.png)", desc.read_text(encoding="utf-8")))
-    for viejo in SALIDA.glob("*.png"):
-        if viejo.name in enlazadas:
-            continue
-        if not any(viejo.name.endswith(a[len("shot-"):]) for a in faltan):
-            viejo.unlink()
+    # 1.4.5: también las que enlazan el README, el CHANGELOG, los anuncios y la
+    # web (docs/web/img guarda su copia en JPG con el mismo nombre).
+    import re as _re
+    otros = [RAIZ / "README.md", RAIZ / "CHANGELOG.md", *(RAIZ / "docs" / "anuncios").glob("*.md"),
+             *(RAIZ / "docs" / "web").rglob("*.html")]
+    for o in otros:
+        if o.exists():
+            texto = o.read_text(encoding="utf-8", errors="replace")
+            enlazadas |= {m + ".png" for m in _re.findall(r"(?:galeria|img)/(\d\d-[\w.\-]+?)\.(?:png|jpg)", texto)}
+    # 1.4.5 (27): nunca borra nada. Una imagen vieja que ya no sale de VISTAS
+    # ni la enlaza la descripción se queda y se avisa (unas notas ya publicadas
+    # o el Discord pueden enlazarla; en la 1.4.4 hubo que restaurar 7 a mano).
+    nuevas = {"00-portada.png", "00-banner.png"} | {f"{i:02d}-{nombre_de(a)}" for i, (a, *_) in enumerate(VISTAS, 1)}
+    sobran = sorted(v.name for v in SALIDA.glob("*.png")
+                    if v.name not in nuevas and v.name not in enlazadas and not v.name.startswith("juego-"))
+    if sobran:
+        print(f"AVISO: {len(sobran)} imágenes viejas ya no salen de la galería ni las enlaza la descripción, el README, el CHANGELOG ni la web; "
+              "se quedan (bórralas a mano si de verdad sobran): " + ", ".join(sobran))
     # 1.4.0 (86): la portada con la ventana nueva, si el banco ya la dibujó.
     atras = BANCO / "shot-140-ventana-rutas.png"
     frente = BANCO / "shot-140-ventana-hoy.png"
@@ -422,10 +444,7 @@ def main() -> int:
     for i, (archivo, titulo, es, en) in enumerate(VISTAS, 1):
         if archivo in faltan:
             continue
-        nombre = archivo[len("shot-"):]
-        for prefijo in ("g-", "v-"):
-            if nombre.startswith(prefijo):
-                nombre = nombre[len(prefijo):]
+        nombre = nombre_de(archivo)
         vista = Image.open(BANCO / archivo)
         if archivo == "shot-142-ficha.png":
             vista = modelo_ficha(vista)

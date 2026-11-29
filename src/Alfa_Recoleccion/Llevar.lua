@@ -460,6 +460,15 @@ AlfaRecoleccion.Elegir = function(cosa, dueno, alListo) return Ll.Elegir(cosa, d
 AlfaRecoleccion.Llevar = function(cosa, op) return Ll.Llevar(cosa, op) end
 AlfaRecoleccion.Zonas = function(op) return Ll.Zonas(op) end
 AlfaRecoleccion.GruposDe = function(item) return Ll.GruposDe(item) end
+-- 1.4.5: de qué tipo de nodo sale ("mineria" | "hierbas") | nil (para tu ritmo por tipo).
+AlfaRecoleccion.TipoDe = function(item)
+	if type(item) ~= "number" then return nil end
+	if Ll.PIEDRAS[item] then return "mineria" end
+	for _, gr in ipairs(M.GRUPOS) do
+		if gr.item == item and (gr.tipo == "mineria" or gr.tipo == "hierbas") then return gr.tipo end
+	end
+	return nil
+end
 AlfaRecoleccion.Motivo = function(z, op) return Ll.Motivo(z, op) end
 AlfaRecoleccion.Puntos = function(clave) return Ll.Puntos(clave) end
 AlfaRecoleccion.Buscar = function(texto) return Ll.Buscar(texto) end
@@ -488,19 +497,50 @@ function Ll.ZonasDeNivel(a, b, tope)
 end
 
 -- Tu ritmo de verdad (tus sesiones de Recolección): segundos por nodo y
--- objetos por nodo. -> segPorNodo, porNodo, nodos | nil (sin datos tuyos)
-function Ll.Ritmo()
+-- objetos por nodo. -> segPorNodo, porNodo, nodos, nodosPorHora | nil (sin datos tuyos)
+-- 1.4.5 (plan 13): con el tiempo de verdad recolectando (s.activo: los huecos
+-- entre nodos seguidos, hasta 5 min; Nodos.lua) y, con `tipo` ("mineria",
+-- "hierbas"...), el de ese tipo si hay bastante. Las sesiones viejas (sin
+-- s.activo) cuentan como antes, de principio a fin, solo si no hay nuevas.
+Ll.RITMO_MIN = 10   -- nodos medidos para creerle a tu ritmo
+function Ll.Ritmo(tipo)
 	local P = N.DatosPersonaje(R.ID)
-	local nodos, seg, objetos = 0, 0, 0
+	local nodos, seg, objetos, total = 0, 0, 0, 0
+	local nT, sT = 0, 0
+	local viejos = { nodos = 0, seg = 0 }
 	for _, s in ipairs(type(P.sesiones) == "table" and P.sesiones or {}) do
-		local n, dur = tonumber(s.total) or 0, (tonumber(s.fin) or 0) - (tonumber(s.inicio) or 0)
-		if n >= 5 and dur >= 120 then
-			nodos, seg = nodos + n, seg + dur
-			for _, q in pairs(type(s.objetos) == "table" and s.objetos or {}) do objetos = objetos + (tonumber(q) or 0) end
+		local n = tonumber(s.total) or 0
+		local obj = 0
+		for _, q in pairs(type(s.objetos) == "table" and s.objetos or {}) do obj = obj + (tonumber(q) or 0) end
+		if type(s.activo) == "number" and type(s.nodosTipos) == "table" then
+			local medidos = 0
+			for _, x in pairs(s.nodosTipos) do medidos = medidos + (tonumber(x) or 0) end
+			if medidos > 0 and s.activo > 0 then
+				nodos, seg = nodos + medidos, seg + s.activo
+				objetos, total = objetos + obj, total + n
+				if tipo then
+					nT = nT + (tonumber(s.nodosTipos[tipo]) or 0)
+					sT = sT + (type(s.activoTipos) == "table" and tonumber(s.activoTipos[tipo]) or 0)
+				end
+			end
+		else
+			local dur = (tonumber(s.fin) or 0) - (tonumber(s.inicio) or 0)
+			if n >= 5 and dur >= 120 then
+				viejos.nodos, viejos.seg = viejos.nodos + n, viejos.seg + dur
+				viejos.obj = (viejos.obj or 0) + obj
+			end
 		end
 	end
-	if nodos < 10 then return nil end
-	return seg / nodos, objetos > 0 and objetos / nodos or nil, nodos
+	if nodos < Ll.RITMO_MIN then
+		-- Sin sesiones nuevas suficientes: las de antes, como antes.
+		if viejos.nodos < Ll.RITMO_MIN then return nil end
+		local sp = viejos.seg / viejos.nodos
+		return sp, (viejos.obj or 0) > 0 and viejos.obj / viejos.nodos or nil, viejos.nodos, math.floor(3600 / sp + 0.5)
+	end
+	local sp = seg / nodos
+	if tipo and nT >= Ll.RITMO_MIN and sT > 0 then sp = sT / nT end
+	local por = total > 0 and objetos > 0 and objetos / total or nil
+	return sp, por, nodos, math.floor(3600 / math.max(1, sp) + 0.5)
 end
 
 -- Lo que puedes juntar con tu habilidad en ese tipo: { { clave, item, nombre, min }, ... }
@@ -516,7 +556,7 @@ function Ll.LoQueJuntas(tipo)
 end
 
 AlfaRecoleccion.ZonasDeNivel = function(a, b, tope) return Ll.ZonasDeNivel(a, b, tope) end
-AlfaRecoleccion.Ritmo = function() return Ll.Ritmo() end
+AlfaRecoleccion.Ritmo = function(tipo) return Ll.Ritmo(tipo) end
 AlfaRecoleccion.LoQueJuntas = function(tipo) return Ll.LoQueJuntas(tipo) end
 AlfaRecoleccion.Habilidad = function(tipo) return R.Habilidad(tipo) end
 AlfaRecoleccion.Pedido = function(cosa) return Ll.Pedido(cosa) end

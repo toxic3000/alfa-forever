@@ -16,7 +16,16 @@
 --   nueva (Inicio/ParaTi.lua), hasta que le das «Entendido».
 --
 --   Ln.Para(puntos, n) -> { punto, ... }   Ln.Perfil() -> { clase, nivel, oficios = { [linea] = rango }, sanador }
---   Ln.PUNTOS (los de la 1.4.3)
+--   Ln.PUNTOS (los de Lya y Hoy; cada uno con su version)
+--
+--   1.4.5 (24): con TODO lo de la versión, no solo lo de Lya. Cada módulo
+--   (la Bienvenida con sus notas y los ajustes nuevos del Núcleo) le pasa sus
+--   puntos con etiquetas, ya traducidos:
+--     AlfaLya.LoNuevoAgregar(id, fn)   fn(version) -> { punto, ... } (se pide
+--                                      cada vez: lo que cambie, sale al día)
+--     Ln.Todos(version) -> los puntos de esa versión: los de Lya + los de cada fuente,
+--                          sin repetir el mismo texto.
+--   Ln.Para(nil, n) usa Ln.Todos(versión de ahora); un punto de otra versión ya no sale.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -80,7 +89,51 @@ Ln.PUNTOS = {
 		ver = abrir(function() N.Abrir("lya") end) },
 	{ icono = "ic-comunidad", texto = "Copia tu historia para presumirla en Discord, sin tu nombre ni tu reino.", peso = 1,
 		ver = abrir(function() N.Abrir("lya") end) },
+	-- 1.4.5 (área ux): lo de la ventana y los menús.
+	{ version = "1.4.5", icono = "ic-buscar", texto = "En la ventana de Alfa, Esc borra lo que buscabas; otro Esc sale del buscador.", peso = 2 },
+	{ version = "1.4.5", icono = "ic-lista", texto = "Los menús de Alfa se manejan con las flechas y Enter (fuera de combate; tus teclas del juego siguen igual).", peso = 2 },
+	{ version = "1.4.5", icono = "ic-oficios", modulo = "manada", texto = "Mayús+clic en un objeto lo pega en «Encargos de oficio» de La Jauría, como en el chat.", peso = 4,
+		ver = abrir(function() N.Abrir("manada") end) },
+	{ version = "1.4.5", icono = "ic-ruta", modulo = "rutas", nivelMin = 10, texto = "Al pasar el ratón por una misión gris de tu registro, Alfa te dice que puedes soltarla.", peso = 3 },
 }
+for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
+
+-- Las fuentes de los demás módulos (1.4.5, 24).
+local FUENTES, ORDEN = {}, {}
+function Ln.Agregar(id, fn)
+	if type(id) ~= "string" or type(fn) ~= "function" then return false end
+	if not FUENTES[id] then ORDEN[#ORDEN + 1] = id end
+	FUENTES[id] = fn
+	return true
+end
+
+local function versionDeAhora()
+	local v = tostring(N.version or "")
+	return v:match("^(%d+%.%d+%.%d+)") or v
+end
+Ln.VersionDeAhora = versionDeAhora
+
+function Ln.Todos(version)
+	version = version or versionDeAhora()
+	local out, vistos = {}, {}
+	local function poner(p, propio)
+		if type(p) ~= "table" or type(p.texto) ~= "string" or p.texto == "" then return end
+		local clave = propio and L[p.texto] or p.texto
+		if vistos[clave] then return end
+		vistos[clave] = true
+		out[#out + 1] = p
+	end
+	for _, p in ipairs(Ln.PUNTOS) do if p.version == version then poner(p, true) end end
+	for _, id in ipairs(ORDEN) do
+		local ok, lista = pcall(FUENTES[id], version)
+		if ok and type(lista) == "table" then
+			for _, p in ipairs(lista) do
+				if type(p) == "table" then p.fuente = p.fuente or id poner(p, false) end
+			end
+		end
+	end
+	return out
+end
 
 local function contiene(lista, x)
 	for _, y in ipairs(lista) do if y == x then return true end end
@@ -122,7 +175,7 @@ local function cuanto(p, yo)
 end
 
 function Ln.Para(puntos, n)
-	puntos = type(puntos) == "table" and puntos or Ln.PUNTOS
+	puntos = type(puntos) == "table" and puntos or Ln.Todos()
 	local yo = Ln.Perfil()
 	local l = {}
 	for i, p in ipairs(puntos) do
@@ -133,7 +186,9 @@ function Ln.Para(puntos, n)
 	local out = {}
 	for i = 1, math.min(n or 4, #l) do
 		local p = l[i].p
-		out[i] = { icono = p.icono or "ic-info", titulo = p.titulo and L[p.titulo] or nil, texto = L[p.texto], ver = p.ver, original = p }
+		-- Los de Lya se traducen aquí; los de otra fuente ya vienen traducidos.
+		local tr = (p.propio or not (p.fuente or p.traducido)) and function(t) return L[t] end or function(t) return t end
+		out[i] = { icono = p.icono or "ic-info", titulo = p.titulo and tr(p.titulo) or nil, texto = tr(p.texto), ver = p.ver, original = p }
 	end
 	return out
 end

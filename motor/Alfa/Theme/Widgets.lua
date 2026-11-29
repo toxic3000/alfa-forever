@@ -1974,7 +1974,15 @@ function W.SearchBox(parent, placeholder, onChange)
 	Theme.Skin(e, "editbox")
 	e:SetScript("OnEditFocusGained", function(self) Theme.SetFocused(self, true) end)
 	e:SetScript("OnEditFocusLost", function(self) Theme.SetFocused(self, false) end)
-	e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	-- Alfa 1.4.5 (17): Esc con algo escrito borra la búsqueda (sigues en el
+	-- campo, como el buscador del Kit); otro Esc sale del campo.
+	e:SetScript("OnEscapePressed", function(self)
+		if (self:GetText() or "") ~= "" then
+			self:SetText("")
+			return
+		end
+		self:ClearFocus()
+	end)
 	e:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 	e:SetScript("OnTextChanged", function(self)
 		local text = self:GetText() or ""
@@ -2021,6 +2029,9 @@ function W.CopyBox(parent, opts)
 	e:SetScript("OnKeyDown", function(self, key)
 		if key == "A" and ((IsControlKeyDown and IsControlKeyDown()) or (IsMetaKeyDown and IsMetaKeyDown())) then self:HighlightText() end
 	end)
+	-- Alfa 1.4.5 (19): Ctrl+C dice «¡Copiado!» (el Kit del Núcleo, si está).
+	local Kit = AlfaNucleo and AlfaNucleo.Kit
+	if Kit and Kit.AlCopiar then Kit.AlCopiar(e, opts.well) end
 	e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 	e:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 	e:SetScript("OnTextChanged", function(self, userInput)
@@ -2672,6 +2683,40 @@ function W.ShellNavHeight(f)
 	return f:GetHeight() - 2 - f.psNavTop - SHELL.footer
 end
 
+-- Alfa 1.4.5 (20): lo que mide el texto de una pestaña. El juego lo mide bien
+-- ya dibujado, pero al armar la ventana por primera vez puede medir de menos
+-- (en ruso salía «Мои мар…»): nunca menos que lo que piden sus letras (las
+-- mismas cuentas que K.AnchoEstimado del Kit).
+local function textoAncho(fs)
+	local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+	return type(w) == "number" and w or 0
+end
+
+local function letrasAncho(texto, tam)
+	if type(texto) ~= "string" or (issecretvalue and issecretvalue(texto)) then return 0 end
+	texto = texto:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	local w, i, n = 0, 1, #texto
+	while i <= n do
+		local c, sig = texto:byte(i), texto:byte(i + 1)
+		if c < 128 then
+			w = w + ((c == 32 and 0.3) or (c >= 65 and c <= 90 and 0.72) or (c >= 97 and c <= 122 and 0.56) or (c >= 48 and c <= 57 and 0.62) or 0.4)
+			i = i + 1
+		elseif c >= 0xE0 then
+			w = w + 1.0
+			i = i + (c >= 0xF0 and 4 or 3)
+		else
+			w = w + ((c == 0xD0 and sig and sig <= 0xAF and 0.78) or ((c == 0xD0 or c == 0xD1) and 0.68) or 0.64)
+			i = i + 2
+		end
+	end
+	return w * (tam or 12)
+end
+
+local function anchoPestana(fs, texto)
+	local _, tam = fs:GetFont()
+	return max(textoAncho(fs), letrasAncho(texto, type(tam) == "number" and tam or 12))
+end
+
 local function shellTab(f, i)
 	local t = f.tabButtons[i]
 	if t then return t end
@@ -2732,7 +2777,7 @@ function W.ShellTabs(f, tabs, active, onSelect)
 			t.Label:SetPoint("CENTER", t, "CENTER", 0, 0)
 		end
 		Theme.Font(t.Label, kit and "small" or "label")
-		t:SetWidth(floor(t.Label:GetStringWidth() + (kit and 40 or 24) + 0.5))
+		t:SetWidth(floor(anchoPestana(t.Label, tabs[i].label) + (kit and 40 or 24) + 0.5))
 		W.Color(t.Label, on and "text" or (kit and "tabRest" or "textDim"))
 		t:ClearAllPoints()
 		t:SetPoint("BOTTOMLEFT", f.TabRow, "BOTTOMLEFT", x, 0)
@@ -2742,6 +2787,26 @@ function W.ShellTabs(f, tabs, active, onSelect)
 	for i = n + 1, #f.tabButtons do f.tabButtons[i]:Hide() end
 	f.TabRow:SetShown(n > 0 or f.psKeepTabRow and true or false)
 	layoutBody(f)
+	-- Alfa 1.4.5 (20): un cuadro después, ya dibujadas, se miden otra vez; si
+	-- alguna quedó angosta para su texto (ruso, alemán), se rehace la fila.
+	f.psTabsArgs = { tabs, active, onSelect }
+	if n > 0 and not f.psTabsRemidiendo and not f.psTabsPendiente and ns.After then
+		f.psTabsPendiente = true
+		ns.After(0, function()
+			f.psTabsPendiente = nil
+			local args = f.psTabsArgs
+			if not (args and f:IsShown()) then return end
+			local falta = false
+			for i = 1, #f.tabButtons do
+				local t = f.tabButtons[i]
+				if t:IsShown() and (textoAncho(t.Label) + 12) > (t:GetWidth() or 0) then falta = true break end
+			end
+			if not falta then return end
+			f.psTabsRemidiendo = true
+			W.ShellTabs(f, args[1], args[2], args[3])
+			f.psTabsRemidiendo = nil
+		end)
+	end
 end
 
 -- Footer buttons: left and right lists of { label, onClick, opts }.

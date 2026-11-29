@@ -86,13 +86,13 @@ end
 -- El banco no dibuja los íconos de las monedas dentro del texto: el dinero va
 -- con sus letras, la otra forma en que Alfa lo escribe.
 local dineroConIconos = N.Dinero
--- Una zona propia de Forever que el banco no conoce: su nombre, como en el juego.
-local infoMapa = C_Map.GetMapInfo
-C_Map.GetMapInfo = function(id)
-  if id == 2521 then return { mapID = id, name = "Isla de Zephras", mapType = 3, parentMapID = 947 } end
-  return infoMapa(id)
-end
 N.Dinero = N.DineroTexto or N.Dinero
+-- 1.4.5 (26): nada de nombres inventados. Las zonas propias de Forever que el
+-- banco no conoce (fuera de BANCO_ZONAS: su C_Map les da «Zona 2521») no
+-- entran a la captura: el plan solo ofrece zonas con su nombre real del juego.
+local function zonaConocida(mapa)
+  return type(BANCO_ZONAS) == "table" and BANCO_ZONAS[mapa] ~= nil
+end
 
 ---------------------------------------------------------------------------
 -- 1. El mapa y la brújula de la mazmorra
@@ -163,6 +163,17 @@ PASO("conseguir", function()
   local Rc = NS_OF("Alfa_Recoleccion")
   local Cs, VC = Ru.Conseguir, Ru.VistaConseguir
   if not (Cs and VC) then NOTE("galeria143", "sin Conseguir") return end
+  local Ll = Rc and Rc.Llevar
+  if Ll and Ll.Puntos then
+    local puntos = Ll.Puntos
+    Ll.Puntos = function(clave)
+      local out = {}
+      for mapa, n in pairs(puntos(clave) or {}) do
+        if zonaConocida(mapa) then out[mapa] = n end
+      end
+      return out
+    end
+  end
   local Cm = A.Compat
   local mw = Cm.MapToWorld
   Cm.MapToWorld = function(m, x, y) return mw(m, x, y, "e") end

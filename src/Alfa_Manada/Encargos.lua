@@ -312,6 +312,64 @@ function AlfaManada.QuienMeLoHace(objeto)
 	return En.PreguntarYDecir(objeto)
 end
 
+---------------------------------------------------------------------------
+-- 1.4.5 (23): Mayús+clic en un objeto (bolsas, banco, enlace del chat) lo pega
+-- en el campo de encargos, como en el chat. El juego manda ese Mayús+clic a
+-- ChatEdit_InsertLink (o ChatFrameUtil.InsertLink): si ningún cuadro del chat
+-- estaba abierto y el campo de encargos tiene el foco, el enlace va ahí.
+-- Nada cambia mientras el campo no tenga el foco.
+--   En.Campo(editBox)  marca un campo como de encargos (La Jauría lo halla solo)
+--   En.Pegar(link)     -> true si lo pegó (la llama el gancho)
+---------------------------------------------------------------------------
+local campos = setmetatable({}, { __mode = "k" })
+function En.Campo(e) if type(e) == "table" then campos[e] = true end end
+
+-- El campo de la página de La Jauría (Pagina.lua: bloque con .Que.Campo y .Preguntar).
+local function esCampo(e)
+	if type(e) ~= "table" then return false end
+	if campos[e] then return true end
+	local c = e.GetParent and e:GetParent()
+	local b = c and c.GetParent and c:GetParent()
+	if type(c) == "table" and type(b) == "table" and rawget(c, "Campo") == e and rawget(b, "Que") == c and rawget(b, "Preguntar") then
+		campos[e] = true
+		return true
+	end
+	return false
+end
+
+function En.Pegar(link)
+	if type(link) ~= "string" or U.Secreto(link) or not link:find("|Hitem:", 1, true) then return false end
+	if not activo() or (InCombatLockdown and InCombatLockdown()) then return false end
+	local e = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+	if not (esCampo(e) and e.HasFocus and e:HasFocus()) then return false end
+	-- Un enlace reemplaza lo escrito: se busca un objeto a la vez.
+	e:SetText(link)
+	if e.SetCursorPosition then e:SetCursorPosition(#link) end
+	return true
+end
+
+do
+	local function gancho(link, ...)
+		-- (el juego ya lo puso en el chat: nada más que hacer)
+		local f = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+		if f and not esCampo(f) then return end
+		En.Pegar(link)
+	end
+	if hooksecurefunc then
+		if type(rawget(_G, "ChatEdit_InsertLink")) == "function" then hooksecurefunc("ChatEdit_InsertLink", gancho) end
+		local CU = rawget(_G, "ChatFrameUtil")
+		if type(CU) == "table" and type(CU.InsertLink) == "function" then hooksecurefunc(CU, "InsertLink", gancho) end
+	end
+end
+
+if N.Confirmar then
+	N.Confirmar("manada", {
+		{ id = "encargosPegar", area = L["Encargos de oficio"], titulo = L["Mayús+clic para pegar un objeto en Encargos"],
+			texto = L["1. Abre La Jauría y haz clic en el campo de «Encargos de oficio».\n2. Abre tus bolsas y haz Mayús+clic en un objeto.\nFunciona si: su enlace queda en el campo (no en el chat) y «Preguntar» busca ese objeto. Con el chat abierto, el enlace va al chat como siempre."],
+			abrir = function() N.Abrir("manada") end },
+	})
+end
+
 A.RegisterCommand("encargo", function(rest)
 	rest = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
 	if rest == "" then

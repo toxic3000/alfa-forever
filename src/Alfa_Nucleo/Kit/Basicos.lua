@@ -871,10 +871,12 @@ function K.Segmentos(padre, opts)
 			local iw = o.icono and 18 or 0
 			-- 1.3.7: antes del primer dibujo el juego puede medir 0 (la pastilla
 			-- salía «Mun…»): nunca menos que un cálculo por letras.
+			-- 1.4.5 (20): el piso mide por letras de verdad (K.AnchoEstimado): el
+			-- ruso y el alemán son más anchos que «medio cuadro por letra» y la
+			-- pestaña salía «Оруж…». Un cuadro después se vuelve a medir (abajo).
 			local function medir(fs, txt)
 				local w = K.Ajustar(fs)
-				local n = type(txt) == "string" and #(txt:gsub("[" .. string.char(128) .. "-" .. string.char(191) .. "]", "")) or 0
-				local minimo = floor(n * K.Tamano("insignia") * 0.5)
+				local minimo = K.AnchoEstimado(txt, K.Tamano("insignia"))
 				if w < minimo then w = minimo fs:SetWidth(w + 1) end
 				return w
 			end
@@ -902,6 +904,27 @@ function K.Segmentos(padre, opts)
 		local usado = max(0, x - gap + dentro)
 		local total = (fila + 1) * alto + fila * 6
 		self:SetSize(max(1, usado), total)
+		-- 1.4.5 (20): el juego mide bien un texto ya dibujado; si al siguiente
+		-- cuadro alguno quedó más ancho que su lugar, se acomoda otra vez (y quien
+		-- lo puso puede rehacer lo de al lado con seg.alRemedir).
+		self.alfaUltAncho = ancho
+		if not self.alfaRemidiendo and not self.alfaRemedirPendiente then
+			self.alfaRemedirPendiente = true
+			K.Despues(0, function()
+				self.alfaRemedirPendiente = nil
+				if not self:IsShown() then return end
+				local falta = false
+				for i = 1, #(self.opciones or {}) do
+					local b = self.botones[i]
+					if b and b:IsShown() and K.AnchoTexto(b.Texto) > K.num(b.Texto:GetWidth(), 0) + 0.5 then falta = true break end
+				end
+				if not falta then return end
+				self.alfaRemidiendo = true
+				self:Acomodar(self.alfaUltAncho)
+				self.alfaRemidiendo = nil
+				if self.alRemedir then K.Llamar(self.alRemedir, self) end
+			end)
+		end
 		return total, usado
 	end
 	seg:SetOpciones(opts.opciones)
@@ -1012,7 +1035,15 @@ end
 ---------------------------------------------------------------------------
 local menu, atrapa
 
+-- 1.4.5 (18): el teclado del menú (flechas y Enter) vive SOLO mientras está
+-- abierto y fuera de combate; al cerrarse (o al empezar una pelea) se suelta.
+local function soltarTeclado()
+	if menu and menu.EnableKeyboard then menu:EnableKeyboard(false) end
+	if menu and menu.lista then menu.lista.alfaCursor = nil end
+end
+
 local function cerrarMenu()
+	soltarTeclado()
 	if menu then menu:Hide() end
 	if atrapa then atrapa:Hide() end
 end
@@ -1094,8 +1125,57 @@ local function armarMenu()
 	-- Para medir los textos y que el menú sea tan ancho como el más largo.
 	menu.Medir = K.Texto(menu, "etiqueta", "texto")
 	menu.Medir:SetAlpha(0)
-	menu:SetScript("OnHide", function() if atrapa then atrapa:Hide() end end)
+	menu:SetScript("OnHide", function() soltarTeclado() if atrapa then atrapa:Hide() end end)
+	-- 1.4.5 (18): ↑/↓ mueven el cursor, Enter elige, Esc cierra; cualquier otra
+	-- tecla sigue al juego (caminar, la barra de acción...). En combate no se toca
+	-- nada (SetPropagateKeyboardInput no se puede llamar entonces): se suelta.
+	menu:SetScript("OnKeyDown", function(self, tecla)
+		if InCombatLockdown and InCombatLockdown() then soltarTeclado() return end
+		local l = self.lista
+		if tecla == "UP" or tecla == "DOWN" then
+			self:SetPropagateKeyboardInput(false)
+			K.MenuCursor(tecla == "UP" and -1 or 1)
+			return
+		end
+		if tecla == "ENTER" or tecla == "NUMPADENTER" then
+			local o = l.alfaCursor and l.datos[l.alfaCursor]
+			if o and not o.separador and not o.apagada then
+				self:SetPropagateKeyboardInput(false)
+				local fn = self.alElegir
+				cerrarMenu()
+				if fn then K.Llamar(fn, o.valor, o) end
+				return
+			end
+		end
+		if tecla == "ESCAPE" then
+			self:SetPropagateKeyboardInput(false)
+			cerrarMenu()
+			return
+		end
+		self:SetPropagateKeyboardInput(true)
+	end)
 	menu:Hide()
+end
+
+-- Mueve el cursor del teclado del menú abierto (d = -1 arriba, 1 abajo),
+-- saltando separadores y opciones apagadas. -> el índice del cursor.
+function K.MenuCursor(d)
+	if not (menu and menu:IsShown()) then return nil end
+	local l = menu.lista
+	local datos = l.datos or {}
+	local n = #datos
+	if n == 0 then return nil end
+	local i = l.alfaCursor or (d > 0 and 0 or n + 1)
+	for _ = 1, n do
+		i = i + d
+		if i < 1 then i = n elseif i > n then i = 1 end
+		local o = datos[i]
+		if o and not o.separador and not o.apagada then break end
+	end
+	l.alfaCursor = i
+	l:IrA(i)
+	l:Refrescar()
+	return i
 end
 
 function K.Menu(dueno, opciones, valor, alElegir, ancho)
@@ -1132,6 +1212,71 @@ function K.Menu(dueno, opciones, valor, alElegir, ancho)
 	menu.alfaSinCapa = InCombatLockdown and InCombatLockdown() and true or nil
 	if not menu.alfaSinCapa then atrapa:Show() end
 	menu:Show()
+	-- 1.4.5 (18): teclado solo fuera de combate; empieza en lo elegido (o en nada).
+	menu.lista.alfaCursor = nil
+	if not menu.alfaSinCapa and menu.EnableKeyboard and menu.SetPropagateKeyboardInput then
+		for i, o in ipairs(opciones) do if o.valor ~= nil and o.valor == valor and not o.separador then menu.lista.alfaCursor = i end end
+		menu:EnableKeyboard(true)
+		menu:SetPropagateKeyboardInput(true)
+		menu.lista:Refrescar()
+	else
+		soltarTeclado()
+	end
+end
+
+---------------------------------------------------------------------------
+-- 1.4.5 (19): «¡Copiado!» al copiar de un cuadro de copiar.
+--   K.AlCopiar(editBox [, ancla])  con el foco y algo escrito, Ctrl+C (Cmd+C)
+--                                  saca «¡Copiado!» un momento sobre el cuadro
+--   K.Copiado(ancla)               lo saca a mano (p. ej. tras un botón «Copiar»)
+--   K.CopiasVistas() -> cuántas veces se vio (para /alfa confirmar)
+-- El juego no dice si el texto llegó al portapapeles: se cuenta la tecla
+-- (Ctrl+C con texto seleccionado por Alfa), que es lo que el jugador hizo.
+---------------------------------------------------------------------------
+local copiado, copiasVistas = nil, 0
+
+function K.Copiado(ancla)
+	if type(ancla) ~= "table" then return nil end
+	if not copiado then
+		copiado = CreateFrame("Frame", nil, UIParent)
+		copiado:SetFrameStrata("TOOLTIP")
+		copiado.caja = K.Caja(copiado, { fondo = "elevado", borde = "acento", corte = K.CORTE.chico })
+		copiado.Icono = K.Icono(copiado, "ic-exito", 12, "acento")
+		copiado.Icono:SetPoint("LEFT", copiado, "LEFT", 8, 0)
+		copiado.Texto = K.Texto(copiado, "insignia", "texto")
+		copiado.Texto:SetPoint("LEFT", copiado.Icono, "RIGHT", 5, 0)
+		copiado:Hide()
+	end
+	K.Escribir(copiado.Texto, L["¡Copiado!"])
+	local w = max(K.Ajustar(copiado.Texto), K.AnchoEstimado(L["¡Copiado!"], K.Tamano("insignia")))
+	copiado:SetSize(8 + 12 + 5 + w + 10, K.ALTO.insignia + 2)
+	copiado:ClearAllPoints()
+	copiado:SetPoint("BOTTOMRIGHT", ancla, "TOPRIGHT", 0, 4)
+	copiado:SetAlpha(1)
+	copiado:Show()
+	copiasVistas = copiasVistas + 1
+	if copiado.alfaTimer then copiado.alfaTimer:Cancel() end
+	copiado.alfaTimer = K.Despues(1.6, function() copiado.alfaTimer = nil copiado:Hide() end)
+	return copiado
+end
+
+function K.CopiasVistas() return copiasVistas end
+
+local function conCtrl()
+	return (IsControlKeyDown and IsControlKeyDown()) or (IsMetaKeyDown and IsMetaKeyDown()) or false
+end
+
+function K.AlCopiar(e, ancla)
+	if type(e) ~= "table" or not e.HookScript or rawget(e, "alfaAlCopiar") then return false end
+	e.alfaAlCopiar = true
+	e:HookScript("OnKeyDown", function(self, tecla)
+		if tecla ~= "C" or not conCtrl() then return end
+		if self.HasFocus and not self:HasFocus() then return end
+		local t = self:GetText()
+		if t == nil or (issecretvalue and issecretvalue(t)) or t == "" then return end
+		K.Copiado(ancla or self)
+	end)
+	return true
 end
 
 ---------------------------------------------------------------------------

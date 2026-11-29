@@ -315,7 +315,7 @@ AlfaComercio.PrecioSubasta = M.PrecioSubasta
 
 -- 1.4.3: para los planes de oro («quiero 40 lingotes») y quien lo necesite.
 --   AlfaComercio.Precio(id) -> cobre por unidad en la subasta (bruto), fecha, tendencia (fracción) | nil
---   AlfaComercio.Vendedor(id) -> cobre por unidad con un comerciante, «Nombre (Zona)» | nil
+--   AlfaComercio.Vendedor(id) -> cobre por unidad con un comerciante, «Nombre (Zona)», { mapa, x, y } | nil
 -- Son lo que Alfa vio: sus escaneos, tus búsquedas y los comerciantes que abriste.
 AlfaComercio.Precio = function(id)
 	id = tonumber(id)
@@ -331,5 +331,7 @@ AlfaComercio.Vendedor = function(id)
 	if type(c) ~= "number" then return nil end
 	local i = type(d.comprarDe) == "table" and d.comprarDe[id]
 	local donde = i and type(d.comerciantes) == "table" and d.comerciantes[i] or nil
-	return c, donde
+	-- 1.4.5 (plan 11): y dónde estaba (mapa, x, y en 0-100), si Alfa lo vio.
+	local pos = i and type(d.comerciantesPos) == "table" and d.comerciantesPos[i] or nil
+	return c, donde, type(pos) == "table" and pos[1] and { mapa = pos[1], x = pos[2], y = pos[3] } or nil
 end

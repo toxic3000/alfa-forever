@@ -69,6 +69,90 @@ def manifiesto(toc: pathlib.Path, errores: list) -> None:
             archivos_xml(destino, errores, vistos)
 
 
+_ASIGNA_VARIOS = re.compile(r"^\s*(?:local\s+)?([\w.\[\]\"']+(?:\s*,\s*[\w.\[\]\"']+)+)\s*=(?!=)\s*(.+)$")
+_Y_O = re.compile(r"(?<![\w.])(?:and|or)(?![\w])")
+
+
+def _nivel_cero(expr: str) -> list:
+    """Parte una expresión por sus comas de nivel 0 (fuera de paréntesis, llaves y corchetes)."""
+    out, nivel, actual = [], 0, []
+    for c in expr:
+        if c in "([{":
+            nivel += 1
+        elif c in ")]}":
+            nivel -= 1
+        if c == "," and nivel == 0:
+            out.append("".join(actual))
+            actual = []
+        else:
+            actual.append(c)
+    out.append("".join(actual))
+    return out
+
+
+def _sin_parentesis(expr: str) -> str:
+    """La expresión con lo de adentro de cada paréntesis, llave o corchete vaciado."""
+    out, nivel = [], 0
+    for c in expr:
+        if c in "([{":
+            if nivel == 0:
+                out.append(c)
+            nivel += 1
+        elif c in ")]}":
+            nivel -= 1
+            if nivel == 0:
+                out.append(c)
+        elif nivel == 0:
+            out.append(c)
+    return "".join(out)
+
+
+def truncados(raices=None) -> list:
+    """1.4.5 (mejora 30): «local a, b = X and f(...)» (o «f() or g()») deja en b
+    siempre nil: un «and»/«or» corta los valores de f a uno solo. Salió 4 veces
+    en la 1.4.3. Se usa «if X then a, b = f() end». Revisa src/ y motor/ (lo
+    propio; Polestar no). Una línea que de verdad lo quiere lleva «-- revisar: ok».
+    -> ["src/Alfa_X/Archivo.lua:12: local a, b = X and f()"]"""
+    out = []
+    for base in raices or (RAIZ / "src", RAIZ / "motor"):
+        for ruta in sorted(base.rglob("*.lua")):
+            texto = ruta.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
+            crudas = texto.split("\n")
+            codigo = "".join(("\n" * t.count("\n")) if tipo == "comentario" else
+                             ('""' + "\n" * t.count("\n")) if tipo == "texto" else t
+                             for tipo, t in renombrar.trozos_lua(texto)).split("\n")
+            i = 0
+            while i < len(codigo):
+                linea = codigo[i]
+                m = _ASIGNA_VARIOS.match(linea)
+                n_linea = i
+                i += 1
+                if not m or "revisar: ok" in crudas[n_linea]:
+                    continue
+                expr = m.group(2)
+                # la expresión sigue en las líneas de abajo mientras haya paréntesis abiertos
+                extra = 0
+                while expr.count("(") + expr.count("{") > expr.count(")") + expr.count("}") and extra < 12 and i < len(codigo):
+                    expr += " " + codigo[i]
+                    i += 1
+                    extra += 1
+                expr = re.split(r"\s(?:then|do)\s|;", expr)[0]
+                partes = _nivel_cero(expr.strip())
+                if len(partes) != 1:
+                    continue
+                plano = _sin_parentesis(partes[0])
+                if not _Y_O.search(plano) or "function" in plano:
+                    continue
+                # truncado solo si lo que puede quedar es una llamada (algo que devuelve varios)
+                ultimo = _Y_O.split(plano)
+                if not any(re.search(r"[\w\])]\s*\(\)\s*$|[\w\])]\s*\(\)\s*[.:]", p.strip()) or p.strip().endswith("()")
+                           for p in ultimo):
+                    continue
+                rel = ruta.relative_to(RAIZ).as_posix() if ruta.is_relative_to(RAIZ) else str(ruta)
+                out.append(f"{rel}:{n_linea + 1}: {crudas[n_linea].strip()[:120]}")
+    return out
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     carpetas = [DIST / a for a in sys.argv[1:]] or sorted(p for p in DIST.iterdir() if p.is_dir())
@@ -96,6 +180,8 @@ def main() -> int:
     import globales
     globales.DIST = DIST
     errores += [f"global: {m}" for m in globales.revisar()]
+    # 1.4.5 (30): «local a, b = X and f()» deja solo el primer valor de f.
+    errores += [f"valores truncados: {m}" for m in truncados()]
     for e in errores:
         print("ERROR", e)
     print(f"{total} archivos Lua revisados en {len(carpetas)} carpetas: "

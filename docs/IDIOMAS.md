@@ -51,6 +51,8 @@ Las traducciones las hizo una IA; lo ideal es que las revise alguien que hable l
 
 `textos/revision/` es solo para mandar: no hace falta subirla a git (se arma de nuevo cuando se quiera).
 
+**1.4.5:** las hojas de la serie 1.4, listas para repartir en el Discord, están en `docs/revisores/` (con su `LEEME.md` y el mensaje para quien revisa); `--carpeta` y `--nombre` de `exportar` las arman ahí.
+
 ## Para que revise alguien nativo
 
 Las traducciones las hizo una IA con los términos del cliente de cada idioma y del motor. Estas son las dudas que dejaron los traductores:

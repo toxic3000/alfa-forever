@@ -21,3 +21,7 @@ Es una herramienta de apoyo, no un sustituto del juego: lo que el simulador no i
 - `mock.lua` imita al juego en lo que nos mordió en la 1.4.0: poner o enganchar `OnMouseDown`/`OnMouseUp`/`OnEnter`/`OnLeave`/`OnMouseWheel` prende el ratón del marco; un botón, deslizador, casilla o cuadro de texto nace tomándolo; `GetEffectiveAlpha` multiplica el de los padres; cada marco sabe de qué archivo salió (`_origen`).
 - `comun.lua`: `PRUEBA_ENTRAR`, `PASO`, `REVISA`, `TIEMPO`, `RATON_LIMPIO`, `PRUEBA_FIN`. Una prueba nueva parte de `plantilla_prueba.lua` (`tools/nueva_version.py` la copia) y termina con `RATON_LIMPIO`.
 - `prueba_141_raton.lua`: el barrido en 15 momentos de una sesión con ventanas del juego simuladas debajo (profesiones, Opciones > Audio, el chat). `prueba_botones.lua` y `prueba_140_dia.lua` terminan con el mismo barrido.
+
+## Desde la 1.4.5
+
+- **Escala de verdad (opt-in):** con `BANCO_ESCALA = true` en la escena (o `BANCO_ESCALA=1` en el entorno), `mock.lua` mide como el juego: `GetRect`, `GetLeft`, `GetWidth`... en las unidades de cada marco (lo de la pantalla entre su escala efectiva), las anclas se desplazan en esas unidades y `GetEffectiveScale` multiplica la de cada padre (hasta `SetIgnoreParentScale`). `RECT_PANTALLA(f)` da el rectángulo en la pantalla y `ESCALA_EFECTIVA(f)` la escala; `dump.lua` dibuja con ellos. Sin la variable, todo como antes. Ejemplo: `prueba_145_calidad.lua`.

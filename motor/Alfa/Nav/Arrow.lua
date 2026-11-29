@@ -2250,25 +2250,39 @@ local function tint(r, g, b)
 end
 
 -- The far colour away, the near colour up close; smoothstep over CLOSE_RANGE.
+-- Alfa 1.4.5 (16): veinte veces por segundo, pero casi siempre el mismo color
+-- (lejos, la mezcla es 0): solo se vuelve a teñir si cambió. El tema, los
+-- ajustes, el estilo y el modo lo olvidan (Arrow.OlvidarTinte).
+-- (Arrow.tinte: visto = "piel" | "mezcla", cerca = lo último teñido; sin
+-- otra local: este archivo ya va en el tope de 200)
+Arrow.tinte = {}
+function Arrow.OlvidarTinte() Arrow.tinte.visto, Arrow.tinte.cerca = nil, nil end
 local function applyColor(dist, radius)
+	local tinte = Arrow.tinte
 	if skinStyle() then
 		-- The skins' darts: the far colour, then the arrival colour within 40 m.
-		nearShown = dist <= DART_NEAR
+		local cerca = dist <= DART_NEAR
+		if tinte.visto == "piel" and tinte.cerca == cerca then return end
+		nearShown = cerca
 		tint(Nav.RGB(nearShown and "arrowNear" or "arrow"))
+		tinte.visto, tinte.cerca = "piel", cerca
 		return
 	end
 	local t = 1 - (dist - radius) / CLOSE_RANGE
 	if t < 0 then t = 0 elseif t > 1 then t = 1 end
 	t = t * t * (3 - 2 * t)
+	if tinte.visto == "mezcla" and tinte.cerca == t then return end
 	local ar, ag, ab = Nav.RGB("arrow")
 	local sr, sg, sb = Nav.RGB("arrowNear")
 	tint(ar + (sr - ar) * t, ag + (sg - ag) * t, ab + (sb - ab) * t)
+	tinte.visto, tinte.cerca = "mezcla", t
 end
 
 -- nav.arrowStyle changed: swap textures in place, keeping heading and colour.
 local function applyStyle(new)
 	if new == style then return end
 	style = new
+	Arrow.OlvidarTinte()
 	shownFrame = -1
 	showArrow(mode == "travel")
 	setRotation(curAngle)
@@ -2525,49 +2539,80 @@ local function caja(r, e)
 	return l * e, b * e, (l + w) * e, (b + h) * e
 end
 
-local function unir(a, l, b, r, t)
-	if not l then return a end
-	if not a then return { l, b, r, t } end
-	if l < a[1] then a[1] = l end
-	if b < a[2] then a[2] = b end
-	if r > a[3] then a[3] = r end
-	if t > a[4] then a[4] = t end
-	return a
-end
-
--- Lo que la flecha enseña (el disco, sus textos, la placa o la tarjeta).
+-- 1.4.5 (16): cuatro veces por segundo y sin basura: la misma caja, la misma
+-- lista de textos y nada de funciones nuevas en cada vistazo.
+-- mia: la caja de la flecha; [5..7] = capa, ventana y nombre de la de
+-- encima; textos = sus cuatro textos (una sola local: el tope de 200).
+local mia = { 0, 0, 0, 0, textos = { distText, timerText, labelText, etaText } }
+-- Lo que la flecha enseña (el disco, sus textos, la placa o la tarjeta):
+-- queda en `mia`. -> true si enseña algo.
 local function cajaFlecha()
 	local e = tonumber(frame:GetEffectiveScale()) or 1
-	local a
-	if dial:IsShown() then a = unir(a, caja(dial, e)) end
-	for _, fs in ipairs({ distText, timerText, labelText, etaText }) do
-		if fs:IsShown() and (fs:GetText() or "") ~= "" then a = unir(a, caja(fs, e)) end
+	local hay = false
+	for i = 1, 7 do
+		local f
+		if i == 1 then f = dial
+		elseif i <= 5 then
+			f = mia.textos[i - 1]
+			if (f:GetText() or "") == "" then f = nil end
+		elseif i == 6 then f = llegada
+		else f = tarjeta end
+		if f and f:IsShown() then
+			local l, b, r, t = caja(f, e)
+			if l and not hay then
+				mia[1], mia[2], mia[3], mia[4] = l, b, r, t
+				hay = true
+			elseif l then
+				if l < mia[1] then mia[1] = l end
+				if b < mia[2] then mia[2] = b end
+				if r > mia[3] then mia[3] = r end
+				if t > mia[4] then mia[4] = t end
+			end
+		end
 	end
-	if llegada and llegada:IsShown() then a = unir(a, caja(llegada, e)) end
-	if tarjeta and tarjeta:IsShown() then a = unir(a, caja(tarjeta, e)) end
-	return a
+	return hay
 end
 
-local function candidatas(fn)
-	for _, n in ipairs(VENTANAS_ALFA) do
+-- La ventana de más arriba que se encima con `mia` (mia[5..7]).
+local function mirar(v, n)
+	if v == frame or not (v.IsVisible and v:IsVisible()) then return end
+	local cv = CAPA_NUM[v.GetFrameStrata and v:GetFrameStrata() or ""]
+	if not cv then return end -- DIALOG y arriba: esa ventana manda
+	local l, b, r, t = caja(v, tonumber(v:GetEffectiveScale()) or 1)
+	if not l or l >= mia[3] or r <= mia[1] or b >= mia[4] or t <= mia[2] then return end
+	if cv > mia[5] then mia[5], mia[6], mia[7] = cv, v, n end
+end
+local function candidatas()
+	for i = 1, #VENTANAS_ALFA do
+		local n = VENTANAS_ALFA[i]
 		local v = rawget(_G, n)
-		if type(v) == "table" then fn(v, n) end
+		if type(v) == "table" then mirar(v, n) end
 	end
 	local Nu = rawget(_G, "AlfaNucleo")
 	local K = type(Nu) == "table" and rawget(Nu, "Kit")
 	local lista = type(K) == "table" and rawget(K, "VENTANAS")
 	if type(lista) == "table" then
-		for _, v in ipairs(lista) do fn(v, v.alfaNombre or (v.GetName and v:GetName())) end
+		for i = 1, #lista do
+			local v = lista[i]
+			mirar(v, v.alfaNombre or (v.GetName and v:GetName()))
+		end
 	end
-	for _, v in ipairs(Nav.VentanasDeAlfa) do fn(v, v.GetName and v:GetName()) end
+	local otras = Nav.VentanasDeAlfa
+	for i = 1, #otras do
+		local v = otras[i]
+		mirar(v, v.GetName and v:GetName())
+	end
 end
 
+-- 1.4.5: la placa oscura solo se vuelve a acomodar si cambió lo que tapa
+-- (respaldo.alfaArriba/alfaAbajo/alfaAncho: lo último puesto).
 local function pintarRespaldo(on)
 	-- La placa y la tarjeta ya traen su panel.
 	on = on and not (llegada and llegada:IsShown()) and not (tarjeta and tarjeta:IsShown())
-	if not on then respaldo:Hide() return end
+	if not on then respaldo:Hide() respaldo.alfaArriba = nil return end
 	local w, arriba, abajo = 0, nil, nil
-	for _, fs in ipairs({ distText, timerText, labelText, etaText }) do
+	for i = 1, #mia.textos do
+		local fs = mia.textos[i]
 		if fs:IsShown() and (fs:GetText() or "") ~= "" then
 			local sw = tonumber(fs:GetStringWidth()) or 0
 			if sw > w then w = sw end
@@ -2575,15 +2620,19 @@ local function pintarRespaldo(on)
 			abajo = fs
 		end
 	end
-	if not arriba then respaldo:Hide() return end
+	if not arriba then respaldo:Hide() respaldo.alfaArriba = nil return end
+	local ancho = math.ceil(w) + 20
+	if respaldo:IsShown() and respaldo.alfaArriba == arriba and respaldo.alfaAbajo == abajo and respaldo.alfaAncho == ancho then return end
 	local r, g, b = Nav.RGB("shade")
 	respaldo:SetColorTexture(r, g, b, 0.78)
 	respaldo:ClearAllPoints()
 	respaldo:SetPoint("TOP", arriba, "TOP", 0, 5)
 	respaldo:SetPoint("BOTTOM", abajo, "BOTTOM", 0, -5)
-	respaldo:SetWidth(math.ceil(w) + 20)
+	respaldo:SetWidth(ancho)
 	respaldo:Show()
+	respaldo.alfaArriba, respaldo.alfaAbajo, respaldo.alfaAncho = arriba, abajo, ancho
 end
+Arrow.OlvidarRespaldo = function() respaldo.alfaArriba = nil end
 
 -- Lo que dice la flecha es más ancho (LABEL_WIDTH) y más alto (dos renglones,
 -- la cuenta de una misión con tiempo) que su marco: el marco se sujeta a la
@@ -2596,7 +2645,8 @@ local function sujetarTexto()
 	local abajo = 0
 	local fb = tonumber(frame:GetBottom())
 	if fb then
-		for _, fs in ipairs({ distText, timerText, labelText, etaText }) do
+		for i = 1, #mia.textos do
+			local fs = mia.textos[i]
 			if fs:IsShown() and (fs:GetText() or "") ~= "" then
 				local b = tonumber(fs:GetBottom())
 				if b and fb - b > abajo then abajo = fb - b end
@@ -2609,18 +2659,10 @@ Arrow.SujetarTexto = sujetarTexto
 
 function evitarVentanas()
 	sujetarTexto()
-	local mia = cajaFlecha()
-	local capa, cual, nombre = 0, nil, nil
-	if mia then
-		candidatas(function(v, n)
-			if v == frame or not (v.IsVisible and v:IsVisible()) then return end
-			local cv = CAPA_NUM[v.GetFrameStrata and v:GetFrameStrata() or ""]
-			if not cv then return end -- DIALOG y arriba: esa ventana manda
-			local l, b, r, t = caja(v, tonumber(v:GetEffectiveScale()) or 1)
-			if not l or l >= mia[3] or r <= mia[1] or b >= mia[4] or t <= mia[2] then return end
-			if cv > capa then capa, cual, nombre = cv, v, n end
-		end)
-	end
+	mia[5], mia[6], mia[7] = 0, nil, nil
+	if cajaFlecha() then candidatas() end
+	local capa, cual, nombre = mia[5], mia[6], mia[7]
+	mia[6] = nil -- (no se queda con la ventana)
 	local quiero = cual and CAPA_DE[capa] or CAPA_PROPIA
 	if (CAPA_NUM[quiero] or 5) < (CAPA_NUM[CAPA_PROPIA] or 3) then quiero = CAPA_PROPIA end
 	if frame:GetFrameStrata() ~= quiero then frame:SetFrameStrata(quiero) end
@@ -2817,6 +2859,7 @@ local function clamp(v, lo, hi, default)
 end
 
 function Arrow:OnSettings()
+	Arrow.OlvidarTinte() -- 1.4.5: nav.arrowColor (tu color de flecha)
 	frame:SetScale(clamp(ns.Get("nav.arrowScale"), 0.5, 2, 1))
 	frame:SetAlpha(clamp(ns.Get("nav.arrowAlpha"), 0.1, 1, 1))
 	lastYards = nil -- nav.distanceUnit: redraw the distance on the next sample
@@ -2880,6 +2923,8 @@ Arrow.SyncTimer = syncTimer
 ns.On("QUEST_TIMER", syncTimer)
 
 function Arrow:OnTheme()
+	Arrow.OlvidarTinte() -- 1.4.5: otros colores del tema
+	if Arrow.OlvidarRespaldo then Arrow.OlvidarRespaldo() end
 	applyStyle(Arrow.StyleFor(ns.Get("nav.arrowStyle")))
 	if skinStyle() then
 		-- The handoff's arrow text: distance Display 20, name 12, line 11.

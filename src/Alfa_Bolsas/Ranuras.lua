@@ -116,7 +116,9 @@ function Ra.Pintar(unidad)
 			if nivel then
 				local q = GetInventoryItemQuality and M.Num(M.Llamar(GetInventoryItemQuality, unidad, x[1]))
 				local K = N.Kit
-				local r, g, bb = K and K.ColorDeCalidad and K.ColorDeCalidad(q)
+				-- 1.4.5: con «K and K.ColorDeCalidad(q)» solo llegaba el rojo.
+				local r, g, bb
+				if K and K.ColorDeCalidad then r, g, bb = K.ColorDeCalidad(q) end
 				c.Nivel:SetText(tostring(nivel))
 				c.Nivel:SetTextColor(r or 1, g or 1, bb or 1)
 				c.Nivel:Show()

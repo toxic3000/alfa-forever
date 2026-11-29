@@ -631,6 +631,7 @@ end
 -- Una sesión sigue tras un /reload (menos de 15 minutos desde su final).
 ---------------------------------------------------------------------------
 local sesion
+R.HUECO_MAX = 5 * 60   -- 1.4.5: entre dos nodos, más que esto no cuenta como recolectar
 
 local function nuevaSesion(ahora)
 	return { inicio = ahora, fin = ahora, total = 0, tipos = {}, recursos = {}, objetos = {}, zonas = {} }
@@ -678,7 +679,21 @@ function R.Anotar(g, mapID)
 	sumar(z.recursos, gr.clave)
 	local s = R.Sesion()
 	s.total = s.total + 1
-	s.fin = time()
+	local t = time()
+	-- 1.4.5 (plan 13): el tiempo de verdad recolectando. La sesión dura desde
+	-- que entras hasta que sales (con ratos de misiones, de charla...); aquí se
+	-- suma solo el hueco entre dos nodos seguidos, hasta R.HUECO_MAX (más que
+	-- eso es que hacías otra cosa), y aparte por tipo (mina, hierba...).
+	if type(s.ultimo) == "number" and t >= s.ultimo then
+		local hueco = math.min(t - s.ultimo, R.HUECO_MAX)
+		s.activo = (tonumber(s.activo) or 0) + hueco
+		if type(s.activoTipos) ~= "table" then s.activoTipos = {} end
+		if type(s.nodosTipos) ~= "table" then s.nodosTipos = {} end
+		sumar(s.activoTipos, gr.tipo, hueco)
+		sumar(s.nodosTipos, gr.tipo)
+	end
+	s.ultimo = t
+	s.fin = t
 	sumar(s.tipos, gr.tipo)
 	sumar(s.recursos, gr.clave)
 	sumar(s.zonas, mapID)

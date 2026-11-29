@@ -1104,7 +1104,10 @@ end
 -- minuto, en cuánto llegas («120 yd al norte · 1 min 20 s»).
 local function textoFlecha()
 	local t, tono, _, seg = Rs.Distancia()
-	if t and tono == "neutro" and seg and seg >= 60 then return t .. "  \194\183  " .. Rs.Tiempo(seg), t, Rs.Tiempo(seg) end
+	if t and tono == "neutro" and seg and seg >= 60 then
+		local tiempo = Rs.Tiempo(seg)
+		return t .. "  \194\183  " .. tiempo, t, tiempo
+	end
 	return t, t, nil
 end
 
@@ -1112,6 +1115,7 @@ end
 -- el tiempo a la derecha (en su columna, como los conteos). Si no caben
 -- juntos, una sola línea con «·».
 local function escribirFlecha(fl, completo, dist, tiempo)
+	fl.alfaCompleto, fl.alfaDist, fl.alfaTiempo = completo, dist, tiempo -- 1.4.5: lo que dice (latido)
 	if tiempo then
 		K.Escribir(fl.Texto, dist)
 		K.Escribir(fl.Tiempo, tiempo)
@@ -1134,7 +1138,11 @@ local function latido()
 	local t, dist, tiempo
 	if ui.conFlecha and (compacto() or Rs.Plegada()) then t, dist, tiempo = textoFlecha() end
 	if (t ~= nil) ~= ui.flecha:IsShown() then Rs.Luego() return end
-	if t then escribirFlecha(ui.flecha, t, dist, tiempo) end
+	-- 1.4.5 (16): parado (o con la misma cuenta), la línea ya dice eso: no se
+	-- vuelve a escribir ni a medir.
+	local fl = ui.flecha
+	if t and fl.alfaCompleto == t and fl.alfaDist == dist and fl.alfaTiempo == tiempo then return end
+	if t then escribirFlecha(fl, t, dist, tiempo) end
 end
 
 ---------------------------------------------------------------------------
@@ -1395,6 +1403,7 @@ local function construir()
 	ui.pieLinea = K.Linea(F, "linea")
 
 	F:SetScript("OnShow", function()
+		est.pintadoAlMostrar = true
 		Rs.Pintar()
 		if not ui.reloj then ui.reloj = N.Ticker("rutas.rastreador", 1, latido) end
 	end)
@@ -2723,14 +2732,22 @@ function Rs.Piezas() return { fin = ui.fin, aviso = ui.aviso, vacio = ui.vacio, 
 
 -- Muchas cosas cambian seguido (cada bicho muerto, cada paso): se pinta una
 -- vez por tanda, lo que esté a la vista.
+-- 1.4.5 (15): al entrar (y tras cada pantalla de carga, N.Cargando: la carga
+-- y sus 3 s de calma) el juego manda el diario, las bolsas, el paso y el tema
+-- muchas veces seguidas; el rastreador ya se pintó al mostrarse, así que lo
+-- que cambie mientras se junta en UNA pintada al terminar la carga.
+local function cargando() return type(N.Cargando) == "function" and N.Cargando() == true end
+local pintarTanda
+pintarTanda = function()
+	if cargando() then A.After(0.25, pintarTanda) return end
+	est.pendiente = false
+	Rs.Pintar()
+	Rs.PintarDetalle()
+end
 local function luego()
 	if est.pendiente or not ((F and F:IsShown()) or (D and D:IsShown())) then return end
 	est.pendiente = true
-	A.After(0.05, function()
-		est.pendiente = false
-		Rs.Pintar()
-		Rs.PintarDetalle()
-	end)
+	A.After(0.05, pintarTanda)
 end
 Rs.Luego = luego
 
@@ -2744,9 +2761,18 @@ local function pedidoVentana(p)
 	if not F then construir() end
 	est.mostrar = p.mostrar and true or false
 	if est.mostrar then
-		if not F:IsShown() then ponerEnSuLugar() end
-		F:Show()
-		Rs.Pintar()
+		-- 1.4.5 (15): al mostrarse, se pinta una vez (su OnShow); ya a la
+		-- vista, el motor lo vuelve a pedir a cada rato (al entrar, tres
+		-- veces en el mismo cuadro): se junta con lo demás (luego).
+		if not F:IsShown() then
+			ponerEnSuLugar()
+			est.pintadoAlMostrar = false
+			F:Show()
+			-- (sin su OnShow, por ejemplo con la interfaz oculta: se pinta igual)
+			if not est.pintadoAlMostrar then Rs.Pintar() end
+		else
+			luego()
+		end
 	else
 		F:Hide()
 	end
@@ -2818,10 +2844,8 @@ A.RegisterEvent("PLAYER_REGEN_DISABLED", function()
 	local t = ui.fin
 	if t then t.Cerrar:EnableMouse(false) t:EnableMouse(false) end
 end)
-K.AlRepintar(function()
-	if F and F:IsShown() then Rs.Pintar() end
-	Rs.PintarDetalle()
-end)
+-- Otro tema (el del bando llega un segundo después de entrar): con lo demás.
+K.AlRepintar(luego)
 local VISTA = { [M.ID .. ".seguimientoCompleto"] = true, ["ui.compact"] = true, ["ui.showNotes"] = true }
 A.On("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".cercaBoton" then Rs.BotonCerca() end
@@ -2833,3 +2857,11 @@ M.Escuchar("VUELTA", luego)
 
 function Rs.Visible() return F ~= nil and F:IsShown() end
 function Rs.Mostrar() A.Set("ui.shown", true) end
+
+-- 1.4.5 (opt, mejoras 15 y 16): lo que el banco no ve, en /alfa confirmar.
+if N and N.Confirmar then
+	N.Confirmar("rutas", {
+		{ id = "ligeros", titulo = L["La flecha y el rastreador, más ligeros"],
+			texto = L["1. Entra al juego (o usa /reload) con una guía puesta.\n2. Mira el rastreador los primeros segundos y luego mata un bicho de una misión.\n3. Camina hacia la flecha hasta llegar; abre tus bolsas debajo de la flecha.\nFunciona si: el rastreador sale al entrar y su cuenta se pone al día en unos 3 segundos; la flecha cambia de color al acercarte y sube encima de las bolsas con su placa oscura."] },
+	})
+end

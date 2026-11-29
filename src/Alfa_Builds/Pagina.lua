@@ -902,7 +902,9 @@ local function construirEquipo()
 				secundaria = { texto = L["Volver a automático"], alClic = function() M.Pesos.Desactivar() P.Rehacer() end } })
 		else
 			local G = A.Gear
-			local _, nombre = G and G.GetSpec and G.GetSpec()
+			-- 1.4.5: con «G and G.GetSpec()» el nombre llegaba siempre vacío.
+			local nombre
+			if G and G.GetSpec then nombre = select(2, G.GetSpec()) end
 			t:SetAccion({ icono = "ic-aviso", tono = "aviso", titulo = L["Tus flechas de mejora no usan tu plan"],
 				texto = format(L["Ahora usan: %s. Activa los pesos de %s para que Alfa compare el equipo como lo pide tu plan."], tostring(nombre or L["automático"]), b.titulo or ""),
 				estado = { texto = L["Sin activar"], tono = "aviso" },
@@ -988,6 +990,7 @@ local function campo(padre, opts)
 	end)
 	if opts.soloLectura then
 		e:SetScript("OnMouseUp", function(self) self:HighlightText() if f.alSeleccionar then f.alSeleccionar() end end)
+		if K.AlCopiar then K.AlCopiar(e, f) end -- 1.4.5 (19): «¡Copiado!»
 	end
 	f.Edit = e
 	function f:Set(s) self.alfaTexto = s or "" e:SetText(self.alfaTexto) end

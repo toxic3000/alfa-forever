@@ -156,18 +156,51 @@ local HY = { TOPLEFT = 1, TOP = 1, TOPRIGHT = 1, LEFT = 0.5, CENTER = 0.5, RIGHT
 local PANT = { 1920, 1080 }
 function PANTALLA_SIMULADA(w, h) PANT[1], PANT[2] = w or 1920, h or 1080 end
 function PANTALLA_TAM() return PANT[1], PANT[2] end
+-- 1.4.5 (28): la escala de verdad, como el juego. Con BANCO_ESCALA (la
+-- variable de la escena o del entorno), cada marco mide en sus propias
+-- unidades: GetRect/GetLeft/GetWidth... dan su tamaño y su lugar divididos
+-- entre su escala efectiva (la suya por la de cada padre, hasta uno con
+-- SetIgnoreParentScale), sus anclas se desplazan en sus unidades y
+-- GetEffectiveScale da ese producto. Sin ella, todo como antes (escala 1).
+-- RECT_PANTALLA(f) da el rectángulo en la pantalla (lo que dibuja dump.lua).
+local ENV_ESCALA = os and os.getenv and os.getenv("BANCO_ESCALA")
+ENV_ESCALA = ENV_ESCALA ~= nil and ENV_ESCALA ~= "" and ENV_ESCALA ~= "0"
+local function escalaReal()
+  local g = rawget(_G, "BANCO_ESCALA")
+  if g ~= nil then return g ~= false and g ~= 0 and g ~= "0" end
+  return ENV_ESCALA
+end
+ESCALA_REAL = escalaReal
+local function escalaDe(f)
+  if not escalaReal() then return 1 end
+  local e, x = 1, f
+  for _ = 1, 40 do
+    if type(x) ~= "table" then break end
+    local s = tonumber(rawget(x, "_scale")) or 1
+    if s > 0 then e = e * s end
+    if rawget(x, "_sinEscalaPadre") then break end
+    x = rawget(x, "_parent")
+  end
+  return e
+end
+ESCALA_EFECTIVA = escalaDe
 local depth = 0
 local function rect(self)
-  if self == UIP and #self._points == 0 then return 0, 0, PANT[1], PANT[2] end
+  local es = escalaDe(self)
+  if self == UIP and #self._points == 0 then return 0, 0, PANT[1] / es, PANT[2] / es end
   depth = depth + 1
   if depth > 60 then depth = depth - 1; return 0, 0, self._w or 0, self._h or 0 end
   local left, right, cx, top, bottom, cy
   for _, p in ipairs(self._points) do
     local rel = p[2]
     local rl, rb, rw, rh = 0, 0, PANT[1], PANT[2]
-    if rel and rel ~= self then rl, rb, rw, rh = rect(rel) end
-    local ax = rl + rw * (HX[p[3]] or 0.5) + p[4]
-    local ay = rb + rh * (HY[p[3]] or 0.5) + p[5]
+    if rel and rel ~= self then
+      rl, rb, rw, rh = rect(rel)
+      local er = escalaDe(rel)
+      if er ~= 1 then rl, rb, rw, rh = rl * er, rb * er, rw * er, rh * er end
+    end
+    local ax = rl + rw * (HX[p[3]] or 0.5) + p[4] * es
+    local ay = rb + rh * (HY[p[3]] or 0.5) + p[5] * es
     local hx, hy = HX[p[1]] or 0.5, HY[p[1]] or 0.5
     if hx == 0 then left = ax elseif hx == 1 then right = ax else cx = ax end
     if hy == 0 then bottom = ay elseif hy == 1 then top = ay else cy = ay end
@@ -175,7 +208,7 @@ local function rect(self)
   local w, h = self._w, self._h
   if self._kind == "FontString" and (not w or w == 0) then w = self:GetStringWidth() end
   if self._kind == "FontString" and (not h or h == 0) then h = self:GetStringHeight() end
-  w, h = w or 0, h or 0
+  w, h = (w or 0) * es, (h or 0) * es
   local l, b
   if left and right then l, w = left, right - left
   elseif left then l = left
@@ -188,7 +221,13 @@ local function rect(self)
   elseif cy then b = cy - h / 2
   else b = 0 end
   depth = depth - 1
+  if es ~= 1 then return l / es, b / es, w / es, h / es end
   return l, b, w, h
+end
+function RECT_PANTALLA(f)
+  local l, b, w, h = rect(f)
+  local e = escalaDe(f)
+  return l * e, b * e, w * e, h * e
 end
 function Frame:GetWidth() local _, _, w = rect(self) return w end
 function Frame:GetHeight() local _, _, _, h = rect(self) return h end
@@ -234,9 +273,16 @@ function Frame:GetEffectiveAlpha()
   end
   return a
 end
-function Frame:SetScale(s) self._scale = s end
+function Frame:SetScale(s)
+  if type(s) ~= "number" or s <= 0 then
+    -- como el juego (con BANCO_ESCALA): una escala de 0, negativa o que no es número es un error
+    if escalaReal() then note("SetScale", "escala no válida " .. tostring(s) .. "\n" .. debug.traceback()) end
+    return
+  end
+  self._scale = s
+end
 function Frame:GetScale() return self._scale end
-function Frame:GetEffectiveScale() return 1 end
+function Frame:GetEffectiveScale() return escalaDe(self) end
 function Frame:SetFrameLevel(l) self._level = l end
 function Frame:GetFrameLevel() return self._level or 0 end
 function Frame:SetFrameStrata(s) self._strata = s end
@@ -488,7 +534,8 @@ function Frame:Lower() end
 function Frame:SetUserPlaced() end
 function Frame:SetDontSavePosition() end
 function Frame:SetIgnoreParentAlpha() end
-function Frame:SetIgnoreParentScale() end
+function Frame:SetIgnoreParentScale(on) self._sinEscalaPadre = on and true or nil end
+function Frame:IsIgnoringParentScale() return rawget(self, "_sinEscalaPadre") and true or false end
 function Frame:SetFixedFrameStrata() end
 function Frame:SetFixedFrameLevel() end
 function Frame:SetPropagateKeyboardInput() end

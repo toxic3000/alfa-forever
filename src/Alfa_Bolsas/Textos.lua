@@ -37,6 +37,9 @@ M.EN = {
 	["Usar el banco del juego"] = "Use the game's bank",
 	["Ya tienes el banco del juego a la vista"] = "You already have the game's bank in front of you",
 	["¡Casilla comprada!"] = "Slot bought!",
+	-- 1.4.5 (oro): /alfa confirmar
+	["Comprar una casilla del banco"] = "Buy a bank slot",
+	["1. Habla con un banquero y toca «Comprar» (o el «+» de la barra) en el banco de Alfa.\n2. Compra la casilla con el botón del juego.\n3. Si el juego no te deja, cierra el banco, vuelve a hablar con el banquero y cómprala en el banco del juego.\nFunciona si: la casilla se compra; y si el juego la bloqueó, /alfa errores dice qué tenía tocado Alfa (cópialo para Toxic)."] = "1. Talk to a banker and tap \"Buy\" (or the \"+\" on the bar) in Alfa's bank.\n2. Buy the slot with the game's button.\n3. If the game won't let you, close the bank, talk to the banker again and buy it in the game's bank.\nIt works if: the slot gets bought; and if the game blocked it, /alfa errores says what Alfa had touched (copy it for Toxic).",
 	["…y %d más: búscalos en Personaje > Bolsas."] = "…and %d more: find them in Character > Bags.",
 	-- 1.4.2 (economía)
 	["%d en la subasta"] = "%d at the auction house",

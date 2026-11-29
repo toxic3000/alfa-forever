@@ -2214,4 +2214,10 @@ M.EN["Ver todo"] = "See all"
 M.EN["Ver todas"] = "See all"
 M.EN["Ver mis logros"] = "See my achievements"
 M.EN["Ver mi temporada"] = "See my season"
+-- 1.4.5: experiencia (área ux)
+M.EN["En la ventana de Alfa, Esc borra lo que buscabas; otro Esc sale del buscador."] = "In Alfa's window, Esc clears what you were searching for; another Esc leaves the search box."
+M.EN["Los menús de Alfa se manejan con las flechas y Enter (fuera de combate; tus teclas del juego siguen igual)."] = "Alfa's menus work with the arrow keys and Enter (out of combat; your game keys stay the same)."
+M.EN["Mayús+clic en un objeto lo pega en «Encargos de oficio» de La Jauría, como en el chat."] = "Shift+click an item to paste it into La Jauría's \"Crafting requests\", just like in chat."
+M.EN["Al pasar el ratón por una misión gris de tu registro, Alfa te dice que puedes soltarla."] = "When you hover a grey quest in your log, Alfa tells you that you can drop it."
+
 M.L = AlfaNucleo.Textos(M.EN)

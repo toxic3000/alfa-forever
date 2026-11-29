@@ -1,0 +1,22 @@
+{
+ "¡Copiado!": "복사했어요!",
+ "Nuevo en Ajustes: «%s».": "설정에 새로 추가: “%s”.",
+ "Ventana de Alfa": "Alfa 창",
+ "Los menús con el teclado": "키보드로 메뉴 다루기",
+ "1. Abre un menú de Alfa (un desplegable en Ajustes, o el clic derecho de Lya).\n2. Muévete con las flechas y elige con Enter; prueba también Esc.\n3. Con el menú abierto, camina con W y usa una tecla de tu barra.\nFunciona si: las flechas y Enter manejan el menú, Esc lo cierra y las demás teclas siguen siendo del juego. Al cerrarlo, las flechas vuelven a mover la cámara.": "1. Alfa 메뉴를 여세요 (설정의 선택 목록이나 Lya 오른쪽 클릭).\n2. 화살표로 움직이고 Enter로 고르세요. Esc도 눌러 보세요.\n3. 메뉴를 연 채로 W로 걷고 행동 단축바 키를 눌러 보세요.\n제대로 되면: 화살표와 Enter로 메뉴가 움직이고 Esc로 닫히며, 다른 키는 그대로 게임에 갑니다. 닫으면 화살표가 다시 카메라를 움직여요.",
+ "«¡Copiado!» con Ctrl+C": "Ctrl+C로 “복사했어요!”",
+ "1. Abre «Reportar a Toxic» y escribe algo, o «Compartir» de tu temporada.\n2. En un cuadro para copiar, pulsa Ctrl+C.\n3. Pégalo en el chat del juego con Ctrl+V.\nFunciona si: sale «¡Copiado!» un momento arriba del cuadro y lo pegado es el texto completo.": "1. “Toxic에게 신고”를 열고 뭔가 쓰거나, 시즌의 “공유”를 여세요.\n2. 복사용 칸에서 Ctrl+C를 누르세요.\n3. 게임 채팅에 Ctrl+V로 붙여 넣으세요.\n제대로 되면: 칸 위에 잠깐 “복사했어요!”가 뜨고 붙여 넣은 글이 빠짐없이 들어가요.",
+ "Esc en el buscador": "검색창의 Esc",
+ "1. Abre Alfa y escribe algo en «Buscar en Alfa».\n2. Pulsa Esc una vez y luego otra.\nFunciona si: el primer Esc borra la búsqueda (vuelve la página) y el segundo sale del campo; la ventana se cierra solo con un tercer Esc.": "1. Alfa를 열고 “Alfa에서 검색”에 뭔가 입력하세요.\n2. Esc를 한 번, 그리고 한 번 더 누르세요.\n제대로 되면: 첫 Esc는 검색을 지우고 (페이지가 돌아와요) 두 번째는 칸에서 나가요. 창은 세 번째 Esc에서만 닫혀요.",
+ "Pestañas en ruso y alemán": "러시아어와 독일어 탭",
+ "1. Elige el ruso o el alemán en Ajustes > Idioma y recarga.\n2. Abre Talentos, Enciclopedia, Ruta, Pesca, Paisaje y «Reportar a Toxic».\nFunciona si: ninguna pestaña sale cortada con «…» ni se encima con la de al lado, también la primera vez que abres cada página.": "1. 설정 > 언어에서 러시아어나 독일어를 고르고 다시 불러오세요.\n2. 특성, 백과사전, 경로, 낚시, 풍경, “Toxic에게 신고”를 여세요.\n제대로 되면: 어떤 탭도 “…”로 잘리거나 옆 탭과 겹치지 않아요. 각 페이지를 처음 열 때도요.",
+ "En la ventana de Alfa, Esc borra lo que buscabas; otro Esc sale del buscador.": "Alfa 창에서 Esc는 검색한 내용을 지우고, 한 번 더 누르면 검색창에서 나가요.",
+ "Los menús de Alfa se manejan con las flechas y Enter (fuera de combate; tus teclas del juego siguen igual).": "Alfa 메뉴는 화살표와 Enter로 다룰 수 있어요 (전투 중이 아닐 때, 게임 키는 그대로예요).",
+ "Mayús+clic en un objeto lo pega en «Encargos de oficio» de La Jauría, como en el chat.": "아이템을 Shift+클릭하면 채팅처럼 La Jauría의 “제작 의뢰”에 붙여 넣어져요.",
+ "Al pasar el ratón por una misión gris de tu registro, Alfa te dice que puedes soltarla.": "퀘스트 목록의 회색 퀘스트에 마우스를 올리면 Alfa가 포기해도 된다고 알려 줘요.",
+ "Mayús+clic para pegar un objeto en Encargos": "Shift+클릭으로 의뢰에 아이템 붙여 넣기",
+ "1. Abre La Jauría y haz clic en el campo de «Encargos de oficio».\n2. Abre tus bolsas y haz Mayús+clic en un objeto.\nFunciona si: su enlace queda en el campo (no en el chat) y «Preguntar» busca ese objeto. Con el chat abierto, el enlace va al chat como siempre.": "1. La Jauría를 열고 “제작 의뢰” 칸을 클릭하세요.\n2. 가방을 열고 아이템을 Shift+클릭하세요.\n제대로 되면: 그 링크가 채팅이 아니라 칸에 들어가고 “물어보기”가 그 아이템을 찾아요. 채팅창이 열려 있으면 링크는 평소처럼 채팅으로 가요.",
+ "Misión gris en el registro": "퀘스트 목록의 회색 퀘스트",
+ "1. Ten en tu registro una misión gris (de nivel muy bajo para ti).\n2. Abre el registro de misiones (L) y pasa el ratón por ella.\nFunciona si: su cuadro dice «Misión gris: ya casi no te da experiencia» y que el clic derecho la suelta; en una misión normal no sale nada.": "1. 퀘스트 목록에 회색 퀘스트를 두세요 (내 레벨보다 한참 낮은 것).\n2. 퀘스트 목록(L)을 열고 그 위에 마우스를 올리세요.\n제대로 되면: 툴팁에 “회색 퀘스트: 경험치가 거의 없어요”와 오른쪽 클릭으로 포기할 수 있다는 말이 나와요. 보통 퀘스트에는 아무것도 없어요.",
+ "Clic derecho para soltarla con Alfa.": "오른쪽 클릭하면 Alfa로 포기해요."
+}

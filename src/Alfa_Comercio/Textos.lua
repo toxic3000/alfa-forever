@@ -698,4 +698,18 @@ M.EN = {
 -- 1.4.3: experiencia de usuario (área uxb)
 M.EN["Llévame al buzón"] = "Take me to the mailbox"
 
+-- 1.4.5 (oro)
+M.EN["La barra de la subasta y el buzón con otra escala"] = "The auction bar and the mailbox at another scale"
+M.EN["1. En Opciones > Interfaz pon la escala de la interfaz en 0,8 y abre la subasta y el buzón.\n2. Haz lo mismo con 1,2 (o la más grande que deje el juego).\nFunciona si: la barra de Alfa y la placa del buzón quedan bajo las pestañas, sin tapar ninguna pestaña ni botón del juego. Si alguna tapa algo, /alfa errores lo dice con las escalas."] = "1. In Options > Interface set the UI scale to 0.8 and open the auction house and the mailbox.\n2. Do the same with 1.2 (or the largest the game allows).\nIt works if: Alfa's bar and the mailbox plate sit below the tabs, covering no game tab or button. If one covers something, /alfa errores says so with the scales."
+M.EN["Alfa aprende tus forjas y yunques"] = "Alfa learns your forges and anvils"
+M.EN["1. Funde una barra en una forja (o forja algo en un yunque).\n2. Vete lejos, escribe /alfa conseguir 10 barras de cobre y toca «A la forja».\nFunciona si: la flecha te lleva a esa forja (la más cercana que ya usaste) y no al instructor de Minería."] = "1. Smelt a bar at a forge (or craft something at an anvil).\n2. Go far away, type /alfa conseguir 10 copper bars and tap \"To the forge\".\nIt works if: the arrow takes you to that forge (the nearest one you've used) and not to the Mining trainer."
+M.EN["Nadie de tu manada con Alfa conectado sabe esa receta. Ábrela una vez en tu oficio (con cualquiera de tus personajes) y Alfa la aprende."] = "Nobody online in your pack with Alfa knows that recipe. Open it once in your profession (with any of your characters) and Alfa learns it."
+M.EN["Para preguntarle a tu manada necesitas una hermandad."] = "To ask your pack you need a guild."
+M.EN["Ya le pregunté a tu manada hace poco: espera su respuesta."] = "I asked your pack a moment ago: wait for their answer."
+M.EN["Alfa ya sabe qué lleva."] = "Alfa already knows what it takes."
+M.EN["Ahora no se puede hablar con la manada. Prueba en un rato."] = "You can't talk to the pack right now. Try again in a while."
+M.EN["%s te dijo qué lleva: tu plan ya lo desarma."] = "%s told you what it takes: your plan now breaks it down."
+M.EN["Los materiales de una receta que no has abierto"] = "The materials of a recipe you haven't opened"
+M.EN["1. Con alguien de tu hermandad con Alfa que sepa la receta, escribe /alfa conseguir y algo que tú no fabricas.\n2. Toca «Preguntar a mi manada».\nFunciona si: en unos segundos llega «… te dijo qué lleva» y el plan se rehace con sus materiales; si nadie la sabe, Alfa te lo dice."] = "1. With someone in your guild with Alfa who knows the recipe, type /alfa conseguir and something you don't craft.\n2. Tap \"Ask my pack\".\nIt works if: within seconds \"… told you what it takes\" arrives and the plan rebuilds with its materials; if nobody knows it, Alfa tells you."
+
 M.L = AlfaNucleo.Textos(M.EN)

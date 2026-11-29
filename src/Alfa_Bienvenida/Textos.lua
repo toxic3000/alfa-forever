@@ -1376,3 +1376,15 @@ M.EN["El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora»
 M.EN["No pude respaldar"] = "I couldn't back up"
 M.EN["Inténtalo otra vez en un momento o después de /reload."] = "Try again in a moment or after /reload."
 M.EN["Puedes verlo otra vez cuando quieras con /alfa recorrido."] = "You can see it again whenever you like with /alfa recorrido."
+
+-- 1.4.5: experiencia (área ux)
+M.EN["Nuevo en Ajustes: «%s»."] = "New in Settings: \"%s\"."
+M.EN["Ventana de Alfa"] = "Alfa's window"
+M.EN["Los menús con el teclado"] = "Menus with the keyboard"
+M.EN["1. Abre un menú de Alfa (un desplegable en Ajustes, o el clic derecho de Lya).\n2. Muévete con las flechas y elige con Enter; prueba también Esc.\n3. Con el menú abierto, camina con W y usa una tecla de tu barra.\nFunciona si: las flechas y Enter manejan el menú, Esc lo cierra y las demás teclas siguen siendo del juego. Al cerrarlo, las flechas vuelven a mover la cámara."] = "1. Open an Alfa menu (a dropdown in Settings, or Lya's right-click).\n2. Move with the arrow keys and pick with Enter; try Esc too.\n3. With the menu open, walk with W and press a key on your action bar.\nIt works if: the arrows and Enter drive the menu, Esc closes it and every other key still belongs to the game. Once it's closed, the arrows move the camera again."
+M.EN["«¡Copiado!» con Ctrl+C"] = "\"Copied!\" with Ctrl+C"
+M.EN["1. Abre «Reportar a Toxic» y escribe algo, o «Compartir» de tu temporada.\n2. En un cuadro para copiar, pulsa Ctrl+C.\n3. Pégalo en el chat del juego con Ctrl+V.\nFunciona si: sale «¡Copiado!» un momento arriba del cuadro y lo pegado es el texto completo."] = "1. Open \"Report to Toxic\" and type something, or \"Share\" from your season.\n2. In a box to copy from, press Ctrl+C.\n3. Paste it in the game chat with Ctrl+V.\nIt works if: \"Copied!\" shows for a moment above the box and what you pasted is the whole text."
+M.EN["Esc en el buscador"] = "Esc in the search box"
+M.EN["1. Abre Alfa y escribe algo en «Buscar en Alfa».\n2. Pulsa Esc una vez y luego otra.\nFunciona si: el primer Esc borra la búsqueda (vuelve la página) y el segundo sale del campo; la ventana se cierra solo con un tercer Esc."] = "1. Open Alfa and type something in \"Search Alfa\".\n2. Press Esc once, then again.\nIt works if: the first Esc clears the search (the page comes back) and the second leaves the field; the window only closes with a third Esc."
+M.EN["Pestañas en ruso y alemán"] = "Tabs in Russian and German"
+M.EN["1. Elige el ruso o el alemán en Ajustes > Idioma y recarga.\n2. Abre Talentos, Enciclopedia, Ruta, Pesca, Paisaje y «Reportar a Toxic».\nFunciona si: ninguna pestaña sale cortada con «…» ni se encima con la de al lado, también la primera vez que abres cada página."] = "1. Pick Russian or German in Settings > Language and reload.\n2. Open Talents, Encyclopedia, Route, Fishing, Scenery and \"Report to Toxic\".\nIt works if: no tab is cut with \"…\" or overlaps the next one, even the first time you open each page."

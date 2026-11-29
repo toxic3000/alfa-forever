@@ -72,6 +72,50 @@ function Aj.Consejo(jefe, papel)
 	return mejor and corto(N.Traducir(mejor[1], mejor[2])) or nil
 end
 
+---------------------------------------------------------------------------
+-- 1.4.5 (6): el consejo de un jefe para quien lo pida (el mapa de la
+-- mazmorra al pasar el ratón por su pin, la brújula, Lya). Primero el de tu
+-- papel; si no hay, el más importante para todos. Entero (no se corta).
+--   Aj.ConsejoJefe(key, jefe, papel) -> texto, papel (el del consejo; nil si es para todos) | nil
+--   jefe: la tabla de D.Jefes, o su id («11517»), su encuentro, su PNJ o su nombre.
+---------------------------------------------------------------------------
+local PAPELES = { tanque = true, cura = true, dano = true }
+
+local function buscarJefe(key, jefe)
+	if type(jefe) == "table" then return jefe end
+	if jefe == nil or type(key) ~= "string" then return nil end
+	local s = tostring(jefe)
+	local bajo = s:lower()
+	for _, j in ipairs(D.Jefes(key) or {}) do
+		if j.id == s or j.encuentro == jefe or j.npc == jefe or tostring(j.encuentro) == s or tostring(j.npc) == s
+			or (type(j.nombre) == "string" and j.nombre:lower() == bajo) then return j end
+	end
+	return nil
+end
+Aj.BuscarJefe = buscarJefe
+
+function Aj.ConsejoJefe(key, jefe, papel)
+	jefe = buscarJefe(key, jefe)
+	local lista = type(jefe) == "table" and jefe.consejos or nil
+	if type(lista) ~= "table" then return nil end
+	if not PAPELES[papel or ""] then papel = M.EnVivo and M.EnVivo.Papel and M.EnVivo.Papel() or "dano" end
+	local Ev = M.EnVivo
+	local mio, pMio, todos, pTodos
+	for _, c in ipairs(lista) do
+		if type(c) == "table" and type(c[1]) == "string" then
+			local w = Ev and Ev.Peso and Ev.Peso(c[1]) or 0
+			if c.rol == papel then
+				if not mio or w > pMio then mio, pMio = c, w end
+			elseif not c.rol then
+				if not todos or w > pTodos then todos, pTodos = c, w end
+			end
+		end
+	end
+	if mio then return N.Traducir(mio[1], mio[2]), papel end
+	if todos then return N.Traducir(todos[1], todos[2]), nil end
+	return nil
+end
+
 function Aj.Decir(key, jefe)
 	if N.Get(ID, "lyaJefes") == false or enCombate() or type(jefe) ~= "table" then return false end
 	local llave = tostring(key) .. ":" .. tostring(jefe.id or jefe.nombre)
@@ -145,3 +189,12 @@ end
 
 A.RegisterEvent("PLAYER_TARGET_CHANGED", function() pcall(Aj.AlObjetivo) end)
 A.RegisterEvent("PLAYER_ENTERING_WORLD", function() Aj.Olvidar() end)
+
+-- 1.4.5 (6): para otros módulos (Lya, mejora 75 de la 1.4.3) y el mapa.
+-- key: la mazmorra (de fábrica, en la que estás); papel: "tanque" | "cura" | "dano" (de fábrica, el tuyo).
+AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
+AlfaMazmorras.ConsejoJefe = function(key, jefe, papel)
+	local ok, texto, de = pcall(Aj.ConsejoJefe, key or D.MazmorraActual(), jefe, papel)
+	if not ok then return nil end
+	return texto, de
+end

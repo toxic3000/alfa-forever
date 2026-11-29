@@ -20,6 +20,9 @@ AlfaLya = API
 local function de(t, nombre) return function(...) local x = M[t] if x and x[nombre] then return x[nombre](...) end return nil end end
 
 API.LoNuevoParaTi = de("LoNuevo", "Para")
+-- 1.4.5 (24): cada módulo le pasa a Lya sus puntos de la versión (LoNuevo.lua).
+API.LoNuevoAgregar = de("LoNuevo", "Agregar")
+API.LoNuevoTodos = de("LoNuevo", "Todos")
 API.Esencial = de("Esencial", "Empezar")
 API.EsencialPendiente = function() local Es = M.Esencial return Es and Es.Pendiente() or false end
 API.AjustesNivel = de("Sugerencias", "Pendiente")

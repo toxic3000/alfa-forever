@@ -1,5 +1,81 @@
 # Cambios de Alfa
 
+## 1.4.5 — Sin ataduras (28/11/2026)
+
+El mapa de la mazmorra con brújula de verdad, planes de oro que aprenden de ti, Alfa más ligero y el primer paso para que Alfa tenga su propio motor.
+
+**Español**
+
+*El mapa y la brújula de la mazmorra*
+- Pasa el ratón por un jefe en el mapa: te dice el consejo para tu papel.
+- La entrada marcada con su reja, y el camino punteado empieza ahí.
+- La brújula con su propio aro (N, S, E, O) que gira contigo y una flecha más grande.
+- Si el siguiente jefe está en otro piso, la brújula dice «Sube» o «Baja», con «Ver ese piso».
+- Salas compartidas con tu manada (opcional, apagado de fábrica): el «estás por aquí» funciona desde tu primera visita.
+- Si la tecla M se quedara tomada al salir de la mazmorra, vuelve a ser tuya sola.
+
+*Oro, comercio y banco*
+- Alfa aprende el precio de cada comerciante que visitas: tu plan compara comerciante, subasta y juntarlo, y te lleva al más barato.
+- Forjas y yunques: Alfa recuerda dónde fundiste o forjaste y «A la forja» te lleva a la más cercana.
+- Los tiempos de tus planes van a tu ritmo real de recolección (antes contaban también las misiones y el tiempo quieto).
+- Materiales de recetas que aún no abres: de tus personajes, del juego o preguntándole a tu manada.
+- El precio sugerido de la subasta ya no se sale de la pantalla en monitores chicos.
+- Si el juego volviera a bloquear la compra de una casilla del banco, Alfa anota qué pasó para arreglarlo de raíz.
+
+*Más cómodo*
+- Esc borra el buscador de la ventana de Alfa.
+- Los menús de Alfa se manejan con ↑, ↓, Enter y Esc (nunca en combate y sin robarle teclas al juego).
+- «¡Copiado!» al copiar con Ctrl+C.
+- Las pestañas ya no se cortan en ruso ni en alemán.
+- Mayús+clic en un objeto lo pega en tus encargos de La Jauría.
+- La misión gris lo dice en su cuadro del registro.
+- «Lo nuevo para ti» con todo lo de la versión.
+- Arreglos: el nivel de objeto en tus ranuras salía de otro color, y el aviso de mejora de Talentos siempre decía «automático».
+
+*Más ligero*
+- Al entrar, el rastreador se pinta 2 veces en vez de 10; la flecha y el rastreador dejan casi nada de basura por minuto.
+
+*Alfa, cada vez más tuyo*
+- Primer paso para que Alfa tenga motor, datos y guías propios: Alfa ya sabe cada lugar donde usa el motor del que nació y desde esta versión no suma ninguno nuevo.
+- La galería ya no muestra nombres de zona inventados.
+- Las hojas para que gente de la comunidad revise las traducciones, listas para repartir.
+
+**English**
+
+*The dungeon map and compass*
+- Hover a boss on the map: it tells you the tip for your role.
+- The entrance marked with its gate, and the dotted path starts there.
+- The compass with its own ring (N, S, E, W) that turns with you and a bigger arrow.
+- If the next boss is on another floor, the compass says «Go up» or «Go down», with «See that floor».
+- Rooms shared with your pack (optional, off by default): «you're around here» works from your first visit.
+- If the M key ever stayed taken after leaving a dungeon, it becomes yours again on its own.
+
+*Gold, trade and bank*
+- Alfa learns each vendor's price as you visit them: your plan compares vendor, auction and gathering, and takes you to the cheapest.
+- Forges and anvils: Alfa remembers where you smelted or smithed and «To the forge» takes you to the nearest.
+- Your plans' times follow your real gathering pace (they used to count quests and idle time too).
+- Materials for recipes you haven't opened: from your characters, the game, or by asking your pack.
+- The auction's suggested price no longer slides off the screen on small monitors.
+- If the game ever blocked buying a bank slot again, Alfa writes down what happened so it can be fixed at the root.
+
+*More comfortable*
+- Esc clears Alfa's search box.
+- Alfa's menus work with ↑, ↓, Enter and Esc (never in combat and without stealing the game's keys).
+- «Copied!» when you copy with Ctrl+C.
+- Tabs no longer get cut off in Russian or German.
+- Shift+click an item pastes it into your La Jauría requests.
+- A gray quest says so in its log tooltip.
+- «What's new for you» with everything in the version.
+- Fixes: item level on your slots showed in the wrong color, and the Talents upgrade notice always said «automatic».
+
+*Lighter*
+- On login the tracker paints 2 times instead of 10; the arrow and tracker leave almost no garbage per minute.
+
+*Alfa, more and more its own*
+- First step for Alfa to have its own engine, data and guides: Alfa now knows every place it uses the engine it was born from, and from this version on it adds no new ones.
+- The gallery no longer shows made-up zone names.
+- Sheets for community members to review translations, ready to share.
+
 ## 1.4.4 — La manada sin errores (28/11/2026)
 
 Una revisión a fondo de todo lo de la 1.4.3: 23 errores encontrados y arreglados antes de que te tocaran.

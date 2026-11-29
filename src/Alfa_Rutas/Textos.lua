@@ -1795,3 +1795,30 @@ M.EN["Es muchísimo para juntarlo de una vez: pártelo en varios días."] = "Tha
 M.EN["Borrar la búsqueda"] = "Clear the search"
 M.EN["Guardé tu guía"] = "Your guide is saved"
 M.EN["Sigue donde la dejaste. Vuelve con /alfa guia o desde Hoy."] = "It stays where you left it. Bring it back with /alfa guia or from Today."
+
+-- 1.4.5: experiencia (área ux)
+M.EN["Clic derecho para soltarla con Alfa."] = "Right-click to drop it with Alfa."
+M.EN["Misión gris en el registro"] = "Grey quest in the log"
+M.EN["1. Ten en tu registro una misión gris (de nivel muy bajo para ti).\n2. Abre el registro de misiones (L) y pasa el ratón por ella.\nFunciona si: su cuadro dice «Misión gris: ya casi no te da experiencia» y que el clic derecho la suelta; en una misión normal no sale nada."] = "1. Have a grey quest in your log (far below your level).\n2. Open the quest log (L) and hover it.\nIt works if: its tooltip says \"Grey quest: barely gives you experience now\" and that right-click drops it; a normal quest shows nothing."
+
+-- 1.4.5 (oro)
+M.EN["Forja"] = "Forge"
+M.EN["Yunque"] = "Anvil"
+M.EN["%s en una forja: la más cercana que ya usaste está en %s."] = "%s at a forge: the nearest one you've used is at %s."
+M.EN["su oficio"] = "its profession"
+M.EN["Lo que lleva te lo dijo %s, de tu manada."] = "%s, from your pack, told you what it takes."
+M.EN["Lo que lleva te lo dijo tu manada."] = "Your pack told you what it takes."
+M.EN["Necesitas un yunque: el más cercano que ya usaste está en %s."] = "You need an anvil: the nearest one you've used is at %s."
+M.EN["Unos %s nodos (≈ %s a tu ritmo: %s nodos por hora)."] = "About %s nodes (≈ %s at your pace: %s nodes per hour)."
+M.EN["Lo vende %s."] = "%s sells it."
+M.EN["Si se fabrica, Alfa aún no sabe qué lleva: abre ese oficio una vez (con cualquiera de tus personajes) o pregúntale a tu manada."] = "If it's crafted, Alfa doesn't know what it takes yet: open that profession once (with any of your characters) or ask your pack."
+M.EN["Con el comerciante: ≈ %s c/u (%s por los %d)."] = "From the vendor: ≈ %s each (%s for the %d)."
+M.EN["Comprarlo al comerciante te sale más barato."] = "Buying it from the vendor is cheaper."
+M.EN["En la subasta te sale más barato."] = "It's cheaper at the auction house."
+M.EN["Preguntar a mi manada"] = "Ask my pack"
+M.EN["Le pregunté a tu manada qué lleva. Si alguien sabe, el plan se rehace solo."] = "I asked your pack what it takes. If someone knows, the plan rebuilds itself."
+M.EN["Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s."] = "Buying the materials (vendor or auction, whichever is cheaper): ≈ %s."
+
+-- 1.4.5 (opt): /alfa confirmar
+M.EN["La flecha y el rastreador, más ligeros"] = "A lighter arrow and tracker"
+M.EN["1. Entra al juego (o usa /reload) con una guía puesta.\n2. Mira el rastreador los primeros segundos y luego mata un bicho de una misión.\n3. Camina hacia la flecha hasta llegar; abre tus bolsas debajo de la flecha.\nFunciona si: el rastreador sale al entrar y su cuenta se pone al día en unos 3 segundos; la flecha cambia de color al acercarte y sube encima de las bolsas con su placa oscura."] = "1. Log in (or /reload) with a guide set.\n2. Watch the tracker for the first seconds, then kill a quest mob.\n3. Walk toward the arrow until you arrive; open your bags under the arrow.\nIt works if: the tracker shows up when you log in and its count catches up within about 3 seconds; the arrow changes colour as you get close and rises above your bags with its dark backing."

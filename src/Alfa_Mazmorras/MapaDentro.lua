@@ -184,6 +184,28 @@ function Md.TextoAvance(key)
 	return format(L["Vas entre el jefe %d y el %d (%d de %d vencidos)."], i - 1, i, v, total)
 end
 
+-- 1.4.5 (6): lo que dice un pin al pasar el ratón: si ya cayó o es el
+-- siguiente, y su consejo para tu papel (AntesDelJefe.lua, Aj.ConsejoJefe).
+local PAPEL = { tanque = "Tanque", cura = "Cura", dano = "Daño" }
+function Md.InfoPin(plano, pin)
+	if type(pin) ~= "table" then return nil end
+	local titulo = pin.nombre or "?"
+	if pin.final then titulo = format(L["%s (jefe final)"], titulo) end
+	local partes = {}
+	if pin.vencido then partes[#partes + 1] = K.Tenir("exito", L["Ya cayó."])
+	elseif pin.siguiente then partes[#partes + 1] = K.Tenir("acento", L["Es el siguiente."]) end
+	if pin.aprendido then partes[#partes + 1] = L["Alfa aprendió su lugar al pelear con él."] end
+	local Aj = M.AntesDelJefe
+	local c, papel
+	if pin.jefe and Aj and Aj.ConsejoJefe then c, papel = Aj.ConsejoJefe(plano and plano.key, pin.jefe) end
+	if c then
+		partes[#partes + 1] = K.Tenir("acento", papel and format(L["Para ti (%s):"], L[PAPEL[papel]]) or L["Para todos:"]) .. "\n" .. c
+	elseif pin.jefe then
+		partes[#partes + 1] = L["Alfa aún no tiene consejos para este jefe."]
+	end
+	return titulo, table.concat(partes, "\n")
+end
+
 -- Todo junto -> { dentro, key, nombre, mapa (de la mazmorra) | nil, pisos, piso, arte, x, y }
 function Md.Leer(verMapa)
 	local s = { dentro = false }
@@ -216,6 +238,8 @@ local function ratonPlano(c, si)
 	if not si then c.arrastre = nil if c.SetScript then c:SetScript("OnUpdate", nil) end end
 	c:EnableMouse(si)
 	if c.EnableMouseWheel then c:EnableMouseWheel(si) end
+	-- 1.4.5 (6): los pines de los jefes (su consejo al pasar el ratón) tampoco en combate.
+	for _, m in ipairs(c.jefes or {}) do m:EnableMouse(si) end
 end
 
 local function crearPlano(padre)
@@ -303,8 +327,14 @@ local function crearPlano(padre)
 				m.Nombre:SetWordWrap(false)
 				m:SetScript("OnShow", function(me) me.Nombre:Show() if me.alfaNum then me.Numero:Show() end end)
 				m:SetScript("OnHide", function(me) me.Nombre:Hide() me.Numero:Hide() end)
+				-- 1.4.5 (6): al pasar el ratón, su consejo para tu papel.
+				if K.ConInfo then K.ConInfo(m, function(me) return Md.InfoPin(me.plano, me.pin) end) end
+				if m.SetPropagateMouseClicks then pcall(m.SetPropagateMouseClicks, m, true) end
+				m:EnableMouse(not enCombate())
+				m.plano = self
 				self.jefes[i] = m
 			end
+			m.pin = j
 			local tam = j.final and 26 or (j.siguiente and 22 or 18)
 			m:SetSize(tam, tam)
 			m.Icono:SetSize(tam - 2, tam - 2)
@@ -325,8 +355,42 @@ local function crearPlano(padre)
 			m:Show()
 		end
 		for i = #lista + 1, #self.jefes do self.jefes[i]:Hide() end
-		self:PonerCamino(lista, lw, lh)
+		-- 1.4.5 (7): la entrada, y el camino empieza en ella.
+		local ruta = lista
+		local Bj = M.Brujula
+		local ex, ey, de
+		if Bj and Bj.Entrada and self.arte and self.mapaArte then ex, ey, de = Bj.Entrada(self.mapaArte) end
+		self.entrada = ex and { x = ex, y = ey, fuente = de } or nil
+		self:PonerEntrada(lw, lh)
+		if ex and #lista > 0 then
+			ruta = { { x = ex, y = ey } }
+			for _, p in ipairs(lista) do ruta[#ruta + 1] = p end
+		end
+		self:PonerCamino(ruta, lw, lh)
 		self:PonerAqui(lista, lw, lh)
+	end
+	-- La marca de la entrada (la reja de la mazmorra con «Entrada»).
+	function c:PonerEntrada(lw, lh)
+		local e = self.entrada
+		if not e then
+			if self.Entrada then self.Entrada:Hide() self.Entrada.Texto:Hide() end
+			return
+		end
+		if not self.Entrada then
+			self.Entrada = CreateFrame("Frame", nil, self.Lienzo)
+			self.Entrada:SetSize(22, 22)
+			self.Entrada.Icono = K.Icono(self.Entrada, "ic-mazmorra", 20, "exito", "OVERLAY")
+			self.Entrada.Icono:SetPoint("CENTER")
+			self.Entrada.Texto = K.Texto(self.Lienzo, "pequeno", "exito")
+			self.Entrada.Texto:SetPoint("TOP", self.Entrada, "BOTTOM", 0, -1)
+			self.Entrada.Texto:SetWordWrap(false)
+		end
+		self.Entrada:ClearAllPoints()
+		self.Entrada:SetPoint("CENTER", self.Lienzo, "TOPLEFT", e.x * lw, -e.y * lh)
+		K.Escribir(self.Entrada.Texto, L["Entrada"])
+		K.Ajustar(self.Entrada.Texto, 120)
+		self.Entrada:Show()
+		self.Entrada.Texto:Show()
 	end
 	-- El camino punteado de un jefe al siguiente (en este piso).
 	function c:PonerCamino(lista, lw, lh)
@@ -370,10 +434,11 @@ local function crearPlano(padre)
 		end
 		local d = Bj and self.arte and Bj.Donde({ ver = self.mapaArte, mapa = self.mapaJugador, x = self.px, y = self.py }, lista) or nil
 		self.donde = d
-		if not d or d.fuente == "tu" then self.Aqui:Hide() self.Aqui.Texto:Hide() return end
+		-- (1.4.5: en la entrada ya va su propia marca)
+		if not d or d.fuente == "tu" or d.fuente == "entrada" then self.Aqui:Hide() self.Aqui.Texto:Hide() return end
 		self.Aqui:ClearAllPoints()
 		self.Aqui:SetPoint("CENTER", self.Lienzo, "TOPLEFT", d.x * lw, -d.y * lh)
-		K.Escribir(self.Aqui.Texto, d.fuente == "sala" and L["Estás por aquí"] or L["Vas por aquí (aprox.)"])
+		K.Escribir(self.Aqui.Texto, d.fuente == "sala" and (d.manada and L["Estás por aquí (según la manada)"] or L["Estás por aquí"]) or L["Vas por aquí (aprox.)"])
 		K.Ajustar(self.Aqui.Texto, 160)
 		self.Aqui.Texto:Show()
 		self.Aqui:Show()
@@ -513,10 +578,20 @@ local function pintar()
 		if s.arte and not s.x then
 			local d = p.donde
 			if d and d.fuente == "sala" then partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca la sala en la que estás."]
+			elseif d and d.fuente == "entrada" then partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición: el camino empieza en la entrada."]
 			elseif d then partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición: la huella marca el tramo entre el último jefe y el siguiente."]
 			else partes[#partes + 1] = L["Dentro de las mazmorras el juego no comparte tu posición."] end
 		end
 		if s.piso and #s.pisos > 1 then partes[#partes + 1] = format(L["Piso: %s."], s.pisos[s.piso].nombre) end
+		-- 1.4.5 (3): si el juego no trae a sus jefes en el plano, que se sepa.
+		if Bj and Bj.RevisarJefesDelJuego then pcall(Bj.RevisarJefesDelJuego, s) end
+		if Bj and Bj.SinJefesDelJuego and Bj.SinJefesDelJuego(s.mapa) then
+			local n, total = 0, 0
+			for _, pz in ipairs(s.pisos) do n = n + #Md.Jefes(pz.mapa) end
+			local _, t = D.Cuenta(s.key)
+			total = t or 0
+			partes[#partes + 1] = format(L["El juego no marca a los jefes de esta mazmorra: Alfa los aprende al pelear con ellos (%d de %d ya en el plano)."], n, total)
+		end
 		local r = Bj and Bj.Leer(s)
 		if r and r.texto then partes[#partes + 1] = r.texto end
 		local av = Md.TextoAvance(s.key)
@@ -594,14 +669,16 @@ local function armar()
 	v:HookScript("OnHide", function() N.Quitar("mazmorras.mapaDentro") end)
 end
 
-function Md.Abrir()
+-- verMapa (1.4.5, 9): abrir en ese piso (la brújula: «Ver ese piso»).
+function Md.Abrir(verMapa)
 	if N.Permitido and not N.Permitido() then return false end
 	if not v then armar() end
-	estado.ver = nil
+	estado.ver = type(verMapa) == "number" and verMapa or nil
 	v:Abrir()
 	pintar()
 	return true
 end
+function Md.VerPiso(mapa) return Md.Abrir(mapa) end
 function Md.Alternar() if v and v:IsShown() then v:Cerrar() else Md.Abrir() end end
 function Md.Visible() return v ~= nil and v:IsShown() end
 function Md.Ventana() return v end

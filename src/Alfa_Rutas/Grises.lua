@@ -200,3 +200,65 @@ function Gr.SinJuzgar()
 end
 
 A.RegisterEvent("QUEST_REMOVED", function() if ventana and ventana:IsShown() then A.After(0.3, refrescar) end end)
+
+---------------------------------------------------------------------------
+-- 1.4.5 (22): la marca en el registro. Pintar sobre las filas del registro
+-- del juego (sus botones de título) no es seguro; en su cuadro de ayuda sí:
+-- al pasar el ratón por una misión gris que puedes soltar, una línea lo dice
+-- (y que el clic derecho la suelta). Fuera de combate, solo en el registro.
+---------------------------------------------------------------------------
+
+-- ¿El dueño del cuadro es una fila del registro de misiones? (su cadena de padres)
+local REGISTRO = { QuestScrollFrame = true, QuestMapFrame = true, QuestLogFrame = true, QuestLogListScrollFrame = true }
+local function delRegistro(f)
+	for _ = 1, 10 do
+		if type(f) ~= "table" then return false end
+		if f.IsForbidden and f:IsForbidden() then return false end
+		local nombre = f.GetName and f:GetName()
+		if type(nombre) == "string" and not (issecretvalue and issecretvalue(nombre)) and REGISTRO[nombre] then return true end
+		f = f.GetParent and f:GetParent()
+	end
+	return false
+end
+
+-- (en una tabla de Alfa: nada se escribe en el cuadro del juego)
+local marcada = setmetatable({}, { __mode = "k" })
+local listo = false
+
+-- -> true si agregó la línea. tip: el GameTooltip (u otro cuadro igual).
+function Gr.AlCuadro(tip)
+	if type(tip) ~= "table" or enCombate() or not encendido() then return false end
+	local owner = tip.GetOwner and tip:GetOwner()
+	if type(owner) ~= "table" or (owner.IsForbidden and owner:IsForbidden()) then return false end
+	local qid = rawget(owner, "questID")
+	if issecretvalue and issecretvalue(qid) then return false end
+	qid = tonumber(qid)
+	if not qid or qid <= 0 or marcada[tip] == qid then return false end
+	if not delRegistro(owner) or not Gr.EsSoltable(qid) then return false end
+	marcada[tip] = qid
+	local r, g, b = 0.62, 0.62, 0.62
+	if K and K.Color then r, g, b = K.Color("textoSuave") end
+	tip:AddLine(L["Misión gris: ya casi no te da experiencia"], r, g, b, true)
+	tip:AddLine(L["Clic derecho para soltarla con Alfa."], r, g, b, true)
+	tip:Show()
+	return true
+end
+
+A.OnLogin(function()
+	local tip = rawget(_G, "GameTooltip")
+	if type(tip) ~= "table" or not hooksecurefunc or listo then return end
+	listo = true
+	hooksecurefunc(tip, "Show", function(self) if marcada[self] == nil then Gr.AlCuadro(self) end end)
+	local function soltar(self) marcada[self] = nil end
+	if K and K.Enganchar then
+		K.Enganchar(tip, "OnHide", soltar)
+		K.Enganchar(tip, "OnTooltipCleared", soltar)
+	end
+end)
+
+if AlfaNucleo and AlfaNucleo.Confirmar then
+	AlfaNucleo.Confirmar("rutas", {
+		{ id = "grisCuadro", titulo = L["Misión gris en el registro"],
+			texto = L["1. Ten en tu registro una misión gris (de nivel muy bajo para ti).\n2. Abre el registro de misiones (L) y pasa el ratón por ella.\nFunciona si: su cuadro dice «Misión gris: ya casi no te da experiencia» y que el clic derecho la suelta; en una misión normal no sale nada."] },
+	})
+end
