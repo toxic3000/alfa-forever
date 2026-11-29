@@ -75,10 +75,9 @@ local function enVivo(f)
 end
 
 local function esMejora(link)
-	local G = A.Gear
-	local Bg = G and G.Bags
-	if not (Bg and Bg.IsUpgrade) then return false end
-	return M.Leer(M.Llamar(Bg.IsUpgrade, link)) and true or false
+	local E = N.Equipo
+	if not (E and E.Flecha) then return false end
+	return M.Leer(M.Llamar(E.Flecha, link)) and true or false
 end
 
 local function esChatarraMarcada(id)
@@ -1104,9 +1103,15 @@ local function trabajar(f)
 	end
 end
 
+-- Por N.Protegido: un error aquí se avisa una vez, no en cada cuadro (1.2.0).
+-- 1.4.8 (O40): una sola envoltura para siempre (antes una nueva en cada
+-- despertar, es decir, en cada BAG_UPDATE de una ráfaga) y nada de volver a
+-- ponerla si la ventana ya trabaja.
+local trabajarProtegido
 despertar = function(f)
-	-- Por A.Safe: un error aquí se avisa una vez, no en cada cuadro (1.2.0).
-	if f and f:IsShown() then f:SetScript("OnUpdate", N.Protegido(trabajar)) end
+	if not (f and f:IsShown()) then return end
+	trabajarProtegido = trabajarProtegido or N.Protegido(trabajar)
+	if f:GetScript("OnUpdate") ~= trabajarProtegido then f:SetScript("OnUpdate", trabajarProtegido) end
 end
 
 -- Todo de nuevo: cada contenedor por leer y cada casilla por pintar
@@ -1515,7 +1520,7 @@ local function crear(tipo)
 		trabajar(self)
 		franja(self)
 		sonido(true)
-		if A.Anim and A.Anim.To then A.Anim.To(self, "alpha", 0, 1, A.Anim.FAST, "out") end
+		if K.Animar then K.Animar(self, "alpha", 0, 1, K.RAPIDO, "out") end
 		-- 1.4.0 (bug 1): los números de las casillas otra vez, un instante después
 		-- de abrir (Forever deja algunos con la medida de antes).
 		if N.Una then N.Una("bolsas.letras", 0.1, B.OtraVezTodo) end
@@ -1548,7 +1553,7 @@ local function crear(tipo)
 		M.Avisar("VENTANA_CERRADA", self.tipo)
 	end)
 	ponerPos(f)
-	if A.CloseOnEscape then A.CloseOnEscape(nombre) end
+	if N.CerrarConEsc then N.CerrarConEsc(nombre) end
 	ventanas[tipo] = f
 	return f
 end
@@ -1754,17 +1759,21 @@ local function enCada(fn)
 	end
 end
 
-N.Evento("BAG_UPDATE", function(_, bolsa)
+-- 1.4.8 (O40): BAG_UPDATE llega en ráfagas (decenas por segundo al lootear,
+-- vender o mover): se recorren las ventanas sin crear una función por evento.
+local function alCambiarBolsa(_, bolsa)
 	bolsa = M.Num(bolsa)
 	if not bolsa then return end
-	enCada(function(f)
-		if not f.esVivo then return end
-		if (f.tipo == "bolsas" and D.EsBolsa[bolsa]) or (f.tipo == "banco" and D.EsBanco[bolsa]) then
+	for _, f in pairs(ventanas) do
+		if f:IsShown() and f.esVivo
+			and ((f.tipo == "bolsas" and D.EsBolsa[bolsa]) or (f.tipo == "banco" and D.EsBanco[bolsa])) then
 			f.porEscanear[bolsa] = true
 			despertar(f)
 		end
-	end)
-end)
+	end
+end
+V.AlCambiarBolsa = alCambiarBolsa
+N.Evento("BAG_UPDATE", alCambiarBolsa)
 
 N.Evento("BAG_CONTAINER_UPDATE", function() enCada(todo) end)
 
@@ -1799,21 +1808,23 @@ N.Evento("BAG_NEW_ITEMS_UPDATED", function()
 	if f and f:IsShown() and f.esVivo then todo(f) end
 end)
 
-N.Evento("ITEM_LOCK_CHANGED", function(_, bolsa, s)
+-- 1.4.8 (O40): igual que BAG_UPDATE, sin una función nueva por evento.
+local function alBloquear(_, bolsa, s)
 	bolsa, s = M.Num(bolsa), M.Num(s)
 	if not (bolsa and s) then return end
-	enCada(function(f)
-		if not f.esVivo then return end
-		local fila = f.vivos[bolsa]
+	for _, f in pairs(ventanas) do
+		local fila = f:IsShown() and f.esVivo and f.vivos[bolsa]
 		local b = fila and fila[s]
-		local t = f.vivo[bolsa]
+		local t = b and f.vivo[bolsa]
 		local rec = t and t[s]
-		if not (b and rec) then return end
-		local info = M.Llamar(CC and CC.GetContainerItemInfo, bolsa, s)
-		rec.bloq = type(info) == "table" and M.Leer(info.isLocked) and true or false
-		B.Bloqueo(b, rec.bloq)
-	end)
-end)
+		if b and rec then
+			local info = M.Llamar(CC and CC.GetContainerItemInfo, bolsa, s)
+			rec.bloq = type(info) == "table" and M.Leer(info.isLocked) and true or false
+			B.Bloqueo(b, rec.bloq)
+		end
+	end
+end
+N.Evento("ITEM_LOCK_CHANGED", alBloquear)
 
 N.Evento("BAG_UPDATE_COOLDOWN", function()
 	enCada(function(f)
@@ -1853,12 +1864,15 @@ N.Evento("BANK_TABS_CHANGED", function()
 	if f and f:IsShown() and f.esVivo then todo(f, true) end
 end)
 
-N.Escuchar("GEAR_UPDATED", function()
-	enCada(function(f)
-		f.reacomodar = true
-		despertar(f)
-	end)
-end)
+-- Las flechas de mejora cambian: el motor (GEAR_UPDATED) o el equipo de Alfa
+-- (ALFA_EQUIPO, N.Equipo de Alfa_Builds, al llegar los datos de un objeto o
+-- cambiar los pesos).
+local function reacomodar(f)
+	f.reacomodar = true
+	despertar(f)
+end
+N.Escuchar("GEAR_UPDATED", function() enCada(reacomodar) end)
+N.Escuchar("ALFA_EQUIPO", function() enCada(reacomodar) end)
 
 N.Escuchar("ITEM_MARKS", function()
 	enCada(function(f) if f.esVivo then todo(f) end end)

@@ -128,8 +128,8 @@ end
 local function colorCalidad(calidad)
 	local r, g, b
 	if K.ColorDeCalidad then r, g, b = K.ColorDeCalidad(calidad) end
-	if r and A.Theme and A.Theme.Legible then
-		local ok, x, y, z = pcall(A.Theme.Legible, r, g, b)
+	if r and K.Legible then
+		local ok, x, y, z = pcall(K.Legible, r, g, b)
 		if ok and type(x) == "number" then r, g, b = x, y, z end
 	end
 	if not r then return K.Hex("texto") end
@@ -137,8 +137,7 @@ local function colorCalidad(calidad)
 end
 
 local function nombreObjeto(id)
-	local C = A.Compat
-	return (C and C.GetItemName and C.GetItemName(id)) or ("#" .. tostring(id))
+	return N.Cliente.NombreObjeto(id) or ("#" .. tostring(id))
 end
 
 local function iconoObjeto(id)
@@ -332,8 +331,7 @@ local function nuevaFila(padre)
 		local d = self.dato
 		if d and d.alClic and not (IsModifiedClick and IsModifiedClick()) then K.Llamar(d.alClic, self) return end
 		if not (d and d.id and IsModifiedClick and IsModifiedClick()) then return end
-		local C = A.Compat
-		local link = (d.grupo and d.grupo.link) or (C and C.ItemLink and C.ItemLink(d.id))
+		local link = (d.grupo and d.grupo.link) or N.Cliente.EnlaceObjeto(d.id)
 		if link and HandleModifiedItemClick then HandleModifiedItemClick(link) end
 	end)
 	function f:Set(d)
@@ -1226,7 +1224,7 @@ local CONTROLES = {
 
 N.Modulo({
 	id = M.ID, nombre = L["Comercio"], icono = "ic-comercio", orden = 45, comando = M.ID,
-	subtitulo = L["¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto."],
+	subtitulo = L["Lo que más oro te deja: vender, subastar o transformar."],
 	ajustes = {
 		tooltip = true, boton = true, busquedas = true, buzon = true, buzonVence = true,
 		comision = 5, desencantar = "auto", diasViejo = 3,

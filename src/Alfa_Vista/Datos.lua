@@ -171,7 +171,7 @@ M.GRUPOS = {
 	} },
 	{ pestana = "interfaz", titulo = L["Texto de combate flotante"], filas = {
 		{ cvar = "enableFloatingCombatText", tipo = "interruptor", menu = true, titulo = L["Texto sobre tu personaje"],
-			texto = L["Lo que te pasa a ti: curación recibida, esquivas, recursos. Puede necesitar /reload la primera vez."], buscar = "floating combat text self" },
+			texto = L["Lo que te pasa a ti: curación recibida, esquivas, recursos. La primera vez puede pedir que vuelvas a entrar al juego."], buscar = "floating combat text self" },
 		{ cvar = "floatingCombatTextFloatMode_v2", tipo = "lista", padre = "enableFloatingCombatText", menu = true, titulo = L["Cómo se mueve"],
 			opciones = { { "1", L["Hacia arriba"] }, { "2", L["Hacia abajo"] }, { "3", L["En arco"] } },
 			texto = L["La dirección del texto sobre tu personaje."], buscar = "combat text float mode" },

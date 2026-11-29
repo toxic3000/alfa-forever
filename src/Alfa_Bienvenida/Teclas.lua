@@ -8,6 +8,11 @@
 -- La lista sale del juego: cada atajo de Alfa tiene su BINDING_NAME_ALFA_* (o
 -- BINDING_NAME_CLICK Alfa*); también se leen los de la categoría «Alfa»
 -- (GetBinding). Un módulo nuevo con su Bindings.xml sale solo.
+-- 1.4.8 (U12): por módulo (Tc.ModuloDe), con un buscador (por nombre o por
+-- tecla) y el filtro «Sin tecla». Las filas se arman una vez; buscar y filtrar
+-- solo las esconden (Tc.Filtrar).
+--   Tc.Grupos() -> { { id, titulo, atajos = { { accion, nombre }, ... } }, ... }
+--   Tc.Filtrar(texto, soloSin) -> cuántas filas quedan a la vista
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -59,6 +64,55 @@ function Tc.Lista()
 	return lista
 end
 
+-- 1.4.8 (U12): de qué módulo es cada atajo (por el nombre de su acción).
+Tc.GRUPOS = {
+	{ id = "general", titulo = "Para toda Alfa" },
+	{ id = "rutas" }, { id = "lya" }, { id = "mundo" }, { id = "mazmorras" }, { id = "pesca" },
+}
+local PREFIJOS = {
+	{ "^ALFA_RUTAS_", "rutas" }, { "^ALFA_NEXT", "rutas" }, { "^ALFA_PREV", "rutas" }, { "^ALFA_CERRAR_MISIONES$", "rutas" },
+	{ "^ALFA_LYA_", "lya" }, { "^ALFA_MUNDO_", "mundo" }, { "^ALFA_MAZMORRA", "mazmorras" },
+	{ "^ALFA_PESCA", "pesca" }, { "^CLICK AlfaPesca", "pesca" },
+}
+function Tc.ModuloDe(accion)
+	if type(accion) ~= "string" then return "general" end
+	for _, p in ipairs(PREFIJOS) do
+		if accion:find(p[1]) then return (N.ModuloPorId and N.ModuloPorId(p[2])) and p[2] or "general" end
+	end
+	return "general"
+end
+
+local function tituloGrupo(g)
+	if g.titulo then return L[g.titulo] end
+	local m = N.ModuloPorId and N.ModuloPorId(g.id)
+	return m and type(m.nombre) == "string" and m.nombre or g.id
+end
+
+function Tc.Grupos()
+	local por, out = {}, {}
+	for _, g in ipairs(Tc.GRUPOS) do
+		por[g.id] = { id = g.id, titulo = tituloGrupo(g), atajos = {} }
+		out[#out + 1] = por[g.id]
+	end
+	for _, t in ipairs(Tc.Lista()) do
+		local g = por[Tc.ModuloDe(t.accion)] or por.general
+		g.atajos[#g.atajos + 1] = t
+	end
+	local llenos = {}
+	for _, g in ipairs(out) do if #g.atajos > 0 then llenos[#llenos + 1] = g end end
+	return llenos
+end
+
+-- Para buscar: minúsculas y sin acentos («Mazmorra» = «mazmorra», «menú» = «menu»).
+local ACENTOS = { ["\195\161"] = "a", ["\195\169"] = "e", ["\195\173"] = "i", ["\195\179"] = "o", ["\195\186"] = "u",
+	["\195\188"] = "u", ["\195\177"] = "n", ["\195\129"] = "a", ["\195\137"] = "e", ["\195\141"] = "i", ["\195\147"] = "o",
+	["\195\154"] = "u", ["\195\145"] = "n" }
+local function plano(s)
+	if type(s) ~= "string" then return "" end
+	return (s:lower():gsub("\195[\128-\191]", function(c) return ACENTOS[c] or c end))
+end
+Tc.Plano = plano
+
 local v, ui = nil, {}
 
 local function acomodar()
@@ -70,8 +124,86 @@ local function acomodar()
 	v:SetAltoContenido(h + 2 * ESP.base)
 end
 
+-- Esconde las filas que no van con la búsqueda o el filtro; los grupos vacíos
+-- también. -> cuántas quedan.
+function Tc.Filtrar(texto, soloSin)
+	if texto ~= nil then ui.busca = texto end
+	if soloSin ~= nil then ui.soloSin = soloSin and true or false end
+	local q = plano(ui.busca or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	local total = 0
+	for _, g in ipairs(ui.grupos or {}) do
+		local n = 0
+		for _, f in ipairs(g.filas) do
+			local tecla = Tc.Tecla(f.alfaAccion)
+			local ver = true
+			if ui.soloSin and tecla then ver = false end
+			if ver and q ~= "" then
+				local en = plano(f.alfaNombre) .. " " .. plano(tecla or "") .. " " .. plano(g.titulo)
+				ver = en:find(q, 1, true) ~= nil
+			end
+			K.Mostrar(f, ver)
+			if ver then n = n + 1 end
+		end
+		K.Mostrar(g.grupo, n > 0)
+		total = total + n
+	end
+	if ui.vacio then
+		K.Mostrar(ui.vacio, total == 0)
+		if total == 0 then
+			ui.vacio:Set({ lobo = "vacio", titulo = ui.soloSin and q == "" and L["Todos tus atajos tienen tecla"] or L["Ningún atajo con ese nombre"],
+				texto = ui.soloSin and q == "" and L["Nada por ponerle: ya está todo a la mano."] or L["Busca por lo que hace o por su tecla, como «mapa» o «Ctrl»."] })
+		end
+	end
+	if ui.segmentos then
+		ui.segmentos:SetValor(ui.soloSin and "sin" or "todos")
+	end
+	if v and v:IsShown() then acomodar() end
+	return total
+end
+
+-- La barra: el buscador ocupa lo que dejan los segmentos.
+local function barra(p)
+	local b = CreateFrame("Frame", nil, p)
+	ui.buscador = K.Buscador(b, { ayuda = L["Buscar un atajo"], alCambiar = function(t) Tc.Filtrar(t) end, retraso = 0.15 })
+	ui.segmentos = K.Segmentos(b, { opciones = { { valor = "todos", texto = L["Todos"] }, { valor = "sin", texto = L["Sin tecla"] } },
+		valor = ui.soloSin and "sin" or "todos", alCambiar = function(x) Tc.Filtrar(nil, x == "sin") end })
+	function b:Acomodar(ancho)
+		local sh, sw = ui.segmentos:Acomodar(ancho)
+		sh, sw = K.num(sh, K.ALTO.pildora), K.num(sw, 160)
+		local alto = K.ALTO.control
+		ui.segmentos:ClearAllPoints()
+		if ancho - sw < 260 then
+			ui.segmentos:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -(K.ALTO.control + ESP.s))
+			ui.buscador:SetWidth(ancho)
+			alto = K.ALTO.control + ESP.s + sh
+		else
+			ui.segmentos:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, -math.floor((K.ALTO.control - sh) / 2))
+			ui.buscador:SetWidth(math.max(160, ancho - sw - ESP.base))
+		end
+		ui.buscador:ClearAllPoints()
+		ui.buscador:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
+		self:SetHeight(alto)
+		return alto
+	end
+	return b
+end
+
+-- La firma de la lista (si cambió, se arma de nuevo: un módulo que se cargó).
+local function firma()
+	local t = {}
+	for _, x in ipairs(Tc.Lista()) do t[#t + 1] = x.accion end
+	return table.concat(t, ",")
+end
+
 local function llenar()
 	local p = ui.pila
+	local f = firma()
+	if ui.firma == f then
+		for _, g in ipairs(ui.grupos or {}) do g.grupo:Refrescar() end
+		Tc.Filtrar()
+		return
+	end
+	ui.firma = f
 	p:Vaciar()
 	local nota = CreateFrame("Frame", nil, p)
 	nota.Texto = K.Texto(nota, "texto", "textoSuave")
@@ -83,15 +215,29 @@ local function llenar()
 		return h
 	end
 	p:Agregar(nota)
-	local g = K.GrupoAjustes(p, { titulo = L["Tus atajos"] })
-	ui.filas = {}
-	for _, t in ipairs(Tc.Lista()) do
-		ui.filas[#ui.filas + 1] = g:Fila({ titulo = t.nombre,
-			control = function(fila) return K.Atajo(fila, { accion = t.accion, titulo = t.nombre, ancho = 150 }) end })
+	-- 1.4.8 (U12): buscar y «Sin tecla»; un grupo por módulo.
+	ui.barra = ui.barra or barra(p)
+	p:Agregar(ui.barra, { espacio = ESP.l })
+	ui.barra:Show()
+	ui.filas, ui.grupos = {}, {}
+	for _, gr in ipairs(Tc.Grupos()) do
+		local g = K.GrupoAjustes(p, { titulo = gr.titulo })
+		local x = { id = gr.id, titulo = gr.titulo, grupo = g, filas = {} }
+		for _, t in ipairs(gr.atajos) do
+			local fila = g:Fila({ titulo = t.nombre,
+				control = function(fila) return K.Atajo(fila, { accion = t.accion, titulo = t.nombre, ancho = 150 }) end })
+			fila.alfaAccion, fila.alfaNombre = t.accion, t.nombre
+			x.filas[#x.filas + 1] = fila
+			ui.filas[#ui.filas + 1] = fila
+		end
+		p:Agregar(g, { espacio = ESP.l })
+		g:Refrescar()
+		ui.grupos[#ui.grupos + 1] = x
 	end
-	p:Agregar(g, { espacio = ESP.l })
-	g:Refrescar()
-	ui.grupo = g
+	ui.grupo = ui.grupos[1] and ui.grupos[1].grupo or nil
+	ui.vacio = K.Vacio(p, { lobo = "vacio", titulo = "" })
+	p:Agregar(ui.vacio, { espacio = ESP.l })
+	K.Mostrar(ui.vacio, false)
 	-- 1.4.7 (U13): lo que se hace con el ratón y no se ve en ningún botón.
 	local gr = K.GrupoAjustes(p, { titulo = L["Con el ratón"] })
 	ui.gestos = {}
@@ -101,6 +247,7 @@ local function llenar()
 	p:Agregar(gr, { espacio = ESP.l })
 	gr:Refrescar()
 	ui.grupoRaton = gr
+	Tc.Filtrar()
 end
 
 -- 1.4.7 (U13): los gestos escondidos; `modulo` = solo si ese módulo está cargado.
@@ -148,6 +295,9 @@ function Tc.Abrir()
 end
 function Tc.Visible() return v ~= nil and v:IsShown() end
 function Tc.Filas() return ui.filas or {} end
+function Tc.Buscador() return ui.buscador end
+function Tc.FiltroSinTecla() return ui.segmentos end
+function Tc.GruposVistos() return ui.grupos or {} end
 
 N.Comando("teclas", function() Tc.Abrir() end, L["tus atajos de Alfa, para cambiarlos"])
 

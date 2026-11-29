@@ -84,7 +84,6 @@
  "Todavía no hay foto de este banco. Visita a un banquero con ese personaje y Alfa la guardará.": "Pas encore de relevé de cette banque. Allez voir un banquier avec ce personnage et Alfa l'enregistrera.",
  "Tu banco: en vivo si estás con un banquero, si no, la última foto.": "Votre banque : en direct si vous êtes chez un banquier, sinon le dernier relevé.",
  "Tu ventana de bolsas de Alfa. También con la B.": "Votre fenêtre de sacs Alfa. Aussi avec B.",
- "Tus bolsas y tu banco en una sola ventana, y lo que lleva cada uno de tus personajes.": "Vos sacs et votre banque dans une seule fenêtre, et ce que porte chacun de vos personnages.",
  "Tus llaves junto a tus bolsas.": "Vos clés à côté de vos sacs.",
  "Tus personajes": "Vos personnages",
  "Un marco dorado en lo que sirve para una misión (con «!» si empieza una).": "Un cadre doré sur ce qui sert à une quête (avec « ! » si l'objet en commence une).",
@@ -121,5 +120,6 @@
  "verde": "vert",
  "visto %s": "vu %s",
  "épico": "épique",
- "Un borde del color de la calidad: verde, azul, morado…": "Une bordure de la couleur de la qualité : vert, bleu, violet..."
+ "Un borde del color de la calidad: verde, azul, morado…": "Une bordure de la couleur de la qualité : vert, bleu, violet...",
+ "Tus bolsas, tu banco y lo de cada personaje.": "Vos sacs, votre banque et ce que porte chaque personnage."
 }

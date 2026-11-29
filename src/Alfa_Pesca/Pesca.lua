@@ -188,27 +188,21 @@ function M.Habilidad()
 			end
 		end
 	end
-	local C = A.Compat
-	if C and C.GetSkillRank then
-		local ok, r, mx = pcall(C.GetSkillRank, M.SKILL)
-		if ok and type(r) == "number" then return r, tonumber(mx) or 0, 0 end
-	end
+	local ok, r, mx = pcall(N.Cliente.RangoOficio, M.SKILL)
+	if ok and type(r) == "number" then return r, tonumber(mx) or 0, 0 end
 	return nil
 end
 
 function M.SabePesca()
 	if M.Habilidad() then return true end
-	local B, C, puede = C_SpellBook, A.Compat, false
+	local B, Cl, puede = C_SpellBook, N.Cliente, false
 	for _, id in ipairs(RANGOS) do
 		if B and B.IsSpellKnown then
 			local ok, si = pcall(B.IsSpellKnown, id)
 			if ok and si == true then return true end
 			if ok and si == false then puede = true end
 		end
-		if C and C.IsPlayerSpell then
-			local ok, si = pcall(C.IsPlayerSpell, id)
-			if ok and si == true then return true end
-		end
+		if Cl.HechizoDelJugador(id) == true then return true end
 	end
 	if puede and C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID then return false end
 	return nil
@@ -1075,6 +1069,34 @@ function M.DevolverInteraccion()
 	return n
 end
 
+-- 1.4.8 (R30): al entrar, lo que la pesca dejó puesto sin respaldo (el juego
+-- se cerró de golpe y no alcanzó a guardar lo de antes de pescar). La señal es
+-- la interacción en 3/2/60 (M.DevolverInteraccion: nadie la pone así a mano);
+-- solo con ella vuelve también lo que la pesca calla (música, ambiente y
+-- mascotas) si quedó mudo. Sin la señal, ni pescando ni con respaldo (eso lo
+-- devuelve M.Restaurar), no se toca nada: el sonido es tuyo.
+-- -> clics devueltos, sonidos devueltos
+M.SONIDO_PESCA = { Sound_MusicVolume = true, Sound_EnableAmbience = true, Sound_EnablePetSounds = true }
+function M.DevolverSobras()
+	if E.respaldo or E.modo or enCombate() or M.Pescando() then return 0, 0 end
+	local clics = M.DevolverInteraccion()
+	if clics == 0 then return 0, 0 end
+	local mascotasCalladas = N.Ajuste("comodidades.silenciarMascotas") == true
+	local sonidos = 0
+	for _, s in ipairs(M.SONIDO_NORMAL) do
+		if M.SONIDO_PESCA[s[1]] and not (s.mascotas and mascotasCalladas) then
+			local actual = tonumber(leerCVar(s[1]))
+			if actual ~= nil and actual <= 0 and ponerCVar(s[1], s[2]) then sonidos = sonidos + 1 end
+		end
+	end
+	if sonidos > 0 then
+		N.Imprimir(L["Al entrar encontré tus clics y tu sonido como los deja la pesca (el juego se cerró de golpe): ya te los devolví."])
+	else
+		N.Imprimir(L["Al entrar encontré tus clics como los deja la pesca (el juego se cerró de golpe): ya los devolví a como los tiene el juego."])
+	end
+	return clics, sonidos
+end
+
 function M.DevolverSonido()
 	if enCombate() then
 		N.Imprimir(L["Tu sonido vuelve en cuanto salgas de combate."])
@@ -1664,6 +1686,8 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial)
 			end)
 		end
 	end
+	-- 1.4.8 (R30): sin modo que vuelva, lo que la pesca dejó puesto de un cierre de golpe.
+	if not d.modo then N.FueraDeCombate("pesca.sobras", function() M.DevolverSobras() end) end
 	if habilitado() and M.Pescando() then
 		E.canal = E.canal or GetTime()
 		iniciarPesca()

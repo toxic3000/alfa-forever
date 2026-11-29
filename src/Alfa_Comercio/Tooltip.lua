@@ -10,8 +10,7 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
-local T = A.Theme
+local T = N.Kit
 local L = M.L
 
 local function hex(nombre)

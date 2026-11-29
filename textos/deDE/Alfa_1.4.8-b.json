@@ -1,0 +1,22 @@
+{
+ "Al texto le falta un pedazo o le cambió algo. No toqué nada: copia otra vez todo lo que da «Exportar».": "Ein Stück des Textes fehlt oder etwas daran hat sich geändert. Ich habe nichts angefasst: Kopiere noch einmal alles, was „Exportieren“ ausgibt.",
+ "Todo el texto de Alfa un poco más grande.": "Der ganze Text von Alfa etwas größer.",
+ "Texto blanco, fondos opacos y bordes marcados.": "Weißer Text, deckende Hintergründe und klare Ränder.",
+ "Colores que se distinguen sin el rojo y el verde.": "Farben, die man ohne Rot und Grün unterscheidet.",
+ "Versiones anteriores": "Frühere Versionen",
+ "Para toda Alfa": "Für ganz Alfa",
+ "Buscar un atajo": "Tastenkürzel suchen",
+ "Todos tus atajos tienen tecla": "Alle deine Tastenkürzel haben eine Taste",
+ "Ningún atajo con ese nombre": "Kein Tastenkürzel mit diesem Namen",
+ "Nada por ponerle: ya está todo a la mano.": "Nichts mehr zu belegen: Alles ist griffbereit.",
+ "Busca por lo que hace o por su tecla, como «mapa» o «Ctrl».": "Suche nach dem, was es tut, oder nach seiner Taste, etwa „Karte“ oder „Strg“.",
+ "Para ver cuánto procesador usa cada parte, el juego tiene que medirlo, y eso lo hace un poco más lento. Escribe /alfa rendimiento medir y, al terminar, /alfa rendimiento normal.": "Um zu sehen, wie viel CPU jeder Teil nutzt, muss das Spiel es messen, und das macht es etwas langsamer. Gib /alfa rendimiento medir ein und, wenn du fertig bist, /alfa rendimiento normal.",
+ "La medida del procesador ya está prendida.": "Die CPU-Messung ist schon an.",
+ "La medida del procesador ya está apagada.": "Die CPU-Messung ist schon aus.",
+ "El juego no dejó cambiar la medida del procesador.": "Das Spiel hat die CPU-Messung nicht ändern lassen.",
+ "Inténtalo otra vez en un momento, o recarga la interfaz con el botón.": "Versuche es gleich noch einmal, oder lade die Oberfläche mit dem Knopf neu.",
+ "¿Dudas? Lya te explica esta página con sus preguntas.": "Fragen? Lya erklärt dir diese Seite mit ihren Fragen.",
+ "+%s XP (%s de tu descanso)": "+%s EP (%s aus deiner Erholung)",
+ "De tu descanso: %s XP.": "Aus deiner Erholung: %s EP.",
+ "Actualízala con la app de CurseForge o con el zip más reciente, y luego cierra y vuelve a abrir el juego.": "Aktualisiere es mit der CurseForge-App oder dem neuesten Zip und schließe dann das Spiel und öffne es wieder."
+}

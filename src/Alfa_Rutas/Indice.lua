@@ -34,17 +34,17 @@ local MAX_NIVEL_NPC = 63
 
 local function LK() return M.Motor("Lookup") end
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 
 local function hecha(id)
 	local C = CP()
-	return C and C.IsQuestCompleted and C.IsQuestCompleted(id) or false
+	return C and C.MisionHecha and C.MisionHecha(id) or false
 end
 I.Hecha = hecha
 
 local function enRegistro(id)
 	local C = CP()
-	return C and C.IsOnQuest and C.IsOnQuest(id) or false
+	return C and C.EnMision and C.EnMision(id) or false
 end
 I.EnRegistro = enRegistro
 
@@ -252,7 +252,7 @@ local function venta(id, pedir)
 	if r[1] and r[2] and type(r[12]) == "number" then return r[12] end
 	if pedir ~= false then
 		local C = CP()
-		if C and C.RequestItem then C.RequestItem(id) end
+		if C and C.PedirObjeto then C.PedirObjeto(id) end
 	end
 	return 0
 end
@@ -437,7 +437,7 @@ local SPOTS_CAMPO, SPOTS_AREA, AREA_YARDAS = 6, 10, 250
 local function lugares(meta, spawns)
 	if not (meta.map and type(spawns) == "table") then return meta end
 	local Cp = CP()
-	local aMundo = Cp and Cp.MapToWorld
+	local aMundo = Cp and Cp.MapaAMundo
 	if type(aMundo) ~= "function" then return meta end
 	local c0, gx, gy = aMundo(meta.map, meta.x, meta.y, meta.f)
 	if not c0 then return meta end
@@ -584,7 +584,7 @@ function I.PasosMision(q, desde)
 	-- al PNJ con la misión sin terminar.
 	if #out.objetivos == 0 and enLog then
 		local Cp = CP()
-		if Cp and Cp.GetQuestObjectives and Cp.GetQuestObjectives(q.id) then
+		if Cp and Cp.ObjetivosMision and Cp.ObjetivosMision(q.id) then
 			out.objetivos[1] = { t = "complete", quest = q.id, title = q.title }
 		end
 	end
@@ -633,7 +633,7 @@ end
 function I.MaterialSugerido()
 	local Cp = CP()
 	for _, linea in ipairs(I.PROFESIONES) do
-		local rango = Cp and Cp.GetSkillRank and Cp.GetSkillRank(linea)
+		local rango = Cp and Cp.RangoOficio and Cp.RangoOficio(linea)
 		if type(rango) == "number" then return mejorDe(I.MATERIALES[linea], rango), linea end
 	end
 	return mejorDe(I.TELAS, I.Jugador().level), nil
@@ -653,7 +653,7 @@ end
 function I.MaterialesOfrecidos()
 	local out, Cp = {}, CP()
 	for _, linea in ipairs(I.PROFESIONES) do
-		local rango = Cp and Cp.GetSkillRank and Cp.GetSkillRank(linea)
+		local rango = Cp and Cp.RangoOficio and Cp.RangoOficio(linea)
 		if type(rango) == "number" then
 			for _, par in ipairs(I.MATERIALES[linea]) do out[#out + 1] = { item = par[1], desde = par[2], linea = linea } end
 		end

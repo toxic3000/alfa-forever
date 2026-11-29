@@ -105,7 +105,7 @@ local EQUITACION = 762 -- la línea de habilidad de equitación de Forever (Comp
 ---------------------------------------------------------------------------
 -- El diario de monturas, los compañeros y las mascotas del juego
 ---------------------------------------------------------------------------
-local secreto = A.Compat and A.Compat.IsSecret or function() return false end
+local secreto = N.Cliente.Secreto or function() return false end
 -- Todos los resultados, también los que vienen después de un nil (una tabla
 -- con # los perdería en Lua 5.1); nil si falla o si alguno es secreto.
 local function devolver(ok, ...)
@@ -193,16 +193,16 @@ end
 
 local function hechizoConocido(spell)
 	if not spell then return nil end
-	local Cp = A.Compat
-	if Cp.IsSpellKnown and Cp.IsSpellKnown(spell) then return true end
-	if Cp.IsPlayerSpell and Cp.IsPlayerSpell(spell) == true then return true end
+	local Cp = N.Cliente
+	if Cp.ConoceHechizo and Cp.ConoceHechizo(spell) then return true end
+	if Cp.HechizoDelJugador and Cp.HechizoDelJugador(spell) == true then return true end
 	return nil
 end
 
 local function enBolsas(item)
 	if not item then return false end
-	local Cp = A.Compat
-	local n = Cp.GetItemCount and Cp.GetItemCount(item, true)
+	local Cp = N.Cliente
+	local n = Cp.CuantosObjetos and Cp.CuantosObjetos(item, true)
 	return type(n) == "number" and n > 0
 end
 
@@ -286,7 +286,7 @@ end
 ---------------------------------------------------------------------------
 -- -> rango (nil: no la tienes o no se sabe), tiene la de nivel 40, tiene la de nivel 60
 function Col.Equitacion()
-	local rango, tope = A.Compat.GetSkillRank(EQUITACION)
+	local rango, tope = N.Cliente.RangoOficio(EQUITACION)
 	local R = A.QoL and A.QoL.Riding
 	local t1, t2
 	if R and type(R.HasRiding) == "function" then
@@ -308,7 +308,7 @@ function Col.CostoEquitacion(tier, faccion)
 end
 
 function Col.Raza()
-	local p = A.Compat.GetPlayerInfo()
+	local p = N.Cliente.Jugador()
 	local r = RAZAS[p.race or ""]
 	if not r then return nil, p end
 	local out = { instructor = r.instructor, vendedor = r.vendedor, faccion = r.faccion }
@@ -472,7 +472,7 @@ function Col.OpcionesFuente()
 end
 
 function Col.Contexto(tipo, f)
-	local p = A.Compat.GetPlayerInfo()
+	local p = N.Cliente.Jugador()
 	return { yo = M.MiBando(), nivel = p.level or 1, clase = p.class, bit = f.fuente and BIT[f.fuente] or nil }
 end
 
@@ -659,7 +659,7 @@ function Col.FichaHechizo(sid)
 	f.icono = { ic = "ic-huella", tono = s and s.class and "clase" or "acento" }
 	f.titulo = nombre
 	f.sobre = s and s.class and L["Montura de clase"] or L["Montura"]
-	local p = A.Compat.GetPlayerInfo()
+	local p = N.Cliente.Jugador()
 	insigniaTiene(f, Col.Tiene("mountspell", sid), "mount")
 	local filas = {}
 	if s and s.class then
@@ -677,7 +677,7 @@ function Col.FichaHechizo(sid)
 		local mio = M.MiBando()
 		local I = M.Indices
 		local hechaAlguna = false
-		for _, q in ipairs(cm.previas or {}) do if A.Compat.IsQuestCompleted(q) then hechaAlguna = true end end
+		for _, q in ipairs(cm.previas or {}) do if N.Cliente.MisionHecha(q) then hechaAlguna = true end end
 		for _, q in ipairs(cm.previas or {}) do
 			local rq = C.Quest(q)
 			local otra = rq and rq.faction and mio and rq.faction ~= mio
@@ -690,10 +690,10 @@ function Col.FichaHechizo(sid)
 			local fl = F.FilaMision(q, otra and L["De la otra facción"] or (not paraMi and L["Todavía no es para ti"] or L["basta una de estas"]))
 			if not paraMi then fl.tenue = true end
 			qs[#qs + 1] = fl
-			if tuya and paraMi and not hechaAlguna and not pendiente and not A.Compat.IsQuestCompleted(q) then pendiente = q end
+			if tuya and paraMi and not hechaAlguna and not pendiente and not N.Cliente.MisionHecha(q) then pendiente = q end
 		end
 		qs[#qs + 1] = F.FilaMision(cm.mision, L["la que te da la montura"])
-		if tuya and not pendiente and not A.Compat.IsQuestCompleted(cm.mision) then pendiente = cm.mision end
+		if tuya and not pendiente and not N.Cliente.MisionHecha(cm.mision) then pendiente = cm.mision end
 		F.Seccion(f, "misiones", L["Cómo se consigue"], qs)
 		f.mejor = pendiente and { sobre = L["Para empezar"], titulo = M.Nombre("quest", pendiente), texto = L["Tu clase la gana con esta cadena de misiones."],
 			icono = "ic-misiones", ir = { kind = "quest", id = pendiente } } or nil
@@ -704,7 +704,7 @@ function Col.FichaHechizo(sid)
 	if fuente or descripcion then
 		f.parrafos = { { titulo = L["Lo que dice el diario de monturas"], textos = { fuente, descripcion } } }
 	elseif not cm and not (s and s.class) then
-		f.nota = L["El Codex no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas."]
+		f.nota = L["Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas."]
 	end
 	f.acciones.guiar = pendiente and function() return F.Guiar("quest", pendiente) end or nil
 	f.acciones.mapa = F.PuntosDe(f.secciones)
@@ -745,7 +745,7 @@ M.FICHAS_GUIA.montura = function()
 	local nivel = p.level or 1
 	f.subtitulo = format(L["Para tu personaje de nivel %d"], nivel)
 	local rango, t1, t2 = Col.Equitacion()
-	local oro = A.Compat.GetMoney and A.Compat.GetMoney() or 0
+	local oro = N.Cliente.Dinero and N.Cliente.Dinero() or 0
 	local tier = (nivel >= 60 and t1) and 2 or 1
 	local nivelTier = tier == 2 and 60 or 40
 	local lista = r and monturasDe(r.vendedor) or {}

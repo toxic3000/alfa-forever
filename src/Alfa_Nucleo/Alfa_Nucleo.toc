@@ -27,6 +27,7 @@ Kit\Raton.lua
 Kit\Ayuda.lua
 Kit\Bloques.lua
 Kit\Ventanas.lua
+Kit\Comun.lua
 Kit\Anuncio.lua
 Kit\Firmas.lua
 Kit\Plantillas.lua

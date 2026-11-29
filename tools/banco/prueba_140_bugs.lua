@@ -146,7 +146,7 @@ step("Conjuntos: prendido, sale después de las pestañas de Forever", function(
   -- Nada de Alfa visible se encima con las pestañas.
   for _, f in ipairs(UIParent._children) do
     local n = f.GetName and f:GetName()
-    if type(n) == "string" and n:find("^Alfa") and f:IsVisible() and n ~= "AlfaUIParent" and n ~= "AlfaIntro" then
+    if type(n) == "string" and n:find("^Alfa") and f:IsVisible() and n ~= "AlfaUIParent" and n ~= "AlfaCapa" and n ~= "AlfaIntro" then
       for i, p in ipairs(pestanas) do
         if encima(f, p) and (f:GetEffectiveAlpha() or 1) > 0.05 then NOTE("1.4.0 bugs", n .. " se encima con la pestaña " .. i) end
       end

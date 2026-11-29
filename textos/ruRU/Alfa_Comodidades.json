@@ -31,7 +31,6 @@
  "En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "В полете с пересадками строка под таймером показывает, где следующая остановка и сколько до нее лететь. Нужен включенный таймер полета.",
  "Enciende los cambios de abajo en el cuadro que sale al pasar el ratón por un personaje o criatura.": "Включает изменения ниже в подсказке, которая появляется при наведении курсора на персонажа или существо.",
  "Enciende los cambios de abajo en el probador (Ctrl + clic en un objeto).": "Включает изменения ниже в примерочной (Ctrl + щелчок по предмету).",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado después de /reload.": "Включает изменения ниже; каждое можно выключить отдельно. Некоторые аддоны подстраивают свои кнопки под квадрат после /reload.",
  "Entregar las completadas": "Сдавать выполненные задания",
  "Escalas:": "Остановки:",
  "Escribe en el chat los sonidos de tu lista.": "Выводит в чат звуки из вашего списка.",
@@ -107,5 +106,6 @@
  "esta misión": "это задание",
  "¡Tú!": "Ты!",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "Под моделью выбери, что делает твой персонаж (идет, танцует, машет...), и ставь на паузу.",
- "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Открыть удобства (мини-карта, подсказка, примерочная...)"
+ "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Открыть удобства (мини-карта, подсказка, примерочная...)",
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Включите изменения ниже; каждое можно выключить отдельно. Некоторые аддоны подгонят свои кнопки под квадрат при следующем входе в игру."
 }

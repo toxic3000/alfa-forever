@@ -66,8 +66,8 @@ end
 local function motorEntrega(q)
 	q = legible(q)
 	if not (q and q ~= 0) or not N.Ajuste("behavior.autoTurnin") then return false end
-	local C = A.Compat
-	if C and C.IsOnQuest and C.IsOnQuest(q) then return quiere("turnin", q) end
+	local C = N.Cliente
+	if C and C.EnMision and C.EnMision(q) then return quiere("turnin", q) end
 	return quiere("direct", q)
 end
 
@@ -165,10 +165,10 @@ end
 N.Fabrica(M.ID, { bitacoraLlena = true })
 
 local function bitacoraLlena()
-	local C = A.Compat
-	if not (C and C.GetLogQuests and C.GetLogCap) then return false end
-	local ok, lista = pcall(C.GetLogQuests)
-	local okT, tope = pcall(C.GetLogCap)
+	local C = N.Cliente
+	if not (C and C.MisionesDelDiario and C.TopeDiario) then return false end
+	local ok, lista = pcall(C.MisionesDelDiario)
+	local okT, tope = pcall(C.TopeDiario)
 	tope = okT and tonumber(tope) or nil
 	if not (ok and type(lista) == "table" and tope and tope > 0) then return false end
 	return #lista >= tope
@@ -228,6 +228,59 @@ local function pideMonedas()
 end
 
 ---------------------------------------------------------------------------
+-- 1.4.8 (R57): las bolsas llenas y el tiempo de una misión. Una misión que te
+-- da un objeto al tomarla (los datos de Alfa: AlfaDatos.Mision(q).entregaObj)
+-- no se toma sola con las bolsas llenas. Y si la que Alfa tomó lleva tiempo
+-- (C_QuestLog.GetTimeAllowed, o los datos), lo dice en cuanto entra a tu bitácora.
+---------------------------------------------------------------------------
+local tomadas = {} -- questID -> título: las que Alfa acaba de tomar
+
+local function bolsasLlenas()
+	local Ca = M.Calidad
+	if not (Ca and Ca.Libres) then return false end
+	local libres, total = Ca.Libres()
+	return libres ~= nil and (total or 0) > 0 and libres <= 0
+end
+
+local function datosMision(q, cargar)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (q and type(AD) == "table" and type(AD.Mision) == "function") then return nil end
+	if not cargar and not (AD.Listo and AD.Listo()) then return nil end
+	local ok, m = pcall(AD.Mision, q)
+	return ok and type(m) == "table" and m or nil
+end
+
+-- Solo se pregunta con las bolsas llenas (es cuando importa): ahí sí se
+-- cargan los datos si hace falta (fuera de combate, en la ventana del PNJ).
+local function teDaObjeto(q)
+	local m = datosMision(q, true)
+	local da = m and m.entregaObj
+	return type(da) == "table" and #da > 0
+end
+
+local function tiempoDe(q)
+	local Q = C_QuestLog
+	if Q and Q.GetTimeAllowed then
+		local ok, total = pcall(Q.GetTimeAllowed, q)
+		total = ok and N.LeerNumero(total) or nil
+		if total and total > 0 then return total end
+	end
+	local m = datosMision(q, false)
+	local lim = m and tonumber(m.limite)
+	return lim and lim > 0 and lim or nil
+end
+
+N.Evento("QUEST_ACCEPTED", function(_, a, b)
+	if next(tomadas) == nil then return end
+	local q = (legible(b) and tomadas[legible(b)] and legible(b)) or (legible(a) and tomadas[legible(a)] and legible(a)) or nil
+	if not q then return end
+	local nombre = tomadas[q]
+	tomadas[q] = nil
+	local seg = tiempoDe(q)
+	if seg then N.Imprimir(string.format(L["«%s» lleva tiempo: tienes %s para terminarla."], nombre, N.Duracion(seg, true))) end
+end)
+
+---------------------------------------------------------------------------
 -- Ventanas de misión
 ---------------------------------------------------------------------------
 
@@ -249,6 +302,12 @@ local function alDetalle()
 		if AcknowledgeAutoAcceptQuest then AcknowledgeAutoAcceptQuest() end
 	elseif AcceptQuest then
 		if llenaYAvisa() then return end -- 1.3.7: sin marcarla; con espacio, vale
+		-- 1.4.8 (R57): con las bolsas llenas, una que te da un objeto la tomas tú
+		-- (el juego no te lo daría). Sin marcarla: con espacio, vale.
+		if bolsasLlenas() and teDaObjeto(q) then
+			return avisar(q, string.format(L["No tomé %s: te da un objeto y tus bolsas están llenas. Haz espacio y tómala tú."], titulo()))
+		end
+		if q then tomadas[q] = titulo() end
 		AcceptQuest()
 	end
 end

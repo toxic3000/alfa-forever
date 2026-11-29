@@ -74,16 +74,16 @@ Tr.Cambio = cambio
 local function oculto() return N.Oculto and N.Oculto() or false end
 
 local function legible(v)
-	local C = A.Compat
-	if C and C.IsSecret and C.IsSecret(v) then return nil end
+	local C = N.Cliente
+	if C and C.Secreto and C.Secreto(v) then return nil end
 	return v
 end
 
 -- Tu posición en yardas: c, wx, wy (nil sin ella o si es secreta).
 local function yo()
-	local C = A.Compat
-	if not (C and type(C.GetPlayerWorldPosition) == "function") then return nil end
-	local ok, c, x, y = pcall(C.GetPlayerWorldPosition)
+	local C = N.Cliente
+	if not (C and type(C.PosicionJugador) == "function") then return nil end
+	local ok, c, x, y = pcall(C.PosicionJugador)
 	if not ok then return nil end
 	c, x, y = legible(c), legible(x), legible(y)
 	if type(c) ~= "number" or type(x) ~= "number" or type(y) ~= "number" then return nil end
@@ -91,8 +91,8 @@ local function yo()
 end
 
 local function enElAire()
-	local C = A.Compat
-	return C and C.IsOnTaxi and C.IsOnTaxi() and true or false
+	local C = N.Cliente
+	return C and C.EnVuelo and C.EnVuelo() and true or false
 end
 
 -- Cada continente del mapa continuo: de yardas a unidades del lienzo.
@@ -100,13 +100,13 @@ end
 local proy = {}            -- c del juego -> proyección
 local function proyecciones()
 	if next(proy) then return proy end
-	local C = A.Compat
-	if not (C and type(C.MapToWorld) == "function") then return proy end
+	local C = N.Cliente
+	if not (C and type(C.MapaAMundo) == "function") then return proy end
 	local W, H = Lz.Tamano()
 	for _, cont in ipairs(Geo.Continentes()) do
 		local l, r, t, b = Geo.Rect(cont)
-		local ok1, c1, xa, ya = pcall(C.MapToWorld, cont, 0, 0)
-		local ok2, c2, xb, yb = pcall(C.MapToWorld, cont, 100, 100)
+		local ok1, c1, xa, ya = pcall(C.MapaAMundo, cont, 0, 0)
+		local ok2, c2, xb, yb = pcall(C.MapaAMundo, cont, 100, 100)
 		if l and ok1 and ok2 and c1 ~= nil and c1 == c2 and type(xa) == "number" and type(ya) == "number"
 			and type(xb) == "number" and type(yb) == "number" and xa ~= xb and ya ~= yb then
 			proy[c1] = { c = c1, xa = xa, ya = ya, dx = xb - xa, dy = yb - ya, x0 = l * W, y0 = t * H, cw = (r - l) * W, ch = (b - t) * H }
@@ -479,16 +479,13 @@ local function limpiar(d)
 end
 
 local function recolorear()
-	local T = A.Theme
-	if T and type(T.Color) == "function" then
-		for kind, token in pairs(TOKEN) do
-			local c = colores[kind]
-			local ok, r, g, b = pcall(T.Color, token)
-			if ok and type(r) == "number" then c[1], c[2], c[3] = r, g, b end
-		end
-		local ok, r, g, b = pcall(T.Color, "scrim")
-		if ok and type(r) == "number" then debajo[1], debajo[2], debajo[3] = r, g, b end
+	for kind, token in pairs(TOKEN) do
+		local c = colores[kind]
+		local ok, r, g, b = pcall(K.Color, token)
+		if ok and type(r) == "number" then c[1], c[2], c[3] = r, g, b end
 	end
+	local ok, r, g, b = pcall(K.Color, "scrim")
+	if ok and type(r) == "number" then debajo[1], debajo[2], debajo[3] = r, g, b end
 	-- nav.dotColor: un solo color para lo que se camina (como el motor).
 	local RL = A.RouteLines
 	local tinte = RL and RL.DOT_COLORS and RL.DOT_COLORS[N.Ajuste("nav.dotColor")]
@@ -546,11 +543,8 @@ end
 local function ponerAro(x, y, esVuelo)
 	if not aro then crearAro() end
 	local r, g, b = 1, 0.8, 0.3
-	local T = A.Theme
-	if T and T.Color then
-		local ok, cr, cg, cb = pcall(T.Color, esVuelo and "success" or "accent")
-		if ok and type(cr) == "number" then r, g, b = cr, cg, cb end
-	end
+	local ok, cr, cg, cb = pcall(K.Color, esVuelo and "success" or "accent")
+	if ok and type(cr) == "number" then r, g, b = cr, cg, cb end
 	aro.fijo:SetVertexColor(r, g, b, 0.9)
 	aro.pulso.t:SetVertexColor(r, g, b, 1)
 	aro.punto:SetVertexColor(r, g, b, 1)
@@ -757,13 +751,10 @@ function Tr.Crear(padre)
 	-- Sobre todas las capas del lienzo y debajo de los pines (Marcas: NIVELES + 10).
 	raiz:SetFrameLevel(padre:GetFrameLevel() + (Lz.NIVELES or 30) + 4)
 	recolorear()
-	local T = A.Theme
-	if T and type(T.OnChanged) == "function" then
-		T.OnChanged(function()
-			recolorear()
-			cambio()
-		end)
-	end
+	K.AlCambiarEstilo(function()
+		recolorear()
+		cambio()
+	end)
 	return raiz
 end
 

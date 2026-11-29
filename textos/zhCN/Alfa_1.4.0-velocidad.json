@@ -5,8 +5,8 @@
  "Revisar: %d páginas revisadas, todo bien.": "检查：已检查 %d 个页面，一切正常。",
  "Revisar: %d páginas revisadas, %d cosas por arreglar:": "检查：已检查 %d 个页面，有 %d 处需要修正：",
  "  … y %d más.": "  … 还有 %d 处。",
- "%s: error de Lua (%s)": "%s：Lua 错误（%s）",
  "Revisar espera a que termine el combate.": "检查会等战斗结束。",
  "Revisar: voy a abrir %d páginas de Alfa, una por una. No juegues mientras tanto.": "检查：我会逐个打开 Alfa 的 %d 个页面。这期间请不要操作。",
- "abre cada página de Alfa y te dice solo lo que falla (errores, textos cortados, ventanas fuera de la pantalla)": "打开 Alfa 的每个页面，只告诉你出问题的地方（错误、被截断的文字、超出屏幕的窗口）"
+ "abre cada página de Alfa y te dice solo lo que falla (errores, textos cortados, ventanas fuera de la pantalla)": "打开 Alfa 的每个页面，只告诉你出问题的地方（错误、被截断的文字、超出屏幕的窗口）",
+ "%s: algo falló por dentro (%s)": "%s：Lua 错误（%s）"
 }

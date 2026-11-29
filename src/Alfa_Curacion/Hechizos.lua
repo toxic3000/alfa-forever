@@ -286,6 +286,15 @@ function M.Conocido(clave)
 	return v or nil
 end
 
+-- 1.4.8 (R51): ¿sigues conociendo el hechizo de una ranura? { t = "spell", id, k }
+-- -> true | false (nil si no es un hechizo).
+function M.SabeEntrada(e)
+	if type(e) ~= "table" or e.t ~= "spell" or type(e.id) ~= "number" then return nil end
+	if e.k and H[e.k] then return M.Conocido(e.k) ~= nil end
+	if sabe(e.id) then return true end
+	return enLibro(M.NombreHechizo(e.id))
+end
+
 -- Tu libro cambió (aprendiste, subiste de nivel, entraste al mundo): se
 -- vuelve a preguntar. Se registra aquí, antes que Mapa.lua y Marcos.lua,
 -- para que sus avisos de SPELLS_CHANGED ya lean el libro nuevo.
@@ -720,9 +729,9 @@ M.LINEA_PRIMEROS_AUXILIOS = 129
 
 -- Tu nivel de Primeros auxilios (0 si no lo tienes), o nil si no se sabe.
 function M.PrimerosAuxilios()
-	local C = A.Compat
-	if not (C and C.GetSkillRank) then return nil end
-	local ok, n = pcall(C.GetSkillRank, M.LINEA_PRIMEROS_AUXILIOS)
+	local Cl = N.Cliente
+	if not (Cl and Cl.RangoOficio) then return nil end
+	local ok, n = pcall(Cl.RangoOficio, M.LINEA_PRIMEROS_AUXILIOS)
 	if ok and not secreto(n) and type(n) == "number" then return n end
 	return nil
 end

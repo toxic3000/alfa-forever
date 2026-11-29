@@ -360,8 +360,8 @@ local function cuentaDePrueba()
 end
 
 local function enInstancia()
-	local C = A.Compat
-	return C and C.IsInInstance and C.IsInInstance() and true or false
+	local C = N.Cliente
+	return C and C.EnInstancia and C.EnInstancia() and true or false
 end
 
 -- -> true | false, por qué ("grupo", "prueba", "instancia", "api")
@@ -480,9 +480,9 @@ end
 
 local function alRecibir(_, pre, texto, tipoCanal, emisor)
 	if pre ~= PREFIJO or type(texto) ~= "string" then return end
-	local C = A.Compat
-	if C and C.IsSecret and (C.IsSecret(texto) or C.IsSecret(emisor) or C.IsSecret(tipoCanal)) then return end
-	if C and C.SenderIsMe and C.SenderIsMe(emisor) then return end
+	local C = N.Cliente
+	if C and C.Secreto and (C.Secreto(texto) or C.Secreto(emisor) or C.Secreto(tipoCanal)) then return end
+	if C and C.SoyYo and C.SoyYo(emisor) then return end
 	if N.Ajuste("mundo.recibirMarcadores") == false then return end
 	if not CANALES[tipoCanal] or not delGrupo(emisor) then return end
 	local v, mapa, x, y, icono, color, nombre = strsplit("|", texto, 7)
@@ -493,7 +493,7 @@ local function alRecibir(_, pre, texto, tipoCanal, emisor)
 	mapa, x, y = tonumber(mapa), tonumber(x), tonumber(y)
 	if not (mapa and x and y and mapa >= 1 and mapa <= 100000 and x >= 0 and x <= 10000 and y >= 0 and y <= 10000) then return end
 	x, y = x / 100, y / 100
-	local quien = (C and C.SenderName and C.SenderName(emisor)) or (type(emisor) == "string" and emisor) or "?"
+	local quien = (C and C.NombreRemitente and C.NombreRemitente(emisor)) or (type(emisor) == "string" and emisor) or "?"
 	nombre = limpiar(nombre)
 	local firma = table.concat({ quien, mapa, floor(x), floor(y), nombre }, ":")
 	local ahora = GetTime and GetTime() or 0

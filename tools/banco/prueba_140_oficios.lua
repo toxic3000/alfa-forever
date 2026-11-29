@@ -11,6 +11,7 @@
 --  49. Pesca: la meta del día y el festejo de Lya;
 --  50. Pesca: el recordatorio del cebo con su botón seguro;
 --  51. Oficios: una receta que pasa a verde avisa y dice cuál sigue.
+local CL__antes = {} for k, v in pairs(AlfaNucleo.Cliente) do CL__antes[k] = v end -- 1.4.8: los módulos leen N.Cliente; lo fingido en Compat se copia ahí
 SNAPSHOTS = {}
 local CAPTURAS = os and os.getenv and os.getenv("BANCO_CAPTURAS")
 local function SNAP(name, root, extra)
@@ -265,10 +266,14 @@ local real = { mw = Cm.MapToWorld, pmp = Cm.GetPlayerMapPosition, zona = Cm.GetU
   gg = A.Engine.GetGuide, gw = A.Engine.GetWaypoint, pos = Rc.R.PosicionJugador }
 -- Las medidas reales del mundo (las del motor, TravelData) y tú en Los Humedales.
 Cm.MapToWorld = function(m, x, y) return real.mw(m, x, y, "e") end
+AlfaNucleo.Cliente.MapaAMundo = Cm.MapToWorld -- puente 1.4.8
 local yo = { 1437, 52, 48 }
 Cm.GetPlayerMapPosition = function() return yo[1], yo[2], yo[3] end
+AlfaNucleo.Cliente.PosicionEnMapa = Cm.GetPlayerMapPosition -- puente 1.4.8
 Cm.GetUnitZone = function() return yo[1] end
+AlfaNucleo.Cliente.ZonaUnidad = Cm.GetUnitZone -- puente 1.4.8
 Cm.GetPlayerInfo = function() local p = real.pi and real.pi() or {} p.level, p.faction = 33, "Alliance" return p end
+AlfaNucleo.Cliente.Jugador = Cm.GetPlayerInfo -- puente 1.4.8
 local ESTANO = 2771
 local HUMEDALES = 1437
 
@@ -356,6 +361,10 @@ step("73. un paso «Junta 20 de Mena de estaño» del motor usa la ruta corta", 
   A.Engine.GetGuide, A.Engine.GetWaypoint = real.gg, real.gw
 end)
 Cm.MapToWorld, Cm.GetPlayerMapPosition, Cm.GetUnitZone, Cm.GetPlayerInfo = real.mw, real.pmp, real.zona, real.pi
+AlfaNucleo.Cliente.MapaAMundo = CL__antes.MapaAMundo -- puente 1.4.8
+AlfaNucleo.Cliente.PosicionEnMapa = CL__antes.PosicionEnMapa -- puente 1.4.8
+AlfaNucleo.Cliente.ZonaUnidad = CL__antes.ZonaUnidad -- puente 1.4.8
+AlfaNucleo.Cliente.Jugador = CL__antes.Jugador -- puente 1.4.8
 Ruta.Borrar()
 
 -- Los avisos del Kit, anotados.

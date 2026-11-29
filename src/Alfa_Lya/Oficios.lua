@@ -83,10 +83,10 @@ local function instructor(linea)
 	if not ok or type(place) ~= "table" then return nil end
 	local nombre = texto(place.name)
 	if not nombre then return nil end
-	local C = A.Compat
+	local C = N.Cliente
 	local zona
-	if C and type(C.GetMapName) == "function" and num(place.map) then
-		local bien, z = pcall(C.GetMapName, place.map)
+	if C and type(C.NombreMapaJuego) == "function" and num(place.map) then
+		local bien, z = pcall(C.NombreMapaJuego, place.map)
 		zona = bien and texto(z) or nil
 	end
 	if zona then return format(L["Tu instructor más cercano: %s, en %s."], nombre, zona) end

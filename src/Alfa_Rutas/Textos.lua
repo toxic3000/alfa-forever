@@ -682,7 +682,7 @@ M.EN = {
 	["No conozco ese lugar. Prueba: vuelo, posada, reparar, banco, buzón, subasta, entrenador, oficio, vendedor, comida, componentes o establo."] = "I don't know that place. Try: vuelo, posada, reparar, banco, buzon, subasta, entrenador, oficio, vendedor, comida, componentes or establo (flight, inn, repair, bank, mailbox, auction, trainer, profession, vendor, food, reagents, stable).",
 	["En combate no puedo buscar: inténtalo al terminar la pelea."] = "I can't search during combat: try again when the fight is over.",
 	["Faltan los datos del mundo de Alfa (la carpeta Alfa_Codex): instala todas las carpetas de Alfa."] = "Alfa's world data is missing (the Alfa_Codex folder): install every Alfa folder.",
-	["Los datos del mundo de Alfa están apagados: activa «Alfa Codex» en la lista de addons."] = "Alfa's world data is turned off: enable \"Alfa Codex\" in the AddOns list.",
+	["Los datos del mundo de Alfa están apagados: «Revisar Alfa» los prende con un clic."] = "Alfa's world data is turned off: \"Check Alfa\" turns it on with one click.",
 	["No pude leer los datos del mundo de Alfa: vuelve a instalar Alfa."] = "I couldn't read Alfa's world data: reinstall Alfa.",
 	["No conozco ningún lugar de «%s» para tu facción."] = "I don't know any \"%s\" for your faction.",
 	["La búsqueda de lugares cercanos no está disponible."] = "Nearby places search is not available.",
@@ -1821,9 +1821,20 @@ M.EN["Comprar los materiales (comerciante o subasta, lo más barato): ≈ %s."] 
 
 -- 1.4.5 (opt): /alfa confirmar
 M.EN["La flecha y el rastreador, más ligeros"] = "A lighter arrow and tracker"
-M.EN["1. Entra al juego (o usa /reload) con una guía puesta.\n2. Mira el rastreador los primeros segundos y luego mata un bicho de una misión.\n3. Camina hacia la flecha hasta llegar; abre tus bolsas debajo de la flecha.\nFunciona si: el rastreador sale al entrar y su cuenta se pone al día en unos 3 segundos; la flecha cambia de color al acercarte y sube encima de las bolsas con su placa oscura."] = "1. Log in (or /reload) with a guide set.\n2. Watch the tracker for the first seconds, then kill a quest mob.\n3. Walk toward the arrow until you arrive; open your bags under the arrow.\nIt works if: the tracker shows up when you log in and its count catches up within about 3 seconds; the arrow changes colour as you get close and rises above your bags with its dark backing."
+M.EN["1. Entra al juego (o recarga la interfaz) con una guía puesta.\n2. Mira el rastreador los primeros segundos y luego mata un bicho de una misión.\n3. Camina hacia la flecha hasta llegar; abre tus bolsas debajo de la flecha.\nFunciona si: el rastreador sale al entrar y su cuenta se pone al día en unos 3 segundos; la flecha cambia de color al acercarte y sube encima de las bolsas con su placa oscura."] = "1. Log in (or reload the UI) with a guide set.\n2. Watch the tracker for the first seconds, then kill a quest mob.\n3. Walk toward the arrow until you arrive; open your bags under the arrow.\nIt works if: the tracker shows up when you log in and its count catches up within about 3 seconds; the arrow changes colour as you get close and rises above your bags with its dark backing."
 -- 1.4.7: Conseguir (ayuda de los botones y ejemplos)
 M.EN["Suma estos pasos al final del plan que ya sigues, sin quitarle nada. Si no sigues ninguno, empieza uno nuevo con ellos."] = "Adds these steps to the end of the plan you're already following, without removing anything. If you aren't following one, it starts a new one with them."
 M.EN["Arma un plan nuevo con estos pasos y lo sigues ya: la flecha y el rastreador te llevan al primero. Tu plan de antes no se borra."] = "Builds a new plan with these steps and you follow it right away: the arrow and the tracker take you to the first one. Your previous plan isn't deleted."
 M.EN["%d de oro"] = "%d gold"
 M.EN["Clic: lo escribo arriba por ti."] = "Click: I'll type it up there for you."
+
+-- 1.4.8 (paquete A): en espera tras la pelea (U26), «⋯» del paso (U49), sin saber qué deja más (U45)
+M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight is over."
+M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
+M.EN["Te llevo en cuanto termine la pelea."] = "I'll take you there as soon as the fight is over."
+M.EN["Te lo pregunto en cuanto termine la pelea."] = "I'll ask you as soon as the fight is over."
+M.EN["Más opciones de este paso"] = "More options for this step"
+M.EN["Lo mismo que el clic derecho en el paso: llévame, omitir, verlo en el mapa, abandonar…"] = "The same as right-clicking the step: take me, skip, see it on the map, abandon…"
+M.EN["Llévame a la subasta"] = "Take me to the auction house"
+M.EN["Abrir mi oficio"] = "Open my profession"
+M.EN["Revisar Alfa"] = "Check Alfa"

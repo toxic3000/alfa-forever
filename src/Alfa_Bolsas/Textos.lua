@@ -79,7 +79,7 @@ M.EN = {
 	["No pude marcarlo: falta la parte principal de Alfa. Revisa que «Alfa» esté activado en tu lista de addons."] = "I couldn't mark it: Alfa's main part is missing. Check that \"Alfa\" is enabled in your addon list.",
 	-- Módulo y comandos
 	["Bolsas"] = "Bags",
-	["Tus bolsas y tu banco en una sola ventana, y lo que lleva cada uno de tus personajes."] = "Your bags and bank in one window, and what each of your characters carries.",
+	["Tus bolsas, tu banco y lo de cada personaje."] = "Your bags, your bank and what each character carries.",
 	["La página de Bolsas; «abrir» abre tus bolsas y «banco» tu banco"] = "The Bags page; \"open\" opens your bags and \"bank\" your bank",
 	["La página de Bolsas; «abrir», «banco», «conjunto <nombre>» y «guardar <nombre>»"] = "The Bags page; \"abrir\" (open), \"banco\" (bank), \"conjunto <name>\" (wear a set) and \"guardar <name>\" (save a set)",
 	["nunca"] = "never",
@@ -694,3 +694,7 @@ M.EN = {
 	["Al salir de aquí, «Llévame al banco» te lleva al banquero más cercano."] = "Once you're out of here, \"Take me to the bank\" leads you to the nearest banker.",
 	["Leyendo tu banco…"] = "Reading your bank…",
 }
+
+-- 1.4.8 (U26): lo que se pidió en combate se hace al terminar
+M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
+M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight is over."

@@ -14,7 +14,7 @@
 
 -- 1.3.6: en lo que lees dice «plan» en vez de «build».
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 local T = M.Arbol
 local Lz = {}
@@ -55,8 +55,8 @@ end
 
 local function enlazar(self)
 	if not (self.spell and IsModifiedClick and IsModifiedClick("CHATLINK")) then return end
-	local C = A.Compat
-	local link = C and C.SpellLink and C.SpellLink(self.spell)
+	local C = N.Cliente
+	local link = C and C.EnlaceHechizo and C.EnlaceHechizo(self.spell)
 	local insertar = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
 	if link and insertar then insertar(link) end
 end

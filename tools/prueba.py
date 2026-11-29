@@ -129,6 +129,8 @@ def guias_iguales() -> bool:
 
 
 TOPE_CARGA_MS, TOPE_ARMADAS = 120, 8
+# 1.4.8 (O4): el globo de un objeto 5 s (25 veces sus ganchos); hoy ~45 ms en el banco.
+TOPE_GLOBO_MS = 150
 
 
 def tope_entrada() -> bool:
@@ -143,7 +145,19 @@ def tope_entrada() -> bool:
         return True
     carga, armadas = float(m.group(1)), int(g.group(1))
     print(f"PERFIL: lectura al entrar {carga:.0f} ms (tope {TOPE_CARGA_MS}), {armadas} guías armadas (tope {TOPE_ARMADAS})")
-    return carga > TOPE_CARGA_MS or armadas > TOPE_ARMADAS
+    # 1.4.8 (O3/O4): la mazmorra y la banda se informan; el globo de objeto tiene tope.
+    malo = carga > TOPE_CARGA_MS or armadas > TOPE_ARMADAS
+    for nombre in ("MAZMORRA 60 s", "BANDA 40"):
+        x = re.search(r"== " + nombre + r"[^:]*: ([\d.]+) ms, basura (\d+) KB", r.stdout)
+        if x:
+            print(f"PERFIL: {nombre.lower()} {float(x.group(1)):.0f} ms, basura {x.group(2)} KB")
+    gl = re.search(r"== GLOBO DE OBJETO 5 s[^:]*: ([\d.]+) ms", r.stdout)
+    if not gl:
+        print("PERFIL: no se pudo medir el globo de objeto")
+        return True
+    globo = float(gl.group(1))
+    print(f"PERFIL: globo de objeto 5 s {globo:.0f} ms (tope {TOPE_GLOBO_MS})")
+    return malo or globo > TOPE_GLOBO_MS
 
 
 def _escena(escena: str) -> tuple:
@@ -186,6 +200,13 @@ def _escena(escena: str) -> tuple:
         salida, cortado = correr(escena)
         salida = [l for l in salida if not l.startswith(fabrica.MARCA)] + fabrica.lineas_para_prueba(salida)
         return salida, cortado
+    if escena == "prueba_botones.lua":
+        # 1.4.8 (U70/U71): botones sin nombre y vacíos sin salida contra los
+        # aceptados (tools/botones.json): solo uno nuevo falla.
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import botones
+        salida, cortado = correr(escena)
+        return salida + botones.lineas_para_prueba(salida), cortado
     if escena == "prueba_137c_bugs.lua":
         # 1.3.7: cada caso entra al juego en otra situación (tools/casos137c.py).
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -333,6 +354,28 @@ def main() -> int:
         print("LEGAL", m)
     print(f"LEGAL: {len(faltan_legal)} avisos o créditos que faltan")
     malo = bool(faltan_legal) or malo
+    # 1.4.8 (C68): el paquete de datos real (Alfa_Datos del build): tipos,
+    # formato, líneas en orden y sin textos (tools/integridad.py).
+    import integridad
+    problemas_datos, cuentas_datos = integridad.revisar(DIST)
+    for m in problemas_datos:
+        print("DATOS", m)
+    print(f"DATOS: {len(problemas_datos)} problemas en el paquete de datos ({sum(cuentas_datos.values())} registros)")
+    malo = bool(problemas_datos) or malo
+    # 1.4.8 (R71/R72): claves de ajustes, del reloj y migraciones (tools/claves.py) y
+    # eventos y funciones del juego que existen en referencia/ (tools/juego.py).
+    # Lo que ya estaba (sus .json) no falla; uno nuevo sí.
+    for herramienta, etiqueta in (("claves", "CLAVES"), ("juego", "JUEGO")):
+        try:
+            mod = __import__(herramienta)
+            nuevas_h, viejas_h = mod.nuevas()
+            for m in nuevas_h:
+                print(etiqueta, m)
+            print(f"{etiqueta}: {len(nuevas_h)} nuevas ({viejas_h} de antes, en tools/{herramienta}.json)")
+            malo = bool(nuevas_h) or malo
+        except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
+            print(f"{etiqueta}: no se pudo revisar:", e)
+            malo = True
     # 1.4.3 (98): funciones restringidas del juego (HasRestrictions) fuera de la
     # lista revisada (tools/restringidas.py, tools/restringidas.json).
     import restringidas

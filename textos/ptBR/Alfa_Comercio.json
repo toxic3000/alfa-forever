@@ -115,11 +115,11 @@
  "¿Borrar los precios?": "Apagar os preços?",
  "¿Qué hago con mis objetos?": "O que eu faço com meus itens?",
  "¿Vender, subastar o transformar? (escanear, precio <objeto>)": "Vender, leiloar ou transformar? (escanear, precio <item>)",
- "¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto.": "Vender, leiloar ou transformar? O que dá mais ouro com cada item.",
  "Último escaneo %s · %s objetos con precio.": "Último escaneamento %s · %s itens com preço.",
  "Leyendo precios… %d%%": "Lendo preços... %d%%",
  "Pidiendo los precios a la subasta…": "Pedindo os preços ao leilão...",
  "Comisión de la subasta estimada: %d %%.": "Taxa do leilão estimada: %d%%.",
  "En la subasta cuenta el precio más bajo que vio, menos la comisión (%d %%, estimada). Al desencantar usa tablas del juego clásico, también estimadas.": "No leilão, conta o menor preço que viu, menos a taxa (%d%%, estimada). Para desencantar, usa tabelas do jogo clássico, também estimadas.",
- "Leyendo precios…": "Lendo preços…"
+ "Leyendo precios…": "Lendo preços…",
+ "Lo que más oro te deja: vender, subastar o transformar.": "O que dá mais ouro: vender, leiloar ou transformar."
 }

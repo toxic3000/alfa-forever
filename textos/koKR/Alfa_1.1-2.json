@@ -119,7 +119,6 @@
  "La barra de acción, las barras extra, la de experiencia, el menú y las bolsas toman el estilo que elijas. Solo cambia su aspecto, fuera de combate; al apagarlo vuelven las del juego.": "행동 단축바, 추가 바, 경험치 바, 메뉴, 가방이 고른 스타일을 따릅니다. 전투 중이 아닐 때 모양만 바뀌며, 끄면 게임 기본으로 돌아갑니다.",
  "La caja donde escribes toma el estilo, con el borde de acento mientras escribes. En Clásico WoW queda la del juego.": "입력창이 스타일을 따르고, 입력하는 동안 강조 색 테두리가 생깁니다. WoW 클래식 스타일에서는 게임 기본 입력창이 남습니다.",
  "Las pestañas toman la letra y los colores del estilo; la elegida lleva la línea de acento. En Clásico WoW quedan las del juego.": "탭이 스타일의 글꼴과 색상을 따르고, 선택한 탭에는 강조 색 줄이 생깁니다. WoW 클래식 스타일에서는 게임 기본 탭이 남습니다.",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, sin /reload.": "대화창, 탭, 입력창이 아래에서 고른 스타일을 따르고 함께 바뀝니다. 끄면 /reload 없이 원래 대화창으로 돌아갑니다.",
  "Letra del estilo": "스타일 글꼴",
  "Lo pequeño que hace el juego más cómodo: misiones, vuelos, minimapa, chat y barras con el estilo de Alfa, marcos, cuadro de información, probador, cámara y sonidos.": "게임을 더 편하게 하는 작은 기능: 퀘스트, 비행, 미니맵, Alfa 스타일의 대화창과 바, 프레임, 툴팁, 미리보기 창, 카메라, 소리.",
  "Los grifos (o dragones) a los lados de la barra principal.": "주 행동 단축바 양옆의 그리핀(또는 와이번).",
@@ -160,7 +159,6 @@
  "De clase": "직업",
  "De clase: %s": "직업: %s",
  "Del Legado": "유산 보상",
- "El Codex no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Codex가 출처를 모릅니다. 이미 가지고 있다면 탈것 도감에서 볼 수 있습니다.",
  "El Legado se abre con tu primer punto (casi siempre, al llegar a nivel 25), con la tecla Y o con su botón del menú.": "유산은 첫 점수를 얻으면(대부분 25레벨 달성 시) 열리며, Y 키나 메뉴 버튼으로 엽니다.",
  "El juego no dice si la tienes": "보유 여부를 게임이 알려 주지 않음",
  "El juego no dio tus puntos todavía: se ven desde que ganas el primero.": "게임이 아직 점수를 알려 주지 않았습니다. 첫 점수를 얻으면 보입니다.",
@@ -244,5 +242,7 @@
  "Tope por personaje": "캐릭터당 최대",
  "Total": "합계",
  "Tu clase la gana con esta cadena de misiones.": "이 연계 퀘스트로 내 직업이 얻습니다.",
- "Tu montura de clase": "내 직업 탈것"
+ "Tu montura de clase": "내 직업 탈것",
+ "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa는 아직 어디서 얻는지 모릅니다. 이미 가지고 있다면 탈것 도감에서 볼 수 있습니다.",
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "채팅 창, 탭, 입력 상자가 아래에서 고른 스타일을 따르고 함께 바뀌어요. 끄면 원래 채팅이 바로 돌아와요."
 }

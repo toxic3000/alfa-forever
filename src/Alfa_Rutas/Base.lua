@@ -110,12 +110,12 @@ function M.XPListas()
 	-- (Hoy pregunta cada segundo: vale unos segundos, o hasta que cambie el registro)
 	local t = GetTime and GetTime() or 0
 	if xpListas and t - xpListasEn < 5 then return xpListas end
-	local Cp = M.Motor("Compat")
+	local Cp = N.Cliente
 	local r = { n = 0, xp = 0, conocidas = 0, subes = false }
 	xpListas, xpListasEn = r, t
-	if not (Cp and Cp.GetLogQuests and Cp.IsQuestReadyForTurnIn) then return r end
-	for _, q in ipairs(Cp.GetLogQuests() or {}) do
-		if Cp.IsQuestReadyForTurnIn(q) then
+	if not (Cp and Cp.MisionesDelDiario and Cp.ListaParaEntregar) then return r end
+	for _, q in ipairs(Cp.MisionesDelDiario() or {}) do
+		if Cp.ListaParaEntregar(q) then
 			r.n = r.n + 1
 			local xp = M.XPMision(q)
 			if xp then r.xp, r.conocidas = r.xp + xp, r.conocidas + 1 end
@@ -191,9 +191,11 @@ M.RAMA = {
 }
 
 -- El nombre de un objeto para mostrar (Codex en tu idioma, o el cliente).
-function M.NombreObjeto(id)
+-- 1.4.8 (C30): el nombre si ya se sabe, o nil (nunca «Objeto 1234»): lo que se
+-- guarda lleva el id y el nombre sale al pintar.
+function M.NombreConocido(id)
 	id = tonumber(id)
-	if not id then return "?" end
+	if not id then return nil end
 	-- 1.4.7: primero el juego (AlfaDatos.Nombre: en tu idioma, sin cargar nada)
 	-- y, si aún no lo trae, el Codex del motor.
 	local D = rawget(_G, "AlfaDatos")
@@ -202,13 +204,22 @@ function M.NombreObjeto(id)
 	local C = M.Motor("Codex")
 	n = C and C.IsLoaded and C.IsLoaded() and C.Name and C.Name("item", id)
 	if type(n) == "string" and n ~= "" then return n end
-	return format(L["Objeto %d"], id)
+	return nil
+end
+
+-- «Objeto 1234»: lo que se dice mientras el juego no trae el nombre.
+function M.NombreProvisional(id) return format(L["Objeto %d"], tonumber(id) or 0) end
+
+function M.NombreObjeto(id)
+	id = tonumber(id)
+	if not id then return "?" end
+	return M.NombreConocido(id) or M.NombreProvisional(id)
 end
 
 -- El título de una misión en tu idioma (el cliente, el Codex o su número).
 function M.TituloMision(qid)
-	local Cp = M.Motor("Compat")
-	local t = Cp and Cp.GetQuestTitle and Cp.GetQuestTitle(qid)
+	local Cp = N.Cliente
+	local t = Cp and Cp.TituloMision and Cp.TituloMision(qid)
 	if type(t) == "string" and t ~= "" then return t end
 	local C = M.Motor("Codex")
 	local q = C and C.IsLoaded and C.IsLoaded() and C.Quest(qid)
@@ -218,8 +229,8 @@ end
 
 -- El nombre de un mapa (zona) en tu idioma.
 function M.Zona(map)
-	local Cp = M.Motor("Compat")
-	local n = map and Cp and Cp.MapName and Cp.MapName(map)
+	local Cp = N.Cliente
+	local n = map and Cp and Cp.NombreMapa and Cp.NombreMapa(map)
 	if type(n) == "string" and n ~= "" then return n end
 	return nil
 end
@@ -255,6 +266,21 @@ function M.Aviso(titulo, texto, extra)
 		return K.Aviso(o)
 	end
 	N.Escribir(texto and (titulo .. " " .. texto) or titulo)
+end
+
+-- 1.4.8 (U26): lo que pediste en plena pelea y es seguro hacerlo después
+-- (abrir una ventana, armar una ruta, poner la flecha) queda en espera y se
+-- hace solo al terminar; antes decía «Se puede al salir de combate.» y nada.
+-- como: "abro" (de fábrica), "hago", "llevo" o "pregunto". Una sola espera por clave (el
+-- último clic manda).
+function M.TrasPelea(titulo, clave, fn, como)
+	N.FueraDeCombate("rutas:" .. tostring(clave), fn)
+	local texto
+	if como == "hago" then texto = L["Lo hago en cuanto termine la pelea."]
+	elseif como == "llevo" then texto = L["Te llevo en cuanto termine la pelea."]
+	elseif como == "pregunto" then texto = L["Te lo pregunto en cuanto termine la pelea."]
+	else texto = L["Lo abro en cuanto termine la pelea."] end
+	M.Aviso(titulo, texto, { icono = "ic-reloj", tono = "info", pedido = true })
 end
 
 -- "3 misiones de XP", "20 de Mena de cobre", "Conseguir Espada de Arcanita".

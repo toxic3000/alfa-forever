@@ -1,0 +1,22 @@
+{
+ "Al texto le falta un pedazo o le cambió algo. No toqué nada: copia otra vez todo lo que da «Exportar».": "텍스트 일부가 빠졌거나 무언가 바뀌었어요. 아무것도 건드리지 않았어요. «내보내기»가 주는 내용을 전부 다시 복사하세요.",
+ "Todo el texto de Alfa un poco más grande.": "Alfa의 모든 글자를 조금 더 크게.",
+ "Texto blanco, fondos opacos y bordes marcados.": "흰 글자, 불투명한 배경, 뚜렷한 테두리.",
+ "Colores que se distinguen sin el rojo y el verde.": "빨강과 초록 없이도 구별되는 색.",
+ "Versiones anteriores": "이전 버전",
+ "Para toda Alfa": "Alfa 전체",
+ "Buscar un atajo": "단축키 찾기",
+ "Todos tus atajos tienen tecla": "모든 단축키에 키가 있어요",
+ "Ningún atajo con ese nombre": "그런 이름의 단축키가 없어요",
+ "Nada por ponerle: ya está todo a la mano.": "지정할 게 없어요. 이미 다 손닿는 곳에 있어요.",
+ "Busca por lo que hace o por su tecla, como «mapa» o «Ctrl».": "하는 일이나 키로 찾아보세요. 예: «지도», «Ctrl».",
+ "Para ver cuánto procesador usa cada parte, el juego tiene que medirlo, y eso lo hace un poco más lento. Escribe /alfa rendimiento medir y, al terminar, /alfa rendimiento normal.": "각 부분이 CPU를 얼마나 쓰는지 보려면 게임이 측정해야 하고, 그러면 조금 느려져요. /alfa rendimiento medir 를 입력하고, 끝나면 /alfa rendimiento normal 을 입력하세요.",
+ "La medida del procesador ya está prendida.": "CPU 측정이 이미 켜져 있어요.",
+ "La medida del procesador ya está apagada.": "CPU 측정이 이미 꺼져 있어요.",
+ "El juego no dejó cambiar la medida del procesador.": "게임이 CPU 측정을 바꾸지 못하게 했어요.",
+ "Inténtalo otra vez en un momento, o recarga la interfaz con el botón.": "잠시 후 다시 해 보거나, 버튼으로 인터페이스를 다시 불러오세요.",
+ "¿Dudas? Lya te explica esta página con sus preguntas.": "궁금한 게 있나요? Lya가 이 페이지를 질문으로 설명해 줘요.",
+ "+%s XP (%s de tu descanso)": "+%s 경험치 (휴식에서 %s)",
+ "De tu descanso: %s XP.": "휴식에서: %s 경험치.",
+ "Actualízala con la app de CurseForge o con el zip más reciente, y luego cierra y vuelve a abrir el juego.": "CurseForge 앱이나 최신 zip으로 업데이트한 뒤, 게임을 껐다가 다시 켜세요."
+}

@@ -9,7 +9,7 @@
 -- reemplazado) se leen los tramos de la ruta con GetNumRoutes y
 -- TaxiGetNodeSlot, como hace el motor para dibujarla (QoL/Flight.lua), y
 -- sus nombres con TaxiNodeName. En el aire, la parada siguiente es el final
--- del tramo más cercano a tu posición (Alfa.Compat.GetPlayerWorldPosition y
+-- del tramo más cercano a tu posición (N.Cliente.PosicionJugador y
 -- las posiciones de los maestros de vuelo del motor, Alfa.Nav.GetTaxiNode),
 -- sin volver nunca atrás. Sin posiciones se muestran las escalas en orden.
 -- El tiempo es una estimación ("~") a la velocidad del grifo que usa el motor.
@@ -114,23 +114,29 @@ local function yardasTramo(a, b)
 end
 
 -- El tramo en el que vas (1..#paradas) y cuánto llevas de él (0..1).
+-- 1.4.8 (C52): un tramo sin lugar (una parada que los datos no ubican) o en
+-- otro continente se salta; antes dejaba sin saber dónde ibas en todo el
+-- viaje. Sin ningún tramo con lugar: nil (y se sigue por el tiempo).
 local function dondeVoy(v, yo)
-	local mejor, fraccion, menor = v.tramo, 0, math.huge
+	local mejor, fraccion, menor = nil, 0, math.huge
 	for k = v.tramo, #v.paradas do
 		local a = k == 1 and v.origen or v.paradas[k - 1]
 		local b = v.paradas[k]
-		if not (conPosicion(a) and conPosicion(b)) or a.c ~= yo.c or b.c ~= yo.c then return nil end
-		local ax, ay = b.wx - a.wx, b.wy - a.wy
-		local largo = ax * ax + ay * ay
-		local t = 0
-		if largo > 0 then t = max(0, min(1, ((yo.wx - a.wx) * ax + (yo.wy - a.wy) * ay) / largo)) end
-		local px, py = a.wx + ax * t, a.wy + ay * t
-		local dx, dy = yo.wx - px, yo.wy - py
-		local dist = dx * dx + dy * dy
-		if dist < menor then mejor, fraccion, menor = k, t, dist end
+		if conPosicion(a) and conPosicion(b) and a.c == yo.c and b.c == yo.c then
+			local ax, ay = b.wx - a.wx, b.wy - a.wy
+			local largo = ax * ax + ay * ay
+			local t = 0
+			if largo > 0 then t = max(0, min(1, ((yo.wx - a.wx) * ax + (yo.wy - a.wy) * ay) / largo)) end
+			local px, py = a.wx + ax * t, a.wy + ay * t
+			local dx, dy = yo.wx - px, yo.wy - py
+			local dist = dx * dx + dy * dy
+			if dist < menor then mejor, fraccion, menor = k, t, dist end
+		end
 	end
+	if not mejor then return nil end
 	return mejor, fraccion
 end
+M.VueloDondeVoy = dondeVoy -- (para el banco)
 
 -- Segundos de un tramo, o nil si no se puede saber (sin datos ni posiciones).
 local function segundosTramo(a, b)
@@ -170,20 +176,20 @@ end
 M.VueloPorTiempo = porTiempo -- (para el banco)
 
 local function miPosicion()
-	local C = A.Compat
-	if not (C and C.GetPlayerWorldPosition) then return nil end
-	local ok, c, wx, wy = pcall(C.GetPlayerWorldPosition)
+	local Cl = N.Cliente
+	if not (Cl and Cl.PosicionJugador) then return nil end
+	local ok, c, wx, wy = pcall(Cl.PosicionJugador)
 	if not (ok and c and wx and wy) then return nil end
 	return { c = c, wx = wx, wy = wy }
 end
 
 local function enElAire()
-	local C = A.Compat
-	return C and C.IsOnTaxi and C.IsOnTaxi() or false
+	local Cl = N.Cliente
+	return Cl and Cl.EnVuelo and Cl.EnVuelo() or false
 end
 
 local function lugar(nombre)
-	return "|c" .. T.Hex("place") .. nombre .. "|r"
+	return "|c" .. N.Kit.Hex("place") .. nombre .. "|r"
 end
 
 local function mostrar(texto, tiempo)

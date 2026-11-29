@@ -208,9 +208,15 @@ function Pj.Npc(pin)
 	if enc then
 		local AD = datos()
 		local npc = AD and AD.JefeDeEncuentro and AD.JefeDeEncuentro(enc)
-		if npc then return npc, "datos" end
 		local t = guardado("jefesNpc")
-		if tonumber(t[enc]) then return tonumber(t[enc]), "aprendido" end
+		if npc then
+			-- 1.4.8 (R38): lo aprendido que no coincide con los datos se olvida.
+			if t[enc] ~= nil and tonumber(t[enc]) ~= tonumber(npc) then t[enc] = nil end
+			return npc, "datos"
+		end
+		local v = tonumber(t[enc])
+		if v and v > 0 then return v, "aprendido" end
+		if t[enc] ~= nil then t[enc] = nil end
 	end
 	local j = pin.jefe
 	if type(j) == "table" and tonumber(j.npc) then return tonumber(j.npc), "lista" end
@@ -220,6 +226,39 @@ function Pj.Npc(pin)
 		if npc then return npc, "nombre" end
 	end
 	return nil
+end
+
+-- 1.4.8 (R38): repasa lo aprendido contra los datos de Alfa (los datos mandan).
+-- Se olvida: lo que no es un número de PNJ, un encuentro cuyo PNJ dicen los
+-- datos y no es el aprendido, y los nombres que apuntaban a ese PNJ equivocado.
+-- Nunca en combate (los datos no se cargan en una pelea). -> olvidados | nil
+function Pj.Validar()
+	if enCombate() then return nil end
+	local t = guardado("jefesNpc")
+	local AD = datos()
+	local malos, n = {}, 0
+	local claves = {}
+	for enc in pairs(t) do claves[#claves + 1] = enc end
+	for _, enc in ipairs(claves) do
+		local v = tonumber(t[enc])
+		local bueno = AD and AD.JefeDeEncuentro and tonumber(AD.JefeDeEncuentro(tonumber(enc) or enc))
+		if not tonumber(enc) or not v or v <= 0 or v ~= floor(v) or (bueno and bueno ~= v) then
+			if v then malos[v] = true end
+			t[enc] = nil
+			n = n + 1
+		end
+	end
+	local nombres = guardado("jefesNombre")
+	local cn = {}
+	for k in pairs(nombres) do cn[#cn + 1] = k end
+	for _, k in ipairs(cn) do
+		local v = tonumber(nombres[k])
+		if type(k) ~= "string" or not v or v <= 0 or malos[v] then
+			nombres[k] = nil
+			n = n + 1
+		end
+	end
+	return n
 end
 
 -- -> lista { { id, pct, mision } } | nil, por qué ("noSe" | "sinBotin" | "sinDatos"), npc
@@ -255,11 +294,42 @@ local function infoObjeto(id)
 		if ok and type(v) == "number" then calidad = v end
 	end
 	if not nombre and not fallidos[id] and not esperando[id] then
-		esperando[id] = true
+		esperando[id] = { t = GetTime and GetTime() or 0, veces = 1 }
 		if C and C.RequestLoadItemDataByID then pcall(C.RequestLoadItemDataByID, id) end
 	end
 	return nombre, calidad
 end
+
+-- 1.4.8 (C42): «Cargando…» no se queda para siempre. Lo que el juego no trae
+-- en ESPERA segundos se pide otra vez (una sola); si tampoco llega, la fila
+-- dice que el juego no lo conoce.
+Pj.ESPERA = 5
+local function revisarEspera()
+	local t = GetTime and GetTime() or 0
+	local C = rawget(_G, "C_Item")
+	local quedan, cambio = false, false
+	local ids = {}
+	for id in pairs(esperando) do ids[#ids + 1] = id end
+	for _, id in ipairs(ids) do
+		local e = esperando[id]
+		if type(e) == "table" and t - (e.t or 0) >= Pj.ESPERA then
+			if (e.veces or 1) < 2 then
+				e.veces, e.t = 2, t
+				if C and C.RequestLoadItemDataByID then pcall(C.RequestLoadItemDataByID, id) end
+				quedan = true
+			else
+				esperando[id] = nil
+				fallidos[id] = true
+				cambio = true
+			end
+		elseif e then
+			quedan = true
+		end
+	end
+	return quedan, cambio
+end
+Pj.RevisarEspera = revisarEspera
+function Pj.Esperando() return esperando, fallidos end -- (pruebas)
 
 local function porcentaje(o)
 	if o.mision then return L["de misión"] end
@@ -464,6 +534,8 @@ local function pintar()
 	end
 	for i = n + 1, #panel.filas do panel.filas[i]:Hide() end
 	panel.vistos = n
+	-- (N.Una y no N.UnaSiNo: dentro de la propia espera, UnaSiNo no armaría otra.)
+	if panel.cargando > 0 and N.Una then N.Una("mazmorras.jefeEspera", Pj.ESPERA, Pj.AlEsperar) end
 	-- Lo que falta decir.
 	local nota
 	if not lista then
@@ -482,8 +554,17 @@ local function pintar()
 end
 Pj.Pintar = pintar
 
+-- Pasó el tiempo de espera: reintento o «no lo conoce», y se repinta.
+function Pj.AlEsperar()
+	local quedan, cambio = revisarEspera()
+	if not (panel and panel:IsShown()) or enCombate() then return end
+	if cambio then pintar()
+	elseif quedan and N.Una then N.Una("mazmorras.jefeEspera", Pj.ESPERA, Pj.AlEsperar) end
+end
+
 function Pj.Abrir(plano, pin)
 	if enCombate() or type(pin) ~= "table" or not plano then return false end
+	if not Pj.validado then Pj.validado = true pcall(Pj.Validar) end
 	if not panel then armar() end
 	if panel:GetParent() ~= plano then
 		panel:SetParent(plano)

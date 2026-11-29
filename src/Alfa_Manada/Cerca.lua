@@ -60,7 +60,7 @@ local function jugador(unit)
 		local okY, yo = pcall(UnitIsUnit, unit, "player")
 		if okY and U.Leer(yo) == true then return nil end
 	end
-	local okN, nombre = pcall(A.Compat.UnitFullName, unit)
+	local okN, nombre = pcall(N.Cliente.NombreCompleto, unit)
 	if not okN then return nil end
 	return U.Texto(nombre)
 end

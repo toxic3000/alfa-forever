@@ -7,7 +7,8 @@ Los datos propios de Alfa (1.4.6, fase 3 de docs/PLAN-SIN-POLESTAR.md). Los arma
 - CMaNGOS Classic-DB (https://github.com/cmangos/classic-db), GPL-3.0: LICENSE-CMaNGOS.md y COPYRIGHT-CMaNGOS.md
 
 Solo números, lugares y relaciones (ids, coordenadas del mundo, quién da y recibe
-cada misión, qué suelta qué, qué suelta cada jefe y qué encuentro cierra). Ningún
+cada misión, qué suelta qué, qué suelta cada jefe y qué encuentro cierra, qué vende
+cada comerciante y a qué precio, el rango y los niveles de cada PNJ). Ningún
 texto de Blizzard: los nombres los da el juego.
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.

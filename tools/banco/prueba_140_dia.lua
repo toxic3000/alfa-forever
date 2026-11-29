@@ -9,6 +9,7 @@
 -- (ADDON_ACTION_BLOCKED: un marco protegido tocado en combate, una función
 -- restringida, algo mandado solo al chat de otros) y si los marcos, los
 -- ganchos o los relojes crecen de un día al siguiente (fugas).
+local CL__antes = {} for k, v in pairs(AlfaNucleo.Cliente) do CL__antes[k] = v end -- 1.4.8: los módulos leen N.Cliente; lo fingido en Compat se copia ahí
 local pasos = 0
 local DIAS = 7
 local function step(nombre, fn, ...)
@@ -291,7 +292,9 @@ end)
 do
   local Cp = Alfa.Compat
   Cp.MapToWorld = function(mapa, x, y) if type(mapa) ~= "number" then return nil end return mapa, (y or 0) * 40, (x or 0) * 40 end
+  AlfaNucleo.Cliente.MapaAMundo = Cp.MapToWorld -- puente 1.4.8
   Cp.GetPlayerWorldPosition = function() return MAPA, PY * 4000, PX * 4000 end
+  AlfaNucleo.Cliente.PosicionJugador = Cp.GetPlayerWorldPosition -- puente 1.4.8
 end
 
 step("entrar", function()

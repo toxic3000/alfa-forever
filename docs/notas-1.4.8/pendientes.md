@@ -1,0 +1,14 @@
+# Pendientes que salieron en la 1.4.8 (para la 1.4.9 / 1.5.0)
+- Inicio, Rutas, Combate, Curación, Comercio y Bienvenida siguen con `A.Gear`: pasarlos a `N.Equipo` (src/Alfa_Builds/Puntaje.lua). `QuestPick` no tiene pareja.
+- El Gear del motor sigue activo con sus propios pesos (cuadro de objetos, recompensas, flechas en bolsas): cederlo a `N.Equipo` como se hizo con las comodidades (puente), para que todo diga lo mismo.
+- `N.Equipo` es nil con Builds apagado: valorar moverlo a Alfa_Nucleo.
+- Árbol de talentos simulado de `C_Traits` en tools/banco/api.lua (galería, prueba_letras y regresión ya no lo ven).
+- Revisar que `prueba_141_raton` de verdad corra pasos («0 pasos, 0 errores» visto por el paquete D).
+- `prueba_137_mundo` paso 186 (BotinGrupo) visto fallar en un build parcial: revisar con todo junto.
+- Interfaz del motor sin pareja en el Kit: `Theme.Wash` (Bolsas), `Widgets.ScrollTo` y `UI.ClassCard` (Builds), `UI.ClassToast` (Mazmorras), `UI.Lookup.OpenGuide` (Enciclopedia), `A.UI.ZoneArt` (Mundo), `Theme.Skin/Border` y `Widgets.*` (Comodidades: Probador, Vuelo), `TOP.pills/height`, `ShowOptions` hook, `UI.RouteChoice`, `A.DragLocked`, `A.GuideShown` (Bienvenida/Inicio).
+- migrar.py escribe `K.X` donde `K` aún no existe (Invitar.lua, Guaridas.lua): revisar.py lo caza como «lee el global K».
+- Clave de reloj `bolsas.letras` usada en Bolsas/Botones.lua:782 y Bolsas/Ventana.lua:1526 (una pisa a la otra).
+- Dos textos técnicos cambiados con renombrar_texto.py («…con /reload.», «error de Lua»): sus 7 traducciones aún dicen /reload o Lua.
+- perfil.lua: envolver los oyentes de `N.Evento` para ver el costo por módulo.
+- «lectura al entrar» 126 ms con carga paralela (93–99 solo; tope 120): vigilar.
+- prueba_137c_bugs cuenta campos de `momentos.recientes`, no entradas: falso positivo.

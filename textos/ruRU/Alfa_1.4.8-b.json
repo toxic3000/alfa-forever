@@ -1,0 +1,22 @@
+{
+ "Al texto le falta un pedazo o le cambió algo. No toqué nada: copia otra vez todo lo que da «Exportar».": "В тексте не хватает куска или что-то в нём изменилось. Я ничего не трогала: скопируй ещё раз всё, что даёт «Экспорт».",
+ "Todo el texto de Alfa un poco más grande.": "Весь текст Alfa чуть крупнее.",
+ "Texto blanco, fondos opacos y bordes marcados.": "Белый текст, плотный фон и чёткие рамки.",
+ "Colores que se distinguen sin el rojo y el verde.": "Цвета, которые различаются без красного и зелёного.",
+ "Versiones anteriores": "Прошлые версии",
+ "Para toda Alfa": "Для всей Alfa",
+ "Buscar un atajo": "Найти клавишу",
+ "Todos tus atajos tienen tecla": "У всех твоих действий есть клавиша",
+ "Ningún atajo con ese nombre": "Нет действия с таким названием",
+ "Nada por ponerle: ya está todo a la mano.": "Назначать нечего: всё уже под рукой.",
+ "Busca por lo que hace o por su tecla, como «mapa» o «Ctrl».": "Ищи по тому, что оно делает, или по клавише, например «карта» или «Ctrl».",
+ "Para ver cuánto procesador usa cada parte, el juego tiene que medirlo, y eso lo hace un poco más lento. Escribe /alfa rendimiento medir y, al terminar, /alfa rendimiento normal.": "Чтобы видеть, сколько процессора тратит каждая часть, игре нужно это измерять, и от этого она чуть медленнее. Введи /alfa rendimiento medir, а когда закончишь — /alfa rendimiento normal.",
+ "La medida del procesador ya está prendida.": "Измерение процессора уже включено.",
+ "La medida del procesador ya está apagada.": "Измерение процессора уже выключено.",
+ "El juego no dejó cambiar la medida del procesador.": "Игра не дала изменить измерение процессора.",
+ "Inténtalo otra vez en un momento, o recarga la interfaz con el botón.": "Попробуй ещё раз чуть позже или перезагрузи интерфейс кнопкой.",
+ "¿Dudas? Lya te explica esta página con sus preguntas.": "Есть вопросы? Лия объяснит эту страницу своими вопросами.",
+ "+%s XP (%s de tu descanso)": "+%s опыта (%s из отдыха)",
+ "De tu descanso: %s XP.": "Из отдыха: %s опыта.",
+ "Actualízala con la app de CurseForge o con el zip más reciente, y luego cierra y vuelve a abrir el juego.": "Обнови её через приложение CurseForge или самым новым zip, а потом закрой и снова открой игру."
+}

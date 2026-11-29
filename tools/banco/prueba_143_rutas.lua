@@ -46,6 +46,46 @@ QL.GetTitleForQuestID = function(q) for _, f in ipairs(FILAS) do if f.questID ==
 
 PRUEBA_ENTRAR()
 local A, N = Alfa, AlfaNucleo
+-- 1.4.8: Rutas lee N.Cliente, no A.Compat. Lo que esta prueba pone en Compat
+-- lo ve también el cliente con su nombre nuevo, y vuelve igual al quitarlo.
+local function puenteCliente(Compat)
+  local Cl = AlfaNucleo and AlfaNucleo.Cliente
+  local NOMBRE = {
+    GetLogQuests = "MisionesDelDiario", IsQuestReadyForTurnIn = "ListaParaEntregar", IsOnQuest = "EnMision",
+    IsQuestCompleted = "MisionHecha", IsQuestFailed = "MisionFallida", IsQuestTrivial = "Trivial",
+    GetQuestLevel = "NivelMision", GetQuestTitle = "TituloMision", GetQuestObjectives = "ObjetivosMision",
+    ObjectiveLabel = "EtiquetaObjetivo", GetLogCap = "TopeDiario", RequestQuest = "PedirMision",
+    GetPlayerInfo = "Jugador", GetPlayerFaction = "Faccion", GetSkillRank = "RangoOficio",
+    GetSkillLineName = "NombreOficio", SKILL_LINES = "OFICIOS", IsSpellKnown = "ConoceHechizo",
+    IsPlayerSpell = "HechizoDelJugador", GetFactionStanding = "Reputacion", GetBindLocation = "Hogar",
+    GetMoney = "Dinero", InCombat = "EnCombate", MapToWorld = "MapaAMundo", WorldToMap = "MundoAMapa",
+    GetPlayerWorldPosition = "PosicionJugador", GetPlayerMapPosition = "PosicionEnMapa",
+    GetUnitMapPosition = "PosicionUnidad", GetUnitZone = "ZonaUnidad", GetContinentMap = "Continente",
+    MapName = "NombreMapa", GetMapName = "NombreMapaJuego", GetAreaName = "NombreArea",
+    GetPlayerFacing = "Orientacion", CanOpenWorldMap = "PuedeAbrirMapa", OpenWorldMap = "AbrirMapa",
+    IsInInstance = "EnInstancia", GetInstanceMapID = "MapaInstancia", IsOnTaxi = "EnVuelo",
+    RequestItem = "PedirObjeto", GetItemName = "NombreObjeto", GetItemQuality = "CalidadObjeto",
+    GetItemCount = "CuantosObjetos", ItemLink = "EnlaceObjeto", ItemIcon = "IconoObjeto",
+    ItemUsable = "ObjetoUsable", SpellIcon = "IconoHechizo", SpellLink = "EnlaceHechizo",
+    GetSpellCooldown = "RecargaHechizo", RequestSpell = "PedirHechizo", UnitFullName = "NombreCompleto",
+    GetNpcID = "IdPnj", SenderIsMe = "SoyYo", SenderIsUnit = "RemitenteEs", SenderName = "NombreRemitente",
+    Now = "Ahora", IsSecret = "Secreto", Readable = "Legible", AddOnPresent = "HayAddon",
+    IsShiftKeyDown = "Mayus", Supports = "Soporta",
+  }
+  local orig = {}
+  return setmetatable({}, {
+    __index = Compat,
+    __newindex = function(_, k, v)
+      local n = NOMBRE[k]
+      if n and Cl then
+        if orig[k] == nil then orig[k] = { compat = Compat[k], cliente = Cl[n] } end
+        if v == orig[k].compat then Cl[n] = orig[k].cliente orig[k] = nil else Cl[n] = v end
+      end
+      Compat[k] = v
+    end,
+  })
+end
+local COMPAT = puenteCliente(A.Compat)
 local K = N.Kit
 local Ru = NS_OF("Alfa_Rutas")
 
@@ -198,7 +238,7 @@ PASO("34. «Eso ya lo tienes guardado»: en tu banco, con otro personaje, y al a
         Eb.Revisar(101)
         Eb.Revisar(101) -- una vez por misión
         Eb.Revisar(102)
-        con(A.Compat, { GetLogQuests = function() return { 101 } end, IsQuestReadyForTurnIn = function() return false end }, function()
+        con(COMPAT, { GetLogQuests = function() return { 101 } end, IsQuestReadyForTurnIn = function() return false end }, function()
           Eb.AlBanco()
         end)
       end)
@@ -315,7 +355,7 @@ PASO("38. Antes de irte: misiones listas para entregar en esta zona", function()
     { questID = 820, title = "Lejos", isHeader = false },
   }, { [811] = true, [820] = true })
   local avisos = conAvisos(function()
-    con(A.Compat, { IsQuestReadyForTurnIn = function(q) return LISTA[q] == true end }, function()
+    con(COMPAT, { IsQuestReadyForTurnIn = function(q) return LISTA[q] == true end }, function()
       conG({ GetRealZoneText = function() return "Durotar" end }, function()
         FIRE_EVENT("TAXIMAP_OPENED")
         FIRE_EVENT("TAXIMAP_OPENED") -- la misma zona: no otra vez
@@ -345,7 +385,7 @@ PASO("39. Cadenas: cuántas faltan para terminarla y qué da al final", function
   local avisos
   con(A, { Codex = codex }, function()
     con(Ru.Cadenas, { Siguientes = function(q) if q < 4 then return { q + 1 } end return {} end }, function()
-      con(A.Compat, { IsQuestCompleted = function(q) return q == 1 end, IsOnQuest = function(q) return q == 2 end }, function()
+      con(COMPAT, { IsQuestCompleted = function(q) return q == 1 end, IsOnQuest = function(q) return q == 2 end }, function()
         local l = Ca.LineaFaltan(2)
         REVISA(l and l:find("3", 1, true) and l:find("Espada del final", 1, true), "la cadena no dice cuántas faltan y su premio: " .. tostring(l))
         local _, titulos = botonesDelMenu(2)
@@ -382,7 +422,7 @@ PASO("40. «Llévame a…» por ciudad: banco, subasta, maestros, buzón y posad
   local lista, ciudades
   local puestas = {}
   con(A, { Codex = codex, PlayerPoint = function() return { map = 1411, x = 50, y = 50 } end }, function()
-    con(A.Compat, { GetPlayerInfo = function() return { class = "ROGUE", faction = "Horde" } end,
+    con(COMPAT, { GetPlayerInfo = function() return { class = "ROGUE", faction = "Horde" } end,
       GetSkillRank = function(l) return l == 186 and 75 or nil end }, function()
       conG({ UnitFactionGroup = function() return "Horde", "Horda" end }, function()
         ciudades = Cu.Lista()

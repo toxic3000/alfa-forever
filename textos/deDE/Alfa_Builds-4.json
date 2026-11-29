@@ -56,7 +56,6 @@
  "No hay un build con este estilo para lo que elegiste: Alfa usa el más cercano.": "Für deine Wahl gibt es keinen Build mit diesem Stil: Alfa nutzt den ähnlichsten.",
  "No quedan puntos libres.": "Keine freien Punkte mehr.",
  "No se aplicaron los talentos": "Die Talente wurden nicht angewendet",
- "No se pudo abrir el Codex de Alfa (la base de objetos). Revisa que el addon Alfa Codex esté activado.": "Alfas Codex (die Gegenstandsdatenbank) konnte nicht geöffnet werden. Prüf, ob das Addon Alfa Codex aktiviert ist.",
  "No se pudo comprar: %s": "Kauf nicht möglich: %s",
  "No tienes puntos libres. El siguiente talento del plan (%s) te toca hacia el nivel %d.": "Du hast keine freien Punkte. Das nächste Talent des Plans (%s) ist etwa auf Stufe %d dran.",
  "Nombre del hechizo": "Zaubername",
@@ -118,5 +117,6 @@
  "Pulsa el botón para buscar. Tarda unos segundos la primera vez.": "Drück den Knopf zum Suchen. Beim ersten Mal dauert es ein paar Sekunden.",
  "Puntería": "Treffsicherheit",
  "Puntería para subir": "Treffsicherheit zum Leveln",
- "Pícaro": "Schurke"
+ "Pícaro": "Schurke",
+ "No pude abrir la lista de objetos de Alfa. Revisa Alfa: te digo qué prender.": "Ich konnte Alfas Gegenstandsliste nicht öffnen. Prüfe Alfa: Ich sage dir, was du einschalten musst."
 }

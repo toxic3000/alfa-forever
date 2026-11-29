@@ -39,15 +39,14 @@ local function datos()
 end
 
 local function nombreObjeto(id)
-	local C = A.Compat
-	local n = C and C.GetItemName and C.GetItemName(id)
+	local n = N.Cliente.NombreObjeto(id)
 	if type(n) == "string" and n ~= "" then return n end
 	local X = A.Codex
 	if X and X.IsLoaded and X.IsLoaded() and X.Name then
 		local ok, nombre = pcall(X.Name, "item", id)
 		if ok and type(nombre) == "string" then return nombre end
 	end
-	if C and C.RequestItem then pcall(C.RequestItem, id) end
+	N.Cliente.PedirObjeto(id)
 	return format(L["Objeto %s"], tostring(id))
 end
 M.NombreObjeto = nombreObjeto
@@ -312,7 +311,9 @@ end
 function Li.Guiar(id)
 	local Lk = A.Lookup
 	if InCombatLockdown and InCombatLockdown() then
-		N.Imprimir(L["Se puede al salir de combate."])
+		-- 1.4.8 (U26): queda en espera y te guía al terminar la pelea.
+		N.FueraDeCombate("comercio.guiar", function() Li.Guiar(id) end)
+		N.Imprimir(L["Te llevo en cuanto termine la pelea."])
 		return false
 	end
 	-- 1.3.9 (oficios): lo que se recolecta va a la mejor zona por tu nivel y

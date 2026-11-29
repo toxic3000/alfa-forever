@@ -66,13 +66,17 @@ local E = A.Engine
 
 -- El mundo: cada mapa es un cuadro de 4000 x 4000 yardas en su propio continente.
 local mundoReal = A.Compat.MapToWorld
+local mundoReal__cl = AlfaNucleo.Cliente.MapaAMundo
 A.Compat.MapToWorld = function(mapa, x, y, f)
   if type(mapa) ~= "number" then return nil end
   return mapa, (y or 0) * 40, (x or 0) * 40
 end
+AlfaNucleo.Cliente.MapaAMundo = A.Compat.MapToWorld -- puente 1.4.8
 local yo = { 1413, 0, 0 }
 local posReal = A.Compat.GetPlayerWorldPosition
+local posReal__cl = AlfaNucleo.Cliente.PosicionJugador
 A.Compat.GetPlayerWorldPosition = function() return yo[1], yo[2], yo[3] end
+AlfaNucleo.Cliente.PosicionJugador = A.Compat.GetPlayerWorldPosition -- puente 1.4.8
 
 local function contar(def, t)
   local n = 0
@@ -425,6 +429,8 @@ step("más barato: los demás tramos y oficios siguen armándose y llegando", fu
 end)
 
 A.Compat.MapToWorld = mundoReal
+AlfaNucleo.Cliente.MapaAMundo = mundoReal__cl -- puente 1.4.8
 A.Compat.GetPlayerWorldPosition = posReal
+AlfaNucleo.Cliente.PosicionJugador = posReal__cl -- puente 1.4.8
 C_SkillInfo.GetSkillLineInfoByID = skillReal
 print("PRUEBA: 1.3.9 oficios, " .. pasos .. " pasos, errores: " .. #ERRORS)

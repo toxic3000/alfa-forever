@@ -28,6 +28,9 @@
 
 local ADDON, M = ...
 local N, A, L = M.N, M.A, M.L
+local K = N.Kit
+-- 1.4.8: solo el tono del borde (Theme.Wash) sigue en el tema del motor: el
+-- Kit todavía no tiene su pareja (lo pasa el paquete F).
 local T = A.Theme
 
 local type, pairs, ipairs, tonumber, floor, max = type, pairs, ipairs, tonumber, math.floor, math.max
@@ -38,8 +41,8 @@ M.Botones = B
 
 local BLANCO = "Interface\\Buttons\\WHITE8x8"
 local function media(nombre)
-	if T and T.Media then
-		local ok, p = pcall(T.Media, nombre)
+	if K and K.Medio then
+		local ok, p = pcall(K.Medio, nombre)
 		if ok and type(p) == "string" then return p end
 	end
 	return BLANCO
@@ -88,8 +91,8 @@ local function mostrarMarco(t, si)
 end
 
 local function pixel(region)
-	if T and T.Pixel then
-		local ok, v = pcall(T.Pixel, region)
+	if K and K.Pixel then
+		local ok, v = pcall(K.Pixel, region)
 		if ok and type(v) == "number" and v > 0 then return v end
 	end
 	return 1
@@ -97,8 +100,8 @@ end
 
 -- La letra de los números de las casillas (la del rol «number» del tema).
 local function caraNumeros()
-	if T and T.FontSpec then
-		local ok, p = pcall(T.FontSpec, "number")
+	if K and K.Letra then
+		local ok, p = pcall(K.Letra, "number")
 		if ok and type(p) == "string" then return p end
 	end
 	return STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
@@ -528,8 +531,8 @@ function B.Pintar(b, ent)
 		p.nivel:SetText(ent.nivel)
 		if type(q) == "number" and q >= 1 then
 			local r, g, bb = qr, qg, qb
-			if T and T.Legible then
-				local ok, x, y, z = pcall(T.Legible, qr, qg, qb)
+			if K and K.Legible then
+				local ok, x, y, z = pcall(K.Legible, qr, qg, qb)
 				if ok and type(x) == "number" then r, g, bb = x, y, z end
 			end
 			p.nivel:SetTextColor(r, g, bb, 1)

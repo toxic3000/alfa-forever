@@ -12,7 +12,6 @@
 --   N.Revisar.Empezar() ; N.Revisar.Corriendo() ; N.Revisar.Revisar(marco, donde, out)
 
 local _, N = ...
-local A = N.A
 local L = N.Kit and N.Kit.L or N.Textos(N.EN)
 
 local type, ipairs, pairs, pcall, tostring, select = type, ipairs, pairs, pcall, tostring, select
@@ -106,7 +105,7 @@ local function ventanas()
 		local n = type(f) == "table" and nombreDe(f)
 		if n and n:find("^Alfa") and visible(f) then out[#out + 1] = f end
 	end
-	local o = A.UI and A.UI.Options and A.UI.Options.frame
+	local o = N.Ventana and N.Ventana.frame
 	if o and visible(o) then
 		local ya = false
 		for _, f in ipairs(out) do if f == o then ya = true end end
@@ -141,7 +140,7 @@ local function terminar(motivo)
 	corriendo = nil
 	if N.Quitar then N.Quitar("nucleo.revisar") end
 	if not c then return end
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	-- (en combate solo se cierra la ventana de Alfa: nada se abre)
 	if c.volver and motivo ~= "combate" then pcall(N.Abrir, c.volver)
 	elseif O and O.frame and O.frame.Hide then pcall(O.frame.Hide, O.frame) end
@@ -168,7 +167,7 @@ local function paso()
 	if anterior then
 		local donde = anterior.nombre
 		local e = cuentaErrores()
-		if e > c.errores then agregar(c.out, format(L["%s: error de Lua (%s)"], donde, ultimoError())) end
+		if e > c.errores then agregar(c.out, format(L["%s: algo falló por dentro (%s)"], donde, ultimoError())) end
 		c.errores = e
 		for _, f in ipairs(ventanas()) do R.Revisar(f, donde, c.out) end
 	end
@@ -196,7 +195,7 @@ function R.Empezar()
 			cola[#cola + 1] = { id = m.id, nombre = m.nombre or m.id }
 		end
 	end
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	local abierta = O and O.frame and visible(O.frame)
 	corriendo = { cola = cola, i = 0, out = {}, errores = cuentaErrores(), volver = abierta and O.ultimaVista or nil }
 	N.Imprimir(format(L["Revisar: voy a abrir %d páginas de Alfa, una por una. No juegues mientras tanto."], #cola))

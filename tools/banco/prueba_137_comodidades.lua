@@ -41,8 +41,8 @@ local abrirAntes = N.Abrir
 N.Abrir = function(id) abiertas[#abiertas + 1] = id end
 local copias = {}
 A.UI = A.UI or {}
-local copiaAntes = A.UI.ShowCopy
-A.UI.ShowCopy = function(titulo, texto) copias[#copias + 1] = { titulo = titulo, texto = texto } end
+local copiaAntes = AlfaNucleo.Kit.Copiar
+AlfaNucleo.Kit.Copiar = function(titulo, texto) copias[#copias + 1] = { titulo = titulo, texto = texto } end
 
 local function poner(k, v) N.Set("comodidades", k, v) end
 
@@ -55,6 +55,11 @@ step("bitácora llena: no acepta y avisa una vez", function()
   local antesQ, antesT = Cp.GetLogQuests, Cp.GetLogCap
   Cp.GetLogQuests = function() local t = {} for i = 1, enLog do t[i] = 1000 + i end return t end
   Cp.GetLogCap = function() return 40 end
+  -- 1.4.8: Comodidades lee la bitácora con N.Cliente.
+  local Cl = AlfaNucleo.Cliente
+  local antesClQ, antesClT = Cl.MisionesDelDiario, Cl.TopeDiario
+  Cl.MisionesDelDiario = Cp.GetLogQuests
+  Cl.TopeDiario = Cp.GetLogCap
   local aceptadas = 0
   rawset(_G, "GetQuestID", function() return 777 end)
   rawset(_G, "QuestGetAutoAccept", function() return false end)
@@ -89,6 +94,7 @@ step("bitácora llena: no acepta y avisa una vez", function()
   M.Misiones.Detalle()
   check(#impreso - antes == 2, "tras hacer espacio y volver a llenarla, el aviso no volvió a salir")
   Cp.GetLogQuests, Cp.GetLogCap = antesQ, antesT
+  Cl.MisionesDelDiario, Cl.TopeDiario = antesClQ, antesClT
   poner("misiones", false)
   A.Set("ruta.soloRuta", soloRuta)
 end)
@@ -406,5 +412,5 @@ step("el ID en el cuadro", function()
   poner("cuadroIDSiempre", false)
 end)
 
-N.Imprimir, N.Abrir, A.UI.ShowCopy = imprimirAntes, abrirAntes, copiaAntes
+N.Imprimir, N.Abrir, AlfaNucleo.Kit.Copiar = imprimirAntes, abrirAntes, copiaAntes
 print(("PRUEBA: comodidades 1.3.7, %d pasos, errores: %d"):format(pasos, #ERRORS))

@@ -205,9 +205,8 @@ function Ch.ConEnlaces(msg)
 end
 
 local function mostrarCopia(titulo, t, pista)
-	local UI = A.UI
-	if UI and UI.ShowCopy then
-		pcall(UI.ShowCopy, titulo, t, { hint = pista or L["Ya está seleccionado: cópialo con Ctrl+C y luego presiona Esc. Nada se envía."] })
+	if K.Copiar then
+		pcall(K.Copiar, titulo, t, { hint = pista or L["Ya está seleccionado: cópialo con Ctrl+C y luego presiona Esc. Nada se envía."] })
 		return true
 	end
 	return false

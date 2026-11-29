@@ -3,7 +3,6 @@
  "Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)...": "Alfa 자체 데이터를 위해 게임 지도를 측정하는 중입니다 (전투 중이 아닐 때, 몇 초)...",
  "Ya estoy midiendo los mapas; te aviso al terminar.": "이미 지도를 측정하고 있어요. 끝나면 알려 드릴게요.",
  "No pude medir los mapas: el juego no dio dónde está cada uno.": "지도를 측정하지 못했어요: 게임이 각 지도의 위치를 알려 주지 않았어요.",
- "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o con /reload.": "지도 측정 완료: 지도 %d개, 대륙 %d개. 게임을 나가거나 /reload 하면 저장됩니다.",
  "Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon.": "Alfa가 다른 애드온에 기대지 않고 퀘스트, NPC, 아이템 데이터를 직접 만들기 시작했어요.",
  "Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar.": "/alfa mapas 를 입력하면 Alfa가 게임 지도를 측정해 모든 것을 제자리에 놓아요.",
  "El juego no me dejó ponerte las armas en plena pelea. Te las pongo en cuanto termine.": "전투 중에는 게임이 무기를 착용하게 해 주지 않았어요. 전투가 끝나면 바로 착용해 드릴게요.",
@@ -17,5 +16,6 @@
  " (en tu mapa, a %.1f puntos)": " (지도에서 %.1f포인트 거리)",
  " (pero no en tu mapa)": " (하지만 지도에는 없어요)",
  "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "Alfa 자체 데이터: 얼마나 있고 대상을 어디에 두는지",
- "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 이상)와 CMaNGOS Classic-DB (GPL-3.0): Alfa 자체 데이터(퀘스트, NPC, 아이템), 숫자와 위치만."
+ "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 이상)와 CMaNGOS Classic-DB (GPL-3.0): Alfa 자체 데이터(퀘스트, NPC, 아이템), 숫자와 위치만.",
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "지도 측정 완료: 지도 %d개, 대륙 %d개. 게임을 나가거나 /reload 하면 저장됩니다."
 }

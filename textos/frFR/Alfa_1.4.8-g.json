@@ -1,0 +1,15 @@
+{
+ "%d cambio de tus ajustes de una versión nueva falló tres veces y lo dejé pendiente. Puedes reintentarlo.": "%d modification de tes réglages d'une nouvelle version a échoué trois fois et je l'ai laissée en attente. Tu peux réessayer.",
+ "%d cambios de tus ajustes de una versión nueva fallaron tres veces y los dejé pendientes. Puedes reintentarlos.": "%d modifications de tes réglages d'une nouvelle version ont échoué trois fois et je les ai laissées en attente. Tu peux réessayer.",
+ "Listo: tus ajustes quedaron al día": "C'est fait : tes réglages sont à jour",
+ "Todavía falla": "Ça échoue encore",
+ "Copia la lista de errores y mándasela a Toxic.": "Copie la liste des erreurs et envoie-la à Toxic.",
+ "%d min %02d s": "%d min %02d s",
+ "Sigo midiendo los mapas donde me quedé (%d %%)...": "Je reprends la mesure des cartes là où je m'étais arrêtée (%d %%)...",
+ "Este pide algo más o cambia algo tuyo: te lo dejo escrito en el chat para que lo revises.": "Celle-ci demande quelque chose de plus ou change quelque chose chez toi : je te l'écris dans le chat pour que tu la vérifies.",
+ "Ctrl+clic: lo uso ya.": "Ctrl+clic : l'utiliser tout de suite.",
+ "Ctrl+clic usa ya los que no piden nada.": "Ctrl+clic utilise tout de suite celles qui ne demandent rien.",
+ "Prende «%s» para usarlo.": "Active « %s » pour l'utiliser.",
+ "Nuevo": "Nouveau",
+ "El paquete Alfa_Datos es de otra versión de Alfa: reinstala Alfa.": "Le paquet Alfa_Datos vient d'une autre version d'Alfa : réinstalle Alfa."
+}

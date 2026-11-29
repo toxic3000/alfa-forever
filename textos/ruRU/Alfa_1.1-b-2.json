@@ -219,7 +219,6 @@
  "Logro de pesca: %s": "Рыболовное достижение: %s",
  "Logros": "Достижения",
  "Logros de pesca": "Рыболовные достижения",
- "Los datos del mundo (Codex) no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "Данные о мире (Codex) недоступны: нет косяков, заданий и источников.",
  "Los instructores y vendedores de pesca se ven en el mapa y el minimapa.": "Учителя и торговцы рыбной ловли видны на карте и мини-карте.",
  "Los logros de la manada: se ganan pescando, cocinando lo que pescas y explorando aguas nuevas. Cada uno se anuncia una sola vez.": "Достижения стаи: их получают за рыбалку, готовку улова и новые воды. Каждое объявляется только один раз.",
  "Los vendedores de suministros de pesca tienen cañas, lombrices y baratijas.": "У торговцев рыболовными принадлежностями есть удочки, черви и блесны.",
@@ -233,5 +232,6 @@
  "Meta cumplida": "Цель достигнута",
  "Metas de pesca": "Цели рыбалки",
  "Mientras caminas o corres, tu tecla hace lo de siempre (con Espacio, saltar).": "Пока вы идете или бежите, клавиша работает как обычно (Пробел — прыжок).",
- "Mientras el corcho está en el agua, una línea fina con el tiempo, tu habilidad y lo último que sacaste.": "Пока поплавок в воде — тонкая строка со временем, вашим навыком и последним уловом."
+ "Mientras el corcho está en el agua, una línea fina con el tiempo, tu habilidad y lo último que sacaste.": "Пока поплавок в воде — тонкая строка со временем, вашим навыком и последним уловом.",
+ "Los datos del mundo no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "Данные о мире недоступны: нет косяков, заданий и источников."
 }

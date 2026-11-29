@@ -142,12 +142,12 @@ end
 -- Al abrir el banco: lo que conviene sacar para tus misiones de ahora.
 function Eb.AlBanco()
 	if not encendido() or enCombate() then return false end
-	local Cp = M.Motor("Compat")
-	local ids = Cp and Cp.GetLogQuests and Cp.GetLogQuests() or {}
+	local Cp = N.Cliente
+	local ids = Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}
 	local out = {}
 	for _, qid in ipairs(ids) do
 		qid = num(qid)
-		if qid and not (Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid)) then
+		if qid and not (Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid)) then
 			for _, p in ipairs(Eb.Pide(qid)) do
 				local t = Eb.Tienes(p.id)
 				if t.banco > 0 and t.bolsas < p.cuenta then

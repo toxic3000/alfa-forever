@@ -137,7 +137,6 @@
  "Tienes habilidades sin aprender (%d). Aprenderlas te hace más fuerte.": "Есть неизученные способности (%d). Изучи их — станешь сильнее.",
  "Tu armadura ya no aguanta mucho (%d%%). ¿Vamos a reparar?": "Доспехи долго не протянут (%d%%). Пойдем на ремонт?",
  "Tu equipo está al %d%%. Mejor repararlo antes de la siguiente pelea.": "Прочность экипировки %d%%. Лучше починить ее до следующего боя.",
- "Tu loba compañera: consejos cortos, ánimo y nunca te deja atrás.": "Твоя спутница-волчица: короткие советы, поддержка, и она никогда тебя не бросит.",
  "Tu loba compañera: te da consejos y ánimo. También con /alfa lya.": "Твоя спутница-волчица: советует и подбадривает. Также командой /alfa lya.",
  "Tu piedra de hogar te regresa a tu posada. Úsala para ahorrar caminata.": "Камень возвращения переносит тебя в твою таверну. Пользуйся им, чтобы меньше ходить пешком.",
  "Tus bolsas piden auxilio (%d libres). Vende o tira lo que ya no uses.": "Сумки просят о помощи (свободно: %d). Продай или выброси то, чем больше не пользуешься.",
@@ -244,5 +243,6 @@
  "Salidas de zona": "Выходы из зоны",
  "Terreno, como el minimapa": "Рельеф, как на мини-карте",
  "Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego.": "Рельеф: при приближении видна настоящая земля мини-карты с горами, реками и оттенками. Классическая: только нарисованная карта игры.",
- "%d de %d en tus bolsas": "%d из %d в сумках"
+ "%d de %d en tus bolsas": "%d из %d в сумках",
+ "Tu loba compañera: consejos, ánimo y siempre a tu lado.": "Твоя волчица-спутница: советы, поддержка и всегда рядом."
 }

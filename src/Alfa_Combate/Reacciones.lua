@@ -14,7 +14,7 @@
 -- derecho lo callan para siempre ("Volver a mostrar" en Combate los enciende).
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Rc = {}
 M.Reacciones = Rc
 
@@ -208,7 +208,7 @@ local function lista(r)
 	local usable = M.Legible(M.Llamar(C_Spell and C_Spell.IsSpellUsable, r.id))
 	if usable == nil then return nil end
 	if not usable then return false end
-	local inicio, dur = A.Compat.GetSpellCooldown(r.id)
+	local inicio, dur = N.Cliente.RecargaHechizo(r.id)
 	if dur > 1.6 and inicio + dur - GetTime() > 0.25 then return false end
 	return true
 end

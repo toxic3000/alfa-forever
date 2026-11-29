@@ -10,7 +10,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local Mk = M.Marcadores
@@ -29,6 +28,7 @@ local TAM_COLOR, GAP_COLOR = 24, 8
 
 local F
 local estado = {} -- { m = marcador | nil, nuevo = { mapa, x, y } | nil, icono, color }
+local OSCURO, CLARO = { 0.07, 0.07, 0.08, 1 }, { 1, 1, 1, 1 } -- la palomita sobre un color claro u oscuro
 
 ---------------------------------------------------------------------------
 -- Pintar lo elegido
@@ -49,13 +49,22 @@ local function pintar()
 			F.SelIcono:Show()
 		end
 	end
+	-- 1.4.8 (U53): el color elegido no se distingue solo por el color (daltonismo):
+	-- lleva una palomita que contrasta con él y su nombre junto a «Color».
 	for _, b in ipairs(F.colores) do
-		if b.alfaClave == token then
+		local on = b.alfaClave == token
+		if on then
 			F.SelColor:ClearAllPoints()
 			F.SelColor:SetPoint("TOPLEFT", b, "TOPLEFT", -3, 3)
 			F.SelColor:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 3, -3)
 			F.SelColor:Show()
+			local r, g, bl = K.Color(b.alfaClave)
+			local claro = (0.2126 * r + 0.7152 * g + 0.0722 * bl) > 0.55
+			b.Palomita.alfaColor = claro and OSCURO or CLARO
+			b.Palomita:SetVertexColor(K.Color(b.Palomita.alfaColor))
+			K.Escribir(F.NombreColor, b.alfaNombre or "")
 		end
+		b.Palomita:SetShown(on)
 	end
 end
 
@@ -179,13 +188,19 @@ local function construir()
 
 	F.TColor = K.Texto(F, "mayus", "textoTenue")
 	K.Escribir(F.TColor, L["Color"]:upper())
+	F.NombreColor = K.Texto(F, "pequeno", "texto")
+	F.NombreColor:SetPoint("LEFT", F.TColor, "RIGHT", ESP.s, 0)
+	F.NombreColor:SetPoint("RIGHT", F, "RIGHT", -PAD, 0)
 	F.colores = {}
 	for _, c in ipairs(Mk.COLORES) do
 		local b = CreateFrame("Button", nil, F)
 		b:SetSize(TAM_COLOR, TAM_COLOR)
 		b:RegisterForClicks("LeftButtonUp")
 		b.caja = K.Caja(b, { fondo = c.clave, borde = false, corte = K.CORTE.chico })
-		b.alfaClave = c.clave
+		b.alfaClave, b.alfaNombre = c.clave, c.nombre
+		b.Palomita = K.Icono(b, "ic-exito", 16, CLARO, "OVERLAY")
+		b.Palomita:SetPoint("CENTER")
+		b.Palomita:Hide()
 		b:SetScript("OnClick", function()
 			estado.color = c.clave
 			pintar()
@@ -214,7 +229,7 @@ local function construir()
 		F.Nota.Campo:ClearFocus()
 		estado = {}
 	end)
-	if A.CloseOnEscape then A.CloseOnEscape(NOMBRE) end
+	if N.CerrarConEsc then N.CerrarConEsc(NOMBRE) end
 end
 
 -- Coloca las piezas y mide el alto.

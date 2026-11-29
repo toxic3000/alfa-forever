@@ -137,7 +137,6 @@
  "Tienes habilidades sin aprender (%d). Aprenderlas te hace más fuerte.": "아직 배우지 않은 기술이 있어요(%d). 배우면 더 강해져요.",
  "Tu armadura ya no aguanta mucho (%d%%). ¿Vamos a reparar?": "방어구가 오래 못 버텨요(%d%%). 수리하러 갈까요?",
  "Tu equipo está al %d%%. Mejor repararlo antes de la siguiente pelea.": "장비 내구도가 %d%%예요. 다음 전투 전에 수리하는 게 좋아요.",
- "Tu loba compañera: consejos cortos, ánimo y nunca te deja atrás.": "나의 동료 암컷 늑대: 짧은 조언과 응원, 그리고 절대 나를 두고 가지 않습니다.",
  "Tu loba compañera: te da consejos y ánimo. También con /alfa lya.": "나의 동료 암컷 늑대: 조언과 응원을 건넵니다. /alfa lya로도 부를 수 있습니다.",
  "Tu piedra de hogar te regresa a tu posada. Úsala para ahorrar caminata.": "귀환석은 내 여관으로 데려다줘요. 걷는 시간을 아끼세요.",
  "Tus bolsas piden auxilio (%d libres). Vende o tira lo que ya no uses.": "가방이 살려 달래요(빈칸 %d). 안 쓰는 건 팔거나 버리세요.",
@@ -244,5 +243,6 @@
  "Salidas de zona": "지역 출구",
  "Terreno, como el minimapa": "지형(미니맵처럼)",
  "Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego.": "지형: 확대하면 산, 강, 색조가 있는 미니맵의 실제 땅이 보입니다. 클래식: 게임의 그림 지도만.",
- "%d de %d en tus bolsas": "가방에 %d / %d"
+ "%d de %d en tus bolsas": "가방에 %d / %d",
+ "Tu loba compañera: consejos, ánimo y siempre a tu lado.": "당신의 늑대 동료: 조언과 응원, 언제나 곁에."
 }

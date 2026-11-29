@@ -1,36 +1,35 @@
 -- Alfa - Builds: pesos de estadísticas de cada build (toxic3000 / La Jauría). GPL-3.0.
 --
--- Cada build trae su escala: los pesos del motor para su rama y tu nivel
--- (Gear.WeightsFor) ajustados por su estilo y su objetivo (M.AJUSTE_PESOS) y
--- por los suyos propios (build.pesos.mult). Al activarla se guarda como una
--- escala personalizada del motor (Gear.Scales, que la importa como cadena de
--- texto) y se elige en gear.spec.<CLASE>: así las flechas de mejora de las
--- bolsas, los cuadros de los objetos y las recompensas de misión la usan.
+-- Cada build trae su escala: los pesos de Alfa para su rama y tu nivel
+-- (N.Equipo.Pesos, PesosAlfa.lua) ajustados por su estilo y su objetivo
+-- (M.AJUSTE_PESOS) y por los suyos propios (build.pesos.mult). Al activarla
+-- se le da a N.Equipo (E.PonerPesos("build", ...)): así las flechas de mejora
+-- de las bolsas, «Ponte esto» y lo demás de Alfa la usan. Se recuerda por
+-- personaje y se vuelve a poner al entrar y al subir de nivel (1.4.8: antes
+-- se guardaba como una escala del motor).
 --
 --   P.Pesos(build) -> weights | nil
 --   P.Activar(build) -> ok, texto
---   P.Desactivar() ; P.Activa() -> build id | nil (si la escala sigue elegida)
+--   P.Desactivar() ; P.Activa() -> build id | nil
 --   P.Orden(build) -> { { clave, peso, relativo } } para dibujar barras
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local P = {}
 M.Pesos = P
 
-local function gear() return A.Gear end
+local DUENO = "build"
 
--- La parte del motor que escribe las cadenas de escala (así se llama su tabla
--- en el código de Polestar).
-local function escritor(G) return G and G.Pawn end
+local function equipo() return N.Equipo end
 
 local function datos() return N.DatosPersonaje(M.ID) end
 
 function P.Pesos(b)
-	local G = gear()
-	if not (b and G and G.WeightsFor) then return nil end
-	local nivel = (G.GetPlayer and G.GetPlayer().level) or UnitLevel("player") or 1
+	local E = equipo()
+	if not (b and E) then return nil end
+	local nivel = E.Jugador().nivel or UnitLevel("player") or 1
 	local base = (b.pesos and b.pesos.base) or b.spec
-	local w = G.WeightsFor(b.clase, base, nivel)
+	local w = E.Pesos(b.clase, base, nivel)
 	if not w then return nil end
 	local out = {}
 	for k, v in pairs(w) do out[k] = v end
@@ -44,64 +43,57 @@ function P.Pesos(b)
 	if b.pesos and type(b.pesos.fijo) == "table" then
 		for k, v in pairs(b.pesos.fijo) do out[k] = v end
 	end
-	-- Redondeo a 3 decimales: así la cadena exportada coincide con lo usado.
+	-- Redondeo a 3 decimales: así lo que se ve coincide con lo usado.
 	for k, v in pairs(out) do out[k] = math.floor(v * 1000 + 0.5) / 1000 end
 	return out
 end
 
--- Nombre de la escala: corto (el motor corta a 40 letras) y reconocible.
-local function nombreEscala(b)
-	local t = "Alfa: " .. (b.titulo or b.id)
-	if #t > 40 then t = M.Cortar and M.Cortar(t, 40) or t:sub(1, 40) end -- 1.3.7: sin partir letras
-	return t
+local function poner(b)
+	local E = equipo()
+	local w = E and P.Pesos(b)
+	if not w then return false end
+	E.PonerPesos(DUENO, w, b.titulo or b.id, (b.pesos and b.pesos.base) or b.spec)
+	return true
 end
 
 function P.Activar(b)
-	local G = gear()
-	local E = escritor(G)
-	if not (G and G.Scales and E and E.Build) then return false, L["El sistema de equipo de Alfa no está disponible."] end
-	local w = P.Pesos(b)
-	if not w then return false, L["Esta clase no tiene pesos de estadísticas en Alfa."] end
+	if not equipo() then return false, L["El sistema de equipo de Alfa no está disponible."] end
+	if not poner(b) then return false, L["Esta clase no tiene pesos de estadísticas en Alfa."] end
 	local d = datos()
-	local clase = b.clase
-	-- La escala anterior de este personaje se reemplaza: no se acumulan.
-	if d.escala and d.escalaClase == clase and G.Scales.Get(clase, d.escala) then
-		G.Scales.Delete(clase, d.escala)
+	-- Lo de antes de la 1.4.8 (la escala del motor) ya no se usa.
+	if d.escala and d.escalaClase and N.Ajuste("gear.spec." .. d.escalaClase) == "custom:" .. d.escala then
+		N.PonerAjuste("gear.spec." .. d.escalaClase, "auto")
 	end
-	local texto = E.Build(nombreEscala(b), clase, w)
-	local ok, res = G.Scales.Import(texto, clase)
-	if not ok then
-		return false, G.Scales.ErrorText and G.Scales.ErrorText(res) or tostring(res)
-	end
-	d.escala, d.escalaClase, d.escalaBuild = res.scale.id, clase, b.id
-	N.PonerAjuste("gear.spec." .. clase, "custom:" .. res.scale.id)
+	d.escala = nil
+	d.escalaClase, d.escalaBuild = b.clase, b.id
 	return true, string.format(L["Pesos de %s activos: las flechas de mejora ya los usan."], b.titulo or b.id)
 end
 
 function P.Desactivar()
 	local d = datos()
-	local clase = d.escalaClase or M.ClaseJugador()
-	if clase then N.PonerAjuste("gear.spec." .. clase, "auto") end
-	d.escalaBuild = nil
+	local E = equipo()
+	if E then E.QuitarPesos(DUENO) end
+	if d.escala and d.escalaClase and N.Ajuste("gear.spec." .. d.escalaClase) == "custom:" .. d.escala then
+		N.PonerAjuste("gear.spec." .. d.escalaClase, "auto")
+	end
+	d.escala, d.escalaBuild = nil, nil
 end
 
--- El build cuya escala está elegida ahora (otro cambio en Opciones la suelta).
+-- El build cuyos pesos usa N.Equipo ahora.
 function P.Activa()
 	local d = datos()
-	if not (d.escala and d.escalaClase) then return nil end
-	local elegido = N.Ajuste("gear.spec." .. d.escalaClase)
-	if elegido ~= "custom:" .. d.escala then return nil end
-	local G = gear()
-	if G and G.Scales and not G.Scales.Get(d.escalaClase, d.escala) then return nil end
+	local E = equipo()
+	if not (d.escalaBuild and E and E.PesosDe(DUENO)) then return nil end
+	if d.escalaClase and d.escalaClase ~= M.ClaseJugador() then return nil end
 	return d.escalaBuild
 end
 
--- Al subir de nivel, los pesos del motor cambian por tramos: se renueva la
--- escala del build activo para seguirlos.
+-- Al entrar y al subir de nivel (los pesos cambian por tramos de nivel): el
+-- build recordado vuelve a darle sus pesos a N.Equipo.
 function P.Renovar()
-	local id = P.Activa()
-	local b = id and M.Build(id)
-	if b then P.Activar(b) end
+	local d = datos()
+	local b = d.escalaBuild and M.Build(d.escalaBuild)
+	if b and b.clase == M.ClaseJugador() then poner(b) end
 end
 
 -- Pesos para mostrar: el de cada estadística de la prioridad del build,

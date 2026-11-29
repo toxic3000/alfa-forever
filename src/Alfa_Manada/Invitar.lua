@@ -85,8 +85,8 @@ function I.Persona(contexto)
 	if unit then
 		-- Con unidad, su nombre completo ("Ana Smith"): el del menú puede
 		-- venir sin apellido. Si no se lee (secreto), no hay opción.
-		if not (A.Compat and A.Compat.UnitFullName) then return nil end
-		nombre = U.Texto(llamar(A.Compat.UnitFullName, unit))
+		if not (N.Cliente.NombreCompleto) then return nil end
+		nombre = U.Texto(llamar(N.Cliente.NombreCompleto, unit))
 		if not nombre then return nil end
 	else
 		nombre = U.Texto(contexto.name)
@@ -159,17 +159,16 @@ function I.AyudaComunidad(persona, destino, quien)
 	local nombre = U.Mostrar(persona.nombre)
 	local pasos = L["Para invitar a %s a %s: abre «Hermandad y comunidades», elige %s, pulsa «Invitar a miembro» y escribe: %s"]
 		:format(nombre, destino.nombre, destino.nombre, quien)
-	local UI = A.UI
-	local copiar = type(UI) == "table" and type(UI.ShowCopy) == "function"
-	if not (copiar and pcall(UI.ShowCopy, L["Invitar a %s"]:format(destino.nombre), quien, {
+	local K = N.Kit
+	local copiar = type(K) == "table" and type(K.Copiar) == "function"
+	if not (copiar and pcall(K.Copiar, L["Invitar a %s"]:format(destino.nombre), quien, {
 		icon = "ic-manada", iconColor = "accent",
 		hint = L["Cópialo con Ctrl+C. Luego abre «Hermandad y comunidades», elige %s, pulsa «Invitar a miembro» y pégalo con Ctrl+V."]:format(destino.nombre),
 	})) then
 		U.Decir(pasos)
 	end
-	local K = N.Kit
 	local abrir = K and K.AbrirJuego and K.AbrirJuego("comunidades")
-	if K and K.Aviso and abrir and not (InCombatLockdown and InCombatLockdown()) and not (A.GamepadUI and A.GamepadUI()) then
+	if K and K.Aviso and abrir and not (InCombatLockdown and InCombatLockdown()) and not (N.MandoActivo and N.MandoActivo()) then
 		M.U.Aviso({
 			titulo = L["Invitar a %s"]:format(destino.nombre),
 			texto = L["%s no se puede invitar desde Alfa: el juego solo lo deja desde su ventana. Ábrela aquí y pega el nombre."]:format(destino.nombre),
@@ -253,7 +252,7 @@ end
 local enganchado = false
 function I.Enganchar()
 	if enganchado then return end
-	if A.GamepadUI and A.GamepadUI() then return end
+	if N.MandoActivo and N.MandoActivo() then return end
 	if not (Menu and type(Menu.ModifyMenu) == "function") then return end
 	enganchado = true
 	for _, etiqueta in ipairs(I.MENUS) do

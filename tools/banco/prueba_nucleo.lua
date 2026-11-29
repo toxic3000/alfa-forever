@@ -128,11 +128,13 @@ end)
 
 -- 4. Con la interfaz de mando, el botón hace su clic normal.
 step("seguro: con la interfaz de mando no aparece", function()
-  local viejo = A.GamepadUI
-  A.GamepadUI = function() return true end
+  -- 1.4.8: la interfaz de mando la dice la base (N.MandoActivo, Capa.lua).
+  local Base = AlfaBase
+  local viejo = Base.ConMando
+  Base.ConMando = function() return true end
   FIRE(b, "OnEnter")
   local mostro = seguro():IsShown()
-  A.GamepadUI = viejo
+  Base.ConMando = viejo
   if mostro then error("el seguro apareció con la interfaz de mando") end
   FIRE(b, "OnLeave")
 end)

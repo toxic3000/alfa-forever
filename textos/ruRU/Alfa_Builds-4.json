@@ -26,7 +26,6 @@
  "No hay un build con este estilo para lo que elegiste: Alfa usa el más cercano.": "Для вашего выбора нет билда в этом стиле: Alfa использует ближайший.",
  "No quedan puntos libres.": "Свободных очков не осталось.",
  "No se aplicaron los talentos": "Таланты не применены",
- "No se pudo abrir el Codex de Alfa (la base de objetos). Revisa que el addon Alfa Codex esté activado.": "Не удалось открыть Codex Alfa (базу предметов). Проверьте, что аддон Alfa Codex включен.",
  "No se pudo comprar: %s": "Не удалось изучить: %s",
  "No tienes puntos libres. El siguiente talento del plan (%s) te toca hacia el nivel %d.": "У вас нет свободных очков. Следующий талант плана (%s) будет примерно на %d уровне.",
  "Nombre del hechizo": "Название заклинания",
@@ -138,5 +137,6 @@
  "Si mueres seguido, cambia al estilo Tranquilo.": "Если часто умираете, перейдите на стиль «Спокойно».",
  "Si quieres matar más rápido en solitario, cambia a Armas cuando tengas oro para reiniciar.": "Если хотите быстрее убивать в одиночку, перейдите на Оружие, когда будет золото на сброс талантов.",
  "Si te alcanzan, usa tus golpes cuerpo a cuerpo y aléjate otra vez.": "Если вас догнали, используйте удары ближнего боя и снова отойдите.",
- "Si te baja mucho la vida, cambia a actitud defensiva: tu ira no se pierde.": "Если здоровье сильно упало, перейдите в Оборонительную стойку: ярость не теряется."
+ "Si te baja mucho la vida, cambia a actitud defensiva: tu ira no se pierde.": "Если здоровье сильно упало, перейдите в Оборонительную стойку: ярость не теряется.",
+ "No pude abrir la lista de objetos de Alfa. Revisa Alfa: te digo qué prender.": "Не удалось открыть список предметов Alfa. Проверь Alfa: я подскажу, что включить."
 }

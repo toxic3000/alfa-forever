@@ -16,7 +16,6 @@
  "No hay un build con este estilo para lo que elegiste: Alfa usa el más cercano.": "Il n'y a pas de build avec ce style pour votre choix : Alfa utilise le plus proche.",
  "No quedan puntos libres.": "Plus de points libres.",
  "No se aplicaron los talentos": "Les talents n'ont pas été appliqués",
- "No se pudo abrir el Codex de Alfa (la base de objetos). Revisa que el addon Alfa Codex esté activado.": "Impossible d'ouvrir le Codex d'Alfa (la base d'objets). Vérifiez que l'addon Alfa Codex est activé.",
  "No se pudo comprar: %s": "Achat impossible : %s",
  "No tienes puntos libres. El siguiente talento del plan (%s) te toca hacia el nivel %d.": "Vous n'avez pas de points libres. Le prochain talent du plan (%s) arrive vers le niveau %d.",
  "Nombre del hechizo": "Nom du sort",
@@ -98,5 +97,6 @@
  "Resistes aturdimientos y encantamientos.": "Vous résistez aux étourdissements et aux charmes.",
  "Resistes aturdimientos.": "Vous résistez aux étourdissements.",
  "Resistes mejor aturdimientos y encantamientos: menos sustos.": "Vous résistez mieux aux étourdissements et aux charmes : moins de frayeurs.",
- "Restablecer posiciones": "Réinitialiser les positions"
+ "Restablecer posiciones": "Réinitialiser les positions",
+ "No pude abrir la lista de objetos de Alfa. Revisa Alfa: te digo qué prender.": "Je n'ai pas pu ouvrir la liste d'objets d'Alfa. Vérifie Alfa : je te dis quoi activer."
 }

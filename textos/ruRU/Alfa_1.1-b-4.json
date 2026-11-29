@@ -112,7 +112,6 @@
  "Las placas de nombre de los enemigos.": "Индикаторы здоровья противников.",
  "Lo más ligero: para equipos modestos o para subir los FPS en peleas grandes.": "Самый легкий: для скромных ПК или чтобы поднять FPS в больших боях.",
  "Lo que el menú del juego no enseña, a tu gusto": "То, чего нет в меню игры, — по вашему вкусу",
- "Lo que te pasa a ti: curación recibida, esquivas, recursos. Puede necesitar /reload la primera vez.": "Что происходит с вами: полученное исцеление, уклонения, ресурсы. В первый раз может понадобиться /reload.",
  "Los ayudantes de los enemigos.": "Помощники противников.",
  "Los enemigos más débiles, que el juego marca con un signo de menos.": "Самые слабые противники, которых игра отмечает знаком минуса.",
  "Los números de las habilidades de tu mascota.": "Числа урона от способностей питомца.",
@@ -230,5 +229,6 @@
  "«Alejar más la cámara» de Comodidades está encendido y manda sobre este valor al entrar.": "Включено «Отдалять камеру сильнее» из «Удобств», и при входе оно перекрывает это значение.",
  "¿Reiniciar los gráficos?": "Перезапустить графику?",
  "¿Volver a lo de antes?": "Вернуть как было?",
- "Árboles, rocas, cercas y adornos: más alto, se ven completos desde más lejos.": "Деревья, камни, заборы и декор: чем выше, тем издалека они видны целиком."
+ "Árboles, rocas, cercas y adornos: más alto, se ven completos desde más lejos.": "Деревья, камни, заборы и декор: чем выше, тем издалека они видны целиком.",
+ "Lo que te pasa a ti: curación recibida, esquivas, recursos. La primera vez puede pedir que vuelvas a entrar al juego.": "То, что происходит с вами: полученное исцеление, уклонения, ресурсы. В первый раз может понадобиться перезайти в игру."
 }

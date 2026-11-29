@@ -112,7 +112,12 @@ local function nombre(e)
 end
 
 function Bn.Ponerla(e)
-	if M.EnCombate() then N.Imprimir(L["Se puede al salir de combate."]) return false end
+	if M.EnCombate() then
+		-- 1.4.8 (U26): ponerse la bolsa espera a que termine la pelea.
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("bolsas.bolsaNueva", function() Bn.Ponerla(e) end)
+		return "espera"
+	end
 	local CI = rawget(_G, "C_Item")
 	local f = CI and CI.EquipItemByName or rawget(_G, "EquipItemByName")
 	if type(f) ~= "function" then return false end

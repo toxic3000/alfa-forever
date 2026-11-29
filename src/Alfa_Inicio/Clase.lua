@@ -61,22 +61,22 @@ local function nivel() return num(UnitLevel and UnitLevel("player")) end
 local function hay(id) return N.ModuloPorId(id) ~= nil end
 
 local function cuenta(itemID)
-	local C = A.Compat
-	if type(C) ~= "table" or type(C.GetItemCount) ~= "function" then return nil end
-	local ok, n = pcall(C.GetItemCount, itemID)
+	local Cl = N.Cliente
+	if type(Cl) ~= "table" or type(Cl.CuantosObjetos) ~= "function" then return nil end
+	local ok, n = pcall(Cl.CuantosObjetos, itemID)
 	return ok and num(n) or nil
 end
 
 local function icono(itemID)
-	local C = A.Compat
-	if type(C) ~= "table" or type(C.ItemIcon) ~= "function" then return nil end
-	return C.ItemIcon(itemID)
+	local Cl = N.Cliente
+	if type(Cl) ~= "table" or type(Cl.IconoObjeto) ~= "function" then return nil end
+	return Cl.IconoObjeto(itemID)
 end
 
 local function iconoHechizo(spellID)
-	local C = A.Compat
-	if not spellID or type(C) ~= "table" or type(C.SpellIcon) ~= "function" then return nil end
-	return C.SpellIcon(spellID)
+	local Cl = N.Cliente
+	if not spellID or type(Cl) ~= "table" or type(Cl.IconoHechizo) ~= "function" then return nil end
+	return Cl.IconoHechizo(spellID)
 end
 
 -- "[Nombre]" de un enlace, con el color de su calidad.

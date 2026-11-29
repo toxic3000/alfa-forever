@@ -20,7 +20,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local D = M.D
 
@@ -136,8 +135,8 @@ function Av.Probar()
 	if InCombatLockdown and InCombatLockdown() then
 		return false, L["Espera a salir de combate para probarla."]
 	end
-	local C = A.Compat
-	if C and D.Llamar(C.IsInInstance) then
+	local C = N.Cliente
+	if C and D.Llamar(C.EnInstancia) then
 		return false, L["Pruébala fuera de mazmorras y bandas."]
 	end
 	if Av.LineaActiva() == false then

@@ -64,7 +64,7 @@ local function cerca()
 	return nil
 end
 
-local function Cp() return M.Motor("Compat") end
+local function Cp() return N.Cliente end
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
@@ -77,14 +77,14 @@ end
 
 local function clase()
 	local C = Cp()
-	local info = C and llamar(C.GetPlayerInfo)
+	local info = C and llamar(C.Jugador)
 	return type(info) == "table" and info.class or nil
 end
 
 -- Dónde estás: continente y yardas del mundo (nil en una instancia o sin mapa).
 local function aqui()
 	local C = Cp()
-	local c, x, y = llamar(C and C.GetPlayerWorldPosition)
+	local c, x, y = llamar(C and C.PosicionJugador)
 	if c and type(x) == "number" and type(y) == "number" then return c, x, y end
 	return nil
 end
@@ -96,7 +96,7 @@ end
 
 local function zona(map)
 	local C = Cp()
-	local n = map and C and llamar(C.GetMapName, map)
+	local n = map and C and llamar(C.NombreMapaJuego, map)
 	if type(n) == "string" and n ~= "" then return n end
 	return nil
 end
@@ -105,7 +105,7 @@ end
 local function continente(p)
 	if p.c then return p.c end
 	local C = Cp()
-	return (llamar(C and C.MapToWorld, p.map, p.x, p.y, p.f))
+	return (llamar(C and C.MapaAMundo, p.map, p.x, p.y, p.f))
 end
 
 ---------------------------------------------------------------------------
@@ -199,9 +199,9 @@ end
 local function oficios()
 	local C = Cp()
 	local mias, otras = {}, {}
-	for _, linea in pairs(C and type(C.SKILL_LINES) == "table" and C.SKILL_LINES or {}) do
+	for _, linea in pairs(C and type(C.OFICIOS) == "table" and C.OFICIOS or {}) do
 		if type(linea) == "number" and linea ~= RIDING then
-			local rango = llamar(C.GetSkillRank, linea)
+			local rango = llamar(C.RangoOficio, linea)
 			if type(rango) == "number" and rango > 0 then mias[#mias + 1] = linea else otras[#otras + 1] = linea end
 		end
 	end
@@ -216,7 +216,7 @@ local function oficioDe(texto)
 	local t = M.Plegar(texto or "")
 	if t == "" then return nil end
 	local C = Cp()
-	for clave, linea in pairs(C and type(C.SKILL_LINES) == "table" and C.SKILL_LINES or {}) do
+	for clave, linea in pairs(C and type(C.OFICIOS) == "table" and C.OFICIOS or {}) do
 		if linea ~= RIDING and (t == M.Plegar(clave) or t == M.Plegar(nombreOficio(linea))) then return linea end
 	end
 	return nil
@@ -341,7 +341,8 @@ local function motivoLargo(tipo, linea, por)
 	elseif por == "missing" then
 		return L["Faltan los datos del mundo de Alfa (la carpeta Alfa_Codex): instala todas las carpetas de Alfa."]
 	elseif por == "disabled" then
-		return L["Los datos del mundo de Alfa están apagados: activa «Alfa Codex» en la lista de addons."]
+		-- 1.4.8 (U31/U75): sin el nombre del motor, y con su botón (conArreglo).
+		return L["Los datos del mundo de Alfa están apagados: «Revisar Alfa» los prende con un clic."]
 	elseif por == "empty" then
 		return L["No pude leer los datos del mundo de Alfa: vuelve a instalar Alfa."]
 	elseif por == "none" then
@@ -350,6 +351,15 @@ local function motivoLargo(tipo, linea, por)
 		return L["La búsqueda de lugares cercanos no está lista: falta una parte de Alfa. /alfa diagnostico te dice cuál prender."]
 	end
 	return format(L["No pude cargar los datos del mundo de Alfa (%s)."], tostring(por))
+end
+
+-- 1.4.8 (U75): lo que se arregla en «Revisar Alfa» lleva su botón.
+local function conArreglo(por, o)
+	local B = rawget(_G, "AlfaBienvenida")
+	if (por == "disabled" or por == "motor") and type(B) == "table" and type(B.Diagnostico) == "function" then
+		o.accion = { texto = L["Revisar Alfa"], icono = "ic-ajustes", alClic = function() B.Diagnostico() end }
+	end
+	return o
 end
 
 ---------------------------------------------------------------------------
@@ -383,7 +393,7 @@ function Ce.Ir(tipo, linea, auto)
 	local t = resolver(tipo)
 	local nb = cerca()
 	if not nb then
-		M.Aviso(L["Buscar cerca"], motivoLargo(t, linea, "motor"), { icono = "ic-aviso", tono = "aviso" })
+		M.Aviso(L["Buscar cerca"], motivoLargo(t, linea, "motor"), conArreglo("motor", { icono = "ic-aviso", tono = "aviso" }))
 		return false
 	end
 	if not t or not claseMotor(t) then
@@ -393,7 +403,13 @@ function Ce.Ir(tipo, linea, auto)
 	linea = tonumber(linea)
 	local e = buscar(t, linea)
 	if not e.place then
-		M.Aviso(Ce.Nombre(t, linea), motivoLargo(t, linea, e.por), { icono = "ic-aviso", tono = "aviso" })
+		-- 1.4.8 (U26): en plena pelea, la flecha va al terminar (si lo pediste tú).
+		local por = e.por
+		if por == "combat" and not auto then
+			M.TrasPelea(Ce.Nombre(t, linea), "cerca", function() Ce.Ir(tipo, linea) end, "llevo")
+			return false
+		end
+		M.Aviso(Ce.Nombre(t, linea), motivoLargo(t, linea, por), conArreglo(por, { icono = "ic-aviso", tono = "aviso" }))
 		return false
 	end
 	-- El motor pone la flecha, arma la ruta y lo dice en el chat. Si algo
@@ -728,8 +744,8 @@ local function construir()
 	F:Hide()
 	-- Esc lo cierra, como las ventanas del Kit: A.CloseOnEscape del motor (no
 	-- lo pone en la lista del juego con la interfaz de mando, que también la lee).
-	if type(A.CloseOnEscape) == "function" then
-		A.CloseOnEscape("AlfaCercaMenu")
+	if type(N.CerrarConEsc) == "function" then
+		N.CerrarConEsc("AlfaCercaMenu")
 	elseif type(UISpecialFrames) == "table" then
 		UISpecialFrames[#UISpecialFrames + 1] = "AlfaCercaMenu"
 	end

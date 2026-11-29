@@ -9,11 +9,8 @@
 --   N.NombreReputacion(n)         1 (Odiado) .. 8 (Exaltado), como lo escribe el juego
 --   N.NombreCalidad(q)            0 (Pobre) .. 6 (Artefacto), como lo escribe el juego
 --   N.DISCORD                     la invitación al Discord de La Jauría
---   N.Oculto() / N.Ocultar(si)    Alfa oculto (el interruptor por personaje)
---   N.OcultoConFlecha() / N.OcultarConFlecha(si)   «la flecha se queda al ocultar»
 --
--- En la 1.4.7 lo oculto es todavía el del motor (el puente pone B.LeerOculto y
--- compañía); sin el motor, Alfa nunca está oculto. En la 1.4.8 será propio.
+-- 1.4.8: lo oculto (N.Oculto, N.Ocultar...) es propio de Alfa: Capa.lua.
 
 local B = AlfaBase
 local type, tostring, select, ipairs = type, tostring, select, ipairs
@@ -28,23 +25,6 @@ function B.Escribir(...)
 end
 
 B.DISCORD = "https://discord.gg/hUNjA6BJwh"
-
-function B.Oculto()
-	local leer = B.LeerOculto
-	return leer and leer() and true or false
-end
-function B.Ocultar(si)
-	local poner = B.PonerOculto
-	if poner then poner(si and true or false) end
-end
-function B.OcultoConFlecha()
-	local leer = B.LeerConFlecha
-	return leer and leer() and true or false
-end
-function B.OcultarConFlecha(si)
-	local poner = B.PonerConFlecha
-	if poner then poner(si and true or false) end
-end
 
 function B.Sonido(sonido, canal, flecha)
 	local oculto = B.Oculto()
@@ -91,5 +71,4 @@ function B.NombreCalidad(q)
 	return nil
 end
 
-B.Publicar("Escribir", "Sonido", "Comillas", "NombreReputacion", "NombreCalidad", "DISCORD",
-	"Oculto", "Ocultar", "OcultoConFlecha", "OcultarConFlecha")
+B.Publicar("Escribir", "Sonido", "Comillas", "NombreReputacion", "NombreCalidad", "DISCORD")

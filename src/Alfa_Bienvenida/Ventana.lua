@@ -41,7 +41,7 @@ local ALTO_MIN = 600
 -- Ideas para empezar a buscar (cada una encuentra algo en Alfa).
 local IDEAS = { "Talentos", "Bolsas", "Flecha", "Atajos", "Letra", "Pesca" }
 
-local function Op() return A.UI and A.UI.Options end
+local function Op() return N.Ventana end
 local function ventana() local O = Op() return O and O.frame end
 local function datos() return N.Datos("bienvenida") end
 local function prendido(clave)
@@ -231,7 +231,7 @@ local function armarVolver(win)
 	local alto = (A.Widgets and A.Widgets.TOP and A.Widgets.TOP.pills) or 46
 	if rawget(win, "PageHead") then
 		-- 1.4.0 (82): con la barra lateral, junto al ícono de la cabecera de la página.
-		local pad = (A.Widgets and A.Widgets.SHELL and A.Widgets.SHELL.pad) or 32
+		local pad = N.MargenPagina() -- 1.4.8: el margen de la página, del núcleo
 		volver:SetPoint("TOPLEFT", win.PageHead, "TOPLEFT", pad - 8, -24)
 		volver:SetFrameLevel(win.PageHead:GetFrameLevel() + 5)
 	else
@@ -611,7 +611,7 @@ local function SinResultados(vista, y, _texto)
 		sinRes.botones = {}
 		Vt.SinRes = sinRes
 	end
-	local pad = (A.Widgets and A.Widgets.SHELL and A.Widgets.SHELL.pad) or 32
+	local pad = N.MargenPagina() -- 1.4.8: el margen de la página, del núcleo
 	local ancho = (win.BodyWidth or 874)
 	sinRes:ClearAllPoints()
 	sinRes:SetPoint("TOPLEFT", vista, "TOPLEFT", pad, -(y + ESP.s))

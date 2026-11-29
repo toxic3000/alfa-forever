@@ -20,7 +20,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -153,6 +152,38 @@ local BASE = {
 		respuesta = "Sí: con el modo foco, en mazmorras y en combate me hago chiquita y me callo. Al terminar vuelvo. Está en mis ajustes." },
 	{ id = "momento", icono = "ic-reloj", modulo = "lya", pregunta = "¿Hay alguna fiesta hoy en Azeroth?",
 		respuesta = "Si hay fiesta te lo digo al entrar. Y según la hora y la zona te cuento lo que pasa por ahí." },
+	-- 1.4.8 (U38): lo nuevo de las últimas versiones, con su botón cuando lo hay.
+	{ id = "conseguir", icono = "ic-comercio", pregunta = "¿Cómo junto el oro para algo que quiero?",
+		respuesta = "Dime qué quieres y cuánto cuesta: te armo un plan con lo que más te rinde y te llevo paso a paso.",
+		boton = L["Armar mi plan"], existe = function() return hay("rutas") end,
+		abrir = function() N.CorrerComando("conseguir") end },
+	{ id = "mapaDentro", icono = "ic-mazmorra", pregunta = "¿Cómo sé dónde estoy dentro de una mazmorra?",
+		respuesta = "Dentro de una mazmorra abre su mapa por dentro: acercas con la rueda, cambias de piso y ves cuántos jefes llevas.",
+		boton = L["Ver el mapa por dentro"],
+		existe = function() local Mz = rawget(_G, "AlfaMazmorras") return type(Mz) == "table" and type(Mz.MapaDentro) == "function" end,
+		abrir = function() local Mz = rawget(_G, "AlfaMazmorras") if type(Mz) == "table" and Mz.MapaDentro then Mz.MapaDentro() end end },
+	{ id = "podio", icono = "ic-nivel", pregunta = "¿Qué es el podio de la manada?",
+		respuesta = "Al terminar una mazmorra con tu grupo te ofrezco el podio: tu manada en sus pedestales, cada lobo con su premio. Siempre con tu clic.",
+		boton = L["Ver el podio"], existe = function() return hay("mazmorras") end,
+		abrir = function() N.CorrerComando("podio") end },
+	{ id = "nivel", icono = "ic-nivel", modulo = "inicio", pregunta = "¿Qué gané al subir de nivel?",
+		respuesta = "Cada nivel es fiesta: te digo lo que ganaste y, con un clic, lo nuevo en tu instructor y lo que conviene hacer ahora." },
+	{ id = "pantallas", icono = "ic-mapa", pregunta = "¿Puedo poner Alfa en mi otro monitor?",
+		respuesta = "Sí: con dos pantallas, Alfa se va a la segunda y el juego se queda limpio en la primera. Lo pruebas y, si no te gusta, vuelve solo.",
+		boton = L["Probarlo"], existe = function() return rawget(_G, "AlfaEscritorio") ~= nil end,
+		abrir = function() N.CorrerComando("pantallas") end },
+	{ id = "acomodar", icono = "ic-ajustes", pregunta = "¿Cómo muevo las cosas de Alfa en mi pantalla?",
+		respuesta = "Con «Acomodar la pantalla» arrastras con el ratón cada cosa de Alfa a donde te guste, y ahí se queda.",
+		boton = L["Acomodar la pantalla"], existe = function() return rawget(_G, "AlfaAcomodar") ~= nil end,
+		abrir = function() N.CorrerComando("acomodar") end },
+	{ id = "modo", icono = "ic-ajustes", modulo = "bienvenida", pregunta = "Alfa me muestra demasiado, ¿se puede simplificar?",
+		respuesta = "Sí: en el modo Sencillo te dejo lo esencial y con calma; en Completo tienes todo el control. Lo cambias cuando quieras." },
+	{ id = "perfiles", icono = "ic-ajustes", modulo = "bienvenida", pregunta = "¿Cómo paso mis ajustes a otro personaje?",
+		respuesta = "Con los perfiles guardas tus ajustes en un texto y lo pegas en otro personaje o se lo pasas a un amigo. Nada de ese texto se ejecuta." },
+	{ id = "calma", icono = "ic-reloj", pregunta = "Me salen muchos avisos, ¿me das un rato de calma?",
+		respuesta = "Toca el botón y me callo media hora: lo que pase te lo guardo en «Lo que me perdí» para después.",
+		boton = L["Media hora de calma"], existe = function() return type(N.Calma) == "function" end,
+		abrir = function() N.CorrerComando("calma 30") end },
 }
 for _, p in ipairs(BASE) do p.base = true Gi.Ensenar(p) end
 
@@ -443,7 +474,7 @@ local function llenar()
 	if sinNada and ui.vacio.Set then
 		local q = ui.buscador and ui.buscador:Texto() or ""
 		local E = rawget(_G, "AlfaEnciclopedia")
-		local O = A.UI and A.UI.Options
+		local O = N.Ventana
 		local enc = q ~= "" and type(E) == "table" and type(E.Buscar) == "function" and {
 			texto = format(L["Buscar «%s» en la Enciclopedia"], q), corto = L["En la Enciclopedia"], icono = "ic-enciclopedia",
 			alClic = function() if v then v:Cerrar() end E.Buscar(q) end } or nil
@@ -593,5 +624,18 @@ if type(API) == "table" then
 		for k, x in pairs(p) do c[k] = x end
 		c.base = nil
 		return Gi.Ensenar(c)
+	end
+	-- 1.4.8 (U35): las preguntas que coinciden con `q` (el buscador de la ventana de Alfa).
+	API.Preguntas = function(q, max)
+		local filtro = plegar(type(q) == "string" and q or "")
+		local out = {}
+		if filtro == "" then return out end
+		for _, p in ipairs(PREGUNTAS) do
+			if vigente(p) and coincide(filtro, texto(p, "pregunta"), texto(p, "respuesta"), p.palabras) then
+				out[#out + 1] = { id = p.id, pregunta = texto(p, "pregunta") }
+				if max and #out >= max then break end
+			end
+		end
+		return out
 	end
 end

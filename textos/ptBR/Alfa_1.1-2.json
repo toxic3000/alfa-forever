@@ -10,7 +10,6 @@
  "Editar": "Editar",
  "Efecto activo": "Efeito ativo",
  "Ej.: Comprar bolsas de 10 casillas": "Ex.: Comprar bolsas de 10 espaços",
- "El Codex no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "O Codex não sabe de onde ela vem; se você já a tem, ela aparece no seu diário de montarias.",
  "El Legado se abre con tu primer punto (casi siempre, al llegar a nivel 25), con la tecla Y o con su botón del menú.": "O Legado é liberado com seu primeiro ponto (quase sempre ao chegar ao nível 25), com a tecla Y ou com o botão dele no menu.",
  "El aro y la cabecera del minimapa con tu estilo.": "O aro e o cabeçalho do minimapa no seu estilo.",
  "El borde del minimapa, redondo o cuadrado («Minimapa cuadrado», arriba), y la barra con la zona y la hora toman el estilo que elijas, como la ventana del mapa. Al apagarlo vuelve el de siempre.": "A borda do minimapa, redonda ou quadrada («Minimapa quadrado», acima), e a barra com a zona e a hora assumem o estilo que você escolher, como a janela do mapa. Ao desligar, volta o de sempre.",
@@ -199,7 +198,6 @@
  "Las profesiones de recolección dan oro desde el nivel 1. ¡Hierbas o minería!": "As profissões de coleta dão ouro desde o nível 1. Herborismo ou mineração!",
  "Las que me faltan": "As que me faltam",
  "Las que tengo": "As que tenho",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, sin /reload.": "As janelas de chat, suas abas e a caixa de texto assumem o estilo que você escolher abaixo e mudam com ele. Ao desligar, volta o chat de sempre, sem /reload.",
  "Lee los objetivos de la misión antes de salir: te ahorras vueltas.": "Leia os objetivos da missão antes de sair: você economiza idas e voltas.",
  "Legado": "Legado",
  "Letra del estilo": "Fonte do estilo",
@@ -244,5 +242,7 @@
  "Lugar: %s": "Lugar: %s",
  "Lya": "Lya",
  "Lya en tu pantalla": "Lya na sua tela",
- "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "O mestre de voo, a estalagem, reparos, o banco... o mais próximo (/alfa cerca ayuda)."
+ "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "O mestre de voo, a estalagem, reparos, o banco... o mais próximo (/alfa cerca ayuda).",
+ "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "O Alfa ainda não sabe de onde vem; se você já tem, vê no seu diário de montarias.",
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "As janelas de chat, suas abas e a caixa de digitar ganham o estilo que você escolher abaixo e mudam com ele. Ao desligar, o chat de sempre volta na hora."
 }

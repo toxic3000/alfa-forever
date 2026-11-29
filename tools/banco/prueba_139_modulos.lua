@@ -232,7 +232,9 @@ step("46/89. lo más barato para subir y lo que ya puedes fabricar", function()
   local Of = Co.Oficios
   check(type(Of.MasBarata) == "function" and type(Of.YaPuedes) == "function", "faltan Of.MasBarata / Of.YaPuedes")
   local habilidad = A.Compat.GetSkillRank
+  local habilidad__cl = AlfaNucleo.Cliente.RangoOficio
   A.Compat.GetSkillRank = function(l) if l == 171 then return 70, 150 end return nil end
+  AlfaNucleo.Cliente.RangoOficio = A.Compat.GetSkillRank -- puente 1.4.8
   local todas, tienes, costo, fabricar = Co.TodasLasRecetas, Co.Tienes, Co.CostoCompra, Co.Fabricar
   -- Dos recetas tuyas: una amarilla que te cuesta, una verde que ya puedes hacer.
   Co.TodasLasRecetas = function() return {
@@ -262,6 +264,7 @@ step("46/89. lo más barato para subir y lo que ya puedes fabricar", function()
   v:Cerrar()
   Co.TodasLasRecetas, Co.Tienes, Co.CostoCompra, Co.Fabricar = todas, tienes, costo, fabricar
   A.Compat.GetSkillRank = habilidad
+  AlfaNucleo.Cliente.RangoOficio = habilidad__cl -- puente 1.4.8
 end)
 
 ---------------------------------------------------------------------------

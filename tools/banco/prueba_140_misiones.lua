@@ -68,6 +68,46 @@ if AlfaBienvenida and AlfaBienvenida.Pendiente then AlfaBienvenida.Pendiente = f
 registro()
 
 local A = Alfa
+-- 1.4.8: Rutas lee N.Cliente, no A.Compat. Lo que esta prueba pone en Compat
+-- lo ve también el cliente con su nombre nuevo, y vuelve igual al quitarlo.
+local function puenteCliente(Compat)
+  local Cl = AlfaNucleo and AlfaNucleo.Cliente
+  local NOMBRE = {
+    GetLogQuests = "MisionesDelDiario", IsQuestReadyForTurnIn = "ListaParaEntregar", IsOnQuest = "EnMision",
+    IsQuestCompleted = "MisionHecha", IsQuestFailed = "MisionFallida", IsQuestTrivial = "Trivial",
+    GetQuestLevel = "NivelMision", GetQuestTitle = "TituloMision", GetQuestObjectives = "ObjetivosMision",
+    ObjectiveLabel = "EtiquetaObjetivo", GetLogCap = "TopeDiario", RequestQuest = "PedirMision",
+    GetPlayerInfo = "Jugador", GetPlayerFaction = "Faccion", GetSkillRank = "RangoOficio",
+    GetSkillLineName = "NombreOficio", SKILL_LINES = "OFICIOS", IsSpellKnown = "ConoceHechizo",
+    IsPlayerSpell = "HechizoDelJugador", GetFactionStanding = "Reputacion", GetBindLocation = "Hogar",
+    GetMoney = "Dinero", InCombat = "EnCombate", MapToWorld = "MapaAMundo", WorldToMap = "MundoAMapa",
+    GetPlayerWorldPosition = "PosicionJugador", GetPlayerMapPosition = "PosicionEnMapa",
+    GetUnitMapPosition = "PosicionUnidad", GetUnitZone = "ZonaUnidad", GetContinentMap = "Continente",
+    MapName = "NombreMapa", GetMapName = "NombreMapaJuego", GetAreaName = "NombreArea",
+    GetPlayerFacing = "Orientacion", CanOpenWorldMap = "PuedeAbrirMapa", OpenWorldMap = "AbrirMapa",
+    IsInInstance = "EnInstancia", GetInstanceMapID = "MapaInstancia", IsOnTaxi = "EnVuelo",
+    RequestItem = "PedirObjeto", GetItemName = "NombreObjeto", GetItemQuality = "CalidadObjeto",
+    GetItemCount = "CuantosObjetos", ItemLink = "EnlaceObjeto", ItemIcon = "IconoObjeto",
+    ItemUsable = "ObjetoUsable", SpellIcon = "IconoHechizo", SpellLink = "EnlaceHechizo",
+    GetSpellCooldown = "RecargaHechizo", RequestSpell = "PedirHechizo", UnitFullName = "NombreCompleto",
+    GetNpcID = "IdPnj", SenderIsMe = "SoyYo", SenderIsUnit = "RemitenteEs", SenderName = "NombreRemitente",
+    Now = "Ahora", IsSecret = "Secreto", Readable = "Legible", AddOnPresent = "HayAddon",
+    IsShiftKeyDown = "Mayus", Supports = "Soporta",
+  }
+  local orig = {}
+  return setmetatable({}, {
+    __index = Compat,
+    __newindex = function(_, k, v)
+      local n = NOMBRE[k]
+      if n and Cl then
+        if orig[k] == nil then orig[k] = { compat = Compat[k], cliente = Cl[n] } end
+        if v == orig[k].compat then Cl[n] = orig[k].cliente orig[k] = nil else Cl[n] = v end
+      end
+      Compat[k] = v
+    end,
+  })
+end
+local COMPAT = puenteCliente(A.Compat)
 local N = AlfaNucleo
 local K = AlfaNucleo.Kit
 local E = A.Engine
@@ -286,7 +326,7 @@ step("29: el PNJ de la entrega en el minimapa", function()
   local g = Ru.Entrega.Meta()
   check(g and g.quest == 9400, "no encuentra la entrega de ahora")
   -- (el banco no trae los límites de los mapas: yardas a mano)
-  local Cp = A.Compat
+  local Cp = COMPAT
   local m2w, pwp = Cp.MapToWorld, Cp.GetPlayerWorldPosition
   Cp.MapToWorld = function(_, x, y) return 0, x * 10, y * 10 end
   Cp.GetPlayerWorldPosition = function() return 0, PX * 1000, PY * 1000 end

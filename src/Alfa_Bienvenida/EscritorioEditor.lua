@@ -598,10 +598,13 @@ function Ed.Abrir(conCatalogo)
 		N.Imprimir(L["Primero acomoda tus pantallas: /alfa pantallas."])
 		return false
 	end
+	-- 1.4.8 (U26): en combate, en espera hasta que termine la pelea.
 	if enCombate() then
-		N.Imprimir(L["El escritorio se edita fuera de combate."])
+		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+		N.FueraDeCombate("pantallas.editor", function() Ed.Abrir(conCatalogo) end)
 		return false
 	end
+	N.FueraDeCombate("pantallas.editor", function() end)
 	if not rejilla then crearRejilla() end
 	if not barra then crearBarra() end
 	activo = true

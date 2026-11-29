@@ -492,7 +492,7 @@ function Bj.Leer(s)
 		if donde then ang, rumbo = Bj.Rumbo(donde, enlace) end
 		if ang then
 			local cara = donde.fuente == "tu" and rumboJugador() or nil
-			r.flecha, r.real, r.cara = cara and (ang - cara) or ang, cara ~= nil or nil, cara
+			r.flecha, r.real, r.cara, r.ang = cara and (ang - cara) or ang, cara ~= nil or nil, cara, ang
 			r.texto = r.piso == "sube" and format(L["Sube a %s: el paso queda %s."], r.pisoNombre, rumbo)
 				or r.piso == "baja" and format(L["Baja a %s: el paso queda %s."], r.pisoNombre, rumbo)
 				or format(L["El siguiente jefe está en %s: el paso queda %s."], r.pisoNombre, rumbo)
@@ -516,7 +516,7 @@ function Bj.Leer(s)
 	end
 	local cara = donde.fuente == "tu" and rumboJugador() or nil
 	if cara then
-		r.flecha, r.real, r.cara = ang - cara, true, cara
+		r.flecha, r.real, r.cara, r.ang = ang - cara, true, cara, ang
 		r.texto = format(L["Sigue la flecha: está %s."], nombre)
 	else
 		r.flecha = ang
@@ -633,6 +633,7 @@ function Bj.Pintar()
 	if not debeVerse(s) then
 		if placa then placa:Hide() end
 		N.Quitar("mazmorras.brujula")
+		N.Quitar("mazmorras.brujulaGiro")
 		return
 	end
 	if not placa then armar() end
@@ -645,7 +646,13 @@ function Bj.Pintar()
 	pcall(Bj.RevisarJefesDelJuego, s)
 	local r = Bj.Leer(s)
 	placa.r = r
-	if not r then placa:Hide() return end
+	Bj.repintes = (Bj.repintes or 0) + 1
+	if not r then
+		placa:Hide()
+		N.Quitar("mazmorras.brujula")
+		N.Quitar("mazmorras.brujulaGiro")
+		return
+	end
 	local cuenta = r.total and r.total > 0 and format(L["%d de %d"], r.vencidos or 0, r.total) or nil
 	local titulo = r.nombre and (cuenta and format("%s  ·  %s", r.nombre, cuenta) or r.nombre) or (cuenta or L["Brújula de la mazmorra"])
 	K.Escribir(placa.Titulo, titulo)
@@ -675,8 +682,28 @@ function Bj.Pintar()
 		placa.Flecha:Hide()
 	end
 	placa:Show()
-	-- Con tu posición real la flecha gira contigo; si no, basta con los cambios.
-	if r.real then N.Cada("mazmorras.brujula", 0.2, Bj.Pintar) else N.Quitar("mazmorras.brujula") end
+	-- 1.4.8 (O55): con tu posición real la flecha gira contigo cada 0,2 s (solo
+	-- el giro: ni textos ni medidas) y todo se repinta con los eventos y cada 2 s
+	-- (tu posición cambia la dirección poco a poco). Sin ella, basta con los cambios.
+	if r.real then
+		if not N.HayTarea("mazmorras.brujula") then N.Cada("mazmorras.brujula", Bj.REPINTE, Bj.Pintar) end
+		if not N.HayTarea("mazmorras.brujulaGiro") then N.Cada("mazmorras.brujulaGiro", Bj.GIRO, Bj.Girar) end
+	else
+		N.Quitar("mazmorras.brujula")
+		N.Quitar("mazmorras.brujulaGiro")
+	end
+end
+Bj.REPINTE, Bj.GIRO = 2, 0.2
+
+-- Solo el giro: la rosa y la flecha con tu rumbo de ahora.
+function Bj.Girar()
+	local r = placa and placa:IsShown() and placa.r
+	if not (r and r.real and r.ang) then N.Quitar("mazmorras.brujulaGiro") return end
+	local cara = rumboJugador()
+	if not cara or cara == placa.cara then return end
+	girarRosa(cara)
+	r.cara, r.flecha = cara, r.ang - cara
+	if placa.Flecha.SetRotation then placa.Flecha:SetRotation(r.flecha) end
 end
 
 function Bj.Visible() return placa ~= nil and placa:IsShown() end
@@ -824,9 +851,9 @@ if N.Confirmar then
 			texto = L["1. Entra a una mazmorra y abre su mapa (M).\n2. Mira si salen las calaveras numeradas de sus jefes.\n3. Escribe /alfa errores.\nFunciona si: salen los jefes, o si no salen, /alfa errores dice en qué mazmorra el juego no los trae y el mapa dice que Alfa los aprende al pelear."],
 			abrir = function() if M.MapaDentro then M.MapaDentro.Abrir() end end },
 		{ id = "teclaM", area = L["Mapa de la mazmorra"], titulo = L["La tecla M al salir de la mazmorra"],
-			texto = L["1. Dentro de una mazmorra, la M abre el mapa de Alfa.\n2. Sal de la mazmorra y aprieta M; luego /reload y otra vez M.\n3. Dentro, cambia tu tecla del mapa en el menú de teclas del juego.\nFunciona si: fuera siempre abre el mapa del juego, y dentro la tecla nueva abre el de Alfa. Si algo quedó tomado, /alfa errores lo dice y ya se devolvió."] },
+			texto = L["1. Dentro de una mazmorra, la M abre el mapa de Alfa.\n2. Sal de la mazmorra y aprieta M; luego recarga la interfaz (o vuelve a entrar al juego) y otra vez M.\n3. Dentro, cambia tu tecla del mapa en el menú de teclas del juego.\nFunciona si: fuera siempre abre el mapa del juego, y dentro la tecla nueva abre el de Alfa. Si algo quedó tomado, /alfa errores lo dice y ya se devolvió."] },
 		{ id = "entrada", area = L["Mapa de la mazmorra"], titulo = L["La entrada marcada en el plano"],
-			texto = L["1. Entra a una mazmorra por su puerta (no con /reload dentro).\n2. Abre su mapa.\nFunciona si: la entrada sale marcada y el camino punteado empieza en ella (si el juego no da tu posición, sale cuando Alfa ya conoce la sala de la entrada)."],
+			texto = L["1. Entra a una mazmorra por su puerta (no recargando la interfaz ya dentro).\n2. Abre su mapa.\nFunciona si: la entrada sale marcada y el camino punteado empieza en ella (si el juego no da tu posición, sale cuando Alfa ya conoce la sala de la entrada)."],
 			abrir = function() if M.MapaDentro then M.MapaDentro.Abrir() end end },
 		{ id = "pisos", area = L["Mapa de la mazmorra"], titulo = L["Sube o baja en la brújula"],
 			texto = L["1. En una mazmorra de varios pisos, ve a un piso donde no esté el siguiente jefe.\n2. Mira la brújula y toca «Ver ese piso».\nFunciona si: dice «Sube» o «Baja» bien (no al revés) y el mapa se abre en el piso del jefe."] },

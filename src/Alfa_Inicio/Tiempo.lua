@@ -138,7 +138,7 @@ T.ZonaActual = zonaActual
 -- (p.zona), así que contar las de otra zona ya no lo da por hecho.
 function T.EnZona(zona)
 	local QL = C_QuestLog
-	local Cp = A.Compat
+	local Cp = N.Cliente
 	if not (QL and QL.GetNumQuestLogEntries and QL.GetInfo) then return 0 end
 	zona = zona or zonaActual()
 	if not zona then return 0 end
@@ -162,7 +162,7 @@ function T.EnZona(zona)
 					local okZ, s = pcall(deZona, q, zona)
 					if okZ and s ~= nil then dentro = s end
 				end
-				local lista = dentro and q and type(Cp) == "table" and type(Cp.IsQuestReadyForTurnIn) == "function" and Cp.IsQuestReadyForTurnIn(q)
+				local lista = dentro and q and type(Cp) == "table" and type(Cp.ListaParaEntregar) == "function" and Cp.ListaParaEntregar(q)
 				if dentro and q and q > 0 and not lista then cuenta = cuenta + 1 end
 			end
 		end

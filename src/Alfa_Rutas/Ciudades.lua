@@ -54,7 +54,7 @@ Cu.CATEGORIAS = CATEGORIAS
 local cache = {} -- map -> lista
 
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
@@ -71,7 +71,7 @@ end
 
 local function miClase()
 	local Cp = CP()
-	local info = Cp and Cp.GetPlayerInfo and Cp.GetPlayerInfo()
+	local info = Cp and Cp.Jugador and Cp.Jugador()
 	if type(info) == "table" and type(info.class) == "string" then return info.class end
 	local _, c
 	if UnitClass then _, c = UnitClass("player") end
@@ -80,8 +80,9 @@ local function miClase()
 end
 
 local function aqui()
-	local p = A.PlayerPoint and A.PlayerPoint() or nil
-	return p
+	local mapa, x, y = N.Cliente.PosicionEnMapa()
+	if not mapa then return nil end
+	return { map = mapa, x = x, y = y }
 end
 
 function Cu.Lista()
@@ -109,9 +110,9 @@ end
 local function oficios()
 	local Cp = CP()
 	local mias, otras = {}, {}
-	for _, linea in pairs(Cp and type(Cp.SKILL_LINES) == "table" and Cp.SKILL_LINES or {}) do
+	for _, linea in pairs(Cp and type(Cp.OFICIOS) == "table" and Cp.OFICIOS or {}) do
 		if type(linea) == "number" and linea ~= RIDING then
-			local ok, r = pcall(function() return Cp.GetSkillRank and Cp.GetSkillRank(linea) end)
+			local ok, r = pcall(function() return Cp.RangoOficio and Cp.RangoOficio(linea) end)
 			if ok and type(r) == "number" and r > 0 then mias[#mias + 1] = linea else otras[#otras + 1] = linea end
 		end
 	end

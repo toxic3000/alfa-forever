@@ -84,7 +84,6 @@
  "Todavía no hay foto de este banco. Visita a un banquero con ese personaje y Alfa la guardará.": "아직 이 은행의 기록이 없습니다. 그 캐릭터로 은행원에게 가면 Alfa가 저장합니다.",
  "Tu banco: en vivo si estás con un banquero, si no, la última foto.": "내 은행: 은행원 앞에 있으면 실시간으로, 아니면 마지막 기록을 보여 줍니다.",
  "Tu ventana de bolsas de Alfa. También con la B.": "Alfa 가방 창입니다. B 키로도 열립니다.",
- "Tus bolsas y tu banco en una sola ventana, y lo que lleva cada uno de tus personajes.": "가방과 은행을 한 창에서 보고, 각 캐릭터가 가진 것도 확인합니다.",
  "Tus llaves junto a tus bolsas.": "가방 옆에 열쇠를 표시합니다.",
  "Tus personajes": "내 캐릭터",
  "Un marco dorado en lo que sirve para una misión (con «!» si empieza una).": "퀘스트에 쓰이는 아이템에 금색 테두리를 표시합니다(퀘스트를 시작하는 아이템은 «!»).",
@@ -121,5 +120,6 @@
  "verde": "초록색",
  "visto %s": "마지막 접속: %s",
  "épico": "영웅",
- "Un borde del color de la calidad: verde, azul, morado…": "품질 색상의 테두리: 초록, 파랑, 보라..."
+ "Un borde del color de la calidad: verde, azul, morado…": "품질 색상의 테두리: 초록, 파랑, 보라...",
+ "Tus bolsas, tu banco y lo de cada personaje.": "가방, 은행, 그리고 캐릭터마다 가진 것."
 }

@@ -205,12 +205,12 @@ function M.NombreHechizo(id)
 end
 
 function M.IconoHechizo(id)
-	return A.Compat and A.Compat.SpellIcon and A.Compat.SpellIcon(id) or nil
+	return N.Cliente.IconoHechizo and N.Cliente.IconoHechizo(id) or nil
 end
 
 function M.Conoce(id)
-	if type(id) ~= "number" or not A.Compat then return false end
-	return (A.Compat.IsPlayerSpell and A.Compat.IsPlayerSpell(id)) or (A.Compat.IsSpellKnown and A.Compat.IsSpellKnown(id)) or false
+	if type(id) ~= "number" then return false end
+	return (N.Cliente.HechizoDelJugador and N.Cliente.HechizoDelJugador(id)) or (N.Cliente.ConoceHechizo and N.Cliente.ConoceHechizo(id)) or false
 end
 
 -- La clase del jugador ("WARRIOR"...).
@@ -503,7 +503,7 @@ for _, ev in ipairs({ "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE" 
 		if M.Amenaza then K.Llamar(M.Amenaza.Pedir) end
 	end)
 end
-N.Evento("SPELL_UPDATE_COOLDOWN", cada(function() if M.Recargas then M.Recargas.Pedir() end end))
+-- 1.4.8 (O35): SPELL_UPDATE_COOLDOWN lo escucha Recargas.lua solo mientras corre alguna.
 -- 1.3.7: después de la animación de nivel del juego, escalonado (N.TrasNivel, Momentos.lua).
 N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("combate", cada(function()
 	if M.Prioridad then M.Prioridad.Olvidar() end

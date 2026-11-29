@@ -40,11 +40,8 @@ local salidas          -- lista de pines armada (nil: aún no)
 local login = false
 
 local function rgb(nombre)
-	local T = A.Theme
-	if T and type(T.Color) == "function" then
-		local ok, r, g, b = pcall(T.Color, nombre)
-		if ok and type(r) == "number" then return r, g, b end
-	end
+	local ok, r, g, b = pcall(N.Kit.Color, nombre)
+	if ok and type(r) == "number" then return r, g, b end
 	return 1, 1, 1
 end
 
@@ -112,9 +109,9 @@ end
 -- la orilla de dos zonas.
 local porNombre
 local function zonaDeArea(area)
-	local C = A.Compat
-	if type(area) ~= "number" or not (C and type(C.GetAreaName) == "function") then return nil end
-	local ok, nombre = pcall(C.GetAreaName, area)
+	local C = N.Cliente
+	if type(area) ~= "number" or not (C and type(C.NombreArea) == "function") then return nil end
+	local ok, nombre = pcall(C.NombreArea, area)
 	if not (ok and type(nombre) == "string" and nombre ~= "") then return nil end
 	if not porNombre then
 		porNombre = {}
@@ -246,10 +243,7 @@ N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "" or path == "mundo" or path == "mundo.salidas" or path == "mundo.portales" then E.Refrescar() end
 end)
 
-local T = A.Theme
-if T and type(T.OnChanged) == "function" then
-	T.OnChanged(function()
-		salidas = nil -- los colores van dentro de cada pin
-		E.Refrescar()
-	end)
-end
+N.Kit.AlCambiarEstilo(function()
+	salidas = nil -- los colores van dentro de cada pin
+	E.Refrescar()
+end)

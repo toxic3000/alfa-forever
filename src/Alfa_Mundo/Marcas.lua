@@ -59,7 +59,7 @@ local function rampa(v, a, b)
 end
 
 local function color(nombre, alfa)
-	local T = A.Theme
+	local T = N.Kit
 	if T and type(T.Color) == "function" then
 		local ok, r, g, b = pcall(T.Color, nombre)
 		if ok and type(r) == "number" then return r, g, b, alfa or 1 end
@@ -258,9 +258,9 @@ end
 
 local function rgba(c)
 	if type(c) == "table" then return c[1] or c.r or 1, c[2] or c.g or 1, c[3] or c.b or 1, c[4] or c.a or 1 end
-	local T = A.Theme
-	if T and type(T.Accent) == "function" then
-		local ok, r, g, b = pcall(T.Accent)
+	local T = N.Kit
+	if T and type(T.Acento) == "function" then
+		local ok, r, g, b = pcall(T.Acento)
 		if ok and type(r) == "number" then return r, g, b, 1 end
 	end
 	return 0.9, 0.73, 0.4, 1
@@ -321,10 +321,10 @@ local function vestir(f, p, tam)
 		f.aro:Hide()
 	end
 	if p.text then
-		local T = A.Theme
+		local T = N.Kit
 		local alto = max(8, tam * 0.6)
-		if T and type(T.SetFace) == "function" and type(T.FontSpec) == "function" then
-			T.SetFace(f.texto, (T.FontSpec("number")), alto, "OUTLINE")
+		if T and type(T.PonerCara) == "function" and type(T.Letra) == "function" then
+			T.PonerCara(f.texto, (T.Letra("number")), alto, "OUTLINE")
 		else
 			f.texto:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", alto, "OUTLINE")
 		end
@@ -346,10 +346,10 @@ local function vestir(f, p, tam)
 		f.rumbo:Hide()
 	end
 	if type(p.etiqueta) == "string" then
-		local T = A.Theme
+		local T = N.Kit
 		local alto = max(9, floor(tam * 0.7 + 0.5))
-		if T and type(T.SetFace) == "function" and type(T.FontSpec) == "function" then
-			T.SetFace(f.nombre, (T.FontSpec("label")), alto, "OUTLINE")
+		if T and type(T.PonerCara) == "function" and type(T.Letra) == "function" then
+			T.PonerCara(f.nombre, (T.Letra("label")), alto, "OUTLINE")
 		else
 			f.nombre:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", alto, "OUTLINE")
 		end
@@ -359,10 +359,10 @@ local function vestir(f, p, tam)
 		f.nombre:Hide()
 	end
 	if p.badge ~= nil then
-		local T = A.Theme
+		local T = N.Kit
 		local alto = max(8, floor(tam * 0.62 + 0.5))
-		if T and type(T.SetFace) == "function" and type(T.FontSpec) == "function" then
-			T.SetFace(f.insignia, (T.FontSpec("number")), alto, "OUTLINE")
+		if T and type(T.PonerCara) == "function" and type(T.Letra) == "function" then
+			T.PonerCara(f.insignia, (T.Letra("number")), alto, "OUTLINE")
 		else
 			f.insignia:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", alto, "OUTLINE")
 		end
@@ -478,27 +478,42 @@ end
 
 local etiquetas = {}
 
+-- 1.4.8: los nombres y niveles de zona con el Kit (la letra del juego del
+-- aspecto «label»/«number», como antes); el color se repinta al cambiar el estilo.
+local function colorEtiqueta(e)
+	e.Nombre:SetTextColor(N.Kit.Color("text"))
+	e.Niveles:SetTextColor(N.Kit.Color(e.colNiveles or "quest"))
+end
+
+local function textoEtiqueta(e, rol)
+	local K = N.Kit
+	local fs = e:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	K.Letra(fs, rol)
+	fs:SetJustifyH("CENTER")
+	fs:SetJustifyV("MIDDLE")
+	fs:SetWordWrap(false)
+	K.Contorno(fs, true)
+	return fs
+end
+
 local function etiqueta(i)
 	local e = etiquetas[i]
 	if e then return e end
-	local Wd = A.Widgets
-	local T = A.Theme
 	e = CreateFrame("Frame", nil, encima)
 	e:SetSize(160, 32)
 	e:SetFrameLevel(encima:GetFrameLevel() + 1)
-	e.Nombre = Wd.Text(e, "label", "text")
+	e.Nombre = textoEtiqueta(e, "label")
 	e.Nombre:SetPoint("BOTTOM", e, "CENTER", 0, 1)
-	e.Nombre:SetJustifyH("CENTER")
-	e.Niveles = Wd.Text(e, "number", "quest")
+	e.Niveles = textoEtiqueta(e, "number")
 	e.Niveles:SetPoint("TOP", e, "CENTER", 0, -1)
-	e.Niveles:SetJustifyH("CENTER")
-	if T and type(T.SetOutline) == "function" then
-		T.SetOutline(e.Nombre, true)
-		T.SetOutline(e.Niveles, true)
-	end
+	colorEtiqueta(e)
 	etiquetas[i] = e
 	return e
 end
+
+N.Kit.AlCambiarEstilo(function()
+	for _, e in pairs(etiquetas) do colorEtiqueta(e) end
+end)
 
 local function dibujarEtiquetas(z)
 	local nombres = N.Ajuste("mundo.nombres") ~= false
@@ -521,7 +536,8 @@ local function dibujarEtiquetas(z)
 						local texto, col = Geo.TextoNiveles(lo, hi)
 						if niveles and texto then
 							e.Niveles:SetText(texto)
-							A.Widgets.Color(e.Niveles, col or "quest")
+							e.colNiveles = col or "quest"
+							e.Niveles:SetTextColor(N.Kit.Color(e.colNiveles))
 						else
 							e.Niveles:SetText("")
 						end
@@ -558,8 +574,8 @@ local yo, grupo = nil, {}
 local function clase(unidad)
 	if not UnitClass then return nil end
 	local ok, _, archivo = pcall(UnitClass, unidad)
-	local C = A.Compat
-	if not ok or (C and C.IsSecret and C.IsSecret(archivo)) or type(archivo) ~= "string" then return nil end
+	local C = N.Cliente
+	if not ok or (C and C.Secreto and C.Secreto(archivo)) or type(archivo) ~= "string" then return nil end
 	return archivo
 end
 
@@ -615,12 +631,12 @@ local function dibujarGrupo()
 						n = n + 1
 						local f = punto(n)
 						local cl = clase(unidad)
-						local T = A.Theme
+						local T = N.Kit
 						local r, g, b
-						if cl and T and type(T.ClassColor) == "function" then r, g, b = T.ClassColor(cl) end
+						if cl and T and type(T.ColorClase) == "function" then r, g, b = T.ColorClase(cl) end
 						f.t:SetVertexColor(r or 0.55, g or 0.8, b or 1, 1)
-						local C = A.Compat
-						local nombre = C and type(C.UnitFullName) == "function" and C.UnitFullName(unidad)
+						local C = N.Cliente
+						local nombre = C and type(C.NombreCompleto) == "function" and C.NombreCompleto(unidad)
 						f.amNombre = type(nombre) == "string" and nombre or nil
 						fijar(f, x, y)
 						f:Show()

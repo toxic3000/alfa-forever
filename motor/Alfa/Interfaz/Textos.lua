@@ -332,3 +332,6 @@ M.EN["Abrir tus atajos para cambiarla"] = "Open your key bindings to change it"
 
 -- 1.4.3 (UX-A6): el clic derecho de la lista de pasos (UI/StepList.lua)
 M.EN["Clic derecho: empezar desde este paso o restablecer la guía"] = "Right-click: start from this step or reset the guide"
+
+-- 1.4.8 (F, U31): la marca de las misiones nuevas de Forever sin «Codex» (UI/Options.lua)
+M.EN["Una marquita de infinito junto al nombre de las misiones que agregó Forever: en la guía, en «Mientras estás aquí», en el buscador y al pasar el ratón por una misión."] = "A small infinity mark beside the name of quests Forever added: in the guide, in While you're here, in the search and when you hover a quest."

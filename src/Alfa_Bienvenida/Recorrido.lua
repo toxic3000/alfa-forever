@@ -19,7 +19,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -29,14 +28,14 @@ M.Recorrido = Rc
 local function ventana() return rawget(_G, "AlfaOptions") end
 
 -- 1.3.6: las secciones a la vista en tu modo, del motor (O.SECCIONES, O.PagesOf).
-local function opciones() return A and A.UI and A.UI.Options end
+local function opciones() return N.Ventana end
 local function secciones()
 	local O = opciones()
 	local out = {}
-	if O and type(O.SECCIONES) == "table" and O.PagesOf then
+	if O and type(O.SECCIONES) == "table" and O.PaginasDe then
 		for _, s in ipairs(O.SECCIONES) do
 			if s.key ~= "hoy" then
-				local ok, pags = pcall(O.PagesOf, s.key)
+				local ok, pags = pcall(O.PaginasDe, s.key)
 				if ok and type(pags) == "table" and #pags > 0 then out[#out + 1] = L[s.label] end
 			end
 		end
@@ -166,7 +165,7 @@ end
 
 -- 1.4.3 (UX-A20): la página que está a la vista en la ventana de Alfa.
 function Rc.PaginaActual()
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	local p = type(O) == "table" and O.page
 	return type(p) == "table" and p.key or nil
 end

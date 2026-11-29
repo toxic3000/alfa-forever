@@ -19,10 +19,18 @@ local function terminarAnimaciones(root, extra)
   local O = A.UI and A.UI.Options
   local lista = { root, O and O.frame, O and O.view }
   for _, e in ipairs(extra or {}) do lista[#lista + 1] = e end
+  -- 1.4.8: y las del Kit (K.Animar), que la ventana de Alfa ya usa.
+  local Nu = rawget(_G, "AlfaNucleo")
+  local K = type(Nu) == "table" and rawget(Nu, "Kit")
+  local terminarKit = type(K) == "table" and K.TerminarAnimacion
   local function bajar(f, hondo)
     if type(f) ~= "table" or hondo > 12 then return end
     for _, k in ipairs({ "alpha", "value" }) do
       if Anim.IsRunning(f, k) then pcall(Anim.Stop, f, k) end
+    end
+    if terminarKit then
+      pcall(terminarKit, f, "alpha")
+      pcall(terminarKit, f, "valor")
     end
     for _, c in ipairs(rawget(f, "_children") or {}) do
       if c._kind ~= "Texture" and c._kind ~= "FontString" then bajar(c, hondo + 1) end

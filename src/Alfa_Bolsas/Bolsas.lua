@@ -212,7 +212,7 @@ local CONTROLES = {
 
 N.Modulo({
 	id = M.ID, nombre = L["Bolsas"], icono = "ic-bolsas", orden = 40,
-	subtitulo = L["Tus bolsas y tu banco en una sola ventana, y lo que lleva cada uno de tus personajes."],
+	subtitulo = L["Tus bolsas, tu banco y lo de cada personaje."],
 	comando = "bolsas",
 	ajustes = M.AJUSTES,
 	controles = CONTROLES,
@@ -394,7 +394,7 @@ end
 
 -- Color del tema por nombre, con respaldo.
 function M.Color(nombre, r, g, b)
-	local T = A.Theme
+	local T = N.Kit
 	if T and T.Color then
 		local ok, cr, cg, cb, ca = pcall(T.Color, nombre)
 		if ok and type(cr) == "number" then return cr, cg, cb, ca or 1 end
@@ -403,9 +403,9 @@ function M.Color(nombre, r, g, b)
 end
 
 function M.Acento()
-	local T = A.Theme
-	if T and T.Accent then
-		local ok, r, g, b = pcall(T.Accent)
+	local T = N.Kit
+	if T and T.Acento then
+		local ok, r, g, b = pcall(T.Acento)
 		if ok and type(r) == "number" then return r, g, b end
 	end
 	return 0.55, 0.88, 0.31
@@ -413,9 +413,9 @@ end
 
 -- Color de una clase ("WARRIOR").
 function M.ColorClase(clase)
-	local T = A.Theme
-	if T and T.ClassColor and type(clase) == "string" then
-		local ok, r, g, b = pcall(T.ClassColor, clase)
+	local T = N.Kit
+	if T and T.ColorClase and type(clase) == "string" then
+		local ok, r, g, b = pcall(T.ColorClase, clase)
 		if ok and type(r) == "number" then return r, g, b end
 	end
 	return M.Color("text")

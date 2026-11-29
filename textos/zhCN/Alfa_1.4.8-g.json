@@ -1,0 +1,15 @@
+{
+ "%d cambio de tus ajustes de una versión nueva falló tres veces y lo dejé pendiente. Puedes reintentarlo.": "新版本的 %d 项设置变更连续失败三次，我先把它搁置了。你可以重试。",
+ "%d cambios de tus ajustes de una versión nueva fallaron tres veces y los dejé pendientes. Puedes reintentarlos.": "新版本的 %d 项设置变更连续失败三次，我先把它们搁置了。你可以重试。",
+ "Listo: tus ajustes quedaron al día": "完成：你的设置已是最新",
+ "Todavía falla": "还是失败",
+ "Copia la lista de errores y mándasela a Toxic.": "复制错误列表并发给 Toxic。",
+ "%d min %02d s": "%d 分 %02d 秒",
+ "Sigo midiendo los mapas donde me quedé (%d %%)...": "我从上次停下的地方继续测量地图（%d %%）……",
+ "Este pide algo más o cambia algo tuyo: te lo dejo escrito en el chat para que lo revises.": "这个命令还需要别的内容，或会改动你的东西：我把它写进聊天框，方便你检查。",
+ "Ctrl+clic: lo uso ya.": "Ctrl+点击：立即使用。",
+ "Ctrl+clic usa ya los que no piden nada.": "Ctrl+点击会立即使用不需要其他内容的命令。",
+ "Prende «%s» para usarlo.": "打开「%s」才能使用。",
+ "Nuevo": "新",
+ "El paquete Alfa_Datos es de otra versión de Alfa: reinstala Alfa.": "Alfa_Datos 数据包来自另一个版本的 Alfa：请重新安装 Alfa。"
+}

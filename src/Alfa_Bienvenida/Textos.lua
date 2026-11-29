@@ -699,7 +699,6 @@ M.EN = {
 	-- 1.2.9: rendimiento
 	["Procesador: Alfa usa %.2f ms por cuadro ahora. Lo que más usa:"] = "CPU: Alfa uses %.2f ms per frame right now. What uses the most:",
 	["Procesador: Alfa usó %.0f ms desde que entraste o recargaste. Lo que más usa:"] = "CPU: Alfa used %.0f ms since you logged in or reloaded. What uses the most:",
-	["Para ver cuánto procesador usa cada parte, escribe /console scriptProfile 1 y luego /reload. Hace el juego un poco más lento: cuando termines, /console scriptProfile 0 y /reload."] = "To see how much CPU each part uses, type /console scriptProfile 1 and then /reload. It makes the game a bit slower: when you're done, /console scriptProfile 0 and /reload.",
 	["El reloj de Alfa mueve %d tareas. La que más tarda: %s (%.1f ms en %d veces)."] = "Alfa's clock runs %d tasks. The slowest: %s (%.1f ms over %d runs).",
 	["cuánta memoria y procesador usa cada parte de Alfa"] = "how much memory and CPU each part of Alfa uses",
 	-- Notas 1.2.9
@@ -960,7 +959,6 @@ M.EN = {
 	["Nombre de tu escritorio"] = "Name of your desktop",
 	["Agregar"] = "Add",
 	["Ya está"] = "Added",
-	["El escritorio se edita fuera de combate."] = "The desktop is edited out of combat.",
 	["Tu escritorio está a un lado de la pantalla"] = "Your desktop is on one side of the screen",
 	["Tu escritorio está en el otro monitor"] = "Your desktop is on the other monitor",
 	["Distribución: %s. Arrastra y acomoda tus paneles con «Editar escritorio»."] = "Layout: %s. Drag and arrange your panels with \"Edit desktop\".",
@@ -1235,7 +1233,6 @@ M.EN["Lo que Lya platica y cuándo; pregúntale lo que sea con «?»."] = "What 
 M.EN["Arriba va lo más útil y abajo los detalles. Lo que cambies se guarda solo."] = "The most useful things go on top and the details below. Whatever you change saves itself."
 
 -- 1.3.9 (interfaz): textos nuevos
-M.EN["¿Dudas? Escribe /alfa ayuda y Lya te explica esta página con sus preguntas."] = "Questions? Type /alfa ayuda and Lya explains this page with its questions."
 
 -- 1.4.0 (78/79): todo se mueve (Acomodar.lua, Kit/Movible.lua)
 M.EN["Las placas de la flecha"] = "The arrow's cards"
@@ -1374,7 +1371,6 @@ M.EN["Actualicé «%s» con lo que tienes ahora."] = "I updated \"%s\" with what
 M.EN["Aún no hay respaldos"] = "No backups yet"
 M.EN["El primero se hace solo esta semana, o ahora mismo con «Respaldar ahora»."] = "The first one is made on its own this week, or right now with \"Back up now\"."
 M.EN["No pude respaldar"] = "I couldn't back up"
-M.EN["Inténtalo otra vez en un momento o después de /reload."] = "Try again in a moment or after /reload."
 M.EN["Puedes verlo otra vez cuando quieras con /alfa recorrido."] = "You can see it again whenever you like with /alfa recorrido."
 
 -- 1.4.5: experiencia (área ux)
@@ -1421,3 +1417,27 @@ M.EN["Los datos de Alfa son de otra versión"] = "Alfa's data is from another ve
 M.EN["Alfa es la %s, pero %s es la %s: puede que algo no cuadre. Reinstala Alfa completo para que todo sea de la misma."] = "Alfa is %s, but %s is %s: something may not match. Reinstall all of Alfa so everything is the same version."
 M.EN["Los datos de Alfa no cargaron"] = "Alfa's data didn't load"
 M.EN["%s está encendido pero el juego no lo cargó. Recarga; si sigue así, reinstala Alfa completo."] = "%s is turned on but the game didn't load it. Reload; if it stays that way, reinstall all of Alfa."
+-- 1.4.8 (paquete B)
+M.EN["Al texto le falta un pedazo o le cambió algo. No toqué nada: copia otra vez todo lo que da «Exportar»."] = "A piece of the text is missing or something in it changed. I didn't touch anything: copy everything \"Export\" gives you again."
+M.EN["Todo el texto de Alfa un poco más grande."] = "All of Alfa's text a little bigger."
+M.EN["Texto blanco, fondos opacos y bordes marcados."] = "White text, solid backgrounds and clear borders."
+M.EN["Colores que se distinguen sin el rojo y el verde."] = "Colours you can tell apart without red and green."
+M.EN["Versiones anteriores"] = "Earlier versions"
+M.EN["Ocultar"] = "Hide"
+M.EN["Para toda Alfa"] = "For all of Alfa"
+M.EN["Buscar un atajo"] = "Search for a shortcut"
+M.EN["Todos"] = "All"
+M.EN["Sin tecla"] = "No key"
+M.EN["Todos tus atajos tienen tecla"] = "All your shortcuts have a key"
+M.EN["Ningún atajo con ese nombre"] = "No shortcut with that name"
+M.EN["Nada por ponerle: ya está todo a la mano."] = "Nothing left to set: everything is at hand."
+M.EN["Busca por lo que hace o por su tecla, como «mapa» o «Ctrl»."] = "Search by what it does or by its key, like \"map\" or \"Ctrl\"."
+M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight is over."
+M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
+M.EN["Para ver cuánto procesador usa cada parte, el juego tiene que medirlo, y eso lo hace un poco más lento. Escribe /alfa rendimiento medir y, al terminar, /alfa rendimiento normal."] = "To see how much CPU each part uses, the game has to measure it, and that makes it a bit slower. Type /alfa rendimiento medir and, when you're done, /alfa rendimiento normal."
+M.EN["La medida del procesador ya está prendida."] = "CPU measuring is already on."
+M.EN["La medida del procesador ya está apagada."] = "CPU measuring is already off."
+M.EN["El juego no dejó cambiar la medida del procesador."] = "The game didn't allow changing CPU measuring."
+M.EN["Inténtalo otra vez en un momento, o recarga la interfaz con el botón."] = "Try again in a moment, or reload the interface with the button."
+M.EN["¿Dudas? Lya te explica esta página con sus preguntas."] = "Questions? Lya explains this page with its questions."
+M.EN["Pregúntale a Lya"] = "Ask Lya"

@@ -2263,6 +2263,10 @@ local function within(region, frame)
 end
 function Theme.RetextLater(frame)
 	if type(frame) ~= "table" or not (C_Timer and C_Timer.After) then return end
+	-- Alfa 1.4.8: también los textos con la letra del Kit (K.Letra).
+	local Nu = rawget(_G, "AlfaNucleo")
+	local Kit = type(Nu) == "table" and Nu.Kit
+	if type(Kit) == "table" and Kit.ReescribirEn then pcall(Kit.ReescribirEn, frame) end
 	if retextFrames[frame] then return end
 	retextFrames[frame] = true
 	B.Despues(0, function()
@@ -2409,16 +2413,14 @@ Theme.T = ns.T
 -- and font stay.
 ---------------------------------------------------------------------------
 
-local function onSkin(primitives)
-	S = primitives
-	if S.OnLooksChanged then
-		pcall(S.OnLooksChanged, function() Theme.Refresh() end)
-	end
-	Theme.Refresh()
-end
-
-if EllesmereUI and EllesmereUI.RegisterSkin then
-	pcall(EllesmereUI.RegisterSkin, ADDON, onSkin)
+-- Alfa 1.4.8: el Kit se registra con EllesmereUI (Kit/Comun.lua,
+-- K.AspectoExterno) y avisa con ALFA_ASPECTO_EXTERNO; el tema solo lo escucha.
+if B.Escuchar then
+	B.Escuchar("ALFA_ASPECTO_EXTERNO", function(primitives)
+		if type(primitives) ~= "table" then return end
+		S = primitives
+		Theme.Refresh()
+	end)
 end
 
 -- Keep the shadow and border crisp when the pixel grid moves.

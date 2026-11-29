@@ -316,6 +316,27 @@ step("Talentos: el cuadro dice Mayús + clic y las filas no parecen botón", fun
   local lineas = {}
   local add = GameTooltip.AddLine
   GameTooltip.AddLine = function(self, t, ...) lineas[#lineas + 1] = tostring(t) end
+  -- 1.4.8: el árbol ya no viene de la foto del motor sino del juego; el banco no
+  -- tiene árbol vivo, así que se siembra la «última lectura guardada» con el plan.
+  local Bm = NS_OF("Alfa_Builds")
+  local bEl = Bm.BuildElegido and Bm.BuildElegido()
+  if bEl and AlfaNucleo.Datos then
+    local nodes, i = {}, 0
+    for _, p in ipairs(bEl.picks) do
+      if not nodes[100 + i] or nodes[100 + i].spell ~= p.spell then
+        local ya = false
+        for _, n in pairs(nodes) do if n.spell == p.spell then ya = true end end
+        if not ya then
+          i = i + 1
+          nodes[100 + i] = { spell = p.spell, max = 5, spec = 1, row = math.floor((i - 1) / 4) + 1, col = (i - 1) % 4 + 1, name = p.nombre }
+        end
+      end
+    end
+    local d = AlfaNucleo.Datos("builds")
+    d.arboles = d.arboles or {}
+    d.arboles[Bm.ClaseJugador()] = { specs = { "Armas", "Furia", "Protección" }, nodes = nodes, edges = {} }
+    if Bm.Arbol then Bm.Arbol.Invalidar() end
+  end
   abrir("builds")
   local filas, nodos, sinHint, conVelo = 0, 0, 0, 0
   for _, f in ipairs(ALL_FRAMES()) do

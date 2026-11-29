@@ -338,6 +338,10 @@ step("El editor: arrastrar, tamaño, imán, deshacer, catálogo y guardar como",
   check(not Ed.Abrir(), "el editor abrió en combate")
   combate = false
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
+  -- 1.4.8 (U26): pedido en combate, se abre al terminar la pelea.
+  correr(1)
+  check(Ed.Activo(), "el editor pedido en combate no se abrió al terminar la pelea")
+  Ed.Cerrar()
 end)
 
 ---------------------------------------------------------------------------

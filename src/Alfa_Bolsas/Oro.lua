@@ -13,7 +13,7 @@
 --   Or.Abrir(win) ; Or.Cerrar() ; Or.Alternar(win) ; Or.Visible() ; Or.Pintar()
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D = M.Datos
 local K = N.Kit
 local ESP = K.ESP
@@ -204,7 +204,7 @@ local function crear()
 		local win = f.win
 		if win and win.Monedas then win.Monedas:SetMarcado(false) end
 	end)
-	if A.CloseOnEscape then A.CloseOnEscape("AlfaBolsasOro") end
+	if N.CerrarConEsc then N.CerrarConEsc("AlfaBolsasOro") end
 	panel = f
 	return f
 end

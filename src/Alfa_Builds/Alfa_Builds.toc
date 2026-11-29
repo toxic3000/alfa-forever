@@ -18,6 +18,8 @@ Builds\Shaman.lua
 Builds\Mage.lua
 Builds\Warlock.lua
 Builds\Druid.lua
+PesosAlfa.lua
+Puntaje.lua
 Arbol.lua
 Pesos.lua
 Equipo.lua

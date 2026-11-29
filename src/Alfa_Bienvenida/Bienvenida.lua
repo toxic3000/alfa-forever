@@ -225,8 +225,14 @@ local function alAbrirAlfa()
 	M.Aullar()
 end
 
-if A.UI and type(A.UI.ShowOptions) == "function" and hooksecurefunc then
-	hooksecurefunc(A.UI, "ShowOptions", function() K.Llamar(alAbrirAlfa) end)
+-- Por los dos caminos que abren la ventana: N.Ventana.Abrir (los módulos) y el
+-- del motor (el minimapa y el menú Esc, mientras la ventana sea del motor).
+if hooksecurefunc then
+	local V = N.Ventana
+	if type(V) == "table" and type(V.Abrir) == "function" then
+		hooksecurefunc(V, "Abrir", function() K.Llamar(alAbrirAlfa) end)
+	end
+	if A.UI then pcall(hooksecurefunc, A.UI, "ShowOptions", function() K.Llamar(alAbrirAlfa) end) end
 end
 
 N.Evento("PLAYER_ENTERING_WORLD", function(_, inicio, recarga)
@@ -252,7 +258,7 @@ end
 local function libre(motivo)
 	if InCombatLockdown and InCombatLockdown() then return false end
 	if enCinematica() or eleccionDeCamino() then return false end
-	if motivo == "login" and A.Compat and A.Compat.IsInInstance and A.Compat.IsInInstance() then return false end
+	if motivo == "login" and N.Cliente.EnInstancia and N.Cliente.EnInstancia() then return false end
 	return true
 end
 

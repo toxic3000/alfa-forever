@@ -149,7 +149,7 @@ end
 local function tooltipBoton(b)
 	local lineas = {}
 	if ocultas[b.ranura] then
-		lineas[1] = { L["Oculto en el modelo."], T.Color("warning") }
+		lineas[1] = { L["Oculto en el modelo."], N.Kit.Color("warning") }
 		lineas[2] = L["Clic: volver a ponerlo."]
 	elseif b.lleva then
 		lineas[1] = L["Clic: ocultarlo en el modelo."]
@@ -174,7 +174,7 @@ local function crearBoton(padre, datos, lado)
 	T.Border(b, 0, 0, 0, 0.9, "OVERLAY")
 	local luz = b:CreateTexture(nil, "HIGHLIGHT")
 	luz:SetAllPoints(b.Icono)
-	luz:SetTexture(T.Media("white"))
+	luz:SetTexture(N.Kit.Medio("white"))
 	luz:SetVertexColor(1, 1, 1, 0.15)
 	b.Tachado = W.Tex(b, "OVERLAY", "cross", "danger")
 	b.Tachado:SetSize(16, 16)
@@ -264,7 +264,7 @@ end
 -- (ShowUIPanel) y crear marcos dentro de ella, o engancharse a ella, corre
 -- código de Alfa dentro de la navegación del mando, que la deja contaminada
 -- (ns.CreateFrameUnder y ns.GamepadUI del motor, Core/Init.lua).
-local function conMando() return A.GamepadUI and A.GamepadUI() and true or false end
+local function conMando() return N.MandoActivo and N.MandoActivo() and true or false end
 
 local function actualizar()
 	local f = DressUpFrame

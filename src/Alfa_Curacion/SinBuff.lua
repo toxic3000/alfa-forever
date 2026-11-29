@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -64,8 +63,8 @@ local function crear()
 	marco.punto:SetPoint("BOTTOMRIGHT", marco, "BOTTOMRIGHT", 1, -1)
 	marco.punto:SetVertexColor(0.35, 0.75, 1, 1) -- el azul del punto de cada marco
 	marco.cuenta = marco:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	local T = A.Theme
-	if T and T.Font then pcall(T.Font, marco.cuenta, "caption") end
+	local T = N.Kit
+	if T and T.Letra then pcall(T.Letra, marco.cuenta, "caption") end
 	marco.cuenta:SetPoint("TOPLEFT", marco, "TOPLEFT", 1, -1)
 	marco.cuenta:SetShadowOffset(1, -1)
 	marco.cuenta:SetShadowColor(0, 0, 0, 1)

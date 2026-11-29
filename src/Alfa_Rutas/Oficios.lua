@@ -62,9 +62,9 @@ end
 function Of.LineaDe(id) return type(id) == "string" and porId[id] or nil end
 
 function Of.Habilidad(linea)
-	local C = M.Motor("Compat")
-	if not (C and C.GetSkillRank) then return nil end
-	local ok, r, mx = pcall(C.GetSkillRank, linea)
+	local C = N.Cliente
+	if not (C and C.RangoOficio) then return nil end
+	local ok, r, mx = pcall(C.RangoOficio, linea)
 	if not ok then return nil end
 	r, mx = num(r), num(mx)
 	if not r or not mx or mx <= 0 then return nil end
@@ -75,8 +75,8 @@ end
 local ES = { [186] = "Minería", [182] = "Herboristería", [393] = "Desuello", [164] = "Herrería", [171] = "Alquimia",
 	[197] = "Sastrería", [165] = "Peletería", [202] = "Ingeniería", [333] = "Encantamiento", [185] = "Cocina", [129] = "Primeros auxilios" }
 function Of.Nombre(linea)
-	local C = M.Motor("Compat")
-	local n = C and C.GetSkillLineName and C.GetSkillLineName(linea)
+	local C = N.Cliente
+	local n = C and C.NombreOficio and C.NombreOficio(linea)
 	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
 	local AL = A.L
 	local o = D.OFICIOS[linea]
@@ -87,8 +87,8 @@ function Of.Nombre(linea)
 end
 
 local function jugador()
-	local C = M.Motor("Compat")
-	return C and C.GetPlayerInfo and C.GetPlayerInfo() or {}
+	local C = N.Cliente
+	return C and C.Jugador and C.Jugador() or {}
 end
 Of.Jugador = jugador
 
@@ -414,7 +414,7 @@ function Of.Abrir(linea)
 	linea = tonumber(linea)
 	if not (linea and D.OFICIOS[linea]) then return false end
 	if InCombatLockdown and InCombatLockdown() then
-		M.Aviso(L["Guía de oficio"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Guía de oficio"], "oficio", function() Of.Abrir(linea) end)
 		return false
 	end
 	local ok, motivo = Of.Instalar(linea)

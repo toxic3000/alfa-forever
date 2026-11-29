@@ -158,15 +158,13 @@ step("Ponte esto: nada en combate; sale al terminar", function()
 end)
 
 step("Ponte esto: sin el vigía del motor, Alfa mira las bolsas", function()
-  local G = A.Gear or {}
-  A.Gear = G
-  local real = { IsEnabled = G.IsEnabled, IsUpgrade = G.IsUpgrade, CompareToEquipped = G.CompareToEquipped }
-  local E = Q.Equip
-  local placement = E and E.Placement
-  if E then E.Placement = nil end
-  G.IsEnabled = function() return true end
-  G.IsUpgrade = function(link) if tostring(link):find("item:9003", 1, true) then return true, 10, 15 end return false end
-  G.CompareToEquipped = function(link) return { slot = 7, usable = true } end
+  -- 1.4.8: quien decide es N.Equipo (Alfa_Builds), no el Gear del motor.
+  local G0 = AlfaNucleo.Equipo
+  local G = {}
+  AlfaNucleo.Equipo = G
+  G.Activo = function() return true end
+  G.EsMejora = function(link) if tostring(link):find("item:9003", 1, true) then return true, 10, 15 end return false end
+  G.Comparar = function(link) return { ranura = 7, usable = true } end
   A.Set("qol.wearOffer", false)
   RUN_TIMERS(2)
   avisos, puestos = {}, {}
@@ -188,8 +186,7 @@ step("Ponte esto: sin el vigía del motor, Alfa mira las bolsas", function()
   check(not buscarAviso("Ponte esto"), "avisó con el ajuste apagado")
   A.Set("bolsas.ponteEsto", true)
   A.Set("qol.wearOffer", true)
-  G.IsEnabled, G.IsUpgrade, G.CompareToEquipped = real.IsEnabled, real.IsUpgrade, real.CompareToEquipped
-  if E then E.Placement = placement end
+  AlfaNucleo.Equipo = G0
   Q.Wear = wearReal
   vaciar()
   bolsasCambian()
@@ -407,10 +404,8 @@ step("Qué guardar: recetas y misiones de otro personaje, equipo que no usas", f
   C.RecetasCambiaron()
   local Dt = B.Datos
   Dt.Raiz().personajes["Brisa-Forever"] = { nombre = "Brisa", reino = "Forever", clase = "MAGE", nivel = 12, bolsas = {}, banco = {}, equipo = {}, misiones = { 11 } }
-  local G = A.Gear or {}
-  A.Gear = G
-  local comparar = G.CompareToEquipped
-  G.CompareToEquipped = function(link) if tostring(link):find("item:9001", 1, true) then return { usable = false } end return { usable = true } end
+  local G0 = AlfaNucleo.Equipo
+  AlfaNucleo.Equipo = { Comparar = function(link) if tostring(link):find("item:9001", 1, true) then return { usable = false } end return { usable = true } end }
   vaciar()
   poner(0, 1, 2770, 10)                               -- mena de cobre: para Brisa
   poner(0, 2, 782, 4)                                 -- brazal gnoll: misión de Brisa
@@ -444,7 +439,7 @@ step("Qué guardar: recetas y misiones de otro personaje, equipo que no usas", f
   A.Set("bolsas.queGuardar", false)
   check(#Gu.Sugerencias() == 0, "sugiere con el ajuste apagado")
   A.Set("bolsas.queGuardar", true)
-  G.CompareToEquipped = comparar
+  AlfaNucleo.Equipo = G0
   vaciar()
 end)
 

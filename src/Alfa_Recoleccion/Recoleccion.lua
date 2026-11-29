@@ -137,8 +137,8 @@ local function miles(n)
 end
 
 local function nombreZona(mapID)
-	local C = A.Compat
-	return (C and C.MapName and C.MapName(mapID)) or L["Zona %d"]:format(tonumber(mapID) or 0)
+	local C = N.Cliente
+	return (C and C.NombreMapa and C.NombreMapa(mapID)) or L["Zona %d"]:format(tonumber(mapID) or 0)
 end
 
 local function porHora(total, seg)
@@ -214,8 +214,8 @@ local function verEnMapa()
 	local mapa = (r and r.mapa) or Ruta.ZonaActual()
 	if not mapa then return end
 	-- El mapa del juego dibuja la ruta; el de Alfa, si M lo abre.
-	local C = A.Compat
-	if C and C.CanOpenWorldMap and C.CanOpenWorldMap() and C.OpenWorldMap(mapa) then return end
+	local C = N.Cliente
+	if C and C.PuedeAbrirMapa and C.PuedeAbrirMapa() and C.AbrirMapa(mapa) then return end
 	if AlfaMundo and AlfaMundo.Abrir then AlfaMundo.Abrir(mapa) end
 end
 
@@ -479,13 +479,13 @@ end
 
 local function datosObjetos(s)
 	local out = {}
-	local C = A.Compat
+	local C = N.Cliente
 	for _, e in ipairs(ordenadoPorValor(s.objetos)) do
 		local id = tonumber(e.k)
 		if id then
-			local nombre = C.GetItemName and C.GetItemName(id)
+			local nombre = C.NombreObjeto and C.NombreObjeto(id)
 			if not nombre then
-				if C.RequestItem then C.RequestItem(id) end
+				if C.PedirObjeto then C.PedirObjeto(id) end
 				nombre = L["Cargando…"]
 				V.esperaObjetos = true
 			end

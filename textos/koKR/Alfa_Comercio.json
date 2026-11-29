@@ -115,11 +115,11 @@
  "¿Borrar los precios?": "가격을 삭제할까요?",
  "¿Qué hago con mis objetos?": "내 아이템은 어떻게 할까?",
  "¿Vender, subastar o transformar? (escanear, precio <objeto>)": "판매, 경매, 제작? (escanear: 스캔, precio <아이템>: 가격)",
- "¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto.": "판매, 경매, 제작? 아이템마다 골드를 가장 많이 버는 방법을 알려 줍니다.",
  "Último escaneo %s · %s objetos con precio.": "마지막 스캔 %s · 가격이 있는 아이템 %s개.",
  "Leyendo precios… %d%%": "가격 읽는 중... %d%%",
  "Pidiendo los precios a la subasta…": "경매장에 가격을 요청하는 중...",
  "Comisión de la subasta estimada: %d %%.": "예상 경매장 수수료: %d%%.",
  "En la subasta cuenta el precio más bajo que vio, menos la comisión (%d %%, estimada). Al desencantar usa tablas del juego clásico, también estimadas.": "경매장은 본 최저가에서 수수료(%d%%, 추정)를 뺀 값으로 계산합니다. 마력 추출은 클래식 게임의 표를 쓰며, 이것도 추정치입니다.",
- "Leyendo precios…": "가격 읽는 중…"
+ "Leyendo precios…": "가격 읽는 중…",
+ "Lo que más oro te deja: vender, subastar o transformar.": "골드를 가장 많이 버는 방법: 판매, 경매, 제작."
 }

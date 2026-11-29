@@ -27,7 +27,7 @@
 --     contaminan) ni si hay otro addon de bolsas activo (Compat.lua).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local D, V = M.Datos, M.Ventana
 
 local type, pairs, ipairs, format = type, pairs, ipairs, string.format
@@ -41,10 +41,10 @@ local conflicto -- carpeta del otro addon de bolsas, o false
 function R.Conflicto()
 	if conflicto == nil then
 		conflicto = false
-		local C = A.Compat
-		if C and C.AddOnPresent then
+		local C = N.Cliente
+		if C and C.HayAddon then
 			for _, n in ipairs(OTROS) do
-				local ok, si = pcall(C.AddOnPresent, n)
+				local ok, si = pcall(C.HayAddon, n)
 				if ok and si == true then
 					conflicto = n
 					break
@@ -56,7 +56,7 @@ function R.Conflicto()
 end
 
 function R.Mando()
-	return A.GamepadUI and A.GamepadUI() == true or false
+	return N.MandoActivo and N.MandoActivo() == true or false
 end
 
 function R.Activo()

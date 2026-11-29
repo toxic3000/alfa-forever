@@ -106,6 +106,10 @@ local M = NS_OF("Alfa_Manada")
 local L = M.L
 local fullReal = A.Compat.UnitFullName
 A.Compat.UnitFullName = function(u) local x = unidades[u] if x then return x.nombre end return fullReal(u) end
+-- 1.4.8: La Jauría lee el nombre con N.Cliente.NombreCompleto.
+local Cl = AlfaNucleo.Cliente
+local nombreReal = Cl.NombreCompleto
+Cl.NombreCompleto = function(u) local x = unidades[u] if x then return x.nombre end return nombreReal(u) end
 
 local DICHO = {}
 local decirReal = M.U.Decir
@@ -156,11 +160,12 @@ step("un clic invita con el nombre completo y avisa", function()
   ENVIADAS, DICHO = {}, {}
   -- 1.2.3: la comunidad no se invita desde Alfa; sale el nombre para copiar.
   local copia
-  local showCopy = A.UI.ShowCopy
-  A.UI.ShowCopy = function(titulo, texto, opts) copia = { titulo = titulo, texto = texto, opts = opts } end
+  local Kc = AlfaNucleo.Kit
+  local showCopy = Kc.Copiar
+  Kc.Copiar = function(titulo, texto, opts) copia = { titulo = titulo, texto = texto, opts = opts } end
   sub.hijos[1].fn()
   sub.hijos[2].fn()
-  A.UI.ShowCopy = showCopy
+  Kc.Copiar = showCopy
   check(copia and copia.texto == "Nimzy Tinkerwidget" and tostring(copia.titulo):find("La Jauria", 1, true),
     "para la comunidad no salió el nombre listo para copiar")
   check(copia and copia.opts and tostring(copia.opts.hint):find("Invitar a miembro", 1, true), "la ventanita no dice los pasos")
@@ -168,10 +173,10 @@ step("un clic invita con el nombre completo y avisa", function()
   check(ENVIADAS[1] and ENVIADAS[1][1] == "hermandad" and ENVIADAS[1][2] == "Nimzy Tinkerwidget", "la de hermandad no llevó el nombre completo")
   check(#DICHO == 1, "la hermandad avisa en el chat y la comunidad usa la ventanita (avisos: " .. #DICHO .. ")")
   -- Sin la ventanita de copiar, los pasos van al chat.
-  A.UI.ShowCopy = nil
+  Kc.Copiar = nil
   DICHO = {}
   sub.hijos[2].fn()
-  A.UI.ShowCopy = showCopy
+  Kc.Copiar = showCopy
   check(#DICHO == 1 and DICHO[1]:find("Nimzy Tinkerwidget", 1, true), "sin la ventanita, los pasos no fueron al chat")
 end)
 
@@ -239,7 +244,10 @@ step("rotación: la prioridad de Alfa cuando la de Blizzard no dice nada", funct
     GetNextCastSpell = function() return siguiente end }
   -- Un guerrero que conoce sus habilidades (el banco no trae hechizos).
   local conoce, nombre, icono = A.Compat.IsPlayerSpell, Cb.NombreHechizo, Cb.IconoHechizo
+  local Cl = AlfaNucleo.Cliente
+  local conoceCl = Cl.HechizoDelJugador
   A.Compat.IsPlayerSpell = function(id) return type(id) == "number" end
+  Cl.HechizoDelJugador = function(id) return type(id) == "number" end
   Cb.NombreHechizo = function(id) return type(id) == "number" and ("Hechizo " .. id) or nil end
   Cb.IconoHechizo = function(id) return "icono-" .. tostring(id) end
   P.Olvidar()
@@ -272,6 +280,7 @@ step("rotación: la prioridad de Alfa cuando la de Blizzard no dice nada", funct
   end
   A.Set("combate.prioridadAlfa", true)
   A.Compat.IsPlayerSpell, Cb.NombreHechizo, Cb.IconoHechizo = conoce, nombre, icono
+  AlfaNucleo.Cliente.HechizoDelJugador = conoceCl
   P.Olvidar()
 end)
 

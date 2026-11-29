@@ -235,7 +235,7 @@ local activo = false
 local velo, panel
 local marcas = {}      -- clave -> el recuadro de cada cosa
 local encendidos = {}  -- id de PROPIOS que encendimos nosotros
-local bloqueoAntes     -- A.DragLocked de antes (mientras acomodas, nada está bloqueado)
+local bloqueoAntes     -- N.ArrastreBloqueado de antes (mientras acomodas, nada está bloqueado)
 local arrastrado       -- el elemento que se arrastra
 
 K.AcomodarActivo = function() return activo end
@@ -638,20 +638,29 @@ function Ac.Activo() return activo end
 function Ac.Marcas() return marcas end
 function Ac.Velo() return velo end -- (para las capturas del banco)
 
+-- 1.4.8 (U26): en combate queda en espera y se abre al terminar la pelea; abierto
+-- a mano antes, la espera se suelta (N.FueraDeCombate con la misma clave).
 function Ac.Abrir()
 	if activo then return true end
 	if enCombate() then
-		N.Imprimir(L["Los marcos se mueven fuera de combate."])
+		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+		N.FueraDeCombate("bienvenida.acomodar", Ac.Abrir)
 		return false
 	end
+	N.FueraDeCombate("bienvenida.acomodar", function() end)
 	if not velo then crearVelo() end
 	if not panel then crearPanel() end
 	activo = true
 	-- Mayús+arrastre no presta el ratón mientras acomodas (ya está todo a la mano).
 	if K.MoviblePrestarRaton then K.MoviblePrestarRaton() end
 	-- Mientras acomodas, nada está bloqueado (la flecha con «Fijar» incluida).
-	bloqueoAntes = A.DragLocked
-	A.DragLocked = function() return false end
+	-- Las ventanas del Kit preguntan a N.ArrastreBloqueado; lo que sigue en el
+	-- motor, a su copia (A.DragLocked). Se sueltan las dos y vuelven al salir.
+	-- (Las dos son la misma de la base: N.ArrastreBloqueado vuelve a las dos.)
+	if not bloqueoAntes then bloqueoAntes = N.ArrastreBloqueado end
+	local libre = function() return false end
+	N.ArrastreBloqueado = libre
+	A.DragLocked = libre
 	-- El ancla de los avisos existe aunque no haya salido ninguno.
 	if K.AnclaAvisos then pcall(K.AnclaAvisos) end
 	if K.AnclaAnuncio then pcall(K.AnclaAnuncio) end
@@ -707,7 +716,10 @@ function Ac.Cerrar()
 		if C then pcall(p.apagar, C) end
 	end
 	wipe(encendidos)
-	if bloqueoAntes ~= nil then A.DragLocked = bloqueoAntes end
+	if bloqueoAntes then
+		N.ArrastreBloqueado = bloqueoAntes
+		A.DragLocked = bloqueoAntes
+	end
 	bloqueoAntes = nil
 	N.Quitar("acomodar.todo")
 	if velo then velo:Hide() end

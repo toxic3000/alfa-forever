@@ -29,7 +29,6 @@
  "Vence a sus jefes para ver lo que sueltan, o apaga el modo historia.": "Vainquez ses boss pour voir ce qu'ils laissent tomber, ou désactivez le mode histoire.",
  "Apagar el modo historia": "Désactiver le mode histoire",
  "La mazmorra para tu nivel: jefes, botín y consejos.": "Le donjon pour ton niveau : boss, butin et conseils.",
- "Los datos de la Enciclopedia están apagados: en la lista de addons de la pantalla de personajes, prende «Alfa Codex» y vuelve a entrar.": "Les données de l'Encyclopédie sont désactivées : dans la liste des addons de l'écran des personnages, active « Alfa Codex » et reconnecte-toi.",
  "Faltan los datos de la Enciclopedia: vuelve a instalar Alfa completo.": "Les données de l'Encyclopédie manquent : réinstalle Alfa en entier.",
  "Los datos de la Enciclopedia no cargaron. Revisa Alfa: te digo qué pasa y cómo arreglarlo.": "Les données de l'Encyclopédie ne se sont pas chargées. Vérifie Alfa : je te dis ce qui se passe et comment le réparer.",
  "Todo el juego: objetos, monturas, PNJ, misiones y más.": "Tout le jeu : objets, montures, PNJ, quêtes et plus.",
@@ -99,5 +98,6 @@
  "Arriba en esta ventana está lo último que te dije, con sus botones. Toca el botón y te enseño lo más reciente.": "En haut de cette fenêtre, ce que je t'ai dit en dernier, avec ses boutons. Appuie sur le bouton et je te montre les plus récents.",
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "Oui : dans tes raccourcis d'Alfa, donne une touche à « Demande à Lya » et une autre à « Ce que Lya te propose », qui fait ce que fait son bouton.",
  "Ver lo que te dije": "Voir ce que je t'ai dit",
- "Abrir tus atajos": "Ouvrir tes raccourcis"
+ "Abrir tus atajos": "Ouvrir tes raccourcis",
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "Les données de l'Encyclopédie sont désactivées. Vérifie Alfa : je te dis lesquelles activer et comment."
 }

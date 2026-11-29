@@ -31,7 +31,6 @@
  "En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "在有中转的飞行中，计时器下方会显示下一站在哪里以及还要多久到达。需要开启飞行计时器。",
  "Enciende los cambios de abajo en el cuadro que sale al pasar el ratón por un personaje o criatura.": "对鼠标指向角色或生物时出现的鼠标提示启用下方的改进。",
  "Enciende los cambios de abajo en el probador (Ctrl + clic en un objeto).": "对试衣间（Ctrl + 点击物品）启用下方的改进。",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado después de /reload.": "启用下方的改进，每一项都可以单独关闭。部分插件在 /reload 后才会把按钮调整到方形小地图上。",
  "Entregar las completadas": "交付已完成的任务",
  "Escalas:": "中转站：",
  "Escribe en el chat los sonidos de tu lista.": "在聊天框中列出你名单里的声音。",
@@ -107,5 +106,6 @@
  "esta misión": "此任务",
  "¡Tú!": "你！",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "在模型下方选择角色的动作（行走、跳舞、挥手……），还可以暂停。",
- "Abrir las comodidades (minimapa, cuadro de información, probador…)": "打开便利功能（小地图、鼠标提示、试衣间……）"
+ "Abrir las comodidades (minimapa, cuadro de información, probador…)": "打开便利功能（小地图、鼠标提示、试衣间……）",
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "打开下面的改动；每一项都能单独关闭。有些插件会在你下次进入游戏时把按钮调整成方形。"
 }

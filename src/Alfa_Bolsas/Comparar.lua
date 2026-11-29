@@ -3,12 +3,12 @@
 -- En el cuadro de una pieza de equipo, una línea con lo que ganas y lo que
 -- pierdes contra lo que llevas en esa ranura, con números claros:
 --   Contra lo que llevas: +5 Fuerza · +12 Armadura · −3 Aguante
--- La ranura con la que se compara la decide el motor (Alfa.Gear.CompareToEquipped:
--- el anillo o abalorio más flojo, un arma de dos manos contra las dos manos)
--- y los números salen de Alfa.Gear.GetItemInfo (las cifras del juego,
+-- La ranura con la que se compara la decide el equipo de Alfa (N.Equipo.Comparar,
+-- de Alfa_Builds: el anillo o abalorio más flojo, un arma de dos manos contra las
+-- dos manos) y los números salen de N.Equipo.Info (las cifras del juego,
 -- C_Item.GetItemStats, con los sufijos «del oso»). El orden: lo que más pesa
--- para tu clase primero (Alfa.Gear.GetWeights). El «+12 %» de mejora ya lo
--- dice el motor en su propia línea; esta solo dice qué cambia.
+-- para tu clase primero (N.Equipo.Pesos). Sin Alfa_Builds no hay línea.
+-- Esta línea solo dice qué cambia.
 -- Se cuelga de Alfa.Hooks.ItemLines (cuadros prohibidos y enlaces secretos
 -- fuera). Ajuste bolsas.comparar (de fábrica, encendido).
 --   Co.Diferencias(link) -> { { clave, delta }, ... } | nil ; Co.Linea(link) -> texto | nil
@@ -37,16 +37,16 @@ Co.NOMBRES = {
 
 local function encendido() return M.Get("comparar") ~= false end
 
-local function gear()
-	local G = A.Gear
-	if not (G and type(G.CompareToEquipped) == "function" and type(G.GetItemInfo) == "function") then return nil end
-	if type(G.IsEnabled) == "function" and not M.Leer(M.Llamar(G.IsEnabled)) then return nil end
-	return G
+local function equipo()
+	local E = N.Equipo
+	if not (E and type(E.Comparar) == "function" and type(E.Info) == "function") then return nil end
+	if type(E.Activo) == "function" and not M.Leer(M.Llamar(E.Activo)) then return nil end
+	return E
 end
 
-local function cifras(G, link)
+local function cifras(E, link)
 	if type(link) ~= "string" then return nil end
-	local info = M.Llamar(G.GetItemInfo, link)
+	local info = M.Llamar(E.Info, link)
 	return type(info) == "table" and type(info.stats) == "table" and info.stats or nil, info
 end
 
@@ -56,27 +56,27 @@ end
 
 -- -> { { clave, delta }, ... } (lo que más pesa primero) | nil
 function Co.Diferencias(link)
-	local G = gear()
-	if not G or type(link) ~= "string" then return nil end
-	local r = M.Llamar(G.CompareToEquipped, link)
-	if type(r) ~= "table" or r.equipped or r.usable == false or not r.slot then return nil end
-	local nuevas, info = cifras(G, link)
+	local E = equipo()
+	if not E or type(link) ~= "string" then return nil end
+	local r = M.Llamar(E.Comparar, link)
+	if type(r) ~= "table" or r.puesto or r.usable == false or not r.ranura then return nil end
+	local nuevas, info = cifras(E, link)
 	if not nuevas then return nil end
 	-- Lo que se quita: la ranura; un arma de dos manos quita también la otra mano.
 	local viejas = {}
-	local ranuras = { r.slot }
-	if info and info.inv == DOS_MANOS and r.slot == MAIN then ranuras[2] = OFF end
+	local ranuras = { r.ranura }
+	if info and info.inv == DOS_MANOS and r.ranura == MAIN then ranuras[2] = OFF end
 	local alguna = false
 	for _, s in ipairs(ranuras) do
 		local l = puesto(s)
-		local t = l and cifras(G, l)
+		local t = l and cifras(E, l)
 		if t then
 			alguna = true
 			for k, v in pairs(t) do viejas[k] = (viejas[k] or 0) + v end
 		end
 	end
-	if not alguna and not r.empty then return nil end
-	local pesos = M.Llamar(G.GetWeights)
+	if not alguna and not r.vacia then return nil end
+	local pesos = M.Llamar(E.Pesos)
 	pesos = type(pesos) == "table" and pesos or {}
 	local out = {}
 	local claves = {}
@@ -133,7 +133,7 @@ function Co.Linea(link)
 	-- 1.4.0 (24): primero el veredicto, en la misma línea: «Mejor que lo que llevas:».
 	local cabeza = L["Contra lo que llevas:"]
 	local v = Co.Veredicto(lista)
-	if r and r.empty then cabeza = L["Ranura vacía:"]
+	if r and r.vacia then cabeza = L["Ranura vacía:"]
 	elseif v == "mejor" then cabeza = M.Pintado(L["Mejor que lo que llevas:"], gr, gg, gb)
 	elseif v == "peor" then cabeza = M.Pintado(L["Peor que lo que llevas:"], rr, rg, rb) end
 	local texto = cabeza .. " " .. table.concat(partes, " \194\183 ")

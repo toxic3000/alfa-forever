@@ -13,7 +13,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 
@@ -50,7 +49,7 @@ end
 
 function Us.Olvidar() N.Datos(M.ID).usados = {} end
 
-local function opciones() return A.UI and A.UI.Options end
+local function opciones() return N.Ventana end
 
 local USABLE = { toggle = true, dropdown = true, slider = true }
 

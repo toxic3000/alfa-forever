@@ -115,11 +115,11 @@
  "¿Borrar los precios?": "删除价格？",
  "¿Qué hago con mis objetos?": "我的物品该怎么处理？",
  "¿Vender, subastar o transformar? (escanear, precio <objeto>)": "卖店、拍卖还是加工？（escanear 扫描，precio <物品> 查价）",
- "¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto.": "卖店、拍卖还是加工？告诉你每件物品怎样最赚钱。",
  "Último escaneo %s · %s objetos con precio.": "上次扫描 %s · %s 种物品有价格。",
  "Leyendo precios… %d%%": "正在读取价格... %d%%",
  "Pidiendo los precios a la subasta…": "正在向拍卖行请求价格...",
  "Comisión de la subasta estimada: %d %%.": "估计拍卖行抽成：%d%%。",
  "En la subasta cuenta el precio más bajo que vio, menos la comisión (%d %%, estimada). Al desencantar usa tablas del juego clásico, también estimadas.": "拍卖按看到的最低价减去抽成（%d%%，估计）计算。分解则使用经典旧世的数据表，同样是估计值。",
- "Leyendo precios…": "正在读取价格…"
+ "Leyendo precios…": "正在读取价格…",
+ "Lo que más oro te deja: vender, subastar o transformar.": "怎样最赚钱：卖店、拍卖还是加工。"
 }

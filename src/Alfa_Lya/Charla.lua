@@ -30,7 +30,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -102,9 +101,9 @@ end
 
 -- ¿Tiene esta profesión? (el rango de la línea de habilidad, como Alfa_Pesca y Alfa_Recoleccion)
 local function rango(linea)
-	local C = A.Compat
-	if C and type(C.GetSkillRank) == "function" then
-		local ok, r = pcall(C.GetSkillRank, linea)
+	local C = N.Cliente
+	if C and type(C.RangoOficio) == "function" then
+		local ok, r = pcall(C.RangoOficio, linea)
 		if ok and not secreto(r) and type(r) == "number" then return r end
 	end
 	local S = C_SkillInfo

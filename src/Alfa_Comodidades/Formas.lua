@@ -11,8 +11,8 @@
 --   * Una vez por forma y personaje, fuera de combate, un aviso del Kit
 --     (K.Aviso) dice que esa barra está vacía y por qué.
 --   * Su botón llena solo las casillas VACÍAS de esa página con las
---     habilidades de la forma que ya sabes, en su rango más alto (como
---     QoL/Spells.lua del motor: PickupSpell, PlaceAction, ClearCursor). Nunca
+--     habilidades de la forma que ya sabes, en su rango más alto (Alfa lee
+--     tu libro: PickupSpell, PlaceAction, ClearCursor). Nunca
 --     en combate (espera a que termine), nunca encima de algo que ya está y
 --     nunca con algo en el cursor.
 --
@@ -22,7 +22,7 @@
 -- Documentation); el botón ActionButtonN.action (Shared/ActionButton.lua).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local ID = M.ID
 
 local type, ipairs, pairs, pcall, tonumber, format, ceil = type, ipairs, pairs, pcall, tonumber, string.format, math.ceil
@@ -154,9 +154,9 @@ local function nombreDe(id)
 end
 
 local function sabe(id)
-	local C = A.Compat
-	if C and C.IsSpellKnown and llamar(C.IsSpellKnown, id) then return true end
-	if C and C.IsPlayerSpell and llamar(C.IsPlayerSpell, id) then return true end
+	local C = N.Cliente
+	if C and C.ConoceHechizo and llamar(C.ConoceHechizo, id) then return true end
+	if C and C.HechizoDelJugador and llamar(C.HechizoDelJugador, id) then return true end
 	return llamar(IsPlayerSpell, id) == true
 end
 
@@ -169,14 +169,62 @@ local function mejorRango(id, libro)
 	return nil
 end
 
-local function libroDeHechizos()
-	local Q = A.QoL and A.QoL.Spells
-	if Q and type(Q.BookBest) == "function" then
-		local ok, t = pcall(Q.BookBest)
-		if ok and type(t) == "table" then return t end
-	end
-	return {}
+-- 1.4.8: tu libro de hechizos, leído por Alfa (antes, el del motor).
+-- El rango sale del texto chico del hechizo («Rango 3»): -> número | nil.
+local function rangoDe(id)
+	local S = rawget(_G, "C_Spell")
+	local f = (type(S) == "table" and S.GetSpellSubtext) or rawget(_G, "GetSpellSubtext")
+	local t = llamar(f, id)
+	if type(t) ~= "string" then return nil end
+	return tonumber(t:match("(%d+)"))
 end
+
+-- Cada hechizo de tu libro (no el de tu mascota): fn(id).
+local function cadaHechizo(fn)
+	local SB = rawget(_G, "C_SpellBook")
+	local E = rawget(_G, "Enum")
+	if type(SB) == "table" and SB.GetNumSpellBookSkillLines and SB.GetSpellBookSkillLineInfo and SB.GetSpellBookItemInfo then
+		local banco = type(E) == "table" and E.SpellBookSpellBank and E.SpellBookSpellBank.Player or 0
+		local tipo = type(E) == "table" and E.SpellBookItemType and E.SpellBookItemType.Spell or 1
+		for i = 1, tonumber(llamar(SB.GetNumSpellBookSkillLines)) or 0 do
+			local linea = llamar(SB.GetSpellBookSkillLineInfo, i)
+			if type(linea) == "table" then
+				local desde = tonumber(M.Legible(linea.itemIndexOffset)) or 0
+				for k = desde + 1, desde + (tonumber(M.Legible(linea.numSpellBookItems)) or 0) do
+					local info = llamar(SB.GetSpellBookItemInfo, k, banco)
+					local id = type(info) == "table" and tonumber(M.Legible(info.spellID)) or nil
+					if id and M.Legible(info.itemType) == tipo then fn(id) end
+				end
+			end
+		end
+		return
+	end
+	local pestanas, pestana, objeto = rawget(_G, "GetNumSpellTabs"), rawget(_G, "GetSpellTabInfo"), rawget(_G, "GetSpellBookItemInfo")
+	if not (pestanas and pestana and objeto) then return end
+	for i = 1, tonumber(llamar(pestanas)) or 0 do
+		local ok, _, _, desde, n = pcall(pestana, i)
+		desde, n = ok and tonumber(M.Legible(desde)) or 0, ok and tonumber(M.Legible(n)) or 0
+		for k = desde + 1, desde + n do
+			local okI, que, id = pcall(objeto, k, "spell")
+			id = okI and tonumber(M.Legible(id)) or nil
+			if que == "SPELL" and id then fn(id) end
+		end
+	end
+end
+
+-- nombre -> { rango, id } del rango más alto que tienes en tu libro.
+local function libroDeHechizos()
+	local mejor = {}
+	cadaHechizo(function(id)
+		local n, r = nombreDe(id), rangoDe(id)
+		if n and r then
+			local b = mejor[n]
+			if not b or r > b.rango then mejor[n] = { rango = r, id = id } end
+		end
+	end)
+	return mejor
+end
+M.LibroDeHechizos = libroDeHechizos -- (para el banco)
 
 local function alzar(id)
 	local S = C_Spell

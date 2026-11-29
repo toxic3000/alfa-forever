@@ -188,6 +188,122 @@ do
   for i = 1, math.min(5, #b) do print(("      basura %6.0f KB  %s"):format(b[i][2], b[i][1])) end
 end
 
+-- 1.4.8 (O3): una mazmorra (60 s en grupo de 5, 10 s de pelea cada 20) y una
+-- banda de 40 (20 s peleando, cada segundo la vida y las auras de todos), con
+-- el reloj de Alfa al paso real. Lo que más gasta, por tarea y por manejador.
+local function conGrupo(tipo, n, fn)
+  local viejos = { IsInInstance = IsInInstance, IsInGroup = IsInGroup, IsInRaid = IsInRaid,
+    GetNumGroupMembers = GetNumGroupMembers, UnitExists = UnitExists, InCombatLockdown = InCombatLockdown }
+  local pelea = false
+  local prefijo = tipo == "raid" and "raid" or "party"
+  IsInInstance = function() return true, tipo end
+  IsInGroup = function() return true end
+  IsInRaid = function() return tipo == "raid" end
+  GetNumGroupMembers = function() return n end
+  UnitExists = function(u)
+    if u == "player" or u == "target" then return true end
+    local k = type(u) == "string" and tonumber(u:match("^" .. prefijo .. "(%d+)$"))
+    return k ~= nil and k <= n
+  end
+  InCombatLockdown = function() return pelea end
+  FIRE_EVENT("GROUP_ROSTER_UPDATE")
+  FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
+  FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
+  RUN_TIMERS(3)
+  envolverTareas()
+  limpiar()
+  local R = AlfaNucleo and AlfaNucleo.Reloj
+  local m0, t0 = memoria(), clock()
+  BANCO_RELOJ_REAL = true
+  local ok, e = pcall(fn, function(si)
+    if si ~= pelea then pelea = si FIRE_EVENT(si and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED") end
+  end, function()
+    if R and R.marco then FIRE(R.marco, "OnUpdate", 1) end
+    RUN_TIMERS(1)
+  end, prefijo)
+  BANCO_RELOJ_REAL = nil
+  local dt, kb = clock() - t0, memoria() - m0
+  if pelea then pelea = false FIRE_EVENT("PLAYER_REGEN_ENABLED") end
+  for k, v in pairs(viejos) do _G[k] = v end
+  FIRE_EVENT("GROUP_ROSTER_UPDATE")
+  FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
+  RUN_TIMERS(3)
+  if not ok then print("  (la escena falló: " .. tostring(e) .. ")") end
+  return dt, kb
+end
+local function topDe(n)
+  local l = {}
+  for k, v in pairs(PERFIL_T) do if not repartidor(k) then l[#l + 1] = { k, v, PERFIL_N[k] } end end
+  table.sort(l, function(a, b) return a[2] > b[2] end)
+  for i = 1, math.min(n, #l) do print(("      %8.2f ms  x%-4d %6.0f KB  %s"):format(l[i][2] * 1000, l[i][3], PERFIL_KB[l[i][1]] or 0, l[i][1])) end
+end
+do
+  local dt, kb = conGrupo("party", 5, function(pelear, segundo, u)
+    for s = 1, 60 do
+      local enPelea = (s % 20) >= 1 and (s % 20) <= 10
+      pelear(enPelea)
+      if enPelea then
+        for k = 1, 4 do FIRE_EVENT("UNIT_HEALTH", u .. k) FIRE_EVENT("UNIT_AURA", u .. k) end
+        FIRE_EVENT("UNIT_HEALTH", "target")
+        FIRE_EVENT("NAME_PLATE_UNIT_ADDED", "nameplate" .. (s % 10 + 1))
+        FIRE_EVENT("UNIT_SPELLCAST_SUCCEEDED", u .. (s % 4 + 1), "Cast-3-1-1-1-133-0000000001", 133)
+      end
+      segundo()
+    end
+  end)
+  RESUMEN.mazmorra_ms, RESUMEN.mazmorra_kb = dt * 1000, kb
+  print(("== MAZMORRA 60 s (grupo de 5, 10 s de pelea cada 20): %.1f ms, basura %.0f KB"):format(dt * 1000, kb))
+  topDe(8)
+  dt, kb = conGrupo("raid", 40, function(pelear, segundo, u)
+    FIRE_EVENT("ENCOUNTER_START", 610, "Jefe", 9, 40)
+    pelear(true)
+    for s = 1, 20 do
+      for k = 1, 40 do FIRE_EVENT("UNIT_HEALTH", u .. k) FIRE_EVENT("UNIT_AURA", u .. k) end
+      FIRE_EVENT("UNIT_SPELLCAST_SUCCEEDED", u .. (s % 40 + 1), "Cast-3-1-1-1-133-0000000001", 133)
+      segundo()
+    end
+    pelear(false)
+    FIRE_EVENT("ENCOUNTER_END", 610, "Jefe", 9, 40, 1)
+    segundo()
+  end)
+  RESUMEN.banda_ms, RESUMEN.banda_kb = dt * 1000, kb
+  print(("== BANDA 40 (20 s peleando, vida y auras de los 40 cada segundo): %.1f ms, basura %.0f KB"):format(dt * 1000, kb))
+  topDe(8)
+end
+
+-- 1.4.8 (O4): el globo de un objeto abierto 5 s. El juego lo vuelve a armar
+-- cada tanto (aquí cada 0,2 s: 25 veces) y en cada una corren los ganchos de
+-- objeto de los módulos (N.LineasObjeto). tools/prueba.py tiene su tope.
+do
+  local B = AlfaBase
+  local tip = GameTooltip
+  if B and B.AlGloboObjeto and tip then
+    limpiar()
+    local lineas, veces = 0, 0
+    local enlace = "|cffffffff|Hitem:2589::::::::23:::::::::|h[Paño de lino]|h|r"
+    local viejoGet = tip.GetItem
+    tip.GetItem = function() return "Paño de lino", enlace, 2589 end
+    if tip.SetOwner then tip:SetOwner(UIParent, "ANCHOR_NONE") end
+    tip:Show()
+    local m0, t0 = memoria(), clock()
+    for f = 1, 300 do
+      if f % 12 == 1 then
+        if tip.ClearLines then tip:ClearLines() end
+        FIRE(tip, "OnTooltipCleared")
+        lineas = lineas + (B.AlGloboObjeto(tip, { id = 2589 }) or 0)
+        veces = veces + 1
+      end
+      FIRE(tip, "OnUpdate", 1 / 60)
+    end
+    local dt, kb = clock() - t0, memoria() - m0
+    tip:Hide()
+    tip.GetItem = viejoGet
+    RESUMEN.globo_ms, RESUMEN.globo_kb = dt * 1000, kb
+    print(("== GLOBO DE OBJETO 5 s (%d veces, %d líneas de Alfa): %.2f ms, basura %.0f KB"):format(veces, lineas, dt * 1000, kb))
+    topDe(6)
+  end
+end
+
 -- 5. Combate: entrar, 50 golpes de eventos, salir.
 limpiar()
 t = clock()
@@ -207,7 +323,7 @@ collectgarbage("restart"); collectgarbage("collect"); collectgarbage("collect")
 RESUMEN.viva_mb = memoria() / 1024
 print(("MEMORIA viva (tras recoger la basura): %.1f MB"):format(RESUMEN.viva_mb))
 local partes = {}
-for _, k in ipairs({ "carga_ms", "entrar_ms", "reloj_ms", "reloj_kb", "mapa_ms", "mapa_kb", "rafagas_ms", "rafagas_kb", "cuadros_ms", "cuadros_kb", "combate_ms", "viva_mb" }) do
+for _, k in ipairs({ "carga_ms", "entrar_ms", "reloj_ms", "reloj_kb", "mapa_ms", "mapa_kb", "rafagas_ms", "rafagas_kb", "cuadros_ms", "cuadros_kb", "combate_ms", "mazmorra_ms", "mazmorra_kb", "banda_ms", "banda_kb", "globo_ms", "viva_mb" }) do
   if RESUMEN[k] then partes[#partes + 1] = ("%s=%.1f"):format(k, RESUMEN[k]) end
 end
 print("RESUMEN " .. table.concat(partes, " "))

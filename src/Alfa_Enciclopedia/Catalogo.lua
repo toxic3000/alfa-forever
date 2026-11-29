@@ -480,7 +480,7 @@ local habilidades = {}
 local function rango(linea)
 	local r = habilidades[linea]
 	if r == nil then
-		r = A.Compat.GetSkillRank(linea) or false
+		r = AlfaNucleo.Cliente.RangoOficio(linea) or false
 		habilidades[linea] = r
 	end
 	return r
@@ -501,11 +501,10 @@ local function puedeUsar(c, i)
 		if not r or r < sk % 1000 then u = false end
 	end
 	if u and (cls == 2 or cls == 4) and iv > 0 then
-		local G = A.Gear
-		if G and G.Usability then
+		local E = AlfaNucleo.Equipo
+		if E and E.Usable then
 			info.class, info.subclass, info.inv, info.req, info.allow = cls, sb, iv, req, 0
-			if G.GetPlayer then pcall(G.GetPlayer) end
-			local ok, puede, motivo, desde = pcall(G.Usability, info)
+			local ok, puede, motivo, desde = pcall(E.Usable, info)
 			if ok then
 				-- Las cañas de pescar y las herramientas sirven a cualquiera; un
 				-- arma que tu clase puede entrenar cuenta como usable.

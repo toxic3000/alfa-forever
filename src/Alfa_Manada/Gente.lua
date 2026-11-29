@@ -15,7 +15,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U = M.U
 local ID = M.ID
 
@@ -133,8 +132,8 @@ local function esYo(unit)
 end
 
 local function leerUnidad(unit)
-	local C = A.Compat
-	local ok, full = pcall(C.UnitFullName, unit)
+	local C = N.Cliente
+	local ok, full = pcall(C.NombreCompleto, unit)
 	full = ok and U.Texto(full) or nil
 	if not full then return nil end
 	local fila = { tipo = "grupo", unit = unit, clave = U.Clave(full), nombre = U.Mostrar(full), envio = full }
@@ -188,8 +187,8 @@ function G.EnGrupo(clave) return clave and enGrupo[clave] or nil end
 -- La unidad del grupo de alguien, leída otra vez ahora (para seguir).
 function G.UnidadDe(clave)
 	for _, unit in ipairs(unidades()) do
-		local C = A.Compat
-		local ok, full = pcall(C.UnitFullName, unit)
+		local C = N.Cliente
+		local ok, full = pcall(C.NombreCompleto, unit)
 		full = ok and U.Texto(full) or nil
 		if full and U.Clave(full) == clave then return unit end
 	end

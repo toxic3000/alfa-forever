@@ -108,7 +108,7 @@ end
 
 function Cm.Agregar()
 	if enCombate() then
-		M.Aviso(L["Comprar lo que falta"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Comprar lo que falta"], "comprar", function() Cm.Agregar() end, "hago")
 		return nil, "combate"
 	end
 	local Li = lista()

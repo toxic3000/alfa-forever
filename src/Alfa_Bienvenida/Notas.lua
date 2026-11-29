@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ESP = K.ESP
@@ -60,7 +59,7 @@ M.IR_NOTA = {
 	bando = function() if K.VistaBandos then K.VistaBandos() end end,
 	buscar = function()
 		N.Abrir("inicio")
-		local O = A.UI and A.UI.Options
+		local O = N.Ventana
 		local w = O and O.frame
 		if w and w.Search and w.Search.SetFocus then w.Search:SetFocus() end
 	end,
@@ -151,8 +150,12 @@ function M.BloquePuntos(padre)
 				self.filas[i] = fila
 			end
 			K.SetIcono(fila.Icono, p[1] or "ic-exito", "acento")
-			K.Escribir(fila.Texto, L[p[2]])
-			local ir = type(p[3]) == "string" and M.IR_NOTA[p[3]] or nil
+			-- 1.4.8 (U4): una nota ya traducida (lo de Lya y los demás módulos)
+			-- trae su texto tal cual y su «Ver» en p.ver.
+			K.Escribir(fila.Texto, nota.traducido and p[2] or L[p[2]])
+			local ir
+			if nota.traducido then ir = type(p.ver) == "function" and p.ver or nil
+			else ir = type(p[3]) == "string" and M.IR_NOTA[p[3]] or nil end
 			if ir and not fila.Ir then
 				fila.Ir = K.Boton(fila, L["Ver"], function(boton)
 					local fn = boton.alfaIr
@@ -456,8 +459,8 @@ function M.AbrirNotas(n)
 	if M.MarcarNotasVistas then M.MarcarNotasVistas() end
 	-- 1.3.3: vistas: fuera de lo guardado al entrar y sin su punto en «Lo nuevo».
 	if N.OlvidarAlEntrar then N.OlvidarAlEntrar("bienvenida.novedades") end
-	local O = A.UI and A.UI.Options
-	if O and O.RefreshNav then pcall(O.RefreshNav) end
+	local O = N.Ventana
+	if O and O.Repintar then pcall(O.Repintar) end
 	ui.nota = n
 	v:SetTitulo(format(L["Lo nuevo en Alfa %s"], n.version), nil, "ic-lobo")
 	-- 1.4.0 (84): una versión grande trae su bienvenida, más ancha y en tarjetas.

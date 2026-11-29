@@ -21,7 +21,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -176,7 +175,7 @@ local function arrastrable(f, clave)
 	f:SetClampedToScreen(true)
 	-- 1.3.7: en combate no se mueve (el botón «A pelear» no podría seguirla).
 	f:SetScript("OnDragStart", function(self)
-		if (A.DragLocked and A.DragLocked()) or enCombate() then return end
+		if (N.ArrastreBloqueado and N.ArrastreBloqueado()) or enCombate() then return end
 		if M.Pelear then M.Pelear.Ocultar() end
 		self.alfaMoviendo = true
 		self:StartMoving()

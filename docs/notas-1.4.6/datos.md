@@ -10,12 +10,65 @@ Lo escribe `python -I tools/datos.py`; no se edita a mano.
 | pnj | 7665 | 87 |
 | objetos_mundo | 7942 | 200 |
 | objetos | 9819 | 53 |
+| pnj_info | 7665 | 87 |
+| vende | 956 | 5 |
+| objetos_info | 2095 | 15 |
 | encuentros | 0 | 240 |
 | botin | 250 | 3 |
 
-Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 35 KB, Misiones.lua 217 KB, Objetos.lua 307 KB, ObjetosMundo.lua 621 KB, Pnj.lua 583 KB.
+Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 35 KB, Misiones.lua 207 KB, Objetos.lua 458 KB, ObjetosMundo.lua 621 KB, Pnj.lua 737 KB.
 
 Del mundo al mapa con el archivo de mapas de Polestar (provisional, hasta medirlos con /alfa mapas).
+
+## VMaNGOS contra CMaNGOS
+
+Antes de juntarlas: lo que trae cada base y cuánto coinciden. Manda VMaNGOS (con su `patch` de la 1.12); de CMaNGOS solo entra lo que VMaNGOS no tiene.
+
+| Datos | VMaNGOS | CMaNGOS | En las dos | Solo VMaNGOS | Solo CMaNGOS |
+|---|---|---|---|---|---|
+| misiones | 4433 | 4245 | 4245 | 188 | 0 |
+| pnj | 7665 | 7541 | 7454 | 211 | 87 |
+| objetos_mundo | 7942 | 7897 | 7697 | 245 | 200 |
+| objetos | 9819 | 9739 | 9686 | 133 | 53 |
+| botin | 250 | 253 | 250 | 0 | 3 |
+| pnj_info | 7665 | 7541 | 7454 | 211 | 87 |
+| vende | 956 | 915 | 910 | 46 | 5 |
+| objetos_info | 2095 | 2056 | 2041 | 54 | 15 |
+
+| Dato de misión | Igual | Distinto |
+|---|---|---|
+| nivel | 4184 (98.6 %) | 61 |
+| nivel mínimo | 4057 (95.6 %) | 188 |
+| razas | 1948 (45.9 %) | 2297 |
+| quién la da | 4058 (95.6 %) | 187 |
+| quién la recibe | 4112 (96.9 %) | 133 |
+| objetivos | 4200 (98.9 %) | 45 |
+| antes | 4051 (95.4 %) | 194 |
+| una de | 4229 (99.6 %) | 16 |
+| en el diario | 4225 (99.5 %) | 20 |
+
+Ejemplos de «quién la da» distinto (misión: VMaNGOS → CMaNGOS):
+- 415: [1378, 1872] → [1872]
+- 510: [-1740, -1739, -1738] → [-186420, -1740]
+- 511: [-1740, -1739, -1738] → [-186420, -1740]
+- 934: [3515] → []
+- 1097: [415, 514] → [514]
+
+Ejemplos de «objetivos» distinto (misión: VMaNGOS → CMaNGOS):
+- 216: [1, 3925, 12, 1, 3924, 12] → [1, 3925, 8, 1, 3924, 8]
+- 275: [1, 1040, 12] → [1, 1040, 8]
+- 303: [1, 1051, 15, 1, 1053, 5, 1, 1052, 5, 1, 1054, 5] → [1, 1051, 10, 1, 1053, 5, 1, 1052, 5, 1, 1054, 5]
+- 504: [1, 2287, 15] → [1, 2287, 10]
+- 518: [1, 2254, 14] → [1, 2254, 10]
+
+Ejemplos de «antes» distinto (misión: VMaNGOS → CMaNGOS):
+- 122: [118] → [119]
+- 124: [118] → [119]
+- 206: [205] → [202, 205]
+- 207: [] → [204]
+- 233: [] → [179]
+
+Lugares de PNJ (hasta 4000 en las dos): de cada grupo de VMaNGOS al de CMaNGOS más cercano, mediana 0 yd, 90 % por debajo de 29 yd (21983 grupos).
 
 ## Misiones
 
@@ -29,7 +82,7 @@ Del mundo al mapa con el archivo de mapas de Polestar (provisional, hasta medirl
 | quién la da | 4332 (97.7 %) | 100 |
 | quién la recibe | 4359 (98.4 %) | 73 |
 | objetivos | 4343 (98.0 %) | 89 |
-| antes | 4084 (92.1 %) | 348 |
+| antes | 4083 (92.1 %) | 349 |
 
 Razas: donde el servidor dice «cualquiera» (0) y Polestar pone la facción del que la da, cuenta como igual; la facción se sacará del PNJ en la fase 3.
 

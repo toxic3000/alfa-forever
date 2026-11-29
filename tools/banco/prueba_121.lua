@@ -30,11 +30,13 @@ local A = Alfa
 -- Kalimdor es el continente 1 y los Reinos del Este el 0, norte arriba.
 local MUNDOS = { [1414] = { 1, 12000, 6000, -24000, -16000 }, [1415] = { 0, 8000, 9000, -20000, -14000 } }
 local mapToWorldReal = A.Compat.MapToWorld
+local mapToWorldReal__cl = AlfaNucleo.Cliente.MapaAMundo
 A.Compat.MapToWorld = function(mapa, x, y, f)
   local m = MUNDOS[mapa]
   if m and f == nil then return m[1], m[2] + (y / 100) * m[4], m[3] + (x / 100) * m[5] end
   return mapToWorldReal(mapa, x, y, f)
 end
+AlfaNucleo.Cliente.MapaAMundo = A.Compat.MapToWorld -- puente 1.4.8
 FIRE_EVENT("PLAYER_LOGIN")
 FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)
 T(10)
@@ -129,6 +131,7 @@ local caminoA = S.Path("walk", { INICIO, enKalimdor(61, 48), enKalimdor(63, 44),
 local caminoB = S.Path("boat", { META, enKalimdor(70, 30) }, true)
 local yoAhora = { INICIO[1], INICIO[2], INICIO[3] }
 A.Compat.GetPlayerWorldPosition = function() return yoAhora[1], yoAhora[2], yoAhora[3] end
+AlfaNucleo.Cliente.PosicionJugador = A.Compat.GetPlayerWorldPosition -- puente 1.4.8
 local pathsReal = A.RouteLines.GetPaths
 local function conRuta(on)
   if on then
@@ -215,6 +218,7 @@ end)
 local NODOS = { [101] = enKalimdor(60, 52), [102] = enKalimdor(55, 40), [103] = enKalimdor(48, 30) }
 local enAire = false
 A.Compat.IsOnTaxi = function() return enAire end
+AlfaNucleo.Cliente.EnVuelo = A.Compat.IsOnTaxi -- puente 1.4.8
 A.Maps.Client.TaxiSlot = function(slot) return 100 + slot, "Nodo " .. slot .. ", Kalimdor" end
 A.Nav.GetTaxiNode = function(id) local p = NODOS[id] return p and { c = p[1], wx = p[2], wy = p[3] } end
 GetNumRoutes = function() return 2 end

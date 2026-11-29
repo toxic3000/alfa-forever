@@ -20,8 +20,8 @@ local function datos() return N.Datos("kit") end
 
 local function cerrarConEsc(nombre)
 	if not nombre then return end
-	if A and type(A.CloseOnEscape) == "function" then
-		A.CloseOnEscape(nombre)
+	if type(N.CerrarConEsc) == "function" then
+		N.CerrarConEsc(nombre)
 	elseif type(UISpecialFrames) == "table" then
 		table.insert(UISpecialFrames, nombre)
 	end
@@ -233,7 +233,7 @@ function K.Ventana(opts)
 	c:SetHeight(CABECERA)
 	c:EnableMouse(true)
 	c:RegisterForDrag("LeftButton")
-	c:SetScript("OnDragStart", function() if not (A and A.DragLocked and A.DragLocked()) then v:StartMoving() end end)
+	c:SetScript("OnDragStart", function() if not N.ArrastreBloqueado() then v:StartMoving() end end)
 	c:SetScript("OnDragStop", function() v:StopMovingOrSizing() guardarLugar(v) end)
 	-- 1.4.3 (81): Ctrl + rueda cambia su tamaño; Ctrl + clic derecho, a 100 %.
 	-- (la cabecera ya toma el ratón: es parte de la ventana que se ve)

@@ -115,7 +115,7 @@ local function alEntrar(self)
 	local k = self.psK
 	if not (k and listaIdx) then return end
 	-- 1.4.2: Mayús+clic arma la ruta por todos los de ese recurso en la zona.
-	local pista = not A.GamepadUI() and L["Clic: la flecha te lleva aquí. Mayús+clic: una ruta por todos los de este recurso en la zona."] or nil
+	local pista = not N.MandoActivo() and L["Clic: la flecha te lleva aquí. Mayús+clic: una ruta por todos los de este recurso en la zona."] or nil
 	if li[k] then
 		P.Info(self, listaIdx, li[k], pista)
 	else
@@ -131,7 +131,7 @@ end
 local function pin(k)
 	local f = pines[k]
 	if f then return f end
-	f = A.CreateFrameUnder("Frame", nil, vista.frame)
+	f = N.MarcoBajo("Frame", nil, vista.frame)
 	P.Construir(f)
 	f:EnableMouse(true)
 	f:SetScript("OnEnter", alEntrar)
@@ -325,14 +325,14 @@ function Mapa.DibujarRuta()
 	local ruta = M.Ruta and M.Ruta.Actual()
 	if not (ruta and ruta.n and ruta.n >= 2 and ruta.mapa == vista.mapID) or N.Oculto() then return ocultarRuta() end
 	if not marcoRuta then
-		marcoRuta = A.CreateFrameUnder("Frame", nil, vista.frame)
+		marcoRuta = N.MarcoBajo("Frame", nil, vista.frame)
 		marcoRuta:SetAllPoints(vista.canvas)
 	end
 	marcoRuta:SetFrameLevel(vista:Level(NIVEL_RUTA))
 	marcoRuta:Show()
 	local w, h, s = vista.width, vista.height, vista.scale or 1
-	local r, g, b = A.Theme.Accent()
-	local sr, sg, sb = A.Theme.Color("scrim")
+	local r, g, b = N.Kit.Acento()
+	local sr, sg, sb = N.Kit.Color("scrim")
 	local n = ruta.n
 	for j = 1, n do
 		local k2 = j % n + 1

@@ -24,7 +24,6 @@
  "Tu guía deja fuera las misiones que ya no dan experiencia, salvo que otra las necesite.": "你的指南会略过不再给经验的任务，除非其他任务需要它们。",
  "Tu guía puede elegir y avanzar sola, o preguntarte en cada cruce.": "你的指南可以自行选择并继续，或在每个岔路口询问你。",
  "Tu hermandad y tu grupo reciben los horarios que tomas, y tú los suyos.": "你的公会和队伍会收到你搭乘的时刻，你也会收到他们的。",
- "Tu loba compañera: consejos cortos, ánimo y nunca te deja atrás.": "你的母狼伙伴：简短的建议、鼓励，而且从不丢下你。",
  "Tu loba compañera: te da consejos y ánimo. También con /alfa lya.": "你的母狼伙伴：给你建议和鼓励。也可以用 /alfa lya。",
  "Tu marcador": "你的标记",
  "Tu mascota tiene poca vida: cúrala.": "你的宠物生命值很低：治疗它。",
@@ -230,5 +229,6 @@
  "• Shortest Path Forever, de Cillian Berragan (GPL-3.0-or-later): la navegación y los servicios cercanos.": "• Shortest Path Forever，作者 Cillian Berragan（GPL-3.0-or-later）：导航和附近服务。",
  "• TerrainWorldMap, de Dramacydal (MIT): la tabla de mosaicos del terreno del mapa.": "• TerrainWorldMap，作者 Dramacydal（MIT）：地图地形图块表。",
  "• pfQuest, de shagu (MIT): datos de misiones, PNJ y objetos.": "• pfQuest，作者 shagu（MIT）：任务、NPC 和物品数据。",
- "Tus metas en tu orden: un objeto, oro, una profesión, un lugar…": "按你的顺序排列目标：物品、金币、专业、地点……"
+ "Tus metas en tu orden: un objeto, oro, una profesión, un lugar…": "按你的顺序排列目标：物品、金币、专业、地点……",
+ "Tu loba compañera: consejos, ánimo y siempre a tu lado.": "你的狼伙伴：建议、鼓励，一直在你身边。"
 }

@@ -1,0 +1,10 @@
+{
+ "_leeme": "Eventos y funciones que la referencia no trae y el juego sí (tools/juego.py --aceptar). Uno nuevo hace fallar tools/prueba.py: revisa que exista en Forever (o pregúntalo antes con if) y acéptalo.",
+ "evento": [
+  "LEARNED_SPELL_IN_TAB",
+  "NEW_AUCTION_UPDATE"
+ ],
+ "función": [
+  "C_AddOns.GetAddOnMemoryUsage"
+ ]
+}

@@ -251,7 +251,8 @@ PASO("UX-A12: «Tomar foto» en combate dice por qué no", function()
   local ok = Fi.Foto()
   InCombatLockdown = real
   REVISA(ok == false, "en combate tomó la foto")
-  REVISA(imprimio("salir de combate", n), "en combate «Tomar foto» no dice nada")
+  -- (1.4.8, U26: y la toma al terminar la pelea.)
+  REVISA(imprimio("termine la pelea", n), "en combate «Tomar foto» no dice nada")
   Fi.Ventana():Hide()
 end)
 

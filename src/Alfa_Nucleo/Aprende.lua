@@ -723,7 +723,7 @@ local function envolver()
 	if type(AD) ~= "table" or AD.aprendeEnvuelto then return end
 	AD.aprendeEnvuelto = true
 	for _, k in ipairs({ "Mision", "Mundo", "Pnj", "ObjetoMundo", "Fuentes", "Botin", "ConRol", "Siguientes",
-		"ObjetivosDeObjeto", "ObjetivosDePnj", "Olvidar" }) do
+		"ObjetivosDeObjeto", "ObjetivosDePnj", "Olvidar", "DaMisiones", "RecibeMisiones", "PideObjeto" }) do
 		base[k] = AD[k]
 	end
 	Ap.Base = base
@@ -821,6 +821,19 @@ local function envolver()
 	AD.ObjetivosDePnj = function(id)
 		local r = base.ObjetivosDePnj and base.ObjetivosDePnj(id) or {}
 		return agregarSin(r, indicesAprendidos().pnj[tonumber(id) or 0] or {})
+	end
+	-- 1.4.8 (R18): los índices nuevos de las bases, con lo aprendido.
+	AD.DaMisiones = function(ref)
+		local r = base.DaMisiones and base.DaMisiones(ref) or {}
+		return agregarSin(r, indicesAprendidos().da[tonumber(ref) or 0] or {})
+	end
+	AD.RecibeMisiones = function(ref)
+		local r = base.RecibeMisiones and base.RecibeMisiones(ref) or {}
+		return agregarSin(r, indicesAprendidos().recibe[tonumber(ref) or 0] or {})
+	end
+	AD.PideObjeto = function(item)
+		local r = base.PideObjeto and base.PideObjeto(item) or {}
+		return agregarSin(r, indicesAprendidos().objeto[tonumber(item) or 0] or {})
 	end
 
 	-- El botín aprendido: % = veces que salió / veces que se abrió.

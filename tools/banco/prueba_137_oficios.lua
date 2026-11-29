@@ -190,6 +190,7 @@ step("6. El escaneo espera al combate", function()
   for _ = 1, 3 do mover() end
   check(not corrio, "la tarea corrió en combate")
   InCombatLockdown = real
+  FIRE_EVENT("PLAYER_REGEN_ENABLED") -- 1.4.8 (O45): en combate el motor se apaga y lo prende el fin de la pelea
   for _ = 1, 3 do mover() end
   check(corrio, "la tarea no corrió al salir de combate")
 end)
@@ -353,6 +354,10 @@ step("11a. La venda que tu Primeros auxilios deja usar", function()
   local rango = 40
   local realRango = A.Compat.GetSkillRank
   A.Compat.GetSkillRank = function(id) if id == 129 then return rango end return realRango and realRango(id) end
+  -- 1.4.8: Curación lee el oficio con N.Cliente.RangoOficio.
+  local ClOf = AlfaNucleo.Cliente
+  local realRangoCl = ClOf.RangoOficio
+  ClOf.RangoOficio = function(id) if id == 129 then return rango end return realRangoCl and realRangoCl(id) end
   poner({ { 3530, 5 }, { 2581, 5 } })
   check(Cu.MejorVenda() == 2581, "eligió una venda que pide más nivel (" .. tostring(Cu.MejorVenda()) .. ")")
   rango = 60
@@ -372,6 +377,7 @@ step("11a. La venda que tu Primeros auxilios deja usar", function()
   IsShiftKeyDown = realShift
   mapa["shift-1"] = antes
   A.Compat.GetSkillRank = realRango
+  ClOf.RangoOficio = realRangoCl
 end)
 
 step("11b. Marcos bajos: nombre y estado en una línea", function()

@@ -52,7 +52,16 @@ local exp, sin, abs, floor, min, max, pi = math.exp, math.sin, math.abs, math.fl
 local wrap = Nav.WrapAngle
 local MEDIA = Nav.MEDIA
 
-local SAMPLE_INTERVAL = 0.05 -- seconds between world samples
+-- Seconds between world samples. 1.4.8 (O23): a sample costs a world
+-- position, a route and the texts. Far off the distance moves slowly, and
+-- standing still nothing moves (turning the camera turns the arrow every frame
+-- anyway, without a sample): fewer.
+local SAMPLE_INTERVAL = {
+	cerca = 0.05,                -- walking, near the target
+	lejos = 0.12, lejosYd = 400, -- travelling, more than lejosYd away
+	quieto = 0.25,               -- nothing changed since the last sample (you stand still)
+	otro = 0.15,                 -- arrived, searching, another continent, no position, a travel step
+}
 local DAMPING = 12           -- rotation stiffness (1/s); higher = snappier
 local MAX_TURN = 3.5         -- radians a second the bearing may swing (about 200°)
 local CLOSE_RANGE = 250      -- yards over which the colour shifts toward success
@@ -237,6 +246,10 @@ glass:SetScript("OnUpdate", AlfaBase.Protegido(function(_, elapsed)
 		p = p < 0.5 and 4 * p * p * p or 1 - (2 - 2 * p) ^ 3 / 2
 		a = pi * p
 	end
+	-- 1.4.8 (O21): mientras el reloj está derecho (HOLD) el ángulo no cambia:
+	-- no se vuelve a girar cada cuadro.
+	if a == (glass.alfaAngulo or 0) then return end
+	glass.alfaAngulo = a
 	glassBody:SetRotation(a)
 	glassSand:SetRotation(a)
 end))
@@ -2694,18 +2707,103 @@ function Arrow.TomaRaton() return frame:IsMouseEnabled() and true or false, quie
 end
 local REVISAR = 0.25
 
+do
+-- 1.4.8 (O22): el aro, el halo y la huella de la llegada laten con grupos de
+-- animación del juego (los arma la primera llegada), no con SetSize/SetAlpha
+-- en cada cuadro. Mismo latido: el aro de 0.94 a 1.06 y el halo de 0.35 a
+-- 0.60 cada pi/4 s; la huella, más lenta (pi/2.4 s), de 1 a 1.05 y de 0.8 a 1.
+local latido -- { aro, halo, huella } o nil hasta la primera llegada
+local latiendo, latidoLobo = false, false
+local function grupoLatido(region)
+	if not (region and region.CreateAnimationGroup) then return nil end
+	local g = region:CreateAnimationGroup()
+	if g and g.SetLooping then g:SetLooping("BOUNCE") end
+	return g
+end
+local function latidoEscala(g, desde, hasta, dur)
+	local an = g and g.CreateAnimation and g:CreateAnimation("Scale")
+	if not an then return end
+	if an.SetScaleFrom then
+		an:SetScaleFrom(desde, desde)
+		an:SetScaleTo(hasta, hasta)
+	elseif an.SetFromScale then
+		an:SetFromScale(desde, desde)
+		an:SetToScale(hasta, hasta)
+	end
+	if an.SetDuration then an:SetDuration(dur) end
+	if an.SetSmoothing then an:SetSmoothing("IN_OUT") end
+end
+local function latidoAlfa(g, desde, hasta, dur)
+	local an = g and g.CreateAnimation and g:CreateAnimation("Alpha")
+	if not an then return end
+	if an.SetFromAlpha then
+		an:SetFromAlpha(desde)
+		an:SetToAlpha(hasta)
+	end
+	if an.SetDuration then an:SetDuration(dur) end
+	if an.SetSmoothing then an:SetSmoothing("IN_OUT") end
+end
+local function armarLatido()
+	latido = { aro = grupoLatido(ring), halo = grupoLatido(halo), huella = grupoLatido(wolfPaw) }
+	latidoEscala(latido.aro, 0.94, 1.06, pi / 4)
+	latidoAlfa(latido.halo, 0.35, 0.60, pi / 4)
+	latidoEscala(latido.huella, 1, 1.05, pi / 2.4)
+	latidoAlfa(latido.huella, 0.8, 1, pi / 2.4)
+end
+local function latir(si, lobo)
+	lobo = si and lobo or false
+	if si == latiendo and lobo == latidoLobo then return end
+	latiendo, latidoLobo = si, lobo
+	if si and not latido then armarLatido() end
+	if not latido then return end
+	for k, g in pairs(latido) do
+		local quiere = si and (k ~= "huella" or lobo)
+		local va = g.IsPlaying and g:IsPlaying()
+		if quiere and not va then
+			if g.Play then g:Play() end
+		elseif not quiere and va ~= false and g.Stop then
+			g:Stop()
+		end
+	end
+end
+Arrow.Latido = function() return latiendo, latidoLobo, latido end -- (para el banco)
+
+-- 1.4.8 (O23): cada cuánto se toma una muestra (SAMPLE_INTERVAL): cerca y
+-- caminando, cada 0.05 s; lejos, menos; quieto (sin moverte, y la distancia y
+-- el rumbo como en la muestra de antes), cada 0.25 s.
+local intervalo = SAMPLE_INTERVAL.cerca
+local function quieto()
+	local f = rawget(_G, "GetUnitSpeed")
+	if type(f) ~= "function" then return false end
+	local ok, v = pcall(f, "player")
+	if not ok or (issecretvalue and issecretvalue(v)) or type(v) ~= "number" then return false end
+	return v == 0
+end
+Arrow.Intervalo = function() return intervalo end -- (para el banco)
+
 frame:SetScript("OnUpdate", AlfaBase.Protegido(function(_, elapsed)
 	accum = accum + elapsed
-	if accum >= SAMPLE_INTERVAL then
+	if accum >= intervalo then
 		local step = accum
 		accum = 0
+		local antesYd, antesRumbo = lastYards, goalAngle
 		if not sample(step) then return end
+		if mode ~= "travel" then
+			intervalo = SAMPLE_INTERVAL.otro
+		elseif lastYards ~= nil and lastYards == antesYd and abs(wrap(goalAngle - antesRumbo)) < 1e-3 and quieto() then
+			intervalo = SAMPLE_INTERVAL.quieto
+		elseif (lastYards or 0) > SAMPLE_INTERVAL.lejosYd then
+			intervalo = SAMPLE_INTERVAL.lejos
+		else
+			intervalo = SAMPLE_INTERVAL.cerca
+		end
 	end
 	revisarEn = revisarEn - elapsed
 	if revisarEn <= 0 then
 		revisarEn = REVISAR
 		evitarVentanas()
 	end
+	local llegando = (mode == "arrived" or mode == "search")
 	if mode == "travel" and hasAngle then
 		local diff = wrap(goalAngle - curBearing)
 		if abs(diff) > 1e-4 then
@@ -2720,29 +2818,25 @@ frame:SetScript("OnUpdate", AlfaBase.Protegido(function(_, elapsed)
 			curAngle = shown
 			setRotation(curAngle)
 		end
-	elseif (mode == "arrived" or mode == "search") and skinStyle() then
+		if latiendo then latir(false) end
+	elseif llegando and skinStyle() then
 		pulse = pulse + elapsed
 		if pulse >= SKIN_CHECK_AFTER and not llegadaVista and not skinCheck:IsShown() then skinCheck:Show() end
-	elseif (mode == "arrived" or mode == "search") and not llegadaVista then
+		if latiendo then latir(false) end
+	else
 		-- (1.3.1: con la placa de Alfa el aro viejo está oculto: no se anima)
-		pulse = pulse + elapsed
-		local s = 1 + 0.06 * sin(pulse * 4)
-		ring:SetSize(DIAL * s, DIAL * s)
-		halo:SetAlpha(0.35 + 0.25 * (0.5 + 0.5 * sin(pulse * 4)))
-		-- La huella del lobo late suave, más lento que el aro (1.2.9).
-		if style == "lobo" then
-			local h = 0.5 + 0.5 * sin(pulse * 2.4)
-			local ps = DIAL * 0.5 * (1 + 0.05 * h)
-			wolfPaw:SetSize(ps, ps)
-			wolfPaw:SetAlpha(0.8 + 0.2 * h)
-		end
+		latir(llegando and not llegadaVista, style == "lobo")
 	end
 end))
 
 frame:SetScript("OnShow", function()
 	accum, hasAngle = 0, false
+	intervalo = SAMPLE_INTERVAL.cerca -- (1.4.8) la primera muestra, enseguida
 	revisarEn = 0 -- (1.4.0) lo primero: ¿hay una ventana de Alfa debajo?
 end)
+-- (1.4.8) escondida, nada late: al volver, el primer cuadro decide.
+frame:HookScript("OnHide", function() latir(false) end)
+end
 
 ---------------------------------------------------------------------------
 -- Moving, settings

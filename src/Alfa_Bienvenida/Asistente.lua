@@ -240,7 +240,28 @@ local function refrescarEstilo()
 	end
 	if ui.selEstilo then ui.selEstilo:Leer() end
 	if ui.grupoSonido then ui.grupoSonido:Refrescar() end
+	if ui.grupoLeer then ui.grupoLeer:Refrescar() end
 	acomodar()
+end
+
+-- 1.4.8 (U2): «Para leer mejor» también en la bienvenida corta: quien ve mal
+-- lo necesita antes de leer lo demás. Los mismos ajustes que Ajustes > Estilo
+-- y sonido (Pagina.lua), con sus textos cortos.
+M.LEER_MEJOR = {
+	{ clave = "nucleo.letraGrande", titulo = "Letra más grande", texto = "Todo el texto de Alfa un poco más grande." },
+	{ clave = "nucleo.altoContraste", titulo = "Alto contraste", texto = "Texto blanco, fondos opacos y bordes marcados." },
+	{ clave = "nucleo.daltonico", titulo = "Colores para daltonismo", texto = "Colores que se distinguen sin el rojo y el verde." },
+}
+
+local function grupoLeerMejor(pila)
+	local g = K.GrupoAjustes(pila, { titulo = L["Para leer mejor"] })
+	for _, x in ipairs(M.LEER_MEJOR) do
+		if N.Ajuste(x.clave) ~= nil then
+			g:Fila({ titulo = L[x.titulo], texto = L[x.texto],
+				control = function(fila) return K.Interruptor(fila, { clave = x.clave, alCambiar = function() acomodar() end }) end })
+		end
+	end
+	return g
 end
 
 local function pasoEstilo(corto)
@@ -253,7 +274,10 @@ local function pasoEstilo(corto)
 			ui.secAcento = pila:Agregar(K.Seccion(pila, L["Tu color de acento"]), { espacio = ESP.l })
 			ui.selAcento = pila:Agregar(K.SelectorAcento(pila, { alCambiar = function() acomodar() end }), { espacio = ESP.s })
 			-- 1.3.9 (51): en la bienvenida corta, el sonido y el modo quedan en «Ajustar más».
-			if corto then return end
+			if corto then
+				ui.grupoLeer = pila:Agregar(grupoLeerMejor(pila), { espacio = ESP.l })
+				return
+			end
 			local g = K.GrupoAjustes(pila, { titulo = L["Sonido"] })
 			g:Fila({ titulo = L["Aullido al abrir Alfa"],
 				texto = L["Un aullido de lobo, del propio juego, la primera vez que abres Alfa en cada sesión."],
@@ -980,6 +1004,57 @@ local function novedades()
 	return lista
 end
 
+-- 1.4.8 (U4): lo nuevo de tu versión, todo: lo que juntan Lya (sus puntos, las
+-- notas de la Bienvenida y los ajustes nuevos del Núcleo; AlfaLya.LoNuevoTodos)
+-- ya traducido y ordenado por importancia (AlfaLya.LoNuevoParaTi, sin el filtro
+-- de clase, oficio y nivel: la portada es la lista completa). Sin Lya, lo de la
+-- Bienvenida (M.LoNuevoDeVersion).
+--   M.LoNuevoPortada(version) -> { traducido = true, puntos = { { icono, texto, ver = fn } } }
+local ETIQUETAS_DE_TI = { "clases", "sanador", "oficios", "nivelMin", "nivelMax", "montura" }
+function M.LoNuevoPortada(version)
+	version = version or (M.VersionAlfa and M.VersionAlfa())
+	local nota = { traducido = true, puntos = {} }
+	if type(version) ~= "string" then return nota end
+	local lista
+	local Ly = rawget(_G, "AlfaLya")
+	if type(Ly) == "table" and type(Ly.LoNuevoTodos) == "function" and type(Ly.LoNuevoParaTi) == "function" then
+		local ok, todos = pcall(Ly.LoNuevoTodos, version)
+		if ok and type(todos) == "table" and #todos > 0 then
+			local copias = {}
+			for i, p in ipairs(todos) do
+				local c = {}
+				for k, x in pairs(p) do c[k] = x end
+				for _, k in ipairs(ETIQUETAS_DE_TI) do c[k] = nil end
+				copias[i] = c
+			end
+			local ok2, r = pcall(Ly.LoNuevoParaTi, copias, #copias)
+			if ok2 and type(r) == "table" then lista = r end
+		end
+	end
+	if not lista or #lista == 0 then lista = M.LoNuevoDeVersion and M.LoNuevoDeVersion(version) or {} end
+	for _, p in ipairs(lista) do
+		if type(p) == "table" and type(p.texto) == "string" and p.texto ~= "" then
+			nota.puntos[#nota.puntos + 1] = { p.icono or "ic-exito", p.texto, ver = type(p.ver) == "function" and p.ver or nil }
+		end
+	end
+	return nota
+end
+
+-- Las versiones de antes y lo de la 1.0, plegadas: un clic las abre.
+function M.PlegarViejas(plegadas)
+	if not ui.viejas then return end
+	if plegadas == nil then plegadas = not ui.viejasPlegadas end
+	ui.viejasPlegadas = plegadas and true or false
+	for _, b in ipairs(ui.viejas) do K.Mostrar(b, not ui.viejasPlegadas) end
+	if ui.secViejas then
+		ui.secViejas:Set(L["Versiones anteriores"], { cuenta = ui.nViejas,
+			enlace = { texto = ui.viejasPlegadas and L["Ver"] or L["Ocultar"], alClic = function() M.PlegarViejas() end } })
+	end
+	if v and v:IsShown() then acomodarYa() end
+	return ui.viejasPlegadas
+end
+function M.ViejasPlegadas() return ui.viejasPlegadas ~= false end
+
 ---------------------------------------------------------------------------
 -- La ventana
 ---------------------------------------------------------------------------
@@ -1034,21 +1109,30 @@ local function armar()
 	v.alAcomodar = acomodar
 
 	ui.portada = K.Tablero(v.Cuerpo, { margen = v.margen, accion = "accion", tituloOpciones = L["Lo nuevo en Alfa 1.0"], min = 230 })
-	-- Debajo de la tarjeta, las notas de cada versión (la más nueva primero) y
-	-- al final lo que trajo la 1.0. Solo las versiones hasta la tuya.
+	-- 1.4.8 (U4): debajo de la tarjeta, lo nuevo de tu versión (todo, de cada
+	-- módulo: M.LoNuevoPortada, se llena al abrir); luego, plegadas, las notas
+	-- de las versiones de antes (la más nueva primero) y lo que trajo la 1.0.
 	local tuya = M.VersionAlfa and M.VersionAlfa()
+	ui.secAhora = ui.portada:AgregarBloque(K.Seccion(ui.portada.Extra, format(L["Lo nuevo en Alfa %s"], tuya or M.VERSION_ALFA)))
+	ui.bloqueAhora = ui.portada:AgregarBloque(M.BloquePuntos(ui.portada.Extra), { espacio = ESP.m })
+	ui.secViejas = ui.portada:AgregarBloque(K.Seccion(ui.portada.Extra, L["Versiones anteriores"]), { espacio = ESP.xl })
+	ui.viejas, ui.nViejas = {}, 0
 	local primera = true
 	for _, n in ipairs(M.NOTAS or {}) do
-		if not tuya or M.CompararVersion(n.version, tuya) <= 0 then
-			ui.portada:AgregarBloque(K.Seccion(ui.portada.Extra, "Alfa " .. n.version .. DOT .. L[n.titulo]), { espacio = not primera and ESP.xl or nil })
+		if not tuya or M.CompararVersion(n.version, tuya) < 0 then
+			ui.viejas[#ui.viejas + 1] = ui.portada:AgregarBloque(K.Seccion(ui.portada.Extra, "Alfa " .. n.version .. DOT .. L[n.titulo]), { espacio = primera and ESP.m or ESP.xl })
 			local b = M.BloquePuntos(ui.portada.Extra)
 			b:Set(n)
-			ui.portada:AgregarBloque(b, { espacio = ESP.m })
+			ui.viejas[#ui.viejas + 1] = ui.portada:AgregarBloque(b, { espacio = ESP.m })
+			ui.nViejas = ui.nViejas + 1
 			primera = false
 		end
 	end
-	ui.portada:AgregarBloque(K.Seccion(ui.portada.Extra, L["Lo nuevo en Alfa 1.0"]), { espacio = ESP.xl })
+	ui.viejas[#ui.viejas + 1] = ui.portada:AgregarBloque(K.Seccion(ui.portada.Extra, L["Lo nuevo en Alfa 1.0"]), { espacio = ESP.xl })
 	ui.rejilla10 = ui.portada:AgregarBloque(K.Rejilla(ui.portada.Extra, { min = 230 }), { espacio = ESP.m })
+	ui.viejas[#ui.viejas + 1] = ui.rejilla10
+	ui.nViejas = ui.nViejas + 1
+	M.PlegarViejas(true)
 	-- 1.3.9 (51): dos asistentes: la bienvenida corta (3 pantallas) y la de
 	-- siempre («Ajustar más» y «Tu configuración»).
 	ui.largo = K.Asistente(v.Cuerpo, { margen = v.margen, textoTerminar = L["Listo"], alTerminar = function() terminar() end, pasos = pasos() })
@@ -1206,6 +1290,12 @@ function M.AbrirVentana(vista)
 		end
 		ui.portada:SetOpciones({}, false)
 		ui.rejilla10:Llenar(novedades())
+		-- 1.4.8 (U4): lo de tu versión, al día cada vez que se abre.
+		local nota = M.LoNuevoPortada()
+		ui.bloqueAhora:Set(nota)
+		K.Mostrar(ui.secAhora, #nota.puntos > 0)
+		K.Mostrar(ui.bloqueAhora, #nota.puntos > 0)
+		M.PlegarViejas(true)
 		v:SetTitulo(format(L["Bienvenida a Alfa %s"], M.VERSION_ALFA), L["Lo nuevo de esta versión"], "ic-lobo")
 	end
 	v:Abrir()

@@ -94,8 +94,8 @@ local function abrirMapa(mapa)
 		local ok = pcall(Mu.Abrir, mapa)
 		if ok then return end
 	end
-	local Cp = A.Compat
-	if Cp.CanOpenWorldMap and Cp.CanOpenWorldMap() and Cp.OpenWorldMap(mapa) then return end
+	local Cp = N.Cliente
+	if Cp.PuedeAbrirMapa and Cp.PuedeAbrirMapa() and Cp.AbrirMapa(mapa) then return end
 	aviso(false, L["El mapa no se abre en combate."])
 end
 
@@ -868,7 +868,7 @@ local function lineaDe(kind, id)
 		local q = C.Quest(id)
 		if not q then return "" end
 		return F.Unir(q.level and format(L["Nv %d"], q.level) or nil, q.zone and M.Zona(q.zone) or nil,
-			A.Compat.IsQuestCompleted(id) and L["hecha"] or nil)
+			N.Cliente.MisionHecha(id) and L["hecha"] or nil)
 	elseif kind == "zone" then
 		local Mp = A.Maps
 		local lo, hi
@@ -1275,7 +1275,7 @@ local function armarBarra(tipo)
 	elseif tipo == "pnj" then
 		local ops = { { valor = false, texto = L["Todo oficio"] } }
 		for _, r in ipairs(M.ROLES) do ops[#ops + 1] = { valor = r.clave, texto = r.texto } end
-		local clase = A.Compat.GetPlayerInfo().class
+		local clase = N.Cliente.Jugador().class
 		if clase then ops[#ops + 1] = { valor = "class:" .. clase, texto = format(L["Instructores de %s"], M.NombreClase(clase)) } end
 		cs[1] = desplegable(tipo, "rol", ops, 220)
 		cs[2] = desplegable(tipo, "bando", Cat.BANDOS_PNJ, 180) -- 1.3.8: lo de tu facción primero

@@ -5,6 +5,7 @@
 -- tools/nodos.py con VMaNGOS y CMaNGOS) y la usa primero; la de GatherLite solo
 -- completa lo que la propia no tiene cerca, hasta que la propia cubra el 95 %.
 -- O62: armar la ruta de recolección es trabajo pesado: en combate espera.
+local CL__antes = {} for k, v in pairs(AlfaNucleo.Cliente) do CL__antes[k] = v end -- 1.4.8: los módulos leen N.Cliente; lo fingido en Compat se copia ahí
 PRUEBA_AREA("1.4.7 recolección")
 PRUEBA_ENTRAR()
 local A, N = Alfa, AlfaNucleo
@@ -92,7 +93,9 @@ PASO("la ruta no se calcula en pleno combate y termina al salir", function()
   -- El mundo del banco: cada mapa es un cuadro de 4000 x 4000 yardas en su propio continente.
   local mundoReal, posReal = A.Compat.MapToWorld, A.Compat.GetPlayerWorldPosition
   A.Compat.MapToWorld = function(mapa, x, y) if type(mapa) == "number" then return mapa, (y or 0) * 40, (x or 0) * 40 end end
+  AlfaNucleo.Cliente.MapaAMundo = A.Compat.MapToWorld -- puente 1.4.8
   A.Compat.GetPlayerWorldPosition = function() return 1429, 2000, 2000 end
+  AlfaNucleo.Cliente.PosicionJugador = A.Compat.GetPlayerWorldPosition -- puente 1.4.8
   local viejo = InCombatLockdown
   InCombatLockdown = function() return true end
   local ok, por = Ruta.Crear("hierbas", nil, 1429)
@@ -109,6 +112,8 @@ PASO("la ruta no se calcula en pleno combate y termina al salir", function()
   REVISA(r and r.n >= 3, "la ruta salió sin paradas")
   Ruta.Borrar()
   A.Compat.MapToWorld, A.Compat.GetPlayerWorldPosition = mundoReal, posReal
+  AlfaNucleo.Cliente.MapaAMundo = CL__antes.MapaAMundo -- puente 1.4.8
+  AlfaNucleo.Cliente.PosicionJugador = CL__antes.PosicionJugador -- puente 1.4.8
 end)
 
 PASO("el ratón sigue siendo del jugador", function() TIEMPO(5) RATON_LIMPIO("al final") end)

@@ -43,7 +43,7 @@ local armando       -- { ids, i, porZona }
 local function secreto(v) return issecretvalue ~= nil and type(v) ~= "nil" and issecretvalue(v) and true or false end
 
 local function rgb(nombre)
-	local T = A.Theme
+	local T = N.Kit
 	if T and type(T.Color) == "function" then
 		local ok, r, g, b = pcall(T.Color, nombre)
 		if ok and type(r) == "number" then return r, g, b end

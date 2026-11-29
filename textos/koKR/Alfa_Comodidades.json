@@ -31,7 +31,6 @@
  "En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "경유지가 있는 비행에서 타이머 아래에 다음 경유지와 도착까지 남은 시간을 한 줄로 보여 줍니다. 비행 타이머가 켜져 있어야 합니다.",
  "Enciende los cambios de abajo en el cuadro que sale al pasar el ratón por un personaje o criatura.": "캐릭터나 생물에 마우스를 올렸을 때 나오는 툴팁에 아래 변경 사항을 적용합니다.",
  "Enciende los cambios de abajo en el probador (Ctrl + clic en un objeto).": "미리보기 창(아이템을 Ctrl+클릭)에 아래 변경 사항을 적용합니다.",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado después de /reload.": "아래 변경 사항을 적용합니다. 각각 따로 끌 수 있습니다. 일부 애드온은 /reload 후에 버튼을 사각형에 맞춰 옮깁니다.",
  "Entregar las completadas": "완료한 퀘스트 제출",
  "Escalas:": "경유지:",
  "Escribe en el chat los sonidos de tu lista.": "내 목록의 소리를 대화창에 출력합니다.",
@@ -107,5 +106,6 @@
  "esta misión": "이 퀘스트",
  "¡Tú!": "당신!",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "모델 아래에서 캐릭터의 동작(걷기, 춤추기, 손 흔들기...)을 고르고 일시 정지할 수 있습니다.",
- "Abrir las comodidades (minimapa, cuadro de información, probador…)": "편의 기능 열기 (미니맵, 툴팁, 미리보기 창...)"
+ "Abrir las comodidades (minimapa, cuadro de información, probador…)": "편의 기능 열기 (미니맵, 툴팁, 미리보기 창...)",
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "아래 변경 사항을 켜세요. 하나씩 따로 끌 수 있어요. 일부 애드온은 다음에 접속할 때 버튼을 사각형에 맞춰요."
 }

@@ -16,7 +16,7 @@
 -- Los planes y su avance viven en Planes.lua (M.Planes).
 
 local ADDON, M = ...
-local A, L, N = M.A, M.L, M.N
+local L, N = M.L, M.N
 local K = M.K
 local Pl = M.Planes
 
@@ -458,9 +458,9 @@ FORMAS.oro = function(p)
 end
 
 local function opcionesOficio()
-	local C = M.Motor("Compat")
+	local C = N.Cliente
 	local out = {}
-	for _, linea in pairs(C and type(C.SKILL_LINES) == "table" and C.SKILL_LINES or {}) do
+	for _, linea in pairs(C and type(C.OFICIOS) == "table" and C.OFICIOS or {}) do
 		if type(linea) == "number" then out[#out + 1] = { valor = linea, texto = Pl.NombreOficio(linea) } end
 	end
 	table.sort(out, function(a, b) return a.texto < b.texto end)
@@ -563,8 +563,8 @@ local function mazmorras()
 end
 
 local function aqui()
-	local C = M.Motor("Compat")
-	local mapa, x, y = llamar(C and C.GetPlayerMapPosition)
+	local C = N.Cliente
+	local mapa, x, y = llamar(C and C.PosicionEnMapa)
 	if mapa and type(x) == "number" and type(y) == "number" then return mapa, x, y end
 	return nil
 end

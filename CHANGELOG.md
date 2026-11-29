@@ -1,5 +1,59 @@
 # Cambios de Alfa
 
+## 1.4.8 — Interfaz propia (29/11/2026)
+
+Alfa habla con el juego con su propio código, su ventana y su Kit son suyos, y sus comodidades también. Y 76 mejoras más.
+
+**Español**
+
+*Alfa, cada vez más tuyo*
+- Alfa habla con el juego con su propia capa (misiones, mapas, objetos, hechizos), escrita desde la documentación del juego.
+- Vender grises, reparar, aceptar invocaciones y resurrecciones, el texto instantáneo de las misiones y demás comodidades ahora son de Alfa, con tus mismos ajustes. Nunca vende lo que tiene candado ni lo que pide una misión.
+- Alfa valora el equipo con sus propios pesos por clase y rama, y lee los talentos directo del juego.
+- El Kit de Alfa ya no depende del tema del motor; la ventana se ve igual.
+
+*Más preciso*
+- Planes que guardan el objeto (nada de «Objeto 1234»), «unos N enemigos» que cuenta el descanso y la entrega más cercana a ti.
+- Tu ritmo de subida se mide de verdad (sin contar el descanso dos veces) y lo medido lleva «≈».
+- Mazmorras: alas que comparten mapa, intentos que sobreviven a /reload, límite de instancias más fiel y «Cargando…» que no se queda para siempre.
+- Datos propios más completos (comerciantes, quién da y recibe cada misión) y mucho más rápidos.
+
+*Más amable*
+- Lo que antes decía «Se puede al salir de combate» ahora espera y lo hace solo al terminar la pelea.
+- La búsqueda de la ventana encuentra también las filas de cada página y hasta 2 preguntas de Lya.
+- Toda la fila de un ajuste se puede clicar, la apagada dice qué prender, y lo nuevo de esta versión lleva «Nuevo».
+- «Tus atajos» por módulo con buscador, «Para leer mejor» en la bienvenida, botón «⋯» en el rastreador, ícono propio de capas, color del marcador con nombre (daltonismo), y el mapa de mazmorra vacío con botones útiles.
+- Perfiles cortados al pegarlos se detectan y no se aplican.
+- Lya enseña lo nuevo (planes, mapa por dentro, podio, ¡Nivel N!, dos pantallas, acomodar, modos, perfiles, calma).
+
+*Más ligero*
+- La flecha, la brújula, los anuncios, la barra de información y Bolsas trabajan solo cuando algo cambia; la subasta escanea con menos carga y se pausa en combate.
+
+**English**
+
+*Alfa, more and more its own*
+- Alfa talks to the game through its own layer (quests, maps, items, spells), written from the game's documentation.
+- Selling greys, repairing, accepting summons and resurrections, instant quest text and other comforts are now Alfa's, with your same settings. It never sells locked items or what a quest asks for.
+- Alfa rates gear with its own weights per class and spec, and reads talents straight from the game.
+- Alfa's Kit no longer depends on the engine's theme; the window looks the same.
+
+*More precise*
+- Plans keep the item (no more «Item 1234»), «about N enemies» counts rested XP and the closest turn-in to you.
+- Your leveling pace is truly measured (rest isn't counted twice) and measured values show «≈».
+- Dungeons: wings sharing a map, attempts surviving /reload, a truer instance limit and «Loading…» that doesn't stay forever.
+- Fuller and much faster own data (vendors, who gives and takes each quest).
+
+*Friendlier*
+- What used to say «Can be done after combat» now waits and does it when the fight ends.
+- The window's search also finds each page's rows and up to 2 of Lya's questions.
+- A whole setting row is clickable, a disabled one says what to turn on, and this version's new rows are marked «New».
+- «Your shortcuts» by module with search, «Easier reading» in the welcome, a «⋯» button in the tracker, its own layers icon, marker colour with its name (colour-blind friendly), and the empty dungeon map with useful buttons.
+- Profiles cut off when pasted are detected and not applied.
+- Lya teaches what's new (plans, inside map, podium, Level N!, two screens, arranging, modes, profiles, calm).
+
+*Lighter*
+- The arrow, compass, banners, info bar and Bags only work when something changes; the auction scan is lighter and pauses in combat.
+
 ## 1.4.7 — Cimientos propios (29/11/2026)
 
 Alfa ya corre sobre su propia base, aprende lo propio de WoW Forever mientras juegas y trae sus propios puntos de recolección. Y 72 mejoras.

@@ -398,3 +398,9 @@ M.EN["No copié nada: tus %d atajos de Blizzard son macros o hechizos que Alfa n
 M.EN["No había nada nuevo que copiar: tu mapa de Alfa ya tiene tus atajos de Blizzard, o no tienes ninguno en «Clic para lanzar»."] = "Nothing new to copy: your Alfa map already has your Blizzard bindings, or you have none in «Click Casting»."
 M.EN["Tus marcos de Curación volvieron a su lugar."] = "Your Healing frames are back in place."
 M.EN["Tus marcos de Curación vuelven a su lugar al salir de combate."] = "Your Healing frames go back in place after combat."
+
+-- 1.4.8 (paquete E)
+M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight is over."
+M.EN["Tu %s ya no tiene hechizo: «%s» ya no está en tu libro."] = "Your %s has no spell anymore: «%s» is no longer in your spellbook."
+M.EN["Un clic de Curación se quedó sin hechizo"] = "A Healing click lost its spell"
+M.EN["Elegir otro"] = "Choose another"

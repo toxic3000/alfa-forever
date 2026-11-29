@@ -26,13 +26,13 @@ local CERCA = 420 -- segundos (línea recta): lo que se recoge queda a menos de 
 local MAXIMO = 10
 
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 
 -- Cuántas caben en el registro.
 local function espacio()
 	local Cp = CP()
-	local tope = Cp and Cp.GetLogCap and Cp.GetLogCap() or 20
-	local n = #(Cp and Cp.GetLogQuests and Cp.GetLogQuests() or {})
+	local tope = Cp and Cp.TopeDiario and Cp.TopeDiario() or 20
+	local n = #(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {})
 	return max(0, tope - n)
 end
 

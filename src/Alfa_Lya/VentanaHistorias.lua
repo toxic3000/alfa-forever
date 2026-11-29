@@ -290,7 +290,9 @@ end
 
 local function seguir(q)
 	if InCombatLockdown and InCombatLockdown() then
-		N.Imprimir(L["Eso se puede al salir de combate."])
+		-- 1.4.8 (U26): queda en espera y se hace al terminar la pelea.
+		N.FueraDeCombate("lya.historiasSeguir", function() seguir(q) end)
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
 		return
 	end
 	local Lk = A.Lookup

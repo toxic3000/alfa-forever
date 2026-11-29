@@ -31,7 +31,7 @@
 -- cada mosaico mapCC_FF mide 533,33 yardas en una rejilla de 64 x 64; su
 -- esquina está en Y = (32 - CC) * 533,33 y X = (32 - FF) * 533,33 del mundo.
 -- Se coloca en el lienzo por el mapa del continente (1414, 1415): sus dos
--- esquinas en yardas (C_Map.GetWorldPosFromMapPos, por Compat.MapToWorld) y
+-- esquinas en yardas (C_Map.GetWorldPosFromMapPos, por N.Cliente.MapaAMundo) y
 -- su rectángulo en 947 (Geo.Rect). Los de la orilla se recortan al
 -- rectángulo del continente con SetTexCoord. En Forever los mosaicos solo
 -- cargan por su fileID numérico. Solo se cargan los que se ven (por la cola
@@ -333,7 +333,7 @@ local function ponerRecuadro(z, archivo, x, y, w, h, derecha, abajo)
 end
 
 local function tinteSinExplorar()
-	local T = A.Theme
+	local T = N.Kit
 	if T and type(T.Color) == "function" then
 		local ok, r, g, b = pcall(T.Color, "mapUnexplored")
 		if ok and type(r) == "number" then return { r, g, b } end
@@ -473,13 +473,13 @@ end
 local function armarTerreno()
 	if terreno then return terreno end
 	terreno = {}
-	local datos, C = M.TERRENO, A.Compat
-	if type(datos) ~= "table" or not (C and type(C.MapToWorld) == "function") then return terreno end
+	local datos, C = M.TERRENO, N.Cliente
+	if type(datos) ~= "table" or not (C and type(C.MapaAMundo) == "function") then return terreno end
 	for cont, lista in pairs(datos) do
 		local l, r, t, b = Geo.Rect(cont)
 		-- Las esquinas del mapa del continente en yardas: X (norte) e Y (oeste).
-		local ok1, c1, xa, ya = pcall(C.MapToWorld, cont, 0, 0)
-		local ok2, c2, xb, yb = pcall(C.MapToWorld, cont, 100, 100)
+		local ok1, c1, xa, ya = pcall(C.MapaAMundo, cont, 0, 0)
+		local ok2, c2, xb, yb = pcall(C.MapaAMundo, cont, 100, 100)
 		if l and ok1 and ok2 and c1 ~= nil and c1 == c2 and type(xa) == "number" and type(ya) == "number"
 			and type(xb) == "number" and type(yb) == "number" and xb ~= xa and yb ~= ya then
 			local cx0, cy0, cw, ch = l * W, t * H, (r - l) * W, (b - t) * H

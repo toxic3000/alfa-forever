@@ -226,12 +226,17 @@ PASO("lista", function()
   local TIT = { [301] = "Colmillos de jabalí", [302] = "Pieles de jabalí" }
   local listo = { [301] = true }
   local R = rawget(_G, "AlfaRuta") or {}
-  con(Cp, {
+  local diario = {
     GetLogQuests = function() return { 301, 302 } end,
     IsQuestReadyForTurnIn = function(q) return listo[q] == true end,
     IsOnQuest = function(q) return TIT[q] ~= nil end,
     GetQuestTitle = function(q) return TIT[q] end,
-  }, function()
+  }
+  con(Cp, diario, function()
+   con(N.Cliente, { -- puente 1.4.8: Rutas lee el diario con N.Cliente
+     MisionesDelDiario = diario.GetLogQuests, ListaParaEntregar = diario.IsQuestReadyForTurnIn,
+     EnMision = diario.IsOnQuest, TituloMision = diario.GetQuestTitle,
+   }, function()
     con(Ir, { Punto = function(q) return { map = 1426, x = 46, y = 52, nombre = "Zureetha Fargaze" }, "entrega" end }, function()
       con(R, { EsDeMiRuta = function() return false end }, function()
         NOW = NOW + 20
@@ -247,6 +252,7 @@ PASO("lista", function()
         cerrarAviso(f)
       end)
     end)
+   end)
   end)
 end)
 

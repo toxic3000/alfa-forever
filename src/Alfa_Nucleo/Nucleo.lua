@@ -35,6 +35,7 @@ N.HEX = "|cff8be04e"
 local locale = GetLocale and GetLocale() or "esMX"
 N.locale = locale
 N.espanol = (locale == "esMX" or locale == "esES")
+N.ingles = (locale == "enUS" or locale == "enGB")
 -- [locale] = { ["texto en español"] = "traducción" }. Los diccionarios viven
 -- en el paquete de idioma del motor (Alfa_<locale>, que solo se carga en su
 -- idioma; tools/build.py los pone ahí) y llegan en AlfaNucleoIdiomas, que
@@ -109,12 +110,17 @@ function N.Textos(en)
 			return v
 		end })
 	end
+	-- 1.4.8 (O11): en inglés no hay paquete de idioma que pueda llegar después
+	-- (el inglés viaja en M.EN de cada módulo): lo hallado se guarda también,
+	-- como en los otros idiomas. Lo que falta no se guarda (un M.EN que se
+	-- llena más abajo en el mismo módulo todavía puede traerlo).
+	local ingles = N.ingles
 	return setmetatable({}, { __index = function(t, k)
 		local d = diccionario()
 		local v = (d and d[k]) or (type(en) == "table" and en[k])
 		if v ~= nil then
 			-- Solo lo traducido: si falta, el paquete de idioma puede llegar después.
-			if guardable(k) and d then rawset(t, k, v) end
+			if guardable(k) and (d or ingles) then rawset(t, k, v) end
 			return v
 		end
 		return sinContexto(k)
@@ -255,7 +261,7 @@ end
 
 -- Ancho útil de una página de la ventana de Alfa.
 function N.AnchoPagina()
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	local win = O and O.frame
 	local w = win and win.BodyWidth
 	return type(w) == "number" and w or 874
@@ -264,7 +270,7 @@ end
 -- Alto visible de una página (sin desplazarla): para las plantillas que
 -- llenan la página (lista con ficha, asistente).
 function N.AltoPagina()
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	local win = O and O.frame
 	local h = win and win.psViewH
 	return type(h) == "number" and h or 470
@@ -287,7 +293,7 @@ function N.RehacerPagina(view)
 	local h = view.Refresh()
 	if type(h) ~= "number" then return end
 	view:SetHeight(h)
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	local W = A.Widgets
 	if O and O.frame and W and W.ShellBody then W.ShellBody(O.frame, h) end
 end
@@ -296,7 +302,7 @@ end
 -- un módulo no toca las piezas internas de la ventana). arriba: vuelve al
 -- principio de la página. -> true si estaba a la vista.
 function N.Repintar(id, arriba)
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	if not (O and type(O.Views) == "function") then return false end
 	local hubo = false
 	for _, v in ipairs(O.Views(id)) do
@@ -313,7 +319,7 @@ end
 
 -- La ventana de Alfa vuelve al principio de la página que muestra.
 function N.SubirPagina()
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	local W = A.Widgets
 	local win = O and O.frame
 	if W and W.ScrollTo and win and win.Scroll then W.ScrollTo(win.Scroll, 0) end
@@ -321,7 +327,7 @@ end
 
 -- Cierra la ventana de Alfa (si está abierta).
 function N.CerrarVentana()
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	local win = type(O) == "table" and O.frame
 	if type(win) == "table" and type(win.Hide) == "function" then win:Hide() end
 end
@@ -340,7 +346,7 @@ end
 -- desde la altura y. Devuelve la nueva altura. Los controles con `key` leen y
 -- guardan "id.clave" en los ajustes, como los de cualquier página del motor.
 function N.FilasDeAjustes(view, controles, y)
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	if not (O and O.Rows) then return y end
 	view.alfaFilas = view.alfaFilas or {}
 	return O.Rows(view, controles, y, view.alfaFilas)
@@ -370,7 +376,59 @@ function N.Datos(id)
 	return AlfaNucleoDB[id]
 end
 
-function N.DatosPersonaje(id)
+---------------------------------------------------------------------------
+-- 1.4.8 (R7): reparar datos guardados de tipo equivocado. Un archivo de
+-- SavedVariables editado a mano, cortado o de una versión vieja puede traer
+-- un texto donde iba un número, o un número donde iba una tabla, y el módulo
+-- tronaba al leerlo. N.Forma(t, plantilla) deja t con la forma de la plantilla:
+--   plantilla = { veces = 0, nombre = "", prendido = false, lista = {},
+--                 opciones = { tam = 1 } }
+--   - un campo con otro tipo (o NaN) vuelve al de la plantilla; uno que falta, también;
+--   - una tabla vacía en la plantilla = «una tabla, con lo que sea adentro»;
+--   - una tabla con campos = se repara por dentro (sin límite de hondura);
+--   - lo que la plantilla no nombra se deja como está.
+-- Los valores de la plantilla se copian (nunca se comparte su tabla).
+-- -> t (o una tabla nueva si t no era tabla), cuántos campos se arreglaron
+---------------------------------------------------------------------------
+local function copiaHonda(v)
+	if type(v) ~= "table" then return v end
+	local c = {}
+	for k, x in pairs(v) do c[k] = copiaHonda(x) end
+	return c
+end
+local function forma(t, plantilla, hondo)
+	local n = 0
+	if type(t) ~= "table" then t, n = {}, 1 end
+	if type(plantilla) ~= "table" or hondo > 20 then return t, n end
+	for k, def in pairs(plantilla) do
+		local v = t[k]
+		local tv, td = type(v), type(def)
+		if tv ~= td or (tv == "number" and v ~= v) then
+			t[k] = copiaHonda(def)
+			n = n + 1
+		elseif td == "table" and next(def) ~= nil then
+			local _, m = forma(v, def, hondo + 1)
+			n = n + m
+		end
+	end
+	return t, n
+end
+function N.Forma(t, plantilla) return forma(t, plantilla, 0) end
+
+-- N.Datos(id, plantilla): con plantilla, los datos ya vienen reparados (N.Forma).
+local datosBase = N.Datos
+function N.Datos(id, plantilla)
+	local d = datosBase(id)
+	if type(plantilla) == "table" then forma(d, plantilla, 0) end
+	return d
+end
+
+function N.DatosPersonaje(id, plantilla)
+	if type(plantilla) == "table" then
+		local d = N.DatosPersonaje(id)
+		forma(d, plantilla, 0)
+		return d
+	end
 	AlfaNucleoCharDB = type(AlfaNucleoCharDB) == "table" and AlfaNucleoCharDB or {}
 	AlfaNucleoCharDB[id] = type(AlfaNucleoCharDB[id]) == "table" and AlfaNucleoCharDB[id] or {}
 	return AlfaNucleoCharDB[id]
@@ -600,18 +658,33 @@ end
 -- Segundos -> "1 h 05 min" / "4 min 10 s".
 -- 1.3.7: N.Duracion(seg, true) redondea al minuto (un estimado): "25 min",
 -- "1 h 05 min"; menos de un minuto, "1 min".
+-- 1.4.8 (C62): con los textos traducidos («%d Std.», «%d мин»...); antes
+-- salía «h»/«min»/«s» en todos los idiomas.
+local LD
+local function Ldur()
+	local K = N.Kit
+	if K and K.L then return K.L end
+	if not LD then LD = N.Textos(N.EN) end
+	return LD
+end
+local function fmt(clave, ...)
+	local f = Ldur()[clave]
+	local ok, t = pcall(string.format, f, ...)
+	if ok then return t end
+	return clave:format(...) -- (una traducción con otros huecos no rompe nada)
+end
 function N.Duracion(seg, redondo)
 	if redondo then
 		local m = math.max(1, math.floor((tonumber(seg) or 0) / 60 + 0.5))
 		seg = m * 60
-		if m < 60 then return ("%d min"):format(m) end
+		if m < 60 then return fmt("%d min", m) end
 	end
 	seg = math.max(0, math.floor(tonumber(seg) or 0))
 	local h, m, s = math.floor(seg / 3600), math.floor(seg / 60) % 60, seg % 60
 	-- 1.3.7: sin la parte en cero: «2 h», «15 min» (no «2 h 00 min»).
-	if h > 0 then return m > 0 and ("%d h %02d min"):format(h, m) or ("%d h"):format(h) end
-	if m > 0 then return s > 0 and ("%d min %02d s"):format(m, s) or ("%d min"):format(m) end
-	return ("%d s"):format(s)
+	if h > 0 then return m > 0 and fmt("%d h %02d min", h, m) or fmt("%d h", h) end
+	if m > 0 then return s > 0 and fmt("%d min %02d s", m, s) or fmt("%d min", m) end
+	return fmt("%d s", s)
 end
 
 -- Ejecuta fn cuando el jugador sale de combate (o ya, si no está en combate).
@@ -662,28 +735,68 @@ function N.Correr(fn, ...)
 	return ok, err
 end
 
-local pendientes = {}
-local porClave = {}
+-- 1.4.8 (R10): al salir de combate lo pendiente se reparte en varios cuadros
+-- (antes todo corría en el mismo: tras una pelea larga, un tirón). Cada cuadro
+-- corre hasta POR_CUADRO cosas o PRESUPUESTO_MS; si vuelves a pelear a mitad,
+-- lo que falta espera a la siguiente salida. El orden se respeta y una clave
+-- que se vuelve a pedir fuera de combate quita su copia vieja de la espera.
+local POR_CUADRO, PRESUPUESTO_MS = 20, 4
+local pendientes = {}  -- { fn, clave } en orden (false = quitada)
+local porClave = {}    -- clave -> su entrada en pendientes
+local repartiendo = false
+local function enPelea() return InCombatLockdown and InCombatLockdown() and true or false end
+local function quitarPendiente(clave)
+	local e = clave and porClave[clave]
+	if not e then return end
+	porClave[clave] = nil
+	for i = 1, #pendientes do if pendientes[i] == e then pendientes[i] = false break end end
+end
 function N.FueraDeCombate(a, b)
 	local clave, fn = nil, a
 	if type(a) == "string" then clave, fn = a, b end
 	if type(fn) ~= "function" then return end
-	if not InCombatLockdown() then return fn() end
+	if not enPelea() then
+		quitarPendiente(clave)
+		return fn()
+	end
 	if clave and porClave[clave] then
-		pendientes[porClave[clave]] = fn
+		porClave[clave].fn = fn
 		return
 	end
 	-- La misma función ya en espera no se encola dos veces.
-	for i = 1, #pendientes do if pendientes[i] == fn then return end end
-	pendientes[#pendientes + 1] = fn
-	if clave then porClave[clave] = #pendientes end
+	for i = 1, #pendientes do local e = pendientes[i] if e and e.fn == fn then return end end
+	local e = { fn = fn, clave = clave }
+	pendientes[#pendientes + 1] = e
+	if clave then porClave[clave] = e end
 end
-N.Evento("PLAYER_REGEN_ENABLED", function()
-	local lista = pendientes
-	pendientes = {}
-	porClave = {}
-	for i = 1, #lista do N.Correr(lista[i]) end -- 1.4.7 (R2): con su pila
-end)
+-- -> cuántas cosas esperan a que termine la pelea (para el banco y Diagnóstico)
+function N.PendientesDeCombate()
+	local n = 0
+	for i = 1, #pendientes do if pendientes[i] then n = n + 1 end end
+	return n
+end
+local reloj = rawget(_G, "debugprofilestop")
+local function repartir()
+	repartiendo = false
+	if enPelea() then return end
+	local t0 = type(reloj) == "function" and reloj() or nil
+	local hechas = 0
+	while #pendientes > 0 do
+		local e = table.remove(pendientes, 1)
+		if e then
+			if e.clave and porClave[e.clave] == e then porClave[e.clave] = nil end
+			N.Correr(e.fn) -- 1.4.7 (R2): con su pila
+			hechas = hechas + 1
+			if enPelea() then return end -- (lo que falta, a la próxima salida)
+			if hechas >= POR_CUADRO or (t0 and reloj() - t0 >= PRESUPUESTO_MS) then break end
+		end
+	end
+	if #pendientes > 0 and not repartiendo then
+		repartiendo = true
+		if C_Timer and C_Timer.After then C_Timer.After(0, repartir) else repartir() end
+	end
+end
+N.Evento("PLAYER_REGEN_ENABLED", repartir)
 
 ---------------------------------------------------------------------------
 -- Migraciones de los ajustes (1.1.9). Cuando una versión cambia dónde vive
@@ -717,6 +830,46 @@ local function hechas(db)
 	return h
 end
 
+-- 1.4.8 (R6): cuántas veces falló cada paso (AlfaDB.alfaMigracionesFallos[n]).
+local MAX_FALLOS_MIGRACION = 3
+N.MAX_FALLOS_MIGRACION = MAX_FALLOS_MIGRACION
+local function fallosDe(db)
+	local f = db.alfaMigracionesFallos
+	if type(f) ~= "table" then
+		f = {}
+		db.alfaMigracionesFallos = f
+	end
+	for n, v in pairs(f) do
+		if type(n) ~= "number" or type(v) ~= "number" then f[n] = nil end
+	end
+	return f
+end
+
+-- Los pasos que se saltaron por fallar 3 veces (y no se han hecho). -> { n, ... }
+function N.MigracionesSaltadas()
+	local db = N.BaseAjustes and N.BaseAjustes()
+	local out = {}
+	if type(db) ~= "table" or type(db.alfaMigracionesFallos) ~= "table" then return out end
+	local h = type(db.alfaMigraciones) == "table" and db.alfaMigraciones or {}
+	for n, v in pairs(db.alfaMigracionesFallos) do
+		if type(n) == "number" and (tonumber(v) or 0) >= MAX_FALLOS_MIGRACION and not h[n] then out[#out + 1] = n end
+	end
+	table.sort(out)
+	return out
+end
+
+-- «Reintentar»: los saltados vuelven a intentarse (con otras 3 oportunidades).
+-- -> cuántos pasos corrieron, cuántos siguen saltados
+function N.ReintentarMigraciones()
+	local db = N.BaseAjustes and N.BaseAjustes()
+	if type(db) ~= "table" then return 0, 0 end
+	if type(db.alfaMigracionesFallos) == "table" then
+		for n in pairs(db.alfaMigracionesFallos) do db.alfaMigracionesFallos[n] = nil end
+	end
+	local corridas = N.CorrerMigraciones()
+	return corridas, #N.MigracionesSaltadas()
+end
+
 function N.Migracion(n, fn)
 	n = tonumber(n)
 	assert(n and n >= 1 and type(fn) == "function", "Migracion: número y función")
@@ -745,18 +898,28 @@ function N.CorrerMigraciones(o)
 		local ok, hecho, r = pcall(N.AntesDeMigrar)
 		if ok and hecho and type(r) == "table" then respaldo = r end
 	end
+	-- 1.4.8 (R6): un paso que falla detiene a los siguientes hasta la próxima
+	-- vez, como siempre; pero a la tercera vez que falla se salta y los demás
+	-- corren (antes uno roto dejaba a todos sin mudar para siempre). Los
+	-- saltados se ofrecen con «Reintentar» (N.ReintentarMigraciones).
+	local fallos = fallosDe(db)
 	for _, m in ipairs(migraciones) do
-		if not h[m.n] then
+		if not h[m.n] and (tonumber(fallos[m.n]) or 0) < MAX_FALLOS_MIGRACION then
 			local ok, err = pcall(m.fn, db, o)
 			if not ok then
+				fallos[m.n] = (tonumber(fallos[m.n]) or 0) + 1
 				if geterrorhandler then geterrorhandler()(err) end
-				return corridas
+				if fallos[m.n] < MAX_FALLOS_MIGRACION then return corridas end
+				if N.Emitir then pcall(N.Emitir, "ALFA_MIGRACION_SALTADA", m.n) end
+			else
+				fallos[m.n] = nil
+				h[m.n] = true
+				if m.n > (tonumber(db.alfaSchema) or 0) then db.alfaSchema = m.n end
+				corridas = corridas + 1
 			end
-			h[m.n] = true
-			if m.n > (tonumber(db.alfaSchema) or 0) then db.alfaSchema = m.n end
-			corridas = corridas + 1
 		end
 	end
+	if next(fallos) == nil then db.alfaMigracionesFallos = nil end
 	if corridas > 0 and respaldo and N.Emitir then N.Emitir("ALFA_MIGRADO", respaldo, corridas) end
 	return corridas
 end

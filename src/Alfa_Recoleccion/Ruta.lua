@@ -242,8 +242,8 @@ function Ruta.Crear(tipo, recurso, mapID, alListo, op)
 		return false, L["Hacen falta al menos 3 lugares distintos de ese recurso en la zona."]
 	end
 	Ruta.Detener()
-	local C = A.Compat
-	local c, px, py = C.GetPlayerWorldPosition()
+	local C = N.Cliente
+	local c, px, py = C.PosicionJugador()
 	if c ~= b.c then px, py = nil, nil end
 	local total = #lista
 	lista = lasMasCercanas(lista, op.cerca, px, py)
@@ -405,8 +405,8 @@ local function vigilar()
 		if not deGuia then N.Imprimir(L["La flecha ya no sigue tu ruta para juntar."]) end -- 1.3.6: sin «farmeo»
 		return
 	end
-	local C = A.Compat
-	local c, px, py = C.GetPlayerWorldPosition()
+	local C = N.Cliente
+	local c, px, py = C.PosicionJugador()
 	if c and c == ruta.c then
 		local k = ruta.siguiente
 		local dx, dy = ruta.wx[k] - px, ruta.wy[k] - py
@@ -433,8 +433,8 @@ end
 -- Empieza a guiar desde la parada más cercana a ti.
 function Ruta.Guiar()
 	if not ruta or ruta.n == 0 or trabajo then return false end
-	local C = A.Compat
-	local c, px, py = C.GetPlayerWorldPosition()
+	local C = N.Cliente
+	local c, px, py = C.PosicionJugador()
 	local k = ruta.siguiente or 1
 	if c and c == ruta.c then
 		local mejor = math.huge

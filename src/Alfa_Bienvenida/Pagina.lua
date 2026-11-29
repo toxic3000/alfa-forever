@@ -140,7 +140,7 @@ local function grupos(ui, padre)
 	acomodar:Fila({ titulo = L["Mueve lo de Alfa con el ratón"],
 		texto = L["La flecha y sus placas, tu guía, los avisos, los anuncios, Lya, la pesca, Combate, Curación y más: los arrastras a donde quieras, con imán a la rejilla. También con /alfa acomodar."],
 		control = function(fila) return K.Boton(fila, L["Acomodar [pantalla]"], function()
-			if N.CerrarVentana then N.CerrarVentana() elseif A.UI and A.UI.Options and A.UI.Options.frame then A.UI.Options.frame:Hide() end
+			if N.CerrarVentana then N.CerrarVentana() elseif N.Ventana and N.Ventana.frame then N.Ventana.frame:Hide() end
 			if M.Acomodar then M.Acomodar.Abrir() end
 		end, { tipo = "secundario", icono = "ic-ventana" }) end })
 	-- 1.4.0 (78): moverlo directo, por personaje y las placas de la flecha (Kit/Movible.lua).

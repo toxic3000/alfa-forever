@@ -18,7 +18,7 @@
 -- familia; las bolsas especiales no cuentan), UnitXP/UnitXPMax/UnitLevel.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 local ID = M.ID
 
@@ -254,7 +254,7 @@ function I.Restablecer()
 end
 
 local function empezar()
-	if enCombate() or (A.DragLocked and A.DragLocked()) then return end
+	if enCombate() or (N.ArrastreBloqueado and N.ArrastreBloqueado()) then return end
 	barra:StartMoving()
 	barra.moviendo = true
 end
@@ -304,27 +304,53 @@ local function crear()
 end
 
 -- Pinta cada dato y acomoda los que hay, de izquierda a derecha.
-function I.Actualizar()
+-- 1.4.8 (O39): solo se escribe el texto que cambió, y solo se acomoda la barra
+-- si cambió un ancho o algo apareció o se fue (antes, todo cada segundo).
+-- forzar: todo otra vez (al mostrarla o al cambiar el estilo o la letra).
+local PAD, SEP = 6, 4
+I.acomodos = 0 -- (para el banco: cuántas veces se acomodó)
+function I.Actualizar(forzar)
 	if not (barra and barra:IsShown()) then return end
-	local x, PAD, SEP = 8, 6, 4
+	local mover = forzar == true
 	for _, d in ipairs(DATOS) do
 		local e = datos[d.id]
 		local ok, t = pcall(d.texto)
 		t = ok and t or nil
-		if t then
-			K.Escribir(e.b.fs, t)
-			local w = K.AnchoTexto(e.b.fs) + PAD * 2
-			e.b:SetWidth(w)
+		if forzar == true or t ~= e.texto then
+			e.texto = t
+			if t then
+				K.Escribir(e.b.fs, t)
+				local w = K.AnchoTexto(e.b.fs) + PAD * 2
+				if w ~= e.ancho then
+					e.ancho = w
+					e.b:SetWidth(w)
+					mover = true
+				end
+			end
+		end
+		local visible = t ~= nil
+		if visible ~= e.visible then
+			e.visible = visible
+			mover = true
+		end
+	end
+	if not mover then return end
+	I.acomodos = I.acomodos + 1
+	local x = 8
+	for _, d in ipairs(DATOS) do
+		local e = datos[d.id]
+		if e.visible then
 			e.b:ClearAllPoints()
 			e.b:SetPoint("LEFT", barra, "LEFT", x, 0)
 			e.b:Show()
-			x = x + w + SEP
+			x = x + (e.ancho or 0) + SEP
 		else
 			e.b:Hide()
 		end
 	end
 	barra:SetWidth(max(60, x - SEP + 8))
 end
+if K.AlCambiarEstilo then K.AlCambiarEstilo(function() I.Actualizar(true) end) end
 
 -- En combate nada de Alfa atrapa clics: la barra se ve, pero no recibe el ratón.
 local function raton(si)
@@ -346,7 +372,7 @@ local function aplicar()
 		sucio.dur, sucio.bolsas = true, true
 		barra:Show()
 		raton(not enCombate())
-		I.Actualizar()
+		I.Actualizar(true)
 		N.Cada(RELOJ, CADA, I.Actualizar)
 		local Ac = rawget(_G, "AlfaAcomodar")
 		if type(Ac) == "table" and type(Ac.Agregar) == "function" then

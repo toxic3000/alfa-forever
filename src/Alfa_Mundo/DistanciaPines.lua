@@ -41,9 +41,9 @@ end
 
 -- Tu posición en yardas: c, norte, oeste (nil si no se sabe o es secreta).
 local function yo()
-	local C = A.Compat
-	if not (C and type(C.GetPlayerWorldPosition) == "function") then return nil end
-	local ok, c, x, y = pcall(C.GetPlayerWorldPosition)
+	local C = N.Cliente
+	if not (C and type(C.PosicionJugador) == "function") then return nil end
+	local ok, c, x, y = pcall(C.PosicionJugador)
 	if not ok then return nil end
 	c, x, y = numero(c), numero(x), numero(y)
 	if not (c and x and y) then return nil end
@@ -54,9 +54,9 @@ end
 local function dondePin(p)
 	local c, wx, wy = tonumber(p.c), tonumber(p.wx), tonumber(p.wy)
 	if c and wx and wy then return c, wx, wy end
-	local C = A.Compat
-	if not (C and type(C.MapToWorld) == "function" and p.map and p.x and p.y) then return nil end
-	local ok, c2, x2, y2 = pcall(C.MapToWorld, p.map, p.x, p.y, p.f)
+	local C = N.Cliente
+	if not (C and type(C.MapaAMundo) == "function" and p.map and p.x and p.y) then return nil end
+	local ok, c2, x2, y2 = pcall(C.MapaAMundo, p.map, p.x, p.y, p.f)
 	if not ok then return nil end
 	return tonumber(c2), tonumber(x2), tonumber(y2)
 end

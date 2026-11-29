@@ -9,7 +9,7 @@
 --
 -- Los datos son los del motor y solo se leen: el Codex (misiones de tu
 -- registro, sus objetivos, quién suelta cada objeto, nivel y lugares de cada
--- enemigo), Levels.MobXP (la experiencia por enemigo) y Compat.MapToWorld (las
+-- enemigo), Levels.MobXP (la experiencia por enemigo) y N.Cliente.MapaAMundo (las
 -- yardas). Nada en combate ni con el Codex sin cargar (la última respuesta se
 -- guarda un rato). Ajuste rutas.nivelClaro.
 --
@@ -36,7 +36,7 @@ local LEJOS = 1500          -- yardas: más lejos ya no es «cerca de ti»
 local VIGENCIA = 20         -- segundos que vale la respuesta
 
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function encendido() return N.Ajuste(M.ID .. ".nivelClaro") ~= false end
 
@@ -80,8 +80,8 @@ end
 
 local function mundo(p)
 	local Cp = CP()
-	if not (p and p.map and p.x and p.y and Cp and Cp.MapToWorld) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapToWorld, p.map, p.x, p.y, p.f)
+	if not (p and p.map and p.x and p.y and Cp and Cp.MapaAMundo) then return nil end
+	local ok, c, wx, wy = pcall(Cp.MapaAMundo, p.map, p.x, p.y, p.f)
 	if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
 	return nil
 end
@@ -90,10 +90,10 @@ end
 local function enemigosDeMisiones(C, Cp)
 	local out = {}
 	local n = 0
-	for _, qid in ipairs(Cp.GetLogQuests and Cp.GetLogQuests() or {}) do
+	for _, qid in ipairs(Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
 		n = n + 1
 		if n > MAX_MISIONES then break end
-		local lista = not (Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid))
+		local lista = not (Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid))
 		local q = lista and C.Quest and C.Quest(qid)
 		for _, o in ipairs(type(q) == "table" and q.objectives or {}) do
 			if o.type == "kill" and o.id then
@@ -126,11 +126,11 @@ local function sinCodex(Cp, desde, yc, ywx, ywy)
 	local Lv = A.Levels
 	local mejor, puntos = nil, -1
 	local n = 0
-	for _, qid in ipairs(Cp.GetLogQuests and Cp.GetLogQuests() or {}) do
+	for _, qid in ipairs(Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
 		n = n + 1
 		if n > MAX_MISIONES then break end
-		local lista = Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid)
-		local lvl = not lista and (M.num(Cp.GetQuestLevel and Cp.GetQuestLevel(qid), nil) or Lg.Nivel(qid)) or nil
+		local lista = Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid)
+		local lvl = not lista and (M.num(Cp.NivelMision and Cp.NivelMision(qid), nil) or Lg.Nivel(qid)) or nil
 		if lvl and lvl >= nivel - ABAJO and lvl <= nivel + ARRIBA then
 			local xp = Lv and Lv.MobXP and select(2, pcall(Lv.MobXP, nivel, lvl, false))
 			xp = M.num(xp, 0)
@@ -262,6 +262,24 @@ local function xpPorHora()
 end
 Nv.XPPorHora = xpPorHora
 
+-- 1.4.8 (C29): la experiencia de descanso (o 0). Con descanso, cada enemigo da
+-- el doble hasta gastarlo (el extra sale del descanso).
+local function descanso()
+	local f = rawget(_G, "GetXPExhaustion")
+	local ok, v = pcall(f or function() end)
+	return ok and max(0, N.LeerNumero(v, 0) or 0) or 0
+end
+Nv.Descanso = descanso
+
+-- Cuántos enemigos de `xp` cada uno faltan para `falta`, contando el descanso:
+-- n·xp + min(descanso, n·xp) >= falta  ->  n = ceil(max(falta - descanso, falta / 2) / xp).
+function Nv.Enemigos(falta, xp, desc)
+	falta, xp = M.num(falta, 0), M.num(xp, 0)
+	if falta <= 0 or xp <= 0 then return 0 end
+	desc = max(0, M.num(desc, 0))
+	return math.ceil(max(falta - desc, falta / 2) / xp)
+end
+
 function Nv.Aviso(v, live)
 	if not encendido() or not (v and live and v.index == live) then return nil end
 	local falta, xp, xpMax, meta = Nv.Falta(v)
@@ -276,7 +294,7 @@ function Nv.Aviso(v, live)
 	-- 1.3.7: en algo que se entiende (100): «unos 14 Jabalíes» y «≈ 25 min a tu ritmo».
 	local partes = {}
 	if r and M.num(r.xp, 0) > 0 and r.nombre then
-		partes[#partes + 1] = format(L["unos %d %s"], math.ceil(falta / r.xp), r.nombre)
+		partes[#partes + 1] = format(L["unos %d %s"], Nv.Enemigos(falta, r.xp, descanso()), r.nombre)
 	end
 	local rph = xpPorHora()
 	if rph then partes[#partes + 1] = format(L["≈ %s a tu ritmo"], M.Minutos(falta / rph * 3600)) end

@@ -464,9 +464,13 @@ end)
 
 PASO("51. Vender los grises y reparar con un clic, con resumen", function()
   local Gr = Co.Grises
-  local Q = A.QoL
-  local on = Q and Q.On
-  if Q then Q.On = function(k) if k == "sellJunk" or k == "autoRepair" then return false end return on(k) end end
+  -- 1.4.8: la venta y la reparación solas ya son de Alfa (Alfa_Comodidades),
+  -- no del motor: se apagan con sus ajustes (antes se tapaba A.QoL.On).
+  local function solas(si)
+    A.Set("qol.sellJunk", si)
+    A.Set("qol.autoRepair", si)
+  end
+  solas(false)
   local bolsas = { [0] = { [1] = { itemID = 2934, quality = 0, stackCount = 3 }, [2] = { itemID = 2589, quality = 1, stackCount = 5 } } }
   local vendidos, reparado = {}, false
   local dinero = 50000
@@ -496,8 +500,8 @@ PASO("51. Vender los grises y reparar con un clic, con resumen", function()
     REVISA(reparado, "no reparó")
     local h = avisoCon("comercio.grisesHecho")
     REVISA(h and tostring(h.texto):find("Repar", 1, true) and tostring(h.titulo) ~= "", "no salió el resumen de lo que ganaste y pagaste")
-    -- Con el motor haciéndolo solo, no se ofrece nada.
-    if Q then Q.On = on end
+    -- Con Alfa haciéndolo solo, no se ofrece nada.
+    solas(nil)
     bolsas[0][1] = { itemID = 2934, quality = 0, stackCount = 1 }
     limpiar()
     FIRE_EVENT("MERCHANT_CLOSED")
@@ -506,7 +510,7 @@ PASO("51. Vender los grises y reparar con un clic, con resumen", function()
     REVISA(not avisoCon("comercio.grises"), "lo ofreció aunque el motor ya vende y repara solo")
     FIRE_EVENT("MERCHANT_CLOSED")
   end)
-  if Q then Q.On = on end
+  solas(nil)
   MF:Hide()
 end)
 
@@ -514,7 +518,9 @@ PASO("54. La lista de un oficio por tramos: se rearma sola al terminar el tramo"
   local Ls, Li = Co.ListaSola, Co.Lista
   local rank = 1
   local compat = A.Compat.GetSkillRank
+  local compat__cl = AlfaNucleo.Cliente.RangoOficio
   A.Compat.GetSkillRank = function(l) if l == 197 then return rank, 75 end return nil end
+  AlfaNucleo.Cliente.RangoOficio = A.Compat.GetSkillRank -- puente 1.4.8
   Li.Vaciar()
   local ok, hasta = Ls.Armar(197)
   REVISA(ok and hasta and hasta < 300, "no armó la lista de Sastrería hasta el fin del tramo: " .. tostring(hasta))
@@ -529,6 +535,7 @@ PASO("54. La lista de un oficio por tramos: se rearma sola al terminar el tramo"
   REVISA(avisoCon("comercio.listaSola"), "no avisó «¡Tramo listo!»")
   Li.Vaciar()
   A.Compat.GetSkillRank = compat
+  AlfaNucleo.Cliente.RangoOficio = compat__cl -- puente 1.4.8
 end)
 
 PASO("55. La receta que buscas: aviso en la subasta y con un comerciante", function()

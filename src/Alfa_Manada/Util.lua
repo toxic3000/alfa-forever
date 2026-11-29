@@ -110,8 +110,8 @@ end
 local conApellidos
 local function usaApellidos()
 	if conApellidos ~= nil then return conApellidos end
-	local C = A.Compat
-	local ok, full = pcall(C.UnitFullName, "player")
+	local C = N.Cliente
+	local ok, full = pcall(C.NombreCompleto, "player")
 	full = ok and texto(full) or nil
 	if not full then return false end
 	conApellidos = full:find(" ", 1, true) ~= nil
@@ -185,8 +185,8 @@ end
 
 -- Mi propia clave.
 function U.MiClave()
-	local C = A.Compat
-	local ok, full = pcall(C.UnitFullName, "player")
+	local C = N.Cliente
+	local ok, full = pcall(C.NombreCompleto, "player")
 	full = ok and texto(full) or nil
 	if not full and UnitName then
 		local ok2, n = pcall(UnitName, "player")
@@ -201,10 +201,10 @@ end
 
 -- El color de una clase ("WARRIOR"), legible sobre la ventana: r, g, b.
 function U.ColorClase(file)
-	local T = A.Theme
+	local T = N.Kit
 	local r, g, b
 	if type(file) == "string" and file ~= "" then
-		local ok, cr, cg, cb = pcall(T.ClassColor, file)
+		local ok, cr, cg, cb = pcall(T.ColorClase, file)
 		if ok and type(cr) == "number" then r, g, b = cr, cg, cb end
 	end
 	if not r then return 0.85, 0.85, 0.85 end
@@ -214,7 +214,7 @@ end
 -- El mismo color, ajustado para leerse como texto.
 function U.ColorTexto(file)
 	local r, g, b = U.ColorClase(file)
-	local T = A.Theme
+	local T = N.Kit
 	local ok, lr, lg, lb = pcall(T.Legible, r, g, b)
 	if ok and type(lr) == "number" then return lr, lg, lb end
 	return r, g, b
@@ -260,8 +260,8 @@ function U.NombreMapa(map)
 	if type(map) ~= "number" then return nil end
 	local ya = nombreDe[map]
 	if ya then return ya end
-	local C = A.Compat
-	local ok, name = pcall(C.MapName, map)
+	local C = N.Cliente
+	local ok, name = pcall(C.NombreMapa, map)
 	if ok and texto(name) then
 		nombreDe[map] = name
 		return name
@@ -290,8 +290,8 @@ end
 -- Dónde estoy: map, x, y (0-100); nil en instancias o si el juego no lo da.
 function U.MiPosicion()
 	if U.EnInstancia() then return nil end
-	local C = A.Compat
-	local ok, map, x, y = pcall(C.GetPlayerMapPosition)
+	local C = N.Cliente
+	local ok, map, x, y = pcall(C.PosicionEnMapa)
 	if not ok then return nil end
 	map, x, y = numero(map), numero(x), numero(y)
 	if not (map and x and y) then return nil end
@@ -300,8 +300,8 @@ end
 
 -- Dónde está una unidad del grupo (el juego solo lo da para tu grupo).
 function U.PosUnidad(unit)
-	local C = A.Compat
-	local ok, map, x, y = pcall(C.GetUnitMapPosition, unit)
+	local C = N.Cliente
+	local ok, map, x, y = pcall(C.PosicionUnidad, unit)
 	if not ok then return nil end
 	map, x, y = numero(map), numero(x), numero(y)
 	if not (map and x and y) then return nil end
@@ -311,8 +311,8 @@ end
 -- Un punto del mapa en yardas del mundo: continente, wx, wy.
 function U.AlMundo(map, x, y)
 	if not (map and x and y) then return nil end
-	local C = A.Compat
-	local ok, c, wx, wy = pcall(C.MapToWorld, map, x, y)
+	local C = N.Cliente
+	local ok, c, wx, wy = pcall(C.MapaAMundo, map, x, y)
 	if not ok then return nil end
 	c, wx, wy = numero(c), numero(wx), numero(wy)
 	if not (c and wx and wy) then return nil end
@@ -363,8 +363,8 @@ end
 
 -- Segundos del servidor (sirve entre sesiones).
 function U.Reloj()
-	local C = A.Compat
-	local ok, t = pcall(C.Now)
+	local C = N.Cliente
+	local ok, t = pcall(C.Ahora)
 	if ok and type(t) == "number" then return t end
 	return time and time() or 0
 end

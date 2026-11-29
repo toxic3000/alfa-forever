@@ -31,7 +31,6 @@
  "En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "Sur un vol avec escales, une ligne sous le minuteur indique la prochaine étape et le temps restant pour y arriver. Nécessite le minuteur de vol activé.",
  "Enciende los cambios de abajo en el cuadro que sale al pasar el ratón por un personaje o criatura.": "Active les changements ci-dessous dans l'infobulle qui s'affiche quand tu survoles un personnage ou une créature.",
  "Enciende los cambios de abajo en el probador (Ctrl + clic en un objeto).": "Active les changements ci-dessous dans la cabine d'essayage (Ctrl + clic sur un objet).",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado después de /reload.": "Active les changements ci-dessous ; chacun peut être désactivé séparément. Certains addons placent leurs boutons sur la minicarte carrée après un /reload.",
  "Entregar las completadas": "Rendre les quêtes terminées",
  "Escalas:": "Escales :",
  "Escribe en el chat los sonidos de tu lista.": "Affiche dans la fenêtre de discussion les sons de votre liste.",
@@ -107,5 +106,6 @@
  "esta misión": "cette quête",
  "¡Tú!": "Toi !",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "Sous le modèle, choisis ce que fait ton personnage (marcher, danser, saluer...) et mets-le en pause.",
- "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Ouvrir les commodités (minicarte, infobulle, cabine d'essayage...)"
+ "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Ouvrir les commodités (minicarte, infobulle, cabine d'essayage...)",
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Active les changements ci-dessous ; chacun peut se désactiver séparément. Certains addons adaptent leurs boutons au carré à ta prochaine connexion."
 }

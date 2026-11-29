@@ -321,6 +321,43 @@ function K.Asistente(padre, opts)
 		self:SetSize(ancho, total)
 		return self.alfaArriba + total + self.alfaAbajo
 	end
+	-- 1.4.8 (U8): con el teclado, fuera de combate: Enter = «Siguiente» (o
+	-- «Listo»), Alt+← = «Atrás». Las demás teclas siguen siendo del juego
+	-- (moverte, el chat...); en combate el asistente no toma ninguna.
+	local tec = CreateFrame("Frame", nil, a)
+	a.Teclado = tec
+	local function enPelea() return InCombatLockdown and InCombatLockdown() and true or false end
+	local function poner()
+		local si = a:IsVisible() and not enPelea() and opts.teclado ~= false
+		tec:EnableKeyboard(si and true or false)
+		if si and tec.SetPropagateKeyboardInput then tec:SetPropagateKeyboardInput(true) end
+	end
+	function a:TeclaPulsada(tecla)
+		local alt = IsAltKeyDown and IsAltKeyDown()
+		if (tecla == "ENTER" or tecla == "NUMPADENTER") and not alt then
+			local b = self.BotonSiguiente
+			if b:IsShown() and (not b.IsEnabled or b:IsEnabled()) and b.alfaActivo ~= false then
+				self:Siguiente()
+				return true
+			end
+		elseif tecla == "LEFT" and alt and self.BotonAtras:IsShown() then
+			self:Atras()
+			return true
+		end
+		return false
+	end
+	tec:SetScript("OnKeyDown", function(self, tecla)
+		if enPelea() then return end
+		local usada = a:TeclaPulsada(tecla)
+		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not usada) end
+	end)
+	tec:SetScript("OnShow", poner)
+	tec:SetScript("OnHide", function(self) self:EnableKeyboard(false) end)
+	tec:RegisterEvent("PLAYER_REGEN_DISABLED")
+	tec:RegisterEvent("PLAYER_REGEN_ENABLED")
+	tec:SetScript("OnEvent", function(self, ev)
+		if ev == "PLAYER_REGEN_DISABLED" then self:EnableKeyboard(false) else poner() end
+	end)
 	a:Ir(1)
 	return a
 end

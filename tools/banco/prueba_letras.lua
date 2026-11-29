@@ -187,9 +187,9 @@ end
 ---------------------------------------------------------------------------
 -- Volver al punto de partida: todo cerrado y la página abierta
 ---------------------------------------------------------------------------
--- Lo de Alfa cuelga de su raíz (AlfaUIParent); el rastreador, la flecha y el
+-- Lo de Alfa cuelga de su raíz (AlfaCapa, 1.4.8; antes AlfaUIParent); el rastreador, la flecha y el
 -- botón del minimapa se quedan (no son ventanas que abre un clic).
-local RAIZ = rawget(_G, "AlfaUIParent") or UIParent
+local RAIZ = rawget(_G, "AlfaCapa") or rawget(_G, "AlfaUIParent") or UIParent
 local function fija(f)
   local nombre = rawget(f, "_name")
   return type(nombre) == "string" and (nombre == "AlfaRastreador" or nombre == "AlfaNavArrow" or nombre == "AlfaLyaLoba"

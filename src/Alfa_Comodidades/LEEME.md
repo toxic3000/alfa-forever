@@ -2,6 +2,10 @@
 
 Comodidades de calidad de vida dentro de Alfa. Solo hace lo que el motor de Alfa todavía no tenía; lo demás ya viene en Alfa y no se repite. Todo es código propio.
 
+## Las comodidades del motor, propias (1.4.8)
+
+`Calidad.lua` (núcleo: `AlfaComodidades`), `Mercader.lua` (vender lo gris y reparar), `Marcas.lua` (Ctrl+Alt+clic: basura, guardar, nada), `Peticiones.lua` (invocaciones, resurrecciones, grupos, hermandad, duelos) y `Juego.lua` (texto instantáneo, botín rápido, avisos rojos del combate, liberar en campos de batalla, esconder el seguimiento del juego). Usan los mismos ajustes `qol.*` del motor, con sus valores de fábrica, y lo guardado de siempre (`AlfaCharDB.qol`: marcas, el texto instantáneo que tenías). Solo actúan cuando el puente se las cede (`AlfaBase.ComodidadesCedidas`): entonces el motor deja de hacerlas y nunca se hacen dos veces. Lo de `qol.*` que va con la guía (botones de paso, vuelos, piedra, compras, recompensas) sigue en el motor.
+
 ## Dónde está
 
 Su propia página, hecha con el Kit (`Pagina.lua`): **Ajustes > Comodidades** (`/alfa comodidades`). Arriba, el estado y un botón para **encender las recomendadas** (colores de clase, cuadro de información, probador, siguiente parada del vuelo y sin voces de error); debajo, un grupo por comodidad con su interruptor principal y sus opciones dentro, atenuadas mientras está apagado. Lo que este cliente no tiene (probador, la variable de la cámara, los grifos, un sonido) no se muestra. Todos sus controles también salen en la búsqueda de ajustes de la ventana de Alfa.

@@ -215,7 +215,10 @@ function Banco.Depositar(clave, cat)
 		return
 	end
 	if M.EnCombate() then
-		N.Imprimir(L["Se puede al salir de combate."])
+		-- 1.4.8 (U26): guardar en el banco es tu clic; se hace al terminar la
+		-- pelea (y solo si el banquero sigue abierto: Depositar lo vuelve a ver).
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("bolsas.depositar", function() Banco.Depositar(clave, cat) end)
 		return
 	end
 	if clave ~= "categoria" then M.Set("deposito", clave) end

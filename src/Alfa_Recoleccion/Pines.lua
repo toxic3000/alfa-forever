@@ -9,7 +9,7 @@
 local _, M = ...
 local N = AlfaNucleo
 local A = N.A
-local T = A.Theme
+local T = N.Kit
 local R = M.R
 local L = N.Textos(M.EN)
 
@@ -18,11 +18,11 @@ M.P = P
 
 local NAV = (A.Nav and A.Nav.MEDIA) or "Interface\\AddOns\\Alfa\\Media\\Nav\\"
 local ARO = NAV .. "ring"
-local CIRCULO = T.Media("circle")
+local CIRCULO = T.Medio("circle")
 
 local function fuente(fs, tam)
-	if T.SetFace and T.FontSpec then
-		T.SetFace(fs, (T.FontSpec("number")), tam, "OUTLINE")
+	if T.PonerCara and T.Letra then
+		T.PonerCara(fs, (T.Letra("number")), tam, "OUTLINE")
 	else
 		fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", tam, "OUTLINE")
 	end

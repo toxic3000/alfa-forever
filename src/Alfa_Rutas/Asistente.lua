@@ -51,8 +51,8 @@ end
 local function guiasDe(cat, cuantas)
 	local Gd = G()
 	if not Gd then return {} end
-	local C = M.Motor("Compat")
-	local p = C and C.GetPlayerInfo and C.GetPlayerInfo() or {}
+	local C = N.Cliente
+	local p = C and C.Jugador and C.Jugador() or {}
 	local out = {}
 	for _, g in ipairs(Gd.List and Gd.List() or {}) do
 		if (g.category == cat or (cat == "Leveling" and g.category == nil)) and (not Gd.GuideMatches or Gd.GuideMatches(g, p)) then

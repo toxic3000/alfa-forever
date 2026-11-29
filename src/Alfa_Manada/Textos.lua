@@ -1047,3 +1047,9 @@ M.EN["Alfa aprendió de Forever: %d misiones, %d PNJ, %d objetos del mundo y el 
 M.EN["Lo compartes con tu hermandad (Ajustes > La Jauría)."] = "You share it with your guild (Settings > La Jauría)."
 M.EN["No lo compartes con tu hermandad (Ajustes > La Jauría)."] = "You don't share it with your guild (Settings > La Jauría)."
 M.EN["lo que Alfa aprendió de Forever (misiones, PNJ y botín que las bases no traen)"] = "what Alfa learned from Forever (quests, NPCs and loot the databases don't have)"
+
+-- 1.4.8 (paquete E)
+M.EN["nada todavía"] = "nothing yet"
+M.EN["Lo que sale, por tipo: %s"] = "What goes out, by type: %s"
+M.EN["Lo que llega, por tipo: %s"] = "What comes in, by type: %s"
+M.EN["Tu posición sale cada %d s: nadie de la manada habló en los últimos 10 minutos."] = "Your position goes out every %d s: nobody in the pack spoke in the last 10 minutes."

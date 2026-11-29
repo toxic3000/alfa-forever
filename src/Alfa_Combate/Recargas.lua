@@ -10,11 +10,13 @@
 --     (AlfaNucleoCharDB.combate.recargas, la misma tabla de Prioridad.lua).
 --   * Las que conoces se recuerdan (combate.largas) para que elijas en la
 --     página cuáles no quieres ver (combate.recargasOcultas, por nombre).
+-- 1.4.8 (O35): SPELL_UPDATE_COOLDOWN se escucha solo mientras alguna corre
+-- (el juego lo manda en cada hechizo: antes despertaba a Combate siempre).
 -- Sin OnUpdate: un reloj de medio segundo solo mientras alguna corre. Nada
 -- recibe el ratón.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local Rg = {}
 M.Recargas = Rg
 
@@ -71,7 +73,7 @@ function Rg.Falta(id)
 			return 0, vista
 		end
 	end
-	local s, d = A.Compat.GetSpellCooldown(id)
+	local s, d = N.Cliente.RecargaHechizo(id)
 	if d > GCD then return max(0, s + d - GetTime()), d end
 	return 0, vista
 end
@@ -159,8 +161,10 @@ local function lista()
 	return out
 end
 
+local sincronizarOido -- (abajo, con el marco de los eventos)
+
 -- Repasa lo que corre (quita lo que ya volvió) y lo pinta.
-function Rg.Pintar()
+local function pintar()
 	if not M.Opt("recargas") then
 		if f then f:Hide() end
 		sinReloj()
@@ -216,6 +220,11 @@ function Rg.Pintar()
 	if #xs == 0 then sinReloj() end
 end
 
+function Rg.Pintar()
+	pintar()
+	if sincronizarOido then sincronizarOido() end
+end
+
 Rg.Ver = Rg.Pintar
 
 local pendiente = false
@@ -258,10 +267,22 @@ local ev = CreateFrame("Frame")
 if not pcall(ev.RegisterUnitEvent, ev, "UNIT_SPELLCAST_SUCCEEDED", "player") then
 	pcall(ev.RegisterEvent, ev, "UNIT_SPELLCAST_SUCCEEDED")
 end
-ev:SetScript("OnEvent", function(_, _, unidad, _, id)
+ev:SetScript("OnEvent", function(_, evento, unidad, _, id)
+	if evento == "SPELL_UPDATE_COOLDOWN" then return K.Llamar(Rg.Pedir) end
 	if unidad ~= "player" then return end
 	K.Llamar(Rg.Lanzaste, id)
 end)
+
+-- 1.4.8 (O35): el aviso de las recargas, solo con alguna larga corriendo.
+local oyendo = false
+sincronizarOido = function()
+	local quiere = next(activas) ~= nil and M.Opt("recargas") and true or false
+	if quiere == oyendo then return end
+	oyendo = quiere
+	if quiere then pcall(ev.RegisterEvent, ev, "SPELL_UPDATE_COOLDOWN")
+	else pcall(ev.UnregisterEvent, ev, "SPELL_UPDATE_COOLDOWN") end
+end
+function Rg.Oyendo() return oyendo end -- (para el banco)
 
 N.AlConectar(function()
 	M.Ensenar({ id = "combate.recargas", icono = "ic-reloj",

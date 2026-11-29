@@ -77,3 +77,10 @@ Ajustes en `AlfaDB.settings.builds` (`aviso`, `escalaAuto`). La elección de bui
 
 - **La entrada en silencio:** «Tienes N puntos de talento» ya no sale al entrar (queda en Hoy y en Talentos; sigue al subir de nivel). La tarjeta de rangos viejos que el motor revisa al entrar espera a que termine `N.Entrando()` o tu primera pelea (`Avisos.lua`, reloj `builds.trasEntrar` solo mientras espera). Si `K.Aviso` no devuelve ventanita (Alfa entrando), la tarjeta se da por cerrada.
 - Prueba: `tools/banco/prueba_133_personaje.lua`.
+
+## 1.4.8
+
+- **`N.Equipo` (`Puntaje.lua`) con pesos propios (`PesosAlfa.lua`):** el juicio de equipo de Alfa (puntuar, comparar con lo puesto, la flecha de las bolsas, qué puede llevar cada clase) sin el Gear del motor. La API y por qué pesa cada cosa: `docs/notas-1.4.8/d.md`. Los pesos de un plan se le dan con «Usar los pesos de mi plan» (`E.PonerPesos("build", ...)`) y vuelven solos al entrar y al subir de nivel.
+- **Talentos del juego:** filas y columnas por la posición de cada nodo, la última lectura guardada por clase (`N.Datos("builds").arboles`) y la API clásica (`GetTalentInfo`) si el cliente no tiene `C_Traits`. Ya no se usa la foto del árbol del motor.
+- Un plan aplicado a medias avisa «Te faltan N puntos del plan» con **Seguir**; aplicar, ver el equipo de otro y buscar equipo en combate esperan a que termine la pelea.
+- Prueba: `tools/banco/prueba_148_d_equipo.lua`.

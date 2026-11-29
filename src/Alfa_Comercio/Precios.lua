@@ -21,7 +21,6 @@
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local type, pairs, floor, tonumber, tostring = type, pairs, math.floor, tonumber, tostring
@@ -35,9 +34,9 @@ M.ID = "comercio"
 ---------------------------------------------------------------------------
 
 function M.Ahora()
-	local C = A.Compat
-	if C and C.Now then
-		local t = C.Now()
+	local C = N.Cliente
+	if C and C.Ahora then
+		local t = C.Ahora()
 		if type(t) == "number" then return t end
 	end
 	return time and time() or 0
@@ -56,8 +55,8 @@ end
 
 -- "Reino-Facción": cada casa de subastas tiene sus precios.
 function M.ClaveReino()
-	local C = A.Compat
-	local f = C and C.GetPlayerFaction and C.GetPlayerFaction() or "Neutral"
+	local C = N.Cliente
+	local f = C and C.Faccion and C.Faccion() or "Neutral"
 	if type(f) ~= "string" then f = "Neutral" end
 	return (nombreReino()) .. "-" .. f
 end
@@ -111,23 +110,31 @@ end
 -- juego no se congela.
 ---------------------------------------------------------------------------
 
-local PRESUPUESTO_MS = 8
+-- 1.4.8 (O45): 3 ms por cuadro (antes 8: en un equipo modesto se notaba el
+-- tirón al escanear la subasta). Sin reloj del juego, 150 pasos.
+M.PRESUPUESTO_MS = 3
+local PASOS_SIN_RELOJ = 150
 local tareas = {}
 local motor = CreateFrame("Frame")
 motor:Hide()
 local reloj = type(debugprofilestop) == "function" and debugprofilestop or nil
 local inicio, pasos = 0, 0
 
+-- Para las pruebas: otro reloj (en ms).
+function M.UsarReloj(fn) reloj = type(fn) == "function" and fn or nil end
+
 -- Llamar dentro de una tarea cada tanto: cede si ya se usó el cuadro.
 function M.Ceder()
 	pasos = pasos + 1
 	if reloj then
-		if reloj() - inicio < PRESUPUESTO_MS then return end
-	elseif pasos < 400 then
+		if reloj() - inicio < M.PRESUPUESTO_MS then return end
+	elseif pasos < PASOS_SIN_RELOJ then
 		return
 	end
 	coroutine.yield()
 end
+
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
 local function correr()
 	local t = tareas[1]
@@ -136,8 +143,12 @@ local function correr()
 		return
 	end
 	-- 1.3.7: el escaneo de la subasta y la lectura de recetas esperan a que
-	-- termine el combate (siguen donde iban).
-	if InCombatLockdown and InCombatLockdown() then return end
+	-- termine el combate (siguen donde iban). 1.4.8 (O45): en pausa de verdad,
+	-- sin mirar cada cuadro: el motor se apaga y lo prende el fin del combate.
+	if enCombate() then
+		motor:Hide()
+		return
+	end
 	inicio, pasos = reloj and reloj() or 0, 0
 	local ok, err = coroutine.resume(t.co)
 	if not ok then
@@ -160,9 +171,13 @@ function M.Tarea(nombre, fn, alFallar)
 	end
 	if tareas[1] and tareas[1].nombre == nombre then return false end
 	tareas[#tareas + 1] = { nombre = nombre, co = coroutine.create(fn), alFallar = alFallar }
-	motor:Show()
+	if not enCombate() then motor:Show() end
 	return true
 end
+
+N.Evento("PLAYER_REGEN_ENABLED", function()
+	if #tareas > 0 then motor:Show() end
+end)
 
 function M.Ocupado(nombre)
 	for i = 1, #tareas do
@@ -473,8 +488,8 @@ function M.JuntarReinoSinNombre()
 	if real == "?" then return 0 end
 	local d = M.Datos()
 	local n = 0
-	local C = A.Compat
-	local miFaccion = C and C.GetPlayerFaction and C.GetPlayerFaction()
+	local C = N.Cliente
+	local miFaccion = C and C.Faccion and C.Faccion()
 	-- 1.4.0: con el reino supuesto (el juego lo sigue dando vacío) también,
 	-- pero solo los precios y solo si en la cuenta no hay otro reino de tu
 	-- facción: así «?-Facción» no puede ser de otro reino. Las recetas
@@ -846,6 +861,15 @@ function M.PodarComprar()
 	return quitar
 end
 
+local conComerciante = false
 N.Evento("MERCHANT_SHOW", function()
+	conComerciante = true
 	if N.Una then N.Una("comercio.comerciante", 0.3, leerComerciante) else leerComerciante() end
+end)
+N.Evento("MERCHANT_CLOSED", function() conComerciante = false end)
+-- 1.4.8 (C57): lo que el juego no tenía listo al abrir (objetos sin datos
+-- todavía, otra página, la lista que cambia tras comprar) llega con
+-- MERCHANT_UPDATE: se vuelve a leer, una sola vez por ráfaga.
+N.Evento("MERCHANT_UPDATE", function()
+	if conComerciante then N.UnaSiNo("comercio.comerciante", 0.3, leerComerciante) end
 end)

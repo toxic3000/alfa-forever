@@ -115,11 +115,11 @@
  "¿Borrar los precios?": "Preise löschen?",
  "¿Qué hago con mis objetos?": "Was mache ich mit meinen Gegenständen?",
  "¿Vender, subastar o transformar? (escanear, precio <objeto>)": "Verkaufen, versteigern oder umwandeln? (escanear = scannen, precio <Gegenstand> = Preis)",
- "¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto.": "Verkaufen, versteigern oder umwandeln? Was dir bei jedem Gegenstand am meisten Gold bringt.",
  "Último escaneo %s · %s objetos con precio.": "Letzter Scan %s · %s Gegenstände mit Preis.",
  "Leyendo precios… %d%%": "Lese Preise... %d%%",
  "Pidiendo los precios a la subasta…": "Frage Preise beim Auktionshaus an...",
  "Comisión de la subasta estimada: %d %%.": "Geschätzter Auktionshaus-Anteil: %d%%.",
  "En la subasta cuenta el precio más bajo que vio, menos la comisión (%d %%, estimada). Al desencantar usa tablas del juego clásico, también estimadas.": "Beim Auktionshaus zählt der niedrigste gesehene Preis abzüglich des Anteils (%d%%, geschätzt). Beim Entzaubern nutzt Alfa Tabellen aus dem klassischen Spiel, ebenfalls geschätzt.",
- "Leyendo precios…": "Lese Preise…"
+ "Leyendo precios…": "Lese Preise…",
+ "Lo que más oro te deja: vender, subastar o transformar.": "Was dir am meisten Gold bringt: verkaufen, versteigern, umwandeln."
 }

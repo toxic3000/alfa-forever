@@ -39,7 +39,7 @@ M.EN = {
 	["Revisar: %d páginas revisadas, todo bien."] = "Check: %d pages checked, all good.",
 	["Revisar: %d páginas revisadas, %d cosas por arreglar:"] = "Check: %d pages checked, %d things to fix:",
 	["  … y %d más."] = "  … and %d more.",
-	["%s: error de Lua (%s)"] = "%s: Lua error (%s)",
+	["%s: algo falló por dentro (%s)"] = "%s: Lua error (%s)",
 	["Revisar espera a que termine el combate."] = "Check waits for combat to end.",
 	["Revisar: voy a abrir %d páginas de Alfa, una por una. No juegues mientras tanto."] = "Check: I'll open %d pages of Alfa, one by one. Don't play in the meantime.",
 	["abre cada página de Alfa y te dice solo lo que falla (errores, textos cortados, ventanas fuera de la pantalla)"] = "opens every page of Alfa and tells you only what fails (errors, cut-off text, windows off the screen)",
@@ -444,7 +444,7 @@ M.EN["mide los mapas del juego para los datos propios de Alfa"] = "measures the 
 M.EN["Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)..."] = "Measuring the game's maps for Alfa's own data (out of combat, a few seconds)..."
 M.EN["Ya estoy midiendo los mapas; te aviso al terminar."] = "I'm already measuring the maps; I'll tell you when I'm done."
 M.EN["No pude medir los mapas: el juego no dio dónde está cada uno."] = "I couldn't measure the maps: the game didn't say where each one is."
-M.EN["Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o con /reload."] = "Maps measured: %d maps and %d continents. They're saved when you leave the game or /reload."
+M.EN["Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz."] = "Maps measured: %d maps and %d continents. They're saved when you leave the game or /reload."
 
 -- 1.4.6: los datos propios (DatosPropios.lua)
 M.EN["Los datos de Alfa se cargan al salir de combate."] = "Alfa's data loads when you leave combat."
@@ -482,3 +482,25 @@ M.EN["El juego no cargó el paquete Alfa_Datos (%s): reinstala Alfa."] = "The ga
 M.EN["Los datos de Alfa"] = "Alfa's data"
 M.EN["Activar"] = "Turn on"
 M.EN["Listo: activados y cargados."] = "Done: turned on and loaded."
+-- 1.4.8: la ventanita para copiar del Kit (K.Copiar)
+M.EN["Ya está seleccionado: cópialo con Ctrl+C y luego presiona Esc."] = "Already selected: copy it with Ctrl+C, then press Esc."
+
+-- 1.4.8 (paquete G): migraciones, duraciones, mapas, comandos, filas del Kit, datos
+M.EN["%d cambio de tus ajustes de una versión nueva falló tres veces y lo dejé pendiente. Puedes reintentarlo."] = "%d change to your settings from a new version failed three times and I left it pending. You can retry it."
+M.EN["%d cambios de tus ajustes de una versión nueva fallaron tres veces y los dejé pendientes. Puedes reintentarlos."] = "%d changes to your settings from a new version failed three times and I left them pending. You can retry them."
+M.EN["Reintentar"] = "Retry"
+M.EN["Listo: tus ajustes quedaron al día"] = "Done: your settings are up to date"
+M.EN["Todavía falla"] = "Still failing"
+M.EN["Copia la lista de errores y mándasela a Toxic."] = "Copy the error list and send it to Toxic."
+M.EN["%d h"] = "%d h"
+M.EN["%d s"] = "%d s"
+M.EN["%d h %02d min"] = "%d h %02d min"
+M.EN["%d min %02d s"] = "%d min %02d s"
+M.EN["Sigo midiendo los mapas donde me quedé (%d %%)..."] = "I'm picking up measuring the maps where I left off (%d %%)..."
+M.EN["Este pide algo más o cambia algo tuyo: te lo dejo escrito en el chat para que lo revises."] = "This one needs something more or changes something of yours: I'll leave it typed in your chat so you can check it."
+M.EN["Ctrl+clic: lo uso ya."] = "Ctrl+click: use it right away."
+M.EN["Ctrl+clic usa ya los que no piden nada."] = "Ctrl+click uses right away the ones that need nothing else."
+M.EN["Prende «%s» para usarlo."] = "Turn on \"%s\" to use it."
+M.EN["Nuevo"] = "New"
+M.EN["nuevo"] = "new"
+M.EN["El paquete Alfa_Datos es de otra versión de Alfa: reinstala Alfa."] = "The Alfa_Datos pack is from another version of Alfa: reinstall Alfa."

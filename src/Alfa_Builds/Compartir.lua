@@ -13,7 +13,7 @@
 
 -- 1.3.6: en lo que lees dice «plan de talentos» en vez de «build» (la cadena ALFA1; sigue igual).
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local S = {}
 M.Compartir = S
 
@@ -80,7 +80,7 @@ function S.ExportarActual()
 	local partes = {}
 	for _, e in ipairs(lista) do partes[#partes + 1] = e.spell .. "-" .. e.r end
 	local nombre = UnitName("player")
-	nombre = A.Compat.Readable(nombre) or "?"
+	nombre = N.Cliente.Legible(nombre) or "?"
 	return table.concat({ PREFIJO, M.ClaseJugador() or "", spec, "solo", "equilibrado",
 		limpio(string.format(L["Talentos de %s"], nombre), 40), table.concat(partes, ",") }, ";")
 end

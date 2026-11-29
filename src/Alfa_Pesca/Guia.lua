@@ -120,17 +120,15 @@ end
 -- Distancias (para el banco más cercano)
 ---------------------------------------------------------------------------
 local function dondeEstoy()
-	local C = A.Compat
-	if not (C and C.GetPlayerWorldPosition) then return nil end
-	local ok, c, x, y = pcall(C.GetPlayerWorldPosition)
+	local ok, c, x, y = pcall(N.Cliente.PosicionJugador)
 	if ok and c and x then return c, x, y end
 	return nil
 end
 
 local function distancia(s, c, x, y)
-	local Cm = A.Compat
-	if not (Cm and Cm.MapToWorld and c) then return nil end
-	local ok, sc, sx, sy = pcall(Cm.MapToWorld, s.map, s.x, s.y, s.f)
+	local Cm = N.Cliente
+	if not (Cm and Cm.MapaAMundo and c) then return nil end
+	local ok, sc, sx, sy = pcall(Cm.MapaAMundo, s.map, s.x, s.y, s.f)
 	if not ok or sc ~= c or not sx then return nil end
 	return math.sqrt((sx - x) ^ 2 + (sy - y) ^ 2)
 end
@@ -539,7 +537,7 @@ local function construir(padre)
 		local hor = M.Temporada and M.Temporada.Tarjeta()
 		if hor then ui.horario:Set(hor) end
 		K.Mostrar(ui.horario, hor ~= nil)
-		ui.sinCodex:Set(not C and L["Los datos del mundo (Codex) no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa."] or nil)
+		ui.sinCodex:Set(not C and L["Los datos del mundo no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa."] or nil)
 	end
 	return p
 end

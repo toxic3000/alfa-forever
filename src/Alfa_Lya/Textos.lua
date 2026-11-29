@@ -255,7 +255,7 @@ M.EN = {
 	["lo mismo que /alfa lya"] = "same as /alfa lya",
 
 	-- Página
-	["Tu loba compañera: consejos cortos, ánimo y nunca te deja atrás."] = "Your she-wolf companion: short tips, encouragement, and she never leaves you behind.",
+	["Tu loba compañera: consejos, ánimo y siempre a tu lado."] = "Your she-wolf companion: tips, cheer and always by your side.",
 	["Lya te espera"] = "Lya is waiting for you",
 	["Aparece en cuanto termines la bienvenida de Alfa."] = "She shows up as soon as you finish Alfa's welcome.",
 	["Esperando"] = "Waiting",
@@ -2243,5 +2243,40 @@ M.EN["Las minas, hierbas y tesoros del mapa ahora salen de los puntos propios de
 M.EN["Lo que te dije ya no se pierde al recargar: pregúntame «¿Qué me dijiste hace rato?»."] = "What I told you is no longer lost when you reload: ask me \"What did you tell me earlier?\"."
 M.EN["En tus atajos de Alfa, «Con el ratón» te cuenta los gestos escondidos, como Mayús + arrastrar."] = "In your Alfa shortcuts, \"With the mouse\" tells you the hidden gestures, like Shift + drag."
 M.EN["Tu experiencia por hora en Hoy ya no cuenta el rato ausente, en la subasta o volando."] = "Your experience per hour in Today no longer counts time spent away, at the auction house or flying."
+
+-- 1.4.8 (paquete E)
+M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
+M.EN["Prenderlo"] = "Turn it on"
+M.EN["Prenderlos"] = "Turn them on"
+M.EN["Armar mi plan"] = "Make my plan"
+M.EN["Ver el mapa por dentro"] = "See the inside map"
+M.EN["Ver el podio"] = "See the podium"
+M.EN["Probarlo"] = "Try it"
+M.EN["Acomodar la pantalla"] = "Arrange your screen"
+M.EN["Media hora de calma"] = "Half an hour of calm"
+M.EN["¿Cómo junto el oro para algo que quiero?"] = "How do I save up gold for something I want?"
+M.EN["Dime qué quieres y cuánto cuesta: te armo un plan con lo que más te rinde y te llevo paso a paso."] = "Tell me what you want and how much it costs: I'll make a plan with what pays you best and lead you step by step."
+M.EN["¿Cómo sé dónde estoy dentro de una mazmorra?"] = "How do I know where I am inside a dungeon?"
+M.EN["Dentro de una mazmorra abre su mapa por dentro: acercas con la rueda, cambias de piso y ves cuántos jefes llevas."] = "Inside a dungeon, open its inside map: zoom with the wheel, switch floors and see how many bosses you've done."
+M.EN["¿Qué es el podio de la manada?"] = "What is the pack podium?"
+M.EN["Al terminar una mazmorra con tu grupo te ofrezco el podio: tu manada en sus pedestales, cada lobo con su premio. Siempre con tu clic."] = "When you finish a dungeon with your group I offer the podium: your pack on their pedestals, each wolf with an award. Always with your click."
+M.EN["¿Qué gané al subir de nivel?"] = "What did I get when I leveled up?"
+M.EN["Cada nivel es fiesta: te digo lo que ganaste y, con un clic, lo nuevo en tu instructor y lo que conviene hacer ahora."] = "Every level is a party: I tell you what you gained and, with a click, what's new at your trainer and what's best to do now."
+M.EN["¿Puedo poner Alfa en mi otro monitor?"] = "Can I put Alfa on my other monitor?"
+M.EN["Sí: con dos pantallas, Alfa se va a la segunda y el juego se queda limpio en la primera. Lo pruebas y, si no te gusta, vuelve solo."] = "Yes: with two screens, Alfa moves to the second one and the game stays clean on the first. Try it, and if you don't like it, it goes back by itself."
+M.EN["¿Cómo muevo las cosas de Alfa en mi pantalla?"] = "How do I move Alfa's things on my screen?"
+M.EN["Con «Acomodar la pantalla» arrastras con el ratón cada cosa de Alfa a donde te guste, y ahí se queda."] = "With «Arrange your screen» you drag each Alfa thing with the mouse wherever you like, and it stays there."
+M.EN["Alfa me muestra demasiado, ¿se puede simplificar?"] = "Alfa shows me too much, can it be simpler?"
+M.EN["Sí: en el modo Sencillo te dejo lo esencial y con calma; en Completo tienes todo el control. Lo cambias cuando quieras."] = "Yes: in Simple mode I leave you the essentials, calmly; in Full you have all the control. Change it whenever you like."
+M.EN["¿Cómo paso mis ajustes a otro personaje?"] = "How do I move my settings to another character?"
+M.EN["Con los perfiles guardas tus ajustes en un texto y lo pegas en otro personaje o se lo pasas a un amigo. Nada de ese texto se ejecuta."] = "With profiles you save your settings as text and paste it on another character or give it to a friend. Nothing in that text is ever run."
+M.EN["Me salen muchos avisos, ¿me das un rato de calma?"] = "I get a lot of notices, can I have some calm?"
+M.EN["Toca el botón y me callo media hora: lo que pase te lo guardo en «Lo que me perdí» para después."] = "Tap the button and I'll be quiet for half an hour: whatever happens I keep in «What I missed» for later."
+M.EN["La ventana de Alfa y sus ajustes ya son del todo de Alfa: abren más rápido y se ven parejos."] = "Alfa's window and settings are now fully Alfa's own: they open faster and look consistent."
+M.EN["Al mirar un objeto, Alfa compara sus cifras con lo que llevas puesto y te dice si te conviene."] = "When you look at an item, Alfa compares its stats with what you're wearing and tells you if it's worth it."
+M.EN["Vender lo gris, reparar y contestar invitaciones y duelos lo hace Alfa con su propio código y tus mismos ajustes."] = "Selling greys, repairing and answering invitations and duels is now done by Alfa's own code, with your same settings."
+M.EN["Con las bolsas llenas, Alfa ya no toma sola una misión que te da un objeto, y te dice cuánto tiempo tienes en las que llevan reloj."] = "With full bags, Alfa no longer takes a quest that gives you an item on its own, and it tells you how much time you have on timed quests."
+M.EN["Si un clic de Curación se queda sin hechizo, Alfa te avisa con «Elegir otro»."] = "If a Healing click is left without a spell, Alfa tells you with «Choose another»."
+M.EN["Pregúntale a Lya por lo nuevo: tu plan para conseguir oro, el mapa por dentro, el podio, las dos pantallas y más."] = "Ask Lya about what's new: your plan to get gold, the inside map, the podium, two screens and more."
 
 M.L = AlfaNucleo.Textos(M.EN)

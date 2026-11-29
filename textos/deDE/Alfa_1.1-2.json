@@ -10,7 +10,6 @@
  "Editar": "Bearbeiten",
  "Efecto activo": "Aktiver Effekt",
  "Ej.: Comprar bolsas de 10 casillas": "z. B.: Taschen mit 10 Plätzen kaufen",
- "El Codex no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Der Codex weiß nicht, woher es stammt; wenn du es schon hast, siehst du es in deiner Reittiersammlung.",
  "El Legado se abre con tu primer punto (casi siempre, al llegar a nivel 25), con la tecla Y o con su botón del menú.": "Das Vermächtnis wird mit deinem ersten Punkt freigeschaltet (meist beim Erreichen von Stufe 25), mit der Taste Y oder seinem Button im Menü.",
  "El aro y la cabecera del minimapa con tu estilo.": "Ring und Kopfzeile der Minikarte in deinem Stil.",
  "El borde del minimapa, redondo o cuadrado («Minimapa cuadrado», arriba), y la barra con la zona y la hora toman el estilo que elijas, como la ventana del mapa. Al apagarlo vuelve el de siempre.": "Der Rand der Minikarte, rund oder eckig („Eckige Minikarte“, oben), und die Leiste mit Zone und Uhrzeit übernehmen den gewählten Stil, wie das Kartenfenster. Ausgeschaltet kommt der gewohnte zurück.",
@@ -199,7 +198,6 @@
  "Las profesiones de recolección dan oro desde el nivel 1. ¡Hierbas o minería!": "Sammelberufe bringen ab Stufe 1 Gold. Kräuter oder Bergbau!",
  "Las que me faltan": "Die mir fehlen",
  "Las que tengo": "Die ich habe",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, sin /reload.": "Die Chatfenster, ihre Tabs und das Eingabefeld übernehmen den unten gewählten Stil und wechseln mit ihm. Ausgeschaltet kommt der gewohnte Chat zurück, ohne /reload.",
  "Lee los objetivos de la misión antes de salir: te ahorras vueltas.": "Lies die Questziele, bevor du losziehst: Das spart Umwege.",
  "Legado": "Vermächtnis",
  "Letra del estilo": "Schrift des Stils",
@@ -244,5 +242,7 @@
  "Lugar: %s": "Ort: %s",
  "Lya": "Lya",
  "Lya en tu pantalla": "Lya auf deinem Bildschirm",
- "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "Flugmeister, Gasthaus, Reparatur, Bank... der nächstgelegene (/alfa cerca ayuda)."
+ "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "Flugmeister, Gasthaus, Reparatur, Bank... der nächstgelegene (/alfa cerca ayuda).",
+ "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa weiß noch nicht, woher es kommt; wenn du es schon hast, siehst du es in deinem Reittierführer.",
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "Chatfenster, ihre Reiter und das Eingabefeld übernehmen den Stil, den du unten wählst, und wechseln mit ihm. Schaltest du es aus, ist der gewohnte Chat sofort zurück."
 }

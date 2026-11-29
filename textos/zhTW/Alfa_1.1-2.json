@@ -6,7 +6,6 @@
  "Editar": "編輯",
  "Efecto activo": "效果生效中",
  "Ej.: Comprar bolsas de 10 casillas": "例如：購買 10 格背包",
- "El Codex no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Codex 不知道它從哪裡取得；如果你已擁有，可以在坐騎收藏中看到。",
  "El Legado se abre con tu primer punto (casi siempre, al llegar a nivel 25), con la tecla Y o con su botón del menú.": "獲得第一點後（通常在達到 25 級時）傳承就會開啟，可以按 Y 鍵或透過選單按鈕開啟。",
  "El aro y la cabecera del minimapa con tu estilo.": "小地圖的外框與標題列使用你的風格。",
  "El borde del minimapa, redondo o cuadrado («Minimapa cuadrado», arriba), y la barra con la zona y la hora toman el estilo que elijas, como la ventana del mapa. Al apagarlo vuelve el de siempre.": "小地圖的外框（圓形或方形，見上方「方形小地圖」）以及顯示地區與時間的列會採用你選擇的風格，就像地圖視窗一樣。關閉後恢復原樣。",
@@ -195,7 +194,6 @@
  "Las profesiones de recolección dan oro desde el nivel 1. ¡Hierbas o minería!": "採集專業從 1 級起就能賺金幣。草藥學還是採礦！",
  "Las que me faltan": "我缺少的",
  "Las que tengo": "我擁有的",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, sin /reload.": "聊天視窗、分頁與輸入框會使用你在下方選擇的風格，並隨之變化。關閉後恢復原本的聊天，無需 /reload。",
  "Lee los objetivos de la misión antes de salir: te ahorras vueltas.": "出發前先讀任務目標：省得來回跑。",
  "Legado": "傳承",
  "Letra del estilo": "風格字型",
@@ -248,5 +246,7 @@
  "Lya te acompaña": "Lya 陪著你",
  "Lya te espera": "Lya 在等你",
  "Lya volvió. Dale clic cuando quieras un consejo.": "Lya 回來了。想聽建議時就點她。",
- "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "飛行管理員、旅店、修理、銀行...最近的那個（/alfa cerca ayuda）。"
+ "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "飛行管理員、旅店、修理、銀行...最近的那個（/alfa cerca ayuda）。",
+ "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa 還不知道它從哪裡來；如果你已經有了，可以在坐騎圖鑑裡看到。",
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "聊天視窗、分頁和輸入框會採用你在下面選的樣式，並隨之變化。關閉後，原來的聊天馬上就回來。"
 }

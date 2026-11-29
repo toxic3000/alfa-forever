@@ -26,7 +26,7 @@ local N = AlfaNucleo
 local A = N.A
 local L = N.Textos(M.EN)
 local K = N.Kit
-local T = A.Theme
+local T = N.Kit
 local Capas, Panel, V, Mc = M.Capas, M.Panel, M.Ventana, M.Marcas
 
 local type, ipairs, pcall, tostring, format = type, ipairs, pcall, tostring, string.format
@@ -34,7 +34,7 @@ local type, ipairs, pcall, tostring, format = type, ipairs, pcall, tostring, str
 local MJ = {}
 M.MapaJuego = MJ
 
-local function mando() return type(A.GamepadUI) == "function" and A.GamepadUI() end
+local function mando() return type(N.MandoActivo) == "function" and N.MandoActivo() end
 local function oculto() return type(N.Oculto) == "function" and N.Oculto() end
 
 local function mapaDelJuego()
@@ -131,10 +131,10 @@ end
 
 local function crearBarra()
 	if barra or mando() or not WorldMapFrame then return end
-	local crear = A.CreateFrameUnder or function(k, n, p) return CreateFrame(k, n, p) end
+	local crear = N.MarcoBajo or function(k, n, p) return CreateFrame(k, n, p) end
 	barra = crear("Frame", "AlfaMundoBotonesMapa", WorldMapFrame)
 	barra.caja = K.Caja(barra, { fondo = "fondo", borde = "linea", corte = K.CORTE.chico })
-	barra.Capas = K.BotonIcono(barra, "ic-comunidad", function(self)
+	barra.Capas = K.BotonIcono(barra, "ic-capas", function(self)
 		Panel.Alternar(self, { punto = "TOPRIGHT", relativo = "BOTTOMRIGHT", x = 0, y = -4, mapa = mapaDelJuego() })
 	end, { tam = 26, icono = 15, ayuda = L["Capas de Alfa: elige qué se ve en el mapa"] })
 	barra.Capas:SetPoint("LEFT", barra, "LEFT", 2, 0)
@@ -210,8 +210,8 @@ local aplicadas = ""
 -- Dentro de una mazmorra, banda o campo de batalla la tecla abre el mapa del
 -- juego (el de Alfa no tiene los interiores): 1.2.0.
 local function enInstancia()
-	local C = A.Compat
-	local ok, si = pcall(function() return C and C.IsInInstance and C.IsInInstance() end)
+	local C = N.Cliente
+	local ok, si = pcall(function() return C and C.EnInstancia and C.EnInstancia() end)
 	return ok and si and true or false
 end
 
@@ -281,4 +281,4 @@ N.Escuchar("SETTING_CHANGED", function(path)
 	mostrarBarra()
 end)
 
-if T and type(T.OnChanged) == "function" then T.OnChanged(function() Mc.Reestilar() end) end
+if T and type(T.AlCambiarEstilo) == "function" then T.AlCambiarEstilo(function() Mc.Reestilar() end) end

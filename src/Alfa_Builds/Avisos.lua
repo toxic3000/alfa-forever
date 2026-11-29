@@ -87,7 +87,7 @@ local function dondeEntrenar()
 	end
 	local t = adv.trainer
 	if t and t.npcName then
-		local zona = t.map and A.Compat.GetMapName and A.Compat.GetMapName(t.map)
+		local zona = t.map and N.Cliente.NombreMapaJuego and N.Cliente.NombreMapaJuego(t.map)
 		return zona and format(L["Entrenador: %s, en %s."], t.npcName, zona) or format(L["Entrenador: %s."], t.npcName), true
 	end
 	return L["Apréndelos con el entrenador de tu clase, en cualquier capital."], false
@@ -104,13 +104,13 @@ local function avisoHechizos(p)
 	end
 	local cuantos = #nombres
 	-- El nivel del aviso (el motor lo trae en su cabecera); si no, el tuyo.
-	local nv = tonumber(tostring(m.head or ""):match("(%d+)")) or A.Compat.Readable(UnitLevel("player")) or 1
+	local nv = tonumber(tostring(m.head or ""):match("(%d+)")) or N.Cliente.Legible(UnitLevel("player")) or 1
 	local titulo = cuantos == 1 and format(L["Nivel %d: un hechizo nuevo para aprender"], nv)
 		or format(L["Nivel %d: %d hechizos nuevos para aprender"], nv, cuantos)
 	local donde, llevar = dondeEntrenar()
 	local partes = { listaDeNombres(nombres) .. ".", donde }
 	if costo > 0 then
-		local dinero = A.Compat.Readable(GetMoney and GetMoney()) or 0
+		local dinero = N.Cliente.Legible(GetMoney and GetMoney()) or 0
 		partes[#partes + 1] = dinero >= costo and format(L["Cuestan %s: te alcanza."], N.Dinero(costo, true))
 			or format(L["Cuestan %s; llevas %s."], N.Dinero(costo, true), N.Dinero(dinero, true))
 	end
@@ -119,7 +119,7 @@ local function avisoHechizos(p)
 		accion = { texto = L["Llévame"], alClic = function() if p.Actuar then p.Actuar() end end }
 	end
 	return { titulo = titulo, texto = concat(partes, " "), icono = "ic-nivel", tono = "acento", duracion = m.hideAfter or 20, accion = accion },
-		m.spells and m.spells[1] and A.Compat.SpellIcon(m.spells[1].id) or nil
+		m.spells and m.spells[1] and N.Cliente.IconoHechizo(m.spells[1].id) or nil
 end
 
 local function avisoRangos(p)
@@ -132,7 +132,7 @@ local function avisoRangos(p)
 	local texto = listaDeNombres(nombres, 3) .. ". " .. L["Alfa los cambia por el rango nuevo sin moverlos de lugar."]
 	return { titulo = titulo, texto = texto, icono = "ic-nivel", tono = "acento", duracion = 20,
 		accion = m.act and { texto = L["Actualizar mis barras"], alClic = function() if p.Actuar then p.Actuar() end end } or nil },
-		m.spells and m.spells[1] and A.Compat.SpellIcon(m.spells[1].bestId or m.spells[1].id) or nil
+		m.spells and m.spells[1] and N.Cliente.IconoHechizo(m.spells[1].bestId or m.spells[1].id) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -194,7 +194,7 @@ mostrarTarjeta = function(p)
 	-- 1.3.7: al subir de nivel, los hechizos nuevos van en el resumen de nivel
 	-- (Alfa_Nucleo/Momentos.lua): una sola voz, y el entrenador una vez por nivel.
 	if m.kind ~= "oldRanks" then
-		local lv = A.Compat.Readable(UnitLevel("player")) or 0
+		local lv = N.Cliente.Legible(UnitLevel("player")) or 0
 		if (N.ResumenNivelCubre and N.ResumenNivelCubre("hechizos")) or (N.YaDicho and N.YaDicho("entrenador:" .. lv)) then
 			if p.Cerrar then pcall(p.Cerrar) end
 			return
@@ -260,7 +260,7 @@ N.Reemplazar("CLASS_CARD", function(p)
 	if m.tomada then
 		partes[#partes + 1] = m.entregaA and format(L["Ya la tienes: entrégala a %s."], m.entregaA) or L["Ya la tienes: tu guía te lleva a entregarla."]
 	else
-		local zona = goal and goal.map and A.UI and A.UI.MapName and A.UI.MapName(goal.map)
+		local zona = goal and goal.map and N.Cliente.NombreMapa(goal.map)
 		if quien then
 			partes[#partes + 1] = zona and format(L["Te la da %s, en %s."], quien, zona) or format(L["Te la da %s."], quien)
 		else

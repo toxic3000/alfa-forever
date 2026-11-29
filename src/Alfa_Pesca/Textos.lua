@@ -197,6 +197,9 @@ M.EN = {
 	["Devolver mi sonido: música, ambiente, efectos y mascotas como estaban antes de Alfa"] = "Give me back my sound: music, ambience, effects and pets as they were before Alfa",
 	["lo mismo que /alfa sonido"] = "same as /alfa sonido",
 	["También devolví tus clics a como los tiene el juego: la pesca los había dejado buscando objetos a lo lejos."] = "I also put your clicks back the way the game has them: fishing had left them reaching for objects far away.",
+	-- 1.4.8 (R30): al entrar, lo que dejó un cierre de golpe
+	["Al entrar encontré tus clics y tu sonido como los deja la pesca (el juego se cerró de golpe): ya te los devolví."] = "When you logged in I found your clicks and sound the way fishing leaves them (the game closed suddenly): I've given them back to you.",
+	["Al entrar encontré tus clics como los deja la pesca (el juego se cerró de golpe): ya los devolví a como los tiene el juego."] = "When you logged in I found your clicks the way fishing leaves them (the game closed suddenly): I've put them back the way the game has them.",
 	["%s %d/%d"] = "%s %d/%d",
 
 	-- Registro y cocina
@@ -219,7 +222,7 @@ M.EN = {
 	["No hay un camino que Alfa pueda guiar para esto."] = "There's no path Alfa can guide for this.",
 	["No se sabe en qué lugar está."] = "Its location is unknown.",
 	["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] = "The engine can't build guides right now.",
-	["Se puede al salir de combate."] = "You can do this after combat.",
+	["Te llevo en cuanto termine la pelea."] = "I'll take you there as soon as the fight is over.",
 	["No se pudo armar la guía."] = "The guide couldn't be built.",
 	["Guíame"] = "Guide me",
 	["Objeto %s"] = "Item %s",
@@ -398,7 +401,7 @@ M.EN = {
 	["Cerca de ti: %s"] = "Near you: %s",
 	["Ver bancos en el mapa"] = "Show pools on the map",
 	["No hay bancos de peces conocidos en esta zona: aquí se pesca en aguas abiertas."] = "No known fishing pools in this zone: here you fish in open water.",
-	["Los datos del mundo (Codex) no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa."] = "World data (Codex) isn't available: pools, quests and sources are missing.",
+	["Los datos del mundo no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa."] = "World data isn't available: pools, quests and sources are missing.",
 	["Guía"] = "Guide",
 
 	-- Metas

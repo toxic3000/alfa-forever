@@ -12,7 +12,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local Eq = M.Eq
 
@@ -71,9 +70,9 @@ function Co.Habilidad()
 			if r and mx and legible(r) and not (r == 0 and mx == 0) then return r, mx end
 		end
 	end
-	local C = A.Compat
-	if C and C.GetSkillRank then
-		local ok, r, mx = pcall(C.GetSkillRank, M.COCINA)
+	local C = N.Cliente
+	if C and C.RangoOficio then
+		local ok, r, mx = pcall(C.RangoOficio, M.COCINA)
 		if ok and type(r) == "number" then return r, tonumber(mx) or 0 end
 	end
 	return nil

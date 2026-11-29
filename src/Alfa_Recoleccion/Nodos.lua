@@ -8,7 +8,7 @@
 -- lean solo lo que está a la vista.
 --
 -- Coordenadas: x, y de 0 a 1 en el mapa de la zona. Para distancias se
--- pasan a yardas del mundo con los bordes del mapa (Compat.MapToWorld de dos
+-- pasan a yardas del mundo con los bordes del mapa (N.Cliente.MapaAMundo de dos
 -- esquinas): wx crece al norte, wy al oeste.
 --
 -- La regla de "el mismo nodo" (0.0065 del mapa) y los colores del nivel de
@@ -86,8 +86,7 @@ local OFICIO = { [186] = L["Minería"], [182] = L["Herboristería"], [356] = L["
 function R.NombreOficio(tipo)
 	local t = M.TIPO[tipo]
 	if not (t and t.oficio) then return nil end
-	local C = A.Compat
-	local nombre = C and C.GetSkillLineName and C.GetSkillLineName(t.oficio)
+	local nombre = N.Cliente.NombreOficio(t.oficio)
 	return nombre or OFICIO[t.oficio]
 end
 
@@ -103,8 +102,7 @@ function R.Icono(g)
 	if hecho then return hecho, glifos[g] end
 	local gr = M.GRUPOS[g]
 	if not gr then return ICONO_DEFECTO, false end
-	local C = A.Compat
-	local tex = gr.item and C and C.ItemIcon and C.ItemIcon(gr.item)
+	local tex = gr.item and N.Cliente.IconoObjeto(gr.item)
 	if tex then
 		iconos[g] = tex
 		return tex, false
@@ -114,15 +112,15 @@ function R.Icono(g)
 		return GLIFO_TESORO, true
 	end
 	local t = M.TIPO[gr.tipo]
-	tex = t and t.hechizo and C and C.SpellIcon and C.SpellIcon(t.hechizo)
+	tex = t and t.hechizo and N.Cliente.IconoHechizo(t.hechizo)
 	return tex or ICONO_DEFECTO, false
 end
 
 -- El ícono de un tipo (capas, chips de la página).
 function R.IconoTipo(tipo)
 	if tipo == "tesoros" then return GLIFO_TESORO, true end
-	local t, C = M.TIPO[tipo], A.Compat
-	local tex = t and t.hechizo and C and C.SpellIcon and C.SpellIcon(t.hechizo)
+	local t = M.TIPO[tipo]
+	local tex = t and t.hechizo and N.Cliente.IconoHechizo(t.hechizo)
 	return tex or ICONO_DEFECTO, false
 end
 
@@ -134,10 +132,9 @@ function R.Limites(mapID)
 	if not mapID then return nil end
 	local b = limites[mapID]
 	if b ~= nil then return b or nil end
-	local C = A.Compat
-	if not (C and C.MapToWorld) then return nil end
-	local c1, top, left = C.MapToWorld(mapID, 0, 0)
-	local c2, bottom, right = C.MapToWorld(mapID, 100, 100)
+	local Cl = N.Cliente
+	local c1, top, left = Cl.MapaAMundo(mapID, 0, 0)
+	local c2, bottom, right = Cl.MapaAMundo(mapID, 100, 100)
 	if c1 and c1 == c2 and top ~= bottom and left ~= right then
 		b = { c = c1, top = top, left = left, bottom = bottom, right = right,
 			ancho = abs(right - left), alto = abs(bottom - top) }
@@ -505,8 +502,8 @@ local function leerHabilidad(oficio)
 			return nil
 		end
 	end
-	local C = A.Compat
-	return C and C.GetSkillRank and C.GetSkillRank(oficio) or nil
+	local rango = N.Cliente.RangoOficio(oficio)
+	return rango
 end
 
 function R.LeerHabilidades()
@@ -674,22 +671,20 @@ end
 -- pueblo): mapID, x, y (0..1), c, wx, wy. nil si el juego no lo dice.
 ---------------------------------------------------------------------------
 function R.PosicionJugador()
-	local C = A.Compat
-	if not (C and C.GetPlayerMapPosition) then return nil end
-	local map, x, y = C.GetPlayerMapPosition()
+	local C = N.Cliente
+	local map, x, y = C.PosicionEnMapa()
 	if not (type(map) == "number" and type(x) == "number" and type(y) == "number") then return nil end
-	local c, wx, wy = C.MapToWorld(map, x, y)
-	local zona = C.GetUnitZone and C.GetUnitZone("player")
-	if zona and zona ~= map and c and C.WorldToMap then
-		local zx, zy = C.WorldToMap(c, wx, wy, zona)
+	local c, wx, wy = C.MapaAMundo(map, x, y)
+	local zona = C.ZonaUnidad("player")
+	if zona and zona ~= map and c then
+		local zx, zy = C.MundoAMapa(c, wx, wy, zona)
 		if zx and zy and zx >= 0 and zx <= 100 and zy >= 0 and zy <= 100 then map, x, y = zona, zx, zy end
 	end
 	return map, x / 100, y / 100, c, wx, wy
 end
 
 function R.EnInstancia()
-	local C = A.Compat
-	return C and C.IsInInstance and C.IsInInstance() and true or false
+	return N.Cliente.EnInstancia() and true or false
 end
 
 ---------------------------------------------------------------------------

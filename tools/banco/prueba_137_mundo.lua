@@ -257,6 +257,7 @@ step("186: quién se llevó qué y con qué tirada, sin anunciar nada", function
   local enviados = 0
   con(_G, { IsInGroup = function() return true end, SendChatMessage = function() enviados = enviados + 1 end }, function()
     con(A.Compat, { IsInInstance = function() return true end }, function()
+     con(AlfaNucleo.Cliente, { EnInstancia = function() return true end }, function() -- puente 1.4.8
       conMazmorras({ MazmorraActual = function() return "cerca" end }, function()
         FIRE_EVENT("CHAT_MSG_LOOT", LOOT_ROLL_ROLLED_NEED:format(87, espada, "Ana"))
         FIRE_EVENT("CHAT_MSG_LOOT", LOOT_ROLL_ROLLED_GREED:format(40, espada, "Beto"))
@@ -264,6 +265,7 @@ step("186: quién se llevó qué y con qué tirada, sin anunciar nada", function
         FIRE_EVENT("CHAT_MSG_LOOT", LOOT_ITEM:format("Ana", espada))
         FIRE_EVENT("CHAT_MSG_LOOT", LOOT_ITEM:format("Beto", gris))
       end)
+     end)
     end)
   end)
   local l = Hb.Lista()

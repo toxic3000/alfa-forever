@@ -223,7 +223,11 @@ PASO("una pelea cierra el podio y en combate no se abre", function()
   combate = false
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   RUN_TIMERS(3)
-  REVISA(not abierta(), "el podio se abrió solo al salir de combate")
+  -- 1.4.8 (U26): lo pediste en combate: se abre una vez al terminar la pelea.
+  REVISA(abierta(), "lo pediste en combate y no se abrió al terminar la pelea")
+  Po.Cerrar()
+  RUN_TIMERS(3)
+  REVISA(not abierta(), "se volvió a abrir solo")
 end)
 
 PASO("los valores secretos no lo rompen", function()

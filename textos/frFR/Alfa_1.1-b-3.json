@@ -33,7 +33,6 @@
  "Lo que llevas pescado: %s.": "Ce que vous avez pêché jusqu'ici : %s.",
  "Lo que pescaste": "Ce que vous avez pêché",
  "Lo que sacas en %s: %s.": "Ce que vous pêchez à %s : %s.",
- "Lo que te pasa a ti: curación recibida, esquivas, recursos. Puede necesitar /reload la primera vez.": "Ce qui vous arrive : soins reçus, esquives, ressources. Peut nécessiter un /reload la première fois.",
  "Lo que te piden": "Ce qu'on te demande",
  "Lo que vale": "Ce que ça vaut",
  "Logrado el %s": "Obtenu le %s",
@@ -49,7 +48,6 @@
  "Los centauros dicen descender de Zaetar, hijo del semidiós Cenarius, y de Theradras, la princesa de la tierra. Pelean entre sus clanes casi tanto como contra los demás.": "Les centaures disent descendre de Zaetar, fils du demi-dieu Cénarius, et de Theradras, la princesse de la terre. Leurs clans se battent entre eux presque autant que contre les autres.",
  "Los cinco Aspectos Dragón recibieron su poder de los titanes: Alexstrasza la vida, Ysera el sueño, Nozdormu el tiempo, Malygos la magia y Neltharion la tierra.": "Les cinq Aspects draconiques ont reçu leur pouvoir des titans : Alexstrasza la vie, Ysera le rêve, Nozdormu le temps, Malygos la magie et Neltharion la terre.",
  "Los clanes Gelkis y Magram de Desolace pelean entre sí, y ambos buscan aliados entre los aventureros.": "Les clans Gelkis et Magram de Désolace se battent entre eux, et tous deux cherchent des alliés parmi les aventuriers.",
- "Los datos del mundo (Codex) no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "Les données du monde (Codex) ne sont pas disponibles : il manque les bancs, les quêtes et la provenance de chaque chose.",
  "Los dioses antiguos son seres de antes de los titanes, encerrados bajo la tierra de Azeroth. C'Thun y Yogg-Saron susurran a quien quiera escuchar.": "Les Dieux très anciens sont des êtres antérieurs aux titans, emprisonnés sous le sol d'Azeroth. C'Thun et Yogg-Saron murmurent à qui veut bien les écouter.",
  "Los dragones verdes siguen vigilando el templo hundido para que nadie vuelva a llamar a Hakkar.": "Les dragons verts surveillent toujours le temple englouti pour que personne n'appelle à nouveau Hakkar.",
  "Los elfos de la noche fueron inmortales gracias a Nordrassil, hasta que lo sacrificaron para vencer a Archimonde en el Monte Hyjal.": "Les elfes de la nuit étaient immortels grâce à Nordrassil, jusqu'à ce qu'ils le sacrifient pour vaincre Archimonde au mont Hyjal.",
@@ -233,5 +231,7 @@
  "Saca 15 capturas seguidas sin que se te escape ninguna.": "Faites 15 prises d'affilée sans qu'aucune ne s'échappe.",
  "Saca 25 capturas de bancos de peces.": "Faites 25 prises dans des bancs de poissons.",
  "Saca tu primera captura del agua.": "Sortez votre première prise de l'eau.",
- "Saca una captura en Tuercespina durante el concurso de pesca.": "Faites une prise à Strangleronce pendant le concours de pêche."
+ "Saca una captura en Tuercespina durante el concurso de pesca.": "Faites une prise à Strangleronce pendant le concours de pêche.",
+ "Los datos del mundo no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "Les données du monde ne sont pas disponibles : il manque les bancs, les quêtes et la provenance de chaque chose.",
+ "Lo que te pasa a ti: curación recibida, esquivas, recursos. La primera vez puede pedir que vuelvas a entrar al juego.": "Ce qui t'arrive : soins reçus, esquives, ressources. La première fois, il faudra peut-être te reconnecter."
 }

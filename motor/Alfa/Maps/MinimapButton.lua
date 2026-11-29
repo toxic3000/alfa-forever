@@ -83,21 +83,32 @@ end
 -- The tooltip of the minimap button, the floating button (UI/Launcher.lua)
 -- and the compartment's row: what a click does now, the menu, then `drag`.
 -- opens: the click opens Alfa's main window (the minimap button's, Alfa).
+-- 1.4.8: el Kit de Alfa (carga después del motor; el botón sale al entrar).
+local function kit()
+	local Nu = rawget(_G, "AlfaNucleo")
+	local K = type(Nu) == "table" and rawget(Nu, "Kit")
+	return type(K) == "table" and K or nil
+end
+local function acento()
+	local K = kit()
+	if K and K.Acento then return K.Acento() end
+	return 0.545, 0.878, 0.306 -- el verde de La Jauría
+end
+
 function Maps.ButtonTip(owner, drag, opens)
-	local T = ns.Theme
 	local click
 	if opens then
-		click = B.Oculto() and { ns.T("Alfa está oculto: clic para mostrarlo y abrir su ventana"), T.Accent() }
+		click = B.Oculto() and { ns.T("Alfa está oculto: clic para mostrarlo y abrir su ventana"), acento() }
 			or ns.T("Clic: abrir o cerrar la ventana de Alfa")
 	else
-		click = B.Oculto() and { L["Alfa is hidden: click to show"], T.Accent() } or L["Click: hide Alfa"]
+		click = B.Oculto() and { L["Alfa is hidden: click to show"], acento() } or L["Click: hide Alfa"]
 	end
 	-- Alfa 1.3.7: el numerito rojo dice qué es (la misma cuenta que la campanita).
 	local avisos
 	local Nu = rawget(_G, "AlfaNucleo")
 	local n = type(Nu) == "table" and type(Nu.AvisosSinVer) == "function" and Nu.AvisosSinVer() or 0
 	if n > 0 and type(Nu.TextoSinVer) == "function" then
-		avisos = { Nu.TextoSinVer(n) .. ": " .. ns.T("clic en el número rojo para verlos"), T.Accent() }
+		avisos = { Nu.TextoSinVer(n) .. ": " .. ns.T("clic en el número rojo para verlos"), acento() }
 	end
 	local lines = { click, L["Right-click: menu"] }
 	if avisos then lines[#lines + 1] = avisos end
@@ -126,7 +137,7 @@ end
 -- windows, which bring a hidden Polestar back first.
 function Maps.ShowMenu(anchor)
 	-- Alfa 1.3.2: el mismo menú de Alfa en todas partes (UI/Options.lua).
-	local O = ns.UI and ns.UI.Options
+	local O = B.Ventana -- (N.Ventana: la ventana de Alfa, UI/Options.lua)
 	if O and O.MenuAlfa then return O.MenuAlfa(anchor) end
 end
 
@@ -163,30 +174,40 @@ end
 local function build()
 	if button then return button end
 	local W = ns.Widgets
-	if not (W and W.Tex and Minimap) then return nil end
-	button = ns.CreateFrameUnder("Button", "AlfaMinimapButton", Minimap)
+	local K = kit()
+	if not (W and K and K.Pintar and Minimap) then return nil end
+	button = B.MarcoBajo("Button", "AlfaMinimapButton", Minimap)
 	button:SetSize(SIZE, SIZE)
 	button:SetFrameStrata("MEDIUM")
 	button:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 8)
 	button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	button:RegisterForDrag("LeftButton")
-	local back = W.Tex(button, "BACKGROUND", "circle", "panel")
+	-- 1.4.8: el círculo y el brillo, del Kit (K.Medio, K.Color, K.Pintar).
+	local back = button:CreateTexture(nil, "BACKGROUND")
+	back:SetTexture(K.Medio("circle"))
+	K.Pintar(back, function(tx) tx:SetVertexColor(K.Color("panel")) end)
 	back:SetAllPoints(button)
 	-- Named PolestarMinimapButtonIcon: minimap tidiers that stand a proxy in
 	-- for the button (Leatrix Plus's Enhance minimap) take its icon from
 	-- _G[name .. "Icon"]; without it they took the last small region, the
 	-- hover's plain circle, and showed that as Polestar's icon.
 	local logo = button:CreateTexture("AlfaMinimapButtonIcon", "ARTWORK")
-	logo:SetTexture(ns.Theme.Media("logo"))
+	logo:SetTexture(K.Medio("logo"))
 	logo:SetSize(SIZE - 10, SIZE - 10)
 	logo:SetPoint("CENTER", button, "CENTER", 0, 0)
 	button.Icon = logo
-	-- The hover: the accent at 25 %, the strength in its colour (W.Color's
-	-- alpha, kept through theme repaints) and put back after any SetAlpha
-	-- (W.HoldColorAlpha): in the client a texture's SetAlpha sets that same
-	-- alpha, so a button bar showing our regions again at full alpha turned
-	-- it into an opaque disc over the logo.
-	local hover = W.HoldColorAlpha(W.Color(W.Tex(button, "HIGHLIGHT", "circle"), "accent", 0.25))
+	-- The hover: the accent at 25 %, the strength in its colour (kept through
+	-- theme repaints) and put back after any SetAlpha: in the client a
+	-- texture's SetAlpha sets that same alpha, so a button bar showing our
+	-- regions again at full alpha turned it into an opaque disc over the logo.
+	local hover = button:CreateTexture(nil, "HIGHLIGHT")
+	hover:SetTexture(K.Medio("circle"))
+	local function pintarBrillo(tx)
+		local r, g, b, a = K.Color("acento")
+		tx:SetVertexColor(r, g, b, (a or 1) * 0.25)
+	end
+	K.Pintar(hover, pintarBrillo)
+	if hooksecurefunc then hooksecurefunc(hover, "SetAlpha", pintarBrillo) end
 	hover:SetAllPoints(button)
 	button.Hover = hover
 	button:SetScript("OnClick", function(self, which)

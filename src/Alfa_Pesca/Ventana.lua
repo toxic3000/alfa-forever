@@ -99,8 +99,8 @@ end
 
 function V.ColorCalidad(fs, q)
 	local r, g, b = K.ColorDeCalidad(q)
-	if r and q and q >= 2 and A.Theme and A.Theme.Legible then
-		fs:SetTextColor(A.Theme.Legible(r, g, b))
+	if r and q and q >= 2 and K.Legible then
+		fs:SetTextColor(K.Legible(r, g, b))
 	else
 		K.ColorTexto(fs, "texto")
 	end
@@ -155,7 +155,9 @@ function V.Guiar(kind, id)
 		return false
 	end
 	if InCombatLockdown and InCombatLockdown() then
-		K.Aviso({ titulo = L["Guíame"], texto = L["Se puede al salir de combate."], icono = "ic-aviso", tono = "aviso" })
+		-- 1.4.8 (U26): queda en espera y te guía al terminar la pelea.
+		N.FueraDeCombate("pesca.guiar", function() V.Guiar(kind, id) end)
+		K.Aviso({ titulo = L["Guíame"], texto = L["Te llevo en cuanto termine la pelea."], icono = "ic-aviso", tono = "info" })
 		return false
 	end
 	local ok, gid, motivo = pcall(Lk.Guide, kind, id)
@@ -208,7 +210,7 @@ function V.NombreObjeto(id)
 		local ok, nombre = pcall(C.Name, "item", id)
 		if ok and type(nombre) == "string" then return nombre end
 	end
-	if A.Compat and A.Compat.RequestItem and type(id) == "number" then pcall(A.Compat.RequestItem, id) end
+	if N.Cliente.PedirObjeto and type(id) == "number" then pcall(N.Cliente.PedirObjeto, id) end
 	return format(L["Objeto %s"], tostring(id))
 end
 

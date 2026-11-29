@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local type, tonumber, pcall, rawget, format, floor, max, min = type, tonumber, pcall, rawget, string.format, math.floor, math.max, math.min
@@ -37,9 +36,9 @@ local function numero(v) return tonumber(leer(v)) end
 
 -- Tu equitación (0 si no tienes o no se sabe).
 function Mo.Equitacion()
-	local C = A.Compat
-	if C and type(C.GetSkillRank) == "function" then
-		local ok, r = pcall(C.GetSkillRank, Mo.EQUITACION)
+	local C = N.Cliente
+	if C and type(C.RangoOficio) == "function" then
+		local ok, r = pcall(C.RangoOficio, Mo.EQUITACION)
 		if ok and numero(r) then return numero(r) end
 	end
 	local S = C_SkillInfo

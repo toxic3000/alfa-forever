@@ -1133,17 +1133,19 @@ local function armar()
 		local entra, sale = self.alfaEntra, self.alfaSaleNormal
 		-- Algo pide la pantalla (el juego, una pelea, la placa de llegada) o
 		-- ya no vale: se va rápido y, si aún vale, vuelve después.
+		-- 1.4.8 (O20): todo se revisa cada 0,5 s (antes el juego y la pelea, en
+		-- cada cuadro); una pelea que empieza lo revisa al momento (alfaMirar = 0,
+		-- PLAYER_REGEN_DISABLED abajo).
 		if not self.alfaSaliendo and t < dura then
 			local razon
-			if not o.ya and juegoOcupado(o.tapaJuego) then razon = "juego"
-			elseif enCombate() and not o.enCombate then razon = "combate"
-			else
-				self.alfaMirar = (self.alfaMirar or 0) - dt
-				if self.alfaMirar <= 0 then
-					self.alfaMirar = 0.5
-					if not vigente(o, true) then razon = "vencido"
-					elseif prioridad(o) >= 3 and not self.alfaBajoPlaca and placaEstorba() then razon = "placa" end
-				end
+			self.alfaMirar = (self.alfaMirar or 0) - dt
+			if self.alfaMirar <= 0 then
+				self.alfaMirar = 0.5
+				self.alfaRevisiones = (self.alfaRevisiones or 0) + 1
+				if not o.ya and juegoOcupado(o.tapaJuego) then razon = "juego"
+				elseif enCombate() and not o.enCombate then razon = "combate"
+				elseif not vigente(o, true) then razon = "vencido"
+				elseif prioridad(o) >= 3 and not self.alfaBajoPlaca and placaEstorba() then razon = "placa" end
 			end
 			if razon then
 				self.alfaSaliendo = true
@@ -1657,14 +1659,23 @@ local function armarChico()
 	fc.Texto:SetPoint("LEFT", fc.Icono, "RIGHT", 6, 0)
 	fc.Texto:SetShadowOffset(1, -1)
 	fc.Texto:SetShadowColor(0, 0, 0, 0.9)
-	fc:SetScript("OnUpdate", function(self, dt)
-		local t = (self.alfaT or 0) + (tonumber(dt) or 0)
-		self.alfaT = t
-		local dura = self.alfaDura or 6
-		local a
-		if t < 0.3 then a = t / 0.3 elseif t < dura then a = 1 elseif t < dura + 0.6 then a = 1 - (t - dura) / 0.6 else self:Hide() return end
-		self:SetAlpha(a)
-	end)
+	-- 1.4.8 (O20): entra, se queda y se va con una animación del juego (antes,
+	-- un OnUpdate en cada cuadro solo para su opacidad).
+	local ag = fc:CreateAnimationGroup()
+	local function alfa(desde, hasta, seg, orden)
+		local an = ag:CreateAnimation("Alpha")
+		an:SetFromAlpha(desde)
+		an:SetToAlpha(hasta)
+		an:SetDuration(seg)
+		an:SetOrder(orden)
+		return an
+	end
+	alfa(0, 1, 0.3, 1)
+	fc.alfaQueda = alfa(1, 1, 6, 2)
+	alfa(1, 0, 0.6, 3)
+	ag:SetScript("OnFinished", function() fc:Hide() end)
+	fc.Animacion = ag
+	fc:SetScript("OnHide", function(self) if self.Animacion then self.Animacion:Stop() end end)
 end
 
 function K.AnuncioChico(o)
@@ -1684,9 +1695,11 @@ function K.AnuncioChico(o)
 	fc.Texto:SetWidth(max(1, w + 2))
 	fc:SetWidth(24 + 6 + w + 2)
 	fc.alfaDura = tonumber(o.segundos) or 6
-	fc.alfaT = 0
-	fc:SetAlpha(0)
+	fc.Animacion:Stop()
+	fc.alfaQueda:SetDuration(math.max(0.1, fc.alfaDura - 0.3))
+	fc:SetAlpha(1)
 	fc:Show()
+	fc.Animacion:Play()
 	return true
 end
 function K.AnuncioChicoVisible() return fc ~= nil and fc:IsShown() or false end
@@ -1702,6 +1715,9 @@ ev:SetScript("OnEvent", function(_, evento)
 	if evento == "PLAYER_REGEN_DISABLED" then
 		pelea = true
 		raton()
+		-- 1.4.8 (O20): el anuncio revisa ya (no espera su medio segundo).
+		local a = rawget(_G, "AlfaAnuncio")
+		if a and a.IsShown and a:IsShown() then a.alfaMirar = 0 end
 	elseif evento == "PLAYER_REGEN_ENABLED" then
 		pelea = false
 		raton()

@@ -35,7 +35,7 @@ local format, concat = string.format, table.concat
 local VIGENCIA = 5 -- segundos que vale lo que se sabe del grupo
 
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function E() return A.Engine end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 local function leer(v) if secreto(v) then return nil end return v end
@@ -152,8 +152,8 @@ end
 -- La Jauría reconoce; sin él, nombre y reino de UnitName.
 local function nombreDe(unit)
 	local Cp = CP()
-	if Cp and type(Cp.UnitFullName) == "function" then
-		local ok, completo, corto = pcall(Cp.UnitFullName, unit)
+	if Cp and type(Cp.NombreCompleto) == "function" then
+		local ok, completo, corto = pcall(Cp.NombreCompleto, unit)
 		if ok and completo == false then return nil end -- secreto
 		if ok and type(completo) == "string" and completo ~= "" then
 			return (type(corto) == "string" and corto ~= "") and corto or completo, completo
@@ -227,7 +227,7 @@ function Gr.Compartibles(forzar)
 		end
 	end
 	if #unidades == 0 then return out end
-	for _, qid in ipairs(Cp and Cp.GetLogQuests and Cp.GetLogQuests() or {}) do
+	for _, qid in ipairs(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
 		if compartible(qid) then
 			local quienes = {}
 			for _, x in ipairs(unidades) do

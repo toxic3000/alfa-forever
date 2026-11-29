@@ -29,7 +29,6 @@
  "Vence a sus jefes para ver lo que sueltan, o apaga el modo historia.": "击败它的首领即可看到掉落，或关闭剧情模式。",
  "Apagar el modo historia": "关闭剧情模式",
  "La mazmorra para tu nivel: jefes, botín y consejos.": "适合你等级的地下城：首领、战利品和提示。",
- "Los datos de la Enciclopedia están apagados: en la lista de addons de la pantalla de personajes, prende «Alfa Codex» y vuelve a entrar.": "百科的数据已关闭：在角色选择界面的插件列表里启用“Alfa Codex”，然后重新进入游戏。",
  "Faltan los datos de la Enciclopedia: vuelve a instalar Alfa completo.": "缺少百科的数据：请重新安装完整的 Alfa。",
  "Los datos de la Enciclopedia no cargaron. Revisa Alfa: te digo qué pasa y cómo arreglarlo.": "百科的数据没有载入。检查一下 Alfa：我会告诉你出了什么问题以及怎么修好。",
  "Todo el juego: objetos, monturas, PNJ, misiones y más.": "整个游戏：物品、坐骑、NPC、任务等等。",
@@ -99,5 +98,6 @@
  "Arriba en esta ventana está lo último que te dije, con sus botones. Toca el botón y te enseño lo más reciente.": "这个窗口顶部是我最后说的话，附带按钮。点一下按钮，我给你看最近说过的。",
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "可以：在你的 Alfa 快捷键里，给“问问莉娅”设一个键，再给“莉娅的提议”设一个，它会执行她按钮的操作。",
  "Ver lo que te dije": "看看我说过的",
- "Abrir tus atajos": "打开你的快捷键"
+ "Abrir tus atajos": "打开你的快捷键",
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "百科的数据已关闭。检查 Alfa：我会告诉你要打开哪些、怎么打开。"
 }

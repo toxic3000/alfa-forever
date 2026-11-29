@@ -21,7 +21,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local D = M.D
@@ -539,7 +538,7 @@ local function pintar(key, crono, veces, accion)
 	end
 	t:SetHeight(y)
 	t:Show()
-	if A.Anim and A.Anim.To then pcall(A.Anim.To, t, "alpha", 0, 1, A.Anim.FAST, "out") end
+	if K.Animar then pcall(K.Animar, t, "alpha", 0, 1, K.RAPIDO, "out") end
 	irseEn(SEGUNDOS)
 	return true
 end

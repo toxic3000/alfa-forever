@@ -14,6 +14,7 @@
 --   8. Lo recolectado hace poco se ve tenue y dice hace cuánto (Recolección/Pines.lua).
 --   9. Mayús+clic en un pin del mapa: la ruta por ese recurso (Recolección/Mapa.lua).
 --  10. Qué pica aquí y tus lugares que más dejan (Pesca/Aqui.lua).
+local CL__antes = {} for k, v in pairs(AlfaNucleo.Cliente) do CL__antes[k] = v end -- 1.4.8: los módulos leen N.Cliente; lo fingido en Compat se copia ahí
 PRUEBA_AREA("1.4.2 economía")
 PRUEBA_ENTRAR()
 local A, N = Alfa, AlfaNucleo
@@ -306,10 +307,14 @@ local Ruta = Rc.Ruta
 local Cm = A.Compat
 local real = { mw = Cm.MapToWorld, pi = Cm.GetPlayerInfo, pos = Cm.GetPlayerMapPosition, zona = Cm.GetUnitZone }
 Cm.MapToWorld = function(m, x, y) return real.mw(m, x, y, "e") end
+AlfaNucleo.Cliente.MapaAMundo = Cm.MapToWorld -- puente 1.4.8
 local yo = { 1437, 52, 48 } -- Los Humedales
 Cm.GetPlayerMapPosition = function() return yo[1], yo[2], yo[3] end
+AlfaNucleo.Cliente.PosicionEnMapa = Cm.GetPlayerMapPosition -- puente 1.4.8
 Cm.GetUnitZone = function() return yo[1] end
+AlfaNucleo.Cliente.ZonaUnidad = Cm.GetUnitZone -- puente 1.4.8
 Cm.GetPlayerInfo = function() local p = real.pi and real.pi() or {} p.level, p.faction = 30, "Alliance" return p end
+AlfaNucleo.Cliente.Jugador = Cm.GetPlayerInfo -- puente 1.4.8
 local function esperarRuta()
   for _ = 1, 200 do if not Ruta.Calculando() then break end RUN_TIMERS(0.05) FIRE(UIParent, "OnUpdate", 0.05) end
   RUN_TIMERS(1)
@@ -392,6 +397,10 @@ PASO("9. Mayús+clic en un pin del mapa arma la ruta por ese recurso", function(
 end)
 Rc.R.Habilidad = habReal
 Cm.MapToWorld, Cm.GetPlayerInfo, Cm.GetPlayerMapPosition, Cm.GetUnitZone = real.mw, real.pi, real.pos, real.zona
+AlfaNucleo.Cliente.MapaAMundo = CL__antes.MapaAMundo -- puente 1.4.8
+AlfaNucleo.Cliente.Jugador = CL__antes.Jugador -- puente 1.4.8
+AlfaNucleo.Cliente.PosicionEnMapa = CL__antes.PosicionEnMapa -- puente 1.4.8
+AlfaNucleo.Cliente.ZonaUnidad = CL__antes.ZonaUnidad -- puente 1.4.8
 
 ---------------------------------------------------------------------------
 -- Pesca

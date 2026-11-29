@@ -190,7 +190,7 @@ step("Cada pin dice a qué distancia está y hacia dónde", function()
   check(DP and DP.Linea, "falta DistanciaPines")
   if not DP then return end
   local yo = { 0, 1000, 1000 }
-  con(A.Compat, { GetPlayerWorldPosition = function() return yo[1], yo[2], yo[3] end }, function()
+  con(AlfaNucleo.Cliente, { PosicionJugador = function() return yo[1], yo[2], yo[3] end }, function() -- 1.4.8: Mundo lee N.Cliente
     check(DP.Linea({ c = 0, wx = 1100, wy = 1000 }) == "A 100 yd, al norte", "al norte: " .. tostring(DP.Linea({ c = 0, wx = 1100, wy = 1000 })))
     check(DP.Linea({ c = 0, wx = 900, wy = 900 }) == "A 141 yd, al sureste", "al sureste: " .. tostring(DP.Linea({ c = 0, wx = 900, wy = 900 })))
     check(DP.Linea({ c = 0, wx = 1005, wy = 1000 }) == "Aquí mismo", "aquí mismo")
@@ -305,7 +305,7 @@ step("Tu camino de hoy: anotar, ralear, día nuevo y dibujarlo en el mapa", func
   Ra.Olvidar()
   local pos = { 0, 0, 0 }
   local pelea = false
-  con(A.Compat, { GetPlayerWorldPosition = function() return pos[1], pos[2], pos[3] end }, function()
+  con(AlfaNucleo.Cliente, { PosicionJugador = function() return pos[1], pos[2], pos[3] end }, function() -- 1.4.8: Mundo lee N.Cliente
     con(_G, { InCombatLockdown = function() return pelea end, UnitOnTaxi = function() return false end,
       IsInInstance = function() return false, "none" end }, function()
       pos = { 0, -2000, 800 }
@@ -340,7 +340,9 @@ step("Tu camino de hoy: anotar, ralear, día nuevo y dibujarlo en el mapa", func
       -- En el mapa de Alfa: el banco no trae las coordenadas del mundo; una
       -- de mentira (cada continente de 10000 yd de lado).
       local mtw = A.Compat.MapToWorld
+      local mtw__cl = AlfaNucleo.Cliente.MapaAMundo
       A.Compat.MapToWorld = function(_, x, y) return 1, 5000 - y * 100, 5000 - x * 100 end
+      AlfaNucleo.Cliente.MapaAMundo = A.Compat.MapToWorld -- puente 1.4.8
       Mu.Ventana.Abrir()
       RUN_TIMERS(5)
       local W = rawget(_G, "AlfaMundoMapa")
@@ -383,6 +385,7 @@ step("Tu camino de hoy: anotar, ralear, día nuevo y dibujarlo en el mapa", func
         W:Hide()
       end
       A.Compat.MapToWorld = mtw
+      AlfaNucleo.Cliente.MapaAMundo = mtw__cl -- puente 1.4.8
     end)
   end)
 end)

@@ -32,6 +32,22 @@ end
 
 local AD = rawget(_G, "AlfaDatos")
 
+-- (1.4.8) Lo que el paquete le da a AlfaDatos.Agregar al cargar, para volver
+-- a cargarlo en la misma escena (el banco carga cada addon una sola vez).
+local LLAMADAS, AGREGAR = {}, AD and AD.Agregar
+if AGREGAR then
+  AD.Agregar = function(tipo, texto) LLAMADAS[#LLAMADAS + 1] = { tipo, texto } return AGREGAR(tipo, texto) end
+end
+local function recargar()
+  AD.Olvidar()
+  local CA = C_AddOns
+  local carga = CA.LoadAddOn
+  CA.LoadAddOn = function() for _, x in ipairs(LLAMADAS) do AD.Agregar(x[1], x[2]) end return true end
+  local ok = AD.Cargar()
+  CA.LoadAddOn = carga
+  return ok
+end
+
 PASO("en combate no se carga el paquete (nada pesado en una pelea)", function()
   REVISA(AD ~= nil, "no existe AlfaDatos (Alfa_Nucleo/DatosPropios.lua)")
   if not AD or AD.Listo() then return end
@@ -45,6 +61,7 @@ PASO("fuera de combate se carga y trae lo clásico", function()
   if not AD then return end
   AD.Olvidar()
   REVISA(AD.Cargar(), "no se cargó el paquete Alfa_Datos")
+  if AGREGAR then AD.Agregar = AGREGAR end
   REVISA(AD.Cuantos("misiones") > 4000, "trae muy pocas misiones: " .. AD.Cuantos("misiones"))
   REVISA(AD.Cuantos("pnj") > 5000, "trae muy pocos PNJ: " .. AD.Cuantos("pnj"))
   -- «Limpieza del campamento kobold» (7): nivel 2, matar 10 alimañas kobold (6), la recibe el alguacil McBride (197).
@@ -87,6 +104,190 @@ end)
 
 PASO("/alfa datos dice cuántos hay sin romperse", function()
   A.RunCommand("datos")
+end)
+
+---------------------------------------------------------------------------
+-- 1.4.7 (C67, en la 1.4.8): más de los datos de verdad.
+---------------------------------------------------------------------------
+PASO("C67: cada lugar lleva su punto del mundo (sin desfase al saltar uno)", function()
+  if not AD then return end
+  -- El PNJ 197 tiene puntos en Elwynn; uno fuera del mapa se salta y los demás
+  -- conservan su propio punto del mundo (R12).
+  local mundo, lugares = AD.Mundo(197), AD.Lugares(197)
+  REVISA(#mundo >= 1 and #lugares >= 1, "el PNJ 197 no tiene lugares")
+  for _, l in ipairs(lugares) do
+    local ok = false
+    for _, w in ipairs(mundo) do if w.c == l.c and w.wx == l.wx and w.wy == l.wy then ok = true end end
+    REVISA(ok, "un lugar del PNJ 197 no trae su punto del mundo")
+  end
+end)
+
+PASO("C67: las fuentes van de más probable a menos y el botín de misión va marcado", function()
+  if not AD then return end
+  local f = AD.Fuentes(159) -- el agua de manantial: la sueltan y la venden
+  REVISA(f and #f.pnj >= 2, "el objeto 159 no tiene fuentes")
+  for i = 2, #(f and f.pnj or {}) do
+    REVISA(f.pnj[i - 1].pct >= f.pnj[i].pct, "las fuentes del 159 no van de más a menos")
+  end
+  REVISA(f and #f.vende > 0, "el 159 no dice quién lo vende")
+  -- El jefe 639 (Edwin VanCleef) suelta un objeto de misión (3637): % positivo y marcado.
+  local b = AD.Botin(639)
+  local mision
+  for _, x in ipairs(b or {}) do if x.id == 3637 then mision = x end end
+  REVISA(mision and mision.mision == true and mision.pct == 100, "el botín de misión del 639 no va marcado como de misión")
+  REVISA(AD.JefeDeEncuentro(161) == 644, "el encuentro 161 no da su jefe (644)")
+  REVISA(AD.JefeDeEncuentro(999999) == nil, "un encuentro que no existe dio un jefe")
+end)
+
+PASO("C67: entradas raras no rompen nada", function()
+  if not AD then return end
+  REVISA(AD.Mision("abc") == nil and AD.Mision(-5) == nil and AD.Mision(0) == nil and AD.Mision(1.5) == nil,
+    "un id raro dio una misión")
+  REVISA(AD.Info(nil) == nil and AD.Vende({}) == nil and AD.ObjetoInfo("x") == nil, "un id raro dio datos")
+  REVISA(#AD.Lugares(nil) == 0 and #AD.Mundo(0) == 0, "un lugar raro dio puntos")
+  -- Un bloque con una línea rota en medio (como uno editado a mano): lo demás se sigue leyendo.
+  AD.Agregar("misiones", "\n990100\t3;1\nesto no es una linea\n990102\t4;2\n")
+  REVISA(AD.Mision(990100) and AD.Mision(990102) and AD.Mision(990102).nivel == 4, "tras una línea rota no se leyó lo de después")
+  recargar()
+end)
+
+PASO("C67: reintento: en combate no carga y al salir sí", function()
+  if not AD then return end
+  AD.Olvidar()
+  local real = InCombatLockdown
+  InCombatLockdown = function() return true end
+  REVISA(AD.Cargar() == false and AD.Motivo() == "COMBATE", "en combate no dijo «COMBATE»")
+  InCombatLockdown = real
+  REVISA(recargar() == true, "al salir de combate no volvió a intentar")
+end)
+
+---------------------------------------------------------------------------
+-- 1.4.8: lo nuevo del paquete (R16, R17, R18, C5, C17, R14/C4).
+---------------------------------------------------------------------------
+PASO("C5: el paquete dice su formato y uno de otro formato no se usa", function()
+  if not AD then return end
+  REVISA(AD.Esquema and AD.Esquema() == AD.ESQUEMA, "el paquete no trae su versión de formato (o no es la de Alfa)")
+  -- Un paquete viejo (sin esquema) no cuenta como cargado.
+  local CA = C_AddOns
+  local carga = CA.LoadAddOn
+  AD.Olvidar()
+  CA.LoadAddOn = function() for _, t in ipairs(AD.TIPOS) do AD.Agregar(t, "1\t1") end return true end
+  REVISA(AD.Cargar() == false and AD.Motivo() == "ESQUEMA", "un paquete sin versión de formato se usó: " .. tostring(AD.Motivo()))
+  local _, texto = AD.Motivo()
+  REVISA(type(texto) == "string" and texto ~= "", "el motivo ESQUEMA no tiene texto para el jugador")
+  CA.LoadAddOn = carga
+  REVISA(recargar(), "el paquete de verdad no volvió a cargar")
+end)
+
+PASO("R16: lo que dice la plantilla de un PNJ (AD.Info)", function()
+  if not AD then return end
+  local i = AD.Info and AD.Info(911) -- Llane Beshere, instructor de guerreros
+  REVISA(i and i.es.entrena and i.entrenador and i.entrenador.tipo == 0 and i.entrenador.clase == 1,
+    "el PNJ 911 no sale como instructor de guerreros")
+  REVISA(i and i.nivelMin == 5 and i.reaparece > 0, "el PNJ 911 no trae su nivel o su tiempo para volver")
+  local v = AD.Info(54) -- Corina Steele: vende y repara
+  REVISA(v and v.es.vende and v.es.repara and not v.es.entrena, "el PNJ 54 no sale como comerciante que repara")
+  local m = AD.Info(197)
+  REVISA(m and m.es.misiones and m.rango == 0, "el PNJ 197 no da misiones según sus banderas")
+  REVISA(AD.Info(1) == nil, "un PNJ sin lugar trae información")
+end)
+
+PASO("R17: objetos de todos los días y lo que vende cada comerciante", function()
+  if not AD then return end
+  local c, a, r, m = AD.ObjetoInfo(4540), AD.ObjetoInfo(159), AD.ObjetoInfo(17020), AD.ObjetoInfo(2512)
+  REVISA(c and c.tipo == "comida" and c.compra == 25 and c.porCompra == 5 and c.pila == 20, "el pan 4540 no es comida a 25 cobres (5 por compra)")
+  REVISA(a and a.tipo == "agua", "el agua 159 no sale como agua")
+  REVISA(r and r.tipo == "reactivo" and r.venta == 250, "el polvo arcano 17020 no sale como reactivo")
+  REVISA(m and m.tipo == "municion" and m.porCompra == 200, "las flechas 2512 no salen como munición")
+  local t = AD.Vende(54)
+  local hay = false
+  for _, x in ipairs(t or {}) do if x.id == 2488 and x.maximo == 0 then hay = true end end
+  REVISA(hay, "el PNJ 54 no vende el 2488 (sin límite)")
+  local conLimite
+  AD.Cada("vende", function(npc)
+    for _, x in ipairs(AD.Vende(npc) or {}) do if x.maximo > 0 then conLimite = x return true end end
+  end)
+  REVISA(conLimite ~= nil, "ningún comerciante trae su límite (maxcount)")
+end)
+
+PASO("C17: «una de», «todas», excluyentes y «con otra en el diario»", function()
+  if not AD then return end
+  local m = AD.Mision(1122)
+  REVISA(m and #m.antesUna == 1 and #m.antesUna[1] == 2, "la 1122 no pide «una de» 1120/1121")
+  local hechas = {}
+  local j = { nivel = 60, raza = 1, clase = 1, hecha = function(q) return hechas[q] == true end, activa = function() return false end }
+  REVISA(not AD.Elegible(1122, j), "la 1122 salió sin haber hecho ninguna de las de antes")
+  hechas[1121] = true
+  local ok, por = AD.Elegible(1122, j)
+  REVISA(ok, "con una del grupo hecha, la 1122 no salió: " .. tostring(por))
+  -- Excluyentes: hecha la 742, la 235 (del mismo grupo) ya no sale.
+  hechas = { [742] = true }
+  local ok2, por2 = AD.Elegible(235, j)
+  REVISA(not ok2 and por2 == "excluida", "hecha la 742, la 235 siguió saliendo: " .. tostring(por2))
+  -- Con otra en el diario: la 254 solo con la 253 activa.
+  local q = AD.Mision(254)
+  REVISA(q and q.activaAntes[1] == 253, "la 254 no pide la 253 en el diario")
+  local _, por3 = AD.Elegible(254, { nivel = 60, raza = 1, clase = 1, hecha = function() return false end, activa = function() return false end })
+  REVISA(por3 == "activa" or por3 == "antes" or por3 == "raza" or por3 == "nivel", "la 254 no revisó lo de antes")
+end)
+
+PASO("R18: índices al revés en lotes (sin congelar)", function()
+  if not AD then return end
+  AD.OlvidarIndices()
+  local listo = false
+  local ya = AD.PrepararIndices(function() listo = true end)
+  REVISA(ya == false and not listo, "los índices se armaron de una sola vez")
+  REVISA(not AD.IndicesListos(), "dijo que estaban listos antes de armarlos")
+  RUN_TIMERS(1)
+  REVISA(not listo and (AD.LotesIndices() or 0) >= 1, "no se armaron en varios lotes")
+  for _ = 1, 200 do if listo then break end RUN_TIMERS(1) end
+  REVISA(listo and AD.IndicesListos(), "los índices no terminaron")
+  -- La 783 la da el ayudante Willem (823) y la recibe el alguacil McBride (197).
+  local function tiene(l, q) for _, x in ipairs(l) do if x == q then return true end end return false end
+  REVISA(tiene(AD.DaMisiones(823), 783) and not tiene(AD.DaMisiones(197), 783), "la 783 no la da el 823 (o la da el 197)")
+  REVISA(tiene(AD.RecibeMisiones(197), 783) and tiene(AD.RecibeMisiones(197), 7), "el 197 no recibe la 783 y la 7")
+  local pide = AD.PideObjeto(7628) -- lo pide la misión 8
+  local ocho = false
+  for _, x in ipairs(pide) do if x == 8 then ocho = true end end
+  REVISA(ocho, "nadie pide el objeto 7628 (la misión 8)")
+  -- En combate no se arma nada (espera a que termine).
+  AD.OlvidarIndices()
+  local real = InCombatLockdown
+  InCombatLockdown = function() return true end
+  AD.PrepararIndices()
+  RUN_TIMERS(3)
+  REVISA(not AD.IndicesListos(), "los índices se armaron en combate")
+  InCombatLockdown = real
+  for _ = 1, 200 do if AD.IndicesListos() then break end RUN_TIMERS(1) end
+  REVISA(AD.IndicesListos(), "al salir de combate no terminaron")
+end)
+
+PASO("R14/C4: buscar una línea no copia el paquete y es rápido", function()
+  if not AD or not AD.Medir then REVISA(false, "falta AD.Medir") return end
+  local ids = {}
+  AD.Cada("pnj", function(id) if #ids < 2000 then ids[#ids + 1] = id end end)
+  local m = AD.Medir("pnj", ids)
+  REVISA(m and m.hallados == #ids, "no halló todos los PNJ: " .. tostring(m and m.hallados))
+  -- Lo de antes (1.4.7: la primera búsqueda armaba un índice con una copia de
+  -- cada línea), con el mismo texto que trae el paquete, para comparar.
+  local crudo = {}
+  for _, x in ipairs(LLAMADAS) do if x[1] == "pnj" then crudo[#crudo + 1] = "\n" .. x[2] end end
+  local texto = table.concat(crudo)
+  collectgarbage("collect")
+  local kb0, c0 = collectgarbage("count"), os.clock()
+  local ix = {}
+  for i, resto in string.gmatch(texto, "\n(%d+)\t([^\n]*)") do ix[tonumber(i)] = resto end
+  local primera = (os.clock() - c0) * 1000
+  local hallados = 0
+  for _, id in ipairs(ids) do if ix[id] then hallados = hallados + 1 end end
+  local dtAntes = (os.clock() - c0) * 1000
+  local kbAntes = collectgarbage("count") - kb0
+  print(("MEDIDA R14 (1.4.7, índice con copias): la primera búsqueda %.1f ms, %d PNJ en %.1f ms, %.0f KB ocupados"):format(primera, hallados, dtAntes, kbAntes))
+  print(("MEDIDA R14 (1.4.8, binaria sin copias): %d PNJ en %.1f ms, %.0f KB ocupados (por línea: %.3f ms)"):format(#ids, m.ms, m.kb, m.ms / math.max(1, #ids)))
+  REVISA(m.kb < kbAntes, "la búsqueda nueva ocupa más memoria que el índice de antes")
+  REVISA(m.ms / math.max(1, #ids) < 1, "buscar una línea tarda más de 1 ms en el banco")
+  -- Lo que queda guardado tiene tope: pedir 5000 no guarda 5000 líneas.
+  REVISA(m.kb < 2000, "buscar 2000 PNJ dejó " .. math.floor(m.kb) .. " KB ocupados")
 end)
 
 C_Map.GetMapPosFromWorldPos, C_Map.GetWorldPosFromMapPos = viejoMundo, viejoMapa

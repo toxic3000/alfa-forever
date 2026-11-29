@@ -171,19 +171,19 @@ step("82: la página siempre tiene donde verse (alto del cuerpo)", function()
 end)
 
 step("82: transiciones suaves y ui.reduceMotion", function()
-  local Anim = A.Anim
+  -- 1.4.8: la entrada es del Kit (K.Animar «valor» y «alpha»).
+  local K = AlfaNucleo.Kit
   local f = abrir("inicio")
   A.Set("ui.reduceMotion", false)
   O.Select("rutas")
   local v = O.view
-  check(Anim.IsRunning(v, "value") and Anim.IsRunning(v, "alpha"), "la página nueva no entra deslizándose")
-  NOW = NOW + 1
-  Anim.Stop(v, "value") Anim.Stop(v, "alpha")
+  check(K.Animando(v, "valor") and K.Animando(v, "alpha"), "la página nueva no entra deslizándose")
+  TIEMPO_CORTO(0.5)
   local _, _, _, x = v:GetPoint(1)
-  check(math.abs(x or 1) < 0.01, "la página no terminó en su lugar: " .. tostring(x))
+  check(not K.Animando(v, "valor") and math.abs(x or 1) < 0.01, "la página no terminó en su lugar: " .. tostring(x))
   A.Set("ui.reduceMotion", true)
   O.Select("inicio")
-  check(not Anim.IsRunning(O.view, "value"), "con «Reducir movimiento» la página se deslizó")
+  check(not K.Animando(O.view, "valor"), "con «Reducir movimiento» la página se deslizó")
   local _, _, _, x2 = O.view:GetPoint(1)
   check(math.abs(x2 or 1) < 0.01, "con «Reducir movimiento» la página no quedó en su lugar")
   A.Set("ui.reduceMotion", false)

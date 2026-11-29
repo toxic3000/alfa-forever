@@ -479,18 +479,18 @@ end)
 step("24: «Mejor que lo que llevas:»", function()
   check(Co.Veredicto({ puntos = 3 }) == "mejor" and Co.Veredicto({ puntos = -2 }) == "peor" and Co.Veredicto({ puntos = 0.1 }) == nil and Co.Veredicto({}) == nil,
     "el veredicto no sale bien")
-  local G0 = A.Gear
-  A.Gear = {
-    CompareToEquipped = function() return { slot = 16 } end,
-    GetItemInfo = function(l) if l == enlace(9300) then return { stats = { str = 8, sta = 2 } } end return { stats = { str = 3, sta = 4 } } end,
-    GetWeights = function() return { str = 1, sta = 0.5 } end,
+  local G0 = AlfaNucleo.Equipo
+  AlfaNucleo.Equipo = {
+    Comparar = function() return { ranura = 16 } end,
+    Info = function(l) if l == enlace(9300) then return { stats = { str = 8, sta = 2 } } end return { stats = { str = 3, sta = 4 } } end,
+    Pesos = function() return { str = 1, sta = 0.5 } end,
   }
   local linea = Co.Linea(enlace(9300)) or ""
   check(linea:find("Mejor que lo que llevas:", 1, true) and linea:find("Fuerza", 1, true), "la línea no dice «Mejor»: " .. linea)
-  A.Gear.GetItemInfo = function(l) if l == enlace(9300) then return { stats = { str = 1 } } end return { stats = { str = 6 } } end
+  AlfaNucleo.Equipo.Info = function(l) if l == enlace(9300) then return { stats = { str = 1 } } end return { stats = { str = 6 } } end
   linea = Co.Linea(enlace(9300)) or ""
   check(linea:find("Peor que lo que llevas:", 1, true), "la línea no dice «Peor»: " .. linea)
-  A.Gear = G0
+  AlfaNucleo.Equipo = G0
 end)
 
 print(("PRUEBA: 1.4.0 bolsas, %d pasos, %d errores"):format(pasos, #ERRORS))

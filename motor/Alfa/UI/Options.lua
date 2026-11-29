@@ -22,7 +22,14 @@
 
 local ADDON, ns = ...
 local B = AlfaBase
-local UI, Theme, W, Anim = ns.UI, ns.Theme, ns.Widgets, ns.Anim
+local UI, Theme, W = ns.UI, ns.Theme, ns.Widgets
+-- 1.4.8: el Kit de Alfa (src/Alfa_Nucleo/Kit). El núcleo carga después del
+-- motor: K lo busca al usarlo (la ventana se arma al abrirla, ya con el Kit).
+local K = setmetatable({}, { __index = function(_, k)
+	local Nu = rawget(_G, "AlfaNucleo")
+	local Kit = type(Nu) == "table" and rawget(Nu, "Kit")
+	return type(Kit) == "table" and Kit[k] or nil
+end })
 local L = ns.L
 local floor, max, min, ipairs, pairs, type = math.floor, math.max, math.min, ipairs, pairs, type
 
@@ -41,6 +48,13 @@ local query = ""
 -- 1.3.6: lo último tecleado en el buscador y cuánto se espera para buscar.
 local pendienteBusqueda, BUSCAR_ESPERA = nil, 0.15
 local seq = 0
+
+-- 1.4.8: los textos y texturas de la ventana, con el Kit (Kit/Comun.lua): la
+-- letra de un rol del aspecto y un color de la paleta, repintados con cada
+-- cambio de aspecto (K.TextoAspecto, K.TexturaAspecto, K.Colorear).
+local function texto(...) return K.TextoAspecto(...) end
+local function textura(...) return K.TexturaAspecto(...) end
+local function colorear(...) return K.Colorear(...) end
 
 local function percent(v) return floor(v * 100 + 0.5) .. "%" end
 -- "+20%" / "0%" / "-35%"
@@ -251,7 +265,7 @@ local function loaded(name)
 end
 -- Settings of the house style alone: every other skin brings its own grounds,
 -- no starlit band and no drop shadow (Theme.lua, "Skins").
-local function houseOnly() return Theme.SkinKey() ~= "alfa" end
+local function houseOnly() return K.Clasico() end
 local function px(v) return string.format(L["%d px"], floor(v + 0.5)) end
 -- Guidance options with no effect while Shortest Path Forever guides (Nav/Handoff.lua).
 local function H(c)
@@ -299,7 +313,7 @@ local BUILTIN = {
 		{ kind = "slider", key = "ui.upcoming", needs = motorVentana, label = L["Upcoming steps"], min = 0, max = 6, step = 1, format = "%d", help = L["How many steps the Up next list holds; 0 turns it off."] },
 		{ kind = "toggle", key = "ui.upcomingOpen", needs = motorVentana, label = L["Expand Up next"], help = L["Start with the upcoming steps listed instead of collapsed."] },
 		{ kind = "toggle", key = "ui.newInForever", label = L["Mark quests new in Forever"],
-			help = L["A small infinity mark beside the name of a quest Forever added, in the guide, While you're here, the Codex and quest tooltips."],
+			help = T("Una marquita de infinito junto al nombre de las misiones que agregó Forever: en la guía, en «Mientras estás aquí», en el buscador y al pasar el ratón por una misión."),
 			search = "new in forever, infinity, new quest, forever quest, mark, badge" },
 		{ kind = "toggle", key = "update.card", label = L["Tell me when a newer Alfa is out"],
 			help = L["At login, a card on the guide window says a newer Alfa is out and how to update; Got it keeps it away for a day. A line in the guide window stays until you update. Two or more updates behind, both show even with this off (the card at most once a day)."],
@@ -480,10 +494,10 @@ local BUILTIN = {
 		subtitle = L["Colours, type, window frames and the arrow. Everything repaints as you change it; right-click a setting to reset it."], controls = {
 		{ kind = "color", key = "ui.accent", label = L["Accent colour"], linked = { "ui.matchAccent", "ui.classAccent" }, search = "theme colour, highlight colour, tint",
 			help = L["Click to pick your own, right-click to go back to the scheme's."],
-			shown = function() return Theme.Accent() end,
+			shown = function() return K.Acento() end,
 			source = function()
-				if Theme.FollowsClassAccent() then return (UnitClass and UnitClass("player")) or L["Class colour"] end
-				return Theme.FollowsEllesmereAccent() and "EllesmereUI" or T("Verde de La Jauría")
+				if K.SigueAcentoClase() then return (UnitClass and UnitClass("player")) or L["Class colour"] end
+				return K.SigueAcentoExterno() and "EllesmereUI" or T("Verde de La Jauría")
 			end },
 		{ kind = "toggle", key = "ui.classAccent", label = L["Class colour"],
 			help = L["The accent follows your class: warlock purple, shaman blue, druid orange. Picking your own accent turns this off."] },
@@ -494,7 +508,7 @@ local BUILTIN = {
 			choices = function() return Theme.SchemeChoices() end },
 		{ kind = "color", key = "ui.bgColor", label = L["Background colour"], disabled = houseOnly,
 			help = L["The ground of every Alfa window. Right-click to go back to the scheme's. Text always stays legible: a colour too light for it is darkened."],
-			shown = function() return Theme.Color("bg") end,
+			shown = function() return K.Color("bg") end,
 			source = function() return O.SchemeLabel() end },
 		{ kind = "slider", key = "ui.brightness", label = L["Brightness"], disabled = houseOnly, min = -1, max = 1, step = 0.05, format = O.Signed,
 			help = L["Lifts or lowers every background together. Right-click to reset."] },
@@ -506,17 +520,17 @@ local BUILTIN = {
 			choices = function()
 				local list = { { value = "skin", label = L["The skin's font"] }, { value = "opensans", label = "Open Sans" }, { value = "game", label = L["Game font"] },
 					{ value = "inter", label = "Inter" }, { value = "fira", label = "Fira Sans" } }
-				if Theme.IsEllesmere() then list[#list + 1] = { value = "ellesmere", label = "EllesmereUI" } end
+				if (K.AspectoExterno() ~= nil) then list[#list + 1] = { value = "ellesmere", label = "EllesmereUI" } end
 				return list
 			end,
-			get = function() return Theme.FollowsEllesmereFont() and "ellesmere" or B.Ajuste("ui.font") end,
+			get = function() return K.SigueLetraExterna() and "ellesmere" or B.Ajuste("ui.font") end,
 			set = function(v)
 				if v == "ellesmere" then
 					B.PonerAjuste("ui.matchFont", true)
 					return
 				end
 				B.PonerAjuste("ui.font", v)
-				if Theme.IsEllesmere() then B.PonerAjuste("ui.matchFont", false) end
+				if (K.AspectoExterno() ~= nil) then B.PonerAjuste("ui.matchFont", false) end
 			end },
 		{ kind = "slider", key = "ui.textSize", label = L["Text size"], min = 0.8, max = 1.4, step = 0.05, format = percent, search = "font size, bigger text, smaller text, readability",
 			help = L["The size of Alfa's text, apart from the window scale. Changes at once. Right-click to reset."] },
@@ -531,13 +545,13 @@ local BUILTIN = {
 			help = T("Alfa (el de siempre), Clásico WoW (marcos y letras del juego), Cristal (transparente), La Jauría nocturno (azul de noche y plata de luna) o Fogata (carbón y brasas). El modo compacto y tus colores funcionan en todos."),
 			choices = function()
 				local list = {}
-				for i, c in ipairs(Theme.SkinChoices()) do list[i] = { value = c.value, label = c.text } end
+				for i, e in ipairs(K.ESTILOS) do list[i] = { value = e.piel, label = K.NombreEstilo(e.id) or T(e.nombre) } end
 				return list
 			end },
 		{ kind = "toggle", key = "ui.border", label = L["Window border"], help = L["The line around every Alfa window."] },
 		{ kind = "color", key = "ui.borderColor", label = L["Border colour"], linked = { "ui.borderAccent" }, disabled = borderOff, child = true,
 			help = L["Click to pick your own, right-click to go back to the scheme's hairline."],
-			shown = function() return Theme.Color("windowBorder") end,
+			shown = function() return K.Color("windowBorder") end,
 			source = function() return B.Ajuste("ui.borderAccent") and L["Accent"] or L["Hairline"] end },
 		{ kind = "toggle", key = "ui.borderAccent", label = L["Accent border"], disabled = borderOff, child = true,
 			help = L["The border takes your accent colour. Picking your own border colour turns this off."] },
@@ -576,11 +590,11 @@ local BUILTIN = {
 	{ page = LOOK, tab = L["Arrow"], section = L["Colours"], controls = {
 		{ kind = "color", key = "nav.arrowColor", label = L["Arrow colour"],
 			help = L["The arrow on its way; the target's pin on the maps and the route's stops wear it too. Right-click to go back to the accent."],
-			shown = function() return Theme.Color("arrow") end,
+			shown = function() return K.Color("arrow") end,
 			source = function() return L["Accent"] end },
 		{ kind = "color", key = "nav.arrowNearColor", label = L["Arrival colour"],
 			help = L["The arrow as it closes on the target, and the ring when you arrive. Right-click to go back to jade."],
-			shown = function() return Theme.Color("arrowNear") end,
+			shown = function() return K.Color("arrowNear") end,
 			source = function() return L["Jade"] end },
 	} },
 	{ page = LOOK, tab = L["Arrow"], section = L["Map icons"], controls = {
@@ -660,10 +674,10 @@ add({ page = L["Integrations"], key = "integrations", icon = "plug", order = 65,
 add({ page = L["Integrations"], section = "EllesmereUI", controls = {
 	{ kind = "toggle", key = "ui.matchAccent", label = L["Match EllesmereUI accent"],
 		help = L["Follow EllesmereUI's accent, live. Picking your own accent turns this off."],
-		needs = function() return Theme.IsEllesmere() end },
+		needs = function() return (K.AspectoExterno() ~= nil) end },
 	{ kind = "toggle", key = "ui.matchFont", label = L["Match EllesmereUI font"],
 		help = L["Follow EllesmereUI's font, live. Choosing another font turns this off."],
-		needs = function() return Theme.IsEllesmere() end },
+		needs = function() return (K.AspectoExterno() ~= nil) end },
 } }, true)
 add({ page = L["Integrations"], section = "Spoken", controls = {
 	{ kind = "toggle", key = "behavior.spokenDelay", label = L["Wait for Spoken"],
@@ -732,7 +746,7 @@ local function buildRecorder(view)
 	end)
 	local status = W.ActionTile(view, "info", L["Print status"], L["Chunks waiting, the last upload and the install id, in chat."], function() recorderCommand("status") end)
 	local window = W.ActionTile(view, "record", L["Recorder window"], L["Position trails, marks and the list of spots to walk, in a small window."], function() recorderCommand("ui") end)
-	local note = W.Text(view, "note", "textDim")
+	local note = texto(view, "note", "textDim")
 	note:SetWordWrap(true)
 	note:SetSpacing(3)
 	note:SetJustifyV("TOP")
@@ -756,7 +770,7 @@ local function buildRecorder(view)
 		end
 		note:Hide()
 		rows.status.Value:SetText(st.enabled and L["Recording"] or L["Off"])
-		W.Color(rows.status.Value, st.enabled and "success" or "textDim")
+		colorear(rows.status.Value, st.enabled and "success" or "textDim")
 		rows.chunks.Value:SetText(st.chunks)
 		rows.size.Value:SetText(string.format(L["%d KiB"], floor(st.bytes / 1024 + 0.5)))
 		rows.acked.Value:SetText(st.acked > 0 and st.acked or "\226\128\147")
@@ -784,18 +798,18 @@ local HERO_H = 96
 local function buildAbout(view)
 	local hero = CreateFrame("Frame", nil, view)
 	hero:SetHeight(HERO_H)
-	local emblem = W.Tex(hero, "ARTWORK", "emblem", "accent")
+	local emblem = textura(hero, "ARTWORK", "emblem", "accent")
 	emblem:SetSize(64, 64)
 	emblem:SetPoint("TOPLEFT", hero, "TOPLEFT", -9, -16)
 	local TEXT_X = 66 -- 20px after the emblem's ink
 	-- ALFA in spaced capitals, as in the window's header.
-	local word = W.Text(hero, "hero", "text")
+	local word = texto(hero, "hero", "text")
 	word:SetText("A L F A")
 	word:SetPoint("TOPLEFT", hero, "TOPLEFT", TEXT_X, -12)
-	local tag = W.Text(hero, "note", "textDim")
+	local tag = texto(hero, "note", "textDim")
 	tag:SetText(L["A community project"] .. "  \194\183  " .. L["Leveling guides for World of Warcraft: Forever."])
 	tag:SetPoint("TOPLEFT", hero, "TOPLEFT", TEXT_X, -45)
-	local ver = W.Text(hero, "small", "textMuted")
+	local ver = texto(hero, "small", "textMuted")
 	local function versionLine()
 		local v = L["Version"] .. " " .. tostring(B.version or "dev")
 		local kb = W.AddonMemory()
@@ -810,7 +824,7 @@ local function buildAbout(view)
 	view.Stage = stage
 	-- On a client reading an AI-made translation (ns.AITranslation), a line
 	-- under the hero says so, with the Discord invite where players help fix it.
-	local aiNote = W.Text(view, "note", "textDim")
+	local aiNote = texto(view, "note", "textDim")
 	aiNote:SetWordWrap(true)
 	aiNote:SetJustifyH("LEFT")
 	aiNote:SetText(L["This translation was made with AI. Help improve it on Discord."])
@@ -819,14 +833,14 @@ local function buildAbout(view)
 	local function block(title, text)
 		local h = W.SectionHeader(view)
 		W.SetSection(h, title)
-		local fs = W.Text(view, "note", "textDim")
+		local fs = texto(view, "note", "textDim")
 		fs:SetWordWrap(true)
 		fs:SetSpacing(4)
 		fs:SetJustifyV("TOP")
 		fs:SetText(text)
 		return h, fs
 	end
-	local hex = "|c" .. Theme.Hex("text")
+	local hex = "|c" .. K.Hex("text")
 	-- Why Polestar: the manifesto, right under the hero. Body type so it reads
 	-- as the page's lead; what Polestar does not claim stands out in text
 	-- colour; the closing line apart in Title and text. The beta paragraph
@@ -841,13 +855,13 @@ local function buildAbout(view)
 	if ns.stage then
 		paras[#paras + 1] = L["It is young and still in beta, so expect the odd wrong step, waypoint or quest. Every report and every fix tunes it, and together we'll get it where it should be."]
 	end
-	local whyText = W.Text(view, "body", "textDim")
+	local whyText = texto(view, "body", "textDim")
 	whyText:SetWordWrap(true)
 	whyText:SetSpacing(4)
 	whyText:SetJustifyH("LEFT")
 	whyText:SetJustifyV("TOP")
 	whyText:SetText(table.concat(paras, "\n\n"))
-	local whyClose = W.Text(view, "title", "text")
+	local whyClose = texto(view, "title", "text")
 	whyClose:SetText(L["Lead your pack."])
 	-- Alfa (1.2.8): la historia de Alfa y de La Jauría, Lya, y en qué se basa.
 	local storyH, storyText = block(T("La historia de Alfa"), T("Alfa nació en La Jauría, la comunidad de Toxic (toxic3000) en WoW Forever: un solo addon con todo lo que la manada necesita para jugar, con un solo estilo.") .. "\n\n"
@@ -1015,23 +1029,23 @@ local function buildGuide(view)
 	local card = CreateFrame("Frame", nil, view)
 	card:SetFrameLevel(view:GetFrameLevel())
 	Theme.Skin(card, "panel")
-	card.Head = W.Text(card, "small", "textMuted")
+	card.Head = texto(card, "small", "textMuted")
 	card.Head:SetText(T("Guía actual"))
 	card.Step = W.Chip(card)
-	card.Title = W.Text(card, "title", "text")
-	card.StepTitle = W.Text(card, "heading", "text")
+	card.Title = texto(card, "title", "text")
+	card.StepTitle = texto(card, "heading", "text")
 	card.StepTitle:SetWordWrap(true)
 	card.Lines = {}
 	for i = 1, 3 do
-		local icon = W.Tex(card, "ARTWORK", nil, i == 1 and "accent" or "textDim")
+		local icon = textura(card, "ARTWORK", nil, i == 1 and "accent" or "textDim")
 		icon:SetSize(14, 14)
-		local text = W.Text(card, "body", i == 1 and "text" or "textDim")
+		local text = texto(card, "body", i == 1 and "text" or "textDim")
 		card.Lines[i] = { icon = icon, text = text }
 	end
 	card.Prog = W.ProgressLine(card, 3)
-	card.Pct = W.Text(card, "number", "textDim")
+	card.Pct = texto(card, "number", "textDim")
 	card.Pct:SetJustifyH("RIGHT")
-	card.Empty = W.Text(card, "note", "textDim")
+	card.Empty = texto(card, "note", "textDim")
 	card.Empty:SetWordWrap(true)
 	card.Empty:SetJustifyV("TOP")
 	card.Pick = W.Button(card, T("Elegir una guía"), function() B.Emitir("SHOW_PICKER") end, { primary = true })
@@ -1200,25 +1214,25 @@ function O.LookPreview(view)
 	-- other skins' band still shows in it).
 	local cut = Theme.CUT.panel
 	f.Ground = Theme.CutShape(f, cut, cut, "BACKGROUND", -8)
-	f.Lift = W.Tex(f, "BACKGROUND", "glow", nil, -7)
+	f.Lift = textura(f, "BACKGROUND", "glow", nil, -7)
 	f.Lift:Hide()
 	f.Band = Theme.Band(f, "BACKGROUND", -6)
 	f.Band:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
 	f.Band:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.Band:SetHeight(Theme.BAND_H)
-	W.Painter(f, function(self)
-		self.Ground:SetColor(Theme.Color("scrim"))
-		local r, g, b, a = Theme.Color("line")
+	K.Pintar(f, function(self)
+		self.Ground:SetColor(K.Color("scrim"))
+		local r, g, b, a = K.Color("line")
 		Theme.CutBorder(self, cut, cut, r, g, b, a)
 	end)
 
-	local label = W.Text(f, "caption", "textMuted")
+	local label = texto(f, "caption", "textMuted")
 	label:SetText(L["Preview"])
 	label:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -12)
-	local live = W.Text(f, "small", "textMuted")
+	local live = texto(f, "small", "textMuted")
 	live:SetText(L["Live"])
 	live:SetPoint("TOPRIGHT", f, "TOPRIGHT", -14, -12)
-	local dot = W.Tex(f, "ARTWORK", "circle", "success")
+	local dot = textura(f, "ARTWORK", "circle", "success")
 	dot:SetSize(6, 6)
 	dot:SetPoint("RIGHT", live, "LEFT", -6, 0)
 
@@ -1231,33 +1245,33 @@ function O.LookPreview(view)
 	band:SetPoint("TOPRIGHT", gw, "TOPRIGHT", 0, 0)
 	band:SetHeight(48)
 	band:SetTexCoord(Theme.BandCoords(MINI_W, 48))
-	local tabGlyph = W.Tex(gw, "ARTWORK", "icon-level", "accent")
+	local tabGlyph = textura(gw, "ARTWORK", "icon-level", "accent")
 	tabGlyph:SetSize(10, 10)
 	tabGlyph:SetPoint("LEFT", gw, "TOPLEFT", MINI_PAD, -12)
-	local tab = W.Text(gw, "small", "text")
+	local tab = texto(gw, "small", "text")
 	tab:SetText(L["Tirisfal Glades"])
 	tab:SetPoint("LEFT", tabGlyph, "RIGHT", 6, 0)
-	local range = W.Text(gw, "small", "textMuted")
+	local range = texto(gw, "small", "textMuted")
 	range:SetText("(1\226\128\14713)")
 	range:SetPoint("LEFT", tab, "RIGHT", 4, 0)
 	local tabRule = W.Divider(gw)
 	tabRule:SetPoint("TOPLEFT", gw, "TOPLEFT", 0, -24)
 	tabRule:SetPoint("TOPRIGHT", gw, "TOPRIGHT", 0, -24)
-	local tabBar = W.Tex(gw, "ARTWORK", nil, "accent")
+	local tabBar = textura(gw, "ARTWORK", nil, "accent")
 	tabBar:SetHeight(2)
 	tabBar:SetPoint("BOTTOMLEFT", gw, "TOPLEFT", MINI_PAD - 2, -24)
-	W.Painter(tabBar, function(t) t:SetWidth(math.ceil(W.TextWidth(tab) + 10 + 6 + 4)) end)
-	local title = W.Text(gw, "heading", "text")
+	K.Pintar(tabBar, function(t) t:SetWidth(K.AnchoTexto(tab) + 10 + 6 + 4) end)
+	local title = texto(gw, "heading", "text")
 	title:SetText(L["Garren's Haunt"])
 	title:SetPoint("TOPLEFT", gw, "TOPLEFT", MINI_PAD, -32)
-	local zone = W.Text(gw, "small", "textMuted")
+	local zone = texto(gw, "small", "textMuted")
 	zone:SetText(L["Tirisfal Glades"])
 	zone:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
 	local function goal(y, glyph, glyphColor, textColor)
-		local g = W.Tex(gw, "ARTWORK", glyph, glyphColor)
+		local g = textura(gw, "ARTWORK", glyph, glyphColor)
 		g:SetSize(11, 11)
 		g:SetPoint("LEFT", gw, "TOPLEFT", MINI_PAD + 2, -y)
-		local t = W.Text(gw, "note", textColor)
+		local t = texto(gw, "note", textColor)
 		t:SetPoint("LEFT", g, "LEFT", 18, 0)
 		t:SetWidth(MINI_W - 2 * MINI_PAD - 20)
 		return g, t
@@ -1265,10 +1279,10 @@ function O.LookPreview(view)
 	local _, done = goal(76, "check", "success", "textMuted")
 	done:SetText(L["Collect Doom Weed"] .. " 10/10")
 	local curGlyph, cur = goal(96, "icon-kill", "text", "text")
-	W.Painter(cur, function(fs)
-		fs:SetText(string.format(L["Kill %s"], "|c" .. Theme.Hex("npc") .. L["Rot Hide Mongrel"] .. "|r") .. "  2/5")
+	K.Pintar(cur, function(fs)
+		fs:SetText(string.format(L["Kill %s"], "|c" .. K.Hex("npc") .. L["Rot Hide Mongrel"] .. "|r") .. "  2/5")
 	end)
-	local curBar = W.Tex(gw, "ARTWORK", nil, "accent")
+	local curBar = textura(gw, "ARTWORK", nil, "accent")
 	curBar:SetSize(2, 16)
 	curBar:SetPoint("LEFT", gw, "LEFT", 0, 0)
 	curBar:SetPoint("TOP", curGlyph, "CENTER", 0, 8)
@@ -1279,16 +1293,16 @@ function O.LookPreview(view)
 	gw:SetHeight(112 + 3 + 9)
 
 	-- The arrow toward the goal, its distance and where it goes.
-	local arrow = W.Tex(f, "ARTWORK", "dart", "arrow")
+	local arrow = textura(f, "ARTWORK", "dart", "arrow")
 	arrow:SetSize(56, 56)
 	if arrow.SetRotation then arrow:SetRotation(-0.35) end
-	local dist = W.Text(f, "display", "text")
+	local dist = texto(f, "display", "text")
 	dist:SetText(L["381 yd"])
 	dist:SetPoint("TOP", arrow, "BOTTOM", 0, -2)
-	local to = W.Text(f, "small", "textDim")
+	local to = texto(f, "small", "textDim")
 	to:SetPoint("TOP", dist, "BOTTOM", 0, -2)
-	W.Painter(to, function(fs)
-		fs:SetText(string.format(L["Go to %s"], "|c" .. Theme.Hex("place") .. L["Brill"] .. "|r"))
+	K.Pintar(to, function(fs)
+		fs:SetText(string.format(L["Go to %s"], "|c" .. K.Hex("place") .. L["Brill"] .. "|r"))
 	end)
 
 	-- -> the preview's height, its parts placed across `width`.
@@ -1449,7 +1463,7 @@ function O.Rows(view, controls, y, cache, panel)
 		panel:ClearAllPoints()
 		panel:SetPoint("TOPLEFT", view, "TOPLEFT", SH.pad, -top)
 		panel:SetSize(width, max(1, y - top))
-		panel:SetShown(Theme.SkinKey() == "alfa")
+		panel:SetShown(not K.Clasico())
 	end
 	return y
 end
@@ -1522,7 +1536,7 @@ local function buildView(p, t)
 				for _, pn in ipairs(view.panels) do pn:Hide() end
 				if rawget(view, "Preview") then view.Preview:Hide() end
 				if not rawget(view, "Empty") then
-					view.Empty = W.Text(view, "note", "textMuted")
+					view.Empty = texto(view, "note", "textMuted")
 					view.Empty:SetWordWrap(true)
 				end
 				view.Empty:SetText(p.empty or L["Nothing to set here yet: the module behind this page is not loaded."])
@@ -1911,6 +1925,93 @@ local function suggest(nw)
 	return out
 end
 
+---------------------------------------------------------------------------
+-- 1.4.8 (U34): las filas del Kit de las páginas propias (K.FilaAjuste,
+-- grupo:Fila: Hoy, Estilo y sonido, Ruta...) también se buscan. Al armar una
+-- página propia (y cada vez que se abre) se anotan sus filas a la vista con su
+-- título, su descripción y la clave de su control; el buscador las puntúa
+-- como cualquier ajuste y su «Ver» lleva a la fila (O.IrAlAjuste). Las
+-- páginas propias que aún no abriste se arman ocultas, una por cuadro, la
+-- primera vez que buscas: nunca en combate ni en el modo ligero.
+---------------------------------------------------------------------------
+local filasKit = setmetatable({}, { __mode = "k" }) -- página -> { control de búsqueda, ... }
+
+-- El control de búsqueda de una fila (el mismo mientras su título no cambie).
+local function controlDeFila(p, fila, d)
+	local ctl = rawget(fila, "Control")
+	local clave = type(ctl) == "table" and rawget(ctl, "alfaClave") or nil
+	if type(clave) ~= "string" then clave = nil end
+	local c = rawget(fila, "psBuscar")
+	if c and c.label == d.titulo and c.psClave == clave then return c end
+	c = { kind = "button", icon = "search", label = d.titulo, button = T("Ver"), page = p, psClave = clave, psFilaKit = true,
+		help = type(d.texto) == "string" and d.texto ~= "" and d.texto or nil,
+		search = clave and (clave:match("[^.]+$"):gsub("(%l)(%u)", "%1 %2")) or nil }
+	c.onClick = function() O.IrAlAjuste({ key = c.psClave, label = c.label }, p.key, "") end
+	fila.psBuscar = c
+	return c
+end
+
+-- Las filas a la vista de una página propia, en su orden.
+local function indexarFilas(p, view)
+	local lista = {}
+	local function bajar(f, hondo)
+		if hondo > 14 or not f.GetChildren then return end
+		for _, h in ipairs({ f:GetChildren() }) do
+			local d = rawget(h, "alfaDatos")
+			if type(d) == "table" and type(d.titulo) == "string" and d.titulo ~= "" and type(rawget(h, "Control")) == "table"
+				and rawget(h, "Titulo") ~= nil then
+				if not rawget(h, "alfaOculto") and h:IsShown() then lista[#lista + 1] = controlDeFila(p, h, d) end
+			else
+				bajar(h, hondo + 1)
+			end
+		end
+	end
+	bajar(view, 0)
+	filasKit[p] = lista
+	return lista
+end
+O.FilasKit = function(key)
+	for _, p in ipairs(pageList) do if p.key == key then return filasKit[p] end end
+	return nil
+end
+
+-- Las páginas propias que nunca se abrieron, armadas ocultas una por cuadro.
+local preparandoFilas = false
+local function prepararFilas(alListo)
+	if preparandoFilas or not win then return end
+	local Nu = rawget(_G, "AlfaNucleo")
+	if type(Nu) == "table" and type(Nu.Ligero) == "function" and Nu.Ligero() then return end
+	preparandoFilas = true
+	local function siguiente()
+		if not win or (InCombatLockdown and InCombatLockdown()) then preparandoFilas = false return end
+		for _, p in ipairs(pageList) do
+			if p.custom and not (p.views and p.views[""]) and not p.psSinFilas then
+				p.psSinFilas = true -- (una sola vez: si falla, no se reintenta)
+				pcall(function()
+					local tab
+					for _, tt in ipairs(p.tabs) do if tt.name == "" then tab = tt end end
+					tab = tab or { name = "", sections = {} }
+					local view = buildView(p, tab)
+					p.views = p.views or {}
+					p.views[""] = view
+					view:Hide()
+					if view.Refresh then
+						local h = view.Refresh()
+						if type(h) == "number" then view:SetHeight(h) end
+					end
+					view:Hide()
+					indexarFilas(p, view)
+				end)
+				B.Despues(0, siguiente)
+				return
+			end
+		end
+		preparandoFilas = false
+		if alListo then pcall(alListo) end
+	end
+	B.Despues(0, siguiente)
+end
+
 -- -> { { title = "Page · Tab", controls = { ... } }, ... }, count, suggestions
 -- Each control once (a setting shown on two pages, under the first), the
 -- best first in its group, the group with the best match first. With no
@@ -1924,20 +2025,26 @@ function O.Search(q)
 	for _, p in ipairs(pageList) do
 		for _, t in ipairs(p.tabs) do
 			local list, best
-			for _, s in ipairs(t.sections) do
-				for _, c in ipairs(s.controls) do
-					order = order + 1
-					if available(c) and not (c.key and seen[c.key]) then
-						local score = scoreOf(c, nw)
-						if score > 0 then
-							if c.key then seen[c.key] = true end
-							c.psScore, c.psOrder = score, order
-							list = list or {}
-							list[#list + 1] = c
-							if not best or score > best then best = score end
-						end
+			local function mirar(c)
+				order = order + 1
+				local clave = c.key or c.psClave
+				if available(c) and not (clave and seen[clave]) then
+					local score = scoreOf(c, nw)
+					if score > 0 then
+						if clave then seen[clave] = true end
+						c.psScore, c.psOrder = score, order
+						list = list or {}
+						list[#list + 1] = c
+						if not best or score > best then best = score end
 					end
 				end
+			end
+			for _, s in ipairs(t.sections) do
+				for _, c in ipairs(s.controls) do mirar(c) end
+			end
+			-- 1.4.8 (U34): y las filas del Kit de la vista propia (pestaña "").
+			if t.name == "" and p.custom and filasKit[p] then
+				for _, c in ipairs(filasKit[p]) do mirar(c) end
 			end
 			if list then
 				table.sort(list, byScore)
@@ -2119,7 +2226,7 @@ local function layoutTodo(grupos, y)
 		nh = nh + 1
 		local h = pool.heads[nh]
 		if not h then
-			h = W.Text(sv, "small", "textMuted")
+			h = texto(sv, "small", "textMuted")
 			pool.heads[nh] = h
 		end
 		h:SetText(g.titulo)
@@ -2132,7 +2239,7 @@ local function layoutTodo(grupos, y)
 			local link, sub = pool.links[nl], pool.subs[nl]
 			if not link then
 				link = W.Link(sv, "", function(self) O.AbrirTodo(self.psResultado) end)
-				sub = W.Text(sv, "note", "textDim")
+				sub = texto(sv, "note", "textDim")
 				sub:SetWordWrap(false)
 				pool.links[nl], pool.subs[nl] = link, sub
 			end
@@ -2176,14 +2283,45 @@ moreControl = function(title, rest)
 	return c
 end
 
+-- 1.4.8 (U35): hasta 2 preguntas de Lya que coincidan con lo que buscas, siempre
+-- (AlfaLya.Preguntas(texto, max) -> { { id, pregunta }, ... }); «Ver» abre a
+-- Lya contestándola (AlfaLya.Guia(id)).
+local LYA_MAX = 2
+local filasLya = {}
+local function preguntasLya(q)
+	local Ly = rawget(_G, "AlfaLya")
+	if type(q) ~= "string" or #q < 2 or type(Ly) ~= "table" or type(Ly.Preguntas) ~= "function" or type(Ly.Guia) ~= "function" then return {} end
+	local ok, lista = pcall(Ly.Preguntas, q, LYA_MAX)
+	local out = {}
+	if not ok or type(lista) ~= "table" then return out end
+	for _, x in ipairs(lista) do
+		if #out >= LYA_MAX then break end
+		if type(x) == "table" and type(x.id) == "string" and type(x.pregunta) == "string" and x.pregunta ~= "" then
+			local c = filasLya[x.id]
+			if not c or c.label ~= x.pregunta then
+				local id = x.id
+				c = { kind = "button", icon = "info", label = x.pregunta, button = T("Ver"), psLya = id,
+					onClick = function()
+						local L2 = rawget(_G, "AlfaLya")
+						if type(L2) == "table" and type(L2.Guia) == "function" then L2.Guia(id) end
+					end }
+				filasLya[id] = c
+			end
+			out[#out + 1] = c
+		end
+	end
+	return out
+end
+O.PreguntasLya = preguntasLya
+
 renderSearch = function()
 	if not searchView then
 		searchView = CreateFrame("Frame", nil, win.Body)
 		searchView:SetPoint("TOPLEFT", win.Body, "TOPLEFT", 0, 0)
 		searchView:SetPoint("RIGHT", win.Body, "RIGHT", 0, 0)
 		searchView.cache, searchView.headers, searchView.panels = {}, {}, {}
-		searchView.Empty = W.Text(searchView, "note", "textMuted")
-		searchView.Hint = W.Text(searchView, "note", "textMuted")
+		searchView.Empty = texto(searchView, "note", "textMuted")
+		searchView.Hint = texto(searchView, "note", "textMuted")
 		searchView.Hint:SetText(L["Did you mean:"])
 		searchView.Links = {}
 		-- Sin ajustes que coincidan, quien escribe "cobre" o "lobo de guerra"
@@ -2228,9 +2366,13 @@ renderSearch = function()
 		end
 		sections[i] = { name = g.title, controls = list }
 	end
-	local y = layoutSections(searchView, sections, 16)
 	-- 1.3.6: «nada» es sin ajustes y sin páginas.
 	local nada = count == 0 and #paginas == 0
+	-- 1.4.8 (U35): las preguntas de Lya, al final de lo que hay (sin nada, abajo
+	-- de «Preguntarle a Lya», como enlaces).
+	local lya = corta and {} or preguntasLya(query)
+	if not nada and #lya > 0 then sections[#sections + 1] = { name = T("Pregúntale a Lya"), controls = lya } end
+	local y = layoutSections(searchView, sections, 16)
 	searchView.Empty:SetShown(nada)
 	local links = searchView.Links
 	local shown = nada and suggestions and #suggestions or 0
@@ -2295,6 +2437,30 @@ renderSearch = function()
 		elseif searchView.Lya then
 			searchView.Lya:Hide()
 		end
+		-- 1.4.8 (U35): sus preguntas que coinciden, debajo.
+		searchView.LyaPreguntas = searchView.LyaPreguntas or {}
+		local lp = searchView.LyaPreguntas
+		local yL = y - 16
+		for i = 1, math.max(#lya, #lp) do
+			local c = lya[i]
+			local link = lp[i]
+			if c then
+				if not link then
+					link = W.Link(searchView, "", function(self) if self.psControl then self.psControl.onClick() end end)
+					link.psTip = T("Pregúntale a Lya")
+					lp[i] = link
+				end
+				link.psControl = c
+				W.SetLinkText(link, c.label)
+				link:ClearAllPoints()
+				link:SetPoint("TOPLEFT", searchView, "TOPLEFT", SH.pad + 12, -yL)
+				link:Show()
+				yL = yL + 24
+				y = yL + 16
+			elseif link then
+				link:Hide()
+			end
+		end
 		-- 1.3.7: y las páginas de Alfa a un clic (Alfa_Bienvenida/Ventana.lua).
 		if not corta and O.SinResultados then
 			local ok, abajo = pcall(O.SinResultados, searchView, y, query)
@@ -2303,6 +2469,7 @@ renderSearch = function()
 	else
 		if searchView.Enciclopedia then searchView.Enciclopedia:Hide() end
 		if searchView.Lya then searchView.Lya:Hide() end
+		for _, link in ipairs(searchView.LyaPreguntas or {}) do link:Hide() end
 		if O.SinResultados then pcall(O.SinResultados, searchView, nil) end
 	end
 	for i = shown + 1, #links do links[i]:Hide() end
@@ -2318,6 +2485,14 @@ renderSearch = function()
 	searchView:Show()
 	W.ShellBody(win, y + 16)
 	O.results = { groups = groups, count = count, suggestions = suggestions }
+	if not corta then
+		prepararFilas(function()
+			if win and win:IsShown() and query ~= "" and searchView and searchView:IsShown() then
+				searchView.psRes = nil
+				renderSearch()
+			end
+		end)
+	end
 	return groups, count
 end
 
@@ -2550,9 +2725,9 @@ local function pintarCampana(items)
 			-- (1.4.0, 82: en la barra lateral, a la derecha, a media fila.)
 			if win.psLateral then c:SetPoint("RIGHT", b, "RIGHT", -8, 0) else c:SetPoint("TOPRIGHT", b, "TOPRIGHT", -2, 1) end
 			c:SetFrameLevel(b:GetFrameLevel() + 3)
-			c.Fondo = W.Tex(c, "ARTWORK", "white", "warning")
+			c.Fondo = textura(c, "ARTWORK", "white", "warning")
 			c.Fondo:SetAllPoints(c)
-			c.Texto = W.Text(c, "caption", "text")
+			c.Texto = texto(c, "caption", "text")
 			c.Texto:SetPoint("CENTER", c, "CENTER", 0, 0)
 			b.psPlanes = c
 		end
@@ -2560,7 +2735,7 @@ local function pintarCampana(items)
 			if txt then
 				b.psPlanes.Texto:SetText(txt)
 				b.psPlanes:SetWidth(math.ceil(b.psPlanes.Texto:GetStringWidth() or 20) + 6)
-				W.Color(b.psPlanes.Fondo, it.cuentaTono == "peligro" and "danger" or "warning")
+				colorear(b.psPlanes.Fondo, it.cuentaTono == "peligro" and "danger" or "warning")
 				b.psPlanes:Show()
 			else
 				b.psPlanes:Hide()
@@ -2573,9 +2748,9 @@ local function pintarCampana(items)
 			-- (1.4.0, 82: en la barra lateral, a la derecha, a media fila.)
 			if win.psLateral then c:SetPoint("RIGHT", b, "RIGHT", -8, 0) else c:SetPoint("CENTER", b.Icon, "TOPRIGHT", -2, 3) end
 			c:SetFrameLevel(b:GetFrameLevel() + 3)
-			c.Fondo = W.Tex(c, "ARTWORK", "circle", "danger")
+			c.Fondo = textura(c, "ARTWORK", "circle", "danger")
 			c.Fondo:SetAllPoints(c)
-			c.Texto = W.Text(c, "caption", "text")
+			c.Texto = texto(c, "caption", "text")
 			c.Texto:SetPoint("CENTER", c, "CENTER", 0, 0)
 			b.psCuenta = c
 		end
@@ -3000,6 +3175,7 @@ function O.Select(key, tabName)
 	local h = view.Refresh()
 	view:SetHeight(h)
 	view:Show()
+	if p.custom and t.name == "" then pcall(indexarFilas, p, view) end
 	W.ShellBody(win, h)
 	-- 1.3.6: al volver a una página, donde la dejaste (si sigue cabiendo); desde
 	-- el buscador o la primera vez, arriba.
@@ -3021,7 +3197,7 @@ end
 
 -- Alfa 1.4.0 (82): la entrada de una página. La vista lleva dos anclas
 -- (arriba a la izquierda y a la derecha del cuerpo): el deslizamiento las
--- corre juntas con Anim "value", que ui.reduceMotion deja en su lugar.
+-- corre juntas con K.Animar "valor", que ui.reduceMotion deja en su lugar.
 O.TRANSICION = { dx = 14, dur = 0.22 }
 function O.Transicion(view, nueva)
 	if not (view and win) then return end
@@ -3031,15 +3207,15 @@ function O.Transicion(view, nueva)
 		view:SetPoint("TOPLEFT", body, "TOPLEFT", x, 0)
 		view:SetPoint("RIGHT", body, "RIGHT", x, 0)
 	end
-	view.psOnValue = colocar
-	if not nueva or Anim.Reduced() then
-		if Anim.IsRunning(view, "value") then Anim.Stop(view, "value") end
+	view.alfaAlValor = colocar
+	if not nueva or K.MenosMovimiento() then
+		if K.Animando(view, "valor") then K.PararAnimacion(view, "valor") end
 		colocar(view, 0)
-		Anim.To(view, "alpha", nueva and 0 or 0.6, 1, Anim.FAST, "out")
+		K.Animar(view, "alpha", nueva and 0 or 0.6, 1, K.RAPIDO, "out")
 		return
 	end
-	Anim.To(view, "alpha", 0, 1, O.TRANSICION.dur, "out")
-	Anim.To(view, "value", O.TRANSICION.dx, 0, O.TRANSICION.dur, "out")
+	K.Animar(view, "alpha", 0, 1, O.TRANSICION.dur, "out")
+	K.Animar(view, "valor", O.TRANSICION.dx, 0, O.TRANSICION.dur, "out")
 end
 
 -- Alfa 1.4.0 (60): ir directo a un ajuste: abre su página y su pestaña, lo
@@ -3080,9 +3256,9 @@ function O.IrAlAjuste(c, pageKey, tabName)
 	if not w.psResalte then
 		w.psResalte = w:CreateTexture(nil, "BACKGROUND", nil, 7)
 		w.psResalte:SetAllPoints(w)
-		w.psResalte:SetTexture(Theme.Media("white"))
+		w.psResalte:SetTexture(K.Medio("white"))
 	end
-	local r, g, b = Theme.Color("accent")
+	local r, g, b = K.Color("accent")
 	w.psResalte:SetVertexColor(r, g, b, 0.18)
 	w.psResalte:Show()
 	O.resaltado = w
@@ -3189,7 +3365,7 @@ end
 
 -- Open the main window at page `section` (its key; an old key or alias
 -- reaches the page that holds it). Without one it opens on Hoy.
-function UI.ShowOptions(section)
+local function mostrarVentana(section)
 	if not win then build() end
 	local hub = UI.Picker and UI.Picker.frame
 	if hub and hub:IsShown() then
@@ -3207,6 +3383,7 @@ function UI.ShowOptions(section)
 	if last and not listed(last) then last = nil end
 	O.Select(section or (last and last.key) or defaultPage().key)
 end
+UI.ShowOptions = mostrarVentana
 
 ---------------------------------------------------------------------------
 -- 1.3.2: el menú de Alfa, uno solo para el clic derecho del ícono del
@@ -3514,6 +3691,56 @@ do
 end
 
 ---------------------------------------------------------------------------
+-- 1.4.8: N.Ventana, la ventana principal de Alfa con nombres de Alfa. Los
+-- módulos ya no piden A.UI.Options: usan N.Ventana (tools/migrar.py, VENTANA).
+--   Abrir(pagina)            abre la ventana (en esa página; sin una, la última vista)
+--   Cerrar() / Abierta()     la cierra / ¿está a la vista?
+--   Seleccionar(pagina, pestana)   va a una página (y pestaña) con la ventana abierta
+--   Buscar(texto)            -> grupos, cuantos (el buscador de ajustes)
+--   PaginasDe(seccion)       las páginas de una sección (Hoy, Aventura..., Ajustes)
+--   ControlDe(clave)         un ajuste por su clave (O.ControlDe)
+--   Repintar()               rehace la barra de secciones y la cabecera
+--   MenuAlfa(ancla, op, volver) / MenuItems(ancla, op)   el menú de Alfa
+--   SeccionDe(pagina)        la sección donde vive una página
+--   EtiquetaDePagina(p)      el nombre de una página para mostrar
+--   Marco()                  el marco de la ventana (nil hasta abrirla la primera vez)
+-- Se arma al abrirla la primera vez. N.Ventana ES la tabla de la ventana (O, la
+-- misma que el motor ve como UI.Options): lo que todavía no tiene nombre de Alfa
+-- (O.frame, O.Views...) se lee igual. El paquete F de la 1.4.8 la pasa al Kit
+-- (docs/notas-1.4.8/base.md).
+---------------------------------------------------------------------------
+do
+	local V = O
+	function V.Abrir(pagina) return mostrarVentana(pagina) end
+	function V.Cerrar() if win and win:IsShown() then win:Hide() end end
+	function V.Abierta() return win ~= nil and win:IsShown() and true or false end
+	function V.Marco() return win end
+	function V.Seleccionar(...) return O.Select(...) end
+	function V.Buscar(...) return O.Search(...) end
+	function V.PaginasDe(...) return O.PagesOf(...) end
+	function V.Repintar(...) return O.RefreshNav(...) end
+	function V.SeccionDe(...) return O.SectionOf(...) end
+	function V.EtiquetaDePagina(...) return O.PageLabel(...) end
+	-- ControlDe, MenuAlfa y MenuItems ya se llaman así.
+	-- 1.4.8 (F): lo que los módulos todavía leían con su nombre del motor.
+	function V.Pagina() return O.page end                  -- (era O.page) la página a la vista
+	function V.Vista() return O.view end                   -- (era O.view) su vista
+	function V.UltimaVista() return O.ultimaVista end      -- la clave de la última página vista
+	function V.Resultados() return O.results end           -- (era O.results) lo último que buscó
+	function V.PonerBusqueda(...) return O.SetQuery(...) end
+	function V.BuscarPaginas(...) return O.SearchPages(...) end
+	function V.SeleccionarSeccion(...) return O.SelectSection(...) end
+	function V.Vistas(...) return O.Views(...) end
+	function V.Filas(...) return O.Rows(...) end
+	function V.Paginas(...) return O.Pages(...) end
+	function V.Controles(...) return O.Controls(...) end
+	function V.RestablecerPagina(...) return O.ResetPage(...) end
+	function V.PestanaSiguiente(...) return O.StepTab(...) end
+	B.Ventana = V
+	B.Publicar("Ventana")
+end
+
+---------------------------------------------------------------------------
 -- Blizzard Settings: a "Polestar" entry under AddOns that opens our window.
 ---------------------------------------------------------------------------
 
@@ -3523,19 +3750,19 @@ local function registerSettingsCategory()
 	canvas:Hide()
 	-- The About lockup at 48: the emblem's ink on the canvas's 16 edge, the
 	-- wordmark (1:1) and the tagline centred on it, then the pitch.
-	local emblem = W.Tex(canvas, "ARTWORK", "emblem", "accent")
+	local emblem = textura(canvas, "ARTWORK", "emblem", "accent")
 	emblem:SetSize(48, 48)
 	emblem:SetPoint("TOPLEFT", canvas, "TOPLEFT", 16 - 7, -16)
-	local word = W.Text(canvas, "hero", "text")
+	local word = texto(canvas, "hero", "text")
 	word:SetText("A L F A")
 	word:SetPoint("TOPLEFT", canvas, "TOPLEFT", 66, -16)
-	local tag = W.Text(canvas, "note", "textDim")
+	local tag = texto(canvas, "note", "textDim")
 	tag:SetText(L["A community project"])
 	tag:SetPoint("TOPLEFT", canvas, "TOPLEFT", 66, -48)
 	local stage = W.Chip(canvas)
 	stage:SetPoint("LEFT", tag, "RIGHT", 8, 0)
 	W.SetStageChip(stage)
-	local sub = W.Text(canvas, "note", "textDim")
+	local sub = texto(canvas, "note", "textDim")
 	sub:SetText(L["Leveling guides for World of Warcraft: Forever."])
 	sub:SetPoint("TOPLEFT", canvas, "TOPLEFT", 16, -80)
 	local open = W.Button(canvas, L["Open Alfa settings"], function()
@@ -3545,7 +3772,7 @@ local function registerSettingsCategory()
 		-- leaves blocked (ns.GamepadUI): B closes it.
 		local panel = SettingsPanel
 		if panel and panel.IsShown and panel:IsShown() and HideUIPanel then
-			if ns.GamepadUI() then
+			if B.MandoActivo() then
 				B.Escribir(L["Close the game menu to see Alfa's settings."])
 			elseif InCombatLockdown and InCombatLockdown() then
 				B.Escribir(L["Close the game menu to see Alfa's settings (it cannot be closed for you in combat)."])
@@ -3563,4 +3790,5 @@ local function registerSettingsCategory()
 	end
 end
 
-B.AlCargar(registerSettingsCategory)
+-- 1.4.8: al entrar (la tarjeta se dibuja con el Kit, que carga después del motor).
+B.AlConectar(registerSettingsCategory)

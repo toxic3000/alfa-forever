@@ -46,6 +46,7 @@
 local ADDON, M = ...
 local N = AlfaNucleo
 local A = N.A
+local K = N.Kit
 local U, L, ID = M.U, M.L, M.ID
 
 local Gu = {}
@@ -63,6 +64,7 @@ local INTENTOS = 3     -- anfitriones a probar
 local CADA_PERSONA = 60 -- un anfitrión invita a la misma persona una vez por minuto
 local CADA_INVITE = 10  -- y a nadie más seguido que esto
 local LLEGAR = 90       -- segundos para llegar a la guarida pedida
+local CONFIRMADA = 10   -- (1.4.8, O52) tu guarida vista hace menos que esto no se vuelve a leer
 
 -- Nombres de la manada: uno por capa (el número de la capa elige).
 local NOMBRES = { "Colmillo", "Aullido", "Luna", "Escarcha", "Ceniza", "Sombra", "Bruma", "Garra",
@@ -153,7 +155,15 @@ local function ver(capa)
 end
 Gu.Ver = ver
 
+-- 1.4.8 (O52): con tu guarida confirmada hace menos de CONFIRMADA segundos (y
+-- sin una pedida en camino), una criatura más no dice nada nuevo: ni se lee su
+-- GUID. Otra zona la olvida (olvidarMia) y un cambio de grupo la envejece.
+function Gu.RecienConfirmada()
+	return actual ~= nil and not pedido and U.Ahora() - actual.at < CONFIRMADA
+end
+
 local function leerUnidad(unit)
+	if Gu.RecienConfirmada() then return true end
 	if not (UnitExists and UnitGUID) then return end
 	local okE, existe = pcall(UnitExists, unit)
 	if not okE or not U.Leer(existe) then return end
@@ -662,8 +672,8 @@ end
 
 function Gu.AlCuadro(tooltip, unit)
 	if not on("guaridaVisible") or type(unit) ~= "string" or not (tooltip and tooltip.AddLine) then return end
-	local C = A.Compat
-	local ok, nombre = pcall(C.UnitFullName, unit)
+	local C = N.Cliente
+	local ok, nombre = pcall(C.NombreCompleto, unit)
 	if not ok or type(nombre) ~= "string" then return end
 	local v = Gu.DeLobo(nombre)
 	if not v then return end
@@ -784,9 +794,9 @@ function Gu.PintarMapa(forzar)
 	local visible = N.Get(ID, "guaridasMapa") ~= false and on("compartir")
 	local pins, partes = {}, {}
 	if visible then
-		local ok, ar, ag, ab = pcall(A.Theme.Accent)
+		local ok, ar, ag, ab = pcall(K.Acento)
 		if not (ok and type(ar) == "number") then ar, ag, ab = 0.545, 0.878, 0.306 end
-		local okM, icono = pcall(A.Theme.Media, "ic-huella")
+		local okM, icono = pcall(K.Medio, "ic-huella")
 		icono = okM and type(icono) == "string" and icono or "Interface\\AddOns\\Alfa\\Media\\UI\\ic-huella"
 		for _, e in ipairs(Gu.PorZona()) do
 			local map, x, y = lugarDe(e.map)

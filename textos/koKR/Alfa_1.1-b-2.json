@@ -219,7 +219,6 @@
  "Logro de pesca: %s": "낚시 업적: %s",
  "Logros": "업적",
  "Logros de pesca": "낚시 업적",
- "Los datos del mundo (Codex) no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "월드 데이터(Codex)를 쓸 수 없습니다. 물고기 떼, 퀘스트, 출처가 빠져 있습니다.",
  "Los instructores y vendedores de pesca se ven en el mapa y el minimapa.": "낚시 전문가와 상인이 지도와 미니맵에 표시됩니다.",
  "Los logros de la manada: se ganan pescando, cocinando lo que pescas y explorando aguas nuevas. Cada uno se anuncia una sola vez.": "무리의 업적: 낚시하고, 낚은 것을 요리하고, 새 물을 탐험하면 얻습니다. 각 업적은 한 번만 알립니다.",
  "Los vendedores de suministros de pesca tienen cañas, lombrices y baratijas.": "낚시용품 상인에게는 낚싯대, 지렁이, 미끼 장신구가 있습니다.",
@@ -233,5 +232,6 @@
  "Meta cumplida": "목표 달성",
  "Metas de pesca": "낚시 목표",
  "Mientras caminas o corres, tu tecla hace lo de siempre (con Espacio, saltar).": "걷거나 달리는 동안에는 키가 원래 하던 일을 합니다(스페이스면 점프).",
- "Mientras el corcho está en el agua, una línea fina con el tiempo, tu habilidad y lo último que sacaste.": "찌가 물에 있는 동안 시간, 숙련도, 마지막으로 낚은 것을 보여 주는 얇은 줄."
+ "Mientras el corcho está en el agua, una línea fina con el tiempo, tu habilidad y lo último que sacaste.": "찌가 물에 있는 동안 시간, 숙련도, 마지막으로 낚은 것을 보여 주는 얇은 줄.",
+ "Los datos del mundo no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "월드 데이터를 쓸 수 없습니다. 물고기 떼, 퀘스트, 출처가 빠져 있습니다."
 }

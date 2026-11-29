@@ -35,6 +35,46 @@ local function T(n) RUN_TIMERS(n or 2) end
 
 local N = AlfaNucleo
 local A = Alfa
+-- 1.4.8: Rutas lee N.Cliente, no A.Compat. Lo que esta prueba pone en Compat
+-- lo ve también el cliente con su nombre nuevo, y vuelve igual al quitarlo.
+local function puenteCliente(Compat)
+  local Cl = AlfaNucleo and AlfaNucleo.Cliente
+  local NOMBRE = {
+    GetLogQuests = "MisionesDelDiario", IsQuestReadyForTurnIn = "ListaParaEntregar", IsOnQuest = "EnMision",
+    IsQuestCompleted = "MisionHecha", IsQuestFailed = "MisionFallida", IsQuestTrivial = "Trivial",
+    GetQuestLevel = "NivelMision", GetQuestTitle = "TituloMision", GetQuestObjectives = "ObjetivosMision",
+    ObjectiveLabel = "EtiquetaObjetivo", GetLogCap = "TopeDiario", RequestQuest = "PedirMision",
+    GetPlayerInfo = "Jugador", GetPlayerFaction = "Faccion", GetSkillRank = "RangoOficio",
+    GetSkillLineName = "NombreOficio", SKILL_LINES = "OFICIOS", IsSpellKnown = "ConoceHechizo",
+    IsPlayerSpell = "HechizoDelJugador", GetFactionStanding = "Reputacion", GetBindLocation = "Hogar",
+    GetMoney = "Dinero", InCombat = "EnCombate", MapToWorld = "MapaAMundo", WorldToMap = "MundoAMapa",
+    GetPlayerWorldPosition = "PosicionJugador", GetPlayerMapPosition = "PosicionEnMapa",
+    GetUnitMapPosition = "PosicionUnidad", GetUnitZone = "ZonaUnidad", GetContinentMap = "Continente",
+    MapName = "NombreMapa", GetMapName = "NombreMapaJuego", GetAreaName = "NombreArea",
+    GetPlayerFacing = "Orientacion", CanOpenWorldMap = "PuedeAbrirMapa", OpenWorldMap = "AbrirMapa",
+    IsInInstance = "EnInstancia", GetInstanceMapID = "MapaInstancia", IsOnTaxi = "EnVuelo",
+    RequestItem = "PedirObjeto", GetItemName = "NombreObjeto", GetItemQuality = "CalidadObjeto",
+    GetItemCount = "CuantosObjetos", ItemLink = "EnlaceObjeto", ItemIcon = "IconoObjeto",
+    ItemUsable = "ObjetoUsable", SpellIcon = "IconoHechizo", SpellLink = "EnlaceHechizo",
+    GetSpellCooldown = "RecargaHechizo", RequestSpell = "PedirHechizo", UnitFullName = "NombreCompleto",
+    GetNpcID = "IdPnj", SenderIsMe = "SoyYo", SenderIsUnit = "RemitenteEs", SenderName = "NombreRemitente",
+    Now = "Ahora", IsSecret = "Secreto", Readable = "Legible", AddOnPresent = "HayAddon",
+    IsShiftKeyDown = "Mayus", Supports = "Soporta",
+  }
+  local orig = {}
+  return setmetatable({}, {
+    __index = Compat,
+    __newindex = function(_, k, v)
+      local n = NOMBRE[k]
+      if n and Cl then
+        if orig[k] == nil then orig[k] = { compat = Compat[k], cliente = Cl[n] } end
+        if v == orig[k].compat then Cl[n] = orig[k].cliente orig[k] = nil else Cl[n] = v end
+      end
+      Compat[k] = v
+    end,
+  })
+end
+local COMPAT = puenteCliente(A.Compat)
 local K = N.Kit
 Alfa.Hidden = Alfa.Hidden or function() return false end
 if AlfaBienvenida and AlfaBienvenida.Pendiente then AlfaBienvenida.Pendiente = function() return false end end
@@ -71,8 +111,8 @@ step("16. recetas de vendedor que te faltan cerca, sin las que ya tienes", funct
   check(type(Rz) == "table", "falta RecetasZona.lua")
   if not Rz then return end
   -- Alquimia en 60: lo que da el Codex de verdad (la tarea cede: se bombea).
-  local habilidad = A.Compat.GetSkillRank
-  A.Compat.GetSkillRank = function(l) if l == 171 then return 60, 150 end return nil end
+  local habilidad = COMPAT.GetSkillRank
+  COMPAT.GetSkillRank = function(l) if l == 171 then return 60, 150 end return nil end
   Rz.Olvidar()
   local lista, motivo = Rz.Buscar(171, 60)
   check(#lista == 0 and (motivo == "cargando" or motivo == "codex"), "sin índice no dijo que está cargando: " .. tostring(motivo))
@@ -103,10 +143,10 @@ step("16. recetas de vendedor que te faltan cerca, sin las que ya tienes", funct
     }
     return r[id] or itemReal(id)
   end
-  local mundoReal = A.Compat.MapToWorld
-  local posReal = A.Compat.GetPlayerWorldPosition
-  A.Compat.MapToWorld = function(map, x, y) return 1, x * 10 + (map == 1454 and 1000 or 0), y * 10 end
-  A.Compat.GetPlayerWorldPosition = function() return 1, 500, 500 end
+  local mundoReal = COMPAT.MapToWorld
+  local posReal = COMPAT.GetPlayerWorldPosition
+  COMPAT.MapToWorld = function(map, x, y) return 1, x * 10 + (map == 1454 and 1000 or 0), y * 10 end
+  COMPAT.GetPlayerWorldPosition = function() return 1, 500, 500 end
   Rz.Olvidar()
   Rz.Preparar()
   for _ = 1, 50 do
@@ -149,8 +189,8 @@ step("16. recetas de vendedor que te faltan cerca, sin las que ya tienes", funct
   v:Cerrar()
   A.Nav.SetTarget = st
   C.Npc, C.Item, C.Each = npcReal, itemReal, eachReal
-  A.Compat.MapToWorld, A.Compat.GetPlayerWorldPosition = mundoReal, posReal
-  A.Compat.GetSkillRank = habilidad
+  COMPAT.MapToWorld, COMPAT.GetPlayerWorldPosition = mundoReal, posReal
+  COMPAT.GetSkillRank = habilidad
   Rz.Olvidar()
 end)
 
@@ -183,13 +223,13 @@ step("17. lista de compras: lo de tus otros personajes y hasta tu tope", functio
   for _, m in ipairs(Of.Faltan(171, 60)) do a300 = a300 + m.necesita end
   for _, m in ipairs(Of.Faltan(171, 60, 150)) do a150 = a150 + m.necesita end
   check(a150 > 0 and a150 < a300, "hasta 150 no pidió menos que hasta 300: " .. a150 .. " / " .. a300)
-  local habilidad = A.Compat.GetSkillRank
-  A.Compat.GetSkillRank = function(l) if l == 171 then return 60, 150 end return nil end
+  local habilidad = COMPAT.GetSkillRank
+  COMPAT.GetSkillRank = function(l) if l == 171 then return 60, 150 end return nil end
   check(Li.AgregarOficio(171, 150), "no agregó el oficio hasta 150")
   local m = Li.Metas()[1]
   check(m and m.hasta == 150 and Li.NombreMeta(m):find("150", 1, true), "la meta no dice hasta 150")
   Li.Vaciar()
-  A.Compat.GetSkillRank = habilidad
+  COMPAT.GetSkillRank = habilidad
   AlfaBolsas.QuienTiene, AlfaBolsas.Cuantos = qt, cuantos
 end)
 
@@ -374,21 +414,18 @@ end)
 step("22. modo Zen: solo la flecha y luego todo como estaba", function()
   check(type(AlfaZen) == "table", "falta AlfaZen")
   if not AlfaZen then return end
-  local oculto, flecha = false, false
-  local h, sh, kf, skf = A.Hidden, A.SetHidden, A.HideKeepsArrow, A.SetHideKeepsArrow
-  A.Hidden = function() return oculto end
-  A.HideKeepsArrow = function() return flecha end
-  A.SetHidden = function(on) oculto = on and true or false A.Fire("ALFA_HIDDEN", oculto) end
-  A.SetHideKeepsArrow = function(on) flecha = on and true or false end
+  -- 1.4.8: lo oculto es de la base (Capa.lua): se lee el de verdad.
+  local N = AlfaNucleo
+  N.Ocultar(false) N.OcultarConFlecha(false)
   AlfaZen.Alternar()
-  check(oculto and flecha and AlfaZen.Activo(), "el Zen no escondió Alfa con la flecha")
+  check(N.Oculto() and N.OcultoConFlecha() and AlfaZen.Activo(), "el Zen no escondió Alfa con la flecha")
   check(AlfaZen.TextoMenu():find("Salir", 1, true), "el menú no dice «Salir del modo Zen»")
   AlfaZen.Alternar()
-  check(not oculto and not flecha and not AlfaZen.Activo(), "al salir no volvió todo (ni el ajuste de la flecha)")
+  check(not N.Oculto() and not N.OcultoConFlecha() and not AlfaZen.Activo(), "al salir no volvió todo (ni el ajuste de la flecha)")
   -- Mostrar Alfa por otro camino termina el Zen.
   AlfaZen.Alternar(true)
-  A.SetHidden(false)
-  check(not AlfaZen.Activo() and not flecha, "mostrar Alfa de otra forma no terminó el Zen")
+  N.Ocultar(false)
+  check(not AlfaZen.Activo() and not N.OcultoConFlecha(), "mostrar Alfa de otra forma no terminó el Zen")
   -- El menú de Alfa lo trae.
   local O = A.UI and A.UI.Options
   local hay = false
@@ -397,7 +434,7 @@ step("22. modo Zen: solo la flecha y luego todo como estaba", function()
   end
   check(hay, "el menú de Alfa no trae el modo Zen")
   check(rawget(_G, "BINDING_NAME_ALFA_ZEN") ~= nil, "falta el nombre de la tecla del Zen")
-  A.Hidden, A.SetHidden, A.HideKeepsArrow, A.SetHideKeepsArrow = h, sh, kf, skf
+  N.Ocultar(false) N.OcultarConFlecha(false)
 end)
 
 ---------------------------------------------------------------------------

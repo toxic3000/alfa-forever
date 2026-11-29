@@ -31,15 +31,15 @@ local OTRO = 1e6       -- yardas: otro continente o sin medida
 local MAX_TOMAR = 12   -- misiones nuevas que entran como mucho
 local MAX_PASADAS = 6  -- vueltas de 2-opt
 
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function CX() return M.Motor("Codex") end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function encendido() return N.Ajuste(M.ID .. ".circuito") ~= false end
 
 local function mundo(p)
 	local Cp = CP()
-	if not (p and p.map and p.x and p.y and Cp and Cp.MapToWorld) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapToWorld, p.map, p.x, p.y, p.f)
+	if not (p and p.map and p.x and p.y and Cp and Cp.MapaAMundo) then return nil end
+	local ok, c, wx, wy = pcall(Cp.MapaAMundo, p.map, p.x, p.y, p.f)
 	if ok and c and type(wx) == "number" and type(wy) == "number" then return { c = c, wx = wx, wy = wy } end
 	return nil
 end
@@ -142,12 +142,12 @@ local function partes(idx, desde, ceder)
 	local map = desde.map
 	local out, usadas = {}, {}
 	-- Las que llevas: lo que falta o su entrega, aquí.
-	for _, qid in ipairs(Cp.GetLogQuests and Cp.GetLogQuests() or {}) do
+	for _, qid in ipairs(Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
 		local q = C.Quest(qid)
 		local pm = q and I.PasosMision(q, desde)
 		if pm and not pm.dentro and not pm.sinCargar then
 			pm.q = q
-			pm.listo = Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid) or false
+			pm.listo = Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid) or false
 			local aqui = enMapa(pm.fin, map) or (not pm.listo and enMapa(pm.objetivo, map))
 			if aqui then
 				out[#out + 1] = pm
@@ -216,7 +216,7 @@ end
 
 function Ci.Ahora()
 	if enCombate() then
-		M.Aviso(L["Circuito de la zona"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Circuito de la zona"], "circuito", function() Ci.Ahora() end, "hago")
 		return false
 	end
 	M.Aviso(L["Armando el circuito de la zona…"], L["Alfa junta tus misiones y las de aquí y busca el camino más corto."], { icono = "ic-ruta" })

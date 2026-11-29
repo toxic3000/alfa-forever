@@ -17,12 +17,12 @@
 --
 --   Ligero.Listo() -> bool
 --   Ligero.Entrega(qid, desde) -> punto { map, x, y, f, kind, id, name } | nil
+--       (sin desde: desde tu lugar; 1.4.8)
 --   Ligero.Enemigos(qid) -> { { npc | obj, nombre, spawns = { { map, x, y, f } } }, ... }
 --       (obj: un objeto del mundo que suelta lo que pide o que pide usar; 1.4.7)
 --   Ligero.Nivel(qid) -> nivel de la misión | nil
 
 local ADDON, M = ...
-local A = M.A
 local Lg = {}
 M.Ligero = Lg
 
@@ -33,7 +33,7 @@ local MAX_FUENTES = 3 -- de quién sale un objeto: los que más lo sueltan
 
 local registro -- (abajo)
 local function QD() return M.Motor("QuestDB") end
-local function CP() return M.Motor("Compat") end
+local function CP() return AlfaNucleo.Cliente end
 
 local function AD() return rawget(_G, "AlfaDatos") end
 
@@ -89,8 +89,8 @@ local function mundo(map, x, y, f)
 		end
 	end
 	local Cp = CP()
-	if not (Cp and Cp.MapToWorld and map and x and y) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapToWorld, map, x, y, f)
+	if not (Cp and Cp.MapaAMundo and map and x and y) then return nil end
+	local ok, c, wx, wy = pcall(Cp.MapaAMundo, map, x, y, f)
 	if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
 	return nil
 end
@@ -158,7 +158,18 @@ local function entregaPropia(m, D, desde)
 	return mejor
 end
 
+-- 1.4.8 (C28): sin `desde`, tu lugar (antes salía la primera aparición del
+-- PNJ, que podía estar en la otra punta del mundo).
+local function aqui()
+	local Cp = CP()
+	local ok, mapa, x, y = pcall(Cp and Cp.PosicionEnMapa or function() end)
+	if ok and mapa and type(x) == "number" and type(y) == "number" then return { map = mapa, x = x, y = y } end
+	return nil
+end
+Lg.Aqui = aqui
+
 function Lg.Entrega(qid, desde)
+	if desde == nil then desde = aqui() end
 	local m, D = propia(qid)
 	if m and #m.fin > 0 then
 		local p = entregaPropia(m, D, desde)

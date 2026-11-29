@@ -19,7 +19,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U, L, ID = M.U, M.L, M.ID
 
 local Vi = {}
@@ -243,7 +242,7 @@ end
 local enganchado = false
 function Vi.Enganchar()
 	if enganchado then return end
-	if A.GamepadUI and A.GamepadUI() then return end
+	if N.MandoActivo and N.MandoActivo() then return end
 	local Menu = rawget(_G, "Menu")
 	if not (type(Menu) == "table" and type(Menu.ModifyMenu) == "function") then return end
 	enganchado = true

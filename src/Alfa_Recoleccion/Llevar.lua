@@ -101,8 +101,8 @@ function Ll.Puntos(clave)
 end
 
 local function jugador()
-	local C = A.Compat
-	local p = C and C.GetPlayerInfo and C.GetPlayerInfo() or {}
+	local C = N.Cliente
+	local p = C and C.Jugador and C.Jugador() or {}
 	return p
 end
 
@@ -234,8 +234,8 @@ function Ll.Zonas(op)
 end
 
 local function nombreZona(mapa)
-	local C = A.Compat
-	local n = C and (C.GetMapName and C.GetMapName(mapa) or (C.MapName and C.MapName(mapa)))
+	local C = N.Cliente
+	local n = C and (C.NombreMapaJuego and C.NombreMapaJuego(mapa) or (C.NombreMapa and C.NombreMapa(mapa)))
 	return type(n) == "string" and n ~= "" and n or ("#" .. tostring(mapa))
 end
 Ll.NombreZona = nombreZona

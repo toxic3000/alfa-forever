@@ -755,3 +755,6 @@ M.EN["Mazmorras"] = "Dungeons"
 -- 1.4.3: experiencia de usuario (área uxb)
 M.EN["Se puede al salir de combate."] = "You can do it after combat."
 M.EN["Ver en Combate"] = "See in Combat"
+
+-- 1.4.8 (paquete E)
+M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight is over."

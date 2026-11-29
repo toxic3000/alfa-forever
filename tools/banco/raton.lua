@@ -97,7 +97,7 @@ local function dentroDeAlgoVisible(f)
   for _ = 1, 8 do
     if not x or x == UIParent then return false end
     local n = x.GetName and x:GetName()
-    if n == "AlfaUIParent" then return false end
+    if n == "AlfaUIParent" or n == "AlfaCapa" then return false end
     if x:IsVisible() and alfaEfectiva(x) > 0.05 and seVe(x) then
       local pl, pb, pw, ph = x:GetRect()
       if l >= pl - 1 and b >= pb - 1 and l + w <= pl + pw + 1 and b + h <= pb + ph + 1 then return true end

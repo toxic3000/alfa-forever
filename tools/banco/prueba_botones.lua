@@ -103,6 +103,9 @@ local function tieneClic(f)
   -- Un campo de texto (elige lo escrito al clicar) y la barra para desplazar
   -- no son botones.
   if f._kind == "EditBox" or rawget(f, "psThumb") then return false end
+  -- 1.4.8 (U20): la fila de un interruptor del Kit se clica, pero hace lo
+  -- mismo que su interruptor (que ya se prueba): no se clica dos veces.
+  if rawget(f, "alfaClicable") ~= nil and rawget(f, "Control") then return false end
   local s = rawget(f, "_scripts")
   local h = rawget(f, "_hooks")
   return (s and (s.OnClick or s.OnMouseUp)) or (h and (h.OnClick or h.OnMouseUp))
@@ -181,9 +184,9 @@ end
 ---------------------------------------------------------------------------
 -- Volver al punto de partida: todo cerrado y la página abierta
 ---------------------------------------------------------------------------
--- Lo de Alfa cuelga de su raíz (AlfaUIParent); el rastreador, la flecha y el
+-- Lo de Alfa cuelga de su raíz (AlfaCapa, 1.4.8; antes AlfaUIParent); el rastreador, la flecha y el
 -- botón del minimapa se quedan (no son ventanas que abre un clic).
-local RAIZ = rawget(_G, "AlfaUIParent") or UIParent
+local RAIZ = rawget(_G, "AlfaCapa") or rawget(_G, "AlfaUIParent") or UIParent
 local function fija(f)
   local nombre = rawget(f, "_name")
   return type(nombre) == "string" and (nombre == "AlfaRastreador" or nombre == "AlfaNavArrow" or nombre == "AlfaLyaLoba"
@@ -243,6 +246,61 @@ local TOPE_POR_PAGINA = 160
 local probados, sinEfecto, conError = 0, {}, 0
 local yaVisto = {} -- botón -> true (un mismo botón en varias páginas se prueba una vez)
 
+-- 1.4.8 (U70): un botón de solo ícono sin ayuda («SIN NOMBRE»): no tiene texto
+-- a la vista ni globo al pasar el ratón; el jugador no sabe qué hace.
+-- 1.4.8 (U71): un vacío del Kit (K.Vacio) sin botón para salir de ahí («VACÍO
+-- SIN SALIDA»), salvo los que dicen sinSalida = true (una buena noticia).
+-- Se anotan con una clave estable (archivo | ícono, o el título del vacío: sin la
+-- página, que cambia según el orden en que se llega a cada botón) y
+-- tools/botones.py las compara con las aceptadas (tools/botones.json): solo una
+-- nueva hace fallar la prueba.
+local sinNombre, vaciosSinSalida = {}, {}
+local function archivoDe(fn)
+  if type(fn) ~= "function" then return "?" end
+  local info = debug.getinfo(fn, "S")
+  return (tostring(info.short_src):gsub("^.*[/\\]", ""))
+end
+local function tieneTextoVisible(b)
+  local hay = false
+  local function ver(f, d)
+    if hay or d > 4 then return end
+    if f._kind == "FontString" and type(f._text) == "string" and f:IsShown()
+      and (f._text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("%s", "")) ~= "" then hay = true return end
+    for _, h in ipairs(rawget(f, "_children") or {}) do ver(h, d + 1) end
+  end
+  ver(b, 0)
+  return hay
+end
+local function tieneAyuda(b)
+  if rawget(b, "alfaInfo") or rawget(b, "alfaAyuda") or rawget(b, "tooltipText") or rawget(b, "alfaConInfo") then return true end
+  local s, h = rawget(b, "_scripts"), rawget(b, "_hooks")
+  return (s and s.OnEnter) or (h and h.OnEnter) and true or false
+end
+local function anotarSinNombre(pagina, b)
+  if tieneTextoVisible(b) or tieneAyuda(b) then return end
+  local fn = rawget(b, "alClic") or (type(rawget(b, "alfaDatos")) == "table" and b.alfaDatos.alClic)
+    or (rawget(b, "_scripts") and (b._scripts.OnClick or b._scripts.OnMouseUp))
+  local clave = archivoDe(fn) .. " | " .. tostring(rawget(b, "alfaIcono") or rawget(b, "_name") or "(sin ícono)")
+  sinNombre[clave] = true
+end
+local function buscarVacios(pagina)
+  local function ver(f, d)
+    if d > 40 or not f:IsShown() then return end
+    if rawget(f, "alfaVacio") and f:IsVisible() then
+      local datos = rawget(f, "alfaDatos")
+      local accion = rawget(f, "Accion")
+      if not (type(datos) == "table" and datos.sinSalida) and not (accion and accion:IsShown()) then
+        local t = rawget(f, "Titulo") and f.Titulo._text or ""
+        vaciosSinSalida[tostring(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")] = true
+      end
+    end
+    for _, h in ipairs(rawget(f, "_children") or {}) do
+      if h._kind ~= "Texture" and h._kind ~= "FontString" then ver(h, d + 1) end
+    end
+  end
+  for _, r in ipairs(raices()) do ver(r, 0) end
+end
+
 local function repetir(camino)
   for _, b in ipairs(camino) do
     if not (b:IsVisible() and b:IsEnabled() ~= false) then return false end
@@ -256,8 +314,9 @@ end
 for _, id in ipairs(PAGINAS) do
   local cola = {}
   abrirPagina(id)
+  buscarVacios(id)
   for _, b in ipairs(todosLosBotones()) do
-    if not yaVisto[b] then yaVisto[b] = true cola[#cola + 1] = { b = b, camino = {}, nombre = etiqueta(b) } end
+    if not yaVisto[b] then yaVisto[b] = true anotarSinNombre(id, b) cola[#cola + 1] = { b = b, camino = {}, nombre = etiqueta(b) } end
   end
   local i, n = 1, 0
   while i <= #cola and n < TOPE_POR_PAGINA do
@@ -276,6 +335,7 @@ for _, id in ipairs(PAGINAS) do
       local fallo = step(nombre, function() clicar(x.b) T(2) correrTareas() end)
       if fallo then conError = conError + 1 end
       local cambio = efecto > 0 or firma() ~= antesVista or firmaTodo() ~= antesTextos
+      if cambio then buscarVacios(id) end
       if not cambio and not fallo then
         local fn = rawget(x.b, "alClic") or (type(rawget(x.b, "alfaDatos")) == "table" and x.b.alfaDatos.alClic)
           or (rawget(x.b, "_scripts") and (x.b._scripts.OnClick or x.b._scripts.OnMouseUp))
@@ -294,6 +354,7 @@ for _, id in ipairs(PAGINAS) do
         for _, b in ipairs(todosLosBotones()) do
           if not yaVisto[b] then
             yaVisto[b] = true
+            anotarSinNombre(id, b)
             cola[#cola + 1] = { b = b, camino = camino, nombre = etiqueta(b) }
           end
         end
@@ -314,4 +375,12 @@ end)
 
 print(string.format("SIN EFECTO (%d), para revisar a mano:", #sinEfecto))
 for _, s in ipairs(sinEfecto) do print("  - " .. s) end
+-- 1.4.8 (U70/U71): tools/botones.py lee las líneas de máquina y las compara con
+-- tools/botones.json (las aceptadas); prueba.py solo falla con una nueva.
+local function enOrden(t) local l = {} for k in pairs(t) do l[#l + 1] = k end table.sort(l) return l end
+local ln, lv = enOrden(sinNombre), enOrden(vaciosSinSalida)
+print(string.format("SIN NOMBRE (%d): botones de solo ícono sin ayuda", #ln))
+for _, k in ipairs(ln) do print("BOTON_SIN_NOMBRE\t" .. k) end
+print(string.format("VACÍO SIN SALIDA (%d): vacíos sin botón para seguir", #lv))
+for _, k in ipairs(lv) do print("VACIO_SIN_SALIDA\t" .. k) end
 print(string.format("PRUEBA: botones, %d probados, %d con error, %d sin efecto, errores: %d", probados, conError, #sinEfecto, #ERRORS))

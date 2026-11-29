@@ -75,6 +75,7 @@ function Ob.Texto(item)
 end
 
 -- Al alcance (el motor lo pinta "near") y sin espera.
+-- -> listo, espera (1.4.8: los segundos que le faltan a su recarga, o nil)
 function Ob.Listo(b)
 	if not (b and b.itemID and b:IsShown()) then return false end
 	if b.tint == "far" then return false end
@@ -84,7 +85,11 @@ function Ob.Listo(b)
 		local ok, inicio, dura = pcall(f, b.itemID)
 		-- 1.4.1: en combate la recarga puede llegar secreta: no se compara.
 		if ok and issecretvalue and (issecretvalue(inicio) or issecretvalue(dura)) then return false end
-		if ok and type(dura) == "number" and dura > 1.5 and type(inicio) == "number" and inicio > 0 then return false end
+		if ok and type(dura) == "number" and dura > 1.5 and type(inicio) == "number" and inicio > 0 then
+			local ahora = GetTime and GetTime() or 0
+			local falta = inicio + dura - ahora
+			return false, falta > 0 and falta or nil
+		end
 	end
 	return b.tint == "near"
 end
@@ -117,7 +122,12 @@ local listoAntes
 local function pintarListo(b)
 	local aro = b.alfaAro
 	if not aro then return end
-	local listo = encendido() and Ob.Listo(b)
+	local listo, espera = false, nil
+	if encendido() then listo, espera = Ob.Listo(b) end
+	-- 1.4.8 (O27): con recarga, se vuelve a mirar justo cuando termina (no cada cuadro).
+	if espera and N.Una then
+		N.Una("rutas.objetoRecarga", espera + 0.05, function() listoAntes = nil pintarListo(b) end)
+	end
 	if listo == listoAntes then return end
 	listoAntes = listo
 	aro:SetShown(listo)
@@ -163,26 +173,36 @@ function Ob.Cerca()
 end
 local cercaAntes = false
 
+-- Lo que cambia con el alcance, el objetivo o la recarga: la huella y, si
+-- cambió «cerca», el rastreador.
+local function revisar()
+	local b = Ob.Boton()
+	if not b then return end
+	pintarListo(b)
+	local cerca = Ob.Cerca()
+	if cerca ~= cercaAntes then
+		cercaAntes = cerca
+		if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
+	end
+end
+Ob.Revisar = revisar
+
 local enganchado = false
 local function enganchar()
 	local b = Ob.Boton()
 	if enganchado or not b then return end
 	enganchado = true
-	-- Texturas y texto (no seguros): HookScript no cambia lo que hace el botón.
-	local cada = 0
-	b:HookScript("OnUpdate", function(self, dt)
-		cada = cada + (dt or 0)
-		if cada < 0.25 then return end
-		cada = 0
-		pintarListo(self)
-		local cerca = Ob.Cerca()
-		if cerca ~= cercaAntes then
-			cercaAntes = cerca
-			if M.Rastreador and M.Rastreador.Luego then M.Rastreador.Luego() end
-		end
-	end)
-	b:HookScript("OnShow", function() Ob.Pintar() end)
+	-- Texturas y texto (no seguros): los ganchos no cambian lo que hace el botón.
+	-- 1.4.8 (O27): por eventos, no con un OnUpdate cada 0,25 s. El motor pinta
+	-- el ícono al cambiar el alcance (rojo lejos, blanco cerca: solo cuando
+	-- cambia), así que ese gancho es el aviso de «cerca / lejos».
+	if b.Icon and hooksecurefunc then
+		hooksecurefunc(b.Icon, "SetVertexColor", function() if b:IsShown() then revisar() end end)
+	end
+	K.Enganchar(b, "OnShow", function() Ob.Pintar() revisar() end)
+	K.Enganchar(b, "OnHide", function() listoAntes = nil revisar() end)
 	Ob.Pintar()
+	revisar()
 end
 Ob.Enganchar = enganchar
 
@@ -192,4 +212,6 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 end)
 N.Escuchar("STEP_CHANGED", function() N.Despues(0.2, Ob.Pintar) end)
 N.Evento("QUEST_LOG_UPDATE", function() if enganchado then Ob.Pintar() end end)
-N.Evento("PLAYER_TARGET_CHANGED", function() local b = Ob.Boton() if b and b.alfaAro then listoAntes = nil pintarListo(b) end end)
+N.Evento("PLAYER_TARGET_CHANGED", function() local b = Ob.Boton() if b and b.alfaAro then listoAntes = nil revisar() end end)
+-- La recarga empezó o terminó (la de tus objetos).
+N.Evento("BAG_UPDATE_COOLDOWN", function() local b = Ob.Boton() if enganchado and b and b.alfaAro and b:IsShown() then revisar() end end)

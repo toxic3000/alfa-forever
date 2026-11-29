@@ -285,7 +285,9 @@ function M.SelectorSinPanel() return N.Datos(ID).selectorSinPanel == true end
 
 function M.ElegirColor()
 	if M.EnCombate() then
-		N.Imprimir(L["Se puede al salir de combate."])
+		-- 1.4.8 (U26): queda en espera y se abre al terminar la pelea.
+		N.FueraDeCombate("curacion.elegirColor", function() M.ElegirColor() end)
+		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
 		return false
 	end
 	local CP = rawget(_G, "ColorPickerFrame")

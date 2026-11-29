@@ -37,6 +37,9 @@ K.Anuncio = function(o) anuncios[#anuncios + 1] = o return true end
 local unidades = {}
 local fullReal = A.Compat.UnitFullName
 A.Compat.UnitFullName = function(u) local n = unidades[u] if n then return n end return fullReal(u) end
+local ClCerca = AlfaNucleo.Cliente
+local fullRealCl = ClCerca.NombreCompleto
+ClCerca.NombreCompleto = function(u) local n = unidades[u] if n then return n end return fullRealCl(u) end
 local esJugadorReal, esUnidadReal = UnitIsPlayer, UnitIsUnit
 UnitIsPlayer = function(u) if unidades[u] then return true end return esJugadorReal and esJugadorReal(u) end
 UnitIsUnit = function(a, b) if unidades[a] and b == "player" then return false end return esUnidadReal and esUnidadReal(a, b) end
@@ -116,6 +119,7 @@ end)
 
 K.Anuncio = anuncioReal
 A.Compat.UnitFullName = fullReal
+ClCerca.NombreCompleto = fullRealCl
 UnitIsPlayer, UnitIsUnit, IsInInstance = esJugadorReal, esUnidadReal, instReal
 print(("prueba_132_cerca: %d pasos, %d errores"):format(pasos, #ERRORS))
 

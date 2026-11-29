@@ -431,7 +431,7 @@ local function recarga(x, ahora)
 			return 0, propia
 		end
 	end
-	local s, d = A.Compat.GetSpellCooldown(x.id)
+	local s, d = N.Cliente.RecargaHechizo(x.id)
 	if d > GCD then return max(0, s + d - ahora), true end
 	return 0, propia
 end

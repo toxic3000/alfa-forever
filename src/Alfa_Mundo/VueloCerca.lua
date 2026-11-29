@@ -49,11 +49,11 @@ local function nombreVuelo(nodo)
 end
 
 function Vc.Cercano()
-	local Ds, C = M.Descubrir, A.Compat
-	if not (Ds and Ds.Vuelos and Ds.Zona and C and type(C.GetPlayerWorldPosition) == "function") then return nil end
+	local Ds, C = M.Descubrir, N.Cliente
+	if not (Ds and Ds.Vuelos and Ds.Zona and C and type(C.PosicionJugador) == "function") then return nil end
 	local zona = Ds.Zona()
 	if not zona then return nil end
-	local ok, c, wx, wy = pcall(C.GetPlayerWorldPosition)
+	local ok, c, wx, wy = pcall(C.PosicionJugador)
 	c, wx, wy = ok and num(c), ok and num(wx), ok and num(wy)
 	if not (c and wx and wy) then return nil end
 	local mejor

@@ -3,7 +3,6 @@
  "Lo que llevas pescado: %s.": "你目前釣到的：%s。",
  "Lo que pescaste": "你釣到的",
  "Lo que sacas en %s: %s.": "你在%s釣到的：%s。",
- "Lo que te pasa a ti: curación recibida, esquivas, recursos. Puede necesitar /reload la primera vez.": "發生在你身上的：受到的治療、閃躲、資源。第一次可能需要 /reload。",
  "Lo que te piden": "要你做的事",
  "Lo que vale": "價值",
  "Logrado el %s": "達成於 %s",
@@ -19,7 +18,6 @@
  "Los centauros dicen descender de Zaetar, hijo del semidiós Cenarius, y de Theradras, la princesa de la tierra. Pelean entre sus clanes casi tanto como contra los demás.": "半人馬自稱是半神塞納留斯之子札爾塔與大地公主瑟萊德絲的後代。他們各部族之間的內鬥幾乎和對外作戰一樣多。",
  "Los cinco Aspectos Dragón recibieron su poder de los titanes: Alexstrasza la vida, Ysera el sueño, Nozdormu el tiempo, Malygos la magia y Neltharion la tierra.": "五位守護巨龍的力量來自泰坦：雅立史卓莎掌管生命，伊瑟拉掌管夢境，諾茲多姆掌管時間，瑪里苟斯掌管魔法，奈薩里奧掌管大地。",
  "Los clanes Gelkis y Magram de Desolace pelean entre sí, y ambos buscan aliados entre los aventureros.": "淒涼之地的吉爾吉斯與瑪格拉姆部族互相爭鬥，雙方都在冒險者中尋找盟友。",
- "Los datos del mundo (Codex) no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "世界資料（Codex）無法使用：缺少魚群、任務以及各種東西的來源。",
  "Los dioses antiguos son seres de antes de los titanes, encerrados bajo la tierra de Azeroth. C'Thun y Yogg-Saron susurran a quien quiera escuchar.": "古神是比泰坦更古老的存在，被囚禁在艾澤拉斯的地底。克蘇恩與尤格薩倫會向任何願意傾聽的人低語。",
  "Los dragones verdes siguen vigilando el templo hundido para que nadie vuelva a llamar a Hakkar.": "綠龍仍在看守沉沒的神廟，免得有人再次召喚哈卡。",
  "Los elfos de la noche fueron inmortales gracias a Nordrassil, hasta que lo sacrificaron para vencer a Archimonde en el Monte Hyjal.": "夜精靈曾因諾達希爾而永生，直到他們為了在海加爾山擊敗阿克蒙德而將它犧牲。",
@@ -248,5 +246,7 @@
  "Sorpresas y cofres": "驚喜與寶箱",
  "Stromgarde, la heredera de Strom, resiste a medias: trols, ogros y el Sindicato se pelean por sus ruinas.": "斯托姆的繼承者激流堡勉強支撐著：食人妖、巨魔與辛迪加在它的廢墟上爭鬥。",
  "Su final no alcanzó a guardarse.": "它的結局沒來得及保存。",
- "Suave": "柔和"
+ "Suave": "柔和",
+ "Los datos del mundo no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "世界資料無法使用：缺少魚群、任務以及各種東西的來源。",
+ "Lo que te pasa a ti: curación recibida, esquivas, recursos. La primera vez puede pedir que vuelvas a entrar al juego.": "發生在你身上的事：受到的治療、閃躲、資源。第一次可能需要重新進入遊戲。"
 }

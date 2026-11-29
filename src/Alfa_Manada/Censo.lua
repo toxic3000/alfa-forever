@@ -321,6 +321,8 @@ local function llenar()
 	local d = { icono = "ic-manada", tono = nueva and "acento" or "exito", sobre = L["Tu versión"], titulo = format(L["Alfa %s"], miVersion()) }
 	if not activo() then
 		d.tono, d.texto = "neutro", L["Está apagado: no compartes tu versión ni ves la de los demás. Préndelo en Ajustes > La Jauría."]
+		-- 1.4.8 (U75): con su botón.
+		d.accion = { texto = L["Prenderlo"], icono = "ic-manada", alClic = function() N.Set(ID, "censo", true) llenar() end }
 	elseif not U.EnHermandad() then
 		d.tono, d.texto = "neutro", L["Para ver a los lobos con Alfa necesitas estar en una hermandad."]
 	elseif nueva then

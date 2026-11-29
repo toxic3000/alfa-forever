@@ -166,7 +166,7 @@ local porId = {}
 
 local function claseJugador()
 	local _, token = UnitClass("player")
-	if M.A and M.A.Compat and M.A.Compat.Readable then token = M.A.Compat.Readable(token) end
+	token = N.Leer(token)
 	return type(token) == "string" and token or nil
 end
 M.ClaseJugador = claseJugador

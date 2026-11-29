@@ -55,16 +55,27 @@ function Gu.AnotarMisiones()
 	r.misiones = lista
 end
 
+-- 1.4.8 (O44): la lista solo cambia al tomar o quitar (entregar, abandonar)
+-- una misión: QUEST_ACCEPTED / QUEST_REMOVED. QUEST_LOG_UPDATE (llega con
+-- cada objetivo, cada monstruo, cada objeto) solo sirve para la primera
+-- lectura al entrar, cuando el diario ya cargó; luego se suelta.
 local pendiente = false
+local function anotar()
+	pendiente = false
+	Gu.AnotarMisiones()
+end
 local function anotarLuego()
 	if pendiente then return end
 	pendiente = true
-	M.Luego(3, function()
-		pendiente = false
-		Gu.AnotarMisiones()
-	end)
+	M.Luego(3, anotar)
 end
-N.Evento("QUEST_LOG_UPDATE", anotarLuego)
+local function primeraLectura()
+	if N.QuitarEvento then N.QuitarEvento("QUEST_LOG_UPDATE", primeraLectura) end
+	anotarLuego()
+end
+N.Evento("QUEST_ACCEPTED", anotarLuego)
+N.Evento("QUEST_REMOVED", anotarLuego)
+N.Evento("QUEST_LOG_UPDATE", primeraLectura)
 N.AlConectar(anotarLuego)
 
 -- Los objetos que piden las misiones de tus otros personajes (el Codex se
@@ -135,9 +146,9 @@ local function boeQueNoUsas(info, link)
 	local _, _, _, loc = M.Llamar(CI.GetItemInfoInstant, link)
 	loc = M.Texto(loc)
 	if not loc or loc == "" or loc == "INVTYPE_NON_EQUIP_IGNORE" or loc == "INVTYPE_BAG" then return false end
-	local G = A.Gear
-	if not (G and type(G.CompareToEquipped) == "function") then return false end
-	local r = M.Llamar(G.CompareToEquipped, link)
+	local E = N.Equipo
+	if not (E and type(E.Comparar) == "function") then return false end
+	local r = M.Llamar(E.Comparar, link)
 	return type(r) == "table" and r.usable == false
 end
 
@@ -182,7 +193,10 @@ function Gu.AlBanco(lista)
 		return false
 	end
 	if M.EnCombate() then
-		N.Imprimir(L["Se puede al salir de combate."])
+		-- 1.4.8 (U26): «Al banco» se hace al terminar la pelea, con lo que
+		-- entonces haya que guardar y si el banquero sigue abierto.
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("bolsas.alBanco", function() Gu.AlBanco() end)
 		return false
 	end
 	local plan = M.Banco.PlanCasillas(lista)

@@ -1,0 +1,22 @@
+{
+ "Al texto le falta un pedazo o le cambió algo. No toqué nada: copia otra vez todo lo que da «Exportar».": "文字少了一段或有內容變了。我什麼都沒動：請重新複製「匯出」給的全部內容。",
+ "Todo el texto de Alfa un poco más grande.": "Alfa 的所有文字稍微大一點。",
+ "Texto blanco, fondos opacos y bordes marcados.": "白色文字、不透明背景和清楚的邊框。",
+ "Colores que se distinguen sin el rojo y el verde.": "不靠紅色和綠色也能分清的顏色。",
+ "Versiones anteriores": "以前的版本",
+ "Para toda Alfa": "整個 Alfa",
+ "Buscar un atajo": "搜尋快捷鍵",
+ "Todos tus atajos tienen tecla": "你所有的快捷鍵都有按鍵",
+ "Ningún atajo con ese nombre": "沒有這個名字的快捷鍵",
+ "Nada por ponerle: ya está todo a la mano.": "沒什麼要設定的：一切都在手邊。",
+ "Busca por lo que hace o por su tecla, como «mapa» o «Ctrl».": "依它的作用或按鍵搜尋，例如「地圖」或「Ctrl」。",
+ "Para ver cuánto procesador usa cada parte, el juego tiene que medirlo, y eso lo hace un poco más lento. Escribe /alfa rendimiento medir y, al terminar, /alfa rendimiento normal.": "要查看每個部分用了多少處理器，遊戲需要測量，這會讓它稍微變慢。輸入 /alfa rendimiento medir，結束後輸入 /alfa rendimiento normal。",
+ "La medida del procesador ya está prendida.": "處理器測量已經開著。",
+ "La medida del procesador ya está apagada.": "處理器測量已經關了。",
+ "El juego no dejó cambiar la medida del procesador.": "遊戲不允許更改處理器測量。",
+ "Inténtalo otra vez en un momento, o recarga la interfaz con el botón.": "稍後再試一次，或用按鈕重新載入介面。",
+ "¿Dudas? Lya te explica esta página con sus preguntas.": "有疑問？Lya 會用她的問題為你講解這一頁。",
+ "+%s XP (%s de tu descanso)": "+%s 經驗（其中 %s 來自休息）",
+ "De tu descanso: %s XP.": "來自休息：%s 經驗。",
+ "Actualízala con la app de CurseForge o con el zip más reciente, y luego cierra y vuelve a abrir el juego.": "用 CurseForge 應用程式或最新的 zip 更新，然後關閉並重新開啟遊戲。"
+}

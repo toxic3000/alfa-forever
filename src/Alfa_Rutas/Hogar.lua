@@ -34,7 +34,7 @@ local PUEBLO = 450      -- yardas de la posada: dentro del pueblo
 local LEJOS = 900       -- yardas de la posada: lejos de ahí
 local GCD = 1.5
 
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
@@ -47,7 +47,7 @@ end
 
 local function lugar()
 	local Cp = CP()
-	local fn = Cp and Cp.GetBindLocation or rawget(_G, "GetBindLocation")
+	local fn = Cp and Cp.Hogar or rawget(_G, "GetBindLocation")
 	if type(fn) ~= "function" then return nil end
 	local ok, v = pcall(fn)
 	return ok and texto(v) or nil
@@ -66,8 +66,8 @@ end
 
 local function mundo(p)
 	local Cp = CP()
-	if not (p and p.map and p.x and p.y and Cp and Cp.MapToWorld) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapToWorld, p.map, p.x, p.y, p.f)
+	if not (p and p.map and p.x and p.y and Cp and Cp.MapaAMundo) then return nil end
+	local ok, c, wx, wy = pcall(Cp.MapaAMundo, p.map, p.x, p.y, p.f)
 	if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
 	return nil
 end
@@ -112,7 +112,7 @@ local function lejos(sitio)
 	if c then
 		local Cp = CP()
 		local ok, pc, px, py = false, nil, nil, nil
-		if Cp and Cp.GetPlayerWorldPosition then ok, pc, px, py = pcall(Cp.GetPlayerWorldPosition) end
+		if Cp and Cp.PosicionJugador then ok, pc, px, py = pcall(Cp.PosicionJugador) end
 		if ok and pc then
 			local d = yardas(pc, px, py, c, wx, wy)
 			return d == nil or d > LEJOS -- otro continente: lejos
@@ -133,8 +133,8 @@ end
 local function piedraLista()
 	local Cp = CP()
 	local cuenta = 0
-	if Cp and Cp.GetItemCount then
-		local ok, n = pcall(Cp.GetItemCount, PIEDRA)
+	if Cp and Cp.CuantosObjetos then
+		local ok, n = pcall(Cp.CuantosObjetos, PIEDRA)
 		cuenta = ok and M.num(n, 0) or 0
 	end
 	if cuenta < 1 then return false end

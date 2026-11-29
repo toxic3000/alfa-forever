@@ -57,6 +57,11 @@ local function armar()
 	end
 end
 
+-- 1.4.8 (U22): buscar «nuevo» en la ventana de Alfa da los ajustes de esta
+-- versión: a su `search` (las palabras extra del buscador) se le suma «nuevo»
+-- (y su traducción). Se revisa al registrarse cada página y cuando un módulo
+-- anota lo suyo con N.NuevoEn.
+local marcarNuevos
 function N.NuevoEn(version, rutas)
 	if type(version) ~= "string" or type(rutas) ~= "table" then return false end
 	extras[version] = extras[version] or {}
@@ -64,6 +69,7 @@ function N.NuevoEn(version, rutas)
 		if type(r) == "string" then extras[version][#extras[version] + 1] = r end
 	end
 	porRuta = nil
+	if marcarNuevos then marcarNuevos() end
 	return true
 end
 
@@ -102,6 +108,31 @@ function N.VersionBase()
 	return mejor or "1.4.3"
 end
 
+do
+	local PALABRA = "nuevo"
+	local function marcarPagina(spec)
+		if type(spec) ~= "table" or type(spec.controls) ~= "table" then return end
+		local actual = N.VersionBase()
+		local extra = PALABRA
+		local t = L["nuevo"]
+		if type(t) == "string" and t ~= PALABRA then extra = extra .. " " .. t end
+		for _, c in ipairs(spec.controls) do
+			if type(c) == "table" and type(c.key) == "string" and not c.alfaMarcaNuevo and N.LlegoEn(c.key) == actual then
+				c.alfaMarcaNuevo = true
+				c.search = (type(c.search) == "string" and c.search ~= "" and (c.search .. " ") or "") .. extra
+				c.psFind = nil -- (el buscador vuelve a leer sus palabras)
+			end
+		end
+	end
+	marcarNuevos = function()
+		local B = N.Base
+		if not (B and B.Paginas) then return end
+		for _, spec in ipairs(B.Paginas()) do marcarPagina(spec) end
+	end
+	N.MarcarNuevos = marcarNuevos
+	if N.Base and N.Base.AlRegistrarPagina then N.Base.AlRegistrarPagina(marcarPagina) end
+end
+
 -- Los sí/no que llegaron en esa versión (los que existen ahora).
 function N.LoNuevo(version)
 	version = version or N.VersionBase()
@@ -116,8 +147,7 @@ end
 
 -- El nombre de un ajuste como lo dice Ajustes (o su ruta, si no tiene fila).
 function N.NombreAjuste(ruta)
-	local UI = A and A.UI
-	local O = UI and UI.Options
+	local O = N.Ventana
 	if O and type(O.EtiquetaDe) == "function" then
 		local ok, n = pcall(O.EtiquetaDe, ruta)
 		if ok and type(n) == "string" and n ~= "" then return n end

@@ -7,337 +7,52 @@ Es un conteo por texto: sirve para ver cuánto falta de una versión a otra, no 
 
 | Qué | Cuántos |
 |---|---:|
-| Usos del motor desde `src/` (`A.*`, `Alfa.*` y sus alias) | 3915 |
-| Usos del motor (`ns.*`) desde los archivos propios de `motor/` | 2959 |
+| Usos del motor desde `src/` (`A.*`, `Alfa.*` y sus alias) | 2266 |
+| Usos del motor (`ns.*`) desde los archivos propios de `motor/` | 2808 |
 | Parches a archivos de Polestar (`tools/parches.py`: PARCHES + AGREGADOS) | 193 + 3 |
 | Archivos de `motor/` que reescriben uno de Polestar | 16 |
-| Archivos de `motor/` nuevos de Alfa (pero cargados dentro del motor) | 16 |
-| **Total (lo que `prueba.py` dice como «POLESTAR: N usos»)** | **7086** |
+| Archivos de `motor/` nuevos de Alfa (pero cargados dentro del motor) | 18 |
+| **Total (lo que `prueba.py` dice como «POLESTAR: N usos»)** | **5286** |
 
 ## Desde `src/`, por parte del motor
 
 | Parte | Usos |
 |---|---:|
-| Compatibilidad con el cliente | 968 |
-| Interfaz del motor | 769 |
-| Navegación | 677 |
+| Navegación | 675 |
 | Datos | 657 |
 | Motor de guías | 424 |
-| Equipo | 117 |
-| Núcleo del motor (eventos, ajustes, tiempos, comandos) | 109 |
-| Comodidades del motor | 98 |
+| Interfaz del motor | 201 |
+| Núcleo del motor (eventos, ajustes, tiempos, comandos) | 102 |
+| Comodidades del motor | 89 |
 | Mapas | 68 |
-| Talentos | 15 |
+| Equipo | 37 |
 | Raros | 13 |
 
 ## Desde `src/`, por módulo
 
 | Módulo | Usos | Lo que más usa |
 |---|---:|---|
-| Alfa_Rutas | 1477 | Compat 373, Engine 234, Nav 205, Codex 127, PlayerPoint 84 |
-| Alfa_Mundo | 475 | Compat 151, Theme 74, Pins 66, Nav 50, Maps 39 |
-| Alfa_Enciclopedia | 335 | Theme 78, Compat 68, Codex 57, Lookup 48, Gear 10 |
-| Alfa_Bienvenida | 224 | UI 176, Widgets 12, Nav 11, Compat 4, Engine 4 |
-| Alfa_Mazmorras | 174 | Dungeons 84, Compat 39, Gear 16, Theme 10, Codex 9 |
-| Alfa_Nucleo | 164 | Theme 53, UI 43, Gamepad 19, Engine 10, Widgets 9 |
-| Alfa_Recoleccion | 160 | Compat 85, Nav 30, CreateFrameUnder 10, Theme 9, FormatDistance 8 |
-| Alfa_Inicio | 151 | Compat 35, Engine 31, Dungeons 14, Gear 13, QoL 13 |
-| Alfa_Manada | 146 | Nav 42, Compat 33, Pins 20, Theme 19, Rares 8 |
-| Alfa_Builds | 130 | Gear 30, Compat 27, Talents 15, UI 9, ItemDB 9 |
-| Alfa_Bolsas | 111 | QoL 31, Gear 24, Theme 23, QuestDB 11, Codex 7 |
-| Alfa_Comodidades | 104 | Compat 27, Theme 21, Widgets 14, Nav 9, Maps 8 |
-| Alfa_Comercio | 103 | Compat 64, QoL 11, Codex 11, Nav 7, Theme 5 |
-| Alfa_Lya | 59 | QoL 15, Nav 14, Compat 12, Engine 6, Lookup 3 |
-| Alfa_Pesca | 52 | Compat 22, Codex 10, Pins 5, DragLocked 4, RegisterEvent 3 |
-| Alfa_Combate | 33 | Compat 16, QuestDB 8, Theme 3, Gear 3, GamepadUI 2 |
-| Alfa_Curacion | 17 | Theme 11, Compat 3, Gear 3 |
+| Alfa_Rutas | 1094 | Engine 234, Nav 205, Codex 127, PlayerPoint 82, UI 75 |
+| Alfa_Mundo | 239 | Pins 66, Nav 50, Maps 39, Codex 22, RouteStrokes 16 |
+| Alfa_Enciclopedia | 179 | Codex 57, Lookup 48, Engine 9, Pins 9, ItemDB 8 |
+| Alfa_Inicio | 108 | Engine 31, Dungeons 14, Gear 13, QoL 13, Nav 9 |
+| Alfa_Mazmorras | 105 | Dungeons 84, Codex 9, Pins 6, UI 3, L 1 |
+| Alfa_Nucleo | 105 | Theme 47, Gamepad 19, Engine 10, Widgets 9, Maps 6 |
+| Alfa_Manada | 83 | Nav 42, Pins 20, Rares 8, Engine 6, Dungeons 6 |
+| Alfa_Recoleccion | 54 | Nav 30, FormatDistance 8, Engine 5, Pins 5, Maps 3 |
+| Alfa_Comodidades | 53 | Widgets 14, Nav 9, Theme 8, Maps 8, Engine 3 |
+| Alfa_Bolsas | 52 | QoL 29, QuestDB 11, Codex 7, Theme 3, Nav 2 |
+| Alfa_Builds | 46 | ItemDB 9, Codex 9, Lookup 8, Widgets 6, Nav 5 |
+| Alfa_Bienvenida | 44 | Nav 11, UI 7, Widgets 6, Engine 4, Gear 3 |
+| Alfa_Lya | 41 | Nav 14, QoL 13, Engine 6, Lookup 3, La 2 |
+| Alfa_Comercio | 31 | Codex 11, QoL 8, Nav 7, Lookup 3, Gear 2 |
+| Alfa_Pesca | 18 | Codex 10, Pins 5, Lookup 3 |
+| Alfa_Combate | 11 | QuestDB 8, Gear 3 |
+| Alfa_Curacion | 3 | Gear 3 |
 
 ## Desde `src/`, por función usada
 
 Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
-
-### Compatibilidad con el cliente
-
-| Función | Usos | Módulos |
-|---|---:|---|
-| `Compat` | 185 | Alfa_Bienvenida, Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comercio, Alfa_Comodidades y 11 más |
-| `Compat.MapToWorld` | 52 | Alfa_Comercio, Alfa_Manada, Alfa_Mundo, Alfa_Pesca, Alfa_Recoleccion, Alfa_Rutas |
-| `Compat.GetLogQuests` | 49 | Alfa_Comodidades, Alfa_Rutas |
-| `Compat.IsQuestReadyForTurnIn` | 46 | Alfa_Inicio, Alfa_Rutas |
-| `Compat.IsOnQuest` | 38 | Alfa_Comodidades, Alfa_Enciclopedia, Alfa_Mazmorras, Alfa_Rutas |
-| `Compat.GetSkillRank` | 36 | Alfa_Comercio, Alfa_Curacion, Alfa_Enciclopedia, Alfa_Inicio, Alfa_Lya, Alfa_Mundo y 3 más |
-| `Compat.GetPlayerInfo` | 33 | Alfa_Enciclopedia, Alfa_Inicio, Alfa_Mazmorras, Alfa_Mundo, Alfa_Recoleccion, Alfa_Rutas |
-| `Compat.GetPlayerWorldPosition` | 27 | Alfa_Comercio, Alfa_Comodidades, Alfa_Mundo, Alfa_Pesca, Alfa_Recoleccion, Alfa_Rutas |
-| `Compat.IsQuestCompleted` | 25 | Alfa_Enciclopedia, Alfa_Mazmorras, Alfa_Rutas |
-| `Compat.Readable` | 22 | Alfa_Builds, Alfa_Comodidades, Alfa_Rutas |
-| `Compat.UnitFullName` | 18 | Alfa_Comodidades, Alfa_Manada, Alfa_Mundo, Alfa_Rutas |
-| `Compat.IsInInstance` | 16 | Alfa_Bienvenida, Alfa_Inicio, Alfa_Mazmorras, Alfa_Mundo, Alfa_Recoleccion, Alfa_Rutas |
-| `Compat.RequestItem` | 15 | Alfa_Comercio, Alfa_Enciclopedia, Alfa_Mazmorras, Alfa_Nucleo, Alfa_Pesca, Alfa_Recoleccion y 1 más |
-| `Compat.SpellIcon` | 15 | Alfa_Builds, Alfa_Combate, Alfa_Inicio, Alfa_Recoleccion |
-| `Compat.IsSecret` | 14 | Alfa_Enciclopedia, Alfa_Mazmorras, Alfa_Mundo |
-| `Compat.GetItemCount` | 13 | Alfa_Enciclopedia, Alfa_Inicio, Alfa_Rutas |
-| `Compat.MapName` | 12 | Alfa_Enciclopedia, Alfa_Manada, Alfa_Mundo, Alfa_Recoleccion, Alfa_Rutas |
-| `Compat.SKILL_LINES` | 12 | Alfa_Mundo, Alfa_Rutas |
-| `Compat.GetMapName` | 11 | Alfa_Builds, Alfa_Comercio, Alfa_Inicio, Alfa_Lya, Alfa_Recoleccion, Alfa_Rutas |
-| `Compat.GetPlayerMapPosition` | 11 | Alfa_Enciclopedia, Alfa_Manada, Alfa_Mundo, Alfa_Recoleccion, Alfa_Rutas |
-| `Compat.IsPlayerSpell` | 11 | Alfa_Combate, Alfa_Comercio, Alfa_Comodidades, Alfa_Enciclopedia, Alfa_Inicio, Alfa_Pesca |
-| `Compat.GetItemName` | 10 | Alfa_Builds, Alfa_Comercio, Alfa_Mazmorras, Alfa_Recoleccion |
-| `Compat.IsOnTaxi` | 8 | Alfa_Comodidades, Alfa_Inicio, Alfa_Mundo, Alfa_Rutas |
-| `Compat.IsSpellKnown` | 8 | Alfa_Combate, Alfa_Comodidades, Alfa_Enciclopedia, Alfa_Inicio |
-| `Compat.ItemLink` | 8 | Alfa_Comercio, Alfa_Enciclopedia, Alfa_Mazmorras, Alfa_Nucleo |
-| `Compat.faction` | 8 | Alfa_Inicio, Alfa_Mundo, Alfa_Recoleccion |
-| `Compat.level` | 8 | Alfa_Mundo, Alfa_Recoleccion, Alfa_Rutas |
-| `Compat.map` | 8 | Alfa_Mundo, Alfa_Rutas |
-| `Compat.nombre` | 8 | Alfa_Comercio, Alfa_Manada, Alfa_Mundo, Alfa_Pesca |
-| `Compat.GetQuestObjectives` | 7 | Alfa_Rutas |
-| `Compat.Now` | 7 | Alfa_Comercio, Alfa_Enciclopedia, Alfa_Manada, Alfa_Mazmorras |
-| `Compat.SenderIsMe` | 7 | Alfa_Lya, Alfa_Manada, Alfa_Mundo, Alfa_Rutas |
-| `Compat.orden` | 7 | Alfa_Rutas |
-| `Compat.CanOpenWorldMap` | 6 | Alfa_Enciclopedia, Alfa_Mundo, Alfa_Recoleccion |
-| `Compat.GetPlayerFaction` | 6 | Alfa_Comercio, Alfa_Enciclopedia, Alfa_Mazmorras |
-| `Compat.GetQuestLevel` | 6 | Alfa_Rutas |
-| `Compat.GetUnitZone` | 6 | Alfa_Mundo, Alfa_Recoleccion |
-| `Compat.IsQuestFailed` | 6 | Alfa_Rutas |
-| `Compat.IsQuestTrivial` | 6 | Alfa_Enciclopedia, Alfa_Rutas |
-| `Compat.lista` | 6 | Alfa_Rutas |
-| `Compat.GetQuestTitle` | 5 | Alfa_Rutas |
-| `Compat.GetSkillLineName` | 5 | Alfa_Recoleccion, Alfa_Rutas |
-| `Compat.GetSpellCooldown` | 5 | Alfa_Combate |
-| `Compat.ItemIcon` | 5 | Alfa_Inicio, Alfa_Mazmorras, Alfa_Recoleccion |
-| `Compat.clase` | 5 | Alfa_Comercio |
-| `Compat.clave` | 5 | Alfa_Manada |
-| `Compat.GetFactionStanding` | 4 | Alfa_Rutas |
-| `Compat.GetLogCap` | 4 | Alfa_Comodidades, Alfa_Rutas |
-| `Compat.OpenWorldMap` | 4 | Alfa_Enciclopedia, Alfa_Mundo, Alfa_Recoleccion |
-| `Compat.SenderName` | 4 | Alfa_Mundo, Alfa_Rutas |
-| `Compat.SpellLink` | 4 | Alfa_Builds |
-| `Compat.WorldToMap` | 4 | Alfa_Mundo, Alfa_Recoleccion |
-| `Compat.c` | 4 | Alfa_Recoleccion |
-| `Compat.calidad` | 4 | Alfa_Comercio |
-| `Compat.class` | 4 | Alfa_Mundo |
-| `Compat.instructor` | 4 | Alfa_Enciclopedia |
-| `Compat.left` | 4 | Alfa_Recoleccion |
-| `Compat.top` | 4 | Alfa_Recoleccion |
-| `Compat.vendedor` | 4 | Alfa_Enciclopedia |
-| `Compat.venta` | 4 | Alfa_Comercio |
-| `Compat.GetUnitMapPosition` | 3 | Alfa_Manada, Alfa_Mundo |
-| `Compat.n` | 3 | Alfa_Rutas |
-| `Compat.seq` | 3 | Alfa_Rutas |
-| `Compat.AddOnPresent` | 2 | Alfa_Bolsas |
-| `Compat.GetAreaName` | 2 | Alfa_Mundo |
-| `Compat.GetMoney` | 2 | Alfa_Enciclopedia |
-| `Compat.GetNpcID` | 2 | Alfa_Combate |
-| `Compat.GetPlayerFacing` | 2 | Alfa_Mundo |
-| `Compat.IsShiftKeyDown` | 2 | Alfa_Comodidades |
-| `Compat.ObjectiveLabel` | 2 | Alfa_Rutas |
-| `Compat.Supports` | 2 | Alfa_Rutas |
-| `Compat.alcanza` | 2 | Alfa_Pesca |
-| `Compat.alto` | 2 | Alfa_Recoleccion |
-| `Compat.ancho` | 2 | Alfa_Recoleccion |
-| `Compat.bottom` | 2 | Alfa_Recoleccion |
-| `Compat.dentro` | 2 | Alfa_Rutas |
-| `Compat.elite` | 2 | Alfa_Mundo |
-| `Compat.faccion` | 2 | Alfa_Enciclopedia |
-| `Compat.hechas` | 2 | Alfa_Rutas |
-| `Compat.ligado` | 2 | Alfa_Comercio |
-| `Compat.link` | 2 | Alfa_Comercio |
-| `Compat.nivel` | 2 | Alfa_Comercio |
-| `Compat.puntaje` | 2 | Alfa_Recoleccion |
-| `Compat.rare` | 2 | Alfa_Mundo |
-| `Compat.right` | 2 | Alfa_Recoleccion |
-| `Compat.roles` | 2 | Alfa_Mundo |
-| `Compat.spawns` | 2 | Alfa_Mundo |
-| `Compat.subclase` | 2 | Alfa_Comercio |
-| `Compat.x` | 2 | Alfa_Mundo |
-| `Compat.xp` | 2 | Alfa_Rutas |
-| `Compat.y` | 2 | Alfa_Mundo |
-| `Compat.yardas` | 2 | Alfa_Mundo |
-| `Compat.GetBindLocation` | 1 | Alfa_Rutas |
-| `Compat.GetInstanceMapID` | 1 | Alfa_Mazmorras |
-| `Compat.GetItemQuality` | 1 | Alfa_Mazmorras |
-| `Compat.boss` | 1 | Alfa_Mundo |
-| `Compat.f` | 1 | Alfa_Mundo |
-| `Compat.gsub` | 1 | Alfa_Comercio |
-| `Compat.icono` | 1 | Alfa_Pesca |
-| `Compat.id` | 1 | Alfa_Bienvenida |
-| `Compat.instance` | 1 | Alfa_Mundo |
-| `Compat.jefes` | 1 | Alfa_Mazmorras |
-| `Compat.levelMax` | 1 | Alfa_Mundo |
-| `Compat.mapa` | 1 | Alfa_Recoleccion |
-| `Compat.match` | 1 | Alfa_Comercio |
-| `Compat.name` | 1 | Alfa_Mundo |
-| `Compat.nodo` | 1 | Alfa_Mundo |
-| `Compat.tenue` | 1 | Alfa_Enciclopedia |
-| `Compat.z` | 1 | Alfa_Mundo |
-| `Compat.zona` | 1 | Alfa_Mundo |
-
-### Interfaz del motor
-
-| Función | Usos | Módulos |
-|---|---:|---|
-| `UI` | 62 | Alfa_Bienvenida, Alfa_Builds, Alfa_Comodidades, Alfa_Enciclopedia, Alfa_Inicio, Alfa_Lya y 5 más |
-| `UI.Options` | 32 | Alfa_Bienvenida, Alfa_Builds, Alfa_Lya, Alfa_Manada, Alfa_Nucleo, Alfa_Rutas |
-| `UI.GuideLabel` | 15 | Alfa_Nucleo, Alfa_Rutas |
-| `UI.page` | 13 | Alfa_Bienvenida |
-| `UI.IsShown` | 12 | Alfa_Bienvenida |
-| `UI.LevelRange` | 12 | Alfa_Rutas |
-| `UI.Search` | 11 | Alfa_Bienvenida |
-| `UI.Select` | 9 | Alfa_Bienvenida |
-| `UI.ShowCopy` | 8 | Alfa_Bienvenida, Alfa_Comodidades, Alfa_Manada |
-| `UI.PagesOf` | 7 | Alfa_Bienvenida |
-| `UI.GuidePlace` | 6 | Alfa_Rutas |
-| `UI.RefreshNav` | 6 | Alfa_Bienvenida, Alfa_Nucleo |
-| `UI.StepSummary` | 6 | Alfa_Bienvenida, Alfa_Inicio, Alfa_Rutas |
-| `UI.HookScript` | 5 | Alfa_Bienvenida |
-| `UI.PlainGoalText` | 5 | Alfa_Rutas |
-| `UI.GuideMeta` | 4 | Alfa_Rutas |
-| `UI.PageLabel` | 4 | Alfa_Bienvenida |
-| `UI.SetQuery` | 4 | Alfa_Bienvenida |
-| `UI.StepNo` | 4 | Alfa_Rutas |
-| `UI.Title` | 4 | Alfa_Bienvenida |
-| `UI.frame` | 4 | Alfa_Bienvenida, Alfa_Nucleo |
-| `UI.AJUSTES` | 3 | Alfa_Bienvenida |
-| `UI.GetHeight` | 3 | Alfa_Bienvenida |
-| `UI.Nav` | 3 | Alfa_Bienvenida |
-| `UI.SECCIONES` | 3 | Alfa_Bienvenida |
-| `UI.SetHeight` | 3 | Alfa_Bienvenida |
-| `UI.ZoneArt` | 3 | Alfa_Mundo |
-| `UI.psLyaHelp` | 3 | Alfa_Bienvenida |
-| `UI.BodyWidth` | 2 | Alfa_Bienvenida |
-| `UI.ClassCard` | 2 | Alfa_Builds, Alfa_Inicio |
-| `UI.ClearAllPoints` | 2 | Alfa_Bienvenida |
-| `UI.ControlDe` | 2 | Alfa_Bienvenida |
-| `UI.FitCounts` | 2 | Alfa_Rutas |
-| `UI.GetFrameLevel` | 2 | Alfa_Bienvenida |
-| `UI.GetScale` | 2 | Alfa_Bienvenida |
-| `UI.GoalBar` | 2 | Alfa_Rutas |
-| `UI.GoalLine` | 2 | Alfa_Rutas |
-| `UI.GoalSubline` | 2 | Alfa_Rutas |
-| `UI.GoalText` | 2 | Alfa_Inicio |
-| `UI.GroupName` | 2 | Alfa_Rutas |
-| `UI.HereText` | 2 | Alfa_Rutas |
-| `UI.MapName` | 2 | Alfa_Builds |
-| `UI.PageHead` | 2 | Alfa_Bienvenida |
-| `UI.Pages` | 2 | Alfa_Bienvenida |
-| `UI.PillRow` | 2 | Alfa_Bienvenida |
-| `UI.SearchPages` | 2 | Alfa_Bienvenida |
-| `UI.SectionOf` | 2 | Alfa_Nucleo |
-| `UI.SetMaxResize` | 2 | Alfa_Bienvenida |
-| `UI.SetMinResize` | 2 | Alfa_Bienvenida |
-| `UI.SetPoint` | 2 | Alfa_Bienvenida |
-| `UI.SetResizable` | 2 | Alfa_Bienvenida |
-| `UI.SetResizeBounds` | 2 | Alfa_Bienvenida |
-| `UI.StartSizing` | 2 | Alfa_Bienvenida |
-| `UI.StepHidden` | 2 | Alfa_Rutas |
-| `UI.alfaRecorrido` | 2 | Alfa_Bienvenida |
-| `UI.alfaVentana` | 2 | Alfa_Bienvenida |
-| `UI.sectionButtons` | 2 | Alfa_Bienvenida |
-| `UI.Body` | 1 | Alfa_Bienvenida |
-| `UI.ClassToast` | 1 | Alfa_Mazmorras |
-| `UI.Footer` | 1 | Alfa_Bienvenida |
-| `UI.GearPick` | 1 | Alfa_Rutas |
-| `UI.GetFrameStrata` | 1 | Alfa_Bienvenida |
-| `UI.GetLeft` | 1 | Alfa_Bienvenida |
-| `UI.GetTop` | 1 | Alfa_Bienvenida |
-| `UI.GetWidth` | 1 | Alfa_Bienvenida |
-| `UI.GuideFrame` | 1 | Alfa_Rutas |
-| `UI.Header` | 1 | Alfa_Bienvenida |
-| `UI.Lookup` | 1 | Alfa_Enciclopedia |
-| `UI.Main` | 1 | Alfa_Bienvenida |
-| `UI.RouteChoice` | 1 | Alfa_Bienvenida |
-| `UI.Scroll` | 1 | Alfa_Bienvenida |
-| `UI.SelectSection` | 1 | Alfa_Bienvenida |
-| `UI.ShowOptions` | 1 | Alfa_Bienvenida |
-| `UI.SinResultados` | 1 | Alfa_Bienvenida |
-| `UI.StepGroups` | 1 | Alfa_Rutas |
-| `UI.StepList` | 1 | Alfa_Inicio |
-| `UI.StopMovingOrSizing` | 1 | Alfa_Bienvenida |
-| `UI.TabRow` | 1 | Alfa_Bienvenida |
-| `UI.current` | 1 | Alfa_Mazmorras |
-| `UI.psPillLeft` | 1 | Alfa_Bienvenida |
-| `UI.results` | 1 | Alfa_Bienvenida |
-| `UI.view` | 1 | Alfa_Bienvenida |
-| `Theme` | 56 | Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comercio, Alfa_Comodidades, Alfa_Curacion y 8 más |
-| `Theme.Color` | 39 | Alfa_Bolsas, Alfa_Comodidades, Alfa_Manada, Alfa_Mazmorras, Alfa_Mundo, Alfa_Nucleo y 1 más |
-| `Theme.OnChanged` | 14 | Alfa_Comodidades, Alfa_Mundo, Alfa_Nucleo |
-| `Theme.Legible` | 13 | Alfa_Bolsas, Alfa_Builds, Alfa_Comercio, Alfa_Enciclopedia, Alfa_Manada, Alfa_Mazmorras y 1 más |
-| `Theme.type` | 13 | Alfa_Enciclopedia |
-| `Theme.FontSpec` | 12 | Alfa_Bolsas, Alfa_Mundo, Alfa_Nucleo, Alfa_Recoleccion |
-| `Theme.Media` | 12 | Alfa_Bolsas, Alfa_Combate, Alfa_Comodidades, Alfa_Inicio, Alfa_Manada, Alfa_Recoleccion |
-| `Theme.Accent` | 11 | Alfa_Bolsas, Alfa_Comodidades, Alfa_Manada, Alfa_Mundo, Alfa_Recoleccion |
-| `Theme.ClassColor` | 11 | Alfa_Bolsas, Alfa_Comodidades, Alfa_Manada, Alfa_Mundo |
-| `Theme.map` | 9 | Alfa_Enciclopedia |
-| `Theme.Contrast` | 8 | Alfa_Nucleo |
-| `Theme.SetFace` | 8 | Alfa_Mundo, Alfa_Recoleccion |
-| `Theme.label` | 8 | Alfa_Enciclopedia |
-| `Theme.Font` | 6 | Alfa_Curacion |
-| `Theme.chance` | 6 | Alfa_Enciclopedia |
-| `Theme.x` | 6 | Alfa_Enciclopedia |
-| `Theme.SetOutline` | 5 | Alfa_Curacion, Alfa_Mundo |
-| `Theme.ESTILOS_CASA` | 4 | Alfa_Nucleo |
-| `Theme.Pixel` | 4 | Alfa_Bolsas, Alfa_Nucleo |
-| `Theme.Retoque` | 4 | Alfa_Nucleo |
-| `Theme.kind` | 4 | Alfa_Enciclopedia |
-| `Theme.travel` | 4 | Alfa_Enciclopedia |
-| `Theme.y` | 4 | Alfa_Enciclopedia |
-| `Theme.Border` | 3 | Alfa_Comodidades |
-| `Theme.price` | 3 | Alfa_Enciclopedia |
-| `Theme.Clase` | 2 | Alfa_Nucleo |
-| `Theme.Escalon` | 2 | Alfa_Nucleo |
-| `Theme.EstiloKey` | 2 | Alfa_Nucleo |
-| `Theme.FontKey` | 2 | Alfa_Nucleo |
-| `Theme.Hex` | 2 | Alfa_Comercio, Alfa_Comodidades |
-| `Theme.Luminance` | 2 | Alfa_Nucleo |
-| `Theme.Refresh` | 2 | Alfa_Nucleo |
-| `Theme.RetextLater` | 2 | Alfa_Nucleo |
-| `Theme.SCHEMES` | 2 | Alfa_Nucleo |
-| `Theme.ScriptFont` | 2 | Alfa_Nucleo |
-| `Theme.Skin` | 2 | Alfa_Comodidades |
-| `Theme.TextScale` | 2 | Alfa_Nucleo |
-| `Theme.Wash` | 2 | Alfa_Bolsas |
-| `Theme.f` | 2 | Alfa_Enciclopedia |
-| `Theme.guideable` | 2 | Alfa_Enciclopedia |
-| `Theme.id` | 2 | Alfa_Enciclopedia |
-| `Theme.instance` | 2 | Alfa_Enciclopedia |
-| `Theme.nivel` | 2 | Alfa_Enciclopedia |
-| `Theme.nombre` | 2 | Alfa_Bolsas |
-| `Theme.src` | 2 | Alfa_Enciclopedia |
-| `Theme._testShowHidden` | 1 | Alfa_Nucleo |
-| `Theme.available` | 1 | Alfa_Enciclopedia |
-| `Theme.clave` | 1 | Alfa_Enciclopedia |
-| `Theme.hostile` | 1 | Alfa_Enciclopedia |
-| `Theme.texto` | 1 | Alfa_Enciclopedia |
-| `Theme.visto` | 1 | Alfa_Bolsas |
-| `Theme.why` | 1 | Alfa_Enciclopedia |
-| `Theme.zone` | 1 | Alfa_Enciclopedia |
-| `Widgets` | 12 | Alfa_Bienvenida, Alfa_Builds, Alfa_Comodidades, Alfa_Mundo, Alfa_Nucleo |
-| `Widgets.SHELL` | 6 | Alfa_Bienvenida, Alfa_Nucleo |
-| `Widgets.ScrollTo` | 6 | Alfa_Builds, Alfa_Nucleo |
-| `Widgets.Text` | 5 | Alfa_Comodidades, Alfa_Mundo |
-| `Widgets.TOP` | 4 | Alfa_Bienvenida |
-| `Widgets.IconButton` | 2 | Alfa_Comodidades |
-| `Widgets.ShellBody` | 2 | Alfa_Nucleo |
-| `Widgets.Tex` | 2 | Alfa_Comodidades |
-| `Widgets.Button` | 1 | Alfa_Comodidades |
-| `Widgets.Color` | 1 | Alfa_Mundo |
-| `Widgets.Fill` | 1 | Alfa_Comodidades |
-| `Widgets.HideTooltip` | 1 | Alfa_Comodidades |
-| `Widgets.SetButtonText` | 1 | Alfa_Comodidades |
-| `Widgets.Tooltip` | 1 | Alfa_Comodidades |
-| `GamepadUI` | 23 | Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comodidades, Alfa_Manada, Alfa_Mundo y 3 más |
-| `DragLocked` | 17 | Alfa_Bienvenida, Alfa_Comodidades, Alfa_Inicio, Alfa_Lya, Alfa_Nucleo, Alfa_Pesca y 1 más |
-| `CloseOnEscape` | 12 | Alfa_Bolsas, Alfa_Mundo, Alfa_Nucleo, Alfa_Rutas |
-| `CreateFrameUnder` | 5 | Alfa_Combate, Alfa_Mundo, Alfa_Recoleccion |
-| `CreateFrameUnder.ClearAllPoints` | 1 | Alfa_Recoleccion |
-| `CreateFrameUnder.IsShown` | 1 | Alfa_Recoleccion |
-| `CreateFrameUnder.SetAlpha` | 1 | Alfa_Recoleccion |
-| `CreateFrameUnder.SetPoint` | 1 | Alfa_Recoleccion |
-| `CreateFrameUnder.Show` | 1 | Alfa_Recoleccion |
-| `CreateFrameUnder.psI` | 1 | Alfa_Recoleccion |
-| `CreateFrameUnder.psIdx` | 1 | Alfa_Recoleccion |
-| `Anim.To` | 4 | Alfa_Bolsas, Alfa_Mazmorras |
-| `Anim` | 2 | Alfa_Bolsas, Alfa_Mazmorras |
-| `Anim.FAST` | 2 | Alfa_Bolsas, Alfa_Mazmorras |
 
 ### Navegación
 
@@ -404,7 +119,7 @@ Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
 | `Pins.Project` | 1 | Alfa_Recoleccion |
 | `Pins.u` | 1 | Alfa_Mundo |
 | `Pins.v` | 1 | Alfa_Mundo |
-| `PlayerPoint` | 59 | Alfa_Enciclopedia, Alfa_Mazmorras, Alfa_Rutas |
+| `PlayerPoint` | 57 | Alfa_Enciclopedia, Alfa_Mazmorras, Alfa_Rutas |
 | `PlayerPoint.nivel` | 7 | Alfa_Rutas |
 | `PlayerPoint.oro` | 5 | Alfa_Rutas |
 | `PlayerPoint.pos` | 3 | Alfa_Rutas |
@@ -622,29 +337,70 @@ Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
 | `RegisterPack` | 4 | Alfa_Rutas |
 | `RegisterGuide` | 3 | Alfa_Rutas |
 
-### Equipo
+### Interfaz del motor
 
 | Función | Usos | Módulos |
 |---|---:|---|
-| `Gear` | 27 | Alfa_Bienvenida, Alfa_Bolsas, Alfa_Builds, Alfa_Combate, Alfa_Comercio, Alfa_Curacion y 4 más |
-| `Gear.GetSpec` | 12 | Alfa_Bienvenida, Alfa_Builds, Alfa_Combate, Alfa_Curacion, Alfa_Inicio |
-| `Gear.IsEnabled` | 12 | Alfa_Bolsas, Alfa_Inicio, Alfa_Mazmorras, Alfa_Rutas |
-| `Gear.GetPlayer` | 8 | Alfa_Builds, Alfa_Enciclopedia, Alfa_Mazmorras |
-| `Gear.Scales` | 8 | Alfa_Builds |
-| `Gear.Usability` | 8 | Alfa_Builds, Alfa_Enciclopedia, Alfa_Mazmorras |
-| `Gear.GetItemInfo` | 7 | Alfa_Bolsas, Alfa_Builds, Alfa_Mazmorras |
-| `Gear.CompareToEquipped` | 6 | Alfa_Bolsas, Alfa_Mazmorras |
-| `Gear.IsUpgrade` | 6 | Alfa_Bolsas, Alfa_Inicio, Alfa_Mazmorras |
-| `Gear.GainText` | 4 | Alfa_Bolsas, Alfa_Rutas |
-| `Gear.QuestPick` | 4 | Alfa_Rutas |
-| `Gear.Bags` | 3 | Alfa_Bolsas, Alfa_Comercio |
-| `Gear.FillsEmptySlot` | 2 | Alfa_Inicio |
-| `Gear.PROFICIENCY` | 2 | Alfa_Mazmorras |
-| `Gear.ScoreWith` | 2 | Alfa_Builds |
-| `Gear.SlotName` | 2 | Alfa_Builds |
-| `Gear.WeightsFor` | 2 | Alfa_Builds |
-| `Gear.GetWeights` | 1 | Alfa_Bolsas |
-| `Gear.ScoreItem` | 1 | Alfa_Mazmorras |
+| `UI` | 26 | Alfa_Bienvenida, Alfa_Builds, Alfa_Enciclopedia, Alfa_Inicio, Alfa_Mazmorras, Alfa_Mundo y 2 más |
+| `UI.GuideLabel` | 15 | Alfa_Nucleo, Alfa_Rutas |
+| `UI.LevelRange` | 12 | Alfa_Rutas |
+| `UI.GuidePlace` | 6 | Alfa_Rutas |
+| `UI.StepSummary` | 6 | Alfa_Bienvenida, Alfa_Inicio, Alfa_Rutas |
+| `UI.PlainGoalText` | 5 | Alfa_Rutas |
+| `UI.GuideMeta` | 4 | Alfa_Rutas |
+| `UI.StepNo` | 4 | Alfa_Rutas |
+| `UI.ZoneArt` | 3 | Alfa_Mundo |
+| `UI.FitCounts` | 2 | Alfa_Rutas |
+| `UI.GoalBar` | 2 | Alfa_Rutas |
+| `UI.GoalLine` | 2 | Alfa_Rutas |
+| `UI.GoalSubline` | 2 | Alfa_Rutas |
+| `UI.GoalText` | 2 | Alfa_Inicio |
+| `UI.GroupName` | 2 | Alfa_Rutas |
+| `UI.HereText` | 2 | Alfa_Rutas |
+| `UI.StepHidden` | 2 | Alfa_Rutas |
+| `UI.ClassCard` | 1 | Alfa_Builds |
+| `UI.ClassToast` | 1 | Alfa_Mazmorras |
+| `UI.GearPick` | 1 | Alfa_Rutas |
+| `UI.GuideFrame` | 1 | Alfa_Rutas |
+| `UI.Lookup` | 1 | Alfa_Enciclopedia |
+| `UI.RouteChoice` | 1 | Alfa_Bienvenida |
+| `UI.StepGroups` | 1 | Alfa_Rutas |
+| `UI.StepList` | 1 | Alfa_Inicio |
+| `UI.current` | 1 | Alfa_Mazmorras |
+| `Theme` | 10 | Alfa_Bolsas, Alfa_Comodidades, Alfa_Nucleo |
+| `Theme.Contrast` | 6 | Alfa_Nucleo |
+| `Theme.ESTILOS_CASA` | 4 | Alfa_Nucleo |
+| `Theme.OnChanged` | 4 | Alfa_Nucleo |
+| `Theme.Retoque` | 4 | Alfa_Nucleo |
+| `Theme.Border` | 3 | Alfa_Comodidades |
+| `Theme.Clase` | 2 | Alfa_Nucleo |
+| `Theme.Color` | 2 | Alfa_Nucleo |
+| `Theme.Escalon` | 2 | Alfa_Nucleo |
+| `Theme.EstiloKey` | 2 | Alfa_Nucleo |
+| `Theme.FontKey` | 2 | Alfa_Nucleo |
+| `Theme.FontSpec` | 2 | Alfa_Nucleo |
+| `Theme.Refresh` | 2 | Alfa_Nucleo |
+| `Theme.RetextLater` | 2 | Alfa_Nucleo |
+| `Theme.SCHEMES` | 2 | Alfa_Nucleo |
+| `Theme.ScriptFont` | 2 | Alfa_Nucleo |
+| `Theme.Skin` | 2 | Alfa_Comodidades |
+| `Theme.TextScale` | 2 | Alfa_Nucleo |
+| `Theme.Wash` | 2 | Alfa_Bolsas |
+| `Theme._testShowHidden` | 1 | Alfa_Nucleo |
+| `Widgets` | 9 | Alfa_Bienvenida, Alfa_Builds, Alfa_Comodidades, Alfa_Nucleo |
+| `Widgets.ScrollTo` | 6 | Alfa_Builds, Alfa_Nucleo |
+| `Widgets.TOP` | 4 | Alfa_Bienvenida |
+| `Widgets.Text` | 3 | Alfa_Comodidades |
+| `Widgets.IconButton` | 2 | Alfa_Comodidades |
+| `Widgets.SHELL` | 2 | Alfa_Nucleo |
+| `Widgets.ShellBody` | 2 | Alfa_Nucleo |
+| `Widgets.Tex` | 2 | Alfa_Comodidades |
+| `Widgets.Button` | 1 | Alfa_Comodidades |
+| `Widgets.Fill` | 1 | Alfa_Comodidades |
+| `Widgets.HideTooltip` | 1 | Alfa_Comodidades |
+| `Widgets.SetButtonText` | 1 | Alfa_Comodidades |
+| `Widgets.Tooltip` | 1 | Alfa_Comodidades |
+| `DragLocked` | 2 | Alfa_Bienvenida |
 
 ### Núcleo del motor (eventos, ajustes, tiempos, comandos)
 
@@ -678,7 +434,6 @@ Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
 | `Automation` | 1 | Alfa_Comodidades |
 | `Closes.HoldsOffer` | 2 | Alfa_Comodidades |
 | `Closes` | 1 | Alfa_Comodidades |
-| `RegisterEvent` | 3 | Alfa_Pesca |
 | `Requisitos` | 1 | Alfa_Rutas |
 | `Requisitos.Bloqueo` | 1 | Alfa_Rutas |
 | `Requisitos.Cadena` | 1 | Alfa_Rutas |
@@ -688,8 +443,6 @@ Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
 | `La` | 2 | Alfa_Lya |
 | `Reemplazar` | 2 | Alfa_Nucleo |
 | `TRAVEL_CROSS_CONTINENT` | 2 | Alfa_Rutas |
-| `UIParent` | 2 | Alfa_Nucleo, Alfa_Recoleccion |
-| `UnregisterEvent` | 2 | Alfa_Pesca |
 | `Update` | 1 | Alfa_Inicio |
 | `Update.Notice` | 1 | Alfa_Inicio |
 | `Empieza` | 1 | Alfa_Builds |
@@ -706,19 +459,19 @@ Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
 
 | Función | Usos | Módulos |
 |---|---:|---|
-| `QoL` | 34 | Alfa_Bolsas, Alfa_Comercio, Alfa_Comodidades, Alfa_Enciclopedia, Alfa_Inicio, Alfa_Lya y 2 más |
-| `QoL.On` | 6 | Alfa_Bolsas, Alfa_Comercio |
-| `QoL.Spells` | 5 | Alfa_Comodidades, Alfa_Inicio, Alfa_Lya, Alfa_Nucleo, Alfa_Rutas |
+| `QoL` | 30 | Alfa_Bolsas, Alfa_Comercio, Alfa_Comodidades, Alfa_Enciclopedia, Alfa_Inicio, Alfa_Lya y 2 más |
 | `QoL.Marks` | 4 | Alfa_Bolsas |
+| `QoL.On` | 4 | Alfa_Bolsas, Alfa_Comercio |
+| `QoL.Spells` | 4 | Alfa_Inicio, Alfa_Lya, Alfa_Nucleo, Alfa_Rutas |
 | `QoL.Kept` | 3 | Alfa_Bolsas |
 | `QoL.Riding` | 3 | Alfa_Enciclopedia, Alfa_Rutas |
-| `QoL.Space` | 3 | Alfa_Inicio, Alfa_Lya |
 | `QoL.Buttons` | 2 | Alfa_Rutas |
 | `QoL.CurrentStep` | 2 | Alfa_Rutas |
 | `QoL.GetDeathAdvice` | 2 | Alfa_Lya |
 | `QoL.Offer` | 2 | Alfa_Bolsas |
 | `QoL.Set` | 2 | Alfa_Bolsas |
 | `QoL.Shift` | 2 | Alfa_Comercio |
+| `QoL.Space` | 2 | Alfa_Inicio |
 | `QoL.State` | 2 | Alfa_Lya |
 | `QoL.Take` | 2 | Alfa_Bolsas |
 | `QoL.Vendor` | 2 | Alfa_Bolsas, Alfa_Comercio |
@@ -726,7 +479,6 @@ Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
 | `QoL.mapa` | 2 | Alfa_Lya, Alfa_Rutas |
 | `QoL.sessionXP` | 2 | Alfa_Inicio |
 | `QoL.Death` | 1 | Alfa_Lya |
-| `QoL.Equip` | 1 | Alfa_Bolsas |
 | `QoL.Flight` | 1 | Alfa_Rutas |
 | `QoL.Get` | 1 | Alfa_Bolsas |
 | `QoL.Junk` | 1 | Alfa_Bolsas |
@@ -761,16 +513,18 @@ Agrupado por parte; `Parte` sola = la tabla o el espacio entero (sin función).
 | `Maps.GetFlightFrame` | 2 | Alfa_Comodidades |
 | `Maps.RefreshMinimapButton` | 2 | Alfa_Comodidades |
 
-### Talentos
+### Equipo
 
 | Función | Usos | Módulos |
 |---|---:|---|
-| `Talents.nodes` | 6 | Alfa_Builds |
-| `Talents.Data` | 2 | Alfa_Builds |
-| `Talents.edges` | 2 | Alfa_Builds |
-| `Talents.specs` | 2 | Alfa_Builds |
-| `Talents.tree` | 2 | Alfa_Builds |
-| `Talents` | 1 | Alfa_Builds |
+| `Gear` | 10 | Alfa_Bienvenida, Alfa_Combate, Alfa_Comercio, Alfa_Curacion, Alfa_Inicio, Alfa_Rutas |
+| `Gear.GetSpec` | 10 | Alfa_Bienvenida, Alfa_Combate, Alfa_Curacion, Alfa_Inicio |
+| `Gear.IsEnabled` | 6 | Alfa_Inicio, Alfa_Rutas |
+| `Gear.QuestPick` | 4 | Alfa_Rutas |
+| `Gear.FillsEmptySlot` | 2 | Alfa_Inicio |
+| `Gear.GainText` | 2 | Alfa_Rutas |
+| `Gear.IsUpgrade` | 2 | Alfa_Inicio |
+| `Gear.Bags` | 1 | Alfa_Comercio |
 
 ### Raros
 
@@ -787,8 +541,111 @@ Funciones o valores que Alfa pone en `A.*` (al quitar Polestar tienen que vivir 
 
 | Nombre | Veces |
 |---|---:|
-| `A.DragLocked` | 1 |
+| `A.DragLocked` | 2 |
 | `A.LogFullHold` | 1 |
+
+## Con qué se cambia (1.4.8)
+
+Lo que `tools/migrar.py` cambia solo (misma firma, mismas respuestas): `Compat.X` -> `N.Cliente.Y` (`motor/Alfa/Base/Cliente.lua`), la interfaz del motor -> el Kit y `N.Ventana`, y la capa (`motor/Alfa/Base/Capa.lua`). Lo que no está aquí todavía no tiene nombre de Alfa.
+
+| Motor | Alfa |
+|---|---|
+| `Compat.GetLogQuests` | `N.Cliente.MisionesDelDiario` |
+| `Compat.IsQuestReadyForTurnIn` | `N.Cliente.ListaParaEntregar` |
+| `Compat.IsOnQuest` | `N.Cliente.EnMision` |
+| `Compat.IsQuestCompleted` | `N.Cliente.MisionHecha` |
+| `Compat.IsQuestFailed` | `N.Cliente.MisionFallida` |
+| `Compat.IsQuestTrivial` | `N.Cliente.Trivial` |
+| `Compat.GetQuestLevel` | `N.Cliente.NivelMision` |
+| `Compat.GetQuestTitle` | `N.Cliente.TituloMision` |
+| `Compat.GetQuestObjectives` | `N.Cliente.ObjetivosMision` |
+| `Compat.ObjectiveLabel` | `N.Cliente.EtiquetaObjetivo` |
+| `Compat.GetLogCap` | `N.Cliente.TopeDiario` |
+| `Compat.RequestQuest` | `N.Cliente.PedirMision` |
+| `Compat.GetPlayerInfo` | `N.Cliente.Jugador` |
+| `Compat.GetPlayerFaction` | `N.Cliente.Faccion` |
+| `Compat.GetSkillRank` | `N.Cliente.RangoOficio` |
+| `Compat.GetSkillLineName` | `N.Cliente.NombreOficio` |
+| `Compat.SKILL_LINES` | `N.Cliente.OFICIOS` |
+| `Compat.IsSpellKnown` | `N.Cliente.ConoceHechizo` |
+| `Compat.IsPlayerSpell` | `N.Cliente.HechizoDelJugador` |
+| `Compat.GetFactionStanding` | `N.Cliente.Reputacion` |
+| `Compat.GetBindLocation` | `N.Cliente.Hogar` |
+| `Compat.GetMoney` | `N.Cliente.Dinero` |
+| `Compat.InCombat` | `N.Cliente.EnCombate` |
+| `Compat.MapToWorld` | `N.Cliente.MapaAMundo` |
+| `Compat.WorldToMap` | `N.Cliente.MundoAMapa` |
+| `Compat.GetPlayerWorldPosition` | `N.Cliente.PosicionJugador` |
+| `Compat.GetPlayerMapPosition` | `N.Cliente.PosicionEnMapa` |
+| `Compat.GetUnitMapPosition` | `N.Cliente.PosicionUnidad` |
+| `Compat.GetUnitZone` | `N.Cliente.ZonaUnidad` |
+| `Compat.GetContinentMap` | `N.Cliente.Continente` |
+| `Compat.MapName` | `N.Cliente.NombreMapa` |
+| `Compat.GetMapName` | `N.Cliente.NombreMapaJuego` |
+| `Compat.GetAreaName` | `N.Cliente.NombreArea` |
+| `Compat.GetPlayerFacing` | `N.Cliente.Orientacion` |
+| `Compat.CanOpenWorldMap` | `N.Cliente.PuedeAbrirMapa` |
+| `Compat.OpenWorldMap` | `N.Cliente.AbrirMapa` |
+| `Compat.IsInInstance` | `N.Cliente.EnInstancia` |
+| `Compat.GetInstanceMapID` | `N.Cliente.MapaInstancia` |
+| `Compat.IsOnTaxi` | `N.Cliente.EnVuelo` |
+| `Compat.RequestItem` | `N.Cliente.PedirObjeto` |
+| `Compat.GetItemName` | `N.Cliente.NombreObjeto` |
+| `Compat.GetItemQuality` | `N.Cliente.CalidadObjeto` |
+| `Compat.GetItemCount` | `N.Cliente.CuantosObjetos` |
+| `Compat.ItemLink` | `N.Cliente.EnlaceObjeto` |
+| `Compat.ItemIcon` | `N.Cliente.IconoObjeto` |
+| `Compat.ItemUsable` | `N.Cliente.ObjetoUsable` |
+| `Compat.SpellIcon` | `N.Cliente.IconoHechizo` |
+| `Compat.SpellLink` | `N.Cliente.EnlaceHechizo` |
+| `Compat.GetSpellCooldown` | `N.Cliente.RecargaHechizo` |
+| `Compat.RequestSpell` | `N.Cliente.PedirHechizo` |
+| `Compat.UnitFullName` | `N.Cliente.NombreCompleto` |
+| `Compat.GetNpcID` | `N.Cliente.IdPnj` |
+| `Compat.SenderIsMe` | `N.Cliente.SoyYo` |
+| `Compat.SenderIsUnit` | `N.Cliente.RemitenteEs` |
+| `Compat.SenderName` | `N.Cliente.NombreRemitente` |
+| `Compat.Now` | `N.Cliente.Ahora` |
+| `Compat.IsSecret` | `N.Cliente.Secreto` |
+| `Compat.Readable` | `N.Cliente.Legible` |
+| `Compat.AddOnPresent` | `N.Cliente.HayAddon` |
+| `Compat.IsShiftKeyDown` | `N.Cliente.Mayus` |
+| `Compat.Supports` | `N.Cliente.Soporta` |
+| `Theme.Color` | `K.Color` |
+| `Theme.Hex` | `K.Hex` |
+| `Theme.ClassColor` | `K.ColorClase` |
+| `Theme.Accent` | `K.Acento` |
+| `Theme.Legible` | `K.Legible` |
+| `Theme.FontSpec` | `K.Letra` |
+| `Theme.Font` | `K.Letra` |
+| `Theme.SetFace` | `K.PonerCara` |
+| `Theme.SetOutline` | `K.Contorno` |
+| `Theme.Media` | `K.Medio` |
+| `Theme.Pixel` | `K.Pixel` |
+| `Theme.OnChanged` | `K.AlCambiarEstilo` |
+| `Anim.To` | `K.Animar` |
+| `Anim.Stop` | `K.TerminarAnimacion` |
+| `Anim.IsRunning` | `K.Animando` |
+| `Anim.FAST` | `K.RAPIDO` |
+| `UI.ShowCopy` | `K.Copiar` |
+| `UI.ShowOptions` | `N.Ventana.Abrir` |
+| `UI.Options` | `N.Ventana` |
+| `UI.Options.Select` | `N.Ventana.Seleccionar` |
+| `UI.Options.Search` | `N.Ventana.Buscar` |
+| `UI.Options.PagesOf` | `N.Ventana.PaginasDe` |
+| `UI.Options.ControlDe` | `N.Ventana.ControlDe` |
+| `UI.Options.RefreshNav` | `N.Ventana.Repintar` |
+| `UI.Options.MenuAlfa` | `N.Ventana.MenuAlfa` |
+| `UI.Options.MenuItems` | `N.Ventana.MenuItems` |
+| `UI.Options.SectionOf` | `N.Ventana.SeccionDe` |
+| `UI.Options.PageLabel` | `N.Ventana.EtiquetaDePagina` |
+| `UIParent` | `N.Capa` |
+| `ArrowHidden` | `N.FlechaOculta` |
+| `ToggleHidden` | `N.AlternarOculto` |
+| `GamepadUI` | `N.MandoActivo` |
+| `DragLocked` | `N.ArrastreBloqueado` |
+| `CloseOnEscape` | `N.CerrarConEsc` |
+| `CreateFrameUnder` | `N.MarcoBajo` |
 
 ## `motor/`
 
@@ -798,13 +655,15 @@ Archivos de Alfa que viven dentro del motor (se cargan con su `.toc` y usan `ns`
 |---|---|---:|
 | `motor/Alfa/Base/Ajustes.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Base.lua` | nuevo de Alfa | 0 |
+| `motor/Alfa/Base/Capa.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Ciclo.lua` | nuevo de Alfa | 0 |
+| `motor/Alfa/Base/Cliente.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Comandos.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Eventos.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Ganchos.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Mensajes.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Paginas.lua` | nuevo de Alfa | 0 |
-| `motor/Alfa/Base/Puente.lua` | nuevo de Alfa | 12 |
+| `motor/Alfa/Base/Puente.lua` | nuevo de Alfa | 17 |
 | `motor/Alfa/Base/Tiempos.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Base/Varios.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Core/Reemplazos.lua` | nuevo de Alfa | 8 |
@@ -812,18 +671,18 @@ Archivos de Alfa que viven dentro del motor (se cargan con su `.toc` y usan `ns`
 | `motor/Alfa/Interfaz/TextosGuia.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Interfaz/TextosVentanas.lua` | nuevo de Alfa | 0 |
 | `motor/Alfa/Interfaz/TitulosGuia.lua` | nuevo de Alfa | 2 |
-| `motor/Alfa/Maps/MinimapButton.lua` | reescribe uno de Polestar | 39 |
+| `motor/Alfa/Maps/MinimapButton.lua` | reescribe uno de Polestar | 26 |
 | `motor/Alfa/Nav/Alerts.lua` | reescribe uno de Polestar | 77 |
 | `motor/Alfa/Nav/Arrow.lua` | reescribe uno de Polestar | 197 |
-| `motor/Alfa/Quests/PartyChat.lua` | reescribe uno de Polestar | 39 |
-| `motor/Alfa/Rares/Toast.lua` | reescribe uno de Polestar | 102 |
+| `motor/Alfa/Quests/PartyChat.lua` | reescribe uno de Polestar | 19 |
+| `motor/Alfa/Rares/Toast.lua` | reescribe uno de Polestar | 64 |
 | `motor/Alfa/Theme/Theme.lua` | reescribe uno de Polestar | 6 |
 | `motor/Alfa/Theme/Widgets.lua` | reescribe uno de Polestar | 284 |
 | `motor/Alfa/UI/Dungeons.lua` | reescribe uno de Polestar | 292 |
-| `motor/Alfa/UI/GameMenu.lua` | reescribe uno de Polestar | 13 |
+| `motor/Alfa/UI/GameMenu.lua` | reescribe uno de Polestar | 9 |
 | `motor/Alfa/UI/GuideFrame.lua` | reescribe uno de Polestar | 765 |
 | `motor/Alfa/UI/Lookup.lua` | reescribe uno de Polestar | 197 |
-| `motor/Alfa/UI/Options.lua` | reescribe uno de Polestar | 318 |
+| `motor/Alfa/UI/Options.lua` | reescribe uno de Polestar | 237 |
 | `motor/Alfa/UI/Picker.lua` | reescribe uno de Polestar | 406 |
 | `motor/Alfa/UI/StepList.lua` | reescribe uno de Polestar | 79 |
 | `motor/Alfa/UI/Welcome.lua` | reescribe uno de Polestar | 63 |
@@ -834,44 +693,44 @@ Lo que más usan de `ns`:
 | Función | Usos |
 |---|---:|
 | `ns.T` | 133 |
-| `ns.Widgets.Text` | 129 |
-| `ns.Widgets.Color` | 115 |
-| `ns.Theme.Media` | 113 |
-| `ns.Theme.Color` | 66 |
-| `ns.Widgets.Tex` | 51 |
-| `ns.Theme.Accent` | 37 |
+| `ns.Widgets.Color` | 111 |
+| `ns.Theme.Media` | 107 |
+| `ns.Widgets.Text` | 92 |
+| `ns.Theme.Color` | 55 |
 | `ns.Theme.CUT` | 37 |
-| `ns.Widgets.Painter` | 36 |
 | `ns.Theme.Wash` | 36 |
 | `ns.Nav.RGB` | 34 |
-| `ns.Anim.To` | 34 |
 | `ns.Theme.Metric` | 33 |
+| `ns.Theme.Accent` | 33 |
 | `ns.Widgets.SetButtonText` | 32 |
-| `ns.Theme.Hex` | 32 |
 | `ns.Theme.Skin` | 31 |
+| `ns.Widgets.Painter` | 30 |
+| `ns.Widgets.Tex` | 30 |
 | `ns.Widgets.Button` | 30 |
-| `ns.Theme.SkinKey` | 29 |
+| `ns.Anim.To` | 29 |
+| `ns.Theme.Hex` | 29 |
 | `ns.Guides` | 28 |
 | `ns.Guides.Get` | 28 |
+| `ns.Theme.SkinKey` | 26 |
 | `ns.Widgets.ScrollTo` | 25 |
 | `ns.Widgets.HideTooltip` | 24 |
-| `ns.Compat` | 24 |
 | `ns.Widgets.Tooltip` | 23 |
 | `ns.Nav` | 22 |
 | `ns.Engine` | 22 |
 | `ns.Widgets.Divider` | 19 |
 | `ns.Widgets.ShowMenu` | 19 |
 | `ns.Widgets` | 18 |
+| `ns.Compat` | 18 |
 | `ns.CharState` | 18 |
-| `ns.Theme` | 17 |
-| `ns.Widgets.Uncolor` | 17 |
 | `ns.Theme.CutShape` | 17 |
 | `ns.Widgets.Chip` | 17 |
+| `ns.Theme` | 16 |
 | `ns.Widgets.Hover` | 16 |
 | `ns.Widgets.SetChip` | 16 |
 | `ns.UI.ShowPicker` | 16 |
 | `ns.Guides.List` | 16 |
 | `ns.L` | 15 |
+| `ns.Widgets.Uncolor` | 15 |
 | `ns.Theme.Kit` | 15 |
 
 ## Parches (`tools/parches.py`)
@@ -971,7 +830,7 @@ Los campos son aproximados: las variables asignadas con esa llamada y sus `.camp
 | `Codex.Quest` | 50 | `level`, `start`, `faction`, `end`, `objectives`, `zone`, `choices`, `rewards`, `minLevel`, `xp`, `classes`, `pre`, `preAny`, `races`, `title` |
 | `Codex` | 37 |  |
 | `Codex.Npc` | 24 | `spawns`, `instance`, `name`, `level`, `elite`, `faction`, `boss`, `rare` |
-| `Codex.Item` | 17 | `quality`, `sources`, `kind`, `reqLevel`, `reqSkill`, `name`, `reqSkillRank`, `spell`, `status` |
+| `Codex.Item` | 17 | `quality`, `reqLevel`, `sources`, `kind`, `name`, `reqSkill`, `reqSkillRank`, `spell`, `status` |
 | `Codex.Load` | 13 |  |
 | `Codex.Each` | 10 |  |
 | `Codex.Name` | 9 |  |

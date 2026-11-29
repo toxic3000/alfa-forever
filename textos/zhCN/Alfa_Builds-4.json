@@ -71,7 +71,6 @@
  "No hay un build con este estilo para lo que elegiste: Alfa usa el más cercano.": "你的选择没有这种风格的方案：Alfa 会使用最接近的。",
  "No quedan puntos libres.": "没有剩余的未分配点数。",
  "No se aplicaron los talentos": "天赋未应用",
- "No se pudo abrir el Codex de Alfa (la base de objetos). Revisa que el addon Alfa Codex esté activado.": "无法打开 Alfa 的 Codex（物品数据库）。请检查 Alfa Codex 插件是否已启用。",
  "No se pudo comprar: %s": "无法点出：%s",
  "No tienes puntos libres. El siguiente talento del plan (%s) te toca hacia el nivel %d.": "你没有未分配点数。方案中的下一个天赋（%s）大约在 %d 级时可点。",
  "Nombre del hechizo": "法术名称",
@@ -113,5 +112,6 @@
  "Poder de ataque a distancia": "远程攻击强度",
  "Pon Seccionar en cuanto llegues al rival y mantenlo puesto.": "一冲到对手面前就挂上断筋，并保持住。",
  "Pon todos tus hechizos de daño en el tiempo y deja que tu demonio aguante.": "挂上所有持续伤害法术，让你的恶魔来扛。",
- "Pon tu escudo y tu daño en el tiempo antes de que el monstruo llegue.": "在怪物靠近之前套上护盾、挂好持续伤害。"
+ "Pon tu escudo y tu daño en el tiempo antes de que el monstruo llegue.": "在怪物靠近之前套上护盾、挂好持续伤害。",
+ "No pude abrir la lista de objetos de Alfa. Revisa Alfa: te digo qué prender.": "无法打开 Alfa 的物品列表。检查 Alfa：我会告诉你该开启什么。"
 }

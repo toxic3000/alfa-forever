@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 local D = M.D
 
@@ -117,8 +116,8 @@ end
 
 local function enGrupoDentro()
 	if not (IsInGroup and IsInGroup()) then return false end
-	local C = A.Compat
-	return C and D.Llamar(C.IsInInstance) and true or false
+	local C = N.Cliente
+	return C and D.Llamar(C.EnInstancia) and true or false
 end
 
 function Hb.Procesar(texto)

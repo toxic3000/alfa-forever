@@ -927,9 +927,17 @@ local ACCIONES = {
 	reiniciar = function() M.ReiniciarPosicion() end,
 	asistente = abrirAsistente,
 	-- 1.3.7: lo que te falta y los apoyos del grupo antes de jalar (Listos.lua).
-	listos = function() if not M.Listos.Mostrar("manual") then N.Imprimir(L["Se puede al salir de combate."]) end end,
-	bufos = function() if not M.Listos.Mostrar("manual") then N.Imprimir(L["Se puede al salir de combate."]) end end,
+	-- 1.4.8 (U26): en combate queda en espera y se muestra al terminar la pelea.
+	listos = function() M.MostrarListosLuego() end,
+	bufos = function() M.MostrarListosLuego() end,
 }
+
+function M.MostrarListosLuego()
+	if M.Listos.Mostrar("manual") then return true end
+	N.FueraDeCombate("curacion.listos", function() M.Listos.Mostrar("manual") end)
+	N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+	return false
+end
 
 function M.Comando(resto)
 	resto = (type(resto) == "string" and resto or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")

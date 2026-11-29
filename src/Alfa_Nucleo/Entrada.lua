@@ -22,7 +22,6 @@
 -- K.Aviso (Kit/Ventanas.lua) y N.Imprimir (Nucleo.lua) lo respetan.
 
 local _, N = ...
-local A = N.A
 
 local type, ipairs, pcall, tostring = type, ipairs, pcall, tostring
 local huge = math.huge
@@ -46,7 +45,7 @@ N.ModoEntrada = modo
 -- La ventana de Alfa o una ventana del Kit abierta (no las piezas de la capa
 -- MEDIUM, que acompañan al jugar): el jugador está haciendo algo a propósito.
 local function algoAbierto()
-	local O = A and A.UI and A.UI.Options
+	local O = N.Ventana
 	local f = O and O.frame
 	if f and f.IsShown and f:IsShown() then return true end
 	local K = N.Kit
@@ -86,7 +85,7 @@ local function bajoRaton(f)
 	return ok and si == true
 end
 local function enVentanaAlfa()
-	local O = A and A.UI and A.UI.Options
+	local O = N.Ventana
 	if bajoRaton(O and O.frame) then return true end
 	local K = N.Kit
 	for _, v in ipairs(K and K.VENTANAS or {}) do if bajoRaton(v) then return true end end

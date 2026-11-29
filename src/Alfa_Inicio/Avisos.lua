@@ -24,7 +24,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 
@@ -126,7 +125,7 @@ local function construir()
 	alfa:SetSmoothing("OUT")
 	f.Entrada = ag
 
-	f:SetScript("OnDragStart", function(self) if not (A.DragLocked and A.DragLocked()) then self:StartMoving() end end)
+	f:SetScript("OnDragStart", function(self) if not (N.ArrastreBloqueado and N.ArrastreBloqueado()) then self:StartMoving() end end)
 	f:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
 		local point, _, _, x, y = self:GetPoint(1)

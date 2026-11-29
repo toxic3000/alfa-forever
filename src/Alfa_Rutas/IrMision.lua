@@ -35,7 +35,7 @@ local type, ipairs, pairs, tonumber, tostring, pcall = type, ipairs, pairs, tonu
 local format = string.format
 
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function I() return M.Indice end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
@@ -144,9 +144,9 @@ end
 function Ir.Punto(qid, desde, sinCargar)
 	qid = tonumber(qid)
 	local Cp = CP()
-	if not (qid and Cp and Cp.IsOnQuest and Cp.IsOnQuest(qid)) then return nil, "noEsta" end
+	if not (qid and Cp and Cp.EnMision and Cp.EnMision(qid)) then return nil, "noEsta" end
 	desde = desde or desdeAqui()
-	if Cp.IsQuestReadyForTurnIn(qid) then
+	if Cp.ListaParaEntregar(qid) then
 		local p, motivo = entrega(qid, desde, sinCargar)
 		if not p then return nil, motivo end
 		p.nombre = p.nombre or L["Quien recibe la misión"]
@@ -213,7 +213,7 @@ function Ir.Retomar()
 	if type(g) ~= "table" or not (g.map and g.x and g.y) then return false end
 	if enCombate() then return false end
 	local Cp = CP()
-	if g.qid and not (Cp and Cp.IsOnQuest and Cp.IsOnQuest(g.qid)) then Ir.Olvidar() return false end
+	if g.qid and not (Cp and Cp.EnMision and Cp.EnMision(g.qid)) then Ir.Olvidar() return false end
 	local Nav = A.Nav
 	-- Otra cosa ya apunta la flecha a mano (la vuelta a entregar, un raro): manda esa.
 	if Nav and Nav.IsOverride and Nav.IsOverride() then return false end
@@ -266,10 +266,10 @@ end
 function Ir.MasCerca(lista)
 	local Cp = CP()
 	if enCombate() then
-		M.Aviso(L["La misión más cerca"], L["Espera a salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["La misión más cerca"], "masCerca", function() Ir.MasCerca(lista) end, "llevo")
 		return false, "combat"
 	end
-	local qids = type(lista) == "table" and lista or (Cp and Cp.GetLogQuests and Cp.GetLogQuests()) or {}
+	local qids = type(lista) == "table" and lista or (Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario()) or {}
 	if #qids == 0 then
 		M.Aviso(L["La misión más cerca"], L["Tu registro de misiones está vacío. ¿Buscamos misiones cerca de ti?"], {
 			icono = "ic-misiones", accion = { texto = L["Recoger misiones"], alClic = function() if M.Recoger then M.Recoger.Ahora() end end } })
@@ -278,7 +278,7 @@ function Ir.MasCerca(lista)
 	local desde = desdeAqui()
 	local mejor, mq, mque, mc, motivo
 	for _, qid in ipairs(qids) do
-		if not (Cp.IsQuestFailed and Cp.IsQuestFailed(qid)) then
+		if not (Cp.MisionFallida and Cp.MisionFallida(qid)) then
 			local p, que = Ir.Punto(qid, desde)
 			if p then
 				local c = costo(desde, p)
@@ -305,8 +305,8 @@ end
 function Ir.Buscar(texto)
 	local Cp = CP()
 	local q = M.Plegar(texto or "")
-	if q == "" or not (Cp and Cp.GetLogQuests) then return nil end
-	for _, qid in ipairs(Cp.GetLogQuests()) do
+	if q == "" or not (Cp and Cp.MisionesDelDiario) then return nil end
+	for _, qid in ipairs(Cp.MisionesDelDiario()) do
 		local t = M.TituloMision(qid)
 		if type(t) == "string" and M.Plegar(t):find(q, 1, true) then return qid end
 	end

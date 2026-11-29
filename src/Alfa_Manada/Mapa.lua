@@ -38,9 +38,9 @@ local ORDEN = { "grupo", "manada" }
 Mapa.CAPAS, Mapa.ORDEN = CAPAS, ORDEN
 
 local function themeRGB(nombre)
-	local T = A.Theme
+	local T = N.Kit
 	local ok, r, g, b
-	if nombre == "accent" then ok, r, g, b = pcall(T.Accent) else ok, r, g, b = pcall(T.Color, nombre) end
+	if nombre == "accent" then ok, r, g, b = pcall(T.Acento) else ok, r, g, b = pcall(T.Color, nombre) end
 	if ok and type(r) == "number" then return r, g, b end
 	return 0.545, 0.878, 0.306
 end
@@ -61,8 +61,8 @@ end
 Mapa.Corto = corto
 
 local function media(nombre)
-	local T = A.Theme
-	local ok, p = pcall(T.Media, nombre)
+	local T = N.Kit
+	local ok, p = pcall(T.Medio, nombre)
 	if ok and type(p) == "string" then return p end
 	return "Interface\\AddOns\\Alfa\\Media\\UI\\" .. nombre
 end
@@ -70,7 +70,7 @@ end
 -- El color de una huella: el de su clase o, si no se sabe, el verde de Alfa.
 local function colorHuella(clase)
 	if type(clase) == "string" and clase ~= "" then
-		local ok, r, g, b = pcall(A.Theme.ClassColor, clase)
+		local ok, r, g, b = pcall(N.Kit.ColorClase, clase)
 		if ok and type(r) == "number" then return r, g, b end
 	end
 	local v = M.Insignias.VERDE

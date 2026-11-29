@@ -157,15 +157,28 @@ local AVISOS = {
 		help = L["Pone tres ataques de prueba en la línea de tiempo para que veas dónde sale. Se borran solos. Para moverla: menú del juego (Esc) > Modo de edición."],
 		needs = function() return type(C_EncounterTimeline) == "table" end,
 		onClick = function()
-			local ok, porque = Av.Probar()
 			local K = N.Kit
-			if K and K.Aviso then
-				K.Aviso({ icono = ok and "ic-reloj" or "ic-alerta", tono = ok and "acento" or "aviso",
-					titulo = ok and L["Mira la línea de tiempo: llegan tres ataques de prueba"] or L["No se pudo probar ahora"],
-					texto = not ok and porque or nil })
+			-- 1.4.8 (U26): en combate no se descarta: se prueba al terminar la pelea.
+			if InCombatLockdown and InCombatLockdown() and N.FueraDeCombate then
+				local este = Aj.ProbarLinea
+				N.FueraDeCombate("mazmorras.probarLinea", este)
+				if K and K.Aviso then K.Aviso({ icono = "ic-reloj", tono = "neutro", titulo = L["Lo hago en cuanto termine la pelea."] }) end
+				return
 			end
+			Aj.ProbarLinea()
 		end },
 }
+
+-- Probar la línea de tiempo y decir cómo salió.
+function Aj.ProbarLinea()
+	local ok, porque = Av.Probar()
+	local K = N.Kit
+	if K and K.Aviso then
+		K.Aviso({ icono = ok and "ic-reloj" or "ic-alerta", tono = ok and "acento" or "aviso",
+			titulo = ok and L["Mira la línea de tiempo: llegan tres ataques de prueba"] or L["No se pudo probar ahora"],
+			texto = not ok and porque or nil })
+	end
+end
 
 ---------------------------------------------------------------------------
 -- 1.2.9: la mazmorra en vivo (EnVivo.lua)

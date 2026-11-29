@@ -209,7 +209,7 @@ local function dentroDeAlgoVisible(f)
 	for _ = 1, 8 do
 		if type(x) ~= "table" or x == UIParent or (x.IsForbidden and x:IsForbidden()) then return false end
 		local okN, n = pcall(x.GetName, x)
-		if okN and n == "AlfaUIParent" then return false end
+		if okN and (n == "AlfaCapa" or n == "AlfaUIParent") then return false end
 		if x:IsVisible() and alfaEfectiva(x) > 0.05 and dibuja(x) then
 			local okR, pl, pb, pw, ph = pcall(x.GetRect, x)
 			if okR and pl and l >= pl - 1 and b >= pb - 1 and l + w <= pl + pw + 1 and b + h <= pb + ph + 1 then return true end

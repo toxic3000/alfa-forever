@@ -29,7 +29,6 @@
  "Vence a sus jefes para ver lo que sueltan, o apaga el modo historia.": "우두머리를 처치해 떨어뜨리는 것을 보거나, 스토리 모드를 끄세요.",
  "Apagar el modo historia": "스토리 모드 끄기",
  "La mazmorra para tu nivel: jefes, botín y consejos.": "내 레벨에 맞는 던전: 우두머리, 전리품, 조언.",
- "Los datos de la Enciclopedia están apagados: en la lista de addons de la pantalla de personajes, prende «Alfa Codex» y vuelve a entrar.": "백과사전 데이터가 꺼져 있어요: 캐릭터 선택 화면의 애드온 목록에서 「Alfa Codex」를 켜고 다시 접속하세요.",
  "Faltan los datos de la Enciclopedia: vuelve a instalar Alfa completo.": "백과사전 데이터가 없어요: Alfa 전체를 다시 설치하세요.",
  "Los datos de la Enciclopedia no cargaron. Revisa Alfa: te digo qué pasa y cómo arreglarlo.": "백과사전 데이터를 불러오지 못했어요. Alfa를 점검해 보세요: 무엇이 문제인지, 어떻게 고치는지 알려 줄게요.",
  "Todo el juego: objetos, monturas, PNJ, misiones y más.": "게임의 모든 것: 아이템, 탈것, NPC, 퀘스트 등.",
@@ -99,5 +98,6 @@
  "Arriba en esta ventana está lo último que te dije, con sus botones. Toca el botón y te enseño lo más reciente.": "이 창 맨 위에 내가 마지막으로 한 말이 버튼과 함께 있어요. 버튼을 누르면 최근 것들을 보여 줄게요.",
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "네: Alfa 단축키에서 「리아에게 묻기」에 키 하나, 리아 버튼과 같은 일을 하는 「리아의 제안」에 또 하나를 지정하세요.",
  "Ver lo que te dije": "내가 한 말 보기",
- "Abrir tus atajos": "단축키 열기"
+ "Abrir tus atajos": "단축키 열기",
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "백과사전 데이터가 꺼져 있습니다. Alfa 점검: 무엇을 어떻게 켜야 하는지 알려 드립니다."
 }

@@ -1,0 +1,17 @@
+{
+ "_leeme": "Claves que ya estaban (tools/claves.py --aceptar): se arreglan con calma; una nueva hace fallar tools/prueba.py.",
+ "ajuste sin fábrica": [
+  "anuncios.pos",
+  "inicio.avisoPos",
+  "inicio.ocultas",
+  "inicio.orden",
+  "lya.pos",
+  "nav.arrowPos",
+  "nav.placasPos",
+  "ui.launcherPos"
+ ],
+ "reloj repetida": [
+  "bolsas.letras"
+ ],
+ "migración repetida": []
+}

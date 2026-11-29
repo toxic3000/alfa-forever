@@ -8,7 +8,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local Capas = M.Capas
@@ -31,7 +30,7 @@ local function pintarFila(r, e)
 	K.Escribir(r.Texto, e.nombre)
 	if type(e.icono) == "string" or type(e.icono) == "number" then
 		r.Icono:SetTexture(e.icono)
-		local T = A.Theme
+		local T = N.Kit
 		if e.color and T and T.Color then
 			local cr, cg, cb = T.Color(e.color)
 			r.Icono:SetVertexColor(cr or 1, cg or 1, cb or 1, 1)
@@ -139,7 +138,7 @@ function Panel.Refrescar()
 end
 
 local function construir()
-	F = M.Emergente({ nombre = "AlfaMundoCapas", titulo = L["Capas de Alfa"], icono = "ic-comunidad", ancho = ANCHO })
+	F = M.Emergente({ nombre = "AlfaMundoCapas", titulo = L["Capas de Alfa"], icono = "ic-capas", ancho = ANCHO })
 
 	-- El modo limpio, arriba y destacado.
 	local lim = CreateFrame("Button", nil, F)

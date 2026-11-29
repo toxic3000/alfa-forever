@@ -115,11 +115,11 @@
  "¿Borrar los precios?": "要清除價格嗎？",
  "¿Qué hago con mis objetos?": "我的物品該怎麼處理？",
  "¿Vender, subastar o transformar? (escanear, precio <objeto>)": "賣給商人、拍賣還是加工？（escanear、precio <物品>）",
- "¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto.": "賣給商人、拍賣還是加工？告訴你每件物品怎麼處理最賺錢。",
  "Último escaneo %s · %s objetos con precio.": "上次掃描 %s · %s 件物品有價格。",
  "Leyendo precios… %d%%": "正在讀取價格... %d%%",
  "Pidiendo los precios a la subasta…": "正在向拍賣場索取價格...",
  "Comisión de la subasta estimada: %d %%.": "預估拍賣場手續費：%d%%。",
  "En la subasta cuenta el precio más bajo que vio, menos la comisión (%d %%, estimada). Al desencantar usa tablas del juego clásico, también estimadas.": "拍賣以看到的最低價格計算，並扣除手續費（%d%%，估計值）。分解則使用經典版遊戲的資料表，同樣是估計值。",
- "Leyendo precios…": "正在讀取價格…"
+ "Leyendo precios…": "正在讀取價格…",
+ "Lo que más oro te deja: vender, subastar o transformar.": "怎麼處理最賺錢：賣給商人、拍賣還是加工。"
 }

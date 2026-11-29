@@ -29,7 +29,7 @@ local type, ipairs, pairs, tonumber, pcall = type, ipairs, pairs, tonumber, pcal
 local format = string.format
 
 local function E() return M.Motor("Engine") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 
 -- Lo que el motor guarda por guía (CharState()[campo][guía]); lo mismo que
 -- Guias.Olvidar borra.
@@ -124,7 +124,7 @@ local SIEMPRE = { skill = true, level = true }
 
 local function hechaLaMision(q)
 	local Cp = CP()
-	if Cp and Cp.IsQuestCompleted and Cp.IsQuestCompleted(q) then return true end
+	if Cp and Cp.MisionHecha and Cp.MisionHecha(q) then return true end
 	local f = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
 	if type(f) == "function" then
 		local ok, r = pcall(f, q)
@@ -134,7 +134,7 @@ local function hechaLaMision(q)
 end
 local function enRegistro(q)
 	local Cp = CP()
-	return Cp and Cp.IsOnQuest and Cp.IsOnQuest(q) and true or false
+	return Cp and Cp.EnMision and Cp.EnMision(q) and true or false
 end
 
 -- ¿Es para este personaje? (la condición del paso y de la meta, en el motor).
@@ -236,7 +236,7 @@ function Rb.Restablecer(sinPreguntar)
 		return false
 	end
 	if enCombate() then
-		M.Aviso(L["Restablecer esta guía"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Restablecer esta guía"], "restablecer", function() Rb.Restablecer(sinPreguntar) end, sinPreguntar and "hago" or "pregunto")
 		return false
 	end
 	if sinPreguntar then return hacerRestablecer() end
@@ -275,7 +275,7 @@ function Rb.EmpezarDesde(paso, sinPreguntar)
 	local g = guia()
 	if not (paso and g and g.steps and g.steps[paso]) then return false end
 	if enCombate() then
-		M.Aviso(L["Empezar desde este paso"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Empezar desde este paso"], "empezarDesde", function() Rb.EmpezarDesde(paso, sinPreguntar) end, sinPreguntar and "hago" or "pregunto")
 		return false
 	end
 	if sinPreguntar then return hacerDesde(paso) end

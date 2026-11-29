@@ -31,7 +31,6 @@
  "En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "Num voo com escalas, uma linha embaixo do cronômetro diz onde é a próxima parada e quanto falta para chegar. Precisa do cronômetro de voo ativado.",
  "Enciende los cambios de abajo en el cuadro que sale al pasar el ratón por un personaje o criatura.": "Ativa as mudanças abaixo na dica que aparece ao passar o mouse sobre um personagem ou criatura.",
  "Enciende los cambios de abajo en el probador (Ctrl + clic en un objeto).": "Ativa as mudanças abaixo no provador (Ctrl + clique num item).",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado después de /reload.": "Ativa as mudanças abaixo; cada uma pode ser desativada separadamente. Alguns addons ajeitam seus botões ao quadrado depois de /reload.",
  "Entregar las completadas": "Entregar as concluídas",
  "Escalas:": "Escalas:",
  "Escribe en el chat los sonidos de tu lista.": "Escreve no bate-papo os sons da sua lista.",
@@ -107,5 +106,6 @@
  "esta misión": "esta missão",
  "¡Tú!": "Você!",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "Embaixo do modelo, escolha o que seu personagem faz (andar, dançar, acenar...) e pause.",
- "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Abrir as comodidades (minimapa, dica, provador...)"
+ "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Abrir as comodidades (minimapa, dica, provador...)",
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Ligue as mudanças abaixo; cada uma pode ser desligada separadamente. Alguns addons ajustam seus botões ao quadrado na próxima vez que você entrar no jogo."
 }

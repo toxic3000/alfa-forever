@@ -7,7 +7,7 @@
 local _, M = ...
 
 -- Hechizo Desencantar y línea de habilidad de Encantamiento (la del motor:
--- Compat.SKILL_LINES.enchanting = 333).
+-- N.Cliente.OFICIOS.enchanting = 333).
 M.HECHIZO_DESENCANTAR = 13262
 M.LINEA_ENCANTAMIENTO = 333
 

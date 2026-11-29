@@ -5,15 +5,24 @@
 -- recarga; si el cliente no lo dice, una sesión vista hace menos de
 -- S.SEGUIR segundos sigue). Todo se guarda por personaje en
 -- N.DatosPersonaje("inicio"):
---   actual   = { inicio, visto, nivel0, nivel, xp, oro0, oro, ganado, gastado,
---                misiones, niveles, muertes }
---   sesiones = { { inicio, fin, dur, xp, oro, ganado, gastado, misiones,
+--   actual   = { inicio, visto, nivel0, nivel, xp, bono, oro0, oro, ganado,
+--                gastado, misiones, niveles, muertes }
+--   sesiones = { { inicio, fin, dur, xp, bono, oro, ganado, gastado, misiones,
 --                  niveles, muertes, nivel0, nivel }, ... }  (la más nueva al final)
 --
 -- La XP ganada sale del contador del motor (Alfa.QoL.XP: sessionXP, que ya
 -- separa las subidas de nivel) sumado a lo que la sesión traía antes de la
 -- recarga; la XP por hora y el tiempo para subir son los del motor (ritmo de
 -- los últimos 15 minutos). Sin el motor, se cuenta con UnitXP.
+--
+-- 1.4.8 (C35): el bono de descanso, aparte (a.bono): lo que baja tu XP
+-- descansada al ganar experiencia, hasta la mitad de lo ganado (el descanso
+-- duplica lo de cazar). Estado() da e.descansoXP y e.ritmoBase (el ritmo sin
+-- el bono: con él cuenta Subir.lua lo que te falta).
+-- 1.4.8 (C36): el ritmo lo mide Alfa en los últimos 15 min de juego activo
+-- (sin ausencias, subasta ni vuelo) y solo cerca de tu nivel: lo de dos niveles
+-- abajo ya no cuenta (cada nivel da y pide otra experiencia). e.medido = true
+-- cuando el ritmo es una medida (sale con «≈», S.Aprox).
 --
 --   M.Sesion.Estado() -> tabla reutilizada (léela, no la guardes)
 --   M.Sesion.Sesiones() -> la lista del diario
@@ -70,7 +79,7 @@ local function nueva()
 	local m = dinero() or 0
 	local lv = nivel()
 	return {
-		inicio = ahora(), visto = ahora(), nivel0 = lv, nivel = lv, xp = 0,
+		inicio = ahora(), visto = ahora(), nivel0 = lv, nivel = lv, xp = 0, bono = 0,
 		oro0 = m, oro = m, ganado = 0, gastado = 0, misiones = 0, niveles = 0, muertes = 0,
 	}
 end
@@ -109,6 +118,102 @@ S.StatsMotor = statsMotor
 local motorPrev     -- sessionXP del motor la última vez que se leyó
 local propio = {}   -- sin el motor: { nivel, xp, max } de la última lectura
 
+---------------------------------------------------------------------------
+-- 1.4.8 (C35): el bono de descanso de lo ganado
+---------------------------------------------------------------------------
+local descansoPrev  -- GetXPExhaustion() de la última lectura
+local ultima = { t = -1000, d = 0, bono = 0 } -- la última ganancia (el juego puede bajar el descanso un poco después)
+
+local function leerDescansoXP()
+	local r = num(GetXPExhaustion and GetXPExhaustion())
+	return r and max(0, r) or 0
+end
+
+-- Lo ganado d: cuánto fue del descanso (lo que bajó, hasta la mitad de d).
+local function bonoDe(d)
+	local r = leerDescansoXP()
+	local bajo = descansoPrev and max(0, descansoPrev - r) or 0
+	descansoPrev = r
+	local bono = min(bajo, d / 2)
+	ultima.t, ultima.d, ultima.bono = GetTime and GetTime() or 0, d, bono
+	return bono
+end
+
+local function sumarBono(bono)
+	if not (bono and bono > 0) then return end
+	local a = S.Actual()
+	a.bono = (num(a.bono) or 0) + bono
+end
+S.LeerDescansoXP = leerDescansoXP
+
+-- El descanso bajó después de ganar (UPDATE_EXHAUSTION llega tarde): va a la
+-- última ganancia, si fue hace nada. Si subió (posada), solo se anota.
+local function alCambiarDescanso()
+	local r = leerDescansoXP()
+	local antes = descansoPrev
+	descansoPrev = r
+	if not antes or r >= antes then return end
+	local t = GetTime and GetTime() or 0
+	if t - ultima.t > 2 then return end
+	local extra = min(antes - r, max(0, ultima.d / 2 - ultima.bono))
+	if extra > 0 then
+		ultima.bono = ultima.bono + extra
+		sumarBono(extra)
+	end
+end
+
+---------------------------------------------------------------------------
+-- 1.4.8 (C36): el ritmo medido cerca de tu nivel
+---------------------------------------------------------------------------
+S.VENTANA = 900      -- segundos de juego activo que se miden
+S.MIN_MEDIDA = 120   -- con menos que esto no se dice un ritmo
+local MAX_MUESTRAS = 100
+local muestras = {}  -- { activo, xp, bono, nivel } (en memoria: tras /reload se mide de nuevo)
+
+local function activoAhora(a)
+	local t = ahora()
+	return max(0, t - (num(a.inicio) or t) - (num(a.parado) or 0))
+end
+
+local function anotarMuestra()
+	local a = S.Actual()
+	local m = { activo = activoAhora(a), xp = num(a.xp) or 0, bono = num(a.bono) or 0, nivel = nivel() or 0 }
+	-- Una muestra cada 15 s de juego activo a lo más: si la de antes de la
+	-- última está más cerca, la última se pone al día (cazando rápido o sin
+	-- tiempo activo nuevo). Así 100 muestras cubren más de 15 min.
+	local prev = muestras[#muestras - 1]
+	if prev and m.activo - prev.activo < 15 then
+		muestras[#muestras] = m
+	else
+		muestras[#muestras + 1] = m
+	end
+	while #muestras > MAX_MUESTRAS do table.remove(muestras, 1) end
+end
+S.AnotarMuestra = anotarMuestra
+
+-- -> xp por hora, xp por hora sin el descanso | nil (sin medida suficiente)
+function S.Medir()
+	local n = #muestras
+	if n < 2 then return nil end
+	local u = muestras[n]
+	local lv = u.nivel
+	local base
+	for i = n - 1, 1, -1 do
+		local m = muestras[i]
+		if u.activo - m.activo > S.VENTANA then break end
+		if m.nivel < lv - 1 then break end -- cerca de tu nivel: el de antes sí, dos abajo no
+		base = m
+	end
+	if not base then return nil end
+	local seg = u.activo - base.activo
+	local xp = u.xp - base.xp
+	if seg < S.MIN_MEDIDA or xp <= 0 then return nil end
+	local sinBono = max(0, xp - max(0, u.bono - base.bono))
+	return xp / seg * 3600, sinBono / seg * 3600
+end
+
+function S.OlvidarMedida() wipe(muestras) end
+
 local function leerPropio()
 	propio.nivel = nivel()
 	propio.xp = num(UnitXP and UnitXP("player"))
@@ -127,7 +232,11 @@ local function sumarXP()
 		local d = sx - motorPrev
 		if d < 0 then d = sx end -- el motor reinició su sesión
 		motorPrev = sx
-		if d > 0 then a.xp = (num(a.xp) or 0) + d end
+		if d > 0 then
+			a.xp = (num(a.xp) or 0) + d
+			sumarBono(bonoDe(d))
+			anotarMuestra()
+		end
 		return
 	end
 	local lv = nivel()
@@ -141,7 +250,11 @@ local function sumarXP()
 		else
 			d = xp - propio.xp
 		end
-		if d > 0 then a.xp = (num(a.xp) or 0) + d end
+		if d > 0 then
+			a.xp = (num(a.xp) or 0) + d
+			sumarBono(bonoDe(d))
+			anotarMuestra()
+		end
 	end
 	propio.nivel, propio.xp, propio.max = lv, xp, mx
 end
@@ -158,7 +271,7 @@ local function cerrar(a)
 	local xp, mis, nv = num(a.xp) or 0, num(a.misiones) or 0, num(a.niveles) or 0
 	if dur < S.MIN_GUARDAR and xp == 0 and mis == 0 and nv == 0 then return nil end
 	local s = {
-		inicio = a.inicio, fin = fin, dur = dur, xp = xp,
+		inicio = a.inicio, fin = fin, dur = dur, xp = xp, bono = min(xp, num(a.bono) or 0), -- 1.4.8 (C35)
 		oro = (num(a.oro) or 0) - (num(a.oro0) or 0),
 		ganado = num(a.ganado) or 0, gastado = num(a.gastado) or 0,
 		misiones = mis, niveles = nv, muertes = num(a.muertes) or 0,
@@ -236,6 +349,10 @@ local function empezar(inicial, recarga)
 	local st = statsMotor()
 	motorPrev = st and num(st.sessionXP) or nil
 	leerPropio()
+	descansoPrev = leerDescansoXP()
+	if not num(a.bono) then a.bono = 0 end
+	wipe(muestras)
+	anotarMuestra()
 	if not ticker then
 		ticker = N.Ticker("inicio.sesion", S.VISTO_CADA, function()
 			if not empezado then return end
@@ -247,6 +364,8 @@ local function empezar(inicial, recarga)
 			if parado then a2.pausa = (num(a2.pausa) or 0) + S.VISTO_CADA end
 			-- 1.4.7 (C33): sin ganar nada (ausente, subasta, vuelo): fuera del promedio.
 			if parado and motivo ~= "instancia" then a2.parado = (num(a2.parado) or 0) + S.VISTO_CADA end
+			-- 1.4.8 (C36): el reloj de la medida avanza también sin ganar nada.
+			anotarMuestra()
 		end)
 	end
 	if previa then
@@ -265,6 +384,10 @@ end)
 
 N.Evento("PLAYER_XP_UPDATE", function(_, unit)
 	if empezado and (unit == nil or unit == "player") then sumarXP() end
+end)
+
+N.Evento("UPDATE_EXHAUSTION", function()
+	if empezado then alCambiarDescanso() end
 end)
 
 N.Evento("PLAYER_MONEY", function()
@@ -293,6 +416,7 @@ N.Evento("PLAYER_LEVEL_UP", function(_, lv)
 	local a = S.Actual()
 	a.niveles = (num(a.niveles) or 0) + 1
 	a.nivel = num(lv) or nivel() or a.nivel
+	anotarMuestra()
 end)
 
 -- 1.3.7: ¿el rato de ahora no es de misiones? En la subasta, en una
@@ -349,6 +473,7 @@ function S.Estado()
 	e.dur = max(0, t - e.inicio)
 	e.pausa = min(e.dur, num(a.pausa) or 0) -- 1.3.7
 	e.xp = num(a.xp) or 0
+	e.descansoXP = min(e.xp, num(a.bono) or 0) -- 1.4.8 (C35)
 	-- 1.4.7 (C33): el promedio cuenta solo el rato en que puedes ganar algo
 	-- (sin estar ausente, en la subasta ni en vuelo; en una mazmorra sí se gana).
 	e.parado = min(e.dur, num(a.parado) or 0)
@@ -369,14 +494,25 @@ function S.Estado()
 	e.nivel, e.xpAhora, e.xpMax, e.descanso = lv, xpNow, xpMax, rested
 	e.maximo = xpMax <= 0 or (maxLv ~= nil and lv >= maxLv)
 	e.falta = e.maximo and 0 or max(0, xpMax - xpNow)
-	e.ritmo, e.subir, e.motor = nil, nil, st ~= nil
+	e.ritmo, e.ritmoBase, e.subir, e.motor, e.medido = nil, nil, nil, st ~= nil, nil
+	-- 1.4.8 (C36): primero el ritmo de Alfa, medido cerca de tu nivel.
+	local medido, medidoBase = S.Medir()
+	if medido then
+		e.ritmo, e.ritmoBase, e.medido = medido, medidoBase, true
+	end
 	if st then
 		local rate = num(st.rate)
-		if rate and rate > 0 then e.ritmo = rate end
-		e.subir = num(st.timeToLevel)
+		if not e.ritmo and rate and rate > 0 then e.ritmo, e.medido = rate, true end
+		if not medido then e.subir = num(st.timeToLevel) end
 		if st.maxed == true then e.maximo = true end
 	end
-	if not e.ritmo and e.prom > 0 then e.ritmo = e.prom end
+	if not e.ritmo and e.prom > 0 then e.ritmo, e.medido = e.prom, true end
+	-- 1.4.8 (C35): sin medida propia, el ritmo sin el descanso sale de la parte
+	-- de la sesión que fue descanso.
+	if e.ritmo and not e.ritmoBase then
+		local parte = e.xp > 0 and e.descansoXP / e.xp or 0
+		e.ritmoBase = e.ritmo * (1 - min(0.5, parte))
+	end
 	if not e.subir and not e.maximo and e.ritmo and e.ritmo > 0 then e.subir = e.falta / e.ritmo * 3600 end
 	return e
 end
@@ -384,10 +520,22 @@ end
 -- Una sesión del diario (o la de ahora) en una línea corta.
 -- Lo logrado en una sesión, sin la duración: "+9,546 XP · 8 misiones · +1 94 · 3 muertes"
 -- (o nil si no hubo nada).
+-- 1.4.8 (C35): «+12,340 XP (2,100 de tu descanso)».
+local function textoXP(s)
+	local xp = tonumber(s.xp) or 0
+	if xp <= 0 then return nil end
+	local bono = min(xp, tonumber(s.bono) or tonumber(s.descansoXP) or 0)
+	if bono >= 1 then return format(L["+%s XP (%s de tu descanso)"], miles(xp), miles(bono)) end
+	return "+" .. miles(xp) .. " XP"
+end
+S.TextoXP = textoXP
+
+-- «≈ 12,340»: lo medido es una estimación.
+function S.Aprox(s) return "\226\137\136 " .. tostring(s) end
+
 function S.Logros(s)
 	local parts = {}
-	local xp = tonumber(s.xp) or 0
-	if xp > 0 then parts[#parts + 1] = "+" .. miles(xp) .. " XP" end
+	parts[#parts + 1] = textoXP(s)
 	local nv = tonumber(s.niveles) or 0
 	if nv > 0 then parts[#parts + 1] = nv == 1 and L["1 nivel"] or format(L["%d niveles"], nv) end
 	local mis = tonumber(s.misiones) or 0
@@ -402,8 +550,7 @@ end
 
 function S.Texto(s)
 	local parts = { N.Duracion(s.dur or 0) }
-	local xp = tonumber(s.xp) or 0
-	if xp > 0 then parts[#parts + 1] = "+" .. miles(xp) .. " XP" end
+	parts[#parts + 1] = textoXP(s)
 	local nv = tonumber(s.niveles) or 0
 	if nv > 0 then parts[#parts + 1] = nv == 1 and L["1 nivel"] or format(L["%d niveles"], nv) end
 	local mis = tonumber(s.misiones) or 0
@@ -446,7 +593,7 @@ N.Comando("sesion", function()
 	local e = S.Estado()
 	N.Imprimir(format(L["Esta sesión: %s"], S.Texto(e)))
 	if e.ritmo and e.ritmo > 0 then
-		local subir = e.subir and N.Duracion(e.subir) or "?"
-		N.Imprimir(format(L["Ritmo: %s XP por hora; subes de nivel en %s."], miles(e.ritmo), subir))
+		local subir = e.subir and S.Aprox(N.Duracion(e.subir)) or "?"
+		N.Imprimir(format(L["Ritmo: %s XP por hora; subes de nivel en %s."], S.Aprox(miles(e.ritmo)), subir))
 	end
 end, L["tu sesión de ahora en el chat"], true)

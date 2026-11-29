@@ -115,11 +115,11 @@
  "¿Borrar los precios?": "Удалить цены?",
  "¿Qué hago con mis objetos?": "Что делать с моими предметами?",
  "¿Vender, subastar o transformar? (escanear, precio <objeto>)": "Продать, на аукцион или переработать? (escanear — сканировать, precio <предмет> — цена)",
- "¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto.": "Продать, на аукцион или переработать? Что принесет больше всего золота с каждого предмета.",
  "Último escaneo %s · %s objetos con precio.": "Последнее сканирование %s · предметов с ценой: %s.",
  "Leyendo precios… %d%%": "Чтение цен... %d%%",
  "Pidiendo los precios a la subasta…": "Запрашиваем цены у аукциона...",
  "Comisión de la subasta estimada: %d %%.": "Примерная комиссия аукциона: %d%%.",
  "En la subasta cuenta el precio más bajo que vio, menos la comisión (%d %%, estimada). Al desencantar usa tablas del juego clásico, también estimadas.": "Для аукциона берется самая низкая увиденная цена минус комиссия (%d%%, примерно). Для распыления используются таблицы классической игры, тоже примерные.",
- "Leyendo precios…": "Читаю цены…"
+ "Leyendo precios…": "Читаю цены…",
+ "Lo que más oro te deja: vender, subastar o transformar.": "Что даст больше золота: продать, аукцион или переработка."
 }

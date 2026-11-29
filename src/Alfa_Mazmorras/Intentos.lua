@@ -10,8 +10,9 @@
 -- Reglas:
 --   * Un valor secreto no se lee: si el juego oculta si se ganó, no cuenta.
 --   * Nada en combate: se cuenta y se avisa fuera de combate (N.FueraDeCombate).
---   * La cuenta de esta vuelta va en memoria (se olvida tras VUELTA s sin
---     pelear con ese jefe o al cambiar de mazmorra); tu historial por jefe
+--   * La cuenta de esta vuelta va en los datos del personaje (1.4.8: sobrevive
+--     a un /reload; se olvida tras VUELTA s sin pelear con ese jefe o al cambiar
+--     de mazmorra), cada jefe por su encuentro; tu historial por jefe
 --     (victorias y caídas) se guarda por personaje: N.DatosPersonaje("mazmorras").intentos.
 --   * Nada se manda a nadie.
 -- Ajuste mazmorras.intentos (sí).
@@ -39,7 +40,35 @@ local function leer(v) return D.Legible(v) end
 local function activo() return N.Get(ID, "intentos") ~= false end
 local function ahora() return (time and time()) or 0 end
 
-local vuelta = { key = nil, jefes = {} } -- jid -> { caidas, t }
+-- 1.4.8 (C45): la cuenta de la vuelta va en los datos del personaje (sobrevive
+-- a un /reload) y cada jefe se cuenta por su encuentro («e123»), no por su
+-- lugar en la lista: { key, jefes = { [clave] = { caidas, t } } }.
+local function vuelta()
+	local p = N.DatosPersonaje(ID)
+	local v = p.vueltaIntentos
+	if type(v) ~= "table" or type(v.jefes) ~= "table" then
+		v = { key = nil, jefes = {} }
+		p.vueltaIntentos = v
+	end
+	return v
+end
+local function nuevaVuelta(key)
+	N.DatosPersonaje(ID).vueltaIntentos = { key = key, jefes = {} }
+end
+Iv.Vuelta = vuelta
+
+-- La clave de un jefe: su encuentro si lo tiene; si no, su id de la lista.
+local function claveDe(key, jid, encId)
+	if encId then return "e" .. tostring(encId) end
+	jid = tostring(jid)
+	if key and jid:sub(1, 1) ~= "e" then
+		for _, j in ipairs(D.Jefes(key)) do
+			if tostring(j.id) == jid and type(j.encuentro) == "number" then return "e" .. j.encuentro end
+		end
+	end
+	return jid
+end
+Iv.Clave = claveDe
 
 -- El jefe de un encuentro en la mazmorra donde estás (o nil).
 local function jefeDe(key, encId, nombre)
@@ -63,17 +92,37 @@ local function historial()
 	return p.intentos
 end
 
-function Iv.Historial(key, jid)
-	local h = historial()[tostring(key) .. ":" .. tostring(jid)]
-	return type(h) == "table" and h or nil
+-- El historial de un jefe; lo guardado antes de la 1.4.8 con el id de la
+-- lista pasa a la clave por encuentro la primera vez que se lee.
+local function entradaHistorial(key, jid, encId, crear)
+	local h = historial()
+	local clave = tostring(key) .. ":" .. claveDe(key, jid, encId)
+	local x = h[clave]
+	if type(x) ~= "table" and jid ~= nil then
+		local vieja = tostring(key) .. ":" .. tostring(jid)
+		if vieja ~= clave and type(h[vieja]) == "table" then
+			x, h[clave], h[vieja] = h[vieja], h[vieja], nil
+		end
+	end
+	if type(x) ~= "table" and crear then
+		x = { victorias = 0, caidas = 0 }
+		h[clave] = x
+	end
+	return type(x) == "table" and x or nil
+end
+
+function Iv.Historial(key, jid, encId)
+	return entradaHistorial(key, jid, encId, false)
 end
 
 -- Cuántas veces cayeron ante ese jefe en esta vuelta.
-function Iv.EnVuelta(key, jid)
-	if vuelta.key ~= key then return 0 end
-	local x = vuelta.jefes[tostring(jid)]
+function Iv.EnVuelta(key, jid, encId)
+	local v = vuelta()
+	if v.key ~= key then return 0 end
+	local c = claveDe(key, jid, encId)
+	local x = v.jefes[c]
 	if type(x) ~= "table" then return 0 end
-	if ahora() - (x.t or 0) > Iv.VUELTA then vuelta.jefes[tostring(jid)] = nil return 0 end
+	if ahora() - (x.t or 0) > Iv.VUELTA then v.jefes[c] = nil return 0 end
 	return x.caidas or 0
 end
 
@@ -94,21 +143,20 @@ function Iv.Fin(encId, nombre, gano)
 	local jid = jefe and jefe.id or (encId and ("e" .. tostring(encId))) or nil
 	if not jid then return nil end
 	local nombreJefe = (jefe and type(jefe.nombre) == "string" and jefe.nombre) or (type(nombre) == "string" and nombre) or L["el jefe"]
-	if vuelta.key ~= key then vuelta = { key = key, jefes = {} } end
-	local antes = Iv.EnVuelta(key, jid)
-	local h = historial()
-	local clave = key .. ":" .. tostring(jid)
-	local x = type(h[clave]) == "table" and h[clave] or { victorias = 0, caidas = 0 }
-	h[clave] = x
+	if vuelta().key ~= key then nuevaVuelta(key) end
+	local enc = encId or (jefe and type(jefe.encuentro) == "number" and jefe.encuentro) or nil
+	local antes = Iv.EnVuelta(key, jid, enc)
+	local x = entradaHistorial(key, jid, enc, true)
+	local c = claveDe(key, jid, enc)
 	local r = { key = key, jefe = jefe, nombre = nombreJefe, gano = gano and true or false }
 	if gano then
 		x.victorias = (x.victorias or 0) + 1
 		r.intento = antes + 1
-		vuelta.jefes[tostring(jid)] = nil
+		vuelta().jefes[c] = nil
 	else
 		x.caidas = (x.caidas or 0) + 1
 		r.intento = antes + 1
-		vuelta.jefes[tostring(jid)] = { caidas = antes + 1, t = ahora() }
+		vuelta().jefes[c] = { caidas = antes + 1, t = ahora() }
 	end
 	if activo() then Iv.Avisar(r) end
 	return r
@@ -147,7 +195,8 @@ end)
 N.Evento("PLAYER_ENTERING_WORLD", function()
 	-- Otra mazmorra (o ninguna): la cuenta de la vuelta se queda solo si vuelves a la misma.
 	local key = D.MazmorraActual and D.MazmorraActual()
-	if key and vuelta.key and key ~= vuelta.key then vuelta = { key = key, jefes = {} } end
+	local v = vuelta()
+	if key and v.key and key ~= v.key then nuevaVuelta(key) end
 end)
 
 if N.AlConectar then

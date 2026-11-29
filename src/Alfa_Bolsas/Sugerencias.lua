@@ -54,10 +54,9 @@ local function precioVenta(id)
 end
 
 local function esMejora(link)
-	local G = A.Gear
-	local Bg = G and G.Bags
-	if not (Bg and Bg.IsUpgrade and type(link) == "string") then return false end
-	return M.Leer(M.Llamar(Bg.IsUpgrade, link)) and true or false
+	local E = N.Equipo
+	if not (E and E.Flecha and type(link) == "string") then return false end
+	return M.Leer(M.Llamar(E.Flecha, link)) and true or false
 end
 
 local function guardaLaGuia(id)
@@ -414,7 +413,9 @@ local ultimoCasi, avisoCero, casiPendiente = 0, false, false
 
 function S.VerBolsas()
 	if M.EnCombate() then
-		N.Imprimir(L["Se puede al salir de combate."])
+		-- 1.4.8 (U26): las bolsas se abren al terminar la pelea.
+		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+		N.FueraDeCombate("bolsas.verBolsas", S.VerBolsas)
 		return
 	end
 	local V = M.Ventana

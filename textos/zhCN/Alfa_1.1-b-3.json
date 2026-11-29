@@ -3,7 +3,6 @@
  "Lo que llevas pescado: %s.": "你目前钓到的：%s。",
  "Lo que pescaste": "你钓到的",
  "Lo que sacas en %s: %s.": "你在%s钓到的：%s。",
- "Lo que te pasa a ti: curación recibida, esquivas, recursos. Puede necesitar /reload la primera vez.": "发生在你身上的：受到的治疗、躲闪、资源。第一次可能需要 /reload。",
  "Lo que te piden": "要你做的事",
  "Lo que vale": "价值",
  "Logrado el %s": "达成于 %s",
@@ -19,7 +18,6 @@
  "Los centauros dicen descender de Zaetar, hijo del semidiós Cenarius, y de Theradras, la princesa de la tierra. Pelean entre sus clanes casi tanto como contra los demás.": "半人马自称是半神塞纳留斯之子扎尔塔与大地公主瑟莱德丝的后代。他们各部族之间的内斗几乎和对外作战一样多。",
  "Los cinco Aspectos Dragón recibieron su poder de los titanes: Alexstrasza la vida, Ysera el sueño, Nozdormu el tiempo, Malygos la magia y Neltharion la tierra.": "五位守护巨龙的力量来自泰坦：阿莱克丝塔萨掌管生命，伊瑟拉掌管梦境，诺兹多姆掌管时间，玛里苟斯掌管魔法，耐萨里奥掌管大地。",
  "Los clanes Gelkis y Magram de Desolace pelean entre sí, y ambos buscan aliados entre los aventureros.": "凄凉之地的吉尔吉斯和玛格拉姆部族互相争斗，双方都在冒险者中寻找盟友。",
- "Los datos del mundo (Codex) no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "世界数据（Codex）不可用：缺少鱼群、任务以及各种东西的来源。",
  "Los dioses antiguos son seres de antes de los titanes, encerrados bajo la tierra de Azeroth. C'Thun y Yogg-Saron susurran a quien quiera escuchar.": "上古之神是比泰坦更古老的存在，被囚禁在艾泽拉斯的地底。克苏恩和尤格-萨隆会向任何愿意倾听的人低语。",
  "Los dragones verdes siguen vigilando el templo hundido para que nadie vuelva a llamar a Hakkar.": "绿龙仍在看守沉没的神庙，免得有人再次召唤哈卡。",
  "Los elfos de la noche fueron inmortales gracias a Nordrassil, hasta que lo sacrificaron para vencer a Archimonde en el Monte Hyjal.": "暗夜精灵曾因诺达希尔而永生，直到他们为了在海加尔山击败阿克蒙德而将它牺牲。",
@@ -248,5 +246,7 @@
  "Sorpresas y cofres": "惊喜与宝箱",
  "Stromgarde, la heredera de Strom, resiste a medias: trols, ogros y el Sindicato se pelean por sus ruinas.": "斯托姆的继承者激流堡勉强支撑着：巨魔、食人魔和辛迪加在它的废墟上争斗。",
  "Su final no alcanzó a guardarse.": "它的结局没来得及保存。",
- "Suave": "柔和"
+ "Suave": "柔和",
+ "Los datos del mundo no están disponibles: faltan los bancos, las misiones y de dónde sale cada cosa.": "世界数据不可用：缺少鱼群、任务以及各种东西的来源。",
+ "Lo que te pasa a ti: curación recibida, esquivas, recursos. La primera vez puede pedir que vuelvas a entrar al juego.": "发生在你身上的事：受到的治疗、躲闪、资源。第一次可能需要重新进入游戏。"
 }

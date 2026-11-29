@@ -3,7 +3,6 @@
  "Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)...": "正在为 Alfa 自己的数据测量游戏地图（非战斗中，几秒钟）……",
  "Ya estoy midiendo los mapas; te aviso al terminar.": "我已经在测量地图了；完成后告诉你。",
  "No pude medir los mapas: el juego no dio dónde está cada uno.": "无法测量地图：游戏没有给出每张地图的位置。",
- "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o con /reload.": "地图测量完成：%d 张地图，%d 块大陆。退出游戏或 /reload 时保存。",
  "Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon.": "Alfa 开始自己整理任务、NPC 和物品数据，不再依赖其他插件。",
  "Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar.": "输入 /alfa mapas，Alfa 会测量游戏地图，把每样东西放到正确的位置。",
  "El juego no me dejó ponerte las armas en plena pelea. Te las pongo en cuanto termine.": "游戏不让我在战斗中给你换上武器。战斗一结束我就帮你换上。",
@@ -17,5 +16,6 @@
  " (en tu mapa, a %.1f puntos)": "（在你的地图上，相距 %.1f 个点）",
  " (pero no en tu mapa)": "（但不在你的地图上）",
  "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "Alfa 自己的数据：有多少，以及把你的目标放在哪里",
- "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS（GPL-2.0 或更高版本）和 CMaNGOS Classic-DB（GPL-3.0）：Alfa 自己的数据（任务、NPC 和物品），只有数字和位置。"
+ "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS（GPL-2.0 或更高版本）和 CMaNGOS Classic-DB（GPL-3.0）：Alfa 自己的数据（任务、NPC 和物品），只有数字和位置。",
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "地图测量完成：%d 张地图，%d 块大陆。退出游戏或 /reload 时保存。"
 }

@@ -144,7 +144,7 @@ local function npc(id)
 	return x
 end
 
-local function compat() return A.Compat end
+local Cl = N.Cliente
 
 local function mapaActual()
 	local C = C_Map
@@ -155,27 +155,20 @@ local function mapaActual()
 end
 
 local function aqui()
-	local C = compat()
-	if not (C and C.GetPlayerWorldPosition) then return nil end
-	local ok, c, x, y = pcall(C.GetPlayerWorldPosition)
+	local ok, c, x, y = pcall(Cl.PosicionJugador)
 	if ok and c and type(x) == "number" and type(y) == "number" then return c, x, y end
 	return nil
 end
 
 local function mundo(s)
-	local C = compat()
-	if not (C and C.MapToWorld) then return nil end
-	local ok, c, x, y = pcall(C.MapToWorld, s.map, s.x, s.y, s.f)
+	local ok, c, x, y = pcall(Cl.MapaAMundo, s.map, s.x, s.y, s.f)
 	if ok and c and type(x) == "number" and type(y) == "number" then return c, x, y end
 	return nil
 end
 
 local function nombreMapa(map)
-	local C = compat()
-	if C and C.GetMapName then
-		local ok, n = pcall(C.GetMapName, map)
-		if ok and type(n) == "string" and n ~= "" then return n end
-	end
+	local n = Cl.NombreMapaJuego(map)
+	if type(n) == "string" and n ~= "" then return n end
 	return nil
 end
 
@@ -194,12 +187,8 @@ end
 local function laTienes(spell, por)
 	if type(spell) ~= "number" then return false end
 	if por[spell] then return true end
-	local C = compat()
-	local f = (C and C.IsPlayerSpell) or rawget(_G, "IsPlayerSpell")
-	if type(f) == "function" then
-		local ok, si = pcall(f, spell)
-		if ok and si == true then return true end
-	end
+	local ok, si = pcall(Cl.HechizoDelJugador, spell)
+	if ok and si == true then return true end
 	return false
 end
 

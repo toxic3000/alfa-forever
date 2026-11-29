@@ -178,8 +178,8 @@ local function conFijar(c)
 end
 
 local function misiones()
-	local Cp = M.Motor("Compat")
-	local lista = Cp and Cp.GetLogQuests and Cp.GetLogQuests() or {}
+	local Cp = N.Cliente
+	local lista = Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}
 	local out = {}
 	for _, q in ipairs(lista) do
 		out[#out + 1] = { valor = q, texto = M.TituloMision(q), icono = "ic-misiones" }
@@ -240,8 +240,8 @@ end
 EC.alCambiar = function()
 	if vista then N.RehacerPagina(vista) end
 	-- El número de la sección (10/12) sigue a las pestañas.
-	local O = A.UI and A.UI.Options
-	if O and O.frame and O.frame.IsShown and O.frame:IsShown() and O.RefreshNav then pcall(O.RefreshNav) end
+	local O = N.Ventana
+	if O and O.frame and O.frame.IsShown and O.frame:IsShown() and O.Repintar then pcall(O.Repintar) end
 end
 if N.Evento then
 	N.Evento("QUEST_LOG_UPDATE", function() if vista and vista:IsVisible() then N.RehacerPagina(vista) end end)

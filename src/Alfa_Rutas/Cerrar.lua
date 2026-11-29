@@ -34,7 +34,7 @@ local GRUPO_YARDAS = 120 -- puntos así de cerca se miden como uno
 local DIRECTO = 240 -- segundos: lo que está así de cerca se mide en línea recta
 
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 
 local function pj() return M.Personaje() end
 local revision -- la última lista revisada
@@ -84,11 +84,11 @@ local function revisarUna(qid, desde, aqui, p, enLog)
 	local C, Cp = CX(), CP()
 	local q = C.Quest(qid)
 	local it = { id = qid, titulo = M.TituloMision(qid), enLog = enLog, extra = esExtra(qid), razones = {} }
-	it.nivel = (enLog and Cp.GetQuestLevel and Cp.GetQuestLevel(qid)) or (q and q.level)
+	it.nivel = (enLog and Cp.NivelMision and Cp.NivelMision(qid)) or (q and q.level)
 	if enLog then
-		it.listo = Cp.IsQuestReadyForTurnIn(qid) or (q ~= nil and #(q.objectives or {}) == 0 and Cp.GetQuestObjectives(qid) == nil)
-		it.fallida = Cp.IsQuestFailed and Cp.IsQuestFailed(qid) or false
-		it.gris = it.nivel and Cp.IsQuestTrivial and Cp.IsQuestTrivial(it.nivel, p.level) or false
+		it.listo = Cp.ListaParaEntregar(qid) or (q ~= nil and #(q.objectives or {}) == 0 and Cp.ObjetivosMision(qid) == nil)
+		it.fallida = Cp.MisionFallida and Cp.MisionFallida(qid) or false
+		it.gris = it.nivel and Cp.Trivial and Cp.Trivial(it.nivel, p.level) or false
 		-- 1.3.9 (5): de élite o muy arriba de tu nivel, sin terminar: para después.
 		if not it.listo then
 			it.elite = eliteDelJuego(qid)
@@ -168,7 +168,7 @@ local function revisar(ceder)
 	local aqui = desde and desde.map
 	local p = I.Jugador()
 	local out, vistos = {}, {}
-	for _, qid in ipairs(Cp.GetLogQuests() or {}) do
+	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 		vistos[qid] = true
 		out[#out + 1] = revisarUna(qid, desde, aqui, p, true)
 		ceder()
@@ -330,9 +330,9 @@ function Cr.ListasAhora()
 	-- misión que queda lista al matar al último monstruo).
 	local Cp = CP()
 	local n = 0
-	if not (Cp and Cp.GetLogQuests) then return 0 end
-	for _, qid in ipairs(Cp.GetLogQuests() or {}) do
-		if Cp.IsQuestReadyForTurnIn(qid) then n = n + 1 end
+	if not (Cp and Cp.MisionesDelDiario) then return 0 end
+	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+		if Cp.ListaParaEntregar(qid) then n = n + 1 end
 	end
 	return n
 end
@@ -343,8 +343,8 @@ end
 
 local function mundo(p)
 	local Cp = CP()
-	if not (p and p.map and p.x and p.y and Cp and Cp.MapToWorld) then return nil end
-	local c, wx, wy = Cp.MapToWorld(p.map, p.x, p.y, p.f)
+	if not (p and p.map and p.x and p.y and Cp and Cp.MapaAMundo) then return nil end
+	local c, wx, wy = Cp.MapaAMundo(p.map, p.x, p.y, p.f)
 	return c, wx, wy
 end
 
@@ -927,16 +927,16 @@ function Cr.AlDia()
 	local s = pj().liberarSello
 	if type(s) ~= "table" or type(s.log) ~= "table" then return true end
 	local Cp = CP()
-	if not (Cp and Cp.GetLogQuests) then return true end
-	for _, qid in ipairs(Cp.GetLogQuests() or {}) do
+	if not (Cp and Cp.MisionesDelDiario) then return true end
+	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 		local antes = s.log[qid]
 		if antes == nil and not pj().marcas[qid] then return false end
-		if s.filtro == "listas" and antes == false and Cp.IsQuestReadyForTurnIn(qid) then return false end
+		if s.filtro == "listas" and antes == false and Cp.ListaParaEntregar(qid) then return false end
 	end
 	-- 1.3.9 (8): una del plan que dejaste (abandonada, no entregada) también lo rehace.
 	if type(s.dentro) == "table" then
 		for qid in pairs(s.dentro) do
-			if s.log[qid] ~= nil and not (Cp.IsOnQuest and Cp.IsOnQuest(qid)) and not I.Hecha(qid) then return false end
+			if s.log[qid] ~= nil and not (Cp.EnMision and Cp.EnMision(qid)) and not I.Hecha(qid) then return false end
 		end
 	end
 	return true
@@ -948,14 +948,14 @@ end
 -- -> número
 function Cr.QuedanParaPlan()
 	local Cp = CP()
-	if not (Cp and Cp.GetLogQuests) then return 0 end
+	if not (Cp and Cp.MisionesDelDiario) then return 0 end
 	local marcas = pj().marcas
 	local enLista = {}
 	for _, it in ipairs(revision or {}) do enLista[it.id] = it end
 	local s = pj().liberarSello
 	s = type(s) == "table" and type(s.log) == "table" and s or nil
 	local n = 0
-	for _, qid in ipairs(Cp.GetLogQuests() or {}) do
+	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 		local it = enLista[qid]
 		local entra
 		if marcas[qid] then
@@ -967,7 +967,7 @@ function Cr.QuedanParaPlan()
 			-- Nueva desde que se armó, o del plan y todavía sin entregar; una que
 			-- el atajo «solo listas» dejó fuera, si ya está lista.
 			entra = antes == nil or (type(s.dentro) == "table" and s.dentro[qid] == true)
-				or (s.filtro == "listas" and antes == false and Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid) and true or false)
+				or (s.filtro == "listas" and antes == false and Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid) and true or false)
 		else
 			entra = true
 		end

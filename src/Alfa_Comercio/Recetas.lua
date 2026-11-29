@@ -23,11 +23,10 @@
 -- va protegida. GetAllRecipeIDs se usa primero si existe. IsTradeSkillReady,
 -- IsTradeSkillLinked, IsTradeSkillGuild e IsNPCCrafting también vienen de ese
 -- código de Blizzard.
--- Encantamiento sin abrir la ventana: Alfa.Compat.GetSkillRank(333) del motor.
+-- Encantamiento sin abrir la ventana: N.Cliente.RangoOficio(333).
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 
 local type, pairs, ipairs, next, tostring = type, pairs, ipairs, next, tostring
 local BASICO = 1
@@ -141,9 +140,9 @@ function M.AnotarEncantamiento(nivel)
 end
 
 local function leerEncantamiento()
-	local C = A.Compat
-	if not (C and C.GetSkillRank) then return end
-	local ok, nivel = pcall(C.GetSkillRank, M.LINEA_ENCANTAMIENTO)
+	local C = N.Cliente
+	if not (C and C.RangoOficio) then return end
+	local ok, nivel = pcall(C.RangoOficio, M.LINEA_ENCANTAMIENTO)
 	if not ok then return end
 	local antes = datos().encantar[M.ClavePersonaje()]
 	M.AnotarEncantamiento(type(nivel) == "number" and nivel or 0)

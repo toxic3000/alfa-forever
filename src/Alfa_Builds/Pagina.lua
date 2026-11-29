@@ -35,7 +35,7 @@ local vista = "talentos"
 local vistas = {}     -- clave -> { t = plantilla, llenar = fn }
 local ui = {}         -- estado de la página (plegados, mensajes)
 
-local function nivel() return A.Compat.Readable(UnitLevel("player")) or 1 end
+local function nivel() return N.Cliente.Legible(UnitLevel("player")) or 1 end
 local function nivelDe(i) return 9 + i end
 
 local PLAN_VISIBLE = 6 -- talentos que siguen, a la vista antes de "Ver todo el plan"
@@ -91,7 +91,7 @@ end
 
 local function enlazarHechizo(spell)
 	if not (spell and IsModifiedClick and IsModifiedClick("CHATLINK")) then return end
-	local link = A.Compat.SpellLink and A.Compat.SpellLink(spell)
+	local link = N.Cliente.EnlaceHechizo and N.Cliente.EnlaceHechizo(spell)
 	local insertar = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
 	if link and insertar then insertar(link) end
 end
@@ -135,7 +135,7 @@ end
 
 -- Mueve la ventana principal hasta un bloque de la página.
 local function irABloque(b)
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	local win = O and O.frame
 	local W = A.Widgets
 	if not (b and view and win and win.Scroll and W and W.ScrollTo) then return end
@@ -144,7 +144,7 @@ local function irABloque(b)
 end
 
 local function alInicio()
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	local win = O and O.frame
 	local W = A.Widgets
 	if win and win.Scroll and W and W.ScrollTo then W.ScrollTo(win.Scroll, 0) end
@@ -336,7 +336,7 @@ local function bloqueCamino(padre)
 				texto = format(L["%d de %d puntos"], hechos, total) } or nil,
 		})
 		local sp = dc and dc.especialidades and dc.especialidades[b.spec]
-		iconoJuego(self.Build, sp and A.Compat.SpellIcon(sp.icono) or nil)
+		iconoJuego(self.Build, sp and N.Cliente.IconoHechizo(sp.icono) or nil)
 	end
 
 	-- Las filas de elección: el nombre en una columna y los segmentos al lado.
@@ -761,7 +761,7 @@ local function filaObjeto(padre)
 		self.Icono:SetObjeto({ id = it.id, calidad = it.calidad })
 		K.Escribir(self.Nombre, M.Equipo.Nombre(it.id))
 		local r, g, b = K.ColorDeCalidad(it.calidad)
-		if r and A.Theme and A.Theme.Legible then self.Nombre:SetTextColor(A.Theme.Legible(r, g, b)) else K.ColorTexto(self.Nombre, "objeto") end
+		if r and K.Legible then self.Nombre:SetTextColor(K.Legible(r, g, b)) else K.ColorTexto(self.Nombre, "objeto") end
 		K.Escribir(self.Origen, M.Equipo.Origen(it.id) or "")
 		if it.vacio then
 			self.Mejora:Set(L["Ranura vacía"], "exito")
@@ -853,11 +853,16 @@ end
 local function buscarEquipo()
 	local b = M.BuildElegido()
 	if not b then return end
-	local ok, razon = M.Equipo.Buscar(b, function() ui.msgEquipo = nil P.Rehacer() end, function(frac)
+	local ok, razon = M.Equipo.Buscar(b, function(_, razon)
+		ui.msgEquipo = razon and (M.Equipo.RAZONES[razon] or tostring(razon)) or nil
+		ui.razonEquipo = razon
+		P.Rehacer()
+	end, function(frac)
 		ui.fracEquipo = frac
 		if ui.buscar and ui.buscar.Barra and ui.buscar:IsVisible() then ui.buscar.Barra:Set(frac) end
 	end)
 	ui.msgEquipo = not ok and (M.Equipo.RAZONES[razon] or tostring(razon)) or nil
+	ui.razonEquipo = not ok and razon or nil
 	ui.fracEquipo = 0
 	P.Rehacer()
 end
@@ -901,10 +906,10 @@ local function construirEquipo()
 				estado = { texto = L["Activo"], tono = "exito" },
 				secundaria = { texto = L["Volver a automático"], alClic = function() M.Pesos.Desactivar() P.Rehacer() end } })
 		else
-			local G = A.Gear
-			-- 1.4.5: con «G and G.GetSpec()» el nombre llegaba siempre vacío.
+			-- 1.4.8: la rama con la que compara N.Equipo (pesos propios de Alfa).
+			local Q = N.Equipo
 			local nombre
-			if G and G.GetSpec then nombre = select(2, G.GetSpec()) end
+			if Q then nombre = select(2, Q.Rama()) end
 			t:SetAccion({ icono = "ic-aviso", tono = "aviso", titulo = L["Tus flechas de mejora no usan tu plan"],
 				texto = format(L["Ahora usan: %s. Activa los pesos de %s para que Alfa compare el equipo como lo pide tu plan."], tostring(nombre or L["automático"]), b.titulo or ""),
 				estado = { texto = L["Sin activar"], tono = "aviso" },
@@ -927,10 +932,14 @@ local function construirEquipo()
 				texto = L["Alfa revisa su base de objetos sin trabar el juego. Tarda unos segundos la primera vez."],
 				progreso = { actual = frac or 0, total = 1 } })
 		elseif not hayRes then
+			-- 1.4.8 (U75): sin la lista de objetos, el botón lleva a «Revisar Alfa».
+			local B = rawget(_G, "AlfaBienvenida")
+			local diag = ui.razonEquipo == "codex" and type(B) == "table" and B.Diagnostico or nil
 			ui.buscar:Set({ icono = "ic-buscar", titulo = L["Busca lo mejor que puedes usar"],
 				texto = ui.msgEquipo or (res and L["No se encontró nada mejor cerca de tu nivel. Vuelve a buscar al subir unos niveles."])
 					or L["Alfa revisa su base de objetos, se queda con lo que tu clase puede usar cerca de tu nivel y lo compara con lo que llevas, con los pesos de tu plan."],
-				accion = { texto = L["Buscar equipo para mi nivel"], icono = "ic-buscar", alClic = buscarEquipo } })
+				accion = diag and { texto = L["Revisar Alfa"], icono = "ic-buscar", alClic = function() diag() end }
+					or { texto = L["Buscar equipo para mi nivel"], icono = "ic-buscar", alClic = buscarEquipo } })
 		else
 			ui.equipo:Llenar(res)
 		end

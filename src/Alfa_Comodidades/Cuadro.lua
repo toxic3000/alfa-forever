@@ -26,8 +26,8 @@
 -- (Blizzard_SharedXML/SharedTooltipTemplates.lua).
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
-local T = A.Theme
+local N, L = M.N, M.L
+local T = N.Kit
 
 local legible = M.Legible
 
@@ -49,7 +49,7 @@ local function colorDe(unidad)
 	if leer(UnitIsPlayer, unidad) then
 		local _, clase = leer(UnitClass, unidad)
 		if type(clase) == "string" then
-			local r, g, b = T.ClassColor(clase)
+			local r, g, b = T.ColorClase(clase)
 			if r then return r, g, b end
 		end
 		return 1, 1, 1
@@ -67,7 +67,7 @@ local function lineaObjetivo(tooltip, unidad)
 	if not leer(UnitExists, destino) then return end
 	local texto
 	if leer(UnitIsUnit, destino, "player") then
-		local r, g, b = T.Accent()
+		local r, g, b = T.Acento()
 		texto = hex(r, g, b) .. L["¡Tú!"] .. "|r"
 	else
 		local nombre = leer(UnitName, destino)

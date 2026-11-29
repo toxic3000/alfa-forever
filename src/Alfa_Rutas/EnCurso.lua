@@ -535,7 +535,8 @@ end
 ---------------------------------------------------------------------------
 function EC.AbandonarMision(qid)
 	if InCombatLockdown and InCombatLockdown() then
-		M.Aviso(L["Abandonar misión"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso", pedido = true })
+		-- 1.4.8 (U26): al terminar la pelea, la misma pregunta (nada se abandona sin tu «Sí»).
+		M.TrasPelea(L["Abandonar misión"], "abandonar", function() EC.AbandonarMision(qid) end, "pregunto")
 		return false
 	end
 	local Gr = M.Grises

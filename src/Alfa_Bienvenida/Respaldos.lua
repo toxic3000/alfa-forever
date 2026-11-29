@@ -54,7 +54,7 @@ end
 -- 1.4.3 (UX-A22): si no se pudo, lo dice (antes el botón parecía no hacer nada).
 local function noPude()
 	-- 1.4.7 (U17): un botón para recargar, en vez de pedir que escribas /reload.
-	K.Aviso({ titulo = L["No pude respaldar"], texto = L["Inténtalo otra vez en un momento o después de /reload."], icono = "ic-aviso", tono = "aviso",
+	K.Aviso({ titulo = L["No pude respaldar"], texto = L["Inténtalo otra vez en un momento, o recarga la interfaz con el botón."], icono = "ic-aviso", tono = "aviso",
 		accion = { texto = L["Recargar ahora"], alClic = function() if ReloadUI then ReloadUI() end end } })
 end
 
@@ -164,9 +164,8 @@ function Rs.CopiarErrores()
 		K.Aviso({ titulo = L["Errores atrapados"], texto = L["Ninguno: todo en orden."], icono = "ic-exito" })
 		return false
 	end
-	local UI = A.UI
-	if UI and UI.ShowCopy then
-		pcall(UI.ShowCopy, L["Errores atrapados"], texto, { hint = L["Cópialos con Ctrl+C y pégalos en tu reporte. «Reportar» ya los lleva."] })
+	if K.Copiar then
+		pcall(K.Copiar, L["Errores atrapados"], texto, { hint = L["Cópialos con Ctrl+C y pégalos en tu reporte. «Reportar» ya los lleva."] })
 	end
 	return true
 end

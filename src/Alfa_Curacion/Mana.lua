@@ -16,8 +16,7 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
-local T = A.Theme
+local T = N.Kit
 local L = M.L
 local ID = M.ID
 local secreto = M.Secreto
@@ -114,7 +113,7 @@ local destacarHasta = 0
 
 local function texto(padre, rol)
 	local fs = padre:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	if T and T.Font then T.Font(fs, rol) end
+	if T and T.Letra then T.Letra(fs, rol) end
 	fs:SetShadowOffset(1, -1)
 	fs:SetShadowColor(0, 0, 0, 1)
 	fs:SetWordWrap(false)

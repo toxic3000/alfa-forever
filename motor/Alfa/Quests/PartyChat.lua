@@ -93,12 +93,12 @@ end
 -- The client's link (what a shift-click on the quest puts in chat), else its
 -- title as plain text in quote marks (ns.Quoted); nil when neither can be read.
 local function questLink(q)
-	local C = ns.Compat
+	local Cl = B.Cliente
 	local link = GetQuestLink and GetQuestLink(q)
-	if type(link) == "string" and not C.IsSecret(link) and link ~= "" then return link end
-	local title = C.GetQuestTitle(q) or (ns.Names and ns.Names.Quest and ns.Names.Quest(q))
+	if type(link) == "string" and not Cl.Secreto(link) and link ~= "" then return link end
+	local title = Cl.TituloMision(q) or (ns.Names and ns.Names.Quest and ns.Names.Quest(q))
 		or (ns.QuestDB and ns.QuestDB.GetQuestTitle and ns.QuestDB.GetQuestTitle(q))
-	if type(title) == "string" and not C.IsSecret(title) and title ~= "" then return B.Comillas(plain(title)) end
+	if type(title) == "string" and not Cl.Secreto(title) and title ~= "" then return B.Comillas(plain(title)) end
 	return nil
 end
 
@@ -194,8 +194,8 @@ end
 
 -- "Plagued Hide 5/5": the objective's name as the log words it, and its counts.
 local function objectiveText(o)
-	if ns.Compat.IsSecret(o.text) then return nil end
-	local label = plain(ns.Compat.ObjectiveLabel(o.text))
+	if B.Cliente.Secreto(o.text) then return nil end
+	local label = plain(B.Cliente.EtiquetaObjetivo(o.text))
 	local counts = o.numFulfilled .. "/" .. o.numRequired
 	if label == "" then return counts end
 	return label .. " " .. counts
@@ -241,8 +241,7 @@ PartyChat.FlushReady = flushReady -- (tests)
 -- A quest first seen is learned, never said. `finished` is the client's
 -- verdict on an objective: Forever can report 1/1 on one not done yet.
 local function check(q, objs, quiet)
-	local C = ns.Compat
-	local ready = C.IsQuestReadyForTurnIn(q)
+	local ready = B.Cliente.ListaParaEntregar(q)
 	local s = state[q]
 	if not s then
 		s = { done = {}, ready = ready }
@@ -284,7 +283,7 @@ end
 local function read()
 	readPending = false
 	if not logLive then return end
-	local Q, C = C_QuestLog, ns.Compat
+	local Q, Cl = C_QuestLog, B.Cliente
 	if not (Q and Q.GetNumQuestLogEntries and Q.GetInfo) then return end
 	local quiet = GetTime() < settleUntil
 	local seen = {}
@@ -293,13 +292,13 @@ local function read()
 		local q = info and not info.isHeader and not info.isHidden and info.questID
 		if q and q > 0 and not seen[q] then
 			seen[q] = true
-			local objs = C.GetQuestObjectives(q)
+			local objs = Cl.ObjetivosMision(q)
 			if objs then check(q, objs, quiet) end
 		end
 	end
 	-- Gone from the log (turned in, abandoned): taken again, it starts over.
 	for q in pairs(state) do
-		if not seen[q] and not C.IsOnQuest(q) then
+		if not seen[q] and not Cl.EnMision(q) then
 			state[q] = nil
 			batches[q] = nil
 		end
@@ -322,7 +321,7 @@ end
 local turnedSaid = {}
 function onTurnIn(_, q)
 	q = tonumber(q)
-	if not (logLive and q) or ns.Compat.IsSecret(q) then return end
+	if not (logLive and q) or B.Cliente.Secreto(q) then return end
 	local ahora = GetTime()
 	if turnedSaid[q] and ahora - turnedSaid[q] < 30 then return end
 	turnedSaid[q] = ahora
@@ -355,17 +354,17 @@ end
 -- The first quest item `id` starts that you have neither done nor taken,
 -- from the quest database (as the item tooltip's "Starts a quest" line).
 local function startedBy(id)
-	local Q, C = ns.QuestDB, ns.Compat
+	local Q, Cl = ns.QuestDB, B.Cliente
 	local list = Q and Q.StartedBy and Q.StartedBy(id)
 	for _, q in ipairs(list or {}) do
-		if not lootSaid[q] and not C.IsQuestCompleted(q) and not C.IsOnQuest(q) then return q end
+		if not lootSaid[q] and not Cl.MisionHecha(q) and not Cl.EnMision(q) then return q end
 	end
 	return nil
 end
 
 local function onLoot(_, msg)
-	local C = ns.Compat
-	if not lootLive or type(msg) ~= "string" or C.IsSecret(msg) then return end
+	local Cl = B.Cliente
+	if not lootLive or type(msg) ~= "string" or Cl.Secreto(msg) then return end
 	local link
 	for _, p in ipairs(patterns()) do
 		link = msg:match(p)
@@ -376,7 +375,7 @@ local function onLoot(_, msg)
 	if not q then return end
 	lootSaid[q] = true
 	-- A quest not taken yet: its link needs the client to know it.
-	C.RequestQuest(q)
+	Cl.PedirMision(q)
 	B.Despues(READ_DELAY, function()
 		if not lootLive then return end
 		local ql = questLink(q)
@@ -449,7 +448,7 @@ end
 
 -- A line's marker token length, nil when it is no Polestar line.
 function PartyChat.MarkerToken(msg)
-	if type(msg) ~= "string" or ns.Compat.IsSecret(msg) then return nil end
+	if type(msg) ~= "string" or B.Cliente.Secreto(msg) then return nil end
 	for _, t in ipairs(TOKENS) do
 		if msg:sub(1, #t) == t and msg:find("^ Alfa ?: ", #t + 1) then return #t end
 	end
@@ -461,7 +460,7 @@ end
 local function filter(_, _, msg, author, ...)
 	local n = PartyChat.MarkerToken(msg)
 	if not n then return false end
-	if ns.Compat.SenderIsMe(author) then
+	if B.Cliente.SoyYo(author) then
 		if not B.Ajuste("party.chatEcho") then return true end
 	elseif B.Ajuste("party.chatHideOthers") then
 		return true

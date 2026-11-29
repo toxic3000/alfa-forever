@@ -91,8 +91,8 @@ end
 
 -- 2. Las otras opciones.
 local function opciones()
-	local Cp = M.Motor("Compat")
-	local enLog = #(Cp and Cp.GetLogQuests and Cp.GetLogQuests() or {})
+	local Cp = N.Cliente
+	local enLog = #(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {})
 	local listas = Cr.ListasAhora()
 	local out = {}
 	out[#out + 1] = { icono = "ic-lobo", titulo = L["¿Qué quieres hacer?"], texto = L["Subir de nivel, profesiones, oro o mazmorras."],

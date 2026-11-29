@@ -146,7 +146,7 @@ M.EN = {
 	["No pude buscar el lugar más cercano. Prueba de nuevo en un momento; si sigue, /alfa diagnostico lo revisa."] = "I couldn't search for the nearest place. Try again in a moment; if it keeps happening, /alfa diagnostico checks it.",
 	-- Página y módulo
 	["Comercio"] = "Trade",
-	["¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto."] = "Vendor, auction or craft? What earns you the most gold with each item.",
+	["Lo que más oro te deja: vender, subastar o transformar."] = "What earns you the most gold: vendor, auction or craft.",
 	["¿Vender, subastar o transformar? (escanear, precio <objeto>)"] = "Vendor, auction or craft? (escanear = scan, precio <item> = price)",
 	["Uso: /alfa comercio precio <enlace del objeto>"] = "Usage: /alfa comercio precio <item link>",
 	["Aún no conozco ese objeto. Pásale el ratón encima y vuelve a intentarlo."] = "I don't know that item yet. Hover over it and try again.",
@@ -459,7 +459,8 @@ M.EN = {
 	["sale de un contenedor"] = "from a container",
 	["JcJ"] = "PvP",
 	["botín del mundo"] = "world drop",
-	["Se puede al salir de combate."] = "You can do it once out of combat.",
+	["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over.",
+	["Te llevo en cuanto termine la pelea."] = "I'll take you there as soon as the fight is over.",
 	["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] = "The engine can't build guides right now.",
 	["No hay un camino que Alfa pueda guiar para esto."] = "There's no path Alfa can guide for this.",
 	["¡Tu lista de compras está completa!"] = "Your shopping list is complete!",

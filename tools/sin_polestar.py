@@ -435,6 +435,16 @@ def informe(inv: dict) -> str:
         for k, n in sorted(u.escrituras.items(), key=lambda x: (-x[1], x[0])):
             L.append(f"| `A.{k}` | {n} |")
         L.append("")
+    # 1.4.8: con qué se cambia cada nombre (la tabla de tools/migrar.py)
+    import migrar
+    L.append("## Con qué se cambia (1.4.8)")
+    L.append("")
+    L.append("Lo que `tools/migrar.py` cambia solo (misma firma, mismas respuestas): `Compat.X` -> `N.Cliente.Y`"
+             " (`motor/Alfa/Base/Cliente.lua`), la interfaz del motor -> el Kit y `N.Ventana`, y la capa"
+             " (`motor/Alfa/Base/Capa.lua`). Lo que no está aquí todavía no tiene nombre de Alfa.")
+    L.append("")
+    L.append(migrar.tablas_md())
+    L.append("")
     # motor/
     L.append("## `motor/`")
     L.append("")

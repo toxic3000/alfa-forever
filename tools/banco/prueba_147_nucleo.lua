@@ -190,7 +190,8 @@ PASO("C3/R13: el motivo de LoadAddOn, reintento y paquete a medias", function()
   local m, texto = AD.Motivo()
   REVISA(m == "DISABLED" and type(texto) == "string", "no se guardó el motivo DISABLED: " .. tostring(m))
   -- Otro addon carga (lo encendieron): se vuelve a intentar.
-  CA.LoadAddOn = function() for t, s in pairs(datos) do AD.Agregar(t, s) end return true end
+  -- (1.4.8, C5: con la versión del formato, como el paquete de verdad)
+  CA.LoadAddOn = function() AD.Agregar("esquema", tostring(AD.ESQUEMA or 1)) for t, s in pairs(datos) do AD.Agregar(t, s) end return true end
   REVISA(AD.Cargar() == false, "sin ADDON_LOADED volvió a intentar en cada llamada")
   FIRE_EVENT("ADDON_LOADED", "OtroAddon")
   REVISA(AD.Cargar() == true, "tras ADDON_LOADED no volvió a intentar")
@@ -214,6 +215,7 @@ PASO("C2: AD.Lugares no guarda una lista vacía", function()
   local carga = CA.LoadAddOn
   AD.Olvidar()
   CA.LoadAddOn = function()
+    AD.Agregar("esquema", tostring(AD.ESQUEMA or 1))
     for _, t in ipairs(AD.TIPOS or {}) do AD.Agregar(t, "1\t1") end
     AD.Agregar("pnj", "777\t0,-9000,100,5")
     return true

@@ -99,7 +99,7 @@ end
 local function filaMision(id, texto)
 	local C = Codex()
 	local q = C and C.Quest(id)
-	local hecha = A.Compat.IsQuestCompleted(id)
+	local hecha = N.Cliente.MisionHecha(id)
 	return { icono = { ic = "ic-misiones", tono = hecha and "exito" or "oro" }, titulo = q and q.title or M.Nombre("quest", id),
 		color = "mision", texto = unir(q and q.level and format(L["Nivel %d"], q.level) or nil, hecha and L["hecha"] or nil, texto),
 		tenue = hecha or nil, ir = { kind = "quest", id = id } }
@@ -365,13 +365,12 @@ function F.Objeto(id)
 	-- Insignias: lo que tienes, si te sirve, si ya no se consigue.
 	if rec.status == "retired" then f.insignias[#f.insignias + 1] = { L["Ya no se consigue"], "peligro" }
 	elseif rec.status == "nosource" then f.insignias[#f.insignias + 1] = { L["Sin fuente conocida"], "neutro" } end
-	local tienes = A.Compat.GetItemCount and A.Compat.GetItemCount(id, true)
+	local tienes = N.Cliente.CuantosObjetos and N.Cliente.CuantosObjetos(id, true)
 	if type(tienes) == "number" and tienes > 0 then f.insignias[#f.insignias + 1] = { format(L["Tienes %d"], tienes), "exito" } end
 	-- ¿Te sirve? El motor de equipo decide por clase, armadura y armas.
-	local G = A.Gear
-	if dbrec and (cls == 2 or cls == 4) and iv and iv > 0 and G and G.Usability then
-		if G.GetPlayer then pcall(G.GetPlayer) end
-		local ok, puede, motivo, desde = pcall(G.Usability, dbrec)
+	local E = N.Equipo
+	if dbrec and (cls == 2 or cls == 4) and iv and iv > 0 and E and E.Usable then
+		local ok, puede, motivo, desde = pcall(E.Usable, dbrec)
 		if ok then
 			local herramienta = cls == 2 and (sb == 20 or sb == 14)
 			local si = (puede or herramienta or motivo == "skill") and not (type(desde) == "number" and desde > M.MiNivel())
@@ -544,7 +543,7 @@ local function ultimaVez(kind, id)
 	local ok, h = pcall(R.History)
 	local e = ok and type(h) == "table" and h[R.Key(kind, id)]
 	if not (type(e) == "table" and e.t) then return nil end
-	local ahora = A.Compat.Now and A.Compat.Now() or time()
+	local ahora = N.Cliente.Ahora and N.Cliente.Ahora() or time()
 	local hace = max(0, ahora - e.t)
 	local cuando
 	if hace < 3600 then cuando = format(L["hace %d min"], max(1, floor(hace / 60)))
@@ -724,13 +723,13 @@ end
 
 -- Misiones previas sin hacer (todas las de `pre` y una de `preAny`).
 local function previasAbiertas(q)
-	local Cp = A.Compat
+	local Cp = N.Cliente
 	for _, p in ipairs(q.pre or {}) do
-		if not Cp.IsQuestCompleted(p) then return true end
+		if not Cp.MisionHecha(p) then return true end
 	end
 	local any = q.preAny or {}
 	if #any > 0 then
-		for _, p in ipairs(any) do if Cp.IsQuestCompleted(p) then return false end end
+		for _, p in ipairs(any) do if Cp.MisionHecha(p) then return false end end
 		return true
 	end
 	return false
@@ -750,9 +749,9 @@ function F.XPTuya(q, nivel)
 	local Lv = A.Levels
 	local maximo = (Lv and Lv.MAX_LEVEL) or 60
 	local gris = false
-	local C = A.Compat
-	if type(q.level) == "number" and C and C.IsQuestTrivial then
-		local ok, g = pcall(C.IsQuestTrivial, q.level, nivel)
+	local Cl = N.Cliente
+	if type(q.level) == "number" and Cl and Cl.Trivial then
+		local ok, g = pcall(Cl.Trivial, q.level, nivel)
 		gris = ok and g == true
 	end
 	if nivel >= maximo then return 0, gris end
@@ -780,8 +779,8 @@ function F.Mision(id)
 
 	-- ¿La puedes tomar?
 	local L2 = Lk()
-	local hecha = A.Compat.IsQuestCompleted(id)
-	local tienes = A.Compat.IsOnQuest and A.Compat.IsOnQuest(id)
+	local hecha = N.Cliente.MisionHecha(id)
+	local tienes = N.Cliente.EnMision and N.Cliente.EnMision(id)
 	local R = type(AlfaRuta) == "table" and AlfaRuta or nil
 	local bloqueada
 	if hecha then f.insignias[#f.insignias + 1] = { L["Ya la hiciste"], "exito" }
@@ -879,7 +878,7 @@ function F.Mision(id)
 
 	-- Antes y después.
 	local antes = {}
-	for _, p in ipairs(q.pre or {}) do antes[#antes + 1] = filaMision(p, not A.Compat.IsQuestCompleted(p) and L["pendiente"] or nil) end
+	for _, p in ipairs(q.pre or {}) do antes[#antes + 1] = filaMision(p, not N.Cliente.MisionHecha(p) and L["pendiente"] or nil) end
 	if q.preAny and #q.preAny > 0 then
 		for _, p in ipairs(q.preAny) do antes[#antes + 1] = filaMision(p, L["basta una de estas"]) end
 	end
@@ -1039,8 +1038,8 @@ end
 function F.GuiaDeZona(mapa)
 	local G = A.Guides
 	if not (G and type(G.List) == "function" and type(mapa) == "number") then return nil end
-	local C = A.Compat
-	local p = C and C.GetPlayerInfo and C.GetPlayerInfo() or {}
+	local Cl = N.Cliente
+	local p = Cl and Cl.Jugador and Cl.Jugador() or {}
 	local nivel = M.MiNivel()
 	local mejor, dist
 	local ok, lista = pcall(G.List)
@@ -1067,7 +1066,14 @@ end
 function F.AbrirGuia(gid)
 	local E = A.Engine
 	if not (E and gid) then return false, L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] end
-	if InCombatLockdown() then return false, L["Se puede al salir de combate."] end
+	if InCombatLockdown() then
+		-- 1.4.8 (U26): la guía se abre al terminar la pelea (abrirla es tu clic).
+		N.FueraDeCombate("enciclopedia.abrirGuia", function()
+			local _, msg = F.AbrirGuia(gid)
+			if msg then N.Imprimir(msg) end
+		end)
+		return true, L["Te llevo en cuanto termine la pelea."]
+	end
 	local tabs = E.GetTabs and E.GetTabs() or {}
 	for i, t in ipairs(tabs) do
 		if t.guideId == gid then
@@ -1089,8 +1095,8 @@ end
 
 -- ¿Estás en esa zona (o en una parte de ella)?
 function F.EstasEn(mapa)
-	local C = A.Compat
-	local ok, aqui = pcall(function() return C and C.GetPlayerMapPosition and C.GetPlayerMapPosition() end)
+	local Cl = N.Cliente
+	local ok, aqui = pcall(function() return Cl and Cl.PosicionEnMapa and Cl.PosicionEnMapa() end)
 	aqui = ok and aqui or nil
 	if type(aqui) ~= "number" then return false end
 	if aqui == mapa then return true end
@@ -1126,7 +1132,7 @@ local MOTIVO = {
 	nosource = L["No se conoce de dónde sale."],
 	noguide = L["No hay un camino que Alfa pueda guiar para esto."],
 	nolocation = L["No se sabe en qué lugar está."],
-	combat = L["Se puede al salir de combate."],
+	combat = L["Te llevo en cuanto termine la pelea."],
 }
 
 -- Al empezar a seguir algo: la ventana de seguimiento a la vista y las de
@@ -1161,7 +1167,15 @@ function F.Guiar(kind, id, fila, dueno, porOmision)
 	if porOmision and fila and F.EsRecoleccion(kind, id) then fila = nil end
 	local L2 = Lk()
 	if not (L2 and L2.Guide) then return false, L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] end
-	if InCombatLockdown() then return false, MOTIVO.combat end
+	if InCombatLockdown() then
+		-- 1.4.8 (U26): «Guíame» en combate te lleva al terminar la pelea.
+		N.FueraDeCombate("enciclopedia.guiar", function()
+			-- Sin el botón (dueno): al terminar no sale un menú de golpe; va al lugar recomendado.
+			local _, msg = F.Guiar(kind, id, fila, nil, porOmision)
+			if msg then N.Imprimir(msg) end
+		end)
+		return true, L["Te llevo en cuanto termine la pelea."]
+	end
 	-- 1.3.9 (oficios): un mineral o una hierba va a la mejor zona por tu nivel y
 	-- facción, con una ruta por sus puntos (Recolección, Llevar.lua), no a un punto suelto.
 	local AR = rawget(_G, "AlfaRecoleccion")
@@ -1205,9 +1219,9 @@ end
 -- El enlace en el chat: el del juego, o uno armado con el nombre del Codex.
 function F.Enlace(kind, id)
 	if M.ES_OBJETO[kind] or kind == "item" then
-		local link = A.Compat.ItemLink(id)
+		local link = N.Cliente.EnlaceObjeto(id)
 		if link then return link end
-		A.Compat.RequestItem(id)
+		N.Cliente.PedirObjeto(id)
 		local _, q = colorObjeto(id)
 		local hex = "ffffffff"
 		if C_Item and C_Item.GetItemQualityColor then

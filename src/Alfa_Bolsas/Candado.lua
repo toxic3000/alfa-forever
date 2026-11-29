@@ -458,6 +458,26 @@ do
 	end
 end
 
+-- 1.4.8: la venta y las marcas propias de Alfa (Alfa_Comodidades/Calidad.lua y
+-- Mercader.lua) tampoco tocan lo que tiene candado. Alfa_Comodidades carga
+-- después de Bolsas: se registra al cargarse y, por si acaso, al entrar.
+local function protegerEnComodidades()
+	local C = rawget(_G, "AlfaComodidades")
+	if type(C) ~= "table" or type(C.Proteger) ~= "function" then return false end
+	C.Proteger("candado", function(id)
+		local ok, si = pcall(Cd.ProtegeID, id)
+		return ok and si and "candado" or nil
+	end)
+	return true
+end
+Cd.ProtegerEnComodidades = protegerEnComodidades
+if not protegerEnComodidades() then
+	N.Evento("ADDON_LOADED", function(_, nombre)
+		if nombre == "Alfa_Comodidades" then protegerEnComodidades() end
+	end)
+	N.Evento("PLAYER_LOGIN", protegerEnComodidades)
+end
+
 ---------------------------------------------------------------------------
 -- Borrar: el cuadro del juego no deja
 ---------------------------------------------------------------------------

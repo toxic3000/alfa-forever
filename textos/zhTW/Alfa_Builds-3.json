@@ -66,7 +66,6 @@
  "No hay un build con este estilo para lo que elegiste: Alfa usa el más cercano.": "你的選擇沒有這種風格的配點：Alfa 會使用最接近的一個。",
  "No quedan puntos libres.": "沒有剩餘的未分配點數。",
  "No se aplicaron los talentos": "天賦未套用",
- "No se pudo abrir el Codex de Alfa (la base de objetos). Revisa que el addon Alfa Codex esté activado.": "無法開啟 Alfa 的 Codex（物品資料庫）。請確認 Alfa Codex 插件已啟用。",
  "No se pudo comprar: %s": "無法點出：%s",
  "No tienes puntos libres. El siguiente talento del plan (%s) te toca hacia el nivel %d.": "你沒有未分配的點數。規劃中的下一個天賦（%s）大約在等級 %d 時點。",
  "Nombre del hechizo": "法術名稱",
@@ -118,5 +117,6 @@
  "Precisión con hechizos": "法術命中",
  "Primero defensa: paras muchos más golpes y descansas menos.": "防禦優先：招架更多攻擊，休息更少。",
  "Primeros auxilios": "急救",
- "Principal": "主要"
+ "Principal": "主要",
+ "No pude abrir la lista de objetos de Alfa. Revisa Alfa: te digo qué prender.": "無法開啟 Alfa 的物品清單。檢查 Alfa：我會告訴你該開啟什麼。"
 }

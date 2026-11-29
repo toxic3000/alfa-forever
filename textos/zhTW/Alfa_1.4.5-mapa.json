@@ -1,9 +1,7 @@
 {
- "1. Dentro de una mazmorra, la M abre el mapa de Alfa.\n2. Sal de la mazmorra y aprieta M; luego /reload y otra vez M.\n3. Dentro, cambia tu tecla del mapa en el menú de teclas del juego.\nFunciona si: fuera siempre abre el mapa del juego, y dentro la tecla nueva abre el de Alfa. Si algo quedó tomado, /alfa errores lo dice y ya se devolvió.": "1. 在地城裡，M 打開 Alfa 的地圖。\n2. 離開地城按 M；然後 /reload 再按 M。\n3. 在裡面，到遊戲的按鍵設定裡換掉地圖鍵。\n成功標準：外面總是打開遊戲地圖，裡面新鍵打開 Alfa 的地圖。若有殘留，/alfa errores 會說明且已自動還原。",
  "1. Dos de la hermandad prenden «Compartir las salas que aprendo con mi hermandad» en Ajustes > Mazmorras.\n2. Uno vence a un jefe y sale de la mazmorra.\n3. El otro entra a esa mazmorra por primera vez y va a esa sala.\nFunciona si: su mapa dice «Estás por aquí» en esa sala.": "1. 兩名公會成員在 設定 > 地城 中打開「與公會共享我學到的房間」。\n2. 一人擊敗首領後離開地城。\n3. 另一人第一次進入該地城並走到那個房間。\n成功標準：他的地圖在那個房間顯示「你在這附近」。",
  "1. En Curación > Color elige «Un solo color» y toca «Elegir color».\n2. Elige un color y cierra el selector.\n3. Abre el banco y compra una casilla (o cualquier botón del juego que pida un clic tuyo).\n4. Escribe /alfa errores.\nFunciona si: el color se pone, el juego no bloquea nada después y /alfa errores no dice «ShowUIPanel». Si lo dice, Alfa ya cambió solo a la forma segura: prueba otra vez.": "1. 在 治療 > 顏色 中選「單一顏色」並點「選擇顏色」。\n2. 選一個顏色並關閉選擇器。\n3. 打開銀行並購買一個欄位（或任何需要你點擊的遊戲按鈕）。\n4. 輸入 /alfa errores。\n成功標準：顏色生效，之後遊戲不攔截任何操作，/alfa errores 沒有「ShowUIPanel」。如果有，Alfa 已自動改用安全方式：再試一次。",
  "1. En una mazmorra de varios pisos, ve a un piso donde no esté el siguiente jefe.\n2. Mira la brújula y toca «Ver ese piso».\nFunciona si: dice «Sube» o «Baja» bien (no al revés) y el mapa se abre en el piso del jefe.": "1. 在多層的地城裡，去下一個首領不在的樓層。\n2. 看指南針並點「查看那層」。\n成功標準：正確顯示「往上走」或「往下走」（不顛倒），地圖在首領所在樓層打開。",
- "1. Entra a una mazmorra por su puerta (no con /reload dentro).\n2. Abre su mapa.\nFunciona si: la entrada sale marcada y el camino punteado empieza en ella (si el juego no da tu posición, sale cuando Alfa ya conoce la sala de la entrada).": "1. 從門口進入地城（不要在裡面 /reload）。\n2. 打開它的地圖。\n成功標準：入口被標出，虛線路線從那裡開始（若遊戲不給你的位置，等 Alfa 認識入口房間後才出現）。",
  "1. Entra a una mazmorra y abre su mapa (M).\n2. Mira si salen las calaveras numeradas de sus jefes.\n3. Escribe /alfa errores.\nFunciona si: salen los jefes, o si no salen, /alfa errores dice en qué mazmorra el juego no los trae y el mapa dice que Alfa los aprende al pelear.": "1. 進入地城並打開它的地圖（M）。\n2. 看看首領的編號骷髏是否出現。\n3. 輸入 /alfa errores。\n成功標準：首領出現；如果沒有，/alfa errores 會說明遊戲在哪個地城沒提供，地圖也會說 Alfa 在戰鬥中學習。",
  "Abre el mapa de la mazmorra en el piso del siguiente jefe.": "在下一個首領所在的樓層打開地城地圖。",
  "Alfa aprendió su lugar al pelear con él.": "Alfa 在戰鬥中記住了它的位置。",
@@ -38,5 +36,7 @@
  "Sube o baja en la brújula": "指南針上的上樓或下樓",
  "Sube: el siguiente jefe está arriba, en %s.": "往上走：下一個首領在上面的%s。",
  "Ver ese piso": "查看那層",
- "Ya cayó.": "已擊敗。"
+ "Ya cayó.": "已擊敗。",
+ "1. Dentro de una mazmorra, la M abre el mapa de Alfa.\n2. Sal de la mazmorra y aprieta M; luego recarga la interfaz (o vuelve a entrar al juego) y otra vez M.\n3. Dentro, cambia tu tecla del mapa en el menú de teclas del juego.\nFunciona si: fuera siempre abre el mapa del juego, y dentro la tecla nueva abre el de Alfa. Si algo quedó tomado, /alfa errores lo dice y ya se devolvió.": "1. 在地城裡，M 打開 Alfa 的地圖。\n2. 離開地城按 M；然後重新載入介面（或重新進入遊戲）再按 M。\n3. 在裡面，到遊戲的按鍵設定裡換掉地圖鍵。\n成功標準：外面總是打開遊戲地圖，裡面新鍵打開 Alfa 的地圖。若有殘留，/alfa errores 會說明且已自動還原。",
+ "1. Entra a una mazmorra por su puerta (no recargando la interfaz ya dentro).\n2. Abre su mapa.\nFunciona si: la entrada sale marcada y el camino punteado empieza en ella (si el juego no da tu posición, sale cuando Alfa ya conoce la sala de la entrada).": "1. 從門口進入地城（不要在裡面重新載入介面）。\n2. 打開它的地圖。\n成功標準：入口被標出，虛線路線從那裡開始（若遊戲不給你的位置，等 Alfa 認識入口房間後才出現）。"
 }

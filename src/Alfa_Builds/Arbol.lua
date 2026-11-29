@@ -2,9 +2,15 @@
 --
 -- Forever usa un árbol de C_Traits por clase (tres ramas, filas que piden
 -- puntos en la rama y flechas). Aquí se lee el árbol vivo, se resuelven los
--- talentos de un build (por spellID, luego por el nombre en inglés de la foto
--- del motor y luego por el nombre en el idioma del cliente), se calcula el
+-- talentos de un build (por spellID, luego por el nombre guardado o en
+-- inglés, y luego por el nombre en el idioma del cliente), se calcula el
 -- avance y se aplica el plan comprando rangos y confirmando la configuración.
+--
+-- 1.4.8: todo sale del juego, sin la foto del árbol del motor. Las filas y
+-- columnas salen de la posición de cada nodo (posX/posY); la última lectura
+-- se guarda por clase (N.Datos("builds").arboles[CLASE]) para dibujar el plan
+-- mientras el juego no da el árbol. Un cliente sin C_Traits se lee con la
+-- API clásica (GetNumTalentTabs, GetTalentInfo, GetTalentPrereqs).
 --
 --   T.Leer() -> vivo | nil, razon     ("sinapi" | "sinconfig" | "sinarbol")
 --   T.Resolver(build, vivo) -> res    { nodo = spell -> nodeID, faltan, recorte }
@@ -13,19 +19,21 @@
 --   T.Aplicar(plan, alTerminar) -> ok, razon
 --   T.Disposicion(vivo) -> { specs, nodos, flechas } para dibujar
 --   T.Actual() -> vivo (en caché, se renueva con los eventos de talentos)
+--   T.LeerClasico() -> vivo | nil, "sinapi"   (la API clásica de talentos)
+--   T.Foto() -> la última lectura guardada de tu clase | nil
 --
 -- Todas las llamadas al cliente pasan por pcall y por Compat.Readable: un
 -- valor secreto se lee como desconocido. Nada de esto corre en combate.
 
 local ADDON, M = ...
-local A, L = M.A, M.L
+local N, L = M.N, M.L
 local T = {}
 M.Arbol = T
 
 local type, pairs, ipairs, pcall, tonumber = type, pairs, ipairs, pcall, tonumber
 
 local function R(v)
-	if A.Compat and A.Compat.Readable then return A.Compat.Readable(v) end
+	if AlfaNucleo.Cliente.Legible then return AlfaNucleo.Cliente.Legible(v) end
 	return v
 end
 
@@ -36,13 +44,67 @@ local function llamar(fn, ...)
 	return nil
 end
 
--- La foto del árbol que trae el motor (Alfa/Talents/Builds.lua): filas,
--- columnas, flechas y nombres en inglés. Solo la clase del jugador.
+-- La última lectura del árbol vivo de tu clase (guardada por Alfa): filas,
+-- columnas, flechas, hechizos y nombres. -> { tree, specs, nodes, edges } | nil
 local function foto()
-	local Tal = A.Talents
-	return Tal and Tal.Data and Tal.Data() or nil
+	local clase = M.ClaseJugador and M.ClaseJugador()
+	local d = clase and N.Datos(M.ID)
+	local t = d and type(d.arboles) == "table" and d.arboles[clase]
+	return type(t) == "table" and type(t.nodes) == "table" and t or nil
 end
 T.Foto = foto
+
+-- Filas y columnas de cada rama a partir de la posición de sus nodos: el paso
+-- de la rejilla es la menor distancia entre dos posiciones distintas.
+local function paso(valores)
+	table.sort(valores)
+	local rango = #valores > 1 and (valores[#valores] - valores[1]) or 0
+	local junto = math.max(1, rango * 0.04)
+	local p
+	for i = 2, #valores do
+		local g = valores[i] - valores[i - 1]
+		if g > junto and (not p or g < p) then p = g end
+	end
+	return p or 1, junto
+end
+
+local function rejilla(vivo)
+	local xs, ys, minX = {}, {}, {}
+	local minY
+	for _, n in pairs(vivo.nodos) do
+		if n.spec and n.x and n.y then
+			xs[#xs + 1], ys[#ys + 1] = n.x, n.y
+			if not minX[n.spec] or n.x < minX[n.spec] then minX[n.spec] = n.x end
+			if not minY or n.y < minY then minY = n.y end
+		end
+	end
+	if not minY then return end
+	local pasoX = paso(xs)
+	local pasoY = paso(ys)
+	for _, n in pairs(vivo.nodos) do
+		if n.spec and n.x and n.y then
+			n.col = math.floor((n.x - minX[n.spec]) / pasoX + 0.5) + 1
+			n.fila = math.floor((n.y - minY) / pasoY + 0.5) + 1
+		end
+	end
+end
+
+-- Guarda la lectura (compacta) para la próxima vez.
+local function guardar(vivo)
+	local clase = M.ClaseJugador and M.ClaseJugador()
+	if not clase or vivo.clasico then return end
+	local d = N.Datos(M.ID)
+	d.arboles = type(d.arboles) == "table" and d.arboles or {}
+	local t = { tree = vivo.tree, specs = {}, nodes = {}, edges = {} }
+	for i, s in ipairs(vivo.specs) do t.specs[i] = s.nombre end
+	for id, n in pairs(vivo.nodos) do
+		if n.spec and n.fila and n.col then
+			t.nodes[id] = { spell = n.spell, max = n.max, spec = n.spec, row = n.fila, col = n.col, name = n.nombre }
+			for _, a in ipairs(n.flechas or {}) do t.edges[#t.edges + 1] = { id, a } end
+		end
+	end
+	if next(t.nodes) then d.arboles[clase] = t end
+end
 
 function T.Nombre(spell)
 	if not spell then return nil end
@@ -52,7 +114,7 @@ function T.Nombre(spell)
 end
 
 function T.Icono(spell)
-	return spell and A.Compat and A.Compat.SpellIcon and A.Compat.SpellIcon(spell) or nil
+	return spell and AlfaNucleo.Cliente.IconoHechizo and AlfaNucleo.Cliente.IconoHechizo(spell) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -128,8 +190,61 @@ end
 
 local cache, cacheRazon
 
+-- La API clásica: GetNumTalentTabs / GetTalentTabInfo / GetTalentInfo (nombre,
+-- ícono, fila, columna, rango, máximo) / GetTalentPrereqs (fila y columna del
+-- que hace falta antes). Nodo = rama * 100 + índice. Sin hechizos: se
+-- resuelve por el nombre.
+function T.LeerClasico()
+	local nTabs = N.LeerNumero(llamar(rawget(_G, "GetNumTalentTabs")))
+	local info = rawget(_G, "GetTalentInfo")
+	local cuantos = rawget(_G, "GetNumTalents")
+	if not (nTabs and nTabs > 0 and type(info) == "function" and type(cuantos) == "function") then return nil, "sinapi" end
+	local vivo = { config = nil, tree = nil, nodos = {}, porSpell = {}, porNombre = {}, specs = {}, clasico = true }
+	local gastados = 0
+	local enLugar = {}
+	for i = 1, nTabs do
+		local nombreRama, _, gastado = llamar(rawget(_G, "GetTalentTabInfo"), i)
+		vivo.specs[i] = { nombre = R(nombreRama), gastado = N.LeerNumero(gastado, 0), orden = i }
+		for j = 1, N.LeerNumero(llamar(cuantos, i), 0) do
+			local okInfo, nombre, icono, fila, col, rango, max = pcall(info, i, j)
+			if not okInfo then nombre = nil end
+			nombre = R(nombre)
+			if type(nombre) == "string" and nombre ~= "" then
+				local id = i * 100 + j
+				local n = { id = id, nombre = nombre, icono = R(icono), fila = N.LeerNumero(fila), col = N.LeerNumero(col),
+					max = N.LeerNumero(max, 0), activo = N.LeerNumero(rango, 0), spec = i, flechas = {}, disponible = true, flechaOk = true }
+				n.actual = n.activo
+				vivo.nodos[id] = n
+				vivo.porNombre[nombre] = vivo.porNombre[nombre] == nil and id or false
+				gastados = gastados + n.activo
+				if n.fila and n.col then enLugar[i .. ":" .. n.fila .. ":" .. n.col] = id end
+			end
+		end
+	end
+	local prereq = rawget(_G, "GetTalentPrereqs")
+	for id, n in pairs(vivo.nodos) do
+		local f, c = llamar(prereq, n.spec, id % 100)
+		local de = f and c and enLugar[n.spec .. ":" .. tostring(N.LeerNumero(f)) .. ":" .. tostring(N.LeerNumero(c))]
+		if de and vivo.nodos[de] then table.insert(vivo.nodos[de].flechas, id) end
+	end
+	if not next(vivo.nodos) then return nil, "sinarbol" end
+	vivo.gastados = gastados
+	local libres = N.LeerNumero(llamar(rawget(_G, "UnitCharacterPoints"), "player"))
+	if libres == nil then
+		local nivel = N.LeerNumero(UnitLevel("player"), 1)
+		libres, vivo.estimado = math.max(0, math.max(0, nivel - 9) - gastados), true
+	end
+	vivo.libres = libres
+	return vivo
+end
+
 function T.Leer()
-	if not (C_Traits and C_ClassTalents and C_Traits.GetTreeNodes) then return nil, "sinapi" end
+	local CT, CC = rawget(_G, "C_Traits"), rawget(_G, "C_ClassTalents")
+	if not (CT and CC and CT.GetTreeNodes) then
+		local v = T.LeerClasico()
+		if v then return v end
+		return nil, "sinapi"
+	end
 	local config = T.Config()
 	if not config then return nil, "sinconfig" end
 	local tree = arbolDe(config)
@@ -189,6 +304,8 @@ function T.Leer()
 		vivo.estimado = true
 	end
 	vivo.cambiosPendientes = R(llamar(C_Traits.ConfigHasStagedChanges, config)) and true or false
+	rejilla(vivo)
+	guardar(vivo)
 	return vivo
 end
 
@@ -207,7 +324,7 @@ function T.Invalidar() cache, cacheRazon = nil, nil end
 -- Resolver un build a los nodos vivos
 ---------------------------------------------------------------------------
 
--- Nodo de la foto por spell o por nombre en inglés.
+-- Nodo de la lectura guardada por spell o por nombre.
 local function enFoto(spell, nombre)
 	local f = foto()
 	if not f then return nil end
@@ -242,6 +359,8 @@ function T.Resolver(build, vivo)
 			if not id then
 				local local_ = T.Nombre(spell)
 				local hit = local_ and vivo.porNombre[local_]
+				-- Sin el hechizo en tu idioma, el nombre que trae el build (inglés).
+				if not hit and nombreDe[spell] then hit = vivo.porNombre[nombreDe[spell]] end
 				if hit then id = hit end
 			end
 			if id then
@@ -478,8 +597,8 @@ end
 -- Disposición para dibujar el árbol
 ---------------------------------------------------------------------------
 
--- El nombre de la rama i en tu idioma (Builds/<Clase>.lua): la foto del motor
--- los trae en inglés ("Arms", "Feral Combat").
+-- El nombre de la rama i en tu idioma (Builds/<Clase>.lua): el del juego puede
+-- faltar (lectura guardada) o venir en otro idioma.
 local function nombreRama(i)
 	local dc = M.DatosClase and M.DatosClase()
 	for _, sp in pairs(dc and dc.especialidades or {}) do
@@ -491,9 +610,8 @@ T.NombreRama = nombreRama
 
 -- -> { specs = { { nombre, gastado } }, nodos = { { id, spec, fila, col, spell, nombre, icono, max, activo } },
 --      flechas = { { de, a } }, filas, columnas }
--- Filas y columnas de la foto del motor; un nodo vivo que la foto no tiene
--- toma la fila de un nodo conocido a la misma altura (posY) y la columna de
--- uno a la misma posX, o la más cercana.
+-- Filas y columnas de la posición de cada nodo vivo (rejilla) o, si el nodo
+-- no la trae, de la lectura guardada.
 function T.Disposicion(vivo)
 	local f = foto()
 	local d = { specs = {}, nodos = {}, flechas = {}, filas = 7, columnas = 4 }
@@ -504,7 +622,6 @@ function T.Disposicion(vivo)
 	for i, nom in ipairs(nombresSpec) do
 		if not d.specs[i] then d.specs[i] = { nombre = nombreRama(i) or nom, gastado = 0 } end
 	end
-	local filaY, colX = {}, {}
 	local puestos = {}
 	local function agregar(n)
 		d.nodos[#d.nodos + 1] = n
@@ -513,38 +630,15 @@ function T.Disposicion(vivo)
 		if n.col > d.columnas then d.columnas = n.col end
 	end
 	if vivo then
-		local sinFoto = {}
 		for id, n in pairs(vivo.nodos) do
 			local fn = f and f.nodes[id]
-			if fn and n.spec == nil then n.spec = fn.spec end
-			if fn then
-				agregar({ id = id, spec = n.spec or fn.spec, fila = fn.row, col = fn.col, spell = n.spell or fn.spell,
-					nombre = n.nombre or T.Nombre(n.spell or fn.spell) or fn.name, icono = n.icono, max = n.max, activo = n.activo })
-				local s = n.spec or fn.spec
-				if n.y then filaY[s .. ":" .. n.y] = fn.row end
-				if n.x then colX[s .. ":" .. n.x] = fn.col end
-			elseif n.spec and n.x and n.y then
-				sinFoto[#sinFoto + 1] = n
+			local spec = n.spec or (fn and fn.spec)
+			local fila, col = n.fila or (fn and fn.row), n.col or (fn and fn.col)
+			if spec and fila and col then
+				agregar({ id = id, spec = spec, fila = fila, col = col, spell = n.spell or (fn and fn.spell),
+					nombre = n.nombre or T.Nombre(n.spell or (fn and fn.spell)) or (fn and fn.name), icono = n.icono,
+					max = n.max, activo = n.activo })
 			end
-		end
-		for _, n in ipairs(sinFoto) do
-			local fila = filaY[n.spec .. ":" .. n.y]
-			local col = colX[n.spec .. ":" .. n.x]
-			if not (fila and col) then
-				-- La más cercana por posición entre los nodos de su rama.
-				local bestF, dF, bestC, dC
-				for _, m in ipairs(d.nodos) do
-					local v = vivo.nodos[m.id]
-					if m.spec == n.spec and v and v.x and v.y then
-						local dy, dx = math.abs(v.y - n.y), math.abs(v.x - n.x)
-						if not dF or dy < dF then bestF, dF = m.fila, dy end
-						if not dC or dx < dC then bestC, dC = m.col, dx end
-					end
-				end
-				fila, col = fila or bestF or 1, col or bestC or 1
-			end
-			agregar({ id = n.id, spec = n.spec, fila = fila, col = col, spell = n.spell, nombre = n.nombre,
-				icono = n.icono, max = n.max, activo = n.activo })
 		end
 		for id, n in pairs(vivo.nodos) do
 			for _, to in ipairs(n.flechas or {}) do
@@ -571,17 +665,26 @@ function T.NodoFoto(id)
 	return f and f.nodes[id]
 end
 
--- Sin árbol vivo (pantalla de carga, cliente sin C_Traits): se resuelve
--- contra la foto del motor para poder dibujar el plan.
+-- Sin árbol vivo (pantalla de carga): se resuelve contra la última lectura
+-- guardada para poder dibujar el plan (o, si no hay, con la API clásica).
 function T.VivoDeFoto()
 	local f = foto()
-	if not f then return nil end
+	if not f then
+		local v = T.LeerClasico()
+		if v then v.foto = true end
+		return v
+	end
 	local vivo = { config = nil, tree = f.tree, nodos = {}, porSpell = {}, porNombre = {}, specs = {}, libres = 0, gastados = 0, foto = true }
 	for i, nom in ipairs(f.specs or {}) do vivo.specs[i] = { nombre = nombreRama(i) or nom, gastado = 0 } end
 	for id, fn in pairs(f.nodes) do
-		vivo.nodos[id] = { id = id, spell = fn.spell, nombre = T.Nombre(fn.spell) or fn.name, max = fn.max, activo = 0, actual = 0, spec = fn.spec, flechas = {} }
-		vivo.porSpell[fn.spell] = id
-		vivo.porSpell[fn.spell .. "#" .. fn.max] = id
+		local nombre = T.Nombre(fn.spell) or fn.name
+		vivo.nodos[id] = { id = id, spell = fn.spell, nombre = nombre, max = fn.max, activo = 0, actual = 0, spec = fn.spec,
+			fila = fn.row, col = fn.col, flechas = {} }
+		if fn.spell then
+			vivo.porSpell[fn.spell] = id
+			vivo.porSpell[fn.spell .. "#" .. (fn.max or 0)] = id
+		end
+		if nombre then vivo.porNombre[nombre] = vivo.porNombre[nombre] == nil and id or false end
 	end
 	for _, e in ipairs(f.edges or {}) do
 		local n = vivo.nodos[e[1]]

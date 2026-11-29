@@ -189,7 +189,7 @@ PASO("6. «Copiar el nombre» en el clic derecho", function()
   if not b then return end
   REVISA(raiz.divisores == 1, "lo de Alfa en el menú lleva " .. raiz.divisores .. " líneas (debe ser una sola)")
   local copiado
-  con(A.UI, { ShowCopy = function(titulo, t) copiado = t end }, function() b.fn() end)
+  con(AlfaNucleo.Kit, { Copiar = function(titulo, t) copiado = t end }, function() b.fn() end)
   REVISA(copiado == "Ana", "no abrió el cuadro de copiar con el nombre: " .. tostring(copiado))
   A.Set("comodidades.copiarNombre", false)
   REVISA(not boton(abrirMenu("MENU_UNIT_FRIEND", { name = "Ana" }), "Copiar el nombre"), "apagado, siguió en el menú")

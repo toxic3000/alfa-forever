@@ -441,6 +441,14 @@ def i_comunidad(l):
     l.linea((4, 21), (16, 27), (28, 21))
 
 
+def i_capas(l):
+    # Capas del mapa (1.4.8, U52): la de arriba llena (la que ves) y dos
+    # debajo. Ya no comparte dibujo con la comunidad (tres en trazo).
+    l.lleno((16, 3.5), (29, 10.5), (16, 17.5), (3, 10.5))
+    l.linea((4, 16), (16, 22), (28, 16))
+    l.linea((4, 21.5), (16, 27.5), (28, 21.5))
+
+
 def i_descubrir(l):
     # Ojo: dos arcos y la pupila.
     l.arco(16, 30, 18.5, 228, 312)
@@ -495,7 +503,7 @@ ICONOS = {
     "ic-cerrar": i_cerrar, "ic-mas": i_mas, "ic-filtro": i_filtro, "ic-lista": i_lista,
     "ic-rejilla": i_rejilla, "ic-seguir": i_seguir, "ic-nivel": i_nivel, "ic-comodidades": i_comodidades,
     "ic-misiones": i_misiones, "ic-apariencia": i_apariencia, "ic-mando": i_mando, "ic-grabar": i_grabar,
-    "ic-conexiones": i_conexiones, "ic-comunidad": i_comunidad, "ic-descubrir": i_descubrir,
+    "ic-conexiones": i_conexiones, "ic-comunidad": i_comunidad, "ic-capas": i_capas, "ic-descubrir": i_descubrir,
     "ic-ventana": i_ventana, "ic-lobo": i_lobo, "ic-reloj": i_reloj, "ic-candado": i_candado,
     "ic-paisaje": i_paisaje,
 }

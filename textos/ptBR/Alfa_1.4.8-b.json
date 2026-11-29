@@ -1,0 +1,22 @@
+{
+ "Al texto le falta un pedazo o le cambió algo. No toqué nada: copia otra vez todo lo que da «Exportar».": "Falta um pedaço do texto ou algo nele mudou. Não mexi em nada: copie de novo tudo o que \"Exportar\" dá.",
+ "Todo el texto de Alfa un poco más grande.": "Todo o texto do Alfa um pouco maior.",
+ "Texto blanco, fondos opacos y bordes marcados.": "Texto branco, fundos opacos e bordas marcadas.",
+ "Colores que se distinguen sin el rojo y el verde.": "Cores que se distinguem sem o vermelho e o verde.",
+ "Versiones anteriores": "Versões anteriores",
+ "Para toda Alfa": "Para todo o Alfa",
+ "Buscar un atajo": "Buscar um atalho",
+ "Todos tus atajos tienen tecla": "Todos os seus atalhos têm tecla",
+ "Ningún atajo con ese nombre": "Nenhum atalho com esse nome",
+ "Nada por ponerle: ya está todo a la mano.": "Nada para definir: já está tudo à mão.",
+ "Busca por lo que hace o por su tecla, como «mapa» o «Ctrl».": "Busque pelo que ele faz ou pela tecla, como \"mapa\" ou \"Ctrl\".",
+ "Para ver cuánto procesador usa cada parte, el juego tiene que medirlo, y eso lo hace un poco más lento. Escribe /alfa rendimiento medir y, al terminar, /alfa rendimiento normal.": "Para ver quanta CPU cada parte usa, o jogo precisa medir, e isso o deixa um pouco mais lento. Digite /alfa rendimiento medir e, ao terminar, /alfa rendimiento normal.",
+ "La medida del procesador ya está prendida.": "A medição da CPU já está ligada.",
+ "La medida del procesador ya está apagada.": "A medição da CPU já está desligada.",
+ "El juego no dejó cambiar la medida del procesador.": "O jogo não deixou mudar a medição da CPU.",
+ "Inténtalo otra vez en un momento, o recarga la interfaz con el botón.": "Tente de novo em um momento, ou recarregue a interface com o botão.",
+ "¿Dudas? Lya te explica esta página con sus preguntas.": "Dúvidas? A Lya explica esta página com as perguntas dela.",
+ "+%s XP (%s de tu descanso)": "+%s XP (%s do seu descanso)",
+ "De tu descanso: %s XP.": "Do seu descanso: %s XP.",
+ "Actualízala con la app de CurseForge o con el zip más reciente, y luego cierra y vuelve a abrir el juego.": "Atualize com o app do CurseForge ou com o zip mais recente, e depois feche e abra o jogo de novo."
+}

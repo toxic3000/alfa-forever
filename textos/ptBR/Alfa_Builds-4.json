@@ -36,7 +36,6 @@
  "No hay un build con este estilo para lo que elegiste: Alfa usa el más cercano.": "Não há uma build com este estilo para o que você escolheu: o Alfa usa a mais próxima.",
  "No quedan puntos libres.": "Não restam pontos livres.",
  "No se aplicaron los talentos": "Os talentos não foram aplicados",
- "No se pudo abrir el Codex de Alfa (la base de objetos). Revisa que el addon Alfa Codex esté activado.": "Não foi possível abrir o Codex do Alfa (a base de itens). Confira se o addon Alfa Codex está ativado.",
  "No se pudo comprar: %s": "Não foi possível comprar: %s",
  "No tienes puntos libres. El siguiente talento del plan (%s) te toca hacia el nivel %d.": "Você não tem pontos livres. O próximo talento do plano (%s) chega por volta do nível %d.",
  "Nombre del hechizo": "Nome do feitiço",
@@ -138,5 +137,6 @@
  "Se quita de tu lista. Si lo necesitas otra vez, vuelve a importar su cadena.": "Ela sai da sua lista. Se precisar de novo, importe o código dela outra vez.",
  "Se saltan (no están en tu árbol): %s.": "Pulados (não estão na sua árvore): %s.",
  "Se ve cuando tienes un enemigo seleccionado, antes de empezar la pelea.": "Aparece quando você tem um inimigo selecionado, antes de começar a luta.",
- "Seccionar puede inmovilizar al rival: no se te escapa.": "Hamstring pode imobilizar o rival: ele não escapa."
+ "Seccionar puede inmovilizar al rival: no se te escapa.": "Hamstring pode imobilizar o rival: ele não escapa.",
+ "No pude abrir la lista de objetos de Alfa. Revisa Alfa: te digo qué prender.": "Não consegui abrir a lista de itens do Alfa. Verifique o Alfa: eu digo o que ligar."
 }

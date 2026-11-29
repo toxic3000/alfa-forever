@@ -10,7 +10,6 @@
  "Editar": "Modifier",
  "Efecto activo": "Effet actif",
  "Ej.: Comprar bolsas de 10 casillas": "Ex. : Acheter des sacs de 10 emplacements",
- "El Codex no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Le Codex ne sait pas d'où elle vient ; si vous l'avez déjà, vous la voyez dans votre collection de montures.",
  "El Legado se abre con tu primer punto (casi siempre, al llegar a nivel 25), con la tecla Y o con su botón del menú.": "L'Héritage se débloque avec votre premier point (presque toujours en atteignant le niveau 25), avec la touche Y ou son bouton du menu.",
  "El aro y la cabecera del minimapa con tu estilo.": "L'anneau et l'en-tête de la minicarte à ton style.",
  "El borde del minimapa, redondo o cuadrado («Minimapa cuadrado», arriba), y la barra con la zona y la hora toman el estilo que elijas, como la ventana del mapa. Al apagarlo vuelve el de siempre.": "La bordure de la minicarte, ronde ou carrée (« Minicarte carrée », au-dessus), et la barre avec la zone et l'heure prennent le style choisi, comme la fenêtre de la carte. Désactivé, l'habituel revient.",
@@ -199,7 +198,6 @@
  "Las profesiones de recolección dan oro desde el nivel 1. ¡Hierbas o minería!": "Les métiers de récolte rapportent de l'or dès le niveau 1. Herboristerie ou minage !",
  "Las que me faltan": "Celles qui me manquent",
  "Las que tengo": "Celles que j'ai",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, sin /reload.": "Les fenêtres de discussion, leurs onglets et le champ de saisie prennent le style choisi ci-dessous et changent avec lui. Désactivé, la discussion habituelle revient, sans /reload.",
  "Lee los objetivos de la misión antes de salir: te ahorras vueltas.": "Lis les objectifs de la quête avant de partir : tu éviteras des allers-retours.",
  "Legado": "Héritage",
  "Letra del estilo": "Police du style",
@@ -244,5 +242,7 @@
  "Lugar: %s": "Lieu : %s",
  "Lya": "Lya",
  "Lya en tu pantalla": "Lya sur ton écran",
- "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "Le maître de vol, l'auberge, la réparation, la banque... le plus proche (/alfa cerca ayuda)."
+ "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "Le maître de vol, l'auberge, la réparation, la banque... le plus proche (/alfa cerca ayuda).",
+ "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa ne sait pas encore d'où elle vient ; si tu l'as déjà, tu la vois dans ton journal des montures.",
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "Les fenêtres de discussion, leurs onglets et la zone de saisie prennent le style choisi ci-dessous et changent avec lui. Désactivé, le chat habituel revient aussitôt."
 }

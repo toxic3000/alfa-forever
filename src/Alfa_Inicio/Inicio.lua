@@ -437,7 +437,7 @@ local function nuevoSaludo(padre)
 	b.Brillo = b:CreateTexture(nil, "BACKGROUND", nil, 2)
 	b.Brillo:SetAllPoints(b)
 	-- (la textura blanca del tema: en el juego y en el banco el degradado la tiñe)
-	b.Brillo:SetTexture(A.Theme and A.Theme.Media and A.Theme.Media("white") or "Interface\\Buttons\\WHITE8X8")
+	b.Brillo:SetTexture(K.Medio and K.Medio("white") or "Interface\\Buttons\\WHITE8X8")
 	K.Pintar(b.Brillo, function(t)
 		local r, g, bl = K.Color("acento")
 		if t.SetGradient and CreateColor then
@@ -787,12 +787,12 @@ local function distancia()
 	local t = Nav.GetTarget()
 	if type(t) ~= "table" then return nil end
 	local label = texto(t.label)
-	local Cp = A.Compat
+	local Cp = N.Cliente
 	if type(Cp) == "table" then
-		if type(Cp.IsInInstance) == "function" and Cp.IsInInstance() then
+		if type(Cp.EnInstancia) == "function" and Cp.EnInstancia() then
 			return L["En una instancia: la flecha vuelve al salir"], "neutro", nil
 		end
-		if type(Cp.IsOnTaxi) == "function" and Cp.IsOnTaxi() then
+		if type(Cp.EnVuelo) == "function" and Cp.EnVuelo() then
 			return L["En vuelo: la flecha sigue al bajar"], "neutro", label
 		end
 	end
@@ -1571,13 +1571,17 @@ function P.TarjetaSesion(e)
 	local mis = e.misiones or 0
 	if not e.maximo then
 		local xph = (e.ritmo and e.ritmo > 0) and e.ritmo or e.prom
-		partes[#partes + 1] = (xph and xph > 0) and format(L["%s XP/h"], miles(xph)) or L["XP/h: aún no"]
+		partes[#partes + 1] = (xph and xph > 0) and format(L["%s XP/h"], S.Aprox(miles(xph))) or L["XP/h: aún no"]
 	end
 	partes[#partes + 1] = format(L["+%s de oro"], N.Dinero(math.max(0, e.ganado or 0), true))
 	if mis > 0 then partes[#partes + 1] = N.Plural and N.Plural(mis, L["%d misión"], L["%d misiones"]) or format(L["%d misiones"], mis) end
 	local ayuda = { format(L["Empezó %s."], S.Cuando(e.inicio)) }
 	ayuda[#ayuda + 1] = mis == 1 and L["1 misión entregada"] or format(L["%d misiones entregadas"], mis)
-	if not e.maximo then ayuda[#ayuda + 1] = format(L["XP ganada: %s."], miles(e.xp or 0)) end
+	if not e.maximo then
+		ayuda[#ayuda + 1] = format(L["XP ganada: %s."], miles(e.xp or 0))
+		-- 1.4.8 (C35): lo que fue de tu descanso, aparte.
+		if (e.descansoXP or 0) >= 1 then ayuda[#ayuda + 1] = format(L["De tu descanso: %s XP."], miles(e.descansoXP)) end
+	end
 	ayuda[#ayuda + 1] = format(L["Oro ganado: %s. Gastado: %s."], N.Dinero(e.ganado or 0), N.Dinero(e.gastado or 0))
 	return { variante = "compacta", icono = "ic-reloj", titulo = L["Tu sesión"],
 		texto = table.concat(partes, DOT), valor = N.Duracion(e.dur or 0), colorValor = "acento",
@@ -1627,8 +1631,9 @@ local function numeros()
 		local ritmo = e.ritmo and e.ritmo > 0
 		lista[#lista + 1] = { variante = "compacta", icono = "ic-huella", titulo = L["XP por hora"],
 			texto = ritmo and L["Tu ritmo de los últimos 15 minutos"] or L["Gana un poco de XP y Alfa lo calcula"],
-			valor = ritmo and miles(e.ritmo) or "\226\128\148",
-			ayuda = format(L["Promedio de la sesión: %s XP por hora. XP ganada: %s."], miles(e.prom), miles(e.xp)) }
+			valor = ritmo and S.Aprox(miles(e.ritmo)) or "\226\128\148",
+			ayuda = format(L["Promedio de la sesión: %s XP por hora. XP ganada: %s."], miles(e.prom), miles(e.xp))
+				.. (((e.descansoXP or 0) >= 1) and ("\n" .. format(L["De tu descanso: %s XP."], miles(e.descansoXP))) or "") }
 		-- 1.3.7: con tus misiones listas y tu descanso (Subir.lua, 99 y 169).
 		local Sb = M.Subir
 		local d = Sb and Sb.Datos()
@@ -1644,7 +1649,7 @@ local function numeros()
 		if not subir then ayuda[#ayuda + 1] = L["El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP."] end
 		lista[#lista + 1] = { variante = "compacta", icono = "ic-nivel", titulo = L["Para subir de nivel"],
 			texto = (Sb and Sb.Texto(d)) or format(L["Te faltan %s XP para el nivel %d"], miles(e.falta), (e.nivel or 1) + 1),
-			valor = subir and (subir >= 360000 and L["más de 99 h"] or N.Duracion(subir, true)) or "\226\128\148",
+			valor = subir and (subir >= 360000 and L["más de 99 h"] or S.Aprox(N.Duracion(subir, true))) or "\226\128\148",
 			ayuda = table.concat(ayuda, "\n") }
 		-- 1.3.7: tu descanso a la vista (99).
 		if desc then

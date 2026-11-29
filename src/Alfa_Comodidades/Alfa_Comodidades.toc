@@ -9,6 +9,11 @@
 
 Textos.lua
 Comodidades.lua
+Calidad.lua
+Mercader.lua
+Marcas.lua
+Peticiones.lua
+Juego.lua
 Estilo.lua
 Misiones.lua
 Vuelo.lua

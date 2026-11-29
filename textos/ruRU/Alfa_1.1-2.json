@@ -119,7 +119,6 @@
  "La barra de acción, las barras extra, la de experiencia, el menú y las bolsas toman el estilo que elijas. Solo cambia su aspecto, fuera de combate; al apagarlo vuelven las del juego.": "Панель команд, дополнительные панели, полоса опыта, меню и сумки принимают выбранный стиль. Меняется только внешний вид, вне боя; если выключить — вернутся игровые.",
  "La caja donde escribes toma el estilo, con el borde de acento mientras escribes. En Clásico WoW queda la del juego.": "Поле ввода принимает стиль, с акцентной рамкой, пока ты пишешь. В стиле «Классический WoW» остается игровое.",
  "Las pestañas toman la letra y los colores del estilo; la elegida lleva la línea de acento. En Clásico WoW quedan las del juego.": "Вкладки принимают шрифт и цвета стиля; у выбранной — акцентная линия. В стиле «Классический WoW» остаются игровые.",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, sin /reload.": "Окна чата, их вкладки и поле ввода принимают стиль, выбранный ниже, и меняются вместе с ним. Если выключить — вернется обычный чат, без /reload.",
  "Letra del estilo": "Шрифт стиля",
  "Lo pequeño que hace el juego más cómodo: misiones, vuelos, minimapa, chat y barras con el estilo de Alfa, marcos, cuadro de información, probador, cámara y sonidos.": "Мелочи, которые делают игру удобнее: задания, полеты, мини-карта, чат и панели в стиле Alfa, рамки, подсказка, примерочная, камера и звуки.",
  "Los grifos (o dragones) a los lados de la barra principal.": "Грифоны (или виверны) по бокам главной панели.",
@@ -160,7 +159,6 @@
  "De clase": "Классовый",
  "De clase: %s": "Классовый: %s",
  "Del Legado": "Из «Наследия»",
- "El Codex no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Codex не знает, откуда он берется; если он у вас уже есть, он виден в журнале транспорта.",
  "El Legado se abre con tu primer punto (casi siempre, al llegar a nivel 25), con la tecla Y o con su botón del menú.": "«Наследие» открывается с первым очком (почти всегда на 25-м уровне), клавишей Y или кнопкой в меню.",
  "El juego no dice si la tienes": "Игра не сообщает, есть ли он у вас",
  "El juego no dio tus puntos todavía: se ven desde que ganas el primero.": "Игра еще не выдала ваши очки: они видны с момента, как вы заработаете первое.",
@@ -244,5 +242,7 @@
  "Tope por personaje": "Предел на персонажа",
  "Total": "Всего",
  "Tu clase la gana con esta cadena de misiones.": "Ваш класс получает его за эту цепочку заданий.",
- "Tu montura de clase": "Ваш классовый транспорт"
+ "Tu montura de clase": "Ваш классовый транспорт",
+ "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa пока не знает, откуда он берётся; если он у тебя уже есть, он виден в журнале транспорта.",
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "Окна чата, их вкладки и поле ввода получают стиль, выбранный ниже, и меняются вместе с ним. Если выключить, обычный чат вернётся сразу."
 }

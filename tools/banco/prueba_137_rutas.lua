@@ -33,6 +33,46 @@ FIRE_EVENT("PLAYER_ENTERING_WORLD", true, false)
 RUN_TIMERS(3)
 
 local A = AlfaNucleo.A
+-- 1.4.8: Rutas lee N.Cliente, no A.Compat. Lo que esta prueba pone en Compat
+-- lo ve también el cliente con su nombre nuevo, y vuelve igual al quitarlo.
+local function puenteCliente(Compat)
+  local Cl = AlfaNucleo and AlfaNucleo.Cliente
+  local NOMBRE = {
+    GetLogQuests = "MisionesDelDiario", IsQuestReadyForTurnIn = "ListaParaEntregar", IsOnQuest = "EnMision",
+    IsQuestCompleted = "MisionHecha", IsQuestFailed = "MisionFallida", IsQuestTrivial = "Trivial",
+    GetQuestLevel = "NivelMision", GetQuestTitle = "TituloMision", GetQuestObjectives = "ObjetivosMision",
+    ObjectiveLabel = "EtiquetaObjetivo", GetLogCap = "TopeDiario", RequestQuest = "PedirMision",
+    GetPlayerInfo = "Jugador", GetPlayerFaction = "Faccion", GetSkillRank = "RangoOficio",
+    GetSkillLineName = "NombreOficio", SKILL_LINES = "OFICIOS", IsSpellKnown = "ConoceHechizo",
+    IsPlayerSpell = "HechizoDelJugador", GetFactionStanding = "Reputacion", GetBindLocation = "Hogar",
+    GetMoney = "Dinero", InCombat = "EnCombate", MapToWorld = "MapaAMundo", WorldToMap = "MundoAMapa",
+    GetPlayerWorldPosition = "PosicionJugador", GetPlayerMapPosition = "PosicionEnMapa",
+    GetUnitMapPosition = "PosicionUnidad", GetUnitZone = "ZonaUnidad", GetContinentMap = "Continente",
+    MapName = "NombreMapa", GetMapName = "NombreMapaJuego", GetAreaName = "NombreArea",
+    GetPlayerFacing = "Orientacion", CanOpenWorldMap = "PuedeAbrirMapa", OpenWorldMap = "AbrirMapa",
+    IsInInstance = "EnInstancia", GetInstanceMapID = "MapaInstancia", IsOnTaxi = "EnVuelo",
+    RequestItem = "PedirObjeto", GetItemName = "NombreObjeto", GetItemQuality = "CalidadObjeto",
+    GetItemCount = "CuantosObjetos", ItemLink = "EnlaceObjeto", ItemIcon = "IconoObjeto",
+    ItemUsable = "ObjetoUsable", SpellIcon = "IconoHechizo", SpellLink = "EnlaceHechizo",
+    GetSpellCooldown = "RecargaHechizo", RequestSpell = "PedirHechizo", UnitFullName = "NombreCompleto",
+    GetNpcID = "IdPnj", SenderIsMe = "SoyYo", SenderIsUnit = "RemitenteEs", SenderName = "NombreRemitente",
+    Now = "Ahora", IsSecret = "Secreto", Readable = "Legible", AddOnPresent = "HayAddon",
+    IsShiftKeyDown = "Mayus", Supports = "Soporta",
+  }
+  local orig = {}
+  return setmetatable({}, {
+    __index = Compat,
+    __newindex = function(_, k, v)
+      local n = NOMBRE[k]
+      if n and Cl then
+        if orig[k] == nil then orig[k] = { compat = Compat[k], cliente = Cl[n] } end
+        if v == orig[k].compat then Cl[n] = orig[k].cliente orig[k] = nil else Cl[n] = v end
+      end
+      Compat[k] = v
+    end,
+  })
+end
+local COMPAT = puenteCliente(A.Compat)
 local N = AlfaNucleo
 local K = AlfaNucleo.Kit
 local Ru = NS_OF("Alfa_Rutas")
@@ -43,12 +83,15 @@ local Rs = Ru.Rastreador
 local NADA = {}
 local function con(t, campos, fn)
   local antes = {}
+  -- (el puente de Compat al cliente se escribe por su __newindex)
+  local leer = t == COMPAT and function(x, k) return x[k] end or rawget
+  local poner = t == COMPAT and function(x, k, v) x[k] = v end or rawset
   for k, v in pairs(campos) do
-    antes[k] = { v = rawget(t, k) }
-    if v == NADA then rawset(t, k, nil) else rawset(t, k, v) end
+    antes[k] = { v = leer(t, k) }
+    if v == NADA then poner(t, k, nil) else poner(t, k, v) end
   end
   local ok, e = pcall(fn)
-  for k, a in pairs(antes) do rawset(t, k, a.v) end
+  for k, a in pairs(antes) do poner(t, k, a.v) end
   if not ok then error(e, 0) end
 end
 
@@ -192,7 +235,7 @@ end)
 ---------------------------------------------------------------------------
 
 local Vt = Ru.Vuelta
-local Cp = A.Compat
+local Cp = COMPAT
 
 step("La Vuelta: cuenta igual, dice cuáles quedaron fuera, se guarda y suma", function()
   Vt.Reiniciar()
@@ -263,7 +306,9 @@ step("El aviso de nivel: la barra hacia la meta y «unos N»", function()
   local v = { index = 4, goals = { { t = "level", status = "active", xpLeft = 1400, subject = "12" } } }
   con(Nv, { DondeRinde = function() return { nombre = "Jabalí", nivel = 10, xp = 100, titulo = "La caza", p = {} } end,
     XPPorHora = function() return 3360 end }, function()
-    local d = Nv.Aviso(v, 4)
+    -- (sin descanso: con él, desde la 1.4.8, cada uno cuenta doble; prueba_148_rutas)
+    local d
+    con(_G, { GetXPExhaustion = function() return nil end }, function() d = Nv.Aviso(v, 4) end)
     check(d and d.texto and d.texto:find("unos 14 Jabalí", 1, true), "no dice «unos 14 Jabalí»: " .. tostring(d and d.texto))
   end)
 end)
@@ -351,7 +396,7 @@ step("«Ya llegaste» cuando la flecha lo dice", function()
   local T = { label = "La torre", map = 1411, x = 50, y = 50, r = 8 }
   local modo = "travel"
   con(Nav, { GetTarget = function() return T end, TargetOffset = function() return 5, 0 end, arrow = { GetMode = function() return modo end } }, function()
-    con(A, { Compat = { IsInInstance = function() return false end, IsOnTaxi = function() return false end } }, function()
+    con(COMPAT, { IsInInstance = function() return false end, IsOnTaxi = function() return false end }, function()
       local t = AlfaRuta.Distancia()
       check(t ~= "Ya llegaste", "dice «Ya llegaste» y la flecha sigue de viaje")
       modo = "arrived"

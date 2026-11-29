@@ -1,0 +1,733 @@
+-- Alfa - Builds: N.Equipo, el juicio de equipo propio de Alfa (toxic3000 / La Jauría). GPL-3.0.
+--
+-- 1.4.8: reemplaza al módulo de equipo del motor (Gear). Todo sale del juego
+-- (C_Item.GetItemInfo, C_Item.GetItemStats, lo que llevas puesto, tus
+-- talentos) y de los pesos escritos por Alfa (PesosAlfa.lua). Nada de bases de
+-- objetos de terceros: un objeto que el juego todavía no conoce se pide y, al
+-- llegar, se avisa con el mensaje "ALFA_EQUIPO".
+--
+-- N.Equipo (= AlfaNucleo.Equipo). Lo define Alfa_Builds: si está apagado,
+-- N.Equipo es nil y quien lo usa no da consejo de equipo (nunca un error).
+--
+--   E.Activo() -> bool                          (ajuste gear.enabled)
+--   E.Jugador() -> { clase, idClase, nivel, raza, idRaza, faccion } (solo leer)
+--   E.Info(enlaceOId) -> info | nil
+--       info = { id, enlace, inv, clase, subclase, nivelMin, calidad, nivelObjeto,
+--                stats = { str = 3, ... }, unico }   (solo leer)
+--       nil: no se equipa o el juego aún no lo conoce (se pide).
+--   E.DeRegistro(rec, id) -> info | nil         un registro con inv/class/subclass/req/stats/allow
+--   E.Usable(infoOEnlace) -> usable, razon, nivelMin
+--       razon: "class" | "armor" | "weapon" | "skill" | "dualwield" | nil
+--       (acepta también registros con inv, class, subclass, req, allow)
+--   E.PuedeLlevar(clase, claseObjeto, subclase) -> bool   (alguna vez, sin nivel)
+--   E.Puntuar(enlaceOInfo, pesos?, comoSegunda?) -> número | nil
+--   E.Comparar(enlace) -> r | nil
+--       r = { puntos, viejo, nuevo, delta, pct (nil con la ranura vacía), ranura,
+--             usable, razon, nivelMin, puesto (ya lo llevas), vacia }   (solo leer)
+--   E.EsMejora(enlace) -> bool, delta, pct     (te lo puedes poner ya y gana al menos gear.minUpgrade %)
+--   E.LlenaHueco(enlace) -> bool                (ranura vacía y no resta)
+--   E.Flecha(enlace) -> bool                    (la flecha de las bolsas: gear.bagArrows)
+--   E.Pesos(clase?, rama?, nivel?) -> pesos     (sin nada: los que se usan ahora)
+--   E.Rama() -> clave, etiqueta, fuente         ("ajuste" | "build" | "talentos" | "fabrica")
+--   E.PonerPesos(dueno, pesos, etiqueta, rama) ; E.QuitarPesos(dueno) ; E.PesosDe(dueno) -> pesos | nil
+--   E.TextoGanancia(pct) -> texto, grande ; E.NombreRanura(ranura) -> texto
+--   E.Ranuras(inv) -> { ranura, ... } | nil ; E.Invalidar(que)
+--
+-- Nada pesado en combate: las bolsas solo se recorren fuera de combate.
+
+local ADDON, M = ...
+local N, L = M.N, M.L
+local PA = M.PesosAlfa
+local E = {}
+N.Equipo = E
+M.Puntaje = E
+
+local type, pairs, ipairs, pcall, tonumber, tostring, next = type, pairs, ipairs, pcall, tonumber, tostring, next
+local floor, abs, format = math.floor, math.abs, string.format
+
+local function Cl() return N.Cliente or {} end
+local function leer(v) return N.Leer(v) end
+local function num(v) return N.LeerNumero(v) end
+
+local function llamar(fn, ...)
+	if type(fn) ~= "function" then return nil end
+	local ok, a, b, c, d, e, f, g, h, i, j, k, l, m = pcall(fn, ...)
+	if ok then return a, b, c, d, e, f, g, h, i, j, k, l, m end
+	return nil
+end
+
+local function ajuste(ruta, fabrica)
+	local v = N.Ajuste and N.Ajuste(ruta)
+	if v == nil then return fabrica end
+	return v
+end
+
+local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
+
+---------------------------------------------------------------------------
+-- Constantes del juego
+---------------------------------------------------------------------------
+
+-- Enum.InventoryType por su nombre de ranura (itemEquipLoc).
+local INV = {
+	INVTYPE_HEAD = 1, INVTYPE_NECK = 2, INVTYPE_SHOULDER = 3, INVTYPE_BODY = 4, INVTYPE_CHEST = 5,
+	INVTYPE_WAIST = 6, INVTYPE_LEGS = 7, INVTYPE_FEET = 8, INVTYPE_WRIST = 9, INVTYPE_HAND = 10,
+	INVTYPE_FINGER = 11, INVTYPE_TRINKET = 12, INVTYPE_WEAPON = 13, INVTYPE_SHIELD = 14,
+	INVTYPE_RANGED = 15, INVTYPE_CLOAK = 16, INVTYPE_2HWEAPON = 17, INVTYPE_TABARD = 19,
+	INVTYPE_ROBE = 20, INVTYPE_WEAPONMAINHAND = 21, INVTYPE_WEAPONOFFHAND = 22, INVTYPE_HOLDABLE = 23,
+	INVTYPE_THROWN = 25, INVTYPE_RANGEDRIGHT = 26, INVTYPE_RELIC = 28,
+}
+E.INV = INV
+
+-- Tipo de inventario -> ranuras donde va. Camisa, tabardo, bolsas y munición
+-- no se puntúan.
+local RANURAS = {
+	[1] = { 1 }, [2] = { 2 }, [3] = { 3 }, [5] = { 5 }, [20] = { 5 }, [6] = { 6 }, [7] = { 7 }, [8] = { 8 },
+	[9] = { 9 }, [10] = { 10 }, [11] = { 11, 12 }, [12] = { 13, 14 }, [16] = { 15 },
+	[13] = { 16, 17 }, [17] = { 16 }, [21] = { 16 }, [14] = { 17 }, [22] = { 17 }, [23] = { 17 },
+	[15] = { 18 }, [25] = { 18 }, [26] = { 18 }, [28] = { 18 },
+}
+local PRINCIPAL, SEGUNDA, DISTANCIA = 16, 17, 18
+local DOS_MANOS = 17
+local A_DISTANCIA = { [15] = true, [25] = true, [26] = true }
+local CUERPO = { [13] = true, [17] = true, [21] = true, [22] = true }
+local DE_SEGUNDA = { [14] = true, [22] = true, [23] = true }
+local UNA_MANO = { [13] = true, [21] = true }
+-- Piezas que cualquiera lleva (el tipo de armadura no cuenta).
+local CUALQUIERA = { [2] = true, [11] = true, [12] = true, [16] = true, [23] = true }
+local SEGUNDA_MITAD = 0.5 -- un arma en la otra mano pega la mitad
+local DOBLE_ARMA = 674
+
+local NOMBRE_RANURA = {
+	[1] = "HEADSLOT", [2] = "NECKSLOT", [3] = "SHOULDERSLOT", [4] = "SHIRTSLOT", [5] = "CHESTSLOT",
+	[6] = "WAISTSLOT", [7] = "LEGSSLOT", [8] = "FEETSLOT", [9] = "WRISTSLOT", [10] = "HANDSSLOT",
+	[11] = "FINGER0SLOT", [12] = "FINGER1SLOT", [13] = "TRINKET0SLOT", [14] = "TRINKET1SLOT",
+	[15] = "BACKSLOT", [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT", [18] = "RANGEDSLOT",
+}
+
+-- Las claves de C_Item.GetItemStats -> las de Alfa.
+local STATS = {
+	ITEM_MOD_STRENGTH_SHORT = "str", ITEM_MOD_AGILITY_SHORT = "agi", ITEM_MOD_STAMINA_SHORT = "sta",
+	ITEM_MOD_INTELLECT_SHORT = "int", ITEM_MOD_SPIRIT_SHORT = "spi", RESISTANCE0_NAME = "armor",
+	ITEM_MOD_HEALTH_SHORT = "health", ITEM_MOD_MANA_SHORT = "mana",
+	ITEM_MOD_DAMAGE_PER_SECOND_SHORT = "dps",
+	ITEM_MOD_ATTACK_POWER_SHORT = "ap", ITEM_MOD_RANGED_ATTACK_POWER_SHORT = "rap",
+	ITEM_MOD_SPELL_POWER_SHORT = "sp", ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "sp",
+	ITEM_MOD_SPELL_HEALING_DONE_SHORT = "heal",
+	ITEM_MOD_MANA_REGENERATION_SHORT = "mp5", ITEM_MOD_POWER_REGEN0_SHORT = "mp5",
+	ITEM_MOD_HEALTH_REGEN_SHORT = "hp5", ITEM_MOD_HEALTH_REGENERATION_SHORT = "hp5",
+	ITEM_MOD_CRIT_RATING_SHORT = "crit", ITEM_MOD_CRIT_MELEE_RATING_SHORT = "crit",
+	ITEM_MOD_HIT_RATING_SHORT = "hit", ITEM_MOD_HIT_MELEE_RATING_SHORT = "hit",
+	ITEM_MOD_CRIT_SPELL_RATING_SHORT = "spellCrit", ITEM_MOD_HIT_SPELL_RATING_SHORT = "spellHit",
+	ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = "defense", ITEM_MOD_DODGE_RATING_SHORT = "dodge",
+	ITEM_MOD_PARRY_RATING_SHORT = "parry", ITEM_MOD_BLOCK_RATING_SHORT = "block",
+	ITEM_MOD_BLOCK_VALUE_SHORT = "blockValue",
+}
+E.STATS = STATS
+
+-- Lo que cada clase puede llevar (reglas del juego clásico). Armadura:
+-- 1 tela, 2 cuero, 3 malla, 4 placas; hasta40: lo que se aprende en el 40.
+-- Armas: subclases de Enum.ItemWeaponSubclass. dosArmas: nivel en que se
+-- aprende a pelear con dos armas (si no, se mira el hechizo 674).
+local TODAS_GUERRERO = { [0] = true, [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true,
+	[7] = true, [8] = true, [10] = true, [13] = true, [15] = true, [16] = true, [18] = true }
+local PUEDE = {
+	WARRIOR = { armadura = 3, en40 = 4, escudo = true, armas = TODAS_GUERRERO, dosArmas = 20 },
+	PALADIN = { armadura = 3, en40 = 4, escudo = true, reliquia = 7,
+		armas = { [0] = true, [1] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true } },
+	HUNTER = { armadura = 2, en40 = 3, dosArmas = 20,
+		armas = { [0] = true, [1] = true, [2] = true, [3] = true, [6] = true, [7] = true, [8] = true, [10] = true,
+			[13] = true, [15] = true, [16] = true, [18] = true } },
+	ROGUE = { armadura = 2, dosArmas = 1,
+		armas = { [2] = true, [3] = true, [4] = true, [7] = true, [13] = true, [15] = true, [16] = true, [18] = true } },
+	PRIEST = { armadura = 1, armas = { [4] = true, [10] = true, [15] = true, [19] = true } },
+	SHAMAN = { armadura = 2, en40 = 3, escudo = true, reliquia = 9,
+		armas = { [0] = true, [1] = true, [4] = true, [5] = true, [10] = true, [13] = true, [15] = true } },
+	MAGE = { armadura = 1, armas = { [7] = true, [10] = true, [15] = true, [19] = true } },
+	WARLOCK = { armadura = 1, armas = { [7] = true, [10] = true, [15] = true, [19] = true } },
+	DRUID = { armadura = 2, reliquia = 8, armas = { [4] = true, [5] = true, [10] = true, [13] = true, [15] = true } },
+}
+E.PUEDE = PUEDE
+
+-- Subclase de arma -> línea de habilidad del juego (para «te falta aprenderla»).
+local HABILIDAD = {
+	[0] = 44, [1] = 172, [2] = 45, [3] = 46, [4] = 54, [5] = 160, [6] = 229, [7] = 43,
+	[8] = 55, [10] = 136, [13] = 473, [15] = 173, [16] = 176, [18] = 226, [19] = 228,
+}
+
+---------------------------------------------------------------------------
+-- El personaje
+---------------------------------------------------------------------------
+
+local jugador = { nivel = 1 }
+local jugadorListo = false
+
+local function leerJugador()
+	local _, clase, idClase = UnitClass("player")
+	jugador.clase = leer(clase) or jugador.clase
+	jugador.idClase = num(idClase) or jugador.idClase
+	local _, raza, idRaza = UnitRace("player")
+	jugador.raza = leer(raza) or jugador.raza
+	jugador.idRaza = num(idRaza) or jugador.idRaza
+	jugador.nivel = num(UnitLevel("player")) or jugador.nivel or 1
+	local f = Cl().Faccion and Cl().Faccion()
+	jugador.faccion = f or jugador.faccion
+	jugadorListo = jugador.clase ~= nil
+end
+
+function E.Jugador()
+	if not jugadorListo then leerJugador() end
+	return jugador
+end
+
+function E.Activo() return ajuste("gear.enabled", true) ~= false end
+
+---------------------------------------------------------------------------
+-- Objetos
+---------------------------------------------------------------------------
+
+local function idDe(x)
+	if type(x) == "number" then return x end
+	if type(x) ~= "string" then return nil end
+	return tonumber(x:match("item:(%d+)")) or tonumber(x)
+end
+E.IdDe = idDe
+
+local TOPE = 400
+local infos, nInfos = {}, 0
+local resultados, nResultados = {}, 0
+local faltan = {} -- id -> true: pedido al juego, todavía sin datos
+
+local aviso -- se define abajo
+
+local function guardar(t, clave, v, cuenta)
+	if cuenta >= TOPE then
+		for k in pairs(t) do t[k] = nil end
+		cuenta = 0
+	end
+	t[clave] = v
+	return cuenta + 1
+end
+
+local function statsDelJuego(enlace)
+	local CI = rawget(_G, "C_Item")
+	local fn = (CI and CI.GetItemStats) or rawget(_G, "GetItemStats")
+	local t = type(enlace) == "string" and llamar(fn, enlace) or nil
+	if type(t) ~= "table" then return {} end
+	local out = {}
+	for k, v in pairs(t) do
+		local clave = STATS[k]
+		v = num(v)
+		if clave and v then out[clave] = (out[clave] or 0) + v end
+	end
+	return out
+end
+
+local function pedir(id)
+	if faltan[id] then return end
+	faltan[id] = true
+	local C = Cl()
+	if C.PedirObjeto then
+		C.PedirObjeto(id, function(pid)
+			faltan[pid or id] = nil
+			E.Invalidar("objetos")
+		end)
+	end
+end
+
+local function armarInfo(x)
+	local id = idDe(x)
+	if not id then return nil end
+	local enlace = type(x) == "string" and x:find("item:", 1, true) and x or ("item:" .. id)
+	local CI = rawget(_G, "C_Item")
+	local nombre, link, calidad, nivelObjeto, nivelMin, _, _, _, loc, _, _, clase, subclase =
+		llamar(CI and CI.GetItemInfo or rawget(_G, "GetItemInfo"), enlace)
+	nombre, loc = leer(nombre), leer(loc)
+	if type(nombre) ~= "string" then
+		-- Sin datos: lo instantáneo dice si se equipa; lo demás llega después.
+		local _, _, _, locI, _, claseI, subI = llamar(CI and CI.GetItemInfoInstant, id)
+		locI = leer(locI)
+		if type(locI) == "string" and INV[locI] and RANURAS[INV[locI]] then pedir(id) end
+		return nil, true
+	end
+	local inv = type(loc) == "string" and INV[loc]
+	if not (inv and RANURAS[inv]) then return false end
+	if type(link) == "string" and type(x) ~= "string" then enlace = link end
+	return {
+		id = id, enlace = enlace, inv = inv, clase = num(clase), subclase = num(subclase),
+		nivelMin = num(nivelMin) or 0, calidad = num(calidad), nivelObjeto = num(nivelObjeto),
+		stats = statsDelJuego(enlace), unico = false, nombre = nombre,
+	}
+end
+
+function E.Info(x)
+	if type(x) == "table" then return x end
+	if x == nil then return nil end
+	local hit = infos[x]
+	if hit ~= nil then return hit or nil end
+	local info, espera = armarInfo(x)
+	if espera then return nil end
+	nInfos = guardar(infos, x, info or false, nInfos)
+	return info or nil
+end
+
+-- Un registro de una base (inv, class, subclass, req, quality, stats, allow,
+-- unique): lo que pide Builds para buscar equipo meta.
+function E.DeRegistro(rec, id)
+	if type(rec) ~= "table" or not (rec.inv and RANURAS[rec.inv]) then return nil end
+	local stats = {}
+	for k, v in pairs(rec.stats or {}) do if type(v) == "number" then stats[k] = v end end
+	return {
+		id = id or rec.id, enlace = id and ("item:" .. id) or nil, inv = rec.inv,
+		clase = rec.clase or rec.class, subclase = rec.subclase or rec.subclass,
+		nivelMin = rec.nivelMin or rec.req or 0, calidad = rec.calidad or rec.quality,
+		stats = stats, unico = rec.unique and true or false, allow = rec.allow,
+	}
+end
+
+function E.Ranuras(inv) return inv and RANURAS[inv] or nil end
+
+---------------------------------------------------------------------------
+-- Qué puedes llevar
+---------------------------------------------------------------------------
+
+local function tieneBit(mascara, b) return floor(mascara / b) % 2 == 1 end
+
+function E.PuedeLlevar(clase, claseObjeto, subclase)
+	local p = clase and PUEDE[clase]
+	if not p then return true end
+	if claseObjeto == 4 then
+		if not subclase or subclase == 0 then return true end
+		if subclase >= 1 and subclase <= 4 then return subclase <= (p.en40 or p.armadura) end
+		if subclase == 6 then return p.escudo == true end
+		if subclase >= 7 and subclase <= 9 then return p.reliquia == subclase end
+		return true
+	elseif claseObjeto == 2 then
+		if subclase == 14 or subclase == 20 then return false end
+		return subclase ~= nil and p.armas[subclase] == true
+	end
+	return true
+end
+
+local habilidades -- linea -> true; false si el juego no las sabe listar
+local function conoceHabilidad(linea)
+	if habilidades == nil then
+		habilidades = false
+		local C = Cl()
+		if C.RangoOficio then
+			local t, alguna = {}, false
+			for _, l in pairs(HABILIDAD) do
+				if C.RangoOficio(l) then t[l], alguna = true, true end
+			end
+			if alguna then habilidades = t end
+		end
+	end
+	return not habilidades or habilidades[linea] == true
+end
+
+local function dosArmas()
+	local yo = E.Jugador()
+	local p = PUEDE[yo.clase or ""]
+	if p and p.dosArmas and (yo.nivel or 1) >= p.dosArmas then return true end
+	local C = Cl()
+	return C.ConoceHechizo and C.ConoceHechizo(DOBLE_ARMA) and true or false
+end
+
+function E.Usable(t)
+	if type(t) ~= "table" then t = E.Info(t) end
+	if type(t) ~= "table" then return false, nil, 0 end
+	local inv = t.inv
+	local cls = t.clase or t.class
+	local sub = t.subclase or t.subclass
+	local desde = t.nivelMin or t.req or 0
+	local yo = E.Jugador()
+	local p = PUEDE[yo.clase or ""]
+	if not p then return true, nil, desde end
+	local allow = tonumber(t.allow)
+	if allow and allow > 0 and yo.idClase and not tieneBit(allow, 2 ^ (yo.idClase - 1)) then
+		return false, "class", desde
+	end
+	if cls == 4 and sub and not CUALQUIERA[inv] then
+		if sub >= 1 and sub <= 4 then
+			if sub > p.armadura then
+				if not (p.en40 and sub <= p.en40) then return false, "armor", desde end
+				if desde < 40 then desde = 40 end
+			end
+		elseif sub == 6 or (sub >= 7 and sub <= 9) then
+			if not E.PuedeLlevar(yo.clase, 4, sub) then return false, "armor", desde end
+		end
+	elseif cls == 2 and sub then
+		if sub == 14 then return false, nil, desde end -- herramientas de oficio, no armas
+		if sub == 20 or not p.armas[sub] then return false, "weapon", desde end
+		if HABILIDAD[sub] and not conoceHabilidad(HABILIDAD[sub]) then return false, "skill", desde end
+		if inv == 22 and not dosArmas() then return false, "dualwield", desde end
+	end
+	-- Lo que el juego sabe de la pieza (por ejemplo, solo para una clase).
+	local CP = rawget(_G, "C_PlayerInfo")
+	if t.id and allow == nil and CP and type(CP.CanUseItem) == "function" and (yo.nivel or 1) >= desde then
+		if leer(llamar(CP.CanUseItem, t.id)) == false then return false, "class", desde end
+	end
+	return true, nil, desde
+end
+
+---------------------------------------------------------------------------
+-- La rama y los pesos
+---------------------------------------------------------------------------
+
+local puestos = {} -- dueno -> { pesos, etiqueta, rama, orden }
+local ordenPuestos = 0
+local ramaCache
+
+local function puestoActual()
+	local mejor
+	for _, p in pairs(puestos) do
+		if not mejor or p.orden > mejor.orden then mejor = p end
+	end
+	return mejor
+end
+
+local function etiquetaDe(clase, rama)
+	local dc = M.DatosClase and M.DatosClase(clase)
+	local lista = PA.Ramas(clase) or {}
+	for i, r in ipairs(lista) do
+		if r == rama then
+			for _, sp in pairs(dc and dc.especialidades or {}) do
+				if sp.indice == i and sp.nombre then return sp.nombre end
+			end
+		end
+	end
+	return rama
+end
+
+-- Puntos por rama: el árbol vivo (Arbol.lua) o la lectura clásica.
+local function puntosPorRama()
+	local out = {}
+	local T = M.Arbol
+	local vivo = T and T.Actual and T.Actual()
+	if vivo and not vivo.foto and type(vivo.specs) == "table" then
+		for i, s in ipairs(vivo.specs) do out[i] = s.gastado or 0 end
+		return out
+	end
+	local nTabs = num(llamar(rawget(_G, "GetNumTalentTabs")))
+	local info = rawget(_G, "GetTalentTabInfo")
+	for i = 1, nTabs or 0 do
+		local _, _, gastado = llamar(info, i)
+		out[i] = num(gastado) or 0
+	end
+	return out
+end
+
+function E.Rama()
+	if ramaCache then return ramaCache[1], ramaCache[2], ramaCache[3] end
+	local yo = E.Jugador()
+	local clase = yo.clase
+	local lista = PA.Ramas(clase)
+	if not lista then return nil, nil, nil end
+	local clave, fuente
+	local elegido = ajuste("gear.spec." .. clase, "auto")
+	if type(elegido) == "string" and PA.BASE[clase][elegido] then
+		clave, fuente = elegido, "ajuste"
+	end
+	if not clave then
+		local p = puestoActual()
+		if p and p.rama and PA.BASE[clase][p.rama] then clave, fuente = p.rama, "build" end
+	end
+	if not clave then
+		local mejor, cuanto = nil, 0
+		for i, n in ipairs(puntosPorRama()) do
+			if n > cuanto and lista[i] then mejor, cuanto = lista[i], n end
+		end
+		if mejor then clave, fuente = mejor, "talentos" end
+	end
+	if not clave then clave, fuente = lista.fabrica, "fabrica" end
+	ramaCache = { clave, etiquetaDe(clase, clave), fuente }
+	return clave, ramaCache[2], fuente
+end
+
+function E.Pesos(clase, rama, nivel)
+	if clase then return PA.De(clase, rama, nivel) end
+	local p = puestoActual()
+	local yo = E.Jugador()
+	local elegido = ajuste("gear.spec." .. (yo.clase or ""), "auto")
+	local porAjuste = type(elegido) == "string" and PA.BASE[yo.clase or ""] and PA.BASE[yo.clase][elegido]
+	if p and not porAjuste then return p.pesos end
+	return PA.De(yo.clase, (E.Rama()), yo.nivel)
+end
+
+function E.PonerPesos(dueno, pesos, etiqueta, rama)
+	if type(dueno) ~= "string" or type(pesos) ~= "table" then return end
+	ordenPuestos = ordenPuestos + 1
+	puestos[dueno] = { pesos = pesos, etiqueta = etiqueta, rama = rama, orden = ordenPuestos }
+	E.Invalidar("pesos")
+end
+
+function E.QuitarPesos(dueno)
+	if dueno and puestos[dueno] then
+		puestos[dueno] = nil
+		E.Invalidar("pesos")
+	end
+end
+
+function E.PesosDe(dueno)
+	local p = dueno and puestos[dueno]
+	return p and p.pesos or nil, p and p.etiqueta or nil
+end
+
+---------------------------------------------------------------------------
+-- Puntuar
+---------------------------------------------------------------------------
+
+local function puntuar(info, w, comoSegunda)
+	local s = 0
+	for k, v in pairs(info.stats) do
+		if k == "dps" then
+			if A_DISTANCIA[info.inv] then
+				s = s + (w.rdps or 0) * v
+			elseif CUERPO[info.inv] then
+				s = s + (w.dps or 0) * v * (comoSegunda and SEGUNDA_MITAD or 1)
+			end
+		else
+			s = s + (w[k] or 0) * v
+		end
+	end
+	return s
+end
+
+function E.Puntuar(x, pesos, comoSegunda)
+	local info = E.Info(x)
+	if not info then return nil end
+	local w = pesos or E.Pesos()
+	if not w then return nil end
+	if not E.Usable(info) then return nil end
+	if comoSegunda == nil then comoSegunda = DE_SEGUNDA[info.inv] or false end
+	return puntuar(info, w, comoSegunda)
+end
+
+---------------------------------------------------------------------------
+-- Lo que llevas puesto y lo que espera en las bolsas
+---------------------------------------------------------------------------
+
+local puesto = {} -- ranura -> { enlace, info, puntos } | false
+local puestoSucio = true
+
+local function leerPuesto(w)
+	if not puestoSucio then return end
+	puestoSucio = false
+	for r = 1, 18 do
+		local l = leer(llamar(rawget(_G, "GetInventoryItemLink"), "player", r))
+		if type(l) == "string" then
+			local info = E.Info(l)
+			puesto[r] = { enlace = l, id = idDe(l), info = info,
+				puntos = info and puntuar(info, w, r == SEGUNDA) or 0 }
+		else
+			puesto[r] = false
+		end
+	end
+end
+
+local bolsa = { principal = {}, segunda = {} } -- { p1, l1, p2, l2 } por tipo
+local bolsaSucia = true
+
+local function anotarMejor(t, l, p)
+	if not t.p1 or p > t.p1 then
+		t.p2, t.l2 = t.p1, t.l1
+		t.p1, t.l1 = p, l
+	elseif not t.p2 or p > t.p2 then
+		t.p2, t.l2 = p, l
+	end
+end
+
+local function leerBolsas(w)
+	if not bolsaSucia or enCombate() then return end
+	bolsaSucia = false
+	bolsa.principal, bolsa.segunda = {}, {}
+	if not ajuste("gear.useBags", true) then return end
+	local C = rawget(_G, "C_Container")
+	if not (C and C.GetContainerNumSlots and C.GetContainerItemLink) then return end
+	local doble = dosArmas()
+	for b = 0, 4 do
+		for s = 1, num(llamar(C.GetContainerNumSlots, b)) or 0 do
+			local l = leer(llamar(C.GetContainerItemLink, b, s))
+			local info = type(l) == "string" and E.Info(l)
+			if info and (UNA_MANO[info.inv] or DE_SEGUNDA[info.inv]) and E.Usable(info) then
+				local yo = E.Jugador()
+				if (yo.nivel or 1) >= (info.nivelMin or 0) then
+					if UNA_MANO[info.inv] then anotarMejor(bolsa.principal, l, puntuar(info, w, false)) end
+					if DE_SEGUNDA[info.inv] or (doble and info.inv == 13) then
+						anotarMejor(bolsa.segunda, l, puntuar(info, w, true))
+					end
+				end
+			end
+		end
+	end
+end
+
+local function mejorEnBolsa(t, menos)
+	if t.p1 and t.l1 ~= menos then return t.p1 end
+	if t.p2 and t.l2 ~= menos then return t.p2 end
+	return 0
+end
+
+local function puntosEn(r) local e = puesto[r] return e and e.puntos or 0 end
+
+-- Una opción: poner la pieza en la ranura r contra lo que se quita.
+local function opcion(res, r, viejo, nuevo, vacia)
+	local delta = nuevo - viejo
+	if res.delta == nil or delta > res.delta then
+		res.ranura, res.viejo, res.nuevo, res.delta, res.vacia = r, viejo, nuevo, delta, vacia
+		res.pct = (not vacia and viejo > 0) and (delta / viejo * 100) or nil
+	end
+end
+
+local function comparar(l)
+	local info = E.Info(l)
+	if not info then return nil end
+	local w = E.Pesos()
+	if not w then return nil end
+	leerPuesto(w)
+	local ranuras = RANURAS[info.inv]
+	local usable, razon, desde = E.Usable(info)
+	local res = { usable = usable, razon = razon, nivelMin = desde }
+	local id = info.id
+	for _, r in ipairs(ranuras) do
+		local e = puesto[r]
+		if e and e.id == id then res.puesto = true end
+	end
+	local yo = E.Jugador()
+	local comoSegunda = DE_SEGUNDA[info.inv] or false
+	res.puntos = puntuar(info, w, comoSegunda)
+	if info.inv == DOS_MANOS then
+		local antes = puntosEn(PRINCIPAL) + puntosEn(SEGUNDA)
+		opcion(res, PRINCIPAL, antes, res.puntos, not (puesto[PRINCIPAL] or puesto[SEGUNDA]))
+	elseif #ranuras == 2 and (info.inv == 11 or info.inv == 12) then
+		-- Anillos y abalorios: contra el más flojo, o contra su misma copia.
+		local a, b = ranuras[1], ranuras[2]
+		local ea, eb = puesto[a], puesto[b]
+		if ea and ea.id == id then
+			opcion(res, a, ea.puntos, res.puntos, false)
+		elseif eb and eb.id == id then
+			opcion(res, b, eb.puntos, res.puntos, false)
+		else
+			local r = (not ea and a) or (not eb and b) or (puntosEn(a) <= puntosEn(b) and a or b)
+			opcion(res, r, puntosEn(r), res.puntos, not puesto[r])
+		end
+	else
+		local mano2 = puesto[PRINCIPAL] and puesto[PRINCIPAL].info and puesto[PRINCIPAL].info.inv == DOS_MANOS
+		leerBolsas(w)
+		for _, r in ipairs(ranuras) do
+			if r == SEGUNDA and info.inv == 13 and not dosArmas() then
+				-- Sin dos armas, un arma de una mano solo va en la principal.
+			elseif r == PRINCIPAL and mano2 then
+				-- Quitar el de dos manos: la otra mano se llena con lo mejor de las bolsas.
+				local otra = mejorEnBolsa(bolsa.segunda, l)
+				opcion(res, r, puntosEn(PRINCIPAL), puntuar(info, w, false) + otra, false)
+			elseif r == SEGUNDA and mano2 then
+				local otra = mejorEnBolsa(bolsa.principal, l)
+				opcion(res, r, puntosEn(PRINCIPAL), puntuar(info, w, true) + otra, false)
+			else
+				local nuevo = (r == SEGUNDA) and puntuar(info, w, true) or (r == PRINCIPAL and puntuar(info, w, false) or res.puntos)
+				opcion(res, r, puntosEn(r), nuevo, not puesto[r])
+			end
+		end
+	end
+	if not res.ranura then res.ranura = ranuras[1] end
+	res.ahora = usable and (yo.nivel or 1) >= (desde or 0)
+	return res
+end
+
+function E.Comparar(l)
+	if type(l) ~= "string" and type(l) ~= "number" then return nil end
+	local hit = resultados[l]
+	if hit ~= nil then return hit or nil end
+	local r = comparar(l)
+	if r == nil and faltan[idDe(l) or 0] then return nil end
+	nResultados = guardar(resultados, l, r or false, nResultados)
+	return r
+end
+
+function E.EsMejora(l)
+	local r = E.Comparar(l)
+	if not (r and r.ahora and not r.puesto and r.delta and r.delta > 0) then return false end
+	if r.vacia or not r.pct then return true, r.delta, r.pct end
+	local minimo = tonumber(ajuste("gear.minUpgrade", 1)) or 0
+	if r.pct < minimo then return false, r.delta, r.pct end
+	return true, r.delta, r.pct
+end
+
+function E.LlenaHueco(l)
+	local r = E.Comparar(l)
+	return (r and r.ahora and not r.puesto and r.vacia and (r.puntos or 0) >= 0) and true or false
+end
+
+function E.Flecha(l)
+	if type(l) ~= "string" or not E.Activo() or ajuste("gear.bagArrows", true) == false then return false end
+	if N.Oculto and N.Oculto() then return false end
+	return (E.EsMejora(l) or E.LlenaHueco(l)) and true or false
+end
+
+---------------------------------------------------------------------------
+-- Textos
+---------------------------------------------------------------------------
+
+function E.TextoGanancia(pct)
+	pct = tonumber(pct)
+	if not pct then return nil end
+	if pct >= 100 then return L["mucho mejor"], true end
+	local n = floor(abs(pct) + 0.5)
+	if n == 0 then return (pct >= 0 and "+<1 %" or "-<1 %"), false end
+	return (pct >= 0 and "+" or "-") .. n .. " %", false
+end
+
+function E.NombreRanura(r)
+	local g = r and NOMBRE_RANURA[r]
+	local t = g and rawget(_G, g)
+	return type(t) == "string" and t or nil
+end
+
+---------------------------------------------------------------------------
+-- Cuándo se rehace
+---------------------------------------------------------------------------
+
+local function vaciar(t) for k in pairs(t) do t[k] = nil end end
+
+function E.Invalidar(que)
+	vaciar(resultados) nResultados = 0
+	if que == nil or que == "objetos" then vaciar(infos) nInfos = 0 end
+	if que == nil or que == "pesos" or que == "talentos" or que == "nivel" then ramaCache = nil end
+	if que == nil then jugadorListo = false end
+	if que == "nivel" or que == nil then habilidades = nil end
+	puestoSucio, bolsaSucia = true, true
+	aviso()
+end
+
+aviso = function()
+	if N.UnaSiNo then
+		N.UnaSiNo("equipo.aviso", 0.2, function() N.Emitir("ALFA_EQUIPO") end)
+	else
+		N.Emitir("ALFA_EQUIPO")
+	end
+end
+
+if N.Evento then
+	N.Evento("PLAYER_ENTERING_WORLD", function() E.Invalidar() end)
+	-- El nivel nuevo llega en el evento (UnitLevel puede dar todavía el viejo).
+	N.Evento("PLAYER_LEVEL_UP", function(_, nivel)
+		E.Jugador()
+		jugador.nivel = num(nivel) or num(UnitLevel("player")) or jugador.nivel
+		E.Invalidar("nivel")
+	end)
+	N.Evento("PLAYER_EQUIPMENT_CHANGED", function() E.Invalidar("puesto") end)
+	N.Evento("BAG_UPDATE_DELAYED", function()
+		bolsaSucia = true
+		vaciar(resultados) nResultados = 0
+	end)
+	N.Evento("SKILL_LINES_CHANGED", function() habilidades = nil E.Invalidar("puesto") end)
+	for _, ev in ipairs({ "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_TALENT_UPDATE" }) do
+		N.Evento(ev, function() E.Invalidar("talentos") end)
+	end
+end
+if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function(ruta)
+		if ruta == "" or (type(ruta) == "string" and ruta:sub(1, 5) == "gear.") then E.Invalidar("pesos") end
+	end)
+end

@@ -19,10 +19,16 @@
 -- 1.3.1: al leer el texto, una línea que no sirve (una ruta con un pedazo
 -- vacío, un número que no es finito o un valor de otro tipo que el del ajuste,
 -- A.GetDefault) se salta y se cuenta como ignorada; lo demás entra.
+-- 1.4.8 (R64): el texto de «Exportar» cierra con «_alfa.fin=s:n=… s=…» (cuántas
+-- líneas y una suma de ellas) y avisa arriba que la trae («_alfa.conFin»). Si al
+-- pegarlo falta el final, sobra o cambió una línea, Pf.Leer da «cortado» y no se
+-- toca nada. Un texto de antes (sin «_alfa.conFin») se lee como siempre, y una
+-- versión vieja de Alfa lee el nuevo sin tropezar (las dos líneas son «_alfa.»,
+-- que nunca son ajustes).
 --
 --   Pf.Guardar(nombre) -> ok      Pf.Aplicar(nombre) -> ok      Pf.Borrar(nombre)
 --   Pf.Lista() -> { nombre, ... } Pf.Exportar() -> texto        Pf.Importar(texto) -> ok, n, ignoradas | false, por qué
---   Pf.Leer(texto) -> ok, n, plano, ignoradas | false, "vacio" | "formato"
+--   Pf.Leer(texto) -> ok, n, plano, ignoradas | false, "vacio" | "formato" | "cortado"
 --   /alfa rendimiento: cuánta memoria usa cada parte de Alfa ahora.
 
 local ADDON, M = ...
@@ -146,6 +152,20 @@ end
 function Pf.Borrar(nombre) guardados()[nombre] = nil end
 
 local function escapar(s) return (s:gsub("\\", "\\\\"):gsub("\n", "\\n")) end
+
+-- 1.4.8 (R64): la línea final. Una suma de cada letra de las líneas (sin la
+-- cabecera ni la final, sin espacios a los lados, unidas con \n): menor que
+-- 2^31 para que «%x» no se desborde en ningún cliente.
+local CON_FIN, FIN = META .. "conFin", META .. "fin"
+local MOD = 2147483647
+local byte = string.byte
+local function sumar(h, s)
+	for i = 1, #s do h = (h * 31 + byte(s, i)) % MOD end
+	return (h * 31 + 10) % MOD
+end
+local function lineaFin(n, h) return format("%s=s:n=%d s=%08x", FIN, n, h) end
+Pf.LineaFin = lineaFin
+
 local function desescapar(s) return (s:gsub("\\(.)", function(c) return c == "n" and "\n" or c end)) end
 
 function Pf.Exportar()
@@ -153,7 +173,7 @@ function Pf.Exportar()
 	local rutas = {}
 	for r in pairs(plano) do rutas[#rutas + 1] = r end
 	sort(rutas)
-	local lineas = { CABECERA }
+	local lineas = { CABECERA, CON_FIN .. "=b:1" }
 	for _, r in ipairs(rutas) do
 		local v = plano[r]
 		local tv = type(v)
@@ -161,6 +181,10 @@ function Pf.Exportar()
 		elseif tv == "number" then lineas[#lineas + 1] = r .. "=n:" .. tostring(v)
 		else lineas[#lineas + 1] = r .. "=s:" .. escapar(v) end
 	end
+	-- La suma, con cada línea como la lee Pf.Leer (sin espacios a los lados).
+	local h = 0
+	for i = 2, #lineas do h = sumar(h, lineas[i]:match("^%s*(.-)%s*$")) end
+	lineas[#lineas + 1] = lineaFin(#lineas - 1, h)
 	return concat(lineas, "\n")
 end
 
@@ -173,26 +197,34 @@ local function tipoBueno(ruta, v)
 	return def == nil or type(def) == type(v)
 end
 
--- -> ok, cuántos ajustes, plano, cuántas líneas se ignoraron | false, "vacio" | "formato"
+-- -> ok, cuántos ajustes, plano, cuántas líneas se ignoraron | false, "vacio" | "formato" | "cortado"
 function Pf.Leer(texto)
 	if type(texto) ~= "string" or texto == "" then return false, "vacio" end
 	texto = texto:gsub("\r", "")
 	local plano, n, ignoradas, lineas, primera = {}, 0, 0, 0, true
+	local h, fin, trasFin = 0, nil, false
 	for linea in (texto .. "\n"):gmatch("([^\n]*)\n") do
 		linea = linea:match("^%s*(.-)%s*$")
 		if primera and linea ~= "" then
 			if linea ~= CABECERA then return false, "formato" end
 			primera = false
+		elseif linea ~= "" and fin then
+			trasFin = true -- algo después de la línea final: se pegó de más o cambió
+		elseif linea ~= "" and linea:sub(1, #FIN + 1) == FIN .. "=" then
+			fin = linea
 		elseif linea ~= "" then
 			lineas = lineas + 1
 			if lineas > MAX_LINEAS then return false, "formato" end
+			h = sumar(h, linea)
+			-- Una línea rota en un texto que trae su línea final: se cortó al pasarlo.
+			local malo = plano[CON_FIN] == true and "cortado" or "formato"
 			local ruta, tipo, valor = linea:match("^([%w_%.]+)=([bns]):(.*)$")
-			if not ruta then return false, "formato" end
+			if not ruta then return false, malo end
 			local v
 			if tipo == "b" then v = valor == "1"
 			elseif tipo == "n" then
 				v = tonumber(valor)
-				if v == nil then return false, "formato" end
+				if v == nil then return false, malo end
 			else v = desescapar(valor) end
 			if not rutaBuena(ruta) or (tipo == "n" and not finito(v)) or not tipoBueno(ruta, v) then
 				ignoradas = ignoradas + 1
@@ -203,6 +235,12 @@ function Pf.Leer(texto)
 		end
 	end
 	if primera then return false, "vacio" end
+	-- 1.4.8 (R64): un texto que dice traer su línea final tiene que traerla, al
+	-- final y con la misma cuenta y la misma suma.
+	if plano[CON_FIN] == true or fin then
+		if not fin or trasFin or fin ~= lineaFin(lineas, h) then return false, "cortado" end
+	end
+	plano[CON_FIN] = nil
 	return true, n, plano, ignoradas
 end
 
@@ -337,6 +375,7 @@ local function armarVentana()
 				icono = "ic-exito", accion = { texto = L["Recargar ahora"], alClic = function() if ReloadUI then ReloadUI() end end } })
 		else
 			K.Aviso({ titulo = L["No pude importar"], texto = n == "vacio" and L["No pegaste nada."]
+				or n == "cortado" and L["Al texto le falta un pedazo o le cambió algo. No toqué nada: copia otra vez todo lo que da «Exportar»."]
 				or L["Ese texto no es un perfil de Alfa. Copia el que da «Exportar» completo."], icono = "ic-aviso", tono = "aviso", lya = false })
 		end
 	end, { tipo = "primario", icono = "ic-exito" })
@@ -351,10 +390,9 @@ function Pf.AbrirImportar()
 end
 
 function Pf.MostrarExportar()
-	local UI = A.UI
 	local texto = Pf.Exportar()
-	if UI and UI.ShowCopy then
-		pcall(UI.ShowCopy, L["Exportar ajustes"], texto, { hint = L["Cópialo con Ctrl+C y guárdalo, o pásaselo a la manada. Para traerlo de vuelta: «Importar»."] })
+	if K.Copiar then
+		pcall(K.Copiar, L["Exportar ajustes"], texto, { hint = L["Cópialo con Ctrl+C y guárdalo, o pásaselo a la manada. Para traerlo de vuelta: «Importar»."] })
 	else
 		N.Imprimir(L["Exportar ajustes"])
 	end
@@ -505,7 +543,8 @@ local function rendimiento()
 	elseif como == "script" then
 		N.Imprimir(format(L["Procesador: Alfa usó %.0f ms desde que entraste o recargaste. Lo que más usa:"], cpuTotal))
 	else
-		N.Imprimir(L["Para ver cuánto procesador usa cada parte, escribe /console scriptProfile 1 y luego /reload. Hace el juego un poco más lento: cuando termines, /console scriptProfile 0 y /reload."])
+		-- 1.4.8 (U31): con palabras del jugador; Alfa prende y apaga la medida.
+		N.Imprimir(L["Para ver cuánto procesador usa cada parte, el juego tiene que medirlo, y eso lo hace un poco más lento. Escribe /alfa rendimiento medir y, al terminar, /alfa rendimiento normal."])
 	end
 	if como then
 		for i = 1, math.min(4, #cpu) do
@@ -534,7 +573,37 @@ local function rendimiento()
 end
 Pf.Rendimiento = rendimiento
 -- 1.4.3 (14): y la ventana con el semáforo por módulo (Rendimiento.lua).
-N.Comando("rendimiento", function()
+-- 1.4.8 (U31): «medir» prende la medida del procesador del juego (scriptProfile)
+-- y recarga; «normal» la apaga y recarga. Solo cuando tú lo escribes.
+local function ponerMedida(valor)
+	local C = rawget(_G, "C_CVar")
+	local poner = (C and C.SetCVar) or rawget(_G, "SetCVar")
+	local leer = (C and C.GetCVar) or rawget(_G, "GetCVar")
+	if type(poner) ~= "function" or type(leer) ~= "function" then return false end
+	pcall(poner, "scriptProfile", valor)
+	local ok, v = pcall(leer, "scriptProfile")
+	return ok and tostring(v) == valor
+end
+Pf.PonerMedida = ponerMedida
+
+N.Comando("rendimiento", function(resto)
+	resto = type(resto) == "string" and resto:lower():match("^%s*(%S*)") or ""
+	if resto == "medir" or resto == "normal" then
+		local valor = resto == "medir" and "1" or "0"
+		local leer = (rawget(_G, "C_CVar") and C_CVar.GetCVar) or rawget(_G, "GetCVar")
+		local ok, antes = pcall(leer or function() return nil end, "scriptProfile")
+		if ok and tostring(antes) == valor then
+			N.Imprimir(valor == "1" and L["La medida del procesador ya está prendida."] or L["La medida del procesador ya está apagada."])
+			if valor == "1" then rendimiento() end
+			return
+		end
+		if not ponerMedida(valor) then
+			N.Imprimir(L["El juego no dejó cambiar la medida del procesador."])
+			return
+		end
+		if ReloadUI then ReloadUI() end
+		return
+	end
 	rendimiento()
 	if M.Rendimiento and M.Rendimiento.Abrir then M.Rendimiento.Abrir() end
 end, L["cuánta memoria y procesador usa cada parte de Alfa"])

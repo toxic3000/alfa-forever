@@ -251,6 +251,26 @@ local function estado()
 		L["Mensajes enviados: %d (frenados: %d) · recibidos: %d · en cola: %d"]:format(diag.enviados, diag.frenados, diag.recibidos, R.Pendientes()),
 	}
 	if diag.resultado ~= nil then lineas[#lineas + 1] = L["Último envío: %s por %s, respuesta %s"]:format(tostring(diag.ultimo), tostring(diag.por), tostring(diag.resultado)) end
+	-- 1.4.8 (R36): lo que cuesta la Red, por tipo (lo que más pesa primero).
+	if R.Costo then
+		local c = R.Costo()
+		local function tipos(lista)
+			if #lista == 0 then return L["nada todavía"] end
+			local t = {}
+			for i = 1, math.min(6, #lista) do
+				local x = lista[i]
+				local peso = x.bytes >= 1024 and ("%.1f KB"):format(x.bytes / 1024) or (x.bytes .. " B")
+				t[#t + 1] = ("%s ×%d (%s)"):format(x.tipo, x.n, peso)
+			end
+			return table.concat(t, " · ")
+		end
+		lineas[#lineas + 1] = L["Lo que sale, por tipo: %s"]:format(tipos(c.salen))
+		lineas[#lineas + 1] = L["Lo que llega, por tipo: %s"]:format(tipos(c.llegan))
+	end
+	-- 1.4.8 (R35): sin nadie que la mire, tu posición sale menos seguido.
+	if R.Ritmo and R.Ritmo() > (R.ENVIO or 10) then
+		lineas[#lineas + 1] = L["Tu posición sale cada %d s: nadie de la manada habló en los últimos 10 minutos."]:format(R.Ritmo())
+	end
 	-- 1.4.0 (16): la versión de la Red y lo que no se pudo leer (se ignora sin error).
 	lineas[#lineas + 1] = L["Versión de la Red: %d · mensajes que no se entendieron: %d · de un Alfa más nuevo: %d"]:format(R.PROTO or 1, diag.malos or 0, diag.nuevos or 0)
 	local env = R.UltimoEnvio()

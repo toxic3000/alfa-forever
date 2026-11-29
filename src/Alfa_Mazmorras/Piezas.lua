@@ -482,8 +482,8 @@ function Pz.Celda(padre)
 		self.Icono:SetObjeto({ id = o.id, icono = o.icono, calidad = o.calidad })
 		K.Escribir(self.Nombre, o.nombre or "?")
 		local r, g, b = K.ColorDeCalidad(o.calidad)
-		if r and A.Theme and A.Theme.Legible then
-			self.Nombre:SetTextColor(A.Theme.Legible(r, g, b))
+		if r and K.Legible then
+			self.Nombre:SetTextColor(K.Legible(r, g, b))
 		else
 			K.ColorTexto(self.Nombre, "objeto")
 		end

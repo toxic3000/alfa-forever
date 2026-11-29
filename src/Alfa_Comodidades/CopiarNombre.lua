@@ -13,7 +13,7 @@
 --   Cn.Nombre(contexto) -> nombre | nil ; Cn.Copiar(nombre) ; Cn.Armar(etiqueta, raiz, contexto)
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 
 local Cn = {}
 M.CopiarNombre = Cn
@@ -34,8 +34,8 @@ function Cn.Nombre(contexto)
 	local unit = texto(contexto.unit)
 	if unit then
 		if not N.SiJuego(rawget(_G, "UnitIsPlayer"), unit) then return nil end
-		local C = A.Compat
-		local fn = C and C.UnitFullName or rawget(_G, "UnitName")
+		local C = N.Cliente
+		local fn = C and C.NombreCompleto or rawget(_G, "UnitName")
 		if type(fn) ~= "function" then return nil end
 		local ok, nombre = pcall(fn, unit)
 		return ok and texto(nombre) or nil
@@ -84,7 +84,7 @@ end
 local enganchado = false
 function Cn.Enganchar()
 	if enganchado then return end
-	if A.GamepadUI and A.GamepadUI() then return end
+	if N.MandoActivo and N.MandoActivo() then return end
 	local Menu = rawget(_G, "Menu")
 	if not (type(Menu) == "table" and type(Menu.ModifyMenu) == "function") then return end
 	enganchado = true

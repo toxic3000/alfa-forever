@@ -80,10 +80,14 @@
 -- un error de Alfa al atenderlo: el error de un oyente de esta misma versión
 -- de la Red va a /alfa errores (N.AnotarError) y a R.diag.errores; el de un
 -- Alfa más nuevo (otra versión de la Red) sigue contando como malo.
+-- 1.4.8 (R35): si en SOLO_TRAS segundos no se oye a ningún lobo, la posición
+-- sale cada SOLO_ENVIO segundos (nadie la está mirando); al oír a alguien
+-- vuelve a ENVIO y sale ya. (R36) R.Costo() cuenta lo que manda y recibe la
+-- Red por tipo (mensajes y bytes), para /alfa manada estado. (O53) Lo que
+-- llega se lee con patrones fijos y tablas que se reusan.
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local U = M.U
 local ID = M.ID
 
@@ -99,6 +103,8 @@ R.LARGO, R.MARCAS = LARGO, MARCAS
 local TOPE, RAFAGA = 1, 3
 local FRENO = 3
 local ENVIO, REFRESCO, MOVER = 10, 240, 10
+local SOLO_TRAS, SOLO_ENVIO = 600, 60 -- (1.4.8, R35) sin oír a nadie en 10 min, cada minuto
+R.ENVIO, R.SOLO_TRAS, R.SOLO_ENVIO = ENVIO, SOLO_TRAS, SOLO_ENVIO
 local RESP_HUECO = 30      -- segundos entre dos respuestas a saludos
 local RESP_AZAR = { 2, 8 } -- espera al azar antes de responder
 local OFICIAL_ESPERA = 5   -- segundos esperando que un oficial responda
@@ -121,6 +127,33 @@ local function on(clave) return N.Get(ID, clave) and true or false end
 ---------------------------------------------------------------------------
 
 R.diag = { enviados = 0, frenados = 0, recibidos = 0, largos = 0, errores = 0 }
+
+-- 1.4.8 (R36): lo que cuesta la Red, por tipo («P», «G», «g»...):
+-- costo.salen[tipo] = { n, bytes }, costo.llegan[tipo] = { n, bytes }.
+local costo = { salen = {}, llegan = {}, desde = nil }
+local function sumarCosto(lado, tipo, bytes)
+	if type(tipo) ~= "string" or tipo == "" then tipo = "?" end
+	local t = costo[lado]
+	local c = t[tipo]
+	if not c then
+		c = { 0, 0 }
+		t[tipo] = c
+	end
+	c[1], c[2] = c[1] + 1, c[2] + (bytes or 0)
+end
+-- -> { salen = { { tipo, n, bytes }, ... }, llegan = { ... }, segundos } (lo que más pesa primero)
+function R.Costo()
+	local function lista(t)
+		local out = {}
+		for tipo, c in pairs(t) do out[#out + 1] = { tipo = tipo, n = c[1], bytes = c[2] } end
+		table.sort(out, function(a, b) if a.bytes ~= b.bytes then return a.bytes > b.bytes end return a.tipo < b.tipo end)
+		return out
+	end
+	local desde = costo.desde
+	return { salen = lista(costo.salen), llegan = lista(costo.llegan), segundos = desde and math.max(0, GetTime() - desde) or 0 }
+end
+function R.OlvidarCosto() wipe(costo.salen) wipe(costo.llegan) costo.desde = GetTime() end
+costo.desde = GetTime and GetTime() or 0
 
 -- Si se puede enviar ahora: true, o false y la razón (para la página).
 -- `despedida`: el último aviso "dejé de compartir" sale aunque compartir se
@@ -301,6 +334,7 @@ motor:SetScript("OnUpdate", N.Protegido(function(self, dt)
 			if canal == "WHISPER" and destino then anotarSilencio(destino) end
 			local ok, r = pcall(C_ChatInfo.SendAddonMessage, R.PREFIJO, m.texto, canal, destino)
 			R.diag.enviados = R.diag.enviados + 1
+			sumarCosto("salen", m.texto:sub(2, 2), #m.texto)
 			R.diag.ultimo, R.diag.por = m.texto:sub(1, 2), canal
 			if ok then R.diag.resultado = r == nil and "ok" or r else R.diag.resultado = "error" end
 			if not ok or r == nil or r == true or r == EXITO then
@@ -359,8 +393,14 @@ function R.Enviar(clave, texto, canal, destino, despedida)
 		R.diag.largos = R.diag.largos + 1
 		return false
 	end
-	if not cola[clave] then orden[#orden + 1] = clave end
-	cola[clave] = { texto = texto, canal = canal, destino = destino, difundir = canal == nil, despedida = despedida or nil }
+	-- (1.4.8, O53) uno que espera se reemplaza en su misma tabla
+	local m = cola[clave]
+	if not m then
+		orden[#orden + 1] = clave
+		m = {}
+		cola[clave] = m
+	end
+	m.texto, m.canal, m.destino, m.difundir, m.despedida, m.reintento = texto, canal, destino, canal == nil, despedida or nil, nil
 	motor:Show()
 	return true
 end
@@ -408,6 +448,24 @@ local function nivelYClase()
 	return nivel or 0, clase
 end
 
+-- 1.4.8 (R35): cuándo se oyó por última vez a otro lobo (cualquier mensaje
+-- de la Red que se entendió). Al entrar cuenta como recién oído.
+local oidoEn = GetTime and GetTime() or 0
+function R.UltimoOido() return U.Ahora() - oidoEn end
+-- Cada cuántos segundos sale tu posición si te mueves: ENVIO, o SOLO_ENVIO
+-- si hace SOLO_TRAS que nadie de la manada habla.
+function R.Ritmo()
+	return (U.Ahora() - oidoEn >= SOLO_TRAS) and SOLO_ENVIO or ENVIO
+end
+local function oirLobo()
+	local ahora = U.Ahora()
+	local estabaSolo = ahora - oidoEn >= SOLO_TRAS
+	oidoEn = ahora
+	-- Volvió alguien: tu posición sale ya (no al minuto).
+	if estabaSolo and on("compartir") then R.ForzarPosicion() end
+end
+R.OirLobo = oirLobo -- (para el banco)
+
 -- Cada pocos segundos (Manada.lua): envía mi posición si toca.
 function R.Tick()
 	if not on("compartir") then return end
@@ -425,7 +483,7 @@ function R.Tick()
 		movido = dx * dx + dy * dy >= MOVER * MOVER
 	end
 	local hueco = ahora - ultimo.at
-	if not ((movido and hueco >= ENVIO) or hueco >= REFRESCO or ultimo.forzar) then return end
+	if not ((movido and hueco >= R.Ritmo()) or hueco >= REFRESCO or ultimo.forzar) then return end
 	local nivel, clase = nivelYClase()
 	local texto = ("%sP|%d|%.2f|%.2f|%d|%s"):format(V, map, x, y, nivel, clase)
 	ultimo.c, ultimo.wx, ultimo.wy, ultimo.map, ultimo.at, ultimo.forzar, ultimo.via = c, wx, wy, map, ahora, nil, via
@@ -520,6 +578,11 @@ local function dividir(s)
 	for p in (s .. "|"):gmatch("([^|]*)|") do partes[#partes + 1] = p end
 	return partes
 end
+-- (1.4.8, O53) patrones fijos (antes se armaban con cada mensaje) y lo que se
+-- le pasa a Gente en tablas que se reusan (Gente copia los campos).
+local PATRON_PROTO = "^(.*)|%^(%d%d?)$"
+local PATRON_TIPO = "^" .. V .. "(%a)|?(.*)$"
+local datoSaludo, datoPos = {}, {}
 
 local respOficialEn = {} -- clave -> GetTime(): a quién respondí "aquí estoy"
 
@@ -616,19 +679,21 @@ procesar = function(_, prefijo, texto, canal, remitente, _, _, localID, nombreCa
 	elseif canal ~= "WHISPER" then
 		return
 	end
-	local okYo, yo = pcall(A.Compat.SenderIsMe, remitente)
+	local okYo, yo = pcall(N.Cliente.SoyYo, remitente)
 	if okYo and yo then return end
 	local clave = U.Clave(remitente)
 	if not clave or clave == U.MiClave() then return end
 	-- 1.4.0: la versión de la Red va al final (ya sin la facción); sin ella, la 1.
 	local proto = 1
-	local cuerpo, p = texto:match("^(.*)|%^(%d%d?)$")
+	local cuerpo, p = texto:match(PATRON_PROTO)
 	if cuerpo then texto, proto = cuerpo, tonumber(p) or 1 end
 	-- (1.3.0) También minúsculas: las letras mayúsculas ya casi se acabaron y
 	-- un Alfa viejo descarta solo lo que no entiende.
-	local tipo, resto = texto:match("^" .. V .. "(%a)|?(.*)$")
+	local tipo, resto = texto:match(PATRON_TIPO)
 	if not tipo then return end
 	R.diag.recibidos = R.diag.recibidos + 1
+	sumarCosto("llegan", tipo, #texto)
+	oirLobo() -- (1.4.8, R35)
 	protoLeido = proto
 	if proto > R.PROTO then R.diag.nuevos = R.diag.nuevos + 1 end
 	anotarVersion(clave, proto)
@@ -673,7 +738,8 @@ procesar = function(_, prefijo, texto, canal, remitente, _, _, localID, nombreCa
 	if tipo == "H" then
 		local ver = type(f[1]) == "string" and f[1]:match("^[%w%.%-]+$") and f[1]:sub(1, 16) or nil
 		if ver then anotarVersion(clave, proto, ver) end
-		G.Oido(clave, remitente, via, { version = f[1] })
+		datoSaludo.version = f[1]
+		G.Oido(clave, remitente, via, datoSaludo)
 		-- Responde por donde hablo yo (un saludo de la hermandad, si hablo
 		-- por el canal, ya lo escuchó por el canal).
 		if via == R.Via() then responder() end
@@ -687,10 +753,10 @@ procesar = function(_, prefijo, texto, canal, remitente, _, _, localID, nombreCa
 		if not (map and x and y) or map < 1 or map > 100000 or x < 0 or x > 100 or y < 0 or y > 100 then return end
 		local nivel = tonumber(f[4])
 		local clase = f[5] and f[5]:match("^%u+$") or nil
-		G.Oido(clave, remitente, via, {
-			map = map, x = x, y = y,
-			nivel = nivel and nivel > 0 and nivel <= 200 and nivel or nil, clase = clase,
-		})
+		datoPos.map, datoPos.x, datoPos.y = map, x, y
+		datoPos.nivel = nivel and nivel > 0 and nivel <= 200 and nivel or nil
+		datoPos.clase = clase
+		G.Oido(clave, remitente, via, datoPos)
 	elseif tipo == "X" then
 		G.Olvidar(clave)
 	end

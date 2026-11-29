@@ -42,13 +42,13 @@ local llamar = D.Llamar
 local function Dg() return A.Dungeons end
 
 local function hecha(id)
-	local C = A.Compat
-	return C and llamar(C.IsQuestCompleted, id) == true or false
+	local C = N.Cliente
+	return C and llamar(C.MisionHecha, id) == true or false
 end
 
 local function enRegistro(id)
-	local C = A.Compat
-	return C and llamar(C.IsOnQuest, id) == true or false
+	local C = N.Cliente
+	return C and llamar(C.EnMision, id) == true or false
 end
 
 -- «Título»: en español, con las comillas de los textos de Alfa (« »); en
@@ -401,6 +401,12 @@ function P.Preparar(key)
 				texto = P.Frase(e) })
 			return true
 		end
+		-- 1.4.8 (U26): en combate se arma al terminar la pelea.
+		if razon == "combat" and N.FueraDeCombate then
+			N.FueraDeCombate("mazmorras.preparar", function() P.Preparar(key) end)
+			aviso({ titulo = L["Lo hago en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 })
+			return false
+		end
 		if razon ~= "nothing" then
 			aviso({ titulo = L["No pude preparar la ruta"], texto = porque(razon), icono = "ic-alerta", tono = "aviso",
 				accion = razon == "tabs" and AlfaRuta and AlfaRuta.AccionLleno and AlfaRuta.AccionLleno() or nil }) -- 1.3.7
@@ -423,6 +429,11 @@ function P.Entregar(key)
 		aviso({ titulo = L["A entregar tus misiones"], lobo = "aullando", tono = "exito", duracion = 6,
 			texto = L["La guía te lleva a quien recibe cada una."] })
 		return true
+	end
+	if razon == "combat" and N.FueraDeCombate then
+		N.FueraDeCombate("mazmorras.entregar", function() P.Entregar(key) end)
+		aviso({ titulo = L["Lo hago en cuanto termine la pelea."], icono = "ic-reloj", tono = "neutro", duracion = 6 })
+		return false
 	end
 	local plan = Dgx.HandinPlan and llamar(Dgx.HandinPlan, key)
 	local texto = razon ~= "nothing" and porque(razon) or (plan and Dgx.HandinText and llamar(Dgx.HandinText, plan)) or nil

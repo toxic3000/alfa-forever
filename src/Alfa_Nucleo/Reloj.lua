@@ -177,9 +177,15 @@ local function apagar(t, err)
 end
 
 -- 1.4.7 (R2): xpcall para que el error lleve su pila (N.Correr, Nucleo.lua).
+-- 1.4.8 (R3): la tarea que corre ahora (la anota /alfa errores con el error).
+local actual = nil
+function N.TareaActual() return actual end
 local function correr(t, now)
 	local t0 = medir()
+	local antes = actual
+	actual = t.clave
 	local ok, err = N.Correr(t.fn, now - (t.ultima or now))
+	actual = antes
 	local t1 = medir()
 	if t0 and t1 and t1 >= t0 then t.ms = t.ms + (t1 - t0) end
 	t.veces = t.veces + 1

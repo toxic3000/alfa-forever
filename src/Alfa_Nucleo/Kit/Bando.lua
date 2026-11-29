@@ -338,7 +338,7 @@ end
 
 -- La ventana de Alfa (la del motor): su sello en cuanto existe.
 local function selloVentanaAlfa()
-	local O = A and A.UI and A.UI.Options
+	local O = N.Ventana
 	local v = O and O.frame
 	if v and not v.alfaSello then
 		-- 1.4.0 (67): con el estandarte del bando colgado al fondo, a la derecha.

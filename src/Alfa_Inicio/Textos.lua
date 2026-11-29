@@ -487,7 +487,6 @@ M.EN = {
 	["Abrir su guía"] = "Open its guide",
 	["Misión de clase: %s"] = "Class quest: %s",
 	["Tienes una misión de clase"] = "You have a class quest",
-	["Actualízala con la app de CurseForge o con el zip más reciente y luego usa /reload."] = "Update it with the CurseForge app or the latest zip, then use /reload.",
 	["Entendido"] = "Got it",
 	["Busca una versión nueva de Alfa"] = "Check for a newer Alfa",
 	["La tuya tiene %d semanas: salen seguido."] = "Yours is %d weeks old: updates come often.",
@@ -890,7 +889,6 @@ M.EN["Clic: llévame a la posada más cercana."] = "Click: take me to the closes
 
 -- 1.4.3 (uxa): mejoras de experiencia
 M.EN["Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy)."] = "Type /played in chat and it shows up here (or turn on \"Time played\" on the Today page)."
-M.EN["La foto se toma al salir de combate."] = "The photo is taken once you leave combat."
 M.EN["Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios."] = "Log in once with each of your characters and they show up here, with their gold, level and professions."
 M.EN["Llévame a la posada"] = "Take me to the inn"
 M.EN["El tiempo sale cuando Alfa conoce tu ritmo: gana un poco de XP."] = "The time shows up once Alfa knows your pace: earn a little XP."
@@ -932,3 +930,8 @@ M.EN["Todavía no subes de nivel en esta sesión. ¡A cazar!"] = "You haven't le
 M.EN["lo que ganaste en tu último nivel"] = "what you gained at your last level"
 M.EN["Festejar cada nivel con lo que ganaste"] = "Celebrate each level with what you gained"
 M.EN["Al subir sale «¡Nivel N!» con tu vida, tus cifras nuevas y lo nuevo en tu instructor. Se va solo; un clic te enseña todo."] = "When you level up, \"Level N!\" shows up with your health, your new stats and what's new at your trainer. It fades on its own; one click shows you everything."
+-- 1.4.8 (paquete B)
+M.EN["+%s XP (%s de tu descanso)"] = "+%s XP (%s from your rest)"
+M.EN["De tu descanso: %s XP."] = "From your rest: %s XP."
+M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
+M.EN["Actualízala con la app de CurseForge o con el zip más reciente, y luego cierra y vuelve a abrir el juego."] = "Update it with the CurseForge app or the latest zip, then close and reopen the game."

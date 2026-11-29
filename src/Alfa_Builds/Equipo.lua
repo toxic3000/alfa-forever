@@ -2,7 +2,7 @@
 --
 -- Recorre los objetos del Codex del motor (Alfa_Codex, se carga a pedido y
 -- solo fuera de combate), se queda con los que tu clase puede usar cerca de
--- tu nivel, los puntúa con los pesos del build (Pesos.lua, Gear.ScoreWith) y
+-- tu nivel, los puntúa con los pesos del build (Pesos.lua, N.Equipo.Puntuar) y
 -- guarda los mejores de cada ranura. El trabajo se reparte en pedazos por
 -- cuadro para no trabar el juego. "Cómo conseguirlo" usa el buscador del
 -- motor (Lookup.Guide / Lookup.Show, el mismo "Guíame").
@@ -17,6 +17,7 @@
 
 local ADDON, M = ...
 local N, A, L = M.N, M.A, M.L
+local function Eq() return N.Equipo end
 local E = {}
 M.Equipo = E
 
@@ -25,7 +26,7 @@ local POR_CUADRO = 300
 local ATRAS, ADELANTE = 6, 3 -- niveles: de cuánto antes y cuánto después
 
 -- Grupos en el orden de la hoja de personaje. inv: tipos de inventario del
--- motor (Gear.EQUIP_LOC); slots: ranuras equipadas con las que se compara.
+-- juego (Enum.InventoryType, N.Equipo.INV); slots: ranuras equipadas con las que se compara.
 local GRUPOS = {
 	{ clave = "cabeza", slot = 1, inv = { 1 }, slots = { 1 } },
 	{ clave = "cuello", slot = 2, inv = { 2 }, slots = { 2 } },
@@ -53,8 +54,8 @@ local NOMBRE = {
 }
 
 function E.NombreGrupo(g)
-	local G = A.Gear
-	local propio = G and G.SlotName and G.SlotName(g.slot)
+	local Q = Eq()
+	local propio = Q and Q.NombreRanura(g.slot)
 	if g.clave == "anillo" or g.clave == "abalorio" then propio = nil end
 	return propio or NOMBRE[g.clave] or g.clave
 end
@@ -85,7 +86,7 @@ end
 
 -- 1.3.7: ¿llevas un arma de dos manos en la principal?
 function E.LlevasDosManos()
-	local link = A.Compat.Readable(GetInventoryItemLink("player", 16))
+	local link = N.Cliente.Legible(GetInventoryItemLink("player", 16))
 	if not link then return false end
 	local f = (C_Item and C_Item.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
 	if type(f) ~= "function" then return false end
@@ -131,19 +132,21 @@ end
 
 function E.Olvidar() for k in pairs(cache) do cache[k] = nil end end
 
+-- 1.4.8: con N.Equipo (los pesos y el juicio propios de Alfa).
 local function puntuar(info, w, offhand)
-	local G = A.Gear
-	local ok, s = pcall(G.ScoreWith, info, w, offhand)
+	local Q = Eq()
+	if not Q then return nil end
+	local ok, s = pcall(Q.Puntuar, info, w, offhand and true or false)
 	return ok and type(s) == "number" and s or nil
 end
 
 -- Lo que llevas puesto, puntuado con los pesos del build: por ranura.
 local function puesto(w)
-	local G = A.Gear
+	local Q = Eq()
 	local out = {}
 	for slot = 1, 18 do
-		local link = A.Compat.Readable(GetInventoryItemLink("player", slot))
-		local info = link and G.GetItemInfo(link)
+		local link = N.Cliente.Legible(GetInventoryItemLink("player", slot))
+		local info = link and Q and Q.Info(link)
 		out[slot] = info and puntuar(info, w, slot == 17) or 0
 	end
 	return out
@@ -213,7 +216,7 @@ local function paso()
 end
 
 trozo = function(t)
-	local G, DB = A.Gear, A.ItemDB
+	local Q, DB = Eq(), A.ItemDB
 	local fin = math.min(#t.ids, t.i + POR_CUADRO)
 	for k = t.i + 1, fin do
 		local id = t.ids[k]
@@ -227,9 +230,9 @@ trozo = function(t)
 				cerca = (rec.ilvl or 0) <= t.nivel + ADELANTE + 2 and (rec.ilvl or 0) >= t.nivel - ATRAS
 			end
 			if cerca then
-				local info = G.GetItemInfo(id)
+				local info = Q.DeRegistro(rec, id)
 				if info then
-					local ok, usable, _, minLevel = pcall(G.Usability, info)
+					local ok, usable, _, minLevel = pcall(Q.Usable, info)
 					if ok and usable and (minLevel or 0) <= t.nivel + ADELANTE then
 						for _, g in ipairs(grupoDeInv[rec.inv]) do
 							if permitido(t.build, g, rec.inv, t) then
@@ -254,14 +257,21 @@ trozo = function(t)
 	end
 end
 
--- -> true | false, razon ("combate" | "codex" | "pesos" | "ocupado")
+-- -> true | false, razon ("espera" | "codex" | "pesos" | "ocupado")
+-- 1.4.8 (U26): en combate la búsqueda espera al final de la pelea («espera»).
 function E.Buscar(b, alListo, alAvance)
 	if trabajo then return false, "ocupado" end
-	if InCombatLockdown() then return false, "combate" end
+	if InCombatLockdown() then
+		N.FueraDeCombate("builds.buscarEquipo", function()
+			local ok, razon = E.Buscar(b, alListo, alAvance)
+			if not ok and alListo then alListo(nil, razon) end
+		end)
+		return false, "espera"
+	end
 	local w = M.Pesos.Pesos(b)
 	if not w then return false, "pesos" end
-	local C, DB, G = A.Codex, A.ItemDB, A.Gear
-	if not (C and C.Load and C.Each and DB and DB.Get and G and G.GetItemInfo and G.Usability and G.ScoreWith) then return false, "codex" end
+	local C, DB, Q = A.Codex, A.ItemDB, Eq()
+	if not (C and C.Load and C.Each and DB and DB.Get and Q) then return false, "codex" end
 	local ok = C.Load()
 	if not ok then return false, "codex" end
 	if DB.Load then DB.Load() end
@@ -279,8 +289,8 @@ function E.Buscar(b, alListo, alAvance)
 end
 
 E.RAZONES = {
-	combate = L["Estás en combate: busca el equipo al terminar la pelea."],
-	codex = L["No se pudo abrir el Codex de Alfa (la base de objetos). Revisa que el addon Alfa Codex esté activado."],
+	espera = L["Lo hago en cuanto termine la pelea."],
+	codex = L["No pude abrir la lista de objetos de Alfa. Revisa Alfa: te digo qué prender."],
 	pesos = L["Esta clase no tiene pesos de estadísticas."],
 	ocupado = L["Ya se está buscando, espera un momento."],
 }
@@ -288,7 +298,7 @@ E.RAZONES = {
 -- Nombre, color y de dónde sale.
 function E.Nombre(id)
 	local C = A.Codex
-	local n = A.Compat.GetItemName(id) or (C and C.IsLoaded and C.IsLoaded() and C.Name("item", id))
+	local n = N.Cliente.NombreObjeto(id) or (C and C.IsLoaded and C.IsLoaded() and C.Name("item", id))
 		or (A.ItemDB and A.ItemDB.ItemName and A.ItemDB.ItemName(id))
 	return n or ("#" .. tostring(id))
 end
@@ -307,10 +317,8 @@ function E.Guiar(id)
 	if not guia and Lk.Show then Lk.Show(nil, "item", id) end
 end
 
-N.Escuchar("GEAR_UPDATED", function(que)
-	if que == "level" or que == "equipment" then
-		for k, r in pairs(cache) do
-			if que == "level" then cache[k] = nil else r.viejo = true end
-		end
-	end
+-- 1.4.8: con los eventos del juego (antes el aviso GEAR_UPDATED del motor).
+-- Al cambiar de nivel, E.Resultado ya no da lo de antes (mira el nivel).
+N.Evento("PLAYER_EQUIPMENT_CHANGED", function()
+	for _, r in pairs(cache) do r.viejo = true end
 end)

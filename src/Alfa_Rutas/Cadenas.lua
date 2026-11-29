@@ -29,7 +29,7 @@ local format = string.format
 
 local function QD() return M.Motor("QuestDB") end
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function LK() return M.Motor("Lookup") end
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
@@ -37,7 +37,7 @@ local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
 local function hecha(q)
 	local C = CP()
-	return C and C.IsQuestCompleted and C.IsQuestCompleted(q) or false
+	return C and C.MisionHecha and C.MisionHecha(q) or false
 end
 
 local function codexListo()
@@ -109,7 +109,7 @@ local CALIDAD_RARA = 3
 -- El nivel de una misión: el del registro, el del Codex o el de la base.
 local function nivelDe(qid)
 	local Cp = CP()
-	local n = Cp and Cp.GetQuestLevel and Cp.GetQuestLevel(qid)
+	local n = Cp and Cp.NivelMision and Cp.NivelMision(qid)
 	if type(n) == "number" and n > 0 then return n end
 	local C = CX()
 	local q = codexListo() and C.Quest(qid)
@@ -125,8 +125,8 @@ end
 
 local function gris(nivelMision, nivel)
 	local Cp = CP()
-	if not (nivelMision and Cp and Cp.IsQuestTrivial) then return false end
-	return Cp.IsQuestTrivial(nivelMision, nivel) and true or false
+	if not (nivelMision and Cp and Cp.Trivial) then return false end
+	return Cp.Trivial(nivelMision, nivel) and true or false
 end
 
 local function jugadorNivel()

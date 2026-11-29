@@ -13,11 +13,10 @@
 --   Of.Faltan(linea, rank) -> { { id, necesita, tienes, faltan }, ... }   (lo que pide subir desde rank a 300)
 --   Of.Rango(linea, rank, max) -> { titulo, texto, puede, nivel }        (el siguiente rango)
 --   M.Tienes(id) -> lo que tienes en bolsas y banco (AlfaBolsas, o el juego)
--- Habilidad: Alfa.Compat.GetSkillRank(línea) del motor (C_SkillInfo).
+-- Habilidad: N.Cliente.RangoOficio(línea) (C_SkillInfo).
 
 local _, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local G = M.OFICIOS_GUIA
 
@@ -54,9 +53,9 @@ end
 ---------------------------------------------------------------------------
 
 function Of.Habilidad(linea)
-	local C = A.Compat
-	if not (C and C.GetSkillRank) then return nil end
-	local ok, r, mx = pcall(C.GetSkillRank, linea)
+	local C = N.Cliente
+	if not (C and C.RangoOficio) then return nil end
+	local ok, r, mx = pcall(C.RangoOficio, linea)
 	r, mx = ok and num(r) or nil, ok and num(mx) or nil
 	if not r or not mx or mx <= 0 then return nil end
 	return r, mx

@@ -418,7 +418,7 @@ local TECHOS = { -- «KB» del banco (lo que cuelga de su espacio), medidos al c
 BANCO_MEMORIA = {}
 PASO("15. Ningún módulo pasa su techo de memoria", function()
   local compartido = { [_G] = true, [Alfa] = true, [AlfaNucleo] = true, [AlfaNucleo.Kit] = true, [UIParent] = true }
-  for _, n in ipairs({ "WorldFrame", "AlfaUIParent", "AlfaDB", "AlfaNucleoDB", "AlfaCharDB", "AlfaNucleoCharDB", "Minimap", "DEFAULT_CHAT_FRAME" }) do
+  for _, n in ipairs({ "WorldFrame", "AlfaCapa", "AlfaDB", "AlfaNucleoDB", "AlfaCharDB", "AlfaNucleoCharDB", "Minimap", "DEFAULT_CHAT_FRAME" }) do
     local x = rawget(_G, n)
     if type(x) == "table" then compartido[x] = true end
   end

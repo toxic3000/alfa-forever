@@ -357,6 +357,8 @@ step("Mundo: los vuelos que te faltan en tu zona; clic, la flecha", function()
     return out
   end
   A.Compat.GetPlayerWorldPosition = function() return 1, 0, 0 end
+  local gpCl = AlfaNucleo.Cliente.PosicionJugador -- 1.4.8: Mundo lee N.Cliente
+  AlfaNucleo.Cliente.PosicionJugador = A.Compat.GetPlayerWorldPosition
   local l, r, t, b = Geo.Rect(1411)
   Geo.DeYardas = function(c, wx) if wx == 10 then return l + (r - l) * 0.3, t + (b - t) * 0.7 end return 0.01, 0.01 end
   Geo.Cadena = function(u) if u > 0.02 then return 1414, 1411 end return 1414, 1413 end
@@ -370,6 +372,7 @@ step("Mundo: los vuelos que te faltan en tu zona; clic, la flecha", function()
     check(puesto and puesto.map == 1411 and math.abs(puesto.x - 30) < 0.5 and math.abs(puesto.y - 70) < 0.5, "el clic no puso la flecha en el vuelo (0-100)")
   end
   Ds.Zona, A.Nav.UnknownTaxiOn, A.Compat.GetPlayerWorldPosition, Geo.DeYardas, Geo.Cadena, A.Nav.SetTarget = zonaReal, unk, gp, dy, cad, nav
+  AlfaNucleo.Cliente.PosicionJugador = gpCl
   Ds.Refrescar()
 end)
 

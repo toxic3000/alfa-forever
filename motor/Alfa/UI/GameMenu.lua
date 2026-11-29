@@ -59,7 +59,7 @@ local look -- our flat inset for a skinned menu: { frame, bg, edges, hl }
 
 local function closeMenu()
 	local menu = _G.GameMenuFrame
-	if menu and menu:IsShown() and not ns.GamepadUI() then
+	if menu and menu:IsShown() and not B.MandoActivo() then
 		if HideUIPanel then HideUIPanel(menu) else menu:Hide() end
 	end
 end
@@ -75,13 +75,13 @@ end
 -- Right-click: Alfa's menu, beside the button. The game menu stays open
 -- under it until a row is picked; a row that opens something closes it.
 function GameMenu.Menu(b)
-	local O = ns.UI and ns.UI.Options
+	local O = B.Ventana -- (N.Ventana: la ventana de Alfa, UI/Options.lua)
 	if not (O and O.MenuAlfa) then return GameMenu.Open() end
 	if ns.Widgets then ns.Widgets.HideTooltip(b) end
 	return O.MenuAlfa(b, { point = "TOPLEFT", relPoint = "TOPRIGHT", x = 6, y = 0 })
 end
 
-local function wanted() return B.Ajuste("ui.gameMenuButton") and not ns.GamepadUI() end
+local function wanted() return B.Ajuste("ui.gameMenuButton") and not B.MandoActivo() end
 
 local function build(menu, template)
 	if button then return button end

@@ -31,8 +31,7 @@ function M.InfoObjeto(id)
 	if type(get) ~= "function" then return nil end
 	local ok, nombre, link, calidad, nivel, _, _, _, pila, _, icono, venta, clase, subclase, ligado = pcall(get, id)
 	if not ok or type(nombre) ~= "string" then
-		local C = A.Compat
-		if C and C.RequestItem then C.RequestItem(id) end
+		N.Cliente.PedirObjeto(id)
 		return nil
 	end
 	return {
@@ -252,7 +251,7 @@ function M.TextoMejor(c)
 		return L["desencantar"]
 	end
 	if c.mejor == "receta" and c.receta then
-		local nombre = (A.Compat.GetItemName and A.Compat.GetItemName(c.receta.producto)) or c.receta.rec.n or "?"
+		local nombre = (N.Cliente.NombreObjeto and N.Cliente.NombreObjeto(c.receta.producto)) or c.receta.rec.n or "?"
 		if not c.receta.propio and c.receta.quien then
 			return L["crear %s (con %s)"]:format(nombre, c.receta.quien)
 		end

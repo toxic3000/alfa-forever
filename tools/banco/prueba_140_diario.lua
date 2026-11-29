@@ -12,6 +12,7 @@
 --  100. los botones seguros del Kit pasan "item" y "spell" (la piedra de hogar del rastreador);
 --  101. «Ponte la bolsa» (Alfa_Bolsas/BolsaNueva.lua).
 -- Con BANCO_FOTOS=1 dibuja las capturas (shot-140-diario-*.png; BANCO_CAPTURAS elige la carpeta).
+local CL__antes = {} for k, v in pairs(AlfaNucleo.Cliente) do CL__antes[k] = v end -- 1.4.8: los módulos leen N.Cliente; lo fingido en Compat se copia ahí
 SNAPSHOTS = {}
 local FOTOS = os and os.getenv and os.getenv("BANCO_FOTOS")
 local function SNAP(name, root, extra)
@@ -483,6 +484,7 @@ step("99. a 120 yd de un vuelo que no conoces: un aviso con «Llévame», una ve
   Ds.Vuelos = function() return { { nodo = nodo, x = 0.52, y = 0.30 } } end
   local px = 1000 + 400
   C.GetPlayerWorldPosition = function() return 1, px, 2000 end
+  AlfaNucleo.Cliente.PosicionJugador = C.GetPlayerWorldPosition -- puente 1.4.8
   Vc.Olvidar()
   limpiar()
   check(Vc.Revisar() == nil and avisoCon("mundo.vueloCerca") == nil, "avisó un vuelo a 400 yd")
@@ -497,9 +499,11 @@ step("99. a 120 yd de un vuelo que no conoces: un aviso con «Llévame», una ve
   check(avisoCon("mundo.vueloCerca") == nil, "repitió el aviso del mismo vuelo")
   -- Con la posición secreta, nada (ni truena).
   C.GetPlayerWorldPosition = function() return SECRETO(1), SECRETO(px), SECRETO(2000) end
+  AlfaNucleo.Cliente.PosicionJugador = C.GetPlayerWorldPosition -- puente 1.4.8
   Vc.Olvidar()
   check(pcall(Vc.Revisar), "tronó con la posición secreta")
   Ds.Vuelos, Ds.Zona, C.GetPlayerWorldPosition = vuelos, zona, pos
+  AlfaNucleo.Cliente.PosicionJugador = CL__antes.PosicionJugador -- puente 1.4.8
 end)
 
 ---------------------------------------------------------------------------

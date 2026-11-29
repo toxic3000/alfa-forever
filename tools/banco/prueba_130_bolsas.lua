@@ -366,19 +366,20 @@ end)
 
 step("Comparar: +/- contra lo que llevas, en el cuadro", function()
   check(A.Get("bolsas.comparar") == true, "bolsas.comparar no viene prendido")
-  local G = A.Gear or {}
-  A.Gear = G
-  local real = { IsEnabled = G.IsEnabled, CompareToEquipped = G.CompareToEquipped, GetItemInfo = G.GetItemInfo, GetWeights = G.GetWeights }
+  -- 1.4.8: N.Equipo (Alfa_Builds) en lugar del Gear del motor.
+  local G0 = AlfaNucleo.Equipo
+  local G = {}
+  AlfaNucleo.Equipo = G
   local STATS = { [9103] = { str = 10, sta = 2, armor = 40 }, [9102] = { str = 5, sta = 5, armor = 40 } }
-  G.IsEnabled = function() return true end
-  G.CompareToEquipped = function(link)
+  G.Activo = function() return true end
+  G.Comparar = function(link)
     local id = idDe(link)
-    if id == 9103 then return { slot = 1, usable = true, pct = 12, delta = 3 } end
-    if id == 9102 then return { slot = 1, usable = true, equipped = true } end
+    if id == 9103 then return { ranura = 1, usable = true, pct = 12, delta = 3 } end
+    if id == 9102 then return { ranura = 1, usable = true, puesto = true } end
     return nil
   end
-  G.GetItemInfo = function(link) local id = idDe(link) return STATS[id] and { id = id, inv = 1, stats = STATS[id] } or nil end
-  G.GetWeights = function() return { str = 1, sta = 0.5 } end
+  G.Info = function(link) local id = idDe(link) return STATS[id] and { id = id, inv = 1, stats = STATS[id] } or nil end
+  G.Pesos = function() return { str = 1, sta = 0.5 } end
   equipo[1] = { id = 9102, link = enlace(9102) }
   local dif = Co.Diferencias(enlace(9103))
   check(dif and #dif == 2, "las diferencias no son 2 (la armadura igual no cuenta): " .. tostring(dif and #dif))
@@ -389,13 +390,13 @@ step("Comparar: +/- contra lo que llevas, en el cuadro", function()
   equipo[1] = nil
   local vacia = Co.Linea(enlace(9103)) or ""
   check(vacia == "", "con la ranura vacía y sin «empty» no debía decir nada")
-  G.CompareToEquipped = function() return { slot = 1, usable = true, empty = true } end
+  G.Comparar = function() return { ranura = 1, usable = true, vacia = true } end
   vacia = Co.Linea(enlace(9103)) or ""
   check(vacia:find("Ranura vacía", 1, true) and vacia:find("+10 Fuerza", 1, true), "la ranura vacía no suma todo: " .. vacia)
   A.Set("bolsas.comparar", false)
   check(Co.Linea(enlace(9103)) == nil, "comparó con el ajuste apagado")
   A.Set("bolsas.comparar", true)
-  for k, v in pairs(real) do G[k] = v end
+  AlfaNucleo.Equipo = G0
 end)
 
 ---------------------------------------------------------------------------

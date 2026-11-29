@@ -29,7 +29,6 @@
  "Vence a sus jefes para ver lo que sueltan, o apaga el modo historia.": "Besiege seine Bosse, um zu sehen, was sie fallen lassen, oder schalte den Storymodus aus.",
  "Apagar el modo historia": "Storymodus ausschalten",
  "La mazmorra para tu nivel: jefes, botín y consejos.": "Der Dungeon für deine Stufe: Bosse, Beute und Tipps.",
- "Los datos de la Enciclopedia están apagados: en la lista de addons de la pantalla de personajes, prende «Alfa Codex» y vuelve a entrar.": "Die Daten der Enzyklopädie sind ausgeschaltet: Schalte in der Addon-Liste auf dem Charakterbildschirm „Alfa Codex“ ein und melde dich neu an.",
  "Faltan los datos de la Enciclopedia: vuelve a instalar Alfa completo.": "Die Daten der Enzyklopädie fehlen: Installiere Alfa vollständig neu.",
  "Los datos de la Enciclopedia no cargaron. Revisa Alfa: te digo qué pasa y cómo arreglarlo.": "Die Daten der Enzyklopädie wurden nicht geladen. Prüf Alfa: Ich sage dir, was los ist und wie du es behebst.",
  "Todo el juego: objetos, monturas, PNJ, misiones y más.": "Das ganze Spiel: Gegenstände, Reittiere, NPCs, Quests und mehr.",
@@ -99,5 +98,6 @@
  "Arriba en esta ventana está lo último que te dije, con sus botones. Toca el botón y te enseño lo más reciente.": "Oben in diesem Fenster steht, was ich dir zuletzt gesagt habe, mit den Tasten. Drück den Knopf und ich zeige dir das Neueste.",
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "Ja: Gib in deinen Alfa-Tasten „Frag Lya“ eine Taste und eine weitere „Was Lya anbietet“, die macht, was ihr Knopf tut.",
  "Ver lo que te dije": "Sehen, was ich dir sagte",
- "Abrir tus atajos": "Deine Tasten öffnen"
+ "Abrir tus atajos": "Deine Tasten öffnen",
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "Die Daten der Enzyklopädie sind ausgeschaltet. Prüfe Alfa: Ich sage dir, welche du einschalten musst und wie."
 }

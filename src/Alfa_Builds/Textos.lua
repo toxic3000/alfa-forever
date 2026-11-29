@@ -127,7 +127,7 @@ M.EN = {
 	["Mano secundaria"] = "Off hand",
 	["A distancia"] = "Ranged",
 	["Estás en combate: busca el equipo al terminar la pelea."] = "You are in combat: search for gear when the fight is over.",
-	["No se pudo abrir el Codex de Alfa (la base de objetos). Revisa que el addon Alfa Codex esté activado."] = "Alfa's Codex (the item database) couldn't be opened. Check that the Alfa Codex addon is enabled.",
+	["No pude abrir la lista de objetos de Alfa. Revisa Alfa: te digo qué prender."] = "I couldn't open Alfa's item list. Check Alfa: I'll tell you what to turn on.",
 	["Esta clase no tiene pesos de estadísticas."] = "This class has no stat weights.",
 	["Ya se está buscando, espera un momento."] = "Already searching, wait a moment.",
 	-- Pagina.lua (profesiones)
@@ -812,3 +812,13 @@ M.EN = {
 
 -- 1.4.3: experiencia de usuario (área uxb)
 M.EN["Lista y seleccionada: pulsa Ctrl+C para copiarla y Ctrl+V para pegarla en el chat o en Discord."] = "Ready and selected: press Ctrl+C to copy it and Ctrl+V to paste it in chat or on Discord."
+
+-- 1.4.8: N.Equipo (Puntaje.lua) y las mejoras del paquete D
+M.EN["mucho mejor"] = "big upgrade"
+M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight is over."
+M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight is over."
+M.EN["Revisar Alfa"] = "Check Alfa"
+M.EN["Te falta 1 punto del plan"] = "1 point of the plan left"
+M.EN["Te faltan %d puntos del plan"] = "%d points of the plan left"
+M.EN["Aprendiste %d rangos; el juego dejó el resto para otro paso. Sigue y los pongo."] = "You learned %d ranks; the game left the rest for another step. Continue and I'll place them."
+M.EN["Seguir [continuar]"] = "Continue"

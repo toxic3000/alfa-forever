@@ -16,7 +16,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = N.Textos(M.EN)
 
 local type, pcall, tonumber, floor, max, min = type, pcall, tonumber, math.floor, math.max, math.min
@@ -57,9 +56,9 @@ local function numero(v)
 end
 
 local function yo()
-	local C = A.Compat
-	if not (C and type(C.GetPlayerWorldPosition) == "function") then return nil end
-	local ok, c, x, y = pcall(C.GetPlayerWorldPosition)
+	local C = N.Cliente
+	if not (C and type(C.PosicionJugador) == "function") then return nil end
+	local ok, c, x, y = pcall(C.PosicionJugador)
 	if not ok then return nil end
 	c, x, y = numero(c), numero(x), numero(y)
 	if not (c and x and y) then return nil end
@@ -122,9 +121,9 @@ local lienzoX, lienzoY, lienzoRev = {}, {}, -1
 local hecho = {}   -- lo del último dibujo completo: k, vw, vh, ox, oy, color...
 
 local function acento()
-	local T = A.Theme
-	if T and type(T.Accent) == "function" then
-		local ok, r, g, b = pcall(T.Accent)
+	local T = N.Kit
+	if T and type(T.Acento) == "function" then
+		local ok, r, g, b = pcall(T.Acento)
 		if ok and type(r) == "number" then return r, g, b end
 	end
 	return 0.545, 0.878, 0.306

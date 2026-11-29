@@ -17,7 +17,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -67,7 +66,7 @@ local function datos()
 end
 
 local function ventana()
-	local O = A.UI and A.UI.Options
+	local O = N.Ventana
 	return O and O.frame or rawget(_G, "AlfaOptions")
 end
 
@@ -102,6 +101,9 @@ local function armar(win)
 	f.Cerrar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -6)
 	f.Ensenar = K.Boton(f, L["Enséñame"], function() Pv.Siguiente() end, { tipo = "secundario", tam = "chico", icono = "ic-huella" })
 	f.Saltar = K.Boton(f, L["Saltar"], function() Pv.Cerrar() end, { tipo = "fantasma", tam = "chico" })
+	-- 1.4.8 (U75): sin el «?» de la página, el botón que llama a Lya (antes decía «Escribe /alfa ayuda»).
+	f.Lya = K.Boton(f, L["Pregúntale a Lya"], function() Pv.PreguntarLya() end, { tipo = "fantasma", tam = "chico", icono = "ic-lobo" })
+	f.Lya:Hide()
 	f:SetScript("OnHide", function() if marco then marco:Hide() end end)
 	return f
 end
@@ -115,7 +117,7 @@ local function acomodar()
 	local x = pad + 28 + ESP.m
 	local derecha = 20 + ESP.s
 	local bw = 0
-	for _, b in ipairs({ franja.Ensenar, franja.Saltar }) do
+	for _, b in ipairs({ franja.Ensenar, franja.Saltar, franja.Lya }) do
 		if b:IsShown() then bw = bw + K.num(b:AnchoNatural(), 80) + ESP.s end
 	end
 	local tw = math.max(120, ancho - x - pad - derecha - bw)
@@ -130,7 +132,7 @@ local function acomodar()
 	y = y + K.Parrafo(franja.Texto, tw, 4) + pad
 	local h = math.max(y, 28 + 2 * pad)
 	local bx = -(derecha + pad - 6)
-	for _, b in ipairs({ franja.Ensenar, franja.Saltar }) do
+	for _, b in ipairs({ franja.Ensenar, franja.Saltar, franja.Lya }) do
 		if b:IsShown() then
 			b:ClearAllPoints()
 			b:SetPoint("RIGHT", franja, "RIGHT", bx, 0)
@@ -165,9 +167,10 @@ local function pintar()
 		local win0 = ventana()
 		local conAyuda = win0 and win0.psLyaHelp and win0.psLyaHelp:IsShown()
 		texto = conAyuda and L["¿Dudas? Toca el «?» junto al título y Lya te explica esta página con sus preguntas."]
-			or L["¿Dudas? Escribe /alfa ayuda y Lya te explica esta página con sus preguntas."]
+			or L["¿Dudas? Lya te explica esta página con sus preguntas."]
 		franja.Ensenar:SetTexto(L["Listo"])
 	end
+	franja.Lya:SetShown(p == 3 and not (ventana() and ventana().psLyaHelp and ventana().psLyaHelp:IsShown()) and Pv.HayLya())
 	K.Escribir(franja.Sobre, K.Mayus(sobre))
 	K.Escribir(franja.Texto, texto)
 	franja.Saltar:SetShown(p > 0 and p < 3)
@@ -182,6 +185,19 @@ local function pintar()
 end
 
 function Pv.Visible() return franja ~= nil and franja:IsShown() end
+
+-- 1.4.8 (U75): Lya con las preguntas de esta página (lo mismo que el «?»).
+function Pv.HayLya()
+	local Ly = rawget(_G, "AlfaLya")
+	return type(Ly) == "table" and type(Ly.Guia) == "function"
+end
+function Pv.PreguntarLya()
+	local Ly = rawget(_G, "AlfaLya")
+	local clave = estado.clave
+	Pv.Cerrar()
+	if type(Ly) == "table" and type(Ly.Guia) == "function" then K.Llamar(Ly.Guia, nil, clave) end
+end
+function Pv.BotonLya() return franja and franja.Lya end
 function Pv.Paso() return estado.paso end
 
 function Pv.Cerrar()

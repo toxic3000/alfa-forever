@@ -209,9 +209,9 @@ end
 local function mundo(p)
 	if type(p) ~= "table" then return nil end
 	if p.c and p.wx and p.wy then return p.c, p.wx, p.wy end
-	local Cp = M.Motor("Compat")
-	if not (Cp and Cp.MapToWorld and p.map and p.x and p.y) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapToWorld, p.map, p.x, p.y, p.f)
+	local Cp = N.Cliente
+	if not (Cp and Cp.MapaAMundo and p.map and p.x and p.y) then return nil end
+	local ok, c, wx, wy = pcall(Cp.MapaAMundo, p.map, p.x, p.y, p.f)
 	if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
 	return nil
 end

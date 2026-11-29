@@ -6,7 +6,6 @@
  "Editar": "编辑",
  "Efecto activo": "效果生效中",
  "Ej.: Comprar bolsas de 10 casillas": "例如：购买 10 格背包",
- "El Codex no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Codex 不知道它从哪里获得；如果你已拥有，可以在坐骑收藏中看到。",
  "El Legado se abre con tu primer punto (casi siempre, al llegar a nivel 25), con la tecla Y o con su botón del menú.": "获得第一点后（通常在达到 25 级时）传承就会开启，可以按 Y 键或通过菜单按钮打开。",
  "El aro y la cabecera del minimapa con tu estilo.": "小地图的边框和标题栏使用你的风格。",
  "El borde del minimapa, redondo o cuadrado («Minimapa cuadrado», arriba), y la barra con la zona y la hora toman el estilo que elijas, como la ventana del mapa. Al apagarlo vuelve el de siempre.": "小地图的边框（圆形或方形，见上方“方形小地图”）以及显示区域和时间的栏会采用你选择的风格，就像地图窗口一样。关闭后恢复原样。",
@@ -195,7 +194,6 @@
  "Las profesiones de recolección dan oro desde el nivel 1. ¡Hierbas o minería!": "采集专业从 1 级起就能赚金币。草药学还是采矿！",
  "Las que me faltan": "我缺少的",
  "Las que tengo": "我拥有的",
- "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, sin /reload.": "聊天窗口、标签页和输入框会使用你在下方选择的风格，并随之变化。关闭后恢复原本的聊天，无需 /reload。",
  "Lee los objetivos de la misión antes de salir: te ahorras vueltas.": "出发前先读任务目标：省得来回跑。",
  "Legado": "传承",
  "Letra del estilo": "风格字体",
@@ -248,5 +246,7 @@
  "Lya te acompaña": "Lya 陪着你",
  "Lya te espera": "Lya 在等你",
  "Lya volvió. Dale clic cuando quieras un consejo.": "Lya 回来了。想听建议时就点她。",
- "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "飞行管理员、旅店、修理、银行……最近的那个（/alfa cerca ayuda）。"
+ "El maestro de vuelo, la posada, reparar, el banco… el más cercano (/alfa cerca ayuda).": "飞行管理员、旅店、修理、银行……最近的那个（/alfa cerca ayuda）。",
+ "Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas.": "Alfa 还不知道它从哪里来；如果你已经有了，可以在坐骑手册里看到。",
+ "Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento.": "聊天窗口、标签和输入框会采用你在下面选的样式，并随之变化。关闭后，原来的聊天马上就回来。"
 }

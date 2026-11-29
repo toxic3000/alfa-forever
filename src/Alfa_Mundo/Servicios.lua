@@ -45,7 +45,7 @@ local leyendo -- { cola = { papel, ... }, i, ids, papel, porPapel, listo }
 local function secreto(v) return issecretvalue ~= nil and type(v) ~= "nil" and issecretvalue(v) and true or false end
 
 local function rgb(nombre)
-	local T = A.Theme
+	local T = N.Kit
 	if T and type(T.Color) == "function" then
 		local ok, r, g, b = pcall(T.Color, nombre)
 		if ok and type(r) == "number" then return r, g, b end
@@ -57,19 +57,19 @@ local function color(nombre) local r, g, b = rgb(nombre) return { r, g, b, 1 } e
 local function prendida(capa) return N.Ajuste(capa) ~= false end
 
 local function info()
-	local C = A.Compat
-	local ok, i = pcall(function() return C and C.GetPlayerInfo and C.GetPlayerInfo() end)
+	local C = N.Cliente
+	local ok, i = pcall(function() return C and C.Jugador and C.Jugador() end)
 	return ok and type(i) == "table" and i or {}
 end
 
 -- Tus oficios: las líneas que ya aprendiste (sin la equitación).
 function Sv.MisOficios()
-	local C = A.Compat
+	local C = N.Cliente
 	local out = {}
-	if not (C and type(C.SKILL_LINES) == "table" and type(C.GetSkillRank) == "function") then return out end
-	for _, linea in pairs(C.SKILL_LINES) do
+	if not (C and type(C.OFICIOS) == "table" and type(C.RangoOficio) == "function") then return out end
+	for _, linea in pairs(C.OFICIOS) do
 		if linea ~= RIDING then
-			local ok, r = pcall(C.GetSkillRank, linea)
+			local ok, r = pcall(C.RangoOficio, linea)
 			if ok and tonumber(r) then out[#out + 1] = linea end
 		end
 	end
@@ -92,8 +92,8 @@ local function papeles()
 	if prendida(CAPA_E) then
 		local i = info()
 		if type(i.class) == "string" then lista[#lista + 1] = "class:" .. i.class end
-		local C = A.Compat
-		for _, linea in pairs(C and C.SKILL_LINES or {}) do
+		local C = N.Cliente
+		for _, linea in pairs(C and C.OFICIOS or {}) do
 			if linea ~= RIDING then lista[#lista + 1] = "trainer:" .. linea end
 		end
 	end
@@ -244,11 +244,11 @@ function Sv.Entrenadores(zona)
 	if not delMotor("trainer") then
 		local mios = Sv.MisOficios()
 		-- Sin oficios todavía: todos, para que elijas.
-		local C = A.Compat
+		local C = N.Cliente
 		local lineas = mios
 		if #mios == 0 then
 			lineas = {}
-			for _, l in pairs(C and C.SKILL_LINES or {}) do if l ~= RIDING then lineas[#lineas + 1] = l end end
+			for _, l in pairs(C and C.OFICIOS or {}) do if l ~= RIDING then lineas[#lineas + 1] = l end end
 		end
 		for _, linea in ipairs(lineas) do deZona(datos["trainer:" .. linea], zona, linea, out, visto) end
 	end

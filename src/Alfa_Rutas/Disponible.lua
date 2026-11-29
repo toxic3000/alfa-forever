@@ -50,19 +50,19 @@ local floor, max, format, concat = math.floor, math.max, string.format, table.co
 local MAX_PROFUNDO = 10 -- previas de previas que se siguen, como mucho
 local REP_NEUTRAL = 4
 
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function CX() return M.Motor("Codex") end
 local function LK() return M.Motor("Lookup") end
 local function QD() return M.Motor("QuestDB") end
 
 local function hecha(q)
 	local C = CP()
-	return C and C.IsQuestCompleted and C.IsQuestCompleted(q) or false
+	return C and C.MisionHecha and C.MisionHecha(q) or false
 end
 
 local function enRegistro(q)
 	local C = CP()
-	return C and C.IsOnQuest and C.IsOnQuest(q) or false
+	return C and C.EnMision and C.EnMision(q) or false
 end
 
 function D.Cargar()
@@ -88,9 +88,9 @@ end
 -- (entonces no se cierra nada por eso).
 local function rango(linea)
 	local C = CP()
-	if not (C and C.GetSkillRank) then return nil end
-	if C.Supports and not C.Supports("skill") then return nil end
-	local r = C.GetSkillRank(linea)
+	if not (C and C.RangoOficio) then return nil end
+	if C.Soporta and not C.Soporta("skill") then return nil end
+	local r = C.RangoOficio(linea)
 	return type(r) == "number" and r or 0
 end
 
@@ -98,7 +98,7 @@ end
 -- juego no la conoce todavía.
 local function reputacion(faccion)
 	local C = CP()
-	local r = C and C.GetFactionStanding and C.GetFactionStanding(faccion)
+	local r = C and C.Reputacion and C.Reputacion(faccion)
 	return type(r) == "number" and r or REP_NEUTRAL
 end
 
@@ -315,7 +315,7 @@ D.NombreProfesion = nombreProfesion
 
 local function nombreFaccion(id)
 	local C = CP()
-	local nombre = C and C.GetFactionStanding and select(5, C.GetFactionStanding(id))
+	local nombre = C and C.Reputacion and select(5, C.Reputacion(id))
 	if type(nombre) == "string" and nombre ~= "" then return nombre end
 	local X = CX()
 	local f = codexListo() and X.Faction and X.Faction(id)

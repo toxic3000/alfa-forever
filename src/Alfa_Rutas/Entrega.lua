@@ -31,7 +31,7 @@ local SALIR = 150 -- yardas: se quita más lejos (sin parpadeo en el borde)
 local CADA = 1
 
 local function E() return A.Engine end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function encendido() return N.Ajuste(M.ID .. ".entregaMinimapa") ~= false and not (N.Oculto and N.Oculto()) end
 
 local function enInstancia()
@@ -55,10 +55,10 @@ end
 -- Yardas de ti a la meta (en el mismo continente). -> yardas | nil
 local function distancia(g)
 	local Cp = CP()
-	if not (Cp and Cp.MapToWorld and Cp.GetPlayerWorldPosition) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapToWorld, g.map, g.x, g.y, g.f)
+	if not (Cp and Cp.MapaAMundo and Cp.PosicionJugador) then return nil end
+	local ok, c, wx, wy = pcall(Cp.MapaAMundo, g.map, g.x, g.y, g.f)
 	if not (ok and c and type(wx) == "number") then return nil end
-	local ok2, c2, px, py = pcall(Cp.GetPlayerWorldPosition)
+	local ok2, c2, px, py = pcall(Cp.PosicionJugador)
 	if not ok2 then return nil end
 	-- La posición puede llegar secreta (combate, mazmorras): sin leerla no se mide.
 	c2, px, py = N.Leer(c2), N.Leer(px), N.Leer(py)

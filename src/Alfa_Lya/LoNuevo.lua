@@ -29,7 +29,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 
 local type, tonumber, ipairs, pairs, pcall, rawget, sort = type, tonumber, ipairs, pairs, pcall, rawget, table.sort
@@ -43,9 +42,9 @@ local RECOLECCION = { 182, 186, 393, 356 } -- herboristería, minería, desuello
 local function leer(v) if issecretvalue and issecretvalue(v) then return nil end return v end
 
 local function rango(linea)
-	local C = A.Compat
-	if C and type(C.GetSkillRank) == "function" then
-		local ok, r = pcall(C.GetSkillRank, linea)
+	local C = N.Cliente
+	if C and type(C.RangoOficio) == "function" then
+		local ok, r = pcall(C.RangoOficio, linea)
 		if ok and type(leer(r)) == "number" then return r end
 	end
 	local S = C_SkillInfo
@@ -115,6 +114,16 @@ Ln.PUNTOS = {
 		ver = abrir(function() local B = rawget(_G, "AlfaBienvenida") if B and B.Teclas then B.Teclas() end end) },
 	{ version = "1.4.7", icono = "ic-hoy", modulo = "inicio", texto = "Tu experiencia por hora en Hoy ya no cuenta el rato ausente, en la subasta o volando.", nivelMax = 59, peso = 3,
 		ver = abrir(hoy) },
+	-- 1.4.8
+	{ version = "1.4.8", icono = "ic-ajustes", texto = "La ventana de Alfa y sus ajustes ya son del todo de Alfa: abren más rápido y se ven parejos.", peso = 5,
+		ver = abrir(hoy) },
+	{ version = "1.4.8", icono = "ic-bolsas", texto = "Al mirar un objeto, Alfa compara sus cifras con lo que llevas puesto y te dice si te conviene.", nivelMax = 59, peso = 4 },
+	{ version = "1.4.8", icono = "ic-comodidades", modulo = "comodidades", texto = "Vender lo gris, reparar y contestar invitaciones y duelos lo hace Alfa con su propio código y tus mismos ajustes.", peso = 3,
+		ver = abrir(function() N.Abrir("comodidades") end) },
+	{ version = "1.4.8", icono = "ic-misiones", modulo = "comodidades", texto = "Con las bolsas llenas, Alfa ya no toma sola una misión que te da un objeto, y te dice cuánto tiempo tienes en las que llevan reloj.", nivelMax = 59, peso = 3 },
+	{ version = "1.4.8", icono = "ic-curacion", modulo = "curacion", texto = "Si un clic de Curación se queda sin hechizo, Alfa te avisa con «Elegir otro».", peso = 2 },
+	{ version = "1.4.8", icono = "ic-lobo", texto = "Pregúntale a Lya por lo nuevo: tu plan para conseguir oro, el mapa por dentro, el podio, las dos pantallas y más.", peso = 2,
+		ver = abrir(function() local Ly = rawget(_G, "AlfaLya") if type(Ly) == "table" and Ly.Guia then Ly.Guia() end end) },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

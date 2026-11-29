@@ -632,10 +632,10 @@ local function peorDurabilidad()
 end
 
 local function bolsasLibres()
-	local Q = A.QoL
-	local Sp = type(Q) == "table" and Q.Space
-	if type(Sp) == "table" and type(Sp.Free) == "function" then
-		local ok, fr, t = pcall(Sp.Free)
+	-- 1.4.8: las casillas las cuenta Comodidades (antes, el motor).
+	local Co = rawget(_G, "AlfaComodidades")
+	if type(Co) == "table" and type(Co.Libres) == "function" then
+		local ok, fr, t = pcall(Co.Libres)
 		fr, t = ok and num(fr) or nil, ok and num(t) or nil
 		if fr and t and t > 0 then return fr, t end
 	end

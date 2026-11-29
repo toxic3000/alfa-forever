@@ -27,7 +27,7 @@ local CERCA = 2 -- avisa desde tope - 2
 local MAX_SUGERIDAS = 6
 
 local function encendido() return N.Ajuste(M.ID .. ".diarioLleno") ~= false end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
 function Di.Tope()
@@ -44,8 +44,8 @@ end
 
 function Di.Cuantas()
 	local Cp = CP()
-	if not (Cp and Cp.GetLogQuests) then return 0 end
-	local ok, l = pcall(Cp.GetLogQuests)
+	if not (Cp and Cp.MisionesDelDiario) then return 0 end
+	local ok, l = pcall(Cp.MisionesDelDiario)
 	return ok and type(l) == "table" and #l or 0
 end
 
@@ -108,7 +108,7 @@ end
 
 function Di.Abrir()
 	if enCombate() then
-		M.Aviso(L["Tu registro va lleno"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Tu registro va lleno"], "diario", function() Di.Abrir() end)
 		return false
 	end
 	local I = M.Indice
@@ -136,9 +136,9 @@ function Di.Revisar()
 	avisadoEn = n
 	local grises = 0
 	local Cp, Ch = CP(), M.Cadenas
-	if Cp and Cp.GetLogQuests and Ch and Ch.EsGris then
-		for _, qid in ipairs(Cp.GetLogQuests() or {}) do
-			if Ch.EsGris(qid) and not (Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid)) then grises = grises + 1 end
+	if Cp and Cp.MisionesDelDiario and Ch and Ch.EsGris then
+		for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+			if Ch.EsGris(qid) and not (Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid)) then grises = grises + 1 end
 		end
 	end
 	local texto

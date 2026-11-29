@@ -7,7 +7,9 @@
 --   * lo que dan tus misiones listas (AlfaRuta.XPListas) se resta: con
 --     entregarlas ya avanzas sin cazar;
 --   * el descanso duplica lo que ganas cazando hasta gastarlo: lo que falta
---     se cuenta con esa ayuda (una estimación: el ritmo ya trae algo de ella).
+--     se cuenta con esa ayuda. 1.4.8 (C35): con el ritmo SIN el bono de
+--     descanso (e.ritmoBase), para no contarlo dos veces.
+--   * 1.4.8 (C36): es una medida: el tiempo sale con «≈».
 --
 --   Subir.Datos() -> { nivel, siguiente, falta, listas, listasXP, descanso,
 --       segundos | nil, maximo } | nil
@@ -52,7 +54,8 @@ function Sb.Datos()
 	local cazar = resto
 	if d.descanso > 0 then cazar = d.descanso * 2 >= resto and resto / 2 or resto - d.descanso end
 	d.cazar = cazar
-	local ritmo = num(e.ritmo)
+	local ritmo = num(e.ritmoBase) or num(e.ritmo)
+	if not (ritmo and ritmo > 0) then ritmo = num(e.ritmo) end
 	if resto <= 0 then
 		d.segundos = 0
 	elseif ritmo and ritmo > 0 then
@@ -69,7 +72,7 @@ function Sb.Texto(d)
 		return format(L["Entrega tus misiones listas y llegas al nivel %d"], d.siguiente)
 	end
 	if not d.segundos then return nil end
-	return format(L["Nivel %d en %s a tu ritmo"], d.siguiente, N.Duracion(max(60, d.segundos), true))
+	return format(L["Nivel %d en %s a tu ritmo"], d.siguiente, "\226\137\136 " .. N.Duracion(max(60, d.segundos), true))
 end
 
 -- «hasta el 45 % del nivel 34»: dónde termina tu descanso en tu barra.

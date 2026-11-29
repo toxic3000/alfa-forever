@@ -24,7 +24,7 @@ local floor, max, min, format, concat = math.floor, math.max, math.min, string.f
 
 local function LK() return M.Motor("Lookup") end
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 
 local function ajuste(clave) return N.Get(M.ID, clave) end
 
@@ -55,7 +55,7 @@ P.SumarXP = sumarXP
 
 local function titulo(qid)
 	local C, Cp = CX(), CP()
-	local t = Cp and Cp.GetQuestTitle and Cp.GetQuestTitle(qid)
+	local t = Cp and Cp.TituloMision and Cp.TituloMision(qid)
 	if t then return t end
 	local q = C and C.Quest(qid)
 	return q and q.title or format(L["Misión %d"], qid)
@@ -603,7 +603,7 @@ local function pasosMisiones(ids, desde, ceder, notas, costo)
 		if pm and not I.Hecha(qid) then
 			pm.q = q
 			local Cp = CP()
-			pm.listo = I.EnRegistro(qid) and Cp and Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid) or nil
+			pm.listo = I.EnRegistro(qid) and Cp and Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid) or nil
 			partes[#partes + 1] = pm
 		elseif not I.Hecha(qid) then
 			notas[#notas + 1] = format(L["No sé dónde se entrega %s: la saqué de la ruta."], N.Comillas and N.Comillas(titulo(qid)) or titulo(qid))
@@ -632,7 +632,7 @@ local function pasosRecoleccion(item, cantidad, desde)
 	local paso = { title = format(L["Junta %d de %s"], cantidad, nombre), goals = { meta } }
 	local linea = I.LineaDe(item)
 	local Cp = CP()
-	if linea and Cp and Cp.GetSkillRank and not Cp.GetSkillRank(linea) then
+	if linea and Cp and Cp.RangoOficio and not Cp.RangoOficio(linea) then
 		paso.note = format(L["Necesitas %s para juntarlo: apréndela con un instructor de profesiones."], nombreProfesion(linea))
 	elseif not lugar then
 		paso.note = L["No sé dónde se junta: búscalo en la Enciclopedia para ver de dónde sale."]

@@ -17,7 +17,7 @@
 local ADDON, M = ...
 local N = AlfaNucleo
 local A = N.A
-local T = A.Theme
+local T = N.Kit
 local L = N.Textos(M.EN)
 local D, V = M.D, M.V
 local ID = D.ID

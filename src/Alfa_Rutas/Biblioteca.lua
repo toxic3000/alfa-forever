@@ -47,8 +47,8 @@ local ICONO = { Leveling = "ic-nivel", Professions = "ic-oficios", Class = "ic-t
 local TONO = { Leveling = "exito", Professions = "aviso", Class = "clase", Reputation = "acento", Collectibles = "raro", Exploration = "acento" }
 
 local function jugador()
-	local C = M.Motor("Compat")
-	return C and C.GetPlayerInfo and C.GetPlayerInfo() or {}
+	local C = N.Cliente
+	return C and C.Jugador and C.Jugador() or {}
 end
 
 local function categoria(g)

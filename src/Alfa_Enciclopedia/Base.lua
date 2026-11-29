@@ -51,8 +51,8 @@ end
 -- Por qué no hay datos, en palabras del jugador.
 -- 1.3.6: sin nombres de carpeta ni códigos; «Revisar Alfa» (Ventana.lua) ayuda con el resto.
 function M.MotivoTexto(motivo)
-	if motivo == "combat" then return L["Se abre al salir de combate."] end
-	if motivo == "disabled" then return L["Los datos de la Enciclopedia están apagados: en la lista de addons de la pantalla de personajes, prende «Alfa Codex» y vuelve a entrar."] end
+	if motivo == "combat" then return L["Lo abro en cuanto termine la pelea."] end
+	if motivo == "disabled" then return L["Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo."] end
 	if motivo == "missing" or motivo == "MISSING" then return L["Faltan los datos de la Enciclopedia: vuelve a instalar Alfa completo."] end
 	if motivo == "loading" then return L["Cargando los datos…"] end
 	return L["Los datos de la Enciclopedia no cargaron. Revisa Alfa: te digo qué pasa y cómo arreglarlo."]
@@ -172,8 +172,8 @@ end
 
 function M.Zona(map)
 	if not map then return nil end
-	local Cp = A.Compat
-	local ok, n = pcall(Cp.MapName, map)
+	local Cp = N.Cliente
+	local ok, n = pcall(Cp.NombreMapa, map)
 	if ok and type(n) == "string" and n ~= "" then return n end
 	return nil
 end
@@ -244,7 +244,7 @@ end
 function M.ColorCalidad(q)
 	local r, g, b = M.K.ColorDeCalidad(q)
 	if not r then return nil end
-	local T = A.Theme
+	local T = N.Kit
 	if T and type(T.Legible) == "function" then
 		local ok, lr, lg, lb = pcall(T.Legible, r, g, b)
 		if ok and lr then return lr, lg, lb end
@@ -274,12 +274,12 @@ end
 
 -- El bando del jugador: "A" | "H" | nil
 function M.MiBando()
-	local f = A.Compat.GetPlayerFaction()
+	local f = N.Cliente.Faccion()
 	return f == "Alliance" and "A" or f == "Horde" and "H" or nil
 end
 
 function M.MiNivel()
-	local ok, p = pcall(A.Compat.GetPlayerInfo)
+	local ok, p = pcall(N.Cliente.Jugador)
 	return ok and p and tonumber(p.level) or 1
 end
 

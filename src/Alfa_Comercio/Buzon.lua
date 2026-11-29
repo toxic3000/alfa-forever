@@ -247,7 +247,9 @@ function Bz.Tomar()
 		return true
 	end
 	if enCombate() then
-		N.Imprimir(L["Se puede al salir de combate."])
+		-- 1.4.8 (U26): queda en espera; al terminar la pelea, si el buzón sigue abierto.
+		N.FueraDeCombate("comercio.buzon", function() if abierto and not tomando then Bz.Tomar() end end)
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
 		return false
 	end
 	if not abierto then

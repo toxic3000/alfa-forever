@@ -54,7 +54,7 @@ end
 local function pin(k)
 	local f = pool[k]
 	if f then return f end
-	f = A.CreateFrameUnder("Frame", nil, Minimap)
+	f = N.MarcoBajo("Frame", nil, Minimap)
 	P.Construir(f)
 	f:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 4)
 	-- 1.3.7: en combate los puntos no toman el ratón (atrapaban los clics del minimapa).
@@ -98,8 +98,8 @@ local function dibujar(forzar)
 		if usados > 0 then ocultarTodo() end
 		return false
 	end
-	local C = A.Compat
-	local c, px, py = C.GetPlayerWorldPosition()
+	local C = N.Cliente
+	local c, px, py = C.PosicionJugador()
 	if not c then
 		if usados > 0 then ocultarTodo() end
 		return false
@@ -167,7 +167,7 @@ function Mini.Instalar()
 	if motor or not Minimap then return end
 	R.versionNodos = R.versionNodos or 0
 	-- El motor cuelga de la capa de Alfa: si Alfa se oculta, se detiene solo.
-	motor = CreateFrame("Frame", nil, A.UIParent)
+	motor = CreateFrame("Frame", nil, N.Capa)
 	motor:Hide()
 	motor:SetScript("OnUpdate", N.Protegido(function(self, elapsed)
 		acumulado = acumulado + elapsed

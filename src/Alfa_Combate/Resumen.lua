@@ -534,8 +534,23 @@ function Rs.Ultima()
 end
 
 -- Desde la página o "/alfa combate pelea": la última otra vez (fuera de combate).
+-- 1.4.8 (U26): lo que se pidió en combate se abre al terminar la pelea.
+-- (M.EnCombate también mira UnitAffectingCombat, que puede seguir un momento
+-- sin el bloqueo del juego: se vuelve a mirar cada segundo, hasta 30 veces.)
+local function trasPelea(intentos)
+	if M.EnCombate() then
+		if intentos < 30 then N.Una("combate.verResumen", 1, function() trasPelea(intentos + 1) end) end
+		return
+	end
+	Rs.VerDeNuevo()
+end
+
 function Rs.VerDeNuevo()
-	if M.EnCombate() then N.Imprimir(L["El resumen se ve al salir de combate."]) return false end
+	if M.EnCombate() then
+		N.FueraDeCombate("combate.verResumen", function() trasPelea(0) end)
+		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+		return false
+	end
 	local u = Rs.Ultima()
 	if not u then N.Imprimir(L["Todavía no hay una pelea que resumir."]) return false end
 	Rs.Pintar(u)

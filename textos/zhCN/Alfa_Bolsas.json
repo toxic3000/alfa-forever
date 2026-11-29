@@ -84,7 +84,6 @@
  "Todavía no hay foto de este banco. Visita a un banquero con ese personaje y Alfa la guardará.": "还没有这个银行的快照。用该角色去找银行职员，Alfa 就会保存。",
  "Tu banco: en vivo si estás con un banquero, si no, la última foto.": "你的银行：在银行职员旁时为实时内容，否则显示最后的快照。",
  "Tu ventana de bolsas de Alfa. También con la B.": "你的 Alfa 背包窗口。也可以按 B 打开。",
- "Tus bolsas y tu banco en una sola ventana, y lo que lleva cada uno de tus personajes.": "在一个窗口中查看背包和银行，以及你每个角色携带的物品。",
  "Tus llaves junto a tus bolsas.": "在背包旁显示你的钥匙。",
  "Tus personajes": "你的角色",
  "Un marco dorado en lo que sirve para una misión (con «!» si empieza una).": "任务所需物品显示金色边框（能开始任务的带“!”）。",
@@ -121,5 +120,6 @@
  "verde": "绿色",
  "visto %s": "上次登录：%s",
  "épico": "史诗",
- "Un borde del color de la calidad: verde, azul, morado…": "按品质着色的边框：绿色、蓝色、紫色……"
+ "Un borde del color de la calidad: verde, azul, morado…": "按品质着色的边框：绿色、蓝色、紫色……",
+ "Tus bolsas, tu banco y lo de cada personaje.": "你的背包、银行和每个角色携带的物品。"
 }

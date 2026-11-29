@@ -71,8 +71,8 @@ function G.Def(id, titulo, pasos, extra)
 	}
 	for k, v in pairs(extra or {}) do def[k] = v end
 	if def.zone then
-		local Cp = M.Motor("Compat")
-		def.zoneName = Cp and Cp.MapName and Cp.MapName(def.zone) or nil
+		local Cp = N.Cliente
+		def.zoneName = Cp and Cp.NombreMapa and Cp.NombreMapa(def.zone) or nil
 	end
 	return def
 end

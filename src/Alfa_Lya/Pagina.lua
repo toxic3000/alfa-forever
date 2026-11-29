@@ -314,9 +314,12 @@ local function tuHistoria(padre)
 				titulo = Di.Titulo(e), texto = Di.Linea(e) }
 		end
 		if #datos == 0 then
+			local apagado = Di and not Di.Activo()
 			datos[1] = { icono = "ic-huella", tono = "neutro", titulo = L["Tu historia empieza pronto"],
-				texto = (Di and not Di.Activo()) and L["El diario está apagado. Préndelo abajo, en «Lo que Lya nota»."]
-					or L["Lya apunta aquí tus pasos grandes: tu primera mazmorra, tus niveles, tu primera montura y más."] }
+				texto = apagado and L["El diario está apagado. Préndelo abajo, en «Lo que Lya nota»."]
+					or L["Lya apunta aquí tus pasos grandes: tu primera mazmorra, tus niveles, tu primera montura y más."],
+				-- 1.4.8 (U75): con su botón.
+				accion = apagado and { texto = L["Prenderlo"], icono = "ic-huella", alClic = function() N.Set(ID, "historia", true) self:Llenar() end } or nil }
 		end
 		-- 1.4.3 (78): tu historia para Discord (Compartir.lua).
 		if #lista > 0 and M.Compartir then
@@ -350,7 +353,9 @@ local function retos(padre)
 			end
 		else
 			datos[1] = { icono = "ic-exito", tono = "neutro", titulo = L["Retos apagados"],
-				texto = L["Préndelos abajo, en «Lya y su manada»."] }
+				texto = L["Préndelos abajo, en «Lya y su manada»."],
+				-- 1.4.8 (U75): con su botón.
+				accion = { texto = L["Prenderlos"], icono = "ic-exito", alClic = function() N.Set(ID, "retos", true) self:Llenar() end } }
 		end
 		self.Rejilla:Llenar(datos)
 		local n = on and Re.Premios() or 0
@@ -531,7 +536,7 @@ local CONTROLES = {
 
 N.Modulo({
 	id = ID, nombre = L["Lya"], icono = "ic-lobo", orden = 48, seccion = "personaje",
-	subtitulo = L["Tu loba compañera: consejos cortos, ánimo y nunca te deja atrás."],
+	subtitulo = L["Tu loba compañera: consejos, ánimo y siempre a tu lado."],
 	ajustes = M.AJUSTES,
 	controles = CONTROLES,
 	construir = construir,

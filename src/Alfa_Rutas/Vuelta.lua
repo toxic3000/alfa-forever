@@ -39,7 +39,7 @@ local OTRO = 1e6 -- yardas: otro continente (o sin medida) va después de todo l
 local MIN_LISTAS = 2
 
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 
@@ -55,7 +55,7 @@ local function encendida() return N.Ajuste(M.ID .. ".vueltaEntregar") ~= false e
 function Vt.Listas(sinCargar)
 	if enCombate() then return nil, "combat" end
 	local C, Cp = CX(), CP()
-	if not (C and Cp and Cp.GetLogQuests) then return nil, "missing" end
+	if not (C and Cp and Cp.MisionesDelDiario) then return nil, "missing" end
 	if sinCargar then
 		-- 1.3.2: sin el Codex, la base de misiones dice a quién se entrega
 		-- (Ligero.lua); sin ninguna de las dos, no se sabe.
@@ -64,8 +64,8 @@ function Vt.Listas(sinCargar)
 			if not (Lg and Lg.Listo()) then return nil, "missing" end
 			local desde = A.PlayerPoint and A.PlayerPoint() or nil
 			local out = {}
-			for _, qid in ipairs(Cp.GetLogQuests() or {}) do
-				if Cp.IsQuestReadyForTurnIn(qid) then
+			for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+				if Cp.ListaParaEntregar(qid) then
 					out[#out + 1] = { qid = qid, titulo = M.TituloMision(qid), p = Lg.Entrega(qid, desde) }
 				end
 			end
@@ -78,8 +78,8 @@ function Vt.Listas(sinCargar)
 	local desde = A.PlayerPoint and A.PlayerPoint() or nil
 	local p = I.Jugador()
 	local out = {}
-	for _, qid in ipairs(Cp.GetLogQuests() or {}) do
-		if Cp.IsQuestReadyForTurnIn(qid) then
+	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+		if Cp.ListaParaEntregar(qid) then
 			local q = C.Quest and C.Quest(qid)
 			local ok, fin = false, nil
 			if q and I.FinDe then ok, fin = pcall(I.FinDe, q["end"], desde, p) end
@@ -115,8 +115,8 @@ end
 
 local function mundo(p)
 	local Cp = CP()
-	if not (p and p.map and p.x and p.y and Cp and Cp.MapToWorld) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapToWorld, p.map, p.x, p.y, p.f)
+	if not (p and p.map and p.x and p.y and Cp and Cp.MapaAMundo) then return nil end
+	local ok, c, wx, wy = pcall(Cp.MapaAMundo, p.map, p.x, p.y, p.f)
 	if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
 	return nil
 end
@@ -223,7 +223,7 @@ function Vt.Retomar()
 	end
 	est.total = #est.paradas
 	-- Lo que ya no está en tu registro (lo entregaste sin Alfa) se salta.
-	while est.paradas[est.i] and not (Cp and Cp.IsOnQuest and Vt.Pendiente(est.paradas[est.i], est.hechas)) do est.i = est.i + 1 end
+	while est.paradas[est.i] and not (Cp and Cp.EnMision and Vt.Pendiente(est.paradas[est.i], est.hechas)) do est.i = est.i + 1 end
 	if est.total == 0 or est.i > est.total then
 		est = nil
 		d.vuelta = nil
@@ -243,7 +243,7 @@ end
 
 function Vt.Empezar()
 	if enCombate() then
-		M.Aviso(L["Vuelta a entregar"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Vuelta a entregar"], "vuelta", function() Vt.Empezar() end, "hago")
 		return false, "combat"
 	end
 	local lista, motivo = Vt.Listas()
@@ -303,7 +303,7 @@ end
 local function pendiente(pa, hechas)
 	local Cp = CP()
 	for _, q in ipairs(pa.misiones) do
-		if not hechas[q] and Cp and Cp.IsOnQuest and Cp.IsOnQuest(q) then return true end
+		if not hechas[q] and Cp and Cp.EnMision and Cp.EnMision(q) then return true end
 	end
 	return false
 end
@@ -315,7 +315,7 @@ Vt.Pendiente = pendiente
 function Vt.Sumar()
 	if not est or enCombate() then return 0 end
 	local Cp = CP()
-	if not (Cp and Cp.GetLogQuests and Cp.IsQuestReadyForTurnIn) then return 0 end
+	if not (Cp and Cp.MisionesDelDiario and Cp.ListaParaEntregar) then return 0 end
 	-- 1.3.7: las de «fuera de la vuelta» (no se sabe dónde se entregan) también
 	-- cuentan como vistas: si no, cada QUEST_LOG_UPDATE rehacía todo.
 	est.fuera = est.fuera or {}
@@ -323,8 +323,8 @@ function Vt.Sumar()
 	for q in pairs(est.fuera) do ya[q] = true end
 	for _, pa in ipairs(est.paradas) do for _, q in ipairs(pa.misiones) do ya[q] = true end end
 	local nuevas = false
-	for _, q in ipairs(Cp.GetLogQuests() or {}) do
-		if not ya[q] and Cp.IsQuestReadyForTurnIn(q) then nuevas = true break end
+	for _, q in ipairs(Cp.MisionesDelDiario() or {}) do
+		if not ya[q] and Cp.ListaParaEntregar(q) then nuevas = true break end
 	end
 	if not nuevas then return 0 end
 	local C = CX()
@@ -351,8 +351,8 @@ function Vt.Sumar()
 		end
 	end
 	-- Las listas que no entraron (sin PNJ conocido) quedan anotadas como fuera.
-	for _, q in ipairs(Cp.GetLogQuests() or {}) do
-		if not ya[q] and Cp.IsQuestReadyForTurnIn(q) then est.fuera[q] = true end
+	for _, q in ipairs(Cp.MisionesDelDiario() or {}) do
+		if not ya[q] and Cp.ListaParaEntregar(q) then est.fuera[q] = true end
 	end
 	if #sumadas == 0 then return 0 end
 	if #nuevasParadas > 0 then
@@ -372,7 +372,8 @@ function Vt.Sumar()
 	return #sumadas
 end
 N.Evento("QUEST_LOG_UPDATE", function()
-	if est and N and N.Una then N.Una("rutas.vueltaSumar", 1, Vt.Sumar) end
+	-- 1.4.8 (O25): una ráfaga de QUEST_LOG_UPDATE ya no reinicia el plazo sin fin.
+	if est and N and N.UnaSiNo then N.UnaSiNo("rutas.vueltaSumar", 1, Vt.Sumar) end
 end)
 
 -- Una misión entregada (o que salió del registro): la vuelta sigue.
@@ -404,7 +405,7 @@ end
 N.Evento("QUEST_TURNED_IN", function(_, q)
 	if not est or secreto(q) then return end
 	local Cp = CP()
-	if Cp and Cp.Readable then q = Cp.Readable(q) end
+	if Cp and Cp.Legible then q = Cp.Legible(q) end
 	-- (el registro se pone al día un instante después de la entrega)
 	N.Despues(0.5, function() Vt.AlEntregar(q) end)
 end)

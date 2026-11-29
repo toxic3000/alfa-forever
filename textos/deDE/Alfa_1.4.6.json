@@ -3,7 +3,6 @@
  "Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)...": "Ich messe die Karten des Spiels für Alfas eigene Daten (außerhalb des Kampfes, ein paar Sekunden)...",
  "Ya estoy midiendo los mapas; te aviso al terminar.": "Ich messe die Karten schon; ich sag dir Bescheid, wenn ich fertig bin.",
  "No pude medir los mapas: el juego no dio dónde está cada uno.": "Ich konnte die Karten nicht messen: Das Spiel hat nicht gesagt, wo jede liegt.",
- "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o con /reload.": "Karten gemessen: %d Karten und %d Kontinente. Sie werden gespeichert, wenn du das Spiel verlässt oder mit /reload.",
  "Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon.": "Alfa hat angefangen, eigene Daten zu Quests, NSCs und Gegenständen aufzubauen, ohne von einem anderen Addon abzuhängen.",
  "Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar.": "Tippe /alfa mapas, und Alfa misst die Karten des Spiels, um alles an seinen Platz zu setzen.",
  "El juego no me dejó ponerte las armas en plena pelea. Te las pongo en cuanto termine.": "Das Spiel hat mich dir mitten im Kampf keine Waffen anlegen lassen. Ich lege sie dir an, sobald er vorbei ist.",
@@ -17,5 +16,6 @@
  " (en tu mapa, a %.1f puntos)": " (auf deiner Karte, %.1f Punkte entfernt)",
  " (pero no en tu mapa)": " (aber nicht auf deiner Karte)",
  "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "Alfas eigene Daten: wie viele es gibt und wo sie dein Ziel verorten",
- "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 oder neuer) und CMaNGOS Classic-DB (GPL-3.0): Alfas eigene Daten (Quests, NSCs und Gegenstände), nur Zahlen und Orte."
+ "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 oder neuer) und CMaNGOS Classic-DB (GPL-3.0): Alfas eigene Daten (Quests, NSCs und Gegenstände), nur Zahlen und Orte.",
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "Karten gemessen: %d Karten und %d Kontinente. Sie werden gespeichert, wenn du das Spiel verlässt oder mit /reload."
 }

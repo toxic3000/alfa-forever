@@ -20,7 +20,7 @@
 -- la ficha dice qué está confirmado y qué no.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local F = M.F
 local Lg = {}
 M.Legado = Lg
@@ -43,7 +43,7 @@ local ARBOLES = {
 local TOPE_PUBLICADO = 16   -- puntos que gasta un personaje al salir Forever (Blizzard)
 local TOTAL_PUBLICADO = 65  -- retos (y puntos) al salir Forever (Blizzard)
 
-local secreto = A.Compat and A.Compat.IsSecret or function() return false end
+local secreto = N.Cliente.Secreto or function() return false end
 -- Todos los resultados, también los que vienen después de un nil (una tabla
 -- con # los perdería en Lua 5.1); nil si falla o si alguno es secreto.
 local function devolver(ok, ...)
@@ -253,7 +253,7 @@ M.FICHAS_GUIA.legado = function()
 	-- Los retos, del juego: lo que falta primero.
 	local grupos = Lg.Retos()
 	local mejor
-	local clase = A.Compat.GetPlayerInfo().class
+	local clase = N.Cliente.Jugador().class
 	local deClase = clase and const("LEGACY_DEFAULT_CATEGORY_" .. clase, nil)
 	local hechos, total = 0, 0
 	for _, g in ipairs(grupos or {}) do
@@ -285,7 +285,7 @@ M.FICHAS_GUIA.legado = function()
 	if mejor then
 		f.mejor = { sobre = L["Lo siguiente para ti"], titulo = mejor.r.nombre, texto = F.Unir(mejor.r.avance, mejor.r.texto), icono = "ic-nivel" }
 	elseif not grupos then
-		if (A.Compat.GetPlayerInfo().level or 1) < 25 then
+		if (N.Cliente.Jugador().level or 1) < 25 then
 			f.mejor = { sobre = L["Para empezar"], titulo = L["Llega a nivel 25 con cualquier clase"], texto = L["Es el primer reto: con él se abre el Legado."], icono = "ic-nivel" }
 		else
 			f.mejor = { sobre = L["Para empezar"], titulo = L["Mira tus retos en el Legado del juego"], texto = L["El juego todavía no dio la lista de retos: ábrelo con la tecla Y."], icono = "ic-nivel" }

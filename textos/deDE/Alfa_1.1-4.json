@@ -36,7 +36,6 @@
  "Tu guía deja fuera las misiones que ya no dan experiencia, salvo que otra las necesite.": "Dein Guide lässt Quests weg, die keine Erfahrung mehr geben, außer eine andere braucht sie.",
  "Tu guía puede elegir y avanzar sola, o preguntarte en cada cruce.": "Dein Guide kann selbst wählen und weitermachen oder dich an jeder Abzweigung fragen.",
  "Tu hermandad y tu grupo reciben los horarios que tomas, y tú los suyos.": "Deine Gilde und deine Gruppe bekommen die Zeiten, die du nimmst, und du ihre.",
- "Tu loba compañera: consejos cortos, ánimo y nunca te deja atrás.": "Deine Wolfsgefährtin: kurze Tipps, Ermutigung, und sie lässt dich nie zurück.",
  "Tu loba compañera: te da consejos y ánimo. También con /alfa lya.": "Deine Wolfsgefährtin: Sie gibt dir Tipps und Mut. Auch mit /alfa lya.",
  "Tu marcador": "Deine Markierung",
  "Tu mascota tiene poca vida: cúrala.": "Dein Begleiter hat wenig Gesundheit: Heil ihn.",
@@ -242,5 +241,6 @@
  "• Shortest Path Forever, de Cillian Berragan (GPL-3.0-or-later): la navegación y los servicios cercanos.": "• Shortest Path Forever, von Cillian Berragan (GPL-3.0-or-later): die Navigation und die Dienste in der Nähe.",
  "• TerrainWorldMap, de Dramacydal (MIT): la tabla de mosaicos del terreno del mapa.": "• TerrainWorldMap, von Dramacydal (MIT): die Kacheltabelle des Kartengeländes.",
  "• pfQuest, de shagu (MIT): datos de misiones, PNJ y objetos.": "• pfQuest, von shagu (MIT): Daten zu Quests, NPCs und Objekten.",
- "Tus metas en tu orden: un objeto, oro, una profesión, un lugar…": "Deine Ziele in deiner Reihenfolge: ein Gegenstand, Gold, ein Beruf, ein Ort..."
+ "Tus metas en tu orden: un objeto, oro, una profesión, un lugar…": "Deine Ziele in deiner Reihenfolge: ein Gegenstand, Gold, ein Beruf, ein Ort...",
+ "Tu loba compañera: consejos, ánimo y siempre a tu lado.": "Deine Wolfsgefährtin: Tipps, Zuspruch und immer an deiner Seite."
 }

@@ -37,11 +37,8 @@ local login = false
 local function secreto(v) return issecretvalue ~= nil and type(v) ~= "nil" and issecretvalue(v) and true or false end
 
 local function rgb(nombre)
-	local T = A.Theme
-	if T and type(T.Color) == "function" then
-		local ok, r, g, b = pcall(T.Color, nombre)
-		if ok and type(r) == "number" then return r, g, b end
-	end
+	local ok, r, g, b = pcall(N.Kit.Color, nombre)
+	if ok and type(r) == "number" then return r, g, b end
 	return 1, 1, 1
 end
 local function color(nombre) local r, g, b = rgb(nombre) return { r, g, b, 1 } end
@@ -228,9 +225,9 @@ local nodos = {}
 
 function Ds.Vuelos(zona)
 	local out = {}
-	local Nv, C = A.Nav, A.Compat
-	if not (zona and Nv and type(Nv.UnknownTaxiOn) == "function" and C and type(C.GetPlayerWorldPosition) == "function") then return out end
-	local ok, c = pcall(C.GetPlayerWorldPosition)
+	local Nv, C = A.Nav, N.Cliente
+	if not (zona and Nv and type(Nv.UnknownTaxiOn) == "function" and C and type(C.PosicionJugador) == "function") then return out end
+	local ok, c = pcall(C.PosicionJugador)
 	if not (ok and tonumber(c)) then return out end
 	local bien = pcall(Nv.UnknownTaxiOn, c, nodos)
 	if not bien then return out end
@@ -345,5 +342,4 @@ N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "" or path == "mundo" or path == CAPA_RINCONES or path == CAPA_VUELOS then pronto(0) end
 end)
 
-local T = A.Theme
-if T and type(T.OnChanged) == "function" then T.OnChanged(function() pronto(0) end) end
+N.Kit.AlCambiarEstilo(function() pronto(0) end)

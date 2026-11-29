@@ -57,7 +57,7 @@ local function llamar(fn, ...)
 	return nil
 end
 
-local function Cp() return M.Motor("Compat") end
+local function Cp() return N.Cliente end
 
 ---------------------------------------------------------------------------
 -- Datos
@@ -88,6 +88,64 @@ local function nuevoId(prefijo)
 	return prefijo .. tostring(time and time() or 0) .. "_" .. p.seq
 end
 
+---------------------------------------------------------------------------
+-- 1.4.8 (C30): el nombre de un plan de «Conseguir N × objeto» sale del id
+-- (pl.objeto = { item, cantidad }) al pintar, en tu idioma y en cuanto el
+-- juego trae el objeto. Antes se guardaba el texto: con el objeto sin cargar,
+-- el plan se llamaba «Conseguir 40 × Objeto 1234» para siempre.
+---------------------------------------------------------------------------
+
+local pedidos = {} -- item -> true: ya se le pidió al juego
+
+-- Pide el objeto al juego (una vez) y, al llegar, repinta los planes.
+local function pedirNombre(item)
+	item = tonumber(item)
+	if not item or pedidos[item] then return end
+	pedidos[item] = true
+	local listo = N.ObjetoListo
+	if type(listo) ~= "function" then return end
+	pcall(listo, item, function(_, bien)
+		if bien == false then pedidos[item] = nil return end
+		M.Avisar("PLANES")
+		N.Emitir("ALFA_PLAN")
+	end)
+end
+Pl.PedirNombre = pedirNombre
+
+-- Un plan de antes de la 1.4.8 con «Objeto 1234» en el nombre: el id sale
+-- de sus metas y el nombre se arregla solo.
+local function reconocer(pl)
+	if pl.objeto ~= nil or pl.plantilla ~= "conseguir" or type(pl.nombre) ~= "string" then return end
+	pl.objeto = false
+	for _, m in ipairs(type(pl.metas) == "table" and pl.metas or {}) do
+		if type(m) == "table" and m.tipo == "objeto" and tonumber(m.item) then
+			local a, b = pl.nombre:find(M.NombreProvisional(m.item), 1, true)
+			if a then
+				local resto = pl.nombre:sub(1, a - 1) .. pl.nombre:sub(b + 1)
+				pl.objeto = { item = tonumber(m.item), cantidad = tonumber(resto:match("(%d+)")) or 1 }
+				return
+			end
+		end
+	end
+end
+
+-- -> el nombre del plan para pintarlo (y pl.nombre al día, para quien lo lea).
+function Pl.NombrePlan(pl)
+	if type(pl) ~= "table" then return "" end
+	reconocer(pl)
+	local o = pl.objeto
+	if type(o) == "table" and tonumber(o.item) then
+		local n = M.NombreConocido(o.item)
+		if n then
+			local nombre = format(L["Conseguir %d × %s"], max(1, floor(M.num(tonumber(o.cantidad), 1))), n)
+			if pl.nombre ~= nombre then pl.nombre = nombre end
+		else
+			pedirNombre(o.item)
+		end
+	end
+	return type(pl.nombre) == "string" and pl.nombre or L["Mi plan"]
+end
+
 local TIPOS = { objeto = true, oro = true, prof = true, lugar = true, mision = true, nivel = true, nota = true }
 Pl.TIPOS = { "objeto", "oro", "prof", "lugar", "mision", "nivel", "nota" }
 -- 1.4.3: los pasos de «Un plan para conseguir…» (metas objeto con paso).
@@ -104,6 +162,8 @@ function Pl.NuevaMeta(m)
 		t.kind = type(m.kind) == "string" and m.kind or "item"
 		t.cantidad = max(1, min(9999, floor(M.num(tonumber(m.cantidad), 1))))
 		t.nombre = type(m.nombre) == "string" and m.nombre or nil
+		-- 1.4.8 (C30): «Objeto 1234» no es un nombre: con el id basta.
+		if t.nombre == M.NombreProvisional(t.item) then t.nombre = nil end
 		-- 1.4.3 (Conseguir.lua): el paso de un plan para conseguir algo.
 		if PASOS[m.paso] then
 			t.paso = m.paso
@@ -155,6 +215,7 @@ function Pl.Lista()
 		local pl = p.lista[id]
 		if type(pl) == "table" and not vistos[id] then
 			vistos[id] = true
+			Pl.NombrePlan(pl)
 			out[#out + 1] = pl
 		end
 	end
@@ -172,6 +233,7 @@ function Pl.De(id)
 	local pl = id and cuenta().lista[id]
 	if type(pl) ~= "table" then return nil end
 	if type(pl.metas) ~= "table" then pl.metas = {} end
+	Pl.NombrePlan(pl)
 	return pl
 end
 
@@ -188,10 +250,16 @@ local function revisarCallado()
 	Pl.Revisar()
 end
 
-function Pl.Nuevo(nombre, metas, plantilla)
+-- objeto (1.4.8): { item, cantidad } en un plan de «Conseguir N × objeto»: su
+-- nombre sale del id al pintar (Pl.NombrePlan).
+function Pl.Nuevo(nombre, metas, plantilla, objeto)
 	local p = cuenta()
 	local pl = { id = nuevoId("p"), nombre = (type(nombre) == "string" and nombre ~= "") and nombre or L["Mi plan"], metas = {},
 		creado = time and time() or 0, plantilla = plantilla }
+	if type(objeto) == "table" and tonumber(objeto.item) then
+		pl.objeto = { item = tonumber(objeto.item), cantidad = max(1, floor(M.num(tonumber(objeto.cantidad), 1))) }
+		Pl.NombrePlan(pl)
+	end
 	for _, m in ipairs(metas or {}) do
 		local t = Pl.NuevaMeta(m)
 		if t then pl.metas[#pl.metas + 1] = t end
@@ -211,7 +279,7 @@ function Pl.Duplicar(id)
 		c.uid = nil
 		metas[i] = c
 	end
-	return Pl.Nuevo(format(L["%s (copia)"], pl.nombre), metas, pl.plantilla)
+	return Pl.Nuevo(format(L["%s (copia)"], Pl.NombrePlan(pl)), metas, pl.plantilla)
 end
 
 function Pl.Borrar(id)
@@ -229,8 +297,9 @@ function Pl.Renombrar(id, nombre)
 	local pl = Pl.De(id)
 	if not pl or type(nombre) ~= "string" then return end
 	nombre = nombre:gsub("^%s+", ""):gsub("%s+$", "")
-	if nombre == "" then return end
+	if nombre == "" or nombre:sub(1, 60) == pl.nombre then return end
 	pl.nombre = nombre:sub(1, 60)
+	pl.objeto = false -- 1.4.8: el nombre que le pones manda sobre el del objeto
 	cambio(pl)
 end
 
@@ -294,7 +363,7 @@ end
 local function nombreOficio(linea)
 	if linea == RIDING then
 		local C = Cp()
-		local n = C and llamar(C.GetSkillLineName, RIDING)
+		local n = C and llamar(C.NombreOficio, RIDING)
 		return type(n) == "string" and n ~= "" and n or L["Equitación"]
 	end
 	local Nav = A.Nav
@@ -306,7 +375,7 @@ Pl.NombreOficio = nombreOficio
 
 local function rango(linea)
 	local C = Cp()
-	local r = C and llamar(C.GetSkillRank, linea)
+	local r = C and llamar(C.RangoOficio, linea)
 	return type(r) == "number" and r or 0
 end
 
@@ -319,18 +388,23 @@ end
 
 local function cuantos(item)
 	local C = Cp()
-	return M.num(C and llamar(C.GetItemCount, item, false), 0)
+	return M.num(C and llamar(C.CuantosObjetos, item, false), 0)
 end
 
 function Pl.NombreObjeto(m)
-	local n = M.NombreObjeto(m.item)
-	if n and n ~= format(L["Objeto %d"], m.item) then return n end
-	return m.nombre or n
+	local n = M.NombreConocido(m.item)
+	if n then return n end
+	-- 1.4.8 (C30): aún sin nombre: el que trajo la meta (si es de verdad), y se
+	-- le pide al juego, que repinta al llegar.
+	pedirNombre(m.item)
+	local ph = M.NombreProvisional(m.item)
+	if type(m.nombre) == "string" and m.nombre ~= "" and m.nombre ~= ph then return m.nombre end
+	return ph
 end
 
 local function tituloMision(m)
 	local C = Cp()
-	local t = C and llamar(C.GetQuestTitle, m.quest)
+	local t = C and llamar(C.TituloMision, m.quest)
 	if type(t) == "string" and t ~= "" then return t end
 	t = M.TituloMision(m.quest)
 	if t and t ~= format(L["Misión %d"], m.quest) then return t end
@@ -386,8 +460,8 @@ end
 local function distancia(mapa, x, y, f)
 	local C = Cp()
 	if not C then return nil end
-	local c, wx, wy = llamar(C.MapToWorld, mapa, x, y, f)
-	local pc, px, py = llamar(C.GetPlayerWorldPosition)
+	local c, wx, wy = llamar(C.MapaAMundo, mapa, x, y, f)
+	local pc, px, py = llamar(C.PosicionJugador)
 	if not (c and pc and c == pc and type(wx) == "number" and type(px) == "number") then return nil end
 	return sqrt((wx - px) ^ 2 + (wy - py) ^ 2)
 end
@@ -416,9 +490,9 @@ function Pl.Estado(m)
 		return n >= m.nivel, min(n, m.nivel), m.nivel, format(L["Eres nivel %d"], n)
 	elseif t == "mision" then
 		local C = Cp()
-		local hecha = C and llamar(C.IsQuestCompleted, m.quest) and true or false
-		local en = C and llamar(C.IsOnQuest, m.quest) and true or false
-		local lista = en and C and llamar(C.IsQuestReadyForTurnIn, m.quest) and true or false
+		local hecha = C and llamar(C.MisionHecha, m.quest) and true or false
+		local en = C and llamar(C.EnMision, m.quest) and true or false
+		local lista = en and C and llamar(C.ListaParaEntregar, m.quest) and true or false
 		if m.verbo == "accept" then return hecha or en, (hecha or en) and 1 or 0, 1, en and L["En tu registro"] or (hecha and L["Ya la hiciste"] or L["Aún no la tomas"]) end
 		if m.verbo == "complete" then return hecha or lista, (hecha or lista) and 1 or 0, 1, lista and L["Lista para entregar"] or (en and L["En tu registro"] or (hecha and L["Ya la hiciste"] or L["Aún no la tomas"])) end
 		return hecha, hecha and 1 or 0, 1, lista and L["Lista para entregar"] or (en and L["En tu registro"] or (hecha and L["Entregada"] or L["Aún no la tomas"]))
@@ -526,7 +600,7 @@ local function guiarObjeto(m)
 		return
 	end
 	if InCombatLockdown and InCombatLockdown() then
-		M.Aviso(Pl.Titulo(m), L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(Pl.Titulo(m), "guiarObjeto", function() guiarObjeto(m) end, "hago")
 		return
 	end
 	-- 1.3.9 (oficios): lo que se recolecta, a la mejor zona con su ruta (Recolección).
@@ -613,7 +687,7 @@ function Pl.Ir(m, auto)
 		return true
 	elseif t == "mision" then
 		local C = Cp()
-		local en = C and llamar(C.IsOnQuest, m.quest)
+		local en = C and llamar(C.EnMision, m.quest)
 		if en then
 			M.Cerrar.Agregar(m.quest)
 			M.Cerrar.Ahora()
@@ -789,7 +863,7 @@ local EQUITACION_SKYBORNE = { Alliance = { mapa = 2521, x = 53.5, y = 80.5, facc
 
 local function equitacion()
 	local C = Cp()
-	local info = C and llamar(C.GetPlayerInfo) or {}
+	local info = C and llamar(C.Jugador) or {}
 	local e = info.race == "Skyborne" and EQUITACION_SKYBORNE[info.faction or ""] or EQUITACION[info.race or ""]
 	local costo = 1000000
 	local R = A.QoL and A.QoL.Riding

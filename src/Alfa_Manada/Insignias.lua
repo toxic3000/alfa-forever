@@ -95,8 +95,7 @@ local ESTILOS = {
 }
 
 local function media(nombre)
-	local T = A.Theme
-	local ok, p = pcall(T.Media, nombre)
+	local ok, p = pcall(N.Kit.Medio, nombre)
 	if ok and type(p) == "string" then return p end
 	return "Interface\\AddOns\\Alfa\\Media\\UI\\" .. nombre
 end
@@ -291,7 +290,7 @@ function I.DeUnidad(unit)
 		local ok, v = pcall(UnitIsPlayer, unit)
 		if not (ok and U.Leer(v)) then return nil end
 	end
-	local ok, full = pcall(A.Compat.UnitFullName, unit)
+	local ok, full = pcall(N.Cliente.NombreCompleto, unit)
 	if not ok then return nil end
 	return I.De(full)
 end

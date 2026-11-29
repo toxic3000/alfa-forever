@@ -100,6 +100,42 @@ function N.PilaCorta(pila)
 	return table.concat(out, " < ")
 end
 
+-- 1.4.8 (R3): dónde estaba el jugador cuando falló, sin nada suyo (ni nombre
+-- ni reino): la última página de Alfa que vio, si estaba en combate, el tipo
+-- de instancia y la tarea del reloj que corría. -> { p, c, i, t } | nil
+local function leible(v)
+	if v == nil or (issecretvalue and issecretvalue(v)) then return nil end
+	return v
+end
+function N.ContextoError()
+	local c = {}
+	local O = rawget(N, "Ventana")
+	local p = type(O) == "table" and leible(rawget(O, "ultimaVista"))
+	if type(p) == "string" and p ~= "" then c.p = p:sub(1, 40) end
+	local ok, enC = pcall(function() return InCombatLockdown and InCombatLockdown() end)
+	if ok and leible(enC) == true then c.c = true end
+	local ok2, dentro, tipo = false, nil, nil
+	if type(IsInInstance) == "function" then ok2, dentro, tipo = pcall(IsInInstance) end
+	dentro, tipo = leible(dentro), leible(tipo)
+	if ok2 and dentro == true and type(tipo) == "string" and tipo ~= "" and tipo ~= "none" then c.i = tipo end
+	local tarea = type(N.TareaActual) == "function" and N.TareaActual() or nil
+	if type(tarea) == "string" and tarea ~= "" then c.t = tarea:sub(1, 60) end
+	if next(c) == nil then return nil end
+	return c
+end
+
+local function textoContexto(c)
+	if type(c) ~= "table" then return nil end
+	local out = {}
+	if type(c.p) == "string" then out[#out + 1] = "página " .. c.p end
+	if c.c then out[#out + 1] = "en combate" end
+	if type(c.i) == "string" then out[#out + 1] = "instancia " .. c.i end
+	if type(c.t) == "string" then out[#out + 1] = "tarea " .. c.t end
+	if #out == 0 then return nil end
+	return table.concat(out, ", ")
+end
+N.TextoContextoError = textoContexto
+
 function N.AnotarError(msg, pila)
 	if issecretvalue and (issecretvalue(msg) or issecretvalue(pila)) then return false end
 	if type(msg) ~= "string" then
@@ -110,6 +146,8 @@ function N.AnotarError(msg, pila)
 	if not carpeta then return false end
 	local linea = limpiar(msg)
 	local corta = N.PilaCorta(pila)
+	local okC, ctx = pcall(N.ContextoError)
+	ctx = okC and ctx or nil
 	local v = tostring(N.version or "dev")
 	local l = lista()
 	local t = time and time() or 0
@@ -120,11 +158,12 @@ function N.AnotarError(msg, pila)
 			table.remove(l, i)
 			e.n, e.t, e.cuando = (tonumber(e.n) or 1) + 1, t, cuando
 			if corta and not e.pila then e.pila = corta end
+			if ctx then e.ctx = ctx end -- (el de la última vez)
 			l[#l + 1] = e
 			return true
 		end
 	end
-	l[#l + 1] = { msg = linea, n = 1, v = v, t = t, cuando = cuando, addon = carpeta, pila = corta }
+	l[#l + 1] = { msg = linea, n = 1, v = v, t = t, cuando = cuando, addon = carpeta, pila = corta, ctx = ctx }
 	while #l > MAX do table.remove(l, 1) end
 	return true
 end
@@ -144,6 +183,8 @@ function N.ErroresTexto()
 		if type(e) == "table" then
 			out[#out + 1] = format("%dx [%s] %s  %s", tonumber(e.n) or 1, tostring(e.v or "?"), tostring(e.cuando or ""), tostring(e.msg or ""))
 			if type(e.pila) == "string" and e.pila ~= "" then out[#out + 1] = "    < " .. e.pila end
+			local c = textoContexto(e.ctx)
+			if c then out[#out + 1] = "    @ " .. c end
 		end
 	end
 	return table.concat(out, "\n")
@@ -354,10 +395,17 @@ local function llenar()
 	K.Escribir(ui.apagadas.Texto, apagadas or "")
 	K.Mostrar(ui.apagadas, nApagadas > 0)
 	K.Mostrar(ui.encender, nApagadas > 0)
+	-- 1.4.8 (R6): los cambios de una versión nueva que fallaron 3 veces y se saltaron.
+	local saltadas = N.MigracionesSaltadas and N.MigracionesSaltadas() or {}
+	K.Escribir(ui.migraciones.Texto, #saltadas > 0 and N.Plural(#saltadas,
+		L["%d cambio de tus ajustes de una versión nueva falló tres veces y lo dejé pendiente. Puedes reintentarlo."],
+		L["%d cambios de tus ajustes de una versión nueva fallaron tres veces y los dejé pendientes. Puedes reintentarlos."]) or "")
+	K.Mostrar(ui.migraciones, #saltadas > 0)
+	K.Mostrar(ui.reintentar, #saltadas > 0)
 	if ui.vacio.Set then
-		ui.vacio:Set({ lobo = "dormido", titulo = L["Todo en orden"], texto = L["Alfa no ha atrapado ningún error."] })
+		ui.vacio:Set({ lobo = "dormido", titulo = L["Todo en orden"], texto = L["Alfa no ha atrapado ningún error."], sinSalida = true })
 	end
-	K.Mostrar(ui.vacio, texto == "" and nApagadas == 0)
+	K.Mostrar(ui.vacio, texto == "" and nApagadas == 0 and #saltadas == 0)
 	if ui.botonCopiar then ui.botonCopiar:SetActivo(texto ~= "") end
 	if ui.botonBorrar then ui.botonBorrar:SetActivo(texto ~= "") end
 	if v.alAcomodar then v.alAcomodar() end
@@ -389,6 +437,18 @@ local function armar()
 		llenar()
 	end, { tipo = "secundario" }), { espacio = K.ESP.s })
 	ui.encender.alfaAnchoPropio = true
+	ui.migraciones = p:Agregar(nuevoParrafo(p, "cuerpo", "texto"), { espacio = K.ESP.l })
+	ui.reintentar = p:Agregar(K.Boton(p, L["Reintentar"], function()
+		local _, quedan = 0, 0
+		if N.ReintentarMigraciones then _, quedan = N.ReintentarMigraciones() end
+		if quedan == 0 then
+			K.Aviso({ titulo = L["Listo: tus ajustes quedaron al día"], icono = "ic-exito", lya = false })
+		else
+			K.Aviso({ titulo = L["Todavía falla"], texto = L["Copia la lista de errores y mándasela a Toxic."], icono = "ic-aviso", lya = false })
+		end
+		llenar()
+	end, { tipo = "secundario" }), { espacio = K.ESP.s })
+	ui.reintentar.alfaAnchoPropio = true
 	ui.vacio = p:Agregar(K.Vacio(p, {}), { espacio = K.ESP.l })
 	ui.botonCopiar = K.Boton(v, L["Copiar"], function() ui.copiar:Seleccionar() end, { tipo = "primario" })
 	ui.botonBorrar = K.Boton(v, L["Borrar la lista"], function()

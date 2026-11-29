@@ -14,7 +14,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 local Geo, Capas = M.Geo, M.Capas
@@ -111,7 +110,7 @@ local F
 local filtro = ""
 
 local function colorDe(e)
-	local T = A.Theme
+	local T = N.Kit
 	if e.color and T and T.Color then
 		local r, g, b = T.Color(e.color)
 		if type(r) == "number" then return r, g, b end

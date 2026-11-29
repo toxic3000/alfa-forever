@@ -23,7 +23,7 @@
 -- Un valor secreto se muestra tal cual (la textura lo acepta) y no se compara.
 
 local ADDON, M = ...
-local N, A, K, L = M.N, M.A, M.K, M.L
+local N, K, L = M.N, M.K, M.L
 local R = {}
 M.Rotacion = R
 
@@ -198,7 +198,7 @@ local resaltado    -- la habilidad resaltada ahora
 
 -- Un borde de 2 px que late, sobre un botón de la barra.
 local function marca(b)
-	local m = A.CreateFrameUnder("Frame", nil, b)
+	local m = N.MarcoBajo("Frame", nil, b)
 	m:SetPoint("TOPLEFT", b, "TOPLEFT", -2, 2)
 	m:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 2, -2)
 	m:SetFrameLevel(K.num(b:GetFrameLevel(), 1) + 8)
@@ -222,7 +222,7 @@ end
 -- Los bordes se crean fuera de combate, una vez por botón.
 function R.PrepararBarras()
 	if InCombatLockdown() or R.ResaltadoOficial() then return end
-	if A.GamepadUI and A.GamepadUI() then return end
+	if N.MandoActivo and N.MandoActivo() then return end
 	for _, par in ipairs(BARRAS) do
 		for i = 1, 12 do
 			local b = _G[par[1] .. i]
@@ -285,7 +285,7 @@ local function ponerBarrido(b, id, global)
 		end
 	end
 	if hecho then return end
-	local s, d = A.Compat.GetSpellCooldown(id)
+	local s, d = N.Cliente.RecargaHechizo(id)
 	if d > 0 and (global or d > GCD) then pcall(cd.SetCooldown, cd, s, d) else pcall(cd.Clear, cd) end
 end
 
@@ -466,7 +466,7 @@ function R.Despues(excluir, n)
 			local usable, sinPoder = M.Llamar(C_Spell and C_Spell.IsSpellUsable, id)
 			usable, sinPoder = M.Legible(usable), M.Legible(sinPoder)
 			if usable == true or sinPoder == true then
-				local inicio, dur = A.Compat.GetSpellCooldown(id)
+				local inicio, dur = N.Cliente.RecargaHechizo(id)
 				local resta = dur > GCD and max(0, inicio + dur - ahora) or 0
 				local grupo = resta > 0 and 3 or (usable == true and 1 or 2)
 				cand[#cand + 1] = { id = id, orden = i, resta = resta, grupo = grupo }

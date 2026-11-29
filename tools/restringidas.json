@@ -2,7 +2,8 @@
  "_leeme": "Lista revisada de tools/restringidas.py (1.4.3): «archivo|función» -> por qué está bien. Una llamada nueva a una función con HasRestrictions hace fallar tools/prueba.py hasta revisarla aquí.",
  "motor/Alfa/Quests/PartyChat.lua|C_ChatInfo.SendChatMessage": "aviso de misiones al grupo solo con party.chat, que viene apagado y lo pregunta la configuración (regla 3 de REGLAS-BLIZZARD.md); solo, sale en tu propio chat",
  "motor/Alfa/Quests/PartyChat.lua|SendChatMessage": "el mismo envío de arriba (nombre viejo del juego)",
- "motor/Alfa/Theme/Widgets.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
+ "motor/Alfa/Base/Cliente.lua|C_Map.OpenWorldMap": "1.4.8: Cl.AbrirMapa no abre en combate (Cl.EnCombate()) ni con la interfaz de mando, en pcall; lo llaman los botones de mapa de Enciclopedia, Mundo y Recolección (clic del jugador)",
+ "motor/Alfa/Theme/Widgets.lua|:SetPropagateKeyboardInput":"fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
  "src/Alfa_Bienvenida/Acomodar.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
  "src/Alfa_Bienvenida/Escritorio.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego); las de las líneas 452/1288 al armar el marco, que se arma fuera de combate desde un clic o al abrir su ventana",
  "src/Alfa_Bienvenida/EscritorioEditor.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego)",
@@ -14,6 +15,7 @@
  "src/Alfa_Lya/Dia.lua|SendChatMessage": "el mismo envío de arriba (nombre viejo del juego)",
  "src/Alfa_Mazmorras/Podio.lua|SendChatMessage": "Po.Compartir() solo desde el botón «Compartir en el grupo» del podio (clic del jugador), fuera de combate, una sola línea, en pcall (también C_ChatInfo.SendChatMessage)",
  "src/Alfa_Nucleo/Kit/Basicos.lua|:SetPropagateKeyboardInput": "1.4.5 (18): el menú del Kit solo toma el teclado abierto fuera de combate; OnKeyDown revisa InCombatLockdown() antes de llamarla y al empezar una pelea el menú se cierra y suelta el teclado",
- "src/Alfa_Nucleo/Kit/Ventanas.lua|:SetPropagateKeyboardInput": "fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego) (el velo de los diálogos no sale en una pelea)",
+ "src/Alfa_Nucleo/Kit/Plantillas.lua|:SetPropagateKeyboardInput": "1.4.8 (U8): el teclado del asistente solo se toma fuera de combate: poner() revisa InCombatLockdown(), OnKeyDown sale en una pelea y PLAYER_REGEN_DISABLED suelta el teclado",
+ "src/Alfa_Nucleo/Kit/Ventanas.lua|:SetPropagateKeyboardInput":"fuera de combate: la llamada va tras enCombate()/InCombatLockdown() (en combate la tecla sigue al juego) (el velo de los diálogos no sale en una pelea)",
  "src/Alfa_Pesca/Pagina.lua|:SetPropagateKeyboardInput": "armarCaptura() solo corre desde el clic de «elegir tecla», que antes revisa InCombatLockdown()"
 }

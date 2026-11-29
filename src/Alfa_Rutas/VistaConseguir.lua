@@ -118,6 +118,33 @@ local function pintarPlan()
 	pie(not plan.listo)
 end
 
+-- 1.4.8 (U45): tu oficio que se abre en una ventana (el de fabricar primero;
+-- Minería abre Fundir) -> { linea, hechizo = su nombre en tu idioma } | nil.
+local OFICIO_HECHIZO = {
+	{ 171, 2259 }, { 164, 2018 }, { 165, 2108 }, { 197, 3908 }, { 202, 4036 }, { 333, 7411 },
+	{ 185, 2550 }, { 129, 3273 }, { 186, 2656 },
+}
+local function nombreHechizo(id)
+	local S = rawget(_G, "C_Spell")
+	local f = S and S.GetSpellName
+	local ok, n
+	if type(f) == "function" then ok, n = pcall(f, id) end
+	if not (ok and type(n) == "string" and n ~= "") and type(rawget(_G, "GetSpellInfo")) == "function" then ok, n = pcall(GetSpellInfo, id) end
+	return ok and type(n) == "string" and n ~= "" and n or nil
+end
+function VC.MiOficio()
+	local Cl = N.Cliente
+	if not (Cl and Cl.RangoOficio) then return nil end
+	for _, par in ipairs(OFICIO_HECHIZO) do
+		local ok, r = pcall(Cl.RangoOficio, par[1])
+		if ok and type(r) == "number" and r > 0 then
+			local n = nombreHechizo(par[2])
+			if n then return { linea = par[1], hechizo = n } end
+		end
+	end
+	return nil
+end
+
 local function pintarOro()
 	local r = est.oro
 	ui.seccion:Set(format(L["Juntar %s"], N.Dinero(r.meta, true)))
@@ -150,8 +177,16 @@ local function pintarOro()
 			end } }
 	end
 	if #datos == 0 then
+		-- 1.4.8 (U45): con los dos caminos para que lo sepa, a un clic: la
+		-- subasta (sus precios) y tu oficio (sus recetas; el botón seguro lo abre).
+		local of = VC.MiOficio()
 		datos[1] = { icono = "ic-oro", tono = "neutro", titulo = L["Aún no sé qué te deja más"],
-			texto = L["Abre tu oficio y visita la subasta una vez: con sus precios te digo qué conviene."] }
+			texto = L["Abre tu oficio y visita la subasta una vez: con sus precios te digo qué conviene."],
+			accion = { texto = L["Llévame a la subasta"], icono = "ic-flecha", alClic = function()
+				local Ce = M.Cerca
+				if Ce and Ce.Ir("auction") then v:Cerrar() end
+			end },
+			secundaria = of and { texto = L["Abrir mi oficio"], seguro = { type = "spell", spell = of.hechizo }, alClic = function() end } or nil }
 	end
 	ui.rejilla:Llenar(datos)
 	K.Mostrar(ui.rejilla, true)
@@ -335,7 +370,7 @@ end
 -- que: texto («40 barras de cobre») o un itemID (con su cantidad).
 function VC.Abrir(que, cantidad)
 	if enCombate() then
-		M.Aviso(L["Un plan para conseguir…"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Un plan para conseguir…"], "conseguir", function() VC.Abrir(que, cantidad) end)
 		return false
 	end
 	if not v then construir() end
@@ -379,6 +414,9 @@ if N.Escuchar then N.Escuchar("ALFA_MATERIALES", function()
 	pronto()
 end) end
 N.Evento("PLAYER_MONEY", pronto)
+-- 1.4.8 (U45): al cerrar tu oficio o la subasta ya hay recetas y precios nuevos.
+N.Evento("TRADE_SKILL_CLOSE", function() if VC.Visible() then Cs.Indice(true) pronto() end end)
+N.Evento("AUCTION_HOUSE_CLOSED", pronto)
 N.Evento("ZONE_CHANGED_NEW_AREA", function()
 	Cs.OlvidarDonde()
 	pronto()

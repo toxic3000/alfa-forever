@@ -8,7 +8,8 @@
 -- Nada pasa sin ese clic. Al terminar, el resumen: lo que ganaste, lo que
 -- pagaste y lo que te quedó.
 --
--- Lo que se vende es lo mismo que vende el motor (A.QoL.Vendor.JunkAt: gris o
+-- Lo que se vende es lo mismo que vende la venta sola (1.4.8: AlfaComodidades.
+-- BasuraEn, la regla propia; antes y sin Alfa_Comodidades, A.QoL.Vendor.JunkAt: gris o
 -- marcado como basura, con precio, que ninguna misión ni guía necesita y sin
 -- candado); sin el motor, solo lo gris con precio. Cada ranura se vuelve a
 -- leer justo antes de venderla (si moviste algo, no se vende otra cosa).
@@ -55,6 +56,16 @@ end
 
 -- Una ranura con algo que se vende como basura: -> id, cantidad, precio c/u
 local function basura(bolsa, ranura)
+	-- 1.4.8: la regla propia de Alfa (Alfa_Comodidades/Mercader.lua: la misma que
+	-- usa su venta sola, con el candado y lo que pide la guía); el motor, sin ella.
+	local CA = rawget(_G, "AlfaComodidades")
+	if type(CA) == "table" and type(CA.BasuraEn) == "function" then
+		local ok, id, n, p = pcall(CA.BasuraEn, bolsa, ranura)
+		if ok then
+			if id then return id, n or 1, p end
+			return nil
+		end
+	end
 	local Q = A and A.QoL
 	local V = Q and Q.Vendor
 	if V and type(V.JunkAt) == "function" then
@@ -115,7 +126,12 @@ end
 -- 1.4.4: si abriste con Mayús (el motor se salta la venta y la reparación),
 -- se anota al abrir: el aviso sale 1 s después y para entonces ya la soltaste.
 local conMayus = false
+-- 1.4.8: la venta y la reparación solas ya son de Alfa (Alfa_Comodidades/Calidad.lua);
+-- el motor queda solo si Alfa_Comodidades no está.
+local function propias() local C = rawget(_G, "AlfaComodidades") return type(C) == "table" and type(C.On) == "function" and C or nil end
 local function mayusAhora()
+	local C = propias()
+	if C and type(C.Mayus) == "function" then return C.Mayus() and true or false end
 	local Q = A and A.QoL
 	return Q and type(Q.Shift) == "function" and Q.Shift() and true or false
 end
@@ -123,18 +139,16 @@ local function saltado() return conMayus or mayusAhora() end
 Gr.AbrioConMayus = function() return conMayus end
 
 -- Lo que el motor ya hace solo al abrir (y no hay que ofrecer).
-local function motorVende()
+local function hazSolo(clave)
+	if saltado() then return false end
+	local C = propias()
+	if C then return C.On(clave) and true or false end
 	local Q = A and A.QoL
 	if not (Q and type(Q.On) == "function") then return false end
-	if saltado() then return false end
-	return Q.On("sellJunk") and true or false
+	return Q.On(clave) and true or false
 end
-local function motorRepara()
-	local Q = A and A.QoL
-	if not (Q and type(Q.On) == "function") then return false end
-	if saltado() then return false end
-	return Q.On("autoRepair") and true or false
-end
+local function motorVende() return hazSolo("sellJunk") end
+local function motorRepara() return hazSolo("autoRepair") end
 
 ---------------------------------------------------------------------------
 -- El clic: vender (unas ranuras cada tanto) y luego reparar

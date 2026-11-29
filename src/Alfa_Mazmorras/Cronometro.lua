@@ -87,7 +87,10 @@ local function recientes()
 	return out
 end
 
+local fuera = true -- fuera de una instancia (alEntrar lo cambia)
+
 -- Entraste a una instancia: cuenta si es nueva (otra, o la misma reiniciada).
+-- Cr.visita = la entrada de esta visita (la huella llega después, C44).
 local function contarEntrada(mapa)
 	local lista = recientes()
 	local c = cuenta()
@@ -98,12 +101,83 @@ local function contarEntrada(mapa)
 	end
 	if ultima and not (c.reinicio and c.reinicio > ultima.t) then
 		ultima.visto = t
+		Cr.visita = { e = ultima, nueva = false }
 		return false
 	end
-	lista[#lista + 1] = { t = t, m = mapa or 0 }
+	local e = { t = t, m = mapa or 0 }
+	lista[#lista + 1] = e
+	Cr.visita = { e = e, nueva = true }
 	return true
 end
 Cr.ContarEntrada = contarEntrada
+
+-- 1.4.8 (C44): la huella de la copia de la instancia (el 4.º y 5.º campo del
+-- GUID de una criatura: instancia y zoneUID). Con ella se corrige la cuenta:
+-- otra copia del mismo mapa que no se contó (un reinicio que no viste) cuenta
+-- una hora más; y si el aviso de reinicio contó una nueva pero la copia es la
+-- misma de antes, esa entrada se quita. -> huella | nil (nada secreto)
+local function huellaDe(guid)
+	if type(guid) ~= "string" or D.Legible(guid) == nil then return nil end
+	local tipo, _, _, inst, zona = strsplit("-", guid)
+	if tipo ~= "Creature" and tipo ~= "Vehicle" then return nil end
+	if not (tonumber(inst) and tonumber(zona)) then return nil end
+	return inst .. "-" .. zona
+end
+Cr.HuellaDe = huellaDe
+
+function Cr.Huella(guid)
+	local v = Cr.visita
+	if not (v and v.e) or v.lista then return false end
+	local h = huellaDe(guid)
+	if not h then return false end
+	v.lista = true -- una vez por visita: la copia no cambia sin salir
+	local e = v.e
+	local lista = recientes()
+	-- Otra entrada de esta hora con la misma copia (no la de esta visita).
+	local misma
+	for _, x in ipairs(lista) do
+		if x ~= e and x.m == e.m and x.h == h then misma = x end
+	end
+	if v.nueva then
+		local antes = misma
+		if antes then
+			-- Contada de más: es la misma copia de antes.
+			for i = #lista, 1, -1 do if lista[i] == e then table.remove(lista, i) break end end
+			antes.visto = ahora()
+			v.e, v.nueva = antes, false
+			D.Avisar("crono")
+			return true
+		end
+		e.h = h
+		return false
+	end
+	if e.h and e.h ~= h and misma then
+		-- Volviste a una copia que ya contaba esta hora.
+		misma.visto = ahora()
+		v.e = misma
+		return false
+	end
+	if e.h and e.h ~= h then
+		-- Otra copia del mismo mapa: cuenta como entrada nueva.
+		local nueva = { t = ahora(), m = e.m, h = h }
+		lista[#lista + 1] = nueva
+		v.e, v.nueva = nueva, true
+		D.Avisar("crono")
+		return true
+	end
+	e.h = h
+	return false
+end
+
+local function mirarUnidad(u)
+	if fuera or not Cr.visita or Cr.visita.lista then return end
+	if InCombatLockdown and InCombatLockdown() then return end
+	local ok, g = pcall(UnitGUID, u)
+	if ok then Cr.Huella(g) end
+end
+N.Evento("PLAYER_TARGET_CHANGED", function() mirarUnidad("target") end)
+N.Evento("UPDATE_MOUSEOVER_UNIT", function() mirarUnidad("mouseover") end)
+N.Evento("NAME_PLATE_UNIT_ADDED", function(_, u) if type(u) == "string" then mirarUnidad(u) end end)
 
 function Cr.Estado()
 	local lista = recientes()
@@ -186,13 +260,13 @@ end
 -- Eventos
 ---------------------------------------------------------------------------
 
-local fuera = true
 local function alEntrar()
 	local dentro, _, mapa = instancia()
 	if not dentro then
 		local v = prog().vuelta
 		if not fuera and type(v) == "table" then v.visto = ahora() end
 		fuera = true
+		Cr.visita = nil
 		return
 	end
 	fuera = false

@@ -544,6 +544,27 @@ Md.CrearPlano = crearPlano
 local v, ui = nil, {}
 local estado = { ver = nil }
 
+-- 1.4.8 (U54): los botones del mapa vacío -> accion, accion2 (para K.Vacio) | nil.
+--   Fuera: «Ver la que te toca» (la mazmorra para tu nivel) y «Llévame a la entrada».
+--   Dentro sin plano: «Ver su camino» (sus jefes, con lo que ya vencieron).
+-- En combate no se busca nada (la lista de mazmorras no se carga en una pelea).
+function Md.AccionesVacio(s)
+	if type(s) ~= "table" or s.arte then return nil end
+	local V, P = M.V, M.P
+	if s.dentro then
+		local key = s.key
+		if not (key and V and V.AbrirMazmorra) then return nil end
+		return { texto = L["Ver su camino"], icono = "ic-seguir", alClic = function() V.AbrirMazmorra(key, "jefes") end }
+	end
+	if InCombatLockdown and InCombatLockdown() then return nil end
+	local ok, rec = pcall(function() return V and V.Recomendada and V.Recomendada() end)
+	local key = ok and type(rec) == "table" and rec.key or nil
+	if not key then return nil end
+	local a = { texto = L["Ver la que te toca"], icono = "ic-mazmorra", alClic = function() V.AbrirMazmorra(key) end }
+	local b = P and P.Entrada and { texto = L["Llévame a la entrada"], icono = "ic-seguir", alClic = function() P.Entrada(key) end } or nil
+	return a, b
+end
+
 local function pintar()
 	if not (v and v:IsShown()) then return end
 	local s = Md.Leer(estado.ver)
@@ -577,12 +598,15 @@ local function pintar()
 		p.Lienzo:Hide()
 		p.Flecha:Hide()
 		local titulo, texto
+		-- 1.4.8 (U54): el mapa vacío no se queda sin salida: la mazmorra que te
+		-- toca y su entrada, o (dentro, sin plano) su camino de jefes.
+		local accion, accion2 = Md.AccionesVacio(s)
 		if not s.dentro then
 			titulo, texto = L["No estás en una mazmorra"], L["Al entrar a una, aquí ves su plano (si el juego lo tiene) y por dónde vas."]
 		else
 			titulo, texto = L["El juego no trae el plano de esta mazmorra"], L["Abajo va su camino de jefes, marcado con lo que ya vencieron."]
 		end
-		p.Vacio:Set({ lobo = s.dentro and "atento" or "dormido", titulo = titulo, texto = texto })
+		p.Vacio:Set({ lobo = s.dentro and "atento" or "dormido", titulo = titulo, texto = texto, accion = accion, accion2 = accion2 })
 		p.Vacio:Show()
 	end
 	-- Lo que se sabe de dónde vas.

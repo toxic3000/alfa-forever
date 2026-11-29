@@ -5,13 +5,13 @@
 -- «Ponte esto» con lo que ganas y el botón «Ponérmelo»: solo con tu clic y
 -- fuera de combate (en combate, se pone al terminar).
 --
--- Quién decide si es mejor: el motor (Alfa.Gear, el mismo orden que usa la
--- mejor recompensa de 1.2.8 en Alfa_Comodidades/Misiones.lua). La oferta sale
+-- Quién decide si es mejor: el equipo de Alfa (N.Equipo, de Alfa_Builds; 1.4.8,
+-- antes Alfa.Gear del motor). Sin Alfa_Builds no hay ofertas propias. La oferta sale
 -- de su vigía de equipo (QoL/Wear.lua: Wear.Offer, el evento WEAR_OFFER), que
 -- ya sabe qué es nuevo, la ranura (el anillo o abalorio más flojo, una mano
 -- contra un arma de dos) y lo que no quieres; si ese vigía está apagado
 -- (qol.wearOffer), Alfa mira por su cuenta lo nuevo de tus bolsas con
--- Gear.IsUpgrade y Gear.CompareToEquipped.
+-- N.Equipo.EsMejora y N.Equipo.Comparar.
 --
 -- Ponerse equipo: C_Item.EquipItemByName(objeto, ranura)
 -- (ItemDocumentation.lua; sin HasRestrictions, pero el juego no deja cambiar
@@ -36,11 +36,11 @@ local aviso, turno    -- el aviso a la vista
 
 local function encendido() return M.Get("ponteEsto") ~= false end
 
-local function gear()
-	local G = A.Gear
-	if not (G and type(G.IsUpgrade) == "function") then return nil end
-	if type(G.IsEnabled) == "function" and not M.Leer(M.Llamar(G.IsEnabled)) then return nil end
-	return G
+local function equipo()
+	local E = N.Equipo
+	if not (E and type(E.EsMejora) == "function" and type(E.Comparar) == "function") then return nil end
+	if type(E.Activo) == "function" and not M.Leer(M.Llamar(E.Activo)) then return nil end
+	return E
 end
 
 -- El vigía del motor, si está encendido.
@@ -54,19 +54,12 @@ end
 
 local function idDe(link) return M.ItemID(link) end
 
--- La ranura y la ganancia de una pieza (como el motor): -> ranura, pct | nil
-local function lugar(G, link)
-	local Q = A.QoL
-	local E = Q and Q.Equip
-	if E and type(E.Placement) == "function" then
-		local slot, pct = M.Llamar(E.Placement, G, link)
-		if slot then return slot, pct end
-		return nil
-	end
-	local up, _, pct = M.Llamar(G.IsUpgrade, link)
+-- La ranura y la ganancia de una pieza: -> ranura, pct | nil
+local function lugar(E, link)
+	local up, _, pct = M.Llamar(E.EsMejora, link)
 	if not up then return nil end
-	local r = M.Llamar(G.CompareToEquipped, link)
-	return type(r) == "table" and r.slot or nil, pct
+	local r = M.Llamar(E.Comparar, link)
+	return type(r) == "table" and r.ranura or nil, pct
 end
 
 local function equipable(id)
@@ -79,9 +72,9 @@ end
 
 -- Lo nuevo de tus bolsas, sin el vigía del motor.
 local function mirarBolsas()
-	local G = gear()
+	local E = equipo()
 	local C = C_Container
-	if not (G and C) then return end
+	if not (E and C) then return end
 	local ahora, enlaces = {}, {}
 	for _, bolsa in ipairs({ 0, 1, 2, 3, 4 }) do
 		for s = 1, M.Num(M.Llamar(C.GetContainerNumSlots, bolsa)) or 0 do
@@ -98,7 +91,7 @@ local function mirarBolsas()
 	if not antes then return end
 	for id, n in pairs(ahora) do
 		if n > (antes[id] or 0) and enlaces[id] and equipable(id) then
-			local slot, pct = lugar(G, enlaces[id])
+			local slot, pct = lugar(E, enlaces[id])
 			if slot then
 				local ya = false
 				for _, o in ipairs(propias) do if o.id == id then ya = true end end
@@ -109,7 +102,7 @@ local function mirarBolsas()
 	-- Lo que ya no está en tus bolsas, o ya no es mejor, se va.
 	local quedan = {}
 	for _, o in ipairs(propias) do
-		if ahora[o.id] and lugar(G, o.link) then quedan[#quedan + 1] = o end
+		if ahora[o.id] and lugar(E, o.link) then quedan[#quedan + 1] = o end
 	end
 	propias = quedan
 end
@@ -166,9 +159,9 @@ function Mj.Poner(o)
 end
 
 local function textoGanancia(o)
-	local G = A.Gear
-	if o.pct and G and type(G.GainText) == "function" then
-		local t = M.Texto(M.Llamar(G.GainText, o.pct))
+	local E = N.Equipo
+	if o.pct and E and type(E.TextoGanancia) == "function" then
+		local t = M.Texto(M.Llamar(E.TextoGanancia, o.pct))
 		if t then return t end
 	end
 	if type(o.pct) == "number" and o.pct > 0 then return format(L["+%d %%"], math.floor(o.pct + 0.5)) end

@@ -84,7 +84,7 @@ local function tarjetas()
 			alClic = function() Capas.AlternarLimpio() end,
 			secundaria = { texto = limpio and L["Salir del modo limpio"] or L["Activar el modo limpio"],
 				alClic = function() Capas.AlternarLimpio() end } },
-		{ icono = "ic-comunidad", titulo = L["Capas de Alfa"],
+		{ icono = "ic-capas", titulo = L["Capas de Alfa"],
 			texto = L["Todo lo que se pinta en tus mapas, en un solo lugar. Lo de otros módulos de Alfa también llega aquí."],
 			insignias = { { format(L["%d de %d encendidas"], si, total), "neutro" } },
 			secundaria = { texto = L["Elegir capas"],

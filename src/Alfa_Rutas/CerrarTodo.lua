@@ -50,7 +50,7 @@ local function on(clave) return N.Ajuste(M.ID .. "." .. clave) ~= false end
 local function pj() return M.Personaje() end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function E() return M.Motor("Engine") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 
 -- El estado del armado (uno a la vez).
 local st = { fase = nil, avance = 0, opts = {}, gen = 0, elegidas = {} }
@@ -666,7 +666,7 @@ local function quedan(c)
 	local Cp = CP()
 	local n = 0
 	for qid in pairs(c.dentro or {}) do
-		if not c.hechas[qid] and Cp and Cp.IsOnQuest and Cp.IsOnQuest(qid) then n = n + 1 end
+		if not c.hechas[qid] and Cp and Cp.EnMision and Cp.EnMision(qid) then n = n + 1 end
 	end
 	return n
 end
@@ -792,9 +792,9 @@ function Ct.Pines()
 				-- El camino desde la parada de antes, en puntitos.
 				if antes and puntos < MAX_PUNTOS then
 					local c1, x1, y1, c2, x2, y2
-					if Cp and Cp.MapToWorld then
-						c1, x1, y1 = Cp.MapToWorld(antes.map, antes.x, antes.y, antes.f)
-						c2, x2, y2 = Cp.MapToWorld(g.map, g.x, g.y, g.f)
+					if Cp and Cp.MapaAMundo then
+						c1, x1, y1 = Cp.MapaAMundo(antes.map, antes.x, antes.y, antes.f)
+						c2, x2, y2 = Cp.MapaAMundo(g.map, g.x, g.y, g.f)
 					end
 					if not (c1 and c2) and antes.map == g.map then
 						-- Sin coordenadas del mundo, en el mismo mapa: por su porcentaje.

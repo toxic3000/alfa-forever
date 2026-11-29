@@ -54,11 +54,11 @@ local function ponerBorde()
 	linea:SetAllPoints(borde)
 	linea:SetFrameLevel(sombra:GetFrameLevel() + 1)
 	borde.Pintar = function()
-		local r, g, b = T.Color("textMuted")
+		local r, g, b = N.Kit.Color("textMuted")
 		T.Border(linea, r, g, b, 0.55, "OVERLAY")
 	end
 	borde.Pintar()
-	if T.OnChanged then T.OnChanged(function() if borde then borde.Pintar() end end) end
+	if N.Kit.AlCambiarEstilo then N.Kit.AlCambiarEstilo(function() if borde then borde.Pintar() end end) end
 end
 
 local function aplicarMascara()

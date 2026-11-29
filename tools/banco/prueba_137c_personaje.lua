@@ -499,6 +499,13 @@ end
 
 step("6. bolsas: «2 nuevos» en la búsqueda, a un clic", function()
   check(B.Get("atajos") == true, "los atajos no vienen prendidos de fábrica")
+  -- 1.4.8: las flechas de mejora ya son de Alfa (N.Equipo, Alfa_Builds/Puntaje.lua)
+  -- y sí funcionan en el banco: la espada de la bolsa llena tu mano vacía y SÍ
+  -- es mejora (el Gear del motor nunca cargó aquí, por eso antes no salía).
+  -- Esta escena es la de «sin mejoras»: nada es mejora.
+  local Eq = AlfaNucleo.Equipo
+  local flecha = Eq and Eq.Flecha
+  if Eq then Eq.Flecha = function() return false end end
   B.Ventana.MostrarBolsas(true)
   local f = B.Ventana.Ventana("bolsas")
   bombear(f)
@@ -549,6 +556,7 @@ step("6. bolsas: «2 nuevos» en la búsqueda, a un clic", function()
   f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
   SNAP("137c-bolsas", f, {})
   B.Ventana.MostrarBolsas(false)
+  if Eq then Eq.Flecha = flecha end
 end)
 
 print("prueba_137c_personaje: " .. (#ERRORS == 0 and "bien" or (#ERRORS .. " errores")))

@@ -56,7 +56,6 @@
  "No hay un build con este estilo para lo que elegiste: Alfa usa el más cercano.": "선택한 것에 이 스타일의 빌드가 없어 Alfa가 가장 가까운 빌드를 씁니다.",
  "No quedan puntos libres.": "남은 포인트가 없습니다.",
  "No se aplicaron los talentos": "특성을 적용하지 못했습니다",
- "No se pudo abrir el Codex de Alfa (la base de objetos). Revisa que el addon Alfa Codex esté activado.": "Alfa Codex(아이템 데이터베이스)를 열 수 없습니다. Alfa Codex 애드온이 켜져 있는지 확인하세요.",
  "No se pudo comprar: %s": "찍지 못함: %s",
  "No tienes puntos libres. El siguiente talento del plan (%s) te toca hacia el nivel %d.": "남은 포인트가 없습니다. 계획의 다음 특성(%s)은 %d레벨쯤에 찍게 됩니다.",
  "Nombre del hechizo": "주문 이름",
@@ -118,5 +117,6 @@
  "Pulsa el botón para buscar. Tarda unos segundos la primera vez.": "버튼을 누르면 검색합니다. 처음에는 몇 초 걸립니다.",
  "Puntería": "사격",
  "Puntería para subir": "레벨업용 사격",
- "Pícaro": "도적"
+ "Pícaro": "도적",
+ "No pude abrir la lista de objetos de Alfa. Revisa Alfa: te digo qué prender.": "Alfa의 아이템 목록을 열 수 없었어요. Alfa 점검: 무엇을 켜야 하는지 알려 드릴게요."
 }

@@ -732,7 +732,13 @@ end
 -- «Tomar foto»: el juego sin interfaz un momento, la captura y todo de vuelta.
 function Fi.Foto()
 	-- 1.4.3 (UX-A12): en combate no se puede, y ahora lo dice (antes no pasaba nada).
-	if enCombate() then N.Imprimir(L["La foto se toma al salir de combate."]) return false end
+	-- 1.4.8 (U26): y la toma al terminar la pelea, si tu ficha sigue abierta.
+	if enCombate() then
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("inicio.foto", function() if v and v:IsShown() then Fi.Foto() end end)
+		return false
+	end
+	N.FueraDeCombate("inicio.foto", function() end)
 	if not Screenshot then return false end
 	-- Solo la ficha a la vista (Alt+Z del juego no esconde las ventanas de Alfa a medias).
 	local otros = {}

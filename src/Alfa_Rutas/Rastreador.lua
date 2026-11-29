@@ -344,24 +344,24 @@ end
 -- Una meta de entregar (de la vista del motor) cuya misión aún no terminas.
 local function sinTerminar(g)
 	if not (g and g.t == "turnin" and g.quest and (g.status == "active" or g.status == "pending")) then return false end
-	local Cp = A.Compat
-	if not (Cp and Cp.IsOnQuest and Cp.IsQuestReadyForTurnIn and Cp.GetQuestObjectives) then return false end
+	local Cp = N.Cliente
+	if not (Cp and Cp.EnMision and Cp.ListaParaEntregar and Cp.ObjetivosMision) then return false end
 	local q = g.quest
-	if not Cp.IsOnQuest(q) or Cp.IsQuestReadyForTurnIn(q) then return false end
-	if Cp.IsQuestFailed and Cp.IsQuestFailed(q) then return false end
+	if not Cp.EnMision(q) or Cp.ListaParaEntregar(q) then return false end
+	if Cp.MisionFallida and Cp.MisionFallida(q) then return false end
 	-- Sin objetivos en el registro (llevar una carta, hablar con alguien) no hay qué terminar.
-	return Cp.GetQuestObjectives(q) ~= nil
+	return Cp.ObjetivosMision(q) ~= nil
 end
 Rs.SinTerminar = sinTerminar
 
 -- Lo que le falta a la misión q, en palabras del juego: "Asta de hierro (0/1)".
 local function faltaDe(q)
-	local Cp = A.Compat
-	local objs = Cp and Cp.GetQuestObjectives and Cp.GetQuestObjectives(q)
+	local Cp = N.Cliente
+	local objs = Cp and Cp.ObjetivosMision and Cp.ObjetivosMision(q)
 	local partes, resto = {}, 0
 	for _, o in ipairs(objs or {}) do
 		if not o.finished then
-			local nombre = Cp.ObjectiveLabel and Cp.ObjectiveLabel(o.text) or ""
+			local nombre = Cp.EtiquetaObjetivo and Cp.EtiquetaObjetivo(o.text) or ""
 			if nombre ~= "" then
 				if #partes < 2 then
 					partes[#partes + 1] = format("%s (%d/%d)", nombre, tonumber(o.numFulfilled) or 0, tonumber(o.numRequired) or 1)
@@ -1056,10 +1056,10 @@ function Rs.Distancia()
 	local ok, t = pcall(Nav.GetTarget)
 	if not ok or type(t) ~= "table" then return nil end
 	local label = type(t.label) == "string" and t.label ~= "" and t.label or nil
-	local Cp = A.Compat
+	local Cp = N.Cliente
 	if type(Cp) == "table" then
-		if type(Cp.IsInInstance) == "function" and Cp.IsInInstance() then return L["En una instancia: la flecha vuelve al salir"], "neutro", nil end
-		if type(Cp.IsOnTaxi) == "function" and Cp.IsOnTaxi() then return L["En vuelo: la flecha sigue al bajar"], "neutro", label end
+		if type(Cp.EnInstancia) == "function" and Cp.EnInstancia() then return L["En una instancia: la flecha vuelve al salir"], "neutro", nil end
+		if type(Cp.EnVuelo) == "function" and Cp.EnVuelo() then return L["En vuelo: la flecha sigue al bajar"], "neutro", label end
 	end
 	local dn, dw
 	if type(Nav.TargetOffset) == "function" then
@@ -1202,7 +1202,7 @@ local function construir()
 	end
 	c:EnableMouse(true)
 	c:RegisterForDrag("LeftButton")
-	c:SetScript("OnDragStart", function() c.alfaArrastre = true if not (A.DragLocked and A.DragLocked()) then F:StartMoving() end end)
+	c:SetScript("OnDragStart", function() c.alfaArrastre = true if not (N.ArrastreBloqueado and N.ArrastreBloqueado()) then F:StartMoving() end end)
 	c:SetScript("OnDragStop", function() F:StopMovingOrSizing() guardarLugar() end)
 	-- 1.3.7c: un clic (sin arrastrar) en la cabecera pliega o despliega la guía.
 	c:SetScript("OnMouseDown", function() c.alfaArrastre = false end)
@@ -1329,14 +1329,33 @@ local function construir()
 	ui.pasoClic = pc
 	pc:SetAllPoints(ui.paso)
 	pc:RegisterForClicks("RightButtonUp")
-	pc:SetScript("OnClick", function(self)
+	local function menuDelPaso(dueno)
 		local v = cxR.vista
 		if not (v and ui.paso:IsShown()) then return end
 		local g = metasAbiertas(v)[1] or (v.goals or {})[1]
 		if not g then return end
-		self.alfaMeta, self.alfaPaso = g, v.index
-		menuMeta(self)
-	end)
+		dueno.alfaMeta, dueno.alfaPaso = g, v.index
+		menuMeta(dueno)
+	end
+	pc:SetScript("OnClick", function(self) menuDelPaso(self) end)
+	-- 1.4.8 (U49): «⋯» a la derecha de «PASO 4 · AHORA»: el mismo menú del clic
+	-- derecho, a la vista para quien no sabe que existe (en la vista de lo
+	-- esencial, al pasar el ratón).
+	local pm = K.BotonIcono(F, "ic-lista", function(self)
+		if InCombatLockdown and InCombatLockdown() then
+			M.TrasPelea(L["Más opciones de este paso"], "menuPaso", function() if self:IsShown() then menuDelPaso(self) end end)
+			return
+		end
+		menuDelPaso(self)
+	end, { tam = 18, ayuda = L["Más opciones de este paso"], ayudaTexto = L["Lo mismo que el clic derecho en el paso: llévame, omitir, verlo en el mapa, abandonar…"] })
+	ui.pasoMenu = pm
+	pm.Icono:SetAlpha(0)
+	pm.Puntos = K.Texto(pm, "etiqueta", "textoSuave")
+	pm.Puntos:SetPoint("CENTER", pm, "CENTER", 0, 0)
+	K.Escribir(pm.Puntos, "\194\183\194\183\194\183")
+	pm:HookScript("OnEnter", function(self) K.ColorTexto(self.Puntos, "texto") end)
+	pm:HookScript("OnLeave", function(self) K.ColorTexto(self.Puntos, "textoSuave") end)
+	pm:Hide()
 	-- 1.3.9 (71): con el ratón encima se ve todo; al irse, solo lo esencial.
 	F:HookScript("OnEnter", function() Rs.Encima(true) end)
 	F:HookScript("OnLeave", function() Rs.Encima(false) end)
@@ -2330,7 +2349,7 @@ function Rs.Pintar()
 	-- 1.3.7c: plegada, solo el paso de ahora y la flecha.
 	if Rs.Plegada() and g and v then
 		for _, f in ipairs({ ui.huellas, ui.plan, ui.aviso, ui.vacio, ui.nota, ui.mas, ui.antes, ui.flecha,
-			ui.detalle, ui.omitir, ui.siguiente, ui.pieLinea, ui.sobrePaso }) do f:Hide() end
+			ui.detalle, ui.omitir, ui.siguiente, ui.pieLinea, ui.sobrePaso, ui.pasoMenu }) do f:Hide() end
 		ocultarPaso(cxR)
 		-- La meta de ahora, como en la compacta (con su clic); sin metas, el título.
 		local abiertas = metasAbiertas(v)
@@ -2390,6 +2409,7 @@ function Rs.Pintar()
 	end
 	ui.paso:SetShown(not vacio)
 	ui.sobrePaso:SetShown(not vacio)
+	ui.pasoMenu:Hide()
 	ui.nota:Hide()
 	ui.mas:Hide()
 	ui.flecha:Hide()
@@ -2401,7 +2421,12 @@ function Rs.Pintar()
 		K.Escribir(ui.sobrePaso, K.Mayus(previa and format(L["Paso %d · solo mirando"], num) or format(L["Paso %d · ahora"], num)))
 		ui.sobrePaso:ClearAllPoints()
 		ui.sobrePaso:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + 2))
-		ui.sobrePaso:SetWidth(ancho)
+		-- 1.4.8 (U49): «⋯» en la misma línea, a la derecha (sin encimarse al texto).
+		local conMenu = not esencial
+		ui.sobrePaso:SetWidth(conMenu and (ancho - 22) or ancho)
+		ui.pasoMenu:ClearAllPoints()
+		ui.pasoMenu:SetPoint("TOPRIGHT", F, "TOPLEFT", x + ancho, -y)
+		ui.pasoMenu:SetShown(conMenu)
 		y = y + 16
 		K.Escribir(ui.paso, tituloPaso(v))
 		ui.paso:ClearAllPoints()
@@ -2728,7 +2753,7 @@ end
 
 function Rs.DetalleVisible() return D ~= nil and D:IsShown() end
 -- 1.3.8 (para el banco): la tarjeta del cierre, el aviso y los cuadros vacíos.
-function Rs.Piezas() return { fin = ui.fin, aviso = ui.aviso, vacio = ui.vacio, vacioDetalle = dui.vacio, cab = ui.cab } end
+function Rs.Piezas() return { fin = ui.fin, aviso = ui.aviso, vacio = ui.vacio, vacioDetalle = dui.vacio, cab = ui.cab, pasoMenu = ui.pasoMenu } end
 
 -- Muchas cosas cambian seguido (cada bicho muerto, cada paso): se pinta una
 -- vez por tanda, lo que esté a la vista.
@@ -2862,6 +2887,6 @@ function Rs.Mostrar() N.PonerAjuste("ui.shown", true) end
 if N and N.Confirmar then
 	N.Confirmar("rutas", {
 		{ id = "ligeros", titulo = L["La flecha y el rastreador, más ligeros"],
-			texto = L["1. Entra al juego (o usa /reload) con una guía puesta.\n2. Mira el rastreador los primeros segundos y luego mata un bicho de una misión.\n3. Camina hacia la flecha hasta llegar; abre tus bolsas debajo de la flecha.\nFunciona si: el rastreador sale al entrar y su cuenta se pone al día en unos 3 segundos; la flecha cambia de color al acercarte y sube encima de las bolsas con su placa oscura."] },
+			texto = L["1. Entra al juego (o recarga la interfaz) con una guía puesta.\n2. Mira el rastreador los primeros segundos y luego mata un bicho de una misión.\n3. Camina hacia la flecha hasta llegar; abre tus bolsas debajo de la flecha.\nFunciona si: el rastreador sale al entrar y su cuenta se pone al día en unos 3 segundos; la flecha cambia de color al acercarte y sube encima de las bolsas con su placa oscura."] },
 	})
 end

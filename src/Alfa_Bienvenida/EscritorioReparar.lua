@@ -298,10 +298,13 @@ end
 
 -- Lo que hace, sin preguntar (el botón «Sí, reparar»).
 function Rp.Reparar()
+	-- 1.4.8 (U26): reparar es volver a como estaba: en combate, al terminar la pelea.
 	if enCombate() then
-		N.Imprimir(L["Las pantallas se acomodan fuera de combate."])
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("pantallas.reparar", Rp.Reparar)
 		return false
 	end
+	N.FueraDeCombate("pantallas.reparar", function() end)
 	if Es.Probando() then Es.Rechazar(true) end
 	if Es.CerrarVista then Es.CerrarVista() end
 	N.Set(Es.ID, "activo", false)
@@ -345,10 +348,13 @@ end
 
 -- Con confirmación: el cuadro «¿Reparo tu pantalla?».
 function Rp.Preguntar()
+	-- 1.4.8 (U26): la pregunta sale al terminar la pelea.
 	if enCombate() then
-		N.Imprimir(L["Las pantallas se acomodan fuera de combate."])
+		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+		N.FueraDeCombate("pantallas.preguntar", Rp.Preguntar)
 		return false
 	end
+	N.FueraDeCombate("pantallas.preguntar", function() end)
 	cuadro = cuadro or armarCuadro()
 	local f = cuadro
 	local W = 480

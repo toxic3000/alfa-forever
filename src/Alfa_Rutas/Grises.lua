@@ -29,7 +29,7 @@ N.Fabrica(M.ID, { grises = true })
 local type, ipairs, tonumber = type, ipairs, tonumber
 local format = string.format
 
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function CX() return M.Motor("Codex") end
 local function encendido() return N.Ajuste(M.ID .. ".grises") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
@@ -43,14 +43,14 @@ end
 function Gr.Lista()
 	if enCombate() then return nil, "combat" end
 	local Cp, Ch = CP(), M.Cadenas
-	if not (Cp and Cp.GetLogQuests and Ch and Ch.EsGris) then return nil, "missing" end
+	if not (Cp and Cp.MisionesDelDiario and Ch and Ch.EsGris) then return nil, "missing" end
 	if not codexListo() then return nil, "sinDatos" end
 	local out = {}
-	for _, qid in ipairs(Cp.GetLogQuests() or {}) do
+	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 		qid = tonumber(qid)
 		local esGris, nivel = false, nil
 		if qid then esGris, nivel = Ch.EsGris(qid) end
-		if esGris and not (Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid)) and not M.GrisValiosa(qid) then
+		if esGris and not (Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid)) and not M.GrisValiosa(qid) then
 			out[#out + 1] = { qid = qid, titulo = M.TituloMision(qid), nivel = nivel }
 		end
 	end
@@ -140,7 +140,7 @@ end
 
 function Gr.Abrir()
 	if enCombate() then
-		M.Aviso(L["Misiones grises"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Misiones grises"], "grises", function() Gr.Abrir() end)
 		return false
 	end
 	-- 1.3.1: el Codex dice qué da cada una; se carga con este clic.
@@ -171,7 +171,7 @@ function Gr.EsSoltable(qid)
 	if not (Cp and Ch and Ch.EsGris) then return false end
 	local ok, esGris = pcall(Ch.EsGris, qid)
 	if not (ok and esGris) then return false end
-	if Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid) then return false end
+	if Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid) then return false end
 	if codexListo() and M.GrisValiosa and M.GrisValiosa(qid) then return false end
 	return true
 end
@@ -190,11 +190,11 @@ end
 function Gr.SinJuzgar()
 	if not encendido() or enCombate() or codexListo() then return 0 end
 	local Cp, Ch = CP(), M.Cadenas
-	if not (Cp and Cp.GetLogQuests and Ch and Ch.EsGris) then return 0 end
+	if not (Cp and Cp.MisionesDelDiario and Ch and Ch.EsGris) then return 0 end
 	local n = 0
-	for _, qid in ipairs(Cp.GetLogQuests() or {}) do
+	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
 		qid = tonumber(qid)
-		if qid and Ch.EsGris(qid) and not (Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid)) then n = n + 1 end
+		if qid and Ch.EsGris(qid) and not (Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid)) then n = n + 1 end
 	end
 	return n
 end

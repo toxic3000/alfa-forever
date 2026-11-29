@@ -25,6 +25,46 @@ local function check(cond, msg) if not cond then NOTE("1.3.1 manada", msg) end e
 ERR_CHAT_PLAYER_NOT_FOUND_S = "No hay ningún jugador llamado \"%s\" conectado."
 
 local A = AlfaNucleo.A
+-- 1.4.8: Rutas lee N.Cliente, no A.Compat. Lo que esta prueba pone en Compat
+-- lo ve también el cliente con su nombre nuevo, y vuelve igual al quitarlo.
+local function puenteCliente(Compat)
+  local Cl = AlfaNucleo and AlfaNucleo.Cliente
+  local NOMBRE = {
+    GetLogQuests = "MisionesDelDiario", IsQuestReadyForTurnIn = "ListaParaEntregar", IsOnQuest = "EnMision",
+    IsQuestCompleted = "MisionHecha", IsQuestFailed = "MisionFallida", IsQuestTrivial = "Trivial",
+    GetQuestLevel = "NivelMision", GetQuestTitle = "TituloMision", GetQuestObjectives = "ObjetivosMision",
+    ObjectiveLabel = "EtiquetaObjetivo", GetLogCap = "TopeDiario", RequestQuest = "PedirMision",
+    GetPlayerInfo = "Jugador", GetPlayerFaction = "Faccion", GetSkillRank = "RangoOficio",
+    GetSkillLineName = "NombreOficio", SKILL_LINES = "OFICIOS", IsSpellKnown = "ConoceHechizo",
+    IsPlayerSpell = "HechizoDelJugador", GetFactionStanding = "Reputacion", GetBindLocation = "Hogar",
+    GetMoney = "Dinero", InCombat = "EnCombate", MapToWorld = "MapaAMundo", WorldToMap = "MundoAMapa",
+    GetPlayerWorldPosition = "PosicionJugador", GetPlayerMapPosition = "PosicionEnMapa",
+    GetUnitMapPosition = "PosicionUnidad", GetUnitZone = "ZonaUnidad", GetContinentMap = "Continente",
+    MapName = "NombreMapa", GetMapName = "NombreMapaJuego", GetAreaName = "NombreArea",
+    GetPlayerFacing = "Orientacion", CanOpenWorldMap = "PuedeAbrirMapa", OpenWorldMap = "AbrirMapa",
+    IsInInstance = "EnInstancia", GetInstanceMapID = "MapaInstancia", IsOnTaxi = "EnVuelo",
+    RequestItem = "PedirObjeto", GetItemName = "NombreObjeto", GetItemQuality = "CalidadObjeto",
+    GetItemCount = "CuantosObjetos", ItemLink = "EnlaceObjeto", ItemIcon = "IconoObjeto",
+    ItemUsable = "ObjetoUsable", SpellIcon = "IconoHechizo", SpellLink = "EnlaceHechizo",
+    GetSpellCooldown = "RecargaHechizo", RequestSpell = "PedirHechizo", UnitFullName = "NombreCompleto",
+    GetNpcID = "IdPnj", SenderIsMe = "SoyYo", SenderIsUnit = "RemitenteEs", SenderName = "NombreRemitente",
+    Now = "Ahora", IsSecret = "Secreto", Readable = "Legible", AddOnPresent = "HayAddon",
+    IsShiftKeyDown = "Mayus", Supports = "Soporta",
+  }
+  local orig = {}
+  return setmetatable({}, {
+    __index = Compat,
+    __newindex = function(_, k, v)
+      local n = NOMBRE[k]
+      if n and Cl then
+        if orig[k] == nil then orig[k] = { compat = Compat[k], cliente = Cl[n] } end
+        if v == orig[k].compat then Cl[n] = orig[k].cliente orig[k] = nil else Cl[n] = v end
+      end
+      Compat[k] = v
+    end,
+  })
+end
+local COMPAT = puenteCliente(A.Compat)
 local K = AlfaNucleo.Kit
 local N = AlfaNucleo
 Alfa.Hidden = function() return false end
@@ -37,7 +77,7 @@ local MN = NS_OF("Alfa_Manada")
 local Ly = NS_OF("Alfa_Lya")
 local Ru = NS_OF("Alfa_Rutas")
 local R, U = MN.Red, MN.U
-local map = A.Compat.GetPlayerMapPosition()
+local map = COMPAT.GetPlayerMapPosition()
 
 local salidos, avisos = {}, {}
 local function conRed(fn, sinCompartir)
@@ -256,7 +296,7 @@ step("AlfaManada.MisionesDe: las misiones de tu grupo en el mapa", function()
   check(type(AlfaManada.MisionesDe) == "function", "falta AlfaManada.MisionesDe")
   if type(AlfaManada.MisionesDe) ~= "function" then return end
   local Mg = Ru.MapaGrupo
-  local Cp = A.Compat
+  local Cp = COMPAT
   local un = UnitName
   local pt = function(x, y) return { map = 1440, x = x, y = y } end
   conRed(function()

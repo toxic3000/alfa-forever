@@ -3,7 +3,6 @@
  "Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)...": "Измеряю карты игры для собственных данных Alfa (вне боя, несколько секунд)...",
  "Ya estoy midiendo los mapas; te aviso al terminar.": "Я уже измеряю карты; скажу, когда закончу.",
  "No pude medir los mapas: el juego no dio dónde está cada uno.": "Не удалось измерить карты: игра не сказала, где находится каждая.",
- "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o con /reload.": "Карты измерены: карт — %d, континентов — %d. Они сохранятся, когда ты выйдешь из игры или после /reload.",
  "Alfa empezó a armar sus propios datos de misiones, PNJ y objetos, sin depender de otro addon.": "Alfa начала собирать собственные данные о заданиях, НИП и предметах, не завися от другого аддона.",
  "Escribe /alfa mapas y Alfa mide los mapas del juego para poner cada cosa en su lugar.": "Напиши /alfa mapas, и Alfa измерит карты игры, чтобы всё встало на свои места.",
  "El juego no me dejó ponerte las armas en plena pelea. Te las pongo en cuanto termine.": "Игра не дала надеть тебе оружие посреди боя. Надену, как только он закончится.",
@@ -17,5 +16,6 @@
  " (en tu mapa, a %.1f puntos)": " (на твоей карте, в %.1f пунктах)",
  " (pero no en tu mapa)": " (но не на твоей карте)",
  "los datos propios de Alfa: cuántos hay y dónde pone a tu blanco": "собственные данные Alfa: сколько их и где они ставят твою цель",
- "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 или новее) и CMaNGOS Classic-DB (GPL-3.0): собственные данные Alfa (задания, НИП и предметы), только числа и места."
+ "• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos propios de Alfa (misiones, PNJ y objetos), solo números y lugares.": "• VMaNGOS (GPL-2.0 или новее) и CMaNGOS Classic-DB (GPL-3.0): собственные данные Alfa (задания, НИП и предметы), только числа и места.",
+ "Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz.": "Карты измерены: карт — %d, континентов — %d. Они сохранятся, когда ты выйдешь из игры или после /reload."
 }

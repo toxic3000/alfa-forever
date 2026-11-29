@@ -13,6 +13,7 @@
 --   /alfa mapas                  mide todo, poco a poco y fuera de combate
 --   N.Mapas.Medir()              lo mismo
 --   N.Mapas.Midiendo() -> bool
+--   N.Mapas.AMedias() -> 0-100 | nil  (1.4.8, C10: una medición que un /reload dejó a medias)
 --   N.Mapas.Marco(uiMapID) -> { c, top, left, bottom, right } | nil
 --   N.Mapas.ZonaEn(filas, lado, x, y) -> uiMapID | 0   (lee la rejilla guardada)
 -- Queda en AlfaNucleoDB.mapas (se escribe al salir o con /reload) y
@@ -131,9 +132,44 @@ local function guardar(t)
 	}
 end
 
+-- 1.4.8 (C10): lo que va medido vive en AlfaNucleoDB.mapasMidiendo (el juego
+-- lo guarda al recargar): tras un /reload a medias, /alfa mapas (y la entrada
+-- siguiente, sola) sigue donde iba, en vez de empezar de cero. Si cambió la
+-- versión del juego, se empieza de nuevo.
+local function juegoActual()
+	local version, build = nil, nil
+	if GetBuildInfo then version, build = GetBuildInfo() end
+	return tostring(version or "?") .. "." .. tostring(build or "?")
+end
+local FORMA = { fase = 1, id = 1, marcos = {}, continentes = {}, rejilla = {}, ci = 1, fila = 0, juego = "" }
+local function guardada()
+	local db = type(AlfaNucleoDB) == "table" and AlfaNucleoDB
+	local t = db and db.mapasMidiendo
+	if type(t) ~= "table" then return nil end
+	N.Forma(t, FORMA)
+	if t.juego ~= juegoActual() or (t.fase ~= 1 and t.fase ~= 2) or t.id < 1 then
+		db.mapasMidiendo = nil
+		return nil
+	end
+	return t
+end
+local function anotarTarea(t)
+	AlfaNucleoDB = type(AlfaNucleoDB) == "table" and AlfaNucleoDB or {}
+	AlfaNucleoDB.mapasMidiendo = t
+end
+-- -> qué tanto va (0-100), o nil si no hay una medición a medias
+function Mp.AMedias()
+	local t = tarea or guardada()
+	if not t then return nil end
+	if t.fase == 1 then return floor(50 * (t.id - 1) / Mp.TOPE) end
+	local nc = math.max(1, #t.continentes)
+	return min(99, 50 + floor(50 * ((t.ci - 1) + t.fila / Mp.LADO) / nc))
+end
+
 local function terminar(t)
 	N.Quitar(CLAVE)
 	tarea = nil
+	if type(AlfaNucleoDB) == "table" then AlfaNucleoDB.mapasMidiendo = nil end
 	local nm, nc = 0, #t.continentes
 	for _ in pairs(t.marcos) do nm = nm + 1 end
 	if nm == 0 then
@@ -141,7 +177,7 @@ local function terminar(t)
 		return
 	end
 	guardar(t)
-	N.Imprimir(format(L["Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o con /reload."], nm, nc))
+	N.Imprimir(format(L["Mapas medidos: %d mapas y %d continentes. Se guardan al salir del juego o al recargar la interfaz."], nm, nc))
 end
 
 local function paso()
@@ -181,6 +217,13 @@ end
 
 function Mp.Midiendo() return tarea ~= nil end
 
+-- Para el banco: como un /reload a medias (se olvida lo de esta sesión; lo
+-- guardado en AlfaNucleoDB.mapasMidiendo se queda).
+function Mp.OlvidarSesion()
+	N.Quitar(CLAVE)
+	tarea = nil
+end
+
 function Mp.Medir()
 	if tarea then
 		N.Imprimir(L["Ya estoy midiendo los mapas; te aviso al terminar."])
@@ -191,10 +234,26 @@ function Mp.Medir()
 		N.Imprimir(L["No pude medir los mapas: el juego no dio dónde está cada uno."])
 		return false
 	end
-	tarea = { fase = 1, id = 1, marcos = {}, continentes = {}, rejilla = {} }
-	N.Imprimir(L["Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)..."])
+	local vieja = guardada()
+	if vieja then
+		tarea = vieja
+		N.Imprimir(format(L["Sigo midiendo los mapas donde me quedé (%d %%)..."], Mp.AMedias() or 0))
+	else
+		tarea = { fase = 1, id = 1, marcos = {}, continentes = {}, rejilla = {}, ci = 1, fila = 0, juego = juegoActual() }
+		N.Imprimir(L["Midiendo los mapas del juego para los datos propios de Alfa (fuera de combate, unos segundos)..."])
+	end
+	anotarTarea(tarea)
 	N.Cada(CLAVE, 0.02, paso, { ya = true, fueraDeCombate = true })
 	return true
+end
+
+-- Al entrar, una medición que quedó a medias sigue sola (sin prisa: a los 10 s).
+if N.AlConectar then
+	N.AlConectar(function()
+		if not guardada() then return end
+		if N.Una then N.Una("nucleo.mapasSeguir", 10, function() if not tarea and guardada() then Mp.Medir() end end)
+		else Mp.Medir() end
+	end)
 end
 
 if N.Comando then

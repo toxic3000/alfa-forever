@@ -34,8 +34,7 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
-local T = A.Theme
+local T = N.Kit
 local L = M.L
 local ID = M.ID
 local secreto = M.Secreto
@@ -250,7 +249,7 @@ end
 
 local function texto(padre, rol)
 	local fs = padre:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	if T and T.Font then T.Font(fs, rol) end
+	if T and T.Letra then T.Letra(fs, rol) end
 	fs:SetTextColor(1, 1, 1, 1)
 	fs:SetShadowOffset(1, -1)
 	fs:SetShadowColor(0, 0, 0, 1)
@@ -351,7 +350,7 @@ function M.CrearCuerpo(padre)
 	c.capa = capa
 	c.nombre = texto(capa, "label")
 	-- 1.3.7: el nombre con contorno, legible sobre cualquier color de clase.
-	if T and T.SetOutline then T.SetOutline(c.nombre, true) end
+	if T and T.Contorno then T.Contorno(c.nombre, true) end
 	c.nombre:SetTextColor(0.96, 0.97, 0.98, 1)
 	c.estado = texto(capa, "caption")
 	c.estado:SetTextColor(0.85, 0.87, 0.9, 1)

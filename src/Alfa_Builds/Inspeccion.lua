@@ -20,7 +20,7 @@
 -- C_Item.GetItemInfo). Lo secreto (en mazmorras) no se lee.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 
 local type, ipairs, pairs, floor, format, min, max = type, ipairs, pairs, math.floor, string.format, math.min, math.max
@@ -255,7 +255,12 @@ end
 -- El clic del menú: le pide su equipo al juego (sin abrir su ventana).
 function In.Ver(unidad)
 	if enCombate() then
-		N.Imprimir(L["Se puede al salir de combate."])
+		-- 1.4.8 (U26): se pide al terminar la pelea, si sigue siendo la misma persona.
+		local guid = type(unidad) == "string" and leer(UnitGUID, unidad) or nil
+		N.FueraDeCombate("builds.inspeccion", function()
+			if guid and leer(UnitGUID, unidad) == guid then In.Ver(unidad) end
+		end)
+		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
 		return false
 	end
 	if type(unidad) ~= "string" or not leer(UnitIsPlayer, unidad) then return false end
@@ -302,7 +307,7 @@ end
 local enganchado = false
 function In.Enganchar()
 	if enganchado then return end
-	if A.GamepadUI and A.GamepadUI() then return end
+	if N.MandoActivo and N.MandoActivo() then return end
 	if not (Menu and type(Menu.ModifyMenu) == "function") then return end
 	enganchado = true
 	for _, etiqueta in ipairs(In.MENUS) do

@@ -87,14 +87,14 @@ local function porCuadro(unidad)
 end
 
 local function porMotor(unidad)
-	local Q, C = A.QuestDB, A.Compat
+	local Q, C = A.QuestDB, N.Cliente
 	if type(Q) ~= "table" or type(Q.ObjectivesForNpc) ~= "function" then return nil end
-	if type(C) ~= "table" or type(C.GetNpcID) ~= "function" then return nil end
+	if type(C) ~= "table" or type(C.IdPnj) ~= "function" then return nil end
 	if type(Q.IsRunning) == "function" then
 		local ok, si = pcall(Q.IsRunning)
 		if ok and not si then return nil end
 	end
-	local ok, npc = pcall(C.GetNpcID, unidad)
+	local ok, npc = pcall(C.IdPnj, unidad)
 	if not ok or type(npc) ~= "number" then return nil end
 	local ok2, lista = pcall(Q.ObjectivesForNpc, npc)
 	if not ok2 or type(lista) ~= "table" then return false end
@@ -146,9 +146,9 @@ local function partes(placa)
 end
 
 local function brilloMedia()
-	local T = A.Theme
-	if T and T.Media then
-		local ok, p = pcall(T.Media, "glow")
+	local T = N.Kit
+	if T and T.Medio then
+		local ok, p = pcall(T.Medio, "glow")
 		if ok and type(p) == "string" then return p end
 	end
 	return "Interface\\Buttons\\WHITE8x8"

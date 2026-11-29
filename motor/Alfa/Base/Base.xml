@@ -11,4 +11,6 @@
 	<Script file="Paginas.lua"/>
 	<Script file="Ganchos.lua"/>
 	<Script file="Varios.lua"/>
+	<Script file="Capa.lua"/>
+	<Script file="Cliente.lua"/>
 </Ui>

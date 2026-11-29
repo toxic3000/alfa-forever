@@ -21,14 +21,14 @@
 
 -- 1.3.6: en lo que lees dice «plan de talentos» en vez de «build» (las claves de datos y los comandos siguen igual).
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
+local N, L = M.N, M.L
 local K = N.Kit
 local T = M.Arbol
 
 local format, max, floor = string.format, math.max, math.floor
 
 local function datos() return N.DatosPersonaje(M.ID) end
-local function nivel() return A.Compat.Readable(UnitLevel("player")) or 1 end
+local function nivel() return N.Cliente.Legible(UnitLevel("player")) or 1 end
 
 ---------------------------------------------------------------------------
 -- Elección del build
@@ -151,7 +151,7 @@ end
 function T.Descripcion(spell)
 	if not (spell and C_Spell and C_Spell.GetSpellDescription) then return nil end
 	local ok, d = pcall(C_Spell.GetSpellDescription, spell)
-	d = ok and A.Compat.Readable(d) or nil
+	d = ok and N.Cliente.Legible(d) or nil
 	if type(d) ~= "string" or d == "" then return nil end
 	return limpiar(d)
 end
@@ -253,25 +253,49 @@ local function refrescar()
 end
 M.Refrescar = refrescar
 
+-- 1.4.8 (R61): ¿quedó el plan a medias? Lo que todavía se puede comprar
+-- ahora mismo con los puntos libres (tras la confirmación, el árbol se
+-- vuelve a leer). -> número de rangos | 0
+function M.FaltaPorAplicar()
+	local b = M.BuildElegido()
+	if not b then return 0 end
+	local vivo = T.Leer()
+	if not vivo or vivo.foto or vivo.clasico or (vivo.libres or 0) <= 0 then return 0 end
+	local plan = T.PlanCompra(b, vivo, T.Resolver(b, vivo))
+	return #plan.compras
+end
+
 local function alTerminar(bien, resumen)
 	T.Invalidar()
 	if bien then
 		local n = resumen and resumen.compradas or 0
-		K.Aviso({ lobo = "aullando", tono = "exito", duracion = 6,
-			titulo = n == 1 and L["Listo: aprendiste 1 rango de talento"] or format(L["Listo: aprendiste %d rangos de talento"], n),
-			texto = textoFallos(resumen) })
+		local faltan = M.FaltaPorAplicar()
+		if faltan > 0 then
+			-- Se aplicó una parte: un clic para seguir con lo que quedó.
+			K.Aviso({ lobo = "atento", tono = "aviso", duracion = 12, icono = "ic-talentos",
+				titulo = faltan == 1 and L["Te falta 1 punto del plan"] or format(L["Te faltan %d puntos del plan"], faltan),
+				texto = format(L["Aprendiste %d rangos; el juego dejó el resto para otro paso. Sigue y los pongo."], n),
+				accion = { texto = L["Seguir [continuar]"], icono = "ic-seguir", alClic = function() M.PedirAplicar() end } })
+		else
+			K.Aviso({ lobo = "aullando", tono = "exito", duracion = 6,
+				titulo = n == 1 and L["Listo: aprendiste 1 rango de talento"] or format(L["Listo: aprendiste %d rangos de talento"], n),
+				texto = textoFallos(resumen) })
+		end
 		if N.Sonido and SOUNDKIT then pcall(N.Sonido, SOUNDKIT.UI_TALENT_COMMIT or SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878, "SFX") end
 	else
 		aviso(L["No se aplicaron los talentos"], T.RAZONES.confirmar)
 	end
 	refrescar()
 end
+M.AlTerminarAplicar = alTerminar
 
 function M.PedirAplicar()
 	local b = M.BuildElegido()
 	if not b then return end
 	if InCombatLockdown() then
-		aviso(L["Ahora no se puede"], T.RAZONES.combate)
+		-- 1.4.8 (U26): la ventanita de confirmar sale al terminar la pelea.
+		N.FueraDeCombate("builds.aplicar", M.PedirAplicar)
+		N.Imprimir(L["Lo abro en cuanto termine la pelea."])
 		return
 	end
 	T.Invalidar()
@@ -426,8 +450,8 @@ end
 -- talento va en el resumen de nivel (Momentos.lua), no en un aviso aparte.
 N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("builds", function()
 	T.Invalidar()
-	if not InCombatLockdown() then M.Pesos.Renovar() end
-	local lv = A.Compat.Readable(UnitLevel("player")) or 0
+	M.Pesos.Renovar()
+	local lv = N.Cliente.Legible(UnitLevel("player")) or 0
 	if not ((N.ResumenNivelCubre and N.ResumenNivelCubre("talento")) or (N.YaDicho and N.YaDicho("talento:" .. lv))) then
 		avisarTalento(false)
 	end
@@ -452,6 +476,8 @@ N.Escuchar("SETTING_CHANGED", function(path)
 end)
 
 N.AlConectar(function()
+	-- 1.4.8: los pesos del build activo vuelven a N.Equipo al entrar.
+	M.Pesos.Renovar()
 	-- Alfa avisa el talento que toca con su propio aviso: el recordatorio del
 	-- motor en el chat decía lo mismo otra vez (a veces de otro plan). Se apaga
 	-- una sola vez; quien lo quiera lo vuelve a encender en Ajustes.

@@ -8,7 +8,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = N.Textos(M.EN)
 
@@ -80,7 +79,7 @@ function M.Emergente(o)
 		K.CerrarMenu()
 		if o.alCerrar then K.Llamar(o.alCerrar, self) end
 	end)
-	if o.nombre and A.CloseOnEscape then A.CloseOnEscape(o.nombre) end
+	if o.nombre and N.CerrarConEsc then N.CerrarConEsc(o.nombre) end
 	abiertos[f] = true
 	return f
 end

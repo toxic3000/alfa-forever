@@ -192,8 +192,8 @@ function R.EntregasPiedra() return M.Hogar.Entregas() end
 ---------------------------------------------------------------------------
 
 local function mision(v)
-	local C = M.Motor("Compat")
-	if C and C.Readable then v = C.Readable(v) end
+	local C = N.Cliente
+	if C and C.Legible then v = C.Legible(v) end
 	if type(v) == "number" and v > 0 and v < math.huge and v % 1 == 0 then return v end
 	return nil
 end
@@ -242,8 +242,8 @@ local function agregarAlMenu(root, qid)
 	-- 1.4.2: la flecha a esa misión (su objetivo más cerca, o quien la recibe) (IrMision.lua).
 	local Ir = M.IrMision
 	if Ir and Ir.Encendido() then
-		local Cp = M.Motor("Compat")
-		local lista = Cp and Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid)
+		local Cp = N.Cliente
+		local lista = Cp and Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid)
 		root:CreateButton(lista and L["Alfa: llévame a entregarla"] or L["Alfa: llévame"], function() Ir.Ir(qid) end)
 	end
 	if Cr.EnPlan(qid) then
@@ -278,7 +278,7 @@ function R.SeguirGuia(id)
 end
 
 N.AlConectar(function()
-	if (A.GamepadUI and A.GamepadUI()) or not (Menu and Menu.ModifyMenu) then return end
+	if (N.MandoActivo and N.MandoActivo()) or not (Menu and Menu.ModifyMenu) then return end
 	Menu.ModifyMenu("MENU_QUEST_MAP_LOG_TITLE", function(owner, root)
 		agregarAlMenu(root, mision(owner and owner.questID))
 	end)

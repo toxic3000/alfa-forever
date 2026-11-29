@@ -179,9 +179,9 @@ end
 ---------------------------------------------------------------------------
 
 local function jugador()
-	local Cp = A.Compat
-	if type(Cp) == "table" and type(Cp.GetPlayerInfo) == "function" then
-		local ok, p = pcall(Cp.GetPlayerInfo)
+	local Cp = N.Cliente
+	if type(Cp) == "table" and type(Cp.Jugador) == "function" then
+		local ok, p = pcall(Cp.Jugador)
 		if ok and type(p) == "table" then return p end
 	end
 	return { level = nivelJugador() }

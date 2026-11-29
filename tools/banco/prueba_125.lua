@@ -180,6 +180,9 @@ step("Raros de la manada y la guarida de un lobo", function()
   local tip = { AddLine = function(_, t) lineas[#lineas + 1] = t end }
   local uf = A.Compat.UnitFullName
   A.Compat.UnitFullName = function(u) if u == "mouseover" then return "Ana Smith" end return uf(u) end
+  local Cl = AlfaNucleo.Cliente
+  local ufCl = Cl.NombreCompleto
+  Cl.NombreCompleto = function(u) if u == "mouseover" then return "Ana Smith" end return ufCl(u) end
   Gu.AlCuadro(tip, "mouseover")
   check(lineas[1] and lineas[1]:find("8001", 1, true) and lineas[1]:find("puerta abierta", 1, true), "el cuadro de Ana no dice su guarida: " .. tostring(lineas[1]))
   -- Su clic derecho: «Pedir entrar a su guarida».
@@ -192,6 +195,7 @@ step("Raros de la manada y la guarida de un lobo", function()
   for _, h in ipairs(raiz.hijos) do if h[1]:find("Pedir entrar a su guarida", 1, true) then hay = true end end
   check(hay, "el clic derecho de Ana no ofrece «Pedir entrar a su guarida»")
   A.Compat.UnitFullName = uf
+  Cl.NombreCompleto = ufCl
   UnitExists, UnitGUID = ue, ug
   C_ChatInfo.SendAddonMessage = envio
   R.Via = via

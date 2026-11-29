@@ -51,6 +51,10 @@ local copias = {}
 local UI = A.UI
 local copiaOrig = UI and UI.ShowCopy
 if UI then UI.ShowCopy = function(titulo, texto, o) copias[#copias + 1] = { titulo = titulo, texto = texto } end end
+-- 1.4.8: la ventanita de copiar es la del Kit (K.Copiar).
+local Kc = AlfaNucleo.Kit
+local copiaKit = Kc.Copiar
+Kc.Copiar = function(titulo, texto, o) copias[#copias + 1] = { titulo = titulo, texto = texto } end
 
 ---------------------------------------------------------------------------
 -- 19. Errores atrapados
@@ -256,7 +260,8 @@ step("Reloj: /alfa rendimiento cuenta memoria, procesador y tareas", function()
   check(type(info) == "table" and info.tareas and info.tareas >= 1, "rendimiento no cuenta las tareas del reloj")
   local todo = table.concat(impreso, "\n")
   -- En el banco no hay perfilador ni scriptProfile: se explica cómo encenderlo.
-  check(info.como == nil and todo:find("scriptProfile 1", 1, true), "sin perfilador no se explica cómo medir el procesador")
+  -- (1.4.8, U31: con palabras del jugador y el comando que la prende.)
+  check(info.como == nil and todo:find("/alfa rendimiento medir", 1, true), "sin perfilador no se explica cómo medir el procesador")
   -- Con el perfilador del juego, ms por cuadro de cada parte.
   C_AddOnProfiler = { IsEnabled = function() return true end, GetAddOnMetric = function(n) return n == "Alfa" and 0.5 or 0.1 end }
   Enum = Enum or {}
@@ -602,4 +607,5 @@ end)
 
 K.Aviso, K.Dialogo = avisoOrig, dialogoOrig
 if UI then UI.ShowCopy = copiaOrig end
+Kc.Copiar = copiaKit
 print("PRUEBA: 1.2.9 núcleo, " .. pasos .. " pasos, " .. #ERRORS .. " errores")

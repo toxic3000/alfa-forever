@@ -68,8 +68,8 @@ local function guardados()
 	local db = type(N.BaseAjustes) == "function" and N.BaseAjustes() or nil
 	local t = type(db) == "table" and type(db.transit) == "table" and db.transit or nil
 	if not t then return nil end
-	local C = A.Compat
-	local ok, i = pcall(function() return C and C.GetPlayerInfo and C.GetPlayerInfo() end)
+	local C = N.Cliente
+	local ok, i = pcall(function() return C and C.Jugador and C.Jugador() end)
 	local reino = ok and type(i) == "table" and type(i.realm) == "string" and i.realm ~= "" and i.realm or "?"
 	return type(t[reino]) == "table" and t[reino] or nil
 end

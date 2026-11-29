@@ -83,34 +83,60 @@ end, function() return avisoVivo() ~= nil end)
 
 -- El nombre de la recompensa: hechizo u objeto, como lo dice el cliente;
 -- varios a elegir, unidos con "o".
+local function legible(s)
+	if type(s) ~= "string" or s == "" then return nil end
+	if issecretvalue and issecretvalue(s) then return nil end
+	return s
+end
+
+-- 1.4.8: los nombres, del cliente (sin la tarjeta del motor).
+local function nombreHechizo(id, respaldo)
+	local n = C_Spell and C_Spell.GetSpellName and llamar(C_Spell.GetSpellName, id)
+	if not legible(n) and GetSpellInfo then n = llamar(GetSpellInfo, id) end
+	return legible(n) or legible(respaldo)
+end
+
+local function nombreObjeto(id, respaldo)
+	local n = N.Cliente and N.Cliente.NombreObjeto and llamar(N.Cliente.NombreObjeto, id)
+	if not legible(n) and C_Item and C_Item.GetItemNameByID then n = llamar(C_Item.GetItemNameByID, id) end
+	return legible(n) or legible(respaldo)
+end
+
 local function nombreRecompensa(r)
 	if type(r) ~= "table" then return nil end
-	local CC = A.UI and A.UI.ClassCard
-	if r.items and r.choice and #r.items > 1 then
+	-- Un hechizo que se aprende (o que el motor dice enseñar) va primero.
+	if r.spell and (r.show == "spell" or r.kind == "ability") and r.show ~= "item" then
+		return nombreHechizo(r.spell, r.spellName)
+	end
+	if type(r.items) == "table" and #r.items > 0 then
 		local nombres = {}
 		for i, id in ipairs(r.items) do
-			local n = C_Item and C_Item.GetItemNameByID and llamar(C_Item.GetItemNameByID, id)
-			n = type(n) == "string" and n ~= "" and n or (r.itemNames and r.itemNames[i])
-			if type(n) == "string" then nombres[#nombres + 1] = n end
+			local n = nombreObjeto(id, r.itemNames and r.itemNames[i])
+			if n then nombres[#nombres + 1] = n end
 		end
-		if #nombres > 1 then
+		if r.choice and #nombres > 1 then
 			local ultimo = table.remove(nombres)
 			return format(L["%s o %s"], table.concat(nombres, ", "), ultimo)
 		end
 		return nombres[1]
 	end
-	local n = CC and llamar(CC.RewardName, r)
-	return type(n) == "string" and n ~= "" and n or nil
+	if r.spell then return nombreHechizo(r.spell, r.spellName) end
+	return nil
+end
+
+local function nombreClase(archivo)
+	if type(archivo) ~= "string" then return nil end
+	local t = LOCALIZED_CLASS_NAMES_MALE
+	return type(t) == "table" and legible(t[archivo]) or nil
 end
 
 local function misionDeClase(p, m)
-	local UI = A.UI or {}
 	local recompensa = nombreRecompensa(m.reward)
-	local clase = llamar(UI.ClassName, m.class)
+	local clase = nombreClase(m.class)
 	local partes = {}
 	if type(m.level) == "number" then partes[#partes + 1] = format(L["Nivel %d"], m.level) end
 	if type(clase) == "string" and clase ~= "" then partes[#partes + 1] = clase end
-	local donde = m.map and llamar(UI.MapName, m.map)
+	local donde = m.map and N.Cliente and N.Cliente.NombreMapa and llamar(N.Cliente.NombreMapa, m.map)
 	local texto
 	if type(m.who) == "string" and m.who ~= "" then
 		texto = type(donde) == "string" and format(L["Te la da %s, en %s."], m.who, donde) or format(L["Te la da %s."], m.who)
@@ -135,7 +161,7 @@ local function actualizacion(p, m)
 	local U = A.Update
 	local n = U and llamar(U.Notice)
 	local s = { tipo = "info", lobo = "atento", segundos = 16,
-		texto = L["Actualízala con la app de CurseForge o con el zip más reciente y luego usa /reload."],
+		texto = L["Actualízala con la app de CurseForge o con el zip más reciente, y luego cierra y vuelve a abrir el juego."],
 		botones = { { texto = L["Entendido"], fn = p.Despues } } }
 	if type(n) == "table" and n.kind == "old" then
 		s.titulo = L["Busca una versión nueva de Alfa"]

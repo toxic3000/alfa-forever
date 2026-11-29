@@ -115,11 +115,11 @@
  "¿Borrar los precios?": "Effacer les prix ?",
  "¿Qué hago con mis objetos?": "Que faire de mes objets ?",
  "¿Vender, subastar o transformar? (escanear, precio <objeto>)": "Vendre, mettre aux enchères ou transformer ? (escanear = scanner, precio <objet> = prix)",
- "¿Vender, subastar o transformar? Lo que más oro te deja con cada objeto.": "Vendre, mettre aux enchères ou transformer ? Ce qui vous rapporte le plus d'or pour chaque objet.",
  "Último escaneo %s · %s objetos con precio.": "Dernier scan %s · %s objets avec un prix.",
  "Leyendo precios… %d%%": "Lecture des prix... %d%%",
  "Pidiendo los precios a la subasta…": "Demande des prix à l'hôtel des ventes...",
  "Comisión de la subasta estimada: %d %%.": "Commission estimée de l'hôtel des ventes : %d%%.",
  "En la subasta cuenta el precio más bajo que vio, menos la comisión (%d %%, estimada). Al desencantar usa tablas del juego clásico, también estimadas.": "Pour l'hôtel des ventes, il compte le prix le plus bas vu, moins la commission (%d%%, estimée). Pour le désenchantement, il utilise les tables du jeu classique, estimées elles aussi.",
- "Leyendo precios…": "Lecture des prix…"
+ "Leyendo precios…": "Lecture des prix…",
+ "Lo que más oro te deja: vender, subastar o transformar.": "Ce qui rapporte le plus d'or : vendre, enchérir ou transformer."
 }

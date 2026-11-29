@@ -35,7 +35,7 @@ M.EN = {
 
 	-- Pagina.lua: Minimapa
 	["Mejorar el minimapa"] = "Enhance the minimap",
-	["Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado después de /reload."] = "Turns on the changes below; each can be turned off on its own. Some addons move their buttons to the square after a /reload.",
+	["Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego."] = "Turn on the changes below; each one can be turned off on its own. Some addons fit their buttons to the square the next time you log in.",
 	["Minimapa cuadrado"] = "Square minimap",
 	["El minimapa pasa de redondo a cuadrado, con un borde fino. No se recomienda junto con girar el minimapa."] = "The minimap goes from round to square, with a thin border. Not recommended with a rotating minimap.",
 	["Ocultar los botones de addons"] = "Hide addon buttons",
@@ -147,7 +147,7 @@ M.EN = {
 	["Estilo"] = "Style",
 	["Estilo del chat"] = "Chat style",
 	["Dar al chat el estilo de Alfa"] = "Give the chat Alfa's style",
-	["Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, sin /reload."] = "The chat windows, their tabs and the edit box take the style you choose below and change with it. Turning it off brings back the usual chat, without a /reload.",
+	["Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento."] = "Chat windows, their tabs and the typing box take the style you pick below and change with it. Turn it off and the usual chat comes back right away.",
 	["Opacidad del fondo"] = "Background opacity",
 	["Cuánto se ve el fondo de las ventanas de chat; en cero solo queda el borde."] = "How visible the chat windows' background is; at zero only the border remains.",
 	["Pestañas con el estilo"] = "Styled tabs",
@@ -347,3 +347,26 @@ M.EN = {
 
 -- 1.4.3 (uxa): mejoras de experiencia
 M.EN["Escuchar"] = "Listen"
+
+-- 1.4.8 (paquete E)
+M.EN["No te alcanza para reparar (%s)."] = "You don't have enough to repair (%s)."
+M.EN["Reparé tu equipo por %s, primero con el banco de la hermandad."] = "Repaired your gear for %s, guild bank first."
+M.EN["Reparé tu equipo por %s."] = "Repaired your gear for %s."
+M.EN["Vendí %d cosa que no te servía por %s."] = "Sold %d thing you didn't need for %s."
+M.EN["Vendí %d cosas que no te servían por %s."] = "Sold %d things you didn't need for %s."
+M.EN["El objeto %d"] = "Item %d"
+M.EN["%s ahora es basura: lo vendo con lo gris al hablar con un comerciante."] = "%s is junk now: I sell it with the greys when you talk to a merchant."
+M.EN["%s ahora se guarda: Alfa nunca lo vende ni lo tira."] = "%s is kept now: Alfa never sells or deletes it."
+M.EN["%s ya no tiene marca."] = "%s has no mark anymore."
+M.EN["Marcado como basura"] = "Marked as junk"
+M.EN["Marcado para guardar"] = "Marked to keep"
+M.EN["Acepté la invocación de %s a %s."] = "Accepted a summon from %s to %s."
+M.EN["Acepté la invocación."] = "Accepted a summon."
+M.EN["Acepté la resurrección de %s."] = "Accepted a resurrection from %s."
+M.EN["Entré al grupo de %s."] = "Joined %s's group."
+M.EN["Rechacé la invitación al grupo de %s."] = "Declined a group invitation from %s."
+M.EN["Rechacé la invitación a %s."] = "Declined an invitation to %s."
+M.EN["Rechacé el duelo de %s."] = "Declined a duel from %s."
+M.EN["Rechacé un duelo."] = "Declined a duel."
+M.EN["No tomé %s: te da un objeto y tus bolsas están llenas. Haz espacio y tómala tú."] = "I didn't take %s: it gives you an item and your bags are full. Make room and take it yourself."
+M.EN["«%s» lleva tiempo: tienes %s para terminarla."] = "«%s» is timed: you have %s to finish it."

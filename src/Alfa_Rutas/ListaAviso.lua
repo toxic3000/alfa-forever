@@ -28,7 +28,7 @@ local format, concat = string.format, table.concat
 
 local ASENTAR = 5 -- segundos tras entrar en los que solo se aprende
 
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function ahora() return GetTime and GetTime() or 0 end
 
@@ -57,7 +57,7 @@ local function avisar(nuevas)
 	local Cp = CP()
 	local quedan = {}
 	for _, qid in ipairs(nuevas) do
-		if Cp.IsQuestReadyForTurnIn(qid) and not deMiRuta(qid) then quedan[#quedan + 1] = qid end
+		if Cp.ListaParaEntregar(qid) and not deMiRuta(qid) then quedan[#quedan + 1] = qid end
 	end
 	if #quedan == 0 then return end
 	local Ir = M.IrMision
@@ -90,10 +90,10 @@ end
 
 function La.Revisar()
 	local Cp = CP()
-	if not (Cp and Cp.GetLogQuests and Cp.IsQuestReadyForTurnIn) then return end
+	if not (Cp and Cp.MisionesDelDiario and Cp.ListaParaEntregar) then return end
 	local ya = {}
-	for _, qid in ipairs(Cp.GetLogQuests() or {}) do
-		if Cp.IsQuestReadyForTurnIn(qid) then ya[qid] = true end
+	for _, qid in ipairs(Cp.MisionesDelDiario() or {}) do
+		if Cp.ListaParaEntregar(qid) then ya[qid] = true end
 	end
 	local nuevas = {}
 	local aprender = not conocido or ahora() < aprendiendoHasta

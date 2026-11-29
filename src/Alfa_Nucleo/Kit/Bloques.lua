@@ -929,6 +929,9 @@ end
 
 function K.Vacio(padre, opts)
 	local v = CreateFrame("Frame", nil, padre)
+	-- 1.4.8 (U71): el banco busca los vacíos sin salida (sin botón y sin
+	-- o.sinSalida = true, que dice «aquí no hace falta: es una buena noticia»).
+	v.alfaVacio = true
 	v.Lobo = v:CreateTexture(nil, "ARTWORK")
 	v.Lobo:SetSize(72, 72)
 	v.Titulo = K.Texto(v, "subtitulo", "texto")
@@ -1013,13 +1016,74 @@ end
 ---------------------------------------------------------------------------
 -- Filas de ajustes: el nombre, su descripción y el control a la derecha,
 -- sobre un panel (como los menús de Ajustes, con las piezas del Kit).
---   K.FilaAjuste(padre, { titulo, texto, control, hija = true, activa = fn() -> bool })
+--   K.FilaAjuste(padre, { titulo, texto, control, hija = true, activa = fn() -> bool,
+--                         depende = "Título de la que la prende" })
 --     control: una función fn(fila) -> control (se crea dentro de la fila, lo
 --     mejor) o un control ya hecho (se adopta).
 --   K.GrupoAjustes(padre, { titulo })
 --     grupo:Fila(opts) -> fila (la crea en el grupo) ; grupo:Agregar(fila)
 --     grupo:Refrescar() ; grupo:Acomodar(ancho) -> alto
+-- 1.4.8:
+--   (U20) con un interruptor, toda la fila se clica (y se ilumina al pasar).
+--   (U21) apagada, dice por qué: «Prende «X» para usarlo.» (X = `depende`, o
+--         en una fila hija, la de arriba que no es hija), en su globo y en el
+--         de su control.
+--   (U22) un ajuste que llegó en esta versión lleva la insignia «Nuevo».
 ---------------------------------------------------------------------------
+-- (U20) un control que se prende y se apaga con un clic: el interruptor del Kit.
+local function esInterruptor(c)
+	return type(c) == "table" and type(c.Valor) == "function" and type(c.SetValor) == "function"
+		and type(c.Click) == "function" and type(c.SetActivo) == "function"
+end
+
+-- (U21) la fila que prende a esta: `depende`, o la de arriba que no es hija.
+local function quienPrende(f)
+	local d = f.alfaDatos
+	if type(d.depende) == "string" and d.depende ~= "" then return d.depende end
+	if not d.hija then return nil end
+	local g = rawget(f, "alfaGrupo")
+	if type(g) ~= "table" or type(g.filas) ~= "table" then return nil end
+	local antes
+	for _, x in ipairs(g.filas) do
+		if x == f then break end
+		local dx = x.alfaDatos
+		if dx and not dx.hija then antes = dx end
+	end
+	local t = antes and antes.titulo
+	if type(t) == "string" and t ~= "" then return t end
+	return nil
+end
+function K.PorQueFilaApagada(f)
+	local quien = quienPrende(f)
+	if not quien then return nil end
+	return (L["Prende «%s» para usarlo."]):format((quien:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+end
+
+-- (U22) ¿llegó en esta versión?
+function K.EsNuevo(clave)
+	if type(clave) ~= "string" or not (N.LlegoEn and N.VersionBase) then return false end
+	local v = N.LlegoEn(clave)
+	return v ~= nil and v == N.VersionBase()
+end
+
+local function filaEncima(self)
+	if self.alfaClicable and self.alfaActivaP ~= false then
+		self.Sobre:Show()
+	end
+	local porque = self.alfaPorqueFila
+	if porque then K.MostrarInfo(self, self.alfaDatos.titulo, K.Tenir("aviso", porque)) end
+end
+local function filaFuera(self)
+	self.Sobre:Hide()
+	if self.alfaPorqueFila then K.OcultarInfo(self) end
+end
+local function filaClic(self, boton)
+	if boton ~= "LeftButton" or not self.alfaClicable or self.alfaActivaP == false then return end
+	local c = self.Control
+	if not (c and c.IsEnabled and c:IsEnabled() and c:IsShown()) then return end
+	c:Click()
+end
+
 function K.FilaAjuste(padre, opts)
 	local f = CreateFrame("Frame", nil, padre)
 	f.alfaDatos = opts
@@ -1030,6 +1094,16 @@ function K.FilaAjuste(padre, opts)
 	elseif opts.control then
 		f.Control = K.Adoptar(opts.control, f)
 	end
+	-- 1.4.8 (U20/U21): el ratón de la fila (los scripts antes de EnableMouse:
+	-- 1.4.1). Solo toma el clic con un interruptor o si está apagada con su porqué.
+	f.alfaClicable = esInterruptor(f.Control) and opts.sinClicFila ~= true
+	f.Sobre = K.Plano(f, "elevado", "BACKGROUND", 0)
+	f.Sobre:SetAllPoints(f)
+	f.Sobre:Hide()
+	f:SetScript("OnEnter", filaEncima)
+	f:SetScript("OnLeave", filaFuera)
+	f:SetScript("OnMouseUp", filaClic)
+	f:EnableMouse(f.alfaClicable and true or false)
 	-- 1.3.0: «¿Qué es esto?»: el control dice lo que dice su fila.
 	if f.Control and K.Ayuda and not rawget(f.Control, "alfaAyuda") then
 		K.Ayuda(f.Control, function() local d = f.alfaDatos return d.titulo, d.texto end)
@@ -1042,6 +1116,11 @@ function K.FilaAjuste(padre, opts)
 	function f:Refrescar()
 		local d = self.alfaDatos
 		K.Escribir(self.Titulo, d.titulo or "")
+		-- 1.4.8 (U22): la insignia «Nuevo» (un ajuste de esta versión).
+		local c00 = self.Control
+		local nuevo = d.nuevo == true or (d.nuevo ~= false and K.EsNuevo(c00 and rawget(c00, "alfaClave")))
+		if nuevo and not self.Nuevo then self.Nuevo = K.Insignia(self, L["Nuevo"], "acento") end
+		if self.Nuevo then self.Nuevo:SetShown(nuevo) end
 		-- 1.4.3 (99): «Llegó en la 1.4.2.» al final de la descripción (Seguro.lua).
 		local texto = d.texto or ""
 		local c0 = self.Control
@@ -1058,7 +1137,12 @@ function K.FilaAjuste(padre, opts)
 		if self.alfaActivaP ~= activa then
 			self.alfaActivaP = activa
 			self:SetAlpha(activa and 1 or 0.45)
+			if not activa then self.Sobre:Hide() end
 		end
+		-- 1.4.8 (U21): apagada, el porqué (en su globo y en el de su control).
+		local porque = not activa and K.PorQueFilaApagada(self) or nil
+		self.alfaPorqueFila = porque
+		self:EnableMouse((self.alfaClicable or porque) and true or false)
 		-- El control: su SetActivo (la fila ya lo atenúa: el control queda a su
 		-- alfa), si no Enable / Disable, y si no tiene, solo deja de tomar el ratón.
 		local c = self.Control
@@ -1072,6 +1156,11 @@ function K.FilaAjuste(padre, opts)
 				c:EnableMouse(activa and true or false)
 			end
 			if c.Leer then c:Leer() end
+			-- (el porqué de la fila, salvo que el módulo le haya puesto el suyo)
+			if K.PorQueApagado and (rawget(c, "alfaPorque") == nil or rawget(c, "alfaPorqueDeFila")) then
+				K.PorQueApagado(c, porque)
+				c.alfaPorqueDeFila = porque and true or nil
+			end
 		end
 	end
 	function f:Acomodar(ancho)
@@ -1088,11 +1177,20 @@ function K.FilaAjuste(padre, opts)
 		end
 		local tw = max(120, ancho - x - ESP.base - (cw > 0 and cw + ESP.l or 0))
 		local y = ESP.m
+		-- 1.4.8 (U22): la insignia va justo después del nombre (le resta ancho).
+		local nw = 0
+		if self.Nuevo and self.Nuevo:IsShown() then nw = K.num(self.Nuevo:GetWidth(), 0) + ESP.s end
+		local tt = max(80, tw - nw)
 		self.Titulo:ClearAllPoints()
 		self.Titulo:SetPoint("TOPLEFT", self, "TOPLEFT", x, -y)
-		self.Titulo:SetWidth(tw)
+		self.Titulo:SetWidth(tt)
 		self.Titulo:SetWordWrap(true)
-		y = y + K.AltoTexto(self.Titulo)
+		if nw > 0 then
+			local ancho1 = min(tt, K.AnchoTexto and K.AnchoTexto(self.Titulo) or tt)
+			self.Nuevo:ClearAllPoints()
+			self.Nuevo:SetPoint("TOPLEFT", self, "TOPLEFT", x + ancho1 + ESP.s, -y + 1)
+		end
+		y = y + max(K.AltoTexto(self.Titulo), nw > 0 and K.num(self.Nuevo:GetHeight(), 0) or 0)
 		if (self.Texto:GetText() or "") ~= "" then
 			y = y + 3
 			self.Texto:ClearAllPoints()
@@ -1121,6 +1219,7 @@ function K.GrupoAjustes(padre, opts)
 	function g:Agregar(fila)
 		K.Adoptar(fila, self.Panel)
 		self.filas[#self.filas + 1] = fila
+		fila.alfaGrupo = self -- (1.4.8, U21: la hija sabe cuál la prende)
 		return fila
 	end
 	function g:Fila(o) return self:Agregar(K.FilaAjuste(self.Panel, o)) end

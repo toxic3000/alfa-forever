@@ -1,10 +1,11 @@
 -- Alfa - Comodidades (toxic3000 / La Jauría). GPL-3.0.
 --
--- Las comodidades de calidad de vida que el motor de Alfa todavía no tiene,
--- hechas con código propio. Lo que el motor ya hace (vender grises, reparar
--- con fondos de la hermandad y sus resúmenes, aceptar resurrecciones fuera
--- de combate, la hermandad como amigos, texto instantáneo...) no se repite:
--- ver LEEME.md.
+-- Las comodidades de calidad de vida, hechas con código propio. Desde la
+-- 1.4.8 también las del motor que no van con la guía (vender lo gris,
+-- reparar, las marcas, las peticiones de otros, el texto instantáneo, el botín
+-- rápido...): Calidad.lua, Mercader.lua, Marcas.lua, Peticiones.lua y
+-- Juego.lua, con los mismos ajustes «qol.*» y solo cuando el puente se las
+-- cede al motor (nunca se hacen dos veces). Ver LEEME.md.
 --
 -- Sus ajustes viven en su propia página de la ventana de Alfa, hecha con el
 -- Kit (Pagina.lua, en Ajustes > Comodidades). Este archivo guarda lo que
@@ -122,15 +123,15 @@ end
 
 -- Valores secretos (combate, mazmorras): se leen como desconocidos.
 function M.Legible(v)
-	local C = A.Compat
-	if C and C.Readable then return C.Readable(v) end
+	local C = N.Cliente
+	if C and C.Legible then return C.Legible(v) end
 	if type(v) ~= "nil" and issecretvalue and issecretvalue(v) then return nil end
 	return v
 end
 
 function M.Shift()
-	local C = A.Compat
-	if C and C.IsShiftKeyDown then return C.IsShiftKeyDown() and true or false end
+	local C = N.Cliente
+	if C and C.Mayus then return C.Mayus() and true or false end
 	return IsShiftKeyDown and IsShiftKeyDown() and true or false
 end
 

@@ -31,7 +31,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local U, L, ID = M.U, M.L, M.ID
 
@@ -388,9 +387,9 @@ Cp.ui = ui -- (para el banco)
 Cp.ui = ui
 
 local function colorClase(clase)
-	local T = A.Theme
-	if clase and T and T.ClassColor then
-		local r, g, b = T.ClassColor(clase)
+	local T = N.Kit
+	if clase and T and T.ColorClase then
+		local r, g, b = T.ColorClase(clase)
 		if r then return format("|cff%02x%02x%02x", floor(r * 255 + 0.5), floor(g * 255 + 0.5), floor(b * 255 + 0.5)) end
 	end
 	return ""

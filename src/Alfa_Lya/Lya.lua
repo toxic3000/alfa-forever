@@ -43,7 +43,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local L = M.L
 local ID = M.ID
@@ -707,7 +706,7 @@ local function construirLya()
 	medir()
 
 	f:SetScript("OnDragStart", function(self)
-		if N.Get(ID, "bloqueado") or (A.DragLocked and A.DragLocked()) then return end
+		if N.Get(ID, "bloqueado") or (N.ArrastreBloqueado and N.ArrastreBloqueado()) then return end
 		self.alfaArrastre = true
 		K.OcultarInfo(self)
 		pararCarrera()

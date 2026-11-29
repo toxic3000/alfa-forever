@@ -33,15 +33,15 @@ local function simple(t)
 end
 
 local function info()
-	local C = A.Compat
-	local ok, i = pcall(function() return C and C.GetPlayerInfo and C.GetPlayerInfo() end)
+	local C = N.Cliente
+	local ok, i = pcall(function() return C and C.Jugador and C.Jugador() end)
 	return ok and type(i) == "table" and i or {}
 end
 
 -- Dónde estás, en el mundo: c, wx, wy (o nil).
 local function aqui()
-	local C, Mp = A.Compat, C_Map
-	if not (C and C.MapToWorld and Mp and Mp.GetBestMapForUnit and Mp.GetPlayerMapPosition) then return nil end
+	local C, Mp = N.Cliente, C_Map
+	if not (C and C.MapaAMundo and Mp and Mp.GetBestMapForUnit and Mp.GetPlayerMapPosition) then return nil end
 	local ok, mapa = pcall(Mp.GetBestMapForUnit, "player")
 	mapa = ok and N.Leer(mapa) or nil
 	if type(mapa) ~= "number" then return nil end
@@ -51,21 +51,21 @@ local function aqui()
 	if type(pos.GetXY) == "function" then x, y = pos:GetXY() else x, y = pos.x, pos.y end
 	x, y = N.Leer(x), N.Leer(y)
 	if type(x) ~= "number" or type(y) ~= "number" then return nil end
-	local c, wx, wy = C.MapToWorld(mapa, x * 100, y * 100)
+	local c, wx, wy = C.MapaAMundo(mapa, x * 100, y * 100)
 	if not c then return nil end
 	return { c = c, wx = wx, wy = wy }
 end
 
 -- El lugar de un PNJ más cercano a ti -> spawn | nil.
 local function masCerca(spawns, yo)
-	local C = A.Compat
+	local C = N.Cliente
 	local mejor, nivel, dist
 	for _, s in ipairs(type(spawns) == "table" and spawns or {}) do
 		local map, x, y = tonumber(s.map), tonumber(s.x), tonumber(s.y)
 		if map and x and y then
 			local t, d = 1, 0
-			if yo and C and C.MapToWorld then
-				local c, wx, wy = C.MapToWorld(map, x, y, s.f)
+			if yo and C and C.MapaAMundo then
+				local c, wx, wy = C.MapaAMundo(map, x, y, s.f)
 				if c then
 					d = (wx - yo.wx) ^ 2 + (wy - yo.wy) ^ 2
 					t = c == yo.c and 0 or 1

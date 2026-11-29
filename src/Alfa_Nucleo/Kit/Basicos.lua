@@ -1537,8 +1537,8 @@ function K.IconoObjeto(padre, tam)
 			dato.calidad = dato.calidad or calidad
 			if not icono then
 				esperando[self] = dato.id
-				local C = A and A.Compat
-				if C and C.RequestItem then pcall(C.RequestItem, dato.id) end
+				local C = N.Cliente
+				if C and C.PedirObjeto then pcall(C.PedirObjeto, dato.id) end
 			end
 		end
 		self.Icono:SetTexture(dato.icono or INTERROGACION)
@@ -1559,8 +1559,8 @@ function K.IconoObjeto(padre, tam)
 	ic:SetScript("OnClick", function(self)
 		local d = self.alfaDato
 		if not (d and d.id and IsModifiedClick and IsModifiedClick()) then return end
-		local C = A and A.Compat
-		local link = C and C.ItemLink and C.ItemLink(d.id)
+		local C = N.Cliente
+		local link = C and C.EnlaceObjeto and C.EnlaceObjeto(d.id)
 		if link and HandleModifiedItemClick then HandleModifiedItemClick(link) end
 	end)
 	K.Pintar(ic, pintarObjeto)
@@ -1617,7 +1617,7 @@ local bajo = setmetatable({}, { __mode = "v" }) -- bajo.b: el botón con seguro 
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 -- Con la interfaz de mando, Alfa no toca las ventanas del juego (Alfa.GamepadUI).
-local function conMando() return A and A.GamepadUI and A.GamepadUI() and true or false end
+local function conMando() return N.MandoActivo() end
 
 local function infoDe(d)
 	local i = d and d.alfaInfo

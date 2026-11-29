@@ -30,8 +30,8 @@ local function tramoPorUid(r, uid)
 end
 
 local function cuenta(id)
-	local Cp = M.Motor("Compat")
-	return M.num(Cp and Cp.GetItemCount and Cp.GetItemCount(id, true), 0)
+	local Cp = N.Cliente
+	return M.num(Cp and Cp.CuantosObjetos and Cp.CuantosObjetos(id, true), 0)
 end
 
 local function tramoHecho(t, pt)

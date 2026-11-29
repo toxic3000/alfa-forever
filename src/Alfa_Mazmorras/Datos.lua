@@ -48,8 +48,8 @@ local format, lower, find, match = string.format, string.lower, string.find, str
 ---------------------------------------------------------------------------
 
 local function secreto(v)
-	local C = A.Compat
-	if C and C.IsSecret then return C.IsSecret(v) == true end
+	local C = N.Cliente
+	if C and C.Secreto then return C.Secreto(v) == true end
 	return N.Secreto(v)
 end
 
@@ -60,8 +60,8 @@ end
 D.Legible = legible
 
 local function ahora()
-	local C = A.Compat
-	local t = C and C.Now and C.Now()
+	local C = N.Cliente
+	local t = C and C.Ahora and C.Ahora()
 	if type(t) == "number" then return t end
 	return time and time() or 0
 end
@@ -89,16 +89,16 @@ end
 
 -- Tu nivel y tu bando ("A", "H" o nil).
 function D.Nivel()
-	local C = A.Compat
-	local info = C and llamar(C.GetPlayerInfo)
+	local C = N.Cliente
+	local info = C and llamar(C.Jugador)
 	if type(info) == "table" and type(info.level) == "number" then return info.level end
 	local n = UnitLevel and legible(UnitLevel("player"))
 	return type(n) == "number" and n or 1
 end
 
 function D.Lado()
-	local C = A.Compat
-	local f = C and llamar(C.GetPlayerFaction)
+	local C = N.Cliente
+	local f = C and llamar(C.Faccion)
 	return f == "Alliance" and "A" or f == "Horde" and "H" or nil
 end
 
@@ -346,21 +346,27 @@ end
 -- Lo que el cliente sabe de un objeto, sin preguntar al servidor:
 -- -> { nombre, calidad, icono, ranura, tipo, link }
 local INVTIPO_NADA = { [""] = true, INVTYPE_NON_EQUIP_IGNORE = true, INVTYPE_NON_EQUIP = true }
+
+-- El registro del objeto en el Codex del motor, solo si ya está cargado.
+local function registroDelCodex(id)
+	local X = A.Codex
+	if not (X and X.IsLoaded and llamar(X.IsLoaded)) then return nil end
+	local rec = llamar(X.Item, id)
+	if type(rec) ~= "table" then return nil end
+	return rec, true
+end
+
 function D.Objeto(e)
-	local C = A.Compat
+	local C = N.Cliente
 	local id = e.id
 	local o = {}
-	local X = A.Codex
 	local rec
-	if not e.nombre and X and X.IsLoaded and llamar(X.IsLoaded) then
-		rec = llamar(X.Item, id)
-		if type(rec) ~= "table" then rec = nil end
-	end
-	o.nombre = (C and llamar(C.GetItemName, id)) or e.nombre or (rec and rec.name) or (L["Objeto"] .. " " .. tostring(id))
-	o.calidad = (C and llamar(C.GetItemQuality, id)) or e.calidad or (rec and rec.quality)
+	if not e.nombre then rec = registroDelCodex(id) end
+	o.nombre = (C and llamar(C.NombreObjeto, id)) or e.nombre or (rec and rec.name) or (L["Objeto"] .. " " .. tostring(id))
+	o.calidad = (C and llamar(C.CalidadObjeto, id)) or e.calidad or (rec and rec.quality)
 	o.req = e.req or (rec and rec.reqLevel)
-	o.icono = C and llamar(C.ItemIcon, id)
-	o.link = C and llamar(C.ItemLink, id)
+	o.icono = C and llamar(C.IconoObjeto, id)
+	o.link = C and llamar(C.EnlaceObjeto, id)
 	if C_Item and C_Item.GetItemInfoInstant then
 		local _, tipo, subtipo, ranura = llamar(C_Item.GetItemInfoInstant, id)
 		if type(ranura) == "string" and not INVTIPO_NADA[ranura] then
@@ -373,7 +379,7 @@ function D.Objeto(e)
 			o.tipo = tipo
 		end
 	end
-	if (type(o.calidad) ~= "number" or not o.link) and C and C.RequestItem then llamar(C.RequestItem, id) end
+	if (type(o.calidad) ~= "number" or not o.link) and C and C.PedirObjeto then llamar(C.PedirObjeto, id) end
 	return o
 end
 
@@ -391,45 +397,64 @@ local SIN_ARMADURA = { [2] = true, [11] = true, [12] = true, [16] = true, [23] =
 
 -- "Lo que me sirve": equipo que tu clase puede usar, de tu mejor tipo de
 -- armadura (malla a partir de 40 para guerreros, paladines, cazadores y
--- chamanes) y con algo que le sirva a tu especialización (Gear.ScoreItem).
--- nil: el motor no tiene Gear.
-function D.MeSirve(id)
-	local G = A.Gear
-	if not (G and G.GetItemInfo and G.Usability) then return nil end
-	local C = A.Compat
-	local link = (C and llamar(C.ItemLink, id)) or id
-	local jugador = llamar(G.GetPlayer)
-	local info = llamar(G.GetItemInfo, link)
-	if type(info) ~= "table" then return false end
-	if llamar(G.Usability, info) ~= true then return false end
-	if info.class == 4 and type(info.subclass) == "number" and info.subclass >= 1 and info.subclass <= 4 and not SIN_ARMADURA[info.inv] then
-		local prof = type(jugador) == "table" and type(G.PROFICIENCY) == "table" and G.PROFICIENCY[jugador.class]
-		if type(prof) == "table" and type(prof.armor) == "number" then
-			local mejor = prof.armor
-			if prof.armorAt40 and ((jugador.level or 1) >= 40 or (info.req or 0) >= 40) then mejor = prof.armorAt40 end
-			if info.subclass ~= mejor then return false end
-		end
+-- chamanes) y con algo que le sirva a tu especialización (N.Equipo.Puntuar).
+-- nil: no hay consejo de equipo (Alfa - Builds apagado).
+local function equipo()
+	local E = N.Equipo
+	if type(E) ~= "table" or type(E.Info) ~= "function" then return nil end
+	return E
+end
+D.Equipo = equipo
+
+-- La mejor armadura (tela 1, cuero 2, malla 3, placas 4) que tu clase puede
+-- llevar a tu nivel (o al nivel que pide la pieza).
+local function mejorArmadura(E, clase, nivel)
+	local mejor
+	for sub = 4, 1, -1 do
+		if llamar(E.PuedeLlevar, clase, 4, sub) == true then mejor = sub break end
 	end
-	local puntos = llamar(G.ScoreItem, link)
+	-- Malla y placas se aprenden a los 40: antes, la de un escalón menos.
+	if mejor and mejor >= 3 and nivel < 40 and llamar(E.PuedeLlevar, clase, 4, mejor - 1) == true then
+		mejor = mejor - 1
+	end
+	return mejor
+end
+
+function D.MeSirve(id)
+	local E = equipo()
+	if not (E and E.Usable) then return nil end
+	local C = N.Cliente
+	local link = (C and llamar(C.EnlaceObjeto, id)) or id
+	local jugador = llamar(E.Jugador)
+	local info = llamar(E.Info, link)
+	if type(info) ~= "table" then return false end
+	if llamar(E.Usable, info) ~= true then return false end
+	if info.clase == 4 and type(info.subclase) == "number" and info.subclase >= 1 and info.subclase <= 4
+		and not SIN_ARMADURA[info.inv] and type(jugador) == "table" and E.PuedeLlevar then
+		local nivel = math.max(jugador.nivel or 1, info.nivelMin or 0)
+		local mejor = mejorArmadura(E, jugador.clase, nivel)
+		if mejor and info.subclase ~= mejor then return false end
+	end
+	local puntos = E.Puntuar and llamar(E.Puntuar, info)
 	if type(puntos) == "number" and puntos <= 0 then return false end
 	return true
 end
 
--- La flecha de mejora del motor (Gear.IsUpgrade):
+-- La flecha de mejora (N.Equipo.EsMejora):
 -- -> esMejora, porcentaje, nivel (cuando servirá más adelante)
 function D.Mejora(id)
-	local G = A.Gear
-	if not (G and G.IsUpgrade) then return false end
-	if G.IsEnabled and not llamar(G.IsEnabled) then return false end
-	local C = A.Compat
-	local link = (C and llamar(C.ItemLink, id)) or id
-	local up, _, pct = llamar(G.IsUpgrade, link)
+	local E = equipo()
+	if not (E and E.EsMejora) then return false end
+	if E.Activo and not llamar(E.Activo) then return false end
+	local C = N.Cliente
+	local link = (C and llamar(C.EnlaceObjeto, id)) or id
+	local up, _, pct = llamar(E.EsMejora, link)
 	if up == true then return true, pct end
-	local r = llamar(G.CompareToEquipped, link)
-	local jugador = llamar(G.GetPlayer)
-	local nivel = type(jugador) == "table" and jugador.level or 1
-	if type(r) == "table" and r.usable and type(r.delta) == "number" and r.delta > 0 and (r.minLevel or 0) > nivel then
-		return false, r.pct, r.minLevel
+	local r = E.Comparar and llamar(E.Comparar, link)
+	local jugador = E.Jugador and llamar(E.Jugador)
+	local nivel = type(jugador) == "table" and jugador.nivel or 1
+	if type(r) == "table" and r.usable and type(r.delta) == "number" and r.delta > 0 and (r.nivelMin or 0) > nivel then
+		return false, r.pct, r.nivelMin
 	end
 	return false
 end
@@ -550,13 +575,13 @@ end
 -- la misión que empieza su objeto, ya entregadas por este personaje.
 local PRUEBA = { kill = true, item = true, starts = true }
 function D.RevisarMisiones(key)
-	local C = A.Compat
-	if not (C and C.IsQuestCompleted) then return false end
+	local C = N.Cliente
+	if not (C and C.MisionHecha) then return false end
 	local cambio = false
 	for _, j in ipairs(D.Jefes(key)) do
 		if not D.Vencido(key, j.id) and type(j.misiones) == "table" then
 			for _, q in ipairs(j.misiones) do
-				if type(q) == "table" and PRUEBA[q.how] and type(q.id) == "number" and llamar(C.IsQuestCompleted, q.id) == true then
+				if type(q) == "table" and PRUEBA[q.how] and type(q.id) == "number" and llamar(C.MisionHecha, q.id) == true then
 					D.MarcarJefe(key, j.id, "mision")
 					cambio = true
 					break
@@ -621,15 +646,75 @@ function D.MazmorraActual()
 		local ok, dentro = pcall(IsInInstance)
 		if ok and not N.Secreto(dentro) and not dentro then return nil end
 	end
-	local C = A.Compat
-	local mapa = C and legible(llamar(C.GetInstanceMapID))
+	local C = N.Cliente
+	local mapa = C and legible(llamar(C.MapaInstancia))
 	if type(mapa) ~= "number" then return nil end
+	-- 1.4.8 (C43): las alas que comparten mapa de instancia (el Monasterio
+	-- Escarlata, La Masacre) se separan por el mapa de la interfaz donde
+	-- estás (GetBestMapForUnit): lo aprendido, y si no, sus jefes en ese plano.
+	local cands = {}
 	for key, e in pairs(cuenta().entradas) do
-		if type(e) == "table" and e.mapa == mapa then return key end
+		if type(e) == "table" and e.mapa == mapa then cands[#cands + 1] = key end
+	end
+	if #cands == 1 then return cands[1] end
+	if #cands > 1 then
+		table.sort(cands)
+		local ui = D.MapaUI()
+		local alas = cuenta().alas
+		local sabida = ui and type(alas) == "table" and alas[ui]
+		if sabida then
+			for _, k in ipairs(cands) do if k == sabida then return k end end
+		end
+		local enPlano = ui and D.EncuentrosEnPlano(ui)
+		if enPlano then
+			for _, k in ipairs(cands) do
+				for _, j in ipairs(D.Jefes(k)) do
+					if j.encuentro and enPlano[j.encuentro] then return k end
+				end
+			end
+		end
+		return cands[1]
 	end
 	local Dg = A.Dungeons
 	local key = Dg and llamar(Dg.ForMap, mapa)
 	return type(key) == "string" and key or nil
+end
+
+-- El mapa de la interfaz donde estás (el piso o el ala) | nil. Nada secreto.
+function D.MapaUI()
+	local CM = rawget(_G, "C_Map")
+	if not (CM and CM.GetBestMapForUnit) then return nil end
+	local v = legible(llamar(CM.GetBestMapForUnit, "player"))
+	return type(v) == "number" and v or nil
+end
+
+-- Los encuentros (número del encuentro, no del diario) con pin en un plano:
+-- -> { [encuentro] = true } | nil
+function D.EncuentrosEnPlano(ui)
+	local CEJ = rawget(_G, "C_EncounterJournal")
+	if not (CEJ and CEJ.GetEncountersOnMap) then return nil end
+	local lista = llamar(CEJ.GetEncountersOnMap, ui)
+	if type(lista) ~= "table" then return nil end
+	local out, alguno = {}, false
+	for _, e in ipairs(lista) do
+		local diario = type(e) == "table" and legible(e.encounterID)
+		if type(diario) == "number" and EJ_GetEncounterInfo then
+			local r = { pcall(EJ_GetEncounterInfo, diario) }
+			local enc = r[1] and legible(r[8])
+			if type(enc) == "number" then out[enc], alguno = true, true end
+		end
+	end
+	return alguno and out or nil
+end
+
+-- Lo que se aprende al pelear: en este plano (ala) está esta mazmorra.
+function D.AprenderAla(key)
+	if type(key) ~= "string" then return end
+	local ui = D.MapaUI()
+	if not ui then return end
+	local d = cuenta()
+	if type(d.alas) ~= "table" then d.alas = {} end
+	d.alas[ui] = key
 end
 
 local function indiceEncuentros()
@@ -674,6 +759,8 @@ local function alVencer(encId, nombre)
 		j = jefePorEncuentro(key, encId, nombre)
 	end
 	if not j then return end
+	-- 1.4.8 (C43): el jefe dice en qué ala estás (para la próxima vez).
+	if j.encuentro == encId and D.MapaUI then D.AprenderAla(key) end
 	local nuevo = D.MarcarJefe(key, j.id, "jefe")
 	local primeraVez
 	if j.final then primeraVez = D.MarcarHecha(key, "jefe", true) end
@@ -793,8 +880,8 @@ N.Evento("CHAT_MSG_LOOT", function(_, texto)
 	if not esMio(texto) then return end
 	local id = tonumber(match(texto, "|Hitem:(%d+)"))
 	if not id then return end
-	local C = A.Compat
-	if not (C and llamar(C.IsInInstance)) then return end
+	local C = N.Cliente
+	if not (C and llamar(C.EnInstancia)) then return end
 	N.FueraDeCombate(function() registrarBotin(id) end)
 end)
 
@@ -804,8 +891,8 @@ end)
 
 local ultimaEntrada
 local function avisoEntrada()
-	local C = A.Compat
-	if not (C and llamar(C.IsInInstance)) then
+	local C = N.Cliente
+	if not (C and llamar(C.EnInstancia)) then
 		ultimaEntrada = nil
 		return
 	end

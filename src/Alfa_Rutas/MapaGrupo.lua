@@ -36,7 +36,7 @@ local format, concat = string.format, table.concat
 
 local MAX_PINES = 25
 
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function CX() return M.Motor("Codex") end
 local function encendido() return N.Ajuste(M.ID .. ".mapaGrupo") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
@@ -50,8 +50,8 @@ end
 -- fuera) y el corto para mostrar (Compat.UnitFullName); sin él, UnitName.
 local function nombres(u)
 	local Cp = CP()
-	if Cp and type(Cp.UnitFullName) == "function" then
-		local ok, completo, corto = pcall(Cp.UnitFullName, u)
+	if Cp and type(Cp.NombreCompleto) == "function" then
+		local ok, completo, corto = pcall(Cp.NombreCompleto, u)
 		if ok and completo == false then return nil end -- secreto
 		if ok and type(completo) == "string" and completo ~= "" then
 			return completo, (type(corto) == "string" and corto ~= "") and corto or completo
@@ -106,7 +106,7 @@ function Mg.Olvidar() lugares = {} end
 -- El lugar de la misión: lo que falta o su entrega.
 local function lugar(qid, desde)
 	local Cp = CP()
-	local lista = Cp and Cp.IsOnQuest and Cp.IsOnQuest(qid) and Cp.IsQuestReadyForTurnIn and Cp.IsQuestReadyForTurnIn(qid) and true or false
+	local lista = Cp and Cp.EnMision and Cp.EnMision(qid) and Cp.ListaParaEntregar and Cp.ListaParaEntregar(qid) and true or false
 	local g = lugares[qid]
 	if g and g.lista == lista then return g.p or nil end
 	local C = CX()
@@ -139,7 +139,7 @@ function Mg.Datos()
 		end
 		if nombre then d.quienes[#d.quienes + 1] = nombre end
 	end
-	for _, qid in ipairs(Cp and Cp.GetLogQuests and Cp.GetLogQuests() or {}) do
+	for _, qid in ipairs(Cp and Cp.MisionesDelDiario and Cp.MisionesDelDiario() or {}) do
 		qid = tonumber(qid)
 		if qid then
 			for _, m in ipairs(gente) do
@@ -151,7 +151,7 @@ function Mg.Datos()
 	for _, m in ipairs(gente) do
 		for qid in pairs(m.misiones or {}) do
 			qid = tonumber(qid)
-			if qid and not (Cp and Cp.IsOnQuest and Cp.IsOnQuest(qid)) then sumar(qid, m.nombre, false) end
+			if qid and not (Cp and Cp.EnMision and Cp.EnMision(qid)) then sumar(qid, m.nombre, false) end
 		end
 	end
 	local out = {}

@@ -157,6 +157,51 @@ function D.JuntarSinReino(nombre, buena)
 	end
 end
 
+-- 1.4.8 (R46): lo mismo para tus otros personajes. Un alt que se guardó como
+-- «Toxic-» (o «Toxic») mientras Forever daba el reino vacío, y luego como
+-- «Toxic-Reino», salía dos veces en «Tus personajes» hasta volver a entrar con
+-- él. Una pasada por cuenta: cada registro sin reino se junta con el único
+-- «Nombre-Reino» que es el mismo personaje (clase y facción); si hay dos que
+-- podrían serlo (el mismo nombre en dos reinos), no se toca. -> cuántos juntó
+function D.JuntarDuplicados()
+	local lista = D.Raiz().personajes
+	local sinReino, conReino = {}, {}
+	for k, r in pairs(lista) do
+		if type(k) == "string" and type(r) == "table" then
+			local nombre, reino = k:match("^(.-)%-(.*)$")
+			if not nombre then nombre, reino = k, "" end
+			if nombre ~= "" then
+				if reino == "" then
+					sinReino[#sinReino + 1] = { k = k, nombre = nombre }
+				else
+					local t = conReino[nombre] or {}
+					conReino[nombre] = t
+					t[#t + 1] = k
+				end
+			end
+		end
+	end
+	local juntos = 0
+	-- El personaje de ahora, mientras no tenga reino seguro, sigue escribiendo
+	-- en su registro sin reino: ese lo junta D.Clave cuando lo sepa.
+	local yo = not clave and M.Texto(UnitName and UnitName("player")) or nil
+	for _, s in ipairs(sinReino) do
+		local r = s.nombre ~= yo and lista[s.k] or nil
+		local candidatas = {}
+		for _, k in ipairs(type(r) == "table" and conReino[s.nombre] or {}) do
+			if type(lista[k]) == "table" and esElMismo(r, lista[k]) then candidatas[#candidatas + 1] = k end
+		end
+		if #candidatas == 1 and type(r) == "table" then
+			local buena = candidatas[1]
+			lista[buena] = juntarRegistros(r, lista[buena])
+			lista[s.k] = nil
+			juntos = juntos + 1
+		end
+	end
+	return juntos
+end
+N.AlConectar(function() M.Luego(2, D.JuntarDuplicados) end)
+
 -- El registro del personaje actual (se crea si falta). nil antes de saber quién es.
 function D.Actual()
 	local k = D.Clave()

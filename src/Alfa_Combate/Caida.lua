@@ -275,7 +275,12 @@ function Ca.Ver(pedido)
 		donde = L["Combate > Tu última caída"],
 		-- 1.4.3 (UX-B24): «Ver en Combate» abre la página con tu caída (si no estás peleando).
 		acciones = { { texto = L["Ver en Combate"], alClic = function()
-			if InCombatLockdown and InCombatLockdown() then N.Imprimir(L["Se puede al salir de combate."]) return end
+			-- 1.4.8 (U26): en combate queda en espera y se abre al terminar.
+			if InCombatLockdown and InCombatLockdown() then
+				N.FueraDeCombate("combate.verCaida", function() N.Abrir(M.ID) end)
+				N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+				return
+			end
 			N.Abrir(M.ID)
 		end } } })
 	return true

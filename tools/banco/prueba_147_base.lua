@@ -184,23 +184,21 @@ PASO("un cambio hecho con la ventana abierta se puede deshacer", function()
 end)
 
 PASO("un comando callado no muestra a Alfa oculto; uno normal sí", function()
-  local oculto = true
-  local hidden, setHidden = A.Hidden, A.SetHidden
-  A.Hidden = function() return oculto end
-  A.SetHidden = function(v) oculto = v and true or false end
+  -- 1.4.8: lo oculto es de la base (Capa.lua): se usa el de verdad.
+  N.Ocultar(true)
   local corrio = {}
   N.Comando("prueba147callado", function(resto) corrio.callado = resto end, "prueba", true)
   N.Comando("Prueba147Normal", function(resto) corrio.normal = resto end, "prueba")
   local ok, e = pcall(function()
-    REVISA(N.Oculto() == true, "N.Oculto() no lee lo oculto del motor")
+    REVISA(N.Oculto() == true, "N.Ocultar(true) no ocultó a Alfa")
     N.CorrerComando("prueba147callado hola")
     REVISA(corrio.callado == "hola", "el comando callado no corrió con su resto")
-    REVISA(oculto == true, "un comando callado mostró a Alfa oculto")
+    REVISA(N.Oculto() == true, "un comando callado mostró a Alfa oculto")
     N.CorrerComando("  PRUEBA147NORMAL   uno dos  ")
     REVISA(corrio.normal == "uno dos", "el comando (con mayúsculas y espacios) no corrió con su resto: " .. tostring(corrio.normal))
-    REVISA(oculto == false, "un comando normal con Alfa oculto no lo mostró")
+    REVISA(N.Oculto() == false, "un comando normal con Alfa oculto no lo mostró")
   end)
-  A.Hidden, A.SetHidden = hidden, setHidden
+  N.Ocultar(false)
   if not ok then error(e, 0) end
   -- La lista de /alfa comandos sale de la base.
   local esta = false

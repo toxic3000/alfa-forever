@@ -43,7 +43,7 @@ local MAX_IDS = 12
 local FRENO = { W = 1, P = 30, S = 1 } -- segundos entre dos mensajes del mismo tipo y remitente
 local PERDIDO = 120                    -- sin noticias del guía: se deja de seguir
 
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function secreto(v) return issecretvalue and issecretvalue(v) or false end
 local function on() return N.Ajuste(M.ID .. ".rutaGrupo") ~= false end
 local function ahora() return GetTime and GetTime() or 0 end
@@ -66,8 +66,8 @@ end
 -- El nombre completo («Ana Smith» en Forever) y el corto, de una unidad.
 local function nombres(u)
 	local Cp = CP()
-	if Cp and type(Cp.UnitFullName) == "function" then
-		local ok, completo, corto = pcall(Cp.UnitFullName, u)
+	if Cp and type(Cp.NombreCompleto) == "function" then
+		local ok, completo, corto = pcall(Cp.NombreCompleto, u)
 		if ok and type(completo) == "string" and completo ~= "" then
 			return completo, (type(corto) == "string" and corto ~= "") and corto or completo
 		end
@@ -108,13 +108,13 @@ end
 local function remitenteDe(s)
 	local Cp = CP()
 	if type(s) ~= "string" or secreto(s) then return nil end
-	if Cp and type(Cp.SenderIsMe) == "function" then
-		local ok, mio = pcall(Cp.SenderIsMe, s)
+	if Cp and type(Cp.SoyYo) == "function" then
+		local ok, mio = pcall(Cp.SoyYo, s)
 		if ok and mio then return nil end
 	end
 	local k = s
-	if Cp and type(Cp.SenderName) == "function" then
-		local ok, n = pcall(Cp.SenderName, s)
+	if Cp and type(Cp.NombreRemitente) == "function" then
+		local ok, n = pcall(Cp.NombreRemitente, s)
 		if ok and type(n) == "string" then k = n end
 	end
 	local m = miembro(k)
@@ -294,8 +294,8 @@ local function party() local P = A.Party return type(P) == "table" and P or nil 
 -- ¿Te sirve esa misión? (no la tienes, no la hiciste, te alcanza el nivel)
 local function teSirve(qid)
 	local Cp = CP()
-	if Cp and Cp.IsOnQuest and Cp.IsOnQuest(qid) then return false end
-	if Cp and Cp.IsQuestCompleted and Cp.IsQuestCompleted(qid) then return false end
+	if Cp and Cp.EnMision and Cp.EnMision(qid) then return false end
+	if Cp and Cp.MisionHecha and Cp.MisionHecha(qid) then return false end
 	-- 1.4.7: el nivel mínimo, de los datos de Alfa; lo propio de Forever, del motor.
 	local minimo
 	local m = M.MisionPropia(qid)
@@ -342,14 +342,14 @@ function RG.EnComun()
 	local ok, lista = pcall(P.Members)
 	if not (ok and type(lista) == "table") then return out end
 	local Cp = CP()
-	if not (Cp and Cp.IsOnQuest) then return out end
+	if not (Cp and Cp.EnMision) then return out end
 	for _, m in ipairs(miembros()) do
 		for _, pm in ipairs(lista) do
 			if type(pm) == "table" and (pm.name == m.corto or pm.name == m.completo) and type(pm.quests) == "table" then
 				local ids = {}
 				for qid in pairs(pm.quests) do
 					qid = tonumber(qid)
-					if qid and Cp.IsOnQuest(qid) then ids[#ids + 1] = qid end
+					if qid and Cp.EnMision(qid) then ids[#ids + 1] = qid end
 				end
 				table.sort(ids)
 				if #ids > 0 then out[#out + 1] = { nombre = m.corto, completo = m.completo, ids = ids } end
@@ -483,7 +483,7 @@ local function alPedido(completo, corto, destino, cuerpo)
 	local ids = {}
 	for s in tostring(cuerpo or ""):gmatch("%d+") do
 		local q = tonumber(s)
-		if q and #ids < MAX_IDS and Cp and Cp.IsOnQuest and Cp.IsOnQuest(q) then
+		if q and #ids < MAX_IDS and Cp and Cp.EnMision and Cp.EnMision(q) then
 			local QL = C_QuestLog
 			local ok, si = false, nil
 			if QL and type(QL.IsPushableQuest) == "function" then ok, si = pcall(QL.IsPushableQuest, q) end

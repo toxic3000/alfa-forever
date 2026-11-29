@@ -40,7 +40,14 @@
 --   Rares.Toast.secure        PolestarRareCardTarget, once shown
 
 local ADDON, ns = ...
-local Rares, Theme, W, Anim = ns.Rares, ns.Theme, ns.Widgets, ns.Anim
+local Rares, Theme, W = ns.Rares, ns.Theme, ns.Widgets
+-- 1.4.8: el Kit de Alfa (carga después del motor; la tarjeta se arma al
+-- primer raro, ya con el Kit): colores, letra, texturas y animaciones.
+local K = setmetatable({}, { __index = function(_, k)
+	local Nu = rawget(_G, "AlfaNucleo")
+	local Kit = type(Nu) == "table" and rawget(Nu, "Kit")
+	return type(Kit) == "table" and Kit[k] or nil
+end })
 local L = ns.L
 
 local floor, max, min, ceil, format, concat = math.floor, math.max, math.min, math.ceil, string.format, table.concat
@@ -63,13 +70,21 @@ local DEFAULT = { "TOP", 0, -132 }
 local f, current
 
 local function house()
-	return Theme.SkinKey() == "alfa"
+	return not K.Clasico()
+end
+
+-- Su lugar (f.psAnchor: punto, marco, punto, x, y): la entrada baja hasta él.
+local function anclar(dy)
+	local p = f.psAnchor
+	f:ClearAllPoints()
+	f:SetPoint(p[1], p[2], p[3], p[4], p[5] + (dy or 0))
 end
 
 local function place()
 	local p = Rares.Get("toastPoint")
 	if type(p) ~= "table" or type(p[1]) ~= "string" then p = DEFAULT end
-	Anim.Anchor(f, p[1], UIParent, p[1], tonumber(p[2]) or 0, tonumber(p[3]) or 0)
+	f.psAnchor = { p[1], UIParent, p[1], tonumber(p[2]) or 0, tonumber(p[3]) or 0 }
+	anclar(0)
 end
 
 local function waypoint()
@@ -132,7 +147,7 @@ local function paintTarget(shown, armed)
 	local B = ns.QoL and ns.QoL.Buttons
 	local key = GetBindingKey and GetBindingKey("CLICK AlfaRareButton:LeftButton")
 	key = key and (B and B.KeyText and B.KeyText(key) or key)
-	local r, g, bl = Theme.Color("textDim")
+	local r, g, bl = K.Color("textDim")
 	b.psTip = b.Label:GetText()
 	b.psTipLines = { { key and format(L["The card can't target during a fight. Use the rare button or its key (%s)."], key)
 		or L["The card can't target during a fight. Use the rare button."], r, g, bl } }
@@ -230,7 +245,7 @@ local function vgrad(t, r1, g1, b1, a1, r2, g2, b2, a2)
 end
 
 local function build()
-	f = CreateFrame("Frame", "AlfaRareToast", ns.UIParent)
+	f = CreateFrame("Frame", "AlfaRareToast", AlfaBase.Capa)
 	f:SetSize(WIDTH, BAND_H + ROW_H)
 	f:SetFrameStrata("HIGH")
 	f:SetClampedToScreen(true)
@@ -248,12 +263,12 @@ local function build()
 	head:SetHeight(BAND_H)
 	f.Head = head
 	f.Night = head:CreateTexture(nil, "BACKGROUND", nil, -8)
-	f.Night:SetTexture(Theme.Media("white"))
+	f.Night:SetTexture(K.Medio("white"))
 	f.Night:SetAllPoints(head)
-	W.Painter(f.Night, function(t)
+	K.Pintar(f.Night, function(t)
 		t:SetShown(house())
-		local tr, tg, tb = Theme.Color("scrim")
-		local br, bg, bb = Theme.Color("bg")
+		local tr, tg, tb = K.Color("scrim")
+		local br, bg, bb = K.Color("bg")
 		vgrad(t, tr, tg, tb, 1, br, bg, bb, 1)
 	end)
 	if W.Haze then f.Haze = W.Haze(head, { height = BAND_H, sub = -6 }) end
@@ -268,38 +283,38 @@ local function build()
 	-- La Jauría (1.2.4): Lya, alert, is the one who sniffed it out; what it
 	-- is (a rare's mark, a chest) rides on a small disc at her lower right.
 	-- The ring stays as the hidden anchor, so the text doesn't move.
-	f.Ring = W.Tex(head, "ARTWORK", "qol-ring", "rare")
+	f.Ring = K.TexturaAspecto(head, "ARTWORK", "qol-ring", "rare")
 	f.Ring:SetSize(RING, RING)
 	f.Ring:SetPoint("LEFT", head, "LEFT", PAD - 1, 0)
 	f.Ring:SetAlpha(0)
-	f.Glyph = W.Tex(head, "OVERLAY", "lobo-atento")
+	f.Glyph = K.TexturaAspecto(head, "OVERLAY", "lobo-atento")
 	f.Glyph:SetSize(WOLF, WOLF)
 	f.Glyph:SetPoint("CENTER", f.Ring, "CENTER", 0, 0)
-	f.BadgeBack = W.Tex(head, "OVERLAY", "circle", "bg", 1)
+	f.BadgeBack = K.TexturaAspecto(head, "OVERLAY", "circle", "bg", 1)
 	f.BadgeBack:SetSize(BADGE + 4, BADGE + 4)
 	f.BadgeBack:SetPoint("CENTER", f.Ring, "BOTTOMRIGHT", -2, 3)
-	f.Badge = W.Tex(head, "OVERLAY", "qol-target", "rare", 2)
+	f.Badge = K.TexturaAspecto(head, "OVERLAY", "qol-target", "rare", 2)
 	f.Badge:SetSize(BADGE - 6, BADGE - 6)
 	f.Badge:SetPoint("CENTER", f.BadgeBack, "CENTER", 0, 0)
 
-	f.Name = W.Text(head, "title", "title") -- the transport banner's title colour too (gold in the game's looks)
+	f.Name = K.TextoAspecto(head, "title", "title") -- the transport banner's title colour too (gold in the game's looks)
 	f.Name:SetPoint("BOTTOMLEFT", f.Ring, "RIGHT", 12, 1 - KICK)
 	f.Name:SetPoint("RIGHT", head, "RIGHT", -40, 0)
 	f.Name:SetJustifyH("LEFT")
 	f.Name:SetWordWrap(false)
-	f.Facts = W.Text(head, "small", "textDim")
+	f.Facts = K.TextoAspecto(head, "small", "textDim")
 	f.Facts:SetPoint("TOPLEFT", f.Ring, "RIGHT", 12, -3 - KICK)
 	f.Facts:SetPoint("RIGHT", head, "RIGHT", -PAD, 0)
 	f.Facts:SetJustifyH("LEFT")
 	f.Facts:SetWordWrap(false)
 	-- Who found it, over the name: "Lya sniffed out a rare".
-	f.Kicker = W.Text(head, "caption", "accent")
+	f.Kicker = K.TextoAspecto(head, "caption", "accent")
 	f.Kicker:SetPoint("BOTTOMLEFT", f.Name, "TOPLEFT", 0, 2)
 	f.Kicker:SetPoint("RIGHT", head, "RIGHT", -40, 0)
 	f.Kicker:SetJustifyH("LEFT")
 	for _, fs in ipairs({ f.Kicker, f.Name, f.Facts }) do
-		W.Painter(fs, function(t)
-			local r, g, b = Theme.Color("shade")
+		K.Pintar(fs, function(t)
+			local r, g, b = K.Color("shade")
 			t:SetShadowOffset(0, -1)
 			t:SetShadowColor(r, g, b, 0.85)
 		end)
@@ -310,10 +325,10 @@ local function build()
 
 	-- The row: how far, then what to do (the primary action rightmost).
 	local rowY = BAND_H + 1 + ROW_H / 2
-	f.Dart = W.Tex(f, "ARTWORK", "ic-huella", "rare")
+	f.Dart = K.TexturaAspecto(f, "ARTWORK", "ic-huella", "rare")
 	f.Dart:SetSize(14, 14)
 	f.Dart:SetPoint("LEFT", f, "TOPLEFT", PAD, -rowY)
-	f.Distance = W.Text(f, "heading", "text")
+	f.Distance = K.TextoAspecto(f, "heading", "text")
 	f.Distance:SetPoint("LEFT", f.Dart, "RIGHT", 8, 0)
 	f.Distance:SetWordWrap(false)
 
@@ -334,7 +349,7 @@ local function build()
 	f.Timer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 1, 1)
 	f.Timer:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
 	-- A paw print walks along the line as it drains.
-	f.Paw = W.Tex(f, "OVERLAY", "ic-huella", "accent")
+	f.Paw = K.TexturaAspecto(f, "OVERLAY", "ic-huella", "accent")
 	f.Paw:SetSize(10, 10)
 	f.Paw:SetPoint("BOTTOM", f, "BOTTOMLEFT", 6, 4)
 
@@ -396,8 +411,8 @@ local function sigueCerca(a)
 end
 
 local function enInstancia()
-	local C = ns.Compat
-	return C and C.IsInInstance and C.IsInInstance() and true or false
+	local C = AlfaBase.Cliente
+	return C and C.EnInstancia and C.EnInstancia() and true or false
 end
 
 local function anuncio(a, conSonido)
@@ -462,17 +477,17 @@ function T.Show(a)
 	-- The founder: his crest alone, untinted, a little over the ring's size
 	-- (the ring stays the hidden anchor, so the text doesn't move).
 	if founder then
-		f.Glyph:SetTexture(Theme.Media("founder-emblem"))
+		f.Glyph:SetTexture(K.Medio("founder-emblem"))
 		f.Glyph:SetSize(FOUNDER_CREST, FOUNDER_CREST)
-		W.Uncolor(f.Glyph)
+		K.Colorear(f.Glyph, nil)
 		f.Glyph:SetVertexColor(1, 1, 1, 1)
 	else
-		f.Glyph:SetTexture(Theme.Media("lobo-atento"))
+		f.Glyph:SetTexture(K.Medio("lobo-atento"))
 		f.Glyph:SetSize(WOLF, WOLF)
-		W.Uncolor(f.Glyph)
+		K.Colorear(f.Glyph, nil)
 		f.Glyph:SetVertexColor(1, 1, 1, 1)
-		f.Badge:SetTexture(Theme.Media(a.kind == "treasure" and "icon-treasure" or "qol-target"))
-		W.Color(f.Badge, Rares.ColorName(a.kind))
+		f.Badge:SetTexture(K.Medio(a.kind == "treasure" and "icon-treasure" or "qol-target"))
+		K.Colorear(f.Badge, Rares.ColorName(a.kind))
 	end
 	f.Badge:SetShown(not founder)
 	f.BadgeBack:SetShown(not founder)
@@ -506,11 +521,11 @@ function T.Show(a)
 			last = b
 		end
 	end
-	local distW = dist and (14 + 8 + ceil(W.TextWidth(f.Distance)) + 16) or 0
+	local distW = dist and (14 + 8 + (K.AnchoTexto(f.Distance)) + 16) or 0
 	local need = max(WIDTH,
-		TEXT_X + ceil(W.TextWidth(f.Name)) + 40,
-		TEXT_X + ceil(W.TextWidth(f.Kicker)) + 40,
-		TEXT_X + ceil(W.TextWidth(f.Facts)) + PAD,
+		TEXT_X + (K.AnchoTexto(f.Name)) + 40,
+		TEXT_X + (K.AnchoTexto(f.Kicker)) + 40,
+		TEXT_X + (K.AnchoTexto(f.Facts)) + PAD,
 		PAD + distW + buttons + PAD)
 	local width = min(MAX_W, need)
 	f:SetWidth(width)
@@ -527,9 +542,9 @@ function T.Show(a)
 	arm()
 	if not wasShown then
 		-- One authored moment: it settles in from above while it fades up.
-		local p = f.psAnchor
-		Anim.To(f, "alpha", 0, 1, Anim.SLOW, "out")
-		Anim.To(f, "offset", p[5] + 18, p[5], Anim.SLOW * 1.5, "out")
+		f.alfaAlValor = function(_, dy) anclar(dy) end
+		K.Animar(f, "alpha", 0, 1, K.ANIM.lento, "out")
+		K.Animar(f, "valor", 18, 0, K.ANIM.lento * 1.5, "out")
 	end
 end
 

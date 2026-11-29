@@ -22,3 +22,9 @@ Lee antes: `CLAUDE.md` (reglas del proyecto), `docs/PLAN-1.4.7-1.5.0.md` (secci�
 - Verde con tu `ALFA_DIST`: `python -I tools/build.py`, `.venv/Scripts/python -I tools/revisar.py`, `.venv/Scripts/python -I tools/humo.py`, tus pruebas nuevas y las viejas de tus módulos (búscalas en `tools/banco` por nombre de módulo).
 - Nota en `docs/notas-1.4.7/<paq>.md`: qué migraste, qué mejoras hiciste (por id: R12, O30…), qué quedó y qué revisar en el juego.
 - Informe final: archivos cambiados, mejoras hechas por id, conteo de `sin_polestar.py --contar` de tus módulos antes y después, resultados de las pruebas (incluida la prueba de que fallan primero).
+
+## Desde la 1.4.8: la barra de calidad (pedido de Toxic)
+La 1.5.0 es la mitad del camino a la 2.0. Todo cambio debe quedar **muy pulcro**: sin detalles, fallas ni malos funcionamientos; probado en el banco antes de darlo por hecho.
+- **Óptimo en cualquier PC:** respeta el modo ligero (`N.Ligero`) y equipos modestos; no subas el costo al entrar ni por cuadro (mídelo con `tools/perfil.py` si tocas algo que corre seguido).
+- **Para cada estilo de juego:** buenos valores de fábrica para quien no sabe nada (modo Sencillo) y control fino para el experto (modo Completo), sin abrumar.
+- **Marca:** no agregues nada nuevo de La Jauría; conserva el tema de Alfa Forever, sus colores y el estilo de las guías tal como están.

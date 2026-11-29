@@ -214,13 +214,13 @@ M.Red.Libres.N = true
 ---------------------------------------------------------------------------
 
 local function media(nombre)
-	local ok, p = pcall(A.Theme.Media, nombre)
+	local ok, p = pcall(N.Kit.Medio, nombre)
 	if ok and type(p) == "string" then return p end
 	return "Interface\\AddOns\\Alfa\\Media\\UI\\" .. nombre
 end
 
 local function acento()
-	local ok, r, g, b = pcall(A.Theme.Accent)
+	local ok, r, g, b = pcall(N.Kit.Acento)
 	if ok and type(r) == "number" then return r, g, b end
 	return 0.545, 0.878, 0.306
 end

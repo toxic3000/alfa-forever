@@ -15,6 +15,7 @@
 --   N.Comandos.Existe(nombre) -> bool
 --   N.Comandos.Parecido(nombre) -> nombre | nil
 --   N.Comandos.Abrir([texto])
+--   N.Comandos.SePuedeCorrer(nombre) / N.Comandos.Correr(nombre)   (1.4.8, U33: Ctrl+clic)
 
 local _, N = ...
 local L = N.Textos(N.EN) -- (el Kit carga después: se pide al usarlo)
@@ -172,6 +173,45 @@ function Co.Escribir(nombre)
 	return false
 end
 
+-- 1.4.8 (U33): Ctrl+clic corre ya un comando que no pide nada. No los que
+-- cambian algo tuyo o hablan con otros (ocultar, omitir, borrar, mandar a la
+-- hermandad...) ni los que piden algo más (su ayuda dice «<algo>» o no dice
+-- nada): esos siempre quedan escritos en tu chat para que los revises.
+local CAMBIAN = { hide = true, debug = true, next = true, prev = true, skip = true, reset = true, guide = true,
+	tab = true, close = true, reopen = true, report = true, update = true, way = true, skipleg = true, import = true,
+	calma = true, limpia = true, revisar = true, seguro = true, basico = true, mapas = true, mentor = true,
+	plano = true, encargo = true, cita = true, nota = true, spot = true, copiar = true, silenciar = true,
+	sonido = true, audio = true, zen = true, limpio = true, perfil = true, conseguir = true, llevame = true,
+	ir = true, reportar = true, path = true, instances = true, restock = true, gear = true, mount = true,
+	classtoast = true, dungeontoast = true, where = true, mision = true, recorrido = true }
+function Co.SePuedeCorrer(nombre)
+	if type(nombre) ~= "string" or nombre == "" or CAMBIAN[nombre] then return false end
+	local c = datos().porNombre[nombre]
+	if not c or c.ayuda == "" or c.ayuda:find("<", 1, true) then return false end
+	return true
+end
+-- -> true si lo corrió
+function Co.Correr(nombre)
+	if not Co.SePuedeCorrer(nombre) then return false end
+	local run = N.CorrerComando
+	if type(run) ~= "function" then return false end
+	local ok, err = pcall(run, nombre)
+	if not ok and geterrorhandler then geterrorhandler()(err) end
+	return ok
+end
+
+local function alClicFila(self)
+	if not self.alfaNombre then return end
+	if IsControlKeyDown and IsControlKeyDown() then
+		if Co.Correr(self.alfaNombre) then return end
+		if K.Aviso then
+			K.Aviso({ titulo = "/alfa " .. self.alfaNombre, texto = L["Este pide algo más o cambia algo tuyo: te lo dejo escrito en el chat para que lo revises."],
+				icono = "ic-info", lya = false, duracion = 5 })
+		end
+	end
+	Co.Escribir(self.alfaNombre)
+end
+
 -- Las filas: «/alfa nombre» a la izquierda y su ayuda a la derecha (envuelta,
 -- nunca cortada); el ratón encima la ilumina y su clic la deja en tu chat.
 local COL, FILA_PAD = 150, 6
@@ -186,8 +226,12 @@ local function nuevaFila(padre)
 	f.Ayuda:SetPoint("TOPLEFT", f, "TOPLEFT", K.ESP.s + COL, -FILA_PAD)
 	f:SetScript("OnEnter", function(self) self.Fondo:Show() end)
 	f:SetScript("OnLeave", function(self) self.Fondo:Hide() end)
-	f:SetScript("OnClick", function(self) if self.alfaNombre then Co.Escribir(self.alfaNombre) end end)
-	K.ConInfo(f, function(self) return "/alfa " .. tostring(self.alfaNombre), L["Clic: lo dejo escrito en tu chat; pulsa Enter para usarlo."] end)
+	f:SetScript("OnClick", alClicFila)
+	K.ConInfo(f, function(self)
+		local t = L["Clic: lo dejo escrito en tu chat; pulsa Enter para usarlo."]
+		if Co.SePuedeCorrer(self.alfaNombre) then t = t .. "\n" .. L["Ctrl+clic: lo uso ya."] end
+		return "/alfa " .. tostring(self.alfaNombre), t
+	end)
 	return f
 end
 
@@ -247,7 +291,8 @@ local function llenar()
 			accion = { texto = L["Ver todos"], alClic = function() ui.buscador:SetTexto("") end } })
 	end
 	K.Mostrar(ui.vacio, #items == 0)
-	K.Escribir(ui.cuenta.Texto, N.Plural(#items, L["%d comando"], L["%d comandos"]) .. "  \194\183  " .. L["Clic en uno y queda escrito en tu chat."])
+	K.Escribir(ui.cuenta.Texto, N.Plural(#items, L["%d comando"], L["%d comandos"]) .. "  \194\183  " .. L["Clic en uno y queda escrito en tu chat."]
+		.. " " .. L["Ctrl+clic usa ya los que no piden nada."])
 	if v.alAcomodar then v.alAcomodar() end
 end
 

@@ -200,8 +200,8 @@ end
 local function centrarEnMi(suave, alAbrir)
 	local u, v, mapa = Geo.Jugador()
 	if not u then return false end
-	local Ccompat = A.Compat
-	local zona = Ccompat and type(Ccompat.GetUnitZone) == "function" and Ccompat.GetUnitZone("player") or mapa
+	local Ccompat = N.Cliente
+	local zona = Ccompat and type(Ccompat.ZonaUnidad) == "function" and Ccompat.ZonaUnidad("player") or mapa
 	local zz = zoomPara(zona) or zoomPara(mapa) or 12
 	zz = min(zz, 26, tope(u, v))
 	if not alAbrir then zz = max(z, zz) end
@@ -276,7 +276,7 @@ local function actualizarPie()
 			local texto, col = Geo.TextoNiveles(lo, hi)
 			if texto and N.Ajuste("maps.zoneLevels") then
 				K.Escribir(F.Niveles, format((lo and lo == hi) and L["Nivel %s"] or L["Niveles %s"], texto)) -- 1.4.0: «Nivel 60»
-				local T = A.Theme
+				local T = N.Kit
 				local r, g, b = 1, 1, 1
 				if T and T.Color then r, g, b = T.Color(col or "quest") end
 				F.Niveles:SetTextColor(r or 1, g or 1, b or 1)
@@ -346,14 +346,16 @@ end
 
 -- 1.3.6: el reloj de 0,5 s la llama aunque nada cambie: si el estado de los
 -- botones es el mismo que el último pintado, no se toca nada. forzar: al abrir.
-local ultimoBotones
+-- 1.4.8 (O58): se comparan los valores sueltos (antes se armaba un texto con
+-- format cada medio segundo solo para compararlo: basura para el recolector).
+local ultimo = {}
 local function pintarBotones(forzar)
 	if not F then return end
 	local cerca = hayCerca()
 	local limpio, capas, marcas, n = Capas.Limpio() and true or false, Panel.Visible() and true or false, PM.Visible() and true or false, tonumber(Mk.Cuantos()) or 0
-	local estado = format("%s%s%s%s%d", tostring(cerca), tostring(limpio), tostring(capas), tostring(marcas), n)
-	if not forzar and estado == ultimoBotones then return end
-	ultimoBotones = estado
+	local u = ultimo
+	if not forzar and u.cerca == cerca and u.limpio == limpio and u.capas == capas and u.marcas == marcas and u.n == n then return end
+	u.cerca, u.limpio, u.capas, u.marcas, u.n = cerca, limpio, capas, marcas, n
 	if F.BCerca:IsShown() ~= cerca then
 		F.BCerca:SetShown(cerca)
 		acomodarTitulo()
@@ -747,7 +749,7 @@ local function construir()
 	F.BLimpio = botonCab("ic-descubrir", L["Modo limpio"], function() Capas.AlternarLimpio() end,
 		L["Deja solo lo esencial: tú, tu grupo, tus marcadores y el siguiente paso de la guía."])
 	F.BLimpio:SetPoint("RIGHT", F.Sep, "LEFT", -ESP.s, 0)
-	F.BCapas = botonCab("ic-comunidad", L["Capas de Alfa"], function(self)
+	F.BCapas = botonCab("ic-capas", L["Capas de Alfa"], function(self)
 		Panel.Alternar(self, { punto = "TOPRIGHT", relativo = "BOTTOMRIGHT", x = 0, y = -6, sinMapa = true })
 		pintarBotones()
 	end, L["Elige qué se ve en el mapa: guía, misiones, raros, viajes, zonas y lo que agregan otros módulos."])
@@ -973,10 +975,10 @@ function V.VerCamino()
 end
 
 -- Al mapa del juego en la zona que ves (desde un addon no se abre en combate:
--- su abridor del cliente, Compat.OpenWorldMap, no contamina el mapa).
+-- su abridor del cliente, N.Cliente.AbrirMapa, no contamina el mapa).
 function V.AlMapaDelJuego()
-	local C = A.Compat
-	if not (C and type(C.CanOpenWorldMap) == "function" and C.CanOpenWorldMap() and type(C.OpenWorldMap) == "function") then
+	local C = N.Cliente
+	if not C.PuedeAbrirMapa() then
 		V.Decir(L["Con la interfaz de mando el mapa del juego se abre con su tecla."], "info")
 		return
 	end
@@ -985,13 +987,13 @@ function V.AlMapaDelJuego()
 		-- Desde el mapa de Alfa: la zona que miras.
 		local _, enVista = Geo.Cadena(cu, cv)
 		zona = enVista or (z >= 1.5 and Geo.Cadena(cu, cv)) or nil
-	elseif type(C.GetPlayerMapPosition) == "function" then
+	else
 		-- 1.3.2: desde la página (el mapa de Alfa cerrado): donde estás, no la
 		-- última vista del mapa de Alfa.
-		local ok, mapa = pcall(C.GetPlayerMapPosition)
-		zona = ok and type(mapa) == "number" and mapa or nil
+		local mapa = C.PosicionEnMapa()
+		zona = type(mapa) == "number" and mapa or nil
 	end
-	if C.OpenWorldMap(zona) then
+	if C.AbrirMapa(zona) then
 		V.Cerrar()
 	else
 		V.Decir(L["En combate el mapa del juego no se abre desde Alfa: usa el de Alfa."])

@@ -29,7 +29,6 @@
  "Vence a sus jefes para ver lo que sueltan, o apaga el modo historia.": "Победите боссов, чтобы увидеть, что с них падает, или выключите режим истории.",
  "Apagar el modo historia": "Выключить режим истории",
  "La mazmorra para tu nivel: jefes, botín y consejos.": "Подземелье для твоего уровня: боссы, добыча и советы.",
- "Los datos de la Enciclopedia están apagados: en la lista de addons de la pantalla de personajes, prende «Alfa Codex» y vuelve a entrar.": "Данные «Энциклопедии» выключены: в списке модификаций на экране выбора персонажа включи «Alfa Codex» и зайди снова.",
  "Faltan los datos de la Enciclopedia: vuelve a instalar Alfa completo.": "Нет данных «Энциклопедии»: переустанови Alfa полностью.",
  "Los datos de la Enciclopedia no cargaron. Revisa Alfa: te digo qué pasa y cómo arreglarlo.": "Данные «Энциклопедии» не загрузились. Проверь Alfa: я скажу, в чём дело и как это исправить.",
  "Todo el juego: objetos, monturas, PNJ, misiones y más.": "Вся игра: предметы, средства передвижения, НИП, задания и не только.",
@@ -99,5 +98,6 @@
  "Arriba en esta ventana está lo último que te dije, con sus botones. Toca el botón y te enseño lo más reciente.": "Вверху этого окна — что я сказала тебе последним, с кнопками. Нажми кнопку, и я покажу самое свежее.",
  "Sí: en tus atajos de Alfa ponle una tecla a «Pregúntale a Lya» y otra a «Lo que te ofrece Lya», que hace lo de su botón.": "Да: в твоих клавишах Alfa назначь клавишу для «Спроси Лию» и ещё одну для «Что предлагает Лия» — она делает то же, что её кнопка.",
  "Ver lo que te dije": "Что я говорила",
- "Abrir tus atajos": "Открыть твои клавиши"
+ "Abrir tus atajos": "Открыть твои клавиши",
+ "Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo.": "Данные энциклопедии выключены. Проверь Alfa: я скажу, что включить и как."
 }

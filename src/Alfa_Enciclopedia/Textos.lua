@@ -495,7 +495,7 @@ M.EN = {
 	["la que te da la montura"] = "the one that gives the mount",
 	["Tu clase la gana con esta cadena de misiones."] = "Your class earns it with this quest chain.",
 	["Es una montura de tu clase: pregunta a tu instructor de clase cuándo y cómo se consigue."] = "It's a mount for your class: ask your class trainer when and how to get it.",
-	["El Codex no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas."] = "The Codex doesn't know where it comes from; if you have it, you'll see it in your mount journal.",
+	["Alfa todavía no sabe de dónde sale; si ya la tienes, la ves en tu diario de monturas."] = "Alfa doesn't know yet where it comes from; if you already have it, you'll see it in your mount journal.",
 	["Para tu personaje de nivel %d"] = "For your level %d character",
 	["Tu nivel"] = "Your level",
 	["%d de %d"] = "%d of %d",
@@ -606,7 +606,7 @@ M.EN = {
 	["Está en tu lista de compras."] = "It's on your shopping list.",
 	["Tu lista de compras no pudo agregarlo."] = "Your shopping list couldn't add it.",
 	-- 1.3.6: claridad para quien empieza
-	["Los datos de la Enciclopedia están apagados: en la lista de addons de la pantalla de personajes, prende «Alfa Codex» y vuelve a entrar."] = "The Encyclopedia's data is turned off: in the addon list on the character screen, turn on \"Alfa Codex\" and log in again.",
+	["Los datos de la Enciclopedia están apagados. Revisa Alfa: te digo cuáles prender y cómo."] = "The Encyclopedia data is turned off. Check Alfa: I'll tell you which ones to turn on and how.",
 	["Faltan los datos de la Enciclopedia: vuelve a instalar Alfa completo."] = "The Encyclopedia's data is missing: reinstall the full Alfa.",
 	["Los datos de la Enciclopedia no cargaron. Revisa Alfa: te digo qué pasa y cómo arreglarlo."] = "The Encyclopedia's data didn't load. Check Alfa: I'll tell you what's wrong and how to fix it.",
 	["Revisar Alfa"] = "Check Alfa",
@@ -695,3 +695,7 @@ M.EN["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntano
 
 -- 1.4.3: experiencia de usuario (área uxb)
 M.EN["En tu lista (%d): una más"] = "On your list (%d): one more"
+
+-- 1.4.8 (U26): lo que se pidió en combate se hace al terminar
+M.EN["Te llevo en cuanto termine la pelea."] = "I'll take you there as soon as the fight is over."
+M.EN["Lo abro en cuanto termine la pelea."] = "I'll open it as soon as the fight is over."

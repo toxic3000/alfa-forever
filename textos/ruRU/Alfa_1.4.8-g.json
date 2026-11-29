@@ -1,0 +1,15 @@
+{
+ "%d cambio de tus ajustes de una versión nueva falló tres veces y lo dejé pendiente. Puedes reintentarlo.": "%d изменение твоих настроек из новой версии трижды не удалось, и я отложила его. Можно попробовать снова.",
+ "%d cambios de tus ajustes de una versión nueva fallaron tres veces y los dejé pendientes. Puedes reintentarlos.": "%d изменений твоих настроек из новой версии трижды не удались, и я отложила их. Можно попробовать снова.",
+ "Listo: tus ajustes quedaron al día": "Готово: твои настройки обновлены",
+ "Todavía falla": "Всё ещё не получается",
+ "Copia la lista de errores y mándasela a Toxic.": "Скопируй список ошибок и отправь его Toxic.",
+ "%d min %02d s": "%d мин %02d с",
+ "Sigo midiendo los mapas donde me quedé (%d %%)...": "Продолжаю измерять карты с того места, где остановилась (%d %%)...",
+ "Este pide algo más o cambia algo tuyo: te lo dejo escrito en el chat para que lo revises.": "Эта команда требует чего-то ещё или меняет что-то твоё: я оставлю её в чате, чтобы ты проверил.",
+ "Ctrl+clic: lo uso ya.": "Ctrl+щелчок: использовать сразу.",
+ "Ctrl+clic usa ya los que no piden nada.": "Ctrl+щелчок сразу запускает те, которым больше ничего не нужно.",
+ "Prende «%s» para usarlo.": "Включи «%s», чтобы этим пользоваться.",
+ "Nuevo": "Новое",
+ "El paquete Alfa_Datos es de otra versión de Alfa: reinstala Alfa.": "Пакет Alfa_Datos от другой версии Alfa: переустанови Alfa."
+}

@@ -161,20 +161,54 @@ function K.AltoContraste() return N.Ajuste and N.Ajuste("nucleo.altoContraste") 
 
 -- c llevado hacia el blanco (o el negro, sobre fondos claros) hasta que se
 -- lea con `minimo` sobre cada fondo. -> { r, g, b, 1 }
+-- 1.4.8: K.Legible(r, g, b) (tres números) -> r, g, b: un color de fuera de la
+-- paleta (una calidad de objeto, la dificultad de una misión) llevado hacia el
+-- texto hasta que se lea sobre el fondo más claro (lo que era Theme.Legible).
+-- 1.4.8 (F): el contraste (WCAG) es del Kit: K.Luminancia(r, g, b), K.Contraste(c1, c2).
+local function lineal(c)
+	if c <= 0.04045 then return c / 12.92 end
+	return ((c + 0.055) / 1.055) ^ 2.4
+end
+function K.Luminancia(r, g, b) return 0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b) end
+function K.Contraste(c1, c2)
+	local a, b = K.Luminancia(c1[1], c1[2], c1[3]), K.Luminancia(c2[1], c2[2], c2[3])
+	if a < b then a, b = b, a end
+	return (a + 0.05) / (b + 0.05)
+end
+
+-- El lugar más claro donde se lee un nombre: el panel bajo el resalte de una
+-- fila elegida. -> { r, g, b }
+local function masClaro()
+	local pr, pg, pb = K.Color("panel")
+	local sr, sg, sb, sa = K.Color("selected")
+	sa = sa or 0
+	return { pr + (sr - pr) * sa, pg + (sg - pg) * sa, pb + (sb - pb) * sa }
+end
+
 function K.Legible(c, fondos, minimo)
-	local Th = T
+	if type(c) == "number" then
+		-- Hacia el color del texto hasta 4.5:1 sobre el fondo más claro.
+		local r, g, b = c, fondos, minimo
+		if type(g) ~= "number" or type(b) ~= "number" then return r, g, b end
+		local suelo = masClaro()
+		local tr, tg, tb = K.Color("texto")
+		for _ = 1, 24 do
+			if K.Contraste({ r, g, b }, suelo) >= 4.5 then break end
+			r, g, b = r + (tr - r) * 0.15, g + (tg - g) * 0.15, b + (tb - b) * 0.15
+		end
+		return r, g, b
+	end
 	local x = { c[1], c[2], c[3], 1 }
-	if not (Th and Th.Contrast) then return x end
 	local function basta(y)
 		for _, f in ipairs(fondos) do
-			if type(f) == "table" and Th.Contrast(y, f) < minimo then return false end
+			if type(f) == "table" and K.Contraste(y, f) < minimo then return false end
 		end
 		return true
 	end
 	if basta(x) then return x end
 	local claro = true
 	local f1 = fondos[1]
-	if type(f1) == "table" and Th.Luminance and Th.Luminance(f1[1], f1[2], f1[3]) > 0.4 then claro = false end
+	if type(f1) == "table" and K.Luminancia(f1[1], f1[2], f1[3]) > 0.4 then claro = false end
 	local d = claro and 1 or 0
 	-- Primero más brillo con el mismo tono (un rojo sigue rojo, no rosa);
 	-- luego, si hace falta, hacia el blanco.
@@ -200,7 +234,7 @@ local FONDOS_CONTRASTE = { "bg", "panel", "panelAlt", "sidebar", "footer" }
 if T and T.Retoque then
 	T.Retoque(function(out)
 		if not K.AltoContraste() then return end
-		local claro = T.Luminance and out.bg and T.Luminance(out.bg[1], out.bg[2], out.bg[3]) > 0.4
+		local claro = out.bg and K.Luminancia(out.bg[1], out.bg[2], out.bg[3]) > 0.4
 		for _, n in ipairs(FONDOS_CONTRASTE) do
 			local g = out[n]
 			if type(g) == "table" then
@@ -218,7 +252,7 @@ if T and T.Retoque then
 			local r, g, b = out.accent[1], out.accent[2], out.accent[3]
 			out.accentLine, out.padSelect, out.chipAccent = { r, g, b, 0.6 }, { r, g, b, 0.22 }, { r, g, b, 0.28 }
 			local tinta = { 0.04, 0.04, 0.04, 1 }
-			out.onAccent = (T.Contrast(tinta, out.accent) >= T.Contrast(out.text, out.accent)) and tinta or { out.text[1], out.text[2], out.text[3], 1 }
+			out.onAccent = (K.Contraste(tinta, out.accent) >= K.Contraste(out.text, out.accent)) and tinta or { out.text[1], out.text[2], out.text[3], 1 }
 		end
 		local t = out.text
 		out.line = { t[1], t[2], t[3], 0.35 }
@@ -644,7 +678,7 @@ function K.PantallaCambio()
 	end
 	pcall(K.Repintar)
 	local n = K.ReescribirTextos()
-	local O = A and A.UI and A.UI.Options
+	local O = N.Ventana
 	if O and O.frame and O.frame:IsShown() and T and T.RetextLater then pcall(T.RetextLater, O.frame) end
 	if N.Emitir then pcall(N.Emitir, "ALFA_PANTALLA") end
 	return n
@@ -887,9 +921,16 @@ function K.Ajustar(fs, tope)
 	return w
 end
 
+-- Un píxel de la pantalla en las unidades de `region` (1.4.8: del Kit).
 function K.Pixel(region)
-	if T and T.Pixel then
-		local ok, v = pcall(T.Pixel, region)
+	local escala = 1
+	if region and region.GetEffectiveScale then
+		local ok, s = pcall(region.GetEffectiveScale, region)
+		if ok and type(s) == "number" and not (issecretvalue and issecretvalue(s)) then escala = s end
+	end
+	local PU = rawget(_G, "PixelUtil")
+	if type(PU) == "table" and type(PU.GetNearestPixelSize) == "function" then
+		local ok, v = pcall(PU.GetNearestPixelSize, 1, escala, 1)
 		if ok and type(v) == "number" and v > 0 then return v end
 	end
 	return 1
@@ -962,7 +1003,7 @@ function K.Despues(seg, fn)
 	return vivo
 end
 
--- La capa de Alfa (se oculta con "Ocultar Alfa"); sin motor, UIParent.
+-- La capa de Alfa (AlfaCapa: se oculta con "Ocultar Alfa"; motor/Alfa/Base/Capa.lua).
 function K.Raiz()
-	return (A and A.UIParent) or UIParent
+	return N.Capa or UIParent
 end

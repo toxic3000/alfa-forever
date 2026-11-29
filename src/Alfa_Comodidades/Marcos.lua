@@ -22,8 +22,8 @@
 -- Todo lo que toca marcos de Blizzard se hace fuera de combate.
 
 local ADDON, M = ...
-local N, A, L = M.N, M.A, M.L
-local T = A.Theme
+local N, L = M.N, M.L
+local T = N.Kit
 
 local legible = M.Legible
 
@@ -71,7 +71,7 @@ local function pintarJugador()
 	end
 	local t = crearFondo()
 	if not t then return end
-	local r, g, b = T.ClassColor()
+	local r, g, b = T.ColorClase()
 	if not r then return t:Hide() end
 	t:SetVertexColor(r, g, b, 1)
 	t:Show()
@@ -96,7 +96,7 @@ local function colorObjetivo(frame)
 	local _, clase = UnitClass(unidad)
 	clase = legible(clase)
 	if type(clase) ~= "string" then return end
-	local r, g, b = T.ClassColor(clase)
+	local r, g, b = T.ColorClase(clase)
 	if r then tex:SetVertexColor(r, g, b) end
 end
 

@@ -186,7 +186,7 @@ end
 -- Alfa no sabe de ella, por el encabezado.
 function H.PendientesEnZona(lista)
 	local QL = C_QuestLog
-	local Cp = M.Motor("Compat")
+	local Cp = N.Cliente
 	if not (QL and QL.GetNumQuestLogEntries and QL.GetInfo and Cp) then return 0 end
 	local zona = zonaActual()
 	if not zona then return 0 end
@@ -201,13 +201,13 @@ function H.PendientesEnZona(lista)
 				local t = info.title
 				enZona = type(t) == "string" and not secreto(t) and (t == zona or aqui[M.Plegar(t)] == true)
 			elseif not info.isHidden then
-				local q = Cp.Readable and Cp.Readable(info.questID) or info.questID
+				local q = Cp.Legible and Cp.Legible(info.questID) or info.questID
 				local dentro = enZona
 				if type(q) == "number" and not secreto(q) then
 					local s = H.MisionEnZona(q, zona, aqui)
 					if s ~= nil then dentro = s end
 				end
-				if dentro and type(q) == "number" and q > 0 and not secreto(q) and not Cp.IsQuestReadyForTurnIn(q) then
+				if dentro and type(q) == "number" and q > 0 and not secreto(q) and not Cp.ListaParaEntregar(q) then
 					cuenta = cuenta + 1
 					if type(lista) == "table" then lista[#lista + 1] = q end
 				end

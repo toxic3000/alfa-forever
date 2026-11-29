@@ -259,9 +259,12 @@ step("4: si te atacan junto al nodo, la ruta no lo da por vacío", function()
   check(Ll and Ruta, "falta Recolección")
   if not (Ll and Ruta) then return end
   local mundoReal, posReal = A.Compat.MapToWorld, A.Compat.GetPlayerWorldPosition
+  local mundoCl, posCl = AlfaNucleo.Cliente.MapaAMundo, AlfaNucleo.Cliente.PosicionJugador -- puente 1.4.8
   A.Compat.MapToWorld = function(mapa, x, y) if type(mapa) ~= "number" then return nil end return mapa, (y or 0) * 40, (x or 0) * 40 end
+  AlfaNucleo.Cliente.MapaAMundo = A.Compat.MapToWorld -- puente 1.4.8
   local yo = { 1413, 0, 0 }
   A.Compat.GetPlayerWorldPosition = function() return yo[1], yo[2], yo[3] end
+  AlfaNucleo.Cliente.PosicionJugador = A.Compat.GetPlayerWorldPosition -- puente 1.4.8
   local conocido = Rc.R.EsConocido
   Rc.R.EsConocido = function() return true end
   local pd = Ll.Pedido(2775)
@@ -294,6 +297,7 @@ step("4: si te atacan junto al nodo, la ruta no lo da por vacío", function()
   end
   Rc.R.EsConocido = conocido
   A.Compat.MapToWorld, A.Compat.GetPlayerWorldPosition = mundoReal, posReal
+  AlfaNucleo.Cliente.MapaAMundo, AlfaNucleo.Cliente.PosicionJugador = mundoCl, posCl -- puente 1.4.8
 end)
 
 ---------------------------------------------------------------------------

@@ -31,7 +31,6 @@
  "En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido.": "Bei einem Flug mit Zwischenstopps zeigt eine Zeile unter dem Timer, wo der nächste Halt ist und wie lange es noch dauert. Dafür muss der Flug-Timer an sein.",
  "Enciende los cambios de abajo en el cuadro que sale al pasar el ratón por un personaje o criatura.": "Schaltet die Änderungen unten für den Tooltip ein, der erscheint, wenn du mit der Maus über einen Charakter oder eine Kreatur fährst.",
  "Enciende los cambios de abajo en el probador (Ctrl + clic en un objeto).": "Schaltet die Änderungen unten für die Anprobe ein (Strg + Klick auf einen Gegenstand).",
- "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado después de /reload.": "Schaltet die Änderungen unten ein; jede lässt sich einzeln ausschalten. Manche Addons passen ihre Knöpfe erst nach /reload an die eckige Form an.",
  "Entregar las completadas": "Abgeschlossene abgeben",
  "Escalas:": "Zwischenstopps:",
  "Escribe en el chat los sonidos de tu lista.": "Zeigt die Sounds deiner Liste im Chat.",
@@ -107,5 +106,6 @@
  "esta misión": "diese Quest",
  "¡Tú!": "Du!",
  "Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo.": "Unter dem Modell wählst du, was dein Charakter tut (gehen, tanzen, winken...), und kannst es pausieren.",
- "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Komfort öffnen (Minikarte, Tooltip, Anprobe...)"
+ "Abrir las comodidades (minimapa, cuadro de información, probador…)": "Komfort öffnen (Minikarte, Tooltip, Anprobe...)",
+ "Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego.": "Schalte die Änderungen unten ein; jede lässt sich einzeln ausschalten. Manche Addons passen ihre Knöpfe beim nächsten Einloggen an das Quadrat an."
 }

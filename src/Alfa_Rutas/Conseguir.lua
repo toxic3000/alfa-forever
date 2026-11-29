@@ -50,7 +50,7 @@ Cs.TOPE_MIN = 8 * 60   -- minutos: una opción de oro o un paso más largo que e
 
 local function Of() return M.OficiosGuia end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
-local function Cp() return M.Motor("Compat") end
+local function Cp() return N.Cliente end
 
 local function llamar(fn, ...)
 	if type(fn) ~= "function" then return nil end
@@ -200,8 +200,8 @@ function Cs.Tienes(id)
 		if type(bo) == "number" then return bo, tonumber(ba) or 0 end
 	end
 	local C = Cp()
-	local bo = M.num(C and llamar(C.GetItemCount, id, false), 0)
-	local todo = M.num(C and llamar(C.GetItemCount, id, true), bo)
+	local bo = M.num(C and llamar(C.CuantosObjetos, id, false), 0)
+	local todo = M.num(C and llamar(C.CuantosObjetos, id, true), bo)
 	return bo, max(0, todo - bo)
 end
 
@@ -297,7 +297,7 @@ end
 local donde = {}
 local function mapaAqui()
 	local C = Cp()
-	return C and llamar(C.GetPlayerMapPosition) or nil
+	return C and llamar(C.PosicionEnMapa) or nil
 end
 Cs.MapaAqui = mapaAqui
 
@@ -354,13 +354,13 @@ function Cs.Vendedor(id)
 	local C = Cp()
 	-- (`C and f()` deja solo el primer valor: por eso con if.)
 	local pc, px, py
-	if C then pc, px, py = llamar(C.GetPlayerWorldPosition) end
+	if C then pc, px, py = llamar(C.PosicionJugador) end
 	local mejor, md
 	for _, x in ipairs(goal.candidates) do
 		if type(x) == "table" and x.map and x.x and (not x.faction or not fac or x.faction == fac) then
 			local d = 1e12
 			local c, wx, wy
-			if C then c, wx, wy = llamar(C.MapToWorld, x.map, x.x, x.y, x.f) end
+			if C then c, wx, wy = llamar(C.MapaAMundo, x.map, x.x, x.y, x.f) end
 			if pc and c == pc and type(wx) == "number" and type(px) == "number" then d = (wx - px) ^ 2 + (wy - py) ^ 2 end
 			if not md or d < md then mejor, md = x, d end
 		end
@@ -769,7 +769,7 @@ function Cs.Metas(plan)
 	local out = {}
 	for _, p in ipairs(plan and plan.pasos or {}) do
 		out[#out + 1] = { tipo = "objeto", item = p.item, cantidad = p.meta, paso = p.tipo, veces = p.veces, como = p.como,
-			oficio = p.receta and p.receta.linea or nil, receta = p.receta and p.receta.spell or nil, nombre = M.NombreObjeto(p.item) }
+			oficio = p.receta and p.receta.linea or nil, receta = p.receta and p.receta.spell or nil, nombre = M.NombreConocido(p.item) }
 	end
 	return out
 end
@@ -779,7 +779,8 @@ function Cs.NombrePlan(plan) return format(L["Conseguir %d × %s"], plan.cantida
 function Cs.Seguir(plan)
 	local Pl = M.Planes
 	if not (Pl and plan and #plan.pasos > 0) then return nil end
-	local pl = Pl.Nuevo(Cs.NombrePlan(plan), Cs.Metas(plan), "conseguir")
+	-- 1.4.8 (C30): el plan guarda el id; su nombre sale al pintar (Pl.NombrePlan).
+	local pl = Pl.Nuevo(Cs.NombrePlan(plan), Cs.Metas(plan), "conseguir", { item = plan.id, cantidad = plan.cantidad })
 	if pl and #pl.metas > 0 then Pl.Seguir(pl.id) end
 	return pl
 end
@@ -825,7 +826,7 @@ end
 -- boton: el botón que lo pidió (para el menú de lugares).
 function Cs.Ir(p, boton)
 	if enCombate() then
-		M.Aviso(L["Mi plan"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["Mi plan"], "conseguirIr", function() Cs.Ir(p, boton) end, "llevo")
 		return false
 	end
 	local tipo = p.tipo == "objeto" and p.paso or p.tipo
@@ -952,7 +953,7 @@ function Cs.Sugerencias(tope)
 	end
 	-- La tela de tu nivel.
 	local C = Cp()
-	local info = C and llamar(C.GetPlayerInfo) or {}
+	local info = C and llamar(C.Jugador) or {}
 	local nv = tonumber(info.level) or 1
 	for id, r in pairs(D.TELA) do
 		if nv >= r[1] - 2 and nv <= r[2] + 5 then poner(id, 20, "tela") end

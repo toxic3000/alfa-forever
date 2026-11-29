@@ -880,6 +880,7 @@ end
 -- Coloca cada panel de la distribución en su celda; esconde los demás.
 function Es.Acomodar()
 	if not desk then return end
+	Es.ratonSucio = true -- los paneles se movieron bajo el ratón quieto
 	local area = desk.Area
 	local AW, AH = K.num(area:GetWidth(), 0), K.num(area:GetHeight(), 0)
 	if AW <= 0 or AH <= 0 then return end
@@ -1180,15 +1181,17 @@ local function crearEscritorio()
 	area:SetScale(Es.Escala())
 	-- 1.4.0: «…» y «×» de cada panel se ven solo con el ratón encima (o al
 	-- editar); se revisa cada 0,15 s y solo con el escritorio a la vista.
+	-- 1.4.8 (O71): y solo si el ratón se movió o algo cambió (Es.RevisarRaton).
 	local espera = 0
 	desk:SetScript("OnUpdate", function(_, dt)
 		espera = espera + (dt or 0)
 		if espera < 0.15 then return end
 		espera = 0
-		Es.RevisarRaton()
+		Es.RevisarRaton(true)
 	end)
 	desk:SetScript("OnSizeChanged", function() Es.Acomodar() end)
 	desk:SetScript("OnShow", function()
+		Es.ratonSucio = true
 		N.Cada("pantallas.paneles", 1, Es.Latido)
 		Es.Acomodar()
 	end)
@@ -1234,9 +1237,20 @@ function Es.BotonesCabecera(c, ver)
 end
 
 -- «…» y «×» de cada panel: solo con el ratón encima, al editar o con su menú abierto.
-function Es.RevisarRaton()
+-- 1.4.8 (O71): con el ratón quieto, el mismo modo y nada movido, no se recorren
+-- los paneles (antes eran todos, cada 0,15 s). Es.ratonSucio = true obliga.
+-- soloSiCambio: lo pasa el latido de 0,15 s; quien la llama desde fuera
+-- (un panel nuevo, el menú, el banco) revisa siempre.
+local ratonX, ratonY, ratonEditando
+Es.vueltasRaton = 0 -- cuántas veces se recorrieron (para el banco)
+function Es.RevisarRaton(soloSiCambio)
 	if not (desk and desk:IsVisible()) then return end
-	local editando = M.EscritorioEditor and M.EscritorioEditor.Activo()
+	local editando = M.EscritorioEditor and M.EscritorioEditor.Activo() and true or false
+	local x, y = 0, 0
+	if GetCursorPosition then x, y = GetCursorPosition() end
+	if soloSiCambio and not Es.ratonSucio and x == ratonX and y == ratonY and editando == ratonEditando then return end
+	ratonX, ratonY, ratonEditando, Es.ratonSucio = x, y, editando, nil
+	Es.vueltasRaton = Es.vueltasRaton + 1
 	for _, p in pairs(marcos) do
 		if p:IsShown() and p.Cab then
 			local ver = editando or (p.IsMouseOver and p:IsMouseOver()) or false

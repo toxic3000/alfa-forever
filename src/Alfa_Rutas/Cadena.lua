@@ -26,7 +26,7 @@ local format, concat = string.format, table.concat
 local MAX = 30 -- misiones de cada lado (una cadena rota o circular no cuelga nada)
 
 local function CX() return M.Motor("Codex") end
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function enCombate() return InCombatLockdown and InCombatLockdown() or false end
 
 local function codexListo()
@@ -36,8 +36,8 @@ end
 
 local function estado(qid, mirada)
 	local Cp = CP()
-	if Cp and Cp.IsQuestCompleted and Cp.IsQuestCompleted(qid) then return "hecha" end
-	if Cp and Cp.IsOnQuest and Cp.IsOnQuest(qid) then return "llevas" end
+	if Cp and Cp.MisionHecha and Cp.MisionHecha(qid) then return "hecha" end
+	if Cp and Cp.EnMision and Cp.EnMision(qid) then return "llevas" end
 	if qid == mirada then return "esta" end
 	return "falta"
 end
@@ -182,7 +182,7 @@ end
 function Ca.Abrir(qid)
 	if N.Ajuste(M.ID .. ".cadenaCompleta") == false then return false end
 	if enCombate() then
-		M.Aviso(L["La cadena completa"], L["Se puede al salir de combate."], { icono = "ic-aviso", tono = "aviso" })
+		M.TrasPelea(L["La cadena completa"], "cadena", function() Ca.Abrir(qid) end)
 		return false
 	end
 	local ok, motivo = M.Indice.CodexListo()

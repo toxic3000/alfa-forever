@@ -15,7 +15,6 @@
 -- motor/Alfa/UI/Options.lua); con «Completo» todas salen.
 
 local _, N = ...
-local A = N.A
 
 -- 1.3.3: también Talentos (builds).
 N.ESENCIALES = { inicio = true, planes = true, rutas = true, mundo = true, bolsas = true, builds = true, lya = true }
@@ -26,7 +25,7 @@ function N.Modo()
 end
 function N.Sencillo() return N.Modo() == "sencillo" end
 
-local function opciones() return A and A.UI and A.UI.Options end
+local function opciones() return N.Ventana end
 
 -- 1.3.2: las páginas avanzadas del motor (para autores de guías y quien usa
 -- mando u otros addons) no salen en Ajustes con Alfa sencillo; siguen ahí con

@@ -386,6 +386,53 @@ function M.RevisarMejoras()
 	ofrecer(lista)
 end
 
+---------------------------------------------------------------------------
+-- 1.4.8 (R51): un clic que se quedó sin hechizo. Cuando tu libro cambia
+-- (SPELLS_CHANGED) y el hechizo de una ranura ya no está (olvidaste un rango,
+-- cambiaste de talentos), Alfa lo dice una vez con «Elegir otro» (antes ese clic
+-- no hacía nada y nadie te lo decía). Las ranuras se comparan con lo que
+-- sabías la vez anterior: al entrar, con el libro todavía cargando, no hay
+-- falsas alarmas. Si ya hay una mejor ofrecida para esa ranura, sale esa.
+---------------------------------------------------------------------------
+local sabidas -- ranura -> true: las que tenían un hechizo que conocías (nil: aún no se miró)
+
+local function enMinuscula(s)
+	if type(s) ~= "string" or s == "" then return s end
+	return s:sub(1, 1):lower() .. s:sub(2)
+end
+
+function M.RevisarPerdidos()
+	local d = M.Datos()
+	if type(d.mapa) ~= "table" then return end
+	local antes, perdidas = sabidas, {}
+	sabidas = {}
+	for _, r in ipairs(M.RANURAS) do
+		local e = d.mapa[r]
+		local si = M.SabeEntrada(e)
+		if si == true then sabidas[r] = true
+		elseif si == false and antes and antes[r] then perdidas[#perdidas + 1] = r end
+	end
+	if #perdidas == 0 then return end
+	local ofrecida = {}
+	for _, o in ipairs(ofertas()) do ofrecida[o.ranura] = true end
+	local lineas = {}
+	for _, r in ipairs(perdidas) do
+		if not ofrecida[r] then
+			lineas[#lineas + 1] = string.format(L["Tu %s ya no tiene hechizo: «%s» ya no está en tu libro."],
+				enMinuscula(M.NombreRanura(r)), M.NombreHechizo(d.mapa[r].id) or "?")
+		end
+	end
+	if #lineas == 0 then return end
+	local texto = table.concat(lineas, "\n")
+	local K = N.Kit
+	if not (K and K.Aviso) then return N.Imprimir(texto) end
+	K.Aviso({ titulo = L["Un clic de Curación se quedó sin hechizo"], icono = "ic-curacion", texto = texto,
+		duracion = 20, lya = false, id = "curacion.perdidos",
+		acciones = { { texto = L["Elegir otro"], alClic = function() N.Abrir(M.ID) end } } })
+	return lineas
+end
+function M.OlvidarSabidas() sabidas = nil end -- (para el banco)
+
 function M.ProgramarRevision()
 	if programada then return end
 	programada = true
@@ -637,4 +684,6 @@ N.Evento("PLAYER_LEVEL_UP", (N.TrasNivel or function(_, f) return f end)("curaci
 N.Evento("SPELLS_CHANGED", function()
 	if M.listo then M.ProgramarRevision() else M.Inicial() end
 	M.Avisar()
+	-- 1.4.8 (R51): lo que se quedó sin hechizo, una vez que el libro se calmó y fuera de combate.
+	if M.listo then N.UnaSiNo("curacion.perdidos", 2, function() N.FueraDeCombate("curacion.perdidos", M.RevisarPerdidos) end) end
 end)

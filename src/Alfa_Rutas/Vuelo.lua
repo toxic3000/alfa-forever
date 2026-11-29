@@ -25,13 +25,13 @@ local sqrt = math.sqrt
 local MIN_YARDAS = 400  -- más cerca que esto de tu paso, a pie
 local MEJORA = 0.6      -- el vuelo te deja a menos del 60 % de lo que estás ahora
 
-local function CP() return M.Motor("Compat") end
+local function CP() return N.Cliente end
 local function encendido() return N.Ajuste(M.ID .. ".vueloListo") ~= false end
 
 local function mundo(p)
 	local Cp = CP()
-	if not (p and p.map and p.x and p.y and Cp and Cp.MapToWorld) then return nil end
-	local ok, c, wx, wy = pcall(Cp.MapToWorld, p.map, p.x, p.y, p.f)
+	if not (p and p.map and p.x and p.y and Cp and Cp.MapaAMundo) then return nil end
+	local ok, c, wx, wy = pcall(Cp.MapaAMundo, p.map, p.x, p.y, p.f)
 	if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
 	return nil
 end

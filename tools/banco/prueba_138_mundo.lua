@@ -34,9 +34,14 @@ end
 local function check(cond, msg) if not cond then NOTE("1.3.8 mundo", msg) end end
 local function con(t, campos, fn)
   local antes = {}
-  for k, v in pairs(campos) do antes[k] = { v = rawget(t, k) } rawset(t, k, v) end
+  -- 1.4.8: el puente de Compat al cliente (abajo) se escribe por su __newindex.
+  local mt = getmetatable(t)
+  local puente = type(mt) == "table" and mt.__newindex ~= nil
+  local leer = puente and function(x, k) return x[k] end or rawget
+  local poner = puente and function(x, k, v) x[k] = v end or rawset
+  for k, v in pairs(campos) do antes[k] = { v = leer(t, k) } poner(t, k, v) end
   local ok, e = pcall(fn)
-  for k, a in pairs(antes) do rawset(t, k, a.v) end
+  for k, a in pairs(antes) do poner(t, k, a.v) end
   if not ok then error(e, 0) end
 end
 
@@ -49,6 +54,46 @@ NOW = NOW + 120
 
 local N = AlfaNucleo
 local A = N.A
+-- 1.4.8: Rutas lee N.Cliente, no A.Compat. Lo que esta prueba pone en Compat
+-- lo ve también el cliente con su nombre nuevo, y vuelve igual al quitarlo.
+local function puenteCliente(Compat)
+  local Cl = AlfaNucleo and AlfaNucleo.Cliente
+  local NOMBRE = {
+    GetLogQuests = "MisionesDelDiario", IsQuestReadyForTurnIn = "ListaParaEntregar", IsOnQuest = "EnMision",
+    IsQuestCompleted = "MisionHecha", IsQuestFailed = "MisionFallida", IsQuestTrivial = "Trivial",
+    GetQuestLevel = "NivelMision", GetQuestTitle = "TituloMision", GetQuestObjectives = "ObjetivosMision",
+    ObjectiveLabel = "EtiquetaObjetivo", GetLogCap = "TopeDiario", RequestQuest = "PedirMision",
+    GetPlayerInfo = "Jugador", GetPlayerFaction = "Faccion", GetSkillRank = "RangoOficio",
+    GetSkillLineName = "NombreOficio", SKILL_LINES = "OFICIOS", IsSpellKnown = "ConoceHechizo",
+    IsPlayerSpell = "HechizoDelJugador", GetFactionStanding = "Reputacion", GetBindLocation = "Hogar",
+    GetMoney = "Dinero", InCombat = "EnCombate", MapToWorld = "MapaAMundo", WorldToMap = "MundoAMapa",
+    GetPlayerWorldPosition = "PosicionJugador", GetPlayerMapPosition = "PosicionEnMapa",
+    GetUnitMapPosition = "PosicionUnidad", GetUnitZone = "ZonaUnidad", GetContinentMap = "Continente",
+    MapName = "NombreMapa", GetMapName = "NombreMapaJuego", GetAreaName = "NombreArea",
+    GetPlayerFacing = "Orientacion", CanOpenWorldMap = "PuedeAbrirMapa", OpenWorldMap = "AbrirMapa",
+    IsInInstance = "EnInstancia", GetInstanceMapID = "MapaInstancia", IsOnTaxi = "EnVuelo",
+    RequestItem = "PedirObjeto", GetItemName = "NombreObjeto", GetItemQuality = "CalidadObjeto",
+    GetItemCount = "CuantosObjetos", ItemLink = "EnlaceObjeto", ItemIcon = "IconoObjeto",
+    ItemUsable = "ObjetoUsable", SpellIcon = "IconoHechizo", SpellLink = "EnlaceHechizo",
+    GetSpellCooldown = "RecargaHechizo", RequestSpell = "PedirHechizo", UnitFullName = "NombreCompleto",
+    GetNpcID = "IdPnj", SenderIsMe = "SoyYo", SenderIsUnit = "RemitenteEs", SenderName = "NombreRemitente",
+    Now = "Ahora", IsSecret = "Secreto", Readable = "Legible", AddOnPresent = "HayAddon",
+    IsShiftKeyDown = "Mayus", Supports = "Soporta",
+  }
+  local orig = {}
+  return setmetatable({}, {
+    __index = Compat,
+    __newindex = function(_, k, v)
+      local n = NOMBRE[k]
+      if n and Cl then
+        if orig[k] == nil then orig[k] = { compat = Compat[k], cliente = Cl[n] } end
+        if v == orig[k].compat then Cl[n] = orig[k].cliente orig[k] = nil else Cl[n] = v end
+      end
+      Compat[k] = v
+    end,
+  })
+end
+local COMPAT = puenteCliente(A.Compat)
 local K = N.Kit
 local Nav = A.Nav
 local Ru = NS_OF("Alfa_Rutas")
@@ -122,7 +167,7 @@ step("Toma el grifo: sin la ruta del motor, los vuelos que conoces", function()
     { id = 90004, c = 0, wx = 2300, wy = 0, map = 1436, x = 56, y = 52, name = "Colina del Centinela, Páramos de Poniente", short = "Colina del Centinela" },
     { id = 90009, c = 0, wx = 900, wy = 0, map = 1433, x = 30, y = 58, name = "Lakeshire", short = "Lakeshire" },
   }
-  local Cp = A.Compat
+  local Cp = COMPAT
   con(Cp, { MapToWorld = function(map, x, y) if map == 1429 and x == 50 then return 0, 30, 0 end return 0, 2380, 0 end }, function()
     conRuta(nil, nil, function()
       local d, por = Gf.Calcular()
@@ -160,7 +205,7 @@ local function conPeligro(fn)
           con(Nav, { GetTarget = function() return { label = "Ir", map = 1429, x = 90, y = 90 } end,
             GetRoute = function() return { { kind = "walk", from = { c = 0, wx = 0, wy = 0 }, to = { c = 0, wx = 2500, wy = 0 } } }, 1 end }, function()
             con(A, { PlayerPoint = function() return { map = 1429, x = 10, y = 10 } end }, function()
-              con(A.Compat, { MapToWorld = function() return 0, 0, 0 end }, fn)
+              con(COMPAT, { MapToWorld = function() return 0, 0, 0 end }, fn)
             end)
           end)
         end)

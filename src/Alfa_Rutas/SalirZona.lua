@@ -67,9 +67,9 @@ end
 -- Las listas para entregar de esta zona (el encabezado del registro).
 function Sz.Listas()
 	local QL = rawget(_G, "C_QuestLog")
-	local Cp = M.Motor("Compat")
+	local Cp = N.Cliente
 	local z = zona()
-	if not (z and QL and QL.GetNumQuestLogEntries and QL.GetInfo and Cp and Cp.IsQuestReadyForTurnIn) then return {} end
+	if not (z and QL and QL.GetNumQuestLogEntries and QL.GetInfo and Cp and Cp.ListaParaEntregar) then return {} end
 	local ok, n = pcall(QL.GetNumQuestLogEntries)
 	n = ok and N.LeerNumero(n, 0) or 0
 	local out, enZona = {}, false
@@ -80,8 +80,8 @@ function Sz.Listas()
 				local t = info.title
 				enZona = type(t) == "string" and not secreto(t) and t == z
 			elseif enZona and not N.Si(info.isHidden) then
-				local q = N.LeerNumero(Cp.Readable and Cp.Readable(info.questID) or info.questID)
-				if q and q > 0 and Cp.IsQuestReadyForTurnIn(q) and not deMiRuta(q) then out[#out + 1] = q end
+				local q = N.LeerNumero(Cp.Legible and Cp.Legible(info.questID) or info.questID)
+				if q and q > 0 and Cp.ListaParaEntregar(q) and not deMiRuta(q) then out[#out + 1] = q end
 			end
 		end
 	end

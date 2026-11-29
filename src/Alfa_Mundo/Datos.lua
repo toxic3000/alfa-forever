@@ -112,8 +112,8 @@ function Geo.Info(mapa)
 end
 
 function Geo.Nombre(mapa)
-	local C = A.Compat
-	local nombre = C and type(C.MapName) == "function" and C.MapName(mapa)
+	local C = N.Cliente
+	local nombre = C and type(C.NombreMapa) == "function" and C.NombreMapa(mapa)
 	if type(nombre) == "string" and nombre ~= "" then return nombre end
 	local info = Geo.Info(mapa)
 	return info and type(info.name) == "string" and info.name or nil
@@ -201,9 +201,9 @@ end
 function Geo.DeYardas(c, wx, wy)
 	if not (num(c) and num(wx) and num(wy)) then return nil end
 	local cont = instancias()[c]
-	local C = A.Compat
-	if not (cont and C and type(C.WorldToMap) == "function") then return nil end
-	local x, y = C.WorldToMap(c, wx, wy, cont)
+	local C = N.Cliente
+	if not (cont and C and type(C.MundoAMapa) == "function") then return nil end
+	local x, y = C.MundoAMapa(c, wx, wy, cont)
 	return Geo.DeMapa(cont, x, y)
 end
 
@@ -288,8 +288,8 @@ function Geo.Niveles(zona)
 end
 
 function Geo.NivelJugador()
-	local C = A.Compat
-	local info = C and type(C.GetPlayerInfo) == "function" and C.GetPlayerInfo()
+	local C = N.Cliente
+	local info = C and type(C.Jugador) == "function" and C.Jugador()
 	return type(info) == "table" and num(info.level) or nil
 end
 
@@ -310,16 +310,16 @@ end
 
 -- -> u, v, mapa, x, y (porcentaje) | nil
 function Geo.Jugador()
-	local C = A.Compat
-	if not (C and type(C.GetPlayerMapPosition) == "function") then return nil end
-	local mapa, x, y = C.GetPlayerMapPosition()
+	local C = N.Cliente
+	if not (C and type(C.PosicionEnMapa) == "function") then return nil end
+	local mapa, x, y = C.PosicionEnMapa()
 	if not (num(mapa) and num(x) and num(y)) then return nil end
 	local u, v = Geo.DeMapa(mapa, x, y)
 	if not u then
 		-- Una cueva o un mapa pequeño fuera de 947: por la zona que lo contiene.
-		local zona = type(C.GetUnitZone) == "function" and C.GetUnitZone("player")
-		if num(zona) and zona ~= mapa and type(C.MapToWorld) == "function" then
-			local c, wx, wy = C.MapToWorld(mapa, x, y)
+		local zona = type(C.ZonaUnidad) == "function" and C.ZonaUnidad("player")
+		if num(zona) and zona ~= mapa and type(C.MapaAMundo) == "function" then
+			local c, wx, wy = C.MapaAMundo(mapa, x, y)
 			u, v = Geo.DeYardas(c, wx, wy)
 		end
 	end
@@ -328,17 +328,17 @@ function Geo.Jugador()
 end
 
 function Geo.Unidad(unidad)
-	local C = A.Compat
-	if not (C and type(C.GetUnitMapPosition) == "function") then return nil end
-	local mapa, x, y = C.GetUnitMapPosition(unidad)
+	local C = N.Cliente
+	if not (C and type(C.PosicionUnidad) == "function") then return nil end
+	local mapa, x, y = C.PosicionUnidad(unidad)
 	if not (num(mapa) and num(x) and num(y)) then return nil end
 	return Geo.DeMapa(mapa, x, y)
 end
 
 function Geo.Orientacion()
-	local C = A.Compat
-	local f = C and type(C.GetPlayerFacing) == "function" and C.GetPlayerFacing()
-	if type(f) ~= "number" or (C.IsSecret and C.IsSecret(f)) then return nil end
+	local C = N.Cliente
+	local f = C and type(C.Orientacion) == "function" and C.Orientacion()
+	if type(f) ~= "number" or (C.Secreto and C.Secreto(f)) then return nil end
 	return f
 end
 
@@ -348,9 +348,9 @@ function Geo.DePin(p)
 	if num(p.c) and num(p.wx) and num(p.wy) then return Geo.DeYardas(p.c, p.wx, p.wy) end
 	if not (num(p.map) and num(p.x) and num(p.y)) then return nil end
 	if p.f == "e" then
-		local C = A.Compat
-		if C and type(C.MapToWorld) == "function" then
-			local c, wx, wy = C.MapToWorld(p.map, p.x, p.y, "e")
+		local C = N.Cliente
+		if C and type(C.MapaAMundo) == "function" then
+			local c, wx, wy = C.MapaAMundo(p.map, p.x, p.y, "e")
 			return Geo.DeYardas(c, wx, wy)
 		end
 		return nil

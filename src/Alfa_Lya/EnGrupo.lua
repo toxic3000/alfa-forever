@@ -24,7 +24,6 @@
 
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local L = M.L
 local ID = M.ID
 
@@ -210,7 +209,7 @@ end
 function Gr.Oir(tipo, resto, emisor)
 	if not activo() or secreto(tipo) or secreto(resto) or secreto(emisor) then return false end
 	if type(emisor) ~= "string" or type(tipo) ~= "string" then return false end
-	local okYo, yo = pcall(function() return A.Compat and A.Compat.SenderIsMe and A.Compat.SenderIsMe(emisor) end)
+	local okYo, yo = pcall(function() return N.Cliente.SoyYo and N.Cliente.SoyYo(emisor) end)
 	if (okYo and yo) or corto(emisor) == miNombre() then return false end
 	if not delGrupo(emisor) or enCombate() or enInstancia() then return false end
 	-- 1.4.0 (56): de un lobo que silenciaste, su Lya tampoco platica con la tuya.

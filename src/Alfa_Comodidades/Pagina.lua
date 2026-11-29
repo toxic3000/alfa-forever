@@ -56,7 +56,7 @@ local GRUPOS = {
 	} },
 	{ titulo = L["Minimapa"], filas = {
 		{ k = "minimapa", titulo = L["Mejorar el minimapa"],
-			texto = L["Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado después de /reload."],
+			texto = L["Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego."],
 			buscar = "enhance minimap, square minimap, minimap buttons" },
 		{ k = "minimapaCuadrado", hija = "minimapa", titulo = L["Minimapa cuadrado"],
 			texto = L["El minimapa pasa de redondo a cuadrado, con un borde fino. No se recomienda junto con girar el minimapa."], buscar = "square minimap, minimap shape" },
@@ -77,7 +77,7 @@ local GRUPOS = {
 	} },
 	{ titulo = L["Estilo del chat"], filas = {
 		{ k = "chat", titulo = L["Dar al chat el estilo de Alfa"],
-			texto = L["Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, sin /reload."],
+			texto = L["Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento."],
 			buscar = "chat skin, chat style, chat frame, chat tabs, edit box, theme chat" },
 		{ k = "chatEstilo", etiqueta = L["Estilo del chat"], hija = "chat", tipo = "estilo", titulo = L["Estilo"], texto = textoEstilo,
 			buscar = "chat theme, alfa, classic, glass, cristal" },

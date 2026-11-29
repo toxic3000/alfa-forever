@@ -112,7 +112,6 @@
  "Las placas de nombre de los enemigos.": "적 이름표.",
  "Lo más ligero: para equipos modestos o para subir los FPS en peleas grandes.": "가장 가벼움: 사양이 낮은 PC나 큰 전투에서 FPS를 올릴 때.",
  "Lo que el menú del juego no enseña, a tu gusto": "게임 메뉴에 없는 설정을 내 취향대로",
- "Lo que te pasa a ti: curación recibida, esquivas, recursos. Puede necesitar /reload la primera vez.": "나에게 일어나는 일: 받은 치유, 회피, 자원. 처음에는 /reload가 필요할 수 있습니다.",
  "Los ayudantes de los enemigos.": "적의 조력자.",
  "Los enemigos más débiles, que el juego marca con un signo de menos.": "게임이 빼기 표시로 구분하는 가장 약한 적.",
  "Los números de las habilidades de tu mascota.": "소환수 기술의 피해 숫자.",
@@ -230,5 +229,6 @@
  "«Alejar más la cámara» de Comodidades está encendido y manda sobre este valor al entrar.": "편의 기능의 «카메라 더 멀리 빼기»가 켜져 있어 접속할 때 이 값보다 우선합니다.",
  "¿Reiniciar los gráficos?": "그래픽을 다시 시작할까요?",
  "¿Volver a lo de antes?": "이전으로 되돌릴까요?",
- "Árboles, rocas, cercas y adornos: más alto, se ven completos desde más lejos.": "나무, 바위, 울타리, 장식물: 높일수록 더 먼 곳에서도 온전히 보입니다."
+ "Árboles, rocas, cercas y adornos: más alto, se ven completos desde más lejos.": "나무, 바위, 울타리, 장식물: 높일수록 더 먼 곳에서도 온전히 보입니다.",
+ "Lo que te pasa a ti: curación recibida, esquivas, recursos. La primera vez puede pedir que vuelvas a entrar al juego.": "나에게 일어나는 일: 받은 치유, 회피, 자원. 처음에는 게임에 다시 접속해야 할 수도 있어요."
 }

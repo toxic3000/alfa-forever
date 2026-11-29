@@ -51,28 +51,43 @@ B.AlRepartir = function() ns.epocaVista = (ns.epocaVista or 0) + 1 end
 -- Los errores: también al informe de la sesión del motor (UI/Report.lua).
 B.AlAnotar(function(err) local nota = ns.NoteError if nota then nota(err) end end)
 
--- Lo oculto, mientras sea del motor (Varios.lua).
-B.LeerOculto = function() local f = ns.Hidden return f and f() end
-B.PonerOculto = function(si) local f = ns.SetHidden if f then f(si) end end
-B.LeerConFlecha = function() local f = ns.HideKeepsArrow return f and f() end
-B.PonerConFlecha = function(si) local f = ns.SetHideKeepsArrow if f then f(si) end end
+-- 1.4.8: lo oculto y la capa son de Alfa (Capa.lua): el motor usa los mismos.
+-- Lo que Init.lua guarda en sus locales (su capa vieja, su «oculto») ya no
+-- cuenta: cada nombre que lo leía pasa aquí a la base.
+local CAPA = {
+	UIParent = "Capa", Hidden = "Oculto", SetHidden = "Ocultar", ToggleHidden = "AlternarOculto",
+	HideKeepsArrow = "OcultoConFlecha", SetHideKeepsArrow = "OcultarConFlecha", ArrowHidden = "FlechaOculta",
+	CloseOnEscape = "CerrarConEsc", GamepadUI = "MandoActivo", CreateFrameUnder = "MarcoBajo",
+	DragLocked = "ArrastreBloqueado", PlaySound = "SonidoDelMotor", PlaySoundFile = "SonidoDelMotor",
+	GuideShown = "GuiaVisible",
+}
+for viejo, nuevo in pairs(CAPA) do ns[viejo] = B[nuevo] end
+
+-- Lo que el puente todavía lee del motor, por su nombre (se va con el motor):
+--   GuideWindowOn   la ventana de guía prendida (lo que va con la guía la sigue)
+--   MapFrames.era   los marcos de la época clásica de las guías (Core/Guides.lua)
+--   Codex.Zone      el nombre de una zona que el juego no nombra
+local function delMotor(nombre) return ns[nombre] end
+B.GuiaAbierta = function()
+	local f = delMotor("GuideWindowOn")
+	return f == nil or f()
+end
+setmetatable(B.Cliente.MARCOS_ERA, { __index = function(_, mapa)
+	local m = delMotor("MapFrames")
+	return type(m) == "table" and type(m.era) == "table" and m.era[mapa] or nil
+end })
+B.Cliente.NombreMapaRespaldo = function(mapa)
+	local X = delMotor("Codex")
+	if type(X) ~= "table" or not (X.IsLoaded and X.IsLoaded() and X.Zone) then return nil end
+	local z = X.Zone(mapa)
+	return type(z) == "table" and z.name or nil
+end
 
 -- Los textos que la base toma del motor («Commands», las comillas de cada idioma).
 B.Traducir = function(clave)
 	local L = ns.L
 	return type(L) == "table" and rawget(L, clave) or nil
 end
-
--- Antes de lo de N.AlCargar, el estado oculto del personaje, como lo leía el
--- motor antes de su cola de carga (sin avisar a nadie: así era).
-B.AntesDeCargar(function()
-	local s = AlfaCharDB
-	if type(s) ~= "table" or s.hidden ~= true or B.Oculto() then return end
-	B.EnSilencio(function()
-		if s.hideKeepsArrow == true then B.OcultarConFlecha(true) end
-		B.Ocultar(true)
-	end)
-end)
 
 -- /alfa rendimiento lee ns.loadClock: las medidas de la base (lo que Init.lua
 -- escribe ahí ya no cuenta: sus colas están vacías).
@@ -101,3 +116,26 @@ if getmetatable(ns) == nil then
 else
 	rawset(ns, "Hooks", GANCHOS)
 end
+
+-- 1.4.8 (paquete E): las comodidades que Alfa ya hace con código propio
+-- (src/Alfa_Comodidades/Calidad.lua, AlfaComodidades.PROPIAS) el motor ya no
+-- las hace. Sin Alfa_Comodidades cargado, todo sigue con el motor.
+B.ComodidadesCedidas = true
+B.AlCargar(function()
+	local Q = ns.QoL
+	if type(Q) ~= "table" or type(Q.On) ~= "function" or Q.alfaCedido then return end
+	local on = Q.On
+	Q.alfaCedido = true
+	Q.On = function(clave)
+		local C = rawget(_G, "AlfaComodidades")
+		if type(C) == "table" and type(C.PROPIAS) == "table" and C.PROPIAS[clave] then return false end
+		return on(clave)
+	end
+end)
+-- Lo que la guía pide para un paso de más adelante tampoco se vende.
+B.AlConectar(function()
+	local C, Q = rawget(_G, "AlfaComodidades"), ns.QoL
+	if type(C) == "table" and C.Proteger and type(Q) == "table" and type(Q.Kept) == "function" then
+		C.Proteger("guia", function(id) return Q.Kept(id) ~= nil end)
+	end
+end)

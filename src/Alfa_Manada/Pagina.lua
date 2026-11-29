@@ -22,7 +22,6 @@
 -- 1.3.6: «Buen lugar aquí» y «Lugares para juntar» en vez de «Spot aquí» y «Spots de farmeo».
 local ADDON, M = ...
 local N = AlfaNucleo
-local A = N.A
 local K = N.Kit
 local U, L, ID = M.U, M.L, M.ID
 
@@ -632,7 +631,7 @@ local function bloqueClan(ui, padre)
 
 	-- Lleva la página al enlace del Discord y lo deja elegido para copiar.
 	function b:IrAlDiscord()
-		local O = A.UI and A.UI.Options
+		local O = N.Ventana
 		local win = O and O.frame
 		local sc = win and win.Scroll
 		pcall(function()

@@ -366,7 +366,7 @@ local function dondeEntrenar(trainer)
 		end
 	end
 	if type(trainer) == "table" and texto(trainer.npcName) then
-		local zona = A.Compat and type(A.Compat.GetMapName) == "function" and num(trainer.map) and A.Compat.GetMapName(trainer.map)
+		local zona = type(N.Cliente.NombreMapaJuego) == "function" and num(trainer.map) and N.Cliente.NombreMapaJuego(trainer.map)
 		if type(zona) == "string" then return format(L["Tu entrenador: %s (%s)."], trainer.npcName, zona), true end
 		return format(L["Tu entrenador: %s."], trainer.npcName), true
 	end
@@ -452,13 +452,13 @@ local function nombreHechizo(id)
 end
 
 local function conoce(id)
-	local C = A.Compat
-	if type(C) == "table" and type(C.IsSpellKnown) == "function" then
-		local ok, k = pcall(C.IsSpellKnown, id)
+	local Cl = N.Cliente
+	if type(Cl) == "table" and type(Cl.ConoceHechizo) == "function" then
+		local ok, k = pcall(Cl.ConoceHechizo, id)
 		if ok and k then return true end
 	end
-	if type(C) == "table" and type(C.IsPlayerSpell) == "function" then
-		local ok, k = pcall(C.IsPlayerSpell, id)
+	if type(Cl) == "table" and type(Cl.HechizoDelJugador) == "function" then
+		local ok, k = pcall(Cl.HechizoDelJugador, id)
 		if ok and k == true then return true end
 	end
 	return false
@@ -575,7 +575,7 @@ revisarBuffs = function()
 				buffEn[gi] = ahora()
 			end
 			if falta and puede and buffEn[gi] == ahora() and not base then
-				local icono = A.Compat and type(A.Compat.SpellIcon) == "function" and A.Compat.SpellIcon(conocidos[1]) or nil
+				local icono = type(N.Cliente.IconoHechizo) == "function" and N.Cliente.IconoHechizo(conocidos[1]) or nil
 				Aviso.Mostrar({
 					clave = "buff" .. gi, tipo = "aviso", textura = icono, icono = "ic-aviso",
 					titulo = falta == "poco" and format(L["A %s le queda poco"], nombre) or format(L["Te falta %s"], nombre),

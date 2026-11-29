@@ -10,6 +10,7 @@
 --      zonas, cada una con su distancia y si es a pie o quizá necesites volar.
 --   3. Elegir «Cerca de ti» arma la ruta en la zona más cercana (no en la de
 --      más puntos); elegir otra zona arma la ruta en esa zona.
+local CL__antes = {} for k, v in pairs(AlfaNucleo.Cliente) do CL__antes[k] = v end -- 1.4.8: los módulos leen N.Cliente; lo fingido en Compat se copia ahí
 PRUEBA_AREA("1.4.1 materiales")
 PRUEBA_ENTRAR()
 local A, N = Alfa, AlfaNucleo
@@ -20,11 +21,15 @@ local Ll, Ruta = Rc.Llevar, Rc.Ruta
 local Cm = A.Compat
 local real = { mw = Cm.MapToWorld, pi = Cm.GetPlayerInfo }
 Cm.MapToWorld = function(m, x, y) return real.mw(m, x, y, "e") end
+AlfaNucleo.Cliente.MapaAMundo = Cm.MapToWorld -- puente 1.4.8
 -- Toxic: Alianza, nivel 33, en Los Humedales, buscando estaño.
 local yo = { 1437, 52, 48 }
 Cm.GetPlayerMapPosition = function() return yo[1], yo[2], yo[3] end
+AlfaNucleo.Cliente.PosicionEnMapa = Cm.GetPlayerMapPosition -- puente 1.4.8
 Cm.GetUnitZone = function() return yo[1] end
+AlfaNucleo.Cliente.ZonaUnidad = Cm.GetUnitZone -- puente 1.4.8
 Cm.GetPlayerInfo = function() local p = real.pi and real.pi() or {} p.level, p.faction = 33, "Alliance" return p end
+AlfaNucleo.Cliente.Jugador = Cm.GetPlayerInfo -- puente 1.4.8
 local ESTANO = 2771
 
 local function esperarRuta()

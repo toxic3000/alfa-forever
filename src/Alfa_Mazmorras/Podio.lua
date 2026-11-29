@@ -634,7 +634,13 @@ end
 
 function Po.Abrir(r)
 	if enCombate() then
-		N.Imprimir(L["El podio se abre al salir de combate."])
+		-- 1.4.8 (U26): se abre solo al terminar la pelea.
+		if N.FueraDeCombate then
+			N.FueraDeCombate("mazmorras.podio", function() Po.Abrir(r) end)
+			N.Imprimir(L["Lo abro en cuanto termine la pelea."])
+		else
+			N.Imprimir(L["El podio se abre al salir de combate."])
+		end
 		return false
 	end
 	r = type(r) == "table" and r or Po.Ultimo()
