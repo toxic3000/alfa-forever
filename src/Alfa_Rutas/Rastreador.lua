@@ -1216,8 +1216,26 @@ end
 
 -- Cada segundo, mientras el rastreador compacto se ve: solo el texto; si la
 -- línea aparece o se va, se acomoda todo.
+-- 1.5.0 (carga contra la 1.4.6): lo que dijo el latido de antes, en números (sin armar textos):
+-- el mismo destino, su etiqueta, el modo de la flecha y la yarda en que estabas.
+local ult = { t = nil, label = nil, modo = nil, dn = nil, dw = nil }
+local function sinCambio()
+	local V = N.Viaje
+	if not (V and V.DestinoActual and V.Desfase) then return false end
+	local t0 = V.DestinoActual()
+	local dn, dw = V.Desfase()
+	local fl = V.Flecha and V.Flecha()
+	local modo = fl and fl.GetMode and fl.GetMode() or nil
+	local igual = t0 ~= nil and t0 == ult.t and t0.label == ult.label and modo == ult.modo and dn ~= nil and ult.dn ~= nil
+		and floor(dn) == floor(ult.dn) and floor(dw) == floor(ult.dw)
+	ult.t, ult.label, ult.modo, ult.dn, ult.dw = t0, t0 and t0.label, modo, dn, dw
+	return igual
+end
+
 local function latido()
 	if not (F and F:IsShown() and ui.flecha) then return end
+	-- (parado frente al mismo destino: nada que medir ni escribir, ni un texto nuevo)
+	if ui.flecha:IsShown() and sinCambio() then return end
 	local t, dist, tiempo
 	if ui.conFlecha and (compacto() or Rs.Plegada()) then t, dist, tiempo = textoFlecha() end
 	if (t ~= nil) ~= ui.flecha:IsShown() then Rs.Luego() return end

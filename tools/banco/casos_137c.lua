@@ -129,10 +129,13 @@ if C.grifo then
   UnitOnTaxi = function(u) return BANCO_GRIFO and u == "player" end
 end
 if C.fantasma then
+  -- Entras ya fantasma (un /reload siendo espíritu); al revivir manda el juego fiel
+  -- (fiel.lua: FIEL_MORIR, FIEL_LIBERAR, FIEL_VOLVER_AL_CUERPO).
   BANCO_FANTASMA = true
-  UnitIsDeadOrGhost = function(u) return BANCO_FANTASMA and u == "player" end
-  UnitIsGhost = function(u) return BANCO_FANTASMA and u == "player" end
-  UnitIsDead = function() return false end
+  local dog, g, d = UnitIsDeadOrGhost, UnitIsGhost, UnitIsDead
+  UnitIsDeadOrGhost = function(u, ...) if BANCO_FANTASMA and u == "player" then return true end return dog(u, ...) end
+  UnitIsGhost = function(u, ...) if BANCO_FANTASMA and u == "player" then return true end return g(u, ...) end
+  UnitIsDead = function(u, ...) if BANCO_FANTASMA and u == "player" then return false end return d(u, ...) end
 end
 
 -- Marcos seguros: el juego no deja moverlos, mostrarlos, esconderlos ni

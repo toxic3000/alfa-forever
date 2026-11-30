@@ -694,9 +694,22 @@ function K.Daltonico() return N.Ajuste and N.Ajuste("nucleo.daltonico") and true
 if N.Fabrica then N.Fabrica("nucleo", { letra = "normal" }) end
 K.NIVELES_LETRA = { "normal", "grande", "enorme" }
 local NIVEL = { normal = 0, grande = 1, enorme = 2 }
+-- 1.5.0 (rendimiento): K.NivelLetra y K.Estilo se leen por cada texto y cada forma
+-- (una página: ~800 lecturas de "ui.skin" y ~200 de cada ajuste de letra). Lo leído se
+-- recuerda durante el cuadro (GetTime) y se olvida con cualquier cambio de un ajuste
+-- (SETTING_CHANGED, abajo): el mismo valor, sin buscarlo cada vez.
+local memoT, memoNivel, memoEstilo
+local function memoVale()
+	local t = GetTime and GetTime() or nil
+	if t == nil or t ~= memoT then memoT, memoNivel, memoEstilo = t, nil, nil end
+end
+function K.OlvidarMemoAspecto() memoT, memoNivel, memoEstilo = nil, nil, nil end
 function K.NivelLetra()
+	memoVale()
+	if memoNivel then return memoNivel end
 	local v = NIVEL[N.Ajuste and N.Ajuste("nucleo.letra") or "normal"] or 0
 	if v == 0 and N.Ajuste and N.Ajuste("nucleo.letraGrande") then v = 1 end
+	if memoT then memoNivel = v end
 	return v
 end
 function K.LetraGrande() return K.NivelLetra() >= 1 end
@@ -708,6 +721,7 @@ function K.PonerNivelLetra(n)
 end
 -- Los dos ajustes de la mano: el interruptor de antes y los escalones.
 if N.Escuchar then
+	N.Escuchar("SETTING_CHANGED", function() K.OlvidarMemoAspecto() end)
 	N.Escuchar("SETTING_CHANGED", function(ruta)
 		if not (N.Ajuste and N.PonerAjuste) then return end
 		local letra, grande = N.Ajuste("nucleo.letra"), N.Ajuste("nucleo.letraGrande") and true or false
@@ -1144,8 +1158,12 @@ for _, e in ipairs(K.ESTILOS) do ESTILO[e.id] = e end
 -- muchísimo (cada pintado, cada corte).
 local ESTILO_DE = { classic = "clasico", cristal = "cristal", nocturno = "nocturno", fogata = "fogata" }
 function K.Estilo()
+	memoVale()
+	if memoEstilo then return memoEstilo end
 	local crudo = N.Ajuste and N.Ajuste("ui.skin")
-	return type(crudo) == "string" and ESTILO_DE[crudo] or "alfa"
+	local e = type(crudo) == "string" and ESTILO_DE[crudo] or "alfa"
+	if memoT then memoEstilo = e end
+	return e
 end
 function K.Clasico() return K.Estilo() == "clasico" end
 function K.Cristal() return K.Estilo() == "cristal" end

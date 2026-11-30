@@ -97,22 +97,28 @@ local function conCuerpo(yardas, fn)
       return 1, { x = w, y = 0, GetXY = function() return w, 0 end }
     end,
   }, { __index = Mp })
-  if V then V.Destino = function(map, x, y, nombre) puesto = { map = map, x = x, y = y, nombre = nombre } return {} end end
+  -- (1.5.0, paridad con la 1.4.6: la flecha al cuerpo va encima, con N.Viaje.Sostener)
+  local sostener = V and V.Sostener
+  if V then
+    V.Destino = function(map, x, y, nombre) puesto = { map = map, x = x, y = y, nombre = nombre } return {} end
+    V.Sostener = function(map, x, y, nombre) puesto = { map = map, x = x, y = y, nombre = nombre } return {} end
+  end
   local ok, e = pcall(fn, function() return puesto end)
   C_Map, C_DeathInfo = Mp, Di
-  if V then V.Destino = destino end
+  if V then V.Destino, V.Sostener = destino, sostener end
   if not ok then error(e, 0) end
 end
 
 step("Cuando caes: el consejo de Alfa, con números, una vez por caída", function()
-  local g, ul = UnitIsGhost, UnitLevel
-  UnitIsGhost = function() return true end
+  -- (la muerte en el orden del juego, fiel.lua: al liberar llega PLAYER_ALIVE siendo
+  -- fantasma; al volver al cuerpo, solo PLAYER_UNGHOST)
+  local ul = UnitLevel
   UnitLevel = function() return 30 end
   conCuerpo(230, function(puesto)
     local n = #dichos
     conLya(function()
-      FIRE_EVENT("PLAYER_DEAD")
-      FIRE_EVENT("PLAYER_ALIVE")
+      FIEL_MORIR()
+      FIEL_LIBERAR()
       RUN_TIMERS(3)
     end)
     local c = dijo("Tu cuerpo está a", n)
@@ -126,37 +132,36 @@ step("Cuando caes: el consejo de Alfa, con números, una vez por caída", functi
     local n2 = #dichos
     conLya(function() FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
     check(not dijo("ángel", n2), "Lya repitió el consejo en la misma caída")
-    FIRE_EVENT("PLAYER_UNGHOST")
+    FIEL_VOLVER_AL_CUERPO()
   end)
   -- Lejos y con debilidad corta comparada: conviene el ángel.
   conCuerpo(9000, function()
     local n3 = #dichos
-    conLya(function() FIRE_EVENT("PLAYER_DEAD") FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
+    conLya(function() FIEL_MORIR() FIEL_LIBERAR() RUN_TIMERS(3) end)
     local c3 = dijo("conviene el ángel", n3)
     check(c3 and c3.texto:find("10 min", 1, true), "lejos de tu cuerpo, Lya no dijo que conviene el ángel")
-    FIRE_EVENT("PLAYER_UNGHOST")
+    FIEL_ANGEL()
   end)
-  UnitIsGhost, UnitLevel = g, ul
+  UnitLevel = ul
 end)
 
 step("Cuando caes: a nivel bajo no quedas débil; apagado, nada", function()
-  local g, ul = UnitIsGhost, UnitLevel
-  UnitIsGhost = function() return true end
+  local ul = UnitLevel
   UnitLevel = function() return 8 end
   conCuerpo(400, function()
     local n = #dichos
-    conLya(function() FIRE_EVENT("PLAYER_DEAD") FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
+    conLya(function() FIEL_MORIR() FIEL_LIBERAR() RUN_TIMERS(3) end)
     local c = dijo("no quedas débil", n)
     check(c and c.acciones and c.acciones[1].texto == "Vuelve a tu cuerpo", "a nivel 8, falta «Vuelve a tu cuerpo» o «no quedas débil»")
-    FIRE_EVENT("PLAYER_UNGHOST")
+    FIEL_VOLVER_AL_CUERPO()
     A.Set("lya.muerte", false)
     local n2 = #dichos
-    conLya(function() FIRE_EVENT("PLAYER_DEAD") FIRE_EVENT("PLAYER_ALIVE") RUN_TIMERS(3) end)
+    conLya(function() FIEL_MORIR() FIEL_LIBERAR() RUN_TIMERS(3) end)
     check(not dijo("ángel", n2), "con lya.muerte apagado Lya dio el consejo")
     A.Set("lya.muerte", true)
-    FIRE_EVENT("PLAYER_UNGHOST")
+    FIEL_VOLVER_AL_CUERPO()
   end)
-  UnitIsGhost, UnitLevel = g, ul
+  UnitLevel = ul
 end)
 
 ---------------------------------------------------------------------------
@@ -219,9 +224,18 @@ step("La hora, la fiesta y el lugar: Lya lo dice, sin repetirse; apagado, nada",
   local r = math.random
   math.random = function(a, b) if a then return a end return 0.1 end
   local n2 = #dichos
-  conLya(function() Ly.Cerebro.DelMomento() end)
+  -- (Ahora.lua y Cerebro.lua guardan su math.random al cargar: el de arriba no les llega y
+  -- «a veces, esto primero» es al azar. Unas vueltas: alguna tiene que ser lo del momento.)
+  local momento = false
+  conLya(function()
+    for _ = 1, 30 do
+      Ly.Cerebro.DelMomento()
+      for i = n2 + 1, #dichos do if dichos[i].clase == "momento" then momento = true end end
+      if momento then break end
+    end
+  end)
   math.random = r
-  check(#dichos > n2 and dichos[#dichos].clase == "momento", "lo del momento no dijo la hora, la fiesta o el lugar")
+  check(momento, "lo del momento no dijo la hora, la fiesta o el lugar")
   A.Set("lya.momento", false)
   conLya(function() check(not Ah.Decir(true) and not Ah.Festejo(), "con lya.momento apagado Lya habló de la hora") end)
   A.Set("lya.momento", true)

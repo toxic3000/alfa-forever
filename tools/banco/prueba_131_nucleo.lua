@@ -251,13 +251,14 @@ step("Fin de mazmorra: caer y salir como espíritu no cierra la corrida; se cier
       check(r and r.nombre == "Uldaman", "no empezó la corrida al entrar")
       inicio = r and r.inicio
       check(N.HayTarea("lya.finMazmorra"), "adentro no corre «lya.finMazmorra»")
-      FIRE_EVENT("PLAYER_DEAD")
+      -- (1.5.0: la muerte en el orden del juego, fiel.lua: al liberar llega PLAYER_ALIVE
+      -- siendo fantasma; al volver al cuerpo, solo PLAYER_UNGHOST)
+      FIEL_MORIR()
       reloj = reloj + 15 * 60
       RUN_TIMERS(1)
       -- Cae el grupo y liberas el espíritu: apareces afuera, como espíritu.
       e.muerto, e.dentro = true, false
-      FIRE_EVENT("PLAYER_ALIVE")
-      FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
+      FIEL_LIBERAR()
       RUN_TIMERS(3)
       sigue = Fm.Corrida() ~= nil
       tareaAfuera = N.HayTarea("lya.finMazmorra")
@@ -267,7 +268,7 @@ step("Fin de mazmorra: caer y salir como espíritu no cierra la corrida; se cier
       e.dentro = true
       FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
       e.muerto = false
-      FIRE_EVENT("PLAYER_UNGHOST")
+      FIEL_VOLVER_AL_CUERPO()
       RUN_TIMERS(1)
       misma = Fm.Corrida() and Fm.Corrida().inicio == inicio
       reloj = reloj + 10 * 60
@@ -298,14 +299,14 @@ step("Fin de mazmorra: revivir afuera con el ángel cierra la corrida", function
       RUN_TIMERS(1)
       reloj = reloj + 8 * 60
       RUN_TIMERS(1)
-      FIRE_EVENT("PLAYER_DEAD")
+      FIEL_MORIR()
       e.muerto, e.dentro = true, false
-      FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
+      FIEL_LIBERAR()
       RUN_TIMERS(3)
       check(Fm.Corrida() ~= nil, "salir como espíritu cerró la corrida")
       -- El ángel: revives afuera.
       e.muerto = false
-      FIRE_EVENT("PLAYER_UNGHOST")
+      FIEL_ANGEL()
       RUN_TIMERS(3)
     end)
   end, "Uldaman")

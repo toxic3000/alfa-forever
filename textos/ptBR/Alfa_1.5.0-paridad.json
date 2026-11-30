@@ -1,0 +1,5 @@
+{
+ "%d. %s (%d de %d pasos)": "%d. %s (%d de %d passos)",
+ "No tienes la guía %s abierta: tienes %d.": "O guia %s não está aberto: você tem %d.",
+ "Estás en %s (mapa %s), en %s.": "Você está em %s (mapa %s), em %s."
+}

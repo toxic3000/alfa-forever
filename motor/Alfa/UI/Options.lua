@@ -3368,19 +3368,11 @@ end
 
 -- Una fila que abre algo cierra antes el menú Esc del juego (si el menú se
 -- abrió desde su botón Alfa); las que solo cambian de lista, no.
+-- 1.5.0 (la mancha del juego): ya no lo cierra Alfa (HideUIPanel desde Alfa dejaba
+-- el administrador de ventanas del juego con su mancha). El clic derecho del botón
+-- Alfa del Esc lo cierra con el botón del juego (GameMenu.lua, Be.CerrarDelJuego);
+-- si sigue abierto (en combate), Esc lo cierra.
 function O.SalirDelEsc(items)
-	for _, it in ipairs(items) do
-		local fn = it.onClick
-		if fn and not it.sub then
-			it.onClick = function(...)
-				local esc = _G.GameMenuFrame
-				if esc and esc:IsShown() then
-					if HideUIPanel then HideUIPanel(esc) else esc:Hide() end
-				end
-				return fn(...)
-			end
-		end
-	end
 	return items
 end
 
@@ -3644,6 +3636,15 @@ do
 		local Ruta = rawget(_G, "AlfaRuta")
 		if sub and (sub:lower() == "restablecer" or sub:lower() == "reset") and type(Ruta) == "table" and type(Ruta.Restablecer) == "function" then
 			Ruta.Restablecer()
+			return
+		end
+		-- 1.5.0 (paridad con la 1.4.6): sin ninguna guía, /alfa guia te deja elegir una
+		-- (como el selector de la 1.4.6), en vez de esconder el rastreador vacío.
+		local G = rawget(_G, "AlfaGuia")
+		local sinGuia = type(G) == "table" and type(G.Actual) == "function" and G.Actual() == nil
+		if sinGuia and type(Ruta) == "table" and type(Ruta.Asistente) == "function" then
+			B.Emitir("SHOW_FRAME")
+			Ruta.Asistente()
 			return
 		end
 		B.Emitir("TOGGLE_FRAME")
@@ -3936,18 +3937,34 @@ local function registerSettingsCategory()
 		-- code it would fail and blame Polestar. Leave it open then, and with
 		-- the gamepad interface, whose focus a panel closed from addon code
 		-- leaves blocked (ns.GamepadUI): B closes it.
+		-- 1.5.0 (la mancha del juego): Alfa nunca cierra la ventana de Ajustes del
+		-- juego (HideUIPanel desde Alfa la dejaba con su mancha). Con el ratón encima,
+		-- el botón seguro del Kit hace el clic de su botón «Cerrar» y después abre Alfa
+		-- (alfaTrasClic); sin él (en combate, con teclado o mando), se pide cerrarla.
 		local panel = SettingsPanel
-		if panel and panel.IsShown and panel:IsShown() and HideUIPanel then
-			if B.MandoActivo() then
-				B.Escribir(T("Cierra el menú del juego para ver la ventana de Alfa."))
-			elseif InCombatLockdown and InCombatLockdown() then
+		if panel and panel.IsShown and panel:IsShown() then
+			if InCombatLockdown and InCombatLockdown() then
 				B.Escribir(T("Cierra el menú del juego para ver la ventana de Alfa (en combate no se puede cerrar por ti)."))
 			else
-				HideUIPanel(panel)
+				B.Escribir(T("Cierra el menú del juego para ver la ventana de Alfa."))
 			end
 		end
 		mostrarVentana()
 	end, { primary = true })
+	O.BotonAjustesJuego = open
+	open:HookScript("OnShow", function(self)
+		if self.alfaConSeguro then return end
+		local Nu = rawget(_G, "AlfaNucleo")
+		local Kt = type(Nu) == "table" and Nu.Kit
+		if not (Kt and Kt.Seguro) then return end
+		Kt.Seguro(self, function()
+			local sp = rawget(_G, "SettingsPanel")
+			local c = type(sp) == "table" and rawget(sp, "CloseButton")
+			if not (type(c) == "table" and c.Click and sp:IsShown() and not B.MandoActivo()) then return nil end
+			return { type = "click", clickbutton = c }
+		end)
+		self.alfaTrasClic = function() mostrarVentana() end
+	end)
 	open:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -16)
 	local bien, categoria = pcall(Settings.RegisterCanvasLayoutCategory, canvas, "Alfa")
 	if not (bien and categoria) then return end

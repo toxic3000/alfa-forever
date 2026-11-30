@@ -184,8 +184,15 @@ local function recomendada(lista, nivel, lado)
 			-- en ellas: «Prepárame» sirve más ahí.
 			sort(cand, function(a, b) return a.p > b.p end)
 			for i = 1, min(3, #cand) do
-				local e = P.Estado(cand[i].d.key)
-				cand[i].p = cand[i].p + min(#e.recoger, 6) * 6 + (e.listas > 0 and 10 or 0)
+				-- 1.5.0 (paridad con la 1.4.6): solo entre las que te quedan a tu nivel (a 2 de su
+				-- mejor nivel o menos). Con los datos de Alfa, las Cuevas de los Lamentos (mejor a 20)
+				-- ganaban a nivel 23 al Castillo de Colmillo Oscuro (mejor a 23) por 6 misiones.
+				local d = cand[i].d
+				local best = mejorNivel(d.key) or floor(((d.minLevel or 1) + (d.maxLevel or d.minLevel or 60)) / 2)
+				if abs(best - nivel) <= 2 then
+					local e = P.Estado(d.key)
+					cand[i].p = cand[i].p + min(#e.recoger, 6) * 6 + (e.listas > 0 and 10 or 0)
+				end
 			end
 			local mejor = cand[1]
 			for i = 2, min(3, #cand) do if cand[i].p > mejor.p then mejor = cand[i] end end
@@ -204,10 +211,54 @@ local function recomendada(lista, nivel, lado)
 	if sig then return sig, "pronto" end
 	return nil
 end
+-- 1.5.0 (rendimiento): Hoy pregunta esto al pintarse. Los datos de Alfa
+-- (Alfa_Datos) no se cargan en ese cuadro (eran 50-100 ms y 10 MB la primera
+-- vez que abrías Alfa): se piden un momento después, fuera de combate, y Hoy se
+-- rehace al llegar (ALFA_DATOS_LISTOS, Inicio.lua).
+local pidioDatos = false
 V.Recomendada = function()
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and type(AD.Listo) == "function" and not AD.Listo() then
+		-- (en pelea nada; y solo si la ventana de Alfa sigue abierta un momento después)
+		local enPelea = InCombatLockdown and InCombatLockdown()
+		if not pidioDatos and not enPelea and C_Timer and C_Timer.After then
+			pidioDatos = true
+			C_Timer.After(1, function()
+				pidioDatos = false
+				local O = N.Ventana
+				local f = O and O.Marco and O.Marco()
+				if not (f and f.IsShown and f:IsShown()) then return end
+				if not (InCombatLockdown and InCombatLockdown()) and type(AD.Cargar) == "function" then pcall(AD.Cargar) end
+			end)
+		end
+		return nil
+	end
 	if not D.Listo() then return nil end
-	return recomendada(D.Lista(), D.Nivel(), D.Lado())
+	-- 1.5.0 (rendimiento): Hoy la pregunta dos veces al pintarse (su tarjeta y «Una
+	-- hora de caza») y cada una recorría las mazmorras de tu nivel con sus jefes: la
+	-- misma respuesta se guarda unos segundos (mientras no cambie tu nivel, tu bando,
+	-- dónde estás ni la mazmorra en la que estás).
+	local nivel, lado = D.Nivel(), D.Lado()
+	local aqui = D.MazmorraActual()
+	local ahora = GetTime and GetTime() or 0
+	local mapa
+	if C_Map and C_Map.GetBestMapForUnit then
+		local ok, v = pcall(C_Map.GetBestMapForUnit, "player")
+		mapa = ok and N.LeerNumero and N.LeerNumero(v) or nil
+	end
+	local m = V.memoRecomendada
+	if m and m.nivel == nivel and m.lado == lado and m.aqui == aqui and m.mapa == mapa and ahora - m.t < 10 then
+		return m.d, m.modo
+	end
+	local d, modo = recomendada(D.Lista(), nivel, lado)
+	V.memoRecomendada = { nivel = nivel, lado = lado, aqui = aqui, mapa = mapa, t = ahora, d = d, modo = modo }
+	return d, modo
 end
+-- (lo que cambia la respuesta la olvida al momento)
+for _, ev in ipairs({ "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD" }) do
+	N.Evento(ev, function() V.memoRecomendada = nil end)
+end
+N.Escuchar("ALFA_DATOS_LISTOS", function() V.memoRecomendada = nil end)
 
 ---------------------------------------------------------------------------
 -- Tarjetas de mazmorra

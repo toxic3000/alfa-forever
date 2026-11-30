@@ -611,15 +611,51 @@ function Ll.Servicio(cual)
 	return { c = mejor.c, wx = mejor.wx, wy = mejor.wy, mapa = mapa, x = x, y = y, yardas = math.sqrt(md) }
 end
 
+-- 1.5.0 (paridad con la 1.4.6: la flecha dice «Zikkel», no «Banco»): el PNJ banquero
+-- que está en ese lugar, de los datos de Alfa (AD.Info(id).es.banco). Los banqueros se
+-- juntan una vez por sesión, al pedirlo (un clic), nunca en combate.
+local BANDERA_SERVICIO = { banco = "banco" }
+local CERCA_PNJ = 40 -- yardas entre el punto del servicio y su PNJ
+local pnjServicio = {}
+local function pnjDe(cual, s)
+	local bandera = BANDERA_SERVICIO[cual]
+	local AD = rawget(_G, "AlfaDatos")
+	if not (bandera and s and type(AD) == "table" and type(AD.Cada) == "function" and type(AD.Info) == "function"
+		and type(AD.Mundo) == "function") then return nil end
+	local l = pnjServicio[cual]
+	if not l then
+		if (InCombatLockdown and InCombatLockdown()) or not Ll.PrepararDatos() then return nil end
+		l = {}
+		AD.Cada("pnj_info", function(id)
+			local i = AD.Info(id)
+			if i and i.es and i.es[bandera] then
+				for _, p in ipairs(AD.Mundo(id) or {}) do l[#l + 1] = { id = id, c = p.c, wx = p.wx, wy = p.wy } end
+			end
+		end)
+		pnjServicio[cual] = l
+	end
+	local mejor, md
+	for _, p in ipairs(l) do
+		if p.c == s.c then
+			local d = (p.wx - s.wx) ^ 2 + (p.wy - s.wy) ^ 2
+			if not md or d < md then mejor, md = p.id, d end
+		end
+	end
+	if mejor and md <= CERCA_PNJ * CERCA_PNJ then return mejor end
+	return nil
+end
+Ll.PnjDeServicio = pnjDe
+
 function Ll.IrServicio(cual, etiqueta)
 	if InCombatLockdown and InCombatLockdown() then return false, "combate" end
 	local s = Ll.Servicio(cual)
 	if not s then return false, "lejos" end
 	local V = N.Viaje
 	if not (s.mapa and V and V.Destino) then return false, "flecha" end
-	local t = V.Destino(s.mapa, s.x, s.y, etiqueta)
+	-- (con su PNJ, N.Viaje pone su nombre; mientras llega, la etiqueta: «Banco»)
+	local t = V.Destino(s.mapa, s.x, s.y, etiqueta, { pnj = pnjDe(cual, s), mundo = { c = s.c, wx = s.wx, wy = s.wy } })
 	if not t then return false, "flecha" end
-	if V.Empezar then V.Empezar(t, etiqueta) end
+	if V.Empezar then V.Empezar(t, t.label or etiqueta) end
 	return true
 end
 

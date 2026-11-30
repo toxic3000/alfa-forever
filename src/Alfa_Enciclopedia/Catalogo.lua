@@ -124,7 +124,17 @@ end
 -- Cada tipo: sus etapas { ids = fn -> lista, clase = fn(id) -> kind, calidad | nil }
 local function etapaObjetos(grupo)
 	local B = M.Base
-	return { ids = function() return B.IdsDe("catalogo") end, clase = function(id)
+	return { datos = "catalogo", ids = function() return B.IdsDe("catalogo") end, clase = function(id)
+		-- 1.5.0 (basura): solo la calidad y el grupo de su línea (AD.Campos) y si tiene
+		-- fuentes (AD.Tiene), sin armar su registro: eran dos tablas por objeto.
+		local D = AD()
+		if D.Campos and D.Tiene then
+			local calidad, g = D.Campos("catalogo", id, 3, 13)
+			if calidad == nil and g == nil and not D.Tiene("catalogo", id) then return nil end
+			local kind = B.KIND_DE_GRUPO[D.GRUPO and D.GRUPO[g or 0]] or "item"
+			if grupo and kind ~= grupo then return nil end
+			return kind, (calidad or 1) + 1 + (D.Tiene("fuentes", id) and 0 or 20)
+		end
 		local o = objeto(id)
 		if not o then return nil end
 		local kind = B.KIND_DE_GRUPO[o.grupo] or "item"
@@ -139,7 +149,7 @@ local ETAPAS = {
 	mascota = function() return { etapaObjetos("pet") } end,
 	pnj = function()
 		roles = {}
-		return { { ids = function() return M.Base.IdsDe("pnj") end, clase = function(id)
+		return { { datos = "pnj", ids = function() return M.Base.IdsDe("pnj") end, clase = function(id)
 			local r = info(id)
 			for _, rol in ipairs(M.Base.RolesDe(r)) do
 				local l = roles[rol]
@@ -150,16 +160,16 @@ local ETAPAS = {
 			return "npc", 0
 		end } }
 	end,
-	mision = function() return { { ids = function() return M.Base.IdsDe("misiones") end, clase = function() return "quest", 0 end } } end,
+	mision = function() return { { datos = "misiones", ids = function() return M.Base.IdsDe("misiones") end, clase = function() return "quest", 0 end } } end,
 	zona = function() return { { ids = function() return M.Base.Zonas() end, clase = function() return "zone", 0 end } } end,
 	raro = function()
 		return {
-			{ ids = function() return M.Base.IdsDe("pnj") end, clase = function(id)
+			{ datos = "pnj", ids = function() return M.Base.IdsDe("pnj") end, clase = function(id)
 				local r = info(id)
 				if r and RAROS[r.rango] then return "rare", 0 end
 				return nil
 			end },
-			{ ids = function() return M.Base.IdsDe("objetos_mundo") end, clase = function(id)
+			{ datos = "objetos_mundo", ids = function() return M.Base.IdsDe("objetos_mundo") end, clase = function(id)
 				local D = AD()
 				local ok, x = pcall(D.ObjetoMundoInfo, id)
 				if ok and x and x.clase == "cofre" then return "treasure", 0 end
@@ -180,14 +190,27 @@ end
 
 -- El orden de base: por nombre en tu idioma. Se ordenan cadenas (rápido, en C)
 -- con el número de fila al final de cada una; lo que aún no tiene nombre, al final.
-local function ordenar(c)
-	local claves = {}
-	for i = 1, c.n do
-		local s = c.nom[i] or ""
-		local corte = find(s, "\1", 2, true)
-		if corte then s = sub(s, corte + 1) end
-		if s == "" or s == " " then s = "\255" end
-		claves[i] = s .. "\0" .. format("%06d", i)
+local function clave(c, i)
+	local s = c.nom[i] or ""
+	local corte = find(s, "\1", 2, true)
+	if corte then s = sub(s, corte + 1) end
+	if s == "" or s == " " then s = "\255" end
+	return s .. "\0" .. format("%06d", i)
+end
+-- 1.5.0: las claves por partes (fin = { i, claves }); -> true al tenerlas todas.
+local function clavesPorPartes(c, fin)
+	local claves = fin.claves
+	while fin.i < c.n do
+		fin.i = fin.i + 1
+		claves[fin.i] = clave(c, fin.i)
+		if fin.i % 512 == 0 and not M.Sigue() then return fin.i >= c.n end
+	end
+	return true
+end
+local function ordenar(c, claves)
+	if not claves or #claves ~= c.n then
+		claves = {}
+		for i = 1, c.n do claves[i] = clave(c, i) end
 	end
 	sort(claves)
 	local orden = {}
@@ -210,24 +233,56 @@ function Cat.PonerNombre(tipo, kind, id, nombre)
 	return true
 end
 
+-- ¿Hay que esperar a los índices de AlfaDatos? (los pide si faltan; se arman en sus cuadros)
+function M.EsperaIndices()
+	local D = AD()
+	if not (D and D.PrepararIndices and D.IndicesListos) or D.IndicesListos() then return false end
+	D.PrepararIndices()
+	return D.LotesIndices and D.LotesIndices() and true or false
+end
+
 local function armar(tipo)
 	local B = M.DatosListos()
 	local t = M.TIPO[tipo]
 	local c = { n = 0, id = {}, nom = {}, q = {}, kinds = {}, k = {}, filaDe = {} }
 	local etapas = ETAPAS[tipo] and ETAPAS[tipo]() or {}
 	local e, lista, i = 0, nil, 0
+	local fin -- (al terminar las etapas: las claves del orden, por partes)
 	avance["cat:" .. tipo] = 0
 	return function()
 		if not B then return true end
+		-- 1.5.0 (rendimiento): los índices de AlfaDatos se arman en sus cuadros; si
+		-- se piden antes, se terminan de una vez (100+ ms): quien los usa (los que se
+		-- completan con sus registros: monturas y mascotas) los espera. Los objetos
+		-- no: su lista sale antes.
+		local D = AD()
+		if t.completar and M.EsperaIndices() then return "espera" end
 		local hechas = 0
 		while hechas < POR_PASO do
 			if not lista then
-				e = e + 1
+				local sig = etapas[e + 1]
+				-- (los ids del tipo, leídos por partes: el catálogo de objetos son ~2 MB)
+				if sig and sig.datos and D and D.PrepararIds and not D.PrepararIds(sig.datos, M.Sigue) then return false end
+				if not etapas[e + 1] and not etapas[e] then
+					-- (sigue ordenando por partes: ver abajo)
+				else
+					e = e + 1
+				end
 				if not etapas[e] then
-					if tipo == "pnj" and roles then B.PonerRoles(roles) roles = nil end
-					-- Un tipo puede sumar filas propias y sus datos (Coleccion.lua).
-					if t.completar then t.completar(c, B) end
-					ordenar(c)
+					if not fin then
+						fin = { i = 0, claves = {} }
+						if tipo == "pnj" and roles then B.PonerRoles(roles) roles = nil end
+					end
+					-- Un tipo puede sumar filas propias y sus datos (Coleccion.lua); por
+					-- partes: devuelve false mientras le falte (1.5.0).
+					if t.completar and not fin.completo then
+						if t.completar(c, B) == false then return false end
+						fin.completo = true
+						return false
+					end
+					-- 1.5.0 (rendimiento): las claves del orden, por partes (20 000 filas)
+					if not clavesPorPartes(c, fin) then return false end
+					ordenar(c, fin.claves)
 					col[tipo] = c
 					avance["cat:" .. tipo] = 1
 					return true
@@ -254,6 +309,8 @@ local function armar(tipo)
 				end
 			end
 			hechas = hechas + 1
+			-- (1.5.0: corta al acabarse el cuadro, no a las 400 filas)
+			if hechas % 32 == 0 and not M.Sigue() then break end
 		end
 		avance["cat:" .. tipo] = lista and #lista > 0 and (e - 1 + i / #lista) / max(1, #etapas) or avance["cat:" .. tipo]
 		return false
@@ -341,10 +398,22 @@ local function pasoFacetas()
 	return function()
 		local hasta = min(c.n, i + 1500)
 		for j = i + 1, hasta do
+			if j - i > 1 and j % 64 == 0 and not M.Sigue() then hasta = j - 1 break end
 			local id, kind = c.id[j], kindDe(c, j)
-			local o = M.Base.ObjetoRapido(id)
-			local cls, sb, iv, rq
-			if o then
+			-- 1.5.0 (basura): los seis números de su línea, sin armar su registro
+			local D = AD()
+			local o, cls, sb, iv, rq
+			if D and D.Campos and D.Tiene and D.Tiene("catalogo", id) then
+				local of, rg
+				cls, sb, iv, rq, of, rg = D.Campos("catalogo", id, 1, 2, 4, 5, 9, 10)
+				cls, sb, iv, rq = cls or 0, sb or 0, iv or 0, rq or 0
+				if of and of > 0 then c.skill[j] = of * 1000 + (rg or 0) end
+			else
+				o = M.Base.ObjetoRapido(id)
+			end
+			if cls then
+				-- (ya está)
+			elseif o then
 				cls, sb, iv, rq = o.clase, o.subclase, o.inv, o.req or 0
 				if o.oficio and o.oficio > 0 then c.skill[j] = o.oficio * 1000 + (o.rango or 0) end
 			else
@@ -374,14 +443,27 @@ local function pasoRegistros()
 	if I and I.Empezar then I.Empezar() end
 	return function()
 		if not B then return true end
+		if M.EsperaIndices() then return "espera" end
 		local hasta = min(c.n, i + 120)
 		for j = i + 1, hasta do
-			local rec = B.Item(c.id[j])
-			if rec and I and I.Objeto then I.Objeto(rec) end
+			if j - i > 1 and j % 8 == 0 and not M.Sigue() then hasta = j - 1 break end
+			local id = c.id[j]
+			local D = AD()
+			if I and I.ObjetoFuentes and D and D.Campos and D.FuentesDe then
+				-- 1.5.0 (basura): de las fuentes tal cual, sin armar el registro entero
+				local g, hechizo = D.Campos("catalogo", id, 13, 14)
+				local f = D.FuentesDe(id)
+				if not f and D.Fuentes then f = D.Fuentes(id) end
+				I.ObjetoFuentes(id, f, D.GRUPO and D.GRUPO[g or 0] == "recipe" and (hechizo or 0) > 0 and hechizo or nil)
+			else
+				local rec = B.Item(id)
+				if rec and I and I.Objeto then I.Objeto(rec) end
+			end
 		end
 		i = hasta
 		avance.registros = c.n > 0 and i / c.n or 1
 		if i >= c.n then
+			if I and I.TerminarPaso and not I.TerminarPaso(M.Sigue) then return false end
 			if I and I.Terminar then I.Terminar() end
 			return true
 		end

@@ -269,7 +269,16 @@ function B.Medir(b, tam)
 	-- Otra generación de pantalla o de letra: forzar (Forever guarda la de antes).
 	local forzar = (p.tam or 0) > 0
 	p.tam, p.gen, p.cara = tam, B.gen, cara
-	b:SetSize(tam, tam)
+	-- 1.5.0: una casilla en vivo es protegida (ContainerFrameItemButtonTemplate):
+	-- en pelea su tamaño no se toca (la pelea lo bloquea); lo de adentro, sí.
+	if p.vivo and M.EnCombate() then
+		if K.num(b:GetWidth(), 0) ~= tam then
+			p.tam = nil
+			N.FueraDeCombate("bolsas.refrescar", B.Refrescar)
+		end
+	else
+		b:SetSize(tam, tam)
+	end
 	local px = pixel(b)
 	p.icono:ClearAllPoints()
 	p.icono:SetPoint("TOPLEFT", b, "TOPLEFT", 2 * px, -2 * px)
@@ -444,12 +453,19 @@ end
 ---------------------------------------------------------------------------
 
 -- 1.5.0 (oleada 3): el objeto del paso vivo (AlfaComodidades, qol.bagGlow).
+-- (1.5.0, barrido de paridad: el objeto del paso se busca una vez por cuadro, no una
+-- por casilla: cada búsqueda recorre el paso y el diario y dejaba basura al abrir.)
+local pasoCuando, pasoObjeto
 function M.DelPaso(id)
 	local C = rawget(_G, "AlfaComodidades")
 	if not (id and type(C) == "table" and C.ObjetoDelPaso and C.Manda and C.On) then return false end
 	if not (C.Manda("bagGlow") and C.On("bagGlow")) then return false end
-	local ok, x = pcall(C.ObjetoDelPaso)
-	return ok and x == id or false
+	local ahora = GetTime and GetTime() or 0
+	if pasoCuando ~= ahora then
+		local ok, x = pcall(C.ObjetoDelPaso)
+		pasoCuando, pasoObjeto = ahora, ok and x or nil
+	end
+	return pasoObjeto == id
 end
 
 local function calidadColor(q)
@@ -775,6 +791,11 @@ function B.OtraVezTodo()
 end
 
 function B.Refrescar()
+	-- 1.5.0: en pelea, al terminar (las casillas en vivo son protegidas).
+	if M.EnCombate() then
+		N.FueraDeCombate("bolsas.refrescar", B.Refrescar)
+		return
+	end
 	B.gen = B.gen + 1
 	for b, p in pairs(partes) do
 		if (p.tam or 0) > 0 then B.Medir(b, p.tam) end

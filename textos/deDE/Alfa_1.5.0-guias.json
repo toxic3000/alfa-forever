@@ -54,5 +54,11 @@
  "Lo vende un comerciante: la flecha te lleva al más cercano.": "Ein Händler verkauft es: Der Pfeil führt dich zum nächsten.",
  "La flecha te lleva a donde sale más cerca de ti.": "Der Pfeil führt dich dorthin, wo es dir am nächsten zu finden ist.",
  "¿Qué diferencia hay entre una guía, Mis rutas, Mis planes y la ruta de entregas?": "Was ist der Unterschied zwischen einem Leitfaden, Meinen Routen, Meinen Plänen und der Abgaberoute?",
- "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "Ein Leitfaden führt dich Schritt für Schritt durch eine Zone. Meine Routen sind Wege, die du in Abschnitten baust (schnell leveln, Gold, dein Beruf), und Alfa folgt ihnen wie einem Leitfaden. Meine Pläne sind deine Ziele in deiner Reihenfolge: ein Gegenstand, Gold, ein Ort. Die Abgaberoute sammelt die Quests in deinem Log, um sie auf dem kürzesten Weg abzuschließen. Alles, was du offen hast, siehst du unter Pläne."
+ "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "Ein Leitfaden führt dich Schritt für Schritt durch eine Zone. Meine Routen sind Wege, die du in Abschnitten baust (schnell leveln, Gold, dein Beruf), und Alfa folgt ihnen wie einem Leitfaden. Meine Pläne sind deine Ziele in deiner Reihenfolge: ein Gegenstand, Gold, ein Ort. Die Abgaberoute sammelt die Quests in deinem Log, um sie auf dem kürzesten Weg abzuschließen. Alles, was du offen hast, siehst du unter Pläne.",
+ "Acepta una misión aquí": "Nimm hier eine Quest an",
+ "Entrega una misión aquí": "Gib hier eine Quest ab",
+ "Completa una misión aquí": "Erledige hier eine Quest",
+ "La flecha se ve.": "Der Pfeil ist zu sehen.",
+ "La flecha queda oculta. Vuelve con /alfa arrow.": "Der Pfeil ist ausgeblendet. Hol ihn mit /alfa arrow zurück.",
+ "La flecha vuelve a su lugar.": "Der Pfeil ist wieder an seinem Platz."
 }

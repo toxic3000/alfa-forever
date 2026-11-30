@@ -92,7 +92,7 @@ local function envolver(p)
 	if antes == nil or antes == p.alfaTipDP then return end
 	local nuevo
 	nuevo = function(tt)
-		if type(antes) == "function" then antes(tt) else tt:SetText(tostring(antes)) end
+		if type(antes) == "function" then antes(tt, p) else tt:SetText(tostring(antes)) end
 		if not prendido() then return end
 		local ok, linea = pcall(DP.Linea, p)
 		if ok and linea and type(tt.AddLine) == "function" then tt:AddLine(linea, 0.75, 0.78, 0.82) end

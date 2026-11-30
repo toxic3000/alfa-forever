@@ -123,8 +123,10 @@ PASO("1. Si el juego bloquea la casilla del banco, /alfa errores dice qué tení
   local msg = e and tostring(e.msg) or ""
   REVISA(msg:find("culpa=Alfa_Bolsas", 1, true), "el diagnóstico no dice a quién culpó el juego: " .. msg)
   REVISA(msg:find("alAbrir=oculto", 1, true), "el diagnóstico no dice que BankFrame estaba en el marco oculto al abrir: " .. msg)
-  REVISA(msg:find("SetParent(suyo)", 1, true) and msg:find("Raise", 1, true), "el diagnóstico no lista los toques de la visita: " .. msg)
-  REVISA(msg:find("soltado", 1, true), "el diagnóstico no dice que se soltó el banco con «Comprar»: " .. msg)
+  -- (1.5.0: «Comprar» ya no hace aparecer el banco del juego con la visita abierta: su
+  -- OnShow quedaba con la mancha de Alfa; ver prueba_150_bolsas_mancha.lua)
+  REVISA(msg:find("toques=ninguno", 1, true), "Alfa tocó el banco del juego en la visita: " .. msg)
+  REVISA(not msg:find("soltado", 1, true), "«Comprar» soltó el banco del juego con la visita abierta: " .. msg)
   REVISA(type(AlfaBolsas.DiagnosticoBanco) == "function" and AlfaBolsas.DiagnosticoBanco() ~= nil, "AlfaBolsas.DiagnosticoBanco no da el último")
   -- Otro bloqueo en la misma visita no repite la línea.
   FIRE_EVENT("ADDON_ACTION_BLOCKED", "Alfa_Bolsas", "C_Bank.PurchaseBankTab()")

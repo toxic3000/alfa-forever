@@ -148,7 +148,9 @@ end
 function V.NodosPorAprender(c, out)
 	out = out or {}
 	local n = 0
-	local red = P.Red()
+	-- 1.5.0 (carga contra la 1.4.6): mirar los vuelos que faltan no carga Alfa_Viajes (eso
+	-- pasa cuando hace falta una ruta); sin el paquete, ninguno todavía (ALFA_VIAJES_LISTOS avisa).
+	local red = V.Listo and V.Listo() and P.Red() or nil
 	local conocidos, faccion = P.Conocidos(), P.Faccion()
 	for _, nd in ipairs(red and red.lista or vacio) do
 		if nd.c == c and not conocidos[nd.id] and (nd.faccion == 3 or faccion == 0 or nd.faccion == faccion) and not nd.clase then

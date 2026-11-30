@@ -23,6 +23,10 @@ M.EN = {
 	["Compra %d de %s"] = "Buy %d %s",
 	["Fabrica %s"] = "Craft %s",
 	["la misión %d"] = "quest %d",
+	-- 1.5.0: sin el título de la misión todavía (nunca su número a la vista)
+	["Acepta una misión aquí"] = "Accept a quest here",
+	["Entrega una misión aquí"] = "Turn in a quest here",
+	["Completa una misión aquí"] = "Complete a quest here",
 	["lo que pide la ruta"] = "what the route needs",
 	["tu oficio"] = "your profession",
 	["Sigue la ruta"] = "Follow the route",

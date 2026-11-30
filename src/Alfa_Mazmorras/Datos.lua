@@ -182,9 +182,11 @@ local lista -- la lista armada, guardada mientras no cambien los datos ni los no
 local jefesCache = {} -- key -> { jefe, ... }
 local misionesCache = {} -- key -> { mision, ... }
 local porEncuentro -- encounterID -> key
+local mejorMemo = {} -- key -> el mejor nivel | false (D.MejorNivel)
 
 local function olvidarCaches()
 	lista, jefesCache, misionesCache, porEncuentro = nil, {}, {}, nil
+	mejorMemo = {}
 end
 D.OlvidarCaches = olvidarCaches
 
@@ -281,20 +283,32 @@ local function fila(mapa, key, AD)
 	for _, j in ipairs(m and m.jefes or {}) do if j.encuentro then jefes = jefes + 1 end end
 	for _ in pairs(jefesAprendidos(key)) do if not (m and #m.jefes > 0) then jefes = jefes + 1 end end
 	d.bosses = jefes > 0 and jefes or e.jefes
-	-- misiones por bando (para «hay N para ti»)
-	local qa, qh = 0, 0
-	for _, q in ipairs(m and m.misiones or {}) do
-		local lado = AD.Lado and AD.Lado(q)
-		if not lado then
-			local r = AD.Mision(q)
-			local ref = r and r.inicio and r.inicio[1]
-			local info = ref and ref > 0 and AD.Info and AD.Info(ref)
-			lado = info and info.lado or nil
-		end
-		if lado ~= "H" then qa = qa + 1 end
-		if lado ~= "A" then qh = qh + 1 end
+	-- misiones por bando (para «hay N para ti»). 1.5.0 (rendimiento): se cuentan la
+	-- primera vez que alguien las mira (d.quests), no al armar la lista: Hoy solo mira
+	-- las de tu nivel y armar la lista entera leía cientos de misiones al abrirlo.
+	if m and m.misiones and #m.misiones > 0 then
+		local misiones = m.misiones
+		setmetatable(d, { __index = function(t, k)
+			if k ~= "quests" then return nil end
+			local qa, qh = 0, 0
+			for _, q in ipairs(misiones) do
+				local lado = AD.Lado and AD.Lado(q)
+				if not lado then
+					local r = AD.Mision(q)
+					local ref = r and r.inicio and r.inicio[1]
+					local info = ref and ref > 0 and AD.Info and AD.Info(ref)
+					lado = info and info.lado or nil
+				end
+				if lado ~= "H" then qa = qa + 1 end
+				if lado ~= "A" then qh = qh + 1 end
+			end
+			local v = { A = qa, H = qh }
+			rawset(t, "quests", v)
+			return v
+		end })
+	else
+		d.quests = { A = 0, H = 0 }
 	end
-	d.quests = { A = qa, H = qh }
 	return d
 end
 
@@ -339,13 +353,21 @@ end
 -- 1.5.0: el nivel que mejor le va (dentro de su rango): uno abajo de la
 -- mediana del nivel de sus jefes de encuentro (de los datos), si cae en el rango;
 -- si no, la mitad del rango. nil sin rango.
+-- (1.5.0, rendimiento: se recuerda por mazmorra, mejorMemo; Hoy la pregunta al pintarse)
 function D.MejorNivel(key)
+	local memo = mejorMemo[key]
+	if memo ~= nil then return memo or nil end
+	local r = D.MejorNivelSinMemo(key)
+	if D.Listo() then mejorMemo[key] = r or false end
+	return r
+end
+function D.MejorNivelSinMemo(key)
 	local d = D.Info(key)
 	if not (d and d.minLevel) then return nil end
 	local lo, hi = d.minLevel, d.maxLevel or d.minLevel
 	local AD = datos()
 	local niveles = {}
-	for _, j in ipairs(D.Jefes(key)) do
+	for _, j in ipairs(D.Jefes(key, true)) do
 		local info = AD and AD.Info and j.npc and AD.Info(tonumber(j.npc))
 		if info and info.nivelMax and info.nivelMax > 0 and not j.rol then niveles[#niveles + 1] = info.nivelMax end
 	end
@@ -466,15 +488,18 @@ end
 -- Los jefes de una mazmorra, en orden, con sus consejos. El botín se calcula
 -- aparte (D.BotinDe) para que indexar los encuentros sea liviano.
 --   jefe = { id, orden, nombre, npc, objeto, nivel, encuentro, rol, final, misiones, consejos, indice }
-function D.Jefes(key)
+-- ligero: sin cargar el paquete de consejos (D.MejorNivel solo mira los niveles; la
+-- lista se rearma con ellos la próxima vez que alguien la pida entera).
+function D.Jefes(key, ligero)
 	if type(key) ~= "string" then return {} end
 	local c = jefesCache[key]
 	-- (una lista armada en combate sin los consejos se rearma al salir: ahí se cargan)
-	if c and not (c.sinConsejos and not consejosIntentado and not (InCombatLockdown and InCombatLockdown())) then return c end
+	if c and (ligero or not (c.sinConsejos and not consejosIntentado and not (InCombatLockdown and InCombatLockdown()))) then return c end
 	local AD = datos()
 	local mapa = MAPA_DE[key]
 	local m = AD and mapa and AD.Mazmorra(mapa) or nil
-	local conConsejos = cargarConsejos()
+	local conConsejos
+	if ligero then conConsejos = M.Consejos ~= nil and next(M.Consejos) ~= nil else conConsejos = cargarConsejos() end
 	local consejos = M.Consejos and M.Consejos[key]
 	local out = {}
 	local base = {}

@@ -43,11 +43,21 @@ local plano -- { marco, fondo, orillas, brillo }: el fondo plano para un menú c
 
 local function quiere() return B.Ajuste("ui.gameMenuButton") and not B.MandoActivo() end
 
-local function cerrarEsc()
+-- 1.5.0 (la mancha del juego): el menú Esc lo cierra el juego, nunca Alfa. Antes
+-- era HideUIPanel(GameMenuFrame) desde Alfa: el administrador de ventanas del juego
+-- quedaba con la mancha de Alfa (y en combate, bloqueado). Ahora, con el ratón
+-- encima, el botón seguro del Kit (K.Seguro) cubre al nuestro y el clic es del botón
+-- «Volver al juego» del propio menú (su OnClick corre como si lo hubieras tocado tú);
+-- luego sigue lo nuestro (alfaTrasClic). Sin él (en combate, con teclado), el menú
+-- se queda abierto: Esc lo cierra.
+local function cerrarDelJuego()
 	local m = rawget(_G, "GameMenuFrame")
-	if not (m and m:IsShown()) or B.MandoActivo() then return end
-	if HideUIPanel then HideUIPanel(m) else m:Hide() end
+	if not (m and m:IsShown()) or B.MandoActivo() then return nil end
+	local c = rawget(m, "closeButton") or rawget(_G, "GameMenuButtonContinue")
+	if not (type(c) == "table" and c.Click and c:IsShown()) then return nil end
+	return { type = "click", clickbutton = c, derecho = true }
 end
+Be.CerrarDelJuego = cerrarDelJuego
 
 local function globo(self)
 	local Mm = B.Minimapa
@@ -61,7 +71,6 @@ local function sinGlobo(self)
 end
 
 function Be.Abrir()
-	cerrarEsc()
 	B.Ocultar(false)
 	B.Emitir("SHOW_OPTIONS")
 end
@@ -87,6 +96,21 @@ local function crear(menu, plantilla)
 	end)
 	b:HookScript("OnEnter", globo)
 	b:HookScript("OnLeave", sinGlobo)
+	-- 1.5.0: con el ratón encima, el clic lo hace el botón «Volver al juego» del menú
+	-- (el juego cierra su menú) y después lo nuestro: el clic derecho, el menú de Alfa
+	-- en el centro (donde estaba el Esc, que ya se cerró).
+	local Nu = rawget(_G, "AlfaNucleo")
+	local K = type(Nu) == "table" and Nu.Kit
+	if K and K.Seguro then
+		K.Seguro(b, cerrarDelJuego)
+		b.alfaTrasClic = function(_, cual)
+			if cual == "RightButton" then
+				local V = B.Ventana
+				if V and V.MenuAlfa then return V.MenuAlfa(UIParent, { point = "CENTER", relPoint = "CENTER", x = 0, y = 0 }) end
+			end
+			return Be.Abrir()
+		end
+	end
 	b:Hide()
 	boton = b
 	return b

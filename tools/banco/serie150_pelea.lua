@@ -64,19 +64,28 @@ PASO("2. una guía cuyo paquete no ha cargado (y los datos de Alfa), en plena pe
   end
   REVISA(guia, "no hay una guía de la Horda con su paquete sin cargar")
   if not guia then return end
-  REVISA(not AD.Listo(), "los datos de Alfa ya cargaron al entrar (no deben: son pesados)")
+  -- 1.5.0: la guía que Alfa elige al entrar (como el juego) ya cargó los datos de Alfa unos
+  -- segundos después de entrar, FUERA de pelea (serie 9 revisa cuándo). Si aún no, que no carguen
+  -- en la pelea; y en ningún caso un paquete de Alfa carga en plena pelea (S.pesadoEnCombate).
+  local yaDatos = AD.Listo()
+  REVISA(#S.pesadoEnCombate == 0, "algo cargó en plena pelea al entrar: " .. table.concat(S.pesadoEnCombate, ", "))
   S.Combate(true)
   local i, por = G.Abrir(guia)
   REVISA(not i and por == "combate", "abrir la guía en pelea no esperó: " .. tostring(i) .. " " .. tostring(por))
-  REVISA(AD.Cargar() == false, "los datos de Alfa cargaron en plena pelea")
+  if not yaDatos then REVISA(AD.Cargar() == false, "los datos de Alfa cargaron en plena pelea") end
   TIEMPO(3)
   REVISA(not LOADED[paquete], "el paquete " .. paquete .. " cargó en plena pelea")
-  REVISA(not AD.Listo(), "los datos de Alfa cargaron en plena pelea")
+  if not yaDatos then REVISA(not AD.Listo(), "los datos de Alfa cargaron en plena pelea") end
+  REVISA(#S.pesadoEnCombate == 0, "cargó en plena pelea: " .. table.concat(S.pesadoEnCombate, ", "))
   sinBloqueos("la guía en pelea")
   S.Combate(false)
   TIEMPO(3)
   local a = G.Actual()
-  REVISA(a and a.id == guia, "al terminar la pelea no se abrió la guía pedida: " .. tostring(a and a.id))
+  -- (1.5.0: con la guía elegida al entrar, el rastreador está a la vista y, si el paso de la guía
+  -- pedida aún no se puede tomar, arma solo «Desbloquear» y lo pone delante: la pedida queda abierta)
+  local abierta = a and a.id == guia
+  for _, t in ipairs(G.Pestanas()) do if t.id == guia then abierta = true end end
+  REVISA(abierta, "al terminar la pelea no se abrió la guía pedida: " .. tostring(a and a.id))
   REVISA(LOADED[paquete], "al terminar la pelea no cargó el paquete " .. paquete)
   REVISA(AD.Listo(), "al terminar la pelea los datos de Alfa no cargaron (la flecha no sabría a dónde)")
   REVISA(N.Viaje.DestinoActual(), "la guía abierta tras la pelea no puso la flecha")

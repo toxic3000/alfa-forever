@@ -203,6 +203,49 @@ end
 
 function R.BancoTomado() return bancoTomado end
 
+---------------------------------------------------------------------------
+-- 1.5.0 (bolsas en pelea): la ventana de Alfa lleva dentro las casillas en vivo
+-- (ContainerFrameItemButtonTemplate, protegidas), así que en pelea el juego no deja
+-- mostrarla ni ocultarla. Si está cerrada al empezar la pelea, las bolsas del juego
+-- vuelven a su lugar (PLAYER_REGEN_DISABLED: justo antes del candado) y la tecla B
+-- abre las del juego, con sus objetos a un clic; al terminar, si quedaron abiertas,
+-- se cambian por la ventana de Alfa. Solo si ninguna del juego se cree abierta (así
+-- Alfa no tiene que cerrar ninguna: nada de Alfa corre dentro de su OnHide).
+---------------------------------------------------------------------------
+local delJuegoEnPelea = false
+function R.DelJuegoEnPelea() return delJuegoEnPelea end
+
+local function algunaAbierta(lista)
+	for _, f in ipairs(lista) do
+		if f.IsShown and f:IsShown() then return true end
+	end
+	return false
+end
+
+N.Evento("PLAYER_REGEN_DISABLED", function()
+	if delJuegoEnPelea or not R.Activo() or V.BolsasVisibles() then return end
+	local lista = marcosBolsas()
+	if algunaAbierta(lista) then return end
+	for _, f in ipairs(lista) do devolver(f) end
+	delJuegoEnPelea = true
+end)
+
+-- Al terminar: si las del juego quedaron abiertas, las cierra el jugador (Alfa nunca
+-- las oculta: su OnHide correría con la mancha de Alfa); mientras, la tecla B sigue
+-- siendo suya. Ya cerradas, vuelven al marco oculto (sin estar a la vista, nada de
+-- ellas corre).
+local function soltarLasDelJuego()
+	if not delJuegoEnPelea or (InCombatLockdown and InCombatLockdown()) then return end
+	local lista = marcosBolsas()
+	if algunaVisible(lista) then
+		M.Luego(1, soltarLasDelJuego)
+		return
+	end
+	delJuegoEnPelea = false
+	if R.Activo() then R.Aplicar() end
+end
+N.Evento("PLAYER_REGEN_ENABLED", soltarLasDelJuego)
+
 -- Para comprar otra casilla (C_Bank.PurchaseBankTab es restringida y solo la
 -- llama el juego): el banco de Blizzard abierto vuelve a la vista sin cerrar
 -- la visita (no se oculta: su OnHide la cerraría) y el jugador usa su botón.
@@ -231,6 +274,14 @@ function R.SoltarBanco()
 	if InCombatLockdown and InCombatLockdown() then return false end
 	local bank = bancoJuego()
 	if not bank then return false end
+	-- 1.5.0 (bug del juego real, «Alfa_Bolsas se ha bloqueado de una acción...»): el
+	-- banco del juego abierto dentro del marco oculto nunca vuelve a la vista desde
+	-- Alfa. Al cambiarlo de padre aparecía y su OnShow (elige la pestaña:
+	-- BankPanel.bankType) corría con la mancha de Alfa_Bolsas; el clic derecho en
+	-- cualquier objeto lee BankFrame:GetActiveBankType() antes de
+	-- C_Container.UseContainerItem, así que usar una poción quedaba prohibido hasta
+	-- /reload (y la compra de la casilla, bloqueada). Se pide la visita del juego.
+	if bank:GetParent() == oculto and bank:IsShown() then return false end
 	if bank:GetParent() == oculto then
 		local a = antes[bank]
 		bank:SetParent(a and a[1] or UIParent)
@@ -295,9 +346,12 @@ function R.PedirJuego()
 		R.UsarJuego(true, "pedido")
 		if visitaJuego then
 			decir(L["Ya tienes el banco del juego a la vista"], VOLVER)
-		else
-			R.SoltarBanco()
+		elseif R.SoltarBanco() then
 			decir(L["Aquí está el banco del juego"], L["Si el juego no te deja comprar la casilla, no pasa nada:"] .. " " .. VOLVER)
+		else
+			-- 1.5.0: el banco de Alfa está abierto: el del juego sale en la visita siguiente
+			-- (Alfa no lo hace aparecer: R.SoltarBanco).
+			decir(L["El banco del juego te espera"], VOLVER)
 		end
 		return true
 	end
@@ -414,6 +468,8 @@ end
 
 local function seguir(que, cual, marco)
 	if not R.Activo() then return end
+	-- 1.5.0: en pelea manda el juego con sus bolsas (ver «bolsas en pelea» arriba).
+	if delJuegoEnPelea then return end
 	local ahora = GetTime and GetTime() or 0
 	if rafaga ~= ahora then
 		rafaga = ahora

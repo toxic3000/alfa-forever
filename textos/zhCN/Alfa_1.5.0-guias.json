@@ -54,5 +54,11 @@
  "Lo vende un comerciante: la flecha te lleva al más cercano.": "商人有售：箭头会带你去最近的那个。",
  "La flecha te lleva a donde sale más cerca de ti.": "箭头会带你去离你最近的掉落处。",
  "¿Qué diferencia hay entre una guía, Mis rutas, Mis planes y la ruta de entregas?": "指南、我的路线、我的计划和交付路线有什么区别？",
- "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "指南会带你一步步走完一个区域。我的路线是你分段规划的路（快速升级、金币、你的专业），Alfa 会像指南一样带你走。我的计划是按你的顺序排列的目标：一件物品、金币、一个地点。交付路线会把你任务日志里的任务按最短的路收尾。你打开的所有内容都在“计划”里。"
+ "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "指南会带你一步步走完一个区域。我的路线是你分段规划的路（快速升级、金币、你的专业），Alfa 会像指南一样带你走。我的计划是按你的顺序排列的目标：一件物品、金币、一个地点。交付路线会把你任务日志里的任务按最短的路收尾。你打开的所有内容都在“计划”里。",
+ "Acepta una misión aquí": "在这里接一个任务",
+ "Entrega una misión aquí": "在这里交一个任务",
+ "Completa una misión aquí": "在这里完成一个任务",
+ "La flecha se ve.": "箭头已显示。",
+ "La flecha queda oculta. Vuelve con /alfa arrow.": "箭头已隐藏。用 /alfa arrow 找回。",
+ "La flecha vuelve a su lugar.": "箭头已回到原位。"
 }

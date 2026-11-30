@@ -1066,15 +1066,28 @@ function K.EsNuevo(clave)
 	return v ~= nil and v == N.VersionBase()
 end
 
+-- 1.5.0 (rendimiento): el fondo de la fila bajo el ratón se arma la primera vez que
+-- se necesita (antes, una textura escondida por cada fila de cada página).
+local function sobreDe(f)
+	local s = rawget(f, "Sobre")
+	if not s then
+		s = K.Plano(f, "elevado", "BACKGROUND", 0)
+		s:SetAllPoints(f)
+		s:Hide()
+		f.Sobre = s
+	end
+	return s
+end
 local function filaEncima(self)
 	if self.alfaClicable and self.alfaActivaP ~= false then
-		self.Sobre:Show()
+		sobreDe(self):Show()
 	end
 	local porque = self.alfaPorqueFila
 	if porque then K.MostrarInfo(self, self.alfaDatos.titulo, K.Tenir("aviso", porque)) end
 end
 local function filaFuera(self)
-	self.Sobre:Hide()
+	local s = rawget(self, "Sobre")
+	if s then s:Hide() end
 	if self.alfaPorqueFila then K.OcultarInfo(self) end
 end
 local function filaClic(self, boton)
@@ -1097,9 +1110,6 @@ function K.FilaAjuste(padre, opts)
 	-- 1.4.8 (U20/U21): el ratón de la fila (los scripts antes de EnableMouse:
 	-- 1.4.1). Solo toma el clic con un interruptor o si está apagada con su porqué.
 	f.alfaClicable = esInterruptor(f.Control) and opts.sinClicFila ~= true
-	f.Sobre = K.Plano(f, "elevado", "BACKGROUND", 0)
-	f.Sobre:SetAllPoints(f)
-	f.Sobre:Hide()
 	f:SetScript("OnEnter", filaEncima)
 	f:SetScript("OnLeave", filaFuera)
 	f:SetScript("OnMouseUp", filaClic)
@@ -1137,7 +1147,7 @@ function K.FilaAjuste(padre, opts)
 		if self.alfaActivaP ~= activa then
 			self.alfaActivaP = activa
 			self:SetAlpha(activa and 1 or 0.45)
-			if not activa then self.Sobre:Hide() end
+			if not activa and rawget(self, "Sobre") then self.Sobre:Hide() end
 		end
 		-- 1.4.8 (U21): apagada, el porqué (en su globo y en el de su control).
 		local porque = not activa and K.PorQueFilaApagada(self) or nil

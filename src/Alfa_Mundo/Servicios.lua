@@ -34,7 +34,7 @@ M.Servicios = Sv
 
 local CAPA_E, CAPA_P = "mundo.entrenadores", "mundo.provisiones"
 Sv.CAPA_E, Sv.CAPA_P = CAPA_E, CAPA_P
-local PRESUPUESTO_MS = 3
+local PRESUPUESTO_MS = 1 -- (1.5.0: los tres índices del mapa, 3 ms entre todos: el mapa se mueve suave mientras se arman)
 local CERCA = 3   -- % del mapa: dos apariciones del mismo PNJ así de juntas son una
 local RIDING = 762
 -- La clase del juego (UnitClass) -> su número en las bases (trainer_class).
@@ -145,8 +145,14 @@ local function comida(D, id)
 	v = false
 	local lista = D.Vende and D.Vende(id)
 	for _, e in ipairs(lista or {}) do
-		local o = D.ObjetoInfo and D.ObjetoInfo(e.id)
-		if o and (o.tipo == "comida" or o.tipo == "agua") then v = true break end
+		-- 1.5.0 (basura): el tipo del objeto en crudo (3.º campo: 3 comida, 4 agua), sin su ficha
+		if D.Campos then
+			local t = D.Campos("objetos_info", e.id, 3)
+			if t == 3 or t == 4 then v = true break end
+		else
+			local o = D.ObjetoInfo and D.ObjetoInfo(e.id)
+			if o and (o.tipo == "comida" or o.tipo == "agua") then v = true break end
+		end
 	end
 	vendeComida[id] = v
 	return v
@@ -154,20 +160,37 @@ end
 
 -- Lo que hace un PNJ para ti: e | nil
 local function leer(D, id, clase)
-	local i = D.Info(id)
-	if not (i and i.es) then return nil end
-	local e = { id = id }
-	local algo = false
-	if i.es.entrena and i.entrenador then
-		if i.entrenador.tipo == 0 and clase and i.entrenador.clase == clase then e.clase, algo = true, true end
-		if i.entrenador.tipo == 2 then
+	-- 1.5.0 (paridad con la 1.4.6, basura): sin banderas (no entrena, no repara, no vende) no hay
+	-- nada que leer: se mira en crudo antes de que D.Info guarde una tabla por cada PNJ.
+	-- 1.5.0 (basura): las banderas y el instructor en crudo (AD.Campos: banderas 4,
+	-- tipo y clase del instructor 5 y 6), sin armar la ficha del PNJ (AD.Info).
+	local entrena, repara, vende, tipoE, claseE
+	local B = D.BANDERAS
+	if D.Campos and B then
+		local banderas
+		banderas, tipoE, claseE = D.Campos("pnj_info", id, 4, 5, 6)
+		banderas = banderas or 0
+		if banderas == 0 then return nil end
+		local function con(x) return x and math.floor(banderas / x) % 2 == 1 end
+		entrena, repara, vende = con(B.entrena), con(B.repara), con(B.vende)
+		tipoE = tipoE or 0
+	else
+		local i = D.Info(id)
+		if not (i and i.es) then return nil end
+		entrena, repara, vende = i.es.entrena, i.es.repara, i.es.vende
+		tipoE, claseE = i.entrenador and i.entrenador.tipo, i.entrenador and i.entrenador.clase
+	end
+	local e
+	if entrena and tipoE then
+		if tipoE == 0 and clase and claseE == clase then e = e or { id = id } e.clase = true end
+		if tipoE == 2 then
 			local _, oficio = Sv.Datos(id)
-			if oficio then e.oficio, algo = oficio, true end
+			if oficio then e = e or { id = id } e.oficio = oficio end
 		end
 	end
-	if i.es.repara then e.reparar, algo = true, true end
-	if i.es.vende and comida(D, id) and not (e.clase or e.oficio) then e.comida, algo = true, true end
-	if not algo or not teAtiende(id) then return nil end
+	if repara then e = e or { id = id } e.reparar = true end
+	if vende and not (e and (e.clase or e.oficio)) and comida(D, id) then e = e or { id = id } e.comida = true end
+	if not e or not teAtiende(id) then return nil end
 	return e
 end
 
@@ -206,18 +229,27 @@ local function paso()
 	if not b then return end
 	local D = datos()
 	if not D then leyendo = nil return end
+	-- 1.5.0 (rendimiento): solo pinta en un mapa; con los dos cerrados se pausa
+	-- y sigue al abrir uno (Indexar). Antes seguía detrás de lo que abrías después.
+	if M.MapaAbierto and not M.MapaAbierto() then b.pausado = true return end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.servicios", function() N.Despues(0, paso) end)
 		return
 	end
-	local t0 = reloj()
+	-- 1.5.0 (rendimiento): el cuadro es de todos (N.Tarea, Reloj.lua): antes cada índice
+	-- del mapa tomaba sus 3 ms aparte (tres a la vez: 9 ms más lo demás).
+	local Tr = N.Tarea
+	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
 	while b.i <= #b.ids do
 		local id = b.ids[b.i]
 		local ok, e = pcall(leer, D, id, b.clase)
 		if ok and e then pcall(anotar, b.porZona, D, e) end
 		b.i = b.i + 1
+		-- (y nunca más de PRESUPUESTO_MS propios: es un índice de fondo, sin prisa)
+		if Tr and Tr.Sigue and not Tr.Sigue(t0) then break end
 		if reloj() - t0 >= PRESUPUESTO_MS then break end
 	end
+	if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
 	if b.i <= #b.ids then N.Despues(0, paso) return end
 	indice = b.porZona
 	leyendo = nil
@@ -229,7 +261,10 @@ end
 -- Lee los datos (una vez por sesión); `listo` al terminar. -> true si ya estaban.
 function Sv.Indexar(listo)
 	if indice then if listo then listo() end return true end
-	if leyendo then return false end
+	if leyendo then
+		if leyendo.pausado then leyendo.pausado = nil N.Despues(0, paso) end
+		return false
+	end
 	local D = datos()
 	if not D or not (prendida(CAPA_E) or prendida(CAPA_P)) then return false end
 	-- Solo los que tienen algo que ofrecer (ServiciosDatos los trae a todos): pocos.
@@ -351,6 +386,13 @@ function Sv.Refrescar()
 	local zona = M.Descubrir and M.Descubrir.Zona()
 	local e, p = prendida(CAPA_E), prendida(CAPA_P)
 	if not ((e or p) and zona) then Pins.Limpiar(CAPA_E) Pins.Limpiar(CAPA_P) return end
+	-- (1.5.0, carga contra la 1.4.6: sus pines son del mapa; el índice se arma con un mapa
+	-- abierto, no porque la guía cargó los datos al entrar)
+	if not indice and M.MapaAbierto and not M.MapaAbierto() then
+		Pins.Limpiar(CAPA_E)
+		Pins.Limpiar(CAPA_P)
+		return
+	end
 	if not Sv.Indexar() and not indice then
 		Pins.Limpiar(CAPA_E)
 		Pins.Limpiar(CAPA_P)

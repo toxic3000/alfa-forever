@@ -67,6 +67,10 @@ TRANSPORTES = {
 }
 # El tranvía: sus dos entradas (portales al mapa 369) se juntan en un solo transporte
 # Ventormenta - Forjaz; viaje = el de un carro en la red de CMaNGOS + dos pantallas de carga.
+# Portales de afuera a afuera que un jugador sí usa (el de Darnassus y Rut'theran). Los demás de la
+# base son de prueba (1103/1104: Bahía del Botín <-> Forjaz) o caídas (942-944, Las Mil Agujas):
+# con ellos la flecha armaba rutas sin sentido (1.5.0, prueba_150_rutas_sanas).
+PORTALES_AFUERA = (527, 542)
 TRANVIA_ENTRADAS = (2173, 2175)  # areatrigger: Ventormenta y Forjaz (entradas al mapa 369)
 TRANVIA_ID = 176080              # un carro del tranvía (para nombrarlo)
 TRANVIA_PERIODO = 120000         # ms entre carros en un mismo andén (se aprende al jugar)
@@ -233,6 +237,8 @@ def portales(v, plantillas):
         a_ = (r["target_map"], r["target_position_x"], r["target_position_y"])
         if de[0] == a_[0] and dist(de[1:], a_[1:]) < 30:
             continue  # se queda en el mismo lugar
+        if de[0] in CONTINENTES and a_[0] in CONTINENTES and i not in PORTALES_AFUERA:
+            continue  # 1.5.0 (prueba_150_rutas_sanas): de afuera a afuera solo los de verdad (no los de prueba de la base)
         out.append({"id": i, "a": de, "b": a_, "nivel": r["required_level"] or 0})
     return out
 

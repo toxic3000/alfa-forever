@@ -280,6 +280,9 @@ function R.Bolsas()
 			t = t + (num(C.GetContainerNumSlots(bag)) or 0)
 		end
 	end
+	-- 1.5.0 (paridad con la 1.4.6): al entrar el juego aún no dice cuántas casillas hay
+	-- (0 de 0); eso no es «llenas», es «aún no se sabe» (el contador del motor lo cuidaba).
+	if t <= 0 then return nil end
 	return f, t
 end
 

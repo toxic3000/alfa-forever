@@ -111,15 +111,24 @@ end
 
 -- 1.4.0 (45): la flecha dice «Vuelve a tu cuerpo» y, debajo, cuánto tardas
 -- corriendo (la flecha lo calcula sola); al revivir se quita si sigue ahí.
+-- 1.5.0 (paridad con la 1.4.6): va ENCIMA de lo que había (N.Viaje.Sostener, la
+-- capa del cuerpo, la misma que usa Comodidades/Fantasma.lua): al revivir se deja
+-- de sostener y la flecha vuelve sola a lo de antes (el paso de la guía o lo que
+-- pusiste a mano). Antes era un destino propio y borraba lo tuyo.
 local flechaCuerpo -- el destino que puso Lya
 function Mu.Flecha(c)
 	c = c or Mu.Consejo()
 	local Nav = N.Viaje
-	if not (type(c) == "table" and c.mapa and c.x and c.y and type(Nav) == "table" and type(Nav.Destino) == "function") then return false end
+	if not (type(c) == "table" and c.mapa and c.x and c.y and type(Nav) == "table") then return false end
 	local nombre = L["Vuelve a tu cuerpo"]
 	if c.cuerpoSeg and c.cuerpoSeg > 0 then nombre = format(L["Vuelve a tu cuerpo (%s corriendo)"], tiempo(c.cuerpoSeg)) end
-	local t = Nav.Destino(c.mapa, c.x, c.y, nombre)
-	if t and type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, L["Vuelve a tu cuerpo"], L["Lya"], "arrive") end
+	local t
+	if type(Nav.Sostener) == "function" then
+		t = Nav.Sostener(c.mapa, c.x, c.y, nombre)
+	elseif type(Nav.Destino) == "function" then
+		t = Nav.Destino(c.mapa, c.x, c.y, nombre)
+		if t and type(Nav.Empezar) == "function" then pcall(Nav.Empezar, t, L["Vuelve a tu cuerpo"], L["Lya"], "arrive") end
+	end
 	flechaCuerpo = t or nil
 	return t and true or false
 end
@@ -128,9 +137,18 @@ end
 function Mu.QuitarFlecha()
 	local Nav = N.Viaje
 	if not (flechaCuerpo and type(Nav) == "table" and type(Nav.DestinoActual) == "function") then flechaCuerpo = nil return false end
-	local ok, t = pcall(Nav.DestinoActual)
 	local quitada = false
-	if ok and t == flechaCuerpo and type(Nav.Borrar) == "function" then quitada = pcall(Nav.Borrar) end
+	local ok, t = pcall(Nav.DestinoActual)
+	if ok and t == flechaCuerpo and type(Nav.Retenido) == "function" and Nav.Retenido() and type(Nav.DejarDeSostener) == "function" then
+		-- (lo sostenido es el cuerpo: se suelta y vuelve lo de abajo)
+		quitada = pcall(Nav.DejarDeSostener)
+	elseif type(Nav.SoltarEste) == "function" then
+		-- (una flecha vieja puesta como destino propio, aunque otro esté encima)
+		local ok2, si = pcall(Nav.SoltarEste, flechaCuerpo)
+		quitada = ok2 and si or false
+	elseif ok and t == flechaCuerpo and type(Nav.Borrar) == "function" then
+		quitada = pcall(Nav.Borrar)
+	end
 	flechaCuerpo = nil
 	return quitada
 end
@@ -186,7 +204,8 @@ end
 
 -- Al liberar el espíritu el juego te devuelve "vivo" como espíritu.
 N.Evento("PLAYER_ALIVE", function()
-	if not esEspiritu() then dicho = false return end
+	-- (te revivió alguien o el ángel: vivo y no espíritu, la flecha al cuerpo sobra)
+	if not esEspiritu() then dicho = false Mu.QuitarFlecha() return end
 	turno = turno + 1
 	local mio = turno
 	-- Que el motor alcance a decidir (revisa cada segundo).

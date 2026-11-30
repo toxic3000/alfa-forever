@@ -40,7 +40,7 @@ M.Peligros = Pe
 
 local CAPA, CAPA_RAROS = "mundo.peligros", "mundo.raros"
 Pe.CAPA, Pe.CAPA_RAROS = CAPA, CAPA_RAROS
-local PRESUPUESTO_MS = 3 -- por cuadro
+local PRESUPUESTO_MS = 1 -- por cuadro (1.5.0: los tres índices del mapa, 3 ms entre todos)
 local PINES = 40
 local PINES_RAROS = 30
 local GRUPO = 6 -- 1.4.0 (72): % del mapa: los peligros más juntos que esto van en un solo pin con su número
@@ -126,6 +126,12 @@ end
 -- juego o lo aprendido (si no, el cuadro dice su tipo y su nivel).
 local RANGO = { [1] = { elite = true }, [2] = { elite = true, rare = true }, [4] = { rare = true } }
 local function deDatos(D, id)
+	-- 1.5.0 (paridad con la 1.4.6, basura): el rango y las banderas en crudo antes de armar la ficha
+	-- (D.Info guarda una tabla por PNJ: recorrer los 30 000 dejaba ~30 MB por armar este índice).
+	if D.Campos then
+		local rango, banderas = D.Campos("pnj_info", id, 1, 4)
+		if not RANGO[rango or 0] or (banderas or 0) ~= 0 then return nil end
+	end
 	local info = D.Info(id)
 	local r = info and RANGO[info.rango]
 	if not r or (info.banderas or 0) ~= 0 then return nil end
@@ -201,18 +207,27 @@ local function paso()
 	if not b then return end
 	local D = datos()
 	if not D then armando = nil return end
+	-- 1.5.0 (rendimiento): solo pinta en un mapa; con los dos cerrados se pausa
+	-- y sigue al abrir uno (Indexar). Antes seguía detrás de lo que abrías después.
+	if M.MapaAbierto and not M.MapaAbierto() then b.pausado = true return end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.peligros", function() N.Despues(0, paso) end)
 		return
 	end
-	local t0 = reloj()
+	-- 1.5.0 (rendimiento): el cuadro es de todos (N.Tarea, Reloj.lua): antes cada índice
+	-- del mapa tomaba sus 3 ms aparte (tres a la vez: 9 ms más lo demás).
+	local Tr = N.Tarea
+	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
 	while b.i <= #b.ids do
 		local id = b.ids[b.i]
 		local ok, n = pcall(deDatos, D, id)
 		if ok and n then anotar(b.porZona, id, n, b.raros) end
 		b.i = b.i + 1
+		-- (y nunca más de PRESUPUESTO_MS propios: es un índice de fondo, sin prisa)
+		if Tr and Tr.Sigue and not Tr.Sigue(t0) then break end
 		if reloj() - t0 >= PRESUPUESTO_MS then break end
 	end
+	if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
 	if b.i > #b.ids then
 		indice, raros = b.porZona, b.raros
 		armando = nil
@@ -227,7 +242,10 @@ end
 -- Arma el índice (una vez, con AlfaDatos ya cargado); `listo` al terminar.
 function Pe.Indexar(listo)
 	if indice then if listo then listo() end return true end
-	if armando then return false end
+	if armando then
+		if armando.pausado then armando.pausado = nil N.Despues(0, paso) end
+		return false
+	end
 	local D = datos()
 	if not D then return false end
 	local ids = {}
@@ -492,7 +510,9 @@ function Pe.Refrescar()
 	if not indice then
 		Pins.Limpiar(CAPA)
 		Pins.Limpiar(CAPA_RAROS)
-		Pe.Indexar()
+		-- (1.5.0, carga contra la 1.4.6: sus pines son del mapa; el índice se arma con un mapa
+		-- abierto, no porque la guía cargó los datos al entrar)
+		if M.MapaAbierto == nil or M.MapaAbierto() then Pe.Indexar() end
 		return
 	end
 	poner(Pins, CAPA, p and pines(zona) or nil)

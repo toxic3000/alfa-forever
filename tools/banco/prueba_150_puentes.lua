@@ -38,6 +38,15 @@ Cl.PosicionJugador = function() return c, wx, wy end
 Cl.EnInstancia = function() return false end
 Cl.EnVuelo = function() return false end
 local function pasos(n) for _ = 1, n or 2 do TIEMPO(1) end end
+-- (Al entrar, Alfa eligió la guía de este orco, como en el juego, y su paso tiene la flecha:
+-- esta escena prueba lo puesto a mano y lo que llega a TomTom, así que la cierra antes.)
+do
+  local G0 = rawget(_G, "AlfaGuia")
+  while G0 and G0.Pestanas and #G0.Pestanas() > 0 do G0.CerrarPestana(1, true) end
+  pasos(2)
+  puntos, vivos, quitados = {}, {}, 0
+  juego.p = nil
+end
 
 PASO("1. «Copiar a TomTom»: el destino de Alfa, y solo el de Alfa", function()
   REVISA(N.Ajuste("nav.tomtom") == true, "«Copiar a TomTom» no viene prendido")

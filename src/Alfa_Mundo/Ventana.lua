@@ -120,7 +120,25 @@ local function tope(u, v)
 	local vw, vh = tamVista()
 	local base = min(vw / Wm, vh / Hm)
 	if not (base > 0) then return Z_MAX end
-	return max(Z_MIN * 2, min(Z_MAX, NITIDEZ * d / pixeles() / base))
+	local px = pixeles()
+	local t = NITIDEZ * d / px / base
+	-- 1.5.0 (paridad): y ninguna zona que quede a la vista se estira de más (antes solo la
+	-- del centro: una vecina de arte más chico salía a 2,2 veces). Dos vueltas: al alejar,
+	-- la vista se ensancha y puede entrar otra.
+	if Lz.DensidadMin then
+		for _ = 1, 2 do
+			local k = base * t
+			local hu, hv = vw / (2 * k * Wm), vh / (2 * k * Hm)
+			local dm = Lz.DensidadMin(u - hu, v - hv, u + hu, v + hv)
+			if type(dm) == "number" and dm > 0 and dm < d then
+				d = dm
+				t = NITIDEZ * d / px / base
+			else
+				break
+			end
+		end
+	end
+	return max(Z_MIN * 2, min(Z_MAX, t))
 end
 
 -- Un zoom pedido en (u, v): si pasa del tope, no acerca más que eso (pero
@@ -922,6 +940,13 @@ end
 
 function V.Cerrar() if F then F:Cerrar() end end
 function V.Visible() return F and F:IsShown() or false end
+-- 1.5.0 (carga contra la 1.4.6): ¿algún mapa a la vista (el de Alfa o el del juego)? Lo que
+-- solo pinta en el mapa (Peligros, Servicios) arma sus índices entonces, no al entrar.
+function M.MapaAbierto()
+	if V.Visible() then return true end
+	local w = rawget(_G, "WorldMapFrame")
+	return w ~= nil and w.IsShown ~= nil and w:IsShown() and true or false
+end
 function V.Alternar(mapa)
 	if V.Visible() then V.Cerrar() else V.Abrir(mapa) end
 end
@@ -1024,6 +1049,12 @@ API.Cerrar = V.Cerrar
 -- Las zonas (y ciudades) que el mapa continuo muestra ahora con su arte, o
 -- nil si está cerrado: así un módulo publica sus pines solo de lo que se ve
 -- (Recolección). 1.1.8.
+-- 1.5.0: el zoom del mapa de Alfa ahora (el de las capas: Capas.lua `zoom`), o nil cerrado.
+API.ZoomVista = function()
+	if not (F and F:IsShown()) then return nil end
+	return M.Marcas and M.Marcas.Zoom and M.Marcas.Zoom() or nil
+end
+
 API.ZonasALaVista = function()
 	if not (F and F:IsShown()) then return nil end
 	local ids = {}

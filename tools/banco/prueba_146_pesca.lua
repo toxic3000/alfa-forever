@@ -23,6 +23,11 @@ local function T(n) RUN_TIMERS(n or 3) end
 local CANA, ESPADA, ESCUDO, GORRO, GORRO_PESCA = 6256, 25, 2129, 1000, 1001
 local function enlace(id, nombre) return "|cffffffff|Hitem:" .. id .. "::::::::|h[" .. nombre .. "]|h|r" end
 local L_CANA, L_ESPADA, L_ESCUDO, L_GORRO = enlace(CANA, "Caña de pescar"), enlace(ESPADA, "Espada corta"), enlace(ESCUDO, "Escudo"), enlace(GORRO, "Gorro")
+-- 1.5.0: la mochila del banco trae cosas (api.lua, BANCO_BOLSAS): como en el juego,
+-- tus armas y tu gorro de siempre van en ella mientras pescas.
+for s, x in ipairs({ { ESPADA, L_ESPADA }, { ESCUDO, L_ESCUDO }, { GORRO, L_GORRO } }) do
+  BANCO_BOLSAS[0][10 + s] = { itemID = x[1], stackCount = 1, quality = 1, hyperlink = x[2], iconFileID = 134400 }
+end
 local INFO = {
   [CANA] = { "INVTYPE_2HWEAPON", 2, 20 }, [ESPADA] = { "INVTYPE_WEAPON", 2, 7 },
   [ESCUDO] = { "INVTYPE_SHIELD", 4, 6 }, [GORRO] = { "INVTYPE_HEAD", 4, 1 }, [GORRO_PESCA] = { "INVTYPE_HEAD", 4, 1 },

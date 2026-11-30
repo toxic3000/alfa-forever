@@ -49,17 +49,15 @@ local MOTIVO = { COMBATE = "combat", DISABLED = "disabled", DEP_DISABLED = "disa
 function M.Datos()
 	local D = AD()
 	if not (D and D.Cargar) then return nil, "missing" end
-	if D.Listo() then
-		-- El catálogo de objetos, la primera vez que se abre (fuera de combate).
-		if D.CargarObjetos and not D.ObjetosListos() and not enCombate() then D.CargarObjetos() end
-		return B
-	end
+	-- 1.5.0 (rendimiento): el catálogo de objetos (~2 MB) ya no se carga aquí, en el
+	-- cuadro en que se abre la ventana: lo carga el armado del catálogo de objetos
+	-- (Catalogo.lua, AlfaDatos.PrepararIds) en un cuadro suyo, o quien lea un objeto.
+	if D.Listo() then return B end
 	if enCombate() then return nil, "combat" end
 	if not D.Cargar() then
 		local m = D.Motivo and D.Motivo()
 		return nil, MOTIVO[m or ""] or (m and "error") or "missing"
 	end
-	if D.CargarObjetos then D.CargarObjetos() end
 	return B
 end
 

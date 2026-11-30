@@ -424,6 +424,43 @@ C_Item = {
   DoesItemExistByID = function() return true end,
   GetItemCount = function() return 0 end,
 }
+-- 1.5.0 (bolsas en pelea, bug del juego real): en todo el banco la mochila trae cosas
+-- (antes venía vacía: la ventana de las bolsas nunca armaba sus casillas protegidas,
+-- ContainerFrameItemButtonTemplate, y nada protegido se tocaba en pelea). Una escena
+-- puede cambiar BANCO_BOLSAS[bolsa][casilla] o BANCO_TAM[bolsa], o poner sus propias
+-- funciones; las que no pone salen de GetContainerNumSlots y GetContainerItemInfo (las
+-- suyas, si las puso). BANCO_BOLSAS_VACIAS=1 (entorno) las deja vacías.
+do
+  local vacias = os.getenv("BANCO_BOLSAS_VACIAS")
+  BANCO_TAM = { [0] = 16 }
+  BANCO_BOLSAS = { [0] = {} }
+  if not (vacias and vacias ~= "" and vacias ~= "0") then
+    for s, o in ipairs({ { 6948, 1 }, { 2589, 12 }, { 118, 3 }, { 4865, 1 }, { 2512, 200 }, { 159, 4 } }) do
+      BANCO_BOLSAS[0][s] = { itemID = o[1], stackCount = o[2], quality = 1, isLocked = false, isBound = false,
+        iconFileID = 134400, hyperlink = "|cffffffff|Hitem:" .. o[1] .. "::::::::|h[Objeto " .. o[1] .. "]|h|r" }
+    end
+  end
+  local C
+  local function info(b, s) local f = C.GetContainerItemInfo return f and f(b, s) end
+  local function ranuras(b) local f = C.GetContainerNumSlots return tonumber(f and f(b)) or 0 end
+  C = setmetatable({
+    GetContainerNumSlots = function(b) return BANCO_TAM[b] or 0 end,
+    GetContainerItemInfo = function(b, s) local t = BANCO_BOLSAS[b] return t and t[s] or nil end,
+    GetContainerItemLink = function(b, s) local i = info(b, s) return type(i) == "table" and i.hyperlink or nil end,
+    GetContainerItemID = function(b, s) local i = info(b, s) return type(i) == "table" and i.itemID or nil end,
+    GetContainerNumFreeSlots = function(b)
+      local n = 0
+      for s = 1, ranuras(b) do if not info(b, s) then n = n + 1 end end
+      return n, 0
+    end,
+    GetContainerItemQuestInfo = function() return { isQuestItem = false, isActive = false } end,
+    GetContainerItemCooldown = function() return 0, 0, 0 end,
+    ContainerIDToInventoryID = function(b) return b + 19 end,
+  }, { __index = function() return function() return nil end end })
+  C_Container = C
+  GetContainerNumSlots = function(b) return ranuras(b) end
+  C_NewItems = setmetatable({ IsNewItem = function() return false end }, { __index = function() return function() return nil end end })
+end
 C_Spell = { GetSpellInfo = function() return nil end, GetSpellTexture = function() return nil end, GetSpellName = function() return nil end, RequestLoadSpellData = function() end, DoesSpellExist = function() return false end, IsSpellDataCached = function() return true end }
 C_QuestLog = {
   IsQuestFlaggedCompleted = function() return false end, IsOnQuest = function() return false end, GetLogIndexForQuestID = function() return nil end,

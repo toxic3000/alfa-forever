@@ -1434,8 +1434,13 @@ function V.MostrarMotivo(motivo)
 			accion = { texto = L["Intentar otra vez"], icono = "ic-seguir", alClic = function() V.Abrir() end }
 		end
 	end
-	ui.estado:Set({ lobo = "dormido", titulo = L["La enciclopedia no puede abrir todavía"], texto = M.MotivoTexto(motivo),
-		accion = accion })
+	if motivo == "loading" then
+		-- (1.5.0: solo un momento, la primera vez: sin botón)
+		ui.estado:Set({ lobo = "atento", titulo = M.MotivoTexto(motivo) })
+	else
+		ui.estado:Set({ lobo = "dormido", titulo = L["La enciclopedia no puede abrir todavía"], texto = M.MotivoTexto(motivo),
+			accion = accion })
+	end
 	ui.estado:Show()
 	ui.zona:Hide()
 	ui.buscador:Hide()
@@ -1571,6 +1576,26 @@ function V.Abrir(p)
 	local w, h = V.Tamano()
 	if not v:IsShown() and (floor(K.num(v:GetWidth(), 0)) ~= w or floor(K.num(v:GetHeight(), 0)) ~= h) then v:SetTamano(w, h) end
 	v:Abrir()
+	-- 1.5.0 (rendimiento): lo que se armaba y se pausó al cerrarla sigue ahora
+	if M.Reanudar then M.Reanudar() end
+	-- 1.5.0 (rendimiento): la primera vez, la ventana sale ya con «Cargando los
+	-- datos…» y los datos de Alfa se cargan en el cuadro siguiente (no en este).
+	local ya = est.cargarYa
+	est.cargarYa = nil
+	if not ya and not M.DatosListos() and not (InCombatLockdown and InCombatLockdown()) and C_Timer and C_Timer.After then
+		local espera = est.abriendo
+		est.abriendo = p
+		if espera then return end
+		V.MostrarMotivo("loading")
+		C_Timer.After(0, function()
+			local q = est.abriendo
+			est.abriendo = nil
+			if not V.Visible() then return end
+			est.cargarYa = true
+			V.Abrir(q)
+		end)
+		return
+	end
 	local C, motivo = M.Datos()
 	if not C then return V.MostrarMotivo(motivo) end
 	ocultarMotivo()
@@ -1604,6 +1629,9 @@ function V.Abrir(p)
 			-- Con el catálogo listo elige ya; si no, lo pide y elige al terminar
 			-- (un filtrar() suelto elegiría después la primera fila: otra del mismo nombre).
 			filtrar({ kind = kind, id = id })
+			-- 1.5.0 (rendimiento): su ficha no espera a que se arme el catálogo entero
+			-- (miles de filas, por partes): sale ya; al estar, queda elegida en la lista.
+			if not Cat.Listo(tipo) then ui.lf:MostrarFicha({ kind = kind, id = id }) end
 		else
 			ui.lf:MostrarFicha({ kind = kind, id = id })
 		end
@@ -1655,6 +1683,10 @@ M.alNombresOrden = function(tipo)
 	if tipo ~= est.tipo or not Cat.Listo(tipo) then return actualizarCuentas() end
 	-- (sin nada elegido ni encontrado, la búsqueda entera: también los parecidos)
 	if #(est.resultados[tipo] or {}) == 0 then return filtrar() end
+	-- 1.5.0: con el ratón sobre la lista (leyendo, bajando), las filas no se mueven
+	-- debajo de él: el orden nuevo entra con la siguiente búsqueda o en el siguiente
+	-- reordenar (Nombres.lua, cada 30 s mientras llegan nombres).
+	if ui.zona and ui.zona.IsMouseOver and ui.zona:IsMouseOver() then return actualizarCuentas() end
 	local lista = ui.lf.Lista
 	local _, elegido = lista:Elegida()
 	local res, pend = Cat.Buscar(tipo, est.texto, est.filtros[tipo], {})

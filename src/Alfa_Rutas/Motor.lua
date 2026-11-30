@@ -789,6 +789,37 @@ function G.Mantenido() return next(mantener) ~= nil end
 ---------------------------------------------------------------------------
 -- Al entrar
 ---------------------------------------------------------------------------
+-- Al entrar (lo decidió el coordinador: es el precio de tener la guía lista, como la 1.4.6):
+-- el paquete de la guía a los 3 s de entrar y los datos de Alfa a los 5 s, fuera de combate.
+G.ENTRAR_S = 1 -- s después de conectar: alEntrar
+G.ELEGIR_S = 2 -- s después de alEntrar: la guía elegida (su paquete), a los 3 s de entrar
+-- Abre la guía que te sirve ahora si no tienes ninguna (behavior.autoSelectGuide).
+-- -> id | nil, motivo ("apagado", "abierta", "ninguna", o el de G.Abrir)
+G.DATOS_S = 2 -- s después de abrir la guía al entrar: los datos de Alfa, a los 5 s de entrar
+-- enEntrada: al entrar, primero solo el paquete de la guía; los datos de Alfa, G.DATOS_S
+-- segundos después y fuera de combate (con ALFA_DATOS_LISTOS la flecha va a su paso).
+function G.ElegirPorTi(enEntrada)
+	if N.Ajuste and N.Ajuste("behavior.autoSelectGuide") == false then return nil, "apagado" end
+	if #P.Estado().pestanas > 0 or G.Actual() then return nil, "abierta" end
+	local s = G.Sugerencias(1)[1]
+	if not s then return nil, "ninguna" end
+	if enEntrada then
+		local i, motivo = G.AbrirPestana(s.id, true)
+		if not i and motivo ~= "combate" then return nil, motivo end
+		P.Pedir(true)
+		N.Despues(G.DATOS_S, function()
+			N.FueraDeCombate("rutas.guia.datos", function()
+				local AD = rawget(_G, "AlfaDatos")
+				if type(AD) == "table" and AD.Cargar and not (AD.Listo and AD.Listo()) then pcall(AD.Cargar, true) end
+			end)
+		end)
+		return s.id, motivo
+	end
+	local i, motivo = G.Abrir(s.id)
+	if not i and motivo ~= "combate" then return nil, motivo end
+	return s.id, motivo
+end
+
 local function alEntrar()
 	P.Heredar()
 	local e = P.Estado()
@@ -798,10 +829,26 @@ local function alEntrar()
 		if type(id) ~= "string" or not catalogo[id] then table.remove(e.pestanas, i) end
 	end
 	if e.activa and not e.pestanas[e.activa] then e.activa = #e.pestanas > 0 and 1 or nil end
+	-- 1.5.0 (paridad con la 1.4.6: un orco de nivel 23 entraba sin guía ni flecha y Hoy
+	-- decía «Tu guía —»): sin ninguna abierta, la que te sugiere Alfa para tu facción,
+	-- raza y nivel (G.Sugerencias), salvo «Elegir una guía por mí» apagado. La flecha va
+	-- a su primer paso con la ruta desde donde estás (el camino hasta donde empieza).
+	-- Nada pesado al entrar: la guía (su paquete y los datos de Alfa, G.Abrir) se abre un
+	-- momento después (ELEGIR_S), siempre fuera de combate; nunca en el cuadro de la entrada.
+	-- (El banco hace lo mismo que el juego; una escena que necesita entrar sin guía lo
+	-- dice arriba con BANCO_ELEGIR_GUIA = false y por qué.)
+	local sinGuia = rawget(_G, "FIRE_EVENT") ~= nil and rawget(_G, "BANCO_ELEGIR_GUIA") == false
+	if #e.pestanas == 0 and not G.Actual() and not sinGuia then
+		N.Despues(G.ELEGIR_S, function()
+			N.FueraDeCombate("rutas.guia.elegir", function()
+				if #P.Estado().pestanas == 0 and not G.Actual() then G.ElegirPorTi(true) end
+			end)
+		end)
+	end
 	local a = G.Actual()
 	if a then N.Emitir("ALFA_GUIA", a.id) end
 	N.Emitir("ALFA_GUIA_PESTANAS")
 	P.Pedir(true)
 end
 P.AlEntrar = alEntrar
-if N.AlConectar then N.AlConectar(function() N.Despues(1, alEntrar) end) end
+if N.AlConectar then N.AlConectar(function() N.Despues(G.ENTRAR_S, alEntrar) end) end

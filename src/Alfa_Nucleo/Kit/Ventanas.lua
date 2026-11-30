@@ -75,11 +75,19 @@ function K.Desplazable(padre)
 	end
 	barra:Hide()
 	local function rango() return max(0, d.alfaAltoContenido - K.num(d:GetHeight(), 0)) end
+	-- 1.5.0: con algo protegido adentro (las casillas en vivo de las bolsas), el juego
+	-- protege también este marco: en pelea no se desplaza (sería un bloqueo).
+	local function quieto()
+		local ic = rawget(_G, "InCombatLockdown")
+		if not (ic and ic()) or not d.IsProtected then return false end
+		return d:IsProtected() and true or false
+	end
 	barra:SetScript("OnValueChanged", function(_, v)
-		if d.alfaQuieto then return end
+		if d.alfaQuieto or quieto() then return end
 		d:SetVerticalScroll(v)
 	end)
 	d:SetScript("OnMouseWheel", function(self, delta)
+		if quieto() then return end
 		local v = max(0, min(rango(), K.num(self:GetVerticalScroll(), 0) - delta * 48))
 		self:SetVerticalScroll(v)
 		self.alfaQuieto = true
@@ -152,12 +160,19 @@ function K.EscalaVentana(nombre)
 	if not e then return 1 end
 	return max(ESCALA_MIN, min(ESCALA_MAX, e))
 end
+-- 1.5.0: la escala de una ventana con nombre es la de todas (nucleo.escalaVentanas,
+-- K.EscalaVentanas en Estilos.lua) por la suya (Ctrl + rueda). Antes, al abrirla,
+-- la suya pisaba la de todas: la ventana nacía a una escala y se abría a otra.
+function K.EscalaTotal(v)
+	local g = K.EscalaVentanas and K.EscalaVentanas() or 1
+	return g * (type(v) == "table" and v.alfaNombre and K.EscalaVentana(v.alfaNombre) or 1)
+end
 function K.PonerEscalaVentana(v, e)
 	if type(v) ~= "table" or not v.SetScale then return false end
 	e = max(ESCALA_MIN, min(ESCALA_MAX, floor((tonumber(e) or 1) / ESCALA_PASO + 0.5) * ESCALA_PASO))
 	local cx, cy = v:GetCenter()
 	local s0 = v:GetEffectiveScale()
-	v:SetScale(e)
+	v:SetScale(e * (K.EscalaVentanas and K.EscalaVentanas() or 1))
 	if cx and cy and s0 then
 		local s1 = v:GetEffectiveScale()
 		if s1 and s1 > 0 then
@@ -183,11 +198,11 @@ end
 -- Todas a 100 % (/alfa escala).
 function K.EscalasDeFabrica()
 	datos().escalas = nil
-	for _, v in ipairs(K.VENTANAS or {}) do if v.SetScale then v:SetScale(1) end end
+	for _, v in ipairs(K.VENTANAS or {}) do if v.SetScale then v:SetScale(K.EscalaTotal(v)) end end
 end
 
 local function ponerEnSuLugar(v)
-	if v.alfaNombre and v.SetScale then v:SetScale(K.EscalaVentana(v.alfaNombre)) end
+	if v.alfaNombre and v.SetScale then v:SetScale(K.EscalaTotal(v)) end
 	v:ClearAllPoints()
 	local d = v.alfaNombre and datos().ventanas
 	local l = type(d) == "table" and d[v.alfaNombre]
@@ -240,7 +255,7 @@ function K.Ventana(opts)
 	if opts.nombre and opts.escala ~= false then
 		c:SetScript("OnMouseWheel", function(_, delta)
 			if not (IsControlKeyDown and IsControlKeyDown()) then return end
-			K.PonerEscalaVentana(v, (tonumber(v:GetScale()) or 1) + (delta > 0 and ESCALA_PASO or -ESCALA_PASO))
+			K.PonerEscalaVentana(v, K.EscalaVentana(v.alfaNombre) + (delta > 0 and ESCALA_PASO or -ESCALA_PASO))
 		end)
 		c:SetScript("OnMouseUp", function(_, boton)
 			if boton == "RightButton" and IsControlKeyDown and IsControlKeyDown() then K.PonerEscalaVentana(v, 1) end
@@ -722,26 +737,48 @@ local ancla
 -- (AlfaAvisosAncla) y se acomoda con «Acomodar» (K.Movible, clave
 -- "avisos"): aquí solo se pone su lugar de fábrica, una vez; nunca se mueve
 -- después (las tarjetas se anclan a ella).
-local ANCLA_X, ANCLA_Y = -118, -120
+-- 1.5.0 (UX, Toxic: «el cuadro se medio pierde con la interfaz original»):
+-- a -120 la pila caía sobre los efectos de tu blanco (y el blanco de tu
+-- blanco) y sobre el texto de misión del juego («Jabalí muerto: 3/8», el
+-- UIErrorsFrame: arriba al centro, de -122 a -182, 512 de ancho). Ahora
+-- empieza debajo de los dos (K.AVISOS_JUEGO_ARRIBA). Quien ya la movió la
+-- conserva donde la dejó.
+local ANCLA_X, ANCLA_Y = -118, -188
 K.AVISOS_LUGAR = { "TOPRIGHT", "TOP", ANCLA_X, ANCLA_Y }
+-- Lo del juego que la pila no tapa en su lugar de fábrica (unidades de
+-- UIParent, desde arriba; x desde el centro o desde la izquierda), de
+-- referencia/ (UIErrorsFrame.xml, TargetFrame.xml): para el banco.
+K.AVISOS_JUEGO_ARRIBA = {
+	{ nombre = "texto de misión (UIErrorsFrame)", centro = true, x = -256, ancho = 512, y = -122, alto = 60 },
+	{ nombre = "tu blanco con sus efectos", x = 250, ancho = 290, y = -4, alto = 160 },
+}
+-- Los cuadros del juego que se enganchan (OnShow/OnHide: la pila se acomoda).
+local enganchados = setmetatable({}, { __mode = "k" })
+local function engancharTapan()
+	for _, n in ipairs(K.AVISOS_TAPAN or {}) do
+		local f = rawget(_G, n)
+		if type(f) == "table" and not enganchados[f] and f.HookScript and not (f.IsForbidden and f:IsForbidden()) then
+			enganchados[f] = true
+			pcall(f.HookScript, f, "OnShow", function() if K.RecolocarAvisos then K.RecolocarAvisos() end end)
+			pcall(f.HookScript, f, "OnHide", function() if K.RecolocarAvisos then K.RecolocarAvisos() end end)
+		end
+	end
+end
 function K.AnclaAvisos()
 	if ancla then return ancla end
 	ancla = CreateFrame("Frame", "AlfaAvisosAncla", K.Raiz())
 	ancla:SetSize(K.ANCHO.aviso, 72)
 	ancla:SetPoint("TOPRIGHT", UIParent, "TOP", ANCLA_X, ANCLA_Y)
+	-- 1.5.0 (UX): en una pantalla angosta (4:3) la pila no se sale por la izquierda.
+	if ancla.SetClampedToScreen then ancla:SetClampedToScreen(true) end
 	ancla:EnableMouse(false)
 	-- 1.4.1: solo sostiene a los avisos; nunca toma el ratón (Kit/Raton.lua).
 	if K.SinRaton then K.SinRaton(ancla, "AlfaAvisosAncla") end
 	if K.Movible then pcall(K.Movible, ancla, "avisos", { nombre = L["Los avisos de Alfa"], muestra = L["Así se verá un aviso"] }) end
 	-- 1.4.1: cuando sale o se va un cuadro del juego de arriba, la pila se
-	-- acomoda (OnShow/OnHide no tocan el ratón del marco).
-	for _, n in ipairs(K.AVISOS_TAPAN or {}) do
-		local f = rawget(_G, n)
-		if type(f) == "table" and f.HookScript and not (f.IsForbidden and f:IsForbidden()) then
-			pcall(f.HookScript, f, "OnShow", function() if K.RecolocarAvisos then K.RecolocarAvisos() end end)
-			pcall(f.HookScript, f, "OnHide", function() if K.RecolocarAvisos then K.RecolocarAvisos() end end)
-		end
-	end
+	-- acomoda (OnShow/OnHide no tocan el ratón del marco). 1.5.0: también los
+	-- que el juego crea después (se intenta otra vez con cada aviso).
+	engancharTapan()
 	return ancla
 end
 
@@ -751,7 +788,10 @@ end
 -- 1.4.1 (Toxic: «este mensaje se empalma con el de muerte»): lo mismo con
 -- los cuadros del juego de arriba (Liberar espíritu, invitaciones, «¿Seguro?»:
 -- StaticPopup1..4): la pila empieza debajo del más bajo que le caiga encima.
-local TAPAN = { "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4" }
+-- 1.5.0 (UX): y los avisos grandes del juego de arriba al centro (subir de
+-- nivel, un logro o un evento: EventToastManagerFrame, TOP -190, 418 de
+-- ancho; LevelUpDisplay en los clientes que lo traen).
+local TAPAN = { "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4", "EventToastManagerFrame", "LevelUpDisplay" }
 K.AVISOS_TAPAN = TAPAN
 local function bajo(f, pl, pr, pt)
 	if not (type(f) == "table" and f.IsShown and f:IsShown() and not f.alfaSaliendo) then return 0 end
@@ -775,7 +815,8 @@ local function recolocar()
 		if a.alfaVivo and a:IsShown() then
 			a:ClearAllPoints()
 			a:SetPoint("TOP", ancla, "TOP", 0, -y)
-			y = y + K.num(a:GetHeight(), 64) + ESP.s
+			-- 1.5.0 (UX): un poco más de aire entre tarjetas (cada una lleva su sombra).
+			y = y + K.num(a:GetHeight(), 64) + ESP.m
 		end
 	end
 end
@@ -843,9 +884,113 @@ end
 -- X), igual que la banda del título del rastreador; abajo, el ícono en una
 -- baldosa del mismo color, el título, el texto y los botones a la derecha
 -- (el principal al final). Entra deslizándose y se va desvanecida.
+-- 1.5.0 (UX, Toxic: «el cuadro se medio pierde con la interfaz original»):
+-- sobre una mazmorra oscura, las barras del juego o su chat, el panel oscuro
+-- y su línea gris se confundían con lo de atrás. Ahora la tarjeta se
+-- separa de cualquier fondo (al menos 3:1, como pide WCAG a la orilla de
+-- un control; tools/banco/prueba_150_ux_avisos.lua lo mide):
+--   * una sombra suave alrededor (la de las ventanas, Media/UI/shadow): la
+--     despega de lo claro (pasto, cielo) y oscurece lo que tiene junto;
+--   * su contorno, del color de su módulo, con la luz justa para verse
+--     sobre lo oscuro (K.ContornoAviso);
+--   * el panel opaco, la banda y la baldosa más llenas de su color, la
+--     franja del lado más ancha y el título un escalón más grande.
 local BANDA_AVISO = 22
 local BALDOSA_AVISO = 30
 K.AVISO_BANDA, K.AVISO_BALDOSA = BANDA_AVISO, BALDOSA_AVISO
+-- La sombra: cuánto sale de la orilla y qué tan oscura es junto a ella.
+local SOMBRA_AVISO = { fuera = 14, alfa = 0.72 }
+K.AVISO_SOMBRA = SOMBRA_AVISO
+-- El contorno: lo menos de su color sobre el panel y la luz (luminancia
+-- WCAG) que debe tener. Con 0.18, junto a la sombra se lee a más de 3:1
+-- sobre cualquier fondo en que el panel no se separe solo.
+local CONTORNO_AVISO = { alfa = 0.6, luz = 0.18 }
+K.AVISO_CONTORNO = CONTORNO_AVISO
+-- Lo lleno de la banda (en Clásico WoW, menos) y de la baldosa del ícono (relleno, borde).
+local BANDA_LLENO, BANDA_LLENO_CLASICO = 0.2, 0.12
+local BALDOSA_LLENO = { 0.2, 0.55 }
+
+-- El contorno de un aviso del color `color` (token o { r, g, b }): su color
+-- mezclado con el panel lo justo para tener la luz de CONTORNO_AVISO; si ni
+-- lleno llega (un acento muy oscuro), se aclara hacia el texto. -> r, g, b, 1
+function K.ContornoAviso(color)
+	local r, g, b = K.Color(color or "acento")
+	local pr, pg, pb = K.Color("panel")
+	local luz = CONTORNO_AVISO.luz
+	local k = CONTORNO_AVISO.alfa
+	while true do
+		local x, y, z = pr + (r - pr) * k, pg + (g - pg) * k, pb + (b - pb) * k
+		if K.Luminancia(x, y, z) >= luz then return x, y, z, 1 end
+		if k >= 1 then break end
+		k = min(1, k + 0.05)
+	end
+	local tr, tg, tb = K.Color("texto")
+	for i = 1, 20 do
+		local t = i * 0.05
+		local x, y, z = r + (tr - r) * t, g + (tg - g) * t, b + (tb - b) * t
+		if K.Luminancia(x, y, z) >= luz then return x, y, z, 1 end
+	end
+	return tr, tg, tb, 1
+end
+
+-- La sombra: ocho piezas de Media/UI/shadow fuera de la tarjeta, de su
+-- orilla hacia afuera (debajo de todo lo suyo: BACKGROUND -8). Son texturas
+-- de la tarjeta: no toman el ratón ni cambian lo que se puede clicar.
+local function sombraAviso(a)
+	local tex = K.Medio and K.Medio("shadow") or "Interface\\AddOns\\Alfa\\Media\\UI\\shadow"
+	local F = SOMBRA_AVISO.fuera
+	local partes = {}
+	local function pieza(u0, u1, v0, v1)
+		local t = a:CreateTexture(nil, "BACKGROUND", nil, -8)
+		t:SetTexture(tex)
+		t:SetTexCoord(u0, u1, v0, v1)
+		partes[#partes + 1] = t
+		return t
+	end
+	-- Las esquinas: un cuarto de la textura (nada en la punta, lleno junto a la tarjeta).
+	local si, sd, ii, id = pieza(0, 0.5, 0, 0.5), pieza(0.5, 1, 0, 0.5), pieza(0, 0.5, 0.5, 1), pieza(0.5, 1, 0.5, 1)
+	for _, t in ipairs({ si, sd, ii, id }) do t:SetSize(F, F) end
+	si:SetPoint("BOTTOMRIGHT", a, "TOPLEFT", 0, 0)
+	sd:SetPoint("BOTTOMLEFT", a, "TOPRIGHT", 0, 0)
+	ii:SetPoint("TOPRIGHT", a, "BOTTOMLEFT", 0, 0)
+	id:SetPoint("TOPLEFT", a, "BOTTOMRIGHT", 0, 0)
+	-- Los lados: la tira del medio de la textura, estirada a lo largo.
+	local arriba, abajo = pieza(0.49, 0.51, 0, 0.5), pieza(0.49, 0.51, 0.5, 1)
+	local izq, der = pieza(0, 0.5, 0.49, 0.51), pieza(0.5, 1, 0.49, 0.51)
+	arriba:SetPoint("BOTTOMLEFT", a, "TOPLEFT", 0, 0)
+	arriba:SetPoint("BOTTOMRIGHT", a, "TOPRIGHT", 0, 0)
+	arriba:SetHeight(F)
+	abajo:SetPoint("TOPLEFT", a, "BOTTOMLEFT", 0, 0)
+	abajo:SetPoint("TOPRIGHT", a, "BOTTOMRIGHT", 0, 0)
+	abajo:SetHeight(F)
+	izq:SetPoint("TOPRIGHT", a, "TOPLEFT", 0, 0)
+	izq:SetPoint("BOTTOMRIGHT", a, "BOTTOMLEFT", 0, 0)
+	izq:SetWidth(F)
+	der:SetPoint("TOPLEFT", a, "TOPRIGHT", 0, 0)
+	der:SetPoint("BOTTOMLEFT", a, "BOTTOMRIGHT", 0, 0)
+	der:SetWidth(F)
+	for _, t in ipairs(partes) do t:SetVertexColor(0, 0, 0, SOMBRA_AVISO.alfa) end
+	return partes
+end
+
+-- El contorno, la banda y el nombre del módulo en su color (y de nuevo con
+-- cada cambio de aspecto: K.Pintar). a.alfaColorFirma lo pone K.Aviso.
+local function pintarFirmaAviso(x)
+	local a = x[1]
+	local color = a and a.alfaColorFirma
+	if not color then return end
+	a.caja:Estilo({ borde = { K.ContornoAviso(color) } })
+	local lleno = K.Clasico and K.Clasico() and BANDA_LLENO_CLASICO or BANDA_LLENO
+	a.BandaFondo:Color(color, lleno)
+	-- El nombre del módulo, legible sobre su banda (4.5:1; 7:1 con alto contraste).
+	local r, g, b = K.Color(color)
+	local pr, pg, pb = K.Color("panel")
+	local banda = { pr + (r - pr) * lleno, pg + (g - pg) * lleno, pb + (b - pb) * lleno }
+	local minimo = K.AltoContraste and K.AltoContraste() and 7 or 4.5
+	local c = K.Legible and K.Legible({ r, g, b, 1 }, { banda }, minimo) or { r, g, b, 1 }
+	a.FirmaNombre:SetTextColor(c[1], c[2], c[3], 1)
+	a.Firma:SetVertexColor(c[1], c[2], c[3], 1)
+end
 
 local function armarAviso()
 	K.AnclaAvisos()
@@ -855,8 +1000,10 @@ local function armarAviso()
 	a:SetFrameStrata("DIALOG")
 	a:SetToplevel(true)
 	a:SetWidth(K.ANCHO.aviso)
+	-- 1.5.0 (UX): opaca, con su sombra y su contorno (pintarFirmaAviso).
+	a.Sombra = sombraAviso(a)
 	a.caja = K.Caja(a, { fondo = "panel", borde = "lineaFuerte", corte = K.CORTE.panel })
-	a.caja:Estilo({ alfaFondo = 0.96 })
+	a.caja:Estilo({ alfaFondo = 1 })
 	-- La banda de arriba (como Alfa_Rutas/Banda.lua, aquí del color de la firma).
 	local bf = CreateFrame("Frame", nil, a)
 	bf:SetPoint("TOPLEFT", a, "TOPLEFT", 1, -1)
@@ -892,21 +1039,26 @@ local function armarAviso()
 	a.FirmaFondo = a:CreateTexture(nil, "ARTWORK", nil, 2)
 	a.FirmaFondo:SetSize(1, 1)
 	a.FirmaFondo:Hide()
-	-- La franja fina del lado, bajo la banda (del color de la firma).
+	-- La franja del lado, bajo la banda (del color de la firma; 1.5.0: de 3).
 	a.Franja = K.Plano(a, "acento", "ARTWORK", 1)
-	a.Franja:SetWidth(2)
+	a.Franja:SetWidth(3)
 	a.Franja:SetPoint("TOPLEFT", bf, "BOTTOMLEFT", 0, 0)
 	a.Franja:SetPoint("BOTTOMLEFT", a, "BOTTOMLEFT", 1, K.CORTE.panel + 1)
 	-- El ícono, en su baldosa.
 	a.Baldosa = CreateFrame("Frame", nil, a)
 	a.Baldosa:SetSize(BALDOSA_AVISO, BALDOSA_AVISO)
 	a.Baldosa:SetPoint("TOPLEFT", bf, "BOTTOMLEFT", ESP.m - 1, -ESP.s - 1)
-	a.Baldosa.caja = K.Caja(a.Baldosa, { fondo = "acento", alfaFondo = 0.14, borde = "acento", alfaBorde = 0.35, corte = K.CORTE.control })
+	a.Baldosa.caja = K.Caja(a.Baldosa, { fondo = "acento", alfaFondo = BALDOSA_LLENO[1], borde = "acento", alfaBorde = BALDOSA_LLENO[2], corte = K.CORTE.control })
 	a.Icono = a.Baldosa:CreateTexture(nil, "ARTWORK")
 	a.Icono:SetSize(18, 18)
 	a.Icono:SetPoint("CENTER", a.Baldosa, "CENTER", 0, 0)
-	a.Titulo = K.Texto(a, "encabezado", "texto")
+	-- 1.5.0 (UX): el título un escalón más grande que antes (subtitulo, el de
+	-- una tarjeta; baja a encabezado si no cabe en dos renglones: K.Aviso).
+	a.Titulo = K.Texto(a, "subtitulo", "texto")
 	a.Texto = K.Texto(a, "nota", "textoSuave")
+	-- El contorno, la banda y el nombre del módulo (y con cada cambio de aspecto).
+	a.alfaPintor = { a }
+	K.Pintar(a.alfaPintor, pintarFirmaAviso)
 	-- El botón no se llama "Cerrar": a:Cerrar(turno) (abajo) es la función para quitar el aviso.
 	a.BotonCerrar = K.BotonIcono(a, "ic-cerrar", function()
 		-- 1.5.0 (U29): tres cierres con la X del mismo módulo -> «¿Callo estos?» (una vez).
@@ -1388,20 +1540,21 @@ function K.Aviso(o)
 	local colorFirma = (o.tono == "peligro" or (o.tono and o.tono ~= "acento" and not firma)) and relleno or fb.color
 	K.ColorPlano(a.Franja, colorFirma)
 	K.ColorPlano(a.Arriba, colorFirma)
-	a.BandaFondo:Color(colorFirma, K.Clasico and K.Clasico() and 0.08 or 0.13)
 	a.Firma:SetTexture(K.Ruta(fb.icono or "ic-lobo"))
-	a.Firma:SetVertexColor(K.Color(colorFirma))
 	a.Firma:Show()
 	K.Escribir(a.FirmaNombre, K.Mayus and K.Mayus(L[fb.nombre or "Alfa"]) or L[fb.nombre or "Alfa"])
-	a.FirmaNombre:SetTextColor(K.Color(colorFirma))
 	a.FirmaFondo:Hide()
+	-- 1.5.0 (UX): el contorno, la banda y el nombre (legible sobre su banda)
+	-- del color de su módulo: pintarFirmaAviso, también al cambiar de aspecto.
+	a.alfaColorFirma = colorFirma
+	pintarFirmaAviso(a.alfaPintor)
 	-- El ícono y su baldosa: del color de su firma; con un tono propio (bien,
 	-- cuidado, peligro), de ese tono.
 	local tonoIcono = (o.tono == nil or o.tono == "acento") and colorFirma or relleno
 	if o.lobo then a.Icono:SetTexture(K.Lobo(o.lobo)) else a.Icono:SetTexture(K.Ruta(o.icono or fb.icono or "ic-aviso")) end
 	a.Icono:SetVertexColor(K.Color(tonoIcono))
 	a.Icono:SetSize(o.lobo and 24 or 18, o.lobo and 24 or 18)
-	a.Baldosa.caja:Estilo({ fondo = tonoIcono, borde = tonoIcono, alfaFondo = 0.14, alfaBorde = 0.35 })
+	a.Baldosa.caja:Estilo({ fondo = tonoIcono, borde = tonoIcono, alfaFondo = BALDOSA_LLENO[1], alfaBorde = BALDOSA_LLENO[2] })
 	-- 1.4.0: con la temática por bando, su tira (madera o piedra) bajo la banda.
 	if a.Tira then a.Tira:Pintar() end
 	-- 1.3.9: una textura a color propia (el Lobo Malo de los errores): sin teñir.
@@ -1414,7 +1567,14 @@ function K.Aviso(o)
 	local x = ESP.m + BALDOSA_AVISO + ESP.m
 	local tw = K.ANCHO.aviso - x - ESP.m - 2
 	local y0 = BANDA_AVISO + ESP.s + 1
+	-- 1.5.0 (UX): el título en subtitulo (el de una tarjeta) si cabe en dos
+	-- renglones; uno más largo (alemán, ruso) baja a encabezado, como antes.
+	if a.Titulo.alfaRol ~= "subtitulo" then K.Fuente(a.Titulo, "subtitulo") end
 	K.Escribir(a.Titulo, o.titulo or "")
+	if (o.titulo or "") ~= "" then
+		a.Titulo:SetWidth(0)
+		if K.AnchoTexto(a.Titulo) > tw * 2 * 0.9 then K.Fuente(a.Titulo, "encabezado") end
+	end
 	a.Titulo:ClearAllPoints()
 	a.Titulo:SetPoint("TOPLEFT", a, "TOPLEFT", x, -y0)
 	-- 1.3.9 (98): el título en hasta 2 renglones y el texto en hasta 6: en
@@ -1502,6 +1662,7 @@ function K.Aviso(o)
 	a:Show()
 	a.entrada:Stop()
 	a.entrada:Play()
+	engancharTapan() -- 1.5.0: los cuadros del juego que aparecieron después
 	recolocar()
 	-- 58: lo importante dice qué hacer (un botón) o dónde verlo (o.donde).
 	if prio <= 2 and not botones[1] and not o.donde and not pedido then

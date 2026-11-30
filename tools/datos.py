@@ -100,7 +100,8 @@ BUILD = 5875  # 1.12.1 (las filas de VMaNGOS con build_min/build_max)
 #   4: 1.5.0: misiones con recompensas, a elegir, dinero, reputación, xp y hechizo
 #      (campos 17-22); pnj_info con su lado (campo 8); alturas fuera de los continentes
 #      (C22); mazmorras, pesca (R31), pools (C21) y obj_info (Mazmorras.lua)
-ESQUEMA = 4
+#   5: 1.5.0 (paridad): cada lugar de un continente lleva su zona («mapa,x,y,radio,,zona»)
+ESQUEMA = 5
 # 1.5.0: el formato de Alfa_Datos_Objetos (catálogo, fuentes de todos los objetos y
 # recetas): lo lee AlfaDatos (AD.ESQUEMA_OBJETOS). Súbelo cuando cambie.
 ESQUEMA_OBJETOS = 2
@@ -1487,18 +1488,30 @@ afiliadas a Blizzard.
 """
 
 
-def lugares(puntos, zs=None):
+def lugares(puntos, zs=None, fr=None):
     """Grupos en coordenadas del mundo: «mapa,x,y,radio|...» (el juego los pasa a cada mapa).
     1.5.0 (C22): fuera de los continentes, «mapa,x,y,radio,altura»: la altura del punto más
-    cercano al centro del grupo (para escoger el piso de una mazmorra)."""
+    cercano al centro del grupo (para escoger el piso de una mazmorra).
+    1.5.0 (ESQUEMA 5, paridad): en un continente, «mapa,x,y,radio,,zona»: la zona que lo
+    contiene (solo cuando cambia respecto del lugar anterior de la misma línea; 0 = sin zona) (a_mapa: la que dijo el juego en esa casilla de la rejilla de /alfa mapas, si su
+    marco lo contiene; si no, el mapa más chico que lo contiene). Con ella, AlfaDatos.EnMapa
+    pasa el lugar al mapa de esa zona sin preguntarle al juego en cada punto."""
     out = []
+    ultima = None  # la zona va solo cuando cambia (la mayoría de los PNJ viven en una sola)
     for m, x, y, r, n in grupos(puntos):
         z = None
         if zs and m not in CONTINENTES:
             cerca = [(math.hypot(px - x, py - y), pz) for (pm, px, py), pz in zs.items() if pm == m]
             if cerca:
                 z = min(cerca)[1]
-        out.append(f"{m},{round(x)},{round(y)},{r}" + (f",{z}" if z is not None else ""))
+        texto = f"{m},{round(x)},{round(y)},{r}" + (f",{z}" if z is not None else "")
+        if fr and m in CONTINENTES:
+            dm = a_mapa(fr, m, x, y)
+            zona = dm[0] if dm else 0  # (0: sin zona; el juego decide)
+            if zona != ultima:
+                texto += f",,{zona}"
+                ultima = zona
+        out.append(texto)
     return "|".join(out)
 
 
@@ -1534,7 +1547,7 @@ def escribir_paquete(d, fr=None, zs=None, extra=None):
     # pnj / objetos del mundo: «mapa,x,y,radio|...» en yardas del mundo
     for clave, archivo in (("pnj", "Pnj.lua"), ("objetos_mundo", "ObjetosMundo.lua")):
         signo = 1 if clave == "pnj" else -1
-        out = [f"{i}\t" + lugares(d[clave][i], (zs or {}).get(signo * i)) for i in sorted(d[clave]) if i > 0 and d[clave][i]]  # R15
+        out = [f"{i}\t" + lugares(d[clave][i], (zs or {}).get(signo * i), fr) for i in sorted(d[clave]) if i > 0 and d[clave][i]]  # R15
         texto = cab + f'D.Agregar("{clave}", [[\n' + "\n".join(out) + "\n]])\n"
         if clave == "pnj":
             # 1.4.8 (R16) pnj_info: rango;nivel mín;nivel máx;banderas;tipo de entrenador;clase que entrena;segundos para volver

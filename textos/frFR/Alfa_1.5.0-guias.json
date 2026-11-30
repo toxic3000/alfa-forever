@@ -54,5 +54,11 @@
  "Lo vende un comerciante: la flecha te lleva al más cercano.": "Un marchand le vend : la flèche te mène au plus proche.",
  "La flecha te lleva a donde sale más cerca de ti.": "La flèche te mène là où on le trouve le plus près de toi.",
  "¿Qué diferencia hay entre una guía, Mis rutas, Mis planes y la ruta de entregas?": "Quelle différence entre un guide, Mes itinéraires, Mes plans et l'itinéraire de rendus ?",
- "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "Un guide t'emmène pas à pas dans une zone. Mes itinéraires sont des chemins que tu construis par étapes (monter vite, l'or, ton métier) et Alfa les suit comme un guide. Mes plans sont tes objectifs dans ton ordre : un objet, de l'or, un lieu. L'itinéraire de rendus regroupe les quêtes de ton journal pour les terminer par le chemin le plus court. Tout ce que tu as d'ouvert se trouve dans Plans."
+ "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "Un guide t'emmène pas à pas dans une zone. Mes itinéraires sont des chemins que tu construis par étapes (monter vite, l'or, ton métier) et Alfa les suit comme un guide. Mes plans sont tes objectifs dans ton ordre : un objet, de l'or, un lieu. L'itinéraire de rendus regroupe les quêtes de ton journal pour les terminer par le chemin le plus court. Tout ce que tu as d'ouvert se trouve dans Plans.",
+ "Acepta una misión aquí": "Accepte une quête ici",
+ "Entrega una misión aquí": "Rends une quête ici",
+ "Completa una misión aquí": "Termine une quête ici",
+ "La flecha se ve.": "La flèche est visible.",
+ "La flecha queda oculta. Vuelve con /alfa arrow.": "La flèche est masquée. Reprends-la avec /alfa arrow.",
+ "La flecha vuelve a su lugar.": "La flèche est revenue à sa place."
 }

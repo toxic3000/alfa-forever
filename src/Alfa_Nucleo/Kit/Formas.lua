@@ -449,11 +449,41 @@ function K.Marca(marco, corte, color, ancho)
 end
 
 -- El velo al pasar el ratón: la misma forma, blanca al 5 %.
-function K.Velo(marco, corte, alfa)
-	local f = K.Forma(marco, corte or K.CORTE.control, "BACKGROUND", -5)
-	f:RGBA(1, 1, 1, alfa or 0.05)
-	f:Hide()
+-- 1.5.0 (rendimiento): el velo nace escondido y casi nunca se ve (solo con el
+-- ratón encima), pero cada botón armaba sus 5 texturas al crearse. Ahora es una
+-- promesa: la forma de verdad se arma la primera vez que se muestra (o que alguien
+-- la pide), igual que antes (mismo corte, capa, subcapa y color).
+local Velo = {}
+Velo.__index = Velo
+local function veloReal(v)
+	local f = v.f
+	if not f then
+		f = K.Forma(v.marco, v.corte, "BACKGROUND", -5)
+		f:RGBA(v.r, v.g, v.b, v.a)
+		f:Hide()
+		v.f = f
+	end
 	return f
+end
+function Velo:SetShown(on)
+	if not on and not self.f then return end
+	veloReal(self):SetShown(on)
+end
+function Velo:Show() self:SetShown(true) end
+function Velo:Hide() self:SetShown(false) end
+function Velo:IsShown() return self.f ~= nil and self.f:IsShown() or false end
+function Velo:Corte(tl, br)
+	if self.f then return self.f:Corte(tl, br) end
+	self.corte = tl -- (la de abajo es la misma: K.Forma la toma de la de arriba)
+end
+function Velo:RGBA(r, g, b, a)
+	if self.f then return self.f:RGBA(r, g, b, a) end
+	self.r, self.g, self.b, self.a = r, g, b, a or 1
+end
+function Velo:Color(token, alfa) return veloReal(self):Color(token, alfa) end
+function Velo:Real() return veloReal(self) end
+function K.Velo(marco, corte, alfa)
+	return setmetatable({ marco = marco, corte = corte or K.CORTE.control, r = 1, g = 1, b = 1, a = alfa or 0.05 }, Velo)
 end
 
 -- Una faceta de color (la de los encabezados de sección): 4 x 14 con su corte.

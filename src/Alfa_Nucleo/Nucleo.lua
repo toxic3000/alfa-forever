@@ -203,11 +203,16 @@ function N.Idiomas() return AlfaIdiomas or { { N.locale, N.locale } } end
 ---------------------------------------------------------------------------
 local TAPAN = { "AlfaEnciclopediaVentana", "AlfaAsistente", "AlfaBiblioteca", "AlfaCamino",
 	"AlfaRutaTexto", "AlfaMundoMapa" }
+-- (1.5.0: cuántas veces se pidió abrir la ventana de Alfa; si la abriste otra vez
+-- entre el clic y el cierre, ya no se cierra: es lo que estás viendo ahora)
+local aperturas = 0
+if N.Escuchar then N.Escuchar("SHOW_OPTIONS", function() aperturas = aperturas + 1 end) end
 function N.EmpezarRuta()
 	if N.PonerAjuste then N.PonerAjuste("ui.shown", true) end
+	local pedida = aperturas
 	local function cerrar()
 		-- 1.5.0: la ventana de Alfa (N.Ventana); la biblioteca de guías va en TAPAN.
-		N.CerrarVentana()
+		if aperturas == pedida then N.CerrarVentana() end
 		for _, nombre in ipairs(TAPAN) do
 			local f = rawget(_G, nombre)
 			if f and f.IsShown and f:IsShown() then f:Hide() end

@@ -72,6 +72,10 @@ function R.CargarBase(ya)
 	end
 	-- (sin el paquete —apagado o sin instalar— no se insiste a cada cuadro)
 	if R.motivoBase and not ya then return nil end
+	-- 1.5.0 (carga contra la 1.4.6): lo que no pide nadie a propósito (el minimapa al entrar)
+	-- solo carga la base si recolectas: con tus habilidades ya leídas y alguna de hierbas,
+	-- minería o pesca a la vista. El mapa, la página, una ruta o «Llévame» la piden con `ya`.
+	if not ya and not R.QuiereBase() then return nil end
 	if not (ya or puede) then
 		if not pendiente and N.Despues then
 			pendiente = true
@@ -707,6 +711,16 @@ function R.Refiltrar()
 end
 
 function R.GrupoVisible(g) return visibles[g] == true end
+
+-- 1.5.0: ¿recolectas algo que se ve? (tus habilidades ya leídas y un grupo de un oficio que tienes)
+function R.QuiereBase()
+	if not listas then return false end
+	for g, gr in ipairs(M.GRUPOS) do
+		local t = M.TIPO[gr.tipo]
+		if visibles[g] and t and t.oficio and habilidades[gr.tipo] ~= nil then return true end
+	end
+	return false
+end
 
 -- ¿Se ve algún tipo? Sin ninguno, el minimapa y el mapa no trabajan (1.1.8).
 function R.AlgunoVisible()

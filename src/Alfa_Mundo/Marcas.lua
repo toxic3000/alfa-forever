@@ -45,6 +45,8 @@ local MAX_PINES = 320
 local NOMBRES_PIN = 9 -- desde qué zoom se escribe el nombre de una salida o un portal (`etiqueta`)
 local TAM = { lejos = 13, cerca = 17 } -- tamaño de un pin según el zoom (unidades de la vista)
 local ETIQUETAS = { 1.55, 2.1, 22, 34 } -- entran entre [1] y [2], se van entre [3] y [4]
+local JUNTO_YO = 36 -- unidades de la vista: un nombre de zona más cerca de tu marca se baja
+Mc.JUNTO_YO = JUNTO_YO
 
 local encima, vista
 local vistaAhora -- { cu, cv, k, vw, vh, z }
@@ -117,7 +119,8 @@ local function alEntrar(self)
 	if not (p and p.tooltip and GameTooltip) then return end
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	if type(p.tooltip) == "function" then
-		local ok, err = pcall(p.tooltip, GameTooltip)
+		-- (1.5.0: el pin va de segundo: un cuadro puede ser una función para todos)
+		local ok, err = pcall(p.tooltip, GameTooltip, p)
 		if not ok and geterrorhandler then geterrorhandler()(err) end
 	else
 		GameTooltip:SetText(tostring(p.tooltip))
@@ -270,6 +273,47 @@ local function puntos(nombre)
 	return c
 end
 
+-- 1.5.0 (mapa): pines que se enciman. Las capas se dibujan de la más importante a
+-- la menos (dibujarMotor); un pin menor que caería casi encima de otro ya puesto
+-- (a menos de JUNTOS x su tamaño) no sale: de lejos se veía una pila de puntos y
+-- números ilegibles. Al acercar se separan y vuelven. El destino, la ruta, la muerte,
+-- tus marcadores y lo de prioridad alta salen siempre.
+local JUNTOS = 0.8
+local SIEMPRE = { ["nav.target"] = true, ["qol.death"] = true, ["nav.route"] = true, ["nav.upcoming"] = true, ["nav.goals"] = true }
+local ocupado, celda = {}, 16
+
+local function despejar(tam)
+	for k in pairs(ocupado) do ocupado[k] = nil end
+	celda = max(4, tam * JUNTOS)
+end
+
+local function anotar(x, y)
+	local cx, cy = floor(x / celda), floor(y / celda)
+	local k = cx * 65536 + cy
+	local l = ocupado[k]
+	if not l then l = {} ocupado[k] = l end
+	l[#l + 1] = x
+	l[#l + 1] = y
+end
+
+local function encimado(x, y)
+	local cx, cy = floor(x / celda), floor(y / celda)
+	local d2 = celda * celda
+	for i = -1, 1 do
+		for j = -1, 1 do
+			local l = ocupado[(cx + i) * 65536 + (cy + j)]
+			if l then
+				for m = 1, #l, 2 do
+					local dx, dy = l[m] - x, l[m + 1] - y
+					if dx * dx + dy * dy < d2 then return true end
+				end
+			end
+		end
+	end
+	return false
+end
+Mc.Encimado = function(x, y) return encimado(x, y) end
+
 -- Una capa en la vista; n: los pines puestos hasta ahora. -> n
 local function dibujarCapa(nombre, desde, z, tam, n)
 	local c = puntos(nombre)
@@ -281,7 +325,10 @@ local function dibujarCapa(nombre, desde, z, tam, n)
 		local u = c.u[i]
 		if u then
 			local x, y = aVista(u, c.v[i])
-			if dentro(x, y, 12) then
+			local p0 = pines[i]
+			local fijo = SIEMPRE[nombre] or (type(p0) == "table" and (p0.amMarcador or (tonumber(p0.priority) or 0) >= 3))
+			if dentro(x, y, 12) and (fijo or not encimado(x, y)) then
+				anotar(x, y)
 				n = n + 1
 				if n > MAX_PINES then return n end
 				local p = pines[i]
@@ -314,6 +361,7 @@ end
 
 local function dibujarMotor(z, tam)
 	local n = 0
+	despejar(tam)
 	-- De arriba abajo: si se llega a MAX_PINES, se cortan las de abajo (servicios,
 	-- misiones) y nunca el destino, la muerte o tus marcadores. Lo que queda
 	-- encima lo decide p.priority (vestir), no el orden en que se dibujan.
@@ -381,16 +429,23 @@ local function dibujarEtiquetas(z)
 	local a = rampa(z, ETIQUETAS[1], ETIQUETAS[2]) * (1 - rampa(z, ETIQUETAS[3], ETIQUETAS[4]))
 	if (nombres or niveles) and a > 0.01 then
 		local o = vistaAhora
+		-- (1.5.0) dónde estás: un nombre de zona no queda debajo de tu marca
+		local ju, jv = Geo.Jugador()
+		local jx, jy
+		if ju then jx, jy = aVista(ju, jv) end
 		for _, zona in ipairs(Lz.Zonas()) do
 			local ancho = zona.w * o.k
-			if ancho >= 70 then
+			-- (1.5.0) una zona sin nombre que mostrar (el juego no lo da, o es solo un número)
+			-- no lleva etiqueta: nunca «Zona 2548».
+			local nombre = Geo.Nombre(zona.id)
+			if ancho >= 70 and nombre then
 				local x, y = aVista((zona.l + zona.w / 2) / W, (zona.t + zona.h / 2) / H)
 				if dentro(x, y, -10) then
 					n = n + 1
 					local e = etiqueta(n)
 					if not e.amId or e.amId ~= zona.id or e.amNombres ~= nombres or e.amNiveles ~= niveles then
 						e.amId, e.amNombres, e.amNiveles = zona.id, nombres, niveles
-						e.Nombre:SetText(nombres and (Geo.Nombre(zona.id) or "") or "")
+						e.Nombre:SetText(nombres and nombre or "")
 						local lo, hi = Geo.Niveles(zona.id)
 						local texto, col = Geo.TextoNiveles(lo, hi)
 						if niveles and texto then
@@ -402,6 +457,14 @@ local function dibujarEtiquetas(z)
 						end
 					end
 					e:SetAlpha(a)
+					-- Tu marca sobre el nombre («Durotar» se leía «D…r»): el nombre baja a
+					-- quedar justo debajo de ella.
+					if jx then
+						local mitad = math.max(e.Nombre:GetStringWidth() or 0, e.Niveles:GetStringWidth() or 0) / 2 + 18
+						if math.abs(x - jx) < mitad and y - jy > -JUNTO_YO and y - jy < JUNTO_YO then
+							y = jy + JUNTO_YO
+						end
+					end
 					fijar(e, x, y)
 					e:Show()
 				end
@@ -409,6 +472,49 @@ local function dibujarEtiquetas(z)
 		end
 	end
 	for i = n + 1, #etiquetas do etiquetas[i]:Hide() end
+end
+
+-- Tu marca en el mapa (se arma más abajo, en «Tú y tu grupo»); declarada aquí para que
+-- Mc.Encimados la vea (antes leía una global «yo» que nunca existía y no revisaba nada).
+local yo
+
+-- Los textos de los nombres de zona y de los pines a la vista (para el banco). -> { texto, ... }
+function Mc.TextosVisibles()
+	local out = {}
+	for _, e in ipairs(etiquetas) do
+		if e:IsShown() then
+			for _, fs in ipairs({ e.Nombre, e.Niveles }) do
+				local t = fs:GetText()
+				if t and t ~= "" then out[#out + 1] = t end
+			end
+		end
+	end
+	for _, deCapa in pairs(usados) do
+		for _, f in pairs(deCapa) do
+			if f:IsShown() and f.nombre and f.nombre:IsShown() then
+				local t = f.nombre:GetText()
+				if t and t ~= "" then out[#out + 1] = t end
+			end
+		end
+	end
+	return out
+end
+-- El rectángulo de tu marca y de cada nombre de zona a la vista, en la vista (para el banco).
+function Mc.Encimados()
+	if not (yo and yo:IsShown()) then return {} end
+	local out = {}
+	local yl, yb, yw, yh = yo:GetRect()
+	if not yl then return out end
+	for _, e in ipairs(etiquetas) do
+		if e:IsShown() then
+			for _, fs in ipairs({ e.Nombre, e.Niveles }) do
+				local t = fs:GetText()
+				local l, b, w, h = fs:GetRect()
+				if t and t ~= "" and l and l < yl + yw - 4 and yl + 4 < l + w and b < yb + yh - 4 and yb + 4 < b + h then out[#out + 1] = t end
+			end
+		end
+	end
+	return out
 end
 
 -- Al cambiar de nivel, de tema o de íconos: todo se vuelve a vestir.
@@ -428,7 +534,7 @@ end
 -- Tú y tu grupo
 ---------------------------------------------------------------------------
 
-local yo, grupo = nil, {}
+local grupo = {} -- (tu marca, «yo», se declara antes de Mc.Encimados)
 
 local function clase(unidad)
 	if not UnitClass then return nil end
@@ -624,6 +730,10 @@ local function paso(fn, ...)
 	end
 	return ok
 end
+
+-- 1.5.0: el zoom de la vista ahora (AlfaMundo.ZoomVista; Recolección no arma sus
+-- puntos de lejos, donde su capa no se dibuja).
+function Mc.Zoom() return zAhora end
 
 -- Tras cada cambio de la vista (mover, zoom, tamaño).
 function Mc.Colocar(cu, cv, k, vw, vh, z)

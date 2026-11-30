@@ -9,14 +9,17 @@
 -- Protegido), ni un objeto de misión o que empieza una. Lo que vale es su
 -- precio de venta por la pila (sin precio, nada; sin saberlo aún, al final).
 -- Tirarlo pide dos toques (clic o tecla): el primero lo deja listo 5 s, el
--- segundo lo tira si sigue ahí (si lo moviste, el siguiente toque empieza de
--- nuevo). Nada se tira de otra forma.
+-- segundo lo pone en tu cursor si sigue ahí (si lo moviste, el siguiente toque
+-- empieza de nuevo); al soltarlo fuera de las bolsas, el juego pide confirmar y
+-- lo tira él. 1.5.0 (la mancha del juego): Alfa nunca llama DeleteCursorItem
+-- (HasRestrictions en la documentación del juego: desde un addon sale «Alfa_
+-- Comodidades se ha bloqueado de una acción...»); el cuadro del juego, sí.
 -- No es otro aviso de bolsas llenas (eso lo dice Alfa_Bolsas): es la mano
 -- para hacer lugar. El lugar es por personaje (AlfaCharDB.qol.bagButtonPos).
 -- Avisa BAG_SPACE cuando cambia lo que muestra.
 --
 --   EB.Libres() -> libres, total      EB.MasBarato() -> { bolsa, ranura, id, cuantos, valor, enlace } | nil
---   EB.Tocar() -> "listo" | "tirado" | "nada" | "ocupado" | "apagado"
+--   EB.Tocar() -> "listo" | "cursor" | "nada" | "ocupado" | "apagado"
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -212,16 +215,15 @@ function EB.Repasar()
 	mostrar()
 end
 
-local function tirar(j)
+-- Lo pone en tu cursor (PickupContainerItem no tiene restricciones); tirarlo es
+-- del juego: al soltarlo fuera de las bolsas sale su cuadro de confirmar.
+local function levantar(j)
 	local C = cont()
 	if not (C and C.PickupContainerItem) then return false end
 	if GetCursorInfo and GetCursorInfo() then return false end
+	if enCombate() then return false end
 	C.PickupContainerItem(j.bolsa, j.ranura)
-	local tiene = (CursorHasItem and CursorHasItem()) or (GetCursorInfo and GetCursorInfo() == "item")
-	if not tiene then return false end
-	if DeleteCursorItem then DeleteCursorItem() end
-	if ClearCursor then ClearCursor() end
-	return true
+	return (CursorHasItem and CursorHasItem()) or (GetCursorInfo and GetCursorInfo() == "item") or false
 end
 
 function EB.Tocar()
@@ -239,9 +241,9 @@ function EB.Tocar()
 		local ok, info = false, nil
 		if C and C.GetContainerItemInfo then ok, info = pcall(C.GetContainerItemInfo, j.bolsa, j.ranura) end
 		local r = "ocupado"
-		if ok and type(info) == "table" and num(info.itemID) == j.id and sirve(info, j.bolsa, j.ranura) and tirar(j) then
-			N.Imprimir(format(L["Tiré %s."], texto(j)))
-			r = "tirado"
+		if ok and type(info) == "table" and num(info.itemID) == j.id and sirve(info, j.bolsa, j.ranura) and levantar(j) then
+			N.Imprimir(format(L["%s está en tu cursor: suéltalo fuera de las bolsas y el juego te pide confirmar para tirarlo."], texto(j)))
+			r = "cursor"
 		end
 		EB.Repasar()
 		return r

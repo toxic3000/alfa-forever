@@ -10,7 +10,9 @@
 ## Category: Alfa
 
 Textos.lua
+RejillaDatos.lua
 Datos.lua
+NivelesDatos.lua
 Niveles.lua
 Territorios.lua
 Exploracion.lua

@@ -48,51 +48,75 @@ local function cuadro(pin)
 	end
 end
 
+-- Los puntos de un tipo en una zona: { pins, firma }. 1.5.0 (basura): se guardan
+-- mientras el mapa siga abierto y no cambien los nodos ni los filtros (cada pin
+-- trae su cuadro, una función: antes se rehacían todos al moverte de zona, unos
+-- 5 MB al ir a Durotar con sus vecinas).
+local porZona = {}       -- tipo -> mapa -> { pins = { pin, ... }, firma = "..." }
+local function deZona(tipo, mapa, color)
+	local pt = porZona[tipo]
+	if not pt then pt = {} porZona[tipo] = pt end
+	local e = pt[mapa]
+	if e then return e end
+	if not R.BaseCargada() and R.EsConocido(mapa) then R.CargarBase(true) end -- (O60: el mapa abierto)
+	local idx = R.IndiceSiHay(mapa)
+	if not idx then return nil end -- (todavía sin índice: no se guarda)
+	local lista, partes = {}, {}
+	if idx.n > 0 then
+		local celdas = {}
+		for i = 1, idx.n do
+			local g = idx.g[i]
+			local gr = M.GRUPOS[g]
+			if gr and gr.tipo == tipo and R.Muestra(idx, i) then
+				local cx = floor(idx.x[i] * CELDAS)
+				local cy = floor(idx.y[i] * CELDAS)
+				local k = cx * CELDAS + cy
+				local c = celdas[k]
+				if not c then
+					c = { sx = 0, sy = 0, total = 0, cuenta = {}, tenue = true }
+					celdas[k] = c
+				end
+				c.sx, c.sy, c.total = c.sx + idx.x[i], c.sy + idx.y[i], c.total + 1
+				c.cuenta[g] = (c.cuenta[g] or 0) + 1
+				if R.Puede(g) then c.tenue = false end
+			end
+		end
+		for k, c in pairs(celdas) do
+			local pin = {
+				map = mapa, x = c.sx / c.total * 100, y = c.sy / c.total * 100,
+				color = color, size = c.total > 1 and 13 or 11, priority = 1,
+				badge = c.total > 1 and c.total or nil,
+				state = c.tenue and "dim" or nil,
+				tipo = tipo, total = c.total, cuenta = c.cuenta, tooltip = false,
+				-- (1.5.0, basura: los que pone DistanciaPines.lua, ya con su lugar: sin rehacer la tabla)
+				alfaTipTexto = false, alfaTipDP = false,
+			}
+			pin.tooltip = cuadro(pin)
+			lista[#lista + 1] = pin
+			partes[#partes + 1] = k .. ":" .. c.total
+		end
+		if #partes == 0 then partes[1] = "-" end
+		table.sort(partes)
+	end
+	e = { pins = lista, firma = mapa .. "=" .. table.concat(partes, ",") }
+	pt[mapa] = e
+	return e
+end
+
 -- Los puntos de un tipo en las zonas a la vista: { pin, ... }, y su firma.
 local function puntos(tipo, zonas)
 	local lista, partes = {}, {}
 	local color = colorTipo(tipo)
 	for _, mapa in ipairs(zonas) do
-		if not R.BaseCargada() and R.EsConocido(mapa) then R.CargarBase(true) end -- (O60: el mapa abierto)
-		local idx = R.IndiceSiHay(mapa)
-		if idx and idx.n > 0 then
-			local celdas = {}
-			for i = 1, idx.n do
-				local g = idx.g[i]
-				local gr = M.GRUPOS[g]
-				if gr and gr.tipo == tipo and R.Muestra(idx, i) then
-					local cx = floor(idx.x[i] * CELDAS)
-					local cy = floor(idx.y[i] * CELDAS)
-					local k = cx * CELDAS + cy
-					local c = celdas[k]
-					if not c then
-						c = { sx = 0, sy = 0, total = 0, cuenta = {}, tenue = true }
-						celdas[k] = c
-					end
-					c.sx, c.sy, c.total = c.sx + idx.x[i], c.sy + idx.y[i], c.total + 1
-					c.cuenta[g] = (c.cuenta[g] or 0) + 1
-					if R.Puede(g) then c.tenue = false end
-				end
-			end
-			local n = 0
-			for k, c in pairs(celdas) do
-				n = n + 1
-				local pin = {
-					map = mapa, x = c.sx / c.total * 100, y = c.sy / c.total * 100,
-					color = color, size = c.total > 1 and 13 or 11, priority = 1,
-					badge = c.total > 1 and c.total or nil,
-					state = c.tenue and "dim" or nil,
-					tipo = tipo, total = c.total, cuenta = c.cuenta,
-				}
-				pin.tooltip = cuadro(pin)
-				lista[#lista + 1] = pin
-				partes[#partes + 1] = mapa .. ":" .. k .. ":" .. c.total
-			end
-			if n == 0 then partes[#partes + 1] = mapa .. ":-" end
+		local e = deZona(tipo, mapa, color)
+		if e then
+			local l = e.pins
+			for i = 1, #l do lista[#lista + 1] = l[i] end
+			partes[#partes + 1] = e.firma
 		end
 	end
 	table.sort(partes)
-	return lista, table.concat(partes, ",")
+	return lista, table.concat(partes, ";")
 end
 
 local function publicar(tipo, pines, firma)
@@ -108,12 +132,16 @@ end
 -- la vista (ni en los nodos o filtros: `forzar`), no recorre nada.
 local claveHecha
 function MM.Refrescar(forzar)
-	if forzar then firmaHecha = {} end
+	if forzar then firmaHecha, porZona = {}, {} end
 	local API = AlfaMundo
 	local zonas = type(API) == "table" and type(API.ZonasALaVista) == "function" and API.ZonasALaVista() or nil
 	local encendido = N.Get(ID, "mapa") ~= false and not N.Oculto()
+	-- 1.5.0 (basura): de lejos la capa no se dibuja (Capas: zoom ZOOM): no se arman sus
+	-- puntos (al abrir el mapa eran ~2 900 de 11 zonas). Se arman al acercarte.
+	local z = type(API) == "table" and type(API.ZoomVista) == "function" and API.ZoomVista() or nil
+	local lejos = z ~= nil and z < ZOOM
 	local clave = "-"
-	if zonas and encendido then
+	if zonas and encendido and not lejos then
 		local ordenadas = {}
 		for i, z in ipairs(zonas) do ordenadas[i] = z end
 		table.sort(ordenadas)
@@ -122,12 +150,13 @@ function MM.Refrescar(forzar)
 	if not forzar and clave == claveHecha then return end
 	claveHecha = clave
 	for _, tipo in ipairs(M.TIPOS) do
-		if zonas and encendido and R.TipoActivo(tipo) then
+		if zonas and encendido and not lejos and R.TipoActivo(tipo) then
 			local pines, firma = puntos(tipo, zonas)
 			publicar(tipo, pines, firma)
 			vacias[tipo] = nil
 		elseif not vacias[tipo] then
 			-- Cerrado o apagado: la capa queda vacía una sola vez (nada que recorrer).
+			if not zonas then porZona[tipo] = nil end
 			publicar(tipo, {}, "")
 			vacias[tipo] = true
 		end

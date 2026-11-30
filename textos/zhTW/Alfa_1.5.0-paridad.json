@@ -1,0 +1,5 @@
+{
+ "%d. %s (%d de %d pasos)": "%d. %s（第 %d/%d 步）",
+ "No tienes la guía %s abierta: tienes %d.": "沒有開啟指南 %s：你開啟了 %d 個。",
+ "Estás en %s (mapa %s), en %s.": "你在%s（地圖 %s），座標 %s。"
+}

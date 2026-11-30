@@ -6,11 +6,16 @@
 -- (VMaNGOS y CMaNGOS, src/Alfa_Datos): las criaturas normales (rango 0) sin nada
 -- que ofrecer (ni misiones, ni comercio, ni guardias que charlan: banderas 0) de
 -- cada zona, contadas por cada punto donde aparecen; el rango es del 10 % al 90 %
--- de esos niveles, sin los bichitos (más de 15 niveles bajo la mediana). La zona
+-- de esos niveles, sin los bichitos (más de 8 niveles bajo la mediana). La zona
 -- de cada punto la dice el juego (C_Map.GetMapPosFromWorldPos, como AlfaDatos.Lugares):
 -- un punto en una cueva cuenta para la zona que la contiene.
 --
--- Se calcula una vez por cuenta (y otra si cambia el paquete de datos), poco a poco
+-- 1.5.0 (paridad con la 1.4.6): el rango ya viene calculado en el paquete
+-- (NivelesDatos.lua, M.NIVELES_ZONA, de tools/niveles.py con la rejilla de zonas que
+-- midió /alfa mapas): en el juego no se calcula nada. Antes, la primera vez que algo
+-- pedía niveles, el juego hacía ~27 000 preguntas de mapa (más otras tantas de vuelta).
+-- Lo de abajo queda solo para un paquete sin esa tabla:
+-- se calcula una vez por cuenta (y otra si cambia el paquete de datos), poco a poco
 -- (PRESUPUESTO_MS por cuadro, nunca en combate) y solo si AlfaDatos ya está
 -- cargado (lo carga el mapa de Alfa al abrirse, o lo que lo pida): nada se carga
 -- desde aquí. Lo calculado queda en AlfaNucleoDB.mundo.nivelesZona. Mientras no
@@ -35,12 +40,18 @@ M.Niveles = Nv
 local VERSION = 1          -- súbelo si cambia la forma de calcular
 local PRESUPUESTO_MS = 3   -- por cuadro
 local MINIMO = 8           -- puntos: con menos, la zona no tiene rango propio
-local BICHITOS = 15        -- niveles bajo la mediana que ya no cuentan
+local BICHITOS = 8         -- niveles bajo la mediana que ya no cuentan (1.5.0: era 15; tools/niveles.py)
+local RANGO_MAX = 25       -- un rango más ancho no es de una zona de caza (un santuario)
 local ZONA = 3             -- Enum.UIMapType.Zone
 
 local armando  -- { ids, i, porZona, listo = { fn, ... } }
 
 local function AD() local d = rawget(_G, "AlfaDatos") return type(d) == "table" and d or nil end
+-- La tabla ya calculada (NivelesDatos.lua) | nil
+local function tabla()
+	local t = M.NIVELES_ZONA
+	return type(t) == "table" and next(t) ~= nil and t or nil
+end
 local function reloj()
 	local f = rawget(_G, "debugprofilestop")
 	if type(f) == "function" then return f() end
@@ -63,6 +74,7 @@ local function firma()
 end
 
 function Nv.Listo()
+	if tabla() then return true end
 	local g = guardado()
 	return g ~= nil and g.firma ~= nil and g.firma == firma() and type(g.z) == "table"
 end
@@ -101,6 +113,7 @@ function Nv.DeLista(lista)
 	local lo, hi = floor(cuantil(quedan, resto, 0.1)), ceil(cuantil(quedan, resto, 0.9))
 	if lo < 1 then lo = 1 end
 	if hi < lo then hi = lo end
+	if hi - lo > RANGO_MAX then return nil end
 	return lo, hi
 end
 
@@ -183,7 +196,7 @@ end
 
 -- Empieza el cálculo si hace falta y AlfaDatos ya está cargado. -> true si ya estaba
 function Nv.Calcular(listo)
-	if Nv.Listo() then if listo then listo() end return true end
+	if Nv.Listo() then if listo then listo() end return true end -- (con la tabla, siempre)
 	if armando then
 		if listo then armando.listo[#armando.listo + 1] = listo end
 		return false
@@ -218,7 +231,11 @@ end
 function Nv.De(zona)
 	zona = tonumber(zona)
 	if not zona then return nil end
-	if Nv.Listo() then
+	local t = tabla()
+	if t then
+		local v = t[zona]
+		if type(v) == "table" then return v[1], v[2], "alfa" end
+	elseif Nv.Listo() then
 		local v = guardado().z[zona]
 		if type(v) == "table" and tonumber(v[1]) and tonumber(v[2]) then return v[1], v[2], "alfa" end
 	else
@@ -232,7 +249,7 @@ end
 -- Lo calculado contra lo que dice el juego (para /alfa niveles y las notas).
 function Nv.Comparar()
 	local out = {}
-	local g = Nv.Listo() and guardado().z or {}
+	local g = tabla() or (Nv.Listo() and guardado().z) or {}
 	for zona, v in pairs(g) do
 		local lo, hi = delJuego(zona)
 		out[#out + 1] = { zona = zona, alfa = { v[1], v[2] }, juego = lo and { lo, hi } or nil }

@@ -48,6 +48,10 @@ end
 function P.Flecha()
 	local V = N.Viaje
 	if not (V and V.Destino and V.DestinoActual) then return end
+	-- 1.5.0 (paridad con la 1.4.6): con algo sostenido encima (el camino a tu cuerpo)
+	-- no se toca lo de abajo: lo que pusiste a mano sigue ahí al revivir. Al dejar de
+	-- sostener llega WAYPOINT_CHANGED y la guía vuelve a mirar.
+	if V.Retenido and V.Retenido() then P.flechaSucia = true return end
 	local actual = V.DestinoActual()
 	-- otro destino puesto a mano (o por otro módulo): se respeta hasta que lo suelten
 	if actual and actual ~= mio and (not V.DestinoPropio or V.DestinoPropio()) then return end
@@ -63,12 +67,20 @@ function P.Flecha()
 	if k == ultimo and mio and actual == mio then return end
 	-- 1.5.0 (oleada 3): de qué paso y meta es (la placa de llegada: «4 de 6»,
 	-- «Sube al nivel 30») y sus otros lugares, si los tiene (V.OtroPunto -> G.OtroPunto).
-	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia", paso = paso, meta = meta and meta.indice })
+	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia", paso = paso, meta = meta and meta.indice, mundo = meta and meta.mundo })
 	if t then
 		mio, ultimo = t, k
 		t.spots = meta and type(meta.spots) == "table" and #meta.spots > 1 and meta.spots or nil
 		t.spotIndex = nil
 	end
+end
+
+-- 1.5.0: ya no hay guía (cerraste la última): su destino se suelta, aunque haya algo
+-- sostenido encima; lo que pusiste a mano no se toca.
+function P.SinGuia()
+	local V = N.Viaje
+	if mio and V and V.SoltarEste then V.SoltarEste(mio) end
+	mio, ultimo = nil, nil
 end
 
 -- 1.5.0 (oleada 3): otro lugar del objetivo de ahora (clic en «Siguiente lugar»
@@ -100,7 +112,7 @@ function G.ApuntarMeta(i, j)
 	local m = v and v.objetivos[tonumber(j) or 0]
 	local V = N.Viaje
 	if not (m and m.mapa and V and V.Destino) then return false end
-	local t = V.Destino(m.mapa, m.x, m.y, m.texto, { marco = "guia", paso = tonumber(i), meta = tonumber(j) })
+	local t = V.Destino(m.mapa, m.x, m.y, m.texto, { marco = "guia", paso = tonumber(i), meta = tonumber(j), mundo = m.mundo })
 	if t then mio, ultimo = t, m.mapa .. ":" .. floor(m.x * 10) .. ":" .. floor(m.y * 10) end
 	return t and true or false, m.texto
 end
@@ -225,7 +237,32 @@ local function pedir() if G.Actual() then P.Pedir() end end
 N.Evento("PLAYER_LEVEL_UP", pedir)
 N.Evento("BAG_UPDATE_DELAYED", pedir)
 N.Evento("SKILL_LINES_CHANGED", pedir)
-N.Evento("QUEST_DATA_LOAD_RESULT", function() P.vistas = {} if G.Actual() then N.UnaSiNo("rutas.guia.nombres", 0.3, function() N.Emitir("ALFA_GUIA_AVANCE") end) end end)
+-- 1.5.0: llegó el título de una misión (o el nombre de alguien): la vista se rehace y la
+-- flecha de la guía cambia su etiqueta («Habla con Grosk» -> «Acepta "El llamado" de Grosk»)
+-- sin moverse (V.Renombrar: el rastreador, la lista de pasos, Hoy y el mapa leen lo mismo).
+local function renombrarFlecha()
+	local V = N.Viaje
+	if not (mio and V and V.Renombrar and V.DestinoActual and V.DestinoActual() == mio) then return end
+	local _, _, _, etiqueta = G.Destino()
+	if type(etiqueta) == "string" and etiqueta ~= "" and etiqueta ~= mio.label then V.Renombrar(mio, etiqueta) end
+end
+P.RenombrarFlecha = renombrarFlecha
+local function alLlegarNombre()
+	P.vistas = {}
+	if G.Actual() then
+		N.UnaSiNo("rutas.guia.nombres", 0.3, function()
+			renombrarFlecha()
+			N.Emitir("ALFA_GUIA_AVANCE")
+		end)
+	end
+end
+N.Evento("QUEST_DATA_LOAD_RESULT", alLlegarNombre)
+do
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) == "table" and type(AD.AlNombre) == "function" then
+		AD.AlNombre(function(tipo) if tipo == "pnj" or tipo == "mision" then alLlegarNombre() end end)
+	end
+end
 if N.AlDiario then
 	N.AlDiario("rutas.guia", function() if G.Actual() then P.Pedir() end end)
 else

@@ -3,6 +3,17 @@
 local ADDON, M = ...
 
 M.EN = {
+	-- 1.5.0: una misión sin su título todavía (N.TituloMision, Diario.lua)
+	["Una misión"] = "A quest",
+	-- 1.5.0 (paridad con la 1.4.6): /alfa tabs, tab, where y update (Comandos.lua)
+	["No sigues ninguna guía"] = "You are not following a guide",
+	["Lo que sigues"] = "What you're following",
+	["%d. %s (%d de %d pasos)"] = "%d. %s (%d of %d steps)",
+	["No tienes la guía %s abierta: tienes %d."] = "You don't have guide %s open: you have %d.",
+	["Estás en %s (mapa %s), en %s."] = "You're in %s (map %s), at %s.",
+	["Hay una versión nueva de Alfa: %s"] = "There's a new version of Alfa: %s",
+	["Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload."] = "Update it with the CurseForge app or the latest zip, then restart the game or /reload.",
+	["No se conoce ningún Alfa más reciente. La app de CurseForge o la página de versiones lo dicen con seguridad."] = "No newer Alfa is known. The CurseForge app or the releases page say for sure.",
 	-- 1.5.0 (oleada 3, B1): el olfato de raros propio (Raros.lua)
 	["Un raro sin nombre"] = "Unknown rare",
 	["Un raro"] = "A rare",

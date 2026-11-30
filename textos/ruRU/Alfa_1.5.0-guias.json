@@ -54,5 +54,11 @@
  "Lo vende un comerciante: la flecha te lleva al más cercano.": "Это продаёт торговец: стрелка ведёт к ближайшему.",
  "La flecha te lleva a donde sale más cerca de ti.": "Стрелка ведёт туда, где это ближе всего к вам.",
  "¿Qué diferencia hay entre una guía, Mis rutas, Mis planes y la ruta de entregas?": "Чем отличаются гид, Мои маршруты, Мои планы и маршрут сдачи?",
- "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "Гид ведёт вас шаг за шагом по зоне. Мои маршруты — пути, которые вы собираете по отрезкам (быстрый рост, золото, профессия), и Alfa следует им как гиду. Мои планы — ваши цели в вашем порядке: предмет, золото, место. Маршрут сдачи собирает задания из журнала, чтобы закрыть их кратчайшим путём. Всё открытое видно в разделе «Планы»."
+ "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "Гид ведёт вас шаг за шагом по зоне. Мои маршруты — пути, которые вы собираете по отрезкам (быстрый рост, золото, профессия), и Alfa следует им как гиду. Мои планы — ваши цели в вашем порядке: предмет, золото, место. Маршрут сдачи собирает задания из журнала, чтобы закрыть их кратчайшим путём. Всё открытое видно в разделе «Планы».",
+ "Acepta una misión aquí": "Возьмите здесь задание",
+ "Entrega una misión aquí": "Сдайте здесь задание",
+ "Completa una misión aquí": "Выполните здесь задание",
+ "La flecha se ve.": "Стрелка видна.",
+ "La flecha queda oculta. Vuelve con /alfa arrow.": "Стрелка скрыта. Верните её командой /alfa arrow.",
+ "La flecha vuelve a su lugar.": "Стрелка вернулась на место."
 }

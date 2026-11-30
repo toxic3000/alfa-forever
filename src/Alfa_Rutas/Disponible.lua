@@ -129,7 +129,7 @@ local fichas = {} -- qid -> ficha | false (nadie la conoce)
 -- De los datos de Alfa. -> ficha | nil
 local function deAlfa(qid)
 	local d = AD()
-	local m = d and d.Mision(qid)
+	local m = d and d.Mision and d.Mision(qid)
 	if not m then return nil end
 	local f = { id = qid, propia = true, min = m.min, razas = m.razas, clases = m.clases, preAll = {}, preAnyG = {}, activa = {} }
 	for _, a in ipairs(m.antes or {}) do

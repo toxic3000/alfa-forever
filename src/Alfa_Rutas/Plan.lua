@@ -56,7 +56,7 @@ local function titulo(qid)
 	local t = Cp and Cp.TituloMision and Cp.TituloMision(qid)
 	if t then return t end
 	local q = C and C.Mision(qid)
-	return q and q.title or format(L["Misión %d"], qid)
+	return q and q.title or M.TituloMision(qid) -- (1.5.0: nunca su número: «Una misión» mientras llega)
 end
 P.Titulo = titulo
 

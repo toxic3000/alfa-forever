@@ -304,6 +304,11 @@ function Banco.Comprar()
 	if R and R.SoltarBanco and R.SoltarBanco() then
 		N.Imprimir(format(L["La siguiente casilla cuesta %s: cómprala con el botón del banco del juego, que ya está a la vista."], N.Dinero(costo))
 			.. " " .. L["Si el juego no te deja comprarla, escribe /alfa banco juego."])
+	elseif R and R.PedirJuego then
+		-- 1.5.0: con el banco de Alfa abierto, Alfa no hace aparecer el del juego (su
+		-- OnShow quedaría con la mancha de Alfa: ver R.SoltarBanco); la casilla se
+		-- compra en la visita siguiente, la del juego.
+		R.PedirJuego()
 	else
 		N.Imprimir(L["No se pudo mostrar el banco del juego para comprar la casilla."])
 	end

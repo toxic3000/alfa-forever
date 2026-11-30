@@ -1,0 +1,46 @@
+LISTO: 2026-11-29 20:09 · build C:\Users\FER15\Downloads\Alfa Forever\dist-paridad\150
+ARMADO: OK 150/: 276 archivos propios del addon Alfa, 31 modulos propios, 7 paquetes de idioma, idioma elegible en 22 archivos, orillas limpias en 77 de 227 texturas; ning�n archivo de upstream/ ni parche
+PRUEBA: RESULTADO: con problemas · SERIE 1.5.0: 9 escenarios, 3 fallas
+   FALLA EN: 97. Todos los comandos /alfa responden sin error
+   ERROR x1 1.3.9 calidad: comandos que no responden nada: /alfa arrow
+   FALLA EN: ningún registro con id 0 ni % imposibles
+   ERROR x1 1.4.7 datos: el paquete ya estaba cargado (la prueba lee lo que trae al cargarse)
+   ERROR x1 1.4.7 datos: el paquete trae muy pocos registros: 0
+   FALLA EN: 1. la ventana sale en el acto, sin cargar paquetes en ese cuadro
+   ERROR x1 1.5.0 rendimiento: abrir la Enciclopedia en frío: los datos ya estaban cargados antes de abrir
+   ERROR x1 1.5.0 rendimiento: abrir la Enciclopedia en frío: el cuadro en que se abre cargó Alfa_Datos
+   ERROR x1 1.5.0 rendimiento: abrir la Enciclopedia en frío: no dice «Cargando los datos…» mientras carga
+   FALLA EN: abrir la guía: el paso de ahora es aceptar 783 de Deputy Willem y la flecha va hacia él
+   FALLA EN: en combate: nada se carga y la guía sigue
+   FALLA EN: pestañas: abrir otra, cambiar, cerrar y reabrir
+RENDIMIENTO: 0 páginas más de 25 % más lentas que la 1.4.6
+   PARIDAD PEOR: pagina:builds: más basura: 10076 KB contra 1528 KB
+   PARIDAD PEOR: pagina:planes: más basura: 5326 KB contra 2308 KB
+   PARIDAD PEOR: comando:prev: no hace nada que se vea (la 1.4.6: Alfa: No hay ninguna gu�­a seleccionada. Usa /alfa guides para elegir una.)
+   PARIDAD PEOR: mapa:cerca:1429: arte de mapa estirado y borroso: 44 piezas (hasta 3.9 veces)
+   PARIDAD PEOR: ventana:rastreador: más basura: 1677 KB contra 480 KB
+   PARIDAD PEOR: ventana:bolsas: más basura: 4601 KB contra 1935 KB
+PARIDAD 1.4.6: 6 rotas o peores sin firmar (tabla en docs/notas-1.5.0/paridad-146.md) · igual 410, mejor 18, nuevo 254, peor 7, quitado 111, roto 2 (102 s)
+PELEA: 0 acciones que el juego bloquearía
+RUTAS: bien (0 fallas)
+CAPTURAS: 30 pares en tools/banco/shot-paridad-*.png; las que más cambiaron (para mirarlas):
+   shot-paridad-ventana-mapa-cerca.png: 22.5 % distinto
+   shot-paridad-ventana-mapa.png: 19.1 % distinto
+   shot-paridad-ventana-mapa-1411.png: 18.9 % distinto
+   shot-paridad-ventana-mapa-1429.png: 18.6 % distinto
+   shot-paridad-ventana-mapa-1437.png: 13.1 % distinto
+   shot-paridad-ventana-mapa-1413.png: 9.6 % distinto
+   shot-paridad-ventana-rastreador.png: 8.2 % distinto
+   shot-paridad-ventana-bolsas.png: 4.4 % distinto
+   shot-paridad-pagina-comercio.png: 3.4 % distinto
+   shot-paridad-ventana-comandos.png: 3.3 % distinto
+   shot-paridad-ventana-ficha.png: 2.8 % distinto
+   shot-paridad-pagina-mazmorras.png: 2.3 % distinto
+EN EL JUEGO: 15 que solo el juego prueba, 0 revisadas, 0 con falla; 39 de las notas probadas en el banco; 62 más que no bloquean (docs/notas-1.5.0/revisar-en-el-juego.md)
+TIEMPO: 1242 s
+LISTO PARA JUGADORES: no
+  - tools/prueba.py no da «todo bien» (44 líneas de falla)
+  - la serie 1.5.0 tiene fallas: SERIE 1.5.0: 9 escenarios, 3 fallas
+  - paridad con la 1.4.6: 6 acciones rotas o peores sin firmar (docs/notas-1.5.0/paridad-146.md)
+  - 15 de 15 cosas que solo el juego prueba sin revisar (docs/notas-1.5.0/revisar-en-el-juego.md)
+  - las pruebas del banco de la lista fallan: prueba_150_enciclopedia_abrir.lua, serie150_pelea.lua

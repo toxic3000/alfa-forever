@@ -7,6 +7,9 @@
 -- misión y dónde andan los enemigos que pide) los usa primero, y lo que no
 -- traen (lo propio de WoW Forever) sigue saliendo de la base del motor.
 PRUEBA_AREA("1.4.6 datos en el juego")
+-- (Entra sin guía: esta escena prueba la PRIMERA carga de Alfa_Datos, fuera y dentro de combate,
+-- y una guía elegida al entrar ya la habría cargado. El juego sí elige una: ver prueba_150_paridad146.)
+BANCO_ELEGIR_GUIA = false
 PRUEBA_ENTRAR()
 local A, N = Alfa, AlfaNucleo
 

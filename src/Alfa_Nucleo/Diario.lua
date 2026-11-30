@@ -96,3 +96,46 @@ local function ponerOido()
 	end
 end
 ponerOido()
+
+---------------------------------------------------------------------------
+-- 1.5.0: el título de una misión, para todo Alfa (nunca su número a la vista)
+--
+--   N.TituloMision(q, respaldo) -> título, true | respaldo, false
+--       del juego (C_QuestLog) o de lo aprendido (AlfaDatos.Nombre). Sin él todavía, se
+--       le pide al juego UNA vez (RequestLoadQuestByID) y vuelve el respaldo (de fábrica
+--       «Una misión»): nunca «Misión 884».
+--   ALFA_TITULO_MISION(q)  (N.Escuchar) cuando llega el título de una que se pidió:
+--       quien la pintó con el respaldo se rehace.
+---------------------------------------------------------------------------
+local pedidas = {}
+local function textos() return (N.Kit and N.Kit.L) or (N.Textos and N.Textos(N.EN)) or {} end
+
+function N.TituloMision(q, respaldo)
+	q = tonumber(q)
+	local C = N.Cliente
+	if q then
+		local t = C and C.TituloMision and C.TituloMision(q)
+		if type(t) == "string" and t ~= "" then return t, true end
+		local AD = rawget(_G, "AlfaDatos")
+		if type(AD) == "table" and type(AD.Nombre) == "function" then
+			local ok, n = pcall(AD.Nombre, "mision", q)
+			if ok and type(n) == "string" and n ~= "" and not (N.Secreto and N.Secreto(n)) then return n, true end
+		end
+		if not pedidas[q] and C and C.PedirMision then
+			pedidas[q] = true
+			C.PedirMision(q)
+		end
+	end
+	if respaldo == nil then respaldo = textos()["Una misión"] end
+	return respaldo, false
+end
+
+if N.Evento then
+	N.Evento("QUEST_DATA_LOAD_RESULT", function(_, q, bien)
+		-- (un id secreto da nil, nunca el secreto: nada de «… or tonumber(q)»)
+		if N.LeerNumero then q = N.LeerNumero(q) else q = tonumber(q) end
+		if not (q and pedidas[q]) or bien == false then return end
+		pedidas[q] = nil
+		if N.Emitir then N.Emitir("ALFA_TITULO_MISION", q) end
+	end)
+end

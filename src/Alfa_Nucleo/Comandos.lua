@@ -145,8 +145,87 @@ end
 ---------------------------------------------------------------------------
 -- 1.4.7: un gancho de la base (AlfaBase.AntesDeComando), no un envoltorio del
 -- despachador. true = lo atendió aquí (no sigue al comando).
-N.Base.AntesDeComando(function(nombre)
+-- 1.5.0 (paridad con la 1.4.6): los nombres en inglés que traía el motor y que la gente
+-- ya tecleaba siguen sirviendo: llevan al comando de Alfa que hace lo mismo.
+Co.VIEJOS = { bags = "bolsas", near = "cerca", talents = "talentos", dungeons = "mazmorras", instances = "mazmorras",
+	welcome = "bienvenida", report = "reportar", gear = "builds", alts = "ficha", lookup = "enciclopedia",
+	route = "rutas", path = "rutas" }
+
+-- Los que hacían algo propio en la 1.4.6 (el motor), con las piezas de Alfa:
+--   /alfa tabs            tus guías abiertas (la que sigues, con «>»)
+--   /alfa tab <número>    cambia a esa guía
+--   /alfa where           dónde estás: zona, mapa y coordenadas
+--   /alfa update          si la manada sabe de un Alfa más nuevo que el tuyo
+local function guias() local G = rawget(_G, "AlfaGuia") return type(G) == "table" and G or nil end
+local function listarGuias()
+	local G = guias()
+	local lista = G and G.Pestanas and G.Pestanas() or {}
+	if #lista == 0 then
+		N.Imprimir(L["No sigues ninguna guía"])
+		return 0
+	end
+	N.Imprimir(L["Lo que sigues"] .. ":")
+	for i, p in ipairs(lista) do
+		local t = format(L["%d. %s (%d de %d pasos)"], i, tostring(p.titulo or p.id or "?"), tonumber(p.hechos) or 0, tonumber(p.total) or 0)
+		DEFAULT_CHAT_FRAME:AddMessage((p.activa and "  > " or "     ") .. t)
+	end
+	return #lista
+end
+local function leerNum(v)
+	if N.LeerNumero then return N.LeerNumero(v) end
+	return tonumber(v)
+end
+Co.VIEJOS_PROPIOS = {
+	tabs = function() listarGuias() end,
+	tab = function(resto)
+		local G = guias()
+		local lista = G and G.Pestanas and G.Pestanas() or {}
+		local n = tonumber((resto or ""):match("%d+"))
+		if not (n and lista[n]) then
+			N.Imprimir(format(L["No tienes la guía %s abierta: tienes %d."], tostring((resto or ""):match("%S+") or "?"), #lista))
+			return
+		end
+		if G.ElegirPestana then G.ElegirPestana(n) end
+		listarGuias()
+	end,
+	where = function()
+		local C = C_Map
+		local zona = (GetRealZoneText and GetRealZoneText()) or (GetZoneText and GetZoneText()) or "?"
+		local mapa = C and C.GetBestMapForUnit and C.GetBestMapForUnit("player")
+		local donde = "—"
+		local p = mapa and C.GetPlayerMapPosition and C.GetPlayerMapPosition(mapa, "player")
+		if p then
+			local x, y
+			if p.GetXY then x, y = p:GetXY() else x, y = p.x, p.y end
+			x, y = leerNum(x), leerNum(y)
+			if x and y then donde = format("%.1f, %.1f", x * 100, y * 100) end
+		end
+		N.Imprimir(format(L["Estás en %s (mapa %s), en %s."], tostring(zona), tostring(mapa or "?"), donde))
+	end,
+	update = function()
+		local M = rawget(_G, "AlfaManada")
+		local v = type(M) == "table" and type(M.VersionNueva) == "function" and M.VersionNueva() or nil
+		if v then
+			N.Imprimir(format(L["Hay una versión nueva de Alfa: %s"], tostring(v)) .. " "
+				.. L["Actualízalo con la app de CurseForge o con el zip más reciente y luego reinicia el juego o usa /reload."])
+		else
+			N.Imprimir(L["No se conoce ningún Alfa más reciente. La app de CurseForge o la página de versiones lo dicen con seguridad."])
+		end
+	end,
+}
+N.Base.AntesDeComando(function(nombre, resto)
 	if nombre == "" or Co.Existe(nombre) then return end
+	local nuevo = Co.VIEJOS[nombre]
+	if nuevo and Co.Existe(nuevo) then
+		N.Base.CorrerComando(nuevo .. ((resto and resto ~= "") and (" " .. resto) or ""))
+		return true
+	end
+	local propio = Co.VIEJOS_PROPIOS[nombre]
+	if propio then
+		local ok, e = pcall(propio, resto)
+		if not ok then geterrorhandler()(e) end
+		return true
+	end
 	-- (una lista vacía: entonces manda la base, con su ayuda)
 	if #datos().lista > 0 then
 		Co.Desconocido(nombre)

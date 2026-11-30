@@ -202,7 +202,11 @@ step("El botón «Alfa» del menú Esc: abre la ventana y su clic derecho, el mi
   end
 end)
 
-step("Elegir una fila desde el menú Esc cierra el menú Esc", function()
+-- 1.5.0 (la mancha del juego): Alfa ya no cierra el menú Esc del juego desde su
+-- código (HideUIPanel desde Alfa dejaba el administrador de ventanas con su mancha;
+-- prueba_150_paneles_mancha.lua): lo cierra el botón «Volver al juego» del propio
+-- menú, con el botón seguro del Kit, antes de abrir el menú de Alfa.
+step("Elegir una fila desde el menú de Alfa no toca el menú Esc del juego", function()
   local esc = rawget(_G, "GameMenuFrame")
   if not esc then esc = CreateFrame("Frame", "GameMenuFrame", UIParent) end
   esc:Show()
@@ -210,8 +214,9 @@ step("Elegir una fila desde el menú Esc cierra el menú Esc", function()
   local r = fila(ns.T(O.SECCIONES[1].label))
   check(r, "no está la primera sección")
   if r then FIRE(r, "OnClick", "LeftButton") end
-  check(not esc:IsShown(), "el menú Esc siguió abierto al abrir una página")
+  check(esc:IsShown(), "Alfa cerró el menú Esc del juego con su código")
   check(ventana(), "no se abrió la ventana")
+  esc:Hide()
   cerrarTodo()
 end)
 

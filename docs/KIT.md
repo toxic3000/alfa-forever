@@ -256,6 +256,8 @@ a:Cerrar(a.turno)   -- lo cierra desde fuera (el marco se reutiliza: con el turn
 local d = K.Desplazable(padre) ; d.Contenido ; d:SetAltoContenido(h) ; d:Acomodar(ancho, alto)
 ```
 
+El aviso (1.5.0) se separa de cualquier fondo del juego: panel opaco, una sombra suave alrededor (`a.Sombra`, `K.AVISO_SOMBRA`) y su contorno del color de su módulo con la luz justa para verse sobre lo oscuro (`K.ContornoAviso(color)`, `K.AVISO_CONTORNO`); el nombre del módulo en su banda se lee a 4.5:1 (7:1 con alto contraste). Su lugar de fábrica (`K.AVISOS_LUGAR`) queda debajo del texto de misión del juego y de tu blanco con sus efectos (`K.AVISOS_JUEGO_ARRIBA`); los cuadros del juego de `K.AVISOS_TAPAN` (los StaticPopup y el aviso grande de arriba, `EventToastManagerFrame`) empujan la pila hacia abajo. Prueba: `tools/banco/prueba_150_ux_avisos.lua`.
+
 ## Plantillas
 
 Todas reciben `margen` y miden con el ancho que se les da. En la ventana principal:

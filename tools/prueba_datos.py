@@ -244,6 +244,17 @@ def correr() -> tuple[list, int]:
     caso("C22: la altura del punto más cercano al centro", datos.lugares([(36, 10.0, 10.0), (36, 12.0, 11.0)], zs).count(",") == 4,
          datos.lugares([(36, 10.0, 10.0), (36, 12.0, 11.0)], zs))
     caso("C22: en un continente no hay altura", datos.lugares([(0, 10.0, 10.0)], {(0, 10.0, 10.0): 5}).count(",") == 3)
+    # 1.5.0 (ESQUEMA 5, paridad): la zona de cada lugar de un continente, solo cuando cambia
+    # (de la rejilla de tools/mapas.json); fuera de los continentes, nunca.
+    if (pathlib.Path(datos.__file__).resolve().parent / "mapas.json").exists():
+        fr = datos.marcos()
+        t = datos.lugares([(0, -8773.0, -151.0), (0, -9233.0, 267.0), (0, -10364.0, 244.0)], None, fr)
+        caso("1.5.0 zona: cada lugar con su zona, solo cuando cambia",
+             t == "0,-8773,-151,0,,1429|0,-9233,267,0|0,-10364,244,0,,1431", t)
+        caso("1.5.0 zona: fuera de los continentes no lleva zona",
+             datos.lugares([(36, 10.0, 10.0)], {(36, 10.0, 10.0): 5}, fr) == "36,10,10,0,5")
+        mar = datos.lugares([(0, -8773.0, -151.0), (0, 7000.0, 15000.0)], None, fr)
+        caso("1.5.0 zona: un lugar sin zona después de uno con zona la corta (0)", mar.endswith(",,0"), mar)
     # 1.5.0, oleada 3: quién enseña cada receta y cada rango de oficio (datos.instructores)
     v2 = sqlite3.connect(":memory:")
     v2.row_factory = sqlite3.Row
@@ -275,7 +286,62 @@ def correr() -> tuple[list, int]:
     caso("1.5.0 o3: CMaNGOS llena el rango que VMaNGOS no trae", ofi.get(164, ("", "", ""))[2] == "503", ofi.get(164))
     caso("1.5.0 o3: el libro que enseña un rango", ofi.get(185, (0,) * 8)[7] == 16073, ofi.get(185))
     experiencia(caso)
+    niveles(caso)
     return fallas, casos
+
+
+# Los rangos de nivel de siempre de cada zona clásica, como los dice el mapa del juego (solo
+# para revisar tools/niveles.py: no van en el paquete).
+RANGOS_CLASICOS = {
+    1411: (1, 10), 1412: (1, 10), 1413: (10, 25), 1416: (30, 40), 1417: (30, 40), 1418: (35, 45), 1419: (45, 55),
+    1420: (1, 10), 1421: (10, 20), 1422: (51, 58), 1423: (53, 60), 1424: (20, 30), 1425: (40, 50), 1426: (1, 10),
+    1427: (43, 50), 1428: (50, 58), 1429: (1, 10), 1430: (55, 60), 1431: (18, 30), 1432: (10, 20), 1433: (15, 25),
+    1434: (30, 45), 1435: (35, 45), 1436: (10, 20), 1437: (20, 30), 1438: (1, 10), 1439: (10, 20), 1440: (18, 30),
+    1441: (25, 35), 1442: (15, 27), 1443: (30, 40), 1444: (40, 50), 1445: (35, 45), 1446: (40, 50), 1447: (45, 55),
+    1448: (48, 55), 1449: (48, 55), 1451: (55, 60), 1452: (55, 60),
+}
+
+
+def niveles(caso):
+    """1.5.0 (paridad): el rango de niveles de cada zona sale de tools/niveles.py, no del
+    juego. La regla es la de Niveles.lua (Nv.DeLista, la misma del banco) y la tabla del
+    paquete (src/Alfa_Mundo/NivelesDatos.lua) está al día con los datos y los mapas."""
+    import re
+    import niveles as nv
+    # La regla: 100 de 20 a 29 y 30 bichitos de nivel 1 -> 20-28 (como prueba_149_b_mundo).
+    lista = [(n, 10) for n in range(20, 30)] + [(1, 30)]
+    caso("1.5.0 niveles: del 10 % al 90 %, sin bichitos", nv.de_lista(lista) == (20, 28), nv.de_lista(lista))
+    caso("1.5.0 niveles: con 3 lugares no inventa un rango", nv.de_lista([(10, 3)]) is None, nv.de_lista([(10, 3)]))
+    # Las constantes, las mismas que en el juego.
+    raiz = pathlib.Path(__file__).resolve().parent.parent
+    lua = (raiz / "src" / "Alfa_Mundo" / "Niveles.lua").read_text(encoding="utf-8")
+    m1, m2 = re.search(r"local MINIMO = (\d+)", lua), re.search(r"local BICHITOS = (\d+)", lua)
+    caso("1.5.0 niveles: MINIMO y BICHITOS iguales en Niveles.lua y niveles.py",
+         m1 and m2 and int(m1.group(1)) == nv.MINIMO and int(m2.group(1)) == nv.BICHITOS, (m1 and m1.group(1), m2 and m2.group(1)))
+    # La tabla del paquete, al día (si están los datos y los mapas).
+    if nv.PNJ.exists() and nv.MAPAS.exists() and nv.SALIDA.exists():
+        import contextlib
+        import io
+        guardado = nv.SALIDA.read_bytes()
+        tmp = pathlib.Path(tempfile.mkdtemp()) / "NivelesDatos.lua"
+        viejo, nv.SALIDA = nv.SALIDA, tmp
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                nv.main()
+            caso("1.5.0 niveles: NivelesDatos.lua al día (python -I tools/niveles.py)", tmp.read_bytes() == guardado)
+            t = tmp.read_text(encoding="utf-8")
+            elwynn = re.search(r"\[1429\] = \{ (\d+), (\d+) \}", t)
+            caso("1.5.0 niveles: el Bosque de Elwynn empieza en nivel 1", elwynn and elwynn.group(1) == "1", elwynn and elwynn.group(0))
+            # Contra los rangos de siempre del mapa del juego (solo para revisar: no viajan).
+            # Ninguna zona a más de 3 niveles (la 1.5.0 de antes daba Los Baldíos 3-23).
+            hechos = {int(z): (int(a), int(b)) for z, a, b in re.findall(r"\[(\d+)\] = \{ (\d+), (\d+) \}", t)}
+            lejos = [f"{z}: {hechos.get(z)} y no {r}" for z, r in sorted(RANGOS_CLASICOS.items())
+                     if not hechos.get(z) or abs(hechos[z][0] - r[0]) > 3 or abs(hechos[z][1] - r[1]) > 3]
+            caso("1.5.0 niveles: cada zona a 3 niveles o menos de su rango de siempre", not lejos, lejos)
+            caso("1.5.0 niveles: las capitales no llevan rango", not any(z in hechos for z in nv.CIUDADES), sorted(set(hechos) & nv.CIUDADES))
+        finally:
+            nv.SALIDA = viejo
+            shutil.rmtree(tmp.parent, ignore_errors=True)
 
 
 def experiencia(caso):

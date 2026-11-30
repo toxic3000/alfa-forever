@@ -214,9 +214,11 @@ function Cb.Go(tipo, linea)
 	if not (p and V and type(V.Destino) == "function") then return false end
 	local k = KIND[tipo]
 	local nombre = p.name or (k and k.label) or "?"
-	local d = llamar(V.Destino, p.map, p.x, p.y, nombre, nil, nil, p.z)
+	-- 1.5.0 (paridad con la 1.4.6): la flecha dice el nombre del PNJ («Tabernero Grosk»);
+	-- mientras el juego lo trae, lo que es («Posadero») y N.Viaje lo cambia al llegar.
+	local d = llamar(V.Destino, p.map, p.x, p.y, nombre, { z = p.z, pnj = p.kind == "npc" and p.id or nil })
 	if not d then return false end
-	if type(V.Empezar) == "function" then llamar(V.Empezar, d, nombre, k and k.label or nombre) end
+	if type(V.Empezar) == "function" then llamar(V.Empezar, d, d.label or nombre, k and k.label or nombre) end
 	return true
 end
 

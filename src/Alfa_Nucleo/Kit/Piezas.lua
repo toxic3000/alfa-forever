@@ -1234,7 +1234,8 @@ function P.PielDeslizador(self)
 	if self.psRow then
 		self:SetHeight(max(P.AltoFila(), self.psDetails and self.psLaidH or 0))
 		s:SetWidth(self.psTrackW or Pi.Metrica("sliderW", ANCHO_RIEL))
-		self.Value:SetWidth(Pi.Metrica("valueW", ANCHO_VALOR))
+		-- (lo que midió tomaDeslizador manda: antes la piel lo volvía a 56 y el valor se cortaba)
+		self.Value:SetWidth(max(Pi.Metrica("valueW", ANCHO_VALOR), self.psValorW or 0))
 	end
 	self.Thumb:SetTexCoord(0, 1, 0, 1)
 	-- En los aspectos del juego, su riel y su perilla (y el botón de atrás a la
@@ -1304,8 +1305,16 @@ local function tomaDeslizador(fila, ancho)
 	local v = fila.Value
 	local visto = v:GetText()
 	local pide = max(anchoDe(v, textoValor(fila, fila.psMin)), anchoDe(v, textoValor(fila, fila.psMax)))
+	-- 1.5.0 (paridad con la 1.4.6): también los de en medio («Solo si falta», «5 % de nivel»
+	-- salían cortados), hasta 20 pasos repartidos.
+	local lo, hi, paso = fila.psMin, fila.psMax, fila.psStep
+	if type(lo) == "number" and type(hi) == "number" and hi > lo then
+		local n = min(20, floor((hi - lo) / (paso and paso > 0 and paso or (hi - lo)) + 0.5))
+		for i = 1, n - 1 do pide = max(pide, anchoDe(v, textoValor(fila, redondear(lo + (hi - lo) * i / n, paso or 1)))) end
+	end
 	v:SetText(visto or "")
 	local anchoValor = max(ANCHO_VALOR, ceil(pide))
+	fila.psValorW = anchoValor
 	v:SetWidth(anchoValor)
 	local fijo = 12 + anchoValor + 8 + 10
 	local riel = max(RIEL_MINIMO, min(ANCHO_RIEL, ancho - 12 - fijo - ceil(anchoDe(fila.Label))))

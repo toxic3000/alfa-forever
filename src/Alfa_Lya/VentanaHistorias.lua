@@ -74,7 +74,8 @@ end
 local function mostrable(q, r)
 	return type(q) == "number" and type(r) == "table" and (r.t or r.d) and (r.a or r.c) and true or false
 end
-local function tituloDe(q, r) return r.t or format(L["Misión %d"], q) end
+-- (1.5.0: sin título guardado, el del juego o «Una misión», nunca su número: N.TituloMision)
+local function tituloDe(q, r) return r.t or (N.TituloMision and N.TituloMision(q)) or format(L["Misión %d"], q) end
 
 local function fecha(t)
 	t = tonumber(t)
@@ -521,3 +522,5 @@ end
 function V.Elegir(i) if v and v:IsShown() and i then ui.lf:Elegir(i) end end
 function V.Cerrar() if v then v:Cerrar() end end
 function V.Visible() return v and v:IsShown() and true or false end
+-- 1.5.0: llegó el título de una misión que salía como «Una misión»: la lista se rehace.
+N.Escuchar("ALFA_TITULO_MISION", function() if V.Visible() then rehacer() end end)

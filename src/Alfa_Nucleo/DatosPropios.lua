@@ -82,13 +82,29 @@ AD.ADDON = "Alfa_Datos"
 -- bloque y el byte donde empieza), un número; la línea se saca del bloque al
 -- pedirla. Y la caché es fija: un anillo de TOPE_LINEAS por tipo (se va la
 -- más vieja), en vez de vaciarse entera al llenarse.
-local crudo = {}   -- tipo -> { bloque, ... } (cada bloque empieza y termina con "\n")
-local cache = setmetatable({}, { __mode = "v" }) -- "tipo:id" -> registro armado
+local crudo = {}   -- tipo -> { bloque, ... } (cada línea que vale empieza con "\n"; ver AD.Agregar)
+-- "tipo:id" -> registro armado. Débil (la memoria se va con la basura), pero los
+-- últimos TOPE_REGISTROS se sujetan en un anillo: 1.5.0 (basura) antes cada vuelta
+-- de la basura vaciaba la caché y el mapa de Alfa volvía a leer las mismas misiones y
+-- PNJ de su zona cada vez (~4 MB por zona).
+local TOPE_REGISTROS = 3000
+local function nuevaCache()
+	local anillo, i = {}, 0
+	return setmetatable({}, { __mode = "v", __newindex = function(t, k, v)
+		rawset(t, k, v)
+		if v ~= nil then
+			i = i % TOPE_REGISTROS + 1
+			anillo[i] = v
+		end
+	end })
+end
+local cache = nuevaCache()
 local lineas = {}  -- tipo -> { [id] = posición | false } (con tope: TOPE_LINEAS)
 local nLineas = {} -- tipo -> cuántas hay en lineas[tipo]
 local anillos = {} -- tipo -> { i = la última puesta, [1..TOPE_LINEAS] = id }
 local POS = 16777216 -- posición = bloque * POS + byte (un bloque pesa menos de 16 MB)
 local ids = {}     -- tipo -> { id, ... } en orden (para Cada y Cuantos; solo números)
+local preparando = {} -- 1.5.0: tipo -> lo leído de sus ids hasta ahora (AD.PrepararIds)
 local TOPE_LINEAS = 3000
 local cargado, intentado = false, false
 local motivo = nil -- 1.4.7 (C3): por qué no está cargado (lo que dijo LoadAddOn)
@@ -99,7 +115,8 @@ local esquema = nil -- 1.4.8 (C5): el formato del paquete (D.Agregar("esquema", 
 -- 1.4.9: 3 (pnj_fiesta y obj_fiesta, R19).
 -- 1.5.0: 4 (recompensas de las misiones, el lado de cada PNJ, alturas dentro de
 -- las instancias, mazmorras, pesca, pools y obj_info).
-AD.ESQUEMA = 4
+-- 1.5.0 (paridad): 5 (cada lugar de un continente con su zona, «mapa,x,y,radio,,zona»).
+AD.ESQUEMA = 5
 
 -- 1.4.7 (R13): un paquete a medias (un archivo que falta o no cargó) no vale:
 -- se exigen todos sus tipos. Uno nuevo de tools/datos.py se agrega aquí.
@@ -151,11 +168,20 @@ function AD.Agregar(tipo, texto)
 	end
 	local b = crudo[tipo]
 	if not b then b = {} crudo[tipo] = b end
-	-- (que empiece y termine con salto de línea: así "\n<id>\t" vale para la primera y la última)
-	if texto:sub(1, 1) ~= "\n" then texto = "\n" .. texto end
+	-- (que cada línea empiece con salto de línea: así "\n<id>\t" vale para todas)
+	-- 1.5.0 (basura): antes, a un bloque sin salto al principio se le pegaba uno, y
+	-- eso copiaba el bloque entero (2 MB del catálogo: 4 MB de basura al abrir la
+	-- Enciclopedia). Ahora su primera línea va sola en un bloque chico, delante; el
+	-- bloque grande se guarda tal cual (su primera línea no empieza con "\n": nadie
+	-- la encuentra ahí, solo en el chico).
 	if texto:sub(-1) ~= "\n" then texto = texto .. "\n" end
+	if texto:sub(1, 1) ~= "\n" then
+		local corte = string.find(texto, "\n", 1, true)
+		b[#b + 1] = "\n" .. texto:sub(1, corte)
+	end
 	b[#b + 1] = texto
 	lineas[tipo], nLineas[tipo], ids[tipo], anillos[tipo] = nil, nil, nil, nil
+	preparando[tipo] = nil
 	if DE_OBJETOS[tipo] then revisarObjetos() else revisarCarga() end
 end
 function AD.Esquema() return esquema end
@@ -169,15 +195,22 @@ function AD.Listo() return cargado end
 local REINTENTAR = { DISABLED = true, DEP_DISABLED = true, DEP_MISSING = true, DEP_NOT_DEMAND_LOADED = true,
 	DEP_LOADABLE = true, NOT_DEMAND_LOADED = true, ERROR = true, SIN_RESPUESTA = true }
 
+local sinIndices = false -- (la carga de la guía al entrar: los índices, cuando alguien los pida)
 local function alCargarPaquete()
 	-- 1.5.0 (oleada 3): quien esperaba los datos (Rutas) se entera: "ALFA_DATOS_LISTOS".
 	if N.Emitir then pcall(N.Emitir, "ALFA_DATOS_LISTOS") end
 	-- 1.4.8 (R18): en cuanto carga, los índices al revés se arman en lotes.
+	-- 1.5.0 (carga contra la 1.4.6): salvo si los cargó la guía al entrar (AD.Cargar(true)): ahí
+	-- son ~30 MB que nadie pidió todavía; quien los necesita los pide (AD.PrepararIndices) o se
+	-- arman de una vez al preguntar (indices()).
+	if sinIndices then return end
 	if C_Timer and C_Timer.After then C_Timer.After(1, function() if cargado then AD.PrepararIndices() end end) end
 end
 
-function AD.Cargar()
+-- sinIndices (1.5.0): sin armar los índices al revés en cuanto carga (la guía al entrar).
+function AD.Cargar(sinIndices_)
 	if cargado then return true end
+	sinIndices = sinIndices_ == true
 	if enCombate() then
 		motivo = motivo or "COMBATE"
 		return false
@@ -275,8 +308,9 @@ end
 
 -- Para el banco y para volver a intentar tras un /reload a medias.
 function AD.Olvidar()
-	crudo, cache, cargado, intentado, motivo, esquema = {}, setmetatable({}, { __mode = "v" }), false, false, nil, nil
+	crudo, cache, cargado, intentado, motivo, esquema = {}, nuevaCache(), false, false, nil, nil
 	lineas, nLineas, ids, anillos = {}, {}, {}, {}
+	preparando = {}
 	obj.cargado, obj.intentado, obj.motivo, obj.esquema = false, false, nil, nil
 	if AD.OlvidarIndices then AD.OlvidarIndices() end
 	if AD.OlvidarDerivados then AD.OlvidarDerivados() end
@@ -311,6 +345,42 @@ end
 local find, sub, match = string.find, string.sub, string.match
 
 -- (R14) la línea de `id` en un bloque en orden: búsqueda binaria por bytes.
+-- El id que empieza en el byte p (dígitos y un tabulador) -> id, byte tras el tabulador | nil
+local byte = string.byte
+-- (un find anclado y un byte con todas las cifras: dos llamadas a C por vuelta)
+local function numeroEn(b, p)
+	local a, e = find(b, "^%d+\t", p)
+	if not a then return nil end
+	local n = e - p
+	if n > 9 then return nil end
+	local d1, d2, d3, d4, d5, d6, d7, d8, d9 = byte(b, p, e - 1)
+	local v = d1 - 48
+	if n > 1 then v = v * 10 + d2 - 48 end
+	if n > 2 then v = v * 10 + d3 - 48 end
+	if n > 3 then v = v * 10 + d4 - 48 end
+	if n > 4 then v = v * 10 + d5 - 48 end
+	if n > 5 then v = v * 10 + d6 - 48 end
+	if n > 6 then v = v * 10 + d7 - 48 end
+	if n > 7 then v = v * 10 + d8 - 48 end
+	if n > 8 then v = v * 10 + d9 - 48 end
+	return v, e + 1
+end
+
+-- Un entero (con signo) que empieza en el byte p -> n, el byte tras él | nil, p
+local function entero(s, p)
+	local c = byte(s, p)
+	local neg = false
+	if c == 45 then neg, p = true, p + 1 c = byte(s, p) end
+	if not c or c < 48 or c > 57 then return nil, p end
+	local v = 0
+	while c and c >= 48 and c <= 57 do
+		v = v * 10 + c - 48
+		p = p + 1
+		c = byte(s, p)
+	end
+	return neg and -v or v, p
+end
+
 -- -> byte donde empieza el resto de la línea | false (no está) | nil (el bloque no está en orden aquí)
 local function binaria(b, id)
 	local lo, hi = 1, #b - 1
@@ -323,8 +393,8 @@ local function binaria(b, id)
 		if not q or q > hi then
 			hi = mid - 1
 		else
-			local i, resto = match(b, "^(%d+)\t()", q + 1)
-			i = tonumber(i)
+			-- (1.5.0, basura: el número se lee byte a byte, sin sacar un texto por vuelta)
+			local i, resto = numeroEn(b, q + 1)
 			if not i then return nil end -- (una entrada rara: que busque find)
 			if i == id then return resto end
 			if i < id then lo = q + 1 else hi = mid - 1 end
@@ -347,9 +417,13 @@ local function buscarLinea(tipo, id)
 	if not bloques then return false end
 	for i = 1, #bloques do
 		local r = binaria(bloques[i], id)
-		if r == nil or r == false then
-			-- (sin orden, o no estaba: find lo confirma; casi siempre «no está»
-			-- es de lo propio de Forever, y la caché recuerda que no está)
+		-- (sin orden, o no estaba: find lo confirma; casi siempre «no está»
+		-- es de lo propio de Forever, y la caché recuerda que no está).
+		-- 1.5.0 (rendimiento): los paquetes van en orden por id (tools/datos.py, y
+		-- tools/integridad.py lo revisa en cada prueba): «no está» de la búsqueda
+		-- binaria es seguro, sin recorrer los 2 MB con find (los jefes y PNJ de Forever
+		-- lo hacían al abrir Hoy). find queda para una entrada rara (nil).
+		if r == nil then
 			r = directa(bloques[i], id)
 		end
 		if r then return i * POS + r end
@@ -366,7 +440,7 @@ local function textoEn(tipo, pos)
 	return sub(b, a, (fin or (#b + 1)) - 1)
 end
 
-local function linea(tipo, id)
+local function posLinea(tipo, id)
 	id = tonumber(id)
 	if not id then return nil end
 	-- 1.5.0: cada tipo, de su paquete
@@ -391,13 +465,50 @@ local function linea(tipo, id)
 		c[id] = v
 		nLineas[tipo] = nLineas[tipo] + 1
 	end
+	return v or nil
+end
+local function linea(tipo, id)
+	local v = posLinea(tipo, id)
 	if not v then return nil end
 	return textoEn(tipo, v)
 end
+
+-- 1.5.0 (basura): unos campos numéricos de una línea, sin armar su registro ni
+-- sacar la línea entera (armar el catálogo de la Enciclopedia leía 17 000 objetos
+-- con tablas y textos de más). AD.Campos(tipo, id, n1, n2, ...) con n1 < n2 < ...
+-- (hasta 6; el 1 es el primero después del id) -> sus números (nil si vacío), o
+-- nada si no hay línea. AD.Tiene(tipo, id) -> bool.
+local valores = {}
+function AD.Campos(tipo, id, ...)
+	local v = posLinea(tipo, id)
+	if not v then return nil end
+	local blq = crudo[tipo] and crudo[tipo][floor(v / POS)]
+	if not blq then return nil end
+	local a = v % POS
+	local fin = find(blq, "\n", a, true) or (#blq + 1)
+	local n = select("#", ...)
+	local k, p = 1, a
+	for j = 1, n do
+		local w = select(j, ...)
+		while k < w and p and p < fin do
+			p = find(blq, ";", p, true)
+			if p and p < fin then p = p + 1 k = k + 1 else p = nil end
+		end
+		if p and k == w then
+			local e = find(blq, ";", p, true)
+			if not e or e > fin then e = fin end
+			valores[j] = e > p and tonumber(sub(blq, p, e - 1)) or nil
+		else
+			valores[j] = nil
+		end
+	end
+	return unpack(valores, 1, n)
+end
+function AD.Tiene(tipo, id) return posLinea(tipo, id) and true or false end
 -- (para el banco) cuántas posiciones guarda la caché de un tipo y su tope
 function AD.CacheLineas(tipo) return nLineas[tipo] or 0, TOPE_LINEAS end
 -- 1.5.0: olvida los registros armados (los lugares cambian si se aprende un piso: C22)
-function AD.OlvidarCache() cache = setmetatable({}, { __mode = "v" }) end
+function AD.OlvidarCache() cache = nuevaCache() end
 
 -- Los ids de un tipo, en orden (solo números: para Cada y Cuantos).
 local function idsDe(tipo)
@@ -414,6 +525,42 @@ local function idsDe(tipo)
 	table.sort(l)
 	ids[tipo] = l
 	return l
+end
+
+-- 1.5.0 (rendimiento): los ids de un tipo por partes, sin trabar un cuadro (el
+-- catálogo de objetos son ~2 MB: leerlo de una vez eran 100+ ms). sigue() -> bool
+-- dice si queda tiempo en el cuadro. -> true al terminar (o si no hay nada que leer).
+function AD.PrepararIds(tipo, sigue)
+	if ids[tipo] then return true end
+	if DE_OBJETOS[tipo] then
+		if not AD.CargarObjetos() then return true end
+	elseif not AD.Cargar() then
+		return true
+	end
+	local p = preparando[tipo]
+	if not p then p = { b = 1, pos = 1, l = {}, visto = {}, enOrden = true, ultimo = -1 } preparando[tipo] = p end
+	local bloques = crudo[tipo] or {}
+	local n = 0
+	while p.b <= #bloques do
+		local a, e, d = find(bloques[p.b], "\n(%d+)\t", p.pos)
+		if not a then
+			p.b, p.pos = p.b + 1, 1
+		else
+			p.pos = e
+			local i = tonumber(d)
+			if i and not p.visto[i] then
+				p.visto[i] = true
+				p.l[#p.l + 1] = i
+				if i < p.ultimo then p.enOrden = false end
+				p.ultimo = i
+			end
+			n = n + 1
+			if n % 256 == 0 and sigue and not sigue() then return false end
+		end
+	end
+	if not p.enOrden then table.sort(p.l) end
+	ids[tipo], preparando[tipo] = p.l, nil
+	return true
 end
 
 function AD.Cuantos(tipo)
@@ -450,12 +597,18 @@ function AD.Medir(tipo, lista)
 	return { ms = ms, kb = kb, hallados = hallados, n = #lista }
 end
 
-local function campos(s)
-	local out, i = {}, 0
-	for c in gmatch(s .. ";", "([^;]*);") do
+-- (1.5.0, basura: sin copiar la línea con un «;» al final; `out` se puede reusar)
+local function campos(s, out)
+	out = out or {}
+	local i, p, n = 0, 1, #s
+	while true do
+		local e = find(s, ";", p, true)
 		i = i + 1
-		out[i] = c
+		out[i] = sub(s, p, (e or (n + 1)) - 1)
+		if not e then break end
+		p = e + 1
 	end
+	for k = i + 1, #out do out[k] = nil end
 	return out
 end
 
@@ -478,15 +631,29 @@ local function pares(s, ka, kb)
 	return out
 end
 
+-- 1.5.0 (basura): las listas vacías de una misión son una sola tabla de solo
+-- lectura (eran 12 tablas nuevas por misión: armar el índice de colores del mapa,
+-- que lee las 4 400, dejaba ~20 MB).
+local VACIA_M = setmetatable({}, { __newindex = function() error("AlfaDatos: lista de solo lectura (copia la misión antes de cambiarla)", 2) end })
+local function lista(s)
+	if s == nil or s == "" then return VACIA_M end
+	return numeros(s)
+end
+local function paresM(s, ka, kb)
+	if s == nil or s == "" then return VACIA_M end
+	return pares(s, ka, kb)
+end
+local camposM = {}
 function AD.Mision(qid)
 	local clave = "m:" .. tostring(qid)
 	if cache[clave] then return cache[clave] end
 	local s = linea("misiones", qid)
 	if not s then return nil end
-	local c = campos(s)
+	local c = campos(s, camposM)
 	-- 1.4.8 (C17): antesUna = grupos de «basta una de estas» (campo 16, «a,b/c,d»).
-	local una = {}
+	local una = VACIA_M
 	if type(c[16]) == "string" and c[16] ~= "" then
+		una = {}
 		for g in gmatch(c[16], "[^/]+") do
 			local l = numeros(g)
 			if #l > 0 then una[#una + 1] = l end
@@ -495,18 +662,19 @@ function AD.Mision(qid)
 	local r = {
 		id = tonumber(qid),
 		nivel = num(c[1]), min = num(c[2]), razas = num(c[3]), clases = num(c[4]),
-		inicio = numeros(c[5]), fin = numeros(c[6]), conObjeto = numeros(c[7]),
-		antes = numeros(c[8]), activaAntes = numeros(c[9]), exclusiva = num(c[10]),
-		objetivos = numeros(c[11]), area = num(c[12]), oficio = numeros(c[13]),
-		limite = num(c[14]), entregaObj = numeros(c[15]), antesUna = una,
+		inicio = lista(c[5]), fin = lista(c[6]), conObjeto = lista(c[7]),
+		antes = lista(c[8]), activaAntes = lista(c[9]), exclusiva = num(c[10]),
+		objetivos = lista(c[11]), area = num(c[12]), oficio = lista(c[13]),
+		limite = num(c[14]), entregaObj = lista(c[15]), antesUna = una,
 		-- 1.5.0: lo que da al entregarla (campos 17-22).
-		recompensas = pares(c[17], "id", "n"), elegir = pares(c[18], "id", "n"), dinero = num(c[19]),
-		rep = pares(c[20], "faccion", "valor"), xp = num(c[21]), hechizo = num(c[22]),
+		recompensas = paresM(c[17], "id", "n"), elegir = paresM(c[18], "id", "n"), dinero = num(c[19]),
+		rep = paresM(c[20], "faccion", "valor"), xp = num(c[21]), hechizo = num(c[22]),
 	}
 	cache[clave] = r
 	return r
 end
 
+local anotarZona -- (abajo, con AD.EnMapa)
 function AD.Mundo(ref)
 	ref = tonumber(ref)
 	if not ref or ref == 0 then return {} end
@@ -516,11 +684,29 @@ function AD.Mundo(ref)
 	local out = {}
 	if s then
 		-- 1.5.0 (C22): dentro de una instancia el punto trae su altura (5.º número).
-		for g in gmatch(s, "[^|]+") do
-			local c, x, y, r, z = match(g, "^(%-?%d+),(%-?%d+),(%-?%d+),(%d+),?(%-?%d*)")
-			if c then
-				out[#out + 1] = { c = tonumber(c), wx = tonumber(x), wy = tonumber(y), r = tonumber(r), z = tonumber(z) }
+		-- 1.5.0 (ESQUEMA 5): en un continente, su zona (6.º; solo cuando cambia: la heredan
+		-- los lugares que siguen en la línea; 0 = sin zona). AD.EnMapa la usa (zona).
+		-- (1.5.0, basura: se lee byte a byte, sin sacar seis textos por lugar)
+		local zona
+		local p, n = 1, #s
+		while p <= n do
+			local c, x, y, r, z, zn
+			c, p = entero(s, p)
+			if c and byte(s, p) == 44 then x, p = entero(s, p + 1) end
+			if x and byte(s, p) == 44 then y, p = entero(s, p + 1) end
+			if y and byte(s, p) == 44 then r, p = entero(s, p + 1) end
+			if r and r >= 0 then
+				if byte(s, p) == 44 then
+					z, p = entero(s, p + 1)
+					if byte(s, p) == 44 then zn, p = entero(s, p + 1) end
+				end
+				if zn then zona = zn if zona == 0 then zona = nil end end
+				out[#out + 1] = { c = c, wx = x, wy = y, r = r, z = z, zona = zona }
+				if zona then anotarZona(c, x, y, zona) end
 			end
+			local corte = find(s, "|", p, true)
+			if not corte then break end
+			p = corte + 1
 		end
 	end
 	cache[clave] = out
@@ -533,11 +719,82 @@ local function vector(x, y)
 	return { x = x, y = y, GetXY = function(v) return v.x, v.y end }
 end
 
+---------------------------------------------------------------------------
+-- 1.5.0 (paridad, basura): pasar un punto al mapa de una zona sin preguntarle al juego.
+-- Cada pregunta (C_Map.GetMapPosFromWorldPos / GetWorldPosFromMapPos) deja un vector nuevo
+-- (~1-2 KB): Peligros, Servicios y los Lugares de la Enciclopedia y de Rutas dejaban ~6 KB
+-- de basura por lugar. Ahora:
+--   * la zona de cada lugar de un continente viene en el paquete (tools/datos.py, de la
+--     rejilla de /alfa mapas); AD.Mundo la anota por punto (zonaDe[c][wx * 100000 + wy]);
+--   * de yardas al mapa de un mapa es una recta en cada eje (x según wy, y según wx): se
+--     mide una vez por mapa con tres preguntas (dos y una que la comprueba) y luego se
+--     calcula. Si el punto cae fuera de 0-1 de esa zona, se pregunta como siempre.
+---------------------------------------------------------------------------
+local DENTRO = 0.002 -- (un borde redondeado no es «fuera»)
+local zonaDe = {}  -- c -> wx * 100000 + wy -> zona (de los lugares del paquete)
+local rectas = {}  -- "c:mapa" -> { a, b, cc, d } (x = a * wy + b, y = cc * wx + d) | false
+function anotarZona(c, wx, wy, zona) -- luego asignada a la local de arriba
+
+	-- (1.5.0, basura: una sola tabla por continente, con la clave wx * 100000 + wy;
+	-- antes una tabla por cada wx distinto, casi una por lugar)
+	local porC = zonaDe[c]
+	if not porC then porC = {} zonaDe[c] = porC end
+	porC[wx * 100000 + wy] = zona
+end
+local function zonaAnotada(c, wx, wy)
+	local porC = zonaDe[c]
+	return porC and wx and wy and porC[wx * 100000 + wy] or nil
+end
+
+local function preguntar(C, c, wx, wy, mapa)
+	local ok, ui, pos = pcall(C.GetMapPosFromWorldPos, c, vector(wx, wy), mapa)
+	if not ok or ui ~= mapa or type(pos) ~= "table" then return nil end
+	local x, y
+	if type(pos.GetXY) == "function" then x, y = pos:GetXY() else x, y = pos.x, pos.y end
+	if type(x) ~= "number" or type(y) ~= "number" then return nil end
+	return x, y
+end
+
+local intentos = {} -- clave -> veces que no se pudo medir (se reintenta con otro punto, hasta 3)
+local function rectaDe(C, c, mapa, wx, wy)
+	local k = c * 100000 + mapa
+	local R = rectas[k]
+	if R ~= nil then return R end
+	if (intentos[k] or 0) >= 3 then return false end
+	R = false
+	local x1, y1 = preguntar(C, c, wx, wy, mapa)
+	local x2, y2 = preguntar(C, c, wx + 200, wy + 200, mapa)
+	local x3, y3 = preguntar(C, c, wx - 300, wy + 100, mapa)
+	if x1 and x2 and x3 and x2 ~= x1 and y2 ~= y1 then
+		local a, cc = (x2 - x1) / 200, (y2 - y1) / 200
+		local b, d = x1 - a * wy, y1 - cc * wx
+		if math.abs(a * (wy + 100) + b - x3) < 1e-4 and math.abs(cc * (wx - 300) + d - y3) < 1e-4 then
+			R = { a, b, cc, d }
+		end
+	end
+	if R then rectas[k] = R else intentos[k] = (intentos[k] or 0) + 1 end
+	return R
+end
+AD.Rectas = function() return rectas end -- (para el banco)
+
 -- Un punto del mundo en su mapa: uiMapID, x, y (0-100) | nil. Lo decide el juego
 -- (1.5.0: o en el mapa que se le pide, `piso`: el plano de un piso de una mazmorra).
-function AD.EnMapa(c, wx, wy, piso)
+-- `zona` (opcional; si no, la del paquete para ese punto): la zona que lo contiene.
+function AD.EnMapa(c, wx, wy, piso, zona)
 	local C = rawget(_G, "C_Map")
 	if not (C and C.GetMapPosFromWorldPos) then return nil end
+	-- 1.5.0 (paridad): sin preguntarle al juego, si se sabe el mapa (el piso pedido o la
+	-- zona del paquete) y su recta ya se midió; con la zona, solo si el punto cae dentro.
+	local mapa = piso or zona or zonaAnotada(c, wx, wy)
+	if mapa then
+		local R = rectaDe(C, c, mapa, wx, wy)
+		if R then
+			local x, y = R[1] * wy + R[2], R[3] * wx + R[4]
+			if piso or (x >= -DENTRO and x <= 1 + DENTRO and y >= -DENTRO and y <= 1 + DENTRO) then
+				return mapa, floor(x * 1000 + 0.5) / 10, floor(y * 1000 + 0.5) / 10
+			end
+		end
+	end
 	local ok, ui, pos
 	if piso then ok, ui, pos = pcall(C.GetMapPosFromWorldPos, c, vector(wx, wy), piso)
 	else ok, ui, pos = pcall(C.GetMapPosFromWorldPos, c, vector(wx, wy)) end
@@ -545,7 +802,59 @@ function AD.EnMapa(c, wx, wy, piso)
 	local x, y
 	if type(pos.GetXY) == "function" then x, y = pos:GetXY() else x, y = pos.x, pos.y end
 	if type(x) ~= "number" or type(y) ~= "number" then return nil end
+	-- 1.5.0 (bug de Toxic: Los Humedales -> Colina del Centinela): sin mapa pedido,
+	-- el juego puede contestar un mapa que no contiene el punto (fuera de 0-1) o uno
+	-- que de vuelta no da el mismo lugar. Entonces se busca la zona que sí lo
+	-- contiene (los marcos medidos) y se pregunta por ella.
+	if not piso and not AD.PuntoBueno(c, wx, wy, ui, x, y) then
+		local otro = AD.ZonaQueContiene(c, wx, wy)
+		if otro and otro ~= ui then
+			local ok2, u2, p2 = pcall(C.GetMapPosFromWorldPos, c, vector(wx, wy), otro)
+			if ok2 and u2 == otro and type(p2) == "table" then
+				local x2, y2
+				if type(p2.GetXY) == "function" then x2, y2 = p2:GetXY() else x2, y2 = p2.x, p2.y end
+				if type(x2) == "number" and type(y2) == "number" then ui, x, y = otro, x2, y2 end
+			end
+		end
+	end
 	return ui, floor(x * 1000 + 0.5) / 10, floor(y * 1000 + 0.5) / 10
+end
+
+-- ¿(ui, x, y en 0-1) es de veras el punto (c, wx, wy)? Que caiga dentro del mapa.
+-- (1.5.0, carga contra la 1.4.6: la vuelta al mundo para confirmarlo costaba un
+-- vector y una pregunta más por punto, miles al entrar; lo que se vio en el juego
+-- —un mapa que no contiene el punto— ya lo atrapa esto.)
+function AD.PuntoBueno(c, wx, wy, ui, x, y)
+	return not (x < -DENTRO or x > 1 + DENTRO or y < -DENTRO or y > 1 + DENTRO)
+end
+
+-- La zona más chica (marcos medidos con /alfa mapas o los ya sabidos) que
+-- contiene el punto -> uiMapID | nil. Una vez por celda de 50 yd.
+local zonaCache = {}
+function AD.ZonaQueContiene(c, wx, wy)
+	local k = c .. ":" .. floor(wx / 50) .. ":" .. floor(wy / 50)
+	local v = zonaCache[k]
+	if v ~= nil then return v or nil end
+	local mejor, area
+	local function mirar(id, m)
+		if type(id) == "number" and type(m) == "table" and m.c == c and (m.tipo == nil or m.tipo >= 3)
+			and m.top and m.bottom and m.left and m.right and m.top ~= m.bottom and m.left ~= m.right then
+			local x = (wy - m.left) / (m.right - m.left)
+			local y = (wx - m.top) / (m.bottom - m.top)
+			if x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+				local a = math.abs((m.right - m.left) * (m.bottom - m.top))
+				if not area or a < area then mejor, area = id, a end
+			end
+		end
+	end
+	local db = rawget(_G, "AlfaNucleoDB")
+	local med = type(db) == "table" and type(db.mapas) == "table" and db.mapas.marcos
+	if type(med) == "table" then for id, m in pairs(med) do mirar(id, m) end end
+	local B = rawget(_G, "AlfaBase")
+	local era = B and B.Cliente and B.Cliente.MARCOS_ERA
+	if type(era) == "table" then for id, m in next, era do mirar(id, m) end end
+	zonaCache[k] = mejor or false
+	return mejor
 end
 
 function AD.Lugares(ref)

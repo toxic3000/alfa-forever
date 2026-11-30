@@ -151,27 +151,29 @@ PASO("el banco de Alfa toma el lugar del de Blizzard", function()
   REVISA(V.BancoVisible(), "no salió el banco de Alfa")
 end)
 
-PASO("Bug de Toxic: «Comprar» deja el banco del juego a la vista, al frente y sin nada encima", function()
+-- 1.5.0 (bug del juego real, «Alfa_Bolsas se ha bloqueado de una acción...»): antes
+-- «Comprar» hacía aparecer el banco del juego con la visita abierta (lo cambiaba de
+-- padre) y su OnShow corría con la mancha de Alfa: la compra quedaba bloqueada y
+-- usar una poción, prohibido (prueba_150_bolsas_mancha.lua). Ahora Alfa no lo toca:
+-- la casilla se compra en la visita siguiente, la del juego.
+PASO("«Comprar» con el banco de Alfa abierto: no toca el banco del juego y pide la visita del juego", function()
   limpiar()
+  local n = #toques
   Bc.Comprar()
   TIEMPO(1)
   REVISA(visita.abierta, "comprar cerró la visita al banco")
-  REVISA(BF:IsVisible(), "el banco del juego no quedó a la vista")
-  REVISA(BF:GetParent() == UIParent, "BankFrame no volvió a su padre de siempre")
-  local encima = alfaEncima()
-  REVISA(#encima == 0, "marcos de Alfa encima del banco del juego: " .. table.concat(encima, ", "))
-  REVISA(arriba(BF.Comprar) == BF.Comprar, "el botón de comprar del juego está tapado por " .. tostring(arriba(BF.Comprar) and arriba(BF.Comprar):GetName()))
-  REVISA(arriba(BF.Tab1) == BF.Tab1 and arriba(BF.Tab2) == BF.Tab2, "las pestañas del banco del juego están tapadas")
-  REVISA(not V.BancoVisible(), "la ventana de banco de Alfa se quedó abierta encima")
-  local n = #toques
-  TIEMPO(3)
-  REVISA(#toques == n and BF:GetParent() == UIParent, "Alfa volvió a tomar el banco del juego en la misma visita")
+  REVISA(#toques == n, "Alfa tocó el banco del juego con la visita abierta: " .. table.concat(toques, ", ", n + 1))
+  REVISA(BF:GetParent() ~= UIParent, "Alfa hizo aparecer el banco del juego con la visita abierta")
+  local dicho = todoLoDicho()
+  REVISA(dicho:find("vuelve a hablar con el banquero", 1, true), "no dijo que volviera con el banquero: " .. dicho)
+  REVISA(type(R.JuegoPedido) == "function" and R.JuegoPedido(), "la siguiente visita no quedó con el banco del juego")
 end)
 
 PASO("Bug de Toxic: si el juego bloquea la compra, Alfa ofrece el banco del juego sin Alfa", function()
+  R.UsarJuego(false)
   limpiar()
-  local que = pulsarComprar()
-  REVISA(que == "bloqueado", "la compra debía bloquearse en esta visita tocada (prueba mal armada): " .. tostring(que))
+  FIRE_EVENT("ADDON_ACTION_BLOCKED", "Alfa_Bolsas", "C_Bank.PurchaseBankTab()")
+  TIEMPO(1)
   local dicho = todoLoDicho()
   REVISA(dicho:find("vuelve a hablar con el banquero", 1, true), "no ofreció volver con el banquero: " .. dicho)
   REVISA(type(R.JuegoPedido) == "function" and R.JuegoPedido(), "la siguiente visita no quedó con el banco del juego")
@@ -209,8 +211,10 @@ PASO("«Usar el banco del juego»: el botón de la ventana y /alfa banco juego",
     if fn then fn(f.BancoJuego, "LeftButton") end
   end
   TIEMPO(1)
-  REVISA(visita.abierta and BF:IsVisible() and not V.BancoVisible(), "el botón no dejó a la vista el banco del juego sin cerrar la visita")
+  -- (1.5.0: con la visita abierta no hace aparecer el banco del juego: lo deja pedido)
+  REVISA(visita.abierta and BF:GetParent() ~= UIParent, "el botón hizo aparecer el banco del juego con la visita abierta")
   REVISA(R.JuegoPedido(), "el botón no pidió el banco del juego para la próxima visita")
+  REVISA(todoLoDicho():find("vuelve a hablar con el banquero", 1, true), "el botón no dijo que volviera con el banquero: " .. todoLoDicho())
   cerrarBanco()
   -- Sin compra: se usa una vez y vuelve solo.
   abrirBanco()

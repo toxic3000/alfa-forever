@@ -141,9 +141,17 @@ function Frame:GetName() return self._name end
 function Frame:IsForbidden() return false end
 function Frame:SetParent(p)
   local old = self._parent
+  -- 1.5.0 (la mancha del juego): como el juego, cambiar de padre puede hacer que el
+  -- marco aparezca o desaparezca, y entonces corren su OnShow / OnHide (con la
+  -- mancha de quien lo cambió de padre).
+  local antes = rawget(self, "_shown") and self:IsVisible() or false
   if old and old._children then for i = #old._children, 1, -1 do if old._children[i] == self then table.remove(old._children, i) end end end
   self._parent = p
   if p and p._children then table.insert(p._children, self) end
+  if rawget(self, "_shown") then
+    local ahora = self:IsVisible()
+    if ahora and not antes then fire(self, "OnShow") elseif antes and not ahora then fire(self, "OnHide") end
+  end
 end
 function Frame:GetParent() return self._parent end
 function Frame:GetChildren() local out = {} for _, c in ipairs(self._children) do if c._kind ~= "Texture" and c._kind ~= "FontString" then out[#out+1] = c end end return unpack(out) end
@@ -374,7 +382,9 @@ function Frame:CreateTexture(name, layer, tmpl, sub)
   if name then named[name] = t; _G[name] = t end
   return t
 end
-function Frame:CreateMaskTexture() return self:CreateTexture() end
+-- 1.5.0 (mapa): una máscara no se dibuja; las texturas que la usan la anotan (dump.lua y
+-- render.py la aplican, como el juego: fuera de su rectángulo, nada).
+function Frame:CreateMaskTexture() local t = self:CreateTexture() t._esMascara = true return t end
 -- Las líneas (las de la ruta en los mapas): una textura con sus dos puntas.
 function Frame:CreateLine(name, layer, tmpl, sub)
   local t = self:CreateTexture(name, layer, tmpl, sub)
@@ -425,7 +435,19 @@ function Frame:SetVertTile() end
 function Frame:SetSnapToPixelGrid() end
 function Frame:SetTexelSnappingBias() end
 function Frame:SetRotation() end
-function Frame:AddMaskTexture() end
+function Frame:AddMaskTexture(m)
+  if not m then return end
+  self._mascaras = self._mascaras or {}
+  for _, o in ipairs(self._mascaras) do if o == m then return end end
+  self._mascaras[#self._mascaras + 1] = m
+end
+function Frame:RemoveMaskTexture(m)
+  local l = self._mascaras
+  if not l then return end
+  for i = #l, 1, -1 do if l[i] == m then table.remove(l, i) end end
+end
+function Frame:GetNumMaskTextures() return self._mascaras and #self._mascaras or 0 end
+function Frame:GetMaskTexture(i) return self._mascaras and self._mascaras[i] end
 -- Font strings
 function Frame:SetText(t)
   if self._kind == "FontString" and not rawget(self, "_letra") then
@@ -518,6 +540,9 @@ function Frame:GetPushedTexture() return self:CreateTexture() end
 function Frame:SetChecked(on) self._checked = on end
 function Frame:GetChecked() return self._checked end
 function Frame:RegisterForClicks() end
+-- 1.5.0: el texto de un botón (Button:GetFontString): el banco no arma uno propio
+-- (como un botón sin plantilla de texto en el juego).
+function Frame:GetFontString() return rawget(self, "_fontString") end
 function Frame:RegisterForDrag() end
 function Frame:SetMotionScriptsWhileDisabled() end
 function Frame:LockHighlight() end
@@ -612,13 +637,124 @@ function CreateFrame(kind, name, parent, template)
   return f
 end
 
+local antesDePelea = 0
 function FIRE_EVENT(ev, ...)
   local list = {}
   local unidad = ...
   for f in pairs(eventFrames) do
     if f._events[ev] and not (f._unidades and f._unidades[ev] and not f._unidades[ev][unidad]) then list[#list + 1] = f end
   end
+  -- 1.5.0: PLAYER_REGEN_DISABLED llega justo antes del candado de la pelea (como
+  -- el juego: ahí todavía se pueden tocar los marcos protegidos).
+  local antesPelea = ev == "PLAYER_REGEN_DISABLED"
+  if antesPelea then antesDePelea = antesDePelea + 1 end
   for _, f in ipairs(list) do fire(f, "OnEvent", ev, ...) end
+  if antesPelea then antesDePelea = antesDePelea - 1 end
 end
 
 function ALL_FRAMES() return allFrames end
+
+-- 1.5.0 (bug del juego real, «Alfa_Bolsas se ha bloqueado de una acción...»):
+-- en todo el banco, lo protegido en pelea como en el juego. Es ADDON_ACTION_BLOCKED
+-- (un ERROR del banco) cuando Alfa, en plena pelea (InCombatLockdown de ese momento,
+-- que cada escena puede cambiar), llama una función protegida (las que la
+-- documentación del juego marca IsProtectedFunction, Simple*APIDocumentation.lua de
+-- referencia/) sobre un marco protegido:
+--   * de forma explícita: una plantilla Secure* o una protegida de Blizzard, como
+--     ContainerFrameItemButtonTemplate (los botones de las casillas de las bolsas);
+--   * de forma implícita: todo marco que tiene adentro uno protegido (su padre, el
+--     padre de su padre...: la ventana de las bolsas, su «porta»), como IsProtected
+--     del juego. UIParent y WorldFrame no cuentan (los protege serie150_comun.lua).
+-- PLAYER_REGEN_DISABLED llega justo antes del candado (ahí todavía se puede).
+PLANTILLAS_PROTEGIDAS = { ContainerFrameItemButtonTemplate = true, BankItemButtonGenericTemplate = true,
+  ReagentBankItemButtonGenericTemplate = true }
+BLOQUEOS_BANCO = {}
+FUNCIONES_PROTEGIDAS = {}
+for _, k in ipairs({
+  -- Region / ScriptRegion / ScriptRegionResizing
+  "SetPoint", "ClearAllPoints", "ClearPoint", "SetAllPoints", "SetSize", "SetWidth", "SetHeight",
+  "AdjustPointsOffset", "SetPointsOffset", "ClearPointsOffset", "SetParent", "SetScale", "SetIgnoreParentScale",
+  "EnableMouse", "EnableMouseMotion", "EnableMouseWheel", "SetMouseClickEnabled", "SetMouseMotionEnabled",
+  "SetPassThroughButtons", "SetPropagateMouseClicks", "SetPropagateMouseMotion", "SetCollapsesLayout",
+  -- Frame
+  "Show", "Hide", "SetShown", "SetID", "SetAttribute", "ClearAttribute", "ClearAttributes",
+  "SetFrameLevel", "SetFixedFrameLevel", "SetFrameStrata", "SetFixedFrameStrata", "Raise", "Lower", "SetToplevel",
+  "EnableKeyboard", "SetHitRectInsets", "SetClampedToScreen", "SetClampRectInsets", "SetUsingParentLevel",
+  "StartMoving", "StartSizing", "StopMovingOrSizing", "SetHyperlinksEnabled", "ResizeToBoundsRect",
+  -- Button
+  "Enable", "Disable", "SetEnabled", "RegisterForClicks", "RegisterForMouse",
+  -- ScrollFrame
+  "SetVerticalScroll", "SetHorizontalScroll", "SetScrollChild",
+}) do FUNCIONES_PROTEGIDAS[k] = true end
+
+local function plantillaProtegida(template)
+  if type(template) ~= "string" then return false end
+  for t in template:gmatch("[^,%s]+") do
+    if t:find("Secure", 1, true) or PLANTILLAS_PROTEGIDAS[t] then return true end
+  end
+  return false
+end
+local function enPeleaBanco()
+  local f = rawget(_G, "InCombatLockdown")
+  if type(f) ~= "function" then return false end
+  local ok, si = pcall(f)
+  return ok and si and true or false
+end
+local function llamaAlfa()
+  for nivel = 3, 8 do
+    local i = debug.getinfo(nivel, "S")
+    if not i then return false end
+    local s = i.source or ""
+    if s:find("^@Alfa") then return true end
+    if s:find("^@tools") or s:find("banco") then return false end
+  end
+  return false
+end
+-- Lo protegido se hereda hacia arriba: el padre (y los de arriba) de un marco protegido.
+local function heredar(f)
+  local p = rawget(f, "_parent")
+  for _ = 1, 40 do
+    if type(p) ~= "table" or p == UIP or p == rawget(_G, "UIParent") or p == rawget(_G, "WorldFrame") then return end
+    if rawget(p, "_protegido") then return end
+    rawset(p, "_protegido", true)
+    rawset(p, "_protegidoPorHijo", true)
+    p = rawget(p, "_parent")
+  end
+end
+BANCO_HEREDAR_PROTEGIDO = heredar
+local crearFrame0 = CreateFrame
+function CreateFrame(kind, name, parent, template, ...)
+  local f = crearFrame0(kind, name, parent, template, ...)
+  local i = debug.getinfo(2, "S")
+  f._origen = i and i.short_src or "?"
+  if plantillaProtegida(template) then
+    rawset(f, "_protegido", true)
+    heredar(f)
+  end
+  return f
+end
+function Frame:IsProtected()
+  if rawget(self, "_protegido") then return true, not rawget(self, "_protegidoPorHijo") end
+  return false, false
+end
+-- (SetID/GetID: todo marco del juego los tiene; los botones de bolsa leen la bolsa del
+-- GetID de su padre)
+if not rawget(Frame, "SetID") then function Frame:SetID(n) rawset(self, "_id", n) end end
+if not rawget(Frame, "GetID") then function Frame:GetID() return rawget(self, "_id") or 0 end end
+for k in pairs(FUNCIONES_PROTEGIDAS) do
+  local v = Frame[k]
+  if type(v) ~= "function" then v = function() end end
+  Frame[k] = function(self, ...)
+    if rawget(self, "_protegido") and antesDePelea == 0 and enPeleaBanco() and llamaAlfa() then
+      local que = k .. " en un marco protegido en pelea (" .. tostring(rawget(self, "_name") or rawget(self, "_origen"))
+        .. (rawget(self, "_protegidoPorHijo") and ", protegido por lo que tiene adentro" or "") .. ")"
+      BLOQUEOS_BANCO[#BLOQUEOS_BANCO + 1] = que
+      note("ADDON_ACTION_BLOCKED", que .. debug.traceback("", 2))
+      return
+    end
+    local r1, r2, r3 = v(self, ...)
+    -- Un marco protegido que cambia de padre protege a su padre nuevo.
+    if k == "SetParent" and rawget(self, "_protegido") then heredar(self) end
+    return r1, r2, r3
+  end
+end

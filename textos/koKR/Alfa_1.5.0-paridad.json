@@ -1,0 +1,5 @@
+{
+ "%d. %s (%d de %d pasos)": "%d. %s (%d/%d 단계)",
+ "No tienes la guía %s abierta: tienes %d.": "%s 가이드가 열려 있지 않아요: 열린 가이드는 %d개예요.",
+ "Estás en %s (mapa %s), en %s.": "%s에 있어요 (지도 %s), 위치 %s."
+}

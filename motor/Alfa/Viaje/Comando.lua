@@ -189,11 +189,15 @@ B.AlConectar(function() P.RegistrarWay() end)
 
 B.Comando("arrow", function(texto)
 	local que = (texto or ""):lower():match("^%s*(%S*)") or ""
+	-- (1.5.0: un comando siempre contesta; antes callaba y no se sabía si hizo algo)
 	if que == "reset" then
 		if V.RestablecerFlecha then V.RestablecerFlecha() end
+		B.Escribir(T("La flecha vuelve a su lugar."))
+		return
 	elseif que == "show" or que == "hide" then
 		B.PonerAjuste("nav.arrow", que == "show")
 	else
 		B.PonerAjuste("nav.arrow", not B.Ajuste("nav.arrow"))
 	end
+	B.Escribir(B.Ajuste("nav.arrow") ~= false and T("La flecha se ve.") or T("La flecha queda oculta. Vuelve con /alfa arrow."))
 end, T("La flecha: mostrar, ocultar o devolverla a su lugar"), true)

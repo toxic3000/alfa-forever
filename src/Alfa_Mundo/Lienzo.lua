@@ -3,7 +3,11 @@
 -- 1.5.0: escrito de nuevo, solo con lo que da el juego y con lo propio de Alfa.
 --
 -- Un lienzo del tamaño del arte del mapa de Azeroth (947) que se agranda y se
--- mueve para el zoom (SetScale y una esquina). Encima, de abajo arriba:
+-- mueve para el zoom (SetScale y una esquina). Debajo de todo, el agua de Alfa
+-- (Media/Borde/fondo-mar.tga, en la vista y sin escala): con «Más detalle» y de
+-- cerca, el mundo y el continente se van (Lz.MoverTapa, solo cuando ya llegó el
+-- arte de las zonas a la vista) y donde ninguna zona dibuja se ve el agua.
+-- Encima, de abajo arriba:
 --   mundo        el arte del mapa del mundo, siempre
 --   cont         el de cada continente (entra con el zoom CONT), con su orilla
 --                fundida hacia el mundo (Media/Borde/borde-continente.tga)
@@ -11,7 +15,8 @@
 --                «Más detalle» y si Alfa ya tiene la máscara de esa zona
 --                (Territorios.lua y Media/Territorios, de tools/territorios.py
 --                con lo que Alfa midió en el juego); sin ella, nada: entre zona
---                y zona se ve el continente
+--                y zona se ve el continente. Las piezas de exploración usan la
+--                misma máscara. Las zonas vecinas de la vista se arman antes.
 --   zonas        las piezas de exploración de cada zona (entran con DETALLE):
 --                las tuyas y, con «Zonas sin descubrir», las que Alfa conoce de
 --                tus otros personajes (Exploracion.lua), en otro tono
@@ -31,6 +36,7 @@
 --   Lz.Pixeles()  Lz.Listo()  Lz.Pendiente()  Lz.Rehacer()  Lz.Detalle()  Lz.Estilo()
 --   Lz.HayTexturas()  Lz.TerrenoRoto()  Lz.ArteDeZonas()  Lz.Densidad(u, v)  Lz.RectZona(mapa)
 --   Lz.Zonas()  Lz.Ciudades()  Lz.Cargando() -> en cola, tandas, fundiéndose
+--   Lz.Tapa() -> lo que tapan las zonas ahora, lo que pide el zoom (0..1)   Lz.Agua() -> 0..1
 --   Lz.Recorte(usado, total)  Lz.Rampa(v, r)  Lz.Prueba = { Encolar, Cargar, NuevaTanda }
 
 local ADDON, M = ...
@@ -48,16 +54,21 @@ local function territorio(id) return string.format("%sTerritorios\\%d", MEDIA, i
 Lz.MEDIA_TEXTURAS = MEDIA
 local ORILLA_CONTINENTE = MEDIA .. "Borde\\borde-continente"
 local ORILLA_CIUDAD = MEDIA .. "Borde\\borde-ciudad"
+local MAR = MEDIA .. "Borde\\fondo-mar" -- el agua de Alfa entre zona y zona (tools/bordes.py)
 
 local CONT = { 1.12, 1.6 }      -- zoom en que entra el arte de los continentes
 local DETALLE = { 2.4, 3.6 }    -- ... y el de las zonas
-local CIUDAD = { 0.16, 0.36 }   -- parte del ancho de la vista que llena una ciudad para mostrarse
+local CIUDAD = { 0.08, 0.2 }    -- parte del ancho de la vista que llena una ciudad para mostrarse (1.5.0: antes 0,16-0,36; con la vista en su zona ya se ve: si no, quedaba un hueco donde la ciudad sale del dibujo de su zona)
 local MARGEN = 0.12             -- parte de la vista que se arma de más a cada lado
 local POR_CUADRO = 40           -- archivos que se piden por cuadro
 local ZONAS_POR_CUADRO = 3      -- zonas que se arman por cuadro
 local FUNDIDO = 0.25            -- s
 local ESPERA = 2                -- s que una tanda espera a su último archivo
 local PISO = 6                  -- niveles de marco por capa (la capa y hasta 5 de zona)
+local SUBIR_TAPA = 0.4          -- s en que el arte de las zonas tapa al del continente
+local ESTIRADO = { 1.5, 1.9 }   -- píxeles por texel en que se va el arte del mundo y del continente
+local MOSAICO_MAR = 256         -- unidades de la vista que mide un mosaico del agua
+local VECINAS = 1               -- vistas de más a cada lado cuyas zonas se arman antes
 local CAPAS = { "mundo", "cont", "bases", "zonas", "ciudades" }
 Lz.NIVELES = (#CAPAS + 2) * PISO -- niveles que ocupa el lienzo (lo de encima va más arriba)
 
@@ -68,7 +79,12 @@ local zonas, ciudades = {}, {}
 local continentes = {}          -- continente -> marco | false
 local listo = false
 local ahora = { k = 1, z = 1, x0 = 0, y0 = 0, x1 = 1, y1 = 1, vw = 1, vh = 1 }
-local cupo, quedan = ZONAS_POR_CUADRO, false
+local cupo, quedan, vecinas = ZONAS_POR_CUADRO, false, false
+local mar                       -- el agua (un marco de la vista, sin escala: no se estira)
+-- «Más detalle» de cerca: cuánto tapa el arte de las zonas al del mundo y del continente.
+-- tapaMeta es lo que pide el zoom; tapaVista lo que se ve: baja en seguida, pero solo sube
+-- cuando lo de la vista ya llegó (nunca un hueco oscuro mientras cargan las zonas).
+local tapaVista, tapaMeta, tapaReloj = 0, 0, nil
 local estilo = "clasico"
 
 local function rampa(v, r)
@@ -174,7 +190,8 @@ local function cargar()
 			t:SetAlpha(f * f * (3 - 2 * f))
 		end
 	end
-	if #cola == 0 and nFundiendo == 0 and next(tandas) == nil and motor then motor:Hide() end
+	local sigue = Lz.MoverTapa and Lz.MoverTapa(cuando)
+	if #cola == 0 and nFundiendo == 0 and next(tandas) == nil and not sigue and motor then motor:Hide() end
 end
 
 Lz.Prueba = {
@@ -294,6 +311,15 @@ local function ponerPieza(z, archivo, x, y, w, h, derecha, abajo)
 	t:ClearAllPoints()
 	t:SetPoint("TOPLEFT", z.marco, "TOPLEFT", x * z.ex, -y * z.ey)
 	if z.tinte then t:SetVertexColor(z.tinte[1], z.tinte[2], z.tinte[3], 1) else t:SetVertexColor(1, 1, 1, 1) end
+	-- 1.5.0 (mapa): las piezas son rectángulos que traen un trozo de las vecinas; con
+	-- «Más detalle» se recortan con la misma máscara de territorio que el arte base.
+	-- Sin esto se veían como cajas encimadas sobre las zonas de al lado.
+	local mk = z.mkPiezas
+	if t.alfaMk ~= mk then
+		if t.alfaMk and t.RemoveMaskTexture then t:RemoveMaskTexture(t.alfaMk) end
+		if mk then t:AddMaskTexture(mk) end
+		t.alfaMk = mk
+	end
 	t:Show()
 	pedir(t, archivo)
 end
@@ -315,6 +341,13 @@ local function armarZona(z)
 		b:SetSize(z.w, z.h)
 		z.base = b
 		arteDe(b, z.id, 0, 0, z.w, z.h, mascara(b, territorio(z.id)))
+	end
+	-- La máscara de las piezas de exploración (la misma forma, en su propio marco).
+	if detalle() and conMascara(z.id) then
+		if not z.mkMarco then z.mkMarco = mascara(z.marco, territorio(z.id)) end
+		z.mkPiezas = z.mkMarco
+	else
+		z.mkPiezas = nil
 	end
 	local Ex = M.Exploracion
 	if not Ex then return end
@@ -407,6 +440,9 @@ local function armarContinente(cont)
 	f:SetSize(1, 1)
 	continentes[cont] = f
 	local x, y, w, h = l * W, t * H, (r - l) * W, (b - t) * H
+	-- texeles de su arte por unidad del lienzo (para no verlo estirado de más)
+	local info = Geo.Capa(cont)
+	f.alfaDensidad = info and w > 0 and info.layerWidth / w or 1
 	arteDe(f, cont, x, y, w, h, mascara(f, ORILLA_CONTINENTE, w, h, x, y))
 end
 
@@ -426,6 +462,16 @@ function Lz.Crear(padre)
 		f:SetFrameLevel(base + i * PISO)
 		capa[nombre] = f
 	end
+	-- 1.5.0 (mapa): el agua de Alfa, debajo de todas las capas; se ve de cerca donde no
+	-- hay arte de zona (el mar, lo que ninguna zona dibuja) en vez del continente estirado.
+	mar = CreateFrame("Frame", nil, vista)
+	mar:SetAllPoints(vista)
+	mar:SetFrameLevel(base)
+	mar.t = mar:CreateTexture(nil, "BACKGROUND")
+	mar.t:SetAllPoints(mar)
+	mar.t:SetTexture(MAR, "REPEAT", "REPEAT")
+	mar:SetAlpha(0)
+	mar:Hide()
 	motor = CreateFrame("Frame", nil, vista)
 	motor:Hide()
 	motor:SetScript("OnUpdate", N.Protegido and N.Protegido(cargar) or cargar)
@@ -439,7 +485,7 @@ function Lz.Listo() return listo end
 function Lz.Ahora() return ahora end
 function Lz.Zonas() return zonas end
 function Lz.Ciudades() return ciudades end
-function Lz.Pendiente() return quedan end
+function Lz.Pendiente() return quedan or vecinas end
 
 -- Píxeles físicos de la pantalla por unidad de la vista.
 function Lz.Pixeles()
@@ -451,6 +497,73 @@ function Lz.Pixeles()
 	end
 	return s
 end
+
+---------------------------------------------------------------------------
+-- La tapa: el arte de las zonas sobre el del mundo y el continente
+---------------------------------------------------------------------------
+-- Todo lo de la vista ya llegó y apareció (lo que se arma de más, oculto, no cuenta:
+-- las vecinas que se cargan antes no retrasan la tapa).
+local function cargado()
+	if quedan then return false end
+	for i = siguiente, #cola do
+		local t = cola[i]
+		if t.alfaArchivo and t:IsVisible() then return false end
+	end
+	for _, td in pairs(tandas) do
+		for _, t in ipairs(td.texturas) do
+			if (t.alfaTanda or t.alfaLlego) and t:IsVisible() then return false end
+		end
+	end
+	for t in pairs(fundiendo) do
+		if t:IsVisible() then return false end
+	end
+	return true
+end
+
+local function pintarTapa()
+	local t, ac = tapaVista, ahora.ac or 0
+	Lz.tapa = t
+	-- (1.5.0, tercera ronda) además, el arte del mundo y de cada continente nunca se ve
+	-- estirado de más (ahora.limpioMundo, f.alfaLimpio: Colocar): mientras llega el de las
+	-- zonas, ahí se ve el agua de Alfa, no un pergamino borroso.
+	local am = (1 - t) * (ahora.limpioMundo or 1)
+	capa.mundo:SetAlpha(am)
+	capa.mundo:SetShown(am > 0.003)
+	capa.cont:SetAlpha(ac * (1 - t))
+	local alguno = false
+	for _, f in pairs(continentes) do
+		if f then
+			local a = f.alfaLimpio or 1
+			f:SetAlpha(a)
+			f:SetShown(a > 0.003)
+			if a > 0.003 then alguno = true end
+		end
+	end
+	capa.cont:SetShown(ac > 0.003 and t < 0.997 and alguno)
+	if mar then
+		mar:SetAlpha(1 - am)
+		mar:SetShown(am < 0.997)
+	end
+end
+
+-- (cada cuadro de la carga) -> true mientras la tapa todavía tiene que moverse
+function Lz.MoverTapa(cuando)
+	local antes = tapaReloj or cuando
+	tapaReloj = cuando
+	if tapaVista == tapaMeta then return false end
+	if tapaMeta < tapaVista then
+		tapaVista = tapaMeta
+	elseif cargado() then
+		tapaVista = min(tapaMeta, tapaVista + max(0, cuando - antes) / SUBIR_TAPA)
+	else
+		return true -- espera a que llegue lo de la vista
+	end
+	pintarTapa()
+	return tapaVista ~= tapaMeta
+end
+function Lz.Tapa() return tapaVista, tapaMeta end
+-- -> cuánto se ve el agua de Alfa (0..1), debajo de todo
+function Lz.Agua() return mar and mar:IsShown() and mar:GetAlpha() or 0 end
 
 ---------------------------------------------------------------------------
 -- Colocar la vista
@@ -511,18 +624,57 @@ function Lz.Colocar(cu, cv, k, vw, vh, z)
 	ahora.ox, ahora.oy, ahora.px, ahora.k, ahora.z, ahora.vw, ahora.vh = ox, oy, px, k, z, vw, vh
 	ahora.x0, ahora.x1, ahora.y0, ahora.y1 = x0, x1, y0, y1
 	local ac = rampa(z, CONT)
-	capa.cont:SetAlpha(ac)
-	capa.cont:SetShown(ac > 0.003)
+	local az = rampa(z, DETALLE)
+	ahora.ac = ac
+	-- 1.5.0 (mapa): con «Más detalle», al entrar el arte de las zonas se va el del
+	-- continente y el del mundo (de poca resolución: de cerca se veían borrosos, con las
+	-- letras gigantes del continente). Donde ninguna zona dibuja queda el agua de Alfa.
+	-- La tapa sube solo cuando lo de la vista ya llegó (Lz.MoverTapa): primero se ve el
+	-- continente y encima aparecen las zonas; nunca un hueco oscuro.
 	if ac > 0 then
 		for _, cont in ipairs(Geo.Continentes()) do armarContinente(cont) end
 	end
-	local az = rampa(z, DETALLE)
+	tapaMeta = detalle() and az or 0
+	if tapaMeta < tapaVista then tapaVista = tapaMeta end
+	-- 1.5.0 (tercera ronda, paridad): con «Más detalle», el arte del mundo y el de cada
+	-- continente se van cuando se verían a más de ESTIRADO píxeles por texel (de cerca,
+	-- antes de que llegue el de las zonas, salía un pergamino borroso). Sin «Más detalle»
+	-- no hay arte de zona que lo cubra: se queda.
+	if detalle() then
+		ahora.limpioMundo = 1 - rampa(k * px, ESTIRADO)
+		for _, f in pairs(continentes) do
+			if f then f.alfaLimpio = 1 - rampa(k * px / (f.alfaDensidad or 1), ESTIRADO) end
+		end
+	else
+		ahora.limpioMundo = 1
+		for _, f in pairs(continentes) do if f then f.alfaLimpio = 1 end end
+	end
+	pintarTapa()
+	if tapaMeta > tapaVista and motor then motor:Show() end
+	if mar and mar:IsShown() then
+		local m = MOSAICO_MAR
+		mar.t:SetTexCoord(-ox / m, (vw - ox) / m, -oy / m, (vh - oy) / m)
+	end
 	capa.zonas:SetAlpha(az)
 	capa.bases:SetAlpha(az)
 	capa.zonas:SetShown(az > 0.003)
 	capa.bases:SetShown(az > 0.003 and detalle())
 	for _, zz in ipairs(zonas) do
 		if az > 0.003 and seVe(zz, x0, y0, x1, y1) then sacar(zz, capa.zonas) else esconder(zz) end
+	end
+	-- 1.5.0 (mapa): las vecinas de lo que se ve se arman antes (con el cupo que sobró):
+	-- al mover el mapa, su tierra ya trae su arte y nunca asoma el agua donde hay tierra.
+	vecinas = false
+	if z >= DETALLE[1] * 0.85 then
+		local ex, ey = mx * (1 + 2 * VECINAS), my * (1 + 2 * VECINAS)
+		local a0, a1, b0, b1 = cu * W - ex, cu * W + ex, cv * H - ey, cv * H + ey
+		for _, zz in ipairs(zonas) do
+			if not zz.armada and seVe(zz, a0, b0, a1, b1) then
+				if cupo <= 0 then vecinas = true break end
+				cupo = cupo - 1
+				armarZona(zz)
+			end
+		end
 	end
 	for _, c in ipairs(ciudades) do
 		local a = rampa(c.w * k / max(1, vw), CIUDAD)
@@ -570,12 +722,49 @@ function Lz.ArteDeZonas() return true end
 function Lz.Densidad(u, v)
 	if not listo or type(u) ~= "number" or type(v) ~= "number" then return nil end
 	local cont, zona = Geo.Cadena(u, v)
+	if not zona then
+		-- 1.5.0 (mapa): si el juego no dice la zona del punto (el mar junto a la costa, un
+		-- mapa que no contesta), la zona más chica cuyo arte lo cubre: sin esto, el zoom
+		-- se quedaba en el del continente y de cerca nunca entraba el arte de las zonas.
+		local x, y, area = u * W, v * H, nil
+		for _, z in ipairs(zonas) do
+			if x >= z.l and x <= z.l + z.w and y >= z.t and y <= z.t + z.h and (not area or z.w * z.h < area) then
+				zona, area = z.id, z.w * z.h
+			end
+		end
+	end
 	for _, mapa in ipairs({ zona or cont or Geo.MUNDO, cont or Geo.MUNDO, Geo.MUNDO }) do
 		local info = Geo.Capa(mapa)
-		local l, r = Geo.Rect(mapa)
-		if info and l and r > l then return info.layerWidth / ((r - l) * W) end
+		local l, r, t, b = Geo.Rect(mapa)
+		if info and l and r > l then
+			local d = info.layerWidth / ((r - l) * W)
+			if info.layerHeight and b and b > t then d = min(d, info.layerHeight / ((b - t) * H)) end
+			return d
+		end
 	end
 	return nil
+end
+
+-- La densidad más baja (texeles por unidad del lienzo) del arte de las zonas que se ven
+-- en el rectángulo u0..u1, v0..v1 del mundo (con «Más detalle»; sin arte, no cuentan). Para
+-- que el zoom no estire de más a ninguna (Ventana.lua, tope). -> número | nil
+function Lz.DensidadMin(u0, v0, u1, v1)
+	if not listo or not detalle() then return nil end
+	local x0, x1, y0, y1 = u0 * W, u1 * W, v0 * H, v1 * H
+	local m
+	for _, z in ipairs(zonas) do
+		if not z.sinArte and z.w > 0 and z.l < x1 and z.l + z.w > x0 and z.t < y1 and z.t + z.h > y0 then
+			local info = Geo.Capa(z.id)
+			if info and info.layerWidth then
+				-- (a lo ancho y a lo alto: la más baja; si el rectángulo no tiene la forma
+				-- de su arte, un lado se estira más)
+				local d = info.layerWidth / z.w
+				if info.layerHeight and z.h > 0 then d = min(d, info.layerHeight / z.h) end
+				if not m or d < m then m = d end
+			end
+		end
+	end
+	return m
 end
 
 -- El rectángulo de una zona (0..1 del mundo), para el zoom.

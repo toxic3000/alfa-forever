@@ -177,11 +177,11 @@ if C.grifo then
 end
 if C.fantasma then
   step("revivir", function()
-    FIRE_EVENT("PLAYER_DEAD")
+    -- (1.5.0: como el juego, fiel.lua: entraste ya fantasma; vuelves a tu cuerpo y
+    -- solo llega PLAYER_UNGHOST, nada de PLAYER_DEAD ni PLAYER_ALIVE)
     pinta()
     BANCO_FANTASMA = false
-    FIRE_EVENT("PLAYER_ALIVE")
-    FIRE_EVENT("PLAYER_UNGHOST")
+    FIEL_VOLVER_AL_CUERPO()
     NOW = NOW + 5
     pinta(4)
   end)
@@ -198,10 +198,12 @@ if C.secretos then
 end
 
 step("morir y revivir, salir de la mazmorra, subir de nivel", function()
-  FIRE_EVENT("PLAYER_DEAD")
+  -- (la muerte en el orden del juego: al liberar llega PLAYER_ALIVE siendo fantasma;
+  -- al volver al cuerpo, solo PLAYER_UNGHOST)
+  FIEL_MORIR()
   pinta(1)
-  FIRE_EVENT("PLAYER_ALIVE")
-  FIRE_EVENT("PLAYER_UNGHOST")
+  FIEL_LIBERAR()
+  FIEL_VOLVER_AL_CUERPO()
   IsInInstance = function() return false, "none" end
   FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
   FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
@@ -253,10 +255,11 @@ local function unaVuelta()
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   FIRE_EVENT("CHAT_MSG_LOOT", "Recibes botín: [Piel ligera " .. vuelta .. "].", "Lobato")
   FIRE_EVENT("CHAT_MSG_SYSTEM", "Lobo" .. vuelta .. " se une al grupo.")
-  FIRE_EVENT("PLAYER_DEAD")
-  FIRE_EVENT("PLAYER_ALIVE")
+  FIEL_MORIR()
+  FIEL_LIBERAR() -- (fantasma: apareces afuera)
   IsInInstance = ii
   FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
+  FIEL_ANGEL() -- (y revives con el ángel)
   FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
   FIRE_EVENT("GROUP_ROSTER_UPDATE")
   FIRE_EVENT("QUEST_TURNED_IN", 800 + vuelta, 100, 0)

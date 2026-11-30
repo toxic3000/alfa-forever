@@ -142,7 +142,7 @@ function Mj.LineaEleccion(id)
 	if not (q and e and e.mejora) then return nil end
 	local K = N.Kit
 	local Cl = N.Cliente
-	local titulo = (Cl and Cl.TituloMision and Cl.TituloMision(q)) or format(L["Misión %d"], q)
+	local titulo = (Cl and Cl.TituloMision and Cl.TituloMision(q)) or (N.TituloMision and N.TituloMision(q)) or L["Misión %d"]:format(q) -- (1.5.0: nunca su número)
 	if e.id == id then
 		local r, g, b = K.Color("exito")
 		return L["La mejor elección"], titulo, r, g, b

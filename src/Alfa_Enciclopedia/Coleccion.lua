@@ -393,14 +393,25 @@ local function agregarFila(c, id, en, loc, q, kind)
 	return n
 end
 
+-- 1.5.0 (rendimiento): por partes (Catalogo.lua la llama hasta que no devuelva
+-- false): cada registro se lee del catálogo y son cientos.
 local function completar(c, C, kind)
-	c.src, c.precio, c.nivel, c.spell, c.lado, c.tier, c.clase = {}, {}, {}, {}, {}, {}, {}
-	local hechizos = {}
-	for i = 1, c.n do
+	local p = c.alfaCompletar
+	if not p then
+		c.src, c.precio, c.nivel, c.spell, c.lado, c.tier, c.clase = {}, {}, {}, {}, {}, {}, {}
+		p = { i = 0, n = c.n, hechizos = {} }
+		c.alfaCompletar = p
+	end
+	local hechizos = p.hechizos
+	while p.i < p.n do
+		p.i = p.i + 1
+		local i = p.i
 		local rec = C.Item(c.id[i])
 		datosDeRegistro(c, i, rec, C, kind)
 		if c.spell[i] then hechizos[c.spell[i]] = true end
+		if i % 8 == 0 and M.Sigue and not M.Sigue() and p.i < p.n then return false end
 	end
+	c.alfaCompletar = nil
 	if kind ~= "mount" then return end
 	-- Las monturas que son un hechizo: las de clase, y las del diario del juego.
 	local d = leerDiario()

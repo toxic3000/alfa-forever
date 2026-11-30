@@ -999,7 +999,23 @@ function K.Deslizador(padre, opts)
 	d.Cifra = K.Texto(d, "numero", "texto")
 	d.Cifra:SetJustifyH("RIGHT")
 	d.Cifra:SetPoint("RIGHT", d, "RIGHT", 0, 0)
-	d.Cifra:SetWidth(52)
+	-- 1.5.0 (paridad con la 1.4.6, con letras de verdad): la cifra tan ancha como su valor
+	-- más largo («Solo si falta», «5 % de nivel», «4 espacios» no cabían en 52).
+	local anchoCifra = 52
+	if d.alfaFormato and d.alfaMax > d.alfaMin then
+		local pasos = min(20, floor((d.alfaMax - d.alfaMin) / (d.alfaPaso > 0 and d.alfaPaso or (d.alfaMax - d.alfaMin)) + 0.5))
+		for i = 0, max(1, pasos) do
+			local v = redondear(d.alfaMin + (d.alfaMax - d.alfaMin) * i / max(1, pasos), d.alfaPaso, d.alfaMin)
+			local ok, t = pcall(d.alfaFormato, v)
+			if ok and t then
+				d.Cifra:SetText(t)
+				local w = d.Cifra.GetUnboundedStringWidth and d.Cifra:GetUnboundedStringWidth() or d.Cifra:GetStringWidth()
+				if w and w + 2 > anchoCifra then anchoCifra = ceil(w + 2) end
+			end
+		end
+		d.Cifra:SetText("")
+	end
+	d.Cifra:SetWidth(anchoCifra)
 	local s = CreateFrame("Slider", nil, d)
 	d.Barra = s
 	s:SetOrientation("HORIZONTAL")
@@ -1948,8 +1964,12 @@ local function armarSeguro()
 		infoDe(d)
 	end)
 	b:SetScript("OnLeave", soltarSeguro)
+	-- 1.5.0: el dueño se anota antes del clic: si la acción del juego cierra su
+	-- ventana (el menú Esc), el seguro se suelta en medio y después ya no lo sabría.
+	b:SetScript("PreClick", function(self) self.alfaClicDe = self.dueno end)
 	b:SetScript("PostClick", function(self, raton)
-		local d = self.dueno
+		local d = self.dueno or self.alfaClicDe
+		self.alfaClicDe = nil
 		if d and d.alfaTrasClic then K.Llamar(d.alfaTrasClic, d, raton) end
 	end)
 	-- Mientras cubre (solo con el ratón encima): si su botón se oculta (también
@@ -1984,6 +2004,9 @@ local function cubrir(b)
 	local s = armarSeguro()
 	if not s then return false end
 	if s.dueno and s.dueno ~= b then soltarSeguro() end
+	-- 1.5.0: { derecho = true }: también el clic derecho hace la acción del juego
+	-- (el botón Alfa del menú Esc: los dos clics cierran el menú con el botón del juego).
+	if a.derecho then s:RegisterForClicks("LeftButtonUp", "RightButtonUp") else s:RegisterForClicks("LeftButtonUp") end
 	for _, k in ipairs(ATRIB_SEGURO) do s:SetAttribute(k, a[k]) end
 	s.dueno = b
 	s:SetFrameStrata(b:GetFrameStrata() or "MEDIUM")

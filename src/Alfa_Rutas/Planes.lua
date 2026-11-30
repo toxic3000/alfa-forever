@@ -438,7 +438,7 @@ local function tituloMision(m)
 	local t = C and llamar(C.TituloMision, m.quest)
 	if type(t) == "string" and t ~= "" then return t end
 	t = M.TituloMision(m.quest)
-	if t and t ~= format(L["Misión %d"], m.quest) then return t end
+	if t and t ~= format(L["Misión %d"], m.quest) and t ~= L["Una misión"] then return t end
 	return m.titulo or t
 end
 

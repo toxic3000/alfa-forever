@@ -20,12 +20,14 @@ M.Nombres = Nm
 local type, ipairs, pairs, pcall, tonumber, rawget, next = type, ipairs, pairs, pcall, tonumber, rawget, next
 local min = math.min
 
-Nm.POR_SEGUNDO = 40      -- objetos y misiones que se le piden al juego por segundo
+-- 1.5.0 (rendimiento): las filas a la vista piden su nombre al pintarse (M.Nombre);
+-- esto es solo el fondo, más despacio y solo con la ventana abierta.
+Nm.POR_SEGUNDO = 15      -- objetos y misiones que se le piden al juego por segundo
 Nm.PNJ_POR_SEGUNDO = 8   -- PNJ que el juego no conocía, por segundo
-Nm.SABIDOS_POR_PASO = 3000 -- filas cuyo nombre se busca en la caché del juego por segundo (no cuesta)
+Nm.SABIDOS_POR_PASO = 800  -- filas cuyo nombre se busca en la caché del juego por segundo (no cuesta)
 Nm.REINTENTO = 4         -- segundos antes de volver a mirar un PNJ que no contestó
 Nm.INTENTOS = 3
-Nm.ORDENAR_CADA = 15     -- segundos: reordenar mientras siguen llegando
+Nm.ORDENAR_CADA = 30     -- segundos: reordenar mientras siguen llegando
 
 local NECESITA = { item = "objeto", mount = "objeto", pet = "objeto", recipe = "objeto", tabard = "objeto",
 	npc = "pnj", rare = "pnj", quest = "mision" }
@@ -176,6 +178,11 @@ end
 tick = function()
 	programado = false
 	if enCombate() then return programar(2) end
+	-- (con la ventana cerrada no se le pregunta nada al servidor: solo la caché)
+	-- 1.5.0 (rendimiento): con la ventana cerrada no se hace nada (ni la caché ni
+	-- reordenar): lo que llegue entra en su fila (Nm.Poner) y se ordena al abrirla.
+	local abierta = not (M.V and M.V.Visible) or M.V.Visible()
+	if not abierta then return programar(5) end
 	local cuenta = { pnj = 0, pedidos = 0 }
 	local queda = false
 	for tipo, w in pairs(trabajo) do

@@ -78,6 +78,9 @@ function V.Cargar()
 	end
 	P.medidas.cargar = P.Reloj() - t0
 	if not cargado and REINTENTAR[motivo] then intentado = false end
+	-- 1.5.0 (carga contra la 1.4.6): el paquete se carga solo cuando hace falta una ruta;
+	-- quien mostraba algo sin él (los vuelos por aprender del mapa) se rehace al llegar.
+	if cargado and B.Emitir then pcall(B.Emitir, "ALFA_VIAJES_LISTOS") end
 	return cargado
 end
 

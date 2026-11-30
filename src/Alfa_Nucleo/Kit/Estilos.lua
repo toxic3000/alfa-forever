@@ -357,6 +357,8 @@ end
 function K.AplicarEscala(v)
 	if not escalable(v) then return end
 	local e = K.EscalaVentanas()
+	-- (1.5.0: una ventana con nombre, por su escala propia: K.EscalaTotal)
+	if v.alfaNombre and K.EscalaTotal then e = K.EscalaTotal(v) end
 	if K.num(v:GetScale(), 1) ~= e then v:SetScale(e) end
 end
 

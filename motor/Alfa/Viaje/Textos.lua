@@ -64,6 +64,10 @@ local EN = {
 	["Aquí el juego no da tu posición (en mazmorras y en algunos mapas)."] = "The game gives no position here (in dungeons and on some maps).",
 	["Pon la flecha en x y de tu mapa (sin nada, la quita)"] = "Point the arrow at x y on your map (nothing clears it)",
 	["La flecha: mostrar, ocultar o devolverla a su lugar"] = "The arrow: show, hide or put it back in place",
+	-- 1.5.0: /alfa arrow contesta
+	["La flecha se ve."] = "The arrow is shown.",
+	["La flecha queda oculta. Vuelve con /alfa arrow."] = "The arrow is hidden. Bring it back with /alfa arrow.",
+	["La flecha vuelve a su lugar."] = "The arrow is back in its place.",
 
 	-- 1.5.0: la flecha y los avisos de transporte, sin el motor (Nav/Arrow.lua, Nav/Alerts.lua)
 	["Aquí no hay posición"] = "No position here",

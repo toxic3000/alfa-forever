@@ -189,6 +189,7 @@ local function datosFalsos(info, mundo)
     EnMapa = function(c, wx, wy) return wy, 50, 50 end, -- (el banco: el «oeste» dice el mapa)
     Esquema = function() return 2 end, Cuantos = function() return #ids end,
     Nombre = function() return nil end,
+    Mision = function() return nil end, -- (1.5.0: Rutas/Disponible.lua lee misiones de AlfaDatos)
   }
 end
 
@@ -223,6 +224,8 @@ PASO("Niveles: el rango de una zona sale de AlfaDatos, del 10 % al 90 %, sin bic
   local mapas = { [1411] = { mapType = 3, parentMapID = 1414 }, [1414] = { mapType = 2, parentMapID = 947 } }
   Nv.Olvidar()
   local mp = C_Map.GetMapInfo
+  -- (1.5.0: el cálculo en el juego queda solo para un paquete sin NivelesDatos.lua: se prueba sin la tabla)
+  con(Mu, { NIVELES_ZONA = false }, function()
   con(_G, { AlfaDatos = D }, function()
     con(C_Map, { GetMapInfo = function(id) return mapas[id] end }, function()
       -- En combate no se calcula.
@@ -243,6 +246,7 @@ PASO("Niveles: el rango de una zona sale de AlfaDatos, del 10 % al 90 %, sin bic
       local sinDatos = Nv.De(1413)
       REVISA(sinDatos ~= 10, "una zona sin criaturas se llevó el rango de otra")
     end)
+  end)
   end)
   C_Map.GetMapInfo = mp
   Nv.Olvidar()

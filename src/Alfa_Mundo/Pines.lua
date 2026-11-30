@@ -347,7 +347,8 @@ local function cuadro(dueno, p)
 	if not (tip and GameTooltip) then return end
 	GameTooltip:SetOwner(dueno, "ANCHOR_RIGHT")
 	if type(tip) == "function" then
-		local ok, err = pcall(tip, GameTooltip)
+		-- (1.5.0: el pin va de segundo: un cuadro puede ser una función para todos)
+		local ok, err = pcall(tip, GameTooltip, p)
 		if not ok and geterrorhandler then geterrorhandler()(err) end
 	else
 		GameTooltip:SetText(tostring(tip))

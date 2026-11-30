@@ -1117,6 +1117,19 @@ local function enSitio(f)
 	end
 end
 
+-- 1.5.0: cuántas casillas en vivo aún no tienen su botón (en pelea no se pueden crear).
+local function faltanBotones(f)
+	local n = 0
+	for _, bolsa in ipairs(contenedores(f)) do
+		local t = f.vivo[bolsa]
+		local fila = f.vivos[bolsa]
+		for s = 1, t and tonumber(t.n) or 0 do
+			if not fila or fila[s] == nil then n = n + 1 end
+		end
+	end
+	return n
+end
+
 local function trabajar(f)
 	if not f:IsShown() then
 		f:SetScript("OnUpdate", nil)
@@ -1124,6 +1137,41 @@ local function trabajar(f)
 	end
 	local vivo = enVivo(f)
 	local completos = true
+	-- 1.5.0 (bug del juego real: «Alfa_Bolsas se ha bloqueado...» al saquear en plena
+	-- pelea con las bolsas abiertas): las casillas en vivo son
+	-- ContainerFrameItemButtonTemplate, protegidas. En pelea no se crean, ni se
+	-- mueven, ni se muestran u ocultan: cada una se repinta donde está (como con el
+	-- ratón encima) y el acomodo espera al final de la pelea (V.TrasPelea).
+	if vivo and M.EnCombate() then
+		completos = faltanBotones(f) == 0
+		if next(f.porEscanear) then
+			for bolsa in pairs(f.porEscanear) do escanearVivo(f, bolsa) end
+			vaciar(f.porEscanear)
+			f.reacomodar, f.cambio = true, true
+		end
+		if f.colocados and f.esVivo and f.cambio then
+			f.cambio = false
+			enSitio(f)
+			-- «3 nuevos» de la búsqueda (no es protegido): lo que llegó en la pelea cuenta.
+			if f.tipo == "bolsas" and M.Atajos then
+				local nuevos = 0
+				for _, t in pairs(f.vivo) do
+					for s = 1, tonumber(t.n) or 0 do
+						local rec = t[s]
+						if type(rec) == "table" and rec.nuevo then nuevos = nuevos + 1 end
+					end
+				end
+				f.alfaNuevos = nuevos
+				K.Llamar(M.Atajos.Pintar, f, propia(f))
+			end
+		end
+		if f.reacomodar or f.forzar or not f.esVivo or not completos then
+			N.FueraDeCombate("bolsas.acomodar", V.TrasPelea)
+		end
+		pintarLote(f)
+		if f.colaI > #f.cola then f:SetScript("OnUpdate", nil) end
+		return
+	end
 	if vivo then
 		if next(f.porEscanear) then
 			for bolsa in pairs(f.porEscanear) do escanearVivo(f, bolsa) end
@@ -1413,7 +1461,10 @@ local function crear(tipo)
 	f.Icono = K.Icono(cab, "ic-bolsas", 18, "acento")
 	f.Icono:SetPoint("LEFT", cab, "LEFT", PAD + 2, 0)
 
-	f.Cerrar = K.BotonIcono(cab, "ic-cerrar", function() f:Hide() end, { tam = 28, icono = 14, ayuda = L["Cerrar"] })
+	-- 1.5.0: en pelea la ventana (con sus casillas protegidas) no se oculta: se cierra al terminar.
+	f.Cerrar = K.BotonIcono(cab, "ic-cerrar", function()
+		if f.tipo == "bolsas" then V.MostrarBolsas(false) else V.CerrarBanco() end
+	end, { tam = 28, icono = 14, ayuda = L["Cerrar"] })
 	f.Cerrar:SetPoint("RIGHT", cab, "RIGHT", -ESP.s, 0)
 	f.Ajustes = K.BotonIcono(cab, "ic-ajustes", function() N.Abrir(M.ID) end, { tam = 28, ayuda = L["Ajustes de Bolsas"] })
 	f.Ajustes:SetPoint("RIGHT", f.Cerrar, "LEFT", -2, 0)
@@ -1648,7 +1699,30 @@ function V.BolsasVisibles()
 	return f and f:IsShown() or false
 end
 
+-- 1.5.0 (bolsas en pelea): la ventana lleva dentro las casillas en vivo, protegidas,
+-- y el juego la protege con ellas: en pelea no se muestra ni se oculta. Lo pedido se
+-- hace al terminar (lo último que pediste) y se dice una vez; mientras, la tecla B
+-- abre las bolsas del juego (Reemplazo.lua, R.DelJuegoEnPelea).
+local pedidoEnPelea
 function V.MostrarBolsas(si)
+	if M.EnCombate() then
+		si = si and true or false
+		if si == V.BolsasVisibles() then
+			pedidoEnPelea = nil
+			return
+		end
+		if pedidoEnPelea == nil and not (si and M.Reemplazo and M.Reemplazo.DelJuegoEnPelea and M.Reemplazo.DelJuegoEnPelea()) then
+			N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		end
+		pedidoEnPelea = si
+		N.FueraDeCombate("bolsas.mostrar", function()
+			local x = pedidoEnPelea
+			pedidoEnPelea = nil
+			if x ~= nil then V.MostrarBolsas(x) end
+		end)
+		return
+	end
+	pedidoEnPelea = nil
 	if si then
 		local f = ventana("bolsas")
 		if not f:IsShown() then
@@ -1678,6 +1752,12 @@ end
 
 function V.CerrarBanco()
 	local f = ventanas.banco
+	-- 1.5.0: en pelea, al terminar (sus casillas en vivo son protegidas).
+	if f and f:IsShown() and f.colocados and M.EnCombate() then
+		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
+		N.FueraDeCombate("bolsas.cerrarBanco", V.CerrarBanco)
+		return
+	end
 	if f and f:IsShown() then f:Hide() end
 end
 
@@ -1903,7 +1983,33 @@ N.Evento("BAG_UPDATE_COOLDOWN", function()
 end)
 
 N.Evento("PLAYER_MONEY", function() enCada(V.Pie) end)
-N.Evento("PLAYER_REGEN_DISABLED", function() enCada(franja) end)
+-- 1.5.0 (bolsas en pelea): lo que esperó a que acabara la pelea, de una vez.
+function V.TrasPelea()
+	enCada(function(f) if enVivo(f) then todo(f, true) end end)
+end
+
+-- PLAYER_REGEN_DISABLED llega justo antes del candado de la pelea: todavía se
+-- pueden crear y acomodar las casillas protegidas. Una ventana abierta queda lista
+-- (todo lo pendiente, de una vez) para que en pelea solo se repinte donde está.
+local function listaParaPelea(f)
+	if not (f and f:IsShown() and enVivo(f)) then return end
+	if not f.colocados then
+		for _, bolsa in ipairs(contenedores(f)) do f.porEscanear[bolsa] = true end
+	end
+	for bolsa in pairs(f.porEscanear) do escanearVivo(f, bolsa) end
+	vaciar(f.porEscanear)
+	for _ = 1, 50 do if crearLote(f) then break end end
+	if f.reacomodar or f.forzar or not f.colocados or f.esVivo ~= true then
+		f.reacomodar, f.forzar, f.cambio = false, false, false
+		acomodar(f)
+	end
+	pintarLote(f)
+end
+
+N.Evento("PLAYER_REGEN_DISABLED", function()
+	for _, f in pairs(ventanas) do K.Llamar(listaParaPelea, f) end
+	enCada(franja)
+end)
 N.Evento("PLAYER_REGEN_ENABLED", function() enCada(franja) end)
 
 N.Evento("BANKFRAME_OPENED", function()
@@ -1915,7 +2021,7 @@ N.Evento("BANKFRAME_OPENED", function()
 end)
 N.Evento("BANKFRAME_CLOSED", function()
 	local f = ventanas.banco
-	if f and f:IsShown() and f.esVivo then f:Hide() end
+	if f and f:IsShown() and f.esVivo then V.CerrarBanco() end
 	-- 1.3.0: «Acomodar» de la ventana de bolsas depende del banco.
 	local b = ventanas.bolsas
 	if b and b:IsShown() then franja(b) end

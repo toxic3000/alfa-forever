@@ -45,6 +45,9 @@ local function tomar(q, titulo, objs)
 end
 local function vaciar() LOG, ORDEN, LISTA, OBJ = {}, {}, {}, {} end
 
+-- (Entra sin guía: el paso 4 prueba «Misiones nuevas al subir de nivel (sin guía)», lo que Rutas
+-- avisa a quien no sigue ninguna. El juego sí elige una al entrar: ver prueba_150_paridad146.)
+BANCO_ELEGIR_GUIA = false
 PRUEBA_ENTRAR()
 local A, N = Alfa, AlfaNucleo
 local K = N.Kit

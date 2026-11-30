@@ -8,6 +8,13 @@
 -- migración 6 trae lo omitido del motor viejo. Falla con HEAD: AlfaGuia no existe.
 PRUEBA_AREA("1.5.0 motor de guias")
 PRUEBA_ENTRAR()
+-- (Al entrar, Alfa eligió la guía de este orco, como en el juego: esta escena prueba el motor
+-- con su propio paquete desde la pestaña 1, así que la cierra antes de empezar.)
+do
+  local G0 = rawget(_G, "AlfaGuia")
+  while G0 and G0.Pestanas and #G0.Pestanas() > 0 do G0.CerrarPestana(1, true) end
+  RUN_TIMERS(3)
+end
 local N = AlfaNucleo
 local G = rawget(_G, "AlfaGuia")
 local floor, format = math.floor, string.format

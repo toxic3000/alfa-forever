@@ -158,6 +158,8 @@ TERCEROS = [
     ("src/Alfa_Recoleccion_Nodos/*.lua", "src/Alfa_Recoleccion_Nodos/LICENSE-VMaNGOS.txt", "base de nodos de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Recoleccion_Nodos/*.lua", "src/Alfa_Recoleccion_Nodos/LICENSE-CMaNGOS.md", "base de nodos de Alfa desde CMaNGOS (GPL-3.0)"),
     ("src/Alfa_Mundo/ServiciosDatos.lua", "src/Alfa_Mundo/LICENSE-VMaNGOS.txt", "servicios del mapa de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
+    ("src/Alfa_Mundo/NivelesDatos.lua", "src/Alfa_Mundo/LICENSE-VMaNGOS.txt", "niveles de zona de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
+    ("src/Alfa_Mundo/NivelesDatos.lua", "src/Alfa_Mundo/LICENSE-CMaNGOS.md", "niveles de zona de Alfa desde CMaNGOS (GPL-3.0)"),
     ("src/Alfa_Datos/*.lua", "src/Alfa_Datos/LICENSE-CMaNGOS.md", "datos propios de Alfa desde CMaNGOS (GPL-3.0)"),
     ("src/Alfa_Datos/*.lua", "src/Alfa_Datos/LICENSE-VMaNGOS.txt", "datos propios de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Datos_Objetos/*.lua", "src/Alfa_Datos_Objetos/LICENSE-CMaNGOS.md", "catálogo de objetos de Alfa desde CMaNGOS (GPL-3.0)"),

@@ -34,6 +34,18 @@ local function num(v) if secreto(v) then return nil end return tonumber(v) end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function opt(k) return N.Get(Es.ID, k) end
 
+-- 1.5.0 (la mancha del juego): «Abrir bolsas» abre las de Alfa. Sin ellas no
+-- llama ToggleAllBags: desde código de Alfa, el OnShow de las bolsas del juego
+-- correría con su mancha y el clic derecho en cada objeto (una poción) quedaría
+-- prohibido («se ha bloqueado de una acción...»). Ahí la tecla B es del juego.
+local function abrirBolsas()
+	local B = G("AlfaBolsas")
+	if B and type(B.Abrir) == "function" then return llamar(B, "Abrir") and true or false end
+	return false
+end
+AlfaEscritorio = type(rawget(_G, "AlfaEscritorio")) == "table" and rawget(_G, "AlfaEscritorio") or {}
+AlfaEscritorio.AbrirBolsas = abrirBolsas
+
 ---------------------------------------------------------------------------
 -- Piezas comunes
 ---------------------------------------------------------------------------
@@ -1128,9 +1140,7 @@ Es.Registrar({ id = "bolsas", titulo = "Tus bolsas", icono = "ic-bolsas", texto 
 	end,
 	pintar = function(p, c, w, h, tam)
 		local B = G("AlfaBolsas")
-		local abajo = p.botones:Poner({ { texto = L["Abrir bolsas"], alClic = function()
-			if B and type(B.Abrir) == "function" then llamar(B, "Abrir") elseif ToggleAllBags then ToggleAllBags() end
-		end } }, w)
+		local abajo = p.botones:Poner({ { texto = L["Abrir bolsas"], alClic = abrirBolsas } }, w)
 		local alto = h - (abajo > 0 and abajo + ESP.s or 0)
 		local libres, total = espacios()
 		local y = 0

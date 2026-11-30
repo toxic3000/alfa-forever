@@ -54,8 +54,14 @@ local function armar()
 		local paso = a.pasos[i]
 		local omitido = G.Omitido and G.Omitido(i)
 		if type(paso) == "table" and type(paso.objetivos) == "table" and not omitido then
+			-- 1.5.0 (barrido de paridad: abrir las bolsas dejaba megas de basura): solo el
+			-- paso vivo mira qué metas ya están hechas (G.MetaHecha arma la vista del paso
+			-- entera en cada meta, y esto recorría así toda la guía tras cada
+			-- QUEST_LOG_UPDATE). Lo de los pasos de más adelante cuenta como pendiente: se
+			-- cuida de más, nunca de menos.
+			local vivo = i == (tonumber(desde) or 1)
 			for j, o in ipairs(paso.objetivos) do
-				local hecha = G.MetaHecha and G.MetaHecha(i, j)
+				local hecha = vivo and G.MetaHecha and G.MetaHecha(i, j)
 				if not hecha then
 					local id = tonumber(o.objeto)
 					if id and CON_OBJETO[o.tipo] and not t[id] then t[id] = i end

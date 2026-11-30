@@ -220,7 +220,18 @@ PASO("bolsas casi llenas: el botón con lo que menos vale y dos clics", function
     GetItemInfo = function(id) return "x", nil, 0, 1, 1, nil, nil, 1, nil, nil, id == 7073 and 1 or 5 end,
     CursorHasItem = function() return EN_MANO ~= nil end,
     GetCursorInfo = function() return EN_MANO and "item" or nil end,
-    DeleteCursorItem = function() tirado = EN_MANO EN_MANO = nil end,
+    -- 1.5.0 (la mancha del juego): DeleteCursorItem tiene restricciones
+    -- (HasRestrictions): llamada por Alfa, el juego la prohíbe («Alfa_Comodidades se
+    -- ha bloqueado de una acción...»). Solo el cuadro de confirmar del juego tira.
+    DeleteCursorItem = function()
+      for nivel = 2, 30 do
+        local i = debug.getinfo(nivel, "S")
+        if not i then break end
+        local a = (i.source or ""):match("^@(Alfa[^\\/]*)")
+        if a then NOTE("ADDON_ACTION_FORBIDDEN", a .. " se ha bloqueado de una acción disponible solo para la interfaz de Blizzard: DeleteCursorItem()") return end
+      end
+      tirado = EN_MANO EN_MANO = nil
+    end,
     ClearCursor = function() EN_MANO = nil end,
     NUM_BAG_SLOTS = 0,
   }, function()
@@ -233,7 +244,11 @@ PASO("bolsas casi llenas: el botón con lo que menos vale y dos clics", function
     REVISA(emitido("BAG_SPACE"), "no avisa BAG_SPACE")
     REVISA(EB.Tocar() == "listo" and not tirado, "el primer toque ya tira")
     local r2 = EB.Tocar()
-    REVISA(r2 == "tirado" and tirado == 7073, "el segundo toque no tira el hueso: " .. tostring(r2) .. " " .. tostring(tirado))
+    -- El segundo toque lo pone en tu cursor; tirarlo es del juego (lo sueltas fuera
+    -- de las bolsas y su cuadro pide confirmar: aquí, el jugador lo acepta).
+    REVISA(r2 == "cursor" and EN_MANO == 7073 and not tirado, "el segundo toque no deja el hueso en tu cursor: " .. tostring(r2) .. " " .. tostring(EN_MANO) .. " " .. tostring(tirado))
+    DeleteCursorItem() -- (el OnAccept del cuadro DELETE_ITEM del juego)
+    REVISA(tirado == 7073, "el cuadro del juego no tiró el hueso")
     cosas[1] = nil
     EB.Repasar()
     REVISA(EB.MasBarato() and EB.MasBarato().id == 7074, "lo de misión cuenta como basura o se pierde lo siguiente")

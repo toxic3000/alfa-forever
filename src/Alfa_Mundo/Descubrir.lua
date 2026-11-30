@@ -361,5 +361,7 @@ N.Evento("UI_INFO_MESSAGE", function(_, _, texto) if Ds.AlMensaje(texto) then Ds
 N.Escuchar("SETTING_CHANGED", function(path)
 	if path == "" or path == "mundo" or path == CAPA_RINCONES or path == CAPA_VUELOS then pronto(0) end
 end)
+-- 1.5.0: los vuelos que faltan salen cuando llega la red de viajes (se carga al hacer falta una ruta).
+N.Escuchar("ALFA_VIAJES_LISTOS", function() if login then pronto(1) end end)
 
 N.Kit.AlCambiarEstilo(function() pronto(0) end)

@@ -1463,6 +1463,10 @@
   "en": "%d. %s",
   "origen": "Alfa_Pesca"
  },
+ "%d. %s (%d de %d pasos)": {
+  "en": "%d. %s (%d of %d steps)",
+  "origen": "Alfa_Nucleo"
+ },
  "%d/%d": {
   "en": "%d/%d",
   "origen": "Alfa_Comercio"
@@ -1850,6 +1854,10 @@
  "%s está en recarga": {
   "en": "%s is on cooldown",
   "origen": "Alfa_Combate"
+ },
+ "%s está en tu cursor: suéltalo fuera de las bolsas y el juego te pide confirmar para tirarlo.": {
+  "en": "%s is on your cursor: drop it outside your bags and the game asks you to confirm before destroying it.",
+  "origen": "Alfa_Comodidades"
  },
  "%s está encendido pero el juego no lo cargó. Recarga; si sigue así, reinstala Alfa completo.": {
   "en": "%s is turned on but the game didn't load it. Reload; if it stays that way, reinstall all of Alfa.",
@@ -4298,6 +4306,10 @@
  "Acepta una invocación al momento, salvo en combate.": {
   "en": "Takes a summon at once, unless you're in combat.",
   "origen": "Alfa_Bienvenida"
+ },
+ "Acepta una misión aquí": {
+  "en": "Accept a quest here",
+  "origen": "Alfa_Rutas"
  },
  "Acepta una resurrección en cuanto se puede. Nunca en Hardcore.": {
   "en": "Takes a resurrection as soon as it can. Never on Hardcore.",
@@ -8507,6 +8519,10 @@
   "en": "You have nothing \"always on hand\" yet. Usage: /alfa comercio reponer <item> <amount>",
   "origen": "Alfa_Comercio"
  },
+ "Aún no tienes oficios": {
+  "en": "No professions yet",
+  "origen": "Alfa_Inicio"
+ },
  "Aún no tienes perfiles": {
   "en": "You have no profiles yet",
   "origen": "Alfa_Bienvenida"
@@ -11019,6 +11035,10 @@
   "en": "Click or Esc to skip",
   "origen": "Alfa_Bienvenida"
  },
+ "Clic para abrir tu ficha: tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha.": {
+  "en": "Click to open your card: your character in 3D, your numbers, your professions and all your characters. Also with /alfa ficha.",
+  "origen": "Alfa_Inicio"
+ },
  "Clic para asignar": {
   "en": "Click to bind",
   "origen": "Alfa_Pesca"
@@ -11930,6 +11950,10 @@
  "Completa o entrega las que tienes abiertas": {
   "en": "Complete or hand in the ones you have open",
   "origen": "Alfa_Inicio"
+ },
+ "Completa una misión aquí": {
+  "en": "Complete a quest here",
+  "origen": "Alfa_Rutas"
  },
  "Completar %s": {
   "en": "Complete %s",
@@ -19907,6 +19931,10 @@
   "en": "Hand in your finished quests and you reach level %d",
   "origen": "Alfa_Inicio"
  },
+ "Entrega una misión aquí": {
+  "en": "Turn in a quest here",
+  "origen": "Alfa_Rutas"
+ },
  "Entregada": {
   "en": "Turned in",
   "origen": "Alfa_Rutas"
@@ -21462,6 +21490,10 @@
  "Estás descansando": {
   "en": "You are resting",
   "origen": "Alfa_Inicio"
+ },
+ "Estás en %s (mapa %s), en %s.": {
+  "en": "You're in %s (map %s), at %s.",
+  "origen": "Alfa_Nucleo"
  },
  "Estás en %s. %s Abajo tienes lo que más me preguntan de aquí.": {
   "en": "You're in %s. %s Below is what I'm asked most about here.",
@@ -24983,6 +25015,10 @@
   "en": "The guiding arrow",
   "origen": "Alfa_Bienvenida"
  },
+ "La flecha queda oculta. Vuelve con /alfa arrow.": {
+  "en": "The arrow is hidden. Bring it back with /alfa arrow.",
+  "origen": "Interfaz"
+ },
  "La flecha quedó oculta. La vuelves a ver desde el menú de Alfa.": {
   "en": "The arrow is hidden. You can bring it back from the Alfa menu.",
   "origen": "Interfaz"
@@ -24994,6 +25030,10 @@
  "La flecha se mueve con su rastro y se detiene al llegar.": {
   "en": "The arrow moves with their trail and stops when you arrive.",
   "origen": "Alfa_Manada"
+ },
+ "La flecha se ve.": {
+  "en": "The arrow is shown.",
+  "origen": "Interfaz"
  },
  "La flecha sigue caminos por el suelo alrededor de acantilados, agua y muros, con los mapas para caminar de Alfa. Apagado: apunta directo a cada parada.": {
   "en": "The arrow follows paths on the ground around cliffs, water and walls, on Alfa's walking maps. Off: it points straight at each stop.",
@@ -25045,6 +25085,10 @@
  },
  "La flecha vuelve a la guía.": {
   "en": "The arrow is back on the guide.",
+  "origen": "Interfaz"
+ },
+ "La flecha vuelve a su lugar.": {
+  "en": "The arrow is back in its place.",
   "origen": "Interfaz"
  },
  "La flecha y el camino": {
@@ -33873,7 +33917,7 @@
  },
  "No sigues ninguna guía": {
   "en": "You are not following a guide",
-  "origen": "Alfa_Rutas"
+  "origen": "Alfa_Nucleo"
  },
  "No sigues ninguna guía ahora.": {
   "en": "You're not following any guide now.",
@@ -34074,6 +34118,10 @@
  "No tienes instalado ninguno de los addons con los que Alfa se lleva.": {
   "en": "You have none of the addons Alfa works with installed.",
   "origen": "Interfaz"
+ },
+ "No tienes la guía %s abierta: tienes %d.": {
+  "en": "You don't have guide %s open: you have %d.",
+  "origen": "Alfa_Nucleo"
  },
  "No tienes marcadores en el mapa de Alfa. Pon uno en el mapa y vuelve aquí.": {
   "en": "You have no markers on Alfa's map. Place one on the map and come back.",
@@ -43871,6 +43919,10 @@
   "en": "You put on \"%s\": %d pieces.",
   "origen": "Alfa_Bolsas"
  },
+ "Te queda %d espacio en tus bolsas": {
+  "en": "You have %d bag space left",
+  "origen": "Alfa_Inicio"
+ },
  "Te queda %d misión aquí": {
   "en": "You have %d quest left here",
   "origen": "Alfa_Inicio"
@@ -46811,6 +46863,10 @@
   "en": "Your gold, just once: click the coins to see what each character has.",
   "origen": "Alfa_Bienvenida"
  },
+ "Tu oro: %s": {
+  "en": "Your gold: %s",
+  "origen": "Alfa_Inicio"
+ },
  "Tu otro addon no se toca.": {
   "en": "Your other addon isn't touched.",
   "origen": "Alfa_Bienvenida"
@@ -46874,10 +46930,6 @@
  "Tu personaje deja de decir \"No tengo suficiente maná\", \"Eso todavía no está listo\" y parecidas. El texto rojo sigue.": {
   "en": "Your character stops saying \"Not enough mana\", \"That isn't ready yet\" and the like. The red text stays.",
   "origen": "Alfa_Comodidades"
- },
- "Tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha.": {
-  "en": "Your character in 3D, your numbers, your professions and all your characters. Also with /alfa ficha.",
-  "origen": "Alfa_Inicio"
  },
  "Tu personaje no aparece en el mapa de nadie de La Jauría. Lo cambias cuando quieras en la página de La Jauría.": {
   "en": "Your character doesn't show on anyone's map in La Jauría. Change it any time on the La Jauría page.",
@@ -48431,6 +48483,10 @@
   "en": "A spell on your bars is an old rank",
   "origen": "Alfa_Builds"
  },
+ "Un instructor de tu ciudad te enseña dos oficios principales; cocina, pesca y primeros auxilios son para todos.": {
+  "en": "A trainer in your city teaches you two main professions; cooking, fishing and first aid are for everyone.",
+  "origen": "Alfa_Inicio"
+ },
  "Un lobo de La Jauría anda cerca": {
   "en": "A wolf from La Jauría is nearby",
   "origen": "Alfa_Manada"
@@ -48957,7 +49013,7 @@
  },
  "Una misión": {
   "en": "A quest",
-  "origen": "Alfa_Rutas"
+  "origen": "Alfa_Nucleo"
  },
  "Una misión de tu oficio: la necesitas para seguir subiendo. Tómala y entrégala; la flecha te lleva.": {
   "en": "A quest for your profession: you need it to keep leveling. Pick it up and turn it in; the arrow takes you.",
@@ -50418,6 +50474,10 @@
  "Ver más": {
   "en": "See more",
   "origen": "Alfa_Rutas"
+ },
+ "Ver oficios": {
+  "en": "See professions",
+  "origen": "Alfa_Inicio"
  },
  "Ver paradas": {
   "en": "See stops",

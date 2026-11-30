@@ -54,5 +54,11 @@
  "Lo vende un comerciante: la flecha te lleva al más cercano.": "상인이 팝니다. 화살표가 가장 가까운 상인으로 안내합니다.",
  "La flecha te lleva a donde sale más cerca de ti.": "화살표가 가장 가까이에서 얻을 수 있는 곳으로 안내합니다.",
  "¿Qué diferencia hay entre una guía, Mis rutas, Mis planes y la ruta de entregas?": "가이드, 내 경로, 내 계획, 보고 경로는 무엇이 다른가요?",
- "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "가이드는 한 지역을 단계별로 안내합니다. 내 경로는 구간별로 짜는 길(빠른 레벨업, 골드, 전문 기술)이며 Alfa가 가이드처럼 따라갑니다. 내 계획은 내가 정한 순서의 목표입니다: 아이템, 골드, 장소. 보고 경로는 퀘스트 목록의 퀘스트를 가장 짧은 길로 마치도록 모읍니다. 열어 둔 모든 것은 계획에서 볼 수 있습니다."
+ "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "가이드는 한 지역을 단계별로 안내합니다. 내 경로는 구간별로 짜는 길(빠른 레벨업, 골드, 전문 기술)이며 Alfa가 가이드처럼 따라갑니다. 내 계획은 내가 정한 순서의 목표입니다: 아이템, 골드, 장소. 보고 경로는 퀘스트 목록의 퀘스트를 가장 짧은 길로 마치도록 모읍니다. 열어 둔 모든 것은 계획에서 볼 수 있습니다.",
+ "Acepta una misión aquí": "여기서 퀘스트를 받으세요",
+ "Entrega una misión aquí": "여기서 퀘스트를 완료 보고하세요",
+ "Completa una misión aquí": "여기서 퀘스트를 수행하세요",
+ "La flecha se ve.": "화살표가 보입니다.",
+ "La flecha queda oculta. Vuelve con /alfa arrow.": "화살표를 숨겼습니다. /alfa arrow로 다시 켜세요.",
+ "La flecha vuelve a su lugar.": "화살표가 제자리로 돌아왔습니다."
 }

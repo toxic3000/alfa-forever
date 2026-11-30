@@ -35,7 +35,7 @@ M.MisionesColor = Mc2
 
 local CAPA = "mundo.misionesColor"
 Mc2.CAPA = CAPA
-local PRESUPUESTO_MS = 3
+local PRESUPUESTO_MS = 1 -- (1.5.0: los tres índices del mapa, 3 ms entre todos: el mapa se mueve suave mientras se arman)
 local PINES = 60
 local CERCA = 1.5 -- % del mapa: dos misiones del mismo PNJ comparten pin
 
@@ -111,6 +111,14 @@ local function jugador()
 end
 
 local function anotar(D, porZona, q, ctx)
+	-- 1.5.0 (basura): la raza y la clase en crudo antes de armar la misión (las de la
+	-- otra facción o de otra clase no entran: eran ~3 KB de basura cada una).
+	local bit = rawget(_G, "bit")
+	if D.Campos and bit then
+		local razas, clases = D.Campos("misiones", q, 3, 4)
+		if ctx.raza and ctx.raza <= 8 and razas and razas > 0 and bit.band(razas, 2 ^ (ctx.raza - 1)) == 0 then return end
+		if ctx.clase and clases and clases > 0 and bit.band(clases, 2 ^ (ctx.clase - 1)) == 0 then return end
+	end
 	local m = D.Mision(q)
 	if not (m and type(m.inicio) == "table" and #m.inicio > 0) then return end
 	local ok, eleg = pcall(D.Elegible, q, ctx)
@@ -145,16 +153,25 @@ local function paso()
 	if not b then return end
 	local D = lista()
 	if not D then armando = nil return end
+	-- 1.5.0 (rendimiento): solo pinta en un mapa; con los dos cerrados se pausa
+	-- y sigue al abrir uno (Indexar). Antes seguía detrás de lo que abrías después.
+	if M.MapaAbierto and not M.MapaAbierto() then b.pausado = true return end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.misionesColor", function() N.Despues(0, paso) end)
 		return
 	end
-	local t0 = reloj()
+	-- 1.5.0 (rendimiento): el cuadro es de todos (N.Tarea, Reloj.lua): antes cada índice
+	-- del mapa tomaba sus 3 ms aparte (tres a la vez: 9 ms más lo demás).
+	local Tr = N.Tarea
+	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
 	while b.i <= #b.ids do
 		pcall(anotar, D, b.porZona, b.ids[b.i], b.ctx)
 		b.i = b.i + 1
+		-- (y nunca más de PRESUPUESTO_MS propios: es un índice de fondo, sin prisa)
+		if Tr and Tr.Sigue and not Tr.Sigue(t0) then break end
 		if reloj() - t0 >= PRESUPUESTO_MS then break end
 	end
+	if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
 	if b.i > #b.ids then
 		indice = b.porZona
 		armando = nil
@@ -169,7 +186,10 @@ end
 -- Arma el índice (una vez por sesión); `listo` al terminar.
 function Mc2.Indexar(listo)
 	if indice then if listo then listo() end return true end
-	if armando then return false end
+	if armando then
+		if armando.pausado then armando.pausado = nil N.Despues(0, paso) end
+		return false
+	end
 	local D = lista()
 	if not D then return false end
 	local ids = {}
@@ -257,7 +277,8 @@ end
 local function titulo(q)
 	local D = AD()
 	local t = D and D.Nombre and D.Nombre("mision", q) or nil
-	if type(t) ~= "string" or N.Secreto(t) or t == "" then t = format(L["Misión %d"], q) end
+	-- (1.5.0: nunca «Misión 884»: N.TituloMision lo pide y avisa al llegar)
+	if type(t) ~= "string" or N.Secreto(t) or t == "" then t = N.TituloMision and N.TituloMision(q) or L["Una misión"] end
 	return t
 end
 
@@ -345,6 +366,7 @@ if type(N.AlConectar) == "function" then
 end
 
 local function luego() if login and activa() and indice then pronto(1) end end
+if N.Escuchar then N.Escuchar("ALFA_TITULO_MISION", luego) end -- (llegó un título: las etiquetas se rehacen)
 for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "PLAYER_LEVEL_UP" }) do
 	N.Evento(ev, ev == "PLAYER_LEVEL_UP" and N.TrasNivel and N.TrasNivel("mundo.misionesColor", luego) or luego)
 end

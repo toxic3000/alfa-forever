@@ -596,6 +596,8 @@ function P.Evaluar()
 	if not (a and type(a.pasos) == "table") then
 		if ev.id then ev.id, ev.vivo, ev.hechos, ev.total = nil, nil, 0, 0 end
 		sucio = false
+		-- 1.5.0: sin guía (cerraste la última), su flecha se va (antes se quedaba hasta otro destino)
+		if P.SinGuia then P.SinGuia() end
 		return
 	end
 	local mismo = ev.id == a.id and ev.pasos == a.pasos
@@ -880,15 +882,19 @@ end
 ---------------------------------------------------------------------------
 local function comillas(s) return N.Comillas and N.Comillas(s) or s end
 
+-- El título de una misión, del juego (o de lo aprendido) | nil. 1.5.0 (Toxic vio «Acepta "la
+-- misión 884"»): sin título no se enseña su número; se le pide al juego una vez y, cuando
+-- llega (QUEST_DATA_LOAD_RESULT, MotorFlecha.lua), la vista y la flecha se rehacen.
+-- (el mismo ayudante de todo Alfa: N.TituloMision, Alfa_Nucleo/Diario.lua)
 local function nombreMision(q)
+	if N.TituloMision then
+		local t, sabido = N.TituloMision(q, false)
+		return sabido and t or nil
+	end
 	local C = Cl()
 	local t = C and C.TituloMision and C.TituloMision(q)
 	if type(t) == "string" and t ~= "" then return t end
-	local d = rawget(_G, "AlfaDatos")
-	t = d and d.Nombre and d.Nombre("mision", q)
-	if type(t) == "string" and t ~= "" then return t end
-	if C and C.PedirMision then C.PedirMision(q) end
-	return format(L["la misión %d"], q)
+	return nil
 end
 P.NombreMision = nombreMision
 
@@ -952,6 +958,19 @@ local function conVerbo(t)
 	return format(L["Ve a %s"], t)
 end
 
+-- Quien la da (`inicio`) o la recibe (`fin`) según los datos de Alfa, si el juego ya sabe su nombre.
+local function quienDe(q, cual)
+	local d = AD()
+	local m = q and d and mision(d, q)
+	for _, r in ipairs(m and m[cual] or {}) do
+		if r > 0 then
+			local n = nombrePnj(r)
+			if n then return n end
+		end
+	end
+	return nil
+end
+
 local function texto(o, mapa)
 	local tipo = o.tipo
 	if type(o.texto) == "string" and o.texto ~= "" then
@@ -959,14 +978,21 @@ local function texto(o, mapa)
 		return o.texto
 	end
 	if tipo == "aceptar" then
-		local n = nombrePnj(o.pnj) or o.nombre
-		local q = comillas(nombreMision(o.mision))
+		local n = nombrePnj(o.pnj) or o.nombre or quienDe(o.mision, "inicio")
+		local t = nombreMision(o.mision)
+		-- (sin el título todavía: con quién hablar, o «Acepta una misión aquí»; nunca su número)
+		if not t then return n and format(L["Habla con %s"], n) or L["Acepta una misión aquí"] end
+		local q = comillas(t)
 		return n and format(L["Acepta %s de %s"], q, n) or format(L["Acepta %s"], q)
 	elseif tipo == "hacer" then
-		return format(L["Completa %s"], comillas(nombreMision(o.mision)))
+		local t = nombreMision(o.mision)
+		if not t then return L["Completa una misión aquí"] end
+		return format(L["Completa %s"], comillas(t))
 	elseif tipo == "entregar" then
-		local n = nombrePnj(o.pnj) or o.nombre
-		local q = comillas(nombreMision(o.mision))
+		local n = nombrePnj(o.pnj) or o.nombre or quienDe(o.mision, "fin")
+		local t = nombreMision(o.mision)
+		if not t then return n and format(L["Habla con %s"], n) or L["Entrega una misión aquí"] end
+		local q = comillas(t)
 		return n and format(L["Entrega %s a %s"], q, n) or format(L["Entrega %s"], q)
 	elseif tipo == "ir" then
 		-- (las guías generadas: «I=…@pnj» = ir a hablar con alguien, como el maestro de vuelo)
@@ -1029,7 +1055,11 @@ local function porQue(paso, o)
 	if not o then return nil end
 	if o.tipo == "entregar" and o.mision then
 		local d = AD()
-		local sig = d and d.Siguientes and d.Siguientes(o.mision)
+		-- (1.5.0, carga contra la 1.4.6: AD.Siguientes arma de una vez el índice al revés de
+		-- todas las misiones, ~32 MB, y la vista del paso que sigue lo pedía al entrar. Solo si
+		-- ya está armado; si no, el «por qué» de siempre.)
+		local listo = d and (not d.IndicesListos or d.IndicesListos())
+		local sig = listo and d.Siguientes and d.Siguientes(o.mision)
 		if type(sig) == "table" and #sig > 0 then
 			return M.Plural(#sig, L["Aquí la entregas y abre %d misión más."], L["Aquí la entregas y abre %d misiones más."])
 		end

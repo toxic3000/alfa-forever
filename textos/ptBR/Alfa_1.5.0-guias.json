@@ -54,5 +54,11 @@
  "Lo vende un comerciante: la flecha te lleva al más cercano.": "Um comerciante vende: a seta leva você ao mais próximo.",
  "La flecha te lleva a donde sale más cerca de ti.": "A seta leva você aonde ele sai mais perto de você.",
  "¿Qué diferencia hay entre una guía, Mis rutas, Mis planes y la ruta de entregas?": "Qual a diferença entre um guia, Minhas rotas, Meus planos e a rota de entregas?",
- "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "Um guia leva você passo a passo por uma zona. Minhas rotas são caminhos que você monta por trechos (subir rápido, ouro, sua profissão) e o Alfa os segue como um guia. Meus planos são suas metas na sua ordem: um item, ouro, um lugar. A rota de entregas junta as missões do seu registro para fechá-las pelo caminho mais curto. Tudo o que você tem aberto aparece em Planos."
+ "Una guía te lleva paso a paso por una zona. Mis rutas son caminos que armas por tramos (subir rápido, oro, tu profesión) y Alfa los sigue como una guía. Mis planes son tus metas en tu orden: un objeto, oro, un lugar. La ruta de entregas junta las misiones de tu registro para cerrarlas por el camino más corto. Todo lo que tienes abierto lo ves en Planes.": "Um guia leva você passo a passo por uma zona. Minhas rotas são caminhos que você monta por trechos (subir rápido, ouro, sua profissão) e o Alfa os segue como um guia. Meus planos são suas metas na sua ordem: um item, ouro, um lugar. A rota de entregas junta as missões do seu registro para fechá-las pelo caminho mais curto. Tudo o que você tem aberto aparece em Planos.",
+ "Acepta una misión aquí": "Aceite uma missão aqui",
+ "Entrega una misión aquí": "Entregue uma missão aqui",
+ "Completa una misión aquí": "Complete uma missão aqui",
+ "La flecha se ve.": "A seta está visível.",
+ "La flecha queda oculta. Vuelve con /alfa arrow.": "A seta está oculta. Traga-a de volta com /alfa arrow.",
+ "La flecha vuelve a su lugar.": "A seta voltou ao seu lugar."
 }

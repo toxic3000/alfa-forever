@@ -122,6 +122,19 @@ def pegar(base, img, caja, color, tc):
         flipx, flipy = l > r, t > b
         cl, cr = sorted((l, r))
         ct, cb = sorted((t, b))
+        if cl < 0 or ct < 0 or cr > 1 or cb > 1:
+            # 1.5.0 (mapa): una textura que se repite (REPEAT): se arma el mosaico que cubre
+            # las coordenadas y se recorta de ahí.
+            import math as _m
+            fx, fy = _m.floor(cl), _m.floor(ct)
+            nx, ny = max(1, _m.ceil(cr) - fx), max(1, _m.ceil(cb) - fy)
+            if nx * ny <= 400:
+                mosaico = Image.new(img.mode, (W * nx, H * ny))
+                for i in range(nx):
+                    for j in range(ny):
+                        mosaico.paste(img, (i * W, j * H))
+                img, W, H = mosaico, W * nx, H * ny
+                cl, cr, ct, cb = (cl - fx) / nx, (cr - fx) / nx, (ct - fy) / ny, (cb - fy) / ny
         img = img.crop((int(cl * W), int(ct * H), max(int(cl * W) + 1, int(cr * W)), max(int(ct * H) + 1, int(cb * H))))
         if flipx:
             img = img.transpose(Image.FLIP_LEFT_RIGHT)
@@ -137,6 +150,70 @@ def pegar(base, img, caja, color, tc):
     img = Image.merge("RGBA", (r, g, b, a))
     # pegar con su alfa como máscara mezcla sobre el fondo (ImageDraw en RGB también)
     base.paste(img.convert("RGB"), (int(round(x0)), int(round(y0))), a)
+
+
+MAPAS_GRANDES = (947, 1414, 1415)  # el mundo y los continentes del banco (api.lua)
+
+
+def arte_mapa(tex: int, caja, tam):
+    """Una pieza del arte de mapa del banco, solo la parte que cae en la imagen:
+    -> (imagen, x, y) o None. El mundo y los continentes como un pergamino de poca
+    resolución (cuadros gruesos: así se nota si se estira) y cada zona con su tono y
+    un grano fino. Solo para ver el armado; no es arte del juego."""
+    x0, y0, x1, y1 = caja
+    if x1 - x0 <= 0 or y1 - y0 <= 0:
+        return None
+    cx0, cy0 = max(0, int(x0)), max(0, int(y0))
+    cx1, cy1 = min(tam[0], int(x1 + 0.999)), min(tam[1], int(y1 + 0.999))
+    if cx1 <= cx0 or cy1 <= cy0:
+        return None
+    cw, ch = cx1 - cx0, cy1 - cy0
+    mapa, pieza = (tex - 100000) // 16, (tex - 100000) % 16
+    if mapa in MAPAS_GRANDES:
+        chico = Image.new("RGBA", (8, 8))
+        px = chico.load()
+        for j in range(8):
+            for i in range(8):
+                v = 150 + ((i * 7 + j * 13 + pieza * 5) % 5) * 14
+                px[i, j] = (v + 40, v + 20, v - 30, 255)
+        fx, fy = 8 / (x1 - x0), 8 / (y1 - y0)
+        ext = ((cx0 - x0) * fx, (cy0 - y0) * fy, (cx1 - x0) * fx, (cy1 - y0) * fy)
+        return chico.transform((cw, ch), Image.EXTENT, ext, Image.NEAREST), cx0, cy0
+    import colorsys
+    r, g, b = colorsys.hsv_to_rgb(((mapa * 47) % 360) / 360, 0.45, 0.62)
+    img = Image.new("RGBA", (cw, ch), (int(r * 255), int(g * 255), int(b * 255), 255))
+    dd = ImageDraw.Draw(img)
+    paso = 6
+    for k in range(-ch - paso, cw + paso, paso):
+        k0 = k - ((cx0 - int(x0)) % paso)
+        dd.line([(k0, 0), (k0 + ch, ch)], fill=(int(r * 200), int(g * 200), int(b * 200), 255))
+    return img, cx0, cy0
+
+
+MASCARAS = {}
+
+
+def con_mascara(img, origen, e, dist, l0, b0, h0, scale):
+    """Aplica la máscara de la textura como el juego: su alfa dentro de su rectángulo
+    y nada fuera (CLAMPTOBLACKADDITIVE)."""
+    m = textura(e.get("mtex") or "", dist)
+    if m is None:
+        return img
+    mx0 = (e["ml"] - l0) * scale
+    my0 = (b0 + h0 - (e["mb"] + e["mh"])) * scale
+    mw, mh = e["mw"] * scale, e["mh"] * scale
+    if mw <= 0 or mh <= 0:
+        return img
+    alfa_m = m.split()[3]
+    MW, MH = alfa_m.size
+    w, h = img.size
+    u0, v0 = (origen[0] - mx0) / mw * MW, (origen[1] - my0) / mh * MH
+    u1, v1 = (origen[0] + w - mx0) / mw * MW, (origen[1] + h - my0) / mh * MH
+    lienzo = alfa_m.transform((w, h), Image.EXTENT, (u0, v0, u1, v1), Image.BILINEAR, fillcolor=0)
+    r, g, b, a = img.split()
+    from PIL import ImageChops
+    a = ImageChops.multiply(a, lienzo)
+    return Image.merge("RGBA", (r, g, b, a))
 
 
 RE_HAN_PIEZA = re.compile(r"\|c[0-9a-fA-F]{8}|\|r|\|T[^|]*\|t|[⺀-鿿豈-﫿＀-￯]")
@@ -289,6 +366,16 @@ def render(entries, rect, out_path, fonts_dir, scale=1.25):
                     d.ellipse([x0, y0, x1, y1], fill=col)
             elif tex in ("shadow", "glow", "emblem-hot", "veil-soft", "watermark", "wordmark", "wordmark-small", "band-stars"):
                 pass
+            elif tex.isdigit() and 100000 <= int(tex) < 200000:
+                # 1.5.0 (mapa): arte de mapa del banco (api.lua: 100000 + mapa * 16 + pieza)
+                hecho = arte_mapa(int(tex), (x0, y0, x1, y1), base.size)
+                if hecho is not None:
+                    arte, ax, ay = hecho
+                    if e.get("mtex"):
+                        arte = con_mascara(arte, (ax, ay), e, dist, l0, b0, h0, scale)
+                    a_ = arte.split()[3].point(lambda v: int(v * max(0, min(1, a))))
+                    base.paste(arte.convert("RGB"), (ax, ay), a_)
+                    d = ImageDraw.Draw(base, "RGBA")
             elif tex.isdigit() or ("/" in (e.get("tex") or "").replace("\\", "/") and "addons/" not in (e.get("tex") or "").replace("\\", "/").lower()):
                 # arte o icono del juego (el simulador no lo tiene): una ficha sobria
                 d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=(30, 38, 32, 255))

@@ -39,7 +39,7 @@ end
 -- Una vez armadas, las listas se guardan como texto ("12,345,678"): ocupan
 -- una fracción de lo que ocupa una tabla. Se leen solo al abrir una ficha.
 local function compactar(t)
-	for k, l in pairs(t) do t[k] = table.concat(l, ",") end
+	for k, l in pairs(t) do if type(l) == "table" then t[k] = table.concat(l, ",") end end
 	return t
 end
 
@@ -74,6 +74,45 @@ function I.Objeto(rec)
 		elseif tipo == "object" then agregar(t.da, s.object, Empacar(id, s.chance))
 		elseif tipo == "container" then agregar(t.contiene, s.item, Empacar(id, s.chance)) end
 	end
+end
+
+-- 1.5.0 (basura): lo mismo que I.Objeto, de las fuentes de AlfaDatos tal cual
+-- (AlfaDatos.FuentesDe: pnj, obj, vende, dentro), sin armar el registro entero del
+-- objeto (B.Item: su ficha, nombres y precios): eran ~9 KB de basura por objeto.
+function I.ObjetoFuentes(id, f, hechizoReceta)
+	local t = nuevos
+	if not t then return end
+	if hechizoReceta then t.receta[hechizoReceta] = id end
+	if not f then return end
+	for _, p in ipairs(f.pnj or VACIA) do agregar(t.suelta, p.id, Empacar(id, p.pct)) end
+	for _, p in ipairs(f.obj or VACIA) do agregar(t.da, p.id, Empacar(id, p.pct)) end
+	for _, v in ipairs(f.vende or VACIA) do agregar(t.vende, v, id) end
+	for _, p in ipairs(f.dentro or VACIA) do agregar(t.contiene, p.id, Empacar(id, p.pct)) end
+end
+
+-- 1.5.0 (rendimiento): juntar las listas por partes (sigue() -> ¿queda cuadro?).
+-- -> true cuando ya están todas juntas (luego I.Terminar las estrena).
+function I.TerminarPaso(sigue)
+	local t = nuevos
+	if not t then return true end
+	local p = t.juntando
+	if not p then
+		p = { claves = {}, i = 0 }
+		for _, nombre in ipairs({ "vende", "suelta", "da", "contiene" }) do
+			for k in pairs(t[nombre]) do p.claves[#p.claves + 1] = { nombre, k } end
+		end
+		t.juntando = p
+		return false
+	end
+	local cl = p.claves
+	while p.i < #cl do
+		p.i = p.i + 1
+		local c = cl[p.i]
+		local l = t[c[1]][c[2]]
+		if type(l) == "table" then t[c[1]][c[2]] = table.concat(l, ",") end
+		if p.i % 256 == 0 and sigue and not sigue() then return p.i >= #cl end
+	end
+	return true
 end
 
 function I.Terminar()
@@ -112,6 +151,7 @@ local function pasoMisiones()
 		if not (C and c) then return true end
 		local hasta = min(n, i + 150)
 		for j = i + 1, hasta do
+			if j - i > 1 and j % 8 == 0 and not M.Sigue() then hasta = j - 1 break end
 			local id = c.id[j]
 			local q = C.Quest(id)
 			t.filaDe[id] = j

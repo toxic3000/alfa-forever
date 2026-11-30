@@ -35,7 +35,9 @@ local enCombate, muerto, fantasma, adentro, enGrupo = false, false, false, false
 local function esGrupo(u) return enGrupo and (u == "party1" or u == "raid1") end
 falta("UnitIsDead", function(u) return u == "player" and muerto and not fantasma end)
 falta("UnitIsGhost", function(u) return u == "player" and fantasma end)
-UnitIsDeadOrGhost = function(u) return u == "player" and (muerto or fantasma) end
+-- (1.5.0: la muerte del jugador la lleva el juego fiel, fiel.lua: FIEL_MORIR, FIEL_LIBERAR,
+-- FIEL_VOLVER_AL_CUERPO; UnitIsDead/UnitIsGhost/UnitIsDeadOrGhost dicen lo mismo que sus eventos)
+if not rawget(_G, "FIEL_MORIR") then UnitIsDeadOrGhost = function(u) return u == "player" and (muerto or fantasma) end end
 falta("UnitCanAttack", function(_, u) return u == "target" end)
 falta("UnitCanAssist", function(_, u) return u ~= "target" end)
 falta("UnitIsFriend", function(_, u) return u ~= "target" end)
@@ -506,15 +508,13 @@ local function unDia(n)
     enCombate = false
     FIRE_EVENT("PLAYER_REGEN_ENABLED")
     T(2)
-    -- morir y revivir adentro
-    muerto = true
-    FIRE_EVENT("PLAYER_DEAD")
+    -- morir y revivir adentro (en el orden del juego: al liberar llega PLAYER_ALIVE
+    -- siendo fantasma; al volver al cuerpo, solo PLAYER_UNGHOST)
+    FIEL_MORIR()
     T(2)
-    muerto, fantasma = false, true
-    FIRE_EVENT("PLAYER_ALIVE")
+    FIEL_LIBERAR()
     T(2)
-    fantasma = false
-    FIRE_EVENT("PLAYER_UNGHOST")
+    FIEL_VOLVER_AL_CUERPO()
     FIRE_EVENT("UNIT_AURA", "player", { isFullUpdate = true })
     T(2)
     apagar()
@@ -526,14 +526,11 @@ local function unDia(n)
   end)
 
   step("día " .. n .. ": morir afuera y volver por tu cuerpo", function()
-    muerto = true
-    FIRE_EVENT("PLAYER_DEAD")
+    FIEL_MORIR()
     T(2)
-    muerto, fantasma = false, true
-    FIRE_EVENT("PLAYER_ALIVE")
+    FIEL_LIBERAR()
     for _ = 1, 3 do caminar(0.01, 0) T(1) end
-    fantasma = false
-    FIRE_EVENT("PLAYER_UNGHOST")
+    FIEL_VOLVER_AL_CUERPO()
     T(2)
   end)
 
@@ -704,7 +701,10 @@ local extra
 -- de una sola vez (una insignia de Curación, la fila de un panel) puede caer en el día de más;
 -- se sigue mientras crezca, y falla si crece los 3: una fuga crece todos los días.
 local previo = medidas[DIAS]
-local function crecio(a, b) return b.marcos > a.marcos or b.ganchos > a.ganchos end
+-- (1.5.0, cierre: también los OnUpdate a la vista: un anuncio que se está animando justo al
+-- medir (AlfaAnuncio, Kit/Anuncio.lua) se va solo a los segundos; con los secretos al azar
+-- podía tocarle solo al último día. Una fuga sigue creciendo en los días de más y falla igual.)
+local function crecio(a, b) return b.marcos > a.marcos or b.ganchos > a.ganchos or b.onupdate > a.onupdate end
 if crecio(medidas[DIAS - 1], medidas[DIAS]) then
   for k = 1, 3 do
     unDia(DIAS + k)

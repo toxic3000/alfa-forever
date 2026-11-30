@@ -34,7 +34,7 @@ PASO("Niveles: sin la tabla del motor; mientras Alfa calcula, lo del juego", fun
   if not Nv then return end
   local Maps = A.Maps
   con(Maps or {}, { GetZoneLevels = function() return 1, 99 end }, function()
-    con(C_Map, { GetMapLevels = function(z) if z == 1429 then return 1, 10 end end }, function()
+    con(C_Map, { GetMapLevels = function(z) if z == 1429 then return 1, 10 end end }, function() con(Mu, { NIVELES_ZONA = false }, function() -- (1.5.0: sin la tabla de Alfa, prueba_150_niveles_zona)
       local antes = N.Datos("mundo").nivelesZona
       N.Datos("mundo").nivelesZona = nil
       local lo, hi, de = Nv.De(1429)
@@ -42,7 +42,7 @@ PASO("Niveles: sin la tabla del motor; mientras Alfa calcula, lo del juego", fun
       local lo2 = Nv.De(1430)
       REVISA(lo2 == nil, "una zona sin datos sacó un rango (de la tabla vieja del motor)")
       N.Datos("mundo").nivelesZona = antes
-    end)
+    end) end)
   end)
 end)
 

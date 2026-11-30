@@ -283,8 +283,29 @@ N.Escuchar("INICIO_JUGADO", function() if Fi.Ventana and Fi.Ventana() and Fi.Ven
 ---------------------------------------------------------------------------
 -- La ventana
 ---------------------------------------------------------------------------
+-- 1.5.0 (UX, Toxic tras jugarla: «más pulida y más útil»):
+--   * Cabe entera en su tamaño de fábrica (900 x 660) sin desplazar: las
+--     cuatro cifras en una fila (2 x 2 si no caben) y «Lo que sigue» (lo más
+--     útil, hasta Fi.MAX_SIGUE, en dos renglones si hace falta: nada se
+--     corta) antes que tus oficios. Antes «Lo que sigue» quedaba medio tapado
+--     por el pie de la ventana.
+--   * El mismo margen a los dos lados (antes sobraban 30 a la derecha).
+--   * La escena mide lo que la columna de al lado, con un halo del color de
+--     tu clase detrás y un suelo bajo tus pies; el modelo, de cuerpo entero.
+--   * Lo que aún no se sabe dice cómo saberlo: tu tiempo jugado (/played) y,
+--     sin oficios, dónde se aprenden, con un botón.
+--   * «Tus personajes»: cada fila con la franja de su clase y la tuya con
+--     «Tú»; la cuenta de arriba ya no dice «tus 1 personajes».
+--   * Los nombres en el color de su clase, legibles (K.Legible: el azul del
+--     chamán se leía a 3:1 sobre el panel).
 local v, ui, vista = nil, {}, "yo"
-local ESCENA_W = 280
+local ESCENA_W, ESCENA_MIN = 252, 320
+local CIFRA_H, OFICIO_H, SIGUE_H, FILA_PJ_H = 56, 30, 34, 54
+local CIFRA_MIN = 124 -- el ancho mínimo de una cifra para ir cuatro en fila
+local ROLES_CIFRA = { "titulo", "subtitulo", "cuerpo" }
+Fi.MAX_SIGUE = 3
+Fi.ESCENA_W = ESCENA_W
+Fi.TAMANO = { 900, 640 }
 
 local function colorClase(clase)
 	local c = clase and C_ClassColor and C_ClassColor.GetClassColor and C_ClassColor.GetClassColor(clase)
@@ -293,27 +314,38 @@ local function colorClase(clase)
 	if c then return c.r, c.g, c.b end
 	return K.Color("texto")
 end
+-- El color de su clase, llevado hacia el texto hasta leerse a 4.5:1 (para un nombre).
+local function nombreClase(clase)
+	local r, g, b = colorClase(clase)
+	if K.Legible then return K.Legible(r, g, b) end
+	return r, g, b
+end
 
 -- Una cifra: ícono, título chico y el valor grande que nunca se sale (K.Encajar).
 local function nuevaCifra(padre)
 	local c = CreateFrame("Frame", nil, padre)
 	c.caja = K.Caja(c, { fondo = "hundido", borde = "linea", corte = K.CORTE.control })
-	c.Icono = K.Icono(c, "ic-oro", 14, "acento")
+	c.Icono = K.Icono(c, "ic-oro", 12, "acento")
 	c.Icono:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -10)
 	c.Titulo = K.Texto(c, "mayus", "textoTenue")
-	c.Titulo:SetPoint("LEFT", c.Icono, "RIGHT", 6, 0)
+	c.Titulo:SetPoint("LEFT", c.Icono, "RIGHT", 5, 0)
 	c.Valor = K.Texto(c, "titulo", "texto")
-	c.Valor:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 10, 9)
+	c.Valor:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 10, 8)
 	function c:Set(icono, titulo, valor, color)
 		K.SetIcono(self.Icono, icono, "acento")
 		K.Escribir(self.Titulo, K.Mayus(titulo))
 		K.Escribir(self.Valor, valor)
 		K.ColorTexto(self.Valor, color or "texto")
 	end
-	function c:Acomodar(w, h)
+	-- desde: el primer rol de ROLES_CIFRA que prueba (las cuatro van del mismo tamaño). -> índice del rol que quedó
+	function c:Acomodar(w, h, desde)
 		self:SetSize(w, h)
-		K.Encajar(self.Titulo, w - 36, { "mayus" })
-		K.Encajar(self.Valor, w - 20, { "titulo", "subtitulo", "cuerpo" })
+		K.Encajar(self.Titulo, w - 35, { "mayus" })
+		local roles = {}
+		for i = desde or 1, #ROLES_CIFRA do roles[#roles + 1] = ROLES_CIFRA[i] end
+		local rol = K.Encajar(self.Valor, w - 16, roles)
+		for i, r in ipairs(ROLES_CIFRA) do if r == rol then return i end end
+		return #ROLES_CIFRA
 	end
 	return c
 end
@@ -321,16 +353,16 @@ end
 local function nuevoOficio(padre)
 	local f = CreateFrame("Frame", nil, padre)
 	f.Icono = f:CreateTexture(nil, "ARTWORK")
-	f.Icono:SetSize(24, 24)
+	f.Icono:SetSize(22, 22)
 	f.Icono:SetPoint("LEFT", f, "LEFT", 0, 0)
 	f.Icono:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	f.Nombre = K.Texto(f, "etiqueta", "texto")
-	f.Nombre:SetPoint("TOPLEFT", f, "TOPLEFT", 32, -1)
+	f.Nombre:SetPoint("TOPLEFT", f, "TOPLEFT", 30, -1)
 	f.Cuenta = K.Texto(f, "numero", "textoSuave")
 	f.Cuenta:SetJustifyH("RIGHT")
 	f.Cuenta:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -1)
-	f.Barra = K.Progreso(f, { alto = 5, tono = "acento" })
-	f.Barra:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 32, 2)
+	f.Barra = K.Progreso(f, { alto = 4, tono = "acento" })
+	f.Barra:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 30, 2)
 	function f:Set(o)
 		self.Icono:SetTexture(Fi.OFICIOS[o.linea])
 		K.Escribir(self.Nombre, o.nombre)
@@ -339,10 +371,10 @@ local function nuevoOficio(padre)
 		self.Barra:SetTono(o.r >= o.m and "exito" or "acento")
 	end
 	function f:Acomodar(w)
-		self:SetSize(w, 28)
-		self.Barra:Acomodar(w - 32)
+		self:SetSize(w, OFICIO_H)
+		self.Barra:Acomodar(w - 30)
 		K.Encajar(self.Cuenta, 70, { "numero", "pequeno" })
-		K.Encajar(self.Nombre, w - 32 - K.AnchoTexto(self.Cuenta) - 8, { "etiqueta", "pequeno" })
+		K.Encajar(self.Nombre, w - 30 - K.AnchoTexto(self.Cuenta) - 8, { "etiqueta", "pequeno" })
 	end
 	return f
 end
@@ -353,7 +385,6 @@ local function nuevaFilaSigue(padre)
 	f.Icono = K.Icono(f, "ic-flecha", 14, "acento")
 	f.Icono:SetPoint("LEFT", f, "LEFT", 10, 0)
 	f.Texto = K.Texto(f, "cuerpo", "texto")
-	f.Texto:SetPoint("LEFT", f, "LEFT", 32, 0)
 	f.Boton = K.Boton(f, "", function() if f.alfaClic then K.Llamar(f.alfaClic) end end, { tipo = "secundario", tam = "chico" })
 	f.Boton:SetPoint("RIGHT", f, "RIGHT", -8, 0)
 	function f:Set(s)
@@ -363,10 +394,55 @@ local function nuevaFilaSigue(padre)
 		self.alfaClic = s.alClic
 		self.Boton:SetShown(s.alClic ~= nil)
 	end
+	-- -> su alto: el texto en hasta dos renglones (nada se corta con «…»).
 	function f:Acomodar(w)
-		self:SetSize(w, 36)
-		local bw = self.Boton:IsShown() and (self.Boton:AnchoNatural() + 16) or 8
-		K.Encajar(self.Texto, w - 32 - bw, { "cuerpo", "etiqueta", "pequeno" })
+		local bw = self.Boton:IsShown() and (self.Boton:AnchoNatural() + 16) or 10
+		local h = K.Parrafo(self.Texto, w - 32 - bw, 2)
+		self.Texto:ClearAllPoints()
+		self.Texto:SetPoint("LEFT", self, "LEFT", 32, 0)
+		local alto = max(SIGUE_H, h + 14)
+		self:SetSize(w, alto)
+		return alto
+	end
+	return f
+end
+
+-- Una pista (lo que aún no se sabe y cómo saberlo): ícono, título, texto y un botón.
+local function nuevaPista(padre)
+	local f = CreateFrame("Frame", nil, padre)
+	f.caja = K.Caja(f, { fondo = "hundido", borde = "linea", corte = K.CORTE.control })
+	f.Icono = K.Icono(f, "ic-info", 16, "acento")
+	f.Icono:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -12)
+	f.Titulo = K.Texto(f, "cuerpo", "texto")
+	f.Texto = K.Texto(f, "nota", "textoSuave")
+	f.Boton = K.Boton(f, "", function() if f.alfaClic then K.Llamar(f.alfaClic) end end, { tipo = "secundario", tam = "chico" })
+	function f:Set(icono, titulo, texto, boton, alClic)
+		K.SetIcono(self.Icono, icono or "ic-info", "acento")
+		K.Escribir(self.Titulo, titulo or "")
+		self.Titulo:SetShown((titulo or "") ~= "")
+		K.Escribir(self.Texto, texto or "")
+		self.Boton:SetTexto(boton or "")
+		self.alfaClic = alClic
+		self.Boton:SetShown(alClic ~= nil and boton ~= nil)
+	end
+	-- -> su alto
+	function f:Acomodar(w)
+		local bw = self.Boton:IsShown() and (self.Boton:AnchoNatural() + 20) or 12
+		local tw = w - 38 - bw
+		local y = 11
+		if self.Titulo:IsShown() then
+			self.Titulo:ClearAllPoints()
+			self.Titulo:SetPoint("TOPLEFT", self, "TOPLEFT", 38, -y)
+			y = y + K.Parrafo(self.Titulo, tw, 2) + 3
+		end
+		self.Texto:ClearAllPoints()
+		self.Texto:SetPoint("TOPLEFT", self, "TOPLEFT", 38, -y)
+		y = y + K.Parrafo(self.Texto, tw, 4) + 11
+		local alto = max(40, y)
+		self:SetSize(w, alto)
+		self.Boton:ClearAllPoints()
+		self.Boton:SetPoint("RIGHT", self, "RIGHT", -10, 0)
+		return alto
 	end
 	return f
 end
@@ -388,7 +464,8 @@ function Fi.LoQueSigue(d)
 			boton = L["Llévame"], alClic = function() local R = rawget(_G, "AlfaRuta") if R and R.Cerca then R.Cerca("reparar") end end }
 	end
 	if d.libres and d.espacio and d.espacio > 0 and d.libres <= 4 then
-		out[#out + 1] = { icono = "ic-bolsas", tono = "aviso", texto = format(L["Te quedan %d espacios en tus bolsas"], d.libres),
+		-- 1.5.0 (UX): «Te queda 1 espacio» (antes, «Te quedan 1 espacios»).
+		out[#out + 1] = { icono = "ic-bolsas", tono = "aviso", texto = N.Plural(d.libres, L["Te queda %d espacio en tus bolsas"], L["Te quedan %d espacios en tus bolsas"]),
 			boton = L["Ver"], alClic = function() N.Abrir("bolsas") end }
 	end
 	-- 1.4.3 (74): tu montura, si ya va cerca (Montura.lua).
@@ -423,15 +500,29 @@ function Fi.VistaRecordada()
 	return (x == "yo" or x == "todos") and x or "yo"
 end
 
+-- 1.5.0 (UX): ¿ya abriste tu ficha alguna vez en esta cuenta? (la pista del
+-- lobo de la portada de Hoy se calma después: Inicio.lua, P.PistaFicha).
+-- Quien ya había elegido una vista de la ficha (1.4.3) ya la conocía.
+function Fi.Conocida()
+	local ok, d = pcall(N.Datos, "inicio")
+	return ok and type(d) == "table" and (d.fichaConocida == true or d.fichaVista ~= nil) or false
+end
+function Fi.MarcarConocida()
+	local ok, d = pcall(N.Datos, "inicio")
+	if ok and type(d) == "table" then d.fichaConocida = true end
+	local P = M.Pagina
+	if type(P) == "table" and type(P.PistaFicha) == "function" then pcall(P.PistaFicha) end
+end
+
 local function armar()
 	if vista == "yo" then vista = Fi.VistaRecordada() end
 	v = K.Ventana({ nombre = "AlfaFicha", titulo = L["Tu ficha"], subtitulo = L["Tu personaje y la manada de tu cuenta"],
-		icono = "ic-personaje", ancho = 900, alto = 620, desplazar = true })
+		icono = "ic-personaje", ancho = Fi.TAMANO[1], alto = Fi.TAMANO[2], desplazar = true })
 	local c = v.Cuerpo
 	ui.vistas = K.Segmentos(c, { estilo = "pildoras", valor = vista,
 		opciones = { { valor = "yo", texto = L["Tu personaje"], icono = "ic-personaje" }, { valor = "todos", texto = L["Tus personajes"], icono = "ic-personajes" } },
 		alCambiar = function(x) vista = x Fi.RecordarVista(x) Fi.Pintar() end })
-	-- La escena: la noche de Alfa y tu personaje en 3D.
+	-- La escena: la noche de Alfa, un halo del color de tu clase, el suelo y tu personaje en 3D.
 	ui.escena = CreateFrame("Frame", nil, c)
 	ui.escena.caja = K.Caja(ui.escena, { fondo = "hundido", borde = "linea", corte = K.CORTE.panel })
 	ui.cielo = CreateFrame("Frame", nil, ui.escena)
@@ -440,6 +531,12 @@ local function armar()
 	if ui.cielo.SetClipsChildren then ui.cielo:SetClipsChildren(true) end
 	local Es = rawget(_G, "AlfaEscritorio")
 	if type(Es) == "table" and type(Es.Cielo) == "function" then pcall(Es.Cielo, ui.cielo) end
+	ui.halo = ui.cielo:CreateTexture(nil, "ARTWORK", nil, 1)
+	ui.halo:SetTexture(K.Medio and K.Medio("glow") or "Interface\\AddOns\\Alfa\\Media\\UI\\glow")
+	ui.halo:SetBlendMode("ADD")
+	ui.suelo = ui.cielo:CreateTexture(nil, "ARTWORK", nil, 2)
+	ui.suelo:SetTexture(K.Medio and K.Medio("glow") or "Interface\\AddOns\\Alfa\\Media\\UI\\glow")
+	ui.suelo:SetVertexColor(0, 0, 0, 0.75)
 	local okM, modelo = pcall(CreateFrame, "PlayerModel", nil, ui.escena)
 	if okM and modelo then
 		ui.modelo = modelo
@@ -459,7 +556,9 @@ local function armar()
 			if self.SetFacing then pcall(self.SetFacing, self, ui.giro) end
 		end)
 	end
-	ui.girar = K.Texto(ui.escena, "pequeno", "textoTenue")
+	-- 1.5.0 (UX): sobre el cielo (antes quedaba debajo de él y no se veía).
+	ui.girar = K.Texto(ui.cielo, "pequeno", "textoTenue")
+	ui.girar:SetDrawLayer("OVERLAY")
 	ui.girar:SetPoint("BOTTOM", ui.escena, "BOTTOM", 0, 8)
 	K.Escribir(ui.girar, L["Arrastra para girar"])
 	-- Lo de la derecha.
@@ -474,13 +573,17 @@ local function armar()
 	ui.descanso:SetAlpha(0.45)
 	ui.cifras = {}
 	for i = 1, 4 do ui.cifras[i] = nuevaCifra(c) end
+	-- 1.5.0 (UX): sin tiempo jugado, cómo tenerlo (a la vista, no solo al pasar el ratón).
+	ui.pistaJugadoIcono = K.Icono(c, "ic-info", 12, "textoTenue")
+	ui.pistaJugado = K.Texto(c, "nota", "textoTenue")
 	ui.secOficios = K.Texto(c, "mayus", "textoTenue")
 	ui.oficios = {}
+	ui.sinOficios = nuevaPista(c)
 	ui.secSigue = K.Texto(c, "mayus", "textoTenue")
 	ui.sigue = {}
 	-- «Tus personajes».
 	ui.total = K.Texto(c, "subtitulo", "texto")
-	ui.pistaTodos = K.Texto(c, "cuerpo", "textoTenue")
+	ui.pistaTodos = nuevaPista(c)
 	ui.filas = {}
 	-- El pie.
 	ui.foto = K.Boton(v, L["Tomar foto"], function() Fi.Foto() end, { tipo = "secundario", icono = "ic-grabar" })
@@ -498,25 +601,39 @@ local function texto(fs, t, x, y, ancho, lineas)
 	return y + K.Parrafo(fs, ancho, lineas or 1)
 end
 
+-- La escena de tu personaje: en (x, y), de w x h; el modelo de cuerpo entero.
+local function pintarEscena(x, y, w, h, clase)
+	ui.escena:ClearAllPoints()
+	ui.escena:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
+	ui.escena:SetSize(w, h)
+	ui.escena:Show()
+	local r, g, b = colorClase(clase)
+	ui.halo:ClearAllPoints()
+	ui.halo:SetPoint("CENTER", ui.escena, "CENTER", 0, h * 0.06)
+	ui.halo:SetSize(w * 1.1, w * 1.1)
+	ui.halo:SetVertexColor(r, g, b, 0.22)
+	ui.suelo:ClearAllPoints()
+	ui.suelo:SetPoint("CENTER", ui.escena, "BOTTOM", 0, 44)
+	ui.suelo:SetSize(w * 0.72, 30)
+	local m = ui.modelo
+	if m then
+		pcall(m.SetUnit, m, "player")
+		-- De cuerpo entero y al centro, aunque antes lo hayan acercado.
+		if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0) end
+		if m.SetPosition then pcall(m.SetPosition, m, 0, 0, 0) end
+		if m.SetFacing then pcall(m.SetFacing, m, ui.giro or 0) end
+	end
+end
+
 local function pintarYo(x0, y0, ancho)
 	local d = Fi.Datos()
-	local escenaW = ancho >= 720 and ESCENA_W or 0
-	local alto = 0
-	if escenaW > 0 then
-		ui.escena:ClearAllPoints()
-		ui.escena:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x0, -y0)
-		ui.escena:SetSize(escenaW, 420)
-		ui.escena:Show()
-		if ui.modelo then pcall(ui.modelo.SetUnit, ui.modelo, "player") if ui.modelo.SetFacing then pcall(ui.modelo.SetFacing, ui.modelo, ui.giro or 0) end end
-		alto = 420
-	else
-		ui.escena:Hide()
-	end
-	local x = x0 + (escenaW > 0 and escenaW + ESP.l or 0)
+	local conEscena = ancho >= 700
+	local escenaW = conEscena and ESCENA_W or 0
+	local x = x0 + (conEscena and escenaW + ESP.l or 0)
 	local w = ancho - (x - x0)
 	local y = y0
-	-- Nombre, línea y lugar.
-	ui.nombre:SetTextColor(colorClase(d.clase))
+	-- Nombre (del color de tu clase), la línea y el lugar.
+	ui.nombre:SetTextColor(nombreClase(d.clase))
 	y = texto(ui.nombre, d.nombre or "", x, y, w, 1)
 	K.Encajar(ui.nombre, w, { "portada", "titulo" })
 	local partes = { format(L["Nivel %d"], d.nivel or 1) }
@@ -526,7 +643,12 @@ local function pintarYo(x0, y0, ancho)
 	local lugar = {}
 	if d.hermandad then lugar[#lugar + 1] = "<" .. d.hermandad .. ">" end
 	if d.zona then lugar[#lugar + 1] = d.zona end
-	y = texto(ui.lugar, concat(lugar, DOT), x, y + 2, w, 1) + ESP.m
+	if #lugar > 0 then
+		y = texto(ui.lugar, concat(lugar, DOT), x, y + 2, w, 1)
+	else
+		ui.lugar:Hide()
+	end
+	y = y + ESP.m
 	-- La experiencia.
 	local xp = d.xp
 	texto(ui.xpTitulo, K.Mayus(L["Experiencia"]), x, y, w * 0.5, 1)
@@ -555,81 +677,129 @@ local function pintarYo(x0, y0, ancho)
 	ui.descanso:SetPoint("BOTTOMLEFT", ui.xp, "BOTTOMLEFT", w * frac, 0)
 	ui.descanso:SetWidth(max(0.01, w * (hasta - frac)))
 	ui.descanso:SetShown(hasta > frac)
-	y = y + 8 + ESP.l
-	-- Las cuatro cifras (2 x 2 si no caben en una fila).
+	y = y + 8 + ESP.base
+	-- Las cuatro cifras: en una fila (2 x 2 si no caben). Sin dato, «—» tenue.
+	local jugadoTexto = d.jugado and ((M.Jugado and M.Jugado.Corto) and M.Jugado.Corto(d.jugado) or N.Duracion(d.jugado, true)) or nil
 	local datos = {
 		{ "ic-oro", L["Oro"], N.Dinero(d.oro, false) },
-		{ "ic-comodidades", L["Durabilidad"], d.durabilidad and format("%d %%", d.durabilidad) or "—", d.roto and "peligro" or (d.durabilidad and d.durabilidad < 35 and "aviso") or nil },
-		{ "ic-bolsas", L["Espacio en bolsas"], d.espacio and format(L["%d / %d libres"], d.libres, d.espacio) or "—", (d.libres and d.libres <= 4) and "aviso" or nil },
+		{ "ic-comodidades", L["Durabilidad"], d.durabilidad and format("%d %%", d.durabilidad) or "—",
+			d.roto and "peligro" or (d.durabilidad and d.durabilidad < 35 and "aviso") or (not d.durabilidad and "textoTenue") or nil },
+		{ "ic-bolsas", L["Espacio libre"], d.espacio and format("%d / %d", d.libres, d.espacio) or "—",
+			(d.libres and d.libres <= 4) and "aviso" or (not d.espacio and "textoTenue") or nil },
 		-- 1.4.3 (UX-A13): como en Hoy («3 d 4 h») y, sin dato, cómo tenerlo.
-		{ "ic-reloj", L["Tiempo jugado"], d.jugado and ((M.Jugado and M.Jugado.Corto) and M.Jugado.Corto(d.jugado) or N.Duracion(d.jugado, true)) or "—", nil,
-			not d.jugado and L["Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy)."] or nil },
+		{ "ic-reloj", L["Tiempo jugado"], jugadoTexto or "—", not jugadoTexto and "textoTenue" or nil,
+			not jugadoTexto and L["Escribe /played en el chat y aquí aparece (o prende «Tiempo jugado» en la página Hoy)."] or nil },
 	}
-	local porFila = w >= 4 * 150 + 3 * ESP.s and 4 or 2
+	local porFila = w >= 4 * CIFRA_MIN + 3 * ESP.s and 4 or 2
 	local cw = floor((w - (porFila - 1) * ESP.s) / porFila)
+	local peor = 1
 	for i, dd in ipairs(datos) do
 		local cf = ui.cifras[i]
 		cf:Set(dd[1], dd[2], dd[3], dd[4])
 		if dd[5] then K.ConInfo(cf, dd[2], dd[5]) elseif cf.alfaInfo then cf.alfaInfo[1], cf.alfaInfo[2] = nil, nil end
 		local col, fila = (i - 1) % porFila, floor((i - 1) / porFila)
 		cf:ClearAllPoints()
-		cf:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x + col * (cw + ESP.s), -(y + fila * (64 + ESP.s)))
-		cf:Acomodar(cw, 64)
+		cf:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x + col * (cw + ESP.s), -(y + fila * (CIFRA_H + ESP.s)))
+		peor = max(peor, cf:Acomodar(cw, CIFRA_H))
 		cf:Show()
 	end
-	y = y + (porFila == 4 and 64 or 2 * 64 + ESP.s) + ESP.l
-	-- Los oficios (dos columnas).
+	-- Las cuatro del mismo tamaño: el del valor que pidió la letra más chica.
+	if peor > 1 then for i = 1, #datos do ui.cifras[i]:Acomodar(cw, CIFRA_H, peor) end end
+	y = y + (porFila == 4 and CIFRA_H or 2 * CIFRA_H + ESP.s)
+	-- Sin tiempo jugado: la pista, a la vista.
+	if not jugadoTexto then
+		y = y + ESP.s
+		ui.pistaJugadoIcono:ClearAllPoints()
+		ui.pistaJugadoIcono:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -(y + 2))
+		ui.pistaJugadoIcono:Show()
+		y = texto(ui.pistaJugado, datos[4][5], x + 18, y, w - 18, 2)
+	else
+		ui.pistaJugadoIcono:Hide()
+		ui.pistaJugado:Hide()
+	end
+	y = y + ESP.base
+	-- Lo que sigue (lo más útil primero; hasta Fi.MAX_SIGUE).
+	local sigue = Fi.LoQueSigue(d)
+	local n = min(#sigue, Fi.MAX_SIGUE)
+	y = texto(ui.secSigue, K.Mayus(L["Lo que sigue"]), x, y, w, 1) + ESP.s
+	for i = 1, n do
+		local f = ui.sigue[i] or nuevaFilaSigue(v.Cuerpo)
+		ui.sigue[i] = f
+		f:Set(sigue[i])
+		f:ClearAllPoints()
+		f:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
+		local h = f:Acomodar(w)
+		f:Show()
+		y = y + h + (i < n and ESP.xs or 0)
+	end
+	for i = n + 1, #ui.sigue do ui.sigue[i]:Hide() end
+	y = y + ESP.base
+	-- Tus oficios (dos columnas); sin ninguno, dónde se aprenden.
 	local of = d.oficios
+	y = texto(ui.secOficios, K.Mayus(L["Tus oficios"]), x, y, w, 1) + ESP.s
 	if #of > 0 then
-		y = texto(ui.secOficios, K.Mayus(L["Tus oficios"]), x, y, w, 1) + ESP.s
+		ui.sinOficios:Hide()
 		local ow = floor((w - ESP.l) / 2)
 		for i, o in ipairs(of) do
 			local f = ui.oficios[i] or nuevoOficio(v.Cuerpo)
 			ui.oficios[i] = f
 			f:Set(o)
 			f:ClearAllPoints()
-			f:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x + ((i - 1) % 2) * (ow + ESP.l), -(y + floor((i - 1) / 2) * 36))
+			f:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x + ((i - 1) % 2) * (ow + ESP.l), -(y + floor((i - 1) / 2) * (OFICIO_H + ESP.xs)))
 			f:Acomodar(ow)
 			f:Show()
 		end
-		y = y + math.ceil(#of / 2) * 36 + ESP.m
+		y = y + math.ceil(#of / 2) * (OFICIO_H + ESP.xs) - ESP.xs
 	else
-		ui.secOficios:Hide()
+		local p = ui.sinOficios
+		p:Set("ic-oficios", L["Aún no tienes oficios"],
+			L["Un instructor de tu ciudad te enseña dos oficios principales; cocina, pesca y primeros auxilios son para todos."],
+			L["Ver oficios"], function() N.Abrir("comercio") end)
+		p:ClearAllPoints()
+		p:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
+		y = y + p:Acomodar(w)
+		p:Show()
 	end
 	for i = #of + 1, #ui.oficios do ui.oficios[i]:Hide() end
-	-- Lo que sigue.
-	local sigue = Fi.LoQueSigue(d)
-	y = texto(ui.secSigue, K.Mayus(L["Lo que sigue"]), x, y, w, 1) + ESP.s
-	for i, s in ipairs(sigue) do
-		local f = ui.sigue[i] or nuevaFilaSigue(v.Cuerpo)
-		ui.sigue[i] = f
-		f:Set(s)
-		f:ClearAllPoints()
-		f:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
-		f:Acomodar(w)
-		f:Show()
-		y = y + 36 + ESP.xs
+	-- La escena: tan alta como la columna de al lado.
+	if conEscena then
+		local alto = max(ESCENA_MIN, y - y0)
+		pintarEscena(x0, y0, escenaW, alto, d.clase)
+		y = max(y, y0 + alto)
+	else
+		ui.escena:Hide()
 	end
-	for i = #sigue + 1, #ui.sigue do ui.sigue[i]:Hide() end
-	return max(y, y0 + alto)
+	return y
 end
 
 local function nuevaFilaPj(padre)
 	local f = CreateFrame("Frame", nil, padre)
 	f.caja = K.Caja(f, { fondo = "panel", borde = "linea", corte = K.CORTE.control })
+	-- La franja del color de su clase.
+	f.Clase = f:CreateTexture(nil, "ARTWORK")
+	f.Clase:SetColorTexture(1, 1, 1, 1)
+	f.Clase:SetWidth(3)
+	f.Clase:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -(K.CORTE.control + 1))
+	f.Clase:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 1, 1)
 	f.Nombre = K.Texto(f, "subtitulo", "texto")
-	f.Nombre:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -9)
+	f.Nombre:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -9)
+	f.Tu = K.Insignia(f, L["Tú"], "acento")
+	f.Tu:SetPoint("LEFT", f.Nombre, "RIGHT", 8, 0)
 	f.Linea = K.Texto(f, "pequeno", "textoSuave")
-	f.Linea:SetPoint("TOPLEFT", f.Nombre, "BOTTOMLEFT", 0, -3)
+	f.Linea:SetPoint("TOPLEFT", f.Nombre, "BOTTOMLEFT", 0, -4)
 	f.Oro = K.Texto(f, "etiqueta", "texto")
 	f.Oro:SetJustifyH("RIGHT")
-	f.Oro:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -9)
+	f.Oro:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -10)
 	f.Visto = K.Texto(f, "pequeno", "textoTenue")
 	f.Visto:SetJustifyH("RIGHT")
-	f.Visto:SetPoint("TOPRIGHT", f.Oro, "BOTTOMRIGHT", 0, -3)
+	f.Visto:SetPoint("TOPRIGHT", f.Oro, "BOTTOMRIGHT", 0, -4)
 	function f:Set(p, esYo)
-		K.Escribir(self.Nombre, p.nombre .. (esYo and ("  " .. L["(tú)"]) or ""))
-		self.Nombre:SetTextColor(colorClase(p.clase))
+		K.Escribir(self.Nombre, p.nombre)
+		self.Nombre:SetTextColor(nombreClase(p.clase))
+		local r, g, b = colorClase(p.clase)
+		self.Clase:SetVertexColor(r, g, b, 1)
+		self.Tu:SetShown(esYo and true or false)
+		self.caja:Estilo({ borde = esYo and "acento" or "linea", alfaBorde = esYo and 0.6 or nil })
 		local partes = { format(L["Nivel %d"], p.nivel or 1) }
 		if p.claseNombre then partes[#partes + 1] = p.claseNombre end
 		local ofs = {}
@@ -640,10 +810,10 @@ local function nuevaFilaPj(padre)
 		if (p.descansada or 0) > 0.01 then partes[#partes + 1] = format(L["%d %% descansada"], floor(p.descansada * 100 + 0.5)) end
 		-- 1.4.2: sus recargas de oficio (lista o cuánto falta).
 		local ahoraR = time and time() or 0
-		for _, r in ipairs(type(p.recargas) == "table" and p.recargas or {}) do
-			if type(r.nombre) == "string" then
-				local falta = (tonumber(r.listo) or 0) - ahoraR
-				partes[#partes + 1] = falta > 0 and format(L["%s: en %s"], r.nombre, N.Duracion(falta, true)) or format(L["%s: ya puedes"], r.nombre)
+		for _, r2 in ipairs(type(p.recargas) == "table" and p.recargas or {}) do
+			if type(r2.nombre) == "string" then
+				local falta = (tonumber(r2.listo) or 0) - ahoraR
+				partes[#partes + 1] = falta > 0 and format(L["%s: en %s"], r2.nombre, N.Duracion(falta, true)) or format(L["%s: ya puedes"], r2.nombre)
 			end
 		end
 		K.Escribir(self.Linea, concat(partes, DOT))
@@ -654,10 +824,11 @@ local function nuevaFilaPj(padre)
 		K.Escribir(self.Visto, esYo and L["Ahora"] or cuando)
 	end
 	function f:Acomodar(w)
-		self:SetSize(w, 52)
+		self:SetSize(w, FILA_PJ_H)
 		local dw = max(K.AnchoTexto(self.Oro), K.AnchoTexto(self.Visto))
-		K.Encajar(self.Nombre, w - 24 - dw - 16, { "subtitulo", "cuerpo" })
-		K.Encajar(self.Linea, w - 24 - dw - 16, { "pequeno" })
+		local tuW = self.Tu:IsShown() and (K.num(self.Tu:GetWidth(), 30) + 8) or 0
+		K.Encajar(self.Nombre, w - 28 - dw - 16 - tuW, { "subtitulo", "cuerpo" })
+		K.Encajar(self.Linea, w - 28 - dw - 16, { "pequeno" })
 	end
 	return f
 end
@@ -667,7 +838,10 @@ local function pintarTodos(x, y, w)
 	local yo = clave()
 	local total = 0
 	for _, p in ipairs(lista) do total = total + (tonumber(p.oro) or 0) end
-	y = texto(ui.total, format(L["%s entre tus %d personajes"], N.Dinero(total, false), #lista), x, y, w, 1) + ESP.m
+	-- 1.5.0 (UX): con uno solo, «Tu oro: …» (antes, «entre tus 1 personajes»).
+	local arriba = #lista > 1 and format(L["%s entre tus %d personajes"], N.Dinero(total, false), #lista)
+		or format(L["Tu oro: %s"], N.Dinero(total, false))
+	y = texto(ui.total, arriba, x, y, w, 1) + ESP.m
 	for i, p in ipairs(lista) do
 		local f = ui.filas[i] or nuevaFilaPj(v.Cuerpo)
 		ui.filas[i] = f
@@ -676,14 +850,19 @@ local function pintarTodos(x, y, w)
 		f:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
 		f:Acomodar(w)
 		f:Show()
-		y = y + 52 + ESP.xs
+		y = y + FILA_PJ_H + ESP.xs
 	end
 	for i = #lista + 1, #ui.filas do ui.filas[i]:Hide() end
 	-- 1.4.3 (UX-A15): con uno solo, cómo se llena la lista.
-	if ui.pistaTodos then ui.pistaTodos:SetShown(#lista <= 1) end
-	if #lista <= 1 and ui.pistaTodos then
-		y = y + ESP.s
-		y = texto(ui.pistaTodos, L["Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios."], x, y, w, 3) + ESP.m
+	if #lista <= 1 then
+		local p = ui.pistaTodos
+		p:Set("ic-personajes", nil, L["Entra una vez con cada uno de tus personajes y aparecen aquí, con su oro, su nivel y sus oficios."])
+		p:ClearAllPoints()
+		p:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -(y + ESP.s))
+		y = y + ESP.s + p:Acomodar(w)
+		p:Show()
+	else
+		ui.pistaTodos:Hide()
 	end
 	return y
 end
@@ -692,22 +871,28 @@ function Fi.Pintar()
 	if not (v and v:IsShown()) then return end
 	pcall(Fi.Anotar)
 	local m = v.margen or ESP.l
-	local ancho = v:AnchoCuerpo() - 8
+	-- 1.5.0 (UX): el mismo margen a los dos lados (el contenido mide lo útil del
+	-- área desplazable; antes sobraban 30 a la derecha).
+	local util = v.Desplazable and v.Desplazable.AnchoUtil and v.Desplazable:AnchoUtil() or (K.num(v:GetWidth(), Fi.TAMANO[1]) - 20)
+	local ancho = util - 4 - m
 	local x, y = m, ESP.m
 	ui.vistas:SetValor(vista)
 	ui.vistas:ClearAllPoints()
 	ui.vistas:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -y)
-	y = y + ui.vistas:Acomodar(ancho - x) + ESP.l
+	y = y + ui.vistas:Acomodar(ancho) + ESP.base
 	local yo = vista ~= "todos"
 	for _, w in ipairs({ ui.escena, ui.nombre, ui.linea, ui.lugar, ui.xpTitulo, ui.xpTexto, ui.xp, ui.secOficios, ui.secSigue }) do w:SetShown(yo) end
 	for _, c in ipairs(ui.cifras) do c:SetShown(yo) end
 	for _, f in ipairs(ui.oficios) do f:SetShown(false) end
 	for _, f in ipairs(ui.sigue) do f:SetShown(false) end
+	ui.sinOficios:Hide()
+	ui.pistaJugado:Hide()
+	ui.pistaJugadoIcono:Hide()
 	ui.total:SetShown(not yo)
-	if ui.pistaTodos then ui.pistaTodos:SetShown(false) end
+	ui.pistaTodos:Hide()
 	for _, f in ipairs(ui.filas) do f:SetShown(false) end
 	ui.foto:SetShown(yo)
-	if yo then y = pintarYo(x, y, ancho - x) else y = pintarTodos(x, y, ancho - x) end
+	if yo then y = pintarYo(x, y, ancho) else y = pintarTodos(x, y, ancho) end
 	v:SetAltoContenido(y + ESP.l)
 end
 
@@ -716,6 +901,8 @@ function Fi.Abrir(cual)
 	if cual == "todos" or cual == "yo" then vista = cual Fi.RecordarVista(cual) end
 	v:Abrir()
 	Fi.Pintar()
+	-- 1.5.0 (UX): la primera vez, el lobo de la portada de Hoy deja de señalarla.
+	if N.Datos("inicio").fichaConocida ~= true then Fi.MarcarConocida() end
 	-- 1.4.3 (72): Lya comenta tu ficha («ya casi tienes tu montura»), una vez por tema al día.
 	local Ly = rawget(_G, "AlfaLya")
 	if vista == "yo" and type(Ly) == "table" and type(Ly.ComentarFicha) == "function" and N.Una then

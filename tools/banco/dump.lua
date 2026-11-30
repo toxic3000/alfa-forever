@@ -66,7 +66,7 @@ function DUMP(root, extra)
     for _, c in ipairs(f._children) do
       local k = c._kind
       if k == "Texture" or k == "FontString" then
-        if c._shown and (c._layer ~= "HIGHLIGHT") then
+        if c._shown and (c._layer ~= "HIGHLIGHT") and not rawget(c, "_esMascara") then
           local l, b, w, h = enPantalla(c)
           seq = seq + 1
           local e = { kind = k, l = l, b = b, w = w, h = h, strata = strataOf(f), level = f:GetFrameLevel(), layer = LAYER[c._layer or "ARTWORK"] or 3,
@@ -79,6 +79,11 @@ function DUMP(root, extra)
             e.tc = tc
             e.flip = tc and tc[1] == 1 and tc[2] == 0 or false
             e.half = tc and ((tc[1] == 0 and tc[2] == 0.5) and "L" or (tc[1] == 0.5 and tc[2] == 1) and "R") or nil
+            local mk = rawget(c, "_mascaras") and c._mascaras[1]
+            if mk then
+              local ml, mb, mw, mh = enPantalla(mk)
+              e.mtex, e.ml, e.mb, e.mw, e.mh = tostring(mk._tex), ml, mb, mw, mh
+            end
             local gr = c._grad
             if gr then e.gorient, e.g1, e.g2 = gr[1], gr[2], gr[3] end
           else

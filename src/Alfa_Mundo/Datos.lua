@@ -110,16 +110,37 @@ function Geo.Info(mapa)
 	return nil
 end
 
+-- 1.5.0 (paridad): un nombre de mapa que muestre su número («Zona 2548», «2548») no es
+-- un nombre: el jugador nunca ve un id. Si el juego no da uno de verdad, el de la zona en
+-- que estás (GetRealZoneText) cuando es ese mapa; si no, ninguno (y el mapa no lo escribe).
+local function nombreBueno(n)
+	if N.Leer then n = N.Leer(n) end -- (un texto secreto no se lee)
+	return type(n) == "string" and n ~= "" and not n:find("%d%d%d") and n or nil
+end
 function Geo.Nombre(mapa)
 	local C = N.Cliente
-	local nombre = C and type(C.NombreMapa) == "function" and C.NombreMapa(mapa)
-	if type(nombre) == "string" and nombre ~= "" then return nombre end
+	local nombre = nombreBueno(C and type(C.NombreMapa) == "function" and C.NombreMapa(mapa))
+	if nombre then return nombre end
 	local info = Geo.Info(mapa)
-	return info and type(info.name) == "string" and info.name or nil
+	nombre = nombreBueno(info and info.name)
+	if nombre then return nombre end
+	local ok, donde = llamar(api("GetBestMapForUnit"), "player")
+	if N.Leer then donde = N.Leer(donde) end
+	if ok and donde == mapa and type(GetRealZoneText) == "function" then
+		local bien, n = pcall(GetRealZoneText)
+		if bien then return nombreBueno(n) end
+	end
+	return nil
 end
 
+-- Las seis capitales (sus uiMapID del cliente clásico): si el juego no dice si un mapa es
+-- ciudad (C_Map.IsCityMap no está), las capitales lo son igual (1.5.0, paridad: sin esto,
+-- Ventormenta era un hueco en medio de Elwynn: ni ciudad con su orilla ni zona con arte).
+local CAPITALES = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true }
 local function esCiudad(mapa)
-	local ok, si = llamar(api("IsCityMap"), mapa)
+	local fn = api("IsCityMap")
+	if not fn then return CAPITALES[mapa] == true end
+	local ok, si = llamar(fn, mapa)
 	return ok and si == true
 end
 Geo.EsCiudad = esCiudad
@@ -197,11 +218,37 @@ local function instancias()
 	return deInstancia
 end
 
+-- 1.5.0 (paridad): de yardas al mapa de un continente es una recta en cada eje (x según
+-- wy, y según wx). Se mide una vez con el juego (tres puntos: dos para la recta y uno para
+-- comprobarla) y luego se calcula sin preguntarle: cada pregunta al juego deja un vector
+-- nuevo (~1 KB); las salidas de zona hacían unas 3500 al armarse.
+local lineal = {} -- continente -> { a, b, c, d } (x = a * wy + b, y = c * wx + d) | false
+local function recta(c, cont, wx, wy)
+	local L = lineal[cont]
+	if L ~= nil then return L end
+	local C = N.Cliente
+	local x1, y1 = C.MundoAMapa(c, wx, wy, cont)
+	local x2, y2 = C.MundoAMapa(c, wx + 200, wy + 200, cont)
+	local x3, y3 = C.MundoAMapa(c, wx - 300, wy + 100, cont)
+	L = false
+	if num(x1) and num(x2) and num(x3) and num(y1) and num(y2) and num(y3) and x2 ~= x1 and y2 ~= y1 then
+		local a, cc = (x2 - x1) / 200, (y2 - y1) / 200
+		local bb, d = x1 - a * wy, y1 - cc * wx
+		if math.abs(a * (wy + 100) + bb - x3) < 0.01 and math.abs(cc * (wx - 300) + d - y3) < 0.01 then
+			L = { a, bb, cc, d }
+		end
+	end
+	lineal[cont] = L
+	return L
+end
+
 function Geo.DeYardas(c, wx, wy)
 	if not (num(c) and num(wx) and num(wy)) then return nil end
 	local cont = instancias()[c]
 	local C = N.Cliente
 	if not (cont and C and type(C.MundoAMapa) == "function") then return nil end
+	local L = recta(c, cont, wx, wy)
+	if L then return Geo.DeMapa(cont, L[1] * wy + L[2], L[3] * wx + L[4]) end
 	local x, y = C.MundoAMapa(c, wx, wy, cont)
 	return Geo.DeMapa(cont, x, y)
 end
@@ -256,21 +303,74 @@ local function enLaCiudad(ciudad, u, v)
 	return dx * dx + dy * dy <= RADIO_CIUDAD * RADIO_CIUDAD
 end
 
+-- 1.5.0 (mapa, paridad): si el juego no contesta qué hay en un punto (un mapa que no
+-- responde, el banco fiel), la rejilla que Alfa midió con /alfa mapas y viaja en el
+-- paquete (RejillaDatos.lua, de tools/territorios.py): qué zona hay en cada casilla de
+-- cada continente. -> continente, zona | continente | nil
+local filasLeidas = {} -- rejilla -> j -> { fin, zona, fin, zona, ... } (cada fila se lee una vez)
+local function enRejilla(g, x, y)
+	local lado = g.lado or 400
+	local j = min(lado - 1, math.floor(y * lado))
+	local porFila = filasLeidas[g]
+	if not porFila then porFila = {} filasLeidas[g] = porFila end
+	local f = porFila[j]
+	if not f then
+		f = {}
+		local cuenta = 0
+		for z, n in string.gmatch(g[j + 1] or "", "(%d+)%*(%d+)") do
+			cuenta = cuenta + tonumber(n)
+			f[#f + 1] = cuenta
+			f[#f + 1] = tonumber(z)
+		end
+		porFila[j] = f
+	end
+	local i = min(lado - 1, math.floor(x * lado))
+	for k = 1, #f, 2 do
+		if i < f[k] then return f[k + 1] end
+	end
+	return 0
+end
+local function deRejilla(u, v, cont)
+	local R = M.REJILLA
+	if type(R) ~= "table" then return nil end
+	for c, g in pairs(R) do
+		if not cont or cont == c then
+			local l, r, t, b = Geo.Rect(c)
+			if l and u >= l and u < r and v >= t and v < b then
+				local z = enRejilla(g, (u - l) / (r - l), (v - t) / (b - t))
+				return c, (num(z) and z > 0) and z or nil
+			end
+		end
+	end
+	return nil
+end
+
 -- -> continente, zona (o ciudad) | nil
 function Geo.Cadena(u, v)
 	if not (num(u) and num(v)) then return nil end
 	local c = infoEn(MUNDO, u, v)
-	if not (c and c.mapType == CONTINENTE) then return nil end
-	local cont = c.mapID
+	local cont, zona
+	if c and c.mapType == CONTINENTE then
+		cont = c.mapID
+	else
+		cont, zona = deRejilla(u, v)
+		if not cont then return nil end
+	end
 	local l, r, t, b = Geo.Rect(cont)
 	if not l then return cont end
-	local z = infoEn(cont, (u - l) / (r - l), (v - t) / (b - t))
-	if not (z and z.mapType == ZONA) then return cont end
-	if esCiudad(z.mapID) and not enLaCiudad(z.mapID, u, v) then
-		local alrededor = zonaQueRodea(z.mapID, cont)
+	local z = not zona and infoEn(cont, (u - l) / (r - l), (v - t) / (b - t))
+	if z and z.mapType == ZONA then
+		zona = z.mapID
+	elseif not zona then
+		local _, deR = deRejilla(u, v, cont)
+		zona = deR
+	end
+	if not zona then return cont end
+	if esCiudad(zona) and not enLaCiudad(zona, u, v) then
+		local alrededor = zonaQueRodea(zona, cont)
 		if alrededor then return cont, alrededor end
 	end
-	return cont, z.mapID
+	return cont, zona
 end
 
 ---------------------------------------------------------------------------

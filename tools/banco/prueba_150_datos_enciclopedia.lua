@@ -59,6 +59,7 @@ end
 
 PASO("al abrirla, los datos de Alfa y el catálogo (sin el motor)", function()
   E.V.Abrir({ tipo = "objeto" })
+  esperar(function() return AD.ObjetosListos() end, 50)
   REVISA(AD.ObjetosListos(), "abrir la Enciclopedia no cargó el catálogo de objetos")
   REVISA(esperar(function() return E.Cat.Listo("objeto") end), "el catálogo de objetos no se armó")
   REVISA(E.Cat.Total("objeto") > 15000, "el catálogo trae muy pocos objetos: " .. E.Cat.Total("objeto"))

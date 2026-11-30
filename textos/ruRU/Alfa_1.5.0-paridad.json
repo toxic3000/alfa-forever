@@ -1,0 +1,5 @@
+{
+ "%d. %s (%d de %d pasos)": "%d. %s (%d из %d шагов)",
+ "No tienes la guía %s abierta: tienes %d.": "Руководство %s не открыто: у тебя открыто %d.",
+ "Estás en %s (mapa %s), en %s.": "Ты в локации %s (карта %s), в точке %s."
+}

@@ -51,6 +51,14 @@ def main_una() -> int:
     named((HERE / "raton.lua").read_text(encoding="utf-8"), "raton.lua")  # 1.4.1: el barrido del ratón
     named((HERE / "comun.lua").read_text(encoding="utf-8"), "comun.lua")  # 1.4.1: PASO, REVISA, PRUEBA_ENTRAR...
     g = lua.globals()
+    # 1.5.0 (barrido tras el juego real): el juego fiel (fiel.lua, docs/notas-1.5.0/banco-vs-juego.md).
+    # Con BANCO_FIEL=1, antes de cargarlo, los mapas medidos en el juego y los anchos de las letras.
+    if (HERE / "fiel.lua").exists():
+        if os.environ.get("BANCO_FIEL") not in (None, "", "0"):
+            sys.path.insert(0, str(HERE))
+            import fiel_datos
+            fiel_datos.datos_fieles(lua, g, DIST)
+        named((HERE / "fiel.lua").read_text(encoding="utf-8"), "fiel.lua")
     for name in ADDONS:
         folder = DIST / name
         meta = lua.table()

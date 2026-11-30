@@ -62,31 +62,77 @@ local function programar()
 	C_Timer.After(0, tick)
 end
 
+-- 1.5.0 (rendimiento): el cuadro se comparte con el resto de Alfa (N.Tarea) y
+-- cada paso puede preguntar M.Sigue() en su vuelta para cortar a tiempo (antes un
+-- solo paso de 1500 filas se llevaba 100-400 ms de un cuadro).
+local T0 -- el comienzo del pedazo de este cuadro (nil fuera del tick)
+function M.Sigue()
+	if not T0 then return true end
+	local Tr = N.Tarea
+	if Tr and Tr.Sigue then return Tr.Sigue(T0) end
+	local a = reloj()
+	return not (a and a - T0 >= PRESUPUESTO)
+end
+
+-- 1.5.0 (rendimiento): lo que pidió la ventana (deVentana) se pausa al cerrarla
+-- y sigue al abrirla (M.Reanudar): con la Enciclopedia cerrada no corre nada
+-- pesado. Lo que pidió otro módulo con la ventana cerrada («Buscar en todo Alfa»)
+-- sí corre.
+local function abierta() return not (M.V and M.V.Visible) or M.V.Visible() end
+local function siguiente()
+	local libre = abierta()
+	for k = 1, #cola do
+		local t = cola[k]
+		if libre or not t.deVentana then return t, k end
+	end
+	return nil
+end
+function M.Reanudar() programar() end
+function M.Pausadas()
+	if abierta() then return 0 end
+	local n = 0
+	for _, t in ipairs(cola) do if t.deVentana then n = n + 1 end end
+	return n
+end
+
 tick = function()
 	programado = false
 	if InCombatLockdown() then pausado = true return end
-	local t0 = reloj()
+	if not siguiente() then return end -- (solo quedan las de la ventana, cerrada: M.Reanudar)
+	local Tr = N.Tarea
+	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
+	T0 = t0
 	local pasos = 0
 	while #cola > 0 do
-		local t = cola[1]
+		local t, k = siguiente()
+		if not t then break end
 		local ok, listo = pcall(t.paso)
 		if not ok then
 			if geterrorhandler then geterrorhandler()(listo) end
 			listo, t.fallo = true, true
 		end
+		-- (1.5.0: "espera" = espera a otro, p. ej. los índices de AlfaDatos que se
+		-- arman en sus propios cuadros: no se le gasta el cuadro dando vueltas)
+		if listo == "espera" then break end
 		if listo then
-			table.remove(cola, 1)
+			for j = 1, #cola do if cola[j] == t then table.remove(cola, j) break end end
 			M.tareas[t.nombre] = nil
 			if t.fin then for _, fn in ipairs(t.fin) do M.K.Llamar(fn, not t.fallo) end end
 		end
 		pasos = pasos + 1
-		local ahora = reloj()
-		if t0 and ahora then
-			if ahora - t0 >= PRESUPUESTO then break end
-		elseif pasos >= MAX_PASOS then
-			break
+		if Tr and Tr.Sigue then
+			if not Tr.Sigue(t0) then break end
+		else
+			local ahora = reloj()
+			if t0 and ahora then
+				if ahora - t0 >= PRESUPUESTO then break end
+			elseif pasos >= MAX_PASOS then
+				break
+			end
 		end
 	end
+	if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
+	T0 = nil
 	programar()
 end
 
@@ -97,11 +143,14 @@ M.tareas = {} -- nombre -> tarea en la cola
 -- los objetos no esperan a que se armen los otros catálogos).
 function M.Tarea(nombre, paso, fin, primero)
 	local t = M.tareas[nombre]
+	local deVentana = abierta()
 	if t then
 		if fin then t.fin[#t.fin + 1] = fin end
+		-- (pedida otra vez con la ventana cerrada: la quiere alguien más, que corra)
+		if not deVentana and t.deVentana then t.deVentana = false programar() end
 		return t
 	end
-	t = { nombre = nombre, paso = paso, fin = { fin } }
+	t = { nombre = nombre, paso = paso, fin = { fin }, deVentana = deVentana }
 	M.tareas[nombre] = t
 	if primero then table.insert(cola, 1, t) else cola[#cola + 1] = t end
 	programar()
@@ -158,6 +207,17 @@ function M.NombreSiSe(kind, id)
 			if ok and type(v) == "string" and v ~= "" then return v end
 		end
 		return nil
+	end
+	-- 1.5.0 (red): un objeto que el juego no tiene en su caché no se lee aquí: leerlo
+	-- (GetItemNameByID/GetItemInfo) ya es pedirlo al servidor, y armar el catálogo
+	-- leía así 17 000 objetos de golpe. Se piden de a pocos (M.Nombre, Nombres.lua).
+	if t == "objeto" then
+		local C = rawget(_G, "C_Item")
+		local f = C and C.IsItemDataCachedByID
+		if type(f) == "function" then
+			local okc, si = pcall(f, id)
+			if okc and not si then return nil end
+		end
 	end
 	local ok, s = pcall(D.Nombre, t, id)
 	s = ok and s or nil

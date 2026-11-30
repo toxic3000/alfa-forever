@@ -6,7 +6,11 @@
 --      «LoadOnDemand») y el catálogo de guías; ningún paquete a pedido. Después, con calma
 --      (sus relojes, unos segundos tras entrar), solo los que piden el mapa y el minimapa:
 --      la red de viaje (Alfa_Viajes: salidas de zona y pines de viaje) y los puntos de
---      recolección (Alfa_Recoleccion_Nodos, a los 6 s). Nunca los pesados: Alfa_Datos, sus
+--      recolección (Alfa_Recoleccion_Nodos, a los 6 s). 1.5.0 (lo decidió el coordinador: el precio
+--      de tener la guía lista, como la 1.4.6): la guía que Alfa elige al entrar, su paquete a los
+--      3 s y los datos de Alfa (Alfa_Datos) a los 5 s, en ese orden y fuera de combate. Nunca los
+--      otros pesados: los objetos de los datos, otros paquetes de guías, el inglés ni los consejos de
+--      mazmorra. (Antes: nunca Alfa_Datos, sus
 --      objetos, los paquetes de guías, el inglés ni los consejos de mazmorra;
 --   2. evaluar una guía: menos de 0,55 ms por vuelta (corre sola: tools/serie150.py la pone
 --      primero, sin otras escenas a la vez);
@@ -20,7 +24,9 @@ S.Escenario(9, "presupuesto de rendimiento")
 local TOPE_EVALUAR_MS = 0.55
 -- Los paquetes a pedido que sí pueden cargar unos segundos después de entrar (y por qué).
 local A_PEDIDO_TRAS_ENTRAR = { Alfa_Viajes = "las salidas de zona y los pines de viaje del minimapa",
-  Alfa_Recoleccion_Nodos = "los puntos de recolección del minimapa (a los 6 s)" }
+  Alfa_Recoleccion_Nodos = "los puntos de recolección del minimapa (a los 6 s)",
+  Alfa_Datos = "los datos de Alfa de la guía elegida al entrar (a los 5 s)" }
+-- (y el paquete de la guía elegida al entrar, a los 3 s: se agrega al saber cuál es)
 -- Lo que hay justo al entrar (antes de correr un solo reloj).
 local alEntrar
 local rt = RUN_TIMERS
@@ -58,6 +64,21 @@ PASO("1. lo que carga al entrar", function()
   RUN_TIMERS = rt
   REVISA(alEntrar, "no se vio la entrada")
   local justo, luego, mal = {}, {}, {}
+  -- La guía elegida al entrar (como el juego): su paquete puede cargar tras entrar, y nada más.
+  local elegida = G and G.Actual() and G.Ficha(G.Actual().id)
+  REVISA(elegida and elegida.paquete, "al entrar Alfa no eligió la guía")
+  if elegida and elegida.paquete then A_PEDIDO_TRAS_ENTRAR[elegida.paquete] = "la guía elegida al entrar (a los 3 s)" end
+  -- Cuándo: el paquete a los 3 s de entrar y los datos a los 5 s (los relojes de Rutas/Motor.lua;
+  -- el banco corre los relojes sin esperar: se revisan sus segundos y el orden en que cargaron).
+  REVISA(G.ENTRAR_S and G.ELEGIR_S and G.DATOS_S and G.ENTRAR_S + G.ELEGIR_S == 3 and G.ENTRAR_S + G.ELEGIR_S + G.DATOS_S == 5,
+    "la guía y los datos al entrar no van a los 3 s y a los 5 s: " .. tostring(G.ENTRAR_S) .. "+" .. tostring(G.ELEGIR_S) .. "+" .. tostring(G.DATOS_S))
+  local iPaq, iDatos
+  for i, n in ipairs(SERIE.cargados or {}) do
+    if elegida and n == elegida.paquete and not iPaq then iPaq = i end
+    if n == "Alfa_Datos" and not iDatos then iDatos = i end
+  end
+  REVISA(not iDatos or (iPaq and iPaq < iDatos), "los datos de Alfa cargaron antes que el paquete de la guía")
+  REVISA(#SERIE.pesadoEnCombate == 0, "algo cargó en plena pelea: " .. table.concat(SERIE.pesadoEnCombate, ", "))
   for n in pairs(LOADED) do
     local m = ADDON_META[n]
     local aPedido = m and m.LoadOnDemand == "1"
@@ -73,7 +94,7 @@ PASO("1. lo que carga al entrar", function()
   print("   al entrar: " .. table.concat(justo, ", "))
   print("   unos segundos después: " .. table.concat(luego, ", "))
   REVISA(#mal == 0, "cargó lo que es a pedido: " .. table.concat(mal, ", "))
-  for _, n in ipairs({ "Alfa_Datos", "Alfa_Datos_Objetos", "Alfa_Guias_Horda_1", "Alfa_Guias_Alianza_1", "Alfa_Ingles", "Alfa_Mazmorras_Consejos" }) do
+  for _, n in ipairs({ "Alfa_Datos_Objetos", "Alfa_Guias_Horda_1", "Alfa_Guias_Alianza_1", "Alfa_Ingles", "Alfa_Mazmorras_Consejos" }) do
     REVISA(not LOADED[n], n .. " cargó al entrar")
   end
   REVISA(LOADED.Alfa_Guias, "el catálogo de guías (Alfa_Guias) no está al entrar")

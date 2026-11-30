@@ -209,14 +209,17 @@ function M.NombreObjeto(id)
 	return M.NombreConocido(id) or M.NombreProvisional(id)
 end
 
--- El título de una misión en tu idioma (el del juego o, mientras llega, su número).
+-- El título de una misión en tu idioma: el del juego o, mientras llega, «Una misión»
+-- (1.5.0: nunca su número a la vista; N.TituloMision lo pide una vez y avisa
+-- ALFA_TITULO_MISION al llegar, para que quien lo pintó se rehaga).
 function M.TituloMision(qid)
 	local Cp = N.Cliente
 	local t = Cp and Cp.TituloMision and Cp.TituloMision(qid)
 	if type(t) == "string" and t ~= "" then return t end
 	local n = M.BD and M.BD.Nombre("quest", qid)
 	if n then return n end
-	return format(L["Misión %d"], tonumber(qid) or 0)
+	if N.TituloMision then return (N.TituloMision(qid, L["Una misión"])) end
+	return L["Una misión"]
 end
 
 -- El nombre de un mapa (zona) en tu idioma.

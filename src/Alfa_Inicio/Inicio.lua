@@ -458,7 +458,59 @@ local function nuevoSaludo(padre)
 	b.Toque = CreateFrame("Button", nil, b)
 	b.Toque:SetAllPoints(b.Emblema)
 	b.Toque:SetScript("OnClick", function() if M.Ficha then M.Ficha.Abrir("yo") end end)
-	K.ConInfo(b.Toque, L["Tu ficha"], L["Tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha."])
+	-- 1.5.0 (UX, Toxic: «nadie sabe que el lobo se clica»): el cuadro de ayuda
+	-- dice qué abre, y al pasar el ratón el lobo se ilumina.
+	K.ConInfo(b.Toque, L["Tu ficha"], L["Clic para abrir tu ficha: tu personaje en 3D, tus cifras, tus oficios y todos tus personajes. También con /alfa ficha."])
+	b.Luz = b.Toque:CreateTexture(nil, "HIGHLIGHT")
+	b.Luz:SetTexture(K.Medio and K.Medio("glow") or "Interface\\AddOns\\Alfa\\Media\\UI\\glow")
+	b.Luz:SetBlendMode("ADD")
+	b.Luz:SetSize(92, 92)
+	b.Luz:SetPoint("CENTER", b.Emblema, "CENTER", 0, 0)
+	K.Pintar(b.Luz, function(t) local r, g, bl = K.Color("acento") t:SetVertexColor(r, g, bl, 0.5) end)
+	-- Hasta que abras tu ficha la primera vez (por cuenta: Ficha.lua, Fi.Conocida),
+	-- el lobo la señala: un halo que late suave detrás y la etiqueta «Tu ficha»
+	-- debajo. Después se calma (queda la luz al pasar el ratón y su ayuda).
+	b.Halo = b:CreateTexture(nil, "BACKGROUND", nil, 3)
+	b.Halo:SetTexture(K.Medio and K.Medio("glow") or "Interface\\AddOns\\Alfa\\Media\\UI\\glow")
+	b.Halo:SetBlendMode("ADD")
+	b.Halo:SetSize(96, 96)
+	b.Halo:SetPoint("CENTER", b.Emblema, "CENTER", 0, 0)
+	K.Pintar(b.Halo, function(t) local r, g, bl = K.Color("acento") t:SetVertexColor(r, g, bl, 1) end)
+	b.Halo:SetAlpha(0.35)
+	local late = b.Halo:CreateAnimationGroup()
+	local al = late:CreateAnimation("Alpha")
+	al:SetFromAlpha(0.18)
+	al:SetToAlpha(0.6)
+	al:SetDuration(1.2)
+	al:SetSmoothing("IN_OUT")
+	late:SetLooping("BOUNCE")
+	b.Late = late
+	b.Etiqueta = K.Insignia(b, L["Tu ficha"], "acento")
+	b.Etiqueta:SetPoint("TOP", b.Emblema, "BOTTOM", 0, 4)
+	b.Etiqueta:SetFrameLevel(b.Toque:GetFrameLevel() + 1)
+	b.Etiqueta:EnableMouse(false)
+	-- -> true si la pista se ve (aún no abres tu ficha).
+	function b:PintarPista()
+		local Fi = M.Ficha
+		local ver = not (Fi and Fi.Conocida and Fi.Conocida())
+		self.Halo:SetShown(ver)
+		self.Etiqueta:SetShown(ver)
+		-- (la etiqueta también se clica: el lobo alcanza hasta ella)
+		self.Toque:SetHitRectInsets(0, 0, 0, ver and -16 or 0)
+		-- (con la etiqueta, la portada le hace lugar debajo del lobo: se acomoda otra vez)
+		local cambio = self.alfaPista ~= nil and self.alfaPista ~= ver
+		if cambio and P.Relayout then P.Relayout() end
+		local quieto = N.Ajuste and N.Ajuste("ui.reduceMotion")
+		if ver and not quieto and self:IsVisible() then
+			if not self.Late:IsPlaying() then self.Late:Play() end
+		else
+			self.Late:Stop()
+		end
+		self.alfaPista = ver
+		return ver
+	end
+	b:HookScript("OnShow", function(self) self:PintarPista() end)
+	b:HookScript("OnHide", function(self) self.Late:Stop() end)
 	b.Titulo = K.Texto(b, "portada", "texto")
 	b.Linea = K.Texto(b, "cuerpo", "texto")
 	b.Lema = K.Texto(b, "nota", "textoSuave")
@@ -500,6 +552,7 @@ local function nuevoSaludo(padre)
 		self:LlenarCifras()
 		self.alfaListo = true
 		K.Mostrar(self, true)
+		self:PintarPista()
 		return true
 	end
 	function b:LlenarCifras()
@@ -566,9 +619,13 @@ local function nuevoSaludo(padre)
 		self.Lema:ClearAllPoints()
 		self.Lema:SetPoint("TOPLEFT", self, "TOPLEFT", x, -(y + 4))
 		y = y + 4 + K.Parrafo(self.Lema, wT, 2) + pad
-		local alto = math.max(y, junto and (PORTADA_CIFRA_H + pad * 2) or 0, 60 + pad * 2)
+		-- 1.5.0 (UX): con la etiqueta «Tu ficha» bajo el lobo, el lobo y su etiqueta van juntos al centro.
+		local pista = self.alfaPista
+		if pista == nil then pista = self:PintarPista() end
+		local extra = pista and 14 or 0
+		local alto = math.max(y, junto and (PORTADA_CIFRA_H + pad * 2) or 0, 60 + extra + pad * 2)
 		self.Emblema:ClearAllPoints()
-		self.Emblema:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -math.floor((alto - 60) / 2))
+		self.Emblema:SetPoint("TOPLEFT", self, "TOPLEFT", pad, -math.floor((alto - 60 - extra) / 2))
 		if junto then
 			local cx = ancho - pad - wC
 			for i = 1, n do
@@ -596,6 +653,11 @@ local function nuevoSaludo(padre)
 	return b
 end
 P.NuevoSaludo = nuevoSaludo
+-- 1.5.0 (UX): la pista del lobo (Ficha.lua la calma al abrir tu ficha). -> true si se ve
+function P.PistaFicha()
+	if P.saludo and P.saludo.PintarPista then return P.saludo:PintarPista() end
+	return false
+end
 
 -- Con una guía o un plan en marcha: los mismos caminos en una fila de
 -- botones chicos, debajo de lo que sigues.
@@ -2731,7 +2793,7 @@ N.Escuchar("ALFA_MODULO", function(spec)
 	if type(spec) == "table" and type(spec.id) == "string" and spec.id ~= "inicio" then relayoutPronto() end
 end)
 for _, msg in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED", "GUIDE_COMPLETED", "TABS_CHANGED", "INICIO_DIARIO", "ALFA_REEMPLAZO", "ALFA_CURACION_ASISTENTE", "ALFA_PLAN", "INICIO_HORA",
-	"ALFA_ALENTRAR" }) do
+	"ALFA_ALENTRAR", "ALFA_DATOS_LISTOS" }) do
 	N.Escuchar(msg, relayoutPronto)
 end
 -- Otra rama (o nivel) cambia el rol y las tarjetas de la clase.

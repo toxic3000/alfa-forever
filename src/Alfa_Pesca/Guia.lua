@@ -482,7 +482,7 @@ local function tarjetasMisiones(C)
 			local titulo = (Cl and Cl.TituloMision and Cl.TituloMision(q)) or (C.Nombre and select(2, pcall(C.Nombre, "mision", q))) or nil
 			out[#out + 1] = {
 				variante = "compacta", icono = "ic-misiones", tono = h and "exito" or "acento",
-				titulo = type(titulo) == "string" and titulo or format(L["Misión %d"], q),
+				titulo = type(titulo) == "string" and titulo or (N.TituloMision and N.TituloMision(q)) or format(L["Misión %d"], q), -- (1.5.0: nunca su número)
 				texto = rec.min and rec.min > 0 and format(L["Desde nivel %d"], rec.min) or nil,
 				valor = h and L["hecha"] or nil,
 				alClic = not h and function() V.Guiar("quest", q) end or nil,
@@ -563,3 +563,5 @@ local function construir(padre)
 end
 
 V.Registrar("guia", { nombre = L["Guía"], icono = "ic-guia", orden = 3, cambia = { habilidad = true, equipo = true }, construir = construir })
+-- 1.5.0: llegó el título de una misión que salía como «Una misión»: la pestaña a la vista se rehace.
+N.Escuchar("ALFA_TITULO_MISION", function() if V.Visible() and V.Actual() == "guia" and V.Acomodar then V.Acomodar() end end)

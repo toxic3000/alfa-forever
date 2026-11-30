@@ -6,6 +6,9 @@
 -- punto va a cada uno de ellos, nunca a 0, y `revisar(d)` no deja escribir el
 -- paquete con ids <= 0, lugares vacíos o % fuera de 0-100.
 PRUEBA_AREA("1.4.7 datos")
+-- (Entra sin guía: esta escena lee lo que trae Alfa_Datos AL CARGARSE la primera vez, y una
+-- guía elegida al entrar ya lo habría cargado. El juego sí elige una: ver prueba_150_paridad146.)
+BANCO_ELEGIR_GUIA = false
 PRUEBA_ENTRAR()
 local AD = AlfaDatos
 

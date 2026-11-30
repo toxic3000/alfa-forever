@@ -1056,8 +1056,15 @@ end)
 
 -- Antes de que empiece el combate (todavía se puede): fuera el botón seguro y los menús.
 N.Evento("PLAYER_REGEN_DISABLED", function()
-	seguro:Hide()
-	seguro:ClearAllPoints()
-	seguro.dueno = nil
+	-- El juego avisa justo antes del candado de la pelea; si el candado ya llegó (el
+	-- aviso llegó tarde), tocar el botón seguro sería «Alfa_Pesca se ha bloqueado...»:
+	-- se queda como está (un clic en él sigue haciendo lo suyo) y se suelta al salir.
+	if not enCombate() then
+		seguro:Hide()
+		seguro:ClearAllPoints()
+		seguro.dueno = nil
+	elseif seguro.dueno and N.FueraDeCombate then
+		N.FueraDeCombate("pesca.soltarSeguro", soltarSeguro)
+	end
 	B.CerrarMenu()
 end)

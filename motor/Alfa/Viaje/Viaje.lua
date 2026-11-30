@@ -260,9 +260,80 @@ function V.Destino(mapa, x, y, etiqueta, op, parada, z, aviso)
 		r = V.RADIO, persistent = retener and true or nil,
 		stepIndex = paso or (guia and guia.stepIndex) or nil, goalIndex = meta,
 	}
+	-- 1.5.0 (bug de Toxic, la flecha a Colina del Centinela desde Los Humedales): quien
+	-- ya sabe el punto en el mundo (la guía: { c, wx, wy } de sus datos) lo da con
+	-- op.mundo y la ruta va ahí, sin ir y volver por el mapa (P.Mundo lo prefiere).
+	local w = type(op) == "table" and op.mundo
+	if type(w) == "table" and tonumber(w.c) and tonumber(w.wx) and tonumber(w.wy) then
+		propio.c, propio.wx, propio.wy = tonumber(w.c), tonumber(w.wx), tonumber(w.wy)
+	end
+	-- 1.5.0 (paridad con la 1.4.6: «Tabernero Grosk», no «Posadero»): un destino que
+	-- es un PNJ (op.pnj) se llama como él. Si el juego aún no sabe su nombre, va lo que
+	-- es mientras llega (la etiqueta dada) y se cambia solo al llegar (AlfaDatos.AlNombre).
+	local pnj = type(op) == "table" and tonumber(op.pnj) or nil
+	if pnj then
+		propio.npc = pnj
+		local n = P.NombrePnj(pnj)
+		if n then propio.label = n else P.EsperarNombre(propio, pnj) end
+	end
 	viaje = nil
 	aplicar(true)
 	return propio
+end
+
+---------------------------------------------------------------------------
+-- El nombre de un PNJ (del juego o de lo aprendido: AlfaDatos.Nombre)
+---------------------------------------------------------------------------
+local esperando = setmetatable({}, { __mode = "k" }) -- destino -> id del PNJ
+local oyendo, repasando = false, false
+function P.NombrePnj(id)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and type(AD.Nombre) == "function") then return nil end
+	local ok, n = pcall(AD.Nombre, "pnj", id)
+	if ok and type(n) == "string" and n ~= "" and not (issecretvalue and issecretvalue(n)) then return n end
+	return nil
+end
+-- Cambia la etiqueta de un destino (y el nombre de su viaje, si lo tiene) y avisa si se ve.
+function V.Renombrar(t, nombre)
+	if type(t) ~= "table" or type(nombre) ~= "string" or nombre == "" then return false end
+	local antes = t.label
+	t.label = nombre
+	esperando[t] = nil
+	if viaje and viaje.target == t and (viaje.name == nil or viaje.name == antes) then viaje.name = nombre end
+	if t == actual then avisar(t) end
+	return true
+end
+function P.EsperarNombre(t, id)
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and type(AD.PedirNombre) == "function") then return end
+	esperando[t] = id
+	if not oyendo and type(AD.AlNombre) == "function" then
+		oyendo = true
+		AD.AlNombre(function(tipo, pid, nombre)
+			if tipo ~= "pnj" then return end
+			for d, i in pairs(esperando) do
+				if i == pid then V.Renombrar(d, nombre) end
+			end
+		end)
+	end
+	pcall(AD.PedirNombre, "pnj", id)
+	-- (la cola de AlfaDatos se rinde tras unos intentos; si el servidor tarda más, el
+	-- repaso de la flecha vuelve a mirar cada 3 s mientras ese destino se vea, un rato)
+	if not repasando and type(V.AlRepaso) == "function" then
+		repasando = true
+		local tic = 0
+		V.AlRepaso(function()
+			local d = actual
+			local pid = d and esperando[d]
+			if not pid then return end
+			tic = tic + 1
+			if tic % 3 ~= 0 then return end
+			d.intentosNombre = (d.intentosNombre or 0) + 1
+			if d.intentosNombre > 20 then esperando[d] = nil return end
+			local n = P.NombrePnj(pid)
+			if n then V.Renombrar(d, n) end
+		end)
+	end
 end
 
 function V.DestinoActual() return actual end
@@ -272,6 +343,16 @@ function V.Soltar()
 	if not propio then return end
 	propio, viaje = nil, nil
 	aplicar(true)
+end
+
+-- 1.5.0 (bug de Toxic, «la flecha no se sincroniza con la ruta»): suelta ESE destino
+-- propio aunque otro esté encima (lo sostenido de Comodidades/Fantasma.lua): al
+-- revivir, la flecha al cuerpo de Lya quedaba debajo y salía al dejar de sostener.
+function V.SoltarEste(t)
+	if t == nil or t ~= propio then return false end
+	propio, viaje = nil, nil
+	aplicar(true)
+	return true
 end
 
 function V.Borrar()
@@ -308,6 +389,7 @@ function V.Mover(t, mapa, x, y)
 	mapa, x, y = tonumber(mapa), tonumber(x), tonumber(y)
 	if not (t and mapa and x and y and t == propio and actual == propio) then return false end
 	t.map, t.x, t.y = mapa, x, y
+	t.c, t.wx, t.wy = nil, nil, nil -- (el punto del mundo era del lugar de antes)
 	P.Olvidar()
 	avisar(t)
 	return true

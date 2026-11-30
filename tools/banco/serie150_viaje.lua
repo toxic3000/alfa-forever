@@ -190,7 +190,10 @@ if FASE == "1" then
     REVISA(S.Hay(vista(), VJ.palabra), "la flecha no dice el transporte: " .. table.concat(vista(), " | "))
     SlashCmdList.ALFAWAY("reset")
     pasos(2)
-    REVISA(V.DestinoActual() == nil, "«/way reset» no quitó la flecha")
+    -- (1.5.0: con la guía que Alfa elige al entrar, como en el juego, la flecha vuelve a ella)
+    local tr = V.DestinoActual()
+    local G0 = rawget(_G, "AlfaGuia")
+    REVISA(tr == nil or (G0 and G0.EsMiDestino and G0.EsMiDestino(tr)), "«/way reset» no quitó la flecha: " .. tostring(tr and tr.label))
   end)
 
   PASO("2. «Llévame a…»: el viaje y la tarjeta camino al muelle", function()
