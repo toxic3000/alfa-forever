@@ -153,10 +153,25 @@ local function interruptor(clave)
 	return function(fila) return K.Interruptor(fila, { clave = clave }) end
 end
 
+-- Los dos estilos del mapa de Alfa (también en el engrane del mapa). 1.5.0: el terreno
+-- (los mosaicos del minimapa, como en la 1.4.6) volvió y es el de fábrica.
+local function opcionesEstilo()
+	local roto = Lz.TerrenoRoto()
+	return {
+		{ valor = "terreno", texto = L["Terreno, como el minimapa"], icono = "ic-mundo",
+			apagada = roto or nil, motivo = roto and L["Este cliente no carga los mosaicos del minimapa: se ve el arte pintado."] or nil },
+		{ valor = "clasico", texto = L["Clásico, el arte pintado del juego"], icono = "ic-mapa" },
+	}
+end
+M.OpcionesEstilo = opcionesEstilo
+
 local function ajustesMapa(padre)
 	local g = K.GrupoAjustes(padre, { titulo = L["El mapa de Alfa"] })
-	-- 1.5.0: sin la fila «Estilo del mapa»: el terreno por mosaicos ya no viene y
-	-- el mapa siempre es el pintado del juego (mundo.estiloMapa se sigue leyendo).
+	g:Fila({ titulo = L["Estilo del mapa"],
+		texto = L["Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego."],
+		control = function(fila)
+			return K.Desplegable(fila, { clave = "mundo.estiloMapa", ancho = 260, opciones = opcionesEstilo() })
+		end })
 	g:Fila({ titulo = L["Abrir el mapa de Alfa con la tecla del mapa"], control = interruptor("mundo.teclaM"),
 		texto = L["La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa."] })
 	g:Fila({ titulo = L["Botones de Alfa en el mapa del juego"], control = interruptor("mundo.botonMapa"),
@@ -348,9 +363,11 @@ local function construir(view)
 		ui.marcadores:Llenar()
 		ui.explorador:Llenar()
 		ui.ajustes:Refrescar()
-		-- 1.5.0: sin terreno ni texturas de terceros ya no hay nada que avisar aquí:
-		-- el mapa siempre se dibuja completo con el arte del juego.
-		K.Mostrar(ui.sinTexturas, false)
+		-- 1.5.0: solo si el terreno no se puede ver en este cliente (el mapa sigue
+		-- completo con el arte pintado del juego).
+		local roto = N.Ajuste("mundo.estiloMapa") ~= "clasico" and Lz.TerrenoRoto()
+		K.Mostrar(ui.sinTexturas, roto and true or false)
+		if roto then K.Escribir(ui.sinTexturas, L["Este cliente no carga los mosaicos del minimapa: se ve el arte pintado."]) end
 		ui.capas:Llenar()
 	end)
 	M.vista = view
@@ -432,6 +449,9 @@ N.Modulo({
 		{ kind = "toggle", key = "mundo.horariosManada", label = L["Horarios de barcos con La Jauría"], search = "boat, zeppelin, tram, schedule, timetable, share, guild, barco, zepelín, horario, compartir" },
 		{ kind = "toggle", key = "mundo.misionesColor", label = L["Misiones por color"], search = "quests, quest givers, difficulty, color, green, yellow, orange, red, misiones, dificultad" },
 		{ kind = "toggle", key = "mundo.explorador", label = L["Modo explorador"], search = "explorer, exploration progress, subzones, discovered, explorar" },
+		{ kind = "dropdown", key = "mundo.estiloMapa", label = L["Estilo del mapa"],
+			choices = { { value = "terreno", label = L["Terreno, como el minimapa"] }, { value = "clasico", label = L["Clásico, el arte pintado del juego"] } },
+			search = "map style, terrain, minimap, classic, estilo, terreno, minimapa" },
 	},
 	construir = construir,
 })

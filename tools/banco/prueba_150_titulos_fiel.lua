@@ -108,6 +108,30 @@ PASO("1. sin el título todavía: nada dice el número de la misión", function(
   REVISA(t and not (t.label or ""):find("%d%d%d"), "la flecha dice un número: " .. tostring(t and t.label))
   REVISA(next(pedidas) ~= nil, "no se le pidió al juego el título de ninguna misión")
   print("  la flecha dice: " .. tostring(t and t.label))
+  -- (lo que vio el coordinador: el título del paso y su única meta decían los dos
+  -- «Acepta una misión aquí», uno encima del otro)
+  local R = rawget(_G, "AlfaRastreador")
+  local function dentro(f)
+    local p = f.GetParent and f:GetParent()
+    for _ = 1, 12 do
+      if not p then return false end
+      if p == R then return true end
+      p = p.GetParent and p:GetParent()
+    end
+    return false
+  end
+  local vistos, repetidos = {}, {}
+  for _, f in ipairs(ALL_FRAMES()) do
+    if R and rawget(f, "_kind") == "FontString" and f:IsVisible() and dentro(f) then
+      local s = limpio(rawget(f, "_text"))
+      if s:find("%a") and #s > 6 then
+        if vistos[s] then repetidos[#repetidos + 1] = s end
+        vistos[s] = true
+      end
+    end
+  end
+  REVISA(R ~= nil and R:IsVisible(), "el rastreador no está a la vista")
+  REVISA(#repetidos == 0, "el rastreador dice lo mismo dos veces: " .. tostring(repetidos[1]))
 end)
 
 -- Cada página de Alfa y cada ventana que abre un comando de /alfa (salvo los que borran,

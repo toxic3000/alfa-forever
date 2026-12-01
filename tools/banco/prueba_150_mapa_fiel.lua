@@ -77,6 +77,9 @@ local function mascara(id)
 end
 
 PASO("«ir a» Elwynn: su detalle y la tierra cubierta por el arte de sus zonas", function()
+  -- (el estilo clásico: el arte de las zonas con sus máscaras. Con el terreno, el de fábrica, la
+  -- tierra la cubren los mosaicos del minimapa: prueba_150_terreno.lua)
+  N.PonerAjuste("mundo.estiloMapa", "clasico")
   Mu.Ventana.IrAZona(1429)
   TIEMPO(1.5)
   local a = Lz.Ahora()
@@ -139,6 +142,9 @@ PASO("«ir a» Elwynn: su detalle y la tierra cubierta por el arte de sus zonas"
   REVISA(huecos <= tierra * 0.015, ("%d de %d casillas de tierra de la vista sin arte de zona (se ve el agua): %s; por zona %s"):format(huecos, tierra, tostring(ejemplo), table.concat(cuales, " ")))
   snap("elwynn", W)
 end)
+-- (de vuelta al terreno, el de fábrica, para lo que sigue)
+N.PonerAjuste("mundo.estiloMapa", nil)
+TIEMPO(1.5)
 
 PASO("el título dice la zona que miras", function()
   local hay, visto = false, {}

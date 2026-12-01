@@ -11375,6 +11375,10 @@
   "en": "Classic WoW",
   "origen": "Alfa_Nucleo"
  },
+ "Clásico, el arte pintado del juego": {
+  "en": "Classic, the game's painted art",
+  "origen": "Alfa_Mundo"
+ },
  "Cobra tu misión lista": {
   "en": "Collect your finished quest",
   "origen": "Alfa_Rutas"
@@ -21219,6 +21223,10 @@
   "en": "This click does nothing. Pick something for it in Your mouse, on the Healing page.",
   "origen": "Alfa_Curacion"
  },
+ "Este cliente no carga los mosaicos del minimapa: se ve el arte pintado.": {
+  "en": "This client does not load the minimap tiles: the painted art is shown.",
+  "origen": "Alfa_Mundo"
+ },
  "Este cliente no da el arte del mapa": {
   "en": "This client gives no map art",
   "origen": "Alfa_Mundo"
@@ -21330,6 +21338,10 @@
  "Estilo del chat": {
   "en": "Chat style",
   "origen": "Alfa_Comodidades"
+ },
+ "Estilo del mapa": {
+  "en": "Map style",
+  "origen": "Alfa_Mundo"
  },
  "Estilo del minimapa": {
   "en": "Minimap style",
@@ -44234,6 +44246,14 @@
  "Termínala antes de entregarla.": {
   "en": "Finish it before you turn it in.",
   "origen": "Alfa_Rutas"
+ },
+ "Terreno, como el minimapa": {
+  "en": "Terrain, like the minimap",
+  "origen": "Alfa_Mundo"
+ },
+ "Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego.": {
+  "en": "Terrain: zooming in shows the minimap's real ground, with its mountains, rivers and tones. Classic: only the game's painted map.",
+  "origen": "Alfa_Mundo"
  },
  "Territorio en disputa": {
   "en": "Contested territory",

@@ -994,6 +994,25 @@ local function pintarMetasCompacto(cx, v, x, y, ancho)
 	return y, max(0, #abiertas - n), antes
 end
 
+-- 1.5.0: el título del paso repite su única meta («Acepta una misión aquí» dos
+-- veces, en las guías generadas que no traen título propio): entonces el título
+-- no se pinta y la meta, con su ícono y su clic, dice lo que toca.
+local function tituloRepetido(v, titulo)
+	if type(titulo) ~= "string" or titulo == "" then return false end
+	local unica
+	for _, g in ipairs(v and v.goals or {}) do
+		if g.status ~= "na" and not g.folded and not g.header and not notaEnIngles(g) then
+			if unica then return false end
+			unica = g
+		end
+	end
+	if not unica then return false end
+	local linea = lineaMeta(unica)
+	local sinCuenta = separarConteo(linea)
+	return (sinCuenta or linea) == titulo
+end
+Rs.TituloRepetido = tituloRepetido
+
 -- soloCerca (1.3.9, 30): en la vista compacta, solo cuando estás cerca de su
 -- objetivo; con tu clic se usa (el seguro del Kit hace clic en el botón del
 -- motor, fuera de combate).
@@ -2532,10 +2551,15 @@ function Rs.Pintar()
 		ui.pasoMenu:SetPoint("TOPRIGHT", F, "TOPLEFT", x + ancho, -y)
 		ui.pasoMenu:SetShown(conMenu)
 		y = y + 16
-		K.Escribir(ui.paso, tituloPaso(v))
-		ui.paso:ClearAllPoints()
-		ui.paso:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
-		y = y + K.Parrafo(ui.paso, ancho, 2) + 4
+		local titulo = tituloPaso(v)
+		if tituloRepetido(v, titulo) then
+			ui.paso:Hide()
+		else
+			K.Escribir(ui.paso, titulo)
+			ui.paso:ClearAllPoints()
+			ui.paso:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
+			y = y + K.Parrafo(ui.paso, ancho, 2) + 4
+		end
 		if comp then
 			y = y + 2
 			local resto, antes

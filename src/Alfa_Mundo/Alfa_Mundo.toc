@@ -12,6 +12,7 @@
 Textos.lua
 RejillaDatos.lua
 Datos.lua
+TerrenoDatos.lua
 NivelesDatos.lua
 Niveles.lua
 Territorios.lua

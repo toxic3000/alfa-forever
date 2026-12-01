@@ -190,6 +190,56 @@ def arte_mapa(tex: int, caja, tam):
     return img, cx0, cy0
 
 
+TERRENO_IDS = {}
+
+
+def ids_terreno(dist) -> set:
+    """(1.5.0) Los fileID de los mosaicos del terreno (Alfa_Mundo/TerrenoDatos.lua del build):
+    el banco no tiene las imágenes del minimapa y los dibuja con arte_terreno."""
+    clave = str(dist)
+    if clave in TERRENO_IDS:
+        return TERRENO_IDS[clave]
+    ids = set()
+    ruta = pathlib.Path(dist) / "Alfa_Mundo" / "TerrenoDatos.lua"
+    if ruta.is_file():
+        nums = [int(n) for n in re.findall(r"(?<![\w.])(\d+)(?=\s*,)", ruta.read_text(encoding="utf-8", errors="replace"))]
+        for i in range(0, len(nums) - 3, 4):
+            n, fid = nums[i + 2], nums[i + 3]
+            ids.update(range(fid, fid + n))
+    TERRENO_IDS[clave] = ids
+    return ids
+
+
+def arte_terreno(tex: int, caja, tam):
+    """(1.5.0) Un mosaico del terreno del banco: un suelo de tono parejo (cambia apenas de un
+    mosaico a otro) con su orilla marcada en una línea fina, para ver la rejilla, las
+    costuras y las orillas que se funden. -> (imagen, x, y) o None. No es arte del juego."""
+    x0, y0, x1, y1 = caja
+    if x1 - x0 <= 0 or y1 - y0 <= 0:
+        return None
+    cx0, cy0 = max(0, int(x0)), max(0, int(y0))
+    cx1, cy1 = min(tam[0], int(x1 + 0.999)), min(tam[1], int(y1 + 0.999))
+    if cx1 <= cx0 or cy1 <= cy0:
+        return None
+    cw, ch = cx1 - cx0, cy1 - cy0
+    k = (tex * 2654435761) & 0xFFFF
+    r, g, b = 92 + k % 17, 104 + (k >> 4) % 15, 70 + (k >> 8) % 13
+    img = Image.new("RGBA", (cw, ch), (r, g, b, 255))
+    dd = ImageDraw.Draw(img)
+    # relieve: unas lomas suaves que cruzan el mosaico (con el tono de cada uno)
+    for i in range(0, cw + ch, 9):
+        dd.line([(i - (cx0 - x0) % 9, 0), (i - ch - (cx0 - x0) % 9, ch)], fill=(r - 10, g - 8, b - 8, 255))
+    # la rejilla: la orilla de cada mosaico, una línea fina más oscura
+    linea = (r - 34, g - 34, b - 30, 255)
+    for x in (x0, x1 - 1):
+        if cx0 <= x < cx1:
+            dd.line([(x - cx0, 0), (x - cx0, ch)], fill=linea)
+    for y in (y0, y1 - 1):
+        if cy0 <= y < cy1:
+            dd.line([(0, y - cy0), (cw, y - cy0)], fill=linea)
+    return img, cx0, cy0
+
+
 MASCARAS = {}
 
 
@@ -366,6 +416,16 @@ def render(entries, rect, out_path, fonts_dir, scale=1.25):
                     d.ellipse([x0, y0, x1, y1], fill=col)
             elif tex in ("shadow", "glow", "emblem-hot", "veil-soft", "watermark", "wordmark", "wordmark-small", "band-stars"):
                 pass
+            elif tex.isdigit() and int(tex) in ids_terreno(dist):
+                # 1.5.0 (mapa): un mosaico del terreno (Alfa_Mundo/TerrenoDatos.lua), con su orilla
+                hecho = arte_terreno(int(tex), (x0, y0, x1, y1), base.size)
+                if hecho is not None:
+                    arte, ax, ay = hecho
+                    if e.get("mtex"):
+                        arte = con_mascara(arte, (ax, ay), e, dist, l0, b0, h0, scale)
+                    a_ = arte.split()[3].point(lambda v: int(v * max(0, min(1, a))))
+                    base.paste(arte.convert("RGB"), (ax, ay), a_)
+                    d = ImageDraw.Draw(base, "RGBA")
             elif tex.isdigit() and 100000 <= int(tex) < 200000:
                 # 1.5.0 (mapa): arte de mapa del banco (api.lua: 100000 + mapa * 16 + pieza)
                 hecho = arte_mapa(int(tex), (x0, y0, x1, y1), base.size)

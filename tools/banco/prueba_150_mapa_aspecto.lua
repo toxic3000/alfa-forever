@@ -109,6 +109,9 @@ local function piezasDe(z)
 end
 C_MapExplorationInfo = { GetExploredMapTextures = function(z) return piezasDe(z) end }
 N.PonerAjuste("mundo.detalle", true)
+-- (1.5.0: esta prueba es del estilo clásico, el arte de las zonas con sus máscaras; el terreno,
+-- el de fábrica desde que volvió, tiene la suya: prueba_150_terreno.lua)
+N.PonerAjuste("mundo.estiloMapa", "clasico")
 N.PonerAjuste("maps.reveal", "on")
 N.Datos("mundo").atajosVistos = true -- (la tarjeta «Así se usa» no tapa las capturas)
 Mu.Ventana.Abrir()
@@ -253,5 +256,6 @@ end)
 if Mu.Ventana.Cerrar then Mu.Ventana.Cerrar() elseif W then W:Hide() end
 N.PonerAjuste("mundo.detalle", nil)
 N.PonerAjuste("maps.reveal", nil)
+N.PonerAjuste("mundo.estiloMapa", nil)
 PASO("el ratón sigue siendo del jugador", function() TIEMPO(5) RATON_LIMPIO("al final") end)
 PRUEBA_FIN()

@@ -2,9 +2,19 @@
 
 ## 1.5.0 — Alfa, independiente (29/11/2026)
 
-Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y su arte son de Alfa. Sin Polestar ni ningún otro addon dentro. Y quedan hechas 298 de las 300 mejoras del camino 1.4.7–1.5.0 (las otras 2 pasan a la 1.5.1).
+Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y su arte son de Alfa. Ya no trae ni necesita Polestar ni ningún otro addon: lo único de otros que viaja son datos libres, con su crédito (VMaNGOS, CMaNGOS y el índice de mosaicos del terreno de TerrainWorldMap, MIT). Y quedan hechas 298 de las 300 mejoras del camino 1.4.7–1.5.0 (las otras 2 pasan a la 1.5.1).
 
 **Español**
+
+*Arreglos de lo que viste en el juego*
+- «Alfa_Bolsas se ha bloqueado…» al usar una poción: venía de «Comprar casilla» y «Banco del juego» en el banco de Alfa (también en la 1.4.6). Ya no pasa.
+- Recoger botín en combate con las bolsas de Alfa abiertas ya no bloquea nada: se reacomodan al terminar la pelea.
+- La flecha ya no te manda lejos por un objetivo cercano (como «El diplomático desaparecido»), y al revivir vuelve a tu guía.
+- La flecha dice el nombre del PNJ, y nunca el número de una misión mientras el juego trae su nombre.
+- Al entrar sin guía, Alfa te elige la de tu raza y nivel unos segundos después (nunca en combate).
+- La Enciclopedia abre al instante, arma su lista poco a poco y ya no le pide al servidor miles de objetos de golpe.
+- Los avisos de Alfa se distinguen sobre la interfaz del juego; tu ficha cabe completa y el lobo de Hoy dice «Tu ficha».
+- Entrar al juego y abrir las páginas pesa lo mismo o menos que en la 1.4.6.
 
 *Alfa, toda tuya*
 - Guías propias para subir del 1 al 60 en cada raza (también Skyborne), armadas por Alfa con los datos libres de VMaNGOS y CMaNGOS: menos cruces de continente y menos tiempo matando bichos.
@@ -12,7 +22,6 @@ Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y s
 - Las misiones disponibles se leen como el juego: basta una de las previas cuando el juego pide una.
 - Ventana, Ajustes, flecha, mapa, minimapa, raros, comodidades, grupo y mando, reescritos por Alfa con el mismo aspecto. Las texturas están dibujadas de nuevo con la paleta de Alfa.
 - Builds de talentos propios para las 9 clases. Si un talento no existe en Forever, «Aplicar» lo salta y te lo dice.
-- Alfa entra mucho más rápido: unos 45 ms en lugar de más de 160.
 - El instalador quita las piezas viejas (con respaldo). Si queda alguna cargada, Alfa la apaga al entrar y te avisa una vez.
 - Tus ajustes, tus misiones omitidas y fijadas, el historial de raros y tus tiempos de vuelo se conservan.
 
@@ -22,7 +31,9 @@ Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y s
 - En la ficha de un enemigo o PNJ: qué da, qué vende y qué suelta. El botín de los jefes viene con su porcentaje y «visto por ti».
 - «Prepárame» y «Entregar» de las mazmorras arman un plan en Mis planes.
 - Las marcas de misiones en el mapa y el minimapa siguen, dibujadas por Alfa.
-- Los mapas de Alfa recortan cada zona a su propia tierra al acercarte.
+- El mapa de Alfa vuelve a mostrar el terreno real del minimapa, de fábrica, como en la 1.4.6: montañas, ríos y tonos, sin costuras, con orillas suaves hacia el agua y las ciudades encima. El estilo «Clásico» sigue en el engrane del mapa.
+- Con el estilo «Clásico», los mapas de Alfa recortan cada zona a su propia tierra al acercarte.
+- Los nombres de las salidas de zona y de los portales ya no se enciman entre sí ni quedan bajo la tarjeta de ayuda del mapa.
 
 *Más amable*
 - Lya en tres niveles: «Acompáñame», «Lo importante» (de fábrica) o «Cuando la llame». Si ya habías elegido, se respeta.
@@ -37,13 +48,24 @@ Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y s
 
 **English**
 
+Alfa now walks on its own: its guides, map, arrow, windows, data and art are Alfa's. It no longer contains or needs Polestar or any other addon: the only third-party pieces it carries are free data, credited (VMaNGOS, CMaNGOS and the terrain tile index from TerrainWorldMap, MIT).
+
+*Fixes for what you saw in the game*
+- «Alfa_Bolsas has been blocked…» when using a potion: it came from «Buy slot» and «Game bank» in Alfa's bank (1.4.6 had it too). Fixed.
+- Looting in combat with Alfa's bags open no longer blocks anything: they rearrange when the fight ends.
+- The arrow no longer sends you far away for a nearby goal (like «The Missing Diplomat»), and after reviving it returns to your guide.
+- The arrow shows the NPC's name, and never a quest number while the game loads its name.
+- Logging in with no guide, Alfa picks the one for your race and level a few seconds later (never in combat).
+- The Encyclopedia opens instantly, builds its list bit by bit and no longer asks the server for thousands of items at once.
+- Alfa's notices stand out over the game's interface; your character card fits whole and the wolf on Today says «Your card».
+- Logging in and opening pages cost the same or less than in 1.4.6.
+
 *Alfa, all yours*
 - Alfa's own 1–60 leveling guides for every race (Skyborne too), built by Alfa from the free VMaNGOS and CMaNGOS data: fewer continent crossings and less grinding.
 - Alfa's own guide engine: the tracker, «My routes», «Close my quests» and profession guides run on it. New on the tracker: «‹» for the previous step, the mouse wheel, «Reopen» the last tab and pin or release a quest.
 - Available quests read prerequisites like the game: one previous quest is enough when the game asks for one.
 - Window, Settings, arrow, map, minimap, rares, conveniences, party and gamepad, rewritten by Alfa with the same look. Textures are newly drawn in Alfa's palette.
 - Alfa's own talent builds for the 9 classes. If a talent doesn't exist in Forever, «Apply» skips it and tells you.
-- Alfa loads much faster: about 45 ms instead of over 160.
 - The installer removes the old pieces (with a backup). If one is still loaded, Alfa turns it off at login and tells you once.
 - Your settings, skipped and pinned quests, rares history and flight times are kept.
 
@@ -53,7 +75,9 @@ Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y s
 - On an enemy or NPC tooltip: what it gives, sells and drops. Boss loot shows its % and «seen by you».
 - Dungeon «Prepare me» and «Hand in» build a plan in My plans.
 - Quest markers on the map and minimap remain, drawn by Alfa.
-- Alfa's maps crop each zone to its own land when zoomed in.
+- Alfa's map shows the minimap's real terrain again, by default, as in 1.4.6: mountains, rivers and tones, seamless, with soft edges towards the water and cities on top. The «Classic» style is still in the map's gear menu.
+- With the «Classic» style, Alfa's maps crop each zone to its own land when zoomed in.
+- Zone exit and portal names no longer overlap each other or hide under the map's help card.
 
 *Friendlier*
 - Lya in three levels: «Come along», «The important stuff» (default) or «When I call». Your earlier choice is kept.

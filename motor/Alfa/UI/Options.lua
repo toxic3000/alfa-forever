@@ -1078,6 +1078,7 @@ local function buildAbout(view)
 	bloque(T("Créditos y licencias"), T("Alfa lo hace toxic3000 para La Jauría. Es software libre (GPL-3.0) y su código está en github.com/toxic3000/alfa-forever.") .. "\n\n"
 		.. T("Alfa usa datos y piezas de estos proyectos libres, con sus avisos de autor y sus licencias incluidos en cada carpeta:") .. "\n"
 		.. T("• VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos de Alfa (misiones, PNJ, objetos, viajes y nodos de recolección), solo números y lugares.") .. "\n"
+		.. T("• TerrainWorldMap, de Dramacydal (MIT): la tabla de mosaicos del terreno del mapa.") .. "\n"
 		.. T("Alfa nació en 2026 sobre Polestar (GPL-3.0, The Polestar authors). Desde la 1.5.0 todo el código, los datos y el arte de Alfa son propios; gracias a Polestar por el punto de partida.") .. "\n"
 		.. T("• OpenMap, de OpenMap contributors (MIT): la forma de reconocer nombres con apellido y reino en La Jauría.") .. "\n"
 

@@ -182,6 +182,12 @@ M.EN = {
 	["El estilo del mapa (terreno como el minimapa, o el arte clásico) y la página Mundo, con todas las opciones del mapa."] = "The map style (terrain like the minimap, or the classic art) and the World page, with all the map options.",
 	-- 1.3.6
 	["Más opciones en la página Mundo"] = "More options on the World page",
+	-- 1.5.0: el estilo terreno volvió (los mosaicos del minimapa, como en la 1.4.6)
+	["Estilo del mapa"] = "Map style",
+	["Terreno, como el minimapa"] = "Terrain, like the minimap",
+	["Clásico, el arte pintado del juego"] = "Classic, the game's painted art",
+	["Este cliente no carga los mosaicos del minimapa: se ve el arte pintado."] = "This client does not load the minimap tiles: the painted art is shown.",
+	["Terreno: al acercarte se ve el suelo real del minimapa, con sus montañas, ríos y tonos. Clásico: solo el mapa pintado del juego."] = "Terrain: zooming in shows the minimap's real ground, with its mountains, rivers and tones. Classic: only the game's painted map.",
 	["Buscar cerca: vuelo, posada, banco…"] = "Search nearby: flight, inn, bank…",
 	["Abre el mapa del juego en esta misma zona. En combate el mapa del juego no se abre desde Alfa."] = "Opens the game's map on this same zone. In combat the game's map does not open from Alfa.",
 	["Deja solo lo esencial: tú, tu grupo, tus marcadores y el siguiente paso de la guía."] = "Leaves only the essentials: you, your group, your markers and the guide's next step.",

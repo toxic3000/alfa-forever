@@ -47,10 +47,16 @@ PASO("Niveles: sin la tabla del motor; mientras Alfa calcula, lo del juego", fun
 end)
 
 ---------------------------------------------------------------------------
-PASO("Mapa: sin terreno ni máscaras de otros; el detalle con lo propio", function()
+PASO("Mapa: sin máscaras de otros; el detalle con lo propio; el terreno, con su aviso", function()
   local Lz = Mu.Lienzo
-  REVISA(Lz.TerrenoRoto() and Lz.ArteDeZonas() and not Lz.Bordes, "el terreno por mosaicos sigue en el mapa")
-  REVISA(Mu.TERRENO == nil, "sigue la tabla de mosaicos de TerrainWorldMap")
+  -- (1.5.0, pedido de Toxic: el terreno por mosaicos volvió, de fábrica, como en la 1.4.6;
+  -- su tabla viaja con su aviso MIT y se revisa en prueba_150_terreno.lua)
+  REVISA(Lz.Bordes and type(Mu.TERRENO) == "table", "falta el terreno por mosaicos (TerrenoDatos.lua y Lz.Bordes)")
+  do
+    local h = io.open((os.getenv("ALFA_DIST") or "dist") .. "/Alfa_Mundo/LICENSE-TerrainWorldMap.txt", "rb")
+    REVISA(h, "la tabla de mosaicos viaja sin su aviso de licencia (LICENSE-TerrainWorldMap.txt)")
+    if h then h:close() end
+  end
   REVISA(type(Mu.TERRITORIOS) == "table", "falta la lista de máscaras propias (Territorios.lua)")
   local dist = os.getenv("ALFA_DIST") or "dist"
   local h = io.open(dist .. "/Alfa_Mundo/Media/Territorios/MapFeatherRound.tga", "rb")

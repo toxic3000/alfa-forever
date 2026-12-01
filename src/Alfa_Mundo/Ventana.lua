@@ -411,6 +411,7 @@ function V.Decir(texto, tono)
 		mensaje = CreateFrame("Frame", nil, vista)
 		mensaje:SetFrameLevel(vista:GetFrameLevel() + (Lz.NIVELES or 30) + 140)
 		mensaje:EnableMouse(false)
+		if Mc.NoTapar then Mc.NoTapar(mensaje) end
 		mensaje.caja = K.Caja(mensaje, { fondo = "panel", borde = "lineaFuerte", corte = K.CORTE.chico })
 		mensaje.Icono = K.Icono(mensaje, "ic-alerta", 14, "aviso")
 		mensaje.Icono:SetPoint("LEFT", mensaje, "LEFT", ESP.m, 0)
@@ -452,6 +453,7 @@ local function mostrarAtajos()
 		atajos = CreateFrame("Frame", nil, vista)
 		atajos:SetFrameLevel(vista:GetFrameLevel() + (Lz.NIVELES or 30) + 140)
 		atajos:EnableMouse(true)
+		if Mc.NoTapar then Mc.NoTapar(atajos) end -- (1.5.0: los nombres de los pines no quedan debajo)
 		atajos.caja = K.Caja(atajos, { fondo = "panel", borde = "acento", corte = K.CORTE.panel })
 		atajos.Icono = K.Icono(atajos, "ic-mapa", 16, "acento")
 		atajos.Icono:SetPoint("TOPLEFT", atajos, "TOPLEFT", ESP.base, -ESP.base)
@@ -704,12 +706,20 @@ local function botonCab(icono, ayuda, fn, texto)
 	return b
 end
 
--- El engrane: las opciones de Mundo (1.5.0: el estilo del mapa ya no se elige:
--- siempre el arte pintado del juego).
+-- El engrane: el estilo del mapa (terreno o clásico; 1.5.0: el terreno volvió) y las
+-- opciones de Mundo.
 local function menuAjustes(boton)
-	local opciones = { { valor = "opciones", texto = L["Más opciones en la página Mundo"], icono = "ic-ajustes" } }
-	K.Menu(boton, opciones, nil, function(v)
-		if v == "opciones" then N.Abrir("mundo") end
+	local opciones = {}
+	for _, o in ipairs(M.OpcionesEstilo and M.OpcionesEstilo() or {}) do opciones[#opciones + 1] = o end
+	if #opciones > 0 then opciones[#opciones + 1] = { separador = true } end
+	opciones[#opciones + 1] = { valor = "opciones", texto = L["Más opciones en la página Mundo"], icono = "ic-ajustes" }
+	local actual = N.Ajuste("mundo.estiloMapa") == "clasico" and "clasico" or "terreno"
+	K.Menu(boton, opciones, actual, function(v)
+		if v == "opciones" then
+			N.Abrir("mundo")
+		elseif v == "terreno" or v == "clasico" then
+			N.PonerAjuste("mundo.estiloMapa", v)
+		end
 	end, 280)
 	-- Junto al borde derecho de la ventana: el menú se abre hacia la izquierda.
 	local m = _G.AlfaKitMenu
@@ -818,6 +828,7 @@ local function construir()
 	zoom:SetPoint("BOTTOMRIGHT", vista, "BOTTOMRIGHT", -ESP.m, ESP.m)
 	-- Encima del lienzo y de los pines (Marcas: hasta ~100 sobre su capa).
 	zoom:SetFrameLevel(vista:GetFrameLevel() + (Lz.NIVELES or 30) + 130)
+	if Mc.NoTapar then Mc.NoTapar(zoom) end
 	F.Mas = botonZoom(zoom, "+", function() zoomEn(meta.z * 2) end, L["Acercar"])
 	F.Mas:SetPoint("TOP", zoom, "TOP", 0, 0)
 	F.Menos = botonZoom(zoom, "\226\128\147", function() zoomEn(meta.z / 2) end, L["Alejar"])

@@ -60,8 +60,11 @@ AVISOS = [
     ("Alfa_Viajes/LICENSE-VMaNGOS.txt", "la red de viaje propia de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa_Viajes/LICENSE-CMaNGOS.md", "la red de viaje propia de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
     ("Alfa_Viajes/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (viajes)"),
-    # 1.5.0 (paquete 5): Mundo sin OpenMap ni TerrainWorldMap; sus servicios, de VMaNGOS.
+    # 1.5.0 (paquete 5): Mundo sin OpenMap; sus servicios, de VMaNGOS.
     ("Alfa_Mundo/LICENSE-VMaNGOS.txt", "los servicios del mapa de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
+    # 1.5.0 (el mapa como en la 1.4.6, pedido de Toxic): el terreno volvió; su tabla de mosaicos
+    # (solo números: los fileID de los mosaicos del minimapa del cliente) es de TerrainWorldMap.
+    ("Alfa_Mundo/LICENSE-TerrainWorldMap.txt", "la tabla de mosaicos del terreno del mapa: TerrainWorldMap, de Dramacydal (MIT)"),
     ("Alfa_Mundo/LICENSE-CMaNGOS.md", "el mapa de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
     ("Alfa_Mundo/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (mapa)"),
     ("Alfa_Manada/LICENSE-OpenMap.txt", "la lógica de OpenMap en el mapa de la manada (MIT)"),
@@ -79,14 +82,16 @@ AVISOS += [(f"{p}/{lic}", f"las guías de Alfa ({p}): {que}") for p in GUIAS for
     ("LICENSE-VMaNGOS.txt", "VMaNGOS (GPL-2.0 o posterior)"), ("LICENSE-CMaNGOS.md", "CMaNGOS Classic-DB (GPL-3.0)"),
     ("COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard"))]
 # Lo que debe nombrar la página de créditos (motor/Alfa/UI/Options.lua, ya en el build): las bases
-# de datos, las letras y la historia con Polestar (abajo); OpenMap mientras Alfa_Manada traiga su aviso.
-# Shortest Path Forever, QuestieDB, pfQuest, GatherLite y TerrainWorldMap ya no viajan desde la 1.5.0.
+# de datos, las letras y la historia con Polestar (abajo); OpenMap mientras Alfa_Manada traiga su aviso
+# y TerrainWorldMap mientras Alfa_Mundo traiga el suyo (requeridos()).
+# Shortest Path Forever, QuestieDB, pfQuest y GatherLite ya no viajan desde la 1.5.0; TerrainWorldMap
+# volvió en la 1.5.0 con el terreno (su tabla de mosaicos, MIT): se pide mientras viaje su aviso.
 CREDITOS_SIN_POLESTAR = ["VMaNGOS", "CMaNGOS Classic-DB", "SIL Open Font License"]
 # 1.5.0 (oleada 3, decisión del coordinador): la historia de Alfa con Polestar se dice siempre, con
 # estas palabras (la página «Créditos y licencias» y CREDITOS.md): que no desaparezca sin avisar.
 HISTORIA_POLESTAR = ("Alfa nació en 2026 sobre Polestar (GPL-3.0, The Polestar authors). Desde la 1.5.0 todo el código, "
                      "los datos y el arte de Alfa son propios; gracias a Polestar por el punto de partida.")
-SOLO_CON_POLESTAR = ["Shortest Path Forever", "QuestieDB", "pfQuest", "GatherLite", "TerrainWorldMap"]
+SOLO_CON_POLESTAR = ["Shortest Path Forever", "QuestieDB", "pfQuest", "GatherLite"]
 # Lo que todavía viaja y viene de Polestar (GPL-3.0): su crédito y su GPL se quedan
 # mientras esta lista no esté vacía. Quien reescriba uno de cero (sin copiar) lo quita de
 # aquí; con la lista vacía el crédito pasa a «Alfa nació sobre Polestar» (docs/LEGAL.md).
@@ -133,6 +138,9 @@ PERMITIDOS = [
     ("src/Alfa_Comodidades/Mejoras.lua", {"Pawn"}, "convive con Pawn: con gear.hideForPawn las flechas de las bolsas son suyas"),
     # (1.5.0, paquete 5: Mundo, Recolección, la flecha y los avisos de transporte ya no nombran a nadie)
     ("src/Alfa_Manada/*.lua", {"OpenMap"}, "crédito: la lógica del mapa (MIT)"),
+    # 1.5.0: el terreno volvió; su tabla de mosaicos y el lienzo que la usa nombran de dónde sale.
+    ("src/Alfa_Mundo/TerrenoDatos.lua", {"TerrainWorldMap"}, "crédito: la tabla de mosaicos del terreno (MIT)"),
+    ("src/Alfa_Mundo/Lienzo.lua", {"TerrainWorldMap"}, "crédito: de dónde sale la tabla de mosaicos del terreno (MIT)"),
     ("src/Alfa_Rutas/Oficios*.lua", {"GatherLite"}, "comentarios viejos que nombran la base de antes (paquete de Rutas)"),
     ("motor/Alfa/UI/Options.lua", "*", "«Créditos y licencias» y la opción de la flecha de TomTom"),
     ("motor/Alfa/Interfaz/Textos.lua", "*", "el inglés de «Créditos y licencias» y de la importación de escalas de Pawn"),
@@ -160,6 +168,8 @@ TERCEROS = [
     ("src/Alfa_Mundo/ServiciosDatos.lua", "src/Alfa_Mundo/LICENSE-VMaNGOS.txt", "servicios del mapa de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Mundo/NivelesDatos.lua", "src/Alfa_Mundo/LICENSE-VMaNGOS.txt", "niveles de zona de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Mundo/NivelesDatos.lua", "src/Alfa_Mundo/LICENSE-CMaNGOS.md", "niveles de zona de Alfa desde CMaNGOS (GPL-3.0)"),
+    # 1.5.0: la tabla de mosaicos del terreno (TerrainWorldMap, MIT; tools/terreno.py la revisa)
+    ("src/Alfa_Mundo/TerrenoDatos.lua", "src/Alfa_Mundo/LICENSE-TerrainWorldMap.txt", "tabla de mosaicos del terreno desde TerrainWorldMap (MIT)"),
     ("src/Alfa_Datos/*.lua", "src/Alfa_Datos/LICENSE-CMaNGOS.md", "datos propios de Alfa desde CMaNGOS (GPL-3.0)"),
     ("src/Alfa_Datos/*.lua", "src/Alfa_Datos/LICENSE-VMaNGOS.txt", "datos propios de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Datos_Objetos/*.lua", "src/Alfa_Datos_Objetos/LICENSE-CMaNGOS.md", "catálogo de objetos de Alfa desde CMaNGOS (GPL-3.0)"),
@@ -402,6 +412,8 @@ def requeridos() -> list:
     out = list(CREDITOS_SIN_POLESTAR) + (["Polestar"] if hay_derivados else []) + [HISTORIA_POLESTAR]
     if (DIST / "Alfa_Manada" / "LICENSE-OpenMap.txt").exists():
         out.append("OpenMap")
+    if (DIST / "Alfa_Mundo" / "LICENSE-TerrainWorldMap.txt").exists():
+        out.append("TerrainWorldMap")
     return out
 
 

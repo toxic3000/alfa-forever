@@ -18,7 +18,7 @@ Pedido de Toxic: «no quiero que nos pase lo de Mastercraft (lo retiraron porque
 | **pfQuest** | shagu, MIT | Datos de misiones/PNJ/objetos (vía el motor). | Ninguno. | Mantener el crédito. |
 | **GatherLite** | Wuild, MIT | La base de nodos de recolección (`Alfa_Recoleccion`, `LICENSE-GatherLite.txt`). | Ninguno (MIT: copiar y modificar con el aviso). | Mantener el aviso. |
 | **OpenMap** | OpenMap contributors, MIT | Ideas y lógica del mapa continuo, reescritas con código propio; las máscaras de territorio y de ciudades (`vendor/Alfa_Mundo`, `LICENSE-OpenMap.txt`). | Muy bajo. Las máscaras son formas trazadas (sin color) sobre mapas de Blizzard; el arte del mapa es de Blizzard y Alfa no lo copia (lo pinta el cliente). | Mantener. Si alguna vez se quisiera cero dudas: Mundo funciona sin las máscaras (usa el arte del juego), solo pierde detalle fino. |
-| **TerrainWorldMap** | Dramacydal, MIT | La tabla de mosaicos del terreno (números, no imágenes). | Ninguno. | Mantener el aviso. |
+| **TerrainWorldMap** | Dramacydal, MIT | La tabla de mosaicos del terreno (números, no imágenes): `src/Alfa_Mundo/TerrenoDatos.lua`, con su aviso `LICENSE-TerrainWorldMap.txt` y `VENDOR.md`. Las imágenes son los mosaicos del minimapa del propio cliente, por su fileID. | Ninguno (MIT: copiar con el aviso). | Mantener el aviso y la línea en «Créditos y licencias» (`tools/legal.py` los pide mientras viaje el aviso; huella en `tools/huellas.json`; `tools/terreno.py` revisa la tabla). |
 | Letras Inter, Fira Sans, Open Sans | SIL OFL 1.1 | Las letras de Alfa. | Ninguno. | Mantener sus `*-OFL.txt`. |
 | ForeverLevelingBiS | Thunder, MIT | Datos de equipo (vía el motor). | Ninguno. | Mantener el crédito. |
 | Arte de Blizzard | Blizzard | Íconos del juego **por su ruta** (`Interface\Icons\...`): los dibuja el cliente del jugador; Alfa no los copia. | Ninguno (así funcionan todos los addons). | No extraer ni empaquetar arte del juego. |
@@ -54,7 +54,7 @@ Contestar con calma y rápido, y quitar lo que pidan aunque creamos tener razón
 | **Shortest Path Forever** (GPL-3.0-or-later) | No (era `Alfa_Nav*`; la navegación es `motor/Alfa/Viaje` con datos de VMaNGOS/CMaNGOS). | «Inspirado en». |
 | **pfQuest** (MIT) | No. | «Inspirado en». |
 | **GatherLite** (MIT) | No (la base de nodos es propia desde la 1.5.0). | Se quita. |
-| **TerrainWorldMap** (MIT) | No. | Se quita. |
+| **TerrainWorldMap** (MIT) | Sí, solo su tabla de mosaicos (`Alfa_Mundo/TerrenoDatos.lua`, 2,4 KB de números) con su aviso `LICENSE-TerrainWorldMap.txt`: se quitó en la primera versión de la 1.5.0 y volvió en la misma 1.5.0 con el estilo «terreno» del mapa (pedido de Toxic: el mapa como en la 1.4.6 o mejor). Ningún otro addon hace falta en el juego. | Se queda: «• TerrainWorldMap, de Dramacydal (MIT): la tabla de mosaicos del terreno del mapa.» (`tools/legal.py` lo pide mientras viaje su aviso). |
 | **OpenMap** (MIT) | Solo la idea de comparar nombres con apellido y reino en `Alfa_Manada` (código propio), con su aviso `LICENSE-OpenMap.txt`. | Se queda mientras viaje su aviso. |
 | Letras Inter, Fira Sans, Open Sans (OFL 1.1) | Sí, ahora desde `motor/Alfa/Media/Fonts` con sus `*-OFL.txt` (huellas en `tools/huellas.json`). | Se queda. |
 | Texturas de `Alfa/Media/Map`, `Nav` y `UI` que eran de Polestar | No: las 147 se dibujan de cero con `tools/texturas_alfa.py` (mismos nombres, tamaños y rejillas) y son de Alfa (GPL-3.0, como el resto). Ver «Texturas propias». | Ninguno (dibujo propio). |

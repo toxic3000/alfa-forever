@@ -35,7 +35,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 16.666 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 16.670 líneas
 Pruebas que lo usan (46): `prueba_148_bienvenida.lua`, `prueba_148_escritorio.lua`, `prueba_148_perfiles.lua`, `prueba_149_c.lua`, `prueba_150_recarga.lua`, `prueba_150_sin_polestar.lua`, `prueba_150_social.lua`, `prueba_150_ventana.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -510,8 +510,8 @@ Pruebas que lo usan (22): `prueba_146_mapa_botin.lua`, `prueba_146_podio.lua`, `
 - `Consejos/ZahurdaRajacieno.lua` — consejos por jefe para principiantes Zahúrda Rajacieno (razorfen-downs). Formato en LEEME.md
 - `Entregar.lua` — se los da a Alfa_Mazmorras al cargar (1.5.0, O57). Va al final del .toc: para entonces cada archivo de Consejos/ ya puso lo suyo en M.Consejos
 
-### `src/Alfa_Mundo/` — 40 archivos. 17.039 líneas
-Pruebas que lo usan (34): `prueba_150_mundo.lua`, `prueba_150_niveles_zona.lua`, `prueba_150_o3b_mapa.lua`, `prueba_150_o3b_marcos.lua`, `prueba_150_o3b_misionesmapa.lua`, `prueba_150_o3b_raros.lua`, `prueba_150_rendimiento_paginas.lua`, `prueba_150_territorios.lua` y más
+### `src/Alfa_Mundo/` — 41 archivos. 17.868 líneas
+Pruebas que lo usan (35): `prueba_150_niveles_zona.lua`, `prueba_150_o3b_mapa.lua`, `prueba_150_o3b_marcos.lua`, `prueba_150_o3b_misionesmapa.lua`, `prueba_150_o3b_raros.lua`, `prueba_150_rendimiento_paginas.lua`, `prueba_150_terreno.lua`, `prueba_150_territorios.lua` y más
 
 - `BotonViaje.lua` — el botón del hechizo de viaje bajo la flecha (1.5.0)
 - `Buscar.lua` — buscar un lugar por su nombre y la leyenda de las capas (1.3.9, mejora 78)
@@ -548,6 +548,7 @@ Pruebas que lo usan (34): `prueba_150_mundo.lua`, `prueba_150_niveles_zona.lua`,
 - `RejillaDatos.lua` — armado por tools/territorios.py con los mapas que Alfa midió en el juego (/alfa mapas). No se edita a mano. La rejilla de zonas de cada continente (qué zona…
 - `Servicios.lua` — tus entrenadores y tus provisiones en el mapa (1.4.0, mejoras 35 y 36)
 - `ServiciosDatos.lua` — armado por tools/servicios.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); no se edita a mano. Solo números: id del PNJ, a quién atiende (1…
+- `TerrenoDatos.lua` — qué mosaicos del minimapa tiene cada continente (datos). GENERADO desde TerrainWorldMap (MIT, Dramacydal; LICENSE-TerrainWorldMap.txt),…
 - `Territorios.lua` — armado por tools/territorios.py con los mapas que Alfa midió en el juego (/alfa mapas). No se edita a mano. Las zonas con máscara de su territorio…
 - `Textos.lua` — textos en inglés (el español es el idioma principal)
 - `Trayecto.lua` — tu camino en el mapa de Alfa
@@ -657,7 +658,7 @@ Pruebas que lo usan (18): `prueba_143_oro.lua`, `prueba_143_uxb.lua`, `prueba_14
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 81 archivos. 34.276 líneas
+### `src/Alfa_Rutas/` — 81 archivos. 34.300 líneas
 Pruebas que lo usan (63): `prueba_150_planes.lua`, `prueba_150_rendimiento_paginas.lua`, `prueba_150_rutas_datos.lua`, `prueba_150_titulos_fiel.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `AlSubir.lua` — las misiones que se abren al subir de nivel (1.4.2)
@@ -782,7 +783,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Reemplazos.lua` — qué ventanas y avisos del motor toma Alfa
 
-### `motor/Alfa/Interfaz/` — 5 archivos. 1.066 líneas
+### `motor/Alfa/Interfaz/` — 5 archivos. 1.067 líneas
 
 - `Textos.lua` — Textos de la interfaz propia del motor
 - `TextosAjustes.lua` — Textos de la ventana de Alfa y de la interfaz de la guía (1.5.0, oleada 3). Mismo formato que Textos.lua: la clave es el texto en español y aquí va su…
@@ -807,7 +808,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Toast.lua` — la tarjeta de un raro
 
-### `motor/Alfa/UI/` — 10 archivos. 5.331 líneas
+### `motor/Alfa/UI/` — 10 archivos. 5.332 líneas
 
 - `Bienvenida.lua` — cuándo sale la bienvenida
 - `Buscador.lua` — el buscador lleva a la Enciclopedia

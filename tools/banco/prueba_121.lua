@@ -1,7 +1,7 @@
 -- Prueba de la 1.2.1, el mapa (tools/prueba.py la corre con las demás prueba_*.lua):
---   * 1.5.0: el terreno por mosaicos ya no viene (el mapa es el arte pintado, de
---     una pieza) y sus orillas propias están en el paquete; una tanda de texturas
---     que espera a una que no llega aparece sola, sin dejar un hueco;
+--   * 1.5.0: el terreno por mosaicos volvió (de fábrica, como en la 1.4.6: del
+--     continente directo al terreno) y sus orillas propias están en el paquete; una
+--     tanda de texturas que espera a una que no llega aparece sola, sin dejar un hueco;
 --   * con el estilo clásico el arte de cada zona sigue; las zonas siguen
 --     contando como a la vista para los demás módulos;
 --   * la ruta de la flecha se dibuja en el mapa de Alfa, con el aro del
@@ -65,12 +65,12 @@ local function enKalimdor(x, y)
   return { c, wx, wy }
 end
 
-step("terreno: ya no viene; el mapa es el pintado del juego, de una pieza", function()
-  if Lz.Bordes then error("sigue el código del terreno por mosaicos") end
-  if not Lz.TerrenoRoto() then error("el terreno debería decir que no viene") end
+step("terreno: de vuelta (1.5.0, como en la 1.4.6): del continente directo al terreno", function()
+  if not Lz.Bordes then error("falta el código del terreno por mosaicos") end
   A.Set("mundo.estiloMapa", "terreno")
   Lz.Estilo()
-  if not Lz.ArteDeZonas() then error("con el estilo «terreno» guardado, el arte de las zonas debe verse") end
+  if Lz.TerrenoRoto() then error("el terreno dice que no se puede ver") end
+  if Lz.ArteDeZonas() then error("con el estilo «terreno» se pintan las piezas de las zonas (pedazos pegados)") end
 end)
 
 step("las orillas y los trazos propios están en el paquete", function()
@@ -82,7 +82,8 @@ step("las orillas y los trazos propios están en el paquete", function()
   end
   for i = 1, 15 do
     local h = io.open(dist .. "/Alfa_Mundo/Media/Borde/borde-" .. i .. ".tga", "rb")
-    if h then h:close() error("quedó la máscara del terreno borde-" .. i .. ".tga") end
+    if not h then error("falta la orilla del terreno borde-" .. i .. ".tga (tools/bordes.py)") end
+    h:close()
   end
 end)
 

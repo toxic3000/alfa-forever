@@ -11,6 +11,7 @@ Alfa lo hace toxic3000 para La Jauría. Es software libre (GPL-3.0) y su código
 Alfa usa datos y piezas de estos proyectos libres, con sus avisos de autor y sus licencias incluidos en cada carpeta:
 
 - VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0): los datos de Alfa (misiones, PNJ, objetos, viajes y nodos de recolección), solo números y lugares.
+- TerrainWorldMap, de Dramacydal (MIT): la tabla de mosaicos del terreno del mapa.
 
 Alfa nació en 2026 sobre Polestar (GPL-3.0, The Polestar authors). Desde la 1.5.0 todo el código, los datos y el arte de Alfa son propios; gracias a Polestar por el punto de partida.
 
@@ -30,6 +31,7 @@ Alfa is made by toxic3000 for La Jauría. It is free software (GPL-3.0) and its 
 Alfa uses data and pieces from these free projects, with their author notices and licenses included in each folder:
 
 - VMaNGOS (GPL-2.0 or later) and CMaNGOS Classic-DB (GPL-3.0): Alfa's data (quests, NPCs, items, travel and gathering nodes), only numbers and places.
+- TerrainWorldMap, by Dramacydal (MIT): the map terrain tile table.
 
 Alfa was born in 2026 on Polestar (GPL-3.0, The Polestar authors). Since 1.5.0 all of Alfa's code, data and art are its own; thanks to Polestar for the starting point.
 
@@ -63,6 +65,7 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks of Blizzar
 | `Alfa_Viajes/LICENSE-CMaNGOS.md` | la red de viaje propia de Alfa: CMaNGOS Classic-DB (GPL-3.0) |
 | `Alfa_Viajes/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (viajes) |
 | `Alfa_Mundo/LICENSE-VMaNGOS.txt` | los servicios del mapa de Alfa: VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Mundo/LICENSE-TerrainWorldMap.txt` | la tabla de mosaicos del terreno del mapa: TerrainWorldMap, de Dramacydal (MIT) |
 | `Alfa_Mundo/LICENSE-CMaNGOS.md` | el mapa de Alfa: CMaNGOS Classic-DB (GPL-3.0) |
 | `Alfa_Mundo/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (mapa) |
 | `Alfa_Manada/LICENSE-OpenMap.txt` | la lógica de OpenMap en el mapa de la manada (MIT) |

@@ -234,6 +234,7 @@ end
 
 local function poner(f, x, y)
 	fijar(f, x, y)
+	f.amX, f.amY = x, y
 	f:Show()
 end
 
@@ -422,10 +423,15 @@ N.Kit.AlCambiarEstilo(function()
 	for _, e in pairs(etiquetas) do colorEtiqueta(e) end
 end)
 
+-- (1.5.0) dónde quedó cada nombre de zona en la vista: los nombres de las salidas y
+-- los portales no se les enciman (acomodarNombres). Plano: x0, y0, x1, y1, ...
+local cajasZona, nCajasZona = {}, 0
+
 local function dibujarEtiquetas(z)
 	local nombres = N.Ajuste("mundo.nombres") ~= false
 	local niveles = N.Ajuste("maps.zoneLevels") and true or false
 	local n = 0
+	nCajasZona = 0
 	local a = rampa(z, ETIQUETAS[1], ETIQUETAS[2]) * (1 - rampa(z, ETIQUETAS[3], ETIQUETAS[4]))
 	if (nombres or niveles) and a > 0.01 then
 		local o = vistaAhora
@@ -455,23 +461,271 @@ local function dibujarEtiquetas(z)
 						else
 							e.Niveles:SetText("")
 						end
+						-- (lo que miden, una vez por texto: para tu marca y para los nombres de los pines)
+						local wN, wL = e.Nombre:GetStringWidth() or 0, e.Niveles:GetStringWidth() or 0
+						e.amMitad = math.max(wN, wL) / 2
+						e.amArriba = (wN > 0) and ((e.Nombre:GetStringHeight() or 12) + 1) or 0
+						e.amAbajo = (wL > 0) and ((e.Niveles:GetStringHeight() or 12) + 1) or 0
 					end
 					e:SetAlpha(a)
 					-- Tu marca sobre el nombre («Durotar» se leía «D…r»): el nombre baja a
 					-- quedar justo debajo de ella.
 					if jx then
-						local mitad = math.max(e.Nombre:GetStringWidth() or 0, e.Niveles:GetStringWidth() or 0) / 2 + 18
+						local mitad = (e.amMitad or 0) + 18
 						if math.abs(x - jx) < mitad and y - jy > -JUNTO_YO and y - jy < JUNTO_YO then
 							y = jy + JUNTO_YO
 						end
 					end
 					fijar(e, x, y)
 					e:Show()
+					local mitad = e.amMitad or 0
+					if mitad > 0 then
+						local i = nCajasZona * 4
+						cajasZona[i + 1], cajasZona[i + 2] = x - mitad, y - (e.amArriba or 0)
+						cajasZona[i + 3], cajasZona[i + 4] = x + mitad, y + (e.amAbajo or 0)
+						nCajasZona = nCajasZona + 1
+					end
 				end
 			end
 		end
 	end
 	for i = n + 1, #etiquetas do etiquetas[i]:Hide() end
+end
+
+---------------------------------------------------------------------------
+-- 1.5.0 (mapa): los nombres de las salidas y los portales nunca se enciman
+---------------------------------------------------------------------------
+-- «Hacia Ventormenta» y «Hacia Bosque de Elwynn (niv. 1–11)» salían uno sobre otro, y
+-- uno debajo de la tarjeta «Así se usa». Ahora, de lo más importante a lo menos
+-- (prioridad del pin y, si empatan, el más cerca del centro), cada nombre prueba
+-- abajo de su pin (lo de siempre), arriba, a la derecha y a la izquierda: se queda en
+-- el primer lugar que cabe en la vista sin tocar otro nombre (de zona o de pin) ni
+-- un marco de encima (Mc.NoTapar: la tarjeta de atajos, la ficha del viaje, el zoom).
+-- Si no cabe en ninguno, ese nombre no sale (el pin sí; su cuadro lo dice).
+local tapan = {}
+function Mc.NoTapar(f)
+	if not f then return end
+	for _, o in ipairs(tapan) do if o == f then return end end
+	tapan[#tapan + 1] = f
+end
+
+local HOLGURA = 2 -- unidades de la vista entre dos nombres
+local puestos, nPuestos = {}, 0 -- nombres ya puestos (plano x0, y0, x1, y1)
+local nombrados = {}           -- pines con nombre a la vista (reusada)
+local LADOS = { "abajo", "arriba", "derecha", "izquierda", "abajoDer", "arribaDer", "abajoIzq", "arribaIzq" }
+
+-- salvo: la caja (1..n) que no cuenta (el ícono del propio pin)
+local function choca(x0, y0, x1, y1, lista, n, salvo)
+	for i = 0, n - 1 do
+		local j = i * 4
+		if i + 1 ~= salvo and x0 < lista[j + 3] + HOLGURA and lista[j + 1] - HOLGURA < x1 and y0 < lista[j + 4] + HOLGURA and lista[j + 2] - HOLGURA < y1 then return true end
+	end
+	return false
+end
+-- El ícono de cada pin con nombre y su flechita (`rumbo`, la de una salida de zona), dos cajas
+-- por pin (plano x0, y0, x1, y1): mejor no taparlos.
+local iconos = {}
+
+-- El rectángulo de un marco en la vista (x0, y0, x1, y1; y hacia abajo) | nil
+local function enVista(f)
+	if not (f and f.IsVisible and f:IsVisible() and vista) then return nil end
+	local l, b, w, h = f:GetRect()
+	local vl, vt = vista:GetLeft(), vista:GetTop()
+	if not (l and w and vl and vt) then return nil end
+	local r = (f:GetEffectiveScale() or 1) / (vista:GetEffectiveScale() or 1)
+	return l * r - vl, vt - (b + h) * r, (l + w) * r - vl, vt - b * r
+end
+
+local obstaculos, nObstaculos = {}, 0
+local function juntarObstaculos()
+	nObstaculos = 0
+	for _, f in ipairs(tapan) do
+		local x0, y0, x1, y1 = enVista(f)
+		if x0 then
+			local i = nObstaculos * 4
+			obstaculos[i + 1], obstaculos[i + 2], obstaculos[i + 3], obstaculos[i + 4] = x0, y0, x1, y1
+			nObstaculos = nObstaculos + 1
+		end
+	end
+end
+
+-- La caja del nombre de un pin en (x, y) del lado `lado`. -> x0, y0, x1, y1
+local function cajaNombre(lado, x, y, mw, mh, w, h)
+	if lado == "abajo" then return x - w / 2, y + mh + 1, x + w / 2, y + mh + 1 + h end
+	if lado == "arriba" then return x - w / 2, y - mh - 1 - h, x + w / 2, y - mh - 1 end
+	if lado == "derecha" then return x + mw + 2, y - h / 2, x + mw + 2 + w, y + h / 2 end
+	if lado == "izquierda" then return x - mw - 2 - w, y - h / 2, x - mw - 2, y + h / 2 end
+	-- las esquinas: el nombre arranca en la esquina del ícono
+	local dx, dy = mw * 0.7, mh * 0.7
+	if lado == "abajoDer" then return x + dx, y + dy, x + dx + w, y + dy + h end
+	if lado == "arribaDer" then return x + dx, y - dy - h, x + dx + w, y - dy end
+	if lado == "abajoIzq" then return x - dx - w, y + dy, x - dx, y + dy + h end
+	return x - dx - w, y - dy - h, x - dx, y - dy
+end
+
+local function anclarNombre(f, lado)
+	if f.amLado == lado then return end
+	f.amLado = lado
+	local fs = f.nombre
+	fs:ClearAllPoints()
+	local dx, dy = (f.amMW or 6) * 0.7, (f.amMH or 6) * 0.7
+	if lado == "abajo" then fs:SetPoint("TOP", f, "BOTTOM", 0, -1)
+	elseif lado == "arriba" then fs:SetPoint("BOTTOM", f, "TOP", 0, 1)
+	elseif lado == "derecha" then fs:SetPoint("LEFT", f, "RIGHT", 2, 0)
+	elseif lado == "izquierda" then fs:SetPoint("RIGHT", f, "LEFT", -2, 0)
+	elseif lado == "abajoDer" then fs:SetPoint("TOPLEFT", f, "CENTER", dx, -dy)
+	elseif lado == "arribaDer" then fs:SetPoint("BOTTOMLEFT", f, "CENTER", dx, dy)
+	elseif lado == "abajoIzq" then fs:SetPoint("TOPRIGHT", f, "CENTER", -dx, -dy)
+	else fs:SetPoint("BOTTOMRIGHT", f, "CENTER", -dx, dy) end
+end
+
+local function antes(a, b)
+	if a.amPrio ~= b.amPrio then return a.amPrio > b.amPrio end
+	if a.amCentro ~= b.amCentro then return a.amCentro < b.amCentro end
+	return (a.amClave or "") < (b.amClave or "")
+end
+
+-- Lo que mide un pin con nombre y su nombre, una vez por cada vez que se viste (el pin
+-- de otra capa o de otro tamaño se mide de nuevo).
+local function medir(f)
+	if f.amMedido == f.amPin and f.amMedidoZ == f.amZ then return end
+	f.amMedido, f.amMedidoZ, f.amLado = f.amPin, f.amZ, nil
+	f.amMW, f.amMH = (f:GetWidth() or 12) / 2, (f:GetHeight() or 12) / 2
+	local fs = f.nombre
+	local w, h = fs:GetStringWidth() or 0, fs:GetStringHeight() or 0
+	if not (h > 0) then local _, t = fs:GetFont() h = (t or 10) + 2 end
+	f.amNW, f.amNH = w, h
+	-- sobre el terreno (un suelo con mucho detalle) el nombre lleva, además del
+	-- contorno, una sombra: se lee sobre cualquier tono
+	if fs.SetShadowOffset then
+		fs:SetShadowOffset(1, -1)
+		fs:SetShadowColor(0, 0, 0, 0.9)
+	end
+end
+
+-- Cuánto tapa la caja los íconos de los otros pines con nombre y las flechitas de todos
+-- (área, con la holgura). salvo: el pin del nombre (su ícono no cuenta; su flechita sí).
+local function tapaIconos(x0, y0, x1, y1, n, salvo)
+	local a = 0
+	for i = 0, 2 * n - 1 do
+		if i + 1 ~= 2 * salvo - 1 then
+			local j = i * 4
+			local w = min(x1, iconos[j + 3] + HOLGURA) - max(x0, iconos[j + 1] - HOLGURA)
+			local h = min(y1, iconos[j + 4] + HOLGURA) - max(y0, iconos[j + 2] - HOLGURA)
+			if w > 0 and h > 0 then a = a + w * h end
+		end
+	end
+	return a
+end
+
+local function acomodarNombres()
+	local o = vistaAhora
+	if not o then return end
+	local n = 0
+	for _, deCapa in pairs(usados) do
+		for _, f in pairs(deCapa) do
+			if f.amPin and f.nombre and f.amX and f:IsShown() and f.nombre:IsShown() then
+				n = n + 1
+				nombrados[n] = f
+				local p = f.amPin
+				f.amPrio = tonumber(p.priority) or 0
+				local dx, dy = f.amX - o.vw / 2, f.amY - o.vh / 2
+				f.amCentro = dx * dx + dy * dy
+				f.amClave = p.etiqueta
+			end
+		end
+	end
+	for i = n + 1, #nombrados do nombrados[i] = nil end
+	nPuestos = 0
+	if n == 0 then return end
+	table.sort(nombrados, antes)
+	juntarObstaculos()
+	for i = 1, n do
+		local f = nombrados[i]
+		medir(f)
+		local j = (i - 1) * 8
+		iconos[j + 1], iconos[j + 2], iconos[j + 3], iconos[j + 4] = f.amX - f.amMW, f.amY - f.amMH, f.amX + f.amMW, f.amY + f.amMH
+		local r = f.amPin.rumbo
+		if type(r) == "number" and f.rumbo and f.rumbo:IsShown() then
+			-- (como Pines.Vestir: a tam * 0,95 del centro, hacia arriba con 0; en la vista, y hacia abajo)
+			local t = (f.amTam or 12) * 0.95
+			local cx, cy = f.amX - math.sin(r) * t, f.amY - math.cos(r) * t
+			iconos[j + 5], iconos[j + 6], iconos[j + 7], iconos[j + 8] = cx - t / 2, cy - t / 2, cx + t / 2, cy + t / 2
+		else
+			iconos[j + 5], iconos[j + 6], iconos[j + 7], iconos[j + 8] = -1e9, -1e9, -1e9, -1e9
+		end
+	end
+	for i = 1, n do
+		local f = nombrados[i]
+		local w, h, mw, mh = f.amNW, f.amNH, f.amMW, f.amMH
+		-- El primer lado (en orden) que cabe sin tocar otro nombre, un marco de encima ni
+		-- el ícono de otro pin con nombre; si ninguno, el que menos tape esos íconos (un
+		-- nombre nunca sobre otro nombre).
+		local elegido, menos, ex0, ey0, ex1, ey1
+		for _, lado in ipairs(LADOS) do
+			local x0, y0, x1, y1 = cajaNombre(lado, f.amX, f.amY, mw, mh, w, h)
+			if x0 >= 0 and y0 >= 0 and x1 <= o.vw and y1 <= o.vh
+				and not choca(x0, y0, x1, y1, puestos, nPuestos)
+				and not choca(x0, y0, x1, y1, cajasZona, nCajasZona)
+				and not choca(x0, y0, x1, y1, obstaculos, nObstaculos) then
+				local tapa = tapaIconos(x0, y0, x1, y1, n, i)
+				if not menos or tapa < menos then
+					elegido, menos, ex0, ey0, ex1, ey1 = lado, tapa, x0, y0, x1, y1
+					if tapa == 0 then break end
+				end
+			end
+		end
+		if elegido then
+			local k = nPuestos * 4
+			puestos[k + 1], puestos[k + 2], puestos[k + 3], puestos[k + 4] = ex0, ey0, ex1, ey1
+			nPuestos = nPuestos + 1
+			anclarNombre(f, elegido)
+		else
+			f.nombre:Hide()
+		end
+	end
+end
+
+-- Para el banco: los nombres a la vista que se enciman entre sí, con un nombre de zona
+-- o con un marco de encima. -> { "«a» y «b»", ... }
+function Mc.NombresEncimados()
+	local out = {}
+	local cajas = {}
+	for _, deCapa in pairs(usados) do
+		for _, f in pairs(deCapa) do
+			if f:IsShown() and f.nombre and f.nombre:IsShown() then
+				local x0, y0, x1, y1 = enVista(f.nombre)
+				if x0 then cajas[#cajas + 1] = { x0, y0, x1, y1, f.nombre:GetText() } end
+			end
+		end
+	end
+	for _, e in ipairs(etiquetas) do
+		if e:IsShown() then
+			for _, fs in ipairs({ e.Nombre, e.Niveles }) do
+				local t = fs:GetText()
+				local x0, y0, x1, y1 = enVista(fs)
+				if t and t ~= "" and x0 and x1 - x0 > 1 then cajas[#cajas + 1] = { x0, y0, x1, y1, t, zona = true } end
+			end
+		end
+	end
+	for i = 1, #cajas do
+		local a = cajas[i]
+		for j = i + 1, #cajas do
+			local b = cajas[j]
+			if not (a.zona and b.zona) and a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4] then
+				out[#out + 1] = "«" .. tostring(a[5]) .. "» y «" .. tostring(b[5]) .. "»"
+			end
+		end
+		if not a.zona then
+			for _, f in ipairs(tapan) do
+				local x0, y0, x1, y1 = enVista(f)
+				if x0 and a[1] < x1 and x0 < a[3] and a[2] < y1 and y0 < a[4] then
+					out[#out + 1] = "«" .. tostring(a[5]) .. "» bajo un marco del mapa"
+				end
+			end
+		end
+	end
+	return out
 end
 
 -- Tu marca en el mapa (se arma más abajo, en «Tú y tu grupo»); declarada aquí para que
@@ -748,6 +1002,7 @@ function Mc.Colocar(cu, cv, k, vw, vh, z)
 	paso(dibujarEtiquetas, z)
 	paso(dibujarMotor, z, tam)
 	paso(soltarSinVer)
+	paso(acomodarNombres)
 	paso(dibujarGrupo)
 	paso(dibujarYo)
 end

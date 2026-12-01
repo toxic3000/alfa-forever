@@ -9,10 +9,17 @@
   borde-ciudad.tga      (1.5.0) el mapa de una ciudad sobre su zona: un óvalo
                         suave, lleno en el centro y que se desvanece hacia sus
                         cuatro lados (antes, una textura de otro addon).
+  borde-<n>.tga         (1.2.1; de vuelta en la 1.5.0 con el terreno) un mosaico
+                        del minimapa que da a un hueco (no hay mosaico al lado)
+                        se funde hacia ese lado: n es la suma de los lados que dan
+                        a un hueco (N = 1, E = 2, S = 4, O = 8), del 1 al 15.
+                        Lienzo.lua (Lz.Bordes) elige cuál. 1.5.0: más ancho y con
+                        una curva más suave (abajo está el agua de Alfa, no el arte
+                        del juego), y la esquina entre dos lados abiertos redonda
+                        (antes, en punta).
 
 Blanco con alfa (y el mismo valor en el color, por si el cliente lee otro
-canal). Lienzo.lua las usa como máscara (CLAMPTOBLACKADDITIVE). 1.5.0: ya no
-hay terreno por mosaicos del minimapa, así que las 15 de sus orillas se fueron.
+canal). Lienzo.lua las usa como máscara (CLAMPTOBLACKADDITIVE).
 
 Y (1.5.0) los trazos de tu camino en el mapa de Alfa (Trayecto.lua), en
 Media/Ruta/: punto.tga (un punto suave), aro.tga (el aro del destino) y
@@ -33,11 +40,45 @@ ANCHO_CONT = 0.07
 LADO_CIUDAD = 128
 LLENO_CIUDAD = 0.72   # radio (de 0 a 1 desde el centro) que queda lleno (1.5.0: era 0,58)
 FIN_CIUDAD = 0.99     # radio donde ya no se ve nada
+LADO_TERRENO = 64     # texeles de la máscara de un mosaico (potencia de dos)
+ANCHO_TERRENO = 0.3   # parte del mosaico que ocupa el difuminado de cada lado (1.4.6: 0,22)
 
 
 def suave(t):
     t = max(0.0, min(1.0, t))
     return t * t * (3 - 2 * t)
+
+
+def mas_suave(t):
+    """La curva de Perlin (6t^5 - 15t^4 + 10t^3): sin escalón visible al empezar ni al terminar."""
+    t = max(0.0, min(1.0, t))
+    return t * t * t * (t * (t * 6 - 15) + 10)
+
+
+def terreno(x, y, n):
+    """Un mosaico del terreno con los lados n (N = 1, E = 2, S = 4, O = 8) abiertos al agua.
+    x, y: el centro del texel en 0..1, y hacia abajo. Cada lado abierto se funde a lo largo
+    de ANCHO_TERRENO; donde se juntan dos lados abiertos, la esquina se redondea (la
+    distancia a las dos orillas, no su producto: antes la esquina salía en punta)."""
+    d = {}
+    if n & 1:
+        d["n"] = y
+    if n & 2:
+        d["e"] = 1 - x
+    if n & 4:
+        d["s"] = 1 - y
+    if n & 8:
+        d["o"] = x
+    a = 1.0
+    for dist in d.values():
+        a = min(a, mas_suave(dist / ANCHO_TERRENO))
+    for v, h in (("n", "e"), ("e", "s"), ("s", "o"), ("o", "n")):
+        if v in d and h in d:
+            dv, dh = d[v] / ANCHO_TERRENO, d[h] / ANCHO_TERRENO
+            if dv < 1 and dh < 1:
+                # dentro del cuadro de la esquina: un arco (siempre por debajo de los dos lados)
+                a = min(a, mas_suave(1 - math.hypot(1 - dv, 1 - dh)))
+    return a
 
 
 def continente(x, y):
@@ -114,16 +155,15 @@ def main():
     guardar("borde-continente.tga", LADO_CONT, continente)
     guardar("borde-ciudad.tga", LADO_CIUDAD, ciudad)
     mar()
-    # Las de los mosaicos del terreno (borde-1..15) ya no se usan.
+    # Las orillas de los mosaicos del terreno (1.5.0: de vuelta).
     for n in range(1, 16):
-        viejo = DESTINO / f"borde-{n}.tga"
-        if viejo.exists():
-            viejo.unlink()
+        guardar(f"borde-{n}.tga", LADO_TERRENO, lambda x, y, n=n: terreno(x, y, n))
     RUTA.mkdir(parents=True, exist_ok=True)
     guardar("punto.tga", 32, punto, RUTA)
     guardar("aro.tga", 64, aro, RUTA)
     guardar("linea-suave.tga", 16, linea, RUTA)
-    print(f"OK {DESTINO.relative_to(RAIZ)}: la del continente y la de las ciudades; {RUTA.relative_to(RAIZ)}: los trazos")
+    print(f"OK {DESTINO.relative_to(RAIZ)}: la del continente, la de las ciudades y las 15 del terreno; "
+          f"{RUTA.relative_to(RAIZ)}: los trazos")
 
 
 if __name__ == "__main__":

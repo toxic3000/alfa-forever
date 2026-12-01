@@ -39,6 +39,9 @@ end)
 
 PASO("el arte de una zona sale recortado con su máscara", function()
   N.PonerAjuste("mundo.detalle", true)
+  -- (1.5.0: las máscaras son del estilo clásico; con el terreno, el de fábrica, se ven los
+  -- mosaicos del minimapa: prueba_150_terreno.lua)
+  N.PonerAjuste("mundo.estiloMapa", "clasico")
   Mu.Ventana.Abrir()
   TIEMPO(3)
   local W = rawget(_G, "AlfaMundoMapa")
@@ -67,6 +70,7 @@ PASO("el arte de una zona sale recortado con su máscara", function()
   REVISA(#usadas > 0, "ninguna zona del mapa usó su máscara de territorio")
   if Mu.Ventana.Cerrar then Mu.Ventana.Cerrar() elseif W then W:Hide() end
   N.PonerAjuste("mundo.detalle", nil)
+  N.PonerAjuste("mundo.estiloMapa", nil)
 end)
 
 PASO("el ratón sigue siendo del jugador", function() TIEMPO(5) RATON_LIMPIO("al final") end)

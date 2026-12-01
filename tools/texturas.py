@@ -94,7 +94,9 @@ def revisar_archivo(archivo: pathlib.Path, addon: str) -> list:
                     if existe(v) is False:
                         mal(v, "la textura")
                 elif pegado and pegado.group(1) in vars_media:
-                    if existe(vars_media[pegado.group(1)] + v) is False:
+                    # (un prefijo que se completa al usarlo, MEDIA .. "Borde\\borde-", no se revisa:
+                    # igual que una ruta completa que termina en «\» o «-»)
+                    if not v.endswith(("\\", "-")) and existe(vars_media[pegado.group(1)] + v) is False:
                         mal(v, f"{pegado.group(1)} ..")
                 elif not antes.rstrip().endswith(".."):
                     if CORTO_UI.match(v) and existe("Interface\\AddOns\\Alfa\\Media\\UI\\" + v) is False:
