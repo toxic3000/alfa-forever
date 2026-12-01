@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.2 : des chemins complets", "items": ["**Monter le Dépeçage :** Alfa cherche la zone avec le plus de bêtes qui te donnent encore des points et la flèche t'emmène là où elles sont le plus nombreuses.", "**Plus de détours inutiles :** si un lieu n'est pas accessible à pied depuis là où tu es, la flèche le sait tout de suite et te fait passer par un autre chemin.", "**L'île de Zephras** a maintenant sa carte à pied : la flèche y contourne aussi les collines et l'eau.", "**Depuis la 1.5.1 :** services, prochaines étapes et un bouton pour te suivre sur la carte, et une flèche qui reste sur le lieu choisi."]}
+    "mapa": {"titulo": "La 1.5.3 : la chasse complète", "items": ["**Emmène-moi à l'île de Zephras :** la flèche t'emmène au dirigeable de Mulgore ou de la forêt des Pins-Argentés, et retour.", "**Tournée de chasse :** « Monter le Dépeçage » passe par les meilleurs coins de la zone, l'un après l'autre.", "**Les bêtes de Forever :** Alfa apprend en jeu lesquelles se dépècent et les ajoute à ta chasse.", "**Depuis la 1.5.2 :** la flèche sait tout de suite quand il n'y a pas de chemin à pied et te fait passer ailleurs."]}
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.5.2: caminhos completos", "items": ["**Subir Esfolamento:** o Alfa busca a zona com mais feras que ainda te dão pontos e a seta te leva aonde há mais delas juntas.", "**Sem voltas à toa:** se um lugar não pode ser alcançado a pé de onde você está, a seta sabe na hora e te leva por outro caminho.", "**A Ilha Zephras** agora tem seu mapa a pé: a seta contorna morros e água lá também.", "**Desde a 1.5.1:** serviços, próximos passos e um botão para te seguir no mapa, e uma seta que fica no lugar que você escolheu."]}
+    "mapa": {"titulo": "A 1.5.3: a caça completa", "items": ["**Leve-me à Ilha Zephras:** a seta te leva à aeronave de Mulgore ou da Floresta de Pinhaprata, e de volta.", "**Volta de caça:** \"Subir Esfolamento\" passa pelos melhores pontos da zona, um após o outro.", "**As feras do Forever:** o Alfa aprende no jogo quais podem ser esfoladas e as soma à sua caça.", "**Desde a 1.5.2:** a seta sabe na hora quando não há caminho a pé e te leva por outro lado."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",

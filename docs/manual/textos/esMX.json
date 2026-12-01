@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.2: caminos completos", "items": ["**Subir Desuello:** Alfa busca la zona con más bestias que todavía te dan puntos y la flecha te lleva a donde hay más juntas.", "**Sin vueltas en vano:** si a un lugar no se llega a pie desde donde estás, la flecha lo sabe al instante y te lleva por otro lado.", "**La Isla Zephras** ya tiene su mapa a pie: la flecha rodea cerros y agua también ahí.", "**Desde la 1.5.1:** «Servicios», «Pasos que siguen» y «Seguirme» en el mapa, y la flecha que se queda en el lugar que elegiste."]}
+    "mapa": {"titulo": "La 1.5.3: la caza completa", "items": ["**Llévame a la Isla Zephras:** la flecha te lleva a la nave de Mulgore o a la del Bosque de Argénteos, y de vuelta.", "**Vuelta de caza:** «Subir Desuello» pasa por los mejores cotos de la zona, uno tras otro.", "**Las bestias de Forever:** Alfa aprende en el juego cuáles se desuellan y las suma a tu caza.", "**Desde la 1.5.2:** la flecha sabe al instante cuándo no hay paso a pie y te lleva por otro lado."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",

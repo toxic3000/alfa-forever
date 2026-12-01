@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.5.2: complete paths", "items": ["**Level Skinning:** Alfa finds the zone with the most beasts that still give you points and the arrow takes you to where most of them are together.", "**No wasted detours:** if a place can't be reached on foot from where you are, the arrow knows right away and takes you another way.", "**Zephras Isle** now has its walking map: the arrow goes around hills and water there too.", "**Since 1.5.1:** services, upcoming steps and a follow-me button on the map, and an arrow that stays on the spot you picked."]}
+    "mapa": {"titulo": "1.5.3: the complete hunt", "items": ["**Take me to Zephras Isle:** the arrow takes you to the airship in Mulgore or in Silverpine Forest, and back.", "**Hunting loop:** \"Level Skinning\" goes through the zone's best spots, one after another.", "**Forever's beasts:** Alfa learns in game which ones can be skinned and adds them to your hunt.", "**Since 1.5.2:** the arrow knows right away when there's no way on foot and takes you another way."]}
   },
   "contraportada": {
     "titulo": "Join the pack",

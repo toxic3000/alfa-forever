@@ -14,7 +14,15 @@
 
 ---
 
-## 🆕 New in 1.5.2 — complete paths / Lo nuevo: caminos completos
+## 🆕 New in 1.5.3 — the complete hunt / Lo nuevo: la caza completa
+
+- **🏝️ Take me to Zephras Isle / Llévame a la Isla Zephras** — the arrow takes you to the airship in Mulgore (next to Thunder Bluff) or in Silverpine Forest, and back. · La flecha te lleva a la nave de Mulgore (junto a Cima del Trueno) o a la del Bosque de Argénteos, y de vuelta.
+- **🔪 Hunting loop / Vuelta de caza** — "Level Skinning" goes through the zone's best spots one after another, with an alert when it's time to change zones. · «Subir Desuello» pasa por los mejores cotos de la zona, uno tras otro, con aviso cuando conviene cambiar de zona.
+- **🐾 Forever's beasts / Las bestias de Forever** — Alfa learns in game which of Forever's own creatures can be skinned and adds them to your hunt. · Alfa aprende en el juego cuáles criaturas propias de Forever se desuellan y las suma a tu caza.
+
+---
+
+## 1.5.2 — complete paths / caminos completos
 
 - **🔪 Level Skinning / Subir Desuello** — Alfa finds the zone with the most beasts that still give you points, for your faction and level, and the arrow takes you to where most of them are together. · Alfa busca la zona con más bestias que todavía te dan puntos, de tu facción y tu nivel, y la flecha te lleva a donde hay más juntas.
 - **🧭 No wasted detours / Sin vueltas en vano** — if a place can't be reached on foot from where you are, the arrow knows right away and takes you another way. · Si a un lugar no se llega a pie desde donde estás, la flecha lo sabe al instante y te lleva por otro lado.

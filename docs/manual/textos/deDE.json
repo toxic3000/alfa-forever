@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "Die 1.5.2: vollständige Wege", "items": ["**Kürschnerei steigern:** Alfa sucht die Zone mit den meisten Tieren, die dir noch Punkte geben, und der Pfeil bringt dich dorthin, wo die meisten zusammen sind.", "**Keine unnötigen Umwege:** Ist ein Ort von dir aus zu Fuß nicht erreichbar, weiß der Pfeil es sofort und führt dich einen anderen Weg.", "**Die Insel Zephras** hat jetzt ihre Fußwegkarte: Der Pfeil umgeht auch dort Hügel und Wasser.", "**Seit der 1.5.1:** Dienste, die nächsten Schritte und ein Knopf, der dir folgt, auf der Karte, und ein Pfeil, der am gewählten Ort bleibt."]}
+    "mapa": {"titulo": "Die 1.5.3: die vollständige Jagd", "items": ["**Bring mich zur Insel Zephras:** Der Pfeil bringt dich zum Luftschiff in Mulgore oder im Silberwald, und zurück.", "**Jagdrunde:** „Kürschnerei steigern“ führt dich nacheinander durch die besten Jagdgründe der Zone.", "**Die Tiere von Forever:** Alfa lernt im Spiel, welche sich häuten lassen, und nimmt sie in deine Jagd auf.", "**Seit der 1.5.2:** Der Pfeil weiß sofort, wenn es keinen Fußweg gibt, und führt dich einen anderen Weg."]}
   },
   "contraportada": {
     "titulo": "Komm ins Rudel",

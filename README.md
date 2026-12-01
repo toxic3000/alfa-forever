@@ -16,6 +16,12 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.3: la caza completa
+
+- **Llévame a la Isla Zephras:** la flecha te lleva a la nave de Mulgore o a la del Bosque de Argénteos, y de vuelta.
+- **Vuelta de caza:** «Subir Desuello» pasa por los mejores cotos de la zona, uno tras otro, con aviso cuando conviene cambiar de zona.
+- **Las bestias de Forever:** Alfa aprende en el juego cuáles se desuellan y las suma a tu caza. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.5.2: caminos completos
 
 - **Subir Desuello:** Alfa busca la zona con más bestias que todavía te dan puntos y la flecha te lleva a donde hay más juntas.
