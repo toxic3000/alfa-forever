@@ -1,0 +1,13 @@
+{
+ "Fallaste: abandónala y tómala de nuevo": "실패: 포기하고 다시 받으세요",
+ "%s falló. Abandónala desde tu registro y vuelve a tomarla con quien te la dio.": "%s 실패. 퀘스트 목록에서 포기하고 준 사람에게서 다시 받으세요.",
+ "Clic en la casilla: la marcas o la desmarcas. Alfa también la marca sola al cumplirla.": "상자를 클릭: 체크하거나 해제합니다. 완료하면 Alfa가 알아서 체크하기도 합니다.",
+ "Luego: %s": "다음: %s",
+ "Clic: mira ese paso. Tu paso de ahora no cambia.": "클릭: 그 단계를 봅니다. 현재 단계는 바뀌지 않습니다.",
+ "El rastreador": "추적기",
+ "Qué tan ancho es el rastreador de la guía. Más ancho, menos renglones por meta.": "가이드 추적기의 너비. 넓을수록 목표당 줄이 줄어듭니다.",
+ "Agranda o achica el rastreador entero, con su letra. Se suma al tamaño de las ventanas de Alfa.": "추적기 전체를 글자와 함께 키우거나 줄입니다. Alfa 창 크기에 더해집니다.",
+ "Qué tan oscuro es el fondo del rastreador. Más bajo, se ve más el juego detrás.": "추적기 배경의 어두운 정도. 낮을수록 뒤의 게임이 더 보입니다.",
+ "«Lo que sigue» bajo el rastreador": "추적기 아래 «다음 단계»",
+ "Al pasar el ratón por el rastreador, los dos pasos que vienen, con un clic para mirarlos.": "추적기에 마우스를 올리면 다음 두 단계가 나오고, 클릭하면 볼 수 있습니다."
+}

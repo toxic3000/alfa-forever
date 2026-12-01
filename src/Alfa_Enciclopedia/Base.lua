@@ -79,11 +79,11 @@ end
 -- pesado. Lo que pidió otro módulo con la ventana cerrada («Buscar en todo Alfa»)
 -- sí corre.
 local function abierta() return not (M.V and M.V.Visible) or M.V.Visible() end
-local function siguiente()
+local function siguiente(saltar)
 	local libre = abierta()
 	for k = 1, #cola do
 		local t = cola[k]
-		if libre or not t.deVentana then return t, k end
+		if (libre or not t.deVentana) and not (saltar and saltar[t]) then return t, k end
 	end
 	return nil
 end
@@ -103,8 +103,9 @@ tick = function()
 	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
 	T0 = t0
 	local pasos = 0
+	local esperan = {} -- 1.5.1: las que esperan a otro en este cuadro (las demás siguen)
 	while #cola > 0 do
-		local t, k = siguiente()
+		local t, k = siguiente(esperan)
 		if not t then break end
 		local ok, listo = pcall(t.paso)
 		if not ok then
@@ -113,7 +114,8 @@ tick = function()
 		end
 		-- (1.5.0: "espera" = espera a otro, p. ej. los índices de AlfaDatos que se
 		-- arman en sus propios cuadros: no se le gasta el cuadro dando vueltas)
-		if listo == "espera" then break end
+		-- (1.5.1: solo esa se salta en este cuadro; antes frenaba toda la cola)
+		if listo == "espera" then esperan[t] = true listo = false end
 		if listo then
 			for j = 1, #cola do if cola[j] == t then table.remove(cola, j) break end end
 			M.tareas[t.nombre] = nil

@@ -63,6 +63,14 @@ function P.Flecha()
 		mio, ultimo = nil, nil
 		return
 	end
+	-- 1.5.1 (bug: «Siguiente lugar» se deshacía a los 0,5 s): la meta sigue siendo la
+	-- misma área y ya elegiste otro de sus lugares (G.OtroPunto): la flecha se queda en
+	-- ese lugar. Antes la vista daba siempre el primero y el destino regresaba.
+	local otro = mio and actual == mio and mio.spotIndex and meta and meta.spots ~= nil and meta.spots == mio.spots
+		and mio.spots[mio.spotIndex] or nil
+	if otro and otro.x and otro.y then
+		mapa, x, y = otro.map or otro.mapa or mapa, otro.x, otro.y
+	end
 	local k = mapa .. ":" .. floor(x * 10) .. ":" .. floor(y * 10)
 	if k == ultimo and mio and actual == mio then return end
 	-- 1.5.0 (oleada 3): de qué paso y meta es (la placa de llegada: «4 de 6»,

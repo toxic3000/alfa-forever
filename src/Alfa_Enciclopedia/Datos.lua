@@ -736,12 +736,32 @@ local function filasLugares(spawns, desde, p, lado)
 	return out
 end
 
+-- 1.5.1: lo que tarda conseguirlo de verdad: el camino más lo que tardas en que
+-- caiga (matanzas o aperturas esperadas = 100 / probabilidad, unos POR_INTENTO
+-- segundos cada una). Un enemigo cercano con 0,3 % ya no le gana a uno con 40 %.
+-- Lo que se compra o da una misión (sin probabilidad o 100 %) no suma espera.
+Lk.POR_INTENTO = 20 -- segundos por enemigo (pelear y saquear) o por cofre
+function Lk.Espera(r)
+	local c = type(r) == "table" and tonumber(r.chance) or nil
+	if not c or c >= 100 then return 0 end
+	if c <= 0 then return OTRO_CONTINENTE * 10 end
+	if r.type ~= "drop" and r.type ~= "object" and r.type ~= "container" and r.type ~= "fishing" then return 0 end
+	return (100 / c) * Lk.POR_INTENTO
+end
+function Lk.Puntaje(r)
+	if type(r) ~= "table" or not r.travel then return nil end
+	return r.travel + Lk.Espera(r)
+end
+
 local function ordenar(lista)
 	local pos = {}
-	for k, r in ipairs(lista) do pos[r] = k end
+	for k, r in ipairs(lista) do
+		pos[r] = k
+		r.score = Lk.Puntaje(r)
+	end
 	sort(lista, function(a, b)
 		if a.available ~= b.available then return a.available end
-		local ta, tb = a.travel, b.travel
+		local ta, tb = a.score, b.score
 		if ta and tb and ta ~= tb then return ta < tb end
 		if (ta ~= nil) ~= (tb ~= nil) then return ta ~= nil end
 		local ca, cb = a.chance or 0, b.chance or 0
@@ -750,6 +770,7 @@ local function ordenar(lista)
 	end)
 	return lista
 end
+Lk.Ordenar = ordenar
 
 -- Lookup.Sources de antes, propio: kind "item" | "mount" | "pet" | "recipe" | "tabard",
 -- "npc" | "rare", "object" | "treasure", "quest". -> lista, entidad
@@ -772,6 +793,8 @@ function Lk.Sources(kind, id)
 		local q = B.Quest(id)
 		local da = {}
 		for _, x in ipairs(q and q.start.npc or {}) do local n = B.Npc(x) for _, l in ipairs(n and n.spawns or {}) do da[#da + 1] = l end end
+		-- 1.5.1: también la empieza un objeto del mundo (un cartel, un libro)
+		for _, x in ipairs(q and q.start.object or {}) do local o = B.Object(x) for _, l in ipairs(o and o.spawns or {}) do da[#da + 1] = l end end
 		lista = filasLugares(da, desde, p, nil)
 	else
 		lista = {}

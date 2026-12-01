@@ -1,0 +1,13 @@
+{
+ "Fallaste: abandónala y tómala de nuevo": "Échouée : abandonne-la et reprends-la",
+ "%s falló. Abandónala desde tu registro y vuelve a tomarla con quien te la dio.": "%s a échoué. Abandonne-la depuis ton journal et reprends-la auprès de qui te l’a donnée.",
+ "Clic en la casilla: la marcas o la desmarcas. Alfa también la marca sola al cumplirla.": "Clic sur la case : tu la coches ou la décoches. Alfa la coche aussi tout seul quand tu l’accomplis.",
+ "Luego: %s": "Ensuite : %s",
+ "Clic: mira ese paso. Tu paso de ahora no cambia.": "Clic : regarder cette étape. Ton étape actuelle ne change pas.",
+ "El rastreador": "Le suivi",
+ "Qué tan ancho es el rastreador de la guía. Más ancho, menos renglones por meta.": "La largeur du suivi du guide. Plus large, moins de lignes par objectif.",
+ "Agranda o achica el rastreador entero, con su letra. Se suma al tamaño de las ventanas de Alfa.": "Agrandit ou réduit tout le suivi, texte compris. S’ajoute à la taille des fenêtres d’Alfa.",
+ "Qué tan oscuro es el fondo del rastreador. Más bajo, se ve más el juego detrás.": "L’opacité du fond du suivi. Plus bas, on voit davantage le jeu derrière.",
+ "«Lo que sigue» bajo el rastreador": "« La suite » sous le suivi",
+ "Al pasar el ratón por el rastreador, los dos pasos que vienen, con un clic para mirarlos.": "En survolant le suivi, les deux étapes suivantes, un clic pour les regarder."
+}

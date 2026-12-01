@@ -81,12 +81,9 @@ end
 local function latir(f, si)
 	local ag = f.alfaLatido
 	if not ag then return end
-	if si then
-		if not ag:IsPlaying() then ag:Play() end
-	elseif ag:IsPlaying() then
-		ag:Stop()
-	end
-	if not si and f.SetAlpha then f:SetAlpha(1) end
+	-- 1.5.1: con «Menos movimiento» se queda quieto y visible (K.Latir).
+	local late = N.Kit.Latir(ag, si and true or false)
+	if not late and f.SetAlpha then f:SetAlpha(1) end
 end
 
 local function cuatro(padre, g, capa)

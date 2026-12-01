@@ -131,7 +131,7 @@ F.MoverGrano = moverGrano
 local function relojGrano(si)
 	if si and animGrano then
 		N.Quitar("vista.grano")
-		if not animGrano:IsPlaying() then animGrano:Play() end
+		N.Kit.Latir(animGrano) -- 1.5.1: quieto con «Menos movimiento»
 		movimiento = "animacion"
 	elseif si then
 		if not N.HayTarea("vista.grano") then N.Cada("vista.grano", GRANO_CADA, moverGrano) end

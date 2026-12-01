@@ -1451,7 +1451,8 @@ function Pi.JuegoEstado(b)
 	b:SetStatusBarTexture(ARTE.statusFill[1])
 	local lleno = b:GetStatusBarTexture()
 	lleno:SetTexCoord(0, 1, 0, 1)
-	lleno:SetVertexColor(0, 0.8, 0, 1)
+	-- 1.5.1: el verde del juego; con el modo para daltonismo, el «bien» del Kit.
+	if K.Daltonico and K.Daltonico() then lleno:SetVertexColor(K.Color("exito")) else lleno:SetVertexColor(0, 0.8, 0, 1) end
 	archivo(b.Bg, medio("white"))
 	b.Bg:SetVertexColor(0, 0, 0, 0.5)
 	local o = hijo(b, "statusFrame", 2)

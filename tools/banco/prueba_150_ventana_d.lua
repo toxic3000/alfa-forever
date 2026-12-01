@@ -24,10 +24,9 @@ PASO("lo propio está en la base de Alfa", function()
   for _, n in ipairs({ "Reemplazos", "Minimapa", "BotonEsc", "ChatGrupo", "Tarjeta", "Buscador", "Mazmorras" }) do
     REVISA(type(B[n]) == "table", "falta AlfaBase." .. n)
   end
-  REVISA(type(B.T) == "function" and type(B.TituloDeGuia) == "function", "falta AlfaBase.T o AlfaBase.TituloDeGuia")
-  if B.TituloDeGuia then
-    REVISA(B.TituloDeGuia("Into {zone:1440}", "esMX") == "Hacia {zone:1440}", "«Into X» no sale en español")
-  end
+  -- (1.5.1: AlfaBase.TituloDeGuia retirado con Interfaz/TitulosGuia.lua: nadie lo llamaba)
+  REVISA(type(B.T) == "function", "falta AlfaBase.T")
+  REVISA(B.TituloDeGuia == nil, "AlfaBase.TituloDeGuia sigue cargado (TitulosGuia.lua se retiró en la 1.5.1)")
 end)
 
 -- La firma de la tarjeta (BANCO_FIRMA_TARJETA=1): sus piezas, con la de Alfa o la del motor.

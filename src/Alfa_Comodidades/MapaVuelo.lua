@@ -185,13 +185,12 @@ local function armarMarca()
 end
 
 local function animar(m)
-	if N.Ajuste("ui.reduceMotion") then
-		m.Sube:Stop() m.Ola:Stop() m.Onda:Hide()
-	else
-		m.Onda:Show()
-		if not m.Sube:IsPlaying() then m.Sube:Play() end
-		if not m.Ola:IsPlaying() then m.Ola:Play() end
-	end
+	-- 1.5.1: con «Menos movimiento», la marca quieta y sin la onda (K.Latir).
+	local K = N.Kit
+	local quieto = K.MenosMovimiento()
+	m.Onda:SetShown(not quieto)
+	K.Latir(m.Sube, not quieto)
+	K.Latir(m.Ola, not quieto)
 end
 
 local function marcoDeNodo(i)

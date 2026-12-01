@@ -2,6 +2,18 @@
 local _, M = ...
 
 M.EN = {
+	-- 1.5.1 (mapa): servicios, pasos que siguen, «Seguirme» y la última vista
+	["Seguirme"] = "Follow me",
+	["El mapa va tras de ti mientras caminas. Se apaga solo al arrastrar el mapa."] = "The map follows you as you walk. It turns off by itself when you drag the map.",
+	["Buzón"] = "Mailbox",
+	["Banco"] = "Bank",
+	["Casa de subastas"] = "Auction house",
+	["Establos"] = "Stables",
+	["Lo que sigue: %d"] = "Coming up: %d",
+	["Paso %d de la guía"] = "Guide step %d",
+	["Los buzones, el banco, la casa de subastas y los establos de tu zona. Clic: la flecha te lleva."] = "Mailboxes, the bank, the auction house and the stables in your zone. Click: the arrow takes you there.",
+	["Al reabrir el mapa pronto, volver a donde lo dejé"] = "When I reopen the map soon, go back to where I left it",
+	["Si lo cierras y lo vuelves a abrir antes de tres minutos, el mapa queda donde lo estabas mirando. Si no, se abre sobre ti."] = "If you close it and open it again within three minutes, the map stays where you were looking. Otherwise it opens on you.",
 	-- 1.5.0 (oleada 3, B1): los raros y tesoros en el mapa (RarosPines.lua)
 	["Tesoro"] = "Treasure",
 	["Lo viste hace %s."] = "You saw it %s ago.",

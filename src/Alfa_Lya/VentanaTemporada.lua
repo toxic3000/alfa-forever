@@ -302,7 +302,8 @@ function Vt.Abrir()
 	if v.Desplazable and v.Desplazable.IrArriba then v.Desplazable:IrArriba() end
 	Vt.Pintar()
 	if v.Entrada and v.Entrada.Play then pcall(v.Entrada.Play, v.Entrada) end
-	if v.EntradaLobo and v.EntradaLobo.Play then pcall(v.EntradaLobo.Play, v.EntradaLobo) end
+	-- 1.5.1: el lobo sube solo sin «Menos movimiento» (el fundido sí)
+	if v.EntradaLobo and v.EntradaLobo.Play and not K.MenosMovimiento() then pcall(v.EntradaLobo.Play, v.EntradaLobo) end
 	return true
 end
 

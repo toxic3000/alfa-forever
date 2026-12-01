@@ -35,6 +35,7 @@ Marcas.lua
 Trayecto.lua
 LineaJuego.lua
 Destino.lua
+Siguientes.lua
 PinesViaje.lua
 InfoMapa.lua
 ClicMapa.lua

@@ -6,7 +6,7 @@
 -- lejos o desconectado. Clic en una fila: la flecha lo sigue (Seguir.lua).
 -- Sale solo cuando el grupo oye a alguien con Alfa, salvo que lo hayas
 -- cerrado (party.panel en falso); se esconde con Alfa oculto y en combate si
--- así lo pides (ui.combat = "hide"). Su lugar: party.panelPos (como siempre:
+-- así lo pides (ui.combat = "hide"; con «fade», 1.5.1, tenue y sin tomar el ratón). Su lugar: party.panelPos (como siempre:
 -- { "CENTER", x, y }), y «Acomodar la pantalla» lo mueve (AlfaPartyPanel).
 -- /alfa party lo abre o lo cierra; /alfa party debug, lo que el grupo oye.
 --
@@ -82,7 +82,9 @@ end
 local function seguir(fila)
 	local S = M.Seguir
 	if fila and fila.nombre and S and S.A then
-		S.A({ clave = U.Clave(fila.nombre), nombre = fila.nombre, tipo = "grupo" })
+		-- 1.5.1: la clave completa de la fila (Grupo.lua): el nombre corto no lleva el
+		-- apellido de Forever y con él la flecha nunca encontraba a nadie.
+		S.A({ clave = fila.clave or U.Clave(fila.nombre), nombre = fila.nombre, tipo = "grupo" })
 	end
 end
 
@@ -176,7 +178,21 @@ local function repintar(l)
 	end
 	for i = #l + 1, #F.filas do F.filas[i]:Hide() end
 	F:SetHeight(floor(y + MARGEN - 2 + 0.5))
+	if Gp.Atenuar then Gp.Atenuar() end -- (una fila nueva en combate tampoco toma el ratón)
 end
+
+-- 1.5.1: «Atenuar» en combate (ui.combat = "fade"): tenue y sin tomar el ratón
+-- (ni la X ni las filas: el clic pasa al mundo).
+local ATENUADO = 0.35
+local function atenuar()
+	if not F then return end
+	local si = enPelea and ajuste("ui.combat") == "fade"
+	F:SetAlpha(si and ATENUADO or 1)
+	F:EnableMouse(not si)
+	if F.X then F.X:EnableMouse(not si) end
+	for _, r in ipairs(F.filas or {}) do r:EnableMouse(not si) end
+end
+Gp.Atenuar = atenuar
 
 function Gp.Pintar()
 	local l = quiere()
@@ -188,6 +204,7 @@ function Gp.Pintar()
 	armar()
 	F:Show()
 	repintar(l)
+	atenuar()
 	N.Cada("manada.grupoPanel", CADA, function() repintar(nil) end)
 end
 

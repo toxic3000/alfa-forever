@@ -1,0 +1,13 @@
+{
+ "Seguirme": "跟随我",
+ "El mapa va tras de ti mientras caminas. Se apaga solo al arrastrar el mapa.": "你行走时地图会跟着你。拖动地图时会自动关闭。",
+ "Buzón": "邮箱",
+ "Banco": "银行",
+ "Casa de subastas": "拍卖行",
+ "Establos": "兽栏",
+ "Lo que sigue: %d": "接下来：%d",
+ "Paso %d de la guía": "指南第 %d 步",
+ "Los buzones, el banco, la casa de subastas y los establos de tu zona. Clic: la flecha te lleva.": "你所在区域的邮箱、银行、拍卖行和兽栏。点击：箭头带你过去。",
+ "Al reabrir el mapa pronto, volver a donde lo dejé": "很快重新打开地图时，回到我离开的位置",
+ "Si lo cierras y lo vuelves a abrir antes de tres minutos, el mapa queda donde lo estabas mirando. Si no, se abre sobre ti.": "如果关闭后在三分钟内重新打开，地图会停留在你刚才看的位置；否则会以你为中心打开。"
+}

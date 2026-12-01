@@ -848,7 +848,17 @@ function Lz.Ciudades() return ciudades end
 function Lz.Pendiente() return quedan or vecinas end
 
 -- Píxeles físicos de la pantalla por unidad de la vista.
+-- 1.5.1: una sola lectura por cuadro (los pines, etiquetas y el rastro la piden
+-- miles de veces al arrastrar o acercar).
+local pxCuadro, pxValor
 function Lz.Pixeles()
+	local t = GetTime and GetTime() or 0
+	if pxCuadro == t and pxValor then return pxValor end
+	pxValor = Lz.PixelesAhora()
+	pxCuadro = t
+	return pxValor
+end
+function Lz.PixelesAhora()
 	local s = vista and vista.GetEffectiveScale and vista:GetEffectiveScale() or 1
 	if type(s) ~= "number" or s <= 0 then s = 1 end
 	if GetPhysicalScreenSize then

@@ -372,6 +372,17 @@ do
 		local c = RESPALDO[nombre] or RESPALDO.text
 		return c[1], c[2], c[3]
 	end
+	-- 1.5.1: el velo bajo la llegada del Halo, del Kit (el token «velo»: scrim del
+	-- estilo); antes del núcleo, el café oscuro de siempre. -> r, g, b, a
+	function Arrow.ColorVelo()
+		local N = rawget(_G, "AlfaNucleo")
+		local K = type(N) == "table" and N.Kit or nil
+		if type(K) == "table" and type(K.Color) == "function" then
+			local r, g, b = K.Color("velo")
+			if type(r) == "number" then return r, g, b, 0.45 end
+		end
+		return 0.031, 0.024, 0.016, 0.45
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -511,7 +522,7 @@ local llegada        -- la placa (se arma la primera vez)
 local llegadaVista = false -- en modo llegada (la placa a la vista o ya ida)
 local piedraVista = false  -- 1.3.3: la placa dice «usa tu piedra de hogar» (pintarPiedra)
 local PLACA_ANCHO = 264   -- la placa entera
-local PLACA_PAD = 10      -- su margen
+local PLACA_PAD = 12      -- su margen (1.5.1: K.ESP.m de la rejilla del Kit; antes 10)
 local MEDALLA = 46        -- el círculo del lobo, a la izquierda
 local COLUMNA = PLACA_ANCHO - PLACA_PAD * 3 - MEDALLA -- lo que queda para el texto
 local HUELLAS_MAX = 8
@@ -744,7 +755,7 @@ local function armarLlegada(K)
 	f:Hide()
 	-- La placa: el panel de Alfa con su corte, la franja de color a la
 	-- izquierda y la marca arriba, como una tarjeta de acción del Kit.
-	f.caja = K.Caja(f, { corte = K.CORTE.tarjeta, rol = "panel", alfaFondo = 0.9 })
+	f.caja = K.Caja(f, { corte = K.CORTE.tarjeta, rol = "panel", alfaFondo = (K.OPACIDAD and K.OPACIDAD.tarjeta) or 0.92 }) -- (1.5.1: el token del Kit)
 	f.Franja = f:CreateTexture(nil, "ARTWORK", nil, 1)
 	f.Franja:SetColorTexture(1, 1, 1, 1)
 	f.Franja:SetWidth(3)
@@ -1335,7 +1346,7 @@ local TARJETA = {
 		aqui = "¡El elevador ya está aquí!", lugar = "el elevador", corto = "Al elevador", llegando = "¡Ya casi llegas!" },
 }
 Arrow.TARJETA = TARJETA
-local TJ_ANCHO, TJ_PAD, TJ_MEDALLA = 300, 10, 46
+local TJ_ANCHO, TJ_PAD, TJ_MEDALLA = 300, 10, 46 -- (1.5.1: se queda en 10: la tarjeta compacta está medida para 57-59 de alto)
 local TJ_COLUMNA = TJ_ANCHO - TJ_PAD * 3 - TJ_MEDALLA
 local LLEGANDO = 20 -- segundos antes de llegar: «¡Tierra a la vista!»
 local tarjeta       -- el marco (se arma la primera vez)
@@ -1386,7 +1397,7 @@ local function armarTarjeta(K)
 	Arrow.PL.anclar(f, false, 0)
 	f:EnableMouse(false)
 	f:Hide()
-	f.caja = K.Caja(f, { corte = K.CORTE.tarjeta, rol = "panel", alfaFondo = 0.92 })
+	f.caja = K.Caja(f, { corte = K.CORTE.tarjeta, rol = "panel", alfaFondo = (K.OPACIDAD and K.OPACIDAD.tarjeta) or 0.92 }) -- (1.5.1: el token del Kit)
 	f.Franja = f:CreateTexture(nil, "ARTWORK", nil, 1)
 	f.Franja:SetColorTexture(1, 1, 1, 1)
 	f.Franja:SetWidth(3)
@@ -1743,7 +1754,21 @@ function pintarCompacta(K, f, d, abajo)
 	f.Titulo:SetWidth(ancho)
 	f.Titulo:SetWordWrap(false)
 	f.Titulo:SetMaxLines(1)
-	f.Titulo:SetText(Arrow.AcortarA and Arrow.AcortarA(f.Titulo, d.titulo, ancho) or d.titulo)
+	-- 1.5.1: antes de cortarlo con «…», una letra un escalón más chica si así cabe entero
+	-- (K.Encajar); la sombra de la flecha vuelve encima.
+	local cupo = false
+	if type(K.Encajar) == "function" then
+		f.Titulo:SetText(d.titulo)
+		local ok, _, si = pcall(K.Encajar, f.Titulo, ancho, { "cuerpo", "etiqueta", "pequeno" })
+		cupo = ok and si or false
+		local sr, sg, sb = Arrow.RGB("shade")
+		f.Titulo:SetShadowColor(sr, sg, sb, 0.9)
+		f.Titulo:SetShadowOffset(1, -1)
+	end
+	if not cupo then
+		f.Titulo:SetWidth(ancho)
+		f.Titulo:SetText(Arrow.AcortarA and Arrow.AcortarA(f.Titulo, d.titulo, ancho) or d.titulo)
+	end
 	f.Titulo:ClearAllPoints()
 	f.Titulo:SetPoint("TOPLEFT", f, "TOPLEFT", x, -TJ_PAD)
 	local y = TJ_PAD + altoTexto(K, f.Titulo, 14)
@@ -2161,7 +2186,8 @@ function PINTA.arrived(m)
 	aroPiel:SetVertexColor(r, g, b, 1)
 	palomita:SetVertexColor(r, g, b, 1)
 	huella:SetVertexColor(r, g, b, 1)
-	velo:SetVertexColor(0.031, 0.024, 0.016, 0.45)
+	-- (1.5.1: el velo del Kit, no un café fijo: sigue al estilo de Alfa)
+	velo:SetVertexColor(Arrow.ColorVelo())
 	huella:SetSize(DISCO * 0.5, DISCO * 0.5)
 	huella:SetAlpha(1)
 	-- Alfa 1.3.7c: quien quiera festejar la llegada (Lya da un brinco).
@@ -2352,9 +2378,16 @@ local function verSegundos(s)
 end
 
 -- Un aviso nuevo de la caminata, si la ruta lo trae (V.Seguimiento().TakeWarning).
+-- 1.5.1: con «Avisar los rodeos» (nav.detourCaption) el aviso se queda bajo su tramo
+-- toda la caminata (y se va con él); apagado, unos segundos al empezar, como siempre.
 local function tomarAviso(T)
 	local av = T.TakeWarning and T.TakeWarning()
-	if av then aviso, avisoHasta = av, GetTime() + AVISO_SEG end
+	local siempre = AlfaBase.Ajuste("nav.detourCaption") == true
+	if av then
+		aviso, avisoHasta = av, GetTime() + (siempre and math.huge or AVISO_SEG)
+	elseif siempre and aviso then
+		aviso = nil
+	end
 	return av
 end
 
@@ -3049,9 +3082,12 @@ AlfaBase.Escuchar("QUEST_TIMER", alDiaCuenta)
 
 -- La letra y los colores de cada renglón según el estilo: las pieles con la
 -- distancia más grande y la meta en el color de los PNJ.
+-- 1.5.1: roles de la escala del Kit (K.TIPO), no tamaños sueltos: crecen con «Letra
+-- más grande» y con el tamaño de letra de Apariencia, con su contorno para leerse
+-- sobre el mundo.
 local LETRAS = {
-	piel = { dist = 20, meta = 12, eta = 11, cuenta = 11, colorMeta = "npc" },
-	otro = { dist = 16, meta = 12, eta = 12, cuenta = 12, colorMeta = "text" },
+	piel = { dist = "titulo", meta = "etiqueta", eta = "pequeno", cuenta = "pequeno", colorMeta = "npc" },
+	otro = { dist = "subtitulo", meta = "etiqueta", eta = "etiqueta", cuenta = "etiqueta", colorMeta = "text" },
 }
 function Arrow:OnTheme()
 	Arrow.OlvidarTinte() -- 1.4.5: otros colores del tema
@@ -3059,12 +3095,12 @@ function Arrow:OnTheme()
 	cambiarEstilo(Arrow.StyleFor(AlfaBase.Ajuste("nav.arrowStyle")))
 	local l = esPiel() and LETRAS.piel or LETRAS.otro
 	local hud = Arrow.LetraHud
-	hud(txtDist, "number", l.dist)
-	hud(txtMeta, "body", l.meta)
-	hud(txtEta, "small", l.eta)
+	hud(txtDist, l.dist)
+	hud(txtMeta, l.meta)
+	hud(txtEta, l.eta)
 	txtMeta:SetTextColor(Arrow.RGB(l.colorMeta))
 	colorEta()
-	hud(txtCuenta, "small", l.cuenta)
+	hud(txtCuenta, l.cuenta)
 	-- 1.4.0 (2): otra letra, otro ancho: la meta se vuelve a acomodar.
 	local entera = Meta.entera
 	Meta.entera = false
@@ -3246,15 +3282,28 @@ end
 ---------------------------------------------------------------------------
 do
 local HUD_PESO = { number = "semibold", body = "medium", small = "medium" }
+-- (los nombres de antes, por si alguien los usa: su rol del Kit y su tamaño de antes)
+local HUD_ROL = { number = { "subtitulo", 16 }, body = { "etiqueta", 12 }, small = { "pequeno", 11 } }
 local function kitDe()
 	local N = rawget(_G, "AlfaNucleo")
 	local K = type(N) == "table" and N.Kit or nil
 	return type(K) == "table" and K or nil
 end
 
+-- 1.5.1: Arrow.LetraHud(fs, rol) con un rol del Kit (K.TIPO: su peso y su tamaño con
+-- K.Tamano, que sigue a «Letra más grande»); sin el Kit, el tamaño de su rol.
 function Arrow.LetraHud(fs, rol, tam)
 	local K = kitDe()
-	local cara = K and type(K.Cara) == "function" and K.Cara(HUD_PESO[rol] or "medium") or STANDARD_TEXT_FONT
+	local viejo = HUD_ROL[rol]
+	if viejo then rol, tam = viejo[1], tam or viejo[2] end
+	local spec = K and K.TIPO and K.TIPO[rol]
+	local cara
+	if spec and type(K.Cara) == "function" and type(K.Tamano) == "function" then
+		cara, tam = K.Cara(spec[1]), K.Tamano(rol)
+	else
+		cara = STANDARD_TEXT_FONT
+		tam = tonumber(tam) or (spec and spec[2]) or 12
+	end
 	local ok, si = pcall(fs.SetFont, fs, cara, tam, "OUTLINE")
 	if not (ok and si) then fs:SetFont(STANDARD_TEXT_FONT, tam, "OUTLINE") end
 	local r, g, b = Arrow.RGB("shade")
@@ -3325,6 +3374,9 @@ function Arrow.Cablear()
 	-- El aspecto: al cargar y con cada cambio del Kit (carga después del motor).
 	local function tema() Arrow:OnTheme() end
 	B.AlCargar(function() tema() Arrow:OnSettings() end)
+	-- 1.5.1: la letra de la flecha sigue a «Letra más grande» y al tamaño de letra
+	local LETRA = { ["nucleo.letra"] = true, ["nucleo.letraGrande"] = true, ["ui.textSize"] = true, ["ui.font"] = true }
+	B.Escuchar("SETTING_CHANGED", function(ruta) if LETRA[ruta] then tema() end end)
 	B.AlConectar(function()
 		local K = kitDe()
 		if K and type(K.AlCambiarEstilo) == "function" then K.AlCambiarEstilo(tema) end

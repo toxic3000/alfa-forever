@@ -1,5 +1,107 @@
 # Cambios de Alfa
 
+## 1.5.1 — La manada afinada (01/12/2026)
+
+La flecha, el mapa y tus misiones, más finos: una revisión a fondo de la 1.5.0 con decenas de arreglos y mejoras en la navegación, el mapa, el seguimiento de misiones, los objetos, la recolección y los oficios.
+
+**Español**
+
+*La flecha y tus viajes*
+- «Siguiente lugar» de la flecha ya no regresa solo al primer lugar del área.
+- La flecha encuentra mucho antes el camino en caminatas largas, aunque tengas el mapa abierto, y no se salta las curvas cerradas. Si te sales del camino, apunta al punto más cercano mientras busca el nuevo.
+- Los viajes de «Llévame» terminan al llegar aunque tengas la flecha apagada.
+- En el muelle, el aviso «El barco ya viene» sale a tiempo y la cuenta del viaje empieza cuando zarpa.
+- «Planear el viaje», «Teletransportes de tu clase», «Avisar los rodeos» y «Caminar por caminos de verdad» ya hacen lo que dicen.
+- Si no usas la piedra de hogar que propone la flecha y te vas caminando, la ruta se rehace sin ella.
+- La flecha rodea los pueblos de la otra facción cuando hay por dónde, y elige el vuelo si caminar da mucha vuelta.
+- «Vuelve a tu cuerpo» ya no se queda pegado si te reviven antes de pulsarlo.
+- Las letras de la flecha crecen con «Letra más grande».
+
+*El mapa*
+- «Servicios» en el mapa ahora sí marca buzones, banco, casa de subastas y establos de tu zona (y, si quieres, en el minimapa).
+- «Pasos que siguen, numerados» pone 1, 2 y 3 donde te llevan los próximos pasos de la guía.
+- El mapa de Alfa ahora muestra tu cuerpo y el espíritu sanador, la ruta de tu grupo, y las notas, guaridas y lugares de la manada; el destino nunca se queda fuera por muchas hierbas o minerales.
+- Tu flecha se mueve suave en el mapa, los nombres de zona ya no se enciman y la línea de la ruta en el minimapa y el mapa del juego empieza en ti.
+- Botón «Seguirme» en el mapa de Alfa, y si lo reabres pronto vuelve a donde lo dejaste.
+- El mapa se siente más ligero: menos trabajo al moverlo, en el minimapa y con grupo o banda.
+
+*Tus misiones y sus objetos*
+- Si una misión falla (escolta perdida, tiempo acabado), la guía te lo dice y la flecha te lleva a tomarla otra vez.
+- El botón del objeto de misión cuenta al día, con la misión correcta, y te avisa al llegar al lugar donde se usa.
+- «Tienes misiones aquí» ya no se pierde si llegas peleando; las cajas y plantas de misión también brillan.
+- El rastreador: casilla para marcar con un clic, «Lo que sigue», un destello cuando avanzas, buscar en la Enciclopedia y reportar desde su menú, y ancho, tamaño y fondo a tu gusto.
+- «Atenuar en combate» ya funciona: la guía, el botón flotante y el panel del grupo quedan tenues y no estorban al clic.
+- Las misiones de grupo preguntan una vez si las haces con tu manada o las saltas.
+- «Tomar la mejor recompensa» y el aro de la mejor ya funcionan aunque una de las piezas no sea mejora para ti.
+- «Prepárame» ya incluye las misiones de mazmorra cuyo primer contacto no tenía lugar en el mapa.
+
+*Recolección, oficios y Enciclopedia*
+- Nuevo: «Siguiente de mi guía» en la ventana de oficios marca la receta que te toca (Alfa nunca fabrica por ti).
+- Las guías de oficio se ponen al día solas al subir tu habilidad, y ya no se quedan en «Preparando tu guía…».
+- «Subir Minería y Herboristería» cuenta lo verde a la mitad en todas las zonas y ya no dice que un mineral sale «en lugar de» otro cuando no es así.
+- «Llévame» a un material ofrece las zonas nuevas en cuanto cargan los datos de Alfa, sin /reload.
+- En el minimapa, lo que recolectaste hace poco vuelve a verse normal a su hora aunque no te muevas.
+- «Guíame» en la Enciclopedia elige lo que menos tarda en conseguirse (camino más probabilidad) y, con varias fuentes, te deja elegir viendo el % de cada una.
+- La Enciclopedia abre la guía de zona de tu facción, avisa bien si no hay lugar para otra guía, ubica las misiones que empieza un objeto y trabaja menos con la ventana cerrada.
+
+*Más pulido*
+- Modo para daltonismo y estilos: el maná del grupo, el punto de buffo y la barra del estilo Clásico siguen tus colores.
+- «Menos movimiento» ahora calma todo Alfa: avisos, latidos, Lya, la pista del lobo en Hoy, el mapa de vuelo y las marcas de misión y de peligro.
+- Los títulos largos de las páginas (alemán, francés) se ajustan en vez de encimarse.
+- Con Lya en «Cuando la llame», los avisos de Alfa salen en su tarjeta y no en el globo de Lya.
+- El panel del grupo sigue bien a compañeros con apellido.
+- Dentro de mazmorras, Alfa ya sabe tu nivel para juzgar armas y equipo, y tu ficha dice cuánto le falta a la recarga del salero.
+
+**English**
+
+Arrow, map and quests, sharper: an in-depth review of 1.5.0 with dozens of fixes and improvements to navigation, the map, quest tracking, items, gathering and professions.
+
+*The arrow and your trips*
+- The arrow's "Next spot" no longer jumps back to the first spot of the area.
+- The arrow finds the path much sooner on long walks, even with the map open, and no longer skips tight bends. If you leave the path, it points to the nearest spot while it finds the new one.
+- "Take me" trips now end when you arrive even with the arrow turned off.
+- At the dock, "The boat is coming" shows on time and the trip countdown starts when it sets sail.
+- "Plan the trip", "Class teleports", "Mention detours" and "Walk real paths" now do what they say.
+- If you skip the suggested hearthstone and walk away, the route is re-planned without it.
+- The arrow goes around enemy-faction towns when it can, and picks a flight when walking means a long detour.
+- "Return to your corpse" no longer gets stuck if you're revived before pressing it.
+- The arrow's text grows with "Larger text".
+
+*The map*
+- The map's "Services" layer now really marks your zone's mailboxes, bank, auction house and stables (and on the minimap if you want).
+- "Upcoming steps, numbered" puts 1, 2 and 3 where the guide's next steps take you.
+- Alfa's map now shows your corpse and the spirit healer, your group's route, and the pack's notes, dens and spots; the destination is never left out because of many herbs or ores.
+- Your arrow moves smoothly on the map, zone names no longer overlap, and the route line on the minimap and game map starts at you.
+- New "Follow me" button on Alfa's map, and reopening it soon brings you back to where you left it.
+- The map feels lighter: less work when moving it, on the minimap and in a group or raid.
+
+*Your quests and their items*
+- If a quest fails (escort lost, time ran out), the guide tells you and the arrow takes you to pick it up again.
+- The quest item button counts in real time, for the right quest, and lets you know when you reach the spot to use it.
+- "You have quests here" is no longer lost if you arrive mid-fight; quest crates and plants glow too.
+- The tracker: one-click checkboxes, "What's next", a short flash when you progress, Encyclopedia search and bug reports from its menu, and adjustable width, size and background.
+- "Fade in combat" now works: the guide, the floating button and the party panel fade and stay out of your clicks.
+- Group quests ask once whether you'll do them with your pack or skip them.
+- "Take the best reward" and the best-reward ring now work even when one of the items isn't an upgrade for you.
+- "Get me ready" now includes dungeon quests whose first giver had no spot on the map.
+
+*Gathering, professions and Encyclopedia*
+- New: "Next in my guide" in the profession window marks the recipe you're on (Alfa never crafts for you).
+- Profession guides update themselves as your skill rises and no longer get stuck on "Preparing your guide…".
+- "Level Mining and Herbalism" counts green nodes at half everywhere and no longer claims one ore spawns "instead of" another when it doesn't.
+- "Take me" to a material offers the new zones as soon as Alfa's data loads, no /reload needed.
+- On the minimap, nodes you gathered recently go back to normal on time even if you stand still.
+- Encyclopedia "Guide me" picks what's fastest to get (travel plus drop chance) and, with several sources, lets you choose seeing each one's %.
+- The Encyclopedia opens your faction's zone guide, tells you properly when there's no room for another guide, locates quests started by an object and does less work while closed.
+
+*More polish*
+- Color-blind mode and styles: group mana, the buff dot and the Classic style bar now follow your colors.
+- "Reduce motion" now calms all of Alfa: notices, pulses, Lya, the wolf hint on Today, the flight map and quest/danger highlights.
+- Long page titles (German, French) now shrink to fit instead of overlapping.
+- With Lya set to "When I call her", Alfa's notices show in their usual card instead of Lya's bubble.
+- The party panel now follows party members with surnames correctly.
+- Inside dungeons, Alfa now knows your level when judging weapons and gear, and your character card shows the salt shaker's real cooldown.
+
 ## 1.5.0 — El nuevo motor de Alfa (01/12/2026)
 
 El motor de Alfa se renueva: guías, mapa a pie, flecha, ventanas, datos y arte hechos por Alfa, más rápidos y a la medida de WoW Forever. Y quedan hechas 298 de las 300 mejoras del camino 1.4.7–1.5.0 (las otras 2 pasan a la 1.5.1).

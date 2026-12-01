@@ -184,7 +184,9 @@ function Mu.Aconsejar()
 	-- Sin el motor, Lya pone la flecha ella misma (si conviene el cuerpo).
 	if not c.motor and c.mapa then
 		if c.choice == "corpse" then Mu.Flecha(c) end
-		acciones = { { texto = L["Vuelve a tu cuerpo"], fn = function() Mu.Flecha(c) end } }
+		-- (1.5.1: el botón se queda en el historial de Lya; ya vivo, no pone la flecha a un
+		-- cuerpo que ya no está: antes «Vuelve a tu cuerpo» se quedaba pegada)
+		acciones = { { texto = L["Vuelve a tu cuerpo"], fn = function() if esEspiritu() then Mu.Flecha(c) end end } }
 	end
 	local Ce = M.Cerebro
 	local ok = Ce and Ce.Decir({ texto = texto(c), importante = true, cara = "atenta", segundos = 16, lineas = 5, ancho = 360,

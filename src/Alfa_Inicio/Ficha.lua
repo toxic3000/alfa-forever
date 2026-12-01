@@ -124,8 +124,13 @@ function Fi.Recargas()
 			if okT and (numero(cuantos) or 0) > 0 then
 				local okN, n = pcall(function() return C_Item.GetItemNameByID and C_Item.GetItemNameByID(r.objeto) end)
 				nombre = okN and leer(n) or nil
-				local okC, a, b = pcall(function() return C_Container and C_Container.GetItemCooldown and C_Container.GetItemCooldown(r.objeto) end)
-				if okC then inicio, dura = numero(a), numero(b) end
+				-- 1.5.1: la llamada directa (un «x and f()» deja solo el primer valor:
+				-- la recarga del salero salía siempre «lista»).
+				local CC = rawget(_G, "C_Container")
+				if type(CC) == "table" and CC.GetItemCooldown then
+					local okC, a, b = pcall(CC.GetItemCooldown, r.objeto)
+					if okC then inicio, dura = numero(a), numero(b) end
+				end
 			end
 		end
 		if type(nombre) == "string" and nombre ~= "" then

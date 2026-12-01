@@ -242,7 +242,7 @@ local function resaltar(spell)
 		local s = ranuraDe(b)
 		local on = s ~= nil and quiero[s] == true and b:IsVisible() and true or false
 		m:SetShown(on)
-		if on then m.late:Play() else m.late:Stop() end
+		K.Latir(m.late, on)
 	end
 end
 
@@ -292,7 +292,7 @@ end
 -- Una placa oscura con un texto (sobre el mundo, sin sombras).
 local function placa(padre, rol, color)
 	local p = CreateFrame("Frame", nil, padre)
-	p.caja = K.Caja(p, { fondo = "fondo", alfaFondo = 0.85, borde = false, corte = K.CORTE.casilla })
+	p.caja = K.Caja(p, { fondo = "fondo", alfaFondo = K.OPACIDAD.hud, borde = false, corte = K.CORTE.casilla })
 	p.Texto = K.Texto(p, rol, color)
 	p.Texto:SetPoint("CENTER", p, "CENTER", 0, 0)
 	p.alfaRol = rol
@@ -316,7 +316,7 @@ end
 -- derecho) la calla para siempre. 1.4.9 (U68): antes la × también la callaba.
 local function lineaPorque(padre)
 	local p = CreateFrame("Frame", nil, padre)
-	p.caja = K.Caja(p, { fondo = "fondo", alfaFondo = 0.88, borde = "linea", corte = K.CORTE.casilla })
+	p.caja = K.Caja(p, { fondo = "fondo", alfaFondo = K.OPACIDAD.hud, borde = "linea", corte = K.CORTE.casilla })
 	p.Texto = K.Texto(p, "pequeno", "texto")
 	p.Texto:SetPoint("LEFT", p, "LEFT", 6, 0)
 	p.Cerrar = K.BotonIcono(p, "ic-cerrar", function() p:Hide() end,
@@ -619,7 +619,7 @@ function R.Actualizar()
 	local luz = dato and dato.brilla and true or false
 	if luz ~= (f.Brillo:IsShown() and true or false) then
 		f.Brillo:SetShown(luz)
-		if luz then f.Brillo.late:Play() else f.Brillo.late:Stop() end
+		K.Latir(f.Brillo.late, luz)
 	end
 	f.Varios:Set(varios and L["Área"] or nil)
 	linea(spell, dato)

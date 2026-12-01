@@ -69,9 +69,13 @@ end
 -- Puntos de un nodo por zona (del índice de la base: sin cargar los puntos),
 -- una vez por nodo; más las zonas que completa AlfaDatos (R55).
 local cuentas = {}
+-- 1.5.1: lo contado antes de que AlfaDatos cargara no se guarda para siempre:
+-- al pasar los datos a listos (los cargue quien los cargue) se vuelve a contar.
+local sinDatos = {}
+local datosListos
 function Ll.Puntos(clave)
 	local t = cuentas[clave]
-	if t then return t end
+	if t and not (sinDatos[clave] and datosListos()) then return t end
 	t = {}
 	local gr = grupo(clave)
 	for _, oid in ipairs(gr and gr.ids or {}) do
@@ -83,6 +87,7 @@ function Ll.Puntos(clave)
 		if not t[mapa] then t[mapa] = e.n end
 	end
 	cuentas[clave] = t
+	sinDatos[clave] = not datosListos() or nil
 	return t
 end
 
@@ -95,7 +100,7 @@ end
 --   Ll.Completar(clave) -> { [mapa] = { n, pts = { x, y, ... } } }   Ll.SinVer(clave, mapa) -> bool
 ---------------------------------------------------------------------------
 local completas = {}
-local function datosListos()
+function datosListos()
 	local AD = rawget(_G, "AlfaDatos")
 	if type(AD) == "table" and type(AD.Listo) == "function" and AD.Listo() and type(AD.Lugares) == "function" then return AD end
 	return nil
@@ -252,17 +257,20 @@ function Ll.Zonas(op)
 		for mapa, n in pairs(Ll.Puntos(clave)) do
 			local z = por[mapa]
 			if not z then
-				z = { mapa = mapa, propios = 0, anfitrion = 0 }
+				z = { mapa = mapa, propios = 0, anfitrion = 0, verde = 0, porClave = {} }
 				por[mapa] = z
 			end
 			z[campo] = z[campo] + n
+			z.porClave[clave] = (z.porClave[clave] or 0) + n
 			local vale
 			if raro then
 				local p = M.EN_LUGAR_ALFA and M.EN_LUGAR_ALFA[raro] and M.EN_LUGAR_ALFA[raro][clave]
 				local propio = M.ESPERADO_ALFA and M.ESPERADO_ALFA[raro] and M.ESPERADO_ALFA[raro][mapa]
 				vale = (propio and propio > 0) and 0 or n * (p or peso)
 			else
-				vale = (esperado and esperado[mapa]) or n * peso
+				-- 1.5.1: lo verde (peso 0,5) vale la mitad de lo que se espera vivo ahí
+				-- (antes, lo esperado entraba entero y sin el peso).
+				vale = ((esperado and esperado[mapa]) or n) * peso
 			end
 			z.efectivo = (z.efectivo or 0) + vale
 			if Ll.SinVer(clave, mapa) then z.sinVer = true end
@@ -271,9 +279,12 @@ function Ll.Zonas(op)
 	for _, c in ipairs(op.claves or {}) do sumar(c, "propios", 1) end
 	local raro = op.claves and op.claves[1]
 	for _, c in ipairs(op.anfitriones or {}) do sumar(c, "anfitrion", 0.5, raro) end
+	-- 1.5.1: lo verde de un oficio (Subir.lua) no es un «anfitrión» del raro: cuenta
+	-- la mitad en todas partes, también donde lo fuerte tiene sus puntos.
+	for _, c in ipairs(op.verdes or {}) do sumar(c, "verde", 0.5) end
 	local lista, densMax = {}, 0
 	for mapa, z in pairs(por) do
-		z.puntos = z.propios + z.anfitrion
+		z.puntos = z.propios + z.anfitrion + z.verde
 		local b = R.Limites(mapa)
 		local area = b and (b.ancho * b.alto) / 1e6 or nil
 		z.densidad = area and area > 0 and z.efectivo / area or nil
@@ -284,6 +295,7 @@ function Ll.Zonas(op)
 	local todas = {}
 	for _, c in ipairs(op.claves or {}) do todas[#todas + 1] = c end
 	for _, c in ipairs(op.anfitriones or {}) do todas[#todas + 1] = c end
+	for _, c in ipairs(op.verdes or {}) do todas[#todas + 1] = c end
 	for _, z in ipairs(lista) do
 		local dens = (z.densidad and densMax > 0) and z.densidad / densMax or 0.5
 		-- 1.4.0: lo cerca que está el nodo más cercano de esa zona.
@@ -324,9 +336,20 @@ function Ll.Motivo(z, op)
 	else
 		partes[1] = format(L["La mejor zona: %s, %d puntos."], nombreZona(z.mapa), z.puntos)
 	end
-	local raro, anfitrion = op and op.claves and op.claves[1], op and op.anfitriones and op.anfitriones[1]
-	if raro and anfitrion and (z.anfitrion or 0) > 0 then
-		partes[2] = format(L["%s sale a veces en lugar de %s: aquí hay %d."], nombreNodo(raro), nombreNodo(anfitrion), z.anfitrion)
+	-- 1.5.1: «sale en lugar de…» solo con un reemplazo de verdad (Ll.EN_LUGAR: la plata
+	-- en el estaño o el cobre), y con los nodos que de veras hay en esa zona.
+	local raro = op and op.claves and op.claves[1]
+	local reemplaza = raro and Ll.EN_LUGAR[raro]
+	if reemplaza and (z.anfitrion or 0) > 0 then
+		local nombres = {}
+		for _, h in ipairs(op.anfitriones or {}) do
+			local si = false
+			for _, r in ipairs(reemplaza) do if r == h then si = true end end
+			if si and (not z.porClave or (z.porClave[h] or 0) > 0) then nombres[#nombres + 1] = nombreNodo(h) end
+		end
+		if #nombres > 0 then
+			partes[2] = format(L["%s sale a veces en lugar de %s: aquí hay %d."], nombreNodo(raro), table.concat(nombres, ", "), z.anfitrion)
+		end
 	end
 	-- 1.4.0: lo cerca que está.
 	if z.sinVer then partes[#partes + 1] = L["Ahí no los has visto aún: salen de los datos de Alfa."] end

@@ -344,8 +344,11 @@ step("El maná de los curanderos", function()
   check(Mn.destacado == true and (titulo == "Maná tras la pelea" or titulo == "Tras la pelea: quienes curaron"), "tras la pelea no se destaca")
   local fila = AlfaCuracionMana.filas[2]
   check(fila.valor:GetText() == "20%", "el maná del druida dice " .. tostring(fila.valor:GetText()))
-  local r = fila.valor:GetTextColor()
-  check(r == 1, "el maná bajo no sale en rojo")
+  -- 1.5.1: el rojo es el «peligro» del Kit (sigue el estilo y el daltonismo), no un 1 fijo.
+  local r, g, b = fila.valor:GetTextColor()
+  local pr, pg, pb = AlfaNucleo.Kit.Color("peligro")
+  check(math.abs(r - pr) < 0.01 and math.abs(g - pg) < 0.01 and math.abs(b - pb) < 0.01 and r > g and r > b,
+    "el maná bajo no sale en el rojo de peligro")
   N.Set("curacion", "mana", false)
   check(not AlfaCuracionMana:IsShown(), "apagado se sigue viendo el maná")
   N.Set("curacion", "mana", true)

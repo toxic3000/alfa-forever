@@ -160,7 +160,7 @@ local function planear(red, q)
 		local cu, xu, yu = vc[u], vx[u], vy[u]
 		-- A pie: a todo punto del mismo continente al que se llega caminando.
 		for v = 2, n do
-			if not listo[v] and vc[v] == cu then
+			if not listo[v] and vc[v] == cu and not (u == 1 and v == 2 and q.rodeo) then
 				local tv = vt[v]
 				if tv ~= POSADA and tv ~= MAGIA and tv ~= SALIDA then
 					local dx, dy = vx[v] - xu, vy[v] - yu
@@ -200,6 +200,12 @@ local function planear(red, q)
 				end
 				relajar(u, v, seg, nil, viajaA[u] and vt[u] == ENTRADA and CRUZA or VIAJA)
 			end
+		end
+		-- 1.5.1: la caminata directa ya medida por los Senderos (q.rodeo: su largo
+		-- de verdad contra la recta) cuesta lo que cuesta, no la recta x1,25.
+		if u == 1 and q.rodeo and not listo[2] and vc[2] == cu then
+			local dx, dy = vx[2] - xu, vy[2] - yu
+			relajar(1, 2, sqrt(dx * dx + dy * dy) * q.rodeo / velocidad, nil, PIE)
 		end
 		if u == 1 then
 			if posadaV then relajar(1, posadaV, PIEDRA, q.margenPiedra, PIEDRA_V) end
@@ -392,6 +398,9 @@ local function pregunta(desde, hasta, op)
 	local hc, hx, hy = P.Mundo(hasta)
 	if not hc then return nil, "punto" end
 	local soloAPie = op.soloAPie or (desde == nil and fantasma())
+	-- 1.5.1: «Planear el viaje» apagado (nav.travel): la flecha camina derecho a la meta,
+	-- sin vuelos, barcos, portales ni piedra (solo la ruta de la flecha: op.flecha).
+	if op.flecha and B.Ajuste and B.Ajuste("nav.travel") == false then soloAPie = true end
 	local q = {
 		c = c, wx = wx, wy = wy, hasta = { c = hc, wx = hx, wy = hy },
 		velocidad = op.velocidad or (desde == nil and op.real and velocidad()) or A_PIE,
@@ -403,9 +412,13 @@ local function pregunta(desde, hasta, op)
 		soloAPie = soloAPie,
 		evitar = desde == nil and P.Evitar and P.Evitar() or nil,
 	}
+	-- 1.5.1: la caminata directa que los Senderos midieron más larga que la recta
+	-- (P.Rodeo, de Seguir.lua): con ella, un vuelo puede ganarle a caminar.
+	if desde == nil and not soloAPie and P.Rodeo then q.rodeo = P.Rodeo(c, wx, wy, hc, hx, hy) end
 	if desde == nil and not soloAPie and op.piedra ~= false and not conTiempo() then
 		if piedraLista() and P.SitioPiedra then q.piedra = P.SitioPiedra() end
-		q.hechizos = hechizosListos()
+		-- 1.5.1: «Teletransportes de tu clase» (nav.teleports) apagado: sin hechizos de viaje
+		if not (B.Ajuste and B.Ajuste("nav.teleports") == false) then q.hechizos = hechizosListos() end
 	end
 	return q, nil, red
 end
@@ -413,8 +426,8 @@ end
 local function clave(q, desde, op)
 	local p = q.piedra and 1 or 0
 	local h = q.hechizos and #q.hechizos or 0
-	return format("%d:%d:%d>%d:%.0f:%.0f:%d:%d:%d:%d:%.1f:%d", q.c, floor(q.wx / CELDA), floor(q.wy / CELDA),
-		q.hasta.c, q.hasta.wx, q.hasta.wy, q.faccion, p, h, desde == nil and 1 or 0, q.velocidad,
+	return format("%d:%d:%d>%d:%.0f:%.0f:%d:%d:%d:%d:%.1f:%.1f:%d", q.c, floor(q.wx / CELDA), floor(q.wy / CELDA),
+		q.hasta.c, q.hasta.wx, q.hasta.wy, q.faccion, p, h, desde == nil and 1 or 0, q.velocidad, q.rodeo or 0,
 		P.version + (q.soloAPie and 1e6 or 0) + (q.evitar and (P.evitarVersion or 0) * 1e7 or 0))
 end
 
@@ -469,7 +482,7 @@ function V.Ruta(desde, hasta, op)
 	if desde == nil and hasta == nil then
 		local t = V.DestinoActual()
 		if not t then return nil, "sinDestino" end
-		local r, m = responder(nil, t, op or { real = true }, "ruta")
+		local r, m = responder(nil, t, op or { real = true, flecha = true }, "ruta")
 		P.rutaPropia = r
 		return r, m
 	end

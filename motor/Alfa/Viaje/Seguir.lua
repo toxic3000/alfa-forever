@@ -280,7 +280,8 @@ local function guardar()
 		copia[i] = l
 	end
 	d.sigue = { map = t.map, x = t.x, y = t.y, label = t.label, legs = copia, ci = S.ci, abordo = S.abordo or nil,
-		en = P.Servidor(), desde = P.Servidor() - (P.Ahora() - (S.desde or P.Ahora())) }
+		en = P.Servidor(), desde = P.Servidor() - (P.Ahora() - (S.desde or P.Ahora())),
+		salio = S.salioEn and (P.Servidor() - (P.Ahora() - S.salioEn)) or nil }
 end
 
 local function avisar()
@@ -306,6 +307,7 @@ local function recuperar(t)
 	if S.ci > #S.legs then return false end
 	S.abordo = g.abordo and true or false
 	S.abordoEn = S.abordo and (P.Ahora() - max(0, P.Servidor() - (tonumber(g.desde) or P.Servidor()))) or nil
+	S.salioEn = S.abordo and tonumber(g.salio) and (P.Ahora() - max(0, P.Servidor() - tonumber(g.salio))) or nil
 
 	S.limite = S.abordo and P.Ahora() + 2 * ((S.legs[S.ci].seconds or 0) + 60) or nil
 	S.desde = P.Ahora() - max(0, P.Servidor() - (tonumber(g.desde) or P.Servidor()))
@@ -317,10 +319,12 @@ end
 
 local function planear(t)
 	S.planes = (S.planes or 0) + 1
+	-- 1.5.1: con el mismo destino (otra vez por lo aprendido, al aterrizar...) la llegada
+	-- se conserva: no vuelve a sonar ni a avisar NAV_ARRIVED estando ahí.
+	if S.para ~= t then S.llego = nil end
 	S.para, S.sucio, S.pver = t, false, P.version
 	S.planEn, S.revisado = P.Ahora(), P.Ahora()
-	S.abordo, S.limite = false, nil
-	S.llego = nil
+	S.abordo, S.limite, S.salioEn, S.despegue = false, nil, nil, nil
 	local antes = S.legs
 	S.legs, S.ci, S.motivo = nil, 1, nil
 	if not t then
@@ -349,7 +353,7 @@ S.Planear = function() planear(V.DestinoActual()) end
 
 local function avanzar()
 	S.ci = S.ci + 1
-	S.abordo, S.limite = false, nil
+	S.abordo, S.limite, S.salioEn, S.despegue = false, nil, nil, nil
 	S.desde = P.Ahora()
 	avisar()
 	guardar()
@@ -378,14 +382,25 @@ local function rehacer(t, pc, px, py)
 	if mismoCamino(S.legs, S.ci, r) then return end
 	S.legs, S.ci = adaptar(r, t), 1
 	ahorro(S.legs, t)
-	S.abordo, S.limite, S.desde = false, nil, P.Ahora()
+	S.abordo, S.limite, S.desde, S.salioEn, S.despegue = false, nil, P.Ahora(), nil, nil
 	avisar()
 	guardar()
 end
 
 function S.Revisar(t)
 	if t == nil then t = V.DestinoActual() end
-	if t ~= S.para or S.sucio or (S.pver ~= P.version and not S.abordo) then return planear(t) end
+	if t ~= S.para or S.sucio then return planear(t) end
+	if S.pver ~= P.version and not S.salioEn then
+		-- 1.5.1: cambió lo que sabes (un vuelo, un horario medido o que te pasó la
+		-- manada): con el mismo destino se pregunta otra vez, pero el mismo camino
+		-- conserva su avance (antes se planeaba entero: la flecha volvía al primer
+		-- tramo y sonaba otra vez la llegada).
+		S.pver = P.version
+		if not S.legs or P.EnCombate() then return planear(t) end
+		local pc, px, py = P.Mundo(nil)
+		if pc then rehacer(t, pc, px, py) end
+		return
+	end
 	if not t then return end
 	local ahora = P.Ahora()
 	if not S.legs then
@@ -439,10 +454,18 @@ function S.Remaining(dist, medido)
 	local aqui = leg.seconds or 0
 	if leg.kind == "walk" then
 		if dist then aqui = dist * (medido and 1 or RODEO) / V.Velocidad() end
+	elseif leg.kind == "fly" then
+		-- 1.5.1: un vuelo cuenta desde que despegas (antes, desde que llegabas al maestro de vuelo)
+		if S.despegue then aqui = aqui - (P.Ahora() - S.despegue) end
+	elseif RIDES[leg.kind] and S.salioEn then
+		-- 1.5.1: ya en camino, lo que falta del viaje (sin la espera)
+		local viaje = tonumber(leg.viaje)
+		if not (viaje and viaje > 0) then viaje = aqui end
+		aqui = viaje - (P.Ahora() - S.salioEn)
 	else
 		aqui = aqui - (P.Ahora() - (S.desde or P.Ahora()))
-		if aqui < 0 then aqui = 0 end
 	end
+	if aqui < 0 then aqui = 0 end
 	return aqui + (leg.rest or 0)
 end
 
@@ -456,6 +479,12 @@ local FUERA_RED = 160 -- yardas: con la red de antes (burda, en línea recta ent
 -- (1.5.0, Senderos: «fuera» se mide contra el tramo del camino, no contra su punto: los
 -- Senderos alisan en tramos rectos largos y estar a mitad de uno no es salirse)
 local SIN_CAMINO = { lejos = true, sinDatos = true, punto = true }
+-- 1.5.1: un camino que no se encontró se vuelve a pedir pasado este rato (antes, en
+-- una caminata sola, nunca: la flecha se quedaba derecho todo el viaje).
+local REINTENTO_SIN = 20
+-- 1.5.1: «mirar adelante» según tu velocidad: un punto del camino cuenta como
+-- alcanzado a ALCANCE_S segundos de ti (entre ALCANCE_MIN y ADELANTE yardas).
+local ALCANCE_S, ALCANCE_MIN = 1.4, 8
 
 -- Lo que te separa del tramo (bx, by) -> (ax, ay) del camino (o del punto, sin tramo).
 local function alTramo(px, py, bx, by, ax, ay, d)
@@ -468,26 +497,95 @@ local function alTramo(px, py, bx, by, ax, ay, d)
 	local qx, qy = bx + vx * t - px, by + vy * t - py
 	return sqrt(qx * qx + qy * qy)
 end
+S.AlTramo = alTramo
+
+-- ¿Ya vas pasando el punto (ax, ay)? Tu proyección sobre el tramo que sigue (ax, ay) ->
+-- (bx, by) cae más allá de su inicio, y vas cerca de ese tramo. (1.5.1: antes se avanzaba
+-- si el punto siguiente quedaba más cerca en línea recta, y en las curvas cerradas la
+-- flecha se saltaba la vuelta y apuntaba a través del cerro.)
+local function pasando(px, py, ax, ay, bx, by)
+	local vx, vy = bx - ax, by - ay
+	local l2 = vx * vx + vy * vy
+	if l2 <= 0 then return true end
+	local k = ((px - ax) * vx + (py - ay) * vy) / l2
+	if k <= 0 then return false end
+	return alTramo(px, py, ax, ay, bx, by, 0) <= FUERA * 0.5
+end
+
+local function alcance()
+	local v = S.velocidad or 7
+	local r = v * ALCANCE_S
+	if r < ALCANCE_MIN then r = ALCANCE_MIN elseif r > ADELANTE then r = ADELANTE end
+	return r
+end
+
+-- El punto del camino más cercano a ti (mientras llega un camino nuevo tras salirte):
+-- -> x, y, yardas que quedan desde ahí
+local function masCercano(ca, pc, px, py)
+	local pts, resto = ca.pts, ca.resto
+	local mejor, md = nil, huge
+	for k = 1, #pts - 1, 2 do
+		local d = yardas(pc, px, py, pc, pts[k], pts[k + 1])
+		if d < md then mejor, md = k, d end
+	end
+	if not mejor then return nil end
+	-- (uno adelante si ya lo vas pasando)
+	if pts[mejor + 2] and pasando(px, py, pts[mejor], pts[mejor + 1], pts[mejor + 2], pts[mejor + 3]) then mejor = mejor + 2 end
+	return pts[mejor], pts[mejor + 1], yardas(pc, px, py, pc, pts[mejor], pts[mejor + 1]) + (resto[mejor] or 0)
+end
+
+-- 1.5.1: vuelo contra caminar con el largo de verdad. Una caminata sola cuyo camino por
+-- los Senderos mide más de RODEO_VUELO veces la recta (un cerro, una bahía) se vuelve a
+-- planear una vez con ese largo (P.Rodeo lo da a Ruta.lua): si un vuelo o un barco gana,
+-- la flecha lo dice.
+local RODEO_VUELO, RODEO_MIN = 1.6, 200 -- veces la recta; yardas de recta como mínimo
+local rodeo -- { para, c, wx, wy (la llegada), sc, sx, sy (la salida), f }
+function P.Rodeo(c, wx, wy, hc, hx, hy)
+	local r = rodeo
+	if not r or r.c ~= hc or r.sc ~= c then return nil end
+	if yardas(hc, hx, hy, r.c, r.wx, r.wy) > 5 or yardas(c, wx, wy, r.sc, r.sx, r.sy) > 150 then return nil end
+	return r.f
+end
+function P.AlCaminoNuevo(leg, ca, pc, px, py)
+	if ca.fuente ~= "senderos" or not (S.legs and #S.legs == 1 and leg == S.legs[1]) then return end
+	if B.Ajuste and B.Ajuste("nav.travel") == false then return end
+	if rodeo and rodeo.para == S.para then return end -- (una vez por destino)
+	local to = leg.to
+	local recto = yardas(pc, px, py, to.c, to.wx, to.wy)
+	local largo = ca.resto and ca.resto[1]
+	if not (recto >= RODEO_MIN and largo and largo > recto * RODEO_VUELO) then return end
+	rodeo = { para = S.para, c = to.c, wx = to.wx, wy = to.wy, sc = pc, sx = px, sy = py, f = largo / recto }
+	S.sucio = true
+end
+function P.OlvidarRodeo() rodeo = nil end
 
 local function porCamino(leg, pc, px, py)
 	local to = leg.to
 	if to.c ~= pc then return nil end
+	-- 1.5.1: «Caminar por caminos de verdad» (nav.navRouting) apagado: derecho a cada parada.
+	if B.Ajuste and B.Ajuste("nav.navRouting") == false then return nil end
+	-- (el repaso sin flecha a la vista: nada de buscar caminos que nadie ve)
+	if S.sinBuscar then return nil end
 	local ca = S.camino
 	-- (nunca en combate; y a lo más uno cada RECAMINO s: un camino es una búsqueda)
 	-- (1.5.0, Senderos: un camino de la red de antes mientras el paquete del continente llega
 	-- se vuelve a pedir a los pocos segundos)
-	local otraVez = ca and ca.reintento and P.Ahora() >= ca.reintento
-	if (ca == nil or (ca and (ca.fuera or otraVez))) and not P.EnCombate() and P.Ahora() - (S.caminoEn or -huge) >= RECAMINO then
-		S.caminoEn = P.Ahora()
+	local ahora = P.Ahora()
+	local otraVez = ca and ca.reintento and ahora >= ca.reintento
+	local sinHace = ca == false and ahora - (S.caminoEn or -huge) >= REINTENTO_SIN
+	if (ca == nil or sinHace or (ca and (ca.fuera or otraVez))) and not P.EnCombate() and ahora - (S.caminoEn or -huge) >= RECAMINO then
+		S.caminoEn = ahora
 		-- (1.5.0: las mismas tablas cada vez: fuera del camino se busca otro cada
 		-- 2 s y antes cada uno dejaba sus tablas; V.Trazos da una copia)
 		-- (1.5.0, Senderos: con la altura del destino, el piso de llegada: la ciudad bajo la montaña, no su cima)
 		local tz = tonumber(to.z)
 		if not tz and S.legs and leg == S.legs[#S.legs] then tz = select(4, V.MundoDestino()) end
-		local pts, motivo = V.Camino(pc, px, py, to.wx, to.wy, S.bufPts, tz)
+		-- (1.5.1: el camino viejo sigue en S.camino mientras llega el nuevo: otra tabla)
+		local buf = (ca and ca.pts == S.bufPts) and S.bufPts2 or S.bufPts
+		local pts, motivo = V.Camino(pc, px, py, to.wx, to.wy, buf, tz)
 		-- (la red a pie se arma en pedazos la primera vez: mientras, derecho)
 		if pts and #pts >= 4 then
-			S.bufPts = pts
+			if pts ~= S.bufPts then S.bufPts2, S.bufPts = S.bufPts, pts end
 			-- Lo que queda desde cada punto hasta el final, una vez (nada por muestra).
 			local resto, n = S.bufResto or {}, #pts
 			S.bufResto = resto
@@ -502,30 +600,58 @@ local function porCamino(leg, pc, px, py)
 			if ca.fuente == "red" and V.SenderosPendiente and V.SenderosPendiente(pc) then
 				ca.reintento = P.Ahora() + 4
 			end
-
+			if P.AlCaminoNuevo then P.AlCaminoNuevo(leg, ca, pc, px, py) end
 		elseif pts or SIN_CAMINO[motivo] then
-			-- (1.5.0: sin camino por la red, derecho hasta el próximo tramo: no se vuelve a buscar cada 2 s)
+			-- (1.5.0: sin camino por la red, derecho hasta el próximo tramo; 1.5.1: se vuelve
+			-- a pedir pasados REINTENTO_SIN segundos)
 			ca = false
 		end
 		S.camino = ca
 	end
-	if not ca or ca.fuera then return nil end
+	if not ca then return nil end
+	-- 1.5.1: fuera del camino, mientras llega el nuevo, al punto más cercano del de antes.
+	if ca.fuera then return masCercano(ca, pc, px, py) end
 	local pts, resto = ca.pts, ca.resto
 	local n = #pts
 	local i = ca.i
-	-- Adelante mientras el punto esté cerca o el siguiente quede más cerca.
+	local llega = alcance()
+	-- Adelante mientras el punto esté a tu alcance o ya lo vayas pasando.
 	while i < n - 1 do
 		local d = yardas(pc, px, py, pc, pts[i], pts[i + 1])
-		local d2 = yardas(pc, px, py, pc, pts[i + 2], pts[i + 3])
-		if d > ADELANTE and d2 >= d then break end
+		if d > llega and not pasando(px, py, pts[i], pts[i + 1], pts[i + 2], pts[i + 3]) then break end
 		i = i + 2
 	end
 	ca.i = i
 	local ax, ay = pts[i], pts[i + 1]
 	local d = yardas(pc, px, py, pc, ax, ay)
-	-- Te saliste del camino: derecho mientras tanto, y otro desde donde estés.
-	if alTramo(px, py, pts[i - 2], pts[i - 1], ax, ay, d) > (ca.fuente == "senderos" and FUERA or FUERA_RED) then ca.fuera = true return nil end
+	-- Te saliste del camino: al más cercano del de antes mientras tanto, y otro desde donde estés.
+	if alTramo(px, py, pts[i - 2], pts[i - 1], ax, ay, d) > (ca.fuente == "senderos" and FUERA or FUERA_RED) then
+		ca.fuera = true
+		return masCercano(ca, pc, px, py)
+	end
 	return ax, ay, d + (resto[i] or 0)
+end
+S.PorCamino = porCamino
+
+-- 1.5.1: un tramo de piedra o de hechizo que no tomaste (te fuiste caminando, o la
+-- piedra sigue lista pasado un minuto): ese tramo se deja fuera para este destino y se
+-- planea de nuevo (antes «Piedra de hogar a X» se quedaba todo el camino).
+local PIEDRA_LEJOS, PIEDRA_ESPERA = 90, 60 -- yardas; segundos
+local claveEvitar -- (abajo, con «Saltar este tramo»)
+local function piedraOlvidada(leg, pc, px, py)
+	local from = leg.from
+	local lejos = from and from.c == pc and yardas(pc, px, py, from.c, from.wx, from.wy) > PIEDRA_LEJOS
+	local tarde = P.Ahora() - (S.desde or P.Ahora()) > PIEDRA_ESPERA
+	if tarde and leg.kind == "hearth" and P.PiedraLista and not P.PiedraLista() then tarde = false end
+	if not (lejos or tarde) then return false end
+	local k = claveEvitar(leg)
+	if k then
+		local ev = P.Evitar()
+		ev[k] = true
+		P.evitarVersion = P.evitarVersion + 1
+	end
+	S.sucio = true
+	return true
 end
 
 function S.Apuntar(pc, px, py)
@@ -550,6 +676,7 @@ function S.Apuntar(pc, px, py)
 			if yardas(pc, px, py, to.c, to.wx, to.wy) <= DOCK_ARRIVE then
 				avanzar()
 			elseif kind == "hearth" or kind == "teleport" then
+				piedraOlvidada(leg, pc, px, py)
 				return "instruction", to.c, to.wx, to.wy
 			else
 				local from = leg.from
@@ -558,6 +685,16 @@ function S.Apuntar(pc, px, py)
 					S.abordo = true
 					S.abordoEn = P.Ahora()
 					S.limite = P.Ahora() + 2 * ((leg.seconds or 0) + 60)
+					guardar()
+				elseif S.abordo and not S.salioEn and d > LEAVE then
+					-- 1.5.1: a bordo y lejos del muelle: el barco ya salió (antes se contaba el
+					-- viaje desde que llegabas a esperar: «¡Tierra a la vista!» en el muelle).
+					-- (más allá de LEAVE, no BOARD: ir a un vendedor junto al muelle no es zarpar)
+					S.salioEn = P.Ahora()
+					guardar()
+				elseif S.salioEn and d <= BOARD then
+					-- (de vuelta en el muelle: el barco no había salido)
+					S.salioEn = nil
 					guardar()
 				elseif S.abordo and P.Ahora() > (S.limite or huge) then
 					S.sucio = true
@@ -648,7 +785,8 @@ local function directa(t, pc, px, py)
 		if d > r + max(5, r * 0.5) or piso then S.llego = nil end
 	elseif d <= r and not piso then
 		S.llego = t
-		if B.Ajuste and B.Ajuste("nav.arrivalSound") and B.SonidoDelMotor then
+		-- (el repaso sin flecha a la vista no suena: solo avisa que llegaste)
+		if not S.sinBuscar and B.Ajuste and B.Ajuste("nav.arrivalSound") and B.SonidoDelMotor then
 			pcall(B.SonidoDelMotor, (SOUNDKIT and SOUNDKIT.MAP_PING) or 3175, "SFX", true)
 		end
 		if B.Emitir then pcall(B.Emitir, "NAV_ARRIVED", t) end
@@ -677,7 +815,11 @@ function V.Muestra()
 	if ahora - (S.velEn or -1) >= 1 then
 		S.velEn = ahora
 		if P.AnotarVelocidad then P.AnotarVelocidad() end
+		-- (1.5.1: para «mirar adelante» en el camino según tu velocidad)
+		local v = V.VelocidadAhora and V.VelocidadAhora()
+		if type(v) == "number" and v > 0 then S.velocidad = v end
 	end
+	S.muestraEn = ahora
 	local t = V.DestinoActual()
 	S.Revisar(t)
 	if not t then
@@ -686,6 +828,10 @@ function V.Muestra()
 	end
 	P.fuente = "propio"
 	local oculto = sinPosicion()
+	if oculto == "taxi" and not S.despegue then
+		local leg = S.legs and S.legs[S.ci]
+		if leg and leg.kind == "fly" then S.despegue = ahora end
+	end
 	if oculto then piso = nil return oculto end
 	local pc, px, py = P.Mundo(nil)
 	-- Solo caminar (o sin ruta todavía): derecho al destino.
@@ -743,7 +889,7 @@ function P.Evitar()
 end
 
 -- La clave de lo que se deja fuera, según el tramo (la de Ruta.lua).
-local function claveEvitar(leg)
+function claveEvitar(leg)
 	local k = leg.kind
 	if k == "fly" then
 		local n = leg.from and leg.from.nodo or (leg.nodos and leg.nodos[1])
@@ -855,11 +1001,14 @@ function X.NextArrival(kind, id, now, side)
 end
 
 function X.Riding(now)
-	local leg = S.abordo and S.legs and S.legs[S.ci]
+	-- 1.5.1: «a bordo» cuenta desde que el barco salió (te alejaste del muelle a
+	-- bordo: S.salioEn); esperando en el muelle no se va en camino (así sale «El
+	-- barco ya viene» y no «¡Tierra a la vista!» en el muelle de salida).
+	local leg = S.abordo and S.salioEn and S.legs and S.legs[S.ci]
 	if not (leg and RIDES[leg.kind]) then return nil end
 	local viaje = leg.viaje
 	if not (type(viaje) == "number" and viaje > 0) then viaje = leg.seconds or 0 end
-	local pasado = P.Ahora() - (S.abordoEn or P.Ahora())
+	local pasado = P.Ahora() - S.salioEn
 	local falta = viaje - pasado
 	if falta < 0 then falta = 0 end
 	local id = leg.transport and leg.transport.id
@@ -883,9 +1032,11 @@ function V.Horarios() return X end
 ---------------------------------------------------------------------------
 -- Para dibujar la ruta (Alfa_Mundo y la 1.5.0): cada tramo con sus puntos.
 ---------------------------------------------------------------------------
+local LEER = { leer = true }
 function V.Trazos()
 	local legs, ci = S.legs, S.ci
 	if not legs then return nil end
+	local sinRuteo = B.Ajuste and B.Ajuste("nav.navRouting") == false
 	local out = {}
 	for i = ci, #legs do
 		local leg = legs[i]
@@ -899,7 +1050,14 @@ function V.Trazos()
 			end
 		elseif leg.kind == "walk" and f.c == t.c then
 			local camino = i == ci and S.camino and S.camino.pts or nil
-			if not camino and not P.EnCombate() and P.caminos then camino = V.Camino(f.c, f.wx, f.wy, t.wx, t.wy) end
+			-- 1.5.1: solo lo que ya se sabe (lo hallado por la flecha, o la red de antes):
+			-- dibujar la ruta nunca empieza una búsqueda (antes reiniciaba la de la flecha cada
+			-- 0,5-2 s), ni carga el paquete de otro continente; con la altura del destino.
+			if not camino and not P.EnCombate() and not sinRuteo then
+				local tz = tonumber(t.z)
+				if not tz and i == #legs then tz = select(4, V.MundoDestino()) end
+				camino = V.Camino(f.c, f.wx, f.wy, t.wx, t.wy, nil, tz, LEER)
+			end
 			pts = { f.c }
 			for _, v in ipairs(camino or { f.wx, f.wy, t.wx, t.wy }) do pts[#pts + 1] = v end
 		else
@@ -1012,3 +1170,17 @@ do
 	end
 	B.Escuchar("WAYPOINT_CHANGED", function() P.Repaso() end)
 end
+
+-- 1.5.1: el viaje avanza aunque la flecha no se vea (apagada, escondida con Alfa o con
+-- la guía cerrada): antes solo la flecha a la vista pedía V.Muestra, y con ella oculta los
+-- viajes de «Llévame» nunca terminaban, el tramo no pasaba al siguiente y tras un /reload
+-- el viaje volvía a empezar. Si nadie tomó una muestra en el último segundo y medio, el
+-- repaso la toma (sin buscar caminos a pie ni sonar: nadie lo ve).
+local SIN_MUESTRA = 1.5
+V.AlRepaso(function()
+	if P.Ahora() - (S.muestraEn or -huge) < SIN_MUESTRA then return end
+	S.sinBuscar = true
+	local ok, err = pcall(V.Muestra)
+	S.sinBuscar = nil
+	if not ok then error(err, 0) end
+end)

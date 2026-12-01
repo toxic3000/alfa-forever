@@ -141,6 +141,35 @@ local function objetivo(qid, desde, sinCargar)
 	return nil, partes.dentro and "dentro" or "sinLugar"
 end
 
+-- 1.5.1: lo que dice el juego, para las misiones que los datos de Alfa no traen
+-- (las propias de Forever, id 30000 o más): su siguiente punto
+-- (C_QuestLog.GetNextWaypoint) o su marca en el mapa donde estás
+-- (C_QuestLog.GetQuestsOnMap). Todo con pcall: si el servidor no lo manda, nada.
+local function delJuego(qid)
+	local QL = rawget(_G, "C_QuestLog")
+	if type(QL) ~= "table" then return nil end
+	if type(QL.GetNextWaypoint) == "function" then
+		local ok, mapa, x, y = pcall(QL.GetNextWaypoint, qid)
+		mapa, x, y = ok and N.LeerNumero(mapa, nil), ok and N.LeerNumero(x, nil), ok and N.LeerNumero(y, nil)
+		if mapa and x and y and (x > 0 or y > 0) then return { map = mapa, x = x * 100, y = y * 100 } end
+	end
+	local CM = rawget(_G, "C_Map")
+	if type(QL.GetQuestsOnMap) == "function" and type(CM) == "table" and type(CM.GetBestMapForUnit) == "function" then
+		local okM, mapa = pcall(CM.GetBestMapForUnit, "player")
+		mapa = okM and N.LeerNumero(mapa, nil)
+		if mapa then
+			local okQ, lista = pcall(QL.GetQuestsOnMap, mapa)
+			for _, e in ipairs(okQ and type(lista) == "table" and lista or {}) do
+				local id = type(e) == "table" and N.LeerNumero(e.questID, nil)
+				local x, y = type(e) == "table" and N.LeerNumero(e.x, nil), type(e) == "table" and N.LeerNumero(e.y, nil)
+				if id == qid and x and y then return { map = mapa, x = x * 100, y = y * 100 } end
+			end
+		end
+	end
+	return nil
+end
+Ir.DelJuego = delJuego
+
 function Ir.Punto(qid, desde, sinCargar)
 	qid = tonumber(qid)
 	local Cp = CP()
@@ -148,11 +177,13 @@ function Ir.Punto(qid, desde, sinCargar)
 	desde = desde or desdeAqui()
 	if Cp.ListaParaEntregar(qid) then
 		local p, motivo = entrega(qid, desde, sinCargar)
+		if not p and motivo ~= "combat" then p = delJuego(qid) end
 		if not p then return nil, motivo end
 		p.nombre = p.nombre or L["Quien recibe la misión"]
 		return p, "entrega"
 	end
 	local p, motivo = objetivo(qid, desde, sinCargar)
+	if not p and motivo ~= "combat" and motivo ~= "dentro" then p = delJuego(qid) end
 	if not p then return nil, motivo end
 	p.nombre = p.nombre or M.TituloMision(qid)
 	return p, "objetivo"

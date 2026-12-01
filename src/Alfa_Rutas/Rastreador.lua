@@ -43,7 +43,9 @@ M.Rastreador = Rs
 
 -- rutas.seguimientoCompleto: la vista amplia del rastreador (de fábrica, la compacta).
 N.Fabrica(M.ID, { seguimientoCompleto = false, xpEntrega = true, rastreadorEsencial = true,
-	avanceTiempo = true, recompensaGuia = true }) -- 1.4.0: avanceTiempo (25), recompensaGuia (28) -- 1.3.9: rastreadorEsencial (71) -- 1.3.7: xpEntrega, «+1,250 XP» en cada entrega
+	avanceTiempo = true, recompensaGuia = true,
+	-- 1.5.1: el tamaño del rastreador (Ajustes › Misiones › El rastreador)
+	rastreadorAncho = 344, rastreadorEscala = 1, rastreadorOpacidad = 1 }) -- 1.4.0: avanceTiempo (25), recompensaGuia (28) -- 1.3.9: rastreadorEsencial (71) -- 1.3.7: xpEntrega, «+1,250 XP» en cada entrega
 
 local type, ipairs, pairs, tonumber, tostring = type, ipairs, pairs, tonumber, tostring
 local floor, max, min, format = math.floor, math.max, math.min, string.format
@@ -73,6 +75,14 @@ local Gu = setmetatable({}, { __index = function(_, k)
 	return v
 end })
 local function vivo() return (Gu.PasoVivo()) end
+-- 1.5.1: el estado de un paso sin armar su vista (el motor propio ya lo evaluó); con
+-- un AlfaGuia de otro (el banco) que no lo trae, de su vista.
+local function estadoPaso(k)
+	local g = rawget(_G, "AlfaGuia")
+	if (g == nil or g == M.Guia) and M.Guia.EstadoPaso then return M.Guia.EstadoPaso(k) end
+	local v = Gu.Vista(k)
+	return v and v.estado or nil
+end
 
 local function datos() return N.Datos(M.ID) end
 
@@ -316,7 +326,8 @@ local function sublinea(g, mapa)
 	if type(g.lineas) == "table" and #g.lineas > 1 then
 		for _, l in ipairs(g.lineas) do
 			if type(l.texto) == "string" and l.texto ~= "" then
-				partes[#partes + 1] = (l.hecho and "|cff808080" or "") .. l.texto .. (l.hecho and "|r" or "")
+				-- (1.5.1: el gris del Kit, no uno fijo: sigue al tema y al alto contraste)
+				partes[#partes + 1] = l.hecho and K.Tenir("textoTenue", l.texto) or l.texto
 			end
 		end
 	end
@@ -336,7 +347,7 @@ local function lineaMeta(g)
 	local t = g.texto or g.text or ""
 	local a = g.avance
 	if type(a) == "table" and tonumber(a.max) and a.max > 1 and g.estado ~= "hecha" then
-		t = format("%s  |cffd8d8d8%d/%d|r", t, tonumber(a.cur) or 0, a.max)
+		t = t .. "  " .. K.Tenir("texto", format("%d/%d", tonumber(a.cur) or 0, a.max))
 	end
 	return t
 end
@@ -555,6 +566,15 @@ local function menuGuia(dueno)
 		op[#op + 1] = { valor = function() Gu.CerrarPestana(activa) end, texto = L["Cerrar esta pestaña"], icono = "ic-cerrar" }
 	end
 	op[#op + 1] = { valor = function() N.Abrir(M.ID) end, texto = L["Página Ruta"], icono = "ic-ruta" }
+	-- 1.5.1: buscar algo de la guía y avisar de un problema, sin salir del rastreador.
+	local En = rawget(_G, "AlfaEnciclopedia")
+	if type(En) == "table" and type(En.Abrir) == "function" then
+		op[#op + 1] = { valor = function() En.Abrir() end, texto = L["Buscar en la Enciclopedia"], icono = "ic-enciclopedia" }
+	end
+	local Re = rawget(_G, "AlfaReporte")
+	if type(Re) == "table" and type(Re.Abrir) == "function" then
+		op[#op + 1] = { valor = function() Re.Abrir("error") end, texto = L["Reportar un problema"], icono = "ic-aviso" }
+	end
 	K.Menu(dueno, op, nil, function(fn) if type(fn) == "function" then fn() end end, 240)
 end
 
@@ -563,7 +583,7 @@ end
 local TAGS_GRUPO = { [1] = true, [62] = true, [81] = true }
 function Rs.DeGrupo(g)
 	if type(g) ~= "table" then return false end
-	local p = type(g.party) == "table" and g.party
+	local p = (type(g.grupo) == "table" and g.grupo) or (type(g.party) == "table" and g.party)
 	if p and (p.kind == "elite" or p.kind == "group") then return true end
 	local f = C_QuestLog and C_QuestLog.GetQuestTagInfo
 	if type(f) ~= "function" or not tonumber(g.quest) then return false end
@@ -715,8 +735,26 @@ local function filaMeta(cx, i)
 	if f then return f end
 	f = CreateFrame("Button", nil, cx.padre)
 	f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	f.Marca = CreateFrame("Frame", nil, f)
+	-- 1.5.1: la casilla se clica: marca (o desmarca) la meta de un clic, además del
+	-- clic derecho › Marcar. Una meta que no se marca (nota, no es para ti) la deja pasar.
+	f.Marca = CreateFrame("Button", nil, f)
 	f.Marca:SetSize(18, 18)
+	f.Marca:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	f.Marca:SetScript("OnClick", function(self, boton)
+		local fila = self:GetParent()
+		local g, s = fila.alfaMeta, fila.alfaPaso
+		if boton == "RightButton" then return menuMeta(fila) end
+		if g and s and g.tickable then
+			Gu.MarcarMeta(s, g.index)
+		elseif g and s then
+			Rs.Apuntar(s, g)
+		end
+	end)
+	K.ConInfo(f.Marca, function(self)
+		local g = self:GetParent().alfaMeta
+		if not (g and g.tickable) then return nil end
+		return g.ticked and L["Desmarcar"] or L["Marcar como hecha"], L["Clic en la casilla: la marcas o la desmarcas. Alfa también la marca sola al cumplirla."]
+	end)
 	f.Marca.caja = K.Caja(f.Marca, { fondo = "acento", alfaFondo = 0.12, borde = "acento", alfaBorde = 0.3, corte = K.CORTE.casilla })
 	f.Marca.Ok = K.Icono(f.Marca, "ic-exito", 12, "acento")
 	f.Marca.Ok:SetPoint("CENTER")
@@ -732,6 +770,16 @@ local function filaMeta(cx, i)
 	f.Progreso = K.Progreso(f, { alto = 3 })
 	f.velo = K.Velo(f, K.CORTE.control, 0.04)
 	f.velo:Hide()
+	-- 1.5.1: un destello corto cuando sube su cuenta (nada con «Menos movimiento»).
+	f.Destello = K.Plano(f, "acento", "BACKGROUND", -1)
+	f.Destello:SetAllPoints(f)
+	f.Destello:SetAlpha(0)
+	f.Destello.ag = f.Destello:CreateAnimationGroup()
+	local a = f.Destello.ag:CreateAnimation("Alpha")
+	a:SetFromAlpha(0.28)
+	a:SetToAlpha(0)
+	a:SetDuration(0.7)
+	f.Destello.ag:SetScript("OnFinished", function() f.Destello:SetAlpha(0) end)
 	local function info(self)
 		local g = self.alfaMeta
 		if self.alfaInfoEncima and g and g.detail and g.detail ~= "" and not Rs.SinTraducir(g.detail) then
@@ -794,9 +842,26 @@ end
 
 -- Una fila de meta. lineas: el tope de líneas del texto; conSub: con su
 -- línea de abajo (lugar, notas); conBarra: con su barra de avance.
+-- 1.5.1: ¿subió la cuenta de esta meta desde la última pintada? -> destello corto.
+local function destellar(f, v, g)
+	local a = g.avance
+	local cur = type(a) == "table" and tonumber(a.cur) or nil
+	local guia = Gu.Actual()
+	local clave = tostring(guia and guia.id) .. ":" .. tostring(v.index) .. ":" .. tostring(g.index)
+	local antes = f.alfaCuentaClave == clave and f.alfaCuenta or nil
+	f.alfaCuentaClave, f.alfaCuenta = clave, cur
+	if not (cur and antes and cur > antes) or g.status == "done" then return end
+	if K.MenosMovimiento and K.MenosMovimiento() then return end
+	f.alfaDestellos = (f.alfaDestellos or 0) + 1
+	f.Destello.ag:Stop()
+	f.Destello:SetAlpha(0.28)
+	f.Destello.ag:Play()
+end
+
 local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBarra)
 	local f = filaMeta(cx, n)
 	f.alfaMeta, f.alfaPaso = g, v.index
+	destellar(f, v, g)
 	local hecha = g.status == "done" or g.status == "skipped"
 	-- cx.previa: el paso que miras no es el de ahora; sus metas van atenuadas
 	-- y ninguna lleva la raya de "ahora".
@@ -852,6 +917,8 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 			sub = format(L["Antes: %s"], g.antes) .. (sub and ("\n" .. sub) or "")
 		end
 		if fuera then sub = format(L["No disponible: %s"], g.noDisponible) end
+		-- 1.5.1: fallida: cuál es (la línea de arriba dice qué hacer)
+		if g.fallida and type(g.textoMision) == "string" then sub = g.textoMision end
 		-- Una entrega de una misión que aún no terminas: qué le falta.
 		if not fuera and sinTerminar(g) then
 			local falta = faltaDe(g.quest)
@@ -1290,6 +1357,123 @@ end
 
 local construirFin -- 1.3.8: la tarjeta del cierre (más abajo, junto a su pintado)
 
+---------------------------------------------------------------------------
+-- 1.5.1: ancho, escala y opacidad (Ajustes › Misiones › El rastreador)
+---------------------------------------------------------------------------
+-- El ancho va de 300 a 440 (de fábrica 344); la escala, la suya por la de todas
+-- las ventanas de Alfa (nucleo.escalaVentanas); la opacidad, la de su fondo. Al
+-- cambiar la escala, su esquina de arriba a la izquierda se queda donde estaba.
+local ANCHO_MIN, ANCHO_MAX = 300, 440
+local function fondoBase() return (type(K.OPACIDAD) == "table" and tonumber(K.OPACIDAD.hud)) or 0.94 end
+function Rs.AplicarTamano()
+	local a = tonumber(N.Ajuste(M.ID .. ".rastreadorAncho")) or 344
+	ANCHO = max(ANCHO_MIN, min(ANCHO_MAX, floor(a + 0.5)))
+	if not F then return end
+	F:SetWidth(ANCHO)
+	local e = tonumber(N.Ajuste(M.ID .. ".rastreadorEscala")) or 1
+	e = max(0.7, min(1.5, e)) * (K.EscalaVentanas and K.EscalaVentanas() or 1)
+	local antes = K.num and K.num(F:GetScale(), 1) or (F:GetScale() or 1)
+	if math.abs(antes - e) > 0.001 then
+		local l, t = F:GetLeft(), F:GetTop()
+		F:SetScale(e)
+		if l and t and type(datos().rastreador) == "table" then
+			F:ClearAllPoints()
+			F:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l * antes / e, t * antes / e)
+			guardarLugar()
+		end
+	end
+	-- (la opacidad de las piezas que acompañan al jugar, K.OPACIDAD.hud, por la tuya)
+	local o = tonumber(N.Ajuste(M.ID .. ".rastreadorOpacidad")) or 1
+	F.caja:Estilo({ alfaFondo = max(0.15, min(1, fondoBase() * o)) })
+	Rs.BotonCerca()
+end
+
+---------------------------------------------------------------------------
+-- 1.5.1: «Atenuar» en combate (ui.combat = "fade"): tenue y sin tomar el ratón
+---------------------------------------------------------------------------
+-- Antes solo «Ocultar» hacía algo. Atenuado, nada del rastreador toma el clic ni la
+-- rueda (pasan al mundo: la cámara, los enemigos); al terminar la pelea vuelve lo
+-- que tenía cada pieza. Nada protegido: son marcos de Alfa.
+local ATENUADO = 0.35
+local pelea = false
+local apagados, ruedas = {}, {}
+function Rs.Atenuado()
+	return (pelea or (InCombatLockdown and InCombatLockdown()) or false) and N.Ajuste("ui.combat") == "fade"
+end
+local function bajarRaton(fr)
+	if fr.IsProtected and fr:IsProtected() then return end
+	if fr:IsMouseEnabled() then apagados[fr] = true fr:EnableMouse(false) end
+	if fr.IsMouseWheelEnabled and fr:IsMouseWheelEnabled() then ruedas[fr] = true fr:EnableMouseWheel(false) end
+	for _, c in ipairs({ fr:GetChildren() }) do bajarRaton(c) end
+end
+function Rs.Atenuar()
+	if not F then return end
+	if Rs.Atenuado() then
+		F:SetAlpha(ATENUADO)
+		bajarRaton(F)
+	else
+		F:SetAlpha(1)
+		for fr in pairs(apagados) do fr:EnableMouse(true) apagados[fr] = nil end
+		for fr in pairs(ruedas) do fr:EnableMouseWheel(true) ruedas[fr] = nil end
+	end
+end
+
+---------------------------------------------------------------------------
+-- 1.5.1: «Lo que sigue»: los 1-2 pasos que vienen, tenues bajo el pie, con clic
+---------------------------------------------------------------------------
+-- (ui.upcoming: cuántos, de 0 a 2; ui.upcomingOpen en falso los quita). Solo con
+-- el pie a la vista: en lo esencial, al pasar el ratón.
+local function filaSiguiente(i)
+	local b = ui.siguientes[i]
+	if b then return b end
+	b = CreateFrame("Button", nil, F)
+	b:SetHeight(16)
+	b.Icono = K.Icono(b, "ic-huella", 10, "textoTenue")
+	b.Icono:SetPoint("LEFT", b, "LEFT", 4, 0)
+	b.Texto = K.Texto(b, "pequeno", "textoTenue")
+	b.Texto:SetPoint("LEFT", b, "LEFT", IZQ_META, 0)
+	b.Texto:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+	b.Texto:SetJustifyH("LEFT")
+	b.Texto:SetWordWrap(false)
+	b:SetScript("OnClick", function(self) if self.alfaPaso then Gu.Ir(self.alfaPaso) end end)
+	b:SetScript("OnEnter", function(self) K.ColorTexto(self.Texto, "texto") end)
+	b:SetScript("OnLeave", function(self) K.ColorTexto(self.Texto, "textoTenue") end)
+	K.ConInfo(b, L["Lo que sigue"], L["Clic: mira ese paso. Tu paso de ahora no cambia."])
+	ui.siguientes[i] = b
+	return b
+end
+
+local function pintarSiguientes(v, x, y, ancho)
+	local n = 0
+	if v and N.Ajuste("ui.upcomingOpen") ~= false then
+		local quiere = max(0, min(2, tonumber(N.Ajuste("ui.upcoming")) or 2))
+		local total = Gu.Total() or 0
+		local k = v.index
+		while n < quiere and k < total do
+			k = k + 1
+			local e = estadoPaso(k)
+			if e == "pendiente" or e == "vivo" then
+				local vk = Gu.Vista(k)
+				local titulo = vk and tituloPaso(vk) or ""
+				if titulo ~= "" then
+					n = n + 1
+					local b = filaSiguiente(n)
+					b.alfaPaso = k
+					K.Escribir(b.Texto, format(L["Luego: %s"], titulo))
+					b:ClearAllPoints()
+					b:SetPoint("TOPLEFT", F, "TOPLEFT", x, -y)
+					b:SetWidth(ancho)
+					b:Show()
+					y = y + 16
+				end
+			end
+		end
+		if n > 0 then y = y + K.ESP.xs end
+	end
+	for i = n + 1, #(ui.siguientes or {}) do ui.siguientes[i]:Hide() end
+	return y
+end
+
 local function construir()
 	F = CreateFrame("Frame", "AlfaRastreador", K.Raiz())
 	F:SetSize(ANCHO, 200)
@@ -1298,7 +1482,7 @@ local function construir()
 	F:SetMovable(true)
 	F:EnableMouse(true)
 	F.caja = K.Caja(F, { fondo = "fondo", borde = "linea", corte = K.CORTE.panel })
-	F.caja:Estilo({ alfaFondo = 0.94 })
+	F.caja:Estilo({ alfaFondo = (type(K.OPACIDAD) == "table" and tonumber(K.OPACIDAD.hud)) or 0.94 }) -- (1.5.1: el token del Kit; Rs.AplicarTamano le suma tu ajuste)
 	-- 1.4.0 (70): sin la rayita corta de arriba: la cabecera es una banda completa (Banda.lua).
 	cxR = nuevoCx(F)
 	-- 1.4.0 (80): los globos de ayuda del rastreador (la cabecera, sus botones,
@@ -1555,6 +1739,8 @@ local function construir()
 		if ui.reloj then ui.reloj:Cancel() ui.reloj = nil end
 	end)
 	F:Hide()
+	ui.siguientes = {}
+	Rs.AplicarTamano()
 	ponerEnSuLugar()
 end
 
@@ -1596,6 +1782,41 @@ local function finAlDia()
 	if not Gu.Actual() then est.fin = nil end
 end
 Rs.FinAlDia = finAlDia
+
+-- 1.5.1: la pregunta de las misiones de grupo (behavior.groupQuests = "ask", de
+-- fábrica): solo, en el paso de ahora, una de élite o de grupo: «La haré» o
+-- «Saltarla» (la saca de la ruta, con Deshacer). La respuesta se recuerda por
+-- misión (rutas: grupoRespuesta[q]) y no vuelve a preguntar. En grupo, en la
+-- pelea o en modo foco no pregunta.
+local function enGrupo()
+	if not IsInGroup then return false end
+	local ok, si = pcall(IsInGroup)
+	return ok and N.Leer(si) == true
+end
+function Rs.RespuestaGrupo(q) local r = datos().grupoRespuesta return type(r) == "table" and r[tonumber(q) or 0] or nil end
+function Rs.ResponderGrupo(q, r)
+	q = tonumber(q)
+	if not q then return end
+	local d = datos()
+	d.grupoRespuesta = type(d.grupoRespuesta) == "table" and d.grupoRespuesta or {}
+	d.grupoRespuesta[q] = r
+end
+local function preguntaGrupo(v, live)
+	if not (v and live and v.index == live) or N.Ajuste("behavior.groupQuests") ~= "ask" then return nil end
+	if enGrupo() or (M.Grupo and M.Grupo.EnPelea and M.Grupo.EnPelea()) or (M.Foco and M.Foco.Activo()) then return nil end
+	for _, g in ipairs(v.goals or {}) do
+		local q = tonumber(g.quest)
+		if q and (g.t == "complete" or g.t == "accept") and (g.status == "active" or g.status == "pending")
+			and not Rs.RespuestaGrupo(q) and not (Gu.MisionOmitida and Gu.MisionOmitida(q)) and Rs.DeGrupo(g) then
+			local titulo = M.TituloMision(q)
+			return { tono = "mazmorra", icono = "ic-manada", clave = "grupo:" .. q,
+				titulo = format(L["%s pide grupo"], M.Citar(titulo)), texto = L["¿La haces con tu manada o la saltas?"],
+				uno = { L["La haré"], function() Rs.ResponderGrupo(q, "hacer") if Rs.Luego then Rs.Luego() end end },
+				dos = { L["Saltarla"], function() Rs.ResponderGrupo(q, "saltar") Rs.OmitirMision(q, titulo) if Rs.Luego then Rs.Luego() end end } }
+		end
+	end
+	return nil
+end
 
 local function aviso(v, live)
 	finAlDia()
@@ -1690,6 +1911,10 @@ local function aviso(v, live)
 	-- misión tuya (Grupo.lua); en modo foco, eso espera.
 	-- 1.3.8: las sugerencias de aquí abajo traen su X (Rs.Sugerencia): cerrada,
 	-- no vuelve en la sesión y sale la siguiente.
+	do
+		local d = preguntaGrupo(v, live)
+		if d then return d end
+	end
 	if not (M.Foco and M.Foco.Activo()) then
 		local d = Rs.Sugerencia(M.Grupo and M.Grupo.Aviso(v, live))
 		if d then return d end
@@ -2442,7 +2667,7 @@ function Rs.Encima(si)
 	end)
 end
 
-function Rs.Pintar()
+local function pintarTodo()
 	if not (F and F:IsShown()) then return end
 	local comp = compacto()
 	local g = Gu.Actual()
@@ -2474,6 +2699,7 @@ function Rs.Pintar()
 		for _, f in ipairs({ ui.huellas, ui.plan, ui.aviso, ui.vacio, ui.nota, ui.mas, ui.antes, ui.flecha,
 			ui.detalle, ui.omitir, ui.siguiente, ui.anterior, ui.pieLinea, ui.sobrePaso, ui.pasoMenu }) do f:Hide() end
 		ocultarPaso(cxR)
+		pintarSiguientes(nil)
 		-- La meta de ahora, como en la compacta (con su clic); sin metas, el título.
 		local abiertas = metasAbiertas(v)
 		if abiertas[1] then
@@ -2638,6 +2864,7 @@ function Rs.Pintar()
 	-- Cerrada la tarjeta y sin nada más: solo la cabecera.
 	if fin and not dFin and h == 0 then
 		for _, b in ipairs({ ui.detalle, ui.omitir, ui.siguiente, ui.anterior, ui.pieLinea }) do b:Hide() end
+		pintarSiguientes(nil)
 		F:SetHeight(ui.altoCab or CAB)
 		return
 	end
@@ -2662,10 +2889,18 @@ function Rs.Pintar()
 		ui.anterior:ClearAllPoints()
 		ui.anterior:SetPoint("TOPRIGHT", previa and ui.siguiente or ui.omitir, "TOPLEFT", -K.ESP.xs, 0)
 		y = y + PIE
+		y = pintarSiguientes(v, x, y, ancho)
 	else
+		pintarSiguientes(nil)
 		y = y + K.ESP.xs
 	end
 	F:SetHeight(y)
+end
+
+function Rs.Pintar()
+	pintarTodo()
+	-- 1.5.1: atenuado en combate, lo que se pintó nuevo tampoco toma el ratón
+	if F and Rs.Atenuado() then Rs.Atenuar() end
 end
 
 ---------------------------------------------------------------------------
@@ -2721,7 +2956,8 @@ local function construirDetalle()
 			fila.Num:SetText(tostring(i))
 			K.Escribir(fila.Texto, v and tituloPaso(v) or "")
 			local actual = i == vivo()
-			local hecho = v and (v.estado == "hecho" or v.estado == "omitido")
+			local e = estadoPaso(i)
+			local hecho = e == "hecho" or e == "omitido"
 			fila.Hecho:SetShown(hecho and true or false)
 			K.ColorTexto(fila.Texto, actual and "acento" or (hecho and "textoTenue" or "texto"))
 		end,
@@ -2784,10 +3020,13 @@ function Rs.PintarDetalle()
 	-- Todos los pasos
 	if dvista == "pasos" and not vacio then
 		dui.scroll:Hide()
+		-- 1.5.1: con los estados que el motor ya evaluó (antes, la vista de TODOS los
+		-- pasos en cada pintada solo para quitar los que no son para ti); las vistas,
+		-- solo de las filas que se ven (su pintar).
 		local datosLista = {}
 		for k = 1, Gu.Total() do
-			local vk = Gu.Vista(k)
-			if vk and vk.estado ~= "na" then datosLista[#datosLista + 1] = k end
+			local e = estadoPaso(k)
+			if e and e ~= "na" then datosLista[#datosLista + 1] = k end
 		end
 		dui.lista:ClearAllPoints()
 		dui.lista:SetPoint("TOPLEFT", D.Cuerpo, "TOPLEFT", m - 4, -y)
@@ -2880,7 +3119,9 @@ end
 
 function Rs.DetalleVisible() return D ~= nil and D:IsShown() end
 -- 1.3.8 (para el banco): la tarjeta del cierre, el aviso y los cuadros vacíos.
-function Rs.Piezas() return { fin = ui.fin, aviso = ui.aviso, vacio = ui.vacio, vacioDetalle = dui.vacio, cab = ui.cab, pasoMenu = ui.pasoMenu } end
+function Rs.Piezas() return { fin = ui.fin, aviso = ui.aviso, vacio = ui.vacio, vacioDetalle = dui.vacio, cab = ui.cab, pasoMenu = ui.pasoMenu,
+	siguientes = ui.siguientes } end
+function Rs.FilasMeta() return cxR and cxR.metas or {} end -- 1.5.1 (para el banco)
 
 -- Muchas cosas cambian seguido (cada bicho muerto, cada paso): se pinta una
 -- vez por tanda, lo que esté a la vista.
@@ -3041,6 +3282,18 @@ M.AlDiario("rastreador", luego)
 N.Evento("BAG_UPDATE_DELAYED", luego)
 -- Al salir de combate: lo que se dejó para después (agregar lo que falta).
 N.Evento("PLAYER_REGEN_ENABLED", luego)
+-- 1.5.1: «Atenuar» en combate (Rs.Atenuar).
+N.Evento("PLAYER_REGEN_DISABLED", function() pelea = true Rs.Atenuar() end)
+N.Evento("PLAYER_REGEN_ENABLED", function() pelea = false Rs.Atenuar() end)
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta == "ui.combat" or ruta == "" then Rs.Atenuar() end
+	if ruta == M.ID .. ".rastreadorAncho" or ruta == M.ID .. ".rastreadorEscala" or ruta == M.ID .. ".rastreadorOpacidad"
+		or ruta == "nucleo.escalaVentanas" or ruta == M.ID or ruta == "" then
+		Rs.AplicarTamano()
+		luego()
+	end
+	if ruta == "ui.upcoming" or ruta == "ui.upcomingOpen" then luego() end
+end)
 -- 1.3.8: en combate, la X y la tarjeta no toman el ratón.
 N.Evento("PLAYER_REGEN_DISABLED", function()
 	local b = ui.aviso
@@ -3068,6 +3321,28 @@ function Rs.Mostrar()
 	adentroAbierto = true
 	N.PonerAjuste("ui.shown", true)
 	revisarVentana()
+end
+
+-- 1.5.1: el tamaño del rastreador, en Ajustes › Misiones (y su «Lo que sigue»).
+do
+	local function pct(v) return format("%d %%", floor((tonumber(v) or 1) * 100 + 0.5)) end
+	local ok, err = N.Pagina({ page = "questing", key = "questing", tab = "Quests",
+		section = L["El rastreador"], controls = {
+			{ kind = "slider", key = M.ID .. ".rastreadorAncho", label = L["Ancho"], min = ANCHO_MIN, max = ANCHO_MAX, step = 10,
+				format = function(v) return format("%d", floor((tonumber(v) or 344) + 0.5)) end,
+				help = L["Qué tan ancho es el rastreador de la guía. Más ancho, menos renglones por meta."],
+				search = "tracker width, wide, narrow, ancho, rastreador" },
+			{ kind = "slider", key = M.ID .. ".rastreadorEscala", label = L["Tamaño"], min = 0.7, max = 1.5, step = 0.05, format = pct,
+				help = L["Agranda o achica el rastreador entero, con su letra. Se suma al tamaño de las ventanas de Alfa."],
+				search = "tracker scale, size, bigger, smaller, escala, rastreador" },
+			{ kind = "slider", key = M.ID .. ".rastreadorOpacidad", label = L["Fondo"], min = 0.3, max = 1.15, step = 0.05, format = pct,
+				help = L["Qué tan oscuro es el fondo del rastreador. Más bajo, se ve más el juego detrás."],
+				search = "tracker opacity, background, transparent, alpha, opacidad, fondo" },
+			{ kind = "toggle", key = "ui.upcomingOpen", label = L["«Lo que sigue» bajo el rastreador"],
+				help = L["Al pasar el ratón por el rastreador, los dos pasos que vienen, con un clic para mirarlos."],
+				search = "upcoming steps, next steps, preview, lo que sigue" },
+		} })
+	if not ok and geterrorhandler then geterrorhandler()(err) end
 end
 
 -- 1.4.5 (opt, mejoras 15 y 16): lo que el banco no ve, en /alfa confirmar.

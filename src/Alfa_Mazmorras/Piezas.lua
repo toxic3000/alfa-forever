@@ -68,7 +68,7 @@ end
 function Pz.Arte(padre, tam)
 	local f = CreateFrame("Frame", nil, padre)
 	f:SetSize(tam, tam)
-	f.caja = K.Caja(f, { fondo = "hundido", borde = "linea", corte = 0 })
+	f.caja = K.Caja(f, { fondo = "hundido", borde = "linea", corte = 0 }) -- (sin corte a propósito: el arte de la mazmorra es cuadrado)
 	f.Tex = f:CreateTexture(nil, "ARTWORK", nil, 1)
 	f.Tex:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
 	f.Tex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)

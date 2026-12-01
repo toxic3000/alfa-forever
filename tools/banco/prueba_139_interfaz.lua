@@ -338,8 +338,8 @@ step("42: un título de paso que quedó en inglés no sale en Hoy", function()
   end)
   -- La raíz: el motor traduce la forma del título («Into {zone:N}» -> «Hacia {zone:N}»).
   -- 1.5.0: TituloDeGuia traducía los títulos de las guías del motor; las de Alfa ya vienen en español.
-  if CON_MOTOR() then check(type(A.TituloDeGuia) == "function", "falta TituloDeGuia en el motor")
-  else RETIRADO("TituloDeGuia del motor", "prueba_139_interfaz.lua: la tarjeta de Hoy, arriba (sin inglés)") end
+  -- 1.5.1: retirado (Interfaz/TitulosGuia.lua, nadie lo llamaba): lo cubre la tarjeta de Hoy, arriba.
+  RETIRADO("TituloDeGuia del motor", "prueba_139_interfaz.lua: la tarjeta de Hoy, arriba (sin inglés)")
   if A.TituloDeGuia then
     check(A.TituloDeGuia("Into {zone:1440}", "esMX") == "Hacia {zone:1440}", "«Into X» no sale en español")
     check(A.TituloDeGuia("{area:12}: kill these as you meet them", "esMX") == "{area:12}: derrótalos en el camino", "«kill these» no sale en español")

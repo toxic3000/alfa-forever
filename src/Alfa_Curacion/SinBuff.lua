@@ -58,7 +58,6 @@ local function crear()
 	marco.fondo:SetTexture("Interface\\Buttons\\WHITE8x8")
 	marco.fondo:SetPoint("TOPLEFT", marco, "TOPLEFT", -1, 1)
 	marco.fondo:SetPoint("BOTTOMRIGHT", marco, "BOTTOMRIGHT", 1, -1)
-	marco.fondo:SetVertexColor(0.02, 0.025, 0.04, 0.85)
 	marco.icono = marco:CreateTexture(nil, "ARTWORK")
 	marco.icono:SetAllPoints(marco)
 	marco.icono:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -66,7 +65,13 @@ local function crear()
 	marco.punto:SetTexture("Interface\\Buttons\\WHITE8x8")
 	marco.punto:SetSize(5, 5)
 	marco.punto:SetPoint("BOTTOMRIGHT", marco, "BOTTOMRIGHT", 1, -1)
-	marco.punto:SetVertexColor(0.35, 0.75, 1, 1) -- el azul del punto de cada marco
+	-- 1.5.1: el fondo y el azul del punto de cada marco, del Kit (estilo y daltonismo).
+	N.Kit.Pintar(marco, function()
+		local K = N.Kit
+		local r, g, b = K.Color("fondo")
+		marco.fondo:SetVertexColor(r, g, b, K.OPACIDAD.hud)
+		marco.punto:SetVertexColor(K.Color("info"))
+	end)
 	marco.cuenta = marco:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	local T = N.Kit
 	if T and T.Letra then pcall(T.Letra, marco.cuenta, "caption") end
@@ -80,7 +85,7 @@ local function crear()
 		local b = M.BuffDeClase and M.BuffDeClase()
 		local hechizo = b and M.NombreHechizo and M.NombreHechizo(b.id) or L["tu hechizo de apoyo"]
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		GameTooltip:SetText(format(L["Les falta %s"], hechizo), 0.35, 0.75, 1)
+		GameTooltip:SetText(format(L["Les falta %s"], hechizo), N.Kit.Color("info"))
 		for i = 1, min(#faltan, 10) do GameTooltip:AddLine(faltan[i], 1, 1, 1) end
 		if #faltan > 10 then GameTooltip:AddLine(format(L["y %d más"], #faltan - 10), 0.7, 0.7, 0.7) end
 		GameTooltip:AddLine(L["Dáselo antes de pelear: cada marco con el punto azul lo necesita."], 0.7, 0.7, 0.7, true)

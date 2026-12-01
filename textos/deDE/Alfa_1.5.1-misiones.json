@@ -1,0 +1,13 @@
+{
+ "Fallaste: abandónala y tómala de nuevo": "Fehlgeschlagen: brich sie ab und nimm sie erneut an",
+ "%s falló. Abandónala desde tu registro y vuelve a tomarla con quien te la dio.": "%s ist fehlgeschlagen. Brich sie in deinem Questlog ab und nimm sie bei der Person, die sie dir gab, erneut an.",
+ "Clic en la casilla: la marcas o la desmarcas. Alfa también la marca sola al cumplirla.": "Klick auf das Kästchen: abhaken oder wieder freigeben. Alfa hakt es auch selbst ab, sobald du es erfüllst.",
+ "Luego: %s": "Danach: %s",
+ "Clic: mira ese paso. Tu paso de ahora no cambia.": "Klick: diesen Schritt ansehen. Dein aktueller Schritt bleibt gleich.",
+ "El rastreador": "Der Tracker",
+ "Qué tan ancho es el rastreador de la guía. Más ancho, menos renglones por meta.": "Wie breit der Tracker des Leitfadens ist. Breiter heißt weniger Zeilen pro Ziel.",
+ "Agranda o achica el rastreador entero, con su letra. Se suma al tamaño de las ventanas de Alfa.": "Macht den ganzen Tracker größer oder kleiner, samt Schrift. Kommt zur Größe der Alfa-Fenster hinzu.",
+ "Qué tan oscuro es el fondo del rastreador. Más bajo, se ve más el juego detrás.": "Wie dunkel der Hintergrund des Trackers ist. Niedriger zeigt mehr vom Spiel dahinter.",
+ "«Lo que sigue» bajo el rastreador": "«Was als Nächstes kommt» unter dem Tracker",
+ "Al pasar el ratón por el rastreador, los dos pasos que vienen, con un clic para mirarlos.": "Wenn du mit der Maus über den Tracker fährst: die nächsten zwei Schritte, mit einem Klick zum Ansehen."
+}

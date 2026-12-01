@@ -27,7 +27,6 @@ Interfaz\Textos.lua
 Interfaz\TextosGuia.lua
 Interfaz\TextosVentanas.lua
 Interfaz\TextosAjustes.lua
-Interfaz\TitulosGuia.lua
 UI\Interfaz.lua
 UI\Teclas.lua
 Nav\Arrow.lua

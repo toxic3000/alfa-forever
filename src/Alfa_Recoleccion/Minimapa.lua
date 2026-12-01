@@ -110,7 +110,11 @@ local function dibujar(forzar)
 	local mitad = Minimap:GetWidth() / 2
 	local tam = TAM * (tonumber(N.Get(ID, "tamanoMinimapa")) or 1)
 	local u = ultimo
-	if not forzar and u.c == c and u.x == px and u.y == py and u.giro == giro and u.radio == radio
+	-- 1.5.1: lo recolectado hace poco deja de verse tenue a su hora aunque estés quieto
+	-- (antes seguía tenue hasta que te movías): se revisa cada 30 s.
+	local ahora = time and time() or 0
+	local tramo = floor(ahora / 30)
+	if not forzar and u.tramo == tramo and u.c == c and u.x == px and u.y == py and u.giro == giro and u.radio == radio
 		and u.mitad == mitad and u.cuadrado == cuadrado and u.tam == tam and u.version == consulta.version
 		and consulta.version == R.versionNodos then
 		return false
@@ -125,6 +129,7 @@ local function dibujar(forzar)
 		R.Cercanos(c, px, py, alcance * 1.3, cand)
 	end
 	u.c, u.x, u.y, u.giro, u.radio, u.mitad, u.cuadrado, u.tam, u.version = c, px, py, giro, radio, mitad, cuadrado, tam, q.version
+	u.tramo = tramo
 	local limite = mitad - tam * 0.45
 	local limite2 = limite * limite
 	local Project = Pn.Proyectar
@@ -145,7 +150,7 @@ local function dibujar(forzar)
 			local g = idx.g[i]
 			local tenue = not R.Puede(g)
 			-- 1.4.2: lo que recolectaste hace poco, tenue (aún no vuelve).
-			local reciente = P.Reciente(idx.d[i]) ~= nil
+			local reciente = P.Reciente(idx.d[i], ahora) ~= nil
 			if f.psIdx ~= idx or f.psI ~= i or f.psTam ~= tam or f.psTenue ~= tenue or f.psReciente ~= reciente
 				or f.psVersion ~= R.version then
 				P.Aplicar(f, g, tam, tenue, nil, reciente)

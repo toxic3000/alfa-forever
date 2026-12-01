@@ -198,7 +198,7 @@ local function andar()
 		end
 		if reloj and reloj.paso and reloj.paso.SetDuration then
 			reloj.paso:SetDuration(p.cada)
-			reloj.grupo:Play()
+			reloj.grupo:Play() -- latido: ok (el reloj de los cuadros de Lya, no se ve)
 			-- ¿De verdad anda? (si no, el temporizador)
 			if reloj.grupo.IsPlaying and reloj.grupo:IsPlaying() == true then
 				reloj.andando = true
@@ -260,6 +260,7 @@ end
 -- mueve solo el dibujo; su lugar guardado no cambia). Sin espacio, en su sitio.
 local function carrera()
 	if not (f and f.Carrera) or UI.Hablando() then return end
+	if K.MenosMovimiento() then return end -- 1.5.1: con «Menos movimiento» no corre por la pantalla
 	local d = floor(tam() * 0.9)
 	local w = UIParent and UIParent:GetWidth()
 	local izq, der = f:GetLeft(), f:GetRight()
@@ -347,7 +348,7 @@ function UI.Saltar()
 	if not (f and f:IsVisible()) or combate then return end
 	if f.Salto:IsPlaying() or f.Carrera:IsPlaying() or llegando() then return end
 	if dormida then UI.Dormir(false) end
-	f.Salto:Play()
+	if not K.MenosMovimiento() then f.Salto:Play() end -- 1.5.1: la pose sí, el brinco no
 	UI.Pose("saltar")
 end
 
@@ -425,7 +426,8 @@ function UI.Llegar(fn)
 	if not esperando then return false end
 	local w = UIParent and UIParent:GetWidth()
 	local izq, der = f:GetLeft(), f:GetRight()
-	if not f:IsVisible() or combate or type(w) ~= "number" or type(izq) ~= "number" or type(der) ~= "number" then
+	-- 1.5.1: con «Menos movimiento» ya está en su lugar (sin cruzar la pantalla).
+	if not f:IsVisible() or combate or K.MenosMovimiento() or type(w) ~= "number" or type(izq) ~= "number" or type(der) ~= "number" then
 		listo()
 		return true
 	end
@@ -494,7 +496,7 @@ function UI.Combate(si)
 		pararCarrera()
 		f.Pulso:Stop()
 	elseif f:IsShown() then
-		f.Pulso:Play()
+		K.Latir(f.Pulso)
 		programarParpadeo()
 	end
 	ponerPose()
@@ -779,7 +781,7 @@ local function construirLya()
 	end)
 	f:SetScript("OnLeave", function(self) K.OcultarInfo(self) end)
 	f:SetScript("OnShow", function()
-		if not combate then f.Pulso:Play() end
+		if not combate then K.Latir(f.Pulso) end
 		mirar()
 		ponerPose()
 		if not dormida then programarParpadeo() end

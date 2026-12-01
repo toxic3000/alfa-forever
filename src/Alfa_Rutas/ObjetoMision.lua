@@ -51,24 +51,90 @@ function Ob.Tecla()
 	return k
 end
 
--- El avance de la meta del paso de ahora con ese objeto (cur, max) | nil.
--- 1.5.0: del motor propio (AlfaGuia.PasoVivo).
-local function avance(item)
+-- El objeto de usar de una misión de tu registro (el que el juego pone en su
+-- registro) | nil.
+local function objetoDelRegistro(q)
+	local Q, especial = rawget(_G, "C_QuestLog"), rawget(_G, "GetQuestLogSpecialItemInfo")
+	if not (type(Q) == "table" and type(Q.GetLogIndexForQuestID) == "function" and type(especial) == "function") then return nil end
+	local ok, i = pcall(Q.GetLogIndexForQuestID, q)
+	i = ok and N.LeerNumero(i, nil)
+	if not i then return nil end
+	local okE, enlace = pcall(especial, i)
+	enlace = okE and N.Leer(enlace)
+	return type(enlace) == "string" and tonumber(enlace:match("item:(%d+)")) or nil
+end
+
+-- ¿Pide la misión q usar (o juntar) este objeto? (los datos de Alfa: objetivos 2 y 3)
+local function misionPide(q, item)
+	local D = rawget(_G, "AlfaDatos")
+	if not (type(D) == "table" and D.Listo and D.Listo() and D.Mision) then return false end
+	local ok, m = pcall(D.Mision, q)
+	local lst = ok and type(m) == "table" and m.objetivos or nil
+	if type(lst) ~= "table" then return false end
+	for i = 1, #lst - 1, 3 do
+		if (lst[i] == 2 or lst[i] == 3) and lst[i + 1] == item then return true end
+	end
+	return false
+end
+
+-- 1.5.1: la meta del paso de ahora que lleva ese objeto | nil. Antes, sin una
+-- meta de «juntar» con el objeto, la cuenta era la de la primera meta abierta
+-- (otra misión del mismo paso). Ahora: la meta con el objeto, o la de la misión
+-- que lo pone en tu registro o lo pide en sus objetivos; con una sola meta
+-- abierta que cuenta, esa.
+local function metaDe(item)
 	local ok, _, view = pcall(M.Guia.PasoVivo)
 	if not ok or type(view) ~= "table" then return nil end
-	for _, g in ipairs(view.objetivos or {}) do
-		local a = g.avance
-		if g.objeto == item and a and tonumber(a.max) and a.max > 1 then
-			return tonumber(a.cur) or 0, a.max
-		end
+	local metas = view.objetivos or {}
+	for _, g in ipairs(metas) do
+		if g.objeto == item and g.estado ~= "na" then return g end
 	end
-	for _, g in ipairs(view.objetivos or {}) do
+	for _, g in ipairs(metas) do
+		local q = g.mision
+		if q and g.estado ~= "na" and g.tipo ~= "aceptar" and (objetoDelRegistro(q) == item or misionPide(q, item)) then return g end
+	end
+	local una
+	for _, g in ipairs(metas) do
 		local a = g.avance
 		if g.estado == "abierta" and a and tonumber(a.max) and a.max > 1 then
-			return tonumber(a.cur) or 0, a.max
+			if una then return nil end
+			una = g
 		end
 	end
+	return una
+end
+Ob.Meta = metaDe
+
+-- El avance de la meta del paso de ahora con ese objeto (cur, max) | nil.
+local function avance(item)
+	local g = metaDe(item)
+	local a = g and g.avance
+	if a and tonumber(a.max) and a.max > 1 then return tonumber(a.cur) or 0, a.max end
 	return nil
+end
+
+-- 1.5.1: ¿estás junto al lugar de la meta del objeto? (un objeto de usar en un
+-- lugar: una hoguera, una tumba). -> bool, hay lugar
+local CERCA_YD = 15
+local function junto(item)
+	local g = metaDe(item)
+	local p = g and g.mundo
+	if not (p and p.c and p.wx) then return false, false end
+	local P = M.GuiaP
+	local c, x, y
+	if P and P.Aqui then c, x, y = P.Aqui() end
+	if not (c and x and y) or c ~= p.c then return false, true end
+	local dx, dy = p.wx - x, p.wy - y
+	return (dx * dx + dy * dy) <= ((p.r or 20) + CERCA_YD) ^ 2, true
+end
+
+local function usable(item)
+	local CI = rawget(_G, "C_Item")
+	local f = (type(CI) == "table" and CI.IsUsableItem) or rawget(_G, "IsUsableItem")
+	if type(f) ~= "function" then return true end
+	local ok, si = pcall(f, item)
+	if not ok or (issecretvalue and issecretvalue(si)) then return true end
+	return si ~= false
 end
 
 function Ob.Texto(item)
@@ -78,12 +144,19 @@ function Ob.Texto(item)
 	return nombre
 end
 
--- Al alcance (el motor lo pinta "near") y sin espera.
+-- Al alcance (el motor lo pinta "near") y sin espera; 1.5.1: o, sin blanco, junto
+-- al lugar de su meta (un objeto de usar en un lugar), si se puede usar.
 -- -> listo, espera (1.4.8: los segundos que le faltan a su recarga, o nil)
 function Ob.Listo(b)
 	if not (b and b.itemID and b:IsShown()) then return false end
-	if b.tint == "far" then return false end
-	if not (UnitExists and UnitExists("target")) then return false end
+	local conBlanco = UnitExists and UnitExists("target")
+	local enLugar = false
+	if conBlanco then
+		if b.tint == "far" then return false end
+	else
+		enLugar = junto(b.itemID)
+		if not enLugar or not usable(b.itemID) then return false end
+	end
 	local f = (C_Container and C_Container.GetItemCooldown) or rawget(_G, "GetItemCooldown")
 	if type(f) == "function" then
 		local ok, inicio, dura = pcall(f, b.itemID)
@@ -95,6 +168,7 @@ function Ob.Listo(b)
 			return false, falta > 0 and falta or nil
 		end
 	end
+	if enLugar then return true end
 	return b.tint == "near"
 end
 
@@ -166,6 +240,18 @@ function Ob.Pintar()
 	end
 	listoAntes = nil
 	pintarListo(b)
+	-- 1.5.1: con una meta en un lugar, se mira si llegas (una vez por segundo y solo
+	-- mientras el botón se ve; nunca por cuadro).
+	local _, hayLugar = junto(b.itemID)
+	if hayLugar and b:IsShown() and N.Cada then
+		N.Cada("rutas.objetoLugar", 1, function()
+			local bb = Ob.Boton()
+			if not (bb and bb:IsShown() and bb.alfaAro) then N.Quitar("rutas.objetoLugar") return end
+			pintarListo(bb)
+		end)
+	elseif N.Quitar then
+		N.Quitar("rutas.objetoLugar")
+	end
 end
 
 -- 1.3.9 (30): ¿estás cerca de su objetivo? (el motor lo pinta "near"). El
@@ -215,7 +301,14 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 	N.Despues(1, function() M.N.FueraDeCombate("rutas:objeto", enganchar) end)
 end)
 N.Escuchar("ALFA_GUIA_PASO", function() N.Despues(0.2, Ob.Pintar) end)
-N.Evento("QUEST_LOG_UPDATE", function() if enganchado then Ob.Pintar() end end)
+-- 1.5.1: la cuenta, cuando el motor ya evaluó (antes con el QUEST_LOG_UPDATE crudo,
+-- que llega antes: «2 de 5» se quedaba una atrás).
+N.Escuchar("ALFA_GUIA_AVANCE", function() if enganchado then Ob.Pintar() end end)
+-- (una cuenta que sube no cambia el estado de ningún paso: no hay ALFA_GUIA_AVANCE. El
+-- diario avisa primero al motor, rutas.guia en MotorFlecha.lua, que queda por evaluar:
+-- la vista que se pide aquí ya sale al día)
+M.AlDiario("objeto", function() if enganchado then Ob.Pintar() end end)
+N.Escuchar("ALFA_GUIA_PASO", function() if enganchado then Ob.Pintar() end end)
 N.Evento("PLAYER_TARGET_CHANGED", function() local b = Ob.Boton() if b and b.alfaAro then listoAntes = nil revisar() end end)
 -- La recarga empezó o terminó (la de tus objetos).
 N.Evento("BAG_UPDATE_COOLDOWN", function() local b = Ob.Boton() if enganchado and b and b.alfaAro and b:IsShown() then revisar() end end)

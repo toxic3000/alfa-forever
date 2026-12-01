@@ -139,11 +139,12 @@ PASO("4. los horarios propios: la cuenta, la llegada, a bordo", function()
     REVISA(not m2, "lo medido en otro reino cuenta aquí")
   end)
   -- A bordo: cuánto falta.
-  local antes = { S.legs, S.ci, S.abordo, S.abordoEn }
-  S.legs, S.ci, S.abordo, S.abordoEn = { { kind = "boat", transport = { id = t.id }, to = { name = "Muelle" }, seconds = 300, viaje = 200 } }, 1, true, P.Ahora() - 50
+  local antes = { S.legs, S.ci, S.abordo, S.abordoEn, S.salioEn }
+  -- (1.5.1: el viaje cuenta desde que el barco salió del muelle: S.salioEn)
+  S.legs, S.ci, S.abordo, S.abordoEn, S.salioEn = { { kind = "boat", transport = { id = t.id }, to = { name = "Muelle" }, seconds = 300, viaje = 200 } }, 1, true, P.Ahora() - 80, P.Ahora() - 50
   local r = X.Riding()
   REVISA(r and r.kind == "boat" and math.abs(r.arriveIn - 150) < 1 and r.dock == "Muelle", "a bordo no dice cuánto falta")
-  S.legs, S.ci, S.abordo, S.abordoEn = antes[1], antes[2], antes[3], antes[4]
+  S.legs, S.ci, S.abordo, S.abordoEn, S.salioEn = antes[1], antes[2], antes[3], antes[4], antes[5]
   d.barcos[t.id] = guardado
   P.version = (P.version or 0) + 1
   P.Olvidar()

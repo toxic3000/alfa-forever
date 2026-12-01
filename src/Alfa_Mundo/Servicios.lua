@@ -17,9 +17,14 @@
 -- datos ya cargados (los carga el mapa de Alfa al abrirse, Marcas.lua). Nada se
 -- arma con las capas apagadas. Ya nada del Codex del motor.
 --
+-- 1.5.1: la capa «Servicios» (maps.services, ajustes maps.servicePins y maps.serviceMinimap,
+-- apagada de fábrica) por fin tiene quién la publique: los buzones (objetos del mundo de clase
+-- «buzon»), el banco, la casa de subastas y los establos de tu zona, con los mismos datos.
+--
 --   Sv.Indexar(listo)  Sv.Listo()  Sv.Refrescar()
 --   Sv.Entrenadores(zona) -> { { id, nombre, que, puntos = { { map, x, y } } } }
 --   Sv.Provisiones(zona)  -> lo mismo, con que = { comida, reparar }
+--   Sv.Servicios(zona)    -> lo mismo, con que = { buzon, banco, subasta, establos }
 --   Sv.Datos(id) -> facción (1 A, 2 H, 3 las dos, 0 ninguna), oficio | nil
 
 local ADDON, M = ...
@@ -32,8 +37,9 @@ local sort, find, sub = table.sort, string.find, string.sub
 local Sv = {}
 M.Servicios = Sv
 
-local CAPA_E, CAPA_P = "mundo.entrenadores", "mundo.provisiones"
-Sv.CAPA_E, Sv.CAPA_P = CAPA_E, CAPA_P
+local CAPA_E, CAPA_P, CAPA_S = "mundo.entrenadores", "mundo.provisiones", "maps.services"
+Sv.CAPA_E, Sv.CAPA_P, Sv.CAPA_S = CAPA_E, CAPA_P, CAPA_S
+local BUZON = 6 -- (obj_info, 2.º campo: la clase «buzon» de AlfaDatos.ObjetoMundoInfo)
 local PRESUPUESTO_MS = 1 -- (1.5.0: los tres índices del mapa, 3 ms entre todos: el mapa se mueve suave mientras se arman)
 local CERCA = 3   -- % del mapa: dos apariciones del mismo PNJ así de juntas son una
 local RIDING = 762
@@ -57,6 +63,9 @@ end
 local function color(nombre) local r, g, b = rgb(nombre) return { r, g, b, 1 } end
 
 local function prendida(capa) return N.Ajuste(capa) ~= false end
+-- «Servicios» viene apagada de fábrica (maps.servicePins = false).
+local function servicios() return N.Ajuste("maps.servicePins") and true or false end
+local function quiere() return prendida(CAPA_E) or prendida(CAPA_P) or servicios() end
 
 local function info()
 	local C = N.Cliente
@@ -160,11 +169,17 @@ end
 
 -- Lo que hace un PNJ para ti: e | nil
 local function leer(D, id, clase)
+	-- 1.5.1: un objeto del mundo (id < 0): solo si es un buzón. Se mira aquí, dentro del
+	-- presupuesto por cuadro de paso(), no al armar la lista (era un tirón al abrir el mapa).
+	if id < 0 then
+		if D.Campos and D.Campos("obj_info", -id, 2) == BUZON then return { id = id, buzon = true } end
+		return nil
+	end
 	-- 1.5.0 (paridad con la 1.4.6, basura): sin banderas (no entrena, no repara, no vende) no hay
 	-- nada que leer: se mira en crudo antes de que D.Info guarde una tabla por cada PNJ.
 	-- 1.5.0 (basura): las banderas y el instructor en crudo (AD.Campos: banderas 4,
 	-- tipo y clase del instructor 5 y 6), sin armar la ficha del PNJ (AD.Info).
-	local entrena, repara, vende, tipoE, claseE
+	local entrena, repara, vende, tipoE, claseE, banco, subasta, establos
 	local B = D.BANDERAS
 	if D.Campos and B then
 		local banderas
@@ -173,14 +188,19 @@ local function leer(D, id, clase)
 		if banderas == 0 then return nil end
 		local function con(x) return x and math.floor(banderas / x) % 2 == 1 end
 		entrena, repara, vende = con(B.entrena), con(B.repara), con(B.vende)
+		banco, subasta, establos = con(B.banco), con(B.subasta), con(B.establos)
 		tipoE = tipoE or 0
 	else
 		local i = D.Info(id)
 		if not (i and i.es) then return nil end
 		entrena, repara, vende = i.es.entrena, i.es.repara, i.es.vende
+		banco, subasta, establos = i.es.banco, i.es.subasta, i.es.establos
 		tipoE, claseE = i.entrenador and i.entrenador.tipo, i.entrenador and i.entrenador.clase
 	end
 	local e
+	if banco then e = e or { id = id } e.banco = true end
+	if subasta then e = e or { id = id } e.subasta = true end
+	if establos then e = e or { id = id } e.establos = true end
 	if entrena and tipoE then
 		if tipoE == 0 and clase and claseE == clase then e = e or { id = id } e.clase = true end
 		if tipoE == 2 then
@@ -212,7 +232,8 @@ local function anotar(porZona, D, e)
 			local r
 			for _, o in ipairs(lista) do if o.id == e.id then r = o break end end
 			if not r then
-				r = { id = e.id, clase = e.clase, oficio = e.oficio, comida = e.comida, reparar = e.reparar, puntos = {} }
+				r = { id = e.id, clase = e.clase, oficio = e.oficio, comida = e.comida, reparar = e.reparar, puntos = {},
+					buzon = e.buzon, banco = e.banco, subasta = e.subasta, establos = e.establos }
 				lista[#lista + 1] = r
 			end
 			local junto = false
@@ -266,10 +287,15 @@ function Sv.Indexar(listo)
 		return false
 	end
 	local D = datos()
-	if not D or not (prendida(CAPA_E) or prendida(CAPA_P)) then return false end
+	if not D or not quiere() then return false end
 	-- Solo los que tienen algo que ofrecer (ServiciosDatos los trae a todos): pocos.
 	local ids = {}
 	for id in (M.SERVICIOS or ""):gmatch("\n(%d+)\t") do ids[#ids + 1] = tonumber(id) end
+	-- 1.5.1: y los objetos del mundo (id < 0 como en AlfaDatos; ~1000, solo sus ids: si cada
+	-- uno es un buzón lo mira leer() poco a poco, con el presupuesto de paso()).
+	if D.Campos then
+		pcall(D.Cada, "obj_info", function(id) ids[#ids + 1] = -id end)
+	end
 	leyendo = { ids = ids, i = 1, porZona = {}, listo = listo, clase = CLASE[info().class or ""] }
 	N.Despues(0, paso)
 	return false
@@ -282,6 +308,7 @@ function Sv.Olvidar() indice, leyendo = nil, nil end
 -- Lo de una zona
 ---------------------------------------------------------------------------
 local function nombreDe(e)
+	if e.id < 0 then return nil end -- (un buzón: su nombre es lo que es)
 	local D = rawget(_G, "AlfaDatos")
 	local n = D and D.Nombre and D.Nombre("pnj", e.id)
 	if type(n) == "string" and n ~= "" and not secreto(n) then return n end
@@ -316,6 +343,17 @@ function Sv.Entrenadores(zona)
 	return ordenar(out)
 end
 
+function Sv.Servicios(zona)
+	local out = {}
+	if not (indice and zona) then return out end
+	for _, e in ipairs(indice[zona] or {}) do
+		if e.buzon or e.banco or e.subasta or e.establos then
+			out[#out + 1] = copia(e, { buzon = e.buzon or nil, banco = e.banco or nil, subasta = e.subasta or nil, establos = e.establos or nil })
+		end
+	end
+	return ordenar(out)
+end
+
 function Sv.Provisiones(zona)
 	local out = {}
 	if not (indice and zona) then return out end
@@ -343,6 +381,10 @@ local function queHace(e)
 	for _, l in ipairs(lineas) do partes[#partes + 1] = format(L["Entrenador de %s"], nombreOficio(l)) end
 	if e.que.comida then partes[#partes + 1] = L["Vende comida y agua"] end
 	if e.que.reparar then partes[#partes + 1] = L["Repara tu equipo"] end
+	if e.que.buzon then partes[#partes + 1] = L["Buzón"] end
+	if e.que.banco then partes[#partes + 1] = L["Banco"] end
+	if e.que.subasta then partes[#partes + 1] = L["Casa de subastas"] end
+	if e.que.establos then partes[#partes + 1] = L["Establos"] end
 	return table.concat(partes, " \194\183 ")
 end
 Sv.QueHace = queHace
@@ -372,9 +414,14 @@ end
 local function iconoEntrenador(e) return e.que.clase and "map:trainer-class" or "map:trainer-profession" end
 local function iconoProvision(e) return e.que.reparar and not e.que.comida and "map:repair" or "map:vendor" end
 
-local function poner(Pins, capa, lista)
+local function iconoServicio(e)
+	local q = e.que
+	return (q.buzon and "map:mailbox") or (q.banco and "map:bank") or (q.subasta and "map:auction") or "map:stable"
+end
+
+local function poner(Pins, capa, lista, mini)
 	if lista and #lista > 0 then
-		Pins.Capa(capa, lista, { mundo = true, minimapa = false })
+		Pins.Capa(capa, lista, { mundo = true, minimapa = mini and true or false })
 	else
 		Pins.Limpiar(capa)
 	end
@@ -384,22 +431,16 @@ function Sv.Refrescar()
 	local Pins = N.Pines
 	if not (login and Pins) then return end
 	local zona = M.Descubrir and M.Descubrir.Zona()
-	local e, p = prendida(CAPA_E), prendida(CAPA_P)
-	if not ((e or p) and zona) then Pins.Limpiar(CAPA_E) Pins.Limpiar(CAPA_P) return end
+	local e, p, s = prendida(CAPA_E), prendida(CAPA_P), servicios()
+	local function nada() Pins.Limpiar(CAPA_E) Pins.Limpiar(CAPA_P) Pins.Limpiar(CAPA_S) end
+	if not ((e or p or s) and zona) then nada() return end
 	-- (1.5.0, carga contra la 1.4.6: sus pines son del mapa; el índice se arma con un mapa
 	-- abierto, no porque la guía cargó los datos al entrar)
-	if not indice and M.MapaAbierto and not M.MapaAbierto() then
-		Pins.Limpiar(CAPA_E)
-		Pins.Limpiar(CAPA_P)
-		return
-	end
-	if not Sv.Indexar() and not indice then
-		Pins.Limpiar(CAPA_E)
-		Pins.Limpiar(CAPA_P)
-		return
-	end
+	if not indice and M.MapaAbierto and not M.MapaAbierto() then nada() return end
+	if not Sv.Indexar() and not indice then nada() return end
 	poner(Pins, CAPA_E, e and pines(Sv.Entrenadores(zona), iconoEntrenador, "npc", 2) or nil)
 	poner(Pins, CAPA_P, p and pines(Sv.Provisiones(zona), iconoProvision, "place", 1) or nil)
+	poner(Pins, CAPA_S, s and pines(Sv.Servicios(zona), iconoServicio, "npc", 1) or nil, N.Ajuste("maps.serviceMinimap"))
 end
 
 local pendiente = false
@@ -431,10 +472,13 @@ for _, ev in ipairs({ "ZONE_CHANGED_NEW_AREA", "SKILL_LINES_CHANGED" }) do
 	N.Evento(ev, function() if login then pronto(2) end end)
 end
 N.Evento("ADDON_LOADED", function(_, nombre)
-	if nombre == "Alfa_Datos" and login and (prendida(CAPA_E) or prendida(CAPA_P)) then pronto(2) end
+	if nombre == "Alfa_Datos" and login and quiere() then pronto(2) end
 end)
 if N.Escuchar then
 	N.Escuchar("SETTING_CHANGED", function(path)
-		if path == "" or path == "mundo" or path == CAPA_E or path == CAPA_P then pronto(0) end
+		if path == "" or path == "mundo" or path == "maps" or path == CAPA_E or path == CAPA_P
+			or path == "maps.servicePins" or path == "maps.serviceMinimap" then
+			pronto(0)
+		end
 	end)
 end

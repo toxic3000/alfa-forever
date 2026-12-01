@@ -1,0 +1,13 @@
+{
+ "Seguirme": "Me suivre",
+ "El mapa va tras de ti mientras caminas. Se apaga solo al arrastrar el mapa.": "La carte te suit pendant que tu marches. Elle s'arrête d'elle-même quand tu fais glisser la carte.",
+ "Buzón": "Boîte aux lettres",
+ "Banco": "Banque",
+ "Casa de subastas": "Hôtel des ventes",
+ "Establos": "Écuries",
+ "Lo que sigue: %d": "Ensuite : %d",
+ "Paso %d de la guía": "Étape %d du guide",
+ "Los buzones, el banco, la casa de subastas y los establos de tu zona. Clic: la flecha te lleva.": "Les boîtes aux lettres, la banque, l'hôtel des ventes et les écuries de ta zone. Clic : la flèche t'y mène.",
+ "Al reabrir el mapa pronto, volver a donde lo dejé": "En rouvrant vite la carte, revenir là où je l'ai laissée",
+ "Si lo cierras y lo vuelves a abrir antes de tres minutos, el mapa queda donde lo estabas mirando. Si no, se abre sobre ti.": "Si tu la fermes et la rouvres en moins de trois minutes, la carte reste là où tu regardais. Sinon, elle s'ouvre sur toi."
+}

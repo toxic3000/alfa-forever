@@ -224,7 +224,8 @@ PASO("el globo de un objeto con el juicio de Alfa (N.Equipo)", function()
       if l == "item:3" then return { usable = true, delta = 5, pct = 20, ranura = 1, nivelMin = 14 } end
       return nil
     end,
-    EsMejora = function(l) return l == "item:1", 5, 12.4 end,
+    -- (1.5.1: como el de verdad, Puntaje.lua: lo que no es mejora da solo «false», sin cuánto)
+    EsMejora = function(l) if l == "item:1" then return true, 5, 12.4 end return false end,
     TextoGanancia = function(p) return "+" .. math.floor(p + 0.5) .. " %", false end,
     NombreRanura = function() return "Cabeza" end,
   }

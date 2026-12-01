@@ -1089,6 +1089,7 @@ local function armarAviso()
 	vuelta:SetSmoothing("OUT")
 	vuelta:SetOrder(2)
 	a.entrada = ag
+	a.entradaIda, a.entradaVuelta = ida, vuelta
 	local sal = a:CreateAnimationGroup()
 	local fuera = sal:CreateAnimation("Alpha")
 	fuera:SetFromAlpha(1)
@@ -1661,6 +1662,10 @@ function K.Aviso(o)
 	ratonAviso(a, not (InCombatLockdown and InCombatLockdown()))
 	a:Show()
 	a.entrada:Stop()
+	-- 1.5.1: con «Menos movimiento» solo el fundido, sin deslizarse.
+	local desliza = K.MenosMovimiento() and 0 or 16
+	a.entradaIda:SetOffset(desliza, 0)
+	a.entradaVuelta:SetOffset(-desliza, 0)
 	a.entrada:Play()
 	engancharTapan() -- 1.5.0: los cuadros del juego que aparecieron después
 	recolocar()

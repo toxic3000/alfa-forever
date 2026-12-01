@@ -988,6 +988,28 @@ local function repartirPastillas(f)
 	return x
 end
 
+-- 1.5.1: un título largo (alemán, francés) no se mete bajo el «?» de Lya ni
+-- sale de la cabecera: baja un escalón de la escala del aspecto (de «pagina» a
+-- «display») y, si ni así cabe, se corta con «…». Deja lugar al «?» (O.LyaHelp
+-- lo pone junto al título). -> el rol que quedó, true si cupo entero
+Ar.ROLES_TITULO = { "pagina", "display" }
+Ar.LUGAR_AYUDA = 22 + 8 + 4
+function Ar.EncajarTitulo(f, ancho)
+	local t = f.Title
+	if not t then return nil end
+	local cupo = max(40, floor((tonumber(ancho) or 0) - Ar.LUGAR_AYUDA))
+	t:SetWidth(0)
+	local rol, cabe = Ar.ROLES_TITULO[1], false
+	for _, r in ipairs(Ar.ROLES_TITULO) do
+		rol = r
+		K.Letra(t, r)
+		if medir(t) <= cupo then cabe = true break end
+	end
+	if not cabe then t:SetWidth(cupo) end
+	f.psTituloRol, f.psTituloCabe = rol, cabe
+	return rol, cabe
+end
+
 -- La cabecera de la página con la barra lateral: el ícono de la sección, el
 -- título grande y, debajo, para qué sirve (hasta dos líneas, entero; si no
 -- cabe en dos, se queda en el «?» de Lya).
@@ -1009,6 +1031,7 @@ local function acomodarCabezaPagina(f)
 	f.Title:SetShown((f.Title:GetText() or "") ~= "")
 	local ancho = (cabeza:GetWidth() or 0) - x - pad
 	if ancho < 40 then ancho = (f.BodyWidth or 600) - (x - pad) end
+	Ar.EncajarTitulo(f, ancho)
 	f.Subtitle:SetPoint("TOPLEFT", f.Title, "BOTTOMLEFT", 0, -4)
 	f.Subtitle:SetWidth(ancho)
 	f.Subtitle:SetWordWrap(true)

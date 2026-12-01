@@ -45,6 +45,7 @@ local FRENO = 5.5         -- qué tan rápido se detiene la inercia
 local INERCIA_MIN = 40    -- unidades de la vista por segundo para que siga sola
 local ANCHO_MIN, ALTO_MIN = 600, 420
 local NITIDEZ = 2         -- píxeles de la pantalla por texel, como mucho, al acercar
+local RECORDAR = 180      -- 1.5.1: segundos en que reabrir el mapa vuelve a la vista que dejaste
 
 local F, vista
 local cu, cv, z = 0.5, 0.5, 1          -- la vista: centro y zoom
@@ -56,6 +57,11 @@ local reloj, relojTitulo = 0, 0
 local ultimoClic = { t = 0, x = 0, y = 0 }
 local sinArte = false
 local porEncuadrar -- { mapa } mientras la ventana recién abierta no tiene tamaño
+local soloLienzo = false -- 1.5.1: el arte aún llega con el mapa quieto (solo se recoloca el lienzo)
+local siguiendo = false  -- 1.5.1: «Seguirme», la vista va tras de ti
+local dejada            -- 1.5.1: { cu, cv, z, t } la vista al cerrar
+local tocada = false     -- 1.5.1: moviste o acercaste el mapa desde que se abrió (solo eso se recuerda)
+local pintarSeguir      -- 1.5.1: el botón «Seguirme» marcado o no (con los botones)
 
 ---------------------------------------------------------------------------
 -- Medidas
@@ -174,7 +180,19 @@ local function colocar()
 	aparte(Mc.Colocar, cu, cv, k, vw, vh, z)
 	aparte(Tr.Colocar, cu, cv, k, vw, vh, z)
 	if M.Rastro then aparte(M.Rastro.Colocar, cu, cv, k, vw, vh, z) end -- 1.3.7c: tu camino de hoy
-	if Lz.Pendiente() then sucio = true end
+	-- 1.5.1 (rendimiento): mientras llega el arte con el mapa quieto, en cada cuadro solo se
+	-- recoloca el lienzo (antes, todo: pines, nombres, ruta y rastro, cada cuadro).
+	soloLienzo = Lz.Pendiente() and true or false
+end
+
+-- El arte llegando con la vista quieta: el lienzo, y al terminar una vez todo.
+local function recolocarLienzo()
+	local vw, vh = tamVista()
+	aparte(Lz.Colocar, cu, cv, escala(z), vw, vh, z)
+	if not Lz.Pendiente() then
+		soloLienzo = false
+		sucio = true
+	end
 end
 
 function V.Repintar() sucio = true end
@@ -188,13 +206,19 @@ local function zoomEn(nuevo, x, y)
 	end
 	local u, v = aMundo(x, y)
 	nuevo = limitar(nuevo, u, v)
+	tocada = true
 	inercia = nil
 	meta.z, meta.x, meta.y, meta.u, meta.v = nuevo, x, y, u, v
 	meta.cu, meta.cv = nil, nil
 end
 
 -- Desliza la vista hasta (u, v) con el zoom dado.
-local function irA(u, v, zoom)
+local function irA(u, v, zoom, deSeguir)
+	if siguiendo and not deSeguir then
+		siguiendo = false
+		if pintarSeguir then pintarSeguir() end
+	end
+	if not deSeguir then tocada = true end
 	inercia = nil
 	meta.cu, meta.cv = Geo.Encajar(u, v)
 	meta.z = limitar(max(Z_MIN, min(Z_MAX, zoom or z)), meta.cu, meta.cv)
@@ -223,13 +247,35 @@ local function centrarEnMi(suave, alAbrir)
 	zz = min(zz, 26, tope(u, v))
 	if not alAbrir then zz = max(z, zz) end
 	if suave then
-		irA(u, v, zz)
+		irA(u, v, zz, true)
 	else
 		cu, cv, z = u, v, zz
 		meta.z, meta.cu, meta.cv, meta.u = z, nil, nil, nil
 		sucio = true
 	end
 	return true
+end
+
+-- 1.5.1: «Seguirme». La vista se desliza tras de ti al caminar (sin cambiar el zoom); se
+-- apaga al arrastrar el mapa o al ir a otro lado (buscar, una zona, un marcador).
+function V.Seguir(on)
+	on = on and true or false
+	if siguiendo == on then return end
+	siguiendo = on
+	if on then centrarEnMi(true) end
+	if pintarSeguir then pintarSeguir() end
+end
+function V.Siguiendo() return siguiendo end
+
+local function seguir()
+	if not siguiendo or arrastre then return end
+	local u, v = Geo.Jugador()
+	if not u then return end
+	u, v = Geo.Encajar(u, v)
+	if abs(u - (meta.cu or cu)) > 1e-6 or abs(v - (meta.cv or cv)) > 1e-6 then
+		inercia = nil
+		meta.cu, meta.cv, meta.u = u, v, nil
+	end
 end
 
 local function animar(dt)
@@ -275,6 +321,26 @@ end
 local textoCoords = Mk.TextoCoords
 local mostrado = {}
 
+local anchoPie
+-- 1.5.1 (visual): lo que cabe a la izquierda de las coordenadas (nombres largos en alemán o
+-- francés se montaban en ellas). El rango va completo; el nombre se recorta con «…».
+anchoPie = function()
+	local pie = F and F.Pie
+	if not pie then return 0 end
+	local w = K.num(pie:GetWidth(), 0)
+	local cw = F.Coords:GetText() and K.num(F.Coords:GetStringWidth(), 0) or 0
+	return floor(max(0, w - ESP.base - 36 - cw - ESP.m))
+end
+
+local function acomodarPie()
+	local libre = anchoPie()
+	local wn = (F.Niveles:GetText() or "") ~= "" and K.num(F.Niveles:GetStringWidth(), 0) + ESP.m or 0
+	local wz = max(0, libre - wn)
+	F.Zona:SetWidth(0)
+	if K.num(F.Zona:GetStringWidth(), 0) > wz then F.Zona:SetWidth(max(1, wz)) end
+	F.Niveles:SetShown(wn <= libre)
+end
+
 local function actualizarPie()
 	local x, y = cursor()
 	local zona, cx, cy
@@ -285,7 +351,8 @@ local function actualizarPie()
 		if zona then cx, cy = Geo.AMapa(zona, u, v) end
 	end
 	-- La zona y su rango
-	if zona ~= mostrado.zona then
+	if zona ~= mostrado.zona or mostrado.anchoPie ~= anchoPie() then
+		mostrado.anchoPie = anchoPie()
 		mostrado.zona = zona
 		if zona then
 			K.Escribir(F.Zona, Geo.Nombre(zona) or "")
@@ -305,18 +372,21 @@ local function actualizarPie()
 			K.Escribir(F.Niveles, "")
 		end
 		F.Ayuda:SetShown(not zona)
+		acomodarPie()
 	end
 	-- Coordenadas
-	local partes = {}
+	local partes1, partes2
 	if N.Ajuste("maps.coords") ~= false then
 		local _, _, mapa, px, py = Geo.Jugador()
-		if mapa then partes[#partes + 1] = L["Tú"] .. "  " .. textoCoords(px, py) end
-		if cx and cx >= 0 and cx <= 100 and cy >= 0 and cy <= 100 then partes[#partes + 1] = L["Cursor"] .. "  " .. textoCoords(cx, cy) end
+		if mapa then partes1 = L["Tú"] .. "  " .. textoCoords(px, py) end
+		if cx and cx >= 0 and cx <= 100 and cy >= 0 and cy <= 100 then partes2 = L["Cursor"] .. "  " .. textoCoords(cx, cy) end
 	end
-	local texto = table.concat(partes, "     ")
+	-- (1.5.1, basura: sin tabla ni concat cada décima de segundo)
+	local texto = (partes1 and partes2 and (partes1 .. "     " .. partes2)) or partes1 or partes2 or ""
 	if texto ~= mostrado.coords then
 		mostrado.coords = texto
 		F.Coords:SetText(texto)
+		acomodarPie()
 	end
 end
 
@@ -506,6 +576,8 @@ end
 local function rueda(_, delta)
 	if sinArte or type(delta) ~= "number" then return end
 	local x, y = cursor()
+	-- (siguiéndote, el zoom va desde el centro: tú no te sales de la vista)
+	if siguiendo then x, y = nil, nil end
 	zoomEn(meta.z * PASO ^ delta, x, y)
 end
 V.Rueda = rueda
@@ -623,6 +695,8 @@ local function arrastrar(dt)
 	local dx, dy = x - a.x, y - a.y
 	if not a.movido and abs(dx) + abs(dy) < 3 then return false end
 	a.movido = true
+	tocada = true
+	if siguiendo then V.Seguir(false) end
 	local Wm, Hm = Lz.Tamano()
 	local vw, vh = tamVista()
 	local k = escala(z)
@@ -647,7 +721,11 @@ local function alActualizar(_, dt)
 	-- El zoom primero: el arrastre se acomoda al zoom de este mismo cuadro.
 	if animar(dt) then sucio = true end
 	if arrastrar(dt) then sucio = true end
-	if sucio then colocar() end
+	if sucio then
+		colocar()
+	elseif soloLienzo then
+		recolocarLienzo()
+	end
 	reloj = reloj + dt
 	if reloj >= LATIDO then
 		reloj = 0
@@ -656,7 +734,11 @@ local function alActualizar(_, dt)
 			aparte(Tr.Latido)
 			if M.Rastro then aparte(M.Rastro.Latido) end
 		end
+		seguir()
 		actualizarPie()
+	elseif not sucio then
+		-- 1.5.1 (visual): tu flecha en cada cuadro, no a saltos de 0,1 s.
+		aparte(Mc.MoverYo)
 	end
 	relojTitulo = relojTitulo + dt
 	if relojTitulo >= 0.5 then
@@ -748,6 +830,9 @@ local function construir()
 			mostrarAtajos()
 		end,
 		alCerrar = function()
+			-- 1.5.1: la vista que dejaste, por si vuelves pronto (mundo.recordarVista).
+			-- (solo si la moviste: si no, al reabrir se abre sobre ti, como siempre)
+			if not sinArte and tocada and not porEncuadrar then dejada = { cu = cu, cv = cv, z = z, t = GetTime and GetTime() or 0 } end
 			arrastre, inercia = nil, nil
 			M.CerrarEmergentes()
 			if M.Editor and M.Editor.Visible() then M.Editor.Cerrar() end
@@ -824,7 +909,7 @@ local function construir()
 
 	-- Zoom y centrar, abajo a la derecha de la vista.
 	local zoom = CreateFrame("Frame", nil, vista)
-	zoom:SetSize(32, 32 * 3 + ESP.xs * 2)
+	zoom:SetSize(32, 32 * 4 + ESP.xs * 3)
 	zoom:SetPoint("BOTTOMRIGHT", vista, "BOTTOMRIGHT", -ESP.m, ESP.m)
 	-- Encima del lienzo y de los pines (Marcas: hasta ~100 sobre su capa).
 	zoom:SetFrameLevel(vista:GetFrameLevel() + (Lz.NIVELES or 30) + 130)
@@ -837,6 +922,18 @@ local function construir()
 		if not centrarEnMi(true) then V.Decir(L["Aquí el juego no da tu posición (por ejemplo, dentro de una mazmorra)."], "info") end
 	end, { tam = 32, icono = 16, tipo = "secundario", ayuda = L["Centrar en mí"] }) -- 1.4.7 (U51): igual en el mapa de la mazmorra
 	F.Centrar:SetPoint("TOP", F.Menos, "BOTTOM", 0, -ESP.xs)
+	-- 1.5.1: «Seguirme» (la vista va tras de ti; se apaga al arrastrar el mapa).
+	F.BSeguir = K.BotonIcono(zoom, "ic-seguir", function()
+		if not siguiendo and not Geo.Jugador() then
+			V.Decir(L["Aquí el juego no da tu posición (por ejemplo, dentro de una mazmorra)."], "info")
+			return
+		end
+		V.Seguir(not siguiendo)
+	end, { tam = 32, icono = 16, tipo = "secundario", ayuda = L["Seguirme"],
+		ayudaTexto = L["El mapa va tras de ti mientras caminas. Se apaga solo al arrastrar el mapa."] })
+	F.BSeguir:SetPoint("TOP", F.Centrar, "BOTTOM", 0, -ESP.xs)
+	pintarSeguir = function() if F and F.BSeguir and F.BSeguir.SetMarcado then F.BSeguir:SetMarcado(siguiendo) end end
+	pintarSeguir()
 
 	-- Pie: zona bajo el cursor, ayuda y coordenadas.
 	local pie = CreateFrame("Frame", nil, F.Cuerpo)
@@ -846,8 +943,10 @@ local function construir()
 	pie.Linea:SetPoint("TOPRIGHT", pie, "TOPRIGHT", 0, 0)
 	F.Zona = K.Texto(pie, "etiqueta", "texto")
 	F.Zona:SetPoint("LEFT", pie, "LEFT", ESP.base, 0)
+	F.Zona:SetWordWrap(false)
 	F.Niveles = K.Texto(pie, "numero", "mision")
 	F.Niveles:SetPoint("LEFT", F.Zona, "RIGHT", ESP.m, 0)
+	F.Niveles:SetWordWrap(false)
 	F.Ayuda = K.Texto(pie, "pequeno", "textoTenue")
 	F.Ayuda:SetPoint("LEFT", pie, "LEFT", ESP.base, 0)
 	F.Ayuda:SetWordWrap(false)
@@ -856,6 +955,7 @@ local function construir()
 	F.Coords:SetPoint("RIGHT", pie, "RIGHT", -36, 0)
 	F.Coords:SetJustifyH("RIGHT")
 	F.Ayuda:SetPoint("RIGHT", F.Coords, "LEFT", -ESP.m, 0)
+	F.Pie = pie
 
 	-- Asa para cambiar el tamaño.
 	local asa = CreateFrame("Button", nil, F)
@@ -922,6 +1022,13 @@ function V.Abrir(mapa)
 	if M.Entradas then M.Entradas.Preparar() end
 	-- El encuadre espera a que la vista tenga su tamaño (el primer cuadro).
 	porEncuadrar = { mapa = mapa }
+	-- 1.5.1: reabrir pronto (sin pedir otro lugar) vuelve a la vista que dejaste.
+	local d = dejada
+	local ahora = GetTime and GetTime() or 0
+	if not mapa and d and N.Ajuste("mundo.recordarVista") ~= false and ahora - d.t < RECORDAR then
+		porEncuadrar = { u = d.cu, v = d.cv, z = d.z }
+	end
+	dejada, tocada = nil, false
 	sucio = true
 end
 
@@ -931,6 +1038,13 @@ function encuadrar()
 	if not p or vw < 20 then return end
 	porEncuadrar = nil
 	if p.u then
+		-- (1.5.1: una vista recordada vuelve tal cual, sin topes de nitidez nuevos)
+		if p.z and not p.mapa then
+			cu, cv, z = p.u, p.v, max(Z_MIN, min(Z_MAX, p.z))
+			meta.z, meta.cu, meta.cv, meta.u = z, nil, nil, nil
+			sucio = true
+			return
+		end
 		local zz = p.z or min(26, p.mapa and zoomPara(p.mapa) or 12)
 		cu, cv, z = p.u, p.v, max(Z_MIN, min(Z_MAX, zz, tope(p.u, p.v)))
 		meta.z, meta.cu, meta.cv, meta.u = z, nil, nil, nil
@@ -950,6 +1064,8 @@ function encuadrar()
 end
 
 function V.Cerrar() if F then F:Cerrar() end end
+-- La vista de ahora: centro (0..1 del mundo) y zoom.
+function V.Vista() return cu, cv, z end
 function V.Visible() return F and F:IsShown() or false end
 -- 1.5.0 (carga contra la 1.4.6): ¿algún mapa a la vista (el de Alfa o el del juego)? Lo que
 -- solo pinta en el mapa (Peligros, Servicios) arma sus índices entonces, no al entrar.

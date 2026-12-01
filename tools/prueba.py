@@ -358,6 +358,14 @@ def main() -> int:
         print("GLOBAL", m)
     print(f"GLOBALES: {len(sueltos)} globales por accidente")
     malo = bool(sueltos) or malo
+    # 1.5.1: cada latido en bucle (SetLooping) de src/ arranca con K.Latir o con la
+    # guarda de «Menos movimiento» (tools/latidos.py).
+    import latidos
+    sin_calma = latidos._autoprueba() + latidos.revisar()
+    for m in sin_calma:
+        print("LATIDO", m)
+    print(f"LATIDOS: {len(sin_calma)} bucles de animación sin «Menos movimiento»")
+    malo = bool(sin_calma) or malo
     # 1.4.2: cada aviso de licencia y cada crédito, en el paquete (tools/legal.py, docs/LEGAL.md).
     # 1.4.3: también nombres de otros addons y sitios de datos, huellas de lo de
     # terceros, CREDITOS.md y LICENSE-DATA.txt.

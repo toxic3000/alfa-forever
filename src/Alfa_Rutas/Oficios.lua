@@ -679,21 +679,112 @@ end
 
 Of.Fichas()
 
+-- 1.5.1: `armando` frena el «sin fin» de la 1.5.0 (registrar la guía puede avisar
+-- ALFA_GUIA otra vez) sin marcarla armada antes de tiempo: si Of.Instalar falla
+-- (los datos aún no cargaban), «Preparando tu guía…» ya no se queda para siempre:
+-- se reintenta unas veces y al volver a abrirla.
+local armando, fallos = {}, {}
+Of.REINTENTOS = 3
 local function revisarAbierta(id)
 	local a = AG() and AG().Actual and AG().Actual()
 	id = id or (a and a.id)
-	if type(id) ~= "string" or not Of.LineaDe(id) or armadas[id] then return end
+	if type(id) ~= "string" or not Of.LineaDe(id) or armadas[id] or armando[id] then return end
 	local linea = Of.LineaDe(id)
-	-- 1.5.0 (oleada 3): una vez por guia y sesion: registrar la guia avisa ALFA_GUIA otra vez
-	-- (sin esto, una guia cuyo id no es el de su oficio se volvia a armar sin fin).
-	armadas[id] = true
-	N.FueraDeCombate("rutas.oficioAbierto", function() Of.Instalar(linea) end)
+	armando[id] = true
+	N.FueraDeCombate("rutas.oficioAbierto", function()
+		local ok = Of.Instalar(linea)
+		armando[id] = nil
+		if ok then
+			armadas[id], fallos[id] = true, nil
+			return
+		end
+		fallos[id] = (fallos[id] or 0) + 1
+		if fallos[id] < Of.REINTENTOS and N.Una then
+			N.Una("rutas.oficioReintento", 5, function() revisarAbierta(id) end)
+		end
+	end)
 end
+Of.RevisarAbierta = revisarAbierta
 N.Escuchar("ALFA_GUIA", function(id) revisarAbierta(id) end)
 N.AlConectar(function()
 	if N.Una then N.Una("rutas.oficioAbierto", 3, function() revisarAbierta() end) end
 end)
 
+---------------------------------------------------------------------------
+-- 1.5.1: la guía activa se rehace con tu habilidad. Las notas («más o menos N
+-- veces», los materiales descontados, la receta que elige C.Optimizar) se
+-- calculan al armarla; al cruzar un «hasta N» o cada +10 puntos se vuelve a
+-- armar, fuera de combate. El paso en que vas no se pierde: cada paso se salta
+-- por tu habilidad (hastaOficio) y el motor guarda lo hecho al registrarla otra vez.
+---------------------------------------------------------------------------
+Of.CADA = 10
+local base, defs = {}, {} -- id -> la habilidad con la que se armó, su def
+local instalarViejo = Of.Instalar
+function Of.Instalar(linea)
+	local ok, motivo = instalarViejo(linea)
+	if ok then
+		local id = Of.Id(linea)
+		base[id] = (Of.Habilidad(linea)) or 0
+		defs[id] = Of.ultimo and Of.ultimo.linea == linea and Of.ultimo.def or nil
+	end
+	return ok, motivo
+end
+
+-- ¿Cruzaste un «hasta N» de la guía entre `antes` y `ahora`?
+function Of.Cruzo(def, antes, ahora)
+	for _, s in ipairs(def and def.steps or {}) do
+		local n = s.when and s.when[1] and s.when[1].n
+		if type(n) == "number" and antes < n and ahora >= n then return true end
+	end
+	return false
+end
+
+function Of.RevisarHabilidad()
+	local a = AG() and AG().Actual and AG().Actual()
+	local id = a and a.id
+	local linea = Of.LineaDe(id)
+	if not (linea and armadas[id]) then return false end
+	local r = Of.Habilidad(linea)
+	local antes = base[id]
+	if not (r and antes) or r <= antes then return false end
+	local def = defs[id]
+	if r - antes < Of.CADA and not Of.Cruzo(def, antes, r) then return false end
+	if InCombatLockdown and InCombatLockdown() then
+		N.FueraDeCombate("rutas.oficioRehacer", function() Of.RevisarHabilidad() end)
+		return false
+	end
+	return (Of.Instalar(linea))
+end
+N.Evento("SKILL_LINES_CHANGED", function()
+	if N.UnaSiNo then
+		N.UnaSiNo("rutas.oficioHabilidad", 1, function() Of.RevisarHabilidad() end, { fueraDeCombate = true })
+	else
+		Of.RevisarHabilidad()
+	end
+end)
+
+---------------------------------------------------------------------------
+-- 1.5.1: la receta del paso vivo de tu guía de oficio (para «Siguiente de mi
+-- guía» en la ventana de oficios del juego, Alfa_Comercio/SiguienteGuia.lua).
+-- -> { linea, spell, item, titulo } | nil
+---------------------------------------------------------------------------
+function Of.RecetaViva(linea)
+	local G = AG()
+	local a = G and G.Actual and G.Actual()
+	local l = a and Of.LineaDe(a.id)
+	if not l or (linea and tonumber(linea) ~= l) then return nil end
+	local i = G.PasoVivo and G.PasoVivo()
+	local paso = i and a.pasos and a.pasos[i]
+	if type(paso) ~= "table" then return nil end
+	for _, o in ipairs(paso.objetivos or {}) do
+		if o.tipo == "fabricar" and tonumber(o.hechizo) then
+			return { linea = l, spell = tonumber(o.hechizo), item = tonumber(o.objeto), titulo = paso.titulo, paso = i }
+		end
+	end
+	return nil
+end
+
 AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
 AlfaRuta.GuiaOficio = function(linea) return Of.Abrir(linea) end
 AlfaRuta.TieneGuiaOficio = function(linea) return Of.Tiene(linea) end
+AlfaRuta.RecetaOficioViva = function(linea) return Of.RecetaViva(linea) end

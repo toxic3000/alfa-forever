@@ -228,7 +228,7 @@ local function dibujar()
 		local px = M.Marcas and M.Marcas.AlPixel or function(v) return v end
 		local ox, oy = px(a.ox), px(a.oy)
 		moverCapa(ox, oy)
-		hecho.k, hecho.vw, hecho.vh, hecho.ox, hecho.oy, hecho.color = k, vw, vh, a.ox, a.oy, cr .. "," .. cg .. "," .. cb
+		hecho.k, hecho.vw, hecho.vh, hecho.ox, hecho.oy, hecho.r, hecho.g, hecho.b = k, vw, vh, a.ox, a.oy, cr, cg, cb
 		local lx, ly
 		local function uno(i)
 			local cx, cy = lienzoX[i], lienzoY[i]
@@ -258,6 +258,12 @@ local function dibujar()
 	usados = n
 end
 
+-- 1.5.1 (basura): el color de lo dibujado, sin armar una tabla y un texto en cada movimiento.
+local function mismoColor()
+	local r, g, b = acento()
+	return r == hecho.r and g == hecho.g and b == hecho.b
+end
+
 -- Tras mover la vista: si solo se arrastró (mismo zoom, mismo tamaño, sin
 -- puntos nuevos) y no se salió del margen, basta con mover la capa.
 local function alMover()
@@ -265,7 +271,7 @@ local function alMover()
 	local a = M.Lienzo and M.Lienzo.Ahora and M.Lienzo.Ahora()
 	if dibujada == revision and lienzoRev == revision and a and a.ox and hecho.k == a.k
 		and hecho.vw == vista.vw and hecho.vh == vista.vh and prendido() and not (N.Oculto and N.Oculto())
-		and hecho.color == table.concat({ acento() }, ",")
+		and mismoColor()
 		and math.abs(a.ox - hecho.ox) < vista.vw / 2 and math.abs(a.oy - hecho.oy) < vista.vh / 2 then
 		local px = M.Marcas and M.Marcas.AlPixel or function(v) return v end
 		moverCapa(px(a.ox), px(a.oy))

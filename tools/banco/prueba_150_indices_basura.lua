@@ -23,11 +23,18 @@ local function armar(m, nombre)
   collectgarbage("stop")
   local k0 = collectgarbage("count")
   local listo = false
-  m.Indexar(function() listo = true end)
-  for _ = 1, 400 do
-    if listo then break end
-    RUN_TIMERS(1)
-  end
+  -- 1.5.1: con el reloj fino quieto, cada índice se arma de un tirón (su tope de 1 ms por
+  -- cuadro nunca se gasta). Antes, con la máquina ocupada (los equipos corriendo a la vez),
+  -- el armado tomaba más rondas de RUN_TIMERS: cada ronda corre todos los relojes del banco
+  -- (~200 KB de basura ajena) y a veces no llegaba a terminar en 400. La cuenta medía la
+  -- carga de la máquina, no el índice.
+  CON(_G, { debugprofilestop = function() return 0 end }, function()
+    m.Indexar(function() listo = true end)
+    for _ = 1, 400 do
+      if listo then break end
+      RUN_TIMERS(1)
+    end
+  end)
   local kb = collectgarbage("count") - k0
   collectgarbage("restart")
   REVISA(listo, nombre .. ": no terminó de armarse")

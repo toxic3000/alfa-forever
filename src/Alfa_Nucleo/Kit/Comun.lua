@@ -462,6 +462,19 @@ local SE_MUEVE = { width = true, height = true, scale = true, valor = true }
 -- «Menos movimiento» (ui.reduceMotion).
 function K.MenosMovimiento() return N.Ajuste and N.Ajuste("ui.reduceMotion") and true or false end
 
+-- 1.5.1: un latido o brillo en bucle (AnimationGroup) que respeta «Menos movimiento»:
+-- con el ajuste prendido se detiene y lo que late se queda quieto y visible.
+-- Devuelve true si quedó latiendo.
+function K.Latir(ag, si)
+	if not ag then return false end
+	if si == false or K.MenosMovimiento() then
+		if ag:IsPlaying() then ag:Stop() end
+		return false
+	end
+	if not ag:IsPlaying() then ag:Play() end
+	return true
+end
+
 local vivas = {} -- obj -> { que -> animación }
 local cuantas = 0
 local motor

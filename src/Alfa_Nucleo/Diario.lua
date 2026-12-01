@@ -4,8 +4,8 @@
 -- QUEST_LOG_UPDATE llega en ráfagas (cada botín, cada objetivo, cada misión
 -- que se abre o se cierra) y una veintena de oyentes de Alfa releían el
 -- registro cada vez. Ahora lo lee UNA función, una vez por ráfaga, y solo
--- avisa si de verdad cambió algo (qué misiones hay, cuáles están listas,
--- cuánto avance llevan y qué objetivos están terminados).
+-- avisa si de verdad cambió algo (qué misiones hay, cuáles están listas o
+-- fallidas, cuánto avance llevan y qué objetivos están terminados).
 --
 --   N.AlDiario(clave, fn)   fn(gen, firma) cada vez que el registro cambia
 --                           (otra con la misma clave reemplaza a la anterior)
@@ -35,6 +35,12 @@ local function leerFirma()
 			local okL, completa = false, nil
 			if type(C.IsComplete) == "function" then okL, completa = pcall(C.IsComplete, q) end
 			local listo = (okL and completa == true) and 1 or 0
+			-- 1.5.1: fallida (escolta perdida, tiempo acabado) también cambia la firma:
+			-- sin esto nadie se enteraba (el número de avance no se mueve al fallar).
+			if listo == 0 and type(C.IsFailed) == "function" then
+				local okF, fallo = pcall(C.IsFailed, q)
+				if okF and not (issecretvalue and issecretvalue(fallo)) and fallo == true then listo = 2 end
+			end
 			local avance, hechos = 0, 0
 			if type(C.GetQuestObjectives) == "function" then
 				local ok3, obj = pcall(C.GetQuestObjectives, q)

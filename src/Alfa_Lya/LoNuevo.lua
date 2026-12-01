@@ -140,6 +140,11 @@ Ln.PUNTOS = {
 	{ version = "1.5.0", icono = "ic-lobo", texto = "Alfa ya camina sola: sus guías, su mapa, su flecha y sus ventanas son de Alfa, sin depender de otro addon.", peso = 6 },
 	{ version = "1.5.0", icono = "ic-lobo", texto = "Tú eliges cuánto te platico: «Acompáñame», «Lo importante» o «Cuando la llame». De fábrica te digo solo lo importante.", peso = 5,
 		ver = abrir(function() N.Abrir("lya") end) },
+	-- 1.5.1: el mapa, la flecha y tus misiones, más finos.
+	{ version = "1.5.1", icono = "ic-ruta", texto = "La flecha te sigue aunque la escondas, ya no se regresa sola cuando pides el siguiente lugar y busca su camino sin tropezarse.", peso = 6 },
+	{ version = "1.5.1", icono = "ic-flecha", texto = "El mapa trae los servicios de tu zona, los pasos que siguen con su número y el botón «Seguirme» para ir tras de ti.", peso = 5 },
+	{ version = "1.5.1", icono = "ic-misiones", texto = "Si una misión falla te aviso y te llevo a tomarla otra vez; y en el rastreador ya marcas una meta con un clic.", peso = 4 },
+	{ version = "1.5.1", icono = "ic-oficios", modulo = "comercio", texto = "En la ventana de tu oficio, «Siguiente de mi guía» te señala la receta que te toca.", peso = 3 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

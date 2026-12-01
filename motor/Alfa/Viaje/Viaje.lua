@@ -54,6 +54,7 @@ local type, tonumber, pcall, rawget, floor, sqrt, ipairs = type, tonumber, pcall
 local format = string.format
 
 V.RADIO = 8 -- yardas: el radio de llegada de siempre (el de las guías)
+V.MOVER_REPLANEA = 25 -- yardas: un destino movido (V.Mover) así de lejos rehace la ruta
 
 ---------------------------------------------------------------------------
 -- Ayudantes
@@ -388,9 +389,21 @@ end
 function V.Mover(t, mapa, x, y)
 	mapa, x, y = tonumber(mapa), tonumber(x), tonumber(y)
 	if not (t and mapa and x and y and t == propio and actual == propio) then return false end
+	local c0, x0, y0 = P.Mundo(t)
 	t.map, t.x, t.y = mapa, x, y
 	t.c, t.wx, t.wy = nil, nil, nil -- (el punto del mundo era del lugar de antes)
 	P.Olvidar()
+	-- 1.5.1: el mismo destino en otro lugar («Siguiente lugar», seguir a un lobo): la ruta
+	-- se planea otra vez hacia ahí (antes seguía yendo al punto de antes) y TomTom y el
+	-- punto del juego se mueven con él.
+	-- (un lobo que se mueve poco no rehace la ruta cada 3 s: solo si se movió MOVER_REPLANEA yd)
+	local S = P.S
+	if S and S.para == t then
+		local c1, x1, y1 = P.Mundo(t)
+		local d = P.Yardas(c0, x0, y0, c1, x1, y1)
+		if not d or d >= V.MOVER_REPLANEA then S.sucio = true end
+	end
+	if P.AlCambiarDestino then pcall(P.AlCambiarDestino, true) end
 	avisar(t)
 	return true
 end

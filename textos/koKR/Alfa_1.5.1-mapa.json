@@ -1,0 +1,13 @@
+{
+ "Seguirme": "나를 따라가기",
+ "El mapa va tras de ti mientras caminas. Se apaga solo al arrastrar el mapa.": "걷는 동안 지도가 당신을 따라갑니다. 지도를 끌면 저절로 꺼집니다.",
+ "Buzón": "우체통",
+ "Banco": "은행",
+ "Casa de subastas": "경매장",
+ "Establos": "야수 관리인",
+ "Lo que sigue: %d": "다음: %d",
+ "Paso %d de la guía": "가이드 %d단계",
+ "Los buzones, el banco, la casa de subastas y los establos de tu zona. Clic: la flecha te lleva.": "당신 지역의 우체통, 은행, 경매장, 야수 관리인입니다. 클릭: 화살표가 안내합니다.",
+ "Al reabrir el mapa pronto, volver a donde lo dejé": "곧 다시 열면 지도를 두었던 곳으로 돌아가기",
+ "Si lo cierras y lo vuelves a abrir antes de tres minutos, el mapa queda donde lo estabas mirando. Si no, se abre sobre ti.": "닫았다가 3분 안에 다시 열면 지도는 보던 곳에 그대로 있습니다. 아니면 당신 위치에서 열립니다."
+}

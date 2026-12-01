@@ -39,8 +39,14 @@ local CAPAS_MOTOR = {
 	{ "mundo.salidas", 6 }, { "mundo.portales", 3 }, { "mundo.porDescubrir", 2.5 },
 	{ "rares.treasure", 4 }, { "rares.rare", 3.5 }, { "mundo.raros", 3.5 }, { "mundo.peligros", 3 }, { "mundo.misionesColor", 3 }, { "maps.inns", 3.5 }, { "maps.docks", 2.2 }, { "maps.taxi", 1.5 }, { "mundo.vuelosFaltan", 1.5 },
 	{ "maps.dungeons", 1.6 }, { "nav.upcoming", 1.6 }, { "nav.goals", 2.5 }, { "nav.spots", 3 }, { "nav.route", 1.4 },
-	{ "qol.death", 0 }, { "nav.target", 0 },
+	-- 1.5.1: las capas que otros módulos publican en N.Pines sin registrarlas aquí; antes salían
+	-- en el mapa del juego y en el minimapa, pero no en el de Alfa (la manada, la ruta del grupo,
+	-- tu cuerpo y el espíritu sanador). Cada una se prende y se apaga en su propia página.
+	{ "manada.spots", 3 }, { "manada.notas", 3 }, { "manada.guaridasMapa", 2 }, { "rutas.rutaGrupo", 1.5 },
+	{ "comodidades.fantasma", 0 }, { "nav.target", 0 },
 }
+local EN_MOTOR = {}
+for _, def in ipairs(CAPAS_MOTOR) do EN_MOTOR[def[1]] = true end
 local MAX_PINES = 320
 local NOMBRES_PIN = 9 -- desde qué zoom se escribe el nombre de una salida o un portal (`etiqueta`)
 local TAM = { lejos = 13, cerca = 17 } -- tamaño de un pin según el zoom (unidades de la vista)
@@ -280,7 +286,8 @@ end
 -- números ilegibles. Al acercar se separan y vuelven. El destino, la ruta, la muerte,
 -- tus marcadores y lo de prioridad alta salen siempre.
 local JUNTOS = 0.8
-local SIEMPRE = { ["nav.target"] = true, ["qol.death"] = true, ["nav.route"] = true, ["nav.upcoming"] = true, ["nav.goals"] = true }
+local SIEMPRE = { ["nav.target"] = true, ["comodidades.fantasma"] = true, ["nav.route"] = true, ["nav.upcoming"] = true,
+	["nav.goals"] = true, ["rutas.rutaGrupo"] = true }
 local ocupado, celda = {}, 16
 
 local function despejar(tam)
@@ -368,15 +375,26 @@ local function dibujarMotor(z, tam)
 	-- encima lo decide p.priority (vestir), no el orden en que se dibujan.
 	-- Las capas de otros módulos que publican sus pines en N.Pines con el
 	-- mismo id (o el de `pines`) también salen aquí, desde su `zoom`.
+	-- 1.5.1: primero tus marcadores (y lo esencial de otros módulos), luego las capas de aquí
+	-- (el destino, tu cuerpo, la ruta, los vuelos...) y al final las demás de otros módulos.
+	-- Antes los módulos iban primero: de cerca, cientos de hierbas y minerales llenaban el
+	-- tope y el destino o tu cuerpo ya no salían.
 	local Capas = M.Capas
 	local modulos = Capas.Modulos()
 	for i = #modulos, 1, -1 do
 		local e = modulos[i]
-		if Capas.Activa(e) then n = dibujarCapa(e.pines or e.id, e.zoom or 2, z, tam, n) end
+		local nombre = e.pines or e.id
+		-- (una capa de un módulo con el nombre de una de aquí se dibuja una sola vez, abajo)
+		if e.esencial and Capas.Activa(e) and not EN_MOTOR[nombre] then n = dibujarCapa(nombre, e.zoom or 2, z, tam, n) end
 	end
 	for i = #CAPAS_MOTOR, 1, -1 do
 		local def = CAPAS_MOTOR[i]
 		n = dibujarCapa(def[1], def[2], z, tam, n)
+	end
+	for i = #modulos, 1, -1 do
+		local e = modulos[i]
+		local nombre = e.pines or e.id
+		if not e.esencial and Capas.Activa(e) and not EN_MOTOR[nombre] then n = dibujarCapa(nombre, e.zoom or 2, z, tam, n) end
 	end
 end
 
@@ -404,10 +422,8 @@ local function textoEtiqueta(e, rol)
 	return fs
 end
 
-local function etiqueta(i)
-	local e = etiquetas[i]
-	if e then return e end
-	e = CreateFrame("Frame", nil, encima)
+local function nuevaEtiqueta()
+	local e = CreateFrame("Frame", nil, encima)
 	e:SetSize(160, 32)
 	e:SetFrameLevel(encima:GetFrameLevel() + 1)
 	e.Nombre = textoEtiqueta(e, "label")
@@ -415,17 +431,115 @@ local function etiqueta(i)
 	e.Niveles = textoEtiqueta(e, "number")
 	e.Niveles:SetPoint("TOP", e, "CENTER", 0, -1)
 	colorEtiqueta(e)
+	return e
+end
+
+local function etiqueta(i)
+	local e = etiquetas[i]
+	if e then return e end
+	e = nuevaEtiqueta()
 	etiquetas[i] = e
 	return e
 end
 
+-- Escribe en la etiqueta e el nombre y el rango de la zona id.
+local function escribir(e, id, nombre, nombres, niveles)
+	e.amId, e.amNombres, e.amNiveles = id, nombres, niveles
+	e.Nombre:SetText(nombres and nombre or "")
+	local lo, hi = Geo.Niveles(id)
+	local texto, col = Geo.TextoNiveles(lo, hi)
+	if niveles and texto then
+		e.Niveles:SetText(texto)
+		e.colNiveles = col or "quest"
+		e.Niveles:SetTextColor(N.Kit.Color(e.colNiveles))
+	else
+		e.Niveles:SetText("")
+	end
+end
+
+local medidor -- una etiqueta escondida que solo mide (1.5.1)
+local medidas = {} -- id -> { clave, mitad, arriba, abajo }: lo que mide la etiqueta de cada zona
+
 N.Kit.AlCambiarEstilo(function()
 	for _, e in pairs(etiquetas) do colorEtiqueta(e) end
+	for k in pairs(medidas) do medidas[k] = nil end
 end)
 
 -- (1.5.0) dónde quedó cada nombre de zona en la vista: los nombres de las salidas y
 -- los portales no se les enciman (acomodarNombres). Plano: x0, y0, x1, y1, ...
 local cajasZona, nCajasZona = {}, 0
+
+local HOLGURA = 2 -- unidades de la vista entre dos nombres
+
+-- salvo: la caja (1..n) que no cuenta (el ícono del propio pin)
+local function choca(x0, y0, x1, y1, lista, n, salvo)
+	for i = 0, n - 1 do
+		local j = i * 4
+		if i + 1 ~= salvo and x0 < lista[j + 3] + HOLGURA and lista[j + 1] - HOLGURA < x1 and y0 < lista[j + 4] + HOLGURA and lista[j + 2] - HOLGURA < y1 then return true end
+	end
+	return false
+end
+
+-- 1.5.1 (rendimiento): el nombre de cada zona se pide al juego una vez por sesión (antes,
+-- ~90 Geo.Nombre por cuadro al mover el mapa, antes de mirar si la zona se veía). false:
+-- la zona no tiene un nombre que mostrar (se vuelve a preguntar al cambiar de zona).
+local nombresZona = {}
+local function nombreZona(id)
+	local n = nombresZona[id]
+	if n == nil then
+		n = Geo.Nombre(id) or false
+		nombresZona[id] = n
+	end
+	return n or nil
+end
+N.Evento("ZONE_CHANGED_NEW_AREA", function()
+	for id, n in pairs(nombresZona) do if n == false then nombresZona[id] = nil end end
+end)
+
+-- Lo que mide la etiqueta de una zona con este texto (una vez por texto).
+local function medida(c, nombres, niveles, clave)
+	local m = medidas[c.id]
+	if m and m.clave == clave then return m end
+	medidor = medidor or nuevaEtiqueta()
+	medidor:Hide()
+	escribir(medidor, c.id, c.nombre, nombres, niveles)
+	local wN, wL = medidor.Nombre:GetStringWidth() or 0, medidor.Niveles:GetStringWidth() or 0
+	m = { clave = clave, mitad = max(wN, wL) / 2,
+		arriba = (wN > 0) and ((medidor.Nombre:GetStringHeight() or 12) + 1) or 0,
+		abajo = (wL > 0) and ((medidor.Niveles:GetStringHeight() or 12) + 1) or 0 }
+	medidas[c.id] = m
+	return m
+end
+
+-- 1.5.1 (visual): los nombres de zona ya no se enciman (de lejos se leía «Tierras de la
+-- Peste del Oeste» sobre «...del Este»). Primero tu zona y la del destino de la flecha, luego
+-- las más grandes; un nombre que tocaría a otro ya puesto no sale (al acercar hay lugar y vuelve).
+local candidatos, ordenCand = {}, {}
+local function antesZona(a, b)
+	if a.prio ~= b.prio then return a.prio > b.prio end
+	if a.area ~= b.area then return a.area > b.area end
+	return a.id < b.id
+end
+
+-- Tu zona y la del destino de la flecha.
+local function zonasClave()
+	local C = N.Cliente
+	local mia = C and type(C.ZonaUnidad) == "function" and C.ZonaUnidad("player") or nil
+	if type(mia) ~= "number" then
+		local _, _, m = Geo.Jugador()
+		mia = m
+	end
+	local destino
+	local Vj = N.Viaje
+	local t = Vj and type(Vj.DestinoActual) == "function" and Vj.DestinoActual() or nil
+	if type(t) == "table" and tonumber(t.map) then
+		local u, v = Geo.DeMapa(t.map, t.x, t.y)
+		local _, zz
+		if u then _, zz = Geo.Cadena(u, v) end
+		destino = zz or tonumber(t.map)
+	end
+	return mia, destino
+end
 
 local function dibujarEtiquetas(z)
 	local nombres = N.Ajuste("mundo.nombres") ~= false
@@ -439,52 +553,53 @@ local function dibujarEtiquetas(z)
 		local ju, jv = Geo.Jugador()
 		local jx, jy
 		if ju then jx, jy = aVista(ju, jv) end
+		local mia, destino = zonasClave()
+		-- Las zonas a la vista que llevan nombre (lo barato primero: el tamaño y si se ve).
+		local nCand = 0
 		for _, zona in ipairs(Lz.Zonas()) do
-			local ancho = zona.w * o.k
-			-- (1.5.0) una zona sin nombre que mostrar (el juego no lo da, o es solo un número)
-			-- no lleva etiqueta: nunca «Zona 2548».
-			local nombre = Geo.Nombre(zona.id)
-			if ancho >= 70 and nombre then
+			if zona.w * o.k >= 70 then
 				local x, y = aVista((zona.l + zona.w / 2) / W, (zona.t + zona.h / 2) / H)
-				if dentro(x, y, -10) then
-					n = n + 1
-					local e = etiqueta(n)
-					if not e.amId or e.amId ~= zona.id or e.amNombres ~= nombres or e.amNiveles ~= niveles then
-						e.amId, e.amNombres, e.amNiveles = zona.id, nombres, niveles
-						e.Nombre:SetText(nombres and nombre or "")
-						local lo, hi = Geo.Niveles(zona.id)
-						local texto, col = Geo.TextoNiveles(lo, hi)
-						if niveles and texto then
-							e.Niveles:SetText(texto)
-							e.colNiveles = col or "quest"
-							e.Niveles:SetTextColor(N.Kit.Color(e.colNiveles))
-						else
-							e.Niveles:SetText("")
-						end
-						-- (lo que miden, una vez por texto: para tu marca y para los nombres de los pines)
-						local wN, wL = e.Nombre:GetStringWidth() or 0, e.Niveles:GetStringWidth() or 0
-						e.amMitad = math.max(wN, wL) / 2
-						e.amArriba = (wN > 0) and ((e.Nombre:GetStringHeight() or 12) + 1) or 0
-						e.amAbajo = (wL > 0) and ((e.Niveles:GetStringHeight() or 12) + 1) or 0
-					end
-					e:SetAlpha(a)
-					-- Tu marca sobre el nombre («Durotar» se leía «D…r»): el nombre baja a
-					-- quedar justo debajo de ella.
-					if jx then
-						local mitad = (e.amMitad or 0) + 18
-						if math.abs(x - jx) < mitad and y - jy > -JUNTO_YO and y - jy < JUNTO_YO then
-							y = jy + JUNTO_YO
-						end
-					end
-					fijar(e, x, y)
-					e:Show()
-					local mitad = e.amMitad or 0
-					if mitad > 0 then
-						local i = nCajasZona * 4
-						cajasZona[i + 1], cajasZona[i + 2] = x - mitad, y - (e.amArriba or 0)
-						cajasZona[i + 3], cajasZona[i + 4] = x + mitad, y + (e.amAbajo or 0)
-						nCajasZona = nCajasZona + 1
-					end
+				-- (1.5.0) una zona sin nombre que mostrar (el juego no lo da, o es solo un
+				-- número) no lleva etiqueta: nunca «Zona 2548».
+				local nombre = dentro(x, y, -10) and nombreZona(zona.id)
+				if nombre then
+					nCand = nCand + 1
+					local c = candidatos[nCand]
+					if not c then c = {} candidatos[nCand] = c end
+					c.id, c.nombre, c.x, c.y = zona.id, nombre, x, y
+					c.prio = (zona.id == mia and 2) or (zona.id == destino and 1) or 0
+					c.area = zona.w * zona.h
+					ordenCand[nCand] = c
+				end
+			end
+		end
+		for i = nCand + 1, #ordenCand do ordenCand[i] = nil end
+		if nCand > 1 then table.sort(ordenCand, antesZona) end
+		local clave = (nombres and "n" or "") .. (niveles and "l" or "")
+		for i = 1, nCand do
+			local c = ordenCand[i]
+			local m = medida(c, nombres, niveles, clave)
+			local x, y, mitad = c.x, c.y, m.mitad
+			-- Tu marca sobre el nombre («Durotar» se leía «D…r»): el nombre baja a
+			-- quedar justo debajo de ella.
+			if jx and math.abs(x - jx) < mitad + 18 and y - jy > -JUNTO_YO and y - jy < JUNTO_YO then
+				y = jy + JUNTO_YO
+			end
+			local x0, y0, x1, y1 = x - mitad, y - m.arriba, x + mitad, y + m.abajo
+			if mitad <= 0 or not choca(x0, y0, x1, y1, cajasZona, nCajasZona) then
+				n = n + 1
+				local e = etiqueta(n)
+				if e.amId ~= c.id or e.amNombres ~= nombres or e.amNiveles ~= niveles then
+					escribir(e, c.id, c.nombre, nombres, niveles)
+				end
+				e.amMitad, e.amArriba, e.amAbajo = mitad, m.arriba, m.abajo
+				e:SetAlpha(a)
+				fijar(e, x, y)
+				e:Show()
+				if mitad > 0 then
+					local k = nCajasZona * 4
+					cajasZona[k + 1], cajasZona[k + 2], cajasZona[k + 3], cajasZona[k + 4] = x0, y0, x1, y1
+					nCajasZona = nCajasZona + 1
 				end
 			end
 		end
@@ -509,19 +624,10 @@ function Mc.NoTapar(f)
 	tapan[#tapan + 1] = f
 end
 
-local HOLGURA = 2 -- unidades de la vista entre dos nombres
 local puestos, nPuestos = {}, 0 -- nombres ya puestos (plano x0, y0, x1, y1)
 local nombrados = {}           -- pines con nombre a la vista (reusada)
 local LADOS = { "abajo", "arriba", "derecha", "izquierda", "abajoDer", "arribaDer", "abajoIzq", "arribaIzq" }
 
--- salvo: la caja (1..n) que no cuenta (el ícono del propio pin)
-local function choca(x0, y0, x1, y1, lista, n, salvo)
-	for i = 0, n - 1 do
-		local j = i * 4
-		if i + 1 ~= salvo and x0 < lista[j + 3] + HOLGURA and lista[j + 1] - HOLGURA < x1 and y0 < lista[j + 4] + HOLGURA and lista[j + 2] - HOLGURA < y1 then return true end
-	end
-	return false
-end
 -- El ícono de cada pin con nombre y su flechita (`rumbo`, la de una salida de zona), dos cajas
 -- por pin (plano x0, y0, x1, y1): mejor no taparlos.
 local iconos = {}
@@ -704,7 +810,7 @@ function Mc.NombresEncimados()
 			for _, fs in ipairs({ e.Nombre, e.Niveles }) do
 				local t = fs:GetText()
 				local x0, y0, x1, y1 = enVista(fs)
-				if t and t ~= "" and x0 and x1 - x0 > 1 then cajas[#cajas + 1] = { x0, y0, x1, y1, t, zona = true } end
+				if t and t ~= "" and x0 and x1 - x0 > 1 then cajas[#cajas + 1] = { x0, y0, x1, y1, t, zona = e } end
 			end
 		end
 	end
@@ -712,7 +818,8 @@ function Mc.NombresEncimados()
 		local a = cajas[i]
 		for j = i + 1, #cajas do
 			local b = cajas[j]
-			if not (a.zona and b.zona) and a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4] then
+			-- (1.5.1: dos nombres de zona también cuentan; el nombre y el rango de la misma, no)
+			if not (a.zona and a.zona == b.zona) and a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4] then
 				out[#out + 1] = "«" .. tostring(a[5]) .. "» y «" .. tostring(b[5]) .. "»"
 			end
 		end
@@ -774,6 +881,7 @@ end
 -- Al cambiar de nivel, de tema o de íconos: todo se vuelve a vestir.
 function Mc.OlvidarEtiquetas()
 	for _, e in ipairs(etiquetas) do e.amId = nil end
+	for k in pairs(medidas) do medidas[k] = nil end
 end
 
 function Mc.Reestilar()
@@ -824,15 +932,27 @@ local function punto(i)
 	return f
 end
 
+-- 1.5.1 (rendimiento): las unidades del grupo y el color y nombre de cada una se arman al
+-- cambiar el grupo (antes, una tabla nueva y 40 cadenas cada décima de segundo).
+local RAID, PARTY = {}, {}
+for i = 1, 40 do RAID[i] = "raid" .. i end
+for i = 1, 4 do PARTY[i] = "party" .. i end
+local VACIO = {}
+local lista -- RAID | PARTY | VACIO (nil: por mirar)
+local fichas = {} -- unidad -> { r, g, b, nombre } (se rehace al cambiar el grupo)
 local function unidades()
-	local out = {}
-	if IsInRaid and IsInRaid() then
-		for i = 1, 40 do out[#out + 1] = "raid" .. i end
-	elseif IsInGroup and IsInGroup() then
-		for i = 1, 4 do out[#out + 1] = "party" .. i end
+	if not lista then
+		if IsInRaid and IsInRaid() then lista = RAID
+		elseif IsInGroup and IsInGroup() then lista = PARTY
+		else lista = VACIO end
 	end
-	return out
+	return lista
 end
+N.Evento("GROUP_ROSTER_UPDATE", function()
+	lista = nil
+	for k in pairs(fichas) do fichas[k] = nil end
+end)
+N.Evento("PLAYER_ENTERING_WORLD", function() lista = nil end)
 
 local function dibujarGrupo()
 	local n = 0
@@ -849,14 +969,20 @@ local function dibujarGrupo()
 					if dentro(x, y, 8) then
 						n = n + 1
 						local f = punto(n)
-						local cl = clase(unidad)
-						local T = N.Kit
-						local r, g, b
-						if cl and T and type(T.ColorClase) == "function" then r, g, b = T.ColorClase(cl) end
-						f.t:SetVertexColor(r or 0.55, g or 0.8, b or 1, 1)
-						local C = N.Cliente
-						local nombre = C and type(C.NombreCompleto) == "function" and C.NombreCompleto(unidad)
-						f.amNombre = type(nombre) == "string" and nombre or nil
+						local fi = fichas[unidad]
+						if not fi then
+							local cl = clase(unidad)
+							local T = N.Kit
+							local r, g, b
+							if cl and T and type(T.ColorClase) == "function" then r, g, b = T.ColorClase(cl) end
+							local C = N.Cliente
+							local nombre = C and type(C.NombreCompleto) == "function" and C.NombreCompleto(unidad)
+							fi = { r or 0.55, g or 0.8, b or 1, type(nombre) == "string" and nombre or nil }
+							-- (sin nombre aún: se vuelve a preguntar la próxima vez)
+							if fi[4] then fichas[unidad] = fi end
+						end
+						f.t:SetVertexColor(fi[1], fi[2], fi[3], 1)
+						f.amNombre = fi[4]
 						fijar(f, x, y)
 						f:Show()
 					end
@@ -892,17 +1018,12 @@ local function latir(marco, de, a, segs, alfa)
 end
 Mc.Latir = latir
 
--- Que el latido corra, o se quede quieto con "menos movimiento".
+-- Que el latido corra, o se quede quieto con "menos movimiento" (1.5.1: con N.Kit.Latir,
+-- el mismo freno de todo Alfa).
 local function latido(marco)
 	local ag = marco.latido
 	if not ag then return end
-	if N.Ajuste("ui.reduceMotion") then
-		if ag:IsPlaying() then ag:Stop() end
-		marco:Hide()
-	else
-		marco:Show()
-		if not ag:IsPlaying() then ag:Play() end
-	end
+	marco:SetShown(N.Kit.Latir(ag) and true or false)
 end
 Mc.Latiendo = latido
 
@@ -953,9 +1074,28 @@ local function dibujarYo()
 	yo.sombra:SetVertexColor(color("scrim", 0.7))
 	local f = Geo.Orientacion()
 	if f and yo.flecha.SetRotation then yo.flecha:SetRotation(f) end
+	yo.amX, yo.amY, yo.amGiro = x, y, f
 	fijar(yo, x, y)
 	yo:Show()
 	latido(yo.pulso)
+end
+
+-- 1.5.1 (visual): tu marca se mueve en cada cuadro con la ventana a la vista (antes solo en
+-- el latido de 0,1 s: se veía a saltos). Solo se mueve y se gira; lo demás, en el latido.
+function Mc.MoverYo()
+	if not (yo and yo:IsShown() and vistaAhora) then return end
+	local u, v = Geo.Jugador()
+	if not u then return end
+	local x, y = aVista(u, v)
+	if x ~= yo.amX or y ~= yo.amY then
+		yo.amX, yo.amY = x, y
+		fijar(yo, x, y)
+	end
+	local f = Geo.Orientacion()
+	if f and f ~= yo.amGiro and yo.flecha.SetRotation then
+		yo.amGiro = f
+		yo.flecha:SetRotation(f)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -1021,7 +1161,7 @@ local function capasCambiaron()
 	-- `dibujadas`) y parecerían cambiadas siempre, rehaciendo todo sin parar.
 	local Capas = M.Capas
 	for _, e in ipairs(Capas.Modulos()) do
-		if Capas.Activa(e) and cambio(e.pines or e.id) then return true end
+		if Capas.Activa(e) and not EN_MOTOR[e.pines or e.id] and cambio(e.pines or e.id) then return true end
 	end
 	return false
 end
@@ -1048,7 +1188,7 @@ function Mc.PrepararDatos()
 	if M.MisionesColor and N.Ajuste("mundo.misionesColor") ~= false then pcall(M.MisionesColor.Preparar) end
 	local D = rawget(_G, "AlfaDatos")
 	local quieren = N.Ajuste("mundo.peligros") ~= false or N.Ajuste("mundo.raros") ~= false or N.Ajuste("maps.zoneLevels")
-		or N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false
+		or N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false or N.Ajuste("maps.servicePins")
 	if not (type(D) == "table" and type(D.Cargar) == "function" and quieren) then return end
 	local ok, si = pcall(D.Cargar)
 	if not (ok and si) then return end
@@ -1056,7 +1196,10 @@ function Mc.PrepararDatos()
 	if Pe and (N.Ajuste("mundo.peligros") ~= false or N.Ajuste("mundo.raros") ~= false) and not Pe.Listo() then Pe.Pronto(0) end
 	if M.Niveles then pcall(M.Niveles.Calcular) end
 	local Sv = M.Servicios
-	if Sv and (N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false) and not Sv.Listo() then Sv.Pronto(0) end
+	if Sv and (N.Ajuste("mundo.entrenadores") ~= false or N.Ajuste("mundo.provisiones") ~= false or N.Ajuste("maps.servicePins"))
+		and not Sv.Listo() then
+		Sv.Pronto(0)
+	end
 end
 
 function Mc.CuantosPines() return enUso end

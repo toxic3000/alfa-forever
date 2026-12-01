@@ -50,7 +50,7 @@ local COSTO = { [0] = 1.0, [1] = 1.3, [2] = 3.0, [3] = 0.8 } -- suelo, agua baja
 local ATRAS = { [4] = 0, [5] = 1, [6] = 2, [7] = 3 }     -- O, N, NO, NE: los dice la vecina (E, S, SE, SO)
 local DR = { [0] = 0, 1, 1, 1, 0, -1, -1, -1 }
 local DC = { [0] = 1, 0, 1, -1, -1, 0, -1, 1 }
-local MAX_PEDAZOS = 64      -- pedazos abiertos a la vez (luego se olvidan todos)
+local MAX_PEDAZOS = 64      -- pedazos abiertos a la vez (1.5.1: luego se olvida la mitad menos usada)
 
 ---------------------------------------------------------------------------
 -- El paquete
@@ -120,7 +120,9 @@ end
 -- red de antes mientras tanto vuelve a preguntar)
 function V.SenderosPendiente(c)
 	-- (o un camino muy largo que al entrar se dejó para después: se vuelve a pedir)
+	-- (1.5.1: y mientras dura la entrada: lo que se dejó para después vale hasta entonces)
 	return (Se.ADDONS[c] ~= nil and crudo[c] == nil and not intentado[c]) or Se.despues == true
+		or (Se.ADDONS[c] ~= nil and P.Ahora() - entro < ENTRANDO)
 end
 
 -- base64 en orden: cada llamada da el byte que sigue (de 4 en 4 letras, sin armar una
@@ -147,11 +149,35 @@ local function lectorDe(s)
 	end
 end
 
+-- 1.5.1: los pedazos abiertos se olvidan por uso (la mitad que hace más que no se
+-- tocó), no todos de golpe: una búsqueda larga que pasa de 64 pedazos ya no vuelve
+-- a leer del texto los que tiene alrededor. El último leído se contesta sin buscarlo.
+local uso, tic = {}, 0
+local ultimoId, ultimoP = nil, nil
+local function olvidarMitad()
+	local ids = {}
+	for k, v in pairs(abiertos) do if v then ids[#ids + 1] = k end end
+	table.sort(ids, function(a, b) return (uso[a] or 0) < (uso[b] or 0) end)
+	for i = 1, floor(#ids / 2) do
+		local k = ids[i]
+		abiertos[k], uso[k] = nil, nil
+		nAbiertos = nAbiertos - 1
+	end
+	ultimoId, ultimoP = nil, nil
+	Se.medidas.olvidos = (Se.medidas.olvidos or 0) + 1
+end
+
 local FILA_, PARTES_ = {}, {}
 local function leer(mapa, clave)
 	local id = mapa * 4096 + clave
+	if id == ultimoId then return ultimoP end
 	local p = abiertos[id]
-	if p ~= nil then return p or nil end
+	if p ~= nil then
+		tic = tic + 1
+		uso[id] = tic
+		ultimoId, ultimoP = id, p or nil
+		return p or nil
+	end
 	local m = crudo[mapa]
 	local s
 	if m then
@@ -161,10 +187,7 @@ local function leer(mapa, clave)
 		end
 	end
 	if not s then abiertos[id] = false return nil end
-	if nAbiertos >= MAX_PEDAZOS then
-		for k in pairs(abiertos) do abiertos[k] = nil end
-		nAbiertos = 0
-	end
+	if nAbiertos >= MAX_PEDAZOS then olvidarMitad() end
 	local b = lectorDe(s)
 	local function varint()
 		local v, f = 0, 1
@@ -248,6 +271,9 @@ local function leer(mapa, clave)
 	end
 	abiertos[id] = p
 	nAbiertos = nAbiertos + 1
+	tic = tic + 1
+	uso[id] = tic
+	ultimoId, ultimoP = id, p
 	Se.medidas.pedazos = Se.medidas.pedazos + 1
 	return p
 end
@@ -449,6 +475,18 @@ local busqueda -- la que corre ahora: { mapa, x1, y1, x2, y2, co, hecha, puntos,
 -- (un destino en otra parte cerrada del mapa, Dalaran tras su cúpula: una búsqueda larga basta).
 local fallos = {}            -- [clave de llegada] = { en, R1, C1, motivo }
 local FALLO_SEG, FALLO_CELDAS = 30, 12
+-- 1.5.1: un destino sin camino de verdad (se recorrió todo lo que se une a tu salida:
+-- «sinCamino») o demasiado lejos («lejos», el tope de nodos) costó una búsqueda entera
+-- de hasta 120 000 nodos; desde cerca no se vuelve a buscar en más rato ni en más yardas
+-- (antes: cada ~100 yd y cada 30 s, otra búsqueda entera).
+local FALLO_LARGO = { sinCamino = { 180, 36 }, lejos = { 120, 30 } } -- s, celdas
+
+-- 1.5.1: las búsquedas terminadas (las últimas MAX_HECHAS, la más reciente primero):
+-- un camino ya hallado a la misma llegada desde cerca se reusa (la flecha y el dibujo de
+-- la ruta preguntan lo mismo desde lugares un poco distintos, y antes cada pregunta
+-- distinta reiniciaba la búsqueda de la otra).
+local hechas, MAX_HECHAS = {}, 6
+local CERCA_SALIDA = 8 -- celdas (~66 yd): una salida así de cerca es «la misma pregunta»
 
 -- Las tablas de la búsqueda, las mismas cada vez (se vacían al empezar): la flecha pide
 -- caminos seguido y no deja basura. Tras una búsqueda muy grande se sueltan (no se queda
@@ -460,14 +498,70 @@ local function soltar()
 	G_, DE_, H_, CADENA_ = {}, {}, { n = 0, f = {}, v = {} }, {}
 end
 
+-- 1.5.1: los pueblos de la otra facción (sus maestros de vuelo en la red de viaje)
+-- cuestan más: la flecha los rodea si hay por dónde (si la salida o la llegada está
+-- adentro, ese pueblo no cuenta). Bloques de 4 celdas (~33 yd) alrededor de cada uno.
+local ENEMIGO_YD, ENEMIGO_EXTRA, BLOQUE = 110, 1.5, 4
+local porNodo = {} -- [id del nodo] = { claves de bloque } (una vez por nodo)
+local function bloquesDe(n)
+	local l = porNodo[n.id]
+	if l then return l end
+	l = {}
+	local R0, C0 = celda(n.wx, n.wy)
+	local rad = floor(ENEMIGO_YD / CEL / BLOQUE + 0.5)
+	local bR, bC = floor(R0 / BLOQUE), floor(C0 / BLOQUE)
+	for dr = -rad, rad do
+		for dc = -rad, rad do
+			if dr * dr + dc * dc <= rad * rad then l[#l + 1] = (bR + dr) * 1024 + (bC + dc) end
+		end
+	end
+	porNodo[n.id] = l
+	return l
+end
+-- (el conjunto se recuerda: la misma red, mapa, facción y pueblos que no cuentan dan el
+-- mismo conjunto, sin armar tablas nuevas en cada búsqueda)
+local ultimoEnemigo = { }
+local function enemigosPara(b)
+	local f = P.Faccion and P.Faccion() or 0
+	if f == 0 or not (V.Listo and V.Listo()) then return nil end
+	local red = P.Red and P.Red()
+	if not (red and red.lista) then return nil end
+	local otro = 3 - f
+	local lejos2 = (ENEMIGO_YD + 30) ^ 2
+	-- primero, qué pueblos no cuentan (la salida o la llegada está adentro): una firma
+	local firma, hay = 0, false
+	for i, n in ipairs(red.lista) do
+		if n.c == b.mapa and n.faccion == otro and n.wx and n.wy then
+			hay = true
+			if (n.wx - b.x1) ^ 2 + (n.wy - b.y1) ^ 2 <= lejos2 or (n.wx - b.x2) ^ 2 + (n.wy - b.y2) ^ 2 <= lejos2 then
+				firma = firma + i * (firma % 7919 + 1)
+			end
+		end
+	end
+	if not hay then return nil end
+	local u = ultimoEnemigo
+	if u.red == red and u.mapa == b.mapa and u.otro == otro and u.firma == firma then return u.set end
+	local set = {}
+	for _, n in ipairs(red.lista) do
+		if n.c == b.mapa and n.faccion == otro and n.wx and n.wy
+			and (n.wx - b.x1) ^ 2 + (n.wy - b.y1) ^ 2 > lejos2 and (n.wx - b.x2) ^ 2 + (n.wy - b.y2) ^ 2 > lejos2 then
+			for _, k in ipairs(bloquesDe(n)) do set[k] = true end
+		end
+	end
+	u.red, u.mapa, u.otro, u.firma, u.set = red, b.mapa, otro, firma, set
+	return set
+end
+Se.EnemigosPara = enemigosPara
+
 -- (lo de la búsqueda de ahora, para relajar sin crear una función por búsqueda)
-local bMapa, bGR, bGC, uR, uC, uCapa, uG, uCosto, uId
+local bMapa, bGR, bGC, uR, uC, uCapa, uG, uCosto, uId, bEnemigo
 local function relajar(R2, C2, capa2, d)
 	local fl = bandera(bMapa, R2, C2, capa2)
 	if not fl then return end
 	local id2 = idDe(R2, C2, capa2)
 	local paso = (d == 2 or d == 3 or d == 6 or d == 7) and DIAG or CEL
 	local nc = uG + paso * (uCosto + costoDe(fl)) * 0.5
+	if bEnemigo and bEnemigo[floor(R2 / BLOQUE) * 1024 + floor(C2 / BLOQUE)] then nc = nc + paso * ENEMIGO_EXTRA end
 	local viejo = G_[id2]
 	if not viejo or nc < viejo - 1e-6 then
 		G_[id2] = nc
@@ -482,6 +576,7 @@ local function buscar(b)
 	local ini = cercanos(mapa, b.x1, b.y1, 4, b.z1, b.adentro)
 	local fin = cercanos(mapa, b.x2, b.y2, 6, b.z2)
 	if #ini == 0 or #fin == 0 then return nil, "sinDatos" end
+	b.enemigo = enemigosPara(b) -- (1.5.1: solo si hay búsqueda de verdad)
 	vaciar(G_) vaciar(DE_) vaciar(METAS_)
 	local h = H_
 	vaciar(h.f) vaciar(h.v) h.n = 0
@@ -506,7 +601,7 @@ local function buscar(b)
 			vistos = vistos + 1
 			if METAS_[u] then hallado = u break end
 			if vistos > b.tope then return nil, b.tope < TOPE and "despues" or "lejos", vistos end
-			bMapa, bGR, bGC = mapa, GR, GC
+			bMapa, bGR, bGC, bEnemigo = mapa, GR, GC, b.enemigo
 			uR, uC, uCapa, uG, uId = R, C, capa, gu, u
 			uCosto = costoDe(bandera(mapa, R, C, capa) or 0)
 			vecinos(mapa, R, C, capa, relajar)
@@ -626,7 +721,12 @@ local function terminar(b, celdas, motivo, vistos)
 	if not celdas then
 		if b.llave and motivo ~= "error" and motivo ~= "dejada" then
 			if next(fallos) and Se.medidas.fallos and Se.medidas.fallos % 50 == 0 then fallos = {} end
-			fallos[b.llave] = { en = P.Ahora(), R1 = b.R1, C1 = b.C1, motivo = motivo }
+			local largo = FALLO_LARGO[motivo]
+			local seg = largo and largo[1] or FALLO_SEG
+			-- (1.5.1: «despues» no es un fallo: vale solo hasta que pasa la entrada y se busca entero)
+			if motivo == "despues" then seg = max(0, ENTRANDO - (P.Ahora() - entro)) end
+			fallos[b.llave] = { en = P.Ahora(), R1 = b.R1, C1 = b.C1, motivo = motivo, z1 = b.z1, adentro = b.adentro,
+				seg = seg, celdas = largo and largo[2] or FALLO_CELDAS }
 			Se.medidas.fallos = (Se.medidas.fallos or 0) + 1
 		end
 		return
@@ -649,6 +749,10 @@ local function terminar(b, celdas, motivo, vistos)
 	end
 	b.puntos, b.yardas = pts, yd
 	Se.medidas.halladas = Se.medidas.halladas + 1
+	-- (a las hechas, la más reciente primero; las de más se olvidan)
+	for k = #hechas, 1, -1 do if hechas[k] == b then table.remove(hechas, k) end end
+	table.insert(hechas, 1, b)
+	for k = #hechas, MAX_HECHAS + 1, -1 do hechas[k] = nil end
 end
 
 local function paso(b)
@@ -685,20 +789,72 @@ function Se.Adentro()
 	return v and true or false
 end
 
--- Misma pregunta = misma celda de salida y de llegada (y el mismo mapa y piso).
-local function igual(b, mapa, x1, y1, x2, y2, z2)
-	if not b or b.mapa ~= mapa or b.z2 ~= z2 then return false end
-	local R1, C1 = celda(x1, y1)
-	local R2, C2 = celda(x2, y2)
-	return b.R1 == R1 and b.C1 == C1 and b.R2 == R2 and b.C2 == C2
+-- 1.5.1: misma pregunta = la misma llegada (celda y piso) desde una salida cercana
+-- (CERCA_SALIDA celdas). Antes tenía que ser la misma celda de salida: caminando, cada
+-- pregunta nueva de la flecha (o del dibujo de la ruta) reiniciaba la búsqueda y una
+-- larga nunca terminaba (la flecha apuntaba derecho y se gastaban 3 ms por cuadro).
+-- (y desde el mismo piso: con las dos alturas, a PISO yd o menos; sin ellas, los dos
+-- adentro o los dos afuera. Desde Entrañas no sirve el camino de las ruinas de arriba.)
+local function mismaSalida(b, z1, adentro)
+	if b.z1 and z1 then return abs(b.z1 - z1) <= PISO end
+	return b.adentro == adentro
+end
+local HECHA_SEG = 120 -- s: un camino hallado se reusa así de reciente, no más
+local function parecida(b, mapa, R1, C1, R2, C2, z2, z1, adentro)
+	return b ~= nil and b.mapa == mapa and b.z2 == z2 and b.R2 == R2 and b.C2 == C2
+		and max(abs(b.R1 - R1), abs(b.C1 - C1)) <= CERCA_SALIDA and mismaSalida(b, z1, adentro)
+end
+
+-- Un camino hallado, desde donde estás: con la misma celda de salida se cambia su
+-- primer punto; desde otra (cerca), se va primero a su salida (la flecha lo pasa al
+-- ir por él: Seguir.lua avanza por proyección).
+local function desde(b, R1, C1, x1, y1, out)
+	local pts = copiar(b.puntos, out)
+	if b.R1 == R1 and b.C1 == C1 then
+		pts[1], pts[2] = x1, y1
+		return pts, b.yardas
+	end
+	table.insert(pts, 1, y1)
+	table.insert(pts, 1, x1)
+	return pts, b.yardas + sqrt((b.x1 - x1) ^ 2 + (b.y1 - y1) ^ 2)
+end
+
+-- ¿Algo ya buscado (o buscándose) responde esta pregunta? -> puntos, yardas | nil, motivo | nil
+local function yaSabido(mapa, R1, C1, R2, C2, z2, x1, y1, out, z1, adentro)
+	-- (la llave de un fallo lleva la llegada y si se salió de adentro: lo que no tuvo
+	-- camino desde una cueva o un edificio no bloquea al salir; y el piso, si se sabe)
+	local llave = mapa .. ":" .. R2 .. ":" .. C2 .. ":" .. tostring(z2) .. ":" .. tostring(adentro)
+	local f = fallos[llave]
+	if f and P.Ahora() - f.en < (f.seg or FALLO_SEG) and max(abs(f.R1 - R1), abs(f.C1 - C1)) <= (f.celdas or FALLO_CELDAS)
+		and mismaSalida(f, z1, adentro) then
+		return nil, f.motivo
+	end
+	local b = busqueda
+	if b and not b.hecha and parecida(b, mapa, R1, C1, R2, C2, z2, z1, adentro) then return nil, "buscando" end
+	local ahora = P.Ahora()
+	for k = #hechas, 1, -1 do
+		if ahora - (hechas[k].fin or 0) > HECHA_SEG then table.remove(hechas, k) end
+	end
+	for k = 1, #hechas do
+		local h = hechas[k]
+		if parecida(h, mapa, R1, C1, R2, C2, z2, z1, adentro) then
+			if k > 1 then table.remove(hechas, k) table.insert(hechas, 1, h) end
+			return desde(h, R1, C1, x1, y1, out)
+		end
+	end
+	return nil, nil, llave
 end
 
 -- -> puntos, yardas | nil, motivo
-function V.Sendero(mapa, x1, y1, x2, y2, out, alTerminar, z2)
+--   op.leer = true: solo lo que ya se sabe (lo hallado, lo que no tuvo camino, lo que se
+--   está buscando); nunca empieza una búsqueda ni carga un paquete (el dibujo de la ruta).
+function V.Sendero(mapa, x1, y1, x2, y2, out, alTerminar, z2, op)
 	mapa, x1, y1, x2, y2, z2 = tonumber(mapa), tonumber(x1), tonumber(y1), tonumber(x2), tonumber(y2), tonumber(z2)
 	if not (mapa and x1 and y1 and x2 and y2) then return nil, "punto" end
+	local leer = type(op) == "table" and op.leer
 	local recien = false
 	if not crudo[mapa] then
+		if leer then return nil, "sinDatos" end
 		recien = true
 		if not Se.Cargar(mapa) then
 			if P.EnCombate() then return nil, "combate" end
@@ -707,24 +863,18 @@ function V.Sendero(mapa, x1, y1, x2, y2, out, alTerminar, z2)
 	end
 	local R1, C1 = celda(x1, y1)
 	local R2, C2 = celda(x2, y2)
-	local llave = mapa .. ":" .. R2 .. ":" .. C2 .. ":" .. tostring(z2)
-	local f = fallos[llave]
-	if f and P.Ahora() - f.en < FALLO_SEG and max(abs(f.R1 - R1), abs(f.C1 - C1)) <= FALLO_CELDAS then
-		return nil, f.motivo
+	local z1, adentro = V.Altura and V.Altura() or nil, Se.Adentro()
+	local pts, info, llave = yaSabido(mapa, R1, C1, R2, C2, z2, x1, y1, out, z1, adentro)
+	-- (sin cuadros de por medio, P.sincrono: la búsqueda que ya corre se termina aquí)
+	if info == "buscando" and P.sincrono and busqueda and not busqueda.hecha then
+		paso(busqueda)
+		pts, info, llave = yaSabido(mapa, R1, C1, R2, C2, z2, x1, y1, out, z1, adentro)
+		if not (pts or info) and busqueda and busqueda.hecha and not busqueda.puntos then return nil, busqueda.motivo end
 	end
-	local viejo = busqueda
-	if igual(viejo, mapa, x1, y1, x2, y2, z2) and not (viejo.hecha and not viejo.puntos and P.Ahora() - (viejo.fin or 0) >= FALLO_SEG) then
-		local b = viejo
-		if not b.hecha then return nil, "buscando" end
-		-- (lo que no tuvo camino se repite un rato; luego se vuelve a buscar)
-		if not b.puntos then return nil, b.motivo end
-		-- (la misma llegada: se reusa, desde donde estás)
-		local pts = copiar(b.puntos, out)
-		pts[1], pts[2] = x1, y1
-		return pts, b.yardas
-	end
+	if pts or info then return pts, info end
+	if leer then return nil, "sinCache" end
 	local b = { llave = llave, tope = (P.Ahora() - entro < ENTRANDO) and TOPE_ENTRANDO or TOPE, mapa = mapa, x1 = x1, y1 = y1, x2 = x2, y2 = y2, R1 = R1, C1 = C1, R2 = R2, C2 = C2, alTerminar = alTerminar,
-		z1 = V.Altura and V.Altura() or nil, z2 = z2, adentro = Se.Adentro() }
+		z1 = z1, z2 = z2, adentro = adentro }
 	b.co = coroutine.create(function()
 		local celdas, motivo, vistos = buscar(b)
 		terminar(b, celdas, motivo, vistos)
@@ -746,6 +896,8 @@ function V.Sendero(mapa, x1, y1, x2, y2, out, alTerminar, z2)
 end
 
 function V.SenderosMedidas() return Se.medidas end
+-- (para el banco: lo que no tuvo camino)
+function Se.Fallos() return fallos end
 
 -- El nodo de llegada de la última búsqueda (para /alfa viaje y el banco): R, C, capa, altura | nil
 function V.SenderoMeta()
@@ -758,33 +910,44 @@ end
 -- El banco: olvida lo leído y lo cargado.
 function Se.Olvidar()
 	crudo, abiertos, nAbiertos, intentado, busqueda, fallos = {}, {}, 0, {}, nil, {}
+	uso, ultimoId, ultimoP, hechas = {}, nil, nil, {}
 end
 
 ---------------------------------------------------------------------------
 -- V.Camino (lo que piden la flecha y el dibujo de la ruta): primero los
 -- Senderos; mientras buscan, «preparando» (se vuelve a preguntar); sin ellos
 -- o sin camino por ellos, la red de antes.
+-- 1.5.1: un solo dueño de las búsquedas: la flecha. op.leer (el dibujo de la ruta,
+-- V.Trazos) solo lee lo ya hallado y, si no, la red de antes si ya está armada; nunca
+-- empieza una búsqueda, ni carga el paquete de otro continente, ni cambia V.FuenteCamino.
 ---------------------------------------------------------------------------
 local CERQUITA = 6 -- yardas: más cerca que esto, derecho
 local caminoRed = V.Camino
 
--- Al terminar una búsqueda, la flecha pregunta de nuevo sin esperar sus 2 s.
+-- Al terminar una búsqueda, la flecha pregunta de nuevo sin esperar sus 2 s (1.5.1:
+-- también si se había salido del camino o seguía la red de antes mientras tanto).
 local function alTerminar()
 	local S = P.S
-	if S and not S.camino then S.caminoEn = nil end
+	local ca = S and S.camino
+	if S and (not ca or ca.fuera or ca.reintento) then S.caminoEn = nil end
 end
 
-function V.Camino(c, x1, y1, x2, y2, out, z2)
+function V.Camino(c, x1, y1, x2, y2, out, z2, op)
 	c, x1, y1, x2, y2 = tonumber(c), tonumber(x1), tonumber(y1), tonumber(x2), tonumber(y2)
 	if not (c and x1 and y1 and x2 and y2) then return nil, "punto" end
+	local leer = type(op) == "table" and op.leer
 	local recto = sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
 	if recto > CERQUITA then
-		local pts, info = V.Sendero(c, x1, y1, x2, y2, out, alTerminar, z2)
+		local pts, info = V.Sendero(c, x1, y1, x2, y2, out, alTerminar, z2, op)
 		if pts then
-			Se.fuente = "senderos"
+			if not leer then Se.fuente = "senderos" end
 			return pts, info
 		end
-		if info == "buscando" then return nil, "preparando" end
+		if info == "buscando" and not leer then return nil, "preparando" end
+	end
+	if leer then
+		if not (caminoRed and P.caminos) then return nil, "sinCache" end
+		return caminoRed(c, x1, y1, x2, y2, out)
 	end
 	Se.fuente = "red"
 	if caminoRed then return caminoRed(c, x1, y1, x2, y2, out) end

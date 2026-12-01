@@ -116,10 +116,14 @@ function Rc.Leer(delDiario)
 		local x = enlace or (id and id > 0 and ("item:" .. id)) or nil
 		if E and x then
 			local okM, si, delta = pcall(E.EsMejora, x)
-			c.upgrade, c.delta = okM and si and true or false, okM and delta or nil
 			local okC, r = pcall(E.Comparar, x)
 			r = okC and r or nil
-			if (not r and not sinPuntos(E, x)) or (r and r.usable and c.delta == nil) then completa = false end
+			-- 1.5.1: EsMejora da «false» sin cuánto cuando la pieza no es mejora
+			-- (aunque la puedas usar): el cuánto sale del juicio (r.delta). Antes la
+			-- lista quedaba «a medias» y no se tomaba ni se marcaba nada.
+			c.upgrade = okM and si and true or false
+			c.delta = (okM and tonumber(delta)) or (r and tonumber(r.delta)) or nil
+			if (not r and not sinPuntos(E, x)) or (r and r.usable and r.delta == nil and c.delta == nil) then completa = false end
 		elseif E then
 			completa = false
 		end

@@ -95,7 +95,8 @@ local ESPACIO = 3
 local TOPE_ALCANCE = 8                 -- botones revisados por vuelta del temporizador
 local UMBRAL_TANQUE = 0.4              -- el tanque late por debajo de esto
 local ROJO = { 1, 0.22, 0.2 }
-local AZUL_BUFF = { 0.35, 0.75, 1 }
+-- 1.5.1: el azul del punto de buffo es el «info» del Kit (sigue el estilo y el daltonismo).
+local function azulBuff() local r, g, b = T.Color("info") return r, g, b end
 local GRUPOS = 8
 local CADA_ALCANCE = 0.5
 
@@ -398,7 +399,7 @@ function M.CrearCuerpo(padre)
 	c.punto = textura(capa, "OVERLAY")
 	c.punto:SetSize(5, 5)
 	c.punto:SetPoint("BOTTOMRIGHT", c.barra, "BOTTOMRIGHT", -2, 2)
-	c.punto:SetVertexColor(AZUL_BUFF[1], AZUL_BUFF[2], AZUL_BUFF[3], 1)
+	T.Pintar(c.punto, function(t) local r, g, b = azulBuff() t:SetVertexColor(r, g, b, 1) end)
 	c.punto:Hide()
 	local pulso = CreateFrame("Frame", nil, c)
 	pulso:SetAllPoints(c)
@@ -864,7 +865,7 @@ local function tanque(b)
 		end
 		colorBorde(c.alerta, ROJO[1], ROJO[2], ROJO[3], 0.9)
 		p:Show()
-		if p.anim and not p.anim:IsPlaying() then p.anim:Play() end
+		if p.anim then N.Kit.Latir(p.anim) end
 		return
 	end
 	b.alfaTanqueBajo = nil
@@ -1055,8 +1056,9 @@ local function alEntrar(self)
 		local info = M.BuffDeClase()
 		local r = M.RanuraDelBuff()
 		local n = info and M.NombreHechizo(info.id) or "?"
+		local ar, ag, ab = azulBuff()
 		GameTooltip:AddLine(r and string.format(L["Le falta %s: dáselo con %s."], n, M.NombreRanura(r):lower())
-			or string.format(L["Le falta %s."], n), AZUL_BUFF[1], AZUL_BUFF[2], AZUL_BUFF[3], true)
+			or string.format(L["Le falta %s."], n), ar, ag, ab, true)
 	end
 	GameTooltip:Show()
 end
@@ -1188,7 +1190,7 @@ local function crearAsa()
 	asa:RegisterForDrag("LeftButton")
 	asa:SetScript("OnDragStart", empezarArrastre)
 	asa:SetScript("OnDragStop", terminarArrastre)
-	asa.caja = K.Caja(asa, { fondo = "fondo", alfaFondo = 0.92, borde = "linea", corte = K.CORTE.chico })
+	asa.caja = K.Caja(asa, { fondo = "fondo", alfaFondo = K.OPACIDAD.hud, borde = "linea", corte = K.CORTE.chico })
 	asa.raya = K.Plano(asa, "acento", "ARTWORK", 1)
 	asa.raya:SetPoint("TOPLEFT", asa, "TOPLEFT", 0, -K.CORTE.chico)
 	asa.raya:SetPoint("BOTTOMLEFT", asa, "BOTTOMLEFT", 0, K.CORTE.chico)
@@ -1563,7 +1565,7 @@ local function pintarFalso(f, e)
 	if e.tanqueBajo and opt("tanque") then
 		colorBorde(c.alerta, ROJO[1], ROJO[2], ROJO[3], 1)
 		c.pulso:Show()
-		if c.pulso.anim then c.pulso.anim:Play() end
+		if c.pulso.anim then N.Kit.Latir(c.pulso.anim) end
 	else
 		if c.pulso.anim then c.pulso.anim:Stop() end
 		c.pulso:Hide()

@@ -58,7 +58,9 @@ function Su.Mejor(tipo)
 	local fuertes, flojas = Su.Claves(tipo, hab)
 	if #fuertes == 0 and #flojas == 0 then return nil, "nada" end
 	-- Sin nada naranja ni amarillo, lo verde manda (cuenta entero).
-	local op = #fuertes > 0 and { claves = fuertes, anfitriones = flojas } or { claves = flojas, anfitriones = {} }
+	-- 1.5.1: lo verde va aparte (op.verdes, la mitad en todas partes), no como
+	-- «anfitrión» de un raro: antes no valía nada donde lo fuerte tenía puntos.
+	local op = #fuertes > 0 and { claves = fuertes, anfitriones = {}, verdes = flojas } or { claves = flojas, anfitriones = {}, verdes = {} }
 	local zonas = M.Llevar.Zonas(op)
 	if not zonas[1] then return nil, "nada" end
 	op.habilidad = hab
@@ -98,6 +100,7 @@ function Su.Llevar(tipo)
 	local set = {}
 	for _, c in ipairs(op.claves) do set[c] = true end
 	for _, c in ipairs(op.anfitriones) do set[c] = true end
+	for _, c in ipairs(op.verdes or {}) do set[c] = true end
 	local ok, por = Ruta.Crear(tipo, set, z.mapa, function(r) if r then Ruta.Guiar() end end, { cerca = Su.PARADAS })
 	if not ok then
 		N.Imprimir(por or Su.TextoMotivo("nada"))
@@ -105,8 +108,8 @@ function Su.Llevar(tipo)
 	end
 	local oficio = Su.NombreOficio(tipo)
 	local texto = format(L["Con %s %d te dan puntos: %s."], oficio, op.habilidad, nombres(op.claves, 3))
-	if #op.anfitriones > 0 and op.claves[1] ~= op.anfitriones[1] then
-		texto = texto .. " " .. format(L["Lo verde (%s) a veces."], nombres(op.anfitriones, 2))
+	if op.verdes and #op.verdes > 0 then
+		texto = texto .. " " .. format(L["Lo verde (%s) a veces."], nombres(op.verdes, 2))
 	end
 	texto = texto .. " " .. (M.Llevar.Motivo(z, op) or "")
 	if K and K.Aviso then

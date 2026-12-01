@@ -82,6 +82,19 @@ local ARMAS = {
 }
 
 -- 1.3.7: ¿puedes usar dos armas? CanDualWield del juego; sin ella, por clase
+-- 1.5.1: tu nivel. En mazmorras y en combate llega secreto: entonces el último
+-- que se pudo leer (o el que sabe N.Equipo), nunca 1 (antes un guerrero de 40
+-- «no podía» llevar dos armas dentro de una mazmorra).
+local ultimoNivel
+function E.MiNivel()
+	local n = N.LeerNumero(UnitLevel("player"))
+	if n and n > 0 then ultimoNivel = n return n end
+	if ultimoNivel then return ultimoNivel end
+	local Q = Eq()
+	local yo = Q and Q.Jugador and Q.Jugador()
+	return (type(yo) == "table" and tonumber(yo.nivel)) or 1
+end
+
 -- (pícaro siempre; guerrero desde el 10; cazador desde el 20).
 function E.PuedeDosArmas()
 	local f = rawget(_G, "CanDualWield")
@@ -92,7 +105,7 @@ function E.PuedeDosArmas()
 	local _, clase = UnitClass("player")
 	-- 1.4.0: en mazmorras pueden llegar secretos (no se comparan)
 	clase = N.Leer(clase)
-	local nivel = tonumber(N.Leer(UnitLevel("player"))) or 1
+	local nivel = E.MiNivel()
 	return clase == "ROGUE" or (clase == "WARRIOR" and nivel >= 10) or (clase == "HUNTER" and nivel >= 20)
 end
 
@@ -137,7 +150,7 @@ end
 
 function E.Resultado(b)
 	local r = b and cache[b.id]
-	local nivel = N.Leer(UnitLevel("player")) -- 1.4.0: secreto
+	local nivel = E.MiNivel() -- 1.5.1: con el nivel secreto, el último que se leyó
 	if r and r.nivel == nivel then return r end
 	return nil
 end
@@ -290,7 +303,7 @@ function E.Buscar(b, alListo, alAvance)
 	AD.CadaObjeto(function(id) ids[#ids + 1] = id end)
 	if #ids == 0 then return false, "codex" end
 	trabajo = { build = b, ids = ids, i = 0, mejores = {}, w = w, alListo = alListo, alAvance = alAvance,
-		nivel = tonumber(N.Leer(UnitLevel("player"))) or 1, dual = E.PuedeDosArmas(), dosManos = E.LlevasDosManos() }
+		nivel = E.MiNivel(), dual = E.PuedeDosArmas(), dosManos = E.LlevasDosManos() }
 	N.Despues(0, paso)
 	return true
 end

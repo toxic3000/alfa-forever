@@ -725,4 +725,11 @@ M.EN["Recompré %s por %s."] = "I bought back %s for %s."
 M.EN["Ya no está en «Recompra»: el comerciante solo lo guarda mientras sigues con él."] = "It's no longer in «Buyback»: the vendor only keeps it while you're still with them."
 M.EN["Cerrar"] = "Close"
 
+-- 1.5.1 (oficios): «Siguiente de mi guía» en la ventana de oficios
+M.EN["Siguiente de mi guía"] = "Next in my guide"
+M.EN["Tu guía: %s"] = "Your guide: %s"
+M.EN["Marca en la lista del juego la receta que pide tu guía ahora. Alfa nunca fabrica por ti."] = "Marks in the game's list the recipe your guide asks for now. Alfa never crafts for you."
+M.EN["No la encontré en la lista: búscala por su nombre, %s."] = "I couldn't find it in the list: look for it by name, %s."
+M.EN["Tu guía de oficio no pide una receta en este paso."] = "Your profession guide doesn't ask for a recipe in this step."
+
 M.L = AlfaNucleo.Textos(M.EN)

@@ -258,7 +258,7 @@ end
 local function nueva()
 	local m = CreateFrame("Frame")
 	m:SetSize(TAM, TAM)
-	m.caja = K.Caja(m, { fondo = "fondo", alfaFondo = 0.88, borde = "mision", corte = K.CORTE.casilla })
+	m.caja = K.Caja(m, { fondo = "fondo", alfaFondo = K.OPACIDAD.hud, borde = "mision", corte = K.CORTE.casilla })
 	m.Icono = K.Icono(m, "ic-misiones", TAM - 6, "mision")
 	m.Icono:SetPoint("CENTER", m, "CENTER", 0, 0)
 	-- El brillo: un marco aparte, debajo de la barra, que late.
@@ -330,7 +330,7 @@ local function poner(unidad)
 	m:SetShown(not iconoDelMotor(unidad))
 	local luz = M.Opt("marcaMisionBrillo") and true or false
 	m.Aura:SetShown(luz)
-	if luz then m.Aura.late:Play() else m.Aura.late:Stop() end
+	N.Kit.Latir(m.Aura.late, luz) -- 1.5.1: quieto con «Menos movimiento»
 end
 
 local function revisar(unidad)

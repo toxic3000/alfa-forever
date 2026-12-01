@@ -136,6 +136,8 @@ function Pn.Visible(nombre, visible)
 end
 
 function Pn.EsVisible(nombre) return capas[nombre] ~= nil and not ocultas[nombre] end
+-- 1.5.1: si la capa sale en el minimapa (nil: no existe).
+function Pn.EnMinimapa(nombre) local c = capas[nombre] if not c then return nil end return c.minimapa and true or false end
 function Pn.Lista(nombre) local c = capas[nombre] return c and c.pines or nil end
 function Pn.Version(nombre) local c = capas[nombre] return c and c.version or 0 end
 function Pn.Capas()
@@ -628,9 +630,14 @@ local function pintarMundo()
 			creados = creados + 1
 		end
 		local l = W.lista[k]
-		local ok, err = pcall(Pn.Vestir, f, l.p, tonumber(l.p.size) or 16, nil, nivel)
+		-- 1.5.1 (rendimiento): el mismo pin en el mismo marco ya está vestido (antes, al
+		-- cambiar cualquier capa se volvían a vestir hasta 300 pines). Solo se recoloca.
+		local ok, err = true, nil
+		if not (f.amPin == l.p and f.amNivel == nivel and f:IsShown()) then
+			ok, err = pcall(Pn.Vestir, f, l.p, tonumber(l.p.size) or 16, nil, nivel)
+		end
 		if ok then
-			f.amPin = l.p
+			f.amPin, f.amNivel = l.p, nivel
 			f:SetAlpha(v.alpha or 1)
 			colocarMundo(f, l.x, l.y, s0 * (l.escala or 1))
 			f:Show()
@@ -755,7 +762,35 @@ function Pn.Proyectar(dNorte, dOeste, giro, radio, mitad, rotar, cuadrado, limit
 	return x, y, false
 end
 
-local MM = { pines = {}, usados = 0, ultimo = {}, version = 0 }
+local MM = { pines = {}, usados = 0, ultimo = {}, version = 0, revisados = 0 }
+
+-- 1.5.1 (rendimiento): cada capa del minimapa con sus pines por continente y celda de
+-- CELDA yardas, armado una vez por versión de la capa (antes, hasta 30 veces por segundo se
+-- recorrían todos los pines del mundo para dibujar los pocos de alrededor).
+local CELDA = 500
+local function clave(cx, cy) return (cx + 4096) * 8192 + (cy + 4096) end
+local function indiceMini(cp)
+	local ix = cp.indice
+	if ix and ix.version == cp.version and not (ix.faltan and ix.mm ~= MM.version) then return ix end
+	ix = { version = cp.version, mm = MM.version, celdas = {} }
+	for i, p in ipairs(cp.pines) do
+		if type(p) == "table" and not p.areaOnly then
+			local wc, wx, wy = enMundo(cp, i)
+			if wc then
+				local porC = ix.celdas[wc]
+				if not porC then porC = {} ix.celdas[wc] = porC end
+				local k = clave(floor(wx / CELDA), floor(wy / CELDA))
+				local l = porC[k]
+				if not l then l = {} porC[k] = l end
+				l[#l + 1] = i
+			elseif cp.wc[i] == nil then
+				ix.faltan = true -- (se vuelve a probar cuando cambie alguna capa)
+			end
+		end
+	end
+	cp.indice = ix
+	return ix
+end
 
 local function hayEnMinimapa()
 	if N.Oculto() then return false end
@@ -808,6 +843,40 @@ local function ocultarMiniDesde(k)
 	if k <= MM.usados then MM.usados = k - 1 end
 end
 
+local DM = {} -- lo de este dibujo del minimapa (uno() lo lee; sin cierres por dibujo)
+local function uno(cp, i)
+	local D = DM
+	local c, px, py, alcance2, medida, mitad, giro, radio, cuadrado, mm = D.c, D.px, D.py, D.alcance2, D.medida, D.mitad, D.giro, D.radio, D.cuadrado, D.mm
+	local p = cp.pines[i]
+	D.revisados = D.revisados + 1
+	local wc, wx, wy = enMundo(cp, i)
+	if wc == c and type(p) == "table" and not p.areaOnly then
+		local dn, dw = wx - px, wy - py
+		if cp.borde or dn * dn + dw * dw <= alcance2 then
+			local tam = (tonumber(p.minimapSize) or tonumber(p.size) or 14) * medida * cp.escala
+			local limite = mitad - tam * 0.5
+			local x, y, fuera = Pn.Proyectar(dn, dw, giro, radio, mitad, giro ~= nil, cuadrado, limite)
+			if not fuera or cp.borde then
+				D.k = D.k + 1
+				local f = pinMini(D.k)
+				if f.amPin ~= p or f.amMedida ~= tam then
+					if pcall(Pn.Vestir, f, p, tam, nil, nil) then f.amPin, f.amMedida = p, tam else f.amPin = nil end
+				end
+				if f.amPin then
+					-- El juego dibuja tu flecha bajo todo lo del minimapa: lo que la tapa se aclara.
+					local r = FLECHA_MINI + tam * 0.5
+					f:SetAlpha((x * x + y * y < r * r) and 0.35 or 1)
+					f:ClearAllPoints()
+					f:SetPoint("CENTER", mm, "CENTER", x, y)
+					if not f:IsShown() then f:Show() end
+				else
+					f:Hide()
+				end
+			end
+		end
+	end
+end
+
 -- Reubica los pines del minimapa si algo cambió. -> true si dibujó
 local function dibujarMini(forzar)
 	local mm = rawget(_G, "Minimap")
@@ -837,34 +906,31 @@ local function dibujarMini(forzar)
 	local alcance2 = alcance * alcance
 	local zoom = mm.GetZoom and mm:GetZoom() or 0
 	local medida = (tonumber(N.Ajuste("nav.minimapIconSize")) or 1) * (0.7 + 0.06 * (tonumber(zoom) or 0))
-	local k = 0
+	local D = DM
+	D.c, D.px, D.py, D.alcance2, D.medida, D.mitad, D.giro, D.radio, D.cuadrado, D.mm = c, px, py, alcance2, medida, mitad, giro, radio, cuadrado, mm
+	D.k, D.revisados = 0, 0
+	local c0, c1 = floor((px - alcance) / CELDA), floor((px + alcance) / CELDA)
+	local r0, r1 = floor((py - alcance) / CELDA), floor((py + alcance) / CELDA)
 	for _, nombre in ipairs(orden) do
 		local cp = capas[nombre]
-		if cp and cp.minimapa and not ocultas[nombre] then
-			for i, p in ipairs(cp.pines) do
-				if k >= MAX_MINI then break end
-				local wc, wx, wy = enMundo(cp, i)
-				if wc == c and type(p) == "table" and not p.areaOnly then
-					local dn, dw = wx - px, wy - py
-					if cp.borde or dn * dn + dw * dw <= alcance2 then
-						local tam = (tonumber(p.minimapSize) or tonumber(p.size) or 14) * medida * cp.escala
-						local limite = mitad - tam * 0.5
-						local x, y, fuera = Pn.Proyectar(dn, dw, giro, radio, mitad, giro ~= nil, cuadrado, limite)
-						if not fuera or cp.borde then
-							k = k + 1
-							local f = pinMini(k)
-							if f.amPin ~= p or f.amMedida ~= tam then
-								if pcall(Pn.Vestir, f, p, tam, nil, nil) then f.amPin, f.amMedida = p, tam else f.amPin = nil end
-							end
-							if f.amPin then
-								-- El juego dibuja tu flecha bajo todo lo del minimapa: lo que la tapa se aclara.
-								local r = FLECHA_MINI + tam * 0.5
-								f:SetAlpha((x * x + y * y < r * r) and 0.35 or 1)
-								f:ClearAllPoints()
-								f:SetPoint("CENTER", mm, "CENTER", x, y)
-								if not f:IsShown() then f:Show() end
-							else
-								f:Hide()
+		if cp and cp.minimapa and not ocultas[nombre] and D.k < MAX_MINI then
+			if cp.borde then
+				-- (lo de lejos se pega a la orilla: todos sus pines, que son pocos: el destino)
+				for i = 1, #cp.pines do
+					if D.k >= MAX_MINI then break end
+					uno(cp, i)
+				end
+			else
+				local porC = indiceMini(cp).celdas[c]
+				if porC then
+					for cx = c0, c1 do
+						for cy = r0, r1 do
+							local l = porC[clave(cx, cy)]
+							if l then
+								for j = 1, #l do
+									if D.k >= MAX_MINI then break end
+									uno(cp, l[j])
+								end
 							end
 						end
 					end
@@ -872,6 +938,8 @@ local function dibujarMini(forzar)
 			end
 		end
 	end
+	MM.revisados = D.revisados
+	local k = D.k
 	if k > MM.usados then MM.usados = k end
 	ocultarMiniDesde(k + 1)
 	return true
@@ -938,6 +1006,7 @@ end)
 N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == "nav.mapIcons" or ruta == "nav.minimapIconSize" or ruta == "nav" or ruta == "" then
 		for _, f in pairs(MM.pines) do f.amPin = nil end
+		for _, f in pairs(W.pines) do f.amNivel = nil end
 		refrescarMini()
 		refrescarMundo()
 	end
@@ -945,6 +1014,7 @@ end)
 if N.Kit and N.Kit.AlCambiarEstilo then
 	N.Kit.AlCambiarEstilo(function()
 		for _, f in pairs(MM.pines) do f.amPin = nil end
+		for _, f in pairs(W.pines) do f.amNivel = nil end
 		refrescarMini()
 		refrescarMundo()
 	end)

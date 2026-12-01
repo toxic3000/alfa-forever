@@ -1,0 +1,13 @@
+{
+ "Fallaste: abandónala y tómala de nuevo": "已失败：放弃后重新接取",
+ "%s falló. Abandónala desde tu registro y vuelve a tomarla con quien te la dio.": "%s 已失败。在任务日志中放弃它，再找给你任务的人重新接取。",
+ "Clic en la casilla: la marcas o la desmarcas. Alfa también la marca sola al cumplirla.": "点击方框：勾选或取消。完成时 Alfa 也会自动勾选。",
+ "Luego: %s": "接着：%s",
+ "Clic: mira ese paso. Tu paso de ahora no cambia.": "点击：查看该步骤。当前步骤不变。",
+ "El rastreador": "追踪器",
+ "Qué tan ancho es el rastreador de la guía. Más ancho, menos renglones por meta.": "指南追踪器的宽度。越宽，每个目标的行数越少。",
+ "Agranda o achica el rastreador entero, con su letra. Se suma al tamaño de las ventanas de Alfa.": "放大或缩小整个追踪器（含文字）。叠加在 Alfa 窗口大小之上。",
+ "Qué tan oscuro es el fondo del rastreador. Más bajo, se ve más el juego detrás.": "追踪器背景的深浅。越低，越能看到后面的游戏画面。",
+ "«Lo que sigue» bajo el rastreador": "追踪器下方的「接下来」",
+ "Al pasar el ratón por el rastreador, los dos pasos que vienen, con un clic para mirarlos.": "鼠标移到追踪器上时，显示接下来的两个步骤，点击即可查看。"
+}

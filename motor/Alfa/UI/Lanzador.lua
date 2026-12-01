@@ -9,6 +9,7 @@
 --     solo con Mayús); su lugar es ui.launcherPos, su centro desde la esquina
 --     de abajo a la izquierda de la pantalla.
 -- Sigue las reglas del rastreador: se esconde en combate con ui.combat «hide»
+-- (con «fade», 1.5.1, se queda tenue y sin tomar el ratón)
 -- y dentro de una mazmorra con ui.instance «hide» (hasta que abras la guía
 -- ahí). Con Alfa oculto se queda, gris y tenue: es el camino de vuelta.
 -- Se llama AlfaLauncher (lo mueve también /alfa acomodar). Sin el ajuste
@@ -140,12 +141,23 @@ function La.Quiere()
 	return true
 end
 
+-- 1.5.1: «Atenuar» (ui.combat = "fade"): en combate se queda, tenue y sin tomar el
+-- ratón (el clic pasa al mundo); al terminar la pelea vuelve.
+local ATENUADO = 0.35
+local function atenuar()
+	if not boton then return end
+	local si = InCombatLockdown and InCombatLockdown() and B.Ajuste("ui.combat") == "fade" or false
+	boton:SetAlpha(si and ATENUADO or 1)
+	boton:EnableMouse(not si)
+end
+
 function La.Refrescar()
 	if La.Quiere() then
 		if not crear() then return end
 		ponerEnSuLugar()
 		pintarOculto()
 		boton:Show()
+		atenuar()
 	elseif boton then
 		boton:Hide()
 	end

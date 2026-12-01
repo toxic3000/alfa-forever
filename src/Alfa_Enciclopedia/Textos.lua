@@ -741,3 +741,6 @@ M.EN["/alfa montura: cómo se consigue"] = "/alfa montura: how to get it"
 M.EN["La Enciclopedia en los globos está apagada (Ajustes > Enciclopedia)."] = "The Encyclopedia on tooltips is turned off (Options > Encyclopedia)."
 M.EN["Tu blanco (o quien tienes bajo el ratón) no va en una montura que conozca."] = "Your target (or whoever is under your mouse) is not riding a mount I know."
 M.EN["busca en la Enciclopedia la montura de tu blanco"] = "looks up your target's mount in the Encyclopedia"
+-- 1.5.1 (oficios): «Guíame» con sus fuentes para elegir
+M.EN["en otro continente"] = "on another continent"
+M.EN["unos %d min para tenerlo"] = "about %d min to get it"

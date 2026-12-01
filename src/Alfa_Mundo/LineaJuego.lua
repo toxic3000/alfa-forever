@@ -136,6 +136,7 @@ end
 local colores, fondo = {}, { 0.02, 0.03, 0.06 }
 for k in pairs(TOKEN) do colores[k] = { 1, 1, 1 } end
 local paleta = colores
+local conTinte = {} -- (1.5.1, basura: la paleta con nav.dotColor se rehace en su lugar)
 
 local function recolorear()
 	for kind, token in pairs(TOKEN) do
@@ -146,7 +147,7 @@ local function recolorear()
 	if ok and type(r) == "number" then fondo[1], fondo[2], fondo[3] = r, g, b end
 	local tinte = TINTES[N.Ajuste("nav.dotColor")]
 	if tinte then
-		paleta = {}
+		paleta = conTinte
 		for kind, c in pairs(colores) do paleta[kind] = kind == "walk" and tinte or c end
 	else
 		paleta = colores
@@ -172,7 +173,24 @@ end
 ---------------------------------------------------------------------------
 -- El mapa del juego
 ---------------------------------------------------------------------------
-local W = { cache = {} } -- cache[path] = { mapa, x = {}, y = {} } (0-100; false: fuera)
+local W = { cache = {}, usados = {} } -- cache[path] = { mapa, x = {}, y = {} } (0-100; false: fuera)
+
+-- 1.5.1 (visual): dónde vas en el primer camino (Trayecto.Avance, el mismo recorte del mapa de
+-- Alfa): -> desde (índice del punto que sigue), c, x, y | nil. Antes la línea del mapa del
+-- juego y la del minimapa seguían dibujando lo ya caminado.
+local function avance(lst)
+	local Tr = M.Trayecto
+	if not (Tr and Tr.Avance) then return nil end
+	local Cl = N.Cliente
+	if not (Cl and Cl.PosicionJugador) then return nil end
+	local c, x, y = Cl.PosicionJugador()
+	c, x, y = num(c), num(x), num(y)
+	if not (c and x and y) then return nil end
+	local enAire = Cl.EnVuelo and Cl.EnVuelo() and true or false
+	local desde = Tr.Avance(lst, c, x, y, enAire)
+	if not desde then return nil end
+	return desde, c, x, y
+end
 
 local function enMapa(path, mapa)
 	local e = W.cache[path]
@@ -200,19 +218,41 @@ local function dibujarMundo()
 	if not (v and d) then return end
 	empezar(d)
 	local lst = v.shown and v.mapID and caminos() or nil
+	W.dibujadoEn = nil
 	if lst then
 		recolorear()
 		local w, h = v.width or 0, v.height or 0
 		local s = (v.scale and v.scale > 0) and v.scale or 1
 		local ancho, puntos = grosor() / s, conPuntos()
-		local usados = {}
-		for _, path in ipairs(lst) do
+		local usados = W.usados
+		for k in pairs(usados) do usados[k] = nil end
+		local desde, yc, yx, yy = avance(lst)
+		-- (dónde estabas al dibujar: al caminar 10 yd se vuelve a dibujar, alVer)
+		do
+			local Cl = N.Cliente
+			local _, px, py
+			if Cl and Cl.PosicionJugador then _, px, py = Cl.PosicionJugador() end
+			W.dibujadoEn, W.dibujadoEnY = num(px), num(py)
+		end
+		for n, path in ipairs(lst) do
 			usados[path] = true
 			local e = enMapa(path, v.mapID)
 			local col = paleta[path.kind] or paleta.walk
 			local alfa = path.later and 0.6 or 1
 			local resto = 0
-			for i = 2, path.n do
+			local i0 = 2
+			if n == 1 and desde and path.c[desde] == yc then
+				-- de ti al punto que sigue, y de ahí en adelante
+				local Cl = N.Cliente
+				local ok, ax, ay = pcall(Cl.MundoAMapa, yc, yx, yy, v.mapID)
+				ax, ay = ok and num(ax) or nil, ok and num(ay) or nil
+				if ax and ay and e.x[desde] then
+					resto = pedazo(d, "TOPLEFT", w * ax / 100, -h * ay / 100,
+						w * e.x[desde] / 100, -h * e.y[desde] / 100, col, ancho, alfa, fondo, puntos, resto)
+				end
+				i0 = desde + 1
+			end
+			for i = i0, path.n do
 				if e.x[i] and e.x[i - 1] and path.c[i] == path.c[i - 1] then
 					resto = pedazo(d, "TOPLEFT", w * e.x[i - 1] / 100, -h * e.y[i - 1] / 100,
 						w * e.x[i] / 100, -h * e.y[i] / 100, col, ancho, alfa, fondo, puntos, resto)
@@ -229,6 +269,14 @@ local function alVer(v, que)
 	if que == "show" or que == "map" or que == "size" or que == "scale" then
 		W.sucio = true
 	elseif que == "tick" then
+		-- (1.5.1: con el mapa abierto y caminando, lo ya caminado se va quitando)
+		if not W.sucio and W.dibujadoEn and W.dibujadoEnY then
+			local Cl = N.Cliente
+			local _, x, y
+			if Cl and Cl.PosicionJugador then _, x, y = Cl.PosicionJugador() end
+			x, y = num(x), num(y)
+			if x and y and (x - W.dibujadoEn) ^ 2 + (y - W.dibujadoEnY) ^ 2 > 100 then W.sucio = true end
+		end
 		if W.sucio then
 			W.sucio = false
 			dibujarMundo()
@@ -328,12 +376,21 @@ local function dibujarMini(forzar)
 	local alcance = radio * (cuadrado and 1.42 or 1) + 60
 	local alcance2 = alcance * alcance
 	empezar(d)
-	for _, path in ipairs(lst) do
+	local desde = avance(lst)
+	for n, path in ipairs(lst) do
 		local col = paleta[path.kind] or paleta.walk
 		local alfa = (path.later and 0.6 or 1) * alfaMini
 		local cs, xs, ys = path.c, path.x, path.y
 		local resto = 0
-		for i = 2, path.n do
+		local i0 = 2
+		-- 1.5.1 (visual): lo ya caminado no se dibuja; de ti (el centro) al punto que sigue.
+		if n == 1 and desde and cs[desde] == c then
+			local bx, by = Pn.Proyectar(xs[desde] - px, ys[desde] - py, giro, radio, mitad, giro ~= nil, cuadrado, nil)
+			local a1, b1, a2, b2 = recortar(0, 0, bx, by, r, cuadrado)
+			if a1 then resto = pedazo(d, "CENTER", a1, b1, a2, b2, col, ancho, alfa, fondo, puntos, resto) end
+			i0 = desde + 1
+		end
+		for i = i0, path.n do
 			if cs[i] == c and cs[i - 1] == c then
 				local an, aw = xs[i - 1] - px, ys[i - 1] - py
 				local bn, bw = xs[i] - px, ys[i] - py

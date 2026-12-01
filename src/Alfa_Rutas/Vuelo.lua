@@ -207,7 +207,7 @@ function Vu.Marcar()
 	m.Halo:SetVertexColor(K.ConAlfa("acento", 0.35))
 	K.Escribir(m.Texto, L["Más cerca de tu paso"])
 	m:Show()
-	m.Late:Play()
+	K.Latir(m.Late)
 	Vu.marcado = d.slot
 	return d.slot
 end

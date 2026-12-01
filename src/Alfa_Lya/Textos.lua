@@ -2302,4 +2302,10 @@ M.EN["Acompáñame (platica), Lo importante (al caer, al subir de nivel, tus log
 M.EN["Alfa ya camina sola: sus guías, su mapa, su flecha y sus ventanas son de Alfa, sin depender de otro addon."] = "Alfa now walks on her own: her guides, her map, her arrow and her windows are all Alfa's, with no other addon needed."
 M.EN["Tú eliges cuánto te platico: «Acompáñame», «Lo importante» o «Cuando la llame». De fábrica te digo solo lo importante."] = "You choose how much I chat: \"Keep me company\", \"Just what matters\" or \"When I call her\". Out of the box I only tell you what matters."
 
+-- 1.5.1: «Lo nuevo para ti» de la 1.5.1
+M.EN["La flecha te sigue aunque la escondas, ya no se regresa sola cuando pides el siguiente lugar y busca su camino sin tropezarse."] = "The arrow keeps track of you even when hidden, no longer snaps back when you ask for the next spot, and finds its path without stumbling."
+M.EN["El mapa trae los servicios de tu zona, los pasos que siguen con su número y el botón «Seguirme» para ir tras de ti."] = "The map shows your zone's services, the upcoming steps with their numbers and a \"Follow me\" button that keeps up with you."
+M.EN["Si una misión falla te aviso y te llevo a tomarla otra vez; y en el rastreador ya marcas una meta con un clic."] = "If a quest fails I'll tell you and take you to pick it up again; and on the tracker you can check off a goal with one click."
+M.EN["En la ventana de tu oficio, «Siguiente de mi guía» te señala la receta que te toca."] = "In your profession window, \"Next in my guide\" points out the recipe you're on."
+
 M.L = AlfaNucleo.Textos(M.EN)

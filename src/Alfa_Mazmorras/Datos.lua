@@ -571,6 +571,9 @@ end
 -- Quien da o recibe: en su lugar más cercano a ti (dentro de la instancia: inside).
 local function extremo(AD, refs, mapa, aqui)
 	local mejor, cuanto
+	-- 1.5.1: uno con lugar le gana siempre a uno sin lugar (antes, sin saber
+	-- dónde estás, el primero sin lugar se quedaba y la misión no entraba en «Prepárame»).
+	local conLugar = false
 	for _, ref in ipairs(refs or {}) do
 		local dentro = false
 		for _, w in ipairs(AD.Mundo and AD.Mundo(ref) or {}) do if w.c == mapa then dentro = true end end
@@ -579,8 +582,9 @@ local function extremo(AD, refs, mapa, aqui)
 		for _, l in ipairs(AD.Lugares and AD.Lugares(ref) or {}) do
 			if l.c ~= mapa then
 				local s = aqui and D.Lejania(aqui, l) or nil
-				if not mejor or (s and (not cuanto or s < cuanto)) then
+				if not mejor or not conLugar or (s and (not cuanto or s < cuanto)) then
 					mejor, cuanto = { kind = e.kind, id = e.id, name = e.name, map = l.map, x = l.x, y = l.y }, s
+					conLugar = true
 				end
 				puesto = true
 			end

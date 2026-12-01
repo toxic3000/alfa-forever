@@ -427,7 +427,7 @@ local function pintarBrillo(b, p, inicia)
 	ponerMarco(g.borde, b, max(p.grosor or 1, 2 * pixel(b)), r, gg, bb, 1)
 	g.halo:SetVertexColor(r, gg, bb, 0.5)
 	g:Show()
-	if not g.late:IsPlaying() then g.late:Play() end
+	K.Latir(g.late)
 	local t = max(11, floor((p.tam or 36) * 0.36 + 0.5))
 	if ins.alfaTam ~= t then
 		ins.alfaTam = t
@@ -598,7 +598,7 @@ function B.Pintar(b, ent)
 		local r, g, bb = M.Acento()
 		p.nuevo:SetVertexColor(r, g, bb, 1)
 		p.nuevo:Show()
-		if not p.anim:IsPlaying() then p.anim:Play() end
+		K.Latir(p.anim)
 	else
 		if p.anim:IsPlaying() then p.anim:Stop() end
 		p.nuevo:Hide()

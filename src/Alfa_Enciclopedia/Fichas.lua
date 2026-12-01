@@ -1069,10 +1069,13 @@ function F.GuiaDeZona(mapa)
 	if not (G and type(G.Lista) == "function" and type(mapa) == "number") then return nil end
 	local nivel = M.MiNivel()
 	local mejor, dist
-	local ok, lista = pcall(G.Lista)
+	-- 1.5.1: solo las de subir de nivel que te sirven (tu facción, raza y clase; antes
+	-- salía la de la otra facción) y con los niveles que traen las fichas (desde/hasta).
+	local ok, lista = pcall(G.Lista, { categoria = "nivel", paraMi = true })
 	for _, g in ipairs(ok and type(lista) == "table" and lista or {}) do
 		if type(g) == "table" and g.id and (g.zona == mapa or g.zone == mapa) then
-			local lo, hi = g.min or g.minLevel or 1, g.max or g.maxLevel or g.min or g.minLevel or 60
+			local lo = tonumber(g.desde) or tonumber(g.min) or 1
+			local hi = tonumber(g.hasta) or tonumber(g.max) or lo
 			local d = nivel < lo and (lo - nivel) or (nivel > hi and (nivel - hi) or 0)
 			if not mejor or d < dist then mejor, dist = g.id, d end
 		end
@@ -1100,11 +1103,19 @@ function F.AbrirGuia(gid)
 		end)
 		return true, L["Te llevo en cuanto termine la pelea."]
 	end
-	local abrir = G.AbrirPestana or G.Abrir
-	if type(abrir) ~= "function" then return false, L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] end
-	local ok, si = pcall(abrir, gid)
+	-- 1.5.1: abierta y activa (G.Abrir; sin él, AbrirPestana con activar). El motor
+	-- dice que no con nil y su motivo, nunca con false: antes salía «Guía abierta»
+	-- aunque no hubiera lugar o no se activara.
+	local ok, i, motivo
+	if type(G.Abrir) == "function" then ok, i, motivo = pcall(G.Abrir, gid)
+	elseif type(G.AbrirPestana) == "function" then ok, i, motivo = pcall(G.AbrirPestana, gid, true)
+	else return false, L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."] end
 	if not ok then return false, L["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."] end
-	if si == false then return false, sinLugar() end
+	if not i then
+		if motivo == "pestanas" then return false, sinLugar() end
+		if motivo == "combate" then return true, L["Te llevo en cuanto termine la pelea."] end
+		return false, L["No pude armar la guía. Prueba otra vez en un momento; si sigue, cuéntanos con /alfa reportar."]
+	end
 	F.Empezar()
 	return true, L["Guía abierta en una pestaña nueva: sigue la flecha."]
 end
@@ -1173,6 +1184,45 @@ function F.EsRecoleccion(kind, id)
 	return ok and type(g) == "table" and #g > 0 or false
 end
 
+-- 1.5.1: las fuentes para elegir con «Guíame» (ya ordenadas por Lk: lo que puedes
+-- y lo que menos tarda, camino y espera juntos): hasta 5 con lugar.
+-- -> { { fila, texto, icono }, ... }
+local ICONO_FUENTE = { drop = "ic-personajes", vendor = "ic-comercio", quest = "ic-misiones", object = "ic-recoleccion" }
+function F.OpcionesGuiar(lista)
+	local out = {}
+	for _, r in ipairs(lista or {}) do
+		if #out >= 5 then break end
+		if r.available and r.map and r.x and r.y and r.guideable then
+			local partes = { r.label or "?" }
+			if r.zone then partes[#partes + 1] = r.zone end
+			if r.chance and r.chance < 100 then partes[#partes + 1] = M.Porcentaje(r.chance) end
+			if r.travel and r.travel >= 3600 then
+				partes[#partes + 1] = L["en otro continente"]
+			elseif r.score then
+				partes[#partes + 1] = format(L["unos %d min para tenerlo"], math.max(1, math.floor(r.score / 60 + 0.5)))
+			end
+			out[#out + 1] = { fila = r, texto = table.concat(partes, " · "), icono = ICONO_FUENTE[r.type] or "ic-flecha" }
+		end
+	end
+	return out
+end
+
+-- El menú solo vale cuando de verdad hay que elegir: dos o más botines (o cofres)
+-- con su probabilidad y la mejor sin ganar con holgura (la segunda tarda menos del
+-- doble). Comerciantes, misiones o una fuente clara: directo, como siempre.
+F.HOLGURA = 2
+function F.ValeMenu(ops)
+	local azar = 0
+	for _, o in ipairs(ops or {}) do
+		local r = o.fila
+		if (r.type == "drop" or r.type == "object") and r.chance and r.chance < 100 then azar = azar + 1 end
+	end
+	if azar < 2 then return false end
+	local a, b = ops[1].fila.score, ops[2] and ops[2].fila.score
+	if not (a and b) then return false end
+	return b <= a * F.HOLGURA
+end
+
 -- porOmision: fila es solo la mejor fuente que eligió la ficha (no una que
 -- tocaste en la lista): un mineral o una hierba va por zonas igual (1.4.1:
 -- antes esa «mejor fuente» lo mandaba siempre al mismo punto).
@@ -1220,6 +1270,23 @@ function F.Guiar(kind, id, fila, dueno, porOmision)
 		return F.Guiar("quest", fila.src.quest, nil, dueno)
 	end
 	local lista = L2.Sources(kind == "rare" and "rare" or kind, id)
+	-- 1.5.1: con el botón a la mano y varias fuentes con lugar, eliges (la mejor
+	-- primero: camino más lo que tarda en caer), cada una con su probabilidad.
+	if porOmision and dueno and M.ES_OBJETO[kind] then
+		local ops = F.OpcionesGuiar(lista)
+		local K = N.Kit
+		if F.ValeMenu(ops) and K and K.Menu then
+			local items = {}
+			for k, o in ipairs(ops) do items[k] = { valor = k, icono = o.icono, texto = o.texto } end
+			local okM = pcall(K.Menu, dueno, items, nil, function(k)
+				local o = ops[k]
+				if not o then return end
+				local _, msg = F.Guiar(kind, id, o.fila)
+				if msg then N.Imprimir(msg) end
+			end, 420)
+			if okM then return true end
+		end
+	end
 	local r = fila or L2.BestSource(lista)
 	if not r then return false, #lista == 0 and MOTIVO.nosource or MOTIVO.nolocation end
 	if not (r.map and r.x and r.y) then return false, MOTIVO.nolocation end

@@ -182,7 +182,11 @@ tick = function()
 	-- 1.5.0 (rendimiento): con la ventana cerrada no se hace nada (ni la caché ni
 	-- reordenar): lo que llegue entra en su fila (Nm.Poner) y se ordena al abrirla.
 	local abierta = not (M.V and M.V.Visible) or M.V.Visible()
-	if not abierta then return programar(5) end
+	-- 1.5.1: con la ventana cerrada solo se vuelve a mirar si queda trabajo (antes, cada 5 s sin fin)
+	if not abierta then
+		if next(trabajo) then programar(5) end
+		return
+	end
 	local cuenta = { pnj = 0, pedidos = 0 }
 	local queda = false
 	for tipo, w in pairs(trabajo) do

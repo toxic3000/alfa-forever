@@ -70,6 +70,7 @@ local paleta = colores
 local revision, dibujada = 0, -1
 local ultimo = {}          -- c, x, y de tu posición en el último dibujo
 local progreso = {}        -- clave del camino -> índice del punto que sigue
+local nProgreso = 0       -- (1.5.1: cuántas claves guarda; se poda, ver avanzar)
 local largos = {}          -- clave del camino -> { version, n, [i] = yardas acumuladas } (C51)
 local ficha, aro
 
@@ -627,7 +628,17 @@ local function avanzar(lst, c, x, y, esVuelo)
 	local first = lst[1]
 	if not (first and c) then return nil end
 	if not (esVuelo or (first.kind == "walk" and not first.later)) then return nil end
-	local clave = first.clave
+	local clave = first.clave or first
+	-- 1.5.1: cada ruta nueva trae otra clave (y LineaJuego también pregunta, Tr.Avance): sin
+	-- tope crecía toda la sesión. Una clave nueva con muchas guardadas: solo queda la de ahora.
+	if progreso[clave] == nil then
+		if nProgreso >= 8 then
+			for k in pairs(progreso) do progreso[k] = nil end
+			nProgreso = 0
+		end
+		nProgreso = nProgreso + 1
+		progreso[clave] = false -- (aún sin avance: false, no un índice)
+	end
 	local desde = progreso[clave] or 1
 	local alcance = esVuelo and ALCANCE_VUELO or ALCANCE
 	local mejor, md = nil, alcance * alcance
@@ -643,7 +654,16 @@ local function avanzar(lst, c, x, y, esVuelo)
 		end
 	end
 	if mejor and mejor > desde - 1 then progreso[clave] = mejor end
-	return progreso[clave]
+	return progreso[clave] or nil
+end
+
+-- 1.5.1: lo ya caminado del primer camino, para la línea del mapa del juego y del minimapa
+-- (LineaJuego.lua): el índice del punto que sigue a tu posición (c, x, y en yardas) | nil.
+-- Igual que en el mapa de Alfa: nunca para atrás, y nil si no vas sobre el camino.
+function Tr.Avance(lst, c, x, y, esVuelo)
+	if type(lst) ~= "table" or not (c and x and y) then return nil end
+	local ok, desde = pcall(avanzar, lst, c, x, y, esVuelo)
+	return ok and desde or nil
 end
 
 -- Dibuja un camino en el marco de su continente.
@@ -798,7 +818,7 @@ local function crearFicha()
 	ficha:SetFrameLevel(vista:GetFrameLevel() + (Lz.NIVELES or 30) + 120)
 	ficha:SetPoint("TOPLEFT", vista, "TOPLEFT", K.ESP.m, -K.ESP.m)
 	if M.Marcas and M.Marcas.NoTapar then M.Marcas.NoTapar(ficha) end -- (1.5.0: los nombres de los pines no quedan debajo)
-	ficha.caja = K.Caja(ficha, { fondo = "fondo", borde = "linea", corte = K.CORTE.control, alfaFondo = 0.92 })
+	ficha.caja = K.Caja(ficha, { fondo = "fondo", borde = "linea", corte = K.CORTE.control, alfaFondo = K.OPACIDAD.tarjeta })
 	ficha.Icono = K.Icono(ficha, "ic-ruta", 14, "acento")
 	ficha.Icono:SetPoint("LEFT", ficha, "LEFT", K.ESP.s + 2, 0)
 	ficha.Nombre = K.Texto(ficha, "etiqueta", "texto")
@@ -928,6 +948,8 @@ end
 function Tr.Ficha() return ficha end
 function Tr.Aro() return aro end
 -- Las líneas dibujadas en un continente: { n, x1, y1, x2, y2 } (unidades de la vista, y hacia abajo).
+-- (para el banco) cuántas claves de avance se guardan.
+function Tr.CuantosAvances() return nProgreso end
 function Tr.Trazos(c)
 	local d = duenos[c]
 	if not (d and d:IsShown()) then return nil end

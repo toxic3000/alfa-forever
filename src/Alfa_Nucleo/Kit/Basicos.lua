@@ -1712,7 +1712,7 @@ local function pintarHuellas(h)
 		local color = i <= hechas and (h.alfaTono or "acento") or (i == hechas + 1 and h.alfaSigue and (h.alfaTono or "acento") or "lineaFuerte")
 		t:SetVertexColor(K.Color(color))
 		if i == hechas + 1 and h.alfaSigue and h:IsVisible() then
-			if not t.late:IsPlaying() then t.late:Play() end
+			if not K.Latir(t.late) then t:SetAlpha(1) end
 		else
 			t.late:Stop()
 			t:SetAlpha(1)

@@ -1391,6 +1391,10 @@ end
 local dichosAviso = {} -- texto -> cuándo lo dijo
 K.AvisoPorLya = function(o)
 	if N.Get(ID, "avisos") == false or Ce.Silenciada() then return false end
+	-- 1.5.1: en «Cuando la llame» Lya no dice los avisos de Alfa (ni los que
+	-- pediste con un clic en Alfa: eso es pedirle a Alfa, no llamarla a ella);
+	-- salen como aviso de siempre.
+	if Ce.SoloSiLaLlamas() then return false end
 	if not (Ce.Activa() and UI.Visible()) or enCombate() then return false end
 	-- 1.3.7: mientras el juego hace lo suyo (nivel, carga, cinemática) o con No
 	-- molestar, el aviso sigue su camino (K.Aviso lo hace esperar o lo guarda).

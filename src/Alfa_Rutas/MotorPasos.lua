@@ -226,7 +226,7 @@ local juego = { gen = 0 }
 P.juego = juego
 
 local function vaciar(t) for k in pairs(t) do t[k] = nil end return t end
-juego.hecha, juego.en, juego.lista, juego.obj = {}, {}, {}, {}
+juego.hecha, juego.en, juego.lista, juego.obj, juego.falla = {}, {}, {}, {}, {}
 
 -- Las misiones entregadas, de una vez (C_QuestLog.GetAllCompletedQuestIDs): solo
 -- cambian al entregar una, así que se vuelven a pedir entonces (QUEST_TURNED_IN).
@@ -252,7 +252,7 @@ end
 local function leerJuego()
 	local C = Cl()
 	juego.gen = juego.gen + 1
-	vaciar(juego.hecha) vaciar(juego.en) vaciar(juego.lista) vaciar(juego.obj)
+	vaciar(juego.hecha) vaciar(juego.en) vaciar(juego.lista) vaciar(juego.obj) vaciar(juego.falla)
 	juego.completas = leerCompletas()
 	local Q = rawget(_G, "C_QuestLog")
 	juego.estaEn = Q and type(Q.IsOnQuest) == "function" and Q.IsOnQuest or nil
@@ -329,7 +329,18 @@ local function objetivos(q)
 	end
 	return v or nil
 end
-P.Hecha, P.EnMision, P.Lista, P.Objetivos = hecha, enMision, lista, objetivos
+-- 1.5.1: fallida (escolta perdida, tiempo acabado): ni hecha ni abierta; hay que
+-- abandonarla y volver a tomarla (Cliente.MisionFallida ya mira que esté en tu registro).
+local function fallida(q)
+	local v = juego.falla[q]
+	if v == nil then
+		local C = juego.C
+		v = (enMision(q) and C and C.MisionFallida and C.MisionFallida(q)) and true or false
+		juego.falla[q] = v
+	end
+	return v
+end
+P.Hecha, P.EnMision, P.Lista, P.Objetivos, P.Fallida = hecha, enMision, lista, objetivos, fallida
 
 local function cuantos(item)
 	local C = juego.C
@@ -411,7 +422,8 @@ local function aplica(o, cx)
 	return true
 end
 
--- estado de un objetivo: "hecha" | "abierta" | "pendiente" | "omitida" | "na", cur, max
+-- estado de un objetivo: "hecha" | "abierta" | "pendiente" | "omitida" | "fallida" | "na", cur, max
+-- ("fallida", 1.5.1: una misión de tu registro que falló; detiene el paso como una abierta)
 -- (g = lo guardado de la guía, paso, j = su número; cx, el de P.Evaluar o nil)
 local function estadoObjetivo(o, g, paso, j, cx)
 	local ok, motivo = aplica(o, cx)
@@ -441,10 +453,14 @@ local function estadoObjetivo(o, g, paso, j, cx)
 		elseif tipo == "entregar" then
 			if hecha(q) then return "hecha" end
 			if lista(q) then return "abierta" end
+			-- 1.5.1: fallida: no se entrega; hay que tomarla de nuevo
+			if fallida(q) then return "fallida", nil, nil, "fallida" end
 			return "pendiente"
 		else -- hacer
 			if hecha(q) or lista(q) then return "hecha" end
 			if not enMision(q) then return "pendiente" end
+			-- 1.5.1: fallida (escolta perdida, tiempo acabado): no cuenta como hecha
+			if fallida(q) then return "fallida", nil, nil, "fallida" end
 			local objs = objetivos(q)
 			if not objs then return "abierta" end
 			local cur, max, todas = 0, 0, true
@@ -568,6 +584,13 @@ end
 function G.Avance()
 	P.Evaluar()
 	return ev.hechos, ev.total
+end
+
+-- 1.5.1: el estado de un paso ya evaluado ("vivo" | "hecho" | "omitido" | "pendiente" |
+-- "opcional" | "na"), sin armar su vista (para listas largas: «Todos los pasos»).
+function G.EstadoPaso(i)
+	P.Evaluar()
+	return ev.estados[tonumber(i) or 0]
 end
 
 local sucio = true
@@ -1090,7 +1113,7 @@ end
 local T_VIEJO = { aceptar = "accept", hacer = "complete", entregar = "turnin", ir = "goto", volar = "fly", barco = "boat",
 	piedra = "hearth", entrenar = "train", comprar = "buy", subir = "level", juntar = "collect", fabricar = "craft",
 	oficio = "skill", nota = "note" }
-local E_VIEJO = { hecha = "done", abierta = "active", pendiente = "pending", omitida = "skipped", na = "na" }
+local E_VIEJO = { hecha = "done", abierta = "active", pendiente = "pending", omitida = "skipped", na = "na", fallida = "failed" }
 local P_VIEJO = { vivo = "current", hecho = "done", pendiente = "upcoming", omitido = "skipped", na = "na", opcional = "upcoming" }
 P.T_VIEJO = T_VIEJO
 
@@ -1106,14 +1129,22 @@ function G.Vista(i)
 	local c, x, y = aqui()
 	local est = ev.estados[i] or "pendiente"
 	local metas = {}
-	local actual
+	local actual, fallidaEn
 	for j, o in ipairs(paso.objetivos) do
 		local e, cur, max, motivo = estadoObjetivo(o, g, paso, j)
 		local m = {}
 		for k, val in pairs(o) do m[k] = val end
 		m.indice, m.estado, m.hecho, m.motivo = j, e, e == "hecha", motivo
 		if cur and max then m.avance = { cur = cur, max = max } end
-		if e ~= "na" and e ~= "hecha" and e ~= "omitida" then
+		if e == "fallida" then
+			-- 1.5.1: la flecha a quien la da (abandonarla y tomarla de nuevo)
+			local p = P.Lugar({ tipo = "aceptar", mision = o.mision }, c, x, y)
+			if p then
+				m.mundo = p
+				m.mapa, m.x, m.y = P.EnMapa(p)
+			end
+			m.fallida = true
+		elseif e ~= "na" and e ~= "hecha" and e ~= "omitida" then
 			local p, objeto = P.Lugar(o, c, x, y)
 			if p then
 				m.mundo = p
@@ -1131,6 +1162,12 @@ function G.Vista(i)
 			m.nivel = mi and mi.min or nil
 		end
 		m.texto = texto(o, m.mapa)
+		if e == "fallida" then
+			m.textoMision = m.texto
+			m.texto = L["Fallaste: abandónala y tómala de nuevo"]
+			local t = nombreMision(o.mision)
+			if t then m.detail = format(L["%s falló. Abandónala desde tu registro y vuelve a tomarla con quien te la dio."], comillas(t)) end
+		end
 		-- a quién hay que matar o con quién hablar (ids de los datos de Alfa y su nombre, si se sabe)
 		if o.tipo == "hacer" and o.mision and not m.pnjs then
 			local d = AD()
@@ -1155,6 +1192,8 @@ function G.Vista(i)
 				for _, ob in ipairs(objs) do m.lineas[#m.lineas + 1] = { texto = ob.text, hecho = ob.finished } end
 			end
 		end
+		-- (una fallida va primero: hasta tomarla de nuevo no se puede seguir con ella)
+		if e == "fallida" and not fallidaEn then fallidaEn = j end
 		if e == "abierta" and not actual then actual = j end
 		m.plegada = e == "na" or nil
 		-- espejo
@@ -1174,6 +1213,7 @@ function G.Vista(i)
 		m.unavailableText = (e == "na" and motivo == "raza" and L["No es para tu raza"]) or (e == "na" and motivo == "clase" and L["No es para tu clase"]) or nil
 		metas[j] = m
 	end
+	if fallidaEn then actual = fallidaEn end
 	if not actual then
 		for j, m in ipairs(metas) do if m.estado == "pendiente" then actual = j break end end
 	end

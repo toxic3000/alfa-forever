@@ -40,4 +40,5 @@ RecetasManada.lua
 Reventa.lua
 OroHora.lua
 VentanaOficios.lua
+SiguienteGuia.lua
 Pagina.lua

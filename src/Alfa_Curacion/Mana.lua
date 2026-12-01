@@ -129,7 +129,8 @@ local function crear()
 	marco.fondo = marco:CreateTexture(nil, "BACKGROUND")
 	marco.fondo:SetTexture("Interface\\Buttons\\WHITE8x8")
 	marco.fondo:SetAllPoints(marco)
-	marco.fondo:SetVertexColor(0.02, 0.025, 0.04, 0.8)
+	-- 1.5.1: el fondo del Kit con la opacidad de lo que va sobre el mundo.
+	T.Pintar(marco.fondo, function(t) local r, g, b = T.Color("fondo") t:SetVertexColor(r, g, b, T.OPACIDAD.hud) end)
 	marco.titulo = texto(marco, "caption")
 	marco.titulo:SetJustifyH("LEFT")
 	marco.titulo:SetPoint("TOPLEFT", marco, "TOPLEFT", 6, -3)
@@ -157,9 +158,8 @@ local function pintarValor(f, u)
 	if type(v) == "number" and type(mx) == "number" and mx > 0 then
 		local p = v / mx
 		f.valor:SetFormattedText("%d%%", math.floor(p * 100 + 0.5))
-		if p < 0.3 then f.valor:SetTextColor(1, 0.35, 0.3, 1)
-		elseif p < 0.6 then f.valor:SetTextColor(1, 0.82, 0.3, 1)
-		else f.valor:SetTextColor(0.55, 0.8, 1, 1) end
+		-- 1.5.1: peligro, aviso e info del Kit (siguen el estilo y el daltonismo).
+		f.valor:SetTextColor(T.Color(p < 0.3 and "peligro" or p < 0.6 and "aviso" or "info"))
 		f.pct = p
 		return true
 	end
@@ -168,7 +168,7 @@ local function pintarValor(f, u)
 		local ok, p = pcall(UnitPowerPercent, u, MANA, false, curva)
 		-- 1.3.1: lo secreto primero (ni siquiera se compara con nil).
 		if ok and (secreto(p) or type(p) == "number") then
-			f.valor:SetTextColor(0.55, 0.8, 1, 1)
+			f.valor:SetTextColor(T.Color("info"))
 			if pcall(f.valor.SetFormattedText, f.valor, "%.0f%%", p) then return true end
 		end
 	end
@@ -244,7 +244,7 @@ function Mn.Refrescar()
 	else
 		marco.titulo:SetText(destacado and L["Maná tras la pelea"] or L["Maná"])
 	end
-	if destacado then marco.titulo:SetTextColor(0.545, 0.878, 0.306, 1) else marco.titulo:SetTextColor(0.75, 0.77, 0.8, 1) end
+	marco.titulo:SetTextColor(T.Color(destacado and "acento" or "textoSuave")) -- 1.5.1: el acento de verdad
 	marco:SetHeight(6 + (n + 1) * FILA_H)
 	marco:SetAlpha(destacado and 1 or (M.EnCombate() and 0.6 or 0.8))
 	marco:SetShown(n > 0)

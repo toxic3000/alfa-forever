@@ -279,7 +279,7 @@ local function crear()
 	barra:SetScript("OnDragStart", empezar)
 	barra:SetScript("OnDragStop", soltar)
 	barra.caja = K.Caja(barra, { fondo = "fondo", borde = "linea", corte = K.CORTE.control })
-	barra.caja:Estilo({ alfaFondo = 0.88 })
+	barra.caja:Estilo({ alfaFondo = N.Kit.OPACIDAD.hud })
 	for _, d in ipairs(DATOS) do
 		local b = CreateFrame("Button", nil, barra)
 		b:SetHeight(ALTO)

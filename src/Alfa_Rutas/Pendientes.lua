@@ -65,7 +65,13 @@ function Pe.Lista()
 end
 
 function Pe.Revisar()
-	if N.Ajuste(M.ID .. ".pendientesZona") == false or enCombate() or dentro() then return false end
+	if N.Ajuste(M.ID .. ".pendientesZona") == false or dentro() then return false end
+	-- 1.5.1: llegaste peleando: se mira al terminar la pelea (antes se perdía el aviso
+	-- de esa zona hasta volver a entrar a ella).
+	if enCombate() then
+		if N.FueraDeCombate then N.FueraDeCombate("rutas.pendientes", Pe.Revisar) end
+		return false
+	end
 	local z = zona()
 	if not z or dichas[z] then return false end
 	local lista = Pe.Lista()

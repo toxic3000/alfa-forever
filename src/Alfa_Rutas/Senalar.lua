@@ -79,6 +79,25 @@ end
 -- ¿Hace falta?
 ---------------------------------------------------------------------------
 
+-- 1.5.1: ¿el objetivo k (de juntar) de la misión q sale sobre todo de un objeto del
+-- mundo? (los datos de Alfa: su objeto y AlfaDatos.Fuentes(item).obj). Sin los datos
+-- cargados, no (nunca se cargan aquí).
+local function deObjetoDelMundo(q, k)
+	local D = rawget(_G, "AlfaDatos")
+	if not (type(D) == "table" and D.Listo and D.Listo() and D.Mision and D.Fuentes) then return false end
+	local ok, m = pcall(D.Mision, q)
+	local lst = ok and type(m) == "table" and m.objetivos or nil
+	if type(lst) ~= "table" then return false end
+	local i = (k - 1) * 3 + 1
+	if lst[i] ~= 2 or type(lst[i + 1]) ~= "number" then return false end
+	local okF, f = pcall(D.Fuentes, lst[i + 1])
+	if not (okF and type(f) == "table" and type(f.obj) == "table" and #f.obj > 0) then return false end
+	local mejorObj, mejorPnj = 0, 0
+	for _, s in ipairs(f.obj) do mejorObj = math.max(mejorObj, tonumber(s.pct) or 0) end
+	for _, s in ipairs(f.pnj or {}) do mejorPnj = math.max(mejorPnj, tonumber(s.pct) or 0) end
+	return #(f.pnj or {}) == 0 or mejorObj >= mejorPnj
+end
+
 local function objetivosDeObjeto()
 	local QL = C_QuestLog
 	if not (QL and QL.GetNumQuestLogEntries and QL.GetInfo and QL.GetQuestObjectives) then return false end
@@ -89,9 +108,11 @@ local function objetivosDeObjeto()
 		local qid = okI and type(info) == "table" and not info.isHeader and N.LeerNumero(info.questID, nil)
 		if qid then
 			local okO, objs = pcall(QL.GetQuestObjectives, qid)
-			for _, o in ipairs(okO and type(objs) == "table" and objs or {}) do
+			for k, o in ipairs(okO and type(objs) == "table" and objs or {}) do
 				local tipo, hecho = N.Leer(o.type), N.Leer(o.finished)
 				if tipo == "object" and hecho ~= true then return true end
+				-- 1.5.1: juntar algo que sale de un objeto del mundo (cajas, plantas)
+				if tipo == "item" and hecho ~= true and deObjetoDelMundo(qid, k) then return true end
 			end
 		end
 	end

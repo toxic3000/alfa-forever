@@ -136,6 +136,7 @@ PERMITIDOS = [
     ("src/Alfa_Combate/Pagina.lua", {"Details", "Recount", "Skada", "DBM", "BigWigs", "dbm", "bigwigs", "recount", "skada"}, "palabras de búsqueda de los ajustes"),
     ("src/Alfa_Comodidades/Pagina.lua", {"OmniCC", "omnicc"}, "palabras de búsqueda de los ajustes"),
     ("src/Alfa_Nucleo/Errores.lua", {"BugSack", "BugGrabber"}, "convive con BugSack: los errores siguen llegándole"),
+    ("motor/Alfa/Viaje/Viaje.lua", {"TomTom"}, "convive con TomTom: su punto se mueve con el de Alfa"),
     ("src/Alfa_Nucleo/Informe.lua", {"BugSack", "Details", "WeakAuras"}, "el informe técnico lista los otros addons cargados"),
     ("src/Alfa_Builds/Pesos.lua", {"Pawn"}, "lee el formato de texto de escalas «( Pawn: v1 ...)» para importar"),
     ("src/Alfa_Comodidades/Mejoras.lua", {"Pawn"}, "convive con Pawn: con gear.hideForPawn las flechas de las bolsas son suyas"),

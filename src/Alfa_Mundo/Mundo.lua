@@ -174,6 +174,8 @@ local function ajustesMapa(padre)
 		end })
 	g:Fila({ titulo = L["Abrir el mapa de Alfa con la tecla del mapa"], control = interruptor("mundo.teclaM"),
 		texto = L["La tecla que abre el mapa del juego (M) abre el de Alfa; en él, un botón te lleva al del juego. Apágalo y la tecla vuelve a abrir el del juego. También puedes darle una tecla propia en Opciones > Teclado > Alfa."] })
+	g:Fila({ titulo = L["Al reabrir el mapa pronto, volver a donde lo dejé"], control = interruptor("mundo.recordarVista"),
+		texto = L["Si lo cierras y lo vuelves a abrir antes de tres minutos, el mapa queda donde lo estabas mirando. Si no, se abre sobre ti."] })
 	g:Fila({ titulo = L["Botones de Alfa en el mapa del juego"], control = interruptor("mundo.botonMapa"),
 		texto = L["Junto a la lupa del mapa del juego: las capas, el modo limpio y «Mapa de Alfa» para cambiar al de Alfa."] })
 	g:Fila({ titulo = L["Marcadores con Mayús+clic derecho en el mapa del juego"], control = interruptor("mundo.marcarEnMapaJuego"),
@@ -423,9 +425,12 @@ N.Modulo({
 		marcarEnMapaJuego = true, -- Mayús+clic derecho en el mapa del juego pone un marcador
 		recibirMarcadores = true, -- lo que comparte tu grupo llega a tus marcadores
 		ventana = false,    -- { ancho, alto } al cambiar su tamaño
+		recordarVista = true, -- 1.5.1: reabrir el mapa en menos de 3 min vuelve a la vista que dejaste (Ventana.lua)
 	},
 	-- Para la búsqueda de ajustes de la ventana de Alfa (la página es propia).
 	controles = {
+		{ kind = "toggle", key = "mundo.recordarVista", label = L["Al reabrir el mapa pronto, volver a donde lo dejé"],
+			search = "remember view, last view, reopen, recordar, vista, última" },
 		{ kind = "toggle", key = "mundo.teclaM", label = L["Abrir el mapa de Alfa con la tecla del mapa"],
 			search = "map key, M key, world map, open map, tecla M, mapa" },
 		{ kind = "toggle", key = "mundo.vueloCerca", label = L["Avisar al pasar cerca de un vuelo que no conoces"],

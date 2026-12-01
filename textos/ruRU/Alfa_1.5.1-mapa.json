@@ -1,0 +1,13 @@
+{
+ "Seguirme": "Следовать за мной",
+ "El mapa va tras de ti mientras caminas. Se apaga solo al arrastrar el mapa.": "Карта следует за тобой, пока ты идёшь. Выключается сама, если потянуть карту.",
+ "Buzón": "Почтовый ящик",
+ "Banco": "Банк",
+ "Casa de subastas": "Аукцион",
+ "Establos": "Стойла",
+ "Lo que sigue: %d": "Дальше: %d",
+ "Paso %d de la guía": "Шаг %d руководства",
+ "Los buzones, el banco, la casa de subastas y los establos de tu zona. Clic: la flecha te lleva.": "Почтовые ящики, банк, аукцион и стойла в твоей зоне. Щелчок: стрелка приведёт туда.",
+ "Al reabrir el mapa pronto, volver a donde lo dejé": "При скором повторном открытии вернуться туда, где я оставил карту",
+ "Si lo cierras y lo vuelves a abrir antes de tres minutos, el mapa queda donde lo estabas mirando. Si no, se abre sobre ti.": "Если закрыть карту и открыть снова в течение трёх минут, она останется там, куда ты смотрел. Иначе откроется на тебе."
+}

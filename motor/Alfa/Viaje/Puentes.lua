@@ -152,7 +152,8 @@ function Pu.AlDia(forzar)
 end
 
 -- (Viaje.lua lo llama cada vez que cambia el destino)
-P.AlCambiarDestino = function() Pu.AlDia() end
+-- (1.5.1: forzar = el mismo destino se movió: V.Mover)
+P.AlCambiarDestino = function(forzar) Pu.AlDia(forzar) end
 
 if B.Evento then
 	B.Evento("PLAYER_REGEN_ENABLED", function() if pendiente then Pu.AlDia(true) end end)

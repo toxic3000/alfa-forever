@@ -500,12 +500,8 @@ local function nuevoSaludo(padre)
 		-- (con la etiqueta, la portada le hace lugar debajo del lobo: se acomoda otra vez)
 		local cambio = self.alfaPista ~= nil and self.alfaPista ~= ver
 		if cambio and P.Relayout then P.Relayout() end
-		local quieto = N.Ajuste and N.Ajuste("ui.reduceMotion")
-		if ver and not quieto and self:IsVisible() then
-			if not self.Late:IsPlaying() then self.Late:Play() end
-		else
-			self.Late:Stop()
-		end
+		-- 1.5.1: K.Latir (quieto con «Menos movimiento»)
+		K.Latir(self.Late, (ver and self:IsVisible()) and true or false)
 		self.alfaPista = ver
 		return ver
 	end

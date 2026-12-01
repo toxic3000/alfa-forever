@@ -114,7 +114,15 @@ def main() -> int:
         return 1
     if "--aceptar" in sys.argv:
         REFERENCIA.parent.mkdir(parents=True, exist_ok=True)
-        texto = json.dumps(dict(sorted(ahora.items())), ensure_ascii=False, indent=0, sort_keys=True) + "\n"
+        # 1.5.1: lo de fabrica_quitadas.json se queda en la referencia (si no, la lista
+        # de quitadas falla con «no está en la referencia» al aceptar rutas nuevas).
+        guardar = dict(ahora)
+        if REFERENCIA.exists():
+            viejo = json.loads(REFERENCIA.read_text(encoding="utf-8"))
+            for ruta in quitadas()[0]:
+                if ruta in viejo and ruta not in guardar:
+                    guardar[ruta] = viejo[ruta]
+        texto = json.dumps(dict(sorted(guardar.items())), ensure_ascii=False, indent=0, sort_keys=True) + "\n"
         REFERENCIA.write_bytes(texto.encode("utf-8"))
         print(f"FABRICA: {len(ahora)} rutas aceptadas -> {REFERENCIA.relative_to(RAIZ).as_posix()}")
         return 0
