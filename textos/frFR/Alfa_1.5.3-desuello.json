@@ -1,0 +1,13 @@
+{
+  "Una vuelta por %d cotos: al desollar %d en uno, la flecha te lleva al siguiente. Clic en la flecha para saltar uno.": "Une tournée de chasse par %d coins : après en avoir dépecé %d dans l'un, la flèche t'emmène au suivant. Clique sur la flèche pour en sauter un.",
+  "Coto %d de %d: bestias para desollar en %s": "Coin %d sur %d : créatures à dépecer à %s",
+  "Buena caza aquí. Vamos al siguiente coto (%d de %d).": "Bonne chasse ici. Au coin suivant (%d sur %d).",
+  "Aquí ya no queda mucho. Vamos al siguiente coto (%d de %d).": "Il ne reste plus grand-chose ici. Au coin suivant (%d sur %d).",
+  "Voy al siguiente coto (%d de %d).": "Je passe au coin suivant (%d sur %d).",
+  "Paraste la vuelta de caza.": "Tu as arrêté la tournée de chasse.",
+  "La flecha ya no sigue tu vuelta de caza.": "La flèche ne suit plus ta tournée de chasse.",
+  "Parar la vuelta": "Arrêter la tournée",
+  "nivel %d": "niveau %d",
+  "En %s ya casi nada te da puntos. Ahora te conviene %s (criaturas de %s).": "À %s, presque plus rien ne te rapporte de points. Mieux vaut maintenant %s (créatures de %s).",
+  "Ya te dan puntos criaturas nuevas. Ahora te conviene %s (criaturas de %s).": "De nouvelles créatures te rapportent des points. Mieux vaut maintenant %s (créatures de %s)."
+}

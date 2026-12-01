@@ -24,11 +24,17 @@ Formato (lo lee tools/datos.py al armar el paquete; docs/notas-1.4.7/e.md):
     "pnj": { "<id>": [[c, x, y], ...] },
     "objetos_mundo": { "<id>": [[c, x, y], ...] },
     "botin": { "<ref>": { "veces": n, "objetos": { "<item>": n } } },
-    "roles": { "<id>": ["vende", ...] } }
+    "roles": { "<id>": ["vende", ...] },
+    "criaturas": { "<id>": { "tipo": n, "nivel": [min, max], "rango": n, "desollable": 1 } } }
 ref: PNJ > 0, objeto del mundo < 0 (como AlfaDatos). c, x, y: el lugar al mundo
 como lo da el juego (C_Map.GetWorldPosFromMapPos: c = el mapa del servidor,
 x, y enteros), el mismo sistema que AlfaDatos.Mundo. Campos que no se saben no
 salen. objetivos: id 0 = no se sabe qué PNJ u objeto (Forever no lo dice).
+
+1.5.3 (Subir Desuello): «criaturas» sale de los campos ct, l1, l2, rk y ds de cada
+PNJ aprendido (tipo de criatura del juego, niveles vistos, rango 0-4 y si se
+desolló). Un SavedVariables de antes (sin esos campos) se lee igual, y un
+aprendido.json sin «criaturas» sigue sirviendo a tools/datos.py.
 """
 from __future__ import annotations
 
@@ -99,6 +105,30 @@ def juntar(lista: list, nuevos: list):
             lista.append([c, x, y])
 
 
+def criatura(todo: dict, id_: int, r: dict):
+    """1.5.3: tipo, niveles, rango y desollable de un PNJ aprendido (se juntan las cuentas:
+    niveles de la más baja a la más alta, desollable si alguien lo desolló; tipo y rango,
+    lo que viste tú, f = 1, antes que lo de la manada)."""
+    ct, l1, l2, rk, ds = (entero(r.get(k)) for k in ("ct", "l1", "l2", "rk", "ds"))
+    ct = ct if ct and 1 <= ct <= 15 else None
+    l1 = l1 if l1 and 1 <= l1 <= 100 else None
+    l2 = l2 if l2 and 1 <= l2 <= 100 else l1
+    rk = rk if rk is not None and 0 <= rk <= 4 else None
+    if not (ct or l1 or ds == 1):
+        return
+    c = todo.setdefault(id_, {})
+    propio = entero(r.get("f")) == 1
+    if ct and (propio or "tipo" not in c):
+        c["tipo"] = ct
+    if rk is not None and (propio or "rango" not in c):
+        c["rango"] = rk
+    if l1:
+        a, b = c.get("nivel", [l1, l2 or l1])
+        c["nivel"] = [min(a, l1), max(b, l2 or l1)]
+    if ds == 1:
+        c["desollable"] = 1
+
+
 def sumar(todo: dict, a: dict):
     for qid, m in tabla(a.get("m")).items():
         qid = entero(qid)
@@ -126,6 +156,8 @@ def sumar(todo: dict, a: dict):
             if k == "p" and isinstance(r, dict) and isinstance(r.get("ro"), str):
                 roles = todo["roles"].setdefault(id_, set())
                 roles.update(ROLES[l] for l in r["ro"] if l in ROLES)
+            if k == "p" and isinstance(r, dict):
+                criatura(todo["criaturas"], id_, r)
     for ref, b in tabla(a.get("b")).items():
         ref = entero(ref)
         if not ref or not isinstance(b, dict):
@@ -166,6 +198,7 @@ def salida(todo: dict) -> dict:
         "botin": {str(k): {"veces": v["veces"], "objetos": {str(i): n for i, n in sorted(v["objetos"].items())}}
                   for k, v in sorted(todo["botin"].items()) if v["veces"] > 0},
         "roles": {str(k): sorted(v) for k, v in sorted(todo["roles"].items()) if v},
+        "criaturas": {str(k): todo["criaturas"][k] for k in sorted(todo["criaturas"]) if todo["criaturas"][k]},
     }
 
 
@@ -175,7 +208,7 @@ def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     ver = "--ver" in sys.argv
     archivos = [pathlib.Path(a) for a in args] or sorted(WTF.glob("Account/*/SavedVariables/Alfa_Nucleo.lua"))
-    todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}}
+    todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}, "criaturas": {}}
     leidos = 0
     for a in archivos:
         try:
@@ -191,7 +224,8 @@ def main() -> int:
         return 1
     datos = salida(todo)
     print(f"Leídas {leidos} cuentas: {len(datos['misiones'])} misiones, {len(datos['pnj'])} PNJ, "
-          f"{len(datos['objetos_mundo'])} objetos del mundo, botín de {len(datos['botin'])}, papeles de {len(datos['roles'])}.")
+          f"{len(datos['objetos_mundo'])} objetos del mundo, botín de {len(datos['botin'])}, papeles de {len(datos['roles'])}, "
+          f"criaturas {len(datos['criaturas'])}.")
     if ver:
         return 0
     SALIDA.parent.mkdir(parents=True, exist_ok=True)

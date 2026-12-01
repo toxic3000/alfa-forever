@@ -158,6 +158,23 @@ local function ordenar(lista, desdeX, desdeY, desde)
 	return t, largo
 end
 
+-- 1.5.3 (Desuello.lua, la vuelta de caza): el mismo orden corto para unas
+-- pocas paradas ({ wx, wy }), de una vez (en una corrutina propia que se
+-- termina aquí mismo: con pocas paradas no pasa de un par de ms).
+-- -> orden { índices }, largo | nil
+function Ruta.Ordenar(lista, desdeX, desdeY)
+	if type(lista) ~= "table" or #lista == 0 then return nil end
+	if #lista == 1 then return { 1 }, 0 end
+	local co = coroutine.create(function() return ordenar(lista, desdeX, desdeY, GetTime()) end)
+	local ok, t, largo
+	repeat
+		inicioCuadro = reloj()
+		ok, t, largo = coroutine.resume(co)
+		if not ok then return nil end
+	until coroutine.status(co) == "dead"
+	return t, largo
+end
+
 local function terminar(nueva)
 	trabajo = nil
 	if motor then motor:Hide() end
@@ -494,7 +511,7 @@ function Ruta.LlevarA(mapID, x, y, nombre)
 	local V = N.Viaje
 	if not (V and V.Destino and mapID and x and y) then return end
 	if ruta and ruta.guiando then parar() end
-	V.Destino(mapID, x * 100, y * 100, nombre)
+	return V.Destino(mapID, x * 100, y * 100, nombre) -- (1.5.3: el destino, para quien lo sigue)
 end
 
 -- Texto de la ruta: "24 paradas · 4.2 km · ~10 min a pie (6 min montado)".

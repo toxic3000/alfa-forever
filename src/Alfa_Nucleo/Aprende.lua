@@ -56,6 +56,14 @@
 --              f = 1 (lo viste tú) | 2 (lo dijeron dos lobos), t = time() }
 --   p[npc] = { { c, wx, wy }, ... (hasta 5, a 30 yd), n = nombre, ro = "vibg" (papeles), f, t }
 --   o[obj] = { { c, wx, wy }, ..., f, t }
+--   1.5.3 (Subir Desuello, las bestias de Forever), en p[npc] además:
+--     ct = tipo de criatura (UnitCreatureType: 1 bestia, 2 dragonante, 7 humanoide...),
+--     l1, l2 = el nivel más bajo y más alto que le viste, rk = rango (0 normal, 1 élite,
+--     2 élite rara, 3 jefe, 4 rara: los números de las bases), ds = 1 si la desollaste
+--     (el botín que abriste justo después de tu hechizo de Desuello era suyo).
+--     Ap.Criatura(id), Ap.Info(id) (como AD.Info), Ap.Desollables() (como AD.Desollables),
+--     Ap.AlDesollar(fn): fn() cada vez que desuellas algo (Alfa_Recoleccion/Desuello.lua).
+--     Un registro viejo sin estos campos sigue sirviendo igual.
 --   b[ref] = { k = veces que se abrió, [itemID] = veces que salió }
 --   j[clave] = { s = { [firma] = true }, n, t }   lo que dijo la manada, esperando a otro lobo
 
@@ -126,6 +134,16 @@ function Ap.AlAprender(fn) if type(fn) == "function" then oyentes[#oyentes + 1] 
 local function avisar(tipo, id, dato)
 	for _, fn in ipairs(oyentes) do pcall(fn, tipo, id, dato) end
 end
+
+-- 1.5.3: un lugar nuevo de un PNJ u objeto: AlfaDatos.Lugares lo vuelve a preguntar
+-- (antes guardaba «ninguno» toda la sesión para lo que las bases no tienen).
+local function olvidarLugar(ref)
+	local AD_ = rawget(_G, "AlfaDatos")
+	if type(AD_) == "table" and type(AD_.OlvidarLugares) == "function" then pcall(AD_.OlvidarLugares, ref) end
+end
+Ap.AlAprender(function(tipo, id)
+	if tipo == "p" then olvidarLugar(id) elseif tipo == "o" then olvidarLugar(-(tonumber(id) or 0)) end
+end)
 
 function Ap.Olvidar()
 	local d = N.Datos("aprende")
@@ -326,6 +344,117 @@ function Ap.Roles(id)
 end
 
 ---------------------------------------------------------------------------
+-- 1.5.3: las criaturas de Forever (tipo, niveles, rango y si se desuellan)
+---------------------------------------------------------------------------
+Ap.CLASIF = { normal = 0, trivial = 0, minus = 0, elite = 1, rareelite = 2, worldboss = 3, rare = 4 }
+
+-- info: { ct, nivel (o l1, l2), rk, ds } -> cambió (bool), registro | false
+function Ap.AnotarCriatura(id, info, f)
+	id = tonumber(id)
+	if not id or id <= 0 or type(info) ~= "table" then return false end
+	local r, esNuevo = nuevoRegistro(Ap.Datos(), "p", id, Ap.MAX.p, "pnj")
+	if not r then return false end
+	if esNuevo then r.f = f or 1 end
+	local cambio = esNuevo
+	local ct = tonumber(info.ct)
+	if ct and ct >= 1 and ct <= 15 and ct == floor(ct) and r.ct ~= ct and not (f == 2 and r.ct) then r.ct, cambio = ct, true end
+	local niveles = { tonumber(info.nivel) or false, tonumber(info.l1) or false, tonumber(info.l2) or false }
+	for i = 1, 3 do
+		local n = niveles[i]
+		if n and n >= 1 and n <= 100 and n == floor(n) then
+			if not r.l1 or n < r.l1 then r.l1, cambio = n, true end
+			if not r.l2 or n > r.l2 then r.l2, cambio = n, true end
+		end
+	end
+	local rk = tonumber(info.rk)
+	if rk and rk >= 0 and rk <= 4 and rk == floor(rk) and r.rk ~= rk and not (f == 2 and r.rk) then r.rk, cambio = rk, true end
+	if tonumber(info.ds) == 1 and r.ds ~= 1 then r.ds, cambio = 1, true end
+	if cambio then r.t = ahora() end
+	return cambio, r
+end
+
+-- -> { ct, l1, l2, rk, ds } (lo que se sabe; para la manada) | nil
+function Ap.Criatura(id)
+	local r = Ap.Datos().p[tonumber(id) or 0]
+	if type(r) ~= "table" or not (r.ct or r.l1 or r.ds) then return nil end
+	return { ct = r.ct, l1 = r.l1, l2 = r.l2, rk = r.rk, ds = r.ds }
+end
+
+-- ¿Se desuella? Lo que desollaste tú (o dos lobos), o una bestia (en el juego
+-- clásico casi todas las bestias se desuellan). -> true, seguro | false
+local function desollable(r)
+	if r.ds == 1 then return true, true end
+	if r.ct == 1 then return true, false end
+	return false
+end
+
+-- Como AlfaDatos.Info (DatosPropios.lua), para lo que las bases no traen.
+function Ap.Info(npc)
+	npc = tonumber(npc)
+	local r = npc and Ap.Datos().p[npc]
+	if type(r) ~= "table" or not (r.ct or r.l1 or r.ds) then return nil end
+	local d, seguro = desollable(r)
+	return { id = npc, rango = r.rk or 0, nivelMin = r.l1 or 0, nivelMax = r.l2 or r.l1 or 0, banderas = 0, reaparece = 0, es = {},
+		tipoCriatura = r.ct, desollable = d, desollableSeguro = seguro, fuente = "aprendido" }
+end
+
+-- Como AlfaDatos.Desollables: las que aprendiste (con su nivel). -> { { id, nivelMin, nivelMax, tipo, rango, aprendido, seguro } }
+function Ap.Desollables()
+	local out = {}
+	for id, r in pairs(Ap.Datos().p) do
+		if type(id) == "number" and type(r) == "table" and r.l1 then
+			local d, seguro = desollable(r)
+			if d then
+				out[#out + 1] = { id = id, nivelMin = r.l1, nivelMax = r.l2 or r.l1, tipo = r.ct, rango = r.rk or 0, aprendido = true, seguro = seguro }
+			end
+		end
+	end
+	sort(out, function(a, b) return a.id < b.id end)
+	return out
+end
+
+-- Lo que el juego dice de una criatura que ves (nada si es secreto).
+local function criaturaDe(unidad)
+	local _, ct = llamar("UnitCreatureType", unidad)
+	local cl = leer(llamar("UnitClassification", unidad))
+	return { ct = numero(ct), nivel = numero((llamar("UnitLevel", unidad))), rk = type(cl) == "string" and Ap.CLASIF[cl] or nil }
+end
+Ap.CriaturaDe = criaturaDe
+
+-- Tu hechizo de Desuello (todos sus rangos; otro con el mismo nombre en tu idioma también).
+Ap.HECHIZOS_DESUELLO = { [8613] = true, [8617] = true, [8618] = true, [10768] = true }
+local nombreDesuello
+function Ap.EsDesuello(spell)
+	spell = numero(spell)
+	if not spell then return false end
+	local v = Ap.HECHIZOS_DESUELLO[spell]
+	if v ~= nil then return v end
+	local f = api("C_Spell", "GetSpellName")
+	if not f then return false end
+	if nombreDesuello == nil then
+		local ok, n = pcall(f, 8613)
+		n = ok and leer(n) or nil
+		nombreDesuello = type(n) == "string" and n ~= "" and n or false
+	end
+	local ok, n = pcall(f, spell)
+	n = ok and leer(n) or nil
+	v = nombreDesuello and n == nombreDesuello or false
+	Ap.HECHIZOS_DESUELLO[spell] = v
+	return v
+end
+
+Ap.VENTANA_DESUELLO = 3 -- s entre terminar el hechizo y abrir el botín
+local desollado = -100
+local alDesollar = {}
+function Ap.AlDesollar(fn) if type(fn) == "function" then alDesollar[#alDesollar + 1] = fn end end
+-- UNIT_SPELLCAST_SUCCEEDED del jugador.
+function Ap.AlLanzar(_, unidad, _, spell)
+	if secreto(unidad) or unidad ~= "player" or not Ap.EsDesuello(spell) then return end
+	desollado = reloj()
+	for _, fn in ipairs(alDesollar) do pcall(fn) end
+end
+
+---------------------------------------------------------------------------
 -- Las misiones
 ---------------------------------------------------------------------------
 local ultimaEntrega -- { qid, ref, t }: para las cadenas
@@ -517,6 +646,9 @@ function Ap.AlBotin()
 	local n = numero(llamar("GetNumLootItems")) or 0
 	if n <= 0 then return end
 	local d = Ap.Datos()
+	-- 1.5.3: el botín justo después de tu hechizo de Desuello es una piel: esa criatura se desuella.
+	local deDesuello = reloj() - desollado <= Ap.VENTANA_DESUELLO
+	if deDesuello then desollado = -100 end
 	local fuentes = {} -- ref -> { item = true }
 	for slot = 1, math.min(n, 40) do
 		local link = leer(llamar("GetLootSlotLink", slot))
@@ -532,6 +664,15 @@ function Ap.AlBotin()
 		end
 	end
 	local c, wx, wy
+	if deDesuello then
+		for _, f in pairs(fuentes) do
+			local ref = f.ref
+			if ref > 0 and (ref >= Ap.PNJ_FOREVER or not Ap.EnLasBases(ref)) then
+				local cambio = Ap.AnotarCriatura(ref, { ds = 1 })
+				if cambio then avisar("c", ref, Ap.Criatura(ref)) end
+			end
+		end
+	end
 	for g, f in pairs(fuentes) do
 		if not abiertos[g] then
 			if nAbiertos > 400 then abiertos, nAbiertos = {}, 0 end
@@ -596,9 +737,14 @@ function Ap.AlVerUnidad(unidad)
 	local c, wx, wy
 	if N.SiJuego(rawget(_G, "CheckInteractDistance"), unidad, 4) then c, wx, wy = Ap.MiLugar() end
 	local r = Ap.Datos().p[id]
-	if not c and r and r.n == nombre then return end
+	-- 1.5.3: su tipo (¿bestia?), su nivel y su rango, para Subir Desuello.
+	local info = criaturaDe(unidad)
+	local nueva = not r or (info.ct and r.ct ~= info.ct) or (info.rk and r.rk ~= info.rk)
+		or (info.nivel and (not r.l1 or info.nivel < r.l1 or info.nivel > (r.l2 or 0)))
+	if not c and r and r.n == nombre and not nueva then return end
 	local nuevo = lugarDe("pnj", id, c, wx, wy, nombre)
 	if nuevo and c then avisar("p", id, { c = c, wx = wx, wy = wy }) end
+	if Ap.AnotarCriatura(id, info) then avisar("c", id, Ap.Criatura(id)) end
 end
 
 -- 1.4.9 (C7): ¿las bases ya lo ponen aquí? (dentro de su radio + Ap.LEJOS).
@@ -719,6 +865,7 @@ function Ap.DeLaManada(tipo, id, dato, de)
 		d.j[clave] = nil
 		local ok = lugarDe(tipo == "p" and "pnj" or "objeto", id, c, wx, wy, nil, 2)
 		if Ap.OlvidarIndices then Ap.OlvidarIndices() end
+		if ok then olvidarLugar(tipo == "p" and id or -id) end
 		return ok and "nuevo" or nil
 	elseif tipo == "m" then
 		local m = d.m[id]
@@ -747,6 +894,22 @@ function Ap.DeLaManada(tipo, id, dato, de)
 		end
 		if resultado == "nuevo" and Ap.OlvidarIndices then Ap.OlvidarIndices() end
 		return resultado
+	elseif tipo == "c" then
+		-- 1.5.3: una criatura de Forever (tipo, niveles, rango, si se desuella).
+		local info = { ct = tonumber(dato.ct), l1 = tonumber(dato.l1), l2 = tonumber(dato.l2), rk = tonumber(dato.rk),
+			ds = tonumber(dato.ds) == 1 and 1 or nil }
+		if not (info.ct or info.l1 or info.ds) then return nil end
+		local r = d.p[id]
+		if type(r) == "table" and (not info.ct or r.ct == info.ct) and (not info.ds or r.ds == 1)
+			and (not info.l1 or (r.l1 and r.l1 <= info.l1)) and (not info.l2 or (r.l2 and r.l2 >= info.l2)) then
+			return "visto"
+		end
+		local clave = format("c:%d:%s:%s:%s:%s:%s", id, tostring(info.ct or ""), tostring(info.l1 or ""), tostring(info.l2 or ""),
+			tostring(info.rk or ""), tostring(info.ds or ""))
+		if esperar(clave, de) < 2 then return "espera" end
+		d.j[clave] = nil
+		local cambio = Ap.AnotarCriatura(id, info, 2)
+		return cambio and "nuevo" or "visto"
 	end
 	return nil
 end
@@ -799,10 +962,30 @@ local function envolver()
 	if type(AD) ~= "table" or AD.aprendeEnvuelto then return end
 	AD.aprendeEnvuelto = true
 	for _, k in ipairs({ "Mision", "Mundo", "Pnj", "ObjetoMundo", "Fuentes", "Botin", "ConRol", "Siguientes",
-		"ObjetivosDeObjeto", "ObjetivosDePnj", "Olvidar", "DaMisiones", "RecibeMisiones", "PideObjeto" }) do
+		"ObjetivosDeObjeto", "ObjetivosDePnj", "Olvidar", "DaMisiones", "RecibeMisiones", "PideObjeto", "Info", "Desollables" }) do
 		base[k] = AD[k]
 	end
 	Ap.Base = base
+
+	-- 1.5.3 (Subir Desuello): las criaturas de Forever que aprendiste.
+	if base.Info then
+		AD.Info = function(npc)
+			local r = base.Info(npc)
+			if r then return r end
+			return Ap.Info(npc)
+		end
+	end
+	if base.Desollables then
+		AD.Desollables = function()
+			local b = base.Desollables() or {}
+			local extra = Ap.Desollables()
+			if #extra == 0 then return b end
+			local out, ya = {}, {}
+			for i, v in ipairs(b) do out[i] = v ya[v.id] = true end
+			for _, v in ipairs(extra) do if not ya[v.id] then out[#out + 1] = v end end
+			return out
+		end
+	end
 
 	AD.DeLoAprendido = function(tipo, id, campo)
 		id = tonumber(id)
@@ -1004,6 +1187,10 @@ oir("QUEST_PROGRESS", function() Ap.AlProgreso() end)
 oir("QUEST_COMPLETE", function() Ap.AlCompletar() end)
 oir("QUEST_TURNED_IN", function(_, q, x, o) Ap.AlEntregar(nil, q, x, o) end)
 oir("LOOT_OPENED", function() Ap.AlBotin() end)
+-- 1.5.3: tu hechizo de Desuello (solo los del jugador: N.DeUnidad).
+if N.DeUnidad then
+	N.DeUnidad("UNIT_SPELLCAST_SUCCEEDED", "player", function(_, unidad, cast, spell) pcall(Ap.AlLanzar, nil, unidad, cast, spell) end)
+end
 -- 1.5.0 (O51): tu objetivo y el ratón, por el oído común (N.AlVerUnidad; sin placas, como antes).
 if N.AlVerUnidad then
 	N.AlVerUnidad("nucleo.aprende", function(unit) Ap.AlVerUnidad(unit) end, { placa = false, enCombate = true })

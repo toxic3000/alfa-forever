@@ -29,7 +29,9 @@
 --   AlfaDatos.Info(npc) -> { id, rango, nivelMin, nivelMax, banderas, entrenador = { tipo, clase } | nil,
 --       reaparece (s), es = { misiones, vende, vuelos, entrena, posada, banco, subasta, establos, repara } } | nil   (R16)
 --       (1.5.2: también tipoCriatura (1 bestia...) y desollable)
---   AlfaDatos.Desollables() -> { { id, nivelMin, nivelMax, tipo, rango }, ... }   (1.5.2, Subir Desuello)
+--   AlfaDatos.Desollables() -> { { id, nivelMin, nivelMax, tipo, rango }, ... }   (1.5.2, Subir Desuello;
+--     1.5.3: más las criaturas de Forever que aprendió Alfa_Nucleo/Aprende.lua, que también envuelve AD.Info)
+--   AlfaDatos.OlvidarLugares(ref)   (1.5.3) lo aprendido de ese PNJ/objeto cambió: AD.Lugares lo vuelve a armar
 --   AlfaDatos.ObjetoInfo(item) -> { id, clase, subclase, tipo ("reactivo" | "municion" | "comida" | "agua" | nil),
 --       compra, venta, porCompra, pila } | nil                                                      (R17)
 --   AlfaDatos.Vende(npc) -> { { id, maximo }, ... } | nil   (maximo 0 = sin límite)              (R17)
@@ -886,6 +888,12 @@ function AD.Lugares(ref)
 	-- la próxima vez se vuelve a preguntar.
 	if #out > 0 or #mundo == 0 then cache[clave] = out end
 	return out
+end
+
+-- 1.5.3: lo aprendido de un PNJ u objeto cambió (Alfa_Nucleo/Aprende.lua): sus lugares se vuelven a armar.
+function AD.OlvidarLugares(ref)
+	ref = tonumber(ref)
+	if ref then cache["l:" .. ref] = nil end
 end
 
 function AD.Fuentes(item)

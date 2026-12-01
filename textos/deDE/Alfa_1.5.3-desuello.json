@@ -1,0 +1,13 @@
+{
+  "Una vuelta por %d cotos: al desollar %d en uno, la flecha te lleva al siguiente. Clic en la flecha para saltar uno.": "Eine Jagdrunde über %d Reviere: Wenn du in einem %d gehäutet hast, bringt dich der Pfeil zum nächsten. Klick auf den Pfeil, um eines zu überspringen.",
+  "Coto %d de %d: bestias para desollar en %s": "Revier %d von %d: Kreaturen zum Häuten in %s",
+  "Buena caza aquí. Vamos al siguiente coto (%d de %d).": "Gute Jagd hier. Weiter zum nächsten Revier (%d von %d).",
+  "Aquí ya no queda mucho. Vamos al siguiente coto (%d de %d).": "Hier ist nicht mehr viel übrig. Weiter zum nächsten Revier (%d von %d).",
+  "Voy al siguiente coto (%d de %d).": "Weiter zum nächsten Revier (%d von %d).",
+  "Paraste la vuelta de caza.": "Du hast die Jagdrunde beendet.",
+  "La flecha ya no sigue tu vuelta de caza.": "Der Pfeil folgt deiner Jagdrunde nicht mehr.",
+  "Parar la vuelta": "Runde beenden",
+  "nivel %d": "Stufe %d",
+  "En %s ya casi nada te da puntos. Ahora te conviene %s (criaturas de %s).": "In %s gibt dir fast nichts mehr Punkte. Jetzt lohnt sich %s (Kreaturen der %s).",
+  "Ya te dan puntos criaturas nuevas. Ahora te conviene %s (criaturas de %s).": "Neue Kreaturen geben dir jetzt Punkte. Jetzt lohnt sich %s (Kreaturen der %s)."
+}

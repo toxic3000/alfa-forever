@@ -1171,6 +1171,24 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
                 if not any(m == m2 and math.hypot(x - x2, y - y2) <= RADIO for m2, x2, y2 in ya):
                     ya.append((m, x, y))
                     cuenta[f"lugares de {clave}"] += 1
+    # 1.5.3 (Subir Desuello): las criaturas de Forever que se aprendieron en el juego
+    # (tipo, niveles, rango y si se desuellan) van a pnj_info donde las bases no
+    # tienen nada (campos 1-3 y 9-10; lo demás vacío). Un aprendido.json viejo no trae «criaturas».
+    info = d.setdefault("pnj_info", {})
+    for s, c in (a.get("criaturas") or {}).items():
+        i = _entero(s)
+        if not i or i <= 0 or not isinstance(c, dict) or i in info:
+            continue
+        tipo = _entero(c.get("tipo"))
+        nivel = c.get("nivel") if isinstance(c.get("nivel"), list) else []
+        n1 = _entero(nivel[0]) if len(nivel) > 0 else None
+        n2 = _entero(nivel[1]) if len(nivel) > 1 else n1
+        rango = _entero(c.get("rango")) or 0
+        if not (n1 and n2 and 1 <= n1 <= n2 <= 255) or not 0 <= rango <= 4:
+            continue
+        tipo = tipo if tipo and 1 <= tipo <= 15 else None
+        info[i] = (rango, n1, n2, 0, None, None, 0, None, tipo, 1 if _entero(c.get("desollable")) == 1 else 0)
+        cuenta["criaturas"] += 1
     for s, r in (a.get("objetos") or {}).items():
         i = _entero(s)
         if not i or i <= 0 or not isinstance(r, dict):

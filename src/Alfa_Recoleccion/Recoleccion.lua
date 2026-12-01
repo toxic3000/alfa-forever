@@ -795,7 +795,8 @@ N.Comando("recoleccion", function(resto)
 		local t = TIPO_POR_PALABRA[arg or ""]
 		M.Subir.Vuelta((t == "mineria" or t == "hierbas") and t or tipoRuta())
 	elseif orden == "parar" then
-		Ruta.Detener()
+		-- 1.5.3: también la vuelta de caza de Desuello (Desuello.lua)
+		if not (M.Desuello and M.Desuello.Parar()) then Ruta.Detener() end
 	elseif orden == "mapa" or orden == "minimapa" then
 		-- 1.3.7: cada uno prende o apaga lo suyo y lo dice (antes los dos
 		-- decían «Nodos visibles.» y no se sabía cuál cambió).

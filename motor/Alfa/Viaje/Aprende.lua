@@ -16,7 +16,8 @@
 --     o, al cambiar de posada, la posada más cerca de donde estás;
 --   * los saltos que solo tiene Forever (un barco nuevo): una pantalla de carga
 --     que te deja lejos, sin piedra, vuelo, portal ni transporte conocido;
---     vistos dos veces, entran a la red como «aprendido».
+--     vistos dos veces, entran a la red como «aprendido» (1.5.3: a un mapa al que
+--     la red no llega, como lo próximo de Forever, basta una vez);
 -- Una sola vez, lo que el motor ya sabía (vuelos conocidos y la posada) pasa a
 -- lo propio, para no empezar peor que hoy (se va con el motor en la 1.5.0).
 -- Guardado: AlfaDB.alfaViaje (de la cuenta: vuelos medidos, barcos, nodos y
@@ -187,8 +188,18 @@ function P.MezclarAprendido(red)
 			red.vuelos[a][b] = y
 		end
 	end
+	-- 1.5.3: los mapas a los que la red ya llega (continentes, la Isla Zephras, mazmorras...).
+	-- Un salto a (o desde) un mapa que nadie une, lo nuevo de Forever, sirve visto una vez: sin él
+	-- no habría ninguna ruta. Entre mapas ya unidos sigue pidiendo dos (un invocador, una
+	-- pantalla rara no se vuelven ruta por una vez).
+	local unidos = {}
+	for _, n in ipairs(red.lista) do unidos[n.c] = true end
+	for _, t in ipairs(red.transportes) do unidos[t.a.c], unidos[t.b.c] = true, true end
+	for _, t in ipairs(red.portales) do unidos[t.a.c], unidos[t.b.c] = true, true end
 	for i, s in ipairs(d.saltos) do
-		if type(s) == "table" and (s.visto or 0) >= 2 and type(s.a) == "table" and type(s.b) == "table" then
+		local basta = type(s) == "table" and type(s.a) == "table" and type(s.b) == "table"
+			and s.a.c ~= s.b.c and not (unidos[s.a.c] and unidos[s.b.c]) and 1 or 2
+		if type(s) == "table" and (s.visto or 0) >= basta and type(s.a) == "table" and type(s.b) == "table" then
 			red.transportes[#red.transportes + 1] = { id = "salto" .. i, tipo = "aprendido", periodo = s.periodo or 240,
 				faccion = s.f or 3, a = s.a, b = s.b, viaje = s.viaje, soloIda = true }
 		end
@@ -556,6 +567,11 @@ local function terminarSalto(l, b)
 	if #d.saltos >= TOPE_SALTOS then table.remove(d.saltos, 1) end
 	d.saltos[#d.saltos + 1] = { a = redondo(a), b = redondo(b), visto = 1, viaje = viaje or 90,
 		f = P.Faccion() ~= 0 and P.Faccion() or 3 }
+	-- 1.5.3: a un mapa que nadie une ya sirve visto una vez (P.MezclarAprendido)
+	if a.c ~= b.c then
+		P.RedCambio()
+		cambio()
+	end
 end
 
 function P.Muestra()

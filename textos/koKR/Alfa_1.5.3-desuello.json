@@ -1,0 +1,13 @@
+{
+  "Una vuelta por %d cotos: al desollar %d en uno, la flecha te lleva al siguiente. Clic en la flecha para saltar uno.": "사냥터 %d곳을 도는 사냥 경로: 한 곳에서 %d마리의 가죽을 벗기면 화살표가 다음 곳으로 안내합니다. 화살표를 클릭하면 한 곳을 건너뜁니다.",
+  "Coto %d de %d: bestias para desollar en %s": "사냥터 %d/%d: %s의 무두질할 동물",
+  "Buena caza aquí. Vamos al siguiente coto (%d de %d).": "사냥이 잘됐어요. 다음 사냥터로 가요 (%d/%d).",
+  "Aquí ya no queda mucho. Vamos al siguiente coto (%d de %d).": "여긴 이제 별로 없어요. 다음 사냥터로 가요 (%d/%d).",
+  "Voy al siguiente coto (%d de %d).": "다음 사냥터로 갑니다 (%d/%d).",
+  "Paraste la vuelta de caza.": "사냥 경로를 멈췄습니다.",
+  "La flecha ya no sigue tu vuelta de caza.": "화살표가 더 이상 사냥 경로를 따라가지 않습니다.",
+  "Parar la vuelta": "경로 멈추기",
+  "nivel %d": "%d레벨",
+  "En %s ya casi nada te da puntos. Ahora te conviene %s (criaturas de %s).": "%s에서는 이제 거의 점수를 얻을 수 없어요. 이제는 %s이(가) 좋아요 (%s 동물).",
+  "Ya te dan puntos criaturas nuevas. Ahora te conviene %s (criaturas de %s).": "새로운 동물에게서 점수를 얻을 수 있어요. 이제는 %s이(가) 좋아요 (%s 동물)."
+}

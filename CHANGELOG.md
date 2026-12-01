@@ -1,5 +1,33 @@
 # Cambios de Alfa
 
+## 1.5.3 — La caza completa (01/12/2026)
+
+Los pendientes de la 1.5.2: «Subir Desuello» con vuelta de caza y las bestias de Forever, y «Llévame» hasta la Isla Zephras.
+
+**Español**
+
+*Recolección y oficios*
+- **Vuelta de caza:** «Subir Desuello» ahora arma una vuelta por los mejores cotos de la zona; al desollar unas cuantas criaturas en uno, la flecha te lleva al siguiente (o salta con un clic en la flecha). Se para con «Parar la vuelta» o `/alfa recoleccion parar`.
+- **Las bestias de Forever:** Alfa aprende en el juego qué criaturas propias de Forever son bestias, de qué nivel y si se desuellan, y las suma a «Subir Desuello». La Jauría se lo comparte entre sí.
+- **Aviso al subir Desuello:** cuando la zona donde cazas ya casi no te da puntos, o aparece una mejor, un aviso corto con «Llévame».
+
+*La flecha y tus viajes*
+- «Llévame» ya sabe llegar a la Isla Zephras: te lleva a la nave de Mulgore (junto a Cima del Trueno) o a la del Bosque de Argénteos, y de vuelta.
+- Cuando Forever abre un lugar nuevo al que no hay camino conocido, Alfa aprende cómo llegaste desde el primer viaje.
+
+**English**
+
+The leftovers from 1.5.2: "Level Skinning" with a hunting loop and Forever's own beasts, and "Take me to" all the way to Zephras Isle.
+
+*Gathering and professions*
+- **Hunting loop:** "Level Skinning" now builds a loop through the best spots in the zone; after you skin a few creatures at one, the arrow takes you to the next (or skips with a click on the arrow). Stop it with "Stop the loop" or `/alfa recoleccion parar`.
+- **Forever's beasts:** Alfa learns in game which of Forever's own creatures are beasts, their level and whether they can be skinned, and adds them to "Level Skinning". La Jauría shares them with each other.
+- **Skinning level-up alert:** when the zone you hunt in barely gives you points anymore, or a better one opens up, a short alert with "Take me there".
+
+*The arrow and your trips*
+- "Take me to" now knows how to reach Zephras Isle: it takes you to the airship in Mulgore (next to Thunder Bluff) or the one in Silverpine Forest, and back.
+- When Forever opens a new place with no known way in, Alfa learns how you got there from your very first trip.
+
 ## 1.5.2 — Caminos completos (01/12/2026)
 
 Los pendientes de la 1.5.1: una guía para subir Desuello, una flecha que sabe al instante cuándo no hay paso a pie y el mapa a pie de la Isla Zephras.

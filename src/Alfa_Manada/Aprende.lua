@@ -8,6 +8,9 @@
 --                                         da/recibe: PNJ > 0, objeto del mundo < 0)
 --   1g|p|<npc>|<c>|<wx>|<wy>              un lugar de un PNJ (al mundo, enteros)
 --   1g|o|<objeto>|<c>|<wx>|<wy>           un lugar de un objeto del mundo
+--   1g|c|<npc>|<tipo>|<nivel mín>|<nivel máx>|<rango>|<desuella>   (1.5.3) una criatura de Forever:
+--                                         tipo 1 bestia..., rango 0-4, desuella 1 si alguien la desolló
+--                                         (un Alfa de antes lo tira como «malo», sin más)
 -- Con la marca de facción (R.Enviar): la otra facción ni lo oye.
 -- Lo que llega vale solo cuando DOS lobos distintos dicen lo mismo, o si ya lo
 -- viste tú (Ap.DeLaManada). Nada de nombres: ni el tuyo ni el del PNJ (cada
@@ -34,6 +37,7 @@ M.Aprende = Ma
 
 Ma.TIPO = "g"
 Ma.ESPERA_LUGAR = 300
+Ma.ESPERA_CRIATURA = 120 -- 1.5.3
 Ma.POR_MINUTO = 30
 Ma.POR_SESION = 600
 Ma.ENVIAR_SESION = 300
@@ -64,6 +68,9 @@ function Ma.Mensaje(tipo, id, dato)
 	elseif tipo == "p" or tipo == "o" then
 		if not (tonumber(dato.c) and tonumber(dato.wx) and tonumber(dato.wy)) then return nil end
 		return format("1%s|%s|%d|%s|%s|%s", Ma.TIPO, tipo, id, n(dato.c), n(dato.wx), n(dato.wy))
+	elseif tipo == "c" then
+		if not (tonumber(dato.ct) or tonumber(dato.l1) or tonumber(dato.ds)) then return nil end
+		return format("1%s|c|%d|%s|%s|%s|%s|%s", Ma.TIPO, id, n(dato.ct), n(dato.l1), n(dato.l2), n(dato.rk), n(dato.ds))
 	end
 	return nil
 end
@@ -101,8 +108,10 @@ Ma.Salir = salir -- (para el banco)
 
 -- Algo nuevo que viste tú (Núcleo, Ap.AlAprender).
 function Ma.AlAprender(tipo, id, dato)
-	if tipo ~= "m" and tipo ~= "p" and tipo ~= "o" then return end
+	if tipo ~= "m" and tipo ~= "p" and tipo ~= "o" and tipo ~= "c" then return end
 	if not on() or not U.EnHermandad() then return end
+	-- 1.5.3: de las criaturas solo lo que sirve para desollar (bestias o desolladas).
+	if tipo == "c" and not (type(dato) == "table" and (tonumber(dato.ct) == 1 or tonumber(dato.ds) == 1)) then return end
 	local texto = Ma.Mensaje(tipo, id, dato)
 	if not texto then return end
 	local k = tipo .. ":" .. tostring(id)
@@ -110,7 +119,8 @@ function Ma.AlAprender(tipo, id, dato)
 		if #orden >= Ma.MAX_COLA then return end
 		orden[#orden + 1] = k
 	end
-	cola[k] = { texto = texto, listo = ahora() + (tipo == "m" and 0 or Ma.ESPERA_LUGAR) }
+	-- (1.5.3: una criatura espera ESPERA_CRIATURA s: así sale con todos los niveles que viste juntos)
+	cola[k] = { texto = texto, listo = ahora() + (tipo == "m" and 0 or tipo == "c" and Ma.ESPERA_CRIATURA or Ma.ESPERA_LUGAR) }
 	programar()
 end
 
@@ -169,6 +179,16 @@ function Ma.AlMensaje(clave, _, _, f, canal)
 		local wy = entero(f[5], -99999, 99999)
 		if not (c and wx and wy) then Ma.diag.malos = Ma.diag.malos + 1 return end
 		dato.c, dato.wx, dato.wy = c, wx, wy
+	elseif tipo == "c" then
+		-- 1.5.3: tipo;nivel mín;nivel máx;rango;desuella (vacío = no se sabe)
+		local RANGOS = { { "ct", 1, 15 }, { "l1", 1, 100 }, { "l2", 1, 100 }, { "rk", 0, 4 }, { "ds", 0, 1 } }
+		for i, x in ipairs(RANGOS) do
+			local v, bien = entero(f[i + 2], x[2], x[3])
+			if not bien then Ma.diag.malos = Ma.diag.malos + 1 return end
+			dato[x[1]] = v
+		end
+		if dato.l1 and dato.l2 and dato.l1 > dato.l2 then Ma.diag.malos = Ma.diag.malos + 1 return end
+		if not (dato.ct or dato.l1 or dato.ds == 1) then return end
 	else
 		Ma.diag.malos = Ma.diag.malos + 1
 		return

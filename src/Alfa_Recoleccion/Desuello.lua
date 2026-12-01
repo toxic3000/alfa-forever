@@ -28,6 +28,27 @@
 --   De.Llevar(op) -> true, zona | false, motivo         (op.zona: otra zona; op.modo = "cerca")
 --   De.Opciones() / De.Elegir(dueno)                    el menú «Cerca de ti / Recomendado»
 --   AlfaRecoleccion.SubirDesuello(), /alfa recoleccion subir desuello
+--
+-- 1.5.3 (la caza completa):
+--   * La vuelta de caza: la flecha ya no va a un solo coto. De.Cotos(z) elige
+--     hasta VUELTA_MAX cotos de la zona (los lugares con más criaturas que te
+--     dan puntos, separados VUELTA_SEPARA yardas), Ruta.Ordenar (el mismo orden
+--     corto que las rutas de nodos) los pone en una vuelta que empieza en el más
+--     cercano, y la flecha va de uno en otro: al llegar (LLEGADA yd) y desollar
+--     PIELES, o si pasan SIN_PIELES segundos sin desollar ni pelear, pasa al
+--     siguiente. Un clic en la flecha salta al siguiente (N.Viaje.OtroLugar).
+--     De.Parar() (o /alfa recoleccion parar, o «Parar la vuelta» del aviso) la
+--     detiene; si la flecha pasa a otra cosa, la vuelta se suelta sola.
+--       De.Cotos(z, n) -> { { x, y, c, wx, wy, n } }   De.Vuelta() -> la vuelta | nil
+--       De.Siguiente(motivo) ; De.Parar(silencio) -> true si había una ; De.AlDesollar()
+--   * Las bestias propias de Forever: las que Alfa aprende en el juego
+--     (Alfa_Nucleo/Aprende.lua: tipo, nivel y si las desollaste) llegan por
+--     AlfaDatos.Desollables y AlfaDatos.Lugares como las de las bases.
+--   * El aviso al cambiar de color (como el de Minería, ajuste
+--     recoleccion.avisoNuevo): al subir Desuello, si la zona donde cazas ya casi
+--     no te da puntos o hay otra mejor, un aviso con «Llévame».
+--       De.Cambio(antes, ahora, actual) -> { tipo = "gris" | "nuevo", zona, ... } | nil
+--       De.AlSubir() (SKILL_LINES_CHANGED)
 
 local _, M = ...
 local N = AlfaNucleo
@@ -44,6 +65,14 @@ De.TOPE = 300
 De.SOBRE_TI = 4   -- criaturas de hasta 4 niveles arriba del tuyo (más, te comen)
 De.COTO = 150     -- yardas: lo que cuenta como «juntas» para el coto
 De.PESO_VERDE = 0.25 -- lo verde sube pocas veces (en el juego, ~1 de 4): cuenta un cuarto
+-- 1.5.3: la vuelta de caza
+De.VUELTA_MAX = 6       -- cotos como mucho
+De.VUELTA_SEPARA = 250  -- yardas entre un coto y otro
+De.VUELTA_MINIMO = 3    -- criaturas (con su peso) para que un lugar sea coto
+De.VUELTA_PARTE = 0.3   -- y al menos esta parte del mejor coto
+De.LLEGADA = 70         -- yardas: llegaste al coto
+De.PIELES = 6           -- pieles en un coto y vamos al siguiente
+De.SIN_PIELES = 120     -- s en el coto sin desollar ni pelear: está vacío
 
 function De.Requiere(nivel)
 	nivel = tonumber(nivel) or 1
@@ -115,7 +144,10 @@ function De.Zonas(op)
 	local nivel, fac = nivelJugador()
 	nivel, fac = op.nivel or nivel, op.faccion or fac
 	local actual, pos = op.actual, op.pos
-	if not actual or not pos then
+	if op.sinLugar then
+		-- 1.5.3 (el aviso al subir): sin tu lugar, para comparar una habilidad con otra
+		pos = nil
+	elseif not actual or not pos then
 		local m, _, _, c, wx, wy = R.PosicionJugador()
 		actual = actual or m
 		if not pos and c and wx then pos = { c, wx, wy } end
@@ -158,31 +190,70 @@ function De.Zonas(op)
 	return lista
 end
 
--- El coto: el lugar de la zona con más criaturas cerca (en yardas del mundo;
--- sin ellas, en el mapa). Una vez por zona elegida.
-function De.Coto(z)
-	if not (z and z.pts and z.pts[1]) then return nil end
-	if z.coto then return z.coto end
-	local pts, r2 = z.pts, De.COTO * De.COTO
-	local mejor, cuenta
+-- Distancia al cuadrado entre dos lugares (en yardas del mundo; sin ellas,
+-- en el mapa: 1 punto del mapa ~ 30 yd en una zona típica).
+local function dist2(a, b)
+	if a.wx and b.wx and a.c == b.c then
+		local dx, dy = a.wx - b.wx, a.wy - b.wy
+		return dx * dx + dy * dy
+	end
+	local dx, dy = (a.x - b.x) * 30, (a.y - b.y) * 30
+	return dx * dx + dy * dy
+end
+
+-- Cuántas criaturas (con su peso) hay a COTO yardas de cada lugar. Una vez por zona.
+local function densidades(z)
+	if z.densidad then return z.densidad end
+	local pts, r2, out = z.pts, De.COTO * De.COTO, {}
 	for i = 1, #pts do
 		local a, n = pts[i], 0
 		for j = 1, #pts do
 			local b = pts[j]
-			local dd
-			if a.wx and b.wx and a.c == b.c then
-				local dx, dy = a.wx - b.wx, a.wy - b.wy
-				dd = dx * dx + dy * dy
-			else
-				-- (sin el mundo: 1 punto del mapa ~ 30 yd en una zona típica)
-				local dx, dy = (a.x - b.x) * 30, (a.y - b.y) * 30
-				dd = dx * dx + dy * dy
-			end
-			if dd <= r2 then n = n + (b.peso or 1) end
+			if dist2(a, b) <= r2 then n = n + (b.peso or 1) end
 		end
-		if not cuenta or n > cuenta then mejor, cuenta = a, n end
+		out[i] = n
 	end
-	z.coto = { x = mejor.x, y = mejor.y, n = floor(cuenta + 0.5) }
+	z.densidad = out
+	return out
+end
+
+-- 1.5.3: los cotos de la zona, del mejor al peor, separados VUELTA_SEPARA yardas.
+function De.Cotos(z, n)
+	if not (z and z.pts and z.pts[1]) then return {} end
+	n = n or De.VUELTA_MAX
+	if z.cotos and z.cotosN == n then return z.cotos end
+	local pts, dens = z.pts, densidades(z)
+	local orden = {}
+	for i = 1, #pts do orden[i] = i end
+	table.sort(orden, function(a, b)
+		if dens[a] ~= dens[b] then return dens[a] > dens[b] end
+		return a < b
+	end)
+	local mejor = dens[orden[1]]
+	local minimo = math.max(math.min(De.VUELTA_MINIMO, mejor), mejor * De.VUELTA_PARTE)
+	local sep2 = De.VUELTA_SEPARA * De.VUELTA_SEPARA
+	local out = {}
+	for _, i in ipairs(orden) do
+		if #out >= n or dens[i] < minimo then break end
+		local a, lejos = pts[i], true
+		for _, e in ipairs(out) do
+			if dist2(a, e) < sep2 then lejos = false break end
+		end
+		if lejos then
+			out[#out + 1] = { x = a.x, y = a.y, c = a.c, wx = a.wx, wy = a.wy, n = floor(dens[i] + 0.5) }
+		end
+	end
+	z.cotos, z.cotosN = out, n
+	return out
+end
+
+-- El coto: el lugar de la zona con más criaturas cerca. Una vez por zona elegida.
+function De.Coto(z)
+	if not (z and z.pts and z.pts[1]) then return nil end
+	if z.coto then return z.coto end
+	local c = De.Cotos(z)[1]
+	if not c then return nil end
+	z.coto = { x = c.x, y = c.y, n = c.n }
 	return z.coto
 end
 
@@ -238,7 +309,7 @@ local function nombres(z, cuantos)
 	return table.concat(out, ", ")
 end
 
-function De.Texto(z, op)
+function De.Texto(z, op, vuelta)
 	local a, b = rango(op.fuertes)
 	local partes = {}
 	if a and b then
@@ -248,9 +319,153 @@ function De.Texto(z, op)
 	local n = nombres(z, 3)
 	if n ~= "" then partes[#partes + 1] = format(L["Aquí: %s."], n) end
 	partes[#partes + 1] = M.Llevar.Motivo(z, op) or ""
-	local coto = De.Coto(z)
-	if coto and coto.n > 1 then partes[#partes + 1] = format(L["La flecha va donde hay %d juntas."], coto.n) end
+	local cotos = vuelta and vuelta.cotos
+	if cotos and #cotos > 1 then
+		-- 1.5.3: la vuelta de caza
+		partes[#partes + 1] = format(L["Una vuelta por %d cotos: al desollar %d en uno, la flecha te lleva al siguiente. Clic en la flecha para saltar uno."],
+			#cotos, De.PIELES)
+	else
+		local coto = (cotos and cotos[1]) or De.Coto(z)
+		if coto and coto.n > 1 then partes[#partes + 1] = format(L["La flecha va donde hay %d juntas."], coto.n) end
+	end
 	return table.concat(partes, " ")
+end
+
+---------------------------------------------------------------------------
+-- 1.5.3: la vuelta de caza (de coto en coto)
+---------------------------------------------------------------------------
+local vuelta  -- { mapa, cotos = { ordenados }, siguiente, guiando, objetivo, llegada, pieles, ultimaPiel }
+local vigia
+function De.Vuelta() return vuelta end
+
+local function etiqueta(k)
+	local zona = M.Llevar.NombreZona(vuelta.mapa)
+	if #vuelta.cotos < 2 then return format(L["Bestias para desollar en %s"], zona) end
+	return format(L["Coto %d de %d: bestias para desollar en %s"], k, #vuelta.cotos, zona)
+end
+
+local function apuntar(k)
+	if not vuelta then return end
+	local co = vuelta.cotos[k]
+	if not co then return end
+	vuelta.siguiente, vuelta.llegada, vuelta.pieles, vuelta.ultimaPiel = k, nil, 0, nil
+	vuelta.objetivo = Ruta.LlevarA(vuelta.mapa, co.x / 100, co.y / 100, etiqueta(k))
+end
+
+local function enCombate()
+	return (InCombatLockdown and InCombatLockdown()) or N.SiJuego(rawget(_G, "UnitAffectingCombat"), "player") and true or false
+end
+
+-- ¿Estás en el coto al que vas?
+local function enElCoto()
+	local co = vuelta and vuelta.cotos[vuelta.siguiente]
+	local C = N.Cliente
+	if not (co and co.wx and C and C.PosicionJugador) then return false end
+	local c, px, py = C.PosicionJugador()
+	if not (c and px and py) or c ~= co.c then return false end
+	local dx, dy = co.wx - px, co.wy - py
+	return dx * dx + dy * dy <= De.LLEGADA * De.LLEGADA
+end
+
+local SIGUIENTE = {
+	pieles = "Buena caza aquí. Vamos al siguiente coto (%d de %d).",
+	vacio = "Aquí ya no queda mucho. Vamos al siguiente coto (%d de %d).",
+	clic = "Voy al siguiente coto (%d de %d).",
+}
+function De.Siguiente(motivo)
+	if not (vuelta and vuelta.guiando and #vuelta.cotos > 1) then return false end
+	local n = #vuelta.cotos
+	local k = (vuelta.siguiente or 1) % n + 1
+	N.Imprimir(format(L[SIGUIENTE[motivo] or SIGUIENTE.clic], k, n))
+	apuntar(k)
+	return true
+end
+
+-- El clic en la flecha (N.Viaje.OtroLugar) salta al siguiente coto mientras la vuelta guía.
+local gancho, ganchoAntes
+gancho = {
+	disponible = function()
+		local V = N.Viaje
+		return vuelta ~= nil and vuelta.guiando and #vuelta.cotos > 1 and vuelta.objetivo ~= nil
+			and V and V.DestinoActual and V.DestinoActual() == vuelta.objetivo or false
+	end,
+	ir = function() return De.Siguiente("clic") end,
+}
+De.Gancho = gancho
+local function tomarGancho()
+	local V = N.Viaje
+	if type(V) ~= "table" then return end
+	if V.OtroLugar ~= gancho then ganchoAntes = V.OtroLugar end
+	V.OtroLugar = gancho
+end
+local function soltarGancho()
+	local V = N.Viaje
+	if type(V) == "table" and V.OtroLugar == gancho then V.OtroLugar = ganchoAntes end
+	ganchoAntes = nil
+end
+
+function De.Parar(silencio)
+	soltarGancho()
+	if vigia then
+		if vigia.Cancel then vigia:Cancel() end
+		vigia = nil
+	end
+	if not (vuelta and vuelta.guiando) then return false end
+	local V = N.Viaje
+	if vuelta.objetivo and V and V.DestinoActual and V.DestinoActual() == vuelta.objetivo and V.Soltar then V.Soltar() end
+	vuelta.guiando, vuelta.objetivo = false, nil
+	if not silencio then N.Imprimir(L["Paraste la vuelta de caza."]) end
+	return true
+end
+
+function De.Vigilar()
+	if not (vuelta and vuelta.guiando) then return De.Parar(true) end
+	local V = N.Viaje
+	-- La flecha pasó a otra cosa (la guía, un clic en el mapa): la vuelta se suelta.
+	if vuelta.objetivo and V and V.DestinoActual and V.DestinoActual() ~= vuelta.objetivo then
+		vuelta.objetivo = nil
+		De.Parar(true)
+		N.Imprimir(L["La flecha ya no sigue tu vuelta de caza."])
+		return
+	end
+	if #vuelta.cotos < 2 then return end
+	local ahora = GetTime()
+	if not vuelta.llegada and enElCoto() then vuelta.llegada, vuelta.ultimaPiel = ahora, ahora end
+	if not vuelta.llegada then return end
+	if (vuelta.pieles or 0) >= De.PIELES then return De.Siguiente("pieles") end
+	if enCombate() then
+		vuelta.ultimaPiel = ahora -- (cazando: el coto rinde)
+	elseif ahora - (vuelta.ultimaPiel or vuelta.llegada) >= De.SIN_PIELES then
+		return De.Siguiente("vacio")
+	end
+end
+
+-- Desollaste algo (Alfa_Nucleo/Aprende.lua, tu hechizo de Desuello).
+function De.AlDesollar()
+	if not (vuelta and vuelta.guiando) then return end
+	if not vuelta.llegada and enElCoto() then vuelta.llegada = GetTime() end
+	if not vuelta.llegada then return end
+	vuelta.pieles = (vuelta.pieles or 0) + 1
+	vuelta.ultimaPiel = GetTime()
+end
+
+-- Arma la vuelta por los cotos de la zona, en un orden corto desde donde estás.
+local function armarVuelta(z)
+	local cotos = De.Cotos(z)
+	if not cotos[1] then return nil end
+	local lista = {}
+	for i, co in ipairs(cotos) do
+		lista[i] = { wx = co.wx or co.x * 30, wy = co.wy or co.y * 30 }
+	end
+	local C = N.Cliente
+	local c, px, py
+	if C and C.PosicionJugador then c, px, py = C.PosicionJugador() end
+	if not (cotos[1].wx and c == cotos[1].c) then px, py = nil, nil end
+	local orden = Ruta.Ordenar and Ruta.Ordenar(lista, px, py)
+	local ordenados = {}
+	for i, k in ipairs(orden or {}) do ordenados[i] = cotos[k] end
+	if #ordenados ~= #cotos then ordenados = cotos end
+	return { mapa = z.mapa, cotos = ordenados, siguiente = 1, guiando = true, pieles = 0 }
 end
 
 function De.Llevar(op)
@@ -270,26 +485,122 @@ function De.Llevar(op)
 	elseif op.modo == "cerca" then
 		z = M.Llevar.MasCerca(zonas) or z
 	end
-	local coto = De.Coto(z)
-	if not coto then
+	local nueva = armarVuelta(z)
+	if not nueva then
 		N.Imprimir(De.TextoMotivo("nada"))
 		return false, "nada"
 	end
-	Ruta.LlevarA(z.mapa, coto.x / 100, coto.y / 100, format(L["Bestias para desollar en %s"], M.Llevar.NombreZona(z.mapa)))
+	De.Parar(true)
+	vuelta = nueva
+	apuntar(1)
+	tomarGancho()
+	vigia = N.Ticker and N.Ticker("recoleccion.desuello", 1, De.Vigilar) or nil
 	if N.EmpezarRuta then pcall(N.EmpezarRuta) end
-	local texto = De.Texto(z, ped)
+	local texto = De.Texto(z, ped, vuelta)
 	local K = N.Kit
 	if op.silencio then
 		-- quien la pidió lo dice a su manera
 	elseif K and K.Aviso then
+		local acciones
+		if #vuelta.cotos > 1 then acciones = { { texto = L["Parar la vuelta"], alClic = function() De.Parar() end } } end
 		K.Aviso({ id = "recoleccion.desuello", titulo = format(L["A subir %s"], De.Nombre()), texto = texto, icono = "ic-recoleccion",
-			tono = "acento", duracion = 12, pedido = true })
+			tono = "acento", duracion = 12, pedido = true, acciones = acciones })
 	else
 		N.Imprimir(texto)
 	end
-	De.ultima = { zona = z, op = ped, coto = coto, texto = texto }
+	De.ultima = { zona = z, op = ped, coto = vuelta.cotos[1], cotos = vuelta.cotos, texto = texto }
 	return true, z
 end
+
+---------------------------------------------------------------------------
+-- 1.5.3: el aviso al cambiar de color (como el de Minería: recoleccion.avisoNuevo)
+---------------------------------------------------------------------------
+-- Cuánto rinde cada zona con esa habilidad (solo lo naranja y amarillo), sin tu lugar.
+-- -> { [mapa] = zona }, la mejor, fuertes
+local function rinde(fuertes, nivel, fac)
+	local por, mejor = {}, nil
+	if #fuertes == 0 then return por, nil, fuertes end
+	local zonas = De.Zonas({ fuertes = fuertes, flojas = {}, nivel = nivel, faccion = fac, sinLugar = true })
+	for _, z in ipairs(zonas) do por[z.mapa] = z end
+	return por, zonas[1], fuertes
+end
+
+-- antes, ahora: tu Desuello de antes y de ahora; actual: la zona donde cazas.
+-- -> { tipo = "gris" | "nuevo", zona (la mejor ahora), actual, min, max } | nil
+function De.Cambio(antes, ahora, actual, nivel, fac)
+	antes, ahora = tonumber(antes), tonumber(ahora)
+	if not (antes and ahora) or ahora <= antes or ahora >= De.TOPE then return nil end
+	if not datos() then return nil end
+	local n0, f0 = nivelJugador()
+	nivel, fac = nivel or n0, fac or f0
+	-- Si lo que te da puntos (naranja y amarillo) no cambió, nada cambió: sin calcular zonas.
+	local fa, fb = De.Criaturas(antes, nivel), De.Criaturas(ahora, nivel)
+	local function firma(l)
+		local t = 0
+		for _, c in ipairs(l) do t = (t + c.id) % 1000000007 end
+		return #l .. ":" .. t
+	end
+	if firma(fa) == firma(fb) then return nil end
+	local porAntes, mejorAntes = rinde(fa, nivel, fac)
+	local porAhora, mejor, fuertes = rinde(fb, nivel, fac)
+	if not mejor then return nil end
+	local a, b = rango(fuertes)
+	local info = { zona = mejor, actual = actual, min = a, max = b }
+	if actual and porAntes[actual] and not porAhora[actual] and mejor.mapa ~= actual then
+		info.tipo = "gris"
+	elseif mejorAntes and mejorAntes.mapa ~= mejor.mapa and mejor.mapa ~= actual then
+		info.tipo = "nuevo"
+	else
+		return nil
+	end
+	return info
+end
+
+function De.Avisar(info, hab)
+	local K = N.Kit
+	if not (info and K and K.Aviso) then return nil end
+	local Ll = M.Llevar
+	local donde = Ll.NombreZona(info.zona.mapa)
+	local niveles = (info.min and info.max) and (info.min == info.max and format(L["nivel %d"], info.min)
+		or format(L["nivel %d–%d"], info.min, info.max)) or ""
+	local texto
+	if info.tipo == "gris" then
+		texto = format(L["En %s ya casi nada te da puntos. Ahora te conviene %s (criaturas de %s)."], Ll.NombreZona(info.actual), donde, niveles)
+	else
+		texto = format(L["Ya te dan puntos criaturas nuevas. Ahora te conviene %s (criaturas de %s)."], donde, niveles)
+	end
+	local mapa = info.zona.mapa
+	return K.Aviso({
+		id = "recoleccion.desuello.color", titulo = format(L["¡%s %d!"], De.Nombre(), hab or De.Habilidad() or 0), texto = texto,
+		icono = "ic-recoleccion", tono = "exito", duracion = 12, prioridad = "util",
+		suceso = "recoleccion.desuello.color." .. tostring(mapa), ventana = 3600,
+		acciones = { { texto = L["Llévame"], alClic = function() De.Llevar({ zona = mapa }) end } },
+	})
+end
+
+local vistoHab -- tu Desuello la última vez que se miró
+function De.Visto(v) vistoHab = v end -- (para el banco)
+function De.AlSubir()
+	if R.HabilidadesListas and not R.HabilidadesListas() then return end
+	local ahora = De.Habilidad()
+	local antes = vistoHab
+	vistoHab = ahora
+	if not (antes and ahora) or ahora <= antes or ahora >= De.TOPE then return end
+	if N.Get(R.ID, "avisoNuevo") == false or enCombate() then return end
+	-- Nada pesado de más: solo con los datos de Alfa ya cargados (Ll.DatosListos).
+	local Ll = M.Llevar
+	if not (Ll and Ll.DatosListos and Ll.DatosListos()) then return end
+	local actual = (vuelta and vuelta.guiando and vuelta.mapa) or R.PosicionJugador()
+	local info = De.Cambio(antes, ahora, actual)
+	if info then De.Avisar(info, ahora) end
+	return info
+end
+
+N.Evento("SKILL_LINES_CHANGED", function()
+	N.Una("recoleccion.desuello.color", 0.8, function() N.FueraDeCombate("recoleccion.desuello.color", De.AlSubir) end)
+end)
+N.AlConectar(function() N.Una("recoleccion.desuello.color", 5, function() vistoHab = De.Habilidad() end) end)
+if N.Aprende and N.Aprende.AlDesollar then N.Aprende.AlDesollar(function() De.AlDesollar() end) end
 
 -- Las opciones para elegir (como Llevar.lua Ll.Opciones): cerca, recomendado y otras.
 function De.Opciones()
@@ -334,3 +645,4 @@ end
 AlfaRecoleccion = type(rawget(_G, "AlfaRecoleccion")) == "table" and rawget(_G, "AlfaRecoleccion") or {}
 AlfaRecoleccion.SubirDesuello = function(dueno) if dueno then return De.Elegir(dueno) end return De.Llevar() end
 AlfaRecoleccion.PuedesDesuello = function() return De.Puedes() end
+AlfaRecoleccion.PararDesuello = function() return De.Parar() end -- 1.5.3

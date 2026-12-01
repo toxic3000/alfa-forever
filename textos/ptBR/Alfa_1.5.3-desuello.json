@@ -1,0 +1,13 @@
+{
+  "Una vuelta por %d cotos: al desollar %d en uno, la flecha te lleva al siguiente. Clic en la flecha para saltar uno.": "Uma volta de caça por %d pontos: depois de esfolar %d em um, a seta te leva ao próximo. Clique na seta para pular um.",
+  "Coto %d de %d: bestias para desollar en %s": "Ponto %d de %d: criaturas para esfolar em %s",
+  "Buena caza aquí. Vamos al siguiente coto (%d de %d).": "Boa caça aqui. Vamos ao próximo ponto (%d de %d).",
+  "Aquí ya no queda mucho. Vamos al siguiente coto (%d de %d).": "Aqui já não sobrou muito. Vamos ao próximo ponto (%d de %d).",
+  "Voy al siguiente coto (%d de %d).": "Vou ao próximo ponto (%d de %d).",
+  "Paraste la vuelta de caza.": "Você parou a volta de caça.",
+  "La flecha ya no sigue tu vuelta de caza.": "A seta não segue mais a sua volta de caça.",
+  "Parar la vuelta": "Parar a volta",
+  "nivel %d": "nível %d",
+  "En %s ya casi nada te da puntos. Ahora te conviene %s (criaturas de %s).": "Em %s quase nada te dá pontos. Agora te convém %s (criaturas de %s).",
+  "Ya te dan puntos criaturas nuevas. Ahora te conviene %s (criaturas de %s).": "Criaturas novas já te dão pontos. Agora te convém %s (criaturas de %s)."
+}

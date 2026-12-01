@@ -137,10 +137,13 @@ PASO("La velocidad en secreto: 7 yd/s, sin errores", function()
   end)
 end)
 
+-- 1.5.3: la Isla Zephras (2991) ya tiene sus naves (prueba_153_zephras.lua): el mapa de Forever sin
+-- datos de aquí es uno inventado (lo próximo que traiga Forever).
+local FOREVER = 2992
 PASO("Sin forma de llegar: nil, sinRuta (también a un mapa de Forever sin datos)", function()
-  local n, m = V.Estimar(p(1, 1677.6, -4315.7), p(2991, 2263, 771))
+  local n, m = V.Estimar(p(1, 1677.6, -4315.7), p(FOREVER, 2263, 771))
   REVISA(n == nil and m == "sinRuta", "a un mapa sin datos no dijo sinRuta: " .. tostring(m))
-  n, m = V.Estimar(p(2991, 2263, 771), p(1, 1677.6, -4315.7))
+  n, m = V.Estimar(p(FOREVER, 2263, 771), p(1, 1677.6, -4315.7))
   REVISA(n == nil and m == "sinRuta", "desde un mapa sin datos no dijo sinRuta")
   n, m = V.Estimar(p(1, 0, 0), {})
   REVISA(n == nil and m == "punto", "un destino sin lugar no dijo punto")
@@ -150,12 +153,12 @@ end)
 PASO("Un mapa solo de Forever que aprendiste: ya se llega", function()
   local d = P.Cuenta()
   local antes = #d.saltos
-  d.saltos[#d.saltos + 1] = { a = p(1, -6937.6, -4881.1), b = p(2991, 2263, 771), visto = 2, viaje = 75, f = 3 }
+  d.saltos[#d.saltos + 1] = { a = p(1, -6937.6, -4881.1), b = p(FOREVER, 2263, 771), visto = 2, viaje = 75, f = 3 }
   P.RedCambio()
-  local t, m = V.Ruta(p(1, -7162.1, -3845.9), p(2991, 2300, 800))
+  local t, m = V.Ruta(p(1, -7162.1, -3845.9), p(FOREVER, 2300, 800))
   REVISA(t and tipos(t):find("aprendido", 1, true), "al mapa de Forever no hay ruta aprendida: " .. tostring(m) .. " [" .. tipos(t) .. "]")
   -- Solo de ida: la vuelta no existe hasta verla.
-  local n = V.Estimar(p(2991, 2300, 800), p(1, -7162.1, -3845.9))
+  local n = V.Estimar(p(FOREVER, 2300, 800), p(1, -7162.1, -3845.9))
   REVISA(n == nil, "un salto aprendido de ida se usó de vuelta")
   while #d.saltos > antes do table.remove(d.saltos) end
   P.RedCambio()

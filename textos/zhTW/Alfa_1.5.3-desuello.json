@@ -1,0 +1,13 @@
+{
+  "Una vuelta por %d cotos: al desollar %d en uno, la flecha te lleva al siguiente. Clic en la flecha para saltar uno.": "一圈 %d 個獵場的狩獵路線：在一處剝完 %d 隻後，箭頭會帶你去下一處。點擊箭頭可跳過一處。",
+  "Coto %d de %d: bestias para desollar en %s": "獵場 %d/%d：%s 可剝皮的生物",
+  "Buena caza aquí. Vamos al siguiente coto (%d de %d).": "這裡收穫不錯。去下一個獵場（%d/%d）。",
+  "Aquí ya no queda mucho. Vamos al siguiente coto (%d de %d).": "這裡剩得不多了。去下一個獵場（%d/%d）。",
+  "Voy al siguiente coto (%d de %d).": "前往下一個獵場（%d/%d）。",
+  "Paraste la vuelta de caza.": "你停止了狩獵路線。",
+  "La flecha ya no sigue tu vuelta de caza.": "箭頭不再跟隨你的狩獵路線。",
+  "Parar la vuelta": "停止路線",
+  "nivel %d": "%d級",
+  "En %s ya casi nada te da puntos. Ahora te conviene %s (criaturas de %s).": "在%s幾乎已經得不到點數了。現在更適合去%s（%s的生物）。",
+  "Ya te dan puntos criaturas nuevas. Ahora te conviene %s (criaturas de %s).": "新的生物已經能給你點數了。現在更適合去%s（%s的生物）。"
+}

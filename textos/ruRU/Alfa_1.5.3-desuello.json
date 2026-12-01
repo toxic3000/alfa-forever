@@ -1,0 +1,13 @@
+{
+  "Una vuelta por %d cotos: al desollar %d en uno, la flecha te lleva al siguiente. Clic en la flecha para saltar uno.": "Охотничий круг по %d местам: когда снимешь шкуры с %d в одном, стрелка поведёт к следующему. Щёлкни по стрелке, чтобы пропустить место.",
+  "Coto %d de %d: bestias para desollar en %s": "Место %d из %d: существа для снятия шкур — %s",
+  "Buena caza aquí. Vamos al siguiente coto (%d de %d).": "Хорошая охота. Идём к следующему месту (%d из %d).",
+  "Aquí ya no queda mucho. Vamos al siguiente coto (%d de %d).": "Здесь почти ничего не осталось. Идём к следующему месту (%d из %d).",
+  "Voy al siguiente coto (%d de %d).": "Иду к следующему месту (%d из %d).",
+  "Paraste la vuelta de caza.": "Ты остановил охотничий круг.",
+  "La flecha ya no sigue tu vuelta de caza.": "Стрелка больше не ведёт по твоему охотничьему кругу.",
+  "Parar la vuelta": "Остановить круг",
+  "nivel %d": "уровень %d",
+  "En %s ya casi nada te da puntos. Ahora te conviene %s (criaturas de %s).": "В локации %s почти ничего уже не даёт очков. Теперь тебе лучше в %s (существа: %s).",
+  "Ya te dan puntos criaturas nuevas. Ahora te conviene %s (criaturas de %s).": "Новые существа уже дают тебе очки. Теперь тебе лучше в %s (существа: %s)."
+}

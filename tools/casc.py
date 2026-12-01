@@ -14,6 +14,8 @@ descripción pública del formato.
 
 Uso suelto:  python -I tools/casc.py [id|ruta]   (dice el tamaño y los primeros bytes)
              python -I tools/casc.py mapa 0 1 2991   (el WDT de cada mapa, de Map.db2; 1.5.2)
+             python -I tools/casc.py tablas [--buscar] [TaxiPathNode ...]   (1.5.3: las DB2 por su
+                 nombre: la raíz no trae nombres, pero cada DB2 guarda el hash del suyo)
 """
 import os
 import struct
@@ -294,9 +296,96 @@ class Casc:
         fila = self.tabla(MAP_DB2).get(mapa)
         return fila[MAP_WDT] if fila else None
 
+    # -- tablas por su nombre (1.5.3) ----------------------------------------
+    def hash_de(self, fid):
+        """El hash del nombre de la tabla que guarda la cabecera de una DB2 (WDC5) | None."""
+        cab = self._cabeza(fid)
+        if cab and cab[:4] == b"WDC5" and len(cab) >= 156:
+            return struct.unpack_from("<I", cab, 136 + 16)[0]
+        return None
+
+    def _cabeza(self, fid, n=200):
+        """Los primeros bytes de un archivo, sin desempacarlo entero (solo el primer trozo)."""
+        cks = [self.por_id.get(fid)] + self.otras.get(fid, [])
+        for ck in cks:
+            ek = ck is not None and self.codif.get(ck)
+            e = ek and self.indice.get(ek[:9])
+            if not e:
+                continue
+            a, off, largo = e
+            f = self._archivo(a)
+            f.seek(off + 30)
+            d = f.read(min(largo - 30, 8192))
+            if d[:4] != b"BLTE":
+                return None
+            tc = struct.unpack_from(">I", d, 4)[0]
+            t = d[8:] if tc == 0 else d[tc:]
+            if t[:1] == b"N":
+                return t[1:1 + n]
+            if t[:1] == b"Z":
+                try:
+                    return zlib.decompressobj().decompress(t[1:], n)
+                except zlib.error:
+                    return None
+            return None
+        return None
+
+    def buscar_tabla(self, nombre):
+        """Recorre la raíz entera (~2 min) buscando la DB2 cuyo hash de nombre es el de `nombre`."""
+        h = hash_tabla(nombre)
+        for fid in sorted(set(self.por_id) | set(self.otras)):
+            if self.hash_de(fid) == h:
+                return fid
+        return None
+
+    def tabla_por_nombre(self, nombre):
+        """Una tabla del juego por su nombre («TaxiPathNode»): la raíz no trae nombres de archivo, pero
+        cada DB2 guarda el hash de su nombre (SStrHash). TABLAS da el FileDataID de este cliente
+        (encontrado así, con `casc.py tablas --buscar`); se confirma con su hash y, si una
+        actualización del juego lo movió, se busca otra vez. -> {id: [valores]}"""
+        fid = TABLAS.get(nombre)
+        if fid is None or self.hash_de(fid) != hash_tabla(nombre):
+            fid = self.buscar_tabla(nombre)
+            if fid is None:
+                raise KeyError("el juego no trae la tabla %s" % nombre)
+            TABLAS[nombre] = fid
+        return self.tabla(fid)
+
 
 MAP_DB2 = 1349477   # DBFilesClient/Map.db2
 MAP_WDT = 21        # su campo WdtFileDataID (Azeroth 775971, Kalimdor 782779: `casc.py mapa 0 1` lo confirma)
+
+# 1.5.3: las tablas que leen las herramientas de Alfa, con su FileDataID en el cliente 1.60.1 de
+# Forever. Salieron de recorrer la raíz y comparar el hash de nombre de cada DB2 con hash_tabla();
+# tabla_por_nombre() lo confirma cada vez (y busca de nuevo si no coincide).
+TABLAS = {
+    "Map": 1349477,
+    "TaxiNodes": 1068100,
+    "TaxiPath": 1067802,
+    "TaxiPathNode": 1000437,
+    "AreaTrigger": 1354401,
+    "AreaTable": 1353545,
+    "UiMap": 1957206,
+    "GameObjects": 841620,
+}
+
+_SSTR = (0x486E26EE, 0xDCAA16B3, 0xE1918EEF, 0x202DAFDB, 0x341C7DC7, 0x1C365303, 0x40EF2D37, 0x65FD5E49,
+         0xD6057177, 0x904ECE93, 0x1C38024F, 0x98FD323B, 0xE3061AE7, 0xA39B0FA1, 0x9797F25F, 0xE4444563)
+
+
+def hash_tabla(nombre):
+    """El hash de nombre que guarda cada DB2 en su cabecera (SStrHash: mayúsculas, semilla 0x7FED7FED).
+    Comprobado contra el juego: «Map» da el de Map.db2 (bd84cd62)."""
+    semilla, corre = 0x7FED7FED, 0xEEEEEEEE
+    for ch in nombre.upper().replace("/", "\\").encode("ascii"):
+        semilla = ((_SSTR[ch >> 4] - _SSTR[ch & 0xF]) & 0xFFFFFFFF) ^ ((corre + semilla) & 0xFFFFFFFF)
+        corre = (ch + semilla + 33 * corre + 3) & 0xFFFFFFFF
+    return semilla or 1
+
+
+def flotante(v):
+    """Un campo de 32 bits leído como número con decimales (las posiciones de las DB2)."""
+    return struct.unpack("<f", struct.pack("<I", v & 0xFFFFFFFF))[0]
 
 
 def leer_wdc5(d):
@@ -354,6 +443,9 @@ def leer_wdc5(d):
                     x = struct.unpack_from("<%dI" % a3, pallet, palofs[i] + 4 * a3 * x)
                 elif st == 2:
                     x = None
+                elif st == 0 and bits > 32 and bits % 32 == 0:
+                    # 1.5.3: un arreglo en línea (Pos[3] de TaxiNodes y TaxiPathNode): cada valor aparte
+                    x = tuple((x >> (32 * k)) & 0xFFFFFFFF for k in range(bits // 32))
                 fila.append(x)
             rid = ids[r] if ids else fila[idindex]
             for i, f in enumerate(fsi):
@@ -371,6 +463,14 @@ def main():
     c = Casc()
     print("versión", c.version, "| índice", len(c.indice), "| encoding", len(c.codif),
           "| raíz", len(c.por_id), "ids,", len(c.por_nombre), "con nombre")
+    if sys.argv[1:2] == ["tablas"]:
+        # python -I tools/casc.py tablas [--buscar] [Nombre ...]  -> el FileDataID de cada tabla (1.5.3)
+        buscar = "--buscar" in sys.argv
+        for n in [a for a in sys.argv[2:] if a != "--buscar"] or sorted(TABLAS):
+            fid = c.buscar_tabla(n) if buscar else TABLAS.get(n)
+            bien = fid is not None and c.hash_de(fid) == hash_tabla(n)
+            print("%-14s %08x -> %s %s" % (n, hash_tabla(n), fid, "(confirmada)" if bien else "(no coincide: --buscar)"))
+        return
     if sys.argv[1:2] == ["mapa"]:
         # python -I tools/casc.py mapa 0 1 2991  -> el WDT de cada mapa (de Map.db2)
         for m in sys.argv[2:]:

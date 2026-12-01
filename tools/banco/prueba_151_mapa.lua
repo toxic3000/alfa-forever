@@ -140,6 +140,12 @@ PASO("3b. el mapa del juego no vuelve a vestir los pines que no cambiaron", func
   mapa.GetGlobalAlpha = function() return 1 end
   mapa.GetPinFrameLevelsManager = function() return { GetValidFrameLevel = function() return 50 end } end
   Pn._MapaDePrueba(mapa)
+  -- 1.5.3: los pines que ya pone Alfa en Durotar (otras capas) no cuentan; se dicen si sobran.
+  TIEMPO(1)
+  local base = Pn._Mundo().n
+  local deAntes = {}
+  for k = 1, base do local l = Pn._Mundo().lista[k] deAntes[#deAntes + 1] = tostring(l and l.p and l.p.icon) end
+  print("PINES DE ANTES en 1411: " .. base .. " " .. table.concat(deAntes, ", "))
   local muchos = {}
   for i = 1, 60 do muchos[i] = { map = 1411, x = i, y = 50, icon = "map:pin" } end
   Pn.Capa("prueba.151.a", muchos, { mundo = true, minimapa = false })
@@ -150,7 +156,7 @@ PASO("3b. el mapa del juego no vuelve a vestir los pines que no cambiaron", func
     Pn.Capa("prueba.151.b", { { map = 1411, x = 70, y = 70, icon = "map:pin" } }, { mundo = true, minimapa = false })
     TIEMPO(1)
   end)
-  REVISA(Pn._Mundo().n == 61, "no salieron los 61 pines en el mapa del juego: " .. tostring(Pn._Mundo().n))
+  REVISA(Pn._Mundo().n == base + 61, ("no salieron los 61 pines en el mapa del juego: %d (más %d de antes)"):format(Pn._Mundo().n - base, base))
   REVISA(n <= 2, ("al poner un pin en otra capa se volvieron a vestir %d pines"):format(n))
   Pn.Limpiar("prueba.151.a")
   Pn.Limpiar("prueba.151.b")

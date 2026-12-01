@@ -2304,6 +2304,9 @@ M.EN["Tú eliges cuánto te platico: «Acompáñame», «Lo importante» o «Cua
 
 -- 1.5.1: «Lo nuevo para ti» de la 1.5.1
 M.EN["La flecha te sigue aunque la escondas, ya no se regresa sola cuando pides el siguiente lugar y busca su camino sin tropezarse."] = "The arrow keeps track of you even when hidden, no longer snaps back when you ask for the next spot, and finds its path without stumbling."
+M.EN["«Subir Desuello» ahora hace una vuelta de caza: al desollar unas cuantas en un lugar, te llevo al siguiente."] = "\"Level Skinning\" now makes a hunting loop: after you skin a few at one spot, I take you to the next."
+M.EN["Aprendo en el juego qué bestias propias de Forever se desuellan y las sumo a tu caza."] = "I learn in game which of Forever's own beasts can be skinned and add them to your hunt."
+M.EN["«Llévame» ya llega a la Isla Zephras: te llevo a la nave de Mulgore o a la del Bosque de Argénteos."] = "\"Take me to\" now reaches Zephras Isle: I take you to the airship in Mulgore or in Silverpine Forest."
 M.EN["Nuevo: «Subir Desuello». Te digo en qué zona hay más bestias que todavía te dan puntos y te llevo a donde hay más juntas."] = "New: \"Level Skinning\". I'll tell you which zone has the most beasts that still give you points and take you to where most of them are together."
 M.EN["Si a un lugar no se llega a pie desde donde estás, la flecha lo sabe al instante y te lleva por otro lado."] = "If a place can't be reached on foot from where you are, the arrow knows right away and takes you another way."
 M.EN["La Isla Zephras ya tiene su mapa a pie: la flecha rodea cerros y agua también ahí."] = "Zephras Isle now has its walking map: the arrow goes around hills and water there too."

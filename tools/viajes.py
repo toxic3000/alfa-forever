@@ -3,6 +3,7 @@
 Uso (desde la raíz; antes `python -I tools/fuentes.py`):
   python -I tools/viajes.py            arma src/Alfa_Viajes/ y dice cuánto pesa
   python -I tools/viajes.py --ver      solo cuenta (no escribe)
+  python -I tools/viajes.py --sin-juego   sin leer el juego instalado (sin los transportes de Forever)
 
 Sale src/Alfa_Viajes/ (se carga al pedirlo, como Alfa_Datos; lo lee motor/Alfa/Viaje/Datos.lua):
   Nodos.lua        maestros de vuelo: id del juego, continente, yardas del mundo, facción (y la clase si es de una sola)
@@ -24,6 +25,8 @@ De dónde sale cada cosa:
     areatrigger_tavern (las posadas).
   - CMaNGOS Classic-DB (GPL-3.0): ai_playerbot_travelnode + _link + _path (la red a pie,
     los vuelos directos con sus yardas y los muelles de los barcos).
+  - El juego instalado (1.5.3, tools/casc.py: TaxiPath y TaxiPathNode): los transportes de Forever a
+    un mapa nuevo (las naves de la Isla Zephras), solo números (las paradas y su camino).
 Lo que el juego dice en vivo (vuelos que conoces, tiempos medidos, salidas de barco,
 lo que solo tiene Forever) lo aprende Alfa al jugar (motor/Alfa/Viaje/Aprende.lua).
 """
@@ -76,6 +79,18 @@ TRANVIA_ID = 176080              # un carro del tranvía (para nombrarlo)
 TRANVIA_PERIODO = 120000         # ms entre carros en un mismo andén (se aprende al jugar)
 # Hechizos de viaje de clase (la piedra de hogar no: va a la posada).
 HECHIZOS = (3561, 3562, 3563, 3565, 3566, 3567, 18960)
+
+# 1.5.3: lo que solo tiene Forever y el juego instalado sí dice (tools/casc.py, DBFilesClient/TaxiPath y
+# TaxiPathNode): los transportes que van a un mapa de fuera de los continentes (la Isla Zephras, 2991).
+# Un transporte del juego es un camino de TaxiPath sin maestro de vuelo de salida ni de llegada, con sus
+# puntos en TaxiPathNode (mapa, lugar, banderas: 1 salto, 2 parada; y los segundos de cada parada).
+# Su velocidad no viaja al cliente: la de todos los barcos y zepelines de VMaNGOS (gameobject_template
+# data1 = 30 yd/s, data2 = 1 yd/s² de aceleración); con ella el período de los seis de la época clásica
+# sale entre 3 y 6 % largo contra el de VMaNGOS (las curvas del camino se recortan): AJUSTE_JUEGO lo
+# corrige (la mediana). Lo que Alfa mide al viajar (Aprende.lua) manda después.
+VEL_JUEGO, ACEL_JUEGO, AJUSTE_JUEGO = 30.0, 1.0, 0.955
+VUELA_JUEGO = 20.0  # yardas de alto que sube y baja un camino: va por el aire (zepelín). Los barcos de la época
+                    # clásica van a 0-2 yd del agua; los zepelines, entre 49 y 328 yd; las naves de la isla, ~690
 
 
 def abrir(base: str) -> sqlite3.Connection:
@@ -340,8 +355,9 @@ La lee `motor/Alfa/Viaje/Datos.lua` (AlfaViaje) la primera vez que algo pide una
 
 Solo números, lugares y relaciones (ids, coordenadas del mundo en yardas, qué vuelo sale
 de dónde, cada cuánto pasa un barco, a dónde lleva un portal). Ningún texto de Blizzard:
-los nombres los da el juego. Lo que solo tiene WoW Forever (barcos y vuelos nuevos) lo
-aprende Alfa al jugar.
+los nombres los da el juego. Las naves de la Isla Zephras (lo nuevo de WoW Forever) salen
+del juego instalado (sus paradas, de TaxiPathNode, con tools/casc.py). Lo demás que solo
+tiene Forever (barcos y vuelos nuevos) lo aprende Alfa al jugar.
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.
 """
@@ -395,6 +411,57 @@ def elevadores(v, c, nodos, tramos):
     return out
 
 
+def transportes_del_juego():
+    """1.5.3: los transportes de Forever a un mapa fuera de los continentes (la Isla Zephras), del juego
+    instalado: cada camino de TaxiPath sin maestro de vuelo (un transporte) con puntos en dos mapas, uno
+    de ellos nuevo, y una parada (bandera 2) en cada mapa. Su id en la red es el del camino (TaxiPath:
+    el objeto del transporte no viaja al cliente). -> [{ id, tipo, periodo, f, a, b, viaje }]"""
+    sys.path.insert(0, str(RAIZ / "tools"))
+    from casc import Casc, flotante
+    c = Casc()
+    caminos = c.tabla_por_nombre("TaxiPath")      # id, de, a, costo
+    puntos = c.tabla_por_nombre("TaxiPathNode")   # lugar[3], id, camino, orden, mapa, banderas, segundos, ...
+    por = defaultdict(list)
+    for r in puntos.values():
+        por[r[2]].append((r[3], r[4], tuple(flotante(v) for v in r[0]), r[5], r[6]))
+    out = []
+    for camino, ns in sorted(por.items()):
+        fila = caminos.get(camino)
+        if fila and (fila[1] or fila[2]):
+            continue  # un vuelo de un maestro a otro
+        ns.sort()
+        mapas = {n[1] for n in ns}
+        if len(mapas) < 2 or mapas <= set(CONTINENTES):
+            continue  # (los de entre continentes de la época clásica ya vienen de VMaNGOS)
+        paradas = [i for i, n in enumerate(ns) if n[3] & 2]
+        if len(paradas) != 2 or ns[paradas[0]][1] == ns[paradas[1]][1]:
+            print(f"  (transporte del juego {camino}: {len(paradas)} paradas en {sorted(mapas)}; no se usa)")
+            continue
+        largo = len(ns)
+
+        def tramo(i, j):
+            """Segundos de la parada i a la j por el camino (arranca y frena una vez; un salto o un
+            cambio de mapa no se recorre)."""
+            yardas, k = 0.0, i
+            while k != j:
+                a, b = ns[k], ns[(k + 1) % largo]
+                if a[1] == b[1] and not a[3] & 1:
+                    yardas += math.dist(a[2], b[2])
+                k = (k + 1) % largo
+            return yardas / VEL_JUEGO + VEL_JUEGO / ACEL_JUEGO
+
+        p, q = paradas
+        if ns[p][1] not in CONTINENTES:
+            p, q = q, p  # el lado «a», el del continente
+        ida, vuelta = tramo(p, q), tramo(q, p)
+        periodo = (ida + vuelta + ns[p][4] + ns[q][4]) * AJUSTE_JUEGO
+        alto = max(n[2][2] for n in ns) - min(n[2][2] for n in ns)
+        out.append({"id": camino, "tipo": 2 if alto > VUELA_JUEGO else 1, "periodo": round(periodo * 1000), "f": 3,
+                    "a": (ns[p][1], ns[p][2][0], ns[p][2][1]), "b": (ns[q][1], ns[q][2][0], ns[q][2][1]),
+                    "viaje": round((ida + vuelta) / 2 * AJUSTE_JUEGO)})
+    return out
+
+
 def armar():
     v, c = abrir("vmangos"), abrir("cmangos")
     taxis = nodos_de_vuelo(v)
@@ -403,6 +470,12 @@ def armar():
     plant = plantillas_de(v)
     usados = set(vu) | {b for a in vu for b in vu[a]}
     tr = transportes(v, nodos, tramos, plant)
+    if "--sin-juego" not in sys.argv:
+        try:
+            tr += transportes_del_juego()
+        except (OSError, SystemExit, KeyError) as e:
+            raise SystemExit(f"No pude leer el juego instalado ({e}): tools/casc.py (ALFA_JUEGO_RAIZ). "
+                             "Sin él, --sin-juego (y la Isla Zephras se queda sin transportes).")
     po = portales(v, plant)
     pos = posadas(v, plant)
     he = hechizos(v, c)
