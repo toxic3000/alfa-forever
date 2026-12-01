@@ -4,11 +4,11 @@ Generado por `python -I tools/listo.py` (se reescribe) desde `tools/banco/refere
 secciones «Revisar en el juego» de las notas (1.4.7 a 1.5.0). Se marca en
 `tools/banco/referencia/revisado_en_juego.json` con el id (`{"j01": "ok"}` o `{"j01": "falla: qué pasó"}`).
 
-## Las 15 que solo el juego puede probar (0 de 15 revisadas; bloquean)
+## Las 15 que solo el juego puede probar (1 de 15 revisadas; bloquean)
 
 1. [ ] `j01` Mapa de Alfa: de fábrica, el terreno del minimapa como en la 1.4.6 (sin rayas entre mosaicos, orillas suaves hacia el agua, ciudades encima, nombres de salidas sin encimarse) y de cerca nada estirado ni borroso; con «Clásico» en el engrane, las zonas como su tierra (sin rectángulos encimados).  
    _Por qué en el juego:_ Error visto por Toxic (y su pedido: el mapa como en la 1.4.6 o mejor); los mosaicos del minimapa, el arte del mapa y las máscaras de verdad solo están en el juego. (el banco ya lo cubre en `prueba_150_terreno.lua`; falta verlo de verdad)
-2. [ ] `j02` Flecha: a un objetivo cercano va por donde se camina: rodea cerros y riscos, cruza por el puente, entra por la puerta (Menethil, Orgrimmar) y sube en el elevador (Cima del Trueno); prefiere el camino; sin vuelos absurdos (como a Colina del Centinela desde Los Humedales).  
+2. [x] `j02` Flecha: a un objetivo cercano va por donde se camina: rodea cerros y riscos, cruza por el puente, entra por la puerta (Menethil, Orgrimmar) y sube en el elevador (Cima del Trueno); prefiere el camino; sin vuelos absurdos (como a Colina del Centinela desde Los Humedales).  
    _Por qué en el juego:_ Error visto por Toxic dos veces («te manda por lugares que no son»); el mapa a pie (Senderos) sale del terreno del juego y las respuestas de C_Map son del juego. (el banco ya lo cubre en `prueba_150_rutas_sanas.lua, prueba_150_senderos.lua`; falta verlo de verdad)
 3. [ ] `j03` Morir, liberar y revivir en tu cuerpo: la flecha deja «Vuelve a tu cuerpo» y vuelve a lo que seguías.  
    _Por qué en el juego:_ Error visto por Toxic; el orden real de PLAYER_ALIVE/PLAYER_UNGHOST ya está en el banco, falta verlo con la flecha de verdad. (el banco ya lo cubre en `prueba_129_lya.lua`; falta verlo de verdad)
@@ -41,30 +41,30 @@ secciones «Revisar en el juego» de las notas (1.4.7 a 1.5.0). Se marca en
 
 | nota | prueba | estado |
 |---|---|---|
-| `bd3b4be9` Al entrar: Hoy no dice «Tus bolsas están llenas» si no lo están. (visto en el juego (1.5.0)) | `prueba_150_bolsas_sin_datos.lua` | bien |
-| `638a58c3` `UNIT_HEALTH` con `RegisterUnitEvent` en Forever (si el cliente no lo tuviera, cae a `RegisterEvent`). (notas-1.4.7/c.md) | `prueba_131_nucleo.lua` | bien |
-| `2476a267` Al final de mi prueba, el anuncio de nivel (`AlfaAnuncio`) toma el clic con alfa 0 unos segundos (antes de los 20 s): mirar `Kit/Anuncio.lua (notas-1.4.9/c.md) | `prueba_141_raton.lua` | bien |
-| `ed03d3db` Soltar Mayús muchas veces seguidas no da tirones (la guardia del ratón corre una vez cada 0,5 s). (notas-1.4.7/g.md) | `prueba_141_raton.lua` | bien |
-| `aac2e95d` El «‹» de la ventana: su globo «Volver a … (Alt+←)». (notas-1.4.7/c.md) | `prueba_botones.lua` | bien |
-| `33712bc5` `/alfa teclas`: la sección «Con el ratón» al final, sin textos cortados. (notas-1.4.7/c.md) | `prueba_letras.lua` | bien |
-| `4ae7a471` El «⋯» del rastreador: que no tape «PASO N · AHORA» en otros idiomas (le deja 22 px). (notas-1.4.8/a.md) | `prueba_letras.lua` | bien |
-| `3248f78b` La cabecera de Bolsas angosta y ancha (nombres que aparecen y desaparecen sin cortar el título) y el globo de la leyenda. (notas-1.4.9/d.md) | `prueba_letras.lua` | bien |
-| `d228590e` `/alfa conseguir` sin nada: los tres ejemplos bajo el buscador, que no se corten en otros idiomas. (notas-1.4.7/a.md) | `prueba_150_idiomas.lua` | bien |
-| `69903a4e` Menú de Alfa (clic derecho al lobo del minimapa, Esc → Alfa): «30 min de calma» / «Quitar la calma». (notas-1.4.7/f.md) | `prueba_botones.lua` | bien |
-| `76afd0b9` `/alfa errores`: abre la ventana; «Copiar» deja el texto seleccionado (Ctrl+C); `/alfa errores borrar`. (notas-1.4.7/g.md) | `prueba_botones.lua` | bien |
-| `c7454b4b` En combate: «Llévame a…» / «Misiones grises» / «Abandonar misión» dicen que esperan y lo hacen al terminar. (notas-1.4.8/a.md) | `serie150_pelea.lua` | bien |
-| `1dda16d3` En combate: «Aplicar», ver el equipo de otro y «Buscar equipo» se hacen al terminar la pelea. (notas-1.4.8/d.md) | `serie150_pelea.lua` | bien |
-| `3f07fae2` Recolección: «Llévame» montado dice «montado» y el tiempo de tu montura; «Subir» en combate espera a que termine la pelea. (notas-1.4.9/b.md) | `serie150_pelea.lua` | bien |
-| `2b3fa49b` Salir de una pelea larga con muchas cosas en espera (banda): sin tirón; lo que esperaba sale en los cuadros siguientes. (notas-1.4.8/g.md) | `serie150_pelea.lua` | bien |
-| `af96b672` Cambiar de página: el fundido y el deslizamiento corto de siempre; con «Menos movimiento», solo el fundido. (notas-1.4.8/f.md) | `prueba_botones.lua` | bien |
-| `c260dc60` Clic derecho en un interruptor de Ajustes del Kit: vuelve a como venía y sale «Deshacer». (notas-1.4.9/g.md) | `prueba_botones.lua` | bien |
-| `bae46f68` Quitar una meta en Mis planes → «Deshacer». (notas-1.4.9/a.md) | `prueba_150_planes.lua` | bien |
-| `0fb2e5cf` Ajustes del Kit: clic en el nombre de un interruptor lo cambia; una hija apagada dice qué prender; lo nuevo lleva «Nuevo» y se encuentra bus (notas-1.4.8/g.md) | `prueba_botones.lua` | bien |
-| `5b1a826e` Mapa de Alfa: las zonas se ven como su tierra (sin rectángulos encimados) y de cerca no se ve el continente estirado y borroso. (visto en el juego (1.5.0)) | `prueba_150_mapa_aspecto.lua` | bien |
-| `a7a037d0` Flecha: a un objetivo cercano va derecho (sin vuelos absurdos, como a Colina del Centinela desde Los Humedales). (visto en el juego (1.5.0)) | `prueba_150_rutas_sanas.lua` | bien |
-| `28378a77` Morir y revivir en tu cuerpo: la flecha deja «Vuelve a tu cuerpo» y vuelve a lo que seguías. (visto en el juego (1.5.0)) | `prueba_129_lya.lua` | bien |
-| `9cd4a3d5` Enciclopedia: abre rápido y su ventana queda en su lugar (sin moverse ni salirse). (visto en el juego (1.5.0)) | `prueba_150_enciclopedia_abrir.lua` | bien |
-| `e7f3b568` Bolsas abiertas y botín en pelea: ningún «Alfa_Bolsas se ha bloqueado de una acción…». (visto en el juego (1.5.0)) | `prueba_150_bolsas_pelea.lua` | bien |
+| `bd3b4be9` Al entrar: Hoy no dice «Tus bolsas están llenas» si no lo están. (visto en el juego (1.5.0)) | `prueba_150_bolsas_sin_datos.lua` | sin correr |
+| `638a58c3` `UNIT_HEALTH` con `RegisterUnitEvent` en Forever (si el cliente no lo tuviera, cae a `RegisterEvent`). (notas-1.4.7/c.md) | `prueba_131_nucleo.lua` | sin correr |
+| `2476a267` Al final de mi prueba, el anuncio de nivel (`AlfaAnuncio`) toma el clic con alfa 0 unos segundos (antes de los 20 s): mirar `Kit/Anuncio.lua (notas-1.4.9/c.md) | `prueba_141_raton.lua` | sin correr |
+| `ed03d3db` Soltar Mayús muchas veces seguidas no da tirones (la guardia del ratón corre una vez cada 0,5 s). (notas-1.4.7/g.md) | `prueba_141_raton.lua` | sin correr |
+| `aac2e95d` El «‹» de la ventana: su globo «Volver a … (Alt+←)». (notas-1.4.7/c.md) | `prueba_botones.lua` | sin correr |
+| `33712bc5` `/alfa teclas`: la sección «Con el ratón» al final, sin textos cortados. (notas-1.4.7/c.md) | `prueba_letras.lua` | sin correr |
+| `4ae7a471` El «⋯» del rastreador: que no tape «PASO N · AHORA» en otros idiomas (le deja 22 px). (notas-1.4.8/a.md) | `prueba_letras.lua` | sin correr |
+| `3248f78b` La cabecera de Bolsas angosta y ancha (nombres que aparecen y desaparecen sin cortar el título) y el globo de la leyenda. (notas-1.4.9/d.md) | `prueba_letras.lua` | sin correr |
+| `d228590e` `/alfa conseguir` sin nada: los tres ejemplos bajo el buscador, que no se corten en otros idiomas. (notas-1.4.7/a.md) | `prueba_150_idiomas.lua` | sin correr |
+| `69903a4e` Menú de Alfa (clic derecho al lobo del minimapa, Esc → Alfa): «30 min de calma» / «Quitar la calma». (notas-1.4.7/f.md) | `prueba_botones.lua` | sin correr |
+| `76afd0b9` `/alfa errores`: abre la ventana; «Copiar» deja el texto seleccionado (Ctrl+C); `/alfa errores borrar`. (notas-1.4.7/g.md) | `prueba_botones.lua` | sin correr |
+| `c7454b4b` En combate: «Llévame a…» / «Misiones grises» / «Abandonar misión» dicen que esperan y lo hacen al terminar. (notas-1.4.8/a.md) | `serie150_pelea.lua` | sin correr |
+| `1dda16d3` En combate: «Aplicar», ver el equipo de otro y «Buscar equipo» se hacen al terminar la pelea. (notas-1.4.8/d.md) | `serie150_pelea.lua` | sin correr |
+| `3f07fae2` Recolección: «Llévame» montado dice «montado» y el tiempo de tu montura; «Subir» en combate espera a que termine la pelea. (notas-1.4.9/b.md) | `serie150_pelea.lua` | sin correr |
+| `2b3fa49b` Salir de una pelea larga con muchas cosas en espera (banda): sin tirón; lo que esperaba sale en los cuadros siguientes. (notas-1.4.8/g.md) | `serie150_pelea.lua` | sin correr |
+| `af96b672` Cambiar de página: el fundido y el deslizamiento corto de siempre; con «Menos movimiento», solo el fundido. (notas-1.4.8/f.md) | `prueba_botones.lua` | sin correr |
+| `c260dc60` Clic derecho en un interruptor de Ajustes del Kit: vuelve a como venía y sale «Deshacer». (notas-1.4.9/g.md) | `prueba_botones.lua` | sin correr |
+| `bae46f68` Quitar una meta en Mis planes → «Deshacer». (notas-1.4.9/a.md) | `prueba_150_planes.lua` | sin correr |
+| `0fb2e5cf` Ajustes del Kit: clic en el nombre de un interruptor lo cambia; una hija apagada dice qué prender; lo nuevo lleva «Nuevo» y se encuentra bus (notas-1.4.8/g.md) | `prueba_botones.lua` | sin correr |
+| `5b1a826e` Mapa de Alfa: las zonas se ven como su tierra (sin rectángulos encimados) y de cerca no se ve el continente estirado y borroso. (visto en el juego (1.5.0)) | `prueba_150_mapa_aspecto.lua` | sin correr |
+| `a7a037d0` Flecha: a un objetivo cercano va derecho (sin vuelos absurdos, como a Colina del Centinela desde Los Humedales). (visto en el juego (1.5.0)) | `prueba_150_rutas_sanas.lua` | sin correr |
+| `28378a77` Morir y revivir en tu cuerpo: la flecha deja «Vuelve a tu cuerpo» y vuelve a lo que seguías. (visto en el juego (1.5.0)) | `prueba_129_lya.lua` | sin correr |
+| `9cd4a3d5` Enciclopedia: abre rápido y su ventana queda en su lugar (sin moverse ni salirse). (visto en el juego (1.5.0)) | `prueba_150_enciclopedia_abrir.lua` | sin correr |
+| `e7f3b568` Bolsas abiertas y botín en pelea: ningún «Alfa_Bolsas se ha bloqueado de una acción…». (visto en el juego (1.5.0)) | `prueba_150_bolsas_pelea.lua` | sin correr |
 | `9c60f76d` Curación en grupo: que alguien entre al grupo en plena pelea; al terminar, sus clics curan (y nada de «Alfa se ha bloqueado»). (notas-1.4.7/c.md) | `j07` | va en `j07` |
 | `7ed715e2` Mapa del juego (M): salidas de zona, portales, por descubrir, vuelos que faltan, peligros, misiones por color, entrenadores/provisiones y tu (notas-1.4.9/b.md) | `j08` | va en `j08` |
 | `b5a754c8` Minimapa: marcadores y salidas/portales cercanos; con el minimapa que gira y con uno cuadrado; en combate no atrapan clics. (notas-1.4.9/b.md) | `j08` | va en `j08` |
