@@ -34,6 +34,13 @@ local e = CARGA_RESULTADO and CARGA_RESULTADO.entrar or {}
 local ms, kb = e.ms or 1e9, e.kbAsignados or 1e9
 print(string.format("CARGA entrar: %.0f ms, %.0f KB asignados (la 1.4.6: %d ms, %d KB)", ms, kb, REF_MS, REF_KB))
 print("CARGA paquetes: " .. table.concat(pidio, ", "))
+do
+  local V = AlfaNucleo and AlfaNucleo.Viaje
+  local m = V and V.SenderosMedidas and V.SenderosMedidas()
+  if m then print(string.format("SENDEROS: cargar %.0f ms, %d búsquedas, %d halladas, %d nodos, %.0f ms buscando, %d pedazos", m.cargar or 0, m.buscadas, m.halladas, m.nodos, m.ms, m.pedazos)) end
+  local u = m and m.ultima
+  if u then print(string.format("SENDEROS última: mapa %d (%.0f, %.0f) -> (%.0f, %.0f), %.0f yd en línea recta, %s", u.mapa, u.x1, u.y1, u.x2, u.y2, math.sqrt((u.x2 - u.x1) ^ 2 + (u.y2 - u.y1) ^ 2), tostring(u.motivo or (u.yardas and string.format("%.0f yd", u.yardas))))) end
+end
 
 PASO("0. entrar elige la guía (como el juego) sin errores", function()
   REVISA(e.error == nil and #ERRORS == 0, "errores al entrar: " .. tostring(e.error or ERRORS[1]))

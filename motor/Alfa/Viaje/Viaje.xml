@@ -5,6 +5,7 @@
 	<Script file="Fabrica.lua"/>
 	<Script file="Textos.lua"/>
 	<Script file="Datos.lua"/>
+	<Script file="Senderos.lua"/>
 	<Script file="Ruta.lua"/>
 	<Script file="Aprende.lua"/>
 	<Script file="Velocidad.lua"/>

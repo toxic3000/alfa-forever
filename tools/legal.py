@@ -60,6 +60,9 @@ AVISOS = [
     ("Alfa_Viajes/LICENSE-VMaNGOS.txt", "la red de viaje propia de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa_Viajes/LICENSE-CMaNGOS.md", "la red de viaje propia de Alfa: CMaNGOS Classic-DB (GPL-3.0)"),
     ("Alfa_Viajes/COPYRIGHT-CMaNGOS.md", "el aviso de CMaNGOS sobre el material de Blizzard (viajes)"),
+    # 1.5.0 (Senderos, el mapa a pie propio): del terreno del juego instalado; los elevadores, de VMaNGOS.
+    ("Alfa_Senderos_Este/LICENSE-VMaNGOS.txt", "el mapa a pie de Alfa (Reinos del Este): los elevadores, de VMaNGOS (GPL-2.0 o posterior)"),
+    ("Alfa_Senderos_Kalimdor/LICENSE-VMaNGOS.txt", "el mapa a pie de Alfa (Kalimdor): los elevadores, de VMaNGOS (GPL-2.0 o posterior)"),
     # 1.5.0 (paquete 5): Mundo sin OpenMap; sus servicios, de VMaNGOS.
     ("Alfa_Mundo/LICENSE-VMaNGOS.txt", "los servicios del mapa de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
     # 1.5.0 (el mapa como en la 1.4.6, pedido de Toxic): el terreno volvió; su tabla de mosaicos
@@ -176,6 +179,8 @@ TERCEROS = [
     ("src/Alfa_Datos_Objetos/*.lua", "src/Alfa_Datos_Objetos/LICENSE-VMaNGOS.txt", "catálogo de objetos de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Viajes/*.lua", "src/Alfa_Viajes/LICENSE-CMaNGOS.md", "red de viaje propia de Alfa desde CMaNGOS (GPL-3.0)"),
     ("src/Alfa_Viajes/*.lua", "src/Alfa_Viajes/LICENSE-VMaNGOS.txt", "red de viaje propia de Alfa desde VMaNGOS (GPL-2.0 o posterior)"),
+    ("src/Alfa_Senderos_Este/*.lua", "src/Alfa_Senderos_Este/LICENSE-VMaNGOS.txt", "mapa a pie de Alfa: elevadores desde VMaNGOS (GPL-2.0 o posterior)"),
+    ("src/Alfa_Senderos_Kalimdor/*.lua", "src/Alfa_Senderos_Kalimdor/LICENSE-VMaNGOS.txt", "mapa a pie de Alfa: elevadores desde VMaNGOS (GPL-2.0 o posterior)"),
 
     # 1.5.0 (oleada 2): las guías propias (tools/guias.py)
     *[(f"src/{p}/*.lua", f"src/{p}/{lic}", f"guías de Alfa ({p}) desde {base}")

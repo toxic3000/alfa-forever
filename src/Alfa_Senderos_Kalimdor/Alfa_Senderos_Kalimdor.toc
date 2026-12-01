@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r - Senderos (Kalimdor)
+## Notes: El mapa a pie de Alfa en Kalimdor: por dónde se camina, hecho con el terreno del juego.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa
+## LoadOnDemand: 1
+## Category: Alfa
+
+Mapa1_1.lua
+Mapa1_2.lua
+Mapa1_3.lua
+Mapa1_4.lua

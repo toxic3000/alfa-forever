@@ -63,6 +63,10 @@ Contestar con calma y rápido, y quitar lo que pidan aunque creamos tener razón
 
 Al actualizar, el instalador y `tools/instalar.py` quitan de AddOns las carpetas de antes (con copia: `respaldos/AddOns-viejas-<fecha>.zip`, o `%LOCALAPPDATA%\AlfaInstalador\respaldos` en el instalador), y en el juego `Alfa_Nucleo/Viejas.lua` apaga la que siga encendida (nunca borra archivos).
 
+## El mapa a pie propio: Senderos (1.5.0)
+
+La flecha camina por `Alfa_Senderos_Este` y `Alfa_Senderos_Kalimdor` (uno por continente, a pedido). Los arma `python -I tools/senderos.py extraer|unir|empacar` desde el **juego instalado en la PC de quien construye**: `tools/casc.py` lee (solo leer) el almacén CASC del cliente de WoW Forever, y `tools/senderos_*.py` sacan del terreno (alturas, huecos, agua y lava) y de los triángulos de colisión de edificios y objetos **dónde se puede pisar**. Lo que viaja son números propios: qué celdas de 8,33 yd se pisan, con cuáles se unen y la altura de los pisos donde hay varios. No viaja ningún archivo del juego (ni texturas, ni modelos, ni terreno) ni nada de otros addons o sitios web: el mapa a pie de la 1.4.6 (Polestar_Nav: Shortest Path Forever y los mapas de Leffe) no se usa ni se copia; en `upstream/` solo sirve para comparar en pruebas locales. Los elevadores (se mueven, no están en el terreno) se unen con su lista de `Alfa_Viajes` (VMaNGOS, GPL-2.0 o posterior): por eso cada paquete lleva `LICENSE-VMaNGOS.txt` (`tools/legal.py` lo pide). Pruebas: `tools/banco/prueba_150_senderos.lua`; calidad contra los caminos de los bots de CMaNGOS: `python -I tools/senderos_revisar.py [0|1] [--comparar]`.
+
 ## Texturas propias (1.5.0, oleada 3)
 
 Hasta la 1.4.9 los glifos, aros, brillos, pines, la flecha (plana, 3D y los dardos), el reloj de arena, las medallas del mapa y las piezas de nueve partes (`shadow`, `veil-soft`) venían de Polestar (`Media/Map`, `Media/Nav`, `Media/UI`). Desde la 1.5.0 son de Alfa:

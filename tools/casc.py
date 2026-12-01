@@ -1,0 +1,285 @@
+"""Lee archivos del juego instalado (almacén CASC local de Blizzard), solo para leer.
+
+Alfa 1.5.0 (mapa a pie propio). toxic3000 / La Jauría. GPL-3.0.
+
+Alfa no copia ni empaqueta archivos del juego: de aquí solo salen los datos que
+las herramientas de Alfa derivan del terreno (dónde se puede caminar), igual que
+el juego lo sabe al mover a tu personaje. Código propio, escrito desde la
+descripción pública del formato.
+
+    from casc import Casc
+    c = Casc()                       # el producto «wowf» (WoW Forever)
+    datos = c.leer_id(775971)        # un archivo por su FileDataID
+    fid = c.id_de_nombre("world/maps/azeroth/azeroth.wdt")
+
+Uso suelto:  python -I tools/casc.py [id|ruta]   (dice el tamaño y los primeros bytes)
+"""
+import os
+import struct
+import sys
+import zlib
+
+JUEGO = os.environ.get("ALFA_JUEGO_RAIZ", r"C:\Program Files (x86)\World of Warcraft")
+PRODUCTO = "wowf"
+
+# Banderas de contenido del índice raíz.
+SIN_NOMBRES = 0x10000000
+# Idiomas: se acepta cualquiera que incluya enUS o «todos».
+ENUS = 0x2
+
+
+def _hash_lookup3(datos, pc=0, pb=0):
+    """hashlittle2 de Bob Jenkins (lookup3.c): -> (pc, pb), enteros de 32 bits."""
+    def rot(x, k):
+        return ((x << k) | (x >> (32 - k))) & 0xFFFFFFFF
+    n = len(datos)
+    a = b = c = (0xDEADBEEF + n + pc) & 0xFFFFFFFF
+    c = (c + pb) & 0xFFFFFFFF
+    i = 0
+    while n > 12:
+        a = (a + struct.unpack_from("<I", datos, i)[0]) & 0xFFFFFFFF
+        b = (b + struct.unpack_from("<I", datos, i + 4)[0]) & 0xFFFFFFFF
+        c = (c + struct.unpack_from("<I", datos, i + 8)[0]) & 0xFFFFFFFF
+        a = (a - c) & 0xFFFFFFFF; a ^= rot(c, 4); c = (c + b) & 0xFFFFFFFF
+        b = (b - a) & 0xFFFFFFFF; b ^= rot(a, 6); a = (a + c) & 0xFFFFFFFF
+        c = (c - b) & 0xFFFFFFFF; c ^= rot(b, 8); b = (b + a) & 0xFFFFFFFF
+        a = (a - c) & 0xFFFFFFFF; a ^= rot(c, 16); c = (c + b) & 0xFFFFFFFF
+        b = (b - a) & 0xFFFFFFFF; b ^= rot(a, 19); a = (a + c) & 0xFFFFFFFF
+        c = (c - b) & 0xFFFFFFFF; c ^= rot(b, 4); b = (b + a) & 0xFFFFFFFF
+        n -= 12
+        i += 12
+    if n == 0:
+        return c, b
+    resto = datos[i:] + b"\0" * (12 - n)
+    a = (a + struct.unpack_from("<I", resto, 0)[0]) & 0xFFFFFFFF
+    b = (b + struct.unpack_from("<I", resto, 4)[0]) & 0xFFFFFFFF
+    c = (c + struct.unpack_from("<I", resto, 8)[0]) & 0xFFFFFFFF
+    c ^= b; c = (c - rot(b, 14)) & 0xFFFFFFFF
+    a ^= c; a = (a - rot(c, 11)) & 0xFFFFFFFF
+    b ^= a; b = (b - rot(a, 25)) & 0xFFFFFFFF
+    c ^= b; c = (c - rot(b, 16)) & 0xFFFFFFFF
+    a ^= c; a = (a - rot(c, 4)) & 0xFFFFFFFF
+    b ^= a; b = (b - rot(a, 14)) & 0xFFFFFFFF
+    c ^= b; c = (c - rot(b, 24)) & 0xFFFFFFFF
+    return c, b
+
+
+def hash_nombre(ruta):
+    """El hash de nombre del índice raíz: lookup3 de la ruta en mayúsculas con «\\»."""
+    s = ruta.replace("/", "\\").upper().encode("ascii")
+    pc, pb = _hash_lookup3(s)
+    return (pc << 32) | pb
+
+
+def blte(datos):
+    """Desempaca un bloque BLTE (N = tal cual, Z = zlib). -> bytes"""
+    if datos[:4] != b"BLTE":
+        raise ValueError("no es BLTE")
+    tam_cab = struct.unpack_from(">I", datos, 4)[0]
+    if tam_cab == 0:
+        return _trozo(datos[8:])
+    cuenta = struct.unpack_from(">I", datos, 8)[0] & 0x00FFFFFF
+    trozos = []
+    p = 12
+    for _ in range(cuenta):
+        comp, desc = struct.unpack_from(">II", datos, p)
+        trozos.append((comp, desc))
+        p += 24
+    p = tam_cab
+    salida = []
+    for comp, desc in trozos:
+        salida.append(_trozo(datos[p:p + comp]))
+        p += comp
+    return b"".join(salida)
+
+
+def _trozo(t):
+    modo = t[:1]
+    if modo == b"N":
+        return t[1:]
+    if modo == b"Z":
+        return zlib.decompress(t[1:])
+    if modo == b"F":
+        return blte(t[1:])
+    if modo == b"E":
+        raise PermissionError("trozo cifrado")
+    raise ValueError("modo BLTE desconocido: %r" % modo)
+
+
+class Casc:
+    def __init__(self, raiz=JUEGO, producto=PRODUCTO):
+        self.raiz = raiz
+        self.datos = os.path.join(raiz, "Data")
+        clave = self._clave_build(producto)
+        self.config = self._config(clave)
+        self.indice = {}
+        self._leer_indices()
+        self._archivos = {}
+        ck, ek = self.config["encoding"].split()[:2]
+        self.codif = {}
+        self._leer_encoding(self.leer_ekey(bytes.fromhex(ek)))
+        raiz_ck = bytes.fromhex(self.config["root"].split()[0])
+        self.por_id = {}
+        self.por_nombre = {}
+        self._leer_raiz(self.leer_ckey(raiz_ck))
+
+    # -- configuración --------------------------------------------------
+    def _clave_build(self, producto):
+        with open(os.path.join(self.raiz, ".build.info"), encoding="utf-8") as f:
+            lineas = [l.rstrip("\n") for l in f if l.strip()]
+        cab = [c.split("!")[0] for c in lineas[0].split("|")]
+        for l in lineas[1:]:
+            fila = dict(zip(cab, l.split("|")))
+            if fila.get("Product") == producto:
+                self.version = fila.get("Version")
+                return fila["Build Key"]
+        raise SystemExit("no encontré el producto %s en .build.info" % producto)
+
+    def _config(self, clave):
+        ruta = os.path.join(self.datos, "config", clave[0:2], clave[2:4], clave)
+        out = {}
+        with open(ruta, encoding="utf-8") as f:
+            for l in f:
+                if "=" in l and not l.startswith("#"):
+                    k, v = l.split("=", 1)
+                    out[k.strip()] = v.strip()
+        return out
+
+    # -- índices locales ------------------------------------------------
+    def _leer_indices(self):
+        carpeta = os.path.join(self.datos, "data")
+        mejores = {}
+        for nombre in os.listdir(carpeta):
+            if nombre.endswith(".idx") and len(nombre) == 14:
+                cubo, ver = int(nombre[0:2], 16), int(nombre[2:10], 16)
+                if cubo not in mejores or ver > mejores[cubo][0]:
+                    mejores[cubo] = (ver, nombre)
+        for _, nombre in mejores.values():
+            with open(os.path.join(carpeta, nombre), "rb") as f:
+                b = f.read()
+            tam_cab = struct.unpack_from("<I", b, 0)[0]
+            p = (8 + tam_cab + 0x0F) & ~0x0F
+            tam = struct.unpack_from("<I", b, p)[0]
+            p += 8
+            fin = p + tam
+            while p + 18 <= fin:
+                ek = b[p:p + 9]
+                v = int.from_bytes(b[p + 9:p + 14], "big")
+                largo = struct.unpack_from("<I", b, p + 14)[0]
+                if ek not in self.indice:
+                    self.indice[ek] = (v >> 30, v & 0x3FFFFFFF, largo)
+                p += 18
+
+    def _archivo(self, n):
+        f = self._archivos.get(n)
+        if f is None:
+            f = open(os.path.join(self.datos, "data", "data.%03d" % n), "rb")
+            self._archivos[n] = f
+        return f
+
+    def leer_ekey(self, ekey):
+        e = self.indice.get(ekey[:9])
+        if not e:
+            raise KeyError("ekey no está en los índices locales: " + ekey.hex())
+        n, off, largo = e
+        f = self._archivo(n)
+        f.seek(off + 30)
+        return blte(f.read(largo - 30))
+
+    # -- encoding y raíz -------------------------------------------------
+    def _leer_encoding(self, b):
+        if b[:2] != b"EN":
+            raise ValueError("encoding sin firma")
+        ckl, ekl = b[3], b[4]
+        cepag = struct.unpack_from(">H", b, 5)[0] * 1024
+        cecuenta = struct.unpack_from(">I", b, 9)[0]
+        espec = struct.unpack_from(">I", b, 18)[0]
+        p = 22 + espec + cecuenta * (ckl + 16)
+        for _ in range(cecuenta):
+            fin = p + cepag
+            q = p
+            while q + 6 + ckl <= fin:
+                k = b[q]
+                if k == 0:
+                    break
+                ck = b[q + 6:q + 6 + ckl]
+                ek = b[q + 6 + ckl:q + 6 + ckl + ekl]
+                self.codif[ck] = ek
+                q += 6 + ckl + ekl * k
+            p = fin
+
+    def leer_ckey(self, ckey):
+        ek = self.codif.get(ckey)
+        if ek is None:
+            raise KeyError("ckey sin ekey: " + ckey.hex())
+        return self.leer_ekey(ek)
+
+    def _leer_raiz(self, b):
+        if b[:4] != b"TSFM":
+            raise ValueError("raíz en formato viejo (no MFST)")
+        a, c = struct.unpack_from("<II", b, 4)
+        if a in (0x18, 0x14) and c in (1, 2):
+            tam_cab, ver = a, c
+            p = tam_cab
+        else:
+            ver, p = 0, 12
+        while p < len(b):
+            n = struct.unpack_from("<I", b, p)[0]
+            if ver >= 2:
+                idioma, f1, f2 = struct.unpack_from("<III", b, p + 4)
+                f3 = b[p + 16]
+                contenido = f1 | f2 | (f3 << 17)
+                p += 17
+            else:
+                contenido, idioma = struct.unpack_from("<II", b, p + 4)
+                p += 12
+            ids = struct.unpack_from("<%di" % n, b, p)
+            p += 4 * n
+            cks = [b[p + 16 * i:p + 16 * i + 16] for i in range(n)]
+            p += 16 * n
+            nombres = None
+            if not (contenido & SIN_NOMBRES):
+                nombres = struct.unpack_from("<%dQ" % n, b, p)
+                p += 8 * n
+            vale = (idioma & ENUS) or idioma == 0xFFFFFFFF or idioma == 0
+            fid = -1
+            for i in range(n):
+                fid += ids[i] + 1
+                if vale and fid not in self.por_id:
+                    self.por_id[fid] = cks[i]
+                if nombres is not None and vale:
+                    self.por_nombre.setdefault(nombres[i], fid)
+
+    # -- lo que usan las herramientas -------------------------------------
+    def leer_id(self, fid):
+        ck = self.por_id.get(fid)
+        if ck is None:
+            raise KeyError("FileDataID %d no está en la raíz" % fid)
+        return self.leer_ckey(ck)
+
+    def id_de_nombre(self, ruta):
+        return self.por_nombre.get(hash_nombre(ruta))
+
+    def tiene(self, fid):
+        ck = self.por_id.get(fid)
+        return ck is not None and ck in self.codif and self.codif[ck][:9] in self.indice
+
+
+def main():
+    c = Casc()
+    print("versión", c.version, "| índice", len(c.indice), "| encoding", len(c.codif),
+          "| raíz", len(c.por_id), "ids,", len(c.por_nombre), "con nombre")
+    for arg in sys.argv[1:]:
+        fid = int(arg) if arg.isdigit() else c.id_de_nombre(arg)
+        if fid is None:
+            print(arg, "-> sin id")
+            continue
+        try:
+            d = c.leer_id(fid)
+            print(arg, "->", fid, len(d), "bytes", d[:16])
+        except Exception as e:  # noqa: BLE001 (herramienta suelta: decir y seguir)
+            print(arg, "->", fid, "error:", e)
+
+
+if __name__ == "__main__":
+    main()

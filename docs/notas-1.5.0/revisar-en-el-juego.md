@@ -8,8 +8,8 @@ secciones «Revisar en el juego» de las notas (1.4.7 a 1.5.0). Se marca en
 
 1. [ ] `j01` Mapa de Alfa: de fábrica, el terreno del minimapa como en la 1.4.6 (sin rayas entre mosaicos, orillas suaves hacia el agua, ciudades encima, nombres de salidas sin encimarse) y de cerca nada estirado ni borroso; con «Clásico» en el engrane, las zonas como su tierra (sin rectángulos encimados).  
    _Por qué en el juego:_ Error visto por Toxic (y su pedido: el mapa como en la 1.4.6 o mejor); los mosaicos del minimapa, el arte del mapa y las máscaras de verdad solo están en el juego. (el banco ya lo cubre en `prueba_150_terreno.lua`; falta verlo de verdad)
-2. [ ] `j02` Flecha: a un objetivo cercano va derecho (sin vuelos absurdos, como a Colina del Centinela desde Los Humedales).  
-   _Por qué en el juego:_ Error visto por Toxic; las respuestas de C_Map del juego. (el banco ya lo cubre en `prueba_150_rutas_sanas.lua`; falta verlo de verdad)
+2. [ ] `j02` Flecha: a un objetivo cercano va por donde se camina: rodea cerros y riscos, cruza por el puente, entra por la puerta (Menethil, Orgrimmar) y sube en el elevador (Cima del Trueno); prefiere el camino; sin vuelos absurdos (como a Colina del Centinela desde Los Humedales).  
+   _Por qué en el juego:_ Error visto por Toxic dos veces («te manda por lugares que no son»); el mapa a pie (Senderos) sale del terreno del juego y las respuestas de C_Map son del juego. (el banco ya lo cubre en `prueba_150_rutas_sanas.lua, prueba_150_senderos.lua`; falta verlo de verdad)
 3. [ ] `j03` Morir, liberar y revivir en tu cuerpo: la flecha deja «Vuelve a tu cuerpo» y vuelve a lo que seguías.  
    _Por qué en el juego:_ Error visto por Toxic; el orden real de PLAYER_ALIVE/PLAYER_UNGHOST ya está en el banco, falta verlo con la flecha de verdad. (el banco ya lo cubre en `prueba_129_lya.lua`; falta verlo de verdad)
 4. [ ] `j04` Bolsas abiertas y botín en pelea: ningún «Alfa_Bolsas se ha bloqueado de una acción…».  

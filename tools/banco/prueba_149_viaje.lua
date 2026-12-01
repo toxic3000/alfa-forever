@@ -374,9 +374,31 @@ PASO("Lo que cuesta: una ruta sin nada guardado y la red a pie", function()
   local armar = (reloj() - t1) * 1000
   P.sincrono = nil
   REVISA(g, "la red a pie no se armó")
-  local t2 = reloj()
-  local pts, yardas = V.Camino(1, -405.3, -2645.3, -1051.4, -3653.8)
-  local camino = (reloj() - t2) * 1000
+  -- (1.5.0, Senderos: el camino largo se busca en pedazos de pocos ms por cuadro; se mide el
+  -- cuadro más pesado: cada llamada y cada pedazo que corre el reloj del juego)
+  local pts, yardas, camino = nil, nil, 0
+  -- El paquete de Senderos de Kalimdor se carga una vez (en el juego, solo, a los 8 s de llegar
+  -- al continente): se mide aparte, con su tope.
+  local Se = P.Senderos
+  if Se and Se.Cargar and not V.SenderosListos(1) then
+    local t4 = reloj()
+    Se.precargando = true
+    Se.Cargar(1)
+    Se.precargando = nil
+    local cargar = (reloj() - t4) * 1000
+    print(("CPU: el paquete de Senderos de Kalimdor, %.1f ms (una vez)"):format(cargar))
+    REVISA(cargar < 60, ("cargar el paquete de Senderos tomó %.1f ms (tope 60, una vez)"):format(cargar))
+  end
+  for _ = 1, 400 do
+    local t2 = reloj()
+    pts, yardas = V.Camino(1, -405.3, -2645.3, -1051.4, -3653.8)
+    camino = math.max(camino, (reloj() - t2) * 1000)
+    if pts or yardas ~= "preparando" then break end
+    local t3 = reloj()
+    RUN_TIMERS(1)
+    camino = math.max(camino, (reloj() - t3) * 1000)
+  end
+  if type(yardas) ~= "number" then yardas = nil end
   REVISA(pts and #pts >= 6 and yardas and yardas > 1100, "el camino del Cruce a Trinquete no salió: " .. tostring(yardas))
   print(("CPU: red a pie %.1f ms en total (en pedazos de 2 ms por cuadro en el juego), un camino largo %.2f ms (%d puntos, %d yd)"):format(
     armar, camino, pts and #pts / 2 or 0, yardas or 0))

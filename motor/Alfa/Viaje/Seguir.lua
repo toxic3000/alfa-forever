@@ -286,6 +286,7 @@ end
 local function avisar()
 	S.version = S.version + 1
 	S.camino = nil
+	S.caminoEn = nil -- (1.5.0, Senderos: un destino o tramo nuevo pide su camino sin esperar)
 	if B.Emitir then
 		B.Emitir("ALFA_VIAJE_RUTA", S.legs, S.legs and S.ci or nil)
 		-- (los botones del paso, Alfa_Comodidades/Botones.lua, despiertan con este: la piedra de un tramo)
@@ -450,19 +451,40 @@ end
 ---------------------------------------------------------------------------
 -- Una caminata por la red a pie de Alfa: el punto del camino que sigue (unas
 -- yardas adelante) y lo que queda por el camino. Sin red (o en combate) derecho.
-local ADELANTE, FUERA, RECAMINO = 20, 160, 2 -- yardas; yardas fuera del camino; s entre caminos nuevos
+local ADELANTE, FUERA, RECAMINO = 20, 45, 2 -- yardas; yardas fuera del camino; s entre caminos nuevos
+local FUERA_RED = 160 -- yardas: con la red de antes (burda, en línea recta entre sus puntos), más holgado
+-- (1.5.0, Senderos: «fuera» se mide contra el tramo del camino, no contra su punto: los
+-- Senderos alisan en tramos rectos largos y estar a mitad de uno no es salirse)
 local SIN_CAMINO = { lejos = true, sinDatos = true, punto = true }
+
+-- Lo que te separa del tramo (bx, by) -> (ax, ay) del camino (o del punto, sin tramo).
+local function alTramo(px, py, bx, by, ax, ay, d)
+	if not (bx and by) then return d end
+	local vx, vy = ax - bx, ay - by
+	local l2 = vx * vx + vy * vy
+	if l2 <= 0 then return d end
+	local t = ((px - bx) * vx + (py - by) * vy) / l2
+	if t < 0 then t = 0 elseif t > 1 then t = 1 end
+	local qx, qy = bx + vx * t - px, by + vy * t - py
+	return sqrt(qx * qx + qy * qy)
+end
 
 local function porCamino(leg, pc, px, py)
 	local to = leg.to
 	if to.c ~= pc then return nil end
 	local ca = S.camino
 	-- (nunca en combate; y a lo más uno cada RECAMINO s: un camino es una búsqueda)
-	if (ca == nil or (ca and ca.fuera)) and not P.EnCombate() and P.Ahora() - (S.caminoEn or -huge) >= RECAMINO then
+	-- (1.5.0, Senderos: un camino de la red de antes mientras el paquete del continente llega
+	-- se vuelve a pedir a los pocos segundos)
+	local otraVez = ca and ca.reintento and P.Ahora() >= ca.reintento
+	if (ca == nil or (ca and (ca.fuera or otraVez))) and not P.EnCombate() and P.Ahora() - (S.caminoEn or -huge) >= RECAMINO then
 		S.caminoEn = P.Ahora()
 		-- (1.5.0: las mismas tablas cada vez: fuera del camino se busca otro cada
 		-- 2 s y antes cada uno dejaba sus tablas; V.Trazos da una copia)
-		local pts, motivo = V.Camino(pc, px, py, to.wx, to.wy, S.bufPts)
+		-- (1.5.0, Senderos: con la altura del destino, el piso de llegada: la ciudad bajo la montaña, no su cima)
+		local tz = tonumber(to.z)
+		if not tz and S.legs and leg == S.legs[#S.legs] then tz = select(4, V.MundoDestino()) end
+		local pts, motivo = V.Camino(pc, px, py, to.wx, to.wy, S.bufPts, tz)
 		-- (la red a pie se arma en pedazos la primera vez: mientras, derecho)
 		if pts and #pts >= 4 then
 			S.bufPts = pts
@@ -475,6 +497,11 @@ local function porCamino(leg, pc, px, py)
 			ca = S.bufCa or {}
 			S.bufCa = ca
 			ca.pts, ca.i, ca.resto, ca.fuera = pts, 3, resto, nil
+			ca.reintento = nil
+			ca.fuente = V.FuenteCamino and V.FuenteCamino() or nil
+			if ca.fuente == "red" and V.SenderosPendiente and V.SenderosPendiente(pc) then
+				ca.reintento = P.Ahora() + 4
+			end
 
 		elseif pts or SIN_CAMINO[motivo] then
 			-- (1.5.0: sin camino por la red, derecho hasta el próximo tramo: no se vuelve a buscar cada 2 s)
@@ -497,7 +524,7 @@ local function porCamino(leg, pc, px, py)
 	local ax, ay = pts[i], pts[i + 1]
 	local d = yardas(pc, px, py, pc, ax, ay)
 	-- Te saliste del camino: derecho mientras tanto, y otro desde donde estés.
-	if d > FUERA then ca.fuera = true return nil end
+	if alTramo(px, py, pts[i - 2], pts[i - 1], ax, ay, d) > (ca.fuente == "senderos" and FUERA or FUERA_RED) then ca.fuera = true return nil end
 	return ax, ay, d + (resto[i] or 0)
 end
 

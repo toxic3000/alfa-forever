@@ -53,6 +53,9 @@ A_PEDIDO = {
     "Alfa_Recoleccion_Nodos": ["Alfa_Recoleccion_Nodos.toc", "BaseAlfa.lua"] + LICENCIAS_DATOS,
     "Alfa_Mazmorras_Consejos": ["Alfa_Mazmorras_Consejos.toc", "Entregar.lua"],
     "Alfa_Ingles": ["Alfa_Ingles.toc", "Alfa_Nucleo.lua"],
+    # 1.5.0 (Senderos): el mapa a pie propio, uno por continente (tools/senderos.py).
+    "Alfa_Senderos_Este": ["Alfa_Senderos_Este.toc", "Mapa0_1.lua", "LEEME.md", "LICENSE-VMaNGOS.txt"],
+    "Alfa_Senderos_Kalimdor": ["Alfa_Senderos_Kalimdor.toc", "Mapa1_1.lua", "LEEME.md", "LICENSE-VMaNGOS.txt"],
 }
 # 1.4.9: la red de viaje propia (tools/viajes.py), con las mismas licencias.
 VIAJES = "Alfa_Viajes"

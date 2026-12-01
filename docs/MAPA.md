@@ -743,6 +743,19 @@ Pruebas que lo usan (63): `prueba_150_planes.lua`, `prueba_150_rendimiento_pagin
 - `Vuelo.lua` — vuelo listo 1.2.9
 - `Vuelta.lua` — «Vuelta a entregar» 1.2.8
 
+### `src/Alfa_Senderos_Este/` — 3 archivos. 754 líneas
+
+- `Mapa0_1.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Mapa0_2.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Mapa0_3.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+
+### `src/Alfa_Senderos_Kalimdor/` — 4 archivos. 1.012 líneas
+
+- `Mapa1_1.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Mapa1_2.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Mapa1_3.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+- `Mapa1_4.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+
 ### `src/Alfa_Viajes/` — 8 archivos. 4.341 líneas
 
 - `Caminos.lua` — armado por tools/viajes.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da…
@@ -821,7 +834,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 10 archivos. 3.983 líneas
+### `motor/Alfa/Viaje/` — 11 archivos. 4.805 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
 - `Comando.lua` — /alfa viaje (1.4.9)
@@ -830,6 +843,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Puentes.lua` — el destino de la flecha, también en TomTom y en el punto del juego (1.5.0)
 - `Ruta.lua` — el buscador de rutas propio (1.4.9)
 - `Seguir.lua` — la ruta que sigue la flecha (1.4.9, paquete E)
+- `Senderos.lua` — Senderos, el mapa a pie de Alfa (1.5.0)
 - `Textos.lua` — los textos de la navegación propia (1.4.9)
 - `Velocidad.lua` — una sola velocidad de verdad (1.4.9, C50)
 - `Viaje.lua` — la navegación propia de Alfa (1.4.9)

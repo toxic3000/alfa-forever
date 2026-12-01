@@ -190,11 +190,29 @@ PASO("16: la flecha caminando un minuto deja poca basura", function()
   -- (su OnUpdate directo: el FIRE del banco hace su propia basura)
   local alCuadro = rawget(flecha, "_scripts").OnUpdate
   for _ = 1, 10 do cuadro(1 / 60) alCuadro(flecha, 1 / 60) end
+  -- (1.5.0, Senderos: como en el juego, la flecha ya tiene su primer camino al echar a andar:
+  -- el paquete del continente y la primera búsqueda corren con el reloj del juego. Lo que se
+  -- mide abajo es caminar un minuto, no leer el mapa a pie por primera vez.)
+  local Vj = AlfaNucleo and AlfaNucleo.Viaje
+  local VP = Vj and Vj._p
+  if VP and Vj.Camino and Vj.MundoDestino then
+    VP.sincrono = true -- (la búsqueda de una vez, sin los relojes del banco)
+    local c, wx, wy = Vj.MundoDestino()
+    local pc, px, py = VP.Mundo(nil)
+    if c and pc == c then Vj.Camino(pc, px, py, wx, wy) end
+    for _ = 1, 5 do cuadro(1 / 60) alCuadro(flecha, 1 / 60) end
+    VP.sincrono = nil
+  end
   local modo = Nav.arrow and Nav.arrow.GetMode and Nav.arrow.GetMode()
   REVISA(modo == "travel", "la flecha no está guiando (modo " .. tostring(modo) .. ")")
+  local V = AlfaNucleo and AlfaNucleo.Viaje
+  local m0 = V and V.SenderosMedidas and V.SenderosMedidas()
+  local b0, f0 = m0 and m0.buscadas or 0, m0 and (m0.fallos or 0) or 0
   local kb, banco, ms = medir(function()
     for _ = 1, 3600 do cuadro(1 / 60) alCuadro(flecha, 1 / 60) end
   end)
+  if m0 then print(("SENDEROS en el minuto: %d búsquedas, %d sin camino, fuente %s, paquete %s"):format(
+    m0.buscadas - b0, (m0.fallos or 0) - f0, tostring(V.FuenteCamino()), tostring(V.SenderosListos(1)))) end
   print(("FLECHA 1 min caminando (3600 cuadros): Alfa %.0f KB (tope %d), banco %.0f KB, %.1f ms"):format(kb, TOPE_FLECHA_KB, banco, ms))
   REVISA(kb <= TOPE_FLECHA_KB, ("la flecha dejó %.0f KB de basura en un minuto (tope %d)"):format(kb, TOPE_FLECHA_KB))
   -- Lo de mirar si hay una ventana debajo (cuatro veces por segundo).

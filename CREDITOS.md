@@ -64,6 +64,8 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks of Blizzar
 | `Alfa_Viajes/LICENSE-VMaNGOS.txt` | la red de viaje propia de Alfa: VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Viajes/LICENSE-CMaNGOS.md` | la red de viaje propia de Alfa: CMaNGOS Classic-DB (GPL-3.0) |
 | `Alfa_Viajes/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (viajes) |
+| `Alfa_Senderos_Este/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Reinos del Este): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Kalimdor/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Kalimdor): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Mundo/LICENSE-VMaNGOS.txt` | los servicios del mapa de Alfa: VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Mundo/LICENSE-TerrainWorldMap.txt` | la tabla de mosaicos del terreno del mapa: TerrainWorldMap, de Dramacydal (MIT) |
 | `Alfa_Mundo/LICENSE-CMaNGOS.md` | el mapa de Alfa: CMaNGOS Classic-DB (GPL-3.0) |

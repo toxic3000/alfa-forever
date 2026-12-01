@@ -7,6 +7,7 @@ Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y s
 **Español**
 
 *Arreglos de lo que viste en el juego*
+- La flecha camina por **Senderos**, el mapa a pie propio de Alfa: lo arma Alfa con el terreno, el agua, los edificios y los objetos del juego (cada yarda de los dos continentes). Rodea montañas y riscos, cruza por el puente, entra por la puerta de la muralla y sube en el elevador (Cima del Trueno, Entrañas, el Gran Elevador); ya no va derecho por encima de un cerro ni te regresa al camino. Con la altura del destino escoge el piso correcto (la ciudad de Forjaz y no la cima de su montaña). Pesa un cuarto que el mapa a pie de la 1.4.6 y solo se carga el del continente donde estás.
 - «Alfa_Bolsas se ha bloqueado…» al usar una poción: venía de «Comprar casilla» y «Banco del juego» en el banco de Alfa (también en la 1.4.6). Ya no pasa.
 - Recoger botín en combate con las bolsas de Alfa abiertas ya no bloquea nada: se reacomodan al terminar la pelea.
 - La flecha ya no te manda lejos por un objetivo cercano (como «El diplomático desaparecido»), y al revivir vuelve a tu guía.
@@ -51,6 +52,7 @@ Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y s
 Alfa now walks on its own: its guides, map, arrow, windows, data and art are Alfa's. It no longer contains or needs Polestar or any other addon: the only third-party pieces it carries are free data, credited (VMaNGOS, CMaNGOS and the terrain tile index from TerrainWorldMap, MIT).
 
 *Fixes for what you saw in the game*
+- The arrow walks on **Senderos** (Trails), Alfa's own walking map: Alfa builds it from the game's terrain, water, buildings and objects (every yard of both continents). It goes around mountains and cliffs, crosses on the bridge, comes in through the town gate and rides the lift (Thunder Bluff, Undercity, the Great Lift); it no longer runs straight over a hill or sends you back to the road. With the destination's height it picks the right floor (the city of Ironforge, not the top of its mountain). It weighs a quarter of 1.4.6's walking map, and only the continent you are on is loaded.
 - «Alfa_Bolsas has been blocked…» when using a potion: it came from «Buy slot» and «Game bank» in Alfa's bank (1.4.6 had it too). Fixed.
 - Looting in combat with Alfa's bags open no longer blocks anything: they rearrange when the fight ends.
 - The arrow no longer sends you far away for a nearby goal (like «The Missing Diplomat»), and after reviving it returns to your guide.

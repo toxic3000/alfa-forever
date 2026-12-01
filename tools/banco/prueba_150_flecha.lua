@@ -256,16 +256,40 @@ PASO("11. otro camino a pie no deja basura", function()
   P.PrepararCaminos()
   P.sincrono = nil
   local buf = {}
-  V.Camino(1, -405.3, -2645.3, -1051.4, -3653.8, buf)
+  -- (1.5.0, Senderos: con el paquete del continente la búsqueda es un A* sobre celdas, en
+  -- pedazos; se espera a que termine. La misma salida y llegada se reusan sin buscar.)
+  for _ = 1, 200 do
+    local pts, info = V.Camino(1, -405.3, -2645.3, -1051.4, -3653.8, buf)
+    if pts or info ~= "preparando" then break end
+    RUN_TIMERS(1)
+  end
+  local med = V.SenderosMedidas and V.SenderosMedidas()
   collectgarbage("collect")
   collectgarbage("stop")
   local a = collectgarbage("count")
-  for i = 1, 30 do V.Camino(1, -405.3 + i, -2645.3, -1051.4, -3653.8, buf) end
+  for i = 1, 30 do V.Camino(1, -405.3 + i * 0.1, -2645.3, -1051.4, -3653.8, buf) end
   local kb = collectgarbage("count") - a
   collectgarbage("restart")
-  print(("CAMINO: 30 búsquedas, %.1f KB de basura"):format(kb))
+  print(("CAMINO: 30 veces desde el mismo lugar, %.1f KB de basura"):format(kb))
   REVISA(#buf >= 4, "el camino no se escribió en la tabla dada")
-  REVISA(kb < 40, ("30 búsquedas de camino dejaron %.0f KB de basura (tope 40)"):format(kb))
+  REVISA(kb < 40, ("30 caminos desde el mismo lugar dejaron %.0f KB de basura (tope 40)"):format(kb))
+  -- Desde otros lugares: cada salida nueva es una búsqueda; cada una deja poco (tablas reusadas).
+  local antes = med and med.buscadas or 0
+  collectgarbage("collect")
+  collectgarbage("stop")
+  a = collectgarbage("count")
+  for i = 1, 30 do
+    for _ = 1, 50 do
+      local pts, info = V.Camino(1, -405.3 + i, -2645.3, -1051.4, -3653.8, buf)
+      if pts or info ~= "preparando" then break end
+      RUN_TIMERS(1)
+    end
+  end
+  kb = collectgarbage("count") - a
+  collectgarbage("restart")
+  local nuevas = med and (med.buscadas - antes) or 30
+  print(("CAMINO: 30 lugares, %d búsquedas, %.1f KB de basura"):format(nuevas, kb))
+  REVISA(kb < 40 + 100 * math.max(1, nuevas), ("%d búsquedas nuevas dejaron %.0f KB de basura (tope 100 KB cada una)"):format(nuevas, kb))
 end)
 
 PASO("12. /alfa way y /alfa arrow sin el motor", function()

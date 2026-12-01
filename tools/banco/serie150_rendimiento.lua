@@ -10,7 +10,8 @@
 --      de tener la guía lista, como la 1.4.6): la guía que Alfa elige al entrar, su paquete a los
 --      3 s y los datos de Alfa (Alfa_Datos) a los 5 s, en ese orden y fuera de combate. Nunca los
 --      otros pesados: los objetos de los datos, otros paquetes de guías, el inglés ni los consejos de
---      mazmorra. (Antes: nunca Alfa_Datos, sus
+--      mazmorra. Senderos (el mapa a pie): solo el del continente donde estás, a los 8 s.
+--      (Antes: nunca Alfa_Datos, sus
 --      objetos, los paquetes de guías, el inglés ni los consejos de mazmorra;
 --   2. evaluar una guía: menos de 0,55 ms por vuelta (corre sola: tools/serie150.py la pone
 --      primero, sin otras escenas a la vez);
@@ -25,7 +26,11 @@ local TOPE_EVALUAR_MS = 0.55
 -- Los paquetes a pedido que sí pueden cargar unos segundos después de entrar (y por qué).
 local A_PEDIDO_TRAS_ENTRAR = { Alfa_Viajes = "las salidas de zona y los pines de viaje del minimapa",
   Alfa_Recoleccion_Nodos = "los puntos de recolección del minimapa (a los 6 s)",
-  Alfa_Datos = "los datos de Alfa de la guía elegida al entrar (a los 5 s)" }
+  Alfa_Datos = "los datos de Alfa de la guía elegida al entrar (a los 5 s)",
+  -- 1.5.0 (Senderos, el mapa a pie propio): el del continente donde estás, a los 8 s (la
+  -- flecha camina por él); uno solo, nunca los dos (abajo).
+  Alfa_Senderos_Este = "el mapa a pie de los Reinos del Este, si estás ahí (a los 8 s)",
+  Alfa_Senderos_Kalimdor = "el mapa a pie de Kalimdor, si estás ahí (a los 8 s)" }
 -- (y el paquete de la guía elegida al entrar, a los 3 s: se agrega al saber cuál es)
 -- Lo que hay justo al entrar (antes de correr un solo reloj).
 local alEntrar
@@ -98,6 +103,7 @@ PASO("1. lo que carga al entrar", function()
     REVISA(not LOADED[n], n .. " cargó al entrar")
   end
   REVISA(LOADED.Alfa_Guias, "el catálogo de guías (Alfa_Guias) no está al entrar")
+  REVISA(not (LOADED.Alfa_Senderos_Este and LOADED.Alfa_Senderos_Kalimdor), "al entrar cargaron los dos mapas a pie (solo va el del continente donde estás)")
 end)
 
 PASO("2. evaluar una guía cuesta menos de " .. TOPE_EVALUAR_MS .. " ms", function()
