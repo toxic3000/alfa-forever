@@ -1147,7 +1147,7 @@
               ["OpenMap", "OpenMap contributors: how La Jauría recognizes names with a surname and realm.", "MIT"],
               ["Inter, Fira Sans, Open Sans", "The fonts of Alfa and of this manual.", "OFL 1.1"]
             ]},
-            {"t": "p", "texto": "Alfa was born in 2026 on **Polestar** (GPL-3.0, The Polestar authors). Since 1.5.0 all of Alfa’s code, data and art are its own; thanks to Polestar for the starting point. It was also inspired by Shortest Path Forever, by Cillian Berragan, and pfQuest, by shagu: Alfa’s navigation and data are now its own, made anew."},
+            {"t": "p", "texto": "Thanks to **Polestar** (GPL-3.0, The Polestar authors), where Alfa was born in 2026, and to Shortest Path Forever, by Cillian Berragan, and pfQuest, by shagu, for the inspiration."},
             {"t": "p", "texto": "The logo, the wolf, Lya and Alfa’s own modules belong to toxic3000 / La Jauría (GPL-3.0). The always up-to-date credits are in **Settings > About**."},
             {"t": "p", "texto": "Alfa is not affiliated with those projects or with Blizzard. World of Warcraft and Blizzard Entertainment are trademarks of Blizzard Entertainment, Inc."},
             {"t": "h", "texto": "License"},
@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.5.0: Alfa, independent", "items": ["**Senderos (Trails):** the arrow walks on Alfa’s walking map, made from the game’s terrain: it goes around hills, crosses bridges, comes in through gates and rides lifts.", "**Alfa’s own 1–60 guides** for every race, and a tracker with “‹”, the mouse wheel and pinned quests.", "**Lya in three levels** and “What you changed” in Settings, with “Back to how it came”.", "**All Alfa’s own:** it no longer carries or needs Polestar or any other addon; your settings and progress are kept."]}
+    "mapa": {"titulo": "1.5.0: Alfa’s new engine", "items": ["**Senderos (Trails):** the arrow walks on Alfa’s walking map, made from the game’s terrain: it goes around hills, crosses bridges, comes in through gates and rides lifts.", "**Alfa’s own 1–60 guides** for every race, and a tracker with “‹”, the mouse wheel and pinned quests.", "**Lya in three levels** and “What you changed” in Settings, with “Back to how it came”.", "**Alfa’s engine, renewed:** windows, map, arrow and data rebuilt and lighter; your settings and progress are kept."]}
   },
   "contraportada": {
     "titulo": "Join the pack",

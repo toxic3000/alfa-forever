@@ -1147,7 +1147,7 @@
               ["OpenMap", "OpenMap contributors: reconocer nombres con apellido y reino en La Jauría.", "MIT"],
               ["Inter, Fira Sans, Open Sans", "Las letras de Alfa y de este manual.", "OFL 1.1"]
             ]},
-            {"t": "p", "texto": "Alfa nació en 2026 sobre **Polestar** (GPL-3.0, The Polestar authors). Desde la 1.5.0 todo el código, los datos y el arte de Alfa son propios; gracias a Polestar por el punto de partida. También se inspiró en Shortest Path Forever, de Cillian Berragan, y en pfQuest, de shagu: la navegación y los datos de Alfa ahora son propios, hechos de nuevo."},
+            {"t": "p", "texto": "Gracias a **Polestar** (GPL-3.0, The Polestar authors), donde Alfa nació en 2026, y a Shortest Path Forever, de Cillian Berragan, y pfQuest, de shagu, por la inspiración."},
             {"t": "p", "texto": "El logo, el lobo, Lya y los módulos propios de Alfa son de toxic3000 / La Jauría (GPL-3.0). Los créditos siempre al día están en **Ajustes > Acerca de**."},
             {"t": "p", "texto": "Alfa no está afiliado a esos proyectos ni a Blizzard. World of Warcraft y Blizzard Entertainment son marcas de Blizzard Entertainment, Inc."},
             {"t": "h", "texto": "Licencia"},
@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.0: Alfa, independiente", "items": ["**Senderos:** la flecha camina por el mapa a pie de Alfa, hecho con el terreno del juego: rodea cerros, cruza puentes, entra por las puertas y sube en elevadores.", "**Guías propias del 1 al 60** para cada raza, y un rastreador con «‹», la rueda del ratón y misiones fijadas.", "**Lya en tres niveles** y «Lo que cambiaste» en Ajustes, con «Volver a como venía».", "**Todo de Alfa:** ya no trae ni necesita Polestar ni ningún otro addon; tus ajustes y tu avance se conservan."]}
+    "mapa": {"titulo": "La 1.5.0: el nuevo motor de Alfa", "items": ["**Senderos:** la flecha camina por el mapa a pie de Alfa, hecho con el terreno del juego: rodea cerros, cruza puentes, entra por las puertas y sube en elevadores.", "**Guías propias del 1 al 60** para cada raza, y un rastreador con «‹», la rueda del ratón y misiones fijadas.", "**Lya en tres niveles** y «Lo que cambiaste» en Ajustes, con «Volver a como venía».", "**El motor de Alfa, renovado:** ventanas, mapa, flecha y datos rehechos y más ligeros; tus ajustes y tu avance se conservan."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",

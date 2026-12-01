@@ -10,21 +10,21 @@
 
 El todo en uno de **La Jauría** para World of Warcraft: Forever. Junta en un solo addon las guías, el mapa, las bolsas, los builds, la curación, la recolección, las mazmorras, la pesca, el comercio y tu manada, con un solo estilo.
 
-Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh). Software libre bajo la GPL-3.0; desde la 1.5.0 todo el código, los datos y el arte son de Alfa, con datos libres de VMaNGOS y CMaNGOS (nació sobre [Polestar](https://github.com/fitzforge/polestar), GPL-3.0). Los créditos completos están en [`CREDITOS.md`](CREDITOS.md), en `NOTICE-ALFA.txt`, en la página «Acerca de» del juego y en el `CREDITOS.md` de cada módulo.
+Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh). Software libre bajo la GPL-3.0, con datos libres de VMaNGOS y CMaNGOS. Los créditos completos están en [`CREDITOS.md`](CREDITOS.md), en `NOTICE-ALFA.txt`, en la página «Acerca de» del juego y en el `CREDITOS.md` de cada módulo.
 
 <p align="center"><img src="curseforge/galeria/18-intro.png" alt="Cada entrada, una bienvenida" width="900"></p>
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
-## Lo nuevo de la 1.5.0: Alfa, independiente
+## Lo nuevo de la 1.5.0: el nuevo motor de Alfa
 
-Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y su arte son de Alfa. Ya no trae ni necesita Polestar ni ningún otro addon; lo único de otros que viaja son datos libres, con su crédito. [Todas las notas](CHANGELOG.md).
+El motor de Alfa se renueva: guías, mapa a pie, flecha, ventanas, datos y arte hechos por Alfa, más rápidos y a la medida de WoW Forever, con 298 mejoras. [Todas las notas](CHANGELOG.md).
 
 | | |
 |---|---|
 | ![Senderos: la flecha camina por donde se puede](curseforge/galeria/76-150-senderos.png) | ![Avisos que se ven sobre el juego](curseforge/galeria/77-150-avisos.png) |
 | **Senderos, el mapa a pie de Alfa** — Alfa lo arma con el terreno, el agua, los edificios y los objetos del juego: la flecha rodea montañas y riscos, cruza por el puente, entra por la puerta de la muralla y sube en el elevador. Con la altura del destino escoge el piso correcto, y solo se carga el continente donde estás. | **Avisos que se ven** — cada aviso con la banda de su módulo, claro sobre cualquier fondo del juego; Lya en tres niveles («Acompáñame», «Lo importante» o «Cuando la llame») y «Lo que cambiaste» en Ajustes, con «Volver a como venía». |
-| **Guías propias del 1 al 60** — para cada raza (también Skyborne), armadas por Alfa con datos libres: menos cruces de continente y menos tiempo matando bichos. El rastreador trae «‹» para el paso anterior, la rueda del ratón y fijar o soltar una misión. | **Todo de Alfa** — ventana, ajustes, flecha, mapa, minimapa, talentos, comodidades y texturas, reescritos por Alfa con el mismo aspecto. Tus ajustes, misiones omitidas, raros y tiempos de vuelo se conservan, y el instalador quita las piezas viejas con respaldo. |
+| **Guías propias del 1 al 60** — para cada raza (también Skyborne), armadas por Alfa con datos libres: menos cruces de continente y menos tiempo matando bichos. El rastreador trae «‹» para el paso anterior, la rueda del ratón y fijar o soltar una misión. | **El motor de Alfa, renovado** — ventana, ajustes, flecha, mapa, minimapa, talentos, comodidades y texturas, rehechos con el mismo aspecto y más ligeros. Tus ajustes, misiones omitidas, raros y tiempos de vuelo se conservan, y el instalador acomoda todo solo, con respaldo. |
 
 ## Versiones anteriores de la serie 1.4
 
@@ -144,10 +144,10 @@ Contrato de los módulos y reglas de Forever: `docs/ARQUITECTURA.md`. Plan y pen
 
 ## Código fuente y licencia
 
-Alfa es GPL-3.0. Desde la 1.5.0 cada versión publicada se arma solo con este repositorio:
+Alfa es GPL-3.0. Cada versión publicada se arma solo con este repositorio:
 - el addon `Alfa` de `motor/` (su `.toc` propio, `motor/Alfa/Alfa.toc`) y la marca de `marca/`;
 - los módulos de `src/` y los textos de `textos/`;
 - los datos propios, armados desde las bases libres VMaNGOS y CMaNGOS (`tools/fuentes.py`, `tools/datos.py`, `tools/viajes.py`, `tools/guias.py`), con sus licencias junto a cada paquete;
 - Senderos, el mapa a pie, armado del terreno del juego instalado (`tools/casc.py` y `tools/senderos*.py`, solo lectura).
 
-Alfa nació en 2026 sobre [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0, The Polestar authors); desde la 1.5.0 todo el código, los datos y el arte de Alfa son propios. Con este repositorio, cualquiera puede reconstruir exactamente el mismo paquete.
+Con este repositorio, cualquiera puede reconstruir exactamente el mismo paquete. Gracias a [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0, The Polestar authors), donde Alfa nació en 2026.

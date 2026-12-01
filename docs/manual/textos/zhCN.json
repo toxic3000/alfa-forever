@@ -1147,7 +1147,7 @@
               ["OpenMap", "OpenMap contributors：在 La Jauría 中识别带姓氏和服务器的名字。", "MIT"],
               ["Inter, Fira Sans, Open Sans", "Alfa 和本手册使用的字体。", "OFL 1.1"]
             ]},
-            {"t": "p", "texto": "Alfa 于 2026 年在 **Polestar**（GPL-3.0，The Polestar authors）的基础上诞生。从 1.5.0 起，Alfa 的所有代码、数据和美术都是自己做的；感谢 Polestar 给了我们起点。Alfa 也受到了 Cillian Berragan 的 Shortest Path Forever 和 shagu 的 pfQuest 的启发：如今 Alfa 的导航和数据都是重新做的，完全属于自己。"},
+            {"t": "p", "texto": "感谢 **Polestar**（GPL-3.0，The Polestar authors），Alfa 于 2026 年在那里诞生；也感谢 Cillian Berragan 的 Shortest Path Forever 和 shagu 的 pfQuest 带来的启发。"},
             {"t": "p", "texto": "标志、狼、Lya 以及 Alfa 自己的模块归 toxic3000 / La Jauría 所有（GPL-3.0）。随时最新的致谢名单在 **设置 > 关于** 里。"},
             {"t": "p", "texto": "Alfa 与上述项目及 Blizzard 均无关联。World of Warcraft 和 Blizzard Entertainment 是 Blizzard Entertainment, Inc. 的商标。"},
             {"t": "h", "texto": "许可证"},
@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.5.0：独立的 Alfa", "items": ["**Senderos：** 箭头沿着 Alfa 用游戏地形做成的步行地图走：绕过山丘、走过桥梁、从大门进去，还会搭升降梯。", "每个种族都有 **Alfa 自己的 1 到 60 级指南**，追踪面板也多了“‹”、鼠标滚轮和固定任务。", "**Lya 的三档说话量**，以及设置里的“你改过的设置”和“恢复默认”。", "**全部出自 Alfa：** 不再包含也不需要 Polestar 或任何其他插件；你的设置和进度都会保留。"]}
+    "mapa": {"titulo": "1.5.0：Alfa 的新引擎", "items": ["**Senderos：** 箭头沿着 Alfa 用游戏地形做成的步行地图走：绕过山丘、走过桥梁、从大门进去，还会搭升降梯。", "每个种族都有 **Alfa 自己的 1 到 60 级指南**，追踪面板也多了“‹”、鼠标滚轮和固定任务。", "**Lya 的三档说话量**，以及设置里的“你改过的设置”和“恢复默认”。", "**Alfa 引擎焕新：** 窗口、地图、箭头和数据都重新打造，更轻快；你的设置和进度都会保留。"]}
   },
   "contraportada": {
     "titulo": "加入狼群",

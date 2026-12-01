@@ -1147,7 +1147,7 @@
               ["OpenMap", "OpenMap contributors : reconnaître les noms avec nom de famille et royaume dans La Jauría.", "MIT"],
               ["Inter, Fira Sans, Open Sans", "Les polices d'Alfa et de ce manuel.", "OFL 1.1"]
             ]},
-            {"t": "p", "texto": "Alfa est né en 2026 sur la base de **Polestar** (GPL-3.0, The Polestar authors). Depuis la 1.5.0, tout le code, les données et les graphismes d'Alfa sont faits maison ; merci à Polestar pour le point de départ. Alfa s'est aussi inspiré de Shortest Path Forever, de Cillian Berragan, et de pfQuest, de shagu : la navigation et les données d'Alfa sont désormais les siennes, refaites de zéro."},
+            {"t": "p", "texto": "Merci à **Polestar** (GPL-3.0, The Polestar authors), où Alfa est né en 2026, ainsi qu'à Shortest Path Forever, de Cillian Berragan, et à pfQuest, de shagu, pour l'inspiration."},
             {"t": "p", "texto": "Le logo, le loup, Lya et les modules propres d'Alfa sont de toxic3000 / La Jauría (GPL-3.0). Les crédits toujours à jour sont dans **Réglages > À propos**."},
             {"t": "p", "texto": "Alfa n'est affilié ni à ces projets ni à Blizzard. World of Warcraft et Blizzard Entertainment sont des marques de Blizzard Entertainment, Inc."},
             {"t": "h", "texto": "Licence"},
@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.0 : Alfa, indépendant", "items": ["**Senderos :** la flèche passe par la carte à pied d'Alfa, faite avec le terrain du jeu : elle contourne les collines, traverse les ponts, entre par les portes et prend les ascenseurs.", "**Des guides maison du 1 au 60** pour chaque race, et un suivi avec « ‹ », la molette de la souris et les quêtes épinglées.", "**Lya en trois niveaux** et « Ce que tu as changé » dans les Réglages, avec « Revenir à l'origine ».", "**Tout d'Alfa :** il n'embarque plus Polestar ni aucun autre addon et n'en a plus besoin ; vos réglages et votre progression sont conservés."]}
+    "mapa": {"titulo": "La 1.5.0 : le nouveau moteur d'Alfa", "items": ["**Senderos :** la flèche passe par la carte à pied d'Alfa, faite avec le terrain du jeu : elle contourne les collines, traverse les ponts, entre par les portes et prend les ascenseurs.", "**Des guides maison du 1 au 60** pour chaque race, et un suivi avec « ‹ », la molette de la souris et les quêtes épinglées.", "**Lya en trois niveaux** et « Ce que tu as changé » dans les Réglages, avec « Revenir à l'origine ».", "**Le moteur d'Alfa, renouvelé :** fenêtres, carte, flèche et données refaites et plus légères ; vos réglages et votre progression sont conservés."]}
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

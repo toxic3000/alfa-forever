@@ -1147,7 +1147,7 @@
               ["OpenMap", "OpenMap contributors: reconhecer nomes com sobrenome e reino na La Jauría.", "MIT"],
               ["Inter, Fira Sans, Open Sans", "As fontes do Alfa e deste manual.", "OFL 1.1"]
             ]},
-            {"t": "p", "texto": "O Alfa nasceu em 2026 sobre o **Polestar** (GPL-3.0, The Polestar authors). Desde a 1.5.0, todo o código, os dados e a arte do Alfa são próprios; obrigado ao Polestar pelo ponto de partida. Ele também se inspirou no Shortest Path Forever, de Cillian Berragan, e no pfQuest, de shagu: a navegação e os dados do Alfa agora são próprios, feitos de novo."},
+            {"t": "p", "texto": "Obrigado ao **Polestar** (GPL-3.0, The Polestar authors), onde o Alfa nasceu em 2026, e ao Shortest Path Forever, de Cillian Berragan, e ao pfQuest, de shagu, pela inspiração."},
             {"t": "p", "texto": "O logo, o lobo, a Lya e os módulos próprios do Alfa são de toxic3000 / La Jauría (GPL-3.0). Os créditos sempre atualizados estão em **Opções > Sobre**."},
             {"t": "p", "texto": "O Alfa não é afiliado a esses projetos nem à Blizzard. World of Warcraft e Blizzard Entertainment são marcas da Blizzard Entertainment, Inc."},
             {"t": "h", "texto": "Licença"},
@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.5.0: Alfa, independente", "items": ["**Senderos:** a seta caminha pelo mapa a pé do Alfa, feito com o terreno do jogo: contorna morros, atravessa pontes, entra pelos portões e sobe em elevadores.", "**Guias próprios do 1 ao 60** para cada raça, e um acompanhamento com «‹», a roda do mouse e missões fixadas.", "**A Lya em três níveis** e «O que você mudou» nas Opções, com «Voltar a como veio».", "**Tudo do Alfa:** não traz nem precisa mais do Polestar nem de nenhum outro addon; suas opções e seu avanço são mantidos."]}
+    "mapa": {"titulo": "A 1.5.0: o novo motor do Alfa", "items": ["**Senderos:** a seta caminha pelo mapa a pé do Alfa, feito com o terreno do jogo: contorna morros, atravessa pontes, entra pelos portões e sobe em elevadores.", "**Guias próprios do 1 ao 60** para cada raça, e um acompanhamento com «‹», a roda do mouse e missões fixadas.", "**A Lya em três níveis** e «O que você mudou» nas Opções, com «Voltar a como veio».", "**O motor do Alfa, renovado:** janelas, mapa, seta e dados refeitos e mais leves; suas opções e seu avanço são mantidos."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",

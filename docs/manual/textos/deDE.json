@@ -1147,7 +1147,7 @@
               ["OpenMap", "OpenMap contributors: Namen mit Nachnamen und Realm in La Jauría erkennen.", "MIT"],
               ["Inter, Fira Sans, Open Sans", "Die Schriften von Alfa und diesem Handbuch.", "OFL 1.1"]
             ]},
-            {"t": "p", "texto": "Alfa entstand 2026 auf der Grundlage von **Polestar** (GPL-3.0, The Polestar authors). Seit der 1.5.0 sind der ganze Code, die Daten und die Grafik von Alfa eigene Arbeit; danke an Polestar für den Startpunkt. Inspiriert haben Alfa auch Shortest Path Forever von Cillian Berragan und pfQuest von shagu: Navigation und Daten von Alfa sind jetzt eigene, ganz neu gemacht."},
+            {"t": "p", "texto": "Danke an **Polestar** (GPL-3.0, The Polestar authors), wo Alfa 2026 entstand, und an Shortest Path Forever von Cillian Berragan und pfQuest von shagu für die Inspiration."},
             {"t": "p", "texto": "Logo, Wolf, Lya und Alfas eigene Module gehören toxic3000 / La Jauría (GPL-3.0). Die stets aktuellen Credits stehen in **Einstellungen > Über**."},
             {"t": "p", "texto": "Alfa ist weder mit diesen Projekten noch mit Blizzard verbunden. World of Warcraft und Blizzard Entertainment sind Marken von Blizzard Entertainment, Inc."},
             {"t": "h", "texto": "Lizenz"},
@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "Die 1.5.0: Alfa, unabhängig", "items": ["**Senderos:** Der Pfeil läuft über Alfas eigene Karte für den Weg zu Fuß, gebaut aus dem Gelände des Spiels: Er umgeht Hügel, nimmt Brücken, kommt durch die Tore und fährt mit Aufzügen.", "**Eigene Guides von 1 bis 60** für jedes Volk und ein Tracker mit „‹“, dem Mausrad und angehefteten Quests.", "**Lya in drei Stufen** und „Was du geändert hast“ in den Einstellungen, mit „Wie ab Werk“.", "**Alles von Alfa:** Es bringt weder Polestar noch ein anderes Addon mit und braucht sie auch nicht; deine Einstellungen und dein Fortschritt bleiben erhalten."]}
+    "mapa": {"titulo": "Die 1.5.0: Alfas neuer Motor", "items": ["**Senderos:** Der Pfeil läuft über Alfas eigene Karte für den Weg zu Fuß, gebaut aus dem Gelände des Spiels: Er umgeht Hügel, nimmt Brücken, kommt durch die Tore und fährt mit Aufzügen.", "**Eigene Guides von 1 bis 60** für jedes Volk und ein Tracker mit „‹“, dem Mausrad und angehefteten Quests.", "**Lya in drei Stufen** und „Was du geändert hast“ in den Einstellungen, mit „Wie ab Werk“.", "**Alfas Motor, erneuert:** Fenster, Karte, Pfeil und Daten neu gebaut und leichter; deine Einstellungen und dein Fortschritt bleiben erhalten."]}
   },
   "contraportada": {
     "titulo": "Komm ins Rudel",

@@ -1,8 +1,8 @@
 # Cambios de Alfa
 
-## 1.5.0 — Alfa, independiente (01/12/2026)
+## 1.5.0 — El nuevo motor de Alfa (01/12/2026)
 
-Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y su arte son de Alfa. Ya no trae ni necesita Polestar ni ningún otro addon: lo único de otros que viaja son datos libres, con su crédito (VMaNGOS, CMaNGOS y el índice de mosaicos del terreno de TerrainWorldMap, MIT). Y quedan hechas 298 de las 300 mejoras del camino 1.4.7–1.5.0 (las otras 2 pasan a la 1.5.1).
+El motor de Alfa se renueva: guías, mapa a pie, flecha, ventanas, datos y arte hechos por Alfa, más rápidos y a la medida de WoW Forever. Y quedan hechas 298 de las 300 mejoras del camino 1.4.7–1.5.0 (las otras 2 pasan a la 1.5.1).
 
 **Español**
 
@@ -17,7 +17,7 @@ Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y s
 - Los avisos de Alfa se distinguen sobre la interfaz del juego; tu ficha cabe completa y el lobo de Hoy dice «Tu ficha».
 - Entrar al juego y abrir las páginas pesa lo mismo o menos que en la 1.4.6.
 
-*Alfa, toda tuya*
+*El motor de Alfa*
 - Guías propias para subir del 1 al 60 en cada raza (también Skyborne), armadas por Alfa con los datos libres de VMaNGOS y CMaNGOS: menos cruces de continente y menos tiempo matando bichos.
 - Un motor de guías propio: el rastreador, «Mis rutas», «Cerrar mis misiones» y las guías de oficio corren sobre él. Nuevo en el rastreador: «‹» para el paso anterior, la rueda del ratón, «Reabrir» la última pestaña y fijar o soltar una misión.
 - Las misiones disponibles se leen como el juego: basta una de las previas cuando el juego pide una.
@@ -49,7 +49,7 @@ Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y s
 
 **English**
 
-Alfa now walks on its own: its guides, map, arrow, windows, data and art are Alfa's. It no longer contains or needs Polestar or any other addon: the only third-party pieces it carries are free data, credited (VMaNGOS, CMaNGOS and the terrain tile index from TerrainWorldMap, MIT).
+Alfa's engine is renewed: guides, walking map, arrow, windows, data and art made by Alfa, faster and tailored to WoW Forever. And 298 of the 300 improvements planned for 1.4.7–1.5.0 are done (the other 2 move to 1.5.1).
 
 *Fixes for what you saw in the game*
 - The arrow walks on **Senderos** (Trails), Alfa's own walking map: Alfa builds it from the game's terrain, water, buildings and objects (every yard of both continents). It goes around mountains and cliffs, crosses on the bridge, comes in through the town gate and rides the lift (Thunder Bluff, Undercity, the Great Lift); it no longer runs straight over a hill or sends you back to the road. With the destination's height it picks the right floor (the city of Ironforge, not the top of its mountain). It weighs a quarter of 1.4.6's walking map, and only the continent you are on is loaded.
@@ -62,7 +62,7 @@ Alfa now walks on its own: its guides, map, arrow, windows, data and art are Alf
 - Alfa's notices stand out over the game's interface; your character card fits whole and the wolf on Today says «Your card».
 - Logging in and opening pages cost the same or less than in 1.4.6.
 
-*Alfa, all yours*
+*Alfa's engine*
 - Alfa's own 1–60 leveling guides for every race (Skyborne too), built by Alfa from the free VMaNGOS and CMaNGOS data: fewer continent crossings and less grinding.
 - Alfa's own guide engine: the tracker, «My routes», «Close my quests» and profession guides run on it. New on the tracker: «‹» for the previous step, the mouse wheel, «Reopen» the last tab and pin or release a quest.
 - Available quests read prerequisites like the game: one previous quest is enough when the game asks for one.
@@ -160,7 +160,7 @@ Alfa habla con el juego con su propio código, su ventana y su Kit son suyos, y 
 - Alfa habla con el juego con su propia capa (misiones, mapas, objetos, hechizos), escrita desde la documentación del juego.
 - Vender grises, reparar, aceptar invocaciones y resurrecciones, el texto instantáneo de las misiones y demás comodidades ahora son de Alfa, con tus mismos ajustes. Nunca vende lo que tiene candado ni lo que pide una misión.
 - Alfa valora el equipo con sus propios pesos por clase y rama, y lee los talentos directo del juego.
-- El Kit de Alfa ya no depende del tema del motor; la ventana se ve igual.
+- El Kit de Alfa tiene su propio tema; la ventana se ve igual.
 
 *Más preciso*
 - Planes que guardan el objeto (nada de «Objeto 1234»), «unos N enemigos» que cuenta el descanso y la entrega más cercana a ti.
@@ -185,7 +185,7 @@ Alfa habla con el juego con su propio código, su ventana y su Kit son suyos, y 
 - Alfa talks to the game through its own layer (quests, maps, items, spells), written from the game's documentation.
 - Selling greys, repairing, accepting summons and resurrections, instant quest text and other comforts are now Alfa's, with your same settings. It never sells locked items or what a quest asks for.
 - Alfa rates gear with its own weights per class and spec, and reads talents straight from the game.
-- Alfa's Kit no longer depends on the engine's theme; the window looks the same.
+- Alfa's Kit has its own theme; the window looks the same.
 
 *More precise*
 - Plans keep the item (no more «Item 1234»), «about N enemies» counts rested XP and the closest turn-in to you.
@@ -211,7 +211,7 @@ Alfa ya corre sobre su propia base, aprende lo propio de WoW Forever mientras ju
 **Español**
 
 *Alfa, cada vez más tuyo*
-- Alfa corre sobre su propia base (eventos, ajustes, comandos y relojes): más firme y sin depender del motor del que nació. Tus ajustes siguen igual.
+- Alfa corre sobre su propia base (eventos, ajustes, comandos y relojes): más firme y más ligera. Tus ajustes siguen igual.
 - **Alfa aprende Forever:** quién da y recibe cada misión, qué pide, dónde están los PNJ y qué sueltan, sobre todo lo propio de Forever que ninguna base trae. Lo comparte con tu hermandad sin nombres (tus lugares, 5 minutos después), y lo de otros cuenta cuando dos coinciden. `/alfa aprende`; se apaga en La Jauría.
 - Puntos de recolección propios (28 mil), sacados de bases libres de servidores; la base anterior queda solo de respaldo.
 
@@ -236,7 +236,7 @@ Alfa ya corre sobre su propia base, aprende lo propio de WoW Forever mientras ju
 **English**
 
 *Alfa, more and more its own*
-- Alfa runs on its own base (events, settings, commands and timers): steadier and no longer depending on the engine it was born from. Your settings stay the same.
+- Alfa runs on its own base (events, settings, commands and timers): steadier and lighter. Your settings stay the same.
 - **Alfa learns Forever:** who gives and takes each quest, what it asks for, where NPCs are and what they drop, above all Forever's own content that no database has. It shares this with your guild without names (your places, 5 minutes later), and others' data counts when two agree. `/alfa aprende`; turn it off in La Jauría.
 - Alfa's own gathering points (28 thousand), from free server databases; the previous base stays only as a fallback.
 

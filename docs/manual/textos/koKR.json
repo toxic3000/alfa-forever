@@ -1147,7 +1147,7 @@
               ["OpenMap", "OpenMap contributors: La Jauría에서 성과 서버 이름이 붙은 이름 알아보기.", "MIT"],
               ["Inter, Fira Sans, Open Sans", "Alfa와 이 설명서의 글꼴.", "OFL 1.1"]
             ]},
-            {"t": "p", "texto": "Alfa는 2026년에 **Polestar**(GPL-3.0, The Polestar authors)를 바탕으로 태어났어요. 1.5.0부터 Alfa의 코드, 데이터, 아트는 모두 Alfa가 직접 만든 거예요. 출발점이 되어 준 Polestar에 감사해요. Cillian Berragan의 Shortest Path Forever와 shagu의 pfQuest에서도 영감을 받았어요. Alfa의 길 안내와 데이터는 이제 새로 만든 Alfa만의 것이에요."},
+            {"t": "p", "texto": "Alfa가 2026년에 태어난 **Polestar**(GPL-3.0, The Polestar authors)에 감사해요. 영감을 준 Cillian Berragan의 Shortest Path Forever와 shagu의 pfQuest에도 감사해요."},
             {"t": "p", "texto": "로고, 늑대, Lya, 그리고 Alfa의 자체 모듈은 toxic3000 / La Jauría의 것이에요(GPL-3.0). 항상 최신인 제작진 목록은 **설정 > 정보**에 있어요."},
             {"t": "p", "texto": "Alfa는 이 프로젝트들이나 Blizzard와 제휴 관계가 아니에요. World of Warcraft와 Blizzard Entertainment는 Blizzard Entertainment, Inc.의 상표예요."},
             {"t": "h", "texto": "라이선스"},
@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.5.0: 독립한 Alfa", "items": ["**Senderos:** 화살표가 게임 지형으로 만든 Alfa의 도보 지도를 따라 걸어요. 언덕을 돌아가고, 다리를 건너고, 문으로 들어가고, 승강기를 타요.", "**Alfa만의 1~60레벨 가이드**를 종족마다, 그리고 «‹», 마우스 휠, 퀘스트 고정이 되는 추적 창.", "**Lya의 말수 세 단계**, 그리고 설정의 «바꾼 설정»과 «기본값으로 되돌리기».", "**전부 Alfa의 것:** 이제 Polestar도 다른 어떤 애드온도 들어 있지 않고 필요하지도 않아요. 설정과 진행 상황은 그대로 남아요."]}
+    "mapa": {"titulo": "1.5.0: Alfa의 새 엔진", "items": ["**Senderos:** 화살표가 게임 지형으로 만든 Alfa의 도보 지도를 따라 걸어요. 언덕을 돌아가고, 다리를 건너고, 문으로 들어가고, 승강기를 타요.", "**Alfa만의 1~60레벨 가이드**를 종족마다, 그리고 «‹», 마우스 휠, 퀘스트 고정이 되는 추적 창.", "**Lya의 말수 세 단계**, 그리고 설정의 «바꾼 설정»과 «기본값으로 되돌리기».", "**새로워진 Alfa 엔진:** 창, 지도, 화살표, 데이터를 다시 만들어 더 가벼워졌어요. 설정과 진행 상황은 그대로 남아요."]}
   },
   "contraportada": {
     "titulo": "무리에 합류하세요",
