@@ -10,24 +10,28 @@
 
 El todo en uno de **La Jauría** para World of Warcraft: Forever. Junta en un solo addon las guías, el mapa, las bolsas, los builds, la curación, la recolección, las mazmorras, la pesca, el comercio y tu manada, con un solo estilo.
 
-Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh). Software libre bajo la GPL-3.0, construido sobre [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0). Los créditos completos están en [`CREDITOS.md`](CREDITOS.md), en `NOTICE-ALFA.txt`, en la página «Acerca de» del juego y en el `CREDITOS.md` de cada módulo.
+Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh). Software libre bajo la GPL-3.0; desde la 1.5.0 todo el código, los datos y el arte son de Alfa, con datos libres de VMaNGOS y CMaNGOS (nació sobre [Polestar](https://github.com/fitzforge/polestar), GPL-3.0). Los créditos completos están en [`CREDITOS.md`](CREDITOS.md), en `NOTICE-ALFA.txt`, en la página «Acerca de» del juego y en el `CREDITOS.md` de cada módulo.
 
 <p align="center"><img src="curseforge/galeria/18-intro.png" alt="Cada entrada, una bienvenida" width="900"></p>
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
-## Lo nuevo de la 1.4.6: datos propios
+## Lo nuevo de la 1.5.0: Alfa, independiente
 
-El podio de la manada, una tarjeta «¡Nivel N!» con lo que ganaste, lo que suelta cada jefe en el mapa de la mazmorra y el segundo paso para que Alfa camine por su cuenta: sus propios datos. [Todas las notas](CHANGELOG.md).
+Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y su arte son de Alfa. Ya no trae ni necesita Polestar ni ningún otro addon; lo único de otros que viaja son datos libres, con su crédito. [Todas las notas](CHANGELOG.md).
 
 | | |
 |---|---|
-| ![El podio de la manada](curseforge/galeria/74-146-podio.png) | ![Lo que suelta cada jefe](curseforge/galeria/75-146-botin-vancleef.png) |
-| **El podio de la manada** (`/alfa podio`) — al terminar una mazmorra, una banda o un campo de batalla, tu grupo sube en 3D a pedestales de lobo con un premio para cada quien, y uno de broma para el que más se echó a descansar. «Compartir en el grupo» solo escribe si tú le das clic. | **Lo que suelta cada jefe** — en el mapa de la mazmorra, un clic en un jefe te muestra lo que suelta, con su %, y al jefe en 3D, que giras arrastrando. Nunca en combate. |
-| **¡Nivel N!** (`/alfa nivel`) — al subir, una tarjeta con lo que ganaste (vida, maná y cada estadística) y lo nuevo en tu instructor; Alfa lo aprende del propio juego la primera vez que lo visitas. | **Datos propios** — misiones, PNJ y objetos armados por Alfa desde VMaNGOS y CMaNGOS (con su crédito), sin textos copiados; Rutas ya los usa (`/alfa datos`, `/alfa mapas`). Y la espada de la barra de pesca ya te pone tus armas. |
+| ![Senderos: la flecha camina por donde se puede](curseforge/galeria/76-150-senderos.png) | ![Avisos que se ven sobre el juego](curseforge/galeria/77-150-avisos.png) |
+| **Senderos, el mapa a pie de Alfa** — Alfa lo arma con el terreno, el agua, los edificios y los objetos del juego: la flecha rodea montañas y riscos, cruza por el puente, entra por la puerta de la muralla y sube en el elevador. Con la altura del destino escoge el piso correcto, y solo se carga el continente donde estás. | **Avisos que se ven** — cada aviso con la banda de su módulo, claro sobre cualquier fondo del juego; Lya en tres niveles («Acompáñame», «Lo importante» o «Cuando la llame») y «Lo que cambiaste» en Ajustes, con «Volver a como venía». |
+| **Guías propias del 1 al 60** — para cada raza (también Skyborne), armadas por Alfa con datos libres: menos cruces de continente y menos tiempo matando bichos. El rastreador trae «‹» para el paso anterior, la rueda del ratón y fijar o soltar una misión. | **Todo de Alfa** — ventana, ajustes, flecha, mapa, minimapa, talentos, comodidades y texturas, reescritos por Alfa con el mismo aspecto. Tus ajustes, misiones omitidas, raros y tiempos de vuelo se conservan, y el instalador quita las piezas viejas con respaldo. |
 
-## 1.4.5, 1.4.4, 1.4.3, 1.4.2, 1.4.1 y 1.4.0
+## Versiones anteriores de la serie 1.4
 
+- **1.4.9, navegación propia:** la flecha sigue las rutas propias de Alfa (vuelos, barcos, zepelines, portales y piedra de hogar, con tu velocidad real), «Misiones para ti» en Buscar cerca, «¿De dónde sale?» en cada objetivo de juntar y «¿Cuánto ruido?» con Deshacer.
+- **1.4.8, interfaz propia:** Alfa habla con el juego con su propia capa; vender grises, reparar y demás comodidades son de Alfa, el equipo se valora con pesos propios y lo que esperaba al fin del combate ahora se hace solo.
+- **1.4.7, cimientos propios:** la base propia de Alfa, «Alfa aprende Forever» (`/alfa aprende`), 28 mil puntos de recolección propios y `/alfa errores` con «Copiar» y «Volver a encender».
+- **1.4.6, datos propios:** el podio de la manada (`/alfa podio`), la tarjeta «¡Nivel N!» (`/alfa nivel`), lo que suelta cada jefe en el mapa de la mazmorra y los primeros datos propios de Alfa.
 - **1.4.5, sin ataduras:** la brújula de la mazmorra con su propio aro y «Sube» o «Baja», el consejo de cada jefe en el mapa, planes de oro que aprenden el precio de cada comerciante y tu ritmo real, menús con el teclado y Alfa más ligero.
 - **1.4.4, la manada sin errores:** una revisión a fondo de la 1.4.3, con 23 errores encontrados y arreglados antes de que te tocaran.
 - **1.4.3, tu plan para conseguirlo:** el mapa y la brújula de la mazmorra, «Un plan para conseguir…» (`/alfa conseguir`), «100 de oro» con lo que más deja por hora, comprar casillas del banco sin problemas (`/alfa banco juego`) y 150 mejoras más.
@@ -75,10 +79,10 @@ A mano: descarga `Alfa-<versión>.zip` de [Releases](https://github.com/toxic300
 | `/alfa bienvenida` | Bienvenida | Intro del lobo, idioma de Alfa (10 idiomas), qué es Alfa y cada opción automática como una pregunta |
 | `/alfa ficha` | Tu ficha | Tu personaje en 3D, tu oro, tu equipo, tus oficios, lo que sigue y todos tus personajes |
 | `/alfa inicio` | Hoy | "¿Qué hacemos hoy?", tu siguiente paso, entregar o recoger misiones, alertas, tu clase y tus números |
-| `/alfa rutas` | Ruta | Asistente de 4 caminos, seguimiento compacto con detalle aparte, biblioteca de guías, **Mis planes**, misiones previas agregadas solas, solo misiones que sí puedes hacer, vuelta a entregar y la mejor recompensa marcada |
+| `/alfa rutas` | Ruta | Guías propias del 1 al 60 para cada raza, asistente de 4 caminos, seguimiento compacto con detalle aparte, biblioteca de guías, **Mis planes**, misiones previas agregadas solas, solo misiones que sí puedes hacer, vuelta a entregar y la mejor recompensa marcada |
 | `/alfa mision` | Tus misiones | La flecha a la misión más cercana de tu registro (o a la que nombres) |
 | `/alfa conseguir` | Un plan para conseguir… | Dices qué y cuánto («40 lingotes de cobre», «100 de oro») y Alfa arma los pasos: lo que ya tienes, dónde juntarlo y si conviene comprarlo |
-| `/alfa cerca` | Buscar cerca | Maestro de vuelo, posada, reparar, banco, buzón, subastas y entrenadores con flecha y ruta |
+| `/alfa cerca` | Buscar cerca | Maestro de vuelo, posada, reparar, banco, buzón, subastas, instructores, comida, flechas de tu bando y «Misiones para ti», con flecha y ruta |
 | `/alfa enciclopedia` | Enciclopedia | Objetos, PNJ, misiones, zonas, raros, monturas y mascotas, con sus fuentes y "Guíame"; guía de los puntos del Legado |
 | `/alfa mazmorras` | Mazmorras | Para tu nivel con "Prepárame"; jefes, botín, misiones y consejos; dentro, el mapa con los jefes y el camino, la brújula y el resumen al terminar (`/alfa mazmorras listo` antes de entrar) |
 | `/alfa builds` | Talentos | Qué poner ahora y por qué, con un clic; equipo y compartir |
@@ -98,10 +102,11 @@ A mano: descarga `Alfa-<versión>.zip` de [Releases](https://github.com/toxic300
 | `/alfa plano` | Cambiar de plano | Te pasa al plano de un lobo de la manada con su guarida abierta cuando el tuyo está lleno |
 | `/alfa camino` · `/alfa listo` | Hoy | El camino al 60 a tu ritmo y la revisión antes de la mazmorra |
 | `/alfa diagnostico` | Diagnóstico | Revisa choques con otros addons, partes apagadas y ajustes raros, con arreglo de un clic |
-| `/alfa llevame` | Llévame a… | El viaje completo a cualquier lugar con vuelos, barcos, zepelines y a pie |
+| `/alfa llevame` · `/way` | Llévame a… | El viaje completo a cualquier lugar con vuelos, barcos, zepelines y a pie por Senderos, el mapa a pie de Alfa (`/way` le queda a TomTom si lo tienes) |
 | `/alfa limpia` · `/alfa teclas` | Interfaz | Pantalla limpia con una tecla y todos tus atajos de Alfa en una pantalla |
 | `/alfa recorrido` | Recorrido | Lya te enseña la ventana de Alfa en 5 pasos |
 | `/alfa rendimiento` | Cómo va Alfa | Un semáforo por módulo con «Apagar», cuánta memoria usa cada parte y suelta la que ya no ocupa |
+| `/alfa errores` · `/alfa aprende` | Errores y lo aprendido | Tus errores con «Copiar», «Borrar» y «Volver a encender», y lo que Alfa aprende de Forever mientras juegas |
 | `/alfa reportar` | Reportes | Errores, mejoras y comentarios para el buzón privado del Discord, revisados por el desarrollador |
 | (Ajustes) | Comodidades | Minimapa, colores de clase, cuadro de información, barra de información, números en las recargas, hora y filtro de spam en el chat, IDs en el cuadro, probador, vuelo, misiones y sonidos |
 | `/alfa calma` · `/alfa perdi` | Avisos | No molestar (30 min, 1 h o la sesión) y «Lo que me perdí»: los últimos 30 avisos con su hora |
@@ -142,6 +147,7 @@ Contrato de los módulos y reglas de Forever: `docs/ARQUITECTURA.md`. Plan y pen
 Alfa es GPL-3.0. Desde la 1.5.0 cada versión publicada se arma solo con este repositorio:
 - el addon `Alfa` de `motor/` (su `.toc` propio, `motor/Alfa/Alfa.toc`) y la marca de `marca/`;
 - los módulos de `src/` y los textos de `textos/`;
-- los datos propios, armados desde las bases libres VMaNGOS y CMaNGOS (`tools/fuentes.py`, `tools/datos.py`, `tools/viajes.py`, `tools/guias.py`), con sus licencias junto a cada paquete.
+- los datos propios, armados desde las bases libres VMaNGOS y CMaNGOS (`tools/fuentes.py`, `tools/datos.py`, `tools/viajes.py`, `tools/guias.py`), con sus licencias junto a cada paquete;
+- Senderos, el mapa a pie, armado del terreno del juego instalado (`tools/casc.py` y `tools/senderos*.py`, solo lectura).
 
 Alfa nació en 2026 sobre [Polestar](https://github.com/fitzforge/polestar) (GPL-3.0, The Polestar authors); desde la 1.5.0 todo el código, los datos y el arte de Alfa son propios. Con este repositorio, cualquiera puede reconstruir exactamente el mismo paquete.

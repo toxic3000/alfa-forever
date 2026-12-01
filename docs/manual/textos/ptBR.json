@@ -225,7 +225,7 @@
           "lema": "Dois cliques e o Alfa leva você.",
           "icono": "ruta",
           "bloques": [
-            {"t": "intro", "texto": "A rota é o coração do Alfa. Você diz o que quer fazer e ele monta o caminho: quais missões pegar, aonde ir e quando entregar. Uma seta na tela leva você passo a passo, com voos e barcos incluídos."},
+            {"t": "intro", "texto": "A rota é o coração do Alfa. Você diz o que quer fazer e ele monta o caminho: quais missões pegar, aonde ir e quando entregar. Uma seta na tela leva você passo a passo, com voos e barcos incluídos, e a pé pelos Senderos (Trilhas), o mapa próprio do Alfa."},
             {"t": "h", "texto": "Comece com o assistente"},
             {"t": "dos", "img": "asistente", "pie": "«O que você quer fazer hoje?»: cinco caminhos.", "lado": "izq", "prop": "50", "bloques": [
               {"t": "pasos", "items": [
@@ -244,6 +244,7 @@
               "Para onde você vai.",
               "Passe o mouse pelo guia e embaixo aparecem **Ver detalhes** (o passo completo, em outra janela), **Pular** (durante um minuto você pode **Desfazer**) e **Ver o próximo**."
             ]},
+            {"t": "lista", "titulo": "Mais à mão", "items": ["**«‹»** volta você ao passo anterior, e a **roda do mouse** sobre seu guia avança ou volta um passo.", "**Reabrir a aba** abre de novo a última aba de guia que você fechou, no mesmo lugar.", "**Fixar** uma missão faz seu guia levar você até ela mesmo que o passo dela já tenha passado; **soltá-la** deixa tudo como antes."]},
             {"t": "h", "texto": "Ao chegar"},
             {"t": "lista", "items": [
               "A seta vira uma placa do Alfa: à esquerda, o lobo no seu medalhão, atento e farejando se for preciso procurar, ou uivando quando você chegou.",
@@ -251,6 +252,10 @@
               "Seu avanço aparece como um rastro de pegadas («4 de 6»); a experiência, como uma barra com a porcentagem: «Suba ao nível 30: faltam 20%».",
               "**Próximo lugar**, dentro da mesma placa, leva você ao próximo ponto com um clique.", "Se a placa mostra seu avanço («1 de 10»), ela fica enquanto durar; se não, some sozinha depois de alguns segundos.", "Quando sua rota pede para usar a pedra de regresso, a placa diz **USE SUA PEDRA DE REGRESSO**: para onde você volta, quantas missões entrega lá, quanto tempo economiza e se a pedra está pronta, com o botão **Usar a pedra**."
             ]},
+            {"t": "h", "texto": "A seta caminha pelos Senderos"},
+            {"t": "p", "texto": "A seta não manda você em linha reta por cima de um morro: ela caminha pelos **Senderos** (Trilhas), o mapa a pé do Alfa, que o Alfa monta com o terreno, a água, os edifícios e os objetos do jogo, jarda por jarda, nos dois continentes. Contorna montanhas e penhascos, atravessa pela ponte, entra pelo portão da muralha e prefere as estradas."},
+            {"t": "lista", "items": ["**Elevadores.** Sobe e desce no elevador do Penhasco do Trovão, no da Cidade Baixa e no Grande Elevador, como você faria.", "**O andar certo.** Com a altura do destino, escolhe o andar: a cidade de Altaforja, e não o topo da montanha dela.", "**Leve.** Só o mapa do continente onde você está é carregado, e a busca é dividida em pedacinhos para o jogo não travar."]},
+            {"t": "consejo", "texto": "Se algum canto ainda não tem caminho nos Senderos, a seta usa a rede de caminhos de antes, então você nunca fica sem seta."},
             {"t": "h", "texto": "Só missões que você pode mesmo fazer"},
             {"t": "p", "texto": "Antes de mandar você para uma missão, o Alfa confere seu nível, sua classe, sua raça, sua facção, suas profissões e sua reputação. Se faltar uma missão anterior, ele a adiciona sozinho antes, na ordem. O que você não pode cumprir fica oculto com o motivo, para você nunca andar à toa. As missões de masmorra levam você até a entrada."},
             {"t": "lista", "titulo": "Avisa você no caminho", "items": [
@@ -278,6 +283,7 @@
             {"t": "tarjetas", "cols": 2, "titulo": "Suas missões, mais claras", "items": [{"icono": "alerta", "titulo": "Antes de aceitar", "texto": "Se uma missão é de escolta ou tem tempo, o Alfa avisa antes de você pegá-la."}, {"icono": "misiones", "titulo": "Cinzas fora", "texto": "Abandone missões cinzas pelo menu delas; o Alfa sempre pergunta antes."}, {"icono": "bolsas", "titulo": "Já está no banco", "texto": "Quando uma missão pede algo que você guarda no seu banco ou no de outro personagem."}, {"icono": "oro", "titulo": "Qual recompensa me serve?", "texto": "A melhor para sua classe comparada com o que você usa, e a que vale mais na venda."}, {"icono": "seguir", "titulo": "A pé ou montado", "texto": "A seta calcula conforme você viaja: em **Opções > Rota** ou com clique direito na seta."}, {"icono": "aviso", "titulo": "Antes de ir embora", "texto": "Se ainda há missões para entregar aqui, o Alfa avisa ao pegar um voo, a pedra de regresso ou um transporte."}, {"icono": "ruta", "titulo": "Cadeias", "texto": "Quantas missões faltam na cadeia e o que ela dá no final."}, {"icono": "mapa", "titulo": "Me leve a… na cidade", "texto": "O banco, a casa de leilões, seus instrutores, a caixa de correio e a estalagem da cidade onde você está."}]},
             {"t": "h", "texto": "Seguir a rota do seu grupo"}, {"t": "lista", "items": ["Se seu companheiro tem missões e você não, **Seguir a rota** aponta sua seta e seu mapa para onde ele vai.", "O Alfa diz quais missões dele servem para você; com **Pedir a ela**, seu companheiro vê **Compartilhar** (o clique é dele, como o jogo pede).", "**Parar de seguir** encerra quando você quiser. Em raide não liga."]}, {"t": "h", "texto": "Biblioteca de guias"},
             {"t": "img", "img": "biblioteca", "pie": "O guia recomendado para seu nível e sua zona, em destaque, e todos os outros por categoria."},
+            {"t": "p", "texto": "Os guias para subir do 1 ao 60 são do Alfa: um para cada raça (Skyborne também), montados com dados livres de servidores para você cruzar menos de continente e passar menos tempo matando bichos. Se você entrar com um personagem sem guia, o Alfa escolhe o da raça e do nível dele alguns segundos depois, nunca em combate."},
             {"t": "h", "texto": "Fechar minhas missões e Pegar missões"},
             {"t": "p", "texto": "**Fechar minhas missões** monta a melhor ordem para entregar o que você já tem pronto (e terminar o que falta), contando voos, barcos e sua Pedra de Regresso. **Pegar missões** junta as melhores que você pode pegar por perto, sem passar do limite do seu registro. As duas estão em Hoje, em Rota e no seu guia."},
             {"t": "h", "texto": "Na hora de entregar"},
@@ -298,8 +304,8 @@
             {"t": "consejo", "texto": "Só quer ouro? Escreva «100 g»: o Alfa mostra as formas que dão mais ouro por hora, a melhor primeiro, e nada que leve mais de 8 horas."},
             {"t": "h", "texto": "Buscar perto"},
             {"t": "dos", "img": "cerca", "pie": "O mais próximo, por tempo de caminhada.", "lado": "izq", "prop": "34", "bloques": [
-              {"t": "p", "texto": "O botão com o pino de localização, ao lado do seu guia (e também em Hoje e no mapa), diz o que está mais perto por tempo de caminhada: mestre de voo, estalajadeiro, reparo, banco, correio, casa de leilões, seu instrutor, os instrutores de profissão, vendedores e mais."},
-              {"t": "p", "texto": "Um clique coloca a seta e a rota. Também com `/alfa cerca`."},
+              {"t": "p", "texto": "O botão com o pino de localização, ao lado do seu guia (e também em Hoje e no mapa), diz o que está mais perto por tempo de caminhada: mestre de voo, estalajadeiro, reparo, banco, correio, casa de leilões, seu instrutor, os instrutores de profissão, vendedores, comida e flechas da sua facção, e mais. Em **Missões para você** aparecem as missões que você pode pegar agora, começando pela mais próxima."},
+              {"t": "p", "texto": "Um clique coloca a seta e a rota. Também com `/alfa cerca`. E `/way x y` coloca a seta nesse ponto do seu mapa (se você tem o TomTom, o `/way` continua sendo dele e o do Alfa é `/alfa way`)."},
               {"t": "consejo", "texto": "Em **Opções > Missões** você decide se o Alfa aceita e entrega sozinho as missões da sua rota ou todas. Rota leva você até lá com um botão."}
             ]}
           ]
@@ -544,13 +550,14 @@
               "**Conta histórias.** Guarda a história de cada missão que você pega, mesmo que aceite sem ler, e ao entregar oferece o final.",
               "**Sabe de tudo.** Lore de Warcraft, curiosidades de cada zona de Kalimdor e dos Reinos do Leste, da sua raça, sua classe e suas profissões, e conselhos de amiga."
             ]},
+            {"t": "p", "texto": "**Quanto ela fala?** Na página dela você escolhe entre **Me acompanhe**, **O importante** (como vem) e **Quando eu a chamar**; no Alfa completo também tem **Me acompanhe, de vez em quando**. Se você já tinha escolhido, o Alfa respeita sua escolha."},
             {"t": "img", "img": "lya-globo", "ancho": "media", "pie": "A Lya fala no balão dela, sem atrapalhar, quando está tudo calmo."},
             {"t": "tarjetas", "cols": 2, "titulo": "O menu dela (clique direito na Lya)", "items": [
               {"icono": "info", "titulo": "Em que te ajudo?", "texto": "Abre «Pergunte à Lya» (abaixo)."},
               {"icono": "reloj", "titulo": "Silenciar 1 hora", "texto": "Para quando você precisa se concentrar."},
               {"icono": "mapa", "titulo": "Me conte algo deste lugar · Me conte algo", "texto": "Um fato da sua zona, lore, dicas e coisas da sua raça."},
               {"icono": "misiones", "titulo": "Histórias das suas missões", "texto": "Abre a janela Histórias."},
-              {"icono": "ajustes", "titulo": "Dicas e letra", "texto": "Muitas, poucas ou só as importantes; letra normal, grande ou muito grande. Cada clique passa para a próxima."},
+              {"icono": "ajustes", "titulo": "Quanto ela fala e a letra", "texto": "Me acompanhe, O importante ou Quando eu a chamar; letra normal, grande ou muito grande. Cada clique passa para a próxima."},
               {"icono": "cerrar", "titulo": "Bloquear · Opções · Ocultar", "texto": "Deixe-a fixa, abra a página dela ou esconda; ela volta com `/alfa lya`."}
             ]},
             {"t": "img", "img": "lya-historias", "pie": "A janela Histórias reúne o que contaram a você em cada missão, por zona e com busca (`/alfa historias`)."},
@@ -872,6 +879,7 @@
             ]},
             {"t": "tarjetas", "cols": 2, "titulo": "A matilha, mais perto", "items": [{"icono": "hoy", "titulo": "Encontros toda semana", "texto": "Encontros que se repetem toda semana e «Me lembre» no encontro de outro lobo."}, {"icono": "oficios", "titulo": "Quem faz isso para mim?", "texto": "Peça a quem tem a receita (`/alfa encargo`). E procurar grupo agora vem com papel e nível. Shift+clique num item cola ele no seu pedido."}, {"icono": "huella", "titulo": "Mentores e façanhas", "texto": "«Procuro mentor» ou «Quero ser mentor», e as façanhas da matilha."}, {"icono": "personajes", "titulo": "Com quem você caçou", "texto": "Com sua nota e suas estrelas, busca e ordem; e os aniversários."}, {"icono": "reloj", "titulo": "A semana da matilha", "texto": "O que aconteceu na semana, num relance (`/alfa semana`)."}, {"icono": "alerta", "titulo": "Ninguém fica para trás", "texto": "Um aviso suave se um companheiro fica para trás ou cai longe, com **Me leve**. Em raides e lutas grandes, o social descansa."}]},
             {"t": "nota", "texto": "Quase tudo da matilha precisa que você compartilhe seu rastro; os encontros e as notas, não. Cada coisa tem seu interruptor nas opções, no fim desta página, e o que você desliga não ocupa mais espaço."},
+            {"t": "tarjetas", "cols": 2, "titulo": "O que você compartilha, à vista", "items": [{"icono": "manada", "titulo": "O que você compartilha com a matilha", "texto": "Um cartão nesta página diz tudo o que você compartilha e com quem; **Parar de compartilhar tudo** desliga tudo com um clique."}, {"icono": "info", "titulo": "O Alfa aprende do Forever", "texto": "O que é só do Forever e nenhuma base traz (quem dá cada missão, onde estão os PNJs) é aprendido enquanto você joga e compartilhado com sua guilda, sem nomes. `/alfa aprende`; dá para desligar aqui."}]},
             {"t": "h", "texto": "O clã"},
             {"t": "p", "texto": "No final da página está La Jauría, o clã: o lema, o que oferece, o link do Discord para copiar e **Quero entrar**, para pedir seu lugar na matilha."},
             {"t": "comandos", "items": [
@@ -913,9 +921,11 @@
             ]},
             {"t": "img", "img": "misiones", "pie": "Opções > Missões: cada opção explicada numa linha."},
             {"t": "consejo", "texto": "Embaixo, ao lado de **Recarregar IU**, **Redefinir página** volta as opções da página que você está vendo para como vieram."},
+            {"t": "p", "texto": "**O que você mudou.** Esta página das Opções reúne tudo o que você mudou de como veio, para achar rápido; **Voltar a como veio** devolve tudo de uma vez (pergunta antes). E em **Estilo e som**, **Quanto barulho?** deixa você escolher Tranquilo, Normal ou Tudo, com Desfazer."},
             {"t": "h", "texto": "Para ler melhor, tela limpa e seus atalhos"},
             {"t": "lista", "items": [
               "**Letra maior.** Todo o texto do Alfa um pouco maior, em cada janela.",
+              "**Com o teclado.** Com o mouse sobre uma janela do Alfa (e fora de combate), [[Tab]] vai de um botão ao próximo e [[Espaço]] aperta o botão.",
               "**Cores para daltonismo.** O que é bom em azul, os avisos em amarelo e o perigo em laranja; as penalidades, com cores que se distinguem sem o vermelho e o verde.",
               "**«O que é isto?».** Com [[Alt]] pressionada (ou a tecla que você escolher), passe o mouse sobre qualquer coisa do Alfa e ele diz para que serve. O **Modo ajuda** deixa isso ligado sem segurar a tecla.",
               "**Tela limpa.** Uma tecla deixa à vista só o Alfa, seu guia e a Lya; você escolhe o que se esconde (chat, minimapa, barras, retratos…). Outro toque traz tudo de volta (`/alfa limpia`).",
@@ -925,7 +935,8 @@
             {"t": "lista", "items": [
               "Em **Opções > Estilo e som > Seus perfis**, salve sua configuração com um nome e volte a ela com um clique.",
               "**Exportar** dá suas opções como um texto para guardar ou passar a um amigo; **Importar** cola um e aplica.",
-              "Esse texto só traz opções: o Alfa nunca executa nada do que você cola."
+              "Esse texto só traz opções: o Alfa nunca executa nada do que você cola.",
+              "**Um perfil por personagem.** Se você joga com vários personagens, o Alfa oferece salvar um perfil para cada um com um clique."
             ]},
             {"t": "h", "texto": "Backups e «Revisar o Alfa»"},
             {"t": "lista", "items": [
@@ -1053,7 +1064,10 @@
               {"cmd": "/alfa podio", "texto": "O pódio da matilha da sua última masmorra (`prueba`: um de mentira, para ver)."},
               {"cmd": "/alfa nivel", "texto": "O que você ganhou no seu último nível e o que há de novo com seu instrutor."},
               {"cmd": "/alfa datos", "texto": "Quantos dados próprios o Alfa tem e, com um PNJ no alvo, a quantas jardas os dados o colocam de você."},
-              {"cmd": "/alfa mapas", "texto": "Mede os mapas com o que o próprio jogo diz, para pôr cada coisa no lugar."}
+              {"cmd": "/alfa mapas", "texto": "Mede os mapas com o que o próprio jogo diz, para pôr cada coisa no lugar."},
+              {"cmd": "/way x y", "texto": "Coloca a seta nesse ponto do seu mapa (`/way reset` tira). Se você tem o TomTom, use `/alfa way`."},
+              {"cmd": "/alfa errores", "texto": "Seus erros do Alfa, com Copiar, Apagar e Ligar de novo."},
+              {"cmd": "/alfa aprende", "texto": "O que o Alfa já aprendeu do WoW Forever enquanto você joga."}
             ]}
           ]
         },
@@ -1100,7 +1114,7 @@
             {"t": "lista", "titulo": "Se continuar falhando", "items": [
               "`/alfa diagnostico` (**Revisar o Alfa**) procura addons que conflitam com o Alfa, partes desligadas ou de outra versão e opções estranhas, cada um com sua correção em um clique.",
               "Não consegue clicar em algo do jogo, girar a câmera ou dar zoom? Coloque o mouse ali e digite `/alfa raton`: ele diz quem está pegando seu clique; `/alfa raton arreglar` tira na hora.",
-              "O Alfa guarda os próprios erros: você os vê em **Opções > Estilo e som > Erros capturados**, para copiar ou apagar.",
+              "O Alfa guarda os próprios erros: `/alfa errores` abre a lista, com **Copiar**, **Apagar** e **Ligar de novo** o que foi desligado (também em **Opções > Estilo e som > Erros capturados**).",
               "Suas opções se perderam? Volte a um dos seus backups em **Opções > Estilo e som > Backups**."
             ]},
             {"t": "consejo", "texto": "Algo novo atrapalha? `/alfa seguro` desliga num clique e de novo traz de volta. Quer ajudar a testar? `/alfa confirmar` diz o que há de novo nesta versão que só dá para testar no jogo. E seu relatório (`/alfa reportar`) agora leva os ajustes que você mudou, para achar o erro mais rápido."},
@@ -1126,17 +1140,14 @@
           "icono": "lobo",
           "bloques": [
             {"t": "p", "texto": "O **Alfa** é feito por **toxic3000** para La Jauría, com carinho e com a ajuda de inteligência artificial: toxic3000 o projeta, decide cada detalhe e o testa no jogo antes de publicar. Obrigado a todos que usam o Alfa, reportam um erro, sugerem uma ideia ou contam para um amigo: vocês são a matilha."},
-            {"t": "h", "texto": "Projetos em que ele se baseia"},
+            {"t": "h", "texto": "Dados e peças de projetos livres"},
             {"t": "creditos", "items": [
-              ["Polestar", "fitzforge e The Polestar authors: o motor de guias, seta e dados sobre o qual o Alfa é construído.", "GPL-3.0"],
-              ["Shortest Path Forever", "Cillian Berragan: a navegação e os serviços próximos.", "GPL-3.0-or-later"],
-              ["pfQuest", "shagu: dados de missões, PNJs e itens.", "MIT"],
-              ["GatherLite", "Wuild: a base de pontos de coleta.", "MIT"],
-              ["OpenMap", "OpenMap contributors: a lógica do mapa.", "MIT"],
-              ["TerrainWorldMap", "Dramacydal: a tabela do terreno.", "MIT"],
-              ["Dados do Polestar", "QuestieDB, Efficient Games, VMaNGOS, CMaNGOS, Factoruide e ForeverLevelingBiS (Thunder).", "CC BY 4.0 · GPL · MIT"],
+              ["VMaNGOS e CMaNGOS Classic-DB", "Os dados do Alfa: missões, PNJs, itens, viagens e pontos de coleta, só números e lugares.", "GPL-2.0+ · GPL-3.0"],
+              ["TerrainWorldMap", "Dramacydal: a tabela de mosaicos do terreno do mapa.", "MIT"],
+              ["OpenMap", "OpenMap contributors: reconhecer nomes com sobrenome e reino na La Jauría.", "MIT"],
               ["Inter, Fira Sans, Open Sans", "As fontes do Alfa e deste manual.", "OFL 1.1"]
             ]},
+            {"t": "p", "texto": "O Alfa nasceu em 2026 sobre o **Polestar** (GPL-3.0, The Polestar authors). Desde a 1.5.0, todo o código, os dados e a arte do Alfa são próprios; obrigado ao Polestar pelo ponto de partida. Ele também se inspirou no Shortest Path Forever, de Cillian Berragan, e no pfQuest, de shagu: a navegação e os dados do Alfa agora são próprios, feitos de novo."},
             {"t": "p", "texto": "O logo, o lobo, a Lya e os módulos próprios do Alfa são de toxic3000 / La Jauría (GPL-3.0). Os créditos sempre atualizados estão em **Opções > Sobre**."},
             {"t": "p", "texto": "O Alfa não é afiliado a esses projetos nem à Blizzard. World of Warcraft e Blizzard Entertainment são marcas da Blizzard Entertainment, Inc."},
             {"t": "h", "texto": "Licença"},
@@ -1179,6 +1190,10 @@
           },
           {
             "quiero": "Entregar todas as missões de uma vez",
+            "cap": "ruta"
+          },
+          {
+            "quiero": "Fazer a seta levar você por onde dá para andar de verdade",
             "cap": "ruta"
           },
           {
@@ -1325,6 +1340,10 @@
             "quiero": "Saber o que aconteceu na semana na matilha",
             "cap": "jauria",
             "como": "`/alfa semana`"
+          },
+          {
+            "quiero": "Ver o que você compartilha com a matilha, ou parar de compartilhar",
+            "cap": "jauria"
           }
         ]
       },
@@ -1334,6 +1353,14 @@
           {
             "quiero": "Mudar o que o Alfa faz sozinho",
             "cap": "ajustes"
+          },
+          {
+            "quiero": "Ver o que você mudou e voltar a como veio",
+            "cap": "ajustes"
+          },
+          {
+            "quiero": "Escolher quanto a Lya fala",
+            "cap": "lya"
           },
           {
             "quiero": "Mover o que o Alfa põe na tela",
@@ -1393,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.4.6: dados próprios", "items": ["**O pódio da matilha:** ao terminar uma masmorra, seu grupo em 3D em pedestais de lobo, com um prêmio para cada um.", "**Nível N!:** ao subir, o que você ganhou e o que há de novo com seu instrutor (`/alfa nivel`).", "**O que cada chefe derruba:** um clique em um chefe do mapa da masmorra, com a % e o chefe em 3D.", "**Dados próprios:** o Alfa monta seus dados de missões, PNJs e itens, e Rotas já os usa. E a espada da pesca já equipa suas armas."]}
+    "mapa": {"titulo": "A 1.5.0: Alfa, independente", "items": ["**Senderos:** a seta caminha pelo mapa a pé do Alfa, feito com o terreno do jogo: contorna morros, atravessa pontes, entra pelos portões e sobe em elevadores.", "**Guias próprios do 1 ao 60** para cada raça, e um acompanhamento com «‹», a roda do mouse e missões fixadas.", "**A Lya em três níveis** e «O que você mudou» nas Opções, com «Voltar a como veio».", "**Tudo do Alfa:** não traz nem precisa mais do Polestar nem de nenhum outro addon; suas opções e seu avanço são mantidos."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",

@@ -4,37 +4,37 @@ Generado por `python -I tools/listo.py` (se reescribe) desde `tools/banco/refere
 secciones «Revisar en el juego» de las notas (1.4.7 a 1.5.0). Se marca en
 `tools/banco/referencia/revisado_en_juego.json` con el id (`{"j01": "ok"}` o `{"j01": "falla: qué pasó"}`).
 
-## Las 15 que solo el juego puede probar (1 de 15 revisadas; bloquean)
+## Las 15 que solo el juego puede probar (15 de 15 revisadas; bloquean)
 
-1. [ ] `j01` Mapa de Alfa: de fábrica, el terreno del minimapa como en la 1.4.6 (sin rayas entre mosaicos, orillas suaves hacia el agua, ciudades encima, nombres de salidas sin encimarse) y de cerca nada estirado ni borroso; con «Clásico» en el engrane, las zonas como su tierra (sin rectángulos encimados).  
+1. [x] `j01` Mapa de Alfa: de fábrica, el terreno del minimapa como en la 1.4.6 (sin rayas entre mosaicos, orillas suaves hacia el agua, ciudades encima, nombres de salidas sin encimarse) y de cerca nada estirado ni borroso; con «Clásico» en el engrane, las zonas como su tierra (sin rectángulos encimados).  
    _Por qué en el juego:_ Error visto por Toxic (y su pedido: el mapa como en la 1.4.6 o mejor); los mosaicos del minimapa, el arte del mapa y las máscaras de verdad solo están en el juego. (el banco ya lo cubre en `prueba_150_terreno.lua`; falta verlo de verdad)
 2. [x] `j02` Flecha: a un objetivo cercano va por donde se camina: rodea cerros y riscos, cruza por el puente, entra por la puerta (Menethil, Orgrimmar) y sube en el elevador (Cima del Trueno); prefiere el camino; sin vuelos absurdos (como a Colina del Centinela desde Los Humedales).  
    _Por qué en el juego:_ Error visto por Toxic dos veces («te manda por lugares que no son»); el mapa a pie (Senderos) sale del terreno del juego y las respuestas de C_Map son del juego. (el banco ya lo cubre en `prueba_150_rutas_sanas.lua, prueba_150_senderos.lua`; falta verlo de verdad)
-3. [ ] `j03` Morir, liberar y revivir en tu cuerpo: la flecha deja «Vuelve a tu cuerpo» y vuelve a lo que seguías.  
+3. [x] `j03` Morir, liberar y revivir en tu cuerpo: la flecha deja «Vuelve a tu cuerpo» y vuelve a lo que seguías.  
    _Por qué en el juego:_ Error visto por Toxic; el orden real de PLAYER_ALIVE/PLAYER_UNGHOST ya está en el banco, falta verlo con la flecha de verdad. (el banco ya lo cubre en `prueba_129_lya.lua`; falta verlo de verdad)
-4. [ ] `j04` Bolsas abiertas y botín en pelea: ningún «Alfa_Bolsas se ha bloqueado de una acción…».  
+4. [x] `j04` Bolsas abiertas y botín en pelea: ningún «Alfa_Bolsas se ha bloqueado de una acción…».  
    _Por qué en el juego:_ Error visto por Toxic; lo protegido del juego (el banco imita la regla, no el juego). (el banco ya lo cubre en `prueba_150_bolsas_pelea.lua`; falta verlo de verdad)
-5. [ ] `j05` Enciclopedia: abre rápido la primera vez (con objetos que el juego aún no tiene) y su ventana queda en su lugar.  
+5. [x] `j05` Enciclopedia: abre rápido la primera vez (con objetos que el juego aún no tiene) y su ventana queda en su lugar.  
    _Por qué en el juego:_ Error visto por Toxic; cuánto tardan de verdad los nombres de objetos en llegar. (el banco ya lo cubre en `prueba_150_enciclopedia_abrir.lua`; falta verlo de verdad)
-6. [ ] `j06` Al entrar con un personaje sin guía: Alfa elige la de tu zona y la flecha va a su primer paso; los nombres de los PNJ en la flecha («Tabernero Grosk», no «Posadero»).  
+6. [x] `j06` Al entrar con un personaje sin guía: Alfa elige la de tu zona y la flecha va a su primer paso; los nombres de los PNJ en la flecha («Tabernero Grosk», no «Posadero»).  
    _Por qué en el juego:_ Diferencia con la 1.4.6; los nombres salen de C_TooltipInfo del juego. (el banco ya lo cubre en `prueba_150_paridad146.lua`; falta verlo de verdad)
-7. [ ] `j07` Curación en grupo: que alguien entre al grupo en plena pelea; al terminar, sus clics curan (y nada de «Alfa se ha bloqueado»).  
+7. [x] `j07` Curación en grupo: que alguien entre al grupo en plena pelea; al terminar, sus clics curan (y nada de «Alfa se ha bloqueado»).  
    _Por qué en el juego:_ Marcos seguros de verdad con gente de verdad.
-8. [ ] `j08` Mapa del juego (M) y minimapa: salidas, portales, vuelos que faltan, peligros, misiones por color, entrenadores y tus marcadores se ven como antes; en combate no atrapan clics.  
+8. [x] `j08` Mapa del juego (M) y minimapa: salidas, portales, vuelos que faltan, peligros, misiones por color, entrenadores y tus marcadores se ven como antes; en combate no atrapan clics.  
    _Por qué en el juego:_ El mapa y el minimapa de Blizzard no existen en el banco.
-9. [ ] `j09` Talentos: el árbol de cada clase con filas y columnas en su lugar (comparar con la ventana del juego), los talentos propios de Forever, y «Aplicar» fuera de combate.  
+9. [x] `j09` Talentos: el árbol de cada clase con filas y columnas en su lugar (comparar con la ventana del juego), los talentos propios de Forever, y «Aplicar» fuera de combate.  
    _Por qué en el juego:_ El árbol de Forever 1.60.1 no es el del 1.12.
-10. [ ] `j10` Hablar con un PNJ de misión de Forever, aceptar y entregar: QUEST_ACCEPTED llega con el questID y `/alfa aprende` sube.  
+10. [x] `j10` Hablar con un PNJ de misión de Forever, aceptar y entregar: QUEST_ACCEPTED llega con el questID y `/alfa aprende` sube.  
    _Por qué en el juego:_ Eventos y misiones propias de Forever (id ≥ 30000).
-11. [ ] `j11` Pesca: cerrar el juego de golpe pescando y entrar: el aviso y los clics/sonido de vuelta (SoftTargetInteract, arco y alcance).  
+11. [x] `j11` Pesca: cerrar el juego de golpe pescando y entrar: el aviso y los clics/sonido de vuelta (SoftTargetInteract, arco y alcance).  
    _Por qué en el juego:_ Variables del cliente que solo guarda el juego.
-12. [ ] `j12` Mazmorras: «Llévame a la entrada» (Minas de la Muerte, Sima Ígnea) termina al cruzar el portal; Monasterio Escarlata y La Masacre dicen el ala correcta; dos entradas dentro de la hora.  
+12. [x] `j12` Mazmorras: «Llévame a la entrada» (Minas de la Muerte, Sima Ígnea) termina al cruzar el portal; Monasterio Escarlata y La Masacre dicen el ala correcta; dos entradas dentro de la hora.  
    _Por qué en el juego:_ Portales, alas e instancias de verdad.
-13. [ ] `j13` Escanear la subasta en un equipo modesto: sin tirón; entrar en combate a mitad: sigue al terminar.  
+13. [x] `j13` Escanear la subasta en un equipo modesto: sin tirón; entrar en combate a mitad: sigue al terminar.  
    _Por qué en el juego:_ Los límites de la casa de subastas del servidor.
-14. [ ] `j14` La ventana de Alfa en los 5 estilos, con letra grande, alto contraste, daltónico, acento de clase y Fira: se ve igual que en la 1.4.6 y nada se corta.  
+14. [x] `j14` La ventana de Alfa en los 5 estilos, con letra grande, alto contraste, daltónico, acento de clase y Fira: se ve igual que en la 1.4.6 y nada se corta.  
    _Por qué en el juego:_ Las letras y texturas de verdad en pantalla (el banco solo las aproxima).
-15. [ ] `j15` Con BugSack/BugGrabber u otro addon de errores: los errores le siguen llegando y Alfa no los cuenta dos veces.  
+15. [x] `j15` Con BugSack/BugGrabber u otro addon de errores: los errores le siguen llegando y Alfa no los cuenta dos veces.  
    _Por qué en el juego:_ Otros addons solo están en el juego.
 
 ## Probadas en el banco (no hace falta mirarlas en el juego)

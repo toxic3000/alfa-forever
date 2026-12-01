@@ -196,9 +196,16 @@ VISTAS = [
      "When the dungeon ends, your group on wolf pedestals and an award for each one."),
     ("shot-146-botin-vancleef.png", "Lo que suelta cada jefe", "Un clic en un jefe del mapa de la mazmorra: lo que suelta, con su %, y el jefe en 3D.",
      "Click a boss on the dungeon map: what it drops, with its %, and the boss in 3D."),
+    # 1.5.0: Senderos (tres caminos de tools/senderos.py lua ... sobre el mapa del juego,
+    # lado a lado) y los avisos sobre el juego (galeria150_ux.lua, fondo «pasto», después).
+    ("shot-150-senderos.png", "Senderos: la flecha camina por donde se puede",
+     "Alfa arma su mapa a pie con el terreno del juego: rodea cerros, cruza puentes y sube en elevadores.",
+     "Alfa builds its walking map from the game's terrain: around hills, over bridges and up lifts."),
+    ("shot-150-avisos.png", "Avisos que se ven sobre el juego", "Cada aviso con la banda de su módulo, claro sobre cualquier fondo y con su botón.",
+     "Each notice with its module's band, clear over any background and with its button."),
 ]
 # 1.4.0 (86): las vistas de la 1.4 van sobre un cielo de noche (nada de verde liso).
-NOCHE = {a for a, *_ in VISTAS if a.startswith(("shot-140-", "shot-142-", "shot-143-", "shot-146-"))}
+NOCHE = {a for a, *_ in VISTAS if a.startswith(("shot-140-", "shot-142-", "shot-143-", "shot-146-", "shot-150-"))}
 # 1.4.2: los avisos y la barra del mapa son chicos; se agrandan para que se lean.
 AMPLIAR_142 = {"shot-142-mapa.png": 1.9, "shot-142-lista.png": 1.7, "shot-142-caida.png": 1.7,
                "shot-142-revivir.png": 1.7, "shot-142-reponer.png": 1.8}
@@ -280,6 +287,8 @@ AMPLIAR.update(AMPLIAR_142)
 AMPLIAR.update({"shot-143-banco.png": 1.25, "shot-143-brujula.png": 2.2})
 # 1.4.6: la ficha de lo que suelta un jefe es chica; se agranda para que se lea.
 AMPLIAR.update({"shot-146-botin-vancleef.png": 1.6})
+# 1.5.0: los avisos son chicos; se agrandan para que se lean.
+AMPLIAR.update({"shot-150-avisos.png": 1.4})
 
 
 def modelo_ficha(v):

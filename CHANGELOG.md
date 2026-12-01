@@ -1,6 +1,6 @@
 # Cambios de Alfa
 
-## 1.5.0 — Alfa, independiente (29/11/2026)
+## 1.5.0 — Alfa, independiente (01/12/2026)
 
 Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y su arte son de Alfa. Ya no trae ni necesita Polestar ni ningún otro addon: lo único de otros que viaja son datos libres, con su crédito (VMaNGOS, CMaNGOS y el índice de mosaicos del terreno de TerrainWorldMap, MIT). Y quedan hechas 298 de las 300 mejoras del camino 1.4.7–1.5.0 (las otras 2 pasan a la 1.5.1).
 
@@ -38,7 +38,7 @@ Alfa ya camina sola: sus guías, su mapa, su flecha, sus ventanas, sus datos y s
 
 *Más amable*
 - Lya en tres niveles: «Acompáñame», «Lo importante» (de fábrica) o «Cuando la llame». Si ya habías elegido, se respeta.
-- Letra en tres tamaños; «Lo que cambiaste» en Ajustes con «Volver a como venía»; las ventanas de Alfa se recorren con Tab y Espacio.
+- «Lo que cambiaste» en Ajustes con «Volver a como venía»; las ventanas de Alfa se recorren con Tab y Espacio.
 - Tarjeta «Lo que compartes con la manada», con «Dejar de compartir todo».
 - Un perfil por personaje, ofrecido con un clic.
 - Aceptar misiones solo ya no toma una misión que te cerraría otra.
@@ -82,8 +82,8 @@ Alfa now walks on its own: its guides, map, arrow, windows, data and art are Alf
 - Zone exit and portal names no longer overlap each other or hide under the map's help card.
 
 *Friendlier*
-- Lya in three levels: «Come along», «The important stuff» (default) or «When I call». Your earlier choice is kept.
-- Text in three sizes; «What you changed» in Settings with «Back to default»; Alfa's windows can be walked with Tab and Space.
+- Lya in three levels: «Keep me company», «Just what matters» (default) or «When I call her». Your earlier choice is kept.
+- «What you changed» in Settings with «Back to how it came»; Alfa's windows can be walked with Tab and Space.
 - A «What you share with the pack» card, with «Stop sharing everything».
 - A per-character profile, offered with one click.
 - Auto-accept never takes a quest that would close another one for you.

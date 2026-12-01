@@ -225,7 +225,7 @@
           "lema": "Two clicks and Alfa takes you there.",
           "icono": "ruta",
           "bloques": [
-            {"t": "intro", "texto": "The route is the heart of Alfa. You tell it what you want to do and it plans the way: which quests to take, where to go and when to turn them in. An arrow on screen leads you step by step, flights and boats included."},
+            {"t": "intro", "texto": "The route is the heart of Alfa. You tell it what you want to do and it plans the way: which quests to take, where to go and when to turn them in. An arrow on screen leads you step by step, flights and boats included, and on foot along Senderos (Trails), Alfa’s own map."},
             {"t": "h", "texto": "Start with the assistant"},
             {"t": "dos", "img": "asistente", "pie": "“What do you want to do today?”: five paths.", "lado": "izq", "prop": "50", "bloques": [
               {"t": "pasos", "items": [
@@ -244,6 +244,7 @@
               "Where you’re headed.",
               "Hover over your guide and **See details** (the whole step, in another window), **Skip** (for a minute you can **Undo**) and **See the next one** show up below."
             ]},
+            {"t": "lista", "titulo": "Closer at hand", "items": ["**“‹”** takes you back to the previous step, and the **mouse wheel** over your guide moves one step forward or back.", "**Reopen the tab** opens the last guide tab you closed again, right where it was.", "**Pin** a quest and your guide takes you to it even if its step has already gone by; **unpin** it and it goes back to how it was."]},
             {"t": "h", "texto": "On arrival"},
             {"t": "lista", "items": [
               "The arrow becomes an Alfa plate: on the left, the wolf in its medallion, alert and sniffing when it’s time to search, or howling when you’ve arrived.",
@@ -251,6 +252,10 @@
               "Your progress shows as a trail of paw prints (“4 of 6”); experience, as a bar with its percentage: “Reach level 30: 20% to go”.",
               "**Next spot**, inside the same plate, takes you to the next point with one click.", "If the plate shows your progress (“1 of 10”), it stays while it lasts; if not, it goes away on its own after a few seconds.", "When your route asks you to use your Hearthstone, the plate says **USE YOUR HEARTHSTONE**: where you go back to, how many quests you turn in there, how much time you save and whether your stone is ready, with the **Use the stone** button."
             ]},
+            {"t": "h", "texto": "The arrow walks on Senderos"},
+            {"t": "p", "texto": "The arrow doesn’t send you straight over a hill: it walks on **Senderos** (Trails), Alfa’s walking map, which Alfa builds from the game’s terrain, water, buildings and objects, yard by yard, on both continents. It goes around mountains and cliffs, crosses on the bridge, comes in through the city wall’s gate and prefers roads."},
+            {"t": "lista", "items": ["**Lifts.** It rides up and down the Thunder Bluff and Undercity lifts and the Great Lift, just like you would.", "**The right floor.** It uses the destination’s height to pick the floor: the city of Ironforge, not the top of its mountain.", "**Light.** Only the map of the continent you’re on is loaded, and the search is split into small pieces so the game doesn’t stutter."]},
+            {"t": "consejo", "texto": "If some corner doesn’t have a path in Senderos yet, the arrow uses the old road network, so you’re never left without an arrow."},
             {"t": "h", "texto": "Only quests you can actually do"},
             {"t": "p", "texto": "Before sending you on a quest, Alfa checks your level, class, race, faction, professions and reputation. If a prerequisite quest is missing, it adds it first, in order. Whatever you can’t complete is hidden along with the reason, so you never walk there for nothing. Dungeon quests take you to the entrance."},
             {"t": "lista", "titulo": "It warns you along the way", "items": [
@@ -278,6 +283,7 @@
             {"t": "tarjetas", "cols": 2, "titulo": "Your quests, clearer", "items": [{"icono": "alerta", "titulo": "Before you accept", "texto": "If a quest is an escort or has a timer, Alfa warns you before you take it."}, {"icono": "misiones", "titulo": "Grays out", "texto": "Drop gray quests from their menu; it always asks you first."}, {"icono": "bolsas", "titulo": "Already in your bank", "texto": "When a quest asks for something you keep in your bank or another character’s."}, {"icono": "oro", "titulo": "Which reward suits me?", "texto": "The best for your class compared with what you wear, and the one worth most when sold."}, {"icono": "seguir", "titulo": "On foot or mounted", "texto": "The arrow plans by how you travel: in **Settings > Route** or by right-clicking the arrow."}, {"icono": "aviso", "titulo": "Before you leave", "texto": "If you still have quests to turn in here, it warns you when you take a flight, the hearthstone or a transport."}, {"icono": "ruta", "titulo": "Chains", "texto": "How many quests are left in the chain and what you get at the end."}, {"icono": "mapa", "titulo": "Take me to… in town", "texto": "The bank, auction house, your trainers, mailbox and inn of the city you’re in."}]},
             {"t": "h", "texto": "Follow your group’s route"}, {"t": "lista", "items": ["If your companion has quests and you don’t, **Follow their route** points your arrow and your map to where they’re going.", "Alfa tells you which of their quests are useful to you; with **Ask for them**, your companion gets **Share** (the click is theirs, as the game requires).", "**Stop following** ends it whenever you like. It doesn’t turn on in a raid."]}, {"t": "h", "texto": "Guide library"},
             {"t": "img", "img": "biblioteca", "pie": "The recommended guide for your level and zone, front and center, and all the others by category."},
+            {"t": "p", "texto": "The 1–60 leveling guides are Alfa’s own: one for each race (Skyborne too), built from free server data so you cross between continents less and spend less time grinding mobs. If you log in with a character that has no guide, Alfa picks the one for its race and level a few seconds later, never in combat."},
             {"t": "h", "texto": "Close my quests and Pick up quests"},
             {"t": "p", "texto": "**Close my quests** works out the best order to turn in what you already have ready (and finish what’s left), counting flights, boats and your Hearthstone. **Pick up quests** gathers the best ones you can take nearby, without going over your quest log limit. You’ll find both in Today, in Route and in your guide."},
             {"t": "h", "texto": "When turning in"},
@@ -298,8 +304,8 @@
             {"t": "consejo", "texto": "Just want gold? Type “100 gold”: Alfa shows you the ways that earn the most gold per hour, best first, and nothing that would take you over 8 hours."},
             {"t": "h", "texto": "Find nearby"},
             {"t": "dos", "img": "cerca", "pie": "The closest places, by travel time.", "lado": "izq", "prop": "34", "bloques": [
-              {"t": "p", "texto": "The button with the location pin, next to your guide (and also in Today and on the map), tells you what’s closest by travel time: flight master, innkeeper, repair, bank, mailbox, auction house, your trainer, profession trainers, vendors and more."},
-              {"t": "p", "texto": "One click sets the arrow and the route. Also with `/alfa cerca`."},
+              {"t": "p", "texto": "The button with the location pin, next to your guide (and also in Today and on the map), tells you what’s closest by travel time: flight master, innkeeper, repair, bank, mailbox, auction house, your trainer, profession trainers, vendors, food and arrows from your faction, and more. **Quests for you** shows the quests you can take right now, closest first."},
+              {"t": "p", "texto": "One click sets the arrow and the route. Also with `/alfa cerca`. And `/way x y` puts the arrow on that point of your map (if you have TomTom, `/way` stays TomTom’s and Alfa’s is `/alfa way`)."},
               {"t": "consejo", "texto": "In **Settings > Questing** you decide whether Alfa accepts and turns in only your route’s quests or all of them. Route takes you there with one button."}
             ]}
           ]
@@ -544,13 +550,14 @@
               "**She tells you stories.** She keeps the story of every quest you take, even if you accept it without reading, and when you turn it in she offers you the ending.",
               "**She knows it all.** Warcraft lore, fun facts about every zone in Kalimdor and the Eastern Kingdoms, about your race, your class and your professions, and advice from a friend."
             ]},
+            {"t": "p", "texto": "**How much does she talk?** On her page you choose between **Keep me company**, **Just what matters** (the default) and **When I call her**; in Full Alfa there’s also **Keep me company, now and then**. If you had already chosen, Alfa keeps your choice."},
             {"t": "img", "img": "lya-globo", "ancho": "media", "pie": "Lya talks in her speech bubble, without getting in the way, when things are calm."},
             {"t": "tarjetas", "cols": 2, "titulo": "Her menu (right-click on Lya)", "items": [
               {"icono": "info", "titulo": "How can I help?", "texto": "Opens “Ask Lya” (below)."},
               {"icono": "reloj", "titulo": "Mute for 1 hour", "texto": "For when you need to focus."},
               {"icono": "mapa", "titulo": "Tell me something about this place · Tell me something", "texto": "A fact about your zone, lore, tips and things about your race."},
               {"icono": "misiones", "titulo": "Your quest stories", "texto": "Opens the Stories window."},
-              {"icono": "ajustes", "titulo": "Tips and text", "texto": "Many, few or important only; normal, large or extra large text. Each click moves to the next."},
+              {"icono": "ajustes", "titulo": "How much she talks and her text", "texto": "Keep me company, Just what matters or When I call her; normal, large or extra large text. Each click moves to the next."},
               {"icono": "cerrar", "titulo": "Lock · Settings · Hide", "texto": "Keep her in place, open her page or hide her; bring her back with `/alfa lya`."}
             ]},
             {"t": "img", "img": "lya-historias", "pie": "The Stories window gathers what you were told in each quest, by zone and with a search box (`/alfa historias`)."},
@@ -872,6 +879,7 @@
             ]},
             {"t": "tarjetas", "cols": 2, "titulo": "The pack, closer", "items": [{"icono": "hoy", "titulo": "Weekly meetups", "texto": "Meetups that repeat every week and “Remind me” on another wolf’s meetup."}, {"icono": "oficios", "titulo": "Who can make this for me?", "texto": "Ask whoever has the recipe (`/alfa encargo`). And looking for group now comes with role and level. Shift-click an item to paste it into your request."}, {"icono": "huella", "titulo": "Mentors and feats", "texto": "“Looking for a mentor” or “I want to mentor”, and the pack’s feats."}, {"icono": "personajes", "titulo": "Who you hunted with", "texto": "With your note and stars, search and sorting; and anniversaries."}, {"icono": "reloj", "titulo": "The pack’s week", "texto": "What happened this week, at a glance (`/alfa semana`)."}, {"icono": "alerta", "titulo": "No one left behind", "texto": "A gentle alert if a groupmate falls behind or dies far away, with **Take me there**. In raids and big fights, social features rest."}]},
             {"t": "nota", "texto": "Almost everything in the pack needs you to share your trail; meetups and notes don’t. Each thing has its own switch in the settings, at the end of this page, and whatever you switch off no longer takes up room."},
+            {"t": "tarjetas", "cols": 2, "titulo": "What you share, in plain sight", "items": [{"icono": "manada", "titulo": "What you share with the pack", "texto": "A card on this page shows everything you share and with whom; **Stop sharing everything** turns it all off in one click."}, {"icono": "info", "titulo": "Alfa learns Forever", "texto": "The Forever-only things no database has (who gives each quest, where the NPCs are) are learned while you play and shared with your guild, without names. `/alfa aprende`; you can turn it off here."}]},
             {"t": "h", "texto": "The clan"},
             {"t": "p", "texto": "At the bottom of the page is La Jauría, the clan: its motto, what it offers, the Discord link to copy and **I want to join**, to ask for your place in the pack."},
             {"t": "comandos", "items": [
@@ -913,9 +921,11 @@
             ]},
             {"t": "img", "img": "misiones", "pie": "Settings > Questing: each option explained in one line."},
             {"t": "consejo", "texto": "At the bottom, next to **Reload UI**, **Reset page** puts the settings of the page you’re viewing back the way they came."},
+            {"t": "p", "texto": "**What you changed.** This Settings page gathers everything you’ve changed from how it came, so you can find it fast; **Back to how it came** puts it all back at once (it asks you first). And in **Style and sound**, **How much noise?** lets you pick Quiet, Normal or Everything, with Undo."},
             {"t": "h", "texto": "Easier reading, clean screen and your shortcuts"},
             {"t": "lista", "items": [
               "**Bigger text.** All of Alfa’s text a bit larger, in every window.",
+              "**With the keyboard.** With your mouse over an Alfa window (and out of combat), [[Tab]] moves from one button to the next and [[Space]] presses it.",
               "**Colour-blind friendly colours.** Good things in blue, warnings in yellow and danger in orange; debuffs, in colors you can tell apart without red and green.",
               "**“What’s this?”.** With [[Alt]] held down (or the key you choose), hover over anything in Alfa and it tells you what it’s for. **Help mode** keeps it on without holding the key.",
               "**Clean screen.** One key leaves only Alfa, your guide and Lya in view; you choose what hides (chat, minimap, bars, portraits…). Press it again to bring everything back (`/alfa limpia`).",
@@ -925,7 +935,8 @@
             {"t": "lista", "items": [
               "In **Settings > Style and sound > Your profiles**, save your setup under a name and go back to it with a click.",
               "**Export** gives you your settings as text to back them up or pass to a friend; **Import** pastes one and applies it.",
-              "That text only carries settings: Alfa never runs anything you paste."
+              "That text only carries settings: Alfa never runs anything you paste.",
+              "**A profile per character.** If you play several characters, Alfa offers to save a profile for each one with a single click."
             ]},
             {"t": "h", "texto": "Backups and “Check Alfa”"},
             {"t": "lista", "items": [
@@ -1053,7 +1064,10 @@
               {"cmd": "/alfa podio", "texto": "The pack’s podium from your last dungeon (`prueba`: a pretend one, to see it)."},
               {"cmd": "/alfa nivel", "texto": "What you gained at your last level and what’s new at your trainer."},
               {"cmd": "/alfa datos", "texto": "How much own data Alfa has and, with an NPC targeted, how many yards from you the data puts it."},
-              {"cmd": "/alfa mapas", "texto": "Measures the maps with what the game itself says, to put each thing in its place."}
+              {"cmd": "/alfa mapas", "texto": "Measures the maps with what the game itself says, to put each thing in its place."},
+              {"cmd": "/way x y", "texto": "Puts the arrow on that point of your map (`/way reset` removes it). If you have TomTom, use `/alfa way`."},
+              {"cmd": "/alfa errores", "texto": "Your Alfa errors, with Copy, Clear and Turn back on."},
+              {"cmd": "/alfa aprende", "texto": "What Alfa has learned about WoW Forever so far while you play."}
             ]}
           ]
         },
@@ -1100,7 +1114,7 @@
             {"t": "lista", "titulo": "If it still fails", "items": [
               "`/alfa diagnostico` (**Check Alfa**) looks for addons that clash with Alfa, parts turned off or from another version and odd settings, each with a one-click fix.",
               "Can't click something in the game, turn the camera or zoom? Point your mouse there and type `/alfa raton`: it tells you who is taking your click; `/alfa raton arreglar` removes it right away.",
-              "Alfa keeps its own errors: see them in **Settings > Style and sound > Caught errors**, to copy or clear them.",
+              "Alfa keeps its own errors: `/alfa errores` opens them, with **Copy**, **Clear** and **Turn back on** for whatever got switched off (also in **Settings > Style and sound > Caught errors**).",
               "Lost your settings? Go back to one of your backups in **Settings > Style and sound > Backups**."
             ]},
             {"t": "consejo", "texto": "Something new in your way? `/alfa seguro` turns it off in one click and again brings it back. Want to help test? `/alfa confirmar` tells you what’s new in this version that can only be tested in game. And your report (`/alfa reportar`) now includes the settings you changed, so the bug is found faster."},
@@ -1126,17 +1140,14 @@
           "icono": "lobo",
           "bloques": [
             {"t": "p", "texto": "**Alfa** is made by **toxic3000** for La Jauría, with love and with help from artificial intelligence: toxic3000 designs it, decides every detail and tests it in the game before releasing it. Thanks to everyone who uses Alfa, reports a bug, suggests an idea or tells a friend about it: you are the pack."},
-            {"t": "h", "texto": "Projects it builds on"},
+            {"t": "h", "texto": "Data and pieces from free projects"},
             {"t": "creditos", "items": [
-              ["Polestar", "fitzforge and The Polestar authors: the guide, arrow and data engine Alfa is built on.", "GPL-3.0"],
-              ["Shortest Path Forever", "Cillian Berragan: navigation and nearby services.", "GPL-3.0-or-later"],
-              ["pfQuest", "shagu: quest, NPC and item data.", "MIT"],
-              ["GatherLite", "Wuild: the gathering spot database.", "MIT"],
-              ["OpenMap", "OpenMap contributors: the map logic.", "MIT"],
-              ["TerrainWorldMap", "Dramacydal: the terrain table.", "MIT"],
-              ["Polestar data", "QuestieDB, Efficient Games, VMaNGOS, CMaNGOS, Factoruide and ForeverLevelingBiS (Thunder).", "CC BY 4.0 · GPL · MIT"],
+              ["VMaNGOS and CMaNGOS Classic-DB", "Alfa’s data: quests, NPCs, items, travel and gathering nodes, only numbers and places.", "GPL-2.0+ · GPL-3.0"],
+              ["TerrainWorldMap", "Dramacydal: the map terrain tile table.", "MIT"],
+              ["OpenMap", "OpenMap contributors: how La Jauría recognizes names with a surname and realm.", "MIT"],
               ["Inter, Fira Sans, Open Sans", "The fonts of Alfa and of this manual.", "OFL 1.1"]
             ]},
+            {"t": "p", "texto": "Alfa was born in 2026 on **Polestar** (GPL-3.0, The Polestar authors). Since 1.5.0 all of Alfa’s code, data and art are its own; thanks to Polestar for the starting point. It was also inspired by Shortest Path Forever, by Cillian Berragan, and pfQuest, by shagu: Alfa’s navigation and data are now its own, made anew."},
             {"t": "p", "texto": "The logo, the wolf, Lya and Alfa’s own modules belong to toxic3000 / La Jauría (GPL-3.0). The always up-to-date credits are in **Settings > About**."},
             {"t": "p", "texto": "Alfa is not affiliated with those projects or with Blizzard. World of Warcraft and Blizzard Entertainment are trademarks of Blizzard Entertainment, Inc."},
             {"t": "h", "texto": "License"},
@@ -1179,6 +1190,10 @@
           },
           {
             "quiero": "Turn in all your quests in one go",
+            "cap": "ruta"
+          },
+          {
+            "quiero": "Have the arrow take you where you can actually walk",
             "cap": "ruta"
           },
           {
@@ -1325,6 +1340,10 @@
             "quiero": "See what happened in the pack this week",
             "cap": "jauria",
             "como": "`/alfa semana`"
+          },
+          {
+            "quiero": "See what you share with the pack, or stop sharing",
+            "cap": "jauria"
           }
         ]
       },
@@ -1334,6 +1353,14 @@
           {
             "quiero": "Change what Alfa does on its own",
             "cap": "ajustes"
+          },
+          {
+            "quiero": "See what you changed and go back to how it came",
+            "cap": "ajustes"
+          },
+          {
+            "quiero": "Choose how much Lya talks",
+            "cap": "lya"
           },
           {
             "quiero": "Move what Alfa puts on screen",
@@ -1393,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.4.6: data of its own", "items": ["**The pack’s podium:** when a dungeon ends, your group in 3D on wolf pedestals, with an award for each one.", "**Level N!:** on level-up, what you gained and what’s new at your trainer (`/alfa nivel`).", "**What each boss drops:** click a boss on the dungeon map, with its % and the boss in 3D.", "**Its own data:** Alfa builds its own quest, NPC and item data, and Routes already uses it. And the fishing sword now puts your weapons on."]}
+    "mapa": {"titulo": "1.5.0: Alfa, independent", "items": ["**Senderos (Trails):** the arrow walks on Alfa’s walking map, made from the game’s terrain: it goes around hills, crosses bridges, comes in through gates and rides lifts.", "**Alfa’s own 1–60 guides** for every race, and a tracker with “‹”, the mouse wheel and pinned quests.", "**Lya in three levels** and “What you changed” in Settings, with “Back to how it came”.", "**All Alfa’s own:** it no longer carries or needs Polestar or any other addon; your settings and progress are kept."]}
   },
   "contraportada": {
     "titulo": "Join the pack",
