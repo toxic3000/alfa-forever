@@ -70,6 +70,8 @@ local function agregar(out, t, lado, e, otro, X, ahora)
 		if okA then llega, sale = a, s end
 	end
 	local hasta = nombre(otro)
+	-- 1.5.4: una nave de varias paradas (Menethil > Costasur > Auberdine): y luego a dónde sigue.
+	if t.sigue then hasta = hasta .. " › " .. nombre(t.sigue) end
 	local siguiente
 	if llega then
 		if llega <= 0 then texto = format(L["En el muelle: sale en %s hacia %s"], cuenta(sale or 0), hasta)
@@ -106,7 +108,8 @@ function Bc.Lista()
 		for _, t in ipairs(d.transportes or {}) do
 			local kind = TIPO[t.tipo]
 			if kind then
-				muelles[#muelles + 1] = { id = t.id, kind = kind, a = enMapa(t.a), b = enMapa(t.b) }
+				muelles[#muelles + 1] = { id = t.id, kind = kind, a = enMapa(t.a), b = enMapa(t.b),
+					ronda = t.ronda, sigue = t.sigue and enMapa(t.sigue) or nil }
 			end
 		end
 	end
@@ -114,7 +117,8 @@ function Bc.Lista()
 	local out = {}
 	for _, t in ipairs(muelles) do
 		agregar(out, t, "a", t.a, t.b, X, ahora)
-		agregar(out, t, "b", t.b, t.a, X, ahora)
+		-- 1.5.4: de una ronda, un pin por muelle: el de b es el a del par que sigue.
+		if not t.ronda then agregar(out, t, "b", t.b, t.a, X, ahora) end
 	end
 	return out
 end

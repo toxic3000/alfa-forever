@@ -109,7 +109,10 @@ end
 local function tipMuelle(t, aqui, alla)
 	return function(tip)
 		local k = TIPO[t.tipo] or TIPO.barco
-		tip:SetText(format(k.texto, zona(alla)), rgb("text"))
+		-- 1.5.4: una nave de varias paradas dice también a dónde sigue (Costasur › Auberdine).
+		local hacia = zona(alla)
+		if t.sigue and alla == t.b then hacia = hacia .. " › " .. zona(t.sigue) end
+		tip:SetText(format(k.texto, hacia), rgb("text"))
 		tip:AddLine(format(L["Desde %s"], zona(aqui)), rgb("textDim"))
 		local dr, dg, db = rgb("textDim")
 		if tonumber(t.viaje) and t.viaje > 0 then tip:AddDoubleLine(L["Duración del viaje"], tiempo(t.viaje), dr, dg, db, dr, dg, db) end
@@ -160,8 +163,11 @@ function Pv.Armar(lugares, o)
 		local col = color(k.color)
 		docks[#docks + 1] = { c = t.a.c, wx = t.a.wx, wy = t.a.wy, icon = k.icono, size = 16, color = col, priority = 1,
 			transport = t.id, tooltip = tipMuelle(t, t.a, t.b) }
-		docks[#docks + 1] = { c = t.b.c, wx = t.b.wx, wy = t.b.wy, icon = k.icono, size = 16, color = col, priority = 1,
-			transport = t.id, tooltip = tipMuelle(t, t.b, t.a) }
+		-- (1.5.4: de una ronda, un pin por muelle: el lado b es el a del par que sigue)
+		if not t.ronda then
+			docks[#docks + 1] = { c = t.b.c, wx = t.b.wx, wy = t.b.wy, icon = k.icono, size = 16, color = col, priority = 1,
+				transport = t.id, tooltip = tipMuelle(t, t.b, t.a) }
+		end
 	end
 	local hogar = o.posada
 	for _, p in ipairs(lugares.posadas or {}) do

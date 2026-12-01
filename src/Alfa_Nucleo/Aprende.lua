@@ -63,6 +63,9 @@
 --     (el botín que abriste justo después de tu hechizo de Desuello era suyo).
 --     Ap.Criatura(id), Ap.Info(id) (como AD.Info), Ap.Desollables() (como AD.Desollables),
 --     Ap.AlDesollar(fn): fn() cada vez que desuellas algo (Alfa_Recoleccion/Desuello.lua).
+--     1.5.4: desollable = solo lo que se desolló (ds = 1, tuyo o de dos lobos). Una bestia
+--     que solo viste va aparte, «por confirmar»: Ap.PorConfirmar(), AD.DesollablesPorConfirmar()
+--     (con las del paquete, campo 10 = 2), Ap.EsDesollable(id) -> "si" | "quizas" | nil.
 --     Un registro viejo sin estos campos sigue sirviendo igual.
 --   b[ref] = { k = veces que se abrió, [itemID] = veces que salió }
 --   j[clave] = { s = { [firma] = true }, n, t }   lo que dijo la manada, esperando a otro lobo
@@ -380,38 +383,50 @@ function Ap.Criatura(id)
 	return { ct = r.ct, l1 = r.l1, l2 = r.l2, rk = r.rk, ds = r.ds }
 end
 
--- ¿Se desuella? Lo que desollaste tú (o dos lobos), o una bestia (en el juego
--- clásico casi todas las bestias se desuellan). -> true, seguro | false
+-- ¿Se desuella? 1.5.4: solo lo que de verdad se desolló (tú, o dos lobos de la
+-- manada). Una bestia que solo viste queda «por confirmar»: en el clásico casi
+-- todas se desuellan, pero Forever puede tener las suyas que no.
+-- -> "si" | "quizas" | nil
 local function desollable(r)
-	if r.ds == 1 then return true, true end
-	if r.ct == 1 then return true, false end
-	return false
+	if r.ds == 1 then return "si" end
+	if r.ct == 1 then return "quizas" end
+	return nil
+end
+Ap.EsDesollable = function(id)
+	local r = Ap.Datos().p[tonumber(id) or 0]
+	return type(r) == "table" and desollable(r) or nil
 end
 
 -- Como AlfaDatos.Info (DatosPropios.lua), para lo que las bases no traen.
+-- (1.5.4: desollable solo si se desolló; una bestia vista, porConfirmar = true)
 function Ap.Info(npc)
 	npc = tonumber(npc)
 	local r = npc and Ap.Datos().p[npc]
 	if type(r) ~= "table" or not (r.ct or r.l1 or r.ds) then return nil end
-	local d, seguro = desollable(r)
+	local d = desollable(r)
 	return { id = npc, rango = r.rk or 0, nivelMin = r.l1 or 0, nivelMax = r.l2 or r.l1 or 0, banderas = 0, reaparece = 0, es = {},
-		tipoCriatura = r.ct, desollable = d, desollableSeguro = seguro, fuente = "aprendido" }
+		tipoCriatura = r.ct, desollable = d == "si", desollableSeguro = d == "si", porConfirmar = d == "quizas",
+		fuente = "aprendido" }
 end
 
--- Como AlfaDatos.Desollables: las que aprendiste (con su nivel). -> { { id, nivelMin, nivelMax, tipo, rango, aprendido, seguro } }
-function Ap.Desollables()
+local function lista(cual)
 	local out = {}
 	for id, r in pairs(Ap.Datos().p) do
-		if type(id) == "number" and type(r) == "table" and r.l1 then
-			local d, seguro = desollable(r)
-			if d then
-				out[#out + 1] = { id = id, nivelMin = r.l1, nivelMax = r.l2 or r.l1, tipo = r.ct, rango = r.rk or 0, aprendido = true, seguro = seguro }
-			end
+		if type(id) == "number" and type(r) == "table" and r.l1 and desollable(r) == cual then
+			out[#out + 1] = { id = id, nivelMin = r.l1, nivelMax = r.l2 or r.l1, tipo = r.ct, rango = r.rk or 0, aprendido = true,
+				seguro = cual == "si", porConfirmar = cual == "quizas" or nil }
 		end
 	end
 	sort(out, function(a, b) return a.id < b.id end)
 	return out
 end
+
+-- Como AlfaDatos.Desollables: las que aprendiste y de verdad se desollaron.
+-- -> { { id, nivelMin, nivelMax, tipo, rango, aprendido, seguro } }
+function Ap.Desollables() return lista("si") end
+
+-- 1.5.4: las bestias que viste y nadie ha desollado todavía (porConfirmar = true).
+function Ap.PorConfirmar() return lista("quizas") end
 
 -- Lo que el juego dice de una criatura que ves (nada si es secreto).
 local function criaturaDe(unidad)
@@ -962,7 +977,8 @@ local function envolver()
 	if type(AD) ~= "table" or AD.aprendeEnvuelto then return end
 	AD.aprendeEnvuelto = true
 	for _, k in ipairs({ "Mision", "Mundo", "Pnj", "ObjetoMundo", "Fuentes", "Botin", "ConRol", "Siguientes",
-		"ObjetivosDeObjeto", "ObjetivosDePnj", "Olvidar", "DaMisiones", "RecibeMisiones", "PideObjeto", "Info", "Desollables" }) do
+		"ObjetivosDeObjeto", "ObjetivosDePnj", "Olvidar", "DaMisiones", "RecibeMisiones", "PideObjeto", "Info", "Desollables",
+		"DesollablesPorConfirmar" }) do
 		base[k] = AD[k]
 	end
 	Ap.Base = base
@@ -971,7 +987,16 @@ local function envolver()
 	if base.Info then
 		AD.Info = function(npc)
 			local r = base.Info(npc)
-			if r then return r end
+			if r then
+				-- 1.5.4: lo desollaste en Forever aunque las bases digan que no (o que está por confirmar)
+				if not r.desollable and Ap.EsDesollable(npc) == "si" then
+					local copia = {}
+					for k, v in pairs(r) do copia[k] = v end
+					copia.desollable, copia.desollableSeguro, copia.porConfirmar = true, true, false
+					return copia
+				end
+				return r
+			end
 			return Ap.Info(npc)
 		end
 	end
@@ -983,6 +1008,24 @@ local function envolver()
 			local out, ya = {}, {}
 			for i, v in ipairs(b) do out[i] = v ya[v.id] = true end
 			for _, v in ipairs(extra) do if not ya[v.id] then out[#out + 1] = v end end
+			return out
+		end
+		-- 1.5.4: las bestias por confirmar (las del paquete, campo 10 = 2, y las que viste),
+		-- sin las que ya se sabe que se desuellan.
+		AD.DesollablesPorConfirmar = function()
+			local ya, out = {}, {}
+			for _, v in ipairs(AD.Desollables() or {}) do ya[v.id] = true end
+			local function sumar(l)
+				for _, v in ipairs(l or {}) do
+					if not ya[v.id] then
+						ya[v.id] = true
+						v.porConfirmar = true
+						out[#out + 1] = v
+					end
+				end
+			end
+			if base.DesollablesPorConfirmar then sumar(base.DesollablesPorConfirmar()) end
+			sumar(Ap.PorConfirmar())
 			return out
 		end
 	end

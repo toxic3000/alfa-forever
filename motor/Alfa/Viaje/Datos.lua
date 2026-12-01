@@ -132,14 +132,44 @@ local function armarRed()
 		r.vuelos[a] = d
 	end)
 	local KIND = { "barco", "zepelin", "tranvia" }
+	local rondas = {}
 	lineas(crudo.transportes, function(id, s)
 		local f = partes(s)
 		local a, b = punto(f[4]), punto(f[5])
 		if a and b then
-			r.transportes[#r.transportes + 1] = { id = id, tipo = KIND[tonumber(f[1])] or "barco", periodo = (tonumber(f[2]) or 0) / 1000,
+			local t = { id = id, tipo = KIND[tonumber(f[1])] or "barco", periodo = (tonumber(f[2]) or 0) / 1000,
 				faccion = tonumber(f[3]) or 3, a = a, b = b, viaje = tonumber(f[6]) }
+			-- 1.5.4: una nave de tres o más paradas (una ronda, siempre en el mismo sentido) llega
+			-- en pares de una parada a la siguiente: de b a a se da la vuelta entera (f[7]).
+			local vuelta, ronda = tonumber(f[7]), tonumber(f[8])
+			if ronda and vuelta and t.viaje then
+				t.ronda, t.viajeDe = ronda, { a = t.viaje, b = vuelta }
+				local l = rondas[ronda]
+				if not l then l = {} rondas[ronda] = l end
+				l[#l + 1] = t
+			end
+			r.transportes[#r.transportes + 1] = t
 		end
 	end)
+	-- Los pares de una ronda: de b se sale en el par que sigue (donde b es su a: la misma
+	-- salida de la nave) y de b a a se para en medio en cada parada de los otros pares.
+	local function igual(p, q) return p.c == q.c and p.wx == q.wx and p.wy == q.wy end
+	for _, l in pairs(rondas) do
+		for _, t in ipairs(l) do
+			t.hermanos = l
+			for _, o in ipairs(l) do
+				if o ~= t and igual(o.a, t.b) then t.sigue = o end
+			end
+		end
+		for _, t in ipairs(l) do
+			local en, o, n = {}, t.sigue, 0
+			while o and o ~= t and not igual(o.b, t.a) and n < #l do
+				en[#en + 1] = o.b
+				o, n = o.sigue, n + 1
+			end
+			t.pasaPor = en -- (de b a a, en orden)
+		end
+	end
 	lineas(crudo.portales, function(id, s)
 		local f = partes(s)
 		local a, b = punto(f[1]), punto(f[2])
@@ -171,6 +201,21 @@ local function armarRed()
 
 	P.medidas.nodos = #r.lista
 	return r
+end
+
+-- 1.5.4: lo que dura el viaje de un transporte saliendo de `lado` (una ronda: de a, a la
+-- parada siguiente; de b, la vuelta entera) | nil.
+function P.ViajeDe(t, lado)
+	if type(t) ~= "table" then return nil end
+	local d = t.viajeDe
+	return d and d[lado] or t.viaje
+end
+
+-- 1.5.4: el transporte y el lado de donde de verdad sale la nave desde `lado` (en una
+-- ronda, salir de b es la salida del par que sigue, de su lado a).
+function P.SalidaDe(t, lado)
+	if type(t) == "table" and lado == "b" and t.sigue then return t.sigue, "a" end
+	return t, lado
 end
 
 -- La red (con lo aprendido encima: Aprende.lua) | nil si el paquete no está.

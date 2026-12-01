@@ -28,6 +28,10 @@
 --       vista.canvas, .frame, .shown, .mapID, .width, .height, .scale, .zoom, .pinScale, .alpha;
 --       vista:Level(tipo), vista:PinScale(lejos, cerca)
 --   Pn.Construir(f)  Pn.Vestir(f, p, tam, lado, nivel)   el aspecto de un pin (lo usa Marcas.lua)
+--   1.5.4: op.enlaces = "vuelta" | "camino": una línea de cada pin al que sigue (la vuelta
+--       cierra del último al primero), bajo los pines, en el mapa del juego y en el de Alfa;
+--       p.enlaceFuerte: el tramo que llega a ese pin va entero (los demás, más suaves).
+--       Pn.Enlaces(nombre) -> "vuelta" | "camino" | nil. En el minimapa, solo los pines.
 --
 -- Un pin: { map, x, y, f } (f = "e": marco Era) o { c, wx, wy }, y icon ("map:<glifo>" o una
 -- textura), size, minimapSize, color = { r, g, b, a }, tooltip (texto o fn(tip)),
@@ -113,6 +117,9 @@ function Pn.Capa(nombre, pines, op)
 	c.escala = tonumber(op.escala or op.scale) or 1
 	-- 1.5.0: borde = en el minimapa, lo que queda lejos se pega a la orilla (el destino)
 	c.borde = si(op.borde, op.edge, false)
+	-- 1.5.4: enlaces = "vuelta" (del último vuelve al primero) | "camino": una línea de un pin
+	-- al que sigue, bajo los pines, en el mapa del juego y en el de Alfa (Marcas.lua).
+	c.enlaces = (op.enlaces == "vuelta" or op.enlaces == "camino") and op.enlaces or nil
 	c.wc, c.wx, c.wy = {}, {}, {}   -- dónde está cada pin en el mundo (false: no se supo)
 	c.enMapa = nil                    -- { mapa, x = {}, y = {} } del mapa del juego a la vista
 	c.version = c.version + 1
@@ -140,6 +147,7 @@ function Pn.EsVisible(nombre) return capas[nombre] ~= nil and not ocultas[nombre
 function Pn.EnMinimapa(nombre) local c = capas[nombre] if not c then return nil end return c.minimapa and true or false end
 function Pn.Lista(nombre) local c = capas[nombre] return c and c.pines or nil end
 function Pn.Version(nombre) local c = capas[nombre] return c and c.version or 0 end
+function Pn.Enlaces(nombre) local c = capas[nombre] return c and c.enlaces or nil end -- 1.5.4
 function Pn.Capas()
 	local out = {}
 	for i, n in ipairs(orden) do out[i] = n end
@@ -665,18 +673,87 @@ local function reescalarMundo()
 	end
 end
 
+-- 1.5.4: las líneas de las capas con enlaces (op.enlaces), en unidades del lienzo,
+-- con su contorno. Se rehacen con los pines (W.sucio) y al cambiar la escala (el grosor).
+W.lineas, W.bordes, W.enlaces = {}, {}, 0
+local function trazarMundo()
+	local v = W.vista
+	local n = 0
+	if v and v.shown and not N.Oculto() and v.mapID then
+		local tipo
+		local w, h = v.width or 0, v.height or 0
+		local s = (v.scale and v.scale > 0) and v.scale or 1
+		for _, nombre in ipairs(orden) do
+			local c = capas[nombre]
+			local m = c and #c.pines or 0
+			if c and c.enlaces and c.mundo and not ocultas[nombre] and m > 1 then
+				tipo = tipo or tipoDeMapa(v.mapID) or false
+				if not (c.tipoMinimo and tipo and tipo < c.tipoMinimo) then
+					local e = enMapa(c, v.mapID)
+					local ultimo = c.enlaces == "vuelta" and m > 2 and m or m - 1
+					for i = 1, ultimo do
+						local j = i % m + 1
+						if e.x[i] and e.x[j] then
+							n = n + 1
+							if not W.marcoLineas then
+								W.marcoLineas = N.MarcoBajo("Frame", nil, v.frame)
+								W.marcoLineas:EnableMouse(false)
+								W.marcoLineas:SetAllPoints(v.canvas)
+							end
+							local d = W.marcoLineas
+							local l, b = W.lineas[n], W.bordes[n]
+							if not l then
+								b = d:CreateLine(nil, "ARTWORK", nil, -1)
+								l = d:CreateLine(nil, "ARTWORK", nil, 1)
+								b:SetColorTexture(1, 1, 1, 1)
+								l:SetColorTexture(1, 1, 1, 1)
+								W.lineas[n], W.bordes[n] = l, b
+							end
+							local x1, y1, x2, y2 = w * e.x[i] / 100, -h * e.y[i] / 100, w * e.x[j] / 100, -h * e.y[j] / 100
+							local p = c.pines[j]
+							local r, g, bb = rgba(type(p) == "table" and p.color or nil)
+							b:SetThickness(5.5 / s)
+							b:SetStartPoint("TOPLEFT", d, x1, y1)
+							b:SetEndPoint("TOPLEFT", d, x2, y2)
+							b:SetVertexColor(color("scrim", 0.55))
+							b:Show()
+							l:SetThickness(2.5 / s)
+							l:SetStartPoint("TOPLEFT", d, x1, y1)
+							l:SetEndPoint("TOPLEFT", d, x2, y2)
+							l:SetVertexColor(r, g, bb, type(p) == "table" and p.enlaceFuerte and 1 or 0.6)
+							l:Show()
+						end
+					end
+				end
+			end
+		end
+	end
+	for k = n + 1, #W.lineas do
+		W.lineas[k]:Hide()
+		W.bordes[k]:Hide()
+	end
+	if W.marcoLineas then
+		W.marcoLineas:SetFrameLevel(max(1, v and v:Level(NIVEL_MUNDO) or 1))
+		W.marcoLineas:SetShown(n > 0)
+	end
+	W.enlaces = n
+end
+
 local function alVerMundo(v, que)
 	if que == "tick" then
 		if W.sucio then
 			W.sucio = false
 			calcularMundo()
+			trazarMundo()
 		end
 		if W.pintado < W.n or (W.n == 0 and W.usados > 0) then pintarMundo() end
 	elseif que == "show" or que == "map" or que == "size" then
 		W.sucio = true
 	elseif que == "scale" then
 		reescalarMundo()
+		if W.enlaces > 0 then trazarMundo() end
 	elseif que == "alpha" then
+		if W.marcoLineas then W.marcoLineas:SetAlpha(v.alpha or 1) end
 		for k = 1, W.usados do
 			local f = W.pines[k]
 			if f then f:SetAlpha(v.alpha or 1) end
@@ -1028,5 +1105,7 @@ function Pn._DibujarMini(forzar) return dibujarMini(forzar) end
 function Pn._MapaDePrueba(mapa)
 	for _, f in ipairs(W.pines) do f:Hide() end
 	W.vista, W.pines, W.usados, W.n, W.pintado, W.sucio = nil, {}, 0, 0, 0, true
+	if W.marcoLineas then W.marcoLineas:Hide() end
+	W.marcoLineas, W.lineas, W.bordes, W.enlaces = nil, {}, {}, 0
 	return instalarMundo(mapa)
 end

@@ -9,8 +9,9 @@ La lee `motor/Alfa/Viaje/Datos.lua` (AlfaViaje) la primera vez que algo pide una
 
 Solo números, lugares y relaciones (ids, coordenadas del mundo en yardas, qué vuelo sale
 de dónde, cada cuánto pasa un barco, a dónde lleva un portal). Ningún texto de Blizzard:
-los nombres los da el juego. Las naves de la Isla Zephras (lo nuevo de WoW Forever) salen
-del juego instalado (sus paradas, de TaxiPathNode, con tools/casc.py). Lo demás que solo
-tiene Forever (barcos y vuelos nuevos) lo aprende Alfa al jugar.
+los nombres los da el juego. Los barcos y naves nuevos de WoW Forever (la Isla Zephras,
+Ventormenta-Auberdine, Menethil-Costasur-Auberdine, Tanaris-el puerto del este) salen del
+juego instalado (sus paradas, de TaxiPathNode, con tools/casc.py). Lo demás que solo
+tiene Forever y el juego no trae en sus datos (vuelos nuevos, horarios) lo aprende Alfa al jugar.
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.

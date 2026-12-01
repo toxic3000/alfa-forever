@@ -1,5 +1,41 @@
 # Cambios de Alfa
 
+## 1.5.4 — La manada viaja (01/12/2026)
+
+Los pendientes de la 1.5.3: los barcos nuevos de Forever en «Llévame», y la caza de Desuello más fiel y dibujada en el mapa.
+
+**Español**
+
+*La flecha y tus viajes*
+- «Llévame» ya conoce los barcos nuevos de Forever: del puerto de Ventormenta a Auberdine, de Tanaris al puerto nuevo del este de los Reinos y la ruta Menethil > Costasur > Auberdine.
+- En el barco que para en varios muelles, la flecha te avisa dónde para antes para que no te bajes antes de tiempo.
+- En el mapa, cada muelle de esa ruta lleva un solo pin que dice a dónde sigue el barco.
+
+*Recolección y oficios*
+- **La vuelta de caza en el mapa:** los cotos de «Subir Desuello» salen numerados en el mapa del juego y en el de Alfa, con el actual resaltado y la línea entre ellos; un clic en uno lleva la flecha ahí.
+- Las bestias de Forever cuentan como desollables cuando de verdad se desollaron (tú o tu manada); las que solo se vieron cuentan a medias hasta confirmarlas.
+- El aviso «Avisar al poder recolectar algo nuevo» ya nombra también a Desuello.
+
+*Tu idioma*
+- Los textos nuevos de la 1.5.1 a la 1.5.3 (como «Siguiente de mi guía» o «Subir Desuello») ya salen traducidos en alemán, francés, portugués, ruso, coreano y chino; antes salían en español.
+
+**English**
+
+The leftovers from 1.5.3: Forever's new boats in "Take me to", and Skinning hunts that are more accurate and drawn on the map.
+
+*The arrow and your trips*
+- "Take me to" now knows Forever's new boats: Stormwind Harbor to Auberdine, Tanaris to the new port in the east of the Eastern Kingdoms, and the Menethil > Southshore > Auberdine route.
+- On boats that stop at several docks, the arrow tells you where it stops first so you don't get off too early.
+- On the map, each dock on that route has a single pin that says where the boat goes next.
+
+*Gathering and professions*
+- **The hunting loop on the map:** "Level Skinning" spots show up numbered on the game map and on Alfa's map, with the current one highlighted and the line between them; click one to send the arrow there.
+- Forever's beasts count as skinnable once they've really been skinned (by you or your pack); the ones only seen count halfway until confirmed.
+- The "Let me know when I can gather something new" alert now mentions Skinning too.
+
+*Your language*
+- The new texts from 1.5.1 to 1.5.3 (like "Next in my guide" or "Level Skinning") now show translated in German, French, Portuguese, Russian, Korean and Chinese; before, they showed in Spanish.
+
 ## 1.5.3 — La caza completa (01/12/2026)
 
 Los pendientes de la 1.5.2: «Subir Desuello» con vuelta de caza y las bestias de Forever, y «Llévame» hasta la Isla Zephras.

@@ -366,6 +366,14 @@ def main() -> int:
         print("LATIDO", m)
     print(f"LATIDOS: {len(sin_calma)} bucles de animación sin «Menos movimiento»")
     malo = bool(sin_calma) or malo
+    # 1.5.4: lo traducido en textos/<loc>/*.json llega al juego (src/Alfa_Nucleo/Idiomas/<loc>.lua
+    # al día; de la 1.5.1 a la 1.5.3 nadie corrió «textos.py generar» y salía en español).
+    import textos
+    atrasados = textos.al_dia()
+    for m in atrasados:
+        print("IDIOMA ATRASADO", m)
+    print(f"IDIOMAS AL DÍA: {len(atrasados)} idiomas atrasados")
+    malo = bool(atrasados) or malo
     # 1.4.2: cada aviso de licencia y cada crédito, en el paquete (tools/legal.py, docs/LEGAL.md).
     # 1.4.3: también nombres de otros addons y sitios de datos, huellas de lo de
     # terceros, CREDITOS.md y LICENSE-DATA.txt.

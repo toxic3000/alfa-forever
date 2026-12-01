@@ -31,6 +31,8 @@
 --       (1.5.2: también tipoCriatura (1 bestia...) y desollable)
 --   AlfaDatos.Desollables() -> { { id, nivelMin, nivelMax, tipo, rango }, ... }   (1.5.2, Subir Desuello;
 --     1.5.3: más las criaturas de Forever que aprendió Alfa_Nucleo/Aprende.lua, que también envuelve AD.Info)
+--   AlfaDatos.DesollablesPorConfirmar() (1.5.4) las bestias que se vieron y nadie ha desollado (campo 10 = 2,
+--     más las que aprendió Aprende.lua); AD.Info(npc).porConfirmar. Desollables() ya no las trae.
 --   AlfaDatos.OlvidarLugares(ref)   (1.5.3) lo aprendido de ese PNJ/objeto cambió: AD.Lugares lo vuelve a armar
 --   AlfaDatos.ObjetoInfo(item) -> { id, clase, subclase, tipo ("reactivo" | "municion" | "comida" | "agua" | nil),
 --       compra, venta, porCompra, pila } | nil                                                      (R17)
@@ -991,6 +993,8 @@ function AD.Info(npc)
 	-- 7 humanoide...; nil si el paquete es viejo) y si se desuella (campo 10).
 	r.tipoCriatura = num(c[9])
 	r.desollable = num(c[10]) == 1
+	-- 1.5.4: 2 = una bestia de Forever que se vio y nadie ha desollado (por confirmar)
+	r.porConfirmar = num(c[10]) == 2
 	cache[clave] = r
 	return r
 end
@@ -1528,6 +1532,7 @@ end
 ---------------------------------------------------------------------------
 -- 1.5.2 (Subir Desuello): las criaturas que se pueden desollar (pnj_info, campo 10).
 --   AD.Desollables() -> { { id, nivelMin, nivelMax, tipo, rango }, ... }
+-- (1.5.4: solo las de campo 10 = 1; las de 2, por confirmar, en AD.DesollablesPorConfirmar)
 -- Una pasada por el texto del paquete, una vez (como los instructores).
 ---------------------------------------------------------------------------
 function AD.Desollables()
@@ -1546,6 +1551,28 @@ function AD.Desollables()
 		end
 	end
 	if AD.Listo() then derivados.desollables = t end
+	return t
+end
+
+-- 1.5.4: las bestias de Forever que se vieron y nadie ha desollado (campo 10 = 2):
+-- Subir Desuello las cuenta con menos peso hasta que alguien las desuelle.
+--   AD.DesollablesPorConfirmar() -> { { id, nivelMin, nivelMax, tipo, rango, porConfirmar = true }, ... }
+function AD.DesollablesPorConfirmar()
+	if derivados.porConfirmar then return derivados.porConfirmar end
+	local t = {}
+	if not AD.Cargar() then return t end
+	for _, b in ipairs(crudo.pnj_info or {}) do
+		for id, resto in gmatch(b, "\n(%d+)\t([^\n]*)") do
+			-- (solo las que acaban en ";2")
+			local c = byte(resto, -1) == 50 and byte(resto, -2) == 59 and campos(resto)
+			if c and num(c[10]) == 2 then
+				local a, z = num(c[2]) or 0, num(c[3]) or 0
+				if z < a then z = a end
+				t[#t + 1] = { id = tonumber(id), nivelMin = a, nivelMax = z, tipo = num(c[9]), rango = num(c[1]) or 0, porConfirmar = true }
+			end
+		end
+	end
+	if AD.Listo() then derivados.porConfirmar = t end
 	return t
 end
 

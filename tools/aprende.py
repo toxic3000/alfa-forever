@@ -35,6 +35,10 @@ salen. objetivos: id 0 = no se sabe qué PNJ u objeto (Forever no lo dice).
 PNJ aprendido (tipo de criatura del juego, niveles vistos, rango 0-4 y si se
 desolló). Un SavedVariables de antes (sin esos campos) se lee igual, y un
 aprendido.json sin «criaturas» sigue sirviendo a tools/datos.py.
+
+1.5.4 (desollables de verdad): «desollable»: 1 sale solo de un ds = 1 (lo desollaste tú, o
+lo dijeron dos lobos); una bestia que solo se vio va sin «desollable» y tools/datos.py la
+marca «por confirmar» (campo 10 = 2), nunca como desollable.
 """
 from __future__ import annotations
 

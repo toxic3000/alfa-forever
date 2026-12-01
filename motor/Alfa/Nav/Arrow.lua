@@ -1611,6 +1611,15 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 	elseif leg.kind == "portal" and estado == "camino" then
 		d.nota = Tx("Lo cruzas y llegas al momento")
 	end
+	-- 1.5.4: una nave de varias paradas que para antes en otro muelle (Menethil > Costasur >
+	-- Auberdine): dilo, que nadie se baje antes de tiempo.
+	local paradas = type(leg.paradas) == "table" and leg.paradas[1] and leg.paradas or nil
+	if (paradas or (tonumber(leg.paraEnMedio) or 0) > 0) and estado ~= "llegando" then
+		local dice = paradas and Tx("Para antes en %s: quédate a bordo"):format(table.concat(paradas, ", "))
+			or Tx("Para antes en otro muelle: quédate a bordo")
+		d.nota = (d.nota and (d.nota .. "\n") or "") .. dice
+		if estado == "abordo" and paradas then d.sobre = Tx("No te bajes en %s"):format(paradas[1]) end
+	end
 	-- La ruta: Tú, el muelle (o la torre...) y el destino.
 	local T = V.Seguimiento()
 	local muelle = leg.from and T and T.PlaceName and T.PlaceName(leg.from)

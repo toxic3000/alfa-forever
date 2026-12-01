@@ -109,6 +109,14 @@ P.Reino = reino
 function P.Espera(t, lado, despues)
 	local d = cuenta()
 	local b = d and t and d.barcos[t.id] and d.barcos[t.id][lado]
+	-- 1.5.4: en una ronda (Menethil > Costasur > Auberdine) la salida de un muelle es la
+	-- misma para todos sus pares: se anota en el que sale de ahí (su lado a).
+	local st, sl = P.SalidaDe(t, lado)
+	local bs = st ~= t and d and d.barcos[st.id] and d.barcos[st.id][sl]
+	if type(bs) == "table" and bs.salida then
+		b = type(b) == "table" and b or {}
+		b = { salida = bs.salida, reino = bs.reino, viaje = b.viaje }
+	end
 	if type(b) ~= "table" then return nil, nil end
 	local viaje = tonumber(b.viaje)
 	local salida, periodo = tonumber(b.salida), t.periodo
@@ -196,10 +204,24 @@ function P.MezclarAprendido(red)
 	for _, n in ipairs(red.lista) do unidos[n.c] = true end
 	for _, t in ipairs(red.transportes) do unidos[t.a.c], unidos[t.b.c] = true, true end
 	for _, t in ipairs(red.portales) do unidos[t.a.c], unidos[t.b.c] = true, true end
+	-- 1.5.4: un salto que ya hace un transporte de los datos (el barco de Ventormenta a
+	-- Auberdine, que antes se aprendía al jugar) no se suma otra vez: lo explica ese barco.
+	local function deDatos(s)
+		for _, t in ipairs(red.transportes) do
+			if t.tipo ~= "aprendido" then
+				for _, l in ipairs({ "a", "b" }) do
+					local e, o = t[l], t[l == "a" and "b" or "a"]
+					if (P.Yardas(s.a.c, s.a.wx, s.a.wy, e.c, e.wx, e.wy) or huge) <= LLEGA_MUELLE
+						and (P.Yardas(s.b.c, s.b.wx, s.b.wy, o.c, o.wx, o.wy) or huge) <= LLEGA_MUELLE then return true end
+				end
+			end
+		end
+		return false
+	end
 	for i, s in ipairs(d.saltos) do
 		local basta = type(s) == "table" and type(s.a) == "table" and type(s.b) == "table"
 			and s.a.c ~= s.b.c and not (unidos[s.a.c] and unidos[s.b.c]) and 1 or 2
-		if type(s) == "table" and (s.visto or 0) >= basta and type(s.a) == "table" and type(s.b) == "table" then
+		if type(s) == "table" and (s.visto or 0) >= basta and type(s.a) == "table" and type(s.b) == "table" and not deDatos(s) then
 			red.transportes[#red.transportes + 1] = { id = "salto" .. i, tipo = "aprendido", periodo = s.periodo or 240,
 				faccion = s.f or 3, a = s.a, b = s.b, viaje = s.viaje, soloIda = true }
 		end
@@ -508,19 +530,25 @@ local PARADA_VALE = 600   -- s: la parada de antes de un salto sirve hasta este 
 local LLEGADA_TOPE = 180  -- s: sin pararte al llegar, el salto termina donde estés a este tiempo
 local EXPLICA = 120       -- yardas: un muelle, portal o hechizo conocido así de cerca explica el salto
 
+-- 1.5.4: el más cercano (antes, el primero de la lista: en Auberdine hay tres muelles a
+-- menos de 300 yd y el de llegada podía salir otro). En una ronda, el lado b de un par es
+-- el lado a del que sigue (la misma parada): cuenta como ese, donde sale la nave.
 local function muelleCerca(c, wx, wy, radio)
 	local red = P.Red()
 	if not red then return nil end
+	local mt, ml, my
 	for _, t in ipairs(red.transportes) do
 		if t.tipo ~= "aprendido" then
 			for _, lado in ipairs({ "a", "b" }) do
-				local e = t[lado]
-				local y = P.Yardas(c, wx, wy, e.c, e.wx, e.wy)
-				if y and y <= radio then return t, lado, y end
+				if not (lado == "b" and t.sigue) then
+					local e = t[lado]
+					local y = P.Yardas(c, wx, wy, e.c, e.wx, e.wy)
+					if y and y <= radio and (not my or y < my) then mt, ml, my = t, lado, y end
+				end
 			end
 		end
 	end
-	return nil
+	return mt, ml, my
 end
 
 local function otro(lado) return lado == "a" and "b" or "a" end
@@ -599,10 +627,14 @@ function P.Muestra()
 	local t, lado, y = muelleCerca(c, wx, wy, CERCA_MUELLE)
 	P.cercaDeMuelle = t ~= nil or llegando ~= nil
 	if not (t and quieto) then return end
-	-- Parado en el otro muelle del barco que tomaste: su salida y su viaje.
-	if muelle and t == muelle.t and lado == otro(muelle.lado) and y <= LLEGA_MUELLE then
+	-- Parado en el otro muelle del barco que tomaste: su salida y su viaje. (1.5.4: se mira
+	-- el otro muelle de ESE barco, no el más cercano: en una ronda o en un puerto con dos
+	-- muelles, el más cercano puede ser otro.)
+	local llegaA = muelle and muelle.t[otro(muelle.lado)]
+	local yl = llegaA and P.Yardas(c, wx, wy, llegaA.c, llegaA.wx, llegaA.wy)
+	if yl and yl <= LLEGA_MUELLE then
 		local viaje = ahora - muelle.en
-		if viaje > 5 and viaje < 900 then V.Anotar("barco", { id = t.id, lado = muelle.lado, salida = muelle.en, viaje = viaje }) end
+		if viaje > 5 and viaje < 900 then V.Anotar("barco", { id = muelle.t.id, lado = muelle.lado, salida = muelle.en, viaje = viaje }) end
 		muelle = nil
 	end
 	-- Parado en un muelle: la última vez es la salida, si te vas con el barco.
@@ -620,6 +652,11 @@ end
 -- puente) o dice la zona del destino. AlfaDB.alfaViaje.nombres[idioma][clave].
 ---------------------------------------------------------------------------
 function P.ClaveMuelle(id, lado) return "t:" .. tostring(id) .. ":" .. tostring(lado) end
+-- 1.5.4: la clave de un muelle de un transporte (en una ronda, el lado b es el a del que sigue).
+function P.ClaveDe(t, lado)
+	local st, sl = P.SalidaDe(t, lado)
+	return P.ClaveMuelle(st and st.id or (type(t) == "table" and t.id), sl)
+end
 
 local function nombres(crear)
 	local d = cuenta()

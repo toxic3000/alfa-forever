@@ -49,6 +49,15 @@
 --     no te da puntos o hay otra mejor, un aviso con «Llévame».
 --       De.Cambio(antes, ahora, actual) -> { tipo = "gris" | "nuevo", zona, ... } | nil
 --       De.AlSubir() (SKILL_LINES_CHANGED)
+--
+-- 1.5.4 (la manada viaja):
+--   * Desollables de verdad: solo cuenta lo que alguien desolló (las bases, o ds = 1 en lo
+--     aprendido: tú o dos lobos). Las bestias de Forever que solo se vieron llegan aparte
+--     (AlfaDatos.DesollablesPorConfirmar, porConfirmar = true) y pesan PESO_SIN_CONFIRMAR:
+--     su zona sigue saliendo, pero lo confirmado le gana; el aviso lo dice.
+--   * La vuelta en el mapa: De.Pintar() publica la capa De.CAPA (recoleccion.vuelta) en
+--     N.Pines con enlaces = "vuelta": los cotos numerados, el de ahora resaltado, la línea
+--     entre ellos; clic en un coto = la flecha va ahí (De.IrA(k)). Se quita al parar.
 
 local _, M = ...
 local N = AlfaNucleo
@@ -65,6 +74,9 @@ De.TOPE = 300
 De.SOBRE_TI = 4   -- criaturas de hasta 4 niveles arriba del tuyo (más, te comen)
 De.COTO = 150     -- yardas: lo que cuenta como «juntas» para el coto
 De.PESO_VERDE = 0.25 -- lo verde sube pocas veces (en el juego, ~1 de 4): cuenta un cuarto
+-- 1.5.4: una bestia de Forever que se vio pero nadie ha desollado cuenta la mitad (en el
+-- clásico casi todas se desuellan: su zona no desaparece, pero lo confirmado le gana).
+De.PESO_SIN_CONFIRMAR = 0.5
 -- 1.5.3: la vuelta de caza
 De.VUELTA_MAX = 6       -- cotos como mucho
 De.VUELTA_SEPARA = 250  -- yardas entre un coto y otro
@@ -119,19 +131,25 @@ local function nivelJugador()
 end
 
 -- Las criaturas que te dan puntos: fuertes (naranja y amarillo) y flojas (verde).
+-- 1.5.4: más las bestias por confirmar (vistas, nadie las ha desollado), con
+-- porConfirmar = true: cuentan con PESO_SIN_CONFIRMAR (De.Zonas).
 function De.Criaturas(hab, nivel)
 	local fuertes, flojas = {}, {}
 	hab = tonumber(hab)
 	local AD = hab and datos()
 	if not (AD and AD.Desollables) then return fuertes, flojas end
 	nivel = tonumber(nivel) or nivelJugador()
-	for _, c in ipairs(AD.Desollables()) do
-		if (c.rango or 0) == 0 and c.nivelMin <= nivel + De.SOBRE_TI then
-			local color = De.Color(c.nivelMax, hab)
-			if color == "naranja" or color == "amarillo" then fuertes[#fuertes + 1] = c
-			elseif color == "verde" then flojas[#flojas + 1] = c end
+	local function mirar(lista)
+		for _, c in ipairs(lista or {}) do
+			if (c.rango or 0) == 0 and c.nivelMin <= nivel + De.SOBRE_TI then
+				local color = De.Color(c.nivelMax, hab)
+				if color == "naranja" or color == "amarillo" then fuertes[#fuertes + 1] = c
+				elseif color == "verde" then flojas[#flojas + 1] = c end
+			end
 		end
 	end
+	mirar(AD.Desollables())
+	if AD.DesollablesPorConfirmar then mirar(AD.DesollablesPorConfirmar()) end
 	return fuertes, flojas
 end
 
@@ -153,8 +171,9 @@ function De.Zonas(op)
 		if not pos and c and wx then pos = { c, wx, wy } end
 	end
 	local por = {}
-	local function sumar(lista, peso)
+	local function sumar(lista, pesoColor)
 		for _, cr in ipairs(lista or {}) do
+			local peso = cr.porConfirmar and pesoColor * De.PESO_SIN_CONFIRMAR or pesoColor
 			local ok, lugares = pcall(AD.Lugares, cr.id)
 			for _, l in ipairs(ok and type(lugares) == "table" and lugares or {}) do
 				local mapa = l.map
@@ -164,7 +183,11 @@ function De.Zonas(op)
 					z.puntos = z.puntos + 1
 					z.efectivo = z.efectivo + peso
 					z.pts[#z.pts + 1] = { x = l.x, y = l.y, c = l.c, wx = l.wx, wy = l.wy, peso = peso }
-					if not z.vistas[cr.id] then z.vistas[cr.id] = true z.criaturas[#z.criaturas + 1] = cr end
+					if not z.vistas[cr.id] then
+						z.vistas[cr.id] = true
+						z.criaturas[#z.criaturas + 1] = cr
+						if cr.porConfirmar then z.porConfirmar = (z.porConfirmar or 0) + 1 end
+					end
 					if pos and l.c == pos[1] and l.wx and l.wy then
 						local dx, dy = l.wx - pos[2], l.wy - pos[3]
 						local d = sqrt(dx * dx + dy * dy)
@@ -318,6 +341,10 @@ function De.Texto(z, op, vuelta)
 	end
 	local n = nombres(z, 3)
 	if n ~= "" then partes[#partes + 1] = format(L["Aquí: %s."], n) end
+	-- 1.5.4: bestias de Forever que nadie ha desollado todavía (cuentan la mitad)
+	if (z.porConfirmar or 0) > 0 then
+		partes[#partes + 1] = L["Algunas de aquí nadie las ha desollado todavía: si una no se deja, sigue con las demás."]
+	end
 	partes[#partes + 1] = M.Llevar.Motivo(z, op) or ""
 	local cotos = vuelta and vuelta.cotos
 	if cotos and #cotos > 1 then
@@ -344,13 +371,67 @@ local function etiqueta(k)
 	return format(L["Coto %d de %d: bestias para desollar en %s"], k, #vuelta.cotos, zona)
 end
 
-local function apuntar(k)
+---------------------------------------------------------------------------
+-- 1.5.4: la vuelta en el mapa (N.Pines, capa recoleccion.vuelta): los cotos
+-- numerados, el de ahora resaltado (más grande, con brillo; nada se mueve, así
+-- que «Menos movimiento» no tiene nada que parar) y la línea entre ellos
+-- (enlaces = "vuelta"), en el mapa de Alfa, el del juego y (solo los pines) el
+-- minimapa. Se publica al empezar, al cambiar de coto y se quita al parar:
+-- nada por cuadro.
+---------------------------------------------------------------------------
+De.CAPA = "recoleccion.vuelta"
+local apuntar -- (más abajo)
+
+function De.Pintar()
+	local Pn = N.Pines
+	if not Pn then return end
+	if not (vuelta and vuelta.guiando and vuelta.cotos[1]) then
+		if Pn.Lista(De.CAPA) then Pn.Limpiar(De.CAPA) end
+		return
+	end
+	local K = N.Kit
+	local r, g, b = 0.9, 0.73, 0.4
+	if K and K.Acento then
+		local ok, a1, a2, a3 = pcall(K.Acento)
+		if ok and type(a1) == "number" then r, g, b = a1, a2, a3 end
+	end
+	local actual = vuelta.siguiente or 1
+	local pines = {}
+	for k, co in ipairs(vuelta.cotos) do
+		local ahora = k == actual
+		pines[k] = {
+			map = vuelta.mapa, x = co.x, y = co.y, c = co.c, wx = co.wx, wy = co.wy,
+			text = tostring(k), size = ahora and 15 or 12, minimapSize = ahora and 14 or 11,
+			color = { r, g, b, ahora and 1 or 0.85 }, glow = ahora or nil, state = ahora and "focus" or nil,
+			priority = ahora and 45 or (30 - k), enlaceFuerte = ahora or nil,
+			tooltip = function(tip)
+				if not vuelta then return end
+				tip:SetText(etiqueta(k), 1, 0.82, 0, 1, true)
+				if co.n and co.n > 1 then tip:AddLine(N.Plural(co.n, L["Unas %d criatura juntas."], L["Unas %d criaturas juntas."]), 0.8, 0.8, 0.8) end
+				if ahora then
+					tip:AddLine(L["La flecha va aquí ahora."], 0.55, 0.85, 1)
+				else
+					tip:AddLine(L["Clic: la flecha va a este coto."], 0.6, 0.6, 0.6)
+				end
+			end,
+			onClick = function(boton)
+				if boton ~= "LeftButton" or not (vuelta and vuelta.guiando) or vuelta.siguiente == k then return end
+				apuntar(k)
+			end,
+		}
+	end
+	Pn.Capa(De.CAPA, pines, { mundo = true, minimapa = true, enlaces = "vuelta" })
+end
+
+apuntar = function(k)
 	if not vuelta then return end
 	local co = vuelta.cotos[k]
 	if not co then return end
 	vuelta.siguiente, vuelta.llegada, vuelta.pieles, vuelta.ultimaPiel = k, nil, 0, nil
 	vuelta.objetivo = Ruta.LlevarA(vuelta.mapa, co.x / 100, co.y / 100, etiqueta(k))
+	De.Pintar()
 end
+De.IrA = function(k) if vuelta and vuelta.guiando then apuntar(k) return true end return false end
 
 local function enCombate()
 	return (InCombatLockdown and InCombatLockdown()) or N.SiJuego(rawget(_G, "UnitAffectingCombat"), "player") and true or false
@@ -410,10 +491,11 @@ function De.Parar(silencio)
 		if vigia.Cancel then vigia:Cancel() end
 		vigia = nil
 	end
-	if not (vuelta and vuelta.guiando) then return false end
+	if not (vuelta and vuelta.guiando) then De.Pintar() return false end
 	local V = N.Viaje
 	if vuelta.objetivo and V and V.DestinoActual and V.DestinoActual() == vuelta.objetivo and V.Soltar then V.Soltar() end
 	vuelta.guiando, vuelta.objetivo = false, nil
+	De.Pintar() -- (1.5.4: la vuelta se quita del mapa)
 	if not silencio then N.Imprimir(L["Paraste la vuelta de caza."]) end
 	return true
 end
@@ -600,6 +682,8 @@ N.Evento("SKILL_LINES_CHANGED", function()
 	N.Una("recoleccion.desuello.color", 0.8, function() N.FueraDeCombate("recoleccion.desuello.color", De.AlSubir) end)
 end)
 N.AlConectar(function() N.Una("recoleccion.desuello.color", 5, function() vistoHab = De.Habilidad() end) end)
+-- 1.5.4: con otro estilo, la vuelta del mapa toma su color
+if N.Kit and N.Kit.AlCambiarEstilo then N.Kit.AlCambiarEstilo(function() if vuelta and vuelta.guiando then De.Pintar() end end) end
 if N.Aprende and N.Aprende.AlDesollar then N.Aprende.AlDesollar(function() De.AlDesollar() end) end
 
 -- Las opciones para elegir (como Llevar.lua Ll.Opciones): cerca, recomendado y otras.

@@ -87,6 +87,16 @@ local function tipos()
   for _, l in ipairs(legs or {}) do t[#t + 1] = l.kind end
   return table.concat(t, ",")
 end
+-- 1.5.4: los tramos con a dónde va cada uno (con los barcos nuevos de Forever, saltar un barco
+-- puede dar otro «a pie, barco, a pie» que va a otro muelle: el viaje sí cambió).
+local function firma()
+  local legs = V.Tramos()
+  local t = {}
+  for _, l in ipairs(legs or {}) do
+    t[#t + 1] = l.kind .. (l.to and ("@" .. math.floor((l.to.wx or 0) / 10) .. "," .. math.floor((l.to.wy or 0) / 10)) or "")
+  end
+  return table.concat(t, ",")
+end
 local function pasos(n) for _ = 1, n or 4 do TIEMPO(1) end end
 
 local mapaFin, xFin, yFin = mapaDe(VJ.hasta)
@@ -324,15 +334,16 @@ else
     if not (pie and pie.to) then REVISA(false, "no armó el viaje otra vez") return end
     yo.c, yo.wx, yo.wy = pie.to.c, pie.to.wx, pie.to.wy
     pasos(4)
-    local antes = tipos()
+    local antes, firmaAntes = tipos(), firma()
     SlashCmdList.ALFA("skipleg")
     pasos(4)
     legs, ci = V.Tramos()
-    local despues = tipos()
+    local despues, firmaDespues = tipos(), firma()
     local leg = legs and legs[ci]
     REVISA(not (leg and leg.kind == VJ.medio and legs[ci].to and math.abs(legs[ci].to.wx - pie.to.wx) < 1), "tras saltar sigue en el mismo transporte")
     print(("   antes [%s] -> después [%s]"):format(antes, despues))
-    REVISA(antes ~= despues, "saltar el tramo no cambió el viaje")
+    print(("   firma: %s -> %s"):format(firmaAntes, firmaDespues))
+    REVISA(firmaAntes ~= firmaDespues, "saltar el tramo no cambió el viaje")
     REVISA(V.DestinoActual() and V.DestinoActual().map == mapaFin, "saltar el tramo perdió el destino")
   end)
 end

@@ -75,6 +75,8 @@ patch 10); lo que no tenga, de CMaNGOS.
     de efecto 36) y el objeto que enseña un rango (los libros).
 1.5.2 (Subir Desuello): pnj_info suma el tipo de criatura (campo 9) y si se puede desollar
   (campo 10: botín de desuello en la plantilla). Solo números.
+1.5.4: campo 10 = 2 para una bestia de Forever aprendida que nadie ha desollado («por
+  confirmar»; AlfaDatos.DesollablesPorConfirmar). Solo 1 es desollable.
 """
 from __future__ import annotations
 
@@ -1174,10 +1176,22 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
     # 1.5.3 (Subir Desuello): las criaturas de Forever que se aprendieron en el juego
     # (tipo, niveles, rango y si se desuellan) van a pnj_info donde las bases no
     # tienen nada (campos 1-3 y 9-10; lo demás vacío). Un aprendido.json viejo no trae «criaturas».
+    # 1.5.4 (desollables de verdad): campo 10 = 1 solo si alguien la desolló en el juego
+    # (tú o dos lobos: aprende.py «desollable»: 1); una bestia vista y sin desollar va con
+    # 2 («por confirmar»: Subir Desuello la cuenta con menos peso; un lector de antes solo
+    # mira el 1, así que el ESQUEMA no cambia); lo demás, 0. Si las bases ya traen la
+    # criatura sin botín de desuello y en Forever sí se desolló, pasa a 1 (es lo que el
+    # juego dijo; nada más de lo aprendido pisa a las bases).
     info = d.setdefault("pnj_info", {})
     for s, c in (a.get("criaturas") or {}).items():
         i = _entero(s)
-        if not i or i <= 0 or not isinstance(c, dict) or i in info:
+        if not i or i <= 0 or not isinstance(c, dict):
+            continue
+        if i in info:
+            v = info[i]
+            if _entero(c.get("desollable")) == 1 and len(v) >= 10 and v[9] != 1:
+                info[i] = tuple(v[:9]) + (1,) + tuple(v[10:])
+                cuenta["desollables confirmadas en el juego"] += 1
             continue
         tipo = _entero(c.get("tipo"))
         nivel = c.get("nivel") if isinstance(c.get("nivel"), list) else []
@@ -1187,8 +1201,11 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
         if not (n1 and n2 and 1 <= n1 <= n2 <= 255) or not 0 <= rango <= 4:
             continue
         tipo = tipo if tipo and 1 <= tipo <= 15 else None
-        info[i] = (rango, n1, n2, 0, None, None, 0, None, tipo, 1 if _entero(c.get("desollable")) == 1 else 0)
+        desuella = 1 if _entero(c.get("desollable")) == 1 else (2 if tipo == 1 else 0)
+        info[i] = (rango, n1, n2, 0, None, None, 0, None, tipo, desuella)
         cuenta["criaturas"] += 1
+        if desuella == 2:
+            cuenta["bestias por confirmar"] += 1
     for s, r in (a.get("objetos") or {}).items():
         i = _entero(s)
         if not i or i <= 0 or not isinstance(r, dict):
@@ -1590,7 +1607,7 @@ def escribir_paquete(d, fr=None, zs=None, extra=None):
         texto = cab + f'D.Agregar("{clave}", [[\n' + "\n".join(out) + "\n]])\n"
         if clave == "pnj":
             # 1.4.8 (R16) pnj_info: rango;nivel mín;nivel máx;banderas;tipo de entrenador;clase que entrena;segundos para volver
-            # (1.5.0: ;lado. 1.5.2: ;tipo de criatura;desollable (1). Campos al final: el ESQUEMA no cambia)
+            # (1.5.0: ;lado. 1.5.2: ;tipo de criatura;desollable (1; 1.5.4: 2 = por confirmar). Campos al final: el ESQUEMA no cambia)
             info = d.get("pnj_info", {})
             filas_ = []
             for i in sorted(info):

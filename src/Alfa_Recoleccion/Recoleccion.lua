@@ -102,7 +102,7 @@ local BUSCAR = {
 	buscable("toggle", "agrupar", L["Juntar nodos cercanos al alejar"]),
 	buscable("toggle", "base", L["Usar la base de datos incluida"]),
 	buscable("toggle", "avisoNuevo", L["Avisar al poder recolectar algo nuevo"], nil,
-		{ search = "new node, skill up, mining, herbalism, recurso nuevo, ya puedes minar" }),
+		{ search = "new node, skill up, mining, herbalism, skinning, recurso nuevo, ya puedes minar, desuello" }),
 	buscable("toggle", "avisoHerramienta", L["Avisar si te falta el pico o el cuchillo"], nil,
 		{ search = "mining pick, skinning knife, tool, pico, cuchillo, herramienta" }),
 	buscable("toggle", "juntaRuta", L["Guiar los pasos de juntar con una ruta corta"], nil,
@@ -623,7 +623,7 @@ local function grupos(padre)
 		texto = L["Esconde lo que pide más habilidad de la que tienes. Sin esto se ve gris y tenue."] })
 
 	que:Fila({ titulo = L["Avisar al poder recolectar algo nuevo"], control = interruptor("avisoNuevo"),
-		texto = L["Al subir Minería o Herboristería al nivel de otro recurso, un aviso con «Llévame» a la zona más cercana de tu nivel."] })
+		texto = L["Al subir Minería o Herboristería al nivel de otro recurso, o Desuello cuando tu zona de caza ya casi no da puntos, un aviso con «Llévame» a la zona que te conviene."] })
 	que:Fila({ titulo = L["Avisar si te falta el pico o el cuchillo"], control = interruptor("avisoHerramienta"),
 		texto = L["Si el juego no te deja minar o desollar por la herramienta, Alfa te dice qué falta y dónde se compra."] })
 

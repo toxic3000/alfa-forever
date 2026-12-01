@@ -137,6 +137,10 @@ local EN = {
 	["Mide el horario: espéralo aquí una vez"] = "Time it: wait for it here once",
 	["No traes tu piedra de hogar."] = "You don't have your Hearthstone.",
 	["Portal a %s"] = "Portal to %s",
+	-- 1.5.4: las naves de varias paradas (Menethil > Costasur > Auberdine)
+	["Para antes en %s: quédate a bordo"] = "It stops at %s first: stay on board",
+	["Para antes en otro muelle: quédate a bordo"] = "It stops at another dock first: stay on board",
+	["No te bajes en %s"] = "Don't get off at %s",
 	["Prepárate: llega en %s"] = "Get ready: it arrives in %s",
 	["Sale cada ~%d min"] = "Leaves every ~%d min",
 	["Si lo pierdes, el siguiente sale en %s"] = "If you miss it, the next one leaves in %s",

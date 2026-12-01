@@ -153,6 +153,9 @@ Ln.PUNTOS = {
 	{ version = "1.5.3", icono = "ic-recoleccion", modulo = "recoleccion", texto = "«Subir Desuello» ahora hace una vuelta de caza: al desollar unas cuantas en un lugar, te llevo al siguiente.", peso = 6 },
 	{ version = "1.5.3", icono = "ic-lobo", modulo = "recoleccion", texto = "Aprendo en el juego qué bestias propias de Forever se desuellan y las sumo a tu caza.", peso = 5 },
 	{ version = "1.5.3", icono = "ic-ruta", texto = "«Llévame» ya llega a la Isla Zephras: te llevo a la nave de Mulgore o a la del Bosque de Argénteos.", peso = 4 },
+	-- 1.5.4: la manada viaja.
+	{ version = "1.5.4", icono = "ic-ruta", texto = "«Llévame» ya usa los barcos nuevos de Forever: Ventormenta a Auberdine, Tanaris al puerto nuevo y Menethil > Costasur > Auberdine.", peso = 6 },
+	{ version = "1.5.4", icono = "ic-recoleccion", modulo = "recoleccion", texto = "Tu vuelta de caza ya sale en el mapa, con cada coto numerado; un clic en uno y te llevo ahí.", peso = 5 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

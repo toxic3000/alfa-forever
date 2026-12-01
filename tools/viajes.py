@@ -25,8 +25,10 @@ De dónde sale cada cosa:
     areatrigger_tavern (las posadas).
   - CMaNGOS Classic-DB (GPL-3.0): ai_playerbot_travelnode + _link + _path (la red a pie,
     los vuelos directos con sus yardas y los muelles de los barcos).
-  - El juego instalado (1.5.3, tools/casc.py: TaxiPath y TaxiPathNode): los transportes de Forever a
-    un mapa nuevo (las naves de la Isla Zephras), solo números (las paradas y su camino).
+  - El juego instalado (1.5.3, tools/casc.py: TaxiPath y TaxiPathNode): los transportes de Forever,
+    solo números (las paradas y su camino): las naves de la Isla Zephras (1.5.3) y los barcos nuevos
+    entre los continentes (1.5.4: Ventormenta-Auberdine, la ronda Menethil-Costasur-Auberdine y
+    Tanaris-el puerto del este).
 Lo que el juego dice en vivo (vuelos que conoces, tiempos medidos, salidas de barco,
 lo que solo tiene Forever) lo aprende Alfa al jugar (motor/Alfa/Viaje/Aprende.lua).
 """
@@ -91,6 +93,21 @@ HECHIZOS = (3561, 3562, 3563, 3565, 3566, 3567, 18960)
 VEL_JUEGO, ACEL_JUEGO, AJUSTE_JUEGO = 30.0, 1.0, 0.955
 VUELA_JUEGO = 20.0  # yardas de alto que sube y baja un camino: va por el aire (zepelín). Los barcos de la época
                     # clásica van a 0-2 yd del agua; los zepelines, entre 49 y 328 yd; las naves de la isla, ~690
+# 1.5.4: las otras naves de Forever, también entre los continentes (docs/notas-1.5.4/naves.md). Los barcos de la
+# época clásica no se cuelan: en el cliente sus caminos llevan los nodos falsos del transporte (TaxiPath de/a, p. ej.
+# 295 = 50 > 51) y aquí solo entran los caminos sin nodos (de/a en 0), que son los nuevos de Forever.
+#   11167  Menethil > Costasur > Auberdine > Menethil: una ronda de tres paradas, siempre en ese sentido (el orden de
+#          TaxiPathNode). Reemplaza al barco clásico de Menethil a Auberdine (176310, camino 295): para en los mismos
+#          dos lugares, con la misma vuelta de Auberdine a Menethil punto por punto, y sus paradas traen los avisos de
+#          llegada de Forever (10303, 10304, 105951) que el 295 no tiene; dos barcos no atracan en el mismo punto.
+#   11616  Ventormenta (el puerto) <> Auberdine (otro muelle que el de Rut'theran): nuevo, convive.
+#   11391  Tanaris (Puerto Bonvapor) <> el puerto del este de los Reinos (zona 2548, con maestro de vuelo de las dos
+#          facciones, TaxiNodes 3274 y 3275): nuevo, de los dos.
+# Facción: el cliente no la dice; los puertos de la Alianza (Menethil, Costasur, Auberdine, Ventormenta) van como
+# los barcos clásicos de ahí (1); lo demás, de los dos (3).
+FACCION_JUEGO = {11167: 1, 11616: 1}
+REEMPLAZA = {11167: (176310,)}
+MUELLE_IGUAL = 40.0  # yardas: una parada así de cerca de un muelle conocido usa ese muelle (en tierra)
 
 
 def abrir(base: str) -> sqlite3.Connection:
@@ -355,9 +372,10 @@ La lee `motor/Alfa/Viaje/Datos.lua` (AlfaViaje) la primera vez que algo pide una
 
 Solo números, lugares y relaciones (ids, coordenadas del mundo en yardas, qué vuelo sale
 de dónde, cada cuánto pasa un barco, a dónde lleva un portal). Ningún texto de Blizzard:
-los nombres los da el juego. Las naves de la Isla Zephras (lo nuevo de WoW Forever) salen
-del juego instalado (sus paradas, de TaxiPathNode, con tools/casc.py). Lo demás que solo
-tiene Forever (barcos y vuelos nuevos) lo aprende Alfa al jugar.
+los nombres los da el juego. Los barcos y naves nuevos de WoW Forever (la Isla Zephras,
+Ventormenta-Auberdine, Menethil-Costasur-Auberdine, Tanaris-el puerto del este) salen del
+juego instalado (sus paradas, de TaxiPathNode, con tools/casc.py). Lo demás que solo
+tiene Forever y el juego no trae en sus datos (vuelos nuevos, horarios) lo aprende Alfa al jugar.
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.
 """
@@ -412,10 +430,14 @@ def elevadores(v, c, nodos, tramos):
 
 
 def transportes_del_juego():
-    """1.5.3: los transportes de Forever a un mapa fuera de los continentes (la Isla Zephras), del juego
-    instalado: cada camino de TaxiPath sin maestro de vuelo (un transporte) con puntos en dos mapas, uno
-    de ellos nuevo, y una parada (bandera 2) en cada mapa. Su id en la red es el del camino (TaxiPath:
-    el objeto del transporte no viaja al cliente). -> [{ id, tipo, periodo, f, a, b, viaje }]"""
+    """Los transportes de Forever del juego instalado: cada camino de TaxiPath sin maestro de vuelo ni nodo
+    de transporte (de/a en 0) con dos o más paradas (bandera 2) en TaxiPathNode. Su id en la red es el del
+    camino (el objeto del transporte no viaja al cliente).
+      1.5.3: los que van a un mapa fuera de los continentes (la Isla Zephras).
+      1.5.4: también los nuevos entre continentes, y las rondas de tres o más paradas: cada parada con la
+             siguiente es un par (id = camino * 10 + n, n desde 1) con su viaje de ida (a la siguiente) y el
+             de vuelta (dando la vuelta entera: la nave va siempre en el mismo sentido) y `ronda` = camino.
+    -> [{ id, tipo, periodo, f, a, b, viaje[, vuelta, ronda] }]"""
     sys.path.insert(0, str(RAIZ / "tools"))
     from casc import Casc, flotante
     c = Casc()
@@ -428,19 +450,19 @@ def transportes_del_juego():
     for camino, ns in sorted(por.items()):
         fila = caminos.get(camino)
         if fila and (fila[1] or fila[2]):
-            continue  # un vuelo de un maestro a otro
+            continue  # un vuelo de un maestro a otro, o un barco clásico (sus nodos falsos): ya vienen de VMaNGOS
         ns.sort()
         mapas = {n[1] for n in ns}
-        if len(mapas) < 2 or mapas <= set(CONTINENTES):
-            continue  # (los de entre continentes de la época clásica ya vienen de VMaNGOS)
         paradas = [i for i, n in enumerate(ns) if n[3] & 2]
-        if len(paradas) != 2 or ns[paradas[0]][1] == ns[paradas[1]][1]:
+        if not paradas:
+            continue  # un camino con guion (sin paradas): no es un transporte que se tome
+        if len(paradas) < 2 or len({(ns[i][1], round(ns[i][2][0]), round(ns[i][2][1])) for i in paradas}) < len(paradas):
             print(f"  (transporte del juego {camino}: {len(paradas)} paradas en {sorted(mapas)}; no se usa)")
             continue
         largo = len(ns)
 
         def tramo(i, j):
-            """Segundos de la parada i a la j por el camino (arranca y frena una vez; un salto o un
+            """Segundos de la parada i a la j por el camino (arranca y frena una vez por tramo; un salto o un
             cambio de mapa no se recorre)."""
             yardas, k = 0.0, i
             while k != j:
@@ -450,16 +472,52 @@ def transportes_del_juego():
                 k = (k + 1) % largo
             return yardas / VEL_JUEGO + VEL_JUEGO / ACEL_JUEGO
 
-        p, q = paradas
-        if ns[p][1] not in CONTINENTES:
-            p, q = q, p  # el lado «a», el del continente
-        ida, vuelta = tramo(p, q), tramo(q, p)
-        periodo = (ida + vuelta + ns[p][4] + ns[q][4]) * AJUSTE_JUEGO
+        def lugar(i):
+            return (ns[i][1], ns[i][2][0], ns[i][2][1])
+
         alto = max(n[2][2] for n in ns) - min(n[2][2] for n in ns)
-        out.append({"id": camino, "tipo": 2 if alto > VUELA_JUEGO else 1, "periodo": round(periodo * 1000), "f": 3,
-                    "a": (ns[p][1], ns[p][2][0], ns[p][2][1]), "b": (ns[q][1], ns[q][2][0], ns[q][2][1]),
-                    "viaje": round((ida + vuelta) / 2 * AJUSTE_JUEGO)})
+        tipo = 2 if alto > VUELA_JUEGO else 1
+        fac = FACCION_JUEGO.get(camino, 3)
+        if len(paradas) == 2:
+            p, q = paradas
+            if ns[p][1] not in CONTINENTES:
+                p, q = q, p  # el lado «a», el del continente
+            ida, vuelta = tramo(p, q), tramo(q, p)
+            periodo = (ida + vuelta + ns[p][4] + ns[q][4]) * AJUSTE_JUEGO
+            out.append({"id": camino, "tipo": tipo, "periodo": round(periodo * 1000), "f": fac,
+                        "a": lugar(p), "b": lugar(q), "viaje": round((ida + vuelta) / 2 * AJUSTE_JUEGO)})
+            continue
+        # Una ronda: de cada parada a la siguiente; la vuelta (de b a a) es el resto de la ronda, con las
+        # paradas de en medio (sus segundos atracada).
+        n = len(paradas)
+        tramos = [tramo(paradas[k], paradas[(k + 1) % n]) for k in range(n)]
+        quieta = [ns[i][4] for i in paradas]
+        periodo = (sum(tramos) + sum(quieta)) * AJUSTE_JUEGO
+        for k in range(n):
+            sig = (k + 1) % n
+            ida = tramos[k]
+            vuelta = sum(tramos) - ida + sum(quieta) - quieta[k] - quieta[sig]
+            out.append({"id": camino * 10 + k + 1, "tipo": tipo, "periodo": round(periodo * 1000), "f": fac,
+                        "a": lugar(paradas[k]), "b": lugar(paradas[sig]), "viaje": round(ida * AJUSTE_JUEGO),
+                        "vuelta": round(vuelta * AJUSTE_JUEGO), "ronda": camino})
     return out
+
+
+def juntar_del_juego(tr, juego):
+    """1.5.4: los transportes del juego sobre los de VMaNGOS: el que Forever reemplazó se va (REEMPLAZA) y
+    una parada a MUELLE_IGUAL yardas de un muelle conocido usa ese muelle (el punto en tierra de CMaNGOS,
+    no el barco en el agua)."""
+    muelles = [e for t in tr if t["tipo"] in (1, 2) for e in (t["a"], t["b"])]
+
+    def en_tierra(p):
+        cerca = [m for m in muelles if m[0] == p[0] and math.hypot(m[1] - p[1], m[2] - p[2]) <= MUELLE_IGUAL]
+        return min(cerca, key=lambda m: math.hypot(m[1] - p[1], m[2] - p[2])) if cerca else p
+
+    quitar = set()
+    for t in juego:
+        quitar.update(REEMPLAZA.get(t.get("ronda") or t["id"], ()))
+        t["a"], t["b"] = en_tierra(t["a"]), en_tierra(t["b"])
+    return [t for t in tr if t["id"] not in quitar] + juego
 
 
 def armar():
@@ -472,7 +530,7 @@ def armar():
     tr = transportes(v, nodos, tramos, plant)
     if "--sin-juego" not in sys.argv:
         try:
-            tr += transportes_del_juego()
+            tr = juntar_del_juego(tr, transportes_del_juego())
         except (OSError, SystemExit, KeyError) as e:
             raise SystemExit(f"No pude leer el juego instalado ({e}): tools/casc.py (ALFA_JUEGO_RAIZ). "
                              "Sin él, --sin-juego (y la Isla Zephras se queda sin transportes).")
@@ -496,12 +554,15 @@ def textos(d):
     out["Nodos.lua"] = CABECERA + f'V.Agregar("esquema", "{ESQUEMA}")\n' + bloque("nodos", nod)
     vu = [f"{a}\t" + ",".join(f"{b},{y}" for b, y in sorted(d["vuelos"][a].items())) for a in sorted(d["vuelos"])]
     out["Vuelos.lua"] = CABECERA + bloque("vuelos", vu)
-    # tipo;periodo;faccion;a;b[;viaje]
+    # tipo;periodo;faccion;a;b[;viaje[;vuelta;ronda]] (1.5.4: vuelta = segundos de b a a, si no es el viaje;
+    # ronda = el camino de una nave de tres o más paradas, cuyos pares comparten salidas)
     tr = []
     for t in d["transportes"]:
         campos = [str(t["tipo"]), str(t["periodo"]), str(t["f"]), p3(t["a"]), p3(t["b"])]
         if t.get("viaje"):
             campos.append(str(t["viaje"]))
+            if t.get("ronda"):
+                campos += [str(t["vuelta"]), str(t["ronda"])]
         tr.append(f"{t['id']}\t" + ";".join(campos))
     out["Transportes.lua"] = CABECERA + bloque("transportes", tr)
     po = [f"{p['id']}\t{p3(p['a'])};{p3(p['b'])};{p['nivel']}" for p in d["portales"]]

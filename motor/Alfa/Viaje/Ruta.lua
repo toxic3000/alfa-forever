@@ -196,7 +196,7 @@ local function planear(red, q)
 					local t = deTransporte[u]
 					local w, r = nil, nil
 					if espera then w, r = espera(t, lado[u], tiempo[u]) end
-					seg = (w or t.periodo / 2) + (r or t.viaje or t.periodo * VIAJE_PERIODO)
+					seg = (w or t.periodo / 2) + (r or P.ViajeDe(t, lado[u]) or t.periodo * VIAJE_PERIODO)
 				end
 				relajar(u, v, seg, nil, viajaA[u] and vt[u] == ENTRADA and CRUZA or VIAJA)
 			end
@@ -253,6 +253,8 @@ local function planear(red, q)
 			t.transporte, t.lado = tr.id, lado[u]
 			if espera then t.espera = espera(tr, lado[u], tiempo[u]) end
 			t.espera = t.espera or floor(tr.periodo / 2 + 0.5)
+			-- 1.5.4: una ronda dando la vuelta (de b a a) para antes en otros muelles: quédate a bordo.
+			if lado[u] == "b" and tr.pasaPor and tr.pasaPor[1] then t.pasaPor = tr.pasaPor end
 		elseif como == CRUZA then
 			t.tipo, t.kind, t.portal = "portal", "portal", deTransporte[u].id
 		elseif como == PIEDRA_V then

@@ -4,6 +4,8 @@ Uso:
   .venv/Scripts/python -I tools/textos.py fuente     reune todos los textos en textos/fuente.json
   .venv/Scripts/python -I tools/textos.py estado     cuanto falta en cada idioma y que esta mal
   .venv/Scripts/python -I tools/textos.py generar    escribe src/Alfa_Nucleo/Idiomas/<loc>.lua
+  .venv/Scripts/python -I tools/textos.py aldia      (1.5.4) falla si Idiomas/<loc>.lua no está al día con
+                                                     textos/<loc>/*.json (lo corre tools/prueba.py)
   .venv/Scripts/python -I tools/textos.py colisiones [deDE]  (1.4.3) textos en español iguales que en
                                                      dos archivos tienen traducciones distintas: casi
                                                      siempre otra redacción, pero a veces dos sentidos
@@ -133,6 +135,41 @@ def lua_str(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
+def contenido(loc: str, fuente: dict):
+    """-> (texto de Idiomas/<loc>.lua, buenas, malas); texto None si no hay nada que poner."""
+    buenas, malas, _ = revisar(loc, fuente)
+    if not buenas:
+        return None, buenas, malas
+    lineas = [f"-- Alfa: textos de los modulos en {NOMBRES[loc]} ({loc}). GPL-3.0.",
+              "-- Generado por tools/textos.py desde textos/" + loc + "/*.json: no editar a mano.",
+              "-- Va en el paquete de idioma del motor (Alfa_" + loc + ", que solo se carga en ese",
+              "-- idioma): tools/build.py lo mueve ahi y Alfa_Nucleo lo lee de AlfaNucleoIdiomas.",
+              f'if not (GetLocale and GetLocale() == "{loc}") then return end',
+              "AlfaNucleoIdiomas = AlfaNucleoIdiomas or {}",
+              f"AlfaNucleoIdiomas.{loc} = {{"]
+    lineas += [f"\t[{lua_str(es)}] = {lua_str(tx)}," for es, tx in sorted(buenas.items())]
+    lineas.append("}")
+    return "\n".join(lineas) + "\n", buenas, malas
+
+
+def al_dia(fuente: dict | None = None) -> list:
+    """1.5.4: cada Idiomas/<loc>.lua igual a lo que saldría de textos/<loc>/*.json.
+    De la 1.5.1 a la 1.5.3 nadie corrió «generar»: lo traducido en textos/ no llegaba
+    al juego y esos textos salían en español. -> lista de idiomas atrasados (con cuántos)."""
+    fuente = pares() if fuente is None else fuente
+    malos = []
+    for loc in IDIOMAS:
+        texto, buenas, _ = contenido(loc, fuente)
+        if texto is None:
+            continue
+        f = SALIDA / f"{loc}.lua"
+        hoy = f.read_bytes().decode("utf-8").replace("\r\n", "\n") if f.exists() else ""
+        if hoy != texto:
+            nuevos = sum(1 for es in buenas if lua_str(es) not in hoy)
+            malos.append(f"{loc}: src/Alfa_Nucleo/Idiomas/{loc}.lua no está al día ({nuevos} textos traducidos que no llegan al juego); corre: .venv/Scripts/python -I tools/textos.py generar")
+    return malos
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     orden = sys.argv[1] if len(sys.argv) > 1 else "estado"
@@ -170,23 +207,20 @@ def main() -> int:
             for es, v in sorted(dif.items()):
                 print(f"    {es[:60]!r}: " + " | ".join(f"{a}: {t[:40]!r}" for a, t in v))
         return 0
+    if orden == "aldia":
+        atrasados = al_dia(fuente)
+        for m in atrasados:
+            print("ATRASADO", m)
+        print(f"IDIOMAS AL DÍA: {len(atrasados)} idiomas atrasados")
+        return 1 if atrasados else 0
     if orden == "generar":
         SALIDA.mkdir(exist_ok=True)
         generados = []
         for loc in IDIOMAS:
-            buenas, malas, _ = revisar(loc, fuente)
-            if not buenas:
+            texto, buenas, malas = contenido(loc, fuente)
+            if texto is None:
                 continue
-            lineas = [f"-- Alfa: textos de los modulos en {NOMBRES[loc]} ({loc}). GPL-3.0.",
-                      "-- Generado por tools/textos.py desde textos/" + loc + "/*.json: no editar a mano.",
-                      "-- Va en el paquete de idioma del motor (Alfa_" + loc + ", que solo se carga en ese",
-                      "-- idioma): tools/build.py lo mueve ahi y Alfa_Nucleo lo lee de AlfaNucleoIdiomas.",
-                      f'if not (GetLocale and GetLocale() == "{loc}") then return end',
-                      "AlfaNucleoIdiomas = AlfaNucleoIdiomas or {}",
-                      f"AlfaNucleoIdiomas.{loc} = {{"]
-            lineas += [f"\t[{lua_str(es)}] = {lua_str(tx)}," for es, tx in sorted(buenas.items())]
-            lineas.append("}")
-            (SALIDA / f"{loc}.lua").write_text("\n".join(lineas) + "\n", encoding="utf-8")
+            (SALIDA / f"{loc}.lua").write_bytes(texto.replace("\n", "\r\n").encode("utf-8"))  # con CRLF, como siempre
             generados.append(loc)
             print(f"{loc}: {len(buenas)} textos ({len(malas)} descartados por huecos distintos)")
         toc = SRC / "Alfa_Nucleo" / "Alfa_Nucleo.toc"

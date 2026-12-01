@@ -157,9 +157,11 @@ PASO("2: Alfa aprende las bestias de Forever: tipo, nivel, rango y si se desuell
   REVISA(d[210780] and d[210780].ds == nil, "un botín sin Desuello anotó al bandido como desollable")
   REVISA(not (d[210778] and (d[210778].ct or d[210778].l1)), "se guardó algo secreto")
   local i = AD.Info(210777)
-  REVISA(i and i.tipoCriatura == 1 and i.desollable and i.fuente == "aprendido", "AlfaDatos.Info no da la bestia aprendida")
+  -- (1.5.4: una bestia que solo viste ya no es «desollable»: va por confirmar, prueba_154_caza.lua)
+  REVISA(i and i.tipoCriatura == 1 and (i.desollable or i.porConfirmar) and i.fuente == "aprendido", "AlfaDatos.Info no da la bestia aprendida")
   local hay = {}
   for _, c in ipairs(AD.Desollables()) do hay[c.id] = c end
+  for _, c in ipairs(AD.DesollablesPorConfirmar and AD.DesollablesPorConfirmar() or {}) do hay[c.id] = hay[c.id] or c end
   REVISA(hay[210777] and hay[210779] and not hay[210780], "AlfaDatos.Desollables no suma las aprendidas (o suma al bandido)")
   REVISA(hay[1131] ~= nil, "AlfaDatos.Desollables perdió las de las bases")
   -- Subir Desuello las cuenta: con 60, nivel 16 te da puntos, y su zona sale.

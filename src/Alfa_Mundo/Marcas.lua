@@ -43,6 +43,8 @@ local CAPAS_MOTOR = {
 	-- en el mapa del juego y en el minimapa, pero no en el de Alfa (la manada, la ruta del grupo,
 	-- tu cuerpo y el espíritu sanador). Cada una se prende y se apaga en su propia página.
 	{ "manada.spots", 3 }, { "manada.notas", 3 }, { "manada.guaridasMapa", 2 }, { "rutas.rutaGrupo", 1.5 },
+	-- 1.5.4: la vuelta de caza de Desuello (Alfa_Recoleccion/Desuello.lua), con sus líneas (enlaces)
+	{ "recoleccion.vuelta", 0 },
 	{ "comodidades.fantasma", 0 }, { "nav.target", 0 },
 }
 local EN_MOTOR = {}
@@ -287,7 +289,7 @@ end
 -- tus marcadores y lo de prioridad alta salen siempre.
 local JUNTOS = 0.8
 local SIEMPRE = { ["nav.target"] = true, ["comodidades.fantasma"] = true, ["nav.route"] = true, ["nav.upcoming"] = true,
-	["nav.goals"] = true, ["rutas.rutaGrupo"] = true }
+	["nav.goals"] = true, ["rutas.rutaGrupo"] = true, ["recoleccion.vuelta"] = true }
 local ocupado, celda = {}, 16
 
 local function despejar(tam)
@@ -322,12 +324,101 @@ local function encimado(x, y)
 end
 Mc.Encimado = function(x, y) return encimado(x, y) end
 
+-- 1.5.4: las líneas de las capas con enlaces (N.Pines: op.enlaces), bajo los pines,
+-- recortadas a la vista (más un margen). Se rehacen con los pines (Mc.Colocar).
+local trazo, nEnlaces = nil, 0
+local MARGEN_ENLACE = 40
+
+-- Liang-Barsky contra la vista. -> x1, y1, x2, y2 | nil
+local function recortarVista(x1, y1, x2, y2)
+	local o = vistaAhora
+	local m = MARGEN_ENLACE
+	local t0, t1 = 0, 1
+	local dx, dy = x2 - x1, y2 - y1
+	local p = { -dx, dx, -dy, dy }
+	local q = { x1 + m, o.vw + m - x1, y1 + m, o.vh + m - y1 }
+	for k = 1, 4 do
+		if p[k] == 0 then
+			if q[k] < 0 then return nil end
+		else
+			local t = q[k] / p[k]
+			if p[k] < 0 then
+				if t > t1 then return nil elseif t > t0 then t0 = t end
+			else
+				if t < t0 then return nil elseif t < t1 then t1 = t end
+			end
+		end
+	end
+	return x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1
+end
+
+local function enlazar(nombre, c)
+	local modo = N.Pines and N.Pines.Enlaces and N.Pines.Enlaces(nombre)
+	local pines = c and c.pines
+	local m = pines and #pines or 0
+	if not modo or m < 2 then return end
+	if not trazo then
+		trazo = CreateFrame("Frame", nil, encima)
+		trazo:SetAllPoints(encima)
+		trazo:EnableMouse(false)
+		trazo.lineas, trazo.bordes = {}, {}
+	end
+	-- (bajo los pines: Pines.Vestir los pone sobre el nivel de `encima`)
+	trazo:SetFrameLevel(encima:GetFrameLevel())
+	local ultimo = modo == "vuelta" and m > 2 and m or m - 1
+	for i = 1, ultimo do
+		local j = i % m + 1
+		local ui, uj = c.u[i], c.u[j]
+		if ui and uj then
+			local ax, ay = aVista(ui, c.v[i])
+			local bx, by = aVista(uj, c.v[j])
+			local x1, y1, x2, y2 = recortarVista(ax, ay, bx, by)
+			if x1 then
+				nEnlaces = nEnlaces + 1
+				local l, b = trazo.lineas[nEnlaces], trazo.bordes[nEnlaces]
+				if not l then
+					b = trazo:CreateLine(nil, "ARTWORK", nil, -1)
+					l = trazo:CreateLine(nil, "ARTWORK", nil, 1)
+					b:SetColorTexture(1, 1, 1, 1)
+					l:SetColorTexture(1, 1, 1, 1)
+					trazo.lineas[nEnlaces], trazo.bordes[nEnlaces] = l, b
+				end
+				local p = pines[j]
+				local col = type(p) == "table" and type(p.color) == "table" and p.color or nil
+				local r, g, bb
+				if col then r, g, bb = col[1] or 1, col[2] or 1, col[3] or 1 else r, g, bb = color("arrow") end
+				b:SetThickness(5)
+				b:SetStartPoint("TOPLEFT", trazo, x1, -y1)
+				b:SetEndPoint("TOPLEFT", trazo, x2, -y2)
+				b:SetVertexColor(color("scrim", 0.55))
+				b:Show()
+				l:SetThickness(2.5)
+				l:SetStartPoint("TOPLEFT", trazo, x1, -y1)
+				l:SetEndPoint("TOPLEFT", trazo, x2, -y2)
+				l:SetVertexColor(r, g, bb, type(p) == "table" and p.enlaceFuerte and 1 or 0.6)
+				l:Show()
+			end
+		end
+	end
+end
+
+local function terminarEnlaces()
+	if not trazo then return end
+	for k = nEnlaces + 1, #trazo.lineas do
+		trazo.lineas[k]:Hide()
+		trazo.bordes[k]:Hide()
+	end
+	trazo:SetShown(nEnlaces > 0)
+end
+function Mc.Enlaces() return nEnlaces end -- (para el banco)
+
 -- Una capa en la vista; n: los pines puestos hasta ahora. -> n
 local function dibujarCapa(nombre, desde, z, tam, n)
 	local c = puntos(nombre)
 	dibujadas[nombre] = c and c.pines or false
 	if z < desde or n > MAX_PINES then return n end
 	if not c then return n end
+	enlazar(nombre, c)
 	local pines = c.pines
 	for i = 1, #pines do
 		local u = c.u[i]
@@ -369,6 +460,7 @@ end
 
 local function dibujarMotor(z, tam)
 	local n = 0
+	nEnlaces = 0
 	despejar(tam)
 	-- De arriba abajo: si se llega a MAX_PINES, se cortan las de abajo (servicios,
 	-- misiones) y nunca el destino, la muerte o tus marcadores. Lo que queda
@@ -396,6 +488,7 @@ local function dibujarMotor(z, tam)
 		local nombre = e.pines or e.id
 		if not e.esencial and Capas.Activa(e) and not EN_MOTOR[nombre] then n = dibujarCapa(nombre, e.zoom or 2, z, tam, n) end
 	end
+	terminarEnlaces()
 end
 
 ---------------------------------------------------------------------------

@@ -212,10 +212,25 @@ local function adaptar(tramos, objetivo)
 			leg.transport = { id = propio, propio = propio }
 			leg.side = lado
 			leg.viaje = (leg.seconds or 0) - (leg.espera or 0)
-			leg.from.name = P.NombreAprendido(P.ClaveMuelle(propio, lado)) or zonaDe(leg.from)
-			leg.to.name = P.NombreAprendido(P.ClaveMuelle(propio, otroLado(lado))) or zonaDe(leg.to)
+			-- (1.5.4: el nombre de un muelle de una ronda es el de su parada: P.ClaveDe)
+			local tr = transporteDe(propio)
+			local function clave(l) return tr and P.ClaveDe(tr, l) or P.ClaveMuelle(propio, l) end
+			leg.from.name = P.NombreAprendido(clave(lado)) or zonaDe(leg.from)
+			leg.to.name = P.NombreAprendido(clave(otroLado(lado))) or zonaDe(leg.to)
 				or (i == #legs - 1 or i == #legs) and zonaDelDestino() or nil
 			leg.label = leg.to.name and format(T(TOMA[kind]), leg.to.name) or T(TOMA_SOLO[kind])
+			-- 1.5.4: una ronda que para antes en otro muelle (Menethil > Costasur > Auberdine):
+			-- sus nombres, para que la flecha diga «quédate a bordo».
+			if type(leg.pasaPor) == "table" and leg.pasaPor[1] and tr then
+				local nombres = {}
+				local o = tr.sigue
+				for _, p in ipairs(leg.pasaPor) do
+					while o and not (o.b.c == p.c and o.b.wx == p.wx and o.b.wy == p.wy) do o = o.sigue end
+					nombres[#nombres + 1] = (o and P.NombreAprendido(P.ClaveDe(o, "b"))) or zonaDe(p) or nil
+				end
+				leg.paradas = nombres[1] and nombres or nil
+				leg.paraEnMedio = #leg.pasaPor
+			end
 		elseif kind == "portal" then
 			leg.transport = { id = leg.portal, propio = leg.portal }
 			leg.to.name = zonaDe(leg.to) or zonaDelDestino()
@@ -988,7 +1003,7 @@ function X.NextDeparture(kind, id, now, side)
 	if not t then return nil end
 	local despues = now and (now - X.Now()) or 0
 	local ew, er = P.Espera(t, side, despues)
-	local viaje = er or t.viaje or t.periodo / 3
+	local viaje = er or P.ViajeDe(t, side) or t.periodo / 3
 	if ew then return ew, viaje, true end
 	return t.periodo / 2, viaje, false
 end
@@ -1105,8 +1120,10 @@ function V.LugaresDeViaje()
 	end
 	for _, t in ipairs(red.transportes) do
 		if deja(t.faccion) then
+			-- (1.5.4: de una ronda, `ronda` y `sigue`: la parada que viene después de b; sus
+			-- pines van solo en el lado a, donde sale cada par: uno por muelle)
 			out.transportes[#out.transportes + 1] = { id = t.id, tipo = t.tipo, a = punto(t.a), b = punto(t.b),
-				periodo = t.periodo, viaje = t.viaje }
+				periodo = t.periodo, viaje = t.viaje, ronda = t.ronda, sigue = t.sigue and punto(t.sigue.b) or nil }
 		end
 	end
 	for _, p in ipairs(red.posadas) do out.posadas[#out.posadas + 1] = { id = p.id, c = p.c, wx = p.wx, wy = p.wy } end
