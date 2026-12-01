@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.3 : la chasse complète", "items": ["**Emmène-moi à l'île de Zephras :** la flèche t'emmène au dirigeable de Mulgore ou de la forêt des Pins-Argentés, et retour.", "**Tournée de chasse :** « Monter le Dépeçage » passe par les meilleurs coins de la zone, l'un après l'autre.", "**Les bêtes de Forever :** Alfa apprend en jeu lesquelles se dépècent et les ajoute à ta chasse.", "**Depuis la 1.5.2 :** la flèche sait tout de suite quand il n'y a pas de chemin à pied et te fait passer ailleurs."]}
+    "mapa": {"titulo": "La 1.5.4 : la meute voyage", "items": ["**Nouveaux bateaux de Forever :** « M'y emmener » utilise maintenant Hurlevent vers Auberdine, Tanaris vers le nouveau port de l'est et la route Menethil > Austrivage > Auberdine.", "**La tournée de chasse sur la carte :** les coins de « Monter le Dépeçage » s'affichent numérotés, avec la ligne entre eux ; un clic et la flèche y va.", "**Depuis la 1.5.3 :** « M'y emmener » atteint l'île de Zephras avec les dirigeables de Mulgore et de la forêt des Pins-Argentés.", "**Dans ta langue :** les nouveaux textes de ces versions s'affichent maintenant traduits."]}
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

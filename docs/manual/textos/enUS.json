@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.5.3: the complete hunt", "items": ["**Take me to Zephras Isle:** the arrow takes you to the airship in Mulgore or in Silverpine Forest, and back.", "**Hunting loop:** \"Level Skinning\" goes through the zone's best spots, one after another.", "**Forever's beasts:** Alfa learns in game which ones can be skinned and adds them to your hunt.", "**Since 1.5.2:** the arrow knows right away when there's no way on foot and takes you another way."]}
+    "mapa": {"titulo": "1.5.4: the pack travels", "items": ["**Forever's new boats:** \"Take me to\" now uses Stormwind Harbor to Auberdine, Tanaris to the new eastern port and the Menethil > Southshore > Auberdine route.", "**The hunting loop on the map:** \"Level Skinning\" spots show up numbered, with the line between them; one click and the arrow goes there.", "**Since 1.5.3:** \"Take me to\" reaches Zephras Isle on the airships from Mulgore and Silverpine Forest.", "**In your language:** the new texts from these versions now show translated."]}
   },
   "contraportada": {
     "titulo": "Join the pack",

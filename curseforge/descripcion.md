@@ -14,7 +14,15 @@
 
 ---
 
-## 🆕 New in 1.5.3 — the complete hunt / Lo nuevo: la caza completa
+## 🆕 New in 1.5.4 — the pack travels / Lo nuevo: la manada viaja
+
+- **⛵ Forever's new boats / Barcos nuevos de Forever** — "Take me to" now uses Stormwind Harbor to Auberdine, Tanaris to the new eastern port and the Menethil > Southshore > Auberdine route; on that one, the arrow tells you where it stops first. · «Llévame» ya usa el del puerto de Ventormenta a Auberdine, el de Tanaris al puerto nuevo del este y la ruta Menethil > Costasur > Auberdine; en esa, la flecha te avisa dónde para antes.
+- **🗺️ The hunting loop on the map / La vuelta de caza en el mapa** — "Level Skinning" spots show up numbered, with the line between them; click one to send the arrow there. · Los cotos de «Subir Desuello» salen numerados, con la línea entre ellos; un clic en uno y la flecha va ahí.
+- **🌍 In your language / En tu idioma** — the new texts from 1.5.1 to 1.5.3 now show translated in German, French, Portuguese, Russian, Korean and Chinese. · Los textos nuevos de la 1.5.1 a la 1.5.3 ya salen traducidos en alemán, francés, portugués, ruso, coreano y chino.
+
+---
+
+## 1.5.3 — the complete hunt / la caza completa
 
 - **🏝️ Take me to Zephras Isle / Llévame a la Isla Zephras** — the arrow takes you to the airship in Mulgore (next to Thunder Bluff) or in Silverpine Forest, and back. · La flecha te lleva a la nave de Mulgore (junto a Cima del Trueno) o a la del Bosque de Argénteos, y de vuelta.
 - **🔪 Hunting loop / Vuelta de caza** — "Level Skinning" goes through the zone's best spots one after another, with an alert when it's time to change zones. · «Subir Desuello» pasa por los mejores cotos de la zona, uno tras otro, con aviso cuando conviene cambiar de zona.

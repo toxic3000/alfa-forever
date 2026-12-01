@@ -16,6 +16,12 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.4: la manada viaja
+
+- **Barcos nuevos de Forever:** «Llévame» usa el del puerto de Ventormenta a Auberdine, el de Tanaris al puerto nuevo del este y la ruta Menethil > Costasur > Auberdine.
+- **La vuelta de caza en el mapa:** los cotos de «Subir Desuello» numerados, con la línea entre ellos.
+- **En tu idioma:** los textos nuevos de la 1.5.1 a la 1.5.3 ya salen traducidos. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.5.3: la caza completa
 
 - **Llévame a la Isla Zephras:** la flecha te lleva a la nave de Mulgore o a la del Bosque de Argénteos, y de vuelta.

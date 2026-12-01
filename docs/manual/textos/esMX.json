@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.3: la caza completa", "items": ["**Llévame a la Isla Zephras:** la flecha te lleva a la nave de Mulgore o a la del Bosque de Argénteos, y de vuelta.", "**Vuelta de caza:** «Subir Desuello» pasa por los mejores cotos de la zona, uno tras otro.", "**Las bestias de Forever:** Alfa aprende en el juego cuáles se desuellan y las suma a tu caza.", "**Desde la 1.5.2:** la flecha sabe al instante cuándo no hay paso a pie y te lleva por otro lado."]}
+    "mapa": {"titulo": "La 1.5.4: la manada viaja", "items": ["**Barcos nuevos de Forever:** «Llévame» ya usa el del puerto de Ventormenta a Auberdine, el de Tanaris al puerto nuevo del este y la ronda Menethil > Costasur > Auberdine.", "**La vuelta de caza en el mapa:** los cotos de «Subir Desuello» salen numerados, con la línea entre ellos; un clic y la flecha va ahí.", "**Desde la 1.5.3:** «Llévame» llega a la Isla Zephras en las naves de Mulgore y del Bosque de Argénteos.", "**En tu idioma:** los textos nuevos de estas versiones ya salen traducidos."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",

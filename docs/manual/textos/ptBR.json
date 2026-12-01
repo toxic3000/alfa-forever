@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.5.3: a caça completa", "items": ["**Leve-me à Ilha Zephras:** a seta te leva à aeronave de Mulgore ou da Floresta de Pinhaprata, e de volta.", "**Volta de caça:** \"Subir Esfolamento\" passa pelos melhores pontos da zona, um após o outro.", "**As feras do Forever:** o Alfa aprende no jogo quais podem ser esfoladas e as soma à sua caça.", "**Desde a 1.5.2:** a seta sabe na hora quando não há caminho a pé e te leva por outro lado."]}
+    "mapa": {"titulo": "A 1.5.4: a matilha viaja", "items": ["**Barcos novos do Forever:** \"Me leve\" agora usa Ventobravo a Auberdine, Tanaris ao novo porto do leste e a rota Menethil > Vila Sudeste > Auberdine.", "**A volta de caça no mapa:** os pontos de \"Subir Esfolamento\" aparecem numerados, com a linha entre eles; um clique e a seta vai até lá.", "**Desde a 1.5.3:** \"Me leve\" chega à Ilha Zephras nas aeronaves de Mulgore e da Floresta de Pinhaprata.", "**No seu idioma:** os textos novos destas versões agora aparecem traduzidos."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",
