@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.0: el nuevo motor de Alfa", "items": ["**Senderos:** la flecha camina por el mapa a pie de Alfa, hecho con el terreno del juego: rodea cerros, cruza puentes, entra por las puertas y sube en elevadores.", "**Guías propias del 1 al 60** para cada raza, y un rastreador con «‹», la rueda del ratón y misiones fijadas.", "**Lya en tres niveles** y «Lo que cambiaste» en Ajustes, con «Volver a como venía».", "**El motor de Alfa, renovado:** ventanas, mapa, flecha y datos rehechos y más ligeros; tus ajustes y tu avance se conservan."]}
+    "mapa": {"titulo": "La 1.5.1: la manada afinada", "items": ["**La flecha, más fina:** «Siguiente lugar» se queda en el lugar nuevo, las caminatas largas siguen el camino de Senderos y rodea los pueblos de la otra facción.", "**Tu mapa, más vivo:** «Servicios», «Pasos que siguen», tu cuerpo y el espíritu sanador al morir, y el botón «Seguirme».", "**Tus misiones:** te avisa si una falla, marcas metas con un clic y el rastreador se ajusta en ancho, tamaño y fondo.", "**Oficios y recolección:** «Siguiente de mi guía» marca la receta y «Guíame» te lleva a donde de verdad conviene."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",

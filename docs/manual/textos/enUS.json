@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.5.0: Alfa’s new engine", "items": ["**Senderos (Trails):** the arrow walks on Alfa’s walking map, made from the game’s terrain: it goes around hills, crosses bridges, comes in through gates and rides lifts.", "**Alfa’s own 1–60 guides** for every race, and a tracker with “‹”, the mouse wheel and pinned quests.", "**Lya in three levels** and “What you changed” in Settings, with “Back to how it came”.", "**Alfa’s engine, renewed:** windows, map, arrow and data rebuilt and lighter; your settings and progress are kept."]}
+    "mapa": {"titulo": "1.5.1: the pack, fine-tuned", "items": ["**A sharper arrow:** the next spot stays where you picked it, long walks follow the Senderos path and it goes around the other faction's towns.", "**A livelier map:** services, upcoming steps, your corpse and the spirit healer when you die, and a follow-me button.", "**Your quests:** it tells you when one fails, you tick goals with one click and the tracker's width, size and background can be adjusted.", "**Professions and gathering:** the next recipe of your guide is selected for you and «Guide me» takes you where it truly pays off."]}
   },
   "contraportada": {
     "titulo": "Join the pack",

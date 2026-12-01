@@ -14,7 +14,18 @@
 
 ---
 
-## 🆕 New in 1.5.0 — Alfa's new engine / Lo nuevo: el nuevo motor de Alfa
+## 🆕 New in 1.5.1 — the pack, fine-tuned / Lo nuevo: la manada afinada
+
+**An in-depth review of 1.5.0, with dozens of fixes and improvements.** · **Una revisión a fondo de la 1.5.0, con decenas de arreglos y mejoras.**
+
+- **🧭 A sharper arrow / La flecha, más fina** — the next spot stays where you picked it, long walks find the path much sooner and it goes around the other faction's towns; the boat notice shows on time. · «Siguiente lugar» se queda en el lugar nuevo, las caminatas largas toman el camino mucho antes y rodea los pueblos de la otra facción; el aviso del barco sale a tiempo.
+- **🗺️ A livelier map / Tu mapa, más vivo** — Services, numbered upcoming steps, your corpse and the spirit healer when you die, a «Follow me» button and a lighter map. · «Servicios», «Pasos que siguen» numerados, tu cuerpo y el espíritu sanador al morir, el botón «Seguirme» y un mapa más ligero.
+- **📜 Your quests / Tus misiones** — a notice when one fails, the quest item counts in real time, and a tracker with one-click checkboxes, «What's next» and adjustable width, size and background. · Aviso si una falla, objeto de misión al día y rastreador con casillas, «Lo que sigue» y ancho, tamaño y fondo a tu gusto.
+- **⛏️ Professions and gathering / Oficios y recolección** — «Next in my guide» in the profession window (Alfa never crafts for you), profession guides that update on their own and «Guide me» with each source's %. · «Siguiente de mi guía» en la ventana de oficios (Alfa nunca fabrica por ti), guías de oficio que se ponen al día solas y «Guíame» con el % de cada fuente. [Full notes / Notas completas](https://github.com/toxic3000/alfa-forever/blob/main/CHANGELOG.md)
+
+---
+
+## 1.5.0 — Alfa's new engine / el nuevo motor de Alfa
 
 **Alfa's engine is renewed: guides, walking map, arrow, windows, data and art made by Alfa, faster and tailored to WoW Forever, with 298 improvements.** · **El motor de Alfa se renueva: guías, mapa a pie, flecha, ventanas, datos y arte hechos por Alfa, más rápidos y a la medida de WoW Forever, con 298 mejoras.**
 

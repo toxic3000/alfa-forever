@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.5.0: o novo motor do Alfa", "items": ["**Senderos:** a seta caminha pelo mapa a pé do Alfa, feito com o terreno do jogo: contorna morros, atravessa pontes, entra pelos portões e sobe em elevadores.", "**Guias próprios do 1 ao 60** para cada raça, e um acompanhamento com «‹», a roda do mouse e missões fixadas.", "**A Lya em três níveis** e «O que você mudou» nas Opções, com «Voltar a como veio».", "**O motor do Alfa, renovado:** janelas, mapa, seta e dados refeitos e mais leves; suas opções e seu avanço são mantidos."]}
+    "mapa": {"titulo": "A 1.5.1: a matilha afinada", "items": ["**Uma seta mais precisa:** o próximo lugar fica onde você escolheu, as caminhadas longas seguem o caminho do Senderos e a seta contorna as cidades da outra facção.", "**Um mapa mais vivo:** serviços, próximos passos, seu corpo e o curandeiro espiritual quando você morre, e um botão para te seguir.", "**Suas missões:** o Alfa avisa quando uma falha, você marca objetivos com um clique e a largura, o tamanho e o fundo do rastreador se ajustam.", "**Profissões e coleta:** a próxima receita do seu guia é selecionada para você e o guia te leva aonde realmente vale a pena."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",

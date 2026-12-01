@@ -16,6 +16,15 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.1: la manada afinada
+
+Una revisión a fondo de la 1.5.0, con decenas de arreglos y mejoras. [Todas las notas](CHANGELOG.md).
+
+- **La flecha, más fina:** «Siguiente lugar» se queda en el lugar nuevo, las caminatas largas toman el camino mucho antes y rodea los pueblos de la otra facción; el aviso del barco sale a tiempo.
+- **Tu mapa, más vivo:** «Servicios», «Pasos que siguen» numerados, tu cuerpo y el espíritu sanador al morir, el botón «Seguirme» y un mapa más ligero.
+- **Tus misiones:** aviso si una falla, objeto de misión al día y rastreador con casillas, «Lo que sigue» y ancho, tamaño y fondo a tu gusto.
+- **Oficios y recolección:** «Siguiente de mi guía» en la ventana de oficios, guías de oficio que se ponen al día solas y «Guíame» con el % de cada fuente.
+
 ## Lo nuevo de la 1.5.0: el nuevo motor de Alfa
 
 El motor de Alfa se renueva: guías, mapa a pie, flecha, ventanas, datos y arte hechos por Alfa, más rápidos y a la medida de WoW Forever, con 298 mejoras. [Todas las notas](CHANGELOG.md).
