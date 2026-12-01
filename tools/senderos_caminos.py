@@ -135,7 +135,7 @@ def en_banda(dom, r, c, n=TX, R=R_BANDA):
 
 
 def grande_de(casc, mapa):
-    b = casc.leer_id(AT.WDT[mapa])
+    b = casc.leer_id(AT.wdt(casc, mapa))
     for tag, p, n in AT.trozos(b):
         if tag == b"MPHD":
             return bool(struct.unpack_from("<I", b, p)[0] & 0x4)

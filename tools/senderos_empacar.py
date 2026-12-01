@@ -16,6 +16,13 @@ Cada pedazo (64x64 celdas de 8,33 yd) va en un texto (base64) con:
       lados de la capa 0 (si el bit 4): cuántos (1 byte) y cada uno en 6 bits (dirección | capa vecina << 3)
       por cada nodo de más: banderas (bit 1 abierta, bits 2-3 costo, bit 4 edificio/objeto),
       altura respecto a la capa 0 (+128, ±127 yd) y sus lados (igual que los de la capa 0)
+  - (v5, 1.5.2) las zonas unidas (componentes) del pedazo, al final:
+      cuántas (varint) y el número de cada una en todo el mapa (varint; 1 = la más grande);
+      con más de una: la de cada nodo de capa 0 en orden de celda (tramos: largo varint, índice
+      1 byte) y luego la de cada nodo de más, en el orden de los registros (igual, en tramos).
+      Con una sola, todo el pedazo es de esa zona (casi todos: no cuesta nada).
+      Dos nodos de zonas distintas no se unen por ningún lado (ni por elevador): el juego dice
+      «sin camino» al instante, sin buscar.
 Direcciones: 0 E, 1 S, 2 SE, 3 SO, 4 O, 5 N, 6 NO, 7 NE (S = fila + 1, E = columna + 1).
 """
 import base64
@@ -23,7 +30,7 @@ import os
 import pickle
 
 M = 64
-VERSION = 4
+VERSION = 5            # 1.5.2: + zonas unidas (el lector del juego sigue entendiendo la 4)
 MIN_COMP = 200         # nodos (~14 000 yd²): componentes más chicas no van (techos, copas de árbol, rocas)
 CAPAS = 8
 CAMINO_MIN = 100       # de 255: la celda es camino si al menos ~40 % de su suelo lo es
@@ -100,14 +107,36 @@ def empacar(red, min_comp=MIN_COMP, caminos=None):
                 s_ok = any(s in vh for s in vg if global_rc(nodos[s]) == (R + dr, C))
                 if e_ok and s_ok:
                     diag.setdefault(g, set()).add(h)
+    # (1.5.2) las zonas unidas, con los mismos lados que lee el juego (los de capa a capa que se
+    # empacan; las diagonales solo van donde ya se une por los dos lados rectos: no unen más)
+    padre = {i: i for i in capa}
+
+    def raiz(i):
+        while padre[i] != i:
+            padre[i] = padre[padre[i]]
+            i = padre[i]
+        return i
+    for i, js in vec.items():
+        for j in js:
+            a, c = raiz(i), raiz(j)
+            if a != c:
+                padre[a] = c
+    cuenta = {}
+    for i in capa:
+        r = raiz(i)
+        cuenta[r] = cuenta.get(r, 0) + 1
+    numero = {r: k + 1 for k, r in enumerate(sorted(cuenta, key=lambda r: (-cuenta[r], r)))}
+    zona = {i: numero[raiz(i)] for i in capa}
     pedazos = {}
     for (R, C), lst in por_celda.items():
         A, B = C // M, R // M
         pedazos.setdefault((A, B), []).append((R, C))
     salida = {}
-    stats = {"pedazos": 0, "bytes": 0, "extra_nodos": 0, "registros": 0}
+    stats = {"pedazos": 0, "bytes": 0, "extra_nodos": 0, "registros": 0, "zonas": len(numero),
+             "pedazos_varias_zonas": 0, "bytes_zonas": 0}
     for (A, B), celdas_ in pedazos.items():
         l0 = [0] * (M * M)
+        zc0 = [0] * (M * M)   # zona del nodo de capa 0 de cada celda
         registros = []
         for (R, C) in celdas_:
             r, c = R - B * M, C - A * M
@@ -137,7 +166,8 @@ def empacar(red, min_comp=MIN_COMP, caminos=None):
                         extra.append((d, kj))
                 if k == 0:
                     l0[cel] = 1 | (abierta << 1) | (costo << 2) | b0
-                capas_.append((k, n, abierta, costo, extra))
+                    zc0[cel] = zona[i]
+                capas_.append((k, n, abierta, costo, extra, zona[i]))
             capas_.sort(key=lambda t: t[0])
             cero = capas_[0]
             if len(capas_) > 1 or cero[4]:
@@ -169,7 +199,7 @@ def empacar(red, min_comp=MIN_COMP, caminos=None):
                 datos += bytes((zz & 0xFF, zz >> 8))
             if cero[4]:
                 _lados(cero[4], datos)
-            for (k, n, abierta, costo, extra) in capas_[1:]:
+            for (k, n, abierta, costo, extra, _zona) in capas_[1:]:
                 fl = (abierta << 1) | (costo << 2) | ((1 if n[9] else 0) << 4)
                 dz = max(-127, min(127, int(round(n[4])) - z0)) + 128
                 datos.append(fl)
@@ -177,6 +207,31 @@ def empacar(red, min_comp=MIN_COMP, caminos=None):
                 _lados(extra, datos)
             stats["extra_nodos"] += n_extra
         stats["registros"] += len(registros)
+        # (v5) las zonas del pedazo: la más común primero
+        antes = len(datos)
+        extras = [t[5] for _, capas_ in sorted(registros, key=lambda t: t[0]) for t in capas_[1:]]
+        frec = {}
+        for v in [v for v in zc0 if v] + extras:
+            frec[v] = frec.get(v, 0) + 1
+        zonas_ = sorted(frec, key=lambda v: (-frec[v], v))
+        if len(zonas_) > 255:
+            raise SystemExit("pedazo %d,%d con más de 255 zonas" % (A, B))
+        indice = {v: k for k, v in enumerate(zonas_)}
+        _varint(len(zonas_), datos)
+        for v in zonas_:
+            _varint(v, datos)
+        if len(zonas_) > 1:
+            stats["pedazos_varias_zonas"] += 1
+            for seq in ([indice[zc0[c]] for c in range(M * M) if l0[c]], [indice[v] for v in extras]):
+                i = 0
+                while i < len(seq):
+                    j = i
+                    while j < len(seq) and seq[j] == seq[i]:
+                        j += 1
+                    _varint(j - i, datos)
+                    datos.append(seq[i])
+                    i = j
+        stats["bytes_zonas"] += len(datos) - antes
         texto = base64.b64encode(bytes(datos)).decode("ascii")
         salida[(A, B)] = texto
         stats["pedazos"] += 1

@@ -73,6 +73,8 @@ patch 10); lo que no tenga, de CMaNGOS.
   - oficios (nuevo): por línea de oficio, los instructores de cada rango (el hechizo de rango
     es el de efecto 118 con su paso; npc_trainer y npc_trainer_template enseñan con un hechizo
     de efecto 36) y el objeto que enseña un rango (los libros).
+1.5.2 (Subir Desuello): pnj_info suma el tipo de criatura (campo 9) y si se puede desollar
+  (campo 10: botín de desuello en la plantilla). Solo números.
 """
 from __future__ import annotations
 
@@ -101,6 +103,8 @@ BUILD = 5875  # 1.12.1 (las filas de VMaNGOS con build_min/build_max)
 #      (campos 17-22); pnj_info con su lado (campo 8); alturas fuera de los continentes
 #      (C22); mazmorras, pesca (R31), pools (C21) y obj_info (Mazmorras.lua)
 #   5: 1.5.0 (paridad): cada lugar de un continente lleva su zona («mapa,x,y,radio,,zona»)
+#   (1.5.2: pnj_info suma al final el tipo de criatura y si se desuella, campos 9-10;
+#    un lector viejo no los mira: el ESQUEMA sigue en 5)
 ESQUEMA = 5
 # 1.5.0: el formato de Alfa_Datos_Objetos (catálogo, fuentes de todos los objetos y
 # recetas): lo lee AlfaDatos (AD.ESQUEMA_OBJETOS). Súbelo cuando cambie.
@@ -164,6 +168,22 @@ def lado_de(fila) -> int:
     if h & 2 and not h & 4:
         return 2
     return 0
+
+
+def tipo_criatura(fila) -> int:
+    """1.5.2 (pnj_info, campo 9): el tipo de criatura de la plantilla (número del juego:
+    1 bestia, 2 dragonante, 3 demonio, 4 elemental, 5 gigante, 6 no-muerto, 7 humanoide,
+    8 alimaña, 9 mecánico, 10 sin especificar). VMaNGOS «type», CMaNGOS «CreatureType»."""
+    v = fila.get("type") if fila.get("type") is not None else fila.get("creaturetype")
+    return int(v or 0)
+
+
+def desollable(fila) -> bool:
+    """1.5.2 (pnj_info, campo 10): si se puede desollar: su plantilla trae botín de
+    desuello (VMaNGOS «skinning_loot_id», CMaNGOS «SkinningLootId»). En el clásico eso
+    basta: casi todas son bestias, y también dragonantes, huargos, demonios..."""
+    v = fila.get("skinning_loot_id") if fila.get("skinning_loot_id") is not None else fila.get("skinninglootid")
+    return bool(v and int(v) > 0)
 
 
 def plantillas_faccion(c) -> dict:
@@ -350,7 +370,8 @@ def armar(c, jefes=None, ft=None) -> dict:
         ts = sorted(reaparece.get(e, ()))
         d["pnj_info"][e] = (int(r.get("rank") or 0), int(nmin or 0), int(nmax or 0), int(flags or 0),
                             ttipo, tclase or None, ts[len(ts) // 2] if ts else 0,
-                            lado_de((ft or {}).get(r.get("faction") or 0)))
+                            lado_de((ft or {}).get(r.get("faction") or 0)),
+                            tipo_criatura(r), 1 if desollable(r) else 0)
     puntos_obj, de_fiesta_obj = defaultdict(int), defaultdict(lambda: [0, set()])
     for r in filas(c, "gameobject"):
         i = r.get("id") or 0
@@ -1551,6 +1572,7 @@ def escribir_paquete(d, fr=None, zs=None, extra=None):
         texto = cab + f'D.Agregar("{clave}", [[\n' + "\n".join(out) + "\n]])\n"
         if clave == "pnj":
             # 1.4.8 (R16) pnj_info: rango;nivel mín;nivel máx;banderas;tipo de entrenador;clase que entrena;segundos para volver
+            # (1.5.0: ;lado. 1.5.2: ;tipo de criatura;desollable (1). Campos al final: el ESQUEMA no cambia)
             info = d.get("pnj_info", {})
             filas_ = []
             for i in sorted(info):

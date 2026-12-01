@@ -11,3 +11,4 @@
 Mapa0_1.lua
 Mapa0_2.lua
 Mapa0_3.lua
+Mapa0_4.lua

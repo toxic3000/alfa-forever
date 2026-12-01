@@ -1,0 +1,17 @@
+{
+  "Desuello": "剥皮",
+  "Subir Desuello": "提升剥皮",
+  "Sube tu Desuello": "提升你的剥皮",
+  "Desuello %d": "剥皮 %d",
+  "La zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel. La flecha te lleva a donde hay más juntas.": "仍能给你加点的生物最多、适合你阵营和等级的区域。箭头会带你去它们最集中的地方。",
+  "Alfa busca la zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel, y la flecha te lleva a donde hay más juntas.": "Alfa 会寻找仍能给你加点的生物最多、适合你阵营和等级的区域，箭头会带你去它们最集中的地方。",
+  "Tu personaje no tiene Desuello. Te lo enseña un instructor de profesión; necesitas también un cuchillo de desollar.": "你的角色没有剥皮。专业训练师会教你；你还需要一把剥皮小刀。",
+  "Los datos de Alfa no están listos. Intenta de nuevo en un momento, fuera de combate.": "Alfa 的数据还没准备好。请稍后在非战斗状态下再试。",
+  "No encontré una zona de tu facción con criaturas que te den puntos.": "没有找到你阵营中有能给你加点的生物的区域。",
+  "Con Desuello %d te dan puntos las criaturas de nivel %d.": "剥皮 %d 时，%d 级的生物能给你加点。",
+  "Con Desuello %d te dan puntos las criaturas de nivel %d a %d.": "剥皮 %d 时，%d 到 %d 级的生物能给你加点。",
+  "Aquí: %s.": "这里：%s。",
+  "La flecha va donde hay %d juntas.": "箭头指向有 %d 只聚在一起的地方。",
+  "Bestias para desollar en %s": "%s的可剥皮生物",
+  "Llévame a desollar": "带我去剥皮"
+}

@@ -28,6 +28,8 @@
 -- 1.4.8:
 --   AlfaDatos.Info(npc) -> { id, rango, nivelMin, nivelMax, banderas, entrenador = { tipo, clase } | nil,
 --       reaparece (s), es = { misiones, vende, vuelos, entrena, posada, banco, subasta, establos, repara } } | nil   (R16)
+--       (1.5.2: también tipoCriatura (1 bestia...) y desollable)
+--   AlfaDatos.Desollables() -> { { id, nivelMin, nivelMax, tipo, rango }, ... }   (1.5.2, Subir Desuello)
 --   AlfaDatos.ObjetoInfo(item) -> { id, clase, subclase, tipo ("reactivo" | "municion" | "comida" | "agua" | nil),
 --       compra, venta, porCompra, pila } | nil                                                      (R17)
 --   AlfaDatos.Vende(npc) -> { { id, maximo }, ... } | nil   (maximo 0 = sin límite)              (R17)
@@ -977,6 +979,10 @@ function AD.Info(npc)
 	r.lado = lado == 1 and "A" or lado == 2 and "H" or nil
 	for nombre, b in pairs(BANDERAS) do r.es[nombre] = conBandera(f, b) end
 	if r.es.entrena then r.entrenador = { tipo = num(c[5]) or 0, clase = num(c[6]) } end
+	-- 1.5.2 (Subir Desuello): el tipo de criatura (campo 9: 1 bestia, 2 dragonante,
+	-- 7 humanoide...; nil si el paquete es viejo) y si se desuella (campo 10).
+	r.tipoCriatura = num(c[9])
+	r.desollable = num(c[10]) == 1
 	cache[clave] = r
 	return r
 end
@@ -1509,6 +1515,30 @@ function AD.Instructores(tipo, clase)
 		if (tipo == nil or e.tipo == tipo) and (clase == nil or e.clase == clase) then out[#out + 1] = e.id end
 	end
 	return out
+end
+
+---------------------------------------------------------------------------
+-- 1.5.2 (Subir Desuello): las criaturas que se pueden desollar (pnj_info, campo 10).
+--   AD.Desollables() -> { { id, nivelMin, nivelMax, tipo, rango }, ... }
+-- Una pasada por el texto del paquete, una vez (como los instructores).
+---------------------------------------------------------------------------
+function AD.Desollables()
+	if derivados.desollables then return derivados.desollables end
+	local t = {}
+	if not AD.Cargar() then return t end
+	for _, b in ipairs(crudo.pnj_info or {}) do
+		for id, resto in gmatch(b, "\n(%d+)\t([^\n]*)") do
+			-- (solo las que acaban en ";1": sin partir en campos las 7,000 que no)
+			local c = byte(resto, -1) == 49 and byte(resto, -2) == 59 and campos(resto)
+			if c and num(c[10]) == 1 then
+				local a, z = num(c[2]) or 0, num(c[3]) or 0
+				if z < a then z = a end
+				t[#t + 1] = { id = tonumber(id), nivelMin = a, nivelMax = z, tipo = num(c[9]), rango = num(c[1]) or 0 }
+			end
+		end
+	end
+	if AD.Listo() then derivados.desollables = t end
+	return t
 end
 
 ---------------------------------------------------------------------------

@@ -1,5 +1,29 @@
 # Cambios de Alfa
 
+## 1.5.2 — Caminos completos (01/12/2026)
+
+Los pendientes de la 1.5.1: una guía para subir Desuello, una flecha que sabe al instante cuándo no hay paso a pie y el mapa a pie de la Isla Zephras.
+
+**Español**
+
+*Recolección y oficios*
+- Nuevo: **Subir Desuello.** Alfa busca la zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel, y la flecha te lleva a donde hay más juntas. Desde Recolección, desde la ventana de oficios («Llévame a desollar») o con `/alfa recoleccion subir desuello`.
+
+*La flecha y tus viajes*
+- La flecha ya sabe al instante cuándo un lugar no tiene paso a pie desde donde estás (partes de Roca Negra, La Masacre por fuera, rincones de Forjaz y Orgrimmar) y te guía por otro lado sin quedarse pensando.
+- La Isla Zephras ya tiene su mapa a pie: la flecha rodea cerros y agua también ahí.
+
+**English**
+
+The leftovers from 1.5.1: a guide to level Skinning, an arrow that knows right away when there's no way on foot, and Zephras Isle's walking map.
+
+*Gathering and professions*
+- New: **Level Skinning.** Alfa finds the zone with the most creatures that still give you points, for your faction and level, and the arrow takes you to where most of them are together. From Gathering, from the professions window ("Take me skinning") or with `/alfa recoleccion subir desuello`.
+
+*The arrow and your trips*
+- The arrow now knows right away when a place can't be reached on foot from where you are (parts of Blackrock, Dire Maul from outside, corners of Ironforge and Orgrimmar) and guides you another way without stalling.
+- Zephras Isle now has its walking map: the arrow goes around hills and water there too.
+
 ## 1.5.1 — La manada afinada (01/12/2026)
 
 La flecha, el mapa y tus misiones, más finos: una revisión a fondo de la 1.5.0 con decenas de arreglos y mejoras en la navegación, el mapa, el seguimiento de misiones, los objetos, la recolección y los oficios.

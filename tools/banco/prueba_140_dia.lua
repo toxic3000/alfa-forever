@@ -635,6 +635,9 @@ end
 -- nada debe crecer.
 ---------------------------------------------------------------------------
 local function tareas() local n = 0 for _ in pairs(N.Reloj and N.Reloj.lista or {}) do n = n + 1 end return n end
+-- 1.5.2: los nombres de las tareas, para decir cuál creció (una de una sola vez que justo
+-- seguía viva al medir no es que algo crezca: por eso las tareas también piden días de más).
+local function nombresTareas() local t = {} for k in pairs(N.Reloj and N.Reloj.lista or {}) do t[#t + 1] = tostring(k) end table.sort(t) return t end
 -- Los OnUpdate que corren (marcos a la vista con OnUpdate): cada uno cuesta
 -- en cada cuadro del juego.
 local function conOnUpdate()
@@ -652,7 +655,7 @@ end
 local function foto()
   collectgarbage("collect")
   local onu, quienes = conOnUpdate()
-  return { marcos = #ALL_FRAMES(), ganchos = cuenta.ganchos, tareas = tareas(), tickers = tickersVivos(), onupdate = onu, quienes = quienes }
+  return { marcos = #ALL_FRAMES(), ganchos = cuenta.ganchos, tareas = tareas(), nombres = nombresTareas(), tickers = tickersVivos(), onupdate = onu, quienes = quienes }
 end
 -- 1.5.0: lo que se arma una sola vez y a pedido (la placa de los anuncios, Kit/
 -- Anuncio.lua) se arma antes de contar: con los secretos al azar, el primer anuncio
@@ -704,7 +707,7 @@ local previo = medidas[DIAS]
 -- (1.5.0, cierre: también los OnUpdate a la vista: un anuncio que se está animando justo al
 -- medir (AlfaAnuncio, Kit/Anuncio.lua) se va solo a los segundos; con los secretos al azar
 -- podía tocarle solo al último día. Una fuga sigue creciendo en los días de más y falla igual.)
-local function crecio(a, b) return b.marcos > a.marcos or b.ganchos > a.ganchos or b.onupdate > a.onupdate end
+local function crecio(a, b) return b.marcos > a.marcos or b.ganchos > a.ganchos or b.onupdate > a.onupdate or b.tareas > a.tareas end
 if crecio(medidas[DIAS - 1], medidas[DIAS]) then
   for k = 1, 3 do
     unDia(DIAS + k)
@@ -721,7 +724,10 @@ step("de un día al siguiente nada crece", function()
   if extra then a, b = extra.a, extra.b end
   check(b.marcos - a.marcos <= 0, ("los marcos crecen cada día: %d -> %d (+%d)"):format(a.marcos, b.marcos, b.marcos - a.marcos))
   check(b.ganchos - a.ganchos <= 0, ("los ganchos (HookScript/hooksecurefunc) crecen cada día: %d -> %d"):format(a.ganchos, b.ganchos))
-  check(b.tareas - a.tareas <= 0, ("las tareas del reloj crecen cada día: %d -> %d"):format(a.tareas, b.tareas))
+  local antes, nuevas = {}, {}
+  for _, k in ipairs(a.nombres or {}) do antes[k] = true end
+  for _, k in ipairs(b.nombres or {}) do if not antes[k] then nuevas[#nuevas + 1] = k end end
+  check(b.tareas - a.tareas <= 0, ("las tareas del reloj crecen cada día: %d -> %d (nuevas: %s)"):format(a.tareas, b.tareas, table.concat(nuevas, ", ")))
   check(b.tickers - a.tickers <= 0, ("los tickers vivos crecen cada día: %d -> %d"):format(a.tickers, b.tickers))
   check(b.onupdate - a.onupdate <= 0, ("los OnUpdate que corren crecen cada día: %d -> %d"):format(a.onupdate, b.onupdate))
 end)

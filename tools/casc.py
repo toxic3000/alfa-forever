@@ -13,6 +13,7 @@ descripción pública del formato.
     fid = c.id_de_nombre("world/maps/azeroth/azeroth.wdt")
 
 Uso suelto:  python -I tools/casc.py [id|ruta]   (dice el tamaño y los primeros bytes)
+             python -I tools/casc.py mapa 0 1 2991   (el WDT de cada mapa, de Map.db2; 1.5.2)
 """
 import os
 import struct
@@ -71,8 +72,10 @@ def hash_nombre(ruta):
     return (pc << 32) | pb
 
 
-def blte(datos):
-    """Desempaca un bloque BLTE (N = tal cual, Z = zlib). -> bytes"""
+def blte(datos, cifrado_ceros=False):
+    """Desempaca un bloque BLTE (N = tal cual, Z = zlib). -> bytes
+    cifrado_ceros: un trozo cifrado (contenido que el juego aún no abre) sale en ceros en vez
+    de fallar (las tablas DB2 traen así sus secciones escondidas; el resto se lee)."""
     if datos[:4] != b"BLTE":
         raise ValueError("no es BLTE")
     tam_cab = struct.unpack_from(">I", datos, 4)[0]
@@ -88,7 +91,11 @@ def blte(datos):
     p = tam_cab
     salida = []
     for comp, desc in trozos:
-        salida.append(_trozo(datos[p:p + comp]))
+        t = datos[p:p + comp]
+        if cifrado_ceros and t[:1] == b"E":
+            salida.append(bytes(desc))
+        else:
+            salida.append(_trozo(t))
         p += comp
     return b"".join(salida)
 
@@ -120,6 +127,7 @@ class Casc:
         self._leer_encoding(self.leer_ekey(bytes.fromhex(ek)))
         raiz_ck = bytes.fromhex(self.config["root"].split()[0])
         self.por_id = {}
+        self.otras = {}  # [fid] = otras ckeys del mismo archivo (otro idioma), por si la primera no está en disco
         self.por_nombre = {}
         self._leer_raiz(self.leer_ckey(raiz_ck))
 
@@ -177,14 +185,14 @@ class Casc:
             self._archivos[n] = f
         return f
 
-    def leer_ekey(self, ekey):
+    def leer_ekey(self, ekey, cifrado_ceros=False):
         e = self.indice.get(ekey[:9])
         if not e:
             raise KeyError("ekey no está en los índices locales: " + ekey.hex())
         n, off, largo = e
         f = self._archivo(n)
         f.seek(off + 30)
-        return blte(f.read(largo - 30))
+        return blte(f.read(largo - 30), cifrado_ceros)
 
     # -- encoding y raíz -------------------------------------------------
     def _leer_encoding(self, b):
@@ -208,11 +216,15 @@ class Casc:
                 q += 6 + ckl + ekl * k
             p = fin
 
-    def leer_ckey(self, ckey):
+    def leer_ckey(self, ckey, cifrado_ceros=False):
         ek = self.codif.get(ckey)
         if ek is None:
             raise KeyError("ckey sin ekey: " + ckey.hex())
-        return self.leer_ekey(ek)
+        return self.leer_ekey(ek, cifrado_ceros)
+
+    def _en_disco(self, ck):
+        ek = self.codif.get(ck)
+        return ek is not None and ek[:9] in self.indice
 
     def _leer_raiz(self, b):
         if b[:4] != b"TSFM":
@@ -247,28 +259,124 @@ class Casc:
                 fid += ids[i] + 1
                 if vale and fid not in self.por_id:
                     self.por_id[fid] = cks[i]
+                else:
+                    # (1.5.2: el juego instalado solo baja su idioma: Map.db2 en enUS no está en
+                    # disco, pero sí en esMX; se guarda para leer el que haya)
+                    self.otras.setdefault(fid, []).append(cks[i])
                 if nombres is not None and vale:
                     self.por_nombre.setdefault(nombres[i], fid)
 
     # -- lo que usan las herramientas -------------------------------------
-    def leer_id(self, fid):
+    def leer_id(self, fid, cifrado_ceros=False):
         ck = self.por_id.get(fid)
+        if ck is None or not self._en_disco(ck):
+            ck = next((o for o in self.otras.get(fid, ()) if self._en_disco(o)), ck)
         if ck is None:
             raise KeyError("FileDataID %d no está en la raíz" % fid)
-        return self.leer_ckey(ck)
+        return self.leer_ckey(ck, cifrado_ceros)
 
     def id_de_nombre(self, ruta):
         return self.por_nombre.get(hash_nombre(ruta))
 
     def tiene(self, fid):
         ck = self.por_id.get(fid)
-        return ck is not None and ck in self.codif and self.codif[ck][:9] in self.indice
+        return (ck is not None and self._en_disco(ck)) or any(self._en_disco(o) for o in self.otras.get(fid, ()))
+
+    # -- tablas del juego (DB2) -------------------------------------------
+    def tabla(self, fid):
+        """Una tabla DB2 (WDC5) del juego por su FileDataID -> {id: [valor de cada campo]}.
+        Los textos quedan como su posición (no se leen); las secciones cifradas, fuera."""
+        return leer_wdc5(self.leer_id(fid, cifrado_ceros=True))
+
+    def wdt_de_mapa(self, mapa):
+        """El FileDataID del WDT de un mapa, de Map.db2 (campo WdtFileDataID). Los mapas nuevos de
+        Forever (Isla Zephras, 2991) no tienen nombre en la raíz: así se encuentran."""
+        fila = self.tabla(MAP_DB2).get(mapa)
+        return fila[MAP_WDT] if fila else None
+
+
+MAP_DB2 = 1349477   # DBFilesClient/Map.db2
+MAP_WDT = 21        # su campo WdtFileDataID (Azeroth 775971, Kalimdor 782779: `casc.py mapa 0 1` lo confirma)
+
+
+def leer_wdc5(d):
+    """Lector mínimo de tablas WDC5 (de la descripción pública del formato): campos en línea,
+    empacados en bits, comunes y de paleta (también listas de paleta). -> {id: [valores]}"""
+    if d[:4] != b"WDC5":
+        raise ValueError("no es WDC5: %r" % d[:4])
+    p = 136  # firma, versión y el texto del esquema (128)
+    _nrec, nfield, recsize, _ss, _th, _lh, _mn, _mx, _loc = struct.unpack_from("<9I", d, p)
+    p += 36
+    _flags, idindex = struct.unpack_from("<2H", d, p)
+    p += 4
+    _tot, _bp, _look, _fsi, commonsize, palletsize, nsec = struct.unpack_from("<7I", d, p)
+    p += 28
+    secs = []
+    for _ in range(nsec):
+        secs.append(struct.unpack_from("<Q8I", d, p))
+        p += 40
+    p += 4 * nfield  # (tamaño y posición de cada campo: lo repite su información de guardado)
+    fsi = [struct.unpack_from("<HHIIIII", d, p + 24 * i) for i in range(nfield)]
+    p += 24 * nfield
+    pallet = d[p:p + palletsize]
+    p += palletsize
+    common = d[p:p + commonsize]
+    comunes, q = [], 0
+    for f in fsi:
+        m = {}
+        if f[3] == 2:
+            for _ in range(f[2] // 8):
+                rid, v = struct.unpack_from("<II", common, q)
+                q += 8
+                m[rid] = v
+        comunes.append(m)
+    palofs, q = [], 0
+    for f in fsi:
+        palofs.append(q)
+        q += f[2] if f[3] in (3, 4) else 0
+    filas = {}
+    for (_tact, off, n, ssize, _fin, idlist, _rel, _om, copias) in secs:
+        recs = d[off:off + n * recsize]
+        q = off + n * recsize + ssize
+        ids = struct.unpack_from("<%dI" % (idlist // 4), d, q) if idlist else None
+        q += idlist
+        for r in range(n):
+            rec = recs[r * recsize:(r + 1) * recsize]
+            if not any(rec):
+                continue  # (sección cifrada: en ceros)
+            val = int.from_bytes(rec, "little")
+            fila = []
+            for i, (offb, bits, _add, st, _a1, _a2, a3) in enumerate(fsi):
+                x = (val >> offb) & ((1 << bits) - 1) if bits else 0
+                if st == 3:
+                    x = struct.unpack_from("<I", pallet, palofs[i] + 4 * x)[0]
+                elif st == 4:
+                    x = struct.unpack_from("<%dI" % a3, pallet, palofs[i] + 4 * a3 * x)
+                elif st == 2:
+                    x = None
+                fila.append(x)
+            rid = ids[r] if ids else fila[idindex]
+            for i, f in enumerate(fsi):
+                if f[3] == 2:
+                    fila[i] = comunes[i].get(rid, f[4])
+            filas[rid] = fila
+        for k in range(copias):
+            nuevo, viejo = struct.unpack_from("<II", d, q + 8 * k)
+            if viejo in filas:
+                filas[nuevo] = filas[viejo]
+    return filas
 
 
 def main():
     c = Casc()
     print("versión", c.version, "| índice", len(c.indice), "| encoding", len(c.codif),
           "| raíz", len(c.por_id), "ids,", len(c.por_nombre), "con nombre")
+    if sys.argv[1:2] == ["mapa"]:
+        # python -I tools/casc.py mapa 0 1 2991  -> el WDT de cada mapa (de Map.db2)
+        for m in sys.argv[2:]:
+            fid = c.wdt_de_mapa(int(m))
+            print("mapa", m, "-> WDT", fid, "(en disco)" if fid and c.tiene(fid) else "(no está)")
+        return
     for arg in sys.argv[1:]:
         fid = int(arg) if arg.isdigit() else c.id_de_nombre(arg)
         if fid is None:

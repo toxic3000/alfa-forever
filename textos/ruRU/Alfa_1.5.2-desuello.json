@@ -1,0 +1,17 @@
+{
+  "Desuello": "Снятие шкур",
+  "Subir Desuello": "Прокачать снятие шкур",
+  "Sube tu Desuello": "Прокачай снятие шкур",
+  "Desuello %d": "Снятие шкур %d",
+  "La zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel. La flecha te lleva a donde hay más juntas.": "Зона, где больше всего существ, которые ещё дают тебе очки, для твоей фракции и уровня. Стрелка ведёт туда, где их больше всего рядом.",
+  "Alfa busca la zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel, y la flecha te lleva a donde hay más juntas.": "Alfa ищет зону, где больше всего существ, которые ещё дают тебе очки, для твоей фракции и уровня, а стрелка ведёт туда, где их больше всего рядом.",
+  "Tu personaje no tiene Desuello. Te lo enseña un instructor de profesión; necesitas también un cuchillo de desollar.": "У твоего персонажа нет снятия шкур. Его обучает наставник профессии; ещё нужен нож для снятия шкур.",
+  "Los datos de Alfa no están listos. Intenta de nuevo en un momento, fuera de combate.": "Данные Alfa ещё не готовы. Попробуй чуть позже, вне боя.",
+  "No encontré una zona de tu facción con criaturas que te den puntos.": "Не нашёл зону твоей фракции с существами, которые дают тебе очки.",
+  "Con Desuello %d te dan puntos las criaturas de nivel %d.": "Со снятием шкур %d очки дают существа %d-го уровня.",
+  "Con Desuello %d te dan puntos las criaturas de nivel %d a %d.": "Со снятием шкур %d очки дают существа с %d по %d уровень.",
+  "Aquí: %s.": "Здесь: %s.",
+  "La flecha va donde hay %d juntas.": "Стрелка ведёт туда, где их %d рядом.",
+  "Bestias para desollar en %s": "Существа для снятия шкур: %s",
+  "Llévame a desollar": "Веди меня снимать шкуры"
+}

@@ -145,6 +145,10 @@ Ln.PUNTOS = {
 	{ version = "1.5.1", icono = "ic-flecha", texto = "El mapa trae los servicios de tu zona, los pasos que siguen con su número y el botón «Seguirme» para ir tras de ti.", peso = 5 },
 	{ version = "1.5.1", icono = "ic-misiones", texto = "Si una misión falla te aviso y te llevo a tomarla otra vez; y en el rastreador ya marcas una meta con un clic.", peso = 4 },
 	{ version = "1.5.1", icono = "ic-oficios", modulo = "comercio", texto = "En la ventana de tu oficio, «Siguiente de mi guía» te señala la receta que te toca.", peso = 3 },
+	-- 1.5.2: caminos completos.
+	{ version = "1.5.2", icono = "ic-recoleccion", modulo = "recoleccion", texto = "Nuevo: «Subir Desuello». Te digo en qué zona hay más bestias que todavía te dan puntos y te llevo a donde hay más juntas.", peso = 6 },
+	{ version = "1.5.2", icono = "ic-ruta", texto = "Si a un lugar no se llega a pie desde donde estás, la flecha lo sabe al instante y te lleva por otro lado.", peso = 5 },
+	{ version = "1.5.2", icono = "ic-flecha", texto = "La Isla Zephras ya tiene su mapa a pie: la flecha rodea cerros y agua también ahí.", peso = 4 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

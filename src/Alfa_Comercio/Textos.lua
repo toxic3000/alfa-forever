@@ -732,4 +732,7 @@ M.EN["Marca en la lista del juego la receta que pide tu guía ahora. Alfa nunca 
 M.EN["No la encontré en la lista: búscala por su nombre, %s."] = "I couldn't find it in the list: look for it by name, %s."
 M.EN["Tu guía de oficio no pide una receta en este paso."] = "Your profession guide doesn't ask for a recipe in this step."
 
+-- 1.5.2 (Subir Desuello): el botón en la ventana de oficios
+M.EN["Llévame a desollar"] = "Take me skinning"
+
 M.L = AlfaNucleo.Textos(M.EN)

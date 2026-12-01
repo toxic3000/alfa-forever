@@ -18,7 +18,14 @@ T = 1600.0 / 3.0          # yardas por pedazo
 CH = T / 16.0             # yardas por trozo (MCNK)
 U = CH / 8.0              # yardas por cuadro del terreno (4,1667)
 
-WDT = {0: 775971, 1: 782779}   # Reinos del Este, Kalimdor
+WDT = {0: 775971, 1: 782779, 2991: 7198644}   # Reinos del Este, Kalimdor, Isla Zephras (1.5.2)
+# (Isla Zephras no tiene nombre en la raíz del juego: su WDT sale de Map.db2, campo
+# WdtFileDataID; `python -I tools/casc.py mapa 2991` lo vuelve a leer. Otro mapa: wdt().)
+
+
+def wdt(casc, mapa):
+    """El FileDataID del WDT de un mapa (la lista de arriba o, si no está, Map.db2)."""
+    return WDT.get(mapa) or casc.wdt_de_mapa(mapa)
 
 # Tipos de líquido (LiquidType): lava y légamo matan; el resto se nada.
 MORTAL = {3, 4, 7, 8, 19, 20, 21}
@@ -36,7 +43,7 @@ def trozos(b, p=0, fin=None):
 
 def pedazos(casc, mapa):
     """-> { (A, B): (raiz, obj0, obj1, tex0, ...) } de los pedazos que existen."""
-    b = casc.leer_id(WDT[mapa])
+    b = casc.leer_id(wdt(casc, mapa))
     t = {tag: (p, n) for tag, p, n in trozos(b)}
     p, n = t[b"MAIN"]
     flags = struct.unpack_from("<%dI" % 8192, b, p)

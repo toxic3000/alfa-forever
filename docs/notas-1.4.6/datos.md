@@ -18,7 +18,7 @@ Lo escribe `python -I tools/datos.py`; no se edita a mano.
 | encuentros | 0 | 240 |
 | botin | 250 | 3 |
 
-Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 35 KB, Mazmorras.lua 74 KB, Misiones.lua 296 KB, Objetos.lua 458 KB, ObjetosMundo.lua 637 KB, Pnj.lua 759 KB.
+Paquete (`src/Alfa_Datos/`, viaja con Alfa y se carga al pedirlo): Botin.lua 35 KB, Mazmorras.lua 74 KB, Misiones.lua 296 KB, Objetos.lua 458 KB, ObjetosMundo.lua 715 KB, Pnj.lua 828 KB.
 
 Del mundo al mapa con tools/mapas.json (medidos por Alfa en el juego, con la zona de cada punto).
 

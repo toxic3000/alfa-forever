@@ -258,6 +258,15 @@ local function tarjetaRuta()
 		d.estado = { texto = L["Sin zona"], tono = "neutro" }
 		return d
 	end
+	if not tipo and M.Desuello and M.Desuello.Puedes() then
+		-- 1.5.2: sin Minería ni Herboristería pero con Desuello: a subirlo.
+		d.titulo, d.tono = L["Sube tu Desuello"], "acento"
+		d.texto = L["Alfa busca la zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel, y la flecha te lleva a donde hay más juntas."]
+		d.estado = { texto = format(L["Desuello %d"], M.Desuello.Habilidad() or 0), tono = "acento" }
+		d.accion = { texto = L["Subir Desuello"], icono = "ic-flecha", alClic = function() M.Desuello.Llevar() end }
+		d.secundaria = { texto = L["Instructor de Minería"], alClic = function() irInstructor(M.TIPO.mineria.oficio) end }
+		return d
+	end
 	if not tipo then
 		-- Sin Minería ni Herboristería no hay ruta que armar: quién te las enseña.
 		d.titulo, d.tono = L["Aprende Minería o Herboristería"], "acento"
@@ -332,6 +341,14 @@ local function grupoQueRecolectar(padre)
 			local d = K.Desplegable(fila, { clave = clave("rutaRecurso"), ancho = 220, opciones = opcionesRecurso() })
 			V.desRecurso = d
 			return d
+		end })
+	-- 1.5.2 (Desuello.lua): Desuello no tiene nodos: Alfa te lleva al coto de las
+	-- criaturas que te dan puntos. Solo si lo tienes y no está al máximo.
+	V.filaDesuello = g:Fila({ titulo = L["Desuello"], texto = L["La zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel. La flecha te lleva a donde hay más juntas."],
+		control = function(fila)
+			local b
+			b = K.Boton(fila, L["Subir Desuello"], function() M.Desuello.Elegir(b) end, { tipo = "secundario", tam = "chico", icono = "ic-flecha" })
+			return b
 		end })
 	return g
 end
@@ -681,6 +698,7 @@ local function construir(view)
 		for _, g in ipairs(V.grupos) do g:Refrescar() end
 		if V.bDescubiertos then V.bDescubiertos:SetShown(propios > 0) end
 		K.Mostrar(datos.historial, hayHistorial())
+		if V.filaDesuello then K.Mostrar(V.filaDesuello, M.Desuello ~= nil and M.Desuello.Puedes()) end
 	end)
 	-- 1.3.6: sin OnShow; la ventana ya mide la página al mostrarla (O.Select).
 end
@@ -689,6 +707,7 @@ end
 -- Volver a armar la página abierta (como mucho 4 veces por segundo).
 ---------------------------------------------------------------------------
 M.Pagina = {}
+M.Pagina.Tarjeta = function() return tarjetaRuta() end -- (1.5.2: para el banco)
 local pendiente = false
 
 local function rehacer()
@@ -729,6 +748,8 @@ local TIPO_POR_PALABRA = {
 	tesoros = "tesoros", cofres = "tesoros", chests = "tesoros",
 }
 
+local DESUELLO = { desuello = true, skinning = true, desollar = true, pieles = true }
+
 -- 1.3.6: crear y seguir una ruta, para el comando y para el botón del aviso.
 local function crearRuta(arg)
 	local tipo = TIPO_POR_PALABRA[arg or ""] or tipoRuta() or "mineria"
@@ -767,7 +788,8 @@ N.Comando("recoleccion", function(resto)
 		end
 	-- 1.4.2: /alfa recoleccion subir [mineria|hierbas]: la mejor zona para subir tu oficio.
 	elseif orden == "subir" or orden == "skill" then
-		M.Subir.Llevar(TIPO_POR_PALABRA[arg or ""])
+		-- 1.5.2: /alfa recoleccion subir desuello (Desuello.lua)
+		if DESUELLO[arg or ""] then M.Desuello.Llevar() else M.Subir.Llevar(TIPO_POR_PALABRA[arg or ""]) end
 	-- 1.4.3 (plan 58): /alfa recoleccion vuelta [mineria|hierbas]: la vuelta de tu nivel en tu zona.
 	elseif orden == "vuelta" or orden == "circuito" then
 		local t = TIPO_POR_PALABRA[arg or ""]

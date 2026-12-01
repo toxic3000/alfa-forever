@@ -10,6 +10,10 @@
 -- Así la flecha rodea montañas y riscos, cruza por el puente y entra por la
 -- puerta, y no te mete al mar ni a la lava.
 --
+-- 1.5.2: cada pedazo sabe a qué zona unida pertenece cada nodo (formato v5): si tu salida
+-- y tu llegada están en zonas que no se tocan (partes cerradas de Roca Negra, la Masacre por
+-- fuera, rincones de Forjaz), la respuesta es «sinCamino» al instante, sin buscar.
+--
 -- La búsqueda (A* sobre las celdas, con un poco de prisa: W) corre en pedazos
 -- de pocos ms por cuadro, nunca más de TOPE nodos; lo encontrado se alisa en
 -- líneas rectas donde el suelo está abierto. Sin el paquete, en otro mapa o
@@ -34,8 +38,10 @@ local unpack = unpack or table.unpack
 local Se = {}
 P.Senderos = Se
 
-Se.ADDONS = { [0] = "Alfa_Senderos_Este", [1] = "Alfa_Senderos_Kalimdor" }
-Se.VERSION = 4
+-- (1.5.2: Isla Zephras, mapa 2991 de Skyborne, con su propio paquete chico)
+Se.ADDONS = { [0] = "Alfa_Senderos_Este", [1] = "Alfa_Senderos_Kalimdor", [2991] = "Alfa_Senderos_Zephras" }
+Se.VERSION = 5              -- 1.5.2: + las zonas unidas de cada nodo (también se lee la 4, sin ellas)
+local VERSIONES = { [4] = true, [5] = true }
 local T = 1600 / 3          -- yardas por pedazo
 local CEL = T / 64          -- yardas por celda (8,333)
 local DIAG = CEL * 1.41421356
@@ -167,7 +173,7 @@ local function olvidarMitad()
 	Se.medidas.olvidos = (Se.medidas.olvidos or 0) + 1
 end
 
-local FILA_, PARTES_ = {}, {}
+local FILA_, PARTES_, ORDEN_ = {}, {}, {}
 local function leer(mapa, clave)
 	local id = mapa * 4096 + clave
 	if id == ultimoId then return ultimoP end
@@ -198,7 +204,8 @@ local function leer(mapa, clave)
 			f = f * 128
 		end
 	end
-	if b() ~= Se.VERSION then abiertos[id] = false return nil end
+	local ver = b()
+	if not VERSIONES[ver] then abiertos[id] = false return nil end
 	-- (los 4096 bytes de la capa 0 en una tabla que se reusa y luego en bloques de 200: pocos
 	-- textos de paso, no uno por tramo repetido)
 	local fila, celdas = FILA_, 0
@@ -221,6 +228,7 @@ local function leer(mapa, clave)
 	--   p.x[k] = banderas (8 bits) + 256 * objeto + 512 * (z + 32768 | 0 sin altura)
 	--   p.l[k] = sus lados: cuántos (4 bits) + 16 * (6 bits por lado: dirección + 8 * capa vecina);
 	--            con más de 8 lados, una lista de (dirección * CAPAS + capa)
+	local nOrden = 0 -- (los nodos de más, en el orden de los registros: sus zonas van al final)
 	local nr = varint()
 	if nr > 0 then
 		local x, l = {}, {}
@@ -265,9 +273,59 @@ local function leer(mapa, clave)
 				local dz = b() - 128
 				x[base + k] = fl + 256 * (floor(fl / 16) % 2) + 512 * (z0 and (z0 + dz + 32768) or 0)
 				lados(base + k)
+				nOrden = nOrden + 1
+				ORDEN_[nOrden] = base + k
 			end
 		end
 		p.x, p.l = x, l
+	end
+	-- 1.5.2 (v5): la zona unida de cada nodo. Con una sola zona en el pedazo (casi todos),
+	-- un número (p.z1); con varias, la lista (p.zs), un texto con la de cada celda de capa 0
+	-- (p.zc: índice + 1, 0 sin nodo) y la de los nodos de más (p.zx[k] = índice).
+	if ver >= 5 then
+		local nz = varint()
+		if nz == 1 then
+			p.z1 = varint()
+		elseif nz > 1 then
+			local zs = {}
+			for k = 1, nz do zs[k] = varint() end
+			p.zs = zs
+			-- (la fila de la capa 0 sigue en FILA_: las celdas con nodo, en orden)
+			local q, quedan, v = 0, 0, 0
+			for c = 1, 4096 do
+				if fila[c] % 2 == 1 then
+					if quedan == 0 then
+						quedan = varint()
+						v = b() + 1
+					end
+					quedan = quedan - 1
+					fila[c] = v
+				else
+					fila[c] = 0
+				end
+				q = c
+			end
+			np = 0
+			for c = 1, q, 200 do
+				np = np + 1
+				partes[np] = char(unpack(fila, c, min(4096, c + 199)))
+			end
+			for c = #partes, np + 1, -1 do partes[c] = nil end
+			p.zc = concat(partes)
+			if nOrden > 0 then
+				local zx = {}
+				quedan = 0
+				for k = 1, nOrden do
+					if quedan == 0 then
+						quedan = varint()
+						v = b() + 1
+					end
+					quedan = quedan - 1
+					zx[ORDEN_[k]] = v
+				end
+				p.zx = zx
+			end
+		end
 	end
 	abiertos[id] = p
 	nAbiertos = nAbiertos + 1
@@ -307,6 +365,20 @@ local function bandera(mapa, R, C, capa)
 end
 
 local function bit(v, k) return floor(v / 2 ^ k) % 2 == 1 end
+
+-- 1.5.2: la zona unida de un nodo (número de todo el mapa) | nil (paquete v4: no se sabe).
+-- Dos nodos de zonas distintas no tienen camino (ni por elevador): no se busca.
+local function zonaDe(mapa, R, C, capa)
+	local p, cel = pedazoDe(mapa, R, C)
+	if not p then return nil end
+	if p.z1 then return p.z1 end
+	local zs = p.zs
+	if not zs then return nil end
+	local i
+	if capa == 0 then i = byte(p.zc, cel + 1) else i = p.zx and p.zx[cel * CAPAS + capa] end
+	return i and i > 0 and zs[i] or nil
+end
+Se.ZonaDe = zonaDe
 
 -- Los nodos de una celda: { capa, ... }
 local function capasDe(mapa, R, C, out)
@@ -570,12 +642,58 @@ local function relajar(R2, C2, capa2, d)
 	end
 end
 
+-- 1.5.2: de los nodos de salida y de llegada, los de las zonas que tienen las dos puntas.
+-- -> ini, fin (sin cambiar si alguna zona no se sabe: paquete v4) | nil (ninguna en común)
+local ZI_, ZF_ = {}, {}
+local function mismaZona(mapa, ini, fin)
+	vaciar(ZI_) vaciar(ZF_)
+	for _, n in ipairs(ini) do
+		local z = zonaDe(mapa, n[1], n[2], n[3])
+		if not z then return ini, fin end
+		ZI_[z] = true
+	end
+	local comun = false
+	for _, n in ipairs(fin) do
+		local z = zonaDe(mapa, n[1], n[2], n[3])
+		if not z then return ini, fin end
+		ZF_[z] = true
+		if ZI_[z] then comun = true end
+	end
+	if not comun then return nil end
+	local i2, f2 = ini, fin
+	for k = 1, #ini do
+		if not ZF_[zonaDe(mapa, ini[k][1], ini[k][2], ini[k][3])] then
+			i2 = {}
+			for _, n in ipairs(ini) do if ZF_[zonaDe(mapa, n[1], n[2], n[3])] then i2[#i2 + 1] = n end end
+			break
+		end
+	end
+	for k = 1, #fin do
+		if not ZI_[zonaDe(mapa, fin[k][1], fin[k][2], fin[k][3])] then
+			f2 = {}
+			for _, n in ipairs(fin) do if ZI_[zonaDe(mapa, n[1], n[2], n[3])] then f2[#f2 + 1] = n end end
+			break
+		end
+	end
+	return i2, f2
+end
+
 -- -> lista de ids de celdas (de la salida a la llegada), nil, vistos | nil, motivo, vistos
 local function buscar(b)
 	local mapa = b.mapa
 	local ini = cercanos(mapa, b.x1, b.y1, 4, b.z1, b.adentro)
 	local fin = cercanos(mapa, b.x2, b.y2, 6, b.z2)
 	if #ini == 0 or #fin == 0 then return nil, "sinDatos" end
+	-- 1.5.2: ¿la salida y la llegada están en la misma zona unida? Si no, no hay camino: se
+	-- dice al instante (antes, una búsqueda de hasta 120 000 celdas que recorría toda la zona
+	-- de tu salida: partes de Roca Negra, la Masacre por fuera, rincones de Forjaz). Si sí,
+	-- solo cuentan los pisos de salida y llegada de una zona que se une con la otra punta.
+	ini, fin = mismaZona(mapa, ini, fin)
+	if not ini then
+		b.alInstante = true
+		Se.medidas.alInstante = (Se.medidas.alInstante or 0) + 1
+		return nil, "sinCamino", 0
+	end
 	b.enemigo = enemigosPara(b) -- (1.5.1: solo si hay búsqueda de verdad)
 	vaciar(G_) vaciar(DE_) vaciar(METAS_)
 	local h = H_
@@ -721,7 +839,8 @@ local function terminar(b, celdas, motivo, vistos)
 	if not celdas then
 		if b.llave and motivo ~= "error" and motivo ~= "dejada" then
 			if next(fallos) and Se.medidas.fallos and Se.medidas.fallos % 50 == 0 then fallos = {} end
-			local largo = FALLO_LARGO[motivo]
+			-- (1.5.2: un «sinCamino» por zonas costó nada: vale lo de siempre, no los 180 s de uno buscado)
+			local largo = not b.alInstante and FALLO_LARGO[motivo] or nil
 			local seg = largo and largo[1] or FALLO_SEG
 			-- (1.5.1: «despues» no es un fallo: vale solo hasta que pasa la entrada y se busca entero)
 			if motivo == "despues" then seg = max(0, ENTRANDO - (P.Ahora() - entro)) end

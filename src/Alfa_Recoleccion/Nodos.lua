@@ -678,6 +678,8 @@ function R.RevisarSueno()
 end
 
 function R.Habilidad(tipo) return habilidades[tipo] end
+-- 1.5.2 (Desuello.lua): la habilidad de cualquier oficio (393 Desuello), con bonos. nil sin él.
+function R.LeerOficio(oficio) return leerHabilidad(oficio) end
 function R.HabilidadesListas() return listas end
 
 -- ¿El tipo se muestra? Con Alfa_Mundo manda su capa; si no, el ajuste propio.

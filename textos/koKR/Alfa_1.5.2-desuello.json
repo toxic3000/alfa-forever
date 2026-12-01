@@ -1,0 +1,17 @@
+{
+  "Desuello": "무두질",
+  "Subir Desuello": "무두질 올리기",
+  "Sube tu Desuello": "무두질을 올리세요",
+  "Desuello %d": "무두질 %d",
+  "La zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel. La flecha te lleva a donde hay más juntas.": "아직 숙련도를 주는 생물이 가장 많은, 당신의 진영과 레벨에 맞는 지역입니다. 화살표가 가장 많이 모여 있는 곳으로 안내합니다.",
+  "Alfa busca la zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel, y la flecha te lleva a donde hay más juntas.": "Alfa가 아직 숙련도를 주는 생물이 가장 많은, 당신의 진영과 레벨에 맞는 지역을 찾고, 화살표가 가장 많이 모여 있는 곳으로 안내합니다.",
+  "Tu personaje no tiene Desuello. Te lo enseña un instructor de profesión; necesitas también un cuchillo de desollar.": "캐릭터가 무두질을 배우지 않았습니다. 전문 기술 상급자가 가르쳐 줍니다. 무두용 칼도 필요합니다.",
+  "Los datos de Alfa no están listos. Intenta de nuevo en un momento, fuera de combate.": "Alfa 데이터가 아직 준비되지 않았습니다. 잠시 후 전투가 아닐 때 다시 시도하세요.",
+  "No encontré una zona de tu facción con criaturas que te den puntos.": "숙련도를 주는 생물이 있는 당신 진영의 지역을 찾지 못했습니다.",
+  "Con Desuello %d te dan puntos las criaturas de nivel %d.": "무두질 %d에서는 레벨 %d 생물이 숙련도를 줍니다.",
+  "Con Desuello %d te dan puntos las criaturas de nivel %d a %d.": "무두질 %d에서는 레벨 %d~%d 생물이 숙련도를 줍니다.",
+  "Aquí: %s.": "여기: %s.",
+  "La flecha va donde hay %d juntas.": "화살표는 %d마리가 모여 있는 곳으로 갑니다.",
+  "Bestias para desollar en %s": "%s의 무두질할 생물",
+  "Llévame a desollar": "무두질하러 데려가 줘"
+}

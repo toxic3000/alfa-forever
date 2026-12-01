@@ -56,6 +56,8 @@ A_PEDIDO = {
     # 1.5.0 (Senderos): el mapa a pie propio, uno por continente (tools/senderos.py).
     "Alfa_Senderos_Este": ["Alfa_Senderos_Este.toc", "Mapa0_1.lua", "LEEME.md", "LICENSE-VMaNGOS.txt"],
     "Alfa_Senderos_Kalimdor": ["Alfa_Senderos_Kalimdor.toc", "Mapa1_1.lua", "LEEME.md", "LICENSE-VMaNGOS.txt"],
+    # 1.5.2: la Isla Zephras (mapa 2991), sin elevadores: no lleva la licencia de VMaNGOS.
+    "Alfa_Senderos_Zephras": ["Alfa_Senderos_Zephras.toc", "Mapa2991_1.lua", "LEEME.md"],
 }
 # 1.4.9: la red de viaje propia (tools/viajes.py), con las mismas licencias.
 VIAJES = "Alfa_Viajes"

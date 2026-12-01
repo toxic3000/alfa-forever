@@ -175,6 +175,8 @@ local function nivelesDe(mapa)
 	end
 	return nil
 end
+Ll.NivelesZona = nivelesDe -- (1.5.2: Desuello.lua)
+Ll.DatosListos = function() return datosListos() end
 
 -- Cuánto vale una zona por tu nivel: muy por encima de ti casi nada; gris, un poco menos.
 function Ll.FactorNivel(zmin, zmax, nivel)

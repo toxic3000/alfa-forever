@@ -2304,6 +2304,9 @@ M.EN["Tú eliges cuánto te platico: «Acompáñame», «Lo importante» o «Cua
 
 -- 1.5.1: «Lo nuevo para ti» de la 1.5.1
 M.EN["La flecha te sigue aunque la escondas, ya no se regresa sola cuando pides el siguiente lugar y busca su camino sin tropezarse."] = "The arrow keeps track of you even when hidden, no longer snaps back when you ask for the next spot, and finds its path without stumbling."
+M.EN["Nuevo: «Subir Desuello». Te digo en qué zona hay más bestias que todavía te dan puntos y te llevo a donde hay más juntas."] = "New: \"Level Skinning\". I'll tell you which zone has the most beasts that still give you points and take you to where most of them are together."
+M.EN["Si a un lugar no se llega a pie desde donde estás, la flecha lo sabe al instante y te lleva por otro lado."] = "If a place can't be reached on foot from where you are, the arrow knows right away and takes you another way."
+M.EN["La Isla Zephras ya tiene su mapa a pie: la flecha rodea cerros y agua también ahí."] = "Zephras Isle now has its walking map: the arrow goes around hills and water there too."
 M.EN["El mapa trae los servicios de tu zona, los pasos que siguen con su número y el botón «Seguirme» para ir tras de ti."] = "The map shows your zone's services, the upcoming steps with their numbers and a \"Follow me\" button that keeps up with you."
 M.EN["Si una misión falla te aviso y te llevo a tomarla otra vez; y en el rastreador ya marcas una meta con un clic."] = "If a quest fails I'll tell you and take you to pick it up again; and on the tracker you can check off a goal with one click."
 M.EN["En la ventana de tu oficio, «Siguiente de mi guía» te señala la receta que te toca."] = "In your profession window, \"Next in my guide\" points out the recipe you're on."

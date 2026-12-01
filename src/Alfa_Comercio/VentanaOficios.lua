@@ -123,6 +123,11 @@ local function siguientePaso(linea)
 		d.titulo = p.t and L[p.t] or format(L["De %d a %d"], p[1], p[2])
 		d.texto = format(L["Busca %s en: %s."], nombresDe(p.da), zonas(p.mapas))
 		d.texto = d.texto .. " " .. rango.texto
+		-- 1.5.2: Desuello, a la zona con más criaturas que te dan puntos (Alfa_Recoleccion/Desuello.lua).
+		local AR = rawget(_G, "AlfaRecoleccion")
+		if linea == 393 and type(AR) == "table" and type(AR.SubirDesuello) == "function" then
+			d.accion = { texto = L["Llévame a desollar"], icono = "ic-flecha", alClic = function() AR.SubirDesuello() end }
+		end
 		return d
 	end
 	local r, veces = p.r or {}, 0

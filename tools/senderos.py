@@ -383,7 +383,9 @@ def dibujar(mapa, puntos, out, margen=120):
 
 
 # Un paquete por continente: el juego carga solo el de donde estás (Senderos.lua, Se.ADDONS).
-PAQUETES = {0: ("Alfa_Senderos_Este", "los Reinos del Este"), 1: ("Alfa_Senderos_Kalimdor", "Kalimdor")}
+PAQUETES = {0: ("Alfa_Senderos_Este", "los Reinos del Este"), 1: ("Alfa_Senderos_Kalimdor", "Kalimdor"),
+            # 1.5.2: Isla Zephras (Skyborne) es un mapa aparte (2991): su propio paquete, chico
+            2991: ("Alfa_Senderos_Zephras", "la Isla Zephras")}
 
 TOC = """## Interface: 16001
 ## Title: |cff8be04eAlfa|r - Senderos ({nombre})
@@ -437,7 +439,11 @@ def empacar_paquete(mapas):
         with open(os.path.join(carpeta, paquete + ".toc"), "w", encoding="utf-8", newline="\n") as f:
             f.write(TOC.format(nombre=nombre) + "\n".join(archivos) + "\n")
         with open(os.path.join(carpeta, "LEEME.md"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(LEEME.format(paquete=paquete, nombre=nombre))
+            leeme = LEEME.format(paquete=paquete, nombre=nombre)
+            if not elevadores(mapa):  # (1.5.2: sin elevadores, nada de VMaNGOS: Isla Zephras)
+                leeme = leeme.replace(" Los elevadores se unen con la lista de Alfa_Viajes (VMaNGOS,\r\nGPL-2.0 o posterior).", "")
+                leeme = leeme.replace(" Los elevadores se unen con la lista de Alfa_Viajes (VMaNGOS,\nGPL-2.0 o posterior).", "")
+            f.write(leeme)
         total = sum(os.path.getsize(os.path.join(carpeta, n)) for n in archivos)
         print("%s: %d archivos, %.1f MB | %s" % (paquete, len(archivos), total / 1e6, stats), flush=True)
 
