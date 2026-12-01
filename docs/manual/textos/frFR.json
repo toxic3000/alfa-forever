@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.1 : la meute affinée", "items": ["**Une flèche plus fine :** le lieu suivant reste celui que tu as choisi, les longues marches suivent le chemin de Senderos et la flèche contourne les villes de l'autre faction.", "**Une carte plus vivante :** services, prochaines étapes, ton corps et le guérisseur spirituel quand tu meurs, et un bouton pour te suivre.", "**Tes quêtes :** Alfa te prévient quand l'une échoue, tu coches les objectifs d'un clic et la largeur, la taille et le fond du suivi se règlent.", "**Métiers et récolte :** la prochaine recette de ton guide est sélectionnée pour toi et le guidage t'emmène là où ça vaut vraiment le coup."]}
+    "mapa": {"titulo": "La 1.5.2 : des chemins complets", "items": ["**Monter le Dépeçage :** Alfa cherche la zone avec le plus de bêtes qui te donnent encore des points et la flèche t'emmène là où elles sont le plus nombreuses.", "**Plus de détours inutiles :** si un lieu n'est pas accessible à pied depuis là où tu es, la flèche le sait tout de suite et te fait passer par un autre chemin.", "**L'île de Zephras** a maintenant sa carte à pied : la flèche y contourne aussi les collines et l'eau.", "**Depuis la 1.5.1 :** services, prochaines étapes et un bouton pour te suivre sur la carte, et une flèche qui reste sur le lieu choisi."]}
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

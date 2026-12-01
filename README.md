@@ -16,6 +16,12 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.2: caminos completos
+
+- **Subir Desuello:** Alfa busca la zona con más bestias que todavía te dan puntos y la flecha te lleva a donde hay más juntas.
+- **Sin vueltas en vano:** si a un lugar no se llega a pie desde donde estás, la flecha lo sabe al instante y te lleva por otro lado.
+- **La Isla Zephras** ya tiene su mapa a pie. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.5.1: la manada afinada
 
 Una revisión a fondo de la 1.5.0, con decenas de arreglos y mejoras. [Todas las notas](CHANGELOG.md).

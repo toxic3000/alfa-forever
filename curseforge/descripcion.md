@@ -14,7 +14,15 @@
 
 ---
 
-## 🆕 New in 1.5.1 — the pack, fine-tuned / Lo nuevo: la manada afinada
+## 🆕 New in 1.5.2 — complete paths / Lo nuevo: caminos completos
+
+- **🔪 Level Skinning / Subir Desuello** — Alfa finds the zone with the most beasts that still give you points, for your faction and level, and the arrow takes you to where most of them are together. · Alfa busca la zona con más bestias que todavía te dan puntos, de tu facción y tu nivel, y la flecha te lleva a donde hay más juntas.
+- **🧭 No wasted detours / Sin vueltas en vano** — if a place can't be reached on foot from where you are, the arrow knows right away and takes you another way. · Si a un lugar no se llega a pie desde donde estás, la flecha lo sabe al instante y te lleva por otro lado.
+- **🏝️ Zephras Isle / La Isla Zephras** — now with its walking map: the arrow goes around hills and water there too. · Ya tiene su mapa a pie: la flecha rodea cerros y agua también ahí.
+
+---
+
+## 1.5.1 — the pack, fine-tuned / la manada afinada
 
 **An in-depth review of 1.5.0, with dozens of fixes and improvements.** · **Una revisión a fondo de la 1.5.0, con decenas de arreglos y mejoras.**
 

@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.5.1: a matilha afinada", "items": ["**Uma seta mais precisa:** o próximo lugar fica onde você escolheu, as caminhadas longas seguem o caminho do Senderos e a seta contorna as cidades da outra facção.", "**Um mapa mais vivo:** serviços, próximos passos, seu corpo e o curandeiro espiritual quando você morre, e um botão para te seguir.", "**Suas missões:** o Alfa avisa quando uma falha, você marca objetivos com um clique e a largura, o tamanho e o fundo do rastreador se ajustam.", "**Profissões e coleta:** a próxima receita do seu guia é selecionada para você e o guia te leva aonde realmente vale a pena."]}
+    "mapa": {"titulo": "A 1.5.2: caminhos completos", "items": ["**Subir Esfolamento:** o Alfa busca a zona com mais feras que ainda te dão pontos e a seta te leva aonde há mais delas juntas.", "**Sem voltas à toa:** se um lugar não pode ser alcançado a pé de onde você está, a seta sabe na hora e te leva por outro caminho.", "**A Ilha Zephras** agora tem seu mapa a pé: a seta contorna morros e água lá também.", "**Desde a 1.5.1:** serviços, próximos passos e um botão para te seguir no mapa, e uma seta que fica no lugar que você escolheu."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",

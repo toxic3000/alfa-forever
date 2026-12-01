@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "Die 1.5.1: das Rudel, fein abgestimmt", "items": ["**Ein genauerer Pfeil:** Der nächste Ort bleibt, wo du ihn gewählt hast, lange Wege folgen dem Senderos-Pfad und die Städte der anderen Fraktion werden umgangen.", "**Eine lebendigere Karte:** Dienste, die nächsten Schritte, deine Leiche und der Geistheiler beim Tod und ein Knopf, der dir folgt.", "**Deine Quests:** Alfa sagt dir, wenn eine fehlschlägt, Ziele hakst du mit einem Klick ab, und Breite, Größe und Hintergrund der Questliste lassen sich anpassen.", "**Berufe und Sammeln:** Das nächste Rezept deiner Anleitung wird für dich ausgewählt, und die Wegführung bringt dich dorthin, wo es sich wirklich lohnt."]}
+    "mapa": {"titulo": "Die 1.5.2: vollständige Wege", "items": ["**Kürschnerei steigern:** Alfa sucht die Zone mit den meisten Tieren, die dir noch Punkte geben, und der Pfeil bringt dich dorthin, wo die meisten zusammen sind.", "**Keine unnötigen Umwege:** Ist ein Ort von dir aus zu Fuß nicht erreichbar, weiß der Pfeil es sofort und führt dich einen anderen Weg.", "**Die Insel Zephras** hat jetzt ihre Fußwegkarte: Der Pfeil umgeht auch dort Hügel und Wasser.", "**Seit der 1.5.1:** Dienste, die nächsten Schritte und ein Knopf, der dir folgt, auf der Karte, und ein Pfeil, der am gewählten Ort bleibt."]}
   },
   "contraportada": {
     "titulo": "Komm ins Rudel",

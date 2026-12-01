@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.1: la manada afinada", "items": ["**La flecha, más fina:** «Siguiente lugar» se queda en el lugar nuevo, las caminatas largas siguen el camino de Senderos y rodea los pueblos de la otra facción.", "**Tu mapa, más vivo:** «Servicios», «Pasos que siguen», tu cuerpo y el espíritu sanador al morir, y el botón «Seguirme».", "**Tus misiones:** te avisa si una falla, marcas metas con un clic y el rastreador se ajusta en ancho, tamaño y fondo.", "**Oficios y recolección:** «Siguiente de mi guía» marca la receta y «Guíame» te lleva a donde de verdad conviene."]}
+    "mapa": {"titulo": "La 1.5.2: caminos completos", "items": ["**Subir Desuello:** Alfa busca la zona con más bestias que todavía te dan puntos y la flecha te lleva a donde hay más juntas.", "**Sin vueltas en vano:** si a un lugar no se llega a pie desde donde estás, la flecha lo sabe al instante y te lleva por otro lado.", "**La Isla Zephras** ya tiene su mapa a pie: la flecha rodea cerros y agua también ahí.", "**Desde la 1.5.1:** «Servicios», «Pasos que siguen» y «Seguirme» en el mapa, y la flecha que se queda en el lugar que elegiste."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",
