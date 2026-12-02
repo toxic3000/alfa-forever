@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.4: la manada viaja", "items": ["**Barcos nuevos de Forever:** «Llévame» ya usa el del puerto de Ventormenta a Auberdine, el de Tanaris al puerto nuevo del este y la ronda Menethil > Costasur > Auberdine.", "**La vuelta de caza en el mapa:** los cotos de «Subir Desuello» salen numerados, con la línea entre ellos; un clic y la flecha va ahí.", "**Desde la 1.5.3:** «Llévame» llega a la Isla Zephras en las naves de Mulgore y del Bosque de Argénteos.", "**En tu idioma:** los textos nuevos de estas versiones ya salen traducidos."]}
+    "mapa": {"titulo": "La 1.5.5: la manada precisa", "items": ["**La flecha, el mapa y el rastreador dicen lo mismo:** la misma distancia y el mismo tiempo, por el camino que de verdad vas a caminar, y el mapa te sigue en vivo.", "**Lo más cercano de verdad:** «Compra…» y «Guíame» te llevan al comerciante más cercano, y al salir de una ciudad la flecha ya no rodea.", "**Nueva guía «Pesca 1-300»** y guías de oficio más precisas: materiales receta por receta, dónde se consigue cada cosa y los rangos bien contados.", "**La flecha vuelve a la guía** cuando terminas un «Llévame», y vuelve a buscar el camino a pie si al principio no lo halló."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",

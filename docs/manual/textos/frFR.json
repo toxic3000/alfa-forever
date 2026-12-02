@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.4 : la meute voyage", "items": ["**Nouveaux bateaux de Forever :** « M'y emmener » utilise maintenant Hurlevent vers Auberdine, Tanaris vers le nouveau port de l'est et la route Menethil > Austrivage > Auberdine.", "**La tournée de chasse sur la carte :** les coins de « Monter le Dépeçage » s'affichent numérotés, avec la ligne entre eux ; un clic et la flèche y va.", "**Depuis la 1.5.3 :** « M'y emmener » atteint l'île de Zephras avec les dirigeables de Mulgore et de la forêt des Pins-Argentés.", "**Dans ta langue :** les nouveaux textes de ces versions s'affichent maintenant traduits."]}
+    "mapa": {"titulo": "La 1.5.5 : la meute précise", "items": ["**La flèche, la carte et le suivi disent la même chose :** même distance et même temps, par le chemin que tu vas vraiment prendre, et la carte te suit en direct.", "**Le plus proche pour de vrai :** « Acheter… » et « Me guider » te mènent au marchand le plus proche, et la flèche ne fait plus de détour pour sortir d'une ville.", "**Nouveau guide « Pêche 1-300 »** et guides de métier plus précis : composants recette par recette, d'où vient chaque chose et rangs bien comptés.", "**La flèche revient au guide** quand tu termines un « M'y emmener », et recherche le chemin à pied si elle ne l'a pas trouvé au début."]}
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

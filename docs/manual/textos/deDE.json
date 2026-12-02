@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "Die 1.5.4: das Rudel reist", "items": ["**Neue Schiffe von Forever:** „Bring mich hin“ nutzt jetzt Sturmwind nach Auberdine, Tanaris zum neuen Hafen im Osten und die Route Menethil > Süderstade > Auberdine.", "**Die Jagdrunde auf der Karte:** Die Jagdgründe von „Kürschnerei steigern“ erscheinen nummeriert, mit der Linie dazwischen; ein Klick und der Pfeil führt dorthin.", "**Seit der 1.5.3:** „Bring mich hin“ erreicht die Insel Zephras mit den Luftschiffen aus Mulgore und dem Silberwald.", "**In deiner Sprache:** Die neuen Texte dieser Versionen erscheinen jetzt übersetzt."]}
+    "mapa": {"titulo": "Die 1.5.5: das genaue Rudel", "items": ["**Pfeil, Karte und Questliste sagen dasselbe:** dieselbe Entfernung und Zeit, auf dem Weg, den du wirklich gehst, und die Karte folgt dir live.", "**Das wirklich Nächste:** „Kaufen…“ und „Führ mich“ bringen dich zum nächsten Händler, und der Pfeil macht beim Verlassen einer Stadt keinen Umweg mehr.", "**Neuer Leitfaden „Angeln 1-300“** und genauere Berufsleitfäden: Materialien Rezept für Rezept, woher alles kommt und richtig gezählte Ränge.", "**Der Pfeil kehrt zum Leitfaden zurück**, wenn ein „Bring mich hin“ fertig ist, und sucht den Fußweg erneut, wenn er ihn zuerst nicht fand."]}
   },
   "contraportada": {
     "titulo": "Komm ins Rudel",

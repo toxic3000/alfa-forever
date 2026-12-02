@@ -16,6 +16,12 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.5: la manada precisa
+
+- **La flecha, el mapa y el rastreador dicen lo mismo:** la misma distancia y tiempo por el camino real, el mapa te sigue en vivo y la flecha ya no rodea al salir de las ciudades.
+- **Lo más cercano de verdad:** «Compra…» y «Guíame» te llevan al comerciante más cercano.
+- **Nueva guía «Pesca 1-300»** y guías de oficio más precisas: materiales receta por receta, de dónde sale cada cosa y los rangos bien contados. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.5.4: la manada viaja
 
 - **Barcos nuevos de Forever:** «Llévame» usa el del puerto de Ventormenta a Auberdine, el de Tanaris al puerto nuevo del este y la ruta Menethil > Costasur > Auberdine.
