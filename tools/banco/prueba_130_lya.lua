@@ -198,10 +198,16 @@ step("Misiones en su voz: dos líneas, de los objetivos; sin objetivos, el recad
   local r2 = Sv.Resumen(502)
   check(r2 and r2:find("hay que llevar el recado", 1, true), "sin objetivos no habló del recado: " .. tostring(r2))
   check(AlfaLya.MisionEnSuVoz(501) == r, "AlfaLya.MisionEnSuVoz no da el resumen")
-  -- Al tomarla, Lya lo dice (después del gancho de Historias).
+  -- Al tomarla, Lya da su consejito (después del gancho de Historias). 1.5.6 (N6,
+  -- decisión de Toxic): ya no repite el objetivo, que dice el rastreador; una vez por
+  -- zona y no antes de 20 min (prueba_156_ruido.lua).
   local n = #dichos
+  if Sv.Olvidar then Sv.Olvidar() end
   conLya(function() FIRE_EVENT("QUEST_ACCEPTED", 501) RUN_TIMERS(8) end)
-  check(dijo("«Los jabalíes»", n), "al tomar la misión Lya no la resumió")
+  local consejo = false
+  for _, t in ipairs(Sv.CIERRES.monster) do if dijo(t, n) then consejo = true end end
+  check(consejo, "al tomar la misión Lya no dio su consejito")
+  check(not dijo("«Los jabalíes»", n), "al tomar la misión Lya repitió su objetivo")
   A.Set("lya.misionVoz", false)
   local m = #dichos
   conLya(function() FIRE_EVENT("QUEST_ACCEPTED", 502) RUN_TIMERS(8) end)

@@ -85,7 +85,7 @@ local Te = {
 		local f = rawget(_G, "AlfaRastreador")
 		local Nu = rawget(_G, "AlfaNucleo")
 		local K = type(Nu) == "table" and rawget(Nu, "Kit") or nil
-		if f and type(K) == "table" and type(K.Enfocar) == "function" then pcall(K.Enfocar, f) end
+		if f and type(K) == "table" and type(K.Enfocar) == "function" then B.Intentar("teclas.enfocar", K.Enfocar, f) end
 	end,
 	Menu = function() B.Emitir(destapar() and "SHOW_PICKER" or "TOGGLE_PICKER") end,
 	Options = function() B.Emitir(destapar() and "SHOW_OPTIONS" or "TOGGLE_OPTIONS") end,

@@ -134,6 +134,20 @@ local FESTEJOS = {
 	"¡%s, listo! La manada aúlla por ti. Auuuu. ¿Y mi salchicha?",
 }
 
+-- 1.5.6 (N8): ¿un reto de este tipo se está festejando (o está por
+-- festejarse)? Así el «¡25 misiones hoy!» de Lya no sale junto al reto.
+local festejadoEn = {}
+function Re.Festejando(clave)
+	if not activo() or type(clave) ~= "string" then return false end
+	local t = festejadoEn[clave]
+	if t and (GetTime and GetTime() or 0) - t < 30 then return true end
+	local r = datos()
+	for _, e in ipairs(Re.Lista()) do
+		if e.clave == clave and e.hecho and not (type(r.hechos) == "table" and r.hechos[clave]) then return true end
+	end
+	return false
+end
+
 function Re.Revisar()
 	if not activo() then return 0 end
 	local r = datos()
@@ -141,6 +155,7 @@ function Re.Revisar()
 	for _, e in ipairs(Re.Lista()) do
 		if e.hecho and not r.hechos[e.clave] then
 			r.hechos[e.clave] = true
+			festejadoEn[e.clave] = GetTime and GetTime() or 0
 			r.premios = Re.Premios() + 1
 			n = n + 1
 			if M.Animo then M.Animo.Alegrar("reto") end -- 1.4.3 (76)

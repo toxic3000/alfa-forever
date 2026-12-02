@@ -1,0 +1,60 @@
+-- analisis156_experiencia_hora.lua (dist156-experiencia)
+ENTRADA: intro sí · notas de la versión abiertas: no · versión 1.5.5 · vista 1.5.5
+MIENTRAS ENTRABAS: 1 guardados
+   - lya: Lya
+HOY «Para ti ahora»: 3 tarjetas
+   - Lo nuevo para ti en 1.5.5 | Esto te va a servir | La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano 
+   - Lo nuevo para ti en 1.5.5 | Y también | Nueva guía «Pesca 1-300»: dónde pescar con tu habilidad, la caña, los cebos y cómo s
+   -  | Tu plan de 30 minutos | Sigue tu guía
+LO QUE SALIÓ EN LOS PRIMEROS 2 MIN: 2
+PRIMERA HORA: 46 en total · 1 avisos · 0 de Hoy · 24 de Lya · 21 anuncios · 0 líneas de chat
+MINUTOS CON 3 O MÁS: 1 · el más cargado: minuto 45 con 3
+     2:00 lya     ¡De vuelta con la manada!. Tu última sesión: hoy a las 10:39 · 13 s / 2 niveles  ·  15 misiones
+     3:00 lya     ¡Buen día, Lobato! El sol ya salió en Azeroth. ¿Vamos?
+     4:00 lya     En las Guerras Trol, los altos elfos enseñaron magia a cien humanos para vencer juntos a los Amani. Fueron lo
+     4:01 anuncio subzona: Oasis Estancado · 
+     5:50 anuncio subzona: Campamento Taurajo · 
+     6:33 lya     Sigue la cadena. Te faltan 2 de 3 para terminar la cadena. Al final: Objeto 13958 y 4 más.
+     7:18 anuncio subzona: Puesto de Avanzada · 
+     9:07 anuncio subzona: Fuerte Norte · 
+     9:55 lya     Hay que llevar el recado y hablar con quien te espera. / Solo hay que llevar el recado. ¡Fácil, como pedirme
+    10:56 anuncio subzona: Rancho del Viento · 
+    13:01 lya     ¿Ya exploraste todo Oasis Estancado? Siempre queda un rincón por ver.
+    16:01 lya     ¿Sabías que…? En La Jauría ves a tu grupo y a la manada que usa Alfa.
+    19:02 lya     Se me antoja un buen filete de jabalí. Solo digo.
+    20:11 anuncio nivel: ¡Nivel 23! · +1200 de vida  ·  +1 de fuerza  ·  +1 de agilidad  ·  +1 punto de talento
+    20:21 lya     Tus bolsas se están llenando. Quedan 4 casillas libres y no llevas nada que convenga vender: guarda algo en e
+    21:07 anuncio subzona: Oasis Estancado · 
+    22:36 anuncio subzona: Campamento Taurajo · 
+    23:40 lya     ¡Nuevo récord: 21 misiones en un día! Ni la manada te alcanza.
+    23:40 aviso   Sigue la cadena | Te faltan 4 de 5 para terminar la cadena. Al final: Objeto 13473.
+    24:24 anuncio zona: Vallefresno · Puesto Astranaar  ·  |cffa09283Niveles 1–10|r
+    26:14 anuncio subzona: Fuerte Norte · 
+    26:58 lya     Tus bolsas están llenas. Ya no te queda ninguna casilla libre. No llevas nada que convenga vender: guarda alg
+    27:42 anuncio subzona: Rancho del Viento · 
+    29:31 anuncio subzona: Oasis Estancado · 
+    30:03 lya     Lothar cayó ante Orgrim Martillo Maldito al pie de la Montaña Roca Negra. Turalyon tomó su lugar y ganó la
+    31:20 anuncio subzona: Campamento Taurajo · 
+    32:48 anuncio subzona: Puesto de Avanzada · 
+    33:03 lya     *levanta la manita* ¿Salchicha? Prometo cuidarte el doble.
+    36:26 lya     Tu equipo se está gastando. Cabeza: 28 % Repara con un herrero o un vendedor que repare antes de que se rompa
+    37:09 lya     ¡25 misiones entregadas hoy! Así se caza en manada.
+    37:18 lya     ¡Entrega 25 misiones, listo! La manada aúlla por ti. Auuuu. ¿Y mi salchicha?
+    40:31 lya     Hay que llevar el recado y hablar con quien te espera. / Solo hay que llevar el recado. ¡Fácil, como pedirme
+    41:31 anuncio zona: Los Baldíos · El Cruce  ·  |cffa09283Niveles 1–10|r
+    43:00 anuncio subzona: Fuerte Norte · 
+    44:04 lya     Sigue la cadena. Te faltan 2 de 3 para terminar la cadena. Al final: 1,450 de experiencia.
+    44:49 anuncio subzona: Rancho del Viento · 
+    45:39 lya     ¡Nivel 24, y el anterior hace nada! Aúllo dos veces, una por cada uno. ¡Auuuu, auuuu!
+    45:41 anuncio nivel: ¡Nivel 24! · +1200 de vida  ·  +1 de fuerza  ·  +1 de agilidad  ·  +1 punto de talento
+    45:51 lya     Tus bolsas se están llenando. Quedan 4 casillas libres y no llevas nada que convenga vender: guarda algo en e
+    46:38 anuncio subzona: Oasis Estancado · 
+    47:21 lya     Sigue la cadena. Te faltan 4 de 5 para terminar la cadena. Al final: Objeto 13473.
+    48:06 anuncio subzona: Campamento Taurajo · 
+    49:11 lya     ¡Repara tu equipo! Cabeza: 8 % Si llega a 0 % se rompe y deja de darte sus estadísticas. Repara cuanto antes
+    49:55 anuncio subzona: Puesto de Avanzada · 
+    52:28 lya     Tus bolsas están llenas. Ya no te queda ninguna casilla libre. No llevas nada que convenga vender: guarda alg
+    54:16 lya     Sigue la cadena. Te faltan 3 de 4 para terminar la cadena. Al final: Objeto 15704.
+PRUEBA: análisis 1.5.6 primera hora, 1 pasos, 0 errores
+errors: 0
+errors: 0

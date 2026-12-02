@@ -1,6 +1,7 @@
 {
  "sin nombre": [
   "Ficha.lua | (sin ícono)",
+  "Piel.lua | (sin ícono)",
   "Piezas.lua | (sin ícono)"
  ],
  "vacío sin salida": [
@@ -13,10 +14,36 @@
   "Todavía no conozco tus recetas",
   "Todavía no has pescado nada en esta sesión",
   "Todavía no recolectas nada",
+  "Todavía no tienes marcadores",
   "Todavía no tienes rutas propias",
   "Todavía no tienes récords",
   "Todavía no tienes sesiones",
   "Todo tranquilo",
   "Una semana tranquila"
- ]
+ ],
+ "sin efecto": {
+  "Alfa/Base/Base.lua | + / –": "a propósito: el zoom del mapa de Alfa ya está en su tope (equipo 2: atenuarlo en el tope)",
+  "Alfa_Enciclopedia/Pagina.lua | # / Misión": "revisar (equipo 1): la tarjeta de lo reciente abre la ficha que ya está abierta",
+  "Alfa_Enciclopedia/Pagina.lua | # / PNJ": "revisar (equipo 1): la tarjeta de lo reciente abre la ficha que ya está abierta",
+  "Alfa_Enciclopedia/Pagina.lua | # / Tesoro": "revisar (equipo 1): la tarjeta de lo reciente abre la ficha que ya está abierta",
+  "Alfa_Enciclopedia/Pagina.lua | Mi primera montura / Guía": "revisar (equipo 1): la tarjeta abre la guía que ya está abierta",
+  "Alfa_Enciclopedia/Pagina.lua | Puntos del legado / Guía": "revisar (equipo 1): la tarjeta abre la guía que ya está abierta",
+  "Alfa_Enciclopedia/Ventana.lua | Objeto n.º # / # %": "banco: el objeto no tiene nombre ni enlace todavía (botín de un PNJ); con Mayús lo enlaza",
+  "Alfa_Enciclopedia/Ventana.lua | Objeto n.º # / #,# %": "banco: el objeto no tiene nombre ni enlace todavía (botín de un PNJ); con Mayús lo enlaza",
+  "Alfa_Inicio/Ficha.lua | (sin texto)": "a propósito: el modelo 3D de tu ficha se gira arrastrando",
+  "Alfa_Inicio/Ficha.lua | Tomar foto": "banco: no trae Screenshot(); en el juego toma la foto",
+  "Alfa_Inicio/Inicio.lua | Tu sesión / # min": "a propósito: la tarjeta «Tu sesión» solo muestra su globo (ya no se ilumina; equipo 3)",
+  "Alfa_Lya/Lya.lua | Volver a Combate": "revisar (equipo 3): con el globo ya sin su aviso (clicBoton: if not (actual and a)) el botón no hace nada; en el juego el globo se cierra con él",
+  "Alfa_Mundo/Mundo.lua | Ir al mapa del juego": "banco: no trae el mapa del juego (C_Map.OpenWorldMap); en el juego abre la M",
+  "Alfa_Mundo/PanelCapas.lua | Servicios en el minimapa": "revisar (equipo 2): la capa del minimapa no cambia nada a la vista en el banco",
+  "Alfa_Mundo/Ventana.lua | ic-raros": "revisar (equipo 2): el botón de raros del mapa de Alfa no cambia nada a la vista",
+  "Alfa_Mundo/Ventana.lua | –": "a propósito: alejar el mapa de Alfa ya en su mínimo (equipo 2: atenuarlo en el tope)",
+  "Alfa_Nucleo/Kit/Piezas.lua | Reiniciar": "revisar (equipo 7): Comodidades > Pantalla > Reiniciar no dice qué hizo",
+  "Alfa_Nucleo/Momentos.lua | Reactivar todos": "revisar (equipo 3): sin nada apagado, «Reactivar todos» debería decir «Ya estaba todo activo»",
+  "Alfa_Rutas/VistaConseguir.lua | ‹ Otra cosa": "revisar (equipo 5): «‹ Otra cosa» de Armar mi plan no vuelve",
+  "Alfa_Rutas/VistaPlanes.lua | Editar": "revisar (equipo 5): «Editar» abre el plan que ya está abierto",
+  "Alfa_Rutas/VistaPlanes.lua | Mi primera montura / Sigue: Llegar a nivel #": "revisar (equipo 5): la tarjeta abre el plan que ya está abierto",
+  "Alfa_Rutas/VistaPlanes.lua | Oro para la montura / Sigue: Ir a: Vender lo que no usas": "revisar (equipo 5): la tarjeta abre el plan que ya está abierto",
+  "Alfa_Rutas/VistaPlanes.lua | Subir cocina y pesca juntas / Sigue: Aprender #": "revisar (equipo 5): la tarjeta abre el plan que ya está abierto"
+ }
 }

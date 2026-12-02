@@ -151,7 +151,14 @@ PASO("5. los índices del mapa se pausan con los mapas cerrados", function()
   REVISA(leidas == 0, "con los mapas cerrados el índice de colores siguió leyendo misiones: " .. leidas)
   if mapaJuego and mapaJuego.Show then mapaJuego:Show() end
   Mc.Indexar()
-  RUN_TIMERS(5)
+  -- 1.5.6 (R5, equipo 2): antes de leer misiones, el índice junta sus ids POR PARTES
+  -- (AD.PrepararIds; antes, todos en el cuadro de Indexar). Con este reloj de 1 ms por
+  -- lectura cada paso junta 256 ids, así que «seguir» tarda más de 5 pasos en llegar a la
+  -- primera misión. Lo que se prueba es lo mismo: abierto, sigue (y cerrado, arriba, no).
+  for _ = 1, 200 do
+    RUN_TIMERS(1)
+    if leidas > 0 then break end
+  end
   REVISA(leidas > 0, "al abrir un mapa el índice de colores no siguió")
   AD.Mision = mision
   if mapaJuego and mapaJuego.Hide then mapaJuego:Hide() end

@@ -365,27 +365,58 @@ local function rectUI(fr)
 	return l * k, b * k, w * k, h * k
 end
 
+-- 1.5.6 (N3): la flecha y su tarjeta de viaje, cuando se ven. El anuncio
+-- grande usa el mismo lugar de fábrica que la flecha y la tapaba entera: con
+-- cada zona, nivel o ciudad, la distancia y el paso se transparentaban bajo el
+-- nombre. Ahora se aparta de ellas igual que de la placa (sin esperarlas: la
+-- flecha no se va).
+local FLECHA_MARCOS = { "AlfaNavArrow", "AlfaNavViaje" }
+local function flechaVista(out)
+	for _, nombre in ipairs(FLECHA_MARCOS) do
+		local g = rawget(_G, nombre)
+		if type(g) == "table" and g.IsVisible and g:IsVisible() and not g.alfaOculta and not g.alfaCerrada then
+			local a = g.GetAlpha and num(g:GetAlpha(), 1) or 1
+			if a > 0.05 then out[#out + 1] = g end
+		end
+	end
+	return out
+end
+
 -- ¿Cuánto hay que bajar (o subir) el anuncio para no tapar la placa de la
--- flecha? 0 si no estorba. Medido en unidades del anuncio; nunca deja el centro.
+-- flecha (y, sin soloPlaca, la flecha y su tarjeta)? 0 si no estorba. Medido
+-- en unidades del anuncio; nunca deja el centro.
 -- alto / ancho: lo que mide el contenido (el velo se desvanece a los lados).
-local function desvioPlaca(alto, ancho)
+-- (1.5.6: si algo estorba, se aparta de todo lo de la flecha que quede en su
+-- columna, para no caer encima de la tarjeta que va bajo el disco.)
+local function desvioPlaca(alto, ancho, soloPlaca)
+	local marcos = {}
 	local p = placa()
-	if not p then return 0, false end
-	local pl, pb, pw, ph = rectUI(p)
+	if p then marcos[1] = p end
+	if not soloPlaca then flechaVista(marcos) end
+	if #marcos == 0 then return 0, false end
 	K.AnclaAnuncio()
 	local ax, ay = ancla:GetCenter()
 	ax, ay = num(ax), num(ay)
-	if not (pl and ax and ay) then return 0, false end
+	if not (ax and ay) then return 0, false end
 	local ue = UIParent.GetEffectiveScale and num(UIParent:GetEffectiveScale(), 1) or 1
 	local fe = (f and f.GetEffectiveScale) and num(f:GetEffectiveScale(), ue) or ue
 	local k = (ue > 0) and fe / ue or 1
 	local hh, cw = (alto or 170) * k / 2, (ancho or 400) * k / 2
 	local top, bottom = ay + hh, ay - hh
-	if not (pl < ax + cw and pl + pw > ax - cw and pb < top and pb + ph > bottom) then return 0, false end
+	local estorba, ub, ut = false, nil, nil
+	for _, m in ipairs(marcos) do
+		local pl, pb, pw, ph = rectUI(m)
+		if pl and pl < ax + cw and pl + pw > ax - cw then
+			if pb < top and pb + ph > bottom then estorba = true end
+			ub = ub and min(ub, pb) or pb
+			ut = ut and max(ut, pb + ph) or (pb + ph)
+		end
+	end
+	if not estorba then return 0, false end
 	local _, H = tamPantalla()
-	local abajo = (pb - 6) - top
+	local abajo = (ub - 6) - top
 	if bottom + abajo >= H * 0.3 then return abajo / k, true end
-	local arriba = (pb + ph + 6) - bottom
+	local arriba = (ut + 6) - bottom
 	if top + arriba <= H - 4 then return arriba / k, true end
 	return 0, true
 end
@@ -403,7 +434,7 @@ local pintarFondo      -- abajo (1.4.0)
 local function placaEstorba()
 	local alto = f and f:IsShown() and f:GetHeight() or 190
 	local ancho = f and f.alfaContenidoW or 420
-	local _, estorba = desvioPlaca(alto, ancho)
+	local _, estorba = desvioPlaca(alto, ancho, true) -- (solo la placa hace esperar: la flecha no se va)
 	return estorba
 end
 
@@ -1229,7 +1260,8 @@ local function armar()
 end
 
 -- Dónde sale: centrado en su ancla (relativa a la pantalla). Si la placa de
--- la flecha estorba ahí, baja o sube lo justo, sin dejar el centro.
+-- la flecha, la flecha o su tarjeta (1.5.6, N3) estorban ahí, baja o sube lo
+-- justo, sin dejar el centro.
 local function colocar()
 	K.AnclaAnuncio()
 	colocarAncla()

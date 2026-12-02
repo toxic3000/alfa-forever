@@ -280,8 +280,172 @@ local function relojAlfa()
   if not ok then NOTE("reloj", hay) return false end
   return hay
 end
+---------------------------------------------------------------------------
+-- 1.5.6 (C4): BANCO_PELEA=azar. Como BANCO_SECRETOS=azar: el banco entra y sale
+-- de pelea solo, en momentos al azar (en cada vuelta de RUN_TIMERS, con la
+-- semilla fija BANCO_SEMILLA: la misma corrida sale igual), encima de lo que la
+-- escena ya haga (su InCombatLockdown se envuelve: pelea = la suya o la del azar).
+-- Lo que importa es que nada truene ni se bloquee al empezar o terminar una pelea
+-- a media tarea (el bloqueo real de la 1.5.0 vino de un evento, no de un clic):
+-- un error de Lua o un ADDON_ACTION_BLOCKED fallan; lo que la escena esperaba ver
+-- y no salió (porque en pelea Alfa lo dejó para después) sale como AVISO.
+---------------------------------------------------------------------------
+PELEA_AZAR = os and os.getenv and os.getenv("BANCO_PELEA") == "azar" or false
+PELEA_CAMBIOS, PELEA_AVISOS = 0, 0
+local pelearAlAzar
+do
+  local enPelea = false
+  local semilla = tonumber(os and os.getenv and os.getenv("BANCO_SEMILLA") or "156") or 156
+  local function toca(cada)
+    semilla = (semilla * 1103515245 + 12345) % 2147483648
+    return math.floor(semilla / 65536) % cada == 0
+  end
+  local basePelea, baseCombate
+  local envPelea, envCombate
+  envPelea = function() return enPelea or (basePelea and basePelea() and true) or false end
+  envCombate = function(u, ...) if u == "player" and enPelea then return true end return baseCombate and baseCombate(u, ...) end
+  -- ¿g ya nos llama por dentro? (otra envoltura encima de la nuestra, como la de
+  -- SECRETOS_PRENDER: envolverla otra vez daría vueltas sin fin)
+  local function contiene(g, objetivo, hondo)
+    if g == objetivo then return true end
+    if type(g) ~= "function" or hondo > 3 then return false end
+    for i = 1, 30 do
+      local n, v = debug.getupvalue(g, i)
+      if not n then break end
+      if v == objetivo or (type(v) == "function" and contiene(v, objetivo, hondo + 1)) then return true end
+    end
+    return false
+  end
+  local function envolver()
+    local p, c = rawget(_G, "InCombatLockdown"), rawget(_G, "UnitAffectingCombat")
+    if not contiene(p, envPelea, 0) then basePelea = p rawset(_G, "InCombatLockdown", envPelea) end
+    if not contiene(c, envCombate, 0) then baseCombate = c rawset(_G, "UnitAffectingCombat", envCombate) end
+  end
+  -- Cuando la escena termina SU pelea, la del azar también (el juego nunca avisa
+  -- PLAYER_REGEN_ENABLED con el candado de la pelea puesto).
+  if PELEA_AZAR then
+    local disparar = FIRE_EVENT
+    FIRE_EVENT = function(ev, ...)
+      if ev == "PLAYER_REGEN_ENABLED" then enPelea = false end
+      return disparar(ev, ...)
+    end
+  end
+  pelearAlAzar = function()
+    if not PELEA_AZAR then return end
+    envolver()
+    -- (en la pelea de la escena no se toca nada: ella la empieza y la termina)
+    if basePelea and basePelea() then return end
+    -- (fuera de pelea, 1 de cada 6 vueltas entra; adentro, 1 de cada 3 sale)
+    if not toca(enPelea and 3 or 6) then return end
+    PELEA_CAMBIOS = PELEA_CAMBIOS + 1
+    if enPelea then
+      enPelea = false
+      FIRE_EVENT("PLAYER_REGEN_ENABLED")
+    else
+      FIRE_EVENT("PLAYER_REGEN_DISABLED")
+      enPelea = true
+    end
+  end
+  -- La escena terminó: fuera de pelea, como al salir del juego.
+  function PELEA_AZAR_FIN()
+    if enPelea then enPelea = false FIRE_EVENT("PLAYER_REGEN_ENABLED") end
+  end
+  if PELEA_AZAR then
+    local nota = NOTE
+    NOTE = function(donde, e)
+      local m = tostring(e)
+      if tostring(donde):find("^paso ") or donde == "ADDON_ACTION_BLOCKED" or m:find("%.lua:%d+:") or m:find("traceback") then
+        return nota(donde, e)
+      end
+      PELEA_AVISOS = PELEA_AVISOS + 1
+      if PELEA_AVISOS <= 5 then print("AVISO pelea al azar (" .. tostring(donde) .. "): " .. m:sub(1, 200)) end
+    end
+  end
+end
+
+---------------------------------------------------------------------------
+-- 1.5.6 (C5): el reloj fiel, opcional. De fábrica el banco corre cada
+-- C_Timer.After en la siguiente vuelta de RUN_TIMERS sin esperar sus segundos, y
+-- el reloj de Alfa una vez por vuelta: las pruebas cuentan bien el total, pero no
+-- ven ráfagas (18 globos de Lya en 26 s que en el juego son 2 por minuto). Con
+-- BANCO_TEMPORIZADORES_REALES=1 (entorno) o RELOJ_FIEL() desde la escena, cada
+-- temporizador espera sus segundos de verdad (los de GetTime) y el reloj de Alfa
+-- anda con su OnUpdate (BANCO_RELOJ_REAL). El tiempo lo mueven TIEMPO_CORTO(s) (NOW
+-- y los OnUpdate en pasos de 0,05 s: lo más fiel) y RUN_TIMERS(n) (n segundos de
+-- uno en uno). TIEMPO(s) son s segundos más los 2 de su RUN_TIMERS.
+---------------------------------------------------------------------------
+local fiel, colaFiel = false, {}
+RELOJ_FIEL_ACTIVO = false
+local function nuevoTimer(fn)
+  local t = { fn = fn }
+  t.Cancel = function(self) self.cancelled = true end
+  t.IsCancelled = function(self) return self.cancelled end
+  return t
+end
+local function programar(t, s) t.cuando = NOW + (tonumber(s) or 0) colaFiel[#colaFiel + 1] = t return t end
+local function correrFiel()
+  -- (lo que alguien guardó de C_Timer antes de prender el reloj fiel sigue cayendo en
+  -- la cola instantánea: pasa a la fiel con su espera)
+  if #timers > 0 then
+    local viejos = timers
+    timers = {}
+    for _, t in ipairs(viejos) do if not t.cancelled then programar(t, t.s) end end
+  end
+  local lista = colaFiel
+  colaFiel = {}
+  for _, t in ipairs(lista) do
+    if not t.cancelled then
+      if t.cuando <= NOW + 1e-6 then
+        local ok, e = pcall(t.fn, t)
+        if not ok then BANCO_ERROR("timer", e) end
+        if t.ticker and not t.cancelled then
+          t.veces = t.veces and (t.veces - 1) or nil
+          if not t.veces or t.veces > 0 then programar(t, t.intervalo) end
+        end
+      else
+        colaFiel[#colaFiel + 1] = t
+      end
+    end
+  end
+end
+function RELOJ_FIEL()
+  if fiel then return end
+  fiel = true
+  RELOJ_FIEL_ACTIVO = true
+  BANCO_RELOJ_REAL = true
+  C_Timer.After = function(s, fn) programar(nuevoTimer(fn), s) end
+  C_Timer.NewTimer = function(s, fn) return programar(nuevoTimer(fn), s) end
+  C_Timer.NewTicker = function(s, fn, veces)
+    local t = nuevoTimer(fn)
+    t.ticker, t.intervalo, t.veces = true, tonumber(s) or 0, tonumber(veces)
+    return programar(t, s)
+  end
+  local motor = CreateFrame("Frame", nil, UIParent)
+  motor:Show()
+  motor:SetScript("OnUpdate", function() correrFiel() end)
+  correrFiel()
+end
+-- Cuántos temporizadores esperan en el reloj fiel (para las pruebas).
+function RELOJ_FIEL_PENDIENTES()
+  local n = 0
+  for _, t in ipairs(colaFiel) do if not t.cancelled then n = n + 1 end end
+  return n
+end
+
 function RUN_TIMERS(n)
+  if fiel then
+    for _ = 1, n or 5 do
+      NOW = NOW + 1
+      pelearAlAzar()
+      correrFiel()
+      local Nu = rawget(_G, "AlfaNucleo")
+      local m = type(Nu) == "table" and type(Nu.Reloj) == "table" and Nu.Reloj.marco
+      if m then FIRE(m, "OnUpdate", 1) end
+    end
+    return
+  end
   for _ = 1, n or 5 do
+    pelearAlAzar()
     local list = timers
     timers = {}
     NOW = NOW + 1
@@ -301,10 +465,12 @@ function RUN_TIMERS(n)
   end
 end
 C_Timer = {
-  After = function(s, fn) timers[#timers + 1] = { fn = fn } end,
-  NewTimer = function(s, fn) local t = { fn = fn } t.Cancel = function(self) self.cancelled = true end t.IsCancelled = function(self) return self.cancelled end timers[#timers + 1] = t return t end,
-  NewTicker = function(s, fn) local t = { fn = fn, ticker = true } t.Cancel = function(self) self.cancelled = true end t.IsCancelled = function(self) return self.cancelled end timers[#timers + 1] = t return t end,
+  -- (1.5.6: cada uno guarda su espera, s, por si después se prende el reloj fiel)
+  After = function(s, fn) timers[#timers + 1] = { fn = fn, s = s } end,
+  NewTimer = function(s, fn) local t = { fn = fn, s = s } t.Cancel = function(self) self.cancelled = true end t.IsCancelled = function(self) return self.cancelled end timers[#timers + 1] = t return t end,
+  NewTicker = function(s, fn, veces) local t = { fn = fn, ticker = true, s = s, intervalo = tonumber(s) or 0, veces = tonumber(veces) } t.Cancel = function(self) self.cancelled = true end t.IsCancelled = function(self) return self.cancelled end timers[#timers + 1] = t return t end,
 }
+if os and os.getenv and os.getenv("BANCO_TEMPORIZADORES_REALES") then RELOJ_FIEL() end
 
 -- hooksecurefunc(table?, name, fn)
 function hooksecurefunc(t, name, fn)

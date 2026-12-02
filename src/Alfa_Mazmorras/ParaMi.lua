@@ -97,6 +97,15 @@ function Pm.DeJefe(key, jefe)
 	return out
 end
 
+-- 1.5.6 (N7): la línea de esto para la tarjeta de entrada (Vista.lua, M.Anunciar): al
+-- entrar sale una sola tarjeta y este aviso ya no sale aparte. -> texto | nil
+function Pm.ParaLaEntrada(key)
+	if not (key and activo()) or avisadas[key] then return nil end
+	local texto = Pm.Resumen(key)
+	if texto then avisadas[key] = true end
+	return texto
+end
+
 function Pm.Ver(key)
 	N.Set(ID, "meSirve", true)
 	local V = M.V

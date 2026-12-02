@@ -17,6 +17,8 @@
  "esquema": 5,
  "paquete": {
   "Botin.lua": 36377,
+  "Historia.lua": 2652,
+  "Indices.lua": 176451,
   "Mazmorras.lua": 77961,
   "Misiones.lua": 303625,
   "Objetos.lua": 469628,

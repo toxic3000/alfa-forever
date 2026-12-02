@@ -131,6 +131,8 @@ local function registrar()
 		id = CAPA, grupo = L["Mazmorras"], nombre = L["Entradas en el minimapa"], icono = ICONO, color = "dungeon",
 		ayuda = L["La entrada de cada mazmorra en el minimapa, en verde las que ya hiciste. El mapa del mundo ya las marca con «Entradas de mazmorras»."],
 		activa = true,
+		-- (1.5.6: es solo del minimapa: «Limpiar mapa» no la apaga; Capas.SOLO_MINIMAPA queda de respaldo)
+		minimapa = true,
 		alCambiar = function() pintarPronto() end,
 	})
 	registrada = id ~= nil

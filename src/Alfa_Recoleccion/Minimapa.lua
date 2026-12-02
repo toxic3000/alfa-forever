@@ -39,7 +39,8 @@ local quieto, acumulado = 0, 0
 local function activo()
 	if not N.Pines then return false end
 	if N.Get(ID, "minimapa") == false or N.Oculto() or R.dormido then return false end
-	if R.AlgunoVisible and not R.AlgunoVisible() then return false end
+	-- 1.5.6 (B1): lo que elegiste para el minimapa (el modo limpio es de los mapas)
+	if R.AlgunoVisible and not R.AlgunoVisible(true) then return false end
 	if not Minimap or not Minimap:IsVisible() then return false end
 	return not R.EnInstancia()
 end
@@ -101,7 +102,8 @@ local function dibujar(forzar)
 		return false
 	end
 	local C = N.Cliente
-	local c, px, py = C.PosicionJugador()
+	-- 1.5.6 (R8): una sola pregunta por cuadro para todo Alfa (N.MiPosicionMundo)
+	local c, px, py = (N.MiPosicionMundo or C.PosicionJugador)()
 	if not c then
 		if usados > 0 then ocultarTodo() end
 		return false

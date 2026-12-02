@@ -64,7 +64,7 @@ function B.Error(err)
 	local antes = avisadoEn[linea]
 	if antes and ahora - antes < REPETIR then
 		local Nu = rawget(_G, "AlfaNucleo")
-		if type(Nu) == "table" and type(Nu.AnotarError) == "function" then pcall(Nu.AnotarError, err) end
+		if type(Nu) == "table" and type(Nu.AnotarError) == "function" then pcall(Nu.AnotarError, err) end -- trampa: ok (es quien anota)
 		return
 	end
 	avisadoEn[linea] = ahora
@@ -87,4 +87,25 @@ function B.Protegido(fn)
 	return function(...) llamar(fn, ...) end
 end
 
-B.Publicar("Protegido", "LlamarProtegido")
+-- 1.5.6 (C2, caja negra): un pcall que no se traga la falla. Corre fn con sus
+-- argumentos y devuelve lo mismo que pcall (ok, ...); si falla, la anota en
+-- silencio (sin aviso, sin ventana y sin pasarla al juego: puede ser en plena
+-- pelea) en «/alfa errores», bajo «Fallas en silencio», con su clave, la
+-- primera línea, la versión, dónde estabas y cuántas veces
+-- (AlfaNucleo.AnotarSilencio, Alfa_Nucleo/Errores.lua). Para las piezas de Alfa
+-- que se llamaban con un pcall suelto; lo que envuelve una función del juego
+-- que puede no existir sigue con pcall.
+local function intentado(clave, ok, ...)
+	if not ok then
+		local Nu = rawget(_G, "AlfaNucleo")
+		local anotar = type(Nu) == "table" and rawget(Nu, "AnotarSilencio")
+		if type(anotar) == "function" then pcall(anotar, clave, (...)) end
+	end
+	return ok, ...
+end
+function B.Intentar(clave, fn, ...)
+	if fn == nil then return false end
+	return intentado(clave, pcall(fn, ...))
+end
+
+B.Publicar("Protegido", "LlamarProtegido", "Intentar")

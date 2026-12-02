@@ -46,10 +46,48 @@ local function dentro()
 	return N.SiJuego(IsInInstance)
 end
 
+-- 1.5.6 (B10): el mapa de la instancia donde estabas (GetInstanceInfo, 8.º valor).
+local mapaDeAdentro
+local function mapaInstancia()
+	local f = rawget(_G, "GetInstanceInfo")
+	if type(f) ~= "function" then return nil end
+	local r = { pcall(f) }
+	return r[1] and N.LeerNumero(r[9]) or nil
+end
+
+-- 1.5.6 (B10): ¿alguien de tu grupo sigue en esa instancia? (UnitPosition da el mapa
+-- en el que está cada quien; si no lo da, no se sabe y no frena).
+function Re.GrupoDentro(mapa)
+	mapa = tonumber(mapa) or mapaDeAdentro
+	local pos = rawget(_G, "UnitPosition")
+	if not (mapa and type(pos) == "function") then return false end
+	local banda = N.SiJuego(rawget(_G, "IsInRaid"))
+	local n = 0
+	local cuantos = rawget(_G, "GetNumGroupMembers")
+	if type(cuantos) == "function" then
+		local ok, v = pcall(cuantos)
+		n = ok and N.LeerNumero(v) or 0
+	end
+	for i = 1, banda and math.min(n, 40) or 4 do
+		local u = (banda and "raid" or "party") .. i
+		if N.SiJuego(rawget(_G, "UnitExists"), u) and not N.SiJuego(rawget(_G, "UnitIsUnit"), u, "player") then
+			local r = { pcall(pos, u) }
+			if r[1] and N.LeerNumero(r[5]) == mapa then return true end
+		end
+	end
+	return false
+end
+
+local function muerto() return N.SiJuego(rawget(_G, "UnitIsDeadOrGhost"), "player") end
+
 -- ¿Puedes reiniciar? Solo o como líder (el juego lo pide), fuera de la instancia.
+-- 1.5.6 (B10): y vivo, sin nadie de tu grupo todavía adentro (caíste, liberaste el
+-- espíritu y apareces afuera: tu grupo sigue en la mazmorra).
 function Re.Puede()
 	if enCombate() then return false, "combate" end
 	if dentro() then return false, "dentro" end
+	if muerto() then return false, "muerto" end
+	if N.SiJuego(rawget(_G, "IsInGroup")) and Re.GrupoDentro() then return false, "grupoDentro" end
 	if N.SiJuego(rawget(_G, "IsInGroup")) and not N.SiJuego(rawget(_G, "UnitIsGroupLeader"), "player") then return false, "grupo" end
 	local puede = rawget(_G, "CanShowResetInstances")
 	if type(puede) == "function" and not N.SiJuego(puede) then return false, "juego" end
@@ -62,6 +100,9 @@ local MOTIVO = {
 	dentro = "Sal de la mazmorra para reiniciarla.",
 	grupo = "En grupo, solo quien lo dirige puede reiniciar las mazmorras.",
 	juego = "Ahora no hay ninguna mazmorra que reiniciar.",
+	-- 1.5.6 (B10)
+	muerto = "Primero revive: tu grupo puede seguir adentro.",
+	grupoDentro = "Alguien de tu grupo sigue adentro: se puede reiniciar cuando todos salgan.",
 }
 
 function Re.Reiniciar()
@@ -113,6 +154,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 				nombre = ok and D.Legible(n) or nil
 			end
 			estaba = type(nombre) == "string" and nombre ~= "" and nombre or true
+			mapaDeAdentro = mapaInstancia() -- 1.5.6 (B10)
 			return
 		end
 		if estaba then

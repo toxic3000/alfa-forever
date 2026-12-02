@@ -242,6 +242,9 @@ function M.AplicarPreajuste(pre, callado)
 	d.preajuste = pre
 	d.mapa = M.Resolver(pre, d.izqSel == true)
 	d.rechazos = {}
+	-- 1.5.6 (B9): un preajuste que elegiste tú ya no lo cambia Alfa (M.Inicial y
+	-- M.RevisarPapel lo vuelven a marcar cuando lo puso Alfa).
+	d.preajusteAuto = nil
 	M.AplicarMapa()
 	if not callado then
 		N.Imprimir(string.format(L["Preajuste «%s» listo para tus clics."], M.NombrePreajuste(pre)))
@@ -277,9 +280,45 @@ function M.Inicial()
 	intentos = intentos + 1
 	if pre == "curar" and not hay and intentos < 3 then return false end
 	M.AplicarPreajuste(pre, true)
+	d.preajusteAuto = pre -- (1.5.6, B9: lo puso Alfa; si cambia tu papel, lo puede cambiar)
 	M.listo = true
 	return true
 end
+
+-- 1.5.6 (B9): el preajuste que puso Alfa sola (sin que tocaras nada) sigue a
+-- tu papel. Sin talentos al nivel 5 un paladín empieza curando; si al 10 pone
+-- sus puntos en Reprensión (o el grupo le da el papel de daño), sus clics
+-- pasan a «Solo beneficios»: izquierdo selecciona y derecho abre el menú. Lo
+-- que elegiste o cambiaste a mano, un mapa guardado o un preajuste de antes
+-- de la 1.5.6 no se tocan nunca. -> true si cambió
+function M.RevisarPapel()
+	local d = M.Datos()
+	local auto = d.preajusteAuto
+	if not auto or auto ~= d.preajuste or type(d.mapa) ~= "table" or d.mapaActivo then return false end
+	for _, e in pairs(d.mapa) do
+		if type(e) == "table" and not e.p then return false end
+	end
+	local nuevo = M.Recomendado()
+	if nuevo == auto then return false end
+	M.AplicarPreajuste(nuevo, true)
+	d.preajusteAuto = nuevo
+	local K = N.Kit
+	if K and K.Aviso then
+		K.Aviso({ id = "curacion.papel", icono = "ic-curacion", tono = "acento", duracion = 10, lya = false,
+			titulo = string.format(L["Tus clics de Curación: %s"], M.NombrePreajuste(nuevo)),
+			texto = nuevo == "curar" and L["Ahora curas: el clic izquierdo y el derecho curan a quien tienes bajo el ratón."]
+				or L["Ahora no curas: el clic izquierdo selecciona y el derecho abre el menú. Tus beneficios van con Mayús y Ctrl."],
+			accion = { texto = L["Ver mis clics"], alClic = function() N.Abrir(M.ID) end } })
+	end
+	return true
+end
+local function revisarPapel()
+	if not M.listo then return end
+	N.Una("curacion.papel", 2, function() M.RevisarPapel() end, { fueraDeCombate = true })
+end
+N.Evento("PLAYER_ROLES_ASSIGNED", revisarPapel)
+N.Evento("GROUP_ROSTER_UPDATE", revisarPapel)
+if N.Escuchar then N.Escuchar("ALFA_EQUIPO", revisarPapel) end
 
 ---------------------------------------------------------------------------
 -- Hechizo nuevo: ofrecerlo, nunca cambiarlo solo

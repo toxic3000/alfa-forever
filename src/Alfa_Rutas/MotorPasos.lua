@@ -17,6 +17,8 @@ local type, pairs, ipairs, tonumber, tostring, next = type, pairs, ipairs, tonum
 local format, concat, floor, sqrt, min = string.format, table.concat, math.floor, math.sqrt, math.min
 
 local function Cl() return N.Cliente end
+local ISLA = 2991 -- 1.5.6 (F3): la Isla Zephras, donde empieza el Skyborne (un mapa propio de Forever)
+P.ISLA = ISLA
 local function AD()
 	local d = rawget(_G, "AlfaDatos")
 	return (type(d) == "table" and d.Listo and d.Listo()) and d or nil
@@ -109,6 +111,10 @@ function P.LeerObjetivo(tok)
 		elseif c == "n" then a, b, x = resto:find("^n(%d+)", i) o.sinHacer = tonumber(x)
 		elseif c == "?" then a, b = i, i o.opcional = true
 		elseif c == "g" then a, b, x = resto:find("^g(%d+)", i) o.dialogo = tonumber(x)
+		elseif c == "v" then
+			-- 1.5.6 (G5): «S47v44,48=0,x,y,r»: caza ahí, criaturas de nivel 44 a 48
+			a, b, x, y = resto:find("^v(%d+),(%d+)", i)
+			if a then o.criaturas = { tonumber(x), tonumber(y) } end
 		end
 		if not b then o.raro = true break end
 		i = b + 1
@@ -499,6 +505,33 @@ local function aplica(o, cx)
 	return true
 end
 
+-- 1.5.6 (G7): «Habla con el maestro de vuelo» (un «ir» con un PNJ de vuelos) ya está hecho si
+-- conoces un vuelo a menos de VUELO_YD de ahí (N.Viaje sabe tus vuelos: AlfaCharDB.alfaViaje).
+-- Antes se cumplía solo al llegar, aunque ya lo tuvieras: 30 pasos de más por ruta.
+local VUELO_YD = 120
+local vuelos = { gen = nil, puntos = {} }
+local function vueloConocido(o)
+	local p = o.lugar
+	if not (p and p.c and p.wx and o.pnj) then return false end
+	local d = AD()
+	local i = d and d.Info and d.Info(o.pnj)
+	if not (i and i.es and i.es.vuelos) then return false end
+	if vuelos.gen ~= juego.gen then
+		vuelos.gen, vuelos.puntos = juego.gen, {}
+		local V = N.Viaje
+		local con = V and V.NodosConocidos and V.NodosConocidos()
+		for id in pairs(con or {}) do
+			local nd = V.Nodo and V.Nodo(id)
+			if nd and nd.c and nd.wx and nd.wy then vuelos.puntos[#vuelos.puntos + 1] = nd end
+		end
+	end
+	for _, nd in ipairs(vuelos.puntos) do
+		if nd.c == p.c and (nd.wx - p.wx) ^ 2 + (nd.wy - p.wy) ^ 2 <= VUELO_YD * VUELO_YD then return true end
+	end
+	return false
+end
+P.VueloConocido = vueloConocido
+
 -- estado de un objetivo: "hecha" | "abierta" | "pendiente" | "omitida" | "fallida" | "na", cur, max
 -- ("fallida", 1.5.1: una misión de tu registro que falló; detiene el paso como una abierta)
 -- (g = lo guardado de la guía, paso, j = su número; cx, el de P.Evaluar o nil)
@@ -507,7 +540,8 @@ local function estadoObjetivo(o, g, paso, j, cx)
 	if not ok then return "na", nil, nil, motivo end
 	local conMarcas
 	if cx then conMarcas = cx.marcas
-	else conMarcas = g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado))) end
+	else conMarcas = g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado))
+		or (type(g.fuera) == "table" and next(g.fuera))) end
 	if conMarcas then
 		local ks = paso.ks
 		if not ks then ks = {} paso.ks = ks end
@@ -515,6 +549,10 @@ local function estadoObjetivo(o, g, paso, j, cx)
 		if not k then k = paso.clave .. "#" .. j ks[j] = k end
 		if g.marcas[k] then return "hecha" end
 		if g.omitidos[k] then return "omitida" end
+		-- 1.5.6 (G2, «Ponerte al día»): fuera de tu camino (no se puede dentro de esta guía); si
+		-- tomas la misión o ya la entregaste, el objetivo vuelve solo
+		local fu = type(g.fuera) == "table" and g.fuera[k]
+		if fu and not (o.mision and (hecha(o.mision) or enMision(o.mision))) then return "omitida", nil, nil, "fuera" end
 		-- 1.5.5 (PL1): un material que ya juntaste cuando su paso quedó hecho sigue hecho
 		-- mientras sigas avanzando (gastarlo al fabricar no regresa la guía a ese paso)
 		local jt = type(g.juntado) == "table" and g.juntado[k]
@@ -597,6 +635,7 @@ local function estadoObjetivo(o, g, paso, j, cx)
 		if r and r >= n then return "hecha" end
 		return "abierta", r, n
 	end
+	if tipo == "ir" and o.pnj and vueloConocido(o) then return "hecha" end
 	-- ir, volar, barco, piedra, entrenar tu clase, fabricar sin objeto, nota: se logran
 	-- (MotorFlecha.lua) o se marcan a mano
 	return "abierta"
@@ -809,7 +848,8 @@ function P.Evaluar()
 	local cambio = false
 	local cx = CX
 	cx.d = AD() or false
-	cx.marcas = (g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado)))) and true or false
+	cx.marcas = (g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado))
+		or (type(g.fuera) == "table" and next(g.fuera)))) and true or false
 	cx.omitidos = (g and next(g.omitidos)) and g.omitidos or false
 	cx.omitidas = P.estado.omitidas
 	cx.oficio = oficio or false
@@ -1569,6 +1609,8 @@ local function texto(o, mapa)
 		local n = C and C.NombreOficio and C.NombreOficio(o.oficio) or L["tu oficio"]
 		return format(L["Sube %s a %d"], n, tonumber(o.rango) or 1)
 	elseif tipo == "subir" then
+		-- 1.5.6 (G5): con lugar (lo escribe el generador), la flecha te lleva a cazar ahí
+		if o.lugar then return format(L["Caza aquí hasta nivel %d"], tonumber(o.nivel) or 1) end
 		return format(L["Llega a nivel %d"], tonumber(o.nivel) or 1)
 	end
 	return L["Sigue la ruta"]
@@ -1603,10 +1645,38 @@ local function porQue(paso, o)
 			return M.Plural(#sig, L["Aquí la entregas y abre %d misión más."], L["Aquí la entregas y abre %d misiones más."])
 		end
 	end
+	-- 1.5.6 (G5): dónde cazar: el nivel de las criaturas y lo que tarda
+	if o.tipo == "subir" and o.lugar then
+		local n = P.NotaCaza(o, paso)
+		if n then return n end
+	end
 	local k = o.tipo == "piedra" and o.fijar and "fijar" or o.tipo
 	return POR[k] and L[POR[k]] or nil
 end
 P.PorQue = porQue
+
+-- 1.5.6 (G5): la línea de un paso de caza con lugar: «Criaturas de nivel 45 a 48 · unos 1 h 20 min»
+-- (el tiempo: lo que planeó el generador por tu factor). -> texto | nil
+function P.NotaCaza(o, paso)
+	local cr = type(o.criaturas) == "table" and o.criaturas
+	if not cr then return nil end
+	local min_ = paso and P.MinutosPaso and P.MinutosPaso(paso.indice)
+	local dur = min_ and N.Duracion and N.Duracion(min_ * 60, true)
+	local t = format(L["Criaturas de nivel %d a %d"], cr[1], cr[2])
+	if dur then t = t .. "  \194\183  " .. format(L["unos %s"], dur) end
+	return t
+end
+
+-- 1.5.6 (G4/G5): los minutos planeados de un paso de la guía activa (por tu factor), o nil.
+function P.MinutosPaso(i)
+	local a = G.Actual()
+	local seg = a and i and G.Segundos and G.Segundos(a.id)
+	local s = seg and seg[i]
+	if not s or s <= 0 then return nil end
+	local H = M.Hora
+	local f = H and H.Factor and H.Factor() or 1
+	return math.max(1, math.floor(s * f / 60 + 0.5))
+end
 
 -- espejo del motor viejo (puente 1.5.0; se va en la 1.5.2)
 -- 1.5.0 (oleada 3): la experiencia que falta para llegar al nivel `meta` | nil
@@ -1744,6 +1814,11 @@ function G.Vista(i)
 		if o.tipo == "subir" then
 			m.level = o.nivel
 			m.xpLeft = P.XPFalta(o.nivel)
+			-- 1.5.6 (G5): bajo «Caza aquí hasta nivel N», el nivel de las criaturas y lo que te toma
+			if o.lugar and e ~= "hecha" then
+				local nc = P.NotaCaza(o, paso)
+				if nc then m.note = (type(m.note) == "string" and m.note ~= "") and (m.note .. "\n" .. nc) or nc end
+			end
 		end
 		-- (1.5.5, PL1: un paso que solo trae notas se marca con su casilla: antes solo se podía omitir)
 		m.tickable = (o.tipo ~= "nota" or paso.hayNoNota == false) and e ~= "na"
@@ -1775,6 +1850,10 @@ function G.Vista(i)
 		actual = otra or delJuego or actual
 	end
 	local cab = metas[actual or 1]
+	-- 1.5.6 (F3): en la Isla Zephras (2991, donde empieza el Skyborne) la guía de nivel no te
+	-- saca de ahí: si lo de ahora queda en otro continente, el paso espera y dice por qué; la
+	-- flecha va a tus misiones de la isla (MotorFlecha.lua, G.Destino)
+	local isla = c == ISLA and cab and cab.mundo and cab.mundo.c and cab.mundo.c ~= ISLA and est == "vivo" or false
 	-- el título: quien está en todas (si se sabe su nombre) o lo de ahora
 	local titulo = paso.titulo
 	if not titulo then
@@ -1786,7 +1865,9 @@ function G.Vista(i)
 	end
 	v = {
 		indice = i, texto = titulo, tipo = cab and cab.tipo or nil, estado = est, objetivos = metas, metas = metas,
-		actual = actual, seccion = paso.seccion, nota = paso.nota, por = porQue(paso, cab and paso.objetivos[cab.indice]),
+		actual = actual, seccion = paso.seccion, nota = paso.nota,
+		por = isla and L["Estás en la Isla Zephras: termina aquí tus misiones. La guía sigue cuando salgas de la isla."]
+			or porQue(paso, cab and paso.objetivos[cab.indice]), isla = isla or nil,
 		mapa = cab and cab.mapa, x = cab and cab.x, y = cab and cab.y, clave = paso.clave, extra = paso.extra,
 		dialogo = paso.dialogo or (cab and paso.objetivos[cab.indice] and paso.objetivos[cab.indice].dialogo) or nil,
 		omitido = est == "omitido",
@@ -1795,7 +1876,9 @@ function G.Vista(i)
 		flecha = actual, primera = primera, desde = c and { c = c, x = x, y = y } or nil,
 		-- espejo
 		index = i, title = titulo, note = paso.nota, status = P_VIEJO[est], goals = metas,
-		current = (est == "vivo") and actual or nil, skipped = est == "omitido", live = ev.vivo, why = nil,
+		current = (est == "vivo") and actual or nil, skipped = est == "omitido", live = ev.vivo,
+		-- (1.5.6, F3: en la isla, el rastreador dice por qué el paso espera)
+		why = isla and L["Estás en la Isla Zephras: termina aquí tus misiones. La guía sigue cuando salgas de la isla."] or nil,
 	}
 	P.vistas[i] = v
 	return v

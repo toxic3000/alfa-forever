@@ -1,0 +1,12 @@
+{
+ "¿Recargar la interfaz?": "Recharger l’interface ?",
+ "El juego vuelve a cargar tus addons y verás la pantalla de carga unos segundos. Tus ajustes y tu avance se quedan como están.": "Le jeu recharge tes addons et tu verras l’écran de chargement quelques secondes. Tes réglages et ta progression restent tels quels.",
+ "%d falla en silencio": "%d échec silencieux",
+ "%d fallas en silencio": "%d échecs silencieux",
+ "%d bloqueo del juego": "%d action bloquée par le jeu",
+ "%d bloqueos del juego": "%d actions bloquées par le jeu",
+ "Las fallas en silencio son cosas que Alfa intentó y no salieron (no te avisó para no interrumpirte); los bloqueos, lo que el juego no le dejó hacer. Las dos le sirven a Toxic para arreglarlo.": "Les échecs silencieux sont des choses qu’Alfa a tentées sans succès (il ne t’a rien dit pour ne pas te déranger) ; les blocages, ce que le jeu ne l’a pas laissé faire. Les deux aident Toxic à corriger le problème.",
+ "Tus últimas entradas, medidas por el juego:": "Tes dernières connexions, mesurées par le jeu :",
+ "%s · Alfa %s: tardó %d ms en cargar y %d ms en arrancar": "%s · Alfa %s : %d ms pour charger et %d ms pour démarrer",
+ "su momento más pesado: %d ms (%s); %d momentos de más de 50 ms": "son moment le plus lourd : %d ms (%s) ; %d moments de plus de 50 ms"
+}

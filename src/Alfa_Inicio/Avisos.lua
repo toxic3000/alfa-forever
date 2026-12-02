@@ -309,6 +309,11 @@ function Aviso.Mostrar(spec)
 	if spec.clave ~= "prueba" and K.PorLya and K.PorLya({ titulo = spec.titulo,
 		texto = (spec.linea and spec.linea ~= "" and (spec.linea .. " ") or "") .. (spec.texto or ""),
 		acciones = spec.botones, duracion = spec.segundos }) then
+		-- 1.5.6 (N8): lo urgente dicho por Lya conserva su sonido («¡Repara tu
+		-- equipo!» salía mudo y con la misma cara que un chiste de salchichas).
+		if spec.sonido and N.Get("inicio", "sonido") and N.Sonar then
+			N.Sonar(spec.tipo == "peligro" and "peligro" or "importante", spec.tipo == "peligro" and 1 or 2)
+		end
 		avisarCierre(spec)
 		return
 	end

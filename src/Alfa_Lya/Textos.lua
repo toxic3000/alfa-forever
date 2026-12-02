@@ -1928,7 +1928,7 @@ M.EN = {
 	["Solo hay que llevar el recado. ¡Fácil, como pedirme una salchicha!"] = "Just deliver the message. Easy, like asking me for a sausage!",
 	["Un paseíto y unas palabras. Así también se hace manada."] = "A little walk and a few words. That's how a pack is made too.",
 	["¿Me cuentas de qué va una misión?"] = "Can you tell me what a quest is about?",
-	["Al tomar una misión te la resumo en dos líneas, a mi modo: qué hay que hacer y un consejito. La historia completa sigue en «Historias»."] = "When you take a quest I sum it up in two lines, my way: what to do and a little tip. The full story is still in \"Stories\".",
+	["Al tomar una misión, de vez en cuando te doy un consejito a mi modo; lo que hay que hacer ya lo dice tu guía. La historia completa sigue en «Historias»."] = "When you take a quest, now and then I give you a little tip, my way; what to do is already in your guide. The full story is still in \"Stories\".",
 	-- 1.3.0: Lya y tu mascota (Mascota.lua)
 	["¡Hola, %s! Familia %s y de buena casta. Tú y yo vamos a cuidar a nuestro alfa."] = "Hi, %s! A %s, and a fine one. You and I will look after our alpha.",
 	["Mira quién llegó: %s, de la familia %s. Nos vamos a llevar bien... casi siempre."] = "Look who's here: %s, a %s. We'll get along... most of the time.",
@@ -1978,7 +1978,7 @@ M.EN = {
 	["Las Lyas de tu grupo"] = "The Lyas in your group",
 	["Si alguien de tu grupo también trae Alfa, sus Lyas se saludan y a veces platican. Poquito y nunca en combate."] = "If someone in your group also has Alfa, your Lyas greet each other and sometimes chat. Just a little, and never in combat.",
 	["Tus misiones en su voz"] = "Your quests in her voice",
-	["Al tomar una misión, Lya te la resume en dos líneas: qué hay que hacer y un consejito suyo."] = "When you take a quest, Lya sums it up in two lines: what to do and a little tip of hers.",
+	["Al tomar una misión, de vez en cuando Lya te da un consejito suyo. Lo que hay que hacer ya lo dice tu guía."] = "When you take a quest, now and then Lya gives you a little tip of hers. What to do is already in your guide.",
 	["Lya y tu mascota"] = "Lya and your pet",
 	["Lya saluda a tu mascota y, si eres cazador, te avisa cuando tiene hambre o está triste."] = "Lya greets your pet and, if you're a hunter, tells you when it's hungry or unhappy.",
 	["Cada lunes, tres retos chiquitos con su salchicha de premio. Tu avance sale arriba, en esta página."] = "Every Monday, three little challenges with a prize sausage. Your progress shows above, on this page.",
@@ -2304,6 +2304,9 @@ M.EN["Tú eliges cuánto te platico: «Acompáñame», «Lo importante» o «Cua
 
 -- 1.5.1: «Lo nuevo para ti» de la 1.5.1
 M.EN["La flecha te sigue aunque la escondas, ya no se regresa sola cuando pides el siguiente lugar y busca su camino sin tropezarse."] = "The arrow keeps track of you even when hidden, no longer snaps back when you ask for the next spot, and finds its path without stumbling."
+M.EN["Sin congelones de primera vez: la primera misión, el primer comerciante y la Enciclopedia ya no traban el juego."] = "No more first-time freezes: your first quest, the first vendor and the Encyclopedia no longer hitch the game."
+M.EN["Tu guía de nivel ya no te manda a lo imposible y te dice dónde cazar; si la abres a medio camino, «Ponerte al día» la acomoda."] = "Your leveling guide no longer sends you to the impossible and tells you where to hunt; if you open it halfway, \"Catch up\" sorts it out."
+M.EN["Las mazmorras de Forever ya no salen vacías: aprendo sus jefes y su botín mientras las juegas."] = "Forever's dungeons are no longer empty: I learn their bosses and loot while you play them."
 M.EN["La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano de verdad: al salir de una ciudad ya no rodea."] = "The arrow, the map and the tracker show the same distance and take you to what's truly nearest: no more detours out of a city."
 M.EN["Nueva guía «Pesca 1-300»: dónde pescar con tu habilidad, la caña, los cebos y cómo subir de rango."] = "New \"Fishing 1-300\" guide: where to fish with your skill, the pole, lures and how to rank up."
 M.EN["Las guías de oficio piden los materiales receta por receta, saben dónde se consigue cada cosa y ya no dan por aprendido un rango que no tienes."] = "Profession guides ask for materials recipe by recipe, know where each thing comes from and no longer mark a rank you don't have as learned."
@@ -2319,4 +2322,7 @@ M.EN["El mapa trae los servicios de tu zona, los pasos que siguen con su número
 M.EN["Si una misión falla te aviso y te llevo a tomarla otra vez; y en el rastreador ya marcas una meta con un clic."] = "If a quest fails I'll tell you and take you to pick it up again; and on the tracker you can check off a goal with one click."
 M.EN["En la ventana de tu oficio, «Siguiente de mi guía» te señala la receta que te toca."] = "In your profession window, \"Next in my guide\" points out the recipe you're on."
 
+
+-- 1.5.6 (equipo ruido): lo nuevo para ti (LoNuevo.lua)
+M.EN["Ahora te hablo menos y mejor: ya no te repito el objetivo de cada misión, mi aullido respeta tus sonidos y cada rincón te lo anuncio una vez cada media hora."] = "Now I talk less and better: I no longer repeat each quest's objective, my howl respects your sound settings and I announce each spot once every half hour."
 M.L = AlfaNucleo.Textos(M.EN)

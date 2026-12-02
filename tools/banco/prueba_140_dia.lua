@@ -747,5 +747,12 @@ step("salir", function()
   FIRE_EVENT("PLAYER_LOGOUT")
 end)
 
+-- 1.5.6 (C4): con BANCO_PELEA=azar (tools/prueba.py la corre así también), cuántas
+-- veces entró y salió de pelea el banco a media tarea.
+if rawget(_G, "PELEA_AZAR") then
+  if PELEA_AZAR_FIN then PELEA_AZAR_FIN() end
+  print(("PRUEBA: pelea al azar, %d entradas y salidas, %d avisos, %d bloqueos"):format(PELEA_CAMBIOS or 0,
+    PELEA_AVISOS or 0, #(rawget(_G, "BLOQUEOS_BANCO") or {})))
+end
 print(("PRUEBA: 1.4.0 un día de juego, %d pasos, %d errores"):format(pasos, #ERRORS))
 print("errors: " .. #ERRORS)

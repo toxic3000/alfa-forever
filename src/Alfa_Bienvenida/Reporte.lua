@@ -270,6 +270,18 @@ local function renglones(t)
 				pon(cortar(format("  %dx %s en %s (%s)", x.count or 1, plano(x.fn), tostring(x.addon or "?"), tostring(x.where or x.at or "?")), MAX_LINEA), 4)
 			end
 		end
+		-- 1.5.6 (C2): lo que falló dentro de un N.Intentar sin avisar (Errores.lua).
+		local ok3, s = pcall(function() return N.FallasEnSilencio and N.FallasEnSilencio() end)
+		s = ok3 and type(s) == "table" and s or {}
+		if #s > 0 then
+			pon(format("Fallas en silencio: %d", #s))
+			for i = #s, math.max(1, #s - 2), -1 do
+				local x = s[i]
+				if type(x) == "table" then
+					pon(cortar(format("  %dx [%s] %s: %s", tonumber(x.n) or 1, tostring(x.v or "?"), tostring(x.clave or "?"), plano(x.msg)), MAX_LINEA), 4)
+				end
+			end
+		end
 	end
 	-- Los módulos, el modo, la memoria y los otros addons (Alfa_Nucleo/Informe.lua).
 	local otros = false

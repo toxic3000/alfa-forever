@@ -149,8 +149,51 @@ function Us.Grupo(padre)
 end
 
 -- Lo que cambias tú (un clic en una ventana de Alfa).
+-- 1.5.6 (B1): un clic que mueve muchos ajustes a la vez (el modo limpio del mapa,
+-- restablecer una página, un perfil) es UNA decisión, no 25 usos: antes «Limpiar
+-- mapa» llenaba la tarjeta con capas que nunca tocaste. Dos frenos:
+--   * quien cambia en lote lo dice: N.Emitir("ALFA_CAMBIO_MASIVO", true, clave)
+--     ... N.Emitir("ALFA_CAMBIO_MASIVO", false); mientras, solo cuenta `clave`
+--     (lo que de verdad decidiste, como mundo.limpio);
+--   * y por si alguien no lo dice: lo de un mismo cuadro se junta, y más de LOTE
+--     claves en un cuadro no cuentan.
+Us.LOTE = 5
+local callado, principal = 0, nil
+local lote, enLote, nLote, programado = {}, {}, 0, false
+
+local function cerrarLote()
+	programado = false
+	local n = nLote
+	if n <= Us.LOTE then
+		for i = 1, n do Us.Anotar(lote[i]) end
+	end
+	for i = 1, n do
+		enLote[lote[i]] = nil
+		lote[i] = nil
+	end
+	nLote = 0
+end
+
+N.Escuchar("ALFA_CAMBIO_MASIVO", function(si, clave)
+	if si then
+		callado = callado + 1
+		if callado == 1 then principal = type(clave) == "string" and clave or nil end
+	elseif callado > 0 then
+		callado = callado - 1
+		if callado == 0 then principal = nil end
+	end
+end)
+
 N.Escuchar("SETTING_CHANGED", function(path)
 	if type(path) ~= "string" or path == "" then return end
+	if callado > 0 and path ~= principal then return end
 	if not (N.PidioJugador and N.PidioJugador()) then return end
-	Us.Anotar(path)
+	if enLote[path] then return end
+	enLote[path] = true
+	nLote = nLote + 1
+	lote[nLote] = path
+	if not programado then
+		programado = true
+		if N.Despues then N.Despues(0, cerrarLote) else cerrarLote() end
+	end
 end)

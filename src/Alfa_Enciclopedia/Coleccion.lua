@@ -448,8 +448,10 @@ local function completar(c, C, kind)
 	if c.n >= desde then c.kinds[#c.kinds + 1] = { desde, c.n, "mountspell" } end
 end
 
-M.TIPO.montura.completar = function(c, C) completar(c, C, "mount") end
-M.TIPO.mascota.completar = function(c, C) completar(c, C, "pet") end
+-- (1.5.6: devuelve lo de completar: false = le falta, sigue en el próximo cuadro; antes se perdía y
+-- se armaba todo en un solo paso)
+M.TIPO.montura.completar = function(c, C) return completar(c, C, "mount") end
+M.TIPO.mascota.completar = function(c, C) return completar(c, C, "pet") end
 
 ---------------------------------------------------------------------------
 -- Filtros de la lista

@@ -200,6 +200,11 @@ local function nuevoPin()
 	return f
 end
 
+-- 1.5.6 (R5): pines nuevos por cuadro, a lo más; los demás, en el cuadro que sigue
+-- (la primera vez que se acerca el mapa con la recolección, ~300 de golpe eran un tirón).
+local CREAR_POR_CUADRO = 60
+local creados, faltaron, tope = 0, false, nil
+
 local function tomar(capa, i)
 	local deCapa = usados[capa]
 	if not deCapa then
@@ -211,7 +216,15 @@ local function tomar(capa, i)
 		f.amVisto = true
 		return f, false
 	end
-	f = table.remove(libres) or nuevoPin()
+	f = table.remove(libres)
+	if not f then
+		if tope and creados >= tope then
+			faltaron = true
+			return nil
+		end
+		creados = creados + 1
+		f = nuevoPin()
+	end
 	f.amVisto = true
 	deCapa[i] = f
 	enUso = enUso + 1
@@ -412,65 +425,207 @@ local function terminarEnlaces()
 end
 function Mc.Enlaces() return nEnlaces end -- (para el banco)
 
--- Una capa en la vista; n: los pines puestos hasta ahora. -> n
+-- 1.5.6 (B3): de la vista ahora, la cuenta de mundo (0..1) a la vista: x = u * sx + ox
+-- (lo mismo que aVista, sin una llamada por pin: con miles de nodos se nota).
+local sx, sy, ox, oy, vwAhora, vhAhora = 1, 1, 0, 0, 1, 1
+local function medirVista()
+	local o = vistaAhora
+	local a = Lz.Ahora and Lz.Ahora()
+	sx, sy = W * o.k, H * o.k
+	if a and a.ox and a.k == o.k then
+		ox, oy = a.ox, a.oy
+	else
+		ox, oy = o.vw / 2 - o.cu * sx, o.vh / 2 - o.cv * sy
+	end
+	vwAhora, vhAhora = o.vw, o.vh
+end
+
+-- Un pin a la vista: lo viste (una vez por pin y tamaño) y lo pone. n: los puestos.
+local function ponerPin(nombre, pines, i, x, y, tam)
+	anotar(x, y)
+	local p = pines[i]
+	local f, nuevo = tomar(nombre, i)
+	if not f then return end -- (en el cuadro que sigue: CREAR_POR_CUADRO)
+	if nuevo or f.amPin ~= p or f.amZ ~= tam then
+		-- Un pin que falla al vestirse se esconde y se avisa una vez:
+		-- nunca deja el mapa a medias al moverlo.
+		local ok, err = pcall(vestir, f, p, (tonumber(p.size) or 16) / 16 * tam)
+		if ok then
+			f.amPin, f.amZ = p, tam
+		else
+			f.amPin, f.amZ = nil, nil
+			f:Hide()
+			if not avisoPin and geterrorhandler then
+				avisoPin = true
+				geterrorhandler()(err)
+			end
+		end
+	end
+	if f.amPin then
+		-- (1.5.6: el nombre existe solo en los pines que tienen uno: Pn.Parte)
+		local conNombre = p.etiqueta ~= nil and zAhora >= NOMBRES_PIN
+		local fs = f.nombre
+		if fs and fs:IsShown() ~= conNombre then fs:SetShown(conNombre) end
+		poner(f, x, y)
+	end
+end
+
+local function esFijo(nombre, p)
+	return SIEMPRE[nombre] or (type(p) == "table" and (p.amMarcador or (tonumber(p.priority) or 0) >= 3)) or false
+end
+
+-- Una capa entera en la vista (lo esencial, lo que sale siempre). -> n
 local function dibujarCapa(nombre, desde, z, tam, n)
 	local c = puntos(nombre)
 	dibujadas[nombre] = c and c.pines or false
 	if z < desde or n > MAX_PINES then return n end
 	if not c then return n end
 	enlazar(nombre, c)
-	local pines = c.pines
+	local pines, cu, cv = c.pines, c.u, c.v
+	local x1, y1 = vwAhora + 12, vhAhora + 12
 	for i = 1, #pines do
-		local u = c.u[i]
+		local u = cu[i]
 		if u then
-			local x, y = aVista(u, c.v[i])
-			local p0 = pines[i]
-			local fijo = SIEMPRE[nombre] or (type(p0) == "table" and (p0.amMarcador or (tonumber(p0.priority) or 0) >= 3))
-			if dentro(x, y, 12) and (fijo or not encimado(x, y)) then
-				anotar(x, y)
+			local x, y = u * sx + ox, cv[i] * sy + oy
+			if x >= -12 and y >= -12 and x <= x1 and y <= y1 and (esFijo(nombre, pines[i]) or not encimado(x, y)) then
 				n = n + 1
 				if n > MAX_PINES then return n end
-				local p = pines[i]
-				local f, nuevo = tomar(nombre, i)
-				if nuevo or f.amPin ~= p or f.amZ ~= tam then
-					-- Un pin que falla al vestirse se esconde y se avisa una vez:
-					-- nunca deja el mapa a medias al moverlo.
-					local ok, err = pcall(vestir, f, p, (tonumber(p.size) or 16) / 16 * tam)
-					if ok then
-						f.amPin, f.amZ = p, tam
-					else
-						f.amPin, f.amZ = nil, nil
-						f:Hide()
-						if not avisoPin and geterrorhandler then
-							avisoPin = true
-							geterrorhandler()(err)
-						end
-					end
-				end
-				if f.amPin then
-					local conNombre = p.etiqueta ~= nil and zAhora >= NOMBRES_PIN
-					if f.nombre:IsShown() ~= conNombre then f.nombre:SetShown(conNombre) end
-					poner(f, x, y)
-				end
+				ponerPin(nombre, pines, i, x, y, tam)
 			end
 		end
 	end
 	return n
 end
 
+---------------------------------------------------------------------------
+-- 1.5.6 (B3): el tope de pines se reparte entre las capas
+---------------------------------------------------------------------------
+-- Antes, de cerca, el tope (MAX_PINES) se llenaba en el orden de la lista: con
+-- hierbas y minería, las hierbas se comían todo y salían 0 minerales. Ahora, tras lo
+-- que sale siempre (el destino, tus marcadores, lo de prioridad alta), cada capa a
+-- la vista tiene su parte: las chicas (vuelos, salidas, posadas) salen enteras y lo
+-- que sobra se reparte igual entre las grandes, y en cada una primero lo que queda
+-- más cerca del centro de la vista (anillos de igual área: sin ordenar, sin basura).
+local ANILLOS = 16
+local porCapa = {}            -- nombre -> { nombre, i = {}, x = {}, y = {}, a = {}, sig = {}, k, c, orden }
+local reparto, nReparto = {}, 0
+local cabeza, cola = {}, {}
+
+local function juntar(nombre, desde, z, tam, n, orden)
+	local c = puntos(nombre)
+	dibujadas[nombre] = c and c.pines or false
+	if z < desde or not c then return n end
+	enlazar(nombre, c)
+	local pc = porCapa[nombre]
+	if not pc then
+		pc = { nombre = nombre, i = {}, x = {}, y = {}, a = {}, sig = {} }
+		porCapa[nombre] = pc
+	end
+	local pines, cu, cv = c.pines, c.u, c.v
+	local x1, y1 = vwAhora + 12, vhAhora + 12
+	local mx, my = vwAhora / 2, vhAhora / 2
+	local tope = (mx + 12) * (mx + 12) + (my + 12) * (my + 12)
+	local k = 0
+	for i = 1, #pines do
+		local u = cu[i]
+		if u then
+			local x, y = u * sx + ox, cv[i] * sy + oy
+			if x >= -12 and y >= -12 and x <= x1 and y <= y1 then
+				if esFijo(nombre, pines[i]) then
+					-- lo fijo, ya mismo (como antes: sin cuota y aunque quede encima de otro)
+					if n < MAX_PINES then
+						n = n + 1
+						ponerPin(nombre, pines, i, x, y, tam)
+					end
+				else
+					k = k + 1
+					local dx, dy = x - mx, y - my
+					local a = floor((dx * dx + dy * dy) / tope * ANILLOS)
+					pc.i[k], pc.x[k], pc.y[k], pc.a[k] = i, x, y, a < ANILLOS and a or ANILLOS - 1
+				end
+			end
+		end
+	end
+	if k > 0 then
+		pc.k, pc.c, pc.orden = k, c, orden
+		nReparto = nReparto + 1
+		reparto[nReparto] = pc
+	end
+	return n
+end
+
+local function antesReparto(a, b)
+	if a.k ~= b.k then return a.k < b.k end
+	return a.orden < b.orden
+end
+
+-- Los `cuota` pines más cerca del centro de una capa (los encimados no cuentan). -> cuántos
+local function dibujarCercanos(nombre, pc, cuota, tam)
+	local pines = pc.c.pines
+	local k, puestos = pc.k, 0
+	if k <= cuota then
+		for j = 1, k do
+			local x, y = pc.x[j], pc.y[j]
+			if not encimado(x, y) then
+				puestos = puestos + 1
+				ponerPin(nombre, pines, pc.i[j], x, y, tam)
+			end
+		end
+		return puestos
+	end
+	for r = 0, ANILLOS - 1 do cabeza[r], cola[r] = nil, nil end
+	local sig, an = pc.sig, pc.a
+	for j = 1, k do
+		local r = an[j]
+		sig[j] = nil
+		if cola[r] then sig[cola[r]] = j else cabeza[r] = j end
+		cola[r] = j
+	end
+	for r = 0, ANILLOS - 1 do
+		local j = cabeza[r]
+		while j do
+			local x, y = pc.x[j], pc.y[j]
+			if not encimado(x, y) then
+				puestos = puestos + 1
+				ponerPin(nombre, pines, pc.i[j], x, y, tam)
+				if puestos >= cuota then return puestos end
+			end
+			j = sig[j]
+		end
+	end
+	return puestos
+end
+
+local function repartir(n, tam)
+	if nReparto > 1 then table.sort(reparto, antesReparto) end
+	local resto, quedan = MAX_PINES - n, nReparto
+	for m = 1, nReparto do
+		local pc = reparto[m]
+		reparto[m] = nil
+		if resto > 0 then
+			local cuota = floor(resto / quedan)
+			if cuota < 1 then cuota = 1 end
+			local puestos = dibujarCercanos(pc.nombre, pc, cuota, tam)
+			resto = resto - puestos
+			n = n + puestos
+		end
+		quedan = quedan - 1
+	end
+	nReparto = 0
+	return n
+end
+Mc.ANILLOS = ANILLOS
+
 local function dibujarMotor(z, tam)
 	local n = 0
 	nEnlaces = 0
 	despejar(tam)
-	-- De arriba abajo: si se llega a MAX_PINES, se cortan las de abajo (servicios,
-	-- misiones) y nunca el destino, la muerte o tus marcadores. Lo que queda
-	-- encima lo decide p.priority (vestir), no el orden en que se dibujan.
-	-- Las capas de otros módulos que publican sus pines en N.Pines con el
-	-- mismo id (o el de `pines`) también salen aquí, desde su `zoom`.
-	-- 1.5.1: primero tus marcadores (y lo esencial de otros módulos), luego las capas de aquí
-	-- (el destino, tu cuerpo, la ruta, los vuelos...) y al final las demás de otros módulos.
-	-- Antes los módulos iban primero: de cerca, cientos de hierbas y minerales llenaban el
-	-- tope y el destino o tu cuerpo ya no salían.
+	medirVista()
+	-- Lo que sale siempre, de arriba abajo: tus marcadores (y lo esencial de otros
+	-- módulos) y lo de aquí que nunca se corta (el destino, tu cuerpo, la ruta, los pasos
+	-- que siguen). Lo que queda encima lo decide p.priority (vestir), no el orden.
+	-- Las capas de otros módulos que publican sus pines en N.Pines con el mismo id (o el
+	-- de `pines`) también salen aquí, desde su `zoom`.
 	local Capas = M.Capas
 	local modulos = Capas.Modulos()
 	for i = #modulos, 1, -1 do
@@ -481,13 +636,26 @@ local function dibujarMotor(z, tam)
 	end
 	for i = #CAPAS_MOTOR, 1, -1 do
 		local def = CAPAS_MOTOR[i]
-		n = dibujarCapa(def[1], def[2], z, tam, n)
+		if SIEMPRE[def[1]] then n = dibujarCapa(def[1], def[2], z, tam, n) end
+	end
+	-- 1.5.6 (B3): las demás (las de aquí y las de otros módulos) se reparten el tope.
+	local orden = 0
+	for i = #CAPAS_MOTOR, 1, -1 do
+		local def = CAPAS_MOTOR[i]
+		if not SIEMPRE[def[1]] then
+			orden = orden + 1
+			n = juntar(def[1], def[2], z, tam, n, orden)
+		end
 	end
 	for i = #modulos, 1, -1 do
 		local e = modulos[i]
 		local nombre = e.pines or e.id
-		if not e.esencial and Capas.Activa(e) and not EN_MOTOR[nombre] then n = dibujarCapa(nombre, e.zoom or 2, z, tam, n) end
+		if not e.esencial and Capas.Activa(e) and not EN_MOTOR[nombre] then
+			orden = orden + 1
+			n = juntar(nombre, e.zoom or 2, z, tam, n, orden)
+		end
 	end
+	repartir(n, tam)
 	terminarEnlaces()
 end
 
@@ -1047,9 +1215,21 @@ N.Evento("GROUP_ROSTER_UPDATE", function()
 end)
 N.Evento("PLAYER_ENTERING_WORLD", function() lista = nil end)
 
+-- 1.5.6 (L5): con «Tu grupo» de La Jauría a la vista (manada.grupo, Alfa_Manada/Mapa.lua:
+-- el mismo compañero, con su nombre y su clic para seguirlo), el punto de aquí sobraba:
+-- cada uno salía dos veces. Sin esa capa (apagada, el modo limpio, sin La Jauría), el punto.
+local function grupoDeLaManada()
+	local Capas = M.Capas
+	local e = Capas and Capas.PorId and Capas.PorId("manada.grupo")
+	if not (e and Capas.Activa(e)) then return false end
+	local p = capaDe("manada.grupo")
+	return type(p) == "table" and #p > 0
+end
+Mc.GrupoDeLaManada = grupoDeLaManada
+
 local function dibujarGrupo()
 	local n = 0
-	local on = N.Ajuste("mundo.grupo") ~= false
+	local on = N.Ajuste("mundo.grupo") ~= false and not grupoDeLaManada()
 	if on then
 		-- Sin UnitIsUnit ni UnitExists: en una banda tu propio punto queda bajo
 		-- tu flecha, y el juego no da posición de quien no está (ni valores
@@ -1229,7 +1409,9 @@ end
 function Mc.Zoom() return zAhora end
 
 -- Tras cada cambio de la vista (mover, zoom, tamaño).
-function Mc.Colocar(cu, cv, k, vw, vh, z)
+-- porCuadro (1.5.6): el mapa de Alfa abierto crea a lo más CREAR_POR_CUADRO pines nuevos
+-- por cuadro (Ventana.lua lo pide); sin él, todos de una vez (el banco).
+function Mc.Colocar(cu, cv, k, vw, vh, z, porCuadro)
 	if not encima then return end
 	W, H = Lz.Tamano()
 	local o = vistaAhora or {}
@@ -1238,6 +1420,7 @@ function Mc.Colocar(cu, cv, k, vw, vh, z)
 	zAhora = z
 	local tam = TAM.lejos + (TAM.cerca - TAM.lejos) * rampa(z, 2, 16)
 	tam = floor(tam * 2 + 0.5) / 2
+	creados, faltaron, tope = 0, false, porCuadro and CREAR_POR_CUADRO or nil
 	paso(dibujarEtiquetas, z)
 	paso(dibujarMotor, z, tam)
 	paso(soltarSinVer)
@@ -1246,13 +1429,48 @@ function Mc.Colocar(cu, cv, k, vw, vh, z)
 	paso(dibujarYo)
 end
 
--- Alguna capa cambió (o se mostró u ocultó) desde que se dibujó.
-local function capasCambiaron()
-	local function cambio(nombre)
-		local p = capaDe(nombre)
-		if type(p) ~= "table" then p = false end
-		return p ~= dibujadas[nombre]
+-- 1.5.6 (R5): faltaron pines por crear (CREAR_POR_CUADRO): el cuadro que sigue los pone
+-- (solo los pines, con la vista de ahora: Ventana.lua lo llama en su OnUpdate). -> true si hizo algo
+function Mc.Completar()
+	local o = vistaAhora
+	if not (faltaron and o and encima) then return false end
+	Mc.Colocar(o.cu, o.cv, o.k, o.vw, o.vh, o.z, true)
+	return true
+end
+function Mc.Faltaron() return faltaron end -- (para el banco)
+function Mc.CreadosUltimo() return creados end -- (para el banco: pines nuevos en el último Colocar)
+-- (para el banco) los pines a la vista de una capa en el mapa de Alfa: cuántos, y sus
+-- lugares en la vista ({ x, y, ... } plano); y lo que esa capa tenía para repartir.
+function Mc.Dibujados(nombre)
+	local n, lugares = 0, {}
+	for _, f in pairs(usados[nombre] or {}) do
+		if f:IsShown() and f.amPin then
+			n = n + 1
+			local k = #lugares
+			lugares[k + 1] = f.amX
+			lugares[k + 2] = f.amY
+		end
 	end
+	return n, lugares
+end
+function Mc.Reparto(nombre) return porCapa[nombre] end
+
+-- Alguna capa cambió (o se mostró u ocultó) desde que se dibujó.
+-- 1.5.6 (R5): vacía antes y vacía ahora no es un cambio (una capa que se vuelve a
+-- publicar sin nada ya no recoloca el mapa entero cada segundo).
+local function vacia(p) return not p or (type(p) == "table" and #p == 0) end
+local function cambio(nombre)
+	local p = capaDe(nombre)
+	if type(p) ~= "table" then p = false end
+	local antes = dibujadas[nombre]
+	if p == antes then return false end
+	if vacia(p) and vacia(antes) then
+		dibujadas[nombre] = p
+		return false
+	end
+	return true
+end
+local function capasCambiaron()
 	for _, def in ipairs(CAPAS_MOTOR) do
 		if cambio(def[1]) then return true end
 	end
@@ -1272,7 +1490,7 @@ function Mc.Latido()
 	if not (encima and vistaAhora) then return end
 	local o = vistaAhora
 	if capasCambiaron() then
-		Mc.Colocar(o.cu, o.cv, o.k, o.vw, o.vh, o.z)
+		Mc.Colocar(o.cu, o.cv, o.k, o.vw, o.vh, o.z, true)
 		return
 	end
 	paso(dibujarGrupo)

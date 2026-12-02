@@ -43,7 +43,7 @@ end
 local function yo()
 	local C = N.Cliente
 	if not (C and type(C.PosicionJugador) == "function") then return nil end
-	local ok, c, x, y = pcall(C.PosicionJugador)
+	local ok, c, x, y = pcall(M.MiMundo) -- (1.5.6, R8: una vez por cuadro)
 	if not ok then return nil end
 	c, x, y = numero(c), numero(x), numero(y)
 	if not (c and x and y) then return nil end

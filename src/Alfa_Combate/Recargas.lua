@@ -47,6 +47,18 @@ function Rg.Minimo()
 	return max(30, min(300, v))
 end
 
+-- 1.5.6 (COM-C11): la barra tenía techo cero: la piedra de hogar, Imposición de
+-- manos o Reencarnación eran un «59:12» bajo tu personaje hasta por una hora.
+-- Ahora: hasta 30 min (Temeridad, Muro de escudo y Renacer, de 30, sí: son de
+-- pelea) y nunca lo de viajar (la piedra de hogar, Retorno astral). Lo demás
+-- se ve en la página de Combate, con lo que le falta.
+Rg.MAXIMO = 1800
+Rg.VIAJE = { [8690] = true, [556] = true } -- Piedra de hogar, Retorno astral
+function Rg.EnBarra(dur, id)
+	if id and Rg.VIAJE[id] then return false end
+	return type(dur) == "number" and dur <= Rg.MAXIMO
+end
+
 ---------------------------------------------------------------------------
 -- Lo que falta de una recarga
 ---------------------------------------------------------------------------
@@ -144,7 +156,7 @@ end
 
 local function crear()
 	if f then return f end
-	f = M.Marco("Recargas", L["Recargas largas"], TAM * 4 + ESP.xs * 3, TAM, { "CENTER", "CENTER", 0, -262 })
+	f = M.Marco("Recargas", L["Recargas largas"], TAM * 4 + ESP.xs * 3, TAM, { "CENTER", "CENTER", 0, -272 }) -- 1.5.6 (N5): bajo la barra de golpe
 	f.cuadros = {}
 	f:Hide()
 	return f
@@ -173,7 +185,7 @@ local function pintar()
 	local ahora = GetTime()
 	for nombre, x in pairs(activas) do
 		local falta = Rg.Falta(x.id)
-		if falta == 0 or ahora > x.inicio + x.dur + 1 or Rg.Oculta(nombre) then activas[nombre] = nil
+		if falta == 0 or ahora > x.inicio + x.dur + 1 or Rg.Oculta(nombre) or not Rg.EnBarra(x.dur, x.id) then activas[nombre] = nil
 		elseif falta then x.inicio, x.dur = ahora + falta - x.dur, x.dur end
 	end
 	local xs = lista()
@@ -247,7 +259,7 @@ function Rg.Revisar(id)
 	if not dur or dur <= GCD then return end
 	d.recargas[nombre] = dur
 	if dur >= 30 then d.largas[nombre] = { id = id, dur = floor(dur + 0.5) } end
-	if dur < Rg.Minimo() or Rg.Oculta(nombre) or not M.Opt("recargas") then return end
+	if dur < Rg.Minimo() or not Rg.EnBarra(dur, id) or Rg.Oculta(nombre) or not M.Opt("recargas") then return end
 	if falta == 0 then return end
 	local ahora = GetTime()
 	local resta = falta or max(0, (ultimo[nombre] or ahora) + dur - ahora)

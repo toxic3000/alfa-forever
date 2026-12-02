@@ -72,3 +72,17 @@ function B.NombreCalidad(q)
 end
 
 B.Publicar("Escribir", "Sonido", "Comillas", "NombreReputacion", "NombreCalidad", "DISCORD")
+
+-- 1.5.6 (R4/R7): ¿algo de Alfa se anima ahora a la vista? (la intro del lobo, las notas
+-- de versión, un anuncio grande). Lo pesado que puede esperar (cargar el mapa a pie,
+-- armar la ventana de Alfa) espera a que no: un saltito encima de una animación se nota
+-- mucho más que el mismo saltito con el juego quieto. N.HayAnimacion() en los módulos.
+local ANIMADOS = { "AlfaIntro", "AlfaNotasVersion", "AlfaAnuncio", "AlfaAnuncioChico" }
+function B.HayAnimacion()
+	for i = 1, #ANIMADOS do
+		local f = rawget(_G, ANIMADOS[i])
+		if type(f) == "table" and type(f.IsVisible) == "function" and f:IsVisible() then return true end
+	end
+	return false
+end
+B.Publicar("HayAnimacion")

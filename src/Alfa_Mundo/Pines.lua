@@ -114,16 +114,21 @@ function Pn.Capa(nombre, pines, op)
 		capas[nombre] = c
 		orden[#orden + 1] = nombre
 	end
-	c.pines = pines
-	c.mundo = si(op.mundo, op.world, true)
-	c.minimapa = si(op.minimapa, op.minimap, true)
-	c.tipoMinimo = tonumber(op.tipoMinimo or op.minMapType)
-	c.escala = tonumber(op.escala or op.scale) or 1
+	local mundo, minimapa = si(op.mundo, op.world, true), si(op.minimapa, op.minimap, true)
+	local tipoMinimo, escala = tonumber(op.tipoMinimo or op.minMapType), tonumber(op.escala or op.scale) or 1
 	-- 1.5.0: borde = en el minimapa, lo que queda lejos se pega a la orilla (el destino)
-	c.borde = si(op.borde, op.edge, false)
+	local borde = si(op.borde, op.edge, false)
 	-- 1.5.4: enlaces = "vuelta" (del último vuelve al primero) | "camino": una línea de un pin
 	-- al que sigue, bajo los pines, en el mapa del juego y en el de Alfa (Marcas.lua).
-	c.enlaces = (op.enlaces == "vuelta" or op.enlaces == "camino") and op.enlaces or nil
+	local enlaces = (op.enlaces == "vuelta" or op.enlaces == "camino") and op.enlaces or nil
+	-- 1.5.6 (R5): vacía otra vez, como estaba: nada que avisar ni que rehacer (la manada
+	-- publicaba sus capas vacías cada segundo y el mapa de Alfa abierto se recolocaba entero).
+	if #pines == 0 and c.pines and #c.pines == 0 and c.mundo == mundo and c.minimapa == minimapa
+		and c.tipoMinimo == tipoMinimo and c.escala == escala and c.borde == borde and c.enlaces == enlaces then
+		return
+	end
+	c.pines = pines
+	c.mundo, c.minimapa, c.tipoMinimo, c.escala, c.borde, c.enlaces = mundo, minimapa, tipoMinimo, escala, borde, enlaces
 	c.wc, c.wx, c.wy = {}, {}, {}   -- dónde está cada pin en el mundo (false: no se supo)
 	c.enMapa = nil                    -- { mapa, x = {}, y = {} } del mapa del juego a la vista
 	c.version = c.version + 1
@@ -230,35 +235,74 @@ local function letra(fs, rol, alto)
 end
 
 -- Las texturas y textos de un pin, una vez por marco.
+-- 1.5.6 (R5): solo el fondo y el ícono nacen con el pin; el brillo, el aro, el
+-- texto, la insignia, la flechita y el nombre, la primera vez que un pin los usa
+-- (Pn.Parte). Antes cada pin nacía con 8 piezas: abrir el mapa de Alfa creaba
+-- ~2 850 de golpe y la mayoría nunca se veía. Quien las lea mira si existen
+-- (f.nombre and f.nombre:IsShown()).
+local CREAR = {
+	brillo = function(f)
+		local t = f:CreateTexture(nil, "BACKGROUND")
+		t:SetTexture(MAPA .. "glow")
+		t:SetPoint("CENTER")
+		return t
+	end,
+	aro = function(f)
+		local t = f:CreateTexture(nil, "OVERLAY", nil, 0)
+		t:SetTexture(NAV .. "ring")
+		t:SetPoint("CENTER")
+		return t
+	end,
+	-- La flechita de una salida de zona (`rumbo`, radianes: 0 = arriba).
+	rumbo = function(f)
+		local t = f:CreateTexture(nil, "OVERLAY", nil, 1)
+		t:SetTexture(FLECHA)
+		return t
+	end,
+	-- Los textos nacen con una letra: un SetText sobre un texto sin letra es
+	-- un error de Lua ("Font not set"). Al pintar el pin se pone la del estilo.
+	texto = function(f)
+		local fs = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		fs:SetPoint("CENTER", 0, 0)
+		return fs
+	end,
+	-- La insignia (`badge`): un número o el «?» de un vuelo que aún no conoces.
+	insignia = function(f)
+		local fs = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		fs:SetPoint("CENTER", f, "TOPRIGHT", -1, -1)
+		return fs
+	end,
+	-- El nombre de una salida o un portal (`etiqueta`), bajo el pin (lo muestra Marcas.lua).
+	nombre = function(f)
+		local fs = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		fs:SetPoint("TOP", f, "BOTTOM", 0, -1)
+		fs:Hide()
+		return fs
+	end,
+}
+local TEXTOS = { texto = true, insignia = true, nombre = true }
+
+-- La pieza `k` del pin, creada la primera vez (los textos, sobre las texturas).
+local function parte(f, k)
+	local x = f[k]
+	if x then return x end
+	x = CREAR[k](f)
+	if TEXTOS[k] and x.SetDrawLayer then x:SetDrawLayer("OVERLAY", 2) end
+	f[k] = x
+	return x
+end
+Pn.Parte = parte
+
+local function esconder(f, k)
+	local x = f[k]
+	if x and x:IsShown() then x:Hide() end
+end
+
 function Pn.Construir(f)
-	f.brillo = f:CreateTexture(nil, "BACKGROUND")
-	f.brillo:SetTexture(MAPA .. "glow")
-	f.brillo:SetPoint("CENTER")
 	f.fondo = f:CreateTexture(nil, "BORDER")
 	f.fondo:SetPoint("CENTER")
 	f.icono = f:CreateTexture(nil, "ARTWORK")
 	f.icono:SetPoint("CENTER")
-	f.aro = f:CreateTexture(nil, "OVERLAY")
-	f.aro:SetTexture(NAV .. "ring")
-	f.aro:SetPoint("CENTER")
-	f.aro:Hide()
-	-- Los textos nacen con una letra: un SetText sobre un texto sin letra es
-	-- un error de Lua ("Font not set"). Al pintar el pin se pone la del estilo.
-	f.texto = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	f.texto:SetPoint("CENTER", 0, 0)
-	f.texto:Hide()
-	-- La insignia (`badge`): un número o el «?» de un vuelo que aún no conoces.
-	f.insignia = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	f.insignia:SetPoint("CENTER", f, "TOPRIGHT", -1, -1)
-	f.insignia:Hide()
-	-- La flechita de una salida de zona (`rumbo`, radianes: 0 = arriba).
-	f.rumbo = f:CreateTexture(nil, "OVERLAY")
-	f.rumbo:SetTexture(FLECHA)
-	f.rumbo:Hide()
-	-- El nombre de una salida o un portal (`etiqueta`), bajo el pin.
-	f.nombre = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-	f.nombre:SetPoint("TOP", f, "BOTTOM", 0, -1)
-	f.nombre:Hide()
 	return f
 end
 
@@ -273,7 +317,9 @@ function Pn.Vestir(f, p, tam, lado, nivel)
 	f.amTam = tam
 	local icono = type(p.icon) == "string" and p.icon or nil
 	local marca = icono and icono:match("^map:(.+)$")
-	f.brillo:SetShown(p.glow and true or false)
+	-- (1.5.6: el brillo solo existe si algún pin lo pidió; tamaño y color, solo si se ve)
+	local brillo = p.glow and parte(f, "brillo") or nil
+	if brillo then brillo:Show() else esconder(f, "brillo") end
 	if marca then
 		local m = p.medal ~= false and Pn.Medalla() or nil
 		local medal = lado(tam * 1.4)
@@ -285,7 +331,7 @@ function Pn.Vestir(f, p, tam, lado, nivel)
 		f.icono:SetTexture(MAPA .. "icon-" .. marca)
 		f.icono:SetSize(lado(tam * 27 / 24), lado(tam * 27 / 24))
 		f.icono:SetVertexColor(r, g, b, a)
-		f.brillo:SetSize(lado(medal * 2.3), lado(medal * 2.3))
+		if brillo then brillo:SetSize(lado(medal * 2.3), lado(medal * 2.3)) end
 	else
 		tam = lado(tam)
 		f:SetSize(tam, tam)
@@ -307,51 +353,56 @@ function Pn.Vestir(f, p, tam, lado, nivel)
 			f.icono:SetSize(tam, tam)
 			f.icono:SetVertexColor(1, 1, 1, a)
 		end
-		f.brillo:SetSize(lado(tam * 1.8), lado(tam * 1.8))
+		if brillo then brillo:SetSize(lado(tam * 1.8), lado(tam * 1.8)) end
 	end
-	f.brillo:SetVertexColor(r, g, b, 0.5)
+	if brillo then brillo:SetVertexColor(r, g, b, 0.5) end
 	-- El aro fino de color (los marcadores): `ring = { r, g, b, a }`.
 	if type(p.ring) == "table" then
+		local aro = parte(f, "aro")
 		local ar, ag, ab, aa = rgba(p.ring)
-		f.aro:SetSize(lado(tam * 1.3), lado(tam * 1.3))
-		f.aro:SetVertexColor(ar, ag, ab, aa)
-		f.aro:Show()
+		aro:SetSize(lado(tam * 1.3), lado(tam * 1.3))
+		aro:SetVertexColor(ar, ag, ab, aa)
+		aro:Show()
 	else
-		f.aro:Hide()
+		esconder(f, "aro")
 	end
 	if p.text then
-		letra(f.texto, "number", max(8, tam * 0.6))
-		f.texto:SetText(p.text)
-		f.texto:SetTextColor(1, 1, 1, a)
-		f.texto:Show()
+		local texto = parte(f, "texto")
+		letra(texto, "number", max(8, tam * 0.6))
+		texto:SetText(p.text)
+		texto:SetTextColor(1, 1, 1, a)
+		texto:Show()
 	else
-		f.texto:Hide()
+		esconder(f, "texto")
 	end
 	if type(p.rumbo) == "number" then
+		local rumbo = parte(f, "rumbo")
 		local d = tam * 0.95
-		f.rumbo:SetSize(tam * 0.95, tam * 0.95)
-		f.rumbo:ClearAllPoints()
-		f.rumbo:SetPoint("CENTER", f, "CENTER", -sin(p.rumbo) * d, cos(p.rumbo) * d)
-		if f.rumbo.SetRotation then f.rumbo:SetRotation(p.rumbo) end
-		f.rumbo:SetVertexColor(r, g, b, a)
-		f.rumbo:Show()
+		rumbo:SetSize(tam * 0.95, tam * 0.95)
+		rumbo:ClearAllPoints()
+		rumbo:SetPoint("CENTER", f, "CENTER", -sin(p.rumbo) * d, cos(p.rumbo) * d)
+		if rumbo.SetRotation then rumbo:SetRotation(p.rumbo) end
+		rumbo:SetVertexColor(r, g, b, a)
+		rumbo:Show()
 	else
-		f.rumbo:Hide()
+		esconder(f, "rumbo")
 	end
 	if type(p.etiqueta) == "string" then
-		letra(f.nombre, "label", max(9, floor(tam * 0.7 + 0.5)))
-		f.nombre:SetText(p.etiqueta)
-		f.nombre:SetTextColor(color("text", a))
+		local nombre = parte(f, "nombre")
+		letra(nombre, "label", max(9, floor(tam * 0.7 + 0.5)))
+		nombre:SetText(p.etiqueta)
+		nombre:SetTextColor(color("text", a))
 	else
-		f.nombre:Hide()
+		esconder(f, "nombre")
 	end
 	if p.badge ~= nil then
-		letra(f.insignia, "number", max(8, floor(tam * 0.62 + 0.5)))
-		f.insignia:SetText(tostring(p.badge))
-		f.insignia:SetTextColor(r, g, b, a)
-		f.insignia:Show()
+		local insignia = parte(f, "insignia")
+		letra(insignia, "number", max(8, floor(tam * 0.62 + 0.5)))
+		insignia:SetText(tostring(p.badge))
+		insignia:SetTextColor(r, g, b, a)
+		insignia:Show()
 	else
-		f.insignia:Hide()
+		esconder(f, "insignia")
 	end
 	if nivel then f:SetFrameLevel(nivel + (tonumber(p.priority) and min(40, floor(p.priority / 3)) or 1) + 2) end
 end
@@ -583,6 +634,32 @@ local function enMapa(c, id)
 	return e
 end
 
+-- 1.5.6 (L5): dos capas que marcan lo mismo en el mismo lugar. Un pin de la capa de
+-- la izquierda no sale si hay uno de la de la derecha a menos de CERCA_CUBRE yardas:
+-- el muelle de maps.docks («Barco a X») y el de rutas.barcos (el mismo muelle con su
+-- cuenta atrás, Alfa_Rutas/Barcos.lua) salían encimados en el mapa del juego.
+local CUBRE = { ["maps.docks"] = "rutas.barcos" }
+local CERCA_CUBRE = 60
+Pn.CUBRE = CUBRE
+
+local function cubierto(c, i, otra)
+	local wc, wx, wy = enMundo(c, i)
+	if not wc then return false end
+	local d2 = CERCA_CUBRE * CERCA_CUBRE
+	for j = 1, #otra.pines do
+		local oc, ox, oy = enMundo(otra, j)
+		if oc == wc then
+			local dx, dy = ox - wx, oy - wy
+			if dx * dx + dy * dy < d2 then return true end
+		end
+	end
+	return false
+end
+Pn.Cubierto = function(nombre, i)
+	local c, o = capas[nombre], capas[CUBRE[nombre] or ""]
+	return c and o and cubierto(c, i, o) or false
+end
+
 local function calcularMundo()
 	local v = W.vista
 	local lista = W.lista
@@ -594,8 +671,10 @@ local function calcularMundo()
 			if c and c.mundo and not ocultas[nombre] and #c.pines > 0
 				and not (c.tipoMinimo and tipo and tipo < c.tipoMinimo) then
 				local e = enMapa(c, v.mapID)
+				local otra = CUBRE[nombre] and capas[CUBRE[nombre]]
+				if not (otra and otra.mundo and not ocultas[CUBRE[nombre]] and #otra.pines > 0) then otra = nil end
 				for i, p in ipairs(c.pines) do
-					if e.x[i] and n < MAX_MUNDO then
+					if e.x[i] and n < MAX_MUNDO and not (otra and cubierto(c, i, otra)) then
 						n = n + 1
 						local l = lista[n]
 						if not l then l = {} lista[n] = l end
@@ -1125,7 +1204,7 @@ local function dibujarMini(forzar)
 	end
 	local Cl = N.Cliente
 	local c, px, py
-	if Cl and Cl.PosicionJugador then c, px, py = Cl.PosicionJugador() end
+	if Cl and Cl.PosicionJugador then c, px, py = M.MiMundo() end -- (1.5.6, R8: una vez por cuadro)
 	c, px, py = num(c), num(px), num(py)
 	if not (c and px and py) then
 		if MM.usados > 0 then ocultarMiniDesde(1) end

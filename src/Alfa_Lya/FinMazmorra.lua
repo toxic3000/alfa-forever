@@ -84,18 +84,33 @@ function Fm.Entrar()
 	if r then Fm.Salir() end
 	r = { marca = marca, nombre = nombre, inicio = reloj(), ultimo = reloj(), muertes = 0 }
 	datos().corrida = r
-	-- Tu primera mazmorra, en tu historia.
-	if M.Diario then
-		if nombre then
-			M.Diario.Anotar({ clave = "mazmorra", icono = "ic-mazmorra", t = "Tu primera mazmorra: %s", a = { nombre },
-				l = "Entramos juntos a lo oscuro. Yo te cuido la espalda." })
-		else
-			M.Diario.Anotar({ clave = "mazmorra", icono = "ic-mazmorra", t = "Tu primera mazmorra",
-				l = "Entramos juntos a lo oscuro. Yo te cuido la espalda." })
-		end
-	end
+	-- (1.5.6, N7: «Tu primera mazmorra» se escribe al SALIR, Fm.Salir: al entrar ya
+	-- hablan la tarjeta de Mazmorras y el anuncio, y la página de Lya era una voz más.)
 	return r
 end
+
+-- Tu primera mazmorra, en tu historia (al salir; callada: el festejo es el de
+-- «Tu primera mazmorra terminada», Festejos.lua, si te quedaste lo suficiente).
+local function anotarPrimera(r)
+	if not (M.Diario and M.Diario.Anotar) then return end
+	local nombre = type(r) == "table" and r.nombre or nil
+	if nombre then
+		M.Diario.Anotar({ clave = "mazmorra", icono = "ic-mazmorra", t = "Tu primera mazmorra: %s", a = { nombre },
+			l = "Entramos juntos a lo oscuro. Yo te cuido la espalda.", festejo = false })
+	else
+		M.Diario.Anotar({ clave = "mazmorra", icono = "ic-mazmorra", t = "Tu primera mazmorra",
+			l = "Entramos juntos a lo oscuro. Yo te cuido la espalda.", festejo = false })
+	end
+end
+
+-- 1.5.6 (N7): ¿la tarjeta de la vuelta de Mazmorras ya contó este final? (hace menos de 15 min)
+local function finYaContado()
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if not (type(Mz) == "table" and type(Mz.UltimoFin) == "function") then return false end
+	local ok, f = pcall(Mz.UltimoFin)
+	return ok and type(f) == "table" and (tonumber(f.hace) or math.huge) < 900 or false
+end
+Fm.FinYaContado = finYaContado
 
 function Fm.AlMorir()
 	local r = Fm.Corrida()
@@ -195,6 +210,7 @@ function Fm.Salir()
 		return false
 	end
 	datos().corrida = nil
+	anotarPrimera(r) -- 1.5.6 (N7): al salir, no al entrar
 	local dur = max(0, (tonumber(r.ultimo) or 0) - (tonumber(r.inicio) or 0))
 	if dur < MINIMO then return false end
 	-- 1.3.8: tu primera mazmorra terminada, una página de tu historia (Festejos.lua).
@@ -207,6 +223,9 @@ function Fm.Salir()
 				botin = (tonumber(r.calidad) or 0) >= 2 and r.botin or nil } })
 	end
 	if N.Get(ID, "finMazmorra") == false then return false end
+	-- 1.5.6 (N7): si la tarjeta de la vuelta (Mazmorras, AlfaMazmorras.UltimoFin) ya
+	-- contó el final, Lya no lo cuenta otra vez (salía 3 veces); queda en tu historia.
+	if finYaContado() then return false end
 	local Ce = M.Cerebro
 	if not Ce then return false end
 	local ok = Ce.Decir({ texto = Fm.Resumen(r), importante = true, aullar = true, segundos = 14, lineas = 5, ancho = 360 })

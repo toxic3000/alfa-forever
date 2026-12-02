@@ -1315,6 +1315,7 @@ M.EN = {
 	["Tu plan en curso: míralo o quítalo."] = "Your plan in progress: look at it or remove it.",
 	["%s y tu plan: síguelos o quítalos."] = "%s and your plan: follow or remove them.",
 	["%s: síguelas o quítalas."] = "%s: follow or remove them.",
+	["1 guía: síguela o quítala."] = "1 guide: follow it or remove it.",
 	["%d guía"] = "%d guide",
 	["%d guías"] = "%d guides",
 	["%d de %d pasos hechos"] = "%d of %d steps done",
@@ -2061,3 +2062,18 @@ M.EN["Abrir la guía de Pesca"] = "Open the Fishing guide"
 M.EN["Este pez"] = "This fish"
 M.EN["%s pide Pesca %d y tienes %d: la guía de Pesca te dice en qué agua subirla."] = "%s needs Fishing %d and you have %d: the Fishing guide tells you which water to raise it in."
 M.EN["%s pide Pesca %d y aún no la tienes: la guía de Pesca te dice dónde aprenderla y subirla."] = "%s needs Fishing %d and you don't have it yet: the Fishing guide tells you where to learn it and raise it."
+
+-- 1.5.6 (equipo guías): dónde cazar, la Isla Zephras y «Ponerte al día» (G2, G5, F3)
+M.EN["Caza aquí hasta nivel %d"] = "Hunt here until level %d"
+M.EN["Criaturas de nivel %d a %d"] = "Creatures level %d to %d"
+M.EN["Estás en la Isla Zephras: termina aquí tus misiones. La guía sigue cuando salgas de la isla."] = "You're on Zephras Isle: finish your quests here. The guide picks up when you leave the island."
+M.EN["Te puse al día"] = "You're caught up"
+M.EN["Salté %d paso que hiciste por otro camino o que ya no puedes hacer en esta guía."] = "I skipped %d step you did another way or can no longer do in this guide."
+M.EN["Salté %d pasos que hiciste por otro camino o que ya no puedes hacer en esta guía."] = "I skipped %d steps you did another way or can no longer do in this guide."
+M.EN["Ponerte al día"] = "Catch up"
+M.EN["Tu guía ya está al día: todo lo que sigue lo puedes hacer."] = "Your guide is already caught up: you can do everything that follows."
+M.EN["¿Te pongo al día?"] = "Want me to catch you up?"
+M.EN["%d paso de esta guía ya no lo puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Lo salto por ti y puedes deshacerlo."] = "%d step in this guide can't be done anymore (quests you did another way or that no longer give experience). I'll skip it for you, and you can undo it."
+M.EN["%d pasos de esta guía ya no los puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Los salto por ti y puedes deshacerlo."] = "%d steps in this guide can't be done anymore (quests you did another way or that no longer give experience). I'll skip them for you, and you can undo it."
+M.EN["Ponerme al día"] = "Catch me up"
+M.EN["Deshacer «Ponerte al día»"] = "Undo «Catch up»"

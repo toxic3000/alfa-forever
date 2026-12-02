@@ -143,7 +143,136 @@ local function etapaObjetos(grupo)
 	end }
 end
 local roles -- (lo que juntan los PNJ al armarse: rol -> { id })
+
+---------------------------------------------------------------------------
+-- 1.5.6 (R2): los catálogos grandes de una sola pasada por el texto del paquete
+-- (AlfaDatos.Recorrer, línea por línea, sin buscar cada id) y con lo que ya viene
+-- hecho en el paquete (las monturas y mascotas: AlfaDatos.Monturas/Mascotas).
+-- Antes, cada objeto eran tres búsquedas (~300 ms el de objetos, ~130 ms el de
+-- monturas y el de mascotas, que recorrían los 17 700 objetos) y cada PNJ armaba su
+-- ficha (15 MB de basura). Una etapa { recorrer = fn(c, poner) -> true al terminar }
+-- pone sus filas ella misma (poner(id, kind, q) -> fila) y corta con M.Sigue().
+---------------------------------------------------------------------------
+local function empacar(cls, sb, iv) return ((cls or -1) + 2) * 10000 + ((sb or -1) + 2) * 100 + (iv or 0) end
+local VACIA = {}
+
+-- Los objetos, con tipo, ranura, nivel y profesión de cada uno (lo que armaba la tarea
+-- «facetas») y si tiene fuentes (los ids de «fuentes», en orden, a la par).
+local function etapaObjetosEnUna()
+	local B = M.Base
+	local cursor, fu, j, fin
+	local CAMPOS, v = { 1, 2, 3, 4, 5, 9, 10, 13 }, {}
+	local function fila(c, poner, id, blq, a, hasta)
+		local D = AD()
+		local cls, sb, calidad, iv, rq, of, rg, g
+		if D.CamposEnLista then
+			D.CamposEnLista(blq, a, hasta, CAMPOS, v)
+			cls, sb, calidad, iv, rq, of, rg, g = v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]
+		else
+			cls, sb, calidad, iv, rq, of, rg, g = D.CamposEn(blq, a, hasta, 1, 2, 3, 4, 5, 9, 10, 13)
+		end
+		while fu[j] and fu[j] < id do j = j + 1 end
+		local kind = B.KIND_DE_GRUPO[D.GRUPO and D.GRUPO[g or 0]] or "item"
+		local n = poner(id, kind, (calidad or 1) + 1 + (fu[j] == id and 0 or 20))
+		cls, sb, iv, rq = cls or 0, sb or 0, iv or 0, rq or 0
+		if kind == "mount" then cls, sb = MONTURA, 0
+		elseif kind == "pet" then cls, sb = MASCOTA, 0 end
+		c.f[n], c.req[n] = empacar(cls, sb, iv), rq
+		if of and of > 0 then c.skill[n] = of * 1000 + (rg or 0) end
+	end
+	return { datos = "catalogo", recorrer = function(c, poner)
+		local D = AD()
+		if not (D and D.Recorrer and D.CamposEn) then return true end
+		if not fu then
+			if D.PrepararIds and not D.PrepararIds("fuentes", M.Sigue) then return false end
+			fu, j = D.Ids and D.Ids("fuentes") or B.IdsDe("fuentes"), 1
+			c.f, c.req, c.skill = {}, {}, {}
+			fin = function(id, blq, a, hasta) fila(c, poner, id, blq, a, hasta) end
+		end
+		cursor = D.Recorrer("catalogo", fin, cursor, M.Sigue)
+		-- (el avance por lo leído: contar los ids del catálogo sería otra pasada entera en un cuadro)
+		if D.AvanceRecorrer then avance["cat:objeto"] = math.min(0.95, D.AvanceRecorrer("catalogo", cursor) * 0.9) end
+		return cursor == nil
+	end }
+end
+
+-- Las monturas o las mascotas: la lista hecha del paquete (unos cientos).
+local function etapaGrupo(kind)
+	return { ids = function()
+		local D = AD()
+		return (kind == "mount" and D.Monturas and D.Monturas()) or (kind == "pet" and D.Mascotas and D.Mascotas()) or {}
+	end, clase = function(id)
+		local D = AD()
+		local calidad = D.Campos("catalogo", id, 3)
+		return kind, (calidad or 1) + 1 + (D.Tiene("fuentes", id) and 0 or 20)
+	end }
+end
+
+-- Los PNJ (y los raros) de una pasada por pnj_info: rango, banderas y entrenador, sin armar su ficha.
+local ligera = { es = {}, entrenador = {} }
+local function infoLigera(blq, a, hasta)
+	local D = AD()
+	local rango, f, tipo, clase = D.CamposEn(blq, a, hasta, 1, 4, 5, 6)
+	f = f or 0
+	ligera.rango, ligera.banderas = rango or 0, f
+	for nombre, b in pairs(D.BANDERAS or VACIA) do ligera.es[nombre] = f > 0 and floor(f / b) % 2 == 1 end
+	-- (RolesDe solo mira al entrenador si «entrena»)
+	ligera.entrenador.tipo, ligera.entrenador.clase = tipo or 0, clase
+	return ligera
+end
+local function rolesDeLigera(l) return M.Base.RolesDe(l) end
+local function etapaPnj(soloRaros)
+	local cursor, fin
+	return { datos = "pnj_info", recorrer = function(c, poner)
+		local D = AD()
+		if not (D and D.Recorrer and D.CamposEn) then return true end
+		fin = fin or function(id, blq, a, hasta)
+			local l = infoLigera(blq, a, hasta)
+			local raro = RAROS[l.rango]
+			if soloRaros then
+				if raro then poner(id, "rare", 0) end
+				return
+			end
+			for _, rol in ipairs(rolesDeLigera(l)) do
+				local t = roles[rol]
+				if not t then t = {} roles[rol] = t end
+				t[#t + 1] = id
+			end
+			if not raro then poner(id, "npc", 0) end
+		end
+		cursor = D.Recorrer("pnj_info", fin, cursor, M.Sigue)
+		return cursor == nil
+	end }
+end
+-- Los tesoros: los objetos del mundo de clase «cofre» (obj_info, campo 2 = 1) con lugar.
+local function etapaTesoros()
+	local cursor, fin
+	return { datos = "obj_info", recorrer = function(c, poner)
+		local D = AD()
+		if not (D and D.Recorrer and D.CamposEn) then return true end
+		fin = fin or function(id, blq, a, hasta)
+			local _, clase = D.CamposEn(blq, a, hasta, 1, 2)
+			if clase == 1 and D.Tiene("objetos_mundo", id) then poner(id, "treasure", 0) end
+		end
+		cursor = D.Recorrer("obj_info", fin, cursor, M.Sigue)
+		return cursor == nil
+	end }
+end
+
 local ETAPAS = {
+	objeto = function() return { etapaObjetosEnUna() } end,
+	montura = function() return { etapaGrupo("mount") } end,
+	mascota = function() return { etapaGrupo("pet") } end,
+	pnj = function()
+		roles = {}
+		return { etapaPnj(false) }
+	end,
+	mision = function() return { { datos = "misiones", ids = function() return M.Base.IdsDe("misiones") end, clase = function() return "quest", 0 end } } end,
+	zona = function() return { { ids = function() return M.Base.Zonas() end, clase = function() return "zone", 0 end } } end,
+	raro = function() return { etapaPnj(true), etapaTesoros() } end,
+}
+-- (las de antes, por si el paquete no trae AlfaDatos.Recorrer: un Alfa_Nucleo viejo)
+local ETAPAS_ANTES = {
 	objeto = function() return { etapaObjetos(nil) } end,
 	montura = function() return { etapaObjetos("mount") } end,
 	mascota = function() return { etapaObjetos("pet") } end,
@@ -160,8 +289,6 @@ local ETAPAS = {
 			return "npc", 0
 		end } }
 	end,
-	mision = function() return { { datos = "misiones", ids = function() return M.Base.IdsDe("misiones") end, clase = function() return "quest", 0 end } } end,
-	zona = function() return { { ids = function() return M.Base.Zonas() end, clase = function() return "zone", 0 end } } end,
 	raro = function()
 		return {
 			{ datos = "pnj", ids = function() return M.Base.IdsDe("pnj") end, clase = function(id)
@@ -178,6 +305,12 @@ local ETAPAS = {
 		}
 	end,
 }
+local function etapasDe(tipo)
+	local D = AD()
+	local nuevas = D and D.Recorrer and D.CamposEn and D.Monturas and true
+	local f = (nuevas and ETAPAS[tipo]) or ETAPAS_ANTES[tipo] or ETAPAS[tipo]
+	return f and f() or {}
+end
 
 local function terminar(tipo, ok, motivo)
 	estado[tipo] = ok and "listo" or nil
@@ -212,13 +345,186 @@ local function ordenar(c, claves)
 		claves = {}
 		for i = 1, c.n do claves[i] = clave(c, i) end
 	end
+	local porFila = {}
+	for i = 1, #claves do porFila[i] = claves[i] end
 	sort(claves)
 	local orden = {}
 	for p = 1, #claves do orden[p] = tonumber(sub(claves[p], -6)) end
 	c.orden = orden
-	c.desordenado = nil
+	c.claveDe = porFila
+	c.desordenado, c.cambiadas = nil, nil
 end
 Cat.Ordenar = ordenar
+
+---------------------------------------------------------------------------
+-- 1.5.6 (R2): ordenar por partes, sin un solo cuadro largo. Antes, el orden final
+-- del catálogo de objetos (17 700 claves en un table.sort) eran ~25 ms en un cuadro,
+-- y cada vez que llegaban nombres (Nombres.lua, cada 30 s) se rehacían todas las claves
+-- y se volvía a ordenar entero (22-25 ms). Ahora:
+--   * el primer orden: tramos de TRAMO claves ordenados con table.sort y luego mezclados
+--     de dos en dos, cortando con M.Sigue();
+--   * al llegar nombres: solo las filas que cambiaron (c.cambiadas) se quitan, se ordenan
+--     entre ellas y se mezclan con las demás (que siguen en orden), también por partes.
+-- Cat.OrdenPorPartes(c, s) -> true al terminar (c.orden y c.claveDe listos); s es su estado.
+-- Cat.Reordenar(tipo, fn) pide el reordenar de un catálogo (una tarea; fn al terminar).
+---------------------------------------------------------------------------
+local TRAMO = 1024
+local function mezclarPorPartes(s, k, cmp)
+	-- s.w: ancho de los tramos ya en orden; s.de -> s.a (dos tablas que se turnan)
+	while s.w < #k do
+		local de, a = s.de, s.a
+		local n = #k
+		while s.pos <= n do
+			local medio, fin = math.min(s.pos + s.w - 1, n), math.min(s.pos + 2 * s.w - 1, n)
+			local i, j, o = s.mi or s.pos, s.mj or (medio + 1), s.mo or s.pos
+			local cuenta = 0
+			while i <= medio or j <= fin do
+				local x, y = de[i], de[j]
+				if j > fin or (i <= medio and not cmp(y, x)) then a[o] = x i = i + 1
+				else a[o] = y j = j + 1 end
+				o = o + 1
+				cuenta = cuenta + 1
+				if cuenta % 512 == 0 and not M.Sigue() then s.mi, s.mj, s.mo = i, j, o return false end
+			end
+			s.mi, s.mj, s.mo = nil, nil, nil
+			s.pos = s.pos + 2 * s.w
+		end
+		s.de, s.a = a, de
+		s.w, s.pos = s.w * 2, 1
+		for x = n + 1, #s.a do s.a[x] = nil end
+	end
+	return true
+end
+local function menor(a, b) return a < b end
+local function ordenPorPartes(c, s)
+	if not s.claves then s.claves, s.porFila, s.i = {}, {}, 0 end
+	local k = s.claves
+	-- 1) las claves (una por fila)
+	while s.i < c.n do
+		s.i = s.i + 1
+		local v = clave(c, s.i)
+		k[s.i], s.porFila[s.i] = v, v
+		if s.i % 512 == 0 and not M.Sigue() then return false end
+	end
+	-- 2) tramos ordenados
+	if not s.tramos then s.tramos = 0 end
+	while s.tramos * TRAMO < #k do
+		local a = s.tramos * TRAMO + 1
+		local b = math.min(#k, a + TRAMO - 1)
+		local tmp = {}
+		for x = a, b do tmp[x - a + 1] = k[x] end
+		sort(tmp)
+		for x = a, b do k[x] = tmp[x - a + 1] end
+		s.tramos = s.tramos + 1
+		if not M.Sigue() then return false end
+	end
+	-- 3) mezclarlos
+	if not s.w then s.w, s.pos, s.de, s.a = TRAMO, 1, k, {} end
+	if not mezclarPorPartes(s, k, menor) then return false end
+	-- 4) el orden de filas
+	local ord = s.de
+	s.orden = s.orden or {}
+	s.p = s.p or 0
+	while s.p < #ord do
+		s.p = s.p + 1
+		s.orden[s.p] = tonumber(sub(ord[s.p], -6))
+		if s.p % 1024 == 0 and not M.Sigue() then return false end
+	end
+	c.orden, c.claveDe = s.orden, s.porFila
+	c.desordenado, c.cambiadas = nil, nil
+	return true
+end
+Cat.OrdenPorPartes = ordenPorPartes
+
+-- Reordenar tras nombres nuevos: las filas cambiadas, aparte, y mezcladas con las demás.
+local function reordenPorPartes(c, s)
+	local claveDe = c.claveDe
+	if not (claveDe and c.orden) then
+		-- (sin claves guardadas: el orden entero, por partes)
+		s.todo = s.todo or {}
+		return ordenPorPartes(c, s.todo)
+	end
+	if not s.nuevas then
+		-- (las filas que recibieron nombre desde el último orden; se toman ya, las que lleguen
+		-- mientras tanto quedan para el siguiente)
+		s.nuevas, s.esta = c.cambiadas or {}, {}
+		c.cambiadas, c.desordenado = nil, nil
+		s.i = 0
+	end
+	-- 1) sus claves nuevas
+	while s.i < #s.nuevas do
+		s.i = s.i + 1
+		local f = s.nuevas[s.i]
+		if not s.esta[f] then
+			s.esta[f] = true
+			claveDe[f] = clave(c, f)
+		end
+		if s.i % 512 == 0 and not M.Sigue() then return false end
+	end
+	-- 2) las demás, en el orden de antes
+	if not s.resto then s.resto, s.r = {}, 0 end
+	local ord = c.orden
+	while s.r < #ord do
+		s.r = s.r + 1
+		local f = ord[s.r]
+		if not s.esta[f] then s.resto[#s.resto + 1] = f end
+		if s.r % 2048 == 0 and not M.Sigue() then return false end
+	end
+	-- 3) las cambiadas, en orden entre ellas (pocas: de una vez; muchas: por partes)
+	if not s.cambiadas then
+		local l = {}
+		for f in pairs(s.esta) do l[#l + 1] = f end
+		s.cambiadas = l
+		s.porClave = function(a, b) return claveDe[a] < claveDe[b] end
+		if #l <= TRAMO then sort(l, s.porClave) s.listas = true end
+	end
+	if not s.listas then
+		local l = s.cambiadas
+		if not s.m then
+			s.m = { tramos = 0 }
+		end
+		local m = s.m
+		while m.tramos * TRAMO < #l do
+			local a = m.tramos * TRAMO + 1
+			local b = math.min(#l, a + TRAMO - 1)
+			local tmp = {}
+			for x = a, b do tmp[x - a + 1] = l[x] end
+			sort(tmp, s.porClave)
+			for x = a, b do l[x] = tmp[x - a + 1] end
+			m.tramos = m.tramos + 1
+			if not M.Sigue() then return false end
+		end
+		if not m.w then m.w, m.pos, m.de, m.a = TRAMO, 1, l, {} end
+		if not mezclarPorPartes(m, l, s.porClave) then return false end
+		s.cambiadas, s.listas = m.de, true
+	end
+	-- 4) mezclar las dos listas en orden
+	if not s.nuevo then s.nuevo, s.x, s.y = {}, 1, 1 end
+	local a, b, out = s.resto, s.cambiadas, s.nuevo
+	local cuenta = 0
+	while s.x <= #a or s.y <= #b do
+		local fa, fb = a[s.x], b[s.y]
+		if fb == nil or (fa ~= nil and claveDe[fa] <= claveDe[fb]) then out[#out + 1] = fa s.x = s.x + 1
+		else out[#out + 1] = fb s.y = s.y + 1 end
+		cuenta = cuenta + 1
+		if cuenta % 1024 == 0 and not M.Sigue() then return false end
+	end
+	c.orden = out
+	if c.cambiadas then c.desordenado = true end
+	return true
+end
+
+function Cat.Reordenar(tipo, fn)
+	local c = col[tipo]
+	if not (c and (c.desordenado or c.cambiadas)) then
+		if fn then K.Llamar(fn, false) end
+		return false
+	end
+	local s = {}
+	M.Tarea("orden:" .. tipo, function() return reordenPorPartes(c, s) end, function(ok) if fn then K.Llamar(fn, ok) end end)
+	return true
+end
+function Cat.Reordenando(tipo) return M.Corriendo("orden:" .. tipo) end
 
 -- Pone el nombre (llegado del juego) en su fila. -> true si cambió
 function Cat.PonerNombre(tipo, kind, id, nombre)
@@ -230,6 +536,10 @@ function Cat.PonerNombre(tipo, kind, id, nombre)
 	if c.nom[i] == nuevo then return false end
 	c.nom[i] = nuevo
 	c.desordenado = true
+	-- 1.5.6 (R2): qué filas cambiaron (para reordenar solo esas)
+	local l = c.cambiadas
+	if not l then l = {} c.cambiadas = l end
+	l[#l + 1] = i
 	return true
 end
 
@@ -241,20 +551,41 @@ function M.EsperaIndices()
 	return D.LotesIndices and D.LotesIndices() and true or false
 end
 
+local RECORRER = {} -- (marca: la etapa pone sus filas ella misma)
 local function armar(tipo)
 	local B = M.DatosListos()
 	local t = M.TIPO[tipo]
-	local c = { n = 0, id = {}, nom = {}, q = {}, kinds = {}, k = {}, filaDe = {} }
-	local etapas = ETAPAS[tipo] and ETAPAS[tipo]() or {}
+	local c = { n = 0, id = {}, nom = {}, q = {}, kinds = {}, k = {}, filaDe = {}, sinNombre = {} }
+	local etapas = etapasDe(tipo)
 	local e, lista, i = 0, nil, 0
 	local fin -- (al terminar las etapas: las claves del orden, por partes)
 	avance["cat:" .. tipo] = 0
+	-- Una fila nueva -> su número
+	local function poner(id, kind, q)
+		local n = c.n + 1
+		c.n = n
+		c.id[n], c.k[n], c.q[n] = id, kind, q or 0
+		local f = c.filaDe[kind]
+		if not f then f = {} c.filaDe[kind] = f end
+		f[id] = n
+		local nombre = localName(kind, id)
+		-- (un objeto del mundo sin nombre se busca por lo que es: «cofre», «hierba»)
+		if not nombre and (kind == "object" or kind == "treasure") then nombre = M.NombreProvisional(kind, id) end
+		if nombre then
+			c.nom[n] = fold(nombre)
+		else
+			c.nom[n] = ""
+			-- 1.5.6: las que esperan su nombre del juego (Nombres.lua ya no recorre todo el catálogo)
+			c.sinNombre[#c.sinNombre + 1] = n
+		end
+		return n
+	end
 	return function()
 		if not B then return true end
 		-- 1.5.0 (rendimiento): los índices de AlfaDatos se arman en sus cuadros; si
 		-- se piden antes, se terminan de una vez (100+ ms): quien los usa (los que se
 		-- completan con sus registros: monturas y mascotas) los espera. Los objetos
-		-- no: su lista sale antes.
+		-- no: su lista sale antes. (1.5.6: vienen hechos en el paquete: no se espera.)
 		local D = AD()
 		if t.completar and M.EsperaIndices() then return "espera" end
 		local hechas = 0
@@ -262,7 +593,7 @@ local function armar(tipo)
 			if not lista then
 				local sig = etapas[e + 1]
 				-- (los ids del tipo, leídos por partes: el catálogo de objetos son ~2 MB)
-				if sig and sig.datos and D and D.PrepararIds and not D.PrepararIds(sig.datos, M.Sigue) then return false end
+				if sig and sig.datos and not sig.recorrer and D and D.PrepararIds and not D.PrepararIds(sig.datos, M.Sigue) then return false end
 				if not etapas[e + 1] and not etapas[e] then
 					-- (sigue ordenando por partes: ver abajo)
 				else
@@ -270,7 +601,7 @@ local function armar(tipo)
 				end
 				if not etapas[e] then
 					if not fin then
-						fin = { i = 0, claves = {} }
+						fin = {}
 						if tipo == "pnj" and roles then B.PonerRoles(roles) roles = nil end
 					end
 					-- Un tipo puede sumar filas propias y sus datos (Coleccion.lua); por
@@ -280,39 +611,36 @@ local function armar(tipo)
 						fin.completo = true
 						return false
 					end
-					-- 1.5.0 (rendimiento): las claves del orden, por partes (20 000 filas)
-					if not clavesPorPartes(c, fin) then return false end
-					ordenar(c, fin.claves)
+					-- 1.5.6 (R2): el orden, por partes (antes, el table.sort final de las
+					-- 17 700 claves en un solo cuadro: ~25 ms)
+					if not ordenPorPartes(c, fin) then return false end
 					col[tipo] = c
 					avance["cat:" .. tipo] = 1
 					return true
 				end
-				lista, i = etapas[e].ids() or {}, 0
+				if etapas[e].recorrer then lista = RECORRER else lista, i = etapas[e].ids() or {}, 0 end
 			end
-			i = i + 1
-			local id = lista[i]
-			if id == nil then
+			if lista == RECORRER then
+				-- (la etapa pone sus filas y corta sola con M.Sigue())
+				if not etapas[e].recorrer(c, poner) then break end
 				lista = nil
 			else
-				local kind, q = etapas[e].clase(id)
-				if kind then
-					local n = c.n + 1
-					c.n = n
-					c.id[n], c.k[n], c.q[n] = id, kind, q or 0
-					local f = c.filaDe[kind]
-					if not f then f = {} c.filaDe[kind] = f end
-					f[id] = n
-					local nombre = localName(kind, id)
-					-- (un objeto del mundo sin nombre se busca por lo que es: «cofre», «hierba»)
-					if not nombre and (kind == "object" or kind == "treasure") then nombre = M.NombreProvisional(kind, id) end
-					c.nom[n] = nombre and fold(nombre) or ""
+				i = i + 1
+				local id = lista[i]
+				if id == nil then
+					lista = nil
+				else
+					local kind, q = etapas[e].clase(id)
+					if kind then poner(id, kind, q) end
 				end
 			end
 			hechas = hechas + 1
 			-- (1.5.0: corta al acabarse el cuadro, no a las 400 filas)
 			if hechas % 32 == 0 and not M.Sigue() then break end
 		end
-		avance["cat:" .. tipo] = lista and #lista > 0 and (e - 1 + i / #lista) / max(1, #etapas) or avance["cat:" .. tipo]
+		if lista ~= RECORRER then
+			avance["cat:" .. tipo] = lista and #lista > 0 and (e - 1 + i / #lista) / max(1, #etapas) or avance["cat:" .. tipo]
+		end
 		return false
 	end
 end
@@ -477,6 +805,16 @@ function Cat.PrepararFacetas()
 	facetas.pedidas = true
 	Cat.Pedir("objeto", function(ok)
 		if not ok then facetas.pedidas = nil return end
+		-- 1.5.6 (R2): el catálogo ya trae tipo, ranura, nivel y profesión de cada fila (una sola
+		-- pasada: etapaObjetosEnUna) y los índices al revés vienen hechos en el paquete
+		-- (Indices.lua: I.UsarHechos): nada más que armar.
+		local c = col.objeto
+		local I = M.Indices
+		if c and c.f and c.req and I and I.UsarHechos and I.UsarHechos() then
+			facetas.lista, facetas.nivel = true, true
+			if M.alFacetas then K.Llamar(M.alFacetas, "lista") K.Llamar(M.alFacetas, "nivel") end
+			return
+		end
 		-- 1.3.9 (20): al frente de la cola: tipo y ranura listos en cuanto están los objetos.
 		M.Tarea("facetas", pasoFacetas(), function(bien)
 			facetas.lista = bien

@@ -148,7 +148,13 @@ function Mj.LineaEleccion(id)
 		return L["La mejor elección"], titulo, r, g, b
 	end
 	local r, g, b = K.Color("textoTenue")
-	local nombre = (Cl and Cl.NombreObjeto and Cl.NombreObjeto(e.id)) or ("#" .. e.id)
+	-- 1.5.6 (B4, equipo «ruido»): nunca «#1234»: sin el nombre del juego, esta vez
+	-- no hay línea y se pide el objeto (la próxima vez que mires, ya sale).
+	local nombre = Cl and Cl.NombreObjeto and Cl.NombreObjeto(e.id)
+	if type(nombre) ~= "string" or nombre == "" then
+		if Cl and Cl.PedirObjeto then pcall(Cl.PedirObjeto, e.id) end
+		return nil
+	end
 	return L["Conviene más"], nombre, r, g, b
 end
 

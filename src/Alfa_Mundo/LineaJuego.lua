@@ -183,7 +183,7 @@ local function avance(lst)
 	if not (Tr and Tr.Avance) then return nil end
 	local Cl = N.Cliente
 	if not (Cl and Cl.PosicionJugador) then return nil end
-	local c, x, y = Cl.PosicionJugador()
+	local c, x, y = M.MiMundo() -- (1.5.6, R8: una vez por cuadro)
 	c, x, y = num(c), num(x), num(y)
 	if not (c and x and y) then return nil end
 	local enAire = Cl.EnVuelo and Cl.EnVuelo() and true or false
@@ -231,7 +231,7 @@ local function dibujarMundo()
 		do
 			local Cl = N.Cliente
 			local _, px, py
-			if Cl and Cl.PosicionJugador then _, px, py = Cl.PosicionJugador() end
+			if Cl and Cl.PosicionJugador then _, px, py = M.MiMundo() end
 			W.dibujadoEn, W.dibujadoEnY = num(px), num(py)
 		end
 		for n, path in ipairs(lst) do
@@ -273,7 +273,7 @@ local function alVer(v, que)
 		if not W.sucio and W.dibujadoEn and W.dibujadoEnY then
 			local Cl = N.Cliente
 			local _, x, y
-			if Cl and Cl.PosicionJugador then _, x, y = Cl.PosicionJugador() end
+			if Cl and Cl.PosicionJugador then _, x, y = M.MiMundo() end
 			x, y = num(x), num(y)
 			if x and y and (x - W.dibujadoEn) ^ 2 + (y - W.dibujadoEnY) ^ 2 > 100 then W.sucio = true end
 		end
@@ -349,7 +349,7 @@ local function dibujarMini(forzar)
 	local lst = N.Ajuste("nav.minimapRoute") ~= false and caminos() or nil
 	local Cl = N.Cliente
 	local c, px, py
-	if lst and Cl and Cl.PosicionJugador then c, px, py = Cl.PosicionJugador() end
+	if lst and Cl and Cl.PosicionJugador then c, px, py = M.MiMundo() end
 	c, px, py = num(c), num(px), num(py)
 	if not (lst and c and px and py) then
 		if d.uL + d.uP > 0 then empezar(d) terminar(d) end
@@ -448,8 +448,24 @@ local function instalarMini()
 		N.Evento(ev, despertar)
 	end
 	-- Mientras haya ruta, un vistazo cada medio segundo (la ruta cambia sin que te muevas).
+	-- 1.5.6 (R5, C1): despierta al motor solo si algo cambió (la ruta, o te movieron sin
+	-- caminar: un barco, un elevador); antes lo despertaba siempre y redibujaba en reposo.
 	N.Cada("mundo.lineaJuego", 0.5, function()
-		if caminos() then despertar() end
+		local lst = caminos()
+		local u = MM.ultimo
+		if not lst then
+			if u.c ~= nil then despertar() end
+			return
+		end
+		if u.c == nil or u.lst ~= lst or u.n ~= #lst or u.primero ~= lst[1] then
+			despertar()
+			return
+		end
+		local Cl = N.Cliente
+		local c, x, y
+		if Cl and Cl.PosicionJugador then c, x, y = M.MiMundo() end
+		c, x, y = num(c), num(x), num(y)
+		if c ~= u.c or (x and y and u.x and u.y and (x - u.x) ^ 2 + (y - u.y) ^ 2 >= MOVIDO2) then despertar() end
 	end)
 	despertar()
 end

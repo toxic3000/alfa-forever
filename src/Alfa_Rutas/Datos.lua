@@ -254,7 +254,11 @@ function BD.Mision(qid)
 	for _, x in ipairs(m.elegir or {}) do r.choices[#r.choices + 1] = x.id end
 	r.zone = zonaDe(m)
 	conNombre(r, "quest", qid)
-	cache[clave] = r
+	-- 1.5.6 (integración): lo aprendido de una misión de Forever crece mientras juegas (F1: ya
+	-- desde tu registro al entrar, antes de saber quién la da o quién la recibe). Guardado, el
+	-- registro de antes se quedaba toda la sesión y «Cerrar mis misiones» decía «No sé dónde se
+	-- entrega» aunque Alfa ya lo hubiera aprendido (prueba_humedales). Se arma cada vez: son pocas.
+	if m.fuente ~= "aprendido" then cache[clave] = r end
 	return r
 end
 

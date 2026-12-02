@@ -1,0 +1,14 @@
+{
+  "Caza aquí hasta nivel %d": "Chasse ici jusqu'au niveau %d",
+  "Estás en la Isla Zephras: termina aquí tus misiones. La guía sigue cuando salgas de la isla.": "Tu es sur l'île Zephras : termine tes quêtes ici. Le guide reprend quand tu quittes l'île.",
+  "Te puse al día": "Te voilà à jour",
+  "Salté %d paso que hiciste por otro camino o que ya no puedes hacer en esta guía.": "J'ai sauté %d étape que tu as faite autrement ou que tu ne peux plus faire dans ce guide.",
+  "Salté %d pasos que hiciste por otro camino o que ya no puedes hacer en esta guía.": "J'ai sauté %d étapes que tu as faites autrement ou que tu ne peux plus faire dans ce guide.",
+  "Ponerte al día": "Te mettre à jour",
+  "Tu guía ya está al día: todo lo que sigue lo puedes hacer.": "Ton guide est déjà à jour : tu peux faire tout ce qui suit.",
+  "¿Te pongo al día?": "Je te mets à jour ?",
+  "%d paso de esta guía ya no lo puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Lo salto por ti y puedes deshacerlo.": "%d étape de ce guide n'est plus faisable (quêtes faites autrement ou qui ne donnent plus d'expérience). Je la saute pour toi et tu peux annuler.",
+  "%d pasos de esta guía ya no los puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Los salto por ti y puedes deshacerlo.": "%d étapes de ce guide ne sont plus faisables (quêtes faites autrement ou qui ne donnent plus d'expérience). Je les saute pour toi et tu peux annuler.",
+  "Ponerme al día": "Me mettre à jour",
+  "Deshacer «Ponerte al día»": "Annuler « Te mettre à jour »"
+}

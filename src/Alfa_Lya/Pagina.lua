@@ -261,7 +261,7 @@ local function grupos(padre)
 	mundo:Fila({ titulo = L["Las Lyas de tu grupo"], control = interruptor("manada"), activa = visible,
 		texto = L["Si alguien de tu grupo también trae Alfa, sus Lyas se saludan y a veces platican. Poquito y nunca en combate."] })
 	mundo:Fila({ titulo = L["Tus misiones en su voz"], control = interruptor("misionVoz"), activa = visible,
-		texto = L["Al tomar una misión, Lya te la resume en dos líneas: qué hay que hacer y un consejito suyo."] })
+		texto = L["Al tomar una misión, de vez en cuando Lya te da un consejito suyo. Lo que hay que hacer ya lo dice tu guía."] })
 	mundo:Fila({ titulo = L["Lya y tu mascota"], control = interruptor("mascota"), activa = visible,
 		texto = L["Lya saluda a tu mascota y, si eres cazador, te avisa cuando tiene hambre o está triste."] })
 	mundo:Fila({ titulo = L["Retos de la semana"], control = interruptor("retos"),
@@ -533,7 +533,7 @@ local CONTROLES = {
 	{ kind = "toggle", key = clave("manada"), label = L["Las Lyas de tu grupo"], disabled = no(visible),
 		help = L["Si alguien de tu grupo también trae Alfa, sus Lyas se saludan y a veces platican. Poquito y nunca en combate."], search = "group, party, greet, other lya, wolves" },
 	{ kind = "toggle", key = clave("misionVoz"), label = L["Tus misiones en su voz"], disabled = no(visible),
-		help = L["Al tomar una misión, Lya te la resume en dos líneas: qué hay que hacer y un consejito suyo."], search = "quest summary, objectives, two lines" },
+		help = L["Al tomar una misión, de vez en cuando Lya te da un consejito suyo. Lo que hay que hacer ya lo dice tu guía."], search = "quest summary, objectives, two lines" },
 	{ kind = "toggle", key = clave("mascota"), label = L["Lya y tu mascota"], disabled = no(visible),
 		help = L["Lya saluda a tu mascota y, si eres cazador, te avisa cuando tiene hambre o está triste."], search = "pet, hunter, warlock, happiness, feed" },
 	{ kind = "toggle", key = clave("retos"), label = L["Retos de la semana"],

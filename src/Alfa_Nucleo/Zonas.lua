@@ -19,8 +19,10 @@
 --              cuenta de Alfa_Mazmorras, sin cargar el Codex); una vez cada
 --              30 min por instancia.
 --   peligro    una zona de 4 niveles o más sobre el tuyo: rojo, «ve con cuidado».
--- Límites para que no canse: nada en grifo ni en combate; la misma zona o
--- rincón no antes de 10 min; entre dos rincones, 20 s; como mucho un anuncio
+-- Límites para que no canse: nada en grifo ni en combate; la misma zona no
+-- antes de 10 min y el mismo rincón no antes de 30 min (1.5.6, N1: Toxic;
+-- antes 10, y en una hora de misiones los mismos 5 rincones salían 3 o 4
+-- veces cada uno); entre dos rincones, 20 s; como mucho un anuncio
 -- de zona cada 8 s (Kit: `espaciar`). Todo pasa por N.AlLibre (Momentos.lua):
 -- espera la pantalla de carga, una cinemática...
 -- El nombre del juego (ZoneTextFrame / SubZoneTextFrame): cuando Alfa va a
@@ -46,12 +48,14 @@ local concat = table.concat
 local Z = {}
 N.Zonas = Z
 
-local REPETIR = 600        -- s: la misma zona o rincón
+local REPETIR = 600        -- s: la misma zona (o ciudad)
+local RINCON_REPETIR = 1800 -- s: el mismo rincón (1.5.6, N1)
 local ENTRE_RINCONES = 20  -- s entre dos anuncios de rincón (vas y vienes)
 local TRAS_ZONA = 4        -- s: el rincón ya lo dijo la zona
 local MAZMORRA_CADA = 1800 -- s por instancia
 local PELIGRO = 4          -- niveles sobre el tuyo
 Z.REPETIR, Z.ENTRE_RINCONES, Z.MAZMORRA_CADA = REPETIR, ENTRE_RINCONES, MAZMORRA_CADA
+Z.RINCON_REPETIR = RINCON_REPETIR
 
 local function ahora() return GetTime and GetTime() or 0 end
 local function reloj() return (GetServerTime and GetServerTime()) or (time and time()) or 0 end
@@ -528,7 +532,7 @@ local function anunciarRincon(claveAntes)
 	if enInstancia() then return false end
 	local o, clave = Z.Subzona()
 	if not o or (claveAntes and clave ~= claveAntes) then return false end -- ya no estás ahí
-	if repetido(clave) or not puede("subzona") then return false end
+	if repetido(clave, RINCON_REPETIR) or not puede("subzona") then return false end
 	local t = ahora()
 	if t - ultimaZona < TRAS_ZONA or t - ultimoRincon < ENTRE_RINCONES then return false end
 	ultimoRincon = t
@@ -553,7 +557,7 @@ Z.TaparRincon = taparRincon
 function Z.AlCambiarRincon()
 	if enInstancia() then return end
 	local o, clave = Z.Subzona()
-	if not o or repetido(clave) or not puede("subzona") then taparRincon() return end
+	if not o or repetido(clave, RINCON_REPETIR) or not puede("subzona") then taparRincon() return end
 	local t = ahora()
 	if t - ultimaZona < TRAS_ZONA or t - ultimoRincon < ENTRE_RINCONES then taparRincon() return end
 	-- Cruzar una franja de un paso no cuenta: tiene que seguir ahí en 1 s.

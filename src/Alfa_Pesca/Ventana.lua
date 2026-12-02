@@ -407,10 +407,17 @@ end
 
 function V.Abrir(id)
 	if N.Permitido and not N.Permitido() then return end
+	-- 1.5.6 (L3): el catálogo, las recetas y los bancos, de los datos de Alfa (una vez por sesión).
+	local Da = M.DatosAlfa
+	if Da and not Da.Listo() then
+		if InCombatLockdown and InCombatLockdown() then Da.ArmarLuego() else N.LlamarProtegido(Da.Armar) end
+	end
 	v = v or crear()
 	v:Abrir()
 	V.Mostrar(id or actual or N.DatosPersonaje(ID).pestana or V.orden[1])
 end
+
+N.Escuchar("ALFA_PESCA_DATOS", function() if V.Visible() and V.Acomodar then V.Acomodar() end end)
 
 function V.Alternar(id)
 	if v and v:IsShown() and (not id or id == actual) then v:Cerrar() return end

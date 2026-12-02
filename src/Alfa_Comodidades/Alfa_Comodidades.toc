@@ -11,6 +11,7 @@ Textos.lua
 Comodidades.lua
 Calidad.lua
 Mercader.lua
+Limpieza.lua
 Marcas.lua
 Peticiones.lua
 Juego.lua

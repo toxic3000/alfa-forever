@@ -126,7 +126,7 @@ M.EN = {
 	["Curación"] = "Healing",
 	["Actual"] = "Current",
 	["Anterior"] = "Previous",
-	["Todo"] = "Overall",
+	["Todo [medidor]"] = "Overall",
 	["Tu cliente no trae el medidor de daño del juego."] = "Your client doesn't include the game's damage meter.",
 	["El juego no permite usar el medidor ahora."] = "The game doesn't allow using the meter right now.",
 	["Banda"] = "Raid",
@@ -764,3 +764,8 @@ M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight i
 M.EN["Tus marcos de combate volvieron a donde los tenías."] = "Your combat frames went back to where you had them."
 M.EN["Deshacer"] = "Undo"
 M.EN["Solo esta vez: la próxima vuelve a salir."] = "Just this time: it shows up again next time."
+
+-- 1.5.6 (equipo combate)
+M.EN["Aquí sale «¡Va por tu curandero!»."] = "This is where «It's going for your healer!» shows up."
+M.EN["Lista en %s. No sale en la barra: tarda mucho en volver."] = "Ready in %s. It's not on the bar: it takes a long time to come back."
+M.EN["Tarda %s: no sale en la barra, solo aquí."] = "Takes %s: not on the bar, only here."

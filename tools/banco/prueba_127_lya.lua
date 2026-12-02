@@ -123,6 +123,11 @@ step("Dos niveles en 30 minutos: el festejo de racha en vez del aullido de siemp
   local f = loadfile("tools/banco/guias_prueba.lua")
   if f then f() end
   if AlfaGuia and AlfaGuia.Abrir then AlfaGuia.Abrir("prueba/villanorte") end
+  -- 1.5.6 (N4): con el anuncio de nivel (de fábrica) la racha la dice el anuncio
+  -- («¡Dos niveles seguidos!») y Lya solo aúlla: una sola voz (prueba_156_ruido.lua).
+  -- Sin el anuncio, el festejo de racha de Lya reemplaza al aullido, como antes.
+  local A0 = AlfaNucleo
+  A0.PonerAjuste("anuncios.nivel", false)
   NOW = NOW + 5000
   local n = #dichos
   conLya(function()
@@ -132,6 +137,7 @@ step("Dos niveles en 30 minutos: el festejo de racha en vez del aullido de siemp
     FIRE_EVENT("PLAYER_LEVEL_UP", 25)
     RUN_TIMERS(3)
   end)
+  A0.PonerAjuste("anuncios.nivel", nil)
   local racha, del25 = nil, 0
   for i = n + 1, #dichos do
     if type(dichos[i].texto) == "string" and dichos[i].texto:find("25", 1, true) then

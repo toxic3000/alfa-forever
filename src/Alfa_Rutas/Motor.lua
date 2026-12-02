@@ -102,7 +102,8 @@ local function ficha(id, campos)
 end
 
 -- Las guías que hay, sin sus pasos (el paquete Alfa_Guias, siempre cargado).
--- filas: { id, paquete, faccion, razas, clases, desde, hasta, zona, categoria, siguiente }
+-- filas: { id, paquete, faccion, razas, clases, desde, hasta, zona, categoria, siguiente,
+--          minutos, minutosCaza } (1.5.6, G4: lo que planea el generador para toda la guía)
 function G.Catalogo(esquema, filas)
 	if (tonumber(esquema) or 0) > G.ESQUEMA or type(filas) ~= "table" then return false end
 	for _, r in ipairs(filas) do
@@ -110,7 +111,7 @@ function G.Catalogo(esquema, filas)
 		if type(id) == "string" and id ~= "" then
 			ficha(id, { paquete = r[2], faccion = FACCION[r[3] or ""], razas = conjunto(r[4]), clases = conjunto(r[5]),
 				desde = tonumber(r[6]), hasta = tonumber(r[7]), zona = tonumber(r[8]), categoria = r[9] or "nivel",
-				siguiente = lista(r[10]) })
+				siguiente = lista(r[10]), minutos = tonumber(r[11]), minutosCaza = tonumber(r[12]) })
 		end
 	end
 	P.AvisarRegistro()
@@ -129,7 +130,8 @@ function G.Registrar(def)
 		faccion = FACCION[def.faccion or ""], razas = conjunto(def.razas), clases = conjunto(def.clases),
 		desde = tonumber(niveles[1]), hasta = tonumber(niveles[2]), zona = tonumber(def.zona),
 		categoria = def.categoria or "nivel", siguiente = lista(def.siguiente), cargada = true,
-		nota = type(def.nota) == "string" and def.nota or nil, autor = def.autor, oculta = def.oculta and true or nil })
+		nota = type(def.nota) == "string" and def.nota or nil, autor = def.autor, oculta = def.oculta and true or nil,
+		minutos = tonumber(def.minutos), minutosCaza = tonumber(def.caza) })
 	local antes = guias[id]
 	guias[id] = { def = def, version = (antes and antes.version or 0) + 1 }
 	-- Una pestaña abierta con esta guía toma la nueva: lo hecho va por misión y lo
@@ -160,6 +162,20 @@ function P.AvisarRegistro()
 end
 
 function G.Hay(id) return type(id) == "string" and catalogo[id] ~= nil end
+
+-- 1.5.6 (G4): los segundos que el generador (tools/guias.py) planeó para cada paso de una
+-- guía ya cargada, en el orden de sus pasos (viaje y caza incluidos); nil si la guía no los
+-- trae (Mis rutas, oficios, el banco). Se arman la primera vez que se piden.
+function G.Segundos(id)
+	local g = guias[id]
+	local def = g and g.def
+	if not (def and type(def.segundos) == "string" and def.segundos ~= "") then return nil end
+	if g.seg then return g.seg end
+	local out = {}
+	for n in def.segundos:gmatch("[^,]+") do out[#out + 1] = tonumber(n) or 0 end
+	g.seg = out
+	return out
+end
 function G.Ficha(id) return catalogo[id] end
 
 -- El nombre de la guía: el suyo (texto de Alfa) o su zona y sus niveles, del juego.
@@ -796,6 +812,7 @@ G.ELEGIR_S = 2 -- s después de alEntrar: la guía elegida (su paquete), a los 3
 -- Abre la guía que te sirve ahora si no tienes ninguna (behavior.autoSelectGuide).
 -- -> id | nil, motivo ("apagado", "abierta", "ninguna", o el de G.Abrir)
 G.DATOS_S = 2 -- s después de abrir la guía al entrar: los datos de Alfa, a los 5 s de entrar
+G.DATOS_ESPERA, G.DATOS_INTENTOS = 2, 30 -- 1.5.6 (R4): con algo animándose, otra vez en 2 s (hasta 60 s)
 -- enEntrada: al entrar, primero solo el paquete de la guía; los datos de Alfa, G.DATOS_S
 -- segundos después y fuera de combate (con ALFA_DATOS_LISTOS la flecha va a su paso).
 function G.ElegirPorTi(enEntrada)
@@ -804,15 +821,31 @@ function G.ElegirPorTi(enEntrada)
 	local s = G.Sugerencias(1)[1]
 	if not s then return nil, "ninguna" end
 	if enEntrada then
-		local i, motivo = G.AbrirPestana(s.id, true)
+		-- 1.5.6 (integración): quien escucha ALFA_GUIA sabe que esta guía la abrió Alfa al
+		-- entrar, no el jugador (AlDia.lua no rompe el silencio de la entrada).
+		P.porEntrada = true
+		local ok, i, motivo = pcall(G.AbrirPestana, s.id, true)
+		P.porEntrada = nil
+		if not ok then error(i, 0) end
 		if not i and motivo ~= "combate" then return nil, motivo end
 		P.Pedir(true)
-		N.Despues(G.DATOS_S, function()
+		-- 1.5.6 (R4, integración): cargar los datos de Alfa es un saltito (~20 ms en un cuadro);
+		-- encima de la intro del lobo o de un anuncio se nota mucho más: espera a que no se
+		-- anime nada (cada G.DATOS_ESPERA s, hasta G.DATOS_INTENTOS veces; luego carga igual).
+		local intentos = 0
+		local function datos()
 			N.FueraDeCombate("rutas.guia.datos", function()
 				local AD = rawget(_G, "AlfaDatos")
-				if type(AD) == "table" and AD.Cargar and not (AD.Listo and AD.Listo()) then pcall(AD.Cargar, true) end
+				if not (type(AD) == "table" and AD.Cargar and not (AD.Listo and AD.Listo())) then return end
+				if N.HayAnimacion and N.HayAnimacion() and intentos < G.DATOS_INTENTOS then
+					intentos = intentos + 1
+					N.Despues(G.DATOS_ESPERA, datos)
+					return
+				end
+				pcall(AD.Cargar, true)
 			end)
-		end)
+		end
+		N.Despues(G.DATOS_S, datos)
 		return s.id, motivo
 	end
 	local i, motivo = G.Abrir(s.id)
@@ -846,7 +879,12 @@ local function alEntrar()
 		end)
 	end
 	local a = G.Actual()
-	if a then N.Emitir("ALFA_GUIA", a.id) end
+	if a then
+		-- 1.5.6 (integración): la guía que vuelve al entrar (P.porEntrada, ver ElegirPorTi).
+		P.porEntrada = true
+		N.Emitir("ALFA_GUIA", a.id)
+		P.porEntrada = nil
+	end
 	N.Emitir("ALFA_GUIA_PESTANAS")
 	P.Pedir(true)
 end

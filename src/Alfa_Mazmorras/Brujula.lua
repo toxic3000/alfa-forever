@@ -194,6 +194,17 @@ armarPines = function(mapa, key)
 	for i, a in ipairs(Md and Md.Jefes and Md.Jefes(mapa) or {}) do
 		if not vistos[bajo(a.nombre)] then poner(porNombre[bajo(a.nombre)], a.nombre, a.x, a.y, 50 + i, true) end
 	end
+	-- 1.5.6 (F4): los jefes de una mazmorra de Forever con su lugar aprendido en este plano
+	-- (Aprender.lua: por su encuentro, aunque su nombre llegue secreto).
+	local puestos = {}
+	for _, p in ipairs(out) do if p.jefe then puestos[p.jefe] = true end end
+	for i, j in ipairs(jefes) do
+		local l = j.lugar
+		if type(l) == "table" and l.ui == mapa and not puestos[j] and not (j.nombre and vistos[bajo(j.nombre)]) then
+			poner(j, j.nombre, l.x, l.y, 70 + i, true)
+			out[#out].dungeon = j.encuentro
+		end
+	end
 	table.sort(out, function(a, b) if a.orden ~= b.orden then return a.orden < b.orden end return a.nombre < b.nombre end)
 	return out
 end

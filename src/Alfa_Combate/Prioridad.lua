@@ -32,6 +32,13 @@ local GCD = 1.6       -- una recarga más corta que esto es la global
 local VARIOS = 3      -- enemigos para las de área
 local INCIERTA = 30   -- una recarga secreta de la que no sabemos cuánto falta
 local NADA = {}
+-- 1.5.6 (R9): la rotación corre cada 0,15 s en pelea y era el 85 % de la
+-- basura de Alfa (56 KB/s). Nada de tablas nuevas por vuelta: la situación
+-- (`c`), las filas, la lista de salida y los vistos se reusan; las listas
+-- fijas y el orden viven fuera de la vuelta.
+local FILTROS = { "HELPFUL", "HARMFUL" }
+local LEIDOS = { "grupo", "mascota", "vidaMascota", "tipoPoder", "poder", "mana", "combo", "arma", "vida", "vidaObjetivo", "lanza", "tipo" }
+local ENEMIGOS_CADA = 0.5 -- s que vale la cuenta de enemigos (las placas)
 
 local lista    -- las entradas que conoces: { def, id, nombre, buffs, con, deb, conDeb }
 local rama     -- la rama elegida de tu clase
@@ -137,7 +144,7 @@ function P.Preparar()
 			elseif type(d.sinDebuff) == "table" then x.deb = nombres(d.sinDebuff) end
 			if type(d.conDebuff) == "table" then
 				local otro = M.NombreHechizo(d.conDebuff.id)
-				if otro then x.conDeb = { nombre = otro, cada = d.conDebuff.cada or 15 } end
+				if otro then x.conDeb = { nombre = otro, cada = d.conDebuff.cada or 15, lista = { otro } } end
 			end
 			lista[#lista + 1] = x
 		end
@@ -168,7 +175,7 @@ local function tieneEfecto(lista_)
 	local porNombre = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
 	if not porNombre then return nil end
 	for _, n in ipairs(lista_) do
-		for _, filtro in ipairs({ "HELPFUL", "HARMFUL" }) do
+		for _, filtro in ipairs(FILTROS) do
 			local ok, a = pcall(porNombre, "player", n, filtro)
 			if not ok or M.Secreto(a) then return nil end
 			if a ~= nil then return true end
@@ -286,7 +293,10 @@ local function tipoObjetivo()
 end
 
 -- Varios enemigos peleando a la vista (por sus placas de nombre).
-function P.Enemigos()
+-- 1.5.6 (R9): la cuenta vale ENEMIGOS_CADA s (el juego da una lista nueva de
+-- placas en cada pregunta); P.Enemigos(true) la vuelve a contar ya.
+local enemigosN, enemigosEn = 0, -math.huge
+local function contarEnemigos()
 	if not (C_NamePlate and C_NamePlate.GetNamePlates) then return 0 end
 	local placas = M.Llamar(C_NamePlate.GetNamePlates)
 	if type(placas) ~= "table" or M.Secreto(placas) then return 0 end
@@ -303,6 +313,13 @@ function P.Enemigos()
 		end
 	end
 	return n
+end
+function P.Enemigos(ya)
+	local ahora = GetTime()
+	if ya or ahora - enemigosEn >= ENEMIGOS_CADA or ahora < enemigosEn then
+		enemigosN, enemigosEn = contarEnemigos(), ahora
+	end
+	return enemigosN
 end
 
 function P.Varios() return P.Enemigos() >= VARIOS end
@@ -332,15 +349,16 @@ end
 -- El enemigo tiene el efecto que necesita esta habilidad (Inmolar para Conflagrar).
 local function conDebuff(x, ahora)
 	local cd = x.conDeb
-	if enObjetivo({ cd.nombre }, ahora) then return true end
+	if enObjetivo(cd.lista, ahora) then return true end
 	local c = lanzado[cd.nombre]
 	return c ~= nil and c.serie == serie and ahora - c.t < cd.cada
 end
 
-local function leer(c, k, fn)
+-- (1.5.6, R9: `arg` en vez de una función nueva por pregunta)
+local function leer(c, k, fn, arg)
 	local v = c[k]
 	if v == nil then
-		v = fn()
+		v = fn(arg)
 		if v == nil then v = NADA end
 		c[k] = v
 	end
@@ -360,7 +378,7 @@ local function cumple(x, c)
 	if d.sinMascota and leer(c, "mascota", mascota) ~= false then return false end
 	if d.conMascota and leer(c, "mascota", mascota) ~= true then return false end
 	if d.vidaMascota then
-		local v = leer(c, "vidaMascota", function() return vidaPct("pet") end)
+		local v = leer(c, "vidaMascota", vidaPct, "pet")
 		if not v or v > d.vidaMascota then return false end
 	end
 	if d.poder and leer(c, "tipoPoder", tipoPoder) ~= d.poder then return false end
@@ -378,11 +396,11 @@ local function cumple(x, c)
 	end
 	if d.sinArma and leer(c, "arma", armaEncantada) ~= false then return false end
 	if d.vidaPropia or d.minVidaPropia then
-		local v = leer(c, "vida", function() return vidaPct("player") end)
+		local v = leer(c, "vida", vidaPct, "player")
 		if not v or (d.vidaPropia and v > d.vidaPropia) or (d.minVidaPropia and v < d.minVidaPropia) then return false end
 	end
 	if d.bajoVida or d.sobreVida then
-		local v = leer(c, "vidaObjetivo", function() return vidaPct("target") end)
+		local v = leer(c, "vidaObjetivo", vidaPct, "target")
 		if d.bajoVida and (not v or v > d.bajoVida) then return false end
 		if d.sobreVida and v and v < d.sobreVida then return false end
 	end
@@ -402,6 +420,33 @@ end
 ---------------------------------------------------------------------------
 -- La recarga
 ---------------------------------------------------------------------------
+-- 1.5.6 (R9): lo que el juego dice de cada recarga (C_Spell.GetSpellCooldown da
+-- una tabla nueva en cada pregunta) se recuerda hasta que cambia: el juego avisa
+-- con SPELL_UPDATE_COOLDOWN y con cada lanzamiento tuyo (P.RecargasCambiaron),
+-- y como mucho RECARGA_VALE s. Lo que falta se calcula con la hora de ahora.
+local RECARGA_VALE = 1
+local genRecargas = 0
+local cdLeido = {} -- id -> { gen, at, hay, s, d, activa, global }
+function P.RecargasCambiaron() genRecargas = genRecargas + 1 end
+function P.GenRecargas() return genRecargas end
+
+local function leerRecarga(fn, id, ahora)
+	local c = cdLeido[id]
+	if c and c.gen == genRecargas and ahora >= c.at and ahora - c.at < RECARGA_VALE then return c end
+	if not c then c = {} cdLeido[id] = c end
+	c.gen, c.at = genRecargas, ahora
+	local info = M.Llamar(fn, id)
+	c.hay = type(info) == "table" and not M.Secreto(info)
+	if c.hay then
+		c.s, c.d = numero(info.startTime), numero(info.duration)
+		-- Tiempos secretos: isActive e isOnGCD nunca lo son.
+		c.activa, c.global = M.Legible(info.isActive), M.Legible(info.isOnGCD)
+	else
+		c.s, c.d, c.activa, c.global = nil, nil, nil, nil
+	end
+	return c
+end
+
 -- -> segundos que faltan (0: lista), y si tiene recarga propia (más que la global)
 local function recarga(x, ahora)
 	local nombre = x.nombre
@@ -410,9 +455,9 @@ local function recarga(x, ahora)
 	local propia = (vista ~= nil and vista > GCD) or x.def.recarga == true
 	local fn = C_Spell and C_Spell.GetSpellCooldown
 	if fn then
-		local info = M.Llamar(fn, x.id)
-		if type(info) == "table" and not M.Secreto(info) then
-			local s, d = numero(info.startTime), numero(info.duration)
+		local info = leerRecarga(fn, x.id, ahora)
+		if info.hay then
+			local s, d = info.s, info.d
 			if s and d then
 				if d > GCD then
 					if not vista or vista < d - 0.5 or vista > d + 0.5 then guardadas[nombre] = d end
@@ -421,7 +466,7 @@ local function recarga(x, ahora)
 				return 0, propia
 			end
 			-- Tiempos secretos: isActive e isOnGCD nunca lo son.
-			local activa, global = M.Legible(info.isActive), M.Legible(info.isOnGCD)
+			local activa, global = info.activa, info.global
 			if activa == true and global ~= true then
 				local t = ultimo[nombre]
 				if t and vista then
@@ -505,6 +550,7 @@ end
 -- Lo que lanzas y lo que brilla
 ---------------------------------------------------------------------------
 function P.Lanzaste(spellID)
+	genRecargas = genRecargas + 1 -- (1.5.6, R9: lo que se lanzó cambia las recargas)
 	if M.Secreto(spellID) or type(spellID) ~= "number" then return end
 	local nombre = M.NombreHechizo(spellID)
 	if not nombre then return end
@@ -534,12 +580,26 @@ end
 -- -> lista ordenada de { id, nombre, porque, motivo, valor, grupo (0 brilla,
 --    1 lista, 2 espera recurso, 3 en recarga), resta, brilla }, si hay
 --    varios enemigos y cuántos.
+-- 1.5.6 (R9): lo que se reusa en cada vuelta. La lista que devuelve Calcular
+-- (y sus filas) es de Prioridad: vale hasta la próxima vuelta (Rotacion.lua la
+-- lee en el momento; quien quiera guardarla, que la copie).
+local salida, filas, vistos, unicos = {}, {}, {}, {}
+local c = {}
+local function ordenFilas(a, b)
+	if a.grupo ~= b.grupo then return a.grupo < b.grupo end
+	if a.grupo == 3 and a.resta ~= b.resta then return a.resta < b.resta end
+	return a.orden < b.orden
+end
+
 function P.Calcular(n)
-	local out = {}
+	local out = salida
+	for i = #out, 1, -1 do out[i] = nil end
 	local entradas = P.Lista()
 	if #entradas == 0 then return out, false, 0 end
-	local c = { ahora = GetTime(), hay = M.HayEnemigo(), combate = M.EnCombate(), enemigos = P.Enemigos() }
-	local vistos, unicos = {}, {}
+	for i = 1, #LEIDOS do c[LEIDOS[i]] = nil end
+	c.ahora, c.hay, c.combate, c.enemigos = GetTime(), M.HayEnemigo(), M.EnCombate(), P.Enemigos()
+	for k in pairs(vistos) do vistos[k] = nil end
+	for k in pairs(unicos) do unicos[k] = nil end
 	local usableFn = C_Spell and C_Spell.IsSpellUsable
 	for i, x in ipairs(entradas) do
 		local d = x.def
@@ -557,23 +617,36 @@ function P.Calcular(n)
 					vistos[x.id] = true
 					if d.unico then unicos[d.unico] = true end
 					local mot, valor = motivo(x, c, propia, luz)
-					out[#out + 1] = { id = x.id, nombre = x.nombre, porque = d.porque, orden = i, resta = resta,
-						brilla = luz, motivo = mot, valor = valor,
-						grupo = resta > 0 and 3 or (usable == true and (luz and 0 or 1) or 2) }
+					local k = #out + 1
+					local fila = filas[k]
+					if not fila then fila = {} filas[k] = fila end
+					fila.id, fila.nombre, fila.porque, fila.orden, fila.resta = x.id, x.nombre, d.porque, i, resta
+					fila.brilla, fila.motivo, fila.valor = luz, mot, valor
+					fila.grupo = resta > 0 and 3 or (usable == true and (luz and 0 or 1) or 2)
+					out[k] = fila
 				end
 			end
 		end
 	end
-	table.sort(out, function(a, b)
-		if a.grupo ~= b.grupo then return a.grupo < b.grupo end
-		if a.grupo == 3 and a.resta ~= b.resta then return a.resta < b.resta end
-		return a.orden < b.orden
-	end)
-	for i = (n or #out) + 1, #out do out[i] = nil end
+	table.sort(out, ordenFilas)
+	for i = #out, (n or #out) + 1, -1 do out[i] = nil end
 	return out, c.enemigos >= VARIOS, c.enemigos
 end
 
 -- Tus lanzamientos, solo los del jugador.
 local ev = CreateFrame("Frame")
 pcall(ev.RegisterUnitEvent, ev, "UNIT_SPELLCAST_SUCCEEDED", "player")
-ev:SetScript("OnEvent", function(_, _, _, _, spellID) K.Llamar(P.Lanzaste, spellID) end)
+ev:SetScript("OnEvent", function(_, evento, _, _, spellID)
+	if evento == "SPELL_UPDATE_COOLDOWN" then genRecargas = genRecargas + 1 return end
+	K.Llamar(P.Lanzaste, spellID)
+end)
+-- 1.5.6 (R9): el aviso de recargas, solo mientras la rotación está a la vista
+-- (Rotacion.lua; el juego lo manda con cada hechizo).
+local oyendo = false
+function P.OirRecargas(si)
+	si = si and true or false
+	if si == oyendo then return end
+	oyendo = si
+	genRecargas = genRecargas + 1
+	if si then pcall(ev.RegisterEvent, ev, "SPELL_UPDATE_COOLDOWN") else pcall(ev.UnregisterEvent, ev, "SPELL_UPDATE_COOLDOWN") end
+end

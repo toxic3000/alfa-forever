@@ -1360,15 +1360,51 @@ end
 -- Los avisos de la mazmorra (Datos.lua los pide: M.Anunciar)
 ---------------------------------------------------------------------------
 
+-- 1.5.6 (N7): lo que te falta, en corto (AlfaInicio.Faltas: la lista de «Listo para la mazmorra»).
+local FALTA_CORTO = { reparar = L["reparar tu equipo"], comida = L["comida"], agua = L["agua"], municion = L["munición"],
+	componente = L["componentes"], bolsas = L["espacio en las bolsas"] }
+local function faltasCorto()
+	local I = rawget(_G, "AlfaInicio")
+	if type(I) ~= "table" or type(I.Faltas) ~= "function" then return nil end
+	local ok, faltas = pcall(I.Faltas)
+	if not ok or type(faltas) ~= "table" or #faltas == 0 then return nil end
+	local partes, ya = {}, {}
+	for _, f in ipairs(faltas) do
+		local t = type(f) == "table" and FALTA_CORTO[f.clave]
+		if t and not ya[t] and #partes < 3 then ya[t] = true partes[#partes + 1] = t end
+	end
+	if #partes == 0 then return nil end
+	local lista = #partes == 1 and partes[1] or format(L["%s y %s"], table.concat(partes, ", ", 1, #partes - 1), partes[#partes])
+	return format(L["Te falta: %s."], lista)
+end
+V.FaltasCorto = faltasCorto
+
 function M.Anunciar(tipo, key, a, b)
 	local nombre = D.Nombre(key)
 	if tipo == "entrada" then
-		K.Aviso({ lobo = "atento", tono = "mazmorra", duracion = 8, titulo = format(L["Entraste a %s"], nombre),
-			texto = (b or 0) > 0 and format(L["%s, %d vencidos. Sus consejos te esperan en Alfa."], N.Plural(b, L["%d jefe"], L["%d jefes"]), a or 0)
-				or L["Sus consejos te esperan en Alfa."],
-			accion = { texto = L["Ver sus jefes"], alClic = function() V.AbrirMazmorra(key, "jefes") end } })
+		-- 1.5.6 (N7): al entrar, una sola tarjeta con lo útil: sus jefes, lo que hay para ti
+		-- (ParaMi.lua, que ya no sale aparte) y lo que te falta; «Ver sus jefes» y «Ver el mapa».
+		local lineas = { (b or 0) > 0 and format(L["%s, %d vencidos."], N.Plural(b, L["%d jefe"], L["%d jefes"]), a or 0)
+			or L["Alfa aprende sus jefes al pelear con ellos."] }
+		local Pm = M.ParaMi
+		if Pm and Pm.ParaLaEntrada then
+			local ok, t = pcall(Pm.ParaLaEntrada, key)
+			if ok and type(t) == "string" and t ~= "" then lineas[#lineas + 1] = t end
+		end
+		local falta = faltasCorto()
+		if falta then lineas[#lineas + 1] = falta end
+		local Md = M.MapaDentro
+		K.Aviso({ id = "mazmorras.entrada", lobo = "atento", tono = "mazmorra", modulo = "mazmorras", duracion = 10,
+			titulo = format(L["Entraste a %s"], nombre), texto = table.concat(lineas, "\n"),
+			acciones = {
+				{ texto = L["Ver sus jefes"], alClic = function() V.AbrirMazmorra(key, "jefes") end },
+				Md and Md.Abrir and { texto = L["Ver el mapa"], alClic = function() Md.Abrir() end } or nil,
+			} })
 	elseif tipo == "jefe" then
-		K.Aviso({ icono = "ic-exito", tono = "exito", titulo = format(L["Descubriste a %s"], (type(a) == "table" and a.nombre) or "?"), texto = nombre,
+		-- 1.5.6 (N7): con su nombre (el del jefe o el del encuentro); sin nombre, nada (Datos.lua).
+		local nj = (type(a) == "table" and type(a.nombre) == "string" and a.nombre ~= "" and a.nombre) or (type(b) == "string" and b) or nil
+		if not nj then return end
+		K.Aviso({ icono = "ic-exito", tono = "exito", titulo = format(L["Descubriste a %s"], nj), texto = nombre,
 			accion = { texto = L["Ver su botín"], alClic = function() V.AbrirMazmorra(key, "botin") end } })
 	elseif tipo == "hecha" then
 		P.Olvidar()

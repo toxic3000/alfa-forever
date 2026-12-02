@@ -51,7 +51,7 @@ function D.Tipo(clave) return porClave[clave] or porClave.dps end
 D.SESIONES = {
 	{ clave = "actual", texto = L["Actual"] },
 	{ clave = "anterior", texto = L["Anterior"] },
-	{ clave = "todo", texto = L["Todo"] },
+	{ clave = "todo", texto = L["Todo [medidor]"] },
 }
 
 local function enumTipo(t)

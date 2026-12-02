@@ -190,6 +190,7 @@ function Ct.Revision(key)
 	return out, acc
 end
 
+local avisarAntes
 function Ct.RevisarLlegada()
 	local key = activa
 	if not key or revisadas[key] or not revisarActivo() or enCombate() then return false end
@@ -198,6 +199,11 @@ function Ct.RevisarLlegada()
 	local s = aqui and en and D.Lejania(aqui, en)
 	if not (s and s * 7 <= Ct.CERCA) then return false end
 	revisadas[key] = true
+	return avisarAntes(key)
+end
+
+-- El aviso «Antes de entrar a X» con lo que falta (si falta algo). -> true si avisó
+avisarAntes = function(key)
 	local faltan, acc = Ct.Revision(key)
 	if #faltan == 0 then return false end
 	local lineas = {}
@@ -232,11 +238,75 @@ function Ct.Vigilar()
 end
 function Ct.OlvidarRevision() revisadas = {} end
 
+---------------------------------------------------------------------------
+-- 1.5.6 (N7): «Antes de entrar» llega ANTES de entrar, aunque no la pidieras con
+-- «Prepárame». Antes salía adentro (Inicio/Listo.lua, al cruzar el portal), cuando
+-- ya no hay dónde comprar comida ni reparar. Ahora, al acercarte a la entrada de una
+-- mazmorra de tu nivel (a Ct.CERCA yardas, fuera de combate), una vez por mazmorra y
+-- sesión, y solo si falta algo: el mismo aviso de la llegada de «Prepárame». Se mira
+-- cada Ct.CADA_CERCA s, y solo en una zona que tiene la entrada de una mazmorra para
+-- ti (las entradas guardadas en la cuenta: no se carga nada).
+--   Ct.RevisarCerca() -> true si avisó   Ct.VigilarCerca()   Ct.OlvidarCerca()
+---------------------------------------------------------------------------
+Ct.CADA_CERCA = 4
+local cercaVistas = {} -- key -> true (esta sesión)
+function Ct.OlvidarCerca() cercaVistas = {} end
+
+-- Las mazmorras de tu nivel con la entrada en el mapa donde estás -> { { key, punto } }, aquí
+local function entradasAqui()
+	local aqui = D.Aqui()
+	if not aqui then return nil end
+	local nivel = D.Nivel()
+	local out = {}
+	for key, e in pairs(D.Entradas() or {}) do
+		if type(e) == "table" and e.m == aqui.map and tonumber(e.x) and tonumber(e.y) and not cercaVistas[key] then
+			local lo, hi = tonumber(e.min), tonumber(e.max)
+			if lo and nivel >= lo - 2 and nivel <= (hi or (lo + 10)) and not (D.CapitalEnemiga and D.CapitalEnemiga(key, D.Lado())) then
+				out[#out + 1] = { key = key, punto = { map = e.m, x = e.x, y = e.y, f = e.f } }
+			end
+		end
+	end
+	return out, aqui
+end
+
+function Ct.RevisarCerca()
+	if not revisarActivo() or enCombate() or D.MazmorraActual() then return false end
+	local lista, aqui = entradasAqui()
+	if not lista then return false end
+	if #lista == 0 then N.Quitar("mazmorras.cerca") return false end
+	for _, x in ipairs(lista) do
+		local s = D.Lejania(aqui, x.punto)
+		if s and s * 7 <= Ct.CERCA then
+			cercaVistas[x.key] = true
+			if revisadas[x.key] then return false end -- (la de «Prepárame» ya lo dijo)
+			revisadas[x.key] = true
+			return avisarAntes(x.key)
+		end
+	end
+	return false
+end
+
+function Ct.VigilarCerca()
+	if not revisarActivo() or D.MazmorraActual() then N.Quitar("mazmorras.cerca") return end
+	local lista = entradasAqui()
+	if lista and #lista > 0 then
+		if not N.HayTarea("mazmorras.cerca") then N.Cada("mazmorras.cerca", Ct.CADA_CERCA, function() pcall(Ct.RevisarCerca) end) end
+	else
+		N.Quitar("mazmorras.cerca")
+	end
+end
+
+N.Evento("ZONE_CHANGED_NEW_AREA", function() N.UnaSiNo("mazmorras.cercaZona", 2, function() pcall(Ct.VigilarCerca) end, { fueraDeCombate = true }) end)
+N.Evento("PLAYER_LEVEL_UP", function() N.UnaSiNo("mazmorras.cercaZona", 2, function() pcall(Ct.VigilarCerca) end, { fueraDeCombate = true }) end)
+
 -- Al entrar (o salir) de una instancia: la visita siguiente se revisa otra vez.
 N.Evento("PLAYER_ENTERING_WORLD", function()
 	if D.MazmorraActual() then
 		revisadas = {}
 		N.Quitar("mazmorras.revisarEntrada")
+		N.Quitar("mazmorras.cerca")
+	else
+		N.UnaSiNo("mazmorras.cercaZona", 5, function() pcall(Ct.VigilarCerca) end, { fueraDeCombate = true })
 	end
 end)
 

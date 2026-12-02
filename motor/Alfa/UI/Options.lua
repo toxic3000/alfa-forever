@@ -78,7 +78,7 @@ function Pr.puedeReiniciarGuia()
 end
 function Pr.reiniciarGuia()
 	local AG = Pr.alfaGuia()
-	if AG and type(AG.Reiniciar) == "function" then pcall(AG.Reiniciar) end
+	if AG and type(AG.Reiniciar) == "function" then B.Intentar("ventana.guiaReiniciar", AG.Reiniciar) end
 end
 -- El mando (navegar la ventana con él y sus filas de tecla): lo da quien lo
 -- maneje (N.Mando, Alfa_Nucleo/Mando.lua: Register, Within, Collect...); sin él, nada.
@@ -336,7 +336,9 @@ local function add(spec, builtin)
 		spec.page, spec.key, spec.icon, spec.order, spec.subtitle = "Comodidades", "comodidades", "ic-comodidades", 70, nil
 		-- Alfa (1.3.2): la pestaña «Mapa» de Comodidades es la del minimapa y las
 		-- coordenadas (el mapa tiene su propia página en Ajustes).
-		if spec.tab == T("Mapa") then spec.tab = T("Minimapa y coordenadas") end
+		-- 1.5.6 (pedido del equipo 7, L6): ya no es una pestaña sino la primera sección
+		-- de «Pantalla» (Comodidades baja de 7 pestañas a 6).
+		if spec.tab == T("Mapa") then spec.tab, spec.section = T("Pantalla"), T("Minimapa y coordenadas") end
 	end
 	-- Alfa (1.3.2): el botón del minimapa sale en un solo lugar: Comodidades ›
 	-- Minimapa y coordenadas (antes también en Guía › Ventana y en Mapa).
@@ -795,16 +797,16 @@ for _, list in ipairs({
 		{ T("Misiones"), { T("Misiones más rápidas"), T("Recompensas de misiones"), T("Botones de acción"), T("Globos y registro de misiones") } },
 		{ T("Viajes"), { T("Maestros de vuelo"), T("Piedra de hogar"), T("Reloj de vuelo"), T("Por el camino"), T("Servicios cercanos"), T("Al morir") } },
 		{ T("Social"), { T("Peticiones"), T("Bloquear") } },
-		{ T("Mercaderes"), { T("Vendedores"), T("Reponer"), T("Bolsas"), T("Instructores") } },
+		-- 1.5.6 (pedido del equipo 7): sin «Mercaderes» (solo traía una copia de «Recordar al
+		-- instructor», que vive en Guía > Automático; lo demás está en la vista de Comodidades).
 		{ T("Contadores"), { T("Experiencia"), T("Instancias"), T("Límite de instancias") } },
-		{ T("Mapa"), { T("Minimapa"), T("Coordenadas") } },
+		{ T("Mapa"), { T("Minimapa y coordenadas") } },
 	}),
 }) do
 	for _, spec in ipairs(list) do BUILTIN[#BUILTIN + 1] = spec end
 end
 
 for _, spec in ipairs(BUILTIN) do add(spec, true) end
-add({ page = QOL, tab = T("Mercaderes"), section = T("Instructores"), controls = { trainReminder() } }, true)
 
 -- 1.5.0 (oleada 3): las filas que vivían en las páginas del motor y ahora son
 -- de partes de Alfa (los raros: Alfa_Nucleo/Raros.lua; el clic en el mapa y el
@@ -903,7 +905,7 @@ do
 		{ kind = "toggle", key = "party.chatHideOthers", label = T("Ocultar las líneas de Alfa de los demás"),
 			help = T("Las líneas de Alfa de tu grupo salen de tu chat.") },
 	} }, true)
-	-- El lobo y las coordenadas del minimapa, en Comodidades › Minimapa y coordenadas.
+	-- El lobo y las coordenadas del minimapa, en Comodidades › Pantalla › Minimapa y coordenadas.
 	add({ page = QOL, tab = T("Mapa"), section = T("Minimapa"), controls = {
 		{ kind = "toggle", key = "maps.minimapButton", label = T("Lobo del minimapa"),
 			help = T("El lobo de Alfa en la orilla del minimapa. Clic: abre la ventana de Alfa; clic derecho: el menú; arrástralo para moverlo."),
@@ -1917,7 +1919,7 @@ local function prepararFilas(alListo)
 		for _, p in ipairs(pageList) do
 			if p.custom and not (p.views and p.views[""]) and not p.psSinFilas then
 				p.psSinFilas = true -- (una sola vez: si falla, no se reintenta)
-				pcall(function()
+				B.Intentar("ventana.filasPagina", function()
 					local tab
 					for _, tt in ipairs(p.tabs) do if tt.name == "" then tab = tt end end
 					tab = tab or { name = "", sections = {} }
@@ -1937,7 +1939,7 @@ local function prepararFilas(alListo)
 			end
 		end
 		preparandoFilas = false
-		if alListo then pcall(alListo) end
+		if alListo then B.Intentar("ventana.filasListas", alListo) end
 	end
 	B.Despues(0, siguiente)
 end
@@ -1966,8 +1968,16 @@ function O.Search(q)
 				lista[#lista + 1] = c
 				if v > mejor then mejor = v end
 			end
+			-- 1.5.6: una sección que se llama como lo buscado también lleva al grupo arriba
+			-- («minimapa» → Comodidades › Pantalla › Minimapa y coordenadas, que dejó de ser pestaña).
+			local bonoSec, secNombre = 0, nil
 			for _, sec in ipairs(t.sections) do
+				local antes = lista and #lista or 0
 				for _, c in ipairs(sec.controls) do medir(c) end
+				if lista and #lista > antes and type(sec.name) == "string" and sec.name ~= "" then
+					local b = placeBonus(nil, T(sec.name))
+					if b > bonoSec then bonoSec, secNombre = b, T(sec.name) end
+				end
 			end
 			-- 1.4.8 (U34): y las filas del Kit de la vista propia (pestaña "").
 			if t.name == "" and pg.custom and filasKit[pg] then
@@ -1979,8 +1989,11 @@ function O.Search(q)
 					return x.psOrder < y.psOrder
 				end)
 				local nombre = O.PageLabel(pg)
-				grupos[#grupos + 1] = { title = t.name ~= "" and (nombre .. "  \194\183  " .. T(t.name)) or nombre,
-					controls = lista, best = mejor + placeBonus(nil, nombre, T(t.name)), order = #grupos + 1,
+				local titulo = t.name ~= "" and (nombre .. "  \194\183  " .. T(t.name)) or nombre
+				local bono = placeBonus(nil, nombre, T(t.name))
+				if bonoSec > bono then bono, titulo = bonoSec, titulo .. "  \226\128\186  " .. secNombre end
+				grupos[#grupos + 1] = { title = titulo,
+					controls = lista, best = mejor + bono, order = #grupos + 1,
 					pageKey = pg.key, tabName = t.name } -- Alfa 1.4.0 (60): para ir directo al ajuste
 				total = total + #lista
 			end
@@ -2060,6 +2073,15 @@ local function buscarPnj(_, n, q)
 	return ok and filas or nil
 end
 TODO_GRUPOS[1].buscar, TODO_GRUPOS[2].buscar, TODO_GRUPOS[3].buscar = buscarMisiones, buscarRaros, buscarPnj
+-- 1.5.6 (A2, pedido del equipo 1): los objetos del catálogo de la Enciclopedia (la primera
+-- búsqueda lo arma por partes); su ficha la abre O.AbrirTodo con E.Abrir("item", id).
+local function buscarObjetos(_, n, q)
+	local E = encAPI()
+	if not (E and type(E.Resultados) == "function") then return nil end
+	local ok, filas = pcall(E.Resultados, "objeto", q, n)
+	return ok and filas or nil
+end
+TODO_GRUPOS[#TODO_GRUPOS + 1] = { kind = "item", tipo = "objeto", titulo = "Objetos", buscar = buscarObjetos }
 
 -- Letras de lo escrito, sin espacios (una letra con acento cuenta una).
 local function letras(q)
@@ -2108,8 +2130,8 @@ function O.BuscarTodo(q)
 	local fq = fold((tostring(q):gsub("^%s*/?alfa%s+", ""):gsub("^%s+", ""):gsub("%s+$", "")))
 	if fq ~= "" then
 		local cmds, teclas = {}, {}
-		pcall(buscarComandos, fq, cmds)
-		pcall(buscarTeclas, fq, teclas)
+		B.Intentar("buscador.comandos", buscarComandos, fq, cmds)
+		B.Intentar("buscador.teclas", buscarTeclas, fq, teclas)
 		if #cmds > 0 then grupos[#grupos + 1] = { kind = "comando", titulo = T("Comandos"), filas = cmds } end
 		if #teclas > 0 then grupos[#grupos + 1] = { kind = "tecla", titulo = T("Atajos de teclado"), filas = teclas } end
 	end
@@ -2129,7 +2151,7 @@ function O.AbrirTodo(r)
 		if Co and type(Co.Escribir) == "function" and Co.Escribir(r.id) and win then win:Hide() end
 		return
 	elseif type(r) == "table" and r.kind == "tecla" then
-		if B.CorrerComando then pcall(B.CorrerComando, "teclas") end
+		if B.CorrerComando then B.Intentar("buscador.teclas", B.CorrerComando, "teclas") end
 		return
 	end
 	local E = encAPI()
@@ -2138,7 +2160,7 @@ function O.AbrirTodo(r)
 		local ok, puesta = pcall(E.Flecha, r.kind, r.id)
 		if ok and puesta then return end
 	end
-	pcall(E.Abrir, r.kind, r.id)
+	B.Intentar("buscador.enciclopedia", E.Abrir, r.kind, r.id)
 end
 
 local renderSearch
@@ -2285,7 +2307,7 @@ renderSearch = function()
 		-- quizá busca algo del juego: la Enciclopedia de Alfa (si está).
 		searchView.Enciclopedia = P.Enlace(searchView, "", function()
 			local E = rawget(_G, "AlfaEnciclopedia")
-			if type(E) == "table" and type(E.Buscar) == "function" then pcall(E.Buscar, query) end
+			if type(E) == "table" and type(E.Buscar) == "function" then B.Intentar("buscador.enciclopediaBuscar", E.Buscar, query) end
 		end)
 		searchView.Enciclopedia.psTip = nil
 	end
@@ -2421,12 +2443,12 @@ renderSearch = function()
 		if not corta and O.SinResultados then
 			local ok, abajo = pcall(O.SinResultados, searchView, y, query)
 			if ok and type(abajo) == "number" then y = abajo end
-		elseif O.SinResultados then pcall(O.SinResultados, searchView, nil) end
+		elseif O.SinResultados then B.Intentar("buscador.sinResultados", O.SinResultados, searchView, nil) end
 	else
 		if searchView.Enciclopedia then searchView.Enciclopedia:Hide() end
 		if searchView.Lya then searchView.Lya:Hide() end
 		for _, link in ipairs(searchView.LyaPreguntas or {}) do link:Hide() end
-		if O.SinResultados then pcall(O.SinResultados, searchView, nil) end
+		if O.SinResultados then B.Intentar("buscador.sinResultados", O.SinResultados, searchView, nil) end
 	end
 	for i = shown + 1, #links do links[i]:Hide() end
 	y = layoutTodo(todoPara(corta and "" or query), y)
@@ -2960,10 +2982,23 @@ function O.OlvidarDeshacer() deshacer = {} if pintarDeshacer then pintarDeshacer
 -- 1.3.6: el pie se arma de nuevo solo si cambia su forma (con o sin
 -- «Restablecer página»); al pasar de una página a otra solo cambia a qué
 -- página apunta (pieDe), sin rehacer sus botones.
+-- 1.5.6 (N9, decisión de Toxic): «Recargar» pregunta antes, y en Hoy y en las
+-- páginas de contenido (Planes, Aventura, Personaje, Mundo, Oficios, Manada) el
+-- pie lleva solo la versión con el Discord y «Cerrar» («Deshacer» sale solo un
+-- momento, tras cambiar algo). «Restablecer página» y «Recargar» quedan en Ajustes.
+function O.PreguntarRecargar()
+	P.Modal({ title = T("¿Recargar la interfaz?"), icon = "reload", action = T("Recargar"),
+		text = T("El juego vuelve a cargar tus addons y verás la pantalla de carga unos segundos. Tus ajustes y tu avance se quedan como están."),
+		onAccept = function() if ReloadUI then ReloadUI() end end })
+end
+
 local pieDe, pieForma
 local function renderFooter(p)
 	pieDe = p
-	local forma = (p and (#pageKeys(p) > 0 or p.restablecer)) and "restablecer" or "simple"
+	local forma
+	if p and sectionOf(p) ~= AJUSTES.key then forma = "contenido"
+	elseif p and (#pageKeys(p) > 0 or p.restablecer) then forma = "restablecer"
+	else forma = "simple" end
 	if forma == pieForma and win.psPieHecho then
 		if pintarDeshacer then pintarDeshacer() end
 		return
@@ -2979,7 +3014,9 @@ local function renderFooter(p)
 				onAccept = function() O.ResetPage(pagina) end })
 		end }
 	end
-	left[#left + 1] = { label = T("Recargar"), onClick = function() if ReloadUI then ReloadUI() end end, opts = { icon = "reload", ghost = true } }
+	if forma ~= "contenido" then
+		left[#left + 1] = { label = T("Recargar"), onClick = function() O.PreguntarRecargar() end, opts = { icon = "reload", ghost = true } }
+	end
 	-- 1.3.9 (39): «Deshacer», solo cuando hay algo que deshacer.
 	left[#left + 1] = { label = T("Deshacer"), onClick = function() O.Deshacer() end, opts = { icon = "reset", ghost = true } }
 	win.psDeshacerI = #left
@@ -3058,10 +3095,10 @@ function restablecerTodo()
 	-- La escala de Alfa, si un ajuste suelto la quitó, vuelve (Kit/Estilos.lua).
 	local Nu = rawget(_G, "AlfaNucleo")
 	local K = type(Nu) == "table" and Nu.Kit
-	if K and type(K.RecuperarEscala) == "function" then pcall(K.RecuperarEscala) end
+	if K and type(K.RecuperarEscala) == "function" then B.Intentar("ventana.recuperarEscala", K.RecuperarEscala) end
 	O.OlvidarDeshacer()
 	if B.Emitir then B.Emitir("ALFA_RESTABLECIDO", n) end
-	if win and win:IsShown() and current then pcall(O.Select, current.key, currentTab and currentTab.name) end
+	if win and win:IsShown() and current then B.Intentar("ventana.volverAPagina", O.Select, current.key, currentTab and currentTab.name) end
 	if B.Escribir then B.Escribir(string.format(T("Listo: %d ajustes volvieron a como venían. Tus guías y tu avance siguen igual."), n)) end
 	return n
 end
@@ -3137,7 +3174,7 @@ function O.Select(key, tabName)
 	local h = view.Refresh()
 	view:SetHeight(h)
 	view:Show()
-	if p.custom and t.name == "" then pcall(indexarFilas, p, view) end
+	if p.custom and t.name == "" then B.Intentar("ventana.indexarFilas", indexarFilas, p, view) end
 	Ar.Cuerpo(win, h)
 	-- 1.3.6: al volver a una página, donde la dejaste (si sigue cabiendo); desde
 	-- el buscador o la primera vez, arriba.
@@ -3349,6 +3386,77 @@ local function mostrarVentana(section)
 	if last and not listed(last) then last = nil end
 	O.Select(section or (last and last.key) or defaultPage().key)
 end
+
+---------------------------------------------------------------------------
+-- 1.5.6 (R7): la ventana de Alfa se arma en un rato libre después de entrar, oculta y
+-- en dos partes (el armazón; un momento después, la página que abrirá primero: la
+-- última que viste, o Hoy), fuera de combate y sin nada animándose a la vista. Antes
+-- se armaba con el primer clic: 46 ms y 12 MB en ese cuadro (perfil.py --paginas).
+-- Si abres Alfa antes, no hace falta: se arma como siempre.
+-- En el banco solo con BANCO_PREARMAR = true (las escenas viejas cuentan con la
+-- ventana sin armar hasta abrirla).
+---------------------------------------------------------------------------
+O.PREARMAR_S = 20  -- s después de entrar
+O.PREARMAR_TOPE = 12 -- intentos (cada 5 s) antes de rendirse: la arma el primer clic
+local function paginaDeEntrada()
+	local key = O.ultimaVista
+	if not key then
+		local u = Pr.estadoVentana(false)
+		if type(u) == "table" and type(u.optionsPage) == "string" then key = u.optionsPage end
+	end
+	local p = key and pageByKey(key)
+	if p and not listed(p) then p = nil end
+	return p or defaultPage()
+end
+local function sePuedeArmar()
+	if InCombatLockdown and InCombatLockdown() then return false end
+	if B.HayAnimacion and B.HayAnimacion() then return false end
+	return true
+end
+-- -> "armada" | "espera" | "abierta" (ya la abriste) | "nada"
+function O.Prearmar(intento)
+	intento = tonumber(intento) or 1
+	if win and win:IsShown() then return "abierta" end
+	if not sePuedeArmar() then
+		if intento < O.PREARMAR_TOPE then B.Despues(5, function() O.Prearmar(intento + 1) end) end
+		return "espera"
+	end
+	-- Primera parte: el armazón.
+	if not win then
+		local t0 = debugprofilestop and debugprofilestop()
+		build()
+		win:Hide()
+		O.prearmado = { armazon = t0 and debugprofilestop() - t0 or nil }
+		B.Despues(0.5, function() O.Prearmar(intento) end)
+		return "espera"
+	end
+	-- Segunda parte: la página que abrirá primero, con su pestaña.
+	local p = paginaDeEntrada()
+	if not p then return "nada" end
+	local list = shownTabs(p)
+	local nombre = O.PestanaRecordada(p.key)
+	local t
+	for _, tt in ipairs(list) do if tt.name == nombre then t = tt end end
+	t = t or list[1]
+	if not t then return "nada" end
+	p.views = p.views or {}
+	if p.views[t.name] then return "armada" end
+	local t0 = debugprofilestop and debugprofilestop()
+	-- (si la página falla al armarse oculta, no se guarda: el primer clic la arma como siempre)
+	local ok = B.Intentar("ventana.prearmar", function()
+		local view = buildView(p, t)
+		view:SetHeight(view.Refresh() or 1)
+		view:Hide()
+		p.views[t.name] = view
+	end)
+	O.prearmado = O.prearmado or {}
+	O.prearmado.pagina, O.prearmado.ms = p.key, t0 and debugprofilestop() - t0 or nil
+	return ok and "armada" or "nada"
+end
+B.AlConectar(function()
+	if rawget(_G, "FIRE_EVENT") ~= nil and rawget(_G, "BANCO_PREARMAR") ~= true then return end
+	B.Despues(O.PREARMAR_S, function() O.Prearmar(1) end)
+end)
 
 ---------------------------------------------------------------------------
 -- 1.3.2: el menú de Alfa, uno solo para el clic derecho del ícono del
@@ -3769,7 +3877,7 @@ do
 	local function poner(ruta, v)
 		if ajustando then return end
 		ajustando = true
-		pcall(B.PonerAjuste, ruta, v)
+		B.Intentar("ventana.ponerAjuste", B.PonerAjuste, ruta, v)
 		ajustando = false
 	end
 	B.Escuchar("SETTING_CHANGED", function(ruta)
@@ -3984,3 +4092,16 @@ B.Escuchar("SHOW_OPTIONS", function(pagina) mostrarVentana(pagina) end)
 B.Escuchar("TOGGLE_OPTIONS", function()
 	if win and win:IsShown() then win:Hide() else mostrarVentana() end
 end)
+
+---------------------------------------------------------------------------
+-- 1.5.6 (B5): el ícono de Discord del pie (Kit/Armazon.lua) y el enlace de
+-- «Acerca de» avisan SHOW_DISCORD, que desde la 1.5.0 nadie escuchaba (lo
+-- atendía el reporte del motor) y el clic no hacía nada. Nada se abre fuera del
+-- juego: el enlace sale en un cuadro, ya seleccionado, para copiarlo con Ctrl+C.
+---------------------------------------------------------------------------
+function O.MostrarDiscord()
+	if type(K.Copiar) ~= "function" then return false end
+	K.Copiar(T("La Jauría en Discord"), B.DISCORD or "https://discord.gg/hUNjA6BJwh", { icono = "discord" })
+	return true
+end
+B.Escuchar("SHOW_DISCORD", function() O.MostrarDiscord() end)

@@ -146,8 +146,8 @@ function Sb.Vender()
 	if M.EnCombate() then N.Imprimir(L["Se puede al salir de combate."]) return false end
 	local Sg = S()
 	if not Sg then return false end
-	if M.Lotes.Activo("vender") then
-		M.Lotes.Cancelar("vender")
+	if M.Vendiendo() then
+		M.CancelarVenta()
 		return false
 	end
 	local r = Sb.Lista()
@@ -163,34 +163,18 @@ function Sb.Vender()
 	local ids = {}
 	for _, g in ipairs(r.vender) do ids[g.id] = true end
 	local lista = casillasDe(ids)
-	local C = M.CC
-	local vendidos = 0
-	return M.Lotes.Iniciar({
-		nombre = "vender", lista = lista,
-		puede = function()
-			if not Sg.ComercianteAbierto() then return false, "cerrado" end
-			return true
-		end,
-		mover = function(bolsa, casilla)
-			-- El candado otra vez, justo antes (pudiste ponérselo mientras tanto).
-			if conCandado(bolsa, casilla) then return end
-			M.Llamar(C.UseContainerItem, bolsa, casilla)
-			vendidos = vendidos + 1
-		end,
-		alTerminar = function(hechos, total, corte)
-			if corte and corte ~= "cancelado" then
-				N.Imprimir(format(L["La venta se detuvo: vendiste %d de %d."], vendidos, total))
-			elseif vendidos > 0 and vendidos >= #lista then
-				N.Imprimir(format(L["Vendiste lo que te sobraba: %s, por unos %s."], N.Plural(vendidos, L["%d objeto"], L["%d objetos"]), N.Dinero(r.valor, true)))
-			elseif vendidos > 0 then
-				-- 1.4.1: algo se saltó (un candado puesto a media venta): sin el
-				-- precio de toda la lista, que ya no es lo que vendiste.
-				N.Imprimir(format(L["Vendiste lo que te sobraba: %s."], N.Plural(vendidos, L["%d objeto"], L["%d objetos"])))
-			end
+	-- 1.5.6 (L1): con la única venta de Alfa (M.Vender). Sin regla propia: lo
+	-- que haya en la casilla si es el mismo objeto, sin candado (se mira otra
+	-- vez justo antes) ni marca de guardar. Una sola línea en el chat.
+	return M.Vender(lista, {
+		motivo = "sobra",
+		alAvanzar = function() M.Avisar("LOTE", "vender") end,
+		alTerminar = function()
 			Sg.Invalidar()
 			M.Avisar("SUGERENCIAS")
+			M.Avisar("LOTE", "vender")
 		end,
-	}) and true or false
+	})
 end
 
 ---------------------------------------------------------------------------

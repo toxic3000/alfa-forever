@@ -1,0 +1,13 @@
+{
+ "Aquí sale «¡Va por tu curandero!».": "Здесь появляется «Он бьёт твоего лекаря!».",
+ "Lista en %s. No sale en la barra: tarda mucho en volver.": "Готово через %s. Не на панели: восстанавливается очень долго.",
+ "Tarda %s: no sale en la barra, solo aquí.": "Длится %s: не на панели, только здесь.",
+ "Tus clics de Curación: %s": "Твои клики Лечения: %s",
+ "Ahora curas: el clic izquierdo y el derecho curan a quien tienes bajo el ratón.": "Теперь ты лечишь: левый и правый клик лечат того, кто под курсором.",
+ "Ahora no curas: el clic izquierdo selecciona y el derecho abre el menú. Tus beneficios van con Mayús y Ctrl.": "Теперь ты не лечишь: левый клик выбирает цель, правый открывает меню. Твои усиления — на Shift и Ctrl.",
+ "Ver mis clics": "Мои клики",
+ "%d lobo de tu hermandad usa Alfa ahora": "Сейчас Alfa пользуется волков из твоей гильдии: %d",
+ "%d lobos de tu hermandad usan Alfa ahora": "Сейчас Alfa пользуется волков из твоей гильдии: %d",
+ "Pero no se dejan ver en el mapa: por eso no salen aquí ni en tu mapa. Cuando prendan «Que la manada vea a mi personaje en el mapa» en su página de La Jauría, aparecen.": "Но они не показываются на карте, поэтому их нет ни здесь, ни на твоей карте. Как только они включат «Пусть стая видит моего персонажа на карте» на своей странице La Jauría, они появятся.",
+ "Ver quiénes": "Кто это"
+}

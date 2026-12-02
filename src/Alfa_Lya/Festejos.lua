@@ -8,7 +8,7 @@
 --       sacaste en una sesión pasa la marca que ya tenías;
 --     * tu primera mazmorra terminada (FinMazmorra.lua: saliste vivo tras 3
 --       minutos o más adentro);
---     * tu primera guía completa (GUIDE_COMPLETED del motor);
+--     * tu primera guía completa (ALFA_GUIA_FIN del motor de guías, 1.5.6);
 --     * nivel 60: además de su página, un anuncio grande con el lobo aullando.
 --   Lo que ya tenías al llegar esta versión no se festeja: la primera vez que
 --   mira, anota lo que hay y festeja solo lo nuevo. Ajuste lya.festejos.
@@ -156,10 +156,30 @@ if N.AlConectar then N.AlConectar(function() N.Despues(12, pronto) end) end
 N.Evento("LOOT_CLOSED", pronto)
 N.Evento("PLAYER_LEVEL_UP", N.TrasNivel and N.TrasNivel("lya.festejo60", function(_, n) Fe.Nivel(n) end)
 	or function(_, n) Fe.Nivel(n) end)
-if N.Escuchar then N.Escuchar("GUIDE_COMPLETED", function(id)
-	pcall(Fe.Guia, id)
+-- 1.5.6 (B7): la guía terminada se festeja otra vez. GUIDE_COMPLETED era del
+-- motor de antes y desde la 1.5.0 nadie lo emitía: el motor de guías propio
+-- avisa ALFA_GUIA_FIN (id) una vez por guía (MotorPasos.lua). Solo cuenta una
+-- guía terminada de verdad (cada paso hecho, sin omitidos: AlfaRuta.GuiaTerminada)
+-- y no los planes de «Mis rutas» (cerrar mis misiones, recoger, desbloquear).
+local guiasFestejadas = {}
+function Fe.AlTerminarGuia(id)
+	if type(id) ~= "string" or id == "" or guiasFestejadas[id] then return false end
+	if id:sub(1, 10) == "mis-rutas/" then return false end
+	local R = rawget(_G, "AlfaRuta")
+	if type(R) == "table" and type(R.GuiaTerminada) == "function" then
+		local ok, si = pcall(R.GuiaTerminada)
+		if not (ok and si) then return false end
+	end
+	guiasFestejadas[id] = true
+	N.Intentar("lya.festejos.guia", Fe.Guia, id)
 	if M.Temporada and M.Temporada.Sumar then pcall(M.Temporada.Sumar, "guias", 1) end -- 1.4.0 (11)
-end) end
+	return true
+end
+if N.Escuchar then
+	-- (un momento después: el rastreador ya sabe si quedó algo omitido)
+	N.Escuchar("ALFA_GUIA_FIN", function(id) N.Despues(1, function() Fe.AlTerminarGuia(id) end) end)
+	N.Escuchar("GUIDE_COMPLETED", function(id) Fe.AlTerminarGuia(id) end)
+end
 
 -- Para otros módulos: una página de tu historia (Lya la festeja).
 local API = type(AlfaLya) == "table" and AlfaLya or nil

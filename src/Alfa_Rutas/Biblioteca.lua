@@ -325,8 +325,13 @@ local function tiempoDe(g)
 		m = H.EstimadoPasos(0, g.id)
 	else
 		local n, hechos = pasosDe(g)
+		local total = n
 		if n and hechos and hechos > 0 and hechos < n then n, queda = n - hechos, true end
-		m = n and H.EstimadoPasos(n)
+		-- 1.5.6 (G4): una guía generada (trae sus minutos planeados): lo que planeó el generador
+		-- para ella, no sus pasos por tu ritmo (que en 40-60 se quedaba 5-7 veces corto)
+		local Gu = M.Guia
+		local f = Gu and Gu.Ficha and Gu.Ficha(g.id)
+		m = n and H.EstimadoPasos(n, f and f.minutos and g.id or nil, total)
 	end
 	m = tonumber(m)
 	if not m or m <= 0 then return nil end

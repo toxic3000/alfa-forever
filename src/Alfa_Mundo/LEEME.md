@@ -28,7 +28,9 @@ Página **Mundo** de la ventana de Alfa (sección Mundo) y el **mapa de Alfa**: 
   - **Barcos, zepelines y tranvía** (`viaje.barcos`, del motor): las dos puntas de cada viaje con su destino ("Barco a Menethil").
   - **Portales** (`entradas.portales` = `mundo.portales`): los portales a pie de la red de Alfa (`N.Viaje.Portales`) que llevan de un lugar del mundo a otro (las entradas de mazmorra no), "Portal a <zona>".
 - **Un solo control de capas**: en la página (un grupo a la vez), en el botón de capas del mapa de Alfa, junto a la lupa del mapa del juego y dentro del menú de esa lupa.
-- **Modo limpio**: un clic deja solo lo esencial (tú, tu grupo, tus marcadores y el siguiente paso de la guía) y al salir devuelve todo como estaba.
+- **Modo limpio**: un clic deja solo lo esencial (tú, tu grupo, tus marcadores y el siguiente paso de la guía) y al salir devuelve todo como estaba. 1.5.6: es de los **mapas**: lo que solo se ve en el minimapa no se toca, y la recolección sigue en el minimapa como la elegiste. El clic es una sola cosa para «Lo más usado» (`ALFA_CAMBIO_MASIVO`); la migración 10 repara lo que el modo limpio de antes dejó guardado.
+- **1.5.6 (B3)**: el tope de pines del mapa de Alfa (320) se reparte: lo que sale siempre (destino, marcadores, prioridad alta) primero; luego cada capa a la vista tiene su parte (las chicas enteras, el resto igual entre las grandes) y, en cada una, lo más cerca del centro primero.
+- **1.5.6 (R5)**: al cerrar el mapa la recolección armada se queda; la primera apertura arma por partes (N.Tarea) y crea a lo más 60 pines por cuadro; las piezas de un pin (brillo, aro, texto, insignia, flechita, nombre) nacen al usarse (`Pn.Parte`); quien ya usa el mapa tiene sus índices listos en un rato libre tras entrar (`V.PrepararEnLibre`).
 
 ## Comandos y tecla
 
@@ -59,13 +61,20 @@ if AlfaMundo and AlfaMundo.RegistrarCapa then
 		ayuda = "Vetas en el mapa y el minimapa.", -- opcional
 		activa = true,                    -- estado de fábrica
 		esencial = false,                 -- true: se queda en el modo limpio
-		alCambiar = function(activa) end, -- al cambiar (y una vez al registrar, en el siguiente cuadro)
+		minimapa = false,                 -- 1.5.6: true si solo pinta en el minimapa (el modo limpio no la toca)
+		alCambiar = function(activa, guardada) end, -- al cambiar (y una vez al registrar, en el siguiente cuadro);
+		                                  -- activa cuenta el modo limpio (los mapas), guardada es lo que elegiste
+		                                  -- (1.5.6: lo que se copia en un ajuste propio y lo que ve un minimapa)
 		pines = "otra.capa",              -- capa de N.Pines (o, si no la hay, de Alfa.Pins) que dibuja el mapa de Alfa (por omisión, el mismo id)
 		zoom = 2,                         -- desde qué zoom se ven esos pines en el mapa de Alfa
 	})
 end
 AlfaMundo.CapaActiva(id)        --> boolean (ya cuenta el modo limpio)
+AlfaMundo.CapaActiva(id, "minimapa") --> 1.5.6: sin el modo limpio (que es de los mapas)
+AlfaMundo.CapaGuardada(id)      --> 1.5.6: lo que elegiste (el interruptor)
+AlfaMundo.GuardarCapa(id, on)   -- 1.5.6: cambiar tu elección desde otra página (como el interruptor del panel)
 AlfaMundo.ActivarCapa(id, on)   -- (= PonerCapa) pedir el estado que ya manda no cambia nada
+AlfaMundo.AlPrepararMapa(fn)    -- 1.5.6: fn() -> true si armó algo; corre en un rato libre tras entrar si usas el mapa
 AlfaMundo.ModoLimpio(), AlfaMundo.PonerModoLimpio(on)
 AlfaMundo.Capas()               --> { { id, grupo, nombre, activa, esencial }, ... }
 AlfaMundo.Abrir(uiMapID?)       -- AlfaMundo.Alternar(), AlfaMundo.Cerrar()

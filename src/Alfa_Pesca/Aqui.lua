@@ -10,6 +10,11 @@
 --
 --   Aq.Aqui() -> { lugar, total, lista = { { clave, nombre, n, pct, icono } }, valor, sub }
 --   Aq.Mejores(n) -> { { lugar, total, valor } } (lo que más deja por captura primero)
+-- 1.5.6 (L3): sin capturas tuyas aquí, lo que dicen los datos de Alfa del agua
+-- de esta zona (AlfaDatos.Pesca: qué pica y en qué proporción, la Pesca que
+-- pide y desde cuál no se escapa ninguno). Antes decía «Aún no pescas aquí…»
+-- en cualquier agua nueva. Tus capturas mandan en cuanto las hay.
+--   Aq.DeLosDatos() -> { area, pide, seguro, lista = { { clave, nombre, pct, icono } } } | nil
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -133,6 +138,34 @@ function Aq.Corto(a, cuantos)
 	return table.concat(partes, ", ")
 end
 
+-- 1.5.6 (L3): el agua de tu zona en los datos de Alfa (solo si ya están cargados: los
+-- carga el modo pesca o su ventana, nunca este menú).
+local deLaZona = {} -- mapa -> registro de AlfaDatos.Pesca | false
+function Aq.DeLosDatos()
+	local AD = rawget(_G, "AlfaDatos")
+	if not (type(AD) == "table" and type(AD.Listo) == "function" and AD.Listo() and AD.Cada and AD.Pesca and AD.MapaDeArea) then return nil end
+	local mapa = M.MapaJugador and M.MapaJugador()
+	if not mapa then return nil end
+	local p = deLaZona[mapa]
+	if p == nil then
+		p = false
+		pcall(AD.Cada, "pesca", function(area)
+			local x = AD.Pesca(area)
+			if type(x) == "table" and x.zona == area and AD.MapaDeArea(area) == mapa then p = x return true end
+		end)
+		deLaZona[mapa] = p
+	end
+	if not p then return nil end
+	local out = { area = p.area, pide = p.pide or 1, seguro = p.seguro, lista = {} }
+	for _, o in ipairs(p.objetos or {}) do
+		if (tonumber(o.pct) or 0) >= 1 then
+			out.lista[#out.lista + 1] = { clave = o.id, nombre = nombreDe(o.id), pct = (tonumber(o.pct) or 0) / 100, icono = iconoDe(o.id) }
+		end
+	end
+	table.sort(out.lista, function(x, y) return x.pct > y.pct end)
+	return #out.lista > 0 and out or nil
+end
+
 ---------------------------------------------------------------------------
 -- En la barra: una fila en «Más de la pesca» y su menú
 ---------------------------------------------------------------------------
@@ -145,7 +178,17 @@ function Aq.Menu()
 			valor = format("%d %% · ×%d", floor(e.pct * 100 + 0.5), e.n) }
 	end
 	local nota
-	if a.total == 0 then
+	local datos = a.total == 0 and Aq.DeLosDatos() or nil
+	if datos then
+		for i = 1, min(#datos.lista, 6) do
+			local e = datos.lista[i]
+			filas[#filas + 1] = { icono = e.icono, nombre = tostring(e.nombre), valor = format("%d %%", floor(e.pct * 100 + 0.5)) }
+		end
+		local r = M.Habilidad and M.Habilidad() or nil
+		nota = datos.pide > 1 and format(L["Aún no pescas aquí; esto dicen los datos de Alfa. Esta agua pide Pesca %d; desde %d no se te escapa ninguno."], datos.pide, datos.seguro)
+			or format(L["Aún no pescas aquí; esto dicen los datos de Alfa. Pica algo con cualquier Pesca; desde %d no se te escapa ninguno."], datos.seguro)
+		if r and r < datos.pide then nota = nota .. " " .. format(L["Con tu %d todavía no pica nada aquí."], r) end
+	elseif a.total == 0 then
 		nota = L["Aún no pescas aquí. Cuando saques algo, te digo qué pica y en qué proporción."]
 	else
 		nota = format(L["De tus %d capturas en %s. Cada una vale unos %s."], a.total, tostring(a.lugar), N.Dinero(a.valor))
@@ -179,8 +222,9 @@ if B and B.MENUS then
 			local c = mas()
 			if type(c) == "table" and type(c.filas) == "table" then
 				local a = Aq.Aqui()
+				local datos = a.total == 0 and Aq.DeLosDatos() or nil
 				table.insert(c.filas, 1, { icono = M.ICONO and M.ICONO.diario or "ic-pesca", nombre = L["Qué pica aquí"],
-					valor = a.total > 0 and Aq.Corto(a, 2) or L["Sin capturas aquí"],
+					valor = a.total > 0 and Aq.Corto(a, 2) or (datos and Aq.Corto(datos, 2)) or L["Sin capturas aquí"],
 					ayuda = L["Lo que sale aquí según tus capturas, lo que vale cada una y tus lugares que más dejan."],
 					alClic = function()
 						B.MostrarMenu("aqui", ultimoDueno or UIParent, Aq.Menu())
@@ -194,7 +238,15 @@ end
 -- /alfa pesca aqui
 function Aq.Imprimir()
 	local a = Aq.Aqui()
-	if a.total == 0 then N.Imprimir(L["Aún no pescas aquí. Cuando saques algo, te digo qué pica y en qué proporción."]) return end
+	if a.total == 0 then
+		local datos = Aq.DeLosDatos()
+		if datos then
+			N.Imprimir(format(L["Aquí pica (datos de Alfa): %s. Pide Pesca %d; desde %d no se te escapa ninguno."], Aq.Corto(datos, 4), datos.pide, datos.seguro))
+		else
+			N.Imprimir(L["Aún no pescas aquí. Cuando saques algo, te digo qué pica y en qué proporción."])
+		end
+		return
+	end
 	N.Imprimir(format(L["En %s (%d capturas, unos %s cada una): %s."], tostring(a.lugar), a.total, N.Dinero(a.valor), Aq.Corto(a, 5)))
 	local mejores = Aq.Mejores(3)
 	if #mejores > 0 then

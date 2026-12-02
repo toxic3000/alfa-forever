@@ -6,6 +6,8 @@
 --   comentario suyo según el tipo de misión y la zona. Sin internet ni IA:
 --   plantillas suyas. Nunca el texto largo (eso es «Contármela», Historias.lua).
 --   Si Lya ya está hablando (un gancho de Historias, por ejemplo), se calla.
+--   1.5.6 (N6): al tomarla ya no repite el objetivo (lo dice el rastreador):
+--   solo su consejito, una vez por zona y no antes de 20 min (abajo).
 --
 --   Sv.Resumen(questID) -> "línea 1\nlínea 2" | nil
 --   AlfaLya.MisionEnSuVoz(questID) -> lo mismo
@@ -134,11 +136,60 @@ function Sv.Decir(q)
 	return Ce.Decir({ id = "mv." .. tostring(q), texto = r, lineas = 4 }) == true
 end
 
+---------------------------------------------------------------------------
+-- 1.5.6 (N6, decisión de Toxic): al tomar una misión Lya ya no repite su
+-- objetivo: eso lo dice el rastreador. En «Acompáñame» eran 12 de sus 14
+-- globos por hora («Hay que llevar el recado y hablar con quien te espera»,
+-- misión tras misión) y su plática no salía nunca. Ahora, a lo más una vez
+-- por zona y no antes de 20 min, dice solo su consejito (la segunda línea),
+-- sin repetir el mismo. El resumen completo sigue en AlfaLya.MisionEnSuVoz.
+--   Sv.Consejo(q) -> "su consejito" | nil
+---------------------------------------------------------------------------
+local VOZ_CADA = 1200 -- s entre un consejito y otro
+local vozEn, vozZonas, vozDichos = -1e9, {}, {}
+function Sv.Olvidar() vozEn, vozZonas, vozDichos = -1e9, {}, {} end -- (para el banco)
+
+local function zonaAhora()
+	local z = GetRealZoneText and GetRealZoneText()
+	if secreto(z) or type(z) ~= "string" or z == "" then return "?" end
+	return z
+end
+
+function Sv.Consejo(q)
+	q = tonumber(q)
+	if not q then return nil end
+	local tipo
+	for _, o in ipairs(objetivos(q)) do
+		if type(o) == "table" and limpiar(o) then tipo = texto(o.type) or "log" break end
+	end
+	tipo = tipo or "hablar"
+	local cierres = Sv.CIERRES[tipo] or Sv.CIERRES.event
+	-- (el primero de su tipo que no haya dicho en la sesión)
+	for i = 0, #cierres - 1 do
+		local c = cierres[((q + i) % #cierres) + 1]
+		if not vozDichos[c] then return c end
+	end
+	return nil
+end
+
+function Sv.DecirConsejo(q)
+	if N.Get(ID, "misionVoz") == false then return false end
+	local t = GetTime and GetTime() or 0
+	local zona = zonaAhora()
+	if t - vozEn < VOZ_CADA or vozZonas[zona] then return false end
+	local c = Sv.Consejo(q)
+	local Ce = M.Cerebro
+	if not (c and Ce and Ce.Decir) then return false end
+	local dijo = Ce.Decir({ id = "mv." .. tostring(q), texto = L[c], lineas = 3 }) == true
+	if dijo then vozEn, vozZonas[zona], vozDichos[c] = t, true, true end
+	return dijo
+end
+
 N.Evento("QUEST_ACCEPTED", function(_, a, b)
 	local q = tonumber(b) or tonumber(a)
 	if secreto(a) or secreto(b) or not q or N.Get(ID, "misionVoz") == false then return end
 	-- Después del gancho de Historias (3 s): si está hablando, no se encima.
-	N.Despues(5, function() Sv.Decir(q) end)
+	N.Despues(5, function() Sv.DecirConsejo(q) end)
 end)
 
 local API = rawget(_G, "AlfaLya")
@@ -151,6 +202,6 @@ N.AlConectar(function()
 	if type(Lya) == "table" and type(Lya.Ensenar) == "function" then
 		pcall(Lya.Ensenar, { id = "lya.misionVoz", icono = "ic-misiones", modulo = "lya",
 			pregunta = L["¿Me cuentas de qué va una misión?"],
-			respuesta = L["Al tomar una misión te la resumo en dos líneas, a mi modo: qué hay que hacer y un consejito. La historia completa sigue en «Historias»."] })
+			respuesta = L["Al tomar una misión, de vez en cuando te doy un consejito a mi modo; lo que hay que hacer ya lo dice tu guía. La historia completa sigue en «Historias»."] })
 	end
 end)

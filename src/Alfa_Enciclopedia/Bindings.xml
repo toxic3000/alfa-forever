@@ -1,0 +1,7 @@
+<Bindings>
+	<!-- 1.5.6 (A2): la Enciclopedia con el buscador listo para escribir («¿dónde se consigue…?»);
+	     otra vez la cierra. Pagina.lua pone su nombre (BINDING_NAME_ALFA_ENCICLOPEDIA). -->
+	<Binding name="ALFA_ENCICLOPEDIA" category="Alfa" searchTags="BINDING_TAG_ALFA">
+		if AlfaEnciclopedia and AlfaEnciclopedia.Tecla then AlfaEnciclopedia.Tecla() end
+	</Binding>
+</Bindings>

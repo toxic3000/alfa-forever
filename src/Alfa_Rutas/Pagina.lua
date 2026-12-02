@@ -107,6 +107,9 @@ local function opciones()
 				texto = L["Tu plan en curso: míralo o quítalo."]
 			elseif plan then
 				texto = format(L["%s y tu plan: síguelos o quítalos."], M.Plural(abiertas, L["%d guía"], L["%d guías"]))
+			elseif abiertas == 1 then
+				-- (1.5.6: en singular, no «1 guía: síguelas»)
+				texto = L["1 guía: síguela o quítala."]
 			else
 				texto = format(L["%s: síguelas o quítalas."], M.Plural(abiertas, L["%d guía"], L["%d guías"]))
 			end

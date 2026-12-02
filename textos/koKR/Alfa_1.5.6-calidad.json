@@ -1,0 +1,12 @@
+{
+ "¿Recargar la interfaz?": "인터페이스를 다시 불러올까요?",
+ "El juego vuelve a cargar tus addons y verás la pantalla de carga unos segundos. Tus ajustes y tu avance se quedan como están.": "게임이 애드온을 다시 불러오며 몇 초 동안 로딩 화면이 보입니다. 설정과 진행 상황은 그대로 유지됩니다.",
+ "%d falla en silencio": "조용한 실패 %d건",
+ "%d fallas en silencio": "조용한 실패 %d건",
+ "%d bloqueo del juego": "게임이 막은 동작 %d건",
+ "%d bloqueos del juego": "게임이 막은 동작 %d건",
+ "Las fallas en silencio son cosas que Alfa intentó y no salieron (no te avisó para no interrumpirte); los bloqueos, lo que el juego no le dejó hacer. Las dos le sirven a Toxic para arreglarlo.": "조용한 실패는 Alfa가 시도했지만 잘 되지 않은 일입니다(방해하지 않으려고 알리지 않았어요). 차단은 게임이 허락하지 않은 일입니다. 둘 다 Toxic이 고치는 데 도움이 됩니다.",
+ "Tus últimas entradas, medidas por el juego:": "게임이 측정한 최근 접속 기록:",
+ "%s · Alfa %s: tardó %d ms en cargar y %d ms en arrancar": "%s · Alfa %s: 불러오기 %d ms, 시작 %d ms",
+ "su momento más pesado: %d ms (%s); %d momentos de más de 50 ms": "가장 무거웠던 순간: %d ms (%s); 50 ms를 넘은 순간 %d회"
+}

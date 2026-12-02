@@ -1,0 +1,41 @@
+-- analisis156_experiencia_hud.lua (dist156-ruido)
+errores al entrar:	0
+HUD de fábrica · pantalla 1365x768
+   flecha                 x  582- 782  y  498- 628  ( 2.5 % de la pantalla)
+   placas de la flecha    x  550- 814  y  556- 628  ( 1.8 % de la pantalla)
+   rastreador             x  949-1293  y  300- 548  ( 8.1 % de la pantalla)
+   Lya                    x  975-1035  y  150- 204  ( 0.3 % de la pantalla)
+   globo de Lya           x  630- 975  y  200- 278  ( 2.6 % de la pantalla)
+   anuncio grande         x  259-1105  y  328- 492  (13.2 % de la pantalla)
+   aviso                  x  204- 564  y  207- 320  ( 3.9 % de la pantalla)
+   todo junto: 32.4 % de la pantalla
+   SE ENCIMAN: flecha y placas de la flecha (14400 px²)
+   TAPA AL JUEGO: flecha sobre texto de zona del juego (18000 px²)
+   TAPA AL JUEGO: placas de la flecha sobre texto de zona del juego (19008 px²)
+   SE ENCIMAN: rastreador y anuncio grande (25638 px²)
+   TAPA AL JUEGO: rastreador sobre texto de zona del juego (333 px²)
+   TAPA AL JUEGO: rastreador sobre seguimiento de misiones del juego (44744 px²)
+   TAPA AL JUEGO: anuncio grande sobre chat (340 px²)
+   TAPA AL JUEGO: anuncio grande sobre seguimiento de misiones del juego (54 px²)
+   TAPA AL JUEGO: aviso sobre chat (25462 px²)
+HUD con «Letra más grande» · pantalla 1365x768
+   flecha                 x  582- 782  y  498- 628  ( 2.5 % de la pantalla)
+   placas de la flecha    x  550- 814  y  556- 628  ( 1.8 % de la pantalla)
+   rastreador             x  949-1293  y  273- 548  ( 9.0 % de la pantalla)
+   Lya                    x  975-1035  y  150- 204  ( 0.3 % de la pantalla)
+   globo de Lya           x  630- 975  y  200- 287  ( 2.9 % de la pantalla)
+   aviso                  x  204- 564  y  447- 580  ( 4.6 % de la pantalla)
+   todo junto: 21.1 % de la pantalla
+   SE ENCIMAN: flecha y placas de la flecha (14400 px²)
+   TAPA AL JUEGO: flecha sobre texto de zona del juego (18000 px²)
+   SE ENCIMAN: placas de la flecha y aviso (336 px²)
+   TAPA AL JUEGO: placas de la flecha sobre texto de zona del juego (19008 px²)
+   SE ENCIMAN: rastreador y globo de Lya (364 px²)
+   TAPA AL JUEGO: rastreador sobre texto de zona del juego (333 px²)
+   TAPA AL JUEGO: rastreador sobre seguimiento de misiones del juego (49820 px²)
+   TAPA AL JUEGO: aviso sobre texto de zona del juego (7644 px²)
+PRUEBA: análisis 1.5.6 HUD, 3 pasos, 0 errores
+errors: 0
+PNG C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-156-hud-fabrica.png
+PNG C:\Users\FER15\Downloads\Alfa Forever\tools\banco\shot-156-hud-subzona.png
+errors: 0

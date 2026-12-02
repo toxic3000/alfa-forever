@@ -82,6 +82,14 @@
 --     GetMerchantItemID) y las bases no dicen; un PNJ de Forever, todo. Sin precios ni textos.
 --     Ap.AlComerciante(), Ap.VendeDe(npc), Ap.VendedoresDe(item), Ap.CuantosVende();
 --     AD.Vende y AD.VendedoresDe lo suman; la manada lo comparte (Red g, tipo v).
+--   1.5.6 (F1), en m[qid] además: zo = { [k] = { { c, wx, wy }, ... } } dónde se cumple el
+--     objetivo k (0 = la zona del mapa del juego); lo aprende del registro de misiones (aunque
+--     la tomaras antes de Alfa) y del avance de cada objetivo, que también dice su id (el PNJ
+--     que cayó, el objeto que recibiste). La manada lo comparte (Red g, tipos q y z).
+--     Ap.RevisarRegistro(), Ap.RevisarAvance(), Ap.LugaresObjetivo(qid, k); AD.Mision de una
+--     misión aprendida trae lugaresObjetivo = { [k] = { { c, wx, wy, r }, ... } }.
+--   1.5.6 (F4): el puente de las mazmorras de Forever con la manada (Red g, tipos j y k):
+--     Ap.Compartir(tipo, id, dato) y Ap.AlMazmorra({ Sabe, Guardar }) (Alfa_Mazmorras/Aprender.lua).
 
 local _, N = ...
 
@@ -329,7 +337,16 @@ function Ap.Mision(qid)
 	if type(m) ~= "table" then return nil end
 	local objetivos = {}
 	for i, v in ipairs(type(m.ob) == "table" and m.ob or {}) do objetivos[i] = v end
+	-- 1.5.6 (F1): dónde se cumple cada objetivo (k = 0: la zona del mapa del juego).
+	local lugaresObjetivo
+	if type(m.zo) == "table" then
+		for k in pairs(m.zo) do
+			local l = Ap.LugaresObjetivo and Ap.LugaresObjetivo(qid, k) or {}
+			if #l > 0 then lugaresObjetivo = lugaresObjetivo or {} lugaresObjetivo[k] = l end
+		end
+	end
 	return {
+		lugaresObjetivo = lugaresObjetivo,
 		id = qid, fuente = "aprendido",
 		nivel = m.n, min = nil, razas = nil, clases = nil,
 		inicio = m.d and { m.d } or {}, fin = m.r and { m.r } or {},
@@ -741,6 +758,335 @@ function Ap.AlEntregar(_, qid, xp, dinero)
 	end
 	m.f = 1
 	if cambio then m.t = ahora() avisar("m", qid, m) end
+end
+
+---------------------------------------------------------------------------
+-- 1.5.6 (F1): lo que se aprende del registro de misiones. Antes solo al hablar,
+-- tomar o entregar: una misión de Forever que ya llevabas al instalar (o que
+-- tomaste sin Alfa) no dejaba ni su nivel. Ahora, fuera de combate y en partes,
+-- por cada misión del registro que las bases no traen (las de Forever):
+--   * al entrar y con cada cambio del registro: su nivel (C_QuestLog.GetInfo),
+--     sus objetivos (tipo y cuántos, GetQuestObjectives) y la zona donde el mapa
+--     del juego pone sus objetivos (C_QuestLog.GetQuestsOnMap del mapa donde
+--     estás, mientras no está lista: zo[0]);
+--   * al avanzar un objetivo: qué fue (el PNJ que cayó, PARTY_KILL; el objeto
+--     que recibiste, CHAT_MSG_LOOT) y dónde estabas (zo[k]). El id se da por
+--     bueno cuando Ap.VOTOS avances dicen lo mismo (uno, si el objetivo pide uno).
+-- Solo números: ni títulos ni los textos de los objetivos. Un id que ya sabías
+-- no cambia (lo tuyo manda). Guardado en m[qid] además:
+--   zo = { [k] = { { c, wx, wy }, ... } }   k = el objetivo (0 = la zona del mapa del juego)
+--   Ap.RevisarRegistro() -> cuántas misiones mira   Ap.RevisarAvance()
+--   Ap.LugaresObjetivo(qid, k) -> { { c, wx, wy, r, fuente }, ... }   Ap.Seguidas() -> { [qid] = ... }
+---------------------------------------------------------------------------
+Ap.MISION_FOREVER = 30000
+Ap.VOTOS = 2
+Ap.POR_PASO = 3      -- misiones por cuadro al revisar el registro
+Ap.MAX_RECIENTES = 40
+Ap.MAX_OBJETIVOS = 8
+
+local seguidas = {}  -- qid -> { t = GetTime de la última mirada, [k] = { tipo, n } }
+local nSeguidas = 0
+local recientes = {} -- { tipo = 1 | 2, id, n, t, c, wx, wy } lo que cayó o recibiste (en memoria)
+local votos = {}     -- "qid:k" -> { [id] = n }
+function Ap.Seguidas() return seguidas end
+
+local TIPOS_OBJETIVO = { monster = 1, item = 2, object = 3 }
+
+-- ¿Las bases traen la misión? Sin el paquete cargado, las de Forever no (por su número).
+function Ap.MisionEnLasBases(qid)
+	qid = tonumber(qid)
+	if not qid then return true end
+	local AD_ = rawget(_G, "AlfaDatos")
+	if AD_ and AD_.Listo and AD_.Listo() then
+		local f = (Ap.Base and Ap.Base.Mision) or AD_.Mision
+		local ok, r = pcall(f, qid)
+		return ok and type(r) == "table" and r.fuente ~= "aprendido"
+	end
+	return qid < Ap.MISION_FOREVER
+end
+
+-- Los objetivos del juego -> { { tipo, n, cuantos }, ... } | nil
+local function objetivosDelJuego(qid)
+	local f = api("C_QuestLog", "GetQuestObjectives")
+	if not f then return nil end
+	local ok, lista = pcall(f, qid)
+	if not ok or type(lista) ~= "table" or secreto(lista) then return nil end
+	local out = {}
+	for i, o in ipairs(lista) do
+		if i > Ap.MAX_OBJETIVOS then break end
+		if type(o) == "table" then
+			out[i] = { tipo = TIPOS_OBJETIVO[leer(o.type)] or 0, n = numero(o.numFulfilled) or 0, cuantos = numero(o.numRequired) or 0 }
+		end
+	end
+	return out
+end
+
+-- Tu misión del registro: { qid, nivel } de cada una (sin las cabeceras).
+local function registro()
+	local nf, info = api("C_QuestLog", "GetNumQuestLogEntries"), api("C_QuestLog", "GetInfo")
+	if not (nf and info) then return {} end
+	local ok, n = pcall(nf)
+	n = ok and numero(n) or 0
+	local out = {}
+	for i = 1, math.min(n, 60) do
+		local ok2, t = pcall(info, i)
+		if ok2 and type(t) == "table" and not secreto(t) and not N.Si(t.isHeader) then
+			local q = numero(t.questID)
+			if q and q > 0 and q <= 1000000 then out[#out + 1] = { qid = q, nivel = numero(t.level) } end
+		end
+	end
+	return out
+end
+
+local function lugarObjetivo(m, k, c, wx, wy)
+	if not (c and wx and wy) then return false end
+	if type(m.zo) ~= "table" then m.zo = {} end
+	local l = m.zo[k]
+	if type(l) ~= "table" then l = {} m.zo[k] = l end
+	return anotarPunto(l, c, wx, wy)
+end
+
+-- La zona donde el mapa del juego pone tus misiones de aquí (sin terminar) -> { [qid] = { c, wx, wy } }
+local function zonasDelMapa()
+	local C = rawget(_G, "C_Map")
+	local f = api("C_QuestLog", "GetQuestsOnMap")
+	if not (f and type(C) == "table" and type(C.GetBestMapForUnit) == "function" and type(C.GetWorldPosFromMapPos) == "function") then return {} end
+	local ok, ui = pcall(C.GetBestMapForUnit, "player")
+	ui = ok and numero(ui) or nil
+	if not ui then return {} end
+	local ok2, lista = pcall(f, ui)
+	if not ok2 or type(lista) ~= "table" or secreto(lista) then return {} end
+	local completa = api("C_QuestLog", "IsComplete")
+	local out = {}
+	for _, e in ipairs(lista) do
+		local q = type(e) == "table" and numero(e.questID) or nil
+		local x = type(e) == "table" and numero(e.x) or nil
+		local y = type(e) == "table" and numero(e.y) or nil
+		if q and x and y and x > 0 and y > 0 and x < 1 and y < 1 and not (completa and N.SiJuego(completa, q)) then
+			local ok3, c, mundo = pcall(C.GetWorldPosFromMapPos, ui, vector(x, y))
+			c = ok3 and numero(c) or nil
+			local wx, wy = xy(ok3 and mundo or nil)
+			if c and wx then out[q] = { c, floor(wx + 0.5), floor(wy + 0.5) } end
+		end
+	end
+	return out
+end
+
+-- Una misión del registro: lo que falta saber. -> cambió (bool)
+local function aprenderDelRegistro(qid, nivel, zonas)
+	if Ap.MisionEnLasBases(qid) then
+		if seguidas[qid] then seguidas[qid], nSeguidas = nil, nSeguidas - 1 end
+		return false
+	end
+	local m, esNuevo = misionNueva(qid)
+	if not m then return false end
+	local cambio = esNuevo
+	if esNuevo then m.f = 1 end
+	if nivel and nivel > 0 and nivel <= 100 and m.n ~= nivel then m.n, cambio = nivel, true end
+	local obs = objetivosDelJuego(qid)
+	if obs and not m.ob then
+		local ob = {}
+		for _, o in ipairs(obs) do
+			if o.tipo > 0 and o.cuantos > 0 and o.cuantos < 1000 then ob[#ob + 1], ob[#ob + 2], ob[#ob + 3] = o.tipo, 0, o.cuantos end
+		end
+		if #ob > 0 then m.ob, cambio = ob, true end
+	end
+	local z = zonas and zonas[qid]
+	if z and lugarObjetivo(m, 0, z[1], z[2], z[3]) then
+		cambio = true
+		avisar("z", qid, { k = 0, c = z[1], wx = z[2], wy = z[3] })
+	end
+	-- Lo que se sigue: el avance de cada objetivo (para saber qué fue y dónde).
+	local s = seguidas[qid]
+	if not s then s = { t = reloj() } seguidas[qid] = s nSeguidas = nSeguidas + 1 end
+	for k, o in ipairs(obs or {}) do
+		if not s[k] then s[k] = { tipo = o.tipo, n = o.n } end
+	end
+	if cambio then m.t = ahora() avisar("m", qid, m) end
+	return cambio
+end
+
+-- El registro, en partes (Ap.POR_PASO misiones por cuadro), fuera de combate e instancias.
+local cola, enCola = {}, false
+local function paso()
+	enCola = false
+	if not Ap.PuedeAprender() then cola = {} return end
+	local zonas = zonasDelMapa()
+	for _ = 1, Ap.POR_PASO do
+		local e = table.remove(cola, 1)
+		if not e then break end
+		pcall(aprenderDelRegistro, e.qid, e.nivel, zonas)
+	end
+	if #cola > 0 and N.Una then
+		enCola = true
+		N.Una("nucleo.aprende.registro", 0.05, paso, { fueraDeCombate = true })
+	end
+end
+Ap.PasoRegistro = paso
+
+function Ap.RevisarRegistro()
+	if not Ap.PuedeAprender() then return 0 end
+	local lista = registro()
+	local hay = {}
+	for _, e in ipairs(lista) do hay[e.qid] = true end
+	-- (lo que ya no está en tu registro deja de seguirse)
+	local fuera = {}
+	for q in pairs(seguidas) do if not hay[q] then fuera[#fuera + 1] = q end end
+	for _, q in ipairs(fuera) do seguidas[q], nSeguidas = nil, nSeguidas - 1 end
+	cola = lista
+	if not enCola then paso() end
+	return #lista
+end
+
+-- PARTY_KILL / CHAT_MSG_LOOT: lo que cayó o recibiste, solo mientras hay algo que aprender.
+local function anotarReciente(tipo, id, cuantos)
+	if nSeguidas <= 0 or not id then return end
+	local c, wx, wy = Ap.MiLugar()
+	if #recientes >= Ap.MAX_RECIENTES then table.remove(recientes, 1) end
+	recientes[#recientes + 1] = { tipo = tipo, id = id, n = cuantos or 1, t = reloj(), c = c, wx = wx, wy = wy }
+end
+
+function Ap.AlMatar(_, quien, guid)
+	if secreto(quien) or secreto(guid) then return end
+	local tipo, id = Ap.DeGuid(guid)
+	if tipo == "pnj" then anotarReciente(1, id, 1) end
+end
+
+local patronesBotin
+local function botinPropio(texto)
+	if not patronesBotin or #patronesBotin == 0 then
+		patronesBotin = {}
+		for _, g in ipairs({ "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE" }) do
+			local fmt = rawget(_G, g)
+			if type(fmt) == "string" and fmt ~= "" then
+				local s = fmt:gsub("%%%d*%$?s", "\1"):gsub("%%%d*%$?d", "\2"):gsub("|1[^;]*;[^;]*;", "\3")
+				s = s:gsub("([%^%$%(%)%%%.%[%]%*%+%-%?])", "%%%1"):gsub("\1", "(.+)"):gsub("\2", "(%%d+)"):gsub("\3", ".-")
+				patronesBotin[#patronesBotin + 1] = "^" .. s
+			end
+		end
+	end
+	for _, p in ipairs(patronesBotin) do if texto:find(p) then return true end end
+	return false
+end
+
+function Ap.AlRecibir(_, texto)
+	if nSeguidas <= 0 or secreto(texto) or type(texto) ~= "string" then return end
+	if not botinPropio(texto) then return end
+	local id = tonumber(texto:match("|Hitem:(%d+)"))
+	local cuantos = tonumber(texto:match("|h|r[^%d]*(%d+)")) or 1
+	if id then anotarReciente(2, id, cuantos) end
+end
+
+-- El objetivo k avanzó d: lo que cayó (o recibiste) desde la última mirada. -> id | nil, puntos
+local function quien(tipo, desde, d)
+	local cuenta, puntos = {}, {}
+	for _, r in ipairs(recientes) do
+		if r.tipo == tipo and r.t >= desde - 1 then
+			cuenta[r.id] = (cuenta[r.id] or 0) + (r.n or 1)
+			puntos[r.id] = puntos[r.id] or {}
+			if r.c then local p = puntos[r.id] p[#p + 1] = r end
+		end
+	end
+	local elegido
+	for id, n in pairs(cuenta) do
+		if n >= d then
+			if elegido then return nil, nil end -- (dos posibles: no se adivina)
+			elegido = id
+		end
+	end
+	return elegido, elegido and puntos[elegido] or nil
+end
+
+local function votar(qid, k, id, basta)
+	local clave = qid .. ":" .. k
+	local v = votos[clave]
+	if not v then v = {} votos[clave] = v end
+	v[id] = (v[id] or 0) + 1
+	return v[id] >= (basta and 1 or Ap.VOTOS)
+end
+
+function Ap.RevisarAvance()
+	if nSeguidas <= 0 then return end
+	if not Ap.PuedeAprender() then
+		if N.FueraDeCombate and enCombate() then N.FueraDeCombate("nucleo.aprende.avance", Ap.RevisarAvance) end
+		return
+	end
+	local qids = {}
+	for q in pairs(seguidas) do qids[#qids + 1] = q end
+	for _, qid in ipairs(qids) do
+		local s = seguidas[qid]
+		local obs = s and objetivosDelJuego(qid)
+		local m = obs and Ap.Datos().m[qid]
+		if type(m) == "table" then
+			local cambio, idNuevo = false, false
+			local c0, x0, y0
+			for k, o in ipairs(obs) do
+				local antes = s[k]
+				if not antes then
+					s[k] = { tipo = o.tipo, n = o.n }
+				elseif o.n > antes.n then
+					local d = o.n - antes.n
+					antes.n = o.n
+					local ob = type(m.ob) == "table" and m.ob or nil
+					local i = 3 * k - 1
+					local id, puntos
+					if o.tipo == 1 or o.tipo == 2 then id, puntos = quien(o.tipo, s.t, d) end
+					if id and ob and ob[i - 1] == o.tipo and ob[i] == 0 and votar(qid, k, id, o.cuantos == 1) then
+						ob[i], cambio, idNuevo = id, true, true
+					end
+					-- Dónde: donde cayó lo que contó, o donde estabas al avanzar.
+					local puso = false
+					for _, p in ipairs(puntos or {}) do
+						if lugarObjetivo(m, k, p.c, p.wx, p.wy) then puso = true avisar("z", qid, { k = k, c = p.c, wx = p.wx, wy = p.wy }) end
+					end
+					if not puntos or not puntos[1] then
+						if not c0 then c0, x0, y0 = Ap.MiLugar() end
+						if lugarObjetivo(m, k, c0, x0, y0) then puso = true avisar("z", qid, { k = k, c = c0, wx = x0, wy = y0 }) end
+					end
+					cambio = cambio or puso
+				end
+			end
+			s.t = reloj()
+			if cambio then
+				m.t = ahora()
+				if Ap.OlvidarIndices then Ap.OlvidarIndices() end
+				if idNuevo then
+					local copia = {}
+					for j, v in ipairs(m.ob) do copia[j] = v end
+					avisar("q", qid, { ob = copia })
+				end
+			end
+		end
+	end
+end
+
+function Ap.LugaresObjetivo(qid, k)
+	local m = Ap.Datos().m[tonumber(qid) or 0]
+	local l = type(m) == "table" and type(m.zo) == "table" and m.zo[tonumber(k) or 0]
+	local out = {}
+	for _, p in ipairs(type(l) == "table" and l or {}) do
+		if type(p) == "table" and tonumber(p[1]) and tonumber(p[2]) and tonumber(p[3]) then
+			out[#out + 1] = { c = p[1], wx = p[2], wy = p[3], r = Ap.RADIO_OBJETIVO, fuente = "aprendido" }
+		end
+	end
+	return out
+end
+Ap.RADIO_OBJETIVO = 60
+
+---------------------------------------------------------------------------
+-- 1.5.6 (F4): las mazmorras de Forever. Alfa_Mazmorras/Aprender.lua aprende sus
+-- jefes (encuentro, PNJ, orden, lugar en el plano) y lo que sueltan al jugarlas;
+-- aquí solo el puente con la manada (Red g, Alfa_Manada/Aprende.lua):
+--   Ap.Compartir("j", mapa, { enc, npc, orden, ui, x, y, total, final })   un jefe
+--   Ap.Compartir("k", npc, { ve = { objeto, ... } })                       lo que soltó
+--   Ap.AlMazmorra({ Sabe = fn(parte, id, dato) -> bool, Guardar = fn(parte, id, dato) -> bool })
+--     parte: "jefe" | "lugar" | "final" | "botin" (dato.item)
+-- Lo de la manada vale con dos lobos distintos (o si ya lo sabías), como lo demás.
+---------------------------------------------------------------------------
+local mazmorras
+function Ap.AlMazmorra(t) if type(t) == "table" then mazmorras = t end end
+function Ap.Compartir(tipo, id, dato)
+	if (tipo == "j" or tipo == "k") and tonumber(id) and type(dato) == "table" then avisar(tipo, tonumber(id), dato) end
 end
 
 ---------------------------------------------------------------------------
@@ -1162,6 +1508,93 @@ function Ap.DeLaManada(tipo, id, dato, de)
 			r.f = 2
 		end
 		return sumarVende(r, faltan) > 0 and "nuevo" or "visto"
+	elseif tipo == "q" then
+		-- 1.5.6 (F1): los objetivos de una misión con sus ids (dato.ob = { tipo, id, cuantos, ... }).
+		-- Vale con dos lobos que digan la misma lista; solo llena los ids que no sabías.
+		local ob = type(dato.ob) == "table" and dato.ob or {}
+		if #ob < 3 or #ob % 3 ~= 0 or #ob > 3 * Ap.MAX_OBJETIVOS then return nil end
+		local m = d.m[id]
+		local mio = type(m) == "table" and type(m.ob) == "table" and m.ob or nil
+		local falta = not mio
+		for i = 2, #ob, 3 do
+			if (tonumber(ob[i]) or 0) > 0 and (not mio or (mio[i - 1] == ob[i - 1] and (mio[i] or 0) == 0)) then falta = true end
+		end
+		if not falta then return "visto" end
+		local clave = format("q:%d:%s", id, table.concat(ob, ","))
+		if esperar(clave, de) < 2 then return "espera" end
+		d.j[clave] = nil
+		if not m then
+			m = nuevoRegistro(d, "m", id, Ap.MAX.m, "misiones")
+			if not m then return nil end
+			m.f = 2
+		end
+		if not mio then
+			local copia = {}
+			for i, v in ipairs(ob) do copia[i] = tonumber(v) or 0 end
+			m.ob = copia
+		else
+			for i = 2, #ob, 3 do
+				if mio[i - 1] == ob[i - 1] and (mio[i] or 0) == 0 and (tonumber(ob[i]) or 0) > 0 then mio[i] = tonumber(ob[i]) end
+			end
+		end
+		if Ap.OlvidarIndices then Ap.OlvidarIndices() end
+		return "nuevo"
+	elseif tipo == "z" then
+		-- 1.5.6 (F1): un lugar del objetivo k de una misión (k = 0: la zona del mapa del juego).
+		local k, c, wx, wy = tonumber(dato.k), tonumber(dato.c), tonumber(dato.wx), tonumber(dato.wy)
+		if not (k and k >= 0 and k <= Ap.MAX_OBJETIVOS and c and wx and wy) then return nil end
+		local m = d.m[id]
+		local l = type(m) == "table" and type(m.zo) == "table" and m.zo[k]
+		for _, p in ipairs(type(l) == "table" and l or {}) do
+			if p[1] == c and sqrt((p[2] - wx) ^ 2 + (p[3] - wy) ^ 2) <= Ap.JUNTOS then return "visto" end
+		end
+		local clave = format("z:%d:%d:%d:%d:%d", id, k, c, celda(wx), celda(wy))
+		if esperar(clave, de) < 2 then return "espera" end
+		d.j[clave] = nil
+		if type(m) ~= "table" then
+			m = nuevoRegistro(d, "m", id, Ap.MAX.m, "misiones")
+			if not m then return nil end
+			m.f = 2
+		end
+		return lugarObjetivo(m, k, c, wx, wy) and "nuevo" or "visto"
+	elseif tipo == "j" or tipo == "k" then
+		-- 1.5.6 (F4): lo de las mazmorras de Forever (Alfa_Mazmorras/Aprender.lua decide qué sabe).
+		if not (mazmorras and type(mazmorras.Sabe) == "function" and type(mazmorras.Guardar) == "function") then return nil end
+		local partes
+		if tipo == "j" then
+			local enc = tonumber(dato.enc)
+			if not enc then return nil end
+			partes = {}
+			if tonumber(dato.npc) then partes[#partes + 1] = { "jefe", format("j:%d:%d:%d", id, enc, tonumber(dato.npc)) } end
+			if tonumber(dato.ui) and tonumber(dato.x) and tonumber(dato.y) then
+				partes[#partes + 1] = { "lugar", format("jl:%d:%d:%d:%d", enc, tonumber(dato.ui), floor(tonumber(dato.x) / 50), floor(tonumber(dato.y) / 50)) }
+			end
+			if tonumber(dato.final) then partes[#partes + 1] = { "final", format("jf:%d:%d:%d", id, tonumber(dato.final), tonumber(dato.total) or 0) } end
+		else
+			partes = {}
+			for _, it in ipairs(type(dato.ve) == "table" and dato.ve or {}) do
+				it = tonumber(it)
+				if it and it > 0 then partes[#partes + 1] = { "botin", format("k:%d:%d", id, it), it } end
+			end
+		end
+		if #partes == 0 then return nil end
+		local resultado = "visto"
+		for _, p in ipairs(partes) do
+			local copia = {}
+			for k2, v in pairs(dato) do copia[k2] = v end
+			copia.item = p[3]
+			local ok, sabe = pcall(mazmorras.Sabe, p[1], id, copia)
+			if not (ok and sabe) then
+				if esperar(p[2], de) >= 2 then
+					d.j[p[2]] = nil
+					local bien, guardo = pcall(mazmorras.Guardar, p[1], id, copia)
+					if bien and guardo then resultado = "nuevo" end
+				elseif resultado ~= "nuevo" then
+					resultado = "espera"
+				end
+			end
+		end
+		return resultado
 	end
 	return nil
 end
@@ -1619,4 +2052,20 @@ oir("TAXIMAP_OPENED", function() Ap.AlPapel("g") end)
 oir("CONFIRM_BINDER", function() Ap.AlPapel("p") end)
 oir("GOSSIP_SHOW", function() Ap.AlHablar() end)      -- 1.4.9 (C7)
 oir("QUEST_GREETING", function() Ap.AlHablar() end)   -- 1.4.9 (C7)
+-- 1.5.6 (F1): el registro de misiones (al entrar, al cambiar de zona y con cada
+-- misión que entra o sale) y el avance de sus objetivos (una mirada por ráfaga).
+local function revisarRegistroPronto(seg)
+	if N.UnaSiNo then N.UnaSiNo("nucleo.aprende.registroPronto", seg or 2, function() pcall(Ap.RevisarRegistro) end, { fueraDeCombate = true }) end
+end
+oir("PLAYER_ENTERING_WORLD", function() revisarRegistroPronto(12) end)
+oir("ZONE_CHANGED_NEW_AREA", function() revisarRegistroPronto(4) end)
+oir("QUEST_ACCEPTED", function() revisarRegistroPronto(2) end)
+oir("QUEST_REMOVED", function() revisarRegistroPronto(2) end)
+oir("PARTY_KILL", function(_, quien, guid) Ap.AlMatar(nil, quien, guid) end)
+oir("CHAT_MSG_LOOT", function(_, texto) Ap.AlRecibir(nil, texto) end)
+local function avancePronto()
+	if nSeguidas > 0 and N.UnaSiNo then N.UnaSiNo("nucleo.aprende.avance", 0.4, function() pcall(Ap.RevisarAvance) end) end
+end
+oir("QUEST_LOG_UPDATE", avancePronto)
+oir("QUEST_WATCH_UPDATE", avancePronto)
 if N.AlConectar then N.AlConectar(function() pcall(Ap.Podar) end) end

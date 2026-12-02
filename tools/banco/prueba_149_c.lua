@@ -264,8 +264,12 @@ PASO("U11: la intro del lobo una vez al día (y lo que la espera no se queda esp
   d.introDia = nil
   REVISA(not MB.IntroToca(), "apagada, igual toca")
   N.Set("bienvenida", "introSiempre", nil)
-  -- Hoy ya salió: al entrar se avisa el fin al momento.
+  -- Hoy ya salió: al entrar se avisa el fin al momento. (1.5.6, EXP-H1: salvo el
+  -- día que llega una versión con notas sin ver, que sí trae la intro con
+  -- «Alfa X ya está aquí»: aquí la versión ya está vista; prueba_156_ruido.lua.)
   d.introDia = MB.HoyDia()
+  local vistaAntes = d.versionVista
+  d.versionVista = MB.VersionAlfa and MB.VersionAlfa() or d.versionVista
   local fin
   local h = N.Escuchar("ALFA_INTRO_FIN", function(motivo) fin = motivo end)
   con(MB, { Pendiente = function() return false end }, function()
@@ -275,6 +279,7 @@ PASO("U11: la intro del lobo una vez al día (y lo que la espera no se queda esp
   if N.Soltar and h then N.Soltar(h) end
   REVISA(fin == "hoy", "sin intro hoy, lo que espera a la intro no se enteró: " .. tostring(fin))
   d.introDia = antes
+  d.versionVista = vistaAntes
 end)
 
 PASO("U15: Acomodar con Ctrl+Z y «Cancelar»", function()
@@ -556,12 +561,12 @@ PASO("U65 y U26: vender los grises en combate espera; luego «Ver lo que vendí�
           FIRE_EVENT("PLAYER_REGEN_ENABLED")
           TIEMPO(2)
           REVISA(#vendidos == 1, "al terminar la pelea no vendió lo que quedó en espera")
-          local hecho
-          for _, o in ipairs(avisos) do if o and o.id == "comercio.grisesHecho" then hecho = o end end
-          local acciones = hecho and hecho.acciones or {}
-          REVISA(#acciones == 2 and acciones[1].texto == "Ver lo que vendí" and acciones[2].texto == "Recomprar",
-            "el resumen de la venta no trae «Ver lo que vendí» y «Recomprar»")
-          if acciones[1] and acciones[1].alClic then acciones[1].alClic() end -- la ventana: sin errores
+          -- 1.5.6 (L1/N10): la venta es la única de Alfa: su línea del chat trae «[Ver lo que vendí]»
+          -- (un clic: lo vendido con «Recomprar»).
+          local e0 = Gr.ultimo
+          local linea = CA and CA.LineaVenta and e0 and CA.LineaVenta(e0) or ""
+          REVISA(linea:find("addon:alfavendido:", 1, true) ~= nil, "el resumen de la venta no trae «Ver lo que vendí» y «Recomprar»")
+          Gr.VerVendido(e0) -- la ventana: sin errores
           local d = rawget(_G, "AlfaKitVelo")
           if d and d.Hide then d:Hide() end
           local e = Gr.ultimo

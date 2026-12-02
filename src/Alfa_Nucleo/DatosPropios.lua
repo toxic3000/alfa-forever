@@ -120,6 +120,7 @@ local POS = 16777216 -- posición = bloque * POS + byte (un bloque pesa menos de
 local ids = {}     -- tipo -> { id, ... } en orden (para Cada y Cuantos; solo números)
 local preparando = {} -- 1.5.0: tipo -> lo leído de sus ids hasta ahora (AD.PrepararIds)
 local TOPE_LINEAS = 3000
+local cubre = {} -- 1.5.6 (R1): tipo -> cuántos de sus bloques cubren los índices hechos («alreves»)
 local cargado, intentado = false, false
 local motivo = nil -- 1.4.7 (C3): por qué no está cargado (lo que dijo LoadAddOn)
 local esquema = nil -- 1.4.8 (C5): el formato del paquete (D.Agregar("esquema", "2"))
@@ -134,8 +135,10 @@ AD.ESQUEMA = 5
 
 -- 1.4.7 (R13): un paquete a medias (un archivo que falta o no cargó) no vale:
 -- se exigen todos sus tipos. Uno nuevo de tools/datos.py se agrega aquí.
+-- 1.5.6 (R1, idea A): «alreves» y «roles», los índices al revés hechos en tools/datos.py (Indices.lua,
+-- al final del .toc). «historia» y «poi» (F2): lo que el juego trae de las líneas de historia de Forever.
 AD.TIPOS = { "misiones", "pnj", "objetos_mundo", "objetos", "botin", "encuentros", "pnj_info", "objetos_info", "vende",
-	"pnj_fiesta", "obj_fiesta", "mazmorras", "pesca", "pools", "obj_info" }
+	"pnj_fiesta", "obj_fiesta", "mazmorras", "pesca", "pools", "obj_info", "historia", "poi", "alreves", "roles" }
 local function faltan()
 	local out = {}
 	for _, t in ipairs(AD.TIPOS) do if not crudo[t] then out[#out + 1] = t end end
@@ -154,8 +157,10 @@ end
 AD.ADDON_OBJETOS = "Alfa_Datos_Objetos"
 -- (2: recetas con sus instructores y el tipo «oficios», para las guías de oficio de Alfa)
 AD.ESQUEMA_OBJETOS = 2
-AD.TIPOS_OBJETOS = { "catalogo", "fuentes", "recetas", "oficios" }
-local DE_OBJETOS = { catalogo = true, fuentes = true, recetas = true, oficios = true }
+-- 1.5.6 (R2, idea A): «alreves_obj» (lo que suelta, da o contiene cada quien, y la receta de cada
+-- hechizo) y «listas_obj» (monturas y mascotas), hechos en tools/datos.py.
+AD.TIPOS_OBJETOS = { "catalogo", "fuentes", "recetas", "oficios", "alreves_obj", "listas_obj" }
+local DE_OBJETOS = { catalogo = true, fuentes = true, recetas = true, oficios = true, alreves_obj = true, listas_obj = true }
 local obj = { cargado = false, intentado = false, motivo = nil, esquema = nil }
 local function faltanObjetos()
 	local out = {}
@@ -196,6 +201,14 @@ function AD.Agregar(tipo, texto)
 	b[#b + 1] = texto
 	lineas[tipo], nLineas[tipo], ids[tipo], anillos[tipo] = nil, nil, nil, nil
 	preparando[tipo] = nil
+	-- 1.5.6 (R1): los índices hechos cubren las misiones y los objetos que ya llegaron (el paquete
+	-- los manda al final); lo que llegue después (una prueba, un bloque editado) se suma en el juego.
+	if tipo == "alreves" then
+		cubre.misiones, cubre.objetos = #(crudo.misiones or {}), #(crudo.objetos or {})
+		if AD.OlvidarIndices then AD.OlvidarIndices() end
+	elseif (tipo == "misiones" or tipo == "objetos") and AD.OlvidarIndices then
+		AD.OlvidarIndices()
+	end
 	if DE_OBJETOS[tipo] then revisarObjetos() else revisarCarga() end
 end
 function AD.Esquema() return esquema end
@@ -324,6 +337,7 @@ end
 function AD.Olvidar()
 	crudo, cache, cargado, intentado, motivo, esquema = {}, nuevaCache(), false, false, nil, nil
 	lineas, nLineas, ids, anillos = {}, {}, {}, {}
+	cubre = {}
 	preparando = {}
 	obj.cargado, obj.intentado, obj.motivo, obj.esquema = false, false, nil, nil
 	if AD.OlvidarIndices then AD.OlvidarIndices() end
@@ -519,6 +533,94 @@ function AD.Campos(tipo, id, ...)
 	return unpack(valores, 1, n)
 end
 function AD.Tiene(tipo, id) return posLinea(tipo, id) and true or false end
+
+-- 1.5.6 (R2): leer un tipo entero en orden, línea por línea, sin buscar cada id (la búsqueda
+-- binaria cuesta unos 6 µs por id: armar el catálogo de 17 700 objetos con AD.Campos y AD.Tiene
+-- eran ~300 ms). Sin copiar líneas: fn recibe el bloque y dónde empieza y acaba lo de esa línea.
+--   AD.Recorrer(tipo, fn(id, bloque, desde, hasta), cursor, sigue) -> cursor (si sigue() dijo que
+--       no queda cuadro: se vuelve a llamar con él) | nil (terminó)
+--   AD.CamposEn(bloque, desde, hasta, n1, n2, ...) -> los enteros de esos campos (como AD.Campos;
+--       n1 < n2 < ..., hasta 8; vacío = nil). Solo enteros (el catálogo, las misiones, pnj_info).
+function AD.Recorrer(tipo, fn, cursor, sigue)
+	if type(fn) ~= "function" then return nil end
+	if DE_OBJETOS[tipo] then
+		if not AD.CargarObjetos() then return nil end
+	elseif not AD.Cargar() then
+		return nil
+	end
+	local bloques = crudo[tipo]
+	if not bloques then return nil end
+	if not cursor then
+		cursor = { b = 1, p = 1, n = 0 }
+		-- (más bloques que el del paquete: lo agregado después puede repetir ids; gana el primero, como al buscar)
+		if #bloques > 2 then cursor.visto = {} end
+	end
+	while cursor.b <= #bloques do
+		local blq = bloques[cursor.b]
+		local a = find(blq, "\n", cursor.p, true)
+		if not a or a >= #blq then
+			cursor.b, cursor.p = cursor.b + 1, 1
+		else
+			local id, desde = numeroEn(blq, a + 1)
+			local hasta = find(blq, "\n", a + 1, true) or (#blq + 1)
+			cursor.p = hasta
+			if id then
+				local vis = cursor.visto
+				if not (vis and vis[id]) then
+					if vis then vis[id] = true end
+					fn(id, blq, desde, hasta)
+				end
+			end
+			cursor.n = cursor.n + 1
+			if sigue and cursor.n % 64 == 0 and not sigue() then return cursor end
+		end
+	end
+	return nil
+end
+-- (lo mismo con la lista de campos en una tabla y la salida en `out`: sin select ni varargs,
+-- para recorrer miles de líneas; out[j] = el entero del campo lista[j] | nil)
+function AD.CamposEnLista(blq, a, fin, lista, out)
+	local k, p = 1, a
+	for j = 1, #lista do
+		local w = lista[j]
+		while k < w and p and p < fin do
+			p = find(blq, ";", p, true)
+			if p and p < fin then p = p + 1 k = k + 1 else p = nil end
+		end
+		if p and k == w and p < fin then out[j] = (entero(blq, p)) else out[j] = nil end
+	end
+	return out
+end
+-- Cuánto lleva un AD.Recorrer (0..1, por bytes leídos), sin contar las líneas.
+function AD.AvanceRecorrer(tipo, cursor)
+	local bl = crudo[tipo]
+	if not bl then return 1 end
+	if not cursor then return 0 end
+	local total, hecho = 0, 0
+	for i = 1, #bl do
+		total = total + #bl[i]
+		if i < cursor.b then hecho = hecho + #bl[i] elseif i == cursor.b then hecho = hecho + cursor.p end
+	end
+	return total > 0 and hecho / total or 1
+end
+local valoresEn = {}
+function AD.CamposEn(blq, a, fin, ...)
+	local n = select("#", ...)
+	local k, p = 1, a
+	for j = 1, n do
+		local w = select(j, ...)
+		while k < w and p and p < fin do
+			p = find(blq, ";", p, true)
+			if p and p < fin then p = p + 1 k = k + 1 else p = nil end
+		end
+		if p and k == w and p < fin then
+			valoresEn[j] = (entero(blq, p))
+		else
+			valoresEn[j] = nil
+		end
+	end
+	return unpack(valoresEn, 1, n)
+end
 -- (para el banco) cuántas posiciones guarda la caché de un tipo y su tope
 function AD.CacheLineas(tipo) return nLineas[tipo] or 0, TOPE_LINEAS end
 -- 1.5.0: olvida los registros armados (los lugares cambian si se aprende un piso: C22)
@@ -580,6 +682,15 @@ end
 function AD.Cuantos(tipo)
 	if not AD.Cargar() then return 0 end
 	return #idsDe(tipo)
+end
+-- 1.5.6: los ids de un tipo, en orden (la lista de AlfaDatos: solo para leer, no se cambia).
+function AD.Ids(tipo)
+	if DE_OBJETOS[tipo] then
+		if not AD.CargarObjetos() then return {} end
+	elseif not AD.Cargar() then
+		return {}
+	end
+	return idsDe(tipo)
 end
 
 -- (R14) lo que cuesta buscar: ids = { id, ... } (o los primeros 500 del tipo).
@@ -1067,24 +1178,31 @@ function AD.Cada(tipo, fn)
 	end
 end
 
--- Índices al revés. 1.4.8 (R18): se arman en lotes (AD.PrepararIndices: unos
--- pocos ms por cuadro, nunca en combate) en cuanto el paquete carga; si alguien
--- los pide antes de que terminen, se terminan de una vez (como antes).
+-- Índices al revés. 1.4.8 (R18): se armaban en lotes (AD.PrepararIndices) y, si
+-- alguien los pedía antes, de una vez (~0,12 s y 22 MB: entregar la primera misión,
+-- el primer comerciante).
+-- 1.5.6 (R1, idea A): vienen hechos en el paquete («alreves» y «roles», tools/datos.py)
+-- y aquí solo se leen (una búsqueda binaria por pregunta, como todo lo demás). En el
+-- juego solo se arma lo que llegó DESPUÉS de los índices hechos (un bloque de misiones
+-- u objetos que agregó una prueba, o un paquete viejo sin ellos: entonces todo, como
+-- antes): `alReves` es ese «delta», con la forma de siempre.
 local alReves
-local armando -- { r, fase, i, lista, oyentes } mientras se arman en lotes
+local armando -- { r, fase, i, lista, oyentes } mientras se arma el delta en lotes
 local PRESUPUESTO_MS, POR_LOTE = 4, 250
-function AD.OlvidarIndices() alReves, armando = nil, nil end
+local lineasH, lineaDe -- (1.5.6, F2: las líneas de historia, abajo)
+function AD.OlvidarIndices() alReves, armando, lineasH, lineaDe = nil, nil, nil, nil end
 local function agregar(t, k, v)
 	local l = t[k]
 	if not l then l = {} t[k] = l end
 	l[#l + 1] = v
 end
 local function nuevoIndice()
-	return { da = {}, recibe = {}, siguientes = {}, objeto = {}, pnj = {}, vende = {}, exclusivas = {} }
+	return { da = {}, recibe = {}, siguientes = {}, objeto = {}, pnj = {}, vende = {}, exclusivas = {}, empieza = {}, misiones = {} }
 end
 local function deMision(r, qid)
 	local m = AD.Mision(qid)
 	if not m then return end
+	r.misiones[#r.misiones + 1] = qid
 	for _, ref in ipairs(m.inicio) do agregar(r.da, ref, qid) end
 	for _, ref in ipairs(m.fin) do agregar(r.recibe, ref, qid) end
 	for _, a in ipairs(m.antes) do agregar(r.siguientes, a < 0 and -a or a, qid) end
@@ -1096,17 +1214,49 @@ local function deMision(r, qid)
 	for i = 1, #o - 1, 3 do
 		if o[i] == 1 then agregar(r.pnj, o[i + 1], qid) elseif o[i] == 2 then agregar(r.objeto, o[i + 1], qid) end
 	end
+	for _, it in ipairs(m.conObjeto) do agregar(r.empieza, it, qid) end
 end
 local function deObjeto(r, item)
 	local f = AD.Fuentes(item)
 	for _, v in ipairs(f and f.vende or {}) do r.vende[v] = true end
 end
+
+-- 1.5.6: ¿hay índices hechos? y los ids de un tipo que NO cubren (los bloques que
+-- llegaron después; sin índices hechos, todos). Una id que ya estaba en un bloque
+-- cubierto se salta: AD.Mision lee la del paquete, y esa ya está en los hechos.
+local function hayHechos() return crudo.alreves ~= nil and cubre.misiones ~= nil end
+local SIN_IDS = {}
+local function idsSinCubrir(tipo)
+	local bl = crudo[tipo] or {}
+	local desde = (hayHechos() and cubre[tipo] or 0) + 1
+	if desde > #bl then return SIN_IDS end
+	if desde == 1 then return idsDe(tipo) end
+	local out, visto = {}, {}
+	for k = desde, #bl do
+		for i in gmatch(bl[k], "\n(%d+)\t") do
+			i = tonumber(i)
+			if i and not visto[i] then
+				visto[i] = true
+				local pos = posLinea(tipo, i)
+				if not (pos and floor(pos / POS) < desde) then out[#out + 1] = i end
+			end
+		end
+	end
+	sort(out)
+	return out
+end
+local function faltaDelta()
+	if not hayHechos() then return true end
+	return #(crudo.misiones or {}) > (cubre.misiones or 0) or #(crudo.objetos or {}) > (cubre.objetos or 0)
+end
+
 -- Un paso de la tarea: hasta `tope` registros (o el presupuesto). -> true al terminar
 local function avanzar(t, tope, reloj, sigue)
 	local t0 = reloj and reloj() or nil
 	local hechos = 0
+	t.listas = t.listas or { idsSinCubrir("misiones"), idsSinCubrir("objetos") }
 	while true do
-		local lista = t.fase == 1 and idsDe("misiones") or idsDe("objetos")
+		local lista = t.listas[t.fase]
 		local i = t.i + 1
 		if i > #lista then
 			if t.fase == 1 then t.fase, t.i = 2, 0
@@ -1151,13 +1301,23 @@ local function lote()
 	t.lotes = t.lotes + 1
 	if C_Timer and C_Timer.After then C_Timer.After(0, lote) else lote() end
 end
+-- (1.5.6: con los índices hechos y nada que sumar, el delta vacío está listo al momento)
+local function deltaListo()
+	if alReves then return true end
+	if cargado and not faltaDelta() then alReves = nuevoIndice() return true end
+	return false
+end
 -- -> true si ya estaban (fn corre al momento); false si quedan por armar (fn al terminar)
 function AD.PrepararIndices(fn)
-	if alReves then
+	if deltaListo() then
 		if type(fn) == "function" then fn() end
 		return true
 	end
 	if not AD.Cargar() then return false end
+	if deltaListo() then
+		if type(fn) == "function" then fn() end
+		return true
+	end
 	if not armando then
 		armando = { r = nuevoIndice(), fase = 1, i = 0, oyentes = {}, lotes = 0 }
 		if C_Timer and C_Timer.After then C_Timer.After(0, lote) end
@@ -1165,17 +1325,68 @@ function AD.PrepararIndices(fn)
 	if type(fn) == "function" then armando.oyentes[#armando.oyentes + 1] = fn end
 	return false
 end
-function AD.IndicesListos() return alReves ~= nil end
+function AD.IndicesListos() return cargado and deltaListo() or false end
 function AD.LotesIndices() return armando and armando.lotes or nil end
+-- 1.5.6: cuántas misiones se indexaron en el juego (el delta; 0 con los índices hechos)
+function AD.IndicesArmados() return alReves and #alReves.misiones or 0 end
+-- 1.5.6: ¿vienen hechos los índices en el paquete cargado?
+function AD.IndicesHechos() return cargado and hayHechos() or false end
 local function indices()
-	if alReves then return alReves end
+	if deltaListo() then return alReves end
 	if not AD.Cargar() then return nil end
-	-- (lo que faltaba se termina de una vez: quien pregunta necesita la respuesta ya)
+	if deltaListo() then return alReves end
+	-- (lo que faltaba se termina de una vez: quien pregunta necesita la respuesta ya;
+	-- con los índices hechos es solo lo que llegó después)
 	local t = armando or { r = nuevoIndice(), fase = 1, i = 0, oyentes = {}, lotes = 0 }
 	armando = t
 	avanzar(t, nil, nil)
 	terminarIndices(t)
 	return alReves
+end
+
+-- 1.5.6: un campo de una línea de los índices hechos -> lista nueva de números | nil
+local CAMPO = { da = 1, recibe = 2, daObj = 3, recibeObj = 4, siguientes = 5, exclusivas = 6, objeto = 7, pnj = 8,
+	empieza = 9, zona = 10 }
+local camposA = {}
+local function hecho(campo, id)
+	id = tonumber(id)
+	if not (id and crudo.alreves) or id < 1 then return nil end
+	local s = linea("alreves", id)
+	if not s then return nil end
+	local c = campos(s, camposA)
+	local v = c[CAMPO[campo]]
+	if not v or v == "" then return nil end
+	return numeros(v)
+end
+-- Dos listas en orden de id -> una (la primera puede ser nil); sin repetir lo del delta.
+local function juntar(a, b)
+	if not b or #b == 0 then return a or {} end
+	if not a or #a == 0 then
+		local out = {}
+		for i = 1, #b do out[i] = b[i] end
+		return out
+	end
+	local out, i, j = {}, 1, 1
+	while i <= #a or j <= #b do
+		local x, y = a[i], b[j]
+		if y == nil or (x ~= nil and x <= y) then out[#out + 1] = x i = i + 1
+		else out[#out + 1] = y j = j + 1 end
+	end
+	return out
+end
+-- La lista de un ref (PNJ > 0, objeto del mundo < 0) en «da» o «recibe».
+local function deRef(rol, ref)
+	ref = tonumber(ref) or 0
+	local r = indices()
+	local d = r and r[rol][ref]
+	if ref > 0 then return juntar(hecho(rol, ref), d) end
+	if ref < 0 then return juntar(hecho(rol == "da" and "daObj" or "recibeObj", -ref), d) end
+	return juntar(nil, d)
+end
+local function deId(campo, delta, id)
+	id = tonumber(id) or 0
+	local r = indices()
+	return juntar(hecho(campo, id), r and r[delta][id])
 end
 
 local function copia(l)
@@ -1187,9 +1398,8 @@ end
 local function lugarDe(ref)
 	local mundo = AD.Mundo(ref)
 	if #mundo == 0 then return nil end
-	local r = indices()
 	return { id = ref < 0 and -ref or ref, lugares = AD.Lugares(ref), mundo = mundo,
-		da = copia(r and r.da[ref]), recibe = copia(r and r.recibe[ref]) }
+		da = deRef("da", ref), recibe = deRef("recibe", ref) }
 end
 
 function AD.Pnj(id)
@@ -1204,37 +1414,115 @@ function AD.ObjetoMundo(id)
 	return lugarDe(-id)
 end
 
-function AD.ConRol(rol)
+-- 1.5.6: una línea de «roles» (1 dan misiones, 2 las reciben, 3 venden objetos de misión,
+-- 4 misiones sin zona sabida) -> lista nueva
+local function rol(n)
+	if not crudo.roles then return {} end
+	local s = linea("roles", n)
+	return s and numeros(s) or {}
+end
+function AD.ConRol(r_)
 	local r = indices()
 	if not r then return {} end
-	local out = {}
-	if rol == "da" or rol == "recibe" then
-		for ref in pairs(r[rol]) do if ref > 0 then out[#out + 1] = ref end end
-	elseif rol == "vende" then
-		for ref in pairs(r.vende) do out[#out + 1] = ref end
+	local out
+	local de = r_ == "da" and 1 or r_ == "recibe" and 2 or r_ == "vende" and 3 or nil
+	if not de then return {} end
+	out = hayHechos() and rol(de) or {}
+	local ya = {}
+	for _, x in ipairs(out) do ya[x] = true end
+	local extra = false
+	if r_ == "da" or r_ == "recibe" then
+		for ref in pairs(r[r_]) do if ref > 0 and not ya[ref] then out[#out + 1] = ref extra = true end end
+	else
+		for ref in pairs(r.vende) do if not ya[ref] then out[#out + 1] = ref extra = true end end
 	end
-	table.sort(out)
+	if extra then table.sort(out) end
 	return out
 end
 
-function AD.Siguientes(qid)
-	local r = indices()
-	return copia(r and r.siguientes[tonumber(qid) or 0])
-end
+function AD.Siguientes(qid) return deId("siguientes", "siguientes", qid) end
 
 -- 1.4.8 (R18): quién da y quién recibe (ref: PNJ > 0, objeto del mundo < 0) y
 -- qué misiones piden juntar un objeto.
-function AD.DaMisiones(ref)
-	local r = indices()
-	return copia(r and r.da[tonumber(ref) or 0])
+function AD.DaMisiones(ref) return deRef("da", ref) end
+function AD.RecibeMisiones(ref) return deRef("recibe", ref) end
+function AD.PideObjeto(item) return deId("objeto", "objeto", item) end
+-- 1.5.6: las misiones que empieza un objeto (el que las da al usarlo: con_objeto)
+function AD.EmpiezanCon(item) return deId("empieza", "empieza", item) end
+-- 1.5.6: las misiones que se toman en una zona (uiMapID), en orden de nivel y de id, tal
+-- como las ordena la Enciclopedia. Solo las de zona sabida en el paquete; las demás (y las
+-- que llegaron después) las da AD.MisionesSinZona() para que quien las use calcule la suya.
+function AD.MisionesDeZona(mapa)
+	mapa = tonumber(mapa)
+	if not mapa or not AD.Cargar() then return {} end
+	return hecho("zona", mapa) or {}
 end
-function AD.RecibeMisiones(ref)
-	local r = indices()
-	return copia(r and r.recibe[tonumber(ref) or 0])
+-- 1.5.6 (F2): las líneas de historia de Forever, leídas del juego instalado (tools/datos.py con
+-- tools/casc.py: QuestLineXQuest, QuestPOIBlob, QuestPOIPoint; «historia» y «poi», Historia.lua).
+-- Las bases de los servidores no las traen: son las misiones propias de Forever.
+--   AD.LineasHistoria() -> { { id = línea, misiones = { qid, ... } (en su orden) }, ... } (por id de línea)
+--   AD.LineaDeMision(qid) -> línea, posición (1, 2...) | nil
+--   AD.ZonasMision(qid) -> { { objetivo = "inicio" | "entrega" | n (1, 2...: el objetivo n de la misión),
+--       mapa = uiMapID, c = continente, puntos = { { wx, wy }, ... } (yardas del mundo),
+--       wx, wy = el centro }, ... } (vacía si no tiene). Para el mapa: AD.EnMapa(z.c, z.wx, z.wy, z.mapa).
+-- (se arman una vez: son 3 líneas y 22 misiones)
+local function armarLineas()
+	if lineasH then return end
+	lineasH, lineaDe = {}, {}
+	if not (AD.Cargar() and crudo.historia) then lineasH = nil return end
+	for _, b in ipairs(crudo.historia) do
+		for l, resto in gmatch(b, "\n(%d+)\t([^\n]*)") do
+			l = tonumber(l)
+			if l and not lineaDe["l" .. l] then
+				lineaDe["l" .. l] = true
+				local qs = numeros(resto)
+				lineasH[#lineasH + 1] = { id = l, misiones = qs }
+				for i, q in ipairs(qs) do if not lineaDe[q] then lineaDe[q] = { l, i } end end
+			end
+		end
+	end
+	sort(lineasH, function(a, b) return a.id < b.id end)
 end
-function AD.PideObjeto(item)
+function AD.LineasHistoria()
+	armarLineas()
+	local out = {}
+	for i, l in ipairs(lineasH or {}) do out[i] = { id = l.id, misiones = copia(l.misiones) } end
+	return out
+end
+function AD.LineaDeMision(qid)
+	armarLineas()
+	local e = lineaDe and lineaDe[tonumber(qid) or 0]
+	if type(e) ~= "table" then return nil end
+	return e[1], e[2]
+end
+local QUE_POI = { [32] = "inicio", [-1] = "entrega" }
+function AD.ZonasMision(qid)
+	qid = tonumber(qid)
+	if not qid or qid < 1 or not crudo.poi then return {} end
+	local s = linea("poi", qid)
+	if not s then return {} end
+	local out = {}
+	for parte in gmatch(s, "[^|]+") do
+		local l = numeros(parte)
+		if #l >= 5 then
+			local o = l[1]
+			local z = { objetivo = QUE_POI[o] or (o >= 0 and o + 1) or o, mapa = l[2], c = l[3], puntos = {} }
+			local sx, sy = 0, 0
+			for i = 4, #l - 1, 2 do
+				z.puntos[#z.puntos + 1] = { l[i], l[i + 1] }
+				sx, sy = sx + l[i], sy + l[i + 1]
+			end
+			z.wx, z.wy = floor(sx / #z.puntos + 0.5), floor(sy / #z.puntos + 0.5)
+			out[#out + 1] = z
+		end
+	end
+	return out
+end
+function AD.MisionesSinZona()
+	if not AD.Cargar() then return {} end
 	local r = indices()
-	return copia(r and r.objeto[tonumber(item) or 0])
+	local out = hayHechos() and rol(4) or {}
+	return juntar(out, r and r.misiones)
 end
 
 -- Máscaras de raza clásicas: Humano 1, Enano 4, Elfo de la noche 8, Gnomo 64 /
@@ -1244,7 +1532,10 @@ local function tiene(mascara, b) return bit and bit.band(mascara, b) ~= 0 or fal
 
 function AD.Lado(qid)
 	local m = AD.Mision(qid)
-	local r = m and m.razas
+	return AD.LadoDeRazas(m and m.razas)
+end
+-- 1.5.6: lo mismo desde la máscara de razas (sin armar la misión: la Enciclopedia la lee con AD.CamposEn)
+function AD.LadoDeRazas(r)
 	if not r or r == 0 or not bit then return nil end
 	local a, h = tiene(r, ALIANZA), tiene(r, HORDA)
 	if a and not h then return "A" end
@@ -1291,8 +1582,7 @@ function AD.Elegible(qid, jugador)
 		end
 		-- y en un grupo excluyente (ExclusiveGroup > 0), hecha una ya no salen las otras.
 		if m.exclusiva and m.exclusiva > 0 then
-			local r = indices()
-			for _, otra in ipairs(r and r.exclusivas[m.exclusiva] or {}) do
+			for _, otra in ipairs(deId("exclusivas", "exclusivas", m.exclusiva)) do
 				if otra ~= m.id and j.hecha(otra) then return false, "excluida" end
 			end
 		end
@@ -1314,15 +1604,9 @@ function AD.NivelGris(nivel)
 	return nivel - 9
 end
 
-function AD.ObjetivosDeObjeto(item)
-	local r = indices()
-	return copia(r and r.objeto[tonumber(item) or 0])
-end
+function AD.ObjetivosDeObjeto(item) return deId("objeto", "objeto", item) end
 
-function AD.ObjetivosDePnj(npc)
-	local r = indices()
-	return copia(r and r.pnj[tonumber(npc) or 0])
-end
+function AD.ObjetivosDePnj(npc) return deId("pnj", "pnj", npc) end
 
 function AD.MasCerca(ref, mapa, x, y)
 	if type(x) ~= "number" or type(y) ~= "number" then return nil end
@@ -2184,6 +2468,32 @@ function AD.FuentesDe(item)
 	cache[clave] = r
 	return r
 end
+
+-- 1.5.6 (R2, idea A): lo de cada quien al revés, hecho en tools/datos.py («alreves_obj» y
+-- «listas_obj» de Alfa_Datos_Objetos; antes lo armaba la Enciclopedia al abrirla: ~0,5 s y 74 MB).
+--   AD.LoQueSuelta(npc) / AD.LoQueDa(objetoDelMundo) / AD.LoQueContiene(objeto) -> { id, %, id, %, ... }
+--       (números, en orden de id del objeto; lista nueva)
+--   AD.ObjetoDeReceta(hechizo) -> el objeto que la enseña | nil
+--   AD.Monturas() / AD.Mascotas() -> { id, ... } (las del catálogo, en orden; lista nueva)
+local camposO = {}
+local function alrevesObj(k, id)
+	id = tonumber(id)
+	if not id or id < 1 then return {} end
+	local s = linea("alreves_obj", id)
+	if not s then return {} end
+	local c = campos(s, camposO)
+	return numeros(c[k])
+end
+function AD.LoQueSuelta(npc) return alrevesObj(1, npc) end
+function AD.LoQueDa(obj_) return alrevesObj(2, obj_) end
+function AD.LoQueContiene(item) return alrevesObj(3, item) end
+function AD.ObjetoDeReceta(hechizo) return alrevesObj(4, hechizo)[1] end
+local function listaObj(n)
+	local s = linea("listas_obj", n)
+	return s and numeros(s) or {}
+end
+function AD.Monturas() return listaObj(1) end
+function AD.Mascotas() return listaObj(2) end
 
 -- 1.5.5 (PL16, lo del juego gana): lo que Comercio leyó de tu oficio en Forever
 -- (AlfaComercio.CatalogoRecetas: reactivos y gris exactos del juego, el amarillo según los colores

@@ -12,6 +12,14 @@
 --   * un consejo del oficio.
 -- Lo detallado va aquí; la página de Comercio solo muestra los oficios.
 --   M.VentanaOficios.Abrir(línea) ; .Visible() ; .Linea()
+-- 1.5.6 (L4): UNA sola guía de oficio: la de Rutas (Alfa_Rutas/Oficios*.lua,
+-- la receta más barata por punto, con flecha). Los oficios de la página de
+-- Comercio abren esa guía (M.AbrirOficio); esta ventana queda para lo que solo
+-- tiene Comercio (lo que ya puedes fabricar y ganar, lo más barato para subir,
+-- las recetas cerca de ti). Con la guía de Rutas a la mano, aquí ya no salen
+-- los tramos de 1 a 300 ni «lo que te falta» de antes (OficiosDatos.lua,
+-- escritos a mano en la 1.2.9, que no decían lo mismo que la guía): «Tu
+-- siguiente paso» es el de la guía y su botón la abre. Sin Rutas, como antes.
 
 local _, M = ...
 local N = AlfaNucleo
@@ -319,11 +327,19 @@ local function llenar()
 	ui.oficios:SetValor(actual)
 	local dPaso = siguientePaso(actual)
 	-- 1.3.9 (oficios): la guía de Alfa paso a paso, con la flecha (Alfa_Rutas/Oficios.lua).
-	local AR = rawget(_G, "AlfaRuta")
-	if type(AR) == "table" and type(AR.GuiaOficio) == "function" and AR.TieneGuiaOficio and AR.TieneGuiaOficio(actual) then
+	-- 1.5.6 (L4): es la única guía: su siguiente paso manda aquí.
+	local conGuia = M.GuiaRutas(actual)
+	if conGuia then
+		local AR = rawget(_G, "AlfaRuta")
 		local linea = actual
 		local guia = { texto = L["Guíame paso a paso"], icono = "ic-seguir", alClic = function() AR.GuiaOficio(linea) end }
-		if dPaso.accion then dPaso.secundaria = guia else dPaso.accion = guia end
+		local titulo = type(AR.SiguientePasoOficio) == "function" and AR.SiguientePasoOficio(linea) or nil
+		if titulo then
+			dPaso.titulo = titulo
+			dPaso.texto = L["Es el paso de tu guía de 1 a 300: la receta más barata por punto, dónde comprar y dónde aprender."]
+			dPaso.lineas = 4
+		end
+		dPaso.accion, dPaso.secundaria = guia, nil
 	end
 	ui.paso:Set(dPaso)
 	-- 1.3.9: lo que ya puedes fabricar (primero) y lo más barato para subir.
@@ -336,8 +352,10 @@ local function llenar()
 	if b then ui.barata:Set(b) end
 	K.Mostrar(ui.barata, b ~= nil)
 	ui.secPasos:Set(format(L["%s de 1 a 300"], L[g.nombre]))
-	ui.pasos:Llenar(tarjetasPasos(actual))
-	local crear = g.tipo == "crear"
+	ui.pasos:Llenar(conGuia and {} or tarjetasPasos(actual))
+	K.Mostrar(ui.secPasos, not conGuia)
+	K.Mostrar(ui.pasos, not conGuia)
+	local crear = g.tipo == "crear" and not conGuia
 	local faltan = crear and tarjetasFaltan(actual) or {}
 	ui.secFaltan:Set(L["Lo que te falta para llegar a 300"], {
 		cuenta = #faltan > 0 and #faltan or nil,
@@ -434,6 +452,7 @@ function VO.Abrir(linea)
 end
 
 function VO.Visible() return v ~= nil and v:IsShown() end
+function VO.UI() return ui end -- (para las pruebas)
 -- 1.3.8: rehacerla ya (las recetas de la zona llegan después).
 function VO.Rehacer() if VO.Visible() then llenar() acomodar() end end
 function VO.Linea() return actual end

@@ -320,7 +320,7 @@ step("La cadena completa: antes, la que miras, lo que sigue y el premio final", 
   con(A, { Codex = { IsLoaded = function() return true end, Quest = function(q) return Q[q] end, Load = function() return true end } }, function()
     con(Cp, { IsQuestCompleted = function(q) return q == 901 end, IsOnQuest = function(q) return q == 902 end }, function()
       con(Ru.Cadenas, { Siguientes = function(q) return SIG[q] or {} end }, function()
-        con(Ru, { TituloMision = function(q) return "M" .. q end, NombreObjeto = function(i) return "Obj" .. i end }, function()
+        con(Ru, { TituloMision = function(q) return "M" .. q end, NombreObjeto = function(i) return "Obj" .. i end, NombreConocido = function(i) return "Obj" .. i end }, function() -- (1.5.6, B4: el premio solo con su nombre)
           local d = Ca.De(903)
           check(d and #d.lista == 4, "la cadena no tiene sus 4 misiones")
           if d then

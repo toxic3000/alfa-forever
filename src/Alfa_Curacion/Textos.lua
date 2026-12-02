@@ -410,3 +410,9 @@ M.EN["Lo hago en cuanto termine la pelea."] = "I'll do it as soon as the fight i
 M.EN["Deshacer"] = "Undo"
 M.EN["Tus marcos de Curación volvieron a donde los tenías."] = "Your Healing frames went back to where you had them."
 M.EN["Tus marcos de Curación vuelven a donde los tenías al salir de combate."] = "Your Healing frames go back to where you had them when combat ends."
+
+-- 1.5.6 (equipo combate)
+M.EN["Tus clics de Curación: %s"] = "Your Healing clicks: %s"
+M.EN["Ahora curas: el clic izquierdo y el derecho curan a quien tienes bajo el ratón."] = "You heal now: left and right click heal whoever is under your mouse."
+M.EN["Ahora no curas: el clic izquierdo selecciona y el derecho abre el menú. Tus beneficios van con Mayús y Ctrl."] = "You don't heal now: left click targets and right click opens the menu. Your buffs go on Shift and Ctrl."
+M.EN["Ver mis clics"] = "See my clicks"

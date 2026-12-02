@@ -1,0 +1,12 @@
+{
+ "¿Recargar la interfaz?": "重新载入界面？",
+ "El juego vuelve a cargar tus addons y verás la pantalla de carga unos segundos. Tus ajustes y tu avance se quedan como están.": "游戏会重新载入你的插件，你会看到几秒钟的载入画面。你的设置和进度保持不变。",
+ "%d falla en silencio": "%d 次静默失败",
+ "%d fallas en silencio": "%d 次静默失败",
+ "%d bloqueo del juego": "%d 个被游戏阻止的操作",
+ "%d bloqueos del juego": "%d 个被游戏阻止的操作",
+ "Las fallas en silencio son cosas que Alfa intentó y no salieron (no te avisó para no interrumpirte); los bloqueos, lo que el juego no le dejó hacer. Las dos le sirven a Toxic para arreglarlo.": "静默失败是 Alfa 尝试过但没有成功的事情（为了不打扰你，它没有提示）；阻止则是游戏不允许它做的事情。两者都能帮助 Toxic 修复问题。",
+ "Tus últimas entradas, medidas por el juego:": "你最近几次登录，由游戏测得：",
+ "%s · Alfa %s: tardó %d ms en cargar y %d ms en arrancar": "%s · Alfa %s：载入用时 %d ms，启动用时 %d ms",
+ "su momento más pesado: %d ms (%s); %d momentos de más de 50 ms": "最卡的时刻：%d ms（%s）；超过 50 ms 的时刻：%d 次"
+}

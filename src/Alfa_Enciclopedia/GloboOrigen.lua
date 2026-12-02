@@ -87,9 +87,45 @@ local function derecha(r)
 	return zona or pct
 end
 
+-- 1.5.6 (A1): «De dónde sale» desde que entras. Antes, el catálogo de objetos (Alfa_Datos_Objetos)
+-- solo lo cargaba la Enciclopedia: hasta abrirla, ningún globo decía nada aunque viniera prendido.
+-- Ahora el primer globo de un objeto lo pide en segundo plano: un segundo después, fuera de
+-- combate y en cuadros aparte (los datos de Alfa y luego el catálogo), nunca en el globo mismo.
+-- Desde ahí, cada globo lo dice. Go.PedirDatos() es lo mismo, para quien lo quiera antes.
+local pidiendo = false
+local function AD() local d = rawget(_G, "AlfaDatos") return type(d) == "table" and d or nil end
+function Go.PedirDatos()
+	if pidiendo or not prendido("lookup.tooltip") then return false end
+	local D = AD()
+	if not (D and D.Cargar and D.CargarObjetos and D.ObjetosListos) then return false end
+	if D.ObjetosListos() and D.Listo and D.Listo() then return false end
+	-- (si ya no cargó por otra razón que una pelea, no se insiste en cada globo)
+	local m = D.MotivoObjetos and D.MotivoObjetos()
+	if m and m ~= "COMBATE" then return false end
+	pidiendo = true
+	local function catalogo()
+		N.FueraDeCombate("enciclopedia.globoObjetos", function()
+			pcall(D.CargarObjetos)
+			pidiendo = false
+		end)
+	end
+	N.Despues(1, function()
+		N.FueraDeCombate("enciclopedia.globoDatos", function()
+			if not (D.Listo and D.Listo()) then pcall(D.Cargar) end
+			-- (el catálogo, en otro cuadro: cada paquete pesa ~2,5 MB)
+			N.Despues(0.5, catalogo)
+		end)
+	end)
+	return true
+end
+function Go.Pidiendo() return pidiendo end
+
 function Go.LineasObjeto(id)
 	local out = {}
-	if not (M.DatosListos and M.DatosListos() and M.ObjetosListos and M.ObjetosListos()) then return out end
+	if not (M.DatosListos and M.DatosListos() and M.ObjetosListos and M.ObjetosListos()) then
+		Go.PedirDatos()
+		return out
+	end
 	local ok, lista = pcall(M.Lk.Sources, "item", id)
 	if not ok or type(lista) ~= "table" then return out end
 	local vistos = {}

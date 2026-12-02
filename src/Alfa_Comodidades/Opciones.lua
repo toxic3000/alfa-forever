@@ -4,6 +4,15 @@
 -- página ya los tiene: aquí solo se registran los que ninguna página trae
 -- (se mira al entrar, en AlfaBase.Paginas), así nunca salen dos veces.
 --
+-- 1.5.6 (L6): menos pestañas en Comodidades. Antes eran nueve de aquí (Viajes,
+-- Misiones, Bolsas, Entrenadores, Al nadar, Comerciantes, Social, Pantalla,
+-- Experiencia), varias con uno o dos ajustes; ahora cinco: Comerciantes y
+-- bolsas · Misiones · Viajes · Social · Pantalla.
+-- 1.5.6 (B11): las líneas de los globos que no salían en ninguna página
+-- (qol.quest*, lookup.*, gear.*): Op.Registrar dejaba pasar solo las claves de
+-- Ca.PROPIAS; ahora toda clave con valor de fábrica que ninguna página trae.
+-- Los consejos de equipo (gear.*) van en Misiones > Recompensas y equipo.
+--
 -- AlfaComodidades (además de lo de Calidad.lua):
 --   .Experiencia() -> datos | nil      .ReiniciarExperiencia()    .Descanso() -> { texto, ... }
 --   .ConsejoMuerte() -> consejo | nil  (Fantasma.lua: el de «¿Cuerpo o ángel?»)
@@ -27,6 +36,7 @@ local Op = {}
 M.Opciones = Op
 
 local function apagado(clave) return function() return not Ca.On(clave) end end
+local function apagadoAjuste(ruta) return function() return N.Ajuste(ruta) == false end end
 
 local function iconos()
 	local l = {}
@@ -81,6 +91,28 @@ function Op.Secciones()
 			{ kind = "button", icon = "reset", button = L["Restablecer"], label = L["Los botones a su lugar"],
 				help = L["Vuelven a su lugar de siempre."], onClick = function() if Bt then Bt.Restablecer() end end },
 		} },
+		-- 1.5.6 (B11): las líneas de equipo de los globos y las bolsas (Alfa_Builds/Puntaje.lua,
+		-- Mejoras.lua, Rutas/Recompensa.lua) no tenían página desde la 1.5.0.
+		{ "questing", L["Recompensas y equipo"], L["Consejos de equipo"], {
+			{ kind = "toggle", key = "gear.enabled", label = L["Consejos de equipo"],
+				help = L["Alfa compara cada pieza con la tuya según tu clase y tu rama. Apagado, nada de lo de abajo."],
+				search = "gear advice, upgrade, item comparison, equipo, mejora" },
+			{ kind = "toggle", key = "gear.tooltip", label = L["Mejora en el globo"], child = true, disabled = apagadoAjuste("gear.enabled"),
+				help = L["En el globo de cada objeto: «+12 % · Cabeza» si te sirve más que lo tuyo, o por qué no te sirve."] },
+			{ kind = "toggle", key = "gear.bagArrows", label = L["Flecha verde en tus bolsas"], child = true, disabled = apagadoAjuste("gear.enabled"),
+				help = L["Una flecha verde en lo que es mejora para ti."] },
+			{ kind = "toggle", key = "gear.pickTooltip", label = L["«La mejor elección» en las recompensas"], child = true, disabled = apagadoAjuste("gear.enabled"),
+				help = L["En una misión con recompensas a elegir, marca la que más te sirve."] },
+			{ kind = "toggle", key = "gear.rewards", label = L["La recompensa que conviene, en la guía"], child = true, disabled = apagadoAjuste("gear.enabled"),
+				help = L["La guía te dice qué recompensa tomar al entregar."] },
+			{ kind = "toggle", key = "gear.useBags", label = L["Comparar también con lo de tus bolsas"], child = true, disabled = apagadoAjuste("gear.enabled"),
+				help = L["Una pieza mejor que ya llevas en las bolsas cuenta como tuya."] },
+			{ kind = "slider", key = "gear.minUpgrade", label = L["Mejora mínima"], min = 0, max = 10, step = 1, child = true,
+				disabled = apagadoAjuste("gear.enabled"), format = function(v) return math.floor(v + 0.5) .. " %" end,
+				help = L["Lo que gana menos que esto no se marca como mejora."] },
+			{ kind = "toggle", key = "gear.hideForPawn", label = L["Con Pawn, sus flechas"], child = true, disabled = apagadoAjuste("gear.enabled"),
+				help = L["Si usas Pawn, las flechas de tus bolsas las pone él y Alfa no."] },
+		} },
 		{ "questing", L["Recompensas y equipo"], L["Recompensas de misión"], {
 			{ kind = "toggle", key = "qol.rewardHighlight", label = L["Marcar las recompensas"],
 				help = L["Una flecha verde en cada mejora, un marco en la que conviene y una moneda en la que más vale al venderla."] },
@@ -113,6 +145,10 @@ function Op.Secciones()
 			{ kind = "toggle", key = "qol.deathHelper", label = L["¿Cuerpo o ángel?"],
 				help = L["Como fantasma, la flecha te lleva a lo más rápido: tu cuerpo o el Espíritu sanador más cercano."] },
 		} },
+		{ "comodidades", L["Viajes"], L["Aire"], {
+			{ kind = "toggle", key = "qol.breathWarning", label = L["Avisar cuando se acaba el aire"],
+				help = L["Un borde rojo, un sonido y el parpadeo del juego cuando te quedan 10 y 4 segundos de aire."] },
+		} },
 		{ "comodidades", L["Misiones"], L["Charla"], {
 			{ kind = "toggle", key = "qol.skipGossip", label = L["Saltar la charla de una sola opción"],
 				help = L["Elige la única opción de un PNJ sin misiones. Mayús para leerla."] },
@@ -123,33 +159,29 @@ function Op.Secciones()
 			{ kind = "toggle", key = "qol.instanceTrack", label = L["En una mazmorra, solo sus misiones"],
 				help = L["Dentro de una mazmorra o banda, la lista de misiones que sigues se queda con las de ahí. Al salir vuelve la de antes."] },
 		} },
-		{ "comodidades", L["Bolsas"], L["Casi llenas"], {
+		{ "comodidades", L["Comerciantes y bolsas"], L["Casi llenas"], {
 			{ kind = "toggle", key = "qol.bagSpace", label = L["Botón para hacer lugar"],
 				help = L["Con las bolsas casi llenas, un botón con lo que menos vale para tirarlo con dos clics. Puedes ponerle tecla."] },
 			{ kind = "slider", key = "qol.bagsLow", label = L["Casi llenas con"], min = 0, max = 10, step = 1, disabled = apagado("bagSpace"),
 				format = function(v) return tostring(math.floor(v + 0.5)) end },
 		} },
-		{ "comodidades", L["Entrenadores"], L["Hechizos"], {
+		{ "comodidades", L["Pantalla"], L["Hechizos"], {
 			{ kind = "toggle", key = "qol.levelUpSpells", label = L["Hechizos nuevos al subir"],
 				help = L["Al subir de nivel, lo que tu instructor de clase tiene para ti (cuando Alfa ya lo conoce)."] },
 			{ kind = "toggle", key = "qol.oldRanks", label = L["Rangos viejos en tus barras"],
 				help = L["Te dice si un botón de tus barras tiene un rango viejo y lo cambia por el nuevo con un clic."] },
 		} },
-		{ "comodidades", L["Al nadar"], L["Aire"], {
-			{ kind = "toggle", key = "qol.breathWarning", label = L["Avisar cuando se acaba el aire"],
-				help = L["Un borde rojo, un sonido y el parpadeo del juego cuando te quedan 10 y 4 segundos de aire."] },
-		} },
-		{ "comodidades", L["Comerciantes"], L["Comprar"], {
+		{ "comodidades", L["Comerciantes y bolsas"], L["Comprar"], {
 			{ kind = "toggle", key = "qol.buyGoals", label = L["Comprar lo que pide la guía"],
 				help = L["Si el paso pide comprar algo y este comerciante lo vende, lo compra después de vender y reparar. Lo opcional y lo que pase de 50 de oro lo dejas tú. Mayús: nada."] },
 			{ kind = "toggle", key = "qol.restock", label = L["Botón para reponer"],
-				help = L["Bajo la ventana del comerciante, un botón que repone hasta las cantidades de abajo (de este personaje). Nada se compra sin tu clic."] },
+				help = L["Bajo la ventana del comerciante, un solo botón que repone hasta las cantidades de abajo y lo de «Siempre a la mano» de Comercio (de este personaje). Nada se compra sin tu clic."] },
 			deslizadorReponer("drink", L["Bebida"], 5, L["Cuánta bebida llevar. Se compra la mejor para tu nivel."]),
 			deslizadorReponer("food", L["Comida"], 5, L["Cuánta comida llevar. Se compra la mejor para tu nivel."]),
 			deslizadorReponer("ammo", L["Munición"], 100, L["Cuántas flechas o balas para el arco, la ballesta o el arma que llevas."]),
 		} },
 		-- 1.5.0, oleada 3 (A): las comodidades de Calidad.lua que tenían su fila en la página del motor.
-		{ "comodidades", L["Comerciantes"], L["Vender y reparar"], {
+		{ "comodidades", L["Comerciantes y bolsas"], L["Vender y reparar"], {
 			{ kind = "toggle", key = "qol.sellJunk", label = L["Vender lo gris"],
 				help = L["Al hablar con un comerciante, vende solo lo gris de tus bolsas (lo que marcaste para guardar se queda)."],
 				search = "sell junk, grey, gray, vendor, vender, basura" },
@@ -210,7 +242,7 @@ function Op.Secciones()
 			{ kind = "toggle", key = "lookup.mounts", label = L["La montura de otros"],
 				help = L["El nombre de la montura de otro jugador en su globo (/alfa montura)."] },
 		} },
-		{ "comodidades", L["Experiencia"], L["Experiencia"], {
+		{ "comodidades", L["Pantalla"], L["Experiencia"], {
 			{ kind = "toggle", key = "qol.xpTracker", label = L["Cuenta de experiencia"], help = L["XP por hora, cuánto falta para subir y lo que te tomó cada nivel (/alfa xp)."] },
 			{ kind = "toggle", key = "qol.xpTargetMark", label = L["La meta de la guía en la barra"], help = L["Una rayita en tu barra de experiencia con el nivel que quiere la guía."] },
 			{ kind = "toggle", key = "qol.boostedRest", label = L["Descanso de la fogata"], help = L["Cuánto te queda de Descanso reforzado y la recarga del saco de dormir."] },
@@ -241,8 +273,12 @@ function Op.Registrar()
 		local controles = {}
 		for _, c in ipairs(s[4]) do
 			local propio = c.kind == "slider" and c.key == nil
-			local mia = c.key and Ca.PROPIAS[c.key:sub(5)] or c.key == "qol.xpTracker" or c.key == "qol.bagGlow"
-				or c.key == "maps.flightTimer" or propio or c.kind == "button"
+			-- 1.5.6 (B11): toda clave con valor de fábrica (antes solo las de
+			-- Ca.PROPIAS: los globos de misiones, de dónde sale y el equipo se quedaban fuera).
+			-- (las de otras páginas, como ui.*, no: su página llega después y saldrían dos veces)
+			local suya = c.key and (c.key:sub(1, 4) == "qol." or c.key:sub(1, 7) == "lookup." or c.key:sub(1, 5) == "gear."
+				or c.key == "maps.flightTimer")
+			local mia = (suya and N.AjusteDeFabrica and N.AjusteDeFabrica(c.key) ~= nil) or propio or c.kind == "button"
 			if mia and not (c.key and hay[c.key]) and not (propio and hay["qol.restock"]) then controles[#controles + 1] = c end
 		end
 		-- Una sección con solo botones (sin ningún ajuste nuestro) no se registra.

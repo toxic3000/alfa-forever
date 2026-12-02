@@ -27,7 +27,11 @@
 --   entradas[key] = { mapa, m, x, y, f, nombre, min, max, tipo, jefes, ui }   -- para el
 --     minimapa y para saber en qué mazmorra estás sin cargar los datos.
 --   aprendidas[key] = { entrada = { m, x, y }, jefes = { [encuentro] = { npc, orden } } }  (1.5.0:
---     las de Forever, que las bases no traen)
+--     las de Forever, que las bases no traen). 1.5.6 (F4): mapa, total (cuántos jefes tiene),
+--     final (el encuentro que cierra la vuelta), y en cada jefe n/loc (su nombre en tu idioma),
+--     ui, x, y (su lugar en el plano), l1, l2 (niveles), f (1 tú, 2 la manada): D.AprenderJefe,
+--     D.AprenderFinal; los aprende Aprender.lua al jugarlas.
+--   vistosManada[npc] = { [itemID] = true }  (1.5.6: lo que dos lobos vieron soltar a un jefe de Forever)
 --   vistos[npc] = { k = veces que abriste su botín, [itemID] = veces que salió }  (1.5.0, C8)
 --
 -- idJefe: el id de su PNJ como texto ("644"), "o<id>" para un cofre,
@@ -63,6 +67,12 @@ local function legible(v)
 	return v
 end
 D.Legible = legible
+
+local function locale()
+	local ok, l = pcall(GetLocale)
+	return ok and type(l) == "string" and l ~= "" and l or "enUS"
+end
+D.Locale = locale
 
 local function ahora()
 	local C = N.Cliente
@@ -206,6 +216,46 @@ local function jefesAprendidos(key)
 	local t = type(a) == "table" and type(a[key]) == "table" and a[key].jefes
 	return type(t) == "table" and t or VACIO
 end
+local function aprendidasLeer(key)
+	local a = cuenta().aprendidas
+	return type(a) == "table" and type(a[key]) == "table" and a[key] or VACIO
+end
+D.AprendidasLeer = aprendidasLeer
+
+-- 1.5.6 (F4): cuántos jefes tiene una mazmorra aprendida: lo que dijo el diario del
+-- juego o tu vuelta más larga (a.total), o lo que la cuenta ya guardaba de antes
+-- (e.jefes, de cuando el motor traía estas mazmorras); nunca menos de los que ya
+-- conoces. sabido: solo si de verdad se sabe (sin contar los aprendidos: con tres
+-- de cuatro, el tercero no es el último). -> n | nil
+local function totalAprendido(key, sabido)
+	local a = aprendidasLeer(key)
+	local n = 0
+	for _ in pairs(type(a.jefes) == "table" and a.jefes or VACIO) do n = n + 1 end
+	local t = tonumber(a.total)
+	if not t then
+		local e = cuenta().entradas[key]
+		t = type(e) == "table" and tonumber(e.jefes) or nil
+	end
+	if t and t >= n then return t end
+	if sabido then return nil end
+	return n > 0 and n or nil
+end
+D.TotalAprendido = totalAprendido
+
+-- 1.5.6 (F4): el rango de niveles de una mazmorra aprendida, por el nivel de sus
+-- jefes (UnitLevel al pelear): de 2 abajo del más bajo a 3 arriba del más alto.
+local function nivelesAprendidos(key)
+	local lo, hi
+	for _, j in pairs(jefesAprendidos(key)) do
+		if type(j) == "table" then
+			local a, b = tonumber(j.l1), tonumber(j.l2) or tonumber(j.l1)
+			if a and a > 0 and (not lo or a < lo) then lo = a end
+			if b and b > 0 and (not hi or b > hi) then hi = b end
+		end
+	end
+	if not lo then return nil end
+	return math.max(1, lo - 2), math.min(60, (hi or lo) + 3)
+end
 
 -- El nombre de una mazmorra en tu idioma: el del juego (el mapa de la
 -- instancia), el guardado en la cuenta, o su clave.
@@ -235,7 +285,7 @@ local function guardarEntradas(l)
 			e[d.key] = {
 				mapa = d.map, m = en and en.map or viejo.m, x = en and en.x or viejo.x, y = en and en.y or viejo.y, f = en and en.f or viejo.f,
 				nombre = d.name or viejo.nombre, min = d.minLevel or viejo.min, max = d.maxLevel or viejo.max, tipo = d.kind or viejo.tipo,
-				jefes = (d.bosses and d.bosses > 0) and d.bosses or viejo.jefes, ui = viejo.ui,
+				jefes = (d.jefesDeDatos and d.bosses and d.bosses > 0) and d.bosses or viejo.jefes, ui = viejo.ui,
 			}
 		end
 	end
@@ -268,11 +318,13 @@ local function fila(mapa, key, AD)
 	local e = cuenta().entradas[key]
 	e = type(e) == "table" and e or {}
 	local en = entradaDe(key, m, D.Aqui and D.Aqui() or nil)
+	local lo, hi = nil, nil
+	if not (m and m.min and m.min > 0) and not e.min then lo, hi = nivelesAprendidos(key) end
 	local d = {
 		key = key, map = mapa, forever = FOREVER[mapa] or nil,
 		kind = (m and m.tipo) or e.tipo or "dungeon",
-		minLevel = (m and m.min and m.min > 0 and m.min) or e.min,
-		maxLevel = (m and m.max and m.max > 0 and m.max) or e.max,
+		minLevel = (m and m.min and m.min > 0 and m.min) or e.min or lo,
+		maxLevel = (m and m.max and m.max > 0 and m.max) or e.max or hi,
 		players = m and m.jugadores and m.jugadores > 0 and m.jugadores or nil,
 		entrance = en, zone = en and en.map or nil,
 	}
@@ -281,7 +333,9 @@ local function fila(mapa, key, AD)
 	d.zoneName = nombreZona(d.zone)
 	local jefes = 0
 	for _, j in ipairs(m and m.jefes or {}) do if j.encuentro then jefes = jefes + 1 end end
-	for _ in pairs(jefesAprendidos(key)) do if not (m and #m.jefes > 0) then jefes = jefes + 1 end end
+	-- (1.5.6, F4: las de Forever, con lo que Alfa sabe de cuántos tiene, no solo los que ya aprendió;
+	-- esa cuenta no se guarda en la entrada: e.jefes es solo lo que se sabía de antes)
+	if not (m and #m.jefes > 0) then jefes = totalAprendido(key) or 0 else d.jefesDeDatos = true end
 	d.bosses = jefes > 0 and jefes or e.jefes
 	-- misiones por bando (para «hay N para ti»). 1.5.0 (rendimiento): se cuentan la
 	-- primera vez que alguien las mira (d.quests), no al armar la lista: Hoy solo mira
@@ -504,29 +558,50 @@ function D.Jefes(key, ligero)
 	local out = {}
 	local base = {}
 	for _, b in ipairs(m and m.jefes or {}) do base[#base + 1] = { npc = b.npc, encuentro = b.encuentro } end
+	local deDatos = #base
 	-- (lo aprendido al jugarla: las de Forever, y los encuentros que la base no trae)
 	local ya = {}
 	for _, b in ipairs(base) do if b.encuentro then ya[b.encuentro] = true end end
 	local extra = {}
+	local loc = locale()
 	for enc, a in pairs(jefesAprendidos(key)) do
 		enc = tonumber(enc)
-		if enc and not ya[enc] and type(a) == "table" then extra[#extra + 1] = { npc = tonumber(a.npc), encuentro = enc, orden = tonumber(a.orden) or 99 } end
+		if enc and not ya[enc] and type(a) == "table" then
+			-- 1.5.6 (F4): su nombre en tu idioma (el del encuentro, del juego), su lugar en el plano y sus niveles.
+			local nom = type(a.n) == "string" and a.n ~= "" and (a.loc == nil or a.loc == loc) and a.n or nil
+			local lugar = tonumber(a.ui) and tonumber(a.x) and tonumber(a.y) and { ui = tonumber(a.ui), x = tonumber(a.x), y = tonumber(a.y) } or nil
+			extra[#extra + 1] = { npc = tonumber(a.npc), encuentro = enc, orden = tonumber(a.orden) or 99, nombre = nom, lugar = lugar,
+				nivel = tonumber(a.l2) or tonumber(a.l1), aprendido = true }
+		end
 	end
 	sort(extra, function(a, b) if a.orden ~= b.orden then return a.orden < b.orden end return a.encuentro < b.encuentro end)
 	for _, b in ipairs(extra) do base[#base + 1] = b end
-	local ultimo
+	-- 1.5.6 (F4): el jefe final. Con datos, el último de los datos (un encuentro aprendido de más
+	-- no es el final). Sin datos (las de Forever), el que Alfa sabe que cierra la vuelta (a.final,
+	-- del diario del juego o de tus vueltas), o el último cuando ya conoces a todos (a.total). Si
+	-- no se sabe, ninguno: una primera vuelta no dice «¡Completaste!» a medias.
+	local finalEnc, finalIdx
+	if deDatos > 0 then
+		finalIdx = deDatos
+	else
+		local a = aprendidasLeer(key)
+		finalEnc = tonumber(a.final)
+		local total = totalAprendido(key, true)
+		if not finalEnc and total and #extra >= total and #extra > 0 then finalIdx = #base end
+	end
 	for i, b in ipairs(base) do
 		local info = AD and AD.Info and b.npc and AD.Info(b.npc)
+		-- (1.5.6: un jefe aprendido se llama por su encuentro, que no cambia aunque su PNJ se aprenda después)
 		local j = {
-			id = b.npc and tostring(b.npc) or ("e" .. tostring(b.encuentro)), orden = i, npc = b.npc,
-			nombre = nombreJefe(b.npc), nivel = info and info.nivelMax or nil, encuentro = b.encuentro,
-			misiones = misionesDeJefe(AD, m, b.npc), indice = i,
+			id = (b.npc and not b.aprendido) and tostring(b.npc) or ("e" .. tostring(b.encuentro)), orden = i, npc = b.npc,
+			-- (el de un jefe aprendido es el que dio el juego al pelear, en tu idioma y bien escrito)
+			nombre = (b.aprendido and b.nombre) or nombreJefe(b.npc) or b.nombre, nivel = (info and info.nivelMax) or b.nivel or nil, encuentro = b.encuentro,
+			misiones = misionesDeJefe(AD, m, b.npc), indice = i, aprendido = b.aprendido, lugar = b.lugar,
 		}
 		j.consejos = consejosDe(consejos, j)
+		if i == finalIdx or (finalEnc and b.encuentro == finalEnc) then j.final = true end
 		out[#out + 1] = j
-		ultimo = j
 	end
-	if ultimo then ultimo.final = true end
 	-- (sin los datos no se guarda; sin los consejos, se guarda marcada)
 	if not conConsejos then out.sinConsejos = true end
 	if AD then jefesCache[key] = out end
@@ -1009,12 +1084,14 @@ local function clasificar(lista, j)
 			local diario = (clase == 0 or clase == 7 or clase == 5) and not b.mision
 			if not diario then
 				local q = calidadDe(id)
-				local e = { id = id, chance = b.pct, calidad = q, req = nivelDe(id), jefe = j.id, mision = b.mision }
+				-- (1.5.6: lo que vio la manada no trae %: cuenta como «del jefe» si es poco común o mejor)
+				local pct = b.pct or (b.manada and PROPIO) or 0
+				local e = { id = id, chance = b.pct, calidad = q, req = nivelDe(id), jefe = j.id, mision = b.mision, visto = b.visto, manada = b.manada }
 				if b.mision then
 					principal[#principal + 1] = e
 				elseif q == nil then
-					if (b.pct or 0) >= PROPIO then principal[#principal + 1] = e else extra[#extra + 1] = e end
-				elseif q >= 4 or (q >= 2 and (b.pct or 0) >= PROPIO) then
+					if pct >= PROPIO then principal[#principal + 1] = e else extra[#extra + 1] = e end
+				elseif q >= 4 or (q >= 2 and pct >= PROPIO) then
 					principal[#principal + 1] = e
 				elseif q >= 2 then
 					extra[#extra + 1] = e
@@ -1033,14 +1110,54 @@ local function clasificar(lista, j)
 	return principal, extra
 end
 
+-- 1.5.6 (F4): el botín de un jefe que los datos no traen (las mazmorras de Forever): lo que
+-- viste soltar tú (vistos[npc], al abrir su botín: % = veces que salió / veces que lo abriste)
+-- y lo que dos lobos de tu manada vieron (vistosManada[npc], sin %).
+-- -> { { id, pct, visto = true | manada = true }, ... } | nil
+function D.BotinVisto(npc)
+	npc = tonumber(npc)
+	if not npc then return nil end
+	local d = cuenta()
+	local v = type(d.vistos) == "table" and d.vistos[npc]
+	local mn = type(d.vistosManada) == "table" and d.vistosManada[npc]
+	local out, ya = {}, {}
+	if type(v) == "table" and tonumber(v.k) and v.k > 0 then
+		for item, n in pairs(v) do
+			if type(item) == "number" and tonumber(n) then
+				out[#out + 1] = { id = item, pct = floor(n * 1000 / v.k + 0.5) / 10, visto = true }
+				ya[item] = true
+			end
+		end
+	end
+	if type(mn) == "table" then
+		for item in pairs(mn) do
+			if type(item) == "number" and not ya[item] then out[#out + 1] = { id = item, manada = true } end
+		end
+	end
+	if #out == 0 then return nil end
+	sort(out, function(a, b)
+		local pa, pb = a.pct or 0, b.pct or 0
+		if pa ~= pb then return pa > pb end
+		return a.id < b.id
+	end)
+	return out
+end
+
 -- -> principal, extra (listas de { id, chance, calidad, req, jefe, mision })
 function D.BotinDe(key, j)
 	if j.botin then return j.botin, j.extra end
 	local AD = datos()
 	local lista = AD and AD.Botin and j.npc and AD.Botin(tonumber(j.npc)) or nil
+	-- 1.5.6 (F4): sin botín en los datos (las de Forever), el que viste tú o tu manada.
+	local deVistos = false
+	if (not lista or #lista == 0) and j.npc then
+		lista = D.BotinVisto(j.npc)
+		deVistos = lista ~= nil
+	end
 	local principal, extra = clasificar(lista, j)
-	-- (sin datos, o con calidades que aún no llegan, no se guarda: se rehace)
-	local completo = AD ~= nil
+	-- (sin datos, o con calidades que aún no llegan, no se guarda: se rehace; lo visto
+	-- cambia con cada vuelta: tampoco)
+	local completo = AD ~= nil and not deVistos
 	for _, e in ipairs(principal) do if e.calidad == nil and not e.mision then completo = false end end
 	for _, e in ipairs(extra) do if e.calidad == nil then completo = false end end
 	if completo then j.botin, j.extra = principal, extra end
@@ -1214,16 +1331,20 @@ function D.Cuenta(key)
 	local jefes = D.Jefes(key)
 	if #jefes == 0 then
 		local e = cuenta().entradas[key]
-		total = e and e.jefes or 0
+		total = totalAprendido(key) or (e and e.jefes) or 0
 		if type(t) == "table" then for _ in pairs(t) do v = v + 1 end end
 		return v, total
 	end
+	local aprendida = false
 	for _, j in ipairs(jefes) do
 		if not j.rol then
 			total = total + 1
+			if j.aprendido then aprendida = true end
 			if type(t) == "table" and type(t[j.id]) == "table" then v = v + 1 end
 		end
 	end
+	-- 1.5.6 (F4): en una de Forever, los que tiene aunque aún no los conozcas a todos.
+	if aprendida then total = math.max(total, totalAprendido(key) or 0) end
 	return v, total
 end
 
@@ -1439,17 +1560,35 @@ function D.AprenderAla(key)
 	d.alas[ui] = key
 end
 
+-- 1.5.6 (R3): el índice encuentro -> mazmorra y PNJ -> mazmorra, sin armar los jefes
+-- de todas (antes D.Jefes de cada una, con las misiones y el botín de cada jefe:
+-- 13-20 ms y 2,8 MB en el cuadro de vencer a un jefe que los datos no traen, y otra
+-- vez con el siguiente porque se borraba). Sale de la línea de cada mazmorra en los
+-- datos (AD.Mazmorra: solo números, ya en su caché) y de lo aprendido.
+-- -> { [encuentro] = key }, { [npc] = key }
+local porNpc
 local function indiceEncuentros()
-	if porEncuentro then return porEncuentro end
-	local idx = {}
-	for _, d in ipairs(D.Lista()) do
-		for _, j in ipairs(D.Jefes(d.key)) do
-			if type(j.encuentro) == "number" then idx[j.encuentro] = d.key end
+	if porEncuentro then return porEncuentro, porNpc or {} end
+	local AD = rawget(_G, "AlfaDatos")
+	local listo = type(AD) == "table" and type(AD.Listo) == "function" and AD.Listo() and type(AD.Mazmorra) == "function"
+	local idx, npcs = {}, {}
+	for mapa, key in pairs(CLAVES) do
+		local m = listo and AD.Mazmorra(mapa) or nil
+		for _, b in ipairs(m and m.jefes or VACIO) do
+			if b.encuentro then idx[b.encuentro] = key end
+			if b.npc then npcs[b.npc] = key end
+		end
+		for enc, a in pairs(jefesAprendidos(key)) do
+			enc = tonumber(enc)
+			if enc and idx[enc] == nil then idx[enc] = key end
+			local npc = type(a) == "table" and tonumber(a.npc) or nil
+			if npc and npcs[npc] == nil then npcs[npc] = key end
 		end
 	end
-	if next(idx) then porEncuentro = idx end
-	return idx
+	if listo then porEncuentro, porNpc = idx, npcs end
+	return idx, npcs
 end
+D.IndiceEncuentros = indiceEncuentros
 
 -- 1.4.9 (R39): el PNJ que cierra un encuentro, de los datos de Alfa
 -- (AlfaDatos.JefeDeEncuentro; se lee fuera de combate) o de lo aprendido al
@@ -1492,83 +1631,205 @@ local function jefePorEncuentro(key, encId, nombre)
 	return nil
 end
 
+-- Las otras alas del mismo mapa de instancia (el Monasterio Escarlata, La Masacre).
+local function hermanas(key)
+	local out = {}
+	local e = cuenta().entradas[key]
+	local mapa = (type(e) == "table" and tonumber(e.mapa)) or MAPA_DE[key]
+	if not mapa then return out end
+	for k, x in pairs(cuenta().entradas) do
+		if k ~= key and type(x) == "table" and tonumber(x.mapa) == mapa then out[#out + 1] = k end
+	end
+	sort(out)
+	return out
+end
+
+---------------------------------------------------------------------------
+-- 1.5.6 (F4): aprender un jefe de una mazmorra (las de Forever: las bases no las
+-- traen). Lo llaman el fin del encuentro (aquí), Aprender.lua (al empezar la
+-- pelea, el diario del juego, el botín) y la manada (f = 2: lo dijeron dos lobos).
+--   info = { npc, n (su nombre en tu idioma, del juego), ui, x, y (su lugar en el
+--     plano, 0-1), l1, l2 (niveles), orden, diario (el orden es el del diario) }
+--   aprendidas[key].jefes[encuentro] = { npc, orden, n, loc, ui, x, y, lf, l1, l2, f, t }
+-- Lo tuyo manda: lo de la manada solo llena lo que no sabías. -> registro, esNuevo, cambió
+---------------------------------------------------------------------------
+D.MAX_APRENDIDOS = 40
+function D.AprenderJefe(key, encId, info, f)
+	encId = tonumber(encId)
+	if not (type(key) == "string" and MAPA_DE[key] and encId and encId > 0 and encId == floor(encId)) then return nil end
+	info = type(info) == "table" and info or VACIO
+	local a = aprendidas(key)
+	a.mapa = MAPA_DE[key]
+	local j = a.jefes[encId]
+	local nuevo = false
+	if type(j) ~= "table" then
+		local n = 0
+		for _ in pairs(a.jefes) do n = n + 1 end
+		if n >= D.MAX_APRENDIDOS then return nil end
+		j = { orden = tonumber(info.orden) or (n + 1), f = f or 1, t = ahora() }
+		a.jefes[encId] = j
+		nuevo = true
+	elseif not f and j.f ~= 1 then
+		j.f = 1
+	end
+	local cambio = nuevo
+	local npc = tonumber(info.npc)
+	if npc and npc > 0 and npc == floor(npc) and j.npc ~= npc and not (f == 2 and j.npc) then j.npc, cambio = npc, true end
+	local nom = info.n
+	if not f and type(nom) == "string" and nom ~= "" and not secreto(nom) and #nom <= 60 and j.n ~= nom then
+		j.n, j.loc, cambio = nom, locale(), true
+	end
+	local ui, x, y = tonumber(info.ui), tonumber(info.x), tonumber(info.y)
+	if ui and x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 and (not j.ui or (j.lf == 2 and not f)) then
+		j.ui, j.x, j.y, j.lf, cambio = ui, floor(x * 1000 + 0.5) / 1000, floor(y * 1000 + 0.5) / 1000, f, true
+	end
+	for _, nv in ipairs({ tonumber(info.l1) or false, tonumber(info.l2) or false }) do
+		if nv and nv >= 1 and nv <= 63 and nv == floor(nv) then
+			if not j.l1 or nv < j.l1 then j.l1, cambio = nv, true end
+			if not j.l2 or nv > j.l2 then j.l2, cambio = nv, true end
+		end
+	end
+	-- (el orden del diario del juego manda sobre el de tus vueltas)
+	local o = tonumber(info.orden)
+	if info.diario and o and o >= 1 and o <= D.MAX_APRENDIDOS and j.orden ~= o then j.orden, j.od, cambio = o, true, true end
+	if cambio then
+		j.t = ahora()
+		jefesCache[key], mejorMemo[key] = nil, nil
+		if porEncuentro then porEncuentro[encId] = porEncuentro[encId] or key end
+		if porNpc and j.npc then porNpc[j.npc] = porNpc[j.npc] or key end
+		-- (la fila de la lista: cuántos jefes tiene, sin rearmar la lista entera)
+		if lista then
+			for _, d in ipairs(lista) do
+				if d.key == key then
+					local t = totalAprendido(key)
+					if t and (not d.bosses or t > d.bosses) then d.bosses = t end
+					if not d.minLevel then d.minLevel, d.maxLevel = nivelesAprendidos(key) end
+				end
+			end
+		end
+		D.Avisar("jefes")
+	end
+	return j, nuevo, cambio
+end
+
+-- 1.5.6 (F4): lo que se sabe del final de una vuelta aprendida (el diario del juego o
+-- tus vueltas, Aprender.lua): cuántos jefes tiene y el encuentro del último.
+-- diario: lo dijo el diario del juego (ya no lo cambian tus vueltas ni la manada).
+function D.AprenderFinal(key, total, final, f, diario)
+	if not (type(key) == "string" and MAPA_DE[key]) then return false end
+	local a = aprendidas(key)
+	local cambio = false
+	total, final = tonumber(total), tonumber(final)
+	if not (total and total >= 1 and total <= D.MAX_APRENDIDOS) then total = nil end
+	if not (final and final > 0) then final = nil end
+	if a.fd and not diario then return false end
+	-- (una vuelta tuya con más jefes que antes, o el diario: cuántos tiene y cuál cierra)
+	local manda = diario or (not f and total and (not a.total or total > a.total)) or (not f and a.ff == 2)
+	if total and (manda or not a.total) and a.total ~= total then a.total, cambio = total, true end
+	if final and (manda or not a.final) and a.final ~= final then a.final, a.ff, cambio = final, f, true end
+	if diario and not a.fd then a.fd, cambio = true, true end
+	if cambio then
+		jefesCache[key] = nil
+		if lista then
+			for _, d in ipairs(lista) do if d.key == key and a.total and (not d.bosses or a.total > d.bosses) then d.bosses = a.total end end
+		end
+	end
+	return cambio
+end
+
 ---------------------------------------------------------------------------
 -- Fin de un encuentro: el jefe queda vencido; el último, la mazmorra hecha.
 ---------------------------------------------------------------------------
 
 local recientes = {} -- encounterID -> momento (ENCOUNTER_END y BOSS_KILL llegan juntos)
 
-local function alVencer(encId, nombre)
+-- 1.5.6 (R3): en partes. Si los datos aún no estaban cargados, se cargan en su
+-- propio cuadro y lo demás va en el siguiente; el jefe se busca en la mazmorra
+-- donde estás (y sus alas) o en el índice de números, nunca armando los jefes de
+-- todas; lo que se le cuenta al jugador sale un momento después.
+local function alVencer(encId, nombre, yaCargo)
+	local AD = rawget(_G, "AlfaDatos")
+	if not yaCargo and type(AD) == "table" and type(AD.Cargar) == "function" and type(AD.Listo) == "function" and not AD.Listo() then
+		local function luego() N.FueraDeCombate(function() alVencer(encId, nombre, true) end) end
+		N.Despues(0, function() N.FueraDeCombate(function() pcall(AD.Cargar) N.Despues(0, luego) end) end)
+		return
+	end
 	if not D.Listo() then return end
 	local key = D.MazmorraActual()
 	local j = jefePorEncuentro(key, encId, nombre)
-	if not j then
-		key = indiceEncuentros()[encId]
-		j = jefePorEncuentro(key, encId, nombre)
+	if not j and key then
+		for _, k in ipairs(hermanas(key)) do
+			j = jefePorEncuentro(k, encId, nombre)
+			if j then key = k break end
+		end
 	end
-	-- 1.4.9 (R39): ni el mapa ni el encuentro dicen la mazmorra: por su PNJ.
+	-- (por el número del encuentro o, si los datos no lo traen, por su PNJ: 1.4.9, R39)
 	if not j then
-		local npc = npcDelEncuentro(encId)
-		if npc then
-			for _, d in ipairs(D.Lista()) do
-				for _, x in ipairs(D.Jefes(d.key)) do
-					if tonumber(x.npc) == npc then key, j = d.key, x break end
-				end
-				if j then break end
-			end
+		local idx, npcs = indiceEncuentros()
+		local k = idx[encId]
+		if not k then
+			local npc = npcDelEncuentro(encId)
+			k = npc and npcs[npc] or nil
+		end
+		if k and k ~= key then
+			local x = jefePorEncuentro(k, encId, nombre)
+			if x then key, j = k, x end
 		end
 	end
 	-- 1.5.0: en una mazmorra que los datos no traen (las de Forever) o con un
 	-- encuentro que no tienen, el jefe se aprende al vencerlo: su encuentro, su
-	-- PNJ (si se sabe) y su orden.
+	-- PNJ (si se sabe), su nombre (1.5.6) y su orden.
 	local actual = D.MazmorraActual()
 	if not j and actual and D.MapaDe(actual) then
 		key = actual
-		local a = aprendidas(key)
-		if not a.jefes[encId] then
-			local n = 0
-			for _ in pairs(a.jefes) do n = n + 1 end
-			if n < 40 then
-				a.jefes[encId] = { npc = npcDelEncuentro(encId), orden = n + 1 }
-				jefesCache[key], lista, porEncuentro = nil, nil, nil
-				j = jefePorEncuentro(key, encId, nombre)
-			end
-		end
+		D.AprenderJefe(key, encId, { npc = npcDelEncuentro(encId), n = nombre })
+		j = jefePorEncuentro(key, encId, nombre)
+	elseif j and j.aprendido and nombre and not j.nombre then
+		D.AprenderJefe(key, encId, { n = nombre })
 	end
 	if not j then return end
 	-- 1.4.8 (C43): el jefe dice en qué ala estás (para la próxima vez).
 	if j.encuentro == encId and D.MapaUI then D.AprenderAla(key) end
 	local nuevo = D.MarcarJefe(key, j.id, "jefe")
+	local final = j.final
 	local primeraVez
-	if j.final then primeraVez = D.MarcarHecha(key, "jefe", true) end
-	local nombreM = D.Nombre(key)
-	if j.final then
-		local h = D.Hecha(key)
-		local veces = h and h.veces or 1
-		-- 1.3.7: cuánto tardaste en esta vuelta (Cronometro.lua): { seg, record, antes }
-		local crono
-		if M.Crono and M.Crono.Fin then
-			local ok, r = pcall(M.Crono.Fin, key)
-			if ok then crono = r end
+	if final then primeraVez = D.MarcarHecha(key, "jefe", true) end
+	local Ap = M.Aprender
+	if Ap and Ap.AlVencer then pcall(Ap.AlVencer, key, encId, j) end
+	-- 1.5.6 (N7): el nombre del jefe (el suyo, o el del encuentro que da el juego); sin
+	-- ninguno, no se dice «Descubriste a ?».
+	local nombreJ = (type(j.nombre) == "string" and j.nombre ~= "" and j.nombre) or nombre
+	N.Una("mazmorras.vencerAviso." .. tostring(encId), 0.05, function()
+		local nombreM = D.Nombre(key)
+		if final then
+			local h = D.Hecha(key)
+			local veces = h and h.veces or 1
+			-- 1.3.7: cuánto tardaste en esta vuelta (Cronometro.lua): { seg, record, antes }
+			local crono
+			if M.Crono and M.Crono.Fin then
+				local ok, r = pcall(M.Crono.Fin, key)
+				if ok then crono = r end
+			end
+			anunciar("hecha", key, (primeraVez or veces <= 1) and 1 or veces, crono,
+				format(L["¡Completaste %s!"], nombreM))
+		elseif nuevo and nombreJ and D.Historia() and N.Get(ID, "avisoDescubrir") then
+			anunciar("jefe", key, j, nombreJ, format(L["Descubriste a %s (%s)."], nombreJ, nombreM))
 		end
-		anunciar("hecha", key, (primeraVez or veces <= 1) and 1 or veces, crono,
-			format(L["¡Completaste %s!"], nombreM))
-	elseif nuevo and D.Historia() and N.Get(ID, "avisoDescubrir") then
-		anunciar("jefe", key, j, nil, format(L["Descubriste a %s (%s)."], j.nombre or "?", nombreM))
-	end
-	D.Avisar("progreso")
+		D.Avisar("progreso")
+	end, { fueraDeCombate = true })
 end
+D.AlVencer = alVencer
 
 local function victoria(encId, nombre)
 	encId = legible(encId)
 	if type(encId) ~= "number" then return end
 	nombre = legible(nombre)
-	if type(nombre) ~= "string" then nombre = nil end
+	if type(nombre) ~= "string" or nombre == "" then nombre = nil end
 	local t = GetTime and GetTime() or 0
 	local antes = recientes[encId]
 	if antes and t - antes < 60 then return end
 	recientes[encId] = t
-	-- Fuera de combate: el Codex no se carga en combate.
+	-- Fuera de combate: los datos no se cargan en combate.
 	N.FueraDeCombate(function() alVencer(encId, nombre) end)
 end
 
@@ -1679,6 +1940,8 @@ local function avisoEntrada()
 	ultimaEntrada = key
 	D.RevisarMisiones(key)
 	D.Avisar("entrada")
+	-- 1.5.6 (R3): el índice de encuentros, listo antes del primer jefe (en otro cuadro).
+	if N.Despues then N.Despues(1.5, function() N.FueraDeCombate("mazmorras.indice", function() indiceEncuentros() end) end) end
 	if not N.Get(ID, "avisoEntrar") then return end
 	local v, total = D.Cuenta(key)
 	anunciar("entrada", key, v, total, format(L["Entraste a %s."], D.Nombre(key)))
@@ -1740,8 +2003,18 @@ local function contarBotin()
 	if not (C and llamar(C.EnInstancia)) or (InCombatLockdown and InCombatLockdown()) then return end
 	local key = D.MazmorraActual()
 	if not key then return end
-	local jefes = {}
-	for _, j in ipairs(jefesCache[key] or {}) do if j.npc then jefes[tonumber(j.npc)] = true end end
+	-- 1.5.6 (F4): el cuerpo de un jefe que Alfa vio pelear (su GUID, Aprender.lua) dice su PNJ
+	-- si aún no se sabía; y la lista de jefes se arma aquí si hace falta (antes solo la que ya
+	-- estaba armada: en una de Forever, ninguna).
+	local Ap = M.Aprender
+	if Ap and Ap.AlBotin then pcall(Ap.AlBotin, key) end
+	local jefes, aprendido = {}, {}
+	for _, j in ipairs(D.Jefes(key) or {}) do
+		if j.npc then
+			jefes[tonumber(j.npc)] = true
+			if j.aprendido then aprendido[tonumber(j.npc)] = true end
+		end
+	end
 	if not next(jefes) then return end
 	local n = legible(llamar(rawget(_G, "GetNumLootItems")))
 	if type(n) ~= "number" or n <= 0 then return end
@@ -1766,7 +2039,17 @@ local function contarBotin()
 		local t = d.vistos[c.npc]
 		if type(t) ~= "table" then t = { k = 0 } d.vistos[c.npc] = t end
 		t.k = (tonumber(t.k) or 0) + 1
-		for item in pairs(c.items) do t[item] = (tonumber(t[item]) or 0) + 1 end
+		local nuevos = false
+		for item in pairs(c.items) do
+			if not t[item] then nuevos = true end
+			t[item] = (tonumber(t[item]) or 0) + 1
+		end
+		-- 1.5.6 (F4): lo que suelta un jefe de Forever, para tu manada (dos lobos lo confirman).
+		if nuevos and aprendido[c.npc] and Ap and Ap.CompartirBotin then pcall(Ap.CompartirBotin, c.npc) end
+		-- (lo visto cambia lo que la página enseña de ese jefe)
+		for _, j in ipairs(jefesCache[key] or {}) do
+			if tonumber(j.npc) == c.npc and j.aprendido then j.botin, j.extra = nil, nil end
+		end
 	end
 	if next(porCuerpo) then D.Avisar("botin") end
 end

@@ -8,6 +8,9 @@
 --   * clic derecho en una: reiniciarla, quitarla o, si es de un pez, llevarla
 --     a Mis planes (Alfa_Rutas, AlfaPlanes.AgregarObjeto).
 -- Se abre sola con el modo pesca si tienes metas (ajuste metasVentana).
+-- 1.5.6 (B3): solo con metas TUYAS; la meta del día va en la barra (una línea
+-- del estado, Pesca.lua M.Estado): antes la ventanita salía siempre con el
+-- modo, junto con la barra y «Antes de pescar» (tres ventanas de golpe).
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -107,6 +110,8 @@ local function opcionesPez()
 		op[#op + 1] = { valor = id, texto = (type(id) == "number" and M.V and M.V.NombreObjeto(id)) or t[i][3] or tostring(id) }
 	end
 	if #op == 0 then
+		-- 1.5.6 (L3): el catálogo sale de los datos de Alfa (DatosAlfa.lua): se arma si falta.
+		if M.DatosAlfa and not M.DatosAlfa.Listo() and not (InCombatLockdown and InCombatLockdown()) then N.LlamarProtegido(M.DatosAlfa.Armar) end
 		for _, c in ipairs(M.CATALOGO) do
 			if c.clase == "pez" and #op < 12 and not visto[c.id] then
 				op[#op + 1] = { valor = c.id, texto = M.V and M.V.NombreObjeto(c.id) or tostring(c.id) }
@@ -281,7 +286,7 @@ function Me.Marco() return f end
 -- Con el modo pesca abierto y alguna meta, la ventanita se ve (si no la cerraste).
 M.Escuchar(function(m)
 	if m.modo or m.todo then
-		local hay = #M.MetasGuardadas() > 0 or (M.MetaDia and M.MetaDia.Fila() ~= nil)
+		local hay = #M.MetasGuardadas() > 0
 		if E.modo and hay and opt("metasVentana") and not N.DatosPersonaje(ID).metasCerrada then
 			Me.Alternar(true)
 		elseif not E.modo and f and f:IsShown() and opt("metasVentana") then

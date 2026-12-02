@@ -1,0 +1,95 @@
+-- analisis156_guias_flecha.lua (dist156-guias)
+errores al entrar:	0
+JUGADOR Human/Alliance: nivel 60, 6 guías, 1749 pasos, 832 misiones (832 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1835327 / muertes 1039062 / caza 1210310 (30 % cazando, 16 «llega a nivel»), viaje 1033 km a pie + 769 km en grifo + 11 cruces, 143 vuelos, 7 piedras (8.6 s)
+AG a/humano/1: 111 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 4), 4 con lo de ahora a más de 1500 yd, media 366 yd; ej. 
+AG a/humano/2: 219 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 4), 31 con lo de ahora a más de 1500 yd, media 664 yd; ej. 
+AG a/humano/3: 359 pasos vivos, 3 sin flecha (piedra=3), 0 «llega a nivel», 3 con 5+ metas (máx 5), 63 con lo de ahora a más de 1500 yd, media 881 yd; ej. piedra, piedra, piedra
+AG a/humano/4: 393 pasos vivos, 5 sin flecha (piedra=2 subir=3), 3 «llega a nivel», 3 con 5+ metas (máx 6), 74 con lo de ahora a más de 1500 yd, media 1139 yd; ej. piedra, piedra, subir36
+AG a/humano/5: 291 pasos vivos, 7 sin flecha (subir=7), 7 «llega a nivel», 2 con 5+ metas (máx 5), 84 con lo de ahora a más de 1500 yd, media 1866 yd; ej. subir42, subir43, subir44
+AG a/humano/6: 376 pasos vivos, 8 sin flecha (piedra=2 subir=6), 6 «llega a nivel», 6 con 5+ metas (máx 6), 89 con lo de ahora a más de 1500 yd, media 1416 yd; ej. subir51, subir52, subir53
+AGRAZA Human/Alliance: 1749 pasos vivos, 23 sin flecha (1.3 %), 16 «llega a nivel», 14 con 5+ metas, 345 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1126
+JUGADOR Dwarf/Alliance: nivel 60, 6 guías, 1686 pasos, 828 misiones (828 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1831293 / muertes 1023495 / caza 1257641 (31 % cazando, 16 «llega a nivel»), viaje 1020 km a pie + 640 km en grifo + 12 cruces, 116 vuelos, 5 piedras (7.4 s)
+AG a/enano/1: 108 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 4), 2 con lo de ahora a más de 1500 yd, media 311 yd; ej. 
+AG a/enano/2: 232 pasos vivos, 1 sin flecha (piedra=1), 0 «llega a nivel», 0 con 5+ metas (máx 4), 28 con lo de ahora a más de 1500 yd, media 700 yd; ej. piedra
+AG a/enano/3: 340 pasos vivos, 1 sin flecha (piedra=1), 0 «llega a nivel», 3 con 5+ metas (máx 6), 59 con lo de ahora a más de 1500 yd, media 873 yd; ej. piedra
+AG a/enano/4: 378 pasos vivos, 4 sin flecha (piedra=2 subir=2), 2 «llega a nivel», 6 con 5+ metas (máx 6), 81 con lo de ahora a más de 1500 yd, media 1257 yd; ej. subir33, piedra, piedra
+AG a/enano/5: 241 pasos vivos, 8 sin flecha (subir=8), 8 «llega a nivel», 2 con 5+ metas (máx 5), 60 con lo de ahora a más de 1500 yd, media 1559 yd; ej. subir41, subir42, subir43
+AG a/enano/6: 387 pasos vivos, 7 sin flecha (piedra=1 subir=6), 6 «llega a nivel», 8 con 5+ metas (máx 6), 87 con lo de ahora a más de 1500 yd, media 1324 yd; ej. subir51, subir52, subir53
+AGRAZA Dwarf/Alliance: 1686 pasos vivos, 21 sin flecha (1.2 %), 16 «llega a nivel», 19 con 5+ metas, 317 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1126
+JUGADOR Gnome/Alliance: nivel 60, 6 guías, 1686 pasos, 828 misiones (828 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1831293 / muertes 1023495 / caza 1257641 (31 % cazando, 16 «llega a nivel»), viaje 1020 km a pie + 640 km en grifo + 12 cruces, 116 vuelos, 5 piedras (7.2 s)
+AG a/gnomo/1: 108 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 4), 2 con lo de ahora a más de 1500 yd, media 311 yd; ej. 
+AG a/gnomo/2: 232 pasos vivos, 1 sin flecha (piedra=1), 0 «llega a nivel», 0 con 5+ metas (máx 4), 28 con lo de ahora a más de 1500 yd, media 700 yd; ej. piedra
+AG a/gnomo/3: 340 pasos vivos, 1 sin flecha (piedra=1), 0 «llega a nivel», 3 con 5+ metas (máx 6), 59 con lo de ahora a más de 1500 yd, media 873 yd; ej. piedra
+AG a/gnomo/4: 378 pasos vivos, 4 sin flecha (piedra=2 subir=2), 2 «llega a nivel», 6 con 5+ metas (máx 6), 81 con lo de ahora a más de 1500 yd, media 1257 yd; ej. subir33, piedra, piedra
+AG a/gnomo/5: 241 pasos vivos, 8 sin flecha (subir=8), 8 «llega a nivel», 2 con 5+ metas (máx 5), 60 con lo de ahora a más de 1500 yd, media 1559 yd; ej. subir41, subir42, subir43
+AG a/gnomo/6: 387 pasos vivos, 7 sin flecha (piedra=1 subir=6), 6 «llega a nivel», 8 con 5+ metas (máx 6), 87 con lo de ahora a más de 1500 yd, media 1324 yd; ej. subir51, subir52, subir53
+AGRAZA Gnome/Alliance: 1686 pasos vivos, 21 sin flecha (1.2 %), 16 «llega a nivel», 19 con 5+ metas, 317 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1126
+JUGADOR NightElf/Alliance: nivel 60, 6 guías, 1723 pasos, 818 misiones (818 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1830513 / muertes 1036801 / caza 1217385 (30 % cazando, 17 «llega a nivel»), viaje 1043 km a pie + 766 km en grifo + 13 cruces, 140 vuelos, 3 piedras (7.8 s)
+AG a/elfo/1: 111 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 4), 2 con lo de ahora a más de 1500 yd, media 306 yd; ej. 
+AG a/elfo/2: 224 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 4), 34 con lo de ahora a más de 1500 yd, media 691 yd; ej. 
+AG a/elfo/3: 331 pasos vivos, 3 sin flecha (piedra=2 subir=1), 1 «llega a nivel», 3 con 5+ metas (máx 5), 65 con lo de ahora a más de 1500 yd, media 925 yd; ej. piedra, subir28, piedra
+AG a/elfo/4: 391 pasos vivos, 3 sin flecha (subir=3), 3 «llega a nivel», 3 con 5+ metas (máx 6), 76 con lo de ahora a más de 1500 yd, media 1180 yd; ej. subir36, subir37, subir38
+AG a/elfo/5: 291 pasos vivos, 7 sin flecha (subir=7), 7 «llega a nivel», 2 con 5+ metas (máx 5), 84 con lo de ahora a más de 1500 yd, media 1884 yd; ej. subir42, subir43, subir44
+AG a/elfo/6: 375 pasos vivos, 7 sin flecha (piedra=1 subir=6), 6 «llega a nivel», 5 con 5+ metas (máx 6), 89 con lo de ahora a más de 1500 yd, media 1406 yd; ej. subir51, subir52, subir53
+AGRAZA NightElf/Alliance: 1723 pasos vivos, 20 sin flecha (1.2 %), 17 «llega a nivel», 13 con 5+ metas, 350 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1126
+JUGADOR Orc/Horde: nivel 60, 6 guías, 1593 pasos, 731 misiones (732 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1877922 / muertes 1241226 / caza 987109 (24 % cazando, 17 «llega a nivel»), viaje 992 km a pie + 507 km en grifo + 8 cruces, 113 vuelos, 7 piedras (7.0 s)
+AG h/orco/1: 88 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 1 con 5+ metas (máx 5), 3 con lo de ahora a más de 1500 yd, media 421 yd; ej. 
+AG h/orco/2: 231 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 3), 26 con lo de ahora a más de 1500 yd, media 686 yd; ej. 
+AG h/orco/3: 222 pasos vivos, 5 sin flecha (subir=5), 5 «llega a nivel», 1 con 5+ metas (máx 5), 49 con lo de ahora a más de 1500 yd, media 1074 yd; ej. subir25, subir26, subir27
+AG h/orco/4: 304 pasos vivos, 6 sin flecha (piedra=3 subir=3), 3 «llega a nivel», 2 con 5+ metas (máx 6), 49 con lo de ahora a más de 1500 yd, media 954 yd; ej. piedra, piedra, subir35
+AG h/orco/5: 369 pasos vivos, 4 sin flecha (piedra=1 subir=3), 3 «llega a nivel», 6 con 5+ metas (máx 5), 75 con lo de ahora a más de 1500 yd, media 1129 yd; ej. subir44, subir45, piedra
+AG h/orco/6: 379 pasos vivos, 10 sin flecha (hacer=1 piedra=3 subir=6), 6 «llega a nivel», 3 con 5+ metas (máx 6), 89 con lo de ahora a más de 1500 yd, media 1404 yd; ej. subir51, subir52, subir55
+AGRAZA Orc/Horde: 1593 pasos vivos, 25 sin flecha (1.6 %), 17 «llega a nivel», 13 con 5+ metas, 291 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1261; 3506; 1126
+JUGADOR Troll/Horde: nivel 60, 6 guías, 1593 pasos, 731 misiones (732 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1877922 / muertes 1241226 / caza 987109 (24 % cazando, 17 «llega a nivel»), viaje 992 km a pie + 507 km en grifo + 8 cruces, 113 vuelos, 7 piedras (7.0 s)
+AG h/trol/1: 88 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 1 con 5+ metas (máx 5), 3 con lo de ahora a más de 1500 yd, media 421 yd; ej. 
+AG h/trol/2: 231 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 3), 26 con lo de ahora a más de 1500 yd, media 686 yd; ej. 
+AG h/trol/3: 222 pasos vivos, 5 sin flecha (subir=5), 5 «llega a nivel», 1 con 5+ metas (máx 5), 49 con lo de ahora a más de 1500 yd, media 1072 yd; ej. subir25, subir26, subir27
+AG h/trol/4: 304 pasos vivos, 6 sin flecha (piedra=3 subir=3), 3 «llega a nivel», 2 con 5+ metas (máx 6), 49 con lo de ahora a más de 1500 yd, media 954 yd; ej. piedra, piedra, subir35
+AG h/trol/5: 369 pasos vivos, 4 sin flecha (piedra=1 subir=3), 3 «llega a nivel», 6 con 5+ metas (máx 5), 75 con lo de ahora a más de 1500 yd, media 1129 yd; ej. subir44, subir45, piedra
+AG h/trol/6: 379 pasos vivos, 10 sin flecha (hacer=1 piedra=3 subir=6), 6 «llega a nivel», 3 con 5+ metas (máx 6), 89 con lo de ahora a más de 1500 yd, media 1404 yd; ej. subir51, subir52, subir55
+AGRAZA Troll/Horde: 1593 pasos vivos, 25 sin flecha (1.6 %), 17 «llega a nivel», 13 con 5+ metas, 291 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1261; 3506; 1126
+JUGADOR Tauren/Horde: nivel 60, 6 guías, 1564 pasos, 730 misiones (731 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1883495 / muertes 1247844 / caza 974917 (24 % cazando, 15 «llega a nivel»), viaje 1001 km a pie + 494 km en grifo + 8 cruces, 106 vuelos, 4 piedras (6.8 s)
+AG h/tauren/1: 60 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 3), 1 con lo de ahora a más de 1500 yd, media 300 yd; ej. 
+AG h/tauren/2: 254 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 2 con 5+ metas (máx 6), 24 con lo de ahora a más de 1500 yd, media 640 yd; ej. 
+AG h/tauren/3: 231 pasos vivos, 3 sin flecha (subir=3), 3 «llega a nivel», 2 con 5+ metas (máx 6), 48 con lo de ahora a más de 1500 yd, media 1089 yd; ej. subir26, subir27, subir28
+AG h/tauren/4: 288 pasos vivos, 4 sin flecha (piedra=1 subir=3), 3 «llega a nivel», 1 con 5+ metas (máx 5), 41 con lo de ahora a más de 1500 yd, media 980 yd; ej. subir33, subir38, subir39
+AG h/tauren/5: 352 pasos vivos, 4 sin flecha (piedra=1 subir=3), 3 «llega a nivel», 6 con 5+ metas (máx 5), 74 con lo de ahora a más de 1500 yd, media 1140 yd; ej. subir44, subir45, piedra
+AG h/tauren/6: 379 pasos vivos, 9 sin flecha (hacer=1 piedra=2 subir=6), 6 «llega a nivel», 3 con 5+ metas (máx 6), 93 con lo de ahora a más de 1500 yd, media 1460 yd; ej. subir51, subir52, subir55
+AGRAZA Tauren/Horde: 1564 pasos vivos, 20 sin flecha (1.3 %), 15 «llega a nivel», 14 con 5+ metas, 281 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1261; 3506; 1126
+JUGADOR Scourge/Horde: nivel 60, 6 guías, 1528 pasos, 700 misiones (706 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1734190 / muertes 1158721 / caza 1191789 (29 % cazando, 17 «llega a nivel»), viaje 919 km a pie + 502 km en grifo + 8 cruces, 108 vuelos, 3 piedras (6.6 s)
+AG h/nomuerto/1: 76 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 3), 0 con lo de ahora a más de 1500 yd, media 255 yd; ej. 
+AG h/nomuerto/2: 248 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 1 con 5+ metas (máx 6), 22 con lo de ahora a más de 1500 yd, media 594 yd; ej. 
+AG h/nomuerto/3: 232 pasos vivos, 3 sin flecha (subir=3), 3 «llega a nivel», 2 con 5+ metas (máx 6), 52 con lo de ahora a más de 1500 yd, media 1087 yd; ej. subir26, subir27, subir28
+AG h/nomuerto/4: 296 pasos vivos, 5 sin flecha (piedra=2 subir=3), 3 «llega a nivel», 1 con 5+ metas (máx 5), 44 con lo de ahora a más de 1500 yd, media 1031 yd; ej. piedra, subir33, subir38
+AG h/nomuerto/5: 352 pasos vivos, 4 sin flecha (piedra=1 subir=3), 3 «llega a nivel», 6 con 5+ metas (máx 5), 72 con lo de ahora a más de 1500 yd, media 1123 yd; ej. subir44, subir45, piedra
+AG h/nomuerto/6: 324 pasos vivos, 9 sin flecha (hacer=1 subir=8), 8 «llega a nivel», 1 con 5+ metas (máx 6), 79 con lo de ahora a más de 1500 yd, media 1430 yd; ej. subir51, subir52, subir55
+AGRAZA Scourge/Horde: 1528 pasos vivos, 21 sin flecha (1.4 %), 17 «llega a nivel», 11 con 5+ metas, 269 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1261; 3506; 1126
+JUGADOR Skyborne/Alliance: nivel 60, 6 guías, 1743 pasos, 829 misiones (829 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1834743 / muertes 1040123 / caza 1209834 (30 % cazando, 16 «llega a nivel»), viaje 1034 km a pie + 768 km en grifo + 11 cruces, 142 vuelos, 6 piedras (7.6 s)
+AG a/celeste/1: 110 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 4), 4 con lo de ahora a más de 1500 yd, media 375 yd; ej. 
+AG a/celeste/2: 214 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 4), 29 con lo de ahora a más de 1500 yd, media 654 yd; ej. 
+AG a/celeste/3: 359 pasos vivos, 2 sin flecha (piedra=2), 0 «llega a nivel», 3 con 5+ metas (máx 5), 64 con lo de ahora a más de 1500 yd, media 891 yd; ej. piedra, piedra
+AG a/celeste/4: 393 pasos vivos, 5 sin flecha (piedra=2 subir=3), 3 «llega a nivel», 3 con 5+ metas (máx 6), 74 con lo de ahora a más de 1500 yd, media 1139 yd; ej. piedra, piedra, subir36
+AG a/celeste/5: 291 pasos vivos, 7 sin flecha (subir=7), 7 «llega a nivel», 2 con 5+ metas (máx 5), 84 con lo de ahora a más de 1500 yd, media 1866 yd; ej. subir42, subir43, subir44
+AG a/celeste/6: 376 pasos vivos, 8 sin flecha (piedra=2 subir=6), 6 «llega a nivel», 6 con 5+ metas (máx 6), 89 con lo de ahora a más de 1500 yd, media 1416 yd; ej. subir51, subir52, subir53
+AGRAZA Skyborne/Alliance: 1743 pasos vivos, 22 sin flecha (1.3 %), 16 «llega a nivel», 14 con 5+ metas, 344 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1126
+JUGADOR Skyborne/Horde: nivel 60, 6 guías, 1590 pasos, 725 misiones (726 tomadas), 0 atorados, 0 bajo su nivel, 0 fuera de ventana, 0 sin previas, 0 sin lugar, xp misión 1877168 / muertes 1241315 / caza 987773 (24 % cazando, 17 «llega a nivel»), viaje 1003 km a pie + 510 km en grifo + 8 cruces, 114 vuelos, 6 piedras (6.9 s)
+AG h/celeste/1: 88 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 1 con 5+ metas (máx 5), 2 con lo de ahora a más de 1500 yd, media 361 yd; ej. 
+AG h/celeste/2: 232 pasos vivos, 0 sin flecha (), 0 «llega a nivel», 0 con 5+ metas (máx 3), 28 con lo de ahora a más de 1500 yd, media 704 yd; ej. 
+AG h/celeste/3: 217 pasos vivos, 5 sin flecha (subir=5), 5 «llega a nivel», 1 con 5+ metas (máx 5), 48 con lo de ahora a más de 1500 yd, media 1106 yd; ej. subir25, subir26, subir27
+AG h/celeste/4: 304 pasos vivos, 6 sin flecha (piedra=3 subir=3), 3 «llega a nivel», 2 con 5+ metas (máx 6), 48 con lo de ahora a más de 1500 yd, media 950 yd; ej. piedra, piedra, subir35
+AG h/celeste/5: 370 pasos vivos, 4 sin flecha (piedra=1 subir=3), 3 «llega a nivel», 6 con 5+ metas (máx 5), 75 con lo de ahora a más de 1500 yd, media 1126 yd; ej. subir44, subir45, piedra
+AG h/celeste/6: 379 pasos vivos, 9 sin flecha (hacer=1 piedra=2 subir=6), 6 «llega a nivel», 3 con 5+ metas (máx 6), 93 con lo de ahora a más de 1500 yd, media 1460 yd; ej. subir51, subir52, subir55
+AGRAZA Skyborne/Horde: 1590 pasos vivos, 24 sin flecha (1.5 %), 17 «llega a nivel», 13 con 5+ metas, 294 con lo de ahora a más de 1500 yd
+   entregas sin paso de hacer: 1261; 3506; 1126
+PRUEBA: análisis 1.5.6 guias: flecha, 14 pasos, 0 errores
+errors: 0
+errors: 0

@@ -453,12 +453,22 @@ local function celdaRecarga(padre)
 		self.alfaNombre = x.nombre
 		self.Icono:SetTexture(M.IconoHechizo(x.id) or K.Lobo("normal"))
 		K.Escribir(self.Nombre, x.nombre)
-		K.Escribir(self.Dura, format(L["Vuelve en %s"], Rg.Tiempo(x.dur)))
+		-- 1.5.6 (COM-C11): lo de más de 30 min y lo de viajar no sale en la barra: aquí, con lo que le falta.
+		local enBarra = not Rg.EnBarra or Rg.EnBarra(x.dur, x.id)
+		if enBarra then
+			K.Escribir(self.Dura, format(L["Vuelve en %s"], Rg.Tiempo(x.dur)))
+		else
+			local falta = Rg.Falta(x.id)
+			K.Escribir(self.Dura, (falta and falta > 0) and format(L["Lista en %s. No sale en la barra: tarda mucho en volver."], Rg.Tiempo(falta))
+				or format(L["Tarda %s: no sale en la barra, solo aquí."], Rg.Tiempo(x.dur)))
+		end
+		self.Interruptor:SetShown(enBarra)
 		self.Interruptor:Leer()
 	end
 	function c:Acomodar(ancho)
 		local x = ESP.m + 24 + ESP.m
-		local tw = max(60, ancho - x - ESP.m - 36 - ESP.m)
+		-- (1.5.6: sin interruptor, el texto usa ese lugar; y puede ir en dos líneas)
+		local tw = max(60, ancho - x - ESP.m - (self.Interruptor:IsShown() and (36 + ESP.m) or 0))
 		self.Interruptor:ClearAllPoints()
 		self.Interruptor:SetPoint("RIGHT", self, "RIGHT", -ESP.m, 0)
 		self.Nombre:ClearAllPoints()
@@ -466,8 +476,8 @@ local function celdaRecarga(padre)
 		self.Nombre:SetWidth(tw)
 		self.Dura:ClearAllPoints()
 		self.Dura:SetPoint("TOPLEFT", self.Nombre, "BOTTOMLEFT", 0, -1)
-		self.Dura:SetWidth(tw)
-		local alto = max(24 + 2 * ESP.s, 2 * ESP.s + 2 + K.AltoTexto(self.Nombre) + 1 + K.AltoTexto(self.Dura))
+		local hd = K.Parrafo(self.Dura, tw, 3)
+		local alto = max(24 + 2 * ESP.s, 2 * ESP.s + 2 + K.AltoTexto(self.Nombre) + 1 + hd)
 		self:SetSize(ancho, alto)
 		return alto
 	end

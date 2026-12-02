@@ -217,7 +217,8 @@ function Mapa.PintarLlamados(forzar)
 	end
 	table.sort(firma)
 	firma = (mini and "m" or "-") .. table.concat(firma, "|")
-	if forzar or firma ~= firmaLlamados then
+	-- 1.5.6: forzar con la capa vacía y sin cambios no vuelve a publicarla (antes, cada limpieza).
+	if (forzar and #pins > 0) or firma ~= firmaLlamados then
 		firmaLlamados = firma
 		pcall(P.Capa, LLAMADOS, pins, { world = true, minimap = mini, edge = false })
 	end
@@ -287,7 +288,7 @@ function Mapa.Refrescar(forzar)
 				pin.glow and "g" or "", pin.alfaInsignia or "")
 		end
 		firma = table.concat(firma, "|")
-		if forzar or c.firma ~= firma then
+		if (forzar and #porCapa[capa] > 0) or c.firma ~= firma then
 			c.firma = firma
 			pcall(P.Capa, c.id, porCapa[capa], { world = true, minimap = mini, edge = false })
 		end

@@ -50,7 +50,7 @@ end
 
 local function crear()
 	if f then return f end
-	f = M.Marco("Efectos", L["Tus efectos"], MAX * (TAM + ESPACIO), TAM + 16, { "CENTER", "CENTER", 0, -190 })
+	f = M.Marco("Efectos", L["Tus efectos"], MAX * (TAM + ESPACIO), TAM + 16, { "CENTER", "CENTER", 0, -92 }) -- 1.5.6 (N5): arriba de la amenaza (antes, encima de la rotación)
 	f.iconos = {}
 	for i = 1, MAX do
 		local b = CreateFrame("Frame", nil, f)

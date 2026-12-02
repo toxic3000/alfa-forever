@@ -42,6 +42,10 @@ MODULOS = ",".join([
     "Alfa_Comodidades", "Alfa_Comercio", "Alfa_Recoleccion", "Alfa_Pesca", "Alfa_Combate", "Alfa_Curacion",
     "Alfa_Bienvenida", "Alfa_Lya", "Alfa_Vista", "Alfa_Guias"])
 TOPE_MB, TOPE_S = 3000, 300
+# 1.5.6 (C1): prueba_botones clica ahora 1 200 botones (antes 810, sin Talentos, Bolsas,
+# Bienvenida ni Mazmorras) y prueba otra vez cada mudo como lo usa el jugador: con 8 escenas
+# a la vez no cabía en los 5 minutos de siempre.
+TOPES_S = {"prueba_botones.lua": 600}
 DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
 
 
@@ -105,7 +109,7 @@ def correr(escena: str, entorno: dict | None = None, modulos: str | None = None,
     while p.poll() is None:
         time.sleep(0.25)
         mb = memoria_mb(p)
-        if mb > TOPE_MB or time.time() - inicio > TOPE_S:
+        if mb > TOPE_MB or time.time() - inicio > TOPES_S.get(escena, TOPE_S):
             p.kill()
             p.wait()
             cortado = f"cortado a los {time.time() - inicio:.0f} s con {mb} MB"
@@ -205,7 +209,11 @@ def _escena(escena: str) -> tuple:
         # respuesta del juego sale secreta o no: BANCO_SECRETOS=azar, semilla fija).
         salida, cortado = correr(escena)
         s, c = correr(escena, {"BANCO_SECRETOS": "azar"})
-        return salida + ["-- prueba_140_dia.lua con BANCO_SECRETOS=azar"] + s, cortado or c
+        # 1.5.6 (C4): y con peleas que empiezan y terminan al azar (BANCO_PELEA=azar,
+        # api.lua): ni un error de Lua ni un bloqueo; lo demás sale como AVISO.
+        p, cp = correr(escena, {"BANCO_PELEA": "azar"})
+        return (salida + ["-- prueba_140_dia.lua con BANCO_SECRETOS=azar"] + s
+                + ["-- prueba_140_dia.lua con BANCO_PELEA=azar"] + p), cortado or c or cp
     if escena == "prueba_147_fabrica.lua":
         # 1.4.7: los valores de fábrica contra tools/banco/referencia/fabrica.json
         # (tools/fabrica.py): una ruta que falta o que cambió falla.
@@ -236,7 +244,13 @@ LARGAS = ("prueba_149_cuentas.lua", "prueba_137c_bugs.lua", "prueba.lua", "prueb
 # ruta, de evaluar los pasos) corren solas, antes de las demás, como el tope de la
 # entrada: con 8 a la vez, el reloj del banco (tiempo real) se llevaba los tirones
 # de las otras y fallaban sin que Alfa fuera más lenta. Los topes son los mismos.
-SOLAS = ("prueba_140_control.lua", "prueba_149_viaje.lua", "prueba_150_motor_guias.lua")
+# 1.5.6 (integración): también la carga al entrar (ms y KB de entrar): con 8 a la vez dio
+# 794-1 130 ms y hasta 56 826 KB (topes 734 ms, 56 360 KB) en 2 de 5 corridas de la integración
+# (y en las de los equipos 1 y 8); sola, 508-607 ms y 54 000 KB siempre. Los topes no cambian.
+# 1.5.6 (cierre): también prueba_156_datos (ningún paso de los índices pasa de 16 ms en un cuadro):
+# con 8 a la vez dio un paso de 31 ms una vez; sola, 0 errores en 3 de 3. El tope no cambia.
+SOLAS = ("prueba_140_control.lua", "prueba_149_viaje.lua", "prueba_150_motor_guias.lua", "prueba_150_carga_entrada.lua",
+         "prueba_156_datos.lua")
 
 
 def main() -> int:
@@ -516,6 +530,22 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001
         print("RED: no se pudo revisar:", e)
         malo = True
+    # 1.5.6 (EXP-H1, pedido del equipo 3): la versión de tools/alfa.json trae sus notas
+    # (M.NOTAS de src/Alfa_Bienvenida/Novedades.lua, con su inglés): tools/notas_version.py.
+    if (RAIZ / "tools" / "notas_version.py").exists():
+        r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RAIZ / "tools" / "notas_version.py"), "--revisar"], cwd=RAIZ,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        lineas_notas = [l for l in r.stdout.splitlines() if l.strip()]
+        for l in lineas_notas:
+            if l.startswith(("NOTAS FALTA", "NOTAS AVISO")):
+                print(l)
+        if r.returncode != 0:
+            print("NOTAS DE VERSIÓN: faltan (python -I tools/notas_version.py)")
+            malo = True
+        else:
+            final = next((l for l in reversed(lineas_notas) if l.startswith("NOTAS AL D")), "")
+            print("NOTAS DE VERSIÓN: " + (final.split(":", 1)[1].strip() if ":" in final else "al día"))
     # 1.4.1: el mapa del código al día y cada archivo con su cabecera (tools/mapa.py).
     import mapa
     texto_mapa, sin_cabecera = mapa.armar()

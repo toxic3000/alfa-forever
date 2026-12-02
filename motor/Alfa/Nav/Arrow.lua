@@ -2974,7 +2974,7 @@ function Arrow.PonerPropia()
 			if type(v) == "table" and type(ahora) == "table" then
 				igual = v.point == ahora.point and v.relPoint == ahora.relPoint and v.x == ahora.x and v.y == ahora.y
 			end
-			if not igual then pcall(AlfaBase.PonerAjuste, ruta, copia(v)) end
+			if not igual then AlfaBase.Intentar("flecha.ponerAjuste", AlfaBase.PonerAjuste, ruta, copia(v)) end
 		end
 	end
 	poniendo = false
@@ -3289,7 +3289,7 @@ function Arrow.Remedir()
 	if tarjeta then tarjeta.alfaFirma = nil end
 	viajeCuando = nil
 	revisarEn = 0
-	if marco:IsShown() then pcall(muestra, 0) end
+	if marco:IsShown() then AlfaBase.Intentar("flecha.muestra", muestra, 0) end
 end
 
 local function remedirLuego()

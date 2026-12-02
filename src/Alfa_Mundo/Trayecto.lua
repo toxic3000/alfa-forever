@@ -100,7 +100,7 @@ end
 local function yo()
 	local C = N.Cliente
 	if not (C and type(C.PosicionJugador) == "function") then return nil end
-	local ok, c, x, y = pcall(C.PosicionJugador)
+	local ok, c, x, y = pcall(M.MiMundo) -- (1.5.6, R8: una vez por cuadro)
 	if not ok then return nil end
 	c, x, y = legible(c), legible(x), legible(y)
 	if type(c) ~= "number" or type(x) ~= "number" or type(y) ~= "number" then return nil end
@@ -353,12 +353,48 @@ local function versionRuta()
 	return type(S) == "table" and S.version or nil
 end
 
-local function armarRuta()
+-- 1.5.6 (R5, C1): lo que cambia la ruta sin mirarla: su versión, el tramo de ahora y el
+-- camino a pie que halló la flecha (una tabla nueva cada vez). -> version, camino, tramo, aPie
+-- (aPie: sin saber el tramo, o el de ahora se camina y la flecha aún no halla su camino:
+-- puede llegar después, y entonces se mira cada REVISAR_RUTA s).
+local function firmaRuta()
+	local V = N.Viaje
+	local S = V and V.Seguimiento and V.Seguimiento()
+	if type(S) ~= "table" then return nil end
+	local leg = type(S.legs) == "table" and S.legs[S.ci] or nil
+	local aPie = type(leg) ~= "table" or (leg.kind == "walk" and S.camino == nil)
+	return S.version, S.camino, S.ci, aPie
+end
+
+local function leerTrazos()
 	local V = N.Viaje
 	if not (V and type(V.Trazos) == "function") then return nil end
 	local ok, trazos = pcall(V.Trazos)
 	if not (ok and type(trazos) == "table" and #trazos > 0) then return nil end
-	local ver = versionRuta() or 0
+	return trazos
+end
+
+-- La clave de un tramo: la versión, cuál es, cuántos puntos y dónde empieza y acaba
+-- (1.5.5: cuando la flecha rehace su camino con los mismos puntos, antes la ruta del
+-- mapa se quedaba con el viejo). Sin armar nada (1.5.6: antes se armaba la ruta entera
+-- para saber si cambió).
+local function claveTramo(ver, i, pts)
+	local n = math.floor((#pts - 1) / 2)
+	return format("ruta:%s:%d:%d:%.0f:%.0f:%.0f:%.0f", tostring(ver), i, n,
+		pts[2] or 0, pts[3] or 0, pts[#pts - 1] or 0, pts[#pts] or 0)
+end
+
+-- La clave del primer tramo que se dibuja | nil
+local function primeraClave(trazos, ver)
+	for i, t in ipairs(trazos or {}) do
+		local pts = t.puntos
+		if DIBUJA[t.kind] and type(pts) == "table" and #pts >= 5 then return claveTramo(ver, i, pts) end
+	end
+	return nil
+end
+
+local function armarRuta(trazos, ver)
+	if not trazos then return nil end
 	local out = {}
 	for i, t in ipairs(trazos) do
 		local kind = DIBUJA[t.kind]
@@ -366,11 +402,7 @@ local function armarRuta()
 		if kind and type(pts) == "table" and #pts >= 5 then
 			local c, lista = pts[1], {}
 			for k = 2, #pts - 1, 2 do lista[#lista + 1] = { c, pts[k], pts[k + 1] } end
-			-- (1.5.5: la clave lleva dónde empieza y acaba: cuando la flecha rehace su camino con
-			-- los mismos puntos, antes la ruta del mapa se quedaba con el viejo)
-			local a, z = lista[1], lista[#lista]
-			out[#out + 1] = Tr.Camino(kind, lista, not t.actual, format("ruta:%s:%d:%d:%.0f:%.0f:%.0f:%.0f", tostring(ver), i, #lista,
-				a[2] or 0, a[3] or 0, z[2] or 0, z[3] or 0))
+			out[#out + 1] = Tr.Camino(kind, lista, not t.actual, claveTramo(ver, i, pts))
 		end
 	end
 	return out
@@ -380,17 +412,24 @@ local function rutaVisible()
 	if not N.Ajuste("nav.routeLines") or oculto() then return nil end
 	local V = N.Viaje
 	if not (V and V.DestinoActual and V.DestinoActual()) then return nil end
-	-- Se rearma solo si la ruta cambió o, cada REVISAR_RUTA s, por si la caminata
-	-- de ahora ya tiene su camino por la red a pie (llega después, poco a poco).
+	-- Se mira solo si la ruta cambió (su versión, el tramo o el camino que halló la
+	-- flecha) o, cada REVISAR_RUTA s, mientras la caminata de ahora espera su camino por
+	-- la red a pie (llega después, poco a poco); y se rearma solo si su clave cambió.
+	-- 1.5.6 (R5, C1): antes se rearmaba entera cada 2 s aunque nada cambiara (una tabla
+	-- por punto: basura en reposo con la flecha encendida).
 	local ahora = GetTime and GetTime() or 0
-	local ver = versionRuta()
-	if ruta.firma ~= ver or ahora - ruta.mirada >= REVISAR_RUTA then
+	local ver, camino, tramo, aPie = firmaRuta()
+	if ruta.firma ~= ver or ruta.camino ~= camino or ruta.tramo ~= tramo
+		or (aPie and ahora - ruta.mirada >= REVISAR_RUTA) or ahora < ruta.mirada then
 		ruta.mirada = ahora
-		local c = armarRuta()
-		local primero = c and c[1]
-		local firma = primero and primero.clave or nil
+		ruta.camino, ruta.tramo = camino, tramo
+		local trazos = leerTrazos()
+		local v = ver or 0
+		local firma = primeraClave(trazos, v)
+		Tr.miradas = (Tr.miradas or 0) + 1 -- (para el banco)
 		if ruta.firma ~= ver or ruta.primera ~= firma then
-			ruta.firma, ruta.primera, ruta.caminos = ver, firma, c
+			Tr.armadas = (Tr.armadas or 0) + 1 -- (para el banco)
+			ruta.firma, ruta.primera, ruta.caminos = ver, firma, armarRuta(trazos, v)
 			cambio()
 		end
 	end
@@ -1001,8 +1040,16 @@ end
 
 local mostrado = {}
 -- (1.5.5: exacto = la distancia de la flecha: se escribe como ella, sin redondear)
+-- 1.5.6 (R5, C2): con lo mismo que la vez anterior (quieto: la misma muestra de la
+-- flecha) no se arma ningún texto: antes, 10 veces por segundo, basura con el mapa quieto.
 function Tr.PonerFicha(nombre, yardas, segs, esVuelo, exacto)
 	if not ficha then crearFicha() end
+	local m = mostrado
+	if ficha:IsShown() and m.titulo and m.nombreIn == nombre and m.yardas == yardas and m.segs == segs
+		and m.vuelo == esVuelo and m.exacto == exacto then
+		return
+	end
+	m.nombreIn, m.yardas, m.segs, m.exacto = nombre, yardas, segs, exacto
 	local titulo = esVuelo and format(L["En vuelo a %s"], nombre or L["tu destino"]) or (nombre or L["Destino"])
 	local partes = {}
 	if yardas and yardas >= 1 then
@@ -1055,6 +1102,7 @@ function Tr.Crear(padre)
 	recolorear()
 	K.AlCambiarEstilo(function()
 		recolorear()
+		mostrado.titulo = nil -- (la ficha se vuelve a pintar con el estilo nuevo)
 		cambio()
 	end)
 	return raiz

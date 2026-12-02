@@ -100,7 +100,7 @@ local function quitarJuego()
 		end
 		if ok and type(p) == "table" and p.uiMapID == enJuego[1] and type(px) == "number" and type(py) == "number"
 			and math.abs(px - enJuego[2]) < 1e-4 and math.abs(py - enJuego[3]) < 1e-4 then
-			pcall(M.ClearUserWaypoint)
+			pcall(M.ClearUserWaypoint) -- trampa: ok (del juego)
 		end
 	end
 	enJuego = nil

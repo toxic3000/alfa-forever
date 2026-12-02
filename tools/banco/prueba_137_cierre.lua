@@ -95,7 +95,13 @@ end)
 step("Cocina no guarda el pescado de respaldo (137)", function()
   local Pe = NS_OF("Alfa_Pesca")
   local Co = Pe.Cocina
+  -- 1.5.6 (L3, equipo 7): las recetas de pescado ya no son una lista fija de Datos.lua; las
+  -- arma DatosAlfa.lua desde los datos de Alfa al abrir la pesca o su ventana (nunca al
+  -- entrar). Aquí se arman igual que en el juego antes de leerlas.
+  if Pe.DatosAlfa and not Pe.DatosAlfa.Listo() then Pe.DatosAlfa.Armar() end
   local r = Pe.RECETAS[1]
+  check(r ~= nil, "no hay recetas de pescado (DatosAlfa.Armar no las llenó)")
+  if not r then return end
   local function ingredientesDe(lista)
     for _, d in ipairs(lista) do if d.r.hechizo == r.hechizo then return d.ingredientes end end
     return nil

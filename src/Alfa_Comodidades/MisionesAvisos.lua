@@ -139,7 +139,7 @@ N.Evento("BAG_UPDATE_DELAYED", function()
 	esperando = true
 	N.Despues(ESPERA, function()
 		esperando = false
-		pcall(Av.Revisar)
+		N.Intentar("comodidades.misionesAvisos", Av.Revisar)
 	end)
 end)
 

@@ -498,6 +498,41 @@ function O.Etiquetas(id, tope)
 	return out
 end
 
+-- 1.5.6 (R2): las de una fila, solo si ya se saben. Saberlas por primera vez es leer las
+-- fuentes del objeto (~0,3-0,8 ms cada uno en el banco): pintar 26 filas de golpe al terminar
+-- el catálogo era un tirón. Las que faltan se calculan en los cuadros siguientes, dentro del
+-- presupuesto (M.Tarea "etiquetas"), y la lista se repinta al tenerlas (M.alEtiquetas).
+local pendientes, nPend = {}, 0
+local function pasoEtiquetas()
+	return function()
+		local hechas = 0
+		for id in pairs(pendientes) do
+			pendientes[id] = nil
+			nPend = nPend - 1
+			O.Resumen(id)
+			hechas = hechas + 1
+			if hechas % 2 == 0 and not M.Sigue() then return next(pendientes) == nil end
+		end
+		nPend = 0
+		return true
+	end
+end
+function O.EtiquetasSiSe(id, tope)
+	if id == nil then return nil end
+	if resumen[id] then return O.Etiquetas(id, tope) end
+	if not pendientes[id] then
+		pendientes[id] = true
+		nPend = nPend + 1
+	end
+	if not M.Corriendo("etiquetas") then
+		M.Tarea("etiquetas", pasoEtiquetas(), function(ok)
+			if ok and M.alEtiquetas then K.Llamar(M.alEtiquetas) end
+		end, true)
+	end
+	return nil
+end
+function O.EtiquetasPendientes() return nPend end
+
 ---------------------------------------------------------------------------
 -- La ficha: todas las etiquetas y «Cómo se consigue» con su detalle
 ---------------------------------------------------------------------------

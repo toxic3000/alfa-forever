@@ -10,5 +10,7 @@ Solo números, lugares y relaciones (ids, coordenadas del mundo, quién da y rec
 cada misión, qué suelta qué, qué suelta cada jefe y qué encuentro cierra, qué vende
 cada comerciante y a qué precio, el rango y los niveles de cada PNJ). Ningún
 texto de Blizzard: los nombres los da el juego.
+Historia.lua (1.5.6) sale del juego instalado, no de las bases: las líneas de historia
+de Forever y las zonas de sus misiones (solo ids y coordenadas; tools/casc.py).
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.

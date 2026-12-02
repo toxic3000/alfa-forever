@@ -47,6 +47,13 @@ function API.Abrir(tipo, id)
 	return V.Abrir()
 end
 function API.Buscar(texto) return V.Abrir({ texto = texto }) end
+-- 1.5.6 (A2): la tecla de la Enciclopedia (Bindings.xml): abre con el buscador listo para escribir
+-- (lo que escribas, con su ficha y «Cómo se consigue» en cuanto aparece); otra vez, la cierra.
+function API.Tecla()
+	if V.Visible() then return V.Cerrar() end
+	return V.Abrir({ foco = true })
+end
+BINDING_NAME_ALFA_ENCICLOPEDIA = L["Enciclopedia: ¿dónde se consigue…?"]
 function API.Cerrar() return V.Cerrar() end
 function API.Flecha(tipo, id)
 	local kind = M.KindDe(tipo)

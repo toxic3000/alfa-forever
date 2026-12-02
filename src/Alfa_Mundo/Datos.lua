@@ -428,11 +428,29 @@ end
 -- Dónde estás: el jugador y su grupo, en el mapa continuo
 ---------------------------------------------------------------------------
 
+-- 1.5.6 (R8): tu posición, una sola vez por cuadro para todo Alfa (N.MiPosicion y
+-- N.MiPosicionMundo, Alfa_Nucleo/Posicion.lua: la primera pregunta de cada cuadro va al
+-- juego y las demás leen lo guardado, sin tablas nuevas). Sin ellas, el cliente.
+--   Geo.MiMapa() -> mapa, x, y (0-100) | nil     Geo.MiMundo() -> c, wx, wy | nil
+function Geo.MiMapa()
+	if N.MiPosicion then return N.MiPosicion() end
+	local C = N.Cliente
+	if C and type(C.PosicionEnMapa) == "function" then return C.PosicionEnMapa() end
+	return nil
+end
+function Geo.MiMundo()
+	if N.MiPosicionMundo then return N.MiPosicionMundo() end
+	local C = N.Cliente
+	if C and type(C.PosicionJugador) == "function" then return C.PosicionJugador() end
+	return nil
+end
+M.MiMundo = Geo.MiMundo
+
 -- -> u, v, mapa, x, y (porcentaje) | nil
 function Geo.Jugador()
 	local C = N.Cliente
 	if not (C and type(C.PosicionEnMapa) == "function") then return nil end
-	local mapa, x, y = C.PosicionEnMapa()
+	local mapa, x, y = Geo.MiMapa()
 	if not (num(mapa) and num(x) and num(y)) then return nil end
 	local u, v = Geo.DeMapa(mapa, x, y)
 	if not u then

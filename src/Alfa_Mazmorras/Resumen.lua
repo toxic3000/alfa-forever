@@ -36,6 +36,11 @@ local ANCHO, PAD = 380, 14
 local BOTIN_MAX = 6
 local SEGUNDOS = 30
 
+local esperando    -- 1.5.6: la mazmorra cuya tarjeta espera su momento (N.AlLibre)
+local fin          -- 1.5.6: { key, t } el último final contado (Rs.UltimoFin)
+local podios = {}  -- 1.5.6 (N7): key -> el podio de esa vuelta (Podio.lua, Rs.ConPodio)
+local function podioDe(key) return type(key) == "string" and podios[key] or nil end
+
 local function activo() return N.Get(ID, "resumenFin") ~= false end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 local function leer(v) return D.Legible(v) end
@@ -364,6 +369,13 @@ local function construir()
 	t.Cerrar = K.BotonIcono(t, "ic-cerrar", function() Rs.Ocultar() end, { tam = 24, icono = 12, ayuda = L["Cerrar"] })
 	t.Cerrar:SetPoint("TOPRIGHT", t, "TOPRIGHT", -6, -6)
 	t.Accion = K.Boton(t, "", function() if t.alClic then t.alClic() end Rs.Ocultar() end, { tipo = "primario", tam = "chico" })
+	-- 1.5.6 (N7): el podio de la manada va aquí (Podio.lua ya no saca su propio aviso).
+	t.Podio = K.Boton(t, L["Ver el podio"], function()
+		local r = t.podioR
+		Rs.Ocultar()
+		if r and M.Podio and M.Podio.Abrir then M.Podio.Abrir(r) end
+	end, { tipo = "secundario", tam = "chico" })
+	t.Podio:Hide()
 	t:SetScript("OnEnter", function(self) self.sobre = true end)
 	t:SetScript("OnLeave", function(self) self.sobre = false end)
 	t:Hide()
@@ -526,14 +538,31 @@ local function pintar(key, crono, veces, accion)
 	-- antes de que la cierres tú (va a «Lo que me perdí», con «Ver la mazmorra»).
 	t.alfaPerdible = { key = key, titulo = format(L["¡Completaste %s!"], D.Nombre(key) or "?"),
 		texto = (t.Lineas[1] and t.Lineas[1]:GetText()) or "" }
+	-- 1.5.6 (N7): el podio de esta vuelta (si ya está), junto al botón.
+	local r = podioDe(key)
+	t.podioR = r
 	if accion and accion.texto then
 		t.Accion:SetTexto(accion.texto)
 		t.Accion:ClearAllPoints()
 		t.Accion:SetPoint("TOPRIGHT", t, "TOPRIGHT", -PAD, -y)
 		t.Accion:Show()
+		if r then
+			t.Podio:ClearAllPoints()
+			t.Podio:SetPoint("RIGHT", t.Accion, "LEFT", -8, 0)
+			t.Podio:Show()
+		else
+			t.Podio:Hide()
+		end
 		y = y + K.num(t.Accion:GetHeight(), 26) + PAD
+	elseif r then
+		t.Accion:Hide()
+		t.Podio:ClearAllPoints()
+		t.Podio:SetPoint("TOPRIGHT", t, "TOPRIGHT", -PAD, -y)
+		t.Podio:Show()
+		y = y + K.num(t.Podio:GetHeight(), 26) + PAD
 	else
 		t.Accion:Hide()
+		t.Podio:Hide()
 		y = y + PAD - 10
 	end
 	t:SetHeight(y)
@@ -547,11 +576,44 @@ Rs.Pintar = pintar
 function Rs.Mostrar(key, crono, veces, accion)
 	if not activo() or type(key) ~= "string" then return false end
 	local libre = N.AlLibre or function(_, f) f() end
+	esperando = key
+	podios[key] = nil -- (el de la vuelta de antes no sirve)
+	fin = { key = key, t = (GetTime and GetTime()) or 0 }
 	libre("mazmorras.resumen", function()
+		if esperando == key then esperando = nil end
 		if enCombate() then return end
 		pcall(pintar, key, crono, veces, accion)
 	end, 2)
 	return true
+end
+
+-- 1.5.6 (N7): el final se cuenta una vez. El podio de la manada (Podio.lua) entra en
+-- esta tarjeta como «Ver el podio» si la tarjeta de esa vuelta está a la vista o por
+-- salir. -> true si la tarjeta lo lleva (entonces el podio no saca su aviso)
+function Rs.ConPodio(r, key)
+	if type(r) ~= "table" then return false end
+	key = key or (fin and fin.key)
+	if type(key) ~= "string" then return false end
+	podios[key] = r
+	if esperando == key then return true end
+	if t and t:IsShown() and t.alfaArgs and t.alfaArgs[1] == key then
+		local a = t.alfaArgs
+		pcall(pintar, a[1], a[2], a[3], a[4])
+		return true
+	end
+	return false
+end
+
+-- 1.5.6 (N7): el último final que se contó (Lya lo usa para no contarlo otra vez al salir):
+-- -> { key, t (GetTime) } | nil
+function Rs.UltimoFin() return fin end
+
+-- Para Lya (su resumen al salir, Lya/FinMazmorra.lua): ¿la tarjeta de la vuelta ya contó el
+-- final? -> { key, nombre, hace = segundos } | nil
+AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
+AlfaMazmorras.UltimoFin = function()
+	if type(fin) ~= "table" then return nil end
+	return { key = fin.key, nombre = D.Nombre(fin.key), hace = ((GetTime and GetTime()) or 0) - (fin.t or 0) }
 end
 
 -- 1.4.3 (UX-B25): se fue sin que la cerraras: queda en «Lo que me perdí».

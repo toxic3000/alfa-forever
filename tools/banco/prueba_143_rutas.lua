@@ -417,12 +417,18 @@ PASO("39. Cadenas: cuántas faltan para terminarla y qué da al final", function
         local dicho = false
         for _, t in ipairs(titulos) do if tostring(t):find("Cadena", 1, true) then dicho = true end end
         REVISA(dicho, "el menú de la misión no dice cuánto falta de su cadena")
-        avisos = conAvisos(function() Ca.AlEntregar(2) end)
+        -- 1.5.6 (N2): a media cadena el aviso ya no sale (lo dice el rastreador, arriba)...
+        local medio = conAvisos(function() Ca.AlEntregar(2) end)
+        REVISA(not (medio and medio[1]), "a media cadena salió «Sigue la cadena»: " .. textoDe(medio and medio[1]))
+      end)
+      -- ...y sale cuando falta la última.
+      con(COMPAT, { IsQuestCompleted = function(q) return q <= 2 end, IsOnQuest = function(q) return q == 3 end }, function()
+        avisos = conAvisos(function() Ca.AlEntregar(3) end)
       end)
     end)
   end)
   local a = avisos and avisos[1]
-  REVISA(a and textoDe(a):find("2 de 4", 1, true) and textoDe(a):find("Espada", 1, true), "al entregar, no dice cuántas faltan de la cadena: " .. textoDe(a))
+  REVISA(a and textoDe(a):find("la última de 4", 1, true) and textoDe(a):find("Espada", 1, true), "al entregar la penúltima, no dice que falta la última de la cadena: " .. textoDe(a))
 end)
 
 ---------------------------------------------------------------------------

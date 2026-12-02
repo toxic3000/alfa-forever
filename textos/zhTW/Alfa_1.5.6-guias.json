@@ -1,0 +1,14 @@
+{
+  "Caza aquí hasta nivel %d": "在這裡打到 %d 級",
+  "Estás en la Isla Zephras: termina aquí tus misiones. La guía sigue cuando salgas de la isla.": "你在澤夫拉斯島：先在這裡完成任務。離開小島後指南會繼續。",
+  "Te puse al día": "已幫你跟上進度",
+  "Salté %d paso que hiciste por otro camino o que ya no puedes hacer en esta guía.": "已跳過 %d 個步驟：你用別的方式完成了，或在這份指南裡已無法完成。",
+  "Salté %d pasos que hiciste por otro camino o que ya no puedes hacer en esta guía.": "已跳過 %d 個步驟：你用別的方式完成了，或在這份指南裡已無法完成。",
+  "Ponerte al día": "跟上進度",
+  "Tu guía ya está al día: todo lo que sigue lo puedes hacer.": "你的指南已經跟上進度：後面的步驟都能完成。",
+  "¿Te pongo al día?": "要幫你跟上進度嗎？",
+  "%d paso de esta guía ya no lo puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Lo salto por ti y puedes deshacerlo.": "這份指南有 %d 個步驟已無法完成（你用別的方式完成的任務，或已不給經驗的任務）。我替你跳過，也可以復原。",
+  "%d pasos de esta guía ya no los puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Los salto por ti y puedes deshacerlo.": "這份指南有 %d 個步驟已無法完成（你用別的方式完成的任務，或已不給經驗的任務）。我替你跳過，也可以復原。",
+  "Ponerme al día": "幫我跟上進度",
+  "Deshacer «Ponerte al día»": "復原「跟上進度」"
+}

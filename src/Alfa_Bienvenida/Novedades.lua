@@ -29,8 +29,117 @@ M.NOVEDADES = {
 -- Al publicar otra versión se agrega su entrada arriba (con su inglés en
 -- Textos.lua); sin entrada, esa versión no muestra ventana.
 --   { version, titulo, puntos = { { icono (ic-*), texto } } }
+-- 1.5.6 (EXP-H1): de la 1.4.1 a la 1.5.5 nadie las escribió y «Lo nuevo en
+-- Alfa 1.5.5 › Ver» abría las de la 1.4.0. Ahora hay una por versión y un
+-- guardián: `python -I tools/notas_version.py --revisar` (y la escena
+-- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.5.6", titulo = "Se nota al entrar", puntos = {
+		{ "ic-lobo", "Al actualizar ya sabes qué cambió: la intro te dice qué versión llegó y Hoy trae una franja con lo nuevo, a un clic.", "inicio" },
+		{ "ic-reloj", "Sin congelones de primera vez: entregar tu primera misión, hablar con el primer comerciante, abrir la Enciclopedia o el mapa ya no traban el juego." },
+		{ "ic-mapa", "Tu minimapa vuelve a enseñar hierbas y minas aunque uses «Limpiar mapa», y el mapa reparte sus íconos: ves hierbas y minerales a la vez.", "mundo" },
+		{ "ic-ruta", "Guías de nivel sin pasos imposibles ni viajes de más al empezar, con «Ponerte al día», dónde cazar y un tiempo que de verdad cuadra.", "rutas" },
+		{ "ic-mazmorra", "Las mazmorras de Forever ya no salen vacías: Alfa aprende sus jefes y su botín mientras las juegas, y el consejo de cada jefe vuelve a salir.", "mazmorras" },
+		{ "ic-alerta", "Menos ruido: cada rincón se anuncia a lo más cada 30 minutos, Lya habla menos y mejor, y en la pelea solo suena lo que sirve.", "anuncios" },
+		{ "ic-comodidades", "Alfa más limpia: una sola venta de grises con «Recomprar», un solo «Reponer», una sola guía por oficio y Comodidades en una pantalla.", "comodidades" },
+	} },
+	{ version = "1.5.5", titulo = "La manada precisa", puntos = {
+		{ "ic-flecha", "La flecha ya no te hace rodear al salir de Ventormenta ni de otras ciudades: encuentra el paso a pie también ahí." },
+		{ "ic-comercio", "«Compra…» y «Guíame» te llevan al comerciante más cercano de verdad.", "comercio" },
+		{ "ic-mapa", "La flecha, el mapa, el rastreador y Hoy dicen la misma distancia y el mismo tiempo.", "mundo" },
+		{ "ic-pesca", "Nueva guía «Pesca 1-300»: en qué agua pescar con tu habilidad, qué cebo llevar y cómo subir de rango.", "pesca" },
+		{ "ic-oficios", "Las guías de oficio piden los materiales receta por receta, descuentan lo que ya tienes y dicen un tiempo creíble." },
+	} },
+	{ version = "1.5.4", titulo = "La manada viaja", puntos = {
+		{ "ic-mapa", "«Llévame» ya conoce los barcos nuevos de Forever: Ventormenta–Auberdine, Tanaris al puerto del este y la ruta Menethil > Costasur > Auberdine." },
+		{ "ic-flecha", "En un barco que para en varios muelles, la flecha te avisa dónde para antes, para que no bajes antes de tiempo." },
+		{ "ic-recoleccion", "La vuelta de caza de «Subir Desuello» sale en el mapa con sus cotos numerados; un clic en uno lleva la flecha ahí.", "recoleccion" },
+		{ "ic-exito", "Los textos nuevos de la 1.5.1 a la 1.5.3 ya salen traducidos en todos los idiomas." },
+	} },
+	{ version = "1.5.3", titulo = "La caza completa", puntos = {
+		{ "ic-recoleccion", "«Subir Desuello» arma una vuelta por los mejores cotos de la zona: al desollar unas cuantas criaturas, la flecha te lleva al siguiente.", "recoleccion" },
+		{ "ic-raros", "Alfa aprende qué bestias propias de Forever se desuellan y lo comparte con tu manada." },
+		{ "ic-mapa", "«Llévame» ya sabe llegar a la Isla Zephras, en nave, y de vuelta." },
+		{ "ic-alerta", "Cuando tu zona de caza ya casi no te da puntos, o hay una mejor, un aviso corto con «Llévame»." },
+	} },
+	{ version = "1.5.2", titulo = "Caminos completos", puntos = {
+		{ "ic-recoleccion", "Nuevo: «Subir Desuello». Alfa busca la zona con más criaturas que todavía te dan puntos y la flecha te lleva a donde hay más juntas.", "recoleccion" },
+		{ "ic-flecha", "La flecha sabe al instante cuándo un lugar no tiene paso a pie desde donde estás y te guía por otro lado." },
+		{ "ic-mapa", "La Isla Zephras ya tiene su mapa a pie: la flecha rodea cerros y agua también ahí." },
+	} },
+	{ version = "1.5.1", titulo = "La manada afinada", puntos = {
+		{ "ic-flecha", "La flecha encuentra antes el camino en caminatas largas, no se salta las curvas y, si te sales, apunta al punto más cercano." },
+		{ "ic-mapa", "En el mapa: los servicios de tu zona, los pasos que siguen con su número, tu cuerpo, la ruta de tu grupo y el botón «Seguirme».", "mundo" },
+		{ "ic-misiones", "Si una misión falla, la guía te lo dice y te lleva a tomarla otra vez; en el rastreador marcas una meta con un clic.", "rutas" },
+		{ "ic-oficios", "En la ventana de tu oficio, «Siguiente de mi guía» marca la receta que te toca (Alfa nunca fabrica por ti).", "comercio" },
+		{ "ic-apariencia", "«Menos movimiento» calma todo Alfa y el modo para daltonismo llega a más rincones." },
+	} },
+	{ version = "1.5.0", titulo = "El nuevo motor de Alfa", puntos = {
+		{ "ic-flecha", "La flecha camina por Senderos, el mapa a pie propio de Alfa hecho con el terreno del juego: rodea montañas, cruza puentes y entra por las puertas." },
+		{ "ic-ruta", "Guías propias del 1 al 60 para cada raza, con menos cruces de continente, y un motor de guías nuevo con «‹» para el paso anterior.", "rutas" },
+		{ "ic-huella", "Lya en tres niveles: «Acompáñame», «Lo importante» o «Cuando la llame».", "lya" },
+		{ "ic-enciclopedia", "La Enciclopedia abre al instante, y en la ficha de un enemigo o PNJ ves qué da, qué vende y qué suelta.", "enciclopedia" },
+		{ "ic-exito", "Tus ajustes, tus misiones omitidas, tu historial de raros y tus tiempos de vuelo se conservan." },
+	} },
+	{ version = "1.4.9", titulo = "Navegación propia", puntos = {
+		{ "ic-flecha", "La flecha sigue los caminos de Alfa: vuelos, barcos, zepelines, portales y la piedra de hogar cuando de verdad conviene, con tu velocidad real." },
+		{ "ic-cerca", "«Misiones para ti» en Buscar cerca: las que puedes tomar ya, de la más cercana, a un clic." },
+		{ "ic-alerta", "«¿Cuánto ruido?»: Tranquilo, Normal o Todo, con Deshacer; y la intro del lobo, una vez al día.", "avisos" },
+		{ "ic-exito", "Deshacer al quitar una meta o restablecer marcos, y tus respaldos en su propio archivo." },
+	} },
+	{ version = "1.4.8", titulo = "Interfaz propia", puntos = {
+		{ "ic-comodidades", "Vender grises, reparar, aceptar invocaciones y el texto instantáneo de las misiones ahora son de Alfa, con tus mismos ajustes; nunca vende lo que tiene candado.", "comodidades" },
+		{ "ic-ruta", "Tus planes siempre dicen el nombre de lo que buscas y te llevan a la entrega más cercana." },
+		{ "ic-nivel", "Tu ritmo de subida se mide de verdad, y lo que espera al fin de una pelea se hace solo al terminarla." },
+		{ "ic-buscar", "La búsqueda de la ventana encuentra también las filas de cada página y las preguntas de Lya.", "buscar" },
+	} },
+	{ version = "1.4.7", titulo = "Cimientos propios", puntos = {
+		{ "ic-lobo", "Alfa corre sobre su propia base: más firme y más ligera, con tus ajustes de siempre." },
+		{ "ic-manada", "Alfa aprende Forever mientras juegas: quién da cada misión, dónde están los PNJ y qué sueltan, y lo comparte con tu hermandad.", "manada" },
+		{ "ic-recoleccion", "Puntos de recolección propios de Alfa en el mapa.", "recoleccion" },
+		{ "ic-alerta", "/alfa errores abre tus errores con «Copiar», «Borrar» y «Volver a encender»; y Lya responde con botones." },
+	} },
+	{ version = "1.4.6", titulo = "Datos propios", puntos = {
+		{ "ic-enciclopedia", "Alfa arma sus propios datos de misiones, PNJ y objetos desde bases libres, sin textos copiados: los nombres los da el juego." },
+		{ "ic-manada", "El podio de la manada: al terminar una mazmorra, tu grupo sube a pedestales de lobo con un premio para cada quien.", "mazmorras" },
+		{ "ic-nivel", "Al subir de nivel, una tarjeta «¡Nivel N!» con lo que ganaste y lo nuevo en tu instructor." },
+		{ "ic-mazmorra", "Un clic en un jefe del mapa de la mazmorra: su botín con porcentajes y el jefe en 3D.", "mazmorras" },
+		{ "ic-pesca", "Pesca: la espada de la barra ya te pone tus armas.", "pesca" },
+	} },
+	{ version = "1.4.5", titulo = "Sin ataduras", puntos = {
+		{ "ic-mazmorra", "El mapa de la mazmorra con brújula de verdad: la entrada con su reja y el consejo de cada jefe para tu papel.", "mazmorras" },
+		{ "ic-oro", "Alfa aprende el precio de cada comerciante que visitas y tu plan compara comerciante, subasta y juntarlo.", "comercio" },
+		{ "ic-comercio", "Forjas y yunques: «A la forja» te lleva a la más cercana." },
+		{ "ic-ventana", "Los menús de Alfa se manejan con el teclado y Esc borra el buscador." },
+	} },
+	{ version = "1.4.4", titulo = "La manada sin errores", puntos = {
+		{ "ic-exito", "Una revisión a fondo de la 1.4.3: 23 errores encontrados y arreglados antes de que te tocaran." },
+		{ "ic-mazmorra", "El mapa de la mazmorra reconoce bien a cada jefe y aprende la sala en la que peleas.", "mazmorras" },
+		{ "ic-bolsas", "La subasta ya no da error mientras Alfa limpia precios viejos, y las bolsas se apartan del banco del juego." },
+		{ "ic-ajustes", "/alfa seguro sí apaga todo lo nuevo de la 1.4.3, y «Solo lo básico» espera a que termine la pelea." },
+	} },
+	{ version = "1.4.3", titulo = "Tu plan para conseguirlo", puntos = {
+		{ "ic-ruta", "«Un plan para conseguir…»: escribe «40 lingotes de cobre» o «100 de oro» y Alfa arma los pasos: dónde, cuántos y cómo.", "rutas" },
+		{ "ic-mazmorra", "El mapa de la mazmorra como un mapa de aventura: los jefes en su lugar, numerados, y la sala en la que estás.", "mazmorras" },
+		{ "ic-bolsas", "Comprar casillas del banco otra vez sin problemas: nada de Alfa le tapa sus pestañas al banco del juego.", "bolsas" },
+		{ "ic-huella", "Lya no repite el mismo dato en la semana, te avisa del descanso y te lleva a la posada; y 24 logros propios de Alfa.", "lya" },
+		{ "ic-ajustes", "/alfa seguro apaga de un clic lo nuevo de esta versión, y «Deshacer» durante 10 s tras cambiar un ajuste." },
+	} },
+	{ version = "1.4.2", titulo = "Tu ficha de cazador", puntos = {
+		{ "ic-personaje", "Tu ficha: tu personaje en 3D con tus cifras, tus oficios y lo que sigue, lista para presumir. Clic en el lobo de Hoy o /alfa ficha.", "ficha" },
+		{ "ic-personajes", "Tus personajes: cada uno de tu cuenta con su nivel, su oro y sus oficios; arriba, el oro de todos juntos.", "ficha" },
+		{ "ic-misiones", "Clic derecho en una misión de tu registro: «Alfa: llévame» pone la flecha en lo que te falta.", "rutas" },
+		{ "ic-alerta", "«¿Qué me tumbó?»: al caer, el golpe final y cuánto se podía evitar.", "combate" },
+		{ "ic-comercio", "«Siempre a la mano»: agua, flechas o hilo que el comerciante te repone con un clic, y tus subastas en todos tus personajes.", "comercio" },
+	} },
+	{ version = "1.4.1", titulo = "El ratón es tuyo", puntos = {
+		{ "ic-ventana", "Ya puedes clicar enemigos a lo lejos, girar la cámara, usar las pestañas de profesiones y mover el volumen: Alfa ya no se queda con tus clics." },
+		{ "ic-seguir", "Mayús + arrastrar sigue moviendo lo de Alfa, y los avisos y anuncios se arrastran con el ratón.", "acomodar" },
+		{ "ic-misiones", "«Cerrar mis misiones»: las de «para después» vienen marcadas y un clic arma la ruta con ellas.", "rutas" },
+		{ "ic-recoleccion", "«Guíame» a un mineral o una hierba te deja elegir: cerca de ti, el lugar recomendado u otras zonas.", "enciclopedia" },
+		{ "ic-alerta", "Lo que contesta un botón de Alfa sale en un aviso junto a la ventana, y /alfa raton dice qué hay bajo tu ratón." },
+	} },
 	-- 1.4.0 (65): con «Enséñamelo» (Notas.lua, M.RecorridoNotas): Alfa te
 	-- lleva a cada punto que tiene su «Ver», uno por uno.
 	-- 1.4.0 (84): la bienvenida de la 1.4: tarjetas con su título y «Pruébalo»

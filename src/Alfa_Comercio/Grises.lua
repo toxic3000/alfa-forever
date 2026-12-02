@@ -5,8 +5,9 @@
 -- prendidos). Quien los apagó (o abrió con Mayús para saltárselos) quería
 -- decidir: para ellos, al hablar con un comerciante, un aviso dice lo que hay
 -- («7 grises, 1o 20p · reparar 45p») con un solo botón «Vender y reparar».
--- Nada pasa sin ese clic. Al terminar, el resumen: lo que ganaste, lo que
--- pagaste y lo que te quedó.
+-- Nada pasa sin ese clic. Al terminar, una línea en tu chat con lo vendido y
+-- lo reparado, y «[Ver lo que vendí]» con «Recomprar» (1.5.6, L1: la venta es
+-- la única de Alfa, AlfaComodidades.Vender).
 --
 -- Lo que se vende es lo mismo que vende la venta sola (1.4.8: AlfaComodidades.
 -- BasuraEn, la regla propia; antes y sin Alfa_Comodidades, A.QoL.Vendor.JunkAt: gris o
@@ -31,8 +32,6 @@ local type, ipairs, pcall, tonumber, format = type, ipairs, pcall, tonumber, str
 
 local Gr = {}
 M.Grises = Gr
-
-local POR_VEZ, CADA = 6, 0.2
 
 local function num(v) return N.LeerNumero(v) end -- 1.4.3: nunca tonumber(N.Leer(v)): con un secreto daba tonumber(nil)
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
@@ -141,166 +140,24 @@ local function motorVende() return hazSolo("sellJunk") end
 local function motorRepara() return hazSolo("autoRepair") end
 
 ---------------------------------------------------------------------------
--- El clic: vender (unas ranuras cada tanto) y luego reparar
+-- El clic: vender y luego reparar. 1.5.6 (L1): con la única venta de Alfa
+-- (AlfaComodidades.Vender, Alfa_Comodidades/Mercader.lua): las mismas reglas,
+-- una sola línea en tu chat y «[Ver lo que vendí]» con «Recomprar».
 ---------------------------------------------------------------------------
-local enCurso -- { cola, i, vendidos, ganado, reparar, lista }
-
----------------------------------------------------------------------------
--- 1.4.9 (U65): después de vender, «Ver lo que vendí» (cada cosa con su precio)
--- y «Recomprar» (lo de esta tanda, de la pestaña «Recompra» del comerciante,
--- mientras sigues con él; te cuesta lo mismo que te pagó). Nunca solo.
---   Gr.Vendido(e) -> texto    Gr.Recomprar(e) -> cuántas    Gr.VerVendido(e)
----------------------------------------------------------------------------
-local VER_MAX = 15
-local function nombreDe(id)
-	local n = N.Cliente and N.Cliente.NombreObjeto and N.Cliente.NombreObjeto(id)
-	return type(n) == "string" and n ~= "" and n or ("#" .. tostring(id))
+local function vendedor()
+	local C = rawget(_G, "AlfaComodidades")
+	return type(C) == "table" and type(C.Vender) == "function" and C or nil
 end
 
-function Gr.Vendido(e)
-	if type(e) ~= "table" or type(e.lista) ~= "table" then return "" end
-	-- Juntas las ranuras del mismo objeto.
-	local porId, orden = {}, {}
-	for _, x in ipairs(e.lista) do
-		local s = porId[x.id]
-		if not s then s = { id = x.id, cantidad = 0, ganado = 0 } porId[x.id] = s orden[#orden + 1] = s end
-		s.cantidad, s.ganado = s.cantidad + (x.cantidad or 1), s.ganado + (x.cantidad or 1) * (x.precio or 0)
-	end
-	table.sort(orden, function(a, b) return a.ganado > b.ganado end)
-	local lineas = {}
-	for i, s in ipairs(orden) do
-		if i > VER_MAX then
-			lineas[#lineas + 1] = format(L["y %d más"], #orden - VER_MAX)
-			break
-		end
-		lineas[#lineas + 1] = format("%s ×%d  ·  %s", nombreDe(s.id), s.cantidad, N.Dinero(s.ganado))
-	end
-	return table.concat(lineas, "\n")
-end
-
-local function idDe(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
-
-function Gr.Recomprar(e)
-	if type(e) ~= "table" or type(e.lista) ~= "table" then return 0 end
-	if enCombate() then
-		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
-		N.FueraDeCombate("comercio.recomprarGrises", function() Gr.Recomprar(e) end)
-		return 0
-	end
-	if not abierto() then
-		N.Imprimir(L["El comerciante solo lo guarda mientras sigues con él."])
-		return 0
-	end
-	local n = function() return num(rawget(_G, "GetNumBuybackItems") and GetNumBuybackItems()) or 0 end
-	local enlace, info, comprar = rawget(_G, "GetBuybackItemLink"), rawget(_G, "GetBuybackItemInfo"), rawget(_G, "BuybackItem")
-	if type(enlace) ~= "function" or type(comprar) ~= "function" then return 0 end
-	-- Cuántas de cada objeto vendiste en esta tanda (no más que eso).
-	local quedan = {}
-	for _, x in ipairs(e.lista) do quedan[x.id] = (quedan[x.id] or 0) + 1 end
-	local hechas, pagado = 0, 0
-	local i = n()
-	while i >= 1 do
-		local ok, link = pcall(enlace, i)
-		local id = ok and idDe(N.Leer(link)) or nil
-		if id and (quedan[id] or 0) > 0 then
-			local precio = 0
-			if type(info) == "function" then
-				local ok2, _, _, p = pcall(info, i)
-				precio = ok2 and num(p) or 0
-			end
-			if (num(GetMoney and GetMoney()) or 0) < precio then break end
-			if pcall(comprar, i) then
-				quedan[id] = quedan[id] - 1
-				hechas, pagado = hechas + 1, pagado + precio
-			end
-		end
-		i = i - 1
-	end
-	if hechas > 0 then
-		e.recomprado = true
-		N.Imprimir(format(L["Recompré %s por %s."], N.Plural(hechas, L["%d cosa"], L["%d cosas"]), N.Dinero(pagado)))
-	else
-		N.Imprimir(L["Ya no está en «Recompra»: el comerciante solo lo guarda mientras sigues con él."])
-	end
-	M.Cambio()
-	return hechas
-end
-
-function Gr.VerVendido(e)
-	if not (K and K.Dialogo) or type(e) ~= "table" then return false end
-	K.Dialogo({ titulo = L["Lo que vendí"], icono = "ic-oro", pedido = true, texto = Gr.Vendido(e),
-		aceptar = abierto() and L["Recomprar"] or L["Listo"], cancelar = abierto() and L["Cerrar"] or false,
-		alAceptar = function() if abierto() then Gr.Recomprar(e) end end })
-	return true
-end
-
-local function resumen(e)
-	local partes = {}
-	if e.vendidos > 0 then partes[#partes + 1] = format(L["Vendiste %s por %s."], N.Plural(e.vendidos, L["%d gris"], L["%d grises"]), N.Dinero(e.ganado)) end
-	if e.pagado > 0 then partes[#partes + 1] = format(L["Reparaste por %s."], N.Dinero(e.pagado)) end
-	if e.sinDinero then partes[#partes + 1] = format(L["No te alcanzó para reparar (%s)."], N.Dinero(e.sinDinero)) end
-	if #partes == 0 then return nil end
-	local neto = e.ganado - e.pagado
-	local titulo = neto >= 0 and format(L["Te quedaron %s"], N.Dinero(neto)) or format(L["Pagaste %s de más"], N.Dinero(-neto))
-	return titulo, table.concat(partes, " ")
-end
-
-local function terminar()
-	local e = enCurso
-	enCurso = nil
-	N.Quitar("comercio.grises")
-	if not e then return end
-	if e.reparar and abierto() and not enCombate() then
-		local costo = Gr.Reparacion()
-		local dinero = num(GetMoney and GetMoney()) or 0
-		local rep = rawget(_G, "RepairAllItems")
-		if costo > 0 and type(rep) == "function" then
-			if dinero >= costo then
-				if pcall(rep, false) then e.pagado = costo end
-			else
-				e.sinDinero = costo
-			end
-		end
-	end
-	Gr.ultimo = e
-	local titulo, texto = resumen(e)
-	if titulo and K and K.Aviso then
-		-- 1.4.9 (U65): con lo vendido a la mano.
-		local acciones
-		if e.vendidos > 0 and #e.lista > 0 then
-			acciones = { { texto = L["Ver lo que vendí"], alClic = function() Gr.VerVendido(e) end },
-				{ texto = L["Recomprar"], alClic = function() Gr.Recomprar(e) end } }
-		end
-		K.Aviso({ id = "comercio.grisesHecho", icono = "ic-oro", tono = "exito", duracion = acciones and 12 or 8, prioridad = "util",
-			titulo = titulo, texto = texto, acciones = acciones })
-	end
-	M.Cambio()
-end
-
-local function paso()
-	local e = enCurso
-	if not e then return N.Quitar("comercio.grises") end
-	if not abierto() or enCombate() then return terminar() end
-	local C = cont()
-	local hechos = 0
-	while e.i <= #e.cola and hechos < POR_VEZ do
-		local g = e.cola[e.i]
-		e.i = e.i + 1
-		local id, cant, p = basura(g.bolsa, g.ranura)
-		if id and id == g.id and C and C.UseContainerItem and pcall(C.UseContainerItem, g.bolsa, g.ranura) then
-			e.vendidos = e.vendidos + cant
-			e.ganado = e.ganado + cant * (p or 0)
-			e.lista[#e.lista + 1] = { id = id, cantidad = cant, precio = p or 0 } -- 1.4.9 (U65)
-			hechos = hechos + 1
-		end
-	end
-	if e.i > #e.cola then terminar() end
-end
-Gr.Paso = paso
+-- 1.4.9 (U65): lo vendido y «Recomprar» (ahora los de la venta única).
+function Gr.Vendido(e) local C = vendedor() return C and C.Vendido(e) or "" end
+function Gr.Recomprar(e) local C = vendedor() return C and C.Recomprar(e) or 0 end
+function Gr.VerVendido(e) local C = vendedor() return C and C.VerVendido(e) or false end
 
 -- reparar: también reparar (de fábrica, si hay algo que reparar).
 function Gr.Hacer(reparar)
-	if enCurso then return false end
+	local C = vendedor()
+	if C and C.Vendiendo() then return false end
 	if enCombate() then
 		-- 1.4.8 (U26): queda en espera y se hace al terminar la pelea (si sigues con el comerciante).
 		N.Imprimir(L["Lo hago en cuanto termine la pelea."])
@@ -311,14 +168,20 @@ function Gr.Hacer(reparar)
 		N.Imprimir(L["Habla con un comerciante primero."])
 		return false
 	end
+	if not C then
+		N.Imprimir(L["Para vender desde aquí, prende el módulo Comodidades."])
+		return false
+	end
 	local cola = Gr.Grises()
 	if reparar == nil then reparar = Gr.Reparacion() > 0 end
-	enCurso = { cola = cola, i = 1, vendidos = 0, ganado = 0, pagado = 0, reparar = reparar, lista = {} }
-	paso()
-	if enCurso then N.Cada("comercio.grises", CADA, paso) end
-	return true
+	local lista = {}
+	for _, g in ipairs(cola) do lista[#lista + 1] = { g.bolsa, g.ranura, g.id } end
+	local empezo = C.Vender(lista, { motivo = "grises", releer = basura, reparar = reparar and true or nil,
+		alTerminar = function(v) Gr.ultimo = v M.Cambio() end })
+	-- (sin nada que vender, Vender ya reparó y lo dijo)
+	return empezo or #lista == 0
 end
-function Gr.EnCurso() return enCurso ~= nil end
+function Gr.EnCurso() local C = vendedor() return C and C.Vendiendo() or false end
 
 -- El aviso al abrir el comerciante: solo lo que el motor no hizo solo.
 function Gr.Ofrecer()
@@ -349,7 +212,6 @@ N.Evento("MERCHANT_SHOW", function()
 	-- Después de lo que hace solo el motor (vende 6 ranuras cada 0,2 s).
 	N.Una("comercio.grisesOfrecer", 1, function() if abierto() then Gr.Ofrecer() end end)
 end)
-N.Evento("MERCHANT_CLOSED", function() if enCurso then terminar() end end)
 
 AlfaComercio = type(rawget(_G, "AlfaComercio")) == "table" and rawget(_G, "AlfaComercio") or {}
 AlfaComercio.VenderGrises = function(reparar) return Gr.Hacer(reparar) end

@@ -1,19 +1,27 @@
-"""Botones sin nombre y vacíos sin salida de prueba_botones.lua (1.4.8, U70 y U71).
+"""Botones sin nombre, vacíos sin salida y botones mudos de prueba_botones.lua (1.4.8, U70 y U71; 1.5.6, C1).
 
 Uso (después de tools/build.py; ALFA_DIST elige otra carpeta de build):
   python -I tools/botones.py             corre prueba_botones.lua y dice qué hay de nuevo
   python -I tools/botones.py --aceptar   guarda lo de ahora en tools/botones.json
 
-prueba_botones.lua clica cada botón de cada página y anota dos cosas que el
+prueba_botones.lua clica cada botón de cada página y anota tres cosas que el
 jugador no puede resolver solo:
   * SIN NOMBRE: un botón de solo ícono, sin texto a la vista ni globo al pasar
     el ratón (no se sabe qué hace);
   * VACÍO SIN SALIDA: un vacío del Kit (K.Vacio) sin botón para seguir (y sin
-    `sinSalida = true`, que dice que es una buena noticia y no hace falta).
-Cada uno con una clave estable («archivo | ícono» o el título del vacío; sin la página,
-que cambia con el orden en que la recorrida llega a cada botón).
-Como trampas.json: lo que ya estaba (otros paquetes lo están arreglando) no
-falla; uno nuevo sí. Al arreglar uno, `--aceptar` lo quita de la lista.
+    `sinSalida = true`, que dice que es una buena noticia y no hace falta);
+  * SIN EFECTO (1.5.6, C1): un botón que no hace nada que se note, ni con el clic
+    izquierdo ni como lo usa el jugador (Mayús/Ctrl, clic derecho, arrastrar); lo
+    mudo a propósito que la escena reconoce sola (ya elegido, otro clic, se
+    arrastra) no llega aquí. «Le di clic y no hizo nada» fue la queja más repetida
+    de Toxic: ningún botón mudo nuevo pasa sin que alguien diga por qué.
+Cada uno con una clave estable («archivo | ícono», el título del vacío o
+«carpeta/archivo | texto» con los números como #; sin la página, que cambia con
+el orden en que la recorrida llega a cada botón).
+Como trampas.json: lo que ya estaba no falla; uno nuevo sí. Al arreglar uno,
+`--aceptar` lo quita de la lista. Los mudos aceptados llevan su razón
+({clave: razón}); uno aceptado con --aceptar entra con «(sin revisar)»: escribe
+su razón a mano.
 tools/prueba.py llama a lineas_para_prueba() con la salida de la escena.
 """
 from __future__ import annotations
@@ -25,11 +33,13 @@ import sys
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 LISTA = RAIZ / "tools" / "botones.json"
 ESCENA = "prueba_botones.lua"
-MARCAS = {"BOTON_SIN_NOMBRE": "sin nombre", "VACIO_SIN_SALIDA": "vacío sin salida"}
+MARCAS = {"BOTON_SIN_NOMBRE": "sin nombre", "VACIO_SIN_SALIDA": "vacío sin salida", "BOTON_SIN_EFECTO": "sin efecto"}
+CON_RAZON = "sin efecto"
+SIN_REVISAR = "(sin revisar)"
 
 
 def leer(salida: list) -> dict:
-    """-> {"sin nombre": [clave, ...], "vacío sin salida": [...]} de la salida de la escena."""
+    """-> {"sin nombre": [clave, ...], "vacío sin salida": [...], "sin efecto": [...]} de la salida de la escena."""
     out = {v: [] for v in MARCAS.values()}
     for linea in salida:
         marca, _, clave = linea.partition("\t")
@@ -38,14 +48,23 @@ def leer(salida: list) -> dict:
     return {k: sorted(set(v)) for k, v in out.items()}
 
 
-def aceptadas() -> dict:
+def _json() -> dict:
     if not LISTA.exists():
-        return {v: [] for v in MARCAS.values()}
+        return {}
     try:
-        d = json.loads(LISTA.read_text(encoding="utf-8"))
+        return json.loads(LISTA.read_text(encoding="utf-8"))
     except ValueError:
-        return {v: [] for v in MARCAS.values()}
-    return {v: list(d.get(v) or []) for v in MARCAS.values()}
+        return {}
+
+
+def aceptadas() -> dict:
+    """-> {tipo: [clave, ...]} (los mudos traen su razón en el json; aquí solo la clave)."""
+    d = _json()
+    out = {}
+    for v in MARCAS.values():
+        x = d.get(v) or []
+        out[v] = list(x.keys()) if isinstance(x, dict) else list(x)
+    return out
 
 
 def comparar(salida: list) -> tuple[list, int, list]:
@@ -65,16 +84,26 @@ def lineas_para_prueba(salida: list) -> list:
     if not any(l.startswith("SIN NOMBRE (") for l in salida):
         return []  # (la escena no llegó al final: ya falla por otro lado)
     nuevas, viejas, arregladas = comparar(salida)
-    out = [f"ERROR botones: {m} (nuevo; arréglalo o acéptalo con python -I tools/botones.py --aceptar)" for m in nuevas]
-    out.append(f"AVISO BOTONES: {len(nuevas)} nuevos, {viejas} conocidos (tools/botones.json)"
+    out = [f"ERROR botones: {m} (nuevo; arréglalo o acéptalo con su razón: python -I tools/botones.py --aceptar)" for m in nuevas]
+    mudos = len(leer(salida).get(CON_RAZON, []))
+    out.append(f"AVISO BOTONES: {len(nuevas)} nuevos, {viejas} conocidos (tools/botones.json), {mudos} mudos con su razón"
                + (f", {len(arregladas)} ya arreglados (python -I tools/botones.py --aceptar)" if arregladas else ""))
     return out
 
 
 def guardar(salida: list) -> dict:
     d = leer(salida)
-    LISTA.write_bytes((json.dumps(d, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
-    return d
+    viejo = _json().get(CON_RAZON) or {}
+    if not isinstance(viejo, dict):
+        viejo = {k: SIN_REVISAR for k in viejo}
+    out = {}
+    for tipo, claves in d.items():
+        if tipo == CON_RAZON:
+            out[tipo] = {k: viejo.get(k, SIN_REVISAR) for k in claves}
+        else:
+            out[tipo] = claves
+    LISTA.write_bytes((json.dumps(out, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+    return out
 
 
 def main() -> int:
@@ -87,7 +116,9 @@ def main() -> int:
         return 1
     if "--aceptar" in sys.argv:
         d = guardar(salida)
-        print(f"BOTONES: aceptados {sum(len(v) for v in d.values())} en {LISTA.relative_to(RAIZ)}")
+        sin = sum(1 for r in (d.get(CON_RAZON) or {}).values() if r == SIN_REVISAR)
+        print(f"BOTONES: aceptados {sum(len(v) for v in d.values())} en {LISTA.relative_to(RAIZ)}"
+              + (f" ({sin} mudos sin razón: escríbela en el json)" if sin else ""))
         return 0
     nuevas, viejas, arregladas = comparar(salida)
     for m in nuevas:

@@ -735,4 +735,10 @@ M.EN["Tu guía de oficio no pide una receta en este paso."] = "Your profession g
 -- 1.5.2 (Subir Desuello): el botón en la ventana de oficios
 M.EN["Llévame a desollar"] = "Take me skinning"
 
+-- 1.5.6 (equipo 7, limpieza): la venta única, un solo «Reponer», los globos con página, la pesca y los oficios de Rutas
+M.EN["Para vender desde aquí, prende el módulo Comodidades."] = "To sell from here, turn on the Conveniences module."
+M.EN["La próxima vez está en el botón «Reponer» bajo el comerciante."] = "Next time it's on the «Restock» button under the vendor."
+M.EN["Es el paso de tu guía de 1 a 300: la receta más barata por punto, dónde comprar y dónde aprender."] = "It's the step of your 1 to 300 guide: the cheapest recipe per point, where to buy and where to learn."
+M.EN["Fabricar y ganar"] = "Craft and earn"
+
 M.L = AlfaNucleo.Textos(M.EN)

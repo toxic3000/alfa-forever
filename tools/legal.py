@@ -140,6 +140,9 @@ PERMITIDOS = [
     ("src/Alfa_Nucleo/Informe.lua", {"BugSack", "Details", "WeakAuras"}, "el informe técnico lista los otros addons cargados"),
     ("src/Alfa_Builds/Pesos.lua", {"Pawn"}, "lee el formato de texto de escalas «( Pawn: v1 ...)» para importar"),
     ("src/Alfa_Comodidades/Mejoras.lua", {"Pawn"}, "convive con Pawn: con gear.hideForPawn las flechas de las bolsas son suyas"),
+    # 1.5.6 (equipo 7): el ajuste gear.hideForPawn ya sale en Ajustes > Misiones > Recompensas y equipo.
+    ("src/Alfa_Comodidades/Opciones.lua", {"Pawn"}, "el ajuste para convivir con Pawn (gear.hideForPawn: sus flechas en las bolsas)"),
+    ("src/Alfa_Comodidades/Textos.lua", {"Pawn"}, "el inglés del ajuste para convivir con Pawn (gear.hideForPawn)"),
     # (1.5.0, paquete 5: Mundo, Recolección, la flecha y los avisos de transporte ya no nombran a nadie)
     ("src/Alfa_Manada/*.lua", {"OpenMap"}, "crédito: la lógica del mapa (MIT)"),
     # 1.5.0: el terreno volvió; su tabla de mosaicos y el lienzo que la usa nombran de dónde sale.

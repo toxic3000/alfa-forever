@@ -200,11 +200,15 @@ local function llenar()
 	if not (v and v:IsShown()) then return end
 	local lista = tarjetas()
 	local hay = #lista > 0
-	ui.pedir:SetTexto(Ig.Pidiendo() and L["Pedir otra vez"] or L["Pedir la lista"])
+	local pedir = Ig.Pidiendo() and L["Pedir otra vez"] or L["Pedir la lista"]
+	ui.pedir:SetTexto(pedir)
+	-- 1.5.6 (A3): sin nombres, el botón va dentro de lo vacío (una sola salida, no dos).
 	ui.vacio:Set({ lobo = "dormido",
 		titulo = Ig.Pidiendo() and L["Nadie de tu hermandad comparte su lista"] or L["Pide la lista a tu hermandad"],
-		texto = L["Solo llegan los nombres de quien lo quiso compartir. Tú decides a quién ignorar, uno por uno: Alfa nunca ignora a nadie solo."] })
+		texto = L["Solo llegan los nombres de quien lo quiso compartir. Tú decides a quién ignorar, uno por uno: Alfa nunca ignora a nadie solo."],
+		accion = { texto = pedir, icono = "ic-manada", alClic = function() Ig.PedirYDecir() end } })
 	K.Mostrar(ui.vacio, not hay)
+	K.Mostrar(ui.pedir, hay)
 	ui.sec:Set(L["A quién ignora la manada"], { cuenta = hay and N.Plural(#lista, L["%d nombre"], L["%d nombres"]) or nil })
 	K.Mostrar(ui.sec, hay)
 	ui.lista:Llenar(lista)

@@ -45,11 +45,17 @@ end
 ---------------------------------------------------------------------------
 -- El aviso
 ---------------------------------------------------------------------------
+-- 1.5.6 (N5): su lugar fijo en la columna del centro, entre el aviso para
+-- cortar (arriba) y el de reacción (abajo); antes caía encima de este. Se
+-- mueve con el Kit («Acomodar la pantalla», K.Movible "salDeAhi") y se arma al
+-- conectar para poder moverlo antes del primer aviso.
+S.PUNTO = { "CENTER", "CENTER", 0, 136 }
+
 local function crear()
 	if f then return f end
 	f = CreateFrame("Frame", "AlfaCombateSalDeAhi", K.Raiz())
 	f:SetSize(320, 64)
-	f:SetPoint("CENTER", UIParent, "CENTER", 0, 140)
+	f:SetPoint(S.PUNTO[1], UIParent, S.PUNTO[2], S.PUNTO[3], S.PUNTO[4])
 	f:SetFrameStrata("HIGH")
 	f:EnableMouse(false)
 	f.Icono = f:CreateTexture(nil, "ARTWORK")
@@ -62,8 +68,11 @@ local function crear()
 	f.Nota:SetJustifyH("CENTER")
 	f.Nota:SetPoint("TOP", f.Texto, "BOTTOM", 0, -4)
 	f:Hide()
+	-- (Acomodar.lua lo registra por su nombre; así lo encuentra ya, sin esperar su búsqueda)
+	if K.MovibleBuscar then pcall(K.MovibleBuscar) end
 	return f
 end
+S.Crear = crear
 
 -- a: { nombre, icono } (lo legible del perjuicio)
 function S.Avisar(a)
@@ -201,6 +210,7 @@ N.Evento("PLAYER_REGEN_ENABLED", function()
 end)
 
 N.AlConectar(function()
+	K.Llamar(crear)
 	M.Ensenar({ id = "combate.salDeAhi", icono = "ic-alerta",
 		pregunta = L["¿Cómo sé que estoy parado en algo que daña?"],
 		respuesta = L["En mazmorras y bandas, si pisas fuego, veneno o algo que deja un jefe en el suelo, Alfa te dice «¡Sal de ahí!» en rojo con un sonido. Lo apagas en Combate, en Ajustes."] })

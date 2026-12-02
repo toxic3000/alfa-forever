@@ -4,8 +4,9 @@
 --   * Tu siguiente paso: aprender Pesca, conseguir una caña, aprender el
 --     siguiente rango (instructor, el pescador de Bahía del Botín o la misión
 --     de Nat Pagle) o en qué aguas seguir subiendo, con su botón.
---   * De 1 a 300: los cuatro tramos con sus zonas (orientativo) y el cebo que
---     conviene; el tuyo marcado.
+--   * De 1 a 300: los pasos de la guía «Pesca 1-300» de Rutas (1.5.6, L3: una
+--     sola guía de pesca; antes eran cuatro tramos fijos con zonas de las dos
+--     facciones, M.TRAMOS); el tuyo marcado y «Guíame paso a paso».
 --   * Cerca de ti: los bancos de peces de tu zona (los datos de Alfa: dónde
 --     salen y lo que dan, el más cercano con "Llévame") y lo que tú sacas aquí.
 --   * Instructores y vendedores: Buscar cerca (Alfa_Rutas) y Guíame; y sus
@@ -269,20 +270,27 @@ local function tieneCana()
 	return #Eq.Inventario().canas > 0
 end
 
-local function tramoDe(r)
-	for i, t in ipairs(M.TRAMOS) do
-		if r < t.hasta or i == #M.TRAMOS then return t, i end
+-- 1.5.6 (L3): la guía de Rutas «Pesca 1-300» (Alfa_Rutas/OficiosPesca.lua): la única.
+local function rutas()
+	local AR = rawget(_G, "AlfaRuta")
+	if type(AR) == "table" and type(AR.GuiaOficio) == "function" and type(AR.TieneGuiaOficio) == "function" and AR.TieneGuiaOficio(M.SKILL) then
+		return AR
 	end
-	return M.TRAMOS[1], 1
+	return nil
 end
-
-local function zonasDe(t)
-	local nombres = {}
-	for _, m in ipairs(t.mapas) do
-		local n = V.NombreMapa(m)
-		if n then nombres[#nombres + 1] = n end
+local function abrirGuia()
+	local AR = rutas()
+	if AR then AR.GuiaOficio(M.SKILL) end
+end
+-- Las primeras líneas de la nota de un paso (lo demás está en la guía).
+local function corta(nota, n)
+	if type(nota) ~= "string" then return nil end
+	local out = {}
+	for l in nota:gmatch("[^\n]+") do
+		out[#out + 1] = l
+		if #out >= (n or 2) then break end
 	end
-	return table.concat(nombres, ", ")
+	return table.concat(out, " ")
 end
 
 local function llevarInstructor()
@@ -333,27 +341,47 @@ local function siguientePaso()
 		d.accion = { texto = L["Ver mi diario"], icono = "ic-seguir", alClic = function() V.Mostrar("diario") end }
 		return d
 	end
-	local t = tramoDe(r)
 	d.titulo = format(L["Sigue subiendo: %d de %d"], r, mx)
-	d.texto = format(L["Para tu habilidad conviene pescar en: %s."], zonasDe(t))
+	d.progreso = { actual = r, total = max(1, mx), texto = format(L["%d de %d"], r, mx) }
+	-- 1.5.6 (L3): lo que dice la guía «Pesca 1-300» de Rutas (el agua para tu Pesca y tu
+	-- facción, con flecha y tiempo); antes, una lista fija de zonas de las dos facciones.
+	local AR = rutas()
+	if AR then
+		local titulo, nota = nil, nil
+		if type(AR.SiguientePasoOficio) == "function" then titulo, nota = AR.SiguientePasoOficio(M.SKILL) end
+		if titulo then d.titulo = titulo end
+		d.texto = corta(nota, 3) or L["La guía «Pesca 1-300» te dice qué agua conviene para tu Pesca, con la flecha y lo que tardas."]
+		d.lineas = 5
+		d.accion = { texto = L["Guíame paso a paso"], icono = "ic-seguir", alClic = abrirGuia }
+		return d
+	end
+	d.texto = L["Pesca donde estés: con tu diario sabes qué pica en cada zona."]
 	local c = Eq.MejorCebo()
 	if c then d.texto = d.texto .. " " .. format(L["Usa %s: tu tecla lo pone."], Eq.Nombre(c.id, c.enlace) or "?") end
-	d.progreso = { actual = r, total = max(1, mx), texto = format(L["%d de %d"], r, mx) }
 	return d
 end
 
+-- 1.5.6 (L3): los pasos de «Pesca 1-300» (los que dicen hasta dónde: las aguas y los rangos).
+local MAX_PASOS = 14
 local function tarjetasTramos()
-	local r = M.Habilidad() or 0
-	local _, actual = tramoDe(r)
+	local AR = rutas()
+	local pasos = AR and type(AR.PasosOficio) == "function" and AR.PasosOficio(M.SKILL) or nil
 	local out = {}
-	for i, t in ipairs(M.TRAMOS) do
-		local cebo = V.NombreObjeto(t.cebo)
-		out[#out + 1] = {
-			icono = "ic-nivel", tono = i < actual and "exito" or "acento", elegida = i == actual,
-			sobre = format(L["%d a %d"], t.desde, t.hasta), titulo = zonasDe(t), texto = t.texto,
-			insignias = { { format(L["Cebo: %s"], cebo), "neutro" } },
-			estado = i < actual and { texto = L["Hecho"], tono = "exito" } or nil,
-		}
+	if type(pasos) ~= "table" then return out end
+	local actual
+	for i, p in ipairs(pasos) do if p.hasta and not p.hecho then actual = i break end end
+	local desde = 1
+	for i, p in ipairs(pasos) do
+		if p.hasta then
+			out[#out + 1] = {
+				icono = "ic-nivel", tono = p.hecho and "exito" or "acento", elegida = i == actual,
+				sobre = format(L["%d a %d"], desde, p.hasta), titulo = p.titulo, texto = corta(p.nota, 2), lineas = 3,
+				estado = p.hecho and { texto = L["Hecho"], tono = "exito" } or nil,
+				alClic = abrirGuia, ayuda = L["Clic: abrir la guía «Pesca 1-300»."],
+			}
+			desde = p.hasta
+			if #out >= MAX_PASOS then break end
+		end
 	end
 	return out
 end
@@ -520,7 +548,7 @@ local function construir(padre)
 	local pila = p.pila
 	local ui = {}
 	ui.paso = pila:Agregar(K.Tarjeta(pila, { variante = "accion" }))
-	ui.secTramos = pila:Agregar(K.Seccion(pila, L["De 1 a 300"]))
+	ui.secTramos = pila:Agregar(K.Seccion(pila, L["De 1 a 300"], { enlace = { texto = L["Abrir la guía «Pesca 1-300»"], alClic = abrirGuia } }))
 	ui.tramos = pila:Agregar(K.Rejilla(pila, { min = 380, gap = ESP.m }), { espacio = ESP.m })
 	ui.secCerca = pila:Agregar(K.Seccion(pila, L["Cerca de ti"]))
 	ui.cerca = pila:Agregar(K.Rejilla(pila, { min = 300, gap = ESP.s }), { espacio = ESP.m })
@@ -538,7 +566,10 @@ local function construir(padre)
 	p.antes = function()
 		C = C or V.CodexListo()
 		ui.paso:Set(siguientePaso())
-		ui.tramos:Llenar(tarjetasTramos())
+		local tramos = tarjetasTramos()
+		ui.tramos:Llenar(tramos)
+		K.Mostrar(ui.secTramos, #tramos > 0)
+		K.Mostrar(ui.tramos, #tramos > 0)
 		local zona = M.Lugar()
 		local cerca = tarjetasCerca(C)
 		ui.secCerca:Set(format(L["Cerca de ti: %s"], zona), { enlace = mundo() and { texto = L["Ver bancos en el mapa"], alClic = verBancos } or nil })

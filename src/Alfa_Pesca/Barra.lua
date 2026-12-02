@@ -514,7 +514,10 @@ function B.Actualizar()
 		return
 	end
 	B.OcultarCanal()
-	local quiere = E.modo and opt("barra")
+	-- 1.5.6 (B3): mientras «Antes de pescar» está a la vista, la barra espera
+	-- (una sola ventana al prender el modo). En combate, la barra siempre.
+	local tapada = not (InCombatLockdown and InCombatLockdown()) and M.Previa and M.Previa.Tapa and M.Previa.Tapa()
+	local quiere = E.modo and opt("barra") and not tapada
 	if quiere then
 		barra = barra or crearBarra()
 		if not barra:IsShown() then

@@ -55,10 +55,14 @@ end)
 ---------------------------------------------------------------------------
 -- Las funciones que el juego puede dar en secreto y que se suelen probar en
 -- un if. UnitExists e IsPlayer se dejan fuera: no son secretas en Forever.
+-- 1.5.6 (C4): IsInInstance tampoco (la documentación del juego no la marca con
+-- ningún Secret*, InstanceDocumentation.lua): daba 5 avisos falsos que tapaban
+-- a los de verdad. Las demás traen Secret* en UnitDocumentation.lua o salieron
+-- secretas en el juego (UnitIsAFK, 1.3.7).
 local SINO = { "UnitIsAFK", "UnitIsDND", "UnitOnTaxi", "UnitIsDeadOrGhost", "UnitIsDead", "UnitIsGhost",
   "UnitAffectingCombat", "UnitIsUnit", "UnitInRange", "UnitIsConnected", "UnitIsFriend", "UnitCanAttack",
   "UnitCanAssist", "UnitIsEnemy", "UnitIsTapDenied", "UnitIsVisible", "UnitIsGroupLeader", "UnitIsGroupAssistant",
-  "UnitInVehicle", "UnitIsCharmed", "UnitIsPVP", "IsInInstance" }
+  "UnitInVehicle", "UnitIsCharmed", "UnitIsPVP" }
 -- Áreas de otros agentes en esta tanda: se avisan, no fallan.
 local AJENAS = { "^src/Alfa_Curacion/", "^src/Alfa_Enciclopedia/", "^src/Alfa_Comercio/", "^src/Alfa_Rutas/",
   "^motor/Alfa/UI/Options%.lua$", "^motor/Alfa/UI/GuideFrame%.lua$" }
@@ -187,9 +191,11 @@ step("la revisión atrapa el error real de Sesion.lua (afk(\"player\") == true, 
 local afk = rawget(_G, "UnitIsAFK")
 if type(afk) == "function" and afk("player") == true then return true end
 if afk("player") then return true end
-local si, tipo = IsInInstance()
+local si = UnitOnTaxi("player")
 if si then return true end
 if N.SiJuego(afk, "player") then return true end
+local dentro, tipo = IsInInstance()
+if dentro then return true end
 ]])
   check(#hallazgos - h0 == 3, "la revisión debía atrapar 3 pruebas con secretos y halló " .. (#hallazgos - h0))
   for i = #hallazgos, h0 + 1, -1 do hallazgos[i] = nil end

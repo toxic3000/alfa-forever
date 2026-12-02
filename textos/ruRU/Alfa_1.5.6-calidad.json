@@ -1,0 +1,12 @@
+{
+ "¿Recargar la interfaz?": "Перезагрузить интерфейс?",
+ "El juego vuelve a cargar tus addons y verás la pantalla de carga unos segundos. Tus ajustes y tu avance se quedan como están.": "Игра перезагрузит твои аддоны, и ты на несколько секунд увидишь экран загрузки. Твои настройки и прогресс останутся как есть.",
+ "%d falla en silencio": "%d тихий сбой",
+ "%d fallas en silencio": "%d тихих сбоев",
+ "%d bloqueo del juego": "%d действие заблокировано игрой",
+ "%d bloqueos del juego": "%d действий заблокировано игрой",
+ "Las fallas en silencio son cosas que Alfa intentó y no salieron (no te avisó para no interrumpirte); los bloqueos, lo que el juego no le dejó hacer. Las dos le sirven a Toxic para arreglarlo.": "Тихие сбои — это то, что Alfa попытался сделать, но не вышло (он не сказал тебе, чтобы не отвлекать); блокировки — то, что игра ему не позволила. И то и другое помогает Toxic всё исправить.",
+ "Tus últimas entradas, medidas por el juego:": "Твои последние входы, по замерам игры:",
+ "%s · Alfa %s: tardó %d ms en cargar y %d ms en arrancar": "%s · Alfa %s: загрузка %d мс, запуск %d мс",
+ "su momento más pesado: %d ms (%s); %d momentos de más de 50 ms": "самый тяжёлый момент: %d мс (%s); моментов дольше 50 мс: %d"
+}

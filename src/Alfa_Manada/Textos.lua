@@ -1134,3 +1134,9 @@ M.EN["La misma marca de las guaridas también en el minimapa, cuando la zona que
 
 -- 1.5.5 (H2): lo que venden los comerciantes de Forever (Alfa_Nucleo/Aprende.lua)
 M.EN["Y lo que venden %d comerciantes que viste en Forever."] = "And what %d vendors you saw in Forever sell."
+
+-- 1.5.6 (equipo combate)
+M.EN["%d lobo de tu hermandad usa Alfa ahora"] = "%d wolf from your guild is using Alfa now"
+M.EN["%d lobos de tu hermandad usan Alfa ahora"] = "%d wolves from your guild are using Alfa now"
+M.EN["Pero no se dejan ver en el mapa: por eso no salen aquí ni en tu mapa. Cuando prendan «Que la manada vea a mi personaje en el mapa» en su página de La Jauría, aparecen."] = "But they don't show themselves on the map, so they don't appear here or on your map. Once they turn on “Let the pack see my character on the map” on their La Jauría page, they'll show up."
+M.EN["Ver quiénes"] = "See who"

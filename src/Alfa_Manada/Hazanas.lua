@@ -83,15 +83,18 @@ function Hz.Sumar(clave, n, total)
 	local x = type(d[clave]) == "table" and d[clave] or {}
 	d[clave] = x
 	if x.hecha then return false end
-	if total then x.n = math.max(tonumber(x.n) or 0, tonumber(total) or 0)
-	else x.n = (tonumber(x.n) or 0) + (tonumber(n) or 1) end
+	local antes = tonumber(x.n) or 0
+	if total then x.n = math.max(antes, tonumber(total) or 0)
+	else x.n = antes + (tonumber(n) or 1) end
 	if x.n >= h.meta then
 		x.hecha = U.Reloj()
 		cambio()
 		festejar(h)
 		return true
 	end
-	cambio()
+	-- 1.5.6 (R6): la vuelta de cada minuto vuelve a poner el mismo total: sin
+	-- cambio, nada que repintar (antes rehacía la página de La Jauría cada minuto).
+	if x.n ~= antes then cambio() end
 	return false
 end
 

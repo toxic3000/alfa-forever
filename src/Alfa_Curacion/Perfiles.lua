@@ -93,6 +93,7 @@ function M.UsarMapa(id, porRama)
 	d.izqSel = x.izqSel == true
 	d.rechazos = {}
 	d.mapaActivo = id
+	d.preajusteAuto = nil -- (1.5.6, B9: tu mapa guardado manda)
 	M.AplicarMapa()
 	if K.Aviso then
 		K.Aviso({ id = "curacion.mapa", icono = "ic-curacion", tono = "acento", duracion = 5,

@@ -1244,6 +1244,15 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
             if v:
                 base[k] = v
                 cuenta["campos de misión"] += not nueva
+        # 1.5.6 (pedido del equipo 5, F1): dónde se cumple cada objetivo de una misión aprendida
+        # («zonas»: { "<k>": [[c, x, y], ...] }, "0" = donde el mapa del juego pone los objetivos;
+        # formato del equipo 6 en docs/notas-1.5.6/forever.md). Solo va a alfa_datos.json (tools/guias.py
+        # lo lee: lugar_aprendido); el paquete del juego no lo lleva.
+        z = m.get("zonas")
+        if isinstance(z, dict) and z and not base.get("zonas"):
+            base["zonas"] = {str(k): [list(p)[:3] for p in v if isinstance(p, (list, tuple)) and len(p) >= 3]
+                             for k, v in z.items() if isinstance(v, list)}
+            cuenta["misiones con zonas"] += 1
         cuenta["misiones nuevas"] += nueva
     for clave in ("pnj", "objetos_mundo"):
         for s, v in (a.get(clave) or {}).items():
@@ -1346,6 +1355,85 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
             o = d["objetos"].get(i)
             if o is not None and e not in o["vende"]:
                 o["vende"] = sorted(set(o["vende"]) | {e})
+    return dict(cuenta)
+
+
+def sumar_mazmorras_aprendidas(d: dict, extra: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
+    """1.5.6 (pedido del equipo 6, F4): los jefes de las mazmorras de Forever que Alfa aprendió al
+    jugarlas (tools/aprende.py: «mazmorras», «encuentros» y «botin»; formato en
+    docs/notas-1.5.6/forever.md). Las bases mandan: entran solo donde ellas no traen nada.
+      * mazmorras[mapa].jefes -> el campo de jefes de su línea (orden:encuentro:PNJ, el orden desde 0
+        como el de las bases); una mazmorra que las bases no conocen (las de Forever: 2959, 2998,
+        2999, 3065) entra con sus niveles (los de sus jefes), 5 jugadores y sin entradas;
+      * encuentros -> d["encuentros"] (AlfaDatos.JefeDeEncuentro);
+      * botin -> d["botin"] de esos jefes (% = veces que salió / veces que se abrió), si las bases no
+        traen botín de ese PNJ.
+    Sin el archivo o sin esas claves (un aprendido.json viejo), no hace nada. -> cuántos entraron."""
+    cuenta = defaultdict(int)
+    if not ruta.exists():
+        return dict(cuenta)
+    try:
+        a = json.loads(ruta.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return dict(cuenta)
+    if not isinstance(a, dict):
+        return dict(cuenta)
+    maz = extra.setdefault("mazmorras", {})
+    jefes_aprendidos = set()
+    for s, m in (a.get("mazmorras") or {}).items():
+        mapa = _entero(s)
+        if not mapa or mapa <= 0 or mapa in CONTINENTES or not isinstance(m, dict):
+            continue
+        js = []
+        for j in m.get("jefes") or ():
+            if not isinstance(j, dict):
+                continue
+            npc, enc, orden = _entero(j.get("npc")), _entero(j.get("encuentro")) or 0, _entero(j.get("orden"))
+            if npc and npc > 0:
+                niv = j.get("nivel") if isinstance(j.get("nivel"), list) else []
+                js.append((orden if orden is not None else len(js) + 1, max(0, enc), npc,
+                           [x for x in (_entero(n) for n in niv) if x and 0 < x < 256]))
+        if not js:
+            continue
+        js.sort(key=lambda x: (x[0], x[2]))
+        base = min(o for o, _, _, _ in js)
+        texto = ",".join(f"{o - base}:{enc}:{npc}" for o, enc, npc, _ in js)
+        jefes_aprendidos |= {npc for _, _, npc, _ in js}
+        if mapa in maz:
+            v = list(maz[mapa])
+            if not v[5]:
+                v[5] = texto
+                maz[mapa] = tuple(v)
+                cuenta["mazmorras con jefes aprendidos"] += 1
+        else:
+            niveles = [n for _, _, _, ns in js for n in ns]
+            maz[mapa] = (1, min(niveles) if niveles else 0, max(niveles) if niveles else 0, 5, "", texto, "", "")
+            cuenta["mazmorras de Forever"] += 1
+        cuenta["jefes aprendidos"] += len(js)
+    enc = d.setdefault("encuentros", {})
+    for s, npc in (a.get("encuentros") or {}).items():
+        e, n = _entero(s), _entero(npc)
+        if e and e > 0 and n and n > 0 and e not in enc:
+            enc[e] = n
+            jefes_aprendidos.add(n)
+            cuenta["encuentros"] += 1
+    botin = d.setdefault("botin", {})
+    for s, b in (a.get("botin") or {}).items():
+        npc = _entero(s)
+        if not npc or npc not in jefes_aprendidos or botin.get(npc) or not isinstance(b, dict):
+            continue
+        veces = _entero(b.get("veces")) or 0
+        if veces <= 0:
+            continue
+        lista_ = []
+        for si, n in (b.get("objetos") or {}).items():
+            i, k = _entero(si), _entero(n)
+            if i and i > 0 and k and k > 0:
+                lista_.append((i, round(min(100.0, k * 100.0 / veces), 1)))
+        lista_.sort(key=lambda x: (-x[1], x[0]))
+        if lista_:
+            botin[npc] = lista_[:BOTIN_TOPE]
+            cuenta["botín de jefes aprendidos"] += 1
     return dict(cuenta)
 
 
@@ -1644,6 +1732,8 @@ ObjetosMundo.lua
 Objetos.lua
 Botin.lua
 Mazmorras.lua
+Historia.lua
+Indices.lua
 """
 LEEME = """# Alfa_Datos
 
@@ -1657,6 +1747,8 @@ Solo números, lugares y relaciones (ids, coordenadas del mundo, quién da y rec
 cada misión, qué suelta qué, qué suelta cada jefe y qué encuentro cierra, qué vende
 cada comerciante y a qué precio, el rango y los niveles de cada PNJ). Ningún
 texto de Blizzard: los nombres los da el juego.
+Historia.lua (1.5.6) sale del juego instalado, no de las bases: las líneas de historia
+de Forever y las zonas de sus misiones (solo ids y coordenadas; tools/casc.py).
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.
 """
@@ -1693,7 +1785,208 @@ def escribir(ruta: pathlib.Path, texto: str) -> None:
     ruta.write_bytes(texto.encode("utf-8"))  # siempre LF, como el resto de src/
 
 
-def escribir_paquete(d, fr=None, zs=None, extra=None):
+# ---------------------------------------------------------------------------
+# 1.5.6 (R1, R2, idea A): los índices al revés, hechos aquí y no en el juego.
+# Antes los armaba Alfa en el juego: el primer pedido (entregar la primera misión,
+# el primer comerciante) congelaba ~0,12 s y dejaba 22 MB de basura
+# (DatosPropios.lua, indices()), y abrir la Enciclopedia armaba los suyos en ~3 s
+# (tareas «registros» y «misiones»: 74 MB y 30 MB). Ahora viajan en el paquete
+# («alreves», «roles» y «alreves_obj») y en el juego solo se leen.
+# ---------------------------------------------------------------------------
+# alreves (Alfa_Datos): por id, sus campos (cada uno es «qid,qid,...» en orden de id):
+#   1 las que da el PNJ id         2 las que recibe el PNJ id
+#   3 las que da el objeto del mundo id   4 las que recibe el objeto del mundo id
+#   5 las que siguen a la misión id (la piden antes)   6 las del grupo excluyente id
+#   7 las que piden juntar el objeto id   8 las que piden matar al PNJ id
+#   9 las que empieza el objeto id (con_objeto)
+#  10 las de la zona id (uiMapID, donde se toman; en orden de nivel y de id)
+ALREVES_CAMPOS = 10
+
+
+def zona_de_mision(d, r, fr):
+    """La zona (uiMapID) donde se toma una misión, como la calcula la Enciclopedia en el
+    juego (Alfa_Enciclopedia/Datos.lua, zonaDe): el primer lugar del primer PNJ u objeto
+    que la da (si no tiene, el que la recibe). Solo cuando ese lugar es de un continente
+    y el paquete sabe su zona (la rejilla de /alfa mapas: la que pone lugares()); si no,
+    None y el juego la calcula (AlfaDatos.MisionesSinZona)."""
+    for refs in (r["inicio"], r["fin"]):
+        for ref in refs:
+            pts = d["pnj"].get(ref) if ref > 0 else d["objetos_mundo"].get(-ref)
+            if not pts:
+                continue
+            m, x, y, _r, _n = grupos(pts)[0]
+            if fr and m in CONTINENTES:
+                dm = a_mapa(fr, m, x, y)
+                return dm[0] if dm and dm[0] else None
+            return None
+    return None
+
+
+def alreves_misiones(d, fr, vende_ids) -> tuple[list, list]:
+    """1.5.6 (R1): lo mismo que armaba DatosPropios.lua (indices(): deMision y deObjeto),
+    en el mismo orden (misiones de menor a mayor id). -> (líneas de «alreves», de «roles»).
+    roles: 1 los PNJ que dan misiones, 2 los que las reciben (AlfaDatos.ConRol), 3 los
+    comerciantes de objetos de misión (ConRol("vende")), 4 las misiones sin zona sabida."""
+    t = defaultdict(lambda: [[] for _ in range(ALREVES_CAMPOS)])
+    sin_zona = []
+
+    def poner(i, k, q):
+        if isinstance(i, int) and i > 0:
+            t[i][k].append(q)
+    for q in sorted(d["misiones"]):
+        r = d["misiones"][q]
+        for ref in r["inicio"]:
+            poner(ref, 0, q) if ref > 0 else poner(-ref, 2, q)
+        for ref in r["fin"]:
+            poner(ref, 1, q) if ref > 0 else poner(-ref, 3, q)
+        for a in r["antes"]:
+            poner(abs(a), 4, q)
+        for g in r.get("antes_una", ()):
+            for a in g:
+                poner(a, 4, q)
+        if r["exclusiva"] and r["exclusiva"] > 0:
+            poner(r["exclusiva"], 5, q)
+        ob = r["objetivos"]
+        for k in range(0, len(ob) - 1, 3):
+            if ob[k] == MATAR:
+                poner(ob[k + 1], 7, q)
+            elif ob[k] == OBJETO:
+                poner(ob[k + 1], 6, q)
+        for it in r["con_objeto"]:
+            poner(it, 8, q)
+        z = zona_de_mision(d, r, fr)
+        if z:
+            poner(z, 9, q)
+        else:
+            sin_zona.append(q)
+
+    def nivel(q):
+        n = d["misiones"][q]["nivel"]
+        return n if n and n > 0 else 0
+    for f in t.values():
+        if f[9]:
+            f[9].sort(key=lambda q: (nivel(q), q))
+    lineas = [f"{i}\t" + ";".join(lista(x) for x in t[i]).rstrip(";") for i in sorted(t)]
+    da = sorted({ref for r in d["misiones"].values() for ref in r["inicio"] if ref > 0})
+    recibe = sorted({ref for r in d["misiones"].values() for ref in r["fin"] if ref > 0})
+    roles = [f"1\t{lista(da)}", f"2\t{lista(recibe)}", f"3\t{lista(sorted(vende_ids))}", f"4\t{lista(sin_zona)}"]
+    return lineas, roles
+
+
+# ---------------------------------------------------------------------------
+# 1.5.6 (F2): las líneas de historia de Forever y las zonas de sus misiones, del juego instalado
+# (tools/casc.py, solo leer): QuestLineXQuest (qué misiones van en cada línea y en qué orden),
+# QuestPOIBlob (cada zona: la misión, su objetivo, el mapa) y QuestPOIPoint (los puntos de cada
+# zona, en yardas del mundo). Solo ids y coordenadas: ningún texto del juego. Las bases de los
+# servidores no las traen (son de Forever). Se guardan en fuentes/datos/historia_forever.json para
+# volver a armar el paquete sin el juego.
+# ---------------------------------------------------------------------------
+HISTORIA = SALIDA / "historia_forever.json"
+# El «objetivo» de cada zona: el índice del objetivo (0, 1, ...) o uno de estos dos (comprobado en las
+# 3 líneas: la entrega de cada misión es el mismo lugar donde empieza la siguiente).
+POI_INICIO, POI_ENTREGA = 32, -1
+
+
+def historia_forever() -> dict:
+    """-> {"lineas": {línea: [misión, ...] en orden}, "zonas": {misión: [[objetivo, uiMapID, continente,
+    [[x, y], ...]], ...]}} del juego instalado (o, sin él, de la última vez)."""
+    try:
+        sys.path.insert(0, str(RAIZ / "tools"))
+        import casc
+        c = casc.Casc()
+        lxq = casc.tabla_completa(c, "QuestLineXQuest")
+        blobs = casc.tabla_completa(c, "QuestPOIBlob")
+        puntos = casc.tabla_completa(c, "QuestPOIPoint")
+    except Exception as e:  # noqa: BLE001 (sin el juego instalado: lo de la última vez)
+        if HISTORIA.exists():
+            print(f"AVISO: no pude leer el juego ({e}); las líneas de historia salen de {HISTORIA.name}")
+            return json.loads(HISTORIA.read_text(encoding="utf-8"))
+        print(f"AVISO: no pude leer el juego ({e}) y no hay {HISTORIA.name}: sin líneas de historia")
+        return {"lineas": {}, "zonas": {}}
+    # QuestLineXQuest: [línea, misión, orden, ...]; QuestPOIBlob: [id, continente, uiMapID, ?, puntos,
+    # misión, objetivo, objetivo de la misión, ...]; QuestPOIPoint: [id, x, y, z, ..., su zona (relación)]
+    lineas = defaultdict(list)
+    for k in sorted(lxq):
+        f = lxq[k]
+        lineas[int(f[0])].append((int(f[2]), int(f[1])))
+    pts = defaultdict(list)
+    for k in sorted(puntos):
+        f = puntos[k]
+        if f[-1] is not None:
+            pts[int(f[-1])].append([int(f[1]), int(f[2])])
+    zonas = defaultdict(list)
+    for k in sorted(blobs):
+        f = blobs[k]
+        obj = f[6] - (1 << 32) if f[6] >= 1 << 31 else f[6]
+        if pts.get(k):
+            zonas[int(f[5])].append([int(obj), int(f[2]), int(f[1]), pts[k]])
+    out = {"lineas": {str(l): [q for _, q in sorted(v)] for l, v in sorted(lineas.items())},
+           "zonas": {str(q): v for q, v in sorted(zonas.items())}}
+    HISTORIA.parent.mkdir(parents=True, exist_ok=True)
+    HISTORIA.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
+def lineas_historia(h: dict) -> tuple[list, list]:
+    """-> (líneas de «historia»: línea<TAB>misión,misión,... en orden; de «poi»: misión<TAB>
+    objetivo,uiMapID,continente,x,y[,x,y...]|... (objetivo: 32 dónde empieza, -1 dónde se entrega,
+    0, 1... cada objetivo; x, y en yardas del mundo, redondeadas))"""
+    hi = [f"{l}\t{lista(q)}" for l, q in sorted(((int(k), v) for k, v in h.get("lineas", {}).items()))]
+    po = []
+    for q, zs in sorted(((int(k), v) for k, v in h.get("zonas", {}).items())):
+        partes = [f"{o},{m},{c}," + lista(x for p in ps for x in (round(p[0]), round(p[1]))) for o, m, c, ps in zs]
+        po.append(f"{q}\t" + "|".join(partes))
+    return hi, po
+
+
+# alreves_obj (Alfa_Datos_Objetos), por id (lo que armaba la tarea «registros» de la
+# Enciclopedia: Catalogo.lua pasoRegistros e Indices.lua I.ObjetoFuentes):
+#   1 lo que suelta el PNJ id (objeto,%,...)   2 lo que da el objeto del mundo id (objeto,%,...)
+#   3 lo que hay dentro del objeto id (objeto,%,...)   4 el objeto que enseña la receta (hechizo) id
+# (lo que vende cada comerciante ya viaja en «vende» de Alfa_Datos: AlfaDatos.Vende).
+# listas_obj: 1 las monturas del catálogo, 2 las mascotas (los catálogos de la Enciclopedia).
+def alreves_objetos(extra, objetos) -> tuple[list, list]:
+    t = defaultdict(lambda: [[] for _ in range(4)])
+    monturas, mascotas = [], []
+
+    def pares_(s):
+        v = [x for x in (s or "").split(",") if x]
+        return list(zip(v[::2], v[1::2]))
+    for i in sorted(extra["catalogo"]):
+        if not (isinstance(i, int) and i > 0):
+            continue
+        v = extra["catalogo"][i]
+        grupo, hechizo = v[12], v[13]
+        if grupo == 1:
+            monturas.append(i)
+        elif grupo == 2:
+            mascotas.append(i)
+        f = extra["fuentes"].get(i)
+        if f:
+            suelta, da, dentro = pares_(f[0]), pares_(f[1]), pares_(f[5])
+        elif i in objetos:  # (como el juego: sin «fuentes», lo de los objetos de misión)
+            o = objetos[i]
+            suelta = [(str(a), str(p)) for a, p in o["pnj"]]
+            da = [(str(a), str(p)) for a, p in o["obj"]]
+            dentro = []
+        else:
+            suelta = da = dentro = []
+        for a, p in suelta:
+            if int(a) > 0:
+                t[int(a)][0] += [str(i), p]
+        for a, p in da:
+            if int(a) > 0:
+                t[int(a)][1] += [str(i), p]
+        for a, p in dentro:
+            if int(a) > 0:
+                t[int(a)][2] += [str(i), p]
+        if grupo == 3 and hechizo and hechizo > 0:
+            t[hechizo][3] = [str(i)]  # (como en el juego: si dos la enseñan, la de mayor id)
+    lineas = [f"{i}\t" + ";".join(",".join(x) for x in t[i]).rstrip(";") for i in sorted(t)]
+    return lineas, [f"1\t{lista(monturas)}", f"2\t{lista(mascotas)}"]
+
+
+def escribir_paquete(d, fr=None, zs=None, extra=None, historia=None):
     dest = PAQUETE
     dest.mkdir(parents=True, exist_ok=True)
     cab = ("-- Alfa - Datos: armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS\n"
@@ -1766,7 +2059,18 @@ def escribir_paquete(d, fr=None, zs=None, extra=None):
     escribir(dest / "Botin.lua", cab + 'D.Agregar("botin", [[\n' + "\n".join(b) + "\n]])\n"
              + 'D.Agregar("encuentros", [[\n' + "\n".join(en) + "\n]])\n")
     if extra is not None:
-        escribir_extra(dest, cab, extra)
+        escribir_extra(dest, cab, extra, d)
+    # 1.5.6 (R1, idea A): los índices al revés, hechos (al final del .toc: cubren todo lo de arriba)
+    vende_ids = {v for i in d["objetos"] if i in de_mision for v in d["objetos"][i]["vende"]}
+    al, ro = alreves_misiones(d, fr, vende_ids)
+    escribir(dest / "Indices.lua", cab + 'D.Agregar("alreves", [[\n' + "\n".join(al) + "\n]])\n"
+             + 'D.Agregar("roles", [[\n' + "\n".join(ro) + "\n]])\n")
+    # 1.5.6 (F2): las líneas de historia de Forever (del juego instalado: historia_forever)
+    hi, po = lineas_historia(historia or {})
+    escribir(dest / "Historia.lua", cab.replace("desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS\n-- Classic-DB (GPL-3.0); ver LEEME.md.",
+                                                "del juego instalado (tools/casc.py: QuestLineXQuest,\n-- QuestPOIBlob, QuestPOIPoint); solo ids y coordenadas.")
+             + 'D.Agregar("historia", [[\n' + "\n".join(hi) + "\n]])\n"
+             + 'D.Agregar("poi", [[\n' + "\n".join(po) + "\n]])\n")
     escribir(dest / "Alfa_Datos.toc", TOC)
     escribir(dest / "LEEME.md", LEEME)
     for base, archivo, nombre in (("vmangos", "LICENSE", "LICENSE-VMaNGOS.txt"), ("cmangos", "LICENSE.md", "LICENSE-CMaNGOS.md"),
@@ -1790,6 +2094,7 @@ TOC_OBJETOS = """## Interface: 16001
 
 Catalogo.lua
 Fuentes.lua
+Indices.lua
 """
 LEEME_OBJETOS = """# Alfa_Datos_Objetos
 
@@ -1817,7 +2122,7 @@ def _campos(v) -> str:
     return ";".join("" if x in (0, "", None) else str(x) for x in v).rstrip(";")
 
 
-def escribir_extra(dest, cab, extra):
+def escribir_extra(dest, cab, extra, d=None):
     """1.5.0: Mazmorras.lua (en Alfa_Datos) y el paquete Alfa_Datos_Objetos."""
     # mazmorras: tipo (1 mazmorra, 2 banda);nivel mín;nivel máx;jugadores;entradas
     #   (mapa,x,y,z,nivel que pide|...: los areatrigger que llevan adentro, en el mundo);
@@ -1863,6 +2168,10 @@ def escribir_extra(dest, cab, extra):
     escribir(o / "Fuentes.lua", cab_o + 'D.Agregar("fuentes", [[\n' + _lineas(extra["fuentes"], lambda v: ";".join(v).rstrip(";")) + "\n]])\n"
              + 'D.Agregar("recetas", [[\n' + _lineas(extra["recetas"], _campos) + "\n]])\n"
              + 'D.Agregar("oficios", [[\n' + _lineas(extra["oficios"], _campos) + "\n]])\n")
+    # 1.5.6 (R2, idea A): lo que armaba la tarea «registros» de la Enciclopedia, hecho
+    al, li = alreves_objetos(extra, (d or {}).get("objetos", {}))
+    escribir(o / "Indices.lua", cab_o + 'D.Agregar("alreves_obj", [[\n' + "\n".join(al) + "\n]])\n"
+             + 'D.Agregar("listas_obj", [[\n' + "\n".join(li) + "\n]])\n")
     escribir(o / "Alfa_Datos_Objetos.toc", TOC_OBJETOS)
     escribir(o / "LEEME.md", LEEME_OBJETOS)
     for base, archivo, nombre in (("vmangos", "LICENSE", "LICENSE-VMaNGOS.txt"), ("cmangos", "LICENSE.md", "LICENSE-CMaNGOS.md"),
@@ -2046,6 +2355,8 @@ def main() -> int:
     aprendido = sumar_aprendido(d)
     print("Armando lo de la 1.5.0 (mazmorras, pesca, pools, catálogo de objetos)...")
     extra = armar_extra(v, cm, d)
+    # 1.5.6 (equipo 6, F4): los jefes de las mazmorras de Forever que se aprendieron
+    aprendido = {**(aprendido or {}), **sumar_mazmorras_aprendidas(d, extra)}
     if aprendido:
         print("Lo aprendido en Forever:", ", ".join(f"{k} {v}" for k, v in sorted(aprendido.items())))
     errores, avisos = revisar(d, plantillas_ids(v, cm))
@@ -2059,7 +2370,9 @@ def main() -> int:
     fr = marcos()
     SALIDA.mkdir(parents=True, exist_ok=True)
     (SALIDA / "alfa_datos.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=list), encoding="utf-8")
-    tam = escribir_paquete(d, fr, zs, extra)
+    historia = historia_forever()  # 1.5.6 (F2)
+    print("Forever, del juego: %d líneas de historia, %d misiones con zonas" % (len(historia.get("lineas", {})), len(historia.get("zonas", {}))))
+    tam = escribir_paquete(d, fr, zs, extra, historia)
     resumen = ["| Datos | De VMaNGOS | Añadidos de CMaNGOS |", "|---|---|---|"]
     for k, (a, b) in cuenta.items():
         resumen.append(f"| {k} | {a} | {b} |")

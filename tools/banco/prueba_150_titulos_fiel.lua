@@ -25,10 +25,15 @@ local function contestar()
   end
 end
 -- Los PNJ sí tienen nombre (el globo del juego).
+-- 1.5.6 (integración): el nombre de mentira lleva el id en LETRAS («Grosk BAIIA» por 10880): con
+-- la guía nueva el primer paso ya nombra al PNJ («Habla con Grosk …») y un id con cifras se
+-- confundía con el número de una misión en la revisión de la flecha (`%d%d%d`). Un PNJ del
+-- juego nunca trae cifras en su nombre; la revisión sigue igual de estricta.
+local function enLetras(id) return (tostring(id):gsub("%d", function(d) return string.char(65 + tonumber(d)) end)) end
 C_TooltipInfo = {
   GetHyperlink = function(link)
     local id = tonumber(tostring(link):match("^unit:Creature%-0%-0%-0%-0%-(%d+)%-"))
-    return id and { lines = { { leftText = "Grosk " .. id } } } or nil
+    return id and { lines = { { leftText = "Grosk " .. enLetras(id) } } } or nil
   end,
 }
 

@@ -14,9 +14,10 @@ Después: `python -I tools/legal.py --huellas` (los paquetes cambian) y `python 
 
 Lo que Alfa aprende de Forever (tools/aprende.py -> fuentes/datos/aprendido.json) entra solo:
 datos.py lo suma a alfa_datos.json y este planificador lo usa como cualquier misión (las de
-Forever, id >= 30000, salen así). La zona de inicio de Skyborne (mapa 2521) no es de los
-continentes 0/1: cuando haya lo aprendido de ella, sumar su mapa a CONTINENTES y su punto
-de inicio a SKYBORNE (docs/notas-1.5.0/guias2.md).
+Forever, id >= 30000, salen así; 1.5.6: aunque Forever no diga a quién matar, con la zona
+aprendida de su objetivo, `lugares_obj`). La Isla Zephras (mapa 2991, donde empieza el
+Skyborne) ya está en CONTINENTES: lo aprendido de ella entra; mientras estés en la isla, la
+guía no te saca de ahí (Alfa_Rutas/MotorPasos.lua, «isla»).
 
 De dónde sale todo (docs/LEGAL.md, regla 3): solo números, lugares y relaciones de
 VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (GPL-3.0), ya con crédito en
@@ -112,7 +113,8 @@ AREA_MAPA = {
     220: 1412, 331: 1440, 357: 1444, 361: 1448, 400: 1441, 405: 1443, 406: 1442, 440: 1446, 490: 1449,
     493: 1450, 618: 1452, 1377: 1451, 1637: 1454, 1638: 1456, 1657: 1457,
 }
-CONTINENTES = (0, 1)
+# 1.5.6 (F3): y la Isla Zephras (2991), donde empieza el Skyborne (sus misiones salen de lo aprendido)
+CONTINENTES = (0, 1, 2991)
 
 # Lo que no entra en una ruta para ir solo (Type de quest_template).
 TIPOS_FUERA = {1, 21, 41, 62, 81, 82, 83, 85}  # (1 «de grupo» entra si no pide nada de élite)
@@ -143,6 +145,18 @@ CATALOGO_TOPE = 8 * 1024
 GRIND_TOPE = 0.35          # parte de la experiencia que puede salir de cazar (prueba_150_jugador)
 TOPE_CAZA_PLAN = 0.40      # lo mismo con la cuenta del planificador (al 90 %: --revisar)
 TOPE_CRUCES = 14           # cambios de continente por ruta (barcos y zepelines; los dos lados)
+# 1.5.6 (G3): la primera hora en la tierra de tu raza
+INICIO_YD = 2500           # hasta el nivel 10, nada a más de esto de donde empieza tu raza
+INICIO_HASTA = 10
+LOTE_N, LOTE_YD, LOTE_PESO = 3, 400, 2.5  # ir lejos solo si allá hay 3 cosas (o el registro va lleno)
+# 1.5.6 (G6): criaturas de más nivel que el tuyo
+PELIGRO = 3                # una misión cuyas criaturas pasan de tu nivel + esto espera a que subas
+PELIGRO_COSTO = 0.15       # y cada nivel de diferencia (arriba del tuyo) cuesta 15 % más por criatura
+# 1.5.6 (G5): dónde cazar cuando no queda misión para tu nivel
+CAZA_CELDA = 200           # yd: la rejilla de criaturas
+CAZA_YD = (3000, 6000, 15000)  # se busca primero cerca, luego más lejos (y en el continente, si no hay)
+CAZA_MIN = 8               # criaturas de tu nivel en el grupo, al menos
+CIUDADES = {1453, 1454, 1455, 1456, 1457, 1458}  # (las capitales no dan nombre a una guía)
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +195,14 @@ class Mundo:
         self.disparadores = defaultdict(list)
         self.xp_nivel = {}
         self.inicio = {}
+        # 1.5.6 (G1): lo que solo existe durante un suceso del calendario (la Invasión de la
+        # Plaga, los regalos del Festival de Invierno, el esfuerzo de guerra de AQ...): los PNJ y
+        # objetos del mundo (>0 / <0) que solo APARECEN en uno, y las misiones que el suceso
+        # trae (game_event_quest). datos.py solo marca «de fiesta» los que tienen número de
+        # fiesta (holiday > 0); estos no: se miran aquí, en las bases.
+        self.suceso, self.q_suceso = set(), set()
         self._sql()
+        self._sucesos()
         self.nodos = {}
         for i, c in leer_lua_viajes("Nodos.lua"):
             self.nodos[i] = (int(c[0]), float(c[1]), float(c[2]), int(c[3]))
@@ -233,6 +254,59 @@ class Mundo:
         if not self.xp_nivel:
             raise SystemExit("las bases no traen player_xp_for_level")
 
+    def _sucesos(self):
+        """1.5.6 (G1): los PNJ y objetos del mundo que solo aparecen durante un suceso que no
+        está casi siempre prendido, y las misiones de un suceso. Un suceso «casi siempre»
+        (la noche, el día: prendido la mitad del tiempo o más, sin fiesta ni apagado) no
+        cuenta. VMaNGOS manda (sus sucesos fuera de la 1.12, como el esfuerzo de guerra de
+        AQ de la 1.9, no existen: también cuentan); lo que VMaNGOS no tenga, de CMaNGOS."""
+        ya = set()
+        for base in ("vmangos", "cmangos"):
+            c = datos.abrir(base)
+            if not c:
+                continue
+            hay = {x[0] for x in c.execute("select name from sqlite_master")}
+            if "game_event" not in hay:
+                c.close()
+                continue
+            cols = datos.columnas(c, "game_event")
+            raros = set()
+            for r in c.execute("select * from game_event"):
+                r = {k.lower(): r[k] for k in r.keys()}
+                occ, largo = int(r.get("occurence") or 0), int(r.get("length") or 0)
+                casi_siempre = occ > 0 and largo / occ >= 0.5 and occ < 5 * 525600
+                if (int(r.get("holiday") or 0) > 0 or int(r.get("disabled") or 0) or int(r.get("hardcoded") or 0)
+                        or not casi_siempre):
+                    raros.add(int(r["entry"]))
+                elif "patch_max" in cols and not (int(r.get("patch_min") or 0) <= datos.PATCH <= int(r.get("patch_max") or 10)):
+                    raros.add(int(r["entry"]))
+            for tabla, signo, spawn in (("game_event_creature", 1, "creature"), ("game_event_gameobject", -1, "gameobject")):
+                if tabla not in hay or spawn not in hay:
+                    continue
+                en_suceso = {r["guid"] for r in c.execute(f"select guid, event from {tabla}") if (r["event"] or 0) in raros}
+                scols = datos.columnas(c, spawn)
+                ids = [k for k in ("id", "id2", "id3", "id4", "id5") if k in scols]
+                total, de_suceso = defaultdict(int), defaultdict(int)
+                for r in datos.filas(c, spawn):
+                    for k in ids:
+                        e = r.get(k) or 0
+                        if e > 0:
+                            total[e] += 1
+                            if r["guid"] in en_suceso:
+                                de_suceso[e] += 1
+                for e, n in total.items():
+                    ref = signo * e
+                    if ref in ya:
+                        continue
+                    ya.add(ref)
+                    if de_suceso.get(e) == n:
+                        self.suceso.add(ref)
+            if "game_event_quest" in hay:
+                for r in c.execute("select quest, event from game_event_quest"):
+                    if (r["event"] or 0) > 0:
+                        self.q_suceso.add(int(r["quest"]))
+            c.close()
+
     # -- lugares -----------------------------------------------------------
     def puntos(self, ref) -> list:
         """Los puntos de un PNJ (>0) u objeto del mundo (<0) en los continentes."""
@@ -254,6 +328,60 @@ class Mundo:
     def banderas(self, npc) -> int:
         i = self.info.get(npc)
         return int(i[3] or 0) if i else 0
+
+    # -- dónde cazar (1.5.6, G5) -----------------------------------------------
+    def _rejilla_caza(self):
+        """Las criaturas normales que se cazan (rango 0, sin banderas de servicio, de ningún
+        lado, no alimañas ni de un suceso) por celdas de CAZA_CELDA yd."""
+        if getattr(self, "_caza", None) is not None:
+            return self._caza
+        rej = defaultdict(list)
+        for npc, pts in self.pnj.items():
+            i = self.info.get(npc)
+            if not i or int(i[0] or 0) != 0 or int(i[3] or 0) != 0 or npc in self.suceso:
+                continue
+            if len(i) > 7 and int(i[7] or 0) != 0:
+                continue
+            if len(i) > 8 and int(i[8] or 0) == 8:
+                continue
+            lo, hi = int(i[1] or 0), int(i[2] or 0)
+            if lo < 1:
+                continue
+            for c, x, y in pts:
+                if c in CONTINENTES:
+                    rej[(c, int(x // CAZA_CELDA), int(y // CAZA_CELDA))].append((x, y, lo, hi))
+        self._caza = rej
+        return rej
+
+    def lugar_caza(self, pos, L):
+        """-> (c, x, y, radio, (nivel bajo, nivel alto)) del grupo más denso de criaturas de tu
+        nivel (de L-1 a L+2) cerca de pos, o None."""
+        rej = self._rejilla_caza()
+        c, x0, y0 = pos
+        gx0, gy0 = int(x0 // CAZA_CELDA), int(y0 // CAZA_CELDA)
+        for alcance in CAZA_YD:
+            r = alcance // CAZA_CELDA + 1
+            mejor = None
+            for i in range(gx0 - r, gx0 + r + 1):
+                for j in range(gy0 - r, gy0 + r + 1):
+                    if not rej.get((c, i, j)):
+                        continue
+                    pts = [p for a in (-1, 0, 1) for b in (-1, 0, 1) for p in rej.get((c, i + a, j + b), ())
+                           if p[2] <= L + 2 and p[3] >= L - 1]
+                    if len(pts) < CAZA_MIN:
+                        continue
+                    cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+                    d = math.hypot(cx - x0, cy - y0)
+                    if d > alcance:
+                        continue
+                    s = len(pts) / (1 + d / 1000)
+                    if mejor is None or s > mejor[0] + 1e-9:
+                        rad = sorted(math.hypot(p[0] - cx, p[1] - cy) for p in pts)[len(pts) // 2]
+                        mejor = (s, (c, round(cx, 1), round(cy, 1), int(max(40, min(250, rad))),
+                                     (min(p[2] for p in pts), max(p[3] for p in pts))))
+            if mejor:
+                return mejor[1]
+        return None
 
     # -- zonas: el mapa de un punto, por las misiones de los PNJ de alrededor --
     def _etiquetas(self):
@@ -353,7 +481,46 @@ def xp_muerte(L, M) -> float:
 # ---------------------------------------------------------------------------
 class Mision:
     __slots__ = ("sin_flecha", "id", "m", "nivel", "min", "dador", "pdador", "receptor", "preceptor", "objetivos", "partes",
-                 "muertes", "xp", "evento", "zona")
+                 "muertes", "xp", "evento", "zona", "zonas_obj", "nivel_obj")
+
+
+FOREVER_Q = 30000  # las misiones propias de Forever (no están en las bases: las aprende Alfa en el juego)
+
+
+def lugar_aprendido(m, k):
+    """1.5.6 (F1): el lugar aprendido del objetivo k de una misión (la marca del juego):
+    misiones[q].zonas = { "<k>": [[c, x, y], ...] } (tools/aprende.py; "0" vale para todos) o
+    misiones[q].lugares_obj = [[c, x, y, r], ...] (uno por objetivo; uno solo vale para todos).
+    -> (c, x, y, r) | None"""
+    z = m.get("zonas")
+    if isinstance(z, dict) and z:
+        # (tools/aprende.py, equipo forever: «zonas» = { "<k>": [[c, x, y], ...] }; "0" = la zona
+        # donde el mapa del juego pone sus objetivos, vale para todos): el centro de esos puntos
+        pts = z.get(str(k)) or z.get(k) or z.get("0") or z.get(0)
+        pts = [p for p in pts or () if isinstance(p, (list, tuple)) and len(p) >= 3]
+        if pts:
+            c0 = int(pts[0][0])
+            pts = [p for p in pts if int(p[0]) == c0]
+            cx, cy = sum(float(p[1]) for p in pts) / len(pts), sum(float(p[2]) for p in pts) / len(pts)
+            r = max(math.hypot(float(p[1]) - cx, float(p[2]) - cy) for p in pts)
+            return (c0, round(cx, 1), round(cy, 1), int(max(60, min(150, r + 30)))) if c0 in CONTINENTES else None
+    v = m.get("lugares_obj")
+    if isinstance(v, dict):
+        v = v.get(str(k)) or v.get(k)
+        v = [v] if v else None
+    if not isinstance(v, list) or not v:
+        return None
+    p = v[k - 1] if len(v) >= k else v[0]
+    if not (isinstance(p, (list, tuple)) and len(p) >= 3):
+        return None
+    try:
+        c, x, y = int(p[0]), round(float(p[1]), 1), round(float(p[2]), 1)
+        r = int(p[3]) if len(p) > 3 and p[3] else 60
+    except (TypeError, ValueError):
+        return None
+    if c not in CONTINENTES:
+        return None
+    return (c, x, y, max(15, min(150, r)))
 
 
 class Plan:
@@ -377,6 +544,21 @@ class Plan:
                     self.misiones[q] = r
             else:
                 self.fuera[r] += 1
+        # 1.5.6 (G1): fuera las que no dan experiencia y no abren otra de la ruta (las entregas
+        # del esfuerzo de guerra de AQ, «trae 20 barras…»): se repite hasta que no quede ninguna
+        while True:
+            abre = set()
+            for mi in list(self.misiones.values()) + list(self.clase.values()):
+                m = mi.m
+                for a in list(m.get("antes") or ()) + [b for g in m.get("antes_una") or () for b in g] + list(m.get("activa_antes") or ()):
+                    abre.add(abs(a))
+            # (las de Forever aprendidas no traen su experiencia: se quedan)
+            sin = [q for q, mi in self.misiones.items() if mi.xp <= 0 and q not in abre and q < FOREVER_Q]
+            if not sin:
+                break
+            for q in sin:
+                del self.misiones[q]
+                self.fuera["sin experiencia y no abre otra"] += 1
         # exclusivas (ExclusiveGroup > 0): hecha una, fuera las otras
         self.grupo = defaultdict(list)
         for q, mi in self.misiones.items():
@@ -389,10 +571,10 @@ class Plan:
         w = self.w
         f = w.obj.get(item) or {}
         ok = lambda p: p[0] == c if c is not None else True  # noqa: E731
-        caen = [(npc, pct) for npc, pct in f.get("pnj", []) if w.rango(npc) == 0 and pct >= 5
+        caen = [(npc, pct) for npc, pct in f.get("pnj", []) if w.rango(npc) == 0 and pct >= 5 and npc not in w.suceso
                 and any(ok(p) for p in w.puntos(npc))]
-        objs = [go for go, pct in f.get("obj", []) if any(ok(p) for p in w.puntos(-go))]
-        vende = [v for v in f.get("vende", []) if self._de_mi_lado(v) and any(ok(p) for p in w.puntos(v))]
+        objs = [go for go, pct in f.get("obj", []) if -go not in w.suceso and any(ok(p) for p in w.puntos(-go))]
+        vende = [v for v in f.get("vende", []) if v not in w.suceso and self._de_mi_lado(v) and any(ok(p) for p in w.puntos(v))]
         if caen:
             mejor = max(pct for _, pct in caen)
             usados = [npc for npc, pct in caen if pct >= mejor * 0.5]
@@ -404,6 +586,40 @@ class Plan:
         if vende:
             return sorted({p for v in vende for p in w.puntos(v) if ok(p)}), None
         return None
+
+    def _forever_sin_lugar(self, mi, m, k, c) -> bool:
+        """1.5.6 (F1): un objetivo de una misión de Forever (aprendida en el juego) del que
+        no se sabe a quién matar ni de dónde sale lo que pide: con el lugar de su objetivo
+        aprendido (la marca del juego: misiones[q].lugares_obj = [[c, x, y, r], ...], uno por
+        objetivo en su orden, yardas del mundo; uno solo vale para todos), la flecha va ahí;
+        sin él, «Completa…» sin lugar propio (en el juego, la marca de tu registro). -> True"""
+        lug = lugar_aprendido(m, k)
+        if lug and lug[0] == c:
+            mi.objetivos.append((k, [lug[:3]]))
+            mi.zonas_obj[k] = lug
+        else:
+            mi.sin_flecha = True
+        return True
+
+    def _dado_en_cadena(self, q, item) -> bool:
+        """¿El objeto lo da (al aceptarla o de premio) una misión de la cadena de q (sus previas,
+        hasta el principio) o una que se lleva a la vez? 1.5.6 (G7): si lo da otra cadena, esta
+        misión no tiene cómo hacerse."""
+        w = self.w
+        cadena, pila = set(), [q]
+        while pila:
+            x = pila.pop()
+            mx = w.q.get(x) or {}
+            for a in list(mx.get("antes") or ()) + [b for g in mx.get("antes_una") or () for b in g] + list(mx.get("activa_antes") or ()):
+                a = abs(a)
+                if a not in cadena:
+                    cadena.add(a)
+                    pila.append(a)
+        for x in cadena:
+            mx = w.q.get(x) or {}
+            if item in (mx.get("entrega_obj") or ()) or item in (mx.get("recompensas") or [])[::2]:
+                return True
+        return False
 
     def _de_mi_lado(self, ref) -> bool:
         if ref < 0:
@@ -433,6 +649,8 @@ class Plan:
             return "repetible"
         if m.get("limite") or m.get("oficio"):
             return "con tiempo o de oficio"
+        if q in w.q_suceso:
+            return "de un suceso del calendario"
         if not m.get("fin") or not (m.get("inicio") or m.get("con_objeto")):
             return "sin quien la dé o la reciba"
         nivel = m.get("nivel") or 0
@@ -441,8 +659,11 @@ class Plan:
         mi = Mision()
         mi.id, mi.m, mi.nivel, mi.min = q, m, nivel, max(1, m.get("min") or 1)
         mi.sin_flecha = False
-        dadores = [(ref, p) for ref in m.get("inicio") or () if ref not in w.fiesta and self._de_mi_lado(ref)
-                   for p in w.puntos(ref)]
+        mi.zonas_obj = {}
+        dadores = [(ref, p) for ref in m.get("inicio") or () if ref not in w.fiesta and ref not in w.suceso
+                   and self._de_mi_lado(ref) for p in w.puntos(ref)]
+        if not dadores and m.get("inicio") and all(ref in w.suceso for ref in m["inicio"]):
+            return "de un suceso del calendario"
         if not dadores and not m.get("inicio"):
             # la empieza un objeto que suelta un PNJ (o sale de un cofre): «dador» 0 = el objeto
             pts = self._fuentes(m["con_objeto"][0], None)
@@ -455,9 +676,11 @@ class Plan:
             pass
         mi.dador, mi.pdador = min(dadores, key=lambda r: (dist(r[1], self.inicio) if r[1][0] == self.inicio[0] else 1e8, r))
         c = mi.pdador[0]
-        receptores = [(ref, p) for ref in m["fin"] if ref not in w.fiesta and self._de_mi_lado(ref)
-                      for p in w.puntos(ref)]
+        receptores = [(ref, p) for ref in m["fin"] if ref not in w.fiesta and ref not in w.suceso
+                      and self._de_mi_lado(ref) for p in w.puntos(ref)]
         if not receptores:
+            if all(ref in w.suceso for ref in m["fin"]):
+                return "de un suceso del calendario"
             return "se entrega con otro lado o sin lugar"
         # objetivos
         lst = m.get("objetivos") or []
@@ -468,6 +691,16 @@ class Plan:
             t, ref, n = lst[i], lst[i + 1], max(1, lst[i + 2] or 1)
             k += 1
             if t == 1:
+                if ref in w.suceso:
+                    return "de un suceso del calendario"
+                if ref <= 0 or not w.puntos(ref):
+                    # 1.5.6 (F1): una misión de Forever aprendida en el juego: Forever no dice
+                    # a quién hay que matar (id 0). Con la zona de su objetivo aprendida (la marca
+                    # del juego), ahí va la flecha; sin ella, «Completa…» sin lugar propio: en el
+                    # juego la flecha sale de la marca de tu registro (P.DelJuego).
+                    if q >= FOREVER_Q and self._forever_sin_lugar(mi, m, k, c):
+                        continue
+                    return "objetivo sin lugar"
                 if w.rango(ref) != 0:
                     return "élite o raro"
                 pts = [p for p in w.puntos(ref) if p[0] == c]
@@ -478,23 +711,31 @@ class Plan:
             elif t == 2:
                 if ref in entrega:
                     continue
-                r = self._fuentes(ref, c, n)
+                r = self._fuentes(ref, c, n) if ref > 0 else None
                 if not r:
-                    if ref in w.dado:
+                    if q >= FOREVER_Q and self._forever_sin_lugar(mi, m, k, c):
+                        continue
+                    if ref in w.dado and self._dado_en_cadena(q, ref):
                         continue  # (lo da otra misión de la cadena: no tiene lugar propio)
                     if not (w.obj.get(ref) or {}).get("pnj") and not (w.obj.get(ref) or {}).get("obj") and not (w.obj.get(ref) or {}).get("vende"):
                         # (sale de un hechizo o de un guion: usar un objeto en algún lugar; la
                         # flecha no sabe dónde, la misión lo dice) -> sin lugar propio, a propósito
                         mi.sin_flecha = True
                         continue
+                    # 1.5.6 (G7): antes un objeto que da otra misión (de otra cadena) dejaba la
+                    # misión sin «hacer»: la guía pedía entregarla sin decir cómo (1126, 1261, 3506)
                     return "objeto sin fuente"
                 pts, muertes = r
                 if muertes:
                     mi.muertes.append((k, muertes[0], muertes[1]))
                 mi.objetivos.append((k, pts))
             elif t == 3:
-                pts = [p for p in w.puntos(-ref) if p[0] == c]
+                if -ref in w.suceso:
+                    return "de un suceso del calendario"
+                pts = [p for p in w.puntos(-ref) if p[0] == c] if ref > 0 else []
                 if not pts:
+                    if q >= FOREVER_Q and self._forever_sin_lugar(mi, m, k, c):
+                        continue
                     return "objeto del mundo sin lugar"
                 mi.objetivos.append((k, pts))
         mi.evento = None
@@ -535,7 +776,10 @@ class Jugador:
         self.nodos = set()
         self.hogar = None  # (npc, punto)
         self.piedra_t = -1e9
-        self.compromiso = 0  # nivel hasta el que no se cambia de continente
+        # nivel hasta el que no se cambia de continente; 1.5.6 (G3): también el primer cruce
+        # espera BANDA niveles (antes 0: el enano cruzaba a Teldrassil al nivel 5)
+        self.compromiso = 1 + BANDA
+        self._lote = (None, ())
         self.estirar = False  # en el tramo, lo de este continente hasta ESTIRAR niveles más arriba
         self.cazado = 0      # niveles cazados desde el último cruce (para no cruzar)
         self.acciones = []
@@ -590,6 +834,23 @@ class Jugador:
                     if mejor is None or tt < mejor[0]:
                         mejor = (tt, t, e2)
         return mejor
+
+    def _cosas_cerca(self, b) -> int:
+        """Cuántas cosas por hacer (entregar, objetivos, aceptar) hay a LOTE_YD de b; la lista se
+        arma una vez por estado del jugador (no por cada punto que se mira)."""
+        clave = (len(self.acciones), len(self.registro), self.L, self.estirar)
+        if self._lote[0] != clave:
+            self._lote = (clave, [p for _, _, _, p in self.tareas() + self.aceptables()])
+        return sum(1 for p in self._lote[1] if p[0] == b[0] and dist(p, b) <= LOTE_YD)
+
+    def costo(self, a, b) -> float:
+        """El tiempo para ELEGIR a dónde ir (no para contarlo). 1.5.6 (G3, «lote»): ir lejos (más
+        de LOCAL_S) por menos de LOTE_N cosas pesa LOTE_PESO veces, salvo con el registro casi
+        lleno; así no se cruza el mapa por una misión."""
+        t = self.tiempo(a, b)
+        if t > LOCAL_S and len(self.registro) < MAX_REGISTRO - 2 and self._cosas_cerca(b) < LOTE_N:
+            t *= LOTE_PESO
+        return t
 
     def tiempo(self, a, b) -> float:
         if a[0] == b[0]:
@@ -695,11 +956,17 @@ class Jugador:
             return False
         arriba = 1 if self.L < 10 else (2 if self.L < 20 else ARRIBA)
         gris_min = GRIS_MIN
-        if self.estirar and self.L >= 20 and mi.pdador[0] == self.pos[0]:
+        if self.L < INICIO_HASTA and dist(mi.pdador, self.p.inicio) > INICIO_YD:
+            # 1.5.6 (G3): la primera hora en la tierra de tu raza (el orco no camina a Mulgore al 4)
+            return False
+        if self.estirar and self.L >= INICIO_HASTA and mi.pdador[0] == self.pos[0]:
             # (en el tramo y sin nada más aquí: un poco más arriba y lo que quedó atrás)
             arriba += ESTIRAR
             gris_min = GRIS_ESTIRADO
         if mi.nivel > self.L + arriba or factor_mision(self.L, mi.nivel) < gris_min:
+            return False
+        if mi.muertes and max(nv for _, nv, _ in mi.muertes) > self.L + PELIGRO:
+            # 1.5.6 (G6): lo que hay que matar es de 4+ niveles arriba: espera a que subas
             return False
         m = mi.m
         for a in m.get("antes") or ():
@@ -717,7 +984,7 @@ class Jugador:
         return q in self.registro and not self.registro[q]
 
     def accion(self, tipo, num, **k):
-        k.update(tipo=tipo, num=num, nivel=self.L, pos=k.get("lugar") or self.pos)
+        k.update(tipo=tipo, num=num, nivel=self.L, pos=k.get("lugar") or self.pos, t=self.t)
         self.acciones.append(k)
 
     def llegar(self):
@@ -779,7 +1046,7 @@ class Jugador:
             for k, nv, n in mi.muertes:
                 if k in aqui:
                     self.ganar(n * xp_muerte(self.L, nv), "muertes")
-                    self.t += n * POR_MUERTE_S
+                    self.t += n * POR_MUERTE_S * (1 + PELIGRO_COSTO * max(0.0, nv - self.L))
         if hechos:
             self.accion("H", 0, hechos=hechos)
         return bool(hechos)
@@ -850,7 +1117,7 @@ class Jugador:
             # llevas en el registro y se hace por ahí
             valor = (sum(self.valor(o) for o in juntas) + 0.5 * sum(self.valor(o) for o in region)
                      + 0.5 * sum(o.xp for o, p in pendientes if dist(p, mi.pdador) <= REGION_YD))
-            costo = self.tiempo(self.pos, mi.pdador) + 90 * len(juntas) + 45 * len(region) + 300
+            costo = self.costo(self.pos, mi.pdador) + 90 * len(juntas) + 45 * len(region) + 300
             s = valor / costo
             if mejor is None or s > mejor[0] + 1e-9:
                 mejor = (s, mi)
@@ -861,12 +1128,21 @@ class Jugador:
         return mejor[1] if mejor else None
 
     def cazar(self):
-        """Nada para tu nivel: a cazar hasta el siguiente."""
+        """Nada para tu nivel: a cazar hasta el siguiente. 1.5.6 (G5): en el grupo de criaturas
+        normales de tu nivel más denso cerca de donde estás (el paso lleva su lugar y la flecha
+        va ahí); sin uno cerca, como antes (sin lugar)."""
         objetivo = self.L + 1
+        lugar = self.w.lugar_caza(self.pos, self.L)
+        if lugar:
+            self.ir(lugar[:3])
         falta = self.w.xp_nivel[self.L] - self.X
         por = xp_muerte(self.L, self.L) * MARGEN
-        self.t += falta / max(1, por) * 30
-        self.accion("S", objetivo)
+        dur = falta / max(1, por) * 30
+        self.t += dur
+        if lugar:
+            self.accion("S", objetivo, lugar=lugar[:3], radio=lugar[3], niveles=lugar[4], dur=dur)
+        else:
+            self.accion("S", objetivo, dur=dur)
         self.ganar(falta / MARGEN + 1, "caza")
 
     def jugar(self):
@@ -878,7 +1154,7 @@ class Jugador:
             ts = self.tareas() + self.aceptables()
             cercanas = []
             for peso, tipo, q, p in ts:
-                tt = self.tiempo(self.pos, p)
+                tt = self.costo(self.pos, p)
                 if tt <= LOCAL_S or tipo != "A":
                     cercanas.append((tt * peso, tipo != "E", q, tipo, p, tt))
             locales = [c for c in cercanas if c[5] <= LOCAL_S]
@@ -905,7 +1181,7 @@ class Jugador:
                         continue
                 else:
                     # ¿lo que llevas queda de camino? si no, al pueblo nuevo
-                    if aca and min(aca)[5] <= self.tiempo(self.pos, mi.pdador) + 120:
+                    if aca and min(aca)[5] <= self.costo(self.pos, mi.pdador) + 120:
                         _, _, q, tipo, p, _ = min(aca)
                     else:
                         self.ir(mi.pdador)
@@ -974,10 +1250,11 @@ def con_clase(j: Jugador) -> list:
                 continue
             puestas.add(q)
             k = m["clases"]
-            out.append(dict(tipo="A", num=q, ref=mi.dador, lugar=mi.pdador, nivel=L, pos=mi.pdador, clases=k, opcional=True))
+            ta = a.get("t", 0)
+            out.append(dict(tipo="A", num=q, ref=mi.dador, lugar=mi.pdador, nivel=L, pos=mi.pdador, clases=k, opcional=True, t=ta))
             if mi.partes:
-                out.append(dict(tipo="H", num=0, hechos=[(q, None)], nivel=L, pos=mi.partes[0][1], clases=k, opcional=True))
-            out.append(dict(tipo="E", num=q, ref=mi.receptor, lugar=mi.preceptor, nivel=L, pos=mi.preceptor, clases=k, opcional=True))
+                out.append(dict(tipo="H", num=0, hechos=[(q, None)], nivel=L, pos=mi.partes[0][1], clases=k, opcional=True, t=ta))
+            out.append(dict(tipo="E", num=q, ref=mi.receptor, lugar=mi.preceptor, nivel=L, pos=mi.preceptor, clases=k, opcional=True, t=ta))
     return out
 
 
@@ -1017,6 +1294,12 @@ def tokens(a, plan: Plan) -> list:
                 s += "." + ",".join(str(k) for k in partes)
             if mi and mi.evento:
                 s += lugar_txt(mi.evento[:3], mi.evento[3])
+            elif mi and mi.zonas_obj:
+                # 1.5.6 (F1): la zona aprendida del objetivo de una misión de Forever
+                ks = list(partes) if partes else sorted(mi.zonas_obj)
+                z = mi.zonas_obj.get(ks[0])
+                if z and len({mi.zonas_obj.get(x) for x in ks}) == 1:
+                    s += lugar_txt(z[:3], z[3])
             out.append(s + mods(a, plan))
         return out
     if t == "I":
@@ -1030,18 +1313,24 @@ def tokens(a, plan: Plan) -> list:
     if t == "T":
         return ["T0?"]
     if t == "S":
+        # 1.5.6 (G5): «v» = los niveles de las criaturas de ahí; «=» = dónde cazar
+        if a.get("lugar"):
+            lo, hi = a["niveles"]
+            return [f"S{a['num']}v{lo},{hi}{lugar_txt(a['lugar'], a['radio'])}"]
         return [f"S{a['num']}"]
     return []
 
 
 def lineas(acciones, plan: Plan, w: Mundo) -> list:
-    """[(zona, nivel, línea)] juntando lo del mismo lugar en una línea."""
+    """[(zona, nivel, línea, t, caza)] juntando lo del mismo lugar en una línea. 1.5.6 (G4): t =
+    el segundo del plan en que termina el paso; caza = los segundos de cazar que trae."""
     out = []
     grupo, gpos, gtipo = [], None, None
     def cerrar():
         nonlocal grupo
         if grupo:
-            out.append((grupo[0][0], grupo[0][1], " ".join(tok for g in grupo for tok in g[2])))
+            out.append((grupo[0][0], grupo[0][1], " ".join(tok for g in grupo for tok in g[2]),
+                        max(g[5] for g in grupo), sum(g[6] for g in grupo)))
         grupo = []
     for a in acciones:
         if a["tipo"] == "Z":
@@ -1056,7 +1345,7 @@ def lineas(acciones, plan: Plan, w: Mundo) -> list:
         if not junto:
             cerrar()
             gpos, gtipo = a["pos"], clase
-        grupo.append((z, a["nivel"], toks, a["tipo"], a["num"]))
+        grupo.append((z, a["nivel"], toks, a["tipo"], a["num"], a.get("t") or 0.0, a.get("dur") or 0.0))
     cerrar()
     return out
 
@@ -1065,7 +1354,8 @@ def partir(filas, raza_corto, fac) -> list:
     """Guías de ~10 niveles: corta en el primer cambio de zona tras cada corte."""
     guias, actual, cortes = [], [], list(CORTES)
     zona_ant = None
-    for z, nivel, l in filas:
+    t_ant = 0.0
+    for z, nivel, l, t_fin, caza in filas:
         if cortes and nivel >= cortes[0] and actual and (z != zona_ant or nivel >= cortes[0] + 2):
             guias.append(actual)
             actual = []
@@ -1075,7 +1365,9 @@ def partir(filas, raza_corto, fac) -> list:
         if z != zona_ant and z:
             actual.append(("Z", z, nivel))
             zona_ant = z
-        actual.append(("paso", nivel, l))
+        # 1.5.6 (G4): los segundos que el plan le da a este paso (viaje incluido) y de caza
+        actual.append(("paso", nivel, l, max(0.0, t_fin - t_ant), caza))
+        t_ant = max(t_ant, t_fin)
     if actual:
         guias.append(actual)
     out = []
@@ -1092,6 +1384,19 @@ def partir(filas, raza_corto, fac) -> list:
             else:
                 zonas[zc] += 1
         zona = max(sorted(k for k in zonas if k), key=lambda k: zonas[k], default=None)
+        # 1.5.6 (G3): el nombre es la zona del primer tercio (sin capitales): la guía del enano
+        # ya no se titula por lo que hace al final («Teldrassil · 1-10»)
+        tercio, zc, n_pasos = defaultdict(int), None, 0
+        for x in g:
+            if x[0] == "Z":
+                zc = x[1]
+            else:
+                n_pasos += 1
+                if n_pasos <= max(1, len(pasos) // 3) and zc and zc not in CIUDADES:
+                    tercio[zc] += 1
+        if tercio:
+            zona = max(sorted(tercio), key=lambda k: tercio[k])
+        segundos = [round(x[3]) for x in pasos]
         texto = []
         for x in g:
             if x[0] == "Z":
@@ -1099,7 +1404,8 @@ def partir(filas, raza_corto, fac) -> list:
             else:
                 texto.append(x[2])
         out.append({"id": f"{fac.lower()}/{raza_corto}/{n}", "desde": desde, "hasta": max(desde + 1, hasta if hasta < 60 else 60),
-                    "zona": zona, "texto": "\n".join(texto), "pasos": len(pasos)})
+                    "zona": zona, "texto": "\n".join(texto), "pasos": len(pasos), "segundos": segundos,
+                    "minutos": round(sum(segundos) / 60), "caza": round(sum(x[4] for x in pasos) / 60)})
     for i, g in enumerate(out):
         g["siguiente"] = out[i + 1]["id"] if i + 1 < len(out) else None
         g["tramo"] = TRAMO(g["desde"])
@@ -1212,7 +1518,8 @@ def escribir_todo(rs) -> dict:
     for r in unidas:
         for g in r["guias"]:
             paq = paquete(r["faccion"], g["tramo"])
-            filas.append((g["id"], paq, r["faccion"], r["raza"], g["desde"], g["hasta"], g["zona"], g["siguiente"]))
+            filas.append((g["id"], paq, r["faccion"], r["raza"], g["desde"], g["hasta"], g["zona"], g["siguiente"],
+                          g.get("minutos") or 0, g.get("caza") or 0))
             por_paquete[paq].append((r, g))
     tam = {}
     for paq in sorted(por_paquete):
@@ -1228,9 +1535,13 @@ def escribir_todo(rs) -> dict:
                 archivos.append(nombre)
                 actual, n = [], n + 1
         for r, g in por_paquete[paq]:
+            # 1.5.6 (G4): los segundos que el plan le da a cada paso (en orden, uno por línea de paso),
+            # para el «≈ X h» de lo que falta (Hora.lua); y los minutos de toda la guía y de caza
+            seg = ",".join(str(int(s)) for s in g.get("segundos") or ())
             bloque = (f'G.Registrar({{ id = {lua_str(g["id"])}, esquema = {ESQUEMA}, faccion = "{r["faccion"]}", razas = {lua_str(r["raza"])}, '
                       f'niveles = {{ {g["desde"]}, {g["hasta"]} }}, zona = {g["zona"] or "nil"}, categoria = "nivel", '
-                      f'siguiente = {lua_str(g["siguiente"])}, pasos = [[\n{g["texto"]}\n]] }})\n')
+                      f'siguiente = {lua_str(g["siguiente"])}, minutos = {g.get("minutos") or 0}, caza = {g.get("caza") or 0}, '
+                      f'segundos = "{seg}", pasos = [[\n{g["texto"]}\n]] }})\n')
             if actual and sum(len(x.encode()) for x in actual) + len(bloque.encode()) > ARCHIVO_TOPE - 600:
                 volcar()
             actual.append(bloque)
@@ -1245,9 +1556,10 @@ def escribir_todo(rs) -> dict:
         tam[paq] = sum(f.stat().st_size for f in carpeta.glob("Pasos*.lua"))
     # el catálogo (siempre cargado)
     cuerpo = []
-    for gid, paq, fac, raza, desde, hasta, zona, sig in filas:
-        cuerpo.append(f'\t{{ {lua_str(gid)}, "{paq}", "{fac}", "{raza}", nil, {desde}, {hasta}, {zona or "nil"}, "nivel", {lua_str(sig)} }},\n')
-    texto = (CABECERA.format(que="el catálogo de las guías de subir de nivel (se lee al entrar; los pasos van a pedido)") + "-- El catálogo: una fila por guía (id, paquete, facción, razas, clases, desde, hasta, zona, categoría, siguiente).\n"
+    for gid, paq, fac, raza, desde, hasta, zona, sig, minutos, caza in filas:
+        cuerpo.append(f'\t{{ {lua_str(gid)}, "{paq}", "{fac}", "{raza}", nil, {desde}, {hasta}, {zona or "nil"}, "nivel", {lua_str(sig)}, {minutos}, {caza} }},\n')
+    texto = (CABECERA.format(que="el catálogo de las guías de subir de nivel (se lee al entrar; los pasos van a pedido)") + "-- El catálogo: una fila por guía (id, paquete, facción, razas, clases, desde, hasta, zona, categoría, siguiente,\n"
+             "-- minutos que planea el generador para toda la guía y cuántos de ellos son de caza; 1.5.6).\n"
              "local G = AlfaGuia if not (G and G.Catalogo) then return end\n"
              f"G.Catalogo({ESQUEMA}, {{\n" + "".join(cuerpo) + "})\n")
     escribir(CATALOGO / "Catalogo.lua", texto)
@@ -1282,14 +1594,16 @@ def leer_generado():
     if not cat.exists():
         return None, {}
     filas = {}
-    for m in re.finditer(r'\{ "([^"]+)", "([^"]+)", "([AH])", "([^"]+)", nil, (\d+), (\d+), (\w+), "nivel", (nil|"[^"]*") \}',
+    for m in re.finditer(r'\{ "([^"]+)", "([^"]+)", "([AH])", "([^"]+)", nil, (\d+), (\d+), (\w+), "nivel", (nil|"[^"]*")(?:, (\d+), (\d+))? \}',
                          cat.read_text(encoding="utf-8")):
         filas[m.group(1)] = {"paquete": m.group(2), "faccion": m.group(3), "raza": m.group(4), "desde": int(m.group(5)),
-                             "hasta": int(m.group(6)), "siguiente": None if m.group(8) == "nil" else m.group(8).strip('"')}
+                             "hasta": int(m.group(6)), "siguiente": None if m.group(8) == "nil" else m.group(8).strip('"'),
+                             "minutos": int(m.group(9)) if m.group(9) else None}
     textos = {}
     for f in sorted(SRC.glob("Alfa_Guias_*/Pasos*.lua")):
-        for m in re.finditer(r'G\.Registrar\(\{ id = "([^"]+)".*?pasos = \[\[\n(.*?)\n\]\] \}\)', f.read_text(encoding="utf-8"), re.S):
-            textos[m.group(1)] = (f.parent.name, m.group(2))
+        for m in re.finditer(r'G\.Registrar\(\{ id = "([^"]+)"(.*?)pasos = \[\[\n(.*?)\n\]\] \}\)', f.read_text(encoding="utf-8"), re.S):
+            s = re.search(r'segundos = "([\d,]*)"', m.group(2))
+            textos[m.group(1)] = (f.parent.name, m.group(3), [int(x) for x in s.group(1).split(",") if x] if s else None)
     return filas, textos
 
 
@@ -1333,6 +1647,10 @@ def revisar(w: Mundo | None = None) -> list:
         print("GUIAS: sin fuentes/datos/alfa_datos.json no se revisan previas ni niveles")
         return problemas
     w = w or Mundo()
+    abre = defaultdict(set)  # misión -> las que abre (la tienen de previa)
+    for q, m in w.q.items():
+        for a in list(m.get("antes") or ()) + [b for g in m.get("antes_una") or () for b in g] + list(m.get("activa_antes") or ()):
+            abre[abs(a)].add(q)
     # cada cadena (la primera guía de cada raza y facción, siguiendo «siguiente»)
     primeras = [gid for gid, f in filas.items() if f["desde"] <= 1 or gid not in {x["siguiente"] for x in filas.values()}]
     razas = {r: (rid, fac) for rid, r, fac, _ in RAZAS}
@@ -1348,10 +1666,22 @@ def revisar(w: Mundo | None = None) -> list:
         bit = 2 ** (rid - 1) if rid else None
         hechas, registro, nivel, X = set(), set(), 1, 0.0
         caza, cruces = 0.0, 0
+        en_cadena, gid = set(), inicio
+        while gid and gid not in en_cadena:
+            en_cadena.add(gid)
+            gid = filas[gid]["siguiente"]
+        en_cadena = {int(x) for g in en_cadena for x in re.findall(r"(?:^|\s)A(\d+)", textos.get(g, ("", "", None))[1])}
         gid, vistos = inicio, set()
         while gid and gid not in vistos:
             vistos.add(gid)
-            texto = textos.get(gid, ("", ""))[1]
+            texto = textos.get(gid, ("", "", None))[1]
+            seg = textos.get(gid, ("", "", None))[2]
+            n_pasos = sum(1 for x in texto.splitlines() if x.strip() and not x.startswith("Z") and not x.startswith("--"))
+            # 1.5.6 (G4): un número de segundos por paso
+            if seg is None:
+                problemas.append(f"{gid}: sin los segundos del plan (segundos = \"...\")")
+            elif len(seg) != n_pasos:
+                problemas.append(f"{gid}: trae {len(seg)} segundos y {n_pasos} pasos")
             for n, linea in enumerate(texto.splitlines(), 1):
                 if linea.startswith("Z") or linea.startswith("--") or not linea.strip():
                     continue
@@ -1375,6 +1705,11 @@ def revisar(w: Mundo | None = None) -> list:
                         if k:
                             continue  # las de clase: opcionales, no cuentan
                         if letra == "A":
+                            # 1.5.6 (G1): nada de sucesos del calendario ni de lo que no da experiencia
+                            if q in w.q_suceso or (mq.get("inicio") and all(x in w.suceso or x in w.fiesta for x in mq["inicio"])):
+                                problemas.append(f"{gid}:{n}: {q} es de un suceso del calendario (no siempre está)")
+                            if (mq.get("xp") or 0) <= 0 and q < FOREVER_Q and not abre.get(q, set()) & en_cadena:
+                                problemas.append(f"{gid}:{n}: {q} no da experiencia ni abre otra de la ruta")
                             if bit and mq["razas"] and not mq["razas"] & bit:
                                 problemas.append(f"{gid}:{n}: {q} no es para {f['raza']} (máscara {mq['razas']})")
                             fm = ALIANZA if f["faccion"] == "A" else HORDA

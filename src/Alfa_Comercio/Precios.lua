@@ -680,8 +680,21 @@ function M.JuntarReinoSinNombre()
 	end
 	-- Recetas y Encantamiento: solo «TuNombre-?» pasa a «TuNombre-Reino»
 	-- (las de tus otros personajes esperan a que ellos entren).
+	-- 1.5.6 (B2): con el reino supuesto también (N.Reino solo lo supone si en la
+	-- cuenta hay un único reino con tu nombre), si tus recetas no están ya en otro
+	-- reino: antes «TuNombre-?» quedaba para siempre junto al bueno («-?» en Comercio).
 	local yo = M.NombrePersonaje()
-	if yo ~= "?" and seguro then
+	local otroReino = false
+	if not seguro then
+		for _, campo in ipairs({ "recetas", "encantar" }) do
+			for k in pairs(type(d[campo]) == "table" and d[campo] or {}) do
+				local n, r
+				if type(k) == "string" then n, r = k:match("^(.-)%-(.*)$") end
+				if n == yo and r ~= "?" and r ~= real then otroReino = true end
+			end
+		end
+	end
+	if yo ~= "?" and (seguro or not otroReino) then
 		local clave, nueva = yo .. "-?", yo .. "-" .. real
 		for _, campo in ipairs({ "recetas", "encantar" }) do
 			local t = type(d[campo]) == "table" and d[campo] or nil
@@ -735,13 +748,13 @@ function M.Podado() return podado end
 function M.ReiniciarPodado() podado = false end -- para las pruebas
 
 N.AlConectar(function()
-	pcall(M.JuntarSiHace)
+	N.Intentar("comercio.juntar", M.JuntarSiHace)
 	if N.Una then
 		N.Una("comercio.podar", 600, function() M.PodarLuego() end, { fueraDeCombate = true })
 		-- El reino puede llegar después de entrar (GetRealmName vacío al principio).
 		N.Una("comercio.juntarReino", 20, function() pcall(M.JuntarSiHace) end)
 		-- 1.4.9 (O48): los nombres de antes del recetario se van (fuera de combate).
-		N.Una("comercio.compactar", 45, function() if M.CompactarCatalogo then pcall(M.CompactarCatalogo) end end, { fueraDeCombate = true })
+		N.Una("comercio.compactar", 45, function() if M.CompactarCatalogo then N.Intentar("comercio.compactar", M.CompactarCatalogo) end end, { fueraDeCombate = true })
 	end
 	-- 1.4.9 (R63): «Aligerar» de Revisar Alfa (Bienvenida/Diagnostico.lua).
 	if N.Podador then
@@ -754,7 +767,7 @@ N.AlConectar(function()
 end)
 for _, ev in ipairs({ "AUCTION_HOUSE_SHOW", "MERCHANT_SHOW", "MAIL_SHOW" }) do
 	N.Evento(ev, function()
-		pcall(M.JuntarSiHace)
+		N.Intentar("comercio.juntar", M.JuntarSiHace)
 		if ev ~= "MAIL_SHOW" then M.PodarLuego() end
 	end)
 end

@@ -893,7 +893,7 @@ end
 
 function Fi.Pintar()
 	if not (v and v:IsShown()) then return end
-	pcall(Fi.Anotar)
+	N.Intentar("inicio.ficha.anotar", Fi.Anotar)
 	local m = v.margen or ESP.l
 	-- 1.5.0 (UX): el mismo margen a los dos lados (el contenido mide lo útil del
 	-- área desplazable; antes sobraban 30 a la derecha).

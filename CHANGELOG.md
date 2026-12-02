@@ -1,5 +1,125 @@
 # Cambios de Alfa
 
+## 1.5.6 — Se nota al entrar (02/12/2026)
+
+Una versión hecha para que la sientas desde que entras: sin congelones de primera vez, con menos ruido, con guías de nivel que no te mandan a lo imposible, con las mazmorras de Forever aprendidas al jugarlas y con un Alfa más limpio, donde cada cosa se hace de una sola forma. Salió de un análisis a fondo de toda la 1.5.5, con cifras medidas antes y después.
+
+**Español**
+
+*Lo que se siente al entrar*
+- Entregar tu primera misión y hablar con el primer comerciante de la sesión ya no traban el juego (antes, un congelón de 0,1 a 0,2 s cada uno): Alfa trae hecho lo que antes armaba en ese momento.
+- La Enciclopedia abre casi al instante, sin la larga espera de «Preparando…» ni saltitos mientras aprende los nombres; «De dónde sale» aparece en el globo de cada objeto desde que entras. Nueva tecla para abrirla lista para escribir.
+- El mapa de Alfa abre sin tropezones, se reabre al instante y trabaja menos mientras lo tienes abierto.
+- Nada se traba mientras ves la intro del lobo: el mapa a pie se carga después. La ventana de Alfa se prepara sola un rato después de entrar, así que el primer clic abre al instante.
+- Alfa pregunta tu posición una sola vez por cuadro, y la ayuda de rotación deja diez veces menos basura en la pelea: menos trabajo mientras caminas y peleas.
+- Vencer a un jefe nuevo ya no da un saltito.
+
+*Al actualizar*
+- Ya sabes qué cambió: la intro te dice qué versión llegó, Hoy trae arriba una franja con lo nuevo y «Lo nuevo en Alfa» abre las notas de tu versión (antes abría las de la 1.4.0). Ya están también las notas de la 1.4.1 a la 1.5.5.
+
+*Guías de nivel*
+- Ya no te mandan a lo imposible: fuera las misiones de sucesos del calendario (Festival de Invierno, Invasión de la Plaga), las entregas de Ahn'Qiraj y lo que no da experiencia.
+- Tu primera hora se queda en la tierra de tu raza: nadie cruza el mar al nivel 5 ni camina a otra zona al 4.
+- «Ponerte al día»: si abres la guía a medio camino, Alfa salta lo que hiciste por otro lado o ya no puedes hacer, te avisa y puedes deshacerlo.
+- «Llega a nivel N» te dice dónde cazar, con la flecha a criaturas de tu nivel.
+- El tiempo que falta es creíble: en 40-60 ya no dice 7 h donde son 36.
+- La guía evita misiones con enemigos 4 o más niveles arriba de ti hasta que subes, y «Habla con el maestro de vuelo» se da por hecho si ya conoces ese vuelo.
+- Skyborne: en la Isla Zephras la guía no te saca de la isla.
+
+*Forever y mazmorras*
+- Las mazmorras de Forever (Salón de los Señores Feudales, Sitio de Excavación, Ruinas de Lordaeron y Dalaran) ya no salen vacías: mientras las juegas, Alfa aprende sus jefes, su orden, dónde están y lo que sueltan, y te lo enseña la siguiente vez. Tu hermandad lo comparte.
+- Alfa aprende las misiones de Forever que llevas en tu registro (qué piden y dónde se hacen) y conoce las líneas de historia de Forever.
+- Entrar a una mazmorra es una sola tarjeta con sus jefes, lo que hay para ti y lo que te falta; «Antes de entrar» te avisa en la entrada, cuando todavía puedes comprar; «Descubriste a…» dice el nombre del jefe y el final se cuenta una vez.
+- El consejo de cada jefe vuelve a salir, con su nombre. «¿Reiniciar la mazmorra?» ya no sale si caíste y tu grupo sigue adentro.
+
+*Mapa y minimapa*
+- «Limpiar mapa» ya solo limpia el mapa: tu minimapa vuelve a enseñar hierbas y minas, y si ya lo habías usado, Alfa lo arregla sola al entrar (sin tocar lo que apagaste tú).
+- El mapa reparte sus íconos: con hierbas y minería ves las dos, las más cercanas primero.
+- «Lo más usado» enseña lo que de verdad cambias; tu grupo y cada muelle salen una sola vez y el cuadro de un muelle dice cuándo sale el barco.
+
+*Menos ruido*
+- El mismo rincón se anuncia a lo más una vez cada 30 minutos, «Sigue la cadena» sale solo antes de la última misión y el anuncio grande se aparta de tu flecha.
+- Al subir de nivel habla uno solo. Lya en «Acompáñame» ya no repite el objetivo de cada misión, y su aullido respeta los sonidos apagados, la calma y las peleas.
+- Peleas más tranquilas: el aviso para cortar solo suena cuando tu corte está listo, y un tanque pasa de 17 sonidos por minuto a 2. Los avisos del centro ya no se enciman.
+- El recordatorio de tu mejora de clase sale a lo más cada 10 minutos; «¡Repara!» dicho por Lya ya suena; sin «¡Nuevo récord!» en tu primer día. Terminar una guía se festeja otra vez.
+- Hoy ya no se contradice, y ningún aviso dice el número de un objeto: espera su nombre.
+
+*Combate, Curación y La Jauría*
+- Curación: si haces daño (reprensión, feral, mejora, sombras) o tu grupo te da ese papel, el clic izquierdo selecciona y el derecho abre el menú; lo que ya ajustaste no se toca.
+- La piedra de hogar y las recargas de una hora ya no se quedan en la barra de recargas.
+- La página de La Jauría ya no da saltitos al tenerla abierta, y el censo ya no satura a la hermandad cada vez que alguien entra.
+
+*Comercio, Pesca y Comodidades*
+- Una sola venta de grises en todo Alfa, con una sola línea en el chat y «Ver lo que vendí» para recomprar, también tras la venta automática.
+- Un solo «Reponer», y su pregunta ya no se repite si no la contestas.
+- Pesca: al prender el modo sale una sola ventana; su guía es la misma «Pesca 1-300» y lo que se pesca sale de los datos de Alfa (144 capturas, antes 106).
+- Una sola guía por oficio. Comodidades cabe en una pantalla, con secciones plegables, y las líneas de los globos ya se pueden apagar desde Ajustes.
+- Tu personaje ya no sale dos veces y el globo cuenta bien lo que tienes. Alfa quitó de tus archivos datos viejos que nadie usaba (entre ellos nombres de otros jugadores), con respaldo por 14 días (`/alfa limpieza volver`).
+
+*Más pulido*
+- El Discord del pie de la ventana y el de «Acerca de» vuelven a funcionar. «Recargar» ya no está en Hoy ni en las páginas de contenido, y en Ajustes pregunta antes.
+- «Buscar en todo Alfa» también encuentra objetos.
+- `/alfa errores` guarda lo que el juego le bloqueó a Alfa y lo que falló sin avisar, y `/alfa rendimiento` recuerda tus últimas entradas.
+
+**English**
+
+A version made so you feel it from the moment you log in: no first-time freezes, less noise, leveling guides that don't send you to the impossible, Forever's dungeons learned as you play them, and a tidier Alfa where each thing is done one single way. It came from an in-depth review of all of 1.5.5, with numbers measured before and after.
+
+*What you feel when you log in*
+- Turning in your first quest and talking to the first vendor of the session no longer freeze the game (before, a 0.1-0.2 s hitch each): Alfa now ships what it used to build on the spot.
+- The Encyclopedia opens almost instantly, with no long "Preparing…" wait or hitches while it learns names; "Where it comes from" shows in every item tooltip as soon as you log in. New key to open it ready to type.
+- Alfa's map opens without hitches, reopens instantly and does less work while it's open.
+- Nothing stutters during the wolf intro: the walking map loads afterwards. Alfa's window gets ready on its own a little after you log in, so the first click opens it instantly.
+- Alfa asks for your position only once per frame, and the rotation helper leaves ten times less garbage in fights: less work while you walk and fight.
+- Beating a new boss no longer causes a hitch.
+
+*When you update*
+- You know what changed: the intro tells you which version arrived, Today shows a strip with what's new at the top, and "What's new in Alfa" opens your version's notes (it used to open 1.4.0's). The notes for 1.4.1 to 1.5.5 are there too.
+
+*Leveling guides*
+- They no longer send you to the impossible: calendar-event quests (Winter Veil, Scourge Invasion), the Ahn'Qiraj turn-ins and quests that give no experience are gone.
+- Your first hour stays in your race's land: no one crosses the sea at level 5 or walks to another zone at 4.
+- "Catch up": if you open a guide halfway, Alfa skips what you did another way or can no longer do, tells you, and you can undo it.
+- "Reach level N" tells you where to hunt, with the arrow to creatures of your level.
+- The time left is believable: at 40-60 it no longer says 7 h when it's 36.
+- The guide holds off quests with enemies 4 or more levels above you until you level up, and "Talk to the flight master" counts as done if you already know that flight.
+- Skyborne: on Zephras Isle the guide doesn't pull you off the island.
+
+*Forever and dungeons*
+- Forever's dungeons (Hall of Thanes, Excavation Site, Ruins of Lordaeron and Dalaran) are no longer empty: as you play them, Alfa learns their bosses, their order, where they are and what they drop, and shows it to you next time. Your guild shares it.
+- Alfa learns the Forever quests in your log (what they ask for and where) and knows Forever's storylines.
+- Entering a dungeon is a single card with its bosses, what's in it for you and what you're missing; "Before you go in" warns you at the entrance, while you can still shop; "You discovered…" names the boss and the end of a run is told once.
+- Each boss's tip shows up again, with its name. "Reset the dungeon?" no longer shows up if you died and your group is still inside.
+
+*Map and minimap*
+- "Clean map" now only cleans the map: your minimap shows herbs and ore again, and if you had used it before, Alfa fixes it on its own when you log in (without touching what you turned off).
+- The map shares out its icons: with herbalism and mining you see both, closest first.
+- "Most used" shows what you really change; your group and each dock show up only once, and a dock's tooltip tells you when the boat leaves.
+
+*Less noise*
+- The same spot is announced at most once every 30 minutes, "Follow the chain" only shows before the last quest, and the big announcement moves out of your arrow's way.
+- Leveling up gets a single voice. Lya in "Keep me company" no longer repeats each quest's objective, and her howl respects muted sounds, quiet mode and fights.
+- Calmer fights: the interrupt alert only sounds when your interrupt is ready, and a tank goes from 17 sounds a minute to 2. Center-screen alerts no longer overlap.
+- Your class buff reminder shows at most every 10 minutes; "Repair!" said by Lya now makes its sound; no "New record!" on your first day. Finishing a guide is celebrated again.
+- Today no longer contradicts itself, and no alert shows an item's number: it waits for its name.
+
+*Combat, Healing and La Jauría*
+- Healing: if you deal damage (Retribution, Feral, Enhancement, Shadow) or your group gives you that role, left click targets and right click opens the menu; anything you set up is left alone.
+- The hearthstone and hour-long cooldowns no longer sit on the cooldown bar.
+- La Jauría's page no longer stutters while open, and the census no longer floods the guild every time someone logs in.
+
+*Trade, Fishing and Conveniences*
+- One single grey-selling across Alfa, with one chat line and "See what I sold" to buy back, also after the automatic sale.
+- One single "Restock", and its question no longer repeats if you don't answer it.
+- Fishing: turning the mode on opens one window; its guide is the same "Fishing 1-300", and what you can fish comes from Alfa's own data (144 catches, 106 before).
+- One guide per profession. Conveniences fits on one screen with collapsible sections, and the tooltip lines can now be turned off from Settings.
+- Your character no longer shows up twice and tooltips count what you own correctly. Alfa removed old data nobody used from your files (including other players' names), with a 14-day backup (`/alfa limpieza volver`).
+
+*More polish*
+- The Discord icon in the window footer and in "About" work again. "Reload" is gone from Today and the content pages, and in Settings it asks first.
+- "Search all of Alfa" also finds items.
+- `/alfa errores` keeps what the game blocked for Alfa and what failed silently, and `/alfa rendimiento` remembers your last logins.
+
 ## 1.5.5 — La manada precisa (02/12/2026)
 
 Todos los pendientes de la 1.5.1 a la 1.5.4, más una revisión a fondo de lo preciso que es Alfa al guiarte: la flecha, el mapa, el rastreador y los planes ya dicen lo mismo y te llevan a lo más cercano de verdad. Y una guía nueva: Pesca 1-300.

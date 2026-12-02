@@ -437,7 +437,9 @@ local function unir(e, f)
 	-- Su lugar de fábrica: los puntos que tenía al registrarse.
 	if not e.fabrica then
 		local pts = {}
-		local n = f.GetNumPoints and f:GetNumPoints() or 0
+		-- (1.5.6, integración: tonumber; Combate registra «¡Va por tu curandero!» con su marco ya
+		-- hecho y en tools/humo.py un marco simulado no da un número)
+		local n = tonumber(f.GetNumPoints and f:GetNumPoints()) or 0
 		for i = 1, n do pts[#pts + 1] = { f:GetPoint(i) } end
 		e.fabrica = pts
 	end

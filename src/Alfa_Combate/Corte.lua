@@ -186,6 +186,19 @@ function Co.Estado(id, unidad, e, falta, conFalta)
 	return format(L["%s está lista"], nombre), "exito", tecla
 end
 
+-- 1.5.6 (N5): ¿tu corte sirve para ESTE lanzamiento? Listo (o vuelve antes de
+-- que el enemigo termine) y el juego te deja usarlo (actitud, forma, recurso).
+-- falta: lo que le falta (Recargas.Falta; nil = en recarga sin saber cuánto).
+-- Sin ese «sí», el aviso sale en gris y sin sonido: no hay nada que hacer.
+function Co.Listo(x, e, falta)
+	if not e or falta == nil then return false end
+	local usable = M.Legible(M.Llamar(C_Spell and C_Spell.IsSpellUsable, e.id))
+	if usable == false then return false end
+	if falta <= 0.3 then return true end
+	local fin = x and x.fin
+	return type(fin) == "number" and falta < fin - GetTime() or false
+end
+
 local function pintar(x, e)
 	crear()
 	-- 1.3.1: un secreto va tal cual a SetTexture (sin `or`, que lo probaría).
@@ -196,14 +209,24 @@ local function pintar(x, e)
 		f.alfaIcono = e.icono
 		f.Tuyo.Icono:SetTexture(e.icono)
 	end
-	local titulo
-	if not x.seguro then titulo = L["¡Está lanzando!"]
-	elseif x.unidad == "focus" then titulo = L["¡Córtale a tu foco!"]
-	else titulo = L["¡Córtalo!"] end
-	K.Escribir(f.Titulo, titulo)
 	-- 1.3.1: las dos respuestas de Falta; 1.3.2: una sola vez por vuelta.
 	local falta, dur
 	if M.Recargas then falta, dur = M.Recargas.Falta(e.id) end
+	-- 1.5.6 (N5): con tu corte en recarga (o sin poder usarlo) el aviso no
+	-- grita «¡Córtalo!»: dice que está lanzando, en gris, y cuándo vuelve el tuyo.
+	local listo = Co.Listo(x, e, falta)
+	x.listo = listo
+	local titulo
+	if not x.seguro or not listo then titulo = L["¡Está lanzando!"]
+	elseif x.unidad == "focus" then titulo = L["¡Córtale a tu foco!"]
+	else titulo = L["¡Córtalo!"] end
+	K.Escribir(f.Titulo, titulo)
+	if f.alfaListo ~= listo then
+		f.alfaListo = listo
+		K.ColorTexto(f.Titulo, listo and "peligro" or "textoSuave")
+		f.Cuerpo.caja:Estilo({ borde = listo and "peligro" or "linea", alfaBorde = listo and 0.8 or 0.6 })
+		f.Cuerpo.Franja:SetShown(listo)
+	end
 	local linea, tono, tecla = Co.Estado(e.id, x.unidad, e, falta, true)
 	K.Escribir(f.Linea, linea)
 	K.ColorTexto(f.Linea, tono == "exito" and "exito" or "textoSuave")
@@ -247,16 +270,21 @@ function Co.Revisar(empieza)
 	x.desde = nuevo and GetTime() or actual.desde
 	actual = x
 	pintar(x, e)
+	-- 1.5.6 (N5): suena solo si tu corte sirve para este lanzamiento (x.listo,
+	-- de pintar), una vez por lanzamiento: al empezar o en cuanto tu corte
+	-- vuelve antes de que termine. En recarga toda la pelea, ni un sonido.
 	-- 1.3.2: yendo solo en el mundo no suena, salvo que lo pidas (corteSonidoSolo).
-	if nuevo and M.Opt("corteSonido") and (M.Opt("corteSonidoSolo") or M.EnGrupo()) and x.seguro and sonoPara ~= x.desde then
-		sonoPara = x.desde
-		M.Sonar("RAID_WARNING", 8959)
-	-- 1.3.3: en una instancia el juego oculta el hechizo (x.seguro = false): un
-	-- sonido más suave aparte (corteSonidoOculto), que a veces también suena
-	-- con lo que no se puede cortar (el juego no deja saberlo).
-	elseif nuevo and not x.seguro and M.Opt("corteSonido") and M.Opt("corteSonidoOculto") and M.EnInstancia() and sonoPara ~= x.desde then
-		sonoPara = x.desde
-		M.Sonar("MAP_PING", 3175)
+	if x.listo and sonoPara ~= x.desde and M.Opt("corteSonido") then
+		if x.seguro and (M.Opt("corteSonidoSolo") or M.EnGrupo()) then
+			sonoPara = x.desde
+			M.Sonar("RAID_WARNING", 8959)
+		-- 1.3.3: en una instancia el juego oculta el hechizo (x.seguro = false): un
+		-- sonido más suave aparte (corteSonidoOculto), que a veces también suena
+		-- con lo que no se puede cortar (el juego no deja saberlo).
+		elseif not x.seguro and M.Opt("corteSonidoOculto") and M.EnInstancia() then
+			sonoPara = x.desde
+			M.Sonar("MAP_PING", 3175)
+		end
 	end
 	if not reloj then
 		reloj = N.Ticker("combate.corte", 0.2, function()

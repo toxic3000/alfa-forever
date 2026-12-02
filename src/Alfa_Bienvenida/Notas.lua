@@ -79,7 +79,15 @@ M.IR_NOTA = {
 	temporada = function()
 		if N.CorrerComando then K.Llamar(N.CorrerComando, "temporada") end
 	end,
+	-- 1.5.6 (EXP-H1): las notas de la 1.4.1 a la 1.5.6.
+	ficha = function()
+		if N.CorrerComando then K.Llamar(N.CorrerComando, "ficha") else N.Abrir("inicio") end
+	end,
 }
+-- (y cada página por su id: el 3.er campo de un punto también es su módulo en «Lo nuevo para ti»)
+for _, id in ipairs({ "inicio", "rutas", "mundo", "mazmorras", "comercio", "recoleccion", "lya", "bolsas", "comodidades" }) do
+	if not M.IR_NOTA[id] then M.IR_NOTA[id] = function() N.Abrir(id) end end
+end
 
 ---------------------------------------------------------------------------
 -- 1.4.0 (65): «Enséñamelo», el recorrido de lo nuevo. Cierra las notas y,
@@ -448,8 +456,9 @@ function M.CerrarNotas() if v and v:IsShown() then v:Cerrar() end end
 function M.AbrirNotas(n)
 	if not n then
 		-- las de tu versión o, si no tiene, las más nuevas que no pasen de ella
+		-- (1.5.6: la más nueva de verdad, aunque la lista quede en otro orden)
 		for _, x in ipairs(M.NOTAS) do
-			if M.CompararVersion(x.version, M.VERSION_ALFA) <= 0 then n = x break end
+			if M.CompararVersion(x.version, M.VERSION_ALFA) <= 0 and (not n or M.CompararVersion(x.version, n.version) > 0) then n = x end
 		end
 		n = n or M.NOTAS[#M.NOTAS]
 	end
@@ -459,6 +468,7 @@ function M.AbrirNotas(n)
 	if M.MarcarNotasVistas then M.MarcarNotasVistas() end
 	-- 1.3.3: vistas: fuera de lo guardado al entrar y sin su punto en «Lo nuevo».
 	if N.OlvidarAlEntrar then N.OlvidarAlEntrar("bienvenida.novedades") end
+	N.Emitir("ALFA_FRANJA") -- 1.5.6: la franja de Hoy se va (Alfa_Inicio/Franja.lua)
 	local O = N.Ventana
 	if O and O.Repintar then pcall(O.Repintar) end
 	ui.nota = n

@@ -176,22 +176,45 @@ local PORRAS = {
 	"%d misiones y contando. ¡Qué buena caza!",
 }
 
+-- 1.5.6 (N6): el aullido al entregar respeta «Sonidos de Alfa» (y «Solo lo
+-- importante»), la calma y el combate, nunca en mazmorras, y uno cada 30 s como
+-- mucho (antes sonaba siempre: B.Aullar(true) lo forzaba).
+local AULLIDO_CADA = 30
+local aullidoEn = -1e9
+function Di.PuedeAullar()
+	if not N.Get(ID, "aullidoMision") then return false end
+	if InCombatLockdown and InCombatLockdown() then return false end
+	if N.EnCalma and N.EnCalma() then return false end
+	if N.SonidoPermitido and not N.SonidoPermitido(3) then return false end
+	local Cl = N.Cliente
+	if Cl and Cl.EnInstancia and Cl.EnInstancia() then return false end
+	return (GetTime and GetTime() or 0) - aullidoEn >= AULLIDO_CADA
+end
+
 N.Evento("QUEST_TURNED_IN", function()
 	local n = sumar("misiones")
 	local UI = M.UI
 	local combate = InCombatLockdown and InCombatLockdown()
 	if UI and UI.Visible and UI.Visible() and not combate then pcall(UI.Saltar) end
-	if N.Get(ID, "aullidoMision") then
+	if Di.PuedeAullar() then
 		local B = rawget(_G, "AlfaBienvenida")
-		if B and B.Aullar then pcall(B.Aullar, true) end
+		if B and B.Aullar then
+			aullidoEn = GetTime and GetTime() or 0
+			pcall(B.Aullar, true)
+		end
 	end
 	-- 1.2.6: tu récord de misiones en un día (lo dice una vez al día, desde 5).
+	-- 1.5.6 (N8): solo si le ganas a un récord de un día ANTERIOR. El primer día
+	-- con Alfa cada misión era «récord» y a la quinta salía «¡Nuevo récord!».
 	local d = N.DatosPersonaje(ID)
 	local rec = type(d.record) == "table" and d.record or { misiones = 0 }
+	local h = Di.Hoy()
+	if h.recordPrevio == nil then
+		h.recordPrevio = (rec.fecha ~= fecha()) and (tonumber(rec.misiones) or 0) or 0
+	end
 	local nuevo = n > (tonumber(rec.misiones) or 0)
 	if nuevo then d.record = { misiones = n, fecha = fecha() } end
-	local h = Di.Hoy()
-	if nuevo and n >= 5 and not h.recordDicho and (tonumber(rec.misiones) or 0) > 0 and M.Cerebro then
+	if nuevo and n >= 5 and not h.recordDicho and (tonumber(h.recordPrevio) or 0) > 0 and n > h.recordPrevio and M.Cerebro then
 		h.recordDicho = true
 		M.Cerebro.Decir({ importante = true, aullar = true, texto = format(L["¡Nuevo récord: %d misiones en un día! Ni la manada te alcanza."], n) })
 		return

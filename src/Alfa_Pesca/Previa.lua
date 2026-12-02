@@ -14,6 +14,10 @@
 -- «A pescar» es tu clic: te pone la caña elegida (C_Item.EquipItemByName,
 -- fuera de combate, como el menú de equipo de la barra). El cebo lo pone tu
 -- tecla, como siempre.
+-- 1.5.6 (B3): una sola ventana al prender el modo. Esta sale una vez por
+-- sesión, o de nuevo si cambiaron tus cañas o tus cebos (su firma); mientras
+-- se ve, la barra espera (Barra.lua) y la ventanita de metas solo sale con
+-- metas tuyas (Metas.lua).
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -330,15 +334,37 @@ function Pv.APescar()
 end
 
 -- forzar: abrirla aunque pediste no verla (la barra, Ajustes, /alfa pesca antes).
+-- 1.5.6 (B3): la firma de lo que hay para elegir (cañas y cebos que llevas).
+function Pv.Firma()
+	local partes = {}
+	for _, c in ipairs(Pv.Canas()) do partes[#partes + 1] = "c" .. tostring(c.id) end
+	for _, c in ipairs(Pv.Cebos()) do partes[#partes + 1] = "b" .. tostring(c.id) end
+	table.sort(partes)
+	return table.concat(partes, ",")
+end
+local vistaFirma -- la firma con la que ya se vio en esta sesión
+local pendiente = false
+
+local function avisarBarra() if M.Barra and M.Barra.Actualizar then N.LlamarProtegido(M.Barra.Actualizar) end end
+
 function Pv.Abrir(forzar)
+	pendiente = false
 	if enCombate() then return false end
-	if N.Permitido and not N.Permitido() then return false end
-	if not forzar and not (Pv.Preguntar() and Pv.HayQueElegir()) then return false end
-	v = v or crear()
+	if N.Permitido and not N.Permitido() then avisarBarra() return false end
+	if not forzar and not (Pv.Preguntar() and Pv.HayQueElegir()) then avisarBarra() return false end
+	if not v then
+		v = crear()
+		v:HookScript("OnHide", function() avisarBarra() end)
+	end
+	vistaFirma = Pv.Firma()
 	v:Abrir()
 	Pv.Pintar()
+	avisarBarra()
 	return true
 end
+
+-- Se va a abrir (o está abierta): la barra espera.
+function Pv.Tapa() return pendiente or (v ~= nil and v:IsShown()) end
 
 function Pv.Cerrar() if v and v:IsShown() then v:Cerrar() end end
 function Pv.Visible() return v ~= nil and v:IsShown() end
@@ -348,8 +374,11 @@ function Pv.UI() return ui end -- (para las pruebas)
 -- Al abrir el modo pesca (Pesca.lua: M.AbrirModo), un instante después.
 function Pv.AlAbrirModo()
 	if not Pv.Preguntar() or enCombate() then return end
+	-- 1.5.6 (B3): una vez por sesión, salvo que cambien tus cañas o tus cebos.
+	if not Pv.HayQueElegir() or (vistaFirma and vistaFirma == Pv.Firma()) then return end
+	pendiente = true
 	N.Despues(0.2, function()
-		if M.Modo() and not enCombate() then Pv.Abrir() end
+		if M.Modo() and not enCombate() then Pv.Abrir() else pendiente = false avisarBarra() end
 	end)
 end
 

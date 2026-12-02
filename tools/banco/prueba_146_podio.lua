@@ -1,5 +1,7 @@
 -- Prueba de la 1.4.6: el podio de la manada (Alfa_Mazmorras/Podio.lua).
 --
+-- 1.5.6 (N7): el final se cuenta una vez: con la tarjeta del resumen de la vuelta a la vista,
+-- «Ver el podio» va en ella (sin otro aviso); sin la tarjeta, el aviso de siempre.
 -- Al terminar una mazmorra con tu grupo, un aviso chico ofrece «Ver el podio»:
 -- tu manada en 3D con un premio para cada lobo, de lo que dice el medidor del
 -- juego en esa vuelta (lo de antes de entrar se resta). Se revisa:
@@ -101,6 +103,20 @@ local function abierta()
   local v = Po and Po.Ventana and Po.Ventana()
   return v ~= nil and v:IsShown() and true or false
 end
+-- 1.5.6 (N7): el final se cuenta una vez: con la tarjeta del resumen de la vuelta a la
+-- vista, el podio va en ella («Ver el podio») y no en otro aviso. -> el botón | nil, de dónde
+local function botonPodio()
+  local a = avisoPodio()
+  if a and a.acciones and a.acciones[1] and a.acciones[1].texto == "Ver el podio" then
+    return function() a.acciones[1].alClic() end, "aviso"
+  end
+  local Rs = Mz.ResumenVuelta
+  local t = Rs and Rs.Marco and Rs.Marco()
+  if t and t:IsShown() and t.Podio and t.Podio:IsShown() then
+    return function() FIRE(t.Podio, "OnClick", "LeftButton") end, "tarjeta"
+  end
+  return nil
+end
 
 -- La mazmorra y su jefe final.
 local jefe = { id = "639", nombre = "Edwin VanCleef", encuentro = 1059, npc = 639, final = true }
@@ -142,9 +158,10 @@ PASO("el jefe final cae en plena pelea: nada se abre ni sale hasta el fin del co
   combate = false
   FIRE_EVENT("PLAYER_REGEN_ENABLED")
   RUN_TIMERS(8)
-  local a = avisoPodio()
-  REVISA(a and a.acciones and a.acciones[1] and a.acciones[1].texto == "Ver el podio",
-    "al salir de combate no salió el aviso con «Ver el podio»")
+  local boton, de = botonPodio()
+  REVISA(boton ~= nil, "al salir de combate no salió «Ver el podio» (ni aviso ni en la tarjeta de la vuelta)")
+  -- 1.5.6 (N7): una sola voz: si va en la tarjeta del resumen, no sale además su aviso.
+  REVISA(not (de == "tarjeta" and avisoPodio() ~= nil), "el final se contó dos veces: la tarjeta con el podio y además su aviso")
   REVISA(not abierta(), "el podio se abrió solo, sin tu clic")
   REVISA(#enviados == 0, "algo salió al chat del grupo sin tu clic: " .. tostring(enviados[1] and enviados[1][1]))
 end)
@@ -175,10 +192,10 @@ PASO("cada premio va a quien toca", function()
 end)
 
 PASO("con tu clic se abre: modelos 3D a la vista y el ícono de clase de quien está lejos", function()
-  local a = avisoPodio()
-  REVISA(a and a.acciones and type(a.acciones[1].alClic) == "function", "el aviso no trae su botón")
-  if not (a and a.acciones) then return end
-  a.acciones[1].alClic()
+  local boton = botonPodio()
+  REVISA(boton ~= nil, "no hay botón «Ver el podio»")
+  if not boton then return end
+  boton()
   REVISA(abierta(), "el botón «Ver el podio» no abrió el podio")
   local r = Po.Ultimo()
   local fig = Po.Figuras()

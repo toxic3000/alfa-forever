@@ -528,6 +528,13 @@ local function menuGuia(dueno)
 				op[#op + 1] = { valor = function() M.Restablecer.Deshacer() end, texto = L["Deshacer el restablecer"], icono = "ic-cerrar" }
 			end
 		end
+		-- 1.5.6 (G2): ponerte al día (salta lo que ya no puedes hacer en esta guía)
+		if M.AlDia then
+			op[#op + 1] = { valor = function() M.AlDia.Aplicar() end, texto = L["Ponerte al día"], icono = "ic-huella" }
+			if M.AlDia.PuedeDeshacer() then
+				op[#op + 1] = { valor = function() M.AlDia.Deshacer() end, texto = L["Deshacer «Ponerte al día»"], icono = "ic-cerrar" }
+			end
+		end
 		op[#op + 1] = { separador = true }
 	end
 	for i, t in ipairs(tabs or {}) do

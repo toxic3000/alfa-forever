@@ -60,7 +60,10 @@ PASO("3. al entrar, ni los nodos de Recolección ni los índices al revés", fun
   for _, n in ipairs(pidio) do if n == "Alfa_Recoleccion_Nodos" then nodos = true end end
   REVISA(not nodos, "al entrar se cargaron los nodos de Recolección sin que nadie los pidiera")
   local AD = rawget(_G, "AlfaDatos")
-  REVISA(not (AD and AD.IndicesListos and AD.IndicesListos()), "al entrar se armaron los índices al revés de los datos de Alfa")
+  -- (1.5.6, R1: los índices vienen hechos en el paquete y están listos sin costar nada; lo que no
+  -- debe pasar es armarlos en el juego: AD.IndicesArmados cuenta las misiones indexadas aquí)
+  local armados = AD and (AD.IndicesArmados and AD.IndicesArmados() or (AD.IndicesListos and AD.IndicesListos() and 1)) or 0
+  REVISA(armados == 0, "al entrar se armaron los índices al revés de los datos de Alfa (" .. tostring(armados) .. " misiones)")
 end)
 
 PRUEBA_FIN()

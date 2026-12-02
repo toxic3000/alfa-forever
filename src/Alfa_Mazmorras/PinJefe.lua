@@ -310,13 +310,19 @@ function Pj.Validar()
 	return n
 end
 
--- -> lista { { id, pct, mision } } | nil, por qué ("noSe" | "sinBotin" | "sinDatos"), npc
+-- -> lista { { id, pct, mision } } | nil, por qué ("noSe" | "sinBotin" | "sinDatos"), npc, de dónde ("visto" | nil)
+-- 1.5.6 (F4): un jefe sin botín en los datos (las mazmorras de Forever): lo que le viste
+-- soltar tú en tus vueltas (con su %) y lo que vio tu manada (D.BotinVisto).
 function Pj.Botin(pin)
 	local npc = Pj.Npc(pin)
 	if not npc then return nil, "noSe" end
 	local AD = datos()
+	local b = AD and AD.Botin and AD.Botin(npc)
+	if (not b or #b == 0) and D.BotinVisto then
+		local v = D.BotinVisto(npc)
+		if v then return v, nil, npc, "visto" end
+	end
 	if not AD then return nil, "sinDatos", npc end
-	local b = AD.Botin and AD.Botin(npc)
 	if not b or #b == 0 then return nil, "sinBotin", npc end
 	return b, nil, npc
 end
@@ -382,6 +388,7 @@ function Pj.Esperando() return esperando, fallidos end -- (pruebas)
 
 local function porcentaje(o)
 	if o.mision then return L["de misión"] end
+	if o.manada and not o.pct then return L["la manada"] end -- 1.5.6 (F4): lo vio tu manada (sin %)
 	local p = tonumber(o.pct) or 0
 	if p >= 10 or p == floor(p) then return format("%d %%", floor(p + 0.5)) end
 	return format("%.1f %%", p)
@@ -530,8 +537,8 @@ local function pintar()
 	local alto = floor(min(MODELO_ALTO, max(70, tope * 0.35)))
 	panel.Escena:SetHeight(alto)
 	-- El modelo.
-	local lista, porque, npc = Pj.Botin(pin)
-	panel.npc, panel.porque = npc, porque
+	local lista, porque, npc, fuente = Pj.Botin(pin)
+	panel.npc, panel.porque, panel.fuente = npc, porque, fuente
 	pintarModelo(npc, displayDe(pin), pin.oculto)
 	-- El nombre.
 	local nombre = pin.nombre or "?"
@@ -595,6 +602,8 @@ local function pintar()
 		nota = POR_QUE[porque] or POR_QUE.noSe
 	elseif #lista > n then
 		nota = format(L["Y %d cosas más, menos probables."], #lista - n)
+	elseif fuente == "visto" then
+		nota = L["Lo que Alfa le vio soltar en tus vueltas y las de tu manada."]
 	else
 		nota = L["Probabilidades de los datos de Alfa: en tu servidor pueden variar."]
 	end

@@ -276,7 +276,17 @@ end
 local function ponerBarrido(b, id, global)
 	local cd = b.Recarga
 	if not cd then return end
-	if not (id and M.Opt("barrido")) then pcall(cd.Clear, cd) return end
+	if not (id and M.Opt("barrido")) then
+		b.alfaBarrido = nil
+		pcall(cd.Clear, cd)
+		return
+	end
+	-- 1.5.6 (R9): el mismo hechizo y sin cambios en tus recargas (ni 1 s
+	-- después): el barrido ya está puesto (el juego lo anima solo).
+	local gen = M.Prioridad and M.Prioridad.GenRecargas and M.Prioridad.GenRecargas()
+	local ahora = GetTime()
+	if gen and b.alfaBarrido == id and b.alfaBarridoGen == gen and ahora >= (b.alfaBarridoEn or 0) and ahora - b.alfaBarridoEn < 1 then return end
+	b.alfaBarrido, b.alfaBarridoGen, b.alfaBarridoEn = id, gen, ahora
 	local hecho = false
 	if C_Spell and C_Spell.GetSpellCooldownDuration and cd.SetCooldownFromDurationObject then
 		local ok, dur = pcall(C_Spell.GetSpellCooldownDuration, id, not global)
@@ -442,6 +452,7 @@ end
 local function sinTicker()
 	if ticker then ticker:Cancel() ticker = nil end
 	cada = nil
+	if M.Prioridad and M.Prioridad.OirRecargas then M.Prioridad.OirRecargas(false) end
 end
 
 local function conTicker(seg)
@@ -449,6 +460,7 @@ local function conTicker(seg)
 	sinTicker()
 	cada = seg
 	ticker = N.Ticker("combate.rotacion", seg, R.Actualizar)
+	if M.Prioridad and M.Prioridad.OirRecargas then M.Prioridad.OirRecargas(true) end
 end
 
 local function ocultar()

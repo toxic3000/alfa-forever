@@ -252,7 +252,8 @@ local function paso()
 	if not D then leyendo = nil return end
 	-- 1.5.0 (rendimiento): solo pinta en un mapa; con los dos cerrados se pausa
 	-- y sigue al abrir uno (Indexar). Antes seguía detrás de lo que abrías después.
-	if M.MapaAbierto and not M.MapaAbierto() then b.pausado = true return end
+	-- 1.5.6 (R5): salvo el que se arma en un rato libre (b.libre: Marcas.lua, Mc.PrepararEnLibre).
+	if not b.libre and M.MapaAbierto and not M.MapaAbierto() then b.pausado = true return end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.servicios", function() N.Despues(0, paso) end)
 		return
@@ -261,6 +262,18 @@ local function paso()
 	-- del mapa tomaba sus 3 ms aparte (tres a la vez: 9 ms más lo demás).
 	local Tr = N.Tarea
 	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
+	-- 1.5.6 (R5): los ids de los objetos del mundo, por partes (AD.PrepararIds), en el primer paso.
+	if b.conObjetos then
+		local sigue = function() return (not (Tr and Tr.Sigue) or Tr.Sigue(t0)) and reloj() - t0 < PRESUPUESTO_MS end
+		if D.PrepararIds and not D.PrepararIds("obj_info", sigue) then
+			if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
+			N.Despues(0, paso)
+			return
+		end
+		b.conObjetos = nil
+		local ids = b.ids
+		pcall(D.Cada, "obj_info", function(id) ids[#ids + 1] = -id end)
+	end
 	while b.i <= #b.ids do
 		local id = b.ids[b.i]
 		local ok, e = pcall(leer, D, id, b.clase)
@@ -280,9 +293,11 @@ local function paso()
 end
 
 -- Lee los datos (una vez por sesión); `listo` al terminar. -> true si ya estaban.
-function Sv.Indexar(listo)
+-- libre (1.5.6, R5): en un rato libre, con los mapas cerrados (no se pausa).
+function Sv.Indexar(listo, libre)
 	if indice then if listo then listo() end return true end
 	if leyendo then
+		if libre then leyendo.libre = true end
 		if leyendo.pausado then leyendo.pausado = nil N.Despues(0, paso) end
 		return false
 	end
@@ -293,10 +308,9 @@ function Sv.Indexar(listo)
 	for id in (M.SERVICIOS or ""):gmatch("\n(%d+)\t") do ids[#ids + 1] = tonumber(id) end
 	-- 1.5.1: y los objetos del mundo (id < 0 como en AlfaDatos; ~1000, solo sus ids: si cada
 	-- uno es un buzón lo mira leer() poco a poco, con el presupuesto de paso()).
-	if D.Campos then
-		pcall(D.Cada, "obj_info", function(id) ids[#ids + 1] = -id end)
-	end
-	leyendo = { ids = ids, i = 1, porZona = {}, listo = listo, clase = CLASE[info().class or ""] }
+	-- 1.5.6 (R5): sus ids se juntan en el primer paso, por partes (conObjetos).
+	leyendo = { ids = ids, i = 1, porZona = {}, listo = listo, clase = CLASE[info().class or ""],
+		conObjetos = D.Campos and true or nil, libre = libre and true or nil }
 	N.Despues(0, paso)
 	return false
 end

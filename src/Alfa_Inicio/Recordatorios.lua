@@ -20,7 +20,8 @@
 --   * Buff propio fuera de combate: una lista mínima por clase (BUFFS). Se
 --     busca por nombre (cualquier rango, también si te lo dio otro jugador).
 --     Grito de batalla solo se recuerda con 10 de furia o más: sin furia no
---     se puede lanzar. Cada buffCada minutos a lo más por buff; con buffQueda
+--     se puede lanzar. Cada buffCada minutos a lo más por buff (10 de fábrica)
+--     y una vez por motivo (1.5.6: hasta que lo vuelvas a tener); con buffQueda
 --     también cuando le quedan menos de esos segundos (un temporizador, no un
 --     OnUpdate).
 --   * Descanso: al entrar a una zona de descanso, y cuando tu XP descansada
@@ -520,6 +521,7 @@ end
 
 local buff = { estado = "ninguno" } -- para la página: estado, nombre, id
 local buffEn = {}                   -- grupo -> GetTime() del último aviso
+local buffDicho = {}                -- grupo -> true: ya se avisó esta vez que falta (1.5.6)
 local buffGen = 0
 
 local function furia()
@@ -561,7 +563,7 @@ revisarBuffs = function()
 		return
 	end
 	local umbral = valor("buffQueda", 0)
-	local cada = valor("buffCada", 3) * 60
+	local cada = valor("buffCada", 10) * 60
 	local proximo
 	local peor -- el primer grupo que falta, para la página
 	local algunoConocido = false
@@ -599,10 +601,17 @@ revisarBuffs = function()
 			if falta and not peor then peor = { estado = falta, nombre = nombre, id = conocidos[1] } end
 			-- Grito de batalla sin furia no se puede lanzar: no se pide.
 			local puede = not g.furia or furia() >= g.furia
-			if falta and puede and on("recBuff") and not impedido() and ahora() - (buffEn[gi] or -1e9) >= cada then
+			-- 1.5.6 (N8): una vez por motivo. Ya avisado, no se repite hasta que
+			-- vuelvas a tenerlo puesto y se te acabe otra vez (y, aun así, a lo
+			-- más cada buffCada minutos).
+			if presente then buffDicho[gi] = nil end
+			local toca = false
+			if falta and puede and on("recBuff") and not impedido() and not buffDicho[gi] and ahora() - (buffEn[gi] or -1e9) >= cada then
 				buffEn[gi] = ahora()
+				toca = true
 			end
-			if falta and puede and buffEn[gi] == ahora() and not base then
+			if toca and not base then
+				buffDicho[gi] = true
 				local icono = type(N.Cliente.IconoHechizo) == "function" and N.Cliente.IconoHechizo(conocidos[1]) or nil
 				Aviso.Mostrar({
 					clave = "buff" .. gi, tipo = "aviso", textura = icono, icono = "ic-aviso",

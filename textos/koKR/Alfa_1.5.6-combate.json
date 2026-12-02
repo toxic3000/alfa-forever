@@ -1,0 +1,13 @@
+{
+ "Aquí sale «¡Va por tu curandero!».": "「치유사를 노립니다!」가 여기 나와요.",
+ "Lista en %s. No sale en la barra: tarda mucho en volver.": "%s 후 준비. 돌아오는 데 오래 걸려서 바에는 나오지 않아요.",
+ "Tarda %s: no sale en la barra, solo aquí.": "%s 걸려요: 바에는 없고 여기에만 나와요.",
+ "Tus clics de Curación: %s": "치유 클릭: %s",
+ "Ahora curas: el clic izquierdo y el derecho curan a quien tienes bajo el ratón.": "이제 치유해요: 왼쪽·오른쪽 클릭으로 마우스 아래 동료를 치유해요.",
+ "Ahora no curas: el clic izquierdo selecciona y el derecho abre el menú. Tus beneficios van con Mayús y Ctrl.": "이제 치유하지 않아요: 왼쪽 클릭은 대상 선택, 오른쪽 클릭은 메뉴예요. 강화 효과는 Shift와 Ctrl에 있어요.",
+ "Ver mis clics": "내 클릭 보기",
+ "%d lobo de tu hermandad usa Alfa ahora": "길드 늑대 %d명이 지금 Alfa를 쓰고 있어요",
+ "%d lobos de tu hermandad usan Alfa ahora": "길드 늑대 %d명이 지금 Alfa를 쓰고 있어요",
+ "Pero no se dejan ver en el mapa: por eso no salen aquí ni en tu mapa. Cuando prendan «Que la manada vea a mi personaje en el mapa» en su página de La Jauría, aparecen.": "하지만 지도에 자신을 보이지 않게 해서 여기에도 지도에도 나오지 않아요. 각자 La Jauría 페이지에서 \"무리가 지도에서 내 캐릭터를 보게 하기\"를 켜면 나타나요.",
+ "Ver quiénes": "누군지 보기"
+}

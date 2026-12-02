@@ -42,7 +42,7 @@ M.OBJETIVOS = {
 }
 
 M.ESTILOS = {
-	{ clave = "tranquilo", nombre = L["Tranquilo"], riesgo = 1, icono = "icon-hearth",
+	{ clave = "tranquilo", nombre = L["Tranquilo [estilo]"], riesgo = 1, icono = "icon-hearth",
 		desc = L["Más aguante y seguridad. Matas un poco más lento, pero casi no mueres."] },
 	{ clave = "equilibrado", nombre = L["Equilibrado"], riesgo = 2, icono = "compact",
 		desc = L["Lo mejor de los dos lados. Si no sabes cuál elegir, elige este."] },

@@ -14,6 +14,7 @@ Nucleo.lua
 Reloj.lua
 Eventos.lua
 Unidades.lua
+Posicion.lua
 Diario.lua
 Guia.lua
 Lecturas.lua
@@ -56,4 +57,5 @@ Mapas.lua
 Raros.lua
 Viejas.lua
 Mando.lua
+Medidas.lua
 Sistema.lua

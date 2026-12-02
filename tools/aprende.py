@@ -48,6 +48,21 @@ cuentas). tools/datos.py lo suma a «vende» y a las fuentes de cada objeto.
 1.5.5 (no se desuella): «desollable»: 0 sale de un ds = 0 (el juego dijo que ese cuerpo no se
 desuella, en dos cuerpos distintos, o dos lobos) si ninguna cuenta la desolló; tools/datos.py
 la deja con campo 10 = 0 (sale de la caza).
+
+1.5.6 (F1, misiones del registro): cada misión puede traer «zonas»: { "<k>": [[c, x, y], ...] },
+dónde se cumple su objetivo k (1, 2...; "0" = la zona donde el mapa del juego pone sus
+objetivos), al mundo como los PNJ (c = mapa del servidor, x, y enteros; Alfa los toma con un
+radio de 60 yd). Y «objetivos» ya puede traer el id de un objetivo de Forever (el PNJ que cayó o
+el objeto que recibiste al avanzarlo; 0 = todavía no se sabe). Para tools/guias.py: un objetivo
+con id 0 y con «zonas»[k] tiene lugar (la flecha va ahí); docs/notas-1.5.6/forever.md.
+
+1.5.6 (F4, mazmorras de Forever): de AlfaNucleoDB.mazmorras (Alfa_Mazmorras/Aprender.lua):
+  "mazmorras": { "<mapa de la instancia>": { "clave": "the-hall-of-thanes", "total": n,
+      "final": encuentro, "jefes": [ { "encuentro": n, "npc": n, "orden": n,
+      "lugar": [plano, x, y] (0-1 en el plano de la mazmorra), "nivel": [mín, máx] }, ... ] } }
+  "encuentros": { "<encuentro>": npc }   el PNJ que cierra cada encuentro (mazmorras.jefesNpc)
+y lo que soltó cada jefe de esas mazmorras (mazmorras.vistos) se suma a «botin» como el de
+cualquier PNJ. Nunca nombres (ni el del jefe: cada quien lo ve en su idioma).
 """
 from __future__ import annotations
 
@@ -79,11 +94,18 @@ def leer(archivo: pathlib.Path):
     lua.execute("for k in pairs(_G) do if k ~= '_G' then _G[k] = nil end end")
     lua.execute(archivo.read_text(encoding="utf-8", errors="replace"))
     g = lua.globals()["AlfaNucleoDB"]
-    if g is None or g["aprende"] is None:
+    if g is None:
         return None
     a = g["aprende"]
+    z = g["mazmorras"]
+    if a is None and z is None:
+        return None
     # Solo lo que se usa: nada de «j» (las firmas de quien lo dijo).
-    return {k: a_python(a[k]) for k in ("m", "p", "o", "b") if a[k] is not None}
+    out = {k: a_python(a[k]) for k in ("m", "p", "o", "b") if a[k] is not None} if a is not None else {}
+    # 1.5.6 (F4): lo que se aprendió de las mazmorras (sin nombres: n/loc de cada jefe no se leen).
+    if z is not None:
+        out["mazmorras"] = {k: a_python(z[k]) for k in ("aprendidas", "vistos", "jefesNpc") if z[k] is not None}
+    return out
 
 
 def entero(v):
@@ -118,6 +140,24 @@ def juntar(lista: list, nuevos: list):
             lista.append([c, x, y])
 
 
+def lista_ob(v) -> list:
+    v = v if isinstance(v, list) else [x for _, x in sorted(tabla(v).items())]
+    return [entero(x) for x in v]
+
+
+def llenar_ids(destino: dict, otro: dict):
+    """1.5.6 (F1): un objetivo con id 0 toma el id que otra cuenta sí aprendió (mismo tipo)."""
+    a, b = lista_ob(destino.get("ob")), lista_ob(otro.get("ob"))
+    if not a or len(a) != len(b) or len(a) % 3 or any(x is None for x in a + b):
+        return
+    cambio = False
+    for i in range(0, len(a), 3):
+        if a[i] == b[i] and not a[i + 1] and b[i + 1]:
+            a[i + 1], cambio = b[i + 1], True
+    if cambio:
+        destino["ob"] = a
+
+
 def criatura(todo: dict, id_: int, r: dict):
     """1.5.3: tipo, niveles, rango y desollable de un PNJ aprendido (se juntan las cuentas:
     niveles de la más baja a la más alta, desollable si alguien lo desolló; tipo y rango,
@@ -146,11 +186,104 @@ def criatura(todo: dict, id_: int, r: dict):
         c["desollable"] = 0
 
 
+# Las mazmorras de Alfa (Alfa_Mazmorras/Datos.lua, CLAVES): clave -> mapa de la instancia
+# (lo aprendido trae su «mapa» desde la 1.5.6; esto es para lo guardado antes).
+CLAVES = {
+    "ragefire-chasm": 389, "wailing-caverns": 43, "deadmines": 36, "shadowfang-keep": 33,
+    "blackfathom-deeps": 48, "stormwind-stockade": 34, "gnomeregan": 90, "razorfen-kraul": 47,
+    "scarlet-monastery": 189, "razorfen-downs": 129, "uldaman": 70, "zulfarrak": 209,
+    "maraudon": 349, "sunken-temple": 109, "blackrock-depths": 230, "blackrock-spire": 229,
+    "dire-maul": 429, "scholomance": 289, "stratholme": 329, "molten-core": 409,
+    "onyxias-lair": 249, "blackwing-lair": 469, "zulgurub": 309, "ruins-of-ahnqiraj": 509,
+    "ahnqiraj-temple": 531, "naxxramas": 533,
+    "city-of-dalaran": 2959, "excavation-site-wetlands": 2998, "ruins-of-lordaeron": 2999, "the-hall-of-thanes": 3065,
+}
+
+
+def zonas(m) -> dict:
+    """1.5.6 (F1): m.zo -> { k: [[c, x, y], ...] } (k = el objetivo; 0 = la zona del mapa del juego)."""
+    out = {}
+    for k, l in tabla(m.get("zo") if isinstance(m, dict) else None).items():
+        k = entero(k)
+        pts = puntos(l)
+        if k is not None and 0 <= k <= 8 and pts:
+            out[k] = pts
+    return out
+
+
+def sumar_zonas(destino: dict, m: dict):
+    for k, pts in zonas(m).items():
+        juntar(destino.setdefault(k, []), pts)
+
+
+def sumar_mazmorras(todo: dict, z: dict):
+    """1.5.6 (F4): los jefes de las mazmorras de Forever (mazmorras.aprendidas), el PNJ de cada
+    encuentro (jefesNpc) y lo que soltó cada jefe de esas mazmorras (vistos -> «botin»)."""
+    jefes_npc = set()
+    for clave, a in tabla(z.get("aprendidas")).items():
+        if not isinstance(a, dict):
+            continue
+        mapa = entero(a.get("mapa")) or CLAVES.get(clave)
+        if not mapa:
+            continue
+        t = todo["mazmorras"].setdefault(mapa, {"clave": clave, "jefes": {}})
+        total, final = entero(a.get("total")), entero(a.get("final"))
+        if total and 1 <= total <= 40 and total >= (t.get("total") or 0):
+            # (la cuenta que vio más jefes en una vuelta dice cuántos son y cuál cierra)
+            t["total"] = total
+            if final:
+                t["final"] = final
+        elif final and "final" not in t:
+            t["final"] = final
+        for enc, j in tabla(a.get("jefes")).items():
+            enc = entero(enc)
+            if not enc or enc <= 0 or not isinstance(j, dict):
+                continue
+            r = t["jefes"].setdefault(enc, {"encuentro": enc})
+            propio = entero(j.get("f")) in (None, 1)
+            npc = entero(j.get("npc"))
+            if npc and npc > 0:
+                jefes_npc.add(npc)
+                if "npc" not in r or (propio and not r.get("_npc_propio")):
+                    r["npc"], r["_npc_propio"] = npc, propio
+            orden = entero(j.get("orden"))
+            if orden and 1 <= orden <= 40:
+                # (el orden del diario del juego manda; si no, el más bajo que alguien vio)
+                if j.get("od") or ("orden" not in r) or (not r.get("_od") and orden < r["orden"]):
+                    r["orden"], r["_od"] = orden, bool(j.get("od")) or r.get("_od", False)
+            ui, x, y = entero(j.get("ui")), j.get("x"), j.get("y")
+            if ui and isinstance(x, (int, float)) and isinstance(y, (int, float)) and 0 <= x <= 1 and 0 <= y <= 1 and "lugar" not in r:
+                r["lugar"] = [ui, round(float(x), 3), round(float(y), 3)]
+            l1, l2 = entero(j.get("l1")), entero(j.get("l2"))
+            if l1 and 1 <= l1 <= 63:
+                a_, b_ = r.get("nivel", [l1, l2 or l1])
+                r["nivel"] = [min(a_, l1), max(b_, l2 or l1)]
+    for enc, npc in tabla(z.get("jefesNpc")).items():
+        enc, npc = entero(enc), entero(npc)
+        if enc and npc and enc > 0 and npc > 0:
+            todo["encuentros"].setdefault(enc, npc)
+    # Lo que soltó cada jefe aprendido (vistos: k = veces que se abrió, [objeto] = veces que salió).
+    for npc, b in tabla(z.get("vistos")).items():
+        npc = entero(npc)
+        if not npc or npc not in jefes_npc or not isinstance(b, dict):
+            continue
+        t = todo["botin"].setdefault(npc, {"veces": 0, "objetos": {}})
+        t["veces"] += entero(b.get("k")) or 0
+        for item, n in b.items():
+            item, n = entero(item), entero(n)
+            if item and n and item > 0:
+                t["objetos"][item] = t["objetos"].get(item, 0) + n
+
+
 def sumar(todo: dict, a: dict):
+    if isinstance(a.get("mazmorras"), dict):
+        sumar_mazmorras(todo, a["mazmorras"])
     for qid, m in tabla(a.get("m")).items():
         qid = entero(qid)
         if not qid or not isinstance(m, dict) or entero(m.get("f")) not in (1, 2):
             continue
+        # 1.5.6 (F1): los lugares de los objetivos se juntan de todas las cuentas.
+        sumar_zonas(todo["zonas"].setdefault(qid, {}), m)
         viejo = todo["misiones"].get(qid)
         prioridad = (1 if entero(m.get("f")) == 1 else 0, entero(m.get("t")) or 0)
         if viejo and viejo["_p"] >= prioridad:
@@ -158,11 +291,13 @@ def sumar(todo: dict, a: dict):
             for k in ("d", "r", "n", "x", "o", "a", "i", "ob"):
                 if viejo["_m"].get(k) is None and m.get(k) is not None:
                     viejo["_m"][k] = m[k]
+            llenar_ids(viejo["_m"], m)
             continue
         nuevo = dict(m)
         if viejo:
             for k, v in viejo["_m"].items():
                 nuevo.setdefault(k, v)
+            llenar_ids(nuevo, viejo["_m"])
         todo["misiones"][qid] = {"_p": prioridad, "_m": nuevo}
     for k, destino in (("p", "pnj"), ("o", "objetos_mundo")):
         for id_, r in tabla(a.get(k)).items():
@@ -211,8 +346,25 @@ def salida(todo: dict) -> dict:
         ob = [entero(x) for x in ob]
         if ob and len(ob) % 3 == 0 and all(x is not None for x in ob):
             r["objetivos"] = ob
+        z = todo["zonas"].get(qid) or {}
+        if z:
+            r["zonas"] = {str(k): z[k] for k in sorted(z)}
         if r:
             misiones[str(qid)] = r
+    mazmorras = {}
+    for mapa in sorted(todo["mazmorras"]):
+        t = todo["mazmorras"][mapa]
+        jefes = []
+        for enc in sorted(t["jefes"], key=lambda e: (t["jefes"][e].get("orden", 99), e)):
+            j = {k: v for k, v in t["jefes"][enc].items() if not k.startswith("_")}
+            jefes.append(j)
+        if not jefes:
+            continue
+        x = {"clave": t["clave"], "jefes": jefes}
+        for k in ("total", "final"):
+            if t.get(k):
+                x[k] = t[k]
+        mazmorras[str(mapa)] = x
     return {
         "version": 1,
         "misiones": misiones,
@@ -223,6 +375,8 @@ def salida(todo: dict) -> dict:
         "roles": {str(k): sorted(v) for k, v in sorted(todo["roles"].items()) if v},
         "criaturas": {str(k): todo["criaturas"][k] for k in sorted(todo["criaturas"]) if todo["criaturas"][k]},
         "vende": {str(k): sorted(v) for k, v in sorted(todo["vende"].items()) if v},
+        "mazmorras": mazmorras,
+        "encuentros": {str(k): v for k, v in sorted(todo["encuentros"].items())},
     }
 
 
@@ -232,7 +386,8 @@ def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     ver = "--ver" in sys.argv
     archivos = [pathlib.Path(a) for a in args] or sorted(WTF.glob("Account/*/SavedVariables/Alfa_Nucleo.lua"))
-    todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}, "criaturas": {}, "vende": {}}
+    todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}, "criaturas": {}, "vende": {},
+            "zonas": {}, "mazmorras": {}, "encuentros": {}}
     leidos = 0
     for a in archivos:
         try:
@@ -249,7 +404,10 @@ def main() -> int:
     datos = salida(todo)
     print(f"Leídas {leidos} cuentas: {len(datos['misiones'])} misiones, {len(datos['pnj'])} PNJ, "
           f"{len(datos['objetos_mundo'])} objetos del mundo, botín de {len(datos['botin'])}, papeles de {len(datos['roles'])}, "
-          f"criaturas {len(datos['criaturas'])}, comerciantes {len(datos['vende'])}.")
+          f"criaturas {len(datos['criaturas'])}, comerciantes {len(datos['vende'])}, "
+          f"misiones con lugar de objetivos {sum(1 for m in datos['misiones'].values() if m.get('zonas'))}, "
+          f"mazmorras {len(datos['mazmorras'])} ({sum(len(m['jefes']) for m in datos['mazmorras'].values())} jefes), "
+          f"encuentros {len(datos['encuentros'])}.")
     if ver:
         return 0
     SALIDA.parent.mkdir(parents=True, exist_ok=True)

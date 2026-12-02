@@ -160,6 +160,12 @@ Ln.PUNTOS = {
 	{ version = "1.5.5", icono = "ic-ruta", texto = "La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano de verdad: al salir de una ciudad ya no rodea.", peso = 7 },
 	{ version = "1.5.5", icono = "ic-oficios", modulo = "comercio", texto = "Nueva guía «Pesca 1-300»: dónde pescar con tu habilidad, la caña, los cebos y cómo subir de rango.", peso = 6 },
 	{ version = "1.5.5", icono = "ic-lista", texto = "Las guías de oficio piden los materiales receta por receta, saben dónde se consigue cada cosa y ya no dan por aprendido un rango que no tienes.", peso = 5 },
+	-- 1.5.6: se nota al entrar.
+	{ version = "1.5.6", icono = "ic-exito", texto = "Sin congelones de primera vez: la primera misión, el primer comerciante y la Enciclopedia ya no traban el juego.", peso = 7 },
+	{ version = "1.5.6", icono = "ic-ruta", modulo = "rutas", texto = "Tu guía de nivel ya no te manda a lo imposible y te dice dónde cazar; si la abres a medio camino, «Ponerte al día» la acomoda.", peso = 6 },
+	{ version = "1.5.6", icono = "ic-mazmorra", modulo = "mazmorras", texto = "Las mazmorras de Forever ya no salen vacías: aprendo sus jefes y su botín mientras las juegas.", peso = 5 },
+	-- 1.5.6: se nota al entrar (lo del equipo «ruido»; el coordinador suma lo demás).
+	{ version = "1.5.6", icono = "ic-huella", modulo = "lya", texto = "Ahora te hablo menos y mejor: ya no te repito el objetivo de cada misión, mi aullido respeta tus sonidos y cada rincón te lo anuncio una vez cada media hora.", peso = 6 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

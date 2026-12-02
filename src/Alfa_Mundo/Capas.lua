@@ -13,6 +13,11 @@
 -- siguiente paso de la guía). Apaga las demás capas recordando cómo
 -- estaban (mundo.antes / mundo.suprimidas) y al salir las devuelve, salvo
 -- las que tocaste mientras tanto.
+-- 1.5.6 (B1): «Limpiar mapa» es de los MAPAS. Lo que solo se ve en el minimapa
+-- (`minimapa = true`) no se toca, y una capa de los dos (la recolección) sigue en
+-- el minimapa como la elegiste: Capas.Activa(e, "minimapa") no mira el modo limpio.
+-- Y el clic es UNA decisión: los ajustes que mueve van como un cambio en lote
+-- (ALFA_CAMBIO_MASIVO), que «Lo más usado» no cuenta capa por capa.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -100,6 +105,15 @@ end
 local function limpio() return N.Ajuste(ID .. ".limpio") == true end
 Capas.Limpio = limpio
 
+-- 1.5.6 (B1): las capas de otros módulos que solo pintan en el minimapa (las
+-- nuevas lo dicen con `minimapa = true` al registrarse).
+local SOLO_MINIMAPA = { ["mazmorras.entradas"] = true }
+Capas.SOLO_MINIMAPA = SOLO_MINIMAPA
+
+-- ¿El modo limpio la apaga? Ni lo esencial ni lo que solo es del minimapa.
+local function limpiable(e) return not e.esencial and not e.minimapa end
+Capas.Limpiable = limpiable
+
 local function suprimida(id)
 	if not limpio() then return false end
 	local s = N.Ajuste(ID .. ".suprimidas")
@@ -125,9 +139,11 @@ function Capas.Valor(e)
 end
 
 -- El estado que manda: el guardado, salvo lo que el modo limpio apagó.
-function Capas.Activa(e)
+-- donde = "minimapa" (1.5.6, B1): el modo limpio es de los mapas; en el
+-- minimapa manda lo que elegiste.
+function Capas.Activa(e, donde)
 	if not Capas.Valor(e) then return false end
-	if e.tipo == "modulo" and suprimida(e.id) then return false end
+	if e.tipo == "modulo" and donde ~= "minimapa" and limpiable(e) and suprimida(e.id) then return false end
 	return true
 end
 
@@ -145,13 +161,17 @@ end
 ---------------------------------------------------------------------------
 
 local pendiente = false
+local reportadoGuardada = {} -- 1.5.6 (B1): id -> último estado guardado (tu elección) dado a alCambiar
 
+-- alCambiar(activa, guardada): `activa` cuenta el modo limpio (el mapa); `guardada`
+-- es lo que elegiste (1.5.6, B1: lo que un módulo copia en su ajuste y lo que ve su
+-- minimapa: antes copiaba `activa` y «Limpiar mapa» le dejaba su ajuste en false).
 local function avisarModulo(e)
 	if e.tipo ~= "modulo" or not e.alCambiar then return end
-	local act = Capas.Activa(e)
-	if reportado[e.id] == act then return end
-	reportado[e.id] = act
-	local ok, err = pcall(e.alCambiar, act)
+	local act, guardada = Capas.Activa(e), Capas.Valor(e)
+	if reportado[e.id] == act and reportadoGuardada[e.id] == guardada then return end
+	reportado[e.id], reportadoGuardada[e.id] = act, guardada
+	local ok, err = pcall(e.alCambiar, act, guardada)
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 end
 
@@ -224,14 +244,32 @@ function Capas.Alternar(e)
 	return Capas.Poner(e, not Capas.Valor(e))
 end
 
+-- 1.5.6 (B1): «Limpiar mapa» mueve muchos ajustes de un clic: van en lote
+-- (ALFA_CAMBIO_MASIVO, con la clave que de verdad decidiste), así «Lo más usado»
+-- (Alfa_Bienvenida/Usados.lua) no los anota uno por uno.
+local function enLote(si)
+	if type(N.Emitir) ~= "function" then return end
+	local ok, err = pcall(N.Emitir, "ALFA_CAMBIO_MASIVO", si, ID .. ".limpio")
+	if not ok and geterrorhandler then geterrorhandler()(err) end
+end
+
+local ponerLimpio
 -- Modo limpio: apaga lo que no es esencial y recuerda cómo estaba.
 function Capas.PonerLimpio(on)
 	on = on and true or false
 	if on == limpio() then return end
+	enLote(true)
+	local ok, err = pcall(ponerLimpio, on)
+	enLote(false)
+	if not ok and geterrorhandler then geterrorhandler()(err) end
+	avisar()
+end
+
+ponerLimpio = function(on)
 	if on then
 		local antes, sup = {}, {}
 		for _, e in ipairs(lista) do
-			if not e.esencial and existe(e) and Capas.Valor(e) then
+			if limpiable(e) and existe(e) and Capas.Valor(e) then
 				if e.tipo == "ajuste" then
 					antes[e.ruta] = N.Ajuste(e.ruta)
 				else
@@ -259,7 +297,6 @@ function Capas.PonerLimpio(on)
 			end
 		end
 	end
-	avisar()
 end
 
 function Capas.AlternarLimpio() Capas.PonerLimpio(not limpio()) end
@@ -269,8 +306,18 @@ function Capas.CuantasOcultas()
 	if not limpio() then return 0 end
 	local n = 0
 	local antes, sup = N.Ajuste(ID .. ".antes"), N.Ajuste(ID .. ".suprimidas")
-	if type(antes) == "table" then for _ in pairs(antes) do n = n + 1 end end
-	if type(sup) == "table" then for _, v in pairs(sup) do if v == true then n = n + 1 end end end
+	if type(antes) == "table" then
+		for ruta in pairs(antes) do
+			local e = porRuta[ruta]
+			if not e or limpiable(e) then n = n + 1 end
+		end
+	end
+	if type(sup) == "table" then
+		for id, v in pairs(sup) do
+			local e = porId[id]
+			if v == true and (not e or limpiable(e)) then n = n + 1 end
+		end
+	end
 	return n
 end
 
@@ -374,7 +421,7 @@ motor(G_MISIONES, "misiones.entregas", "qol.turnInMarkers", L["Dónde entregar"]
 motor(G_MISIONES, "misiones.objetivos", "qol.mapObjectives", L["Objetivos de tus misiones"],
 	L["Zonas de enemigos, objetos y lugares de las misiones de tu registro."], MAPA .. "kill", "quest", { requiere = conBase })
 motor(G_MISIONES, "misiones.minimapa", "qol.minimapObjectives", L["Misiones en el minimapa"],
-	L["Los mismos marcadores de misiones en el minimapa."], MAPA .. "quest-available", "textDim", { requiere = conBase })
+	L["Los mismos marcadores de misiones en el minimapa."], MAPA .. "quest-available", "textDim", { requiere = conBase, minimapa = true })
 
 -- 1.3.8: quien te da misiones en tu zona, con el color de lo difícil que es (MisionesColor.lua).
 motor(G_MISIONES, "misiones.color", ID .. ".misionesColor", L["Misiones por color"],
@@ -387,9 +434,9 @@ motor(G_RAROS, "raros.mapa", "rares.worldRares", L["Raros en el mapa"],
 motor(G_RAROS, "raros.tesoros", "rares.worldTreasures", L["Tesoros en el mapa"],
 	L["Cada cofre o tesoro conocido."], MAPA .. "treasure", "quest", { requiere = conRaros })
 motor(G_RAROS, "raros.minimapa", "rares.minimapRares", L["Raros en el minimapa"],
-	L["Los raros también en el minimapa."], MAPA .. "rare", "textDim", { requiere = conRaros })
+	L["Los raros también en el minimapa."], MAPA .. "rare", "textDim", { requiere = conRaros, minimapa = true })
 motor(G_RAROS, "raros.tesorosMinimapa", "rares.minimapTreasures", L["Tesoros en el minimapa"],
-	L["Los tesoros también en el minimapa."], MAPA .. "treasure", "textDim", { requiere = conRaros })
+	L["Los tesoros también en el minimapa."], MAPA .. "treasure", "textDim", { requiere = conRaros, minimapa = true })
 
 -- 1.3.0: los élites y raros peligrosos de tu zona (Peligros.lua).
 motor(G_RAROS, "raros.peligros", ID .. ".peligros", L["Peligros"],
@@ -435,10 +482,10 @@ motor(G_VIAJE, "viaje.provisiones", ID .. ".provisiones", L["Comida, agua y repa
 	L["Quien te vende comida y agua y quien te repara el equipo en tu zona. Clic: la flecha te lleva."],
 	MAPA .. "vendor", "place", { propia = true })
 motor(G_VIAJE, "viaje.minimapa", "maps.travelMinimap", L["Iconos de viaje en el minimapa"],
-	L["Vuelos, barcos y posadas también en el minimapa."], MAPA .. "flightmaster", "textDim")
+	L["Vuelos, barcos y posadas también en el minimapa."], MAPA .. "flightmaster", "textDim", { minimapa = true })
 motor(G_VIAJE, "viaje.serviciosMinimapa", "maps.serviceMinimap", L["Servicios en el minimapa"],
 	L["Los servicios también en el minimapa."], MAPA .. "mailbox", "textDim",
-	{ requiere = function() return N.Ajuste("maps.servicePins") and true or false, L["Enciende primero los servicios."] end })
+	{ minimapa = true, requiere = function() return N.Ajuste("maps.servicePins") and true or false, L["Enciende primero los servicios."] end })
 
 -- Zonas
 motor(G_ZONAS, "zonas.descubrir", "maps.reveal", L["Zonas sin descubrir"],
@@ -485,6 +532,8 @@ function Capas.Registrar(spec)
 	e.icono = (type(spec.icono) == "string" or type(spec.icono) == "number") and spec.icono or nil
 	e.color = type(spec.color) == "string" and spec.color or nil
 	e.esencial = spec.esencial == true
+	-- 1.5.6 (B1): solo del minimapa: el modo limpio (de los mapas) no la apaga.
+	e.minimapa = spec.minimapa == true or SOLO_MINIMAPA[spec.id] == true
 	e.orden = tonumber(spec.orden)
 	e.alCambiar = type(spec.alCambiar) == "function" and spec.alCambiar or nil
 	e.pines = type(spec.pines) == "string" and spec.pines or nil
@@ -501,13 +550,13 @@ function Capas.Registrar(spec)
 		local nombreGrupo = type(spec.grupo) == "string" and spec.grupo ~= "" and spec.grupo or L["Otros"]
 		agregar(ALIAS[nombreGrupo:lower()] or grupo(nombreGrupo), e)
 		-- Llega en pleno modo limpio por primera vez: también se oculta.
-		if limpio() and not e.esencial and Capas.Valor(e) then
+		if limpio() and limpiable(e) and Capas.Valor(e) then
 			local sup = N.Ajuste(ID .. ".suprimidas")
 			if not (type(sup) == "table" and sup[e.id] ~= nil) then marcarSuprimida(e.id, true) end
 		end
 	end
 	-- La primera vez el módulo oye su estado guardado, en el siguiente cuadro.
-	reportado[e.id] = nil
+	reportado[e.id], reportadoGuardada[e.id] = nil, nil
 	avisar()
 	return e.id
 end
@@ -559,9 +608,27 @@ function API.RegistrarCapa(spec)
 end
 
 -- El estado que manda (el modo limpio incluido). Una capa que no existe: false.
-function API.CapaActiva(id)
+-- donde = "minimapa" (1.5.6): sin el modo limpio, que es de los mapas.
+function API.CapaActiva(id, donde)
 	local e = porId[id]
-	return e and Capas.Activa(e) or false
+	return e and Capas.Activa(e, donde) or false
+end
+
+-- 1.5.6 (B1): lo que elegiste (el interruptor), sin el modo limpio.
+function API.CapaGuardada(id)
+	local e = porId[id]
+	return e and Capas.Valor(e) or false
+end
+
+-- 1.5.6 (B1): cambiar tu elección desde la página de otro módulo, como su
+-- interruptor en el panel de capas (en modo limpio, prenderla también la deja a la
+-- vista en el mapa). Pedir lo que ya elegiste no cambia nada.
+function API.GuardarCapa(id, on)
+	local e = porId[id]
+	if not e then return false end
+	on = on and true or false
+	if Capas.Valor(e) == on then return true end
+	return Capas.Poner(e, on)
 end
 
 -- Desde otro módulo: pedir el estado que ya manda no cambia nada. Así un
@@ -591,4 +658,150 @@ end
 
 if type(pendientes) == "table" then
 	for _, spec in ipairs(pendientes) do API.RegistrarCapa(spec) end
+end
+
+---------------------------------------------------------------------------
+-- 1.5.6 (B1), migración 10: lo que «Limpiar mapa» dejó guardado antes de esta
+-- versión. La regla, para no tocar nada que apagaste tú:
+--  1. Recolección en el minimapa. Un tipo (minería, hierbas, pesca, tesoros)
+--     apagado en recoleccion.<tipo> se vuelve a prender solo si las tres cosas
+--     dicen que lo apagó el modo limpio: el mapa sigue limpio (mundo.limpio), el
+--     tipo está en lo que el modo limpio ocultó (mundo.suprimidas[recoleccion.<tipo>]
+--     = true) y tu elección en su capa sigue prendida (mundo.capas.recoleccion_<tipo>).
+--     Si lo apagaste tú (en la página Recolección o en las capas), su capa quedó en
+--     false o salió de suprimidas: se queda apagado. En el mapa sigue oculto mientras
+--     esté limpio (suprimidas no se toca).
+--  2. Lo que solo es del minimapa (misiones, raros, tesoros, viajes y servicios en
+--     el minimapa) y el modo limpio apagó: si sigue apagado, vuelve a como estaba
+--     (mundo.antes) y sale de esa lista; si lo prendiste tú, ya había salido.
+--  3. «Lo más usado»: un lote de más de 5 claves con el mismo segundo no es tuyo
+--     (nadie cambia 6 ajustes en un segundo). A cada clave se le restan las veces
+--     que se repitió el lote (el número que más se repite en él) y la que queda en
+--     0 se borra. mundo.limpio, que sí fue tu clic, se queda.
+-- Capas.Reparar156(db, usados) -> { recoleccion, minimapa, usados } (cuántas)
+---------------------------------------------------------------------------
+local TIPOS_RECOLECCION = { "mineria", "hierbas", "pesca", "tesoros" }
+local LOTE_USADOS = 5
+
+local function partes(ruta)
+	local out = {}
+	for p in ruta:gmatch("[^%.]+") do out[#out + 1] = p end
+	return out
+end
+
+local function leerEn(s, ruta)
+	local nodo = s
+	local k = partes(ruta)
+	for i = 1, #k - 1 do
+		nodo = type(nodo) == "table" and nodo[k[i]] or nil
+	end
+	if type(nodo) ~= "table" then return nil end
+	return nodo[k[#k]]
+end
+
+local function ponerEn(s, ruta, valor)
+	local k = partes(ruta)
+	local nodo = s
+	for i = 1, #k - 1 do
+		if type(nodo[k[i]]) ~= "table" then nodo[k[i]] = {} end
+		nodo = nodo[k[i]]
+	end
+	nodo[k[#k]] = valor
+end
+
+local function repararUsados(u)
+	if type(u) ~= "table" then return 0 end
+	local porT = {}
+	for k, x in pairs(u) do
+		local t = type(x) == "table" and tonumber(x.t) or nil
+		if t then
+			local l = porT[t]
+			if not l then l = {} porT[t] = l end
+			l[#l + 1] = k
+		end
+	end
+	local quitadas = 0
+	for _, l in pairs(porT) do
+		if #l > LOTE_USADOS then
+			local veces, moda, mas = {}, 0, 0
+			for _, k in ipairs(l) do
+				local n = tonumber(u[k].n) or 0
+				veces[n] = (veces[n] or 0) + 1
+				if veces[n] > mas or (veces[n] == mas and n > moda) then moda, mas = n, veces[n] end
+			end
+			for _, k in ipairs(l) do
+				if k ~= ID .. ".limpio" then
+					local n = (tonumber(u[k].n) or 0) - moda
+					if n <= 0 then
+						u[k] = nil
+						quitadas = quitadas + 1
+					else
+						u[k].n = n
+					end
+				end
+			end
+		end
+	end
+	return quitadas
+end
+
+function Capas.Reparar156(db, usados)
+	local hecho = { recoleccion = 0, minimapa = 0, usados = 0 }
+	local s = type(db) == "table" and type(db.settings) == "table" and db.settings or nil
+	local mundo = s and type(s.mundo) == "table" and s.mundo or nil
+	if mundo and mundo.limpio == true then
+		local sup = type(mundo.suprimidas) == "table" and mundo.suprimidas or nil
+		local capas = type(mundo.capas) == "table" and mundo.capas or {}
+		local fab = N.Datos(ID).fabrica
+		fab = type(fab) == "table" and fab or {}
+		local rec = type(s.recoleccion) == "table" and s.recoleccion or nil
+		for _, tipo in ipairs(TIPOS_RECOLECCION) do
+			local llaveCapa = "recoleccion_" .. tipo
+			local eleccion = capas[llaveCapa]
+			if eleccion == nil then eleccion = fab[llaveCapa] ~= false end
+			if rec and rec[tipo] == false and sup and sup["recoleccion." .. tipo] == true and eleccion ~= false then
+				rec[tipo] = nil -- (de fábrica: prendido)
+				hecho.recoleccion = hecho.recoleccion + 1
+			end
+		end
+		-- Las del motor que solo son del minimapa.
+		local antes = type(mundo.antes) == "table" and mundo.antes or nil
+		if antes then
+			for ruta, v in pairs(antes) do
+				local e = porRuta[ruta]
+				if e and e.minimapa then
+					local ahora = leerEn(s, ruta)
+					if ahora == nil and type(N.AjusteDeFabrica) == "function" then ahora = N.AjusteDeFabrica(ruta) end
+					if ahora == nil then ahora = false end
+					if ahora == apagado(e) then
+						local fabrica = type(N.AjusteDeFabrica) == "function" and N.AjusteDeFabrica(ruta) or nil
+						ponerEn(s, ruta, (v == fabrica) and nil or v)
+						hecho.minimapa = hecho.minimapa + 1
+					end
+					antes[ruta] = nil
+				end
+			end
+			if next(antes) == nil then mundo.antes = nil end -- (de fábrica: false)
+		end
+		-- Las de otros módulos que solo son del minimapa: ya no se ocultan.
+		if sup then
+			for id in pairs(SOLO_MINIMAPA) do
+				if sup[id] ~= nil then sup[id] = nil end
+			end
+			for id in pairs(sup) do
+				local e = porId[id]
+				if e and e.minimapa then sup[id] = nil end
+			end
+			if next(sup) == nil then mundo.suprimidas = nil end
+		end
+	end
+	hecho.usados = repararUsados(usados)
+	return hecho
+end
+
+if type(N.Migracion) == "function" then
+	N.Migracion(10, function(db)
+		local b = N.Datos("bienvenida")
+		Capas.Reparar156(db, type(b) == "table" and b.usados or nil)
+	end)
 end

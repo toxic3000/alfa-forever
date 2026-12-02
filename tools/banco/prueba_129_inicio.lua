@@ -239,6 +239,11 @@ step("Listo para la mazmorra: sola al entrar y con tu grupo, nunca en combate", 
       RUN_TIMERS(5)
     end)
     check(#a == 0, "avisó fuera de una mazmorra")
+    -- 1.5.6 (N7): con Mazmorras, ella avisa en la entrada (Cotejo.lua y su tarjeta) y
+    -- Hoy ya no revisa adentro; sin Mazmorras, Hoy avisa una vez como antes.
+    local Mz = rawget(_G, "AlfaMazmorras")
+    local uf = type(Mz) == "table" and Mz.UltimoFin or nil
+    if uf then Mz.UltimoFin = nil end
     a = conAvisos(function()
       dentro = true
       FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
@@ -246,7 +251,19 @@ step("Listo para la mazmorra: sola al entrar y con tu grupo, nunca en combate", 
       FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
       RUN_TIMERS(5)
     end)
-    check(#a == 1, "al entrar a la mazmorra no avisó una vez: " .. #a)
+    check(#a == 1, "sin Mazmorras, al entrar a la mazmorra no avisó una vez: " .. #a)
+    if uf then
+      Mz.UltimoFin = uf
+      a = conAvisos(function()
+        dentro = false
+        FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
+        RUN_TIMERS(5)
+        dentro = true
+        FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
+        RUN_TIMERS(5)
+      end)
+      check(#a == 0, "con Mazmorras, Hoy revisó otra vez ya adentro: " .. #a)
+    end
     -- Con un grupo de 5, una vez (y en combate espera).
     a = conAvisos(function(av)
       dentro = false

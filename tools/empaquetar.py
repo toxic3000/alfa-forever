@@ -43,13 +43,13 @@ if not DIST.is_absolute():
 # Lo que tiene que viajar con Alfa_Datos (datos de VMaNGOS GPL-2+ y CMaNGOS GPL-3).
 DATOS = "Alfa_Datos"
 DATOS_ARCHIVOS = ["Alfa_Datos.toc", "Misiones.lua", "Pnj.lua", "ObjetosMundo.lua", "Objetos.lua", "Botin.lua",
-                  "Mazmorras.lua", "LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md", "LEEME.md"]
+                  "Mazmorras.lua", "Indices.lua", "Historia.lua", "LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md", "LEEME.md"]
 # 1.5.0: los paquetes a pedido nuevos (carpeta -> lo que tiene que traer). Todos
 # viajan solos (el zip lleva cada carpeta de dist/), pero uno vacío o sin sus
 # licencias no se arma.
 LICENCIAS_DATOS = ["LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md", "COPYRIGHT-CMaNGOS.md", "LEEME.md"]
 A_PEDIDO = {
-    "Alfa_Datos_Objetos": ["Alfa_Datos_Objetos.toc", "Catalogo.lua", "Fuentes.lua"] + LICENCIAS_DATOS,
+    "Alfa_Datos_Objetos": ["Alfa_Datos_Objetos.toc", "Catalogo.lua", "Fuentes.lua", "Indices.lua"] + LICENCIAS_DATOS,
     "Alfa_Recoleccion_Nodos": ["Alfa_Recoleccion_Nodos.toc", "BaseAlfa.lua"] + LICENCIAS_DATOS,
     "Alfa_Mazmorras_Consejos": ["Alfa_Mazmorras_Consejos.toc", "Entregar.lua"],
     "Alfa_Ingles": ["Alfa_Ingles.toc", "Alfa_Nucleo.lua"],

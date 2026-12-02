@@ -91,18 +91,29 @@ if B.Evento then
 	end)
 end
 
+-- 1.5.6 (R4): ¿se anima algo de Alfa a la vista? (la intro del lobo, las notas, un anuncio:
+-- AlfaBase.HayAnimacion). Cargar el paquete son ~5 MB en un cuadro (19 ms a los 8 s, justo
+-- encima de la intro): espera a que no, hasta ESPERA_ANIMACION s (luego carga igual).
+local ESPERA_ANIMACION = 60 -- s tras entrar
+local function animando()
+	return B.HayAnimacion ~= nil and B.HayAnimacion() and P.Ahora() - entro < ESPERA_ANIMACION
+end
+Se.Animando = animando -- (para el banco)
+
 -- El paquete del continente (nunca en combate ni al entrar; una vez por sesión).
 function Se.Cargar(mapa)
 	if crudo[mapa] then return true end
 	local addon = Se.ADDONS[mapa]
 	if not addon or intentado[mapa] or P.EnCombate() then return false end
 	if P.Ahora() - entro < ESPERA_ENTRAR and not P.sincrono and not Se.precargando then return false end
+	-- (mientras, la flecha sigue la red de antes y vuelve a preguntar: V.SenderosPendiente)
+	if not P.sincrono and animando() then return false end
 	intentado[mapa] = true
 	local C = rawget(_G, "C_AddOns")
 	local f = (C and C.LoadAddOn) or rawget(_G, "LoadAddOn")
 	if type(f) ~= "function" then return false end
 	local t0 = P.Reloj()
-	pcall(f, addon)
+	pcall(f, addon) -- trampa: ok (LoadAddOn, del juego)
 	Se.medidas.cargar = (Se.medidas.cargar or 0) + (P.Reloj() - t0)
 	return crudo[mapa] ~= nil
 end
@@ -110,6 +121,12 @@ end
 precargar = function()
 	if P.EnCombate() then
 		if B.Despues then B.Despues(5, function() precargar() end) end
+		return
+	end
+	-- 1.5.6 (R4): nunca encima de la intro, las notas o un anuncio; se vuelve a ver en 2 s.
+	if animando() and not P.sincrono then
+		Se.medidas.esperoAnimacion = (Se.medidas.esperoAnimacion or 0) + 1
+		if B.Despues then B.Despues(2, function() precargar() end) end
 		return
 	end
 	local c = P.Mundo(nil)
@@ -176,6 +193,7 @@ local function olvidarMitad()
 end
 
 local FILA_, PARTES_, ORDEN_ = {}, {}, {}
+local cederSiToca -- 1.5.6 (R4): abajo, junto a la búsqueda
 local function leer(mapa, clave)
 	local id = mapa * 4096 + clave
 	if id == ultimoId then return ultimoP end
@@ -335,6 +353,8 @@ local function leer(mapa, clave)
 	uso[id] = tic
 	ultimoId, ultimoP = id, p
 	Se.medidas.pedazos = Se.medidas.pedazos + 1
+	-- (1.5.6, R4: leer un pedazo cuesta; si la búsqueda ya gastó su parte de este cuadro, cede aquí)
+	if cederSiToca then cederSiToca() end
 	return p
 end
 
@@ -545,6 +565,25 @@ local function cercanos(mapa, x, y, radio, z, adentro)
 end
 
 local busqueda -- la que corre ahora: { mapa, x1, y1, x2, y2, co, hecha, puntos, yardas, motivo }
+
+-- 1.5.6 (R4): el presupuesto de MS ms por cuadro (1 en pelea) vale para TODA la búsqueda,
+-- no solo para el bucle de nodos: también para empezar (las celdas cercanas a la salida y
+-- a la llegada y sus zonas, que abren las piezas del mapa) y para el final (la cadena y
+-- alisarla), que corrían sin mirar el reloj (10-12 ms en un cuadro, a los 9 s de entrar).
+-- Solo cede la corutina de la búsqueda que corre (nunca otra, ni fuera de ella).
+local tPedazo = 0 -- cuándo empezó este pedazo (paso() lo pone antes de cada resume)
+cederSiToca = function()
+	local b = busqueda
+	if not (b and b.co) or coroutine.running() ~= b.co then return false end
+	local ahora = P.Reloj()
+	if ahora - tPedazo <= (P.EnCombate() and 1 or MS) then return false end
+	Se.medidas.ms = Se.medidas.ms + (ahora - tPedazo)
+	Se.medidas.cedidas = (Se.medidas.cedidas or 0) + 1
+	coroutine.yield()
+	tPedazo = P.Reloj()
+	return true
+end
+
 -- Lo que no tuvo camino: la misma llegada desde cerca no se vuelve a buscar en un rato
 -- (un destino en otra parte cerrada del mapa, Dalaran tras su cúpula: una búsqueda larga basta).
 local fallos = {}            -- [clave de llegada] = { en, R1, C1, motivo }
@@ -783,6 +822,8 @@ local function buscar(b)
 		return nil, "sinCamino", 0
 	end
 	b.enemigo = enemigosPara(b) -- (1.5.1: solo si hay búsqueda de verdad)
+	-- (1.5.6, R4: lo de arriba ya pudo gastar el cuadro; el bucle empieza en el que sigue)
+	if cederSiToca() and busqueda ~= b then return nil, "dejada", 0 end
 	local GR, GC = celda(b.x2, b.y2)
 	local h = H_
 	-- (1.5.5: una caminata larga que llega al tope prueba otra vez por el corredor de la red de antes)
@@ -802,7 +843,6 @@ local function buscar(b)
 	end
 	empezar()
 	local vistos, desde, fase = 0, 0, 0
-	local t0 = P.Reloj()
 	local hallado
 	while true do
 		-- (otra búsqueda tomó las tablas mientras esta esperaba su turno: se deja)
@@ -835,15 +875,16 @@ local function buscar(b)
 				vecinos(mapa, R, C, capa, relajar)
 			end
 			-- (un pedazo por cuadro: MS ms, o POR_CUADRO nodos aunque el reloj no avance)
-			if vistos % 50 == 0 and (P.Reloj() - t0 > (P.EnCombate() and 1 or MS) or vistos - desde >= POR_CUADRO) then
-				Se.medidas.ms = Se.medidas.ms + (P.Reloj() - t0)
+			-- (1.5.6: el reloj del pedazo es uno para todo, tPedazo: también lo que cedió al leer una pieza;
+			-- y se mira cada 10 nodos, no cada 50: 50 nodos con piezas nuevas ya pasaban de los 3 ms)
+			if vistos % 10 == 0 and (P.Reloj() - tPedazo > (P.EnCombate() and 1 or MS) or vistos - desde >= POR_CUADRO) then
+				Se.medidas.ms = Se.medidas.ms + (P.Reloj() - tPedazo)
 				coroutine.yield()
-				t0 = P.Reloj()
+				tPedazo = P.Reloj()
 				desde = vistos
 			end
 		end
 	end
-	Se.medidas.ms = Se.medidas.ms + (P.Reloj() - t0)
 	-- la cadena de celdas, de la salida a la llegada
 	local cadena = CADENA_
 	vaciar(cadena)
@@ -916,6 +957,8 @@ local function alisar(mapa, celdas, out)
 	end
 	local a = 1
 	while a < n do
+		-- (1.5.6, R4: alisar un camino largo también respeta el presupuesto del cuadro)
+		cederSiToca()
 		local mejor = a + 1
 		local Ra, Ca, ka = deId(celdas[a])
 		if ka == 0 then
@@ -987,7 +1030,12 @@ end
 
 local function paso(b)
 	if busqueda ~= b or b.hecha then return end
+	tPedazo = P.Reloj()
 	local ok, err = coroutine.resume(b.co)
+	-- (1.5.6, R4: el pedazo más largo, para /alfa viaje y el banco; y lo del último pedazo)
+	local gasto = P.Reloj() - tPedazo
+	if gasto > (Se.medidas.peorPedazo or 0) then Se.medidas.peorPedazo = gasto end
+	if coroutine.status(b.co) == "dead" then Se.medidas.ms = Se.medidas.ms + gasto end
 	if not ok then
 		terminar(b, nil, "error")
 		if B.Error then B.Error(err) end
@@ -997,7 +1045,7 @@ local function paso(b)
 		if B.Despues and not P.sincrono then B.Despues(0, function() paso(b) end) else paso(b) end
 		return
 	end
-	if b.hecha and b.alTerminar then pcall(b.alTerminar, b) end
+	if b.hecha and b.alTerminar then B.Intentar("senderos.alTerminar", b.alTerminar, b) end
 end
 
 local function copiar(pts, out)

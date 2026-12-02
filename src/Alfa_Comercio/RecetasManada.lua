@@ -140,6 +140,33 @@ local function aviso(o)
 	if K and K.Aviso then K.Aviso(o) else N.Imprimir(o.titulo .. " " .. (o.texto or "")) end
 end
 
+-- 1.5.6 (B4, equipo «ruido»): el aviso de una sola vez lleva el nombre del
+-- objeto, nunca «#1234» ni «Objeto 1234»: si el juego aún no lo trae, lo
+-- espera (N.ObjetoListo, hasta 3 s); si no llega, un título sin número.
+local function nombreSiSe(item)
+	local Cl = N.Cliente
+	local n = Cl and Cl.NombreObjeto and Cl.NombreObjeto(item)
+	if type(n) == "string" and n ~= "" then return n end
+	local X = rawget(_G, "AlfaDatos")
+	if type(X) == "table" and type(X.Nombre) == "function" then
+		local ok, v = pcall(X.Nombre, "objeto", item)
+		if ok and type(v) == "string" and v ~= "" then return v end
+	end
+	return nil
+end
+local function avisoConNombre(item, o)
+	local listo = false
+	local function decir()
+		if listo then return end
+		listo = true
+		o.titulo = nombreSiSe(item) or L["Recetas que buscas"]
+		aviso(o)
+	end
+	if nombreSiSe(item) or not N.ObjetoListo then return decir() end
+	pcall(N.ObjetoListo, item, decir)
+	if not listo then N.Despues(3, decir) end
+end
+
 local ultimaPregunta = -math.huge
 local preguntado = {}   -- item -> GetTime()
 local esperando = {}    -- item -> true mientras no llega respuesta
@@ -159,7 +186,7 @@ function Rm.Preguntar(item)
 	N.Una("comercio.materiales." .. item, Rm.ESPERA, function()
 		if not esperando[item] then return end
 		esperando[item] = nil
-		aviso({ id = "comercio.materiales", titulo = M.NombreObjeto and M.NombreObjeto(item) or ("#" .. item),
+		avisoConNombre(item, { id = "comercio.materiales",
 			texto = L["Nadie de tu manada con Alfa conectado sabe esa receta. Ábrela una vez en tu oficio (con cualquiera de tus personajes) y Alfa la aprende."] })
 	end)
 	return true
@@ -222,7 +249,7 @@ local function oir(_, remitente, campos)
 		esperando[item] = nil
 		if N.Emitir then N.Emitir("ALFA_MATERIALES", item) end
 		if ya then
-			aviso({ id = "comercio.materiales", tono = "exito", titulo = M.NombreObjeto and M.NombreObjeto(item) or ("#" .. item),
+			avisoConNombre(item, { id = "comercio.materiales", tono = "exito",
 				texto = format(L["%s te dijo qué lleva: tu plan ya lo desarma."], nombre or "?") })
 		end
 	end

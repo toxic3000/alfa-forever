@@ -16,6 +16,17 @@
 --   1g|v|<npc>|<objeto>|<objeto>|...      (1.5.5, H2) lo que vende un comerciante y las bases no
 --                                         dicen (hasta VENDE_POR_MENSAJE por mensaje; sale con la
 --                                         espera de los lugares); vale con dos lobos que digan lo mismo
+--   1g|q|<qid>|<tipo>|<id>|<cuántos>|...  (1.5.6, F1) los objetivos de una misión con los ids que se
+--                                         aprendieron (id 0 = no se sabe); hasta 8 objetivos
+--   1g|z|<qid>|<k>|<c>|<wx>|<wy>          (1.5.6, F1) dónde se cumple el objetivo k (0 = la zona del
+--                                         mapa del juego); sale con la espera de los lugares
+--   1g|j|<mapa>|<encuentro>|<npc>|<orden>|<plano>|<x>|<y>|<total>|<final>
+--                                         (1.5.6, F4) un jefe de una mazmorra de Forever: mapa de la
+--                                         instancia, su encuentro, su PNJ, su orden, su lugar en el
+--                                         plano (x, y en milésimas) y, si se sabe, cuántos jefes tiene
+--                                         y el encuentro del último
+--   1g|k|<npc>|<objeto>|<objeto>|...      (1.5.6, F4) lo que soltó ese jefe (hasta VENDE_POR_MENSAJE)
+--                                         Un Alfa de antes tira q, z, j y k como «malos», sin más.
 -- Con la marca de facción (R.Enviar): la otra facción ni lo oye.
 -- Lo que llega vale solo cuando DOS lobos distintos dicen lo mismo, o si ya lo
 -- viste tú (Ap.DeLaManada). Nada de nombres: ni el tuyo ni el del PNJ (cada
@@ -86,6 +97,30 @@ function Ma.Mensaje(tipo, id, dato)
 		end
 		if #partes == 0 then return nil end
 		return format("1%s|v|%d|%s", Ma.TIPO, id, concat(partes, "|"))
+	elseif tipo == "k" then
+		-- 1.5.6 (F4): lo que soltó un jefe de Forever (mismo tope que lo que vende un comerciante)
+		local partes = {}
+		for _, v in ipairs(type(dato.ve) == "table" and dato.ve or {}) do
+			local s = n(v)
+			if s ~= "" and #partes < Ma.VENDE_POR_MENSAJE then partes[#partes + 1] = s end
+		end
+		if #partes == 0 then return nil end
+		return format("1%s|k|%d|%s", Ma.TIPO, id, concat(partes, "|"))
+	elseif tipo == "q" then
+		-- 1.5.6 (F1): los objetivos con sus ids (tipo|id|cuántos por objetivo)
+		local ob = type(dato.ob) == "table" and dato.ob or {}
+		if #ob < 3 or #ob % 3 ~= 0 or #ob > 24 then return nil end
+		local partes = {}
+		for i = 1, #ob do partes[i] = n(ob[i]) ~= "" and n(ob[i]) or "0" end
+		return format("1%s|q|%d|%s", Ma.TIPO, id, concat(partes, "|"))
+	elseif tipo == "z" then
+		if not (tonumber(dato.k) and tonumber(dato.c) and tonumber(dato.wx) and tonumber(dato.wy)) then return nil end
+		return format("1%s|z|%d|%s|%s|%s|%s", Ma.TIPO, id, n(dato.k), n(dato.c), n(dato.wx), n(dato.wy))
+	elseif tipo == "j" then
+		-- 1.5.6 (F4): un jefe de una mazmorra de Forever (id = el mapa de la instancia)
+		if not tonumber(dato.enc) then return nil end
+		return format("1%s|j|%d|%s|%s|%s|%s|%s|%s|%s|%s", Ma.TIPO, id, n(dato.enc), n(dato.npc), n(dato.orden), n(dato.ui),
+			n(dato.x), n(dato.y), n(dato.total), n(dato.final))
 	end
 	return nil
 end
@@ -122,27 +157,29 @@ end
 Ma.Salir = salir -- (para el banco)
 
 -- Algo nuevo que viste tú (Núcleo, Ap.AlAprender).
+local ACEPTA = { m = true, p = true, o = true, c = true, v = true, q = true, z = true, j = true, k = true }
 function Ma.AlAprender(tipo, id, dato)
-	if tipo ~= "m" and tipo ~= "p" and tipo ~= "o" and tipo ~= "c" and tipo ~= "v" then return end
+	if not ACEPTA[tipo] then return end
 	if not on() or not U.EnHermandad() then return end
 	-- 1.5.5 (H2): lo que vende un comerciante sale en pedazos de Ma.VENDE_POR_MENSAJE (siempre los
 	-- mismos para la misma lista: así dos lobos que vieron lo mismo mandan lo mismo), con la espera
 	-- de los lugares (decir a quién le compras es decir dónde estás).
-	if tipo == "v" then
+	-- 1.5.6 (F4): lo que soltó un jefe de Forever (k) sale igual, con la espera de las criaturas.
+	if tipo == "v" or tipo == "k" then
 		local ve = type(dato) == "table" and type(dato.ve) == "table" and dato.ve or {}
 		local parte = 0
 		for i = 1, #ve, Ma.VENDE_POR_MENSAJE do
 			local trozo = {}
 			for j = i, math.min(#ve, i + Ma.VENDE_POR_MENSAJE - 1) do trozo[#trozo + 1] = ve[j] end
 			parte = parte + 1
-			local texto = Ma.Mensaje("v", id, { ve = trozo })
-			local k = "v:" .. tostring(id) .. ":" .. parte
+			local texto = Ma.Mensaje(tipo, id, { ve = trozo })
+			local k = tipo .. ":" .. tostring(id) .. ":" .. parte
 			if texto then
 				if not cola[k] then
 					if #orden >= Ma.MAX_COLA then return end
 					orden[#orden + 1] = k
 				end
-				cola[k] = { texto = texto, listo = ahora() + Ma.ESPERA_LUGAR }
+				cola[k] = { texto = texto, listo = ahora() + (tipo == "k" and Ma.ESPERA_CRIATURA or Ma.ESPERA_LUGAR) }
 			end
 		end
 		programar()
@@ -154,12 +191,19 @@ function Ma.AlAprender(tipo, id, dato)
 	local texto = Ma.Mensaje(tipo, id, dato)
 	if not texto then return end
 	local k = tipo .. ":" .. tostring(id)
+	-- 1.5.6: varios jefes de la misma mazmorra (j) y varios lugares del mismo objetivo (z) no se pisan en la cola.
+	if tipo == "j" then k = k .. ":" .. tostring(dato.enc) end
+	if tipo == "z" then
+		k = k .. ":" .. tostring(dato.k) .. ":" .. tostring(math.floor((tonumber(dato.wx) or 0) / 30)) .. ":" .. tostring(math.floor((tonumber(dato.wy) or 0) / 30))
+	end
 	if not cola[k] then
 		if #orden >= Ma.MAX_COLA then return end
 		orden[#orden + 1] = k
 	end
 	-- (1.5.3: una criatura espera ESPERA_CRIATURA s: así sale con todos los niveles que viste juntos)
-	cola[k] = { texto = texto, listo = ahora() + (tipo == "m" and 0 or tipo == "c" and Ma.ESPERA_CRIATURA or Ma.ESPERA_LUGAR) }
+	-- (1.5.6: los objetivos con sus ids (q), enseguida, como la misión; un jefe (j), como una criatura)
+	local espera = (tipo == "m" or tipo == "q") and 0 or (tipo == "c" or tipo == "j") and Ma.ESPERA_CRIATURA or Ma.ESPERA_LUGAR
+	cola[k] = { texto = texto, listo = ahora() + espera }
 	programar()
 end
 
@@ -238,6 +282,47 @@ function Ma.AlMensaje(clave, _, _, f, canal)
 		end
 		if #ve == 0 or #ve > Ma.VENDE_POR_MENSAJE then Ma.diag.malos = Ma.diag.malos + 1 return end
 		dato.ve = ve
+	elseif tipo == "k" then
+		-- 1.5.6 (F4): objeto|objeto|... lo que soltó un jefe de Forever (id = su PNJ)
+		local ve = {}
+		for i = 3, #f do
+			local v = entero(f[i], 1, 9999999)
+			if not v then Ma.diag.malos = Ma.diag.malos + 1 return end
+			ve[#ve + 1] = v
+		end
+		if #ve == 0 or #ve > Ma.VENDE_POR_MENSAJE then Ma.diag.malos = Ma.diag.malos + 1 return end
+		dato.ve = ve
+	elseif tipo == "q" then
+		-- 1.5.6 (F1): tipo|id|cuántos por objetivo (tipo 1-3; id 0 = no se sabe)
+		if id > 1000000 or (#f - 2) < 3 or (#f - 2) % 3 ~= 0 or (#f - 2) > 24 then Ma.diag.malos = Ma.diag.malos + 1 return end
+		local ob = {}
+		for i = 3, #f, 3 do
+			local t = entero(f[i], 1, 3)
+			local x = entero(f[i + 1], 0, 16777215)
+			local c = entero(f[i + 2], 1, 999)
+			if not (t and x and c) then Ma.diag.malos = Ma.diag.malos + 1 return end
+			ob[#ob + 1], ob[#ob + 2], ob[#ob + 3] = t, x, c
+		end
+		dato.ob = ob
+	elseif tipo == "z" then
+		-- 1.5.6 (F1): objetivo|c|wx|wy
+		if id > 1000000 then Ma.diag.malos = Ma.diag.malos + 1 return end
+		local k = entero(f[3], 0, 8)
+		local c = entero(f[4], 0, 99999)
+		local wx = entero(f[5], -99999, 99999)
+		local wy = entero(f[6], -99999, 99999)
+		if not (k and c and wx and wy) then Ma.diag.malos = Ma.diag.malos + 1 return end
+		dato.k, dato.c, dato.wx, dato.wy = k, c, wx, wy
+	elseif tipo == "j" then
+		-- 1.5.6 (F4): encuentro|npc|orden|plano|x|y|total|final (vacío = no se sabe; x, y en milésimas)
+		local RANGOS = { { "enc", 1, 99999 }, { "npc", 1, 16777215 }, { "orden", 1, 40 }, { "ui", 1, 99999 },
+			{ "x", 0, 1000 }, { "y", 0, 1000 }, { "total", 1, 40 }, { "final", 1, 99999 } }
+		for i, x in ipairs(RANGOS) do
+			local v, bien = entero(f[i + 2], x[2], x[3])
+			if not bien then Ma.diag.malos = Ma.diag.malos + 1 return end
+			dato[x[1]] = v
+		end
+		if not dato.enc or (dato.x ~= nil) ~= (dato.y ~= nil) or (dato.x and not dato.ui) then Ma.diag.malos = Ma.diag.malos + 1 return end
 	else
 		Ma.diag.malos = Ma.diag.malos + 1
 		return
@@ -275,6 +360,13 @@ function Ma.Resumen()
 	-- 1.5.5 (H2): lo que venden los comerciantes de Forever que viste (Alfa_Nucleo/Aprende.lua).
 	local nv = Apr and Apr.CuantosVende and Apr.CuantosVende() or 0
 	if nv > 0 then table.insert(lineas, 2, format(L["Y lo que venden %d comerciantes que viste en Forever."], nv)) end
+	-- 1.5.6 (F4): los jefes de las mazmorras de Forever (Alfa_Mazmorras/Aprender.lua).
+	-- (el texto, ya en tu idioma, lo arma Mazmorras)
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if type(Mz) == "table" and type(Mz.AprendidoTexto) == "function" then
+		local ok, t = pcall(Mz.AprendidoTexto)
+		if ok and type(t) == "string" and t ~= "" then table.insert(lineas, 2, t) end
+	end
 	-- 1.4.9: los vuelos y barcos medidos (Viajes.lua), con el mismo interruptor.
 	local Vj = M.Viajes
 	local viajes = Vj and Vj.Resumen and Vj.Resumen()

@@ -131,6 +131,21 @@ local PAUSA = {
 	sinapi = { "Este cliente no deja compartir", "Falta la función del juego para enviar mensajes de addon. Tu grupo sí se ve." },
 }
 
+-- 1.5.6 (A3): cuántos lobos de tu hermandad con Alfa están conectados (el censo).
+-- (rapido: la firma de cada 2 s; la cuenta vale CENSO_VALE s, así no se arma
+-- la lista del censo cada vez; al llenar la página siempre se cuenta otra vez)
+local CENSO_VALE = 30
+local censoN, censoEn = 0, -math.huge
+function P.LobosCenso(rapido)
+	local Ce = M.Censo
+	if not (Ce and Ce.Conectados) then return 0 end
+	local ahora = U.Ahora()
+	if rapido and ahora >= censoEn and ahora - censoEn < CENSO_VALE then return censoN end
+	local ok, lista = pcall(Ce.Conectados)
+	censoN, censoEn = ok and type(lista) == "table" and #lista or 0, ahora
+	return censoN
+end
+
 local function accion(ui, gente)
 	local S, R = M.Seguir, M.Red
 	local n = #gente
@@ -212,6 +227,17 @@ local function accion(ui, gente)
 	if n > 0 then
 		return { icono = "ic-manada", tono = "neutro", sobre = U.Mayus(L["Tu rastro"]), titulo = L["Tu manada está fuera del mapa"],
 			texto = L["Nadie a la vista tiene ubicación ahora: en una instancia o desconectados. Cuando vuelvan al mundo, aparecen aquí y en tu mapa."] }
+	end
+
+	-- 1.5.6 (A3): tu hermandad sí usa Alfa (el censo de /alfa lobos), pero
+	-- nadie se deja ver: se dice por qué no salen, en vez de «nadie».
+	local enCenso = P.LobosCenso()
+	if enCenso > 0 then
+		return { icono = "ic-manada", tono = "neutro", sobre = U.Mayus(L["Tu hermandad"]),
+			titulo = N.Plural(enCenso, L["%d lobo de tu hermandad usa Alfa ahora"], L["%d lobos de tu hermandad usan Alfa ahora"]),
+			texto = L["Pero no se dejan ver en el mapa: por eso no salen aquí ni en tu mapa. Cuando prendan «Que la manada vea a mi personaje en el mapa» en su página de La Jauría, aparecen."],
+			accion = { texto = L["Ver quiénes"], icono = "ic-manada", alClic = function() if M.Censo then M.Censo.Abrir() end end },
+		}
 	end
 
 	-- Nadie a la vista: cómo hacer crecer la manada.
@@ -937,6 +963,9 @@ local function bloqueLista(padre, o)
 	b.Texto = K.Texto(b, "texto", "textoSuave")
 	b.Linea = K.Linea(b, "linea")
 	b.Vacio = K.Texto(b, "nota", "textoTenue")
+	-- 1.5.6 (A3): lo vacío dice cómo prenderlo, con su botón (d.vacioAccion).
+	b.VacioBoton = K.Boton(b, " ", function(x) if x.alfaFn then K.Llamar(x.alfaFn) end end, { tipo = "secundario", tam = "chico" })
+	b.VacioBoton:Hide()
 	b.filas = {}
 	if o.controles then o.controles(b) end
 
@@ -981,6 +1010,12 @@ local function bloqueLista(padre, o)
 			if not v then K.Mostrar(f.B1, false) K.Mostrar(f.B2, false) end
 		end
 		K.Escribir(self.Vacio, #lista == 0 and (d.vacio or "") or "")
+		local va = #lista == 0 and d.vacioAccion or nil
+		if va then
+			self.VacioBoton:SetTexto(va.texto)
+			self.VacioBoton.alfaFn = va.alClic
+		end
+		K.Mostrar(self.VacioBoton, va ~= nil)
 	end
 
 	local function en(x, px, py)
@@ -1034,6 +1069,10 @@ local function bloqueLista(padre, o)
 		if (self.Vacio:GetText() or "") ~= "" then
 			en(self.Vacio, xt, y)
 			y = y + K.Parrafo(self.Vacio, w) + ESP.s
+		end
+		if self.VacioBoton:IsShown() then
+			en(self.VacioBoton, xt, y)
+			y = y + K.num(self.VacioBoton:GetHeight(), K.ALTO.botonChico) + ESP.s
 		end
 		y = y + pad - ESP.s
 		self:SetHeight(y)
@@ -1581,6 +1620,7 @@ local function bloqueGuaridasVivo(padre)
 				texto = L["Cada zona con lobos y cuántos hay en cada guarida. En el mapa del mundo también sale."],
 				filas = filas,
 				vacio = comparte and L["Ningún lobo dice su guarida ahora."] or L["Comparte tu ubicación para ver las guaridas de la manada."],
+				vacioAccion = not comparte and { texto = L["Que me vean en el mapa"], alClic = function() P.Preguntar() end } or nil,
 			}
 		end,
 	})
@@ -1691,6 +1731,7 @@ end
 
 local function grupos(ui, padre)
 	local rastro = K.GrupoAjustes(padre, { titulo = L["Tu rastro"] })
+	ui.rastro = rastro -- (1.5.6, R6: lo de la Red se repinta en su lugar)
 	ui.filaCompartir = rastro:Fila({
 		titulo = L["Que la manada vea a mi personaje en el mapa"], texto = "",
 		control = interruptor("compartir", function() N.Datos(ID).preguntado = true end),
@@ -1899,6 +1940,12 @@ end
 ---------------------------------------------------------------------------
 
 -- Lo que la página muestra, en corto: si cambia, se rehace.
+-- 1.5.6 (R6): sin lo que cambia solo con el tiempo o al moverse (la distancia,
+-- la edad de una ubicación, el minuto del reloj y los últimos mensajes de la
+-- Red): eso va en firmaViva y se repinta en su lugar (P.RefrescarVivo), sin
+-- rehacer la página entera (17 ms, cuatro veces por minuto con la manada quieta).
+local function visibles(ui, gente) return min(#gente, ui.verTodo and 60 or VISIBLES) end
+
 local function firma(ui, gente)
 	local via = M.Red.Via()
 	local _, por = M.Red.PuedeEnviar()
@@ -1907,23 +1954,23 @@ local function firma(ui, gente)
 		tostring(ui.verTodo), tostring(ui.unirse.estado), tostring(M.Red.Buscando()), tostring(canal) }
 	local s = M.Seguir.Actual()
 	partes[#partes + 1] = s and s.clave or ""
-	for i = 1, min(#gente, ui.verTodo and 60 or VISIBLES) do
+	for i = 1, visibles(ui, gente) do
 		local f = gente[i]
-		partes[#partes + 1] = format("%s:%s:%s:%s:%s", f.clave or "", f.map or "", f.dist and floor(f.dist / 10) or "",
-			f.edad and f.edad >= M.Gente.VIEJA and floor(f.edad / 60) or "", f.conectado == false and "x" or "")
+		-- (con distancia o sin ella, y vieja o no, sí cambia la forma de la tarjeta)
+		partes[#partes + 1] = format("%s:%s:%s:%s:%s", f.clave or "", f.map or "", f.dist and "d" or "",
+			f.edad and f.edad >= M.Gente.VIEJA and "v" or "", f.conectado == false and "x" or "")
 	end
 	partes[#partes + 1] = #gente
+	partes[#partes + 1] = #gente == 0 and on("compartir") and P.LobosCenso(true) or "" -- 1.5.6 (A3)
 	partes[#partes + 1] = M.Gente.Lobos and M.Gente.Lobos() or 0 -- 1.3.9: el marcador
 	partes[#partes + 1] = M.Guaridas.version
-	-- 1.5.0 (U58, U60): lo que compartes y los últimos mensajes de la Red (al minuto)
+	-- 1.5.0 (U58, U60): lo que compartes (los últimos mensajes de la Red, en firmaViva)
 	local d = M.Red.diag or {}
-	local function minuto(t) return type(t) == "number" and floor((U.Ahora() - t) / 60) or "" end
-	partes[#partes + 1] = minuto(d.ultimoEn) .. ":" .. minuto(d.recibidoEn)
+	partes[#partes + 1] = (d.ultimoEn and "s" or "-") .. (d.recibidoEn and "r" or "-")
 	partes[#partes + 1] = M.LoQueCompartes and #M.LoQueCompartes.Prendidas() or 0
 	partes[#partes + 1] = M.Juntos and M.Juntos.version or 0 -- 1.2.7
-	-- 1.2.8: citas, notas, raros con reloj y la hora (los «hace X min»).
+	-- 1.2.8: citas, notas y raros con reloj (sus «hace X min», en firmaViva).
 	partes[#partes + 1] = (M.Cita and M.Cita.version or 0) .. ":" .. (M.Notas and M.Notas.version or 0) .. ":" .. (M.Reloj and M.Reloj.version or 0)
-	partes[#partes + 1] = floor(U.Reloj() / 60)
 	-- 1.2.9: el plano, ¿quién tiene...? y la semana.
 	partes[#partes + 1] = (M.Plano and M.Plano.version or 0) .. ":" .. (M.QuienTiene and M.QuienTiene.version or 0) .. ":" .. (M.Logros and M.Logros.version or 0)
 	-- 1.3.0: el tablón, el mentor, el botín y los ajustes nuevos.
@@ -1931,6 +1978,22 @@ local function firma(ui, gente)
 		.. ":" .. tostring(N.Get(ID, "calendario"))
 	-- 1.4.3: los encargos y las hazañas.
 	partes[#partes + 1] = (M.Encargos and M.Encargos.version or 0) .. ":" .. (M.Hazanas and M.Hazanas.version or 0)
+	return table.concat(partes, "|")
+end
+
+-- 1.5.6 (R6): lo vivo: la distancia de cada lobo a la vista (en tramos de 10
+-- yardas) y la edad de su ubicación (al minuto), el minuto del reloj y los
+-- últimos mensajes de la Red (al minuto).
+local function firmaViva(ui, gente)
+	local partes = {}
+	for i = 1, visibles(ui, gente) do
+		local f = gente[i]
+		partes[#partes + 1] = (f.dist and floor(f.dist / 10) or "") .. ":" .. (f.edad and f.edad >= M.Gente.VIEJA and floor(f.edad / 60) or "")
+	end
+	local d = M.Red.diag or {}
+	local function minuto(t) return type(t) == "number" and floor((U.Ahora() - t) / 60) or "" end
+	partes[#partes + 1] = minuto(d.ultimoEn) .. ":" .. minuto(d.recibidoEn)
+	partes[#partes + 1] = floor(U.Reloj() / 60)
 	return table.concat(partes, "|")
 end
 
@@ -2028,17 +2091,66 @@ local function llenar(ui)
 	end
 	for _, g in ipairs(ui.ajustes) do g:Refrescar() end
 	ui.firma = firma(ui, gente)
+	ui.firmaViva = firmaViva(ui, gente)
+end
+
+-- 1.5.6 (R6): los bloques con «hace X min», «en X min» o la hora (lo que
+-- cambia con el minuto del reloj).
+local CON_RELOJ = { "citas", "calendario", "notas", "cazados", "encargos", "tablon", "mentor" }
+
+-- Repinta en su lugar lo vivo: la tarjeta de arriba, las tarjetas de la
+-- manada, los bloques con hora y lo que dice la Red. Cada pieza se vuelve a
+-- medir con su mismo ancho; si alguna cambia de alto, -> false (y la página se
+-- rehace entera). Lo escondido no se toca: se llena la próxima vez.
+function P.RefrescarVivo(ui, gente)
+	local t = ui.tablero
+	local igual = true
+	local function medir(b, llenar)
+		if not (b and b.IsShown and b:IsShown()) then return end
+		local w, h = b:GetWidth(), b:GetHeight()
+		K.Llamar(llenar)
+		local nh = b:Acomodar(w)
+		if type(nh) ~= "number" or math.abs(nh - (tonumber(h) or 0)) > 0.5 then igual = false end
+	end
+	medir(t.Accion, function() t:SetAccion(accion(ui, gente)) end)
+	medir(t.Rejilla, function()
+		local lista = {}
+		for i = 1, visibles(ui, gente) do lista[i] = datoPersona(gente[i]) end
+		t.Rejilla:Llenar(lista)
+		pintarPersonas(t.Rejilla, lista)
+	end)
+	for _, clave in ipairs(CON_RELOJ) do
+		local b = ui[clave]
+		medir(b, function() b:Llenar() end)
+	end
+	local Lq = M.LoQueCompartes
+	if Lq and ui.filaRed and ui.rastro then
+		medir(ui.rastro, function()
+			ui.filaRed.alfaDatos.texto = Lq.TextoRed()
+			ui.rastro:Refrescar()
+		end)
+	end
+	ui.firmaViva = firmaViva(ui, gente)
+	return igual
+end
+
+-- Cada REFRESCO s con la página a la vista: si cambió lo que muestra, se
+-- rehace; si solo cambió lo vivo, se repinta en su lugar (1.5.6, R6).
+function P.Revisar()
+	local view, ui = P.view, P.ui
+	if not (view and ui and view:IsVisible()) then return end
+	local gente = P.Ordenar(M.Gente.Manada())
+	if firma(ui, gente) ~= ui.firma then N.RehacerPagina(view) return "rehecha" end
+	if firmaViva(ui, gente) == ui.firmaViva then return nil end
+	if not P.RefrescarVivo(ui, gente) then N.RehacerPagina(view) return "rehecha" end
+	return "viva"
 end
 
 local ticker
 
 local function alMostrar()
 	if ticker then return end
-	ticker = N.Ticker("manada.pagina", REFRESCO, function()
-		local view, ui = P.view, P.ui
-		if not (view and ui and view:IsVisible()) then return end
-		if firma(ui, P.Ordenar(M.Gente.Manada())) ~= ui.firma then N.RehacerPagina(view) end
-	end)
+	ticker = N.Ticker("manada.pagina", REFRESCO, P.Revisar)
 end
 
 local function alOcultar()

@@ -175,7 +175,7 @@ local function aplicar(decir)
 	if cambio or decir then P.Olvidar() end
 	if decir then avisar(actual) end
 	-- 1.5.0: los puentes (Puentes.lua: otra flecha y el punto del juego) siguen al destino
-	if cambio and P.AlCambiarDestino then pcall(P.AlCambiarDestino) end
+	if cambio and P.AlCambiarDestino then B.Intentar("viaje.puentes", P.AlCambiarDestino) end
 end
 P.AplicarDestino = aplicar
 
@@ -449,7 +449,7 @@ function P.EsperarNombre(t, id)
 			end
 		end)
 	end
-	pcall(AD.PedirNombre, "pnj", id)
+	B.Intentar("viaje.pedirNombre", AD.PedirNombre, "pnj", id)
 	-- (la cola de AlfaDatos se rinde tras unos intentos; si el servidor tarda más, el
 	-- repaso de la flecha vuelve a mirar cada 3 s mientras ese destino se vea, un rato)
 	if not repasando and type(V.AlRepaso) == "function" then
@@ -535,7 +535,7 @@ function V.Mover(t, mapa, x, y)
 		local d = P.Yardas(c0, x0, y0, c1, x1, y1)
 		if not d or d >= V.MOVER_REPLANEA then S.sucio = true end
 	end
-	if P.AlCambiarDestino then pcall(P.AlCambiarDestino, true) end
+	if P.AlCambiarDestino then B.Intentar("viaje.puentes", P.AlCambiarDestino, true) end
 	avisar(t)
 	return true
 end

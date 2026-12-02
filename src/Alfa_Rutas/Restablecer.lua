@@ -270,5 +270,7 @@ function Rb.Opciones(paso)
 		op[#op + 1] = { valor = function() Rb.EmpezarDesde(paso) end, texto = L["Empezar desde este paso"], icono = "ic-huella" }
 	end
 	op[#op + 1] = { valor = function() Rb.Restablecer() end, texto = L["Restablecer esta guía"], icono = "ic-ruta" }
+	-- 1.5.6 (G2): saltar lo que ya no puedes hacer en esta guía (AlDia.lua)
+	if M.AlDia then op[#op + 1] = { valor = function() M.AlDia.Aplicar() end, texto = L["Ponerte al día"], icono = "ic-huella" } end
 	return op
 end

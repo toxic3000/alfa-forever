@@ -118,23 +118,43 @@ function Ca.Llevar(qid)
 end
 
 -- "Premio final: Espada de X o Escudo de Y"
+-- 1.5.6 (B4): nunca el número de un objeto («Objeto 13958»): los que el juego
+-- aún no nombra se cuentan («y 2 más») y se piden; al llegar, la ventana se
+-- rehace (Ca.Abrir de nuevo, si sigue abierta con esa misión).
+local pedidosPremio = {}
+local function pedirPremio(it, qid)
+	if pedidosPremio[it] or not N.ObjetoListo then return end
+	pedidosPremio[it] = true
+	pcall(N.ObjetoListo, it, function()
+		pedidosPremio[it] = nil
+		if Ca.viendo == qid and Ca.Visible and Ca.Visible() then Ca.Abrir(qid) end
+	end)
+end
 function Ca.TextoPremio(d)
 	if not d then return "" end
-	local nombres = {}
+	local nombres, sin = {}, 0
 	for i, it in ipairs(d.premio or {}) do
-		if i > 4 then break end
-		nombres[#nombres + 1] = M.NombreObjeto(it)
+		local n = M.NombreConocido(it)
+		if n and #nombres < 4 then nombres[#nombres + 1] = n
+		else
+			sin = sin + 1
+			if not n then pedirPremio(it, d.mirada) end
+		end
 	end
 	if #nombres == 0 then
+		if sin > 0 then return "" end -- (en cuanto el juego los nombre, la ventana se rehace)
 		if d.xp then return format(L["Premio final: %s de experiencia"], M.Miles(d.xp)) end
 		return L["El final de la cadena no da objetos."]
 	end
-	return format(L["Premio final: %s"], concat(nombres, ", "))
+	local t = concat(nombres, ", ")
+	if sin > 0 then t = format(L["%s y %d más"], t, sin) end
+	return format(L["Premio final: %s"], t)
 end
 
 local ventana
+function Ca.Visible() return ventana ~= nil and ventana:IsShown() and true or false end
 
-local TONO = { hecha = "textoTenue", llevas = "acento", esta = "texto", falta = "textoSuave" }
+local TONO ={ hecha = "textoTenue", llevas = "acento", esta = "texto", falta = "textoSuave" }
 local ICONO = { hecha = "ic-exito", llevas = "ic-huella", esta = "ic-misiones", falta = "ic-ruta" }
 
 local function armar()
@@ -193,6 +213,7 @@ function Ca.Abrir(qid)
 	local d = Ca.De(qid)
 	if not d then return false end
 	if not ventana then armar() end
+	Ca.viendo = d.mirada
 	local lista = #d.lista > 1 and d.lista or {}
 	local hechas = 0
 	for _, x in ipairs(d.lista) do if x.estado == "hecha" then hechas = hechas + 1 end end
@@ -201,7 +222,7 @@ function Ca.Abrir(qid)
 	local sub = #lista > 0 and (M.Plural(#lista, L["%d misión"], L["%d misiones"]) .. ", " .. M.Plural(hechas, L["%d hecha"], L["%d hechas"])) or nil
 	if sub and faltan > 0 then sub = sub .. " \194\183 " .. M.Plural(faltan, L["falta %d"], L["faltan %d"]) end
 	ventana:Llenar(lista, M.TituloMision(qid), sub,
-		#lista > 0 and (Ca.TextoPremio(d) .. Ca.PorQueNo(d)) or "")
+		#lista > 0 and ((Ca.TextoPremio(d) .. Ca.PorQueNo(d)):gsub("^\n", "")) or "")
 	return true
 end
 
@@ -245,16 +266,20 @@ function Ca.Faltan(d)
 end
 
 -- Lo que da el final, corto (el primer objeto, o la experiencia).
+-- 1.5.6 (B4): nunca «Objeto 13958»: si el juego aún no sabe el nombre del
+-- objeto, nil y el id que falta (el nombre se pide para la próxima).
 local function premioCorto(d)
 	local it = d and d.premio and d.premio[1]
 	if it then
-		local n = M.NombreObjeto(it)
+		local n = M.NombreConocido(it)
+		if not n then return nil, it end
 		if #d.premio > 1 then return format(L["%s y %d más"], n, #d.premio - 1) end
 		return n
 	end
 	if d and d.xp then return format(L["%s de experiencia"], M.Miles(d.xp)) end
 	return nil
 end
+Ca.PremioCorto = premioCorto
 
 function Ca.LineaFaltan(qid, d)
 	if N.Ajuste(M.ID .. ".cadenaCompleta") == false or enCombate() or not codexListo() then return nil end
@@ -269,7 +294,12 @@ function Ca.LineaFaltan(qid, d)
 end
 
 -- Al entregar una de la cadena: cuántas siguen y el premio del final.
-function Ca.AlEntregar(qid)
+-- 1.5.6 (N2): solo cuando falta la última. Lo de en medio ya lo dice el
+-- rastreador (Ca.LineaFaltan) y en una hora de misiones salían 5 «Sigue la
+-- cadena». (B4) El aviso sale una sola vez: si el juego aún no trae el nombre
+-- del premio, lo espera hasta 3 s (N.ObjetoListo) y, si no llega, va sin él.
+local ESPERA_NOMBRE = 3
+function Ca.AlEntregar(qid, esperado)
 	if N.Ajuste(M.ID .. ".cadenaFalta") == false then return false end
 	if enCombate() or not codexListo() then return false end
 	local d = Ca.De(qid)
@@ -277,8 +307,19 @@ function Ca.AlEntregar(qid)
 	local faltan, total = Ca.Faltan(d)
 	-- La entregada puede seguir como «llevas» un momento: no cuenta.
 	for _, x in ipairs(d.lista) do if x.qid == tonumber(qid) and x.estado ~= "hecha" then faltan = faltan - 1 end end
-	if faltan <= 0 then return false end
-	local p = premioCorto(d)
+	if faltan ~= 1 then return false end
+	local p, sinNombre = premioCorto(d)
+	if sinNombre and not esperado and N.ObjetoListo then
+		local listo = false
+		local function otraVez()
+			if listo then return end
+			listo = true
+			Ca.AlEntregar(qid, true)
+		end
+		pcall(N.ObjetoListo, sinNombre, otraVez)
+		if not listo then N.Despues(ESPERA_NOMBRE, otraVez) end
+		return true
+	end
 	local texto = faltan == 1 and format(L["Te falta la última de %d para terminar la cadena."], total)
 		or format(L["Te faltan %d de %d para terminar la cadena."], faltan, total)
 	if p then texto = texto .. " " .. format(L["Al final: %s."], p) end

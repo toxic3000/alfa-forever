@@ -931,9 +931,9 @@ local function directa(t, pc, px, py)
 		S.llego = t
 		-- (el repaso sin flecha a la vista no suena: solo avisa que llegaste)
 		if not S.sinBuscar and B.Ajuste and B.Ajuste("nav.arrivalSound") and B.SonidoDelMotor then
-			pcall(B.SonidoDelMotor, (SOUNDKIT and SOUNDKIT.MAP_PING) or 3175, "SFX", true)
+			B.Intentar("flecha.sonidoLlegada", B.SonidoDelMotor, (SOUNDKIT and SOUNDKIT.MAP_PING) or 3175, "SFX", true)
 		end
-		if B.Emitir then pcall(B.Emitir, "NAV_ARRIVED", t) end
+		if B.Emitir then B.Intentar("flecha.llegaste", B.Emitir, "NAV_ARRIVED", t) end
 	end
 	if S.llego == t then return t.search and "search" or "arrived", d, a, dn, dw end
 	if not (area and area > 0) and S.legs and S.legs[#S.legs] then

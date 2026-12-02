@@ -103,7 +103,12 @@ function T.MinPorMision()
 	local oficio = deRuta("PorcentajeOficio")
 	if oficio and llamar(oficio) ~= nil then return T.MIN_MISION, "normal" end
 	local est = deRuta("Estimado")
-	local m = est and tonumber((llamar(est)))
+	-- 1.5.6 (G4, pedido del equipo 5): el 2.º valor son los minutos de caza («Llega a nivel N»,
+	-- sin misión): se restan, o inflaban los minutos por misión. (Nada de `x and f()`: deja un solo valor.)
+	local m, caza
+	if est then m, caza = llamar(est) end
+	m, caza = tonumber(m), tonumber(caza) or 0
+	if m and caza > 0 then m = m - caza end
 	local Gu = N.Guia -- 1.5.0: del motor de guías propio
 	if m and m > 0 and Gu then
 		local hechos, todos = Gu.Avance()
@@ -210,9 +215,22 @@ function T.Recoleccion()
 	return nil
 end
 
+-- 1.5.0: del motor de guías propio. 1.5.6 (B8): con un paso para ti ahora (el
+-- mismo que pinta la tarjeta de Hoy). Antes bastaba una guía abierta y Hoy se
+-- contradecía: «Esta guía no tiene un paso para ti ahora» y justo debajo
+-- «Sigue tu guía · 55 min». Sin paso, el plan dice «Recoge misiones nuevas».
 local function hayGuia()
-	return N.Guia ~= nil and N.Guia.Hay() -- 1.5.0: del motor de guías propio
+	local G = N.Guia
+	if not (G and G.Hay and G.Hay()) then return false end
+	if G.PasoVivo and G.PasoVivo() then return true end
+	-- (sin paso vivo, la tarjeta enseña el que miras mientras no termines: igual aquí)
+	local hechos, total = 0, 0
+	if G.Avance then hechos, total = G.Avance() end
+	if total > 0 and hechos >= total then return false end
+	local i = G.Indice and G.Indice()
+	return i ~= nil and G.Vista ~= nil and G.Vista(i) ~= nil
 end
+T.HayGuia = hayGuia
 
 ---------------------------------------------------------------------------
 -- El plan

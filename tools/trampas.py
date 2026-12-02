@@ -4,11 +4,15 @@ Uso:
   python -I tools/trampas.py             lista lo que encuentra (termina con 1 si hay algo nuevo)
   python -I tools/trampas.py --aceptar   guarda las de hoy en tools/trampas.json (las viejas, para
                                          arreglarlas con calma; tools/prueba.py solo falla con las nuevas)
+  python -I tools/trampas.py --pcall     (1.5.6, C2) solo informa: los pcall sueltos sobre piezas de Alfa,
+                                         cuya falla no deja rastro (cámbialos por N.Intentar)
 
 Cada trampa salió en el juego de verdad (CLAUDE.md, «Trampas que salieron»):
   * `local a, b = X and f()`        el «and» deja solo el primer valor de f()
                                      (usa `if X then a, b = f() end`)
-  * `tonumber(N.Leer(v))`           con un secreto da tonumber(nil); usa N.LeerNumero(v)
+  * (1.5.6, C4: `tonumber(N.Leer(v))` ya no es trampa: N.Leer siempre devuelve un valor,
+    nil con un secreto, y tonumber(nil) vale en Lua 5.1; lo que tronó el 21/11 fue un
+    `tonumber()` sin nada. Daba 10 avisos falsos. N.LeerNumero(v) sigue siendo lo corto.)
   * `ShowUIPanel(` en src/          abre ventanas del juego desde Alfa (contamina y
                                      el juego bloquea; nunca desde Alfa)
   * `pairs(` en un bucle que cede    (M.Ceder / coroutine.yield dentro de un `for ... in pairs`):
@@ -93,7 +97,6 @@ def and_trunca(linea: str) -> bool:
     return bool(pos) and re.search(r"[\w\]\)]\s*\(", rhs[pos[0]:]) is not None
 
 
-_TONUMBER_LEER = re.compile(r"\btonumber\s*\(\s*N\.Leer\s*\(")
 _SHOWUIPANEL = re.compile(r"(?<![\w.:])ShowUIPanel\s*\(")
 _ABRE = re.compile(r"\b(function|do|then|repeat|elseif)\b")
 _CIERRA = re.compile(r"\b(end|until)\b")
@@ -138,7 +141,7 @@ ACEPTADAS = RAIZ / "tools" / "trampas.json"
 
 
 def revisar() -> list[tuple]:
-    """-> [(archivo, línea, clase, mensaje)]; clase: and | tonumber | ShowUIPanel | pairs."""
+    """-> [(archivo, línea, clase, mensaje)]; clase: and | ShowUIPanel | pairs."""
     hallazgos = []
     for base in BASES:
         carpeta = RAIZ / base
@@ -159,8 +162,6 @@ def revisar() -> list[tuple]:
                     continue
                 if and_trunca(linea):
                     hallazgos.append((rel, n, "and", "«local a, b = X and f()» deja solo el primer valor (usa if X then a, b = f() end)"))
-                if _TONUMBER_LEER.search(linea):
-                    hallazgos.append((rel, n, "tonumber", "tonumber(N.Leer(...)) da tonumber(nil) con un secreto (usa N.LeerNumero)"))
                 if base == "src" and _SHOWUIPANEL.search(linea):
                     hallazgos.append((rel, n, "ShowUIPanel", "ShowUIPanel desde Alfa (nunca: el juego bloquea lo que toca después)"))
             for n in bucles_que_ceden(limpio):
@@ -201,9 +202,53 @@ def nuevas(h: list | None = None) -> tuple[list[str], int]:
     return out, viejas
 
 
+_PCALL_SUELTO = re.compile(r"(?:^|\bthen\b|\bdo\b|\belse\b|;|\bend\b)\s*pcall\(\s*([^,)]+)")
+_API_JUEGO = re.compile(r"^(Set|Get|Show|Hide|Register|Unregister|Enable|Disable|Clear|Highlight|Click|Play|Stop|Start|Raise|"
+                        r"Lower|Is|Can|Has|Load|Update|Request|Cancel|Close|Open|Toggle|Pickup|Use|Cast|Target|Accept|"
+                        r"Decline|Select|Complete|Abandon|Add|Remove|Release|Retrieve|Send|Invite|Leave|Equip|Delete|"
+                        r"Split|Sort|Buy|Sell|Repair|Take|Reset|Expand|Collapse|Confirm)")
+_MAQUINARIA = ("N.AnotarError", "N.PasarError", "geterrorhandler", "h", "previo", "anotar", "anotadores[i]", "manejador")
+
+
+def pcall_sueltos() -> list[tuple]:
+    """1.5.6 (C2): los `pcall(...)` sueltos (nadie mira si falló) sobre una pieza de Alfa: su
+    falla no deja rastro. -> [(archivo, línea, lo que llama)]. Solo informa (--pcall): el
+    arreglo es N.Intentar("clave", fn, ...), que anota la falla en silencio en /alfa errores.
+    Lo que envuelve una función del juego que puede no existir sigue con pcall."""
+    out = []
+    for base in BASES:
+        carpeta = RAIZ / base
+        if not carpeta.is_dir():
+            continue
+        for ruta in sorted(carpeta.rglob("*.lua")):
+            rel = ruta.relative_to(RAIZ).as_posix()
+            if "/Idiomas/" in rel or rel.startswith(("src/Alfa_Datos", "src/Alfa_Guias", "src/Alfa_Senderos", "src/Alfa_Viajes")):
+                continue
+            for n, linea in enumerate(ruta.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if linea.lstrip().startswith("--") or OK in linea:
+                    continue
+                for m in _PCALL_SUELTO.finditer(linea):
+                    fn = m.group(1).strip()
+                    ultimo = fn.split(".")[-1].split(":")[-1]
+                    if fn in _MAQUINARIA or fn.startswith(("C_", "_G", "Enum", "Settings", "GameTooltip", "UIParent")) or ".C_" in fn:
+                        continue
+                    if ("." in fn or ":" in fn) and _API_JUEGO.match(ultimo) and not fn.startswith(("N.", "K.", "M.", "Alfa")):
+                        continue
+                    if "." not in fn and ":" not in fn and fn[:1].isupper() and not fn.startswith("Alfa"):
+                        continue  # una función global del juego (PlaySound, SetCVar...)
+                    out.append((rel, n, fn))
+    return out
+
+
 def main() -> int:
     import json
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    if "--pcall" in sys.argv:
+        lista = pcall_sueltos()
+        for rel, n, fn in lista:
+            print("PCALL SUELTO", f"{rel}:{n}: {fn}")
+        print(f"PCALL: {len(lista)} pcall sueltos sobre piezas de Alfa (cámbialos por N.Intentar)")
+        return 0
     h = revisar()
     if "--aceptar" in sys.argv:
         d = {"_leeme": "Trampas que ya estaban (tools/trampas.py --aceptar): se arreglan con calma; una nueva hace fallar tools/prueba.py."}

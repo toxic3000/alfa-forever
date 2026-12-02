@@ -434,10 +434,26 @@ local function textoPersonaje(p, actual)
 	return table.concat(partes, DOT) .. "\n" .. linea2
 end
 
+-- 1.5.6 (C1, pedido del equipo 7): ¿la ventana ya está abierta en ese personaje? Entonces
+-- «Bolsas» y «Banco» la cierran (alternan): antes el clic no hacía nada que se viera.
+local function mostrando(f, clave)
+	if not (f and f:IsShown()) then return false end
+	if clave ~= nil and D.EsActual and D.EsActual(clave) then clave = nil end
+	return f.clave == clave
+end
+
 local function controlPersonaje(fila)
 	local c = CreateFrame("Frame", nil, fila)
-	c.Bolsas = K.Boton(c, L["Bolsas"], function() V.Ver(V.Ventana("bolsas"), fila.clave) end, { tipo = "secundario", tam = "chico" })
-	c.Banco = K.Boton(c, L["Banco"], function() V.MostrarBanco(fila.clave) end, { tipo = "secundario", tam = "chico" })
+	c.Bolsas = K.Boton(c, L["Bolsas"], function()
+		local f = V.Ventana("bolsas")
+		if mostrando(f, fila.clave) and V.MostrarBolsas then V.MostrarBolsas(false) return end
+		V.Ver(f, fila.clave)
+	end, { tipo = "secundario", tam = "chico" })
+	c.Banco = K.Boton(c, L["Banco"], function()
+		local f = V.Ventana("banco")
+		if mostrando(f, fila.clave) and V.CerrarBanco then V.CerrarBanco() return end
+		V.MostrarBanco(fila.clave)
+	end, { tipo = "secundario", tam = "chico" })
 	c.Olvidar = K.Boton(c, L["Olvidar"], function()
 		local k = fila.clave
 		local r = D.Personaje(k)

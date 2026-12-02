@@ -1,0 +1,13 @@
+{
+ "Aquí sale «¡Va por tu curandero!».": "« Il attaque ton soigneur ! » s’affiche ici.",
+ "Lista en %s. No sale en la barra: tarda mucho en volver.": "Prêt dans %s. Pas dans la barre : la recharge est très longue.",
+ "Tarda %s: no sale en la barra, solo aquí.": "Dure %s : pas dans la barre, seulement ici.",
+ "Tus clics de Curación: %s": "Tes clics de Soins : %s",
+ "Ahora curas: el clic izquierdo y el derecho curan a quien tienes bajo el ratón.": "Tu soignes maintenant : le clic gauche et le clic droit soignent qui est sous ta souris.",
+ "Ahora no curas: el clic izquierdo selecciona y el derecho abre el menú. Tus beneficios van con Mayús y Ctrl.": "Tu ne soignes pas maintenant : le clic gauche cible et le clic droit ouvre le menu. Tes améliorations sont sur Maj et Ctrl.",
+ "Ver mis clics": "Voir mes clics",
+ "%d lobo de tu hermandad usa Alfa ahora": "%d loup de ta guilde utilise Alfa en ce moment",
+ "%d lobos de tu hermandad usan Alfa ahora": "%d loups de ta guilde utilisent Alfa en ce moment",
+ "Pero no se dejan ver en el mapa: por eso no salen aquí ni en tu mapa. Cuando prendan «Que la manada vea a mi personaje en el mapa» en su página de La Jauría, aparecen.": "Mais ils ne se montrent pas sur la carte : c’est pour ça qu’ils n’apparaissent ni ici ni sur ta carte. Dès qu’ils activent « Que la meute voie mon personnage sur la carte » sur leur page La Jauría, ils apparaissent.",
+ "Ver quiénes": "Voir qui"
+}

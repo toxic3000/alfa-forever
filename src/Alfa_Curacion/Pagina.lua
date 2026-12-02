@@ -151,7 +151,8 @@ local function estado()
 		return d
 	end
 	d.tono = "exito"
-	d.titulo = M.EsCurandero(clase) and L["Listo para curar"] or L["Listo para ayudar a tu grupo"]
+	-- (1.5.6, B9: «para curar» solo con el preajuste de curandero, no por la clase)
+	d.titulo = (M.EsCurandero(clase) and M.Datos().preajuste ~= "buffs") and L["Listo para curar"] or L["Listo para ayudar a tu grupo"]
 	d.texto = format(L["Pasa el ratón sobre un compañero y haz clic: el izquierdo %s y el derecho %s."], frase(mapa["1"]), frase(mapa["2"]))
 	local sinClic = M.QuitarSinClic()
 	if #sinClic > 0 then

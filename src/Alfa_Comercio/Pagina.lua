@@ -138,6 +138,18 @@ local function nombreObjeto(id)
 	return N.Cliente.NombreObjeto(id) or ("#" .. tostring(id))
 end
 
+-- 1.5.6 (L4): una sola guía de oficio, la de Rutas (Alfa_Rutas/Oficios*.lua).
+function M.GuiaRutas(linea)
+	local AR = rawget(_G, "AlfaRuta")
+	return linea ~= nil and type(AR) == "table" and type(AR.GuiaOficio) == "function" and type(AR.TieneGuiaOficio) == "function"
+		and AR.TieneGuiaOficio(linea) and true or false
+end
+-- Abre la guía de ese oficio (la de Rutas); sin ella, la ventana de oficios de antes.
+function M.AbrirOficio(linea)
+	if M.GuiaRutas(linea) then return rawget(_G, "AlfaRuta").GuiaOficio(linea) end
+	return M.VentanaOficios.Abrir(linea)
+end
+
 local function iconoObjeto(id)
 	local VO = M.VentanaOficios
 	return VO and VO.Icono and VO.Icono(id) or nil
@@ -276,9 +288,14 @@ local function queHacer(datos, tot, pendientes)
 end
 
 -- 2. Los números, en tarjetas compactas.
+-- 1.5.6 (ECO-B10): sin nada que ganar de más (sin precios de la subasta casi siempre),
+-- los consejos dan lo mismo que venderlo todo: el número ya está arriba, en el
+-- título; antes salía tres veces («Si sigues los consejos ganas X», la tarjeta
+-- «Si sigues los consejos X» y «Si vendes todo al comerciante X»).
 local function numeros(tot)
 	if tot.cuenta.todos == 0 then return {} end
 	local extra = tot.consejo - tot.comerciante
+	if extra <= 0 then return {} end
 	local lista = {
 		{ variante = "compacta", icono = "ic-oro", titulo = L["Si sigues los consejos"], valor = M.Dinero(tot.consejo), tono = "acento",
 			texto = N.Plural(tot.cuenta.todos, L["%d objeto distinto"], L["%d objetos distintos"]) },
@@ -770,8 +787,13 @@ local function bloqueOficios(padre)
 			local linea = o.linea
 			local texto
 			if o.conocido then
-				local p = Of.PasoActual(linea, o.rank)
+				-- 1.5.6 (L4): con la guía de Rutas, lo que dice ella (nunca los tramos viejos).
+				local guia = M.GuiaRutas(linea)
+				local AR = rawget(_G, "AlfaRuta")
+				local viva = guia and type(AR.RecetaOficioViva) == "function" and AR.RecetaOficioViva(linea) or nil
+				local p = not guia and Of.PasoActual(linea, o.rank) or nil
 				if o.rank >= 300 then texto = L["¡Al máximo!"]
+				elseif viva and viva.titulo then texto = format(L["Ahora: %s"], viva.titulo)
 				elseif p and p.o then texto = format(L["Ahora: %s"], nombreObjeto(p.o))
 				elseif p and p.da then texto = format(L["Ahora: %s"], nombreObjeto(p.da[1]))
 				else texto = L["Sigue con los pasos de la guía"] end
@@ -783,10 +805,11 @@ local function bloqueOficios(padre)
 				icono = icono or "ic-oficios", tenir = icono and false or nil,
 				titulo = L[o.guia.nombre], texto = texto,
 				valor = o.conocido and format(L["%d/%d"], o.rank, o.max) or nil,
-				alClic = function() M.VentanaOficios.Abrir(linea) end, ayuda = L["Clic: abrir su guía de 1 a 300."],
+				alClic = function() M.AbrirOficio(linea) end, ayuda = L["Clic: abrir su guía de 1 a 300."],
 			}
 		end
-		self.Seccion:Set(L["Oficios: de 1 a 300"], { enlace = { texto = L["Abrir la guía"], alClic = function() M.VentanaOficios.Abrir() end } })
+		-- 1.5.6 (L4): los oficios abren su guía (la de Rutas); aquí, lo que solo tiene Comercio.
+		self.Seccion:Set(L["Oficios: de 1 a 300"], { enlace = { texto = L["Fabricar y ganar"], alClic = function() M.VentanaOficios.Abrir() end } })
 		self.Rejilla:Llenar(tarjetas)
 		K.Mostrar(self, M.Ajuste("oficios") ~= false)
 	end

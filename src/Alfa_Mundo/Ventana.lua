@@ -177,7 +177,7 @@ local function colocar()
 	local vw, vh = tamVista()
 	local k = escala(z)
 	aparte(Lz.Colocar, cu, cv, k, vw, vh, z)
-	aparte(Mc.Colocar, cu, cv, k, vw, vh, z)
+	aparte(Mc.Colocar, cu, cv, k, vw, vh, z, true) -- (1.5.6: los pines nuevos, unos por cuadro)
 	aparte(Tr.Colocar, cu, cv, k, vw, vh, z)
 	if M.Rastro then aparte(M.Rastro.Colocar, cu, cv, k, vw, vh, z) end -- 1.3.7c: tu camino de hoy
 	-- 1.5.1 (rendimiento): mientras llega el arte con el mapa quieto, en cada cuadro solo se
@@ -725,6 +725,8 @@ local function alActualizar(_, dt)
 		colocar()
 	elseif soloLienzo then
 		recolocarLienzo()
+	elseif Mc.Faltaron and Mc.Faltaron() then
+		aparte(Mc.Completar) -- (1.5.6: los pines que no se alcanzaron a crear en el cuadro anterior)
 	end
 	reloj = reloj + dt
 	if reloj >= LATIDO then
@@ -1015,6 +1017,9 @@ end
 -- mapa: uiMapID para encuadrar (nil: tu zona, o el mundo si no hay posición).
 function V.Abrir(mapa)
 	if not F then construir() end
+	-- 1.5.6 (R5): lo usas: desde la próxima sesión, lo suyo se arma en un rato libre (V.PrepararEnLibre).
+	local dm = N.Datos("mundo")
+	if dm.usaMapa ~= true then dm.usaMapa = true end
 	F:SetFrameStrata(estrato())
 	F:Abrir()
 	if sinArte then return end
@@ -1076,6 +1081,72 @@ function M.MapaAbierto()
 end
 function V.Alternar(mapa)
 	if V.Visible() then V.Cerrar() else V.Abrir(mapa) end
+end
+
+---------------------------------------------------------------------------
+-- 1.5.6 (R5): si ya usas el mapa de Alfa, lo que pide al abrirse se arma antes,
+-- en un rato libre después de entrar (fuera de combate y por partes, con el
+-- presupuesto de N.Tarea): los índices de peligros y raros, de entrenadores,
+-- provisiones y servicios, y de misiones por color (con los datos de Alfa ya
+-- cargados por la guía: nada se carga para esto), y lo de otros módulos que lo
+-- pida (AlfaMundo.AlPrepararMapa: los nodos de tu zona, Recolección). Así la
+-- primera apertura no los arma con el mapa a la vista. Quien nunca abre el mapa
+-- no paga nada.
+---------------------------------------------------------------------------
+local PREPARAR_TRAS = 40 -- s después de entrar
+local preparadores = {}
+V.reintentos = 0
+function V.AlPrepararMapa(fn) if type(fn) == "function" then preparadores[#preparadores + 1] = fn end end
+
+function V.UsaMapa() return N.Datos("mundo").usaMapa == true end
+
+-- -> true si pidió algo
+function V.PrepararEnLibre()
+	if F and F:IsShown() then return false end -- (abierto: ya se arma solo)
+	if not V.UsaMapa() then return false end
+	if InCombatLockdown and InCombatLockdown() then
+		if N.FueraDeCombate then N.FueraDeCombate("mundo.prepararMapa", function() N.Despues(2, V.PrepararEnLibre) end) end
+		return false
+	end
+	local pidio = false
+	local D = rawget(_G, "AlfaDatos")
+	local listos = type(D) == "table" and type(D.Listo) == "function" and D.Listo()
+	-- (los datos de Alfa los carga la guía al entrar; si aún no llegan, se vuelve a mirar
+	-- en un minuto, unas pocas veces: esto nunca los carga por su cuenta)
+	if not listos and V.reintentos < 3 then
+		V.reintentos = V.reintentos + 1
+		N.Despues(60, function() if N.AlLibre then N.AlLibre("mundo.prepararMapa", V.PrepararEnLibre, 4, { tipo = "pesado" }) else V.PrepararEnLibre() end end)
+	end
+	if listos then
+		local Pe, Sv, Mc2 = M.Peligros, M.Servicios, M.MisionesColor
+		if Pe and Pe.Indexar and (N.Ajuste("mundo.peligros") ~= false or N.Ajuste("mundo.raros") ~= false) then
+			pcall(Pe.Indexar, nil, true)
+			pidio = true
+		end
+		if Sv and Sv.Indexar then pidio = (pcall(Sv.Indexar, nil, true)) or pidio end
+		if Mc2 and Mc2.Indexar and N.Ajuste("mundo.misionesColor") ~= false then
+			pcall(Mc2.Indexar, nil, true)
+			pidio = true
+		end
+	end
+	for _, fn in ipairs(preparadores) do
+		local ok, si = pcall(fn)
+		if ok and si then pidio = true end
+	end
+	return pidio
+end
+
+if type(N.AlConectar) == "function" then
+	N.AlConectar(function()
+		N.Despues(PREPARAR_TRAS, function()
+			if not V.UsaMapa() then return end
+			if N.AlLibre then
+				N.AlLibre("mundo.prepararMapa", V.PrepararEnLibre, 4, { tipo = "pesado" })
+			else
+				V.PrepararEnLibre()
+			end
+		end)
+	end)
 end
 
 -- 1.3.9 (78): la vista va hasta una zona, un continente o una ciudad (Buscar.lua).
@@ -1172,6 +1243,8 @@ local API = AlfaMundo
 API.Abrir = V.Abrir
 API.Alternar = V.Alternar
 API.Cerrar = V.Cerrar
+-- 1.5.6 (R5): fn() -> true si armó algo; corre en un rato libre tras entrar, si usas el mapa.
+API.AlPrepararMapa = V.AlPrepararMapa
 
 -- Las zonas (y ciudades) que el mapa continuo muestra ahora con su arte, o
 -- nil si está cerrado: así un módulo publica sus pines solo de lo que se ve

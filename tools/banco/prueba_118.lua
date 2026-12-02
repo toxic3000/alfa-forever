@@ -127,13 +127,21 @@ step("Mapa: las texturas aparecen por tandas y ninguna se queda esperando", func
   if cola > 0 or tandas > 0 then error(string.format("quedan %d archivos en cola y %d tandas esperando", cola, tandas)) end
 end)
 
-step("Recolección: al cerrar el mapa sus capas quedan vacías", function()
+-- 1.5.6 (R5): antes las capas se vaciaban al cerrar el mapa y cada apertura volvía a armar
+-- ~2 900 puntos (9 ms y 4,8 MB). Ahora lo armado se queda: esas capas solo las dibuja el mapa
+-- de Alfa (ni el del juego ni el minimapa), que está cerrado.
+step("Recolección: al cerrar el mapa nada se dibuja y lo armado se queda", function()
   if ZONAS_REAL then AlfaMundo.ZonasALaVista = ZONAS_REAL end
   V.Cerrar()
   T(1)
   MM.Refrescar(false)
+  if V.Visible() then error("el mapa de Alfa no se cerró") end
+  local Pn = AlfaNucleo.Pines
+  for _, tipo in ipairs(TIPOS) do
+    if Pn.EnMinimapa("recoleccion." .. tipo) then error("la capa de " .. tipo .. " del mapa de Alfa sale en el minimapa") end
+  end
   local n = total()
-  if n > 0 then error("con el mapa cerrado siguen " .. n .. " pines de Recolección") end
+  if n == 0 then error("al cerrar se tiró lo armado: la próxima apertura lo vuelve a armar") end
 end)
 
 step("Recolección: sin tipos visibles el minimapa no trabaja", function()

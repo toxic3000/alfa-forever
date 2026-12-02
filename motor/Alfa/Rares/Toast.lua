@@ -479,7 +479,7 @@ local function sonar()
 	local kit = ({ raid = "RAID_WARNING", ready = "READY_CHECK", whisper = "UI_RAID_BOSS_WHISPER_WARNING" })[ajuste("soundKit")]
 	local id = ({ raid = 8959, ready = 8960, whisper = 37666 })[ajuste("soundKit")]
 	id = (kit and SOUNDKIT and SOUNDKIT[kit]) or id
-	if id then pcall(B.Sonido, id, "Master") end
+	if id then B.Intentar("raros.sonido", B.Sonido, id, "Master") end
 end
 Tr.Sonar = sonar
 -- 1.5.0 (oleada 3): el olfato de Alfa (Alfa_Nucleo/Raros.lua) pide el sonido

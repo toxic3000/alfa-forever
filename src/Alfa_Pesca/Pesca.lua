@@ -816,6 +816,8 @@ function M.AbrirModo(auto)
 	M.Avisar("modo")
 	-- 1.3.8: la ventana de antes de pescar (Previa.lua); tras un /reload, no.
 	if not E.sinPrevia and M.Previa then M.Previa.AlAbrirModo() end
+	-- 1.5.6 (L3): lo que se pesca, de los datos de Alfa (una vez por sesión, fuera de combate).
+	if M.DatosAlfa then M.DatosAlfa.ArmarLuego() end
 	return true
 end
 
@@ -956,7 +958,7 @@ function M.EsCorcho(guid)
 	objeto = tonumber(objeto)
 	if tipo ~= "GameObject" or not objeto then return false end
 	if M.CORCHOS[objeto] then return true end
-	if M.BANCOS[objeto] then return false end
+	if M.EsBanco(objeto) then return false end
 	return E.canal ~= nil and GetTime() - E.canal <= 4
 end
 
@@ -1226,7 +1228,7 @@ local function bancoDe(ranura)
 	if not ok or type(guid) ~= "string" or not legible(guid) then return nil end
 	local tipo, _, _, _, _, objeto = strsplit("-", guid)
 	objeto = tonumber(objeto)
-	if tipo == "GameObject" and objeto and M.BANCOS[objeto] then return objeto, guid end
+	if tipo == "GameObject" and objeto and M.EsBanco(objeto) then return objeto, guid end
 	return nil
 end
 
@@ -1493,6 +1495,12 @@ function M.Estado()
 			d.fase, d.tono, d.texto = "inactivo", "aviso", L["¿Otra vez?"] .. DOT .. pulsa(L["para lanzar"])
 		else
 			d.fase, d.texto = "listo", pulsa(L["para lanzar"])
+			-- 1.5.6 (B3): la meta del día, aquí en la barra (ya no abre su ventanita).
+			local Md = M.MetaDia
+			local m = opt("metaDia") and Md and Md.Hoy and Md.Hoy()
+			if m and not m.cumplida then
+				d.texto = d.texto .. DOT .. format(L["Hoy: %d de %s"], math.min(m.hecho or 0, m.objetivo or 1), Md.Corto(m))
+			end
 		end
 	end
 	return d

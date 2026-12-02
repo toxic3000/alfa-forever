@@ -11,6 +11,13 @@
 --       a mano (/alfa restock <objeto> <cantidad>). Nada se compra sin tu clic.
 -- Lo guardado es el de siempre: AlfaCharDB.qol.restock = { drink, food, ammo, items = { [id] = n } }.
 --
+-- 1.5.6 (L2): UN solo «Reponer». Este botón es la única salida: compra la
+-- bebida, la comida y la munición por tipo (de aquí) y la lista «Siempre a la
+-- mano» de Comercio (la que aprende sola, AlfaComercio.Reponer), con la compra
+-- de Comercio (paquetes enteros y su tope por visita). Los objetos que tenías a
+-- mano aquí (items) se mudan una vez a esa lista (Co.MudarObjetos) y
+-- /alfa restock <objeto> escribe ahí. Sin Comercio, como antes.
+--
 -- Cliente (MerchantFrame.lua, StackSplitFrame.lua): GetMerchantNumItems,
 -- GetMerchantItemID, C_MerchantFrame.GetItemInfo (price, stackCount,
 -- numAvailable, hasExtendedCost, isUsable) o GetMerchantItemInfo,
@@ -200,13 +207,55 @@ function Co.PonerCantidad(tipo, n)
 	cantidades()[tipo] = n and n > 0 and floor(n) or nil
 	N.Emitir("RESTOCK_CHANGED")
 end
-function Co.CantidadObjeto(id) return tonumber(cantidades().items[id]) or 0 end
+-- 1.5.6 (L2): la lista de Comercio, si está (una sola lista).
+local function comercio()
+	local C = rawget(_G, "AlfaComercio")
+	local R = type(C) == "table" and C.Reponer
+	return type(R) == "table" and type(R.Plan) == "function" and type(R.Poner) == "function" and R or nil
+end
+Co.Comercio = comercio
+
+function Co.CantidadObjeto(id)
+	local R = comercio()
+	if R then return tonumber(R.Cantidad(id)) or 0 end
+	return tonumber(cantidades().items[id]) or 0
+end
 function Co.PonerCantidadObjeto(id, n)
 	n = tonumber(n)
-	cantidades().items[id] = n and n > 0 and floor(n) or nil
+	local R = comercio()
+	if R then
+		R.Poner(id, n and n > 0 and floor(n) or 0)
+	else
+		cantidades().items[id] = n and n > 0 and floor(n) or nil
+	end
 	N.Emitir("RESTOCK_CHANGED")
 end
-function Co.Objetos() return cantidades().items end
+function Co.Objetos()
+	local R = comercio()
+	if not R then return cantidades().items end
+	local out = {}
+	for _, e in ipairs(R.Lista() or {}) do out[e.id] = e.quieres end
+	return out
+end
+
+-- Lo que estaba a mano aquí pasa a la lista de Comercio, una vez (sin pisar
+-- una cantidad que ya tuviera allá). -> cuántos se mudaron
+function Co.MudarObjetos()
+	local R = comercio()
+	if not R then return 0 end
+	local r = cantidades()
+	local n = 0
+	for id, v in pairs(r.items) do
+		id, v = tonumber(id), tonumber(v)
+		if id and v and v > 0 and (tonumber(R.Cantidad(id)) or 0) == 0 then
+			R.Poner(id, v)
+			n = n + 1
+		end
+	end
+	r.items = {}
+	return n
+end
+N.AlConectar(function() N.Despues(1, function() N.LlamarProtegido(Co.MudarObjetos) end) end)
 
 local function claseDe(id)
 	local CI = rawget(_G, "C_Item")
@@ -322,6 +371,10 @@ function Co.PlanReponer()
 		local n = (tonumber(objetos[id]) or 0) - cuantos(id) - Co.EnCamino(id)
 		if n > 0 then falta[i] = max(falta[i] or 0, n) end
 	end
+	-- 1.5.6 (L2): la lista de Comercio va aparte (Co.PlanTodo); aquí, los tipos.
+	if comercio() then
+		for id, i in pairs(aMano) do falta[i] = nil end
+	end
 	local dinero, gastado = dineroTuyo(), 0
 	for i = 1, total do
 		local n = falta[i]
@@ -345,11 +398,49 @@ function Co.PlanReponer()
 	return compra, quedan
 end
 
+-- 1.5.6 (L2): lo de aquí (tipos) más la lista de Comercio, sin repetir una
+-- casilla del comerciante. -> compra, quedan
+function Co.PlanTodo()
+	local compra, quedan = Co.PlanReponer()
+	local R = comercio()
+	if R and Ca.Activa("restock") and R.Encendido() then
+		local puestos = {}
+		for _, e in ipairs(compra) do puestos[e.i] = true end
+		local ok, plan = pcall(R.Plan)
+		for _, p in ipairs(ok and type(plan) == "table" and plan or {}) do
+			if not puestos[p.i] and (p.objetos or 0) > 0 then
+				puestos[p.i] = true
+				compra[#compra + 1] = { i = p.i, id = p.id, nombre = p.nombre, objetos = p.objetos, costo = p.costo or 0, deComercio = true }
+			end
+		end
+	end
+	return compra, quedan
+end
+
+-- Lo comprado por la compra de Comercio también cuenta como «en camino».
+local function enCaminoDe(id, objetos)
+	local p = Co.EnCamino(id) > 0 and enCamino[id]
+	if p then
+		p.objetos, p.cuando = p.objetos + objetos, GetTime()
+	else
+		enCamino[id] = { antes = cuantos(id), objetos = objetos, cuando = GetTime(), dichos = objetos }
+	end
+end
+
 local boton
 function Co.Reponer()
 	if not abierto then return end
-	local compra, quedan = Co.PlanReponer()
-	for _, e in ipairs(compra) do Co.Comprar(e.i, e.id, e.nombre, e.objetos, e.precio, e.paquete) end
+	local compra, quedan = Co.PlanTodo()
+	local R = comercio()
+	if R and type(R.Comprar) == "function" then
+		-- Una sola compra (la de Comercio) y una sola línea: «Repuse 3 cosas por …».
+		if #compra > 0 then
+			R.Comprar(compra)
+			for _, e in ipairs(compra) do if e.id then enCaminoDe(e.id, e.objetos) end end
+		end
+	else
+		for _, e in ipairs(compra) do Co.Comprar(e.i, e.id, e.nombre, e.objetos, e.precio, e.paquete) end
+	end
 	for _, e in ipairs(quedan) do
 		if e.porque == "dinero" then
 			N.Imprimir(format(L["No te alcanza para comprar %d %s (%s)."], e.falta, e.nombre, N.Dinero(e.costo)))
@@ -367,7 +458,7 @@ function Co.Repintar()
 		if boton then boton:Hide() end
 		return
 	end
-	local compra = Co.PlanReponer()
+	local compra = Co.PlanTodo()
 	if #compra == 0 then
 		if boton then boton:Hide() end
 		return

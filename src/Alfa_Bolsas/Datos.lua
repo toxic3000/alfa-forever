@@ -53,6 +53,7 @@ function D.Raiz()
 end
 
 local clave -- "Nombre-Reino" del personaje actual
+local juntadoSupuesto -- 1.5.6 (B2): ya se juntó el registro sin reino con el reino supuesto
 
 -- 1.4.0 (21): las secciones plegadas, por personaje. La primera vez, cada
 -- personaje empieza con las que ya tenías plegadas (las de la cuenta).
@@ -89,7 +90,19 @@ function D.Clave()
 	end
 	if reino == "" then reino = nil end
 	if not reino then return nombre .. "-" end
-	if not seguro then return nombre .. "-" .. reino end
+	if not seguro then
+		-- 1.5.6 (B2): Forever da el reino vacío y N.Reino lo SUPONE (solo cuando en la
+		-- cuenta hay un único reino con tu nombre). Antes, con uno supuesto no se juntaba
+		-- nada: «Nombre-» (de cuando no había reino) se quedaba junto a «Nombre-Reino»,
+		-- salías dos veces en «Tus personajes» y el globo sumaba los dos («Tienes 17
+		-- (12 + 5)»). Ahora se junta una vez, con las mismas guardas (clase y facción).
+		local k = nombre .. "-" .. reino
+		if not juntadoSupuesto then
+			juntadoSupuesto = true
+			D.JuntarSinReino(nombre, k)
+		end
+		return k
+	end
 	clave = nombre .. "-" .. reino
 	D.JuntarSinReino(nombre, clave)
 	return clave
@@ -144,6 +157,8 @@ local function esElMismo(r, otra)
 	if not vacio(r.reino) and not vacio(yo.reino) and r.reino ~= yo.reino then return false end
 	return true
 end
+
+function D.OlvidarClave() clave, juntadoSupuesto = nil, nil end -- (para el banco: otro personaje)
 
 function D.JuntarSinReino(nombre, buena)
 	local lista = D.Raiz().personajes

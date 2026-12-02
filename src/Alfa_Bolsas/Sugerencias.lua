@@ -312,11 +312,12 @@ local function chatarraAhora()
 end
 S.ChatarraAhora = chatarraAhora
 
-function S.Vendiendo() return M.Lotes.Activo("vender") end
+function S.Vendiendo() return M.Vendiendo() end
 
+-- 1.5.6 (L1): con la única venta de Alfa (M.Vender): una sola línea en el chat.
 function S.VenderChatarra()
-	if M.Lotes.Activo("vender") then
-		M.Lotes.Cancelar("vender")
+	if M.Vendiendo() then
+		M.CancelarVenta()
 		return
 	end
 	if not comercianteAbierto then
@@ -328,29 +329,22 @@ function S.VenderChatarra()
 		N.Imprimir(L["No llevas chatarra para vender."])
 		return
 	end
-	local C = C_Container
-	-- 1.3.1: lo que se vendió de verdad (antes decía el valor de toda la lista,
-	-- aunque algo ya no estuviera: lo había vendido el motor al abrir).
-	local vendido = 0
-	M.Lotes.Iniciar({
-		nombre = "vender", lista = lista,
-		puede = function()
-			if not comercianteAbierto then return false, "cerrado" end
-			return true
+	-- La regla de la venta sola, y el candado otra vez justo antes (pudiste
+	-- ponérselo mientras tanto).
+	local Cm = M.Comodidades()
+	local regla = Cm and Cm.BasuraEn
+	M.Vender(lista, {
+		motivo = "chatarra",
+		releer = function(bolsa, casilla)
+			if M.Candado and M.Candado.TieneCasilla(bolsa, casilla) then return nil end
+			if type(regla) ~= "function" then return nil end
+			return regla(bolsa, casilla)
 		end,
-		mover = function(bolsa, casilla, info, e)
-			C.UseContainerItem(bolsa, casilla)
-			vendido = vendido + (M.Num(type(info) == "table" and info.stackCount) or 1) * (type(e) == "table" and e.precio or 0)
-		end,
-		alTerminar = function(hechos, total, corte, saltados)
-			if corte and corte ~= "cancelado" then
-				N.Imprimir(format(L["La venta se detuvo: vendiste %d de %d."], hechos, total))
-			elseif hechos > 0 then
-				N.Imprimir(format(L["Vendiste %d objetos de chatarra por unos %s."], hechos, N.Dinero(vendido, true)))
-			end
-			if not corte and (saltados or 0) > 0 then N.Imprimir(M.Lotes.TextoSaltados(saltados)) end
+		alAvanzar = function() M.Avisar("LOTE", "vender") end,
+		alTerminar = function()
 			S.Invalidar()
 			M.Avisar("SUGERENCIAS")
+			M.Avisar("LOTE", "vender")
 		end,
 	})
 end
@@ -541,7 +535,6 @@ N.Evento("PLAYER_REGEN_ENABLED", function() if not estabaLleno or casiPendiente 
 N.Evento("MERCHANT_SHOW", function() comercianteAbierto = true programar(1.5) end)
 N.Evento("MERCHANT_CLOSED", function()
 	comercianteAbierto = false
-	if M.Lotes.Activo("vender") then M.Lotes.Cancelar("vender") end
 	programar(0.5)
 end)
 N.Escuchar("ITEM_MARKS", function() programar(0.2) end)

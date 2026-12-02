@@ -373,6 +373,9 @@ end
 local function decir(t, p)
 	Gi.Dicha = p -- (para el banco: la pregunta que contestó, o nil)
 	if ui.globo then ui.globo:Decir(t, p) end
+	-- 1.5.6 (C1): Lya contestó (quien quiera saberlo; prueba_botones lo cuenta como
+	-- respuesta del clic: la respuesta cambia el texto del globo, que ya estaba a la vista).
+	N.Emitir("ALFA_LYA_RESPUESTA", type(p) == "table" and p.id or nil)
 	-- Si está en pantalla, da un saltito al responder.
 	local UI = M.UI
 	if UI and UI.Saltar and UI.Visible and UI.Visible() then pcall(UI.Saltar) end

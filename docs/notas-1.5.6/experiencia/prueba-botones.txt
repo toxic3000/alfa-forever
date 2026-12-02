@@ -1,0 +1,114 @@
+-- prueba_botones.lua (dist156-errores)
+errores al entrar:	0
+  inicio: 160 botones probados
+  planes: 2 botones probados
+  rutas: 99 botones probados
+  enciclopedia: 65 botones probados
+  builds: 0 botones probados
+  bolsas: 0 botones probados
+  manada: 82 botones probados
+  mazmorras: 1 botones probados
+  mundo: 2 botones probados
+  pesca: 87 botones probados
+  lya: 28 botones probados
+  vista: 24 botones probados
+  comodidades: 54 botones probados
+  comercio: 72 botones probados
+  recoleccion: 19 botones probados
+  combate: 25 botones probados
+  curacion: 30 botones probados
+  bienvenida: 0 botones probados
+  questing: 60 botones probados
+SIN EFECTO (72), para revisar a mano:
+  - inicio > Hoy  [Alfa_Nucleo\Kit\Armazon.lua:818]
+  - inicio > (sin texto)  [Alfa_Nucleo\Kit\Armazon.lua:1529]
+  - inicio > Tu sesión / 1 min  [Alfa_Inicio\Inicio.lua:429]
+  - inicio > (sin texto)  [Alfa_Bienvenida\Ventana.lua:354]
+  - inicio > Aventura > Biblioteca de guías / La recomendada para ti y todas las demá  [Alfa_Rutas\Pagina.lua:130]
+  - inicio > Mundo > Ir al mapa del juego  [Alfa_Mundo\Mundo.lua:60]
+  - inicio > Mundo > Lo esencial / 2/2  [Alfa_Nucleo\Kit\Basicos.lua:1118]
+  - inicio > (sin texto) > ¿Por dónde empiezo?  [Alfa_Lya\Guia.lua:442]
+  - inicio > Tu mazmorra / Durotar > ic-cerrar  [Alfa_Lya\Lya.lua:845]
+  - inicio > Mejoras de equipo / Las marca con una flecha. > Bolsas  [Alfa_Bolsas\Pagina.lua:439]
+  - inicio > Mejoras de equipo / Las marca con una flecha. > Banco  [Alfa_Bolsas\Pagina.lua:440]
+  - rutas > Recalcular  [Alfa_Rutas\VistaArbol.lua:500]
+  - rutas > chevron-down  [Alfa_Rutas\VistaArbol.lua:364]
+  - rutas > 5 misiones de XP / +0 XP  ·  0 misiones > Ver en la Enciclopedia  [Alfa_Nucleo\Kit\Basicos.lua:359]
+  - rutas > 3 misiones de XP / +0 XP  ·  0 misiones > Ver en la Enciclopedia  [Alfa_Nucleo\Kit\Basicos.lua:359]
+  - rutas > Objeto > Enciclopedia / Todo el juego, aunque no lo tengas  [Alfa_Nucleo\Kit\Ventanas.lua:260]
+  - rutas > Objeto > Objetos  [Alfa_Nucleo\Kit\Basicos.lua:1118]
+  - rutas > Objeto > Objeto n.º 17 / Placas · Camisa  [Alfa_Nucleo\Kit\Bloques.lua:727]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - rutas > Objeto > (sin texto)  [Alfa_Enciclopedia\Ventana.lua:1522]
+  - enciclopedia > PNJ / Dónde está cada uno, lo que vende, lo  > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - enciclopedia > PNJ / Dónde está cada uno, lo que vende, lo  > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - enciclopedia > PNJ / Dónde está cada uno, lo que vende, lo  > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - enciclopedia > PNJ / Dónde está cada uno, lo que vende, lo  > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - enciclopedia > PNJ / Dónde está cada uno, lo que vende, lo  > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - enciclopedia > Raros / Criaturas raras y tesoros: dónde aparec > Todos  [Alfa_Nucleo\Kit\Basicos.lua:1118]
+  - enciclopedia > Mi primera montura / Qué necesitas a tu nivel: la equitació > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - enciclopedia > Mi primera montura / Qué necesitas a tu nivel: la equitació > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - enciclopedia > Mi primera montura / Qué necesitas a tu nivel: la equitació > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - enciclopedia > Mi primera montura / Qué necesitas a tu nivel: la equitació > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - enciclopedia > Mi primera montura / Qué necesitas a tu nivel: la equitació > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - manada > Quiero unirme  [Alfa_Manada\Pagina.lua:426]
+  - manada > Avisos / 2 > Todos / 21  [Alfa_Nucleo\Kit\Basicos.lua:1118]
+  - manada > Avisos / 1 > Ver mi plan  [Alfa_Nucleo\Momentos.lua:1122]
+  - manada > Ver > Lobos silenciados / Los lobos cuyos avisos no te salen  [Alfa_Nucleo\Kit\Ventanas.lua:260]
+  - manada > Ver > Con quién cazaste / La gente de tus últimos grupos, para vo  [Alfa_Nucleo\Kit\Ventanas.lua:260]
+  - pesca > Tus sesiones / Cada sesión con su lugar, sus peces, su > Todas  [Alfa_Nucleo\Kit\Basicos.lua:1118]
+  - lya > Tu temporada / Ver > Tu temporada con la manada / Tu aventura desde que usas Alfa  [Alfa_Nucleo\Kit\Ventanas.lua:260]
+  - lya > Historias guardadas / 0 > Historias / Lo que cuentan las misiones que vas toma  [Alfa_Nucleo\Kit\Ventanas.lua:260]
+  - lya > Copiar > Tu historia, para Discord / Cópiala y pégala donde quieras  [Alfa_Nucleo\Kit\Ventanas.lua:260]
+  - vista > Abrir Paisaje y gráficos > Paisaje y gráficos / Lo que el menú del juego no enseña, a   [Alfa_Nucleo\Kit\Ventanas.lua:260]
+  - vista > Abrir Paisaje y gráficos > Calidad  [Alfa_Nucleo\Kit\Basicos.lua:1118]
+  - comodidades > Comodidades  [Alfa_Nucleo\Kit\Armazon.lua:420]
+  - comodidades > Bolsas > (sin texto)  [Alfa_Nucleo\Kit\Piezas.lua:1350]
+  - comodidades > Comerciantes > (sin texto)  [Alfa_Nucleo\Kit\Piezas.lua:1350]
+  - comodidades > Comerciantes > (sin texto)  [Alfa_Nucleo\Kit\Piezas.lua:1350]
+  - comodidades > Comerciantes > (sin texto)  [Alfa_Nucleo\Kit\Piezas.lua:1350]
+  - comodidades > Experiencia > Reiniciar  [Alfa_Nucleo\Kit\Piezas.lua:1798]
+  - comercio > (sin texto)  [Alfa_Nucleo\Kit\Basicos.lua:1859]
+  - comercio > Agregar a mi lista > Oficios / De 1 a 300: qué hacer, con qué y dónd  [Alfa_Nucleo\Kit\Ventanas.lua:260]
+  - comercio > Agregar a mi lista > Objeto 765 / Tienes 0 de 115  [Alfa_Comercio\VentanaOficios.lua:281]
+  - comercio > Agregar a mi lista > Objeto 2450 / Tienes 0 de 90  [Alfa_Comercio\VentanaOficios.lua:281]
+  - recoleccion > Minería  [Alfa_Nucleo\Kit\Basicos.lua:1118]
+  - combate > Automático  [Alfa_Nucleo\Kit\Basicos.lua:1118]
+  - questing > Ancho / 344  [Alfa_Nucleo\Kit\Piezas.lua:1364]
+  - questing > (sin texto)  [Alfa_Nucleo\Kit\Piezas.lua:1350]
+  - questing > Tamaño / 100 %  [Alfa_Nucleo\Kit\Piezas.lua:1364]
+  - questing > (sin texto)  [Alfa_Nucleo\Kit\Piezas.lua:1350]
+  - questing > Fondo / 100 %  [Alfa_Nucleo\Kit\Piezas.lua:1364]
+  - questing > (sin texto)  [Alfa_Nucleo\Kit\Piezas.lua:1350]
+SIN NOMBRE (2): botones de solo ícono sin ayuda
+BOTON_SIN_NOMBRE	Ficha.lua | (sin ícono)
+BOTON_SIN_NOMBRE	Piezas.lua | (sin ícono)
+VACÍO SIN SALIDA (14): vacíos sin botón para seguir
+VACIO_SIN_SALIDA	Aún no hay historias
+VACIO_SIN_SALIDA	El medidor no está disponible
+VACIO_SIN_SALIDA	Elige algo de la lista
+VACIO_SIN_SALIDA	Elige una misión
+VACIO_SIN_SALIDA	No encontramos nada
+VACIO_SIN_SALIDA	No silenciaste a ningún lobo
+VACIO_SIN_SALIDA	Todavía no conozco tus recetas
+VACIO_SIN_SALIDA	Todavía no has pescado nada en esta sesión
+VACIO_SIN_SALIDA	Todavía no recolectas nada
+VACIO_SIN_SALIDA	Todavía no tienes rutas propias
+VACIO_SIN_SALIDA	Todavía no tienes récords
+VACIO_SIN_SALIDA	Todavía no tienes sesiones
+VACIO_SIN_SALIDA	Todo tranquilo
+VACIO_SIN_SALIDA	Una semana tranquila
+PRUEBA: botones, 810 probados, 0 con error, 72 sin efecto, errores: 0
+errors: 0

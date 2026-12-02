@@ -972,3 +972,12 @@ M.EN["el tranvía"] = "the tram"
 M.EN["el portal"] = "the portal"
 M.EN["el elevador"] = "the elevator"
 M.EN["Guíame"] = "Guide me"
+
+-- 1.5.6 (equipo ruido): la franja de lo nuevo (Franja.lua) y la racha de nivel (Nivel.lua)
+M.EN["Ver lo nuevo"] = "See what's new"
+M.EN["Ya lo vi"] = "Got it"
+M.EN["La franja no vuelve a salir en esta versión. Lo nuevo sigue en Ajustes > Estilo y sonido."] = "The strip won't show again in this version. What's new is still in Settings > Style and sound."
+M.EN["Lo nuevo de Alfa"] = "What's new in Alfa"
+M.EN["Clic para ver lo que trae esta versión."] = "Click to see what this version brings."
+M.EN["Nuevo en Alfa %s: %s"] = "New in Alfa %s: %s"
+M.EN["¡Dos niveles seguidos!"] = "Two levels in a row!"

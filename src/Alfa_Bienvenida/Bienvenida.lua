@@ -323,6 +323,7 @@ local function intentarNotas()
 		end
 		if M.AbrirNotas then M.AbrirNotas(nota) end
 	end
+	datos().introVersion = M.VersionAlfa() -- 1.5.6: esta intro ya dijo la versión
 	if M.Intro then M.Intro(abrir, { version = M.VersionAlfa() }) else abrir() end
 end
 M.IntentarNotas = intentarNotas
@@ -408,10 +409,25 @@ end)
 local saludoPendiente = false
 
 function M.HoyDia() return date and date("%Y-%m-%d") or "" end
--- ¿Toca el saludo en esta entrada? (introSiempre y, si es una vez al día, que hoy no haya salido)
+
+-- 1.5.6 (EXP-H1): actualizar se nota. Con una versión nueva cuyas notas no has
+-- visto, la intro de esa entrada dice «Alfa X ya está aquí» (aunque hoy ya
+-- hubiera salido), una sola vez por versión (datos().introVersion). Con la
+-- entrada en silencio las notas esperan en «Mientras entrabas» y en Hoy (la
+-- franja de arriba, Alfa_Inicio/Franja.lua); la intro es lo único que sale.
+function M.VersionPorAnunciar()
+	if not M.NotasPorVer() then return nil end
+	local actual = M.VersionAlfa and M.VersionAlfa()
+	if not actual or datos().introVersion == actual then return nil end
+	return actual
+end
+
+-- ¿Toca el saludo en esta entrada? (introSiempre y, si es una vez al día, que
+-- hoy no haya salido; 1.5.6: o una versión nueva por anunciar)
 function M.IntroToca()
 	if N.Get(ID, "introSiempre") == false then return false end
 	if N.Get(ID, "introCada") == "siempre" then return true end
+	if M.VersionPorAnunciar() then return true end
 	return datos().introDia ~= M.HoyDia()
 end
 
@@ -425,6 +441,13 @@ local function saludar()
 	if not libre("login") then return end -- espera: combate, cinemática o instancia
 	saludoPendiente = false
 	datos().introDia = M.HoyDia() -- 1.4.9 (U11)
+	-- 1.5.6 (EXP-H1): el día que llega una versión, la intro lo dice.
+	local nueva = M.VersionPorAnunciar()
+	if nueva then
+		datos().introVersion = nueva
+		if M.Intro then M.Intro(nil, { version = nueva }) end
+		return
+	end
 	-- 1.5.0: el nombre puede llegar en secreto (mazmorras, combate): sin poder leerlo, el saludo va sin nombre.
 	local nombre = UnitName and N.Leer(UnitName("player"))
 	local texto = type(nombre) == "string" and nombre ~= "" and string.format(L["¡De vuelta en la manada, %s!"], nombre) or nil
@@ -489,3 +512,37 @@ function AlfaBienvenida.Exigir() return M.Exigir() end
 function AlfaBienvenida.Aullar(forzar) return M.Aullar(forzar and true or nil) end
 function AlfaBienvenida.Visto() return M.Visto() end
 function AlfaBienvenida.Notas() return M.AbrirNotas and M.AbrirNotas() or false end
+
+---------------------------------------------------------------------------
+-- 1.5.6 (EXP-H1): la franja de lo nuevo arriba de Hoy (Alfa_Inicio/Franja.lua).
+-- Sale los primeros 7 días de una versión con notas, mientras no las veas y
+-- no la cierres con su ×.
+--   AlfaBienvenida.Franja() -> { version, titulo, icono } | nil
+--   AlfaBienvenida.VerFranja()     abre las notas de tu versión
+--   AlfaBienvenida.CerrarFranja()  no vuelve a salir en esta versión
+---------------------------------------------------------------------------
+local FRANJA_DIAS = 7
+function M.Franja()
+	if M.Pendiente() then return nil end
+	local actual = M.VersionAlfa and M.VersionAlfa()
+	local nota = actual and M.NotaDe and M.NotaDe(actual)
+	if not nota or not M.NotasPorVer() then return nil end
+	local d = datos()
+	if d.franjaCerrada == actual then return nil end
+	local t = time and time() or 0
+	if type(d.franjaDesde) ~= "table" or d.franjaDesde.v ~= actual then d.franjaDesde = { v = actual, t = t } end
+	if t - (tonumber(d.franjaDesde.t) or t) > FRANJA_DIAS * 86400 then return nil end
+	local p1 = type(nota.puntos) == "table" and nota.puntos[1] or nil
+	return { version = actual, titulo = L[nota.titulo], icono = type(p1) == "table" and p1[1] or "ic-lobo" }
+end
+function AlfaBienvenida.Franja() return M.Franja() end
+function AlfaBienvenida.VerFranja()
+	local a = M.VersionAlfa and M.VersionAlfa()
+	return M.AbrirNotas and M.AbrirNotas(a and M.NotaDe(a) or nil) or false
+end
+function AlfaBienvenida.CerrarFranja()
+	local a = M.VersionAlfa and M.VersionAlfa()
+	if a then datos().franjaCerrada = a end
+	N.Emitir("ALFA_FRANJA")
+	return true
+end

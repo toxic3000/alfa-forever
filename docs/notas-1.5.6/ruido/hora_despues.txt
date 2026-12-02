@@ -1,0 +1,42 @@
+-- analisis156_experiencia_hora.lua (dist156-ruido)
+ENTRADA: intro sí · notas de la versión abiertas: no · versión 1.5.6 · vista 1.5.4
+MIENTRAS ENTRABAS: 0 guardados
+HOY «Para ti ahora»: 3 tarjetas
+   - Lo nuevo para ti en 1.5.6 | Esto te va a servir | Ahora te hablo menos y mejor: ya no te repito el objetivo de cada misión, mi aullido resp
+   - Lo nuevo para ti en 1.5.6 | Y también | Al actualizar ya sabes qué cambió: la intro te dice qué versión llegó y Hoy trae una 
+   -  | Tu plan de 30 minutos | Sigue tu guía
+LO QUE SALIÓ EN LOS PRIMEROS 2 MIN: 2
+PRIMERA HORA: 29 en total · 0 avisos · 0 de Hoy · 10 de Lya · 19 anuncios · 0 líneas de chat
+MINUTOS CON 3 O MÁS: 1 · el más cargado: minuto 26 con 3
+     0:18 lya     ¡Hola! Soy Lya, la loba de confianza del Alfa. Cuido a la manada y voy contigo en el camino.
+     2:00 lya     Lo nuevo en Alfa 1.5.6. Lo que trae esta versión, contado corto. Míralo cuando quieras.
+     4:01 anuncio subzona: Oasis Estancado · 
+     5:50 anuncio subzona: Campamento Taurajo · 
+     7:18 anuncio subzona: Puesto de Avanzada · 
+     9:07 anuncio subzona: Fuerte Norte · 
+    10:56 anuncio subzona: Rancho del Viento · 
+    20:11 anuncio nivel: ¡Nivel 23! · +1200 de vida  ·  +1 de fuerza  ·  +1 de agilidad  ·  +1 punto de talento / Visita a 
+    20:21 lya     Tus bolsas se están llenando. Quedan 4 casillas libres y no llevas nada que convenga vender: guarda algo en e
+    24:24 anuncio zona: Vallefresno · Puesto Astranaar  ·  |cff8a998bNiveles 1–10|r
+    26:02 lya     ¡Auuu! Ganaste un logro de Alfa: Cuentacuentos. Lya te guardó 25 historias de tus misiones.
+    26:14 anuncio subzona: Fuerte Norte · 
+    26:58 lya     Tus bolsas están llenas. Ya no te queda ninguna casilla libre. No llevas nada que convenga vender: guarda alg
+    27:42 anuncio subzona: Rancho del Viento · 
+    29:31 anuncio subzona: Oasis Estancado · 
+    31:20 anuncio subzona: Campamento Taurajo · 
+    32:48 anuncio subzona: Puesto de Avanzada · 
+    36:26 lya     Tu equipo se está gastando. Cabeza: 28 % Repara con un herrero o un vendedor que repare antes de que se rompa
+    37:11 lya     ¡10 misiones hoy! Estás que no te para nadie.
+    41:31 anuncio zona: Los Baldíos · El Cruce  ·  |cff8a998bNiveles 1–10|r
+    43:00 anuncio subzona: Fuerte Norte · 
+    44:49 anuncio subzona: Rancho del Viento · 
+    45:41 anuncio nivel: ¡Nivel 24! · +1200 de vida  ·  +1 de fuerza  ·  +1 de agilidad  ·  +1 punto de talento / Visita a 
+    45:51 lya     Tus bolsas se están llenando. Quedan 4 casillas libres y no llevas nada que convenga vender: guarda algo en e
+    46:38 anuncio subzona: Oasis Estancado · 
+    48:06 anuncio subzona: Campamento Taurajo · 
+    49:11 lya     ¡Repara tu equipo! Cabeza: 8 % Si llega a 0 % se rompe y deja de darte sus estadísticas. Repara cuanto antes
+    49:55 anuncio subzona: Puesto de Avanzada · 
+    52:28 lya     Tus bolsas están llenas. Ya no te queda ninguna casilla libre. No llevas nada que convenga vender: guarda alg
+PRUEBA: análisis 1.5.6 primera hora, 1 pasos, 0 errores
+errors: 0
+errors: 0

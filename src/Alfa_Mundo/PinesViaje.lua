@@ -122,6 +122,15 @@ local function tipMuelle(t, aqui, alla)
 		if tonumber(t.periodo) and t.periodo > 0 then
 			tip:AddDoubleLine(L["Sale más o menos cada"], tiempo(t.periodo), dr, dg, db, dr, dg, db)
 		end
+		-- 1.5.6 (L5): cuándo sale de aquí, al pasar el ratón (la cuenta de N.Viaje.Horarios,
+		-- la misma de los avisos y del pin con cuenta atrás de Rutas), sin rehacer la capa.
+		local V = N.Viaje
+		local X = V and type(V.Horarios) == "function" and V.Horarios() or nil
+		local kind = (t.tipo == "zepelin" and "zeppelin") or (t.tipo == "tranvia" and "tram") or "boat"
+		local lado = aqui == t.b and "b" or "a"
+		local ok, texto = false, nil
+		if X and type(X.Caption) == "function" then ok, texto = pcall(X.Caption, kind, t.id, nil, lado) end
+		if ok and type(texto) == "string" and texto ~= "" then tip:AddLine(texto, rgb("success")) end
 	end
 end
 

@@ -684,9 +684,13 @@ end
 ---------------------------------------------------------------------------
 -- El aviso (nunca la ventana sola)
 ---------------------------------------------------------------------------
-function Po.Ofrecer(r)
+function Po.Ofrecer(r, key)
 	if not activo() or type(r) ~= "table" or type(r.gente) ~= "table" or #r.gente < 2 or Po.Premiados(r) == 0 then return false end
 	guardar(r)
+	-- 1.5.6 (N7): el final se cuenta una vez: si la tarjeta de la vuelta (Resumen.lua) está a
+	-- la vista o por salir, el podio va en ella («Ver el podio») y no en otro aviso.
+	local Rs = M.ResumenVuelta
+	if key and Rs and Rs.ConPodio and Rs.ConPodio(r, key) then return true end
 	if not (K and K.Aviso) then return false end
 	K.Aviso({
 		id = "mazmorras.podio", titulo = L["La manada sube al podio"],
@@ -699,7 +703,7 @@ end
 
 -- Calcula y ofrece fuera de combate; si el juego oculta todo, se intenta al salir.
 local pendiente
-local function alTerminar(inicio, lugar, tipo)
+local function alTerminar(inicio, lugar, tipo, key)
 	if not activo() then return end
 	N.FueraDeCombate("mazmorras.podio", function()
 		local ok, r = pcall(Po.Calcular, inicio, lugar, tipo)
@@ -712,7 +716,7 @@ local function alTerminar(inicio, lugar, tipo)
 			return
 		end
 		pendiente = nil
-		Po.Ofrecer(r)
+		Po.Ofrecer(r, key)
 	end)
 end
 Po.AlTerminar = alTerminar
@@ -728,7 +732,7 @@ if Cr and Cr.Fin then
 		if type(r) == "table" then
 			local lugar = D.Nombre and D.Nombre(key) or nil
 			-- Un momento después: primero el resumen de la vuelta (Resumen.lua).
-			local f = function() alTerminar(inicio, lugar, "mazmorra") end
+			local f = function() alTerminar(inicio, lugar, "mazmorra", key) end
 			if N.Una then N.Una("mazmorras.podioFin", 3, f) else f() end
 		end
 		return r

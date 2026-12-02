@@ -408,7 +408,11 @@ mostrar = function(nivel)
 		local li = lineaInstructor(f)
 		if li then lineas[#lineas + 1] = li end
 	end
-	K.Anuncio({ estilo = "nivel", sobre = L["La manada aúlla"], titulo = titulo, texto = concat(lineas, "\n"),
+	-- 1.5.6 (N4): dos niveles en menos de 30 min: lo dice el anuncio (antes lo
+	-- decía Lya en su globo 2 s antes, y hablaban dos; ahora ella solo aúlla).
+	local previo = festejos[nivel - 1]
+	local racha = previo ~= nil and previo.desde ~= nil and f.desde - previo.desde < 1800
+	K.Anuncio({ estilo = "nivel", sobre = racha and L["¡Dos niveles seguidos!"] or L["La manada aúlla"], titulo = titulo, texto = concat(lineas, "\n"),
 		segundos = 8, prioridad = 2, clave = "inicio.nivel", suceso = "nivel:" .. nivel,
 		alClic = abrirDe(nivel), pista = L["Clic: lo que ganaste y lo nuevo en tu instructor"] })
 end

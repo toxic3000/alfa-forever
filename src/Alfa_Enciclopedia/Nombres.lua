@@ -52,10 +52,17 @@ end
 function Nm.Empezar(tipo)
 	local c = Cat.Col(tipo)
 	if not c then return end
-	local filas = {}
-	for i = 1, c.n do
-		local kind = Cat.Kind(c, i)
-		if NECESITA[kind] and (c.nom[i] or "") == "" then filas[#filas + 1] = i end
+	local filas
+	if c.sinNombre and tipo ~= "zona" then
+		-- 1.5.6 (R2): el catálogo ya anotó al armarse las filas sin nombre (antes se recorría
+		-- entero aquí, en el cuadro en que terminaba; las que ya lo tienen se saltan al pedir)
+		filas = c.sinNombre
+	else
+		filas = {}
+		for i = 1, c.n do
+			local kind = Cat.Kind(c, i)
+			if NECESITA[kind] and (c.nom[i] or "") == "" then filas[#filas + 1] = i end
+		end
 	end
 	if #filas == 0 then trabajo[tipo] = nil return end
 	trabajo[tipo] = { filas = filas, pos = 0, total = c.n, faltan = #filas, reintentos = {} }
@@ -101,6 +108,15 @@ local function reordenar(tipo, forzar)
 	local t = ahora()
 	if not forzar and t - (ultimoOrden[tipo] or 0) < Nm.ORDENAR_CADA then return end
 	ultimoOrden[tipo] = t
+	-- 1.5.6 (R2): por partes y solo las filas que recibieron nombre (Cat.Reordenar); antes se
+	-- rehacían las 17 700 claves y se ordenaba todo en un cuadro (22-25 ms cada 30 s).
+	if Cat.Reordenar then
+		if Cat.Reordenando and Cat.Reordenando(tipo) then return end
+		Cat.Reordenar(tipo, function(ok)
+			if ok and M.alNombresOrden then K.Llamar(M.alNombresOrden, tipo) end
+		end)
+		return
+	end
 	Cat.Ordenar(c)
 	if M.alNombresOrden then K.Llamar(M.alNombresOrden, tipo) end
 end

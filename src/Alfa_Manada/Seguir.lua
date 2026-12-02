@@ -113,7 +113,7 @@ local function tick()
 	end
 	if movio then
 		sig.map, sig.c, sig.wx, sig.wy = map, c, wx, wy
-		pcall(Nav.Mover, sig.objetivo, map, x, y)
+		N.Intentar("manada.seguir.mover", Nav.Mover, sig.objetivo, map, x, y)
 	end
 end
 

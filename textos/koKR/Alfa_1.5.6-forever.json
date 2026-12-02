@@ -1,0 +1,17 @@
+{
+  "%s, %d vencidos.": "%s, %d 처치.",
+  "Alfa aprende sus jefes al pelear con ellos.": "보스와 싸우면 Alfa가 보스를 배웁니다.",
+  "Te falta: %s.": "부족한 것: %s.",
+  "reparar tu equipo": "장비 수리",
+  "agua": "물",
+  "munición": "탄약",
+  "componentes": "재료",
+  "espacio en las bolsas": "가방 공간",
+  "Alfa aprendió %s de %s": "Alfa가 배운 것: %s (%s)",
+  "La próxima vez te enseña su orden, su lugar en el mapa y lo que sueltan.": "다음에는 순서, 지도 위치, 전리품을 알려 줍니다.",
+  "la manada": "무리",
+  "Lo que Alfa le vio soltar en tus vueltas y las de tu manada.": "네 공략과 무리의 공략에서 Alfa가 본 전리품입니다.",
+  "Primero revive: tu grupo puede seguir adentro.": "먼저 부활하세요: 파티가 아직 안에 있을 수 있습니다.",
+  "Alguien de tu grupo sigue adentro: se puede reiniciar cuando todos salgan.": "파티원이 아직 안에 있습니다: 모두 나오면 초기화할 수 있습니다.",
+  "Y %s de %s de Forever.": "그리고 %s (Forever의 %s)."
+}

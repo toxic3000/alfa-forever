@@ -311,7 +311,7 @@
 "inicio.barraRep": true,
 "inicio.barraXP": true,
 "inicio.bolsasLibres": 4,
-"inicio.buffCada": 3,
+"inicio.buffCada": 10,
 "inicio.buffQueda": 0,
 "inicio.camino": true,
 "inicio.cercaRapidos": "flight,innkeeper,repair,bank,mailbox,class",

@@ -80,7 +80,7 @@ function V.Cargar()
 	if not cargado and REINTENTAR[motivo] then intentado = false end
 	-- 1.5.0 (carga contra la 1.4.6): el paquete se carga solo cuando hace falta una ruta;
 	-- quien mostraba algo sin él (los vuelos por aprender del mapa) se rehace al llegar.
-	if cargado and B.Emitir then pcall(B.Emitir, "ALFA_VIAJES_LISTOS") end
+	if cargado and B.Emitir then B.Intentar("viajes.listos", B.Emitir, "ALFA_VIAJES_LISTOS") end
 	return cargado
 end
 
@@ -381,7 +381,7 @@ function P.PrepararCaminos(fn)
 		if coroutine.status(tarea.co) == "dead" then
 			P.caminos, P.armandoCaminos = g, nil
 			P.medidas.caminos = tarea.ms
-			for _, f in ipairs(tarea.avisar) do pcall(f) end
+			for _, f in ipairs(tarea.avisar) do B.Intentar("viajes.caminosListos", f) end
 			return
 		end
 		if B.Despues and not P.sincrono then B.Despues(0, paso) else paso() end

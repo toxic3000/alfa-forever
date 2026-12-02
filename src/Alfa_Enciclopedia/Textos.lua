@@ -744,3 +744,8 @@ M.EN["busca en la Enciclopedia la montura de tu blanco"] = "looks up your target
 -- 1.5.1 (oficios): «Guíame» con sus fuentes para elegir
 M.EN["en otro continente"] = "on another continent"
 M.EN["unos %d min para tenerlo"] = "about %d min to get it"
+-- 1.5.6 (A2): la tecla, los textos del buscador sin prometer el inglés y los nombres que aún no llegan
+M.EN["Enciclopedia: ¿dónde se consigue…?"] = "Encyclopedia: where do I get…?"
+M.EN["Prueba con otra palabra o quita un filtro."] = "Try another word or remove a filter."
+M.EN["Busca cualquier cosa por su nombre…"] = "Look up anything by its name…"
+M.EN["Todavía estoy aprendiendo los nombres del juego (%s de %s): puede que aparezca en un momento."] = "I'm still learning the game's names (%s of %s): it may show up in a moment."

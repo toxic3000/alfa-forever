@@ -1003,7 +1003,9 @@ local function pintarFila(f, i)
 		local r, g, b = M.ColorCalidad(q)
 		if r then f.Nombre:SetTextColor(r, g, b) else K.ColorTexto(f.Nombre, "objeto") end
 		K.Escribir(f.Linea, lineaObjeto(c, i, kind))
-		pildorasFila(f, est.tipo == "objeto" and M.Origen and M.Origen.Etiquetas(id, 3) or nil)
+		-- (1.5.6, R2: las etiquetas si ya se saben; las demás llegan en los cuadros siguientes: M.alEtiquetas)
+		local O = est.tipo == "objeto" and M.Origen or nil
+		pildorasFila(f, O and (O.EtiquetasSiSe and O.EtiquetasSiSe(id, 3) or O.Etiquetas(id, 3)) or nil)
 	else
 		f.Objeto:Hide()
 		f.Baldosa:Show()
@@ -1058,10 +1060,11 @@ end
 ---------------------------------------------------------------------------
 -- Buscar y filtrar
 ---------------------------------------------------------------------------
-local VACIO_SIN = { lobo = "vacio", titulo = L["No encontramos nada"], texto = L["Prueba con otra palabra, en español o en inglés, o quita un filtro."] }
+-- (1.5.6, A2: desde la 1.5.0 el catálogo guarda solo el nombre en tu idioma: ya no se promete el inglés)
+local VACIO_SIN = { lobo = "vacio", titulo = L["No encontramos nada"], texto = L["Prueba con otra palabra o quita un filtro."] }
 local VACIO_PREP = { lobo = "atento", titulo = L["Preparando la enciclopedia…"], texto = L["Juntando todo lo del juego. Es solo la primera vez que la abres."] }
 
-local filtrar
+local filtrar, filtrarDeFondo
 local reloj -- el temporizador del avance mientras algo se prepara
 
 -- 1.4.0 (115): sin resultados, el estado vacío ofrece el camino: quitar los
@@ -1073,6 +1076,13 @@ local function vacioSin(tipo, conFiltros)
 		o.accion = { texto = L["Quitar los filtros"], icono = "ic-cerrar", alClic = function() V.QuitarFiltrosDe(tipo) end }
 	elseif (est.texto or "") ~= "" and ui.buscador then
 		o.accion = { texto = L["Borrar la búsqueda"], icono = "ic-cerrar", alClic = function() ui.buscador:SetTexto("") end }
+	end
+	-- 1.5.6 (A2): sin nada y con nombres que el juego aún no dice, que se sepa por qué (con un
+	-- cliente nuevo, «Hogger» puede no salir hasta que el juego cuente su nombre)
+	local sab, tot
+	if M.Nombres and M.Nombres.Avance then sab, tot = M.Nombres.Avance(tipo) end
+	if (est.texto or "") ~= "" and sab and tot and sab < tot then
+		o.texto = format(L["Todavía estoy aprendiendo los nombres del juego (%s de %s): puede que aparezca en un momento."], M.Miles(sab), M.Miles(tot))
 	end
 	return o
 end
@@ -1153,7 +1163,8 @@ filtrar = function(elegir)
 		K.Escribir(ui.lf.Cuenta, cuentaTexto(0))
 		vigilarAvance()
 		Cat.Pedir(tipo, function(ok, motivo)
-			if ok then filtrar(elegir) else V.MostrarMotivo(motivo) end
+			-- (1.5.6: lo que se pidió al abrir llega solo: sin armar la ficha en ese cuadro)
+			if ok then if elegir then filtrar(elegir) else filtrarDeFondo() end else V.MostrarMotivo(motivo) end
 		end)
 		return
 	end
@@ -1194,12 +1205,31 @@ filtrar = function(elegir)
 		ui.lf.Lista.alfaElegida = nil
 		ui.lf.Lista:Refrescar()
 		ui.lf:MostrarFicha({ kind = elegir.kind, id = elegir.id })
+	elseif est.deFondo then
+		-- 1.5.6 (R2): lo que llega solo (el catálogo que terminó, los nombres nuevos) no arma la
+		-- ficha de la primera fila en el mismo cuadro (eran ~30 ms la primera vez): sin nada
+		-- escrito se queda «Elige algo de la lista»; con una búsqueda, la primera se elige en el
+		-- cuadro siguiente (así «dónde se consigue X» sale solo en cuanto hay catálogo).
+		local tenia = ui.lf:Elegido()
+		ui.lf:SetDatos(res, true)
+		if (est.texto or "") ~= "" and #res > 0 and not tenia then
+			C_Timer.After(0, function()
+				if V.Visible() and not ui.lf:Elegido() and #(est.resultados[tipo] or {}) > 0 and est.tipo == tipo then ui.lf:Elegir(1) end
+			end)
+		end
 	else
 		ui.lf:SetDatos(res)
 	end
 	K.Escribir(ui.lf.Cuenta, cuentaTexto(#res))
 end
 V.Filtrar = filtrar
+-- 1.5.6 (R2): filtrar por algo que llegó solo (ver arriba).
+filtrarDeFondo = function()
+	est.deFondo = true
+	local ok, err = pcall(filtrar)
+	est.deFondo = nil
+	if not ok and geterrorhandler then geterrorhandler()(err) end
+end
 
 ---------------------------------------------------------------------------
 -- Los filtros de cada tipo
@@ -1546,7 +1576,7 @@ local function crear()
 		end })
 	V.ArmarAsa()
 	local cuerpo = v.Cuerpo
-	ui.buscador = K.Buscador(cuerpo, { ayuda = L["Busca cualquier cosa, en español o en inglés…"], retraso = 0.25,
+	ui.buscador = K.Buscador(cuerpo, { ayuda = L["Busca cualquier cosa por su nombre…"], retraso = 0.25,
 		alCambiar = function(t)
 			est.texto = t or ""
 			filtrar()
@@ -1671,6 +1701,8 @@ function V.Abrir(p)
 	end
 	acomodar()
 	filtrar()
+	-- 1.5.6 (A2): con la tecla, el buscador listo para escribir
+	if p.foco and ui.buscador and ui.buscador.Foco then ui.buscador:Foco() end
 end
 
 function V.Cerrar() if v then v:Cerrar() end end
@@ -1682,7 +1714,12 @@ function V.Alternar(p) if V.Visible() then V.Cerrar() else V.Abrir(p) end end
 ---------------------------------------------------------------------------
 M.alCatalogo = function(tipo)
 	if not V.Visible() then return end
-	if tipo == est.tipo and #(est.resultados[tipo] or {}) == 0 then filtrar() else actualizarCuentas() end
+	if tipo == est.tipo and #(est.resultados[tipo] or {}) == 0 then filtrarDeFondo() else actualizarCuentas() end
+end
+
+-- 1.5.6 (R2): llegaron las etiquetas de «cómo se consigue» de las filas a la vista (Origen.lua).
+M.alEtiquetas = function()
+	if V.Visible() and est.tipo == "objeto" and ui.lf then ui.lf.Lista:Refrescar() end
 end
 
 -- 1.5.0: llegaron nombres del juego (Nombres.lua). Las filas a la vista se

@@ -10,6 +10,17 @@
 -- facción) y solo a tu hermandad: nunca a canales ni a desconocidos.
 --   1k|v|<versión>|<nivel>|<mapa>    lo mío (mapa 0 si no compartes tu ubicación)
 --   1k|q                             «¿quién anda?»: cada quien responde una vez, sin prisa
+--   1k|q|w                           (1.5.6, A3) lo mismo, «respóndeme a mí»: la
+--                                    respuesta va por susurro solo a quien preguntó
+-- 1.5.6 (A3): antes cada lobo respondía a TODA la hermandad (con 40
+-- conectados, 39 mensajes que oían los 40 por cada lobo que entraba). Ahora:
+--   * quien pregunta (1.5.6 o más) pide «respóndeme a mí» y las respuestas le
+--     llegan por susurro, repartidas en Ce.TURNO s (no todas de golpe); a una
+--     pregunta vieja (sin «w») se responde como antes, a la hermandad;
+--   * al entrar no se pregunta si lo guardado es fresco (alguien habló hace
+--     menos de Ce.FRESCO s: un /reload, un cambio de personaje);
+--   * una respuesta por susurro solo vale de alguien de tu hermandad y en los
+--     Ce.ESPERA s después de tu pregunta.
 -- Tu versión sale con manada.censo (de fábrica, sí); tu nivel, solo si
 -- compartes tu ubicación o tu clase y nivel (manada.botinCompartir); tu zona,
 -- solo si compartes tu ubicación con La Jauría (manada.compartir).
@@ -40,6 +51,10 @@ Ce.OLVIDA = 30 * 86400
 Ce.MAX = 300
 local HUECO = 60        -- lo mío sale como mucho una vez por minuto
 local RESP = 120        -- a «¿quién anda?» se responde como mucho una vez cada 2 min
+Ce.FRESCO = 600         -- 1.5.6 (A3): lo guardado con menos de 10 min no se vuelve a preguntar al entrar
+Ce.TURNO = { 2, 30 }    -- 1.5.6 (A3): la respuesta sale entre 2 y 30 s después (cada lobo a su turno)
+Ce.ESPERA = 90          -- 1.5.6 (A3): s en que vale una respuesta por susurro a tu pregunta
+Ce.version = 0          -- sube con cada lobo que se anota (la página de La Jauría lo mira)
 
 local function activo() return N.Get(ID, "censo") ~= false end
 local function compartoZona() return N.Get(ID, "compartir") and true or false end
@@ -103,12 +118,47 @@ function Ce.Enviar(forzar)
 	return R.EnviarHermandad("censo", Ce.TIPO, Ce.Mensaje()) and true or false
 end
 
-function Ce.Preguntar()
+-- 1.5.6 (A3): ¿alguien de tu hermandad habló hace menos de Ce.FRESCO s?
+function Ce.Fresco()
+	local t = ahora()
+	for _, x in pairs(datos()) do
+		if type(x) == "table" and t - (tonumber(x.t) or 0) < Ce.FRESCO then return true end
+	end
+	return false
+end
+
+local preguntadoEn = -math.huge
+-- forzar: también con lo guardado fresco (el botón «Preguntar ahora»).
+function Ce.Preguntar(forzar)
 	if not activo() then return false end
 	local R = red()
 	if not (R and R.EnviarHermandad) then return false end
-	return R.EnviarHermandad("censo.q", Ce.TIPO, "q") and true or false
+	if not forzar and Ce.Fresco() then return false end
+	preguntadoEn = GetTime and GetTime() or ahora()
+	return R.EnviarHermandad("censo.q", Ce.TIPO, "q|w") and true or false
 end
+
+-- La respuesta a «¿quién anda?»: por susurro a quien preguntó (si lo pidió) o,
+-- a una pregunta de un Alfa de antes, a la hermandad como siempre.
+function Ce.Responder(destino)
+	if not activo() then return false end
+	local R = red()
+	if not R then return false end
+	if destino and R.EnviarLibre then
+		return R.EnviarLibre("censo.r", Ce.TIPO, Ce.Mensaje(), destino) and true or false
+	end
+	return Ce.Enviar(true)
+end
+
+-- ¿Es de tu hermandad? (para aceptar su respuesta por susurro)
+local function deMiHermandad(remitente)
+	local G = rawget(_G, "C_GuildInfo")
+	local fn = type(G) == "table" and G.MemberExistsByName
+	if type(fn) ~= "function" or type(remitente) ~= "string" then return false end
+	local ok, si = pcall(fn, U.Destino(remitente) or remitente)
+	return ok and N.Leer(si) == true
+end
+Ce.DeMiHermandad = deMiHermandad
 
 ---------------------------------------------------------------------------
 -- Recibir
@@ -129,12 +179,20 @@ end
 Ce.Podar = podar
 
 function Ce.AlMensaje(clave, remitente, campos, canal)
-	if not activo() or canal ~= "GUILD" or type(campos) ~= "table" then return end
+	if not activo() or type(campos) ~= "table" then return end
+	if canal == "WHISPER" then
+		-- 1.5.6 (A3): solo la respuesta a TU pregunta, de alguien de tu hermandad.
+		local t = GetTime and GetTime() or ahora()
+		if campos[1] ~= "v" or t - preguntadoEn > Ce.ESPERA or not deMiHermandad(remitente) then return end
+	elseif canal ~= "GUILD" then
+		return
+	end
 	if campos[1] == "q" then
 		local t = GetTime and GetTime() or ahora()
 		if t - ultimaResp < RESP then return end
 		ultimaResp = t
-		N.Una("manada.censo.resp", 2 + math.random() * 8, function() Ce.Enviar(true) end)
+		local destino = campos[2] == "w" and type(remitente) == "string" and remitente or nil
+		N.Una("manada.censo.resp", Ce.TURNO[1] + math.random() * (Ce.TURNO[2] - Ce.TURNO[1]), function() Ce.Responder(destino) end)
 		return
 	end
 	if campos[1] ~= "v" then return end
@@ -149,6 +207,7 @@ function Ce.AlMensaje(clave, remitente, campos, canal)
 	-- 1.4.0 (plan 9): f = el bando (la Red va por facción): el instalador cuenta los lobos de cada lado.
 	d[clave] = { nombre = U.Mostrar(remitente), version = version, nivel = nivel, mapa = mapa, t = ahora(),
 		f = N.FaccionLetra and N.FaccionLetra() or nil }
+	Ce.version = Ce.version + 1
 	podar()
 	if N.Emitir then N.Emitir("ALFA_MANADA_CENSO") end
 	-- Alguien trae una versión más nueva que la tuya: se dice una vez por
@@ -341,7 +400,7 @@ local function llenar()
 	d.insignias = vs
 	ui.estado:Set(d)
 	ui.sec:Set(L["Lobos de tu hermandad con Alfa"], { cuenta = total > 0 and format(L["%d conectados de %d"], conectados, total) or nil,
-		enlace = { texto = L["Preguntar ahora"], alClic = function() Ce.Preguntar() N.Una("manada.censo.ver", 4, llenar) end } })
+		enlace = { texto = L["Preguntar ahora"], alClic = function() Ce.Preguntar(true) N.Una("manada.censo.ver", 4, llenar) end } })
 	K.Mostrar(ui.sec, hay)
 	ui.lista:Llenar(lista)
 	K.Mostrar(ui.lista, #lista > 0)

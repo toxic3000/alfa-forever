@@ -34,6 +34,32 @@ function M.Comodidades()
 	return type(C) == "table" and C or nil
 end
 
+-- 1.5.6 (L1): vender es la única venta de Alfa (AlfaComodidades.Vender,
+-- Alfa_Comodidades/Mercader.lua): las mismas reglas, una sola línea en el chat
+-- y «[Ver lo que vendí]» con «Recomprar». Antes Bolsas tenía dos bucles propios.
+function M.Vendiendo()
+	local C = M.Comodidades()
+	return C and type(C.Vendiendo) == "function" and C.Vendiendo() and true or false
+end
+function M.CancelarVenta()
+	local C = M.Comodidades()
+	if C and type(C.CancelarVenta) == "function" then C.CancelarVenta() end
+end
+function M.AvanceVenta()
+	local C = M.Comodidades()
+	if C and type(C.AvanceVenta) == "function" then return C.AvanceVenta() end
+	return nil
+end
+-- -> true si empezó
+function M.Vender(lista, op)
+	local C = M.Comodidades()
+	if not (C and type(C.Vender) == "function") then
+		N.Imprimir(L["Para vender desde aquí, prende el módulo Comodidades."])
+		return false
+	end
+	return C.Vender(lista, op) and true or false
+end
+
 -- 1.5.0 (R48): lo que tus misiones piden de un objeto, sin el motor: qué
 -- misiones lo piden (los datos de Alfa, AlfaDatos.PideObjeto) y, de las que
 -- llevas en tu registro, cuánto falta según el juego (C_QuestLog: el objetivo

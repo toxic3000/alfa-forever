@@ -188,7 +188,10 @@ step("Jugando: lo que empeora sí se avisa (el equipo, las bolsas, la mazmorra)"
   check(dichos.reparar ~= nil, "el aviso de reparar no quedó en AlfaNucleo.dichosSesion")
   check(dichos.bolsasLlenas ~= nil, "el aviso de bolsas llenas no quedó en AlfaNucleo.dichosSesion")
   check(R.UmbralBolsas() == (tonumber(A.Get("bolsas.avisoLibres")) or 4), "Hoy no usa el umbral de Bolsas")
-  -- Sales de la mazmorra y vuelves a entrar: ahora sí, «Antes de…».
+  -- Sales de la mazmorra y vuelves a entrar.
+  -- 1.5.6 (N7, equipos 6 y 3): con Mazmorras, ella avisa ANTES de cruzar (Cotejo.lua, en la
+  -- entrada, cuando todavía puedes comprar) y su tarjeta de entrada ya dice «Te falta: …»;
+  -- Hoy ya no repite «Antes de…» adentro (eran 2 avisos y 2 sonidos). Sin Mazmorras, como antes.
   avisosKit = {}
   instancia = "none"
   FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
@@ -196,9 +199,23 @@ step("Jugando: lo que empeora sí se avisa (el equipo, las bolsas, la mazmorra)"
   instancia = "party"
   FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
   RUN_TIMERS(5)
+  for _, o in ipairs(avisosKit) do
+    check(not tostring(o.titulo):find("^Antes de"), "con Mazmorras, Hoy repitió «Antes de…» ya adentro (una sola voz: N7)")
+  end
+  -- Sin Mazmorras: Hoy sí avisa al entrar desde fuera.
+  avisosKit = {}
+  instancia = "none"
+  FIRE_EVENT("ZONE_CHANGED_NEW_AREA")
+  RUN_TIMERS(4)
+  local mz = rawget(_G, "AlfaMazmorras")
+  rawset(_G, "AlfaMazmorras", nil)
+  instancia = "party"
+  FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
+  RUN_TIMERS(5)
+  rawset(_G, "AlfaMazmorras", mz)
   local antes
   for _, o in ipairs(avisosKit) do if tostring(o.titulo):find("^Antes de") then antes = o end end
-  check(antes, "al entrar a la mazmorra desde fuera no salió «Antes de…»: " .. claves(avisosKit, "titulo"))
+  check(antes, "sin Mazmorras, al entrar a la mazmorra desde fuera no salió «Antes de…»: " .. claves(avisosKit, "titulo"))
   -- Un /reload dentro: base otra vez, sin aviso.
   avisosKit = {}
   Li.Reiniciar()

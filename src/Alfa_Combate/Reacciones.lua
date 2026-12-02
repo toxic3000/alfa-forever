@@ -25,10 +25,12 @@ local ANCHO = 300
 local CHICO = 44   -- el aviso sin texto: solo el ícono
 local DUR = 2.2    -- lo que se queda a la vista
 local ESPERA = 1.5 -- segundos entre dos avisos de la misma habilidad
+Rc.ESPERA_SONIDO = 6 -- 1.5.6 (N5): segundos entre dos «ping» de reacción (de cualquier habilidad)
 
 local activas = {} -- { def, id } de las que conoces
 local estaba = {}  -- clave -> estaba usable
 local ultimo = {}  -- clave -> cuándo avisó
+local sonoEn = -math.huge -- cuándo sonó el último «ping»
 
 ---------------------------------------------------------------------------
 -- Las de tu clase
@@ -66,7 +68,9 @@ local f
 
 local function crear()
 	if f then return f end
-	f = M.Marco("Aviso", L["Avisos de reacción"], ANCHO, 52, { "CENTER", "CENTER", 0, 130 })
+	-- 1.5.6 (N5): colgado de su borde de arriba (crece hacia abajo con el texto),
+	-- debajo de «¡Sal de ahí!»; antes, centrado en 0,130, se encimaban.
+	f = M.Marco("Aviso", L["Avisos de reacción"], ANCHO, 52, { "TOP", "CENTER", 0, 98 })
 	f.Cuerpo = CreateFrame("Frame", nil, f)
 	f.Cuerpo:SetAllPoints(f)
 	f.Cuerpo.caja = K.Caja(f.Cuerpo, { fondo = "fondo", alfaFondo = K.OPACIDAD.tarjeta, borde = "acento", alfaBorde = 0.55, corte = K.CORTE.control })
@@ -184,7 +188,9 @@ function Rc.Mostrar(r, prueba)
 	local texto = "aviso:" .. clave
 	if f.alfaClave and f.alfaClave ~= texto then M.TextoFin(f.alfaClave) end
 	f.alfaClave = nil
+	local conTexto = false
 	if prueba or M.TextoPuede(texto) then
+		conTexto = true
 		pintar(M.IconoHechizo(r.id), r.def and r.def.texto, M.Opt("avisosPorque") and r.def and r.def.porque or nil)
 		if not prueba then
 			f.alfaClave = texto
@@ -196,7 +202,11 @@ function Rc.Mostrar(r, prueba)
 	f.Cuerpo:SetAlpha(1)
 	f:Show()
 	if not M.Desbloqueado() then f.anim:Play() end
-	if M.Opt("avisosSonido") and SOUNDKIT and N.Sonido then
+	-- 1.5.6 (N5): el «ping» solo cuando sale el aviso con su texto (las pocas
+	-- veces de M.TextoPuede); el ícono solo, que late, ya no suena. Y nunca dos
+	-- pings de reacción con menos de Rc.ESPERA_SONIDO s entre ellos.
+	if conTexto and M.Opt("avisosSonido") and SOUNDKIT and N.Sonido and (prueba or ahora - sonoEn >= Rc.ESPERA_SONIDO) then
+		if not prueba then sonoEn = ahora end
 		pcall(N.Sonido, SOUNDKIT.MAP_PING or 3175, "SFX")
 	end
 end

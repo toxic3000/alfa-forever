@@ -1,0 +1,14 @@
+{
+  "Caza aquí hasta nivel %d": "Jage hier bis Stufe %d",
+  "Estás en la Isla Zephras: termina aquí tus misiones. La guía sigue cuando salgas de la isla.": "Du bist auf der Zephras-Insel: Schließ hier deine Quests ab. Der Leitfaden geht weiter, sobald du die Insel verlässt.",
+  "Te puse al día": "Du bist auf dem neuesten Stand",
+  "Salté %d paso que hiciste por otro camino o que ya no puedes hacer en esta guía.": "Ich habe %d Schritt übersprungen, den du anders erledigt hast oder in diesem Leitfaden nicht mehr machen kannst.",
+  "Salté %d pasos que hiciste por otro camino o que ya no puedes hacer en esta guía.": "Ich habe %d Schritte übersprungen, die du anders erledigt hast oder in diesem Leitfaden nicht mehr machen kannst.",
+  "Ponerte al día": "Auf den neuesten Stand bringen",
+  "Tu guía ya está al día: todo lo que sigue lo puedes hacer.": "Dein Leitfaden ist schon auf dem neuesten Stand: Alles, was folgt, kannst du machen.",
+  "¿Te pongo al día?": "Soll ich dich auf den neuesten Stand bringen?",
+  "%d paso de esta guía ya no lo puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Lo salto por ti y puedes deshacerlo.": "%d Schritt dieses Leitfadens kannst du nicht mehr machen (Quests, die du anders erledigt hast oder die keine Erfahrung mehr geben). Ich überspringe ihn für dich, und du kannst es rückgängig machen.",
+  "%d pasos de esta guía ya no los puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Los salto por ti y puedes deshacerlo.": "%d Schritte dieses Leitfadens kannst du nicht mehr machen (Quests, die du anders erledigt hast oder die keine Erfahrung mehr geben). Ich überspringe sie für dich, und du kannst es rückgängig machen.",
+  "Ponerme al día": "Bring mich auf den neuesten Stand",
+  "Deshacer «Ponerte al día»": "«Auf den neuesten Stand bringen» rückgängig machen"
+}

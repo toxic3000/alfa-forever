@@ -42,6 +42,21 @@
 -- más cercano se mide con la ruta de Alfa (N.Viaje.Estimar) o, si no está, en
 -- línea recta.
 --   Rp.MasCerca(id) -> { nombre, map, x, y, seg, yd } | nil   Rp.MasCercaDeLoQueFalta() -> e, cerca
+--
+-- 1.5.6 (L2): UN solo «Reponer». Antes había dos, los dos prendidos: este
+-- aviso («¿Reponemos lo de siempre?», en cada visita aunque no contestaras) y
+-- el botón «Reponer (X)» de Comodidades bajo el comerciante (qol.restock, con
+-- su propia lista). Ahora:
+--   * una sola lista: esta (la que aprende sola). Lo que tenías puesto a mano
+--     en la de Comodidades (/alfa restock <objeto> <cantidad>) se muda aquí una
+--     vez (Alfa_Comodidades/Compras.lua);
+--   * una sola salida: el botón bajo el comerciante (Comodidades), que compra
+--     esta lista más la bebida, la comida y la munición por tipo. Este aviso
+--     solo sale la primera vez, para enseñarte el botón; sin el botón (lo
+--     apagaste) el aviso es la salida, y si no lo contestas no vuelve a salir
+--     por lo mismo (cambia lo que falta o compras con él, y sí).
+--   Rp.HayBoton() -> bool    Rp.Comprar(plan) compra también un plan ajeno (los
+--   tipos de Comodidades): { { i, objetos }, ... }
 
 local _, M = ...
 local N = AlfaNucleo
@@ -96,7 +111,9 @@ function Rp.Poner(id, n)
 	local d = datos()
 	if n <= 0 then d.reponer[id] = nil else d.reponer[id] = min(n, MAX_CANTIDAD) end
 	d.reponerNo[id] = nil
+	d.reponerIgnorado = nil
 	M.Cambio()
+	if N.Emitir then N.Emitir("RESTOCK_CHANGED") end -- (el botón de Comodidades se repinta)
 	return true
 end
 function Rp.Quitar(id) return Rp.Poner(id, 0) end
@@ -248,6 +265,8 @@ function Rp.Comprar(plan)
 	comprando = false
 	if cosas > 0 then
 		N.Imprimir(format(L["Repuse %s por %s."], N.Plural(cosas, L["%d cosa"], L["%d cosas"]), N.Dinero(costo)))
+		-- 1.5.6 (L2): compraste con él: lo que no contestaste antes puede volver a ofrecerse.
+		datos().reponerIgnorado = nil
 	end
 	return objetos, costo
 end
@@ -267,13 +286,43 @@ local function textoPlan(plan)
 	return table.concat(partes, ", ")
 end
 
+-- 1.5.6 (L2): ¿sale el botón «Reponer» de Comodidades bajo el comerciante?
+function Rp.HayBoton()
+	local C = rawget(_G, "AlfaComodidades")
+	if type(C) ~= "table" or type(C.On) ~= "function" or type(C.Manda) ~= "function" then return false end
+	local ok, si = pcall(function() return C.On("restock") and C.Manda("restock") end)
+	return ok and si and true or false
+end
+
+-- La firma de lo que falta (los objetos del plan): el mismo plan sin contestar no se vuelve a ofrecer.
+local function firmaPlan(plan)
+	local ids = {}
+	for _, p in ipairs(plan) do ids[#ids + 1] = tostring(p.id) end
+	table.sort(ids)
+	return table.concat(ids, ",")
+end
+Rp.FirmaPlan = firmaPlan
+
 function Rp.Ofrecer()
 	if not (on("reponer") or on("reponerLista")) then return nil end
 	if InCombatLockdown and InCombatLockdown() then return nil end
 	local plan, total, topado = Rp.Plan()
 	if #plan == 0 or not (K and K.Aviso) then return nil end
+	local d = datos()
+	local firma = firmaPlan(plan)
+	-- 1.5.6 (L2): con el botón bajo el comerciante, este aviso solo la primera
+	-- vez (te enseña el botón); sin él, no se repite lo que no contestaste.
+	local boton = Rp.HayBoton()
 	local deLista = false
 	for _, p in ipairs(plan) do if p.motivo == "lista" then deLista = true end end
+	-- (lo de tu lista de compras sí avisa: el comerciante tiene lo que te falta; una vez por lo mismo)
+	if boton and not deLista then
+		if d.reponerBotonVisto then return nil end
+		d.reponerBotonVisto = true
+	else
+		if d.reponerIgnorado == firma then return nil end
+		d.reponerIgnorado = firma
+	end
 	local o = {
 		id = "comercio.reponer", icono = "ic-comercio", tono = "acento", duracion = 20, prioridad = "util",
 		titulo = deLista and L["Este comerciante tiene lo que te falta"] or L["¿Reponemos lo de siempre?"],
@@ -282,6 +331,9 @@ function Rp.Ofrecer()
 		donde = L["Comercio > Siempre a la mano"],
 		acciones = { { texto = format(L["Comprar (%s)"], N.DineroTexto and N.DineroTexto(total, true) or N.Dinero(total)), alClic = function() Rp.Comprar() end } },
 	}
+	if boton then
+		o.texto = o.texto .. " " .. L["La próxima vez está en el botón «Reponer» bajo el comerciante."]
+	end
 	K.Aviso(o)
 	return o
 end
@@ -450,6 +502,17 @@ function Rp.Llevar(c)
 	end
 	return false
 end
+
+-- 1.5.6 (L2): para el botón único de Comodidades.
+AlfaComercio = type(rawget(_G, "AlfaComercio")) == "table" and rawget(_G, "AlfaComercio") or {}
+AlfaComercio.Reponer = {
+	Plan = function() return Rp.Plan() end,
+	Comprar = function(plan) return Rp.Comprar(plan) end,
+	Cantidad = function(id) return Rp.Cantidad(id) end,
+	Poner = function(id, n) return Rp.Poner(id, n) end,
+	Lista = function() return Rp.Lista() end,
+	Encendido = function() return on("reponer") or on("reponerLista") end,
+}
 
 -- /alfa comercio reponer [<objeto> <cantidad> | quitar <objeto>]
 function Rp.Comando(arg)

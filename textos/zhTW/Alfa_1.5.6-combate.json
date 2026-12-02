@@ -1,0 +1,13 @@
+{
+ "Aquí sale «¡Va por tu curandero!».": "「它在打你的治療！」顯示在這裡。",
+ "Lista en %s. No sale en la barra: tarda mucho en volver.": "%s後就緒。不顯示在計時條上：冷卻時間很長。",
+ "Tarda %s: no sale en la barra, solo aquí.": "需要%s：不顯示在計時條上，只在這裡。",
+ "Tus clics de Curación: %s": "你的治療點擊：%s",
+ "Ahora curas: el clic izquierdo y el derecho curan a quien tienes bajo el ratón.": "你現在負責治療：左鍵和右鍵會治療滑鼠下的隊友。",
+ "Ahora no curas: el clic izquierdo selecciona y el derecho abre el menú. Tus beneficios van con Mayús y Ctrl.": "你現在不負責治療：左鍵選取目標，右鍵開啟選單。你的增益法術在Shift和Ctrl上。",
+ "Ver mis clics": "查看我的點擊",
+ "%d lobo de tu hermandad usa Alfa ahora": "你公會裡有%d匹狼正在使用Alfa",
+ "%d lobos de tu hermandad usan Alfa ahora": "你公會裡有%d匹狼正在使用Alfa",
+ "Pero no se dejan ver en el mapa: por eso no salen aquí ni en tu mapa. Cuando prendan «Que la manada vea a mi personaje en el mapa» en su página de La Jauría, aparecen.": "但他們沒有在地圖上顯示自己，所以這裡和你的地圖上都看不到。等他們在自己的La Jauría頁面開啟「讓狼群在地圖上看到我的角色」，就會出現。",
+ "Ver quiénes": "看看是誰"
+}

@@ -1,0 +1,67 @@
+-- analisis156_combate-social_lya.lua (dist156-ruido)
+errores al entrar:	0
+   Lya activa=true visible=true frecuencia=muchos minutos=3
+   == HORA 1 (muchos + aullidoMision) (de 18 s a 3618 s de juego)
+      globos de Lya    3   Alfa_Lya Cerebro.lua x3
+          1178 s  Alfa_Lya Cerebro.lua:508  «¡5 misiones hoy! A este paso me debes una salchicha.»
+          2380 s  Alfa_Lya Cerebro.lua:508  «¡10 misiones hoy! Estás que no te para nadie.»
+          3578 s  Alfa_Lya Cerebro.lua:508  «15 misiones y contando. ¡Qué buena caza!»
+      anuncios         3   Alfa_Nucleo Zonas.lua x2, Alfa_Inicio Nivel.lua x1
+          1219 s  Alfa_Nucleo Zonas.lua:120  «Durotar | Niveles 1–10»
+          1839 s  Alfa_Inicio Nivel.lua:415  «¡Nivel 24! | Visita a tu instructor una vez y te diré qué hay nuevo en cada nivel.»
+          2419 s  Alfa_Nucleo Zonas.lua:120  «Durotar | Niveles 1–10»
+      avisos           1   Alfa_Mazmorras Reemplazos.lua x1
+          1835 s  Alfa_Mazmorras Reemplazos.lua:110  «Durotar ya es para ti | Niveles 20–34, en Frondavil. Recoges 3 misiones en el camino y te llevo a la entrada»
+      sonidos         31   Alfa_Bienvenida Bienvenida.lua x30, Alfa_Nucleo Kit\Ventanas.lua x1
+           218 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+           218 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+           458 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+           458 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+           698 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+           698 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+           938 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+           938 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          1178 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          1178 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          1418 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          1418 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          1658 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          1658 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          1835 s  Alfa_Nucleo Kit\Ventanas.lua:1684  «PlaySound 856»
+          1898 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          1898 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          2138 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          2138 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          2378 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          2378 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          2618 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          2618 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          2858 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          2858 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          3098 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          3098 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          3338 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          3338 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+          3578 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 569109»
+          3578 s  Alfa_Bienvenida Bienvenida.lua:159  «PlaySound 564211»
+   == HORA 2 (importantes, sin aullido) (de 3618 s a 7218 s de juego)
+      globos de Lya    2   Alfa_Lya Cerebro.lua x2
+          5898 s  Alfa_Lya Cerebro.lua:508  «¡Auuu! Ganaste un logro de Alfa: Cuentacuentos. Lya te guardó 25 historias de tus misiones.»
+          5979 s  Alfa_Lya Cerebro.lua:508  «¡Entrega 25 misiones, listo! La manada aúlla por ti. Auuuu. ¿Y mi salchicha?»
+      anuncios         3   Alfa_Nucleo Zonas.lua x2, Alfa_Inicio Nivel.lua x1
+          4819 s  Alfa_Nucleo Zonas.lua:120  «Durotar | Niveles 1–10»
+          5439 s  Alfa_Inicio Nivel.lua:415  «¡Nivel 25! | Visita a tu instructor una vez y te diré qué hay nuevo en cada nivel.»
+          6019 s  Alfa_Nucleo Zonas.lua:120  «Durotar | Niveles 1–10»
+      avisos           1   Alfa_Mazmorras Reemplazos.lua x1
+          5435 s  Alfa_Mazmorras Reemplazos.lua:110  «Durotar ya es para ti | Niveles 20–26, en Bosque de Argénteos. Recoges 2 misiones en el camino y te llevo a»
+      sonidos          1   Alfa_Nucleo Kit\Ventanas.lua x1
+          5435 s  Alfa_Nucleo Kit\Ventanas.lua:1684  «PlaySound 856»
+   == HORA 3 (pocos) (de 7218 s a 10818 s de juego)
+      globos de Lya    4   Alfa_Lya Cerebro.lua x4
+      anuncios         2   Alfa_Nucleo Zonas.lua x2
+      avisos           0   
+      sonidos          0   
+   errores de Lua: 0, bloqueos: 0
+PRUEBA: analisis 1.5.6 lya, 3 pasos, 0 errores
+errors: 0
+errors: 0

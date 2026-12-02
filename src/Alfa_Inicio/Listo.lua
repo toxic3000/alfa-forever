@@ -288,6 +288,12 @@ local function alEntrar()
 	end
 	if dentro or not on("listoAuto") then return end
 	dentro = true
+	-- 1.5.6 (N7, pedido del equipo 6): con Mazmorras, ella avisa ANTES de entrar
+	-- (Cotejo.lua, al llegar a la entrada) y su tarjeta de entrada ya dice «Te
+	-- falta: …» en corto; revisar otra vez ya adentro eran 2 avisos y 2 sonidos.
+	-- Sin Mazmorras (apagada), como antes.
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if type(Mz) == "table" and type(Mz.UltimoFin) == "function" then return end
 	N.Despues(3, function() Li.Revisar("entrar", nombreZona()) end)
 end
 Li.AlEntrar = alEntrar

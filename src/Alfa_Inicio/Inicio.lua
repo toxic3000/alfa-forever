@@ -64,7 +64,9 @@ local AJUSTES = {
 	recDurabilidad = true, durAviso = 30, durUrgente = 10,
 	recBolsas = true, bolsasLibres = 4,
 	recEntrenar = true, entrenarMin = 1,
-	recBuff = true, buffCada = 3, buffQueda = 0,
+	-- 1.5.6 (N8): el buff, a lo más cada 10 min y una vez por motivo (antes 3:
+	-- «te falta tu buff» tras casi cada pelea; Grito de batalla dura 2 min).
+	recBuff = true, buffCada = 10, buffQueda = 0,
 	recDescanso = true, descansoBajo = 5,
 	-- 1.3.3: el resumen de la sesión anterior, sin chat al entrar (era "ambos").
 	resumen = "aviso", segAviso = 10, sonido = true, diarioMax = 30,
@@ -131,7 +133,7 @@ local C = {
 	recBuff = { kind = "toggle", key = "inicio.recBuff", label = L["Avisarme si me falta la mejora de mi clase fuera de combate"],
 		help = L["Grito de batalla para el guerrero; Intelecto Arcano y una armadura para el mago; Entereza y Fuego interno para el sacerdote; y lo suyo para cada clase."],
 		search = "buff, grito de batalla, battle shout, aura, armadura, intelecto, reminder" },
-	buffCada = { kind = "slider", key = "inicio.buffCada", label = L["Repetir a lo más cada"], min = 1, max = 10, step = 1,
+	buffCada = { kind = "slider", key = "inicio.buffCada", label = L["Repetir a lo más cada"], min = 1, max = 30, step = 1,
 		format = function(v) return format(L["%d min"], v) end, child = true, disabled = apagado("recBuff"),
 		search = "buff, repetir, minutos, minutes" },
 	buffQueda = { kind = "slider", key = "inicio.buffQueda", label = L["Avisar también si le quedan menos de"], min = 0, max = 60, step = 5,
@@ -562,6 +564,8 @@ local function nuevoSaludo(padre)
 			K.ColorTexto(c.Valor, d.clave == "sesion" and "acento" or "texto")
 			c.alfaClic = d.alClic
 			c.alfaClave = d.clave
+			-- 1.5.6 (EXP-H8): sin clic, no se ilumina («Tu sesión» se iluminaba y no hacía nada).
+			c.Luz:SetShown(d.alClic ~= nil)
 			K.ConInfo(c, d.titulo, d.ayuda and (d.pie and (d.ayuda .. "\n" .. d.pie) or d.ayuda) or nil)
 			c:Show()
 		end
@@ -1070,8 +1074,13 @@ local function tarjetaPaso()
 			texto = L["Esta guía no tiene un paso para ti ahora: puede que hayas omitido lo que queda o que aún no te toque. Elige otra guía o vuelve a esta más adelante."],
 			accion = { texto = L["Elegir otra guía"], icono = "ic-guia", alClic = function() N.Emitir("SHOW_PICKER") end } }
 	end
+	-- 1.5.6 (B8): una meta que dice lo mismo que el título no se repite debajo
+	-- («Acepta una misión aquí / Acepta una misión aquí»; la misma regla que el
+	-- rastreador, Rastreador.lua tituloRepetido).
 	local lineas = {}
-	for i, m in ipairs(info.metas or {}) do lineas[i] = m.texto end
+	for _, m in ipairs(info.metas or {}) do
+		if m.texto ~= info.titulo then lineas[#lineas + 1] = m.texto end
+	end
 	-- El avance es uno solo, el de la barra: los pasos hechos de la guía
 	-- (Engine.GetProgress, el mismo de la ventana de guía y de Rutas).
 	local insignias = insigniasPaso(info)
@@ -2622,6 +2631,11 @@ local function ordenar(guia, plan, hora)
 		for i = #orden, 1, -1 do if orden[i] == E.saludo then table.remove(orden, i) end end
 		if P.saludo and P.saludo.alfaListo then table.insert(orden, 1, E.saludo) else K.Mostrar(P.saludo, false) end
 	end
+	-- 1.5.6 (EXP-H1): la franja de lo nuevo (Franja.lua), arriba de todo y a la vista sin bajar.
+	if E.franja then
+		for i = #orden, 1, -1 do if orden[i] == E.franja then table.remove(orden, i) end end
+		if P.franja and P.franja.alfaVisible then table.insert(orden, 1, E.franja) else K.Mostrar(P.franja, false) end
+	end
 	P.tablero.bloques = orden
 	K.Mostrar(P.portada, not (guia or plan or hora))
 	K.Mostrar(P.otra, (guia or plan or hora) and true or false)
@@ -2635,6 +2649,7 @@ local function llenarTodo()
 	P.enGuia = enGuia(paso)
 	P.enHora = hora
 	if P.saludo then P.saludo:Llenar() end
+	if P.franja then P.franja:Llenar() end
 	ordenar(P.enGuia, plan, hora)
 	P.portada:Llenar()
 	P.otra:Llenar()
@@ -2742,8 +2757,10 @@ local function construir(view)
 	P.plan = nuevoPlan(t)
 	P.otra = nuevaOtra(t)
 	P.hora = nuevaHora(t)
+	P.franja = P.NuevaFranja and P.NuevaFranja(t) or nil -- 1.5.6 (Franja.lua)
 	local E = { portada = { b = P.portada, sangria = 0 }, plan = { b = P.plan, sangria = 0 }, otra = { b = P.otra, sangria = 0 },
-		hora = { b = P.hora, sangria = 0 }, saludo = { b = P.saludo, sangria = 0 } }
+		hora = { b = P.hora, sangria = 0 }, saludo = { b = P.saludo, sangria = 0 },
+		franja = P.franja and { b = P.franja, sangria = 0 } or nil }
 	for _, e in ipairs(t.bloques) do
 		if e.b == t.Accion then E.accion = e
 		elseif e.b == t.Opciones then E.opciones = e

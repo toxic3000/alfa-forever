@@ -155,7 +155,7 @@ step("3. un personaje de otro reino no recibe el reino de la cuenta", function()
 end)
 
 ---------------------------------------------------------------------------
-step("4. una sola coincidencia se supone, sin certeza ni juntar", function()
+step("4. una sola coincidencia se supone, sin certeza (y se junta una vez: 1.5.6 B2)", function()
   local lista = D.Raiz().personajes
   lista["Solo-Tres"] = registro({ nombre = "Solo", reino = "Tres", dinero = 5, nivel = 10 })
   lista["Solo-"] = registro({ nombre = "Solo", reino = "", dinero = 6, visto = 999 })
@@ -164,7 +164,12 @@ step("4. una sola coincidencia se supone, sin certeza ni juntar", function()
   check(reino == "Tres" and seguro == false, "la suposición: " .. tostring(reino) .. " " .. tostring(seguro))
   entrar()
   check(D.Clave() == "Solo-Tres", "la clave con el reino supuesto: " .. tostring(D.Clave()))
-  check(lista["Solo-"] and lista["Solo-"].dinero == 6, "con un reino supuesto se juntó (o borró) el registro sin reino")
+  -- 1.5.6 (B2, equipo 7): Forever da el reino vacío y nunca llega uno seguro; con el
+  -- supuesto, «Solo-» se quedaba junto a «Solo-Tres» (salías dos veces en «Tus personajes»
+  -- y el globo sumaba los dos). Ahora se junta UNA vez, con las guardas de siempre (clase y
+  -- facción) y queda un solo registro con su reino. La certeza sigue sin guardarse.
+  check(lista["Solo-"] == nil, "con un reino supuesto no se juntó el registro sin reino (B2)")
+  check(lista["Solo-Tres"] and lista["Solo-Tres"].reino == "Tres", "al juntar con el reino supuesto se perdió el registro con reino")
   check(not (AlfaNucleoCharDB.reino and AlfaNucleoCharDB.reino.nombre), "la suposición se guardó como certeza")
   check(Co.JuntarReinoSinNombre() == 0, "Comercio juntó con un reino supuesto")
   -- Con otra clase ya no es una coincidencia.

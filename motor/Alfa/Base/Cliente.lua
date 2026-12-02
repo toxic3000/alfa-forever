@@ -531,8 +531,8 @@ function Cl.MundoAMapa(continente, wx, wy, mapa)
 	return (wy - e.left) / (e.right - e.left) * 100, (wx - e.top) / (e.bottom - e.top) * 100
 end
 
--- Dónde está una unidad del grupo sobre su mejor mapa: mapa, x, y (0-100) | nil.
-function Cl.PosicionUnidad(unidad)
+-- Dónde está una unidad sobre su mejor mapa, preguntándole al juego (sin caché).
+local function posicionDe(unidad)
 	local M = C_Map
 	if not (M and M.GetBestMapForUnit and M.GetPlayerMapPosition) then return nil end
 	local ok, mapa = pcall(M.GetBestMapForUnit, unidad)
@@ -545,14 +545,82 @@ function Cl.PosicionUnidad(unidad)
 	return mapa, x * 100, y * 100
 end
 
+---------------------------------------------------------------------------
+-- 1.5.6 (R8): tu posición, una sola vez por cuadro.
+-- C_Map.GetPlayerMapPosition da una tabla nueva en cada pregunta, y la flecha,
+-- el mapa, el minimapa y la manada preguntaban de 1,5 a 3,4 veces por cuadro.
+-- Ahora la primera pregunta de cada cuadro va al juego y las demás leen lo
+-- guardado (GetTime() no cambia dentro de un cuadro). Y afuera de instancias la
+-- del mundo sale de UnitPosition: cuatro números, sin tabla y sin pasar por el
+-- mapa. N.MiPosicion() / N.MiPosicionMundo() (Alfa_Nucleo/Posicion.lua) son
+-- la cara de esto para los módulos.
+-- En el banco el reloj no corre solo (las escenas mueven al jugador sin mover
+-- NOW): ahí todo sigue como antes, salvo con BANCO_POSICION_CUADRO = true.
+---------------------------------------------------------------------------
+local cuadroMapa, pMapa, pX, pY
+local cuadroMundo, wC, wX, wY
+-- Cuántas veces se le preguntó de verdad al juego (para /alfa rendimiento y el banco).
+Cl.POSICION_PREGUNTAS = { mapa = 0, mundo = 0 }
+local preguntas = Cl.POSICION_PREGUNTAS
+
+local function cuadroActual()
+	if rawget(_G, "FIRE_EVENT") ~= nil and rawget(_G, "BANCO_POSICION_CUADRO") ~= true then return nil end
+	local t = rawget(_G, "GetTime")
+	return type(t) == "function" and t() or nil
+end
+
+-- Olvida lo guardado de este cuadro (al cambiar de zona o de mapa a la mitad).
+function Cl.OlvidarPosicion() cuadroMapa, cuadroMundo = nil, nil end
+
+-- Tu mapa y tu lugar en él: mapa, x, y (0-100) | nil. Una pregunta por cuadro.
+function Cl.MiPosicion()
+	local t = cuadroActual()
+	if t and t == cuadroMapa then return pMapa, pX, pY end
+	preguntas.mapa = preguntas.mapa + 1
+	local m, x, y = posicionDe("player")
+	cuadroMapa, pMapa, pX, pY = t, m, x, y
+	return m, x, y
+end
+
+-- Tu lugar en el mundo por UnitPosition (afuera de instancias): c, wx, wy | nil.
+local function mundoPorUnidad()
+	local f = rawget(_G, "UnitPosition")
+	if type(f) ~= "function" or Cl.EnInstancia() then return nil end
+	local ok, wx, wy, _, c = pcall(f, "player")
+	if not ok or secreto(wx) or secreto(wy) or secreto(c) then return nil end
+	if type(wx) ~= "number" or type(wy) ~= "number" or type(c) ~= "number" then return nil end
+	if wx == 0 and wy == 0 then return nil end
+	return c, wx, wy
+end
+
+-- Tu lugar en el mundo: continente, wx, wy | nil. Una pregunta por cuadro.
+function Cl.MiPosicionMundo()
+	local t = cuadroActual()
+	if t and t == cuadroMundo then return wC, wX, wY end
+	preguntas.mundo = preguntas.mundo + 1
+	local c, wx, wy
+	-- en el banco, UnitPosition solo con el caché prendido (las escenas viejas
+	-- mueven al jugador por el mapa y su UnitPosition no se entera)
+	if t then c, wx, wy = mundoPorUnidad() end
+	if not c then
+		local mapa, x, y = Cl.PosicionEnMapa()
+		if mapa then c, wx, wy = Cl.MapaAMundo(mapa, x, y) end
+	end
+	cuadroMundo, wC, wX, wY = t, c, wx, wy
+	return c, wx, wy
+end
+
+-- Dónde está una unidad del grupo sobre su mejor mapa: mapa, x, y (0-100) | nil.
+-- La tuya ("player") sale de Cl.MiPosicion (una vez por cuadro).
+function Cl.PosicionUnidad(unidad)
+	if unidad == "player" then return Cl.MiPosicion() end
+	return posicionDe(unidad)
+end
+
 function Cl.PosicionEnMapa() return Cl.PosicionUnidad("player") end
 
 -- Dónde está el jugador en el mundo: continente, wx, wy | nil.
-function Cl.PosicionJugador()
-	local mapa, x, y = Cl.PosicionEnMapa()
-	if not mapa then return nil end
-	return Cl.MapaAMundo(mapa, x, y)
-end
+function Cl.PosicionJugador() return Cl.MiPosicionMundo() end
 
 local TIPO_CONTINENTE, TIPO_ZONA = 2, 3 -- Enum.UIMapType
 

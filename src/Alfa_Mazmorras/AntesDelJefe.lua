@@ -85,9 +85,18 @@ local function buscarJefe(key, jefe)
 	if jefe == nil or type(key) ~= "string" then return nil end
 	local s = tostring(jefe)
 	local bajo = s:lower()
-	for _, j in ipairs(D.Jefes(key) or {}) do
+	local jefes = D.Jefes(key) or {}
+	for _, j in ipairs(jefes) do
 		if j.id == s or j.encuentro == jefe or j.npc == jefe or tostring(j.encuentro) == s or tostring(j.npc) == s
 			or (type(j.nombre) == "string" and j.nombre:lower() == bajo) then return j end
+	end
+	-- 1.5.6 (B6): Lya (Lya/Jefes.lua) pregunta por el número del jefe en la mazmorra
+	-- («el 2 de 7»); antes no se encontraba y ella daba un consejo de plantilla.
+	local n = tonumber(jefe)
+	if n and n >= 1 and n <= #jefes and n == math.floor(n) then
+		for _, j in ipairs(jefes) do
+			if j.indice == n then return j end
+		end
 	end
 	return nil
 end
@@ -115,6 +124,31 @@ function Aj.ConsejoJefe(key, jefe, papel)
 	return nil
 end
 
+-- 1.5.6 (B6): ¿Lya ya lo dijo hace poco? (su «Ahora sigue X» de Lya/Jefes.lua usa este mismo
+-- consejo: no se repite al apuntarle).
+Aj.RECIENTE = 10 -- minutos
+local function minutos(hhmm)
+	local h, m = tostring(hhmm or ""):match("^(%d+):(%d+)")
+	return h and (tonumber(h) * 60 + tonumber(m)) or nil
+end
+local function yaLoDijo(c)
+	local Lya = rawget(_G, "AlfaLya")
+	if type(Lya) ~= "table" or type(Lya.Historial) ~= "function" then return false end
+	local ok, h = pcall(Lya.Historial, 6)
+	if not ok or type(h) ~= "table" then return false end
+	local ahora = minutos(date and date("%H:%M"))
+	for _, x in ipairs(h) do
+		local t = type(x) == "table" and x.texto
+		local cuando = type(x) == "table" and minutos(x.hora) or nil
+		if type(t) == "string" and t:find(c, 1, true) and ahora and cuando and (ahora - cuando) % 1440 <= Aj.RECIENTE then return true end
+	end
+	return false
+end
+
+-- 1.5.6 (B6): el consejo de verdad, dentro de la mazmorra. Antes nunca salía: Lya no habla
+-- dentro de una instancia salvo que se lo pidan con enMazmorra, y además quedaba «dicho»
+-- aunque ella no dijera nada. Ahora va con enMazmorra (Lya/Cerebro.lua lo deja pasar) y
+-- solo queda dicho si habló: si no pudo, se intenta la próxima vez que le apuntes.
 function Aj.Decir(key, jefe)
 	if N.Get(ID, "lyaJefes") == false or enCombate() or type(jefe) ~= "table" then return false end
 	local llave = tostring(key) .. ":" .. tostring(jefe.id or jefe.nombre)
@@ -124,10 +158,12 @@ function Aj.Decir(key, jefe)
 	local papel = M.EnVivo and M.EnVivo.Papel and M.EnVivo.Papel() or "dano"
 	local c = Aj.Consejo(jefe, papel)
 	if not c then return false end
-	dichos[llave] = true
+	if yaLoDijo(c) then dichos[llave] = true return false end
 	local nombre = type(jefe.nombre) == "string" and jefe.nombre or L["Este jefe"]
-	local ok, dijo = pcall(Lya.Decir, format(L["%s: %s"], nombre, c), { id = "mazmorras.jefe" })
-	return ok and dijo ~= false
+	local ok, dijo = pcall(Lya.Decir, format(L["%s: %s"], nombre, c), { id = "mazmorras.jefe", enMazmorra = true, cara = "atenta" })
+	local hablo = ok and dijo ~= false and dijo ~= nil
+	if hablo then dichos[llave] = true end
+	return hablo
 end
 
 ---------------------------------------------------------------------------

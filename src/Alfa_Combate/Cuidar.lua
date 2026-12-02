@@ -82,12 +82,19 @@ end
 ---------------------------------------------------------------------------
 -- El aviso (sin ratón)
 ---------------------------------------------------------------------------
+-- 1.5.6 (N5): su lugar fijo en la columna del centro, justo arriba del aviso
+-- para cortar (CENTER 0, 200): antes caía encima de él. Se mueve con el Kit
+-- (K.Movible, «Acomodar la pantalla» y Mayús+arrastre); se arma al conectar
+-- para poder moverlo antes del primer aviso.
+Cu.PUNTO = { "CENTER", "CENTER", 0, 262 }
+Cu.TAM = { 340, 60 }
+
 local f
 local function crear()
 	if f then return f end
 	f = CreateFrame("Frame", "AlfaCombateCuidar", K.Raiz())
-	f:SetSize(340, 60)
-	f:SetPoint("CENTER", UIParent, "CENTER", 0, 200)
+	f:SetSize(Cu.TAM[1], Cu.TAM[2])
+	f:SetPoint(Cu.PUNTO[1], UIParent, Cu.PUNTO[2], Cu.PUNTO[3], Cu.PUNTO[4])
 	f:SetFrameStrata("HIGH")
 	f:EnableMouse(false)
 	f.Texto = K.Texto(f, "cifra", "peligro")
@@ -97,8 +104,13 @@ local function crear()
 	f.Nota:SetJustifyH("CENTER")
 	f.Nota:SetPoint("TOP", f.Texto, "BOTTOM", 0, -4)
 	f:Hide()
+	if K.Movible then
+		K.Movible(f, "cuidar", { nombre = L["«¡Va por tu curandero!»"], orden = 61, tam = { Cu.TAM[1], Cu.TAM[2] },
+			muestra = L["Aquí sale «¡Va por tu curandero!»."] })
+	end
 	return f
 end
+Cu.Crear = crear
 
 function Cu.Avisar(nombre)
 	crear()
@@ -152,6 +164,7 @@ N.Evento("PLAYER_REGEN_DISABLED", function() K.Llamar(empezar) end)
 N.Evento("PLAYER_REGEN_ENABLED", function() K.Llamar(terminar) end)
 
 N.AlConectar(function()
+	K.Llamar(crear)
 	M.Ensenar({ id = "combate.cuidar", icono = "ic-manada",
 		pregunta = L["¿Cómo sé si un enemigo va por el curandero?"],
 		respuesta = L["Si tanqueas en grupo, Alfa te avisa en el centro de la pantalla cuando un enemigo suelto ataca a quien cura, para que lo jales de vuelta."] })

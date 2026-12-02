@@ -234,17 +234,16 @@ PASO("C17: «una de», «todas», excluyentes y «con otra en el diario»", func
   REVISA(por3 == "activa" or por3 == "antes" or por3 == "raza" or por3 == "nivel", "la 254 no revisó lo de antes")
 end)
 
-PASO("R18: índices al revés en lotes (sin congelar)", function()
+-- 1.5.6 (R1, idea A): los índices al revés ya no se arman en el juego: vienen hechos en el paquete
+-- (tools/datos.py, «alreves» y «roles»). Solo lo que llega DESPUÉS (un bloque de misiones agregado,
+-- como el de abajo) se arma aparte, en lotes y nunca en combate.
+PASO("R18 (1.5.6, R1): los índices vienen hechos; lo que llega después se arma en lotes", function()
   if not AD then return end
   AD.OlvidarIndices()
   local listo = false
   local ya = AD.PrepararIndices(function() listo = true end)
-  REVISA(ya == false and not listo, "los índices se armaron de una sola vez")
-  REVISA(not AD.IndicesListos(), "dijo que estaban listos antes de armarlos")
-  RUN_TIMERS(1)
-  REVISA(not listo and (AD.LotesIndices() or 0) >= 1, "no se armaron en varios lotes")
-  for _ = 1, 200 do if listo then break end RUN_TIMERS(1) end
-  REVISA(listo and AD.IndicesListos(), "los índices no terminaron")
+  REVISA(ya == true and listo and AD.IndicesListos(), "con los índices del paquete no estuvieron listos al momento")
+  REVISA((AD.IndicesArmados and AD.IndicesArmados() or 0) == 0, "se armó algo en el juego teniendo los índices hechos")
   -- La 783 la da el ayudante Willem (823) y la recibe el alguacil McBride (197).
   local function tiene(l, q) for _, x in ipairs(l) do if x == q then return true end end return false end
   REVISA(tiene(AD.DaMisiones(823), 783) and not tiene(AD.DaMisiones(197), 783), "la 783 no la da el 823 (o la da el 197)")
@@ -253,8 +252,9 @@ PASO("R18: índices al revés en lotes (sin congelar)", function()
   local ocho = false
   for _, x in ipairs(pide) do if x == 8 then ocho = true end end
   REVISA(ocho, "nadie pide el objeto 7628 (la misión 8)")
-  -- En combate no se arma nada (espera a que termine).
-  AD.OlvidarIndices()
+  -- Un bloque nuevo (después del paquete): se arma aparte, en lotes, y en combate no.
+  AD.Agregar("misiones", "\n990201\t5;1;;;823;197;;;;;1,999001,3\n990202\t6;1;;;;;;990201\n")
+  REVISA(not AD.IndicesListos(), "con un bloque nuevo dijo que ya estaban listos")
   local real = InCombatLockdown
   InCombatLockdown = function() return true end
   AD.PrepararIndices()
@@ -263,6 +263,11 @@ PASO("R18: índices al revés en lotes (sin congelar)", function()
   InCombatLockdown = real
   for _ = 1, 200 do if AD.IndicesListos() then break end RUN_TIMERS(1) end
   REVISA(AD.IndicesListos(), "al salir de combate no terminaron")
+  REVISA((AD.IndicesArmados and AD.IndicesArmados() or 0) == 2, "no se armaron solo las 2 misiones nuevas: " .. tostring(AD.IndicesArmados and AD.IndicesArmados()))
+  REVISA(tiene(AD.DaMisiones(823), 990201) and tiene(AD.DaMisiones(823), 783), "el 823 no da la nueva y la de antes")
+  REVISA(tiene(AD.Siguientes(990201), 990202), "la 990202 no sigue a la 990201")
+  REVISA(tiene(AD.ObjetivosDePnj(999001), 990201), "la 990201 no pide matar al 999001")
+  recargar()
 end)
 
 PASO("R14/C4: buscar una línea no copia el paquete y es rápido", function()

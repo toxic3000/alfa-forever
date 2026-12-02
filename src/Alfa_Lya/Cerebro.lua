@@ -1220,23 +1220,32 @@ local HITOS = {
 -- 1.3.7 (33, 36): Lya aúlla después de la animación del juego (N.AlLibre,
 -- Alfa_Nucleo/Momentos.lua), y el festejo de racha (dos niveles en 30 min)
 -- reemplaza al aullido de siempre en vez de sumarse.
+-- 1.5.6 (N4): «¿lo cubre el anuncio?» va PRIMERO. Antes la racha regresaba
+-- antes de preguntarlo y hablaban dos con 2 s de diferencia («¡Nivel 24, y el
+-- anterior hace nada!» y el anuncio «¡Nivel 24!»). Con el anuncio, Lya solo
+-- aúlla (la racha la dice el anuncio: «¡Dos niveles seguidos!»), y de los
+-- hitos solo dice los que traen un botón (Talentos, Mazmorras, montura).
 local function alSubir(nivel, racha)
 	local Mo = M.Momentos
-	if racha and Mo and Mo.Festejar and Mo.Festejar(nivel) then return end
 	local c = { importante = true, aullar = true, segundos = 10 }
+	local Cubre = rawget(N, "FestejoNivelCubre")
+	local cubre = false
+	if type(Cubre) == "function" then
+		local ok, si = pcall(Cubre, nivel)
+		cubre = ok and si and true or false
+	end
+	if cubre then
+		if HITOS[nivel] then
+			c.acciones = HITOS[nivel]()
+			if c.acciones and decirDe("hito" .. nivel, c) then return end
+		end
+		if M.UI and M.UI.Aullar then pcall(M.UI.Aullar) end
+		return
+	end
+	if racha and Mo and Mo.Festejar and Mo.Festejar(nivel) then return end
 	if HITOS[nivel] then
 		c.acciones = HITOS[nivel]()
 		if decirDe("hito" .. nivel, c) then return end
-	end
-	-- 1.4.6: el festejo de nivel (Alfa_Inicio/Nivel.lua) ya dice «¡Nivel N!» en
-	-- grande: Lya no lo repite con palabras, solo aúlla (una sola voz).
-	local Cubre = rawget(N, "FestejoNivelCubre")
-	if type(Cubre) == "function" then
-		local ok, si = pcall(Cubre, nivel)
-		if ok and si then
-			if M.UI and M.UI.Aullar then pcall(M.UI.Aullar) end
-			return
-		end
 	end
 	decirDe("nivel", { importante = true, aullar = true }, nivel)
 end
@@ -1262,7 +1271,14 @@ N.Evento("QUEST_TURNED_IN", function()
 	if type(d.hoy) ~= "table" or d.hoy.fecha ~= hoy then d.hoy = { fecha = hoy, n = 0 } end
 	d.hoy.n = (tonumber(d.hoy.n) or 0) + 1
 	if d.hoy.n == 10 or d.hoy.n == 25 then
-		decirDe("misionesHoy", { importante = true, salto = true }, d.hoy.n)
+		-- 1.5.6 (N8): si esta entrega cumple un reto de la semana, lo festeja el
+		-- reto (Retos.lua) y Lya no lo dice dos veces en 9 s.
+		local n = d.hoy.n
+		N.Despues(2, function()
+			local Re = M.Retos
+			if Re and Re.Festejando and Re.Festejando("misiones") then return end
+			decirDe("misionesHoy", { importante = true, salto = true }, n)
+		end)
 	end
 end)
 
@@ -1467,6 +1483,9 @@ function API.Decir(texto, opts)
 		texto = texto, importante = opts.importante and true or nil, acciones = acciones,
 		id = type(opts.id) == "string" and ("otro:" .. opts.id) or nil,
 		salto = opts.salto, cara = opts.cara, aullar = opts.aullar,
+		-- 1.5.6 (B6, pedido del equipo 6): lo que se dice dentro de una mazmorra
+		-- (el consejo de cada jefe, AntesDelJefe.lua) pasa su permiso; sin él, Lya lo callaba.
+		enMazmorra = opts.enMazmorra and true or nil,
 	})
 end
 function API.Mostrar(on) Ce.Mostrar(on ~= false) end

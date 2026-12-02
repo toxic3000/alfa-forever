@@ -629,16 +629,20 @@ step("Vender la chatarra: con N.Ticker, y el aviso dice lo vendido de verdad", f
   impresos, usados = {}, {}
   contarTickers(function() S.VenderChatarra() end)
   check(tickersSueltos == 0, "la venta usó un C_Timer.NewTicker suelto")
-  check(N.HayTarea("bolsas.lote.vender"), "la venta no va con el reloj de Alfa (bolsas.lote.vender)")
+  -- 1.5.6 (L1): la venta es la única de Alfa (Alfa_Comodidades/Mercader.lua), con su reloj.
+  check(N.HayTarea("comodidades.vender"), "la venta no va con el reloj de Alfa (comodidades.vender)")
   check(#usados == 6, "la primera vuelta no vendió 6: " .. #usados)
   -- El motor (o tú) vende una mientras tanto.
   bolsas[0][7] = nil
   RUN_TIMERS(4)
-  check(not N.HayTarea("bolsas.lote.vender") and not B.Lotes.Activo("vender"), "la venta no terminó")
+  check(not N.HayTarea("comodidades.vender") and not B.Vendiendo(), "la venta no terminó")
   check(#usados == 7, "no vendió las que quedaban: " .. #usados)
-  local esperado = N.Dinero(7 * 2 * 10, true)
-  check(dijo("Vendiste 7 objetos de chatarra por unos " .. esperado), "el aviso no dice lo vendido de verdad: " .. tostring(impresos[1]) .. " / " .. tostring(impresos[2]))
-  check(dijo("1 no se movió"), "el aviso no dice la que no se vendió")
+  -- 1.5.6 (L1/N10): una sola línea con lo que de verdad se vendió (7 casillas de 2) y «Ver lo que vendí».
+  local esperado = N.Dinero(7 * 2 * 10)
+  check(dijo("Vendí 14 cosas que no te servían por " .. esperado), "el aviso no dice lo vendido de verdad: " .. tostring(impresos[1]) .. " / " .. tostring(impresos[2]))
+  local lineas = 0
+  for _, t in ipairs(impresos) do if t:find("Vend", 1, true) then lineas = lineas + 1 end end
+  check(lineas == 1, "la venta dejó " .. lineas .. " líneas")
   FIRE_EVENT("MERCHANT_CLOSED")
   RUN_TIMERS(2)
   Q.Vendor = vendorReal

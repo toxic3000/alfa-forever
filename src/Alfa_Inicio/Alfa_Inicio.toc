@@ -25,5 +25,6 @@ Acomodo.lua
 Montura.lua
 ParaTi.lua
 Inicio.lua
+Franja.lua
 Ficha.lua
 Nivel.lua

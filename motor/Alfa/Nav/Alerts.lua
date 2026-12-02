@@ -325,7 +325,7 @@ function Av.Revisar()
 		if VIENE[va.kind] and va.dock and Av.Toca(va.arriveIn, A_BORDO) then
 			local _, N = kit()
 			local Z = N and N.Zonas
-			if Z and Z.Llegando then pcall(Z.Llegando, va.kind, va.dock, va.arriveIn) end
+			if Z and Z.Llegando then B.Intentar("barcos.zonasLlegando", Z.Llegando, va.kind, va.dock, va.arriveIn) end
 			return avisar(tostring(va.route) .. ":" .. va.dock, va.kind, va.dock, Tx(ABORDO[va.kind] or ABORDO.boat), va.arriveIn)
 		end
 		return false

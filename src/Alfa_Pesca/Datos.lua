@@ -1,27 +1,17 @@
 -- Alfa - Pesca: los datos fijos de la pesca (toxic3000 / La Jauría). GPL-3.0.
 --
--- Todo aquí son IDs del juego (objetos, hechizos, PNJ, misiones, mapas) y
--- números de reglas; los nombres se leen del cliente en vivo (el idioma del
--- jugador) y las fuentes, los lugares y los PNJ del Codex del motor cuando
--- hace falta (Alfa.Codex, que se carga solo al abrir el diario o la guía).
+-- Todo aquí son IDs del juego (objetos, hechizos, PNJ, mapas) y números de
+-- reglas; los nombres se leen del cliente en vivo (el idioma del jugador).
 --
--- De dónde sale cada lista (para rehacerla con otra versión de los datos):
---   * CATALOGO: los objetos del Codex de Forever que se pescan: los peces
---     crudos (sin receta que los cree), los que dan los bancos de peces (las
---     fuentes "objeto" de cada banco), los peces de peso ("10 Pound...", que
---     se venden caros), los de concurso y de misión de pesca, las sorpresas
---     ("Bloated...", que se abren) y los cofres que salen del agua. Lo que
---     pesques y no esté aquí entra solo a tu diario.
---   * RECETAS: las recetas de Cocina del Codex (fuente "craft", habilidad
---     185) cuyo ingrediente principal es uno de esos peces, con su hechizo,
---     su habilidad y el objeto que la enseña.
---   * BANCOS: los bancos de peces del Codex (objetos) con los mapas donde
---     salen y lo que dan (las fuentes "objeto" de sus objetos).
---   * MISIONES: las misiones del Codex que dan los instructores de pesca
---     (rol "trainer:356"), Nat Pagle, los del concurso de Tuercespina, o que
---     piden un pez del catálogo.
---   * CEBOS: los cebos del juego y lo que suman; un cebo nuevo de Forever se
---     reconoce además por su descripción (Equipo.lua).
+-- 1.5.6 (L3): el catálogo de lo que se pesca, las recetas de pescado, los
+-- bancos de peces y las misiones de pesca ya NO son listas fijas: hasta la
+-- 1.5.5 venían del Codex del motor de antes (1.1.0), incompletas (66 cosas
+-- menos que los datos de Alfa) y rozando la regla de docs/LEGAL.md. Ahora las
+-- arma DatosAlfa.lua desde los datos de Alfa (VMaNGOS y CMaNGOS) en estas
+-- mismas tablas, vacías hasta que hacen falta. La guía de 1 a 300 (los
+-- tramos de antes) es la de Rutas, «Pesca 1-300» (Alfa_Rutas/OficiosPesca.lua).
+-- Quedan aquí las reglas: los rangos, los cebos y lo que suman, el equipo con
+-- Pesca de Forever, la maestría y los logros.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -81,29 +71,9 @@ M.JUGUETES = { 279967, 279965, 279966 }
 --   sorpresa  un pez hinchado que se abre (trae otra cosa adentro)
 --   botin     cofres, cajas y restos que salen del agua
 ---------------------------------------------------------------------------
-local CATALOGO = {
-	pez = { 6291, 6303, 6289, 6317, 6361, 6308, 21071, 6358, 6359, 6362, 8365, 21153, 4603, 13754, 13758, 13756,
-		13755, 13759, 13760, 13889, 13893, 13888, 13890, 13422, 13757, 6522, 19807, 8959, 6299, 6458, 13546,
-		19996, 286205 },
-	trofeo = { 6292, 6294, 6295, 6309, 6310, 6311, 6363, 6364, 13885, 13886, 13882, 13883, 13884, 13887, 13876,
-		13877, 13878, 13879, 13880, 13901, 13902, 13903, 13904, 13905, 13906, 13907, 13908, 13909, 13910, 13911,
-		13912, 13913, 13914, 13915, 13916, 13917, 6360 },
-	concurso = { 19803, 19805, 19806, 19808 },
-	mision = { 16967, 16968, 16969, 16970 },
-	sorpresa = { 6643, 6644, 6645, 6646, 6647, 8366, 13881, 13891, 21162, 21163, 21164, 21243 },
-	botin = { 6351, 6352, 6353, 6354, 6355, 6356, 6357, 13875, 13918, 20708, 21113, 21150, 21228, 6307, 17057, 17058 },
-}
 M.CLASES = { "pez", "trofeo", "concurso", "mision", "sorpresa", "botin" }
-M.CLASE = {}       -- id -> clase
+M.CLASE = {}       -- id -> clase                       (DatosAlfa.lua las llena)
 M.CATALOGO = {}    -- { { id, clase } } en orden
-for _, clase in ipairs(M.CLASES) do
-	for _, id in ipairs(CATALOGO[clase]) do
-		if not M.CLASE[id] then
-			M.CLASE[id] = clase
-			M.CATALOGO[#M.CATALOGO + 1] = { id = id, clase = clase }
-		end
-	end
-end
 M.NOMBRE_CLASE = {
 	pez = L["Pez"], trofeo = L["Trofeo"], concurso = L["Concurso"], mision = L["De misión"],
 	sorpresa = L["Sorpresa"], botin = L["Del agua"], otro = L["Otra captura"],
@@ -112,78 +82,13 @@ M.TONO_CLASE = { pez = "acento", trofeo = "oro", concurso = "raro", mision = "ma
 
 ---------------------------------------------------------------------------
 -- Recetas de pescado: { crudo, cocinado, receta (el objeto que la enseña),
--- hechizo, habilidad de Cocina }
+-- hechizo, habilidad de Cocina }; bancos de peces: objeto -> { mapas, da }.
+-- (DatosAlfa.lua las llena desde los datos de Alfa)
 ---------------------------------------------------------------------------
-M.RECETAS = {
-	{ crudo = 6291, cocinado = 6290, receta = 6325, hechizo = 7751, habilidad = 1 },
-	{ crudo = 6303, cocinado = 787, receta = 6326, hechizo = 7752, habilidad = 1 },
-	{ crudo = 6289, cocinado = 4592, receta = 6328, hechizo = 7753, habilidad = 50 },
-	{ crudo = 6317, cocinado = 6316, receta = 6329, hechizo = 7754, habilidad = 50 },
-	{ crudo = 6361, cocinado = 5095, receta = 6368, hechizo = 7827, habilidad = 50 },
-	{ crudo = 21071, cocinado = 21072, receta = 21099, hechizo = 25704, habilidad = 80 },
-	{ crudo = 6522, cocinado = 6657, receta = 6661, hechizo = 8238, habilidad = 85 },
-	{ crudo = 6308, cocinado = 4593, receta = 6330, hechizo = 7755, habilidad = 100 },
-	{ crudo = 6362, cocinado = 4594, receta = 6369, hechizo = 7828, habilidad = 175 },
-	{ crudo = 8365, cocinado = 8364, receta = 17062, hechizo = 20916, habilidad = 175 },
-	{ crudo = 21153, cocinado = 21217, receta = 21219, hechizo = 25954, habilidad = 175 },
-	{ crudo = 4603, cocinado = 6887, receta = 13939, hechizo = 18238, habilidad = 225 },
-	{ crudo = 13754, cocinado = 13927, receta = 13940, hechizo = 18239, habilidad = 225 },
-	{ crudo = 13758, cocinado = 13930, receta = 13941, hechizo = 18241, habilidad = 225 },
-	{ crudo = 13890, cocinado = 286152, receta = 286153, hechizo = 1319313, habilidad = 225 },
-	{ crudo = 13755, cocinado = 13928, receta = 13942, hechizo = 18240, habilidad = 240 },
-	{ crudo = 13756, cocinado = 13929, receta = 13943, hechizo = 18242, habilidad = 240 },
-	{ crudo = 13759, cocinado = 13931, receta = 13945, hechizo = 18243, habilidad = 250 },
-	{ crudo = 13760, cocinado = 13932, receta = 13946, hechizo = 18244, habilidad = 250 },
-	{ crudo = 13888, cocinado = 13933, receta = 13947, hechizo = 18245, habilidad = 275 },
-	{ crudo = 13893, cocinado = 13934, receta = 13948, hechizo = 18246, habilidad = 275 },
-	{ crudo = 13889, cocinado = 13935, receta = 13949, hechizo = 18247, habilidad = 275 },
-}
+M.RECETAS = {}
 M.RECETAS_DE = {} -- crudo -> { receta, ... }
-for _, r in ipairs(M.RECETAS) do
-	local t = M.RECETAS_DE[r.crudo] or {}
-	t[#t + 1] = r
-	M.RECETAS_DE[r.crudo] = t
-end
-
----------------------------------------------------------------------------
--- Bancos de peces: objeto -> { mapas, da }
----------------------------------------------------------------------------
-M.BANCOS = {
-	[180248] = { mapas = { 1434 }, da = { 6358, 6359, 13422, 19803, 19805, 19806, 19808 } },
-	[180582] = { mapas = { 1413, 1421, 1436, 1439 }, da = { 6358 } },
-	[180655] = { mapas = { 1421, 1432, 1436, 1439 }, da = { 20708, 6643, 6645, 21162 } },
-	[180656] = { mapas = { 1421, 1432 }, da = { 21071 } },
-	[180657] = { mapas = { 1417, 1424, 1437 }, da = { 6359 } },
-	[180658] = { mapas = { 1413 }, da = { 6522 } },
-	[180661] = { mapas = { 1442 }, da = { 6359 } },
-	[180662] = { mapas = { 1417, 1424, 1437, 1442 }, da = { 21113, 6647, 13881 } },
-	[180663] = { mapas = { 1416, 1424, 1440, 1442 }, da = { 21071 } },
-	[180664] = { mapas = { 1417, 1424, 1437 }, da = { 6358 } },
-	[180682] = { mapas = { 1413, 1434, 1443, 1445 }, da = { 6358 } },
-	[180683] = { mapas = { 1413, 1434, 1443, 1445 }, da = { 6359 } },
-	[180684] = { mapas = { 1416, 1421, 1434 }, da = { 21153 } },
-	[180685] = { mapas = { 1416, 1434, 1443, 1445 }, da = { 21150, 8366, 21164 } },
-	[180712] = { mapas = { 1434, 1444, 1446, 1447 }, da = { 13422 } },
-	[180750] = { mapas = { 1444, 1446, 1447 }, da = { 6358 } },
-	[180751] = { mapas = { 1444, 1446, 1447 }, da = { 21228, 13881, 13891, 21243 } },
-	[180752] = { mapas = { 1444, 1446, 1447 }, da = { 6359 } },
-	[180753] = { mapas = { 1447 }, da = { 7070 } },
-	[180900] = { mapas = { 1434 }, da = { 6358 } },
-	[180901] = { mapas = { 1434 }, da = { 21228, 13881, 13891, 21243 } },
-	[180902] = { mapas = { 1434 }, da = { 6359 } },
-	[400006] = { mapas = { 1444 }, da = { 16967 } },
-	[400007] = { mapas = { 1435 }, da = { 16970 } },
-	[400008] = { mapas = { 1443 }, da = { 16968 } },
-	[400009] = { mapas = { 1434 }, da = { 16969 } },
-}
+M.BANCOS = {}
 M.BANCOS_DE = {} -- objeto pescado -> { banco, ... }
-for banco, b in pairs(M.BANCOS) do
-	for _, id in ipairs(b.da) do
-		local t = M.BANCOS_DE[id] or {}
-		t[#t + 1] = banco
-		M.BANCOS_DE[id] = t
-	end
-end
 
 ---------------------------------------------------------------------------
 -- PNJ y misiones de pesca
@@ -191,24 +96,7 @@ end
 M.NAT_PAGLE = 12919
 M.HEMING = 2626            -- el pescador de Bahía del Botín
 M.CONCURSO_PNJ = { 15077, 15078, 15079 }
-M.MISIONES = { 6607, 6608, 6609, 7815, 7816, 5386, 8193, 8194, 8221, 8224, 8225, 9204, 9205, 9206, 99143,
-	96050, 97904, 97920, 97932, 97943, 97956, 97967 }
-
----------------------------------------------------------------------------
--- Guía de 1 a 300: tramos de habilidad y dónde conviene pescar (mapas). Es
--- orientativo: la habilidad que pide cada agua no está en los datos, así que
--- tu diario dice cuántos se te escapan en cada zona.
----------------------------------------------------------------------------
-M.TRAMOS = {
-	{ desde = 1, hasta = 75, mapas = { 1411, 1412, 1420, 1426, 1429, 1438, 1453, 1454, 1455, 1456, 1457, 1458 },
-		cebo = 6529, texto = L["Aprende Pesca con un instructor, compra una caña y pesca en tu zona de inicio o en la capital. Pide el rango Oficial desde 50."] },
-	{ desde = 75, hasta = 150, mapas = { 1413, 1421, 1432, 1436, 1439 },
-		cebo = 6530, texto = L["Muévete a las zonas de nivel 10 a 20. Las lombrices ayudan a que no se escapen. Pide el rango Experto desde 125."] },
-	{ desde = 150, hasta = 225, mapas = { 1424, 1431, 1433, 1437, 1440, 1441, 1442 },
-		cebo = 6532, texto = L["Las aguas de nivel 20 a 35. El rango Experto se aprende con el libro que vende el pescador de Bahía del Botín."] },
-	{ desde = 225, hasta = 300, mapas = { 1417, 1425, 1434, 1435, 1443, 1444, 1445, 1446, 1447 },
-		cebo = 6533, texto = L["Mar abierto y zonas de nivel 35 en adelante. El rango Artesano lo da Nat Pagle en el Marjal Revolcafango con su misión."] },
-}
+M.MISIONES = {} -- las que piden algo de lo que se pesca (DatosAlfa.lua)
 
 ---------------------------------------------------------------------------
 -- Maestría de cada captura y logros de la manada

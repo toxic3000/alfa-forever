@@ -33,6 +33,8 @@ local elegida -- { id, paso, meta }
 function G.Destino()
 	local i, v = G.PasoVivo()
 	if not v then return nil end
+	-- 1.5.6 (F3): en la Isla Zephras, lo de la guía queda en otro continente: tus misiones de la isla
+	if v.isla then return P.DestinoIsla(i) end
 	local m
 	local a = elegida and G.Actual()
 	if elegida and a and elegida.id == a.id and elegida.paso == i then
@@ -47,6 +49,30 @@ function G.Destino()
 	end
 	if not (m and m.mapa and m.x and m.y) then return nil end
 	return m.mapa, m.x, m.y, m.texto, m, i
+end
+
+-- 1.5.6 (F3): en la Isla Zephras (donde empieza el Skyborne) la guía no te saca de ahí: la
+-- flecha va a la misión de tu registro más cercana que se haga en la isla (los datos de Alfa
+-- o la marca del juego); sin ninguna, la flecha no se pone. -> mapa, x, y, etiqueta, nil, i
+function P.DestinoIsla(i)
+	local C, Ir = Cl(), M.IrMision
+	if not (C and C.MisionesDelDiario and C.MapaAMundo and Ir and Ir.Punto) then return nil end
+	local c, x, y = P.Aqui()
+	if not c then return nil end
+	local mejor, md
+	local okL, lista = pcall(C.MisionesDelDiario)
+	for _, q in ipairs(okL and type(lista) == "table" and lista or {}) do
+		local ok, p = pcall(Ir.Punto, q, nil, true)
+		if ok and type(p) == "table" and p.map and p.x and p.y then
+			local pc, wx, wy = C.MapaAMundo(p.map, p.x, p.y)
+			if pc == c and wx and wy then
+				local d = (wx - x) ^ 2 + (wy - y) ^ 2
+				if not md or d < md then mejor, md = p, d end
+			end
+		end
+	end
+	if not mejor then return nil end
+	return mejor.map, mejor.x, mejor.y, mejor.nombre or L["Tu misión"], nil, i
 end
 
 local mio -- el destino que puso la guía (la tabla que devolvió N.Viaje)

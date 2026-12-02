@@ -21,6 +21,11 @@
 --   N.PilaCorta(pila) -> "Alfa_X/a.lua:12 < Alfa_Y/b.lua:30" (hasta 3 líneas de Alfa)
 --   N.VerErrores(como)        (1.4.7, R1) la ventana de /alfa errores
 --                             (como = "copiar": con el texto ya seleccionado)
+--   1.5.6 (C2, caja negra), junto a los errores y en la misma cuenta:
+--   N.Intentar(clave, fn, ...) -> ok, ...   (Base.lua) un pcall que anota su falla en silencio
+--   N.AnotarSilencio(clave, err), N.FallasEnSilencio()   lo que falló dentro de un N.Intentar
+--   N.AnotarBloqueo(addon, fn), N.Bloqueos()              lo que el juego le bloqueó (guardado)
+--   N.CajaNegraTexto() -> las tres listas para copiar (N.BorrarErrores borra las tres)
 --
 -- /alfa errores: la lista para copiar, borrarla (/alfa errores borrar) y las
 -- tareas de Alfa que se apagaron por fallar, con «Volver a encender» (Reloj.lua).
@@ -40,6 +45,18 @@ local function lista()
 	local d = N.Datos("errores")
 	d.lista = type(d.lista) == "table" and d.lista or {}
 	return d.lista
+end
+
+-- 1.5.6 (C2, caja negra): las otras dos listas de la cuenta, junto a la de los
+-- errores (AlfaNucleoDB.errores): «silencio» (lo que falló dentro de un
+-- N.Intentar) y «bloqueos» (lo que el juego le bloqueó a Alfa). Lo que llega
+-- antes de cargar lo guardado espera aquí.
+local pendientes = { silencio = {}, bloqueos = {} }
+local function listaDe(campo)
+	if not cargado then return pendientes[campo] end
+	local d = N.Datos("errores")
+	d[campo] = type(d[campo]) == "table" and d[campo] or {}
+	return d[campo]
 end
 
 -- Una carpeta de Alfa: "Alfa" o "Alfa_Algo", y si el juego dice su autor,
@@ -170,9 +187,50 @@ end
 
 function N.Errores() return lista() end
 
+-- 1.5.6 (C2): lo que falló dentro de un N.Intentar (un pcall de Alfa que antes
+-- se tragaba la falla): se anota en silencio, sin aviso ni ventana (puede ser en
+-- plena pelea), una vez por clave y mensaje, con cuántas veces. Las últimas 20.
+--   N.AnotarSilencio(clave, err) -> true | false
+--   N.FallasEnSilencio() -> { { clave, msg, n, v, cuando, t, ctx }, ... }  (la más nueva al final)
+local MAX_SILENCIO = 20
+function N.AnotarSilencio(clave, err)
+	if issecretvalue and (issecretvalue(clave) or issecretvalue(err)) then return false end
+	if err == nil then return false end
+	clave = type(clave) == "string" and clave:sub(1, 60) or "?"
+	local linea = limpiar(type(err) == "string" and err or tostring(err))
+	local v = tostring(N.version or "dev")
+	local l = listaDe("silencio")
+	local t = time and time() or 0
+	for i = #l, 1, -1 do
+		local e = l[i]
+		if type(e) == "table" and e.clave == clave and e.msg == linea and e.v == v then
+			-- (la misma otra vez: solo se cuenta; la hora y el lugar, a lo más cada minuto)
+			e.n = (tonumber(e.n) or 1) + 1
+			if t - (tonumber(e.t) or 0) >= 60 then
+				e.t, e.cuando = t, date and date("%d/%m %H:%M") or ""
+				local okC, ctx = pcall(N.ContextoError)
+				if okC and ctx then e.ctx = ctx end
+			end
+			if i ~= #l then table.remove(l, i) l[#l + 1] = e end
+			return true
+		end
+	end
+	local okC, ctx = pcall(N.ContextoError)
+	l[#l + 1] = { clave = clave, msg = linea, n = 1, v = v, t = t, cuando = date and date("%d/%m %H:%M") or "",
+		ctx = okC and ctx or nil }
+	while #l > MAX_SILENCIO do table.remove(l, 1) end
+	return true
+end
+function N.FallasEnSilencio() return listaDe("silencio") end
+
+-- Borra las tres listas de la caja negra (errores, fallas en silencio y bloqueos).
 function N.BorrarErrores()
 	local l = lista()
 	for i = #l, 1, -1 do l[i] = nil end
+	for _, campo in ipairs({ "silencio", "bloqueos" }) do
+		local x = listaDe(campo)
+		for i = #x, 1, -1 do x[i] = nil end
+	end
 end
 
 function N.ErroresTexto()
@@ -187,6 +245,40 @@ function N.ErroresTexto()
 			if c then out[#out + 1] = "    @ " .. c end
 		end
 	end
+	return table.concat(out, "\n")
+end
+
+-- 1.5.6 (C2): la caja negra entera, para copiar: los errores, las fallas en
+-- silencio y lo que el juego le bloqueó a Alfa ("" si no hay nada). Sin nombres.
+function N.CajaNegraTexto()
+	local out = {}
+	local errores = N.ErroresTexto()
+	if errores ~= "" then out[#out + 1] = errores end
+	local s = listaDe("silencio")
+	if #s > 0 then
+		out[#out + 1] = format("Fallas en silencio - %d", #s)
+		for _, e in ipairs(s) do
+			if type(e) == "table" then
+				out[#out + 1] = format("%dx [%s] %s  %s: %s", tonumber(e.n) or 1, tostring(e.v or "?"), tostring(e.cuando or ""),
+					tostring(e.clave or "?"), tostring(e.msg or ""))
+				local c = textoContexto(e.ctx)
+				if c then out[#out + 1] = "    @ " .. c end
+			end
+		end
+	end
+	local b = listaDe("bloqueos")
+	if #b > 0 then
+		out[#out + 1] = format("Bloqueos del juego - %d", #b)
+		for _, e in ipairs(b) do
+			if type(e) == "table" then
+				out[#out + 1] = format("%dx [%s] %s  %s en %s%s%s", tonumber(e.count) or 1, tostring(e.v or "?"), tostring(e.at or ""),
+					tostring(e.fn or "?"), tostring(e.addon or "?"), e.where and (" < " .. tostring(e.where)) or "",
+					e.c and ", en combate" or "")
+			end
+		end
+	end
+	if #out == 0 then return "" end
+	if errores == "" then table.insert(out, 1, format("Alfa %s", tostring(N.version or "dev"))) end
 	return table.concat(out, "\n")
 end
 
@@ -272,6 +364,13 @@ local function alCargar()
 	end
 	sesion = {}
 	while #l > MAX do table.remove(l, 1) end
+	-- 1.5.6 (C2): las fallas en silencio y los bloqueos de antes de cargar.
+	for campo, tope in pairs({ silencio = MAX_SILENCIO, bloqueos = 20 }) do
+		local guardada = listaDe(campo)
+		for _, e in ipairs(pendientes[campo]) do guardada[#guardada + 1] = e end
+		pendientes[campo] = {}
+		while #guardada > tope do table.remove(guardada, 1) end
+	end
 end
 
 local ev = CreateFrame("Frame")
@@ -380,18 +479,32 @@ local function nuevoParrafo(padre, rol, color)
 	return f
 end
 
+-- (los textos nuevos de la 1.5.6 traen su inglés en motor/Alfa/Interfaz/TextosCalidad.lua)
+local function T(s)
+	local B = N.Base
+	return type(B) == "table" and type(B.T) == "function" and B.T(s) or s
+end
+
 local function llenar()
 	if not v then return end
 	local K = N.Kit
 	local L = K.L
 	local l = lista()
-	local texto = N.ErroresTexto()
+	-- 1.5.6 (C2): la caja negra entera: errores, fallas en silencio y bloqueos.
+	local texto = N.CajaNegraTexto()
+	local nS, nB = #listaDe("silencio"), #listaDe("bloqueos")
 	local apagadas, nApagadas = textoDeApagadas()
 	ui.copiar:Set(texto)
 	K.Mostrar(ui.copiar, texto ~= "")
-	K.Escribir(ui.resumen.Texto, texto ~= "" and (N.Plural(#l, L["%d error atrapado"], L["%d errores atrapados"]) .. "  \194\183  "
-		.. L["Toca «Copiar», luego Ctrl+C, y pégalo en tu reporte. No lleva tu nombre ni tu reino."]) or "")
+	local partes = {}
+	if #l > 0 then partes[#partes + 1] = N.Plural(#l, L["%d error atrapado"], L["%d errores atrapados"]) end
+	if nS > 0 then partes[#partes + 1] = N.Plural(nS, T("%d falla en silencio"), T("%d fallas en silencio")) end
+	if nB > 0 then partes[#partes + 1] = N.Plural(nB, T("%d bloqueo del juego"), T("%d bloqueos del juego")) end
+	partes[#partes + 1] = L["Toca «Copiar», luego Ctrl+C, y pégalo en tu reporte. No lleva tu nombre ni tu reino."]
+	K.Escribir(ui.resumen.Texto, texto ~= "" and table.concat(partes, "  \194\183  ") or "")
 	K.Mostrar(ui.resumen, texto ~= "")
+	K.Escribir(ui.explica.Texto, (nS + nB > 0) and T("Las fallas en silencio son cosas que Alfa intentó y no salieron (no te avisó para no interrumpirte); los bloqueos, lo que el juego no le dejó hacer. Las dos le sirven a Toxic para arreglarlo.") or "")
+	K.Mostrar(ui.explica, nS + nB > 0)
 	K.Escribir(ui.apagadas.Texto, apagadas or "")
 	K.Mostrar(ui.apagadas, nApagadas > 0)
 	K.Mostrar(ui.encender, nApagadas > 0)
@@ -430,6 +543,7 @@ local function armar()
 	ui.pila = p
 	ui.resumen = p:Agregar(nuevoParrafo(p, "nota", "textoSuave"))
 	ui.copiar = p:Agregar(cuadroCopiar(p), { espacio = K.ESP.s })
+	ui.explica = p:Agregar(nuevoParrafo(p, "nota", "textoSuave"), { espacio = K.ESP.s })
 	ui.apagadas = p:Agregar(nuevoParrafo(p, "cuerpo", "texto"), { espacio = K.ESP.l })
 	ui.encender = p:Agregar(K.Boton(p, L["Volver a encender"], function()
 		if N.ReencenderTarea then N.ReencenderTarea() end
@@ -485,13 +599,14 @@ end
 
 ---------------------------------------------------------------------------
 -- 1.5.0: lo que el juego le bloqueó a Alfa (ADDON_ACTION_BLOCKED y
--- ADDON_ACTION_FORBIDDEN), propio: era la lista del motor. Las últimas 5 de
--- la sesión, las repetidas juntas.
---   N.Bloqueos() -> { { addon, fn, where, count, at }, ... }   (la más nueva al final; solo leer)
+-- ADDON_ACTION_FORBIDDEN), propio: era la lista del motor. Las repetidas juntas.
+-- 1.5.6 (C2, caja negra): se guardan en la cuenta (AlfaNucleoDB.errores.bloqueos,
+-- las últimas 20, con la versión y si fue en pelea): antes vivían solo en la
+-- sesión (5) y al salir del juego no quedaba rastro. /alfa errores las muestra.
+--   N.Bloqueos() -> { { addon, fn, where, count, at, v, c, t }, ... }   (la más nueva al final; solo leer)
 ---------------------------------------------------------------------------
 do
-	local MAX_BLOQUEOS = 5
-	local bloqueos = {}
+	local MAX_BLOQUEOS = 20
 	local function deAlfa(addon)
 		return type(addon) == "string" and (addon == "Alfa" or addon:find("^Alfa_") ~= nil)
 	end
@@ -506,25 +621,34 @@ do
 		end
 		return nil
 	end
+	local function enPelea()
+		local ok, si = pcall(function() return InCombatLockdown and InCombatLockdown() end)
+		return ok and not (issecretvalue and issecretvalue(si)) and si == true or nil
+	end
 	function N.AnotarBloqueo(addon, fn)
+		if issecretvalue and (issecretvalue(addon) or issecretvalue(fn)) then return false end
 		if not deAlfa(addon) then return false end
-		fn = tostring(fn or "?")
+		fn = tostring(fn or "?"):sub(1, 80)
 		local where = donde()
-		local at = date and date("%H:%M:%S") or "?"
+		local v = tostring(N.version or "dev")
+		local at = date and date("%d/%m %H:%M:%S") or "?"
+		local bloqueos = listaDe("bloqueos")
 		for i = 1, #bloqueos do
 			local e = bloqueos[i]
-			if e.addon == addon and e.fn == fn and e.where == where then
+			if type(e) == "table" and e.addon == addon and e.fn == fn and e.where == where and (e.v == nil or e.v == v) then
 				table.remove(bloqueos, i)
-				e.count, e.at = e.count + 1, at
+				e.count, e.at, e.v, e.t = (tonumber(e.count) or 1) + 1, at, v, time and time() or 0
+				e.c = e.c or enPelea()
 				bloqueos[#bloqueos + 1] = e
 				return true
 			end
 		end
-		if #bloqueos >= MAX_BLOQUEOS then table.remove(bloqueos, 1) end
-		bloqueos[#bloqueos + 1] = { addon = addon, fn = fn, where = where, count = 1, at = at }
+		bloqueos[#bloqueos + 1] = { addon = addon, fn = fn, where = where, count = 1, at = at, v = v, c = enPelea(),
+			t = time and time() or 0 }
+		while #bloqueos > MAX_BLOQUEOS do table.remove(bloqueos, 1) end
 		return true
 	end
-	function N.Bloqueos() return bloqueos end
+	function N.Bloqueos() return listaDe("bloqueos") end
 	if N.Evento then
 		N.Evento("ADDON_ACTION_BLOCKED", function(_, addon, fn) N.AnotarBloqueo(addon, fn) end)
 		N.Evento("ADDON_ACTION_FORBIDDEN", function(_, addon, fn) N.AnotarBloqueo(addon, fn) end)

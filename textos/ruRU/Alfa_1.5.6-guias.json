@@ -1,0 +1,14 @@
+{
+  "Caza aquí hasta nivel %d": "Охотьтесь здесь до %d-го уровня",
+  "Estás en la Isla Zephras: termina aquí tus misiones. La guía sigue cuando salgas de la isla.": "Вы на острове Зефрас: завершите здесь свои задания. Руководство продолжится, когда вы покинете остров.",
+  "Te puse al día": "Всё обновлено",
+  "Salté %d paso que hiciste por otro camino o que ya no puedes hacer en esta guía.": "Пропущено шагов: %d — вы сделали их иначе или уже не можете выполнить в этом руководстве.",
+  "Salté %d pasos que hiciste por otro camino o que ya no puedes hacer en esta guía.": "Пропущено шагов: %d — вы сделали их иначе или уже не можете выполнить в этом руководстве.",
+  "Ponerte al día": "Догнать руководство",
+  "Tu guía ya está al día: todo lo que sigue lo puedes hacer.": "Руководство уже в порядке: всё дальнейшее вам доступно.",
+  "¿Te pongo al día?": "Пропустить недоступное?",
+  "%d paso de esta guía ya no lo puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Lo salto por ti y puedes deshacerlo.": "Шагов, которые уже не выполнить: %d (задания, сделанные иначе или больше не дающие опыта). Я пропущу их за вас, это можно отменить.",
+  "%d pasos de esta guía ya no los puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Los salto por ti y puedes deshacerlo.": "Шагов, которые уже не выполнить: %d (задания, сделанные иначе или больше не дающие опыта). Я пропущу их за вас, это можно отменить.",
+  "Ponerme al día": "Пропустить недоступное",
+  "Deshacer «Ponerte al día»": "Отменить «Догнать руководство»"
+}

@@ -1242,3 +1242,30 @@ AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or
 AlfaRuta.GuiaOficio = function(linea) return Of.Abrir(linea) end
 AlfaRuta.TieneGuiaOficio = function(linea) return Of.Tiene(linea) end
 AlfaRuta.RecetaOficioViva = function(linea) return Of.RecetaViva(linea) end
+-- 1.5.6 (L4): una sola guía de oficio. Comercio abre esta y su ventana de
+-- oficios dice el mismo «siguiente paso» (el título del primer paso que te falta).
+-- -> título, nota (la del paso) | nil
+AlfaRuta.SiguientePasoOficio = function(linea)
+	if InCombatLockdown and InCombatLockdown() then return nil end
+	local ok, titulo, def = pcall(Of.SiguientePaso, linea)
+	if not (ok and titulo) then return nil end
+	for _, s in ipairs(type(def) == "table" and def.steps or {}) do
+		if s.title == titulo then return titulo, s.note end
+	end
+	return titulo
+end
+-- 1.5.6 (L3): los pasos de la guía de un oficio, para enseñarlos fuera de ella (la pestaña
+-- Guía de la ventana de Pesca dice lo mismo que «Pesca 1-300»). Arma la guía (sin registrarla).
+-- -> { { titulo, nota, hasta, hecho, tramo }, ... } | nil
+AlfaRuta.PasosOficio = function(linea)
+	if InCombatLockdown and InCombatLockdown() then return nil end
+	local ok, def = pcall(Of.Armar, linea)
+	if not ok or type(def) ~= "table" then return nil end
+	local r = Of.Habilidad(linea) or 0
+	local out = {}
+	for _, s in ipairs(def.steps or {}) do
+		local hasta = s.when and s.when[1] and tonumber(s.when[1].n)
+		out[#out + 1] = { titulo = s.title, nota = s.note, hasta = hasta, hecho = hasta ~= nil and r >= hasta, tramo = s.section }
+	end
+	return out
+end

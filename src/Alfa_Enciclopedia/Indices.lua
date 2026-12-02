@@ -124,11 +124,74 @@ function I.Terminar()
 	if M.alIndice then K.Llamar(M.alIndice, "objetos") end
 end
 
-function I.Vende(npc) return lista(vende, npc) end
-function I.Suelta(npc) return lista(suelta, npc) end
-function I.Da(objeto) return lista(da, objeto) end
-function I.Contiene(item) return lista(contiene, item) end
-function I.Receta(hechizo) return hechizo and receta[hechizo] or nil end
+---------------------------------------------------------------------------
+-- 1.5.6 (R2, idea A): lo de arriba viene hecho en el paquete (Alfa_Datos_Objetos,
+-- «alreves_obj», tools/datos.py): con él no se arma nada (era la tarea «registros»:
+-- ~0,5 s y 74 MB de basura al abrir la Enciclopedia) y cada lista se lee al pedirla.
+-- Lo que viste caer en Forever (lo aprendido: N.Aprende.BotinDe) se suma, como antes
+-- (AlfaDatos.FuentesDe lo traía).
+---------------------------------------------------------------------------
+local hechos = false
+local function AD() local d = rawget(_G, "AlfaDatos") return type(d) == "table" and d or nil end
+function I.UsarHechos()
+	if hechos then return true end
+	local D = AD()
+	if not (D and D.LoQueSuelta and D.ObjetosListos and D.ObjetosListos()) then return false end
+	hechos = true
+	if not listos.objetos then
+		listos.objetos = true
+		if M.alIndice then K.Llamar(M.alIndice, "objetos") end
+	end
+	return true
+end
+function I.ConHechos() return hechos end
+
+-- { id, %, id, %... } -> { Empacar(id, %) ... } (+ lo aprendido de ese ref que no estaba)
+local function empacados(pares, ref)
+	local out, ya = {}, {}
+	for k = 1, #pares - 1, 2 do
+		out[#out + 1] = Empacar(pares[k], pares[k + 1])
+		ya[pares[k]] = true
+	end
+	local Ap = AlfaNucleo and AlfaNucleo.Aprende
+	if ref and Ap and type(Ap.BotinDe) == "function" then
+		local ok, b = pcall(Ap.BotinDe, ref)
+		if ok and type(b) == "table" then
+			for _, x in ipairs(b) do
+				if type(x) == "table" and x.id and not ya[x.id] then out[#out + 1] = Empacar(x.id, x.pct) ya[x.id] = true end
+			end
+		end
+	end
+	return out
+end
+
+function I.Vende(npc)
+	if not hechos then return lista(vende, npc) end
+	local D = AD()
+	local out = {}
+	for _, v in ipairs(D.Vende and D.Vende(npc) or VACIA) do
+		if v.id and D.Tiene("catalogo", v.id) then out[#out + 1] = v.id end
+	end
+	sort(out)
+	return out
+end
+function I.Suelta(npc)
+	if not hechos then return lista(suelta, npc) end
+	return empacados(AD().LoQueSuelta(npc), tonumber(npc))
+end
+function I.Da(objeto)
+	if not hechos then return lista(da, objeto) end
+	local n = tonumber(objeto)
+	return empacados(AD().LoQueDa(objeto), n and -n)
+end
+function I.Contiene(item)
+	if not hechos then return lista(contiene, item) end
+	return empacados(AD().LoQueContiene(item))
+end
+function I.Receta(hechizo)
+	if not hechos then return hechizo and receta[hechizo] or nil end
+	return hechizo and AD().ObjetoDeReceta(hechizo) or nil
+end
 
 ---------------------------------------------------------------------------
 -- Misiones: sus datos en columnas por fila del catálogo de misiones (nivel,
@@ -191,12 +254,78 @@ local function pasoMisiones()
 	end
 end
 
+-- 1.5.6 (R2, idea A): con los índices hechos de AlfaDatos (alreves: quién da y recibe cada
+-- misión, qué objeto la empieza, qué piden, en qué zona se toma) aquí solo quedan las
+-- columnas de cada fila, de una pasada por el texto (AlfaDatos.Recorrer, sin armar cada
+-- misión: eran 30 MB de basura), y la zona de las pocas que el paquete no sabe.
+local misionesHechas = false
+local extraZona = {}      -- zona -> { id, ... } (las que el paquete no sabía; las calcula el juego)
+local porZonaCache = {}   -- zona -> lista en orden (hechas + extra)
+local function pasoMisionesHechas()
+	local C = M.DatosListos()
+	local c = M.Cat.Col("mision")
+	local D = AD()
+	local filas = c and c.filaDe and c.filaDe.quest or VACIA
+	local t = { filaDe = {}, nivel = {}, min = {}, bando = {}, razas = {}, clases = {}, extra = {} }
+	local cursor, sinZona, z
+	local fn = function(id, blq, a, hasta)
+		local j = filas[id]
+		if not j then return end
+		local nivel, minimo, razas, clases = D.CamposEn(blq, a, hasta, 1, 2, 3, 4)
+		t.filaDe[id] = j
+		t.nivel[j] = (nivel or 0) > 0 and nivel or false
+		t.min[j] = (minimo or 0) > 0 and minimo or false
+		t.bando[j] = D.LadoDeRazas((razas or 0) > 0 and razas or nil) or false
+		t.razas[j] = (razas or 0) > 0 and razas or false
+		t.clases[j] = (clases or 0) > 0 and clases or false
+	end
+	return function()
+		if not (C and c and D) then return true end
+		if cursor ~= false then
+			cursor = D.Recorrer("misiones", fn, cursor or nil, M.Sigue)
+			if cursor then return false end
+			cursor = false
+			-- (las filas sin línea en el paquete: lo aprendido)
+			for j = 1, c.n do
+				if t.nivel[j] == nil then
+					t.filaDe[c.id[j]] = j
+					t.nivel[j], t.min[j], t.bando[j], t.razas[j], t.clases[j] = false, false, false, false, false
+					local q = C.Quest(c.id[j])
+					if q then
+						t.nivel[j], t.min[j] = q.level or false, q.minLevel or false
+						t.bando[j], t.razas[j], t.clases[j] = q.faction or false, q.races or false, q.classes or false
+					end
+				end
+			end
+			if not M.Sigue() then return false end
+		end
+		-- La zona de las que el paquete no sabe (unas 400: las de mazmorras y las de Forever)
+		sinZona = sinZona or D.MisionesSinZona()
+		z = z or 0
+		while z < #sinZona do
+			z = z + 1
+			local id = sinZona[z]
+			local q = C.Quest(id)
+			if q and q.zone then agregar(t.extra, q.zone, id) end
+			if z % 16 == 0 and not M.Sigue() then return false end
+		end
+		filaDe = t.filaDe
+		col = { nivel = t.nivel, min = t.min, bando = t.bando, razas = t.razas, clases = t.clases }
+		extraZona, porZonaCache = t.extra, {}
+		misionesHechas = true
+		return true
+	end
+end
+
 local function empezarMisiones(fn)
 	if M.Corriendo("misiones") then
 		if fn then M.Tarea("misiones", nil, fn) end
 		return
 	end
-	M.Tarea("misiones", pasoMisiones(), function(ok)
+	local D = AD()
+	local paso = (D and D.Recorrer and D.CamposEn and D.MisionesDeZona and D.IndicesHechos and D.IndicesHechos())
+		and pasoMisionesHechas() or pasoMisiones()
+	M.Tarea("misiones", paso, function(ok)
 		listos.misiones = ok
 		if M.alIndice then K.Llamar(M.alIndice, "misiones") end
 		if fn then K.Llamar(fn, ok) end
@@ -214,13 +343,46 @@ end
 
 function I.NivelFila(j) local v = col.nivel[j] return v or nil end
 function I.NivelMision(id) local j = filaDe[id] return j and I.NivelFila(j) end
-function I.DaNpc(npc) return lista(daNpc, npc) end
-function I.RecibeNpc(npc) return lista(recibeNpc, npc) end
-function I.DaObjeto(obj) return lista(daObjeto, obj) end
-function I.EmpiezaItem(item) return lista(empiezaItem, item) end
-function I.PideItem(item) return lista(pideItem, item) end
-function I.PideMatar(npc) return lista(pideMatar, npc) end
-function I.PorZona(zona) return porZona[zona] or VACIA end
+-- (1.5.6: con los índices hechos, de AlfaDatos al pedirlos; sin ellos, lo armado arriba)
+local function deAD(f, x)
+	local D = AD()
+	local fn = D and D[f]
+	if type(fn) ~= "function" or x == nil then return VACIA end
+	local ok, l = pcall(fn, x)
+	return ok and type(l) == "table" and l or VACIA
+end
+function I.DaNpc(npc) if misionesHechas then return deAD("DaMisiones", tonumber(npc)) end return lista(daNpc, npc) end
+function I.RecibeNpc(npc) if misionesHechas then return deAD("RecibeMisiones", tonumber(npc)) end return lista(recibeNpc, npc) end
+function I.DaObjeto(obj)
+	local n = tonumber(obj)
+	if misionesHechas then return deAD("DaMisiones", n and -n) end
+	return lista(daObjeto, obj)
+end
+function I.EmpiezaItem(item) if misionesHechas then return deAD("EmpiezanCon", tonumber(item)) end return lista(empiezaItem, item) end
+function I.PideItem(item) if misionesHechas then return deAD("PideObjeto", tonumber(item)) end return lista(pideItem, item) end
+function I.PideMatar(npc) if misionesHechas then return deAD("ObjetivosDePnj", tonumber(npc)) end return lista(pideMatar, npc) end
+function I.PorZona(zona)
+	if not misionesHechas then return porZona[zona] or VACIA end
+	local l = porZonaCache[zona]
+	if l then return l end
+	local hechas = deAD("MisionesDeZona", zona)
+	local extra = extraZona[zona]
+	if not extra then
+		l = hechas
+	else
+		-- (las de la zona que calculó el juego, en su lugar: por nivel y por id, como las hechas)
+		l = {}
+		for _, q in ipairs(hechas) do l[#l + 1] = q end
+		for _, q in ipairs(extra) do l[#l + 1] = q end
+		sort(l, function(a, b)
+			local la, lb = col.nivel[filaDe[a]] or 0, col.nivel[filaDe[b]] or 0
+			if la ~= lb then return la < lb end
+			return a < b
+		end)
+	end
+	porZonaCache[zona] = l
+	return l
+end
 
 -- ¿La puedes tomar? (bando, raza, clase, nivel y que no la hayas hecho), con
 -- las reglas de Alfa (M.Lk.QuestBlock, Datos.lua).

@@ -67,6 +67,12 @@ end
 -- (n: los pasos de una escena vieja que los cuenta con su propio step(); sin él,
 -- la línea decía «0 pasos» aunque la escena sí corría)
 function PRUEBA_FIN(nombre, n)
+  -- 1.5.6 (C4): con BANCO_PELEA=azar (api.lua), cuántas veces entró y salió de pelea.
+  if rawget(_G, "PELEA_AZAR") then
+    if PELEA_AZAR_FIN then PELEA_AZAR_FIN() end
+    print(("PRUEBA: pelea al azar, %d entradas y salidas, %d avisos, %d bloqueos"):format(PELEA_CAMBIOS or 0,
+      PELEA_AVISOS or 0, #(rawget(_G, "BLOQUEOS_BANCO") or {})))
+  end
   print(("PRUEBA: %s, %d pasos, %d errores"):format(tostring(nombre or area), tonumber(n) or pasos, #ERRORS))
   print("errors: " .. #ERRORS)
 end
@@ -163,3 +169,9 @@ function CON_MOTOR() return PY_ADDON_EXISTS("Alfa_Codex") ~= "" end
 function RETIRADO(que, cubre)
   print(("RETIRADO 1.5.0: %s%s"):format(tostring(que), cubre and (" (lo cubre: " .. tostring(cubre) .. ")") or ""))
 end
+
+-- 1.5.6 (R8): la posición del jugador una vez por cuadro (motor/Alfa/Base/Cliente.lua,
+-- N.MiPosicion) y UnitPosition afuera de instancias. En el banco las escenas mueven al
+-- jugador sin mover NOW, así que está apagado salvo BANCO_POSICION_CUADRO (global o
+-- variable de entorno). Quien lo prenda avanza NOW en cada cuadro.
+if os and os.getenv and os.getenv("BANCO_POSICION_CUADRO") then BANCO_POSICION_CUADRO = true end

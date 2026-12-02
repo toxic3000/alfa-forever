@@ -7,6 +7,12 @@
 -- cliente no tiene (un probador, la CVar de la cámara...) no se muestra.
 -- La página vive en Ajustes (es de las que se tocan una vez). Sus controles
 -- también van a la búsqueda de ajustes de la ventana de Alfa.
+--
+-- 1.5.6 (L6): la página medía 4 888 px (unas 7 pantallas). Ahora cada grupo
+-- es una sección plegable: se ve su nombre, cuántas tiene encendidas y «Ver»;
+-- un clic la abre (y otro la cierra). Lo que abres se recuerda
+-- (N.Datos("comodidades").abiertos). Los grupos van con lo más usado arriba
+-- (minimapa, tu chat, tu gente...). La búsqueda de ajustes los sigue hallando.
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -37,24 +43,7 @@ end
 -- Las misiones (aceptar y entregar todas) viven en Ajustes > Misiones desde
 -- la 1.2.0, con las demás misiones: ver MISIONES, al final.
 local GRUPOS = {
-	{ titulo = L["Viajes"], filas = {
-		{ k = "vueloParada", titulo = L["Mostrar la siguiente parada"],
-			texto = L["En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido."],
-			activa = function() return N.Ajuste("maps.flightTimer") and true or false end,
-			buscar = "flight bar, next stop, next hop, taxi, flight path" },
-	} },
-	-- 1.3.7: la barra de información (Info.lua).
-	{ titulo = L["Barra de información"], filas = {
-		{ k = "info", titulo = L["Mostrar la barra de información"],
-			texto = L["Una franja chica con tus cuadros por segundo y latencia, el oro de esta sesión, tu durabilidad, el espacio en bolsas, la experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras."],
-			boton = { texto = L["Moverla"], alClic = function()
-				if not M.Get("info") then N.Set(ID, "info", true) end
-				local Ac = rawget(_G, "AlfaAcomodar")
-				if type(Ac) == "table" and Ac.Abrir then Ac.Abrir() end
-			end },
-			buscar = "info bar, data bar, fps, latency, ms, durability, bag space, gold per session, xp per hour, clock, titan panel" },
-	} },
-	{ titulo = L["Minimapa"], filas = {
+	{ k = "minimapa", titulo = L["Minimapa"], filas = {
 		{ k = "minimapa", titulo = L["Mejorar el minimapa"],
 			texto = L["Enciende los cambios de abajo; cada uno se puede apagar por separado. Algunos addons acomodan sus botones al cuadrado la próxima vez que entres al juego."],
 			buscar = "enhance minimap, square minimap, minimap buttons" },
@@ -75,25 +64,8 @@ local GRUPOS = {
 			texto = L["La barra con el nombre de la zona y la hora toma los colores y la letra del estilo. Los botones de rastreo, calendario y correo quedan como siempre."],
 			buscar = "zone text bar, minimap clock, minimap header" },
 	} },
-	{ titulo = L["Estilo del chat"], filas = {
-		{ k = "chat", titulo = L["Dar al chat el estilo de Alfa"],
-			texto = L["Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento."],
-			buscar = "chat skin, chat style, chat frame, chat tabs, edit box, theme chat" },
-		{ k = "chatEstilo", etiqueta = L["Estilo del chat"], hija = "chat", tipo = "estilo", titulo = L["Estilo"], texto = textoEstilo,
-			buscar = "chat theme, alfa, classic, glass, cristal" },
-		{ k = "chatOpacidad", hija = "chat", tipo = "deslizador", min = 0, max = 1, paso = 0.05, titulo = L["Opacidad del fondo"],
-			texto = L["Cuánto se ve el fondo de las ventanas de chat; en cero solo queda el borde."], buscar = "chat background opacity, alpha" },
-		{ k = "chatPestanas", hija = "chat", titulo = L["Pestañas con el estilo"],
-			texto = L["Las pestañas toman la letra y los colores del estilo; la elegida lleva la línea de acento. En Clásico WoW quedan las del juego."], buscar = "chat tabs" },
-		{ k = "chatEscribir", hija = "chat", titulo = L["Caja para escribir con el estilo"],
-			texto = L["La caja donde escribes toma el estilo, con el borde de acento mientras escribes. En Clásico WoW queda la del juego."], buscar = "chat edit box, input box" },
-		{ k = "chatLetra", hija = "chat", titulo = L["Letra del estilo"],
-			texto = L["El chat usa la letra de Alfa (la de Ajustes > Apariencia). El tamaño se sigue cambiando en el menú de la pestaña."], buscar = "chat font" },
-		{ k = "chatBotones", hija = "chat", titulo = L["Ocultar los botones del chat"],
-			texto = L["Quita la columna de botones junto al chat (menú, canales y voz). Los comandos como /s, /g o /canal siguen igual."], buscar = "hide chat buttons, chat menu button" },
-	} },
 	-- 1.3.7: tu chat (Charla.lua). Todo es solo en tu chat: nada se envía.
-	{ titulo = L["Tu chat"], filas = {
+	{ k = "tuChat", titulo = L["Tu chat"], filas = {
 		{ k = "chatHora", titulo = L["La hora en cada línea"],
 			texto = L["Cada mensaje de tu chat empieza con la hora a la que llegó. Solo lo ves tú."], buscar = "chat timestamps, time in chat, clock" },
 		{ k = "chatClase", titulo = L["Nombres con el color de su clase"],
@@ -124,7 +96,7 @@ local GRUPOS = {
 			buscar = "copy name, copy player name, right click menu, unit popup" },
 	} },
 	-- 1.4.2: tu gente (Conexiones.lua, Pedido.lua, Pendientes.lua). Nada se envía solo.
-	{ titulo = L["Tu gente"], filas = {
+	{ k = "tuGente", titulo = L["Tu gente"], filas = {
 		{ k = "conexiones", titulo = L["Quién se conecta y dónde anda"],
 			texto = L["Cuando un amigo o alguien de tu hermandad se conecta, la línea de tu chat dice también su clase, su nivel, su zona y la nota que le pusiste."],
 			buscar = "friend online, guild member online, login message, come online, level, zone, note" },
@@ -139,46 +111,18 @@ local GRUPOS = {
 			texto = L["Si te susurran en plena pelea o mientras estás ausente, al terminar un aviso te dice quién y qué, con «Responder» a un clic (lo envías tú)."],
 			buscar = "missed whispers, whispers in combat, afk whispers, reply" },
 	} },
-	-- 1.3.7: los números de las recargas (Recargas.lua).
-	{ titulo = L["Recargas"], filas = {
-		{ k = "recargas", titulo = L["Números en las recargas"],
-			texto = L["Sobre cada botón de tus barras que espera su recarga, cuánto le falta en grande. Usa los números del juego con la letra de Alfa, así siguen en mazmorras."],
-			buscar = "cooldown numbers, cooldown count, omnicc, cooldown text, action bar cooldowns" },
-		{ k = "recargasColor", hija = "recargas", titulo = L["Color según lo que falta"],
-			texto = L["Amarillo los últimos 10 segundos y rojo los últimos 3."], buscar = "cooldown color" },
-		{ k = "recargasDestello", hija = "recargas", titulo = L["Destello al quedar lista"],
-			texto = L["El botón brilla un momento cuando la habilidad vuelve a estar lista (no con la recarga global)."], buscar = "cooldown flash, ready flash, pulse" },
+	-- 1.3.7: la barra de información (Info.lua).
+	{ k = "info", titulo = L["Barra de información"], filas = {
+		{ k = "info", titulo = L["Mostrar la barra de información"],
+			texto = L["Una franja chica con tus cuadros por segundo y latencia, el oro de esta sesión, tu durabilidad, el espacio en bolsas, la experiencia por hora y la hora. Un clic en cada dato abre su página. Arrástrala a donde quieras."],
+			boton = { texto = L["Moverla"], alClic = function()
+				if not M.Get("info") then N.Set(ID, "info", true) end
+				local Ac = rawget(_G, "AlfaAcomodar")
+				if type(Ac) == "table" and Ac.Abrir then Ac.Abrir() end
+			end },
+			buscar = "info bar, data bar, fps, latency, ms, durability, bag space, gold per session, xp per hour, clock, titan panel" },
 	} },
-	{ titulo = L["Estilo de las barras"], filas = {
-		{ k = "barras", titulo = L["Dar a las barras el estilo de Alfa"],
-			texto = L["La barra de acción, las barras extra, la de experiencia, el menú y las bolsas toman el estilo que elijas. Solo cambia su aspecto, fuera de combate; al apagarlo vuelven las del juego."],
-			buscar = "action bar skin, action bars style, main menu bar, buttons skin, xp bar, micro menu, bags bar" },
-		{ k = "barrasEstilo", etiqueta = L["Estilo de las barras"], hija = "barras", tipo = "estilo", titulo = L["Estilo"], texto = textoEstilo,
-			buscar = "action bar theme, alfa, classic, glass, cristal" },
-		{ k = "barrasBotones", hija = "barras", titulo = L["Botones con el estilo"],
-			texto = L["Cada botón de acción con el borde y el fondo del estilo, el ícono cuadrado y la letra de Alfa en la tecla y la cuenta."], buscar = "action button border, hotkey font, empty slot" },
-		{ k = "barrasExperiencia", hija = "barras", titulo = L["Experiencia y reputación"],
-			texto = L["El marco de las barras de experiencia y reputación; el relleno conserva sus colores."], buscar = "xp bar, experience bar, reputation bar" },
-		{ k = "barrasMenu", hija = "barras", titulo = L["Menú y bolsas"],
-			texto = L["El marco del menú del juego y de las bolsas, abajo a la derecha."], buscar = "micro menu, bags bar, bag buttons" },
-	} },
-	{ titulo = L["Marcos y barra"], filas = {
-		{ k = "colores", titulo = L["Colores de clase en los marcos"],
-			texto = L["Pinta del color de la clase el fondo del nombre en tu marco y en el del objetivo cuando es un jugador."],
-			buscar = "class colored frames, class colours, unit frames, player frame, target frame" },
-		{ k = "coloresJugador", hija = "colores", titulo = L["En tu marco"], texto = L["Un fondo del color de tu clase bajo tu nombre."], buscar = "player frame" },
-		{ k = "coloresObjetivo", hija = "colores", titulo = L["En el marco del objetivo"],
-			texto = L["Si tu objetivo es un jugador, su fondo toma el color de su clase en lugar del de su reacción."], buscar = "target frame" },
-		{ k = "barrasGrifos", tipo = "desplegable", titulo = L["Grifos"], opciones = function() return {
-				{ valor = "como", texto = L["Como están"] }, { valor = "color", texto = L["Del color del estilo"] }, { valor = "ocultar", texto = L["Ocultos"] } } end,
-			texto = L["Los grifos (o dragones) a los lados de la barra principal. «Del color del estilo» necesita el estilo de las barras; «Ocultos» funciona siempre."],
-			existe = function() return M.Remates() ~= nil end, buscar = "gryphons, wyverns, end caps, action bar art, hide gryphons" },
-		{ k = "barraForma", titulo = L["Avisar si la barra de una forma está vacía"],
-			texto = L["Al cambiar de forma o de actitud, el juego usa otra barra de abajo. Si está vacía, Alfa te avisa una vez y puede llenar sus casillas vacías con las habilidades de esa forma que ya sabes, fuera de combate y sin tocar lo que ya tienes."],
-			existe = function() return M.ClaseConFormas and M.ClaseConFormas() end,
-			buscar = "empty stance bar, form bar, cat form, bear form, stealth bar, action bar disappears, druid, warrior, rogue" },
-	} },
-	{ titulo = L["Cuadro de información"], filas = {
+	{ k = "cuadro", titulo = L["Cuadro de información"], filas = {
 		{ k = "cuadro", titulo = L["Mejorar el cuadro de información"],
 			texto = L["Enciende los cambios de abajo en el cuadro que sale al pasar el ratón por un personaje o criatura."], buscar = "enhance tooltip, tooltip" },
 		{ k = "cuadroObjetivo", hija = "cuadro", titulo = L["Mostrar a quién apunta"],
@@ -198,20 +142,63 @@ local GRUPOS = {
 			existe = function() return not (N.Sencillo and N.Sencillo()) end,
 			texto = L["El ID sale siempre, sin presionar Mayús."], buscar = "always show id" },
 	} },
-	{ titulo = L["Probador"], existe = function() return M.HayProbador() end, filas = {
-		{ k = "probador", titulo = L["Mejorar el probador"], texto = L["Enciende los cambios de abajo en el probador (Ctrl + clic en un objeto)."],
-			buscar = "enhance dressup, dressing room, dress up" },
-		{ k = "probadorBotones", hija = "probador", titulo = L["Botones de objetos"],
-			texto = L["A los lados del modelo, un botón por ranura: un clic oculta esa pieza y otro la vuelve a poner."], buscar = "dressup item buttons, hide items, undress slot" },
-		{ k = "probadorAnimacion", hija = "probador", titulo = L["Control de animación"],
-			texto = L["Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo."], buscar = "dressup animation, animation slider, pause model" },
+	{ k = "marcos", titulo = L["Marcos y barra"], filas = {
+		{ k = "colores", titulo = L["Colores de clase en los marcos"],
+			texto = L["Pinta del color de la clase el fondo del nombre en tu marco y en el del objetivo cuando es un jugador."],
+			buscar = "class colored frames, class colours, unit frames, player frame, target frame" },
+		{ k = "coloresJugador", hija = "colores", titulo = L["En tu marco"], texto = L["Un fondo del color de tu clase bajo tu nombre."], buscar = "player frame" },
+		{ k = "coloresObjetivo", hija = "colores", titulo = L["En el marco del objetivo"],
+			texto = L["Si tu objetivo es un jugador, su fondo toma el color de su clase en lugar del de su reacción."], buscar = "target frame" },
+		{ k = "barrasGrifos", tipo = "desplegable", titulo = L["Grifos"], opciones = function() return {
+				{ valor = "como", texto = L["Como están"] }, { valor = "color", texto = L["Del color del estilo"] }, { valor = "ocultar", texto = L["Ocultos"] } } end,
+			texto = L["Los grifos (o dragones) a los lados de la barra principal. «Del color del estilo» necesita el estilo de las barras; «Ocultos» funciona siempre."],
+			existe = function() return M.Remates() ~= nil end, buscar = "gryphons, wyverns, end caps, action bar art, hide gryphons" },
+		{ k = "barraForma", titulo = L["Avisar si la barra de una forma está vacía"],
+			texto = L["Al cambiar de forma o de actitud, el juego usa otra barra de abajo. Si está vacía, Alfa te avisa una vez y puede llenar sus casillas vacías con las habilidades de esa forma que ya sabes, fuera de combate y sin tocar lo que ya tienes."],
+			existe = function() return M.ClaseConFormas and M.ClaseConFormas() end,
+			buscar = "empty stance bar, form bar, cat form, bear form, stealth bar, action bar disappears, druid, warrior, rogue" },
 	} },
-	{ titulo = L["Cámara"], existe = function() return M.ExisteCVar(M.CVAR_CAMARA) end, filas = {
-		{ k = "camara", titulo = L["Alejar más la cámara"],
-			texto = L["Lleva al máximo la distancia de la cámara (la de Opciones > Controles). Al apagarlo vuelve la que tenías."],
-			buscar = "max camera zoom, camera distance, zoom out" },
+	-- 1.3.7: los números de las recargas (Recargas.lua).
+	{ k = "recargas", titulo = L["Recargas"], filas = {
+		{ k = "recargas", titulo = L["Números en las recargas"],
+			texto = L["Sobre cada botón de tus barras que espera su recarga, cuánto le falta en grande. Usa los números del juego con la letra de Alfa, así siguen en mazmorras."],
+			buscar = "cooldown numbers, cooldown count, omnicc, cooldown text, action bar cooldowns" },
+		{ k = "recargasColor", hija = "recargas", titulo = L["Color según lo que falta"],
+			texto = L["Amarillo los últimos 10 segundos y rojo los últimos 3."], buscar = "cooldown color" },
+		{ k = "recargasDestello", hija = "recargas", titulo = L["Destello al quedar lista"],
+			texto = L["El botón brilla un momento cuando la habilidad vuelve a estar lista (no con la recarga global)."], buscar = "cooldown flash, ready flash, pulse" },
 	} },
-	{ titulo = L["Silenciar sonidos"], filas = {
+	{ k = "estiloChat", titulo = L["Estilo del chat"], filas = {
+		{ k = "chat", titulo = L["Dar al chat el estilo de Alfa"],
+			texto = L["Las ventanas de chat, sus pestañas y la caja para escribir toman el estilo que elijas abajo y cambian con él. Al apagarlo vuelve el chat de siempre, al momento."],
+			buscar = "chat skin, chat style, chat frame, chat tabs, edit box, theme chat" },
+		{ k = "chatEstilo", etiqueta = L["Estilo del chat"], hija = "chat", tipo = "estilo", titulo = L["Estilo"], texto = textoEstilo,
+			buscar = "chat theme, alfa, classic, glass, cristal" },
+		{ k = "chatOpacidad", hija = "chat", tipo = "deslizador", min = 0, max = 1, paso = 0.05, titulo = L["Opacidad del fondo"],
+			texto = L["Cuánto se ve el fondo de las ventanas de chat; en cero solo queda el borde."], buscar = "chat background opacity, alpha" },
+		{ k = "chatPestanas", hija = "chat", titulo = L["Pestañas con el estilo"],
+			texto = L["Las pestañas toman la letra y los colores del estilo; la elegida lleva la línea de acento. En Clásico WoW quedan las del juego."], buscar = "chat tabs" },
+		{ k = "chatEscribir", hija = "chat", titulo = L["Caja para escribir con el estilo"],
+			texto = L["La caja donde escribes toma el estilo, con el borde de acento mientras escribes. En Clásico WoW queda la del juego."], buscar = "chat edit box, input box" },
+		{ k = "chatLetra", hija = "chat", titulo = L["Letra del estilo"],
+			texto = L["El chat usa la letra de Alfa (la de Ajustes > Apariencia). El tamaño se sigue cambiando en el menú de la pestaña."], buscar = "chat font" },
+		{ k = "chatBotones", hija = "chat", titulo = L["Ocultar los botones del chat"],
+			texto = L["Quita la columna de botones junto al chat (menú, canales y voz). Los comandos como /s, /g o /canal siguen igual."], buscar = "hide chat buttons, chat menu button" },
+	} },
+	{ k = "estiloBarras", titulo = L["Estilo de las barras"], filas = {
+		{ k = "barras", titulo = L["Dar a las barras el estilo de Alfa"],
+			texto = L["La barra de acción, las barras extra, la de experiencia, el menú y las bolsas toman el estilo que elijas. Solo cambia su aspecto, fuera de combate; al apagarlo vuelven las del juego."],
+			buscar = "action bar skin, action bars style, main menu bar, buttons skin, xp bar, micro menu, bags bar" },
+		{ k = "barrasEstilo", etiqueta = L["Estilo de las barras"], hija = "barras", tipo = "estilo", titulo = L["Estilo"], texto = textoEstilo,
+			buscar = "action bar theme, alfa, classic, glass, cristal" },
+		{ k = "barrasBotones", hija = "barras", titulo = L["Botones con el estilo"],
+			texto = L["Cada botón de acción con el borde y el fondo del estilo, el ícono cuadrado y la letra de Alfa en la tecla y la cuenta."], buscar = "action button border, hotkey font, empty slot" },
+		{ k = "barrasExperiencia", hija = "barras", titulo = L["Experiencia y reputación"],
+			texto = L["El marco de las barras de experiencia y reputación; el relleno conserva sus colores."], buscar = "xp bar, experience bar, reputation bar" },
+		{ k = "barrasMenu", hija = "barras", titulo = L["Menú y bolsas"],
+			texto = L["El marco del menú del juego y de las bolsas, abajo a la derecha."], buscar = "micro menu, bags bar, bag buttons" },
+	} },
+	{ k = "sonidos", titulo = L["Silenciar sonidos"], filas = {
 		{ k = "silenciarErrores", titulo = L["Voces de error"],
 			texto = L["Tu personaje deja de decir \"No tengo suficiente maná\", \"Eso todavía no está listo\" y parecidas. El texto rojo sigue."],
 			existe = function() return M.ExisteCVar(cvarDe("silenciarErrores")) end, buscar = "mute error speech, vocal errors, not enough mana" },
@@ -229,6 +216,25 @@ local GRUPOS = {
 			texto = L["Para quien sabe el número de un sonido del juego: /alfa silenciar <número> lo calla y /alfa silenciar quitar <número> lo devuelve."],
 			boton = { texto = L["Ver tu lista"], alClic = function() M.MostrarListaSonidos() end },
 			buscar = "mute custom sounds, mute sound file, filedataid" },
+	} },
+	{ k = "camara", titulo = L["Cámara"], existe = function() return M.ExisteCVar(M.CVAR_CAMARA) end, filas = {
+		{ k = "camara", titulo = L["Alejar más la cámara"],
+			texto = L["Lleva al máximo la distancia de la cámara (la de Opciones > Controles). Al apagarlo vuelve la que tenías."],
+			buscar = "max camera zoom, camera distance, zoom out" },
+	} },
+	{ k = "probador", titulo = L["Probador"], existe = function() return M.HayProbador() end, filas = {
+		{ k = "probador", titulo = L["Mejorar el probador"], texto = L["Enciende los cambios de abajo en el probador (Ctrl + clic en un objeto)."],
+			buscar = "enhance dressup, dressing room, dress up" },
+		{ k = "probadorBotones", hija = "probador", titulo = L["Botones de objetos"],
+			texto = L["A los lados del modelo, un botón por ranura: un clic oculta esa pieza y otro la vuelve a poner."], buscar = "dressup item buttons, hide items, undress slot" },
+		{ k = "probadorAnimacion", hija = "probador", titulo = L["Control de animación"],
+			texto = L["Abajo del modelo, elige lo que hace tu personaje (caminar, bailar, saludar…) y páusalo."], buscar = "dressup animation, animation slider, pause model" },
+	} },
+	{ k = "viajes", titulo = L["Viajes"], filas = {
+		{ k = "vueloParada", titulo = L["Mostrar la siguiente parada"],
+			texto = L["En un vuelo con escalas, una línea bajo el temporizador dice dónde es la siguiente parada y cuánto falta para llegar. Necesita el temporizador de vuelo encendido."],
+			activa = function() return N.Ajuste("maps.flightTimer") and true or false end,
+			buscar = "flight bar, next stop, next hop, taxi, flight path" },
 	} },
 }
 
@@ -277,10 +283,14 @@ end
 -- misiones automáticas, en Ajustes > Misiones: un enlace allá.
 local masCalidad = { texto = L["Misiones automáticas"], alClic = function() N.Abrir("questing") end }
 
+-- 1.5.6 (ECO-B11): la tarjeta de las recomendadas deja de pedir si dices
+-- «No, gracias» (antes seguía con «1 de 5» aunque las apagaras a propósito).
+local function decidido() return N.Datos(ID).recomendadasNo == true end
+
 local function estado()
 	local lista, apagadas = recomendadas()
 	local n = cuantasEncendidas()
-	if apagadas > 0 then
+	if apagadas > 0 and not decidido() then
 		return {
 			icono = "ic-comodidades", tono = "acento",
 			titulo = L["Enciende las comodidades recomendadas"],
@@ -289,7 +299,10 @@ local function estado()
 			accion = { texto = L["Encender las recomendadas"], icono = "ic-exito", alClic = function()
 				for _, k in ipairs(lista) do N.Set(ID, k, true) end
 			end },
-			secundaria = masCalidad,
+			secundaria = { texto = L["No, gracias"], alClic = function()
+				N.Datos(ID).recomendadasNo = true
+				if M.vista then N.RehacerPagina(M.vista) end
+			end },
 		}
 	end
 	return {
@@ -302,6 +315,31 @@ local function estado()
 			alClic = function() N.Set(ID, "info", true) end } or nil,
 		secundaria = masCalidad,
 	}
+end
+
+-- 1.5.6 (L6): los grupos abiertos (por su clave), de la cuenta.
+local function abiertos()
+	local d = N.Datos(ID)
+	if type(d.abiertos) ~= "table" then d.abiertos = {} end
+	return d.abiertos
+end
+function M.GrupoAbierto(k) return abiertos()[k] == true end
+function M.AbrirGrupo(k, si)
+	if si == nil then si = not M.GrupoAbierto(k) end
+	abiertos()[k] = si and true or nil
+	if M.vista then N.RehacerPagina(M.vista) end
+end
+
+-- Cuántas de un grupo están encendidas (las principales, no las hijas). -> encendidas, total
+local function cuentaGrupo(g)
+	local n, total = 0, 0
+	for _, f in ipairs(g.filas) do
+		if not f.hija and not f.tipo and existe(f) then
+			total = total + 1
+			if M.Get(f.k) then n = n + 1 end
+		end
+	end
+	return n, total
 end
 
 local function fila(g, f)
@@ -354,13 +392,20 @@ local function construir(view)
 		for _, x in ipairs(ui.grupos) do
 			local visible = 0
 			local delGrupo = not x.g.existe or existe(x.g)
+			-- 1.5.6 (L6): plegado, solo su encabezado (nombre, cuántas encendidas y «Ver»).
+			local abierto = M.GrupoAbierto(x.g.k)
 			for _, e in ipairs(x.ga.filasDe) do
 				local hay = delGrupo and existe(e.f)
 				-- Los textos que dependen de otro ajuste (la ruta) se leen otra vez.
 				if type(e.f.texto) == "function" then e.fila.alfaDatos.texto = e.f.texto() end
-				K.Mostrar(e.fila, hay)
+				K.Mostrar(e.fila, hay and abierto)
 				if hay then visible = visible + 1 end
 			end
+			local n, total = cuentaGrupo(x.g)
+			local k = x.g.k
+			x.ga.Seccion:Set(x.g.titulo, { cuenta = total > 0 and format(L["%d de %d"], n, total) or nil,
+				enlace = { texto = abierto and L["Ocultar"] or L["Ver"], alClic = function() M.AbrirGrupo(k) end } })
+			x.ga.Panel:SetShown(abierto and true or false)
 			x.ga:Refrescar()
 			K.Mostrar(x.ga, visible > 0)
 		end
@@ -370,6 +415,8 @@ local function construir(view)
 		-- este cliente: probador, CVars, formas de tu clase) va en la firma.
 		firma = function()
 			local partes = {}
+			for k in pairs(abiertos()) do partes[#partes + 1] = k end
+			table.sort(partes)
 			for _, x in ipairs(ui.grupos) do
 				partes[#partes + 1] = (not x.g.existe or existe(x.g)) and "1" or "0"
 				for _, e in ipairs(x.ga.filasDe) do partes[#partes + 1] = existe(e.f) and "1" or "0" end

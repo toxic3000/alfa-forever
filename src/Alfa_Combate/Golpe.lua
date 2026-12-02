@@ -61,7 +61,7 @@ end
 
 local function crear()
 	if f then return f end
-	f = M.Marco("Golpe", L["Barra de golpe"], ANCHO, 3 * ALTO + 2 * GAP, { "CENTER", "CENTER", 0, -222 })
+	f = M.Marco("Golpe", L["Barra de golpe"], ANCHO, 3 * ALTO + 2 * GAP, { "CENTER", "CENTER", 0, -236 }) -- 1.5.6 (N5): bajo la línea del porqué de la rotación (antes, encima)
 	f.Barras = { [0] = barra(0), [1] = barra(1), [2] = barra(2) }
 	f:Hide()
 	return f

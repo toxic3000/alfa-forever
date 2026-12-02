@@ -1,0 +1,12 @@
+{
+ "¿Recargar la interfaz?": "Recarregar a interface?",
+ "El juego vuelve a cargar tus addons y verás la pantalla de carga unos segundos. Tus ajustes y tu avance se quedan como están.": "O jogo recarrega seus addons e você verá a tela de carregamento por alguns segundos. Suas configurações e seu progresso continuam como estão.",
+ "%d falla en silencio": "%d falha silenciosa",
+ "%d fallas en silencio": "%d falhas silenciosas",
+ "%d bloqueo del juego": "%d ação bloqueada pelo jogo",
+ "%d bloqueos del juego": "%d ações bloqueadas pelo jogo",
+ "Las fallas en silencio son cosas que Alfa intentó y no salieron (no te avisó para no interrumpirte); los bloqueos, lo que el juego no le dejó hacer. Las dos le sirven a Toxic para arreglarlo.": "Falhas silenciosas são coisas que o Alfa tentou e não deram certo (ele não te avisou para não te interromper); os bloqueios são o que o jogo não deixou ele fazer. Os dois ajudam o Toxic a consertar.",
+ "Tus últimas entradas, medidas por el juego:": "Suas últimas entradas, medidas pelo jogo:",
+ "%s · Alfa %s: tardó %d ms en cargar y %d ms en arrancar": "%s · Alfa %s: levou %d ms para carregar e %d ms para iniciar",
+ "su momento más pesado: %d ms (%s); %d momentos de más de 50 ms": "seu momento mais pesado: %d ms (%s); %d momentos acima de 50 ms"
+}

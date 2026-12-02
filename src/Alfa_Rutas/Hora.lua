@@ -7,9 +7,14 @@
 --       cerrarlas; si no, recoger misiones nuevas.
 --   Hora.PendientesEnZona() -> n   misiones de tu registro sin terminar, bajo
 --       el encabezado de tu zona (el registro del juego las agrupa por zona)
---   Hora.Estimado() -> minutos | nil   lo que te falta de tu guía: los pasos
---       que quedan por lo que tardas en cada uno (nil con menos de 5 medidas)
---   Hora.Muestra(segundos)   una medida más del ritmo (lo usa el banco)
+--   Hora.Estimado() -> minutos, deCaza | nil   lo que te falta de tu guía.
+--       1.5.6 (G4): en una guía de nivel generada, los segundos que el generador
+--       planeó para cada paso que falta (AlfaGuia.Segundos) por tu factor (lo que
+--       tardas de verdad ÷ lo planeado, Hora.Factor); deCaza = cuánto de eso es
+--       «Llega a nivel». En otra guía, los pasos que quedan por lo que tardas en
+--       cada uno (nil con menos de 5 medidas).
+--   Hora.Factor() -> factor, medidas   (1 con menos de 5 medidas)
+--   Hora.Muestra(segundos, planeados?)   una medida más del ritmo (lo usa el banco)
 --
 -- El ritmo se mide solo: cada vez que el paso vivo de tu guía avanza (no al
 -- mirar otro paso ni al omitir uno), el tiempo desde el paso anterior. Más de
@@ -28,6 +33,7 @@ local AFK = 900       -- segundos: más que esto entre dos pasos no cuenta
 local MIN_MEDIDAS = 5 -- con menos, no se estima
 local MAX_SALTO = 3   -- un avance de más pasos de golpe no es un paso hecho
 local PESO = 0.15     -- cuánto pesa una medida nueva (cuando ya hay varias)
+local FACTOR_MIN, FACTOR_MAX = 0.5, 3 -- (1.5.6) tu ritmo contra el plan, entre estos
 
 local function G() return M.Guia end
 
@@ -245,16 +251,35 @@ H.Ritmo = ritmo
 
 local ultima -- la última medida, para quitarla si fue un paso omitido
 
-function H.Muestra(seg)
+-- (1.5.6, G4: con `plan`, los segundos que el generador planeó para ese paso: también
+-- se mueve tu factor, lo real contra lo planeado)
+function H.Muestra(seg, plan)
 	seg = M.num(seg, nil)
 	if not seg or seg < 0 or seg > AFK then return false end
 	local r = ritmo()
-	ultima = { t = GetTime(), prom = r.prom, n = r.n }
+	ultima = { t = GetTime(), prom = r.prom, n = r.n, sr = r.sr, sp = r.sp, fn = r.fn }
 	-- Las primeras, un promedio simple; después, la nueva pesa poco.
 	local peso = max(1 / (r.n + 1), PESO)
 	r.prom = r.prom + (seg - r.prom) * peso
 	r.n = min(r.n + 1, 9999)
+	plan = M.num(plan, nil)
+	if plan and plan > 0 then
+		local fn = M.num(r.fn, 0)
+		local pf = max(1 / (fn + 1), PESO)
+		r.sr = M.num(r.sr, 0) + (seg - M.num(r.sr, 0)) * pf
+		r.sp = M.num(r.sp, 0) + (plan - M.num(r.sp, 0)) * pf
+		r.fn = min(fn + 1, 9999)
+	end
 	return true
+end
+
+-- 1.5.6 (G4): tu factor contra el plan (lo que tardas de verdad ÷ lo que el generador
+-- planeó, en los pasos que ya mediste). -> factor, medidas (1 con menos de MIN_MEDIDAS)
+function H.Factor()
+	local r = ritmo()
+	local n, sr, sp = M.num(r.fn, 0), M.num(r.sr, 0), M.num(r.sp, 0)
+	if n < MIN_MEDIDAS or sp <= 0 or sr <= 0 then return 1, n end
+	return max(FACTOR_MIN, min(FACTOR_MAX, sr / sp)), n
 end
 
 -- 1.3.7: el tiempo en vuelo (grifo, barco), ausente o en la subasta no es
@@ -311,7 +336,17 @@ local function alCambiarPaso()
 	if marca and marca.guia == id and vivo > marca.paso and omitidoEn ~= ahora then
 		local pasos = vivo - marca.paso
 		local fuera = H.Pausa() - (marca.p or H.Pausa())
-		if pasos <= MAX_SALTO then H.Muestra(max(0, ahora - marca.t - fuera) / pasos) end
+		if pasos <= MAX_SALTO then
+			-- 1.5.6 (G4): lo que el plan le daba a esos pasos (si la guía lo trae)
+			local seg = G().Segundos and G().Segundos(id)
+			local plan
+			if seg then
+				plan = 0
+				for i = marca.paso, vivo - 1 do plan = plan + (seg[i] or 0) end
+				plan = plan / pasos
+			end
+			H.Muestra(max(0, ahora - marca.t - fuera) / pasos, plan)
+		end
 	end
 	if not marca or marca.guia ~= id or vivo ~= marca.paso then
 		marca = { guia = id, paso = vivo, t = ahora, p = H.Pausa() }
@@ -329,6 +364,7 @@ function H.AlOmitir()
 	if ultima and ultima.t == omitidoEn then
 		local r = ritmo()
 		r.prom, r.n = ultima.prom, ultima.n
+		r.sr, r.sp, r.fn = ultima.sr, ultima.sp, ultima.fn
 	end
 	ultima = nil
 end
@@ -338,9 +374,20 @@ N.Escuchar("ALFA_GUIA_OMITIDO", function() H.AlOmitir() end)
 -- Biblioteca, 96). -> minutos | nil (pocas medidas)
 -- 1.5.5 (PL4): con `id` de una guía de oficio ya armada, lo que te falta de ella
 -- (OficiosGuia.Estimado), no sus pasos por tu ritmo.
-function H.EstimadoPasos(pasos, id)
+-- 1.5.6 (G4): con `id` de una guía de nivel generada, lo que el generador planeó para ella
+-- (AlfaGuia.Ficha(id).minutos; si ya la empezaste, la parte de `pasos` de `total`) por tu
+-- factor; antes, sus pasos por tu ritmo medio, que en 40-60 se quedaba 5-7 veces corto
+-- (no contaba la caza).
+function H.EstimadoPasos(pasos, id, total)
 	local Of = M.OficiosGuia
 	if id and Of and Of.LineaDe and Of.LineaDe(id) then return Of.Estimado and Of.Estimado(id) or nil end
+	local f = id and G().Ficha and G().Ficha(id)
+	local planeado = f and M.num(f.minutos, 0) or 0
+	if planeado > 0 then
+		pasos, total = M.num(pasos, 0), M.num(total, 0)
+		if total > 0 and pasos > 0 and pasos < total then planeado = planeado * pasos / total end
+		return max(1, floor(planeado * H.Factor() + 0.5))
+	end
 	local r = ritmo()
 	pasos = M.num(pasos, 0)
 	if r.n < MIN_MEDIDAS or r.prom <= 0 or pasos <= 0 then return nil end
@@ -358,6 +405,14 @@ function H.Estimado()
 		local Of = M.OficiosGuia
 		return Of and Of.Estimado and Of.Estimado(g.id) or nil
 	end
+	-- 1.5.6 (G4): lo planeado de cada paso que falta, por tu factor
+	local seg = G().Segundos and G().Segundos(g.id)
+	if seg then
+		local falta, caza = H.Planeado(g, seg)
+		if not falta or falta <= 0 then return nil end
+		local f = H.Factor()
+		return max(1, floor(falta * f / 60 + 0.5)), caza > 0 and max(1, floor(caza * f / 60 + 0.5)) or 0
+	end
 	local r = ritmo()
 	if r.n < MIN_MEDIDAS or r.prom <= 0 then return nil end
 	local ok, hechos, todos = pcall(G().Avance)
@@ -365,6 +420,28 @@ function H.Estimado()
 	local quedan = M.num(todos, 0) - M.num(hechos, 0)
 	if quedan <= 0 then return nil end
 	return max(1, floor(quedan * r.prom / 60 + 0.5))
+end
+
+-- 1.5.6 (G4): los segundos planeados de los pasos que te faltan (el vivo y los
+-- pendientes) y cuántos de ellos son de caza. Se guarda por evaluación de la guía.
+local planCache = { id = nil, gen = nil }
+function H.Planeado(g, seg)
+	local P = M.GuiaP
+	local gen = P and P.ev and P.ev.gen
+	if planCache.id == g.id and planCache.gen == gen and gen ~= nil then return planCache.falta, planCache.caza end
+	local falta, caza = 0, 0
+	local Gu = G()
+	for i, paso in ipairs(g.pasos or {}) do
+		local e = Gu.EstadoPaso(i)
+		if e == "vivo" or e == "pendiente" then
+			local s = seg[i] or 0
+			falta = falta + s
+			local o = paso.objetivos and paso.objetivos[1]
+			if o and o.tipo == "subir" then caza = caza + s end
+		end
+	end
+	planCache.id, planCache.gen, planCache.falta, planCache.caza = g.id, P and P.ev and P.ev.gen, falta, caza
+	return falta, caza
 end
 
 -- 1.5.5 (PL4): el % de una guía de oficio, por tu habilidad (236 de 300 → 78 %), no por

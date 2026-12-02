@@ -1,0 +1,14 @@
+{
+  "Caza aquí hasta nivel %d": "여기서 %d레벨까지 사냥",
+  "Estás en la Isla Zephras: termina aquí tus misiones. La guía sigue cuando salgas de la isla.": "제프라스 섬에 있어요: 여기서 퀘스트를 마치세요. 섬을 떠나면 가이드가 이어져요.",
+  "Te puse al día": "최신 상태로 맞췄어요",
+  "Salté %d paso que hiciste por otro camino o que ya no puedes hacer en esta guía.": "다른 방법으로 했거나 이 가이드에서 더 할 수 없는 단계 %d개를 건너뛰었어요.",
+  "Salté %d pasos que hiciste por otro camino o que ya no puedes hacer en esta guía.": "다른 방법으로 했거나 이 가이드에서 더 할 수 없는 단계 %d개를 건너뛰었어요.",
+  "Ponerte al día": "진행 상황 맞추기",
+  "Tu guía ya está al día: todo lo que sigue lo puedes hacer.": "가이드가 이미 최신 상태예요: 다음 단계는 모두 할 수 있어요.",
+  "¿Te pongo al día?": "진행 상황을 맞춰 드릴까요?",
+  "%d paso de esta guía ya no lo puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Lo salto por ti y puedes deshacerlo.": "이 가이드에서 더 할 수 없는 단계가 %d개 있어요(다른 방법으로 했거나 더 이상 경험치를 주지 않는 퀘스트). 대신 건너뛰고, 되돌릴 수도 있어요.",
+  "%d pasos de esta guía ya no los puedes hacer (misiones que hiciste por otro camino o que ya no te dan experiencia). Los salto por ti y puedes deshacerlo.": "이 가이드에서 더 할 수 없는 단계가 %d개 있어요(다른 방법으로 했거나 더 이상 경험치를 주지 않는 퀘스트). 대신 건너뛰고, 되돌릴 수도 있어요.",
+  "Ponerme al día": "진행 상황 맞춰 줘",
+  "Deshacer «Ponerte al día»": "「진행 상황 맞추기」 되돌리기"
+}

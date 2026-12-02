@@ -1,0 +1,17 @@
+{
+  "%s, %d vencidos.": "%s，已擊敗 %d 個。",
+  "Alfa aprende sus jefes al pelear con ellos.": "你與首領交戰時，Alfa 會記住它們。",
+  "Te falta: %s.": "你還缺：%s。",
+  "reparar tu equipo": "修理裝備",
+  "agua": "水",
+  "munición": "彈藥",
+  "componentes": "施法材料",
+  "espacio en las bolsas": "背包空間",
+  "Alfa aprendió %s de %s": "Alfa 學會了 %s（%s）",
+  "La próxima vez te enseña su orden, su lugar en el mapa y lo que sueltan.": "下次會告訴你它們的順序、在地圖上的位置和掉落。",
+  "la manada": "狼群",
+  "Lo que Alfa le vio soltar en tus vueltas y las de tu manada.": "Alfa 在你和你的狼群的副本中看到它掉落的東西。",
+  "Primero revive: tu grupo puede seguir adentro.": "先復活：你的隊伍可能還在裡面。",
+  "Alguien de tu grupo sigue adentro: se puede reiniciar cuando todos salgan.": "隊伍裡還有人在裡面：等所有人出來後才能重置。",
+  "Y %s de %s de Forever.": "還有 %s（來自 Forever 的 %s）。"
+}

@@ -110,6 +110,9 @@ for _, g in ipairs({
 	"talentos talents builds",
 	"curacion curar heal healing sanar",
 	"recoleccion recolectar minar mineria herboristeria gathering",
+	-- 1.5.6: la pestaña «Mercaderes» de Comodidades se fue; quien la busca llega a
+	-- «Comerciantes y bolsas».
+	"comerciantes comerciante mercaderes mercader vendedores vendedor vendors merchants",
 }) do
 	local grupo = {}
 	for w in gmatch(g, "%S+") do grupo[#grupo + 1] = w end

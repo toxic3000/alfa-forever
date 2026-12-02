@@ -219,6 +219,21 @@ local function protegerEnComodidades()
 	local C = rawget(_G, "AlfaComodidades")
 	if type(C) ~= "table" or type(C.Proteger) ~= "function" then return false end
 	C.Proteger("mision", function(id)
+		-- 1.5.6 (ECO-A1): al vender nunca se arma el índice de los datos de un
+		-- jalón (~200 ms con el primer comerciante de la sesión): si aún no está,
+		-- se pide en lotes para después (AlfaDatos.PrepararIndices) y por ahora
+		-- no protege. La venta ya cuida lo de misión (el juego lo marca) y lo que
+		-- pide tu bitácora (Alfa_Comodidades/Mercader.lua).
+		local v = pide[tonumber(id) or 0]
+		if v == nil then
+			local AD = rawget(_G, "AlfaDatos")
+			if type(AD) == "table" and type(AD.IndicesListos) == "function" and not AD.IndicesListos() then
+				if not M.EnCombate() and type(AD.PrepararIndices) == "function" and type(AD.Listo) == "function" and AD.Listo() then
+					pcall(AD.PrepararIndices)
+				end
+				return nil
+			end
+		end
 		local ok, q = pcall(Pm.PideMision, id)
 		return ok and q and "mision" or nil
 	end)

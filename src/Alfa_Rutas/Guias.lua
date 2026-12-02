@@ -521,7 +521,9 @@ local function marcarUsadas()
 	if p.activa then G.Usada(G.IdRuta(p.activa)) end
 end
 G.MarcarUsadas = marcarUsadas
-if N.AlConectar then N.AlConectar(function() N.Despues(5, function() pcall(marcarUsadas) end) end) end
+-- 1.5.6 (R4, integración): a los 7 s, no a los 5: a los 5 s cargan los datos de Alfa (Motor.lua,
+-- G.DATOS_S) y caían en el mismo cuadro (21 ms juntos).
+if N.AlConectar then N.AlConectar(function() N.Despues(7, function() pcall(marcarUsadas) end) end) end
 if N.Escuchar then N.Escuchar("ALFA_GUIA", function() pcall(marcarUsadas) end) end
 
 local function alCargar(_, nombre)

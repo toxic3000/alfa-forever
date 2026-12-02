@@ -451,6 +451,9 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 end)
 
 N.Escuchar("CODEX_LOADED", function() if actual then actual.porNpc = {} end end)
+-- 1.5.6 (F4): Alfa aprendió un jefe de esta mazmorra (Aprender.lua): el índice se rehace
+-- la próxima vez que haga falta (fuera de combate).
+D.AlCambiar(function(que) if que == "jefes" and actual and not enCombate() then actual = nil end end)
 
 N.Escuchar("SETTING_CHANGED", function(path)
 	if path == ID .. ".enVivo" and not activa() then Ev.Ocultar() end

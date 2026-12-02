@@ -2,7 +2,7 @@
 --
 -- Un solo botón, «Acomodar», que hace lo que toca donde estás:
 --   * con un comerciante abierto, vende la chatarra (Sugerencias.lua,
---     S.VenderChatarra: la regla del motor, por lotes);
+--     S.VenderChatarra; 1.5.6: con la única venta de Alfa, M.Vender);
 --   * con un banquero, guarda tus materiales en el banco (Banco.lua,
 --     «Todos los materiales», por lotes y contando lo que cabe).
 -- Siempre tras el clic del jugador, nunca en combate y nunca solo; otro clic
@@ -24,12 +24,20 @@ local function encendido() return M.Get("acomodar") ~= false end
 local suyo -- 1.3.2: la tanda que empezó «Acomodar» ("vender" | "depositar")
 
 function Ac.Activo()
-	return M.Lotes.Activo("vender") or M.Lotes.Activo("depositar")
+	return M.Vendiendo() or M.Lotes.Activo("depositar")
 end
 
 -- 1.3.2: la tanda de «Acomodar» en curso: -> nombre, hechos, total | nil
 -- (Depositar, desde su propio botón, no cuenta aquí: ese ya dice su avance).
 function Ac.Avance()
+	if suyo == "vender" then
+		if not M.Vendiendo() then
+			suyo = nil
+			return nil
+		end
+		local hechos, total = M.AvanceVenta()
+		return suyo, hechos, total
+	end
 	if not (suyo and M.Lotes.Activo(suyo)) then
 		suyo = nil
 		return nil
@@ -64,7 +72,7 @@ end
 
 -- -> true si empezó (o detuvo lo que corría)
 function Ac.Hacer()
-	if M.Lotes.Activo("vender") then M.Sugerencias.VenderChatarra() return true end
+	if M.Vendiendo() then M.Sugerencias.VenderChatarra() return true end
 	if M.Lotes.Activo("depositar") then M.Banco.Depositar() return true end
 	if M.EnCombate() then
 		N.Imprimir(L["Se puede al salir de combate."])
@@ -73,7 +81,7 @@ function Ac.Hacer()
 	local que = Ac.Que()
 	if que == "vender" then
 		M.Sugerencias.VenderChatarra()
-		suyo = M.Lotes.Activo("vender") and "vender" or nil
+		suyo = M.Vendiendo() and "vender" or nil
 		M.Avisar("LOTE", "vender")
 		return true
 	elseif que == "banco" then

@@ -50,7 +50,7 @@ function Vc.Cercano()
 	if not (Ds and Ds.Vuelos and Ds.Zona and C and type(C.PosicionJugador) == "function") then return nil end
 	local zona = Ds.Zona()
 	if not zona then return nil end
-	local ok, c, wx, wy = pcall(C.PosicionJugador)
+	local ok, c, wx, wy = pcall(M.MiMundo) -- (1.5.6, R8: una vez por cuadro)
 	c, wx, wy = ok and num(c), ok and num(wx), ok and num(wy)
 	if not (c and wx and wy) then return nil end
 	local mejor

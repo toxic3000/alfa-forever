@@ -39,9 +39,12 @@ if hayMundo() then
 			icono = (R.IconoTipo(tipo)), activa = N.Get(ID, tipo) ~= false,
 			-- En el mapa continuo, desde que se ven las zonas (MapaMundo.lua).
 			zoom = 4.5,
-			alCambiar = function(activa)
-				-- Se guarda también aquí, para cuando Alfa_Mundo no esté.
-				N.Set(ID, tipo, activa and true or false)
+			alCambiar = function(activa, guardada)
+				-- Se guarda también aquí, para cuando Alfa_Mundo no esté. 1.5.6 (B1): lo que
+				-- ELEGISTE, no lo que deja ver el modo limpio del mapa (antes «Limpiar mapa»
+				-- dejaba este ajuste en false y el minimapa se quedaba sin nodos).
+				if guardada == nil then guardada = activa end
+				N.Set(ID, tipo, guardada and true or false)
 				R.Refiltrar()
 			end,
 		})
@@ -55,15 +58,19 @@ if hayMundo() then
 	end
 end
 
--- Encender o apagar un tipo: con Alfa_Mundo, en su capa.
+-- Encender o apagar un tipo: con Alfa_Mundo, en su capa. 1.5.6 (B1): es tu
+-- elección (GuardarCapa), la misma para el mapa y el minimapa; el modo limpio
+-- solo la esconde del mapa.
 local function ponerTipo(tipo, valor)
 	if valor == nil then valor = true end
-	if R.mundo and type(AlfaMundo) == "table" and type(AlfaMundo.ActivarCapa) == "function" then
-		pcall(AlfaMundo.ActivarCapa, "recoleccion." .. tipo, valor)
+	if R.mundo and type(AlfaMundo) == "table" then
+		local poner = AlfaMundo.GuardarCapa or AlfaMundo.ActivarCapa
+		if type(poner) == "function" then pcall(poner, "recoleccion." .. tipo, valor) end
 	end
 	N.Set(ID, tipo, valor and true or false)
 	R.Refiltrar()
 end
+R.PonerTipo = ponerTipo -- (el interruptor de cada tipo en la página; también para el banco)
 
 ---------------------------------------------------------------------------
 -- Ajustes y su búsqueda (la ventana de Alfa los encuentra por su nombre)
@@ -114,7 +121,7 @@ local BUSCAR = {
 for _, tipo in ipairs(M.TIPOS) do
 	BUSCAR[#BUSCAR + 1] = buscable("toggle", tipo, R.NombreTipo(tipo), nil, {
 		search = "capas, layers, nodos, " .. tipo,
-		get = function() return R.TipoActivo(tipo) end,
+		get = function() return R.TipoElegido(tipo) end,
 		set = function(v) ponerTipo(tipo, v) end,
 	})
 end
@@ -593,7 +600,7 @@ local function interruptorTipo(tipo)
 	return function(fila)
 		-- Su ajuste (recoleccion.<tipo>) copia la capa de Mundo; manda la capa.
 		local s = K.Interruptor(fila, { clave = clave(tipo), alCambiar = function(v) ponerTipo(tipo, v) end })
-		function s:Leer() self:SetValor(R.TipoActivo(tipo)) end
+		function s:Leer() self:SetValor(R.TipoElegido(tipo)) end
 		s:Leer()
 		return s
 	end

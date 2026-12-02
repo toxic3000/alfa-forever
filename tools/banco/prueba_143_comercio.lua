@@ -501,8 +501,10 @@ PASO("51. Vender los grises y reparar con un clic, con resumen", function()
     TIEMPO(1)
     REVISA(#vendidos == 1 and vendidos[1] == 2934, "no vendió solo el gris (vendió " .. #vendidos .. ")")
     REVISA(reparado, "no reparó")
-    local h = avisoCon("comercio.grisesHecho")
-    REVISA(h and tostring(h.texto):find("Repar", 1, true) and tostring(h.titulo) ~= "", "no salió el resumen de lo que ganaste y pagaste")
+    -- 1.5.6 (L1/N10): la venta es la única de Alfa: una línea en el chat con lo vendido y lo reparado.
+    local CA = rawget(_G, "AlfaComodidades")
+    local linea = CA and CA.LineaVenta and Co.Grises.ultimo and CA.LineaVenta(Co.Grises.ultimo) or ""
+    REVISA(linea:find("Repar", 1, true) and linea:find("Vend", 1, true), "no salió el resumen de lo que ganaste y pagaste: " .. linea)
     -- Con Alfa haciéndolo solo, no se ofrece nada.
     solas(nil)
     bolsas[0][1] = { itemID = 2934, quality = 0, stackCount = 1 }

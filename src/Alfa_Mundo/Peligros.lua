@@ -209,7 +209,8 @@ local function paso()
 	if not D then armando = nil return end
 	-- 1.5.0 (rendimiento): solo pinta en un mapa; con los dos cerrados se pausa
 	-- y sigue al abrir uno (Indexar). Antes seguía detrás de lo que abrías después.
-	if M.MapaAbierto and not M.MapaAbierto() then b.pausado = true return end
+	-- 1.5.6 (R5): salvo el que se arma en un rato libre (b.libre: Marcas.lua, Mc.PrepararEnLibre).
+	if not b.libre and M.MapaAbierto and not M.MapaAbierto() then b.pausado = true return end
 	if InCombatLockdown and InCombatLockdown() then
 		N.FueraDeCombate("mundo.peligros", function() N.Despues(0, paso) end)
 		return
@@ -218,6 +219,23 @@ local function paso()
 	-- del mapa tomaba sus 3 ms aparte (tres a la vez: 9 ms más lo demás).
 	local Tr = N.Tarea
 	local t0 = Tr and Tr.Abrir and Tr.Abrir() or reloj()
+	-- 1.5.6 (R5): los ids de todos los PNJ se leen por partes (AD.PrepararIds): leerlos de
+	-- una vez era el tirón de 11 ms de la primera apertura del mapa.
+	if not b.ids then
+		local sigue = function() return (not (Tr and Tr.Sigue) or Tr.Sigue(t0)) and reloj() - t0 < PRESUPUESTO_MS end
+		if D.PrepararIds and not D.PrepararIds("pnj", sigue) then
+			if Tr and Tr.Cerrar then Tr.Cerrar(t0) end
+			N.Despues(0, paso)
+			return
+		end
+		-- (AlfaDatos.Ids: la lista misma, de solo lectura, sin copiarla; si no, una copia)
+		local ids = D.Ids and D.Ids("pnj")
+		if type(ids) ~= "table" then
+			ids = {}
+			D.Cada("pnj", function(id) ids[#ids + 1] = id end)
+		end
+		b.ids = ids
+	end
 	while b.i <= #b.ids do
 		local id = b.ids[b.i]
 		local ok, n = pcall(deDatos, D, id)
@@ -240,17 +258,18 @@ local function paso()
 end
 
 -- Arma el índice (una vez, con AlfaDatos ya cargado); `listo` al terminar.
-function Pe.Indexar(listo)
+-- libre (1.5.6, R5): en un rato libre, con los mapas cerrados (no se pausa).
+function Pe.Indexar(listo, libre)
 	if indice then if listo then listo() end return true end
 	if armando then
+		if libre then armando.libre = true end
 		if armando.pausado then armando.pausado = nil N.Despues(0, paso) end
 		return false
 	end
 	local D = datos()
 	if not D then return false end
-	local ids = {}
-	D.Cada("pnj", function(id) ids[#ids + 1] = id end)
-	armando = { ids = ids, i = 1, porZona = {}, raros = {}, listo = listo }
+	-- (los ids se leen en el primer paso, por partes)
+	armando = { i = 1, porZona = {}, raros = {}, listo = listo, libre = libre and true or nil }
 	N.Despues(0, paso)
 	return false
 end

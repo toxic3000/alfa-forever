@@ -32,6 +32,7 @@ Cerrar.lua
 Recoger.lua
 CerrarTodo.lua
 Restablecer.lua
+AlDia.lua
 Hora.lua
 Cadenas.lua
 Grises.lua

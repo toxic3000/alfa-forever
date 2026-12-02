@@ -318,7 +318,7 @@ step("Fin de mazmorra: el tiempo, tus caídas y lo mejor que sacaste", function(
       FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
       RUN_TIMERS(1)
       check(Fm.Corrida() and Fm.Corrida().nombre == "Minas de la Muerte", "no empezó la corrida al entrar")
-      check(Di.Tiene("mazmorra"), "tu primera mazmorra no quedó en tu historia")
+      -- 1.5.6 (N7): «Tu primera mazmorra» se escribe al salir (abajo), no al entrar.
       FIRE_EVENT("PLAYER_DEAD")
       FIRE_EVENT("PLAYER_DEAD")
       local yo = LOOT_ITEM_SELF and LOOT_ITEM_SELF:format("%s") or "Recibes botín: %s."
@@ -339,6 +339,7 @@ step("Fin de mazmorra: el tiempo, tus caídas y lo mejor que sacaste", function(
   check(c and c.texto:find("2 veces", 1, true), "el resumen no dice tus caídas")
   check(c and c.texto:find("Espada azul", 1, true) and not c.texto:find("Hacha", 1, true), "el resumen no dice tu mejor botín (o contó el de otro)")
   check(Fm.Corrida() == nil, "la corrida no terminó")
+  check(Di.Tiene("mazmorra"), "tu primera mazmorra no quedó en tu historia (al salir)")
   local e = Di.Lista()[1]
   check(e and e.clave == "corrida" and Di.Linea(e):find("2 caídas", 1, true), "tu última mazmorra no quedó en tu historia")
 end)

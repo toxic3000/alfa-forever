@@ -80,17 +80,29 @@ step("20. Los filtros de los objetos van primero", function()
   E.Tarea = function(nombre, paso, fin, primero)
     return Tarea(nombre, paso, function(...) orden[#orden + 1] = nombre if fin then return fin(...) end end, primero)
   end
+  -- (1.5.6, R2: el tipo, la ranura y el nivel ya salen en la misma pasada del catálogo de objetos,
+  -- sin tarea «facetas»: lo que cuenta es cuándo la ventana se entera de que están, M.alFacetas)
+  local alFacetas = E.alFacetas
+  E.alFacetas = function(cual, ...)
+    if cual == "lista" then orden[#orden + 1] = "facetas" end
+    if alFacetas then return alFacetas(cual, ...) end
+  end
   E.V.Abrir({ texto = "" })
+  local faltan = 0 -- (los catálogos que aún no estaban cuando los filtros quedaron listos)
   for _ = 1, 400 do
     RUN_TIMERS(1)
-    if E.Cat.Facetas().nivel then break end
+    if E.Cat.Facetas().nivel then
+      for _, t in ipairs(E.TIPOS or {}) do if not E.Cat.Listo(t.clave) then faltan = faltan + 1 end end
+      break
+    end
   end
   E.Tarea = Tarea
+  E.alFacetas = alFacetas
   if E.V.Cerrar then E.V.Cerrar() end
   local pos, ultimoCat = {}, 0
   for i, n in ipairs(orden) do pos[n] = pos[n] or i if n:find("^cat:") then ultimoCat = i end end
   check(E.Cat.Facetas().lista, "los filtros de tipo y ranura no quedaron listos")
-  check(pos.facetas and pos["cat:objeto"] and pos.facetas < ultimoCat,
+  check(pos.facetas and pos["cat:objeto"] and (pos.facetas < ultimoCat or faltan > 0),
     "los filtros de los objetos esperaron a todos los catálogos: " .. table.concat(orden, ", "))
 end)
 

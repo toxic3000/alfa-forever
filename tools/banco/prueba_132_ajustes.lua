@@ -145,8 +145,11 @@ step("Buscador: el grupo que se llama como lo buscado va primero", function()
   check(g[1] and g[1].title:find("Minimapa y coordenadas", 1, true), "«minimapa» no lleva primero a Minimapa y coordenadas: " .. tostring(g[1] and g[1].title))
   g = O.Search("sonido")
   check(g[1] and g[1].title:find("Estilo y sonido", 1, true), "«sonido» no lleva primero a Estilo y sonido: " .. tostring(g[1] and g[1].title))
+  -- (1.5.6: la pestaña «Mercaderes» se fue; quien la busca llega a «Comerciantes y bolsas»)
   g = O.Search("mercaderes")
-  check(g[1] and g[1].title:find("Mercaderes", 1, true), "«mercaderes» no lleva primero a su pestaña: " .. tostring(g[1] and g[1].title))
+  local hay = false
+  for i = 1, 2 do if g[i] and g[i].title:find("Comerciantes y bolsas", 1, true) then hay = true end end
+  check(hay, "«mercaderes» no lleva a Comodidades › Comerciantes y bolsas: " .. tostring(g[1] and g[1].title))
 end)
 
 step("Buscador: unos pocos por grupo, con «N más»", function()
@@ -193,11 +196,20 @@ step("Sencillo: sin las páginas avanzadas del motor; Completo: con ellas", func
   end
 end)
 
-step("Comodidades › Minimapa y coordenadas, y el botón del minimapa en un solo lugar", function()
+-- 1.5.6 (pedido del equipo 7): «Minimapa y coordenadas» es la primera sección de la pestaña
+-- «Pantalla» de Comodidades (ya no una pestaña) y la pestaña «Mercaderes» se fue.
+step("Comodidades › Pantalla › Minimapa y coordenadas, y el botón del minimapa en un solo lugar", function()
   local tabs
   for _, p in ipairs(O.Pages()) do if p.key == "comodidades" then tabs = p.tabs end end
   local nombres = table.concat(tabs or {}, ", ")
-  check(nombres:find("Minimapa y coordenadas", 1, true), "Comodidades no tiene «Minimapa y coordenadas»: " .. nombres)
+  check(not nombres:find("Mercaderes", 1, true), "Comodidades sigue con la pestaña «Mercaderes»: " .. nombres)
+  check(not nombres:find("Minimapa y coordenadas", 1, true), "«Minimapa y coordenadas» sigue siendo una pestaña: " .. nombres)
+  local e = O.Estructura("comodidades")
+  local enPantalla = false
+  for _, t in ipairs(e and e.tabs or {}) do
+    if t.name == "Pantalla" and t.keys["maps.minimapButton"] and t.keys["maps.minimapCoords"] then enPantalla = true end
+  end
+  check(enPantalla, "el lobo y las coordenadas del minimapa no están en Comodidades › Pantalla")
   local veces, donde = 0, {}
   for _, p in ipairs(O.Pages()) do
     local e = O.Estructura(p.key)

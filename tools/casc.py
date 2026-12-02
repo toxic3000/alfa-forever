@@ -459,6 +459,95 @@ def leer_wdc5(d):
     return filas
 
 
+# 1.5.6 (F2): las tablas de misiones del cliente de Forever que lee tools/datos.py (las líneas de
+# historia y las zonas de objetivo de cada misión), con su FileDataID de este cliente (encontrados
+# con `casc.py tablas --buscar QuestLine QuestLineXQuest QuestPOIBlob QuestPOIPoint`).
+TABLAS.update({
+    "QuestLine": 973430,
+    "QuestLineXQuest": 973441,
+    "QuestPOIBlob": 1251882,
+    "QuestPOIPoint": 1251883,
+})
+
+
+def _cabecera_wdc5(d):
+    """1.5.6 (F2): lo que leer_wdc5 lee de la cabecera -> (tamaño de registro, campo del id,
+    información de cada campo, secciones)."""
+    if d[:4] != b"WDC5":
+        raise ValueError("no es WDC5: %r" % d[:4])
+    p = 136
+    _nrec, nfield, recsize, _ss, _th, _lh, _mn, _mx, _loc = struct.unpack_from("<9I", d, p)
+    p += 36
+    _flags, idindex = struct.unpack_from("<2H", d, p)
+    p += 4
+    _tot, _bp, _look, _fsi, _commonsize, _palletsize, nsec = struct.unpack_from("<7I", d, p)
+    p += 28
+    secs = []
+    for _ in range(nsec):
+        secs.append(struct.unpack_from("<Q8I", d, p))
+        p += 40
+    p += 4 * nfield
+    fsi = [struct.unpack_from("<HHIIIII", d, p + 24 * i) for i in range(nfield)]
+    return recsize, idindex, fsi, secs
+
+
+def con_signo_wdc5(d, filas):
+    """1.5.6 (F2): leer_wdc5 deja como números sin signo los campos empacados CON signo (su tipo de
+    guardado 5): aquí vuelven a tener su signo (las X, Y, Z de QuestPOIPoint: de 15, 13 y 12 bits;
+    sin esto, una X de -10 636 sale 22 132). -> filas nuevas {id: [valores]}"""
+    _recsize, _idindex, fsi, _secs = _cabecera_wdc5(d)
+    con = [(i, f[1]) for i, f in enumerate(fsi) if f[3] == 5 and 0 < f[1] < 32]
+    out = {}
+    for rid, fila in filas.items():
+        fila = list(fila)
+        for i, bits in con:
+            x = fila[i]
+            if isinstance(x, int) and x >= 1 << (bits - 1):
+                fila[i] = x - (1 << bits)
+        out[rid] = fila
+    return out
+
+
+def relaciones_wdc5(d):
+    """1.5.6 (F2): la columna de relación de cada fila (el campo que no viaja en el registro sino en
+    el mapa de relaciones de su sección: el QuestPOIBlob de cada QuestPOIPoint, la QuestLine de cada
+    QuestLineXQuest). Leída de la descripción pública del formato. -> {id: id ajeno}"""
+    recsize, idindex, fsi, secs = _cabecera_wdc5(d)
+    offb, bits = fsi[idindex][0], fsi[idindex][1]
+    out = {}
+    for (_tact, off, n, ssize, _fin, idlist, rel, om, copias) in secs:
+        q = off + n * recsize + ssize
+        ids = list(struct.unpack_from("<%dI" % (idlist // 4), d, q)) if idlist else None
+        if ids is None:
+            # (sin lista de ids: el id va dentro de cada registro, en su campo)
+            ids = [(int.from_bytes(d[off + r * recsize: off + (r + 1) * recsize], "little") >> offb) & ((1 << bits) - 1)
+                   for r in range(n)]
+        q += idlist + copias * 8 + om * 6
+        if rel:
+            num = struct.unpack_from("<I", d, q)[0]
+            q += 12  # (cuántas, el id menor y el mayor)
+            for k in range(num):
+                ajeno, indice = struct.unpack_from("<2I", d, q + 8 * k)
+                if indice < len(ids):
+                    out[ids[indice]] = ajeno
+    return out
+
+
+def tabla_completa(c, nombre):
+    """1.5.6 (F2): una tabla del juego por su nombre (como Casc.tabla_por_nombre) con los campos con
+    signo ya corregidos y su relación al final de cada fila (None si no tiene). -> {id: [valores]}"""
+    fid = TABLAS.get(nombre)
+    if fid is None or c.hash_de(fid) != hash_tabla(nombre):
+        fid = c.buscar_tabla(nombre)
+        if fid is None:
+            raise KeyError("el juego no trae la tabla %s" % nombre)
+        TABLAS[nombre] = fid
+    d = c.leer_id(fid, cifrado_ceros=True)
+    filas = con_signo_wdc5(d, leer_wdc5(d))
+    rel = relaciones_wdc5(d)
+    return {rid: fila + [rel.get(rid)] for rid, fila in filas.items()}
+
+
 def main():
     c = Casc()
     print("versión", c.version, "| índice", len(c.indice), "| encoding", len(c.codif),

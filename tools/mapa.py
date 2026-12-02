@@ -43,6 +43,10 @@ SINTOMAS = [
      "`src/Alfa_Inicio/Ficha.lua` (`Fi.Pintar`, `Fi.Conocida`), `src/Alfa_Inicio/Inicio.lua` (`P.saludo`, `PintarPista`).",
      "`prueba_142_ficha.lua`, `prueba_150_ux_ficha.lua`"),
     ("La flecha, sus placas o la tarjeta de viaje", "`motor/Alfa/Nav/Arrow.lua`.", "`prueba_139_flecha.lua`"),
+    # 1.5.6 (equipo 2): «Limpiar mapa» escondía también el minimapa.
+    ("El minimapa no enseña hierbas o minas",
+     "`/alfa recoleccion`; `src/Alfa_Mundo/Capas.lua` (el modo limpio es solo del mapa; `CapaActiva(id, \"minimapa\")`, migración 10).",
+     "`prueba_156_mapa.lua`"),
     ("Una guía o un paso que no avanza", "`src/Alfa_Rutas/` (Guias, Rastreador, Ruta), paquetes de pasos de `tools/guias.py` (`Alfa_Guias_<facción>_<tramo>`).",
      "`prueba_134_guias.lua`, `prueba_140_misiones.lua`"),
     ("Un ajuste que no se guarda o cambia solo", "`motor/Alfa/UI/Options.lua`, migraciones `N.Migracion` (`src/Alfa_Nucleo/`).",

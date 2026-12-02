@@ -431,7 +431,7 @@ local function construir(padre)
 		end,
 		ficha = ficha,
 		vacio = { lobo = "vacio", titulo = L["Nada con ese nombre"], texto = L["Prueba con otra palabra o quita el filtro."] },
-		vacioFicha = { lobo = "dormido", titulo = L["Elige una captura"], texto = L["Aquí ves cuántas llevas, dónde sale y qué hacer con ella."] },
+		vacioFicha = { lobo = "dormido", titulo = L["Elige una captura"], texto = L["Aquí ves cuántas llevas, dónde sale y qué hacer con ella."], sinSalida = true }, -- (1.5.6: la lista está al lado)
 	})
 	function p:Refrescar()
 		todas = entradas()

@@ -467,9 +467,36 @@ function M.PreajustesDe(clase)
 	return t
 end
 
+-- 1.5.6 (B9): ¿curas tú? Primero tu papel en el grupo (el que te da el
+-- buscador o el líder); sin papel, la rama de tus talentos (N.Equipo.Rama: la
+-- que elegiste, la de tu build o la de tus puntos; sin puntos no se sabe).
+-- -> true (curas), false (pegas o tanqueas), nil (no se sabe)
+M.RAMAS_CURAN = { holy = true, discipline = true, restoration = true }
+function M.Curas()
+	local ok, rol = pcall(UnitGroupRolesAssigned, "player")
+	if ok and not secreto(rol) then
+		if rol == "HEALER" then return true end
+		if rol == "DAMAGER" or rol == "TANK" then return false end
+	end
+	local E = N.Equipo
+	if type(E) == "table" and type(E.Rama) == "function" then
+		local ok2, k, _, fuente = pcall(E.Rama)
+		if ok2 and type(k) == "string" and fuente ~= "fabrica" then return M.RAMAS_CURAN[k] == true end
+	end
+	return nil
+end
+
+-- El preajuste que te toca. 1.5.6 (B9): antes era solo por clase y al paladín
+-- de reprensión, al druida feral, al chamán de mejora o al sacerdote de
+-- sombras le ponía curas en el clic izquierdo (que ya no seleccionaba) y en el
+-- derecho (que ya no abría el menú). Si sabes que no curas: «Solo beneficios»
+-- (izquierdo selecciona, derecho abre el menú; tus beneficios con Mayús y Ctrl).
 function M.Recomendado(clase)
-	clase = clase or M.Clase()
-	return CURAR[clase or ""] and "curar" or "buffs"
+	local mia = M.Clase()
+	clase = clase or mia
+	if not CURAR[clase or ""] then return "buffs" end
+	if clase == mia and M.Curas() == false then return "buffs" end
+	return "curar"
 end
 
 local function tablaDe(pre, clase)

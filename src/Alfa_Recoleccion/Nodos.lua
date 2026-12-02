@@ -614,7 +614,8 @@ end
 ---------------------------------------------------------------------------
 local habilidades = {}   -- tipo -> rango efectivo (con bonos) | nil sin la profesión
 local listas = false     -- el juego ya dio las habilidades
-local visibles = {}      -- grupo -> se muestra
+local visibles = {}      -- grupo -> se muestra (en los mapas)
+local visiblesMini = {}  -- 1.5.6 (B1): grupo -> se muestra en el minimapa (el modo limpio no cuenta)
 local puede = {}         -- grupo -> tu habilidad alcanza
 local usarBase = true
 
@@ -656,10 +657,11 @@ end
 -- oficio o encender los tesoros, despierta.
 R.dormido = false
 function R.Dormido() return R.dormido end
--- ¿Hay a la vista un tipo que no pide oficio (los tesoros)?
+-- ¿Hay a la vista un tipo que no pide oficio (los tesoros)? (1.5.6: lo que
+-- elegiste, como el minimapa: el modo limpio del mapa no lo duerme)
 function R.SinOficioActivo()
 	for _, tipo in ipairs(M.TIPOS) do
-		if not M.TIPO[tipo].oficio and R.TipoActivo(tipo) then return true end
+		if not M.TIPO[tipo].oficio and R.TipoActivo(tipo, "minimapa") then return true end
 	end
 	return false
 end
@@ -683,57 +685,72 @@ function R.LeerOficio(oficio) return leerHabilidad(oficio) end
 function R.HabilidadesListas() return listas end
 
 -- ¿El tipo se muestra? Con Alfa_Mundo manda su capa; si no, el ajuste propio.
-function R.TipoActivo(tipo)
+-- 1.5.6 (B1): donde = "minimapa": lo que elegiste, sin el modo limpio (que es
+-- de los mapas: antes «Limpiar mapa» dejaba el minimapa sin nodos).
+function R.TipoActivo(tipo, donde)
 	if R.mundo and R.capas and R.capas[tipo] and type(AlfaMundo) == "table" and type(AlfaMundo.CapaActiva) == "function" then
-		local ok, v = pcall(AlfaMundo.CapaActiva, "recoleccion." .. tipo)
+		local ok, v = pcall(AlfaMundo.CapaActiva, "recoleccion." .. tipo, donde)
 		if ok and v ~= nil then return v and true or false end
 	end
 	return N.Get(ID, tipo) ~= false
 end
+-- Lo que elegiste para un tipo (el interruptor de la página): el del minimapa.
+function R.TipoElegido(tipo) return R.TipoActivo(tipo, "minimapa") end
 
+-- Avisa "filtros", cambio: cambio = false si nada de lo que se ve cambió (1.5.6, R5:
+-- subir la habilidad de un oficio relee los filtros a cada rato; el mapa de Alfa solo
+-- rehace sus puntos si algo cambió de verdad).
 function R.Refiltrar()
 	local soloOficio = N.Get(ID, "soloProfesiones") ~= false
 	local soloHabilidad = N.Get(ID, "soloHabilidad") == true
+	local base0 = usarBase
 	usarBase = N.Get(ID, "base") ~= false
-	local activo = {}
-	for _, tipo in ipairs(M.TIPOS) do activo[tipo] = R.TipoActivo(tipo) end
+	local cambio = base0 ~= usarBase
+	local activo, activoMini = {}, {}
+	for _, tipo in ipairs(M.TIPOS) do
+		activo[tipo] = R.TipoActivo(tipo)
+		activoMini[tipo] = R.TipoActivo(tipo, "minimapa")
+	end
 	for g, gr in ipairs(M.GRUPOS) do
 		local tipo = gr.tipo
 		local rank = habilidades[tipo]
 		local oficio = M.TIPO[tipo].oficio
-		puede[g] = (not gr.niveles) or (rank ~= nil and rank >= gr.niveles[1])
-		local on = activo[tipo]
+		local pu = (not gr.niveles) or (rank ~= nil and rank >= gr.niveles[1])
 		-- Sin las habilidades del juego todavía, no se esconde nada por profesión.
-		if on and soloOficio and oficio and listas and rank == nil then on = false end
-		if on and soloHabilidad and listas and not puede[g] then on = false end
-		visibles[g] = on
+		local sirve = not (soloOficio and oficio and listas and rank == nil)
+			and not (soloHabilidad and listas and not pu)
+		local v, vm = activo[tipo] and sirve or false, activoMini[tipo] and sirve or false
+		if puede[g] ~= pu or visibles[g] ~= v or visiblesMini[g] ~= vm then cambio = true end
+		puede[g], visibles[g], visiblesMini[g] = pu, v, vm
 	end
-	R.Avisar("filtros")
+	R.Avisar("filtros", cambio)
 	R.RevisarSueno() -- 1.4.3: encender o apagar los tesoros cambia si duerme
 end
 
-function R.GrupoVisible(g) return visibles[g] == true end
+-- mini (1.5.6): en el minimapa.
+function R.GrupoVisible(g, mini) return (mini and visiblesMini or visibles)[g] == true end
 
 -- 1.5.0: ¿recolectas algo que se ve? (tus habilidades ya leídas y un grupo de un oficio que tienes)
 function R.QuiereBase()
 	if not listas then return false end
 	for g, gr in ipairs(M.GRUPOS) do
 		local t = M.TIPO[gr.tipo]
-		if visibles[g] and t and t.oficio and habilidades[gr.tipo] ~= nil then return true end
+		if (visibles[g] or visiblesMini[g]) and t and t.oficio and habilidades[gr.tipo] ~= nil then return true end
 	end
 	return false
 end
 
 -- ¿Se ve algún tipo? Sin ninguno, el minimapa y el mapa no trabajan (1.1.8).
-function R.AlgunoVisible()
-	for _, v in pairs(visibles) do if v then return true end end
+-- mini (1.5.6): en el minimapa.
+function R.AlgunoVisible(mini)
+	for _, v in pairs(mini and visiblesMini or visibles) do if v then return true end end
 	return false
 end
 function R.Puede(g) return puede[g] ~= false end
 
--- ¿Se pinta el nodo i de la zona?
-function R.Muestra(idx, i)
-	if not visibles[idx.g[i]] then return false end
+-- ¿Se pinta el nodo i de la zona? mini (1.5.6): en el minimapa.
+function R.Muestra(idx, i, mini)
+	if not (mini and visiblesMini or visibles)[idx.g[i]] then return false end
 	return usarBase or not idx.base[i] or idx.d[i] ~= false
 end
 
@@ -784,7 +801,7 @@ function R.Cercanos(c, px, py, radio, out)
 						if lista then
 							for k = 1, #lista do
 								local i = lista[k]
-								if R.Muestra(idx, i) then
+								if R.Muestra(idx, i, true) then
 									local wx, wy = b.top + ky * idx.y[i], b.left + kx * idx.x[i]
 									local dn, dw = wx - px, wy - py
 									if dn * dn + dw * dw <= r2 then
@@ -810,7 +827,7 @@ end
 ---------------------------------------------------------------------------
 function R.PosicionJugador()
 	local C = N.Cliente
-	local map, x, y = C.PosicionEnMapa()
+	local map, x, y = (N.MiPosicion or C.PosicionEnMapa)() -- (1.5.6, R8: una vez por cuadro)
 	if not (type(map) == "number" and type(x) == "number" and type(y) == "number") then return nil end
 	local c, wx, wy = C.MapaAMundo(map, x, y)
 	local zona = C.ZonaUnidad("player")

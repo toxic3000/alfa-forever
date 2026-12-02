@@ -11,6 +11,7 @@
 Textos.lua
 Compat.lua
 Datos.lua
+DatosAlfa.lua
 Pescador.lua
 Registro.lua
 Equipo.lua
