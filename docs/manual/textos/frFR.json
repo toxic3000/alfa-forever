@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.5 : la meute précise", "items": ["**La flèche, la carte et le suivi disent la même chose :** même distance et même temps, par le chemin que tu vas vraiment prendre, et la carte te suit en direct.", "**Le plus proche pour de vrai :** « Acheter… » et « Me guider » te mènent au marchand le plus proche, et la flèche ne fait plus de détour pour sortir d'une ville.", "**Nouveau guide « Pêche 1-300 »** et guides de métier plus précis : composants recette par recette, d'où vient chaque chose et rangs bien comptés.", "**La flèche revient au guide** quand tu termines un « M'y emmener », et recherche le chemin à pied si elle ne l'a pas trouvé au début."]}
+    "mapa": {"titulo": "La 1.5.6 : ça se sent dès la connexion", "items": ["**Plus de gel la première fois :** rendre ta première quête, parler au premier marchand ou ouvrir l'Encyclopédie et la carte ne bloquent plus le jeu.", "**Après une mise à jour, tu sais ce qui a changé :** l'intro te dit quelle version est arrivée et Aujourd'hui affiche en haut un bandeau avec les nouveautés.", "**Des guides de niveau sans étapes impossibles**, avec « Te mettre à jour » si tu en ouvres un en cours de route, et les donjons de Forever s'apprennent pendant que tu y joues.", "**Moins de bruit et un Alfa plus net :** chaque coin est annoncé au plus toutes les 30 minutes, les combats font moins de sons, une seule vente des objets gris et ta minicarte montre à nouveau herbes et minerais."]}
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

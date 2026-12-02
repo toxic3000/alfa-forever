@@ -16,6 +16,13 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.6: se nota al entrar
+
+- **Sin congelones de primera vez:** entregar tu primera misión, hablar con el primer comerciante o abrir la Enciclopedia y el mapa ya no traban el juego.
+- **Al actualizar sabes qué cambió:** la intro dice qué versión llegó y Hoy trae una franja con lo nuevo.
+- **Guías de nivel sin pasos imposibles**, con «Ponerte al día», y las mazmorras de Forever se aprenden mientras las juegas.
+- **Menos ruido y un Alfa más limpio:** cada rincón se anuncia a lo más cada 30 minutos, peleas más tranquilas, una sola venta de grises y el minimapa vuelve a enseñar hierbas y minas. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.5.5: la manada precisa
 
 - **La flecha, el mapa y el rastreador dicen lo mismo:** la misma distancia y tiempo por el camino real, el mapa te sigue en vivo y la flecha ya no rodea al salir de las ciudades.

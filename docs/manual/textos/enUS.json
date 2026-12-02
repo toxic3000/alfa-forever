@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.5.5: the precise pack", "items": ["**The arrow, the map and the tracker agree:** the same distance and time, along the path you'll really walk, and the map follows you live.", "**What's truly nearest:** \"Buy…\" and \"Guide me\" take you to the nearest vendor, and the arrow no longer takes detours out of a city.", "**New \"Fishing 1-300\" guide** and more precise profession guides: materials recipe by recipe, where each thing comes from and ranks counted right.", "**The arrow goes back to the guide** when you finish a \"Take me to\", and looks for the walking path again if it couldn't find it at first."]}
+    "mapa": {"titulo": "1.5.6: you feel it when you log in", "items": ["**No first-time freezes:** turning in your first quest, talking to the first vendor or opening the Encyclopedia and the map no longer stall the game.", "**When you update, you know what changed:** the intro tells you which version arrived and Today shows a strip with what's new at the top.", "**Leveling guides without impossible steps**, with \"Catch up\" if you open one halfway, and Forever's dungeons are learned as you play them.", "**Less noise and a tidier Alfa:** each spot is announced at most every 30 minutes, fights make fewer sounds, there's one single grey-selling and your minimap shows herbs and ore again."]}
   },
   "contraportada": {
     "titulo": "Join the pack",

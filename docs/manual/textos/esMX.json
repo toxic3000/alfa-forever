@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.5: la manada precisa", "items": ["**La flecha, el mapa y el rastreador dicen lo mismo:** la misma distancia y el mismo tiempo, por el camino que de verdad vas a caminar, y el mapa te sigue en vivo.", "**Lo más cercano de verdad:** «Compra…» y «Guíame» te llevan al comerciante más cercano, y al salir de una ciudad la flecha ya no rodea.", "**Nueva guía «Pesca 1-300»** y guías de oficio más precisas: materiales receta por receta, dónde se consigue cada cosa y los rangos bien contados.", "**La flecha vuelve a la guía** cuando terminas un «Llévame», y vuelve a buscar el camino a pie si al principio no lo halló."]}
+    "mapa": {"titulo": "La 1.5.6: se nota al entrar", "items": ["**Sin congelones de primera vez:** entregar tu primera misión, hablar con el primer comerciante o abrir la Enciclopedia y el mapa ya no traban el juego.", "**Al actualizar sabes qué cambió:** la intro te dice qué versión llegó y Hoy trae arriba una franja con lo nuevo.", "**Guías de nivel sin pasos imposibles**, con «Ponerte al día» si la abres a medio camino, y las mazmorras de Forever se aprenden mientras las juegas.", "**Menos ruido y un Alfa más limpio:** cada rincón se anuncia a lo más cada 30 minutos, las peleas suenan menos, hay una sola venta de grises y tu minimapa vuelve a enseñar hierbas y minas."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",

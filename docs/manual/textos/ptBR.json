@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.5.5: a matilha precisa", "items": ["**A seta, o mapa e o rastreador dizem o mesmo:** a mesma distância e o mesmo tempo, pelo caminho que você vai mesmo andar, e o mapa te segue ao vivo.", "**O mais perto de verdade:** \"Compre…\" e \"Me guie\" te levam ao comerciante mais perto, e a seta não dá mais voltas ao sair de uma cidade.", "**Novo guia \"Pesca 1-300\"** e guias de profissão mais precisos: materiais receita por receita, de onde vem cada coisa e níveis contados certo.", "**A seta volta ao guia** quando você termina um \"Me leve\", e procura o caminho a pé de novo se não o achou no início."]}
+    "mapa": {"titulo": "A 1.5.6: dá para sentir ao entrar", "items": ["**Sem travadas na primeira vez:** entregar sua primeira missão, falar com o primeiro comerciante ou abrir a Enciclopédia e o mapa não travam mais o jogo.", "**Ao atualizar, você sabe o que mudou:** a intro diz qual versão chegou e Hoje traz no topo uma faixa com as novidades.", "**Guias de nível sem passos impossíveis**, com \"Ficar em dia\" se você abrir um no meio do caminho, e as masmorras de Forever são aprendidas enquanto você joga.", "**Menos barulho e um Alfa mais limpo:** cada canto é anunciado no máximo a cada 30 minutos, as lutas fazem menos sons, há uma só venda de itens cinza e seu minimapa volta a mostrar ervas e minérios."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",

@@ -14,7 +14,16 @@
 
 ---
 
-## 🆕 New in 1.5.5 — the precise pack / Lo nuevo: la manada precisa
+## 🆕 New in 1.5.6 — you feel it when you log in / Lo nuevo: se nota al entrar
+
+- **⚡ No first-time freezes / Sin congelones de primera vez** — turning in your first quest, talking to the first vendor or opening the Encyclopedia and the map no longer stall the game. · Entregar tu primera misión, hablar con el primer comerciante o abrir la Enciclopedia y el mapa ya no traban el juego.
+- **🆕 You know what changed / Sabes qué cambió** — after updating, the intro tells you which version arrived and Today shows a strip with what's new. · Al actualizar, la intro te dice qué versión llegó y Hoy trae una franja con lo nuevo.
+- **📜 Guides without impossible steps / Guías sin pasos imposibles** — with "Catch up" if you open one halfway, and Forever's dungeons are learned as you play them. · Con «Ponerte al día» si la abres a medio camino, y las mazmorras de Forever se aprenden mientras las juegas.
+- **🔕 Less noise, a tidier Alfa / Menos ruido, un Alfa más limpio** — each spot announced at most every 30 minutes, calmer fights, one single grey-selling, and your minimap shows herbs and ore again. · Cada rincón se anuncia a lo más cada 30 minutos, peleas más tranquilas, una sola venta de grises y el minimapa vuelve a enseñar hierbas y minas.
+
+---
+
+## 1.5.5 — the precise pack / la manada precisa
 
 - **🧭 The arrow, the map and the tracker agree / La flecha, el mapa y el rastreador dicen lo mismo** — the same distance and time along the path you'll really walk, the map follows you live, and the arrow no longer takes detours out of cities. · La misma distancia y tiempo por el camino real, el mapa te sigue en vivo y la flecha ya no rodea al salir de las ciudades.
 - **🛒 What's truly nearest / Lo más cercano de verdad** — "Buy…" and "Guide me" take you to the nearest vendor. · «Compra…» y «Guíame» te llevan al comerciante más cercano.

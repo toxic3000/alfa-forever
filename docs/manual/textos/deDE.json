@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "Die 1.5.5: das genaue Rudel", "items": ["**Pfeil, Karte und Questliste sagen dasselbe:** dieselbe Entfernung und Zeit, auf dem Weg, den du wirklich gehst, und die Karte folgt dir live.", "**Das wirklich Nächste:** „Kaufen…“ und „Führ mich“ bringen dich zum nächsten Händler, und der Pfeil macht beim Verlassen einer Stadt keinen Umweg mehr.", "**Neuer Leitfaden „Angeln 1-300“** und genauere Berufsleitfäden: Materialien Rezept für Rezept, woher alles kommt und richtig gezählte Ränge.", "**Der Pfeil kehrt zum Leitfaden zurück**, wenn ein „Bring mich hin“ fertig ist, und sucht den Fußweg erneut, wenn er ihn zuerst nicht fand."]}
+    "mapa": {"titulo": "Die 1.5.6: Man merkt es beim Einloggen", "items": ["**Kein Hänger beim ersten Mal:** die erste Quest abgeben, mit dem ersten Händler sprechen oder Enzyklopädie und Karte öffnen bremst das Spiel nicht mehr.", "**Nach dem Update weißt du, was neu ist:** das Intro sagt dir, welche Version kam, und Heute zeigt oben einen Streifen mit den Neuheiten.", "**Stufenleitfäden ohne unmögliche Schritte**, mit „Auf den neuesten Stand bringen“, wenn du einen mittendrin öffnest, und die Dungeons von Forever werden beim Spielen gelernt.", "**Weniger Lärm und ein aufgeräumteres Alfa:** jeder Ort wird höchstens alle 30 Minuten angekündigt, Kämpfe sind leiser, es gibt nur noch einen Verkauf grauer Gegenstände und deine Minikarte zeigt wieder Kräuter und Erze."]}
   },
   "contraportada": {
     "titulo": "Komm ins Rudel",
