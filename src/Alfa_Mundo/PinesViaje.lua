@@ -67,6 +67,9 @@ local function tiempo(seg)
 end
 
 local function zona(p)
+	-- (1.5.5: el nombre de la parada si la red lo sabe: aprendido en el muelle o su área del juego)
+	local n = type(p) == "table" and p.name
+	if type(n) == "string" and n ~= "" then return n end
 	local E = M.Entradas
 	local z = E and E.ZonaEn and p and E.ZonaEn(p.c, p.wx, p.wy) or nil
 	return type(z) == "string" and z ~= "" and z or L["otro lado"]

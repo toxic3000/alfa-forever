@@ -47,6 +47,8 @@ local CEL = T / 64          -- yardas por celda (8,333)
 local DIAG = CEL * 1.41421356
 local W = 1.2               -- prisa: la estimación es W * yardas (el camino cuesta 0,8 por yarda). Con 1,2 revisa
                             -- ~3 veces menos celdas que con 0,95 y las rutas salen igual (senderos_revisar --comparar)
+local W_LARGA = 1.0         -- 1.5.5: en una caminata larga (LARGA yd o más) la prisa mete la búsqueda en cada
+                            -- hondonada camino a la meta: con 1,0 revisa ~la mitad de celdas y halla más caminos
 local TOPE = 120000         -- nodos por búsqueda
 local ENTRANDO, TOPE_ENTRANDO = 30, 2500 -- s tras entrar; nodos: al entrar, un camino muy largo espera (Alfa entra en silencio)
 local MS = 3                -- ms por cuadro (1 en combate)
@@ -625,9 +627,61 @@ local function enemigosPara(b)
 end
 Se.EnemigosPara = enemigosPara
 
+-- 1.5.5: una caminata larga (LARGA yd en línea recta o más) busca primero por un corredor:
+-- las celdas a ~200 yd del camino de la red de antes (bloques de BLOQUE_C celdas). Antes el
+-- A* llenaba cada hondonada detrás de un cerro o un lago y a las TOPE celdas decía «lejos»
+-- (de Lago Bermejo al puerto del este, la mitad de las caminatas de más de 1500 yd): la flecha
+-- seguía la red de antes entera. En el corredor la búsqueda es chica y el camino sigue el
+-- terreno de verdad; si por ahí no hay (el corredor se cierra), se busca como siempre.
+-- La estimación en el corredor es lo que falta por el camino de la red (no la línea recta):
+-- la búsqueda sigue el corredor sin llenar sus vueltas.
+local LARGA, BLOQUE_C, ANCHO_C = 1200, 8, 3 -- yd; celdas por bloque; bloques a cada lado (~200 yd)
+local CORREDOR_ = {} -- [bloque] = yardas que faltan por el camino de la red
+local caminoRedB -- (la red de antes, V.Camino de Datos.lua; se pone abajo, donde se guarda)
+local function armarCorredor(b)
+	if not (caminoRedB and P.caminos) or P.EnCombate() then return false end
+	local ok, pts = pcall(caminoRedB, b.mapa, b.x1, b.y1, b.x2, b.y2)
+	if not ok or type(pts) ~= "table" or #pts < 4 then return false end
+	vaciar(CORREDOR_)
+	local paso, lado = CEL * BLOQUE_C / 2, CEL * BLOQUE_C
+	local resto = 0
+	for k = 1, #pts - 3, 2 do resto = resto + sqrt((pts[k + 2] - pts[k]) ^ 2 + (pts[k + 3] - pts[k + 1]) ^ 2) end
+	for k = 1, #pts - 3, 2 do
+		local x1, y1, x2, y2 = pts[k], pts[k + 1], pts[k + 2], pts[k + 3]
+		local l = sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
+		local n = max(1, floor(l / paso))
+		for t = 0, n do
+			local R, C = celda(x1 + (x2 - x1) * t / n, y1 + (y2 - y1) * t / n)
+			local bR, bC = floor(R / BLOQUE_C), floor(C / BLOQUE_C)
+			local r0 = resto - l * t / n
+			for dr = -ANCHO_C, ANCHO_C do
+				for dc = -ANCHO_C, ANCHO_C do
+					local key, v = (bR + dr) * 1024 + (bC + dc), r0 + sqrt(dr * dr + dc * dc) * lado
+					local viejo = CORREDOR_[key]
+					if not viejo or v < viejo then CORREDOR_[key] = v end
+				end
+			end
+		end
+		resto = resto - l
+	end
+	return true
+end
+Se.Corredor = CORREDOR_ -- (para el banco)
+
 -- (lo de la búsqueda de ahora, para relajar sin crear una función por búsqueda)
-local bMapa, bGR, bGC, uR, uC, uCapa, uG, uCosto, uId, bEnemigo
+local bMapa, bGR, bGC, uR, uC, uCapa, uG, uCosto, uId, bEnemigo, bCorredor
+-- La estimación de lo que falta: W * yardas en línea recta, o por el corredor (1.5.5) | nil (fuera)
+local wB = W
+local function estima(R, C)
+	if bCorredor then
+		local v = bCorredor[floor(R / BLOQUE_C) * 1024 + floor(C / BLOQUE_C)]
+		return v and wB * v
+	end
+	return wB * octil(R, C, bGR, bGC)
+end
 local function relajar(R2, C2, capa2, d)
+	local h = estima(R2, C2)
+	if not h then return end
 	local fl = bandera(bMapa, R2, C2, capa2)
 	if not fl then return end
 	local id2 = idDe(R2, C2, capa2)
@@ -638,7 +692,7 @@ local function relajar(R2, C2, capa2, d)
 	if not viejo or nc < viejo - 1e-6 then
 		G_[id2] = nc
 		DE_[id2] = uId
-		empujar(H_, nc + W * octil(R2, C2, bGR, bGC), id2)
+		empujar(H_, nc + h, id2)
 	end
 end
 
@@ -678,6 +732,24 @@ local function mismaZona(mapa, ini, fin)
 	return i2, f2
 end
 
+-- 1.5.5: de unos pisos, los de la altura `z` (a PISO yd o menos) o, si ninguno, el más cercano a
+-- ella; los de altura desconocida (celdas de un solo piso) se quedan.
+local function cercaEnAltura(mapa, lista, z)
+	local dentro, mejor, md = {}, nil, huge
+	for _, n in ipairs(lista) do
+		local nz = alturaDe(mapa, n[1], n[2], n[3])
+		if nz == nil then
+			dentro[#dentro + 1] = n
+		else
+			local d = abs(nz - z)
+			if d <= PISO then dentro[#dentro + 1] = n end
+			if d < md then mejor, md = n, d end
+		end
+	end
+	if mejor and md > PISO then dentro[#dentro + 1] = mejor end
+	return #dentro > 0 and dentro or lista
+end
+
 -- -> lista de ids de celdas (de la salida a la llegada), nil, vistos | nil, motivo, vistos
 local function buscar(b)
 	local mapa = b.mapa
@@ -688,41 +760,80 @@ local function buscar(b)
 	-- dice al instante (antes, una búsqueda de hasta 120 000 celdas que recorría toda la zona
 	-- de tu salida: partes de Roca Negra, la Masacre por fuera, rincones de Forjaz). Si sí,
 	-- solo cuentan los pisos de salida y llegada de una zona que se une con la otra punta.
+	local ini0, fin0 = ini, fin
 	ini, fin = mismaZona(mapa, ini, fin)
+	-- 1.5.5: sin tu altura, el piso de salida se adivina con «adentro o afuera»; afuera se
+	-- quedaba con el terreno, y en una ciudad sobre el terreno (Ventormenta) ese es el suelo
+	-- escondido bajo las calles, otra zona: «sin camino» y la flecha seguía la red de antes
+	-- (de la puerta de Ventormenta a la Abadía, bajando hasta Villadorada). Lo mismo con una
+	-- altura que no calza con ningún piso (entre el suelo escondido y la calle): el más cercano
+	-- era el escondido. Si el piso escogido no se une con la llegada, cuentan los otros pisos de
+	-- ahí que sí se unen (con tu altura, el más cercano a ella de esos).
+	if not ini and (b.z1 ~= nil or b.adentro ~= nil) then
+		local todos = cercanos(mapa, b.x1, b.y1, 4)
+		if #todos > #ini0 then
+			ini, fin = mismaZona(mapa, todos, fin0)
+			if ini and b.z1 then ini = cercaEnAltura(mapa, ini, b.z1) end
+			if ini then b.otroPiso = true end
+		end
+	end
 	if not ini then
 		b.alInstante = true
 		Se.medidas.alInstante = (Se.medidas.alInstante or 0) + 1
 		return nil, "sinCamino", 0
 	end
 	b.enemigo = enemigosPara(b) -- (1.5.1: solo si hay búsqueda de verdad)
-	vaciar(G_) vaciar(DE_) vaciar(METAS_)
-	local h = H_
-	vaciar(h.f) vaciar(h.v) h.n = 0
 	local GR, GC = celda(b.x2, b.y2)
-	for _, n in ipairs(fin) do METAS_[idDe(n[1], n[2], n[3])] = true end
-	for _, n in ipairs(ini) do
-		local id = idDe(n[1], n[2], n[3])
-		G_[id] = n[4]
-		empujar(h, n[4] + W * octil(n[1], n[2], GR, GC), id)
+	local h = H_
+	-- (1.5.5: una caminata larga que llega al tope prueba otra vez por el corredor de la red de antes)
+	b.corredor = false
+	local larga = b.tope >= TOPE and sqrt((b.x2 - b.x1) ^ 2 + (b.y2 - b.y1) ^ 2) >= LARGA
+	b.W = larga and W_LARGA or W
+	local function empezar()
+		vaciar(G_) vaciar(DE_) vaciar(METAS_)
+		vaciar(h.f) vaciar(h.v) h.n = 0
+		bGR, bGC, bCorredor, wB = GR, GC, b.corredor and CORREDOR_ or nil, b.W
+		for _, n in ipairs(fin) do METAS_[idDe(n[1], n[2], n[3])] = true end
+		for _, n in ipairs(ini) do
+			local id = idDe(n[1], n[2], n[3])
+			G_[id] = n[4]
+			empujar(h, n[4] + (estima(n[1], n[2]) or wB * octil(n[1], n[2], GR, GC)), id)
+		end
 	end
-	local vistos, desde = 0, 0
+	empezar()
+	local vistos, desde, fase = 0, 0, 0
 	local t0 = P.Reloj()
 	local hallado
 	while true do
 		-- (otra búsqueda tomó las tablas mientras esta esperaba su turno: se deja)
 		if busqueda ~= b then return nil, "dejada", vistos end
 		local u, f = sacar(h)
+		-- (por el corredor tampoco: la búsqueda entera ya había llegado al tope)
+		if not u and b.corredor then return nil, "lejos", vistos end
 		if not u then return nil, "sinCamino", vistos end
 		local R, C, capa = deId(u)
 		local gu = G_[u]
-		if f <= gu + W * octil(R, C, GR, GC) + 1e-6 then
+		bGR, bGC, bCorredor, wB = GR, GC, b.corredor and CORREDOR_ or nil, b.W
+		if f <= gu + (estima(R, C) or wB * octil(R, C, GR, GC)) + 1e-6 then
 			vistos = vistos + 1
 			if METAS_[u] then hallado = u break end
-			if vistos > b.tope then return nil, b.tope < TOPE and "despues" or "lejos", vistos end
-			bMapa, bGR, bGC, bEnemigo = mapa, GR, GC, b.enemigo
-			uR, uC, uCapa, uG, uId = R, C, capa, gu, u
-			uCosto = costoDe(bandera(mapa, R, C, capa) or 0)
-			vecinos(mapa, R, C, capa, relajar)
+			local otra = false
+			if vistos - fase > b.tope then
+				-- (1.5.5: una caminata larga: otra vuelta, por el corredor; si no, «lejos»)
+				if larga and not b.corredor and fase == 0 and armarCorredor(b) then
+					b.corredor, fase, otra = true, vistos, true
+					Se.medidas.porCorredor = (Se.medidas.porCorredor or 0) + 1
+					empezar()
+				else
+					return nil, b.tope < TOPE and "despues" or "lejos", vistos
+				end
+			end
+			if not otra then
+				bMapa, bEnemigo = mapa, b.enemigo
+				uR, uC, uCapa, uG, uId = R, C, capa, gu, u
+				uCosto = costoDe(bandera(mapa, R, C, capa) or 0)
+				vecinos(mapa, R, C, capa, relajar)
+			end
 			-- (un pedazo por cuadro: MS ms, o POR_CUADRO nodos aunque el reloj no avance)
 			if vistos % 50 == 0 and (P.Reloj() - t0 > (P.EnCombate() and 1 or MS) or vistos - desde >= POR_CUADRO) then
 				Se.medidas.ms = Se.medidas.ms + (P.Reloj() - t0)
@@ -1042,6 +1153,8 @@ end
 ---------------------------------------------------------------------------
 local CERQUITA = 6 -- yardas: más cerca que esto, derecho
 local caminoRed = V.Camino
+caminoRedB = caminoRed
+Se.RedVieja = caminoRed -- (para el banco)
 
 -- Al terminar una búsqueda, la flecha pregunta de nuevo sin esperar sus 2 s (1.5.1:
 -- también si se había salido del camino o seguía la red de antes mientras tanto).

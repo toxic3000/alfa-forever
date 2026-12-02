@@ -1170,6 +1170,9 @@ local function dibujarYo()
 	yo.amX, yo.amY, yo.amGiro = x, y, f
 	fijar(yo, x, y)
 	yo:Show()
+	-- 1.5.5: el pedazo de la ruta que sale de ti, con tu marca (Trayecto.lua)
+	local Tr = M.Trayecto
+	if Tr and Tr.MoverInicio then Tr.MoverInicio(x, y) end
 	latido(yo.pulso)
 end
 
@@ -1183,6 +1186,9 @@ function Mc.MoverYo()
 	if x ~= yo.amX or y ~= yo.amY then
 		yo.amX, yo.amY = x, y
 		fijar(yo, x, y)
+		-- 1.5.5: el pedazo de la ruta que sale de ti va con tu marca (Trayecto.lua)
+		local Tr = M.Trayecto
+		if Tr and Tr.MoverInicio then Tr.MoverInicio(x, y) end
 	end
 	local f = Geo.Orientacion()
 	if f and f ~= yo.amGiro and yo.flecha.SetRotation then

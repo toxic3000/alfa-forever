@@ -57,6 +57,9 @@ local LETRA = { A = "aceptar", H = "hacer", E = "entregar", I = "ir", V = "volar
 local DE_TIPO = {}
 for k, v in pairs(LETRA) do DE_TIPO[v] = k end
 DE_TIPO.juntar, DE_TIPO.fabricar, DE_TIPO.oficio, DE_TIPO.nota = "J", "F", "O", "N"
+-- 1.5.5 (PL7): «aprender» una receta (hechizo; receta = el objeto que la enseña, linea =
+-- su oficio): hecha cuando la sabes. Antes era una nota que nunca se cerraba.
+DE_TIPO.aprender = "R"
 P.LETRA, P.DE_TIPO = LETRA, DE_TIPO
 local DE_MISION = { aceptar = true, hacer = true, entregar = true }
 P.DE_MISION = DE_MISION
@@ -119,7 +122,7 @@ local function clave(paso)
 	local partes = {}
 	for i, o in ipairs(paso.objetivos) do
 		local l = DE_TIPO[o.tipo] or "?"
-		local id = o.mision or o.nodo or o.transporte or o.objeto or o.nivel or o.oficio or o.hechizo
+		local id = o.mision or o.nodo or o.transporte or (o.tipo == "aprender" and o.hechizo) or o.objeto or o.nivel or o.oficio or o.hechizo
 		if id then
 			partes[i] = l .. id
 		elseif o.lugar then
@@ -342,9 +345,63 @@ local function fallida(q)
 end
 P.Hecha, P.EnMision, P.Lista, P.Objetivos, P.Fallida = hecha, enMision, lista, objetivos, fallida
 
+-- 1.5.5 (PL12): cuántos tienes, en bolsas Y en el banco (lo mismo que cuenta la nota del
+-- paso, Oficios.Aqui: AlfaBolsas recuerda el banco aunque no esté abierto). Antes solo las
+-- bolsas: con 41 Serviolas en el banco, «Junta 41» seguía en 0/41.
+-- -> total, en bolsas, en el banco
 local function cuantos(item)
+	local B = rawget(_G, "AlfaBolsas")
+	if type(B) == "table" and type(B.Cuantos) == "function" then
+		local ok, total, bolsas, banco = pcall(B.Cuantos, item)
+		if ok and type(total) == "number" then
+			return total, tonumber(bolsas) or total, tonumber(banco) or 0
+		end
+	end
 	local C = juego.C
-	return (C and C.CuantosObjetos and N.LeerNumero(C.CuantosObjetos(item), 0)) or 0
+	if not (C and C.CuantosObjetos) then return 0, 0, 0 end
+	local b = N.LeerNumero(C.CuantosObjetos(item), 0) or 0
+	local t = N.LeerNumero(C.CuantosObjetos(item, true), b) or b
+	if t < b then t = b end
+	return t, b, t - b
+end
+P.Cuantos = cuantos
+
+-- 1.5.5 (PL7): ¿ya sabes esta receta? Del juego (N.Cliente.ConoceHechizo: el libro de
+-- hechizos o la ventana del oficio) y, si no, de lo que Comercio leyó de tu ventana de
+-- oficio (AlfaComercio.CatalogoRecetas, «sabe»; una vez cada 10 s por oficio). Lo sabido
+-- se guarda en la sesión (se olvida si cambian tus oficios).
+local sabidas, catalogos = {}, {}
+local function sabeReceta(hechizo, linea)
+	hechizo = tonumber(hechizo)
+	if not hechizo then return false end
+	if sabidas[hechizo] then return true end
+	local C = Cl()
+	if C and C.ConoceHechizo then
+		local ok, si = pcall(C.ConoceHechizo, hechizo)
+		if ok and si then sabidas[hechizo] = true return true end
+	end
+	linea = tonumber(linea)
+	local Co = rawget(_G, "AlfaComercio")
+	if linea and type(Co) == "table" and type(Co.CatalogoRecetas) == "function" then
+		local ahora = GetTime and GetTime() or 0
+		local c = catalogos[linea]
+		if not c or ahora - c.t > 10 then
+			c = { t = ahora, set = {} }
+			local ok, lista = pcall(Co.CatalogoRecetas, linea)
+			for _, r in ipairs(ok and type(lista) == "table" and lista or {}) do
+				if type(r) == "table" and r.sabe and tonumber(r.spell) then c.set[tonumber(r.spell)] = true end
+			end
+			catalogos[linea] = c
+		end
+		if c.set[hechizo] then sabidas[hechizo] = true return true end
+	end
+	return false
+end
+P.SabeReceta = sabeReceta
+-- (todo: el banco; solo lo sabido: al cambiar tus oficios, por si olvidaste uno)
+function P.OlvidarRecetas(todo)
+	sabidas = {}
+	if todo then catalogos = {} end
 end
 local function rango(linea)
 	local C = juego.C
@@ -352,6 +409,26 @@ local function rango(linea)
 	local r = C.RangoOficio(linea)
 	return N.LeerNumero(r, nil)
 end
+-- 1.5.5: la habilidad y el TOPE (el 2.º valor: 75, 150, 225, 300) de un oficio.
+local function rangoYTope(linea)
+	local C = juego.C
+	if not (C and C.RangoOficio) then return nil end
+	local r, t = C.RangoOficio(linea)
+	return N.LeerNumero(r, nil), N.LeerNumero(t, nil)
+end
+-- El tope de cada rango de oficio (1 Aprendiz ... 4 Artesano; OficiosDatos.lua D.RANGOS).
+local TOPE_RANGO = { 75, 150, 225, 300 }
+P.TOPE_RANGO = TOPE_RANGO
+local RANGOS = { "Aprendiz", "Oficial", "Experto", "Artesano" } -- (sus nombres, L[...])
+-- ¿Ya aprendiste el rango n de ese oficio? (n = 1..4; un número mayor es un tope)
+local function rangoAprendido(linea, n)
+	local r, t = rangoYTope(linea)
+	if not r then return false end -- (aún no tienes el oficio)
+	if n <= 1 then return true end
+	local falta = TOPE_RANGO[n] or n
+	return (t or 0) >= falta
+end
+P.RangoAprendido = rangoAprendido
 
 -- ¿Es esta misión para ti? Solo lo que no cambia jugando (raza y clase de la
 -- base); el orden y el nivel los lleva la guía. Se guarda por sesión.
@@ -430,7 +507,7 @@ local function estadoObjetivo(o, g, paso, j, cx)
 	if not ok then return "na", nil, nil, motivo end
 	local conMarcas
 	if cx then conMarcas = cx.marcas
-	else conMarcas = g and (next(g.marcas) or next(g.omitidos)) end
+	else conMarcas = g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado))) end
 	if conMarcas then
 		local ks = paso.ks
 		if not ks then ks = {} paso.ks = ks end
@@ -438,6 +515,13 @@ local function estadoObjetivo(o, g, paso, j, cx)
 		if not k then k = paso.clave .. "#" .. j ks[j] = k end
 		if g.marcas[k] then return "hecha" end
 		if g.omitidos[k] then return "omitida" end
+		-- 1.5.5 (PL1): un material que ya juntaste cuando su paso quedó hecho sigue hecho
+		-- mientras sigas avanzando (gastarlo al fabricar no regresa la guía a ese paso)
+		local jt = type(g.juntado) == "table" and g.juntado[k]
+		if jt and (juego.avance or 0) >= jt then
+			local n = tonumber(o.cuantos) or 1
+			return "hecha", n, n
+		end
 	end
 	local q = o.mision
 	local tipo = o.tipo
@@ -491,14 +575,27 @@ local function estadoObjetivo(o, g, paso, j, cx)
 		return "abierta", r, o.hastaRango
 	elseif tipo == "comprar" or tipo == "juntar" or (tipo == "fabricar" and o.objeto) then
 		local n = tonumber(o.cuantos) or 1
+		-- 1.5.5 (PL7): comprar la receta que ya sabes: hecha (el libro se gasta al usarlo)
+		if o.ensena and sabeReceta(o.ensena, o.linea) then return "hecha", n, n end
 		local tengo = o.objeto and cuantos(o.objeto) or 0
 		if tengo >= n then return "hecha", min(tengo, n), n end
 		return "abierta", tengo, n
-	elseif tipo == "oficio" or (tipo == "entrenar" and o.oficio) then
+	elseif tipo == "aprender" then
+		-- 1.5.5 (PL7): aprender una receta: hecha cuando la sabes
+		if sabeReceta(o.hechizo, o.linea or juego.oficioGuia) then return "hecha" end
+		return "abierta"
+	elseif tipo == "entrenar" and o.oficio then
+		-- 1.5.5: o.rango es el NÚMERO de rango (1..4), no una habilidad. Antes se comparaba
+		-- tu habilidad (225) con él (4) y «Rango Artesano» salía hecho con tu tope en 225:
+		-- la guía seguía sin decirte a dónde ir a aprenderlo. Hecho = tu tope ya es el suyo.
+		local n = tonumber(o.rango) or 1
+		if rangoAprendido(o.oficio, n) then return "hecha" end
+		return "abierta"
+	elseif tipo == "oficio" then
 		local r = rango(o.oficio)
 		local n = tonumber(o.rango) or 1
 		if r and r >= n then return "hecha" end
-		return "abierta", r, (tipo == "oficio" and n or nil)
+		return "abierta", r, n
 	end
 	-- ir, volar, barco, piedra, entrenar tu clase, fabricar sin objeto, nota: se logran
 	-- (MotorFlecha.lua) o se marcan a mano
@@ -508,20 +605,45 @@ P.EstadoObjetivo = estadoObjetivo
 
 local HECHA = { hecha = true, omitida = true }
 
--- -> estado del paso ("hecho" | "omitido" | "na" | "pendiente"), firme
+-- 1.5.5 (PL1): las metas de material (lo que se compra, se junta o se fabrica para luego).
+local function esMaterial(o)
+	return o.objeto ~= nil and (o.tipo == "comprar" or o.tipo == "juntar" or (o.tipo == "fabricar" and not o.hastaRango))
+end
+P.EsMaterial = esMaterial
+
+-- -> estado del paso ("hecho" | "omitido" | "na" | "pendiente"), firme, porMetas
+-- (porMetas, 1.5.5: hecho porque sus metas se cumplieron, no por tu habilidad ni el rango)
 -- (los pasos ya revisados una vez: tabla con su lista de metas; no se vuelve a mirar el tipo)
+-- (sig: el paso que sigue, para la nota que abre un tramo: PL1)
 local BIEN_ARMADO = setmetatable({}, { __mode = "k" })
-local function estadoPaso(paso, g, cx)
+local function estadoPaso(paso, g, cx, sig)
 	if not BIEN_ARMADO[paso] then
 		if type(paso) ~= "table" or type(paso.objetivos) ~= "table" then return "na", false end
 		BIEN_ARMADO[paso] = true
 	end
 	local objs = paso.objetivos
-	-- un paso de oficio «hasta rango N»: con tu oficio ahí, hecho (aunque falte lo demás)
-	local h = paso.hastaOficio
-	if h and type(h) == "table" and h[1] and h[2] then
-		local r = rango(h[1])
-		if r and r >= h[2] then return "hecho", false end
+	-- 1.5.5: un paso de rango de oficio: con el rango aprendido, hecho (subir de nivel,
+	-- comprar el libro o tomar su misión eran el camino; un libro ya leído no está en
+	-- tus bolsas y el paso no debe volver a abrirse por eso)
+	local rm = paso.rangoMeta
+	if rm == nil then
+		rm = false
+		for _, o in ipairs(objs) do
+			if o.tipo == "entrenar" and o.oficio and tonumber(o.rango) then rm = o break end
+		end
+		paso.rangoMeta = rm
+	end
+	if rm then
+		if rangoAprendido(rm.oficio, tonumber(rm.rango)) then return "hecho", false end
+		-- 1.5.5 (PL5): sin el rango, la meta del rango manda: el «hasta N» que el paso heredó
+		-- del tramo de antes (Minería 150/150) ya no lo da por hecho.
+	else
+		-- un paso de oficio «hasta rango N»: con tu oficio ahí, hecho (aunque falte lo demás)
+		local h = paso.hastaOficio
+		if h and type(h) == "table" and h[1] and h[2] then
+			local r = rango(h[1])
+			if r and r >= h[2] then return "hecho", false end
+		end
 	end
 	if cx then
 		if cx.omitidos and cx.omitidos[paso.clave] then return "omitido" end
@@ -532,6 +654,17 @@ local function estadoPaso(paso, g, cx)
 		hayNoNota = false
 		for _, o in ipairs(objs) do if o.tipo ~= "nota" then hayNoNota = true break end end
 		paso.hayNoNota = hayNoNota
+	end
+	-- 1.5.5 (PL1): en una guía de oficio, un paso que solo trae una nota y abre un tramo
+	-- (se salta con una habilidad más alta que la del paso que sigue: «Tus materiales para
+	-- 225–300 · Nada que comprar ni juntar: sigue al siguiente paso.» antes de «Haz Serviola
+	-- hasta 266») no detiene la guía: antes se quedaba ahí hasta 300. Cualquier otra nota
+	-- sola se marca con su casilla (G.Vista: tickable).
+	local h = paso.hastaOficio
+	local hs = type(sig) == "table" and sig.hastaOficio
+	if not hayNoNota and cx and cx.oficio and type(h) == "table" and type(hs) == "table" and h[1] == hs[1]
+		and (tonumber(h[2]) or 0) > (tonumber(hs[2]) or 0) then
+		return "hecho", false
 	end
 	for j = 1, #objs do
 		local o = objs[j]
@@ -547,11 +680,35 @@ local function estadoPaso(paso, g, cx)
 		if firme and not (o.mision and DE_MISION[o.tipo] and hecha(o.mision)) then firme = false end
 	end
 	if aplican == 0 then return "na", false end
-	if abiertas > 0 then return "pendiente", false end
+	-- (1.5.5: cuántas metas ya están hechas: si cambia en el paso vivo, la flecha se mira)
+	if abiertas > 0 then return "pendiente", false, nil, hechas + omitidas end
 	-- solo metas opcionales y ninguna hecha: no detiene ni cuenta
 	if requeridas == 0 and hechas == 0 and omitidas < aplican then return "opcional", false end
 	if omitidas == aplican then return "omitido", false end
-	return "hecho", firme
+	return "hecho", firme, true
+end
+
+-- 1.5.5 (PL1): el paso de materiales quedó hecho con todo en tus bolsas (o tu banco): sus
+-- metas de material quedan hechas mientras sigas avanzando (tu habilidad del oficio de la
+-- guía, o tu nivel), aunque gastes lo juntado al fabricar. Se guarda por meta (P.DeGuia().juntado).
+local function guardarJuntado(a, paso, g)
+	local con = paso.conMaterial
+	if con == nil then
+		con = false
+		for _, o in ipairs(paso.objetivos) do if esMaterial(o) then con = true break end end
+		paso.conMaterial = con
+	end
+	if not con then return end
+	local gg = g or P.DeGuia(a.id, true)
+	if type(gg.juntado) ~= "table" then gg.juntado = {} end
+	for j, o in ipairs(paso.objetivos) do
+		if esMaterial(o) then
+			local k = paso.clave .. "#" .. j
+			if not gg.juntado[k] and cuantos(o.objeto) >= (tonumber(o.cuantos) or 1) then
+				gg.juntado[k] = juego.avance or 0
+			end
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -559,6 +716,13 @@ end
 ---------------------------------------------------------------------------
 local ev = { id = nil, version = nil, estados = {}, firmes = {}, vivo = nil, hechos = 0, total = 0, gen = 0 }
 P.ev = ev
+
+-- 1.5.5: la línea del oficio de una guía de oficio (Oficios.lua le pone `oficio`), o nil.
+function P.OficioDe(id)
+	local g = id and P.guias and P.guias[id]
+	local def = type(g) == "table" and g.def or nil
+	return type(def) == "table" and tonumber(def.oficio) or nil
+end
 
 -- Olvidar lo evaluado (de una guía o de la activa): se vuelve a mirar todo.
 function P.Olvidar(id)
@@ -632,25 +796,35 @@ function P.Evaluar()
 	end
 	sucio = false
 	leerJuego()
+	-- 1.5.5: el oficio de la guía (las guías de oficio, Oficios.lua) y cuánto has avanzado
+	-- (tu habilidad en él, o tu nivel): lo que vale para los materiales ya juntados (PL1).
+	local oficio = P.OficioDe(a.id)
+	juego.oficioGuia = oficio
+	juego.avance = (oficio and (rango(oficio) or 0)) or juego.nivel
 	local g = P.DeGuia(a.id)
 	local antes, antesH = ev.vivo, ev.hechos
 	local primera = not mismo -- (la primera vez que se mira esta guía: lo que mirabas se queda)
 	local vivo, hechos, total = nil, 0, 0
+	local vivoMetas -- (1.5.5: cuántas metas del paso vivo están hechas)
 	local cambio = false
 	local cx = CX
 	cx.d = AD() or false
-	cx.marcas = (g and (next(g.marcas) or next(g.omitidos))) and true or false
+	cx.marcas = (g and (next(g.marcas) or next(g.omitidos) or (type(g.juntado) == "table" and next(g.juntado)))) and true or false
 	cx.omitidos = (g and next(g.omitidos)) and g.omitidos or false
 	cx.omitidas = P.estado.omitidas
+	cx.oficio = oficio or false
 	local firmes, estados = ev.firmes, ev.estados
 	for i, paso in ipairs(a.pasos) do
 		local e
 		if firmes[i] then
 			e = "hecho"
 		else
-			local firme
-			e, firme = estadoPaso(paso, g, cx)
+			local firme, porMetas, nHechas
+			e, firme, porMetas, nHechas = estadoPaso(paso, g, cx, a.pasos[i + 1])
 			if firme then firmes[i] = true end
+			-- (un paso que ya pasaste en orden: lo juntado para él queda juntado)
+			if porMetas and not vivo then guardarJuntado(a, paso, g) end
+			if e == "pendiente" and not vivo then vivoMetas = nHechas end
 		end
 		if e ~= "na" and e ~= "opcional" then
 			total = total + 1
@@ -660,7 +834,7 @@ function P.Evaluar()
 		if estados[i] ~= e then cambio = true end
 		estados[i] = e
 	end
-	cx.d, cx.omitidos, cx.omitidas = false, false, false
+	cx.d, cx.omitidos, cx.omitidas, cx.oficio = false, false, false, false
 	for i = #a.pasos + 1, #ev.estados do ev.estados[i] = nil end
 	ev.vivo, ev.hechos, ev.total = vivo, hechos, total
 	ev.gen = ev.gen + 1
@@ -695,9 +869,13 @@ function P.Evaluar()
 		if gg and gg.fin then gg.fin = nil end
 	end
 	-- la flecha, solo si algo pudo moverla: otro paso, otro estado, el registro cambió
-	-- (un objetivo terminado cambia a dónde ir) o el destino ya no es el de la guía
+	-- (un objetivo terminado cambia a dónde ir) o el destino ya no es el de la guía.
+	-- 1.5.5 (PL7): o una meta del paso vivo se cumplió sin que cambie ningún paso (compraste,
+	-- aprendiste la receta, juntaste lo de una meta): antes la flecha seguía en el vendedor.
 	local gd = N.Diario and N.Diario() or nil
-	if P.Flecha and (vivo ~= antes or primera or cambio or gd ~= ev.diario or P.flechaSucia) then
+	local metasVivo = vivo ~= nil and vivo == antes and vivoMetas ~= ev.vivoMetas
+	ev.vivoMetas = vivoMetas
+	if P.Flecha and (vivo ~= antes or primera or cambio or metasVivo or gd ~= ev.diario or P.flechaSucia) then
 		ev.diario, P.flechaSucia = gd, nil
 		P.Flecha()
 	end
@@ -753,14 +931,299 @@ local function deRef(d, ref, c, x, y)
 	return (cercano(d.Mundo(ref), c, x, y))
 end
 
-local function deObjeto(d, item, c, x, y)
+---------------------------------------------------------------------------
+-- 1.5.5: elegir el lugar de una meta entre muchos (quien vende algo, los instructores,
+-- quien suelta un objeto). Antes: el vendedor se elegía una vez al armar la guía (y de
+-- una lista recortada), «comprar» buscaba primero en el botín, «juntar» solo miraba los
+-- objetos de misión (AlfaDatos.Fuentes) y todo en recta, a través de las murallas.
+-- Ahora: el costo en segundos de cada punto (la recta a pie más lo que tarda en caer:
+-- 100 / % intentos de POR_INTENTO s, como la Enciclopedia) y, de los REFINAR mejores, el
+-- camino de N.Viaje.Estimar (fuera de combate). Se guarda por meta y por celda de CELDA yd
+-- unos VIGENCIA s: la vista se rehace con cada evento y al moverte (P.AlMoverte) sin
+-- volver a buscar; lo elegido se queda si el nuevo no es claramente mejor (no salta).
+---------------------------------------------------------------------------
+local A_PIE, POR_INTENTO = 7, 20
+local CELDA, VIGENCIA, REFINAR = 60, 30, 4
+P.CELDA_LUGAR = CELDA
+local eleccion = setmetatable({}, { __mode = "k" }) -- meta -> { puntos, celda, t, p }
+function P.OlvidarLugares() eleccion = setmetatable({}, { __mode = "k" }) end
+
+local function miLado()
+	local f = UnitFactionGroup and UnitFactionGroup("player")
+	return (f == "Alliance" and "A") or (f == "Horde" and "H") or nil
+end
+
+-- 100 / % intentos (matar o abrir) de POR_INTENTO segundos; lo seguro (100 %), nada.
+local function espera(pct)
+	pct = tonumber(pct) or 100
+	if pct >= 100 then return 0 end
+	if pct <= 0 then return 3600 end
+	return (100 / pct) * POR_INTENTO
+end
+
+-- -> el mejor punto de la lista para ti | nil. clave: lo que guarda la elección (la meta).
+-- (enRecta: sin preguntar el camino; para lo que se mira muchas veces, como las misiones
+-- de «Mientras estás aquí»)
+local function elegir(clave, puntos, c, x, y, enRecta)
+	if type(puntos) ~= "table" or #puntos == 0 then return nil end
+	local ahora = GetTime and GetTime() or 0
+	local celda = c and (c .. ":" .. floor(x / CELDA) .. ":" .. floor(y / CELDA)) or "?"
+	local e = clave and eleccion[clave]
+	if e and e.puntos == puntos and e.celda == celda and ahora - e.t < VIGENCIA then return e.p end
+	local lista = {}
+	for _, p in ipairs(puntos) do
+		local d = dist(c, x, y, p)
+		if d then lista[#lista + 1] = { p = p, s = d / A_PIE + (p.espera or 0) } end
+	end
+	if #lista == 0 then
+		-- (nada en tu continente: la fuente que menos tarda, la primera; la flecha planea el viaje)
+		local mejor
+		for _, p in ipairs(puntos) do if not mejor or (p.espera or 0) < (mejor.espera or 0) then mejor = p end end
+		return mejor
+	end
+	table.sort(lista, function(a, b) return a.s < b.s end)
+	-- de los mejores, por el camino (las murallas de una ciudad, un río): N.Viaje.Estimar
+	local V = N.Viaje
+	local todos = true
+	local k = min(REFINAR, #lista)
+	if enRecta then
+		todos = true -- (en recta ya es lo que se quería)
+	elseif k > 1 and V and type(V.Estimar) == "function" and not P.EnCombate() then
+		for i = 1, k do
+			local q = lista[i]
+			local ok, s = pcall(V.Estimar, nil, q.p)
+			if ok and type(s) == "number" then q.s = s + (q.p.espera or 0) else todos = false end
+		end
+		local mejores = {}
+		for i = 1, k do mejores[i] = lista[i] end
+		table.sort(mejores, function(a, b) return a.s < b.s end)
+		for i = 1, k do lista[i] = mejores[i] end
+	elseif k > 1 then
+		todos = false
+	end
+	local mejor = lista[1]
+	-- lo elegido antes se queda si casi es igual de bueno (no salta entre dos casi iguales)
+	if e and e.puntos == puntos and e.p and e.p ~= mejor.p then
+		for i = 1, k do
+			local q = lista[i]
+			if q.p == e.p then
+				if q.s <= mejor.s * 1.15 + 15 then mejor = q end
+				break
+			end
+		end
+	end
+	-- (sin el camino de todos, la elección vale poco: se vuelve a mirar pronto)
+	if clave then eleccion[clave] = { puntos = puntos, celda = celda, t = todos and ahora or (ahora - VIGENCIA + 3), p = mejor.p } end
+	return mejor.p
+end
+P.Elegir = elegir
+
+-- Los puntos de unos PNJ (de los datos de Alfa), con su id y lo que tarda cada uno.
+local function sumarPuntos(d, out, ref, extra)
+	for _, p in ipairs(d.Mundo(ref) or {}) do
+		local q = { c = p.c, wx = p.wx, wy = p.wy, r = p.r, z = p.z }
+		for k2, v in pairs(extra) do q[k2] = v end
+		out[#out + 1] = q
+	end
+end
+
+-- ¿Lo vende sin límite? (un vendedor con existencias contadas no sirve para juntar 20;
+-- para una receta, uno basta)
+local function sinLimite(d, npc, item)
+	if not d.Vende then return true end
+	local ok, l = pcall(d.Vende, npc)
+	if not (ok and type(l) == "table") then return true end
+	for _, v in ipairs(l) do if v.id == item then return (v.maximo or 0) == 0 end end
+	return true
+end
+
+-- Los puntos de quienes venden un objeto (de tu lado o neutrales), de todas las listas de
+-- los datos: la de los objetos de misión (entera) y la del catálogo. Se guardan por objeto.
+local vendedores = {}
+local function catalogo(d) return d.ObjetosListos and d.ObjetosListos() and ":c" or ":-" end
+local function puntosVende(d, item, uno)
+	-- (con el catálogo de objetos cargado después, la lista se vuelve a armar: otra clave)
+	local clave = item .. (uno and ":1" or ":n") .. catalogo(d)
+	local l = vendedores[clave]
+	if l then return l end
+	l = {}
+	local lado, vistos = miLado(), {}
+	local function mirar(lista)
+		for _, npc in ipairs(lista or {}) do
+			if not vistos[npc] then
+				vistos[npc] = true
+				local i = d.Info and d.Info(npc)
+				if not (i and i.lado and lado and i.lado ~= lado) and (uno or sinLimite(d, npc, item)) then
+					sumarPuntos(d, l, npc, { pnj = npc, espera = 0, vende = true })
+				end
+			end
+		end
+	end
+	-- 1.5.5: todos los comerciantes (AlfaDatos.VendedoresDe, equipo E: misión + catálogo, ya sin
+	-- recortar). Solo con el catálogo ya cargado: una evaluación nunca lo carga (al entrar al
+	-- juego pesaría); sin él, la lista entera de los objetos de misión.
 	local f = d.Fuentes and d.Fuentes(item)
-	if not f then return nil end
-	local puntos = {}
-	for _, s in ipairs(f.pnj or {}) do for _, p in ipairs(d.Mundo(s.id)) do puntos[#puntos + 1] = p end end
-	for _, s in ipairs(f.obj or {}) do for _, p in ipairs(d.Mundo(-s.id)) do puntos[#puntos + 1] = p end end
-	if #puntos == 0 then for _, v in ipairs(f.vende or {}) do for _, p in ipairs(d.Mundo(v)) do puntos[#puntos + 1] = p end end end
-	return (cercano(puntos, c, x, y))
+	mirar(f and f.vende)
+	if d.ObjetosListos and d.ObjetosListos() then
+		local ok, lv = false, nil
+		if type(d.VendedoresDe) == "function" then ok, lv = pcall(d.VendedoresDe, item) end
+		if ok and type(lv) == "table" then
+			mirar(lv)
+		else
+			local fd = d.FuentesDe and d.FuentesDe(item)
+			mirar(fd and fd.vende)
+		end
+	end
+	vendedores[clave] = l
+	return l
+end
+
+-- Los puntos de donde sale un objeto: quien lo suelta y los objetos del mundo que lo traen
+-- (con su %), y quien lo vende. Sin lo que casi nunca cae si hay algo mejor (< 2 %), sin
+-- élites ni criaturas muy arriba de tu nivel si hay otras; un pez (se pesca) solo de una
+-- fuente buena (25 %+): el agua donde se pesca va aparte (puntosPesca). Se guardan por objeto.
+local fuentesPuntos = {}
+local NIVEL_ARRIBA, UMBRAL, UMBRAL_PEZ = 8, 2, 25
+-- (deMision: un objeto que pide una misión: de quien lo suelta, aunque sea élite, y lo que
+-- se vende solo si nada lo suelta; como antes, pero sin lo que casi nunca cae)
+local function puntosFuentes(d, item, deMision)
+	local nivel = juego.nivel or 1
+	local clave = item .. ":" .. (deMision and "m" or nivel) .. catalogo(d)
+	local l = fuentesPuntos[clave]
+	if l then return l end
+	l = {}
+	-- 1.5.5: todas las fuentes (AlfaDatos.FuentesTodas, equipo E: misión + catálogo + lo
+	-- aprendido, con el mayor %); solo con el catálogo ya cargado (nunca se carga aquí).
+	local listos = d.ObjetosListos and d.ObjetosListos()
+	local ft
+	if listos and type(d.FuentesTodas) == "function" then
+		local ok, r = pcall(d.FuentesTodas, item)
+		ft = ok and type(r) == "table" and r or nil
+	end
+	local f = d.Fuentes and d.Fuentes(item)
+	local fd = not ft and listos and d.FuentesDe and d.FuentesDe(item) or nil
+	-- (la lista de los objetos de misión viene entera; la del catálogo, con los mejores)
+	local pnj = (ft and ft.pnj) or (f and f.pnj and #f.pnj > 0 and f.pnj) or (fd and fd.pnj) or {}
+	local obj = (ft and ft.obj) or (f and f.obj and #f.obj > 0 and f.obj) or (fd and fd.obj) or {}
+	local pesca = (ft and ft.pesca) or (fd and fd.pesca)
+	local pez = type(pesca) == "table" and #pesca > 0
+	local function apto(s, esPnj)
+		if not esPnj then return true end
+		local i = d.Info and d.Info(s.id)
+		if not i then return true end
+		if (i.rango or 0) ~= 0 then return false end
+		return (i.nivelMin or 0) <= nivel + NIVEL_ARRIBA
+	end
+	local function juntar(umbral, soloAptos)
+		for _, s in ipairs(pnj) do
+			if (s.pct or 0) >= umbral and (not soloAptos or apto(s, true)) then
+				sumarPuntos(d, l, s.id, { pnj = s.id, espera = espera(s.pct), pct = s.pct })
+			end
+		end
+		for _, s in ipairs(obj) do
+			if (s.pct or 0) >= umbral then
+				sumarPuntos(d, l, -s.id, { objeto = s.id, espera = espera(s.pct), pct = s.pct })
+			end
+		end
+	end
+	if deMision then
+		juntar(UMBRAL, false)
+		if #l == 0 then juntar(0, false) end
+		if #l == 0 then for _, p in ipairs(puntosVende(d, item, false)) do l[#l + 1] = p end end
+		fuentesPuntos[clave] = l
+		return l
+	end
+	if pez then
+		juntar(UMBRAL_PEZ, true)
+	else
+		juntar(UMBRAL, true)
+		if #l == 0 then juntar(UMBRAL, false) end
+		if #l == 0 then juntar(0, false) end
+	end
+	for _, p in ipairs(puntosVende(d, item, false)) do l[#l + 1] = p end
+	fuentesPuntos[clave] = l
+	return l
+end
+function P.OlvidarFuentes() vendedores, fuentesPuntos = {}, {} end
+P.PuntosFuentes, P.PuntosVende = puntosFuentes, puntosVende
+
+-- 1.5.5: dónde pescarlo (AlfaDatos.DondePescar, equipo E: el agua más cercana de cada zona
+-- donde sale, con la Pesca que pide): los PESCA_LUGARES mejores que tu Pesca alcanza, con lo
+-- que tarda en picar (100 / % lances de AD.POR_LANCE s). Depende de dónde estás: se guarda
+-- por objeto y celda VIGENCIA s; nunca en combate ni sin el catálogo ya cargado.
+local PESCA_LUGARES = 3
+local pescaCache = {}
+local function puntosPesca(d, item, c, x, y)
+	if type(d.DondePescar) ~= "function" or not (d.ObjetosListos and d.ObjetosListos()) or P.EnCombate() then return nil end
+	local ahora = GetTime and GetTime() or 0
+	local celda = c and (c .. ":" .. floor(x / CELDA) .. ":" .. floor(y / CELDA)) or "?"
+	local e = pescaCache[item]
+	if e and e.celda == celda and ahora - e.t < VIGENCIA then return e.lista end
+	local l = {}
+	local ok, lista = pcall(d.DondePescar, item)
+	local porLance = tonumber(d.POR_LANCE) or 15
+	for _, w in ipairs(ok and type(lista) == "table" and lista or {}) do
+		local lu = type(w) == "table" and w.lugar
+		if w.puedes and type(lu) == "table" and lu.c and lu.wx and lu.wy then
+			local pct = tonumber(w.pct) or 0
+			l[#l + 1] = { c = lu.c, wx = lu.wx, wy = lu.wy, r = 25, pesca = true, area = w.area, banco = w.banco, pct = pct,
+				pide = w.pide, espera = pct > 0 and (100 / pct) * porLance or 3600 }
+			if #l >= PESCA_LUGARES then break end
+		end
+	end
+	pescaCache[item] = { celda = celda, t = ahora, lista = l }
+	return l
+end
+function P.OlvidarPesca() pescaCache = {} end
+
+local juntos = setmetatable({}, { __mode = "k" }) -- (lo de siempre + el agua: la misma lista mientras no cambie)
+local function deObjeto(d, item, c, x, y, clave, deMision)
+	local base = puntosFuentes(d, item, deMision)
+	local puntos = base
+	if not deMision then
+		local pez = puntosPesca(d, item, c, x, y)
+		if pez and #pez > 0 then
+			local j = juntos[base]
+			if not (j and j.pez == pez) then
+				local t = {}
+				for _, q in ipairs(base) do t[#t + 1] = q end
+				for _, q in ipairs(pez) do t[#t + 1] = q end
+				j = { pez = pez, todos = t }
+				juntos[base] = j
+			end
+			puntos = j.todos
+		end
+	end
+	return elegir(clave or item, puntos, c, x, y, deMision)
+end
+
+-- Los puntos de los candidatos de una meta (instructores, vendedores de una guía de
+-- oficio: Rutas los trae con su PNJ y su lugar en el mapa; NAV7, 1.5.5): todos los lugares
+-- de esos PNJ; sin los datos, los puntos del mapa que trajo Rutas.
+local candidatosPuntos = setmetatable({}, { __mode = "k" })
+local function puntosCandidatos(d, o)
+	local l = candidatosPuntos[o]
+	if l then return l end
+	l = {}
+	local vistos = {}
+	for _, k in ipairs(o.candidatos) do
+		local npc = type(k) == "table" and tonumber(k.npc)
+		if npc and d and not vistos[npc] then
+			vistos[npc] = true
+			sumarPuntos(d, l, npc, { pnj = npc, espera = 0 })
+		end
+	end
+	if #l == 0 then
+		local C = Cl()
+		for _, k in ipairs(o.candidatos) do
+			if type(k) == "table" and k.map and k.x and k.y and C and C.MapaAMundo then
+				local cc, wx, wy = C.MapaAMundo(k.map, k.x, k.y, k.f)
+				if cc then l[#l + 1] = { c = cc, wx = wx, wy = wy, pnj = tonumber(k.npc), espera = 0 } end
+			end
+		end
+	end
+	candidatosPuntos[o] = l
+	return l
 end
 
 -- El entrenador de tu clase más cercano (de los datos de Alfa).
@@ -783,12 +1246,13 @@ local function deEntrenador(d, c, x, y)
 			end)
 		end
 	end
-	return (cercano(entrenadores.puntos, c, x, y))
+	-- 1.5.5 (NAV10): el más cercano por el camino, no en recta (Villanorte por encima de la muralla)
+	return elegir(entrenadores, entrenadores.puntos, c, x, y)
 end
 P.OlvidarEntrenadores = function() entrenadores = nil end
 
 -- -> { c, wx, wy, r, pnj? } del objetivo, o nil (sin datos: sin flecha, el paso sigue)
-function P.Lugar(o, c, x, y)
+local function lugarDatos(o, c, x, y)
 	if o.lugar and o.lugar.c then return o.lugar end
 	if o.mapa and o.x and o.y then
 		-- un punto de un mapa (lo arma Alfa en el juego); marco "e" = coordenadas de la época clásica
@@ -809,6 +1273,18 @@ function P.Lugar(o, c, x, y)
 	end
 	local d = AD()
 	if not d then return nil end
+	-- 1.5.5 (NAV9): comprar va a quien lo vende (el más cercano de todos los que lo venden),
+	-- no a una criatura o una caja que a veces lo trae
+	if tipo == "comprar" and o.objeto and not o.pnj then
+		local p = elegir(o, puntosVende(d, o.objeto, (tonumber(o.cuantos) or 1) <= 1), c, x, y)
+		if p then return p end
+	end
+	-- 1.5.5 (NAV7): varios PNJ posibles (los instructores o vendedores de una guía de
+	-- oficio): el más cercano a ti cada vez que se mira, no el que lo era al armarla
+	if type(o.candidatos) == "table" and not o.pnj then
+		local p = elegir(o, puntosCandidatos(d, o), c, x, y)
+		if p then return p end
+	end
 	local ref = o.pnj or (o.objetoMundo and -o.objetoMundo) or nil
 	if ref then return deRef(d, ref, c, x, y) end
 	local q = o.mision
@@ -824,7 +1300,7 @@ function P.Lugar(o, c, x, y)
 			end
 			if mejor then return mejor end
 			-- la da un objeto: dónde sale ese objeto
-			if m.conObjeto and m.conObjeto[1] then return deObjeto(d, m.conObjeto[1], c, x, y) end
+			if m.conObjeto and m.conObjeto[1] then return deObjeto(d, m.conObjeto[1], c, x, y, o, true) end
 			return nil
 		elseif tipo == "entregar" then
 			local mejor, dm
@@ -848,7 +1324,7 @@ function P.Lugar(o, c, x, y)
 				if not terminado and (not partes or partes[k]) then
 					local p
 					if t == 1 then p = deRef(d, id, c, x, y)
-					elseif t == 2 then p = deObjeto(d, id, c, x, y)
+					elseif t == 2 then p = deObjeto(d, id, c, x, y, o, true)
 					elseif t == 3 then
 						p = deRef(d, -id, c, x, y)
 						if p then return p, id end -- (un objeto del mundo que hay que usar: Senalar.lua)
@@ -860,10 +1336,43 @@ function P.Lugar(o, c, x, y)
 			return nil
 		end
 	end
+	-- 1.5.5 (PL2): juntar: de quien lo suelta, los objetos del mundo que lo traen y quien
+	-- lo vende (AlfaDatos.FuentesDe, el catálogo entero; antes solo AlfaDatos.Fuentes, que
+	-- trae únicamente los objetos de misión: 56 de 106 materiales de oficio sin flecha)
 	if tipo == "comprar" or tipo == "juntar" then
-		return o.objeto and deObjeto(d, o.objeto, c, x, y) or nil
+		return o.objeto and deObjeto(d, o.objeto, c, x, y, o) or nil
 	end
 	if tipo == "entrenar" and not o.oficio and not P.EnCombate() then return deEntrenador(d, c, x, y) end
+	return nil
+end
+
+-- 1.5.5: una misión de tu registro que los datos de Alfa no traen (las propias de
+-- Forever) o de la que no saben el lugar: el punto que da el juego (Ligero.lua,
+-- Lg.DelJuego: su siguiente punto o su marca en el mapa, guardado por misión).
+-- Solo «hacer» mientras la llevas y «entregar» ya lista: el juego no sabe dónde
+-- se toma una misión ni dónde se entrega una que aún no terminas.
+local RADIO_JUEGO = 30 -- yd: la marca del juego es el centro de una zona
+local function delJuego(o)
+	local q, tipo = o.mision, o.tipo
+	if not q or (tipo ~= "hacer" and tipo ~= "entregar") or not enMision(q) then return nil end
+	if tipo == "entregar" and not lista(q) then return nil end
+	if tipo == "hacer" and lista(q) then return nil end
+	local Lg = M.Ligero
+	if not (Lg and Lg.DelJuego) then return nil end
+	local ok, j = pcall(Lg.DelJuego, q)
+	if not (ok and type(j) == "table" and j.map and j.x and j.y) then return nil end
+	local C = Cl()
+	local cc, wx, wy
+	if C and C.MapaAMundo then cc, wx, wy = C.MapaAMundo(j.map, j.x, j.y) end
+	if cc then return { c = cc, wx = wx, wy = wy, r = RADIO_JUEGO, mapa = j.map, x = j.x, y = j.y, juego = true } end
+	return { mapa = j.map, x = j.x, y = j.y, r = RADIO_JUEGO, juego = true }
+end
+P.DelJuego = delJuego
+
+function P.Lugar(o, c, x, y)
+	local p, objeto = lugarDatos(o, c, x, y)
+	if p then return p, objeto end
+	if o.mision then return delJuego(o) end
 	return nil
 end
 
@@ -1037,9 +1546,16 @@ local function texto(o, mapa)
 		if o.oficio then
 			local C = Cl()
 			local n = C and C.NombreOficio and C.NombreOficio(o.oficio) or L["tu oficio"]
-			return o.rango and format(L["Sube %s a %d"], n, o.rango) or format(L["Aprende %s"], n)
+			-- 1.5.5 (PL15): el rango es un número de rango (1 Aprendiz … 4 Artesano), no una
+			-- habilidad: antes decía «Sube Cocina a 4».
+			local r = tonumber(o.rango)
+			local nombre = r and RANGOS[r]
+			if nombre and r > 1 then return format(L["Aprende el rango %s de %s"], L[nombre], n) end
+			return format(L["Aprende %s"], n)
 		end
 		return L["Entrena con el instructor de tu clase"]
+	elseif tipo == "aprender" then
+		return L["Aprende la receta"]
 	elseif tipo == "comprar" or tipo == "juntar" then
 		local n = nombreObjeto(o.objeto) or L["lo que pide la ruta"]
 		local c = tonumber(o.cuantos) or 1
@@ -1112,7 +1628,7 @@ end
 
 local T_VIEJO = { aceptar = "accept", hacer = "complete", entregar = "turnin", ir = "goto", volar = "fly", barco = "boat",
 	piedra = "hearth", entrenar = "train", comprar = "buy", subir = "level", juntar = "collect", fabricar = "craft",
-	oficio = "skill", nota = "note" }
+	oficio = "skill", nota = "note", aprender = "learn" }
 local E_VIEJO = { hecha = "done", abierta = "active", pendiente = "pending", omitida = "skipped", na = "na", fallida = "failed" }
 local P_VIEJO = { vivo = "current", hecho = "done", pendiente = "upcoming", omitido = "skipped", na = "na", opcional = "upcoming" }
 P.T_VIEJO = T_VIEJO
@@ -1150,7 +1666,28 @@ function G.Vista(i)
 				m.mundo = p
 				m.mapa, m.x, m.y = P.EnMapa(p)
 				if objeto and not m.objetoMundo then m.objetoMundo = objeto end
+				-- 1.5.5 (NAV7): quien vende o enseña es el del lugar elegido (antes el nombre
+				-- y el lugar podían ser de dos PNJ distintos)
+				if p.pnj and (o.tipo == "comprar" or o.tipo == "entrenar") then m.pnj, m.nombre = p.pnj, nil end
 			end
+		end
+		-- 1.5.5 (PL12): lo que tienes en el banco cuenta; la meta dice que está ahí
+		local notaBanco
+		if esMaterial(o) and e ~= "na" and e ~= "omitida" then
+			local _, enBolsas, enBanco = cuantos(o.objeto)
+			local n = tonumber(o.cuantos) or 1
+			if (enBanco or 0) > 0 and (enBolsas or 0) < n then
+				m.enBanco = enBanco
+				notaBanco = format(L["Tienes %d en el banco: sácalos antes de usarlos."], enBanco)
+			end
+		end
+		-- 1.5.5: la flecha te lleva a pescarlo (AlfaDatos.DondePescar): la meta lo dice
+		if m.mundo and m.mundo.pesca then
+			m.pesca = true
+			local pide = tonumber(m.mundo.pide)
+			local np = pide and pide > 1 and format(L["Se pesca: la flecha te lleva a un agua donde sale (pide Pesca %d)."], pide)
+				or L["Se pesca: la flecha te lleva a un agua donde sale."]
+			notaBanco = notaBanco and (np .. "\n" .. notaBanco) or np
 		end
 		-- de élite: si lo que hay que matar es de élite (los datos de Alfa), mejor en grupo
 		if o.tipo == "hacer" and o.mision and e ~= "na" and e ~= "hecha" and not m.grupo then
@@ -1199,6 +1736,8 @@ function G.Vista(i)
 		-- espejo
 		m.index, m.t, m.status, m.text, m.quest, m.npc, m.item = j, T_VIEJO[o.tipo], E_VIEJO[e], m.texto, o.mision, o.pnj, o.objeto
 		m.map, m.optional, m.note = m.mapa, o.opcional and true or false, o.nota
+		if notaBanco then m.note = (type(m.note) == "string" and m.note ~= "") and (m.note .. "\n" .. notaBanco) or notaBanco end
+		if o.tipo == "comprar" or o.tipo == "entrenar" then m.npc = m.pnj end
 		m.progress = m.avance and { cur = m.avance.cur, max = m.avance.max, kind = "count" } or nil
 		-- 1.5.0 (oleada 3): para la placa de llegada de la flecha, el nivel de una meta
 		-- «subir» y la experiencia que falta (M.XP, la tabla de niveles de Alfa).
@@ -1206,7 +1745,8 @@ function G.Vista(i)
 			m.level = o.nivel
 			m.xpLeft = P.XPFalta(o.nivel)
 		end
-		m.tickable = o.tipo ~= "nota" and e ~= "na"
+		-- (1.5.5, PL1: un paso que solo trae notas se marca con su casilla: antes solo se podía omitir)
+		m.tickable = (o.tipo ~= "nota" or paso.hayNoNota == false) and e ~= "na"
 		-- (los otros lugares de un objetivo de área, como los puso Rutas: { x, y, r } en su mapa)
 		m.spots = type(o.spots) == "table" and o.spots or nil
 		m.ticked = g and g.marcas[paso.clave .. "#" .. j] or nil
@@ -1216,6 +1756,23 @@ function G.Vista(i)
 	if fallidaEn then actual = fallidaEn end
 	if not actual then
 		for j, m in ipairs(metas) do if m.estado == "pendiente" then actual = j break end end
+	end
+	-- 1.5.5 (PL11/NAV5): la meta de ahora es a la que va la flecha. Si la primera que falta
+	-- no tiene lugar y otra abierta del mismo paso sí (de los datos antes que la marca del
+	-- juego), esa es la de ahora: el rastreador, Hoy y la flecha dicen la misma meta y la
+	-- distancia va con ella. (Antes la flecha iba al agua y el rastreador decía «Junta 41 de
+	-- Serviola» con la distancia del agua debajo.)
+	local primera = actual
+	local ma = actual and metas[actual]
+	if ma and not ma.mapa then
+		local otra, delJuego
+		for j, m in ipairs(metas) do
+			if j ~= actual and m.mapa and m.estado == "abierta" then
+				if not (m.mundo and m.mundo.juego) then otra = j break end
+				delJuego = delJuego or j
+			end
+		end
+		actual = otra or delJuego or actual
 	end
 	local cab = metas[actual or 1]
 	-- el título: quien está en todas (si se sabe su nombre) o lo de ahora
@@ -1233,6 +1790,9 @@ function G.Vista(i)
 		mapa = cab and cab.mapa, x = cab and cab.x, y = cab and cab.y, clave = paso.clave, extra = paso.extra,
 		dialogo = paso.dialogo or (cab and paso.objetivos[cab.indice] and paso.objetivos[cab.indice].dialogo) or nil,
 		omitido = est == "omitido",
+		-- 1.5.5: la meta de la flecha (= actual) y la primera que falta en el orden del paso;
+		-- y dónde estabas al armar la vista (P.AlMoverte la rehace al moverte)
+		flecha = actual, primera = primera, desde = c and { c = c, x = x, y = y } or nil,
 		-- espejo
 		index = i, title = titulo, note = paso.nota, status = P_VIEJO[est], goals = metas,
 		current = (est == "vivo") and actual or nil, skipped = est == "omitido", live = ev.vivo, why = nil,

@@ -411,7 +411,14 @@ function Rp.MasCerca(id)
 				if ok and type(s) == "number" then seg = s end
 			end
 			local yd = aYardas(m, x, y)
-			local costo = seg or (yd and yd / 7) or nil
+			-- 1.5.5 (NAV11): sin el viaje medido, la recta con la cuenta única de N.Viaje (× su rodeo,
+			-- a tu paso), como la flecha; antes, yd / 7.
+			local costo = seg
+			if not costo and yd then
+				local okS, s = false, nil
+				if type(V) == "table" and type(V.Segundos) == "function" then okS, s = pcall(V.Segundos, yd, { recta = true }) end
+				costo = okS and type(s) == "number" and s or yd / 7
+			end
 			if costo and (not mejor or costo < mejor.costo) then
 				mejor = { idx = idx, nombre = type(nombres) == "table" and nombres[idx] or "?", map = m, x = x, y = y, seg = seg, yd = yd, costo = costo }
 			elseif not costo and not mejor then

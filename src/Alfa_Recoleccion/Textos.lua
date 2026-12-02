@@ -331,3 +331,11 @@ M.EN["Unas %d criatura juntas."] = "About %d creature together."
 M.EN["Unas %d criaturas juntas."] = "About %d creatures together."
 M.EN["La flecha va aquí ahora."] = "The arrow is heading here now."
 M.EN["Clic: la flecha va a este coto."] = "Click: send the arrow to this spot."
+-- 1.5.5 (qué hay en la zona aunque el juego no sepa los nombres, Desuello.lua)
+M.EN["Aquí hay bestias de nivel %d."] = "Beasts of level %d here."
+M.EN["Aquí hay bestias de nivel %d a %d."] = "Beasts of level %d to %d here."
+M.EN["Aquí hay criaturas de nivel %d."] = "Creatures of level %d here."
+M.EN["Aquí hay criaturas de nivel %d a %d."] = "Creatures of level %d to %d here."
+-- 1.5.5 (nunca una vuelta por «0 lugares», Llevar.lua)
+M.EN["Aún no conozco lugares de %s donde se pueda armar una vuelta. Cuando los veas, Alfa los recuerda."] = "I don't know any spots for %s to make a loop yet. Once you see some, Alfa will remember them."
+M.EN["En %s aún no conozco lugares de esto: te llevo a %s, que sí tiene."] = "I don't know any spots for this in %s yet: I'm taking you to %s, which has some."

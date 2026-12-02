@@ -28,6 +28,14 @@
 --   Tr.Camino(kind, puntos, later, clave) -> camino   (puntos = { { c, x, y }, ... })
 --   Tr.Falta(caminos, c, x, y, esVuelo) -> yardas   Tr.Meta() -> c, x, y, nombre, esVuelo
 --   Tr.AVista(c, wx, wy) -> x, y   Tr.Proyecciones()   Tr.Ranura(slot) -> id, nombre   Tr.AlTomar(slot)
+--
+-- 1.5.5 (el mapa en vivo, pedido de Toxic): la línea arranca siempre en tu marca (el mismo
+-- punto que dibuja Marcas.lua con Geo.Jugador, también dentro de una ciudad con mapa propio)
+-- y se recorta desde ahí al pedazo del camino más cercano aunque estés lejos de él; el
+-- primer pedazo sigue a tu marca en cada cuadro (Tr.MoverInicio, desde Mc.MoverYo). La ruta se
+-- rearma cuando la flecha rehace su camino (la clave lleva dónde empieza, no solo cuántos
+-- puntos tiene). La ficha dice lo mismo que la flecha: la distancia y el tiempo de su última
+-- muestra (N.Viaje.Muestra: lo que queda del camino), Tr.ComoLaFlecha().
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -135,6 +143,18 @@ local function aVista(c, wx, wy)
 	return a.ox + lx * a.k, a.oy + ly * a.k
 end
 Tr.AVista = aVista
+
+-- 1.5.5: dónde está tu marca en la vista (Marcas.lua la pone con Geo.Jugador: tu mapa de
+-- ahora, también el de una ciudad dentro de otra zona). -> x, y | nil
+local yoVista = {}
+function Tr.YoEnVista()
+	local a = Lz.Ahora()
+	if not (a and a.k and a.ox and Geo and Geo.Jugador) then return nil end
+	local ok, u, v = pcall(Geo.Jugador)
+	if not (ok and type(u) == "number" and type(v) == "number") then return nil end
+	local W, H = Lz.Tamano()
+	return a.ox + u * W * a.k, a.oy + v * H * a.k
+end
 
 -- Yardas en el mundo continuo (0..1), para encuadrar.
 local function aMundo(c, wx, wy)
@@ -346,7 +366,11 @@ local function armarRuta()
 		if kind and type(pts) == "table" and #pts >= 5 then
 			local c, lista = pts[1], {}
 			for k = 2, #pts - 1, 2 do lista[#lista + 1] = { c, pts[k], pts[k + 1] } end
-			out[#out + 1] = Tr.Camino(kind, lista, not t.actual, format("ruta:%s:%d:%d", tostring(ver), i, #lista))
+			-- (1.5.5: la clave lleva dónde empieza y acaba: cuando la flecha rehace su camino con
+			-- los mismos puntos, antes la ruta del mapa se quedaba con el viejo)
+			local a, z = lista[1], lista[#lista]
+			out[#out + 1] = Tr.Camino(kind, lista, not t.actual, format("ruta:%s:%d:%d:%.0f:%.0f:%.0f:%.0f", tostring(ver), i, #lista,
+				a[2] or 0, a[3] or 0, z[2] or 0, z[3] or 0))
 		end
 	end
 	return out
@@ -498,6 +522,90 @@ local function segundos(esVuelo)
 end
 
 ---------------------------------------------------------------------------
+-- 1.5.5: lo que dice la flecha. La ficha no calcula su propia distancia (antes
+-- sumaba los tramos del dibujo y decía otra cosa que la flecha: 2350 yd contra
+-- 2494): toma la última muestra de la flecha (N.Viaje.Muestra: lo que queda del
+-- camino que sigue, por la red a pie si la hay) y el tiempo como ella
+-- (Seguimiento.Remaining con esa distancia). Si N.Viaje da V.UltimaMuestra, esa; si
+-- no, se envuelve V.Muestra para anotar lo que devolvió (pasa todo igual, nada más).
+---------------------------------------------------------------------------
+Tr.MUESTRA_VIGENTE = 2 -- s: una muestra más vieja ya no vale (la flecha escondida no muestrea)
+local flecha = { t = -100 }
+local envoltura
+
+local function anotar(est, dist, a, dn, dw, medido, ...)
+	flecha.t = GetTime and GetTime() or 0
+	flecha.est, flecha.dist, flecha.medido = est, dist, medido
+	return est, dist, a, dn, dw, medido, ...
+end
+
+local envueltas = setmetatable({}, { __mode = "k" }) -- (las envolturas: nunca se envuelve una envoltura)
+local function envolverMuestra()
+	local V = N.Viaje
+	if type(V) ~= "table" or type(V.UltimaMuestra) == "function" then return end
+	local actual = rawget(V, "Muestra")
+	if type(actual) ~= "function" or envueltas[actual] then return end
+	local orig = actual
+	envoltura = function(...) return anotar(orig(...)) end
+	envueltas[envoltura] = true
+	V.Muestra = envoltura
+end
+Tr.EnvolverMuestra = envolverMuestra
+envolverMuestra()
+
+-- -> est, yardas, medido[, segundos] de la última muestra de la flecha (si es reciente) | nil
+-- (1.5.5, equipo G: con V.UltimaMuestra, también el tiempo que dice la flecha: número, o
+-- false si ella no dice tiempo; las yardas y el tiempo son los que pintó, al mismo ritmo)
+local function muestraFlecha()
+	local V = N.Viaje
+	if type(V) == "table" and type(V.UltimaMuestra) == "function" then
+		local ok, est, dist, medido, segs = pcall(V.UltimaMuestra)
+		if ok and est then return est, dist, medido, segs end
+		return nil
+	end
+	if (GetTime and GetTime() or 0) - flecha.t > Tr.MUESTRA_VIGENTE then return nil end
+	return flecha.est, flecha.dist, flecha.medido
+end
+
+-- Lo que dice la flecha, para la ficha: yardas, segundos | nil (la flecha no está caminando).
+-- Con tramos después del de ahora (un barco, un vuelo...), las yardas suman lo que miden.
+function Tr.ComoLaFlecha(lst)
+	local est, dist, medido, deFlecha = muestraFlecha()
+	if est ~= "travel" or type(dist) ~= "number" or dist < 0 then return nil end
+	local V = N.Viaje
+	local yardas = dist
+	for _, path in ipairs(lst or {}) do
+		if path.later then
+			local a = acumulado(path)
+			yardas = yardas + (a[path.n] or 0)
+		end
+	end
+	local segs
+	local S = V and V.Seguimiento and V.Seguimiento()
+	if deFlecha ~= nil then
+		-- (1.5.5: el tiempo que dice la flecha, tal cual; false: ella no dice tiempo)
+		segs = type(deFlecha) == "number" and deFlecha >= 0 and deFlecha < 36000 and deFlecha or nil
+	elseif type(S) == "table" and S.Active and S.Active() and S.Remaining then
+		local ok, s = pcall(S.Remaining, dist, medido)
+		if ok and type(s) == "number" and s >= 0 and s < 36000 then segs = s end
+	else
+		local vel = V and V.Velocidad and V.Velocidad()
+		if type(vel) == "number" and vel > 0 then segs = dist * (medido and 1 or (V.RODEO or 1.25)) / vel end
+	end
+	return yardas, segs
+end
+
+-- Lo de la ficha: como la flecha; si la flecha no dice nada (en vuelo, un barco, la flecha
+-- escondida), lo de antes: el camino dibujado.
+local function datosFicha(lst, c, x, y, esVuelo)
+	if not esVuelo then
+		local yardas, segs = Tr.ComoLaFlecha(lst)
+		if yardas then return yardas, segs, true end
+	end
+	return falta(lst, c, x, y, esVuelo), segundos(esVuelo), false
+end
+
+---------------------------------------------------------------------------
 -- Pintar: cada pedazo en una línea (con su contorno debajo) o en puntos
 ---------------------------------------------------------------------------
 
@@ -555,6 +663,31 @@ local function linea(d, x1, y1, x2, y2, col, ancho, alfa)
 	l:SetEndPoint("TOPLEFT", d, x2, -y2)
 	l:Show()
 	d.x1[i], d.y1[i], d.x2[i], d.y2[i] = x1, y1, x2, y2
+end
+
+-- 1.5.5: el pedazo que sale de ti sigue a tu marca en cada cuadro (Mc.MoverYo): solo se
+-- mueve su punta de salida (y la de su contorno); lo demás, en el latido de siempre.
+local function moverSalida(d, i, x1, y1)
+	local l, b = d.lineas[i], d.bordes[i]
+	local x2, y2 = d.x2[i], d.y2[i]
+	if not (l and b and x2) then return end
+	local ancho = d.anchoYo or grosor()
+	local dx, dy = x2 - x1, y2 - y1
+	local largo = sqrt(dx * dx + dy * dy)
+	local ux, uy = 0, 0
+	if largo > 0 then ux, uy = dx / largo * ancho * 0.5, dy / largo * ancho * 0.5 end
+	b:SetStartPoint("TOPLEFT", d, x1 - ux, -(y1 - uy))
+	b:SetEndPoint("TOPLEFT", d, x2 + ux, -(y2 + uy))
+	l:SetStartPoint("TOPLEFT", d, x1, -y1)
+	d.x1[i], d.y1[i] = x1, y1
+end
+
+function Tr.MoverInicio(x, y)
+	if not (raiz and type(x) == "number" and type(y) == "number") then return end
+	for _, d in pairs(duenos) do
+		local i = d.desdeYo
+		if i and d:IsShown() and i <= d.nLineas and (d.x1[i] ~= x or d.y1[i] ~= y) then moverSalida(d, i, x, y) end
+	end
 end
 
 local function punto(d, x, y, col, tam, alfa)
@@ -624,7 +757,7 @@ local function aSegmento(px, py, ax, ay, bx, by)
 	return qx * qx + qy * qy
 end
 
-local function avanzar(lst, c, x, y, esVuelo)
+local function avanzar(lst, c, x, y, esVuelo, sinTope)
 	local first = lst[1]
 	if not (first and c) then return nil end
 	if not (esVuelo or (first.kind == "walk" and not first.later)) then return nil end
@@ -654,6 +787,27 @@ local function avanzar(lst, c, x, y, esVuelo)
 		end
 	end
 	if mejor and mejor > desde - 1 then progreso[clave] = mejor end
+	-- 1.5.5 (el mapa en vivo): lejos del camino (dentro de una ciudad que el camino no pisa,
+	-- o la flecha aún no rehace el suyo), la línea igual sale de ti: al pedazo que te queda
+	-- más cerca de los que siguen (como la flecha, que va al punto más cercano). No se
+	-- guarda: al volver al camino manda lo de siempre.
+	if not mejor and sinTope and first.c[desde] == c then
+		local md2
+		for i = desde, first.n - 1 do
+			if first.c[i] == c and first.c[i + 1] == c then
+				local ax, ay = first.x[i], first.y[i]
+				local d = aSegmento(x, y, ax, ay, first.x[i + 1], first.y[i + 1])
+				if not md2 or d < md2 then
+					-- (si lo más cercano es la punta de salida del pedazo, de ahí; si no, a su final)
+					local ex, ey = x - ax, y - ay
+					local ux, uy = first.x[i + 1] - ax, first.y[i + 1] - ay
+					mejor, md2 = (ex * ux + ey * uy <= 0) and i or i + 1, d
+				end
+			end
+		end
+		if not mejor then mejor = desde end
+		return mejor
+	end
 	return progreso[clave] or nil
 end
 
@@ -667,7 +821,7 @@ function Tr.Avance(lst, c, x, y, esVuelo)
 end
 
 -- Dibuja un camino en el marco de su continente.
-local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo)
+local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo, inicio)
 	local col = paleta[path.kind] or paleta.walk
 	local ancho = grosor()
 	local alfa = path.later and 0.6 or 1
@@ -675,9 +829,11 @@ local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo)
 	local ix, iy -- el punto de partida
 	local i0 = 1
 	if desde and c == path.c[1] then
-		ix, iy = aVista(c, x, y)
+		-- 1.5.5: donde está tu marca (inicio), no otra cuenta de tu lugar
+		if inicio then ix, iy = inicio[1], inicio[2] else ix, iy = aVista(c, x, y) end
 		i0 = desde
 	end
+	local primera = ix and not puntos and d.nLineas + 1 or nil
 	local px, py = ix, iy
 	local pc = ix and c or nil
 	local finX, finY = aVista(path.c[path.n], path.x[path.n], path.y[path.n])
@@ -703,6 +859,12 @@ local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo)
 				linea(d, px, py, qx, qy, col, ancho, alfa)
 			end
 		end
+		-- 1.5.5: el pedazo que sale de ti (lo mueve Tr.MoverInicio con tu marca)
+		if primera and i == i0 then
+			d.desdeYo = d.nLineas >= primera and primera or nil
+			d.anchoYo = ancho
+			primera = nil
+		end
 		px, py, pc = qx, qy, ci
 	end
 end
@@ -723,7 +885,10 @@ local function dibujar()
 		Tr.QuitarFicha()
 		return
 	end
-	local desde = avanzar(lst, c, x, y, v ~= nil)
+	local desde = avanzar(lst, c, x, y, v ~= nil, true)
+	local ix0, iy0 = Tr.YoEnVista()
+	local inicio = nil
+	if ix0 then inicio = yoVista inicio[1], inicio[2] = ix0, iy0 end
 	local usados = {}
 	for pc in pairs(proyecciones()) do
 		local pasa = false
@@ -733,9 +898,9 @@ local function dibujar()
 		end
 		if pasa then
 			local d = dueno(pc)
-			d.nLineas, d.nPuntos = 0, 0
+			d.nLineas, d.nPuntos, d.desdeYo = 0, 0, nil
 			for i, path in ipairs(lst) do
-				trazar(d, path, vw, vh, (i == 1 and desde) or nil, c, x, y, i == #lst)
+				trazar(d, path, vw, vh, (i == 1 and desde) or nil, c, x, y, i == #lst, i == 1 and inicio or nil)
 			end
 			terminar(d)
 			d:Show()
@@ -755,7 +920,8 @@ local function dibujar()
 		Tr.QuitarAro()
 	end
 	if mc then
-		Tr.PonerFicha(nombre, falta(lst, c, x, y, esVuelo), segundos(esVuelo), esVuelo)
+		local yd, sg, exacto = datosFicha(lst, c, x, y, esVuelo)
+		Tr.PonerFicha(nombre, yd, sg, esVuelo, exacto)
 	else
 		Tr.QuitarFicha()
 	end
@@ -834,13 +1000,18 @@ local function crearFicha()
 end
 
 local mostrado = {}
-function Tr.PonerFicha(nombre, yardas, segs, esVuelo)
+-- (1.5.5: exacto = la distancia de la flecha: se escribe como ella, sin redondear)
+function Tr.PonerFicha(nombre, yardas, segs, esVuelo, exacto)
 	if not ficha then crearFicha() end
 	local titulo = esVuelo and format(L["En vuelo a %s"], nombre or L["tu destino"]) or (nombre or L["Destino"])
 	local partes = {}
 	if yardas and yardas >= 1 then
 		local fmt = N.Viaje and N.Viaje.Distancia
-		partes[#partes + 1] = fmt and fmt(yardas, { round = yardas >= 200 and 10 or 1 }) or format(L["%d yd"], floor(yardas + 0.5))
+		if exacto and fmt then
+			partes[#partes + 1] = fmt(floor(yardas + 0.5))
+		else
+			partes[#partes + 1] = fmt and fmt(yardas, { round = yardas >= 200 and 10 or 1 }) or format(L["%d yd"], floor(yardas + 0.5))
+		end
 	end
 	if segs then
 		-- 1.3.9 (74, área misiones): el tiempo como la flecha y el rastreador («12 min», no «~12:07»).
@@ -900,6 +1071,7 @@ end
 -- o te moviste, se vuelve a dibujar; si no, solo la ficha (el tiempo corre).
 function Tr.Latido()
 	if not (raiz and vistaAhora.vw) then return end
+	envolverMuestra() -- (1.5.5: si alguien cambió V.Muestra, se vuelve a envolver)
 	vigilarVuelo()
 	rutaVisible() -- (si la ruta cambió, sube la revisión)
 	local c, x, y = yo()
@@ -911,7 +1083,8 @@ function Tr.Latido()
 	local mc, _, _, nombre, esVuelo = meta()
 	if mc and ficha and ficha:IsShown() then
 		local lst = caminos()
-		Tr.PonerFicha(nombre, falta(lst, c, x, y, esVuelo), segundos(esVuelo), esVuelo)
+		local yd, sg, exacto = datosFicha(lst, c, x, y, esVuelo)
+		Tr.PonerFicha(nombre, yd, sg, esVuelo, exacto)
 	end
 end
 

@@ -74,12 +74,12 @@ local function tarjetaPaso(p, i, total)
 	local n = p.tipo == "traer" and (p.meta - p.bolsas) or (p.tipo == "fundir" or p.tipo == "fabricar") and (p.hace or p.falta) or p.falta
 	local bolsas = Cs.Tienes(p.item)
 	local d = {
-		icono = ICONO[p.tipo] or "ic-huella", tono = TONO[p.tipo] or "neutro",
+		icono = (p.como == "pesca" and "ic-pesca") or ICONO[p.tipo] or "ic-huella", tono = TONO[p.tipo] or "neutro",
 		sobre = format(L["Paso %d de %d"], i, total),
 		titulo = Cs.TituloPaso(p.tipo, max(1, n), nombre),
 		texto = Cs.TextoPaso(p),
 		progreso = p.meta and p.meta > 1 and { actual = math.min(bolsas, p.meta), total = p.meta, texto = format(L["%d de %d en tus bolsas"], math.min(bolsas, p.meta), p.meta) } or nil,
-		accion = { texto = Cs.TextoIr(p.tipo, p.como, p.receta and p.receta.linea), icono = "ic-flecha", alClic = function(b) Cs.Ir(p, b) end },
+		accion = { texto = Cs.TextoIr(p.tipo, p.como, p.receta and p.receta.linea, p.item), icono = "ic-flecha", alClic = function(b) Cs.Ir(p, b) end },
 	}
 	if bolsas >= (p.meta or 1) then d.estado = { texto = L["Hecho"], tono = "exito" } end
 	-- 1.4.5 (plan 14): lo que Alfa no sabe cómo se hace, a tu manada.

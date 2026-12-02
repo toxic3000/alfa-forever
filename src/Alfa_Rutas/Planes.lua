@@ -12,6 +12,8 @@
 --   objeto  item, kind, cantidad      hecha cuando tus bolsas lo tienen (Compat.GetItemCount)
 --           (1.4.3: paso = "juntar" | "fundir" | "fabricar" | "comprar" | "traer" | "conseguir",
 --           veces, oficio, receta, como: un paso de «Un plan para conseguir…», Conseguir.lua)
+--           (1.5.5, PL18: equivale = { [item] = n }, base = { [item] = n }: lo ya fundido o
+--           hecho con él cuenta como n de este, menos lo que ya tenías al armar el plan)
 --   oro     cobre                     hecha con GetMoney
 --   prof    linea, nivel              hecha con el nivel de esa línea (nivel 1: aprenderla)
 --   lugar   modo = "servicio" (servicio, linea) | "punto" (mapa, x, y, f, nombre)
@@ -171,6 +173,21 @@ function Pl.NuevaMeta(m)
 			t.oficio = tonumber(m.oficio)
 			t.receta = tonumber(m.receta)
 			t.como = type(m.como) == "string" and m.como:sub(1, 20) or nil
+			-- 1.5.5 (PL18): lo ya fundido o hecho con él cuenta (Conseguir.lua, Cs.Metas)
+			if type(m.equivale) == "table" then
+				for y, f in pairs(m.equivale) do
+					y, f = tonumber(y), tonumber(f)
+					if y and f and f > 0 and f < 1000 and y ~= t.item then
+						t.equivale = t.equivale or {}
+						t.equivale[y] = f
+						local b = type(m.base) == "table" and tonumber(m.base[y]) or nil
+						if b and b > 0 then
+							t.base = t.base or {}
+							t.base[y] = floor(b)
+						end
+					end
+				end
+			end
 		end
 	elseif m.tipo == "oro" then
 		t.cobre = floor(M.num(tonumber(m.cobre), 0))
@@ -512,12 +529,35 @@ local function distancia(mapa, x, y, f)
 	return sqrt((wx - px) ^ 2 + (wy - py) ^ 2)
 end
 
+-- 1.5.5 (PL18): cuántos llevas de una meta de objeto: los de tus bolsas y lo que ya fundiste
+-- o hiciste con ellos (m.equivale, menos lo que ya tenías: m.base). -> total, de lo hecho
+function Pl.Cuantos(m)
+	local n = cuantos(m.item)
+	local hecho = 0
+	if type(m.equivale) == "table" then
+		for y, f in pairs(m.equivale) do
+			local extra = cuantos(y) - (type(m.base) == "table" and tonumber(m.base[y]) or 0)
+			if extra > 0 then hecho = hecho + extra * f end
+		end
+	end
+	hecho = floor(hecho + 1e-6)
+	return n + hecho, hecho
+end
+
+-- Lo que falta de una meta de objeto (con lo ya fundido o hecho). -> n
+function Pl.Falta(m)
+	if type(m) ~= "table" or m.tipo ~= "objeto" then return nil end
+	local n = Pl.Cuantos(m)
+	return max(0, (m.cantidad or 1) - n)
+end
+
 -- -> hecha, actual, total, texto del avance
 function Pl.Estado(m)
 	local t = m.tipo
 	if t == "objeto" then
-		local n = cuantos(m.item)
+		local n, hecho = Pl.Cuantos(m)
 		local txt = format(L["%d de %d en tus bolsas"], min(n, m.cantidad), m.cantidad)
+		if hecho > 0 then txt = format(L["%d de %d, contando lo que ya hiciste con ellos"], min(n, m.cantidad), m.cantidad) end
 		-- 1.4.3: juntar dice dónde, desde la zona en que estás (cambia sola).
 		if n < m.cantidad and m.paso == "juntar" and m.como == "recoleccion" and M.Conseguir then
 			local d = M.Conseguir.DondeCorto(m.item)
@@ -681,6 +721,7 @@ local function guiarObjeto(m)
 	local textos = {
 		tabs = L["Ya tienes seis guías abiertas: cierra una y vuelve a intentar."],
 		nosource = L["No se conoce de dónde sale."], noguide = L["No hay un camino que Alfa pueda guiar para esto."],
+		pesca = L["Esto se pesca y aún no alcanzas sus aguas: la Enciclopedia te dice dónde y con cuánta Pesca."],
 		datos = L["Ahora no puedo armar la guía. Prueba en un momento; si sigue, cuéntanos con /alfa reportar."],
 		disabled = L["El buscador de Alfa está apagado (Ajustes > Descubrimiento): enciéndelo y te armo la guía."],
 	}

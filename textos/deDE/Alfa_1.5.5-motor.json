@@ -1,0 +1,9 @@
+{
+  "Tienes %d en el banco: sácalos antes de usarlos.": "Du hast %d auf der Bank: Hol sie heraus, bevor du sie benutzt.",
+  "Aprende el rango %s de %s": "Lerne den Rang %s für %s",
+  "Aprende la receta": "Lerne das Rezept",
+  "La flecha va a: %s": "Der Pfeil zeigt zu: %s",
+  "Esto se pesca y aún no alcanzas sus aguas: la Enciclopedia te dice dónde y con cuánta Pesca.": "Das wird geangelt und du erreichst seine Gewässer noch nicht: Die Enzyklopädie sagt dir, wo und mit wie viel Angeln.",
+  "Se pesca: la flecha te lleva a un agua donde sale.": "Wird geangelt: Der Pfeil bringt dich zu einem Gewässer, wo es anbeißt.",
+  "Se pesca: la flecha te lleva a un agua donde sale (pide Pesca %d).": "Wird geangelt: Der Pfeil bringt dich zu einem Gewässer, wo es anbeißt (braucht Angeln %d)."
+}

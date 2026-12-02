@@ -193,7 +193,9 @@ step("Herrería: recetas por tramo, materiales con tus otros personajes desconta
   if not def then return end
   local crafts = contar(def, "craft")
   check(crafts >= 8, "pocas recetas: " .. crafts)
-  local mat = pasoCon(def, function(s) return s.title:find("75", 1, true) and s.note and s.note:find("Lobita", 1, true) end)
+  -- (puente 1.5.5, PL1: los materiales van por receta, en el paso de la receta que los lleva o en
+  -- uno justo antes; ya no hay un «Tus materiales para 1–75» con el tramo entero)
+  local mat = pasoCon(def, function(s) return s.section == 1 and s.note and s.note:find("Lobita", 1, true) end)
   check(mat ~= nil, "el paso de materiales del primer tramo no dice lo de Lobita")
   if mat then
     check(mat.note:find(def.names["item:2835"] or "{item:2835}", 1, true) ~= nil, "materiales sin la piedra basta") -- (puente 1.5.0: su nombre)

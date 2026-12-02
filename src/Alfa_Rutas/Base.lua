@@ -240,30 +240,105 @@ function M.Aqui()
 	return { map = mapa, x = x, y = y }
 end
 
--- 1.4.9: lo que se tarda a pie en línea recta, en segundos (a 7 yd/s, la misma
--- cuenta de siempre). Otro continente = M.LEJOS. Barata: para comparar cientos
--- de puntos sin el buscador de rutas (N.Viaje.Estimar es el de verdad).
--- -> segundos | nil (no se sabe dónde queda alguno de los dos)
+-- 1.4.9: lo que se tarda en línea recta, en segundos. Otro continente = M.LEJOS.
+-- Barata: para comparar cientos de puntos sin el buscador de rutas (N.Viaje.Estimar
+-- es el de verdad).
+-- 1.5.5 (NAV11): con la cuenta única de N.Viaje (V.Segundos): la recta × 1,25 (lo que de
+-- veras se camina) a tu paso, lo mismo que V.SegundosEntre(a, b) y que dicen la flecha, la
+-- ficha del mapa y el rastreador. Antes, la recta / 7 sin rodeo (un «≈ 4 min» de una lista
+-- era un «≈ 5 min» de la flecha). Tu paso se lee una vez por cuadro: una lista se ordena
+-- igual que antes (todo por el mismo número), solo cambian los minutos.
+--   M.LineaRecta(a, b) -> segundos | nil (no se sabe dónde queda alguno de los dos)
+--   M.Yardas(a, b) -> yardas en recta | nil, otroContinente (con coordenadas del mundo)
+--   M.YardasMapa(a, b) -> yardas | nil   y, sin coordenadas del mundo, en el mismo mapa por
+--       su tamaño (C_Map.GetMapWorldSize; si el juego no lo dice, 1 % ≈ 35 yd, lo de antes)
+--   M.SegundosRecta(yardas[, vigente]) -> segundos   esas yardas en recta, a tu paso (× 1,25);
+--       vigente: tu paso medido hace menos de esos segundos vale (sin él, el de este cuadro)
 M.LEJOS = 3600
-local A_PIE = 7
-function M.LineaRecta(a, b)
-	if type(a) ~= "table" or type(b) ~= "table" then return nil end
+local A_PIE, RODEO = 7, 1.25 -- (sin N.Viaje: lo de siempre)
+local POR_CIENTO = 35        -- yardas por 1 % de un mapa del que el juego no dice su tamaño
+local EN_RECTA = { recta = true }
+
+local function mundo(p)
+	if p.c and p.wx and p.wy then return p.c, p.wx, p.wy end
+	if not (p.map and p.x and p.y) then return nil end
 	local Cl = N.Cliente
 	if not (Cl and Cl.MapaAMundo) then return nil end
-	local function mundo(p)
-		if p.c and p.wx and p.wy then return p.c, p.wx, p.wy end
-		if not (p.map and p.x and p.y) then return nil end
-		local ok, c, wx, wy = pcall(Cl.MapaAMundo, p.map, p.x, p.y, p.f)
-		if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
-		return nil
-	end
+	local ok, c, wx, wy = pcall(Cl.MapaAMundo, p.map, p.x, p.y, p.f)
+	if ok and c and type(wx) == "number" and type(wy) == "number" then return c, wx, wy end
+	return nil
+end
+
+function M.Yardas(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return nil end
 	local c1, x1, y1 = mundo(a)
 	if not c1 then return nil end
 	local c2, x2, y2 = mundo(b)
 	if not c2 then return nil end
-	if c1 ~= c2 then return M.LEJOS end
+	if c1 ~= c2 then return nil, true end
 	local dx, dy = x2 - x1, y2 - y1
-	return math.sqrt(dx * dx + dy * dy) / A_PIE
+	return math.sqrt(dx * dx + dy * dy)
+end
+
+local tamanos = {} -- mapa -> { ancho, alto } en yardas (o false: el juego no lo dice)
+local function tamanoMapa(mapa)
+	local t = tamanos[mapa]
+	if t == nil then
+		t = false
+		local C = rawget(_G, "C_Map")
+		if C and type(C.GetMapWorldSize) == "function" then
+			local ok, w, h = pcall(C.GetMapWorldSize, mapa)
+			w, h = ok and M.num(w) or nil, ok and M.num(h) or nil
+			if w and h and w > 0 and h > 0 then t = { w, h } end
+		end
+		tamanos[mapa] = t
+	end
+	if t then return t[1], t[2] end
+	return POR_CIENTO * 100, POR_CIENTO * 100
+end
+
+function M.YardasMapa(a, b)
+	local yd, otro = M.Yardas(a, b)
+	if yd or otro then return yd end
+	if type(a) ~= "table" or type(b) ~= "table" then return nil end
+	if not (a.map and a.map == b.map and a.x and a.y and b.x and b.y) then return nil end
+	local w, h = tamanoMapa(a.map)
+	local dx, dy = (b.x - a.x) / 100 * w, (b.y - a.y) / 100 * h
+	return math.sqrt(dx * dx + dy * dy)
+end
+
+-- Segundos por yarda en recta a tu paso (V.Segundos), una vez por cuadro; con `vigente`, lo
+-- medido hace menos de esos segundos sirve (el rastreador, cada segundo: tu paso no cambia tanto).
+local porYarda, porYardaEn
+local function segundosPorYarda(vigente)
+	local ahora = GetTime and GetTime() or 0
+	if porYarda and (porYardaEn == ahora or (vigente and ahora >= porYardaEn and ahora - porYardaEn < vigente)) then
+		return porYarda
+	end
+	local V = N.Viaje
+	local s
+	if type(V) == "table" and type(V.Segundos) == "function" then
+		local ok, r = pcall(V.Segundos, 1, EN_RECTA)
+		if ok and type(r) == "number" then s = r end
+	end
+	porYarda, porYardaEn = (s and s > 0) and s or RODEO / A_PIE, ahora
+	return porYarda
+end
+
+function M.SegundosRecta(yd, vigente)
+	yd = tonumber(yd) -- (yardas que Alfa ya midió: nada secreto)
+	if not yd or yd ~= yd then return nil end
+	return yd * segundosPorYarda(tonumber(vigente))
+end
+
+function M.LineaRecta(a, b)
+	local yd, otro = M.Yardas(a, b)
+	if otro then return M.LEJOS end
+	if not yd then return nil end
+	local s = yd * segundosPorYarda()
+	-- (una recta del mismo continente nunca parece de otro: ni nadando a 4,7 yd/s)
+	if s >= M.LEJOS then s = M.LEJOS - 1 end
+	return s
 end
 
 -- 1.4.9 (U75): el botón «Revisar Alfa» (el diagnóstico) para un aviso que antes

@@ -48,6 +48,15 @@ B.Comando("viaje", function()
 	for i, t in ipairs(tramos) do
 		B.Escribir(format("  %d. %s (%s)", i, P.Describir(t), duracion(t.segundos)))
 	end
+	-- 1.5.5 (NAV3): por dónde camina la flecha ahora (el mapa a pie o, si no halló paso, los de antes)
+	local fuente = V.CaminoDeLaFlecha and V.CaminoDeLaFlecha() or nil
+	if fuente == "senderos" then
+		B.Escribir(T("Camino a pie: por el mapa a pie de Alfa."))
+	elseif fuente == "red" then
+		B.Escribir(T("Camino a pie: por los caminos generales (el mapa a pie no halló paso desde aquí; lo vuelve a intentar al moverte)."))
+	else
+		B.Escribir(T("Camino a pie: derecho, mientras se calcula."))
+	end
 end, T("La ruta de Alfa hasta el destino de la flecha y lo que costó calcularla"))
 
 ---------------------------------------------------------------------------

@@ -1,0 +1,23 @@
+{
+  "%s; también sale de botín": "%s；也能从战利品中获得",
+  "La flecha te lleva por los cotos con las bestias que te dan puntos, de tu facción y cerca de ti.": "箭头会带你走遍有能给你加点的野兽的猎场，适合你的阵营，也离你近。",
+  "La misión pide: %s.": "任务需要：%s。",
+  "Lo aprendes con habilidad %d y nivel %d. Quien lo enseña está dentro de una mazmorra: la flecha te lleva a su entrada, en %s.": "技能 %d、等级 %d 时学习。教的人在地下城里：箭头会带你到入口（%s）。",
+  "Lo que lleva %s de %d a %d, con lo que ya tienes descontado:": "%s 从 %d 到 %d 所需，已扣除你已有的：",
+  "Para todo el tramo (%d–%d) te faltan: %s.": "整个阶段（%d–%d）你还缺：%s。",
+  "Primero %d %s (%s cada una): las usa la receta que sigue.": "先做%d个%s（每个%s）：下一个配方要用。",
+  "Sale poco: de cada %d nodos de la zona, más o menos uno es de los suyos.": "很少见：这个区域每 %d 个采集点里大约只有一个是它。",
+  "También sale de botín: «Guíame» te lleva a quien lo suelta.": "也能从战利品中获得：「指引我」会带你去掉落它的地方。",
+  "Ya sabes %s.": "你已经会 %s 了。",
+  "Ya tienes lo que lleva:": "所需材料你已经有了：",
+  "Ya tienes todo lo de este tramo entre tus personajes.": "你的角色们已备齐这一阶段的全部材料。",
+  "se pesca": "靠钓鱼获得",
+  "se pesca en %s": "在 %s 钓鱼获得",
+  "se pesca en %s (pide Pesca %d)": "在 %s 钓鱼获得（需要钓鱼 %d）",
+  "se pesca (pide Pesca %d)": "靠钓鱼获得（需要钓鱼 %d）",
+  "se pesca en %s, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "在 %s 钓鱼获得，但需要钓鱼 %d，你只有 %d：先练上去，或去拍卖行买",
+  "se pesca, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "靠钓鱼获得，但需要钓鱼 %d，你只有 %d：先练上去，或去拍卖行买",
+  "se pesca en %s (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "在 %s 钓鱼获得（需要钓鱼 %d，你还没学）：去学，或去拍卖行买",
+  "se pesca (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "靠钓鱼获得（需要钓鱼 %d，你还没学）：去学，或去拍卖行买",
+  "«Subir Desuello» te lleva por los cotos de tu nivel y de tu facción: tócalo bajo el rastreador o escribe /alfa recoleccion subir desuello.": "「提升剥皮」会带你走遍适合你等级和阵营的猎场：在追踪器下方点它，或输入 /alfa recoleccion subir desuello。"
+}

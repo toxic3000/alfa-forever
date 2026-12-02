@@ -30,6 +30,9 @@
 --   V.Empezar(d, nombre, etiqueta, termina) -> viaje | nil   V.Terminar(llegaste) -> bool
 --   V.ViajeActual() -> { target, name, label, ends, inside } | nil   V.VolverALaGuia() -> bool
 --   V.Tramos() -> tramos, actual   (los que sigue la flecha ahora)
+--   V.EnCamino([t]) -> bool   (1.5.5: vas hacia lo puesto a mano; la guía no lo suelta)
+--   V.UltimaMuestra() / V.SegundosFlecha(yd, medido) / V.FlechaEnsena(yd, s)   (1.5.5, Seguir.lua:
+--       lo que dice la flecha, para Hoy y el mapa)   V.Segundos / V.SegundosEntre (Velocidad.lua)
 -- Rutas (propias)
 --   V.Ruta([desde, hasta, op]) -> tramos | nil, motivo   V.Estimar(desde, hasta, op) -> segundos | nil, motivo
 --   V.Nodo(id) -> nodo | nil     V.NodosConocidos() -> { [id] = true }   V.NodosPorAprender(c, out) -> out
@@ -117,7 +120,8 @@ end
 --             que no es «manual»; o V.PonerGuia(p)); se va con el paso
 --   propio    uno puesto a mano (V.Destino: un clic en el mapa, «Llévame», un
 --             servicio...); al cambiar de paso o de guía se suelta, salvo que
---             se haya retenido (V.Retener)
+--             se haya retenido (V.Retener) o vayas en camino (1.5.5: P.GuiaAvanzo,
+--             abajo: entonces termina al llegar)
 --   sostenido uno encima de todo (V.Sostener: el camino a tu cuerpo) hasta
 --             V.DejarDeSostener; lo de abajo sigue cambiando sin que se vea
 -- «Borrar» quita el propio y deja el de la guía apartado hasta que la guía diga otro.
@@ -198,13 +202,19 @@ if B.Escuchar then
 		if diciendo then return end
 		-- Un punto «manual» que no salió de aquí lo puso alguien que aún no usa N.Viaje: se toma como propio.
 		if type(p) == "table" and p.kind == "manual" then
-			if p ~= actual then propio = p aplicar(false) end
+			if p ~= actual then
+				propio = p
+				if P.Marcha then P.Marcha(p) end -- (1.5.5, NAV6: desde cuándo)
+				aplicar(false)
+			end
 			return
 		end
 		V.PonerGuia(p)
 	end)
 	-- Otro paso u otra guía: lo puesto a mano se suelta (salvo retenido) y lo
 	-- apartado vuelve; el punto nuevo llega con el WAYPOINT_CHANGED que sigue.
+	-- (los mensajes del motor viejo: desde la 1.5.0 nadie los manda; si alguien los
+	-- manda, sueltan todo como antes. Los de la guía propia, abajo: P.GuiaAvanzo)
 	local function otroPaso()
 		local antes = actual
 		if propio and not propio.persistent then propio = nil end
@@ -213,12 +223,128 @@ if B.Escuchar then
 	end
 	B.Escuchar("STEP_CHANGED", otroPaso)
 	B.Escuchar("GUIDE_CHANGED", otroPaso)
+	-- 1.5.5 (NAV6): la guía propia (AlfaGuia, Alfa_Rutas/MotorPasos.lua y Motor.lua)
+	B.Escuchar("ALFA_GUIA_PASO", function() P.GuiaAvanzo() end)
+	B.Escuchar("ALFA_GUIA", function() P.GuiaAvanzo() end)
 	-- Llegaste a donde ibas de viaje: la flecha vuelve a la guía (ya pintada la llegada).
 	B.Escuchar("NAV_ARRIVED", function(t)
-		if not (viaje and viaje.target == t and viaje.ends == "arrive") then return end
-		local fn = function() if viaje and viaje.target == t then V.Terminar(true) end end
-		if B.Despues then B.Despues(0, fn) else fn() end
+		-- (1.5.5: llegaste alguna vez: ya no vas en camino; si la guía avanzó mientras ibas, termina)
+		local m = P.Marcha(t, false)
+		if m then m.llego = true end
+		if viaje and viaje.target == t and viaje.ends == "arrive" then
+			local fn = function() if viaje and viaje.target == t then V.Terminar(true) end end
+			if B.Despues then B.Despues(0, fn) else fn() end
+			return
+		end
+		if m and m.guiaAvanzo and t == propio and not t.persistent then
+			local fn = function() P.SoltarAMano(t, "llegaste") end
+			if B.Despues then B.Despues(0, fn) else fn() end
+		end
 	end)
+end
+
+---------------------------------------------------------------------------
+-- 1.5.5 (NAV6): la flecha vuelve a la guía. Desde la 1.5.0 nadie emitía STEP_CHANGED ni
+-- GUIDE_CHANGED (los del motor viejo) y lo que ponía otro módulo («Llévame», «Guíame», un
+-- clic en el mapa, un pin) nunca le devolvía la flecha a la guía: la guía pasaba al paso
+-- siguiente y la flecha seguía en el lugar de antes. Ahora se oyen los de la guía propia
+-- (ALFA_GUIA_PASO: otro paso; ALFA_GUIA: otra guía). La regla, para lo que puso otro módulo
+-- (lo de la guía lo maneja ella; lo retenido —seguir a un lobo— y lo sostenido —el camino
+-- a tu cuerpo— nunca se sueltan así):
+--   1. La guía avanza y ya no vas hacia allá (ya llegaste alguna vez, o lo pusiste hace más
+--      de EN_CAMINO s y en los últimos EN_CAMINO s no te acercaste ACERCA yd): se suelta y
+--      la flecha vuelve a la guía, sin decir nada (como pasaba con el motor viejo).
+--   2. La guía avanza y vas en camino (un «Llévame» en curso): se queda. Al llegar, termina
+--      («En X: la flecha vuelve a la guía.»); si dejas de ir (EN_CAMINO s sin acercarte),
+--      también («La flecha vuelve a la guía.»).
+--   3. Si la guía no avanza, nada cambia: lo puesto a mano se queda aunque llegues (una ruta
+--      para juntar, «Siguiente lugar», un punto del mapa siguen como siempre).
+-- «Acercarte» se mide con lo que dice la flecha (V.UltimaMuestra): ACERCA yd menos que lo
+-- mejor del tramo de ahora; pasar al tramo siguiente, ir en vuelo o esperar en el muelle
+-- también cuentan. Se mira en el repaso de cada segundo (unas restas).
+--   V.EnCamino([t]) -> bool   (lo puesto a mano de ahora, si no se da otro)
+---------------------------------------------------------------------------
+local EN_CAMINO, ACERCA = 120, 15 -- s; yardas
+local marcha = setmetatable({}, { __mode = "k" }) -- destino -> { puesto, mejor, tramo, acercoEn, llego, guiaAvanzo }
+
+function P.Marcha(t, crear)
+	if type(t) ~= "table" then return nil end
+	local m = marcha[t]
+	if not m and crear ~= false then
+		m = { puesto = P.Ahora() }
+		marcha[t] = m
+	end
+	return m
+end
+
+local function esDeLaGuia(t)
+	if type(t) ~= "table" then return false end
+	if t.f == "guia" then return true end
+	local G = rawget(_G, "AlfaGuia")
+	if type(G) == "table" and type(G.EsMiDestino) == "function" then
+		local ok, si = pcall(G.EsMiDestino, t)
+		return ok and si and true or false
+	end
+	return false
+end
+
+function P.EnCamino(t)
+	local m = marcha[t]
+	if not m or m.llego then return false end
+	local ahora = P.Ahora()
+	if ahora - m.puesto < EN_CAMINO then return true end
+	return m.acercoEn ~= nil and ahora - m.acercoEn < EN_CAMINO
+end
+function V.EnCamino(t) return P.EnCamino(t or propio) end
+
+-- Suelta lo puesto a mano `t` (si sigue siendo el de ahora); `por`: "llegaste" | "dejaste" | nil (callado).
+function P.SoltarAMano(t, por)
+	if t == nil or t ~= propio then return false end
+	local eraViaje = viaje ~= nil and viaje.target == t
+	propio, viaje = nil, nil
+	aplicar(true)
+	if eraViaje and B.Emitir then B.Emitir("NAV_TRIP", nil) end
+	if B.Escribir then
+		if por == "llegaste" then
+			B.Escribir(format(P.T("En %s: la flecha vuelve a la guía."), tostring(t.label or "")))
+		elseif por == "dejaste" then
+			B.Escribir(P.T("La flecha vuelve a la guía."))
+		end
+	end
+	return true
+end
+
+function P.GuiaAvanzo()
+	local t = propio
+	if not t or t.persistent or esDeLaGuia(t) then return end
+	if P.EnCamino(t) then
+		P.Marcha(t).guiaAvanzo = true
+		return
+	end
+	P.SoltarAMano(t)
+end
+
+-- El repaso de cada segundo (Seguir.lua: V.AlRepaso): ¿vas hacia lo puesto a mano?
+function P.SeguirMarcha()
+	local t = propio
+	if not t or actual ~= t or esDeLaGuia(t) then return end
+	local m = P.Marcha(t)
+	local ahora = P.Ahora()
+	local est, yd
+	if V.UltimaMuestra then est, yd = V.UltimaMuestra() end
+	local S = P.S
+	local tramo = S and S.para == t and S.ci or 0
+	if est == "taxi" or est == "instruction" then
+		m.acercoEn = ahora
+	elseif est == "travel" and type(yd) == "number" then
+		if m.mejor == nil or m.tramo ~= tramo then
+			if m.tramo ~= nil and m.tramo ~= tramo then m.acercoEn = ahora end
+			m.tramo, m.mejor = tramo, yd
+		elseif yd < m.mejor - ACERCA then
+			m.mejor, m.acercoEn = yd, ahora
+		end
+	end
+	if m.guiaAvanzo and not t.persistent and not P.EnCamino(t) then P.SoltarAMano(t, m.llego and "llegaste" or "dejaste") end
 end
 if B.AlConectar then
 	B.AlConectar(function()
@@ -278,6 +404,12 @@ function V.Destino(mapa, x, y, etiqueta, op, parada, z, aviso)
 		if n then propio.label = n else P.EsperarNombre(propio, pnj) end
 	end
 	viaje = nil
+	-- 1.5.5 (NAV6): desde cuándo y si vas hacia allá (abajo, P.SeguirMarcha en el repaso)
+	P.Marcha(propio)
+	if not P.marchaOyendo and V.AlRepaso then
+		P.marchaOyendo = true
+		V.AlRepaso(function() P.SeguirMarcha() end)
+	end
 	aplicar(true)
 	return propio
 end

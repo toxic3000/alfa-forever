@@ -6,7 +6,7 @@
 -- vuelo». Dos casos:
 --   * la ruta del motor ya vuela (N.Viaje.Tramos: una pierna "fly" adelante y
 --     solo caminos antes): se dice cuánto ahorra contra ir a pie en línea
---     recta (M.LineaRecta x 1,25, la misma cuenta de siempre). El
+--     recta (M.LineaRecta: la recta × 1,25 a tu paso, la cuenta de N.Viaje). El
 --     botón pone la flecha y el rastreador a la vista: la flecha ya te lleva;
 --   * la ruta del motor está apagada (nav.travel = false): Alfa mira los
 --     maestros de vuelo que conoces (N.Viaje.NodosConocidos) en tu continente,
@@ -34,8 +34,8 @@ local type, pairs, ipairs, tonumber, tostring, pcall = type, pairs, ipairs, tonu
 local sqrt, floor, format = math.sqrt, math.floor, string.format
 
 local AHORRO = 120     -- segundos: menos que esto no vale la pena decirlo
-local A_PIE = 7        -- yd/s, como el motor
-local RODEO = 1.25     -- una línea recta no se camina: el motor le suma esto
+-- (1.5.5, NAV11: caminar sale de la cuenta de N.Viaje: M.LineaRecta y M.SegundosRecta, la
+-- recta × 1,25 a tu paso; antes aquí 7 yd/s y 1,25 propios)
 local VUELO = 30       -- yd/s en grifo
 local CURVA = 1.3      -- un vuelo no va derecho
 local MONTAR = 20      -- segundos de hablar con el maestro, despegar y bajar
@@ -81,11 +81,11 @@ local function nombreNodo(n)
 	return type(s) == "string" and s ~= "" and not secreto(s) and (s:match("^([^,]+),") or s) or L["el maestro de vuelo"]
 end
 
--- Lo que tardas a pie, en línea recta (como siempre). -> segundos | nil
+-- Lo que tardas a pie, en línea recta (la recta × 1,25 a tu paso). -> segundos | nil
 local function aPie(desde, hasta)
 	local s = M.LineaRecta(desde, hasta)
 	if not s or s >= M.LEJOS then return nil end
-	return s * RODEO
+	return s
 end
 
 -- La ruta del motor ya vuela: cuánto ahorra.
@@ -135,7 +135,7 @@ local function propio(yo, destino, camina)
 	end
 	if not (a and b) or a == b then return nil, "sinVuelo" end
 	local entre = yardas(a.c, a.wx, a.wy, b.c, b.wx, b.wy) or 0
-	local total = da * RODEO / A_PIE + entre * CURVA / VUELO + MONTAR + db * RODEO / A_PIE
+	local total = M.SegundosRecta(da) + entre * CURVA / VUELO + MONTAR + M.SegundosRecta(db)
 	local punto = a.map and a.x and a.y and { map = a.map, x = a.x, y = a.y, f = a.f } or nil
 	if not punto then return nil, "sinDatos" end
 	return {

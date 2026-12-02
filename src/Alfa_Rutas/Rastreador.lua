@@ -865,7 +865,8 @@ local function pintarFila(cx, n, v, g, x, y, ancho, mapa, lineas, conSub, conBar
 	local hecha = g.status == "done" or g.status == "skipped"
 	-- cx.previa: el paso que miras no es el de ahora; sus metas van atenuadas
 	-- y ninguna lleva la raya de "ahora".
-	local actual = v.current == g.index and not cx.previa
+	-- (1.5.5: la de ahora es a la que va la flecha, si va a una meta de este paso)
+	local actual = (cx.flechaMeta or v.current) == g.index and not cx.previa
 	local fuera = type(g.noDisponible) == "string" and g.noDisponible ~= ""
 	-- 1.4.0 (80): la ficha con el ícono de la meta (hecha: la palomita en verde).
 	local tonoMarca = hecha and "exito" or ((actual and not fuera) and "acento" or "textoTenue")
@@ -1026,8 +1027,9 @@ local function pintarMetas(cx, v, x, y, ancho, mapa)
 	return y
 end
 
--- Las metas que siguen abiertas, la de ahora primero.
-local function metasAbiertas(v)
+-- Las metas que siguen abiertas, la de ahora primero (1.5.5: la de la flecha, si va a una de este paso).
+local function metasAbiertas(v, primera)
+	primera = primera or (v and v.current)
 	local out = {}
 	for _, g in ipairs(v and v.goals or {}) do
 		if g.status ~= "na" and g.status ~= "done" and g.status ~= "skipped" and not g.folded and not g.header
@@ -1036,7 +1038,7 @@ local function metasAbiertas(v)
 		end
 	end
 	for k, g in ipairs(out) do
-		if g.index == v.current then
+		if g.index == primera then
 			if k > 1 then table.remove(out, k) table.insert(out, 1, g) end
 			break
 		end
@@ -1048,7 +1050,7 @@ end
 -- ni notas; las que no se pueden hacer (noDisponible) no salen.
 -- -> y, cuántas quedaron fuera, lo que la ruta agregó antes de la de ahora
 local function pintarMetasCompacto(cx, v, x, y, ancho)
-	local abiertas = metasAbiertas(v)
+	local abiertas = metasAbiertas(v, cx.flechaMeta)
 	local antes = abiertas[1] and type(abiertas[1].antes) == "string" and abiertas[1].antes ~= "" and abiertas[1].antes or nil
 	local n = 0
 	for k = 1, min(MAX_COMPACTO, #abiertas) do
@@ -1212,6 +1214,79 @@ local function rumbo(dn, dw)
 	return RUMBOS[floor(((grados + 22.5) % 360) / 45) + 1]
 end
 
+---------------------------------------------------------------------------
+-- 1.5.5 (NAV4): lo que dice la flecha. Antes el rastreador y Hoy medían la recta a tu
+-- velocidad (584 yd · 1 min 23 s) mientras la flecha decía lo que queda por el camino
+-- (2494 yd · ≈ 6 min) y la ficha del mapa otra cosa. Ahora los tres leen la última
+-- muestra de la flecha (N.Viaje.Muestra: lo que queda del camino) y el tiempo como ella
+-- (Seguimiento.Remaining con esa distancia), igual que la ficha (Alfa_Mundo/Trayecto.lua).
+-- Si N.Viaje no da V.UltimaMuestra, se envuelve V.Muestra una vez para anotar lo que
+-- devolvió (pasa todo igual) y se le da V.UltimaMuestra: la ficha del mapa la lee también.
+-- Sin una muestra reciente (la flecha escondida no muestrea), la recta de antes.
+---------------------------------------------------------------------------
+Rs.MUESTRA_VIGENTE = 2 -- s
+local muestra = { en = -100 }
+local function anotarMuestra(est, dist, a, dn, dw, medido, ...)
+	muestra.en = GetTime and GetTime() or 0
+	muestra.est, muestra.dist, muestra.medido = est, dist, medido
+	local V = N.Viaje
+	local ok, t = pcall(V.DestinoActual)
+	muestra.destino = ok and t or nil
+	return est, dist, a, dn, dw, medido, ...
+end
+local function instalarMuestra()
+	local V = N.Viaje
+	if type(V) ~= "table" or type(V.UltimaMuestra) == "function" then return end
+	local orig = V.Muestra
+	if type(orig) ~= "function" or type(V.DestinoActual) ~= "function" then return end
+	V.Muestra = function(...) return anotarMuestra(orig(...)) end
+	V.UltimaMuestra = function()
+		if (GetTime and GetTime() or 0) - (muestra.en or -100) > Rs.MUESTRA_VIGENTE then return nil end
+		local ok, t = pcall(V.DestinoActual)
+		if not ok or t ~= muestra.destino then return nil end -- (otro destino: esa muestra ya no vale)
+		return muestra.est, muestra.dist, muestra.medido
+	end
+end
+Rs.InstalarMuestra = instalarMuestra
+instalarMuestra()
+
+-- -> yardas que quedan por el camino, segundos | false (la flecha no dice tiempo), norte, oeste
+--    | nil (la flecha no está caminando)
+-- 1.5.5 (equipo H1): el tiempo es el que pintó la flecha (4.º valor de V.UltimaMuestra: su
+-- número, o false si ella no dice tiempo), también caminando (la flecha cuenta cuánto te
+-- acercas) y con la tarjeta del muelle; norte, oeste (5.º y 6.º): hacia donde acaban esas
+-- yardas (el destino, o el fin del tramo a pie), para el rumbo. Sin lo que pintó, la cuenta
+-- de N.Viaje (V.SegundosFlecha: lo que diría la flecha).
+function Rs.ComoLaFlecha()
+	local V = N.Viaje
+	if type(V) ~= "table" then return nil end
+	instalarMuestra()
+	if type(V.UltimaMuestra) ~= "function" then return nil end
+	local ok, est, dist, medido, deFlecha, dn, dw = pcall(V.UltimaMuestra)
+	if not ok or est ~= "travel" or type(dist) ~= "number" or dist < 0 then return nil end
+	local segs
+	if deFlecha == false then
+		segs = false
+	elseif type(deFlecha) == "number" then
+		segs = deFlecha >= 0 and deFlecha < 36000 and deFlecha or nil
+	elseif type(V.SegundosFlecha) == "function" then
+		local ok2, s = pcall(V.SegundosFlecha, dist, medido)
+		if ok2 and type(s) == "number" and s >= 0 and s < 36000 then segs = s end
+	else
+		local S = type(V.Seguimiento) == "function" and V.Seguimiento() or nil
+		if type(S) == "table" and S.Active and S.Active() and S.Remaining then
+			local ok2, s = pcall(S.Remaining, dist, medido)
+			if ok2 and type(s) == "number" and s >= 0 and s < 36000 then segs = s end
+		else
+			local vel = type(V.Velocidad) == "function" and V.Velocidad() or nil
+			if type(vel) == "number" and vel > 0 then segs = dist * (medido and 1 or (V.RODEO or 1.25)) / vel end
+		end
+	end
+	-- (números que saca N.Viaje de lo que ya leyó: nada secreto; sin M.num, que pregunta al juego)
+	if type(dn) ~= "number" or type(dw) ~= "number" or (dn == 0 and dw == 0) then dn, dw = nil, nil end
+	return dist, segs, dn, dw
+end
+
 -- -> el texto de la línea de la flecha, o nil sin flecha.
 -- 1.3.7: la distancia y el rumbo hasta la flecha, en un solo lugar (104):
 -- el rastreador y Hoy (AlfaRuta.Distancia) dicen lo mismo. «Ya llegaste»
@@ -1248,16 +1323,28 @@ function Rs.Distancia()
 	local llego
 	if modo then llego = (modo == "arrived" or modo == "search") else llego = d <= (tonumber(t.r) or 8) end
 	if llego then return L["Ya llegaste"], "exito", label end
+	-- 1.5.5 (NAV4): lo que queda por el camino, en cuánto y hacia dónde, como la flecha y la
+	-- ficha del mapa (equipo H1: su tiempo y su rumbo, también caminando)
+	local porCamino, seg, hn, hw = Rs.ComoLaFlecha()
+	if porCamino then
+		d = porCamino
+		if hn and hw then dn, dw = hn, hw end
+	end
 	local txt
 	if type(N.Viaje.Distancia) == "function" then
-		local ok3, r = pcall(N.Viaje.Distancia, d)
+		-- (la flecha escribe las yardas redondeadas: igual aquí)
+		local ok3, r = pcall(N.Viaje.Distancia, porCamino and floor(d + 0.5) or d)
 		if ok3 and type(r) == "string" then txt = r end
 	end
-	-- 1.3.9 (74): y en cuánto llegas, a tu paso (corriendo si estás quieto).
-	-- (en mazmorras y en combate la velocidad llega secreta: no se compara)
-	local vel = GetUnitSpeed and tonumber(N.Leer((GetUnitSpeed("player")))) or nil
-	if not vel or vel < 1 then vel = 7 end
-	return (txt or format(L["%d yardas"], floor(d + 0.5))) .. " " .. rumbo(dn, dw), "neutro", label, d / vel -- 1.3.2: traducido
+	if seg == false then
+		seg = nil -- (la flecha no dice tiempo: el rastreador tampoco)
+	elseif not seg then
+		-- 1.3.9 (74): y en cuánto llegas, a tu paso. 1.5.5 (NAV11): la cuenta de todo Alfa
+		-- (la recta × 1,25 a tu paso, como la flecha parada), antes la recta / tu paso. Tu paso
+		-- medido en los últimos 5 s vale: el latido pinta cada segundo.
+		seg = M.SegundosRecta(d, 5)
+	end
+	return (txt or format(L["%d yardas"], floor(d + 0.5))) .. " " .. rumbo(dn, dw), "neutro", label, seg -- 1.3.2: traducido
 end
 
 -- 1.3.9 (74): un tiempo de camino igual en todo Alfa: «45 s», «1 min 20 s»
@@ -1269,15 +1356,33 @@ function Rs.Tiempo(seg)
 	return N.Duracion(seg, seg >= 120)
 end
 
+-- 1.5.5 (PL11/NAV5): ¿a qué meta del paso que se ve va la flecha? -> su número | nil (la
+-- flecha va a otro lado: otro paso, «Llévame» de otro módulo, un clic en el mapa).
+local function metaDeLaFlecha(v)
+	if type(v) ~= "table" then return nil end
+	local V = N.Viaje
+	if type(V) ~= "table" or type(V.DestinoActual) ~= "function" then return nil end
+	local ok, t = pcall(V.DestinoActual)
+	if not ok or type(t) ~= "table" then return nil end
+	local mia = type(Gu.EsMiDestino) == "function" and Gu.EsMiDestino(t)
+	if mia and t.stepIndex == v.index and tonumber(t.goalIndex) then return tonumber(t.goalIndex) end
+	return nil
+end
+Rs.MetaDeLaFlecha = metaDeLaFlecha
+
 -- La línea de la flecha: la distancia y el rumbo y, si el camino pasa de un
 -- minuto, en cuánto llegas («120 yd al norte · 1 min 20 s»).
-local function textoFlecha()
-	local t, tono, _, seg = Rs.Distancia()
+-- 1.5.5: y a dónde va, si no es a una meta del paso que se ve (ajeno: su etiqueta).
+local function textoFlecha(v)
+	local t, tono, label, seg = Rs.Distancia()
+	local ajeno
+	if t and v and not metaDeLaFlecha(v) and type(label) == "string" and label ~= "" then ajeno = label end
 	if t and tono == "neutro" and seg and seg >= 60 then
-		local tiempo = Rs.Tiempo(seg)
-		return t .. "  \194\183  " .. tiempo, t, tiempo
+		-- (1.5.5: «distancia · tiempo» en un solo texto solo si no caben en su columna, al
+		-- escribirlo: armarlo cada segundo era basura de más con el tiempo a la vista)
+		return t, t, Rs.Tiempo(seg), ajeno
 	end
-	return t, t, nil
+	return t, t, nil, ajeno
 end
 
 -- 1.4.0 (80): la línea de la flecha, discreta: la distancia a la izquierda y
@@ -1297,14 +1402,42 @@ local function escribirFlecha(fl, completo, dist, tiempo)
 	end
 	fl.Tiempo:Hide()
 	fl.Texto:SetPoint("RIGHT", fl, "RIGHT", 0, 0)
-	K.Escribir(fl.Texto, completo)
+	K.Escribir(fl.Texto, tiempo and (dist .. "  \194\183  " .. tiempo) or completo)
+end
+
+-- 1.5.5 (PL11/NAV5): la línea de la flecha bajo las metas (y, si la flecha no va a una
+-- meta del paso que se ve, a dónde va: «La flecha va a: Llévame…», para que nunca parezca
+-- la distancia de la meta de arriba). -> la y de abajo
+local function ponerFlecha(v, x, y, ancho)
+	local fl = ui.flecha
+	ui.flechaAjeno = nil
+	if not ui.conFlecha then return y end
+	local t, dist, tiempo, ajeno = textoFlecha(v)
+	if not t then return y end
+	fl:ClearAllPoints()
+	fl:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + 8))
+	fl:SetWidth(ancho)
+	escribirFlecha(fl, t, dist, tiempo)
+	fl:Show()
+	y = y + 26
+	if ajeno and fl.Destino then
+		ui.flechaAjeno = ajeno
+		K.Escribir(fl.Destino, format(L["La flecha va a: %s"], ajeno))
+		fl.Destino:ClearAllPoints()
+		fl.Destino:SetPoint("TOPLEFT", fl, "BOTTOMLEFT", IZQ_META, -2)
+		y = y + K.Parrafo(fl.Destino, ancho - IZQ_META, 2) + 2
+		fl.Destino:Show()
+	elseif fl.Destino then
+		fl.Destino:Hide()
+	end
+	return y
 end
 
 -- Cada segundo, mientras el rastreador compacto se ve: solo el texto; si la
 -- línea aparece o se va, se acomoda todo.
 -- 1.5.0 (carga contra la 1.4.6): lo que dijo el latido de antes, en números (sin armar textos):
 -- el mismo destino, su etiqueta, el modo de la flecha y la yarda en que estabas.
-local ult = { t = nil, label = nil, modo = nil, dn = nil, dw = nil }
+local ult = { t = nil, label = nil, modo = nil, dn = nil, dw = nil, camino = nil }
 local function sinCambio()
 	local V = N.Viaje
 	if not (V and V.DestinoActual and V.Desfase) then return false end
@@ -1312,9 +1445,12 @@ local function sinCambio()
 	local dn, dw = V.Desfase()
 	local fl = V.Flecha and V.Flecha()
 	local modo = fl and fl.GetMode and fl.GetMode() or nil
+	-- (1.5.5: y lo que queda por el camino: se rehace aunque no te muevas)
+	local camino = Rs.ComoLaFlecha()
+	camino = camino and floor(camino) or nil
 	local igual = t0 ~= nil and t0 == ult.t and t0.label == ult.label and modo == ult.modo and dn ~= nil and ult.dn ~= nil
-		and floor(dn) == floor(ult.dn) and floor(dw) == floor(ult.dw)
-	ult.t, ult.label, ult.modo, ult.dn, ult.dw = t0, t0 and t0.label, modo, dn, dw
+		and floor(dn) == floor(ult.dn) and floor(dw) == floor(ult.dw) and camino == ult.camino
+	ult.t, ult.label, ult.modo, ult.dn, ult.dw, ult.camino = t0, t0 and t0.label, modo, dn, dw, camino
 	return igual
 end
 
@@ -1322,9 +1458,12 @@ local function latido()
 	if not (F and F:IsShown() and ui.flecha) then return end
 	-- (parado frente al mismo destino: nada que medir ni escribir, ni un texto nuevo)
 	if ui.flecha:IsShown() and sinCambio() then return end
-	local t, dist, tiempo
-	if ui.conFlecha and (compacto() or Rs.Plegada()) then t, dist, tiempo = textoFlecha() end
+	local t, dist, tiempo, ajeno
+	if ui.conFlecha and (compacto() or Rs.Plegada()) then t, dist, tiempo, ajeno = textoFlecha(cxR and cxR.vista) end
 	if (t ~= nil) ~= ui.flecha:IsShown() then Rs.Luego() return end
+	-- 1.5.5: la flecha se fue a otro lado (o volvió a una meta del paso): se acomoda todo
+	if t and (ajeno or false) ~= (ui.flechaAjeno or false) then Rs.Luego() return end
+	if t and not ajeno and cxR and cxR.vista and metaDeLaFlecha(cxR.vista) ~= cxR.flechaMeta then Rs.Luego() return end
 	-- 1.4.5 (16): parado (o con la misma cuenta), la línea ya dice eso: no se
 	-- vuelve a escribir ni a medir.
 	local fl = ui.flecha
@@ -1364,7 +1503,8 @@ local construirFin -- 1.3.8: la tarjeta del cierre (más abajo, junto a su pinta
 -- las ventanas de Alfa (nucleo.escalaVentanas); la opacidad, la de su fondo. Al
 -- cambiar la escala, su esquina de arriba a la izquierda se queda donde estaba.
 local ANCHO_MIN, ANCHO_MAX = 300, 440
-local function fondoBase() return (type(K.OPACIDAD) == "table" and tonumber(K.OPACIDAD.hud)) or 0.94 end
+-- 1.5.5: siempre el token del Kit (K.OPACIDAD.hud); 0.85 es el mismo valor, por si faltara.
+local function fondoBase() return (type(K.OPACIDAD) == "table" and tonumber(K.OPACIDAD.hud)) or 0.85 end
 function Rs.AplicarTamano()
 	local a = tonumber(N.Ajuste(M.ID .. ".rastreadorAncho")) or 344
 	ANCHO = max(ANCHO_MIN, min(ANCHO_MAX, floor(a + 0.5)))
@@ -1482,7 +1622,7 @@ local function construir()
 	F:SetMovable(true)
 	F:EnableMouse(true)
 	F.caja = K.Caja(F, { fondo = "fondo", borde = "linea", corte = K.CORTE.panel })
-	F.caja:Estilo({ alfaFondo = (type(K.OPACIDAD) == "table" and tonumber(K.OPACIDAD.hud)) or 0.94 }) -- (1.5.1: el token del Kit; Rs.AplicarTamano le suma tu ajuste)
+	F.caja:Estilo({ alfaFondo = fondoBase() }) -- (1.5.1: el token del Kit; Rs.AplicarTamano le suma tu ajuste)
 	-- 1.4.0 (70): sin la rayita corta de arriba: la cabecera es una banda completa (Banda.lua).
 	cxR = nuevoCx(F)
 	-- 1.4.0 (80): los globos de ayuda del rastreador (la cabecera, sus botones,
@@ -1693,6 +1833,11 @@ local function construir()
 	fl.Tiempo:SetJustifyH("RIGHT")
 	fl.Tiempo:SetWordWrap(false)
 	fl.Tiempo:Hide()
+	-- 1.5.5: a dónde va la flecha cuando no es a una meta del paso que se ve (ponerFlecha)
+	fl.Destino = K.Texto(fl, "pequeno", "textoTenue")
+	fl.Destino:SetJustifyH("LEFT")
+	fl.Destino:SetWordWrap(true)
+	fl.Destino:Hide()
 	-- Una línea fina arriba la separa de las metas.
 	fl.Linea = K.Linea(fl, "linea")
 	fl.Linea:SetPoint("TOPLEFT", fl, "TOPLEFT", 0, 4)
@@ -2135,9 +2280,13 @@ function Rs.AvanceTexto(done, total)
 	done, total = M.num(done, 0), M.num(total, 0)
 	if total <= 0 or N.Ajuste(M.ID .. ".avanceTiempo") == false then return nil end
 	local pct = floor(min(1, max(0, done / total)) * 100 + 0.0001)
+	local H = M.Hora
+	-- 1.5.5 (PL4): en una guía de oficio el % es el de tu habilidad (225 de 300 = 75 %),
+	-- no el de los pasos: un paso de materiales pesa lo mismo que subir 50 puntos.
+	local po = H and H.Porcentaje and H.Porcentaje()
+	if type(po) == "number" then pct = po end
 	if done < total and pct >= 100 then pct = 99 end
 	local medio = format(L["%d de %d pasos  ·  %d %%"], done, total, pct)
-	local H = M.Hora
 	local m = done < total and H and H.Estimado and H.Estimado() or nil
 	if not m then return medio, medio end
 	if m >= 60 then m = floor(m / 5 + 0.5) * 5 end
@@ -2679,6 +2828,7 @@ local function pintarTodo()
 	local previa = v ~= nil and live ~= nil and v.index ~= live
 	cxR.previa = previa
 	cxR.vista = v
+	cxR.flechaMeta = metaDeLaFlecha(v) -- 1.5.5: la meta a la que va la flecha (va primero, con su raya)
 	-- 1.3.9 (71): en la vista compacta, solo lo esencial (el paso, sus metas y
 	-- la flecha); el pie, «y N más», «Antes» y «Mientras estás aquí», al
 	-- pasar el ratón (rutas.rastreadorEsencial).
@@ -2701,7 +2851,7 @@ local function pintarTodo()
 		ocultarPaso(cxR)
 		pintarSiguientes(nil)
 		-- La meta de ahora, como en la compacta (con su clic); sin metas, el título.
-		local abiertas = metasAbiertas(v)
+		local abiertas = metasAbiertas(v, cxR.flechaMeta)
 		if abiertas[1] then
 			ui.paso:Hide()
 			y = pintarFila(cxR, 1, v, abiertas[1], x, y + 2, ancho, nil, 2, false, true)
@@ -2713,16 +2863,7 @@ local function pintarTodo()
 			y = y + K.Parrafo(ui.paso, ancho, 2) + 4
 		end
 		ui.conFlecha = live ~= nil
-		local t, dist, tiempo
-		if ui.conFlecha then t, dist, tiempo = textoFlecha() end
-		if t then
-			ui.flecha:ClearAllPoints()
-			ui.flecha:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + 8))
-			ui.flecha:SetWidth(ancho)
-			escribirFlecha(ui.flecha, t, dist, tiempo)
-			ui.flecha:Show()
-			y = y + 26
-		end
+		y = ponerFlecha(v, x, y, ancho)
 		F:SetHeight(y + K.ESP.s)
 		return
 	end
@@ -2801,16 +2942,7 @@ local function pintarTodo()
 			-- El latido mira lo mismo: si no, repinta todo cada segundo. La
 			-- flecha va al paso que se ve (el motor), sea el de ahora u otro.
 			ui.conFlecha = live ~= nil
-			local t, dist, tiempo
-			if ui.conFlecha then t, dist, tiempo = textoFlecha() end
-			if t then
-				ui.flecha:ClearAllPoints()
-				ui.flecha:SetPoint("TOPLEFT", F, "TOPLEFT", x, -(y + 8))
-				ui.flecha:SetWidth(ancho)
-				escribirFlecha(ui.flecha, t, dist, tiempo)
-				ui.flecha:Show()
-				y = y + 26
-			end
+			y = ponerFlecha(v, x, y, ancho)
 			-- 1.3.9 (30): el objeto de misión, cuando estás cerca de su objetivo.
 			local yo = pintarObjeto(cxR, x, y + 2, ancho, true)
 			if yo ~= y + 2 then y = yo end
@@ -3012,6 +3144,7 @@ function Rs.PintarDetalle()
 	-- Omitir salta el paso que se ve: en la vista previa dice cuál.
 	local previa = v ~= nil and live ~= nil and v.index ~= live
 	dui.cx.previa = previa
+	dui.cx.flechaMeta = metaDeLaFlecha(v) -- 1.5.5: la de la flecha lleva la raya de «ahora»
 	local omitir = previa and format(L["Omitir el paso %d"], numeroPaso(v.index)) or L["Omitir"]
 	if dui.omitir.alfaRotulo ~= omitir then
 		dui.omitir.alfaRotulo = omitir
@@ -3120,7 +3253,7 @@ end
 function Rs.DetalleVisible() return D ~= nil and D:IsShown() end
 -- 1.3.8 (para el banco): la tarjeta del cierre, el aviso y los cuadros vacíos.
 function Rs.Piezas() return { fin = ui.fin, aviso = ui.aviso, vacio = ui.vacio, vacioDetalle = dui.vacio, cab = ui.cab, pasoMenu = ui.pasoMenu,
-	siguientes = ui.siguientes } end
+	siguientes = ui.siguientes, flecha = ui.flecha } end
 function Rs.FilasMeta() return cxR and cxR.metas or {} end -- 1.5.1 (para el banco)
 
 -- Muchas cosas cambian seguido (cada bicho muerto, cada paso): se pinta una

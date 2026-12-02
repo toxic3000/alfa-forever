@@ -32,6 +32,12 @@
 -- Ap.DeLaManada y vale solo cuando dos lobos distintos dicen lo mismo, o si
 -- tú ya lo viste (entonces no cambia nada).
 --
+-- 1.5.5 (lo del juego gana a lo clásico cuando chocan):
+--   * AD.Mundo: lo que viste va primero; un PNJ que las bases ponen en un solo lugar y tú
+--     encontraste en otro (C7) se queda solo con el tuyo (Forever lo movió).
+--   * AD.Fuentes, AD.FuentesDe y AD.Botin: lo que viste caer y las bases no traen se suma; con
+--     Ap.BOTIN_SEGURO aperturas o más, tu % manda (Ap.BotinPorObjeto, Ap.FuentesConLoVisto).
+--
 -- AlfaDatos (DatosPropios.lua) busca en sus bases y luego aquí:
 --   AD.DeLoAprendido(tipo, id, campo)   ("pnj"/"objeto_mundo", "nombre") y ("mision", nil)
 --   AD.Mision / AD.Mundo / AD.Pnj / AD.ObjetoMundo / AD.Fuentes / AD.Botin:
@@ -66,9 +72,16 @@
 --     1.5.4: desollable = solo lo que se desolló (ds = 1, tuyo o de dos lobos). Una bestia
 --     que solo viste va aparte, «por confirmar»: Ap.PorConfirmar(), AD.DesollablesPorConfirmar()
 --     (con las del paquete, campo 10 = 2), Ap.EsDesollable(id) -> "si" | "quizas" | nil.
+--     1.5.5: ds = 0 si no se dejó desollar (el error del juego en FALLOS_NO_DESUELLA cuerpos
+--     distintos, o dos lobos; nd = cuántos cuerpos fallaron): Ap.EsDesollable -> "no", sale de la
+--     caza (ni desollable ni por confirmar). Lo desollado (ds = 1) siempre manda. Ap.AlError.
 --     Un registro viejo sin estos campos sigue sirviendo igual.
 --   b[ref] = { k = veces que se abrió, [itemID] = veces que salió }
 --   j[clave] = { s = { [firma] = true }, n, t }   lo que dijo la manada, esperando a otro lobo
+--   1.5.5 (H2), en p[npc] además: ve = { itemID, ... } lo que le viste vender (MERCHANT_SHOW:
+--     GetMerchantItemID) y las bases no dicen; un PNJ de Forever, todo. Sin precios ni textos.
+--     Ap.AlComerciante(), Ap.VendeDe(npc), Ap.VendedoresDe(item), Ap.CuantosVende();
+--     AD.Vende y AD.VendedoresDe lo suman; la manada lo comparte (Red g, tipo v).
 
 local _, N = ...
 
@@ -132,6 +145,15 @@ function Ap.Cuantos()
 	return cuentas
 end
 
+-- 1.5.5 (H2): cuántos comerciantes tienen lo que venden anotado (r.ve).
+function Ap.CuantosVende()
+	local n = 0
+	for _, r in pairs(Ap.Datos().p) do
+		if type(r) == "table" and type(r.ve) == "table" and r.ve[1] then n = n + 1 end
+	end
+	return n
+end
+
 local oyentes = {}
 function Ap.AlAprender(fn) if type(fn) == "function" then oyentes[#oyentes + 1] = fn end end
 local function avisar(tipo, id, dato)
@@ -152,6 +174,8 @@ function Ap.Olvidar()
 	local d = N.Datos("aprende")
 	for k in pairs(d) do d[k] = nil end
 	db, cuentas = nil, nil
+	Ap.botinVersion = (Ap.botinVersion or 0) + 1
+	Ap.vendeVersion = (Ap.vendeVersion or 0) + 1 -- 1.5.5 (H2)
 	Ap.Datos()
 end
 
@@ -372,6 +396,8 @@ function Ap.AnotarCriatura(id, info, f)
 	local rk = tonumber(info.rk)
 	if rk and rk >= 0 and rk <= 4 and rk == floor(rk) and r.rk ~= rk and not (f == 2 and r.rk) then r.rk, cambio = rk, true end
 	if tonumber(info.ds) == 1 and r.ds ~= 1 then r.ds, cambio = 1, true end
+	-- 1.5.5: «no se deja desollar» (ds = 0) solo si nadie la ha desollado: lo desollado manda.
+	if tonumber(info.ds) == 0 and r.ds == nil then r.ds, cambio = 0, true end
 	if cambio then r.t = ahora() end
 	return cambio, r
 end
@@ -386,9 +412,11 @@ end
 -- ¿Se desuella? 1.5.4: solo lo que de verdad se desolló (tú, o dos lobos de la
 -- manada). Una bestia que solo viste queda «por confirmar»: en el clásico casi
 -- todas se desuellan, pero Forever puede tener las suyas que no.
--- -> "si" | "quizas" | nil
+-- -> "si" | "quizas" | "no" (1.5.5) | nil
+-- 1.5.5: ds = 0 (alguien la intentó desollar y el juego dijo que no se deja) -> "no".
 local function desollable(r)
 	if r.ds == 1 then return "si" end
+	if r.ds == 0 then return "no" end
 	if r.ct == 1 then return "quizas" end
 	return nil
 end
@@ -406,7 +434,7 @@ function Ap.Info(npc)
 	local d = desollable(r)
 	return { id = npc, rango = r.rk or 0, nivelMin = r.l1 or 0, nivelMax = r.l2 or r.l1 or 0, banderas = 0, reaparece = 0, es = {},
 		tipoCriatura = r.ct, desollable = d == "si", desollableSeguro = d == "si", porConfirmar = d == "quizas",
-		fuente = "aprendido" }
+		noSeDesuella = d == "no", fuente = "aprendido" }
 end
 
 local function lista(cual)
@@ -467,6 +495,69 @@ function Ap.AlLanzar(_, unidad, _, spell)
 	if secreto(unidad) or unidad ~= "player" or not Ap.EsDesuello(spell) then return end
 	desollado = reloj()
 	for _, fn in ipairs(alDesollar) do pcall(fn) end
+end
+
+-- 1.5.5: «no se deja desollar». Cuando intentas Desuello sobre un cuerpo que no se
+-- desuella, el juego lo dice con su propio error (SPELL_FAILED_TARGET_UNSKINNABLE, en
+-- UI_ERROR_MESSAGE): ese cuerpo (tu blanco o el del ratón, muerto) cuenta como un fallo.
+-- Con Ap.FALLOS_NO_DESUELLA cuerpos distintos (y nadie la ha desollado), la criatura
+-- queda ds = 0 y sale de la caza. «Tu habilidad es muy baja» (SPELL_FAILED_LOW_CASTLEVEL)
+-- es otra cosa: esa sí se desuella. Un cuerpo que tú ya desollaste da el mismo error
+-- (ya no tiene piel): no cuenta. Nada de globos (tooltips).
+Ap.FALLOS_NO_DESUELLA = 2
+Ap.ERROR_NO_DESUELLA = "SPELL_FAILED_TARGET_UNSKINNABLE"
+local pelados, nPelados = {}, 0   -- GUID -> true: cuerpos que desollaste (esta sesión)
+local fallados, nFallados = {}, 0 -- GUID -> true: cuerpos que no se dejaron (una vez cada uno)
+function Ap.Pelado(g)
+	if type(g) ~= "string" or secreto(g) then return end
+	if nPelados > 300 then pelados, nPelados = {}, 0 end
+	if not pelados[g] then pelados[g], nPelados = true, nPelados + 1 end
+end
+
+local function esNoSeDesuella(tipo, mensaje)
+	local global = rawget(_G, Ap.ERROR_NO_DESUELLA)
+	mensaje = leer(mensaje)
+	if type(global) == "string" and global ~= "" and mensaje == global then return true end
+	local nombre = leer((llamar("GetGameMessageInfo", numero(tipo))))
+	return nombre == Ap.ERROR_NO_DESUELLA
+end
+
+-- El cuerpo sobre el que lo intentaste: tu blanco o el del ratón, muerto y criatura.
+local function cuerpo()
+	for _, u in ipairs({ "target", "mouseover" }) do
+		local g = llamar("UnitGUID", u)
+		if type(g) == "string" and not secreto(g) and N.SiJuego(rawget(_G, "UnitIsDead"), u) then
+			local tipo, id = Ap.DeGuid(g)
+			if tipo == "pnj" then return g, id end
+		end
+	end
+	return nil
+end
+
+-- UI_ERROR_MESSAGE(tipo, mensaje). -> "fallo" | "no" (ya quedó marcada) | nil
+function Ap.AlError(_, tipo, mensaje)
+	if not Ap.PuedeAprender() or not esNoSeDesuella(tipo, mensaje) then return nil end
+	local g, id = cuerpo()
+	if not g or pelados[g] or fallados[g] then return nil end
+	-- (como lo desollado: solo lo de Forever o lo que las bases no tienen)
+	if id < Ap.PNJ_FOREVER and Ap.EnLasBases(id) then return nil end
+	local r0 = Ap.Datos().p[id]
+	if type(r0) == "table" and r0.ds == 1 then return nil end
+	-- (el paquete ya dice que alguien la desolló: lo desollado manda)
+	local AD_ = rawget(_G, "AlfaDatos")
+	if AD_ and AD_.Listo and AD_.Listo() and AD_.Info then
+		local ok, inf = pcall(AD_.Info, id)
+		if ok and type(inf) == "table" and inf.desollable then return nil end
+	end
+	if nFallados > 300 then fallados, nFallados = {}, 0 end
+	fallados[g], nFallados = true, nFallados + 1
+	local r = nuevoRegistro(Ap.Datos(), "p", id, Ap.MAX.p, "pnj")
+	if not r then return nil end
+	r.f = r.f or 1
+	r.nd = math.min(Ap.FALLOS_NO_DESUELLA, (tonumber(r.nd) or 0) + 1)
+	if r.nd < Ap.FALLOS_NO_DESUELLA then return "fallo" end
+	if Ap.AnotarCriatura(id, { ds = 0 }) then avisar("c", id, Ap.Criatura(id)) end
+	return "no"
 end
 
 ---------------------------------------------------------------------------
@@ -680,7 +771,8 @@ function Ap.AlBotin()
 	end
 	local c, wx, wy
 	if deDesuello then
-		for _, f in pairs(fuentes) do
+		for g, f in pairs(fuentes) do
+			Ap.Pelado(g) -- (1.5.5: ese cuerpo ya no tiene piel: su error no cuenta como «no se deja»)
 			local ref = f.ref
 			if ref > 0 and (ref >= Ap.PNJ_FOREVER or not Ap.EnLasBases(ref)) then
 				local cambio = Ap.AnotarCriatura(ref, { ds = 1 })
@@ -700,6 +792,7 @@ function Ap.AlBotin()
 				if cuentas then cuentas.botin = (cuentas.botin or 0) + 1 end
 			end
 			if b then
+				Ap.botinVersion = (Ap.botinVersion or 0) + 1 -- (1.5.5: lo aprendido entra en AD.Fuentes/Botin)
 				b.k = (b.k or 0) + 1
 				local distintos = 0
 				for k in pairs(b) do if k ~= "k" then distintos = distintos + 1 end end
@@ -814,6 +907,121 @@ function Ap.AlPapel(letra)
 end
 
 ---------------------------------------------------------------------------
+-- 1.5.5 (H2): lo que vende cada comerciante en Forever. Al abrir su ventana
+-- (MERCHANT_SHOW) se anotan los ids de lo que vende y las bases no dicen
+-- (r.ve, en el registro del PNJ; nada de precios, existencias ni textos). Un
+-- PNJ de Forever (id >= Ap.PNJ_FOREVER), todo; uno de las bases, solo lo nuevo
+-- (y solo con el paquete cargado: sin él no se sabe qué es nuevo, se anota la
+-- próxima vez). Se suma, nunca se quita (lo de temporada vuelve).
+--   Ap.VendeDe(npc) -> { objeto, ... }   Ap.VendedoresDe(item) -> { npc, ... }
+--   AD.Vende(npc) y AD.VendedoresDe(item) lo suman (envolver(), abajo); lo de la
+--   manada llega por Ap.DeLaManada("v", npc, { ve = { objeto, ... } }, de).
+---------------------------------------------------------------------------
+Ap.MAX.vende = 80 -- objetos por comerciante
+Ap.vendeVersion = 0
+
+local function objetosDelComerciante()
+	local n = numero(llamar("GetMerchantNumItems"))
+	if not n or n <= 0 then return nil end
+	local out, ya = {}, {}
+	for i = 1, math.min(n, 200) do
+		local id = numero(llamar("GetMerchantItemID", i))
+		if not id then
+			local link = leer(llamar("GetMerchantItemLink", i))
+			id = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+		end
+		if id and id > 0 and not ya[id] then ya[id] = true out[#out + 1] = id end
+	end
+	sort(out)
+	return out
+end
+
+-- Lo que las bases ya dicen que vende -> { [objeto] = true } | nil (sin el paquete: no se sabe)
+local function vendeEnLasBases(ref)
+	local AD_ = rawget(_G, "AlfaDatos")
+	if not (AD_ and AD_.Listo and AD_.Listo()) then return nil end
+	local f = (Ap.Base and Ap.Base.Vende) or AD_.Vende
+	if type(f) ~= "function" then return nil end
+	local ok, l = pcall(f, ref)
+	local t = {}
+	for _, v in ipairs(ok and type(l) == "table" and l or {}) do if type(v) == "table" and v.id then t[v.id] = true end end
+	return t
+end
+
+-- Suma objetos a r.ve (sin repetir, con tope). -> cuántos entraron
+local function sumarVende(r, ids)
+	local ve = type(r.ve) == "table" and r.ve or {}
+	local ya = {}
+	for _, i in ipairs(ve) do ya[i] = true end
+	local n = 0
+	for _, i in ipairs(ids) do
+		if not ya[i] and #ve < Ap.MAX.vende then ve[#ve + 1] = i ya[i] = true n = n + 1 end
+	end
+	if n > 0 then
+		sort(ve)
+		r.ve = ve
+		Ap.vendeVersion = (Ap.vendeVersion or 0) + 1
+	end
+	return n
+end
+
+-- -> cuántos objetos nuevos se anotaron (0: nada nuevo; false: no se pudo)
+function Ap.AlComerciante()
+	Ap.AlPapel("v")
+	if not Ap.PuedeAprender() then return false end
+	local ref = npc()
+	if not ref or ref <= 0 then return false end
+	local lista = objetosDelComerciante()
+	if not lista or #lista == 0 then return false end
+	local bases = vendeEnLasBases(ref)
+	if not bases and ref < Ap.PNJ_FOREVER then return false end
+	local nuevos = {}
+	for _, id in ipairs(lista) do if not (bases and bases[id]) then nuevos[#nuevos + 1] = id end end
+	if #nuevos == 0 then return 0 end
+	local d = Ap.Datos()
+	local r = d.p[ref]
+	if type(r) ~= "table" then
+		r = nuevoRegistro(d, "p", ref, Ap.MAX.p, "pnj")
+		if not r then return false end
+	end
+	local n = sumarVende(r, nuevos)
+	if n > 0 then
+		local copia = {}
+		for i, v in ipairs(r.ve) do copia[i] = v end
+		avisar("v", ref, { ve = copia })
+	end
+	return n
+end
+
+function Ap.VendeDe(ref)
+	local r = Ap.Datos().p[tonumber(ref) or 0]
+	local out = {}
+	for i, v in ipairs(type(r) == "table" and type(r.ve) == "table" and r.ve or {}) do out[i] = v end
+	return out
+end
+
+local vendedoresIdx, vendedoresVersion
+function Ap.VendedoresDe(item)
+	if not vendedoresIdx or vendedoresVersion ~= Ap.vendeVersion then
+		local t = {}
+		for id, r in pairs(Ap.Datos().p) do
+			if type(r) == "table" and type(r.ve) == "table" then
+				for _, i in ipairs(r.ve) do
+					local l = t[i]
+					if not l then l = {} t[i] = l end
+					l[#l + 1] = id
+				end
+			end
+		end
+		for _, l in pairs(t) do sort(l) end
+		vendedoresIdx, vendedoresVersion = t, Ap.vendeVersion
+	end
+	local out = {}
+	for i, v in ipairs(vendedoresIdx[tonumber(item) or 0] or {}) do out[i] = v end
+	return out
+end
+
+---------------------------------------------------------------------------
 -- Lo que llega de la manada: vale con dos lobos o si ya lo viste tú
 ---------------------------------------------------------------------------
 -- Una firma corta de quien lo dijo (nunca su nombre en lo guardado).
@@ -911,11 +1119,14 @@ function Ap.DeLaManada(tipo, id, dato, de)
 		return resultado
 	elseif tipo == "c" then
 		-- 1.5.3: una criatura de Forever (tipo, niveles, rango, si se desuella).
+		-- (1.5.5: ds = 0, dos lobos a los que no se les dejó desollar)
+		local ds = tonumber(dato.ds)
 		local info = { ct = tonumber(dato.ct), l1 = tonumber(dato.l1), l2 = tonumber(dato.l2), rk = tonumber(dato.rk),
-			ds = tonumber(dato.ds) == 1 and 1 or nil }
+			ds = (ds == 1 or ds == 0) and ds or nil }
 		if not (info.ct or info.l1 or info.ds) then return nil end
 		local r = d.p[id]
-		if type(r) == "table" and (not info.ct or r.ct == info.ct) and (not info.ds or r.ds == 1)
+		if type(r) == "table" and r.ds == 1 and info.ds == 0 then info.ds = nil end -- (lo desollado manda)
+		if type(r) == "table" and (not info.ct or r.ct == info.ct) and (not info.ds or r.ds == info.ds)
 			and (not info.l1 or (r.l1 and r.l1 <= info.l1)) and (not info.l2 or (r.l2 and r.l2 >= info.l2)) then
 			return "visto"
 		end
@@ -925,6 +1136,32 @@ function Ap.DeLaManada(tipo, id, dato, de)
 		d.j[clave] = nil
 		local cambio = Ap.AnotarCriatura(id, info, 2)
 		return cambio and "nuevo" or "visto"
+	elseif tipo == "v" then
+		-- 1.5.5 (H2): lo que vende un comerciante (dato.ve = { objeto, ... }). Vale con dos lobos
+		-- que digan la misma lista (la firma de la lista), o si ya lo sabías (tú o las bases).
+		local ids, ya = {}, {}
+		for _, v in ipairs(type(dato.ve) == "table" and dato.ve or {}) do
+			v = tonumber(v)
+			if v and v > 0 and v == floor(v) and not ya[v] then ya[v] = true ids[#ids + 1] = v end
+		end
+		if #ids == 0 then return nil end
+		sort(ids)
+		local r = d.p[id]
+		local tuyos = {}
+		for _, v in ipairs(type(r) == "table" and type(r.ve) == "table" and r.ve or {}) do tuyos[v] = true end
+		local bases = vendeEnLasBases(id) or {}
+		local faltan = {}
+		for _, v in ipairs(ids) do if not (tuyos[v] or bases[v]) then faltan[#faltan + 1] = v end end
+		if #faltan == 0 then return "visto" end
+		local clave = format("v:%d:%d", id, firma(table.concat(ids, ",")))
+		if esperar(clave, de) < 2 then return "espera" end
+		d.j[clave] = nil
+		if type(r) ~= "table" then
+			r = nuevoRegistro(d, "p", id, Ap.MAX.p, "pnj")
+			if not r then return nil end
+			r.f = 2
+		end
+		return sumarVende(r, faltan) > 0 and "nuevo" or "visto"
 	end
 	return nil
 end
@@ -978,7 +1215,7 @@ local function envolver()
 	AD.aprendeEnvuelto = true
 	for _, k in ipairs({ "Mision", "Mundo", "Pnj", "ObjetoMundo", "Fuentes", "Botin", "ConRol", "Siguientes",
 		"ObjetivosDeObjeto", "ObjetivosDePnj", "Olvidar", "DaMisiones", "RecibeMisiones", "PideObjeto", "Info", "Desollables",
-		"DesollablesPorConfirmar" }) do
+		"DesollablesPorConfirmar", "FuentesDe", "Vende", "VendedoresDe" }) do
 		base[k] = AD[k]
 	end
 	Ap.Base = base
@@ -988,6 +1225,13 @@ local function envolver()
 		AD.Info = function(npc)
 			local r = base.Info(npc)
 			if r then
+				-- 1.5.5: el paquete la trae por confirmar y en el juego no se dejó desollar
+				if r.porConfirmar and Ap.EsDesollable(npc) == "no" then
+					local copia = {}
+					for k, v in pairs(r) do copia[k] = v end
+					copia.porConfirmar, copia.noSeDesuella = false, true
+					return copia
+				end
 				-- 1.5.4: lo desollaste en Forever aunque las bases digan que no (o que está por confirmar)
 				if not r.desollable and Ap.EsDesollable(npc) == "si" then
 					local copia = {}
@@ -1017,7 +1261,8 @@ local function envolver()
 			for _, v in ipairs(AD.Desollables() or {}) do ya[v.id] = true end
 			local function sumar(l)
 				for _, v in ipairs(l or {}) do
-					if not ya[v.id] then
+					-- (1.5.5: sin las que no se dejaron desollar)
+					if not ya[v.id] and Ap.EsDesollable(v.id) ~= "no" then
 						ya[v.id] = true
 						v.porConfirmar = true
 						out[#out + 1] = v
@@ -1093,9 +1338,13 @@ local function envolver()
 					end
 				end
 				if not extra then return r end
+				-- 1.5.5 (lo del juego gana): lo que viste en Forever va primero; y si las bases lo
+				-- ponen en un solo lugar (un PNJ único) y tú lo encontraste en otro, Forever lo movió:
+				-- su lugar de las bases ya no cuenta.
 				local out = {}
-				for i, v in ipairs(r) do out[i] = v end
 				for _, v in ipairs(extra) do out[#out + 1] = v end
+				if ref > 0 and #r == 1 then return out end
+				for _, v in ipairs(r) do out[#out + 1] = v end
 				return out
 			end
 			local l = Ap.Lugares(ref)
@@ -1189,15 +1438,108 @@ local function envolver()
 		return out
 	end
 	Ap.BotinDe = botinDe
+
+	-- 1.5.5 (lo del juego gana): lo que viste caer en Forever se junta con lo de las bases. Lo
+	-- que ellas no traen (Forever lo agregó) se suma; y con Ap.BOTIN_SEGURO aperturas o más, tu %
+	-- manda sobre el suyo. Con menos, el de las bases (unas pocas aperturas mienten mucho).
+	-- Lo de las bases nunca cambia: se da una copia (fuente = "aprendido" en lo que viene de ti).
+	Ap.BOTIN_SEGURO = 10
+	local inversa, versionInversa
+	local function botinPorObjeto()
+		local v = Ap.botinVersion or 0
+		if inversa and versionInversa == v then return inversa end
+		local t = {}
+		for ref, b in pairs(Ap.Datos().b) do
+			local k = type(b) == "table" and tonumber(b.k) or 0
+			if k > 0 then
+				for item, n in pairs(b) do
+					if type(item) == "number" and type(n) == "number" then
+						local l = t[item]
+						if not l then l = {} t[item] = l end
+						l[ref] = { pct = floor(n * 1000 / k + 0.5) / 10, k = k }
+					end
+				end
+			end
+		end
+		inversa, versionInversa = t, v
+		return t
+	end
+	Ap.BotinPorObjeto = botinPorObjeto
+	function Ap.OlvidarBotin() inversa = nil end
+	-- lista = { { id, pct }, ... }; visto = { [id] = { pct, k } } -> copia con lo aprendido | nil (nada cambia)
+	local function juntarBotin(lista, visto)
+		if not visto or not next(visto) then return nil end
+		local out, ya, cambio = {}, {}, false
+		for i, p in ipairs(lista or {}) do
+			local v = visto[p.id]
+			ya[p.id] = true
+			local pb = tonumber(p.pct) or 0
+			-- (un % negativo de las bases es «solo con la misión»: se respeta el signo)
+			if v and v.k >= Ap.BOTIN_SEGURO and v.pct ~= math.abs(pb) then
+				local c = {}
+				for k, x in pairs(p) do c[k] = x end
+				c.pct = pb < 0 and -v.pct or v.pct
+				c.fuente = "aprendido"
+				out[i] = c
+				cambio = true
+			else
+				out[i] = p
+			end
+		end
+		for id, v in pairs(visto) do
+			if not ya[id] and v.pct > 0 then
+				out[#out + 1] = { id = id, pct = v.pct, fuente = "aprendido" }
+				cambio = true
+			end
+		end
+		if not cambio then return nil end
+		sort(out, function(a, c)
+			local pa, pc = math.abs(a.pct or 0), math.abs(c.pct or 0)
+			if pa ~= pc then return pa > pc end
+			return a.id < c.id
+		end)
+		return out
+	end
+	-- Las fuentes de un objeto (AD.Fuentes / AD.FuentesDe) con lo que viste caer.
+	local function fuentesConLoVisto(r, item)
+		if type(r) ~= "table" then return r end
+		local l = botinPorObjeto()[tonumber(item) or 0]
+		if not l then return r end
+		local pnj, obj = {}, {}
+		for ref, v in pairs(l) do
+			if ref > 0 then pnj[ref] = v else obj[-ref] = v end
+		end
+		local np, no = juntarBotin(r.pnj, pnj), juntarBotin(r.obj, obj)
+		if not (np or no) then return r end
+		local c = {}
+		for k, x in pairs(r) do c[k] = x end
+		c.pnj, c.obj = np or r.pnj, no or r.obj
+		c.conAprendido = true
+		return c
+	end
+	Ap.FuentesConLoVisto = fuentesConLoVisto
 	AD.Botin = function(npcId)
 		local r = base.Botin and base.Botin(npcId)
-		if r then return r end
 		npcId = tonumber(npcId)
+		if r then
+			local b = npcId and Ap.Datos().b[npcId]
+			if type(b) ~= "table" or not tonumber(b.k) or b.k <= 0 then return r end
+			local visto = {}
+			for item, n in pairs(b) do
+				if type(item) == "number" and type(n) == "number" then visto[item] = { pct = floor(n * 1000 / b.k + 0.5) / 10, k = b.k } end
+			end
+			return juntarBotin(r, visto) or r
+		end
 		return npcId and botinDe(npcId) or nil
+	end
+	if base.FuentesDe then
+		AD.FuentesDe = function(item)
+			return fuentesConLoVisto(base.FuentesDe(item), item)
+		end
 	end
 	AD.Fuentes = function(item)
 		local r = base.Fuentes and base.Fuentes(item)
-		if r then return r end
+		if r then return fuentesConLoVisto(r, item) end
 		item = tonumber(item)
 		if not item then return nil end
 		local out = { pnj = {}, obj = {}, vende = {}, fuente = "aprendido" }
@@ -1209,6 +1551,28 @@ local function envolver()
 		end
 		if #out.pnj == 0 and #out.obj == 0 then return nil end
 		return out
+	end
+	-- 1.5.5 (H2): lo que viste vender a cada comerciante en Forever se suma a lo de las bases.
+	AD.Vende = function(npcId)
+		local r = base.Vende and base.Vende(npcId)
+		local l = Ap.VendeDe(npcId)
+		if #l == 0 then return r end
+		local out, ya = {}, {}
+		for i, v in ipairs(type(r) == "table" and r or {}) do out[i] = v if type(v) == "table" then ya[v.id] = true end end
+		for _, i in ipairs(l) do
+			if not ya[i] then out[#out + 1] = { id = i, maximo = 0, fuente = "aprendido" } end
+		end
+		return out
+	end
+	if base.VendedoresDe then
+		AD.VendedoresDe = function(item)
+			local r = base.VendedoresDe(item) or {}
+			local extra = Ap.VendedoresDe(item)
+			if #extra == 0 then return r end
+			local out = {}
+			for i, v in ipairs(r) do out[i] = v end
+			return agregarSin(out, extra)
+		end
 	end
 	AD.Olvidar = function(...)
 		idx = nil
@@ -1230,6 +1594,7 @@ oir("QUEST_PROGRESS", function() Ap.AlProgreso() end)
 oir("QUEST_COMPLETE", function() Ap.AlCompletar() end)
 oir("QUEST_TURNED_IN", function(_, q, x, o) Ap.AlEntregar(nil, q, x, o) end)
 oir("LOOT_OPENED", function() Ap.AlBotin() end)
+oir("UI_ERROR_MESSAGE", function(_, tipo, mensaje) Ap.AlError(nil, tipo, mensaje) end) -- 1.5.5
 -- 1.5.3: tu hechizo de Desuello (solo los del jugador: N.DeUnidad).
 if N.DeUnidad then
 	N.DeUnidad("UNIT_SPELLCAST_SUCCEEDED", "player", function(_, unidad, cast, spell) pcall(Ap.AlLanzar, nil, unidad, cast, spell) end)
@@ -1238,7 +1603,16 @@ end
 if N.AlVerUnidad then
 	N.AlVerUnidad("nucleo.aprende", function(unit) Ap.AlVerUnidad(unit) end, { placa = false, enCombate = true })
 end
-oir("MERCHANT_SHOW", function() Ap.AlPapel("v") end)
+-- 1.5.5 (H2): su papel y lo que vende; lo que el juego no tenía listo al abrir llega con
+-- MERCHANT_UPDATE (como Comercio/Precios.lua): se vuelve a leer, una vez por ráfaga.
+local conComerciante = false
+oir("MERCHANT_SHOW", function() conComerciante = true Ap.AlComerciante() end)
+oir("MERCHANT_CLOSED", function() conComerciante = false end)
+oir("MERCHANT_UPDATE", function()
+	if conComerciante and N.UnaSiNo then
+		N.UnaSiNo("nucleo.aprende.comerciante", 0.5, function() if conComerciante then pcall(Ap.AlComerciante) end end)
+	end
+end)
 oir("TRAINER_SHOW", function() Ap.AlPapel("i") end)
 oir("BANKFRAME_OPENED", function() Ap.AlPapel("b") end)
 oir("TAXIMAP_OPENED", function() Ap.AlPapel("g") end)

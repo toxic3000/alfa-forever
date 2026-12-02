@@ -1,0 +1,23 @@
+{
+  "%s; también sale de botín": "%s ; s'obtient aussi en butin",
+  "La flecha te lleva por los cotos con las bestias que te dan puntos, de tu facción y cerca de ti.": "La flèche t'emmène dans les terrains de chasse dont les bêtes te donnent des points, pour ta faction et près de toi.",
+  "La misión pide: %s.": "La quête demande : %s.",
+  "Lo aprendes con habilidad %d y nivel %d. Quien lo enseña está dentro de una mazmorra: la flecha te lleva a su entrada, en %s.": "Tu l'apprends avec la compétence %d et le niveau %d. Celui qui l'enseigne est dans un donjon : la flèche t'emmène à son entrée (%s).",
+  "Lo que lleva %s de %d a %d, con lo que ya tienes descontado:": "Ce qu'il faut pour %s de %d à %d, déduction faite de ce que tu as déjà :",
+  "Para todo el tramo (%d–%d) te faltan: %s.": "Pour tout le palier (%d–%d), il te manque : %s.",
+  "Primero %d %s (%s cada una): las usa la receta que sigue.": "D'abord %d %s (%s chacune) : la recette suivante les utilise.",
+  "Sale poco: de cada %d nodos de la zona, más o menos uno es de los suyos.": "C'est rare : sur %d gisements de la zone, environ un seul est le bon.",
+  "También sale de botín: «Guíame» te lleva a quien lo suelta.": "S'obtient aussi en butin : « Me guider » t'emmène vers qui le lâche.",
+  "Ya sabes %s.": "Tu connais déjà %s.",
+  "Ya tienes lo que lleva:": "Tu as déjà ce qu'il faut :",
+  "Ya tienes todo lo de este tramo entre tus personajes.": "Tes personnages ont déjà tout pour ce palier.",
+  "se pesca": "se pêche",
+  "se pesca en %s": "se pêche à %s",
+  "se pesca en %s (pide Pesca %d)": "se pêche à %s (demande Pêche %d)",
+  "se pesca (pide Pesca %d)": "se pêche (demande Pêche %d)",
+  "se pesca en %s, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "se pêche à %s, mais demande Pêche %d et tu as %d : monte-la ou achète-le à l'hôtel des ventes",
+  "se pesca, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "se pêche, mais demande Pêche %d et tu as %d : monte-la ou achète-le à l'hôtel des ventes",
+  "se pesca en %s (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "se pêche à %s (demande Pêche %d et tu ne l'as pas) : apprends-la ou achète-le à l'hôtel des ventes",
+  "se pesca (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "se pêche (demande Pêche %d et tu ne l'as pas) : apprends-la ou achète-le à l'hôtel des ventes",
+  "«Subir Desuello» te lleva por los cotos de tu nivel y de tu facción: tócalo bajo el rastreador o escribe /alfa recoleccion subir desuello.": "« Monter le Dépeçage » t'emmène dans les terrains de chasse de ton niveau et de ta faction : touche-le sous le suivi ou tape /alfa recoleccion subir desuello."
+}

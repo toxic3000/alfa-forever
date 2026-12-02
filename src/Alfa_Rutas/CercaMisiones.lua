@@ -173,7 +173,7 @@ function CM.Lista()
 						local l = lugarDe(AD, e.ref, c, x, y)
 						if l then
 							out[#out + 1] = { qid = qid, titulo = titulo(AD, qid), nivel = m.nivel, ref = e.ref,
-								lugar = { map = l.map, x = l.x, y = l.y }, segundos = floor(e.d / 7 + 0.5),
+								lugar = { map = l.map, x = l.x, y = l.y }, segundos = floor(M.SegundosRecta(e.d) + 0.5), -- (1.5.5, NAV11: la cuenta de N.Viaje)
 								zona = M.Zona(l.map), quien = e.ref > 0 and AD.Nombre and AD.Nombre("pnj", e.ref) or nil }
 						end
 					end

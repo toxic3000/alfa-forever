@@ -139,7 +139,8 @@ def celdas(r):
     for i, p in enumerate(pisos):
         rr, cc = divmod(p[0], N)
         celda_de[i] = (rr // K) * M + (cc // K)
-    for i, j in lados:
+    diagonales = r.get("diagonales", ())
+    for i, j in list(lados) + list(diagonales):
         if celda_de[i] == celda_de[j]:
             unir(i, j)
     nodo_de = [0] * len(pisos)
@@ -172,6 +173,10 @@ def celdas(r):
             nl.add((min(a, b), max(a, b)))
         else:
             dentro[a] += 1
+    for i, j in diagonales:  # 1.5.5: el paso por la esquina une nodos (no cuenta para «abierta»)
+        a, b = nodo_de[i], nodo_de[j]
+        if a != b:
+            nl.add((min(a, b), max(a, b)))
     salida = []
     for n, nd in enumerate(nodos):
         celda, nf, zs, sw, bj, ob, cols = nd

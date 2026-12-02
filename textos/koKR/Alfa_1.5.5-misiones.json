@@ -1,0 +1,11 @@
+{
+  "Otra meta de este paso": "이 단계의 다른 목표",
+  "El lugar lo da el juego.": "이 장소는 게임이 알려 줍니다.",
+  "La ruta de tu compañero en el minimapa": "미니맵에 표시되는 파티원의 경로",
+  "Cuando sigues la ruta de alguien de tu grupo, su destino sale también en el minimapa, no solo en los mapas.": "파티원의 경로를 따라갈 때 그 목적지가 지도뿐 아니라 미니맵에도 표시됩니다.",
+  "Guaridas en el minimapa": "미니맵에 굴 표시",
+  "La misma marca de las guaridas también en el minimapa, cuando la zona queda a la vista.": "지역이 보일 때 같은 굴 표시를 미니맵에도 보여 줍니다.",
+  "Lo aprendes con habilidad %d y nivel %d leyendo un libro: la flecha te lleva a quien lo vende. Cómpralo y úsalo desde tus bolsas.": "숙련도 %d, 레벨 %d에 책을 읽어 배웁니다. 화살표가 책을 파는 상인에게 안내합니다. 사서 가방에서 사용하세요.",
+  "Ningún instructor enseña este rango: lo aprendes con una misión (habilidad %d y nivel %d). La flecha te lleva a quien la da; al entregarla, tu tope sube.": "이 등급은 가르쳐 주는 기술자가 없습니다. 퀘스트로 배웁니다(숙련도 %d, 레벨 %d). 화살표가 퀘스트를 주는 사람에게 안내하며, 완료하면 최대 숙련도가 오릅니다.",
+  "No sé qué instructor enseña este rango (habilidad %d y nivel %d): pregúntale a un instructor de tu oficio en una capital, o busca su libro o su misión.": "이 등급을 가르치는 기술자를 모릅니다(숙련도 %d, 레벨 %d). 수도에 있는 전문 기술자에게 물어보거나 책이나 퀘스트를 찾아보세요."
+}

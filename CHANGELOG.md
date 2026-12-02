@@ -1,5 +1,97 @@
 # Cambios de Alfa
 
+## 1.5.5 — La manada precisa (02/12/2026)
+
+Todos los pendientes de la 1.5.1 a la 1.5.4, más una revisión a fondo de lo preciso que es Alfa al guiarte: la flecha, el mapa, el rastreador y los planes ya dicen lo mismo y te llevan a lo más cercano de verdad. Y una guía nueva: Pesca 1-300.
+
+**Español**
+
+*Lo que viste en el juego*
+- La flecha ya no te hace rodear al salir de Ventormenta (ni de otras ciudades construidas sobre el terreno): antes, dentro de la ciudad, no hallaba el camino a pie y usaba uno aproximado que bajaba hasta Villadorada.
+- «Compra…» y «Guíame» te llevan al comerciante más cercano de verdad: antes Alfa solo conocía a unos pocos por objeto y podía mandarte a Villanorte por agua aunque hubiera quien la vende al lado, en Casco Antiguo.
+- La flecha, el mapa de Alfa, el rastreador y Hoy dicen la misma distancia y el mismo tiempo, por el camino que de verdad vas a caminar.
+- El mapa de Alfa sigue en vivo: la línea de la ruta sale de donde estás (también dentro de una ciudad) y va pegada a tu marca.
+- La guía de oficio ya no da por aprendido un rango que no tienes: con Cocina en 225 te lleva a la misión de Artesano (con Dirge, en Gadgetzan); lo mismo en Minería, Herboristería y Desuello con el tope lleno.
+
+*La flecha y tus viajes*
+- Si al empezar no halla paso a pie (en una ciudad, un edificio o una cueva), lo vuelve a intentar al caminar, al cambiar de piso o al entrar o salir.
+- El mapa a pie conoce más pasos (la puerta de Forjaz, huecos entre estatuas y columnas, senderos por los riscos) y las caminatas largas ya tienen su camino completo.
+- Cuando la guía avanza, la flecha vuelve a ella: lo que pusiste con «Llévame», «Guíame» o un clic en el mapa se suelta si ya llegaste o ya no vas para allá. Seguir a un lobo no se suelta.
+- La flecha y el rastreador apuntan a la misma meta, y el rastreador dice a dónde va la flecha cuando la puso otra ventana.
+- «Llévame» te sube a lo alto de la torre donde atracan las naves de la Isla Zephras. Corrección: la parada que en la 1.5.3 llamamos «del Bosque de Argénteos» está en Dalaran, bajo su cúpula.
+- Los muelles nuevos se nombran bien aunque nunca los hayas pisado; si el barco directo de Menethil a Auberdine sigue navegando, Alfa lo descubre la primera vez que lo tomas; y aprende si una nave no lleva a tu facción.
+- La flecha de la guía ya te lleva a las misiones propias de Forever, con el lugar que marca el mapa del juego.
+- En Hoy, un viaje en barco o grifo dice el tramo de ahora: «Hacia: el muelle de Menethil · luego Auberdine».
+- `/alfa viaje` dice por dónde te lleva la flecha a pie.
+
+*Guías de oficio y planes*
+- Nuevo: **guía «Pesca 1-300»**: en qué agua pescar con tu habilidad y tu nivel (la más cercana de tu facción), la caña, los cebos cuando hacen falta, qué pica ahí y cómo subir de rango (instructor, libro de Experto y la misión de Nat Pagle).
+- Los materiales se piden receta por receta, con lo que ya tienes descontado (bolsas y banco); gastar al fabricar ya no te regresa a ese paso, y ningún paso se queda atorado en una nota.
+- «Junta…» sabe de dónde sale lo que pides (criaturas, cajas, comerciantes y el agua donde se pesca) y te lleva a lo que más rinde cerca de ti; los peces dicen dónde se pescan y con cuánta Pesca, y la guía de Cocina te ofrece «Abrir la guía de Pesca».
+- El tiempo y el porcentaje de una guía de oficio salen de lo que te falta de verdad (Cocina 225→300: «≈ 47 min», no «≈ 3 min»).
+- Una receta que ya sabes no vuelve a pedirte comprarla, y las guías ya no eligen recetas imposibles (materiales de transmutación diaria o recetas que tu instructor aún no enseña).
+- Los rangos por misión van a la de tu facción (Primeros auxilios Artesano de la Alianza: Theramore) con sus pasos para hacerla y entregarla; Encantamiento Artesano te lleva a la entrada de Uldaman.
+- Con un oficio en su tope, el Asistente y tu ficha dicen cómo aprender el rango que sigue.
+- «Quiero 100 de oro» y «Un plan para conseguir…» miden lo raro como raro (nada de «3 lotos negros en 2 minutos»), y lo que ya fundiste cuenta.
+- «Mi ruta: hacer oro» cuenta el dinero real de cada misión; la Biblioteca vuelve a decir cuánto te toma cada guía.
+
+*Recolección, caza y datos*
+- La vuelta de caza de «Subir Desuello» sale también en el minimapa y en el mapa del continente; Alfa aprende qué bestias de Forever no se desuellan.
+- El aviso de «Subir Desuello» dice qué hay en la zona aunque el juego aún no sepa los nombres, y sale aunque no hayas abierto antes Recolección.
+- Lo que Alfa ve en Forever manda sobre los datos clásicos (recetas, PNJ que cambiaron de lugar, botín nuevo), y recuerda lo que venden los comerciantes de Forever.
+- «Llévame» a juntar nunca te deja en una vuelta sin lugares, y lo que deja cada nodo es lo de verdad.
+- La Enciclopedia ya no se atora con objetos que venden muchos: enseña los más cercanos y un «y N más».
+
+*Más pulido*
+- Las otras metas del paso salen en el mapa; las guaridas de la manada pueden salir en el minimapa y la ruta de tu compañero tiene su interruptor.
+- El tanque con poca vida en Curación usa el rojo de peligro de tu estilo, también para daltonismo; «Elige: …» compara mejor las recompensas cuando ninguna es mejora.
+- Los textos nuevos de la 1.5.1 a la 1.5.3 ya salen traducidos (desde la 1.5.4) y una revisión nueva cuida que no vuelva a pasar.
+
+**English**
+
+All the leftovers from 1.5.1 to 1.5.4, plus an in-depth review of how precisely Alfa guides you: the arrow, the map, the tracker and the plans now agree and take you to what is truly nearest. And a new guide: Fishing 1-300.
+
+*What you saw in the game*
+- The arrow no longer sends you the long way out of Stormwind (or other cities built over the land): inside the city it couldn't find the walking path and used a rough one down through Goldshire.
+- "Buy…" and "Guide me" take you to the truly nearest vendor: Alfa used to know only a few per item and could send you to Northshire for water with a vendor right next to you in Old Town.
+- The arrow, Alfa's map, the tracker and Today show the same distance and time, along the path you'll really walk.
+- Alfa's map follows you live: the route line starts where you are (inside a city too) and sticks to your marker.
+- Profession guides no longer mark a rank you don't have as learned: with Cooking at 225 they take you to the Artisan quest (Dirge, in Gadgetzan); the same for Mining, Herbalism and Skinning at cap.
+
+*The arrow and your trips*
+- If it can't find a walking path at first (in a city, a building or a cave), it tries again as you walk, change floors or go in or out.
+- The walking map knows more ways through (the Ironforge gate, gaps between statues and pillars, cliff trails) and long walks get their full path.
+- When the guide moves on, the arrow goes back to it: what you set with "Take me to", "Guide me" or a map click is dropped once you got there or stopped heading there. Following a pack member is never dropped.
+- The arrow and the tracker point to the same goal, and the tracker says where the arrow goes when another window set it.
+- "Take me to" brings you up the tower where the Zephras Isle airships dock. Correction: the stop we called "Silverpine Forest" in 1.5.3 is in Dalaran, under its dome.
+- New docks show their proper name even if you've never been there; if the direct Menethil–Auberdine boat still sails, Alfa finds out the first time you take it; and it learns when an airship won't carry your faction.
+- The guide arrow now takes you to Forever's own quests, using the spot the game's map shows.
+- On Today, a boat or gryphon trip shows the current leg: "To: Menethil's dock · then Auberdine".
+- `/alfa viaje` tells you which way the arrow is walking you.
+
+*Profession guides and plans*
+- New: **"Fishing 1-300" guide**: which water to fish with your skill and level (the nearest for your faction), the pole, lures when needed, what bites there and how to rank up (trainer, the Expert book and Nat Pagle's quest).
+- Materials are asked recipe by recipe, minus what you already have (bags and bank); using them while crafting no longer sends you back to that step, and no step gets stuck on a note.
+- "Gather…" knows where things come from (creatures, crates, vendors and the water where they're fished) and takes you to the best source near you; fish say where they're caught and how much Fishing they need, and the Cooking guide offers "Open the Fishing guide".
+- A profession guide's time and percentage come from what you really have left (Cooking 225→300: "≈ 47 min", not "≈ 3 min").
+- A recipe you already know no longer asks you to buy it, and guides no longer pick impossible recipes (daily-transmute materials or recipes your trainer won't teach yet).
+- Quest ranks go to your faction's quest (Alliance Artisan First Aid: Theramore) with steps to do it and turn it in; Artisan Enchanting takes you to the Uldaman entrance.
+- With a profession at its cap, the Assistant and your character sheet tell you how to learn the next rank.
+- "I want 100 gold" and "A plan to get…" treat rare things as rare (no more "3 Black Lotus in 2 minutes"), and what you already smelted counts.
+- "My route: make gold" counts each quest's real money; the Library shows again how long each guide takes you.
+
+*Gathering, hunting and data*
+- The "Level Skinning" hunting loop also shows on the minimap and the continent map; Alfa learns which Forever beasts can't be skinned.
+- The "Level Skinning" alert says what's in the zone even before the game knows the names, and shows up even if you haven't opened Gathering.
+- What Alfa sees in Forever overrides the classic data (recipes, NPCs that moved, new loot), and it remembers what Forever's vendors sell.
+- "Take me" to gather never leaves you on a loop with no spots, and each node yields what it really does.
+- The Encyclopedia no longer stalls on items many vendors sell: it shows the nearest ones and an "and N more".
+
+*More polish*
+- The other goals of your step show on the map; pack dens can show on the minimap and your partymate's route has its own switch.
+- The low-health tank border in Healing uses your style's danger red, colour-blind mode included; "Choose: …" compares rewards better when none is an upgrade.
+- The new texts from 1.5.1 to 1.5.3 show translated (since 1.5.4), and a new check keeps it from happening again.
+
 ## 1.5.4 — La manada viaja (01/12/2026)
 
 Los pendientes de la 1.5.3: los barcos nuevos de Forever en «Llévame», y la caza de Desuello más fiel y dibujada en el mapa.

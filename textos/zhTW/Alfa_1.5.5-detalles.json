@@ -1,0 +1,14 @@
+{
+  "Llegaste a tu tope (%d): %s": "已到上限（%d）：%s",
+  "%s en su tope (%d): %s": "%s已到上限（%d）：%s",
+  "aprende el rango %s con un instructor.": "去找訓練師學習%s等級。",
+  "el rango %s se aprende con un libro.": "%s等級要透過一本書來學習。",
+  "el rango %s se aprende con una misión.": "%s等級要透過一個任務來學習。",
+  "quien enseña el rango %s está dentro de una mazmorra, en %s.": "教授%s等級的人在一個地城裡，位於%s。",
+  "el rango %s pide nivel %d.": "%s等級需要角色等級 %d。",
+  "%d de %d, contando lo que ya hiciste con ellos": "%d / %d（算上你已經用它們做好的）",
+  "Te quedan ≈ %s a tu ritmo": "照你的速度還剩 ≈ %s",
+  "%s · luego %s": "%s · 然後%s",
+  "la torre del zepelín": "飛艇塔",
+  "el tranvía": "地鐵"
+}

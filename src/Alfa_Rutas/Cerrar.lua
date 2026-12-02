@@ -448,7 +448,7 @@ end
 local TRABAJO_MISION = 60 -- segundos por misión por terminar, más...
 local TRABAJO_OBJETIVO = 25 -- ...por cada cosa que pide (matar, juntar, usar)
 local TOPE_TRABAJO = 600
-local VELOCIDAD = 7 -- yardas por segundo, corriendo
+-- (1.5.5, NAV11: lo que tarda una recta sin camino medido sale de la cuenta de N.Viaje, M.SegundosRecta)
 local OTRO_CONTINENTE = 1200 -- segundos: un barco o un vuelo largo
 local OTRA_ZONA = 480 -- segundos: a otra zona sin camino medido
 local FINAS = 36 -- paradas finas (tomar, hacer y entregar por separado) hasta este número
@@ -530,14 +530,12 @@ local function ordenCerrar(calc)
 		local function estimar(a, b2)
 			local t0 = costo(a, b2)
 			if type(t0) == "number" and t0 < I.LEJOS then return t0 end
-			local c1, x1, y1 = mundo(a)
-			local c2, x2, y2 = mundo(b2)
-			if c1 and c1 == c2 then return ((x2 - x1) ^ 2 + (y2 - y1) ^ 2) ^ 0.5 / VELOCIDAD * 1.25 end
-			if c1 and c2 then return OTRO_CONTINENTE end
-			-- Sin coordenadas del mundo: en la misma zona, por el mapa (1 % ≈ 35 yardas).
-			if a and b2 and a.map and a.map == b2.map and a.x and b2.x then
-				return ((b2.x - a.x) ^ 2 + (b2.y - a.y) ^ 2) ^ 0.5 * 35 / VELOCIDAD * 1.25
-			end
+			-- 1.5.5 (NAV11): la recta × 1,25 a tu paso (la cuenta de todo Alfa, M.SegundosRecta);
+			-- sin coordenadas del mundo, en el mismo mapa por su tamaño (antes «1 % ≈ 35 yd»).
+			local yd, otro = M.Yardas(a, b2)
+			if otro then return OTRO_CONTINENTE end
+			yd = yd or M.YardasMapa(a, b2)
+			if yd then return M.SegundosRecta(yd) end
 			return OTRA_ZONA
 		end
 		local t = #orden > 0 and costoTramo(orden, paradas, desde, estimar, 1, #orden) or 0
@@ -579,14 +577,9 @@ local function juntarCercanos(pasos)
 		local a, b = prev and soloHacer(prev), soloHacer(s)
 		local junta = false
 		if a and b then
-			local c1, x1, y1 = mundo(a)
-			local c2, x2, y2 = mundo(b)
-			if c1 and c2 then
-				junta = c1 == c2 and ((x1 - x2) ^ 2 + (y1 - y2) ^ 2) ^ 0.5 <= GRUPO_YARDAS
-			else
-				-- Sin coordenadas del mundo: en el mismo mapa, por su porcentaje (1 % ≈ 35 yardas).
-				junta = a.map == b.map and ((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) ^ 0.5 * 35 <= GRUPO_YARDAS
-			end
+			-- (1.5.5: sin coordenadas del mundo, en el mismo mapa por su tamaño: M.YardasMapa)
+			local yd = M.YardasMapa(a, b)
+			junta = yd ~= nil and yd <= GRUPO_YARDAS
 		end
 		if junta then
 			for _, g in ipairs(s.goals) do prev.goals[#prev.goals + 1] = g end

@@ -271,7 +271,47 @@ def pisos_de_pedazo(casc, mapa, A, B, ped, cache_obj=None):
                     for j in alla:
                         if unidos(pisos[i], pisos[j]):
                             lados.append((i, j))
-    return {"pisos": pisos, "lados": lados, "por_col": por_col, "A": A, "B": B, "fino": fino}
+    diagonales = _diagonales(pisos, por_col)
+    return {"pisos": pisos, "lados": lados, "diagonales": diagonales, "por_col": por_col, "A": A, "B": B, "fino": fino}
+
+
+def _diagonales(pisos, por_col):
+    """Pasos en diagonal entre columnas que solo se tocan por la esquina (1.5.5).
+
+    Una pared de verdad, aunque vaya en diagonal, tapa columnas que se tocan por el
+    lado (cada columna que toca un triángulo queda ocupada), así que por la esquina
+    no se cuela. Lo que sí pasa por la esquina es el hueco entre dos estorbos que
+    solo se tocan en un punto (la puerta de Forjaz: una columna y una estatua):
+    en el juego se camina entre ellos. Solo cuenta si ninguna de las dos columnas
+    de en medio deja pasar ya por el lado (así no cambia nada donde no hacía falta).
+    """
+    out = []
+    for r in range(N - 1):
+        for c in range(N):
+            aqui = por_col[r * N + c]
+            if not aqui:
+                continue
+            for dc in (1, -1):
+                cc = c + dc
+                if cc < 0 or cc >= N:
+                    continue
+                alla = por_col[(r + 1) * N + cc]
+                if not alla:
+                    continue
+                for i in aqui:
+                    for j in alla:
+                        if unidos(pisos[i], pisos[j]) and _esquina_libre(pisos, por_col, i, j, r, c, cc):
+                            out.append((i, j))
+    return out
+
+
+def _esquina_libre(pisos, por_col, i, j, r, c, cc):
+    """¿Hace falta el paso en diagonal? No, si por una de las dos columnas de en medio ya se pasa."""
+    for col in ((r + 1) * N + c, r * N + cc):
+        for k in por_col[col] or ():
+            if unidos(pisos[i], pisos[k]) and unidos(pisos[k], pisos[j]):
+                return False
+    return True
 
 
 def unidos(p, q):

@@ -18,6 +18,17 @@
 --   V.VELOCIDADES = { pie = 7, montado = 11.2, epica = 14, nadando = 4.72, forma = 9.8, vuelo = 30 }
 -- Lo nuevo se anota con P.AnotarVelocidad() (Aprende.lua la llama en sus
 -- muestras y la flecha a lo más una vez por segundo): nada por cuadro.
+--
+-- 1.5.5 (NAV11): una sola cuenta de «cuánto tardas» para todo Alfa (antes cada quien
+-- dividía entre 7, con o sin × 1,25, o contaba «1 % del mapa ≈ 35 yd»):
+--   V.Segundos(yardas, op) -> segundos | nil
+--       yardas: lo que se camina. op.recta = true: son yardas en línea recta y se cuenta lo
+--       que de veras se camina (× V.RODEO, 1,25). op.estado: "pie" | "montado" | "nadando" |
+--       "forma" (sin él, el de ahora); op.velocidad: yd/s (manda sobre el estado).
+--   V.SegundosEntre(a, b, op) -> segundos, yardas | nil   de a a b, en recta × V.RODEO, a tu paso
+--       a, b: { c, wx, wy }, { map, x, y [, f] } (x, y en 0-100) o nil (tú). Otro continente: nil.
+--       (barata: para ordenar listas y decir «≈ 4 min»; lo que se elige, con V.Estimar)
+--   V.SegundosFlecha(yardas, medido) (Seguir.lua): lo que diría la flecha.
 
 local V, B = AlfaViaje, AlfaBase
 local P = V._p
@@ -104,6 +115,31 @@ function V.VelocidadAhora()
 	local ahora = leer()
 	if ahora and ahora >= 1 then return ahora end
 	return V.Velocidad()
+end
+
+-- 1.5.5 (NAV11): cuánto tardas (arriba, la firma).
+function V.Segundos(yardas, op)
+	yardas = P.Numero(yardas)
+	if not yardas or yardas < 0 then return nil end
+	if type(op) ~= "table" then op = nil end
+	local v = op and P.Numero(op.velocidad) or nil
+	if not (v and v > 0) then v = V.Velocidad(op and op.estado or nil) end
+	if not (type(v) == "number" and v > 0) then v = FABRICA.pie end
+	local f = op and op.recta and (tonumber(V.RODEO) or 1.25) or 1
+	return yardas * f / v
+end
+
+function V.SegundosEntre(a, b, op)
+	local c1, x1, y1 = P.Mundo(a)
+	local c2, x2, y2 = P.Mundo(b)
+	local yd = P.Yardas(c1, x1, y1, c2, x2, y2)
+	if not yd then return nil end
+	local o = { recta = true }
+	if type(op) == "table" then
+		o.estado, o.velocidad = op.estado, op.velocidad
+		if op.recta == false then o.recta = false end
+	end
+	return V.Segundos(yd, o), yd
 end
 
 function V.Moviendote()

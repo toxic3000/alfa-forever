@@ -72,8 +72,10 @@ local function distancia()
   return math.sqrt(dx * dx + dy * dy)
 end
 -- El estimado de pie o montado: floor(dist / paso + 0.5), como en Arrow.lua.
+-- (1.5.5, NAV11: aquí la flecha va en línea recta, sin un camino medido: × 1,25, lo que de
+-- veras se camina, como la ficha del mapa, el rastreador y la flecha con tramos)
 local function esperado(paso, montado)
-  local secs = math.floor(math.floor(distancia() + 0.5) / paso + 0.5)
+  local secs = math.floor(distancia() * (V.RODEO or 1.25) / paso + 0.5)
   return (montado and "≈ %s montado" or "≈ %s a pie"):format(dur(secs))
 end
 

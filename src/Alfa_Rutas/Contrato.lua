@@ -62,6 +62,15 @@ local R = AlfaRuta or {}
 AlfaRuta = R
 
 function R.Asistente(camino) M.Asistente.Abrir(camino) end
+-- 1.5.5 (PL20): tu oficio en su tope y cómo se aprende el rango que sigue (instructor, libro,
+-- misión o dentro de una mazmorra). oficio: su nombre («%s en su tope…», la ficha de Hoy);
+-- rango, tope: tu habilidad y tu tope, si ya los tienes.
+-- -> texto, { linea, rango, nombre, tope, nivel, como, donde? } | nil (no está en su tope)
+function R.TopeOficio(linea, oficio, rango, tope)
+	local t = M.Asistente.TopeOficio(linea, rango, tope)
+	if not t then return nil end
+	return M.Asistente.TextoTope(t, oficio), t
+end
 function R.Liberar(filtro) Cr.Ahora(filtro) end
 -- 1.3.9 (12): un solo botón para «Cerrar mis misiones» (el resumen antes de salir).
 function R.CerrarTodo(origen) return M.CerrarTodo.Abrir({ origen = type(origen) == "string" and origen or "otro" }) end

@@ -1,0 +1,23 @@
+{
+  "%s; también sale de botín": "%s; também cai como saque",
+  "La flecha te lleva por los cotos con las bestias que te dan puntos, de tu facción y cerca de ti.": "A seta te leva pelos territórios de caça com feras que te dão pontos, da sua facção e perto de você.",
+  "La misión pide: %s.": "A missão pede: %s.",
+  "Lo aprendes con habilidad %d y nivel %d. Quien lo enseña está dentro de una mazmorra: la flecha te lleva a su entrada, en %s.": "Você aprende com habilidade %d e nível %d. Quem ensina está dentro de uma masmorra: a seta te leva até a entrada, em %s.",
+  "Lo que lleva %s de %d a %d, con lo que ya tienes descontado:": "O que %s precisa de %d a %d, já descontando o que você tem:",
+  "Para todo el tramo (%d–%d) te faltan: %s.": "Para toda a etapa (%d–%d) faltam: %s.",
+  "Primero %d %s (%s cada una): las usa la receta que sigue.": "Primeiro %d %s (%s cada): a próxima receita usa.",
+  "Sale poco: de cada %d nodos de la zona, más o menos uno es de los suyos.": "É raro: de cada %d nós da zona, mais ou menos um é do tipo certo.",
+  "También sale de botín: «Guíame» te lleva a quien lo suelta.": "Também cai como saque: «Me guie» te leva a quem o derruba.",
+  "Ya sabes %s.": "Você já sabe %s.",
+  "Ya tienes lo que lleva:": "Você já tem o que precisa:",
+  "Ya tienes todo lo de este tramo entre tus personajes.": "Seus personagens já têm tudo desta etapa.",
+  "se pesca": "é pescado",
+  "se pesca en %s": "é pescado em %s",
+  "se pesca en %s (pide Pesca %d)": "é pescado em %s (pede Pesca %d)",
+  "se pesca (pide Pesca %d)": "é pescado (pede Pesca %d)",
+  "se pesca en %s, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "é pescado em %s, mas pede Pesca %d e você tem %d: suba ou compre na casa de leilões",
+  "se pesca, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "é pescado, mas pede Pesca %d e você tem %d: suba ou compre na casa de leilões",
+  "se pesca en %s (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "é pescado em %s (pede Pesca %d e você não tem): aprenda ou compre na casa de leilões",
+  "se pesca (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "é pescado (pede Pesca %d e você não tem): aprenda ou compre na casa de leilões",
+  "«Subir Desuello» te lleva por los cotos de tu nivel y de tu facción: tócalo bajo el rastreador o escribe /alfa recoleccion subir desuello.": "«Subir Esfolamento» te leva pelos territórios de caça do seu nível e da sua facção: toque nele abaixo do rastreador ou digite /alfa recoleccion subir desuello."
+}

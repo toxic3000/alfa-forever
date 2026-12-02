@@ -189,12 +189,23 @@ local function conRecoleccion(ctx, d)
 			for _, gr in ipairs(usar) do claves[#claves + 1] = gr.clave end
 			local ok, zonas = pcall(d.api.Zonas, { claves = claves, nivel = ctx.nivel, faccion = ctx.fac })
 			local z = ok and type(zonas) == "table" and zonas[1] or nil
+			-- 1.5.5 (PL13, con lo del equipo E): nunca una zona sin lugares en la base de
+			-- Recolección («Da la vuelta por los 0 lugares», sin flecha): la primera que sí tiene.
+			if z and type(d.api.ZonaConLugares) == "function" then
+				local set = {}
+				for _, k in ipairs(claves) do set[k] = true end
+				local okZ, zz = pcall(d.api.ZonaConLugares, nil, { zonas = zonas, tipo = o.recurso, set = set })
+				if okZ and type(zz) == "table" and zz.mapa then z = zz end
+			end
 			if z then
-				partes[#partes + 1] = { a = a, b = b, grupos = usar, claves = claves, zona = z, otra = zonas[2], tramo = Ofi.Tramo(a) }
+				local otra
+				for _, x in ipairs(zonas) do if x.mapa ~= z.mapa then otra = x break end end
+				partes[#partes + 1] = { a = a, b = b, grupos = usar, claves = claves, zona = z, otra = otra, tramo = Ofi.Tramo(a) }
 			end
 		end
 	end
 	if #partes == 0 then return false end
+	ctx.partesJuntar = partes
 	-- Juntar las seguidas con la misma zona dentro del mismo tramo (sin pasar un rango).
 	local rangoEn = {}
 	for r, rg in ipairs(D.RANGOS) do if r > 1 then rangoEn[rg.desde] = r end end
@@ -287,6 +298,27 @@ local function zonasDeNivel(nivel)
 end
 J.ZonasDeNivel = zonasDeNivel
 
+-- 1.5.5 (PL14): las zonas con bestias de nivel a..b para tu facción (Recolección:
+-- AlfaRecoleccion.ZonasDeNivel mira la facción de cada zona); sin Recolección, las de
+-- tu continente (Alfa_Mundo), como antes. -> { uiMapID, ... } (hasta 2)
+function J.ZonasBestias(ctx, a, b)
+	local AR = rawget(_G, "AlfaRecoleccion")
+	if type(AR) == "table" and type(AR.ZonasDeNivel) == "function" then
+		local ok, l = pcall(AR.ZonasDeNivel, a, b, 2)
+		if ok and type(l) == "table" and #l > 0 then
+			local out = {}
+			for i = 1, min(2, #l) do out[i] = l[i].mapa end
+			return out
+		end
+	end
+	return zonasDeNivel(b - 2)
+end
+
+function J.HaySubirDesuello()
+	local AR = rawget(_G, "AlfaRecoleccion")
+	return type(AR) == "table" and type(AR.SubirDesuello) == "function"
+end
+
 local function porTramos(ctx)
 	local Ofi = Of()
 	local o = ctx.of
@@ -321,11 +353,16 @@ local function porTramos(ctx)
 				lineas[1] = format(L["Con %d puedes desollar bestias hasta nivel %d: las de nivel %d a %d te dan más puntos."], desde, nv, bajo, nv)
 				lineas[2] = L["Mata y desuella toda bestia con piel de tu camino: cada desuello en naranja o amarillo es un punto."]
 				if #cueros > 0 then lineas[3] = format(L["Sale: %s."], concat(cueros, ", ")) end
+				-- 1.5.5 (PL14): «Subir Desuello» de Recolección elige las criaturas que te dan
+				-- puntos, de tu facción y cerca de ti, y la flecha te lleva por sus cotos.
+				if J.HaySubirDesuello() then lineas[#lineas + 1] = L["«Subir Desuello» te lleva por los cotos de tu nivel y de tu facción: tócalo bajo el rastreador o escribe /alfa recoleccion subir desuello."] end
 			else
 				lineas[1] = format(L["Da la vuelta por los puntos y recoge todo lo que veas hasta %s %d."], ctx.skillTok, hasta)
 				if o.forja then lineas[2] = L["Cuando se llenen tus bolsas, funde en una forja: también sube Minería."] end
 			end
-			local zonas = nv and zonasDeNivel(max(1, nv - 2)) or {}
+			-- 1.5.5 (PL14): las zonas, de tu facción (o en disputa): antes la Alianza leía
+			-- «Claros de Tirisfal» y «Bosque de Argénteos».
+			local zonas = nv and J.ZonasBestias(ctx, max(1, nv - 5), nv) or {}
 			if #zonas > 0 then
 				local nombres = {}
 				for k, z in ipairs(zonas) do nombres[k] = Ofi.Tok(ctx, "zone", z) end
@@ -344,4 +381,40 @@ function J.Armar(ctx)
 	if d and conRecoleccion(ctx, d) then return true end
 	ctx.steps = {}
 	return porTramos(ctx)
+end
+
+---------------------------------------------------------------------------
+-- 1.5.5 (PL4): cuánto te falta de la guía, en segundos: los nodos que aún te faltan
+-- (los que pide cada parte desde tu habilidad, por su color) por lo que tardas en
+-- cada uno (tu ritmo de Recolección en ese tipo, o un minuto); Desuello, cada punto
+-- por lo que tarda una bestia (matarla y desollarla); y los rangos que faltan.
+-- -> segundos, { subir, viajes }
+---------------------------------------------------------------------------
+J.SEG_NODO = 60       -- un nodo, con el camino (sin tu ritmo medido)
+J.SEG_DESOLLAR = 45   -- una bestia: matarla y desollarla
+J.SEG_RANGO = 300     -- ir a aprender un rango
+
+function J.Tiempo(ctx)
+	local Ofi = Of()
+	local k = ctx.rank or 0
+	local subir, viajes = 0, 0
+	local segNodo = J.SEG_NODO
+	local AR = rawget(_G, "AlfaRecoleccion")
+	if ctx.of.recurso and type(AR) == "table" and type(AR.Ritmo) == "function" then
+		local ok, s = pcall(AR.Ritmo, ctx.of.recurso)
+		if ok and type(s) == "number" and s > 0 then segNodo = s end
+	end
+	if ctx.partesJuntar then
+		for _, p in ipairs(ctx.partesJuntar) do
+			if p.b > k then subir = subir + nodosEsperados(p.grupos, max(p.a, k), p.b) * segNodo end
+		end
+	else
+		-- (Desuello: unos 1,2 desuellos por punto, entre lo naranja y lo amarillo)
+		local por = ctx.of.clave == "desuello" and J.SEG_DESOLLAR or segNodo
+		subir = max(0, Ofi.FIN - k) * 1.2 * por
+	end
+	for r = 2, #D.RANGOS do
+		if (ctx.max or 0) < D.RANGOS[r].tope then viajes = viajes + J.SEG_RANGO end
+	end
+	return subir + viajes, { subir = subir, viajes = viajes }
 end

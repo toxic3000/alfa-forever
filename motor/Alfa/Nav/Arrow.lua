@@ -1549,7 +1549,7 @@ function Arrow.DatosTarjeta(leg, estado, secsTotal, yardas)
 		-- (montado, corriendo o caminando; la velocidad secreta no se compara).
 		if yardas and yardas > 0 then
 			local vel = Arrow.Velocidad()
-			d.alMuelle = yardas / vel
+			d.alMuelle = V.Segundos and V.Segundos(yardas, { velocidad = vel }) or yardas / vel -- (1.5.5: la cuenta de todo Alfa)
 			if d.alMuelle >= 1 then d.eta = "~" .. duracionRedonda(d.alMuelle) end
 		end
 		d.paso = 1
@@ -2064,9 +2064,16 @@ function Arrow.Tarjeta()
 		viejo = txtDist:IsShown() or txtMeta:IsShown() or txtEta:IsShown() or icoTramo:IsShown() or nil }
 end
 
+-- 1.5.5 (NAV4, NAV12): lo que la flecha (o su tarjeta) acaba de pintar: la distancia y el
+-- tiempo (false: no enseña tiempo). Hoy y la ficha del mapa lo leen con V.UltimaMuestra.
+local function ensenar(yd, segundos)
+	if V.FlechaEnsena then V.FlechaEnsena(yd, segundos) end
+end
+
 -- Caminando a un muelle (el tramo que sigue es un viaje): la tarjeta va
 -- debajo de la flecha. -> true si la pintó.
-local function pintarCamino(T, dist)
+-- (1.5.5: con `medido`, como el tiempo de la flecha: por el camino no se le suma el rodeo)
+local function pintarCamino(T, dist, medido)
 	local siguiente = T and T.NextLeg and T.NextLeg()
 	if not (type(siguiente) == "table" and TARJETA[siguiente.kind]) then return false end
 	local t = GetTime()
@@ -2076,9 +2083,12 @@ local function pintarCamino(T, dist)
 	end
 	viajeCuando = t
 	local okR, secs = false, nil
-	if conTiempo and T.Remaining then okR, secs = pcall(T.Remaining, dist) end
-	local d = Arrow.DatosTarjeta(siguiente, "camino", okR and tonumber(secs) or nil, dist)
-	return pintarTarjeta(d, true)
+	if conTiempo and T.Remaining then okR, secs = pcall(T.Remaining, dist, medido) end
+	secs = okR and tonumber(secs) or nil
+	local d = Arrow.DatosTarjeta(siguiente, "camino", secs, dist)
+	local pintada = pintarTarjeta(d, true)
+	if pintada then ensenar(dist, conTiempo and (secs and floor(secs + 0.5) or false) or nil) end
+	return pintada
 end
 
 -- Pinta el viaje en la flecha (solo lo que cambió). -> true si era un viaje.
@@ -2399,6 +2409,8 @@ local function tomarAviso(T)
 	end
 	return av
 end
+Arrow.TomarAviso = tomarAviso -- (1.5.5: para el banco)
+function Arrow.Aviso() return aviso, avisoHasta end -- (para el banco)
 
 -- La meta sigue a la ruta: lo que pide el tramo de ahora con ruta; si no, la
 -- del destino. Una caminata que entra a pueblos de la otra facción lo dice
@@ -2444,8 +2456,11 @@ end
 
 -- El tiempo de camino sin ruta: con la velocidad con que te acercas; parado
 -- (o yendo a otro lado), Alfa 1.3.7c: un estimado en línea recta a tu paso
--- (1.4.9, C50: V.Velocidad, a pie o montado).
-local function tiempoSinRuta(dist, dt)
+-- (1.4.9, C50: V.Velocidad, a pie o montado; 1.5.5, NAV11: con V.Segundos, la cuenta de
+-- todo Alfa: la recta, sin un camino medido, × 1,25 como la ficha del mapa, el rastreador
+-- y la flecha con tramos; antes aquí × 1). -> los segundos que enseña, o false si no enseña tiempo.
+local OP_SEG = {} -- (las opciones de V.Segundos, la misma tabla en cada muestra: sin basura)
+local function tiempoSinRuta(dist, dt, medido)
 	-- Solo las muestras con tiempo mueven el punto de referencia: una a destiempo
 	-- (muestra(0)) acortaría la distancia sin acortar el tiempo.
 	if dt > 0 then
@@ -2453,30 +2468,33 @@ local function tiempoSinRuta(dist, dt)
 		distAntes = dist
 	end
 	if cierre > 1.5 then
-		local s = floor(dist / cierre + 0.5)
+		OP_SEG.velocidad, OP_SEG.estado, OP_SEG.recta = cierre, nil, nil
+		local s = floor(V.Segundos(dist, OP_SEG) + 0.5)
 		if s ~= etaVista then
 			etaVista = s
 			txtEta:SetText(durar(s))
 		end
 		txtEta:Show()
-		return
+		return s
 	end
 	if dist < Arrow.ESTIMA_DESDE then
 		etaVista = nil
 		txtEta:Hide()
-		return
+		return false
 	end
 	local m = IsMounted and IsMounted() -- (se mira si es secreto antes de compararlo)
 	local montado = not (issecretvalue and issecretvalue(m)) and m == true
-	local paso = V.Velocidad and V.Velocidad(montado and "montado" or nil) or nil
-	if type(paso) ~= "number" or paso < 1 then paso = montado and Arrow.PASO_MONTADO or Arrow.PASO_A_PIE end
-	local s = floor(dist / paso + 0.5)
+	OP_SEG.velocidad, OP_SEG.estado, OP_SEG.recta = nil, montado and "montado" or nil, not medido
+	local s = V.Segundos(dist, OP_SEG)
+	if not s then s = dist * (medido and 1 or (V.RODEO or 1.25)) / (montado and Arrow.PASO_MONTADO or Arrow.PASO_A_PIE) end
+	s = floor(s + 0.5)
 	local clave = (montado and 1e7 or 0) + s
 	if clave ~= etaVista then
 		etaVista = clave
 		txtEta:SetText(Tx(montado and "≈ %s montado" or "≈ %s a pie"):format(durar(s)))
 	end
 	txtEta:Show()
+	return s
 end
 
 -- Un tramo de viaje (V.Seguimiento da el tramo): la piedra en su placa; un
@@ -2555,17 +2573,20 @@ local function muestraEntera(dt)
 
 	-- Alfa 1.3.9: caminando a un muelle, la tarjeta del viaje bajo la flecha
 	-- (con la flecha mínima, no).
-	if conRuta and not minimo and pintarCamino(T, dist) then return true end
+	if conRuta and not minimo and pintarCamino(T, dist, medido) then return true end
 	if tarjetaVista then quitarTarjeta() end
-	if not conTiempo then return true end
+	-- 1.5.5 (NAV4, NAV12): lo que la flecha pinta lo leen Hoy y la ficha del mapa (V.UltimaMuestra):
+	-- la misma distancia y el mismo tiempo, al mismo ritmo.
+	if not conTiempo then ensenar(dist, nil) return true end
 	if conRuta then
 		-- Lo que falta de toda la ruta: los tramos de adelante y esta caminata
 		-- (`medido`: la distancia va por un camino).
 		local s = T.Remaining(dist, medido)
 		if s then verSegundos(s) else txtEta:Hide() end
+		ensenar(dist, s and floor(s + 0.5) or false)
 		return true
 	end
-	tiempoSinRuta(dist, dt)
+	ensenar(dist, tiempoSinRuta(dist, dt, medido))
 	return true
 end
 

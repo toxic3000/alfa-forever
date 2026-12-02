@@ -243,7 +243,9 @@ step("80: el rastreador renovado", function()
   -- La flecha: la distancia a la izquierda, el tiempo a la derecha.
   local fl
   for _, x in ipairs(F._children) do if x.Tiempo and x.Icono and x:IsShown() then fl = x end end
-  check(fl and fl.Tiempo:IsShown() and fl.Tiempo._text == "13 min", "el tiempo de la flecha no va a la derecha: " .. tostring(fl and fl.Tiempo._text))
+  -- (1.5.5, NAV11: el tiempo es el de la cuenta única de N.Viaje, recta × 1,25 sin camino
+  -- medido: «17 min» donde antes «13 min»; aquí se revisa dónde va, no cuánto dice)
+  check(fl and fl.Tiempo:IsShown() and tostring(fl.Tiempo._text):match("^%d+ min$"), "el tiempo de la flecha no va a la derecha: " .. tostring(fl and fl.Tiempo._text))
   if fl and fl.Tiempo:IsShown() then
     check(fl.Texto:GetRight() <= fl.Tiempo:GetLeft() + 0.5, "la distancia se encima con el tiempo")
     check(fl.Texto._text:find("5549", 1, true) and not fl.Texto._text:find("min", 1, true), "la distancia trae el tiempo: " .. fl.Texto._text)

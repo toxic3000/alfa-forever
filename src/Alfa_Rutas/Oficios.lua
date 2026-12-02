@@ -80,7 +80,8 @@ end
 
 -- El nombre del oficio en el idioma del cliente.
 local ES = { [186] = "Minería", [182] = "Herboristería", [393] = "Desuello", [164] = "Herrería", [171] = "Alquimia",
-	[197] = "Sastrería", [165] = "Peletería", [202] = "Ingeniería", [333] = "Encantamiento", [185] = "Cocina", [129] = "Primeros auxilios" }
+	[197] = "Sastrería", [165] = "Peletería", [202] = "Ingeniería", [333] = "Encantamiento", [185] = "Cocina", [129] = "Primeros auxilios",
+	[356] = "Pesca" }
 function Of.Nombre(linea)
 	local C = N.Cliente
 	local n = C and C.NombreOficio and C.NombreOficio(linea)
@@ -238,9 +239,23 @@ function Of.Candidatos(ctx, Dt, npcs)
 	return out
 end
 
+-- 1.5.5 (PL10): ¿ese «continente» de AlfaDatos.Mundo es una mazmorra? -> su
+-- entrada { map, x, y } | nil
+local function entradaDe(Dt, c)
+	if type(c) ~= "number" or c <= 1 or not (Dt.Mazmorra and Dt.EntradaMazmorra) then return nil end
+	local ok, m = pcall(Dt.Mazmorra, c)
+	if not (ok and type(m) == "table") then return nil end
+	local okE, e = pcall(Dt.EntradaMazmorra, c)
+	return okE and type(e) == "table" and e.map and e or nil
+end
+Of.EntradaDe = entradaDe
+
 -- De unos PNJ, el de tu facción más cercano a ti (por sus puntos en el mundo,
 -- AlfaDatos.Mundo: no hace falta que el juego los pase a un mapa). Sin tu lugar,
 -- el primero de tu facción. -> npc | nil
+-- 1.5.5 (PL10): uno con lugar gana a uno sin lugar (antes «el primero» podía ser un
+-- instructor que los datos no saben dónde está: la nota prometía la flecha y no había);
+-- en otro continente antes que dentro de una mazmorra.
 function Of.MasCercano(ctx, Dt, npcs)
 	local C = N.Cliente
 	local pc, px, py
@@ -248,23 +263,26 @@ function Of.MasCercano(ctx, Dt, npcs)
 		local ok, a, b, c = pcall(C.PosicionJugador)
 		if ok then pc, px, py = a, b, c end
 	end
-	local mejor, dm, primero
+	local mejor, dm, primero, lejos, dentro
 	for _, npc in ipairs(npcs or {}) do
 		local lado = ladoDe(Dt, npc)
 		if not (lado and ctx.fac and lado ~= ctx.fac) then
 			primero = primero or npc
-			if pc and type(px) == "number" and Dt.Mundo then
-				local ok, l = pcall(Dt.Mundo, npc)
-				for _, w in ipairs(ok and type(l) == "table" and l or {}) do
-					if w.c == pc then
-						local d = (w.wx - px) ^ 2 + (w.wy - py) ^ 2
-						if not dm or d < dm then mejor, dm = npc, d end
-					end
+			local ok, l = false, nil
+			if Dt.Mundo then ok, l = pcall(Dt.Mundo, npc) end
+			for _, w in ipairs(ok and type(l) == "table" and l or {}) do
+				if pc and type(px) == "number" and w.c == pc then
+					local d = (w.wx - px) ^ 2 + (w.wy - py) ^ 2
+					if not dm or d < dm then mejor, dm = npc, d end
+				elseif entradaDe(Dt, w.c) then
+					dentro = dentro or npc
+				else
+					lejos = lejos or npc
 				end
 			end
 		end
 	end
-	return mejor or primero
+	return mejor or lejos or dentro or primero
 end
 
 -- Quién vende un objeto (los comerciantes de las bases).
@@ -292,11 +310,22 @@ local function compraDe(ctx, Dt, item)
 	local receta = type(o) == "table" and o.clase == 9
 	local quien = {}
 	for _, v in ipairs(f.vende) do if receta or sinLimite(Dt, v, item) then quien[#quien + 1] = v end end
+	-- 1.5.5: los datos ya traen TODOS los que lo venden (192 el agua): los más cercanos de tu
+	-- lado (AlfaDatos.MasCercano, en recta: nada de caminos al armar) y solo esos de candidatos.
+	if Dt.MasCercano and #quien > Of.VENDEDORES_TOPE then
+		local ok, _, lista = pcall(Dt.MasCercano, quien, { lado = ctx.fac or false, viaje = false })
+		if ok and type(lista) == "table" and #lista > 0 then
+			local cerca = {}
+			for i = 1, min(Of.VENDEDORES_TOPE, #lista) do cerca[i] = lista[i].ref end
+			quien = cerca
+		end
+	end
 	local npc = Of.MasCercano(ctx, Dt, quien)
 	if not npc then return nil end
 	local c = Of.Candidatos(ctx, Dt, quien)
 	return { t = "buy", item = item, count = 1, npc = npc, candidates = #c > 0 and c or nil }
 end
+Of.VENDEDORES_TOPE = 8 -- comerciantes por meta de comprar (los más cercanos)
 
 local function recogerDe(Dt, item)
 	local f = vendedores(Dt, item)
@@ -304,42 +333,175 @@ local function recogerDe(Dt, item)
 	return { { t = "collect", item = item } }
 end
 
+---------------------------------------------------------------------------
+-- 1.5.5 (PL3): los peces. El catálogo de Alfa ya trae dónde se pesca cada objeto
+-- (AlfaDatos.FuentesDe(item).pesca = { { area, pct } }) y la Pesca que pide cada
+-- área (AlfaDatos.Pesca(area).nivel; 0 = la de su zona, que los datos no dicen).
+--   Of.PescaDe(Dt, item, tuPesca) -> { zonas = { { area, pct, nivel } } (las que
+--     te sirven primero), minimo (la Pesca más baja que pide), alcanza (tu Pesca
+--     llega), solo (no sale de otra parte), mi } | nil
+--   Of.TextoPesca(pe, nombreArea) -> «se pesca en Tanaris (pide Pesca 205)» | nil
+---------------------------------------------------------------------------
+Of.PESCA = 356
+Of.PESCA_PCT_MIN = 3     -- % mínimo de un área para decir «se pesca ahí» (menos es casualidad)
+Of.PESCA_PARTE_MIN = 0.25 -- ...y al menos esta parte del % del área donde más sale
+function Of.PescaDe(Dt, item, miPesca)
+	if not (Dt and Dt.FuentesDe and Dt.Pesca) then return nil end
+	local okF, f = pcall(Dt.FuentesDe, item)
+	if not (okF and type(f) == "table" and type(f.pesca) == "table" and f.pesca[1]) then return nil end
+	local mejorPct = 0
+	for _, p in ipairs(f.pesca) do mejorPct = max(mejorPct, tonumber(p.pct) or 0) end
+	local corte = min(mejorPct, max(Of.PESCA_PCT_MIN, mejorPct * Of.PESCA_PARTE_MIN))
+	local lista, minimo = {}, nil
+	for _, p in ipairs(f.pesca) do
+		local pct = tonumber(p.pct) or 0
+		if pct >= corte then
+			local okP, pe = pcall(Dt.Pesca, p.area)
+			-- (1.5.5, datos: `pide` es la Pesca con la que ya sale algo; un área sin la suya toma
+			-- la de su zona; 1 o menos, nada que pedir)
+			local nivel = okP and type(pe) == "table" and tonumber(pe.pide or pe.nivel) or nil
+			if nivel and nivel <= 1 then nivel = nil end
+			if nivel and (not minimo or nivel < minimo) then minimo = nivel end
+			lista[#lista + 1] = { area = p.area, pct = pct, nivel = nivel }
+		end
+	end
+	local mi = tonumber(miPesca) or 0
+	local function sirve(z) return mi > 0 and (z.nivel or minimo or 0) <= mi end
+	table.sort(lista, function(a, b)
+		local sa, sb = sirve(a), sirve(b)
+		if sa ~= sb then return sa end
+		-- (lo que se sabe qué Pesca pide, antes)
+		local ka, kb = a.nivel ~= nil, b.nivel ~= nil
+		if ka ~= kb then return ka end
+		if not sa and (a.nivel or 0) ~= (b.nivel or 0) then return (a.nivel or 0) < (b.nivel or 0) end
+		if a.pct ~= b.pct then return a.pct > b.pct end
+		return a.area < b.area
+	end)
+	return { zonas = lista, minimo = minimo, alcanza = mi > 0 and (minimo or 0) <= mi, mi = mi,
+		solo = #(f.pnj or {}) + #(f.obj or {}) + #(f.vende or {}) == 0 }
+end
+
+-- El nombre de un área (el del juego, en tu idioma).
+function Of.NombreArea(area)
+	local d = rawget(_G, "AlfaDatos")
+	local n = type(d) == "table" and d.Nombre and select(2, pcall(d.Nombre, "area", area))
+	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	return nil
+end
+
+-- Las áreas que se nombran: con tu Pesca, las que te sirven (la que más da primero);
+-- sin ella, las que piden menos. -> nombres (hasta 2), la Pesca que piden
+local function areasDe(pe)
+	local nombres, nivel = {}, nil
+	for _, z in ipairs(pe.zonas) do
+		local zn = z.nivel or pe.minimo
+		local vale
+		if pe.alcanza then vale = zn == nil or zn <= pe.mi else vale = zn == pe.minimo end
+		local n = vale and Of.NombreArea(z.area) or nil
+		if n then
+			local ya = false
+			for _, x in ipairs(nombres) do if x == n then ya = true end end
+			if not ya then
+				nombres[#nombres + 1] = n
+				if zn and (not nivel or zn > nivel) then nivel = zn end
+			end
+		end
+		if #nombres >= 2 then break end
+	end
+	return nombres, nivel or pe.minimo
+end
+
+function Of.TextoPesca(pe)
+	if not pe then return nil end
+	local nombres, nivel = areasDe(pe)
+	local donde = #nombres > 0 and concat(nombres, ", ") or nil
+	if not nivel then
+		return donde and format(L["se pesca en %s"], donde) or L["se pesca"]
+	end
+	if pe.alcanza then
+		return donde and format(L["se pesca en %s (pide Pesca %d)"], donde, nivel) or format(L["se pesca (pide Pesca %d)"], nivel)
+	end
+	if pe.mi > 0 then
+		return donde and format(L["se pesca en %s, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta"], donde, nivel, pe.mi)
+			or format(L["se pesca, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta"], nivel, pe.mi)
+	end
+	return donde and format(L["se pesca en %s (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta"], donde, nivel)
+		or format(L["se pesca (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta"], nivel)
+end
+
 -- Lo que pesa un material sin precio de subasta (OficiosCrear: la receta más
 -- barata por punto), de dónde sale según los datos: de un nodo o de una criatura
 -- común que lo suelta seguido, 1; si casi nunca cae, más; si solo lo sueltan
 -- élites o jefes (las bandas), o es épico, mucho más (nunca «lo más barato»).
+-- 1.5.5 (PL9): lo de un nodo pesa por su % (un cristal arcano sale de pocas vetas,
+-- no «como el mineral»); lo que los datos no saben de dónde sale, PESO_SIN_FUENTE
+-- (salvo el cuero y la tela, de lo más común); lo que se fabrica con recarga (la
+-- transmutación de arcanita: una al día) nunca es material de a montones; un pez,
+-- según tu Pesca (sin la que pide, no se elige).
 local PESO_ELITE, PESO_EPICO, PESO_RARO_TOPE = 25, 50, 10
-local function pesoDe(Dt, item, hondo)
-	local v = 1
+local PESO_SIN_FUENTE, PESO_PESCA, PESO_CAJA = 3, 2, 2
+-- (una al día: 35 barras de arcanita son 35 días; solo si no hay otra receta para ese punto)
+local PESO_RECARGA = 100
+-- (lo raro de un nodo, como un ópalo grande: caro, pero no «de banda»)
+local PESO_OBJ_TOPE = 20
+Of.PESO_ELITE, Of.PESO_SIN_FUENTE, Of.PESO_PESCA = PESO_ELITE, PESO_SIN_FUENTE, PESO_PESCA
+local function pesoDe(ctx, Dt, item, hondo)
+	hondo = hondo or 0
+	local v
 	local f = vendedores(Dt, item)
-	if f and #(f.pnj or {}) + #(f.obj or {}) == 0 and f.fabrica and f.fabrica[1] and (hondo or 0) < 2 then
-		-- (lo fabrica otro oficio, como la barra de arcanita: lo que pesan sus reactivos)
-		local okR, r = pcall(Dt.Receta, f.fabrica[1])
-		if okR and type(r) == "table" and #r.reactivos > 0 then
-			v = 0
-			for _, x in ipairs(r.reactivos) do v = v + (x.n or 1) * pesoDe(Dt, x.id, (hondo or 0) + 1) end
-			v = v / max(1, r.cuantos or 1)
-		end
-	elseif f then
+	if type(f) == "table" then
 		local comun, elite = 0, false
 		for _, x in ipairs(f.pnj or {}) do
 			local ok, info = pcall(Dt.Info, x.id)
 			local rango = ok and type(info) == "table" and info.rango or 0
 			if rango == 0 then comun = max(comun, x.pct or 0) else elite = true end
 		end
-		if #(f.obj or {}) > 0 then
-			v = 1
-		elseif comun > 0 then
-			v = comun >= 10 and 1 or min(PESO_RARO_TOPE, 10 / comun)
-		elseif elite then
-			v = PESO_ELITE
+		if comun > 0 then v = comun >= 10 and 1 or min(PESO_RARO_TOPE, 10 / comun)
+		elseif elite then v = PESO_ELITE end
+		-- de un nodo u objeto del mundo: por su %
+		local po = 0
+		for _, x in ipairs(f.obj or {}) do po = max(po, tonumber(x.pct) or 0) end
+		if po > 0 then
+			local vo = po >= 100 and 1 or min(PESO_OBJ_TOPE, 100 / po)
+			v = v and min(v, vo) or vo
+		end
+		-- de una caja o una almeja; o lo vende alguien que no te sirve del todo (de la otra
+		-- facción, o con existencias contadas)
+		if not v and f.dentro and f.dentro[1] then v = PESO_CAJA end
+		if not v and f.vende and f.vende[1] then v = 1 end
+		-- se pesca
+		local pe = f.pesca and f.pesca[1] and Of.PescaDe(Dt, item, ctx and ctx.pesca) or nil
+		if pe then
+			local vp = pe.alcanza and PESO_PESCA or PESO_ELITE
+			v = v and min(v, vp) or vp
+		end
+		-- lo fabrica otro oficio (la barra de arcanita): lo que pesan sus reactivos
+		if not v and f.fabrica and f.fabrica[1] and hondo < 2 then
+			for _, sid in ipairs(f.fabrica) do
+				local okR, r = pcall(Dt.Receta, sid)
+				if okR and type(r) == "table" and #(r.reactivos or {}) > 0 then
+					local w
+					if (r.recarga or 0) > 0 then
+						w = PESO_RECARGA
+					else
+						w = 0
+						for _, x in ipairs(r.reactivos) do w = w + (x.n or 1) * pesoDe(ctx, Dt, x.id, hondo + 1) end
+						w = w / max(1, r.cuantos or 1)
+					end
+					if not v or w < v then v = w end
+				end
+			end
 		end
 	end
+	if not v then v = (D.ES_CUERO[item] or D.TELA[item]) and 1 or PESO_SIN_FUENTE end
+	-- (lo que Alfa ya sabía que es raro, D.PESO, nunca pesa menos de eso)
+	if D.PESO[item] and D.PESO[item] > v then v = D.PESO[item] end
 	local o = Dt.Objeto and select(2, pcall(Dt.Objeto, item))
 	local q = type(o) == "table" and o.calidad or 1
 	if q >= 4 then v = max(v, PESO_EPICO) elseif q == 3 then v = max(v, 5) end
 	return v
 end
+Of.PesoDe = pesoDe
 
 -- ¿Tienes la reputación que pide comprar una receta? (sin pedir, sí)
 local function repAlcanza(Dt, libro)
@@ -368,6 +530,82 @@ local function perezosa(fn)
 	end })
 end
 
+-- 1.5.5: la misión que enseña un rango de oficio (sin instructor ni libro a la venta):
+-- la que pide ese oficio en `tope` y enseña un hechizo; si ninguna enseña, la primera que
+-- lo pide en ese tope. Recorre las misiones una vez por guía armada (solo si hace falta).
+-- -> { id, inicio, fin } | nil
+-- 1.5.5 (PL10): solo las de tu lado (la de quien la da, o la misión si es de una sola
+-- facción) y, de esas, la de quien te queda más cerca: Primeros auxilios Artesano es
+-- la 6622 en Sentencia (Horda) y la 6624 en Theramore (Alianza); antes ganaba la de id
+-- menor para todos. ctx (opcional): { fac }; sin él, tu facción.
+function Of.MisionRango(Dt, linea, tope, ctx)
+	if not (Dt and Dt.Cada and Dt.Mision and linea and tope) then return nil end
+	ctx = ctx or { fac = codigoFaccion(jugador()) }
+	local conHechizo, otras = {}, {}
+	pcall(Dt.Cada, "misiones", function(id)
+		local m = Dt.Mision(id)
+		local of = m and m.oficio
+		if type(of) == "table" and of[1] == linea and of[2] == tope and m.inicio and m.inicio[1] then
+			local lado = Dt.Lado and select(2, pcall(Dt.Lado, id)) or nil
+			if type(lado) ~= "string" then lado = ladoDe(Dt, m.inicio[1]) end
+			if not (lado and ctx.fac and lado ~= ctx.fac) then
+				local q = { id = id, inicio = m.inicio, fin = m.fin }
+				local l = (m.hechizo and m.hechizo > 0) and conHechizo or otras
+				l[#l + 1] = q
+			end
+		end
+	end)
+	local lista = #conHechizo > 0 and conHechizo or otras
+	if #lista == 0 then return nil end
+	table.sort(lista, function(a, b) return a.id < b.id end)
+	if #lista == 1 then return lista[1] end
+	local quien = {}
+	for _, q in ipairs(lista) do quien[#quien + 1] = q.inicio[1] end
+	local npc = Of.MasCercano(ctx, Dt, quien)
+	for _, q in ipairs(lista) do if q.inicio[1] == npc then return q end end
+	return lista[1]
+end
+
+-- Lo que pide juntar una misión: «12 Huevo gigante, 20 Queso de Alterac» | nil
+function Of.LoQuePide(ctx, qid)
+	local Dt = ctx and ctx.Dt
+	local m = Dt and Dt.Mision and select(2, pcall(Dt.Mision, qid))
+	local ob = type(m) == "table" and m.objetivos or {}
+	local partes = {}
+	for i = 1, #ob - 2, 3 do
+		if ob[i] == 2 and tonumber(ob[i + 1]) then
+			partes[#partes + 1] = format("%d %s", tonumber(ob[i + 2]) or 1, Of.Tok(ctx, "item", ob[i + 1]))
+		end
+	end
+	return #partes > 0 and concat(partes, ", ") or nil
+end
+
+-- 1.5.5: desde qué habilidad se aprende una receta. Los datos traen 1 en casi todas
+-- (skill_line_ability.req_skill_value) y el optimizador mandaba a aprender la Hebilla de
+-- hierro (150) con Herrería 40. La que sabes al aprender el oficio, desde 1; la de un
+-- libro, lo que pide el libro (su RequiredSkillRank); la de un instructor, por sus
+-- colores (el naranja dura lo que va del amarillo al gris: 2 × amarillo − gris, la
+-- regla de las recetas clásicas), nunca después del amarillo.
+-- 1.5.5 (H3, con los datos de H2): la habilidad que pide el instructor para enseñarla
+-- (reqskillvalue de npc_trainer: AlfaDatos.Receta(h).aprende, campo 13 de las recetas) es la de
+-- verdad: con ella ya no hace falta la regla de colores. Un paquete de antes no la trae (nil) y
+-- un 0 es «no pide nada o no se sabe»: entonces, lo de siempre.
+function Of.DesdeReceta(Dt, r, como)
+	local desde = max(1, tonumber(r.rango) or 1)
+	if r.alAprender or como == "oficio" then return desde end
+	local aprende = tonumber(r.aprende)
+	if aprende and aprende > 0 and (como == "instructor" or (como == nil and r.instructor)) then return max(desde, aprende) end
+	if desde > 1 then return desde end
+	if r.ensena and Dt.Objeto then
+		local ok, o = pcall(Dt.Objeto, r.ensena)
+		local pide = ok and type(o) == "table" and tonumber(o.rango) or 0
+		if pide > 1 then return pide end
+	end
+	local y, g = tonumber(r.amarillo), tonumber(r.gris)
+	if y and g and g > y then return max(1, min(y, 2 * y - g)) end
+	return desde
+end
+
 local function leerPropios(ctx)
 	ctx.pasosMotor, ctx.trenes, ctx.recetas = {}, {}, {}
 	local Dt = datosAlfa()
@@ -375,19 +613,46 @@ local function leerPropios(ctx)
 		ctx.compras, ctx.recoger, ctx.peso = {}, {}, {}
 		return false
 	end
+	ctx.Dt = Dt
 	ctx.compras = perezosa(function(item) return compraDe(ctx, Dt, item) end)
 	ctx.recoger = perezosa(function(item) return recogerDe(Dt, item) end)
-	ctx.peso = perezosa(function(item) return pesoDe(Dt, item) end)
+	ctx.peso = perezosa(function(item) return pesoDe(ctx, Dt, item) end)
+	ctx.pescaDe = perezosa(function(item) return Of.PescaDe(Dt, item, ctx.pesca) or false end)
 	local of = Dt.Oficio(ctx.linea)
 	for r = 1, #D.RANGOS do
 		local npc = of and Of.MasCercano(ctx, Dt, of.rangos[r])
 		if npc then
 			local c = Of.Candidatos(ctx, Dt, of.rangos[r])
-			ctx.trenes[r] = { t = "train", skill = ctx.of.en, skillLine = ctx.linea, rank = r, npc = npc, candidates = #c > 0 and c or nil }
+			-- 1.5.5 (PL10): un instructor dentro de una mazmorra (Annora, en Uldaman): la
+			-- flecha va a la entrada y la nota lo dice.
+			local dentro
+			local tieneLugar = false
+			for _, x in ipairs(c) do if x.npc == npc then tieneLugar = true end end
+			if not tieneLugar and Dt.Mundo then
+				local ok, l = pcall(Dt.Mundo, npc)
+				for _, w in ipairs(ok and type(l) == "table" and l or {}) do
+					local e = entradaDe(Dt, w.c)
+					if e then
+						dentro = { mazmorra = w.c, map = e.map, x = e.x, y = e.y }
+						table.insert(c, 1, { npc = npc, map = e.map, x = e.x, y = e.y })
+						break
+					end
+				end
+			end
+			ctx.trenes[r] = { t = "train", skill = ctx.of.en, skillLine = ctx.linea, rank = r, npc = npc, candidates = #c > 0 and c or nil,
+				dentro = dentro }
 		elseif of and of.libros[r] and ctx.compras[of.libros[r]] then
 			-- (Cocina, Primeros auxilios: Experto y Artesano vienen en un libro)
 			local b = ctx.compras[of.libros[r]]
 			ctx.trenes[r] = { t = "buy", item = b.item, count = 1, npc = b.npc, candidates = b.candidates, libro = true }
+		elseif r > 1 then
+			-- 1.5.5: ni instructor ni quien venda el libro (Cocina Artesano): la misión que lo
+			-- enseña, si los datos la conocen (pide tu oficio en el tope del rango anterior y
+			-- enseña un hechizo al entregarla), con quien la da.
+			local q = Of.MisionRango(Dt, ctx.linea, D.RANGOS[r - 1].tope, ctx)
+			if q then
+				ctx.trenes[r] = { t = "accept", quest = q.id, npc = q.inicio[1], mision = true, fin = q.fin and q.fin[1] or nil }
+			end
 		end
 		-- (el rango se aprende al llegar al tope del anterior: 75, 150, 225)
 		ctx.pasosMotor[#ctx.pasosMotor + 1] = { pos = r == 1 and 1 or D.RANGOS[r - 1].tope,
@@ -406,7 +671,7 @@ local function leerPropios(ctx)
 				local reactivos = {}
 				for i, x in ipairs(r.reactivos) do reactivos[i] = { item = x.id, count = x.n } end
 				ctx.recetas[#ctx.recetas + 1] = { spell = sid, item = (r.objeto or 0) > 0 and r.objeto or nil, rinde = r.cuantos or 1,
-					reagents = reactivos, yellow = r.amarillo, grey = r.gris, desde = max(1, r.rango or 1), como = como,
+					reagents = reactivos, yellow = r.amarillo, grey = r.gris, desde = Of.DesdeReceta(Dt, r, como), como = como,
 					libro = como == "comprar" and r.ensena or nil, costo = r.instructor }
 			end
 		end
@@ -437,6 +702,8 @@ function Of.Ctx(linea)
 	local rank, mx = Of.Habilidad(linea)
 	local ctx = { linea = linea, of = o, p = p, fac = codigoFaccion(p), nivel = p.level or 1, rank = rank or 0, max = mx or 0,
 		conoce = rank ~= nil, names = {}, steps = {} }
+	-- 1.5.5 (PL3): tu Pesca (los peces de Cocina y lo que pesa cada uno)
+	ctx.pesca = (Of.Habilidad(Of.PESCA)) or 0
 	ctx.datosOk = leerPropios(ctx)
 	ctx.skillTok = Of.Tok(ctx, "skill", linea)
 	ctx.juego = Of.RecetasJuego(linea)
@@ -482,19 +749,46 @@ function Of.PasoRango(ctx, r, extra, tramo)
 	local metas = {}
 	if rg.nivel > 1 then metas[#metas + 1] = { t = "level", level = rg.nivel } end
 	local tren = ctx.trenes[r]
+	local entrenar = { t = "train", skill = ctx.of.en, skillLine = ctx.linea, rank = r }
 	if tren then
 		metas[#metas + 1] = Of.Copiar(ctx, tren)
+		-- 1.5.5 (PL10): con una misión, después de tomarla: hacerla y entregarla (antes la
+		-- flecha se quedaba sin destino en cuanto la tomabas).
+		if tren.mision and tren.quest then
+			metas[#metas + 1] = { t = "complete", quest = tren.quest }
+			metas[#metas + 1] = { t = "turnin", quest = tren.quest, npc = tren.fin or tren.npc }
+		end
+		-- 1.5.5: con un libro o una misión, la meta del rango sigue ahí: el paso queda
+		-- hecho al aprenderlo (tu tope sube), no al comprar el libro (MotorPasos.lua).
+		if tren.t ~= "train" then metas[#metas + 1] = entrenar end
 	else
-		metas[#metas + 1] = { t = "train", skill = ctx.of.en, skillLine = ctx.linea, rank = r }
+		metas[#metas + 1] = entrenar
 	end
 	for _, g in ipairs(extra or {}) do metas[#metas + 1] = g end
 	local titulo, nota
+	-- 1.5.5 (H3): la misión de un rango pide el tope del rango de antes (Of.MisionRango la busca
+	-- así: Nat Pagle, Pesca 225; Dirge, Cocina 225), no el «desde» de un instructor (200).
+	local desde = (tren and tren.mision and r > 1) and D.RANGOS[r - 1].tope or rg.desde
 	if r == 1 then
 		titulo = format(L["Aprende %s"], ctx.skillTok)
 		nota = L["Cualquier instructor de tu facción te lo enseña, a cualquier nivel; la flecha te lleva al más cercano."]
 	else
 		titulo = format(L["Rango %s: tu tope sube a %d"], L[rg.nombre], rg.tope)
 		nota = format(L["Lo aprendes con habilidad %d y nivel %d. No todos los instructores lo enseñan: la flecha te lleva al más cercano de tu facción que sí."], rg.desde, rg.nivel)
+		-- 1.5.5: cuando no lo enseña un instructor, el paso dice cómo se aprende
+		if tren and tren.libro then
+			nota = format(L["Lo aprendes con habilidad %d y nivel %d leyendo un libro: la flecha te lleva a quien lo vende. Cómpralo y úsalo desde tus bolsas."], rg.desde, rg.nivel)
+		elseif tren and tren.mision then
+			nota = format(L["Ningún instructor enseña este rango: lo aprendes con una misión (habilidad %d y nivel %d). La flecha te lleva a quien la da; al entregarla, tu tope sube."], desde, rg.nivel)
+			local pide = Of.LoQuePide(ctx, tren.quest)
+			if pide then nota = nota .. " " .. format(L["La misión pide: %s."], pide) end
+		elseif tren and tren.dentro then
+			-- 1.5.5 (PL10): el único que lo enseña está dentro de una mazmorra
+			nota = format(L["Lo aprendes con habilidad %d y nivel %d. Quien lo enseña está dentro de una mazmorra: la flecha te lleva a su entrada, en %s."],
+				rg.desde, rg.nivel, Of.Tok(ctx, "zone", tren.dentro.map))
+		elseif not tren then
+			nota = format(L["No sé qué instructor enseña este rango (habilidad %d y nivel %d): pregúntale a un instructor de tu oficio en una capital, o busca su libro o su misión."], rg.desde, rg.nivel)
+		end
 	end
 	return Of.Paso(ctx, tramo or Of.Tramo(rg.desde), titulo, nota, metas)
 end
@@ -502,6 +796,21 @@ end
 ---------------------------------------------------------------------------
 -- Armar
 ---------------------------------------------------------------------------
+
+-- 1.5.5 (H3): lo que dice la ficha de cada guía (la de Pesca, la suya).
+local function pitchDe(o)
+	if o.pesca then return L["Por tramos: en qué agua pescar con tu habilidad y tu nivel, la caña, los cebos y cuándo subir de rango."] end
+	return o.tipo == "juntar" and L["Por tramos: la mejor zona para tu nivel con su ruta, qué da puntos y cuándo ir al instructor."]
+		or L["Por tramos: qué receta hacer y cuántas, tus materiales con lo que ya tienes descontado y dónde comprar lo demás."]
+end
+Of.Pitch = pitchDe
+
+-- Quién arma la guía de un oficio: Pesca (OficiosPesca), recolección (OficiosJuntar) o fabricación (OficiosCrear).
+function Of.Armador(o)
+	if type(o) ~= "table" then return nil end
+	if o.pesca then return M.OficiosPesca end
+	return o.tipo == "juntar" and M.OficiosJuntar or M.OficiosCrear
+end
 
 function Of.Def(ctx)
 	local o = ctx.of
@@ -514,8 +823,7 @@ function Of.Def(ctx)
 		category = "Professions", author = "Alfa", version = 1,
 		faction = (fac == "Alliance" or fac == "Horde") and fac or nil,
 		minLevel = o.tipo == "juntar" and 1 or 5, maxLevel = 60,
-		pitch = o.tipo == "juntar" and L["Por tramos: la mejor zona para tu nivel con su ruta, qué da puntos y cuándo ir al instructor."]
-			or L["Por tramos: qué receta hacer y cuántas, tus materiales con lo que ya tienes descontado y dónde comprar lo demás."],
+		pitch = pitchDe(o),
 		keywords = { L["profesión"], L["oficio"], o.en, Of.Nombre(ctx.linea), "alfa" },
 		sections = secciones, names = ctx.names, steps = ctx.steps,
 	}
@@ -524,7 +832,7 @@ end
 function Of.Armar(linea)
 	local ctx = Of.Ctx(linea)
 	if not ctx then return nil, "oficio" end
-	local armador = ctx.of.tipo == "juntar" and M.OficiosJuntar or M.OficiosCrear
+	local armador = Of.Armador(ctx.of)
 	if not armador then return nil, "armador" end
 	local ok, err = pcall(armador.Armar, ctx)
 	if not ok then
@@ -557,12 +865,25 @@ local function aGuia(def, linea)
 	g.oficio = linea
 	-- Un paso que ya dejaste atrás por tu habilidad (comprar el pico de un tramo que
 	-- pasaste) también está hecho: vale el «hasta N» del paso que sigue.
+	-- 1.5.5 (PL5): menos el paso de un rango: ese queda hecho al aprenderlo (tu tope),
+	-- nunca por tu habilidad. En Minería, Herboristería y Desuello el rango va antes de
+	-- la parte que termina en el tope viejo (125→150): con 150/150 heredaba «hasta 150»
+	-- y salía hecho sin haberlo aprendido.
 	local siguiente
 	for i = #g.pasos, 1, -1 do
 		local p = g.pasos[i]
-		if p.hastaOficio then siguiente = p.hastaOficio elseif siguiente then p.hastaOficio = siguiente end
+		if p.hastaOficio then siguiente = p.hastaOficio
+		elseif siguiente and not Of.EsPasoRango(p) then p.hastaOficio = siguiente end
 	end
 	return g
+end
+
+-- ¿Es el paso de un rango (aprender Oficial, Experto, Artesano)? (en el formato de AlfaGuia)
+function Of.EsPasoRango(p)
+	for _, o in ipairs(type(p) == "table" and p.objetivos or {}) do
+		if o.tipo == "entrenar" and o.oficio and tonumber(o.rango) then return true end
+	end
+	return false
 end
 
 -- La ficha de cada oficio: lo que la Biblioteca enseña antes de abrirla.
@@ -572,8 +893,7 @@ local function ficha(linea)
 	return {
 		id = Of.Id(linea), title = nombre .. " 1-300", author = "Alfa",
 		minLevel = o.tipo == "juntar" and 1 or 5, maxLevel = 60,
-		pitch = o.tipo == "juntar" and L["Por tramos: la mejor zona para tu nivel con su ruta, qué da puntos y cuándo ir al instructor."]
-			or L["Por tramos: qué receta hacer y cuántas, tus materiales con lo que ya tienes descontado y dónde comprar lo demás."],
+		pitch = pitchDe(o),
 		steps = { { title = format(L["Preparando tu guía de %s…"], nombre),
 			goals = { { t = "note", text = L["Alfa la arma con tu habilidad, tu nivel y lo que tienes. Si no cambia en un momento, ábrela otra vez desde la Biblioteca."] } } } },
 	}
@@ -605,6 +925,24 @@ function Of.Instalar(linea)
 	end
 	Of.comprar = Of.comprar or {}
 	Of.comprar[def.id] = { linea = linea, pasos = porIndice }
+	-- 1.5.5 (H3): qué paso pide un pez que tu Pesca aún no alcanza (OficiosCrear): bajo el
+	-- rastreador sale «Abrir la guía de Pesca» (OficiosComprar.AvisoPesca).
+	local pidePesca = {}
+	for i, s in ipairs(def.steps) do
+		local p = ctx.pidePesca and ctx.pidePesca[s]
+		if p then pidePesca[i] = p end
+	end
+	Of.pidePesca = Of.pidePesca or {}
+	Of.pidePesca[def.id] = next(pidePesca) and pidePesca or nil
+	-- 1.5.5 (PL4): cuánto te falta de verdad (Hora.lua lo dice en el rastreador y en Hoy)
+	-- y las recetas que aún no sabes (al aprender una, la guía se rehace).
+	local armador = Of.Armador(ctx.of)
+	local okT, seg, partes = false, nil, nil
+	if armador and armador.Tiempo then okT, seg, partes = pcall(armador.Tiempo, ctx) end
+	Of.tiempos = Of.tiempos or {}
+	Of.tiempos[def.id] = (okT and type(seg) == "number") and { linea = linea, desde = ctx.rank or 0, seg = seg, partes = partes } or nil
+	Of.porAprender = Of.porAprender or {}
+	Of.porAprender[def.id] = ctx.porAprender
 	return true
 end
 
@@ -662,13 +1000,24 @@ function Of.Mios()
 end
 
 -- El primer paso que te falta (para el Asistente): título | nil. Arma la guía.
+-- 1.5.5 (PL19): antes devolvía siempre el primero («Aprende X» no tiene «hasta»). Un
+-- paso de rango falta si tu tope aún no es el suyo; uno con «hasta N», si no llegas a N;
+-- los demás (sin «hasta» ni rango) no dicen dónde vas y se saltan.
 function Of.SiguientePaso(linea)
 	local def = Of.Armar(linea)
 	if not def then return nil end
-	local r = Of.Habilidad(linea) or 0
+	local r, tope = Of.Habilidad(linea)
+	r, tope = r or 0, tope or 0
 	for _, s in ipairs(def.steps) do
 		local hasta = s.when and s.when[1] and s.when[1].n
-		if not hasta or r < hasta then return s.title, def end
+		local rango
+		for _, g in ipairs(s.goals or {}) do if g.t == "train" and tonumber(g.rank) then rango = tonumber(g.rank) end end
+		if rango then
+			local rg = D.RANGOS[rango]
+			if (rango == 1 and r <= 0) or (rango > 1 and rg and tope < rg.tope) then return s.title, def end
+		elseif hasta and r < hasta then
+			return s.title, def
+		end
 	end
 	return nil, def
 end
@@ -755,13 +1104,118 @@ function Of.RevisarHabilidad()
 	end
 	return (Of.Instalar(linea))
 end
+---------------------------------------------------------------------------
+-- 1.5.5 (PL4): cuánto te falta de una guía de oficio y su %, por tu habilidad (no
+-- por pasos: un paso es «junta 41 peces» o «haz 41 recetas», no 40 segundos).
+-- El tiempo lo arma cada armador al instalar la guía (OficiosCrear.Tiempo,
+-- OficiosJuntar.Tiempo: lo que falta subir por lo que tarda cada receta o nodo, más
+-- juntar, pescar, comprar y viajar lo que te falta); entre una rehechura y otra
+-- (cada 10 puntos), en proporción a lo que subiste. Con tu ritmo de verdad en ese
+-- oficio (segundos por punto mientras subes, sin los huecos de más de 15 min), la
+-- parte de subir es la tuya.
+--   Of.Estimado(id) -> minutos | nil      Of.Porcentaje(id) -> 0-100 | nil
+--   Of.RitmoOficio(linea) -> segundos por punto | nil (pocas medidas)
+---------------------------------------------------------------------------
+Of.FIN = D.TRAMOS[#D.TRAMOS][2]
+Of.RITMO_MIN = 10   -- puntos medidos para creerle a tu ritmo
+Of.RITMO_HUECO = 900 -- segundos: más entre dos puntos no es subir (te fuiste a juntar u otra cosa)
+
+function Of.RitmoOficio(linea)
+	local pj = M.Personaje and M.Personaje()
+	local x = type(pj) == "table" and type(pj.ritmoOficio) == "table" and pj.ritmoOficio[linea] or nil
+	if type(x) ~= "table" or (tonumber(x.n) or 0) < Of.RITMO_MIN or (tonumber(x.prom) or 0) <= 0 then return nil end
+	return tonumber(x.prom)
+end
+
+function Of.Estimado(id)
+	local t = Of.tiempos and Of.tiempos[id]
+	if not t then return nil end
+	local r = (Of.Habilidad(t.linea)) or t.desde or 0
+	if r >= Of.FIN then return nil end
+	local parte = min(1, (Of.FIN - r) / max(1, Of.FIN - (t.desde or 0)))
+	local seg = t.seg * parte
+	local rt = Of.RitmoOficio(t.linea)
+	if rt and t.partes and t.partes.subir then seg = seg - t.partes.subir * parte + (Of.FIN - r) * rt end
+	if seg <= 0 then return nil end
+	return max(1, floor(seg / 60 + 0.5))
+end
+
+function Of.Porcentaje(id)
+	local linea = Of.LineaDe(id)
+	local r = linea and Of.Habilidad(linea)
+	if not r then return nil end
+	return floor(min(1, max(0, r / Of.FIN)) * 100 + 0.0001)
+end
+
+local ultimoPunto = {} -- linea -> { r, t, p }: tu último punto (y la pausa de Hora de entonces)
+function Of.MedirRitmo(ahora)
+	local a = AG() and AG().Actual and AG().Actual()
+	local linea = a and Of.LineaDe(a.id)
+	if not linea then return end
+	local r = Of.Habilidad(linea)
+	if not r then return end
+	ahora = ahora or (GetTime and GetTime()) or 0
+	local H = M.Hora
+	local pausa = H and H.Pausa and H.Pausa() or 0
+	local u = ultimoPunto[linea]
+	if u and r > u.r then
+		local d = r - u.r
+		local dt = ahora - u.t - max(0, pausa - (u.p or pausa))
+		if d <= 5 and dt > 0 and dt / d <= Of.RITMO_HUECO then
+			local pj = M.Personaje()
+			if type(pj.ritmoOficio) ~= "table" then pj.ritmoOficio = {} end
+			local x = pj.ritmoOficio[linea]
+			if type(x) ~= "table" then x = { prom = 0, n = 0 } pj.ritmoOficio[linea] = x end
+			x.prom, x.n = tonumber(x.prom) or 0, tonumber(x.n) or 0
+			local peso = max(1 / (x.n + 1), 0.15)
+			x.prom = x.prom + (dt / d - x.prom) * peso
+			x.n = min(x.n + d, 9999)
+		end
+	end
+	if not u or r ~= u.r then ultimoPunto[linea] = { r = r, t = ahora, p = pausa } end
+end
+
 N.Evento("SKILL_LINES_CHANGED", function()
+	Of.MedirRitmo()
 	if N.UnaSiNo then
 		N.UnaSiNo("rutas.oficioHabilidad", 1, function() Of.RevisarHabilidad() end, { fueraDeCombate = true })
 	else
 		Of.RevisarHabilidad()
 	end
 end)
+
+---------------------------------------------------------------------------
+-- 1.5.5 (PL7): al aprender una receta que la guía pedía, la guía se rehace: el
+-- paso ya no pide comprarla (un libro usado no está en tus bolsas y su meta de
+-- comprar se volvía a abrir; la flecha regresaba al vendedor mientras fabricabas).
+---------------------------------------------------------------------------
+function Of.AlAprenderReceta()
+	local a = AG() and AG().Actual and AG().Actual()
+	local id = a and a.id
+	local linea = Of.LineaDe(id)
+	local pend = linea and armadas[id] and Of.porAprender and Of.porAprender[id]
+	if type(pend) ~= "table" then return false end
+	local C = N.Cliente
+	for sid in pairs(pend) do
+		if C and C.ConoceHechizo and C.ConoceHechizo(sid) then
+			if InCombatLockdown and InCombatLockdown() then
+				N.FueraDeCombate("rutas.oficioReceta", function() Of.AlAprenderReceta() end)
+				return false
+			end
+			return (Of.Instalar(linea))
+		end
+	end
+	return false
+end
+local function alAprender()
+	if N.UnaSiNo then
+		N.UnaSiNo("rutas.oficioReceta", 1, function() Of.AlAprenderReceta() end, { fueraDeCombate = true })
+	else
+		Of.AlAprenderReceta()
+	end
+end
+N.Evento("NEW_RECIPE_LEARNED", alAprender)
+N.Evento("LEARNED_SPELL_IN_SKILL_LINE", alAprender)
 
 ---------------------------------------------------------------------------
 -- 1.5.1: la receta del paso vivo de tu guía de oficio (para «Siguiente de mi

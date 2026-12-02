@@ -41,10 +41,21 @@ D.OFICIOS = {
 	[333] = { clave = "encantamiento", en = "Enchanting", tipo = "crear", vieja = "forever/professions/enchanting", icono = 10940 },
 	[185] = { clave = "cocina", en = "Cooking", tipo = "crear", vieja = "forever/professions/cooking", icono = 2681, secundario = true },
 	[129] = { clave = "auxilios", en = "First Aid", tipo = "crear", vieja = "forever/professions/first-aid", icono = 1251, secundario = true },
+	-- 1.5.5 (H3, PL21): Pesca. Se junta en el mundo (tipo "juntar": el Asistente la cuenta como
+	-- recolección), pero la arma OficiosPesca.lua (pesca = true): el agua de cada tramo, la caña y
+	-- los cebos. La herramienta es la Caña de pescar (6256), la del instructor.
+	[356] = { clave = "pesca", en = "Fishing", tipo = "juntar", pesca = true, vieja = "forever/professions/fishing", herramienta = 6256, icono = 6256, secundario = true },
 }
 
 -- El orden en el Asistente y en la Biblioteca.
-D.ORDEN = { 186, 182, 393, 164, 171, 197, 165, 202, 333, 185, 129 }
+D.ORDEN = { 186, 182, 393, 164, 171, 197, 165, 202, 333, 185, 356, 129 }
+
+-- 1.5.5 (H3): los cebos de pesca y lo que suman a tu Pesca mientras duran (10 minutos en la
+-- caña; como Alfa_Pesca/Datos.lua M.CEBOS). Desde qué Pesca se usan y quién los vende salen
+-- de los datos de Alfa (AlfaDatos.Objeto(id).rango y sus comerciantes): la guía de Pesca
+-- solo sugiere uno que te vende alguien de tu lado.
+D.CEBOS = { [6529] = 25, [6530] = 50, [6811] = 50, [6532] = 75, [7307] = 75, [6533] = 100 }
+D.CEBO_MINUTOS = 10
 
 -- La zona de cada tramo de recolección la elige Recolección
 -- (AlfaRecoleccion.Zonas: tu facción, tu nivel, cuántos puntos y su densidad).
@@ -99,6 +110,7 @@ D.PESO = {
 	[12799] = 5, [12800] = 5, [12361] = 5, [12364] = 5, -- Ópalo grande, Diamante azur, Zafiro azul, Esmeralda enorme
 	[7076] = 4, [7078] = 4, [7080] = 4, [7082] = 4, -- Esencias (tierra, fuego, agua, aire)
 	[7077] = 3, [7079] = 3, [7081] = 3, [7075] = 3, -- Corazón de fuego y demás núcleos
+	[13468] = 25, -- 1.5.5 (PL9): Loto negro (uno o dos vivos por zona: nunca material de a montones)
 }
 
 -- Los cueros, para decir que se desuellan.

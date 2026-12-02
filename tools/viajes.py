@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import math
 import pathlib
+import pickle
 import sqlite3
 import sys
 from collections import defaultdict
@@ -106,8 +107,24 @@ VUELA_JUEGO = 20.0  # yardas de alto que sube y baja un camino: va por el aire (
 # Facción: el cliente no la dice; los puertos de la Alianza (Menethil, Costasur, Auberdine, Ventormenta) van como
 # los barcos clásicos de ahí (1); lo demás, de los dos (3).
 FACCION_JUEGO = {11167: 1, 11616: 1}
+# 1.5.5: el que Forever reemplazó no se borra: viaja OCULTO (campo 13 = la ronda que lo reemplaza) y
+# Alfa lo vuelve a usar si un jugador cruza directo de una parada a otra sin la de en medio y en menos
+# tiempo que la ronda (motor/Alfa/Viaje/Aprende.lua, «directo»); con --sin-juego vuelve tal cual.
 REEMPLAZA = {11167: (176310,)}
 MUELLE_IGUAL = 40.0  # yardas: una parada así de cerca de un muelle conocido usa ese muelle (en tierra)
+
+# 1.5.5: dónde se aborda de verdad. Las paradas de TaxiPathNode son el punto donde se queda la nave: en el
+# agua (barcos) o en lo alto (naves de la isla: z 107 y 188, el suelo a ~35 y ~96). Del mapa a pie de
+# Alfa (fuentes/senderos/<mapa>/red.pkl, armado del terreno del juego instalado: tools/senderos.py) sale
+# el punto donde se sube: para una nave, el piso de la torre a su altura (±PISO_AIRE) más cercano; para
+# un barco, el suelo seco más cercano (el muelle). Va con su altura (z): la flecha camina a ese piso.
+ABORDAR_AIRE, ABORDAR_AGUA = 45.0, 60.0  # yardas alrededor de la parada
+PISO_AIRE = 12.0                         # yardas de alto: el piso de la torre es el de la nave
+MIN_COMP = 200                           # lo mismo que tools/senderos_empacar.py (lo más chico no viaja)
+# 1.5.5: el nombre de cada parada sin haberla pisado: el área del juego (AreaTable, su número) del suelo
+# seco junto a donde se aborda (los trozos del terreno, MCNK). En el juego, C_Map.GetAreaInfo(área) da el
+# nombre en tu idioma; aquí solo viaja el número.
+AREA_RADIOS = (150.0, 300.0)
 
 
 def abrir(base: str) -> sqlite3.Connection:
@@ -171,13 +188,13 @@ def nodos_de_vuelo(v):
 
 
 def red_cmangos(c):
-    nodos = {r["id"]: (r["map_id"], r["x"], r["y"], r["name"]) for r in c.execute("select * from ai_playerbot_travelnode")}
+    nodos = {r["id"]: (r["map_id"], r["x"], r["y"], r["name"], r["z"]) for r in c.execute("select * from ai_playerbot_travelnode")}
     tramos = [dict(r) for r in c.execute("select * from ai_playerbot_travelnode_link")]
     return nodos, tramos
 
 
 def taxi_de(nodo, taxis, radio=80.0):
-    m, x, y, _ = nodo
+    m, x, y, *_ = nodo
     mejor = None
     for i, t in taxis.items():
         if t["c"] == m:
@@ -213,13 +230,13 @@ def transportes(v, nodos, tramos, plantillas):
                     muelles[t["object"]].append(lado)
 
     def muelle(parada):
-        """El muelle de una parada: el nodo de tierra unido a ella."""
+        """El muelle de una parada: el nodo de tierra unido a ella. -> (mapa, x, y), z"""
         for t in tramos:
             if t["node_id"] == parada and t["type"] == 3 and t["object"] == 0:
-                m, x, y, _ = nodos[t["to_node_id"]]
-                return (m, x, y)
-        m, x, y, _ = nodos[parada]
-        return (m, x, y)
+                m, x, y, _, z = nodos[t["to_node_id"]]
+                return (m, x, y), z
+        m, x, y, _, z = nodos[parada]
+        return (m, x, y), z
 
     out = []
     for entrada, (tipo, fac, pnj) in sorted(TRANSPORTES.items()):
@@ -229,15 +246,17 @@ def transportes(v, nodos, tramos, plantillas):
         if pnj:
             ends = []
             for npc in pnj:
-                r = v.execute("select map, position_x, position_y from creature where id = ? and patch_min <= ? order by patch_min desc",
-                              (npc, PATCH)).fetchone()
+                r = v.execute("select map, position_x, position_y, position_z from creature where id = ? and patch_min <= ? "
+                              "order by patch_min desc", (npc, PATCH)).fetchone()
                 if r:
-                    ends.append((r["map"], r["position_x"], r["position_y"]))
+                    # 1.5.5: con su altura (el maestro de zepelín está en lo alto de la torre)
+                    ends.append(((r["map"], r["position_x"], r["position_y"]), r["position_z"]))
         else:
             ends = [muelle(p) for p in muelles[entrada]]
         if len(ends) != 2:
             raise SystemExit(f"transporte {entrada}: {len(ends)} muelles (se esperaban 2)")
-        out.append({"id": entrada, "tipo": tipo, "periodo": per, "f": fac, "a": ends[0], "b": ends[1]})
+        out.append({"id": entrada, "tipo": tipo, "periodo": per, "f": fac, "a": ends[0][0], "b": ends[1][0],
+                    "za": ends[0][1], "zb": ends[1][1]})
     # El tranvía (dos portales que se juntan).
     a, b = (plantillas.get(i) for i in TRANVIA_ENTRADAS)
     viaje = max((t["extra_cost"] for t in tramos if t["type"] == 3 and t["object"] == TRANVIA_ID), default=72)
@@ -406,7 +425,7 @@ def elevadores(v, c, nodos, tramos):
         if t["type"] != 3 or o not in tipo11 or o in TRANSPORTES or o == TRANVIA_ID or 176080 <= o <= 176086:
             continue
         for n in (t["node_id"], t["to_node_id"]):
-            m, x, y, _ = nodos[n]
+            m, x, y, *_ = nodos[n]
             z = altura.get(n)
             if z is None:
                 continue
@@ -485,7 +504,8 @@ def transportes_del_juego():
             ida, vuelta = tramo(p, q), tramo(q, p)
             periodo = (ida + vuelta + ns[p][4] + ns[q][4]) * AJUSTE_JUEGO
             out.append({"id": camino, "tipo": tipo, "periodo": round(periodo * 1000), "f": fac,
-                        "a": lugar(p), "b": lugar(q), "viaje": round((ida + vuelta) / 2 * AJUSTE_JUEGO)})
+                        "a": lugar(p), "b": lugar(q), "viaje": round((ida + vuelta) / 2 * AJUSTE_JUEGO),
+                        "za": ns[p][2][2], "zb": ns[q][2][2], "delJuego": True})
             continue
         # Una ronda: de cada parada a la siguiente; la vuelta (de b a a) es el resto de la ronda, con las
         # paradas de en medio (sus segundos atracada).
@@ -499,25 +519,193 @@ def transportes_del_juego():
             vuelta = sum(tramos) - ida + sum(quieta) - quieta[k] - quieta[sig]
             out.append({"id": camino * 10 + k + 1, "tipo": tipo, "periodo": round(periodo * 1000), "f": fac,
                         "a": lugar(paradas[k]), "b": lugar(paradas[sig]), "viaje": round(ida * AJUSTE_JUEGO),
-                        "vuelta": round(vuelta * AJUSTE_JUEGO), "ronda": camino})
+                        "vuelta": round(vuelta * AJUSTE_JUEGO), "ronda": camino,
+                        "za": ns[paradas[k]][2][2], "zb": ns[paradas[sig]][2][2], "delJuego": True})
     return out
 
 
 def juntar_del_juego(tr, juego):
-    """1.5.4: los transportes del juego sobre los de VMaNGOS: el que Forever reemplazó se va (REEMPLAZA) y
-    una parada a MUELLE_IGUAL yardas de un muelle conocido usa ese muelle (el punto en tierra de CMaNGOS,
-    no el barco en el agua)."""
-    muelles = [e for t in tr if t["tipo"] in (1, 2) for e in (t["a"], t["b"])]
+    """1.5.4: los transportes del juego sobre los de VMaNGOS: una parada a MUELLE_IGUAL yardas de un muelle
+    conocido usa ese muelle (el punto en tierra de CMaNGOS, no el barco en el agua).
+    1.5.5: el que Forever reemplazó (REEMPLAZA) no se va: queda oculto (`oculto` = la ronda que lo
+    reemplaza) hasta que Alfa vea que sigue corriendo. La parada que toma un muelle conocido toma su altura
+    (`enTierra`: ya no hace falta buscarle dónde se aborda)."""
+    muelles = [(e, t[z]) for t in tr if t["tipo"] in (1, 2) for e, z in ((t["a"], "za"), (t["b"], "zb"))]
 
-    def en_tierra(p):
-        cerca = [m for m in muelles if m[0] == p[0] and math.hypot(m[1] - p[1], m[2] - p[2]) <= MUELLE_IGUAL]
-        return min(cerca, key=lambda m: math.hypot(m[1] - p[1], m[2] - p[2])) if cerca else p
+    def en_tierra(p, z):
+        cerca = [m for m in muelles if m[0][0] == p[0] and math.hypot(m[0][1] - p[1], m[0][2] - p[2]) <= MUELLE_IGUAL]
+        if not cerca:
+            return p, z, False
+        m = min(cerca, key=lambda m: math.hypot(m[0][1] - p[1], m[0][2] - p[2]))
+        return m[0], m[1], True
 
-    quitar = set()
+    ocultar = {}
     for t in juego:
-        quitar.update(REEMPLAZA.get(t.get("ronda") or t["id"], ()))
-        t["a"], t["b"] = en_tierra(t["a"]), en_tierra(t["b"])
-    return [t for t in tr if t["id"] not in quitar] + juego
+        for viejo in REEMPLAZA.get(t.get("ronda") or t["id"], ()):
+            ocultar[viejo] = t.get("ronda") or t["id"]
+        t["a"], t["za"], ta = en_tierra(t["a"], t.get("za"))
+        t["b"], t["zb"], tb = en_tierra(t["b"], t.get("zb"))
+        t["enTierra"] = (ta, tb)
+    for t in tr:
+        if t["id"] in ocultar:
+            t["oculto"] = ocultar[t["id"]]
+    return tr + juego
+
+
+# ---------------------------------------------------------------------------
+# 1.5.5: dónde se aborda (el mapa a pie de Alfa) y el área de cada parada (el terreno del juego)
+# ---------------------------------------------------------------------------
+_SENDEROS = {}
+
+
+def _senderos(mapa):
+    """Los nodos del mapa a pie de un mapa, por pedazo (A, B), solo los de partes grandes (las que viajan).
+    -> (nodos, {(A, B): [índices]}) | None si no está armado (fuentes/senderos/<mapa>/red.pkl)."""
+    if mapa in _SENDEROS:
+        return _SENDEROS[mapa]
+    ruta = FUENTES / "senderos" / str(mapa) / "red.pkl"
+    out = None
+    if ruta.exists():
+        with open(ruta, "rb") as f:
+            r = pickle.load(f)
+        nodos, comp, tam = r["nodos"], r["comp"], r["tam"]
+        por = defaultdict(list)
+        for i, n in enumerate(nodos):
+            if tam[comp[i]] >= MIN_COMP:
+                por[(n[0], n[1])].append(i)
+        out = (nodos, por)
+    _SENDEROS[mapa] = out
+    return out
+
+
+def abordaje(p, z, aire):
+    """Dónde se sube a un transporte que para en p (mapa, x, y) a la altura z. aire: una nave (el piso de la
+    torre a su altura); si no, un barco (el suelo seco más cercano). -> ((mapa, x, y), z) | None"""
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import senderos as SD
+    red = _senderos(p[0])
+    if not red:
+        return None
+    nodos, por = red
+    A, B, _, _ = SD.celda_de(p[1], p[2])
+    radio = ABORDAR_AIRE if aire else ABORDAR_AGUA
+    mejor = None
+    for dA in (-1, 0, 1):
+        for dB in (-1, 0, 1):
+            for i in por.get((A + dA, B + dB), ()):
+                n = nodos[i]
+                nz = n[4]
+                if not isinstance(nz, (int, float)):
+                    continue
+                if aire:
+                    if z is None or abs(nz - z) > PISO_AIRE:
+                        continue
+                elif n[5]:
+                    continue  # (agua: se nada)
+                cx, cy = SD.centro(n)
+                d = math.hypot(cx - p[1], cy - p[2])
+                if d <= radio and (mejor is None or d < mejor[0]):
+                    mejor = (d, cx, cy, nz)
+    if not mejor:
+        return None
+    return (p[0], mejor[1], mejor[2]), mejor[3]
+
+
+class Areas:
+    """El área del juego (AreaTable) de un lugar, por los trozos del terreno (MCNK, tools/senderos_terreno.py)."""
+
+    def __init__(self):
+        sys.path.insert(0, str(RAIZ / "tools"))
+        from casc import Casc
+        import senderos_terreno as AT
+        self.AT = AT
+        self.c = Casc()
+        self.tabla = self.c.tabla_por_nombre("AreaTable")  # [nombre, nombre, continente, padre, ...]
+        self.ped, self.raices = {}, {}
+
+    def _raiz(self, mapa, A, B):
+        k = (mapa, A, B)
+        if k not in self.raices:
+            if mapa not in self.ped:
+                self.ped[mapa] = self.AT.pedazos(self.c, mapa)
+            f = self.ped[mapa].get((A, B))
+            self.raices[k] = self.AT.leer_raiz(self.c.leer_id(f[0])) if f else None
+        return self.raices[k]
+
+    def trozo(self, mapa, x, y):
+        """-> (área, parte seca 0-1) del trozo de terreno en (x, y) | None"""
+        AT = self.AT
+        A, B = int(math.floor(32 - y / AT.T)), int(math.floor(32 - x / AT.T))
+        r = self._raiz(mapa, A, B)
+        if not r:
+            return None
+        X0, Y0 = AT.esquina(A, B)
+        rr = min(15, max(0, int((X0 - x) // AT.CH)))
+        cc = min(15, max(0, int((Y0 - y) // AT.CH)))
+        seco = 0
+        for qr in range(8):
+            for qc in range(8):
+                ag = r["agua"][rr * 8 + qr][cc * 8 + qc]
+                if ag is None or r["centro"][rr * 8 + qr][cc * 8 + qc] > ag[0]:
+                    seco += 1
+        return r["area"][rr][cc], seco / 64.0
+
+    def padre(self, a):
+        f = self.tabla.get(a)
+        return f[3] if f else None
+
+    def de(self, p):
+        """El área que el juego le da a un lugar: la del trozo seco donde está si es un lugar con nombre
+        propio (tiene padre); si no (agua, o la zona entera), la más común entre los trozos secos de
+        alrededor (primero los lugares con padre). -> número | None"""
+        mapa, x, y = p
+        aqui = self.trozo(mapa, x, y)
+        if aqui and aqui[1] > 0.5 and self.padre(aqui[0]):
+            return aqui[0]
+        paso = self.AT.CH
+        for radio in AREA_RADIOS:
+            cuenta = defaultdict(int)
+            k = int(radio // paso)
+            for i in range(-k, k + 1):
+                for j in range(-k, k + 1):
+                    if math.hypot(i * paso, j * paso) > radio:
+                        continue
+                    t = self.trozo(mapa, x + i * paso, y + j * paso)
+                    if t and t[1] > 0.5 and t[0] in self.tabla:
+                        cuenta[t[0]] += 1
+            if cuenta:
+                con_padre = {a: n for a, n in cuenta.items() if self.padre(a)}
+                elegir = con_padre or cuenta
+                return max(sorted(elegir), key=lambda a: elegir[a])
+        return aqui[0] if aqui and aqui[0] in self.tabla else None
+
+
+def abordar_y_nombrar(tr):
+    """1.5.5: de cada parada nueva de un transporte del juego (no un muelle conocido): dónde se aborda
+    (abordaje) y su área (su nombre en el juego). Las paradas de siempre no llevan área: el suelo junto a
+    los muelles de Auberdine lleva en el terreno las áreas de la costa de al lado (no la del pueblo), y su
+    nombre ya lo aprende Alfa en el muelle (GetSubZoneText)."""
+    try:
+        areas = Areas()
+    except (OSError, KeyError) as e:
+        print(f"  (sin las áreas del juego: {e})")
+        areas = None
+    sin = []
+    for t in tr:
+        if t["tipo"] not in (1, 2):
+            continue
+        for lado, zl in (("a", "za"), ("b", "zb")):
+            k = 0 if lado == "a" else 1
+            if t.get("delJuego") and not t.get("enTierra", (False, False))[k]:
+                ab = abordaje(t[lado], t.get(zl), t["tipo"] == 2)
+                if ab:
+                    t[lado], t[zl] = ab[0], ab[1]
+                else:
+                    sin.append(f"{t['id']}{lado}")
+                if areas:
+                    t["area" + lado.upper()] = areas.de(t[lado])
+    if sin:
+        print("  (sin dónde abordar en el mapa a pie, se queda la parada: " + ", ".join(sin) + ")")
 
 
 def armar():
@@ -534,6 +722,7 @@ def armar():
         except (OSError, SystemExit, KeyError) as e:
             raise SystemExit(f"No pude leer el juego instalado ({e}): tools/casc.py (ALFA_JUEGO_RAIZ). "
                              "Sin él, --sin-juego (y la Isla Zephras se queda sin transportes).")
+        abordar_y_nombrar(tr)
     po = portales(v, plant)
     pos = posadas(v, plant)
     he = hechizos(v, c)
@@ -554,15 +743,21 @@ def textos(d):
     out["Nodos.lua"] = CABECERA + f'V.Agregar("esquema", "{ESQUEMA}")\n' + bloque("nodos", nod)
     vu = [f"{a}\t" + ",".join(f"{b},{y}" for b, y in sorted(d["vuelos"][a].items())) for a in sorted(d["vuelos"])]
     out["Vuelos.lua"] = CABECERA + bloque("vuelos", vu)
-    # tipo;periodo;faccion;a;b[;viaje[;vuelta;ronda]] (1.5.4: vuelta = segundos de b a a, si no es el viaje;
-    # ronda = el camino de una nave de tres o más paradas, cuyos pares comparten salidas)
+    # tipo;periodo;faccion;a;b[;viaje[;vuelta;ronda[;za;zb;areaA;areaB;oculto]]] (1.5.4: vuelta = segundos de b
+    # a a, si no es el viaje; ronda = el camino de una nave de tres o más paradas, cuyos pares comparten
+    # salidas. 1.5.5, opcionales al final: la altura donde se aborda en cada lado, el área del juego de cada
+    # parada (su nombre lo da el juego) y, si Forever lo reemplazó, la ronda que lo reemplaza: viaja oculto
+    # hasta que Alfa lo vea correr). Lo que falta va vacío; lo vacío del final no se escribe.
     tr = []
     for t in d["transportes"]:
-        campos = [str(t["tipo"]), str(t["periodo"]), str(t["f"]), p3(t["a"]), p3(t["b"])]
-        if t.get("viaje"):
-            campos.append(str(t["viaje"]))
-            if t.get("ronda"):
-                campos += [str(t["vuelta"]), str(t["ronda"])]
+        def z(v):
+            return r1(v) if isinstance(v, (int, float)) else ""
+        campos = [str(t["tipo"]), str(t["periodo"]), str(t["f"]), p3(t["a"]), p3(t["b"]),
+                  str(t.get("viaje") or ""), str(t.get("vuelta") or "") if t.get("ronda") else "", str(t.get("ronda") or ""),
+                  z(t.get("za")), z(t.get("zb")), str(t.get("areaA") or ""), str(t.get("areaB") or ""),
+                  str(t.get("oculto") or "")]
+        while campos and campos[-1] == "":
+            campos.pop()
         tr.append(f"{t['id']}\t" + ";".join(campos))
     out["Transportes.lua"] = CABECERA + bloque("transportes", tr)
     po = [f"{p['id']}\t{p3(p['a'])};{p3(p['b'])};{p['nivel']}" for p in d["portales"]]

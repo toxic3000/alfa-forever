@@ -142,31 +142,13 @@ local function objetivo(qid, desde, sinCargar)
 end
 
 -- 1.5.1: lo que dice el juego, para las misiones que los datos de Alfa no traen
--- (las propias de Forever, id 30000 o más): su siguiente punto
--- (C_QuestLog.GetNextWaypoint) o su marca en el mapa donde estás
--- (C_QuestLog.GetQuestsOnMap). Todo con pcall: si el servidor no lo manda, nada.
+-- (las propias de Forever, id 30000 o más). 1.5.5: vive en Ligero.lua (Lg.DelJuego,
+-- con su caché por misión) para que la flecha de la guía lo use también.
 local function delJuego(qid)
-	local QL = rawget(_G, "C_QuestLog")
-	if type(QL) ~= "table" then return nil end
-	if type(QL.GetNextWaypoint) == "function" then
-		local ok, mapa, x, y = pcall(QL.GetNextWaypoint, qid)
-		mapa, x, y = ok and N.LeerNumero(mapa, nil), ok and N.LeerNumero(x, nil), ok and N.LeerNumero(y, nil)
-		if mapa and x and y and (x > 0 or y > 0) then return { map = mapa, x = x * 100, y = y * 100 } end
-	end
-	local CM = rawget(_G, "C_Map")
-	if type(QL.GetQuestsOnMap) == "function" and type(CM) == "table" and type(CM.GetBestMapForUnit) == "function" then
-		local okM, mapa = pcall(CM.GetBestMapForUnit, "player")
-		mapa = okM and N.LeerNumero(mapa, nil)
-		if mapa then
-			local okQ, lista = pcall(QL.GetQuestsOnMap, mapa)
-			for _, e in ipairs(okQ and type(lista) == "table" and lista or {}) do
-				local id = type(e) == "table" and N.LeerNumero(e.questID, nil)
-				local x, y = type(e) == "table" and N.LeerNumero(e.x, nil), type(e) == "table" and N.LeerNumero(e.y, nil)
-				if id == qid and x and y then return { map = mapa, x = x * 100, y = y * 100 } end
-			end
-		end
-	end
-	return nil
+	local Lg = M.Ligero
+	if not (Lg and Lg.DelJuego) then return nil end
+	local ok, p = pcall(Lg.DelJuego, qid)
+	return ok and p or nil
 end
 Ir.DelJuego = delJuego
 

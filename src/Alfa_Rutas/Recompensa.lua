@@ -70,8 +70,12 @@ local function juzgar(qid)
 			r = okC and type(r) == "table" and r or nil
 			local okM, mejora, delta, pct = pcall(E.EsMejora, id)
 			local okP, sc = pcall(E.Puntuar, id)
-			out[#out + 1] = { id = id, usable = r and r.usable and true or false, upgrade = okM and mejora or false,
-				delta = okM and tonumber(delta) or nil, pct = okM and tonumber(pct) or nil, score = okP and tonumber(sc) or nil }
+			-- 1.5.5: EsMejora da solo «false» (sin cuánto) cuando la pieza no es mejora: el
+			-- cuánto sale del juicio (r.delta, r.pct), como en Comodidades (Recompensas.lua).
+			-- Antes quedaba nil y entre las que no mejoran solo se ordenaba por puntos.
+			out[#out + 1] = { id = id, usable = r and r.usable and true or false, upgrade = okM and mejora == true or false,
+				delta = (okM and tonumber(delta)) or (r and tonumber(r.delta)) or nil,
+				pct = (okM and tonumber(pct)) or (r and tonumber(r.pct)) or nil, score = okP and tonumber(sc) or nil }
 		end
 	end
 	return out
@@ -83,9 +87,18 @@ local function elegir(qid, tipo)
 	local lista = juzgar(qid)
 	if not lista or #lista == 0 then return nil end
 	local mejor
+	-- (sin mejoras: la que más puntúa; a la par o sin puntos, la que menos pierde contra lo puesto)
+	local function leGana(e, m)
+		if not m then return true end
+		local se, sm = e.score, m.score
+		if se and sm and se ~= sm then return se > sm end
+		if se and not sm then return true end
+		if sm and not se then return false end
+		return (e.delta or -1e9) > (m.delta or -1e9)
+	end
 	for _, e in ipairs(lista) do
 		if e.upgrade and (not mejor or not mejor.upgrade or (e.delta or 0) > (mejor.delta or 0)) then mejor = e
-		elseif not (mejor and mejor.upgrade) and e.usable and e.score and (not mejor or e.score > (mejor.score or -1e9)) then mejor = e end
+		elseif not (mejor and mejor.upgrade) and e.usable and (e.score or e.delta) and leGana(e, mejor) then mejor = e end
 	end
 	if tipo == "accept" and not (mejor and mejor.upgrade) then return nil end
 	return { entry = mejor, choices = lista }
@@ -221,6 +234,9 @@ function Rc.Decir(qid)
 	M.Aviso(L["Qué recompensa te conviene"], M.Citar(M.TituloMision(qid)) .. "\n" .. table.concat(l, "\n"), { icono = "ic-bolsas", duracion = 15 })
 	return true
 end
+
+Rc.Juzgar = juzgar -- (el banco)
+Rc.Elegir = elegir
 
 function Rc.Olvidar() cache = {} end
 N.Escuchar("GEAR_UPDATED", Rc.Olvidar)

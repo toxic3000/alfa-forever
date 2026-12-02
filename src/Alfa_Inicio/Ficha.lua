@@ -482,6 +482,25 @@ function Fi.LoQueSigue(d)
 	for _, r in ipairs(d.recargas or {}) do
 		if r.listo == 0 then out[#out + 1] = { icono = "ic-reloj", texto = format(L["%s ya se puede usar"], r.nombre) } end
 	end
+	-- 1.5.5 (PL20): con un oficio en su tope, que toca aprender el rango que sigue y cómo
+	-- (instructor, libro, misión...: AlfaRuta.TopeOficio). Antes no decía nada justo entonces.
+	-- Primero los topados (lo que de verdad te detiene), luego lo que se puede subir.
+	local R = rawget(_G, "AlfaRuta")
+	local topeDe = type(R) == "table" and type(R.TopeOficio) == "function" and R.TopeOficio or nil
+	for _, o in ipairs(d.oficios) do
+		if #out >= 4 then break end
+		if o.r >= o.m and o.m < 300 and topeDe then
+			local ok, txt = pcall(topeDe, o.linea, o.nombre, o.r, o.m)
+			if ok and type(txt) == "string" then
+				local linea = o.linea
+				local guia = type(R.TieneGuiaOficio) == "function" and R.TieneGuiaOficio(linea) and type(R.GuiaOficio) == "function"
+				out[#out + 1] = { icono = "ic-oficios", tono = "aviso", texto = txt, boton = guia and L["Guíame"] or L["Ver"],
+					alClic = function()
+						if guia then R.GuiaOficio(linea) else N.Abrir("comercio") end
+					end }
+			end
+		end
+	end
 	for _, o in ipairs(d.oficios) do
 		if #out >= 4 then break end
 		if o.r < o.m then

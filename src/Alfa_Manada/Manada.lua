@@ -90,6 +90,7 @@ N.Modulo({
 		botin = true, -- sugerir regalar lo que le sirve a otro lobo (1.3.0)
 		botinCompartir = false, -- tu clase y nivel a tu hermandad, para el botín (1.3.0)
 		guaridasMapa = true, -- las guaridas de la manada en el mapa (1.3.0)
+		guaridasMinimapa = false, -- 1.5.5: y también en el minimapa (Guaridas.lua)
 		calendario = true, -- el calendario de la semana con las citas (1.3.0)
 		censo = true, -- 1.3.9: tu versión de Alfa a tu hermandad; tu nivel y tu zona solo si los compartes (Censo.lua)
 		tablonAviso = true, -- 1.3.8: la tarjeta «Me apunto» cuando un lobo busca grupo (Tablon.lua)

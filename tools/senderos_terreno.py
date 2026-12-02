@@ -185,8 +185,8 @@ def suelo_fino(t, F=2):
 
     -> lista de filas; cada celda: (altura, pendiente_max) | None (hueco)
     La celda fina toma la altura en su centro (sobre los triángulos del cuadro:
-    cuatro, del centro a cada lado) y la pendiente más fuerte de los dos
-    triángulos que la tocan.
+    cuatro, del centro a cada lado) y la pendiente del triángulo donde cae ese
+    centro (_pend_celda).
     """
     alto, centro, hueco = t["alto"], t["centro"], t["hueco"]
     n = 128 * F
@@ -210,10 +210,29 @@ def suelo_fino(t, F=2):
                     u = (fr + 0.5) / F   # hacia el sur, 0..1
                     v = (fc + 0.5) / F   # hacia el este, 0..1
                     z = _altura_cuadro(a[2], b[2], c[2], d[2], m[2], u, v)
-                    # los dos triángulos más cerca de la celda
-                    pend = max(pn if u < 0.5 else ps, po if v < 0.5 else pe)
+                    pend = _pend_celda(pn, pe, ps, po, u, v)
                     out[qr * F + fr][qc * F + fc] = (z, pend)
     return out
+
+
+def _pend_celda(pn, pe, ps, po, u, v):
+    """La pendiente de la celda fina: la del triángulo donde cae su centro.
+
+    1.5.5: antes era la más fuerte de los dos triángulos más cerca, y un sendero
+    angosto tallado en un risco (un triángulo suave junto a dos empinados) salía
+    sin piso. Si el centro cae justo en la diagonal entre dos triángulos (la
+    mitad de la celda en cada uno), cuenta el promedio de los dos.
+    """
+    e = 1e-9
+    if abs(u - v) < e:             # diagonal de a(0,0) a d(1,1)
+        return (pn + po) / 2 if u < 0.5 else (ps + pe) / 2
+    if abs(u - (1 - v)) < e:       # diagonal de b(0,1) a c(1,0)
+        return (pn + pe) / 2 if u < 0.5 else (ps + po) / 2
+    if u <= v and u <= 1 - v:
+        return pn
+    if u >= v and u >= 1 - v:
+        return ps
+    return po if v < u else pe
 
 
 def _altura_cuadro(za, zb, zc, zd, zm, u, v):

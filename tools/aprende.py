@@ -25,7 +25,8 @@ Formato (lo lee tools/datos.py al armar el paquete; docs/notas-1.4.7/e.md):
     "objetos_mundo": { "<id>": [[c, x, y], ...] },
     "botin": { "<ref>": { "veces": n, "objetos": { "<item>": n } } },
     "roles": { "<id>": ["vende", ...] },
-    "criaturas": { "<id>": { "tipo": n, "nivel": [min, max], "rango": n, "desollable": 1 } } }
+    "criaturas": { "<id>": { "tipo": n, "nivel": [min, max], "rango": n, "desollable": 1 } },
+    "vende": { "<id>": [objeto, ...] } }
 ref: PNJ > 0, objeto del mundo < 0 (como AlfaDatos). c, x, y: el lugar al mundo
 como lo da el juego (C_Map.GetWorldPosFromMapPos: c = el mapa del servidor,
 x, y enteros), el mismo sistema que AlfaDatos.Mundo. Campos que no se saben no
@@ -39,6 +40,14 @@ aprendido.json sin «criaturas» sigue sirviendo a tools/datos.py.
 1.5.4 (desollables de verdad): «desollable»: 1 sale solo de un ds = 1 (lo desollaste tú, o
 lo dijeron dos lobos); una bestia que solo se vio va sin «desollable» y tools/datos.py la
 marca «por confirmar» (campo 10 = 2), nunca como desollable.
+
+1.5.5 (H2, lo que vende cada comerciante): «vende» sale del campo ve de cada PNJ aprendido
+(los ids de objeto que se le vieron vender en Forever y las bases no traen; se juntan las
+cuentas). tools/datos.py lo suma a «vende» y a las fuentes de cada objeto.
+
+1.5.5 (no se desuella): «desollable»: 0 sale de un ds = 0 (el juego dijo que ese cuerpo no se
+desuella, en dos cuerpos distintos, o dos lobos) si ninguna cuenta la desolló; tools/datos.py
+la deja con campo 10 = 0 (sale de la caza).
 """
 from __future__ import annotations
 
@@ -118,7 +127,7 @@ def criatura(todo: dict, id_: int, r: dict):
     l1 = l1 if l1 and 1 <= l1 <= 100 else None
     l2 = l2 if l2 and 1 <= l2 <= 100 else l1
     rk = rk if rk is not None and 0 <= rk <= 4 else None
-    if not (ct or l1 or ds == 1):
+    if not (ct or l1 or ds in (0, 1)):
         return
     c = todo.setdefault(id_, {})
     propio = entero(r.get("f")) == 1
@@ -131,6 +140,10 @@ def criatura(todo: dict, id_: int, r: dict):
         c["nivel"] = [min(a, l1), max(b, l2 or l1)]
     if ds == 1:
         c["desollable"] = 1
+    elif ds == 0 and c.get("desollable") != 1:
+        # 1.5.5: a alguien no se le dejó desollar (el error del juego en dos cuerpos, o dos
+        # lobos); si otra cuenta sí la desolló, gana el 1.
+        c["desollable"] = 0
 
 
 def sumar(todo: dict, a: dict):
@@ -160,6 +173,12 @@ def sumar(todo: dict, a: dict):
             if k == "p" and isinstance(r, dict) and isinstance(r.get("ro"), str):
                 roles = todo["roles"].setdefault(id_, set())
                 roles.update(ROLES[l] for l in r["ro"] if l in ROLES)
+            if k == "p" and isinstance(r, dict) and r.get("ve") is not None:
+                # 1.5.5 (H2): lo que se le vio vender (ids de objeto; se juntan las cuentas)
+                ve = r["ve"] if isinstance(r["ve"], list) else [x for _, x in sorted(tabla(r["ve"]).items())]
+                ids = {i for i in (entero(x) for x in ve) if i and i > 0}
+                if ids:
+                    todo["vende"].setdefault(id_, set()).update(ids)
             if k == "p" and isinstance(r, dict):
                 criatura(todo["criaturas"], id_, r)
     for ref, b in tabla(a.get("b")).items():
@@ -203,6 +222,7 @@ def salida(todo: dict) -> dict:
                   for k, v in sorted(todo["botin"].items()) if v["veces"] > 0},
         "roles": {str(k): sorted(v) for k, v in sorted(todo["roles"].items()) if v},
         "criaturas": {str(k): todo["criaturas"][k] for k in sorted(todo["criaturas"]) if todo["criaturas"][k]},
+        "vende": {str(k): sorted(v) for k, v in sorted(todo["vende"].items()) if v},
     }
 
 
@@ -212,7 +232,7 @@ def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     ver = "--ver" in sys.argv
     archivos = [pathlib.Path(a) for a in args] or sorted(WTF.glob("Account/*/SavedVariables/Alfa_Nucleo.lua"))
-    todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}, "criaturas": {}}
+    todo = {"misiones": {}, "pnj": {}, "objetos_mundo": {}, "botin": {}, "roles": {}, "criaturas": {}, "vende": {}}
     leidos = 0
     for a in archivos:
         try:
@@ -229,7 +249,7 @@ def main() -> int:
     datos = salida(todo)
     print(f"Leídas {leidos} cuentas: {len(datos['misiones'])} misiones, {len(datos['pnj'])} PNJ, "
           f"{len(datos['objetos_mundo'])} objetos del mundo, botín de {len(datos['botin'])}, papeles de {len(datos['roles'])}, "
-          f"criaturas {len(datos['criaturas'])}.")
+          f"criaturas {len(datos['criaturas'])}, comerciantes {len(datos['vende'])}.")
     if ver:
         return 0
     SALIDA.parent.mkdir(parents=True, exist_ok=True)

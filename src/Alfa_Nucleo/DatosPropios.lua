@@ -59,6 +59,13 @@
 --   Nombres del juego: AD.Nombre(tipo, id) también "pnj" (globo del juego), "hechizo",
 --       "faccion", "mapa", "area", "instancia"; AD.PedirNombre(tipo, id), AD.AlNombre(fn),
 --       AD.NombrePendiente(tipo, id)
+-- 1.5.5 (la capa de datos, NAV1/NAV8/PL3/PL6/PL16):
+--   FuentesDe(item).vende trae TODOS los comerciantes (antes, los 15 de id más bajo) y .pesca todas
+--   las áreas; AD.MasCercano(refs, op), AD.VendedoresDe(item), AD.VendedorCercano(item, op),
+--   AD.FuentesTodas(item) y AD.MejorFuente(item, desde, op) miden desde donde estás (camino de
+--   N.Viaje para los más cercanos); AD.Pesca(area) gana zona, pide y seguro; AD.DondePescar(item, op),
+--   AD.MapaDeArea(area), AD.AguaDe(mapa); AD.Receta toma de Forever (lo que leyó Comercio) los
+--   reactivos y colores que cambiaron (AD.RecetaBase: la de las bases tal cual). Ver cada sección.
 -- /alfa datos: si el paquete está y, con un PNJ en el blanco, a cuántas yardas lo
 -- ponen los datos de Alfa de donde lo tienes (para revisar los datos en el juego).
 
@@ -68,6 +75,7 @@ local L = N.Kit and N.Kit.L or N.Textos(N.EN)
 local type, pcall, rawget, tonumber, tostring, pairs = type, pcall, rawget, tonumber, tostring, pairs
 local sqrt, floor, format, gmatch = math.sqrt, math.floor, string.format, string.gmatch
 local min = math.min
+local sort = table.sort
 local bit = rawget(_G, "bit")
 
 local AD = {}
@@ -1328,19 +1336,303 @@ function AD.MasCerca(ref, mapa, x, y)
 	return mejor, dm
 end
 
-function AD.MejorFuente(item)
+---------------------------------------------------------------------------
+-- 1.5.5 (NAV1, NAV8, PL6): dónde conseguir algo, desde donde estás.
+--   AD.MasCercano(refs, op) -> mejor, lista
+--     refs: { ref, ... } (PNJ > 0, objeto del mundo < 0). op (todo opcional):
+--       desde = { c, wx, wy }   de dónde se mide (de fábrica, tú: N.Cliente.PosicionJugador)
+--       lado = "A" | "H" | false   los PNJ del otro lado no cuentan (de fábrica, tu facción; false: todos)
+--       viaje = false           sin N.Viaje.Estimar (solo la recta; de fábrica se miden por camino
+--                               los AD.CANDIDATOS más cercanos en recta, y solo si se mide desde ti)
+--       espera = fn(ref) -> s   segundos que se suman a cada uno (lo que tarda en caer, en comprar)
+--     mejor = { ref, c, wx, wy, map, x, y, yardas (recta; nil en otro continente), segundos
+--       (camino estimado o la recta con N.Viaje.Segundos —1.5.5, NAV11: × su rodeo, a tu paso; sin
+--       N.Viaje, × AD.RODEO / AD.A_PIE—; otro continente: AD.OTRO_CONTINENTE), medido
+--       (true: lo midió N.Viaje), espera, total (segundos + espera) } | nil (nadie con lugar)
+--     Sin saber dónde estás: el primero (en el orden de refs) que tenga lugar.
+--   AD.VendedoresDe(item) -> { npc, ... }   TODOS los que lo venden (catálogo y objetos de misión), sin repetir
+--   AD.VendedorCercano(item, op) -> como AD.MasCercano, entre sus comerciantes de tu lado
+--       (op.sinLimite = true: sin los de existencias contadas)
+--   AD.FuentesTodas(item) -> { pnj, obj, vende, pesca, mision, elegir, dentro, fabrica, mundo } | nil
+--       lo de AD.Fuentes (objetos de misión) junto con AD.FuentesDe (el catálogo, si se puede cargar:
+--       nunca en combate), sin repetir; pct el mayor de los dos
+--   AD.MejorFuente(item, desde, op) -> { tipo = "pnj" | "objeto" | "vende", id, pct, lugar = { map, x, y, c,
+--       wx, wy }, yardas, segundos, espera, total } | nil
+--     La que menos tarda: el camino a su lugar más cercano (como AD.MasCercano) más lo que tarda en caer
+--     (100 / pct intentos de AD.POR_INTENTO s) o en comprarlo (AD.COMPRAR s). Comprar a un comerciante
+--     cercano le gana a un botín o una caja; un botín al 100 % lejos ya no le gana a comprar al lado.
+--     Sin saber dónde estás: comprarlo (el primer comerciante de tu lado con lugar) y si no, lo de más %.
+--     desde = { c, wx, wy } (de fábrica, tú); op = { lado, viaje } como AD.MasCercano. La forma de antes
+--     ({ tipo, id, pct }) sigue igual para quien solo mira eso (Comercio, Pesca, Rutas).
+---------------------------------------------------------------------------
+AD.RODEO = 1.25           -- lo que se camina por cada yarda en recta (como N.Viaje)
+AD.A_PIE = 7              -- yardas por segundo a pie
+AD.OTRO_CONTINENTE = 1800 -- segundos: un barco o un vuelo; siempre detrás de lo de tu continente
+AD.CANDIDATOS = 4         -- cuántos de los más cercanos en recta se miden por camino
+AD.POR_INTENTO = 20       -- segundos por enemigo o por cofre (pelear o abrir y saquear; como la Enciclopedia)
+AD.COMPRAR = 5            -- segundos en el comerciante
+AD.POR_LANCE = 15         -- segundos por lance de caña (lanzar, esperar y sacar)
+
+local function miLugar()
+	local C = N.Cliente
+	if not (C and C.PosicionJugador) then return nil end
+	local ok, c, x, y = pcall(C.PosicionJugador)
+	if ok and c and type(x) == "number" and type(y) == "number" then return { c = c, wx = x, wy = y } end
+	return nil
+end
+AD.MiLugar = miLugar
+local function miLado()
+	local f = rawget(_G, "UnitFactionGroup")
+	if type(f) ~= "function" then return nil end
+	local ok, v = pcall(f, "player")
+	v = ok and N.Leer(v) or nil
+	return v == "Alliance" and "A" or v == "Horde" and "H" or nil
+end
+local function ladoDe(ref)
+	if ref <= 0 then return nil end
+	local ok, i = pcall(AD.Info, ref)
+	return ok and type(i) == "table" and i.lado or nil
+end
+-- 1.5.5 (NAV11): yardas en línea recta -> segundos, con la cuenta única de N.Viaje (V.Segundos:
+-- × su rodeo, a tu paso de verdad); sin N.Viaje, × AD.RODEO / AD.A_PIE como antes.
+-- (V.Segundos es lineal: los segundos por yarda se preguntan una vez por cuadro, no por cada PNJ)
+local porYarda, porYardaEn
+local function segundosRecta(yd)
+	local ahora = (rawget(_G, "GetTime") and GetTime()) or 0
+	if not (porYarda and porYardaEn == ahora) then
+		local V = N.Viaje
+		local s
+		if type(V) == "table" and type(V.Segundos) == "function" then
+			local ok, v = pcall(V.Segundos, 1000, { recta = true })
+			s = ok and N.LeerNumero(v) or nil
+		end
+		porYarda, porYardaEn = (s and s > 0) and s / 1000 or AD.RODEO / AD.A_PIE, ahora
+	end
+	return yd * porYarda
+end
+AD.SegundosRecta = segundosRecta
+
+-- El viaje de N.Viaje (de ti a un punto de un mapa) -> segundos | nil
+local function estimar(map, x, y)
+	local V = N.Viaje
+	if not (map and type(V) == "table" and type(V.Estimar) == "function") or enCombate() then return nil end
+	local ok, s = pcall(V.Estimar, nil, { map = map, x = x, y = y }, true)
+	s = ok and N.LeerNumero(s) or nil
+	return s and s >= 0 and s or nil
+end
+
+function AD.MasCercano(refs, op)
+	op = type(op) == "table" and op or {}
+	local desde = type(op.desde) == "table" and op.desde or nil
+	local deMi = desde == nil
+	if deMi then desde = miLugar() end
+	local lado = op.lado
+	if lado == nil then lado = miLado() end
+	local lista, ya = {}, {}
+	for _, ref in ipairs(type(refs) == "table" and refs or {}) do
+		ref = tonumber(ref)
+		if ref and ref ~= 0 and not ya[ref] then
+			ya[ref] = true
+			local l = lado and ladoDe(ref)
+			if not (l and l ~= lado) then
+				local mejor, dm
+				for _, p in ipairs(AD.Mundo(ref)) do
+					if desde and p.c == desde.c then
+						local d = sqrt((p.wx - desde.wx) ^ 2 + (p.wy - desde.wy) ^ 2)
+						if not dm or d < dm then mejor, dm = p, d end
+					elseif not mejor then
+						mejor = p
+					end
+				end
+				if mejor then
+					local e = op.espera and op.espera(ref) or 0
+					local s = dm and segundosRecta(dm) or AD.OTRO_CONTINENTE
+					lista[#lista + 1] = { ref = ref, c = mejor.c, wx = mejor.wx, wy = mejor.wy, zona = mejor.zona, yardas = dm,
+						segundos = s, espera = e, total = s + e, i = #lista + 1 }
+				end
+			end
+		end
+	end
+	if #lista == 0 then return nil, lista end
+	if desde then
+		sort(lista, function(a, b) if a.total ~= b.total then return a.total < b.total end return a.i < b.i end)
+		-- Los más cercanos en recta, por camino (una muralla de por medio no es «al lado»).
+		if deMi and op.viaje ~= false then
+			local medidos = 0
+			for i = 1, #lista do
+				local e = lista[i]
+				if medidos >= AD.CANDIDATOS then break end
+				if e.yardas then
+					medidos = medidos + 1
+					local map, x, y = AD.EnMapa(e.c, e.wx, e.wy, nil, e.zona)
+					e.map, e.x, e.y = map, x, y
+					local s = map and estimar(map, x, y)
+					if s then e.segundos, e.medido, e.total = s, true, s + e.espera end
+				end
+			end
+			sort(lista, function(a, b) if a.total ~= b.total then return a.total < b.total end return a.i < b.i end)
+		end
+	end
+	local m = lista[1]
+	if not m.map then m.map, m.x, m.y = AD.EnMapa(m.c, m.wx, m.wy, nil, m.zona) end
+	if not desde then m.segundos, m.total = nil, nil end
+	return m, lista
+end
+
+-- Todos los comerciantes de un objeto: los de su línea en el catálogo (completos desde la 1.5.5),
+-- los de los objetos de misión y lo aprendido. -> { npc, ... }
+local function sumarSin(out, ya, l)
+	for _, v in ipairs(type(l) == "table" and l or {}) do
+		local n = tonumber(type(v) == "table" and v.id or v)
+		if n and not ya[n] then ya[n] = true out[#out + 1] = n end
+	end
+end
+local function catalogo(item)
+	if not AD.ObjetosListos() and (enCombate() or not AD.CargarObjetos()) then return nil end
+	local ok, f = pcall(AD.FuentesDe, item)
+	return ok and type(f) == "table" and f or nil
+end
+function AD.VendedoresDe(item)
+	item = tonumber(item)
+	if not item then return {} end
+	local out, ya = {}, {}
 	local f = AD.Fuentes(item)
+	sumarSin(out, ya, f and f.vende)
+	local fc = catalogo(item)
+	sumarSin(out, ya, fc and fc.vende)
+	return out
+end
+
+local function sinLimite(npc, item)
+	local ok, l = pcall(AD.Vende, npc)
+	if not (ok and type(l) == "table") then return true end
+	for _, v in ipairs(l) do if v.id == item then return (v.maximo or 0) == 0 end end
+	return true
+end
+function AD.VendedorCercano(item, op)
+	item = tonumber(item)
+	if not item then return nil end
+	local v = AD.VendedoresDe(item)
+	if type(op) == "table" and op.sinLimite then
+		local out = {}
+		for _, npc in ipairs(v) do if sinLimite(npc, item) then out[#out + 1] = npc end end
+		v = out
+	end
+	if #v == 0 then return nil end
+	return AD.MasCercano(v, op)
+end
+
+-- Las dos listas de fuentes en una (pct: el mayor).
+local function juntarPares(a, b, clave)
+	local out, por = {}, {}
+	for _, l in ipairs({ a or {}, b or {} }) do
+		for _, p in ipairs(l) do
+			local k = p[clave]
+			if k then
+				local e = por[k]
+				if not e then
+					e = {}
+					for kk, vv in pairs(p) do e[kk] = vv end
+					por[k] = e
+					out[#out + 1] = e
+				else
+					if (p.pct or 0) > (e.pct or 0) then e.pct = p.pct end
+					-- (1.5.5, H2: lo que solo trae el catálogo, como cuántos deja, también)
+					for kk, vv in pairs(p) do if e[kk] == nil then e[kk] = vv end end
+				end
+			end
+		end
+	end
+	sort(out, function(x, y) if (x.pct or 0) ~= (y.pct or 0) then return (x.pct or 0) > (y.pct or 0) end return x[clave] < y[clave] end)
+	return out
+end
+function AD.FuentesTodas(item)
+	item = tonumber(item)
+	if not item then return nil end
+	local f, fc = AD.Fuentes(item), catalogo(item)
+	-- (1.5.5, H2: AD.VendedoresDe también trae lo que Alfa vio vender en Forever: Aprende.lua)
+	local vende = AD.VendedoresDe(item) or {}
+	if not f and not fc and #vende == 0 then return nil end
+	f, fc = f or {}, fc or {}
+	local ya = {}
+	for _, v in ipairs(vende) do ya[v] = true end
+	sumarSin(vende, ya, f.vende)
+	sumarSin(vende, ya, fc.vende)
+	return { pnj = juntarPares(f.pnj, fc.pnj, "id"), obj = juntarPares(f.obj, fc.obj, "id"), vende = vende,
+		pesca = fc.pesca or {}, mision = fc.mision or {}, elegir = fc.elegir or {}, dentro = fc.dentro or {},
+		fabrica = fc.fabrica or {}, mundo = fc.mundo, fuente = f.fuente }
+end
+
+local function esperaDe(pct)
+	pct = tonumber(pct) or 0
+	if pct <= 0 then return AD.OTRO_CONTINENTE * 10 end
+	if pct >= 100 then return AD.POR_INTENTO end
+	return 100 / pct * AD.POR_INTENTO
+end
+
+function AD.MejorFuente(item, desde, op)
+	item = tonumber(item)
+	if not item then return nil end
+	local f = AD.FuentesTodas(item)
 	if not f then return nil end
-	local mejor
+	op = type(op) == "table" and op or {}
+	local lado = op.lado
+	if lado == nil then lado = miLado() end
+	local yo = type(desde) == "table" and desde or miLugar()
+	-- Sin saber dónde estás: comprarlo es seguro (el primero de tu lado con lugar); si no, lo de más %.
+	if not yo then
+		for _, npc in ipairs(f.vende) do
+			local l = ladoDe(npc)
+			if not (lado and l and l ~= lado) and #AD.Mundo(npc) > 0 then return { tipo = "vende", id = npc, pct = 100 } end
+		end
+		local mejor
+		for _, p in ipairs(f.pnj) do
+			if not mejor or (p.pct or 0) > mejor.pct then mejor = { tipo = "pnj", id = p.id, pct = p.pct or 0 } end
+		end
+		for _, o in ipairs(f.obj) do
+			if not mejor or (o.pct or 0) > mejor.pct then mejor = { tipo = "objeto", id = o.id, pct = o.pct or 0 } end
+		end
+		if not mejor and f.vende[1] then mejor = { tipo = "vende", id = f.vende[1], pct = 100 } end
+		return mejor
+	end
+	-- Cada fuente con su espera: los comerciantes del otro lado no te venden y a los PNJ de
+	-- tu lado no se les puede matar. Primero los comerciantes: lo que tarda el mejor es el tope
+	-- (un botín que solo en caer ya tarda más ni se mira: así no se leen los cientos de lugares
+	-- de los cofres para algo que se compra al lado).
+	local info, desdeOp = {}, type(desde) == "table" and desde or nil
+	local function esperaDe_(ref) return info[ref].espera end
+	local vende = {}
+	for _, npc in ipairs(f.vende) do
+		local l = ladoDe(npc)
+		if not (lado and l and l ~= lado) then
+			vende[#vende + 1] = npc
+			info[npc] = { tipo = "vende", id = npc, pct = 100, espera = AD.COMPRAR }
+		end
+	end
+	local m = #vende > 0 and AD.MasCercano(vende, { desde = desdeOp, viaje = op.viaje, lado = false, espera = esperaDe_ }) or nil
+	local tope = m and m.total or math.huge
+	local caen = {}
 	for _, p in ipairs(f.pnj) do
-		if not mejor or (p.pct or 0) > mejor.pct then mejor = { tipo = "pnj", id = p.id, pct = p.pct or 0 } end
+		local l = ladoDe(p.id)
+		local e = esperaDe(p.pct)
+		if not info[p.id] and not (lado and l and l == lado) and (p.pct or 0) > 0 and e < tope then
+			caen[#caen + 1] = p.id
+			info[p.id] = { tipo = "pnj", id = p.id, pct = p.pct, espera = e }
+		end
 	end
 	for _, o in ipairs(f.obj) do
-		if not mejor or (o.pct or 0) > mejor.pct then mejor = { tipo = "objeto", id = o.id, pct = o.pct or 0 } end
+		local e = esperaDe(o.pct)
+		if (o.pct or 0) > 0 and not info[-o.id] and e < tope then
+			caen[#caen + 1] = -o.id
+			info[-o.id] = { tipo = "objeto", id = o.id, pct = o.pct, espera = e }
+		end
 	end
-	-- Comprarlo es seguro: gana a cualquier botín que no sea seguro.
-	if f.vende[1] and not (mejor and mejor.pct >= 100) then mejor = { tipo = "vende", id = f.vende[1], pct = 100 } end
-	return mejor
+	local mc = #caen > 0 and AD.MasCercano(caen, { desde = desdeOp, viaje = op.viaje, lado = false, espera = esperaDe_ }) or nil
+	if mc and (not m or (mc.total or math.huge) < (m.total or math.huge)) then m = mc end
+	if not m then return nil end
+	local x = info[m.ref]
+	return { tipo = x.tipo, id = x.id, pct = x.pct, lugar = { map = m.map, x = m.x, y = m.y, c = m.c, wx = m.wx, wy = m.wy },
+		yardas = m.yardas, segundos = m.segundos, espera = m.espera, total = m.total, medido = m.medido }
 end
 
 ---------------------------------------------------------------------------
@@ -1452,6 +1744,14 @@ end
 -- 1.5.0: qué es cada objeto del mundo.
 --   AD.ObjetoMundoInfo(id) -> { id, tipo, clase = "cofre" | "hierba" | "mineral" | "pesca" | "mision" | "buzon" } | nil
 ---------------------------------------------------------------------------
+-- 1.5.5 (PL3): también
+--   zona   el área de la zona que contiene a esta (la misma si ya es una zona; campo 3 del
+--          paquete). Con un paquete de antes, la misma área.
+--   nivel  la Pesca del área o, si no trae, la de su zona (así lo decide el servidor; el
+--          paquete de la 1.5.5 ya la trae resuelta)
+--   pide   la Pesca con la que ya sale algo (el nivel; 1 como poco)
+--   seguro la Pesca con la que nunca se escapa (nivel + 95, la regla clásica de las bases)
+AD.PESCA_SEGURO = 95
 function AD.Pesca(area)
 	area = tonumber(area)
 	if not area then return nil end
@@ -1460,7 +1760,15 @@ function AD.Pesca(area)
 	local s = linea("pesca", area)
 	if not s then return nil end
 	local c = campos(s)
-	local r = { area = area, nivel = num(c[1]) or 0, objetos = pares(c[2], "id", "pct") }
+	local zona = num(c[3])
+	local r = { area = area, nivel = num(c[1]) or 0, objetos = pares(c[2], "id", "pct"), zona = zona and zona > 0 and zona or area }
+	-- (un paquete de antes: el nivel 0 de un área es el de su zona, si se sabe)
+	if r.nivel == 0 and r.zona ~= area then
+		local z = linea("pesca", r.zona)
+		if z then r.nivel = num(campos(z)[1]) or 0 end
+	end
+	r.pide = r.nivel > 1 and r.nivel or 1
+	r.seguro = r.nivel + AD.PESCA_SEGURO > 1 and r.nivel + AD.PESCA_SEGURO or 1
 	cache[clave] = r
 	return r
 end
@@ -1497,6 +1805,169 @@ function AD.ObjetoMundoInfo(id)
 	local r = { id = id, tipo = num(c[1]) or 0, clase = CLASE_OBJETO_MUNDO[num(c[2]) or 0] }
 	cache[clave] = r
 	return r
+end
+
+---------------------------------------------------------------------------
+-- 1.5.5 (PL3): dónde se pesca algo, con la Pesca que pide (para las guías de oficio,
+-- «Un plan para conseguir…» y Cocina).
+--   AD.MapaDeArea(area) -> uiMapID | nil   el mapa de la zona de un área: el juego le da nombre al
+--       área de su zona (C_Map.GetAreaInfo) y a cada mapa de zona (C_Map.GetMapChildrenInfo); se
+--       comparan en tu idioma, sin textos en el paquete. Una vez por sesión.
+--   AD.AguaDe(mapa) -> { { c, wx, wy }, ... }   donde salen bancos de peces en ese mapa (agua donde se
+--       puede pescar: los objetos del mundo de clase «pesca» de los datos de Alfa)
+--   AD.DondePescar(item, op) -> { { area, zona, pct, nivel, pide, seguro, map, puedes, aqui, lugar, yardas,
+--       banco }, ... }
+--     De su lista de pesca (AD.FuentesDe: carga el catálogo si hace falta, nunca en combate) y de los
+--     bancos de peces que lo dan (banco = id del objeto del mundo; su lugar es el suyo).
+--     lugar = { map, x, y, c, wx, wy }: el banco de peces de esa zona más cercano a ti (o nil);
+--     puedes = tu Pesca llega a la que pide (op.pesca = tu habilidad; de fábrica, la del juego; sin Pesca,
+--     false); aqui = es el mapa donde estás; segundos = llegar más los lances hasta que pique (100 / %
+--     lances de AD.POR_LANCE s). En orden: las que puedes y, de ellas, las que menos tardan.
+---------------------------------------------------------------------------
+local mapasPorNombre
+local function plegarNombre(s) return (s:lower():gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")) end
+local function indiceMapas()
+	if mapasPorNombre then return mapasPorNombre end
+	local C = rawget(_G, "C_Map")
+	local t = {}
+	if not (C and type(C.GetMapChildrenInfo) == "function") then return t end
+	local function poner(i)
+		if type(i) == "table" and type(i.name) == "string" and i.name ~= "" and not N.Secreto(i.name) and tonumber(i.mapID) then
+			local k = plegarNombre(i.name)
+			if t[k] == nil then t[k] = i.mapID end
+		end
+	end
+	local conts, ya = {}, {}
+	local ok, l = pcall(C.GetMapChildrenInfo, 947, 2)
+	for _, i in ipairs(ok and type(l) == "table" and l or {}) do
+		if tonumber(i.mapID) and not ya[i.mapID] then ya[i.mapID] = true conts[#conts + 1] = i.mapID end
+	end
+	for _, c in ipairs({ 1414, 1415 }) do if not ya[c] then ya[c] = true conts[#conts + 1] = c end end
+	for _, c in ipairs(conts) do
+		local ok2, zs = pcall(C.GetMapChildrenInfo, c, 3)
+		for _, i in ipairs(ok2 and type(zs) == "table" and zs or {}) do poner(i) end
+	end
+	if next(t) then mapasPorNombre = t end
+	return t
+end
+local mapaDeArea = {}
+function AD.MapaDeArea(area)
+	area = tonumber(area)
+	if not area then return nil end
+	local p = AD.Pesca(area)
+	local zona = p and p.zona or area
+	local v = mapaDeArea[zona]
+	if v ~= nil then return v or nil end
+	local n = AD.Nombre("area", zona)
+	if not n then return nil end -- (el juego aún no contesta: se vuelve a preguntar)
+	v = indiceMapas()[plegarNombre(n)]
+	if next(indiceMapas()) then mapaDeArea[zona] = v or false end
+	return v
+end
+
+local function indiceAgua()
+	if derivados.agua then return derivados.agua end
+	local t = {}
+	if not AD.Cargar() then return t end
+	for _, b in ipairs(crudo.obj_info or {}) do
+		for id, resto in gmatch(b, "\n(%d+)\t([^\n]*)") do
+			if match(resto, ";(%d+)$") == "4" then
+				for _, p in ipairs(AD.Mundo(-tonumber(id))) do
+					local z = p.zona or AD.ZonaQueContiene(p.c, p.wx, p.wy)
+					if z then
+						local l = t[z]
+						if not l then l = {} t[z] = l end
+						l[#l + 1] = { c = p.c, wx = p.wx, wy = p.wy, banco = tonumber(id) }
+					end
+				end
+			end
+		end
+	end
+	derivados.agua = t
+	return t
+end
+function AD.AguaDe(mapa)
+	return indiceAgua()[tonumber(mapa) or 0] or {}
+end
+
+local function masCercanoDe(puntos, yo)
+	local mejor, dm
+	for _, p in ipairs(puntos or {}) do
+		if yo and p.c == yo.c then
+			local d = sqrt((p.wx - yo.wx) ^ 2 + (p.wy - yo.wy) ^ 2)
+			if not dm or d < dm then mejor, dm = p, d end
+		elseif not mejor then
+			mejor = p
+		end
+	end
+	return mejor, dm
+end
+
+function AD.DondePescar(item, op)
+	item = tonumber(item)
+	if not item then return {} end
+	op = type(op) == "table" and op or {}
+	local f = catalogo(item)
+	if not f then return {} end
+	local hab = tonumber(op.pesca)
+	if op.pesca == nil then
+		local C = N.Cliente
+		local ok, r = pcall(C and C.RangoOficio or function() return nil end, 356)
+		hab = ok and tonumber(r) or nil
+	end
+	local yo = type(op.desde) == "table" and op.desde or miLugar()
+	local aquiMapa
+	if not op.desde then
+		local C = N.Cliente
+		local ok, m = pcall(C and C.ZonaUnidad or function() return nil end, "player")
+		aquiMapa = ok and tonumber(m) or nil
+	end
+	local out = {}
+	for _, s in ipairs(f.pesca or {}) do
+		local p = AD.Pesca(s.area)
+		local nivel = p and p.nivel or 0
+		local e = { area = s.area, zona = p and p.zona or s.area, pct = s.pct, nivel = nivel,
+			pide = p and p.pide or 1, seguro = p and p.seguro or AD.PESCA_SEGURO }
+		local okM, map = pcall(AD.MapaDeArea, s.area)
+		e.map = okM and map or nil
+		e.puedes = hab ~= nil and hab >= e.pide
+		e.aqui = e.map ~= nil and e.map == aquiMapa or nil
+		if e.map then
+			local w, d = masCercanoDe(AD.AguaDe(e.map), yo)
+			if w then
+				local m, x, y = AD.EnMapa(w.c, w.wx, w.wy, nil, e.map)
+				e.lugar, e.yardas = { map = m or e.map, x = x, y = y, c = w.c, wx = w.wx, wy = w.wy }, d
+			end
+		end
+		out[#out + 1] = e
+	end
+	-- Los bancos de peces que lo dan: su lugar es el suyo (y la Pesca, la del área donde salen).
+	for _, o in ipairs(f.obj or {}) do
+		local i = AD.ObjetoMundoInfo(o.id)
+		if i and i.clase == "pesca" then
+			local w, d = masCercanoDe(AD.Mundo(-o.id), yo)
+			if w then
+				local m, x, y = AD.EnMapa(w.c, w.wx, w.wy, nil, w.zona)
+				out[#out + 1] = { banco = o.id, pct = o.pct, map = m, nivel = 0, pide = 1, seguro = AD.PESCA_SEGURO,
+					puedes = hab ~= nil, aqui = m ~= nil and m == aquiMapa or nil, yardas = d,
+					lugar = { map = m, x = x, y = y, c = w.c, wx = w.wx, wy = w.wy } }
+			end
+		end
+	end
+	-- Lo que tarda: llegar (la recta, como AD.MasCercano; sin lugar conocido en esa zona, «lejos»,
+	-- salvo si ya estás en ella) más los lances hasta que pique (100 / % de AD.POR_LANCE s).
+	for i, e in ipairs(out) do
+		e.i = i
+		local llegar = e.yardas and segundosRecta(e.yardas) or (e.aqui and 0) or AD.OTRO_CONTINENTE / 2
+		local pct = tonumber(e.pct) or 0
+		e.segundos = llegar + (pct > 0 and 100 / pct * AD.POR_LANCE or AD.OTRO_CONTINENTE * 10)
+	end
+	sort(out, function(a, b)
+		if a.puedes ~= b.puedes then return a.puedes end
+		if a.segundos ~= b.segundos then return a.segundos < b.segundos end
+		return a.i < b.i
+	end)
+	return out
 end
 
 ---------------------------------------------------------------------------
@@ -1609,8 +2080,12 @@ end
 --   AD.FuentesDe(item) -> { pnj = { { id, pct } }, obj = { { id, pct } }, vende = { npc },
 --       mision = { qid }, elegir = { qid }, dentro = { { id, pct } } (contenedores),
 --       fabrica = { hechizo }, pesca = { { area, pct } }, mundo = { min, max } | nil } | nil
+--       1.5.5 (H2): cada fuente de pnj, obj y dentro trae min, max y cuantos (lo que deja cada vez
+--       que sale, en promedio: el loto negro 1, la flor de paz 1-3) y las de obj, vecesMin,
+--       vecesMax y veces (cuántas veces se saquea el nodo: una veta, de 2 a 4).
 --   AD.Receta(hechizo) -> { hechizo, objeto, cuantos, oficio, rango, amarillo, gris,
---       reactivos = { { id, n } }, ensena (el objeto que la enseña) } | nil
+--       reactivos = { { id, n } }, ensena (el objeto que la enseña),
+--       aprende (1.5.5, H2: la habilidad que pide el instructor para enseñarla; nil si no) } | nil
 ---------------------------------------------------------------------------
 AD.STAT = { "mana", "health", "agi", "str", "int", "spi", "sta", "sp", "heal", "ap", "rap", "crit", "hit",
 	"spellCrit", "spellHit", "dodge", "parry", "block", "blockValue", "mp5", "hp5", "defense" }
@@ -1656,6 +2131,39 @@ function AD.CuantosObjetos()
 	return #idsDe("catalogo")
 end
 
+-- 1.5.5 (H2): cuántos deja cada fuente (lista = { { id, pct } }; s = «id,mín,máx[,ab. mín,ab. máx],...»
+-- con `paso` números por fuente). Cada fuente gana min, max, cuantos (lo que deja cada vez que sale,
+-- en promedio) y, en los objetos del mundo, vecesMin, vecesMax, veces (cuántas veces se saquea: una
+-- veta se mina de 2 a 4 veces). Sin dato: 1 (lo de siempre).
+local function conCuantos(lista, s, paso)
+	local t
+	if s and s ~= "" then
+		local a = numeros(s)
+		t = {}
+		for i = 1, #a - paso + 1, paso do t[a[i]] = i end
+		for _, e in ipairs(lista) do
+			local i = t[e.id]
+			if i then
+				local mn, mx = a[i + 1] or 1, a[i + 2] or 1
+				e.min, e.max = mn, math.max(mn, mx)
+				if paso >= 5 then
+					local v1, v2 = a[i + 3] or 1, a[i + 4] or 1
+					e.vecesMin, e.vecesMax = v1, math.max(v1, v2)
+				end
+			end
+		end
+	end
+	for _, e in ipairs(lista) do
+		e.min, e.max = e.min or 1, e.max or e.min or 1
+		e.cuantos = (e.min + e.max) / 2
+		if paso >= 5 then
+			e.vecesMin, e.vecesMax = e.vecesMin or 1, e.vecesMax or e.vecesMin or 1
+			e.veces = (e.vecesMin + e.vecesMax) / 2
+		end
+	end
+end
+AD.ConCuantos = conCuantos
+
 function AD.FuentesDe(item)
 	item = tonumber(item)
 	if not item then return nil end
@@ -1668,11 +2176,88 @@ function AD.FuentesDe(item)
 	local r = { pnj = pares(c[1], "id", "pct"), obj = pares(c[2], "id", "pct"), vende = numeros(c[3]),
 		mision = numeros(c[4]), elegir = numeros(c[5]), dentro = pares(c[6], "id", "pct"), fabrica = numeros(c[7]),
 		pesca = pares(c[8], "area", "pct"), mundo = #m >= 2 and { min = m[1], max = m[2] } or nil }
+	-- 1.5.5 (H2): cuántos deja cada fuente cada vez que sale (campos 10-12; un paquete viejo no los
+	-- trae y todo da 1, como antes).
+	conCuantos(r.obj, c[10], 5)
+	conCuantos(r.pnj, c[11], 3)
+	conCuantos(r.dentro, c[12], 3)
 	cache[clave] = r
 	return r
 end
 
+-- 1.5.5 (PL16, lo del juego gana): lo que Comercio leyó de tu oficio en Forever
+-- (AlfaComercio.CatalogoRecetas: reactivos y gris exactos del juego, el amarillo según los colores
+-- que viste) gana a la base clásica cuando no dicen lo mismo. AD.Receta(h) da entonces una copia con
+-- los del juego y juego = true; AD.RecetaBase(h), la de las bases tal cual.
+local juegoRecetas = {} -- línea -> { t, por = { [hechizo] = receta del juego } }
+AD.JUEGO_VIGENTE = 30 -- segundos que vale lo leído de Comercio antes de volver a pedirlo
+local function recetaDelJuego(linea, hechizo)
+	local C = rawget(_G, "AlfaComercio")
+	if not (linea and type(C) == "table" and type(C.CatalogoRecetas) == "function") then return nil end
+	local ahora = (rawget(_G, "GetTime") and GetTime()) or 0
+	local j = juegoRecetas[linea]
+	if not j or ahora - j.t > AD.JUEGO_VIGENTE or ahora < j.t then
+		j = { t = ahora, por = {}, copias = {} }
+		local ok, l = pcall(C.CatalogoRecetas, linea)
+		for _, r in ipairs(ok and type(l) == "table" and l or {}) do
+			if type(r) == "table" and tonumber(r.spell) then j.por[r.spell] = r end
+		end
+		juegoRecetas[linea] = j
+	end
+	return j.por[hechizo], j
+end
+function AD.OlvidarRecetasJuego() juegoRecetas = {} end
+local function conElJuego(r)
+	local g, j = nil, nil
+	if r then g, j = recetaDelJuego(r.oficio, r.hechizo) end
+	if not g then return r end
+	-- (la copia se guarda mientras valga lo leído: las guías piden cada receta muchas veces)
+	local ya = j.copias[r.hechizo]
+	if ya ~= nil then return ya or r end
+	local reac
+	if type(g.reagents) == "table" and #g.reagents > 0 then
+		reac = {}
+		for _, x in ipairs(g.reagents) do
+			local id, n = tonumber(x.item or x.id), tonumber(x.count or x.n)
+			if id and n and n > 0 then reac[#reac + 1] = { id = id, n = n } end
+		end
+		if #reac == 0 then reac = nil end
+	end
+	local gris = tonumber(g.grey)
+	if gris and gris <= 1 then gris = nil end
+	local otroGris = gris and gris ~= r.gris
+	local igualReac = reac and #reac == #r.reactivos
+	if igualReac then
+		local base = {}
+		for _, x in ipairs(r.reactivos) do base[x.id] = x.n end
+		for _, x in ipairs(reac) do if base[x.id] ~= x.n then igualReac = false break end end
+	end
+	local otroObjeto = tonumber(g.item) and tonumber(g.item) > 0 and tonumber(g.item) ~= r.objeto
+	if not (otroGris or (reac and not igualReac) or otroObjeto) then j.copias[r.hechizo] = false return r end
+	local c = {}
+	for k, v in pairs(r) do c[k] = v end
+	if reac and not igualReac then c.reactivos = reac end
+	if otroGris then
+		c.gris = gris
+		-- (el amarillo de la base ya no vale con otro gris: el que dicen tus colores, o el de la base
+		-- corrido lo mismo que el gris)
+		local y = tonumber(g.yellow)
+		c.amarillo = (y and y > 0 and y < gris) and y or math.max(1, (r.amarillo or 0) + gris - (r.gris or gris))
+	end
+	if otroObjeto then c.objeto, c.cuantos = tonumber(g.item), tonumber(g.q) or r.cuantos end
+	c.juego = true
+	j.copias[r.hechizo] = c
+	return c
+end
+
 function AD.Receta(hechizo)
+	local r = AD.RecetaBase(hechizo)
+	if not r then return nil end
+	local ok, c = pcall(conElJuego, r)
+	return ok and c or r
+end
+
+function AD.RecetaBase(hechizo)
 	hechizo = tonumber(hechizo)
 	if not hechizo then return nil end
 	local clave = "r:" .. hechizo
@@ -1685,8 +2270,12 @@ function AD.Receta(hechizo)
 		-- 1.5.0, oleada 3 (ESQUEMA_OBJETOS 2): instructor = lo que cobra si la enseña un instructor (nil: no);
 		-- alAprender = la sabes en cuanto aprendes el oficio
 		instructor = num(c[9]) == 1 and (num(c[10]) or 0) or nil, alAprender = num(c[11]) == 1 or nil,
-		recarga = num(c[12]) or 0 } -- (segundos: la tela lunar, las transmutaciones)
+		recarga = num(c[12]) or 0, -- (segundos: la tela lunar, las transmutaciones)
+		-- 1.5.5 (H2, campo 13): la habilidad que pide el instructor para enseñarla (reqskillvalue de
+		-- las bases; nil: no la enseña un instructor, no pide nada o el paquete es viejo)
+		aprende = num(c[13]) }
 	if r.ensena == 0 then r.ensena = nil end
+	if r.aprende and r.aprende <= 0 then r.aprende = nil end
 	cache[clave] = r
 	return r
 end

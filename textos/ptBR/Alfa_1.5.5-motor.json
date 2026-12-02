@@ -1,0 +1,9 @@
+{
+  "Tienes %d en el banco: sácalos antes de usarlos.": "Você tem %d no banco: tire-os antes de usar.",
+  "Aprende el rango %s de %s": "Aprenda o nível %s de %s",
+  "Aprende la receta": "Aprenda a receita",
+  "La flecha va a: %s": "A seta vai para: %s",
+  "Esto se pesca y aún no alcanzas sus aguas: la Enciclopedia te dice dónde y con cuánta Pesca.": "Isto se pesca e você ainda não alcança suas águas: a Enciclopédia diz onde e com quanta Pesca.",
+  "Se pesca: la flecha te lleva a un agua donde sale.": "Isto se pesca: a seta leva você a uma água onde ele aparece.",
+  "Se pesca: la flecha te lleva a un agua donde sale (pide Pesca %d).": "Isto se pesca: a seta leva você a uma água onde ele aparece (pede Pesca %d)."
+}

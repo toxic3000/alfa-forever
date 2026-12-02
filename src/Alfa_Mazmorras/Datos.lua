@@ -845,12 +845,12 @@ end
 -- flecha (N.Cliente y N.Viaje), sin PlayerPoint, DirectTravelCost ni
 -- Dungeons.GuideTo / GuideToPoint / ShowOnMap del motor.
 --   D.Aqui() -> { map, x, y } | nil (dentro de una instancia el juego no la da)
---   D.Lejania(desde, hasta) -> segundos a pie en línea recta | nil (otro continente: D.OTRO_CONTINENTE)
+--   D.Lejania(desde, hasta) -> segundos en línea recta (× el rodeo, a tu paso: N.Viaje.SegundosEntre) | nil (otro continente: D.OTRO_CONTINENTE)
 --   D.Entrada(key) -> { map, x, y, f } | nil (la del diario, o la guardada en la cuenta)
 --   D.Guiar(punto, etiqueta, parada, aviso, que) -> bool   D.GuiarEntrada(key) -> bool
 --   D.VerEntradaEnMapa(key) -> bool
 ---------------------------------------------------------------------------
-local A_PIE = 7 -- yardas por segundo
+local A_PIE = 7 -- yardas por segundo (solo sin N.Viaje)
 D.OTRO_CONTINENTE = 3600
 
 function D.Aqui()
@@ -871,11 +871,19 @@ local function alMundo(p)
 	return c, wx, wy
 end
 
+-- 1.5.5 (NAV11): con la cuenta única de N.Viaje (V.SegundosEntre: la recta × su rodeo, a tu paso
+-- de verdad), la misma que la flecha y el mapa. Antes: la recta / 7. Sin N.Viaje, la de antes.
 function D.Lejania(desde, hasta)
 	local c1, x1, y1 = alMundo(desde)
 	local c2, x2, y2 = alMundo(hasta)
 	if not (c1 and c2) then return nil end
 	if c1 ~= c2 then return D.OTRO_CONTINENTE end
+	local V = N.Viaje
+	if type(V) == "table" and type(V.SegundosEntre) == "function" then
+		local ok, s = pcall(V.SegundosEntre, { c = c1, wx = x1, wy = y1 }, { c = c2, wx = x2, wy = y2 })
+		s = ok and N.LeerNumero(s) or nil
+		if s and s >= 0 then return s end
+	end
 	local dx, dy = x2 - x1, y2 - y1
 	return (dx * dx + dy * dy) ^ 0.5 / A_PIE
 end

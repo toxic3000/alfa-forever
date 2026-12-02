@@ -1,0 +1,5 @@
+{
+  "Camino a pie: derecho, mientras se calcula.": "도보 경로: 계산하는 동안 직선으로 안내합니다.",
+  "Camino a pie: por el mapa a pie de Alfa.": "도보 경로: Alfa의 도보 지도를 따라갑니다.",
+  "Camino a pie: por los caminos generales (el mapa a pie no halló paso desde aquí; lo vuelve a intentar al moverte).": "도보 경로: 일반 길을 따라갑니다 (도보 지도가 여기서 길을 찾지 못했습니다. 움직이면 다시 시도합니다)."
+}

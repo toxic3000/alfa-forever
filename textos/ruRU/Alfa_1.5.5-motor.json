@@ -1,0 +1,9 @@
+{
+  "Tienes %d en el banco: sácalos antes de usarlos.": "У тебя %d в банке: забери их, прежде чем использовать.",
+  "Aprende el rango %s de %s": "Изучи ранг «%s» навыка %s",
+  "Aprende la receta": "Изучи рецепт",
+  "La flecha va a: %s": "Стрелка ведёт к: %s",
+  "Esto se pesca y aún no alcanzas sus aguas: la Enciclopedia te dice dónde y con cuánta Pesca.": "Это ловится рыбалкой, но тебе пока не хватает навыка для этих вод: Энциклопедия подскажет, где и с каким навыком.",
+  "Se pesca: la flecha te lleva a un agua donde sale.": "Ловится рыбалкой: стрелка ведёт к воде, где клюёт.",
+  "Se pesca: la flecha te lleva a un agua donde sale (pide Pesca %d).": "Ловится рыбалкой: стрелка ведёт к воде, где клюёт (нужна рыбная ловля %d)."
+}

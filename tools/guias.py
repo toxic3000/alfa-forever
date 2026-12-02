@@ -193,6 +193,10 @@ class Mundo:
                     self.vuelos[i][int(v[j])] = float(v[j + 1])
         self.transportes = []
         for i, c in leer_lua_viajes("Transportes.lua"):
+            # 1.5.5: un barco que Forever reemplazó viaja oculto (13.º campo = la ronda que lo
+            # reemplaza) hasta que alguien lo ve correr: las guías no cuentan con él.
+            if len(c) >= 13 and str(c[12]).strip():
+                continue
             if len(c) >= 5 and int(c[0]) in (1, 2):
                 a = [float(x) for x in c[3].split(",")]
                 b = [float(x) for x in c[4].split(",")]

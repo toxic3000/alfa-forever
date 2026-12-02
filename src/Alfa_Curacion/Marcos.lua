@@ -94,7 +94,17 @@ local MAX = 40
 local ESPACIO = 3
 local TOPE_ALCANCE = 8                 -- botones revisados por vuelta del temporizador
 local UMBRAL_TANQUE = 0.4              -- el tanque late por debajo de esto
-local ROJO = { 1, 0.22, 0.2 }
+-- 1.5.5: el rojo del tanque con poca vida es el «peligro» del Kit (sigue el estilo y
+-- el modo para daltonismo); { 1, 0.22, 0.2 } solo si el Kit no lo da.
+local ROJO_FIJO = { 1, 0.22, 0.2 }
+local function rojo()
+	if T and T.Color then
+		local ok, r, g, b = pcall(T.Color, "peligro")
+		if ok and type(r) == "number" then return r, g, b end
+	end
+	return ROJO_FIJO[1], ROJO_FIJO[2], ROJO_FIJO[3]
+end
+M.RojoTanque = rojo
 -- 1.5.1: el azul del punto de buffo es el «info» del Kit (sigue el estilo y el daltonismo).
 local function azulBuff() local r, g, b = T.Color("info") return r, g, b end
 local GRUPOS = 8
@@ -128,9 +138,12 @@ local function armarCurvaDisipar()
 end
 M.ArmarCurvaDisipar = armarCurvaDisipar
 armarCurvaDisipar()
-if T and T.AlCambiarEstilo then T.AlCambiarEstilo(function() armarCurvaDisipar() end) end
+if T and T.AlCambiarEstilo then T.AlCambiarEstilo(function() armarCurvaDisipar() if M.OlvidarCurvaTanque then M.OlvidarCurvaTanque() end end) end
 N.Escuchar("SETTING_CHANGED", function(ruta)
-	if ruta == "nucleo.daltonico" or ruta == "nucleo" or ruta == "" then armarCurvaDisipar() end
+	if ruta == "nucleo.daltonico" or ruta == "nucleo" or ruta == "" then
+		armarCurvaDisipar()
+		if M.OlvidarCurvaTanque then M.OlvidarCurvaTanque() end
+	end
 end)
 
 -- (1.3.8 revisión) La documentación no dice si UnitHealthPercent va de 0 a 1
@@ -238,10 +251,12 @@ end
 local curvaTanque
 function M.CurvaTanque()
 	if curvaTanque == nil then
-		curvaTanque = M.CurvaEscalones({ { 0, ROJO[1] * 0.85, ROJO[2] * 0.85, ROJO[3] * 0.85 }, { UMBRAL_TANQUE * M.EscalaVida(), 0, 0, 0 } }) or false
+		local r, g, b = rojo()
+		curvaTanque = M.CurvaEscalones({ { 0, r * 0.85, g * 0.85, b * 0.85 }, { UMBRAL_TANQUE * M.EscalaVida(), 0, 0, 0 } }) or false
 	end
 	return curvaTanque or nil
 end
+function M.OlvidarCurvaTanque() curvaTanque = nil end
 function M.OlvidarCurvas()
 	curvaTanque = nil
 	if M.OlvidarCurvaPeligro then M.OlvidarCurvaPeligro() end
@@ -405,7 +420,7 @@ function M.CrearCuerpo(padre)
 	pulso:SetAllPoints(c)
 	pulso:SetFrameLevel(capa:GetFrameLevel() + 1)
 	c.alerta = borde(pulso, 2, "OVERLAY")
-	colorBorde(c.alerta, ROJO[1], ROJO[2], ROJO[3], 0)
+	do local r, g, b = rojo() colorBorde(c.alerta, r, g, b, 0) end
 	if pulso.CreateAnimationGroup then
 		local ag = pulso:CreateAnimationGroup()
 		if ag.SetLooping then ag:SetLooping("BOUNCE") end
@@ -863,7 +878,7 @@ local function tanque(b)
 			if p.anim then p.anim:Stop() end
 			return p:Hide()
 		end
-		colorBorde(c.alerta, ROJO[1], ROJO[2], ROJO[3], 0.9)
+		do local r, g, b = rojo() colorBorde(c.alerta, r, g, b, 0.9) end
 		p:Show()
 		if p.anim then N.Kit.Latir(p.anim) end
 		return
@@ -1563,7 +1578,7 @@ local function pintarFalso(f, e)
 	end
 	c.punto:SetShown(e.sinBuff and opt("buffs") and true or false)
 	if e.tanqueBajo and opt("tanque") then
-		colorBorde(c.alerta, ROJO[1], ROJO[2], ROJO[3], 1)
+		do local r, g, b = rojo() colorBorde(c.alerta, r, g, b, 1) end
 		c.pulso:Show()
 		if c.pulso.anim then N.Kit.Latir(c.pulso.anim) end
 	else

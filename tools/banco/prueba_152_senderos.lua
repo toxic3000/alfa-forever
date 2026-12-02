@@ -39,6 +39,10 @@ local Se = VP.Senderos
 UnitFactionGroup = function() return "Alliance", "Alianza" end
 -- (pasa la entrada: los primeros 30 s una búsqueda larga se deja para después)
 TIEMPO(32)
+-- (1.5.5: sin el viaje de la entrada: con los Senderos de la 1.5.5 su búsqueda es larga y le ganaba
+-- el turno a las de la prueba)
+if VP.OlvidarDestino then VP.OlvidarDestino() end
+if VP.S then VP.S.legs, VP.S.camino = nil, nil end
 
 local function sendero(c, x1, y1, x2, y2, z2)
   local pts, info
@@ -59,10 +63,11 @@ PASO("1. Forjaz por fuera → la Gran Fundición: hay camino (por la puerta)", f
 end)
 
 PASO("2. Un destino en una zona que no se une con la tuya: «sin camino» al instante", function()
-  -- (de la red de bots: a las puertas de Forjaz → un rincón de adentro que el mapa a pie no une)
+  -- (de la red de bots: tramo 1246 → 1258, del otro lado de la Muralla de Cringris. Hasta la 1.5.4
+  -- era el rincón de Forjaz 479 → 724, que la 1.5.5 ya une: prueba_155_senderos.lua)
   local antes, buscadas = nodos(), V.SenderosMedidas().buscadas
   local t0 = os.clock()
-  local pts, info = sendero(0, -4841, -857, -4911, -1151)
+  local pts, info = sendero(0, -458, 880, -719, 1479)
   local ms = (os.clock() - t0) * 1000
   local vistas = nodos() - antes
   print(format("sin camino: %s, %d celdas, %.0f ms", tostring(info), vistas, ms))
@@ -70,7 +75,7 @@ PASO("2. Un destino en una zona que no se une con la tuya: «sin camino» al ins
   REVISA(vistas == 0, format("para decir «sin camino» recorrió %d celdas (debe ser al instante)", vistas))
   REVISA(V.SenderosMedidas().buscadas == buscadas + 1, "no contó la pregunta")
   -- y otra vez desde cerca: lo recuerda (sin volver a preguntar)
-  local p2, i2 = sendero(0, -4845, -860, -4911, -1151)
+  local p2, i2 = sendero(0, -462, 884, -719, 1479)
   REVISA(not p2 and i2 == "sinCamino", "la segunda vez: " .. tostring(i2))
 end)
 
@@ -80,8 +85,9 @@ PASO("3. Una caminata normal sigue igual (Villadorada → Abadía de Villanorte)
   local vistas = nodos() - antes
   print(format("Villadorada → Abadía: %s yd, %d celdas", tostring(info), vistas))
   REVISA(pts, "sin camino de Villadorada a la Abadía: " .. tostring(info))
-  -- (con HEAD, 1.5.1: 735 yd y 673 celdas; la recta mide 573: rodea los cerros)
-  REVISA(type(info) == "number" and info > 700 and info < 770, format("el camino mide %s yd (antes 735; la recta, 573)", tostring(info)))
+  -- (con HEAD, 1.5.1: 735 yd y 673 celdas; la recta mide 573: rodea los cerros. 1.5.5: 673 yd,
+  -- sube por la loma junto al puente de Villanorte en vez de dar la vuelta por el camino)
+  REVISA(type(info) == "number" and info > 640 and info < 770, format("el camino mide %s yd (antes 735; la recta, 573)", tostring(info)))
   REVISA(vistas > 0 and vistas <= 700, format("recorrió %d celdas (antes 673)", vistas))
 end)
 
@@ -106,7 +112,8 @@ PASO("5. Lo que pesa el paquete del Este (las zonas casi no cuestan)", function(
     fh:close()
   end
   print(format("Alfa_Senderos_Este: %.2f MB", total / 1e6))
-  REVISA(total > 0 and total < 4297031 * 1.05, format("el paquete del Este pesa %d bytes (antes 4 297 031)", total))
+  -- (1.5.5: contra la 1.5.4, 4 501 612; prueba_155_senderos.lua mide los tres paquetes)
+  REVISA(total > 0 and total < 4501612 * 1.05, format("el paquete del Este pesa %d bytes (1.5.4: 4 501 612)", total))
 end)
 
 PRUEBA_FIN()

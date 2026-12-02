@@ -120,7 +120,10 @@ PASO("NAV: tu lugar y la línea recta son propios", function()
   local _, x2, y2 = mundo(60, 50)
   local yd = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
   local s = R.LineaRecta(a, b)
-  REVISA(s and math.abs(s - yd / 7) < 0.01, format("la línea recta no son las yardas a 7 yd/s: %s", tostring(s)))
+  -- (1.5.5, NAV11, a propósito: la cuenta única de N.Viaje, la recta × 1,25 a tu paso; antes yd / 7)
+  local V = AlfaNucleo.Viaje
+  local quiere = V and V.Segundos and V.Segundos(yd, { recta = true }) or yd / 7
+  REVISA(s and math.abs(s - quiere) < 0.01, format("la línea recta no es la cuenta de N.Viaje (%s s): %s", tostring(quiere), tostring(s)))
   REVISA(R.LineaRecta(a, { c = 1, wx = 0, wy = 0 }) == R.LEJOS, "otro continente no es LEJOS")
   REVISA(R.LineaRecta(a, { map = 999999, x = 1, y = 1 }) == nil, "un punto sin mundo no da nil")
   REVISA(c1 == 0, "(el mapa de prueba)")

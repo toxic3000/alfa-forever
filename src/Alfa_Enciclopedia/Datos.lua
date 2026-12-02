@@ -156,8 +156,12 @@ local function fuentesDe(D, id, o)
 	if not f then return out end
 	for _, p in ipairs(f.pnj or {}) do out[#out + 1] = { type = "drop", npc = p.id, chance = p.pct } end
 	for _, p in ipairs(f.obj or {}) do out[#out + 1] = { type = "object", object = p.id, chance = p.pct } end
-	local precio = (f.vende and f.vende[1]) and precioEn(D, id, o) or nil
-	for _, v in ipairs(f.vende or {}) do
+	-- 1.5.5 (H2): los comerciantes con lo que Alfa vio vender en Forever (AlfaDatos.VendedoresDe).
+	local vende = f.vende
+	local todos = D.VendedoresDe and llamar(D.VendedoresDe, id)
+	if type(todos) == "table" and #todos > #(vende or {}) then vende = todos end
+	local precio = (vende and vende[1]) and precioEn(D, id, o) or nil
+	for _, v in ipairs(vende or {}) do
 		out[#out + 1] = { type = "vendor", npc = v, cost = precio, limited = limitado(D, v, id) or nil,
 			faction = o and o.repFaccion, standing = o and o.repRango }
 	end
@@ -517,7 +521,7 @@ end
 -- M.Lk: las fuentes para ti (de lo que puedes hacer a lo que no, y lo más
 -- cerca primero)
 ---------------------------------------------------------------------------
-local A_PIE = 7            -- yardas por segundo
+local A_PIE = 7            -- yardas por segundo (solo sin N.Viaje)
 local OTRO_CONTINENTE = 3600
 
 function Lk.MAX_LEVEL()
@@ -610,7 +614,9 @@ function Lk.ProfessionName(linea)
 	return type(n) == "string" and n ~= "" and n or nil
 end
 
--- Segundos a pie en línea recta de un punto a otro (otro continente: una hora).
+-- Segundos de un punto a otro en línea recta (otro continente: una hora).
+-- 1.5.5 (NAV11): con la cuenta única de N.Viaje (V.SegundosEntre: la recta × su rodeo, a tu
+-- paso de verdad), la misma que la flecha, el mapa y el rastreador. Antes: la recta / 7.
 local function alMundo(p)
 	local Cl = N.Cliente
 	if not (Cl and Cl.MapaAMundo and type(p) == "table" and p.map and p.x and p.y) then return nil end
@@ -618,26 +624,51 @@ local function alMundo(p)
 	if type(c) ~= "number" or type(wx) ~= "number" or type(wy) ~= "number" then return nil end
 	return c, wx, wy
 end
+Lk.AlMundo = alMundo
+-- Los segundos por yarda en recta de N.Viaje (V.Segundos es lineal: yardas × rodeo / tu paso):
+-- se preguntan una vez por cuadro, no por cada lugar de cada fila.
+local porYarda, porYardaEn
+local function segundosPorYarda()
+	local ahora = GetTime and GetTime() or 0
+	if porYarda and porYardaEn == ahora then return porYarda end
+	local V = N.Viaje
+	local s = type(V) == "table" and type(V.Segundos) == "function" and N.LeerNumero((llamar(V.Segundos, 1000, { recta = true }))) or nil
+	porYarda, porYardaEn = (s and s > 0) and s / 1000 or 1 / A_PIE, ahora
+	return porYarda
+end
+local function segundosEntre(c, x1, y1, x2, y2)
+	return sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) * segundosPorYarda()
+end
+Lk.SegundosEntre = segundosEntre
 local function viaje(desde, hasta)
 	local c1, x1, y1 = alMundo(desde)
 	local c2, x2, y2 = alMundo(hasta)
 	if not (c1 and c2) then return nil end
 	if c1 ~= c2 then return OTRO_CONTINENTE end
-	return sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) / A_PIE
+	return segundosEntre(c1, x1, y1, x2, y2)
 end
 Lk.Viaje = viaje
 
 -- -> el lugar más cercano, segundos | nil (sin tu lugar: el primero)
+-- (1.5.5: tu lugar al mundo una sola vez, no una por cada lugar)
 function Lk.Nearest(spawns, desde)
 	if type(spawns) ~= "table" or not spawns[1] then return nil end
 	if not desde then return spawns[1], nil end
-	local mejor, t
+	local c0, x0, y0 = alMundo(desde)
+	if not c0 then return spawns[1], nil end
+	local mejor, dm, otro
 	for _, s in ipairs(spawns) do
-		local v = viaje(desde, s)
-		if v and (not t or v < t) then mejor, t = s, v end
+		local c, x, y = alMundo(s)
+		if c == c0 then
+			local d = (x - x0) ^ 2 + (y - y0) ^ 2
+			if not dm or d < dm then mejor, dm = s, d end
+		elseif c and not otro then
+			otro = s
+		end
 	end
-	if not mejor then return spawns[1], nil end
-	return mejor, t
+	if mejor then return mejor, sqrt(dm) * segundosPorYarda() end
+	if otro then return otro, OTRO_CONTINENTE end
+	return spawns[1], nil
 end
 
 -- Una fila de fuente: { type, src, label, map, x, y, f, z, zone, travel, available, why, chance,
@@ -662,13 +693,77 @@ local function rangoOficio(linea)
 	return tonumber(r)
 end
 
-local function filasObjeto(id, p, desde)
+-- 1.5.5 (H2): con muchos comerciantes (el agua: 192) la ficha armaba una fila por cada uno
+-- (230 filas, 22-33 ms al abrirla). Ahora se arman los Lk.VENDEDORES más cercanos a ti (los de tu
+-- lado primero; en recta, con los lugares de AlfaDatos.Mundo, sin armar su ficha) y los demás
+-- quedan en la cuenta: «y N más» los arma todos al pedirlos (Lk.VerTodosVendedores). Con hasta
+-- Lk.VENDEDORES + Lk.HOLGURA, todos de una vez.
+Lk.VENDEDORES, Lk.HOLGURA = 8, 2
+local todosVendedores = {} -- "kind:id" -> true: pediste verlos todos
+function Lk.VerTodosVendedores(kind, id, si)
+	local clave = tostring(kind) .. ":" .. tostring(id)
+	todosVendedores[clave] = si ~= false or nil
+	if Lk.ResetSources then Lk.ResetSources(clave) end
+end
+function Lk.TodosVendedores(kind, id) return todosVendedores[tostring(kind) .. ":" .. tostring(id)] == true end
+
+-- De las fuentes «vendor», las que se arman (un conjunto) y cuántas quedan fuera.
+local function vendedoresCercanos(fuentes, desde, p)
+	local lista = {}
+	for _, s in ipairs(fuentes) do if s.type == "vendor" then lista[#lista + 1] = s end end
+	if #lista <= Lk.VENDEDORES + Lk.HOLGURA then return nil, 0 end
+	local D = AD()
+	local c0, x0, y0 = alMundo(desde)
+	local dist, pos = {}, {}
+	for i, s in ipairs(lista) do
+		pos[s] = i
+		if c0 and D and D.Mundo then
+			local dm
+			for _, w in ipairs(llamar(D.Mundo, s.npc) or {}) do
+				if w.c == c0 and w.wx and w.wy then
+					local d = (w.wx - x0) ^ 2 + (w.wy - y0) ^ 2
+					if not dm or d < dm then dm = d end
+				end
+			end
+			dist[s] = dm
+		end
+	end
+	sort(lista, function(a, b)
+		local da, db = dist[a], dist[b]
+		if (da ~= nil) ~= (db ~= nil) then return da ~= nil end
+		if da and db and da ~= db then return da < db end
+		return pos[a] < pos[b]
+	end)
+	-- De los más cercanos, los de tu lado (el lado solo se pregunta a los que se recorren);
+	-- si no alcanzan, los que siguen.
+	local lado = p and p.side
+	local elegidos, n = {}, 0
+	for _, s in ipairs(lista) do
+		if n >= Lk.VENDEDORES then break end
+		local i2 = lado and D and D.Info and llamar(D.Info, s.npc)
+		if not (type(i2) == "table" and i2.lado and i2.lado ~= lado) then elegidos[s], n = true, n + 1 end
+	end
+	for _, s in ipairs(lista) do
+		if n >= Lk.VENDEDORES then break end
+		if not elegidos[s] then elegidos[s], n = true, n + 1 end
+	end
+	return elegidos, #lista - n
+end
+Lk.VendedoresCercanos = vendedoresCercanos
+
+local function filasObjeto(id, p, desde, todos)
 	local rec = B.Item(id)
 	local out = {}
 	if not rec then return out end
+	local elegidos, ocultos = nil, 0
+	if not todos then elegidos, ocultos = vendedoresCercanos(rec.sources or {}, desde, p) end
+	out.vendedoresOcultos = ocultos > 0 and ocultos or nil
 	for _, s in ipairs(rec.sources or {}) do
 		local t = s.type
 		local r
+		if t == "vendor" and elegidos and not elegidos[s] then
+			t = nil -- (fuera de los más cercanos: «y N más»)
+		end
 		if t == "drop" then
 			local n = B.Npc(s.npc)
 			r = fila("drop", s, M.Nombre("npc", s.npc))
@@ -782,7 +877,7 @@ function Lk.Sources(kind, id)
 	local p, desde = Lk.PlayerInfo(), M.Aqui()
 	local lista
 	if M.ES_OBJETO[kind] then
-		lista = filasObjeto(id, p, desde)
+		lista = filasObjeto(id, p, desde, todosVendedores[clave])
 	elseif kind == "npc" or kind == "rare" then
 		local n = B.Npc(id)
 		lista = filasLugares(n and n.spawns, desde, p, n and n.faction)
@@ -803,7 +898,10 @@ function Lk.Sources(kind, id)
 	recientes[clave], cuandoRecientes[clave] = lista, ahora
 	return lista
 end
-function Lk.ResetSources() recientes, cuandoRecientes = {}, {} end
+function Lk.ResetSources(clave)
+	if clave then recientes[clave], cuandoRecientes[clave] = nil, nil return end
+	recientes, cuandoRecientes = {}, {}
+end
 
 -- La mejor de una lista ya ordenada: la primera que puedes, con lugar si hay;
 -- si ninguna es para ti todavía, la primera con lugar (la ficha la dice tenue).

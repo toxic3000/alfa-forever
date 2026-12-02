@@ -262,16 +262,31 @@ local function sumarJuego(ctx, piezas, cands, orden, inter)
 		if r.spell then porSpell[r.spell] = r end
 		if r.item and r.sabe then porItem[r.item] = porItem[r.item] or r end
 	end
+	-- 1.5.5 (PL16): lo que Comercio leyó del juego manda sobre los datos (si Forever
+	-- cambió los colores o los reactivos de una receta, gana lo del juego).
 	local function meta(r, base)
 		local g = base and copia(base) or { t = "craft", spell = r.spell, item = r.item, skillLine = ctx.linea }
-		if not (type(g.reagents) == "table" and #g.reagents > 0) then g.reagents = r.reagents end
-		g.yellow, g.grey = g.yellow or r.yellow, g.grey or r.grey
+		if type(r.reagents) == "table" and #r.reagents > 0 then g.reagents = r.reagents end
+		if r.yellow and r.grey and r.grey > r.yellow then g.yellow, g.grey = r.yellow, r.grey end
 		g.spellName = g.spellName or r.n
 		g.itemName = g.itemName or r.n
 		g.juego = true
 		return g
 	end
 	local n = 0
+	-- Las recetas que los datos ya traían y el juego también leyó: con lo del juego.
+	for _, c in ipairs(orden) do
+		local r = c.spell and porSpell[c.spell]
+		if r and not c.juego then c.goal = meta(r, c.goal) c.goal.juego = nil end
+	end
+	for item, g in pairs(inter) do
+		local r = g.spell and porSpell[g.spell]
+		if r then
+			local x = meta(r, g)
+			x.juego, x.rinde = nil, r.q or g.rinde
+			inter[item] = x
+		end
+	end
 	-- La guía: lo que le faltaba.
 	for _, p in ipairs(piezas) do
 		if p.tipo == "craft" then
@@ -325,7 +340,8 @@ local function costoMaterial(ctx, op, id, hondo)
 		v = D.PESO_VENDEDOR
 	else
 		-- (1.5.0, oleada 3: lo que no está en D.PESO, por de dónde sale: Oficios.lua)
-		v = D.PESO[id] or (ctx.peso and ctx.peso[id]) or 1
+		-- (1.5.5: lo que pesa ya trae D.PESO, Oficios.lua pesoDe)
+		v = (ctx.peso and ctx.peso[id]) or D.PESO[id] or 1
 	end
 	memo[id] = v
 	return v
@@ -440,6 +456,9 @@ local function piezasDe(op, n, segs, usado)
 			local ig = op.inter[r.item]
 			if ig and ig.spell ~= g.spell then
 				local x = copia(ig)
+				-- (1.5.5: hasta dónde da puntos lo intermedio, PL22, y cuántos da cada vez:
+				-- lo que ya tienes hecho se descuenta de los materiales, PL1)
+				x.puntosHasta, x.da = ig.grey, max(1, ig.rinde or 1)
 				x.untilSkill, x.yellow, x.grey = nil, nil, nil
 				x.count = max(1, ceil(veces * (r.count or 1) / max(1, ig.rinde or 1) - 0.001))
 				x.rinde, x.juego = nil, nil
@@ -566,76 +585,201 @@ local function origen(ctx, id, hechos)
 			end
 		end
 	end
+	-- 1.5.5 (PL3): se pesca (dónde, y si tu Pesca llega a la que pide)
+	local pe = ctx.pescaDe and ctx.pescaDe[id]
+	if pe then
+		local t = Ofi.TextoPesca(pe)
+		if not pe.solo and ctx.recoger[id] then t = format(L["%s; también sale de botín"], t) end
+		return t
+	end
 	if ctx.recoger[id] then return L["se junta: la flecha te lleva"] end
 	return L["en la subasta o de botín"]
 end
+C.Origen = origen
 
-local function materiales(ctx, n, hechosAntes)
+---------------------------------------------------------------------------
+-- 1.5.5 (PL1): los materiales van por receta. Antes «Tus materiales para 225–300»
+-- pedía el tramo entero a la vez (41 serviolas, 30 salmones, 5 langostas y el agua)
+-- antes de dejarte cocinar, se volvía a abrir al gastar uno y, ya con todo, quedaba
+-- con una nota sola que nunca se cerraba. Ahora, antes de cada receta, un paso con lo
+-- que lleva ESA receta desde tu habilidad (lo intermedio que ya tienes hecho y lo que
+-- apartó la receta de antes, descontados); si no falta nada, no hay paso (la receta lo
+-- dice). Todo el tramo va en una línea de la nota del primer paso que te toca.
+---------------------------------------------------------------------------
+
+-- item -> cuántos lleva una pieza (una receta con lo intermedio) desde la habilidad k.
+local function demandaPieza(ctx, pz, k)
+	local Ofi = Of()
+	local d, orden = {}, {}
+	local function sumar(id, q)
+		if not id or q <= 0 then return end
+		if not d[id] then orden[#orden + 1] = id end
+		d[id] = (d[id] or 0) + q
+	end
+	local start = pz.desde or 1
+	local usa, usaTodo, mains = {}, {}, {}
+	for _, g in ipairs(pz.crafts or {}) do
+		if g.untilSkill then
+			local v, v0 = C.Veces(g, start, k), C.Veces(g, start, start)
+			for _, r in ipairs(g.reagents or {}) do
+				usa[r.item] = (usa[r.item] or 0) + v * (r.count or 1)
+				usaTodo[r.item] = (usaTodo[r.item] or 0) + v0 * (r.count or 1)
+			end
+			mains[#mains + 1] = { g = g, v = v }
+			start = max(start, g.untilSkill)
+		end
+	end
+	-- Lo intermedio (piedras, rollos): lo que aún falta hacer, con lo que ya tienes hecho.
+	local hace = {}
+	for _, g in ipairs(pz.crafts or {}) do
+		if not g.untilSkill and g.count and g.item then
+			local parte = (usaTodo[g.item] or 0) > 0 and min(1, (usa[g.item] or 0) / usaTodo[g.item]) or 1
+			local da = max(1, g.da or 1)
+			local quiere = g.count * da * parte
+			local veces = max(0, (quiere - Ofi.Aqui(g.item)) / da)
+			hace[g.item] = veces
+			for _, r in ipairs(g.reagents or {}) do sumar(r.item, veces * (r.count or 1)) end
+		end
+	end
+	for _, m in ipairs(mains) do
+		for _, r in ipairs(m.g.reagents or {}) do
+			if hace[r.item] == nil then sumar(r.item, m.v * (r.count or 1)) end
+		end
+	end
+	return d, orden
+end
+C.DemandaPieza = demandaPieza
+
+-- Las líneas y las metas de unos materiales (d: item -> cuántos), con lo que ya
+-- tienes aquí y en tus otros personajes. reservado: lo de tus bolsas que ya apartó
+-- una receta de antes (no se cuenta dos veces).
+-- -> lineas, metas, comprar, faltan = { { id, n } }
+local function lineasMateriales(ctx, d, orden, hechosAntes, reservado)
+	local Ofi = Of()
+	local lineas, metas, comprar, faltanL = {}, {}, {}, {}
+	for _, id in ipairs(orden) do
+		local necesita = ceil((d[id] or 0) - 0.001)
+		if necesita > 0 then
+			local aqui = max(0, Ofi.Aqui(id) - (reservado and reservado[id] or 0))
+			if reservado then reservado[id] = (reservado[id] or 0) + min(aqui, necesita) end
+			local otros, quien = Ofi.Otros(id)
+			local faltan = max(0, necesita - aqui - otros)
+			local tok = Ofi.Tok(ctx, "item", id)
+			local partes = {}
+			if faltan > 0 then
+				partes[1] = format(L["%s: te faltan %d de %d"], tok, faltan, necesita)
+				faltanL[#faltanL + 1] = { id = id, n = faltan }
+			else
+				partes[1] = format(L["%s: %d, ¡ya los tienes!"], tok, necesita)
+			end
+			if aqui > 0 then partes[#partes + 1] = format(L["tienes %d"], aqui) end
+			for i = 1, min(2, #quien) do
+				partes[#partes + 1] = format(L["%s tiene %d (mándalo por correo)"], quien[i].nombre or "?", quien[i].n)
+			end
+			if faltan > 0 then
+				if not ctx.compras[id] then comprar[#comprar + 1] = { id = id, n = necesita } end
+				partes[#partes + 1] = origen(ctx, id, hechosAntes)
+				local p = Ofi.Precio(id)
+				if p then partes[#partes + 1] = format(L["≈ %s c/u en la subasta"], N.DineroTexto(p, true)) end
+				-- La meta: lo que lleva la receta en tus bolsas al hacerla (lo de tus
+				-- otros personajes lo dice la línea: mándalo por correo).
+				local cuenta = max(1, necesita - otros)
+				local base = ctx.compras[id] or (ctx.recoger[id] and ctx.recoger[id][1])
+				if base then
+					metas[#metas + 1] = Ofi.Copiar(ctx, base, { count = cuenta, optional = nil, material = true })
+				else
+					local m = { t = "collect", item = id, itemName = ctx.names["item:" .. id] or tostring(id), count = cuenta, material = true }
+					-- 1.5.5 (PL3): un pez: la flecha al banco de peces más cercano donde tu Pesca alcanza
+					local lp = ctx.pescaDe and ctx.pescaDe[id] and C.LugarPesca(ctx, id)
+					if lp then m.map, m.x, m.y = lp.map, lp.x, lp.y end
+					metas[#metas + 1] = m
+				end
+			end
+			lineas[#lineas + 1] = "• " .. concat(partes, " · ")
+		end
+	end
+	return lineas, metas, comprar, faltanL
+end
+
+-- 1.5.5 (PL3): dónde pescar un objeto (AlfaDatos.DondePescar: el banco de peces más cercano
+-- de la zona que te sirve, con tu Pesca). -> { map, x (0-100), y } | nil
+function C.LugarPesca(ctx, id)
+	local Dt = ctx.Dt
+	if not (Dt and Dt.DondePescar) then return nil end
+	local ok, l = pcall(Dt.DondePescar, id, { pesca = ctx.pesca or 0 })
+	for _, e in ipairs(ok and type(l) == "table" and l or {}) do
+		local p = e.lugar
+		if e.puedes and p and p.map and p.x and p.y then return { map = p.map, x = p.x, y = p.y } end
+	end
+	return nil
+end
+
+-- Todo el tramo n desde tu habilidad, en una línea (y lo que ahorró Alfa). -> texto | nil
+local function resumenTramo(ctx, n)
 	local Ofi = Of()
 	local t = D.TRAMOS[n]
-	local k = (ctx.rank >= t[1] and ctx.rank < t[2]) and ctx.rank or t[1]
-	local ahora, orden = demanda(ctx, n, k)
-	local todo = demanda(ctx, n, t[1])
-	local propios = {}
-	for _, g in ipairs(ctx.crafts[n] or {}) do if g.item then propios[g.item] = true end end
-	local lineas, metas = {}, {}
-	local comprar = {} -- 1.4.0 (plan 31): lo que se puede comprar en la subasta
-	local faltaAlgo = false
-	for _, id in ipairs(orden) do
-		if not propios[id] then
-			local necesita = ceil((ahora[id] or 0) - 0.001)
-			local lleno = ceil((todo[id] or 0) - 0.001)
-			if lleno > 0 then
-				local aqui = Ofi.Aqui(id)
-				local otros, quien = Ofi.Otros(id)
-				local faltan = max(0, necesita - aqui - otros)
-				local tok = Ofi.Tok(ctx, "item", id)
-				local partes = {}
-				if faltan > 0 then
-					partes[1] = format(L["%s: te faltan %d de %d"], tok, faltan, necesita)
-					faltaAlgo = true
-				else
-					partes[1] = format(L["%s: %d, ¡ya los tienes!"], tok, necesita)
-				end
-				if aqui > 0 then partes[#partes + 1] = format(L["tienes %d"], aqui) end
-				for i = 1, min(2, #quien) do
-					partes[#partes + 1] = format(L["%s tiene %d (mándalo por correo)"], quien[i].nombre or "?", quien[i].n)
-				end
-				if faltan > 0 then
-					if not ctx.compras[id] then comprar[#comprar + 1] = { id = id, n = necesita } end
-					partes[#partes + 1] = origen(ctx, id, hechosAntes)
-					local p = Ofi.Precio(id)
-					if p then partes[#partes + 1] = format(L["≈ %s c/u en la subasta"], N.DineroTexto(p, true)) end
-				end
-				lineas[#lineas + 1] = "• " .. concat(partes, " · ")
-				-- La meta pide el tramo entero menos lo de tus otros personajes: el
-				-- motor le quita lo que ya usaste mientras subes.
-				local cuenta = max(0, lleno - otros)
-				if cuenta > 0 and faltan > 0 then
-					local base = ctx.compras[id] or (ctx.recoger[id] and ctx.recoger[id][1])
-					if base then
-						metas[#metas + 1] = Ofi.Copiar(ctx, base, { count = cuenta, optional = nil })
-					else
-						metas[#metas + 1] = { t = "collect", item = id, itemName = ctx.names["item:" .. id] or tostring(id), count = cuenta }
-					end
-				end
+	if ctx.rank >= t[2] then return nil end
+	local k = max(t[1], ctx.rank)
+	local d, orden = {}, {}
+	for _, p in ipairs(ctx.piezas or {}) do
+		if p.tipo == "craft" and p.tramo == n and not (p.hasta and k >= p.hasta) then
+			local dp, op = demandaPieza(ctx, p, max(p.desde or k, k))
+			for _, id in ipairs(op) do
+				if not d[id] then orden[#orden + 1] = id end
+				d[id] = (d[id] or 0) + dp[id]
 			end
 		end
 	end
-	if #lineas == 0 then return nil end
-	local nota
-	if faltaAlgo then
-		nota = L["Junta esto antes de empezar el tramo (lo de tus otros personajes ya está descontado):"] .. "\n" .. concat(lineas, "\n")
-	else
-		nota = L["Ya tienes todo lo de este tramo entre tus personajes:"] .. "\n" .. concat(lineas, "\n")
+	local partes = {}
+	for _, id in ipairs(orden) do
+		local faltan = max(0, ceil(d[id] - 0.001) - Ofi.Aqui(id) - (Ofi.Otros(id)))
+		if faltan > 0 then partes[#partes + 1] = format("%d %s", faltan, Ofi.Tok(ctx, "item", id)) end
 	end
+	if #orden == 0 then return nil end
+	local texto = #partes > 0 and format(L["Para todo el tramo (%d–%d) te faltan: %s."], k, t[2], concat(partes, ", "))
+		or L["Ya tienes todo lo de este tramo entre tus personajes."]
 	local ahorro = C.Ahorro(ctx, n)
-	if ahorro then nota = ahorro .. "\n" .. nota end
-	if #metas == 0 then metas[1] = { t = "note", text = L["Nada que comprar ni juntar: sigue al siguiente paso."] } end
-	local s = Ofi.Paso(ctx, n, format(L["Tus materiales para %d–%d"], t[1], t[2]), nota, metas, t[2])
+	if ahorro then texto = ahorro .. "\n" .. texto end
+	return texto
+end
+C.ResumenTramo = resumenTramo
+
+local function nombreReceta(ctx, pz)
+	local Ofi = Of()
+	for _, g in ipairs(pz.crafts or {}) do
+		if g.untilSkill then return Ofi.Tok(ctx, "spell", g.spell, g.spellName) end
+	end
+	return L["Haz la receta"]
+end
+
+-- El paso de materiales de una receta. -> paso | nil, lineas (si no hay que juntar nada)
+local function pasoMateriales(ctx, pz, hechosAntes, reservado)
+	local Ofi = Of()
+	if not pz.hasta or ctx.rank >= pz.hasta then return nil end
+	local k = max(pz.desde or 1, ctx.rank)
+	local d, orden = demandaPieza(ctx, pz, k)
+	local lineas, metas, comprar, faltanL = lineasMateriales(ctx, d, orden, hechosAntes, reservado)
+	if #lineas == 0 then return nil end
+	if #metas == 0 then return nil, lineas end
+	-- 1.5.5 (H3): un pez que te falta y tu Pesca no alcanza: la guía de Pesca te dice dónde subirla
+	-- (bajo el rastreador, «Abrir la guía de Pesca»: OficiosComprar.AvisoPesca).
+	local pez
+	for _, f in ipairs(faltanL or {}) do
+		local pe = ctx.pescaDe and ctx.pescaDe[f.id]
+		local pide = pe and not pe.alcanza and (pe.minimo or 1) or nil
+		if pide and (not pez or pide > pez.pide) then pez = { item = f.id, pide = pide } end
+	end
+	if pez then lineas[#lineas + 1] = L["Tu Pesca no alcanza para pescarlo: «Abrir la guía de Pesca», bajo el rastreador, te dice dónde subirla."] end
+	local nota = format(L["Lo que lleva %s de %d a %d, con lo que ya tienes descontado:"], nombreReceta(ctx, pz), k, pz.hasta) .. "\n" .. concat(lineas, "\n")
+	local s = Ofi.Paso(ctx, pz.tramo, format(L["Tus materiales para %d–%d"], k, pz.hasta), nota, metas, pz.hasta)
+	s.materiales = true
+	if pez then
+		ctx.pidePesca = ctx.pidePesca or {}
+		ctx.pidePesca[s] = pez
+	end
 	if #comprar > 0 then
 		ctx.comprarPaso = ctx.comprarPaso or {}
-		ctx.comprarPaso[s] = { tramo = n, hasta = t[2], lista = comprar }
+		ctx.comprarPaso[s] = { tramo = pz.tramo, hasta = pz.hasta, lista = comprar }
 	end
 	return s
 end
@@ -673,30 +817,59 @@ local function textoReactivos(ctx, g)
 	return concat(p, ", ")
 end
 
-local function pasoReceta(ctx, pz)
+-- 1.5.5 (PL7): ¿ya sabes esa receta? (el juego, o lo que Comercio vio en tu ventana de oficio)
+local function sabida(ctx, sid)
+	if not sid then return false end
+	local Cl = N.Cliente
+	if Cl and Cl.ConoceHechizo then
+		local ok, s = pcall(Cl.ConoceHechizo, sid)
+		if ok and s == true then return true end
+	end
+	for _, r in ipairs(ctx.juego or {}) do if r.spell == sid and r.sabe then return true end end
+	return false
+end
+C.Sabida = sabida
+
+-- extra: líneas que van antes (todo el tramo; «ya tienes lo que lleva»).
+local function pasoReceta(ctx, pz, extra)
 	local Ofi = Of()
 	local metas, lineas = {}, {}
 	for _, l in ipairs(pz.learns) do
-		if l.item and ctx.compras[l.item] then
-			metas[#metas + 1] = Ofi.Copiar(ctx, ctx.compras[l.item], { count = 1 })
-			lineas[#lineas + 1] = format(L["La receta viene en %s: cómprala (la flecha te lleva) y úsala."], Ofi.Tok(ctx, "item", l.item))
-		elseif l.item and pz.trasMision then
-			lineas[#lineas + 1] = format(L["La receta viene en %s: te la da la misión de antes."], Ofi.Tok(ctx, "item", l.item))
-		elseif l.item then
-			lineas[#lineas + 1] = format(L["La receta viene en %s: búscala en la subasta o de botín."], Ofi.Tok(ctx, "item", l.item))
+		if sabida(ctx, l.spell) then
+			-- 1.5.5 (PL7): ya la sabes: ni comprarla ni aprenderla (un libro usado ya no está
+			-- en tus bolsas y su meta de comprar se volvía a abrir).
+			lineas[#lineas + 1] = format(L["Ya sabes %s."], Ofi.Tok(ctx, "spell", l.spell, l.spellName))
 		else
-			lineas[#lineas + 1] = format(L["Apréndela con tu instructor: %s."], Ofi.Tok(ctx, "spell", l.spell, l.spellName))
+			ctx.porAprender = ctx.porAprender or {}
+			if l.spell then ctx.porAprender[l.spell] = true end
+			if l.item and ctx.compras[l.item] then
+				-- (con su hechizo: el motor la da por hecha en cuanto la sabes)
+				metas[#metas + 1] = Ofi.Copiar(ctx, ctx.compras[l.item], { count = 1, spell = l.spell, receta = true })
+				lineas[#lineas + 1] = format(L["La receta viene en %s: cómprala (la flecha te lleva) y úsala."], Ofi.Tok(ctx, "item", l.item))
+			elseif l.item and pz.trasMision then
+				lineas[#lineas + 1] = format(L["La receta viene en %s: te la da la misión de antes."], Ofi.Tok(ctx, "item", l.item))
+			elseif l.item then
+				lineas[#lineas + 1] = format(L["La receta viene en %s: búscala en la subasta o de botín."], Ofi.Tok(ctx, "item", l.item))
+			else
+				lineas[#lineas + 1] = format(L["Apréndela con tu instructor: %s."], Ofi.Tok(ctx, "spell", l.spell, l.spellName))
+			end
+			-- «aprende la receta X» con su hechizo (y su instructor, si se aprende con él)
+			local aprender = Ofi.Copiar(ctx, l)
+			if not l.item then
+				local tren = ctx.trenes and ctx.trenes[Ofi.Tramo(pz.desde or 1)]
+				if tren and tren.t == "train" then aprender.npc, aprender.candidates = tren.npc, tren.candidates end
+			end
+			metas[#metas + 1] = aprender
 		end
-		metas[#metas + 1] = Ofi.Copiar(ctx, l)
 	end
 	local titulo, hasta
+	local k = max(pz.desde, ctx.rank)
 	for _, g in ipairs(pz.crafts) do
 		metas[#metas + 1] = Ofi.Copiar(ctx, g)
 		local nombre = Ofi.Tok(ctx, "spell", g.spell, g.spellName)
 		if g.untilSkill then
 			hasta = g.untilSkill
 			titulo = format(L["Haz %s hasta %d"], nombre, g.untilSkill)
-			local k = max(pz.desde, ctx.rank)
 			local veces = ceil(C.Veces(g, pz.desde, k) - 0.001)
 			local y, gris = g.yellow, g.grey
 			if y and gris then
@@ -709,13 +882,20 @@ local function pasoReceta(ctx, pz)
 			lineas[#lineas + 1] = format(L["Cada una lleva %s."], textoReactivos(ctx, g))
 		elseif g.count then
 			titulo = titulo or format(L["Haz %d %s"], g.count, Ofi.Tok(ctx, "item", g.item or 0, g.itemName))
-			lineas[#lineas + 1] = format(L["Primero %d %s (%s cada una): las usa la receta que sigue y también dan puntos."], g.count, Ofi.Tok(ctx, "item", g.item or 0, g.itemName), textoReactivos(ctx, g))
+			-- 1.5.5 (PL22): «también dan puntos» solo si a tu habilidad aún dan
+			if g.puntosHasta and k >= g.puntosHasta then
+				lineas[#lineas + 1] = format(L["Primero %d %s (%s cada una): las usa la receta que sigue."], g.count, Ofi.Tok(ctx, "item", g.item or 0, g.itemName), textoReactivos(ctx, g))
+			else
+				lineas[#lineas + 1] = format(L["Primero %d %s (%s cada una): las usa la receta que sigue y también dan puntos."], g.count, Ofi.Tok(ctx, "item", g.item or 0, g.itemName), textoReactivos(ctx, g))
+			end
 		end
 	end
 	-- 1.4.0 (plan 8): una receta que los datos no traían: la sabes y Alfa la leyó del juego.
 	if pz.sabida then lineas[#lineas + 1] = L["Ya la sabes: Alfa la vio en tu ventana de oficio y sale más barata por punto."] end
 	if ctx.of.yunque then lineas[#lineas + 1] = format(L["Junto a un yunque, con %s en tus bolsas."], Ofi.Tok(ctx, "item", ctx.of.herramienta)) end
-	return Ofi.Paso(ctx, pz.tramo, titulo or L["Haz la receta"], concat(lineas, " "), metas, hasta)
+	local nota = concat(lineas, " ")
+	if extra and #extra > 0 then nota = concat(extra, "\n") .. "\n" .. nota end
+	return Ofi.Paso(ctx, pz.tramo, titulo or L["Haz la receta"], nota, metas, hasta)
 end
 
 local function pasoMision(ctx, pz)
@@ -747,15 +927,17 @@ function C.Armar(ctx)
 	-- ctx.craftsGuia, para decir cuánto bajó).
 	ctx.craftsGuia = recetasPorTramo(piezas)
 	piezas = C.Optimizar(ctx, piezas)
+	ctx.piezas = piezas
 	ctx.crafts = recetasPorTramo(piezas)
 	local hechos = {}
 	local hayRango1 = false
 	for n = 1, #D.TRAMOS do
-		local puestos = false
 		local ultimo, ultimoHasta
+		-- 1.5.5 (PL1): todo el tramo, en la nota del primer paso que te toca de él
+		local resumen = resumenTramo(ctx, n)
+		local reservado = {}
 		for _, p in ipairs(piezas) do
 			if p.tramo == n then
-				if p.tipo ~= "rango" and not puestos then materiales(ctx, n, hechos) puestos = true end
 				if p.tipo == "rango" then
 					local extra = {}
 					if p.rango == 1 then
@@ -766,14 +948,22 @@ function C.Armar(ctx)
 					for _, g in ipairs(p.extra or {}) do extra[#extra + 1] = Ofi.Copiar(ctx, g) end
 					Ofi.PasoRango(ctx, p.rango, extra, n)
 				elseif p.tipo == "craft" then
-					ultimo = pasoReceta(ctx, p)
+					local antes = {}
+					local te = not (p.hasta and ctx.rank >= p.hasta)
+					if te and resumen then antes[1] = resumen resumen = nil end
+					local ms, ya = pasoMateriales(ctx, p, hechos, reservado)
+					if ms then
+						if #antes > 0 then ms.note = concat(antes, "\n") .. "\n" .. ms.note antes = {} end
+					elseif ya then
+						antes[#antes + 1] = L["Ya tienes lo que lleva:"] .. "\n" .. concat(ya, "\n")
+					end
+					ultimo = pasoReceta(ctx, p, antes)
 					ultimoHasta = p.hasta
 				else
 					pasoMision(ctx, p)
 				end
 			end
 		end
-		if not puestos then materiales(ctx, n, hechos) end
 		-- El tramo termina con su meta de habilidad.
 		local fin = D.TRAMOS[n][2]
 		if ultimo and (ultimoHasta or 0) ~= fin then ultimo.goals[#ultimo.goals + 1] = Ofi.MetaHabilidad(ctx, fin) end
@@ -786,4 +976,126 @@ function C.Armar(ctx)
 		table.insert(ctx.steps, 1, s)
 	end
 	return #ctx.steps > 0
+end
+
+---------------------------------------------------------------------------
+-- 1.5.5 (PL4): cuánto te falta de la guía, en segundos, desde tu habilidad (antes:
+-- los pasos que faltaban por tu ritmo en la guía de nivel; «≈ 3 min» para 75 puntos
+-- de Cocina con 76 peces por juntar):
+--   subir       cada receta las veces que aún te faltan (C.Veces) por lo que tarda una
+--   materiales  lo que te falta de cada material por lo que tarda conseguir uno según de
+--               dónde sale (una vuelta por comerciante, una a la subasta, pescar, juntar
+--               nodos o matar), lo que ya tienes descontado
+--   viajes      los rangos que aún no aprendes (el instructor, el libro o la misión)
+-- -> segundos, { subir, materiales, viajes }
+---------------------------------------------------------------------------
+C.SEG_RECETA = 4       -- una receta (lanzarla y seguir)
+C.SEG_VENDEDOR = 180   -- una vuelta a un comerciante
+C.SEG_SUBASTA = 240    -- una vuelta a la subasta (todo lo que se compra ahí)
+C.SEG_PESCA = 20       -- un lance de pesca, con lo que se escapa
+C.SEG_PELEA = 30       -- matar una criatura y abrir su botín
+C.SEG_TELA = 60        -- una tela de humanoides
+C.SEG_CUERO = 40       -- un cuero (matar y desollar)
+C.SEG_BOTIN = 120      -- uno de lo que Alfa no sabe de dónde sale
+C.SEG_TOPE = 1800      -- uno, como mucho (lo rarísimo se dice aparte)
+C.SEG_FUNDIR = 3       -- fundir una barra
+C.SEG_RANGO = 300      -- ir a aprender un rango
+C.SEG_MISION = 1800    -- un rango que se aprende con una misión
+
+-- Lo que tarda conseguir uno de un material juntándolo (sin comprarlo). -> segundos
+function C.SegUnidad(ctx, id, hondo)
+	local Dt = ctx.Dt
+	local mejor
+	local function poner(s) if type(s) == "number" and s > 0 and (not mejor or s < mejor) then mejor = s end end
+	-- una barra: su mineral (o sus dos barras) y fundirla
+	hondo = hondo or 0
+	if hondo < 2 then
+		local rinde = D.RINDE[id] or 1
+		if D.FUNDIR[id] and not D.ALEACION[id] then poner(C.SegUnidad(ctx, D.FUNDIR[id], hondo + 1) / rinde + C.SEG_FUNDIR) end
+		local al = D.ALEACION[id]
+		if al then poner((C.SegUnidad(ctx, al[1], hondo + 1) + C.SegUnidad(ctx, al[2], hondo + 1)) / rinde + C.SEG_FUNDIR) end
+	end
+	local pe = ctx.pescaDe and ctx.pescaDe[id]
+	if pe then
+		local pct
+		for _, z in ipairs(pe.zonas) do
+			if pe.mi > 0 and (z.nivel or pe.minimo or 0) <= pe.mi then pct = max(pct or 0, z.pct) end
+		end
+		-- (sin la Pesca que pide: lo que tardarías cuando la tengas)
+		if not pct and pe.zonas[1] then pct = pe.zonas[1].pct end
+		if pct and pct > 0 then poner(C.SEG_PESCA * 100 / pct) end
+	end
+	local Cs = M.Conseguir
+	if Cs and Cs.SegPorObjeto then
+		local ok, s = pcall(Cs.SegPorObjeto, id)
+		if ok then poner(s) end
+	end
+	local f = Dt and Dt.FuentesDe and select(2, pcall(Dt.FuentesDe, id))
+	if type(f) == "table" then
+		local pc = 0
+		for _, x in ipairs(f.pnj or {}) do
+			local ok, info = pcall(Dt.Info, x.id)
+			if ok and type(info) == "table" and (info.rango or 0) == 0 then pc = max(pc, tonumber(x.pct) or 0) end
+		end
+		if pc > 0 then poner(C.SEG_PELEA * 100 / pc) end
+	end
+	if D.TELA[id] then poner(C.SEG_TELA) end
+	if D.ES_CUERO[id] then poner(C.SEG_CUERO) end
+	return min(mejor or C.SEG_BOTIN, C.SEG_TOPE)
+end
+
+function C.Tiempo(ctx)
+	local Ofi = Of()
+	local subir, mats, viajes = 0, 0, 0
+	local k0 = ctx.rank or 0
+	local falta, orden = {}, {}
+	for _, p in ipairs(ctx.piezas or {}) do
+		if p.tipo == "craft" and p.hasta and p.hasta > k0 then
+			local k = max(p.desde or 1, k0)
+			local start, primera, v0 = p.desde or 1, nil, nil
+			for _, g in ipairs(p.crafts or {}) do
+				if g.untilSkill then
+					local v = C.Veces(g, start, k)
+					subir = subir + v * C.SEG_RECETA
+					if not primera then primera, v0 = v, C.Veces(g, start, start) end
+					start = max(start, g.untilSkill)
+				end
+			end
+			local parte = (v0 and v0 > 0) and min(1, (primera or 0) / v0) or 1
+			for _, g in ipairs(p.crafts or {}) do
+				if not g.untilSkill and g.count then subir = subir + g.count * parte * C.SEG_RECETA end
+			end
+			local d, op = demandaPieza(ctx, p, k)
+			for _, id in ipairs(op) do
+				if not falta[id] then orden[#orden + 1] = id end
+				falta[id] = (falta[id] or 0) + d[id]
+			end
+		end
+	end
+	local vendedores, subasta = {}, false
+	for _, id in ipairs(orden) do
+		local n = max(0, ceil(falta[id] - 0.001) - Ofi.Aqui(id) - (Ofi.Otros(id)))
+		if n > 0 then
+			local compra = ctx.compras[id]
+			if compra then
+				local quien = compra.npc or id
+				if not vendedores[quien] then vendedores[quien] = true mats = mats + C.SEG_VENDEDOR end
+			else
+				local juntar = n * C.SegUnidad(ctx, id)
+				if Ofi.Precio(id) and juntar > C.SEG_SUBASTA then
+					-- (en la subasta tarda menos: una sola vuelta para todo lo de ahí)
+					if not subasta then subasta = true mats = mats + C.SEG_SUBASTA end
+				else
+					mats = mats + juntar
+				end
+			end
+		end
+	end
+	for r = 2, #D.RANGOS do
+		if (ctx.max or 0) < D.RANGOS[r].tope then
+			local tren = ctx.trenes and ctx.trenes[r]
+			viajes = viajes + ((tren and tren.mision) and C.SEG_MISION or C.SEG_RANGO)
+		end
+	end
+	return subir + mats + viajes, { subir = subir, materiales = mats, viajes = viajes }
 end

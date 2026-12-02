@@ -115,7 +115,8 @@ end
 
 local function armarRed()
 	local t0 = P.Reloj()
-	local r = { nodos = {}, lista = {}, vuelos = {}, transportes = {}, portales = {}, posadas = {}, hechizos = {}, elevadores = {} }
+	local r = { nodos = {}, lista = {}, vuelos = {}, transportes = {}, portales = {}, posadas = {}, hechizos = {}, elevadores = {},
+		ocultos = {} }
 	lineas(crudo.nodos, function(id, s)
 		local f = partes(s)
 		local n = { id = id, c = tonumber(f[1]), wx = tonumber(f[2]), wy = tonumber(f[3]), faccion = tonumber(f[4]) or 3,
@@ -142,13 +143,25 @@ local function armarRed()
 			-- 1.5.4: una nave de tres o más paradas (una ronda, siempre en el mismo sentido) llega
 			-- en pares de una parada a la siguiente: de b a a se da la vuelta entera (f[7]).
 			local vuelta, ronda = tonumber(f[7]), tonumber(f[8])
-			if ronda and vuelta and t.viaje then
-				t.ronda, t.viajeDe = ronda, { a = t.viaje, b = vuelta }
-				local l = rondas[ronda]
-				if not l then l = {} rondas[ronda] = l end
-				l[#l + 1] = t
+			-- 1.5.5 (opcionales al final): la altura donde se aborda en cada lado (la flecha camina a
+			-- ese piso: lo alto de la torre de una nave), el área del juego de cada parada (su nombre
+			-- con C_Map.GetAreaInfo, sin haberla pisado) y, si Forever lo reemplazó, la ronda que lo
+			-- reemplaza: va oculto (r.ocultos) hasta que Alfa lo ve correr (Aprende.lua, «directo»).
+			a.z, b.z = tonumber(f[9]), tonumber(f[10])
+			t.areaA, t.areaB = tonumber(f[11]), tonumber(f[12])
+			local oculto = tonumber(f[13])
+			if oculto then
+				t.oculto = oculto
+				r.ocultos[#r.ocultos + 1] = t
+			else
+				if ronda and vuelta and t.viaje then
+					t.ronda, t.viajeDe = ronda, { a = t.viaje, b = vuelta }
+					local l = rondas[ronda]
+					if not l then l = {} rondas[ronda] = l end
+					l[#l + 1] = t
+				end
+				r.transportes[#r.transportes + 1] = t
 			end
-			r.transportes[#r.transportes + 1] = t
 		end
 	end)
 	-- Los pares de una ronda: de b se sale en el par que sigue (donde b es su a: la misma

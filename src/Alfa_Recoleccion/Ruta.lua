@@ -11,6 +11,8 @@
 -- cercana y, al llegar (o al recolectar ahí), pasa a la siguiente de la
 -- vuelta. Si la flecha pasa a otra cosa (la guía, un clic en el mapa), la
 -- ruta deja de guiar y sigue dibujada.
+-- 1.5.5 (NAV6): la vuelta que pediste tú va retenida (N.Viaje.Retener): que la guía
+-- avance ya no te la quita; la de un paso de guía (op.deGuia) sí se va con su paso.
 
 local _, M = ...
 local N = AlfaNucleo
@@ -29,14 +31,16 @@ local PRESUPUESTO = 6      -- ms de cálculo por cuadro
 local LIMITE_CALCULO = 8   -- segundos como mucho
 local LLEGADA = 22         -- yardas: llegaste a la parada
 local RECOLECTADO = 45     -- yardas: lo que recolectas cerca de la parada cuenta como llegar
-local A_PIE, MONTADO = 7, 11.2 -- yardas por segundo (de fábrica; 1.4.9: velocidad() da la tuya)
-
--- 1.4.9 (C50): tu velocidad de verdad en ese estado (Llevar.lua, Ll.Velocidad: la de N.Viaje).
-local function velocidad(estado)
+-- 1.5.5 (NAV11): lo que tardas en recorrer `yardas` (lo que se camina: la vuelta ya va por sus
+-- paradas, no en recta) a tu paso de verdad en ese estado: la cuenta única de N.Viaje
+-- (V.Segundos, por Llevar.lua: Ll.Segundos). Antes, aquí había otra (7 y 11,2 yd/s).
+local function segundos(yardas, estado)
 	local Ll = M.Llevar
-	local v = Ll and Ll.Velocidad and Ll.Velocidad(estado)
-	if type(v) == "number" and v > 0 then return v end
-	return estado == "montado" and MONTADO or A_PIE
+	local s = Ll and Ll.Segundos and Ll.Segundos(yardas, { estado = estado })
+	if type(s) == "number" and s >= 0 then return s end
+	local V = N.Viaje
+	s = V and V.Segundos and V.Segundos(yardas, { estado = estado })
+	return type(s) == "number" and s or (tonumber(yardas) or 0) / 7
 end
 
 local ruta       -- la ruta actual (ver Ruta.Actual)
@@ -249,6 +253,18 @@ local function lasMasCercanas(lista, n, px, py)
 end
 Ruta.MasCercanas = lasMasCercanas
 
+-- 1.5.5 (PL13): cuántas paradas tendría la ruta de ese tipo y recurso en `mapID` (sin
+-- armarla): 0 si la base de Recolección no tiene puntos ahí. Ruta.Crear pide al menos
+-- Ruta.MIN_PARADAS; quien elige zona mira antes (Llevar.lua, Ll.ZonaConLugares).
+Ruta.MIN_PARADAS = 3
+function Ruta.Cuantos(tipo, recurso, mapID)
+	if not mapID then return 0 end
+	local idx = R.IndiceSiHay(mapID)
+	local b = R.Limites(mapID)
+	if not (idx and b) then return 0 end
+	return #paradas(idx, b, tipo, recurso, JUNTAR)
+end
+
 -- Arma la ruta en la zona `mapID` (o la tuya) con el tipo y recurso
 -- elegidos. alListo(ruta) cuando termina. -> true | false, motivo
 -- op (1.4.0): { cerca = n (solo las n paradas más cercanas a ti), deGuia = true
@@ -267,7 +283,7 @@ function Ruta.Crear(tipo, recurso, mapID, alListo, op)
 		radio = radio * 1.5
 		lista = paradas(idx, b, tipo, recurso, radio)
 	end
-	if #lista < 3 then
+	if #lista < Ruta.MIN_PARADAS then
 		return false, L["Hacen falta al menos 3 lugares distintos de ese recurso en la zona."]
 	end
 	Ruta.Detener()
@@ -315,6 +331,12 @@ local function apuntar(k)
 	local V = N.Viaje
 	if V and V.Destino then
 		ruta.objetivo = V.Destino(ruta.mapa, ruta.x[k] * 100, ruta.y[k] * 100, etiqueta(k))
+		-- 1.5.5 (NAV6, docs/notas-1.5.5/seguir.md): la flecha vuelve a la guía cuando la guía
+		-- avanza y ya no vas hacia lo puesto a mano (llegaste o llevas 2 min sin acercarte): una
+		-- vuelta para juntar que pediste tú se soltaba así en cuanto la guía avanzaba estando tú
+		-- en un nodo. Retenida, solo la sueltas tú (Detener, otro destino). La que pidió un paso
+		-- de guía (deGuia) sí se va con su paso.
+		if ruta.objetivo and not ruta.deGuia and V.Retener then V.Retener(ruta.objetivo) end
 	end
 	R.Avisar("ruta")
 end
@@ -519,8 +541,8 @@ function Ruta.Resumen(r)
 	r = r or ruta
 	if not (r and r.n and r.n > 0) then return nil end
 	local dist = N.Viaje.Distancia and N.Viaje.Distancia(r.largo) or (floor(r.largo + 0.5) .. " yd")
-	local pie = max(1, floor(r.largo / velocidad("pie") / 60 + 0.5))
-	local montado = max(1, floor(r.largo / velocidad("montado") / 60 + 0.5))
+	local pie = max(1, floor(segundos(r.largo, "pie") / 60 + 0.5))
+	local montado = max(1, floor(segundos(r.largo, "montado") / 60 + 0.5))
 	return L["%d paradas · %s · unos %d min a pie (%d montado)"]:format(r.n, dist, pie, montado)
 end
 
@@ -532,7 +554,7 @@ Ruta.RECOGER = 3
 function Ruta.Estimado(r)
 	r = r or ruta
 	if not (r and r.n and r.n > 0 and r.largo) then return nil end
-	local seg = r.largo / velocidad("montado") + r.n * Ruta.RECOGER
+	local seg = segundos(r.largo, "montado") + r.n * Ruta.RECOGER
 	-- El nodo que más se repite manda en cuánto tarda la vuelta en estar lista otra vez.
 	local cuantos, clave = {}, nil
 	for k = 1, r.n do

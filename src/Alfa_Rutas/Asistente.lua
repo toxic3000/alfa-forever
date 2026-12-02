@@ -58,6 +58,94 @@ local function guiasDe(cat, cuantas)
 	return out
 end
 
+---------------------------------------------------------------------------
+-- 1.5.5 (PL20, equipo H1): tu oficio en su tope. Antes decía siempre «toca ir con el
+-- instructor», pero Cocina, Primeros auxilios y Pesca suben Experto con un libro y Artesano
+-- con una misión, y algún instructor está dentro de una mazmorra. Ahora dice cómo: de lo
+-- que arma la guía de ese oficio (OficiosGuia.Ctx: sus `trenes`, con los datos de Alfa ya
+-- cargados; nunca los carga ni corre en combate) o, sin los datos, la regla clásica.
+--   As.TopeOficio(linea[, rango, tope]) -> { linea, rango, nombre, tope, nivel, como, donde? } | nil
+--       (rango, tope: tu habilidad y tu tope si ya los tienes; si no, del juego)
+--       como: "instructor" | "libro" | "mision" | "mazmorra" | "nivel" (te falta nivel)
+--   As.TextoTope(t, oficio?) -> «Llegaste a tu tope (150): el rango Experto se aprende con un
+--       libro.»; con `oficio` (su nombre): «Cocina en su tope (150): …» (la ficha)
+-- AlfaRuta.TopeOficio(linea, oficio) -> texto, t | nil (Contrato.lua)
+---------------------------------------------------------------------------
+local PESCA = 356
+-- (sin los datos: los rangos que no enseña un instructor en el juego clásico)
+local COMO_CLASICO = {
+	[185] = { [3] = "libro", [4] = "mision" }, -- Cocina
+	[129] = { [3] = "libro", [4] = "mision" }, -- Primeros auxilios
+	[PESCA] = { [3] = "libro", [4] = "mision" }, -- Pesca
+}
+As.COMO_CLASICO = COMO_CLASICO
+local topes = {} -- clave -> t (en la sesión: Of.Ctx recorre las recetas y quizá las misiones)
+
+local function datosListos()
+	if InCombatLockdown and InCombatLockdown() then return false end
+	local AD = rawget(_G, "AlfaDatos")
+	return type(AD) == "table" and AD.Listo and AD.Listo() and AD.ObjetosListos and AD.ObjetosListos() and true or false
+end
+
+local function miNivel()
+	local n = UnitLevel and N.LeerNumero and N.LeerNumero(UnitLevel("player"), nil) or nil
+	return n or 60
+end
+
+function As.TopeOficio(linea, r, mx)
+	linea = tonumber(linea)
+	local Of, D = M.OficiosGuia, M.OficiosDatos
+	if not (linea and Of and Of.Habilidad and D and D.RANGOS) then return nil end
+	r, mx = tonumber(r), tonumber(mx)
+	if not (r and mx) then r, mx = Of.Habilidad(linea) end
+	if not (r and mx) or r < mx or mx >= 300 then return nil end
+	local sig
+	for i, rg in ipairs(D.RANGOS) do
+		if rg.tope > mx then sig = i break end
+	end
+	local rg = sig and D.RANGOS[sig]
+	if not rg then return nil end
+	local nivel = miNivel()
+	local conDatos = D.OFICIOS and D.OFICIOS[linea] ~= nil and datosListos()
+	local clave = format("%d:%d:%d:%s", linea, mx, nivel, conDatos and "d" or "c")
+	if topes[clave] then return topes[clave] end
+	local t = { linea = linea, rango = sig, nombre = L[rg.nombre], tope = mx, nivel = rg.nivel }
+	if nivel < rg.nivel then
+		t.como = "nivel"
+	else
+		t.como = COMO_CLASICO[linea] and COMO_CLASICO[linea][sig] or "instructor"
+		if conDatos and Of.Ctx then
+			local ok, ctx = pcall(Of.Ctx, linea)
+			local tren = ok and type(ctx) == "table" and type(ctx.trenes) == "table" and ctx.trenes[sig] or nil
+			if type(tren) == "table" then
+				if tren.libro then t.como = "libro"
+				elseif tren.mision then t.como = "mision"
+				elseif tren.dentro then
+					t.como = "mazmorra"
+					t.donde = M.Zona(tren.dentro.map)
+				else t.como = "instructor" end
+			end
+		end
+		-- (Pesca: las bases ponen a un instructor de Artesano que solo viene de una de
+		-- ellas; la guía de Pesca va por la misión, para las dos facciones: decir lo mismo)
+		if linea == PESCA and COMO_CLASICO[PESCA][sig] then t.como = COMO_CLASICO[PESCA][sig] end
+	end
+	topes[clave] = t
+	return t
+end
+
+function As.TextoTope(t, oficio)
+	if type(t) ~= "table" then return nil end
+	local como
+	if t.como == "nivel" then como = format(L["el rango %s pide nivel %d."], t.nombre, t.nivel)
+	elseif t.como == "libro" then como = format(L["el rango %s se aprende con un libro."], t.nombre)
+	elseif t.como == "mision" then como = format(L["el rango %s se aprende con una misión."], t.nombre)
+	elseif t.como == "mazmorra" and t.donde then como = format(L["quien enseña el rango %s está dentro de una mazmorra, en %s."], t.nombre, t.donde)
+	else como = format(L["aprende el rango %s con un instructor."], t.nombre) end
+	if type(oficio) == "string" and oficio ~= "" then return format(L["%s en su tope (%d): %s"], oficio, t.tope, como) end
+	return format(L["Llegaste a tu tope (%d): %s"], t.tope, como)
+end
+
 local function tarjetaGuia(g, sobre)
 	local lugar = g.zoneName
 	local lv = M.Guias.Niveles(g.minLevel, g.maxLevel)
@@ -102,7 +190,10 @@ local function opciones(camino)
 			if #out >= 4 then break end
 			local linea = x.linea
 			local ins = { { format(L["%d de %d"], x.rank, x.max), x.rank >= x.max and x.max < 300 and "aviso" or "neutro" } }
+			-- (1.5.5, PL20: con tu tope lleno, cómo se aprende el rango que sigue)
+			local tope = x.rank < 300 and x.rank >= x.max and As.TextoTope(As.TopeOficio(linea)) or nil
 			local texto = x.rank >= 300 and L["Al máximo: ya no hay más que subir."]
+				or tope
 				or (x.rank >= x.max and format(L["Llegaste a tu tope (%d): toca ir con el instructor."], x.max))
 				or L["Qué hacer en tu tramo, cuántas, tus materiales y a dónde ir."]
 			out[#out + 1] = { icono = "ic-oficios", tono = "aviso", titulo = format(L["Guía de %s"], Og.Nombre(linea)), texto = texto, insignias = ins,
@@ -201,6 +292,7 @@ local function opciones(camino)
 	end
 	return out
 end
+As.Opciones = opciones -- (1.5.5: para el banco)
 
 local function construir()
 	v = K.Ventana({ nombre = "AlfaAsistente", titulo = L["¿Qué quieres hacer?"], subtitulo = L["Dos clics y Alfa te lleva"], icono = "ic-lobo", ancho = 780, alto = 600 })

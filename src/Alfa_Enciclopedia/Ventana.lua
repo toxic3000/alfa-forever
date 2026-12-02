@@ -163,6 +163,7 @@ end
 -- La ficha: sus bloques se crean una vez y se reutilizan
 ---------------------------------------------------------------------------
 local B = {}
+V.Bloques = function() return B end -- (para el banco)
 
 -- Cabecera: ícono (del objeto, con el borde de su calidad, o de Alfa),
 -- sobretítulo, nombre, línea de datos, insignias y "Volver".
@@ -573,6 +574,10 @@ local function bloqueSeccion(pila)
 	K.ConInfo(b.Plegar, nil, L["Clic: plegar o abrir esta sección."])
 	b.filas = {}
 	b.Mas = K.Texto(b, "pequeno", "textoTenue")
+	-- 1.5.5 (H2): «y N más» que se despliega (una sección que trae solo las primeras: s.ocultas,
+	-- s.alMas; los comerciantes más cercanos de un objeto que venden muchos).
+	b.MasBoton = K.Boton(b, "", nil, { tipo = "fantasma", tam = "chico" })
+	b.MasBoton:Hide()
 	function b:Set(s, clave)
 		self.alfaS, self.alfaClave = s, clave
 		local plegada = s.clave ~= nil and plegadas()[s.clave] and true or false
@@ -580,14 +585,24 @@ local function bloqueSeccion(pila)
 		K.SetIcono(self.Flecha, plegada and "chevron-right" or "chevron-down", "textoSuave")
 		local abierta = est.abiertas[clave] and true or false
 		local n = #s.filas
-		local tope = plegada and 0 or (abierta and EXPANDIDAS or VISIBLES)
+		local ocultas = (not plegada and type(s.alMas) == "function") and (tonumber(s.ocultas) or 0) or 0
+		local vis = tonumber(s.visibles) or VISIBLES
+		local tope = plegada and 0 or (abierta and EXPANDIDAS or vis)
+		local function verTodas()
+			if ocultas > 0 then
+				-- (las que faltan se arman ahora: la ficha se rehace con todas, abierta)
+				pcall(s.alMas)
+				est.abiertas[clave] = true
+				if rehacerFichaActual then rehacerFichaActual() end
+				return
+			end
+			est.abiertas[clave] = not est.abiertas[clave] or nil
+			self:Set(s, clave)
+			ui.lf:RehacerFicha()
+		end
 		local enlace
-		if n > VISIBLES and not plegada then
-			enlace = { texto = abierta and L["Ver menos"] or format(L["Ver todas (%d)"], n), alClic = function()
-				est.abiertas[clave] = not est.abiertas[clave] or nil
-				self:Set(s, clave)
-				ui.lf:RehacerFicha()
-			end }
+		if (n > vis or ocultas > 0) and not plegada then
+			enlace = { texto = (abierta and ocultas == 0) and L["Ver menos"] or format(L["Ver todas (%d)"], n + ocultas), alClic = verTodas }
 		end
 		self.Seccion:Set(s.titulo, { cuenta = s.cuenta or n, enlace = enlace })
 		local m = min(n, tope)
@@ -599,7 +614,15 @@ local function bloqueSeccion(pila)
 		end
 		for i = m + 1, #self.filas do self.filas[i]:Hide() self.filas[i].dato = nil end
 		self.alfaN = m
-		K.Escribir(self.Mas, n > m and abierta and format(L["y %d más"], n - m) or "")
+		if ocultas > 0 then
+			K.Escribir(self.Mas, "")
+			self.MasBoton:SetTexto(format(L["y %d más"], n - m + ocultas))
+			self.MasBoton.alClic = verTodas
+			self.MasBoton:Show()
+		else
+			self.MasBoton:Hide()
+			K.Escribir(self.Mas, n > m and abierta and format(L["y %d más"], n - m) or "")
+		end
 		self.Plegar:SetWidth(30 + math.min(260, K.AnchoTexto(self.Seccion.Titulo) + 40))
 	end
 	function b:Acomodar(w)
@@ -613,7 +636,11 @@ local function bloqueSeccion(pila)
 			r:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -y)
 			y = y + r:Acomodar(w) + 2
 		end
-		if (self.Mas:GetText() or "") ~= "" then
+		if self.MasBoton:IsShown() then
+			self.MasBoton:ClearAllPoints()
+			self.MasBoton:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -(y + 2))
+			y = y + K.num(self.MasBoton:GetHeight(), 22) + 4
+		elseif (self.Mas:GetText() or "") ~= "" then
 			self.Mas:ClearAllPoints()
 			self.Mas:SetPoint("TOPLEFT", self, "TOPLEFT", 4, -(y + 4))
 			y = y + 22

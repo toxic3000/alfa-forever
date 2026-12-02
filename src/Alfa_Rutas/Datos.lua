@@ -378,8 +378,7 @@ function BD.Altura(kind, id, p)
 	local mejor, dm
 	for _, s in ipairs(r.spawns) do
 		if s.z and s.map == p.map then
-			local d = M.LineaRecta(p, s)
-			d = d and d * 7 -- (segundos a pie -> yardas)
+			local d = M.Yardas(p, s) -- (1.5.5: las yardas de verdad; antes segundos × 7)
 			if d and d <= ALTURA_YD and (not dm or d < dm) then mejor, dm = s.z, d end
 		end
 	end
@@ -552,7 +551,10 @@ function BD.EnMapa(p)
 end
 
 -- Yardas en línea recta entre dos puntos (otro continente: muy lejos) | nil.
+-- (1.5.5, NAV11: las yardas de verdad; antes los segundos de M.LineaRecta × 7)
+BD.MUY_LEJOS = 25200
 function BD.Distancia(a, b)
-	local t = M.LineaRecta(a, b)
-	return t and t * 7 or nil
+	local yd, otro = M.Yardas(a, b)
+	if otro then return BD.MUY_LEJOS end
+	return yd
 end

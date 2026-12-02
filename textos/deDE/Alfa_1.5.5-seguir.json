@@ -1,0 +1,5 @@
+{
+  "Camino a pie: derecho, mientras se calcula.": "Fußweg: geradeaus, solange er berechnet wird.",
+  "Camino a pie: por el mapa a pie de Alfa.": "Fußweg: über Alfas Wanderkarte.",
+  "Camino a pie: por los caminos generales (el mapa a pie no halló paso desde aquí; lo vuelve a intentar al moverte).": "Fußweg: über die allgemeinen Wege (die Wanderkarte fand von hier keinen Durchgang; sie versucht es erneut, wenn du dich bewegst)."
+}

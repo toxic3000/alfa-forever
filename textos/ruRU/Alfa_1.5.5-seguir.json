@@ -1,0 +1,5 @@
+{
+  "Camino a pie: derecho, mientras se calcula.": "Пеший путь: напрямик, пока он рассчитывается.",
+  "Camino a pie: por el mapa a pie de Alfa.": "Пеший путь: по пешей карте Alfa.",
+  "Camino a pie: por los caminos generales (el mapa a pie no halló paso desde aquí; lo vuelve a intentar al moverte).": "Пеший путь: по общим дорогам (пешая карта не нашла прохода отсюда; она попробует снова, когда ты сдвинешься)."
+}

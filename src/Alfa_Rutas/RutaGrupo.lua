@@ -33,7 +33,7 @@ local L, K, N = M.L, M.K, M.N
 local RG = {}
 M.RutaGrupo = RG
 
-N.Fabrica(M.ID, { rutaGrupo = true, sugerirRutaGrupo = true })
+N.Fabrica(M.ID, { rutaGrupo = true, sugerirRutaGrupo = true, rutaGrupoMinimapa = true }) -- (1.5.5: el minimapa con su interruptor)
 
 local type, ipairs, pairs, tonumber, tostring, pcall = type, ipairs, pairs, tonumber, tostring, pcall
 local format, concat = string.format, table.concat
@@ -203,9 +203,12 @@ local function pinta()
 			if t.label and t.label ~= "" then tip:AddLine(t.label, K.Color("acento")) end
 			tip:AddLine(L["Tu flecha va al mismo lugar."], K.Color("textoTenue"))
 		end,
-	} }, { world = true, minimap = true, edge = false })
+	} }, { world = true, minimap = N.Ajuste(M.ID .. ".rutaGrupoMinimapa") ~= false, edge = false })
 end
 RG.Pintar = pinta
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta == M.ID .. ".rutaGrupoMinimapa" or ruta == M.ID or ruta == "" then pinta() end
+end)
 
 local function soltarFlecha()
 	local Nav = N.Viaje

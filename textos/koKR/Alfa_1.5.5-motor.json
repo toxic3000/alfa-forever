@@ -1,0 +1,9 @@
+{
+  "Tienes %d en el banco: sácalos antes de usarlos.": "은행에 %d개 있어요: 쓰기 전에 꺼내세요.",
+  "Aprende el rango %s de %s": "%s 등급 배우기 (%s)",
+  "Aprende la receta": "제조법 배우기",
+  "La flecha va a: %s": "화살표가 가리키는 곳: %s",
+  "Esto se pesca y aún no alcanzas sus aguas: la Enciclopedia te dice dónde y con cuánta Pesca.": "이건 낚시로 얻는데 아직 그 물에 닿지 못해요: 백과사전이 어디서, 낚시 숙련도가 얼마나 필요한지 알려줘요.",
+  "Se pesca: la flecha te lleva a un agua donde sale.": "낚시로 얻어요: 화살표가 낚이는 물로 안내해요.",
+  "Se pesca: la flecha te lleva a un agua donde sale (pide Pesca %d).": "낚시로 얻어요: 화살표가 낚이는 물로 안내해요 (낚시 %d 필요)."
+}

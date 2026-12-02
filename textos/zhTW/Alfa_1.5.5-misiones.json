@@ -1,0 +1,11 @@
+{
+  "Otra meta de este paso": "這一步的另一個目標",
+  "El lugar lo da el juego.": "這個地點由遊戲提供。",
+  "La ruta de tu compañero en el minimapa": "小地圖上的隊友路線",
+  "Cuando sigues la ruta de alguien de tu grupo, su destino sale también en el minimapa, no solo en los mapas.": "跟隨隊友的路線時，他的目的地也會顯示在小地圖上，而不只是在地圖上。",
+  "Guaridas en el minimapa": "小地圖上的巢穴",
+  "La misma marca de las guaridas también en el minimapa, cuando la zona queda a la vista.": "區域在視野內時，小地圖上也顯示同樣的巢穴標記。",
+  "Lo aprendes con habilidad %d y nivel %d leyendo un libro: la flecha te lleva a quien lo vende. Cómpralo y úsalo desde tus bolsas.": "技能 %d、等級 %d 時閱讀一本書即可學會：箭頭會帶你去賣書的人那裡。買下後在背包裡使用。",
+  "Ningún instructor enseña este rango: lo aprendes con una misión (habilidad %d y nivel %d). La flecha te lleva a quien la da; al entregarla, tu tope sube.": "沒有訓練師教這個等級：要透過一個任務學會（技能 %d、等級 %d）。箭頭會帶你去任務發布者那裡；交任務後你的上限就會提高。",
+  "No sé qué instructor enseña este rango (habilidad %d y nivel %d): pregúntale a un instructor de tu oficio en una capital, o busca su libro o su misión.": "我不知道哪位訓練師教這個等級（技能 %d、等級 %d）：去主城問問你這門專業的訓練師，或者找找對應的書或任務。"
+}

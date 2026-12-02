@@ -1,0 +1,14 @@
+{
+  "Llegaste a tu tope (%d): %s": "Вы упёрлись в предел (%d): %s",
+  "%s en su tope (%d): %s": "%s на пределе (%d): %s",
+  "aprende el rango %s con un instructor.": "изучите ранг «%s» у наставника.",
+  "el rango %s se aprende con un libro.": "ранг «%s» изучается по книге.",
+  "el rango %s se aprende con una misión.": "ранг «%s» изучается через задание.",
+  "quien enseña el rango %s está dentro de una mazmorra, en %s.": "тот, кто учит рангу «%s», находится в подземелье, в зоне %s.",
+  "el rango %s pide nivel %d.": "для ранга «%s» нужен %d уровень.",
+  "%d de %d, contando lo que ya hiciste con ellos": "%d из %d, считая то, что вы уже из них сделали",
+  "Te quedan ≈ %s a tu ritmo": "Осталось ≈ %s в твоём темпе",
+  "%s · luego %s": "%s · потом %s",
+  "la torre del zepelín": "башня дирижабля",
+  "el tranvía": "подземный поезд"
+}

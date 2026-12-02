@@ -77,6 +77,14 @@ patch 10); lo que no tenga, de CMaNGOS.
   (campo 10: botín de desuello en la plantilla). Solo números.
 1.5.4: campo 10 = 2 para una bestia de Forever aprendida que nadie ha desollado («por
   confirmar»; AlfaDatos.DesollablesPorConfirmar). Solo 1 es desollable.
+1.5.5 (H2, campos al final: ningún ESQUEMA cambia):
+  - recetas, campo 13: la habilidad que pide el instructor para enseñarla (reqskillvalue de
+    npc_trainer / npc_trainer_template; AlfaDatos.Receta(h).aprende).
+  - fuentes, campos 10-12: cuántos deja cada objeto del mundo, PNJ y contenedor cada vez que
+    sale (mincount/maxcount de su fila de botín) y, en las vetas y los bancos de peces, cuántas
+    veces se saquean (data4-data5 / data2-data3). Solo lo que no da 1.
+  - lo que vende cada comerciante en Forever (aprendido.json «vende», de tools/aprende.py) se
+    suma a «vende» y a las fuentes de cada objeto.
 """
 from __future__ import annotations
 
@@ -730,7 +738,11 @@ def armar_extra(v, cm, d) -> dict:
                         1 if sid in ensenan else 0, min((x[0] for x in ensenan.get(sid, {}).values()), default=0),
                         1 if sid in al_aprender else 0,
                         # y su recarga en segundos (la tela lunar, las transmutaciones: no sirven para subir)
-                        max(int(_c(s, "recoverytime") or 0), int(_c(s, "categoryrecoverytime") or 0)) // 1000)
+                        max(int(_c(s, "recoverytime") or 0), int(_c(s, "categoryrecoverytime") or 0)) // 1000,
+                        # 1.5.5 (H2, campo 13): la habilidad que pide el instructor para enseñarla
+                        # (reqskillvalue de npc_trainer; la más baja si varios la enseñan; 0: no la enseña
+                        # un instructor o no pide nada). Campo al final: ESQUEMA_OBJETOS no cambia.
+                        min((x[1] for x in ensenan.get(sid, {}).values() if x[1] > 0), default=0))
     out["recetas"] = recetas
 
     # --- botín de los contenedores y de la pesca -------------------------------
@@ -740,6 +752,9 @@ def armar_extra(v, cm, d) -> dict:
             ref[r["entry"]].append(r)
         break  # (las referencias de la base que manda)
 
+    # 1.5.5 (H2): cuántos deja cada fila que sale (mincount..maxcount), por tabla y botín.
+    cuantos_t = {}
+
     def tabla(nombre):
         por = defaultdict(list)
         for c in bases:
@@ -747,7 +762,13 @@ def armar_extra(v, cm, d) -> dict:
                 for r in filas(c, nombre):
                     por[r["entry"]].append(r)
                 break
-        return {e: probabilidades_botin(rs, ref) for e, rs in por.items()}
+        cq = cuantos_t.setdefault(nombre, {})
+        out = {}
+        for e, rs in por.items():
+            q = {}
+            out[e] = probabilidades_botin(rs, ref, q)
+            cq[e] = q
+        return out
 
     dentro = tabla("item_loot_template")
     pesca_t = tabla("fishing_loot_template")
@@ -757,24 +778,55 @@ def armar_extra(v, cm, d) -> dict:
             for r in filas(c, "skill_fishing_base_level"):
                 nivel_pesca[r["entry"]] = int(r["skill"])
             break
-    out["pesca"] = {a: (nivel_pesca.get(a, 0), sorted(((i, round(abs(p), 1)) for i, p in t.items() if i in it and abs(p) >= 0.1),
-                                                      key=lambda x: (-x[1], x[0]))[:30])
+    # 1.5.5 (PL3): la Pesca que pide un área es la suya o, si no tiene (0), la de su zona
+    # (así lo decide el servidor: primero el área, luego la zona); y cada área lleva su zona
+    # (area_template.zone_id: el área de la zona que la contiene; la zona misma, 0) para que
+    # el juego le ponga nombre y mapa. -> {área: (nivel, [(objeto, %), ...], zona)}
+    zona_de = {}
+    for c in bases:
+        if "area_template" in hay[c]:
+            for r in filas(c, "area_template"):
+                z = int(r.get("zone_id") or 0)
+                zona_de[int(r["entry"])] = z if z > 0 else 0
+            break
+    def nivel_de(a):
+        n = nivel_pesca.get(a, 0)
+        if not n and zona_de.get(a):
+            n = nivel_pesca.get(zona_de[a], 0)
+        return n
+    out["pesca"] = {a: (nivel_de(a), sorted(((i, round(abs(p), 1)) for i, p in t.items() if i in it and abs(p) >= 0.1),
+                                            key=lambda x: (-x[1], x[0]))[:30], zona_de.get(a, 0))
                     for a, t in pesca_t.items() if a > 0 and t}
 
     # --- fuentes de cada objeto ------------------------------------------------
     rec = defaultdict(lambda: {"pnj": {}, "obj": {}, "vende": set(), "mision": set(), "elegir": set(), "dentro": {},
-                               "fabrica": set(), "pesca": {}})
+                               "fabrica": set(), "pesca": {}, "pnjc": {}, "objc": {}, "dentroc": {}})
     for item, r in d.get("objetos", {}).items():
         pass  # (las de misión ya vienen enteras en «objetos»: aquí se arman todas otra vez)
     # quién lo suelta: el botín de cada plantilla de PNJ (con su % mejor)
     cl = tabla("creature_loot_template")
     gl = tabla("gameobject_loot_template")
+    clc = cuantos_t.get("creature_loot_template", {})
+    glc = cuantos_t.get("gameobject_loot_template", {})
+
+    def aperturas(r) -> tuple:
+        """1.5.5 (H2): cuántas veces se saquea un nodo antes de irse. Una veta (cofre, tipo 3)
+        con data4 < data5 se mina de data4 a data5 veces (así lo hace el servidor: las vetas
+        clásicas, 2 a 4); un banco de peces (tipo 25), de data2 a data3 lances. Lo demás, 1."""
+        a, b = (int(r.get("data4") or 0), int(r.get("data5") or 0)) if r.get("type") == 3 else \
+            (int(r.get("data2") or 0), int(r.get("data3") or 0))
+        if r.get("type") == 3 and not (0 < a < b):
+            return 1, 1
+        if a <= 0 or b < a:
+            return 1, 1
+        return a, b
     for e, r in ct.items():
         lid = r.get("loot_id") or r.get("lootid") or 0
         for item, p in cl.get(lid, {}).items():
             p = abs(p)
             if p > rec[item]["pnj"].get(e, 0):
                 rec[item]["pnj"][e] = p
+                rec[item]["pnjc"][e] = clc.get(lid, {}).get(item, (1, 1))
     for e, r in gt.items():
         lid = r.get("data1") or 0
         if r.get("type") in (3, 25) and lid:
@@ -782,6 +834,7 @@ def armar_extra(v, cm, d) -> dict:
                 p = abs(p)
                 if p > rec[item]["obj"].get(e, 0):
                     rec[item]["obj"][e] = p
+                    rec[item]["objc"][e] = glc.get(lid, {}).get(item, (1, 1)) + aperturas(r)
     for e, t in d.get("vende", {}).items():
         for item, _ in t:
             rec[item]["vende"].add(e)
@@ -792,15 +845,17 @@ def armar_extra(v, cm, d) -> dict:
         ee = m.get("elegir", [])
         for k in range(0, len(ee), 2):
             rec[ee[k]]["elegir"].add(q)
+    dc = cuantos_t.get("item_loot_template", {})
     for caja, t in dentro.items():
         for item, p in t.items():
             p = abs(p)
             if p > rec[item]["dentro"].get(caja, 0):
                 rec[item]["dentro"][caja] = p
+                rec[item]["dentroc"][caja] = dc.get(caja, {}).get(item, (1, 1))
     for sid, r in recetas.items():
         if r[0] > 0:  # (un encantamiento no fabrica ningún objeto)
             rec[r[0]]["fabrica"].add(sid)
-    for a, (_, l) in out["pesca"].items():
+    for a, (_, l, _) in out["pesca"].items():
         for item, p in l:
             rec[item]["pesca"][a] = p
     fuentes = {}
@@ -814,15 +869,32 @@ def armar_extra(v, cm, d) -> dict:
                                                       (ct[e].get("level_max") or ct[e].get("maxlevel") or 0)) if e in ct and lv]
             mundo = f"{min(niveles)},{max(niveles)}" if niveles else "1,60"
             pnj = []
+        # 1.5.5 (NAV1/PL6): los comerciantes van TODOS (antes, los 15 de id más bajo: el agua
+        # tiene 192 y el más cercano a Casco Antiguo quedaba fuera; ~28 KB más en el paquete) y
+        # las áreas de pesca también (la más cercana con tu Pesca puede no estar entre las 15 de
+        # más %). Los que lo sueltan, cofres y contenedores siguen con tope: los 15 más probables.
+        pnj_l = [(e, round(p, 2)) for e, p in pnj[:FUENTES_TOPE]]
+        obj_l = sorted(((e, round(p, 2)) for e, p in f["obj"].items()), key=lambda x: (-x[1], x[0]))[:FUENTES_TOPE]
+        den_l = sorted(((e, round(p, 2)) for e, p in f["dentro"].items()), key=lambda x: (-x[1], x[0]))[:FUENTES_TOPE]
+        # 1.5.5 (H2, campos 10-12, al final: un lector viejo no los mira): cuántos deja cada fuente de
+        # las de arriba cada vez que sale, solo las que no dan 1 (lo de siempre). Objetos del mundo:
+        # id,mín,máx,aperturas mín,aperturas máx (una veta se mina de 2 a 4 veces); PNJ y contenedores:
+        # id,mín,máx.
+        objc = [(e,) + f["objc"].get(e, (1, 1, 1, 1)) for e, _ in obj_l]
+        pnjc = [(e,) + f["pnjc"].get(e, (1, 1)) for e, _ in pnj_l]
+        denc = [(e,) + f["dentroc"].get(e, (1, 1)) for e, _ in den_l]
         fuentes[item] = (
-            ",".join(f"{e},{p:g}" for e, p in ((e, round(p, 2)) for e, p in pnj[:FUENTES_TOPE])),
-            ",".join(f"{e},{p:g}" for e, p in sorted(((e, round(p, 2)) for e, p in f["obj"].items()), key=lambda x: (-x[1], x[0]))[:FUENTES_TOPE]),
-            ",".join(map(str, sorted(f["vende"])[:FUENTES_TOPE])),
+            ",".join(f"{e},{p:g}" for e, p in pnj_l),
+            ",".join(f"{e},{p:g}" for e, p in obj_l),
+            ",".join(map(str, sorted(f["vende"]))),
             ",".join(map(str, sorted(f["mision"]))), ",".join(map(str, sorted(f["elegir"]))),
-            ",".join(f"{e},{p:g}" for e, p in sorted(((e, round(p, 2)) for e, p in f["dentro"].items()), key=lambda x: (-x[1], x[0]))[:FUENTES_TOPE]),
+            ",".join(f"{e},{p:g}" for e, p in den_l),
             ",".join(map(str, sorted(f["fabrica"]))),
-            ",".join(f"{a},{p:g}" for a, p in sorted(f["pesca"].items(), key=lambda x: (-x[1], x[0]))[:FUENTES_TOPE]),
-            mundo)
+            ",".join(f"{a},{p:g}" for a, p in sorted(f["pesca"].items(), key=lambda x: (-x[1], x[0]))),
+            mundo,
+            ",".join(",".join(map(str, x)) for x in objc if x[1:] != (1, 1, 1, 1)),
+            ",".join(",".join(map(str, x)) for x in pnjc if x[1:] != (1, 1)),
+            ",".join(",".join(map(str, x)) for x in denc if x[1:] != (1, 1)))
     out["fuentes"] = {i: t for i, t in fuentes.items() if any(t)}
 
     # --- objetos del mundo: tipo y clase ---------------------------------------
@@ -985,11 +1057,19 @@ def veces(p: float, n) -> float:
     return 100 * (1 - (1 - p) ** n)
 
 
-def probabilidades_botin(filas_, ref) -> dict:
+def _cuantos(r) -> tuple:
+    """1.5.5 (H2): cuántos deja una fila de botín cada vez que sale (mincount..maxcount, 1 como poco)."""
+    a = max(1, int(r.get("mincountorref") or 1))
+    return a, max(a, int(r.get("maxcount") or a))
+
+
+def probabilidades_botin(filas_, ref, cuantos: dict | None = None) -> dict:
     """{objeto: %} de un pedazo de tabla de botín: directo y por referencias (un nivel).
     Con los grupos (_probabilidades) y, en una referencia, su `maxcount` = cuántas veces
     se tira la tabla referida (el servidor tira la fila una vez y luego la referencia
-    maxcount veces). El % negativo = de misión (solo en lo directo). El mejor por objeto."""
+    maxcount veces). El % negativo = de misión (solo en lo directo). El mejor por objeto.
+    1.5.5 (H2): con `cuantos` (un dict), anota ahí {objeto: (mín, máx)}: cuántos deja la fila
+    que dio ese mejor % cada vez que sale (en una referencia, los de su fila referida)."""
     mejor = {}
     for r, ch in _probabilidades(filas_):
         mc = r["mincountorref"] or 0
@@ -999,11 +1079,15 @@ def probabilidades_botin(filas_, ref) -> dict:
                 i = s["item"]
                 if p > abs(mejor.get(i, 0)):
                     mejor[i] = p
+                    if cuantos is not None:
+                        cuantos[i] = _cuantos(s)
         else:
             i = r["item"]
             p = -ch if (r["chanceorquestchance"] or 0) < 0 else ch
             if abs(p) >= abs(mejor.get(i, 0)):
                 mejor[i] = p
+                if cuantos is not None:
+                    cuantos[i] = _cuantos(r)
     return mejor
 
 
@@ -1125,7 +1209,8 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
     docs/notas-1.4.7/b.md) a lo de las bases. Las bases mandan: lo aprendido entra
     donde ellas no tienen nada (misión, PNJ, objeto o campo vacío) y, en PNJ y
     objetos del mundo, los lugares a más de RADIO de todos los conocidos (Forever
-    movió o agregó). -> cuántos de cada cosa entraron."""
+    movió o agregó). 1.5.5: un PNJ de un solo lugar en las bases que en Forever está
+    en otro se queda solo con el de Forever (el juego gana). -> cuántos de cada cosa entraron."""
     cuenta = defaultdict(int)
     if not ruta.exists():
         return dict(cuenta)
@@ -1169,6 +1254,12 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
             ya = d[clave].setdefault(i, [])
             if not ya:
                 cuenta[f"{clave} nuevos"] += 1
+            # 1.5.5 (lo del juego gana): un PNJ que las bases ponen en UN solo lugar y en Forever
+            # está en otro (a más de RADIO): Forever lo movió; su lugar de las bases se va.
+            elif clave == "pnj" and len(ya) == 1 and all(m != ya[0][0] or math.hypot(x - ya[0][1], y - ya[0][2]) > RADIO
+                                                         for m, x, y in pts):
+                ya.clear()
+                cuenta["pnj movidos en Forever"] += 1
             for m, x, y in pts:
                 if not any(m == m2 and math.hypot(x - x2, y - y2) <= RADIO for m2, x2, y2 in ya):
                     ya.append((m, x, y))
@@ -1201,11 +1292,16 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
         if not (n1 and n2 and 1 <= n1 <= n2 <= 255) or not 0 <= rango <= 4:
             continue
         tipo = tipo if tipo and 1 <= tipo <= 15 else None
-        desuella = 1 if _entero(c.get("desollable")) == 1 else (2 if tipo == 1 else 0)
+        # 1.5.5: «desollable»: 0 (nadie la pudo desollar y a alguien el juego le dijo que no
+        # se deja) -> 0, aunque sea bestia: sale de la caza.
+        d_ = _entero(c.get("desollable"))
+        desuella = 1 if d_ == 1 else (0 if d_ == 0 else (2 if tipo == 1 else 0))
         info[i] = (rango, n1, n2, 0, None, None, 0, None, tipo, desuella)
         cuenta["criaturas"] += 1
         if desuella == 2:
             cuenta["bestias por confirmar"] += 1
+        elif d_ == 0 and tipo == 1:
+            cuenta["bestias que no se desuellan"] += 1
     for s, r in (a.get("objetos") or {}).items():
         i = _entero(s)
         if not i or i <= 0 or not isinstance(r, dict):
@@ -1228,6 +1324,28 @@ def sumar_aprendido(d: dict, ruta: pathlib.Path = APRENDIDO) -> dict:
             if e and e > 0 and e not in base["vende"]:
                 base["vende"] = sorted(set(base["vende"]) | {e})
                 cuenta["comerciantes"] += 1
+    # 1.5.5 (H2): lo que vende cada comerciante en Forever (Alfa_Nucleo/Aprende.lua lo anota al abrir
+    # su ventana: solo los ids de los objetos, sin precios ni existencias; tools/aprende.py lo junta
+    # en «vende»: { "<pnj>": [objeto, ...] }). Se suma a lo de las bases (nunca quita): entra en
+    # «vende» (por comerciante, maxcount 0 = no se sabe) y en «objetos» (los de misión), y armar_extra
+    # lo lleva a las fuentes de cada objeto (AlfaDatos.FuentesDe(item).vende, AD.VendedoresDe).
+    tienda = d.setdefault("vende", {})
+    for s, l in (a.get("vende") or {}).items():
+        e = _entero(s)
+        if not e or e <= 0 or not isinstance(l, list):
+            continue
+        ya = {i for i, _ in tienda.get(e, ())}
+        nuevos = [i for i in (_entero(x) for x in l) if i and i > 0 and i not in ya]
+        if not nuevos:
+            continue
+        if e not in tienda:
+            cuenta["comerciantes de Forever"] += 1
+        tienda[e] = sorted(list(tienda.get(e, ())) + [(i, 0) for i in set(nuevos)])
+        cuenta["objetos que venden en Forever"] += len(set(nuevos))
+        for i in set(nuevos):
+            o = d["objetos"].get(i)
+            if o is not None and e not in o["vende"]:
+                o["vende"] = sorted(set(o["vende"]) | {e})
     return dict(cuenta)
 
 
@@ -1704,13 +1822,15 @@ def escribir_extra(dest, cab, extra):
     # mazmorras: tipo (1 mazmorra, 2 banda);nivel mín;nivel máx;jugadores;entradas
     #   (mapa,x,y,z,nivel que pide|...: los areatrigger que llevan adentro, en el mundo);
     #   jefes (orden:encuentro:PNJ que lo cierra,...);misiones;áreas de la instancia
-    # pesca (R31): área -> nivel de Pesca;objeto,%,objeto,%...
+    # pesca (R31): área -> nivel de Pesca;objeto,%,objeto,%...;zona (1.5.5: el nivel ya es el de su
+    #   zona si el área no trae; zona = el área de la zona que la contiene, vacío si es la zona misma)
     # pools (C21): pool -> cuántos a la vez;ref,ref,... (PNJ > 0, objeto del mundo < 0)
     # obj_info: objeto del mundo -> tipo del juego;clase (1 cofre, 2 hierba, 3 mineral,
     #   4 banco de peces, 5 de misión, 6 buzón)
     texto = cab
     texto += 'D.Agregar("mazmorras", [[\n' + _lineas(extra["mazmorras"], _campos) + "\n]])\n"
-    texto += 'D.Agregar("pesca", [[\n' + _lineas(extra["pesca"], lambda v: f"{v[0] or ''};" + lista(x for par in v[1] for x in (par[0], f"{par[1]:g}"))) + "\n]])\n"
+    texto += 'D.Agregar("pesca", [[\n' + _lineas(extra["pesca"], lambda v: (f"{v[0] or ''};" + lista(x for par in v[1] for x in (par[0], f"{par[1]:g}"))
+                                                                          + (f";{v[2]}" if len(v) > 2 and v[2] else ""))) + "\n]])\n"
     texto += 'D.Agregar("pools", [[\n' + _lineas(extra["pools"], lambda v: f"{v[0]};" + lista(v[1])) + "\n]])\n"
     texto += 'D.Agregar("obj_info", [[\n' + _lineas(extra["obj_info"], _campos) + "\n]])\n"
     escribir(dest / "Mazmorras.lua", texto)
@@ -1732,9 +1852,12 @@ def escribir_extra(dest, cab, extra):
     escribir(o / "Catalogo.lua", cab_o + f'D.Agregar("esquema_objetos", "{ESQUEMA_OBJETOS}")\n'
              + 'D.Agregar("catalogo", [[\n' + _lineas(extra["catalogo"], cat) + "\n]])\n")
     # fuentes: PNJ (id,%,...);objetos del mundo (id,%,...);comerciantes;misiones que lo dan;
-    #   a elegir;dentro de (objeto,%,...);recetas (hechizo,...);pesca (área,%,...);botín del mundo (nivel mín,máx)
+    #   a elegir;dentro de (objeto,%,...);recetas (hechizo,...);pesca (área,%,...);botín del mundo (nivel mín,máx);
+    #   1.5.5 (H2): cuántos deja cada objeto del mundo (id,mín,máx,aperturas mín,aperturas máx,...);
+    #   cada PNJ (id,mín,máx,...);cada contenedor (id,mín,máx,...) (solo los que no dan 1)
     # recetas: objeto;cuántos;oficio;rango para aprender;amarillo;gris;reactivos (objeto,n,...);objeto que la enseña;
-    #   la enseña un instructor (1);lo que cobra (cobre);la sabes al aprender el oficio (1);recarga (s)
+    #   la enseña un instructor (1);lo que cobra (cobre);la sabes al aprender el oficio (1);recarga (s);
+    #   1.5.5 (H2): la habilidad que pide el instructor para enseñarla (reqskillvalue)
     # oficios (1.5.0): línea de oficio -> instructores de Aprendiz;de Oficial;de Experto;de Artesano
     #   (PNJ,...);el objeto que enseña cada rango (los libros de Cocina, Primeros auxilios, Pesca)
     escribir(o / "Fuentes.lua", cab_o + 'D.Agregar("fuentes", [[\n' + _lineas(extra["fuentes"], lambda v: ";".join(v).rstrip(";")) + "\n]])\n"

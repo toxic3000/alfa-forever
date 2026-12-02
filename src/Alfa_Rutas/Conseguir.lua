@@ -339,7 +339,8 @@ end
 -- De dónde sale lo que no se fabrica
 ---------------------------------------------------------------------------
 
--- -> tipo ("juntar" | "comprar" | "conseguir"), como ("recoleccion" | "cuero" | "tela" | "vendedor" | "subasta" | "botin")
+-- -> tipo ("juntar" | "comprar" | "conseguir"), como ("recoleccion" | "cuero" | "tela" | "vendedor" | "pesca" | "subasta" | "botin")
+-- 1.5.5 (PL3): lo que se pesca, «pesca» (antes un salmón salía «de botín o en la subasta»).
 function Cs.Como(id)
 	local R = AR()
 	if R and type(R.GruposDe) == "function" then
@@ -349,9 +350,119 @@ function Cs.Como(id)
 	if D.ES_CUERO[id] then return "juntar", "cuero" end
 	if D.TELA[id] then return "juntar", "tela" end
 	if Cs.Indice().vende[id] or Cs.PrecioComerciante(id) then return "comprar", "vendedor" end
+	if Cs.Pesca(id) then return "juntar", "pesca" end
 	if Cs.Precio(id) then return "comprar", "subasta" end
 	return "conseguir", "botin"
 end
+
+-- 1.5.5 (PL3): dónde se pesca y si tu Pesca llega (OficiosGuia.PescaDe). -> info | nil
+function Cs.Pesca(id)
+	if enCombate() then return nil end
+	local Ofi = Of()
+	local Dt = Ofi and Ofi.DatosAlfa and Ofi.DatosAlfa()
+	if not (Dt and Ofi.PescaDe) then return nil end
+	return Ofi.PescaDe(Dt, tonumber(id), (Ofi.Habilidad(Ofi.PESCA)) or 0)
+end
+
+---------------------------------------------------------------------------
+-- 1.5.5 (PL8): cuánto rinde juntar ESE objeto (antes: «cada nodo es de lo que
+-- buscas y da 2», y salía «3 lotos negros: 2 nodos, 2 min»). Por cada grupo de
+-- nodos que lo da, su % en ese nodo (los datos de Alfa: FuentesDe(item).obj) y
+-- cuántos de esos nodos hay vivos en la zona entre todos los de su tipo (lo
+-- esperado vivo de Recolección: AlfaRecoleccion.Zonas); con tu ritmo (segundos por
+-- nodo de ese tipo). Con Recolección (1.5.5, equipo E: AlfaRecoleccion.RitmoDe, los
+-- objetos por nodo en la ruta de ESE nodo), cuántos nodos y por nodo son los suyos; el
+-- tiempo, el más lento de los dos (su ruta pasa por los lugares del loto, pero un loto
+-- negro vivo hay uno o dos por zona: no sale uno cada minuto).
+--   Cs.RitmoObjeto(item, zona?) -> { seg (por objeto), porNodo (de los suyos),
+--     nodosHora (de los suyos), parte (de los nodos de la zona, los que lo dan),
+--     zona, tuyo } | nil
+--   Cs.SegPorObjeto(item) -> segundos por objeto | nil
+---------------------------------------------------------------------------
+Cs.NODOS_HORA_MIN = 2  -- «Junta y vende» no ofrece lo que no llega a esto por hora
+Cs.CACHE_RITMO = 300   -- segundos que vale lo vivo por zona
+
+local vivos, ritmos = {}, {} -- clave/tipo -> { t, porMapa } ; item -> { t, r }
+local function vivoPorZona(clave, claves)
+	local c = vivos[clave]
+	if c and ahora() - c.t < Cs.CACHE_RITMO then return c.porMapa end
+	local R = AR()
+	local porMapa = {}
+	if R and type(R.Zonas) == "function" and #claves > 0 then
+		local zs = llamar(R.Zonas, { claves = claves, actual = -1, pos = { -1 } })
+		for _, z in ipairs(type(zs) == "table" and zs or {}) do
+			if z.mapa then porMapa[z.mapa] = tonumber(z.efectivo) or tonumber(z.puntos) or 0 end
+		end
+	end
+	vivos[clave] = { t = ahora(), porMapa = porMapa }
+	return porMapa
+end
+
+function Cs.RitmoObjeto(item, zona)
+	item = tonumber(item)
+	if not item or enCombate() then return nil end
+	local R = AR()
+	local c = ritmos[item]
+	if c and not zona and ahora() - c.t < Cs.CACHE_RITMO then return c.r end
+	local tipo = Cs.TipoNodo(item)
+	local Dr = R and type(R.Datos) == "function" and llamar(R.Datos) or nil
+	local Ofi = Of()
+	local Dt = Ofi and Ofi.DatosAlfa and Ofi.DatosAlfa()
+	if not (tipo and Dr and type(Dr.grupos) == "table") then return nil end
+	local seg, por, tuyo = Cs.Ritmo(tipo)
+	local pctDe = {}
+	local f = Dt and Dt.FuentesDe and llamar(Dt.FuentesDe, item)
+	for _, x in ipairs(type(f) == "table" and f.obj or {}) do pctDe[x.id] = max(pctDe[x.id] or 0, tonumber(x.pct) or 0) end
+	local todas, grupos = {}, {}
+	for _, gr in ipairs(Dr.grupos) do
+		if gr.tipo == tipo and type(gr.niveles) == "table" then
+			todas[#todas + 1] = gr.clave
+			local p = 0
+			for _, oid in ipairs(gr.ids or {}) do p = max(p, pctDe[oid] or 0) end
+			if p <= 0 and gr.item == item then p = 100 end
+			if p > 0 then grupos[#grupos + 1] = { clave = gr.clave, pct = min(100, p) } end
+		end
+	end
+	if #grupos == 0 then return nil end
+	local total = vivoPorZona("tipo:" .. tipo, todas)
+	-- Por zona: objetos por nodo que juntas ahí (de cualquier nodo de su tipo) y nodos suyos.
+	local objZ, suyosZ, cuentaZ = {}, {}, {}
+	for _, g in ipairs(grupos) do
+		local cuenta = (g.pct >= 50 and por) or 1
+		for mapa, n in pairs(vivoPorZona("g:" .. g.clave, { g.clave })) do
+			local t = total[mapa]
+			if t and t > 0 and n > 0 then
+				objZ[mapa] = (objZ[mapa] or 0) + n * g.pct / 100 * cuenta / t
+				suyosZ[mapa] = (suyosZ[mapa] or 0) + n / t
+				cuentaZ[mapa] = max(cuentaZ[mapa] or 0, g.pct / 100 * cuenta)
+			end
+		end
+	end
+	local mapa = zona and objZ[zona] and zona or nil
+	if not mapa then
+		for m, v in pairs(objZ) do if not mapa or v > objZ[mapa] or (v == objZ[mapa] and m < mapa) then mapa = m end end
+	end
+	if not mapa or (objZ[mapa] or 0) <= 0 then return nil end
+	local nodosHora = 3600 / max(1, seg)
+	local r = { seg = seg / objZ[mapa], porNodo = cuentaZ[mapa], nodosHora = nodosHora * min(1, suyosZ[mapa]),
+		parte = min(1, suyosZ[mapa]), zona = mapa, tuyo = tuyo }
+	local e = R and type(R.RitmoDe) == "function" and llamar(R.RitmoDe, item) or nil
+	if type(e) == "table" and tonumber(e.porNodo) and e.porNodo > 0 then
+		local segE = (tonumber(e.segPorNodo) or seg) / e.porNodo
+		r.porNodo, r.tuyo = e.porNodo, e.tuyo or tuyo
+		r.nodosPara = e.nodosPara
+		if segE > r.seg then r.seg = segE end
+		r.nodosHora = 3600 / r.seg / r.porNodo
+	end
+	if not zona then ritmos[item] = { t = ahora(), r = r } end
+	return r
+end
+
+function Cs.SegPorObjeto(item)
+	local r = Cs.RitmoObjeto(item)
+	return r and r.seg or nil
+end
+function Cs.OlvidarRitmos() vivos, ritmos = {}, {} end
 
 -- Las opciones de Recolección para ese material, en caché por tu zona.
 local donde = {}
@@ -741,18 +852,37 @@ function Cs.TextoPaso(p)
 		for i = 1, min(2, #ops) do partes[#partes + 1] = "\n• " .. format(L["%s: %s"], ops[i].titulo, ops[i].texto) end
 		if #ops > 0 then partes[#partes + 1] = "\n" end
 		-- 1.4.5 (plan 13): con tu ritmo de verdad (nodos por hora de tus sesiones, por tipo).
-		local seg, por, tuyo, porHora = Cs.Ritmo(Cs.TipoNodo(p.item))
+		local seg, por, tuyo, porHora = Cs.Ritmo(Cs.TipoNodo(p.item), p.item)
 		local nodos = ceil(p.falta / por)
-		local dura = N.Duracion and N.Duracion(nodos * seg, true) or (ceil(nodos * seg / 60) .. " min")
+		local total = nodos * seg
+		-- 1.5.5 (PL8): por lo que de verdad da ESE objeto en la zona (un loto negro no sale
+		-- de cada hierba que encuentras): sus nodos, su % y lo que tardas en dar con ellos.
+		local ro = Cs.RitmoObjeto(p.item, ops[1] and ops[1].zona or nil)
+		if ro then
+			nodos = max(1, ceil(p.falta / max(0.01, ro.porNodo or 1) - 0.001))
+			total = p.falta * ro.seg
+			porHora = ro.nodosHora and floor(ro.nodosHora + 0.5) or porHora
+		end
+		local dura = N.Duracion and N.Duracion(total, true) or (ceil(total / 60) .. " min")
 		if tuyo and porHora then
 			partes[#partes + 1] = format(L["Unos %s nodos (≈ %s a tu ritmo: %s nodos por hora)."], N.Numero(nodos), dura, N.Numero(porHora))
 		else
 			partes[#partes + 1] = format(L["Unos %s nodos (≈ %s)."], N.Numero(nodos), dura)
 		end
+		if ro and ro.parte and ro.parte < 0.2 then
+			partes[#partes + 1] = format(L["Sale poco: de cada %d nodos de la zona, más o menos uno es de los suyos."], max(2, floor(1 / max(0.001, ro.parte) + 0.5)))
+		end
 		-- 1.4.3 (revisión): una cuenta de más de 8 h se dice como lo que es.
-		if nodos * seg > Cs.TOPE_MIN * 60 then
+		if total > Cs.TOPE_MIN * 60 then
 			partes[#partes + 1] = p.precio and L["Es muchísimo para juntarlo: comprarlo te sale mejor."] or L["Es muchísimo para juntarlo de una vez: pártelo en varios días."]
 		end
+	elseif p.como == "pesca" then
+		-- 1.5.5 (PL3): dónde se pesca y si tu Pesca llega
+		local pe = Cs.Pesca(p.item)
+		local Ofi = Of()
+		local t = pe and Ofi and Ofi.TextoPesca(pe)
+		if t then partes[#partes + 1] = (t:gsub("^%l", string.upper)) .. "." end
+		if pe and not pe.solo then partes[#partes + 1] = L["También sale de botín: «Guíame» te lleva a quien lo suelta."] end
 	elseif p.como == "tela" then
 		partes[#partes + 1] = Cs.TextoTela(p.item)
 	elseif p.como == "cuero" then
@@ -821,10 +951,11 @@ end
 
 -- Tu ritmo al juntar: segundos por nodo, objetos por nodo, si es tuyo, nodos por hora.
 -- 1.4.5 (plan 13): con `tipo`, el de ese tipo de nodo si ya hay bastante medido.
-function Cs.Ritmo(tipo)
+-- 1.5.5 (equipo E): con `item`, los objetos por nodo de ese objeto (AlfaRecoleccion.Ritmo(tipo, item)).
+function Cs.Ritmo(tipo, item)
 	local R = AR()
 	local seg, por, _, porHora = nil, nil, nil, nil
-	if R and type(R.Ritmo) == "function" then seg, por, _, porHora = llamar(R.Ritmo, tipo) end
+	if R and type(R.Ritmo) == "function" then seg, por, _, porHora = llamar(R.Ritmo, tipo, item) end
 	return seg or Cs.SEG_NODO, por or Cs.POR_NODO, seg ~= nil, porHora or (seg and floor(3600 / max(1, seg) + 0.5)) or nil
 end
 
@@ -832,11 +963,60 @@ end
 -- Del plan a Mis planes
 ---------------------------------------------------------------------------
 
+-- 1.5.5 (PL18, equipo H1): lo ya fundido (o hecho) cuenta como su material. «Juntar 40 menas»
+-- → «Fundir 40 barras»: si fundes a medias, las menas en tus bolsas bajan y la meta de juntar
+-- pedía las 40 otra vez (juntabas de más). Ahora la meta lleva `equivale = { [barra] = 1 }`
+-- (cuántos de su material vale cada uno, por la receta: reactivos ÷ lo que rinde; en cadena,
+-- multiplicado: una barra de bronce vale media de cobre) y `base = { [barra] = n }` (las
+-- que ya tenías: esas no salieron de lo que juntas). Planes.lua las cuenta (Pl.Estado).
+-- -> { [item] = { [hecho] = cuántos vale } } de los materiales del plan
+local function equivalencias(plan)
+	local directo = {} -- material -> { [lo que se hace con él] = cuántos lleva cada uno }
+	for x, p in pairs(plan and plan.porItem or {}) do
+		local r = p.receta
+		if r and (p.veces or 0) > 0 then
+			local rinde = max(1, r.rinde or 1)
+			for _, re in ipairs(r.reagents or {}) do
+				local d = directo[re.item]
+				if not d then d = {} directo[re.item] = d end
+				d[x] = (d[x] or 0) + (re.count or 1) / rinde
+			end
+		end
+	end
+	local out = {}
+	local function subir(material, x, f, hondo)
+		if hondo > Cs.HONDO then return end
+		for y, g in pairs(directo[x] or {}) do
+			if y ~= material then
+				local e = out[material]
+				if not e then e = {} out[material] = e end
+				e[y] = (e[y] or 0) + f * g
+				subir(material, y, f * g, hondo + 1)
+			end
+		end
+	end
+	for material in pairs(directo) do subir(material, material, 1, 0) end
+	return out
+end
+Cs.Equivalencias = equivalencias
+
 function Cs.Metas(plan)
 	local out = {}
+	local eq = equivalencias(plan)
 	for _, p in ipairs(plan and plan.pasos or {}) do
-		out[#out + 1] = { tipo = "objeto", item = p.item, cantidad = p.meta, paso = p.tipo, veces = p.veces, como = p.como,
+		local m = { tipo = "objeto", item = p.item, cantidad = p.meta, paso = p.tipo, veces = p.veces, como = p.como,
 			oficio = p.receta and p.receta.linea or nil, receta = p.receta and p.receta.spell or nil, nombre = M.NombreConocido(p.item) }
+		local e = eq[p.item]
+		if e and next(e) then
+			m.equivale, m.base = {}, {}
+			for y, f in pairs(e) do
+				m.equivale[y] = f
+				-- (lo que ya tenías de eso al armar el plan: bolsas, banco y otros personajes)
+				local py = plan.porItem[y]
+				m.base[y] = py and max(0, (py.pedido or 0) - (py.falta or 0)) or 0
+			end
+		end
+		out[#out + 1] = m
 	end
 	return out
 end
@@ -899,6 +1079,11 @@ function Cs.Ir(p, boton)
 	local tipo = p.tipo == "objeto" and p.paso or p.tipo
 	local item = p.item
 	local falta = p.falta or p.cantidad
+	-- (1.5.5, PL18: una meta de Mis planes: lo que de verdad falta, con lo ya fundido o hecho)
+	if p.tipo == "objeto" and M.Planes and M.Planes.Falta then
+		local f = M.Planes.Falta(p)
+		if f and f > 0 then falta = f end
+	end
 	local oficio = p.receta and p.receta.linea or p.oficio
 	if tipo == "traer" then
 		local _, banco = Cs.Tienes(item)
@@ -956,6 +1141,30 @@ function Cs.Ir(p, boton)
 		return cerca("vendor")
 	elseif como == "subasta" then
 		return cerca("auction")
+	elseif como == "pesca" then
+		-- 1.5.5 (PL3): dónde pescarlo (aún sin flecha a un banco de pesca: los datos dan el área);
+		-- si también lo suelta alguien, la guía hacia quien lo suelta.
+		local pe = Cs.Pesca(item)
+		if pe and not pe.solo and M.Guias.GuiarObjeto and llamar(M.Guias.GuiarObjeto, item, falta) then
+			M.Empezar()
+			return true
+		end
+		local Ofi = Of()
+		-- el banco de peces más cercano donde tu Pesca alcanza (AlfaDatos.DondePescar)
+		local AD = Ofi and Ofi.DatosAlfa and Ofi.DatosAlfa()
+		local donde = AD and AD.DondePescar and llamar(AD.DondePescar, item, { pesca = pe and pe.mi or nil })
+		for _, e in ipairs(type(donde) == "table" and donde or {}) do
+			local p = e.lugar
+			if e.puedes and p and p.map and p.x and flecha(p.map, p.x, p.y, M.NombreObjeto(item)) then
+				M.Empezar()
+				return true
+			end
+		end
+		local t = pe and Ofi and Ofi.TextoPesca(pe)
+		if t then
+			M.Aviso(M.NombreObjeto(item), (t:gsub("^%l", string.upper)) .. ".", { icono = "ic-pesca" })
+			return true
+		end
 	end
 	-- Lo demás (tela, cuero, botín): la guía hacia ese objeto (de dónde sale, datos de Alfa).
 	if not (InCombatLockdown and InCombatLockdown()) and M.Guias.GuiarObjeto then
@@ -971,11 +1180,16 @@ end
 
 -- El texto del botón de cada paso.
 local IR = { traer = "Al banco o al buzón", fundir = "A la forja", juntar = "¿Dónde?", comprar = "Llévame", conseguir = "Guíame" }
-function Cs.TextoIr(tipo, como, oficio)
+-- (1.5.5: item, para lo que se pesca: «Guíame» si también lo suelta alguien)
+function Cs.TextoIr(tipo, como, oficio, item)
 	if tipo == "fabricar" then
 		if oficio == 164 then return L["Al yunque"] end
 		if oficio == 185 then return L["A un fuego"] end
 		return L["Cómo hacerlo"]
+	end
+	if tipo == "juntar" and como == "pesca" then
+		local pe = item and Cs.Pesca(item)
+		return (pe and not pe.solo) and L["Guíame"] or L["¿Dónde?"]
 	end
 	if tipo == "juntar" and como ~= "recoleccion" then return L["Guíame"] end
 	if tipo == "comprar" and como == "subasta" then return L["A la subasta"] end
@@ -1072,6 +1286,16 @@ local function nivelJugador()
 	return type(n) == "number" and n > 0 and n or nil
 end
 
+-- 1.5.5 (NAV11): de un enemigo al siguiente, a pie (se caza a pie) y a tu paso: la cuenta
+-- de N.Viaje (V.Segundos). Antes, yardas / 7.
+local A_PIE_CAZA = { estado = "pie" }
+local function entreUnoYOtro(yd)
+	local V = N.Viaje
+	local ok, s = false, nil
+	if type(V) == "table" and type(V.Segundos) == "function" then ok, s = pcall(V.Segundos, yd, A_PIE_CAZA) end
+	return (ok and type(s) == "number" and s > 0) and s or yd / 7
+end
+
 -- Un enemigo: -> { valor, porHora, porPrecio, map, x, y, cuantos, rango } | nil
 local function cazaDe(npc, b, AD, nivel, gris, yc)
 	local info = AD.Info(npc)
@@ -1107,7 +1331,8 @@ local function cazaDe(npc, b, AD, nivel, gris, yc)
 	if not mejor or mejor.n < 3 then return nil end
 	local area = (mejor.x2 - mejor.x1 + 40) * (mejor.y2 - mejor.y1 + 40)
 	local espacio = min(200, max(15, math.sqrt(area / mejor.n)))
-	local porHora = 3600 / (Cs.CAZA_PELEA + espacio / 7)
+	-- (1.5.5, NAV11: de uno a otro, a pie y a tu paso: la cuenta de N.Viaje; antes / 7)
+	local porHora = 3600 / (Cs.CAZA_PELEA + entreUnoYOtro(espacio))
 	local vuelven = 3600 * mejor.n / max(60, info.reaparece and info.reaparece > 0 and info.reaparece or 300)
 	porHora = min(porHora, vuelven)
 	-- El punto del medio (el que queda más cerca del centro de todos).
@@ -1190,19 +1415,29 @@ function Cs.Oro(cobre)
 	for _, tipo in ipairs({ "mineria", "hierbas" }) do
 		local seg, por, tuyo = Cs.Ritmo(tipo) -- 1.4.5: tu ritmo en ese tipo de nodo
 		local lista = R and type(R.LoQueJuntas) == "function" and llamar(R.LoQueJuntas, tipo) or nil
-		local mejor, mp, subasta
+		local mejor, mp, subasta, mro, mph
 		for _, x in ipairs(type(lista) == "table" and lista or {}) do
 			-- 1.4.7 (C26): de la subasta, lo que queda tras la comisión y el depósito;
 			-- si al comerciante te dan más, al comerciante.
 			local p, s = Cs.NetoSubasta(x.item), true
 			local v = Cs.Venta(x.item)
 			if not p or p <= 0 or (v and v >= p) then p, s = v, false end
-			if p and (not mp or p > mp) then mejor, mp, subasta = x, p, s end
+			-- 1.5.5 (PL8): por el oro por hora de ESE objeto (lo que vale × los que
+			-- juntas en una hora), no por el que más vale: un loto negro vale mucho y
+			-- sale poquísimo. Lo que no llega a Cs.NODOS_HORA_MIN de los suyos por hora, no.
+			local ro = p and Cs.RitmoObjeto(x.item) or nil
+			local ph = ro and p * 3600 / max(1, ro.seg) or (p and p * por * 3600 / max(1, seg)) or nil
+			if ro and (ro.nodosHora or 0) < Cs.NODOS_HORA_MIN then ph = nil end
+			if ph and (not mph or ph > mph) then mejor, mp, subasta, mro, mph = x, p, s, ro, ph end
 		end
 		if mejor then
 			local n = ceil(falta / mp)
 			local nodos = ceil(n / por)
 			local t = nodos * seg
+			if mro then
+				nodos = max(1, ceil(n / max(0.01, mro.porNodo or 1) - 0.001))
+				t = n * mro.seg
+			end
 			ops[#ops + 1] = { clave = "juntar-" .. tipo, icono = "ic-recoleccion", minutos = minutos(t), porPrecio = subasta, gana = n * mp,
 				titulo = format(L["Junta y vende %d × %s"], n, M.NombreObjeto(mejor.item)),
 				texto = format(subasta and L["≈ %s c/u en la subasta. Unos %s nodos, %s."] or L["≈ %s c/u con el comerciante. Unos %s nodos, %s."],

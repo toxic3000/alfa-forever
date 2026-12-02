@@ -105,11 +105,13 @@ function datosListos()
 	if type(AD) == "table" and type(AD.Listo) == "function" and AD.Listo() and type(AD.Lugares) == "function" then return AD end
 	return nil
 end
-function Ll.PrepararDatos()
+-- (1.5.5: sinIndices = true: sin armar los índices al revés, que nadie pidió todavía; el aviso
+-- de Desuello solo necesita las criaturas y sus lugares)
+function Ll.PrepararDatos(sinIndices)
 	if datosListos() then return true end
 	local AD = rawget(_G, "AlfaDatos")
 	if type(AD) ~= "table" or type(AD.Cargar) ~= "function" or (InCombatLockdown and InCombatLockdown()) then return false end
-	local ok, si = pcall(AD.Cargar)
+	local ok, si = pcall(AD.Cargar, sinIndices == true or nil)
 	if ok and si then
 		for k in pairs(cuentas) do cuentas[k] = nil end
 		for k in pairs(completas) do completas[k] = nil end
@@ -423,6 +425,42 @@ function Ll.Buscar(texto)
 	return mejor
 end
 
+-- 1.5.5 (PL13): la zona (de las de Ll.Zonas) donde de veras se puede armar una vuelta: la
+-- preferida si tiene al menos Ruta.MIN_PARADAS paradas de eso; si no, la siguiente que sí.
+--   Ll.ZonaConLugares(cosa, op) -> zona, preferidaSinLugares | nil (ninguna tiene)
+--     cosa: objeto o clave (Ll.Pedido); op.preferida = zona o mapa (de fábrica, la recomendada).
+--     (op.zonas, op.tipo y op.set: los pasa Ll.Llevar para no contar dos veces)
+--   Las guías de oficio (Alfa_Rutas) lo usan antes de poner «Da la vuelta por…».
+function Ll.ZonaConLugares(cosa, op)
+	op = op or {}
+	local zonas, tipo, set = op.zonas, op.tipo, op.set
+	if not (zonas and tipo and set) then
+		if type(cosa) == "string" and not grupo(cosa) then cosa = Ll.Buscar(cosa) end
+		local pd = Ll.Pedido(cosa)
+		if not pd then return nil end
+		tipo, set = pd.tipo, {}
+		for _, c in ipairs(pd.claves) do set[c] = true end
+		for _, c in ipairs(pd.anfitriones) do set[c] = true end
+		if R.CargarBase then R.CargarBase(true) end
+		zonas = Ll.Zonas({ claves = pd.claves, anfitriones = pd.anfitriones })
+	end
+	local pref = op.preferida
+	if type(pref) == "number" then
+		for _, z in ipairs(zonas) do if z.mapa == pref then pref = z break end end
+		if type(pref) == "number" then pref = { mapa = pref } end
+	end
+	if type(pref) ~= "table" then pref = zonas[1] end
+	if not pref then return nil end
+	local orden = { pref }
+	for _, z in ipairs(zonas) do if z ~= pref and z.mapa ~= pref.mapa then orden[#orden + 1] = z end end
+	for _, z in ipairs(orden) do
+		if Ruta.Cuantos(tipo, set, z.mapa) >= Ruta.MIN_PARADAS then
+			return z, (z ~= pref) and pref or nil
+		end
+	end
+	return nil
+end
+
 -- La zona y la ruta: -> true, zona | false, motivo
 function Ll.Llevar(cosa, op)
 	if type(cosa) == "string" and not grupo(cosa) then cosa = Ll.Buscar(cosa) end
@@ -445,6 +483,21 @@ function Ll.Llevar(cosa, op)
 	local set = {}
 	for _, c in ipairs(pd.claves) do set[c] = true end
 	for _, c in ipairs(pd.anfitriones) do set[c] = true end
+	-- 1.5.5 (PL13): nunca una vuelta por «0 lugares». Si en la zona elegida la base de
+	-- Recolección no tiene puntos de esto (los datos dicen que sale, pero nadie los ha visto),
+	-- la siguiente que sí tenga; y se dice. Sin ninguna, no se arma nada y se dice por qué.
+	local elegida, antes = Ll.ZonaConLugares(nil, { zonas = zonas, preferida = z, tipo = pd.tipo, set = set })
+	if not elegida then
+		if not op.silencio then
+			N.Imprimir(format(L["Aún no conozco lugares de %s donde se pueda armar una vuelta. Cuando los veas, Alfa los recuerda."], nombreNodo(pd.claves[1])))
+		end
+		return false, "lugares"
+	end
+	local cambio
+	if antes then
+		cambio = { de = antes.mapa, a = elegida.mapa }
+		z = elegida
+	end
 	-- 1.4.0 (plan 73): un circuito corto por las paradas más cercanas a ti
 	-- (o a tu lado de la zona), no la vuelta a toda la zona: para juntar N,
 	-- unas N × 0,75 + 6 paradas (cada veta da 1 a 3 y alguna estará vacía).
@@ -457,6 +510,10 @@ function Ll.Llevar(cosa, op)
 	end, { cerca = cerca, deGuia = op.deGuia })
 	if not ok then return false, por end
 	local texto = Ll.Motivo(z, op)
+	if cambio then
+		texto = format(L["En %s aún no conozco lugares de esto: te llevo a %s, que sí tiene."], nombreZona(cambio.de),
+			nombreZona(cambio.a)) .. " " .. texto
+	end
 	local K = N.Kit
 	if op.silencio then
 		-- quien pidió la ruta lo dice a su manera
@@ -477,7 +534,7 @@ end
 -- si quizá necesites vuelo o barco (eso cuesta oro).
 ---------------------------------------------------------------------------
 local LEJOS_A_PIE = 1600 -- yardas: más que esto, quizá te convenga volar
-Ll.RODEO = 1.25          -- 1.4.9: lo que de veras se camina por cada yarda en línea recta (como N.Viaje)
+Ll.RODEO = 1.25          -- 1.4.9: lo que de veras se camina por cada yarda en línea recta (sin N.Viaje)
 
 -- 1.4.9 (C50): una sola velocidad de verdad, la de N.Viaje (motor/Alfa/Viaje/Velocidad.lua):
 -- estado = "pie" | "montado" (nil: el de ahora). Sin N.Viaje, las de siempre.
@@ -490,6 +547,21 @@ function Ll.Velocidad(estado)
 		if v and v >= 1 and v <= 60 then return v end
 	end
 	return FABRICA[estado or "pie"] or FABRICA.pie
+end
+
+-- 1.5.5 (NAV11): lo que tardas, con la cuenta única de N.Viaje (V.Segundos: op.recta = yardas
+-- en línea recta, × su rodeo; op.estado = "pie" | "montado"). Sin N.Viaje, la de antes.
+function Ll.Segundos(yardas, op)
+	yardas = tonumber(yardas)
+	if not yardas then return nil end
+	local V = N.Viaje
+	if V and type(V.Segundos) == "function" then
+		local ok, s = pcall(V.Segundos, yardas, op)
+		s = ok and N.LeerNumero(s) or nil
+		if s and s >= 0 then return s end
+	end
+	local f = (type(op) == "table" and op.recta) and Ll.RODEO or 1
+	return yardas * f / Ll.Velocidad(type(op) == "table" and op.estado or nil)
 end
 function Ll.Montado()
 	local V = N.Viaje
@@ -520,8 +592,9 @@ function Ll.Viaje(z)
 	end
 	-- 1.4.9 (C50): a tu velocidad de verdad (N.Viaje.Velocidad: la del juego o la
 	-- aprendida de tu estado), montado si vas montado; y en línea recta, con el rodeo.
+	-- (1.5.5, NAV11: la cuenta única de N.Viaje, V.Segundos)
 	local montado = Ll.Montado()
-	local mins = max(1, floor(z.distancia * Ll.RODEO / Ll.Velocidad(montado and "montado" or "pie") / 60 + 0.5))
+	local mins = max(1, floor(Ll.Segundos(z.distancia, { recta = true, estado = montado and "montado" or "pie" }) / 60 + 0.5))
 	return { texto = format(montado and L["%s, unos %d min montado"] or L["%s, unos %d min a pie"], d, mins), lejos = false }
 end
 
@@ -798,6 +871,161 @@ function Ll.Ritmo(tipo)
 	return sp, por, nodos, math.floor(3600 / math.max(1, sp) + 0.5)
 end
 
+---------------------------------------------------------------------------
+-- 1.5.5 (PL8, «Quiero 100 de oro» y «Un plan para conseguir…»): el ritmo de UN recurso.
+-- Antes se contaba como si cada nodo que pisas fuera de ese recurso y diera 2: «3 lotos negros,
+-- unos 2 nodos»; «5 cristales arcanos, unos 3 nodos» (y salen de un 5,8 % de las vetas de torio).
+-- Ahora, con los datos de Alfa (AlfaDatos.FuentesDe(item).obj: el % de cada nodo que lo da) y con
+-- qué parte de los nodos de su ruta es de ese nodo (un punto que se turna con otros, «uno de
+-- estos»; la plata sale en lugar del estaño o el cobre: Ll.Parte):
+--   Ll.RitmoDe(item) -> { item, tipo, clave (el nodo que más rinde), pct (% de que ese nodo lo dé),
+--     parte (de los nodos que juntas en su ruta, la parte que es de ese nodo: 1 si no se turna),
+--     porNodo (cuántos te deja cada nodo que juntas), segPorNodo, nodosPorHora, tuyo (tu ritmo),
+--     nodosPara = fn(n), segundosPara = fn(n) } | nil (no se recolecta)
+--     1.5.5 (H2): cuantos (lo que deja cada vez que lo juntas, de los datos: mincount/maxcount),
+--     veces (cuántas veces se junta el mismo nodo: una veta de 2 a 4), porVeta (= porNodo × veces),
+--     vetasPara = fn(n) (nodos distintos) y deDatos (true: cuantos salió de los datos).
+--   Ll.Ritmo(tipo, item): como siempre; con item, el 2.º valor (objetos por nodo) es el de ese objeto.
+--   AlfaRecoleccion.RitmoDe(item) y AlfaRecoleccion.Ritmo(tipo, item).
+---------------------------------------------------------------------------
+Ll.POR_NODO = 2    -- sin tus datos: lo que da un nodo de lo suyo (una veta o una hierba da de 1 a 3)
+Ll.SEG_NODO = 60   -- sin tus datos: un minuto por nodo, con el camino
+
+local function fuentesDelCatalogo(item)
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or type(AD.FuentesDe) ~= "function" then return nil end
+	if not (AD.ObjetosListos and AD.ObjetosListos()) then
+		if (InCombatLockdown and InCombatLockdown()) or not (AD.CargarObjetos and AD.CargarObjetos()) then return nil end
+	end
+	local ok, f = pcall(AD.FuentesDe, item)
+	return ok and type(f) == "table" and f or nil
+end
+
+-- La parte de los nodos que juntas en su ruta que son de ese nodo (1: todos). De la base de
+-- Recolección (tools/nodos.py, de las bases): M.ESPERADO_ALFA (cuántos se esperan vivos: un punto
+-- que se turna con otros nodos, «uno de estos», vale lo probable que sea ESE nodo) contra sus
+-- puntos, comparado con lo mismo de todos los nodos de su tipo (en cualquier punto hay a veces
+-- nada: eso ya lo dice tu ritmo de segundos por nodo); un raro que sale en lugar de otro
+-- (Ll.EN_LUGAR: la plata en el estaño y el cobre) cuenta también los puntos de sus anfitriones con
+-- M.EN_LUGAR_ALFA (la probabilidad de que un punto del común sea el raro).
+-- -> parte, puntos (los suyos en zonas abiertas)
+local function vivosDe(clave)
+	local esp = M.ESPERADO_ALFA and M.ESPERADO_ALFA[clave] or {}
+	local suyos, vivos = 0, 0
+	for mapa, n in pairs(Ll.Puntos(clave)) do
+		suyos = suyos + n
+		vivos = vivos + math.min(n, tonumber(esp[mapa]) or n)
+	end
+	return suyos, vivos
+end
+local referencia = {} -- tipo -> lo vivo por punto de todos sus nodos
+local function referenciaDe(tipo)
+	if referencia[tipo] then return referencia[tipo] end
+	local suyos, vivos = 0, 0
+	for _, gr in ipairs(M.GRUPOS) do
+		if gr.tipo == tipo and not gr.aprendido then
+			local s, v = vivosDe(gr.clave)
+			suyos, vivos = suyos + s, vivos + v
+		end
+	end
+	local r = (suyos > 0 and vivos > 0) and vivos / suyos or 1
+	if datosListos() then referencia[tipo] = r end
+	return r
+end
+local function parteDe(clave)
+	local gr = grupo(clave)
+	local ref = gr and referenciaDe(gr.tipo) or 1
+	local suyos, vivos = vivosDe(clave)
+	local anf = Ll.EN_LUGAR[clave]
+	if anf then
+		local todos, raros = suyos, vivos
+		local en = M.EN_LUGAR_ALFA and M.EN_LUGAR_ALFA[clave] or {}
+		for _, a in ipairs(anf) do
+			local p = tonumber(en[a]) or 0
+			for _, n in pairs(Ll.Puntos(a)) do todos, raros = todos + n, raros + n * p * ref end
+		end
+		if todos > 0 and raros > 0 then return math.min(1, raros / todos / ref), suyos end
+	end
+	if suyos > 0 and vivos > 0 then return math.min(1, vivos / suyos / ref), suyos end
+	return 1, suyos
+end
+Ll.Parte = parteDe
+
+function Ll.RitmoDe(item)
+	item = tonumber(item)
+	if not item then return nil end
+	-- Los nodos que lo dan, con su %: los del catálogo de Alfa; si no, los nodos de ese objeto (100 %).
+	-- 1.5.5 (H2): y cuántos deja cada vez que lo juntas (AlfaDatos.FuentesDe: cuantos, de mincount y
+	-- maxcount de las bases: el loto negro 1, la flor de paz de 1 a 3) y cuántas veces se junta el
+	-- mismo nodo (veces: una veta se mina de 2 a 4 veces; una hierba, 1).
+	local porG, cantG, vecesG = {}, {}, {}
+	local f = fuentesDelCatalogo(item)
+	for _, o in ipairs(f and f.obj or {}) do
+		local g = M.porObjeto[o.id]
+		local gr = g and M.GRUPOS[g]
+		if gr and (gr.tipo == "mineria" or gr.tipo == "hierbas") and (o.pct or 0) > 0 then
+			if not porG[gr.clave] or math.min(100, o.pct) > porG[gr.clave] then
+				porG[gr.clave] = math.min(100, o.pct)
+				cantG[gr.clave] = tonumber(o.cuantos)
+				vecesG[gr.clave] = tonumber(o.veces)
+			end
+		end
+	end
+	for _, c in ipairs(Ll.GruposDe(item)) do
+		local gr = grupo(c)
+		if gr and gr.item == item and not porG[c] then porG[c] = 100 end
+	end
+	-- (solo los nodos con puntos en zonas abiertas, si hay alguno: la veta de torio de Hakkari
+	-- solo está dentro de Zul'Gurub)
+	local partes, conPuntos = {}, false
+	for clave in pairs(porG) do
+		local parte, puntos = parteDe(clave)
+		partes[clave] = parte
+		if puntos > 0 then conPuntos = true else partes[clave] = -parte end
+	end
+	local mejor
+	for clave, pct in pairs(porG) do
+		local gr = grupo(clave)
+		local principal = gr and gr.item == item
+		local parte = partes[clave]
+		if parte < 0 then parte = conPuntos and 0 or -parte end
+		local tipo = gr and gr.tipo
+		local seg, por, _, porHora = Ll.Ritmo(tipo)
+		local tuyo = seg ~= nil
+		-- 1.5.5 (H2): lo que deja cada vez, de los datos (el loto: 1 por loto vivo, no los 2 de
+		-- fábrica); sin datos, como antes: tu ritmo (o Ll.POR_NODO) en su nodo, 1 en otro.
+		local cant = cantG[clave]
+		if not (cant and cant > 0) then cant = principal and (por or Ll.POR_NODO) or 1 end
+		local veces = vecesG[clave]
+		if not (veces and veces >= 1) then veces = 1 end
+		local porNodo = parte * pct / 100 * cant
+		if porNodo > 0 and (not mejor or porNodo > mejor.porNodo or (porNodo == mejor.porNodo and clave < mejor.clave)) then
+			mejor = { item = item, tipo = tipo, clave = clave, pct = pct, parte = parte, porNodo = porNodo,
+				cuantos = cant, veces = veces, porVeta = porNodo * veces, deDatos = cantG[clave] ~= nil or nil,
+				segPorNodo = seg or Ll.SEG_NODO, nodosPorHora = porHora or math.floor(3600 / (seg or Ll.SEG_NODO) + 0.5), tuyo = tuyo }
+		end
+	end
+	if not mejor then return nil end
+	local r = mejor
+	-- nodosPara: cuántas veces juntas (cada saqueo; así cuenta Alfa tus nodos y tu ritmo);
+	-- vetasPara: cuántos nodos distintos (una veta se junta varias veces).
+	r.nodosPara = function(n) return math.ceil((tonumber(n) or 0) / r.porNodo) end
+	r.vetasPara = function(n) return math.ceil((tonumber(n) or 0) / r.porVeta) end
+	-- (tu ritmo es por cada vez que juntas; el de fábrica, un minuto por nodo con el camino)
+	r.segundosPara = function(n) return r.tuyo and r.nodosPara(n) * r.segPorNodo or r.vetasPara(n) * r.segPorNodo end
+	return r
+end
+
+-- (el Ritmo de siempre, con `item` para los objetos por nodo de ese objeto)
+local ritmoTipo = Ll.Ritmo
+function Ll.Ritmo(tipo, item)
+	local sp, por, nodos, porHora = ritmoTipo(tipo)
+	if item == nil then return sp, por, nodos, porHora end
+	local r = Ll.RitmoDe(item)
+	if r then por = r.porNodo end
+	return sp, por, nodos, porHora
+end
+
 -- Lo que puedes juntar con tu habilidad en ese tipo: { { clave, item, nombre, min }, ... }
 function Ll.LoQueJuntas(tipo)
 	local hab = tonumber(R.Habilidad(tipo))
@@ -811,7 +1039,9 @@ function Ll.LoQueJuntas(tipo)
 end
 
 AlfaRecoleccion.ZonasDeNivel = function(a, b, tope) return Ll.ZonasDeNivel(a, b, tope) end
-AlfaRecoleccion.Ritmo = function(tipo) return Ll.Ritmo(tipo) end
+AlfaRecoleccion.Ritmo = function(tipo, item) return Ll.Ritmo(tipo, item) end
+AlfaRecoleccion.RitmoDe = function(item) return Ll.RitmoDe(item) end -- 1.5.5 (PL8)
+AlfaRecoleccion.ZonaConLugares = function(cosa, op) return Ll.ZonaConLugares(cosa, op) end -- 1.5.5 (PL13)
 AlfaRecoleccion.LoQueJuntas = function(tipo) return Ll.LoQueJuntas(tipo) end
 AlfaRecoleccion.Habilidad = function(tipo) return R.Habilidad(tipo) end
 AlfaRecoleccion.Pedido = function(cosa) return Ll.Pedido(cosa) end

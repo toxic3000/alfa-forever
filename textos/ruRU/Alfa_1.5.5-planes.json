@@ -1,0 +1,23 @@
+{
+  "%s; también sale de botín": "%s; также выпадает в добыче",
+  "La flecha te lleva por los cotos con las bestias que te dan puntos, de tu facción y cerca de ti.": "Стрелка проведёт вас по охотничьим угодьям со зверями, которые дают очки, — для вашей фракции и рядом с вами.",
+  "La misión pide: %s.": "Задание требует: %s.",
+  "Lo aprendes con habilidad %d y nivel %d. Quien lo enseña está dentro de una mazmorra: la flecha te lleva a su entrada, en %s.": "Вы изучаете это при навыке %d и уровне %d. Тот, кто обучает, находится в подземелье: стрелка ведёт ко входу (%s).",
+  "Lo que lleva %s de %d a %d, con lo que ya tienes descontado:": "Что нужно для «%s» с %d до %d, за вычетом того, что у вас уже есть:",
+  "Para todo el tramo (%d–%d) te faltan: %s.": "На весь этап (%d–%d) вам не хватает: %s.",
+  "Primero %d %s (%s cada una): las usa la receta que sigue.": "Сначала %d: %s (по %s): они нужны следующему рецепту.",
+  "Sale poco: de cada %d nodos de la zona, más o menos uno es de los suyos.": "Попадается редко: примерно один из %d узлов в зоне — нужный.",
+  "También sale de botín: «Guíame» te lleva a quien lo suelta.": "Также выпадает в добыче: «Веди меня» приведёт к тому, с кого оно падает.",
+  "Ya sabes %s.": "Вы уже знаете «%s».",
+  "Ya tienes lo que lleva:": "У вас уже есть всё нужное:",
+  "Ya tienes todo lo de este tramo entre tus personajes.": "У ваших персонажей уже есть всё для этого этапа.",
+  "se pesca": "ловится рыбалкой",
+  "se pesca en %s": "ловится рыбалкой: %s",
+  "se pesca en %s (pide Pesca %d)": "ловится рыбалкой: %s (нужна рыбная ловля %d)",
+  "se pesca (pide Pesca %d)": "ловится рыбалкой (нужна рыбная ловля %d)",
+  "se pesca en %s, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "ловится рыбалкой: %s, но нужна рыбная ловля %d, а у вас %d: поднимите её или купите на аукционе",
+  "se pesca, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "ловится рыбалкой, но нужна рыбная ловля %d, а у вас %d: поднимите её или купите на аукционе",
+  "se pesca en %s (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "ловится рыбалкой: %s (нужна рыбная ловля %d, а её у вас нет): изучите её или купите на аукционе",
+  "se pesca (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "ловится рыбалкой (нужна рыбная ловля %d, а её у вас нет): изучите её или купите на аукционе",
+  "«Subir Desuello» te lleva por los cotos de tu nivel y de tu facción: tócalo bajo el rastreador o escribe /alfa recoleccion subir desuello.": "«Прокачать снятие шкур» проведёт вас по охотничьим угодьям вашего уровня и фракции: нажмите под трекером или введите /alfa recoleccion subir desuello."
+}

@@ -422,7 +422,15 @@ function F.Objeto(id)
 					return pos[a] < pos[b]
 				end)
 			end
-			seccion(f, d[1], d[2], filas)
+			-- 1.5.5 (H2): con muchos comerciantes, los más cercanos a la vista y «y N más» (M.Lk:
+			-- lista.vendedoresOcultos) que los arma todos al pedirlos.
+			local extra
+			local ocultos = d[1] == "vendor" and tonumber(lista.vendedoresOcultos) or 0
+			if ocultos > 0 then
+				extra = { ocultas = ocultos, cuenta = #filas + ocultos, visibles = #filas,
+					alMas = function() if L2.VerTodosVendedores then L2.VerTodosVendedores(kind, id) end end }
+			end
+			seccion(f, d[1], d[2], filas, extra)
 		end
 	end
 	-- 1.3.8: cómo se consigue y de qué facción es (Origen.lua): sus insignias y su sección, primero.

@@ -129,6 +129,11 @@ function Lg.Entrega(qid, desde)
 		local p = entregaPropia(m, D, desde)
 		if p then return p end
 	end
+	-- 1.5.5: sin datos (las de Forever), lo que marca el juego para una ya lista
+	-- (la vuelta para entregar, Vuelta.lua, y la piedra a tiempo, Hogar.lua)
+	local Cp = CP()
+	local okL, lista = pcall(function() return Cp and Cp.ListaParaEntregar and Cp.ListaParaEntregar(tonumber(qid)) end)
+	if okL and lista and Lg.DelJuego then return Lg.DelJuego(qid) end
 	return nil
 end
 
@@ -181,3 +186,106 @@ function Lg.Enemigos(qid)
 	if m then return enemigosPropios(m, D) end
 	return {}
 end
+
+---------------------------------------------------------------------------
+-- 1.5.5: el respaldo del juego, para las misiones que los datos de Alfa no
+-- traen (las propias de Forever, id 30000 o más). Antes solo «Llévame»
+-- (IrMision.lua) lo usaba; ahora también la flecha de la guía (MotorPasos.lua,
+-- P.Lugar) y, con ella, el aro «úsalo ya» del objeto de misión.
+--   Lg.DelJuego(qid) -> { map, x, y } (0-100) | nil
+--       1) C_QuestLog.GetNextWaypoint(qid): el siguiente punto que da el juego;
+--       2) C_QuestLog.GetQuestsOnMap del mapa donde estás (y del que lo
+--          contiene): la marca de la misión en el mapa (su zona de objetivos
+--          o, lista, quien la recibe).
+--   Lg.OlvidarJuego()  (lo llaman los cambios del registro, de zona y de puntos)
+-- Costo: una pregunta por misión y una lista por mapa, guardadas 30 s (o hasta
+-- que el juego avisa que algo cambió); lo que no tiene punto también se guarda.
+-- Nunca dentro de una mazmorra; todo con pcall y N.LeerNumero (secretos fuera).
+---------------------------------------------------------------------------
+local DURA_JUEGO = 30
+local porMision, porMapa = {}, {}
+Lg.consultasJuego = 0 -- (el banco: cuántas veces se le preguntó al juego)
+
+local function ahora() return GetTime and GetTime() or 0 end
+local function leer(v) return AlfaNucleo.LeerNumero(v, nil) end
+
+function Lg.OlvidarJuego()
+	for k in pairs(porMision) do porMision[k] = nil end
+	for k in pairs(porMapa) do porMapa[k] = nil end
+end
+
+local function enInstancia()
+	local f = rawget(_G, "IsInInstance")
+	if type(f) ~= "function" then return false end
+	local ok, dentro = pcall(f)
+	return ok and dentro == true
+end
+
+-- La lista de marcas de misiones de un mapa (guardada por mapa).
+local function marcasDe(QL, mapa)
+	local e = porMapa[mapa]
+	local t = ahora()
+	if e and t - e.t < DURA_JUEGO then return e.l end
+	local l = {}
+	Lg.consultasJuego = Lg.consultasJuego + 1
+	local ok, lista = pcall(QL.GetQuestsOnMap, mapa)
+	for _, x in ipairs(ok and type(lista) == "table" and lista or {}) do
+		if type(x) == "table" then
+			local id, px, py = leer(x.questID), leer(x.x), leer(x.y)
+			if id and px and py and (px > 0 or py > 0) then l[id] = { map = mapa, x = px * 100, y = py * 100 } end
+		end
+	end
+	porMapa[mapa] = { t = t, l = l }
+	return l
+end
+
+local function preguntar(qid)
+	local QL = rawget(_G, "C_QuestLog")
+	if type(QL) ~= "table" then return nil end
+	if type(QL.GetNextWaypoint) == "function" then
+		Lg.consultasJuego = Lg.consultasJuego + 1
+		local ok, mapa, x, y = pcall(QL.GetNextWaypoint, qid)
+		if ok then mapa, x, y = leer(mapa), leer(x), leer(y) end
+		if ok and mapa and x and y and (x > 0 or y > 0) then return { map = mapa, x = x * 100, y = y * 100 } end
+	end
+	local CM = rawget(_G, "C_Map")
+	if type(QL.GetQuestsOnMap) == "function" and type(CM) == "table" and type(CM.GetBestMapForUnit) == "function" then
+		local okM, mapa = pcall(CM.GetBestMapForUnit, "player")
+		mapa = okM and leer(mapa) or nil
+		local vistos = 0
+		while mapa and vistos < 2 do
+			local p = marcasDe(QL, mapa)[qid]
+			if p then return { map = p.map, x = p.x, y = p.y } end
+			vistos = vistos + 1
+			-- (y el mapa que lo contiene: de un pueblo a su zona)
+			local info = type(CM.GetMapInfo) == "function" and select(2, pcall(CM.GetMapInfo, mapa)) or nil
+			mapa = type(info) == "table" and leer(info.parentMapID) or nil
+			if mapa == 0 then mapa = nil end
+		end
+	end
+	return nil
+end
+
+function Lg.DelJuego(qid)
+	qid = tonumber(qid)
+	if not qid or enInstancia() then return nil end
+	local e = porMision[qid]
+	local t = ahora()
+	if e and t - e.t < DURA_JUEGO then
+		if not e.p then return nil end
+		return { map = e.p.map, x = e.p.x, y = e.p.y }
+	end
+	local p = preguntar(qid)
+	porMision[qid] = { t = t, p = p or false }
+	if not p then return nil end
+	return { map = p.map, x = p.x, y = p.y }
+end
+
+if AlfaNucleo and AlfaNucleo.Evento then
+	for _, ev in ipairs({ "QUEST_POI_UPDATE", "WAYPOINT_UPDATE", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "QUEST_ACCEPTED",
+		"QUEST_REMOVED", "QUEST_TURNED_IN" }) do
+		pcall(AlfaNucleo.Evento, ev, Lg.OlvidarJuego)
+	end
+end
+-- (un objetivo cumplido mueve la marca del juego a quien la recibe)
+if M.AlDiario then M.AlDiario("ligeroJuego", Lg.OlvidarJuego) end

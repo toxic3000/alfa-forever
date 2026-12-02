@@ -1,0 +1,5 @@
+{
+  "Camino a pie: derecho, mientras se calcula.": "步行路線：計算期間先直線前進。",
+  "Camino a pie: por el mapa a pie de Alfa.": "步行路線：沿著 Alfa 的步行地圖。",
+  "Camino a pie: por los caminos generales (el mapa a pie no halló paso desde aquí; lo vuelve a intentar al moverte).": "步行路線：沿著一般道路（步行地圖在這裡找不到通路；你移動時會再試一次）。"
+}

@@ -31,7 +31,11 @@
 --   1.5.4: op.enlaces = "vuelta" | "camino": una línea de cada pin al que sigue (la vuelta
 --       cierra del último al primero), bajo los pines, en el mapa del juego y en el de Alfa;
 --       p.enlaceFuerte: el tramo que llega a ese pin va entero (los demás, más suaves).
---       Pn.Enlaces(nombre) -> "vuelta" | "camino" | nil. En el minimapa, solo los pines.
+--       Pn.Enlaces(nombre) -> "vuelta" | "camino" | nil.
+--   1.5.5: la línea también en el minimapa (recortada a su orilla; se rehace solo si te
+--       moviste un píxel, giró, cambió el zoom o una capa: MM.trazo.trazos) y en el mapa del
+--       juego de una zona vecina o del continente, recortada a la orilla del mapa
+--       (Pn.RecortarCaja, Pn.RecortarCirculo).
 --
 -- Un pin: { map, x, y, f } (f = "e": marco Era) o { c, wx, wy }, y icon ("map:<glifo>" o una
 -- textura), size, minimapSize, color = { r, g, b, a }, tooltip (texto o fn(tip)),
@@ -551,7 +555,9 @@ end
 local function enMapa(c, id)
 	local e = c.enMapa
 	if e and e.mapa == id then return e end
-	e = { mapa = id, x = {}, y = {} }
+	-- (1.5.5: rx, ry = dónde cae aunque sea fuera del mapa: la línea de una capa con
+	-- enlaces cruza también el mapa de una zona vecina, recortada a su orilla)
+	e = { mapa = id, x = {}, y = {}, rx = {}, ry = {} }
 	local Cl = N.Cliente
 	for i, p in ipairs(c.pines) do
 		local x, y
@@ -566,6 +572,7 @@ local function enMapa(c, id)
 				end
 			end
 		end
+		if x and y then e.rx[i], e.ry[i] = x, y else e.rx[i], e.ry[i] = false, false end
 		if x and y and x >= 0 and x <= 100 and y >= 0 and y <= 100 then
 			e.x[i], e.y[i] = x, y
 		else
@@ -673,8 +680,52 @@ local function reescalarMundo()
 	end
 end
 
+-- Liang-Barsky: el tramo (x1, y1)-(x2, y2) dentro del rectángulo [a, b] x [c, d].
+-- -> x1, y1, x2, y2 recortados | nil si no lo toca
+local function recortarCaja(x1, y1, x2, y2, a, b, c, d)
+	local t0, t1 = 0, 1
+	local dx, dy = x2 - x1, y2 - y1
+	local p1, p2, p3, p4 = -dx, dx, -dy, dy
+	local q1, q2, q3, q4 = x1 - a, b - x1, y1 - c, d - y1
+	local P, Q = { p1, p2, p3, p4 }, { q1, q2, q3, q4 }
+	for k = 1, 4 do
+		local p, q = P[k], Q[k]
+		if p == 0 then
+			if q < 0 then return nil end
+		else
+			local t = q / p
+			if p < 0 then
+				if t > t1 then return nil elseif t > t0 then t0 = t end
+			else
+				if t < t0 then return nil elseif t < t1 then t1 = t end
+			end
+		end
+	end
+	if t1 - t0 <= 0 then return nil end
+	return x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1
+end
+Pn.RecortarCaja = recortarCaja
+
+-- 1.5.5: el tramo dentro de un círculo de radio r con centro en 0, 0 (el minimapa redondo).
+local function recortarCirculo(x1, y1, x2, y2, r)
+	local dx, dy = x2 - x1, y2 - y1
+	local a = dx * dx + dy * dy
+	if a <= 0 then return nil end
+	local b = 2 * (x1 * dx + y1 * dy)
+	local cc = x1 * x1 + y1 * y1 - r * r
+	local disc = b * b - 4 * a * cc
+	if disc <= 0 then return nil end
+	local raiz = sqrt(disc)
+	local t0, t1 = max(0, (-b - raiz) / (2 * a)), min(1, (-b + raiz) / (2 * a))
+	if t1 - t0 <= 0 then return nil end
+	return x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1
+end
+Pn.RecortarCirculo = recortarCirculo
+
 -- 1.5.4: las líneas de las capas con enlaces (op.enlaces), en unidades del lienzo,
 -- con su contorno. Se rehacen con los pines (W.sucio) y al cambiar la escala (el grosor).
+-- 1.5.5: el tramo se recorta a la orilla del mapa: en el del continente y en el de una
+-- zona vecina, la línea sale aunque uno de sus cotos (o los dos) quede fuera.
 W.lineas, W.bordes, W.enlaces = {}, {}, 0
 local function trazarMundo()
 	local v = W.vista
@@ -693,7 +744,11 @@ local function trazarMundo()
 					local ultimo = c.enlaces == "vuelta" and m > 2 and m or m - 1
 					for i = 1, ultimo do
 						local j = i % m + 1
-						if e.x[i] and e.x[j] then
+						local x1, y1, x2, y2
+						if e.rx[i] and e.rx[j] then
+							x1, y1, x2, y2 = recortarCaja(e.rx[i], e.ry[i], e.rx[j], e.ry[j], 0, 100, 0, 100)
+						end
+						if x1 then
 							n = n + 1
 							if not W.marcoLineas then
 								W.marcoLineas = N.MarcoBajo("Frame", nil, v.frame)
@@ -709,7 +764,7 @@ local function trazarMundo()
 								l:SetColorTexture(1, 1, 1, 1)
 								W.lineas[n], W.bordes[n] = l, b
 							end
-							local x1, y1, x2, y2 = w * e.x[i] / 100, -h * e.y[i] / 100, w * e.x[j] / 100, -h * e.y[j] / 100
+							x1, y1, x2, y2 = w * x1 / 100, -h * y1 / 100, w * x2 / 100, -h * y2 / 100
 							local p = c.pines[j]
 							local r, g, bb = rgba(type(p) == "table" and p.color or nil)
 							b:SetThickness(5.5 / s)
@@ -954,11 +1009,117 @@ local function uno(cp, i)
 	end
 end
 
+---------------------------------------------------------------------------
+-- 1.5.5: la línea de las capas con enlaces en el minimapa (la vuelta de caza),
+-- recortada a su orilla (redonda o cuadrada). Barata: se rehace solo si te moviste
+-- al menos un píxel del minimapa, giró, cambió el zoom o cambió alguna capa; si no,
+-- las líneas se quedan como están (los pines sí se reacomodan cada vez).
+---------------------------------------------------------------------------
+local MT = { lineas = {}, bordes = {}, n = 0, trazos = 0, ultimo = {} }
+MM.trazo = MT
+
+local function ocultarTrazoMini()
+	for k = 1, MT.n do
+		MT.lineas[k]:Hide()
+		MT.bordes[k]:Hide()
+	end
+	MT.n = 0
+	MT.ultimo.c = nil
+	if MT.marco then MT.marco:Hide() end
+end
+
+local function hayEnlacesMini()
+	for _, nombre in ipairs(orden) do
+		local cp = capas[nombre]
+		if cp and cp.enlaces and cp.minimapa and not ocultas[nombre] and #cp.pines > 1 then return true end
+	end
+	return false
+end
+
+local function trazarMini(c, px, py, giro, radio, mitad, cuadrado, mm, forzar)
+	if not hayEnlacesMini() then
+		if MT.n > 0 or (MT.marco and MT.marco:IsShown()) then ocultarTrazoMini() end
+		return false
+	end
+	local u = MT.ultimo
+	if not forzar and u.c == c and u.version == MM.version and u.radio == radio and u.mitad == mitad
+		and u.cuadrado == cuadrado and (giro == nil) == (u.giro == nil) and (giro == nil or abs(giro - u.giro) < 0.004) then
+		local k = mitad / radio
+		local dx, dy = (px - u.x) * k, (py - u.y) * k
+		if dx * dx + dy * dy < 1 then return false end
+	end
+	u.c, u.x, u.y, u.giro, u.radio, u.mitad, u.cuadrado, u.version = c, px, py, giro, radio, mitad, cuadrado, MM.version
+	MT.trazos = MT.trazos + 1
+	if not MT.marco then
+		MT.marco = N.MarcoBajo("Frame", nil, mm)
+		MT.marco:EnableMouse(false)
+		MT.marco:SetAllPoints(mm)
+	end
+	local d = MT.marco
+	d:SetFrameLevel((mm:GetFrameLevel() or 1) + 4) -- (bajo los pines: +5)
+	local limite = mitad - 2
+	local n = 0
+	for _, nombre in ipairs(orden) do
+		local cp = capas[nombre]
+		local m = cp and #cp.pines or 0
+		if cp and cp.enlaces and cp.minimapa and not ocultas[nombre] and m > 1 then
+			local ultimo = cp.enlaces == "vuelta" and m > 2 and m or m - 1
+			for i = 1, ultimo do
+				local j = i % m + 1
+				local ci, xi, yi = enMundo(cp, i)
+				local cj, xj, yj = enMundo(cp, j)
+				if ci == c and cj == c then
+					local x1, y1 = Pn.Proyectar(xi - px, yi - py, giro, radio, mitad, giro ~= nil, cuadrado, nil)
+					local x2, y2 = Pn.Proyectar(xj - px, yj - py, giro, radio, mitad, giro ~= nil, cuadrado, nil)
+					if cuadrado then
+						x1, y1, x2, y2 = recortarCaja(x1, y1, x2, y2, -limite, limite, -limite, limite)
+					else
+						x1, y1, x2, y2 = recortarCirculo(x1, y1, x2, y2, limite)
+					end
+					if x1 then
+						n = n + 1
+						local l, b = MT.lineas[n], MT.bordes[n]
+						if not l then
+							b = d:CreateLine(nil, "ARTWORK", nil, -1)
+							l = d:CreateLine(nil, "ARTWORK", nil, 1)
+							b:SetColorTexture(1, 1, 1, 1)
+							l:SetColorTexture(1, 1, 1, 1)
+							MT.lineas[n], MT.bordes[n] = l, b
+						end
+						local p = cp.pines[j]
+						local r, g, bb = rgba(type(p) == "table" and p.color or nil)
+						b:SetThickness(4)
+						b:SetStartPoint("CENTER", d, x1, y1)
+						b:SetEndPoint("CENTER", d, x2, y2)
+						b:SetVertexColor(color("scrim", 0.5))
+						b:Show()
+						l:SetThickness(2)
+						l:SetStartPoint("CENTER", d, x1, y1)
+						l:SetEndPoint("CENTER", d, x2, y2)
+						l:SetVertexColor(r, g, bb, type(p) == "table" and p.enlaceFuerte and 0.95 or 0.55)
+						l:Show()
+						MT[n] = MT[n] or {}
+						MT[n][1], MT[n][2], MT[n][3], MT[n][4] = x1, y1, x2, y2
+					end
+				end
+			end
+		end
+	end
+	for k = n + 1, MT.n do
+		MT.lineas[k]:Hide()
+		MT.bordes[k]:Hide()
+	end
+	MT.n = n
+	d:SetShown(n > 0)
+	return true
+end
+
 -- Reubica los pines del minimapa si algo cambió. -> true si dibujó
 local function dibujarMini(forzar)
 	local mm = rawget(_G, "Minimap")
 	if not (mm and mm:IsVisible() and hayEnMinimapa()) then
 		if MM.usados > 0 then ocultarMiniDesde(1) end
+		if MT.n > 0 then ocultarTrazoMini() end
 		MM.ultimo.c = nil
 		return false
 	end
@@ -968,6 +1129,7 @@ local function dibujarMini(forzar)
 	c, px, py = num(c), num(px), num(py)
 	if not (c and px and py) then
 		if MM.usados > 0 then ocultarMiniDesde(1) end
+		if MT.n > 0 then ocultarTrazoMini() end
 		MM.ultimo.c = nil
 		return false
 	end
@@ -1019,6 +1181,7 @@ local function dibujarMini(forzar)
 	local k = D.k
 	if k > MM.usados then MM.usados = k end
 	ocultarMiniDesde(k + 1)
+	trazarMini(c, px, py, giro, radio, mitad, cuadrado, mm, forzar)
 	return true
 end
 
@@ -1039,6 +1202,7 @@ local function vigilarMini()
 	else
 		N.Quitar("mundo.pines.minimapa")
 		if MM.usados > 0 then ocultarMiniDesde(1) end
+		if MT.n > 0 then ocultarTrazoMini() end
 	end
 end
 
@@ -1076,7 +1240,7 @@ end
 N.AlConectar(instalarMini)
 
 N.Escuchar("ALFA_HIDDEN", function(oculto)
-	if oculto then ocultarMiniDesde(1) end
+	if oculto then ocultarMiniDesde(1) ocultarTrazoMini() end
 	refrescarMini()
 	refrescarMundo()
 end)

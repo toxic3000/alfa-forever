@@ -1831,6 +1831,9 @@ local function grupos(ui, padre)
 		texto = L["Tu hermandad sabe tu clase y tu nivel, para que te avisen si les sale algo que te sirve."] })
 	crece:Fila({ titulo = L["Guaridas en el mapa"], control = interruptor("guaridasMapa"), activa = function() return on("compartir") end,
 		texto = L["En el mapa del mundo, cada zona con lobos dice cuántos hay en cada guarida."] })
+	crece:Fila({ titulo = L["Guaridas en el minimapa"], control = interruptor("guaridasMinimapa"),
+		activa = function() return on("compartir") and N.Get(ID, "guaridasMapa") ~= false end,
+		texto = L["La misma marca de las guaridas también en el minimapa, cuando la zona queda a la vista."] })
 	crece:Fila({ titulo = L["El calendario de la manada"], control = interruptor("calendario"), activa = function() return N.Get(ID, "citas") ~= false end,
 		texto = L["Las citas de los próximos siete días, acomodadas por día."] })
 	return { rastro, mapa, invitar, guaridas, caza, junta, juntos, crece }

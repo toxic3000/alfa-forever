@@ -131,6 +131,15 @@ local TRAZOS = {
 local yoAhora = { INICIO[1], INICIO[2], INICIO[3] }
 A.Compat.GetPlayerWorldPosition = function() return yoAhora[1], yoAhora[2], yoAhora[3] end
 AlfaNucleo.Cliente.PosicionJugador = A.Compat.GetPlayerWorldPosition -- puente 1.4.8
+-- 1.5.5 (el mapa en vivo): la línea sale de tu marca (Geo.Jugador, tu lugar en tu mapa). En el
+-- juego es el mismo lugar que tus yardas; aquí también (sin esto, la marca del banco caía en otro lado).
+Mu.Geo.Jugador = function()
+  local m = MUNDOS[1414]
+  local x, y = (yoAhora[3] - m[3]) / m[5] * 100, (yoAhora[2] - m[2]) / m[4] * 100
+  local u, v = Mu.Geo.DeMapa(1414, x, y)
+  if not u then return nil end
+  return u, v, 1414, x, y
+end
 local real = { DestinoActual = V2.DestinoActual, MundoDestino = V2.MundoDestino, Trazos = V2.Trazos, Seguimiento = V2.Seguimiento }
 -- (con lo demás del viaje real: la flecha lo lee)
 local seguimiento = setmetatable({ version = 5150 }, { __index = function(_, k) local s = real.Seguimiento and real.Seguimiento() return type(s) == "table" and s[k] or nil end })

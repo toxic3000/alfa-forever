@@ -823,8 +823,31 @@ local function rumbo(dn, dw)
 	return RUMBOS[floor(((grados + 22.5) % 360) / 45) + 1]
 end
 
+-- 1.5.5 (NAV4): lo que dice la flecha, de su última muestra (N.Viaje.UltimaMuestra): lo que
+-- queda por el camino que sigue, no la recta (antes Hoy decía 584 yd y la flecha 2494).
+-- El rumbo, hacia donde acaban esas yardas. -> texto, tono, a qué | nil (sin muestra caminando)
+local function distanciaFlecha()
+	local Nav = N.Viaje
+	local f = type(Nav) == "table" and Nav.UltimaMuestra
+	if type(f) ~= "function" or type(Nav.DestinoActual) ~= "function" then return nil end
+	local ok, est, yd, _, _, dn, dw = pcall(f)
+	yd = ok and num(yd) or nil
+	if est ~= "travel" or not yd then return nil end
+	local t = Nav.DestinoActual()
+	if type(t) ~= "table" then return nil end
+	local r = floor(yd + 0.5)
+	local txt = type(Nav.Distancia) == "function" and Nav.Distancia(r) or format("%d yd", r)
+	dn, dw = num(dn), num(dw)
+	if dn and dw and (dn ~= 0 or dw ~= 0) then txt = txt .. " " .. rumbo(dn, dw) end
+	return txt, "neutro", texto(t.label)
+end
+P.DistanciaFlecha = distanciaFlecha
+
 -- La distancia hasta la flecha: texto, tono y a qué (o nil sin flecha).
 local function distancia()
+	-- 1.5.5 (NAV4): lo que dice la flecha, si está caminando.
+	local dt, dtono, dlabel = distanciaFlecha()
+	if dt then return dt, dtono, dlabel end
 	-- 1.3.7: la misma cuenta que el rastreador (AlfaRuta.Distancia, 103-104).
 	local comun = deRuta("Distancia")
 	if comun then
@@ -897,6 +920,48 @@ end
 -- de cada segundo solo vuelva a medir la distancia (distanciaPaso).
 local pasoVivo
 
+-- 1.5.5 (equipo H1): en un viaje de varios tramos (un barco, un vuelo, un portal), el tramo
+-- de ahora. Antes «Hacia: X» decía el destino final aunque la distancia fuera la del camino
+-- al muelle: ahora «Hacia: Puerto de Menethil · luego Auberdine». -> aquí, luego | nil (un
+-- solo tramo, o el último: el destino de siempre). Los nombres son los de la flecha
+-- (N.Viaje: el muelle aprendido o el área del juego, el maestro de vuelo...).
+local function nombreLugar(p)
+	if type(p) ~= "table" then return nil end
+	local n = p.name or p.nombre
+	if type(n) ~= "string" or n == "" or (N.Secreto and N.Secreto(n)) then return nil end
+	return n
+end
+-- (sin el nombre de la parada: qué es)
+local PARADA = { boat = L["el muelle"], zeppelin = L["la torre del zepelín"], fly = L["el maestro de vuelo"],
+	tram = L["el tranvía"], portal = L["el portal"], lift = L["el elevador"] }
+local function tramoAhora(final)
+	local Nav = N.Viaje
+	if not (type(Nav) == "table" and type(Nav.Tramos) == "function") then return nil end
+	local ok, legs, ci = pcall(Nav.Tramos)
+	ci = ok and tonumber(ci) or nil
+	if not (type(legs) == "table" and ci and #legs > 1 and legs[ci]) then return nil end
+	local leg, sig = legs[ci], legs[ci + 1]
+	if not sig then return nil end
+	local aqui, luego
+	if leg.kind == "walk" then
+		-- (caminando a lo que sigue: su muelle o su maestro de vuelo; luego, a donde te lleva)
+		aqui = nombreLugar(sig.from) or PARADA[sig.kind]
+		if sig.kind ~= "walk" then luego = nombreLugar(sig.to) end
+	else
+		-- (a bordo, volando: a donde llega este tramo; luego, el que sigue o el destino)
+		aqui = nombreLugar(leg.to)
+		for k = ci + 1, #legs do
+			local l = legs[k]
+			if l.kind ~= "walk" then luego = nombreLugar(l.to) break end
+		end
+	end
+	if not aqui then return nil end
+	luego = luego or final
+	if luego and plano(luego) == plano(aqui) then luego = nil end
+	return aqui, luego
+end
+P.TramoAhora = tramoAhora
+
 -- Las insignias de la tarjeta: la distancia (y «Hacia: X») de la flecha.
 local function insigniasPaso(info)
 	local insignias = {}
@@ -906,13 +971,19 @@ local function insigniasPaso(info)
 		-- 1.3.9 (42): sin el destino si quedó en inglés («Ve a The road north…»).
 		local sinT = deRuta("SinTraducir")
 		if hacia and sinT and sinT(hacia) then hacia = nil end
-		if hacia and diceAlgoMas(hacia, info) then insignias[#insignias + 1] = { format(L["Hacia: %s"], hacia), "neutro" } end
+		-- 1.5.5: en un viaje de varios tramos, el de ahora (y a dónde sigue)
+		local aqui, luego = tramoAhora(hacia)
+		if aqui then
+			hacia = luego and format(L["%s · luego %s"], aqui, luego) or aqui
+			insignias[#insignias + 1] = { format(L["Hacia: %s"], hacia), "neutro" }
+		elseif hacia and diceAlgoMas(hacia, info) then insignias[#insignias + 1] = { format(L["Hacia: %s"], hacia), "neutro" } end
 		-- 1.3.9 (36): tu tecla de «siguiente parada», si tienes una, a la vista.
 		local tecla = K.TeclaJuego and K.TeclaJuego("ALFA_NEXT_WAYPOINT")
 		if tecla then insignias[#insignias + 1] = { format(L["Siguiente parada: %s"], tecla), "neutro", "ic-seguir" } end
 	end
 	return insignias
 end
+P.InsigniasPaso = insigniasPaso -- (1.5.5: para el banco)
 
 -- Los datos de la tarjeta grande, o nil (sin guía: los caminos de arriba la eligen).
 -- fin = true: la guía ya terminó (no cuenta como una guía en marcha).
@@ -2788,8 +2859,10 @@ end
 N.Escuchar("ALFA_MODULO", function(spec)
 	if type(spec) == "table" and type(spec.id) == "string" and spec.id ~= "inicio" then relayoutPronto() end
 end)
+-- (1.5.5, NAV6: desde la 1.5.0 la guía propia avisa con ALFA_GUIA*; STEP_CHANGED y los demás
+-- del motor viejo ya nadie los manda: Hoy esperaba su revisión de cada 3 s)
 for _, msg in ipairs({ "STEP_CHANGED", "GUIDE_CHANGED", "GUIDE_COMPLETED", "TABS_CHANGED", "INICIO_DIARIO", "ALFA_REEMPLAZO", "ALFA_CURACION_ASISTENTE", "ALFA_PLAN", "INICIO_HORA",
-	"ALFA_ALENTRAR", "ALFA_DATOS_LISTOS" }) do
+	"ALFA_ALENTRAR", "ALFA_DATOS_LISTOS", "ALFA_GUIA", "ALFA_GUIA_PASO", "ALFA_GUIA_FIN" }) do
 	N.Escuchar(msg, relayoutPronto)
 end
 -- Otra rama (o nivel) cambia el rol y las tarjetas de la clase.

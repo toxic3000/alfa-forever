@@ -18,6 +18,14 @@
 --     que te deja lejos, sin piedra, vuelo, portal ni transporte conocido;
 --     vistos dos veces, entran a la red como «aprendido» (1.5.3: a un mapa al que
 --     la red no llega, como lo próximo de Forever, basta una vez);
+--   * 1.5.5: si un barco que Forever reemplazó con una ronda (el directo de Menethil a
+--     Auberdine) sigue corriendo: cruzar de una parada a otra sin la de en medio y en
+--     menos tiempo que la ronda lo vuelve a la red (se anota como cualquier barco y se
+--     comparte igual); parar en la de en medio confirma la ronda (d.rondas);
+--   * 1.5.5: de qué facción es una nave de las dos: usarla la confirma para la tuya; esperar
+--     en su parada más de dos vueltas sin que te lleve, dos veces, la cierra para tu facción;
+--   * 1.5.5: los vuelos con guion (sin maestro de vuelo: el juego te sube a un grifo, como el
+--     del pico de la isla, TaxiPath 12018): de dónde despegaste a dónde aterrizaste, como un salto;
 -- Una sola vez, lo que el motor ya sabía (vuelos conocidos y la posada) pasa a
 -- lo propio, para no empezar peor que hoy (se va con el motor en la 1.5.0).
 -- Guardado: AlfaDB.alfaViaje (de la cuenta: vuelos medidos, barcos, nodos y
@@ -41,12 +49,15 @@ local SALTO = 1000          -- yardas: una pantalla de carga que te deja así de
 local VUELO_MIN, VUELO_MAX = 10, 1800
 local TOPE_MEDIDAS = 5      -- lo medido es el promedio de las últimas (pesa más lo nuevo)
 local VUELO_RECTO = 1.38    -- un vuelo aprendido del mapa: la línea recta x1,38 (la mediana de la red)
+local RONDA_PARTE = 0.75    -- 1.5.5: un cruce así de más corto que la ronda es otro barco (el directo)
+local NIEGA_VECES = 2       -- 1.5.5: esperas sin que la nave te lleve para cerrarla a tu facción
+local GUION_MIN = 300       -- 1.5.5: yardas: un vuelo con guion más corto no es un viaje
 
 local function cuenta()
 	if type(AlfaDB) ~= "table" then return nil end
 	local d = AlfaDB.alfaViaje
 	if type(d) ~= "table" then d = {} AlfaDB.alfaViaje = d end
-	for _, k in ipairs({ "vuelos", "barcos", "nodos", "enlaces", "saltos" }) do
+	for _, k in ipairs({ "vuelos", "barcos", "nodos", "enlaces", "saltos", "rondas", "facciones" }) do
 		if type(d[k]) ~= "table" then d[k] = {} end
 	end
 	return d
@@ -218,6 +229,25 @@ function P.MezclarAprendido(red)
 		end
 		return false
 	end
+	-- 1.5.5: el barco que Forever reemplazó con una ronda (tools/viajes.py, REEMPLAZA) vuelve a la red
+	-- si se vio correr (Aprende «directo»: se anotó su salida o su viaje, tuyo o de la manada).
+	for _, t in ipairs(red.ocultos or {}) do
+		local b = d.barcos[t.id]
+		if type(b) == "table" and (type(b.a) == "table" or type(b.b) == "table") then
+			t.directo = true
+			red.transportes[#red.transportes + 1] = t
+		end
+	end
+	-- 1.5.5: la facción aprendida de una nave de las dos (d.facciones[id] = { usa = {}, niega = {} }).
+	for _, t in ipairs(red.transportes) do
+		local x = d.facciones[t.ronda or t.id]
+		if type(x) == "table" and t.faccion == 3 then
+			for _, f in ipairs({ 1, 2 }) do
+				local usa, niega = type(x.usa) == "table" and x.usa[f], type(x.niega) == "table" and tonumber(x.niega[f]) or 0
+				if not usa and niega >= NIEGA_VECES then t.faccion = 3 - f end
+			end
+		end
+	end
 	for i, s in ipairs(d.saltos) do
 		local basta = type(s) == "table" and type(s.a) == "table" and type(s.b) == "table"
 			and s.a.c ~= s.b.c and not (unidos[s.a.c] and unidos[s.b.c]) and 1 or 2
@@ -269,6 +299,12 @@ function V.Anotar(tipo, datos, deOtro)
 		end
 		d.barcos[id][lado] = b
 		cambio()
+		-- 1.5.5: el barco oculto (el que Forever reemplazó) que alguien vio correr vuelve a la red
+		-- (lo tuyo y lo que llega de la manada: Alfa_Manada/Viajes.lua y Alfa_Mundo/Horarios.lua).
+		local r = P.redArmada and P.Red()
+		for _, t in ipairs(r and r.ocultos or {}) do
+			if t.id == id and not t.directo then P.RedCambio() break end
+		end
 		-- (Alfa_Mundo/Horarios.lua: lo que mediste tú se comparte con la hermandad)
 		if salida and B.Emitir then B.Emitir("NAV_TRANSIT", { [id] = true }, not deOtro) end
 		return true
@@ -446,13 +482,44 @@ local function alTomar(slot)
 	d.enVuelo = { a = nodoActual, b = b, pedido = P.Servidor() }
 end
 
+local guion = nil -- 1.5.5: { a = donde despegaste } un vuelo sin maestro de vuelo (con guion)
 local function alPerderControl()
 	local d = personaje()
 	local v = d and d.enVuelo
-	if type(v) == "table" and not v.t0 and v.pedido and P.Servidor() - v.pedido < 15 then v.t0 = P.Servidor() end
+	if P.MuelleVuelo then P.MuelleVuelo() end -- (un vuelo de por medio: no fue el barco)
+	if type(v) == "table" and not v.t0 and v.pedido and P.Servidor() - v.pedido < 15 then
+		v.t0 = P.Servidor()
+		return
+	end
+	-- 1.5.5: sin haber pedido un vuelo: si a los 2 s vas en grifo, es un vuelo con guion.
+	local c, wx, wy = P.Mundo(nil)
+	if not c then return end
+	local a = { c = c, wx = wx, wy = wy, en = P.Servidor() }
+	local function mirar()
+		local Cl = P.Cl()
+		if Cl and Cl.EnVuelo and Cl.EnVuelo() then guion = { a = a } end
+	end
+	if B.Despues then B.Despues(2, mirar) else mirar() end
 end
+P.AlPerderControl = alPerderControl
+
+-- Aterrizaste de un vuelo con guion: de dónde a dónde, como un salto (solo de ida).
+local function alAterrizarGuion()
+	local g = guion
+	if not g then return end
+	local Cl = P.Cl()
+	if Cl and Cl.EnVuelo and Cl.EnVuelo() then return end
+	guion = nil
+	local c, wx, wy = P.Mundo(nil)
+	if not c then return end
+	local b = { c = c, wx = wx, wy = wy, en = P.Servidor() }
+	local y = P.Yardas(g.a.c, g.a.wx, g.a.wy, c, wx, wy)
+	if y and y >= GUION_MIN and P.AnotarSalto then P.AnotarSalto(g.a, b, true) end
+end
+P.AlAterrizarGuion = alAterrizarGuion
 
 local function alAterrizar()
+	alAterrizarGuion()
 	local d = personaje()
 	local v = d and d.enVuelo
 	if type(v) ~= "table" or not v.t0 then return end
@@ -466,7 +533,7 @@ local function alAterrizar()
 	local cerca = nb and c and P.Yardas(c, wx, wy, nb.c, nb.wx, nb.wy)
 	if cerca and cerca <= CERCA_NODO then V.Anotar("vuelo", { a = v.a, b = v.b, segundos = s }) end
 end
-P.AlTomar, P.AlPerderControl, P.AlAterrizar = alTomar, alPerderControl, alAterrizar
+P.AlTomar, P.AlAterrizar = alTomar, alAterrizar
 
 ---------------------------------------------------------------------------
 -- La piedra de hogar
@@ -529,6 +596,9 @@ local QUIETO = 3          -- yardas entre dos muestras: parado
 local PARADA_VALE = 600   -- s: la parada de antes de un salto sirve hasta este tiempo antes
 local LLEGADA_TOPE = 180  -- s: sin pararte al llegar, el salto termina donde estés a este tiempo
 local EXPLICA = 120       -- yardas: un muelle, portal o hechizo conocido así de cerca explica el salto
+function P.MuelleVuelo() if muelle then muelle.vuelo = true end end
+-- (para el banco: el muelle donde esperas ahora | ponerlo)
+function P.Muelle(m) if m ~= nil then muelle = m or nil end return muelle end
 
 -- 1.5.4: el más cercano (antes, el primero de la lista: en Auberdine hay tres muelles a
 -- menos de 300 yd y el de llegada podía salir otro). En una ronda, el lado b de un par es
@@ -571,6 +641,7 @@ end
 local function redondo(p) return { c = p.c, wx = floor(p.wx + 0.5), wy = floor(p.wy + 0.5) } end
 
 -- El salto de a (parado antes) a b (parado después).
+local anotarSalto
 local function terminarSalto(l, b)
 	local a = l.a
 	if not (a and b) then return end
@@ -579,6 +650,13 @@ local function terminarSalto(l, b)
 	local y = P.Yardas(a.c, a.wx, a.wy, b.c, b.wx, b.wy)
 	if y and y < SALTO then return end
 	if explicado(red, a) or explicado(red, b) then return end
+	anotarSalto(a, b)
+end
+
+-- (1.5.5: también lo usan los vuelos con guion; guion = true en lo que se anota)
+anotarSalto = function(a, b, guion)
+	local d = cuenta()
+	if not d then return end
 	local viaje = b.en - a.en
 	if viaje < 20 or viaje > 900 then viaje = nil end
 	for _, s in ipairs(d.saltos) do
@@ -594,12 +672,104 @@ local function terminarSalto(l, b)
 	end
 	if #d.saltos >= TOPE_SALTOS then table.remove(d.saltos, 1) end
 	d.saltos[#d.saltos + 1] = { a = redondo(a), b = redondo(b), visto = 1, viaje = viaje or 90,
-		f = P.Faccion() ~= 0 and P.Faccion() or 3 }
+		f = P.Faccion() ~= 0 and P.Faccion() or 3, guion = guion or nil }
 	-- 1.5.3: a un mapa que nadie une ya sirve visto una vez (P.MezclarAprendido)
 	if a.c ~= b.c then
 		P.RedCambio()
 		cambio()
 	end
+end
+P.AnotarSalto = anotarSalto
+
+---------------------------------------------------------------------------
+-- 1.5.5: la ronda y el directo; la facción de una nave de las dos
+---------------------------------------------------------------------------
+local function cercaDe(p, q, r)
+	return p and q and (P.Yardas(p.c, p.wx, p.wy, q.c, q.wx, q.wy) or huge) <= (r or LLEGA_MUELLE)
+end
+
+-- Una nave se usó (llegaste con ella): sirve para tu facción.
+local function usada(t)
+	local d, f = cuenta(), P.Faccion()
+	if not (d and t and (f == 1 or f == 2)) then return end
+	local k = t.ronda or t.id
+	local x = type(d.facciones[k]) == "table" and d.facciones[k] or {}
+	d.facciones[k] = x
+	x.usa = type(x.usa) == "table" and x.usa or {}
+	if not x.usa[f] then
+		x.usa[f] = true
+		-- (solo si una espera la había cerrado a tu facción: si no, nada cambia en la red)
+		if type(x.niega) == "table" and x.niega[f] then P.RedCambio() end
+	end
+end
+P.Usada = usada
+
+-- Esperaste en su parada más de dos vueltas y no te llevó.
+function P.Negada(t)
+	local d, f = cuenta(), P.Faccion()
+	if not (d and t and (f == 1 or f == 2)) then return end
+	local k = t.ronda or t.id
+	local x = type(d.facciones[k]) == "table" and d.facciones[k] or {}
+	d.facciones[k] = x
+	x.niega = type(x.niega) == "table" and x.niega or {}
+	x.niega[f] = (tonumber(x.niega[f]) or 0) + 1
+	P.RedCambio()
+	cambio()
+end
+
+local function confirmarRonda(t)
+	local d = cuenta()
+	if not (d and t and t.ronda) then return end
+	local x = type(d.rondas[t.ronda]) == "table" and d.rondas[t.ronda] or {}
+	x.visto, x.en = (tonumber(x.visto) or 0) + 1, P.Servidor()
+	d.rondas[t.ronda] = x
+end
+P.ConfirmarRonda = confirmarRonda
+
+-- Saliste del muelle m ({ t, lado, en }) y te paraste aquí, en una parada a la que la ronda llega
+-- dando la vuelta (o el barco que te subió era el directo): ¿fue el directo o la ronda?
+--   * hay un barco oculto (el que Forever reemplazó) de tu muelle a este y tardaste menos que la
+--     ronda x RONDA_PARTE: es el directo (se anota su salida y su viaje: vuelve a la red);
+--   * si no, la ronda dando la vuelta: su viaje medido y la ronda confirmada.
+-- -> true si lo anotó (el muelle ya se usó)
+function P.LlegadaRonda(m, c, wx, wy, ahora)
+	local red = P.Red()
+	if not (red and m and m.t) then return false end
+	local s = m.t[m.lado]
+	local aqui = { c = c, wx = wx, wy = wy }
+	local e = ahora - m.en
+	if e < 20 or e > 900 or m.vuelo then return false end
+	-- (llegar a la parada que sigue en la ronda es lo de siempre: lo anota quien llama)
+	if m.t.ronda and not m.t.oculto and cercaDe(m.t[otro(m.lado)], aqui) then return false end
+	local r, rl, o, ol
+	for _, t in ipairs(red.transportes) do
+		if t.ronda and not t.oculto then
+			for _, l in ipairs({ "a", "b" }) do
+				if cercaDe(t[l], s) and cercaDe(t[otro(l)], aqui) then r, rl = t, l end
+			end
+		end
+	end
+	for _, t in ipairs(red.ocultos or {}) do
+		for _, l in ipairs({ "a", "b" }) do
+			if cercaDe(t[l], s) and cercaDe(t[otro(l)], aqui) then o, ol = t, l end
+		end
+	end
+	if not (r or o) then return false end
+	local porRonda = r and P.ViajeDe(r, rl)
+	if o and (not porRonda or e < porRonda * RONDA_PARTE) then
+		V.Anotar("barco", { id = o.id, lado = ol, salida = m.en, viaje = e })
+		usada(o)
+		return true
+	end
+	if r then
+		local st, sl = P.SalidaDe(r, rl)
+		V.Anotar("barco", { id = r.id, lado = rl, viaje = e })
+		if st then V.Anotar("barco", { id = st.id, lado = sl, salida = m.en }) end
+		confirmarRonda(r)
+		usada(r)
+		return true
+	end
+	return false
 end
 
 function P.Muestra()
@@ -632,14 +802,28 @@ function P.Muestra()
 	-- muelles, el más cercano puede ser otro.)
 	local llegaA = muelle and muelle.t[otro(muelle.lado)]
 	local yl = llegaA and P.Yardas(c, wx, wy, llegaA.c, llegaA.wx, llegaA.wy)
-	if yl and yl <= LLEGA_MUELLE then
+	-- 1.5.5: a una parada de la ronda que no es la que sigue (o en el barco directo): ¿directo o ronda?
+	if muelle and P.LlegadaRonda(muelle, c, wx, wy, ahora) then
+		muelle = nil
+	elseif yl and yl <= LLEGA_MUELLE then
 		local viaje = ahora - muelle.en
-		if viaje > 5 and viaje < 900 then V.Anotar("barco", { id = muelle.t.id, lado = muelle.lado, salida = muelle.en, viaje = viaje }) end
+		if viaje > 5 and viaje < 900 then
+			V.Anotar("barco", { id = muelle.t.id, lado = muelle.lado, salida = muelle.en, viaje = viaje })
+			confirmarRonda(muelle.t) -- (1.5.5: paró en la de en medio: la ronda es de verdad)
+			usada(muelle.t)
+		end
 		muelle = nil
 	end
 	-- Parado en un muelle: la última vez es la salida, si te vas con el barco.
 	if y <= EN_MUELLE then
-		muelle = { t = t, lado = lado, en = ahora }
+		-- 1.5.5: desde cuándo esperas en esta parada (más de dos vueltas sin que te lleve: P.Negada)
+		local desde = (muelle and muelle.t == t and muelle.lado == lado and muelle.desde) or ahora
+		local negado = muelle and muelle.t == t and muelle.negado
+		muelle = { t = t, lado = lado, en = ahora, desde = desde, negado = negado }
+		if not negado and t.faccion == 3 and (t.periodo or 0) > 0 and ahora - desde > 2 * t.periodo + 60 then
+			muelle.negado = true
+			P.Negada(t)
+		end
 		-- 1.4.9 (E): y su nombre, como lo dice el juego (la tarjeta del viaje lo usa).
 		if P.AnotarNombre then P.AnotarNombre(P.ClaveMuelle(t.id, lado), rawget(_G, "GetSubZoneText")) end
 	end

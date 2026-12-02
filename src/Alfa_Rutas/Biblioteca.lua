@@ -278,13 +278,60 @@ local function estadoDe(g)
 end
 B.EstadoDe = estadoDe
 
+-- 1.5.5 (equipo H1): cuántos pasos tiene una guía. Antes se leía g.stepCount, que nadie
+-- llenaba desde la 1.5.0 (ni el tiempo ni «N pasos» salían nunca). Ahora: lo último que se
+-- contó al abrirla (AlfaGuia.Progreso), sus pasos ya armados o, con su paquete ya cargado,
+-- sus renglones (como los lee el motor). Nunca arma pasos ni carga un paquete.
+-- -> pasos, hechos | nil
+local cuentas = {} -- id -> { v = versión de la guía, n }
+local function pasosDe(g)
+	local n = tonumber(g.stepCount)
+	if n and n > 0 then return n, 0 end
+	local Gu = AG()
+	if Gu and Gu.Progreso then
+		local ok, hechos, total = pcall(Gu.Progreso, g.id)
+		total = ok and tonumber(total) or nil
+		if total and total > 0 then return total, ok and tonumber(hechos) or 0 end
+	end
+	local P = M.GuiaP
+	local r = P and P.guias and P.guias[g.id]
+	if type(r) ~= "table" then return nil end
+	if type(r.pasos) == "table" then return #r.pasos, 0 end
+	local def = r.def
+	if type(def) ~= "table" then return nil end
+	if type(def.pasos) == "table" then return #def.pasos, 0 end
+	if type(def.pasos) ~= "string" then return nil end
+	local c = cuentas[g.id]
+	if c and c.v == r.version then return c.n, 0 end
+	local k = 0
+	for linea in def.pasos:gmatch("[^\r\n]+") do
+		local t = linea:match("^%s*(%S.-)%s*$")
+		if t and t:sub(1, 2) ~= "--" and not t:match("^Z%d") then k = k + 1 end
+	end
+	cuentas[g.id] = { v = r.version, n = k }
+	return k, 0
+end
+B.PasosDe = pasosDe
+
 -- 1.3.7: «≈ 2 h a tu ritmo» (96): sus pasos por lo que tardas en cada uno.
+-- 1.5.5: con los pasos de verdad (pasosDe); si ya la empezaste, lo que te queda; una guía
+-- de oficio ya armada, lo que te falta de ella (Hora.EstimadoPasos con su id).
 local function tiempoDe(g)
 	local H = M.Hora
-	local n = tonumber(g.stepCount)
-	local m = H and H.EstimadoPasos and n and H.EstimadoPasos(n)
-	if not m then return nil end
+	if not (H and H.EstimadoPasos) then return nil end
+	local Of = M.OficiosGuia
+	local m, queda
+	if Of and Of.LineaDe and Of.LineaDe(g.id) then
+		m = H.EstimadoPasos(0, g.id)
+	else
+		local n, hechos = pasosDe(g)
+		if n and hechos and hechos > 0 and hechos < n then n, queda = n - hechos, true end
+		m = n and H.EstimadoPasos(n)
+	end
+	m = tonumber(m)
+	if not m or m <= 0 then return nil end
 	if m >= 60 then m = floor(m / 5 + 0.5) * 5 end
+	if queda then return format(L["Te quedan ≈ %s a tu ritmo"], N.Duracion(m * 60, true)) end
 	return format(L["≈ %s a tu ritmo"], N.Duracion(m * 60, true))
 end
 B.TiempoDe = tiempoDe
@@ -320,7 +367,7 @@ function B.LineasDetalle(g)
 	local lineas = {}
 	if g.pitch and g.pitch ~= "" then lineas[#lineas + 1] = g.pitch end
 	if g.zoneName and g.zoneName ~= "" then lineas[#lineas + 1] = format(L["Zonas: %s"], g.zoneName) end
-	local n = tonumber(g.stepCount)
+	local n = pasosDe(g) -- (1.5.5: antes g.stepCount, que nadie llenaba)
 	if n and n > 0 then lineas[#lineas + 1] = M.Plural(n, L["%d paso"], L["%d pasos"]) end
 	local nq = #(idsDe(g.id) or {})
 	if nq > 0 then lineas[#lineas + 1] = M.Plural(nq, L["Toca %d misión"], L["Toca %d misiones"]) end

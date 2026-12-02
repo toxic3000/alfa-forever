@@ -180,6 +180,7 @@ local function armar(ceder)
 					local quien = Lk.ParaQuien(q)
 					local e = {
 						id = id, lvl = q.level, min = M.num(q.minLevel, 1), xp = M.num(q.xp), zone = q.zone,
+						money = M.num(q.money), -- 1.5.5 (PL17): el dinero que da (los datos de Alfa lo traen)
 						clase = quien and quien.classes ~= nil or false,
 						rew = q.rewards, cho = q.choices, pre = q.pre, preAny = q.preAny,
 						nobj = #(q.objectives or {}),
@@ -277,8 +278,10 @@ I.Venta = venta
 
 -- Cobre estimado: el juego no publica el dinero de cada misión, así que se
 -- calcula por su XP y su nivel, más lo que valen sus recompensas.
+-- 1.5.5 (PL17): los datos de Alfa sí traen el dinero de cada misión (Datos.lua, money):
+-- con él, ese; la cuenta por la XP queda para las que no lo traen.
 function I.Oro(e, pedir)
-	local base = I.XP(e) * (0.35 + 0.035 * (e.lvl or 1))
+	local base = (tonumber(e.money) and e.money > 0) and e.money or I.XP(e) * (0.35 + 0.035 * (e.lvl or 1))
 	local fijo = 0
 	for _, id in ipairs(e.rew or {}) do fijo = fijo + venta(id, pedir) end
 	local mejor = 0

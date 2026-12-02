@@ -58,6 +58,17 @@
 --   * La vuelta en el mapa: De.Pintar() publica la capa De.CAPA (recoleccion.vuelta) en
 --     N.Pines con enlaces = "vuelta": los cotos numerados, el de ahora resaltado, la línea
 --     entre ellos; clic en un coto = la flecha va ahí (De.IrA(k)). Se quita al parar.
+--
+-- 1.5.5 (sin pendientes):
+--   * La línea de la vuelta también en el minimapa y en el mapa del continente o de una zona
+--     vecina (Pines.lua la recorta a la orilla).
+--   * Las bestias que no se dejan desollar (el error del juego en dos cuerpos, o dos lobos:
+--     Alfa_Nucleo/Aprende.lua, ds = 0) salen de la caza.
+--   * El aviso dice qué hay aunque el juego no sepa los nombres: De.QueHay(z) («bestias de
+--     nivel 12 a 18»); los nombres se le piden al juego (AlfaDatos.PedirNombre) y salen en
+--     el cuadro de cada coto del mapa en cuanto llegan. De.Nombres(z, n, pedir).
+--   * El aviso al cambiar de color ya no espera a que otro cargue los datos de Alfa: los carga
+--     él (fuera de combate y nunca mientras entras al juego).
 
 local _, M = ...
 local N = AlfaNucleo
@@ -85,6 +96,7 @@ De.VUELTA_PARTE = 0.3   -- y al menos esta parte del mejor coto
 De.LLEGADA = 70         -- yardas: llegaste al coto
 De.PIELES = 6           -- pieles en un coto y vamos al siguiente
 De.SIN_PIELES = 120     -- s en el coto sin desollar ni pelear: está vacío
+De.ESPERA_ENTRADA = 30  -- 1.5.5: s para volver a mirar el aviso de color si subiste mientras entrabas
 
 function De.Requiere(nivel)
 	nivel = tonumber(nivel) or 1
@@ -179,8 +191,9 @@ function De.Zonas(op)
 				local mapa = l.map
 				if mapa and Ll.ZONAS[mapa] and type(l.x) == "number" and type(l.y) == "number" then
 					local z = por[mapa]
-					if not z then z = { mapa = mapa, puntos = 0, efectivo = 0, pts = {}, criaturas = {}, vistas = {} } por[mapa] = z end
+					if not z then z = { mapa = mapa, puntos = 0, efectivo = 0, pts = {}, criaturas = {}, vistas = {}, cuenta = {} } por[mapa] = z end
 					z.puntos = z.puntos + 1
+					z.cuenta[cr.id] = (z.cuenta[cr.id] or 0) + 1 -- (1.5.5: las más comunes se nombran primero)
 					z.efectivo = z.efectivo + peso
 					z.pts[#z.pts + 1] = { x = l.x, y = l.y, c = l.c, wx = l.wx, wy = l.wy, peso = peso }
 					if not z.vistas[cr.id] then
@@ -319,17 +332,59 @@ local function rango(lista)
 	return a, b
 end
 
--- Hasta 3 nombres de las criaturas de la zona (los del juego, si ya los sabe).
-local function nombres(z, cuantos)
+-- Hasta 3 nombres de las criaturas de la zona (las más comunes primero). 1.5.5: los
+-- nombres salen de lo que el juego ya sabe en vivo (AlfaDatos.Nombre: lo que aprendiste
+-- al verlas, o el juego si ya las tiene) y nunca de un paquete; de las que el juego aún
+-- no sabe, se le piden (AlfaDatos.PedirNombre, de a pocas y fuera de combate): la próxima
+-- vez, o al pasar el ratón por un coto del mapa, ya salen.
+local function ordenadas(z)
+	if z.ordenadas then return z.ordenadas end
+	local l = {}
+	for i, cr in ipairs(z.criaturas or {}) do l[i] = cr end
+	local cuenta = z.cuenta or {}
+	table.sort(l, function(a, b)
+		local na, nb = cuenta[a.id] or 0, cuenta[b.id] or 0
+		if na ~= nb then return na > nb end
+		return a.id < b.id
+	end)
+	z.ordenadas = l
+	return l
+end
+
+local function nombres(z, cuantos, pedir)
 	local AD = rawget(_G, "AlfaDatos")
 	local out = {}
 	if not (z and z.criaturas and AD and type(AD.Nombre) == "function") then return "" end
-	for _, cr in ipairs(z.criaturas) do
+	local pedidos = 0
+	for _, cr in ipairs(ordenadas(z)) do
 		if #out >= cuantos then break end
 		local ok, n = pcall(AD.Nombre, "pnj", cr.id)
-		if ok and type(n) == "string" and n ~= "" then out[#out + 1] = n end
+		if ok and type(n) == "string" and n ~= "" then
+			out[#out + 1] = n
+		elseif pedir and pedidos < cuantos and type(AD.PedirNombre) == "function" then
+			pedidos = pedidos + 1
+			pcall(AD.PedirNombre, "pnj", cr.id)
+		end
 	end
 	return table.concat(out, ", ")
+end
+De.Nombres = nombres
+
+-- 1.5.5: lo que hay en la zona sin nombres: «bestias de nivel 12 a 18» (o «criaturas»,
+-- si no todas son bestias), con el nivel de las que te dan puntos ahí.
+function De.QueHay(z)
+	local a, b, bestias = nil, nil, true
+	for _, cr in ipairs(z and z.criaturas or {}) do
+		local x, y = tonumber(cr.nivelMin) or tonumber(cr.nivelMax), tonumber(cr.nivelMax) or tonumber(cr.nivelMin)
+		if x and (not a or x < a) then a = x end
+		if y and (not b or y > b) then b = y end
+		if cr.tipo ~= 1 and not cr.porConfirmar then bestias = false end
+	end
+	if not (a and b) then return nil end
+	if a == b then
+		return format(bestias and L["Aquí hay bestias de nivel %d."] or L["Aquí hay criaturas de nivel %d."], a)
+	end
+	return format(bestias and L["Aquí hay bestias de nivel %d a %d."] or L["Aquí hay criaturas de nivel %d a %d."], a, b)
 end
 
 function De.Texto(z, op, vuelta)
@@ -339,8 +394,13 @@ function De.Texto(z, op, vuelta)
 		partes[1] = a == b and format(L["Con Desuello %d te dan puntos las criaturas de nivel %d."], op.habilidad, a)
 			or format(L["Con Desuello %d te dan puntos las criaturas de nivel %d a %d."], op.habilidad, a, b)
 	end
-	local n = nombres(z, 3)
-	if n ~= "" then partes[#partes + 1] = format(L["Aquí: %s."], n) end
+	local n = nombres(z, 3, true)
+	if n ~= "" then
+		partes[#partes + 1] = format(L["Aquí: %s."], n)
+	else
+		-- 1.5.5: el juego aún no sabe sus nombres: al menos qué son y de qué nivel
+		partes[#partes + 1] = De.QueHay(z)
+	end
 	-- 1.5.4: bestias de Forever que nadie ha desollado todavía (cuentan la mitad)
 	if (z.porConfirmar or 0) > 0 then
 		partes[#partes + 1] = L["Algunas de aquí nadie las ha desollado todavía: si una no se deja, sigue con las demás."]
@@ -408,6 +468,13 @@ function De.Pintar()
 				if not vuelta then return end
 				tip:SetText(etiqueta(k), 1, 0.82, 0, 1, true)
 				if co.n and co.n > 1 then tip:AddLine(N.Plural(co.n, L["Unas %d criatura juntas."], L["Unas %d criaturas juntas."]), 0.8, 0.8, 0.8) end
+				-- 1.5.5: qué hay (los nombres que el juego ya sabe, en vivo; si no, qué son y su nivel)
+				local z = vuelta.zona
+				if z then
+					local n = nombres(z, 3, false)
+					local que = n ~= "" and format(L["Aquí: %s."], n) or De.QueHay(z)
+					if que then tip:AddLine(que, 0.8, 0.8, 0.8, true) end
+				end
 				if ahora then
 					tip:AddLine(L["La flecha va aquí ahora."], 0.55, 0.85, 1)
 				else
@@ -547,7 +614,7 @@ local function armarVuelta(z)
 	local ordenados = {}
 	for i, k in ipairs(orden or {}) do ordenados[i] = cotos[k] end
 	if #ordenados ~= #cotos then ordenados = cotos end
-	return { mapa = z.mapa, cotos = ordenados, siguiente = 1, guiando = true, pieles = 0 }
+	return { mapa = z.mapa, cotos = ordenados, siguiente = 1, guiando = true, pieles = 0, zona = z }
 end
 
 function De.Llevar(op)
@@ -669,9 +736,18 @@ function De.AlSubir()
 	vistoHab = ahora
 	if not (antes and ahora) or ahora <= antes or ahora >= De.TOPE then return end
 	if N.Get(R.ID, "avisoNuevo") == false or enCombate() then return end
-	-- Nada pesado de más: solo con los datos de Alfa ya cargados (Ll.DatosListos).
+	-- 1.5.5: si los datos de Alfa no están cargados, se cargan ahora (ya fuera de combate:
+	-- SKILL_LINES_CHANGED llega aquí por N.FueraDeCombate), sin los índices que nadie pidió.
+	-- Mientras entras al juego, no: se espera y se vuelve a mirar con la misma habilidad de antes.
 	local Ll = M.Llevar
-	if not (Ll and Ll.DatosListos and Ll.DatosListos()) then return end
+	if not (Ll and Ll.DatosListos and Ll.DatosListos()) then
+		if N.Entrando and N.Entrando() then
+			vistoHab = antes
+			N.Una("recoleccion.desuello.color", De.ESPERA_ENTRADA, function() N.FueraDeCombate("recoleccion.desuello.color", De.AlSubir) end)
+			return
+		end
+		if not (Ll and Ll.PrepararDatos and Ll.PrepararDatos(true)) then return end
+	end
 	local actual = (vuelta and vuelta.guiando and vuelta.mapa) or R.PosicionJugador()
 	local info = De.Cambio(antes, ahora, actual)
 	if info then De.Avisar(info, ahora) end

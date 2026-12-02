@@ -375,8 +375,10 @@ PASO("C7: el lugar de un PNJ se corrige al hablar con él", function()
   Ap.MiLugar = function() return p.c, p.wx + 400, p.wy + 400 end
   FIRE_EVENT("QUEST_GREETING")
   REVISA(d.p[npc] and d.p[npc].cor == 1 and #d.p[npc] == 1, "no aprendió el lugar nuevo al hablar con él")
+  -- 1.5.5 (lo del juego gana): un PNJ de un solo lugar en las bases que está en otro en
+  -- Forever se queda con el de Forever (antes se sumaba detrás del de las bases).
   local w = AD.Mundo(npc)
-  REVISA(#w == 2 and w[2].fuente == "aprendido" and w[2].wx == p.wx + 400, "AD.Mundo no suma el lugar corregido")
+  REVISA(#w == 1 and w[1].fuente == "aprendido" and w[1].wx == p.wx + 400, "AD.Mundo no pone el lugar corregido en vez del de las bases")
   REVISA(#Ap.Base.Mundo(npc) == 1, "se cambió la lista de las bases")
   -- En combate, nada.
   d.p[npc] = nil

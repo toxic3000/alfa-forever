@@ -2304,6 +2304,9 @@ M.EN["Tú eliges cuánto te platico: «Acompáñame», «Lo importante» o «Cua
 
 -- 1.5.1: «Lo nuevo para ti» de la 1.5.1
 M.EN["La flecha te sigue aunque la escondas, ya no se regresa sola cuando pides el siguiente lugar y busca su camino sin tropezarse."] = "The arrow keeps track of you even when hidden, no longer snaps back when you ask for the next spot, and finds its path without stumbling."
+M.EN["La flecha, el mapa y el rastreador dicen la misma distancia y te llevan a lo más cercano de verdad: al salir de una ciudad ya no rodea."] = "The arrow, the map and the tracker show the same distance and take you to what's truly nearest: no more detours out of a city."
+M.EN["Nueva guía «Pesca 1-300»: dónde pescar con tu habilidad, la caña, los cebos y cómo subir de rango."] = "New \"Fishing 1-300\" guide: where to fish with your skill, the pole, lures and how to rank up."
+M.EN["Las guías de oficio piden los materiales receta por receta, saben dónde se consigue cada cosa y ya no dan por aprendido un rango que no tienes."] = "Profession guides ask for materials recipe by recipe, know where each thing comes from and no longer mark a rank you don't have as learned."
 M.EN["«Llévame» ya usa los barcos nuevos de Forever: Ventormenta a Auberdine, Tanaris al puerto nuevo y Menethil > Costasur > Auberdine."] = "\"Take me to\" now uses Forever's new boats: Stormwind to Auberdine, Tanaris to the new port and Menethil > Southshore > Auberdine."
 M.EN["Tu vuelta de caza ya sale en el mapa, con cada coto numerado; un clic en uno y te llevo ahí."] = "Your hunting loop now shows on the map, with each spot numbered; click one and I'll take you there."
 M.EN["«Subir Desuello» ahora hace una vuelta de caza: al desollar unas cuantas en un lugar, te llevo al siguiente."] = "\"Level Skinning\" now makes a hunting loop: after you skin a few at one spot, I take you to the next."

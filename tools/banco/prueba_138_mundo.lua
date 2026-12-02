@@ -158,7 +158,9 @@ local function conRuta(legs, ci, fn, extra)
   for k, v in pairs(extra or {}) do campos[k] = v end
   con(Nav, campos, function()
     -- 2400 yd a pie en línea recta: 343 s a 7 yd/s, x1,25 = 428 s
-    con(A, { PlayerPoint = function() return { map = 1429, x = 50, y = 50 } end, DirectTravelCost = function() return 2400 / 7 end }, fn)
+    -- (1.5.5, NAV11, a propósito: Rutas.LineaRecta ya es la cuenta de N.Viaje, la recta × 1,25 a tu
+    -- paso: el puente le da los 428 s; antes daba 343 y «Toma el grifo» le sumaba el 1,25)
+    con(A, { PlayerPoint = function() return { map = 1429, x = 50, y = 50 } end, DirectTravelCost = function() return 2400 / 7 * 1.25 end }, fn)
   end)
 end
 

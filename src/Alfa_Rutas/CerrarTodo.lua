@@ -797,8 +797,8 @@ function Ct.Pines()
 						c2, x2, y2 = Cp.MapaAMundo(g.map, g.x, g.y, g.f)
 					end
 					if not (c1 and c2) and antes.map == g.map then
-						-- Sin coordenadas del mundo, en el mismo mapa: por su porcentaje.
-						local d = ((g.x - antes.x) ^ 2 + (g.y - antes.y) ^ 2) ^ 0.5 * 35
+						-- Sin coordenadas del mundo, en el mismo mapa: por su tamaño (1.5.5: M.YardasMapa).
+						local d = M.YardasMapa(antes, g) or ((g.x - antes.x) ^ 2 + (g.y - antes.y) ^ 2) ^ 0.5 * 35
 						local cuantos = min(24, floor(d / PASO_PUNTO))
 						for k = 1, cuantos - 1 do
 							if puntos >= MAX_PUNTOS then break end

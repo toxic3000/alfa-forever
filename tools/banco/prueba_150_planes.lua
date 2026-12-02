@@ -49,7 +49,11 @@ PASO("los pasos de Rutas pasan al formato de AlfaGuia", function()
   REVISA(p.objetivos[1].mision == 1026 and p.objetivos[1].pnj == 3916 and p.objetivos[1].mapa == 1440, "la toma perdió misión, PNJ o lugar")
   REVISA(p.objetivos[2].parte == 1 and p.objetivos[2].cuantos == 6, "matar perdió su objetivo o su cuenta")
   REVISA(p.objetivos[3].objeto == 2589 and p.objetivos[3].cuantos == 10, "juntar sin misión perdió el objeto")
-  REVISA(p.objetivos[8].pnj == 777 and p.objetivos[8].mapa == 1440 and p.objetivos[8].oficio == 186, "el instructor no salió del candidato más cercano")
+  -- 1.5.5 (NAV7, equipo F2): los candidatos ya no se congelan en un punto al armar el paso: la
+  -- meta los lleva y el motor elige el más cercano cada vez que la mira (MotorPasos.lua).
+  local c8 = p.objetivos[8].candidatos
+  REVISA(p.objetivos[8].oficio == 186 and type(c8) == "table" and c8[1] and c8[1].npc == 777 and c8[1].map == 1440
+    and p.objetivos[8].pnj == nil, "el instructor no lleva sus candidatos (el motor no puede elegir el más cercano)")
 end)
 
 ---------------------------------------------------------------------------

@@ -1,0 +1,14 @@
+{
+  "Llegaste a tu tope (%d): %s": "Tu as atteint ton plafond (%d) : %s",
+  "%s en su tope (%d): %s": "%s au plafond (%d) : %s",
+  "aprende el rango %s con un instructor.": "apprends le rang %s auprès d'un maître.",
+  "el rango %s se aprende con un libro.": "le rang %s s'apprend avec un livre.",
+  "el rango %s se aprende con una misión.": "le rang %s s'apprend par une quête.",
+  "quien enseña el rango %s está dentro de una mazmorra, en %s.": "celui qui enseigne le rang %s est dans un donjon, en %s.",
+  "el rango %s pide nivel %d.": "le rang %s demande le niveau %d.",
+  "%d de %d, contando lo que ya hiciste con ellos": "%d sur %d, en comptant ce que tu as déjà fabriqué avec",
+  "Te quedan ≈ %s a tu ritmo": "Il te reste ≈ %s à ton rythme",
+  "%s · luego %s": "%s · puis %s",
+  "la torre del zepelín": "la tour du zeppelin",
+  "el tranvía": "le tram"
+}

@@ -1,0 +1,9 @@
+{
+  "Tienes %d en el banco: sácalos antes de usarlos.": "銀行裡有%d個：使用前先取出來。",
+  "Aprende el rango %s de %s": "學習%s級別：%s",
+  "Aprende la receta": "學習配方",
+  "La flecha va a: %s": "箭頭指向：%s",
+  "Esto se pesca y aún no alcanzas sus aguas: la Enciclopedia te dice dónde y con cuánta Pesca.": "這要靠釣魚，你還夠不到那片水域：百科會告訴你在哪裡、需要多少釣魚技能。",
+  "Se pesca: la flecha te lleva a un agua donde sale.": "靠釣魚：箭頭會帶你去能釣到它的水域。",
+  "Se pesca: la flecha te lleva a un agua donde sale (pide Pesca %d).": "靠釣魚：箭頭會帶你去能釣到它的水域（需要釣魚%d）。"
+}

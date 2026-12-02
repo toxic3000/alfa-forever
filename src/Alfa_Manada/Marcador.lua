@@ -97,7 +97,7 @@ local function columna(padre, letra)
 	c.alfaLetra = letra
 	c.Fondo = c:CreateTexture(nil, "BACKGROUND")
 	c.Fondo:SetAllPoints(c)
-	c.Fondo:SetColorTexture(t.oscuro[1], t.oscuro[2], t.oscuro[3], 0.92)
+	c.Fondo:SetColorTexture(t.oscuro[1], t.oscuro[2], t.oscuro[3], (type(K.OPACIDAD) == "table" and K.OPACIDAD.tarjeta) or 0.92) -- (1.5.5: el token del Kit)
 	c.Borde = {}
 	for i = 1, 4 do
 		local b = c:CreateTexture(nil, "BORDER")

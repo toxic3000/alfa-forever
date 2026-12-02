@@ -26,6 +26,7 @@ Oficios.lua
 OficiosJuntar.lua
 OficiosCrear.lua
 OficiosComprar.lua
+OficiosPesca.lua
 Conseguir.lua
 Cerrar.lua
 Recoger.lua
@@ -56,6 +57,7 @@ Escolta.lua
 EnBanco.lua
 SalirZona.lua
 IrMision.lua
+MetasMapa.lua
 ListaAviso.lua
 AlSubir.lua
 Pendientes.lua

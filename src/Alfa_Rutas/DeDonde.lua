@@ -38,9 +38,9 @@ end
 local function cercano(AD, ref, aqui)
 	local mejor, md, lejos
 	for _, l in ipairs(AD.Lugares(ref) or {}) do
-		local s = aqui and M.LineaRecta(aqui, l)
-		if s and s < M.LEJOS then
-			local d = s * 7
+		-- (1.5.5: las yardas de verdad; antes los segundos de M.LineaRecta × 7)
+		local d = aqui and M.Yardas(aqui, l) or nil
+		if d then
 			if not md or d < md then mejor, md = l, d end
 		elseif not mejor and not lejos then
 			lejos = l

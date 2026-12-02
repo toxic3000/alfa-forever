@@ -102,7 +102,8 @@ PASO("0. la red trae las naves de Forever (y la ronda en pares con su ida y su v
     REVISA(math.abs((t.periodo or 0) - 483) <= 30, "período de la ronda sin sentido: " .. tostring(t.periodo))
   end
   local ms = transporte(111671)
-  REVISA(ms and cerca(ms.a, MUELLE_MENETHIL, 2) and cerca(ms.b, MUELLE_COSTASUR, 2), "el primer par no va de Menethil a Costasur")
+  -- (1.5.5: en Costasur se aborda en el muelle, a ~15 yd de donde se queda el barco: tools/viajes.py, abordaje)
+  REVISA(ms and cerca(ms.a, MUELLE_MENETHIL, 2) and cerca(ms.b, MUELLE_COSTASUR, 20), "el primer par no va de Menethil a Costasur")
   REVISA(ms and cerca(ms.a, MUELLE_MENETHIL, 2), "la parada de Menethil no usa el muelle de siempre (en tierra)")
 end)
 

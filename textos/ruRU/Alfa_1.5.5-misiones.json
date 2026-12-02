@@ -1,0 +1,11 @@
+{
+  "Otra meta de este paso": "Другая цель этого шага",
+  "El lugar lo da el juego.": "Это место подсказывает игра.",
+  "La ruta de tu compañero en el minimapa": "Маршрут товарища на миникарте",
+  "Cuando sigues la ruta de alguien de tu grupo, su destino sale también en el minimapa, no solo en los mapas.": "Когда вы следуете маршруту кого-то из группы, его цель видна и на миникарте, а не только на картах.",
+  "Guaridas en el minimapa": "Логова на миникарте",
+  "La misma marca de las guaridas también en el minimapa, cuando la zona queda a la vista.": "Та же метка логов и на миникарте, когда зона в поле зрения.",
+  "Lo aprendes con habilidad %d y nivel %d leyendo un libro: la flecha te lleva a quien lo vende. Cómpralo y úsalo desde tus bolsas.": "Вы изучаете это при навыке %d и уровне %d, прочитав книгу: стрелка ведёт к тому, кто её продаёт. Купите её и используйте из сумок.",
+  "Ningún instructor enseña este rango: lo aprendes con una misión (habilidad %d y nivel %d). La flecha te lleva a quien la da; al entregarla, tu tope sube.": "Этот ранг не преподаёт ни один наставник: он изучается заданием (навык %d и уровень %d). Стрелка ведёт к тому, кто его выдаёт; когда сдадите, ваш предел вырастет.",
+  "No sé qué instructor enseña este rango (habilidad %d y nivel %d): pregúntale a un instructor de tu oficio en una capital, o busca su libro o su misión.": "Я не знаю, какой наставник преподаёт этот ранг (навык %d и уровень %d): спросите наставника вашей профессии в столице или поищите книгу или задание."
+}

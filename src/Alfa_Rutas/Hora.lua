@@ -291,13 +291,23 @@ N.Evento("AUCTION_HOUSE_CLOSED", function() poner("subasta", false) end)
 local marca -- { guia, paso, t, p }: dónde y cuándo empezó el paso vivo (p: H.Pausa() de entonces)
 local omitidoEn -- (1.5.0) cuándo omitiste un paso: ese avance no es un paso hecho
 
+-- 1.5.5 (PL4): ¿es una guía de oficio? (sus pasos son «junta 41 peces» o «haz 41
+-- recetas»: no se miden con el ritmo por paso de la guía de nivel ni lo ensucian)
+local function deOficio(g)
+	if type(g) ~= "table" then return false end
+	if g.oficio or g.categoria == "oficio" then return true end
+	local Of = M.OficiosGuia
+	return Of and Of.LineaDe and Of.LineaDe(g.id) ~= nil or false
+end
+H.DeOficio = deOficio
+
 local function alCambiarPaso()
 	local okG, g = pcall(G().Actual)
 	local okV, vivo = pcall(G().PasoVivo)
 	local id = okG and type(g) == "table" and g.id or nil
 	vivo = okV and tonumber(vivo) or nil
 	local ahora = GetTime()
-	if not (id and vivo) then marca = nil return end
+	if not (id and vivo) or deOficio(g) then marca = nil return end
 	if marca and marca.guia == id and vivo > marca.paso and omitidoEn ~= ahora then
 		local pasos = vivo - marca.paso
 		local fuera = H.Pausa() - (marca.p or H.Pausa())
@@ -326,17 +336,30 @@ N.Escuchar("ALFA_GUIA_OMITIDO", function() H.AlOmitir() end)
 
 -- 1.3.7: cuánto te tomaría una guía de `pasos` pasos a tu ritmo (la
 -- Biblioteca, 96). -> minutos | nil (pocas medidas)
-function H.EstimadoPasos(pasos)
+-- 1.5.5 (PL4): con `id` de una guía de oficio ya armada, lo que te falta de ella
+-- (OficiosGuia.Estimado), no sus pasos por tu ritmo.
+function H.EstimadoPasos(pasos, id)
+	local Of = M.OficiosGuia
+	if id and Of and Of.LineaDe and Of.LineaDe(id) then return Of.Estimado and Of.Estimado(id) or nil end
 	local r = ritmo()
 	pasos = M.num(pasos, 0)
 	if r.n < MIN_MEDIDAS or r.prom <= 0 or pasos <= 0 then return nil end
 	return max(1, floor(pasos * r.prom / 60 + 0.5))
 end
 
+-- 1.5.5 (PL4): en una guía de oficio, lo que te falta de verdad: la habilidad que te
+-- falta por lo que tarda cada receta (o cada nodo) y lo que falta juntar, pescar,
+-- comprar y los viajes por su ritmo (OficiosGuia.Estimado); no los pasos que quedan
+-- por tu ritmo en la guía de nivel (un paso de oficio es «junta 41 peces»).
 function H.Estimado()
+	local g = G().Actual()
+	if not g then return nil end
+	if deOficio(g) then
+		local Of = M.OficiosGuia
+		return Of and Of.Estimado and Of.Estimado(g.id) or nil
+	end
 	local r = ritmo()
 	if r.n < MIN_MEDIDAS or r.prom <= 0 then return nil end
-	if not G().Actual() then return nil end
 	local ok, hechos, todos = pcall(G().Avance)
 	if not ok then return nil end
 	local quedan = M.num(todos, 0) - M.num(hechos, 0)
@@ -344,6 +367,17 @@ function H.Estimado()
 	return max(1, floor(quedan * r.prom / 60 + 0.5))
 end
 
+-- 1.5.5 (PL4): el % de una guía de oficio, por tu habilidad (236 de 300 → 78 %), no por
+-- pasos. -> 0-100 | nil (no es de oficio). Para el rastreador (Rs.AvanceTexto) y Hoy.
+function H.Porcentaje()
+	local g = G().Actual()
+	if not deOficio(g) then return nil end
+	local Of = M.OficiosGuia
+	return Of and Of.Porcentaje and Of.Porcentaje(g.id) or nil
+end
+
 -- 1.4.7 (C25): para Hoy (Alfa_Inicio/Tiempo.lua, «Cierra misiones de esta zona»).
 AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
 AlfaRuta.MisionEnZona = function(qid, zona) return H.MisionEnZona(qid, zona) end
+-- 1.5.5 (PL4): el % de tu guía si es de oficio (por tu habilidad), o nil.
+AlfaRuta.PorcentajeOficio = function() return H.Porcentaje() end

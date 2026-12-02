@@ -119,7 +119,11 @@ PASO("Viaje: qué tan lejos queda cada entrada, sin DirectTravelCost ni PlayerPo
   local aqui = D.Aqui()
   REVISA(aqui and aqui.map == 1436, "D.Aqui no dice dónde estás")
   local s = D.Lejania(aqui, { map = 1436, x = 47, y = 60 })
-  REVISA(s and math.abs(s - 10) < 0.01, "70 yardas a pie no son 10 s: " .. tostring(s))
+  -- 1.5.5 (NAV11, a propósito): la cuenta única de N.Viaje, la recta × su rodeo (1,25) a tu paso:
+  -- 70 yd en recta a pie (7 yd/s) ya no son 10 s sino 12,5 (lo mismo que dice la flecha).
+  local V = N.Viaje
+  local quiere = V and V.Segundos and V.Segundos(70, { recta = true }) or 10
+  REVISA(s and math.abs(s - quiere) < 0.01, "70 yardas en recta no son " .. quiere .. " s (lo que dice la flecha): " .. tostring(s))
   REVISA(D.Lejania(aqui, { map = 1411, x = 40, y = 60 }) == D.OTRO_CONTINENTE, "otro continente no pesa una hora")
   local Vw = Mz.V
   local d = D.Info(KEY)

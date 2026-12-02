@@ -73,7 +73,7 @@ end
 local NADA = {}
 
 local function planear(red, q)
-	local vc, vx, vy, vt, vref = {}, {}, {}, {}, {}
+	local vc, vx, vy, vt, vref, vz = {}, {}, {}, {}, {}, {}
 	local n = 0
 	local function poner(t, c, x, y, ref)
 		n = n + 1
@@ -106,6 +106,7 @@ local function planear(red, q)
 			if permitido(t.faccion, faccion) and not evitar["t" .. tostring(t.id)] then
 				local va = poner(MUELLE, t.a.c, t.a.wx, t.a.wy, t)
 				local vb = poner(MUELLE, t.b.c, t.b.wx, t.b.wy, t)
+				vz[va], vz[vb] = t.a.z, t.b.z -- (1.5.5: el piso donde se aborda: la caminata llega a ese)
 				viajaA[va] = vb
 				if not t.soloIda then viajaA[vb] = va end
 				deTransporte[va], deTransporte[vb] = t, t
@@ -219,7 +220,7 @@ local function planear(red, q)
 	while cadena[#cadena] ~= 1 do cadena[#cadena + 1] = de[cadena[#cadena]] end
 	local orden = {}
 	for i = #cadena, 1, -1 do orden[#orden + 1] = cadena[i] end
-	local function lugar(i) return { c = vc[i], wx = vx[i], wy = vy[i] } end
+	local function lugar(i) return { c = vc[i], wx = vx[i], wy = vy[i], z = vz[i] } end
 	local tramos = {}
 	local i = 1
 	while i < #orden do

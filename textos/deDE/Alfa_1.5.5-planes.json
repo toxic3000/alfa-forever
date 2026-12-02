@@ -1,0 +1,23 @@
+{
+  "%s; también sale de botín": "%s; fällt auch als Beute",
+  "La flecha te lleva por los cotos con las bestias que te dan puntos, de tu facción y cerca de ti.": "Der Pfeil führt dich durch Jagdgründe mit Tieren, die dir Punkte geben – für deine Fraktion und in deiner Nähe.",
+  "La misión pide: %s.": "Die Quest verlangt: %s.",
+  "Lo aprendes con habilidad %d y nivel %d. Quien lo enseña está dentro de una mazmorra: la flecha te lleva a su entrada, en %s.": "Du lernst es mit Fertigkeit %d und Stufe %d. Wer es lehrt, ist in einem Dungeon: Der Pfeil bringt dich zum Eingang, in %s.",
+  "Lo que lleva %s de %d a %d, con lo que ya tienes descontado:": "Was %s von %d bis %d braucht, abzüglich dessen, was du schon hast:",
+  "Para todo el tramo (%d–%d) te faltan: %s.": "Für den ganzen Abschnitt (%d–%d) fehlen dir: %s.",
+  "Primero %d %s (%s cada una): las usa la receta que sigue.": "Zuerst %d %s (je %s): Das nächste Rezept braucht sie.",
+  "Sale poco: de cada %d nodos de la zona, más o menos uno es de los suyos.": "Selten: Von %d Vorkommen im Gebiet ist etwa eines das richtige.",
+  "También sale de botín: «Guíame» te lleva a quien lo suelta.": "Fällt auch als Beute: «Führ mich» bringt dich zu dem, der es fallen lässt.",
+  "Ya sabes %s.": "Du kennst %s schon.",
+  "Ya tienes lo que lleva:": "Du hast schon, was es braucht:",
+  "Ya tienes todo lo de este tramo entre tus personajes.": "Deine Charaktere haben schon alles für diesen Abschnitt.",
+  "se pesca": "wird geangelt",
+  "se pesca en %s": "wird in %s geangelt",
+  "se pesca en %s (pide Pesca %d)": "wird in %s geangelt (braucht Angeln %d)",
+  "se pesca (pide Pesca %d)": "wird geangelt (braucht Angeln %d)",
+  "se pesca en %s, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "wird in %s geangelt, braucht aber Angeln %d und du hast %d: steiger es oder kauf es im Auktionshaus",
+  "se pesca, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "wird geangelt, braucht aber Angeln %d und du hast %d: steiger es oder kauf es im Auktionshaus",
+  "se pesca en %s (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "wird in %s geangelt (braucht Angeln %d, das du nicht hast): lern es oder kauf es im Auktionshaus",
+  "se pesca (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "wird geangelt (braucht Angeln %d, das du nicht hast): lern es oder kauf es im Auktionshaus",
+  "«Subir Desuello» te lleva por los cotos de tu nivel y de tu facción: tócalo bajo el rastreador o escribe /alfa recoleccion subir desuello.": "«Kürschnerei steigern» führt dich durch die Jagdgründe deiner Stufe und Fraktion: Tipp es unter dem Tracker an oder schreib /alfa recoleccion subir desuello."
+}

@@ -1,0 +1,23 @@
+{
+  "%s; también sale de botín": "%s; 전리품으로도 나옵니다",
+  "La flecha te lleva por los cotos con las bestias que te dan puntos, de tu facción y cerca de ti.": "화살표가 점수를 주는 야수가 있는 사냥터로 안내합니다. 진영에 맞고 가까운 곳으로 갑니다.",
+  "La misión pide: %s.": "퀘스트에 필요한 것: %s.",
+  "Lo aprendes con habilidad %d y nivel %d. Quien lo enseña está dentro de una mazmorra: la flecha te lleva a su entrada, en %s.": "숙련도 %d, 레벨 %d에 배웁니다. 가르치는 사람은 던전 안에 있습니다. 화살표가 입구(%s)로 안내합니다.",
+  "Lo que lleva %s de %d a %d, con lo que ya tienes descontado:": "%s에 필요한 재료(%d~%d), 이미 가진 것은 뺐습니다:",
+  "Para todo el tramo (%d–%d) te faltan: %s.": "구간 전체(%d–%d)에 부족한 것: %s.",
+  "Primero %d %s (%s cada una): las usa la receta que sigue.": "먼저 %d개 %s (개당 %s): 다음 제조법에 쓰입니다.",
+  "Sale poco: de cada %d nodos de la zona, más o menos uno es de los suyos.": "드뭅니다: 이 지역 채집물 %d개 중 대략 하나만 해당됩니다.",
+  "También sale de botín: «Guíame» te lleva a quien lo suelta.": "전리품으로도 나옵니다: «안내 시작»이 떨어뜨리는 대상에게 안내합니다.",
+  "Ya sabes %s.": "%s: 이미 배웠습니다.",
+  "Ya tienes lo que lleva:": "필요한 것은 이미 있습니다:",
+  "Ya tienes todo lo de este tramo entre tus personajes.": "이 구간에 필요한 것을 캐릭터들이 모두 가지고 있습니다.",
+  "se pesca": "낚시로 얻습니다",
+  "se pesca en %s": "%s에서 낚시로 얻습니다",
+  "se pesca en %s (pide Pesca %d)": "%s에서 낚시로 얻습니다 (낚시 %d 필요)",
+  "se pesca (pide Pesca %d)": "낚시로 얻습니다 (낚시 %d 필요)",
+  "se pesca en %s, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "%s에서 낚시로 얻지만 낚시 %d이(가) 필요하고 지금은 %d입니다: 올리거나 경매장에서 사세요",
+  "se pesca, pero pide Pesca %d y tienes %d: súbela o cómpralo en la subasta": "낚시로 얻지만 낚시 %d이(가) 필요하고 지금은 %d입니다: 올리거나 경매장에서 사세요",
+  "se pesca en %s (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "%s에서 낚시로 얻습니다 (낚시 %d 필요, 아직 배우지 않음): 배우거나 경매장에서 사세요",
+  "se pesca (pide Pesca %d y no la tienes): apréndela o cómpralo en la subasta": "낚시로 얻습니다 (낚시 %d 필요, 아직 배우지 않음): 배우거나 경매장에서 사세요",
+  "«Subir Desuello» te lleva por los cotos de tu nivel y de tu facción: tócalo bajo el rastreador o escribe /alfa recoleccion subir desuello.": "«무두질 올리기»가 레벨과 진영에 맞는 사냥터로 안내합니다: 추적기 아래에서 누르거나 /alfa recoleccion subir desuello 를 입력하세요."
+}

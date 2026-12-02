@@ -1,0 +1,11 @@
+{
+  "Otra meta de este paso": "Un autre objectif de cette étape",
+  "El lugar lo da el juego.": "C'est le jeu qui donne cet endroit.",
+  "La ruta de tu compañero en el minimapa": "La route de ton coéquipier sur la minicarte",
+  "Cuando sigues la ruta de alguien de tu grupo, su destino sale también en el minimapa, no solo en los mapas.": "Quand tu suis la route de quelqu'un de ton groupe, sa destination apparaît aussi sur la minicarte, pas seulement sur les cartes.",
+  "Guaridas en el minimapa": "Tanières sur la minicarte",
+  "La misma marca de las guaridas también en el minimapa, cuando la zona queda a la vista.": "Le même repère des tanières aussi sur la minicarte, quand la zone est en vue.",
+  "Lo aprendes con habilidad %d y nivel %d leyendo un libro: la flecha te lleva a quien lo vende. Cómpralo y úsalo desde tus bolsas.": "Tu l'apprends avec la compétence %d et le niveau %d en lisant un livre : la flèche t'emmène chez qui le vend. Achète-le et utilise-le depuis tes sacs.",
+  "Ningún instructor enseña este rango: lo aprendes con una misión (habilidad %d y nivel %d). La flecha te lleva a quien la da; al entregarla, tu tope sube.": "Aucun maître n'enseigne ce rang : tu l'apprends avec une quête (compétence %d et niveau %d). La flèche t'emmène chez qui la donne ; en la rendant, ton plafond monte.",
+  "No sé qué instructor enseña este rango (habilidad %d y nivel %d): pregúntale a un instructor de tu oficio en una capital, o busca su libro o su misión.": "Je ne sais pas quel maître enseigne ce rang (compétence %d et niveau %d) : demande à un maître de ton métier dans une capitale, ou cherche son livre ou sa quête."
+}

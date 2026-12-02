@@ -338,6 +338,10 @@ do
 			{ kind = "toggle", key = M.ID .. ".sugerirRutaGrupo", label = L["Sugerir rutas de mi grupo"],
 				help = L["En grupo, si un compañero lleva misiones que tú no, el rastreador te propone pedírselas y seguir su ruta."],
 				search = "group route, party quests, follow route, ruta de grupo" },
+			-- 1.5.5: la ruta del compañero que sigues, también en el minimapa (RutaGrupo.lua)
+			{ kind = "toggle", key = M.ID .. ".rutaGrupoMinimapa", label = L["La ruta de tu compañero en el minimapa"],
+				help = L["Cuando sigues la ruta de alguien de tu grupo, su destino sale también en el minimapa, no solo en los mapas."],
+				search = "group route, minimap, follow, ruta de grupo, minimapa" },
 			-- 1.4.0 (diario, 90)
 			{ kind = "toggle", key = M.ID .. ".aprenderTodo", label = L["«Aprender todo» en el entrenador"],
 				help = L["Con la ventana del entrenador abierta, un botón aprende de un clic todo lo que te alcanza, empezando por lo más barato."],

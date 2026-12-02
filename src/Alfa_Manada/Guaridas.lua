@@ -791,6 +791,8 @@ function Gu.PintarMapa(forzar)
 	local P = N.Pines
 	if not (P and P.Capa) then return end
 	local visible = N.Get(ID, "guaridasMapa") ~= false and on("compartir")
+	-- 1.5.5: también en el minimapa, con su interruptor (manada.guaridasMinimapa, apagado de fábrica)
+	local mini = visible and N.Get(ID, "guaridasMinimapa") == true
 	local pins, partes = {}, {}
 	if visible then
 		local ok, ar, ag, ab = pcall(K.Acento)
@@ -803,7 +805,7 @@ function Gu.PintarMapa(forzar)
 				pins[#pins + 1] = {
 					map = map, x = x, y = y,
 					icon = icono, color = { ar, ag, ab, 1 }, backdrop = true,
-					size = 18, minimapSize = 0, priority = 2, badge = tostring(e.total),
+					size = 18, minimapSize = mini and 14 or 0, priority = 2, badge = tostring(e.total),
 					tooltip = function(tip)
 						tip:SetText(format(L["Guaridas de la manada en %s"], e.nombre), ar, ag, ab)
 						for _, g in ipairs(e.guaridas) do
@@ -815,10 +817,10 @@ function Gu.PintarMapa(forzar)
 			end
 		end
 	end
-	local f = table.concat(partes, "|")
+	local f = (mini and "m" or "-") .. table.concat(partes, "|")
 	if forzar or f ~= firmaMapa then
 		firmaMapa = f
-		pcall(P.Capa, CAPA_MAPA, pins, { world = true, minimap = false, edge = false })
+		pcall(P.Capa, CAPA_MAPA, pins, { world = true, minimap = mini, edge = false })
 	end
 	pcall(P.Visible, CAPA_MAPA, visible)
 end
@@ -853,4 +855,11 @@ M.Cada("manada.guaridas", 10, function() -- un solo reloj (1.2.9)
 	Gu.Anunciar(false)
 	pcall(Gu.PintarMapa, false) -- 1.3.0
 	if pedido and U.Ahora() > pedido.hasta then pedido = nil cambio() end
+end)
+
+-- 1.5.5: el interruptor del mapa o del minimapa se nota al momento (no a los 10 s).
+N.Escuchar("SETTING_CHANGED", function(ruta)
+	if ruta == ID .. ".guaridasMapa" or ruta == ID .. ".guaridasMinimapa" or ruta == ID or ruta == "" then
+		pcall(Gu.PintarMapa, true)
+	end
 end)

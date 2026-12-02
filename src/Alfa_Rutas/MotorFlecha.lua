@@ -21,17 +21,29 @@ local LLEGAR = { ir = 15, barco = 120, volar = 150 } -- yardas de fábrica
 ---------------------------------------------------------------------------
 -- A dónde va la flecha
 ---------------------------------------------------------------------------
+-- 1.5.5: la meta que elegiste con un clic (G.ApuntarMeta) mientras su paso sigue vivo y
+-- ella abierta: la flecha se queda ahí aunque la vista se rehaga (al moverte, una bolsa).
+local elegida -- { id, paso, meta }
+
 -- -> mapa, x, y, etiqueta, objetivo (la vista de la meta), i
+-- 1.5.5 (PL11/NAV5): la meta de ahora de la vista ya es la de la flecha (MotorPasos.lua,
+-- v.flecha: si la primera que falta no tiene lugar, otra abierta del paso que sí); así el
+-- rastreador y la flecha dicen lo mismo. Nunca una que espera (entregar una misión sin
+-- terminar, tomar una que aún no se puede), salvo que sea la única.
 function G.Destino()
 	local i, v = G.PasoVivo()
 	if not v then return nil end
-	local m = v.actual and v.objetivos[v.actual]
-	if not (m and m.mapa) then
-		-- otra meta abierta con lugar (nunca una que espera: entregar una misión
-		-- sin terminar, tomar una que aún no se puede)
-		for _, o in ipairs(v.objetivos) do
-			if o.mapa and o.estado == "abierta" then m = o break end
-		end
+	local m
+	local a = elegida and G.Actual()
+	if elegida and a and elegida.id == a.id and elegida.paso == i then
+		local e = v.objetivos[elegida.meta]
+		if e and e.mapa and e.estado ~= "hecha" and e.estado ~= "omitida" and e.estado ~= "na" then m = e else elegida = nil end
+	elseif elegida then
+		elegida = nil
+	end
+	if not m then
+		local j = v.flecha or v.actual
+		m = j and v.objetivos[j]
 	end
 	if not (m and m.mapa and m.x and m.y) then return nil end
 	return m.mapa, m.x, m.y, m.texto, m, i
@@ -121,7 +133,12 @@ function G.ApuntarMeta(i, j)
 	local V = N.Viaje
 	if not (m and m.mapa and V and V.Destino) then return false end
 	local t = V.Destino(m.mapa, m.x, m.y, m.texto, { marco = "guia", paso = tonumber(i), meta = tonumber(j), mundo = m.mundo })
-	if t then mio, ultimo = t, m.mapa .. ":" .. floor(m.x * 10) .. ":" .. floor(m.y * 10) end
+	if t then
+		mio, ultimo = t, m.mapa .. ":" .. floor(m.x * 10) .. ":" .. floor(m.y * 10)
+		-- (una meta del paso vivo: la flecha se queda en ella hasta que se cumpla o cambie el paso)
+		local a = G.Actual()
+		if a and tonumber(i) == P.Vivo() then elegida = { id = a.id, paso = tonumber(i), meta = tonumber(j) } end
+	end
 	return t and true or false, m.texto
 end
 
@@ -197,6 +214,50 @@ N.Escuchar("ALFA_GUIA_PASO", vigilar)
 N.Escuchar("ALFA_GUIA", vigilar)
 
 ---------------------------------------------------------------------------
+-- 1.5.5 (NAV12): al moverte, el lugar más cercano de cada meta se vuelve a elegir
+---------------------------------------------------------------------------
+-- Antes los lugares de la guía solo cambiaban con un evento (el registro, las bolsas):
+-- cruzabas la ciudad y la flecha seguía en el vendedor que era el más cercano al armar el
+-- paso. Cada 2 s (solo con un paso vivo, nunca en combate) se mira cuánto te moviste;
+-- pasadas MOVIDO yd, la vista del paso vivo se rehace (barata: MotorPasos guarda lo elegido
+-- por celdas) y, si su lugar cambió, la flecha y el rastreador también.
+local MOVIDO = 60 -- yd
+local function claveMeta(m)
+	return m and m.mapa and m.x and m.y and (m.mapa .. ":" .. floor(m.x * 10) .. ":" .. floor(m.y * 10)) or nil
+end
+function P.AlMoverte()
+	local a = G.Actual()
+	local i = a and P.ev and P.ev.vivo
+	if not i or P.EnCombate() then return false end
+	local v = P.vistas[i]
+	if not v then return false end -- (aún no se arma: se armará donde estés)
+	local c, x, y = P.Aqui()
+	if not (c and x and y) then return false end
+	local d = v.desde
+	if d and d.c == c and (x - d.x) ^ 2 + (y - d.y) ^ 2 < MOVIDO * MOVIDO then return false end
+	local antes = v.flecha
+	local ka = claveMeta(antes and v.objetivos[antes])
+	P.vistas[i] = nil
+	local nv = G.Vista(i)
+	if not nv then return false end
+	if nv.flecha ~= antes or claveMeta(nv.flecha and nv.objetivos[nv.flecha]) ~= ka then
+		P.Flecha()
+		N.Emitir("ALFA_GUIA_AVANCE")
+		return true
+	end
+	return false
+end
+local function vigilarMovimiento()
+	if G.Actual() and P.Vivo() then
+		N.Cada("rutas.guia.moverse", 2, P.AlMoverte)
+	else
+		N.Quitar("rutas.guia.moverse")
+	end
+end
+N.Escuchar("ALFA_GUIA_PASO", vigilarMovimiento)
+N.Escuchar("ALFA_GUIA", vigilarMovimiento)
+
+---------------------------------------------------------------------------
 -- Eventos del juego
 ---------------------------------------------------------------------------
 -- Lograr las metas abiertas del paso vivo que cumplen prueba(o).
@@ -244,7 +305,9 @@ end)
 local function pedir() if G.Actual() then P.Pedir() end end
 N.Evento("PLAYER_LEVEL_UP", pedir)
 N.Evento("BAG_UPDATE_DELAYED", pedir)
-N.Evento("SKILL_LINES_CHANGED", pedir)
+-- (1.5.5: lo que sabías de tus recetas se vuelve a mirar: PL7)
+N.Evento("SKILL_LINES_CHANGED", function() if P.OlvidarRecetas then P.OlvidarRecetas() end pedir() end)
+N.Evento("NEW_RECIPE_LEARNED", function() if P.OlvidarRecetas then P.OlvidarRecetas(true) end pedir() end)
 -- 1.5.0: llegó el título de una misión (o el nombre de alguien): la vista se rehace y la
 -- flecha de la guía cambia su etiqueta («Habla con Grosk» -> «Acepta "El llamado" de Grosk»)
 -- sin moverse (V.Renombrar: el rastreador, la lista de pasos, Hoy y el mapa leen lo mismo).

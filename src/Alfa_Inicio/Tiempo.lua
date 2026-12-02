@@ -98,6 +98,10 @@ function T.MinPorMision()
 		return max(2, min(20, dur / 60 / mis)), "diario"
 	end
 	-- Los pasos de tu guía: unos 3 pasos por misión (tomar, hacer, entregar).
+	-- (1.5.5: una guía de oficio no tiene misiones: su tiempo —AlfaRuta.Estimado, de F1— es de
+	-- fabricar y juntar; dividirlo entre sus pasos no dice nada de tus misiones. Con ella, de siempre.)
+	local oficio = deRuta("PorcentajeOficio")
+	if oficio and llamar(oficio) ~= nil then return T.MIN_MISION, "normal" end
 	local est = deRuta("Estimado")
 	local m = est and tonumber((llamar(est)))
 	local Gu = N.Guia -- 1.5.0: del motor de guías propio

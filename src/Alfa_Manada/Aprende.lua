@@ -11,6 +11,11 @@
 --   1g|c|<npc>|<tipo>|<nivel mín>|<nivel máx>|<rango>|<desuella>   (1.5.3) una criatura de Forever:
 --                                         tipo 1 bestia..., rango 0-4, desuella 1 si alguien la desolló
 --                                         (un Alfa de antes lo tira como «malo», sin más)
+--                                         1.5.5: desuella 0 = a alguien no se le dejó desollar
+--                                         (el error del juego en dos cuerpos); vale con dos lobos
+--   1g|v|<npc>|<objeto>|<objeto>|...      (1.5.5, H2) lo que vende un comerciante y las bases no
+--                                         dicen (hasta VENDE_POR_MENSAJE por mensaje; sale con la
+--                                         espera de los lugares); vale con dos lobos que digan lo mismo
 -- Con la marca de facción (R.Enviar): la otra facción ni lo oye.
 -- Lo que llega vale solo cuando DOS lobos distintos dicen lo mismo, o si ya lo
 -- viste tú (Ap.DeLaManada). Nada de nombres: ni el tuyo ni el del PNJ (cada
@@ -42,6 +47,7 @@ Ma.POR_MINUTO = 30
 Ma.POR_SESION = 600
 Ma.ENVIAR_SESION = 300
 Ma.MAX_COLA = 200
+Ma.VENDE_POR_MENSAJE = 20 -- 1.5.5 (H2): objetos de un comerciante por mensaje (cabe de sobra en 255)
 Ma.diag = { enviados = 0, recibidos = 0, aceptados = 0, frenados = 0, malos = 0 }
 
 N.Fabrica(ID, { aprendeCompartir = true })
@@ -71,6 +77,15 @@ function Ma.Mensaje(tipo, id, dato)
 	elseif tipo == "c" then
 		if not (tonumber(dato.ct) or tonumber(dato.l1) or tonumber(dato.ds)) then return nil end
 		return format("1%s|c|%d|%s|%s|%s|%s|%s", Ma.TIPO, id, n(dato.ct), n(dato.l1), n(dato.l2), n(dato.rk), n(dato.ds))
+	elseif tipo == "v" then
+		-- 1.5.5 (H2): lo que vende un comerciante (dato.ve, hasta Ma.VENDE_POR_MENSAJE objetos: Ma.AlAprender parte la lista)
+		local partes = {}
+		for _, v in ipairs(type(dato.ve) == "table" and dato.ve or {}) do
+			local s = n(v)
+			if s ~= "" and #partes < Ma.VENDE_POR_MENSAJE then partes[#partes + 1] = s end
+		end
+		if #partes == 0 then return nil end
+		return format("1%s|v|%d|%s", Ma.TIPO, id, concat(partes, "|"))
 	end
 	return nil
 end
@@ -108,10 +123,34 @@ Ma.Salir = salir -- (para el banco)
 
 -- Algo nuevo que viste tú (Núcleo, Ap.AlAprender).
 function Ma.AlAprender(tipo, id, dato)
-	if tipo ~= "m" and tipo ~= "p" and tipo ~= "o" and tipo ~= "c" then return end
+	if tipo ~= "m" and tipo ~= "p" and tipo ~= "o" and tipo ~= "c" and tipo ~= "v" then return end
 	if not on() or not U.EnHermandad() then return end
+	-- 1.5.5 (H2): lo que vende un comerciante sale en pedazos de Ma.VENDE_POR_MENSAJE (siempre los
+	-- mismos para la misma lista: así dos lobos que vieron lo mismo mandan lo mismo), con la espera
+	-- de los lugares (decir a quién le compras es decir dónde estás).
+	if tipo == "v" then
+		local ve = type(dato) == "table" and type(dato.ve) == "table" and dato.ve or {}
+		local parte = 0
+		for i = 1, #ve, Ma.VENDE_POR_MENSAJE do
+			local trozo = {}
+			for j = i, math.min(#ve, i + Ma.VENDE_POR_MENSAJE - 1) do trozo[#trozo + 1] = ve[j] end
+			parte = parte + 1
+			local texto = Ma.Mensaje("v", id, { ve = trozo })
+			local k = "v:" .. tostring(id) .. ":" .. parte
+			if texto then
+				if not cola[k] then
+					if #orden >= Ma.MAX_COLA then return end
+					orden[#orden + 1] = k
+				end
+				cola[k] = { texto = texto, listo = ahora() + Ma.ESPERA_LUGAR }
+			end
+		end
+		programar()
+		return
+	end
 	-- 1.5.3: de las criaturas solo lo que sirve para desollar (bestias o desolladas).
-	if tipo == "c" and not (type(dato) == "table" and (tonumber(dato.ct) == 1 or tonumber(dato.ds) == 1)) then return end
+	-- (1.5.5: también las que no se dejaron desollar, ds = 0)
+	if tipo == "c" and not (type(dato) == "table" and (tonumber(dato.ct) == 1 or tonumber(dato.ds) == 1 or tonumber(dato.ds) == 0)) then return end
 	local texto = Ma.Mensaje(tipo, id, dato)
 	if not texto then return end
 	local k = tipo .. ":" .. tostring(id)
@@ -188,7 +227,17 @@ function Ma.AlMensaje(clave, _, _, f, canal)
 			dato[x[1]] = v
 		end
 		if dato.l1 and dato.l2 and dato.l1 > dato.l2 then Ma.diag.malos = Ma.diag.malos + 1 return end
-		if not (dato.ct or dato.l1 or dato.ds == 1) then return end
+		if not (dato.ct or dato.l1 or dato.ds ~= nil) then return end
+	elseif tipo == "v" then
+		-- 1.5.5 (H2): objeto|objeto|... (de 1 a Ma.VENDE_POR_MENSAJE ids de objeto)
+		local ve = {}
+		for i = 3, #f do
+			local v = entero(f[i], 1, 9999999)
+			if not v then Ma.diag.malos = Ma.diag.malos + 1 return end
+			ve[#ve + 1] = v
+		end
+		if #ve == 0 or #ve > Ma.VENDE_POR_MENSAJE then Ma.diag.malos = Ma.diag.malos + 1 return end
+		dato.ve = ve
 	else
 		Ma.diag.malos = Ma.diag.malos + 1
 		return
@@ -223,6 +272,9 @@ function Ma.Resumen()
 			c.misiones or 0, c.pnj or 0, c.objetos or 0, c.botin or 0),
 		on() and L["Lo compartes con tu hermandad (Ajustes > La Jauría)."] or L["No lo compartes con tu hermandad (Ajustes > La Jauría)."],
 	}
+	-- 1.5.5 (H2): lo que venden los comerciantes de Forever que viste (Alfa_Nucleo/Aprende.lua).
+	local nv = Apr and Apr.CuantosVende and Apr.CuantosVende() or 0
+	if nv > 0 then table.insert(lineas, 2, format(L["Y lo que venden %d comerciantes que viste en Forever."], nv)) end
 	-- 1.4.9: los vuelos y barcos medidos (Viajes.lua), con el mismo interruptor.
 	local Vj = M.Viajes
 	local viajes = Vj and Vj.Resumen and Vj.Resumen()

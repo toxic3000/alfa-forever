@@ -118,36 +118,24 @@ local function lugar(o, g)
 	o.mapa, o.x, o.y, o.marco = g.map, g.x, g.y, g.f
 end
 
--- De varios PNJ posibles (instructores, vendedores), el más cercano a ti.
-local function candidato(lista)
-	local Cp = N.Cliente
-	local c, x, y
-	if Cp and Cp.PosicionJugador then c, x, y = Cp.PosicionJugador() end
-	local mejor, dm
+-- 1.5.5 (NAV7): de varios PNJ posibles (instructores, vendedores) la meta lleva la lista
+-- y el motor elige el más cercano cada vez que la mira (MotorPasos.lua, P.Lugar: también al
+-- moverte). Antes se elegía aquí, una vez, desde donde estabas al armar la guía, y el
+-- nombre (npc) podía ser de otro PNJ que el lugar. -> la lista de candidatos con lugar | nil
+local function candidatos(lista)
+	local out = {}
 	for _, k in ipairs(lista) do
-		if type(k) == "table" and k.map and k.x and k.y then
-			local d
-			if c and Cp.MapaAMundo then
-				local kc, kx, ky = Cp.MapaAMundo(k.map, k.x, k.y, k.f)
-				if kc == c then d = (kx - x) ^ 2 + (ky - y) ^ 2 end
-			end
-			if not mejor or (d and (not dm or d < dm)) then mejor, dm = k, d end
+		if type(k) == "table" and ((k.map and k.x and k.y) or tonumber(k.npc)) then
+			out[#out + 1] = { npc = tonumber(k.npc), map = k.map, x = k.x, y = k.y, f = k.f }
 		end
 	end
-	return mejor
+	return #out > 0 and out or nil
 end
 
 local function meta(g)
 	if type(g) ~= "table" then return nil end
-	if type(g.candidates) == "table" and not (g.map and g.x) then
-		local k = candidato(g.candidates)
-		if k then
-			local c = {}
-			for kk, v in pairs(g) do c[kk] = v end
-			c.map, c.x, c.y, c.f, c.npc = k.map, k.x, k.y, k.f, c.npc or k.npc
-			g = c
-		end
-	end
+	local lista
+	if type(g.candidates) == "table" and not (g.map and g.x) then lista = candidatos(g.candidates) end
 	local t, q = g.t, tonumber(g.quest)
 	local o
 	if t == "accept" and q then
@@ -183,6 +171,10 @@ local function meta(g)
 		o = { tipo = "piedra", fijar = true, pnj = g.npc }
 	elseif t == "goto" then
 		o = { tipo = "ir", texto = type(g.text) == "string" and g.text ~= "" and g.text or nil }
+	elseif t == "learn" and tonumber(g.spell) then
+		-- 1.5.5 (PL7): aprender una receta: hecha cuando la sabes (antes, una nota que nunca se cerraba)
+		o = { tipo = "aprender", hechizo = tonumber(g.spell), receta = tonumber(g.item), linea = tonumber(g.skillLine),
+			texto = type(g.text) == "string" and g.text ~= "" and g.text or nil }
 	else
 		-- una meta de misión sin misión, o un tipo que el motor propio no lleva: una nota
 		local texto = type(g.text) == "string" and g.text ~= "" and g.text or nil
@@ -190,6 +182,11 @@ local function meta(g)
 		o = { tipo = "nota", texto = texto or L["Sigue la ruta"] }
 	end
 	if o.tipo ~= "nota" then lugar(o, g) end
+	-- (con candidatos, el lugar y quién lo elige el motor: sin un PNJ fijo)
+	if lista and o.tipo ~= "nota" and not o.mapa then
+		o.candidatos = lista
+		if o.tipo == "comprar" or o.tipo == "entrenar" then o.pnj = nil end
+	end
 	if t == "goto" and not (o.lugar or o.mapa) then o = { tipo = "nota", texto = o.texto or L["Sigue la ruta"] } end
 	if g.optional then o.opcional = true end
 	for _, k in ipairs(EXTRAS) do if g[k] ~= nil then o[k] = g[k] end end
@@ -210,6 +207,15 @@ function G.AGuia(paso)
 	for _, g in ipairs(paso.goals or {}) do
 		local o = meta(g)
 		if o then out.objetivos[#out.objetivos + 1] = o end
+	end
+	-- 1.5.5 (PL7): «Compra la receta» y «Aprende la receta» del mismo paso: comprarla queda
+	-- hecho cuando ya la sabes (al usar el libro desaparece de tus bolsas)
+	for _, a in ipairs(out.objetivos) do
+		if a.tipo == "aprender" and a.receta then
+			for _, c in ipairs(out.objetivos) do
+				if c.tipo == "comprar" and c.objeto == a.receta then c.ensena, c.linea = a.hechizo, a.linea end
+			end
+		end
 	end
 	-- un paso que se salta solo al pasar una habilidad (`when` de oficio): con tu
 	-- oficio en ese rango el paso ya está hecho (AlfaGuia: `hastaOficio`), sin
@@ -393,27 +399,60 @@ end
 
 ---------------------------------------------------------------------------
 -- 1.5.0: la guía hacia un objeto («Guíame» de Mis planes y Conseguir), de los
--- datos de Alfa: de dónde sale (AlfaDatos.Fuentes) y AlfaGuia lleva la flecha
--- al punto más cercano de esa fuente. Antes era Lookup.BuildGuide/Guide del
--- motor viejo.
+-- datos de Alfa: de dónde sale y AlfaGuia lleva la flecha al punto más cercano de
+-- esa fuente. Antes era Lookup.BuildGuide/Guide del motor viejo.
+-- 1.5.5 (PL2): todas sus fuentes (AlfaDatos.FuentesDe, el catálogo: botín, objetos
+-- del mundo, vendedores y pesca; antes solo AlfaDatos.Fuentes, los objetos de misión:
+-- «No hay un camino» para la Serviola, el torio, la arcanita…), con AlfaDatos.FuentesTodas
+-- y AlfaDatos.MejorFuente (equipo E: lo que menos tarda desde donde estás). Si comprar es lo
+-- mejor, «Compra» (el motor elige al vendedor más cercano, MotorPasos.lua); si no, «Junta»
+-- de lo que más rinde cerca de ti, el agua donde se pesca incluida (AlfaDatos.DondePescar).
 ---------------------------------------------------------------------------
--- -> pasos (forma de siempre) | nil, motivo ("datos" | "nosource")
+-- -> pasos (forma de siempre) | nil, motivo ("datos" | "nosource" | "pesca": solo se pesca
+-- y tu Pesca no alcanza ninguna de sus aguas, o no se sabe dónde están)
 function G.PasosObjeto(item, cantidad)
 	item, cantidad = tonumber(item), tonumber(cantidad) or 1
 	local AD = rawget(_G, "AlfaDatos")
 	if not (item and AD and AD.Cargar and AD.Cargar()) then return nil, "datos" end
-	local f = AD.Fuentes(item)
-	if not f or (#(f.pnj or {}) + #(f.obj or {}) + #(f.vende or {})) == 0 then return nil, "nosource" end
+	if AD.CargarObjetos then pcall(AD.CargarObjetos) end -- (un clic, fuera de combate: el catálogo)
+	-- (AlfaDatos.FuentesTodas, equipo E: misión + catálogo + lo aprendido, sin recortar)
+	local f
+	if type(AD.FuentesTodas) == "function" then
+		local ok, r = pcall(AD.FuentesTodas, item)
+		f = ok and type(r) == "table" and r or nil
+	end
+	f = f or AD.Fuentes(item)
+	local function n(k) return type(f) == "table" and type(f[k]) == "table" and #f[k] or 0 end
+	local vende, suelta, pesca = n("vende"), n("pnj") + n("obj"), n("pesca")
+	if vende + suelta + pesca == 0 then return nil, "nosource" end
+	if vende + suelta == 0 then
+		-- solo se pesca: si hay un agua donde tu Pesca alcanza, la flecha te lleva (MotorPasos)
+		local hay = false
+		if type(AD.DondePescar) == "function" then
+			local ok, l = pcall(AD.DondePescar, item)
+			for _, w in ipairs(ok and type(l) == "table" and l or {}) do
+				if w.puedes and type(w.lugar) == "table" then hay = true break end
+			end
+		end
+		if not hay then return nil, "pesca" end
+	end
 	local nombre = M.NombreObjeto and M.NombreObjeto(item) or tostring(item)
-	local mejor = AD.MejorFuente and AD.MejorFuente(item)
-	local meta
-	if mejor and mejor.tipo == "vende" then
-		meta = { t = "buy", item = item, itemName = nombre, count = cantidad, npc = mejor.id }
+	-- Lo que menos tarda desde donde estás (AlfaDatos.MejorFuente: camino + lo que tarda en caer
+	-- o en comprar); sin respuesta, comprar si alguien lo vende.
+	local mejor
+	if type(AD.MejorFuente) == "function" then
+		local ok, r = pcall(AD.MejorFuente, item)
+		mejor = ok and type(r) == "table" and r or nil
+	end
+	local comprar = (mejor and mejor.tipo == "vende") or (not mejor and vende > 0)
+	local meta, nota
+	if comprar then
+		meta = { t = "buy", item = item, itemName = nombre, count = cantidad }
+		nota = L["Lo vende un comerciante: la flecha te lleva al más cercano."]
 	else
 		meta = { t = "collect", item = item, itemName = nombre, count = cantidad }
+		nota = L["La flecha te lleva a donde sale más cerca de ti."]
 	end
-	local nota = mejor and mejor.tipo == "vende" and L["Lo vende un comerciante: la flecha te lleva al más cercano."]
-		or L["La flecha te lleva a donde sale más cerca de ti."]
 	return { { title = nombre, note = nota, goals = { meta } } }
 end
 

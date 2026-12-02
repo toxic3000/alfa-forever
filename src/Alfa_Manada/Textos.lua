@@ -1129,3 +1129,8 @@ M.EN["Para %s: le faltan %d"] = "For %s: still needs %d"
 M.EN["Paso %d"] = "Step %d"
 M.EN["Tu grupo y tú ven cómo van las misiones de cada quien. Lo apagas en Ajustes > Misiones > Grupo."] = "Party sync is on: you and your party see each other's quest progress. Turn it off in Settings > Quests > Group."
 M.EN["muestra o esconde el panel del grupo"] = "show or hide the party panel"
+M.EN["Guaridas en el minimapa"] = "Dens on the minimap"
+M.EN["La misma marca de las guaridas también en el minimapa, cuando la zona queda a la vista."] = "The same den marker on the minimap too, when the zone is in view."
+
+-- 1.5.5 (H2): lo que venden los comerciantes de Forever (Alfa_Nucleo/Aprende.lua)
+M.EN["Y lo que venden %d comerciantes que viste en Forever."] = "And what %d vendors you saw in Forever sell."

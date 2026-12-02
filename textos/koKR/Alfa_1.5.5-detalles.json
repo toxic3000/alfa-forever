@@ -1,0 +1,14 @@
+{
+  "Llegaste a tu tope (%d): %s": "한도(%d)에 도달했습니다: %s",
+  "%s en su tope (%d): %s": "%s 한도 도달(%d): %s",
+  "aprende el rango %s con un instructor.": "상급자에게서 %s 단계를 배우세요.",
+  "el rango %s se aprende con un libro.": "%s 단계는 책으로 배웁니다.",
+  "el rango %s se aprende con una misión.": "%s 단계는 퀘스트로 배웁니다.",
+  "quien enseña el rango %s está dentro de una mazmorra, en %s.": "%s 단계를 가르치는 이는 던전 안에 있습니다 (%s).",
+  "el rango %s pide nivel %d.": "%s 단계는 레벨 %d이(가) 필요합니다.",
+  "%d de %d, contando lo que ya hiciste con ellos": "%d / %d (이미 만든 것 포함)",
+  "Te quedan ≈ %s a tu ritmo": "지금 속도로 남은 시간 ≈ %s",
+  "%s · luego %s": "%s · 다음 %s",
+  "la torre del zepelín": "비행선 탑",
+  "el tranvía": "지하철"
+}

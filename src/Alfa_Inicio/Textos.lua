@@ -962,3 +962,13 @@ M.EN["Como venían"] = "As they came"
 M.EN["En la fila caben %d lugares: quita uno para poner otro."] = "The row fits %d places: remove one to add another."
 M.EN["Elegir los lugares de esta fila"] = "Choose the places in this row"
 M.EN["Pon o quita lugares de «Buscar cerca» en Hoy. «Más lugares» tiene todos."] = "Add or remove \"Search nearby\" places on Today. \"More places\" has them all."
+
+-- 1.5.5 (equipo H1: detalles): el tramo de ahora en un viaje de varios tramos y tu oficio en su tope
+M.EN["%s · luego %s"] = "%s · then %s"
+M.EN["el muelle"] = "the dock"
+M.EN["la torre del zepelín"] = "the zeppelin tower"
+M.EN["el maestro de vuelo"] = "the flight master"
+M.EN["el tranvía"] = "the tram"
+M.EN["el portal"] = "the portal"
+M.EN["el elevador"] = "the elevator"
+M.EN["Guíame"] = "Guide me"
