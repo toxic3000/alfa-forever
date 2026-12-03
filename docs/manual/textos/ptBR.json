@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.5.7: masmorras a fundo", "items": ["**Cada masmorra com seu mapa:** o Forever não tem mapas por dentro, então o Alfa desenha o seu com os chefes numerados, o caminho, os andares e o que cada chefe solta.", "**A bússola acompanha sua volta de verdade:** os chefes desta volta, seu tempo, seu recorde e suas missões; cada volta fica em \"Suas voltas\", mesmo se você sair no meio.", "**Guias por caminhos de verdade:** pegam navios, zepelins e o metrô, fazem bem menos voltas e o tempo agora bate (umas 6 horas a menos do 1 ao 60).", "**Conteúdo novo:** sua próxima bolsa, suas armas, as histórias do Forever, a festa de hoje, especializações de profissão, metas de reputação e \"Que profissão escolho?\"."]}
+    "mapa": {"titulo": "A 1.5.8: a navegação, pela raiz", "items": ["**A seta encontra o caminho em um ou dois segundos** e não o perde mais quando você se move: nada de voltas por meia Kalimdor depois de um /reload ou ao descer do navio.", "**A linha do mapa e a do minimapa sempre dizem o mesmo que a seta**, e a seta não aponta mais para trás: se você sair, ela te leva de volta para frente.", "**Nas cidades, pelas ruas até o andar certo**: Ventobravo, Altaforja e Cidade Baixa, sem te mandar para baixo da cidade nem para as ruínas.", "**A viagem conta o que você realmente anda**, com os voos do Forever e os seus anotados; e a costa do mapa do Alfa ficou limpa, sem quadrados pretos."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",

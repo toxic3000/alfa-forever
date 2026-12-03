@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.7 : les donjons en profondeur", "items": ["**Chaque donjon avec son plan :** Forever n'a pas de cartes intérieures, alors Alfa dessine le sien avec les boss numérotés, le chemin, les étages et le butin de chaque boss.", "**La boussole suit ta vraie partie :** les boss de cette partie, ton temps, ton record et tes quêtes ; chaque partie reste dans « Tes parties », même si tu pars à mi-chemin.", "**Des guides par de vrais chemins :** ils prennent bateaux, zeppelins et le tram, font bien moins de détours et leur temps tombe juste (environ 6 heures de moins de 1 à 60).", "**Nouveau contenu :** ton prochain sac, tes armes, les histoires de Forever, la fête du jour, les spécialisations de métier, des objectifs de réputation et « Quel métier choisir ? »."]}
+    "mapa": {"titulo": "La 1.5.8 : la navigation, à la racine", "items": ["**La flèche trouve le chemin en une ou deux secondes** et ne le perd plus quand tu bouges : fini les détours par la moitié de Kalimdor après un /reload ou en descendant du bateau.", "**La ligne de la carte et de la minicarte dit toujours la même chose que la flèche**, et la flèche ne pointe plus en arrière : si tu t'écartes, elle te ramène vers l'avant.", "**En ville, par les rues jusqu'au bon étage** : Hurlevent, Forgefer et Fossoyeuse, jamais sous la ville ni dans les ruines.", "**Le voyage compte ce que tu marches vraiment**, avec les vols de Forever et les tiens notés ; et la côte de la carte d'Alfa est nette, sans carrés noirs."]}
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

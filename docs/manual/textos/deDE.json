@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "Die 1.5.7: Dungeons im Detail", "items": ["**Jeder Dungeon mit seinem Plan:** Forever hat keine Innenkarten, also zeichnet Alfa einen eigenen mit nummerierten Bossen, dem Weg, den Ebenen und der Beute jedes Bosses.", "**Der Kompass verfolgt deinen echten Durchlauf:** die Bosse dieses Durchlaufs, deine Zeit, deinen Rekord und deine Quests; jeder Durchlauf bleibt in „Deine Durchläufe“, auch wenn du mittendrin gehst.", "**Leitfäden auf echten Wegen:** Sie nehmen Schiffe, Zeppeline und die Tiefenbahn, machen viel weniger Umwege, und ihre Zeit stimmt jetzt (etwa 6 Stunden weniger von 1 bis 60).", "**Neue Inhalte:** deine nächste Tasche, deine Waffen, die Geschichten von Forever, das Fest von heute, Berufsspezialisierungen, Rufziele und „Welchen Beruf wähle ich?“."]}
+    "mapa": {"titulo": "Die 1.5.8: die Navigation, von Grund auf", "items": ["**Der Pfeil findet den Weg in ein, zwei Sekunden** und verliert ihn nicht mehr, während du dich bewegst: keine Umwege mehr durch halb Kalimdor nach einem /reload oder nach dem Schiff.", "**Die Linie auf Karte und Minikarte sagt immer dasselbe wie der Pfeil**, und der Pfeil zeigt nicht mehr nach hinten: Wenn du abweichst, führt er dich nach vorne zurück.", "**In den Städten durch die Straßen auf die richtige Ebene**: Sturmwind, Eisenschmiede und Unterstadt, nie unter die Stadt oder zu den Ruinen.", "**Die Reise zählt, was du wirklich läufst**, mit den Flügen von Forever und deinen eigenen; und die Küste auf Alfas Karte ist sauber, ohne schwarze Quadrate."]}
   },
   "contraportada": {
     "titulo": "Komm ins Rudel",

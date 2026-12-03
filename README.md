@@ -16,6 +16,13 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.8: la navegación, de raíz
+
+- **La flecha encuentra el camino en uno o dos segundos** y ya no lo pierde al moverte: nada de vueltas por media Kalimdor tras un /reload o al bajar del barco.
+- **La línea del mapa y la del minimapa dicen siempre lo mismo que la flecha**, y la flecha ya no apunta hacia atrás.
+- **En las ciudades, por las calles y al piso correcto**: Ventormenta, Forjaz y Entrañas.
+- **El viaje cuenta lo que de verdad caminas**, con los vuelos de Forever y los tuyos anotados; y la costa del mapa de Alfa, sin cuadros negros. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.5.7: mazmorras a fondo
 
 - **Cada mazmorra con su plano:** Forever no trae mapas por dentro, así que Alfa dibuja el suyo con los jefes numerados, el camino, los niveles y lo que suelta cada jefe.

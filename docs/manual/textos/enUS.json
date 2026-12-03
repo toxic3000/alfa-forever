@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.5.7: dungeons in depth", "items": ["**Every dungeon with its map:** Forever has no inside maps, so Alfa draws its own with the bosses numbered, the path, the levels and what each boss drops.", "**The compass tracks your real run:** this run's bosses, your time, your record and your quests; and every run is kept in \"Your runs\", even if you leave halfway.", "**Guides along real paths:** they take boats, zeppelins and the tram, make far fewer detours and their time now adds up (about 6 hours less from 1 to 60).", "**New content:** your next bag, your weapons, Forever's storylines, today's holiday, profession specializations, reputation goals and \"Which profession should I pick?\"."]}
+    "mapa": {"titulo": "1.5.8: navigation, from the ground up", "items": ["**The arrow finds the way in a second or two** and no longer loses it while you move: no more detours across half of Kalimdor after a /reload or getting off a boat.", "**The map line and the minimap line always match the arrow**, and the arrow no longer points backwards: if you step off, it brings you back forward.", "**In cities, through the streets to the right floor**: Stormwind, Ironforge and the Undercity, never under the city or up to the ruins.", "**Travel counts what you really walk**, with Forever's flights and yours recorded; and Alfa's map has a clean coastline, with no black squares."]}
   },
   "contraportada": {
     "titulo": "Join the pack",

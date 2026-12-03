@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.7: mazmorras a fondo", "items": ["**Cada mazmorra con su plano:** Forever no trae mapas por dentro, así que Alfa dibuja el suyo con los jefes numerados, el camino, los niveles y lo que suelta cada jefe.", "**La brújula lleva tu vuelta de verdad:** los jefes de esta vuelta, tu tiempo, tu récord y tus misiones; y cada vuelta queda en «Tus vueltas», aunque salgas a la mitad.", "**Guías por caminos de verdad:** toman barcos, zepelines y el tranvía, rodean mucho menos y su tiempo ya cuadra (unas 6 horas menos del 1 al 60).", "**Contenido nuevo:** tu siguiente bolsa, tus armas, las historias de Forever, la fiesta de hoy, especializaciones de oficio, metas de reputación y «¿Qué oficio elijo?»."]}
+    "mapa": {"titulo": "La 1.5.8: la navegación, de raíz", "items": ["**La flecha encuentra el camino en uno o dos segundos** y ya no lo pierde al moverte: nada de vueltas por media Kalimdor tras un /reload o al bajar del barco.", "**La línea del mapa y la del minimapa dicen siempre lo mismo que la flecha**, y la flecha ya no apunta hacia atrás: si te sales, te devuelve hacia adelante.", "**En las ciudades, por las calles y al piso correcto**: Ventormenta, Forjaz y Entrañas, sin meterte por debajo ni a las ruinas.", "**El viaje cuenta lo que de verdad caminas**, con los vuelos de Forever y los tuyos anotados; y la costa del mapa de Alfa, sin cuadros negros."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",

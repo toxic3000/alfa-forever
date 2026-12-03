@@ -14,7 +14,16 @@
 
 ---
 
-## 🆕 New in 1.5.7 — dungeons in depth / Lo nuevo: mazmorras a fondo
+## 🆕 New in 1.5.8 — navigation, from the ground up / Lo nuevo: la navegación, de raíz
+
+- **🧭 The arrow finds the way in a second or two / La flecha encuentra el camino en uno o dos segundos** — and no longer loses it while you move: no more detours across half of Kalimdor after a /reload or getting off a boat. · Y ya no lo pierde al moverte: nada de vueltas por media Kalimdor tras un /reload o al bajar del barco.
+- **🗺️ One truth / Una sola verdad** — the map line and the minimap line always match the arrow, and the arrow no longer points backwards. · La línea del mapa y la del minimapa dicen siempre lo mismo que la flecha, y la flecha ya no apunta hacia atrás.
+- **🏰 Cities and floors / Ciudades y pisos** — Stormwind, Ironforge and the Undercity through the streets to the right floor. · Ventormenta, Forjaz y Entrañas por las calles y al piso correcto.
+- **✈️ Real travel / El viaje de verdad** — it counts what you really walk, with Forever's flights and yours recorded; plus a clean coastline on Alfa's map. · Cuenta lo que de verdad caminas, con los vuelos de Forever y los tuyos anotados; y la costa del mapa de Alfa, sin cuadros negros.
+
+---
+
+## 1.5.7 — dungeons in depth / mazmorras a fondo
 
 - **🗺️ Every dungeon with its map / Cada mazmorra con su plano** — Forever has no inside maps, so Alfa draws its own for the 26 classic dungeons: bosses numbered, the path, the levels and what each boss drops. · Forever no trae mapas por dentro, así que Alfa dibuja el suyo en las 26 clásicas: jefes numerados, el camino, los niveles y lo que suelta cada jefe.
 - **🧭 Your real run / Tu vuelta de verdad** — the compass shows this run's bosses, your time, your record and your quests; every run is kept in "Your runs", and Forever loot is finally counted. · La brújula enseña los jefes de esta vuelta, tu tiempo, tu récord y tus misiones; cada vuelta queda en «Tus vueltas» y el botín de Forever ya se cuenta.
