@@ -2485,7 +2485,10 @@ local function tiempoSinRuta(dist, dt, medido)
 	local m = IsMounted and IsMounted() -- (se mira si es secreto antes de compararlo)
 	local montado = not (issecretvalue and issecretvalue(m)) and m == true
 	OP_SEG.velocidad, OP_SEG.estado, OP_SEG.recta = nil, montado and "montado" or nil, not medido
-	local s = V.Segundos(dist, OP_SEG)
+	-- (1.5.8, integración: mientras busca su camino, la caminata del plan y no la recta × 1,25)
+	local fr = not medido and V.FactorRecta and V.FactorRecta() or nil
+	if fr then OP_SEG.recta = nil end
+	local s = V.Segundos(fr and dist * fr or dist, OP_SEG)
 	if not s then s = dist * (medido and 1 or (V.RODEO or 1.25)) / (montado and Arrow.PASO_MONTADO or Arrow.PASO_A_PIE) end
 	s = floor(s + 0.5)
 	local clave = (montado and 1e7 or 0) + s
@@ -2496,6 +2499,45 @@ local function tiempoSinRuta(dist, dt, medido)
 	txtEta:Show()
 	return s
 end
+
+-- 1.5.8 (seguidor): mientras la flecha va derecho buscando su camino a pie (o no lo hay), lo dice
+-- en el renglón del tiempo, después del tiempo («≈ 10 min a pie · buscando el camino…»): así se sabe
+-- que la recta es de mientras (la línea del mapa va tenue). Lo lee de lo que sigue la flecha
+-- (V.CaminoFlecha: la misma verdad que la línea). Solo escribe cuando cambia el tiempo o el aviso.
+local AVISO_CAMINO = { buscando = { "buscando el camino…", "Buscando el camino…" },
+	sinCamino = { "sin camino a pie", "Sin camino a pie: ve derecho" } }
+local AVISO_SEP = "  \194\183  "
+local aviso158 = { visto = nil, base = nil, puesto = nil } -- el aviso, el texto del tiempo y lo que se escribió
+local function avisoCamino(medido)
+	local g = not medido and V.CaminoFlecha and V.CaminoFlecha() or nil
+	local par = type(g) == "table" and g.fuente == "recta" and AVISO_CAMINO[g.estado] or nil
+	local av = aviso158
+	if not par then
+		-- (se fue el aviso: el tiempo queda solo)
+		if av.visto then
+			if av.puesto and txtEta:GetText() == av.puesto then
+				if av.base then txtEta:SetText(av.base) else txtEta:Hide() end
+			end
+			av.visto, av.base, av.puesto = nil, nil, nil
+		end
+		return false
+	end
+	local ahora = txtEta:IsShown() and txtEta:GetText() or nil
+	if ahora ~= nil and ahora == av.puesto and av.visto == par then
+		txtEta:Show()
+		return true
+	end
+	-- (el tiempo cambió, o el aviso: tiempo · aviso; sin tiempo, el aviso solo)
+	local base
+	if ahora == nil then base = nil elseif ahora ~= av.puesto then base = ahora else base = av.base end
+	if base == "" then base = nil end
+	local texto = base and (base .. AVISO_SEP .. Tx(par[1])) or Tx(par[2])
+	txtEta:SetText(texto)
+	txtEta:Show()
+	av.visto, av.base, av.puesto = par, base, texto
+	return true
+end
+Arrow.AvisoCamino = function() return aviso158.visto and aviso158.puesto or nil end -- (para el banco)
 
 -- Un tramo de viaje (V.Seguimiento da el tramo): la piedra en su placa; un
 -- barco, vuelo o portal en su tarjeta (Alfa 1.3.8); si no, el tiempo.
@@ -2577,16 +2619,18 @@ local function muestraEntera(dt)
 	if tarjetaVista then quitarTarjeta() end
 	-- 1.5.5 (NAV4, NAV12): lo que la flecha pinta lo leen Hoy y la ficha del mapa (V.UltimaMuestra):
 	-- la misma distancia y el mismo tiempo, al mismo ritmo.
-	if not conTiempo then ensenar(dist, nil) return true end
+	if not conTiempo then ensenar(dist, nil) avisoCamino(medido) return true end
 	if conRuta then
 		-- Lo que falta de toda la ruta: los tramos de adelante y esta caminata
 		-- (`medido`: la distancia va por un camino).
 		local s = T.Remaining(dist, medido)
 		if s then verSegundos(s) else txtEta:Hide() end
 		ensenar(dist, s and floor(s + 0.5) or false)
+		avisoCamino(medido)
 		return true
 	end
 	ensenar(dist, tiempoSinRuta(dist, dt, medido))
+	avisoCamino(medido)
 	return true
 end
 

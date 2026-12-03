@@ -88,11 +88,14 @@ local function conBit(m, b) return m and m > 0 and floor(m / b) % 2 == 1 or fals
 B.ConBit = conBit
 
 -- Los lugares de AlfaDatos como los lee la ficha: { map, x, y, z }
+-- 1.5.8 (integración, del equipo 5): en un continente la altura viene en `alt` (en `z`, solo dentro de una
+-- instancia): «Guíame» la pasa a la flecha, como la guía y «Llévame», y el buscador llega al piso del PNJ
+-- (Forjaz, Entrañas: la ciudad, no la montaña ni las ruinas de encima).
 local function lugares(ref)
 	local D = AD()
 	local out = {}
 	for _, l in ipairs(D and llamar(D.Lugares, ref) or {}) do
-		out[#out + 1] = { map = l.map, x = l.x, y = l.y, z = l.z }
+		out[#out + 1] = { map = l.map, x = l.x, y = l.y, z = l.z or l.alt }
 	end
 	return out
 end

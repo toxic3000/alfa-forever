@@ -73,6 +73,19 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks of Blizzar
 | `Alfa_Senderos_Kalimdor_3/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Kalimdor, parte 3): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Senderos_Kalimdor_4/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Kalimdor, parte 4): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Senderos_Kalimdor_5/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Kalimdor, parte 5): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Este_Puertas/LICENSE-VMaNGOS.txt` | el grafo de puertas del mapa a pie (Reinos del Este): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Kalimdor_Puertas/LICENSE-VMaNGOS.txt` | el grafo de puertas del mapa a pie (Kalimdor): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Este/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Este): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Este_2/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Este_2): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Este_3/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Este_3): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Este_4/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Este_4): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Kalimdor/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Kalimdor): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Kalimdor_2/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Kalimdor_2): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Kalimdor_3/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Kalimdor_3): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Kalimdor_4/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Kalimdor_4): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Kalimdor_5/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Kalimdor_5): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Este_Puertas/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Este_Puertas): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
+| `Alfa_Senderos_Kalimdor_Puertas/LICENSE-CMaNGOS.md` | el mapa a pie de Alfa (Alfa_Senderos_Kalimdor_Puertas): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0) |
 | `Alfa_Mundo/LICENSE-VMaNGOS.txt` | los servicios del mapa de Alfa: VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Mundo/LICENSE-TerrainWorldMap.txt` | la tabla de mosaicos del terreno del mapa: TerrainWorldMap, de Dramacydal (MIT) |
 | `Alfa_Mundo/LICENSE-CMaNGOS.md` | el mapa de Alfa: CMaNGOS Classic-DB (GPL-3.0) |

@@ -11,6 +11,8 @@
 --      3 s y los datos de Alfa (Alfa_Datos) a los 5 s, en ese orden y fuera de combate. Nunca los
 --      otros pesados: los objetos de los datos, otros paquetes de guías, el inglés ni los consejos de
 --      mazmorra. Senderos (el mapa a pie): solo el del continente donde estás, a los 8 s.
+--      (1.5.8: y, pasada la entrada y la intro, el grafo de puertas de ese continente y la franja de la
+--      caminata de la flecha: la flecha necesita su camino pronto tras entrar; ver el paso 1)
 --      (Antes: nunca Alfa_Datos, sus
 --      objetos, los paquetes de guías, el inglés ni los consejos de mazmorra;
 --   2. evaluar una guía: menos de 0,55 ms por vuelta (corre sola: tools/serie150.py la pone
@@ -73,6 +75,31 @@ PASO("1. lo que carga al entrar", function()
   local elegida = G and G.Actual() and G.Ficha(G.Actual().id)
   REVISA(elegida and elegida.paquete, "al entrar Alfa no eligió la guía")
   if elegida and elegida.paquete then A_PEDIDO_TRAS_ENTRAR[elegida.paquete] = "la guía elegida al entrar (a los 3 s)" end
+  -- 1.5.8 (integración; decisión del coordinador): la flecha NECESITA su camino pronto tras entrar (la queja
+  -- de Toxic era esa: tras un /reload la flecha seguía 30 s la red de los bots, 8,5 veces la recta). Pasada la
+  -- entrada y la intro (Senderos.lua, puedeCargar: 8 s tras entrar, nunca encima de una animación de Alfa ni
+  -- en combate) y cada uno en su propio cuadro (el presupuesto por cuadro lo cuidan prueba_150_carga_entrada
+  -- 2b y prueba_158_*), pueden cargar el grafo de puertas del continente donde estás (la forma de la ruta) y,
+  -- además de la franja donde estás, la de la caminata de la flecha (su salida y su fin). Nada más del mapa a
+  -- pie: ninguna otra franja, ni nada de otro continente.
+  local Vj = N.Viaje
+  local Sd = Vj and Vj._p and Vj._p.Senderos
+  local AS = rawget(_G, "AlfaSenderos")
+  local franjaOk = {}
+  local function permitir(c, x, por)
+    local k = c and x and Sd and Sd.FranjaDe and Sd.FranjaDe(c, x)
+    local parte = k and AS and AS.PARTES and AS.PARTES[c] and AS.PARTES[c][k]
+    if parte then franjaOk[parte[1]] = franjaOk[parte[1]] or por end
+  end
+  local pc, px = N.Cliente.PosicionJugador()
+  permitir(pc, px, "donde estás")
+  local g = Vj and Vj.CaminoFlecha and Vj.CaminoFlecha()
+  if g and g.c then
+    if g.pts and g.pts[1] then permitir(g.c, g.pts[1], "la salida de la caminata de la flecha") end
+    permitir(g.c, g.tx, "el fin de la caminata de la flecha")
+  end
+  local puertas = pc and AS and AS.PUERTAS and AS.PUERTAS[pc]
+  if puertas then A_PEDIDO_TRAS_ENTRAR[puertas] = "el grafo de puertas del mapa a pie donde estás: la forma de la ruta de la flecha (1.5.8)" end
   -- Cuándo: el paquete a los 3 s de entrar y los datos a los 5 s (los relojes de Rutas/Motor.lua;
   -- el banco corre los relojes sin esperar: se revisan sus segundos y el orden en que cargaron).
   REVISA(G.ENTRAR_S and G.ELEGIR_S and G.DATOS_S and G.ENTRAR_S + G.ELEGIR_S == 3 and G.ENTRAR_S + G.ELEGIR_S + G.DATOS_S == 5,
@@ -105,14 +132,23 @@ PASO("1. lo que carga al entrar", function()
     REVISA(not LOADED[n], n .. " cargó al entrar")
   end
   REVISA(LOADED.Alfa_Guias, "el catálogo de guías (Alfa_Guias) no está al entrar")
-  -- (1.5.7: en franjas: de un solo continente, y una sola franja, la de donde estás)
-  local este, kal = 0, 0
+  -- (1.5.7: en franjas: de un solo continente, y una sola franja, la de donde estás; 1.5.8: y la de la
+  -- caminata de la flecha, arriba; el grafo de puertas no es una franja)
+  local este, kal, franjas, otras = 0, 0, {}, {}
   for n in pairs(LOADED) do
     if n:find("^Alfa_Senderos_Este") then este = este + 1 end
     if n:find("^Alfa_Senderos_Kalimdor") then kal = kal + 1 end
+    if n:find("^Alfa_Senderos_") and not n:find("_Puertas$") then
+      franjas[#franjas + 1] = n .. (franjaOk[n] and (" (" .. franjaOk[n] .. ")") or "")
+      if not franjaOk[n] then otras[#otras + 1] = n end
+    end
   end
+  table.sort(franjas)
+  print("   franjas del mapa a pie: " .. table.concat(franjas, ", "))
   REVISA(not (este > 0 and kal > 0), "al entrar cargaron los dos mapas a pie (solo va el del continente donde estás)")
-  REVISA(este + kal <= 1, string.format("al entrar cargaron %d franjas del mapa a pie (solo va la de donde estás)", este + kal))
+  REVISA(#otras == 0, string.format("al entrar cargaron %d franjas del mapa a pie que no son la de donde estás ni la de la caminata de la flecha: %s",
+    #otras, table.concat(otras, ", ")))
+  REVISA(#franjas <= 2, string.format("al entrar cargaron %d franjas del mapa a pie (van la de donde estás y la de la caminata de la flecha)", #franjas))
 end)
 
 PASO("2. evaluar una guía cuesta menos de " .. TOPE_EVALUAR_MS .. " ms", function()

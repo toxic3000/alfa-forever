@@ -188,13 +188,25 @@ PASO("3. sin huecos entre vecinos y la tierra cubierta", function()
   local Wl, Hl = Lz.Tamano()
   local l, r, t, b = Geo.Rect(1415)
   local tierra, sin, ejemploT = 0, 0, nil
+  -- (1.5.8, bordes) Una casilla sobre un mosaico de puro mar (CostaDatos.lua: ni se carga) no es
+  -- tierra: el juego dice la zona de esa agua (el puerto de Ventormenta), pero ahí no hay nada que pintar.
+  local mar, regR = {}, nil
+  for _, rr in ipairs(Lz.Terreno()) do if rr.cont == 1415 then regR = rr end end
+  local C = Mu.COSTA and Mu.COSTA[1415]
+  for q, n in tostring(C and C.mar or ""):gmatch("(%d+):%d+:(%d+)") do
+    for j = 0, tonumber(n) - 1 do mar[tonumber(q) + j] = true end
+  end
+  local function deMar(x, y)
+    if not regR then return false end
+    return mar[math.floor((x - regR.ax) / regR.bx) * 64 + math.floor((y - regR.ay) / regR.by)] or false
+  end
   for j = 0, g.lado - 1 do
     for i = 0, g.lado - 1 do
       local u, v = l + (i + 0.5) / g.lado * (r - l), t + (j + 0.5) / g.lado * (b - t)
       local x, y = u * Wl, v * Hl
       if x > a.x0 and x < a.x1 and y > a.y0 and y < a.y1 then
         local zona = N.Mapas.ZonaEn(g, g.lado, (i + 0.5) / g.lado, (j + 0.5) / g.lado)
-        if zona and zona > 0 then
+        if zona and zona > 0 and not deMar(x, y) then
           tierra = tierra + 1
           local cubre = false
           for _, m in ipairs(lista) do
@@ -469,7 +481,8 @@ end)
 --   píxeles por texel. El piso de 599 / 530 es lo que pide la vista sin margen con el continente
 --   en su techo de 2 píxeles por texel (nunca se ve estirado).
 -- No puede crecer: si un cambio sube el pico, esta prueba falla.
-local PICO = { ["1365x768"] = 599, ["1920x1080"] = 530 }
+-- 1.5.8 (bordes): los mosaicos de puro mar ya no se cargan (CostaDatos.lua): 599 -> 464 y 530 -> 439.
+local PICO = { ["1365x768"] = 464, ["1920x1080"] = 439 }
 local function barrido()
   local a = Lz.Ahora()
   local Wl, Hl = Lz.Tamano()

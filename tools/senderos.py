@@ -13,6 +13,11 @@ senderos_suelo.py, senderos_celdas.py). Nada viene de otros addons ni de sitios 
                                                             y el indice motor/Alfa/Viaje/SenderosPartes.lua (1.5.7)
     python -I tools/senderos.py lua MAPA X1 Y1 X2 Y2 [png]   el mismo camino con el buscador del juego (Senderos.lua)
 
+1.5.8 (navegación de raíz): `extraer` guarda de cada piso si es de adentro y su área del juego; `empacar` deja fuera las
+zonas que no se pisan (tools/senderos_escondidas.py) y los cierres (tools/senderos_cierres.json), pone la pendiente de
+cada nodo (tools/senderos_pendiente.py) y arma el grafo de puertas de cada continente (tools/senderos_puertas.py, en
+src/<paquete>_Puertas). Formato: docs/notas-1.5.8/senderos.md, «Contrato».
+
 Usa el Python del proyecto (.venv: Pillow) para los dibujos.
 """
 import heapq
@@ -200,7 +205,9 @@ def unir(mapa):
         A, B = k
         for n in pedz[k]["nodos"]:
             r, c = divmod(n["celda"], M)
-            nodos.append((A, B, r, c, n["z"], n["nado"], n["baja"], n["abierta"], n["n"], n["objeto"]))
+            # (1.5.8: + de adentro y el área del juego de cada nodo, índices 10 y 11)
+            nodos.append((A, B, r, c, n["z"], n["nado"], n["baja"], n["abierta"], n["n"], n["objeto"],
+                          n.get("interior", False), n.get("area", 0)))
     red = {"mapa": mapa, "nodos": nodos, "lados": sorted(lados), "comp": comp, "tam": tam}
     with open(os.path.join(carpeta, "red.pkl"), "wb") as f:
         pickle.dump(red, f, protocol=pickle.HIGHEST_PROTOCOL)
@@ -451,9 +458,26 @@ INDICE_CABECERA = """-- Alfa - Viaje: las franjas del mapa a pie (1.5.7). toxic3
 -- de pedazos (533 yd de alto), una por paquete a pedido: Senderos.lua carga primero la de donde estás
 -- y las demás solo cuando una búsqueda llega a ellas (antes, el continente entero en un cuadro).
 --   AlfaSenderos.PARTES[mapa] = { { paquete, fila desde, fila hasta }, ... }   (fila = clave // 64)
+-- 1.5.8: el grafo de puertas de cada continente (buscar por niveles, un paquete a pedido), el formato de los
+-- pedazos (6: con atributos) y los costos con los que se calculó el grafo: el buscador los lee de aquí
+-- (costo de un nodo = COSTO[clase de suelo] * PENDIENTE[clase de pendiente]). Formato: docs/notas-1.5.8/senderos.md.
 AlfaSenderos = AlfaSenderos or {}
 AlfaSenderos.PARTES = {
 """
+
+
+def _num(v):
+    return ("%.4f" % v).rstrip("0").rstrip(".") if v != int(v) else "%d" % v
+
+
+def puertas_indice():
+    """{mapa: paquete} de los paquetes del grafo de puertas que hay en src/."""
+    out = {}
+    for mapa in sorted(PAQUETES):
+        pq = PAQUETES[mapa][0] + "_Puertas"
+        if os.path.exists(os.path.join(RAIZ, "src", pq, pq + ".toc")):
+            out[mapa] = pq
+    return out
 
 
 def indice_partes():
@@ -478,10 +502,21 @@ def indice_partes():
 
 
 def texto_indice():
+    import senderos_empacar as E
+    import senderos_leer as SL
+    import senderos_pendiente as PE
     filas = []
     for mapa, partes in indice_partes().items():
         filas.append("\t[%d] = { %s },\n" % (mapa, ", ".join('{ "%s", %d, %d }' % (p, a, b) for _, p, a, b in partes)))
-    return INDICE_CABECERA + "".join(filas) + "}\n"
+    texto = INDICE_CABECERA + "".join(filas) + "}\n"
+    # (1.5.8; en una línea cada tabla: tools/empaquetar.py lee las franjas de arriba por su forma)
+    pu = puertas_indice()
+    if pu:
+        texto += "AlfaSenderos.PUERTAS = { %s }\n" % ", ".join('[%d] = "%s"' % (m, p) for m, p in pu.items())
+    texto += "AlfaSenderos.FORMATO = %d\n" % E.FORMATO
+    texto += "AlfaSenderos.COSTO = { %s }\n" % ", ".join("[%d] = %s" % (k, _num(v)) for k, v in sorted(SL.COSTO.items()))
+    texto += "AlfaSenderos.PENDIENTE = { %s }\n" % ", ".join("[%d] = %s" % (k, _num(v)) for k, v in sorted(PE.MULT.items()))
+    return texto
 
 
 def escribir_indice():
@@ -507,13 +542,6 @@ def empacar_paquete(mapas):
                 licencia = f.read()
         else:
             licencia = None
-        # (1.5.7: las franjas de antes se rehacen enteras; las de más se quitan)
-        for k, carpeta in carpetas_partes(mapa):
-            if k > 1:
-                shutil.rmtree(carpeta)
-        for n in os.listdir(base):
-            if n.startswith("Mapa") and n.endswith(".lua"):
-                os.remove(os.path.join(base, n))
         with open(os.path.join(SALIDA, str(mapa), "red.pkl"), "rb") as f:
             red = pickle.load(f)
         ruta_c = os.path.join(SALIDA, str(mapa), "caminos_celdas.pkl")
@@ -523,8 +551,27 @@ def empacar_paquete(mapas):
                 caminos = pickle.load(f)
         else:
             print("   (sin caminos: corre python -I tools/senderos_caminos.py %d)" % mapa, flush=True)
-        salida, stats = E.empacar(red, caminos=caminos)
+        # 1.5.8: lo que no se pisa no va (zonas escondidas y cierres); la pendiente de cada nodo
+        import senderos_escondidas as ES
+        import senderos_pendiente as PE
+        fz, _inf = ES.zonas_escondidas(red, ES.anclas(mapa), avisar=lambda t: print(t, flush=True))
+        fuera = {i for i, r in enumerate(red["comp"]) if r in fz}
+        cerrados = cierres(mapa, red)
+        print("   fuera: %d nodos de zonas escondidas, %d de cierres" % (len(fuera), len(cerrados - fuera)), flush=True)
+        fuera |= cerrados
+        pend, _ = PE.clases(red, caminos, camino_min=E.CAMINO_MIN)
+        print("   pendiente: %s nodos por clase" % [sum(1 for i, v in enumerate(pend) if v == k and i not in fuera) for k in range(4)],
+              flush=True)
+        salida, stats = E.empacar(red, caminos=caminos, fuera=fuera, pend=pend)
         partes = E.partir(salida)
+        # (1.5.7: las franjas de antes se rehacen enteras; las de más se quitan. 1.5.8: recién ahora, ya calculadas:
+        # mientras se calculaban, quien corría el banco seguía teniendo las de antes)
+        for k, carpeta in carpetas_partes(mapa):
+            if k > 1:
+                shutil.rmtree(carpeta)
+        for n in os.listdir(base):
+            if n.startswith("Mapa") and n.endswith(".lua"):
+                os.remove(os.path.join(base, n))
         hay_elevadores = bool(elevadores(mapa))
         for k, (desde, hasta, claves) in enumerate(partes, 1):
             pq = nombre_parte(paquete, k)
@@ -541,6 +588,14 @@ def empacar_paquete(mapas):
                 if not hay_elevadores:  # (1.5.2: sin elevadores, nada de VMaNGOS: Isla Zephras)
                     leeme = leeme.replace(" Los elevadores se unen con la lista de Alfa_Viajes (VMaNGOS,\r\nGPL-2.0 o posterior).", "")
                     leeme = leeme.replace(" Los elevadores se unen con la lista de Alfa_Viajes (VMaNGOS,\nGPL-2.0 o posterior).", "")
+                if hay_elevadores:
+                    leeme = leeme.replace(
+                        "La lee `motor/Alfa/Viaje/Senderos.lua`.",
+                        "La lee `motor/Alfa/Viaje/Senderos.lua`.\n\n1.5.8: lo que no se pisa en el juego (el suelo escondido bajo"
+                        " las ciudades, cuartos cerrados) no va: se\nreconoce porque ahí no hay PNJ ni objetos de VMaNGOS (GPL-2.0 o"
+                        " posterior) ni de CMaNGOS\n(GPL-3.0): solo sus posiciones, para decidir; no viaja ninguna. Cada nodo lleva su pendiente"
+                        " sostenida, salvo cerca de los caminos de\nlos bots de CMaNGOS (Alfa_Viajes), si es de adentro y su"
+                        " área del juego (números).")
                 if len(partes) > 1:
                     leeme = leeme.replace(
                         "La lee `motor/Alfa/Viaje/Senderos.lua`.",
@@ -551,11 +606,119 @@ def empacar_paquete(mapas):
             if hay_elevadores and licencia and k > 1:
                 with open(os.path.join(carpeta, "LICENSE-VMaNGOS.txt"), "wb") as f:
                     f.write(licencia)
+            # 1.5.8: qué zonas no van y dónde no cuenta la pendiente salen de posiciones de VMaNGOS y CMaNGOS
+            # (PNJ, objetos y los caminos de los bots): la licencia de CMaNGOS viaja con cada franja de los continentes
+            _licencia_cmangos(carpeta, hay_elevadores)
             total = sum(os.path.getsize(os.path.join(carpeta, n)) for n in archivos)
             print("%s: filas %d-%d, %d pedazos, %.2f MB" % (pq, desde, hasta, len(claves), total / 1e6), flush=True)
         print("%s: %d franjas | %s" % (paquete, len(partes), stats), flush=True)
+        # 1.5.8: el grafo de puertas (HPA*), de los pedazos tal como los lee el juego, en su paquete
+        empacar_puertas(mapa, salida, licencia if hay_elevadores else None)
     escribir_indice()
     print("índice: %s" % os.path.relpath(INDICE, RAIZ), flush=True)
+
+CIERRES = os.path.join(AQUI, "senderos_cierres.json")
+
+
+def cierres(mapa, red):
+    """1.5.8: los nodos que se cierran a mano (tools/senderos_cierres.json: un paso que el juego no deja, confirmado
+    en el juego). -> set de índices de la red."""
+    import json
+    if not os.path.exists(CIERRES):
+        return set()
+    with open(CIERRES, encoding="utf-8") as f:
+        lista = [c for c in json.load(f).get("cierres", ()) if c.get("activo", True) and c.get("mapa") == mapa]
+    out = set()
+    for c in lista:
+        x, y, r = float(c["x"]), float(c["y"]), float(c["radio"])
+        zmin, zmax = c.get("zmin", -1e9), c.get("zmax", 1e9)
+        for i, n in enumerate(red["nodos"]):
+            cx, cy = centro(n)
+            if (cx - x) ** 2 + (cy - y) ** 2 <= r * r and zmin <= n[4] <= zmax:
+                out.add(i)
+    return out
+
+
+TOC_PUERTAS = """## Interface: 16001
+## Title: |cff8be04eAlfa|r - Senderos ({nombre}, puertas)
+## Notes: El grafo de puertas del mapa a pie de Alfa en {nombre}: la forma de una ruta larga al instante.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa
+## LoadOnDemand: 1
+## Category: Alfa
+## X-Mapa: {mapa}
+## X-Puertas: {version}
+
+Puertas{mapa}.lua
+"""
+
+LEEME_PUERTAS = """# {paquete}
+
+El grafo de «puertas» del mapa a pie de Alfa (1.5.8) en {nombre}: los pasos entre pedazos del mapa
+(533 yd) y lo que cuesta ir de uno a otro sin salir de cada pedazo. Con él, la flecha y el mapa tienen la
+forma de una ruta larga al instante y el camino fino se completa pedazo por pedazo (buscar por niveles:
+HPA*, Botea, Müller y Schaeffer, 2004; escrito para Alfa desde su descripción). Lo arma
+`python -I tools/senderos.py empacar` desde los pedazos del mapa a pie (tools/senderos_puertas.py); no se
+edita a mano. Son números. {elevadores}La lee el buscador de `motor/Alfa/Viaje/`.
+
+World of Warcraft es marca de Blizzard Entertainment; Alfa no está afiliado a Blizzard.
+"""
+
+
+def _licencia_cmangos(carpeta, si):
+    """1.5.8: LICENSE-CMaNGOS.md (la de Alfa_Viajes) en un paquete del mapa a pie de los continentes."""
+    ruta = os.path.join(carpeta, "LICENSE-CMaNGOS.md")
+    origen = os.path.join(RAIZ, "src", "Alfa_Viajes", "LICENSE-CMaNGOS.md")
+    if si and os.path.exists(origen):
+        with open(origen, "rb") as f:
+            datos = f.read()
+        with open(ruta, "wb") as f:
+            f.write(datos)
+    elif not si and os.path.exists(ruta):
+        os.remove(ruta)
+
+
+def empacar_puertas(mapa, salida, licencia=None):
+    """El paquete del grafo de puertas de un mapa (src/<paquete>_Puertas): .toc, Puertas<m>.lua, LEEME y licencia."""
+    import senderos_pendiente as PE
+    import senderos_puertas as SP
+    paquete, nombre = PAQUETES[mapa]
+    pq = paquete + "_Puertas"
+    textos = {B * 64 + A: t for (A, B), t in salida.items()}
+    grafo, st, _ = SP.armar(mapa, textos, PE.MULT, avisar=lambda t: print(t, flush=True))
+    SP.comprobar(mapa, textos, grafo, PE.MULT)
+    carpeta = os.path.join(RAIZ, "src", pq)
+    os.makedirs(carpeta, exist_ok=True)
+    for n in os.listdir(carpeta):
+        if n.startswith("Puertas") and n.endswith(".lua"):
+            os.remove(os.path.join(carpeta, n))
+    with open(os.path.join(carpeta, "Puertas%d.lua" % mapa), "w", encoding="utf-8", newline="\n") as f:
+        f.write("-- Alfa - Senderos: el grafo de puertas del mapa a pie (mapa %d). Lo arma tools/senderos.py empacar\n"
+                "-- (tools/senderos_puertas.py) desde los pedazos del mapa a pie. No se edita a mano. Formato:\n"
+                "-- docs/notas-1.5.8/senderos.md («Contrato», punto 4). GPL-3.0.\n" % mapa)
+        f.write("local S = AlfaSenderos if not (S and S.AgregarPuertas) then return end\n")
+        f.write("S.AgregarPuertas(%d, {\n" % mapa)
+        f.writelines('[%d]="%s",\n' % (cl, grafo[cl]) for cl in sorted(grafo))
+        f.write("}, %d)\n" % SP.VERSION)
+    with open(os.path.join(carpeta, pq + ".toc"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(TOC_PUERTAS.format(nombre=nombre, mapa=mapa, version=SP.VERSION))
+    elev = ("Los elevadores van como pasos del mapa a pie, unidos con la lista de Alfa_Viajes (VMaNGOS, GPL-2.0 o\n"
+            "posterior); los costos llevan la pendiente (sin contar cerca de los caminos de los bots de CMaNGOS,\n"
+            "GPL-3.0) y no pasan por lo que no se pisa (decidido con posiciones de VMaNGOS y CMaNGOS). " if licencia else "")
+    with open(os.path.join(carpeta, "LEEME.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(LEEME_PUERTAS.format(paquete=pq, nombre=nombre, elevadores=elev))
+    _licencia_cmangos(carpeta, bool(licencia))
+    ruta_lic = os.path.join(carpeta, "LICENSE-VMaNGOS.txt")
+    if licencia:
+        with open(ruta_lic, "wb") as f:
+            f.write(licencia)
+    elif os.path.exists(ruta_lic):
+        os.remove(ruta_lic)
+    tam = os.path.getsize(os.path.join(carpeta, "Puertas%d.lua" % mapa))
+    print("%s: %d puertas, %d pares, %d pedazos, %.2f MB" % (pq, st["puertas"], st["pares"], st["pedazos"], tam / 1e6), flush=True)
+
 
 class Lua:
     """El buscador del juego (motor/Alfa/Viaje/Senderos.lua) en Lua 5.1, con lo justo alrededor."""
@@ -564,26 +727,44 @@ class Lua:
         import lupa.lua51 as lua51
         self.lua = lua51.LuaRuntime(unpack_returned_tuples=True)
         self.lua.execute("""
-            AlfaBase = { Despues = function(s, f) f() end, Error = function(e) error(e) end }
+            AlfaBase = { Despues = function(s, f) f() end, Error = function(e) error(e) end,
+                Intentar = function(n, f, ...) return pcall(f, ...) end, LlamarProtegido = function(f, ...) return pcall(f, ...) end,
+                Emitir = function() end }
             AlfaViaje = { _p = { sincrono = true } }
             local P = AlfaViaje._p
             P.medidas = {}
             function P.EnCombate() return false end
             function P.Reloj() return os.clock() * 1000 end
             function P.Ahora() return os.clock() end
+            function P.Mundo() return nil end
+            function P.Yardas(c1, x1, y1, c2, x2, y2) return math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) end
+            function P.Faccion() return 0 end
+            function IsIndoors() return false end
             AlfaViaje.Camino = function() return nil, "sinDatos" end
         """)
-        # (1.5.7: el índice de las franjas, como en el juego; y el buscador)
+        # (1.5.7: el índice de las franjas, como en el juego; y el buscador. 1.5.8, integración: el buscador por
+        # niveles son cuatro archivos, en el orden de Viaje.xml; V.Sendero está en Buscador.lua)
         if os.path.exists(INDICE):
             with open(INDICE, encoding="utf-8") as f:
                 self.lua.execute(f.read())
-        with open(os.path.join(RAIZ, "motor", "Alfa", "Viaje", "Senderos.lua"), encoding="utf-8") as f:
-            self.lua.execute(f.read())
-        # (1.5.7: todas las franjas de cada mapa, src/<paquete> y src/<paquete>_2...)
+        cargar = self.lua.eval("function(s, n) local f, e = loadstring(s, '@' .. n) if not f then error(e) end return f() end")
+        for n in ("Senderos.lua", "Puertas.lua", "Piso.lua", "Buscador.lua"):
+            ruta = os.path.join(RAIZ, "motor", "Alfa", "Viaje", n)
+            if os.path.exists(ruta):
+                with open(ruta, encoding="utf-8") as f:
+                    cargar(f.read(), n)
+        # (1.5.7: todas las franjas de cada mapa, src/<paquete> y src/<paquete>_2...; 1.5.8: y su grafo de puertas)
         for mapa in mapas:
             for ruta in archivos_lua(mapa):
                 with open(ruta, encoding="utf-8") as f:
                     self.lua.execute(f.read())
+            for carpeta in sorted(os.listdir(os.path.join(RAIZ, "src"))):
+                if not carpeta.endswith("_Puertas"):
+                    continue
+                ruta = os.path.join(RAIZ, "src", carpeta, "Puertas%d.lua" % mapa)
+                if os.path.exists(ruta):
+                    with open(ruta, encoding="utf-8") as f:
+                        self.lua.execute(f.read())
 
     def camino(self, mapa, x1, y1, x2, y2, z2=None):
         r = self.lua.eval("function(m, a, b, c, d, z) local p, y = AlfaViaje.Sendero(m, a, b, c, d, nil, nil, z) return p, y end")(mapa, x1, y1, x2, y2, z2)

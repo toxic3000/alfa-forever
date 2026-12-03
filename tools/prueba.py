@@ -41,6 +41,14 @@ MODULOS = ",".join([
     "Alfa_Enciclopedia", "Alfa_Builds", "Alfa_Bolsas", "Alfa_Manada", "Alfa_Mazmorras", "Alfa_Mundo",
     "Alfa_Comodidades", "Alfa_Comercio", "Alfa_Recoleccion", "Alfa_Pesca", "Alfa_Combate", "Alfa_Curacion",
     "Alfa_Bienvenida", "Alfa_Lya", "Alfa_Vista", "Alfa_Guias"])
+# 1.5.8 (banco, analisis-guardado.md C): en el juego Alfa_Idioma carga ANTES que Alfa (el .toc de Alfa lo
+# lleva en OptionalDeps). BANCO_ORDEN_JUEGO=1 carga en ese orden. Con él, en alemán (y los otros 6 idiomas
+# que no son español ni inglés) «Tu guía», «Acerca de», «Lo que cambiaste»... salían en inglés (serie150
+# escenario 8): motor/Alfa/UI/Options.lua traduce con AlfaBase.T al cargar, antes de que exista el núcleo, y B.T
+# daba el inglés. Integración 1.5.8: B.T lee el paquete de tu idioma (motor/Alfa/Interfaz/Textos.lua) y la serie
+# 1.5.0 corre con este orden (abajo, en main). Las demás escenas siguen con el orden de siempre.
+if os.environ.get("BANCO_ORDEN_JUEGO") not in (None, "", "0"):
+    MODULOS = MODULOS.replace("Alfa,Alfa_Idioma,", "Alfa_Idioma,Alfa,", 1)
 TOPE_MB, TOPE_S = 3000, 300
 # 1.5.6 (C1): prueba_botones clica ahora 1 200 botones (antes 810, sin Talentos, Bolsas,
 # Bienvenida ni Mazmorras) y prueba otra vez cada mudo como lo usa el jugador: con 8 escenas
@@ -183,7 +191,8 @@ def _escena(escena: str) -> tuple:
                 archivo = carpeta / c.name
                 shutil.copyfile(c, archivo)
                 for fase in ("1", "2"):
-                    s, x = correr(escena, {"BANCO_GUARDADAS": str(archivo), "BANCO_FASE": fase, "BANCO_CUENTA": c.stem})
+                    s, x = correr(escena, {"BANCO_GUARDADAS": str(archivo), "BANCO_FASE": fase, "BANCO_CUENTA": c.stem,
+                                           "BANCO_REVISA_GUARDADO": "1"})  # 1.5.8: y el guardián de lo guardado
                     salida += s
                     cortado = cortado or x
         finally:
@@ -207,11 +216,14 @@ def _escena(escena: str) -> tuple:
     if escena == "prueba_140_dia.lua":
         # 1.5.0 (C74): el día de juego otra vez, con los secretos al azar (cada
         # respuesta del juego sale secreta o no: BANCO_SECRETOS=azar, semilla fija).
-        salida, cortado = correr(escena)
-        s, c = correr(escena, {"BANCO_SECRETOS": "azar"})
+        # 1.5.8 (banco, analisis-guardado.md B): las tres con el guardián de lo guardado al final
+        # (BANCO_REVISA_GUARDADO: nada que el juego no pueda guardar, ni con todo en secreto).
+        g = {"BANCO_REVISA_GUARDADO": "1"}
+        salida, cortado = correr(escena, g)
+        s, c = correr(escena, {"BANCO_SECRETOS": "azar", **g})
         # 1.5.6 (C4): y con peleas que empiezan y terminan al azar (BANCO_PELEA=azar,
         # api.lua): ni un error de Lua ni un bloqueo; lo demás sale como AVISO.
-        p, cp = correr(escena, {"BANCO_PELEA": "azar"})
+        p, cp = correr(escena, {"BANCO_PELEA": "azar", **g})
         return (salida + ["-- prueba_140_dia.lua con BANCO_SECRETOS=azar"] + s
                 + ["-- prueba_140_dia.lua con BANCO_PELEA=azar"] + p), cortado or c or cp
     if escena == "prueba_147_fabrica.lua":
@@ -251,8 +263,16 @@ LARGAS = ("prueba_149_cuentas.lua", "prueba_137c_bugs.lua", "prueba.lua", "prueb
 # con 8 a la vez dio un paso de 31 ms una vez; sola, 0 errores en 3 de 3. El tope no cambia.
 # 1.5.7 (navegación): también prueba_157_navegacion (lo que cuesta cargar una franja del mapa a pie y
 # los cuadros con la flecha, Rutas y Comercio a la vez se miden en ms).
+# 1.5.8 (banco): las pruebas de aceptación de la navegación que caminan cuadro a cuadro con el reloj fiel y
+# miden en cuántos segundos llega el camino de la flecha (con 8 a la vez, el presupuesto de 3 ms por cuadro
+# rinde menos y los segundos suben sin que Alfa sea más lenta). prueba_158_ciudades no mide tiempos.
 SOLAS = ("prueba_140_control.lua", "prueba_149_viaje.lua", "prueba_150_motor_guias.lua", "prueba_150_carga_entrada.lua",
-         "prueba_156_datos.lua", "prueba_157_navegacion.lua")
+         "prueba_156_datos.lua", "prueba_157_navegacion.lua",
+         "prueba_158_caso_toxic.lua", "prueba_158_montado.lua", "prueba_158_desvio.lua", "prueba_158_cima.lua",
+         "prueba_158_barco.lua",
+         # 1.5.8 (integración): las del buscador (ms del peor cuadro de la búsqueda: con 8 a la vez dio 34 ms) y del
+         # seguidor (corrige en 2 s: depende de cuándo llega el camino rehecho, con el reloj de verdad)
+         "prueba_158_buscador.lua", "prueba_158_seguidor.lua")
 
 
 def main() -> int:
@@ -426,6 +446,23 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("DATOS.PY: no se pudo revisar:", e)
         malo = True
+    # 1.5.8 (equipo 5, destinos): tools/mapas.json contra el juego instalado (tools/datos.py --mapas:
+    # UiMapAssignment del cliente). Una actualización de Forever que mueva un mapa se ve sin entrar al
+    # juego. Sin el juego instalado (otra PC), solo avisa.
+    juego = pathlib.Path(os.environ.get("ALFA_JUEGO_RAIZ", r"C:\Program Files (x86)\World of Warcraft"))
+    if not (juego / "Data").is_dir():
+        print(f"MAPAS: no está el juego instalado ({juego}): tools/mapas.json no se revisó (aviso, no falla)")
+    else:
+        r = subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "datos.py"), "--mapas"], cwd=RAIZ, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        lineas_m = [l for l in (r.stdout or "").splitlines() if l.startswith("MAPAS:")]
+        for l in lineas_m[:-1][:40]:
+            print(l)
+        if lineas_m:
+            print(lineas_m[-1])
+        else:
+            print("MAPAS: no se pudo revisar:", ((r.stderr or r.stdout or "").strip().splitlines() or ["(sin salida)"])[-1])
+        malo = r.returncode != 0 or not lineas_m or malo
     # 1.4.8 (R71/R72): claves de ajustes, del reloj y migraciones (tools/claves.py) y
     # eventos y funciones del juego que existen en referencia/ (tools/juego.py).
     # Lo que ya estaba (sus .json) no falla; uno nuevo sí.
@@ -451,6 +488,22 @@ def main() -> int:
         malo = bool(problemas_guias) or malo
     except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
         print("GUIAS: no se pudo revisar:", e)
+        malo = True
+    # 1.5.8 (planificador): los maestros de vuelo y los vuelos de Forever, al día con el juego instalado
+    # (tools/viajes.py --revisar: en la 1.5.7 faltaban 7 maestros de vuelo y 22 vuelos y donde el juego
+    # vuela Alfa caminaba; sin el juego instalado, pasa) y las caminatas medidas (tools/andar.py --revisar).
+    try:
+        import viajes
+        import andar
+        problemas_viajes = viajes.revisar() + andar.revisar()
+        for m in problemas_viajes:
+            print("VIAJES", m)
+        if andar.aviso():
+            print("VIAJES: aviso:", andar.aviso())
+        print(f"VIAJES: {len(problemas_viajes)} maestros de vuelo, vuelos o caminatas de Alfa_Viajes que no están al día")
+        malo = bool(problemas_viajes) or malo
+    except Exception as e:  # noqa: BLE001 (una herramienta rota no debe tumbar la prueba sin decirlo)
+        print("VIAJES: no se pudo revisar:", e)
         malo = True
     # 1.5.0 (oleada 3, F): el orden de talentos de los builds es de Alfa
     # (tools/talentos.py --revisar): filas, flechas, rangos y 51 puntos al 60,
@@ -604,7 +657,21 @@ def main() -> int:
             for l in ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-20:]:
                 print("TEXTURAS PROPIAS FALLA", l)
             malo = True
-    malo = (sys.stdout.flush() or subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "serie150.py"), "--dist", str(DIST)], cwd=RAIZ).returncode != 0) or malo  # 1.5.0: la serie de punta a punta (tools/serie150.py)
+    # 1.5.8 (integración, equipo 6): la costa del mapa (CostaDatos.lua, TerrenoDatos.lua y las máscaras de acuerdo).
+    if (RAIZ / "tools" / "bordes.py").is_file():
+        r = subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "bordes.py"), "--revisar"], cwd=RAIZ,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        ultima = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-1:] or ["(sin salida)"]
+        print(f"BORDES: {'bien' if r.returncode == 0 else 'con problemas'}: {ultima[0]}")
+        if r.returncode != 0:
+            for l in ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-20:]:
+                print("BORDES FALLA", l)
+            malo = True
+    # 1.5.0: la serie de punta a punta (tools/serie150.py). 1.5.8 (integración): con el orden de carga del juego
+    # (BANCO_ORDEN_JUEGO=1: Alfa_Idioma antes que Alfa), que destapó el inglés colado en 7 idiomas (escenario 8;
+    # arreglado en motor/Alfa/Interfaz/Textos.lua, B.T lee el paquete de tu idioma): así no vuelve.
+    malo = (sys.stdout.flush() or subprocess.run([sys.executable, "-I", str(RAIZ / "tools" / "serie150.py"), "--dist", str(DIST)], cwd=RAIZ,
+                                                 env={**os.environ, "BANCO_ORDEN_JUEGO": "1"}).returncode != 0) or malo
     print(f"TIEMPO: {time.time() - inicio:.0f} s con {hilos()} a la vez")
     print("RESULTADO:", "con problemas" if malo else "todo bien")
     return 1 if malo else 0

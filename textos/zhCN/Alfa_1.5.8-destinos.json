@@ -1,0 +1,11 @@
+{
+ "ya lo sabes": "已学会",
+ "puedes aprenderlo": "可以学习",
+ "aún no": "还不行",
+ "%s (%s, pide %d)": "%s（%s，需要 %d）",
+ "Instructor %d: enseña %s.": "训练师 %d：教授 %s。",
+ "Instructor %d: no enseña ningún rango de oficio, solo recetas.": "训练师 %d：不教专业等级，只教配方。",
+ "Abre la lista de un instructor de oficio y escribe /alfa datos instructor otra vez.": "打开一位专业训练师的列表，然后再输入 /alfa datos instructor。",
+ "¿Quién enseña Cocina Artesano en Forever?": "在 Forever 里谁教授大师级烹饪？",
+ "1. Con Cocina en 225, habla con el instructor de Cocina de tu capital y abre su lista (con sus filtros en «todo»).\n2. Escribe /alfa datos instructor.\nFunciona si: dice qué rangos enseña. Si alguno pide 200 o más de Cocina, Forever lo cambió: avísale a Toxic, la guía no tendría que mandarte con Dirge a Gadgetzan.": "1. 烹饪达到 225 时，与你主城的烹饪训练师对话并打开他的列表（筛选设为“全部”）。\n2. 输入 /alfa datos instructor。\n成功的标志：它会说出他教哪些等级。如果有一个需要 200 或以上的烹饪，就是 Forever 改过了：告诉 Toxic，指南就不该再让你去加基森找德尔格。"
+}

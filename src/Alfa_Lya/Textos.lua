@@ -2328,6 +2328,9 @@ M.EN["Ahora te hablo menos y mejor: ya no te repito el objetivo de cada misión,
 M.EN["Ahora te dibujo el plano de cada mazmorra, con sus jefes numerados y el camino, y llevo la cuenta de tu vuelta: jefes, tiempo y récord."] = "Now I draw you the map of each dungeon, with its bosses numbered and the path, and I keep track of your run: bosses, time and record."
 M.EN["Tu guía de nivel ya va por caminos de verdad: toma barcos, zepelines y el tranvía, y el tiempo que te digo ya cuadra."] = "Your leveling guide now follows real paths: it takes boats, zeppelins and the tram, and the time I tell you now adds up."
 M.EN["Te cuento las historias de Forever, la fiesta de hoy y la meta de la manada de esta semana."] = "I tell you Forever's storylines, today's holiday and this week's pack goal."
+M.EN["Ahora mi flecha encuentra el camino en un par de segundos y no lo suelta aunque te muevas; si te sales, te regreso hacia adelante."] = "Now my arrow finds the way in a couple of seconds and holds on to it even as you move; if you step off, I bring you back forward."
+M.EN["La línea del mapa ya dice lo mismo que mi flecha, y en las ciudades te llevo por las calles al piso correcto."] = "The map line now says the same as my arrow, and in cities I take you through the streets to the right floor."
+M.EN["Ya anoto tus vuelos de verdad y conozco los vuelos nuevos de Forever: tu viaje cuenta lo que de verdad caminas."] = "I now really record your flights and know Forever's new flights: your trip counts what you really walk."
 -- 1.5.7 (jauria): Lya cuenta lo nuevo de Forever y de la manada (Festejos.lua, Ahora.lua)
 M.EN["Terminaste una historia de Forever: %s"] = "You finished a Forever story: %s"
 M.EN["Terminaste una historia de Forever"] = "You finished a Forever story"

@@ -1,0 +1,13 @@
+{
+  "A pie, %s (%s)": "步行，%s（%s）",
+  "lo que camina la flecha": "箭頭走的路",
+  "medido en el mapa a pie": "依步行地圖測得",
+  "en línea recta, estimado": "直線估算",
+  "no se une a pie": "步行不相通",
+  "Vuelos medidos: %d. Al bajar del grifo (%d veces), el juego aún decía «en vuelo» %d veces (a los 2 s: %d).": "已測航班：%d。降落時（%d 次），遊戲仍顯示「飛行中」%d 次（2 秒後：%d）。",
+  "Viajes": "旅行",
+  "Alfa anota tus vuelos": "Alfa 記錄你的飛行",
+  "1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.": "1. 從一個飛行管理員飛到另一個。\n2. 降落後輸入 /alfa viaje。\n成功的標誌：「已測航班」加一，下次飛行計時器顯示這個時間。",
+  "La ruta cuenta lo que de verdad caminas": "路線依你真正要走的路計算",
+  "1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo».": "1. 在塞拉摩把箭頭指向加基森（烹飪專家迪爾格）。\n2. 輸入 /alfa viaje。\n成功的標誌：步行路段顯示「依步行地圖測得」或「箭頭走的路」，時間與箭頭一致（不是「10 分鐘」），到達加基森時箭頭不提示「敵方城鎮」。"
+}

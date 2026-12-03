@@ -43,6 +43,10 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 SALIDA = RAIZ / "tools" / "guias_caminos.json"
 SENDEROS = "motor/Alfa/Viaje/Senderos.lua"
 PARTES = "motor/Alfa/Viaje/SenderosPartes.lua"  # (1.5.7: las franjas de cada continente)
+# 1.5.8 (integración): el buscador por niveles (docs/notas-1.5.8/buscador.md) son cuatro archivos, en el orden de
+# Viaje.xml; con P.sincrono busca de una vez y sin tope de nodos (no hay topes que subir).
+BUSCADOR = ("motor/Alfa/Viaje/Senderos.lua", "motor/Alfa/Viaje/Puertas.lua", "motor/Alfa/Viaje/Piso.lua",
+            "motor/Alfa/Viaje/Buscador.lua")
 PAQUETES = {0: "Alfa_Senderos_Este", 1: "Alfa_Senderos_Kalimdor", 2991: "Alfa_Senderos_Zephras"}  # (los continentes con mapa a pie)
 VERSION = 1
 RADIO = 150       # yd: un punto de paso
@@ -178,36 +182,43 @@ def _archivos(rev: str | None) -> list:
 
 
 def fuentes(rev: str | None):
-    """-> (Senderos.lua sin topes, [textos: índice de franjas y datos], huella del terreno). En
-    memoria se suben el tope de nodos, los ms y los nodos por cuadro: se mide el camino de
-    verdad, no lo que el juego alcanza a buscar en un cuadro."""
+    """-> ([el buscador: sus .lua, en orden], [textos: índice de franjas y datos], huella del terreno).
+    1.5.8: el buscador por niveles (Senderos.lua, Puertas.lua, Piso.lua, Buscador.lua) con P.sincrono busca
+    entero, sin tope de nodos. Hasta la 1.5.7 (--rev de antes), Senderos.lua solo, con sus topes subidos en
+    memoria: se mide el camino de verdad, no lo que el juego alcanza a buscar en un cuadro."""
     sys.path.insert(0, str(RAIZ / "tools"))
     import guias as G
-    src = _leer(SENDEROS, rev)
-    for nombre, valor in (("TOPE", "3000000"), ("MS", "1e9"), ("POR_CUADRO", "200000")):
-        src, n = re.subn(rf"^local {nombre} = [\d.e]+", f"local {nombre} = {valor}", src, count=1, flags=re.M)
-        if n != 1:
-            raise SystemExit(f"Senderos.lua ya no trae «local {nombre} = ...»: revisa guias_caminos.py")
+    try:
+        srcs = [_leer(r, rev) for r in BUSCADOR]
+    except (OSError, subprocess.CalledProcessError):
+        src = _leer(SENDEROS, rev)
+        for nombre, valor in (("TOPE", "3000000"), ("MS", "1e9"), ("POR_CUADRO", "200000")):
+            src, n = re.subn(rf"^local {nombre} = [\d.e]+", f"local {nombre} = {valor}", src, count=1, flags=re.M)
+            if n != 1:
+                raise SystemExit(f"Senderos.lua ya no trae «local {nombre} = ...»: revisa guias_caminos.py")
+        srcs = [src]
     datos = [_leer(r, rev) for r in _archivos(rev)]
     if not datos:
         raise SystemExit("no hay paquetes de Senderos (src/Alfa_Senderos_*): corre tools/senderos.py")
     huella = G.huella_senderos(datos)
-    try:  # (1.5.7: el índice de las franjas, si lo hay; se cargan todas)
-        datos = [_leer(PARTES, rev)] + datos
+    try:  # (1.5.7: el índice de las franjas, si lo hay; se cargan todas; 1.5.8: antes del buscador, como en Viaje.xml)
+        srcs = [_leer(PARTES, rev)] + srcs
     except (OSError, subprocess.CalledProcessError):
         pass
-    return src, datos, huella
+    return srcs, datos, huella
 
 
 _L = None
 
 
-def _iniciar(src, datos):
+def _iniciar(srcs, datos):
     global _L
     import lupa.lua51 as lua51
     L = lua51.LuaRuntime(unpack_returned_tuples=True)
     L.execute("""
-        AlfaBase = { Despues = function(s, f) f() end, Error = function(e) error(e) end }
+        AlfaBase = { Despues = function(s, f) f() end, Error = function(e) error(e) end,
+            Intentar = function(n, f, ...) return pcall(f, ...) end, LlamarProtegido = function(f, ...) return pcall(f, ...) end,
+            Emitir = function() end }
         AlfaViaje = { _p = { sincrono = true } }
         local P = AlfaViaje._p
         P.medidas = {}
@@ -215,12 +226,25 @@ def _iniciar(src, datos):
         function P.Reloj() return os.clock() * 1000 end
         local reloj = 1000
         function P.Ahora() reloj = reloj + 1000 return reloj end  -- (así nunca reusa un fallo ni un camino)
+        function P.Mundo() return nil end
+        function P.Yardas(c1, x1, y1, c2, x2, y2) return math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) end
+        function P.Faccion() return 0 end
+        function IsIndoors() return false end
         AlfaViaje.Camino = function() return nil, "sinDatos" end
     """)
-    L.execute(src)
+    # (cada archivo en su trozo, como el juego: juntos pasarían el tope de locales de Lua)
+    cargar = L.eval("function(s, n) local f, e = loadstring(s, '@' .. n) if not f then error(e) end return f() end")
+    for k, src in enumerate(srcs):
+        cargar(src, "buscador%d" % k)
     for t in datos:
         L.execute(t)
-    _L = (L, L.eval("function(m, a, b, c, d) local p, y = AlfaViaje.Sendero(m, a, b, c, d) return p, y end"))
+    # (1.5.8: una búsqueda por destino; lo buscado antes se suelta para que cada unión se mida desde su punta)
+    _L = (L, L.eval("""function(m, a, b, c, d)
+        local V = AlfaViaje
+        if V.OlvidarCaminos then V.OlvidarCaminos() end
+        local p, y = V.Sendero(m, a, b, c, d)
+        return p, y
+    end"""))
 
 
 def _uno(k):
@@ -240,12 +264,12 @@ def _uno(k):
 
 
 def medir(hubs, ps, procesos, rev):
-    src, datos, huella = fuentes(rev)
+    srcs, datos, huella = fuentes(rev)
     claves = [(c, hubs[c][i][0], hubs[c][i][1], hubs[c][j][0], hubs[c][j][1]) for c, i, j in ps]
     orden = sorted(range(len(claves)), key=lambda n: -math.hypot(claves[n][1] - claves[n][3], claves[n][2] - claves[n][4]))
     t0 = time.time()
     res = {}
-    with mp.Pool(procesos, initializer=_iniciar, initargs=(src, datos)) as pool:
+    with mp.Pool(procesos, initializer=_iniciar, initargs=(srcs, datos)) as pool:
         for n, (k, largo, info) in enumerate(pool.imap_unordered(_uno, [claves[i] for i in orden], chunksize=4), 1):
             res[k] = (largo, info)
             if n % 1000 == 0:

@@ -114,9 +114,13 @@ def tapar_estorbos(r, fino_z):
             continue
         z = sum(zs) / len(zs)
         nuevos = {}
+        patr = r.get("atributos")
+        at = patr[next(iter(anillo.values()))] if patr else None
         for col in mancha:
             nuevos[col] = len(pisos)
             pisos.append((col, z, 1e9, S.SUELO))
+            if patr is not None:
+                patr.append(at)
             por_col[col] = (por_col[col] or []) + [nuevos[col]]
         for col, i in nuevos.items():
             rr, cc = divmod(col, N)
@@ -144,15 +148,16 @@ def celdas(r):
         if celda_de[i] == celda_de[j]:
             unir(i, j)
     nodo_de = [0] * len(pisos)
-    nodos = []          # (celda, n_finos, z_media, swim, baja, objeto)
+    nodos = []          # (celda, n_finos, z_media, swim, baja, objeto, columnas, de adentro, {área: finos})
     idx = {}
+    patr = r.get("atributos") or ()
     for i, p in enumerate(pisos):
         k = raiz(i)
         n = idx.get(k)
         if n is None:
             n = len(nodos)
             idx[k] = n
-            nodos.append([celda_de[i], 0, 0.0, 0, 0, 0, set()])
+            nodos.append([celda_de[i], 0, 0.0, 0, 0, 0, set(), 0, {}])
         nd = nodos[n]
         nd[1] += 1
         nd[2] += p[1]
@@ -163,6 +168,12 @@ def celdas(r):
         elif p[3] == S.OBJETO:
             nd[5] += 1
         nd[6].add(p[0])
+        if i < len(patr):
+            # (1.5.8: de adentro y el área de cada piso fino; el nodo, lo que diga la mayoría)
+            at = patr[i]
+            if at & 1:
+                nd[7] += 1
+            nd[8][at >> 1] = nd[8].get(at >> 1, 0) + 1
         nodo_de[i] = n
     # lados entre nodos (de celdas vecinas) y lados finos dentro del nodo
     nl = set()
@@ -179,10 +190,12 @@ def celdas(r):
             nl.add((min(a, b), max(a, b)))
     salida = []
     for n, nd in enumerate(nodos):
-        celda, nf, zs, sw, bj, ob, cols = nd
+        celda, nf, zs, sw, bj, ob, cols, adentro, areas = nd
         # abierta: las 16 columnas, un piso cada una, los 24 lados de adentro y nadie más en la celda
         salida.append({"celda": celda, "n": nf, "z": zs / nf, "nado": sw * 2 > nf, "baja": bj * 2 > nf,
-                       "objeto": ob * 2 > nf, "llena": nf == K * K and len(cols) == K * K and dentro[n] >= 2 * K * (K - 1)})
+                       "objeto": ob * 2 > nf, "llena": nf == K * K and len(cols) == K * K and dentro[n] >= 2 * K * (K - 1),
+                       "interior": adentro * 2 > nf,
+                       "area": max(areas, key=lambda a: (areas[a], a)) if areas else 0})
     por_celda = {}
     for n, nd in enumerate(salida):
         por_celda.setdefault(nd["celda"], []).append(n)

@@ -40,6 +40,26 @@ DIST = pathlib.Path(os.environ.get("ALFA_DIST") or RAIZ / "dist")
 HUELLAS = RAIZ / "tools" / "huellas.json"
 CREDITOS_MD = RAIZ / "CREDITOS.md"
 
+
+# -- 1.5.8 (senderos): los paquetes del mapa a pie de los dos continentes (sus franjas, del índice que escribe
+# tools/senderos.py, y su grafo de puertas): llevan la licencia de CMaNGOS.
+def _senderos_continentes() -> list:
+    import re
+    indice = RAIZ / "motor" / "Alfa" / "Viaje" / "SenderosPartes.lua"
+    if not indice.is_file():
+        return []
+    texto = indice.read_text(encoding="utf-8")
+    out = []
+    for mapa, cuerpo in re.findall(r"\[(\d+)\] = \{(.*?)\},\n", texto):
+        if mapa in ("0", "1"):
+            out += re.findall(r'\{ "(\w+)", \d+, \d+ \}', cuerpo)
+    m = re.search(r"AlfaSenderos\.PUERTAS = \{([^}]*)\}", texto)
+    out += [p for mapa, p in re.findall(r'\[(\d+)\] = "(\w+)"', m.group(1) if m else "") if mapa in ("0", "1")]
+    return out
+
+
+SENDEROS_CONTINENTES = _senderos_continentes()
+
 # (archivo en el build, de qué es)
 AVISOS = [
     ("Alfa/LICENSE", "Alfa y Polestar (GPL-3.0)"),
@@ -71,6 +91,13 @@ AVISOS = [
     ("Alfa_Senderos_Kalimdor_3/LICENSE-VMaNGOS.txt", "el mapa a pie de Alfa (Kalimdor, parte 3): los elevadores, de VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa_Senderos_Kalimdor_4/LICENSE-VMaNGOS.txt", "el mapa a pie de Alfa (Kalimdor, parte 4): los elevadores, de VMaNGOS (GPL-2.0 o posterior)"),
     ("Alfa_Senderos_Kalimdor_5/LICENSE-VMaNGOS.txt", "el mapa a pie de Alfa (Kalimdor, parte 5): los elevadores, de VMaNGOS (GPL-2.0 o posterior)"),
+    # -- 1.5.8 (senderos): el grafo de puertas de cada continente (sus elevadores, de VMaNGOS) y, en cada paquete del
+    # mapa a pie de los continentes, CMaNGOS: qué zonas no se pisan (posiciones de PNJ y objetos de VMaNGOS y
+    # CMaNGOS) y dónde no cuenta la pendiente (los caminos de los bots de CMaNGOS) salen de ahí (no viaja ninguna).
+    ("Alfa_Senderos_Este_Puertas/LICENSE-VMaNGOS.txt", "el grafo de puertas del mapa a pie (Reinos del Este): los elevadores, de VMaNGOS (GPL-2.0 o posterior)"),
+    ("Alfa_Senderos_Kalimdor_Puertas/LICENSE-VMaNGOS.txt", "el grafo de puertas del mapa a pie (Kalimdor): los elevadores, de VMaNGOS (GPL-2.0 o posterior)"),
+    *[(f"{p}/LICENSE-CMaNGOS.md", f"el mapa a pie de Alfa ({p}): zonas que no se pisan y pendiente, con CMaNGOS Classic-DB (GPL-3.0)")
+      for p in SENDEROS_CONTINENTES],
     # 1.5.0 (paquete 5): Mundo sin OpenMap; sus servicios, de VMaNGOS.
     ("Alfa_Mundo/LICENSE-VMaNGOS.txt", "los servicios del mapa de Alfa: VMaNGOS (GPL-2.0 o posterior)"),
     # 1.5.0 (el mapa como en la 1.4.6, pedido de Toxic): el terreno volvió; su tabla de mosaicos
@@ -201,6 +228,11 @@ TERCEROS = [
     ("src/Alfa_Senderos_Kalimdor_3/*.lua", "src/Alfa_Senderos_Kalimdor_3/LICENSE-VMaNGOS.txt", "mapa a pie de Alfa (Kalimdor, parte 3): elevadores desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Senderos_Kalimdor_4/*.lua", "src/Alfa_Senderos_Kalimdor_4/LICENSE-VMaNGOS.txt", "mapa a pie de Alfa (Kalimdor, parte 4): elevadores desde VMaNGOS (GPL-2.0 o posterior)"),
     ("src/Alfa_Senderos_Kalimdor_5/*.lua", "src/Alfa_Senderos_Kalimdor_5/LICENSE-VMaNGOS.txt", "mapa a pie de Alfa (Kalimdor, parte 5): elevadores desde VMaNGOS (GPL-2.0 o posterior)"),
+    # -- 1.5.8 (senderos): el grafo de puertas y CMaNGOS en los paquetes del mapa a pie de los continentes.
+    ("src/Alfa_Senderos_Este_Puertas/*.lua", "src/Alfa_Senderos_Este_Puertas/LICENSE-VMaNGOS.txt", "grafo de puertas del mapa a pie (Reinos del Este): elevadores desde VMaNGOS (GPL-2.0 o posterior)"),
+    ("src/Alfa_Senderos_Kalimdor_Puertas/*.lua", "src/Alfa_Senderos_Kalimdor_Puertas/LICENSE-VMaNGOS.txt", "grafo de puertas del mapa a pie (Kalimdor): elevadores desde VMaNGOS (GPL-2.0 o posterior)"),
+    *[(f"src/{p}/*.lua", f"src/{p}/LICENSE-CMaNGOS.md", f"mapa a pie de Alfa ({p}): zonas que no se pisan y pendiente con CMaNGOS Classic-DB (GPL-3.0)")
+      for p in SENDEROS_CONTINENTES],
 
     # 1.5.0 (oleada 2): las guías propias (tools/guias.py)
     *[(f"src/{p}/*.lua", f"src/{p}/{lic}", f"guías de Alfa ({p}) desde {base}")

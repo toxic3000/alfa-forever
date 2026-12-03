@@ -68,8 +68,9 @@ def _recortar(poli, eje, valor, menor):
     return out
 
 
-def _rasterizar(tris, X0, Y0, solidos):
-    """Los triángulos (mundo) a sólidos por columna: solidos[col] += [(zmin, zmax, pisable)].
+def _rasterizar(tris, X0, Y0, solidos, attrs=None):
+    """Los triángulos (mundo) a sólidos por columna: solidos[col] += [(zmin, zmax, pisable, atributo)].
+    attrs (1.5.8): el atributo de cada triángulo (área * 2 + de adentro; -1: el del terreno de abajo).
 
     Columna (r, c): r al sur desde X0, c al este desde Y0. En coordenadas de
     columna u = (X0 - x) / CS, v = (Y0 - y) / CS.
@@ -85,6 +86,7 @@ def _rasterizar(tris, X0, Y0, solidos):
         if r1 < 0 or c1 < 0 or r0 >= N or c0 >= N:
             continue
         pisable = _normal_z(tris, k) >= COS_MAX
+        at = attrs[k // 9] if attrs is not None else -1
         tri = [u, v, w]
         for r in range(max(0, r0), min(N - 1, r1) + 1):
             fila = _recortar(_recortar(tri, 0, r, False), 0, r + 1, True)
@@ -100,25 +102,26 @@ def _rasterizar(tris, X0, Y0, solidos):
                 if lst is None:
                     lst = []
                     solidos[col] = lst
-                lst.append((min(zs), max(zs), pisable))
+                lst.append((min(zs), max(zs), pisable, at))
 
 
 def _tapas(lista):
-    """Junta los sólidos de una columna -> [(zmin, zmax, pisable)] de abajo arriba."""
-    lista.sort()
+    """Junta los sólidos de una columna -> [(zmin, zmax, pisable, atributo)] de abajo arriba.
+    (1.5.8: el atributo de la tapa es el del sólido que da su altura de arriba)"""
+    lista.sort(key=lambda t: (t[0], t[1], t[2]))
     out = []
-    for a, b, p in lista:
+    for a, b, p, at in lista:
         if out and a <= out[-1][1] + UNIR:
-            pa, pb, pp = out[-1]
+            pa, pb, pp, pat = out[-1]
             if b > pb + ESCALON / 2:
                 # un estorbo bajo sobre suelo pisable (raíces, banquetas) se sube de un paso
-                out[-1] = (pa, b, p or (pp and b - pb <= BAJO))
+                out[-1] = (pa, b, p or (pp and b - pb <= BAJO), at)
             elif b > pb:
-                out[-1] = (pa, b, p or pp)
+                out[-1] = (pa, b, p or pp, at)
             else:
-                out[-1] = (pa, pb, pp or (p and pb - b <= ESCALON / 2))
+                out[-1] = (pa, pb, pp or (p and pb - b <= ESCALON / 2), pat)
         else:
-            out.append((a, b, p))
+            out.append((a, b, p, at))
     return out
 
 
@@ -127,11 +130,14 @@ def modelos_del_pedazo(casc, ped, A, B, cache_obj=None):
 
     Un edificio grande aparece en cada pedazo que toca (mismo uid): se usa una
     vez. Se miran los 3x3 pedazos alrededor (un objeto puede asomarse).
-    -> (tris, agua_de_edificios)
+    -> (tris, agua_de_edificios, atributos) — atributos (1.5.8): uno por triángulo, área * 2 + 1 si el grupo del
+    edificio es «interior» para el motor del juego (MOGP 0x2000), -1 en los objetos (se toma el del terreno de abajo)
     """
     vistos = set()
     tris = []
     agua = []
+    attrs = []
+    areas = AM.areas_wmo(casc)
     X0, Y0 = AT.esquina(A, B)
     margen = 4.0
     xmin, xmax = X0 - AT.T - margen, X0 + margen
@@ -151,7 +157,7 @@ def modelos_del_pedazo(casc, ped, A, B, cache_obj=None):
                 if cache_obj is not None:
                     cache_obj[clave] = obj
             wmos, m2s = obj
-            for (fid, uid, pos, rot, esc, fl, ds) in wmos:
+            for (fid, uid, pos, rot, esc, fl, ds, *resto) in wmos:
                 if ("w", uid) in vistos:
                     continue
                 vistos.add(("w", uid))
@@ -159,7 +165,11 @@ def modelos_del_pedazo(casc, ped, A, B, cache_obj=None):
                 if not w:
                     continue
                 t = AM.al_mundo(w["tris"], pos, rot, esc)
-                _dentro(t, xmin, xmax, ymin, ymax, tris)
+                nset = resto[0] if resto else 0
+                por_grupo = [AM.atributo_grupo(areas, w.get("wmoid", 0), nset, fl_g, num) for fl_g, num in w.get("grupos", ())]
+                ga = w.get("grupo")
+                _dentro(t, xmin, xmax, ymin, ymax, tris, attrs,
+                        (lambda k, ga=ga, pg=por_grupo: pg[ga[k]] if ga and k < len(ga) and ga[k] < len(pg) else -1))
                 for (ax, ay, bx, by, z, f_, mat) in w["agua"]:
                     agua.append((AM.al_mundo([ax, ay, z, bx, by, z], pos, rot, esc), f_, mat))
             for (fid, uid, pos, rot, esc, fl) in m2s:
@@ -172,26 +182,29 @@ def modelos_del_pedazo(casc, ped, A, B, cache_obj=None):
                 if not m:
                     continue
                 t = AM.al_mundo(m["tris"], pos, rot, esc)
-                _dentro(t, xmin, xmax, ymin, ymax, tris)
-    return tris, agua
+                _dentro(t, xmin, xmax, ymin, ymax, tris, attrs, None)
+    return tris, agua, attrs
 
 
-def _dentro(t, xmin, xmax, ymin, ymax, out):
+def _dentro(t, xmin, xmax, ymin, ymax, out, attrs=None, attr_de=None):
     for k in range(0, len(t), 9):
         xs = (t[k], t[k + 3], t[k + 6])
         ys = (t[k + 1], t[k + 4], t[k + 7])
         if max(xs) < xmin or min(xs) > xmax or max(ys) < ymin or min(ys) > ymax:
             continue
         out.extend(t[k:k + 9])
+        if attrs is not None:
+            attrs.append(attr_de(k // 9) if attr_de else -1)
 
 
 def pisos_de_pedazo(casc, mapa, A, B, ped, cache_obj=None):
     X0, Y0 = AT.esquina(A, B)
     t = AT.leer_raiz(casc.leer_id(ped[(A, B)][0]))
     fino = AT.suelo_fino(t, F)
-    tris, agua_wmo = modelos_del_pedazo(casc, ped, A, B, cache_obj)
+    tris, agua_wmo, attrs = modelos_del_pedazo(casc, ped, A, B, cache_obj)
     solidos = {}
-    _rasterizar(tris, X0, Y0, solidos)
+    _rasterizar(tris, X0, Y0, solidos, attrs)
+    area_ter = t["area"]  # (1.5.8: el área del juego de cada trozo de 33 yd: la de los pisos del terreno)
     # El agua de cada columna: la del terreno (por cuadro) y la de los edificios.
     agua = {}
     for qr in range(128):
@@ -213,15 +226,17 @@ def pisos_de_pedazo(casc, mapa, A, B, ped, cache_obj=None):
                     mortal = mat in (3, 4) or f_ in (2, 3)  # (aprox.: magma y légamo de edificios)
                     agua[col] = (z, 3 if mortal else 1, False)
     pisos = []
+    patr = []   # 1.5.8: el atributo de cada piso (área * 2 + de adentro), junto a `pisos`
     por_col = [None] * (N * N)
     for r in range(N):
         for c in range(N):
             col = r * N + c
             lst = list(solidos.get(col, ()))
             ter = fino[r][c]
+            at_ter = (area_ter[r * 16 // N][c * 16 // N] or 0) * 2
             if ter is not None:
                 z, pend = ter
-                lst.append((z - DELGADO, z, pend <= PEND_MAX, ))
+                lst.append((z - DELGADO, z, pend <= PEND_MAX, at_ter))
                 ter_z = z
             else:
                 ter_z = None
@@ -230,7 +245,10 @@ def pisos_de_pedazo(casc, mapa, A, B, ped, cache_obj=None):
             tapas = _tapas(lst)
             w = agua.get(col)
             mios = []
-            for i, (a, b, pis) in enumerate(tapas):
+            for i, (a, b, pis, at) in enumerate(tapas):
+                if at is None or at < 0 or (at >> 1) == 0:
+                    # (objetos, o un grupo sin área propia: el área del terreno de ahí; de adentro si el grupo lo es)
+                    at = at_ter | (at & 1 if at is not None and at > 0 else 0)
                 techo = tapas[i + 1][0] if i + 1 < len(tapas) else 1e9
                 if techo - b < ALTO:
                     continue
@@ -245,15 +263,16 @@ def pisos_de_pedazo(casc, mapa, A, B, ped, cache_obj=None):
                             continue
                         if techo - wz < 0.5:
                             continue
-                        mios.append((col, wz, techo, NADO_T))
+                        mios.append((col, wz, techo, NADO_T, at))
                         continue
                     tipo = BAJA
                 if not pis:
                     continue
-                mios.append((col, b, techo, tipo))
+                mios.append((col, b, techo, tipo, at))
             if mios:
                 por_col[col] = list(range(len(pisos), len(pisos) + len(mios)))
-                pisos.extend(mios)
+                pisos.extend(m[:4] for m in mios)
+                patr.extend(m[4] for m in mios)
     lados = []
     for r in range(N):
         for c in range(N):
@@ -272,7 +291,8 @@ def pisos_de_pedazo(casc, mapa, A, B, ped, cache_obj=None):
                         if unidos(pisos[i], pisos[j]):
                             lados.append((i, j))
     diagonales = _diagonales(pisos, por_col)
-    return {"pisos": pisos, "lados": lados, "diagonales": diagonales, "por_col": por_col, "A": A, "B": B, "fino": fino}
+    return {"pisos": pisos, "lados": lados, "diagonales": diagonales, "por_col": por_col, "A": A, "B": B, "fino": fino,
+            "atributos": patr}
 
 
 def _diagonales(pisos, por_col):

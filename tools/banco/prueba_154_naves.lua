@@ -149,17 +149,20 @@ end)
 
 PASO("4. Una ruta clásica no cambia", function()
   -- (lo que daba la 1.5.3: los mismos transportes y los mismos segundos)
+  -- (1.5.8, planificador: las caminatas ya no son la recta x1,25 sino lo medido por el mapa a pie
+  -- (Alfa_Viajes/Andar.lua): el total cambia; lo que no cambia es cada transporte y lo que tarda:
+  -- antes 458, 358 y 395 s en total, con 296, 291 y 273 s de zepelín y barco.)
   local CLASICAS = {
-    { "Orgrimmar > Entrañas", 2, ORGRIMMAR, ENTRANAS, { 164871 }, 458 },
-    { "Trinquete > Bahía del Botín", 2, TRINQUETE, BAHIA, { 20808 }, 358 },
-    { "Menethil > Theramore", 1, MENETHIL, p(1, -3615.5, -4467.3), { 176231 }, 395 },
+    { "Orgrimmar > Entrañas", 2, ORGRIMMAR, ENTRANAS, { 164871 }, 296 },
+    { "Trinquete > Bahía del Botín", 2, TRINQUETE, BAHIA, { 20808 }, 291 },
+    { "Menethil > Theramore", 1, MENETHIL, p(1, -3615.5, -4467.3), { 176231 }, 273 },
   }
   for _, c in ipairs(CLASICAS) do
-    local _, rs, total = ruta(c[1], c[2], c[3], c[4])
-    local ids = {}
-    for i, l in ipairs(rs) do ids[i] = tostring(l.transporte) end
+    local _, rs = ruta(c[1], c[2], c[3], c[4])
+    local ids, viaje = {}, 0
+    for i, l in ipairs(rs) do ids[i], viaje = tostring(l.transporte), viaje + (l.segundos or 0) end
     REVISA(table.concat(ids, ",") == table.concat(c[5], ","), c[1] .. ": cambió de transporte: " .. table.concat(ids, ","))
-    REVISA(total and math.abs(total - c[6]) <= 2, format("%s: cambió el tiempo: %s s (antes %d)", c[1], tostring(total), c[6]))
+    REVISA(math.abs(viaje - c[6]) <= 2, format("%s: cambió lo que tarda el transporte: %s s (antes %d)", c[1], tostring(viaje), c[6]))
   end
 end)
 

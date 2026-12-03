@@ -1,0 +1,11 @@
+{
+ "ya lo sabes": "이미 배움",
+ "puedes aprenderlo": "배울 수 있음",
+ "aún no": "아직 안 됨",
+ "%s (%s, pide %d)": "%s (%s, %d 필요)",
+ "Instructor %d: enseña %s.": "전문기술 상인 %d: %s 가르침.",
+ "Instructor %d: no enseña ningún rango de oficio, solo recetas.": "전문기술 상인 %d: 전문기술 등급은 가르치지 않고 제조법만 가르칩니다.",
+ "Abre la lista de un instructor de oficio y escribe /alfa datos instructor otra vez.": "전문기술 상인의 목록을 열고 /alfa datos instructor를 다시 입력하세요.",
+ "¿Quién enseña Cocina Artesano en Forever?": "Forever에서 요리 전문가를 누가 가르치나요?",
+ "1. Con Cocina en 225, habla con el instructor de Cocina de tu capital y abre su lista (con sus filtros en «todo»).\n2. Escribe /alfa datos instructor.\nFunciona si: dice qué rangos enseña. Si alguno pide 200 o más de Cocina, Forever lo cambió: avísale a Toxic, la guía no tendría que mandarte con Dirge a Gadgetzan.": "1. 요리 225에서 수도의 요리 전문기술 상인과 대화해 목록을 여세요(필터는 \"전체\").\n2. /alfa datos instructor를 입력하세요.\n잘 되면: 어떤 등급을 가르치는지 알려 줍니다. 요리 200 이상이 필요한 등급이 있으면 Forever가 바꾼 것입니다. Toxic에게 알려 주세요. 가이드가 가젯잔의 더지에게 보내지 않아야 합니다."
+}

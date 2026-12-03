@@ -216,6 +216,25 @@ local function irA(o, volando)
   if p and p.c then ir(p.c, p.wx, p.wy, volando and p.c == yo.c) end
   return p
 end
+-- 1.5.8 (destinos): ¿la flecha lleva con un PNJ del otro bando? (el instructor de clase iba con uno de la
+-- Horda desde 5 de 9 maestros de vuelo de la Alianza: docs/notas-1.5.8/analisis-coordenadas.md, C1)
+local function revisarBando(o, p)
+  local npc = (p and p.pnj) or o.pnj
+  local i = type(npc) == "number" and npc > 0 and AD.Info(npc)
+  local mio = faccion == "Alliance" and "A" or "H"
+  -- (tomar o entregar: solo quien la da o la recibe en los datos; una criatura enemiga que suelta lo que
+  -- empieza una misión —Ursangous en Vallefresno— sí es del otro bando, y se le mata)
+  local habla = o.tipo == "entrenar" or o.tipo == "comprar"
+  local m = not habla and o.mision and AD.Mision(o.mision)
+  for _, x in ipairs(m and (o.tipo == "aceptar" and m.inicio or o.tipo == "entregar" and m.fin) or {}) do
+    if x == npc then habla = true end
+  end
+  if i and i.lado and i.lado ~= mio and habla then
+    local l = (o.tipo == "entrenar" or o.tipo == "comprar") and r.otroBando or r.otroBandoMision
+    l[#l + 1] = format("%s %s -> %d", o.tipo, tostring(o.mision or o.objeto or ""), npc)
+  end
+  return p
+end
 
 local function evaluar() P.OlvidarCompletas() P.Pedir(true) end
 
@@ -305,7 +324,7 @@ local function trabajar(i, paso)
     if (cual and j == cual) or (not cual and e == "pendiente") then
       if t == "aceptar" then
         if e == "abierta" then
-          irA(o) tomar(q, i, o) hizo = true
+          revisarBando(o, irA(o)) tomar(q, i, o) hizo = true
         elseif o.motivo == "nivel" then
           local m = AD.Mision(q)
           r.bajoNivel[#r.bajoNivel + 1] = format("%d (pide %d, la guía llega en %d)", q, m and m.min or 0, nivel)
@@ -326,7 +345,7 @@ local function trabajar(i, paso)
         end
       elseif t == "entregar" then
         if log[q] and log[q].lista then
-          irA(o) entregar(q) hizo = true
+          revisarBando(o, irA(o)) entregar(q) hizo = true
         elseif log[q] then
           -- (sin un paso de hacer antes: la guía la deja sin terminar)
           if not o.opcional then r.sinHacer[#r.sinHacer + 1] = tostring(q) end
@@ -354,11 +373,11 @@ local function trabajar(i, paso)
         end
         hizo = true
       elseif t == "entrenar" then
-        irA(o)
+        revisarBando(o, irA(o))
         FIRE_EVENT("TRAINER_SHOW") FIRE_EVENT("TRAINER_CLOSED")
         hizo = true
       elseif t == "comprar" then
-        irA(o)
+        revisarBando(o, irA(o))
         bolsa[o.objeto] = (bolsa[o.objeto] or 0) + (o.cuantos or 1)
         FIRE_EVENT("BAG_UPDATE_DELAYED")
         hizo = true
@@ -392,7 +411,8 @@ local function correr(def)
   for k in pairs(hechas) do hechas[k] = nil end
   for k in pairs(bolsa) do bolsa[k] = nil end
   r = { raza = raza .. "/" .. faccion, mision = 0, muertes = 0, caza = 0, viaje = 0, vuelo = 0, cruces = 0, pasos = 0, guias = 0, tomadas = 0,
-    entregadas = 0, sinLugar = {}, atorados = {}, bajoNivel = {}, fuera = {}, previas = {}, sinHacer = {}, vuelos = 0, piedras = 0, subir = 0 }
+    entregadas = 0, sinLugar = {}, atorados = {}, bajoNivel = {}, fuera = {}, previas = {}, sinHacer = {}, vuelos = 0, piedras = 0, subir = 0,
+    otroBando = {}, otroBandoMision = {} } -- (1.5.8, destinos)
   AlfaCharDB = {}
   P.Olvidar() P.OlvidarParaTi() P.OlvidarCompletas() P.OlvidarEntrenadores()
   local id = primera(raza, faccion)
@@ -470,6 +490,9 @@ for _, def in ipairs(RAZAS) do
       REVISA(#x.sinLugar == 0, x.raza .. ": metas sin lugar (sin flecha): " .. lista(x.sinLugar))
       REVISA(x.cruces <= CRUCES_TOPE, format("%s: cruza de continente %d veces (tope %d)", x.raza, x.cruces, CRUCES_TOPE))
       REVISA(pc <= GRIND_TOPE, format("%s: %.0f %% de la experiencia sale de cazar (tope %.0f %%)", x.raza, 100 * pc, 100 * GRIND_TOPE))
+      -- 1.5.8 (destinos): el instructor y el comerciante a los que lleva la flecha son de su bando
+      REVISA(#x.otroBando == 0, x.raza .. ": la flecha lleva con un instructor o comerciante del otro bando: " .. lista(x.otroBando))
+      REVISA(#x.otroBandoMision == 0, x.raza .. ": la flecha lleva a tomar o entregar con un PNJ del otro bando: " .. lista(x.otroBandoMision))
       if #x.fuera > 0 then print("   fuera de ventana (más de 4 niveles arriba): " .. lista(x.fuera, 8)) end
       if #x.sinHacer > 0 then print("   entregas sin paso de hacer: " .. lista(x.sinHacer, 8)) end
     end)

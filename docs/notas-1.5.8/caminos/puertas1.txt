@@ -1,0 +1,1 @@
+mapa 1: 988 pedazos, 287614 lados que cruzan bordes, 13810 puertas (nodos del grafo de arriba), 369633 pares puerta-puerta dentro de los pedazos (las de una misma zona), hasta 319 puertas en un pedazo; a 2 bytes por par: 0.74 MB

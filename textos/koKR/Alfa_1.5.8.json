@@ -1,0 +1,12 @@
+{
+  "La navegación, de raíz": "길 안내, 뿌리부터 다시",
+  "La flecha encuentra el camino en uno o dos segundos y ya no lo pierde al moverte: nada de vueltas por media Kalimdor tras un /reload o al bajar del barco.": "화살표가 1~2초 만에 길을 찾고, 움직여도 더 이상 잃지 않습니다. /reload 후나 배에서 내린 뒤 칼림도어 절반을 도는 일은 없습니다.",
+  "La línea del mapa y la del minimapa dicen siempre lo mismo que la flecha, y la flecha ya no apunta hacia atrás: si te sales, te devuelve hacia adelante.": "지도와 미니맵의 선이 늘 화살표와 같은 길을 보여 주고, 화살표는 더 이상 뒤를 가리키지 않습니다. 길에서 벗어나면 앞쪽으로 되돌려 줍니다.",
+  "En Ventormenta, Forjaz y Entrañas la flecha te lleva por las calles al piso correcto, sin meterte por debajo de la ciudad ni a las ruinas.": "스톰윈드, 아이언포지, 언더시티에서 화살표가 거리를 따라 알맞은 층으로 데려가며, 도시 아래나 폐허로 보내지 않습니다.",
+  "El viaje cuenta lo que de verdad caminas, con los vuelos nuevos de Forever y los tuyos anotados de verdad: el plan, la flecha y el rastreador dicen el mismo tiempo.": "실제로 걷는 거리를 기준으로 여정을 계산하고, Forever의 새 비행 경로와 내가 아는 비행 경로를 제대로 기록합니다. 계획, 화살표, 추적기가 같은 시간을 알려 줍니다.",
+  "Destinos correctos: instructores de tu bando, lo que pide una misión entre criaturas de tu nivel, y Gadgetzan ya no es «pueblo enemigo».": "올바른 목적지: 내 진영의 상급자, 내 레벨의 생물에게서 얻는 퀘스트 재료, 그리고 가젯잔은 더 이상 \"적대 마을\"이 아닙니다.",
+  "La costa del mapa de Alfa, limpia: la tierra llega al agua con una orilla suave, sin cuadros negros en escalones.": "Alfa 지도의 해안선이 깔끔해졌습니다. 땅과 물이 부드러운 물가로 이어지고, 계단 모양의 검은 사각형이 없습니다.",
+  "Ahora mi flecha encuentra el camino en un par de segundos y no lo suelta aunque te muevas; si te sales, te regreso hacia adelante.": "이제 내 화살표가 몇 초 만에 길을 찾고, 네가 움직여도 놓치지 않아. 길에서 벗어나면 앞쪽으로 되돌려 줄게.",
+  "La línea del mapa ya dice lo mismo que mi flecha, y en las ciudades te llevo por las calles al piso correcto.": "이제 지도의 선이 내 화살표와 같은 길을 보여 주고, 도시에서는 거리를 따라 알맞은 층으로 데려갈게.",
+  "Ya anoto tus vuelos de verdad y conozco los vuelos nuevos de Forever: tu viaje cuenta lo que de verdad caminas.": "이제 네 비행 경로를 제대로 기록하고 Forever의 새 비행 경로도 알아. 여정은 네가 실제로 걷는 거리로 계산해."
+}

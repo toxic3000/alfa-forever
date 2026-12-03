@@ -184,6 +184,39 @@ local function cercaDelTramo(x, y, ax, ay, bx, by)
 	local px, py = ax + dx * k - x, ay + dy * k - y
 	return sqrt(px * px + py * py)
 end
+-- 1.5.8 (seguidor, con el planificador): un pueblo con maestro de vuelo de tu bando (o de los dos)
+-- cerca, o neutral, nunca es «enemigo» (Gadgetzan, Bahía del Botín, Vista Eterna, el puerto del
+-- este: antes «Pueblo enemigo: Gadgetzan» por su maestro de vuelo de la Horda). Lo marca Datos.lua
+-- (n.neutral, P.PuebloEnemigo); si la red no lo trae, se mira aquí (una vez por red y bando).
+local NEUTRAL_CERCA = 400 -- yd: así de cerca de un maestro de vuelo de tu bando, el pueblo es de los dos
+local neutralesDe = setmetatable({}, { __mode = "k" }) -- [red] = { faccion, [nodo] = true }
+local function esEnemigo(red, n, otro)
+	if n.faccion ~= otro or n.neutral then return false end
+	if type(P.PuebloEnemigo) == "function" then
+		local ok, si = pcall(P.PuebloEnemigo, n, otro)
+		if ok and not si then return false end
+	end
+	-- (y lo propio, por si la red no trae las marcas: los dos tienen que decir «enemigo»)
+	local cache = neutralesDe[red]
+	if not (cache and cache.otro == otro) then
+		cache = { otro = otro }
+		neutralesDe[red] = cache
+		local lista = red.lista or {}
+		for _, e in ipairs(lista) do
+			if e.faccion == otro and e.wx then
+				for _, m in ipairs(lista) do
+					if m ~= e and m.c == e.c and m.faccion ~= otro and m.wx and yardas(e.c, e.wx, e.wy, m.c, m.wx, m.wy) <= NEUTRAL_CERCA then
+						cache[e] = true
+						break
+					end
+				end
+			end
+		end
+	end
+	return not cache[n]
+end
+S.EsPuebloEnemigo = esEnemigo
+
 local function puebloEnemigo(leg)
 	local f = P.Faccion()
 	local red = P.Red()
@@ -192,7 +225,7 @@ local function puebloEnemigo(leg)
 	local otro = 3 - f
 	local mejor, md
 	for _, n in ipairs(red.lista or {}) do
-		if n.c == a.c and n.faccion == otro then
+		if n.c == a.c and esEnemigo(red, n, otro) then -- 1.5.8: Gadgetzan es neutral (Datos.lua y esEnemigo)
 			local d = cercaDelTramo(n.wx, n.wy, a.wx, a.wy, b.wx, b.wy)
 			if d <= ENEMIGO and (not md or d < md) then mejor, md = n, d end
 		end
@@ -315,9 +348,11 @@ end
 
 local function avisar()
 	S.version = S.version + 1
-	S.camino = nil
+	-- 1.5.8: el camino a pie y su búsqueda se quedan: si la caminata de ahora es la misma (el
+	-- mismo destino y fin de tramo), la flecha sigue el camino que ya iba bien (antes cada plan
+	-- nuevo lo tiraba y se buscaba otra vez: en el caso «corredor», dos búsquedas de 11 s); si es
+	-- otra, porCamino los suelta (deEsta).
 	S.caminoEn = nil -- (1.5.0, Senderos: un destino o tramo nuevo pide su camino sin esperar)
-	S.red = nil -- (1.5.5, NAV3: lo que no tuvo camino era de la caminata de antes)
 	if B.Emitir then
 		B.Emitir("ALFA_VIAJE_RUTA", S.legs, S.legs and S.ci or nil)
 		-- (los botones del paso, Alfa_Comodidades/Botones.lua, despiertan con este: la piedra de un tramo)
@@ -483,8 +518,11 @@ function S.Remaining(dist, medido)
 	if not leg then return nil end
 	local aqui = leg.seconds or 0
 	if leg.kind == "walk" then
-		-- (1.5.5, NAV11: la cuenta de todo Alfa; en recta, lo que de veras se camina)
-		if dist then aqui = V.Segundos(dist, not medido and EN_RECTA or nil) or aqui end
+		-- (1.5.5, NAV11: la cuenta de todo Alfa; en recta, lo que de veras se camina; 1.5.8: mientras la
+		-- flecha busca, las veces que la caminata del plan es la recta, S.factorRecta de porCamino)
+		local f = not medido and S.factorRecta or nil
+		if dist and f then aqui = V.Segundos(dist * f) or aqui
+		elseif dist then aqui = V.Segundos(dist, not medido and EN_RECTA or nil) or aqui end
 	elseif leg.kind == "fly" then
 		-- 1.5.1: un vuelo cuenta desde que despegas (antes, desde que llegabas al maestro de vuelo)
 		if S.despegue then aqui = aqui - (P.Ahora() - S.despegue) end
@@ -503,19 +541,35 @@ end
 ---------------------------------------------------------------------------
 -- A dónde apunta (como Travel.Aim): -> "walk" | "instruction" | nil, c, x, y, quedan
 ---------------------------------------------------------------------------
--- Una caminata por la red a pie de Alfa: el punto del camino que sigue (unas
--- yardas adelante) y lo que queda por el camino. Sin red (o en combate) derecho.
-local ADELANTE, FUERA, RECAMINO = 20, 45, 2 -- yardas; yardas fuera del camino; s entre caminos nuevos
-local FUERA_RED = 160 -- yardas: con la red de antes (burda, en línea recta entre sus puntos), más holgado
--- (1.5.0, Senderos: «fuera» se mide contra el tramo del camino, no contra su punto: los
--- Senderos alisan en tramos rectos largos y estar a mitad de uno no es salirse)
-local SIN_CAMINO = { lejos = true, sinDatos = true, punto = true }
--- 1.5.1: un camino que no se encontró se vuelve a pedir pasado este rato (antes, en
--- una caminata sola, nunca: la flecha se quedaba derecho todo el viaje).
-local REINTENTO_SIN = 20
--- 1.5.1: «mirar adelante» según tu velocidad: un punto del camino cuenta como
--- alcanzado a ALCANCE_S segundos de ti (entre ALCANCE_MIN y ADELANTE yardas).
-local ALCANCE_S, ALCANCE_MIN = 1.4, 8
+-- 1.5.8 (equipo 3, «una sola verdad»): una caminata por el mapa a pie de Alfa. El camino lo da
+-- el buscador (V.PedirCamino: una búsqueda por destino que nunca se tira; sin él, V.Camino de
+-- antes) y lo sigue el seguidor (Seguidor.lua: tu proyección, la mira deslizante, la vista recta,
+-- nunca hacia atrás). Lo que sigue la flecha se publica con su versión (V.CaminoFlecha,
+-- V.CaminoVersion y el mensaje ALFA_VIAJE_CAMINO): la línea del mapa de Alfa, la del mapa del
+-- juego, el minimapa, el rastreador y Hoy dibujan y dicen SOLO eso. Antes:
+--   * la línea se quedaba con el primer camino de la caminata (Seguir reusaba la misma tabla y
+--     Trayecto solo miraba si cambiaba la tabla): la flecha por Senderos (4 384 yd) y la línea por
+--     la red de los bots (29 982 yd) en la captura de Toxic;
+--   * mientras buscaba, la línea dibujaba la red de los bots y la flecha iba derecho;
+--   * la flecha apuntaba al «punto i» y, junto al camino, hacia atrás casi la mitad del tiempo;
+--   * fuera del camino, al punto más cercano del camino viejo (podía quedar detrás);
+--   * una búsqueda larga se tiraba si te movías 66 yd (cada 2 s se preguntaba desde tu lugar);
+--   * rehacer el plan (un rodeo, un vuelo aprendido) tiraba el camino que ya iba bien.
+-- Mientras busca: recta al fin de la caminata («buscando»; la forma de la ruta en cuanto el
+-- buscador la tenga). Sin camino: recta («sinCamino») y se reintenta pasados REINTENTO_SIN s y
+-- REINTENTO_YD_SIN yd. La red de los bots solo si mide RED_MAX veces la recta o menos.
+---------------------------------------------------------------------------
+local Sg = P.Seguidor
+local RECAMINO = 1          -- s: entre dos preguntas desde tu lugar (te saliste del camino)
+local REINTENTO_SIN, REINTENTO_YD_SIN = 15, 25 -- tras un fallo: s y yardas que te moviste
+local REINTENTO_LEJOS = 60  -- yd: tan lejos del fallo, se vuelve a pedir sin esperar
+local MIRAR_PEDIDO = 0.25   -- s: (con el buscador de antes) cada cuánto se mira una pregunta en vuelo
+local ESPERA_PAQUETE = 4    -- s: con el paquete del mapa a pie por llegar (al entrar), se vuelve a pedir
+local RED_MAX = 1.6         -- la red de los bots, solo si mide así de veces la recta o menos
+local FUERA_RED = 160       -- yd: con la red de los bots (burda), más holgado antes de pedir otro camino
+local CAMBIO_YD = 1         -- yd: un fin de caminata así de cerca es la misma caminata
+-- (1.5.0, Senderos: «fuera» se mide contra el tramo del camino, no contra su punto)
+local SIN_CAMINO = { lejos = true, sinDatos = true, punto = true, sinCamino = true }
 
 -- Lo que te separa del tramo (bx, by) -> (ax, ay) del camino (o del punto, sin tramo).
 local function alTramo(px, py, bx, by, ax, ay, d)
@@ -530,45 +584,125 @@ local function alTramo(px, py, bx, by, ax, ay, d)
 end
 S.AlTramo = alTramo
 
--- ¿Ya vas pasando el punto (ax, ay)? Tu proyección sobre el tramo que sigue (ax, ay) ->
--- (bx, by) cae más allá de su inicio, y vas cerca de ese tramo. (1.5.1: antes se avanzaba
--- si el punto siguiente quedaba más cerca en línea recta, y en las curvas cerradas la
--- flecha se saltaba la vuelta y apuntaba a través del cerro.)
-local function pasando(px, py, ax, ay, bx, by)
-	local vx, vy = bx - ax, by - ay
-	local l2 = vx * vx + vy * vy
-	if l2 <= 0 then return true end
-	local k = ((px - ax) * vx + (py - ay) * vy) / l2
-	if k <= 0 then return false end
-	return alTramo(px, py, ax, ay, bx, by, 0) <= FUERA * 0.5
-end
-
-local function alcance()
-	local v = S.velocidad or 7
-	local r = v * ALCANCE_S
-	if r < ALCANCE_MIN then r = ALCANCE_MIN elseif r > ADELANTE then r = ADELANTE end
-	return r
-end
-
--- El punto del camino más cercano a ti (mientras llega un camino nuevo tras salirte):
--- -> x, y, yardas que quedan desde ahí
-local function masCercano(ca, pc, px, py)
-	local pts, resto = ca.pts, ca.resto
-	local mejor, md = nil, huge
-	for k = 1, #pts - 1, 2 do
-		local d = yardas(pc, px, py, pc, pts[k], pts[k + 1])
-		if d < md then mejor, md = k, d end
+local function largoDe(pts)
+	local l = 0
+	for k = 1, #pts - 3, 2 do
+		local dx, dy = pts[k + 2] - pts[k], pts[k + 3] - pts[k + 1]
+		l = l + sqrt(dx * dx + dy * dy)
 	end
-	if not mejor then return nil end
-	-- (uno adelante si ya lo vas pasando)
-	if pts[mejor + 2] and pasando(px, py, pts[mejor], pts[mejor + 1], pts[mejor + 2], pts[mejor + 3]) then mejor = mejor + 2 end
-	return pts[mejor], pts[mejor + 1], yardas(pc, px, py, pc, pts[mejor], pts[mejor + 1]) + (resto[mejor] or 0)
+	return l
+end
+
+---------------------------------------------------------------------------
+-- Lo que sigue la flecha, publicado (el contrato: docs/notas-1.5.8/seguidor.md)
+--   V.CaminoFlecha() -> g | nil   (alias V.Geometria)
+--       g = { version, c, pts (nunca se modifica), fuente, estado, tx, ty,
+--             sigue, miraX, miraY, yardas, fuera (vivos: cambian con cada muestra) }
+--   V.CaminoVersion() -> n     sube cada vez que cambia la polilínea (no al avanzar sobre ella)
+--   Mensaje ALFA_VIAJE_CAMINO (version), en el mismo cuadro.
+---------------------------------------------------------------------------
+local geo, geoVer = nil, 1
+function V.CaminoVersion() return geoVer end
+function V.CaminoFlecha() return geo end
+V.Geometria = V.CaminoFlecha -- (el nombre que pidió el banco)
+
+local function publicar(g)
+	geoVer = geoVer + 1
+	if g then g.version = geoVer end
+	geo = g
+	S.geo, S.geoTocada = g, true
+	if B.Emitir then B.Intentar("viaje.camino", B.Emitir, "ALFA_VIAJE_CAMINO", geoVer) end
+end
+S.Publicar = publicar
+
+-- La flecha va derecho (buscando, sin camino, con los caminos apagados...): eso se publica.
+local function publicarRecta(pc, px, py, tx, ty, estado)
+	local g = geo
+	if not (g and g.fuente == "recta" and g.estado == estado and g.c == pc and g.tx == tx and g.ty == ty) then
+		publicar({ c = pc, pts = { px, py, tx, ty }, fuente = "recta", estado = estado, tx = tx, ty = ty })
+		g = geo
+	end
+	S.geoTocada = true
+	g.sigue, g.miraX, g.miraY, g.fuera = 2, tx, ty, 0
+	g.yardas = yardas(pc, px, py, pc, tx, ty)
+end
+S.PublicarRecta = publicarRecta
+
+-- ¿Es de esta caminata? (el mismo destino y el mismo fin de tramo)
+local function deEsta(x, pc, to)
+	return x.c == pc and abs(x.tx - to.wx) < CAMBIO_YD and abs(x.ty - to.wy) < CAMBIO_YD and (x.para == nil or x.para == S.para)
+end
+
+-- Un camino nuevo para la flecha: el seguidor te alcanza sobre él (empieza donde vas: si se pidió
+-- desde otro lugar, en lo que caminaste desde ahí más su ventana).
+local function tomarCamino(leg, pts, fuente, estado, pc, px, py, dx, dy, r)
+	local to = leg.to
+	local st = Sg.Nuevo(pts)
+	local caminado = (dx and dy) and yardas(pc, px, py, pc, dx, dy) or 0
+	Sg.Alcanzar(st, px, py, caminado + Sg.VENTANA)
+	local ca = { pts = pts, fuente = fuente, estado = estado, sg = st, c = pc, tx = to.wx, ty = to.wy, para = S.para,
+		r = r, largo = st.total, i = 2 * st.sigue - 1, en = P.Ahora() }
+	S.camino = ca
+	publicar({ c = pc, pts = pts, fuente = fuente, estado = estado, tx = to.wx, ty = to.wy, sigue = st.sigue })
+	ca.geo = geo
+	S.caminos, S.pedidosSin, S.fallosSeguidos = (S.caminos or 0) + 1, 0, 0
+	return ca
+end
+
+-- Sin camino (honesto): recta, y se reintenta pasado un rato y unos pasos.
+-- (cada fallo seguido de la misma caminata dobla la espera y los pasos, hasta 8 veces: una
+-- búsqueda que no halla nada es de las caras, y no se repite en bucle)
+-- Tu altura y si estás bajo techo (para «cambiaste de piso», «saliste del edificio»).
+local function pisoYTecho()
+	local z = V.Altura and V.Altura() or nil
+	local Se = P.Senderos
+	local adentro = Se and Se.Adentro and Se.Adentro()
+	return z, adentro
+end
+
+local function sinCamino(pc, px, py, motivo)
+	S.camino = false
+	S.fallosSeguidos = (S.fallosSeguidos or 0) + 1
+	S.falloEn, S.falloC, S.falloX, S.falloY, S.falloMotivo = P.Ahora(), pc, px, py, motivo
+	S.falloZ, S.falloAdentro = pisoYTecho()
+end
+
+-- ¿Ya toca volver a pedirlo tras un fallo?
+local function reintentarFallo(pc, px, py, ahora)
+	local k = 2 ^ min(max(0, (S.fallosSeguidos or 1) - 1), 3)
+	local lejos = yardas(pc, px, py, S.falloC, S.falloX, S.falloY)
+	return lejos >= REINTENTO_LEJOS * k or (ahora - (S.falloEn or -huge) >= REINTENTO_SIN * k and lejos >= REINTENTO_YD_SIN * k)
+end
+
+-- 1.5.8 (integración; lo que cuidaba NAV3 de la 1.5.5, prueba_155_seguir): tras un fallo, lo que cambia la
+-- respuesta SIN moverte también vuelve a pedir el camino, sin esperar sus 15 s ni sus 25 yd: saliste o
+-- entraste a un edificio, cambiaste de piso (FALLO_PISO yd de altura), o el fallo fue de paso (un error,
+-- no «sin camino» ni «lejos», que desde el mismo lugar dan lo mismo) y pasaron FALLO_SEG s (dobla con cada
+-- fallo seguido, como lo demás). -> "techo" | "piso" | "tiempo" | nil
+local FALLO_PISO, FALLO_SEG = 6, 20
+local FALLO_DE_FONDO = { sinCamino = true, lejos = true, redLarga = true, sinDatos = true } -- (desde el mismo lugar, lo mismo)
+local function senalFallo(ahora)
+	if not S.falloC then return nil end
+	local z, adentro = pisoYTecho()
+	if adentro ~= nil and S.falloAdentro ~= nil and adentro ~= S.falloAdentro then return "techo" end
+	if z and S.falloZ and abs(z - S.falloZ) >= FALLO_PISO then return "piso" end
+	local k = 2 ^ min(max(0, (S.fallosSeguidos or 1) - 1), 3)
+	if not FALLO_DE_FONDO[S.falloMotivo] and ahora - (S.falloEn or huge) >= FALLO_SEG * k then return "tiempo" end
+	return nil
+end
+
+-- La red de los bots que mide más de RED_MAX veces la recta no guía la flecha (sus huecos: el Gran
+-- Elevador, Theramore → Gadgetzan por Desolace, 8,5 veces la recta).
+local function redLarga(pts, pc, x1, y1, to)
+	local recto = yardas(pc, x1, y1, to.c, to.wx, to.wy)
+	return recto > 0 and largoDe(pts) > recto * RED_MAX
 end
 
 -- 1.5.1: vuelo contra caminar con el largo de verdad. Una caminata sola cuyo camino por
 -- los Senderos mide más de RODEO_VUELO veces la recta (un cerro, una bahía) se vuelve a
 -- planear una vez con ese largo (P.Rodeo lo da a Ruta.lua): si un vuelo o un barco gana,
--- la flecha lo dice.
+-- la flecha lo dice. (1.5.8: solo con el PRIMER camino fino del destino; antes también con el
+-- de después de salirte, y el plan se rehacía a media caminata: «Camina al maestro de vuelo».)
 local RODEO_VUELO, RODEO_MIN = 1.6, 200 -- veces la recta; yardas de recta como mínimo
 local rodeo -- { para, c, wx, wy (la llegada), sc, sx, sy (la salida), f }
 function P.Rodeo(c, wx, wy, hc, hx, hy)
@@ -580,22 +714,21 @@ end
 function P.AlCaminoNuevo(leg, ca, pc, px, py)
 	if ca.fuente ~= "senderos" or not (S.legs and #S.legs == 1 and leg == S.legs[1]) then return end
 	if B.Ajuste and B.Ajuste("nav.travel") == false then return end
+	if S.rodeoMirado == S.para then return end -- (1.5.8: el primer camino del destino, nada más)
+	S.rodeoMirado = S.para
 	if rodeo and rodeo.para == S.para then return end -- (una vez por destino)
 	local to = leg.to
 	local recto = yardas(pc, px, py, to.c, to.wx, to.wy)
-	local largo = ca.resto and ca.resto[1]
+	local largo = ca.largo or (ca.resto and ca.resto[1])
 	if not (recto >= RODEO_MIN and largo and largo > recto * RODEO_VUELO) then return end
 	rodeo = { para = S.para, c = to.c, wx = to.wx, wy = to.wy, sc = pc, sx = px, sy = py, f = largo / recto }
 	S.sucio = true
 end
-function P.OlvidarRodeo() rodeo = nil end
+function P.OlvidarRodeo() rodeo = nil S.rodeoMirado = nil end
 
 ---------------------------------------------------------------------------
--- 1.5.5 (NAV3): la red de antes es el último recurso. Antes, si los Senderos fallaban una
--- vez («sin camino» desde un piso equivocado, «lejos» por su tope), la flecha seguía la red
--- de antes (mediana 1,49 veces la recta, p90 3,17) hasta salirse 160 yd de ella, y nunca se
--- volvía a preguntar a los Senderos (salvo con su paquete aún por cargar). Ahora un camino
--- de la red que salió por un fallo se vuelve a pedir a los Senderos cuando algo puede
+-- 1.5.5 (NAV3): la red de antes es el último recurso (1.5.8: y solo si es corta, RED_MAX). Un
+-- camino de la red que salió por un fallo se vuelve a pedir a los Senderos cuando algo puede
 -- cambiar su respuesta:
 --   * te moviste REINTENTO_YD desde donde se pidió (otra salida);
 --   * cambiaste de piso (tu altura, REINTENTO_PISO yd) o entraste o saliste (bajo techo);
@@ -613,13 +746,6 @@ local REINTENTO_YD, REINTENTO_SEG, REINTENTO_PISO = 60, 20, 6
 local REINTENTO_TOPE, REINTENTO_MIRAR = 8, 0.5
 local DE_FONDO = { sinCamino = true, lejos = true } -- (los fallos que no cambian sin moverte)
 local SOLO_LEER = { leer = true }
-
-local function pisoYTecho()
-	local z = V.Altura and V.Altura() or nil
-	local Se = P.Senderos
-	local adentro = Se and Se.Adentro and Se.Adentro()
-	return z, adentro
-end
 
 -- ¿Los Senderos ya saben algo de esta pregunta, sin buscar? -> "camino" | motivo | nil (no saben)
 local function senderosSaben(pc, px, py, to, tz)
@@ -682,96 +808,317 @@ local function reintentarRed(to, tz, pc, px, py, ahora)
 end
 S.ReintentarRed = reintentarRed
 
--- ¿Por dónde camina la flecha ahora? -> "senderos" | "red" | nil (derecho), y si la red es
--- por un fallo, cuántas veces se volvió a pedir (para /alfa viaje).
+-- ¿Por dónde camina la flecha ahora? -> "senderos" | "forma" | "red" | nil (derecho), y si la red
+-- es por un fallo, cuántas veces se volvió a pedir (para /alfa viaje).
 function V.CaminoDeLaFlecha()
 	local ca = S.camino
 	if not ca then return nil end
 	return ca.fuente, S.red and S.red.veces or nil, S.reintentos or 0
 end
 
+---------------------------------------------------------------------------
+-- Pedir y mirar el camino (el adaptador: el único lugar que habla con el buscador)
+---------------------------------------------------------------------------
+-- El buscador avisa al cambiar (alCambiar): la muestra que sigue lo mira sin esperar.
+local function alCambiar() S.caminoEn = nil end
+
+-- 1.5.8 (integración, pedido del planificador: docs/notas-1.5.8/planificador.md, contrato): la caminata
+-- que la flecha ya tiene por el mapa a pie se le dice al plan (V.AnotarCaminata, una vez por camino): el
+-- plan cuenta esas yardas para esa caminata, y si difieren mucho de lo que suponía (300 yd y 25 %) se
+-- rehace una vez (S.sucio): así un vuelo o un barco puede ganarle a una caminata que resultó larga, y el
+-- plan, la flecha, el rastreador y Hoy dicen el mismo tiempo.
+local function anotarCaminata(leg, ca, pc, px, py, dx, dy)
+	local f = rawget(V, "AnotarCaminata")
+	if type(f) ~= "function" or not ca or ca.anotada or not ca.largo then return end
+	ca.anotada = true
+	local to = leg.to
+	local ok, cambia = pcall(f, pc, dx or px, dy or py, to.wx, to.wy, ca.largo, "flecha")
+	if ok and cambia == true then S.sucio = true end
+end
+
+-- 1.5.8 (integración, pedido del planificador): mientras la flecha va derecho buscando (o sin camino),
+-- el tiempo cuenta lo que se camina según el plan (V.Caminata: lo medido, la tabla del mapa a pie), no
+-- la recta × 1,25. Las veces que es la recta (factor = caminata / recta) se miden a lo más cada
+-- ESTIMA_SEG s o al moverte ESTIMA_YD yd (la tabla se recorre); en medio, el factor por la recta de
+-- ahora (baja contigo). La distancia que enseña la flecha sigue siendo la recta (es a donde apunta).
+-- (sin basura de más: una sola tabla para la cuenta y otra para la pregunta, que se reusan;
+-- prueba_145_opt cuenta la basura de la flecha en un minuto, y sin paquete la flecha va derecho todo ese rato)
+local ESTIMA_SEG, ESTIMA_YD = 10, 100
+local CAMINATA_VALE = { medido = true, flecha = true, rapido = true, tabla = true }
+local estimaHasta = {}
+local function factorBusca(pc, px, py, to, ahora)
+	local f = rawget(V, "Caminata")
+	if type(f) ~= "function" then return nil end
+	local e = S.estima
+	if not e then e = {} S.estima = e end
+	if not (e.en and e.c == pc and e.tx == to.wx and e.ty == to.wy and ahora - e.en < ESTIMA_SEG
+		and yardas(pc, px, py, pc, e.x, e.y) < ESTIMA_YD) then
+		local recto = yardas(pc, px, py, pc, to.wx, to.wy)
+		estimaHasta.c, estimaHasta.wx, estimaHasta.wy = pc, to.wx, to.wy
+		local ok, yd, medida = pcall(f, nil, estimaHasta) -- (nil: tú, con el costo rápido del buscador)
+		local factor
+		if ok and CAMINATA_VALE[medida] and type(yd) == "number" and recto and recto >= 1 and yd >= recto then
+			factor = yd / recto
+		end
+		e.c, e.tx, e.ty, e.x, e.y, e.en, e.factor, e.medida = pc, to.wx, to.wy, px, py, ahora, factor, ok and medida or nil
+	end
+	return e.factor
+end
+
+-- Con el buscador de la 1.5.8 (V.PedirCamino: docs/notas-1.5.8/buscador.md).
+local function pedirNuevo(pc, px, py, to, tz, otraVez)
+	local ok, r = pcall(V.PedirCamino, pc, px, py, to.wx, to.wy, { z2 = tz, urgente = true, alCambiar = alCambiar, otraVez = otraVez })
+	if ok and type(r) == "table" then return r end
+	return nil
+end
+
+local function caminoNuevo(leg, pc, px, py, tz, ahora)
+	local to = leg.to
+	local bu = S.busca
+	local ca = S.camino
+	local puede = not S.sinBuscar and not P.EnCombate()
+	if not bu then
+		if not puede then return end
+		local r = pedirNuevo(pc, px, py, to, tz)
+		if not r then return end
+		bu = { r = r, c = pc, tx = to.wx, ty = to.wy, para = S.para }
+		S.busca = bu
+		S.pedidoEn = ahora
+	end
+	local r = bu.r
+	-- (buscando de verdad: «buscando el camino…»; esperando el paquete o la pelea, no)
+	S.enBusqueda = r.estado == "buscando" and r.motivo == nil
+	-- Otra vez desde tu lugar: te saliste del camino (sin vista), o tras un fallo, pasado su rato.
+	if puede and ahora - (S.pedidoEn or -huge) >= RECAMINO then
+		local otra = (ca and ca.pedir and not r.rehaciendo)
+			or (r.estado == "fallo" and ahora >= (tonumber(r.reintento) or huge) and S.falloC and reintentarFallo(pc, px, py, ahora))
+		-- (1.5.8: tras un fallo, salir de un edificio, cambiar de piso o un fallo de paso: otra vez, sin moverte)
+		local senal = not otra and r.estado == "fallo" and senalFallo(ahora) or nil
+		if otra or senal then
+			S.pedidoEn = ahora
+			if senal then S.reintentos = (S.reintentos or 0) + 1 end
+			local r2 = pedirNuevo(pc, px, py, to, tz, senal ~= nil)
+			if r2 and r2 ~= r then bu.r, bu.ver, r = r2, nil, r2 end
+			-- (la misma `r` que vuelve a buscar: su versión sube al terminar; si no busca, la señal se gasta)
+			if senal and r.estado == "fallo" and not r.trabajo then
+				S.falloZ, S.falloAdentro = pisoYTecho()
+				S.falloEn = ahora
+			end
+		end
+	end
+	if r.version == bu.ver then return end
+	bu.ver = r.version
+	local e, pts = r.estado, r.pts
+	if (e == "listo" or e == "forma" or e == "fallo") and type(pts) == "table" and #pts >= 4 then
+		if ca and ca.pts == pts then return end
+		local fuente = r.fuente or (e == "forma" and "forma" or "senderos")
+		local desde = r.desde
+		local dx, dy = desde and (desde.x or desde[1]), desde and (desde.y or desde[2])
+		if fuente == "red" and redLarga(pts, pc, dx or px, dy or py, to) then
+			if not (ca and ca.pts) then sinCamino(pc, px, py, "redLarga") end
+			return
+		end
+		ca = tomarCamino(leg, pts, fuente, e, pc, px, py, dx, dy, r)
+		if fuente == "red" then anotarRed(to, tz, pc, px, py) else S.red = nil end
+		if e == "listo" and P.AlCaminoNuevo then P.AlCaminoNuevo(leg, ca, pc, px, py) end
+		if e == "listo" and fuente == "senderos" then anotarCaminata(leg, ca, pc, px, py, dx, dy) end
+	elseif e == "fallo" then
+		-- (un camino que ya iba bien se sigue aunque rehacerlo desde ti falle)
+		if not (ca and ca.pts) then sinCamino(pc, px, py, r.motivo) end
+	elseif ca == false then
+		-- (se volvió a buscar tras el fallo: «buscando» otra vez)
+		S.camino = nil
+	end
+end
+
+-- Con el buscador de la 1.5.7 (V.Camino): una pregunta en vuelo se sigue mirando DESDE DONDE SE
+-- PIDIÓ (así la búsqueda no se tira al moverte: antes, a 66 yd de su salida, empezaba otra), y el
+-- camino que llega tarde te alcanza.
+local function caminoViejo(leg, pc, px, py, tz, ahora)
+	local to = leg.to
+	if S.sinBuscar or P.EnCombate() then return end
+	local ca = S.camino
+	local bu = S.busca
+	if not bu then
+		local pedir = false
+		if ca == nil then
+			pedir = ahora >= (S.esperaHasta or -huge)
+		elseif ca == false then
+			pedir = reintentarFallo(pc, px, py, ahora)
+		elseif ca.reintento and ahora >= ca.reintento then
+			pedir = true
+		elseif ca.pedir then
+			-- (si la pregunta de antes desde fuera no dio otro camino, desde ahí mismo se espera el
+			-- doble cada vez; desde otro lugar, REINTENTO_YD_SIN yd más allá, es otra pregunta)
+			local otroLugar = yardas(pc, px, py, pc, S.pedidoX, S.pedidoY) >= REINTENTO_YD_SIN
+			pedir = ahora - (S.pedidoEn or -huge) >= RECAMINO * (otroLugar and 1 or 2 ^ min(S.pedidosSin or 0, 4))
+		elseif ca.fuente == "red" and reintentarRed(to, tz, pc, px, py, ahora) then
+			pedir = true
+		end
+		if not pedir then return end
+		bu = { c = pc, x1 = px, y1 = py, tx = to.wx, ty = to.wy, para = S.para }
+		S.busca, S.pedidoEn, S.pedidoX, S.pedidoY = bu, ahora, px, py
+		S.caminoEn = nil
+		-- (de dónde se pidió cada camino de esta caminata: ver «reuso» abajo)
+		local og = S.origenes
+		if not (og and og.para == S.para and og.tx == to.wx and og.ty == to.wy) then
+			og = { para = S.para, tx = to.wx, ty = to.wy }
+			S.origenes = og
+		end
+		if #og >= 8 then table.remove(og, 1) end
+		og[#og + 1] = { px, py }
+	end
+	if S.caminoEn ~= nil and ahora - S.caminoEn < MIRAR_PEDIDO then return end
+	S.caminoEn = ahora
+	S.enBusqueda = false
+	local pts, motivo = V.Camino(pc, bu.x1, bu.y1, to.wx, to.wy, nil, tz)
+	-- El buscador de la 1.5.7 contesta a una pregunta cercana (66 yd, 120 s) con el camino que ya
+	-- tenía y tu lugar pegado al principio: de ti DE REGRESO a donde se pidió aquel. Ese primer
+	-- tramo se quita (nunca hacia atrás): queda el camino de antes y el seguidor te alcanza en él.
+	local ox, oy
+	if pts and #pts >= 6 and abs(pts[1] - bu.x1) < 0.5 and abs(pts[2] - bu.y1) < 0.5 then
+		local og = S.origenes
+		for j = 1, og and #og - 1 or 0 do
+			local o = og[j]
+			if abs(pts[3] - o[1]) < 0.5 and abs(pts[4] - o[2]) < 0.5 then ox, oy = o[1], o[2] break end
+		end
+		if ox then
+			local sin = {}
+			for k = 3, #pts do sin[k - 2] = pts[k] end
+			pts = sin
+			-- (si es el mismo que ya sigue la flecha, no hay camino nuevo: se sigue ese)
+			if ca and ca.pts and #ca.pts == #pts and abs(ca.pts[1] - pts[1]) < 0.5 and abs(ca.pts[2] - pts[2]) < 0.5
+				and abs(ca.pts[#pts - 1] - pts[#pts - 1]) < 0.5 then
+				S.busca = nil
+				S.pedidosSin = (S.pedidosSin or 0) + 1
+				return
+			end
+		end
+	end
+	if pts and #pts >= 4 then
+		S.busca = nil
+		if ox then bu.x1, bu.y1 = ox, oy end -- (el camino es del lugar de aquella pregunta: te alcanza desde ahí)
+		local fuente = V.FuenteCamino and V.FuenteCamino() or "senderos"
+		if ca and ca.pts and fuente == "red" and ca.fuente ~= "red" then -- (no se cambia un camino por la red)
+			S.pedidosSin = (S.pedidosSin or 0) + 1
+			return
+		end
+		if fuente == "red" and redLarga(pts, pc, bu.x1, bu.y1, to) then
+			if V.SenderosPendiente and V.SenderosPendiente(pc) then
+				-- (el paquete o la entrada: se vuelve a pedir en un rato; mientras, recta)
+				S.esperaHasta = ahora + ESPERA_PAQUETE
+				if ca == false then S.camino = nil end
+			elseif not (ca and ca.pts) then
+				sinCamino(pc, px, py, "redLarga")
+			end
+			return
+		end
+		ca = tomarCamino(leg, pts, fuente, "listo", pc, px, py, bu.x1, bu.y1, nil)
+		if fuente == "red" then
+			if V.SenderosPendiente and V.SenderosPendiente(pc) then ca.reintento = ahora + ESPERA_PAQUETE
+			else anotarRed(to, tz, pc, px, py) end
+		else
+			S.red = nil
+			if P.AlCaminoNuevo then P.AlCaminoNuevo(leg, ca, pc, px, py) end
+		end
+	elseif motivo == "preparando" or motivo == "buscando" then
+		-- (sigue buscando: se mira otra vez)
+		S.enBusqueda = true
+	elseif pts or SIN_CAMINO[motivo] then
+		S.busca = nil
+		if ca and ca.pts then S.pedidosSin = (S.pedidosSin or 0) + 1 else sinCamino(pc, px, py, motivo) end
+	else
+		-- (en combate, el paquete por cargar...: se vuelve a pedir en un rato)
+		S.busca = nil
+		S.esperaHasta = ahora + ESPERA_PAQUETE
+		if ca == false then S.camino = nil end
+	end
+end
+
+-- La vista recta del seguidor (campo abierto): la del buscador; sin ella, la de antes (celdas
+-- abiertas de la capa 0, Se.Derecho). Nunca en combate.
+local vistaC
+local function vistaRecta(x1, y1, x2, y2)
+	local f = V.VistaRecta
+	if type(f) == "function" then
+		local ok, si = pcall(f, vistaC, x1, y1, x2, y2)
+		return ok and si == true
+	end
+	local Se = P.Senderos
+	if not (Se and Se.Derecho and Se.Celda) then return false end
+	local R1, C1 = Se.Celda(x1, y1)
+	local R2, C2 = Se.Celda(x2, y2)
+	local ok, si = pcall(Se.Derecho, vistaC, R1, C1, R2, C2)
+	return ok and si == true
+end
+
 local function porCamino(leg, pc, px, py)
 	local to = leg.to
 	if to.c ~= pc then return nil end
 	-- 1.5.1: «Caminar por caminos de verdad» (nav.navRouting) apagado: derecho a cada parada.
-	if B.Ajuste and B.Ajuste("nav.navRouting") == false then return nil end
-	local ca = S.camino
-	-- (el repaso sin flecha a la vista: nada de buscar caminos que nadie ve; 1.5.5: el que la
-	-- flecha ya tenía sí se sigue, para que Hoy y el mapa digan lo que queda por el camino)
-	if S.sinBuscar and not (ca and not ca.fuera) then return nil end
-	-- (nunca en combate; y a lo más uno cada RECAMINO s: un camino es una búsqueda)
-	-- (1.5.0, Senderos: un camino de la red de antes mientras el paquete del continente llega
-	-- se vuelve a pedir a los pocos segundos)
+	if B.Ajuste and B.Ajuste("nav.navRouting") == false then
+		publicarRecta(pc, px, py, to.wx, to.wy, "apagado")
+		return nil
+	end
 	local ahora = P.Ahora()
 	-- (1.5.0, Senderos: con la altura del destino, el piso de llegada: la ciudad bajo la montaña, no su cima)
 	local tz = tonumber(to.z)
 	if not tz and S.legs and leg == S.legs[#S.legs] then tz = select(4, V.MundoDestino()) end
-	local otraVez = ca and ca.reintento and ahora >= ca.reintento
-	-- 1.5.5 (NAV3): la red por un fallo de los Senderos se vuelve a pedir con criterio (arriba).
-	if ca and not otraVez and not ca.fuera and ca.fuente == "red" and not S.sinBuscar and not P.EnCombate()
-		and reintentarRed(to, tz, pc, px, py, ahora) then
-		ca.reintento, otraVez = ahora, true
+	-- Lo de otra caminata (otro destino u otro fin de tramo) ya no vale; rehacer el plan con la misma
+	-- caminata sí conserva el camino y la búsqueda (1.5.8: antes cada plan nuevo los tiraba).
+	local ca = S.camino
+	if ca and ca.tx and not deEsta(ca, pc, to) then ca = nil S.camino, S.fallosSeguidos = nil, 0 end
+	if ca == false and not (S.falloC == pc and S.falloPara == S.para and S.falloTx == to.wx and S.falloTy == to.wy) then
+		ca = nil
+		S.camino, S.fallosSeguidos = nil, 0
 	end
-	local sinHace = ca == false and ahora - (S.caminoEn or -huge) >= REINTENTO_SIN
-	if not S.sinBuscar and (ca == nil or sinHace or (ca and (ca.fuera or otraVez))) and not P.EnCombate() and ahora - (S.caminoEn or -huge) >= RECAMINO then
-		S.caminoEn = ahora
-		-- (1.5.0: las mismas tablas cada vez: fuera del camino se busca otro cada
-		-- 2 s y antes cada uno dejaba sus tablas; V.Trazos da una copia)
-		-- (1.5.1: el camino viejo sigue en S.camino mientras llega el nuevo: otra tabla)
-		local buf = (ca and ca.pts == S.bufPts) and S.bufPts2 or S.bufPts
-		local pts, motivo = V.Camino(pc, px, py, to.wx, to.wy, buf, tz)
-		-- (la red a pie se arma en pedazos la primera vez: mientras, derecho)
-		if pts and #pts >= 4 then
-			if pts ~= S.bufPts then S.bufPts2, S.bufPts = S.bufPts, pts end
-			-- Lo que queda desde cada punto hasta el final, una vez (nada por muestra).
-			local resto, n = S.bufResto or {}, #pts
-			S.bufResto = resto
-			for k in pairs(resto) do resto[k] = nil end
-			resto[n - 1] = 0
-			for k = n - 3, 1, -2 do resto[k] = resto[k + 2] + yardas(pc, pts[k], pts[k + 1], pc, pts[k + 2], pts[k + 3]) end
-			ca = S.bufCa or {}
-			S.bufCa = ca
-			ca.pts, ca.i, ca.resto, ca.fuera = pts, 3, resto, nil
-			ca.reintento = nil
-			ca.fuente = V.FuenteCamino and V.FuenteCamino() or nil
-			if ca.fuente == "red" and V.SenderosPendiente and V.SenderosPendiente(pc) then
-				ca.reintento = P.Ahora() + 4
-			elseif ca.fuente == "red" then
-				-- 1.5.5 (NAV3): la red por un fallo de los Senderos: se anota para volver a pedir
-				anotarRed(to, tz, pc, px, py)
-			else
-				S.red = nil
-			end
-			if P.AlCaminoNuevo then P.AlCaminoNuevo(leg, ca, pc, px, py) end
-		elseif pts or SIN_CAMINO[motivo] then
-			-- (1.5.0: sin camino por la red, derecho hasta el próximo tramo; 1.5.1: se vuelve
-			-- a pedir pasados REINTENTO_SIN segundos)
-			ca = false
-		end
-		S.camino = ca
+	if S.busca and not deEsta(S.busca, pc, to) then S.busca, S.enBusqueda = nil, false end
+	-- (1.5.8, integración: los fallos seguidos son de ESTA caminata: los de otro destino no doblan su espera;
+	-- antes un destino sin camino a pie hacía esperar 8 veces más los reintentos del siguiente)
+	if ca == nil and (S.fallosSeguidos or 0) > 0
+		and not (S.falloC == pc and S.falloPara == S.para and S.falloTx == to.wx and S.falloTy == to.wy) then
+		S.fallosSeguidos = 0
 	end
-	if not ca then return nil end
-	-- 1.5.1: fuera del camino, mientras llega el nuevo, al punto más cercano del de antes.
-	if ca.fuera then return masCercano(ca, pc, px, py) end
-	local pts, resto = ca.pts, ca.resto
-	local n = #pts
-	local i = ca.i
-	local llega = alcance()
-	-- Adelante mientras el punto esté a tu alcance o ya lo vayas pasando.
-	while i < n - 1 do
-		local d = yardas(pc, px, py, pc, pts[i], pts[i + 1])
-		if d > llega and not pasando(px, py, pts[i], pts[i + 1], pts[i + 2], pts[i + 3]) then break end
-		i = i + 2
+	if type(V.PedirCamino) == "function" then
+		caminoNuevo(leg, pc, px, py, tz, ahora)
+	else
+		caminoViejo(leg, pc, px, py, tz, ahora)
 	end
-	ca.i = i
-	local ax, ay = pts[i], pts[i + 1]
-	local d = yardas(pc, px, py, pc, ax, ay)
-	-- Te saliste del camino: al más cercano del de antes mientras tanto, y otro desde donde estés.
-	if alTramo(px, py, pts[i - 2], pts[i - 1], ax, ay, d) > (ca.fuente == "senderos" and FUERA or FUERA_RED) then
-		ca.fuera = true
-		return masCercano(ca, pc, px, py)
+	ca = S.camino
+	if ca == false then S.falloPara, S.falloTx, S.falloTy = S.para, to.wx, to.wy end
+	if not (ca and ca.pts and #ca.pts >= 4) then
+		-- (sin camino todavía: «buscando» si el buscador busca; «espera» si espera algo: el paquete del
+		-- mapa a pie, salir de la pelea, otra pregunta en un rato)
+		publicarRecta(pc, px, py, to.wx, to.wy, ca == false and "sinCamino" or (S.enBusqueda and "buscando" or "espera"))
+		-- (el tiempo, lo que se camina según el plan: S.Remaining)
+		S.factorRecta = factorBusca(pc, px, py, to, ahora)
+		return nil
 	end
-	return ax, ay, d + (resto[i] or 0)
+	-- (un camino puesto desde fuera, sin seguidor todavía: el banco, una prueba)
+	if not ca.sg then
+		ca.sg = Sg.Nuevo(ca.pts)
+		Sg.Alcanzar(ca.sg, px, py, Sg.VENTANA)
+		ca.c, ca.tx, ca.ty, ca.para, ca.largo = pc, to.wx, to.wy, S.para, ca.sg.total
+		ca.fuente, ca.estado = ca.fuente or "senderos", ca.estado or "listo"
+	end
+	if geo == nil or ca.geo ~= geo then
+		publicar({ c = pc, pts = ca.pts, fuente = ca.fuente, estado = ca.estado, tx = to.wx, ty = to.wy })
+		ca.geo = geo
+	end
+	vistaC = pc
+	local mx, my, yd, fuera, pide = Sg.Paso(ca.sg, px, py, not P.EnCombate() and vistaRecta or nil, ahora)
+	-- (la red de los bots es burda, recta entre sus puntos: se pide otra cosa a FUERA_RED yd, y si no,
+	-- cuando reintentarRed lo dice)
+	if pide and ca.fuente == "red" and fuera <= FUERA_RED then pide = false end
+	-- (la forma de la ruta —rectas entre puertas— no se vuelve a pedir: su camino fino ya viene)
+	if pide and ca.fuente == "forma" and fuera <= FUERA_RED then pide = false end
+	ca.pedir = pide or nil
+	-- (lo de antes, para quien lo lea: el punto que sigue y si te saliste)
+	ca.i, ca.fuera = 2 * ca.sg.sigue - 1, pide or nil
+	local g = geo
+	S.geoTocada = true
+	g.sigue, g.miraX, g.miraY, g.yardas, g.fuera = ca.sg.sigue, mx, my, yd, fuera
+	return mx, my, yd
 end
 S.PorCamino = porCamino
 
@@ -916,6 +1263,9 @@ local function directa(t, pc, px, py)
 	if e then
 		piso = sube and "up" or "down"
 		local d1, a1, dn1, dw1 = toward(px, py, e.wx, e.wy)
+		-- (1.5.8: lo que sigue la flecha es eso: derecho al elevador; y de ahí sale el rumbo)
+		S.PublicarRecta(pc, px, py, e.wx, e.wy, "elevador")
+		S.haciaN, S.haciaO = dn1, dw1
 		return "travel", d1 + yardas(pc, e.wx, e.wy, tc, tx, ty), a1, dn1, dw1
 	end
 	local d, a, dn, dw = toward(px, py, tx, ty)
@@ -935,13 +1285,21 @@ local function directa(t, pc, px, py)
 		end
 		if B.Emitir then B.Intentar("flecha.llegaste", B.Emitir, "NAV_ARRIVED", t) end
 	end
-	if S.llego == t then return t.search and "search" or "arrived", d, a, dn, dw end
+	if S.llego == t then
+		S.geoTocada = true -- (llegaste: la línea se queda como iba)
+		return t.search and "search" or "arrived", d, a, dn, dw
+	end
 	if not (area and area > 0) and S.legs and S.legs[#S.legs] then
 		local ax, ay, quedan = porCamino(S.legs[#S.legs], pc, px, py)
 		if ax then
 			local _, a2, dn2, dw2 = toward(px, py, ax, ay)
+			-- (1.5.8: el rumbo de Hoy y el rastreador, hacia donde apunta la flecha)
+			S.haciaN, S.haciaO = dn2, dw2
 			return "travel", quedan, a2, dn2, dw2, true
 		end
+	else
+		-- (1.5.8: derecho al destino: un objetivo de zona, o sin plan todavía)
+		S.PublicarRecta(pc, px, py, tx, ty, (area and area > 0) and "area" or "buscando")
 	end
 	return "travel", d, a, dn, dw
 end
@@ -955,6 +1313,7 @@ end
 
 local function muestraCruda()
 	S.haciaN, S.haciaO = nil, nil
+	S.factorRecta = nil -- (1.5.8: solo vale mientras la caminata de esta muestra va derecho buscando)
 	-- (C50) tu velocidad en este estado, a lo más una vez por segundo
 	local ahora = P.Ahora()
 	if ahora - (S.velEn or -1) >= 1 then
@@ -1000,6 +1359,9 @@ local function muestraCruda()
 	local cx, cy, quedan = porCamino(S.legs[S.ci], pc, px, py)
 	if cx then ax, ay = cx, cy end
 	local d, a, dn, dw = toward(px, py, ax, ay)
+	-- (1.5.8: el rumbo de Hoy y el rastreador es hacia donde apunta la flecha, no al fin del tramo:
+	-- antes decía «al sur» con la flecha al oeste)
+	S.haciaN, S.haciaO = dn, dw
 	return "travel", quedan or d, a, dn, dw, quedan ~= nil
 end
 
@@ -1014,7 +1376,8 @@ end
 --       la última muestra si tiene menos de `vigente` s (V.MUESTRA_VIGENTE). Con la flecha a
 --       la vista, las yardas y el tiempo son los que ella pintó (así todos cambian a la vez
 --       que ella, sin costo de más); si no, los de la muestra con V.SegundosFlecha. norte,
---       oeste: de ti a donde acaban esas yardas (el destino o el fin del tramo a pie).
+--       oeste: de ti hacia donde apunta la flecha (1.5.8; antes, hacia el destino o el fin del
+--       tramo: el rastreador decía «al sur» con la flecha al oeste).
 --       Otro destino (WAYPOINT_CHANGED) la olvida.
 --   V.SegundosFlecha(yardas, medido) -> segundos | nil   como los cuenta la flecha: con tramos,
 --       lo que falta de toda la ruta (Seguimiento.Remaining); caminando sola, a tu paso.
@@ -1032,7 +1395,16 @@ local function anotar(est, dist, a, dn, dw, medido, ...)
 	return est, dist, a, dn, dw, medido, ...
 end
 
-function V.Muestra() return anotar(muestraCruda()) end
+-- (1.5.8: una muestra sin caminata a pie — sin destino, en un vuelo, en el muelle, en otro
+-- continente, ya llegaste — deja de publicar camino: la línea no dibuja una caminata que no hay)
+local function sinCaminata(...)
+	if not S.geoTocada and V.CaminoFlecha() ~= nil then S.Publicar(nil) end
+	return ...
+end
+function V.Muestra()
+	S.geoTocada = false
+	return anotar(sinCaminata(muestraCruda()))
+end
 local propia = V.Muestra
 
 local envueltas = setmetatable({}, { __mode = "k" })
@@ -1059,8 +1431,15 @@ function V.SegundosFlecha(yd, medido)
 		if ok and type(s) == "number" then return s end
 	end
 	-- (caminando sola: a tu paso, como la flecha parada; en recta, × 1,25: lo que de veras se camina)
+	-- (1.5.8: mientras la flecha busca, las veces que la caminata del plan es la recta: S.factorRecta)
+	local f = not medido and S.factorRecta or nil
+	if f then return V.Segundos(yd * f) end
 	return V.Segundos(yd, not medido and EN_RECTA or nil)
 end
+
+-- 1.5.8 (integración): las veces que la caminata del plan es la recta mientras la flecha va derecho buscando su
+-- camino (nil: no busca, o el plan no sabe más que la recta). Para el tiempo de la flecha sin tramos (Arrow.lua).
+function V.FactorRecta() return S.factorRecta end
 
 function V.UltimaMuestra(vigente)
 	vigilarMuestra()
@@ -1258,8 +1637,25 @@ function V.Horarios() return X end
 
 ---------------------------------------------------------------------------
 -- Para dibujar la ruta (Alfa_Mundo y la 1.5.0): cada tramo con sus puntos.
+-- 1.5.8 (una sola verdad): la caminata de ahora son los puntos de lo que sigue la flecha
+-- (V.CaminoFlecha), con `sigue` (el punto con que sigue la línea desde ti, vivo en
+-- V.CaminoFlecha().sigue), `flecha` (su versión) y `buscando` (va derecho buscando: tenue). Las
+-- caminatas de después, lo que el buscador ya sabe sin buscar; si no, la recta. Nunca la red de
+-- los bots (antes se dibujaba mientras la flecha buscaba: la vuelta de 30 000 yd por media Kalimdor).
 ---------------------------------------------------------------------------
 local LEER = { leer = true }
+-- Lo que el buscador ya sabe de una caminata, sin buscar ni cargar nada | nil
+local function leerCamino(c, x1, y1, x2, y2, tz)
+	if type(V.PedirCamino) == "function" then
+		local ok, r = pcall(V.PedirCamino, c, x1, y1, x2, y2, { leer = true, z2 = tz })
+		if ok and type(r) == "table" and type(r.pts) == "table" and #r.pts >= 4 and r.fuente ~= "red" then return r.pts end
+		return nil
+	end
+	if type(V.Sendero) ~= "function" then return nil end
+	local ok, pts = pcall(V.Sendero, c, x1, y1, x2, y2, nil, nil, tz, LEER)
+	return ok and type(pts) == "table" and #pts >= 4 and pts or nil
+end
+
 function V.Trazos()
 	local legs, ci = S.legs, S.ci
 	if not legs then return nil end
@@ -1269,28 +1665,35 @@ function V.Trazos()
 		local leg = legs[i]
 		local f, t = leg.from, leg.to
 		local pts
+		local g = i == ci and V.CaminoFlecha() or nil
+		if g and not (leg.kind == "walk" and g.c == t.c and abs(g.tx - t.wx) < CAMBIO_YD and abs(g.ty - t.wy) < CAMBIO_YD) then g = nil end
 		if leg.kind == "fly" and leg.stops then
 			pts = { f.c }
 			for _, id in ipairs(leg.stops) do
 				local n = V.Nodo(id)
 				if n then pts[#pts + 1] = n.wx pts[#pts + 1] = n.wy end
 			end
+		elseif g then
+			-- (la caminata de ahora: lo que sigue la flecha, tal cual)
+			pts = { g.c }
+			local gp = g.pts
+			for k = 1, #gp do pts[k + 1] = gp[k] end
 		elseif leg.kind == "walk" and f.c == t.c then
-			local camino = i == ci and S.camino and S.camino.pts or nil
-			-- 1.5.1: solo lo que ya se sabe (lo hallado por la flecha, o la red de antes):
-			-- dibujar la ruta nunca empieza una búsqueda (antes reiniciaba la de la flecha cada
-			-- 0,5-2 s), ni carga el paquete de otro continente; con la altura del destino.
-			if not camino and not P.EnCombate() and not sinRuteo then
+			-- 1.5.1: solo lo que ya se sabe: dibujar la ruta nunca empieza una búsqueda (antes
+			-- reiniciaba la de la flecha cada 0,5-2 s), ni carga el paquete de otro continente.
+			local camino
+			if i ~= ci and not P.EnCombate() and not sinRuteo then
 				local tz = tonumber(t.z)
 				if not tz and i == #legs then tz = select(4, V.MundoDestino()) end
-				camino = V.Camino(f.c, f.wx, f.wy, t.wx, t.wy, nil, tz, LEER)
+				camino = leerCamino(f.c, f.wx, f.wy, t.wx, t.wy, tz)
 			end
 			pts = { f.c }
 			for _, v in ipairs(camino or { f.wx, f.wy, t.wx, t.wy }) do pts[#pts + 1] = v end
 		else
 			pts = { f.c, f.wx, f.wy, t.wx, t.wy }
 		end
-		out[#out + 1] = { kind = leg.kind, puntos = pts, actual = i == ci }
+		out[#out + 1] = { kind = leg.kind, puntos = pts, actual = i == ci, flecha = g and g.version or nil,
+			sigue = g and g.sigue or nil, buscando = g and g.fuente == "recta" and g.estado ~= "listo" or nil }
 	end
 	return out
 end

@@ -1,0 +1,13 @@
+{
+  "A pie, %s (%s)": "Пешком, %s (%s)",
+  "lo que camina la flecha": "что проходит стрелка",
+  "medido en el mapa a pie": "измерено по пешей карте",
+  "en línea recta, estimado": "по прямой, примерно",
+  "no se une a pie": "пешком не дойти",
+  "Vuelos medidos: %d. Al bajar del grifo (%d veces), el juego aún decía «en vuelo» %d veces (a los 2 s: %d).": "Измерено полётов: %d. При посадке (%d раз) игра ещё говорила «в полёте» %d раз (через 2 с: %d).",
+  "Viajes": "Путешествия",
+  "Alfa anota tus vuelos": "Альфа запоминает твои полёты",
+  "1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.": "1. Пролети от одного распорядителя полётов к другому.\n2. После посадки напиши /alfa viaje.\nВсё в порядке, если: «Измерено полётов» выросло на один и таймер полёта в следующий раз показывает это время.",
+  "La ruta cuenta lo que de verdad caminas": "Маршрут учитывает, сколько ты на самом деле идёшь",
+  "1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo».": "1. В Тераморе поставь стрелку на Прибамбасск (Дирж, учитель кулинарии).\n2. Напиши /alfa viaje.\nВсё в порядке, если: пеший участок говорит «измерено по пешей карте» или «что проходит стрелка», с тем же временем, что и стрелка (не «10 мин»), и в Прибамбасске стрелка не предупреждает «Вражеское поселение»."
+}

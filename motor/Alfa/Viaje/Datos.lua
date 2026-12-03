@@ -88,6 +88,7 @@ end
 function P.OlvidarCarga()
 	crudo, esquema, cargado, intentado, motivo, red = {}, nil, false, false, nil, nil
 	P.caminos, P.armandoCaminos = nil, nil
+	if P.OlvidarAnclas then P.OlvidarAnclas() end -- (1.5.8)
 end
 
 ---------------------------------------------------------------------------
@@ -120,7 +121,7 @@ local function armarRed()
 	lineas(crudo.nodos, function(id, s)
 		local f = partes(s)
 		local n = { id = id, c = tonumber(f[1]), wx = tonumber(f[2]), wy = tonumber(f[3]), faccion = tonumber(f[4]) or 3,
-			clase = (f[5] == "D") and "DRUID" or nil }
+			clase = (f[5] == "D") and "DRUID" or nil, neutralDatos = (f[6] == "N") or nil } -- (1.5.8: de un pueblo neutral)
 		if n.c and n.wx and n.wy then
 			n.faction = n.faccion
 			r.nodos[id] = n
@@ -210,6 +211,7 @@ local function armarRed()
 			r.elevadores[#r.elevadores + 1] = p
 		end
 	end)
+	-- (1.5.8: las caminatas medidas, Andar.lua, se arman aparte y en pedazos: P.Anclas)
 	P.medidas.red = P.Reloj() - t0
 
 	P.medidas.nodos = #r.lista
@@ -231,6 +233,43 @@ function P.SalidaDe(t, lado)
 	return t, lado
 end
 
+-- 1.5.8 (planificador): los pueblos neutrales. Gadgetzan, Bahía del Botín, Vista Eterna, el Claro
+-- de la Luna, el Bastión Cenarion, la Capilla de la Esperanza de la Luz, el Puerto de Torio y el puerto
+-- del este de Forever tienen un maestro de vuelo de cada facción; antes el de la otra hacía de «pueblo
+-- enemigo» (la flecha avisaba «Pueblo enemigo: Gadgetzan» y los Senderos lo rodeaban). Un maestro de
+-- vuelo de una facción con otro de la otra (o de las dos) a NEUTRAL_YD yardas o menos en el mismo
+-- continente es de un pueblo neutral: n.neutral = true. Quien busque pueblos enemigos
+-- (Seguir.lua, Senderos.lua) usa P.PuebloEnemigo(n, otro). (Los pueblos de bandos distintos más
+-- cercanos entre sí, Nethergarde y Rocal, Costasur y Molino Tarren, están a más de 600 yd.)
+-- La marca viene en los datos (Nodos.lua, «N»: tools/viajes.py, la misma regla); aquí se vuelve a mirar
+-- para los maestros de vuelo que Alfa aprende en el juego y un paquete viejo sin la marca.
+local NEUTRAL_YD = 400
+function P.MarcarNeutrales(r)
+	local l = r and r.lista
+	if type(l) ~= "table" then return end
+	local lejos2 = NEUTRAL_YD * NEUTRAL_YD
+	for i = 1, #l do
+		local n = l[i]
+		n.neutral = n.neutralDatos or (n.faccion == 3) or nil
+		if not n.neutral and (n.faccion == 1 or n.faccion == 2) then
+			for j = 1, #l do
+				local o = l[j]
+				if o ~= n and o.c == n.c and o.faccion ~= n.faccion and (o.faccion == 3 or o.faccion == 3 - n.faccion)
+					and (o.wx - n.wx) ^ 2 + (o.wy - n.wy) ^ 2 <= lejos2 then
+					n.neutral = true
+					break
+				end
+			end
+		end
+	end
+end
+
+-- ¿El maestro de vuelo n es un pueblo de la facción `otro` (la que no es la tuya)? Los de un pueblo
+-- neutral, no. -> bool
+function P.PuebloEnemigo(n, otro)
+	return type(n) == "table" and n.faccion == otro and not n.neutral and n.wx ~= nil and true or false
+end
+
 -- La red (con lo aprendido encima: Aprende.lua) | nil si el paquete no está.
 function P.Red()
 	if not V.Cargar() then return nil end
@@ -239,6 +278,7 @@ function P.Red()
 		red = armarRed()
 		P.redArmada = true
 		if P.MezclarAprendido then P.MezclarAprendido(red) end
+		P.MarcarNeutrales(red)
 		if primera and P.AlArmar then P.AlArmar() end
 	end
 	return red
@@ -249,6 +289,7 @@ function P.RedCambio()
 	if red and P.MezclarAprendido then
 		red = armarRed()
 		P.MezclarAprendido(red)
+		P.MarcarNeutrales(red)
 	end
 	P.Olvidar()
 end
@@ -405,6 +446,102 @@ function P.PrepararCaminos(fn)
 	end
 	return P.caminos
 end
+
+---------------------------------------------------------------------------
+-- 1.5.8 (planificador): lo que se camina entre los lugares de la red, medido fuera del juego por el
+-- mapa a pie (Andar.lua, tools/andar.py; un paquete viejo no lo trae: la recta x1,25). ~7600 caminatas:
+-- armarlas de golpe eran ~25 ms en un cuadro (la primera ruta, al entrar), así que se arman en pedazos
+-- de pocos ms por cuadro, como la red a pie (y nunca en combate). Mientras, el plan usa la recta x1,25;
+-- al terminar sube P.version (el plan se vuelve a preguntar; el mismo camino conserva su avance).
+--   P.Anclas([ya]) -> { c, x, y = { [id] }, porC = { [c] = { id... } }, clave = { [P.ClaveAncla] = id },
+--                       d = { [id] = { [otro] = yardas } } (de ida y vuelta) } | nil (todavía no, o no hay)
+--   ya = true: de una vez (el banco, las herramientas); P.sincrono también.
+---------------------------------------------------------------------------
+local anclas -- false: el paquete no las trae
+local function armarAnclas(enPedazos)
+	local an = { c = {}, x = {}, y = {}, porC = {}, clave = {}, d = {} }
+	local t0, n = P.Reloj(), 0
+	local function ceder()
+		n = n + 1
+		if enPedazos and n % 20 == 0 and P.Reloj() - t0 > limiteCaminos then
+			coroutine.yield()
+			t0 = P.Reloj()
+		end
+	end
+	lineas(crudo.anclas, function(id, s)
+		local p = punto(s)
+		if p then
+			an.c[id], an.x[id], an.y[id] = p.c, p.wx, p.wy
+			local l = an.porC[p.c]
+			if not l then l = {} an.porC[p.c] = l end
+			l[#l + 1] = id
+			an.clave[P.ClaveAncla(p.c, p.wx, p.wy)] = id
+		end
+		ceder()
+	end)
+	local d = an.d
+	lineas(crudo.andar, function(a, s)
+		local da = d[a]
+		if not da then da = {} d[a] = da end
+		for b, y in gmatch(s, "(%d+),(%d+)") do
+			b, y = tonumber(b), tonumber(y)
+			local db = d[b]
+			if not db then db = {} d[b] = db end
+			da[b], db[a] = y, y
+		end
+		ceder()
+	end)
+	return an
+end
+
+function P.Anclas(ya)
+	if anclas ~= nil then return anclas or nil end
+	if not (V.Listo() and crudo.anclas and crudo.andar and P.ClaveAncla) then
+		if V.Listo() then anclas = false end
+		return nil
+	end
+	if ya or P.sincrono then
+		P.armandoAnclas = nil
+		local t0 = P.Reloj()
+		anclas = armarAnclas()
+		P.medidas.anclas = P.Reloj() - t0
+		return anclas
+	end
+	if P.armandoAnclas or P.EnCombate() then return nil end
+	local tarea = { co = coroutine.create(function() return armarAnclas(true) end), ms = 0 }
+	P.armandoAnclas = tarea
+	local function paso()
+		if P.armandoAnclas ~= tarea then return end
+		if P.EnCombate() then
+			if B.Despues then B.Despues(1, paso) end
+			return
+		end
+		local Tr = tareaAlfa()
+		limiteCaminos = Tr and Tr.Limite and Tr.Limite(TOPE_MS, MIN_MS) or TOPE_MS
+		local tt = Tr and Tr.Abrir()
+		local t0 = P.Reloj()
+		local ok, an = coroutine.resume(tarea.co)
+		tarea.ms = tarea.ms + (P.Reloj() - t0)
+		if Tr then Tr.Cerrar(tt) end
+		if not ok then
+			P.armandoAnclas, anclas = nil, false
+			if B.Error then B.Error(an) end
+			return
+		end
+		if coroutine.status(tarea.co) == "dead" then
+			P.armandoAnclas, anclas = nil, an
+			P.medidas.anclas = tarea.ms
+			P.version = (P.version or 0) + 1
+			if P.Olvidar then P.Olvidar() end
+			return
+		end
+		if B.Despues then B.Despues(0, paso) else paso() end
+	end
+	if B.Despues then B.Despues(0, paso) else paso() end
+	return nil
+end
+
+function P.OlvidarAnclas() anclas, P.armandoAnclas = nil, nil end
 
 -- El punto de la red a pie más cerca de (c, x, y) | nil
 local function masCerca(g, c, x, y)

@@ -19,12 +19,12 @@
   "Botin.lua": 37328,
   "Contenido.lua": 22678,
   "Historia.lua": 2652,
-  "Indices.lua": 176451,
+  "Indices.lua": 176446,
   "Mazmorras.lua": 90884,
   "Misiones.lua": 306364,
   "Objetos.lua": 469628,
-  "ObjetosMundo.lua": 732804,
-  "Pnj.lua": 848337
+  "ObjetosMundo.lua": 745513,
+  "Pnj.lua": 852257
  },
  "radios": {
   "objetos_mundo": [

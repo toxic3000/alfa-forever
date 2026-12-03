@@ -74,7 +74,15 @@ def senderos_a_pedido() -> dict:
             archivos = [f"{paquete}.toc", f"Mapa{mapa}_{k}.lua", "LEEME.md"]
             if mapa != "2991":
                 archivos.append("LICENSE-VMaNGOS.txt")
+                archivos.append("LICENSE-CMaNGOS.md")  # -- 1.5.8 (senderos): zonas que no se pisan y pendiente
             out[paquete] = archivos
+    # -- 1.5.8 (senderos): el grafo de puertas de cada continente (AlfaSenderos.PUERTAS, del mismo índice)
+    m = re.search(r"AlfaSenderos\.PUERTAS = \{([^}]*)\}", texto)
+    for mapa, paquete in re.findall(r'\[(\d+)\] = "(\w+)"', m.group(1) if m else ""):
+        archivos = [f"{paquete}.toc", f"Puertas{mapa}.lua", "LEEME.md"]
+        if mapa != "2991":
+            archivos += ["LICENSE-VMaNGOS.txt", "LICENSE-CMaNGOS.md"]
+        out[paquete] = archivos
     return out
 
 

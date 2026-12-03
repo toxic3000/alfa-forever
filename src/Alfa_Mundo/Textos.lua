@@ -466,3 +466,6 @@ M.EN["Entregar: «%s»"] = "Turn in: \"%s\""
 M.EN["Ya está lo más cerca que se ve nítido."] = "It's already as close as it stays sharp."
 M.EN["Ya está lo más lejos: ves todo el mundo."] = "It's already as far as it goes: you see the whole world."
 M.EN["Aquí estás: el mapa ya está centrado en ti."] = "Here you are: the map is already centered on you."
+-- 1.5.8 (bordes): la costa del mapa en /alfa confirmar (Lienzo.lua)
+M.EN["La costa del mapa, sin cuadros negros"] = "The map's coast, with no black squares"
+M.EN["1. Abre el mapa de Alfa sobre Kalimdor y aléjalo hasta ver de Vallefresno a Tanaris.\n2. Acércate a la costa de Feralas y a las islas frente al Marjal Revolcafango.\nFunciona si: la tierra llega al agua de Alfa con una orilla suave, sin bloques negros en escalones ni rayas rectas en el agua; de cerca, sin rayas entre los cuadros del terreno."] = "1. Open Alfa's map over Kalimdor and zoom out until you see from Ashenvale to Tanaris.\n2. Zoom in on the Feralas coast and the islands off Dustwallow Marsh.\nIt works if: the land meets Alfa's water with a soft shore, with no stepped black blocks or straight lines in the water; up close, no lines between the terrain squares."

@@ -1,0 +1,4 @@
+{
+  "_leeme": "1.5.8: pasos del mapa a pie que el juego no deja (una pared invisible, una ladera que no se sube), confirmados en el juego. Cada cierre quita los nodos a «radio» yardas del punto (x, y del mundo, como UnitPosition) y, si se dan, entre zmin y zmax. «activo»: false lo deja escrito sin usarlo. Luego: python -I tools/senderos.py empacar <mapa>. Ver docs/notas-1.5.8/senderos.md, «Pendiente: la decisión».",
+  "cierres": []
+}

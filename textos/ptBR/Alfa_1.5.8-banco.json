@@ -1,0 +1,11 @@
+{
+ "¿Se guardó tu última salida?": "Sua última saída foi salva?",
+ "Tu última salida se guardó bien: el tiempo jugado del juego y el que guardó Alfa difieren %d s.": "Sua última saída foi salva direitinho: o tempo jogado do jogo e o que o Alfa salvou diferem %d s.",
+ "Alfa no vio %s de juego de este personaje: la última vez el juego se cerró sin guardar (se cayó, se cerró a la fuerza o se apagó la PC) o jugaste sin Alfa.": "O Alfa não viu %s de jogo deste personagem: da última vez o jogo fechou sem salvar (travou, foi fechado à força ou o PC desligou) ou você jogou sem o Alfa.",
+ "Lo que Alfa tiene guardado es de antes de tu último juego: viene de un respaldo o de otra PC.": "O que o Alfa tem salvo é de antes da sua última sessão: vem de um backup ou de outro PC.",
+ "Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tu tiempo jugado en Hoy» prendido).": "O Alfa ainda não tem com o que comparar: vai saber da próxima vez que você entrar (com «Seu tempo jogado em Hoje» ligado).",
+ "Alfa lo sabe unos segundos después de entrar, cuando el juego le da tu tiempo jugado.": "O Alfa fica sabendo alguns segundos depois de você entrar, quando o jogo informa seu tempo jogado.",
+ "1. Juega unos minutos y sal del juego como siempre.\n2. Entra otra vez y abre /alfa confirmar.\nFunciona si: este punto dice que tu última salida se guardó bien. Si cierras el juego a la fuerza (Administrador de tareas), al volver dice cuántos minutos no vio.": "1. Jogue alguns minutos e saia do jogo como sempre.\n2. Entre de novo e abra /alfa confirmar.\nFunciona se: este item diz que sua última saída foi salva direitinho. Se você fechar o jogo à força (Gerenciador de Tarefas), ao voltar ele diz quantos minutos não viu.",
+ "Lo que Alfa guarda está sano: %d valores, %d KB.": "O que o Alfa salva está saudável: %d valores, %d KB.",
+ "Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas.": "O Alfa tem %d coisas que o jogo não consegue salvar (a primeira: %s, %s). Digite /alfa errores para copiá-las."
+}

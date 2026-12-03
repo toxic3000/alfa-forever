@@ -113,7 +113,11 @@ function P.Flecha()
 	if k == ultimo and mio and actual == mio then return end
 	-- 1.5.0 (oleada 3): de qué paso y meta es (la placa de llegada: «4 de 6»,
 	-- «Sube al nivel 30») y sus otros lugares, si los tiene (V.OtroPunto -> G.OtroPunto).
-	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia", paso = paso, meta = meta and meta.indice, mundo = meta and meta.mundo })
+	-- 1.5.8 (destinos): z = la altura de un destino que no está sobre el terreno (un piso de
+	-- Ventormenta, Entrañas o Forjaz: AlfaDatos alt), para que el buscador llegue a ese piso
+	local w = meta and meta.mundo
+	local t = V.Destino(mapa, x, y, etiqueta, { marco = "guia", paso = paso, meta = meta and meta.indice, mundo = w,
+		z = type(w) == "table" and tonumber(w.alt) or nil })
 	if t then
 		mio, ultimo = t, k
 		t.spots = meta and type(meta.spots) == "table" and #meta.spots > 1 and meta.spots or nil

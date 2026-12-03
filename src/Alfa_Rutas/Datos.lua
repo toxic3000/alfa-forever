@@ -106,7 +106,9 @@ local function lugares(ref)
 	local D = AD()
 	local out = {}
 	for _, l in ipairs(D and llamar(D.Lugares, ref) or {}) do
-		out[#out + 1] = { map = l.map, x = l.x, y = l.y, z = l.z, r = l.r }
+		-- (1.5.8, destinos: z también en un continente, la de un piso que no es el terreno —AlfaDatos
+		-- alt—: Ciudades, «Llévame a la misión» y las guías se la dan a la flecha)
+		out[#out + 1] = { map = l.map, x = l.x, y = l.y, z = l.z or l.alt, r = l.r }
 	end
 	return out
 end

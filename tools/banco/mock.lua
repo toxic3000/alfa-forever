@@ -373,10 +373,21 @@ local function ratonImplicito(self, s, fn)
   if campo ~= "_rueda" then rawset(self, "_mouse", true) end
   rawset(self, "_ratonPor", rawget(self, "_ratonPor") or debug.traceback("", 3):sub(1, 600))
 end
-function Frame:SetScript(s, fn) self._scripts[s] = fn; ratonImplicito(self, s, fn) end
+-- 1.5.8 (banco): los marcos que alguna vez tuvieron OnUpdate, en orden (CON_ONUPDATE), para
+-- que un cuadro de verdad (comun.lua, CUADRO_JUEGO) dispare los visibles sin recorrer los
+-- miles de marcos de ALL_FRAMES en cada cuadro.
+local conOnUpdate, enLista = {}, {}
+CON_ONUPDATE = conOnUpdate
+local function anotarOnUpdate(self, s, fn)
+  if s == "OnUpdate" and fn and not enLista[self] then
+    enLista[self] = true
+    conOnUpdate[#conOnUpdate + 1] = self
+  end
+end
+function Frame:SetScript(s, fn) self._scripts[s] = fn; ratonImplicito(self, s, fn); anotarOnUpdate(self, s, fn) end
 function Frame:GetScript(s) return self._scripts[s] end
 function Frame:HasScript(s) return true end
-function Frame:HookScript(s, fn) self._hooks[s] = self._hooks[s] or {}; table.insert(self._hooks[s], fn); ratonImplicito(self, s, fn) end
+function Frame:HookScript(s, fn) self._hooks[s] = self._hooks[s] or {}; table.insert(self._hooks[s], fn); ratonImplicito(self, s, fn); anotarOnUpdate(self, s, fn) end
 -- 1.4.7: como el juego moderno, un evento que el cliente no conoce truena al
 -- registrarlo. Una escena dice cuáles con BANCO_EVENTOS_DESCONOCIDOS = { NOMBRE = true }.
 function Frame:RegisterEvent(ev)

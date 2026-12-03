@@ -1001,10 +1001,25 @@ local function espera(pct)
 	return (100 / pct) * POR_INTENTO
 end
 
+-- 1.5.8 (destinos): lo que cuesta ir de un punto a otro en otro continente (un barco o un
+-- portal y lo que se camina): para comparar fuentes de dos continentes con un ancla.
+local CRUCE = 900
+P.CRUCE = CRUCE
+-- Segundos en recta de p a la ancla ({ c, wx, wy }); de otro continente, CRUCE. Sin ancla, 0.
+local function hastaAncla(p, ancla)
+	if not (ancla and ancla.c) then return 0 end
+	local d = dist(ancla.c, ancla.wx, ancla.wy, p)
+	return d and d / A_PIE or CRUCE
+end
+
 -- -> el mejor punto de la lista para ti | nil. clave: lo que guarda la elección (la meta).
 -- (enRecta: sin preguntar el camino; para lo que se mira muchas veces, como las misiones
 -- de «Mientras estás aquí»)
-local function elegir(clave, puntos, c, x, y, enRecta)
+-- 1.5.8 (destinos, «Completa» de Toxic): ancla = a dónde vas después ({ c, wx, wy }: quien
+-- recibe la misión). Cada punto cuenta también lo que queda de él a la ancla, y los de otro
+-- continente entran (con CRUCE): para la Sorpresa de almejate, el Huevo gigante de los rocs de
+-- Tanaris junto a Gadgetzan, no el de las Tierras del Interior porque estás en Ventormenta.
+local function elegir(clave, puntos, c, x, y, enRecta, ancla)
 	if type(puntos) ~= "table" or #puntos == 0 then return nil end
 	local ahora = GetTime and GetTime() or 0
 	local celda = c and (c .. ":" .. floor(x / CELDA) .. ":" .. floor(y / CELDA)) or "?"
@@ -1013,7 +1028,12 @@ local function elegir(clave, puntos, c, x, y, enRecta)
 	local lista = {}
 	for _, p in ipairs(puntos) do
 		local d = dist(c, x, y, p)
-		if d then lista[#lista + 1] = { p = p, s = d / A_PIE + (p.espera or 0) } end
+		local resto = hastaAncla(p, ancla)
+		if d then
+			lista[#lista + 1] = { p = p, s = d / A_PIE + (p.espera or 0) + resto, resto = resto }
+		elseif ancla and ancla.c then
+			lista[#lista + 1] = { p = p, s = CRUCE + (p.espera or 0) + resto, resto = resto }
+		end
 	end
 	if #lista == 0 then
 		-- (nada en tu continente: la fuente que menos tarda, la primera; la flecha planea el viaje)
@@ -1032,7 +1052,7 @@ local function elegir(clave, puntos, c, x, y, enRecta)
 		for i = 1, k do
 			local q = lista[i]
 			local ok, s = pcall(V.Estimar, nil, q.p)
-			if ok and type(s) == "number" then q.s = s + (q.p.espera or 0) else todos = false end
+			if ok and type(s) == "number" then q.s = s + (q.p.espera or 0) + (q.resto or 0) else todos = false end
 		end
 		local mejores = {}
 		for i = 1, k do mejores[i] = lista[i] end
@@ -1059,9 +1079,11 @@ end
 P.Elegir = elegir
 
 -- Los puntos de unos PNJ (de los datos de Alfa), con su id y lo que tarda cada uno.
+-- (1.5.8, destinos: alt = en un continente, la altura de un lugar que no está sobre el terreno
+-- (un piso de Ventormenta, Entrañas o Forjaz: AlfaDatos alt); la flecha se la da al buscador)
 local function sumarPuntos(d, out, ref, extra)
 	for _, p in ipairs(d.Mundo(ref) or {}) do
-		local q = { c = p.c, wx = p.wx, wy = p.wy, r = p.r, z = p.z }
+		local q = { c = p.c, wx = p.wx, wy = p.wy, r = p.r, z = p.z, alt = p.alt }
 		for k2, v in pairs(extra) do q[k2] = v end
 		out[#out + 1] = q
 	end
@@ -1124,11 +1146,16 @@ end
 -- fuente buena (25 %+): el agua donde se pesca va aparte (puntosPesca). Se guardan por objeto.
 local fuentesPuntos = {}
 local NIVEL_ARRIBA, UMBRAL, UMBRAL_PEZ = 8, 2, 25
--- (deMision: un objeto que pide una misión: de quien lo suelta, aunque sea élite, y lo que
--- se vende solo si nada lo suelta; como antes, pero sin lo que casi nunca cae)
+-- 1.5.8 (destinos): cada nivel de la criatura sobre el tuyo más SOBRE_NIVEL_LIBRE cuenta POR_NIVEL s
+-- más: entre dos fuentes parecidas gana la de tu nivel; si todas son de más arriba, la menos alta.
+local SOBRE_NIVEL_LIBRE, POR_NIVEL = 2, 30
+-- (deMision: un objeto que pide una misión: de quien lo suelta, aunque sea élite, sin lo que
+-- casi nunca cae; 1.5.8: de tu nivel si hay, nunca un PNJ de tu bando, y quien lo vende siempre)
 local function puntosFuentes(d, item, deMision)
-	local nivel = juego.nivel or 1
-	local clave = item .. ":" .. (deMision and "m" or nivel) .. catalogo(d)
+	-- (1.5.8: sin una evaluación antes, tu nivel del juego; antes «1» y todo quedaba fuera de tu nivel)
+	local nivel = juego.nivel or N.LeerNumero(UnitLevel and UnitLevel("player"), nil) or 1
+	local lado = miLado()
+	local clave = item .. ":" .. (deMision and "m" or "") .. nivel .. ":" .. (lado or "-") .. catalogo(d)
 	local l = fuentesPuntos[clave]
 	if l then return l end
 	l = {}
@@ -1147,17 +1174,37 @@ local function puntosFuentes(d, item, deMision)
 	local obj = (ft and ft.obj) or (f and f.obj and #f.obj > 0 and f.obj) or (fd and fd.obj) or {}
 	local pesca = (ft and ft.pesca) or (fd and fd.pesca)
 	local pez = type(pesca) == "table" and #pesca > 0
-	local function apto(s, esPnj)
-		if not esPnj then return true end
-		local i = d.Info and d.Info(s.id)
+	local function info(s) return d.Info and d.Info(s.id) end
+	-- 1.5.8 (destinos): a los PNJ de tu bando no se les puede matar: nunca son «de dónde sale»
+	-- (el queso de Alterac lo «soltaba» un general de Ventormenta)
+	local function deTuBando(i) return i ~= nil and lado ~= nil and i.lado == lado end
+	local function noTuBando(s) return not deTuBando(info(s)) end
+	-- sin élites ni criaturas muy arriba de tu nivel (si hay otras)
+	local function apto(s)
+		local i = info(s)
 		if not i then return true end
-		if (i.rango or 0) ~= 0 then return false end
+		if deTuBando(i) or (i.rango or 0) ~= 0 then return false end
 		return (i.nivelMin or 0) <= nivel + NIVEL_ARRIBA
 	end
-	local function juntar(umbral, soloAptos)
+	-- 1.5.8 (destinos): lo que pide una misión, de tu nivel (élites sí: hay misiones de grupo; los
+	-- raros no, casi nunca están). Antes cualquiera: «Completa» de la Sorpresa de almejate (nivel
+	-- 35) mandaba desde Ventormenta a las Sombras celestes de nivel 55.
+	local function aptoMision(s)
+		local i = info(s)
+		if not i then return true end
+		local r = i.rango or 0
+		if deTuBando(i) or r == 2 or r == 4 then return false end
+		return (i.nivelMin or 0) <= nivel + NIVEL_ARRIBA
+	end
+	local function sobreNivel(s)
+		local i = info(s)
+		local m = (i and i.nivelMin or 0) - nivel - SOBRE_NIVEL_LIBRE
+		return m > 0 and m * POR_NIVEL or 0
+	end
+	local function juntar(umbral, filtro)
 		for _, s in ipairs(pnj) do
-			if (s.pct or 0) >= umbral and (not soloAptos or apto(s, true)) then
-				sumarPuntos(d, l, s.id, { pnj = s.id, espera = espera(s.pct), pct = s.pct })
+			if (s.pct or 0) >= umbral and filtro(s) then
+				sumarPuntos(d, l, s.id, { pnj = s.id, espera = espera(s.pct) + sobreNivel(s), pct = s.pct })
 			end
 		end
 		for _, s in ipairs(obj) do
@@ -1167,18 +1214,20 @@ local function puntosFuentes(d, item, deMision)
 		end
 	end
 	if deMision then
-		juntar(UMBRAL, false)
-		if #l == 0 then juntar(0, false) end
-		if #l == 0 then for _, p in ipairs(puntosVende(d, item, false)) do l[#l + 1] = p end end
+		juntar(UMBRAL, aptoMision)
+		if #l == 0 then juntar(UMBRAL, noTuBando) end
+		if #l == 0 then juntar(0, noTuBando) end
+		-- 1.5.8: quien lo vende cuenta siempre (comprarlo es lo más rápido: el queso de Alterac)
+		for _, p in ipairs(puntosVende(d, item, false)) do l[#l + 1] = p end
 		fuentesPuntos[clave] = l
 		return l
 	end
 	if pez then
-		juntar(UMBRAL_PEZ, true)
+		juntar(UMBRAL_PEZ, apto)
 	else
-		juntar(UMBRAL, true)
-		if #l == 0 then juntar(UMBRAL, false) end
-		if #l == 0 then juntar(0, false) end
+		juntar(UMBRAL, apto)
+		if #l == 0 then juntar(UMBRAL, noTuBando) end
+		if #l == 0 then juntar(0, noTuBando) end
 	end
 	for _, p in ipairs(puntosVende(d, item, false)) do l[#l + 1] = p end
 	fuentesPuntos[clave] = l
@@ -1217,7 +1266,8 @@ end
 function P.OlvidarPesca() pescaCache = {} end
 
 local juntos = setmetatable({}, { __mode = "k" }) -- (lo de siempre + el agua: la misma lista mientras no cambie)
-local function deObjeto(d, item, c, x, y, clave, deMision)
+-- (ancla, 1.5.8: a dónde vas después; ver elegir)
+local function deObjeto(d, item, c, x, y, clave, deMision, ancla)
 	local base = puntosFuentes(d, item, deMision)
 	local puntos = base
 	if not deMision then
@@ -1234,25 +1284,29 @@ local function deObjeto(d, item, c, x, y, clave, deMision)
 			puntos = j.todos
 		end
 	end
-	return elegir(clave or item, puntos, c, x, y, deMision)
+	return elegir(clave or item, puntos, c, x, y, deMision, ancla)
 end
 
 -- Los puntos de los candidatos de una meta (instructores, vendedores de una guía de
 -- oficio: Rutas los trae con su PNJ y su lugar en el mapa; NAV7, 1.5.5): todos los lugares
 -- de esos PNJ; sin los datos, los puntos del mapa que trajo Rutas.
+-- 1.5.8 (destinos): solo los de tu bando o neutrales (los del otro, si no hay ninguno).
 local candidatosPuntos = setmetatable({}, { __mode = "k" })
 local function puntosCandidatos(d, o)
 	local l = candidatosPuntos[o]
 	if l then return l end
 	l = {}
-	local vistos = {}
+	local vistos, otros = {}, {}
+	local lado = miLado()
 	for _, k in ipairs(o.candidatos) do
 		local npc = type(k) == "table" and tonumber(k.npc)
 		if npc and d and not vistos[npc] then
 			vistos[npc] = true
-			sumarPuntos(d, l, npc, { pnj = npc, espera = 0 })
+			local i = lado and d.Info and d.Info(npc)
+			sumarPuntos(d, (i and i.lado and i.lado ~= lado) and otros or l, npc, { pnj = npc, espera = 0 })
 		end
 	end
+	if #l == 0 then l = otros end
 	if #l == 0 then
 		local C = Cl()
 		for _, k in ipairs(o.candidatos) do
@@ -1267,29 +1321,60 @@ local function puntosCandidatos(d, o)
 end
 
 -- El entrenador de tu clase más cercano (de los datos de Alfa).
+-- 1.5.8 (destinos, C1 de analisis-coordenadas.md): de tu bando. Antes no lo miraba: un guerrero
+-- de la Alianza iba con uno de la Horda desde 5 de 9 maestros de vuelo de la Alianza (Villa del
+-- Lago -> Rocal, Costasur -> Entrañas, Astranaar -> Cima del Trueno). Los del otro bando, solo si
+-- no hay ninguno del tuyo. La lista sale del índice de instructores (AD.Instructores), no de
+-- recorrer todos los PNJ.
 local entrenadores
 local function deEntrenador(d, c, x, y)
 	local clase
 	if UnitClass then clase = N.LeerNumero((select(3, UnitClass("player"))), nil) end
 	if not clase then return nil end
-	if not entrenadores or entrenadores.clase ~= clase then
-		entrenadores = { clase = clase, puntos = {} }
-		if d.Cada and d.Info then
-			d.Cada("pnj", function(id)
-				local i = d.Info(id)
-				local e = i and i.entrenador
-				if e and e.clase == clase and (e.tipo or 0) == 0 then
-					for _, p in ipairs(d.Mundo(id)) do
-						entrenadores.puntos[#entrenadores.puntos + 1] = { c = p.c, wx = p.wx, wy = p.wy, r = p.r, pnj = id }
-					end
-				end
-			end)
+	local lado = miLado()
+	if not entrenadores or entrenadores.clase ~= clase or entrenadores.lado ~= lado then
+		entrenadores = { clase = clase, lado = lado, puntos = {} }
+		local otros = {}
+		local function sumar(id)
+			local i = d.Info and d.Info(id)
+			local e = i and i.entrenador
+			if not (e and e.clase == clase and (e.tipo or 0) == 0) then return end
+			local dest = (lado and i.lado and i.lado ~= lado) and otros or entrenadores.puntos
+			for _, p in ipairs(d.Mundo(id)) do
+				dest[#dest + 1] = { c = p.c, wx = p.wx, wy = p.wy, r = p.r, alt = p.alt, pnj = id }
+			end
 		end
+		if type(d.Instructores) == "function" then
+			for _, id in ipairs(d.Instructores(0, clase) or {}) do sumar(id) end
+		elseif d.Cada and d.Info then
+			d.Cada("pnj", function(id) sumar(id) end)
+		end
+		if #entrenadores.puntos == 0 then entrenadores.puntos = otros end
 	end
 	-- 1.5.5 (NAV10): el más cercano por el camino, no en recta (Villanorte por encima de la muralla)
 	return elegir(entrenadores, entrenadores.puntos, c, x, y)
 end
 P.OlvidarEntrenadores = function() entrenadores = nil end
+
+-- 1.5.8 (destinos): quien da o recibe una misión, el más cercano de tu bando o neutral (uno
+-- del otro bando solo si no hay otro). refs: PNJ > 0, objeto del mundo < 0.
+local function deRefs(d, refs, c, x, y)
+	local lado = miLado()
+	local mejor, dm, otro, dOtro
+	for _, r in ipairs(refs or {}) do
+		local p = deRef(d, r, c, x, y)
+		if p then
+			local dd = dist(c, x, y, p)
+			local i = lado and r > 0 and d.Info and d.Info(r)
+			if i and i.lado and i.lado ~= lado then
+				if not otro or (dd and (not dOtro or dd < dOtro)) then otro, dOtro = p, dd end
+			elseif not mejor or (dd and (not dm or dd < dm)) then
+				mejor, dm = p, dd
+			end
+		end
+	end
+	return mejor or otro
+end
 
 -- -> { c, wx, wy, r, pnj? } del objetivo, o nil (sin datos: sin flecha, el paso sigue)
 local function lugarDatos(o, c, x, y)
@@ -1332,24 +1417,13 @@ local function lugarDatos(o, c, x, y)
 		local m = mision(d, q)
 		if not m then return nil end
 		if tipo == "aceptar" then
-			local mejor, dm
-			for _, r in ipairs(m.inicio or {}) do
-				local p = deRef(d, r, c, x, y)
-				local dd = p and dist(c, x, y, p)
-				if p and (not mejor or (dd and (not dm or dd < dm))) then mejor, dm = p, dd end
-			end
+			local mejor = deRefs(d, m.inicio, c, x, y)
 			if mejor then return mejor end
 			-- la da un objeto: dónde sale ese objeto
 			if m.conObjeto and m.conObjeto[1] then return deObjeto(d, m.conObjeto[1], c, x, y, o, true) end
 			return nil
 		elseif tipo == "entregar" then
-			local mejor, dm
-			for _, r in ipairs(m.fin or {}) do
-				local p = deRef(d, r, c, x, y)
-				local dd = p and dist(c, x, y, p)
-				if p and (not mejor or (dd and (not dm or dd < dm))) then mejor, dm = p, dd end
-			end
-			return mejor
+			return deRefs(d, m.fin, c, x, y)
 		else
 			-- hacer: el primer objetivo sin terminar (matar: el PNJ; juntar: de dónde sale; usar: el objeto)
 			local objs = objetivos(q)
@@ -1357,6 +1431,8 @@ local function lugarDatos(o, c, x, y)
 			local k = 0
 			local partes = o.partes and {} or nil
 			for _, n in ipairs(o.partes or {}) do partes[n] = true end
+			-- 1.5.8 (destinos): lo que juntas se elige pensando en a dónde lo llevas (quien la recibe)
+			local ancla
 			for i = 1, #lst - 1, 3 do
 				k = k + 1
 				local t, id = lst[i], lst[i + 1]
@@ -1364,7 +1440,9 @@ local function lugarDatos(o, c, x, y)
 				if not terminado and (not partes or partes[k]) then
 					local p
 					if t == 1 then p = deRef(d, id, c, x, y)
-					elseif t == 2 then p = deObjeto(d, id, c, x, y, o, true)
+					elseif t == 2 then
+						if ancla == nil then ancla = deRefs(d, m.fin, c, x, y) or false end
+						p = deObjeto(d, id, c, x, y, o, true, ancla or nil)
 					elseif t == 3 then
 						p = deRef(d, -id, c, x, y)
 						if p then return p, id end -- (un objeto del mundo que hay que usar: Senalar.lua)

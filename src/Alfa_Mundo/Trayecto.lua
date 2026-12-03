@@ -357,13 +357,23 @@ end
 -- camino a pie que halló la flecha (una tabla nueva cada vez). -> version, camino, tramo, aPie
 -- (aPie: sin saber el tramo, o el de ahora se camina y la flecha aún no halla su camino:
 -- puede llegar después, y entonces se mira cada REVISAR_RUTA s).
+-- 1.5.8 (una sola verdad): y la versión de lo que sigue la flecha (N.Viaje.CaminoVersion: sube
+-- con cada camino nuevo, aunque la tabla del viaje sea la misma). Antes la flecha metía cada camino
+-- nuevo en la misma tabla y la línea se quedaba con el primero: en la captura de Toxic, la flecha
+-- por los Senderos (4 384 yd) y la línea por la red de los bots (29 982 yd). Con ALFA_VIAJE_CAMINO
+-- (abajo) se redibuja en el mismo cuadro.
+local function versionCamino()
+	local V = N.Viaje
+	local f = V and V.CaminoVersion
+	return type(f) == "function" and f() or nil
+end
 local function firmaRuta()
 	local V = N.Viaje
 	local S = V and V.Seguimiento and V.Seguimiento()
 	if type(S) ~= "table" then return nil end
 	local leg = type(S.legs) == "table" and S.legs[S.ci] or nil
 	local aPie = type(leg) ~= "table" or (leg.kind == "walk" and S.camino == nil)
-	return S.version, S.camino, S.ci, aPie
+	return S.version, S.camino, S.ci, aPie, versionCamino()
 end
 
 local function leerTrazos()
@@ -402,7 +412,11 @@ local function armarRuta(trazos, ver)
 		if kind and type(pts) == "table" and #pts >= 5 then
 			local c, lista = pts[1], {}
 			for k = 2, #pts - 1, 2 do lista[#lista + 1] = { c, pts[k], pts[k + 1] } end
-			out[#out + 1] = Tr.Camino(kind, lista, not t.actual, claveTramo(ver, i, pts))
+			local p = Tr.Camino(kind, lista, not t.actual, claveTramo(ver, i, pts))
+			-- 1.5.8: la caminata que sigue la flecha (su versión): la línea sale de ti hacia el punto
+			-- que ella dice (avanzar); mientras busca, tenue
+			p.flecha, p.buscando = t.flecha, t.buscando and true or nil
+			out[#out + 1] = p
 		end
 	end
 	return out
@@ -418,8 +432,8 @@ local function rutaVisible()
 	-- 1.5.6 (R5, C1): antes se rearmaba entera cada 2 s aunque nada cambiara (una tabla
 	-- por punto: basura en reposo con la flecha encendida).
 	local ahora = GetTime and GetTime() or 0
-	local ver, camino, tramo, aPie = firmaRuta()
-	if ruta.firma ~= ver or ruta.camino ~= camino or ruta.tramo ~= tramo
+	local ver, camino, tramo, aPie, vc = firmaRuta()
+	if ruta.firma ~= ver or ruta.camino ~= camino or ruta.tramo ~= tramo or ruta.vc ~= vc
 		or (aPie and ahora - ruta.mirada >= REVISAR_RUTA) or ahora < ruta.mirada then
 		ruta.mirada = ahora
 		ruta.camino, ruta.tramo = camino, tramo
@@ -427,11 +441,13 @@ local function rutaVisible()
 		local v = ver or 0
 		local firma = primeraClave(trazos, v)
 		Tr.miradas = (Tr.miradas or 0) + 1 -- (para el banco)
-		if ruta.firma ~= ver or ruta.primera ~= firma then
+		-- (1.5.8: otra versión de lo que sigue la flecha se rearma aunque su clave se parezca)
+		if ruta.firma ~= ver or ruta.primera ~= firma or ruta.vc ~= vc then
 			Tr.armadas = (Tr.armadas or 0) + 1 -- (para el banco)
 			ruta.firma, ruta.primera, ruta.caminos = ver, firma, armarRuta(trazos, v)
 			cambio()
 		end
+		ruta.vc = vc
 	end
 	return ruta.caminos
 end
@@ -796,9 +812,26 @@ local function aSegmento(px, py, ax, ay, bx, by)
 	return qx * qx + qy * qy
 end
 
+-- 1.5.8: la caminata que sigue la flecha: el punto que ella dice (N.Viaje.CaminoFlecha().sigue, su
+-- proyección o su vista recta), no otra cuenta. Así la línea sale de ti hacia donde va la flecha. | nil
+local function sigueFlecha(first)
+	local v = first.flecha
+	if not v or first.later then return nil end
+	local V = N.Viaje
+	local f = V and V.CaminoFlecha
+	local g = type(f) == "function" and f() or nil
+	if not (type(g) == "table" and g.version == v) then return nil end
+	local k = tonumber(g.sigue)
+	if not k or k < 1 then return nil end
+	if k > first.n then k = first.n end
+	return k
+end
+Tr.SigueFlecha = sigueFlecha
+
 local function avanzar(lst, c, x, y, esVuelo, sinTope)
 	local first = lst[1]
 	if not (first and c) then return nil end
+	local kFlecha = not esVuelo and first.kind == "walk" and first.c[1] == c and sigueFlecha(first) or nil
 	if not (esVuelo or (first.kind == "walk" and not first.later)) then return nil end
 	local clave = first.clave or first
 	-- 1.5.1: cada ruta nueva trae otra clave (y LineaJuego también pregunta, Tr.Avance): sin
@@ -810,6 +843,11 @@ local function avanzar(lst, c, x, y, esVuelo, sinTope)
 		end
 		nProgreso = nProgreso + 1
 		progreso[clave] = false -- (aún sin avance: false, no un índice)
+	end
+	-- (1.5.8: lo que dice la flecha manda; se anota también para Tr.Falta)
+	if kFlecha then
+		progreso[clave] = kFlecha
+		return kFlecha
 	end
 	local desde = progreso[clave] or 1
 	local alcance = esVuelo and ALCANCE_VUELO or ALCANCE
@@ -863,7 +901,8 @@ end
 local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo, inicio)
 	local col = paleta[path.kind] or paleta.walk
 	local ancho = grosor()
-	local alfa = path.later and 0.6 or 1
+	-- (1.5.8: la flecha va derecho buscando su camino: la recta, tenue)
+	local alfa = path.later and 0.6 or (path.buscando and 0.45 or 1)
 	local puntos = estilo() == "dots"
 	local ix, iy -- el punto de partida
 	local i0 = 1
@@ -879,7 +918,17 @@ local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo, inicio)
 	local resto = 0 -- (puntos) lo que sobró del último pedazo
 	local paso = max(8, ancho * 3)
 	local hueco = esUltimo and HUECO_META or HUECO_PARADA
-	for i = i0, path.n do
+	-- 1.5.8: la línea siempre llega al final (antes se cortaba a los TOPE_TRAZOS pedazos: «no llega a
+	-- Tanaris»). Con puntos solo se ponen los que caen en la vista; con línea, si el camino tiene más
+	-- puntos que los pedazos que quedan, se toma uno de cada `salto` (y siempre el último).
+	local salto = 1
+	if not puntos then
+		local quedan = TOPE_TRAZOS - d.nLineas
+		if quedan > 0 and path.n - i0 > quedan then salto = math.ceil((path.n - i0) / quedan) end
+	end
+	local xMin, yMin, xMax, yMax = -MARGEN, -MARGEN, vw + MARGEN, vh + MARGEN
+	local i = i0
+	while i <= path.n do
 		local ci = path.c[i]
 		local qx, qy = aVista(ci, path.x[i], path.y[i])
 		if qx and pc == ci and px and enVista(px, py, qx, qy, vw, vh) then
@@ -890,7 +939,7 @@ local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo, inicio)
 				while t < largo do
 					local sx, sy = px + dx * t / largo, py + dy * t / largo
 					local lejos = not finX or ((sx - finX) ^ 2 + (sy - finY) ^ 2 > hueco * hueco)
-					if lejos then punto(d, sx, sy, col, ancho + 2, alfa) end
+					if lejos and sx >= xMin and sx <= xMax and sy >= yMin and sy <= yMax then punto(d, sx, sy, col, ancho + 2, alfa) end
 					t = t + paso
 				end
 				resto = t - largo
@@ -905,6 +954,9 @@ local function trazar(d, path, vw, vh, desde, c, x, y, esUltimo, inicio)
 			primera = nil
 		end
 		px, py, pc = qx, qy, ci
+		if i >= path.n then break end
+		i = i + salto
+		if i > path.n then i = path.n end
 	end
 end
 
@@ -1178,6 +1230,8 @@ function Tr.Trazos(c)
 end
 
 N.Escuchar("ALFA_VIAJE_RUTA", cambio)
+-- 1.5.8: la flecha tiene otro camino (o se quedó sin él): la línea lo dibuja en el mismo cuadro.
+N.Escuchar("ALFA_VIAJE_CAMINO", cambio)
 local MIRAR = {
 	["nav.routeLines"] = true, ["nav.lineStyle"] = true, ["nav.lineWidth"] = true, ["nav.dotColor"] = true,
 	["nav"] = true, [""] = true, ["mundo.vueloEnMapa"] = true, ["ui.reduceMotion"] = true,

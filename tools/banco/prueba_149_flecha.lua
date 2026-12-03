@@ -96,7 +96,9 @@ local VIAJES = {
   { "Astillaroble a Sentencia", "Horde", p(1, 2343.6, -2569), p(0, -907.9, -3534.2), { "zeppelin" } },
   { "Sepulcro a Entrañas", "Horde", p(0, 511.5, 1638.6), p(0, 1642.1, 239.8), { "fly" } },
   { "Campamento Mojache a Kargath", "Horde", p(1, -4461.9, 242.6), p(0, -6657.4, -2157.1), { "boat" } },
-  { "Ventormenta a Forjaz", "Alliance", p(0, -9050.9, 445.5), p(0, -4821.8, -1155.4), { "fly" } },
+  -- (1.5.8, planificador: desde el Valle de los Héroes se caminan 527 yd al grifo y 1013 al tranvía, no la recta
+  -- x1,25: volar 336 s y el tranvía 318 s; los dos valen)
+  { "Ventormenta a Forjaz", "Alliance", p(0, -9050.9, 445.5), p(0, -4821.8, -1155.4), { "fly|tram" } },
   { "Forjaz a Ventormenta (tranvía)", "Alliance", p(0, -4838, -1320), p(0, -8346, 520), { "tram" } },
   { "Ventormenta a Darnassus (barco de Forever)", "Alliance", p(0, -9050.9, 445.5), p(1, 9947, 2500), { "boat", "portal" } },
   { "Menethil a Theramore (barco)", "Alliance", p(0, -3823.1, -834.5), p(1, -3615.5, -4467.3), { "boat" } },
@@ -272,7 +274,10 @@ local function revisarViaje(inf, espera)
   REVISA(inf.errores == 0, inf.nombre .. ": " .. inf.errores .. " errores de Lua en el camino")
   local vistos = "," .. table.concat(inf.tipos, ",") .. ","
   for _, k in ipairs(espera) do
-    REVISA(vistos:find("," .. k .. "%*?,"), inf.nombre .. ": se esperaba un tramo «" .. k .. "» y la flecha siguió [" .. table.concat(inf.tipos, ",") .. "]")
+    -- (1.5.8: «fly|tram» = cualquiera de los dos: con las caminatas medidas, un empate de verdad)
+    local alguno = false
+    for una in k:gmatch("[^|]+") do alguno = alguno or vistos:find("," .. una .. "%*?,") ~= nil end
+    REVISA(alguno, inf.nombre .. ": se esperaba un tramo «" .. k .. "» y la flecha siguió [" .. table.concat(inf.tipos, ",") .. "]")
   end
   for _, tipo in ipairs(inf.tipos) do
     local k = tipo:gsub("%*", "")

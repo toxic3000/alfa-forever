@@ -181,7 +181,8 @@ function Cb.Find(tipo, linea)
 			-- (fuera de las mazmorras: solo los de un mapa con zonas del mundo)
 			if p1 and not (p1.c ~= 0 and p1.c ~= 1 and D.Mazmorra and llamar(D.Mazmorra, p1.c)) then
 				for _, l in ipairs(llamar(D.Lugares, ref) or {}) do
-					local p = { map = l.map, x = l.x, y = l.y, c = l.c, z = l.z, id = ref > 0 and ref or -ref,
+					-- (1.5.8, destinos: en un continente, la altura de un piso que no es el terreno: alt)
+					local p = { map = l.map, x = l.x, y = l.y, c = l.c, z = l.z or l.alt, id = ref > 0 and ref or -ref,
 						kind = ref > 0 and "npc" or "object" }
 					-- (otro continente: M.LEJOS; sin saber dónde estás, todos igual)
 					p.recta = desde and M.LineaRecta(desde, p) or M.LEJOS * 2

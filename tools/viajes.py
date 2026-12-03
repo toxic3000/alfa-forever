@@ -3,7 +3,12 @@
 Uso (desde la raíz; antes `python -I tools/fuentes.py`):
   python -I tools/viajes.py            arma src/Alfa_Viajes/ y dice cuánto pesa
   python -I tools/viajes.py --ver      solo cuenta (no escribe)
-  python -I tools/viajes.py --sin-juego   sin leer el juego instalado (sin los transportes de Forever)
+  python -I tools/viajes.py --sin-juego   sin leer el juego instalado (sin los transportes ni los vuelos de Forever)
+  (1.5.8: después, python -I tools/andar.py: las caminatas medidas entre los lugares de la red, Andar.lua)
+  python -I tools/viajes.py --revisar  1.5.8: el guardián (lo corre tools/prueba.py): compara el paquete con el juego
+                                       instalado (TaxiNodes, TaxiPath) sin escribir nada; falla si falta un maestro de
+                                       vuelo o un vuelo que el juego sí tiene, o si un maestro de vuelo está lejos de
+                                       donde el juego lo pone. Sin el juego instalado no hay con qué comparar: pasa.
 
 Sale src/Alfa_Viajes/ (se carga al pedirlo, como Alfa_Datos; lo lee motor/Alfa/Viaje/Datos.lua):
   Nodos.lua        maestros de vuelo: id del juego, continente, yardas del mundo, facción (y la clase si es de una sola)
@@ -29,6 +34,11 @@ De dónde sale cada cosa:
     solo números (las paradas y su camino): las naves de la Isla Zephras (1.5.3) y los barcos nuevos
     entre los continentes (1.5.4: Ventormenta-Auberdine, la ronda Menethil-Costasur-Auberdine y
     Tanaris-el puerto del este).
+  - El juego instalado (1.5.8, TaxiNodes, TaxiPath y TaxiPathNode): los maestros de vuelo y los vuelos tal como
+    los trae Forever. El lugar de cada maestro de vuelo es el del juego; los que solo tiene Forever (los que se
+    descubren: bit de personaje y montura) entran con su facción (la montura de cada lado); cada vuelo entre
+    dos maestros de vuelo, con las yardas de su camino (TaxiPathNode). Antes se saltaban: donde el juego
+    volaba (Villa del Lago al puerto del este, Vista Eterna al monte Hyjal...), Alfa caminaba.
 Lo que el juego dice en vivo (vuelos que conoces, tiempos medidos, salidas de barco,
 lo que solo tiene Forever) lo aprende Alfa al jugar (motor/Alfa/Viaje/Aprende.lua).
 """
@@ -125,6 +135,34 @@ MIN_COMP = 200                           # lo mismo que tools/senderos_empacar.p
 # seco junto a donde se aborda (los trozos del terreno, MCNK). En el juego, C_Map.GetAreaInfo(área) da el
 # nombre en tu idioma; aquí solo viaja el número.
 AREA_RADIOS = (150.0, 300.0)
+
+# 1.5.8: los maestros de vuelo y los vuelos de Forever, del juego instalado. Un maestro de vuelo del juego a
+# COPIA_YD yardas o menos de otro que ya está es una copia con otro número (3206, 3207 y 3208: Torio,
+# Costasur y Trinquete), no otro lugar. --revisar falla si un maestro de vuelo del paquete está a más de
+# LEJOS_YD yardas de donde lo pone el juego.
+COPIA_YD = 50.0
+LEJOS_YD = 20.0
+# 1.5.8: los pueblos neutrales (Gadgetzan, Bahía del Botín, Vista Eterna, el Claro de la Luna, el Bastión Cenarion,
+# la Capilla de la Esperanza de la Luz, el Puerto de Torio, el puerto del este...): un maestro de vuelo de una facción
+# con otro de la otra (o de las dos) a NEUTRAL_YD yardas o menos en el mismo mapa, y los de las dos (Trinquete, el
+# Refugio de Marshal). Va marcado «N» en Nodos.lua: la flecha no avisa «Pueblo enemigo» ni los Senderos lo rodean.
+# (Los pueblos de bandos distintos más cercanos entre sí, Nethergarde y Rocal, Costasur y Molino Tarren, a más de 600 yd.)
+NEUTRAL_YD = 400.0
+
+
+def neutrales(taxis):
+    """-> set de ids de maestros de vuelo de pueblos neutrales (arriba)."""
+    out = set()
+    for i, n in taxis.items():
+        if n["f"] == 3:
+            out.add(i)
+            continue
+        for j, o in taxis.items():
+            if j != i and o["c"] == n["c"] and o["f"] != n["f"] and (o["f"] == 3 or o["f"] == 3 - n["f"]) \
+                    and math.hypot(o["x"] - n["x"], o["y"] - n["y"]) <= NEUTRAL_YD:
+                out.add(i)
+                break
+    return out
 
 
 def abrir(base: str) -> sqlite3.Connection:
@@ -392,9 +430,12 @@ La lee `motor/Alfa/Viaje/Datos.lua` (AlfaViaje) la primera vez que algo pide una
 Solo números, lugares y relaciones (ids, coordenadas del mundo en yardas, qué vuelo sale
 de dónde, cada cuánto pasa un barco, a dónde lleva un portal). Ningún texto de Blizzard:
 los nombres los da el juego. Los barcos y naves nuevos de WoW Forever (la Isla Zephras,
-Ventormenta-Auberdine, Menethil-Costasur-Auberdine, Tanaris-el puerto del este) salen del
-juego instalado (sus paradas, de TaxiPathNode, con tools/casc.py). Lo demás que solo
-tiene Forever y el juego no trae en sus datos (vuelos nuevos, horarios) lo aprende Alfa al jugar.
+Ventormenta-Auberdine, Menethil-Costasur-Auberdine, Tanaris-el puerto del este) y, desde la
+1.5.8, los maestros de vuelo y los vuelos (dónde está cada maestro de vuelo, los de Forever y
+las yardas de cada vuelo) salen del juego instalado (TaxiNodes, TaxiPath y TaxiPathNode, con
+tools/casc.py). Lo demás que el juego no trae en sus datos (horarios, lo que dura cada vuelo)
+lo aprende Alfa al jugar. Andar.lua (1.5.8, `python -I tools/andar.py`) es lo que se camina
+entre los lugares de esta red, medido en el mapa a pie de Alfa (del terreno del juego instalado).
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.
 """
@@ -708,6 +749,112 @@ def abordar_y_nombrar(tr):
         print("  (sin dónde abordar en el mapa a pie, se queda la parada: " + ", ".join(sin) + ")")
 
 
+# ---------------------------------------------------------------------------
+# 1.5.8: los maestros de vuelo y los vuelos del juego instalado
+# ---------------------------------------------------------------------------
+def vuelos_del_juego():
+    """Los maestros de vuelo y los vuelos tal como los trae el juego instalado (tools/casc.py), solo números.
+    -> (nodos, vuelos)
+      nodos  {id: {c, x, y, z, f, bit}} de TaxiNodes: continente, lugar, facción por las monturas (MountCreatureID:
+             la de la Horda primero; 1 Alianza, 2 Horda, 3 las dos, 0 ninguna) y el bit de personaje (> 0: se descubre)
+      vuelos {a: {b: yardas}} de cada camino de TaxiPath entre dos maestros de vuelo: el largo de su camino en
+             TaxiPathNode, en 3D (lo mismo que las yardas de CMaNGOS: mediana 1,000 en los 270 vuelos de siempre)"""
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import casc
+    c = casc.Casc()
+    tn = casc.tabla_completa(c, "TaxiNodes")   # nombre, lugar[3], ..., id, continente, condición, bit, banderas, ..., monturas
+    tp = c.tabla_por_nombre("TaxiPath")         # id, de, a, costo
+    tpn = c.tabla_por_nombre("TaxiPathNode")    # lugar[3], id, camino, orden, mapa, banderas, segundos, ...
+    nodos = {}
+    for i, f in tn.items():
+        x, y, z = (casc.flotante(v) for v in f[1])
+        monturas = f[14] if isinstance(f[14], tuple) and len(f[14]) == 2 else (0, 0)
+        fac = (1 if monturas[1] else 0) | (2 if monturas[0] else 0)
+        nodos[int(i)] = {"c": int(f[5]), "x": x, "y": y, "z": z, "f": fac, "bit": int(f[7] or 0)}
+    por = defaultdict(list)
+    for r in tpn.values():
+        por[r[2]].append((r[3], r[4], tuple(casc.flotante(v) for v in r[0]), r[5]))
+    vu = defaultdict(dict)
+    for camino, fila in sorted(tp.items()):
+        de, a = fila[1], fila[2]
+        if not de or not a or de == a or de not in nodos or a not in nodos:
+            continue
+        ns = sorted(por.get(camino, ()))
+        # (un salto, bandera 1, o un cambio de mapa no se vuela: no cuenta)
+        y = sum(math.dist(p[2], q[2]) for p, q in zip(ns, ns[1:]) if p[1] == q[1] and not p[3] & 1)
+        if y > 0:
+            vu[de][a] = round(y)
+    return nodos, vu
+
+
+def es_copia(n, otros):
+    """¿Hay otro maestro de vuelo (de `otros`: {id: {c, x, y}}) a COPIA_YD yardas o menos de n?"""
+    return any(t["c"] == n["c"] and math.hypot(t["x"] - n["x"], t["y"] - n["y"]) <= COPIA_YD for t in otros.values())
+
+
+def de_forever(juego, taxis):
+    """Los maestros de vuelo que el juego trae y las bases no: los que se descubren (bit de personaje y alguna
+    montura), sin las copias. -> {id: {c, x, y, f}}"""
+    out = {}
+    for i, n in sorted(juego.items()):
+        if i in taxis or n["bit"] <= 0 or not n["f"]:
+            continue
+        if es_copia(n, taxis) or es_copia(n, out):
+            continue
+        out[i] = {"c": n["c"], "x": n["x"], "y": n["y"], "f": n["f"]}
+    return out
+
+
+def leer_paquete():
+    """Lo que trae src/Alfa_Viajes (Nodos.lua y Vuelos.lua). -> ({id: {c, x, y, f}}, {a: {b: yardas}})"""
+    import re
+    nodos, vuelos_ = {}, {}
+    for linea in (PAQUETE / "Nodos.lua").read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^(\d+)\t(-?\d+);(-?[\d.]+);(-?[\d.]+);(\d+)", linea)
+        if m:
+            nodos[int(m.group(1))] = {"c": int(m.group(2)), "x": float(m.group(3)), "y": float(m.group(4)), "f": int(m.group(5)),
+                                      "neutral": linea.split(";")[-1] == "N"}
+    for linea in (PAQUETE / "Vuelos.lua").read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^(\d+)\t([\d,]+)$", linea)
+        if m:
+            v = [int(x) for x in m.group(2).split(",")]
+            vuelos_[int(m.group(1))] = {v[k]: v[k + 1] for k in range(0, len(v) - 1, 2)}
+    return nodos, vuelos_
+
+
+def revisar():
+    """El guardián (1.5.8, lo corre tools/prueba.py): el paquete contra el juego instalado, sin escribir nada.
+    -> lista de problemas (vacía: bien). Sin el juego instalado no hay con qué comparar: vacía, y lo dice."""
+    try:
+        juego_n, juego_v = vuelos_del_juego()
+    except (OSError, KeyError, ValueError, ImportError, PermissionError) as e:
+        print(f"  (viajes: sin el juego instalado no hay con qué comparar: {e})")
+        return []
+    nodos, vu = leer_paquete()
+    problemas = []
+    for i, n in sorted(juego_n.items()):
+        if i in nodos or n["bit"] <= 0 or not n["f"] or es_copia(n, nodos):
+            continue
+        problemas.append(f"el juego tiene el maestro de vuelo {i} (mapa {n['c']}, {n['x']:.0f}, {n['y']:.0f}) y "
+                         "Alfa_Viajes no: python -I tools/viajes.py")
+    for i, n in sorted(nodos.items()):
+        g = juego_n.get(i)
+        if not g:
+            continue
+        d = math.hypot(g["x"] - n["x"], g["y"] - n["y"]) if g["c"] == n["c"] else float("inf")
+        if d > LEJOS_YD:
+            problemas.append(f"el maestro de vuelo {i} está a {d:.0f} yd de donde lo pone el juego: python -I tools/viajes.py")
+    for i in sorted(neutrales(nodos)):
+        if not nodos[i]["neutral"]:
+            problemas.append(f"el maestro de vuelo {i} es de un pueblo neutral y Nodos.lua no lo marca (N): python -I tools/viajes.py")
+    for a, bs in sorted(juego_v.items()):
+        for b in sorted(bs):
+            if a in nodos and b in nodos and b not in vu.get(a, {}):
+                problemas.append(f"el juego vuela de {a} a {b} y Alfa_Viajes no (donde el juego vuela, Alfa caminaría): "
+                                 "python -I tools/viajes.py")
+    return problemas
+
+
 def armar():
     v, c = abrir("vmangos"), abrir("cmangos")
     taxis = nodos_de_vuelo(v)
@@ -715,6 +862,30 @@ def armar():
     vu = vuelos(taxis, nodos, tramos)
     plant = plantillas_de(v)
     usados = set(vu) | {b for a in vu for b in vu[a]}
+    # 1.5.8: los maestros de vuelo y los vuelos del juego instalado (antes se saltaban: viajes.py solo leía del
+    # juego los transportes sin maestro de vuelo, y donde Forever vuela Alfa caminaba).
+    if "--sin-juego" not in sys.argv:
+        try:
+            juego_n, juego_v = vuelos_del_juego()
+        except (OSError, KeyError, ValueError) as e:
+            raise SystemExit(f"No pude leer el juego instalado ({e}): tools/casc.py (ALFA_JUEGO_RAIZ). "
+                             "Sin él, --sin-juego (sin los vuelos ni los transportes de Forever).")
+        for i, t in taxis.items():
+            g = juego_n.get(i)
+            if g and g["c"] == t["c"]:
+                t["x"], t["y"] = g["x"], g["y"]  # (el lugar del juego: Ventormenta estaba a 13,6 yd)
+        nuevos = de_forever(juego_n, taxis)
+        taxis.update(nuevos)
+        # (solo entre maestros de vuelo de verdad: los de los vuelos de siempre y los que se descubren; los
+        # nodos falsos de los barcos y los caminos con guion, como 50 > 51 o 36 > 24, no son vuelos)
+        maestros = usados | {i for i, n in juego_n.items() if n["bit"] > 0 and n["f"] and i in taxis}
+        for a, bs in juego_v.items():
+            for b, y in bs.items():
+                if a in maestros and b in maestros:
+                    vu[a][b] = y
+        usados = set(vu) | {b for a in vu for b in vu[a]} | set(nuevos)
+        print(f"  del juego: {len(nuevos)} maestros de vuelo de Forever ({', '.join(map(str, sorted(nuevos)))}), "
+              f"{sum(len(x) for x in juego_v.values())} vuelos")
     tr = transportes(v, nodos, tramos, plant)
     if "--sin-juego" not in sys.argv:
         try:
@@ -735,10 +906,14 @@ def armar():
 def textos(d):
     out = {}
     nod = []
+    # id<TAB>continente;x;y;facción[;clase[;N]]  (1.5.8: «N», de un pueblo neutral: neutrales())
+    neu = neutrales(d["taxis"])
     for i, t in d["taxis"].items():
         campos = [str(t["c"]), r1(t["x"]), r1(t["y"]), str(t["f"])]
-        if i in SOLO_CLASE:
-            campos.append(SOLO_CLASE[i])
+        if i in SOLO_CLASE or i in neu:
+            campos.append(SOLO_CLASE.get(i, ""))
+        if i in neu:
+            campos.append("N")
         nod.append(f"{i}\t" + ";".join(campos))
     out["Nodos.lua"] = CABECERA + f'V.Agregar("esquema", "{ESQUEMA}")\n' + bloque("nodos", nod)
     vu = [f"{a}\t" + ",".join(f"{b},{y}" for b, y in sorted(d["vuelos"][a].items())) for a in sorted(d["vuelos"])]
@@ -787,7 +962,9 @@ def escribir_paquete(t):
     PAQUETE.mkdir(parents=True, exist_ok=True)
     for nombre, texto in t.items():
         (PAQUETE / nombre).write_bytes(texto.encode("utf-8"))  # siempre LF, como el resto de src/
-    (PAQUETE / "Alfa_Viajes.toc").write_bytes(TOC.encode("utf-8"))
+    # (1.5.8: las caminatas medidas, tools/andar.py, si ya se armaron; después de esto se vuelve a correr)
+    toc = TOC + ("Andar.lua\n" if (PAQUETE / "Andar.lua").exists() else "")
+    (PAQUETE / "Alfa_Viajes.toc").write_bytes(toc.encode("utf-8"))
     (PAQUETE / "LEEME.md").write_bytes(LEEME.encode("utf-8"))
     for base, archivo, nombre in (("vmangos", "LICENSE", "LICENSE-VMaNGOS.txt"), ("cmangos", "LICENSE.md", "LICENSE-CMaNGOS.md"),
                                   ("cmangos", "COPYRIGHT.md", "COPYRIGHT-CMaNGOS.md")):
@@ -798,6 +975,12 @@ def escribir_paquete(t):
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    if "--revisar" in sys.argv:
+        problemas = revisar()
+        for m in problemas:
+            print("VIAJES", m)
+        print(f"VIAJES: {len(problemas)} maestros de vuelo o vuelos de Forever que Alfa_Viajes no tiene al día")
+        return 1 if problemas else 0
     d = armar()
     t = textos(d)
     ca = d["caminos"]

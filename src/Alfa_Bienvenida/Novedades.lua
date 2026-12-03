@@ -35,6 +35,14 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.5.8", titulo = "La navegación, de raíz", puntos = {
+		{ "ic-flecha", "La flecha encuentra el camino en uno o dos segundos y ya no lo pierde al moverte: nada de vueltas por media Kalimdor tras un /reload o al bajar del barco." },
+		{ "ic-mapa", "La línea del mapa y la del minimapa dicen siempre lo mismo que la flecha, y la flecha ya no apunta hacia atrás: si te sales, te devuelve hacia adelante.", "mundo" },
+		{ "ic-cerca", "En Ventormenta, Forjaz y Entrañas la flecha te lleva por las calles al piso correcto, sin meterte por debajo de la ciudad ni a las ruinas.", "mundo" },
+		{ "ic-ruta", "El viaje cuenta lo que de verdad caminas, con los vuelos nuevos de Forever y los tuyos anotados de verdad: el plan, la flecha y el rastreador dicen el mismo tiempo.", "rutas" },
+		{ "ic-misiones", "Destinos correctos: instructores de tu bando, lo que pide una misión entre criaturas de tu nivel, y Gadgetzan ya no es «pueblo enemigo».", "rutas" },
+		{ "ic-capas", "La costa del mapa de Alfa, limpia: la tierra llega al agua con una orilla suave, sin cuadros negros en escalones.", "mundo" },
+	} },
 	{ version = "1.5.7", titulo = "Mazmorras a fondo", puntos = {
 		{ "ic-mazmorra", "Cada mazmorra con su plano: Forever no trae mapas por dentro, así que Alfa dibuja el suyo con los jefes numerados, el camino, los pisos y lo que suelta cada jefe.", "mazmorras" },
 		{ "ic-jefe", "La brújula lleva tu vuelta de verdad: los jefes de esta vuelta, tu tiempo, tu récord y tus misiones; y cada vuelta queda en «Tus vueltas», aunque salgas a la mitad.", "mazmorras" },

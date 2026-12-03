@@ -1,0 +1,13 @@
+{
+  "A pie, %s (%s)": "A pé, %s (%s)",
+  "lo que camina la flecha": "o que a seta percorre",
+  "medido en el mapa a pie": "medido no mapa a pé",
+  "en línea recta, estimado": "em linha reta, estimado",
+  "no se une a pie": "sem caminho a pé",
+  "Vuelos medidos: %d. Al bajar del grifo (%d veces), el juego aún decía «en vuelo» %d veces (a los 2 s: %d).": "Voos medidos: %d. Ao pousar (%d vezes), o jogo ainda dizia “em voo” %d vezes (após 2 s: %d).",
+  "Viajes": "Viagens",
+  "Alfa anota tus vuelos": "Alfa anota seus voos",
+  "1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.": "1. Voe de um mestre de voo a outro.\n2. Ao pousar, digite /alfa viaje.\nFunciona se: “Voos medidos” sobe em um e o cronômetro de voo mostra esse tempo na próxima vez.",
+  "La ruta cuenta lo que de verdad caminas": "A rota conta o que você realmente caminha",
+  "1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo».": "1. Em Theramore, ponha a seta em Geringontzan (Dirge, o instrutor de Culinária).\n2. Digite /alfa viaje.\nFunciona se: o trecho a pé diz “medido no mapa a pé” ou “o que a seta percorre”, com o mesmo tempo da seta (não “10 min”), e ao chegar em Geringontzan a seta não avisa “Vila inimiga”."
+}

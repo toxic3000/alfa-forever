@@ -381,6 +381,29 @@ do
 	local B = AlfaBase
 	local dic -- la tabla de AlfaNucleo.Textos, una vez cargado el núcleo
 	local ES = { esMX = true, esES = true }
+	local EN = { enUS = true, enGB = true }
+	-- 1.5.8 (integración): el paquete de tu idioma antes de que exista el núcleo. En el juego Alfa_Idioma
+	-- carga ANTES que Alfa (OptionalDeps), así que mientras carga el motor ya se sabe tu idioma, pero el
+	-- diccionario del núcleo todavía no existe: lo que la ventana nombra al cargar (sus páginas, pestañas y
+	-- secciones: «Tu guía», «Acerca de», «Lo que cambiaste») salía en INGLÉS en alemán, francés, etc., y los
+	-- módulos, que llegan después, ya en tu idioma (pestañas partidas en dos). Ahora se lee el mismo paquete
+	-- que leerá el núcleo (Alfa_Textos_<idioma>, el que carga Alfa_Nucleo/CargaIdioma.lua; aquí se pide una
+	-- sola vez si aún no está): la misma traducción al cargar y al usar.
+	local paquetes, pedido = nil, {}
+	local function paquete(loc)
+		if type(loc) ~= "string" or ES[loc] or EN[loc] then return nil end
+		local todos = rawget(_G, "AlfaNucleoIdiomas")
+		local d = type(todos) == "table" and todos[loc] or nil
+		if d == nil and not pedido[loc] then
+			pedido[loc] = true
+			local cargar = (C_AddOns and C_AddOns.LoadAddOn) or rawget(_G, "LoadAddOn")
+			if cargar then pcall(cargar, "Alfa_Textos_" .. loc) end
+			todos = rawget(_G, "AlfaNucleoIdiomas")
+			d = type(todos) == "table" and todos[loc] or nil
+		end
+		paquetes = d
+		return type(d) == "table" and d or nil
+	end
 	if type(B) == "table" then
 		-- 1.5.0 (oleada 3): el inglés de la interfaz propia (lo lee el buscador de la ventana).
 		B.Ingles = M.EN
@@ -393,6 +416,9 @@ do
 			if dic then return dic[es] end
 			local loc = GetLocale and GetLocale()
 			if ES[loc] then return es end
+			local d = paquetes or paquete(loc)
+			local v = type(d) == "table" and d[es] or nil
+			if v ~= nil then return v end
 			local en = M.EN
 			return (type(en) == "table" and en[es]) or es
 		end

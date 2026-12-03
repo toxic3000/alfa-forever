@@ -9,6 +9,6 @@
 ## Category: Alfa
 ## X-Mapa: 0
 ## X-Parte: 3
-## X-Filas: 42-48
+## X-Filas: 42-49
 
 Mapa0_3.lua

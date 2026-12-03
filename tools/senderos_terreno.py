@@ -263,7 +263,7 @@ def _altura_cuadro(za, zb, zc, zd, zm, u, v):
 def leer_obj(datos):
     """Lo que hay encima del terreno: -> (wmos, m2s)
 
-    wmos: [(fid, uid, pos(x,y,z del mundo), rot(grados), escala, flags, doodadset)]
+    wmos: [(fid, uid, pos(x,y,z del mundo), rot(grados), escala, flags, doodadset, nameset)]
     m2s:  [(fid, uid, pos, rot, escala, flags)]
     Las colocaciones vienen en el sistema del archivo; aquí ya van al del mundo.
     """
@@ -289,8 +289,9 @@ def leer_obj(datos):
                 fl, dset, nset, esc = struct.unpack_from("<HHHH", datos, q + 56)
                 if not fl & 0x8:
                     continue
+                # (1.5.8: + el juego de nombres, nset: con el número del edificio y el del grupo da el área)
                 wmos.append((nid, uid, _mundo(px, py, pz), (rx, ry, rz),
-                             (esc / 1024.0) if fl & 0x4 else 1.0, fl, dset))
+                             (esc / 1024.0) if fl & 0x4 else 1.0, fl, dset, nset))
     return wmos, m2s
 
 

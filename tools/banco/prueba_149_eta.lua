@@ -32,6 +32,13 @@ poner(_G, "GetShapeshiftFormID", function() return juego.forma end)
 -- 1.5.0 (puente): sin el motor, el último tramo va por la red a pie de Alfa;
 -- aquí se mide el tiempo en línea recta (el jugador camina derecho al destino).
 poner(V, "Camino", function() return nil, "prueba" end)
+-- 1.5.8 (integración): el seguidor ya no pregunta a V.Camino sino a V.PedirCamino, y mientras busca dice
+-- «· buscando el camino…» junto al tiempo (y lo cuenta con la caminata del plan, no con la recta × 1,25).
+-- Lo que esta prueba mide es el tiempo en línea recta: «Caminar por caminos de verdad» apagado
+-- (nav.navRouting), la flecha derecho a cada parada, sin aviso, como en la 1.4.9.
+local B = AlfaBase
+local rutear0 = B.Ajuste("nav.navRouting")
+B.PonerAjuste("nav.navRouting", false)
 
 
 -- puente 1.5.0: sin Polestar, los marcos de N.Cliente (del juego; en el banco, tools/banco/marcos.lua).
@@ -170,4 +177,5 @@ end)
 
 V.Soltar()
 for i = #guarda, 1, -1 do local g = guarda[i] rawset(g[1], g[2], g[3]) end
+B.PonerAjuste("nav.navRouting", rutear0 ~= false)
 PRUEBA_FIN("149_eta")

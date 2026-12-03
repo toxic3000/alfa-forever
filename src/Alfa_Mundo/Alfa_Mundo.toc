@@ -13,6 +13,8 @@ Textos.lua
 RejillaDatos.lua
 Datos.lua
 TerrenoDatos.lua
+# 1.5.8 (bordes): la costa del terreno (tools/bordes.py costa)
+CostaDatos.lua
 NivelesDatos.lua
 Niveles.lua
 Territorios.lua

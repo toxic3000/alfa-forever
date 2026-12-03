@@ -283,13 +283,27 @@ PASO("11. Un camino hallado no se reusa desde otro piso ni pasado un rato", func
     adentro = true
     senderoHasta(0, -9464 + 20, 24, -8913, -133)
     REVISA(med.buscadas > b0, "desde bajo techo reusó el camino hallado afuera (otro piso)")
-    -- afuera otra vez, pero pasados 3 min: se busca otra vez
+    -- 1.5.8 (integración): antes «afuera otra vez, pero pasados 3 min: se busca otra vez». El caché de 120 s
+    -- de la 1.5.1 daba el camino de OTRA salida cercana (66 yd) y por eso caducaba. Con el buscador nuevo un
+    -- camino es de su destino y solo se reusa desde el propio camino (a ≤ 25 yd: rehacerlo daría el mismo,
+    -- docs/notas-1.5.8/buscador.md §1), así que «pasado un rato» ya no vuelve viejo nada. Lo que se sigue
+    -- cuidando es lo de fondo: desde otra salida (fuera de su camino), pasados 3 min, se busca otra vez.
     adentro = false
     senderoHasta(0, -9464 + 10, 24, -8913, -133)
     local b1 = med.buscadas
     NOW = NOW + 180
-    senderoHasta(0, -9464 + 10, 24, -8913, -133)
-    REVISA(med.buscadas > b1, "un camino hallado hace 3 min se reusó sin volver a buscar")
+    local ox, oy = -9464 + 10, 24 - 60 -- (60 yd al este de la salida: fuera del camino hallado)
+    local fuera = math.huge
+    for k = 1, #(pts or {}) - 3, 2 do
+      local ax, ay, bx, by = pts[k], pts[k + 1], pts[k + 2], pts[k + 3]
+      local vx, vy = bx - ax, by - ay
+      local l2 = vx * vx + vy * vy
+      local t = l2 > 0 and math.max(0, math.min(1, ((ox - ax) * vx + (oy - ay) * vy) / l2)) or 0
+      fuera = math.min(fuera, math.sqrt((ax + vx * t - ox) ^ 2 + (ay + vy * t - oy) ^ 2))
+    end
+    REVISA(fuera > 30, string.format("la otra salida de la prueba quedó a %.0f yd del camino hallado (debe quedar fuera)", fuera))
+    senderoHasta(0, ox, oy, -8913, -133)
+    REVISA(med.buscadas > b1, "desde otra salida, fuera del camino hallado hace 3 min, se reusó sin volver a buscar")
   end)
   IsIndoors = antesIndoors
   if not ok then error(err, 0) end

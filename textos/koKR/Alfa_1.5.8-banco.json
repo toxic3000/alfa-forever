@@ -1,0 +1,11 @@
+{
+ "¿Se guardó tu última salida?": "마지막 접속 종료가 저장되었나요?",
+ "Tu última salida se guardó bien: el tiempo jugado del juego y el que guardó Alfa difieren %d s.": "마지막 접속 종료가 잘 저장되었습니다: 게임의 플레이 시간과 Alfa가 저장한 시간이 %d초 차이 납니다.",
+ "Alfa no vio %s de juego de este personaje: la última vez el juego se cerró sin guardar (se cayó, se cerró a la fuerza o se apagó la PC) o jugaste sin Alfa.": "Alfa가 이 캐릭터의 플레이 %s을(를) 보지 못했습니다: 지난번에 게임이 저장 없이 종료되었거나(튕김, 강제 종료, PC 꺼짐) Alfa 없이 플레이했습니다.",
+ "Lo que Alfa tiene guardado es de antes de tu último juego: viene de un respaldo o de otra PC.": "Alfa에 저장된 내용이 마지막 플레이보다 이전 것입니다: 백업이나 다른 PC에서 온 것입니다.",
+ "Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tu tiempo jugado en Hoy» prendido).": "Alfa는 아직 비교할 것이 없습니다: 다음 접속 때 알게 됩니다(「오늘 페이지에 플레이 시간」을 켜 두세요).",
+ "Alfa lo sabe unos segundos después de entrar, cuando el juego le da tu tiempo jugado.": "접속 후 몇 초 뒤, 게임이 플레이 시간을 알려 주면 Alfa가 알게 됩니다.",
+ "1. Juega unos minutos y sal del juego como siempre.\n2. Entra otra vez y abre /alfa confirmar.\nFunciona si: este punto dice que tu última salida se guardó bien. Si cierras el juego a la fuerza (Administrador de tareas), al volver dice cuántos minutos no vio.": "1. 몇 분 플레이하고 평소처럼 접속을 종료하세요.\n2. 다시 접속해서 /alfa confirmar를 여세요.\n성공 조건: 이 항목이 마지막 접속 종료가 잘 저장되었다고 말합니다. 게임을 강제로 닫으면(작업 관리자) 돌아왔을 때 몇 분을 보지 못했는지 말합니다.",
+ "Lo que Alfa guarda está sano: %d valores, %d KB.": "Alfa가 저장하는 내용은 정상입니다: 값 %d개, %d KB.",
+ "Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas.": "게임이 저장할 수 없는 항목이 Alfa에 %d개 있습니다(첫 번째: %s, %s). /alfa errores를 입력해 복사하세요."
+}

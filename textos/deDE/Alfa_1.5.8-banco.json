@@ -1,0 +1,11 @@
+{
+ "¿Se guardó tu última salida?": "Wurde dein letztes Ausloggen gespeichert?",
+ "Tu última salida se guardó bien: el tiempo jugado del juego y el que guardó Alfa difieren %d s.": "Dein letztes Ausloggen wurde richtig gespeichert: die Spielzeit des Spiels und die von Alfa gespeicherte unterscheiden sich um %d s.",
+ "Alfa no vio %s de juego de este personaje: la última vez el juego se cerró sin guardar (se cayó, se cerró a la fuerza o se apagó la PC) o jugaste sin Alfa.": "Alfa hat %s Spielzeit dieses Charakters nicht gesehen: beim letzten Mal wurde das Spiel ohne Speichern beendet (abgestürzt, gewaltsam geschlossen oder der PC ging aus) oder du hast ohne Alfa gespielt.",
+ "Lo que Alfa tiene guardado es de antes de tu último juego: viene de un respaldo o de otra PC.": "Was Alfa gespeichert hat, ist älter als deine letzte Sitzung: es stammt aus einer Sicherung oder von einem anderen PC.",
+ "Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tu tiempo jugado en Hoy» prendido).": "Alfa hat noch nichts zum Vergleichen: es weiß es beim nächsten Einloggen (mit „Deine Spielzeit in Heute“ an).",
+ "Alfa lo sabe unos segundos después de entrar, cuando el juego le da tu tiempo jugado.": "Alfa weiß es ein paar Sekunden nach dem Einloggen, wenn das Spiel ihm deine Spielzeit gibt.",
+ "1. Juega unos minutos y sal del juego como siempre.\n2. Entra otra vez y abre /alfa confirmar.\nFunciona si: este punto dice que tu última salida se guardó bien. Si cierras el juego a la fuerza (Administrador de tareas), al volver dice cuántos minutos no vio.": "1. Spiele ein paar Minuten und logge wie immer aus.\n2. Logge wieder ein und öffne /alfa confirmar.\nKlappt, wenn: dieser Punkt sagt, dass dein letztes Ausloggen richtig gespeichert wurde. Schließt du das Spiel gewaltsam (Task-Manager), sagt er beim Zurückkommen, wie viele Minuten er nicht gesehen hat.",
+ "Lo que Alfa guarda está sano: %d valores, %d KB.": "Was Alfa speichert, ist in Ordnung: %d Werte, %d KB.",
+ "Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas.": "Alfa hat %d Dinge, die das Spiel nicht speichern kann (das erste: %s, %s). Tippe /alfa errores, um sie zu kopieren."
+}

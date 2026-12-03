@@ -16,3 +16,4 @@ Posadas.lua
 Hechizos.lua
 Elevadores.lua
 Caminos.lua
+Andar.lua

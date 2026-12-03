@@ -51,6 +51,15 @@
 -- POR_CUADRO, con su fundido) y se sueltan los que quedan lejos. En combate no
 -- se arma ni se pide nada del terreno: se espera a salir (lo de la vista se queda).
 --
+-- La costa (1.5.8, «mira cómo se ve el borde»): el minimapa pinta el mar hondo casi
+-- negro, y sobre el agua de Alfa la costa salía con bloques negros en escalones de un
+-- mosaico. Con CostaDatos.lua (tools/bordes.py costa, medido en el juego instalado): los
+-- mosaicos de puro mar (un 28 %) no se cargan (cuentan como hueco) y cada mosaico con mar
+-- lleva su máscara de costa (Media/Costa/<mapa>_<col>_<fila>): la tierra opaca, el agua
+-- de la orilla a medias y el mar hondo transparente, sobre el agua de Alfa. Toda máscara
+-- de mosaico cubre el mosaico entero, medio texel más allá de cada lado (Lz.RectMascara):
+-- el filtro nunca lee la orilla negra de CLAMPTOBLACKADDITIVE dentro del mosaico.
+--
 -- Nada traba al abrir: una zona arma sus texturas la primera vez que se ve
 -- (unas pocas por cuadro) y sus archivos se piden unos cuantos por cuadro; lo
 -- que se pidió junto aparece junto, con un fundido, y si un archivo no llega
@@ -64,6 +73,7 @@
 --   Lz.RectZona(mapa)  Lz.Zonas()  Lz.Ciudades()  Lz.Cargando() -> en cola, tandas, fundiéndose
 --   Lz.Tapa() -> lo que tapa ahora, lo que pide el zoom (0..1)   Lz.Agua() -> 0..1
 --   Lz.Terreno() -> { registro de cada continente }   Lz.Bordes(reg, col, fila) -> máscara, n, e, s, o
+--   Lz.Costa(reg, k) -> archivo de su máscara de costa | nil   Lz.RectMascara(x0, y0, x1, y1, lado)
 --   Lz.Mosaicos() -> cuántos mosaicos cargados   Lz.Recorte(usado, total)  Lz.Rampa(v, r)
 --   Lz.Prueba = { Encolar, Cargar, NuevaTanda }
 
@@ -86,6 +96,9 @@ local MAR = MEDIA .. "Borde\\fondo-mar" -- el agua de Alfa entre zona y zona (to
 -- Las orillas de un mosaico del terreno junto a un hueco: una máscara por
 -- combinación de lados (N = 1, E = 2, S = 4, O = 8), de tools/bordes.py.
 local BORDES = MEDIA .. "Borde\\borde-"
+local LADO_BORDES = 64          -- texeles de esas máscaras (tools/bordes.py, LADO_TERRENO)
+-- (1.5.8) La máscara de costa de un mosaico con mar (CostaDatos.lua, tools/bordes.py costa).
+local COSTA = MEDIA .. "Costa\\"
 
 local CONT = { 1.12, 1.6 }      -- zoom en que entra el arte de los continentes
 local DETALLE = { 2.4, 3.6 }    -- ... y el de las zonas
@@ -552,6 +565,27 @@ local function armarTerreno()
 				for j = 0, n - 1 do reg.id[col * 64 + fila + j] = id + j end
 				reg.n = reg.n + n
 			end
+			-- (1.5.8) La costa: los de puro mar no se cargan (cuentan como hueco: ahí se ve el agua
+			-- de Alfa) y los que tienen mar llevan su máscara. Solo si el fileID es el medido.
+			-- (CostaDatos.lua viene en texto, en rachas «clave:fileID:n»: al entrar pesa 3 KB)
+			reg.costa, reg.mar = {}, 0
+			local C = type(M.COSTA) == "table" and M.COSTA[cont] or nil
+			if type(C) == "table" then
+				-- cada mosaico de las rachas de `texto` cuyo fileID es el medido
+				local function rachas(texto, fn)
+					for k0, f0, cuantos in string.gmatch(type(texto) == "string" and texto or "", "(%d+):(%d+):(%d+)") do
+						k0, f0 = tonumber(k0), tonumber(f0)
+						for j = 0, tonumber(cuantos) - 1 do
+							if reg.id[k0 + j] ~= nil and reg.id[k0 + j] == f0 + j then fn(k0 + j) end
+						end
+					end
+				end
+				rachas(C.mar, function(k)
+					reg.id[k] = nil
+					reg.mar = reg.mar + 1
+				end)
+				rachas(C.costa, function(k) reg.costa[k] = true end)
+			end
 			reg.marco = CreateFrame("Frame", nil, capa.terreno)
 			reg.marco:SetPoint("TOPLEFT", lienzo, "TOPLEFT", 0, 0)
 			reg.marco:SetSize(1, 1)
@@ -591,6 +625,23 @@ function Lz.Bordes(reg, col, fila)
 	return (n and 0 or 1) + (e and 0 or 2) + (s and 0 or 4) + (o and 0 or 8), n, e, s, o
 end
 
+-- (1.5.8) La máscara de costa del mosaico k (su archivo) o nil: los de puro mar ni se cargan.
+function Lz.Costa(reg, k)
+	if not (reg and reg.costa and reg.costa[k]) then return nil end
+	return string.format("%s%d_%d_%d", COSTA, reg.cont, floor(k / 64), k % 64)
+end
+
+-- (1.5.8) Dónde va la máscara de un mosaico (x0..y1, su rectángulo entero en el lienzo, aunque
+-- la textura se recorte al continente): medio texel de la máscara más allá de cada lado. Las
+-- máscaras del terreno van muestreadas de orilla a orilla (el texel i en i / (lado - 1) del
+-- mosaico, tools/bordes.py): la orilla del mosaico cae en el centro de su primer y su último
+-- texel, y el filtro nunca mezcla dentro del mosaico la orilla negra de CLAMPTOBLACKADDITIVE
+-- (antes, una raya a medias donde se tocan dos mosaicos con máscara). -> x, y, ancho, alto
+function Lz.RectMascara(x0, y0, x1, y1, lado)
+	local hx, hy = (x1 - x0) * 0.5 / (lado - 1), (y1 - y0) * 0.5 / (lado - 1)
+	return x0 - hx, y0 - hy, x1 - x0 + 2 * hx, y1 - y0 + 2 * hy
+end
+
 -- El mosaico en la vista: su textura se arma la primera vez (recortada al rectángulo
 -- del continente) y su archivo se pide por la cola (en combate, nada: espera).
 --
@@ -626,12 +677,20 @@ local function ponerMosaico(reg, k, nuevos)
 		t:SetSize(ix1 - ix0, iy1 - iy0)
 		t:SetPoint("TOPLEFT", reg.marco, "TOPLEFT", ix0, -iy0)
 		t:SetVertexColor(TONO_TERRENO[1], TONO_TERRENO[2], TONO_TERRENO[3], 1)
-		if mk > 0 and reg.marco.CreateMaskTexture and t.AddMaskTexture then
+		-- (1.5.8) Con mar: su máscara de costa (la tierra opaca, el mar hondo transparente y los
+		-- lados que dan a un hueco o a puro mar ya fundidos). Si no, la de los lados abiertos.
+		local costa = Lz.Costa(reg, k)
+		local archivo, lado = costa, M.COSTA_LADO or 32
+		if not costa and mk > 0 then archivo, lado = BORDES .. mk, LADO_BORDES end
+		if archivo and reg.marco.CreateMaskTexture and t.AddMaskTexture then
 			local m = reg.marco:CreateMaskTexture()
-			m:SetTexture(BORDES .. mk, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-			m:SetAllPoints(t)
+			m:SetTexture(archivo, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+			-- el mosaico entero, medio texel más allá (lo que se mete bajo un vecino cae ahí)
+			local mx, my, mw, mh = Lz.RectMascara(tx0, ty0, tx1, ty1, lado)
+			m:SetSize(mw, mh)
+			m:SetPoint("TOPLEFT", reg.marco, "TOPLEFT", mx, -my)
 			t:AddMaskTexture(m)
-			t.alfaMascara = mk
+			t.alfaMascara = costa and "costa" or mk
 		end
 		t.alfaReg, t.alfaClave, t.alfaRevisar = reg, k, comprobar
 		t.alfaCol, t.alfaFila, t.alfaId = col, fila, reg.id[k]
@@ -1287,4 +1346,14 @@ function Lz.RectZona(mapa)
 	local l, r, t, b = Geo.Rect(mapa)
 	if l then return l, t, r - l, b - t end
 	return nil
+end
+
+-- (1.5.8, bordes) Lo que solo se ve en el juego: la costa limpia y ninguna raya entre mosaicos.
+if N.Confirmar and N.Textos then
+	local L = N.Textos(M.EN)
+	N.Confirmar("mundo", {
+		{ id = "costa", area = L["Mapa de Alfa"], titulo = L["La costa del mapa, sin cuadros negros"],
+			texto = L["1. Abre el mapa de Alfa sobre Kalimdor y aléjalo hasta ver de Vallefresno a Tanaris.\n2. Acércate a la costa de Feralas y a las islas frente al Marjal Revolcafango.\nFunciona si: la tierra llega al agua de Alfa con una orilla suave, sin bloques negros en escalones ni rayas rectas en el agua; de cerca, sin rayas entre los cuadros del terreno."],
+			abrir = function() if M.Ventana and M.Ventana.IrAZona then M.Ventana.IrAZona(1444) end end },
+	})
 end

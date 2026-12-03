@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r - Senderos (Kalimdor, puertas)
+## Notes: El grafo de puertas del mapa a pie de Alfa en Kalimdor: la forma de una ruta larga al instante.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa
+## LoadOnDemand: 1
+## Category: Alfa
+## X-Mapa: 1
+## X-Puertas: 1
+
+Puertas1.lua

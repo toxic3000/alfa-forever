@@ -1,0 +1,13 @@
+{
+  "A pie, %s (%s)": "걸어서, %s (%s)",
+  "lo que camina la flecha": "화살표가 걷는 길",
+  "medido en el mapa a pie": "도보 지도로 측정",
+  "en línea recta, estimado": "직선, 추정",
+  "no se une a pie": "걸어서 이어지지 않음",
+  "Vuelos medidos: %d. Al bajar del grifo (%d veces), el juego aún decía «en vuelo» %d veces (a los 2 s: %d).": "측정한 비행: %d. 착륙할 때(%d번) 게임이 아직 “비행 중”이라고 한 횟수 %d번(2초 후: %d).",
+  "Viajes": "이동",
+  "Alfa anota tus vuelos": "알파가 비행을 기록해요",
+  "1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.": "1. 비행 조련사에서 다른 비행 조련사로 날아가세요.\n2. 착륙하면 /alfa viaje 를 입력하세요.\n이렇게 되면 성공: “측정한 비행”이 하나 늘고 다음번 비행 타이머가 그 시간을 보여 줘요.",
+  "La ruta cuenta lo que de verdad caminas": "경로가 실제로 걷는 거리를 계산해요",
+  "1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo».": "1. 테라모어에서 화살표를 가젯잔(요리 전문가 더지)으로 맞추세요.\n2. /alfa viaje 를 입력하세요.\n이렇게 되면 성공: 도보 구간에 “도보 지도로 측정” 또는 “화살표가 걷는 길”이라고 나오고 화살표와 같은 시간(“10분”이 아님)이며, 가젯잔에 도착할 때 화살표가 “적 마을”이라고 경고하지 않아요."
+}

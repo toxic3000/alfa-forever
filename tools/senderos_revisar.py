@@ -9,6 +9,9 @@ una parte y termina en otra, el mapa a pie tiene un corte que no existe en el
 juego (un túnel, una puerta, un puente). Esto dice dónde.
 
     python -I tools/senderos_revisar.py [0|1] [--todos]
+    python -I tools/senderos_revisar.py [0|1] --comparar [--python|--puertas]
+        400 tramos de los bots con el buscador del juego (Senderos.lua en lupa) o, 1.5.8, con el A* fino sin tope
+        (--python) o el HPA* sobre el grafo de puertas (--puertas), en Python sobre los paquetes de src/
 """
 import math
 import os
@@ -81,13 +84,34 @@ def revisar(mapa, todos=False):
     return malos
 
 
-def comparar(mapa, cuantos=400, semilla=7, peores=12):
+def comparar(mapa, cuantos=400, semilla=7, peores=12, modo="lua"):
     """El camino del buscador del juego (Senderos.lua) contra el que recorrieron los bots, tramo
     por tramo: cuántos encuentra y qué tanto más largo (o corto) sale. -> dict con las cifras."""
     import random
     import senderos as SD2
     pts, lados, vueltas = red_cmangos()
-    L = SD2.Lua((mapa,))
+    # 1.5.8 (--python / --puertas): el A* fino sin tope o el HPA* sobre el grafo de puertas, en Python sobre los
+    # paquetes de src/ (tools/senderos_puertas.py), sin el buscador del juego
+    py, L = None, None
+    if modo in ("python", "puertas"):
+        import senderos_leer as SL
+        import senderos_puertas as SP
+        f = SL.Fino.de_archivos(mapa, pendiente=SP.pendiente_del_indice())
+        G = SP.Grafo(SP.textos_puertas(mapa)) if modo == "puertas" else None
+
+        def py(x1, y1, x2, y2):
+            ini = dict(SP.cercanos(f, x1, y1, 4))
+            fin = dict(SP.cercanos(f, x2, y2, 6))
+            if not ini or not fin:
+                return None, "sinDatos", 0
+            c, cad, vistos = SP.hpa(f, G, ini, fin) if G else SP.fino_astar(f, ini, fin)
+            if not cad:
+                return None, "sinCamino", vistos
+            pts_ = [SL.centro(*SP._de_id(i)[:2]) for i in cad]
+            yd = math.hypot(pts_[0][0] - x1, pts_[0][1] - y1) + SP.yardas(cad) + math.hypot(pts_[-1][0] - x2, pts_[-1][1] - y2)
+            return cad, yd, vistos
+    else:
+        L = SD2.Lua((mapa,))
     tramos = []
     for a, b in sorted(lados):
         if pts[a][0] != mapa or pts[b][0] != mapa:
@@ -99,9 +123,17 @@ def comparar(mapa, cuantos=400, semilla=7, peores=12):
     random.Random(semilla).shuffle(tramos)
     tramos = tramos[:cuantos]
     razones, sin, nodos = [], [], []
-    medidas = L.lua.eval("AlfaViaje.SenderosMedidas")
+    medidas = L.lua.eval("AlfaViaje.SenderosMedidas") if L else None
     for a, b, camino, largo in tramos:
         (x1, y1), (x2, y2) = camino[0], camino[-1]
+        if py:
+            r, info, vistos = py(x1, y1, x2, y2)
+            nodos.append(vistos)
+            if not r:
+                sin.append((a, b, info, x1, y1, x2, y2))
+                continue
+            razones.append((info / largo, a, b, x1, y1, x2, y2, info, largo))
+            continue
         antes = medidas()["nodos"]
         r, info = L.camino(mapa, x1, y1, x2, y2)
         nodos.append(medidas()["nodos"] - antes)
@@ -114,6 +146,7 @@ def comparar(mapa, cuantos=400, semilla=7, peores=12):
     med = razones[n // 2][0] if n else 0
     p90 = razones[int(n * 0.9)][0] if n else 0
     nodos.sort()
+    print("[%s] " % modo, end="")
     print("mapa %d: %d tramos de bots; Alfa encuentra %d (%.0f %%); largo Alfa/bots: mediana %.2f, p90 %.2f; nodos: mediana %d, p90 %d, máx %d" % (
         mapa, len(tramos), n, 100.0 * n / max(1, len(tramos)), med, p90, nodos[len(nodos) // 2], nodos[int(len(nodos) * 0.9)], nodos[-1]))
     for t in razones[-peores:][::-1]:
@@ -126,6 +159,6 @@ def comparar(mapa, cuantos=400, semilla=7, peores=12):
 if __name__ == "__main__":
     for m in [int(a) for a in sys.argv[1:] if a.isdigit()] or [0]:
         if "--comparar" in sys.argv:
-            comparar(m)
+            comparar(m, modo="puertas" if "--puertas" in sys.argv else ("python" if "--python" in sys.argv else "lua"))
         else:
             revisar(m, "--todos" in sys.argv)

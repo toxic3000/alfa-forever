@@ -7,10 +7,11 @@
 --   * al elegir el destino en el mapa de vuelo (TakeTaxiNode, enganchado con
 --     hooksecurefunc, nunca reemplazado) se anota de dónde a dónde;
 --   * al despegar (N.Cliente.EnVuelo) empieza la cuenta; al bajar, se acaba;
---   * lo que dura: lo que este personaje midió en ese mismo vuelo (se aprende
---     al aterrizar a menos de 300 yd del destino, de 5 s a 1 h), si no lo medido
---     por la red de viaje de Alfa (N.Viaje.TiempoVuelo) y si no una estimación
---     por los vuelos que conoces (con «~»). Sin nada, la cuenta sube;
+--   * lo que dura: lo medido por la red de viaje de Alfa (N.Viaje.TiempoVuelo, de
+--     la cuenta; 1.5.8: una sola cuenta, lo que mide este cronómetro va ahí
+--     también), si no lo que este personaje midió en ese mismo vuelo (se aprende
+--     al aterrizar a menos de 300 yd del destino, de 5 s a 1 h) y si no una
+--     estimación por los vuelos que conoces (con «~»). Sin nada, la cuenta sube;
 --   * un /reload en el aire sigue la cuenta.
 -- Guardado (de cada personaje): AlfaNucleoCharDB.vuelos.tiempos[«de>a»] = s y
 -- .ahora = { from, to, fromName, toName, started }; la migración 7
@@ -114,11 +115,39 @@ local function medido(a, b, na, nb)
 	return type(s) == "number" and s > 0 and s or nil
 end
 
+-- 1.5.8 (planificador): una sola cuenta de vuelos. Lo que mide el cronómetro (por sus maestros de
+-- vuelo) va también a la red de viaje (N.Viaje.Anotar: AlfaDB.alfaViaje.vuelos, de la cuenta), que es
+-- lo que leen la ruta, la flecha y este cronómetro (VR.Duracion); la red no lo cuenta dos veces.
+local function aLaRed(a, b, seg, migrado)
+	local V = N.Viaje
+	a, b = tonumber(a), tonumber(b)
+	if not (a and b and V and type(V.Anotar) == "function") then return false end
+	local ok, si = pcall(V.Anotar, "vuelo", { a = a, b = b, segundos = seg, migrado = migrado })
+	return ok and si == true
+end
+
 function VR.Aprender(a, b, na, nb, seg)
 	local k = VR.Clave(a, b, na, nb)
 	if not k or type(seg) ~= "number" or seg < MIN_VUELO or seg > MAX_VUELO then return false end
 	vuelos().tiempos[k] = floor(seg + 0.5)
+	aLaRed(a, b, seg)
 	return true
+end
+
+-- Una vez por personaje: lo que este cronómetro ya había medido pasa a la red de viaje.
+function VR.PasarALaRed()
+	local d = vuelos()
+	if d.enLaRed then return 0 end
+	local V = N.Viaje
+	if not (V and type(V.Anotar) == "function") then return 0 end
+	local n = 0
+	for k, s in pairs(d.tiempos) do
+		local a, b
+		if type(k) == "string" then a, b = k:match("^(%d+)>(%d+)$") end
+		if a and b and type(s) == "number" and aLaRed(a, b, s, true) then n = n + 1 end
+	end
+	d.enLaRed = true
+	return n
 end
 
 -- Por los vuelos que conoces: el camino más corto entre maestros de vuelo
@@ -153,14 +182,15 @@ end
 
 -- segundos, "medido" | "estimado"  (nil sin nada)
 function VR.Duracion(a, b, na, nb)
-	local m = medido(a, b, na, nb)
-	if m then return m, "medido" end
+	-- (1.5.8: primero la cuenta de la red de viaje, la misma que usan la ruta y la flecha)
 	local V = N.Viaje
 	if V and V.TiempoVuelo and a and b then
 		local ok, s, deVerdad = pcall(V.TiempoVuelo, a, b)
 		s = ok and legible(s) or nil
 		if type(s) == "number" and s > 0 and deVerdad then return floor(s + 0.5), "medido" end
 	end
+	local m = medido(a, b, na, nb)
+	if m then return m, "medido" end
 	local e = VR.Estimar(a, b)
 	if e then return e, "estimado" end
 	if V and V.TiempoVuelo and a and b then
@@ -424,6 +454,7 @@ N.Escuchar("SETTING_CHANGED", function(ruta)
 end)
 
 N.AlConectar(function()
+	pcall(VR.PasarALaRed) -- (1.5.8: una sola cuenta de vuelos)
 	if hayMotor() then return end
 	armar()
 	-- Un /reload en el aire: la cuenta sigue desde la salida guardada.

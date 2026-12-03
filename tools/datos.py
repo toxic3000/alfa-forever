@@ -6,6 +6,7 @@ Fase 2 de docs/PLAN-SIN-POLESTAR.md (1.4.6). Antes: `python -I tools/fuentes.py`
 Uso:
   python -I tools/datos.py               arma fuentes/datos/ y escribe la comparación
   python -I tools/datos.py --sin-comparar  solo arma
+  python -I tools/datos.py --mapas         1.5.8: solo compara tools/mapas.json con el juego instalado (UiMapAssignment)
 
 Sale:
   fuentes/datos/alfa_datos.json   todo junto (para herramientas)
@@ -362,7 +363,9 @@ def armar(c, jefes=None, ft=None) -> dict:
         for i in ids:
             if i > 0:
                 d["pnj"][i].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
-                if r["map"] not in CONTINENTES and r.get("position_z") is not None:  # 1.5.0 (C22)
+                # 1.5.0 (C22) dentro de las instancias; 1.5.8 (destinos) también en los continentes: la
+                # altura dice si el lugar está en un piso (Ventormenta, Entrañas, Forjaz) y su zona
+                if r.get("position_z") is not None:
                     d["z"][i][(r["map"], round(r["position_x"], 1), round(r["position_y"], 1))] = round(r["position_z"])
                 puntos_pnj[i] += 1
                 if fs:
@@ -404,7 +407,7 @@ def armar(c, jefes=None, ft=None) -> dict:
         for e in ([i] if i > 0 else obj_guid.get(r["guid"], [])):
             if e > 0:
                 d["objetos_mundo"][e].append((r["map"], round(r["position_x"], 1), round(r["position_y"], 1)))
-                if r["map"] not in CONTINENTES and r.get("position_z") is not None:  # 1.5.0 (C22)
+                if r.get("position_z") is not None:  # 1.5.0 (C22); 1.5.8: también en los continentes
                     d["z"][-e][(r["map"], round(r["position_x"], 1), round(r["position_y"], 1))] = round(r["position_z"])
                 puntos_obj[e] += 1
                 if fs:
@@ -1621,10 +1624,219 @@ def zona_en(filas, lado, px, py) -> int:
     return 0
 
 
-def a_mapa(fr: dict, mapa: int, x: float, y: float):
+# ---------------------------------------------------------------------------
+# 1.5.8 (destinos): el terreno del juego en cada lugar (tools/casc.py, el juego instalado)
+# ---------------------------------------------------------------------------
+# La zona de un lugar era la de la rejilla de /alfa mapas (C_Map.GetMapInfoAtPosition del mapa del
+# continente: 400 x 400 casillas, 60-90 yd cada una, y los marcos rectangulares de cada zona): un 3,6 %
+# de los lugares salía en otra zona (docs/notas-1.5.8/analisis-coordenadas.md, C4: el Campamento
+# Rebelde de Tuercespina «en Bosque del Ocaso», Cima del Trueno «en Mulgore»). La del juego es la del
+# área del trozo de terreno (MCNK, 33 yd) donde está el lugar, subiendo por AreaTable hasta un área con
+# mapa (UiMapAssignment.AreaID). Forjaz y Entrañas son edificios (WMO): su terreno dice Dun Morogh y
+# Tirisfal; un lugar en su marco que no está sobre el terreno (su z) es de la capital.
+# La altura (el 5.º número del lugar): en un continente, la de los lugares que no están sobre el
+# terreno (un piso de un edificio, un puente, bajo tierra): sin ella, el buscador de caminos no sabe en
+# qué piso está el destino (Ventormenta, Entrañas, Forjaz: analisis-caminos.md, C5). Solo números.
+CAPITALES = (1453, 1454, 1455, 1456, 1457, 1458)  # uiMapID: Ventormenta, Orgrimmar, Forjaz, Cima del Trueno, Darnassus, Entrañas
+FUERA_TERRENO = 6.0  # yd: más lejos que esto del terreno, el lugar está en un piso (edificio, puente, bajo tierra)
+RADIO_ALTURA = 15    # yd: en un continente solo llevan altura los grupos de un lugar (o casi): un PNJ, un buzón
+UIMAP_ASIGNACION = 1957219  # FileDataID de UiMapAssignment en el cliente 1.60.1 (casc.tabla_completa lo confirma por su hash)
+TERRENO = None  # Terreno() cuando main() puede leer el juego; sin él, la rejilla como antes
+
+
+class Terreno:
+    """El área (AreaTable) y la altura del terreno en un punto de un continente, y el mapa (uiMapID) de un
+    área. Lee del juego instalado solo los trozos MCNK de los pedazos que hacen falta (su área, su altura
+    y sus huecos). en(mapa, x, y) -> (área, altura | None si es un hueco) | None; mapa_de(área) -> uiMapID | None."""
+
+    def __init__(self, c=None):
+        sys.path.insert(0, str(RAIZ / "tools"))
+        import casc
+        import senderos_terreno as AT
+        self.AT = AT
+        self.c = c or casc.Casc()
+        self.ped, self.adt = {}, {}
+        area = self.c.tabla_por_nombre("AreaTable")  # [nombre, nombre, continente, padre, ...]
+        self.padre = {int(k): int(f[3] or 0) for k, f in area.items()}
+        casc.TABLAS.setdefault("UiMapAssignment", UIMAP_ASIGNACION)
+        self.asignacion = casc.tabla_completa(self.c, "UiMapAssignment")
+        por = defaultdict(set)
+        for f in self.asignacion.values():  # [UiMin, UiMax, Region, id, UiMapID, orden, mapa, área, ...]
+            ui, ar = int(f[4]), int(f[7])
+            if ar and ui != 947:
+                por[ar].add(ui)
+        self.de_area = {a: min(s) for a, s in por.items()}  # (Isla Zephras: 2521 y 2665 tienen la misma: la primera)
+
+    def mapa_de(self, area):
+        """El mapa del área o de la primera que la contiene (AreaTable.padre) que tenga uno."""
+        a, vueltas = area, 0
+        while a and vueltas < 10:
+            if a in self.de_area:
+                return self.de_area[a]
+            a, vueltas = self.padre.get(a, 0), vueltas + 1
+        return None
+
+    def _pedazo(self, mapa, A, B):
+        k = (mapa, A, B)
+        if k in self.adt:
+            return self.adt[k]
+        if mapa not in self.ped:
+            self.ped[mapa] = self.AT.pedazos(self.c, mapa)
+        f = self.ped[mapa].get((A, B))
+        out = None
+        if f:
+            import struct
+            d = self.c.leer_id(f[0])
+            out = {}
+            for tag, p, n in self.AT.trozos(d):
+                if tag != b"MCNK":
+                    continue
+                flags, ix, iy = struct.unpack_from("<III", d, p)
+                area = struct.unpack_from("<I", d, p + 0x34)[0]
+                z0 = struct.unpack_from("<f", d, p + 0x70)[0]
+                if flags & 0x10000:
+                    huecos = ("fino", struct.unpack_from("<Q", d, p + 0x14)[0])
+                else:
+                    huecos = ("grueso", struct.unpack_from("<H", d, p + 0x3C)[0])
+                alto = None
+                for stag, sp, sn in self.AT.trozos(d, p + 128, p + n):
+                    if stag == b"MCVT":
+                        alto = struct.unpack_from("<145f", d, sp)
+                        break
+                out[(iy, ix)] = (area, z0, alto, huecos)
+        self.adt[k] = out
+        return out
+
+    def en(self, mapa, x, y):
+        AT = self.AT
+        A, B = int(math.floor(32 - y / AT.T)), int(math.floor(32 - x / AT.T))
+        t = self._pedazo(mapa, A, B)
+        if not t:
+            return None
+        X0, Y0 = AT.esquina(A, B)
+        rr = min(15, max(0, int((X0 - x) // AT.CH)))
+        cc = min(15, max(0, int((Y0 - y) // AT.CH)))
+        trozo = t.get((rr, cc))
+        if not trozo:
+            return None
+        area, z0, alto, (clase, h) = trozo
+        U = AT.CH / 8.0
+        fr = min(7.999, max(0.0, (X0 - x) / U - rr * 8))  # al sur, en cuadros del trozo
+        fc = min(7.999, max(0.0, (Y0 - y) / U - cc * 8))  # al este
+        r0, c0 = int(fr), int(fc)
+        hueco = (h >> (r0 * 8 + c0)) & 1 if clase == "fino" else (h >> ((r0 // 2) * 4 + c0 // 2)) & 1
+        if hueco or not alto:
+            return area, None
+        # (cada fila de MCVT: 9 vértices de afuera y 8 centros; el cuadro, cuatro triángulos con su centro)
+        za, zb = alto[r0 * 17 + c0], alto[r0 * 17 + c0 + 1]
+        zc, zd = alto[(r0 + 1) * 17 + c0], alto[(r0 + 1) * 17 + c0 + 1]
+        zm = alto[r0 * 17 + 9 + c0]
+        return area, z0 + altura_cuadro(za, zb, zc, zd, zm, fr - r0, fc - c0)
+
+
+def altura_cuadro(za, zb, zc, zd, zm, u, v):
+    """La altura en (u al sur, v al este, de 0 a 1) de un cuadro del terreno: cuatro triángulos que
+    se juntan en su centro (zm); a, b al norte (oeste, este) y c, d al sur."""
+    if u <= v and u <= 1 - v:
+        (x1, y1, z1), (x2, y2, z2) = (0.0, 0.0, za), (0.0, 1.0, zb)
+    elif u >= v and u >= 1 - v:
+        (x1, y1, z1), (x2, y2, z2) = (1.0, 0.0, zc), (1.0, 1.0, zd)
+    elif v < u:
+        (x1, y1, z1), (x2, y2, z2) = (0.0, 0.0, za), (1.0, 0.0, zc)
+    else:
+        (x1, y1, z1), (x2, y2, z2) = (0.0, 1.0, zb), (1.0, 1.0, zd)
+    x3, y3 = 0.5, 0.5
+    det = (y2 - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3)
+    if det == 0:
+        return zm
+    l1 = ((y2 - y3) * (u - x3) + (x3 - x2) * (v - y3)) / det
+    l2 = ((y3 - y1) * (u - x3) + (x1 - x3) * (v - y3)) / det
+    return l1 * z1 + l2 * z2 + (1 - l1 - l2) * zm
+
+
+def fuera_del_terreno(mapa, x, y, z, ter=None):
+    """True si el lugar (con su altura z) no está sobre el terreno: un piso, un puente, bajo tierra o un
+    hueco del terreno. None si no se sabe (sin juego, sin altura o fuera de los pedazos)."""
+    ter = ter or TERRENO
+    if not ter or z is None or mapa not in CONTINENTES:
+        return None
+    t = ter.en(mapa, x, y)
+    if not t:
+        return None
+    return t[1] is None or abs(z - t[1]) > FUERA_TERRENO
+
+
+def marcos_del_juego(ter) -> dict:
+    """1.5.8: el marco de cada mapa (uiMapID -> {c, top, left, bottom, right}) como lo trae el cliente
+    (UiMapAssignment: la región del mundo y la parte del mapa que cubre, extendida a 0-1)."""
+    import struct
+
+    def fl(u):
+        return struct.unpack("<f", struct.pack("<I", int(u) & 0xFFFFFFFF))[0]
+    out = {}
+    for f in ter.asignacion.values():
+        ui = int(f[4])
+        umin, umax, reg = [fl(v) for v in f[0]], [fl(v) for v in f[1]], [fl(v) for v in f[2]]
+        if ui == 947 or umax[0] == umin[0] or umax[1] == umin[1]:
+            continue
+        x0, y0, _z0, x1, y1, _z1 = reg  # norte mín, oeste mín, ..., norte máx, oeste máx
+        wy_u, wx_v = (y0 - y1) / (umax[0] - umin[0]), (x0 - x1) / (umax[1] - umin[1])
+        left, top = y1 - umin[0] * wy_u, x1 - umin[1] * wx_v
+        out[ui] = {"c": int(f[6]), "top": top, "left": left, "bottom": top + wx_v, "right": left + wy_u}
+    return out
+
+
+def revisar_marcos(fr: dict, ter, tope: float = 1.0) -> list:
+    """1.5.8: tools/mapas.json (lo que midió /alfa mapas) contra el cliente (UiMapAssignment). -> avisos:
+    un mapa que se movió más de `tope` yd, uno del juego que no está medido y uno medido que el juego ya no
+    trae. Así una actualización de Forever que mueva un mapa se ve sin entrar al juego."""
+    juego = marcos_del_juego(ter)
+    avisos = []
+    for ui in sorted(juego):
+        g, m = juego[ui], fr.get(ui)
+        if not m:
+            avisos.append(f"el mapa {ui} (continente {g['c']}) está en el juego y no en tools/mapas.json: /alfa mapas")
+            continue
+        d = max(abs(float(m[k]) - g[k]) for k in ("top", "left", "bottom", "right"))
+        if int(m["c"]) != g["c"] or d > tope:
+            avisos.append(f"el mapa {ui} se movió {d:.1f} yd respecto de tools/mapas.json: /alfa mapas")
+    for ui in sorted(fr):
+        if ui not in juego and fr[ui].get("tipo", ZONA) >= ZONA:
+            avisos.append(f"el mapa {ui} de tools/mapas.json ya no está en el juego")
+    return avisos
+
+
+def zona_terreno(fr: dict, mapa: int, x: float, y: float, z=None, ter=None):
+    """La zona (uiMapID) que el juego le da a un lugar de un continente: la del área de su trozo de
+    terreno; en el marco de una capital que es edificio (Forjaz, Entrañas), la capital si el lugar no
+    está sobre el terreno. -> uiMapID | None (sin juego o sin área con mapa)."""
+    ter = ter or TERRENO
+    if not ter or mapa not in CONTINENTES:
+        return None
+    t = ter.en(mapa, x, y)
+    if not t:
+        return None
+    ui = ter.mapa_de(t[0])
+    if ui not in CAPITALES and z is not None and (t[1] is None or abs(z - t[1]) > FUERA_TERRENO):
+        for cap in CAPITALES:
+            f = fr.get(cap)
+            if f and int(f["c"]) == mapa and dentro(f, x, y):
+                return cap
+    return ui
+
+
+def a_mapa(fr: dict, mapa: int, x: float, y: float, z=None):
     """El mapa de un punto del mundo: (uiMapID, %x, %y) o None.
-    Con la rejilla medida, la zona que dice el juego en ese punto; si no, el mapa
-    más chico que lo contiene (zonas y mazmorras; nunca un pedazo más chico)."""
+    1.5.8 (destinos): con el juego instalado, la zona de su terreno (zona_terreno; z, la altura del
+    lugar, decide las capitales que son edificio). Si no, con la rejilla medida, la zona que dice el
+    juego en ese punto; si no, el mapa más chico que lo contiene (zonas y mazmorras; nunca un pedazo
+    más chico)."""
+    zt = zona_terreno(fr, mapa, x, y, z)
+    if zt:
+        f = fr.get(zt)
+        q = f and int(f["c"]) == mapa and dentro(f, x, y)
+        if q:
+            return zt, round(q[0] * 100, 1), round(q[1] * 100, 1)
     for cont, (lado, filas) in REJILLA.items():
         f = fr.get(cont)
         if not f or int(f["c"]) != mapa:
@@ -1839,21 +2051,27 @@ def lugares(puntos, zs=None, fr=None):
     1.5.0 (ESQUEMA 5, paridad): en un continente, «mapa,x,y,radio,,zona»: la zona que lo
     contiene (solo cuando cambia respecto del lugar anterior de la misma línea; 0 = sin zona) (a_mapa: la que dijo el juego en esa casilla de la rejilla de /alfa mapas, si su
     marco lo contiene; si no, el mapa más chico que lo contiene). Con ella, AlfaDatos.EnMapa
-    pasa el lugar al mapa de esa zona sin preguntarle al juego en cada punto."""
+    pasa el lugar al mapa de esa zona sin preguntarle al juego en cada punto.
+    1.5.8 (destinos, con el juego instalado: TERRENO): la zona es la de su terreno (a_mapa con la
+    altura) y un lugar de un continente que no está sobre el terreno lleva su altura:
+    «mapa,x,y,radio,altura[,zona]» (el mismo 5.º número que en las instancias; ESQUEMA 5 igual)."""
     out = []
     ultima = None  # la zona va solo cuando cambia (la mayoría de los PNJ viven en una sola)
     for m, x, y, r, n in grupos(puntos):
         z = None
-        if zs and m not in CONTINENTES:
+        if zs:
             cerca = [(math.hypot(px - x, py - y), pz) for (pm, px, py), pz in zs.items() if pm == m]
             if cerca:
                 z = min(cerca)[1]
-        texto = f"{m},{round(x)},{round(y)},{r}" + (f",{z}" if z is not None else "")
+        # 1.5.8 (destinos): en un continente, la altura solo si el lugar es de un punto y no está sobre
+        # el terreno (con el juego instalado; si no, como antes: nunca)
+        alt = z if m not in CONTINENTES else (z if r <= RADIO_ALTURA and fuera_del_terreno(m, x, y, z) else None)
+        texto = f"{m},{round(x)},{round(y)},{r}" + (f",{alt}" if alt is not None else "")
         if fr and m in CONTINENTES:
-            dm = a_mapa(fr, m, x, y)
+            dm = a_mapa(fr, m, x, y, z)
             zona = dm[0] if dm else 0  # (0: sin zona; el juego decide)
             if zona != ultima:
-                texto += f",,{zona}"
+                texto += f",{zona}" if alt is not None else f",,{zona}"
                 ultima = zona
         out.append(texto)
     return "|".join(out)
@@ -1881,11 +2099,12 @@ def escribir(ruta: pathlib.Path, texto: str) -> None:
 ALREVES_CAMPOS = 10
 
 
-def zona_de_mision(d, r, fr):
+def zona_de_mision(d, r, fr, zs=None):
     """La zona (uiMapID) donde se toma una misión, como la calcula la Enciclopedia en el
     juego (Alfa_Enciclopedia/Datos.lua, zonaDe): el primer lugar del primer PNJ u objeto
     que la da (si no tiene, el que la recibe). Solo cuando ese lugar es de un continente
-    y el paquete sabe su zona (la rejilla de /alfa mapas: la que pone lugares()); si no,
+    y el paquete sabe su zona (la que pone lugares(): 1.5.8, la de su terreno; con zs, las alturas
+    de cada ref, la misma que el paquete en las capitales que son edificio); si no,
     None y el juego la calcula (AlfaDatos.MisionesSinZona)."""
     for refs in (r["inicio"], r["fin"]):
         for ref in refs:
@@ -1894,13 +2113,15 @@ def zona_de_mision(d, r, fr):
                 continue
             m, x, y, _r, _n = grupos(pts)[0]
             if fr and m in CONTINENTES:
-                dm = a_mapa(fr, m, x, y)
+                zi = (zs or {}).get(ref)
+                cerca = [(math.hypot(px - x, py - y), pz) for (pm, px, py), pz in (zi or {}).items() if pm == m]
+                dm = a_mapa(fr, m, x, y, min(cerca)[1] if cerca else None)
                 return dm[0] if dm and dm[0] else None
             return None
     return None
 
 
-def alreves_misiones(d, fr, vende_ids) -> tuple[list, list]:
+def alreves_misiones(d, fr, vende_ids, zs=None) -> tuple[list, list]:
     """1.5.6 (R1): lo mismo que armaba DatosPropios.lua (indices(): deMision y deObjeto),
     en el mismo orden (misiones de menor a mayor id). -> (líneas de «alreves», de «roles»).
     roles: 1 los PNJ que dan misiones, 2 los que las reciben (AlfaDatos.ConRol), 3 los
@@ -1932,7 +2153,7 @@ def alreves_misiones(d, fr, vende_ids) -> tuple[list, list]:
                 poner(ob[k + 1], 6, q)
         for it in r["con_objeto"]:
             poner(it, 8, q)
-        z = zona_de_mision(d, r, fr)
+        z = zona_de_mision(d, r, fr, zs)
         if z:
             poner(z, 9, q)
         else:
@@ -2620,7 +2841,7 @@ def escribir_paquete(d, fr=None, zs=None, extra=None, historia=None):
         escribir_extra(dest, cab, extra, d)
     # 1.5.6 (R1, idea A): los índices al revés, hechos (al final del .toc: cubren todo lo de arriba)
     vende_ids = {v for i in d["objetos"] if i in de_mision for v in d["objetos"][i]["vende"]}
-    al, ro = alreves_misiones(d, fr, vende_ids)
+    al, ro = alreves_misiones(d, fr, vende_ids, zs)
     escribir(dest / "Indices.lua", cab + 'D.Agregar("alreves", [[\n' + "\n".join(al) + "\n]])\n"
              + 'D.Agregar("roles", [[\n' + "\n".join(ro) + "\n]])\n")
     # 1.5.6 (F2): las líneas de historia de Forever (del juego instalado: historia_forever)
@@ -2908,6 +3129,12 @@ def comparar(d, fr):
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if "--mapas" in sys.argv:  # 1.5.8: solo tools/mapas.json contra el juego instalado
+        avisos = revisar_marcos(marcos(), Terreno())
+        for a in avisos:
+            print("MAPAS:", a)
+        print("MAPAS: tools/mapas.json coincide con el juego" if not avisos else f"MAPAS: {len(avisos)} diferencias")
+        return 1 if avisos else 0
     v, cm = abrir("vmangos"), abrir("cmangos")
     bases = ""
     if not v and not cm:
@@ -2952,6 +3179,16 @@ def main() -> int:
         print("DATOS: no se escribe el paquete (arregla lo de arriba)")
         return 1
     fr = marcos()
+    # 1.5.8 (destinos): la zona y la altura de cada lugar, del terreno del juego instalado
+    global TERRENO
+    try:
+        TERRENO = Terreno()
+    except Exception as e:  # noqa: BLE001 (sin el juego: la rejilla de /alfa mapas, como antes)
+        TERRENO = None
+        print(f"AVISO: sin el juego instalado ({e}): la zona de cada lugar sale de la rejilla y no van alturas")
+    if TERRENO:
+        for a in revisar_marcos(fr, TERRENO):
+            print("AVISO MAPAS:", a)
     n_ent = sumar_entradas_aprendidas(extra, fr)  # 1.5.7 (H5)
     if n_ent:
         print("Entradas de mazmorras aprendidas en Forever:", n_ent)

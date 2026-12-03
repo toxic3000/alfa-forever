@@ -1,0 +1,11 @@
+{
+ "ya lo sabes": "du kennst es",
+ "puedes aprenderlo": "du kannst es lernen",
+ "aún no": "noch nicht",
+ "%s (%s, pide %d)": "%s (%s, braucht %d)",
+ "Instructor %d: enseña %s.": "Lehrer %d: lehrt %s.",
+ "Instructor %d: no enseña ningún rango de oficio, solo recetas.": "Lehrer %d: lehrt keinen Berufsrang, nur Rezepte.",
+ "Abre la lista de un instructor de oficio y escribe /alfa datos instructor otra vez.": "Öffne die Liste eines Berufslehrers und tippe noch einmal /alfa datos instructor.",
+ "¿Quién enseña Cocina Artesano en Forever?": "Wer lehrt Kochkunst (Fachmann) in Forever?",
+ "1. Con Cocina en 225, habla con el instructor de Cocina de tu capital y abre su lista (con sus filtros en «todo»).\n2. Escribe /alfa datos instructor.\nFunciona si: dice qué rangos enseña. Si alguno pide 200 o más de Cocina, Forever lo cambió: avísale a Toxic, la guía no tendría que mandarte con Dirge a Gadgetzan.": "1. Sprich mit Kochkunst auf 225 mit dem Kochkunstlehrer deiner Hauptstadt und öffne seine Liste (Filter auf „alles“).\n2. Tippe /alfa datos instructor.\nKlappt, wenn: es sagt, welche Ränge er lehrt. Braucht einer 200 oder mehr Kochkunst, hat Forever das geändert: sag Toxic Bescheid, der Guide sollte dich nicht zu Dirge nach Gadgetzan schicken."
+}

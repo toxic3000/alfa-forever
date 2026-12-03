@@ -1285,9 +1285,9 @@ instalarMuestra()
 --    | nil (la flecha no está caminando)
 -- 1.5.5 (equipo H1): el tiempo es el que pintó la flecha (4.º valor de V.UltimaMuestra: su
 -- número, o false si ella no dice tiempo), también caminando (la flecha cuenta cuánto te
--- acercas) y con la tarjeta del muelle; norte, oeste (5.º y 6.º): hacia donde acaban esas
--- yardas (el destino, o el fin del tramo a pie), para el rumbo. Sin lo que pintó, la cuenta
--- de N.Viaje (V.SegundosFlecha: lo que diría la flecha).
+-- acercas) y con la tarjeta del muelle; norte, oeste (5.º y 6.º): para el rumbo (1.5.8: hacia
+-- donde apunta la flecha, no al destino: antes decía «4395 yd al sur» con la flecha al oeste).
+-- Sin lo que pintó, la cuenta de N.Viaje (V.SegundosFlecha: lo que diría la flecha).
 function Rs.ComoLaFlecha()
 	local V = N.Viaje
 	if type(V) ~= "table" then return nil end

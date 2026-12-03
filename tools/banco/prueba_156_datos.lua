@@ -150,6 +150,22 @@ PASO("R2: abrir la Enciclopedia sin esperar ni tirones (registros e índices hec
   if not (E and E.Cat and E.V) then REVISA(false, "no está la Enciclopedia") return end
   -- (como en el juego tras A1: el catálogo de objetos ya se cargó en segundo plano)
   if AD.CargarObjetos then AD.CargarObjetos() end
+  -- 1.5.8 (integración): y la flecha ya tiene su camino. Con el buscador nuevo la búsqueda de la flecha (el
+  -- destino de siempre del banco, una caminata larga en Kalimdor) ya no se rinde a los pocos cuadros («lejos»,
+  -- «después»): busca hasta hallarlo, con sus 3 ms por cuadro anotados en N.Tarea (es lo urgente: lo que ves).
+  -- Abrir la Enciclopedia justo mientras busca deja a sus índices menos de cada cuadro (la lista salía en el
+  -- cuadro 48-59 en vez de 33: medido, la búsqueda tomaba 257 ms de N.Tarea en esos cuadros). R2 mide la
+  -- Enciclopedia, como en la 1.5.6 y la 1.5.7: se abre con la flecha quieta, un rato después de entrar.
+  local Vj = N.Viaje
+  local esperaFlecha = 0
+  for i = 1, 900 do
+    local g = Vj and Vj.CaminoFlecha and Vj.CaminoFlecha()
+    if not g or not (g.estado == "buscando" or g.estado == "forma" or g.estado == "espera") then break end
+    RUN_TIMERS(1)
+    RATON_ADELANTAR(0.05, 0.05, true)
+    esperaFlecha = i
+  end
+  print(string.format("MEDIDA R2: la flecha halló su camino en %d cuadros antes de abrir la Enciclopedia", esperaFlecha))
   local soltar = vigilar()
   local fichas = 0
   local F = E.F

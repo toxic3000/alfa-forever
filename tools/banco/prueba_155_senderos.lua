@@ -183,7 +183,9 @@ PASO("6. Una caminata normal no se alarga (Villadorada → Abadía de Villanorte
 end)
 
 PASO("7. Lo que pesan los paquetes (no más de 5 % sobre la 1.5.4)", function()
-  local antes = { Este = { 0, 4501612 }, Kalimdor = { 1, 5368244 }, Zephras = { 2991, 177075 } }
+  -- (1.5.8, senderos: cada nodo lleva sus atributos —pendiente, de adentro, área y las alturas exactas—; en los
+  -- continentes los compensa quitar las zonas escondidas, en Zephras no hay: ahí el tope sube a 13 %)
+  local antes = { Este = { 0, 4501612 }, Kalimdor = { 1, 5368244 }, Zephras = { 2991, 177075, 1.13 } }
   for nombre, t in pairs(antes) do
     local total = 0
     -- (1.5.7: cada paquete va en franjas, cada una en su carpeta: AlfaSenderos.PARTES)
@@ -197,7 +199,7 @@ PASO("7. Lo que pesan los paquetes (no más de 5 % sobre la 1.5.4)", function()
       end
     end
     print(format("Alfa_Senderos_%s: %d bytes (1.5.4: %d, %+.1f %%)", nombre, total, t[2], (total / t[2] - 1) * 100))
-    REVISA(total > 0 and total <= t[2] * 1.05, format("el paquete %s pesa %d bytes (1.5.4: %d)", nombre, total, t[2]))
+    REVISA(total > 0 and total <= t[2] * (t[3] or 1.05), format("el paquete %s pesa %d bytes (1.5.4: %d)", nombre, total, t[2]))
   end
 end)
 

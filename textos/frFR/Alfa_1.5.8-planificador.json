@@ -1,0 +1,13 @@
+{
+  "A pie, %s (%s)": "À pied, %s (%s)",
+  "lo que camina la flecha": "ce que parcourt la flèche",
+  "medido en el mapa a pie": "mesuré sur la carte à pied",
+  "en línea recta, estimado": "à vol d'oiseau, estimé",
+  "no se une a pie": "pas de passage à pied",
+  "Vuelos medidos: %d. Al bajar del grifo (%d veces), el juego aún decía «en vuelo» %d veces (a los 2 s: %d).": "Vols mesurés : %d. À l'atterrissage (%d fois), le jeu disait encore « en vol » %d fois (après 2 s : %d).",
+  "Viajes": "Voyages",
+  "Alfa anota tus vuelos": "Alfa note tes vols",
+  "1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.": "1. Vole d'un maître de vol à un autre.\n2. À l'arrivée, écris /alfa viaje.\nÇa marche si : « Vols mesurés » augmente d'un et le chronomètre de vol affiche ce temps la fois suivante.",
+  "La ruta cuenta lo que de verdad caminas": "L'itinéraire compte ce que tu marches vraiment",
+  "1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo».": "1. À Theramore, mets la flèche sur Gadgetzan (Dirge, le maître cuisinier).\n2. Écris /alfa viaje.\nÇa marche si : le trajet à pied indique « mesuré sur la carte à pied » ou « ce que parcourt la flèche », avec le même temps que la flèche (pas « 10 min »), et en arrivant à Gadgetzan la flèche n'annonce pas « Village ennemi »."
+}

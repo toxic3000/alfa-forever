@@ -10,8 +10,11 @@ La lee `motor/Alfa/Viaje/Datos.lua` (AlfaViaje) la primera vez que algo pide una
 Solo números, lugares y relaciones (ids, coordenadas del mundo en yardas, qué vuelo sale
 de dónde, cada cuánto pasa un barco, a dónde lleva un portal). Ningún texto de Blizzard:
 los nombres los da el juego. Los barcos y naves nuevos de WoW Forever (la Isla Zephras,
-Ventormenta-Auberdine, Menethil-Costasur-Auberdine, Tanaris-el puerto del este) salen del
-juego instalado (sus paradas, de TaxiPathNode, con tools/casc.py). Lo demás que solo
-tiene Forever y el juego no trae en sus datos (vuelos nuevos, horarios) lo aprende Alfa al jugar.
+Ventormenta-Auberdine, Menethil-Costasur-Auberdine, Tanaris-el puerto del este) y, desde la
+1.5.8, los maestros de vuelo y los vuelos (dónde está cada maestro de vuelo, los de Forever y
+las yardas de cada vuelo) salen del juego instalado (TaxiNodes, TaxiPath y TaxiPathNode, con
+tools/casc.py). Lo demás que el juego no trae en sus datos (horarios, lo que dura cada vuelo)
+lo aprende Alfa al jugar. Andar.lua (1.5.8, `python -I tools/andar.py`) es lo que se camina
+entre los lugares de esta red, medido en el mapa a pie de Alfa (del terreno del juego instalado).
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.

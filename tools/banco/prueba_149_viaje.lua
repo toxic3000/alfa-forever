@@ -389,6 +389,24 @@ PASO("Lo que cuesta: una ruta sin nada guardado y la red a pie", function()
     print(("CPU: el paquete de Senderos de Kalimdor, %.1f ms (una vez)"):format(cargar))
     REVISA(cargar < 60, ("cargar el paquete de Senderos tomó %.1f ms (tope 60, una vez)"):format(cargar))
   end
+  -- 1.5.8 (integración): el grafo de puertas de Kalimdor (la búsqueda por niveles) también es un paquete que
+  -- se carga una vez, en su propio cuadro (~1 MB, como una franja): se mide aparte, con el mismo tope. Antes
+  -- caía dentro de un RUN_TIMERS(1) de abajo y ese «cuadro» daba 17-22 ms (el camino en sí, pocos ms).
+  local Pu = P.Puertas
+  if Pu and Pu.Cargar and Pu.Cargado and not Pu.Cargado(1) then
+    local t5 = reloj()
+    Se.precargando = true
+    Pu.Cargar(1)
+    Se.precargando = nil
+    local cargarP = (reloj() - t5) * 1000
+    print(("CPU: el grafo de puertas de Kalimdor, %.1f ms (una vez)"):format(cargarP))
+    REVISA(cargarP < 60, ("cargar el grafo de puertas tomó %.1f ms (tope 60, una vez)"):format(cargarP))
+  end
+  -- 1.5.8 (integración): con el reloj de verdad mientras busca, como en el juego. El buscador nuevo reparte su
+  -- búsqueda midiendo sus ms (3 por cuadro); con el debugprofilestop del banco (siempre 0) no puede medirlos y
+  -- solo cede por cuenta de nodos: un pedazo daba 17-18 ms que en el juego no existen (con el reloj, ~3 ms).
+  local dps = debugprofilestop
+  debugprofilestop = function() return os.clock() * 1000 end
   for _ = 1, 400 do
     local t2 = reloj()
     pts, yardas = V.Camino(1, -405.3, -2645.3, -1051.4, -3653.8)
@@ -398,6 +416,7 @@ PASO("Lo que cuesta: una ruta sin nada guardado y la red a pie", function()
     RUN_TIMERS(1)
     camino = math.max(camino, (reloj() - t3) * 1000)
   end
+  debugprofilestop = dps
   if type(yardas) ~= "number" then yardas = nil end
   REVISA(pts and #pts >= 6 and yardas and yardas > 1100, "el camino del Cruce a Trinquete no salió: " .. tostring(yardas))
   print(("CPU: red a pie %.1f ms en total (en pedazos de 2 ms por cuadro en el juego), un camino largo %.2f ms (%d puntos, %d yd)"):format(

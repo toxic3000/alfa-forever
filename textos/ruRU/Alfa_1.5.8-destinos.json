@@ -1,0 +1,11 @@
+{
+ "ya lo sabes": "уже знаете",
+ "puedes aprenderlo": "можно выучить",
+ "aún no": "пока нет",
+ "%s (%s, pide %d)": "%s (%s, нужно %d)",
+ "Instructor %d: enseña %s.": "Наставник %d: учит %s.",
+ "Instructor %d: no enseña ningún rango de oficio, solo recetas.": "Наставник %d: не учит рангам профессии, только рецептам.",
+ "Abre la lista de un instructor de oficio y escribe /alfa datos instructor otra vez.": "Откройте список наставника профессии и снова введите /alfa datos instructor.",
+ "¿Quién enseña Cocina Artesano en Forever?": "Кто учит кулинарии уровня «мастер» в Forever?",
+ "1. Con Cocina en 225, habla con el instructor de Cocina de tu capital y abre su lista (con sus filtros en «todo»).\n2. Escribe /alfa datos instructor.\nFunciona si: dice qué rangos enseña. Si alguno pide 200 o más de Cocina, Forever lo cambió: avísale a Toxic, la guía no tendría que mandarte con Dirge a Gadgetzan.": "1. С кулинарией 225 поговорите с наставником кулинарии в своей столице и откройте его список (фильтры на «всё»).\n2. Введите /alfa datos instructor.\nРаботает, если: сказано, каким рангам он учит. Если какой-то требует 200 или больше кулинарии, Forever это изменил: сообщите Toxic, руководство не должно отправлять вас к Дирджу в Прибамбасск."
+}

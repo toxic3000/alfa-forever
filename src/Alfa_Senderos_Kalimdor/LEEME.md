@@ -10,4 +10,9 @@ GPL-2.0 o posterior). La lee `motor/Alfa/Viaje/Senderos.lua`.
 1.5.7: el mapa va en 5 franjas de filas, una por paquete; esta trae las filas 0 a 23 y el juego la
 carga solo cuando hace falta (índice: `motor/Alfa/Viaje/SenderosPartes.lua`).
 
+1.5.8: lo que no se pisa en el juego (el suelo escondido bajo las ciudades, cuartos cerrados) no va: se
+reconoce porque ahí no hay PNJ ni objetos de VMaNGOS (GPL-2.0 o posterior) ni de CMaNGOS
+(GPL-3.0): solo sus posiciones, para decidir; no viaja ninguna. Cada nodo lleva su pendiente sostenida, salvo cerca de los caminos de
+los bots de CMaNGOS (Alfa_Viajes), si es de adentro y su área del juego (números).
+
 World of Warcraft es marca de Blizzard Entertainment; Alfa no está afiliado a Blizzard.

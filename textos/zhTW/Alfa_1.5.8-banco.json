@@ -1,0 +1,11 @@
+{
+ "¿Se guardó tu última salida?": "你上次登出時有儲存嗎？",
+ "Tu última salida se guardó bien: el tiempo jugado del juego y el que guardó Alfa difieren %d s.": "你上次登出已正常儲存：遊戲的遊玩時間與 Alfa 儲存的相差 %d 秒。",
+ "Alfa no vio %s de juego de este personaje: la última vez el juego se cerró sin guardar (se cayó, se cerró a la fuerza o se apagó la PC) o jugaste sin Alfa.": "Alfa 沒有看到這個角色 %s 的遊玩時間：上次遊戲沒有儲存就關閉了（當機、被強制關閉或電腦關機），或者你在沒有 Alfa 的情況下遊玩。",
+ "Lo que Alfa tiene guardado es de antes de tu último juego: viene de un respaldo o de otra PC.": "Alfa 儲存的內容早於你上次的遊戲：來自備份或另一台電腦。",
+ "Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tu tiempo jugado en Hoy» prendido).": "Alfa 還沒有可以比較的資料：下次登入時就會知道（需開啟「在「今天」顯示遊戲時間」）。",
+ "Alfa lo sabe unos segundos después de entrar, cuando el juego le da tu tiempo jugado.": "登入幾秒後，遊戲告訴 Alfa 你的遊玩時間時，Alfa 就會知道。",
+ "1. Juega unos minutos y sal del juego como siempre.\n2. Entra otra vez y abre /alfa confirmar.\nFunciona si: este punto dice que tu última salida se guardó bien. Si cierras el juego a la fuerza (Administrador de tareas), al volver dice cuántos minutos no vio.": "1. 玩幾分鐘，然後像平常一樣登出遊戲。\n2. 再次登入並打開 /alfa confirmar。\n成功的標準：此項顯示你上次登出已正常儲存。如果強制關閉遊戲（工作管理員），回來時它會說有多少分鐘沒看到。",
+ "Lo que Alfa guarda está sano: %d valores, %d KB.": "Alfa 儲存的內容正常：%d 個值，%d KB。",
+ "Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas.": "Alfa 有 %d 項遊戲無法儲存的內容（第一項：%s，%s）。輸入 /alfa errores 複製它們。"
+}

@@ -1,5 +1,77 @@
 # Cambios de Alfa
 
+## 1.5.8 — La navegación, de raíz (02/12/2026)
+
+Una versión para lo más importante de Alfa: que la flecha y la línea del mapa te lleven bien. Seis análisis midieron, cuadro a cuadro y con el jugador caminando de verdad, qué fallaba desde la 1.4.6; el mapa a pie de Alfa resultó bueno, y lo que se rehízo es todo lo que lo rodea: cómo se pide el camino, cómo se espera, cómo se sigue, qué se dibuja y qué pasa cuando falla.
+
+**Español**
+
+*La flecha*
+- **Encuentra el camino en uno o dos segundos y ya no lo pierde al moverte:** busca por tramos entre pedazos del mapa (primero la forma de la ruta, luego el camino fino) y una sola vez por destino. Montado, de Thelsamar a Menethil, antes nunca llegaba en 40 s; ahora en segundos.
+- **Nada de vueltas por media Kalimdor** tras un /reload, al entrar o al bajar del barco: antes seguía unos 30 s la red de caminos de los bots (de Theramore a Gadgetzan, 30 000 yd).
+- **Ya no apunta hacia atrás:** sigue el camino mirando unas 40 yd adelante; si te sales, te devuelve en diagonal hacia adelante en uno o dos segundos, y nunca al punto de salida.
+- Mientras busca, va derecho y lo dice («buscando el camino…»). Si no hay camino a pie, lo dice y vuelve a intentar.
+
+*La línea del mapa*
+- **La línea del mapa de Alfa, la del mapa del juego y la del minimapa dicen siempre lo mismo que la flecha:** cuando la flecha halla otro camino, la línea cambia en ese momento (antes se quedaba con el primero). El rastreador y Hoy dicen el rumbo hacia donde apunta la flecha.
+
+*Ciudades y pisos*
+- En Ventormenta, Forjaz y Entrañas la flecha te lleva por las calles al piso correcto: ya no hay suelo escondido bajo Ventormenta, en Forjaz todos los PNJ tienen camino y en Entrañas ya no termina en las ruinas de arriba.
+- Las laderas muy empinadas cuentan como más largas: la flecha prefiere rodearlas si hay por dónde.
+
+*El viaje*
+- **Cuenta lo que de verdad caminas,** medido sobre el mapa a pie (ya no la línea recta), y el plan, la flecha y el rastreador dicen el mismo tiempo. Nunca te manda a caminar hasta un maestro de vuelo para seguir caminando.
+- **Los vuelos nuevos de Forever:** 7 maestros de vuelo y 20 vuelos que el juego tiene ya entran en la ruta; donde el juego vuela, Alfa ya no camina.
+- **Alfa anota tus vuelos de verdad** al aterrizar (antes nunca lo hacía), y el cronómetro de vuelo y la ruta usan la misma cuenta.
+- Gadgetzan, Bahía del Botín y los demás pueblos neutrales ya no salen como «Pueblo enemigo».
+
+*Destinos*
+- La flecha te manda con un instructor de **tu bando** (antes, un guerrero de la Alianza en Villa del Lago o Costasur iba con uno de la Horda).
+- «Completa» busca lo que pide la misión entre criaturas de **tu nivel** y cerca de quien la recibe (la Sorpresa de almejate ya no manda a criaturas de nivel 55), y si se vende, a comprarlo.
+- Cada lugar está en la zona que dice el juego (Cima del Trueno ya no sale «en Mulgore»).
+
+*El mapa de Alfa*
+- **La costa, limpia:** el mar ya no sale como bloques negros en escalones; la tierra llega al agua con una orilla suave, las islas se ven como islas, y el mapa carga menos al recorrer los continentes.
+
+*Más*
+- Alfa te dice si tu última salida se guardó bien (`/alfa confirmar`), y `/alfa datos instructor` dice qué rangos enseña de verdad el instructor de oficio que abriste.
+- Las pruebas de Alfa ahora caminan como tú: cuadro a cuadro, montado o a pie, tras un /reload o al bajar de un barco, con la Alianza y la Horda, y revisan que la línea del mapa sea el camino de la flecha.
+
+**English**
+
+A version for what matters most in Alfa: that the arrow and the map line take you the right way. Six analyses measured, frame by frame and with the player really walking, what had been failing since 1.4.6; Alfa's walking map turned out to be good, and what was rebuilt is everything around it: how a path is requested, waited for, followed, drawn, and what happens when it fails.
+
+*The arrow*
+- **It finds the way in a second or two and no longer loses it while you move:** it searches between map sections (the route's outline first, then the detailed path) and only once per destination. Mounted, from Thelsamar to Menethil, it never got there in 40 s before; now it takes seconds.
+- **No more detours across half of Kalimdor** after a /reload, logging in or getting off a boat: before, it followed the bots' path network for about 30 s (Theramore to Gadgetzan, 30,000 yd).
+- **It no longer points backwards:** it follows the path looking about 40 yd ahead; if you step off, it brings you back diagonally forward in a second or two, and never to where you started.
+- While it searches, it points straight and says so ("finding the way…"). If there's no walking path, it says so and tries again.
+
+*The map line*
+- **Alfa's map line, the game map line and the minimap line always match the arrow:** when the arrow finds a new path, the line changes at the same moment (before, it kept the first one). The tracker and Today give the heading the arrow points to.
+
+*Cities and floors*
+- In Stormwind, Ironforge and the Undercity the arrow takes you through the streets to the right floor: no more hidden ground under Stormwind, every NPC in Ironforge has a path, and in the Undercity it no longer ends up in the ruins above.
+- Very steep slopes count as longer: the arrow prefers to go around them when it can.
+
+*Travel*
+- **It counts what you really walk,** measured on the walking map (no longer a straight line), and the plan, the arrow and the tracker say the same time. It never sends you to walk to a flight master just to keep walking.
+- **Forever's new flights:** 7 flight masters and 20 flights the game has are now in the route; where the game flies, Alfa no longer walks.
+- **Alfa really records your flights** when you land (it never did before), and the flight timer and the route share the same count.
+- Gadgetzan, Booty Bay and the other neutral towns no longer show up as "Hostile town".
+
+*Destinations*
+- The arrow sends you to a trainer of **your own faction** (before, an Alliance warrior in Lakeshire or Southshore was sent to a Horde one).
+- "Complete" looks for what the quest needs among creatures of **your level** and close to whoever takes the quest (Clamlette Surprise no longer sends you to level 55 creatures), and if it's sold, you buy it.
+- Every place is in the zone the game says (Thunder Bluff no longer shows "in Mulgore").
+
+*Alfa's map*
+- **A clean coastline:** the sea no longer shows up as stepped black blocks; the land meets the water with a soft shore, islands look like islands, and the map loads less while you browse the continents.
+
+*More*
+- Alfa tells you whether your last logout was saved (`/alfa confirmar`), and `/alfa datos instructor` tells you which ranks the profession trainer you opened really teaches.
+- Alfa's tests now walk like you do: frame by frame, mounted or on foot, after a /reload or getting off a boat, as Alliance and Horde, and check that the map line is the arrow's path.
+
 ## 1.5.7 — Mazmorras a fondo (02/12/2026)
 
 Una versión para las mazmorras: WoW Forever no trae mapas por dentro, así que Alfa dibuja los suyos, y el seguimiento de cada vuelta ya cuenta lo que de verdad pasa. Además, guías que van por caminos de verdad, un Alfa más ligero, lo que había quedado pendiente y contenido nuevo para subir, tus oficios y la manada.

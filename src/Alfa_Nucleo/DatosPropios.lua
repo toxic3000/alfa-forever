@@ -76,8 +76,16 @@
 --   (C1); AD.MaestrosDeArmas, AD.QuienEnsenaArma (C2); AD.Bolsas, AD.Bolsa, Objeto(id).casillas (C3);
 --   AD.Especializaciones, AD.Especializacion, Receta(h).pide, Objeto(id).pide (C4); AD.RepDe,
 --   AD.RepPorMuerte, Mision(q).repetible (C5); AD.MisionesDeFiesta, AD.FiestaDeMision, AD.DeFiesta (C8).
+-- 1.5.8 (equipo 5, «destinos»; contrato en docs/notas-1.5.8/destinos.md; ningún ESQUEMA cambia):
+--   En un continente, Mundo/Lugares traen `alt`: la altura de un lugar que no está sobre el terreno
+--   (las calles de Ventormenta, Entrañas y Forjaz bajo tierra, pisos y puentes); `z` sigue siendo la de
+--   dentro de una instancia. AD.Altura(ref, c, wx, wy) -> z | nil lee las dos. La zona de cada lugar
+--   es la de su terreno en el juego (tools/datos.py), no la de la rejilla de /alfa mapas.
+--   AD.SondaInstructor() / AD.LineasInstructor(): qué rangos de oficio enseña de verdad un instructor
+--   (sonda S4, /alfa datos instructor y su punto en /alfa confirmar).
 -- /alfa datos: si el paquete está y, con un PNJ en el blanco, a cuántas yardas lo
 -- ponen los datos de Alfa de donde lo tienes (para revisar los datos en el juego).
+-- /alfa datos instructor (1.5.8): lo que enseñan los últimos instructores de oficio que abriste.
 
 local _, N = ...
 local L = N.Kit and N.Kit.L or N.Textos(N.EN)
@@ -816,6 +824,12 @@ function AD.Mision(qid)
 end
 
 local anotarZona -- (abajo, con AD.EnMapa)
+-- 1.5.8 (destinos): los continentes de tools/datos.py (CONTINENTES). Ahí el 5.º número de un lugar
+-- es su altura cuando no está sobre el terreno (un piso de Ventormenta, Entrañas o Forjaz bajo
+-- tierra) y sale como `alt`: `z` sigue siendo solo la de dentro de una instancia (quien mira
+-- `z == nil` para saber «afuera», como Comercio/RecetasZona.lua, no cambia). AD.Altura lee las dos.
+local CONTINENTE = { [0] = true, [1] = true }
+AD.CONTINENTE = CONTINENTE
 function AD.Mundo(ref)
 	ref = tonumber(ref)
 	if not ref or ref == 0 then return {} end
@@ -842,8 +856,16 @@ function AD.Mundo(ref)
 					if byte(s, p) == 44 then zn, p = entero(s, p + 1) end
 				end
 				if zn then zona = zn if zona == 0 then zona = nil end end
-				out[#out + 1] = { c = c, wx = x, wy = y, r = r, z = z, zona = zona }
-				if zona then anotarZona(c, x, y, zona) end
+				-- (1.5.8: la zona heredada es de los continentes; un lugar dentro de una instancia
+				-- que sigue a uno de afuera ya no se queda con la zona de afuera: C4 de
+				-- analisis-coordenadas.md, «gasta tres preguntas y cae al respaldo»)
+				local zl = CONTINENTE[c] and zona or nil
+				if z and CONTINENTE[c] then
+					out[#out + 1] = { c = c, wx = x, wy = y, r = r, alt = z, zona = zl }
+				else
+					out[#out + 1] = { c = c, wx = x, wy = y, r = r, z = z, zona = zl }
+				end
+				if zl then anotarZona(c, x, y, zl) end
 			end
 			local corte = find(s, "|", p, true)
 			if not corte then break end
@@ -1018,13 +1040,34 @@ function AD.Lugares(ref)
 		end
 		-- 1.4.7 (R12): cada lugar lleva su punto del mundo (c, wx, wy): los que
 		-- no caen en ningún mapa se saltan y Lugares[i] ya no es Mundo[i].
-		if ui then out[#out + 1] = { map = ui, x = x, y = y, r = p.r, c = p.c, wx = p.wx, wy = p.wy, z = p.z } end
+		if ui then out[#out + 1] = { map = ui, x = x, y = y, r = p.r, c = p.c, wx = p.wx, wy = p.wy, z = p.z, alt = p.alt } end
 	end
 	-- 1.4.7 (C2): una lista vacía con puntos en el mundo es que el juego aún
 	-- no pasa puntos a mapas (C_Map no responde al entrar): no se guarda, así
 	-- la próxima vez se vuelve a preguntar.
 	if #out > 0 or #mundo == 0 then cache[clave] = out end
 	return out
+end
+
+-- 1.5.8 (destinos): la altura de un lugar de ref (PNJ > 0, objeto del mundo < 0) -> z | nil.
+-- La del lugar más cercano a (c, wx, wy) a lo más ALTURA_YD más su radio; sin punto, la del
+-- primero que la tenga. En un continente solo la traen los que no están sobre el terreno (alt);
+-- dentro de una instancia, todos (z). nil: sobre el terreno o no se sabe (el buscador de caminos
+-- decide el piso como siempre). Contrato con el buscador: docs/notas-1.5.8/destinos.md.
+local ALTURA_YD = 20
+function AD.Altura(ref, c, wx, wy)
+	local mejor, dm
+	for _, p in ipairs(AD.Mundo(ref)) do
+		local h = p.alt or p.z
+		if h then
+			if not (c and wx and wy) then return h end
+			if p.c == c then
+				local d = sqrt((p.wx - wx) ^ 2 + (p.wy - wy) ^ 2)
+				if d <= ALTURA_YD + (p.r or 0) and (not dm or d < dm) then mejor, dm = h, d end
+			end
+		end
+	end
+	return mejor
 end
 
 -- 1.5.3: lo aprendido de un PNJ u objeto cambió (Alfa_Nucleo/Aprende.lua): sus lugares se vuelven a armar.
@@ -3434,7 +3477,111 @@ function AD.RevisarBlanco()
 	return id, mejor and math.max(0, floor(mejor + 0.5)) or nil, enMapa
 end
 
-function AD.Comando()
+---------------------------------------------------------------------------
+-- 1.5.8 (destinos, sonda S4 de docs/notas-1.5.8/analisis-coordenadas.md): ¿qué rangos enseña de
+-- verdad un instructor de oficio en Forever? Las bases dicen que Cocina Artesano se aprende con
+-- la misión de Dirge Hojágil en Gadgetzan (6610); si en Forever el instructor de tu capital ya lo
+-- enseña, la guía manda de más. Solo lee: al abrir la lista de un instructor de oficio
+-- (TRAINER_SHOW con IsTradeskillTrainer) anota los servicios que son un rango del oficio (los que
+-- piden ese mismo oficio: GetTrainerServiceSkillReq) con su rango, si ya lo sabes y lo que piden.
+-- Los últimos SONDA_TOPE en AlfaNucleoDB.sondas.instructores[npc]; /alfa datos instructor los dice.
+-- La lista sale con los filtros que tenga la ventana del juego (nada se cambia).
+---------------------------------------------------------------------------
+local SONDA_TOPE = 6
+local function texto(v)
+	v = N.Leer(v)
+	return type(v) == "string" and v ~= "" and v or nil
+end
+local function npcDe(unidad)
+	local g = UnitGUID and UnitGUID(unidad)
+	if type(g) ~= "string" or (issecretvalue and issecretvalue(g)) then return nil end
+	local tipo, _, _, _, _, id = strsplit("-", g)
+	if tipo ~= "Creature" then return nil end
+	return tonumber(id)
+end
+local function llamarG(nombre, ...)
+	local f = rawget(_G, nombre)
+	if type(f) ~= "function" then return nil end
+	local ok, a, b, c, d = pcall(f, ...)
+	if not ok then return nil end
+	return a, b, c, d
+end
+function AD.SondaInstructor()
+	if not N.Si((llamarG("IsTradeskillTrainer"))) then return nil end
+	local npc = npcDe("npc")
+	if not npc then return nil end
+	local n = N.LeerNumero((llamarG("GetNumTrainerServices")), 0)
+	local rangos = {}
+	for i = 1, n do
+		local nombre, rango, tipo = llamarG("GetTrainerServiceInfo", i)
+		nombre, rango, tipo = texto(nombre), texto(rango), texto(tipo)
+		local hab, habRango = llamarG("GetTrainerServiceSkillReq", i)
+		hab = texto(hab)
+		habRango = N.LeerNumero(habRango)
+		-- (un rango del oficio se llama como el oficio que pide: «Cocina», pide Cocina 200)
+		if nombre and hab and nombre == hab and tipo ~= "header" then
+			rangos[#rangos + 1] = { rango = rango or "?", tipo = tipo, oficio = hab, pide = habRango,
+				nivel = N.LeerNumero((llamarG("GetTrainerServiceLevelReq", i))) }
+		end
+	end
+	local db = rawget(_G, "AlfaNucleoDB")
+	if type(db) ~= "table" then return nil end
+	if type(db.sondas) ~= "table" then db.sondas = {} end
+	local s = db.sondas
+	if type(s.instructores) ~= "table" then s.instructores = {} end
+	s.instructores[npc] = { t = time and time() or 0, n = n, rangos = rangos }
+	-- (solo los últimos SONDA_TOPE)
+	local lista = {}
+	for id, r in pairs(s.instructores) do lista[#lista + 1] = { id = id, t = type(r) == "table" and tonumber(r.t) or 0 } end
+	sort(lista, function(a, b) return a.t > b.t end)
+	for k = SONDA_TOPE + 1, #lista do s.instructores[lista[k].id] = nil end
+	return npc, rangos
+end
+N.Evento("TRAINER_SHOW", function()
+	-- (un cuadro después: la lista del juego ya está llena)
+	if N.Despues then N.Despues(0.2, function() pcall(AD.SondaInstructor) end) else pcall(AD.SondaInstructor) end
+end)
+
+local function estado(tipo)
+	if tipo == "used" then return L["ya lo sabes"] end
+	if tipo == "available" then return L["puedes aprenderlo"] end
+	if tipo == "unavailable" then return L["aún no"] end
+	return "?"
+end
+-- -> { línea, ... } (lo que dice /alfa datos instructor)
+function AD.LineasInstructor()
+	local db = rawget(_G, "AlfaNucleoDB")
+	local t = type(db) == "table" and type(db.sondas) == "table" and type(db.sondas.instructores) == "table" and db.sondas.instructores
+	local lista = {}
+	for id, r in pairs(t or {}) do if type(r) == "table" then lista[#lista + 1] = { id = id, r = r } end end
+	sort(lista, function(a, b) return (tonumber(a.r.t) or 0) > (tonumber(b.r.t) or 0) end)
+	local out = {}
+	for k = 1, math.min(3, #lista) do
+		local id, r = lista[k].id, lista[k].r
+		local partes = {}
+		for _, x in ipairs(type(r.rangos) == "table" and r.rangos or {}) do
+			local e = estado(x.tipo)
+			partes[#partes + 1] = (x.pide and x.pide > 0) and format(L["%s (%s, pide %d)"], tostring(x.rango), e, x.pide) or format("%s (%s)", tostring(x.rango), e)
+		end
+		out[#out + 1] = #partes > 0 and format(L["Instructor %d: enseña %s."], id, table.concat(partes, ", "))
+			or format(L["Instructor %d: no enseña ningún rango de oficio, solo recetas."], id)
+	end
+	if #out == 0 then out[1] = L["Abre la lista de un instructor de oficio y escribe /alfa datos instructor otra vez."] end
+	return out
+end
+
+if N.Confirmar then
+	N.Confirmar("nucleo", {
+		{ id = "instructorOficio", area = L["Los datos de Alfa"], titulo = L["¿Quién enseña Cocina Artesano en Forever?"],
+			texto = L["1. Con Cocina en 225, habla con el instructor de Cocina de tu capital y abre su lista (con sus filtros en «todo»).\n2. Escribe /alfa datos instructor.\nFunciona si: dice qué rangos enseña. Si alguno pide 200 o más de Cocina, Forever lo cambió: avísale a Toxic, la guía no tendría que mandarte con Dirge a Gadgetzan."] },
+	})
+end
+
+function AD.Comando(resto)
+	if type(resto) == "string" and resto:lower():match("^%s*instructor") then
+		for _, l in ipairs(AD.LineasInstructor()) do N.Imprimir(l) end
+		return
+	end
 	if not AD.Cargar() then
 		-- 1.4.7 (C3): el motivo que dio el juego; apagado, con «Activar».
 		local m, texto = AD.Motivo()
@@ -3471,5 +3618,5 @@ function AD.Comando()
 end
 
 if N.Comando then
-	N.Comando("datos", function() AD.Comando() end, L["los datos propios de Alfa: cuántos hay y dónde pone a tu blanco"])
+	N.Comando("datos", function(resto) AD.Comando(resto) end, L["los datos propios de Alfa: cuántos hay y dónde pone a tu blanco"])
 end

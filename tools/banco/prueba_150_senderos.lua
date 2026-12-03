@@ -19,7 +19,8 @@
 --      montaña de encima.
 --   5. Lo que cuesta: cada búsqueda en pocos ms por cuadro; el paquete del Este carga una vez.
 --   5b. Al entrar, un camino muy largo (3300 yd) no se busca entero en plena entrada: la flecha usa
---      la red de antes y pasados 30 s toma el de Senderos.
+--      la red de antes y pasados 30 s toma el de Senderos. (1.5.8: sin «después» ni la red: tras la
+--      pantalla de carga, nunca la red y luego el camino de Senderos; ver el paso)
 --   6. Sin el paquete (apagado o borrado), la flecha sigue con la red de antes, sin errores.
 -- Falla con HEAD: no hay Senderos (V.FuenteCamino no existe; la flecha va por la red vieja).
 PRUEBA_AREA("1.5.0 senderos")
@@ -105,10 +106,21 @@ PASO("1. Los Humedales → Puerto de Menethil: la flecha va por los Senderos, en
     estado, d, angulo = V.Muestra()
     local ax, ay = pts[ca.i], pts[ca.i + 1]
     local esperado = atan2(ay - yo.wy, ax - yo.wx)
-    local directo = atan2(META.wy - yo.wy, META.wx - yo.wx)
     local function dif(a, b) local x = (a - b) % (2 * math.pi) if x > math.pi then x = x - 2 * math.pi end return abs(x) end
     REVISA(angulo and dif(angulo, esperado) < 0.05, format("la flecha no apunta a su camino (%.2f contra %.2f)", angulo or -1, esperado))
-    REVISA(dif(esperado, directo) > 0.15, "el primer punto del camino está en la línea recta: no se ve que la flecha lo siga")
+    -- 1.5.8 (integración): antes «el primer punto del camino no está en la línea recta» (> 8,6°). El
+    -- buscador nuevo alisa el camino (va derecho entre celdas mientras se pueda) y su primer punto queda a
+    -- 5° de la recta, 82 yd adelante hacia el camino de tierra: es el mismo camino bueno (por la puerta de la
+    -- muralla, arriba), solo que ya no empieza con un quiebre. Lo que se cuida —que la flecha siga un camino
+    -- que se aparta de la recta, no derecho a la meta— se mide con el camino entero: su punto más lejano de
+    -- la recta (la puerta queda a ~93 yd de ella) y la flecha apuntando a su punto que sigue (arriba).
+    local ux, uy = META.wx - yo.wx, META.wy - yo.wy
+    local ul = sqrt(ux * ux + uy * uy)
+    local aparte = 0
+    for k = 1, #pts - 1, 2 do
+      aparte = math.max(aparte, abs(((pts[k] - yo.wx) * uy - (pts[k + 1] - yo.wy) * ux) / ul))
+    end
+    REVISA(aparte > 50, format("el camino no se aparta de la línea recta (lo más lejos, %.0f yd): no se ve que la flecha lo siga", aparte))
   end
   local med = V.SenderosMedidas()
   REVISA(med.halladas >= 1, "ninguna búsqueda terminó")
@@ -161,25 +173,33 @@ PASO("5. Lo que cuesta", function()
   REVISA(ms < 400, format("una búsqueda de 600 yd tomó %.0f ms en el banco", ms))
 end)
 
-PASO("5b. Al entrar, un camino muy largo espera y luego la flecha toma el de Senderos", function()
+PASO("5b. Tras una pantalla de carga, un camino muy largo: nunca la red, y la flecha toma el de Senderos", function()
+  -- 1.5.8 (integración): antes, al entrar, la búsqueda se cortaba a 2 500 nodos 30 s («después») y la flecha
+  -- seguía la red de los bots: era la causa raíz 2 del plan (8,5 veces la recta tras cada pantalla de carga).
+  -- El buscador nuevo no corta nada: busca por niveles, repartido con su presupuesto por cuadro (eso lo
+  -- cuidan prueba_150_carga_entrada 2b y prueba_158_*, con el reloj fiel). Lo que esta prueba sigue cuidando:
+  -- tras la pantalla de carga la flecha NUNCA sigue la red de antes y luego toma el camino de Senderos.
   -- (entras lejos de tu guía: 3300 yd por tierra en Los Baldíos)
   yo.c, yo.wx, yo.wy = 1, 46, -4606
   if VP.Olvidar then VP.Olvidar() end
   FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
   V.Destino(1413, 50, 50, "Muy lejos", { mundo = { c = 1, wx = -2380, wy = -2383 } })
-  local vioDespues, vioSenderos = false, false
-  local medAntes = V.SenderosMedidas().nodos
+  local vioRed, vioSenderos = 0, false
   for _ = 1, 140 do
     V.Muestra()
     RUN_TIMERS(1)
-    local u = V.SenderosMedidas().ultima
-    if u and u.motivo == "despues" then vioDespues = true end
+    local g = V.CaminoFlecha and V.CaminoFlecha()
+    if g and g.fuente == "red" then vioRed = vioRed + 1 end
     if V.FuenteCamino() == "senderos" and VP.S.camino and VP.S.camino.pts then vioSenderos = true break end
     TIEMPO_CORTO(0.5)
   end
-  REVISA(vioDespues, "al entrar el camino de 3300 yd no esperó (se buscó entero en plena entrada)")
-  REVISA(vioSenderos, "pasados los 30 s la flecha no tomó el camino de Senderos: " .. tostring(V.FuenteCamino()))
-  REVISA(V.SenderosMedidas().nodos - medAntes > 2500, "el camino largo no se buscó entero después")
+  REVISA(vioRed == 0, format("tras la pantalla de carga la flecha siguió la red de los bots (%d muestras)", vioRed))
+  REVISA(vioSenderos, "la flecha no tomó el camino de Senderos: " .. tostring(V.FuenteCamino()))
+  local ca = VP.S.camino
+  if vioSenderos and ca and ca.pts then
+    local recto = sqrt((-2380 - 46) ^ 2 + (-2383 + 4606) ^ 2)
+    REVISA(largo(ca.pts) < recto * 1.6, format("el camino de Senderos mide %.0f yd (la recta, %.0f)", largo(ca.pts), recto))
+  end
   yo.c, yo.wx, yo.wy = 0, -3426.8, -1224.9
 end)
 

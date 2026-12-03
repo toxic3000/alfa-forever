@@ -246,7 +246,7 @@ local function dibujarMundo()
 			usados[path] = true
 			local e = enMapa(path, v.mapID)
 			local col = paleta[path.kind] or paleta.walk
-			local alfa = path.later and 0.6 or 1
+			local alfa = path.later and 0.6 or (path.buscando and 0.45 or 1) -- (1.5.8: buscando, tenue)
 			local resto = 0
 			local i0 = 2
 			if n == 1 and desde and path.c[desde] == yc then
@@ -390,7 +390,7 @@ local function dibujarMini(forzar)
 	local desde = avance(lst)
 	for n, path in ipairs(lst) do
 		local col = paleta[path.kind] or paleta.walk
-		local alfa = (path.later and 0.6 or 1) * alfaMini
+		local alfa = (path.later and 0.6 or (path.buscando and 0.45 or 1)) * alfaMini
 		local cs, xs, ys = path.c, path.x, path.y
 		local resto = 0
 		local i0 = 2
@@ -491,6 +491,13 @@ function Lj.Redibujar()
 		W.sucio = false
 		dibujarMundo()
 	end
+	-- 1.5.8 (integración): el minimapa también en el mismo cuadro. Antes solo despertaba a su motor, que
+	-- dibuja cada 1/15 s: en ese rato la flecha ya seguía el camino nuevo y el minimapa el de antes
+	-- (prueba_158_barco: «el minimapa no dibuja lo que sigue la flecha» en 1 de 30 muestras, a veces).
+	if MM.trazo then
+		acumulado = 0
+		dibujarMini(true)
+	end
 end
 function Lj.Mundo() return W.trazo end
 function Lj.Mini() return MM.trazo end
@@ -519,6 +526,9 @@ local AJUSTES = {
 }
 N.Escuchar("SETTING_CHANGED", function(ruta) if AJUSTES[ruta or ""] then Lj.Redibujar() end end)
 N.Escuchar("ALFA_VIAJE_RUTA", function() Lj.Redibujar() end)
+-- 1.5.8 (una sola verdad): la flecha tiene otro camino: el mapa del juego y el minimapa lo dibujan ya
+-- (antes se quedaban con el primero de la caminata: la red de los bots, 29 982 yd).
+N.Escuchar("ALFA_VIAJE_CAMINO", function() Lj.Redibujar() end)
 N.Escuchar("WAYPOINT_CHANGED", function() Lj.Redibujar() end)
 N.Escuchar("ALFA_HIDDEN", function() Lj.Redibujar() end)
 if K and K.AlCambiarEstilo then K.AlCambiarEstilo(function() Lj.Redibujar() end) end

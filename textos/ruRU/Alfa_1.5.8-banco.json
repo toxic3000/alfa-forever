@@ -1,0 +1,11 @@
+{
+ "¿Se guardó tu última salida?": "Сохранился ли твой последний выход?",
+ "Tu última salida se guardó bien: el tiempo jugado del juego y el que guardó Alfa difieren %d s.": "Твой последний выход сохранился: время в игре по данным игры и то, что сохранил Alfa, отличаются на %d с.",
+ "Alfa no vio %s de juego de este personaje: la última vez el juego se cerró sin guardar (se cayó, se cerró a la fuerza o se apagó la PC) o jugaste sin Alfa.": "Alfa не видел %s игры этого персонажа: в прошлый раз игра закрылась без сохранения (вылетела, была закрыта принудительно или выключился ПК) или ты играл без Alfa.",
+ "Lo que Alfa tiene guardado es de antes de tu último juego: viene de un respaldo o de otra PC.": "То, что сохранено у Alfa, старше твоей последней сессии: это из резервной копии или с другого ПК.",
+ "Alfa aún no tiene con qué comparar: lo sabrá la próxima vez que entres (con «Tu tiempo jugado en Hoy» prendido).": "Alfa пока не с чем сравнить: он узнает при следующем входе (с включённым «Время в игре на странице «Сегодня»»).",
+ "Alfa lo sabe unos segundos después de entrar, cuando el juego le da tu tiempo jugado.": "Alfa узнает это через несколько секунд после входа, когда игра сообщит твоё время в игре.",
+ "1. Juega unos minutos y sal del juego como siempre.\n2. Entra otra vez y abre /alfa confirmar.\nFunciona si: este punto dice que tu última salida se guardó bien. Si cierras el juego a la fuerza (Administrador de tareas), al volver dice cuántos minutos no vio.": "1. Поиграй несколько минут и выйди из игры как обычно.\n2. Зайди снова и открой /alfa confirmar.\nРаботает, если: этот пункт говорит, что твой последний выход сохранился. Если закрыть игру принудительно (Диспетчер задач), при возвращении он скажет, сколько минут не видел.",
+ "Lo que Alfa guarda está sano: %d valores, %d KB.": "То, что сохраняет Alfa, в порядке: %d значений, %d КБ.",
+ "Alfa tiene %d cosas que el juego no puede guardar (la primera: %s, %s). Escribe /alfa errores para copiarlas.": "У Alfa есть %d вещей, которые игра не может сохранить (первая: %s, %s). Введи /alfa errores, чтобы скопировать их."
+}

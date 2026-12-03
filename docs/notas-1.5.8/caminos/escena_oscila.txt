@@ -1,0 +1,12 @@
+-- analisis158_caminos_recalcular.lua (dist158-caminos)
+errores al entrar:	0
+MIDE [oscila] t=  0.0 flecha: recta · camino - yd · muestra nil yd · tú (-4364, -4414)
+MIDE [oscila] t=  0.5 línea del mapa: otra, 29982 yd · flecha: recta
+MIDE [oscila] t=  2.4 la flecha da la vuelta (144°) · tú (-4380, -4411)
+MIDE [oscila] t=  2.4 flecha: senderos · camino 4424 yd · muestra 4413 yd · tú (-4380, -4411)
+MIDE [oscila] t=  2.4   el camino nuevo empieza hacia atrás: 16 yd hasta (-4364, -4414) y luego da la vuelta (121°)
+MIDE [oscila] t=  2.5 línea del mapa: igual, 4425 yd · flecha: senderos
+MIDE [oscila] RESUMEN 90 s: búsquedas 1, reintentos a la red 0, vueltas de la flecha 1, caminaste 629 yd, de ellas hacia atrás (lo que falta por el camino bueno subió) 0 yd; primer camino de senderos: 2.4 s; queda 3773 yd por el bueno
+PRUEBA: análisis 1.5.8 caminos: recalcular, 1 pasos, 0 errores
+errors: 0
+errors: 0

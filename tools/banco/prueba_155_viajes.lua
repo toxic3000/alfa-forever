@@ -180,13 +180,24 @@ PASO("3. La caminata a la nave lleva a lo alto de la torre", function()
   REVISA(camina and camina.kind == "walk", "no hay caminata a la nave de Mulgore")
   REVISA(camina and camina.to.z and abs(camina.to.z - 190) <= 6, "la caminata no sabe a qué piso va: " .. tostring(camina and camina.to.z))
   -- Y la flecha se lo pide al mapa a pie (Senderos) con esa altura.
-  local viejo, pedida = V.Camino, nil
+  -- (1.5.8, integración: el seguidor pregunta con V.PedirCamino y la altura va en op.z2; V.Camino es lo
+  -- de antes, para el seguidor sin el buscador nuevo)
+  local viejo, viejoPedir, crudoPedir, pedida = V.Camino, V.PedirCamino, rawget(V, "PedirCamino"), nil
   V.Camino = function(c, x1, y1, x2, y2, out, z2) pedida = z2 return nil, "sinDatos" end
-  if S then S.ci, S.camino, S.caminoEn = 1, nil, nil end
+  if viejoPedir then
+    V.PedirCamino = function(c, x1, y1, x2, y2, op)
+      if type(op) == "table" and op.leer then return nil, "sinCache" end -- (leer sin buscar: el plan, el mapa)
+      pedida = type(op) == "table" and op.z2 or nil
+      return { estado = "fallo", motivo = "sinDatos", version = 1, reintento = NOW + 15, c = c, tx = x2, ty = y2,
+        desde = { x = x1, y = y1 } }
+    end
+  end
+  if S then S.ci, S.camino, S.caminoEn, S.busca = 1, nil, nil, nil end
   yo.wx, yo.wy = yo.wx + 10, yo.wy + 10
   NOW = NOW + 30
   V.Muestra()
   V.Camino = viejo
+  if viejoPedir then rawset(V, "PedirCamino", crudoPedir) end
   REVISA(pedida and abs(pedida - 190) <= 6, "la flecha no pide el camino al piso de la torre: " .. tostring(pedida))
   if V.Soltar then V.Soltar() end
 end)

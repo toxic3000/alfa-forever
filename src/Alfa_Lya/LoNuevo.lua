@@ -170,6 +170,10 @@ Ln.PUNTOS = {
 	{ version = "1.5.7", icono = "ic-mazmorra", modulo = "mazmorras", texto = "Ahora te dibujo el plano de cada mazmorra, con sus jefes numerados y el camino, y llevo la cuenta de tu vuelta: jefes, tiempo y récord.", peso = 7 },
 	{ version = "1.5.7", icono = "ic-ruta", modulo = "rutas", texto = "Tu guía de nivel ya va por caminos de verdad: toma barcos, zepelines y el tranvía, y el tiempo que te digo ya cuadra.", peso = 6 },
 	{ version = "1.5.7", icono = "ic-manada", modulo = "manada", texto = "Te cuento las historias de Forever, la fiesta de hoy y la meta de la manada de esta semana.", peso = 5 },
+	-- 1.5.8: la navegación, de raíz.
+	{ version = "1.5.8", icono = "ic-flecha", texto = "Ahora mi flecha encuentra el camino en un par de segundos y no lo suelta aunque te muevas; si te sales, te regreso hacia adelante.", peso = 7 },
+	{ version = "1.5.8", icono = "ic-mapa", modulo = "mundo", texto = "La línea del mapa ya dice lo mismo que mi flecha, y en las ciudades te llevo por las calles al piso correcto.", peso = 6 },
+	{ version = "1.5.8", icono = "ic-ruta", modulo = "rutas", texto = "Ya anoto tus vuelos de verdad y conozco los vuelos nuevos de Forever: tu viaje cuenta lo que de verdad caminas.", peso = 5 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

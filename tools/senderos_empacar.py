@@ -23,6 +23,16 @@ Cada pedazo (64x64 celdas de 8,33 yd) va en un texto (base64) con:
       Con una sola, todo el pedazo es de esa zona (casi todos: no cuesta nada).
       Dos nodos de zonas distintas no se unen por ningún lado (ni por elevador): el juego dice
       «sin camino» al instante, sin buscar.
+  - (1.5.8) los atributos de cada nodo, tras las zonas: 1 byte de marca (0xA6: el primer byte del pedazo sigue en 5
+      y el lector de antes no los lee), 1 byte «qué se sabe» (bit 0 pendiente, bit 1 de adentro, bit 2 áreas) y:
+      con bit 0 o 1, tramos (varint largo, 1 byte valor) en el mismo orden de nodos que las zonas: bits 0-1 la clase
+      de pendiente (tools/senderos_pendiente.py), bit 2 de adentro (el grupo del edificio trae la bandera «interior»
+      del motor del juego, MOGP 0x2000: ver el contrato, no siempre es IsIndoors()); con bit 2, cuántas áreas (varint), cada una (varint, ids de AreaTable del juego) y,
+      con más de una, tramos (varint largo, 1 byte índice) en el mismo orden.
+      Con bit 3, las alturas exactas de los nodos de más cuya diferencia con la capa 0 no cabe en ±127 yd (arriba
+      quedó cortada: Forjaz bajo su montaña, cuevas hondas): cuántas (varint) y cada una (varint, la diferencia con el
+      índice anterior en el orden de nodos, empezando en -1; 2 bytes, z + 32768).
+      Las zonas escondidas (tools/senderos_escondidas.py) no van.
 Direcciones: 0 E, 1 S, 2 SE, 3 SO, 4 O, 5 N, 6 NO, 7 NE (S = fila + 1, E = columna + 1).
 """
 import base64
@@ -31,6 +41,8 @@ import pickle
 
 M = 64
 VERSION = 5            # 1.5.2: + zonas unidas (el lector del juego sigue entendiendo la 4)
+MARCA = 0xA6           # 1.5.8: la sección de atributos tras las zonas (el primer byte sigue en 5)
+FORMATO = 6            # 1.5.8: el formato del conjunto (AlfaSenderos.FORMATO): 5 con atributos
 MIN_COMP = 200         # nodos (~14 000 yd²): componentes más chicas no van (techos, copas de árbol, rocas)
 CAPAS = 8
 CAMINO_MIN = 100       # de 255: la celda es camino si al menos ~40 % de su suelo lo es
@@ -70,15 +82,13 @@ def global_rc(nodo):
     return B * M + r, A * M + c
 
 
-def empacar(red, min_comp=MIN_COMP, caminos=None):
-    """caminos: {(A, B): 4096 bytes} lo que es camino en cada celda (tools/senderos_caminos.py)."""
-    caminos = caminos or {}
+def capas_de(red, min_comp=MIN_COMP, fuera=None):
+    """La capa de cada nodo que va en el paquete: -> (capa {índice: capa}, por_celda {(R, C): [índices por capa]}).
+    fuera: índices que no van (1.5.8: las zonas escondidas)."""
     nodos, comp, tam = red["nodos"], red["comp"], red["tam"]
-    vivo = [tam[comp[i]] >= min_comp for i in range(len(nodos))]
-    # nodos por celda global y su capa
     por_celda = {}
     for i, n in enumerate(nodos):
-        if vivo[i]:
+        if tam[comp[i]] >= min_comp and not (fuera and i in fuera):
             por_celda.setdefault(global_rc(n), []).append(i)
     capa = {}
     for k, lst in por_celda.items():
@@ -90,6 +100,34 @@ def empacar(red, min_comp=MIN_COMP, caminos=None):
         for k2, i in enumerate(resto):
             capa[i] = k2 + 1
         por_celda[k] = [cero] + resto
+    return capa, por_celda
+
+
+def _tramos(seq, datos):
+    i = 0
+    while i < len(seq):
+        j = i
+        while j < len(seq) and seq[j] == seq[i]:
+            j += 1
+        _varint(j - i, datos)
+        datos.append(seq[i])
+        i = j
+
+
+def empacar(red, min_comp=MIN_COMP, caminos=None, fuera=None, pend=None):
+    """caminos: {(A, B): 4096 bytes} lo que es camino en cada celda (tools/senderos_caminos.py).
+    1.5.8: fuera = índices de nodos que no van (zonas escondidas, cierres); pend = la clase de pendiente de cada nodo."""
+    caminos = caminos or {}
+    nodos = red["nodos"]
+    capa, por_celda = capas_de(red, min_comp, fuera)
+    con_interior = bool(nodos) and len(nodos[0]) > 10
+    con_area = bool(nodos) and len(nodos[0]) > 11
+
+    def atributo(i):
+        v = (pend[i] if pend is not None else 0) & 3
+        if con_interior and nodos[i][10]:
+            v |= 4
+        return v
     vec = {}
     for i, j in red["lados"]:
         if i in capa and j in capa:
@@ -137,6 +175,8 @@ def empacar(red, min_comp=MIN_COMP, caminos=None):
     for (A, B), celdas_ in pedazos.items():
         l0 = [0] * (M * M)
         zc0 = [0] * (M * M)   # zona del nodo de capa 0 de cada celda
+        ic0 = [0] * (M * M)   # 1.5.8: y su índice en la red (para sus atributos)
+        cortadas = {}         # 1.5.8: {índice en la red: z} de los nodos de más con la altura cortada a ±127
         registros = []
         for (R, C) in celdas_:
             r, c = R - B * M, C - A * M
@@ -167,7 +207,8 @@ def empacar(red, min_comp=MIN_COMP, caminos=None):
                 if k == 0:
                     l0[cel] = 1 | (abierta << 1) | (costo << 2) | b0
                     zc0[cel] = zona[i]
-                capas_.append((k, n, abierta, costo, extra, zona[i]))
+                    ic0[cel] = i
+                capas_.append((k, n, abierta, costo, extra, zona[i], i))
             capas_.sort(key=lambda t: t[0])
             cero = capas_[0]
             if len(capas_) > 1 or cero[4]:
@@ -199,9 +240,12 @@ def empacar(red, min_comp=MIN_COMP, caminos=None):
                 datos += bytes((zz & 0xFF, zz >> 8))
             if cero[4]:
                 _lados(cero[4], datos)
-            for (k, n, abierta, costo, extra, _zona) in capas_[1:]:
+            for (k, n, abierta, costo, extra, _zona, _i) in capas_[1:]:
                 fl = (abierta << 1) | (costo << 2) | ((1 if n[9] else 0) << 4)
-                dz = max(-127, min(127, int(round(n[4])) - z0)) + 128
+                dz0 = int(round(n[4])) - z0
+                if abs(dz0) > 127:
+                    cortadas[_i] = int(round(n[4]))  # (1.5.8: va exacta en los atributos)
+                dz = max(-127, min(127, dz0)) + 128
                 datos.append(fl)
                 datos.append(dz)
                 _lados(extra, datos)
@@ -232,6 +276,38 @@ def empacar(red, min_comp=MIN_COMP, caminos=None):
                     datos.append(seq[i])
                     i = j
         stats["bytes_zonas"] += len(datos) - antes
+        # (1.5.8) los atributos, en el mismo orden que las zonas
+        antes = len(datos)
+        orden = [ic0[c] for c in range(M * M) if l0[c]] +             [t[6] for _, capas_ in sorted(registros, key=lambda t: t[0]) for t in capas_[1:]]
+        sabe = 1 | (2 if con_interior else 0) | (4 if con_area else 0) | (8 if cortadas else 0)
+        datos.append(MARCA)
+        datos.append(sabe)
+        _tramos([atributo(i) for i in orden], datos)
+        if con_area:
+            areas = [nodos[i][11] or 0 for i in orden]
+            fa = {}
+            for a in areas:
+                fa[a] = fa.get(a, 0) + 1
+            lista = sorted(fa, key=lambda a: (-fa[a], a))
+            if len(lista) > 255:
+                raise SystemExit("pedazo %d,%d con más de 255 áreas" % (A, B))
+            ia = {a: k for k, a in enumerate(lista)}
+            _varint(len(lista), datos)
+            for a in lista:
+                _varint(a, datos)
+            if len(lista) > 1:
+                _tramos([ia[a] for a in areas], datos)
+        if cortadas:
+            pos = [(k, cortadas[i]) for k, i in enumerate(orden) if i in cortadas]
+            _varint(len(pos), datos)
+            previo = -1
+            for k, z in pos:
+                _varint(k - previo, datos)
+                previo = k
+                zz = max(0, min(65535, z + 32768))
+                datos += bytes((zz & 0xFF, zz >> 8))
+            stats["alturas_exactas"] = stats.get("alturas_exactas", 0) + len(pos)
+        stats["bytes_atributos"] = stats.get("bytes_atributos", 0) + len(datos) - antes
         texto = base64.b64encode(bytes(datos)).decode("ascii")
         salida[(A, B)] = texto
         stats["pedazos"] += 1

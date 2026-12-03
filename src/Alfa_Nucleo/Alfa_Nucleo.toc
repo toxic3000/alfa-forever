@@ -51,6 +51,7 @@ Informe.lua
 Revisar.lua
 Llegadas.lua
 Seguro.lua
+Guardado.lua
 Voz.lua
 DatosPropios.lua
 Aprende.lua

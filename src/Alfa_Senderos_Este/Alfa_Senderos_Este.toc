@@ -9,6 +9,6 @@
 ## Category: Alfa
 ## X-Mapa: 0
 ## X-Parte: 1
-## X-Filas: 20-30
+## X-Filas: 20-31
 
 Mapa0_1.lua

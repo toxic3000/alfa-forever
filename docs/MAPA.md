@@ -40,7 +40,7 @@ lo de «Si pasa esto, mira aquí» vive en `tools/mapa.py`). `tools/prueba.py` r
 
 ## Los módulos
 
-### `src/Alfa_Bienvenida/` — 30 archivos. 17.110 líneas
+### `src/Alfa_Bienvenida/` — 30 archivos. 17.126 líneas
 Pruebas que lo usan (52): `prueba_150_social.lua`, `prueba_150_ventana.lua`, `prueba_156_mapa.lua`, `prueba_156_ruido.lua`, `prueba_157_bolsas.lua`, `prueba_157_integracion.lua`, `prueba_157_jauria.lua`, `prueba_157_plano.lua` y más
 
 - `Acomodar.lua` — acomodar la pantalla (1.3.1; 1.4.0: todo se mueve)
@@ -209,8 +209,8 @@ Pruebas que lo usan (36): `prueba_150_comodidades.lua`, `prueba_151_oficios.lua`
 - `Vender.lua` — subastar fácil 1.2.9
 - `VentanaOficios.lua` — la ventana de oficios de 1 a 300 1.2.9
 
-### `src/Alfa_Comodidades/` — 53 archivos. 15.786 líneas
-Pruebas que lo usan (19): `prueba_148_e.lua`, `prueba_149_f.lua`, `prueba_150_comodidades.lua`, `prueba_150_o3b_comodidades.lua`, `prueba_150_o3b_misiones.lua`, `prueba_151_bugs_visual.lua`, `prueba_156_limpieza.lua`, `prueba_157_bolsas.lua` y más
+### `src/Alfa_Comodidades/` — 53 archivos. 15.817 líneas
+Pruebas que lo usan (20): `prueba_149_f.lua`, `prueba_150_comodidades.lua`, `prueba_150_o3b_comodidades.lua`, `prueba_150_o3b_misiones.lua`, `prueba_151_bugs_visual.lua`, `prueba_156_limpieza.lua`, `prueba_157_bolsas.lua`, `prueba_158_planificador.lua` y más
 
 - `Aire.lua` — el aviso de que se te acaba el aire (1.5.0)
 - `Barras.lua` — las barras de abajo con el estilo de Alfa
@@ -303,7 +303,7 @@ Pruebas que lo usan (27): `prueba_147_c.lua`, `prueba_148_e.lua`, `prueba_149_f.
 - `Fuentes.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 - `Indices.lua` — armado por tools/datos.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da el…
 
-### `src/Alfa_Enciclopedia/` — 15 archivos. 10.793 líneas
+### `src/Alfa_Enciclopedia/` — 15 archivos. 10.796 líneas
 Pruebas que lo usan (22): `prueba_150_datos_enciclopedia.lua`, `prueba_150_enciclopedia_abrir.lua`, `prueba_150_o3b_misiones.lua`, `prueba_151_oficios.lua`, `prueba_155_datos2.lua`, `prueba_156_datos.lua`, `prueba_157_memoria.lua`, `prueba_157_oficios.lua` y más
 
 - `Base.lua` — lo común
@@ -383,7 +383,7 @@ Pruebas que lo usan (37): `prueba_150_ux_ficha.lua`, `prueba_151_bugs_visual.lua
 - `Textos.lua` — textos en inglés El español es el idioma principal: aquí solo va su traducción al inglés, para los clientes que no son esMX ni esES (N.Textos)
 - `Tiempo.lua` — «¿Cuánto tiempo tienes?», el plan de tu rato de juego -- 1.2.9
 
-### `src/Alfa_Lya/` — 46 archivos. 15.953 líneas
+### `src/Alfa_Lya/` — 46 archivos. 15.960 líneas
 Pruebas que lo usan (52): `prueba_151_navegacion.lua`, `prueba_156_ruido.lua`, `prueba_157_jauria.lua`, `prueba_157_mazmorras.lua`, `prueba_157_memoria.lua`, `prueba_157_oficios.lua`, `prueba_botones.lua`, `prueba_letras.lua` y más
 
 - `Ahora.lua` — Lya según el momento (1.2.9)
@@ -531,13 +531,14 @@ Pruebas que lo usan (27): `prueba_150_datos_mazmorras.lua`, `prueba_150_mazmorra
 - `Consejos/ZahurdaRajacieno.lua` — consejos por jefe para principiantes Zahúrda Rajacieno (razorfen-downs). Formato en LEEME.md
 - `Entregar.lua` — se los da a Alfa_Mazmorras al cargar (1.5.0, O57). Va al final del .toc: para entonces cada archivo de Consejos/ ya puso lo suyo en M.Consejos
 
-### `src/Alfa_Mundo/` — 42 archivos. 19.864 líneas
-Pruebas que lo usan (46): `prueba_154_naves.lua`, `prueba_155_mapa_vivo.lua`, `prueba_155_motor.lua`, `prueba_155_seguir.lua`, `prueba_156_mapa.lua`, `prueba_156_recursos.lua`, `prueba_157_memoria.lua`, `prueba_157_oficios.lua` y más
+### `src/Alfa_Mundo/` — 43 archivos. 20.071 líneas
+Pruebas que lo usan (48): `prueba_155_motor.lua`, `prueba_155_seguir.lua`, `prueba_156_mapa.lua`, `prueba_156_recursos.lua`, `prueba_157_memoria.lua`, `prueba_157_oficios.lua`, `prueba_158_bordes.lua`, `prueba_158_seguidor.lua` y más
 
 - `BotonViaje.lua` — el botón del hechizo de viaje bajo la flecha (1.5.0)
 - `Buscar.lua` — buscar un lugar por su nombre y la leyenda de las capas (1.3.9, mejora 78)
 - `Capas.lua` — un solo control de capas para todo lo que se pinta en los mapas
 - `ClicMapa.lua` — ir a cualquier lugar con un clic en el mapa (1.5.0)
+- `CostaDatos.lua` — la costa del terreno del mapa de Alfa (datos). GENERADO por tools/bordes.py costa (1.5.8): Alfa midió en los mosaicos del minimapa del juego instalado dónde…
 - `Datos.lua` — geometría del mapa continuo
 - `Descubrir.lua` — lo que te falta en tu zona (1.2.9)
 - `Destino.lua` — a dónde vas, en el mapa del juego y el minimapa (1.5.0)
@@ -577,7 +578,7 @@ Pruebas que lo usan (46): `prueba_154_naves.lua`, `prueba_155_mapa_vivo.lua`, `p
 - `Ventana.lua` — la ventana del mapa continuo
 - `VueloCerca.lua` — «Aquí cerca hay un vuelo que no conoces» 1.4.0 (diario, 99)
 
-### `src/Alfa_Nucleo/` — 53 archivos. 35.846 líneas
+### `src/Alfa_Nucleo/` — 54 archivos. 36.258 líneas
 Pruebas que lo usan (1): `prueba_121.lua`
 
 - `Aprende.lua` — Alfa aprende Forever (1.4.7): quién da y recibe cada misión, dónde están los PNJ y qué sueltan
@@ -591,6 +592,7 @@ Pruebas que lo usan (1): `prueba_121.lua`
 - `Eventos.lua` — eventos más baratos (1.3.5)
 - `Experiencia.lua` — una sola cuenta de experiencia por hora (1.5.7, P2)
 - `Faccion.lua` — la Horda y la Alianza, cada una por su lado (1.3.8)
+- `Guardado.lua` — el testigo de guardado y el guardián de lo guardado (1.5.8)
 - `Guia.lua` — la guía que sigues, leída del motor de guías propio (1.5.0)
 - `Informe.lua` — los datos técnicos del reporte (1.3.9)
 - `Kit/Anuncio.lua` — el anuncio animado (1.2.7; estilos y turnos, 1.3.7; la franja de cine, 1.4.0)
@@ -687,8 +689,8 @@ Pruebas que lo usan (28): `prueba_153_desuello.lua`, `prueba_154_caza.lua`, `pru
 
 - `BaseAlfa.lua` — los puntos de la base de nodos propia (1.4.7; 1.5.0 a pedido)
 
-### `src/Alfa_Rutas/` — 87 archivos. 40.510 líneas
-Pruebas que lo usan (81): `prueba_157_integracion.lua`, `prueba_157_jauria.lua`, `prueba_157_navegacion.lua`, `prueba_157_oficios.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
+### `src/Alfa_Rutas/` — 87 archivos. 40.595 líneas
+Pruebas que lo usan (84): `prueba_157_oficios.lua`, `prueba_158_caso_toxic.lua`, `prueba_158_destinos.lua`, `prueba_158_seguidor.lua`, `prueba_botones.lua`, `prueba_humedales.lua`, `prueba_letras.lua`, `prueba_rutas.lua` y más
 
 - `AlDia.lua` — «Ponerte al día» con una guía de nivel 1.5.6 (G2)
 - `AlSubir.lua` — las misiones que se abren al subir de nivel (1.4.2)
@@ -778,48 +780,61 @@ Pruebas que lo usan (81): `prueba_157_integracion.lua`, `prueba_157_jauria.lua`,
 - `Vuelo.lua` — vuelo listo 1.2.9
 - `Vuelta.lua` — «Vuelta a entregar» 1.2.8
 
-### `src/Alfa_Senderos_Este/` — 1 archivos. 195 líneas
+### `src/Alfa_Senderos_Este/` — 1 archivos. 215 líneas
 
 - `Mapa0_1.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 
-### `src/Alfa_Senderos_Este_2/` — 1 archivos. 213 líneas
+### `src/Alfa_Senderos_Este_2/` — 1 archivos. 193 líneas
 
 - `Mapa0_2.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 
-### `src/Alfa_Senderos_Este_3/` — 1 archivos. 142 líneas
+### `src/Alfa_Senderos_Este_3/` — 1 archivos. 163 líneas
 
 - `Mapa0_3.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 
-### `src/Alfa_Senderos_Este_4/` — 1 archivos. 210 líneas
+### `src/Alfa_Senderos_Este_4/` — 1 archivos. 189 líneas
 
 - `Mapa0_4.lua` — el mapa a pie de Alfa (mapa 0). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+
+### `src/Alfa_Senderos_Este_Puertas/` — 1 archivos. 742 líneas
+
+- `Puertas0.lua` — el grafo de puertas del mapa a pie (mapa 0). Lo arma tools/senderos.py empacar (tools/senderos_puertas.py) desde los pedazos del mapa a pie. No se edita a…
 
 ### `src/Alfa_Senderos_Kalimdor/` — 1 archivos. 333 líneas
 
 - `Mapa1_1.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 
-### `src/Alfa_Senderos_Kalimdor_2/` — 1 archivos. 123 líneas
+### `src/Alfa_Senderos_Kalimdor_2/` — 1 archivos. 146 líneas
 
 - `Mapa1_2.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 
-### `src/Alfa_Senderos_Kalimdor_3/` — 1 archivos. 176 líneas
+### `src/Alfa_Senderos_Kalimdor_3/` — 1 archivos. 175 líneas
 
 - `Mapa1_3.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 
-### `src/Alfa_Senderos_Kalimdor_4/` — 1 archivos. 134 líneas
+### `src/Alfa_Senderos_Kalimdor_4/` — 1 archivos. 132 líneas
 
 - `Mapa1_4.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 
-### `src/Alfa_Senderos_Kalimdor_5/` — 1 archivos. 252 líneas
+### `src/Alfa_Senderos_Kalimdor_5/` — 1 archivos. 232 líneas
 
 - `Mapa1_5.lua` — el mapa a pie de Alfa (mapa 1). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
+
+### `src/Alfa_Senderos_Kalimdor_Puertas/` — 1 archivos. 994 líneas
+
+- `Puertas1.lua` — el grafo de puertas del mapa a pie (mapa 1). Lo arma tools/senderos.py empacar (tools/senderos_puertas.py) desde los pedazos del mapa a pie. No se edita a…
 
 ### `src/Alfa_Senderos_Zephras/` — 1 archivos. 34 líneas
 
 - `Mapa2991_1.lua` — el mapa a pie de Alfa (mapa 2991). Lo arma tools/senderos.py desde el terreno del juego instalado (alturas, agua, edificios y objetos con los que choca tu…
 
-### `src/Alfa_Viajes/` — 8 archivos. 4.348 líneas
+### `src/Alfa_Senderos_Zephras_Puertas/` — 1 archivos. 34 líneas
 
+- `Puertas2991.lua` — el grafo de puertas del mapa a pie (mapa 2991). Lo arma tools/senderos.py empacar (tools/senderos_puertas.py) desde los pedazos del mapa a pie. No se edita…
+
+### `src/Alfa_Viajes/` — 9 archivos. 4.834 líneas
+
+- `Andar.lua` — armado por tools/andar.py (1.5.8) con el mapa a pie de Alfa (Senderos, del terreno del juego instalado; su pendiente y lo que no se pisa usan VMaNGOS y…
 - `Caminos.lua` — armado por tools/viajes.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da…
 - `Elevadores.lua` — armado por tools/viajes.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da…
 - `Hechizos.lua` — armado por tools/viajes.py desde VMaNGOS (GPL-2.0 o posterior) y CMaNGOS Classic-DB (); ver LEEME.md. No se edita a mano. Solo números: los nombres los da…
@@ -858,7 +873,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `Reemplazos.lua` — qué ventanas y avisos del motor toma Alfa
 
-### `motor/Alfa/Interfaz/` — 5 archivos. 990 líneas
+### `motor/Alfa/Interfaz/` — 5 archivos. 1.016 líneas
 
 - `Textos.lua` — Textos de la interfaz propia del motor
 - `TextosAjustes.lua` — Textos de la ventana de Alfa y de la interfaz de la guía (1.5.0, oleada 3). Mismo formato que Textos.lua: la clave es el texto en español y aquí va su…
@@ -870,7 +885,7 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 
 - `MinimapButton.lua` — el lobo del minimapa
 
-### `motor/Alfa/Nav/` — 2 archivos. 3.821 líneas
+### `motor/Alfa/Nav/` — 2 archivos. 3.865 líneas
 
 - `Alerts.lua` — los avisos de transporte (1.5.0, escrito de cero)
 - `Arrow.lua` — la flecha que te lleva (motor/Alfa/Nav/Arrow.lua)
@@ -896,14 +911,18 @@ Pruebas que lo usan (6): `prueba_132_hoy.lua`, `prueba_137_oficios.lua`, `prueba
 - `Options.lua` — La ventana principal de Alfa (docs/INTERFAZ.md). Basada en la ventana de opciones de Polestar (, The Polestar authors); reescrita por Arriba, en el armazon…
 - `Teclas.lua` — los atajos de teclado del addon Alfa
 
-### `motor/Alfa/Viaje/` — 12 archivos. 6.457 líneas
+### `motor/Alfa/Viaje/` — 16 archivos. 10.010 líneas
 
 - `Aprende.lua` — lo que Alfa aprende del juego al viajar (1.4.9)
+- `Buscador.lua` — el buscador de caminos a pie (1.5.8)
 - `Comando.lua` — /alfa viaje (1.4.9)
 - `Datos.lua` — la red de viaje propia (1.4.9)
 - `Fabrica.lua` — los valores de fábrica de la flecha, la ruta y el mapa (1.5.0)
+- `Piso.lua` — tu piso en el mapa a pie, seguido por continuidad (1.5.8)
 - `Puentes.lua` — el destino de la flecha, también en TomTom y en el punto del juego (1.5.0)
+- `Puertas.lua` — las puertas entre pedazos del mapa a pie (1.5.8)
 - `Ruta.lua` — el buscador de rutas propio (1.4.9)
+- `Seguidor.lua` — el seguidor de la flecha (1.5.8)
 - `Seguir.lua` — la ruta que sigue la flecha (1.4.9, paquete E)
 - `Senderos.lua` — Senderos, el mapa a pie de Alfa (1.5.0)
 - `SenderosPartes.lua` — las franjas del mapa a pie (1.5.7)

@@ -1,0 +1,13 @@
+{
+  "A pie, %s (%s)": "Zu Fuß, %s (%s)",
+  "lo que camina la flecha": "was der Pfeil läuft",
+  "medido en el mapa a pie": "auf der Wanderkarte gemessen",
+  "en línea recta, estimado": "Luftlinie, geschätzt",
+  "no se une a pie": "zu Fuß nicht verbunden",
+  "Vuelos medidos: %d. Al bajar del grifo (%d veces), el juego aún decía «en vuelo» %d veces (a los 2 s: %d).": "Gemessene Flüge: %d. Bei der Landung (%d Mal) sagte das Spiel noch %d Mal „im Flug“ (nach 2 s: %d).",
+  "Viajes": "Reisen",
+  "Alfa anota tus vuelos": "Alfa merkt sich deine Flüge",
+  "1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.": "1. Flieg von einem Flugmeister zu einem anderen.\n2. Schreib nach der Landung /alfa viaje.\nEs klappt, wenn: „Gemessene Flüge“ um eins steigt und der Flugtimer beim nächsten Mal diese Zeit zeigt.",
+  "La ruta cuenta lo que de verdad caminas": "Die Route zählt, was du wirklich läufst",
+  "1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo».": "1. Setz in Theramore den Pfeil auf Gadgetzan (Dirge, den Kochlehrer).\n2. Schreib /alfa viaje.\nEs klappt, wenn: der Fußweg „auf der Wanderkarte gemessen“ oder „was der Pfeil läuft“ sagt, mit derselben Zeit wie der Pfeil (nicht „10 min“), und der Pfeil bei der Ankunft in Gadgetzan nicht „Feindliche Siedlung“ meldet."
+}

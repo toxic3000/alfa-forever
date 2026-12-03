@@ -1,0 +1,11 @@
+{
+ "ya lo sabes": "você já sabe",
+ "puedes aprenderlo": "você pode aprender",
+ "aún no": "ainda não",
+ "%s (%s, pide %d)": "%s (%s, pede %d)",
+ "Instructor %d: enseña %s.": "Instrutor %d: ensina %s.",
+ "Instructor %d: no enseña ningún rango de oficio, solo recetas.": "Instrutor %d: não ensina nenhum nível de profissão, só receitas.",
+ "Abre la lista de un instructor de oficio y escribe /alfa datos instructor otra vez.": "Abra a lista de um instrutor de profissão e digite /alfa datos instructor de novo.",
+ "¿Quién enseña Cocina Artesano en Forever?": "Quem ensina Culinária Artesão em Forever?",
+ "1. Con Cocina en 225, habla con el instructor de Cocina de tu capital y abre su lista (con sus filtros en «todo»).\n2. Escribe /alfa datos instructor.\nFunciona si: dice qué rangos enseña. Si alguno pide 200 o más de Cocina, Forever lo cambió: avísale a Toxic, la guía no tendría que mandarte con Dirge a Gadgetzan.": "1. Com Culinária em 225, fale com o instrutor de Culinária da sua capital e abra a lista dele (com os filtros em \"tudo\").\n2. Digite /alfa datos instructor.\nFunciona se: diz quais níveis ele ensina. Se algum pedir 200 ou mais de Culinária, Forever mudou isso: avise o Toxic, o guia não deveria te mandar até o Dirge em Gadgetzan."
+}

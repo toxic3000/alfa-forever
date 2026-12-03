@@ -92,8 +92,42 @@ def main_una() -> int:
             if src[:3] == bytes([0xEF, 0xBB, 0xBF]):
                 src = src[3:]
             load(str(f.relative_to(DIST)), src, name, ns)
+        # 1.5.8 (banco, analisis-guardado.md C): como el juego, las variables guardadas de ESTE addon
+        # llegan después de sus archivos y antes de su ADDON_LOADED.
+        if pendientes[0] is not None:
+            poner_guardadas(name)
         FIRE_EVENT("ADDON_LOADED", name)
         return True
+
+    # 1.5.8 (banco): las variables guardadas como el juego. pendientes[0] = lo leído de BANCO_GUARDADAS
+    # (sin tocar _G); nacidas = las que un archivo creó mientras cargaba su addon (con su traza).
+    pendientes = [None]
+    nacidas = {}
+    # Una variable guardada que un archivo crea mientras carga y que el juego luego reemplaza por lo
+    # guardado: lo que se escribió en la de antes se pierde. Aceptadas (con razón):
+    NACEN_ACEPTADAS = {
+        # Arrow.PL.poner() lee nav.placasPos al cargar (motor/Alfa/Nav/Arrow.lua) y la base hace una
+        # AlfaDB provisional (Base/Ajustes.lua); B.EsLaHecha la distingue y Arrow:OnSettings la vuelve a leer.
+        "AlfaDB": "la AlfaDB provisional de Base/Ajustes.lua (solo lectura, B.EsLaHecha)",
+    }
+
+    def poner_guardadas(name):
+        meta = META[name]
+        for campo in ("SavedVariables", "SavedVariablesPerCharacter"):
+            for n in str((meta[campo] if meta else None) or "").split(","):
+                n = n.strip()
+                if not n:
+                    continue
+                antes = lua_rawget(g, n)
+                if antes is not None and n in nacidas and n not in NACEN_ACEPTADAS:
+                    print("ERROR GUARDADA NACE: %s nace mientras cargan los archivos de %s y el juego la reemplaza por "
+                          "lo guardado (lo que se escriba en la de antes se pierde): %s" % (n, name, nacidas[n][:600]))
+                v = pendientes[0][n]
+                if v is not None:
+                    lua_rawset(g, n, v)
+
+    lua_rawget = lua.eval("rawget")
+    lua_rawset = lua.eval("rawset")
 
     g.PY_LOAD_ADDON = load_addon
 
@@ -129,11 +163,50 @@ def main_una() -> int:
 
     g.PY_ADDON_FILES = addon_files
     # Variables guardadas entre dos corridas (prueba_ajustes.lua, 1.1.9): con
-    # BANCO_GUARDADAS, se cargan antes de los addons, como hace el juego, y se
-    # escriben al final, como al salir o con /reload.
+    # BANCO_GUARDADAS, se cargan y se escriben al final, como al salir o con /reload.
+    # 1.5.8 (banco, analisis-guardado.md C): como el juego, las de cada addon llegan después de
+    # SUS archivos y antes de su ADDON_LOADED (antes: todas antes de cargar nada). Una variable
+    # guardada que nace mientras cargan los archivos sale como ERROR GUARDADA NACE (salvo las
+    # aceptadas). BANCO_GUARDADAS_ANTES=1: el orden de antes (para comparar).
     guardadas = os.environ.get("BANCO_GUARDADAS")
+    nombres_guardados = []
+    for name in ADDONS:
+        meta = META[name]
+        for campo in ("SavedVariables", "SavedVariablesPerCharacter"):
+            for n in str((meta[campo] if meta else None) or "").split(","):
+                if n.strip():
+                    nombres_guardados.append(n.strip())
     if guardadas and pathlib.Path(guardadas).exists():
+        # (el archivo se corre en el juego simulado, como siempre: casos137c mete ahí código que corre antes
+        # de los addons, BANCO_CASO y sus ganchos; luego las variables guardadas se apartan hasta su addon)
         named(pathlib.Path(guardadas).read_text(encoding="utf-8"), "guardadas.lua")
+        if os.environ.get("BANCO_GUARDADAS_ANTES") in (None, "", "0"):
+            pend = lua.table()
+            for n in nombres_guardados:
+                v = lua_rawget(g, n)
+                if v is not None:
+                    pend[n] = v
+                    lua_rawset(g, n, None)
+            pendientes[0] = pend
+    if pendientes[0] is not None:
+        # (quién crea una variable guardada mientras cargan los archivos: su traza)
+        mira = lua.table()
+        for n in nombres_guardados:
+            mira[n] = True
+        anotar_nacida = lambda n, traza: nacidas.__setitem__(str(n), str(traza))
+        lua.eval('''function(mira, anotar)
+          local mt = getmetatable(_G) or {}
+          local previo = mt.__newindex
+          mt.__newindex = function(t, k, v)
+            if mira[k] then
+              mira[k] = nil
+              anotar(k, (debug.traceback("", 2):gsub("\\n%s*", " | ")))
+            end
+            if previo then return previo(t, k, v) end
+            rawset(t, k, v)
+          end
+          setmetatable(_G, mt)
+        end''')(mira, anotar_nacida)
     for name in ADDONS:
         load_addon(name)
     # 1.5.0 (oleada 3, D): sin Polestar en el build, las escenas viejas encuentran su «Alfa» en lo propio.
@@ -174,20 +247,37 @@ def main_una() -> int:
                 for n in str((meta[campo] if meta else None) or "").split(","):
                     if n.strip():
                         nombres.append(n.strip())
+        # 1.5.8 (banco, analisis-guardado.md B): lo que el juego no puede guardar (una función, un
+        # marco o un valor secreto (userdata), un ciclo, una clave que no es texto ni número, NaN o
+        # infinito) ya no se tira callado: sale como ERROR GUARDADO NO SERIALIZABLE con su ruta.
         volcar = lua.eval('''function(nombres)
-          local out, visto = {}, {}
-          local function val(v, sangria)
+          local out, visto, malos = {}, {}, {}
+          local function mal(ruta, que) if #malos < 40 then malos[#malos + 1] = ruta .. " (" .. que .. ")" end end
+          local function val(v, sangria, ruta)
             local t = type(v)
             if t == "string" then return string.format("%q", v) end
-            if t == "number" or t == "boolean" then return tostring(v) end
-            if t ~= "table" or visto[v] then return "nil" end
+            if t == "boolean" then return tostring(v) end
+            if t == "number" then
+              if v ~= v or v == math.huge or v == -math.huge then mal(ruta, "número " .. tostring(v)) return "nil" end
+              return tostring(v)
+            end
+            if t ~= "table" then mal(ruta, t) return "nil" end
+            if visto[v] then mal(ruta, "ciclo") return "nil" end
             visto[v] = true
             local partes = {}
             for k, x in pairs(v) do
               local tk = type(k)
-              if (tk == "string" or tk == "number") and type(x) ~= "function" and type(x) ~= "userdata" then
-                local clave = tk == "string" and string.format("[%q]", k) or ("[" .. tostring(k) .. "]")
-                partes[#partes + 1] = sangria .. "  " .. clave .. " = " .. val(x, sangria .. "  ") .. ","
+              local sub = ruta .. "." .. tostring(k)
+              if tk == "string" or (tk == "number" and k == k and k ~= math.huge and k ~= -math.huge) then
+                local tx = type(x)
+                if tx == "function" or tx == "userdata" or tx == "thread" then
+                  mal(sub, tx)
+                else
+                  local clave = tk == "string" and string.format("[%q]", k) or ("[" .. tostring(k) .. "]")
+                  partes[#partes + 1] = sangria .. "  " .. clave .. " = " .. val(x, sangria .. "  ", sub) .. ","
+                end
+              else
+                mal(sub, "clave " .. tk)
               end
             end
             visto[v] = nil
@@ -195,14 +285,17 @@ def main_una() -> int:
           end
           for i = 1, #nombres do
             local n = nombres[i]
-            if rawget(_G, n) ~= nil then out[#out + 1] = n .. " = " .. val(rawget(_G, n), "") end
+            if rawget(_G, n) ~= nil then out[#out + 1] = n .. " = " .. val(rawget(_G, n), "", n) end
           end
-          return table.concat(out, "\\n")
+          return table.concat(out, "\\n"), malos
         end''')
         tabla = lua.table()
         for i, n in enumerate(nombres, 1):
             tabla[i] = n
-        pathlib.Path(guardadas).write_text(volcar(tabla), encoding="utf-8")
+        texto, malos = volcar(tabla)
+        pathlib.Path(guardadas).write_text(texto, encoding="utf-8")
+        for i in range(1, len(malos) + 1):
+            print("ERROR GUARDADO NO SERIALIZABLE %s" % malos[i])
     snaps = g.SNAPSHOTS
     if snaps:
         sys.path.insert(0, str(HERE))

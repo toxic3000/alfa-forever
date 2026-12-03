@@ -7,9 +7,15 @@
 	<Script file="Datos.lua"/>
 	<Script file="SenderosPartes.lua"/>
 	<Script file="Senderos.lua"/>
+	<!-- 1.5.8 (buscador): las puertas entre pedazos, tu piso y el buscador (una búsqueda por destino) -->
+	<Script file="Puertas.lua"/>
+	<Script file="Piso.lua"/>
+	<Script file="Buscador.lua"/>
 	<Script file="Ruta.lua"/>
 	<Script file="Aprende.lua"/>
 	<Script file="Velocidad.lua"/>
+	<!-- 1.5.8 (seguidor): cómo sigue la flecha un camino (proyección, mira, vista) -->
+	<Script file="Seguidor.lua"/>
 	<Script file="Seguir.lua"/>
 	<Script file="Comando.lua"/>
 </Ui>

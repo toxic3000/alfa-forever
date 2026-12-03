@@ -28,7 +28,16 @@ local QUE = {
 	piedra = "Con la piedra de hogar", hechizo = "Con tu hechizo de viaje", aprendido = "Por donde ya viajaste",
 }
 
+-- 1.5.8 (planificador): de dónde salen las yardas de una caminata del plan (Ruta.lua, t.medida).
+local MEDIDA = {
+	medido = "lo que camina la flecha", flecha = "lo que camina la flecha", rapido = "medido en el mapa a pie",
+	tabla = "medido en el mapa a pie", recta = "en línea recta, estimado", sinCamino = "no se une a pie",
+}
+
 function P.Describir(t)
+	if t.tipo == "pie" and MEDIDA[t.medida] then
+		return format(T("A pie, %s (%s)"), V.Distancia(t.yardas or 0), T(MEDIDA[t.medida]))
+	end
 	if t.tipo == "pie" then return format(T("A pie, %s"), V.Distancia(t.yardas or 0)) end
 	if t.tipo == "vuelo" then return format(T("En vuelo, %d escalas"), t.nodos and (#t.nodos - 1) or 1) end
 	return T(QUE[t.tipo] or "En barco")
@@ -57,7 +66,31 @@ B.Comando("viaje", function()
 	else
 		B.Escribir(T("Camino a pie: derecho, mientras se calcula."))
 	end
+	P.EscribirVuelos()
 end, T("La ruta de Alfa hasta el destino de la flecha y lo que costó calcularla"))
+
+-- 1.5.8 (planificador): tus vuelos anotados y la sonda del aterrizaje (Aprende.lua), para revisar
+-- en el juego que Alfa sí aprende cada vuelo (en la 1.5.7 nunca aprendió ninguno).
+function P.EscribirVuelos()
+	local d = P.Cuenta and P.Cuenta()
+	local n = 0
+	for _ in pairs(d and d.vuelos or {}) do n = n + 1 end
+	local s = P.Sonda and P.Sonda() or {}
+	B.Escribir(format(T("Vuelos medidos: %d. Al bajar del grifo (%d veces), el juego aún decía «en vuelo» %d veces (a los 2 s: %d)."),
+		n, tonumber(s.aterrizajes) or 0, tonumber(s.alEvento) or 0, tonumber(s.dos) or 0))
+end
+
+-- Lo que Toxic revisa en el juego (/alfa confirmar): el Núcleo carga después del motor.
+B.AlConectar(function()
+	local N = rawget(_G, "AlfaNucleo")
+	if not (type(N) == "table" and type(N.Confirmar) == "function") then return end
+	pcall(N.Confirmar, "rutas", {
+		{ id = "vuelosAnotados", area = T("Viajes"), titulo = T("Alfa anota tus vuelos"),
+			texto = T("1. Vuela de un maestro de vuelo a otro.\n2. Al bajar, escribe /alfa viaje.\nFunciona si: «Vuelos medidos» sube en uno y el cronómetro de vuelo dice ese tiempo la próxima vez.") },
+		{ id = "caminataDeVerdad", area = T("Viajes"), titulo = T("La ruta cuenta lo que de verdad caminas"),
+			texto = T("1. En Theramore, pon la flecha en Gadgetzan (Dirge Hojágil, el de Cocina).\n2. Escribe /alfa viaje.\nFunciona si: el tramo a pie dice «medido en el mapa a pie» o «lo que camina la flecha», con el mismo tiempo que la flecha (no «10 min»), y llegando a Gadgetzan la flecha no avisa «Pueblo enemigo».") },
+	})
+end)
 
 ---------------------------------------------------------------------------
 -- 1.5.0: /alfa way y /alfa arrow, propios (los del motor se iban con él).

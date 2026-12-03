@@ -9,6 +9,10 @@
 --   NAV4  Hoy decía la recta (584 yd) y la flecha lo que queda por el camino (2494 yd).
 --   NAV11 cada quien contaba el tiempo a su manera (recta / 7, con o sin × 1,25).
 -- Con el código de antes falla en los pasos 1, 3, 4, 5, 6, 7, 8 y 9 (tools/falla_antes.py --ver).
+-- 1.5.8 (integración): NAV3 en el diseño nuevo: cuando el mapa a pie falla, la flecha va derecho con «sin
+-- camino a pie» (ya nunca la red de los bots, que en Elwynn mide más de 1,6 veces la recta) y vuelve a
+-- preguntar por las mismas señales: al moverte, al salir de un edificio, al cambiar de piso y tras un fallo
+-- de paso (Seguir.lua: reintentarFallo y senalFallo). El mapa a pie simulado es un V.PedirCamino falso.
 PRUEBA_AREA("1.5.5 la flecha que sigue y regresa")
 Alfa.Hidden = function() return false end
 PRUEBA_ENTRAR()
@@ -80,6 +84,37 @@ local function senderoFalso(c, x1, y1, x2, y2, out, alTerminar, z2, op)
 end
 local function cerca(x, y, p, r) return sqrt((x - p[1]) ^ 2 + (y - p[2]) ^ 2) <= r end
 
+-- 1.5.8 (integración): el seguidor ya no pregunta a V.Sendero sino a V.PedirCamino (una búsqueda por
+-- destino: docs/notas-1.5.8/buscador.md) y, cuando el mapa a pie falla, ya no sigue la red de los bots (que
+-- en Elwynn mide 1,6 veces la recta o más) sino que va DERECHO y lo dice («sin camino a pie»), y vuelve a
+-- preguntar cuando algo puede cambiar la respuesta. Este es el mismo mapa a pie simulado, como V.PedirCamino:
+-- falla donde diga `sen.falla` y si no da el camino con su rodeo; con `sen.recuerda`, lo que no tuvo camino
+-- se recuerda (preguntar otra vez desde ahí no es otra búsqueda) salvo que quien pregunta diga que algo
+-- cambió sin moverse (op.otraVez: saliste del edificio, cambiaste de piso, pasó el rato de un fallo de paso).
+-- Lo que la prueba cuida es lo mismo que en la 1.5.5 (NAV3): nunca quedarse con el respaldo todo el viaje,
+-- volver a preguntar al moverte, al salir, al cambiar de piso y tras un fallo de paso, y nunca en bucle.
+local function pedirFalso(c, x1, y1, x2, y2, op)
+  op = type(op) == "table" and op or {}
+  local function fallo(m)
+    return { estado = "fallo", motivo = m, version = 1, reintento = NOW, c = c, tx = x2, ty = y2, desde = { x = x1, y = y1 } }
+  end
+  if op.leer then return nil, "sinCache" end
+  local motivo = sen.falla and sen.falla(x1, y1)
+  if motivo and sen.recuerda and sen.fallo and not op.otraVez then return fallo(motivo) end
+  sen.busquedas = sen.busquedas + 1
+  if motivo then sen.fallo = true return fallo(motivo) end
+  local mx, my = (x1 + x2) / 2, (y1 + y2) / 2 + 200
+  local pts = { x1, y1, mx, my, x2, y2 }
+  local yd = sqrt((mx - x1) ^ 2 + (my - y1) ^ 2) + sqrt((x2 - mx) ^ 2 + (y2 - my) ^ 2)
+  return { estado = "listo", version = 1, pts = pts, yardas = yd, fino = 3, fuente = "senderos", c = c, tx = x2, ty = y2,
+    desde = { x = x1, y = y1 } }
+end
+-- La flecha va derecho porque el mapa a pie no tuvo camino («sin camino a pie»), nunca por la red de antes.
+local function derecho()
+  local g = V.CaminoFlecha and V.CaminoFlecha()
+  return S.camino == false and g ~= nil and g.fuente == "recta" and g.estado == "sinCamino"
+end
+
 local function limpio()
   if VP.OlvidarDestino then VP.OlvidarDestino() end
   S.legs, S.para, S.camino, S.llego, S.sucio, S.ci = nil, nil, nil, nil, false, 1
@@ -102,7 +137,7 @@ local function hacia(yd)
 end
 local function fuente() return S.camino and S.camino.fuente or tostring(S.camino) end
 local function conSenderos(fn)
-  CON(V, { Sendero = senderoFalso, SenderosPendiente = function() return false end }, fn)
+  CON(V, { Sendero = senderoFalso, PedirCamino = pedirFalso, SenderosPendiente = function() return false end }, fn)
 end
 
 ---------------------------------------------------------------------------
@@ -115,11 +150,11 @@ PASO("1. NAV3: el mapa a pie falla una vez y, al moverte, se vuelve a pedir y ga
     sen.falla = function(x, y) return cerca(x, y, salida, 50) and "sinCamino" or nil end
     V.Destino(1429, 50, 50, "La Abadía", { mundo = META })
     muestra() muestra()
-    REVISA(S.camino and S.camino.fuente == "red", "sin el mapa a pie la flecha no siguió la red de antes: " .. fuente())
+    REVISA(derecho(), "sin el mapa a pie la flecha no fue derecho con «sin camino a pie»: " .. fuente())
     REVISA(sen.busquedas == 1, "se buscó " .. sen.busquedas .. " veces antes de moverte (una basta)")
     -- 30 yd: poco; el mapa a pie no se vuelve a pedir
     hacia(30) muestra()
-    REVISA(sen.busquedas == 1 and fuente() == "red", format("a 30 yd ya se volvió a buscar (%d búsquedas, %s)", sen.busquedas, fuente()))
+    REVISA(sen.busquedas == 1 and derecho(), format("a 30 yd ya se volvió a buscar (%d búsquedas, %s)", sen.busquedas, fuente()))
     -- 70 yd: otra salida; se vuelve a pedir y el mapa a pie gana
     hacia(40) muestra() muestra()
     REVISA(fuente() == "senderos", "te moviste 70 yd y la flecha sigue por la red de antes: " .. fuente())
@@ -134,7 +169,7 @@ PASO("2. NAV3: sin búsquedas en bucle (lo que el mapa a pie ya sabe, el tiempo,
     sen.falla = function() return "lejos" end
     V.Destino(1429, 50, 50, "La Abadía", { mundo = META })
     muestra() muestra()
-    REVISA(fuente() == "red", "no tomó la red de antes con «lejos»: " .. fuente())
+    REVISA(derecho(), "con «lejos» la flecha no fue derecho con «sin camino a pie»: " .. fuente())
     for _ = 1, 60 do muestra(10) end
     REVISA(sen.busquedas == 1, "parado 10 min con «lejos» se buscó " .. sen.busquedas .. " veces")
     for _ = 1, 20 do hacia(10) muestra(2) end
@@ -167,10 +202,10 @@ PASO("3. NAV3: al salir de un edificio o cambiar de piso se vuelve a pedir", fun
     sen.falla = function() return adentro and "sinCamino" or nil end
     V.Destino(1429, 50, 50, "La Abadía", { mundo = META })
     muestra() muestra()
-    REVISA(fuente() == "red", "bajo techo, sin camino, no tomó la red de antes: " .. fuente())
+    REVISA(derecho(), "bajo techo, sin camino, la flecha no fue derecho con «sin camino a pie»: " .. fuente())
     adentro = false
     muestra() muestra()
-    REVISA(fuente() == "senderos", "saliste del edificio y la flecha sigue por la red de antes: " .. fuente())
+    REVISA(fuente() == "senderos", "saliste del edificio y la flecha sigue sin camino: " .. fuente())
   end)
   limpio()
   yo.wx, yo.wy = -9465, 16.8
@@ -179,10 +214,10 @@ PASO("3. NAV3: al salir de un edificio o cambiar de piso se vuelve a pedir", fun
     sen.falla = function() return (yo.z or 0) < 80 and "sinCamino" or nil end
     V.Destino(1429, 50, 50, "La Abadía", { mundo = META })
     muestra() muestra()
-    REVISA(fuente() == "red", "desde el piso de abajo, sin camino, no tomó la red de antes: " .. fuente())
+    REVISA(derecho(), "desde el piso de abajo, sin camino, la flecha no fue derecho con «sin camino a pie»: " .. fuente())
     yo.z = 103
     muestra() muestra()
-    REVISA(fuente() == "senderos", "subiste al piso de arriba y la flecha sigue por la red de antes: " .. fuente())
+    REVISA(fuente() == "senderos", "subiste al piso de arriba y la flecha sigue sin camino: " .. fuente())
   end)
 end)
 
@@ -194,9 +229,9 @@ PASO("4. NAV3: un fallo de paso se vuelve a pedir a los pocos segundos, sin move
     sen.recuerda = false
     V.Destino(1429, 50, 50, "La Abadía", { mundo = META })
     muestra() muestra()
-    REVISA(fuente() == "red", "con un error del mapa a pie no tomó la red de antes: " .. fuente())
+    REVISA(derecho(), "con un error del mapa a pie la flecha no fue derecho con «sin camino a pie»: " .. fuente())
     for _ = 1, 8 do muestra(4) end
-    REVISA(fuente() == "senderos", "pasados 30 s la flecha sigue por la red de antes tras un fallo de paso: " .. fuente())
+    REVISA(fuente() == "senderos", "pasados 30 s la flecha sigue sin camino tras un fallo de paso: " .. fuente())
     REVISA(V.CaminoDeLaFlecha and V.CaminoDeLaFlecha() == "senderos", "/alfa viaje no sabe por dónde camina la flecha")
   end)
 end)
@@ -344,8 +379,12 @@ PASO("8. NAV4: Hoy dice la misma distancia que la flecha (por el camino, no la r
     Arrow:OnTarget(nil)
   end)
   -- Sin camino medido (derecho), parado: la flecha cuenta la recta × 1,25, como la ficha y el rastreador.
+  -- (1.5.8, integración: derecho de verdad = «Caminar por caminos de verdad» apagado; antes se quitaba
+  -- V.Camino, que el seguidor ya no usa, y mientras busca el tiempo sale de la caminata del plan)
   limpio()
   yo.wx, yo.wy = -9465, 16.8
+  local rutear0 = B.Ajuste("nav.navRouting")
+  B.PonerAjuste("nav.navRouting", false)
   CON(V, { Camino = function() return nil, "prueba" end }, function()
     local t = V.Destino(1429, 50, 50, "La Abadía", { mundo = META })
     Arrow:OnTarget(t)
@@ -372,6 +411,7 @@ PASO("8. NAV4: Hoy dice la misma distancia que la flecha (por el camino, no la r
     V.Soltar()
     Arrow:OnTarget(nil)
   end)
+  B.PonerAjuste("nav.navRouting", rutear0 ~= false)
   yo.wx, yo.wy = -9465, 16.8
 end)
 

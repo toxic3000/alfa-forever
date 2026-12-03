@@ -7,7 +7,10 @@
 --     las bases no traen (de Forever) se anota con su lugar y su nombre, y las
 --     escalas de cada ruta que enseña el mapa (TaxiGetNodeSlot) dan sus vuelos;
 --   * cuánto dura cada vuelo: al despegar (TakeTaxiNode) y al aterrizar cerca
---     del destino (PLAYER_CONTROL_GAINED); sobrevive a un /reload en el aire;
+--     del destino (PLAYER_CONTROL_GAINED; 1.5.8: mirando otra vez hasta que el
+--     juego deja de decir «en el grifo», y con el FLIGHT_ENDED del cronómetro);
+--     sobrevive a un /reload en el aire. Una sola cuenta: el cronómetro de
+--     Comodidades (VueloReloj.lua) anota aquí también (V.Anotar, una vez por vuelo);
 --   * cuándo sale cada barco y cuánto tarda: la última vez que estuviste parado
 --     en su muelle antes de irte con él es su salida, y lo que tardaste en
 --     llegar al otro muelle, su viaje (con eso la espera ya no es la mitad del
@@ -268,6 +271,11 @@ local function promedio(viejo, nuevo)
 	return { s = floor((viejo.s * n + nuevo) / (n + 1) * 10 + 0.5) / 10, n = n + 1 }
 end
 
+-- 1.5.8 (planificador): una sola cuenta de vuelos. El aterrizaje lo ven dos: la red de viaje (aquí,
+-- PLAYER_CONTROL_GAINED y FLIGHT_ENDED) y el cronómetro de Comodidades (VueloReloj.lua, que también
+-- anota aquí); el mismo vuelo visto por los dos en UNO_SOLO segundos cuenta una vez.
+local UNO_SOLO = 90
+local ultimoVuelo = { k = nil, en = -1e9 }
 function V.Anotar(tipo, datos, deOtro)
 	local d = cuenta()
 	if not (d and type(datos) == "table") then return false end
@@ -277,6 +285,12 @@ function V.Anotar(tipo, datos, deOtro)
 		local k = a .. ":" .. b
 		-- Lo de otro no pisa lo tuyo: solo llena lo que no sabes.
 		if deOtro and d.vuelos[k] then return false end
+		if not deOtro and not datos.migrado then
+			if ultimoVuelo.k == k and P.Ahora() - ultimoVuelo.en < UNO_SOLO then return true end
+			ultimoVuelo.k, ultimoVuelo.en = k, P.Ahora()
+			local sd = P.Sonda()
+			if sd then sd.aprendidos = (tonumber(sd.aprendidos) or 0) + 1 end
+		end
 		d.vuelos[k] = promedio(d.vuelos[k], s)
 		cambio()
 		return true
@@ -518,22 +532,90 @@ local function alAterrizarGuion()
 end
 P.AlAterrizarGuion = alAterrizarGuion
 
-local function alAterrizar()
-	alAterrizarGuion()
+-- 1.5.8 (planificador): Alfa nunca aprendía un vuelo en el juego (AlfaDB.alfaViaje.vuelos vacío
+-- mientras el cronómetro midió 51; enVuelo sin cerrar en el WTF de Toxic). Al llegar
+-- PLAYER_CONTROL_GAINED, UnitOnTaxi aún dice que vas en el grifo, y esto se iba sin volver a
+-- mirar. Ahora vuelve a mirar cada REINTENTO s hasta REINTENTOS veces (15 s), y también al
+-- FLIGHT_ENDED del cronómetro (Alfa_Comodidades/VueloReloj.lua, que mira 5 veces por segundo).
+local REINTENTO, REINTENTOS = 0.5, 30
+local cadena = 0 -- (una sola espera a la vez: un evento nuevo empieza otra y la vieja se calla)
+local alAterrizar
+alAterrizar = function(intento, miCadena, bajo)
+	if intento == nil then
+		cadena = cadena + 1
+		miCadena = cadena
+		bajo = P.Servidor() -- (el momento del evento: ahí bajaste, aunque el juego tarde en decirlo)
+	elseif miCadena ~= cadena then
+		return
+	end
+	local Cl = P.Cl()
+	local arriba = Cl and Cl.EnVuelo and Cl.EnVuelo()
 	local d = personaje()
 	local v = d and d.enVuelo
+	if arriba and (guion or (type(v) == "table" and v.t0)) then
+		intento = (intento or 0) + 1
+		if intento <= REINTENTOS and B.Despues then
+			B.Despues(REINTENTO, function() alAterrizar(intento, miCadena, bajo) end)
+		end
+		return
+	end
+	alAterrizarGuion()
 	if type(v) ~= "table" or not v.t0 then return end
-	local Cl = P.Cl()
-	if Cl and Cl.EnVuelo and Cl.EnVuelo() then return end -- sigue en el aire
 	d.enVuelo = nil
-	local s = P.Servidor() - v.t0
+	local s = (bajo or P.Servidor()) - v.t0
 	local red = P.Red()
 	local nb = red and red.nodos[v.b]
 	local c, wx, wy = P.Mundo(nil)
 	local cerca = nb and c and P.Yardas(c, wx, wy, nb.c, nb.wx, nb.wy)
 	if cerca and cerca <= CERCA_NODO then V.Anotar("vuelo", { a = v.a, b = v.b, segundos = s }) end
 end
-P.AlTomar, P.AlAterrizar = alTomar, alAterrizar
+P.AlTomar, P.AlAterrizar = alTomar, function() return alAterrizar() end
+
+-- 1.5.8: la sonda del aterrizaje (para /alfa viaje y /alfa confirmar, solo leer): en cada
+-- PLAYER_CONTROL_GAINED con un vuelo en curso, si el juego aún decía «en el grifo» en ese instante,
+-- a los 0,5 s y a los 2 s; y cuántos vuelos anotó Alfa. AlfaDB.alfaViaje.sonda (de la cuenta).
+function P.Sonda()
+	local d = cuenta()
+	if not d then return nil end
+	if type(d.sonda) ~= "table" then d.sonda = {} end
+	return d.sonda
+end
+
+local function enElGrifo()
+	local f = rawget(_G, "UnitOnTaxi")
+	if type(f) ~= "function" then return nil end
+	local ok, v = pcall(f, "player")
+	if not ok or (v ~= nil and issecretvalue and issecretvalue(v)) then return nil end
+	return v and true or false
+end
+
+local function sondaAterrizar()
+	local d = personaje()
+	local v = d and d.enVuelo
+	if type(v) ~= "table" or not v.t0 then return end
+	local sd = P.Sonda()
+	if not sd then return end
+	sd.aterrizajes = (tonumber(sd.aterrizajes) or 0) + 1
+	if enElGrifo() then sd.alEvento = (tonumber(sd.alEvento) or 0) + 1 end
+	if B.Despues then
+		B.Despues(0.5, function() if enElGrifo() then sd.medio = (tonumber(sd.medio) or 0) + 1 end end)
+		B.Despues(2, function() if enElGrifo() then sd.dos = (tonumber(sd.dos) or 0) + 1 end end)
+	end
+end
+
+-- Al entrar: un vuelo en curso que ya no está en el aire (saliste del juego volando, o pediste
+-- el vuelo y nunca despegaste) no se puede medir: se cierra. Uno en el aire (un /reload volando) sigue.
+function P.CerrarVueloViejo()
+	local d = personaje()
+	local v = d and d.enVuelo
+	if type(v) ~= "table" then return false end
+	local Cl = P.Cl()
+	if Cl and Cl.EnVuelo and Cl.EnVuelo() and v.t0 and P.Servidor() - v.t0 <= VUELO_MAX then return false end
+	d.enVuelo = nil
+	local sd = P.Sonda()
+	if sd then sd.cerrados = (tonumber(sd.cerrados) or 0) + 1 end
+	return true
+end
 
 ---------------------------------------------------------------------------
 -- La piedra de hogar
@@ -943,7 +1025,12 @@ B.AlCargar(function()
 	personaje()
 	B.Evento("TAXIMAP_OPENED", function() leerMapaDeVuelo() end)
 	B.Evento("PLAYER_CONTROL_LOST", function() alPerderControl() end)
-	B.Evento("PLAYER_CONTROL_GAINED", function() alAterrizar() end)
+	B.Evento("PLAYER_CONTROL_GAINED", function()
+		sondaAterrizar()
+		alAterrizar()
+	end)
+	-- 1.5.8: el cronómetro de vuelo (VueloReloj.lua) sabe el momento justo en que bajaste
+	if B.Escuchar then B.Escuchar("FLIGHT_ENDED", function() alAterrizar() end) end
 	B.Evento("PLAYER_LEAVING_WORLD", function() alSalirDelMundo() end)
 	B.Evento("PLAYER_ENTERING_WORLD", function()
 		if B.Despues then B.Despues(1, alEntrarAlMundo) else alEntrarAlMundo() end
@@ -960,6 +1047,7 @@ B.AlConectar(function()
 	if B.Despues then
 		B.Despues(5, function()
 			P.HeredarDelMotor()
+			P.CerrarVueloViejo() -- (1.5.8)
 			if V.Listo() then
 				P.LeerMundo()
 				arrancarMuestras()

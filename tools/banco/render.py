@@ -240,6 +240,45 @@ def arte_terreno(tex: int, caja, tam):
     return img, cx0, cy0
 
 
+# 1.5.8 (bordes): con las vistas de los mosaicos del juego (fuentes/terreno/<fileID>.jpg, que deja
+# tools/bordes.py costa; fuera de git) el banco pinta el terreno de verdad, con su tono y su
+# máscara: así se ve la costa como en el juego. Sin ellas, arte_terreno (un suelo parejo).
+VISTAS_TERRENO = pathlib.Path(__file__).resolve().parents[2] / "fuentes" / "terreno"
+VISTAS = {}
+
+
+def arte_terreno_real(tex: int, caja, tam, e):
+    """-> (imagen RGBA, x, y) del mosaico con su vista real, recortado a la imagen, o None."""
+    if tex not in VISTAS:
+        ruta = VISTAS_TERRENO / f"{tex}.jpg"
+        VISTAS[tex] = Image.open(ruta).convert("RGB") if ruta.is_file() else None
+    img = VISTAS[tex]
+    x0, y0, x1, y1 = caja
+    if img is None or x1 - x0 <= 0 or y1 - y0 <= 0:
+        return None
+    cx0, cy0 = max(0, int(x0)), max(0, int(y0))
+    cx1, cy1 = min(tam[0], int(x1 + 0.999)), min(tam[1], int(y1 + 0.999))
+    if cx1 <= cx0 or cy1 <= cy0:
+        return None
+    tc = e.get("tc")
+    tc = list(tc.values()) if hasattr(tc, "values") else (list(tc) if tc else None)
+    l, r, t, b = (tc[0], tc[1], tc[2], tc[3]) if tc and len(tc) == 4 else (0, 1, 0, 1)
+    W, H = img.size
+
+    def u(x):  # (CLAMP: lo que cae medio texel fuera lee la orilla)
+        return min(max((l + (x - x0) / (x1 - x0) * (r - l)) * W, 0), W)
+
+    def v(y):
+        return min(max((t + (y - y0) / (y1 - y0) * (b - t)) * H, 0), H)
+
+    caja_src = (u(cx0), v(cy0), max(u(cx1), u(cx0) + 0.01), max(v(cy1), v(cy0) + 0.01))
+    arte = img.resize((cx1 - cx0, cy1 - cy0), Image.LANCZOS, box=caja_src)
+    cr, cg, cb = (max(0, min(1, e.get(k, 1))) for k in ("r", "g", "bb"))
+    if (cr, cg, cb) != (1, 1, 1):
+        arte = Image.merge("RGB", [c.point(lambda q, f=f: int(q * f)) for c, f in zip(arte.split(), (cr, cg, cb))])
+    return arte.convert("RGBA"), cx0, cy0
+
+
 MASCARAS = {}
 
 
@@ -418,7 +457,7 @@ def render(entries, rect, out_path, fonts_dir, scale=1.25):
                 pass
             elif tex.isdigit() and int(tex) in ids_terreno(dist):
                 # 1.5.0 (mapa): un mosaico del terreno (Alfa_Mundo/TerrenoDatos.lua), con su orilla
-                hecho = arte_terreno(int(tex), (x0, y0, x1, y1), base.size)
+                hecho = arte_terreno_real(int(tex), (x0, y0, x1, y1), base.size, e) or arte_terreno(int(tex), (x0, y0, x1, y1), base.size)
                 if hecho is not None:
                     arte, ax, ay = hecho
                     if e.get("mtex"):
