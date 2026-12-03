@@ -91,3 +91,6 @@ EnCurso.lua
 PaginaPlanes.lua
 Pagina.lua
 Contrato.lua
+Historias.lua
+Legado.lua
+Fiesta.lua

@@ -79,6 +79,10 @@ local DIARIO = {
 	{ kind = "toggle", key = ID .. ".brujula", label = L["Brújula dentro de la mazmorra"],
 		help = L["Una placa chica con el siguiente jefe, cuántos van, la sala en la que estás y hacia dónde queda. Un clic abre el mapa de la mazmorra. Se mueve con Acomodar."],
 		search = "compass, dungeon map, boss, brujula, mapa" },
+	-- 1.5.7 (P2, plano): la vuelta en la brújula (el valor de fábrica lo registra Brujula.lua)
+	{ kind = "toggle", key = ID .. ".brujulaVuelta", label = L["La vuelta en la brújula"],
+		help = L["Debajo del siguiente jefe: cuánto llevas, tu récord y tus misiones de la mazmorra."],
+		search = "compass, run, timer, record, quests, brujula, vuelta" },
 	{ kind = "toggle", key = ID .. ".mapaConM", label = L["La tecla del mapa abre el de la mazmorra"],
 		help = L["Dentro de una mazmorra, tu tecla del mapa (M) abre el mapa de Alfa con los jefes y el camino; Alt + esa tecla abre el del juego. Fuera de las mazmorras, todo como siempre."],
 		search = "world map key, M, dungeon map, tecla" },

@@ -258,7 +258,14 @@ function Nv.Barra(falta, xp, xpMax, nivel, meta)
 end
 
 -- 1.3.7: tu ritmo de experiencia por hora (1.5.0: el de Comodidades, AlfaComodidades.Experiencia), o nil.
+-- 1.5.7 (P2): el de N.Experiencia, la única cuenta (la misma de Hoy, la barra y /alfa xp).
 local function xpPorHora()
+	local X = N.Experiencia
+	if type(X) == "table" and type(X.Ritmo) == "function" then
+		local ok, r = pcall(X.Ritmo)
+		r = ok and M.num(r, 0) or 0
+		return r > 0 and r or nil
+	end
 	local C = rawget(_G, "AlfaComodidades")
 	if type(C) ~= "table" or type(C.Experiencia) ~= "function" then return nil end
 	local ok, st = pcall(C.Experiencia)

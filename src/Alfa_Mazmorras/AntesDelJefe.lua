@@ -188,12 +188,19 @@ function Aj.Macro(marca) return "/tm " .. tostring(marca) end
 -- (SecureTemplates.lua, SECURE_ACTIONS.raidtarget).
 function Aj.Seguro(marca) return { type = "raidtarget", unit = "target", marker = marca, action = "set" } end
 
+-- 1.5.7 (P7): una vez por vuelta (el primer jefe al que apuntas), no en cada jefe: los botones
+-- son los mismos. Se recuerda en la vuelta (Vuelta.lua: v.marcas), así un /reload no lo repite
+-- y la vuelta siguiente lo vuelve a ofrecer.
 function Aj.Marcas(key, jefe)
 	if N.Get(ID, "marcasJefe") == false or enCombate() or type(jefe) ~= "table" then return false end
 	if not Aj.TeToca() then return false end
-	local llave = tostring(key) .. ":" .. tostring(jefe.id or jefe.nombre)
-	if marcados[llave] then return false end
+	local Vu = M.Vuelta
+	local v = Vu and Vu.Abierta and Vu.Abierta(key) or nil
+	if v and v.marcas then return false end
+	local llave = v and "vuelta" or (tostring(key) .. ":" .. tostring(jefe.id or jefe.nombre))
+	if not v and marcados[llave] then return false end
 	marcados[llave] = true
+	if v then v.marcas = true end
 	local como = function() N.Imprimir(L["Para marcar: clic derecho en el retrato de tu objetivo y elige la marca."]) end
 	K.Aviso({ id = "mazmorras.marcas", icono = "ic-mazmorra", tono = "acento", duracion = 15, prioridad = 3, agrupar = false,
 		titulo = format(L["Marcas para %s"], type(jefe.nombre) == "string" and jefe.nombre or L["el jefe"]),

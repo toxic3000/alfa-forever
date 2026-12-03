@@ -10,6 +10,7 @@
 
 Textos.lua
 Datos.lua
+Vuelta.lua
 Avisos.lua
 Plan.lua
 Piezas.lua

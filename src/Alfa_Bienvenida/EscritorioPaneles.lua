@@ -1508,7 +1508,10 @@ Es.Registrar({ id = "mapaMazmorra", titulo = "Mapa de la mazmorra", icono = "ic-
 	pintar = function(p, c, w, h, tam)
 		local Mz = G("AlfaMazmorras")
 		local s = llamar(Mz, "LeerMapaDentro")
-		local abajo = p.botones:Poner({ { texto = L["Abrir el mapa"], alClic = function() llamar(Mz, "MapaDentro") end } }, w)
+		-- (1.5.7, plano H1: «Abrir el mapa» solo si hay un plano; si no, sus jefes)
+		local conPlano = type(s) == "table" and (s.arte ~= nil or s.propio ~= nil)
+		local abajo = p.botones:Poner({ conPlano and { texto = L["Abrir el mapa"], alClic = function() llamar(Mz, "MapaDentro") end }
+			or { texto = L["Ver sus jefes"], alClic = function() llamar(Mz, "VerJefes") end } }, w)
 		local alto = h - (abajo > 0 and abajo + ESP.s or 0)
 		if type(s) ~= "table" or not s.dentro then
 			if p.plano then p.plano:Hide() end
@@ -1520,7 +1523,8 @@ Es.Registrar({ id = "mapaMazmorra", titulo = "Mapa de la mazmorra", icono = "ic-
 		local partes = {}
 		local av = llamar(Mz, "AvanceDentro", s.key)
 		if av then partes[#partes + 1] = av end
-		if s.piso and s.pisos and #s.pisos > 1 and s.pisos[s.piso] then partes[#partes + 1] = format(L["Estás en: %s."], s.pisos[s.piso].nombre) end
+		-- (1.5.7: en el plano de Alfa, el piso solo si el juego dice dónde estás)
+		if s.piso and s.pisos and #s.pisos > 1 and s.pisos[s.piso] and (not s.propio or s.real) then partes[#partes + 1] = format(L["Estás en: %s."], s.pisos[s.piso].nombre) end
 		local hn = parrafo(p.Nota, c, 0, 0, w, 3, table.concat(partes, " "))
 		local y = hn + ESP.s
 		local pl = p.plano
@@ -1528,8 +1532,11 @@ Es.Registrar({ id = "mapaMazmorra", titulo = "Mapa de la mazmorra", icono = "ic-
 			pl:ClearAllPoints()
 			pl:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y)
 			pl:SetSize(w, alto - y)
-			if pl.mapaArte ~= s.ver then pl.mapaArte = s.ver pl.zoom, pl.ox, pl.oy = 1, 0, 0 pl:SetArte(s.arte) end
-			pl.px, pl.py = s.x, s.y
+			-- (1.5.7: el plano lee todo lo suyo, también la mazmorra: sin ella no salían sus jefes)
+			if pl.Ver then pl:Ver(s) else
+				if pl.mapaArte ~= s.ver then pl.mapaArte = s.ver pl.zoom, pl.ox, pl.oy = 1, 0, 0 pl:SetArte(s.arte) end
+				pl.px, pl.py = s.x, s.y
+			end
 			pl:Show()
 			pl:Colocar()
 		elseif pl then

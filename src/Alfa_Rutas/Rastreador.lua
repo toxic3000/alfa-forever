@@ -84,6 +84,30 @@ local function estadoPaso(k)
 	return v and v.estado or nil
 end
 
+-- 1.5.7 (integración): ¿hay otro paso que mirar hacia adelante (d = 1) o hacia atrás (d = -1)?
+-- Lo mismo que hace el motor al mirar (Motor.lua, mover: salta los que no aplican, «na»). Con una
+-- guía de otro (el banco) que no trae su total, sí (como antes).
+local function hayOtroPaso(d)
+	local g = rawget(_G, "AlfaGuia")
+	if not (g == nil or g == M.Guia) then return true end
+	local a, i = Gu.Actual(), Gu.Indice()
+	local total = a and tonumber(a.total)
+	if not (total and i) then return true end
+	local k = i + d
+	while k >= 1 and k <= total do
+		if estadoPaso(k) ~= "na" then return true end
+		k = k + d
+	end
+	return false
+end
+-- Un botón del pie prendido o apagado con su porqué (K.Boton lo trae; el de ícono, a mano).
+local function activoConPorque(b, on, porque)
+	if b.SetActivo then b:SetActivo(on, porque) return end
+	if on then b:Enable() else b:Disable() end
+	b:SetAlpha(on and 1 or 0.45)
+	if K.PorQueApagado then K.PorQueApagado(b, (not on) and porque or nil) end
+end
+
 local function datos() return N.Datos(M.ID) end
 
 -- 1.3.7: el nombre de una guía (o de su id), nunca vacío: «Seguir con »
@@ -2128,7 +2152,12 @@ function Rs.AvisoMazmorra()
 	if not m then return nil end
 	local partes = {}
 	if m.jefe and m.jefe.nombre then
-		partes[#partes + 1] = format(L["Siguiente jefe: %s (%d de %d)"], m.jefe.nombre, (m.jefe.vencidos or 0) + 1, m.jefe.total or 0)
+		-- 1.5.7 (vuelta; integración): jefe.n es su número en la mazmorra (no «vencidos + 1»:
+		-- con uno saltado, «4 de 7» era el jefe 5).
+		partes[#partes + 1] = format(L["Siguiente jefe: %s (%d de %d)"], m.jefe.nombre, tonumber(m.jefe.n) or ((m.jefe.vencidos or 0) + 1), m.jefe.total or 0)
+	elseif m.aprendiendo then
+		-- (una de Forever que Alfa aún aprende: lo que lleva, nunca «ya cayeron todos»)
+		partes[#partes + 1] = format(L["Alfa aprende sus jefes: llevas %d"], tonumber(m.vencidos) or 0)
 	end
 	if (m.faltan or 0) > 0 then partes[#partes + 1] = M.Plural(m.faltan, L["Te falta %d misión aquí"], L["Te faltan %d misiones aquí"]) end
 	if #partes == 0 then return nil end
@@ -3013,6 +3042,12 @@ local function pintarTodo()
 	-- Omitir salta el paso que se ve (Engine.Skip): en la vista previa no se
 	-- ofrece aquí (el detalle dice cuál omite).
 	if previa then ui.omitir:Hide() end
+	-- 1.5.7 (integración): «Ver el siguiente» y «‹» apagados, con su porqué, si no hay otro paso a
+	-- donde mirar (antes clicables y mudos en el último paso de la guía: lo vio prueba_botones).
+	if conPie then
+		activoConPorque(ui.siguiente, hayOtroPaso(1), L["Es el último paso de esta guía."])
+		activoConPorque(ui.anterior, hayOtroPaso(-1), L["Es el primer paso de esta guía."])
+	end
 	if conPie then
 		y = y + K.ESP.xs
 		ui.pieLinea:ClearAllPoints()

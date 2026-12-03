@@ -111,7 +111,8 @@ local oferta
 local tomadas = 0
 step("Ponte esto: el aviso del vigía del motor y Ponérmelo", function()
   check(Mj and Mj.Revisar, "falta Mejora.lua") if not Mj then return end
-  check(A.Get("bolsas.ponteEsto") == true, "bolsas.ponteEsto no viene prendido")
+  -- 1.5.7 (P3): un solo interruptor, qol.wearOffer (bolsas.ponteEsto se fue).
+  check(A.Get("qol.wearOffer") == true, "qol.wearOffer no viene prendido")
   AlfaBase.ComodidadesCedidas = true
   CQ.Oferta = function() return oferta end
   CQ.Ponerla = function() tomadas = tomadas + 1 oferta = nil end
@@ -168,7 +169,10 @@ step("Ponte esto: sin el vigía del motor, Alfa mira las bolsas", function()
   G.Activo = function() return true end
   G.EsMejora = function(link) if tostring(link):find("item:9003", 1, true) then return true, 10, 15 end return false end
   G.Comparar = function(link) return { ranura = 7, usable = true } end
-  A.Set("qol.wearOffer", false)
+  G.Info = function() return nil end -- (1.5.7: Comodidades sigue prendido y también la pregunta)
+  -- 1.5.7 (P3): «sin el vigía» es sin el módulo Comodidades (su Oferta); apagar
+  -- qol.wearOffer ya no lo es: apagado es apagado.
+  CQ.Oferta = nil
   RUN_TIMERS(2)
   avisos, puestos = {}, {}
   vaciar()
@@ -181,13 +185,12 @@ step("Ponte esto: sin el vigía del motor, Alfa mira las bolsas", function()
   if a and a.accion then a.accion.alClic() end
   check(#puestos == 1 and puestos[1][2] == 7, "Ponérmelo no llamó a EquipItemByName con su ranura")
   -- Apagado: nada.
-  A.Set("bolsas.ponteEsto", false)
+  A.Set("qol.wearOffer", false)
   RUN_TIMERS(1)
   avisos = {}
   poner(0, 4, 9003, 1, { hyperlink = "|cff1eff00|Hitem:9003::::::::|h[Calzas de cazador]|h|r", quality = 2 })
   bolsasCambian()
   check(not buscarAviso("Ponte esto"), "avisó con el ajuste apagado")
-  A.Set("bolsas.ponteEsto", true)
   A.Set("qol.wearOffer", true)
   AlfaNucleo.Equipo = G0
   CQ.Oferta, CQ.Ponerla, AlfaBase.ComodidadesCedidas = ofertaReal, ponerlaReal, cedidasReal

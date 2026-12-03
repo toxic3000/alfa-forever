@@ -31,7 +31,7 @@ local DORMIR = 0.4
 local pool = {}
 local usados = 0
 local cand = { n = 0, idx = {}, i = {}, wx = {}, wy = {} }
-local consulta = { version = -1 }
+local consulta = { version = -1, busqueda = 0 }
 local ultimo = {}
 local motor, vigia
 local quieto, acumulado = 0, 0
@@ -44,6 +44,30 @@ local function activo()
 	if not Minimap or not Minimap:IsVisible() then return false end
 	return not R.EnInstancia()
 end
+
+-- 1.5.7 (H7a): un tesoro que «Tesoros vistos» (N.Pines, rares.treasure) ya marca a menos de
+-- 30 yd no sale otra vez aquí (era el mismo cofre dos veces). La respuesta se guarda por
+-- candidato mientras no cambie la búsqueda ni esa capa (su versión y si se ve).
+local TESOROS = "recoleccion.tesoros"
+local cubre = { clave = nil }
+local function tesoroCubierto(j, c)
+	local idx, i = cand.idx[j], cand.i[j]
+	local gr = M.GRUPOS[idx.g[i]]
+	if not (gr and gr.tipo == "tesoros" and Pn and Pn.Cubre) then return false end
+	local otra = Pn.CUBRE and Pn.CUBRE[TESOROS]
+	local clave = otra and ((Pn.Version(otra) or 0) * 2 + (Pn.EsVisible(otra) and 1 or 0)) or -1
+	if cubre.clave ~= clave or cubre.cand ~= consulta.busqueda then
+		for k in pairs(cubre) do cubre[k] = nil end
+		cubre.clave, cubre.cand = clave, consulta.busqueda
+	end
+	local v = cubre[j]
+	if v == nil then
+		v = Pn.Cubre(TESOROS, c, cand.wx[j], cand.wy[j], "minimapa") and true or false
+		cubre[j] = v
+	end
+	return v
+end
+Mini.TesoroCubierto = tesoroCubierto -- (para las pruebas)
 
 local function alEntrar(self)
 	if not self.psIdx then return end
@@ -128,10 +152,14 @@ local function dibujar(forzar)
 		or alcance > q.alcance or alcance < q.alcance * 0.6 then
 		q.alcance = alcance
 		q.c, q.x, q.y, q.version = c, px, py, R.versionNodos
+		q.busqueda = q.busqueda + 1
 		R.Cercanos(c, px, py, alcance * 1.3, cand)
 	end
 	u.c, u.x, u.y, u.giro, u.radio, u.mitad, u.cuadrado, u.tam, u.version = c, px, py, giro, radio, mitad, cuadrado, tam, q.version
 	u.tramo = tramo
+	-- 1.5.7 (H7b): sin nada cerca (la última búsqueda no trajo nada) no hay qué reubicar:
+	-- el motor se duerme y el vigía (cada 0,5 s) busca otra vez al alejarte un cuarto del alcance.
+	if cand.n == 0 and usados == 0 then return false end
 	local limite = mitad - tam * 0.45
 	local limite2 = limite * limite
 	local Project = Pn.Proyectar
@@ -145,7 +173,7 @@ local function dibujar(forzar)
 		local x, y = Project(cand.wx[j] - px, cand.wy[j] - py, giro, radio, mitad, giro ~= nil, cuadrado, nil)
 		local dentro
 		if cuadrado then dentro = abs(x) <= limite and abs(y) <= limite else dentro = x * x + y * y <= limite2 end
-		if dentro then
+		if dentro and not tesoroCubierto(j, c) then
 			k = k + 1
 			local f = pin(k)
 			local idx, i = cand.idx[j], cand.i[j]
@@ -180,12 +208,17 @@ end
 
 local function despertar()
 	if R.dormido then return end -- 1.4.3 (plan 19): sin oficio de recolección, duerme
+	-- 1.5.7 (H7b): apagado (o sin minimapa a la vista) nada lo despierta; sin nada cerca en la
+	-- última búsqueda, tampoco moverse: el vigía mira cada 0,5 s si ya hay algo (y entonces sí).
+	if not activo() then return end
+	if cand.n == 0 and usados == 0 and consulta.version == R.versionNodos then return end
 	if motor and not motor:IsShown() then
 		quieto, acumulado = 0, 0
 		motor:Show()
 	end
 end
 Mini.Despertar = despertar
+Mini.Motor = function() return motor end -- (1.5.7: para las pruebas)
 Mini.Dibujar = function(forzar) return dibujar(forzar) end -- (para las pruebas)
 
 function Mini.Instalar()

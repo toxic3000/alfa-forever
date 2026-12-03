@@ -160,7 +160,8 @@ local BASE = {
 	{ id = "mapaDentro", icono = "ic-mazmorra", pregunta = "¿Cómo sé dónde estoy dentro de una mazmorra?",
 		respuesta = "Dentro de una mazmorra abre su mapa por dentro: acercas con la rueda, cambias de piso y ves cuántos jefes llevas.",
 		boton = L["Ver el mapa por dentro"],
-		existe = function() local Mz = rawget(_G, "AlfaMazmorras") return type(Mz) == "table" and type(Mz.MapaDentro) == "function" end,
+		-- (1.5.7, plano H1: solo donde hay un plano que enseñar)
+		existe = function() local Mz = rawget(_G, "AlfaMazmorras") return type(Mz) == "table" and type(Mz.MapaDentro) == "function" and type(Mz.HayPlano) == "function" and Mz.HayPlano() == true end,
 		abrir = function() local Mz = rawget(_G, "AlfaMazmorras") if type(Mz) == "table" and Mz.MapaDentro then Mz.MapaDentro() end end },
 	{ id = "podio", icono = "ic-nivel", pregunta = "¿Qué es el podio de la manada?",
 		respuesta = "Al terminar una mazmorra con tu grupo te ofrezco el podio: tu manada en sus pedestales, cada lobo con su premio. Siempre con tu clic.",

@@ -51,7 +51,7 @@ end
 
 function Nm.Empezar(tipo)
 	local c = Cat.Col(tipo)
-	if not c then return end
+	if not c then trabajo[tipo] = nil return end -- 1.5.7 (H5): catálogo suelto, su lista de pendientes también
 	local filas
 	if c.sinNombre and tipo ~= "zona" then
 		-- 1.5.6 (R2): el catálogo ya anotó al armarse las filas sin nombre (antes se recorría

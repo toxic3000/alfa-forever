@@ -19,6 +19,10 @@
 -- Lo de cada personaje se anota al entrar, al subir de nivel o de oficio, al
 -- cambiar tu oro y al salir: N.Datos("inicio").ficha[Nombre-Reino].
 --
+-- 1.5.7 (C2): «Tus armas»: tu habilidad con cada arma (Armas.lua), el arma de
+-- la mano con la habilidad baja en «Lo que sigue» y la que tu clase aún puede
+-- aprender, con quién te la enseña y «Llévame».
+--
 --   Fi.Abrir([vista])   Fi.Datos() -> lo de este personaje (para el banco)
 --   Fi.Personajes() -> { pj, ... } ordenados   Fi.Anotar()   Fi.Ventana() -> v | nil
 
@@ -190,6 +194,10 @@ function Fi.Datos()
 	d.jugado = jugado()
 	d.oficios = Fi.Oficios()
 	d.recargas = Fi.Recargas()
+	-- 1.5.7 (C2)
+	local Ar = M.Armas
+	d.armas = Ar and Ar.Tuyas() or {}
+	d.armaBaja = Ar and Ar.Baja() or nil
 	return d
 end
 
@@ -369,7 +377,7 @@ local function nuevoOficio(padre)
 	f.Barra = K.Progreso(f, { alto = 4, tono = "acento" })
 	f.Barra:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 30, 2)
 	function f:Set(o)
-		self.Icono:SetTexture(Fi.OFICIOS[o.linea])
+		self.Icono:SetTexture(o.icono or Fi.OFICIOS[o.linea])
 		K.Escribir(self.Nombre, o.nombre)
 		K.Escribir(self.Cuenta, format("%d / %d", o.r, o.m))
 		self.Barra:Set(o.r, o.m)
@@ -467,6 +475,10 @@ function Fi.LoQueSigue(d)
 	if d.durabilidad and d.durabilidad < 35 then
 		out[#out + 1] = { icono = "ic-aviso", tono = "aviso", texto = format(L["Tu equipo está al %d %%: repáralo pronto"], d.durabilidad),
 			boton = L["Llévame"], alClic = function() local R = rawget(_G, "AlfaRuta") if R and R.Cerca then R.Cerca("reparar") end end }
+	end
+	-- 1.5.7 (C2): el arma de tu mano con la habilidad baja (fallas más golpes).
+	if d.armaBaja and M.Armas then
+		out[#out + 1] = { icono = "ic-personaje", tono = "aviso", texto = M.Armas.TextoBaja(d.armaBaja) }
 	end
 	if d.libres and d.espacio and d.espacio > 0 and d.libres <= 4 then
 		-- 1.5.0 (UX): «Te queda 1 espacio» (antes, «Te quedan 1 espacios»).
@@ -603,6 +615,10 @@ local function armar()
 	ui.secOficios = K.Texto(c, "mayus", "textoTenue")
 	ui.oficios = {}
 	ui.sinOficios = nuevaPista(c)
+	-- 1.5.7 (C2)
+	ui.secArmas = K.Texto(c, "mayus", "textoTenue")
+	ui.armas = {}
+	ui.faltaArma = nuevaPista(c)
 	ui.secSigue = K.Texto(c, "mayus", "textoTenue")
 	ui.sigue = {}
 	-- «Tus personajes».
@@ -785,6 +801,8 @@ local function pintarYo(x0, y0, ancho)
 		p:Show()
 	end
 	for i = #of + 1, #ui.oficios do ui.oficios[i]:Hide() end
+	-- 1.5.7 (C2): tus armas (dos columnas) y la que tu clase aún puede aprender.
+	y = Fi.PintarArmas(d, x, y + ESP.base, w)
 	-- La escena: tan alta como la columna de al lado.
 	if conEscena then
 		local alto = max(ESCENA_MIN, y - y0)
@@ -792,6 +810,62 @@ local function pintarYo(x0, y0, ancho)
 		y = max(y, y0 + alto)
 	else
 		ui.escena:Hide()
+	end
+	return y
+end
+
+-- 1.5.7 (C2): «Tus armas». -> y
+Fi.MAX_ARMAS = 8
+local cargandoArmas = false
+function Fi.PintarArmas(d, x, y, w)
+	local armas = d.armas or {}
+	local Ar = M.Armas
+	if #armas == 0 or not Ar then
+		ui.secArmas:Hide()
+		ui.faltaArma:Hide()
+		for _, f in ipairs(ui.armas) do f:Hide() end
+		return y
+	end
+	y = texto(ui.secArmas, K.Mayus(L["Tus armas"]), x, y, w, 1) + ESP.s
+	local ow = floor((w - ESP.l) / 2)
+	local n = min(#armas, Fi.MAX_ARMAS)
+	for i = 1, n do
+		local f = ui.armas[i] or nuevoOficio(v.Cuerpo)
+		ui.armas[i] = f
+		f:Set(armas[i])
+		f:ClearAllPoints()
+		f:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x + ((i - 1) % 2) * (ow + ESP.l), -(y + floor((i - 1) / 2) * (OFICIO_H + ESP.xs)))
+		f:Acomodar(ow)
+		f:Show()
+	end
+	for i = n + 1, #ui.armas do ui.armas[i]:Hide() end
+	y = y + math.ceil(n / 2) * (OFICIO_H + ESP.xs) - ESP.xs
+	-- La que tu clase puede aprender y aún no sabes, con su maestro (los datos de Alfa,
+	-- solo si ya están: si no, se piden fuera de combate y la ficha se pinta otra vez).
+	local AD = rawget(_G, "AlfaDatos")
+	local listo = type(AD) == "table" and (not AD.Listo or AD.Listo())
+	if not listo and not cargandoArmas and not enCombate() and type(AD) == "table" and type(AD.QuienEnsenaArma) == "function" then
+		cargandoArmas = true
+		if N.Una then N.Una("inicio.ficha.armas", 0.5, function()
+			if not enCombate() and AD.Cargar then pcall(AD.Cargar) end
+			if v and v:IsShown() then pcall(Fi.Pintar) end
+		end) end
+	end
+	local faltan = listo and Ar.TeFaltan(false) or {}
+	local f1 = faltan[1]
+	local m = f1 and Ar.QuienEnsena(f1.linea, false)
+	if m then
+		local p = ui.faltaArma
+		local linea = f1.linea
+		local titulo = #faltan > 1 and format(L["Tu clase puede aprender %d armas más"], #faltan) or L["Tu clase puede aprender otra arma"]
+		p:Set("ic-personaje", titulo, Ar.TextoMaestro(m, linea), m.map and L["Llévame"] or nil,
+			m.map and function() Ar.Llevar(linea) end or nil)
+		p:ClearAllPoints()
+		p:SetPoint("TOPLEFT", v.Cuerpo, "TOPLEFT", x, -(y + ESP.s))
+		y = y + ESP.s + p:Acomodar(w)
+		p:Show()
+	else
+		ui.faltaArma:Hide()
 	end
 	return y
 end
@@ -909,6 +983,9 @@ function Fi.Pintar()
 	for _, c in ipairs(ui.cifras) do c:SetShown(yo) end
 	for _, f in ipairs(ui.oficios) do f:SetShown(false) end
 	for _, f in ipairs(ui.sigue) do f:SetShown(false) end
+	for _, f in ipairs(ui.armas or {}) do f:SetShown(false) end
+	if ui.secArmas then ui.secArmas:Hide() end
+	if ui.faltaArma then ui.faltaArma:Hide() end
 	ui.sinOficios:Hide()
 	ui.pistaJugado:Hide()
 	ui.pistaJugadoIcono:Hide()

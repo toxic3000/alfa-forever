@@ -121,8 +121,15 @@ end
 
 -- La calidad de un objeto (su enlace): la del color del enlace (siempre viene),
 -- o la del juego si el color no es uno conocido.
+-- 1.5.7 (P3): también la de Forever («|cnIQ2:»), con el lector único de enlaces (Alfa_Nucleo/Enlaces.lua).
 local COLOR = { ["9d9d9d"] = 0, ["ffffff"] = 1, ["1eff00"] = 2, ["0070dd"] = 3, ["a335ee"] = 4, ["ff8000"] = 5 }
 local function calidad(enlace)
+	if N.CalidadDeEnlace then
+		local q = N.CalidadDeEnlace(enlace)
+		if q then return q end
+	end
+	local iq = enlace:match("|cnIQ(%d+):")
+	if iq then return tonumber(iq) end
 	local hex = enlace:match("|c%x%x(%x%x%x%x%x%x)")
 	if hex and COLOR[hex:lower()] then return COLOR[hex:lower()] end
 	local id = tonumber(enlace:match("|Hitem:(%d+)"))
@@ -156,7 +163,7 @@ function Fm.AlBotin(t, guid)
 	local r = Fm.Corrida()
 	t = texto(t)
 	if not (r and t) or tipoInstancia() ~= "party" or not esMio(t, guid) then return end
-	local enlace = t:match("|c%x+|Hitem:.-|h.-|h|r")
+	local enlace = (N.Enlace and N.Enlace(t)) or t:match("|c%x+|Hitem:.-|h.-|h|r") or t:match("|cn[%w_]+:|Hitem:.-|h.-|h|r")
 	if not enlace then return end
 	local q = calidad(enlace)
 	if not q then return end
@@ -199,6 +206,26 @@ function Fm.Linea(e)
 	return t
 end
 
+-- 1.5.7 (P4): la misma vuelta que cuenta Mazmorras (Alfa_Mazmorras/Vuelta.lua): el tiempo, tus
+-- caídas y lo mejor que sacaste salen de ahí, así Lya y la tarjeta del final dicen lo mismo. Sin
+-- Mazmorras (o de otra mazmorra), lo que Lya llevó. -> la corrida con eso | r
+local function conMazmorras(r)
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if not (type(Mz) == "table" and type(Mz.Vuelta) == "function") then return r end
+	local ok, v = pcall(Mz.Vuelta)
+	if not ok or type(v) ~= "table" or v.mapa == nil or tostring(v.mapa) ~= tostring(r.marca) then return r end
+	-- (solo si esa vuelta es esta visita: una que empezó en una visita de antes —saliste a reparar y
+	-- volviste— suma tiempo de afuera; entonces, lo de esta visita, como siempre)
+	if tonumber(v.inicio) and tonumber(r.inicio) and v.inicio < r.inicio - 60 then return r end
+	local x = {}
+	for k, val in pairs(r) do x[k] = val end
+	if tonumber(v.seg) and v.seg > 0 then x.inicio, x.ultimo = 0, v.seg end
+	x.muertes = tonumber(v.muertes) or x.muertes
+	if type(v.mejor) == "table" and v.mejor.link then x.botin, x.calidad = v.mejor.link, v.mejor.q end
+	return x
+end
+Fm.ConMazmorras = conMazmorras
+
 -- -> true si Lya contó el resumen (o lo dirá en cuanto pueda).
 function Fm.Salir()
 	local r = Fm.Corrida()
@@ -210,6 +237,7 @@ function Fm.Salir()
 		return false
 	end
 	datos().corrida = nil
+	r = conMazmorras(r)
 	anotarPrimera(r) -- 1.5.6 (N7): al salir, no al entrar
 	local dur = max(0, (tonumber(r.ultimo) or 0) - (tonumber(r.inicio) or 0))
 	if dur < MINIMO then return false end
@@ -251,9 +279,11 @@ end
 Fm.Vigilar = vigilar
 
 -- Afuera (o en otra clase de instancia) con una corrida: tras un respiro, el resumen.
+-- (1.5.7: 4 s, uno después de Mazmorras: si al salir cuenta la vuelta como completa, la
+-- tarjeta del final ya salió y Lya no la repite)
 local function salirPronto()
 	if not Fm.Corrida() then return end
-	N.Despues(3, function()
+	N.Despues(4, function()
 		if tipoInstancia() == "party" then return end
 		local ok, e = pcall(Fm.Salir)
 		if not ok and geterrorhandler then geterrorhandler()(e) end

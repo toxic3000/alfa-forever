@@ -112,7 +112,7 @@ local function envolverTareas()
   for clave, t in pairs(R and R.lista or {}) do
     if not t._perfil then
       local fn, k = t.fn, "tarea " .. tostring(clave) .. " (cada " .. tostring(t.cada) .. " s)"
-      t.fn = function(...) local m0, t0 = PERFIL_MARCA(), PERFIL_RELOJ(); local r = { fn(...) }; PERFIL_SUMAR(k, PERFIL_RELOJ() - t0, m0); return unpack(r) end
+      t.fn = function(...) return PERFIL_MEDIR(k, fn, ...) end -- (1.5.7, H6: sin una tabla por llamada)
       t._perfil = true
     end
   end
@@ -252,6 +252,16 @@ local function conGrupo(tipo, n, fn)
   RUN_TIMERS(3)
   if not ok then print("  (la escena falló: " .. tostring(e) .. ")") end
   return dt, kb
+end
+-- 1.5.7 (H6): la mazmorra y la banda, con una cuenta ya configurada (como PRUEBA_ENTRAR de
+-- comun.lua): sin la bienvenida abierta. Antes la mitad de la basura de la mazmorra (516 de
+-- 960 KB) eran los relojes del asistente de la primera vez, que cerraba al pelear y volvía a abrir.
+do
+  local Bv = rawget(_G, "AlfaBienvenida")
+  if type(Bv) == "table" and Bv.Pendiente then Bv.Pendiente = function() return false end end
+  local bv = rawget(_G, "AlfaBienvenidaVentana")
+  if bv and bv.Hide then bv:Hide() end
+  RUN_TIMERS(3)
 end
 local function topDe(n)
   local l = {}

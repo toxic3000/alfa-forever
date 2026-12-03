@@ -37,6 +37,7 @@ local BOTIN_MAX = 6
 local SEGUNDOS = 30
 
 local esperando    -- 1.5.6: la mazmorra cuya tarjeta espera su momento (N.AlLibre)
+local historiales  -- 1.5.7: tu historial por mazmorra (abajo)
 local fin          -- 1.5.6: { key, t } el último final contado (Rs.UltimoFin)
 local podios = {}  -- 1.5.6 (N7): key -> el podio de esa vuelta (Podio.lua, Rs.ConPodio)
 local function podioDe(key) return type(key) == "string" and podios[key] or nil end
@@ -46,27 +47,53 @@ local function enCombate() return InCombatLockdown and InCombatLockdown() and tr
 local function leer(v) return D.Legible(v) end
 
 local function prog() return N.DatosPersonaje(ID) end
+-- 1.5.7 (P1): la vuelta que cuenta (Vuelta.lua), no cualquiera que quedó guardada.
 local function vuelta()
+	local Vu = M.Vuelta
+	if Vu and Vu.Actual then return Vu.Actual() end
 	local v = prog().vuelta
 	return type(v) == "table" and v or nil
+end
+-- La vuelta donde se escribe: la de la mazmorra donde estás (se abre si aún no la hay).
+local function vueltaAqui()
+	local Vu = M.Vuelta
+	if Vu and Vu.Abierta then return Vu.Abierta() end
+	return vuelta()
 end
 
 ---------------------------------------------------------------------------
 -- El medidor: lo tuyo en la sesión «todo» (legible fuera de combate)
+-- 1.5.7 (P6): de TU fila, aunque otra cosa del medidor llegue secreta (antes un «por segundo»
+-- secreto de cualquier fila tiraba todo: «Más daño: tú» sin tu número); si el medidor no la da, la
+-- del podio (Podio.lua lee fila por fila).
 ---------------------------------------------------------------------------
+local PODIO = { dano = "dano", curacion = "curacion" }
 local function tuyo(tipo)
 	local C = rawget(_G, "AlfaCombate")
-	if type(C) ~= "table" or type(C.LeerMedidor) ~= "function" then return nil end
-	local ok, r = pcall(C.LeerMedidor, "todo", tipo, 40)
-	if not ok or type(r) ~= "table" or not r.ok or r.secreto then return nil end
-	for _, f in ipairs(r.filas or {}) do
-		if f.yo then
-			local v = leer(f.valor)
-			return type(v) == "number" and v or nil
+	if type(C) == "table" and type(C.LeerMedidor) == "function" then
+		local ok, r = pcall(C.LeerMedidor, "todo", tipo, 40)
+		if ok and type(r) == "table" and r.ok then
+			local vi = false
+			for _, f in ipairs(r.filas or {}) do
+				if f.yo then
+					vi = true
+					local v = leer(f.valor)
+					if type(v) == "number" then return v end
+				end
+			end
+			if not vi and not r.secreto and not r.vacia then return 0 end
 		end
 	end
-	return 0
+	local Po = M.Podio
+	if Po and Po.LeerTipo and PODIO[tipo] then
+		local okP, filas = pcall(Po.LeerTipo, tipo == "dano" and "DamageDone" or "HealingDone")
+		for _, x in pairs(okP and type(filas) == "table" and filas or {}) do
+			if type(x) == "table" and x.yo and type(x.valor) == "number" then return x.valor end
+		end
+	end
+	return nil
 end
+Rs.Tuyo = tuyo
 
 function Rs.Dano()
 	if enCombate() then return nil end
@@ -75,13 +102,34 @@ end
 
 -- Al empezar la vuelta: lo que llevaba el medidor (una vez por vuelta).
 local function anotarInicio()
-	local v = vuelta()
-	if not v or v.dano0 ~= nil or enCombate() then return end
+	local v = vueltaAqui()
+	if not v or v.vacia or v.dano0 ~= nil or enCombate() then return end
 	local dano, cura = Rs.Dano()
 	v.dano0, v.cura0 = dano or false, cura or false
 	v.botin = type(v.botin) == "table" and v.botin or {}
 end
 Rs.AnotarInicio = anotarInicio
+
+-- 1.5.7 (P6): con lo que llevabas al empezar. Sin eso (el medidor no se pudo leer al entrar), lo
+-- tuyo en la foto del podio de ese momento; sin ninguno, nada (antes salía todo lo de la sesión).
+-- -> lo de esta vuelta | nil
+local function miNombre()
+	local n = UnitName and leer(UnitName("player"))
+	return type(n) == "string" and n ~= "" and n or nil
+end
+local function desdeInicio(ahora, v, tipo)
+	if type(ahora) ~= "number" then return nil end
+	local antes = v and (tipo == "dano" and v.dano0 or v.cura0) or nil
+	if type(antes) ~= "number" then
+		local foto = v and type(v.podio0) == "table" and v.podio0[tipo == "dano" and "dano" or "curacion"]
+		local yo = miNombre()
+		antes = type(foto) == "table" and yo and tonumber(foto[yo]) or nil
+	end
+	if type(antes) ~= "number" then return nil end
+	if ahora >= antes then return ahora - antes end
+	return ahora -- (el medidor se reinició en medio)
+end
+Rs.DesdeInicio = desdeInicio
 
 N.Evento("PLAYER_ENTERING_WORLD", function()
 	-- Después del cronómetro (que espera 3 s): la vuelta ya existe.
@@ -107,25 +155,65 @@ local function esMio(texto)
 	return false
 end
 
-local function calidad(link)
+-- 1.5.7 (P3): los enlaces de Forever (|cnIQ2:) también: N.Enlace (Alfa_Nucleo/Enlaces.lua).
+local function enlace(texto)
+	if N.Enlace then return N.Enlace(texto) end
+	local link = match(texto, "(|c%x+|Hitem:[^|]+|h[^|]*|h|r)")
 	local Hb = M.Historial
-	if Hb and Hb.Calidad then return Hb.Calidad(link) end
+	return link, tonumber(match(texto, "|Hitem:(%d+)")), link and Hb and Hb.Calidad and Hb.Calidad(link) or nil
+end
+
+-- (1.5.7: en la vuelta donde estás; afuera solo justo al salir: lo que recoges después ya no es de ella)
+-- -> la vuelta, la clave de la vuelta recién cerrada si es esa (lo del jefe final llega después)
+local AL_SALIR = 90
+local function vueltaDelBotin()
+	local Vu = M.Vuelta
+	local key = D.MazmorraActual and D.MazmorraActual()
+	if key and Vu and Vu.Abierta then
+		local v = Vu.Abierta(key)
+		if v then return v end
+		local c, ck = Vu.Cerrada()
+		if c and ck == key then return c, ck end
+		return nil
+	end
+	local v = vuelta()
+	if v and (D.Ahora() - (tonumber(v.visto) or 0)) <= AL_SALIR then return v end
 	return nil
+end
+
+-- Lo que llegó después de cerrar la vuelta (el botín del jefe final): a su historial y a su tarjeta.
+local function sumarTarde(key, id, link, q)
+	local h = historiales()[key]
+	if type(h) == "table" then
+		h.objetos = (tonumber(h.objetos) or 0) + 1
+		local u = type(h.ultimas) == "table" and h.ultimas[1]
+		if type(u) == "table" then u.objetos = (tonumber(u.objetos) or 0) + 1 end
+		if q and q >= 2 then
+			h.botin = type(h.botin) == "table" and h.botin or {}
+			table.insert(h.botin, 1, id)
+			while #h.botin > Rs.BOTIN_HIST do table.remove(h.botin) end
+		end
+	end
+	local m = Rs.Marco and Rs.Marco()
+	local a = m and m:IsShown() and m.alfaArgs
+	if a and a[1] == key and Rs.Pintar then N.UnaSiNo("mazmorras.resumenTarde", 0.3, function()
+		local b = m:IsShown() and m.alfaArgs
+		if b and b[1] == key then pcall(Rs.Pintar, b[1], b[2], b[3], b[4]) end
+	end) end
 end
 
 function Rs.Anotar(texto)
 	if type(texto) ~= "string" or leer(texto) == nil then return false end
-	local v = vuelta()
+	local v, tarde = vueltaDelBotin()
 	if not v or not esMio(texto) then return false end
-	local link = match(texto, "(|c%x+|Hitem:[^|]+|h[^|]*|h|r)")
-	local id = tonumber(match(texto, "|Hitem:(%d+)"))
+	local link, id, q = enlace(texto)
 	if not (link and id) then return false end
 	v.objetos = (v.objetos or 0) + 1
-	local q = calidad(link)
 	if q and q >= 2 then
 		v.botin = type(v.botin) == "table" and v.botin or {}
 		if #v.botin < BOTIN_MAX then v.botin[#v.botin + 1] = { id = id, link = link, q = q } end
 	end
+	if tarde then pcall(sumarTarde, tarde, id, link, q) end
 	return true
 end
 
@@ -135,35 +223,11 @@ N.Evento("CHAT_MSG_LOOT", function(_, texto)
 	pcall(Rs.Anotar, texto)
 end)
 
--- Lo de la vuelta antes de que el cronómetro la cierre (Cr.Fin la borra).
--- 1.4.4: al vencer al jefe final, Datos.lua cierra la vuelta (Cr.Fin) ANTES de
--- que Intentos.lua cuente ese jefe; la vuelta recién cerrada se recuerda un
--- rato (Rs.CERRADA s) para que «al intento N» del jefe final llegue a la
--- tarjeta y al historial (comparten la tabla jefes).
+-- 1.5.7 (P1/P4): la vuelta la cierra Vuelta.lua (Vu.Cerrar: completa, a medias o sin final) y
+-- guarda tu historial aquí (Rs.Guardar). Lo que llega tarde (el intento del jefe final, Intentos.lua)
+-- entra a la vuelta recién cerrada (Vu.Cerrada, 2 min) y a su tarjeta.
 Rs.CERRADA = 120
-local cerrada -- { key, vuelta, t }
-local function reloj() return GetTime and GetTime() or 0 end
-local Cr = M.Crono
-if Cr and Cr.Fin then
-	local fin = Cr.Fin
-	Cr.Fin = function(key)
-		local v = vuelta()
-		local copia
-		if v and v.key == key then
-			v.jefes = type(v.jefes) == "table" and v.jefes or {}
-			copia = { dano0 = v.dano0, cura0 = v.cura0, botin = v.botin, objetos = v.objetos,
-				muertes = v.muertes, wipes = v.wipes, jefes = v.jefes }
-		end
-		local r = fin(key)
-		if type(r) == "table" then
-			r.vuelta = copia
-			if copia then cerrada = { key = key, vuelta = copia, t = reloj() } end
-			-- 1.4.3 (50): tu historial de esta mazmorra.
-			pcall(Rs.Guardar, key, r)
-		end
-		return r
-	end
-end
+local tardeYa -- la vuelta cerrada a la que ya entró lo que llegó tarde (una vez)
 
 ---------------------------------------------------------------------------
 -- 1.4.3 (41): lo que pasó en la vuelta: tus caídas, las del grupo ante un
@@ -174,14 +238,15 @@ if Iv and Iv.Fin then
 	local finJefe = Iv.Fin
 	Iv.Fin = function(...)
 		local r = finJefe(...)
-		local v = vuelta()
+		if type(r) ~= "table" then return r end
+		local Vu = M.Vuelta
+		local v = Vu and Vu.Abierta and Vu.Abierta(r.key) or nil
 		local tarde = false
-		if type(r) == "table" and not (v and v.key == r.key) and cerrada and cerrada.key == r.key
-			and reloj() - cerrada.t < Rs.CERRADA then
-			v, tarde = cerrada.vuelta, true
+		if not v and Vu and Vu.Cerrada then
+			local c, ck = Vu.Cerrada()
+			if c and ck == r.key and c ~= tardeYa then v, tarde = c, true end
 		end
-		if type(r) == "table" and v and v.key ~= nil and v.key ~= r.key then v = nil end
-		if type(r) == "table" and v then
+		if v then
 			if r.gano then
 				v.jefes = type(v.jefes) == "table" and v.jefes or {}
 				if #v.jefes < 12 then v.jefes[#v.jefes + 1] = { nombre = r.nombre, intento = r.intento or 1 } end
@@ -190,7 +255,7 @@ if Iv and Iv.Fin then
 			end
 			-- La tarjeta ya salió con la vuelta cerrada: se pinta otra vez con el jefe final.
 			if tarde then
-				cerrada = nil
+				tardeYa = v
 				local m = Rs.Marco and Rs.Marco()
 				local a = m and m:IsShown() and m.alfaArgs
 				if a and a[1] == r.key and Rs.Pintar then pcall(Rs.Pintar, a[1], a[2], a[3], a[4]) end
@@ -201,10 +266,10 @@ if Iv and Iv.Fin then
 end
 
 N.Evento("PLAYER_DEAD", function()
-	local v = vuelta()
-	if not v then return end
 	local dentro = M.Crono and M.Crono.Instancia and M.Crono.Instancia()
-	if dentro then v.muertes = (v.muertes or 0) + 1 end
+	if not dentro then return end
+	local v = vueltaAqui()
+	if v and not v.vacia then v.muertes = (v.muertes or 0) + 1 end
 end)
 
 -- Quién hizo qué (del medidor del juego, la sesión «todo», fuera de combate):
@@ -247,17 +312,24 @@ function Rs.Lineas(v)
 		for _, x in ipairs(q) do t[#t + 1] = format(L["%s: %s"], L[x.que], x.yo and L["tú"] or x.nombre) end
 		out[#out + 1] = table.concat(t, " \194\183 ")
 	end
+	-- 1.5.7 (P4): la primera vuelta a una de Forever: lo que Alfa aprendió va aquí (un aviso menos).
+	local ap = tonumber(v.aprendio)
+	if ap and ap > 0 then
+		out[#out + 1] = format(L["Alfa aprendió %s: la próxima vez te enseña su orden y lo que sueltan."], N.Plural(ap, L["%d jefe"], L["%d jefes"]))
+	end
 	return out
 end
 
 ---------------------------------------------------------------------------
 -- 1.4.3 (50): tu historial por mazmorra (por personaje): cuántas veces, tu
 -- mejor tiempo (Cronometro.lua) y el botín que te tocó en sus vueltas.
---   N.DatosPersonaje("mazmorras").vueltas[key] = { objetos, botin = { id, ... }, ultimas = { { t, seg, muertes, objetos, jefes = { { nombre, intento } } } } }
---   Rs.Historial(key) -> { veces, mejor, ultima, objetos, botin, ultimas } | nil
+--   N.DatosPersonaje("mazmorras").vueltas[key] = { n (1.5.7: vueltas cerradas), objetos, botin = { id, ... },
+--     ultimas = { { t, inicio, seg, motivo, vencidos, total, muertes, wipes, objetos, jefes = { { nombre, intento } } } } }
+--   Rs.Historial(key) -> { veces, mejor, ultima, objetos, botin, ultimas, n } | nil
+-- 1.5.7 (P4): TODA vuelta queda aquí (Vuelta.lua la cierra): completa, a medias o sin final conocido.
 ---------------------------------------------------------------------------
 Rs.ULTIMAS, Rs.BOTIN_HIST = 5, 12
-local function historiales()
+historiales = function()
 	local p = prog()
 	if type(p.vueltas) ~= "table" then p.vueltas = {} end
 	return p.vueltas
@@ -269,6 +341,7 @@ function Rs.Guardar(key, crono)
 	local h = type(hs[key]) == "table" and hs[key] or { objetos = 0, botin = {}, ultimas = {} }
 	hs[key] = h
 	local v = type(crono.vuelta) == "table" and crono.vuelta or {}
+	h.n = (tonumber(h.n) or #(type(h.ultimas) == "table" and h.ultimas or {})) + 1
 	h.objetos = (tonumber(h.objetos) or 0) + (tonumber(v.objetos) or 0)
 	h.botin = type(h.botin) == "table" and h.botin or {}
 	for _, e in ipairs(type(v.botin) == "table" and v.botin or {}) do
@@ -278,7 +351,9 @@ function Rs.Guardar(key, crono)
 		end
 	end
 	h.ultimas = type(h.ultimas) == "table" and h.ultimas or {}
-	table.insert(h.ultimas, 1, { t = D.Ahora and D.Ahora() or (time and time()) or 0, seg = crono.seg, muertes = v.muertes, objetos = v.objetos,
+	table.insert(h.ultimas, 1, { t = D.Ahora and D.Ahora() or (time and time()) or 0, inicio = tonumber(v.inicio), seg = crono.seg,
+		motivo = crono.motivo or v.motivo or "completa", vencidos = tonumber(v.vencidos), total = tonumber(v.total),
+		muertes = v.muertes, wipes = v.wipes, objetos = v.objetos,
 		jefes = type(v.jefes) == "table" and v.jefes or nil })
 	while #h.ultimas > Rs.ULTIMAS do table.remove(h.ultimas) end
 end
@@ -290,7 +365,32 @@ function Rs.Historial(key)
 	if type(h) ~= "table" and type(cr) ~= "table" then return nil end
 	h = type(h) == "table" and h or {}
 	return { veces = cr and cr.veces or #(h.ultimas or {}), mejor = cr and cr.mejor, ultima = cr and cr.ultima,
-		objetos = tonumber(h.objetos) or 0, botin = h.botin or {}, ultimas = h.ultimas or {} }
+		objetos = tonumber(h.objetos) or 0, botin = h.botin or {}, ultimas = h.ultimas or {}, n = tonumber(h.n) or #(h.ultimas or {}) }
+end
+
+-- 1.5.7 (P4): una vuelta de «Tus vueltas», en corto: «29/11 · 40 min · 1 de 8 jefes · a medias».
+-- -> titulo, texto, completa
+function Rs.LineaVuelta(u)
+	if type(u) ~= "table" then return nil end
+	local partes = {}
+	if type(u.t) == "number" and u.t > 0 and date then
+		local ok, f = pcall(date, "%d/%m", u.t)
+		if ok and type(f) == "string" then partes[1] = f end
+	end
+	if tonumber(u.seg) then partes[#partes + 1] = N.Duracion(u.seg) end
+	local titulo = table.concat(partes, " \194\183 ")
+	local texto = {}
+	local n, total = tonumber(u.vencidos), tonumber(u.total)
+	if n and total and total > 0 then texto[#texto + 1] = format(L["%d de %d jefes"], n, total)
+	elseif n then texto[#texto + 1] = N.Plural(n, L["%d jefe"], L["%d jefes"]) end
+	local completa = (u.motivo or "completa") == "completa"
+	texto[#texto + 1] = completa and L["completa"] or (u.motivo == "sinFinal" and L["sin final conocido"]) or L["a medias"]
+	local m = tonumber(u.muertes) or 0
+	if m > 0 then texto[#texto + 1] = N.Plural(m, L["caíste %d vez"], L["caíste %d veces"]) end
+	for _, j in ipairs(type(u.jefes) == "table" and u.jefes or {}) do
+		if (tonumber(j.intento) or 1) > 1 then texto[#texto + 1] = format(L["%s al intento %d"], j.nombre or "?", j.intento) break end
+	end
+	return titulo, table.concat(texto, " \194\183 "), completa
 end
 
 -- Una línea para el chat o una tarjeta: «5 vueltas · récord 32 min · 7 objetos».
@@ -365,7 +465,8 @@ local function construir()
 	t.Botin.iconos = {}
 	t.BotinTexto = K.Texto(t, "nota", "textoSuave")
 	-- 1.4.3 (41): caídas, intentos y quién hizo qué.
-	t.Lineas = { K.Texto(t, "nota", "texto"), K.Texto(t, "nota", "textoSuave"), K.Texto(t, "nota", "textoSuave") }
+	t.Lineas = { K.Texto(t, "nota", "texto"), K.Texto(t, "nota", "textoSuave"), K.Texto(t, "nota", "textoSuave"),
+		K.Texto(t, "nota", "textoSuave") } -- (1.5.7: lo que Alfa aprendió en una de Forever)
 	t.Cerrar = K.BotonIcono(t, "ic-cerrar", function() Rs.Ocultar() end, { tam = 24, icono = 12, ayuda = L["Cerrar"] })
 	t.Cerrar:SetPoint("TOPRIGHT", t, "TOPRIGHT", -6, -6)
 	t.Accion = K.Boton(t, "", function() if t.alClic then t.alClic() end Rs.Ocultar() end, { tipo = "primario", tam = "chico" })
@@ -430,13 +531,9 @@ local function pintar(key, crono, veces, accion)
 	-- Las cifras: tiempo, tu daño o tu curación, el botín.
 	local v = type(crono) == "table" and crono.vuelta or nil
 	local dano, cura = Rs.Dano()
-	local function resta(ahora, antes)
-		if type(ahora) ~= "number" then return nil end
-		if type(antes) == "number" and ahora >= antes then return ahora - antes end
-		return ahora
-	end
-	dano = resta(dano, v and v.dano0)
-	cura = resta(cura, v and v.cura0)
+	-- 1.5.7 (P6): lo de esta vuelta, o nada (sin lo de al empezar ya no sale todo lo de la sesión).
+	dano = desdeInicio(dano, v, "dano")
+	cura = desdeInicio(cura, v, "cura")
 	local lista = {}
 	if type(crono) == "table" and crono.seg then
 		lista[#lista + 1] = { N.Duracion(crono.seg), esRecord and L["Tu tiempo (récord)"] or (crono.antes and format(L["Tu tiempo (récord: %s)"], N.Duracion(crono.antes)) or L["Tu tiempo"]), esRecord and "exito" or "texto" }

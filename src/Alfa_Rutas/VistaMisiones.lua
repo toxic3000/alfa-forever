@@ -158,10 +158,13 @@ function M.BloqueMisiones(padre, alCambiar)
 			-- dice por qué y, si es la pelea, se vuelve a pedir al terminar.
 			local porQue
 			if not T.Corriendo("cerrar:revisar") then
+				-- 1.5.7 (integración): con la lista nueva no se rehace aquí: la página ya se rehace sola con
+				-- el aviso «CERRAR» de Cr.Revisar (Pagina.lua, `luego`, en su propio cuadro). Rehacerla aquí
+				-- también eran dos repintados enteros, el primero encima del último pedazo de la tarea
+				-- (~11 ms en un cuadro al abrir Rutas).
 				Cr.Revisar(function(nueva, motivo)
-					if nueva then
-						if alCambiar then alCambiar() end
-					elseif InCombatLockdown and InCombatLockdown() then
+					if nueva then return end
+					if InCombatLockdown and InCombatLockdown() then
 						N.FueraDeCombate("rutas.cerrar.revisar", function() if alCambiar then alCambiar() end end)
 					else
 						porQue = motivo

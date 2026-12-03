@@ -195,7 +195,8 @@ function Se.AlBotin(msg, guid)
 		end
 	end
 	if not mio then return false end
-	local link = msg:match("(|c%x+|Hitem:.-|h.-|h|r)")
+	-- 1.5.7 (vuelta): N.Enlace lee también los de Forever (|cnIQ2:)
+	local link = N.Enlace and N.Enlace(msg) or msg:match("(|c%x+|Hitem:.-|h.-|h|r)")
 	if not link then return false end
 	local n = tonumber(msg:match("|h|rx(%d+)")) or tonumber(msg:match("x(%d+)%.?%s*$")) or 1
 	if not inicio and not empezar() then return false end

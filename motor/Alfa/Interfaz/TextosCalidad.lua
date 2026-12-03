@@ -29,3 +29,7 @@ EN["Pantalla"] = "Screen"
 
 -- 1.5.6 (A2, pedido del equipo 1): el grupo «Objetos» de «Buscar en todo Alfa» (UI/Options.lua)
 EN["Objetos"] = "Items"
+
+-- 1.5.7 (memoria): lo que más pesaba de Alfa en cada entrada (Alfa_Nucleo/Medidas.lua, H5)
+EN["lo que más pesaba: %s"] = "what weighed the most: %s"
+EN["lo que más pesaba: %s; al salir, %.1f MB en total"] = "what weighed the most: %s; on logout, %.1f MB in total"

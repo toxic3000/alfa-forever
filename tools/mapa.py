@@ -56,6 +56,18 @@ SINTOMAS = [
      "`tools/perfil.py`, `prueba_140_velocidad.lua`"),
     ("Algo en combate o en mazmorra (valores secretos)", "`issecretvalue` primero: `N.Leer`, `N.LeerNumero` (`src/Alfa_Nucleo/Nucleo.lua`).",
      "`prueba_140_secretos.lua`"),
+    # 1.5.7 (plano, equipo 2): el plano propio de cada mazmorra y la brújula.
+    ("La M dentro de una mazmorra abre una caja vacía o no sale el plano",
+     "`src/Alfa_Mazmorras/MapaDentro.lua` (`Md.HayPlano`, `Md.PlanoPropio`); los datos, `AlfaDatos.PlanoMazmorra` (`src/Alfa_Nucleo/DatosPropios.lua`).",
+     "`prueba_157_plano.lua`"),
+    ("La brújula dice que ya cayeron todos los jefes (o cuenta mal la vuelta)",
+     "`src/Alfa_Mazmorras/Brujula.lua` (`Bj.Cuenta`, `Bj.Leer`) y la vuelta, `src/Alfa_Mazmorras/Vuelta.lua` (`Vu.Cuenta`, `Vu.Vencido`).",
+     "`prueba_157_mazmorras.lua`, `prueba_157_plano.lua`"),
+    ("No salen las entradas de las mazmorras en el mapa", "`src/Alfa_Mazmorras/Capa.lua` (`maps.dungeons`).", "`prueba_157_plano.lua`"),
+    # 1.5.7 (integración): tirones al hacer clic: lo que tarda se reparte en tareas.
+    ("Un saltito al abrir una ventana o al tocar un botón de Alfa",
+     "Lo largo va por tareas repartidas: Rutas `src/Alfa_Rutas/Tareas.lua` (`T.Lanzar`), Comercio `M.Tarea` (`src/Alfa_Comercio/Precios.lua`), el cuadro compartido `N.Tarea` (`src/Alfa_Nucleo/Reloj.lua`).",
+     "`prueba_157_integracion.lua`, `analisis156_rendimiento_tirones.lua`"),
 ]
 
 AGREGAR = """## Para agregar algo nuevo

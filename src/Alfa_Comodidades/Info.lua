@@ -136,8 +136,16 @@ local function leerXP()
 end
 
 -- -> experiencia por hora (nil al tope de nivel o con menos de 2 min)
+-- 1.5.7 (P2): la de N.Experiencia, la única de Alfa (antes, el promedio de toda
+-- la sesión con los vuelos dentro: otro número que el de Hoy y /alfa xp).
 function I.XPHora()
-	if alTope() or not sesion.inicio then return nil end
+	if alTope() then return nil end
+	local X = N.Experiencia
+	if type(X) == "table" and type(X.Ritmo) == "function" then
+		local r = X.Ritmo()
+		return r and r > 0 and floor(r + 0.5) or nil
+	end
+	if not sesion.inicio then return nil end
 	local t = (GetTime and GetTime() or 0) - sesion.inicio
 	if t < 120 then return nil end
 	return floor((sesion.ganada or 0) * 3600 / t + 0.5)
@@ -217,7 +225,7 @@ local DATOS = {
 		end,
 		detalle = function()
 			local x = I.XPHora()
-			local t = x and format(L["A tu ritmo de esta sesión: %s de experiencia por hora."], miles(x))
+			local t = x and format(L["Tu ritmo de ahora: %s de experiencia por hora (tu juego de los últimos 15 minutos, sin vuelos ni ratos ausente)."], miles(x))
 				or L["Se calcula tras unos minutos de juego."]
 			return t .. "\n" .. L["Clic: abre Ruta."]
 		end },

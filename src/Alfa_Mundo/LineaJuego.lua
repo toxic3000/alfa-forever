@@ -138,14 +138,22 @@ for k in pairs(TOKEN) do colores[k] = { 1, 1, 1 } end
 local paleta = colores
 local conTinte = {} -- (1.5.1, basura: la paleta con nav.dotColor se rehace en su lugar)
 
+-- 1.5.7 (H7c): solo si cambió la paleta del Kit (se arma otra al cambiar el estilo o un
+-- ajuste del aspecto: K.Paleta da otra tabla) o el tinte de los puntos (nav.dotColor).
+-- Antes se releían los colores en cada dibujo del minimapa (hasta 15 por segundo).
+local paletaVista, tinteVisto = nil, nil
 local function recolorear()
+	local p = K and K.Paleta and K.Paleta() or nil
+	local t = N.Ajuste("nav.dotColor")
+	if p ~= nil and p == paletaVista and t == tinteVisto then return end
+	paletaVista, tinteVisto = p, t
 	for kind, token in pairs(TOKEN) do
 		local ok, r, g, b = pcall(K.Color, token)
 		if ok and type(r) == "number" then colores[kind][1], colores[kind][2], colores[kind][3] = r, g, b end
 	end
 	local ok, r, g, b = pcall(K.Color, "scrim")
 	if ok and type(r) == "number" then fondo[1], fondo[2], fondo[3] = r, g, b end
-	local tinte = TINTES[N.Ajuste("nav.dotColor")]
+	local tinte = TINTES[t]
 	if tinte then
 		paleta = conTinte
 		for kind, c in pairs(colores) do paleta[kind] = kind == "walk" and tinte or c end
@@ -307,12 +315,15 @@ end
 local MM = { ultimo = {} }
 
 -- Recorta el pedazo a un círculo de radio r (o a un cuadro de lado 2r) -> x1, y1, x2, y2 | nil
+-- 1.5.7 (H7c, basura): las dos tablas de cada recorte cuadrado se reusan (antes, dos nuevas en
+-- cada pedazo de cada dibujo: ~200-580 KB por minuto caminando con el minimapa cuadrado).
+local p, q = {}, {}
 local function recortar(x1, y1, x2, y2, r, cuadrado)
 	if cuadrado then
 		local t0, t1 = 0, 1
 		local dx, dy = x2 - x1, y2 - y1
-		local p = { -dx, dx, -dy, dy }
-		local q = { x1 + r, r - x1, y1 + r, r - y1 }
+		p[1], p[2], p[3], p[4] = -dx, dx, -dy, dy
+		q[1], q[2], q[3], q[4] = x1 + r, r - x1, y1 + r, r - y1
 		for k = 1, 4 do
 			if p[k] == 0 then
 				if q[k] < 0 then return nil end
@@ -472,6 +483,7 @@ end
 
 ---------------------------------------------------------------------------
 function Lj.Redibujar()
+	paletaVista = nil -- (1.5.7: un ajuste o el estilo cambió: los colores se releen)
 	W.sucio = true
 	MM.ultimo.c = nil
 	despertar()

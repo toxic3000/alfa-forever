@@ -84,5 +84,5 @@
  "Tu botín aquí": "Твоя добыча здесь",
  "Lo último: %s": "Последнее: %s",
  "Todavía no terminas %s: aquí saldrán tus vueltas.": "Ты ещё не прошёл %s: здесь появятся твои забеги.",
- "La mazmorra para tu nivel; con un nombre, esa mazmorra (también: progreso, parami, listo, historial, ajustes)": "Подземелье по уровню; с названием — это подземелье (также: progreso, parami, listo, historial, ajustes)"
+ "La mazmorra para tu nivel; con un nombre, esa mazmorra (también: progreso, parami, listo, historial, estado, reiniciar, ajustes)": "Подземелье по уровню; с названием — это подземелье (также: progreso, parami, listo, historial, estado, reiniciar, ajustes)"
 }

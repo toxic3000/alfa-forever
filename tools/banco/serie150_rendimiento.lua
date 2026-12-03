@@ -92,7 +92,9 @@ PASO("1. lo que carga al entrar", function()
       if aPedido then mal[#mal + 1] = n .. " (al entrar mismo)" end
     else
       luego[#luego + 1] = n
-      if aPedido and not A_PEDIDO_TRAS_ENTRAR[n] then mal[#mal + 1] = n .. " (tras entrar)" end
+      -- (1.5.7: el mapa a pie va en franjas, Alfa_Senderos_<continente>[_k]: la de donde estás)
+      local franja = n:match("^(Alfa_Senderos_%a+)_%d+$")
+      if aPedido and not A_PEDIDO_TRAS_ENTRAR[n] and not (franja and A_PEDIDO_TRAS_ENTRAR[franja]) then mal[#mal + 1] = n .. " (tras entrar)" end
     end
   end
   table.sort(justo) table.sort(luego)
@@ -103,7 +105,14 @@ PASO("1. lo que carga al entrar", function()
     REVISA(not LOADED[n], n .. " cargó al entrar")
   end
   REVISA(LOADED.Alfa_Guias, "el catálogo de guías (Alfa_Guias) no está al entrar")
-  REVISA(not (LOADED.Alfa_Senderos_Este and LOADED.Alfa_Senderos_Kalimdor), "al entrar cargaron los dos mapas a pie (solo va el del continente donde estás)")
+  -- (1.5.7: en franjas: de un solo continente, y una sola franja, la de donde estás)
+  local este, kal = 0, 0
+  for n in pairs(LOADED) do
+    if n:find("^Alfa_Senderos_Este") then este = este + 1 end
+    if n:find("^Alfa_Senderos_Kalimdor") then kal = kal + 1 end
+  end
+  REVISA(not (este > 0 and kal > 0), "al entrar cargaron los dos mapas a pie (solo va el del continente donde estás)")
+  REVISA(este + kal <= 1, string.format("al entrar cargaron %d franjas del mapa a pie (solo va la de donde estás)", este + kal))
 end)
 
 PASO("2. evaluar una guía cuesta menos de " .. TOPE_EVALUAR_MS .. " ms", function()

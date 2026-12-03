@@ -14,7 +14,9 @@
 --                   tu clase y tu rol ya elegido);
 --                8. compartir tu ubicación con La Jauría: siempre una
 --                   elección explícita, "No, por ahora" mientras no digas que
---                   sí (sin La Jauría, el paso no sale);
+--                   sí (sin La Jauría, el paso no sale); 1.5.7 (P4): debajo,
+--                   «¿Compartes con tu hermandad tu clase, nivel, semana y
+--                   logros?» (Alfa_Manada/Hermandad.lua), nunca la ubicación;
 --                9. el resumen: cada respuesta con "Cambiar" y
 --                   un solo botón, "Listo".
 --              Cada respuesta se guarda al elegirla. "Ir al resumen" deja el
@@ -694,13 +696,36 @@ local function pasoJauria()
 			nota(pila, L["Lo apagas o lo enciendes cuando quieras en Manada > La Jauría."])
 			-- 1.5.0 (U59): lo que se comparte aunque no te dejes ver.
 			nota(pila, M.NotaComparte())
+			-- 1.5.7 (P4): y con tu hermandad, una sola pregunta (nunca dónde estás).
+			local h = M.PreguntaHermandad()
+			if h then
+				pila:Agregar(K.Seccion(pila, h.titulo), { espacio = ESP.xl })
+				nota(pila, h.texto, "textoSuave")
+				ui.opHermandad = eleccion(pila, { opciones = h.opciones, leer = h.leer, tal = true,
+					guardar = function(x) h.guardar(x, { aviso = false }) end })
+			end
 		end,
-		alMostrar = function() if ui.opJauria then ui.opJauria:Refrescar() end end,
+		alMostrar = function()
+			if ui.opJauria then ui.opJauria:Refrescar() end
+			if ui.opHermandad then ui.opHermandad:Refrescar() end
+		end,
 		resumen = function()
 			local m = manada()
-			return (m and m.Comparte()) and L["La manada te ve en el mapa"] or L["La manada no te ve en el mapa"]
+			local t = (m and m.Comparte()) and L["La manada te ve en el mapa"] or L["La manada no te ve en el mapa"]
+			local h = M.PreguntaHermandad()
+			if h then t = t .. DOT .. (h.leer() and L["Compartes con tu hermandad"] or L["Tu hermandad solo ve tu versión"]) end
+			return t
 		end,
 	}
+end
+
+-- 1.5.7 (P4): la pregunta de la hermandad de La Jauría (Alfa_Manada/Hermandad.lua),
+-- o nil si La Jauría no está.
+function M.PreguntaHermandad()
+	local m = AlfaManada
+	if type(m) ~= "table" or type(m.PreguntaHermandad) ~= "function" then return nil end
+	local ok, h = pcall(m.PreguntaHermandad)
+	return ok and type(h) == "table" and h or nil
 end
 
 ---------------------------------------------------------------------------
@@ -798,7 +823,7 @@ end
 -- compuesta guarda lo suyo y lo pone de vuelta antes de refrescar (las de
 -- «Ajustar más» arman las suyas con los mismos nombres).
 local UI_CLAVES = { "opIdioma", "notaIdioma", "opLya", "selEstilo", "secAcento", "selAcento", "grupoSonido", "opModo",
-	"opPerfil", "opJauria", "rejExtras", "opPrimera" }
+	"opPerfil", "opJauria", "rejExtras", "opPrimera", "opHermandad" }
 
 local function compuesto(id, corto, titulo, texto, partes)
 	local lista = {}
@@ -1104,15 +1129,9 @@ local function tituloAsistente()
 	end
 end
 
-local function armar()
-	v = K.Ventana({
-		nombre = "AlfaBienvenidaVentana", titulo = L["Configura tu Alfa"], icono = "ic-lobo",
-		ancho = ANCHO, alto = ALTO, desplazar = true,
-		alCerrar = function() M.AlCerrar() end,
-		fija = true, -- la configuración obligatoria no se cierra al empezar algo
-	})
-	v.alAcomodar = acomodar
-
+-- 1.5.7 (integración): la portada de la bienvenida (la vista «portada»), la primera vez que se abre.
+local function armarPortada()
+	if ui.portada then return end
 	ui.portada = K.Tablero(v.Cuerpo, { margen = v.margen, accion = "accion", tituloOpciones = L["Lo nuevo en Alfa 1.0"], min = 230 })
 	-- 1.4.8 (U4): debajo de la tarjeta, lo nuevo de tu versión (todo, de cada
 	-- módulo: M.LoNuevoPortada, se llena al abrir); luego, plegadas, las notas
@@ -1138,6 +1157,22 @@ local function armar()
 	ui.viejas[#ui.viejas + 1] = ui.rejilla10
 	ui.nViejas = ui.nViejas + 1
 	M.PlegarViejas(true)
+	v.alfaPortada = ui.portada
+end
+
+local function armar()
+	v = K.Ventana({
+		nombre = "AlfaBienvenidaVentana", titulo = L["Configura tu Alfa"], icono = "ic-lobo",
+		ancho = ANCHO, alto = ALTO, desplazar = true,
+		alCerrar = function() M.AlCerrar() end,
+		fija = true, -- la configuración obligatoria no se cierra al empezar algo
+	})
+	v.alAcomodar = acomodar
+
+	-- 1.5.7 (integración): la portada (lo nuevo y las notas de todas las versiones de antes) se arma
+	-- la primera vez que se abre (armarPortada, arriba), no con el asistente: en una cuenta nueva la
+	-- intro abría el asistente y armaba también las notas de la 1.0 a la 1.5.6 en el mismo cuadro
+	-- (31 ms y 7,7 MB de una vez al terminar la intro).
 	-- 1.3.9 (51): dos asistentes: la bienvenida corta (3 pantallas) y la de
 	-- siempre («Ajustar más» y «Tu configuración»).
 	ui.largo = K.Asistente(v.Cuerpo, { margen = v.margen, textoTerminar = L["Listo"], alTerminar = function() terminar() end, pasos = pasos() })
@@ -1267,7 +1302,7 @@ function M.AbrirVentana(vista)
 	ui.vista = vista == "portada" and "portada" or "asistente"
 	if ui.vista == "asistente" then
 		recomendar()
-		ui.portada:Hide()
+		if ui.portada then ui.portada:Hide() end
 		-- 1.3.9 (51): la corta o la de siempre (asistenteQueAbre).
 		ui.asistente = asistenteQueAbre()
 		local otro = ui.asistente == ui.corto and ui.largo or ui.corto
@@ -1284,6 +1319,7 @@ function M.AbrirVentana(vista)
 	else
 		ui.corto:Hide()
 		ui.largo:Hide()
+		armarPortada() -- (1.5.7, integración: la primera vez)
 		ui.portada:Show()
 		ui.portada:SetAccion(accionPortada())
 		-- Sus huellas, una por paso como en el asistente.

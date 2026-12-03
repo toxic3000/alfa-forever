@@ -201,14 +201,15 @@ PASO("C45: los intentos sobreviven a un /reload, por encuentro", function()
   Iv.Fin(167, "Jefe Uno", false)
   Iv.Fin(167, "Jefe Uno", false)
   REVISA(Iv.EnVuelta(KEY, "j1") == 2, "no lleva la cuenta: " .. tostring(Iv.EnVuelta(KEY, "j1")))
-  local v = p.vueltaIntentos
-  REVISA(type(v) == "table" and v.key == KEY and type(v.jefes["e167"]) == "table", "la vuelta no se guarda en los datos del personaje (se pierde con /reload)")
+  -- (1.5.7, P1: las caídas de la vuelta viven en LA vuelta, Vuelta.lua: p.vuelta.caidas)
+  local v = p.vuelta
+  REVISA(type(v) == "table" and v.key == KEY and type(v.caidas) == "table" and v.caidas["e167"] == 2, "la vuelta no se guarda en los datos del personaje (se pierde con /reload)")
   REVISA(h[KEY .. ":e167"] and h[KEY .. ":e167"].caidas == 2, "el historial no va por encuentro")
   local x = Iv.Historial(KEY, "j9")
   REVISA(x and x.caidas == 5 and h[KEY .. ":e168"] == x and h[KEY .. ":j9"] == nil, "el historial viejo no pasó a la clave por encuentro")
   local r = Iv.Fin(167, "Jefe Uno", true)
   REVISA(r and r.intento == 3 and Iv.EnVuelta(KEY, "j1") == 0, "al vencerlo al tercer intento no cerró la cuenta")
-  h[KEY .. ":e167"], h[KEY .. ":e168"], p.vueltaIntentos = nil, nil, nil
+  h[KEY .. ":e167"], h[KEY .. ":e168"], p.vueltaIntentos, p.vuelta = nil, nil, nil, nil
   D.Jefes, D.MazmorraActual = real.Jefes, real.Actual
 end)
 
@@ -220,7 +221,8 @@ PASO("U54: el mapa vacío no se queda sin salida", function()
   REVISA(a and a.texto == "Ver la que te toca" and type(a.alClic) == "function", "fuera de una mazmorra no ofrece «Ver la que te toca»")
   REVISA(b and b.texto == "Llévame a la entrada" and type(b.alClic) == "function", "no ofrece «Llévame a la entrada»")
   local c = Md.AccionesVacio({ dentro = true, key = "deadmines" })
-  REVISA(c and c.texto == "Ver su camino", "dentro sin plano no ofrece «Ver su camino»")
+  -- (1.5.7, plano H1: el mismo nombre que en la tarjeta de entrada)
+  REVISA(c and c.texto == "Ver sus jefes", "dentro sin plano no ofrece «Ver sus jefes»")
   REVISA(Md.AccionesVacio({ dentro = true, key = "deadmines", arte = {} }) == nil, "con plano también salen botones de mapa vacío")
   -- En la ventana de verdad (fuera de una mazmorra).
   local inst = IsInInstance

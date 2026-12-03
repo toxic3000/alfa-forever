@@ -38,9 +38,16 @@ local function datos()
 end
 
 -- La calidad por el color del enlace (sin preguntarle al servidor).
+-- 1.5.7 (P3): también la de Forever («|cnIQ2:»: la calidad va en su nombre), con el lector
+-- único de enlaces (N.CalidadDeEnlace, Alfa_Nucleo/Enlaces.lua). Antes daba nil y entraba
+-- todo: 89 de 100 entradas del historial eran grises o blancas.
 local CALIDAD = { ["9d9d9d"] = 0, ffffff = 1, ["1eff00"] = 2, ["0070dd"] = 3, a335ee = 4, ff8000 = 5, e6cc80 = 6 }
 local function calidad(link)
-	local hex = type(link) == "string" and match(link, "|c%x%x(%x%x%x%x%x%x)")
+	if type(link) ~= "string" then return nil end
+	if N.CalidadDeEnlace then return N.CalidadDeEnlace(link) end
+	local iq = match(link, "|cnIQ(%d+):")
+	if iq then return tonumber(iq) end
+	local hex = match(link, "|c%x%x(%x%x%x%x%x%x)")
 	return hex and CALIDAD[lower(hex)] or nil
 end
 Hb.Calidad = calidad
@@ -144,11 +151,14 @@ N.Evento("CHAT_MSG_LOOT", function(_, texto)
 	if not ok and geterrorhandler then geterrorhandler()(err) end
 end)
 
+-- (1.5.7, P3: lo gris y blanco que ya quedó guardado con los enlaces de Forever no sale)
 function Hb.Lista(n)
 	local h = datos()
 	local out = {}
 	for i = #h, 1, -1 do
-		out[#out + 1] = h[i]
+		local e = h[i]
+		local q = type(e) == "table" and calidad(e.link) or nil
+		if type(e) == "table" and not (q and q < 2) then out[#out + 1] = e end
 		if n and #out >= n then break end
 	end
 	return out

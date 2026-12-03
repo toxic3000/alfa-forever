@@ -164,8 +164,8 @@ M.AJUSTES = {
 	barra = true,             -- la barra de las bolsas equipadas en la ventana
 	avisoLleno = true,        -- avisar (y sugerir qué vender) cuando se llenan
 	avisoLibres = 4,          -- ... al quedar estas casillas libres o menos
-	avisoCasiLleno = true,    -- 1.2.8: aviso con 2 casillas libres o menos (Sugerencias.lua)
-	ponteEsto = true,         -- 1.2.9: «Ponte esto» con el equipo nuevo que es mejor (Mejora.lua)
+	-- 1.5.7 (P1, P3): se fueron avisoCasiLleno (un solo aviso, con avisoLibres) y
+	-- ponteEsto (un solo interruptor: qol.wearOffer). Migración 12 (Alfa_Bienvenida/Pasos.lua).
 	queGuardar = true,        -- 1.2.9: qué guardar en el banco o para otro personaje (Guardar.lua)
 	conjuntos = true,         -- 1.3.0: conjuntos de equipo con nombre (Conjuntos.lua)
 	comparar = true,          -- 1.3.0: +/- contra lo que llevas, en el cuadro del equipo (Comparar.lua)
@@ -234,15 +234,17 @@ local CONTROLES = {
 		search = "sort, locked items, keep in place" },
 	{ kind = "toggle", key = clave("ordenarInverso"), label = L["Ordenar de derecha a izquierda"], child = true, disabled = apagado("ordenar"),
 		help = L["Los objetos se juntan al final de tus bolsas en lugar de al principio."], search = "reverse sort" },
-	{ kind = "toggle", key = clave("avisoLleno"), label = L["Sugerir qué vender"],
-		help = L["Un aviso y una franja en tus bolsas con qué vender, qué conservar y a qué comerciante ir, con un clic para marcar la chatarra."],
-		search = "bags full, sell, junk" },
+	-- 1.5.7 (P1): un solo aviso, un solo umbral y el botón para hacer lugar (de 5 ajustes a 3).
+	{ kind = "toggle", key = clave("avisoLleno"), label = L["Avisarme cuando se llenen"],
+		help = L["Al quedar pocas casillas, un aviso con lo primero que puedes soltar y una franja en tus bolsas con qué vender, qué conservar y a qué comerciante ir."],
+		search = "bags full, sell, junk, bags almost full, free slots, sell junk, bolsas llenas, casi llenas" },
 	{ kind = "slider", key = clave("avisoLibres"), label = L["Avisar cuando queden"], min = 1, max = 10, step = 1, format = entero,
-		child = true, disabled = apagado("avisoLleno"), help = L["Cuántas casillas libres quedan cuando Alfa te avisa."], search = "free slots" },
-	{ kind = "toggle", key = clave("avisoCasiLleno"), label = L["Avisar cuando estén casi llenas"],
-		help = L["Con 2 casillas libres o menos, un aviso con lo primero que puedes soltar y un botón para vender o ver tus bolsas."],
-		search = "bags almost full, free slots, sell junk" },
-	{ kind = "toggle", key = clave("ponteEsto"), label = L["«Ponte esto» con el equipo mejor"],
+		child = true, disabled = apagado("avisoLleno"), help = L["Cuántas casillas libres quedan cuando Alfa te avisa (y sale el botón para hacer lugar)."], search = "free slots" },
+	{ kind = "toggle", key = "qol.bagSpace", label = L["Con el botón para hacer lugar"], child = true, disabled = apagado("avisoLleno"),
+		help = L["Junto al aviso, un botón con lo mismo que nombra el aviso para tirarlo con dos clics. Puedes ponerle tecla."],
+		search = "bag space button, destroy, make room, hacer lugar, tirar" },
+	-- 1.5.7 (P3): «Ponte esto» con un solo interruptor, el de Comodidades (qol.wearOffer).
+	{ kind = "toggle", key = "qol.wearOffer", label = L["«Ponte esto» con el equipo mejor"],
 		help = L["Cuando te llega equipo mejor que lo que llevas puesto, un aviso con un botón para ponértelo (solo con tu clic y fuera de combate)."],
 		search = "upgrade, equip, wear it, better gear" },
 	{ kind = "toggle", key = clave("queGuardar"), label = L["Sugerir qué guardar"],

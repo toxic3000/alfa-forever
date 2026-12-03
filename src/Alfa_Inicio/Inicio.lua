@@ -1203,8 +1203,13 @@ local function misiones()
 		local dentro = type(Mz.Dentro) == "function" and select(2, pcall(Mz.Dentro)) or nil
 		if type(dentro) == "table" then
 			local partes = {}
+			-- 1.5.7 (vuelta): el número del jefe (jefe.n) y la cuenta de ESTA vuelta; sin saber cuántos
+			-- tiene (una de Forever), «Alfa aprende sus jefes», nunca «ya venciste a todos».
 			if type(dentro.jefe) == "table" and dentro.jefe.nombre then
-				partes[#partes + 1] = format(L["Siguiente jefe: %s (%d de %d)"], dentro.jefe.nombre, (dentro.jefe.vencidos or 0) + 1, dentro.jefe.total or 0)
+				partes[#partes + 1] = format(L["Siguiente jefe: %s (%d de %d)"], dentro.jefe.nombre, dentro.jefe.n or ((dentro.jefe.vencidos or 0) + 1), dentro.jefe.total or 0)
+			elseif dentro.aprendiendo then
+				partes[#partes + 1] = (dentro.vencidos or 0) > 0 and format(L["Alfa aprende sus jefes: llevas %d"], dentro.vencidos)
+					or L["Alfa aprende sus jefes al pelear con ellos"]
 			end
 			if (dentro.faltan or 0) > 0 then partes[#partes + 1] = N.Plural(dentro.faltan, L["Te falta %d misión aquí"], L["Te faltan %d misiones aquí"]) end
 			lista[#lista + 1] = { variante = "compacta", icono = "ic-mazmorra", titulo = dentro.nombre or L["Tu mazmorra"],
@@ -1917,9 +1922,16 @@ local function numeros()
 	local Rp = M.Reputacion
 	local rep = Rp and Rp.Actual()
 	if rep and not rep.maximo and rep.siguiente then
+		-- 1.5.7 (oficios, C5; integración): un clic arma un plan hasta el rango que sigue.
+		local accionRep = Rp.Accion and Rp.Accion(rep)
+		local ayudaRep = rep.desbloquea and format(L["%s te da %s."], rep.siguiente, rep.desbloquea) or nil
+		if accionRep then
+			ayudaRep = (ayudaRep and (ayudaRep .. "\n") or "") .. L["Clic: armar un plan hasta el rango que sigue."]
+		end
 		lista[#lista + 1] = { variante = "compacta", icono = "ic-manada", titulo = rep.nombre, texto = Rp.Texto(rep),
 			valor = rep.rangoNombre or "", colorValor = "acento",
-			ayuda = rep.desbloquea and format(L["%s te da %s."], rep.siguiente, rep.desbloquea) or nil }
+			alClic = accionRep and accionRep.alClic or nil,
+			ayuda = ayudaRep }
 	end
 	-- 1.3.7: tu tiempo jugado, sin chat (191).
 	local J = M.Jugado

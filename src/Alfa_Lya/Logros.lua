@@ -173,17 +173,21 @@ end
 
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
+-- 1.5.7 (H8): cada 2 minutos se revisa sin armar la lista para la ventana (Lo.Lista: una
+-- tabla y un texto por logro, ~17-86 KB de basura cada vez): solo los que faltan, con su
+-- número; la tarjeta del festejo se arma solo para el que se ganó.
 function Lo.Revisar()
 	if N.Get(ID, "logros") == false or enCombate() then return 0 end
 	local lb = libro()
+	local h = lb.hechos
 	local nuevos = 0
-	for _, e in ipairs(Lo.Lista()) do
-		if e.listo and not e.hecho then
-			lb.hechos[e.id] = fecha()
+	for _, x in ipairs(Lo.LISTA) do
+		if h[x[1]] == nil and leer(x) >= x[4] then
+			lb.hechos[x[1]] = fecha()
 			if lb.listo then
 				nuevos = nuevos + 1
 				-- Uno a la vez; si llegan varios juntos, el primero (los demás quedan en la página).
-				if nuevos == 1 then festejar(e) end
+				if nuevos == 1 then festejar({ id = x[1], titulo = L[x[5]], texto = L[x[6]] }) end
 			end
 		end
 	end

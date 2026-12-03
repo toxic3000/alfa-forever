@@ -470,6 +470,14 @@ TABLAS.update({
 })
 
 
+# 1.5.7 (equipo 1, H4/H6): los encuentros de jefe del cliente (el número que da ENCOUNTER_START, su
+# mapa, dificultad y orden) que lee tools/datos.py. FileDataID del cliente 1.60.1 (docs/notas-1.5.7/
+# analisis-mapa.md); tabla_por_nombre/tabla_completa lo confirman con su hash.
+TABLAS.update({
+    "DungeonEncounter": 1347279,
+})
+
+
 def _cabecera_wdc5(d):
     """1.5.6 (F2): lo que leer_wdc5 lee de la cabecera -> (tamaño de registro, campo del id,
     información de cada campo, secciones)."""

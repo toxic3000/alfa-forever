@@ -432,6 +432,23 @@ T.mascota = {
 	end,
 }
 
+-- 1.5.7 (oficios, C1): lo que tu mascota puede aprender domando (Alfa_Builds/Domar.lua). Solo
+-- con los datos de Alfa ya cargados (Hoy nunca los carga) y algo que aprender; si no, no sale.
+T.domar = {
+	id = "domar", glifo = "star", titulo = L["Tu mascota puede aprender"], abrir = "builds",
+	leer = function()
+		local B = rawget(_G, "AlfaBuilds")
+		local f = type(B) == "table" and B.DomarSugerencias
+		if type(f) ~= "function" then return sinDato() end
+		local ok, l = pcall(f, 1)
+		local s = ok and type(l) == "table" and l[1] or nil
+		if not s then return sinDato() end
+		local texto, titulo = B.DomarTexto(s)
+		return { valor = titulo, color = "accent", detalle = texto, textura = iconoHechizo(s.grupo or s.hechizo),
+			tip = { L["En Talentos: todas las que puedes domar a tu nivel, con «Llévame»."] } }
+	end,
+}
+
 T.venenos = {
 	id = "venenos", glifo = "icon-craft", titulo = L["Venenos"], abrir = "builds",
 	leer = function()
@@ -573,7 +590,7 @@ K.T = T
 local POR_CLASE = {
 	WARRIOR = { T.grito, T.talentos, T.mejoras },
 	PALADIN = { T.aura, T.sello, T.bendicion }, PALADIN_cura = { T.curacion, T.mana, T.aura },
-	HUNTER = { T.municion, T.mascota, T.aspecto },
+	HUNTER = { T.municion, T.mascota, T.aspecto, T.domar }, -- 1.5.7 (C1): T.domar solo sale con algo que aprender
 	ROGUE = { T.venenos, T.talentos, T.mejoras },
 	PRIEST = { T.entereza, T.fuegoInterno, T.mana }, PRIEST_cura = { T.curacion, T.mana, T.entereza },
 	SHAMAN = { T.totems, T.escudo, T.mana }, SHAMAN_cura = { T.curacion, T.mana, T.totems },

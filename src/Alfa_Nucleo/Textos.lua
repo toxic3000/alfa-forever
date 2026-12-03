@@ -615,3 +615,8 @@ M.EN["Ayuda de los botones"] = "Button hints"
 M.EN["Una barra bajo la ventana dice qué hace cada botón."] = "A bar under the window says what each button does."
 M.EN["Usarlo también con teclado y ratón"] = "Use with the keyboard and mouse"
 M.EN["Apagado, Alfa usa el mando solo con la interfaz de mando del juego. Prendido, también con teclado y ratón, mientras el mando esté prendido en las opciones del juego y conectado."] = "Off, Alfa uses the gamepad only with the game's gamepad interface. On, also with the keyboard and mouse interface, while the gamepad is turned on in the game's options and plugged in."
+-- 1.5.7 (oficios): especializaciones, domar, reputación en Mis planes, ¿qué oficio elijo? y botones
+M.EN["No hay avisos callados en esta sesión."] = "No muted alerts this session."
+M.EN["Ya estaba todo activo: no hay avisos callados."] = "Everything was already on: no muted alerts."
+M.EN["Listo: %d aviso vuelve a sonar."] = "Done: %d alert is back on."
+M.EN["Listo: %d avisos vuelven a sonar."] = "Done: %d alerts are back on."

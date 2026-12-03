@@ -1,0 +1,31 @@
++21.8 min  2.90x  recta 4808 yd, camino 13960 yd  A/elfo nivel 35 al barco: [0, -8496.0, 808.6] -> [0, -3898.3, -597.7]
++20.8 min  5.72x  recta 2958 yd, camino 16913 yd  H/tauren nivel 59 directa: [1, -4369.1, 3262.6] -> [1, -6840.2, 1637.0]
++20.5 min  5.69x  recta 2943 yd, camino 16741 yd  H/nomuerto nivel 57 directa: [1, -4369.1, 3262.6] -> [1, -6743.9, 1523.9]
++19.4 min  4.34x  recta 3900 yd, camino 16918 yd  H/tauren nivel 59 directa: [1, -7733.8, 1289.7] -> [1, -4369.1, 3262.6]
++18.9 min  3.33x  recta 3394 yd, camino 11311 yd  A/humano nivel 28 directa: [0, -5473.2, -641.8] -> [0, -8522.6, 848.8]
++18.7 min  1.66x  recta 11933 yd, camino 19801 yd  H/celeste nivel 22 directa: [0, 520.6, 1602.9] -> [0, -11407.1, 1966.2]
++17.7 min  3.69x  recta 4438 yd, camino 16357 yd  H/nomuerto nivel 57 directa: [1, -7578.7, 196.9] -> [1, -4369.1, 3262.6]
++17.4 min  9.48x  recta 1378 yd, camino 13069 yd  A/enano nivel 55 directa: [1, 5018.9, -4563.9] -> [1, 3648.0, -4702.7]
++16.4 min  18.36x  recta 636 yd, camino 11678 yd  A/elfo nivel 57 directa: [1, 6534.6, -810.3] -> [1, 7167.6, -748.3]
++16.4 min  5.47x  recta 2465 yd, camino 13484 yd  H/tauren nivel 50 directa: [1, 6688.6, -4672.4] -> [1, 4603.8, -5987.6]
++16.4 min  5.46x  recta 2465 yd, camino 13463 yd  A/celeste nivel 50 directa: [1, 4603.8, -5987.6] -> [1, 6688.6, -4672.4]
++16.3 min  5.32x  recta 2537 yd, camino 13492 yd  A/enano nivel 55 directa: [1, 4603.8, -5987.6] -> [1, 6752.7, -4639.3]
++16.3 min  17.40x  recta 666 yd, camino 11588 yd  A/celeste nivel 57 directa: [1, 7196.9, -740.2] -> [1, 6534.6, -810.3]
++15.9 min  3.60x  recta 4112 yd, camino 14816 yd  H/celeste nivel 56 directa: [1, -6398.1, -314.4] -> [1, -4369.1, 3262.6]
++15.9 min  8.09x  recta 942 yd, camino 7626 yd  A/elfo nivel 32 directa: [0, -3818.1, -827.3] -> [0, -4631.2, -1303.7]
++15.9 min  8.82x  recta 853 yd, camino 7522 yd  A/elfo nivel 29 directa: [0, -3791.6, -840.5] -> [0, -4598.9, -1115.5]
++15.8 min  7.72x  recta 987 yd, camino 7619 yd  A/celeste nivel 30 al grifo: [0, -4631.2, -1303.7] -> [0, -3792.3, -783.3]
++15.7 min  7.86x  recta 964 yd, camino 7574 yd  A/celeste nivel 30 directa: [0, -3822.9, -827.9] -> [0, -4681.4, -1266.6]
++15.7 min  7.81x  recta 969 yd, camino 7570 yd  A/enano nivel 30 directa: [0, -3818.1, -827.3] -> [0, -4681.4, -1266.6]
++15.6 min  7.47x  recta 1012 yd, camino 7562 yd  A/celeste nivel 30 al grifo: [0, -4681.4, -1266.6] -> [0, -3792.3, -783.3]
++15.3 min  6.15x  recta 1250 yd, camino 7689 yd  H/tauren nivel 28 al grifo: [1, 2562.7, 1947.0] -> [1, 3374.7, 997.0]
++15.1 min  2.71x  recta 5907 yd, camino 16031 yd  H/nomuerto nivel 59 directa: [1, -1147.3, 67.3] -> [1, -6859.3, 1573.6]
++15.0 min  6.91x  recta 1069 yd, camino 7384 yd  A/enano nivel 32 directa: [0, -4865.7, -1022.7] -> [0, -3812.6, -837.4]
++14.9 min  6.15x  recta 1212 yd, camino 7451 yd  A/celeste nivel 26 directa: [0, -3732.5, -797.3] -> [0, -4843.0, -1283.5]
++14.8 min  6.50x  recta 1133 yd, camino 7367 yd  A/celeste nivel 18 del grifo: [0, -4821.8, -1155.4] -> [0, -3745.6, -801.5]
+caminatas con camino >= 1.1x la recta: 6894 de 10763; 96 % del tiempo de más
+caminatas con camino >= 1.3x la recta: 3245 de 10763; 80 % del tiempo de más
+caminatas con camino >= 1.5x la recta: 2073 de 10763; 68 % del tiempo de más
+caminatas con camino >= 2.0x la recta: 888 de 10763; 43 % del tiempo de más
+caminatas con camino >= 3.0x la recta: 318 de 10763; 24 % del tiempo de más
+camino/recta: mediana 1.15, p75 1.38, p90 1.84, p99 5.33

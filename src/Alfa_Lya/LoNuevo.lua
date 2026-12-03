@@ -166,6 +166,10 @@ Ln.PUNTOS = {
 	{ version = "1.5.6", icono = "ic-mazmorra", modulo = "mazmorras", texto = "Las mazmorras de Forever ya no salen vacías: aprendo sus jefes y su botín mientras las juegas.", peso = 5 },
 	-- 1.5.6: se nota al entrar (lo del equipo «ruido»; el coordinador suma lo demás).
 	{ version = "1.5.6", icono = "ic-huella", modulo = "lya", texto = "Ahora te hablo menos y mejor: ya no te repito el objetivo de cada misión, mi aullido respeta tus sonidos y cada rincón te lo anuncio una vez cada media hora.", peso = 6 },
+	-- 1.5.7: mazmorras a fondo.
+	{ version = "1.5.7", icono = "ic-mazmorra", modulo = "mazmorras", texto = "Ahora te dibujo el plano de cada mazmorra, con sus jefes numerados y el camino, y llevo la cuenta de tu vuelta: jefes, tiempo y récord.", peso = 7 },
+	{ version = "1.5.7", icono = "ic-ruta", modulo = "rutas", texto = "Tu guía de nivel ya va por caminos de verdad: toma barcos, zepelines y el tranvía, y el tiempo que te digo ya cuadra.", peso = 6 },
+	{ version = "1.5.7", icono = "ic-manada", modulo = "manada", texto = "Te cuento las historias de Forever, la fiesta de hoy y la meta de la manada de esta semana.", peso = 5 },
 }
 for _, p in ipairs(Ln.PUNTOS) do p.version = p.version or "1.4.3" p.propio = true end
 

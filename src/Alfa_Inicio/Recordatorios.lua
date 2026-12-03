@@ -117,9 +117,41 @@ function R.PasosAEntrenar()
 end
 
 -- Lo gris que menos vale en tus bolsas: «Nombre ×3» o nil (fuera de combate).
+-- 1.5.7 (P1, una sola voz): con Bolsas, lo primero que nombra su aviso
+-- (AlfaBolsas.LoPrimero); sin él, lo que tira el botón de Comodidades; y si
+-- tampoco está, la regla de antes (lo gris más barato por pila).
+local function nombreObjeto(id, enlace)
+	local n = type(enlace) == "string" and enlace:match("%[(.-)%]")
+	if n and n ~= "" then return n end
+	local I = C_Item
+	if I and I.GetItemInfo then
+		local ok, nom = pcall(I.GetItemInfo, id)
+		nom = ok and texto(nom) or nil
+		if nom then return nom end
+	end
+	return nil
+end
 function R.LoQueMenosVale()
+	if combate() then return nil end
+	local B = rawget(_G, "AlfaBolsas")
+	if type(B) == "table" and type(B.LoPrimero) == "function" then
+		local ok, g = pcall(B.LoPrimero)
+		if ok and type(g) == "table" and g.nombre then
+			local c = tonumber(g.cantidad) or 1
+			return c > 1 and format("%s \195\151%d", g.nombre, c) or g.nombre
+		end
+	end
+	local Co = rawget(_G, "AlfaComodidades")
+	if type(Co) == "table" and type(Co.LoQueMenosVale) == "function" then
+		local ok, j = pcall(Co.LoQueMenosVale)
+		if ok and type(j) == "table" and j.id then
+			local nom = nombreObjeto(j.id, j.enlace)
+			local c = tonumber(j.cuantos) or 1
+			if nom then return c > 1 and format("%s \195\151%d", nom, c) or nom end
+		end
+	end
 	local C, I = C_Container, C_Item
-	if combate() or not (C and C.GetContainerNumSlots and C.GetContainerItemInfo and I and I.GetItemInfo) then return nil end
+	if not (C and C.GetContainerNumSlots and C.GetContainerItemInfo and I and I.GetItemInfo) then return nil end
 	local menor, nombre, cuantos
 	for bag = 0, NUM_BAG_SLOTS or 4 do
 		local okN, n = pcall(C.GetContainerNumSlots, bag)
@@ -307,7 +339,8 @@ function R.UmbralBolsas()
 	return valor("bolsasLibres", 4)
 end
 function R.AvisoBolsas()
-	if bolsas() then return N.Get("bolsas", "avisoLleno") ~= false or N.Get("bolsas", "avisoCasiLleno") ~= false end
+	-- 1.5.7 (P1): un solo aviso (adiós bolsas.avisoCasiLleno).
+	if bolsas() then return N.Get("bolsas", "avisoLleno") ~= false end
 	return on("recBolsas")
 end
 

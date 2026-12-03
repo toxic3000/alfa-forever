@@ -182,8 +182,38 @@ local function tarjetaSesion()
 	return d
 end
 
+-- 1.5.7 (C3): tu siguiente bolsa (Siguiente.lua). Con los datos de Alfa ya a
+-- mano, la que te conviene; si aún no están, un botón los pide (nada pesado
+-- solo por abrir la página).
+local function tarjetaSiguiente()
+	local Sg = M.Siguiente
+	local AD = rawget(_G, "AlfaDatos")
+	if not (Sg and type(AD) == "table" and type(AD.Bolsas) == "function") then return nil end
+	local d = { icono = "ic-bolsas", titulo = L["Tu siguiente bolsa"] }
+	local ok, r = pcall(Sg.Calcular, false)
+	if ok and type(r) == "table" then
+		d.texto = Sg.Texto(r)
+		d.accion, d.secundaria = Sg.Botones(r.mejor)
+		return d
+	end
+	local t = Sg.Tuyas()
+	if t.chica == nil or (AD.Listo and AD.Listo()) then return nil end -- (sin datos o nada que la mejore)
+	d.texto = format(L["Tus bolsas: %s. ¿Cuál te da más lugar por menos?"], table.concat(t.tam, ", "))
+	d.accion = { texto = L["Buscar mi siguiente bolsa"], icono = "ic-buscar", alClic = function()
+		if M.EnCombate() then N.Imprimir(L["Lo hago en cuanto termine la pelea."]) return end
+		Sg.Olvidar()
+		local okC, rr = pcall(Sg.Calcular, true)
+		if not (okC and type(rr) == "table") then N.Imprimir(L["Con tus bolsas de ahora no hay una que te dé más lugar."]) end
+		P.Rehacer()
+	end }
+	return d
+end
+
 local function opciones()
-	return { tarjetaBanco(), tarjetaEspacio(), tarjetaVender(), tarjetaSesion() }
+	local l = { tarjetaBanco(), tarjetaEspacio(), tarjetaVender(), tarjetaSesion() }
+	local sg = tarjetaSiguiente()
+	if sg then table.insert(l, 3, sg) end -- (la de la sesión sigue al final: P.Rehacer("sesion") la cambia sola)
+	return l
 end
 
 ---------------------------------------------------------------------------
@@ -642,20 +672,28 @@ local function grupos(padre)
 	ordenar:Fila({ titulo = L["No mover lo que tiene candado"], control = interruptor("ordenarCandado"), hija = true, activa = siempre("ordenar"),
 		texto = L["Al ordenar, lo que tiene candado se queda en su casilla y lo demás se acomoda alrededor."] })
 
+	-- 1.5.7 (P1): un solo aviso, un solo umbral y el botón de Comodidades como
+	-- su mano (de 5 ajustes a 3; el botón es qol.bagSpace, el mismo de Comodidades).
 	local lleno = K.GrupoAjustes(padre, { titulo = L["Cuando se llenan"] })
-	lleno:Fila({ titulo = L["Sugerir qué vender"], control = interruptor("avisoLleno"),
-		texto = L["Un aviso y una franja en tus bolsas con qué vender, qué conservar y a qué comerciante ir, con un clic para marcar la chatarra."] })
+	lleno:Fila({ titulo = L["Avisarme cuando se llenen"], control = interruptor("avisoLleno"),
+		texto = L["Al quedar pocas casillas, un aviso con lo primero que puedes soltar y una franja en tus bolsas con qué vender, qué conservar y a qué comerciante ir."] })
 	-- El valor va solo ("4"): el título ya dice qué cuenta y cabe en su caja.
 	lleno:Fila({ titulo = L["Avisar cuando queden"], control = deslizador("avisoLibres", 1, 10, function(v)
 		return tostring(floor(v + 0.5))
-	end), hija = true, activa = siempre("avisoLleno"), texto = L["Cuántas casillas libres quedan cuando Alfa te avisa."] })
-	lleno:Fila({ titulo = L["Avisar cuando estén casi llenas"], control = interruptor("avisoCasiLleno"),
-		texto = L["Con 2 casillas libres o menos, un aviso con lo primero que puedes soltar y un botón para vender o ver tus bolsas."] })
+	end), hija = true, activa = siempre("avisoLleno"), texto = L["Cuántas casillas libres quedan cuando Alfa te avisa (y sale el botón para hacer lugar)."] })
+	if M.Comodidades() or N.AjusteDeFabrica("qol.bagSpace") ~= nil then
+		lleno:Fila({ titulo = L["Con el botón para hacer lugar"], control = function(fila) return K.Interruptor(fila, { clave = "qol.bagSpace" }) end,
+			hija = true, activa = siempre("avisoLleno"),
+			texto = L["Junto al aviso, un botón con lo mismo que nombra el aviso para tirarlo con dos clics. Puedes ponerle tecla."] })
+	end
 
 	-- 1.2.9
 	local equipo = K.GrupoAjustes(padre, { titulo = L["Equipo y banco"] })
-	equipo:Fila({ titulo = L["«Ponte esto» con el equipo mejor"], control = interruptor("ponteEsto"),
-		texto = L["Cuando te llega equipo mejor que lo que llevas puesto, un aviso con un botón para ponértelo (solo con tu clic y fuera de combate)."] })
+	-- 1.5.7 (P3): un solo interruptor para «Ponte esto», el de Comodidades (qol.wearOffer).
+	if N.AjusteDeFabrica("qol.wearOffer") ~= nil then
+		equipo:Fila({ titulo = L["«Ponte esto» con el equipo mejor"], control = function(fila) return K.Interruptor(fila, { clave = "qol.wearOffer" }) end,
+			texto = L["Cuando te llega equipo mejor que lo que llevas puesto, un aviso con un botón para ponértelo (solo con tu clic y fuera de combate)."] })
+	end
 	equipo:Fila({ titulo = L["Sugerir qué guardar"], control = interruptor("queGuardar"),
 		texto = L["En esta página, lo que te sirve más en el banco o con otro personaje: materiales de sus recetas, lo que piden sus misiones y equipo que tu clase no usa."] })
 	-- 1.3.0

@@ -813,9 +813,11 @@ end
 ---------------------------------------------------------------------------
 local function clicBoton(b)
 	local a = b.alfaAccion
-	if not (actual and a) then return end
+	-- 1.5.7 (oficios, P5): el botón sigue valiendo aunque el globo ya soltó su
+	-- mensaje (antes «Volver a Combate» a la vista no hacía nada si `actual` ya era nil).
+	if not a then return end
 	-- 1.2.8: hiciste algo con lo que dijo (Aprende.lua no lo cuenta como cerrado).
-	if M.AlActuarGlobo then pcall(M.AlActuarGlobo, actual) end
+	if actual and M.AlActuarGlobo then pcall(M.AlActuarGlobo, actual) end
 	UI.Callar()
 	if type(a.fn) == "function" then K.Llamar(a.fn, f) end
 end

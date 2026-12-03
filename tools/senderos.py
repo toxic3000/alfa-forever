@@ -9,7 +9,8 @@ senderos_suelo.py, senderos_celdas.py). Nada viene de otros addons ni de sitios 
     python -I tools/senderos.py extraer [0|1] [--rehacer]   cada pedazo -> fuentes/senderos/<mapa>/<A>_<B>.pkl
     python -I tools/senderos.py unir [0|1]                   la red de todo el continente -> fuentes/senderos/<mapa>/red.pkl
     python -I tools/senderos.py ruta MAPA X1 Y1 X2 Y2 [png]  un camino de prueba (y su dibujo sobre el minimapa)
-    python -I tools/senderos.py empacar [0|1]            -> src/Alfa_Senderos_Este, src/Alfa_Senderos_Kalimdor
+    python -I tools/senderos.py empacar [0|1|2991]       -> src/Alfa_Senderos_Este(_2..), _Kalimdor(_2..), _Zephras
+                                                            y el indice motor/Alfa/Viaje/SenderosPartes.lua (1.5.7)
     python -I tools/senderos.py lua MAPA X1 Y1 X2 Y2 [png]   el mismo camino con el buscador del juego (Senderos.lua)
 
 Usa el Python del proyecto (.venv: Pillow) para los dibujos.
@@ -412,6 +413,83 @@ World of Warcraft es marca de Blizzard Entertainment; Alfa no está afiliado a B
 """
 
 
+def nombre_parte(paquete, k):
+    """1.5.7 (H1): el paquete de la franja k de un mapa (la primera conserva el nombre de antes: así no
+    queda una carpeta huérfana al actualizar)."""
+    return paquete if k == 1 else "%s_%d" % (paquete, k)
+
+
+def carpetas_partes(mapa):
+    """1.5.7: las carpetas de src/ con las franjas de un mapa, en orden: [(k, ruta), ...]."""
+    import re
+    paquete = PAQUETES[mapa][0]
+    out = []
+    src = os.path.join(RAIZ, "src")
+    for n in os.listdir(src):
+        m = re.match(r"^%s(?:_(\d+))?$" % re.escape(paquete), n)
+        if m and os.path.isdir(os.path.join(src, n)):
+            out.append((int(m.group(1) or 1), os.path.join(src, n)))
+    return sorted(out)
+
+
+def archivos_lua(mapa):
+    """1.5.7: todos los archivos del mapa a pie de un mapa (sus franjas: src/<paquete>, <paquete>_2...),
+    en orden. Quien cargue Senderos.lua en lupa (tools/) debe ejecutarlos TODOS: el buscador en modo
+    síncrono sin LoadAddOn falla en voz alta si le falta una franja."""
+    out = []
+    for _, carpeta in carpetas_partes(mapa):
+        for n in sorted(os.listdir(carpeta)):
+            if n.startswith("Mapa") and n.endswith(".lua"):
+                out.append(os.path.join(carpeta, n))
+    return out
+
+
+INDICE = os.path.join(RAIZ, "motor", "Alfa", "Viaje", "SenderosPartes.lua")
+INDICE_CABECERA = """-- Alfa - Viaje: las franjas del mapa a pie (1.5.7). toxic3000 / La Jauría. GPL-3.0.
+--
+-- Lo escribe tools/senderos.py empacar (no se edita a mano). Cada continente va en franjas de filas
+-- de pedazos (533 yd de alto), una por paquete a pedido: Senderos.lua carga primero la de donde estás
+-- y las demás solo cuando una búsqueda llega a ellas (antes, el continente entero en un cuadro).
+--   AlfaSenderos.PARTES[mapa] = { { paquete, fila desde, fila hasta }, ... }   (fila = clave // 64)
+AlfaSenderos = AlfaSenderos or {}
+AlfaSenderos.PARTES = {
+"""
+
+
+def indice_partes():
+    """Las franjas de cada mapa según los .toc de src/ (X-Filas): {mapa: [(k, paquete, desde, hasta)]}."""
+    import re
+    out = {}
+    for mapa in sorted(PAQUETES):
+        partes = []
+        for k, carpeta in carpetas_partes(mapa):
+            toc = os.path.join(carpeta, os.path.basename(carpeta) + ".toc")
+            if not os.path.exists(toc):
+                continue
+            with open(toc, encoding="utf-8") as f:
+                texto = f.read()
+            m = re.search(r"^## X-Filas: (\d+)-(\d+)\s*$", texto, re.M)
+            if not m:
+                raise SystemExit("%s sin «## X-Filas»: corre python -I tools/senderos.py empacar %d" % (toc, mapa))
+            partes.append((k, os.path.basename(carpeta), int(m.group(1)), int(m.group(2))))
+        if partes:
+            out[mapa] = partes
+    return out
+
+
+def texto_indice():
+    filas = []
+    for mapa, partes in indice_partes().items():
+        filas.append("\t[%d] = { %s },\n" % (mapa, ", ".join('{ "%s", %d, %d }' % (p, a, b) for _, p, a, b in partes)))
+    return INDICE_CABECERA + "".join(filas) + "}\n"
+
+
+def escribir_indice():
+    """El índice de las franjas (motor/Alfa/Viaje/SenderosPartes.lua), de los .toc de src/."""
+    with open(INDICE, "w", encoding="utf-8", newline="\n") as f:
+        f.write(texto_indice())
+
+
 def empacar_paquete(mapas):
     import shutil
     import senderos_empacar as E
@@ -420,11 +498,22 @@ def empacar_paquete(mapas):
         shutil.rmtree(vieja)  # (el paquete de los dos continentes juntos, antes de partirlo)
     for mapa in mapas:
         paquete, nombre = PAQUETES[mapa]
-        carpeta = os.path.join(RAIZ, "src", paquete)
-        os.makedirs(carpeta, exist_ok=True)
-        for n in os.listdir(carpeta):
+        base = os.path.join(RAIZ, "src", paquete)
+        os.makedirs(base, exist_ok=True)
+        # (1.5.7: la licencia de los elevadores viaja con cada franja: se toma de la carpeta de siempre)
+        licencia = os.path.join(base, "LICENSE-VMaNGOS.txt")
+        if os.path.exists(licencia):
+            with open(licencia, "rb") as f:
+                licencia = f.read()
+        else:
+            licencia = None
+        # (1.5.7: las franjas de antes se rehacen enteras; las de más se quitan)
+        for k, carpeta in carpetas_partes(mapa):
+            if k > 1:
+                shutil.rmtree(carpeta)
+        for n in os.listdir(base):
             if n.startswith("Mapa") and n.endswith(".lua"):
-                os.remove(os.path.join(carpeta, n))
+                os.remove(os.path.join(base, n))
         with open(os.path.join(SALIDA, str(mapa), "red.pkl"), "rb") as f:
             red = pickle.load(f)
         ruta_c = os.path.join(SALIDA, str(mapa), "caminos_celdas.pkl")
@@ -435,18 +524,38 @@ def empacar_paquete(mapas):
         else:
             print("   (sin caminos: corre python -I tools/senderos_caminos.py %d)" % mapa, flush=True)
         salida, stats = E.empacar(red, caminos=caminos)
-        archivos = E.escribir(mapa, salida, carpeta)
-        with open(os.path.join(carpeta, paquete + ".toc"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(TOC.format(nombre=nombre) + "\n".join(archivos) + "\n")
-        with open(os.path.join(carpeta, "LEEME.md"), "w", encoding="utf-8", newline="\n") as f:
-            leeme = LEEME.format(paquete=paquete, nombre=nombre)
-            if not elevadores(mapa):  # (1.5.2: sin elevadores, nada de VMaNGOS: Isla Zephras)
-                leeme = leeme.replace(" Los elevadores se unen con la lista de Alfa_Viajes (VMaNGOS,\r\nGPL-2.0 o posterior).", "")
-                leeme = leeme.replace(" Los elevadores se unen con la lista de Alfa_Viajes (VMaNGOS,\nGPL-2.0 o posterior).", "")
-            f.write(leeme)
-        total = sum(os.path.getsize(os.path.join(carpeta, n)) for n in archivos)
-        print("%s: %d archivos, %.1f MB | %s" % (paquete, len(archivos), total / 1e6, stats), flush=True)
-
+        partes = E.partir(salida)
+        hay_elevadores = bool(elevadores(mapa))
+        for k, (desde, hasta, claves) in enumerate(partes, 1):
+            pq = nombre_parte(paquete, k)
+            carpeta = os.path.join(RAIZ, "src", pq)
+            os.makedirs(carpeta, exist_ok=True)
+            archivos = E.escribir(mapa, salida, carpeta, claves=claves, parte=k, partes=len(partes))
+            donde = nombre if len(partes) == 1 else "%s, parte %d de %d" % (nombre, k, len(partes))
+            toc = TOC.format(nombre=donde).replace(
+                "## Category: Alfa\n", "## Category: Alfa\n## X-Mapa: %d\n## X-Parte: %d\n## X-Filas: %d-%d\n" % (mapa, k, desde, hasta))
+            with open(os.path.join(carpeta, pq + ".toc"), "w", encoding="utf-8", newline="\n") as f:
+                f.write(toc + "\n".join(archivos) + "\n")
+            with open(os.path.join(carpeta, "LEEME.md"), "w", encoding="utf-8", newline="\n") as f:
+                leeme = LEEME.format(paquete=pq, nombre=donde)
+                if not hay_elevadores:  # (1.5.2: sin elevadores, nada de VMaNGOS: Isla Zephras)
+                    leeme = leeme.replace(" Los elevadores se unen con la lista de Alfa_Viajes (VMaNGOS,\r\nGPL-2.0 o posterior).", "")
+                    leeme = leeme.replace(" Los elevadores se unen con la lista de Alfa_Viajes (VMaNGOS,\nGPL-2.0 o posterior).", "")
+                if len(partes) > 1:
+                    leeme = leeme.replace(
+                        "La lee `motor/Alfa/Viaje/Senderos.lua`.",
+                        "La lee `motor/Alfa/Viaje/Senderos.lua`.\n\n1.5.7: el mapa va en %d franjas de filas, una por paquete;"
+                        " esta trae las filas %d a %d y el juego la\ncarga solo cuando hace falta (índice: "
+                        "`motor/Alfa/Viaje/SenderosPartes.lua`)." % (len(partes), desde, hasta))
+                f.write(leeme)
+            if hay_elevadores and licencia and k > 1:
+                with open(os.path.join(carpeta, "LICENSE-VMaNGOS.txt"), "wb") as f:
+                    f.write(licencia)
+            total = sum(os.path.getsize(os.path.join(carpeta, n)) for n in archivos)
+            print("%s: filas %d-%d, %d pedazos, %.2f MB" % (pq, desde, hasta, len(claves), total / 1e6), flush=True)
+        print("%s: %d franjas | %s" % (paquete, len(partes), stats), flush=True)
+    escribir_indice()
+    print("índice: %s" % os.path.relpath(INDICE, RAIZ), flush=True)
 
 class Lua:
     """El buscador del juego (motor/Alfa/Viaje/Senderos.lua) en Lua 5.1, con lo justo alrededor."""
@@ -464,14 +573,17 @@ class Lua:
             function P.Ahora() return os.clock() end
             AlfaViaje.Camino = function() return nil, "sinDatos" end
         """)
+        # (1.5.7: el índice de las franjas, como en el juego; y el buscador)
+        if os.path.exists(INDICE):
+            with open(INDICE, encoding="utf-8") as f:
+                self.lua.execute(f.read())
         with open(os.path.join(RAIZ, "motor", "Alfa", "Viaje", "Senderos.lua"), encoding="utf-8") as f:
             self.lua.execute(f.read())
+        # (1.5.7: todas las franjas de cada mapa, src/<paquete> y src/<paquete>_2...)
         for mapa in mapas:
-            carpeta = os.path.join(RAIZ, "src", PAQUETES[mapa][0])
-            for n in sorted(os.listdir(carpeta)):
-                if n.startswith("Mapa") and n.endswith(".lua"):
-                    with open(os.path.join(carpeta, n), encoding="utf-8") as f:
-                        self.lua.execute(f.read())
+            for ruta in archivos_lua(mapa):
+                with open(ruta, encoding="utf-8") as f:
+                    self.lua.execute(f.read())
 
     def camino(self, mapa, x1, y1, x2, y2, z2=None):
         r = self.lua.eval("function(m, a, b, c, d, z) local p, y = AlfaViaje.Sendero(m, a, b, c, d, nil, nil, z) return p, y end")(mapa, x1, y1, x2, y2, z2)
@@ -511,7 +623,7 @@ def main():
         if len(args) > 6:
             dibujar(mapa, pts, args[6])
     elif cmd == "empacar":
-        empacar_paquete([int(a) for a in args[1:]] or [0, 1])
+        empacar_paquete([int(a) for a in args[1:]] or sorted(PAQUETES))
     elif cmd == "lua":
         mapa = int(args[1])
         x1, y1, x2, y2 = map(float, args[2:6])

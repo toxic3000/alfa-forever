@@ -206,6 +206,36 @@ end
 ---------------------------------------------------------------------------
 local cuentas, sumaX, sumaY, primero = {}, {}, {}, {}
 
+-- 1.5.7 (H7a): un tesoro que «Tesoros vistos» (N.Pines, rares.treasure) ya marca en el mapa
+-- del juego a menos de 30 yd no sale otra vez aquí (era el mismo cofre dos veces). La
+-- respuesta se guarda en el índice de la zona mientras no cambie esa capa.
+local TESOROS = "recoleccion.tesoros"
+local function tesoroCubierto(idx, i)
+	local gr = M.GRUPOS[idx.g[i]]
+	local Pn = N.Pines
+	if not (gr and gr.tipo == "tesoros" and Pn and Pn.Cubre and Pn.CUBRE) then return false end
+	local otra = Pn.CUBRE[TESOROS]
+	if not otra then return false end
+	local clave = (Pn.Version(otra) or 0) * 2 + (Pn.EsVisible(otra) and 1 or 0)
+	local t = idx.cubre
+	if not t or t.clave ~= clave then
+		t = { clave = clave }
+		idx.cubre = t
+	end
+	local v = t[i]
+	if v == nil then
+		v = false
+		local b = R.Limites(idx.mapa)
+		if b then
+			local c, wx, wy = R.AlMundo(b, idx.x[i], idx.y[i])
+			v = Pn.Cubre(TESOROS, c, wx, wy, "mundo") and true or false
+		end
+		t[i] = v
+	end
+	return v
+end
+Mapa.TesoroCubierto = tesoroCubierto -- (para las pruebas)
+
 local function calcular()
 	ln = 0
 	listaIdx = nil
@@ -234,7 +264,7 @@ local function calcular()
 			if lista then
 				for _, i in ipairs(lista) do
 					local x, y = idx.x[i], idx.y[i]
-					if x >= wx0 and x <= wx1 and y >= wy0 and y <= wy1 and R.Muestra(idx, i) then
+					if x >= wx0 and x <= wx1 and y >= wy0 and y <= wy1 and R.Muestra(idx, i) and not tesoroCubierto(idx, i) then
 						local clave = floor(x / celdaX) * 65536 + floor(y / celdaY)
 						local c = cuentas[clave]
 						if not c then

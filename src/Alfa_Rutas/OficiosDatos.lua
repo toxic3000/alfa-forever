@@ -56,6 +56,35 @@ D.ORDEN = { 186, 182, 393, 164, 171, 197, 165, 202, 333, 185, 356, 129 }
 -- solo sugiere uno que te vende alguien de tu lado.
 D.CEBOS = { [6529] = 25, [6530] = 50, [6811] = 50, [6532] = 75, [7307] = 75, [6533] = 100 }
 D.CEBO_MINUTOS = 10
+-- 1.5.7 (oficios, P8): una sola tabla de cebos. La de Pesca (Alfa_Pesca/Datos.lua, M.CEBOS:
+-- bono, desde qué Pesca y cuántos minutos) manda si Pesca la presta (AlfaPesca.Cebos());
+-- si no, esta, que dice lo mismo. Antes aquí todos duraban 10 minutos y el Atrayente de
+-- peces acuadinámico dura 5: la guía pedía la mitad de los que hacían falta.
+D.CEBOS_RESPALDO = {
+	[6529] = { bono = 25, pide = 0, min = 10 }, [6530] = { bono = 50, pide = 50, min = 10 },
+	[6811] = { bono = 50, pide = 50, min = 10 }, [6532] = { bono = 75, pide = 100, min = 10 },
+	[7307] = { bono = 75, pide = 100, min = 10 }, [6533] = { bono = 100, pide = 100, min = 5 },
+}
+-- -> { [item] = { bono, pide, min } }
+function D.Cebos()
+	local P = rawget(_G, "AlfaPesca")
+	local f = type(P) == "table" and rawget(P, "Cebos")
+	if type(f) == "function" then
+		local ok, t = pcall(f)
+		if ok and type(t) == "table" and next(t) ~= nil then return t end
+	end
+	return D.CEBOS_RESPALDO
+end
+-- Cuántos minutos dura un cebo en tu caña.
+function D.MinutosCebo(item)
+	local c = D.Cebos()[tonumber(item) or 0]
+	return type(c) == "table" and tonumber(c.min) or D.CEBO_MINUTOS
+end
+-- Lo que suma un cebo a tu Pesca (de la tabla de Pesca si la hay).
+function D.BonoCebo(item)
+	local c = D.Cebos()[tonumber(item) or 0]
+	return type(c) == "table" and tonumber(c.bono) or D.CEBOS[tonumber(item) or 0]
+end
 
 -- La zona de cada tramo de recolección la elige Recolección
 -- (AlfaRecoleccion.Zonas: tu facción, tu nivel, cuántos puntos y su densidad).
@@ -116,3 +145,41 @@ D.PESO = {
 -- Los cueros, para decir que se desuellan.
 D.ES_CUERO = {}
 for _, l in ipairs(D.CUEROS) do for _, it in ipairs(l) do D.ES_CUERO[it] = true end end
+
+-- 1.5.7 (oficios, C4): las especializaciones de oficio. Al llegar al rango (Herrería 200,
+-- Peletería 225, Ingeniería 200) y al nivel, una cadena de misiones te deja elegir una.
+-- Solo ids y cuentas de las bases clásicas (CMaNGOS: quest_template con RequiredSkill y
+-- RewSpell; las recetas que la piden, item_template.requiredspell y npc_trainer.ReqAbility;
+-- la ranura de lo que crean); los nombres los da el juego (el hechizo de la especialización y
+-- la misión). misiones: la primera de la cadena por facción (A, H). Si los datos de Alfa
+-- traen las suyas (AlfaDatos.Especializaciones, del equipo de datos), mandan ellas.
+D.ESPECIALIZACIONES = {
+	[164] = { rango = 200, nivel = 40, opciones = {
+		{ clave = "armero", hechizo = 9788, misiones = { A = 5283, H = 5301 }, recetas = 21,
+			ranuras = { "cabeza", "pecho", "manos", "piernas" } },
+		{ clave = "forjador", hechizo = 9787, misiones = { A = 5284, H = 5302 }, recetas = 8,
+			ranuras = { "dosmanos", "arma" } },
+	} },
+	[165] = { rango = 225, nivel = 40, opciones = {
+		{ clave = "dragontina", hechizo = 10656, misiones = { A = 5141, H = 5145 }, recetas = 13,
+			ranuras = { "pecho", "piernas", "hombros" } },
+		{ clave = "elemental", hechizo = 10658, misiones = { A = 5144, H = 5146 }, recetas = 13,
+			ranuras = { "piernas", "hombros", "pecho" } },
+		{ clave = "tribal", hechizo = 10660, misiones = { A = 5143, H = 5148 }, recetas = 17,
+			ranuras = { "piernas", "pecho", "pies", "manos" } },
+	} },
+	[202] = { rango = 200, nivel = 30, opciones = {
+		{ clave = "gnomo", hechizo = 20219, misiones = { A = 3640, H = 3642 }, recetas = 4, ranuras = { "artilugios" } },
+		{ clave = "goblin", hechizo = 20222, misiones = { A = 3638, H = 3638 }, recetas = 2, ranuras = { "artilugios" } },
+	} },
+}
+-- El nombre de cada una si el juego aún no da el del hechizo (en tu idioma, por la clave).
+D.NOMBRE_ESPECIALIZACION = {
+	armero = "Armero", forjador = "Forjador de armas", dragontina = "Peletería de escamas de dragón",
+	elemental = "Peletería elemental", tribal = "Peletería tribal", gnomo = "Ingeniero gnómico", goblin = "Ingeniero goblin",
+}
+-- Cómo se dice cada ranura en la tarjeta.
+D.RANURA_TEXTO = {
+	cabeza = "cabeza", pecho = "pecho", manos = "manos", piernas = "piernas", hombros = "hombros", pies = "pies",
+	arma = "armas de una mano", dosmanos = "armas de dos manos", artilugios = "artilugios y abalorios",
+}

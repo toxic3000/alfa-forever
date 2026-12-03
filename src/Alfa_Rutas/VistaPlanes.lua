@@ -365,6 +365,7 @@ local DESC = {
 	mision = L["Tomarla, completarla o entregarla."],
 	nivel = L["Se cumple al llegar a ese nivel."],
 	nota = L["Lo que quieras; la marcas tú cuando la hagas."],
+	rep = L["Una facción hasta Amistoso, Honorable, Reverenciado o Exaltado; Alfa arma los pasos: sus misiones y a quién cazar."],
 }
 
 local function construirTipo(pila)
@@ -517,6 +518,51 @@ FORMAS.nivel = function(p)
 		local n = tonumber(self.nivel:Texto())
 		if not n or n < 2 then return nil, L["Escribe un nivel (2 o más)."] end
 		return { tipo = "nivel", nivel = n }
+	end
+	return f
+end
+
+-- 1.5.7 (oficios, C5): una reputación hasta un rango. Al guardar una meta nueva, con
+-- «Armar sus pasos», van antes las misiones que la dan y la caza (Pl.PasosRep).
+FORMAS.rep = function(p)
+	local f = {}
+	f.faccion = desplegable(p, { opciones = {}, ancho = 320 })
+	f.filaFaccion = p:Agregar(filaForm(p, L["La facción"], f.faccion, " "))
+	f.rango = K.Segmentos(p, { estilo = "segmentos", valor = 5, opciones = {
+		{ valor = 5, texto = Pl.NombreRango(5) }, { valor = 6, texto = Pl.NombreRango(6) },
+		{ valor = 7, texto = Pl.NombreRango(7) }, { valor = 8, texto = Pl.NombreRango(8) } } })
+	p:Agregar(filaForm(p, L["Hasta"], f.rango))
+	f.pasos = K.Interruptor(p, { valor = true })
+	f.filaPasos = p:Agregar(filaForm(p, L["Armar sus pasos"], f.pasos, L["Antes de la meta: las misiones que dan esa reputación y que puedes tomar, y a quién cazar si con ellas no alcanza."]))
+	function f:Cargar(m)
+		local ops = {}
+		for _, x in ipairs(Pl.Facciones()) do
+			ops[#ops + 1] = { valor = x.id, texto = format(L["%s (%s)"], x.nombre, Pl.NombreRango(x.rango)) }
+		end
+		if m and m.faccion then
+			local ya = false
+			for _, o in ipairs(ops) do if o.valor == m.faccion then ya = true end end
+			if not ya then table.insert(ops, 1, { valor = m.faccion, texto = Pl.NombreFaccion(m.faccion, m.nombre) }) end
+		end
+		self.faccion:SetOpciones(ops)
+		self.faccion:SetValor(m and m.faccion or (ops[1] and ops[1].valor))
+		self.filaFaccion:SetNota(#ops == 0 and L["Aún no conoces ninguna facción: aparecen en tu ventana de reputación del juego."] or "")
+		self.rango:SetValor(m and m.rango or 5)
+		-- (una meta que ya existe se edita sola: sus pasos ya están en el plan)
+		self.nueva = m == nil
+		K.Mostrar(self.filaPasos, self.nueva)
+		if self.pasos.SetValor then self.pasos:SetValor(true) end
+	end
+	function f:Leer()
+		local id = self.faccion:Valor()
+		if not id then return nil, L["Elige una facción."] end
+		local r = Pl.Reputacion(id)
+		return { tipo = "rep", faccion = id, rango = self.rango:Valor() or 5, nombre = Pl.NombreFaccion(id), desde = r and r.valor or nil }
+	end
+	function f:ConPasos()
+		if not self.nueva then return false end
+		local v0 = self.pasos.Valor and self.pasos:Valor()
+		return v0 ~= false
 	end
 	return f
 end
@@ -731,11 +777,36 @@ local function guardarMeta()
 		return
 	end
 	local ok
+	-- 1.5.7 (oficios, C5): una reputación nueva trae sus pasos antes (misiones y caza).
+	-- 1.5.7 (integración): sin el índice de reputación listo, la meta entra ya y sus pasos llegan
+	-- (antes de ella) cuando la tarea termina: el clic no lee todas las misiones de una vez.
+	local pasosLuego
+	if not est.meta and m.tipo == "rep" and f.ConPasos and f:ConPasos() then
+		if Pl.IndiceRepListo() then
+			local pasos = Pl.PasosRep(m.faccion, m.rango)
+			for _, x in ipairs(pasos) do Pl.AgregarMeta(est.plan, x) end
+		else
+			pasosLuego = true
+		end
+	end
 	if est.meta then ok = Pl.CambiarMeta(est.plan, est.meta.uid, m) else ok = Pl.AgregarMeta(est.plan, m) end
 	if not ok then
 		ui.metaError:Set(L["No pude guardar esa meta: revisa lo que escribiste."])
 		acomodar()
 		return
+	end
+	if pasosLuego and type(ok) == "table" then
+		local id, uid, faccion, rango = est.plan, ok.uid, m.faccion, m.rango
+		Pl.ConIndiceRep(function()
+			local pl = Pl.De(id)
+			if not pl then return end
+			local pos
+			for i, x in ipairs(pl.metas) do if x.uid == uid then pos = i end end
+			if not pos then return end
+			for _, x in ipairs((Pl.PasosRep(faccion, rango))) do
+				if Pl.AgregarMeta(id, x, pos) then pos = pos + 1 end
+			end
+		end)
 	end
 	mostrar("plan")
 end
@@ -869,6 +940,12 @@ function VP.Abrir(id)
 	mostrar("plan")
 end
 
+-- 1.5.7 (oficios, P5): ¿el editor enseña ya este plan? -> true
+function VP.Mostrando(id) return v ~= nil and v:IsShown() and est.plan == id end
+function VP.Alternar(id)
+	if VP.Mostrando(id) then v:Cerrar() else VP.Abrir(id) end
+end
+
 function VP.Nuevo(nombre)
 	local pl = Pl.Nuevo(nombre or L["Mi plan"])
 	VP.Abrir(pl.id)
@@ -910,9 +987,15 @@ local function tarjetaPlan(pl, activo)
 		icono = "ic-lista", tono = sigo and "acento" or "neutro", titulo = pl.nombre, texto = texto,
 		estado = sigo and { texto = L["Lo sigues"], tono = "exito" } or nil, elegida = sigo,
 		progreso = total > 0 and { actual = n, total = total, texto = format(L["%d de %d metas"], n, total), huellas = total <= 12 } or nil,
-		alClic = function() VP.Abrir(id) end,
+		-- 1.5.7 (oficios, P5): la tarjeta alterna (abre su plan o, si ya está abierto, lo
+		-- cierra) y «Editar», que hacía lo mismo que la tarjeta, ahora es «Duplicar».
+		alClic = function() VP.Alternar(id) end,
+		ayuda = L["Clic: abrir el plan para editarlo (otro clic lo cierra)."],
 		accion = accion,
-		secundaria = { texto = L["Editar"], alClic = function() VP.Abrir(id) end },
+		secundaria = { texto = L["Duplicar"], alClic = function()
+			local c = Pl.Duplicar(id)
+			if c then VP.Abrir(c.id) end
+		end },
 	}
 end
 

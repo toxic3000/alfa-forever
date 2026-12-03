@@ -186,11 +186,15 @@ PASO("7. Lo que pesan los paquetes (no más de 5 % sobre la 1.5.4)", function()
   local antes = { Este = { 0, 4501612 }, Kalimdor = { 1, 5368244 }, Zephras = { 2991, 177075 } }
   for nombre, t in pairs(antes) do
     local total = 0
-    for k = 1, 9 do
-      local fh = io.open(format("src/Alfa_Senderos_%s/Mapa%d_%d.lua", nombre, t[1], k), "rb")
-      if not fh then break end
-      total = total + #fh:read("*a")
-      fh:close()
+    -- (1.5.7: cada paquete va en franjas, cada una en su carpeta: AlfaSenderos.PARTES)
+    local partes = rawget(_G, "AlfaSenderos") and AlfaSenderos.PARTES and AlfaSenderos.PARTES[t[1]] or { { "Alfa_Senderos_" .. nombre } }
+    for k, p in ipairs(partes) do
+      for j = (#partes > 1 and k or 1), (#partes > 1 and k or 9) do
+        local fh = io.open(format("src/%s/Mapa%d_%d.lua", p[1], t[1], j), "rb")
+        if not fh then break end
+        total = total + #fh:read("*a")
+        fh:close()
+      end
     end
     print(format("Alfa_Senderos_%s: %d bytes (1.5.4: %d, %+.1f %%)", nombre, total, t[2], (total / t[2] - 1) * 100))
     REVISA(total > 0 and total <= t[2] * 1.05, format("el paquete %s pesa %d bytes (1.5.4: %d)", nombre, total, t[2]))

@@ -209,6 +209,29 @@ local function irInstructor(linea)
 	N.Imprimir(L["Pregúntale a un guardia de la ciudad por el instructor de la profesión."])
 end
 
+-- 1.5.7 (P8): el instructor de Desuello (Desuello.lua) y, en el menú, los de Minería y Herboristería.
+local function irDesuello()
+	local De = M.Desuello
+	local ok = De and De.Instructor and De.Instructor()
+	if not ok then N.Imprimir(L["Pregúntale a un guardia de la ciudad por el instructor de la profesión."]) end
+end
+function M.MenuInstructores(dueno)
+	local K = N.Kit
+	local ops = {
+		{ valor = "desuello", texto = L["Instructor de Desuello"], icono = "ic-flecha" },
+		{ valor = "mineria", texto = L["Instructor de Minería"] },
+		{ valor = "hierbas", texto = L["Instructor de Herboristería"] },
+	}
+	local function elegir(v)
+		if v == "desuello" then irDesuello()
+		elseif v == "mineria" then irInstructor(M.TIPO.mineria.oficio)
+		elseif v == "hierbas" then irInstructor(M.TIPO.hierbas.oficio) end
+	end
+	if not (dueno and K and K.Menu and not (InCombatLockdown and InCombatLockdown())) then return irDesuello() end
+	K.Menu(dueno, ops, nil, elegir)
+end
+M.IrInstructorDesuello = irDesuello
+
 local function crearRuta()
 	local zona = Ruta.ZonaActual()
 	local ok, motivo = Ruta.Crear(tipoRuta() or "mineria", N.Get(ID, "rutaRecurso") or "todos", zona, function(r)
@@ -271,7 +294,9 @@ local function tarjetaRuta()
 		d.texto = L["Alfa busca la zona con más criaturas que todavía te dan puntos, de tu facción y tu nivel, y la flecha te lleva a donde hay más juntas."]
 		d.estado = { texto = format(L["Desuello %d"], M.Desuello.Habilidad() or 0), tono = "acento" }
 		d.accion = { texto = L["Subir Desuello"], icono = "ic-flecha", alClic = function() M.Desuello.Llevar() end }
-		d.secundaria = { texto = L["Instructor de Minería"], alClic = function() irInstructor(M.TIPO.mineria.oficio) end }
+		-- 1.5.7 (P8, ECO-B11): quien enseña Desuello (antes decía «Instructor de Minería»), y en el
+		-- mismo menú los de Minería y Herboristería, por si quieres aprender otro.
+		d.secundaria = { texto = L["Instructores"], alClic = function(b) M.MenuInstructores(b) end }
 		return d
 	end
 	if not tipo then
@@ -315,6 +340,8 @@ local function tarjetaRuta()
 	end
 	return d
 end
+
+M.TarjetaRuta = tarjetaRuta -- (1.5.7: para las pruebas)
 
 local function opcionesRecurso()
 	local tipo = tipoRuta() or "mineria"

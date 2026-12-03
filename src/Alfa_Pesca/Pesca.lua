@@ -902,6 +902,9 @@ AlfaPesca.TocaVariables = function() return E.respaldo ~= nil end
 AlfaPesca.Estado = function() return M.Estado() end
 AlfaPesca.Habilidad = function() return M.TextoHabilidad() end
 AlfaPesca.Sesion = function() local s = M.Sesion() return s, M.Cuentas(s) end
+-- 1.5.7 (oficios, P8; integración): una sola tabla de cebos (bono, pide, min): la guía de
+-- Pesca de Rutas (OficiosDatos.lua, D.Cebos) lee esta y no su respaldo.
+AlfaPesca.Cebos = function() return M.CEBOS end
 
 -- Al moverte, la tecla del modo vuelve a ser la de siempre (Espacio salta).
 M.Pesado("PLAYER_STARTED_MOVING", function()

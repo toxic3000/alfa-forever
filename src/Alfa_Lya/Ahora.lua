@@ -18,6 +18,9 @@
 --   Ah.Noche() -> true si es de noche en Azeroth (hora del servidor)
 --   Ah.Fiestas() -> { { clave, nombre }, ... }   Ah.Linea() -> id, texto
 --   Ah.Decir(pedido) -> true si habló   Ah.Festejo() -> true si habló
+-- 1.5.7: la línea de la fiesta dice también lo que hay para ti (Alfa_Rutas/Fiesta.lua,
+-- Ah.LoDeLaFiesta) y, de vez en cuando, «¿Seguimos con …?» de la historia de Forever
+-- que llevas (Ah.DeHistoria). Las dos sin cargar los datos de Alfa solo para platicar.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -239,6 +242,9 @@ local function candidatas()
 		local t = lista[random(#lista)]
 		out[#out + 1] = { id = "h." .. rato, texto = L[t], hora = hoy }
 	end
+	-- 1.5.7 (C7): la historia de Forever que llevas, de vez en cuando.
+	local h = Ah.DeHistoria and Ah.DeHistoria()
+	if h and libre(h.id) then out[#out + 1] = { id = h.id, texto = h.texto } end
 	local z = zonaActual()
 	local zl = z and ZONA[z]
 	if zl then
@@ -268,6 +274,43 @@ function Ah.Decir(pedido)
 	return ok == true
 end
 
+---------------------------------------------------------------------------
+-- 1.5.7: lo nuevo de Forever, con su voz y sin ruido de más
+---------------------------------------------------------------------------
+-- (lo de Rutas, sin cargar los datos de Alfa solo para platicar: `true`)
+local function ruta(nombre)
+	local R = rawget(_G, "AlfaRuta")
+	local fn = type(R) == "table" and R[nombre]
+	if type(fn) ~= "function" then return nil end
+	local ok, a, b, c = pcall(fn, true)
+	if ok then return a, b, c end
+	return nil
+end
+
+-- (C8) «Te dejé en Hoy 4 misiones de la fiesta a tu nivel.» | nil
+function Ah.LoDeLaFiesta()
+	local _, n = ruta("FiestaResumen")
+	n = tonumber(n) or 0
+	if n <= 0 then return nil end
+	return N.Plural(n, L["Te dejé en Hoy %d misión de la fiesta a tu nivel."], L["Te dejé en Hoy %d misiones de la fiesta a tu nivel."])
+end
+
+-- (C7) La historia de Forever que llevas, para la plática del momento (una vez
+-- cada 6 horas como mucho, como lo demás del momento). -> { id, texto } | nil
+function Ah.DeHistoria()
+	local lista = ruta("Historias")
+	if type(lista) ~= "table" then return nil end
+	local mejor
+	for _, e in ipairs(lista) do
+		if type(e) == "table" and not e.completa and (tonumber(e.hechas) or 0) > 0 and (not mejor or e.hechas > mejor.hechas) then mejor = e end
+	end
+	if not (mejor and type(mejor.nombre) == "string") then return nil end
+	local faltan = (tonumber(mejor.total) or 0) - (tonumber(mejor.hechas) or 0)
+	if faltan <= 0 then return nil end
+	return { id = "hist." .. tostring(mejor.id), texto = format(L["¿Seguimos con «%s»?"], mejor.nombre) .. " "
+		.. N.Plural(faltan, L["Le falta %d misión."], L["Le faltan %d misiones."]) .. " " .. L["Me muero por saber cómo termina."] }
+end
+
 -- La primera vez del día que hay fiesta: Lya te lo dice al entrar.
 -- 1.3.1: si Lya acaba de saludar (no habla de nuevo hasta que pase su espera
 -- entre globos), lo vuelve a intentar entonces («lya.fiesta», unas veces).
@@ -282,6 +325,9 @@ function Ah.Festejo(vez)
 	if m.festejo == hoy then return false end
 	local lista = f.clave and FIESTA[f.clave]
 	local t = lista and L[lista[random(#lista)]] or format(L["Hoy en Azeroth hay fiesta: %s. ¿Vamos a ver qué hay?"], f.nombre)
+	-- 1.5.7 (C8): y lo que hay para ti en la fiesta (Alfa_Rutas/Fiesta.lua), en la misma línea.
+	local extra = Ah.LoDeLaFiesta()
+	if extra then t = t .. " " .. extra end
 	local Ce = M.Cerebro
 	if not Ce then return false end
 	local ok, por = Ce.Decir({ texto = t, clase = "momento", salto = true, lineas = 4, ancho = 340, segundos = 12,

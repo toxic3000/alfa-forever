@@ -209,6 +209,7 @@ local function reparar(forzar)
 end
 
 -- La línea del chat: lo vendido, lo reparado y el enlace a lo vendido.
+Me.VENTAS_PISTA = 3
 function Me.Linea(v)
 	if type(v) ~= "table" then return "" end
 	local partes = {}
@@ -257,6 +258,10 @@ local function terminar(corte)
 	ultima = v
 	if not v.op.callado then
 		local linea = Me.Linea(v)
+		-- 1.5.7 (P6): la pista del gesto, las primeras 3 ventas solas.
+		if linea ~= "" and v.motivo == "auto" and (v.vendidas or 0) > 0 and N.Pista and N.Pista("comodidades.venta", Me.VENTAS_PISTA) then
+			linea = linea .. " " .. L["(Mayús al hablar: esta vez no vende)"]
+		end
 		if linea ~= "" then N.Imprimir(linea) end
 	end
 	if v.op.alTerminar then pcall(v.op.alTerminar, v) end
@@ -456,7 +461,11 @@ function Me.AlAbrir()
 	abierto = true
 	pedidas = nil
 	ultima = {}
-	if Ca.Mayus() then return end
+	if Ca.Mayus() then
+		-- 1.5.7 (P6): ya conoces el gesto: su pista no sale más.
+		if N.PistaAprendida and Ca.Activa("sellJunk") then N.PistaAprendida("comodidades.venta") end
+		return
+	end
 	local cola = {}
 	if Ca.Activa("sellJunk") then
 		local C = cont()
@@ -518,3 +527,12 @@ do
 	C.Vendido = function(v) return Me.Vendido(v) end
 	C.LineaVenta = function(v) return Me.Linea(v) end
 end
+
+-- 1.5.7 (P6): Lya también lo sabe contar (Pregúntale a Lya).
+N.AlConectar(function()
+	local Lya = rawget(_G, "AlfaLya")
+	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
+	pcall(Lya.Ensenar, { id = "comodidades.venta", icono = "ic-oro", modulo = "comodidades",
+		pregunta = L["¿Cómo hablo con un comerciante sin que venda lo gris?"],
+		respuesta = L["Mantén presionado Mayús al hablar con él: esa vez no vendo nada ni reparo. La siguiente vuelve a ser como siempre."] })
+end)

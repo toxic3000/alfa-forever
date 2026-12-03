@@ -9,6 +9,10 @@
 --     funciones de comparación de table.sort: Lua 5.1 no deja ceder ahí).
 --   Tareas.Corriendo(clave) -> bool
 --   Tareas.Avance(clave, fraccion)  -- desde fn, para la barra de progreso
+--
+-- 1.5.7 (H3): el cuadro de trabajo de fondo es uno para todo Alfa (N.Tarea, Alfa_Nucleo/Reloj.lua):
+-- cada pedazo toma lo que queda del cuadro, hasta PRESUPUESTO ms (antes 8 ms propios que se sumaban
+-- a los de la flecha, la Enciclopedia, Comercio...: abrir Rutas daba cuadros de 11 ms).
 
 local ADDON, M = ...
 local T = {}
@@ -17,18 +21,27 @@ M.Tareas = T
 local type, pairs, next = type, pairs, next
 local co_create, co_resume, co_status, co_yield, co_running = coroutine.create, coroutine.resume, coroutine.status, coroutine.yield, coroutine.running
 
-local PRESUPUESTO = 8 -- milisegundos por cuadro, entre todas las tareas
+local PRESUPUESTO = 5 -- milisegundos por cuadro, entre todas las tareas (1.5.7: 5, y lo que deje N.Tarea)
+local MINIMO = 0.5    -- 1.5.7 (H3): lo menos por cuadro aunque el resto de Alfa ya lo haya gastado
 local PASOS_SIN_RELOJ = 150 -- sin reloj fino: cede cada tantas llamadas
 
 local reloj = type(debugprofilestop) == "function" and debugprofilestop or nil
 local tareas = {} -- clave -> { co, fin, avance }
 local inicio, cuenta = 0, 0
+local limite = PRESUPUESTO -- (los ms de este pedazo: paso() los pone)
 local marco
+
+-- 1.5.7 (H3): el presupuesto compartido de Alfa (N.Tarea) | nil
+local function tarea()
+	local Nu = rawget(_G, "AlfaNucleo")
+	local Tr = type(Nu) == "table" and Nu.Tarea
+	return type(Tr) == "table" and type(Tr.Abrir) == "function" and Tr or nil
+end
 
 local function ceder()
 	if not co_running() then return end
 	if reloj then
-		if reloj() - inicio >= PRESUPUESTO then co_yield() end
+		if reloj() - inicio >= limite then co_yield() end
 	else
 		cuenta = cuenta + 1
 		if cuenta >= PASOS_SIN_RELOJ then
@@ -44,6 +57,9 @@ local function paso()
 	-- donde iba al terminar.
 	if InCombatLockdown and InCombatLockdown() then return end
 	for clave, t in pairs(tareas) do
+		local Tr = tarea()
+		limite = Tr and Tr.Limite and Tr.Limite(PRESUPUESTO, MINIMO) or PRESUPUESTO
+		local tt = Tr and Tr.Abrir()
 		inicio, cuenta = reloj and reloj() or 0, 0
 		local ok, res = co_resume(t.co, ceder)
 		if co_status(t.co) == "dead" then
@@ -54,6 +70,9 @@ local function paso()
 			end
 			if not ok and geterrorhandler then geterrorhandler()(res) end
 		end
+		-- (1.5.7: lo que hace quien esperaba la tarea al terminar también es del cuadro: cuenta para
+		-- los demás, que ese cuadro ya no toman de más)
+		if Tr then Tr.Cerrar(tt) end
 		break -- una tarea por cuadro: el presupuesto es de todas
 	end
 	if next(tareas) == nil and marco then marco:Hide() end

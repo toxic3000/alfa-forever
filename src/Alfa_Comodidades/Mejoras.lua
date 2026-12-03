@@ -67,7 +67,7 @@ function Mj.Linea(enlace)
 	if not r.usable then
 		if not r.razon or not RAZON[r.razon] then return nil end
 		local cr, cg, cb = K.Color("textoTenue")
-		return prefijo(Eq), RAZON[r.razon], cr, cg, cb
+		return prefijo(Eq), RAZON[r.razon], cr, cg, cb, r.razon
 	end
 	if not r.delta then return nil end
 	local der, color
@@ -164,8 +164,16 @@ N.LineasObjeto("comodidades.equipo", function(globo, enlace, id)
 	if not enlace then return end
 	local lr, lg, lb = N.Kit.Color("textoSuave")
 	if N.Ajuste("gear.tooltip") ~= false then
-		local izq, der, r, g, b = Mj.Linea(enlace)
+		local izq, der, r, g, b, razon = Mj.Linea(enlace)
 		if izq then N.AgregarLinea(globo, izq, der, lr, lg, lb, r, g, b) end
+		-- 1.5.7 (C2): un arma que aún no sabes usar: quién te la enseña (los datos de
+		-- Alfa, solo si ya están: un globo nunca carga datos).
+		if razon == "skill" then
+			local Ar = rawget(_G, "AlfaArmas")
+			local linea = type(Ar) == "table" and Ar.LineaDe and Ar.LineaDe(enlace)
+			local m = linea and Ar.QuienEnsena(linea, false)
+			if m and globo.AddLine then globo:AddLine(Ar.TextoMaestro(m, linea), r, g, b, true) end
+		end
 	end
 	local x = tonumber(id) or tonumber(enlace:match("item:(%d+)"))
 	if x and N.Ajuste("gear.pickTooltip") ~= false then

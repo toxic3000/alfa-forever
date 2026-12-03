@@ -197,6 +197,8 @@ PASO("O56: una ráfaga de QUEST_LOG_UPDATE lee tus misiones una vez", function()
   local listo = D.Listo
   D.Listo = function() return true end
   JEFES[1].npc = 639
+  -- (1.5.7, P5: la línea en vivo se calla si no tiene nada que decir: este jefe lleva un consejo)
+  JEFES[1].consejos = { { "Interrumpe sus hechizos.", "Interrupt his spells." } }
   Ev.Indexar()
   Ev.Mostrar(KEY, JEFES[1])
   REVISA(Ev.Visible(), "no salió la tarjeta en vivo")
@@ -208,7 +210,7 @@ PASO("O56: una ráfaga de QUEST_LOG_UPDATE lee tus misiones una vez", function()
   Ev.LeerMisiones = leer
   REVISA(veces == 1, "30 QUEST_LOG_UPDATE leyeron las misiones " .. veces .. " veces")
   Ev.Ocultar()
-  JEFES[1].npc = nil
+  JEFES[1].npc, JEFES[1].consejos = nil, nil
   D.Listo = listo
 end)
 

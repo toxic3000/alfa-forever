@@ -160,7 +160,7 @@ local function puntaje(d, nivel, aqui)
 	local best = mejorNivel(d.key) or floor((lo + hi) / 2)
 	local s = -abs(best - nivel) * 10 - castigoLejos(d, aqui)
 	if D.Hecha(d.key) then s = s - 30 end
-	local v = D.Cuenta(d.key)
+	local v = D.CuentaSiempre(d.key)
 	if v > 0 and not D.Hecha(d.key) then s = s + 8 end
 	local lado = D.Lado()
 	if lado and d.quests and (d.quests[lado] or 0) > 0 then s = s + 4 end
@@ -267,7 +267,7 @@ N.Escuchar("ALFA_DATOS_LISTOS", function() V.memoRecomendada = nil end)
 local function datosTarjeta(d, nivel, lado, meta)
 	local ins = {}
 	local h = D.Hecha(d.key)
-	local v, total = D.Cuenta(d.key)
+	local v, total = D.CuentaSiempre(d.key)
 	if paraTuNivel(d, nivel, lado) then ins[#ins + 1] = { L["Tu nivel"], "acento" } end
 	if h then
 		ins[#ins + 1] = { (h.veces or 0) > 1 and format(L["Hecha %d veces"], h.veces) or L["Hecha"], "exito" }
@@ -336,7 +336,7 @@ local function accionInicio(d, modo, nivel)
 	local meta = unir({ d.zoneName, niveles(d.minLevel, d.maxLevel), best and format(L["mejor a nivel %d"], best) or nil })
 	local ins = {}
 	local h = D.Hecha(d.key)
-	local v, total = D.Cuenta(d.key)
+	local v, total = D.CuentaSiempre(d.key)
 	if modo == "dentro" then
 		t.sobre = Pz.Mayus(L["Estás aquí"])
 		t.texto = meta .. "\n" .. L["Mira a sus jefes y sus consejos antes de cada pelea."]
@@ -502,9 +502,15 @@ local function accionMazmorra(key, d, e, nivel)
 	if D.MazmorraActual() == key then
 		local j, i = siguienteJefe(key)
 		t.titulo = L["Estás dentro"]
+		-- 1.5.7 (P1, P5): los de esta vuelta; sin saber cuántos tiene, Alfa aún los aprende.
+		local Vu = M.Vuelta
+		local nv, _, aprendiendo = 0, nil, false
+		if Vu then nv, _, aprendiendo = Vu.Cuenta(key) end
 		if j then
 			local nombre = D.Descubierto(key, j) and j.nombre or format(L["el jefe %d"], i)
 			t.texto = format(L["Sigue: %s. Lee sus consejos antes de la pelea."], nombre or "?")
+		elseif aprendiendo then
+			t.texto = nv > 0 and format(L["Alfa aprende sus jefes al pelear con ellos: llevas %d."], nv) or L["Alfa aprende sus jefes al pelear con ellos."]
 		else
 			t.texto = L["Ya vencieron a todos sus jefes. Si tienes misiones listas, entrégalas al salir."]
 		end
@@ -519,7 +525,8 @@ local function accionMazmorra(key, d, e, nivel)
 		t.estado = { texto = L["Dentro"], tono = "mazmorra" }
 		t.accion = { texto = L["Ver los jefes"], icono = "ic-seguir", alClic = function() V.Pestana("jefes") end }
 		-- 1.3.9: el mapa por dentro (MapaDentro.lua).
-		if M.MapaDentro then t.secundaria = { texto = L["Mapa por dentro"], alClic = function() M.MapaDentro.Abrir() end } end
+		-- (1.5.7, plano H1: solo si hay un plano que enseñar)
+		if M.MapaDentro and M.MapaDentro.HayPlano and M.MapaDentro.HayPlano(key) then t.secundaria = { texto = L["Mapa por dentro"], alClic = function() M.MapaDentro.Abrir() end } end
 	elseif e.listas > 0 then
 		t.tono = "exito"
 		t.titulo = cuantas(e.listas, L["Tienes 1 misión lista para entregar"], L["Tienes %d misiones listas para entregar"])
@@ -574,6 +581,9 @@ local function construirResumen(padre)
 	-- 1.3.7: el camino de sus jefes (dentro, o si ya venciste alguno).
 	r.Mapa = r:Agregar(Pz.MapaJefes(r))
 	r.Datos = r:Agregar(K.Rejilla(r, { min = 260, gap = ESP.m, variante = "compacta" }))
+	-- 1.5.7 (P4): tus últimas vueltas aquí, completas o no (Resumen.lua).
+	r.SecVueltas = r:Agregar(K.Seccion(r, L["Tus vueltas"]))
+	r.Vueltas = r:Agregar(K.Rejilla(r, { min = 300, gap = ESP.s, variante = "compacta" }), { espacio = ESP.s })
 	r.SecReq = r:Agregar(K.Seccion(r, L["Requisitos y llaves"]))
 	r.Req = r:Agregar(K.Rejilla(r, { min = 300, gap = ESP.m }), { espacio = ESP.m })
 	r.Botones = r:Agregar(Pz.Botones(r))
@@ -676,6 +686,20 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 	end
 	r.Datos:Llenar(datos)
 	K.Mostrar(r.Datos, #datos > 0)
+	-- 1.5.7 (P4): «Tus vueltas»: las últimas 5, con fecha, tiempo, jefes, si quedó completa y tus caídas.
+	local vueltas = {}
+	local Rv = M.ResumenVuelta
+	for _, u in ipairs(hv and hv.ultimas or {}) do
+		local titulo, texto, completa = Rv.LineaVuelta(u)
+		if titulo then
+			vueltas[#vueltas + 1] = { variante = "compacta", icono = completa and "ic-exito" or "ic-reloj", tono = completa and "exito" or "neutro",
+				titulo = titulo ~= "" and titulo or L["Una vuelta"], texto = texto }
+		end
+	end
+	r.Vueltas:Llenar(vueltas)
+	r.SecVueltas:Set(L["Tus vueltas"], { cuenta = hv and (hv.n or 0) > #vueltas and tostring(hv.n) or nil })
+	K.Mostrar(r.SecVueltas, #vueltas > 0)
+	K.Mostrar(r.Vueltas, #vueltas > 0)
 	-- Requisitos y llaves (sobre todo de las bandas).
 	local reqs = {}
 	-- 1.5.0: los requisitos propios (D.Requisitos), sin Dungeons.Attunements.
@@ -704,7 +728,7 @@ local function llenarResumen(r, key, d, e, nivel, lado)
 	K.Mostrar(r.Req, #reqs > 0)
 	-- Atajos pequeños.
 	r.Antes:SetShown(D.Historia() and not h and total > 0)
-	r.Olvidar:SetShown(h ~= nil or v > 0)
+	r.Olvidar:SetShown(h ~= nil or (D.CuentaSiempre(key)) > 0)
 	r.VerMapa:SetShown(d.entrance ~= nil)
 	local I = rawget(_G, "AlfaInicio")
 	r.Revisar:SetShown(type(I) == "table" and type(I.RevisarMazmorra) == "function")
@@ -794,6 +818,16 @@ local function llenarJefes(j, key, e)
 				datos.nota = L["Es un grupo: cada uno suelta su propio botín."]
 			end
 			datos.misiones = misionesDeJefe(key, jf, tuyas)
+			-- 1.5.7 (H8): tu historial con este jefe (Intentos.lua): «Lo venciste 4 veces · caíste 2».
+			local Iv = M.Intentos
+			local hi = Iv and Iv.Historial and Iv.Historial(key, jf.id, jf.encuentro)
+			local gan, cae = hi and tonumber(hi.victorias) or 0, hi and tonumber(hi.caidas) or 0
+			if gan + cae > 0 and not datos.nota then
+				local partes = {}
+				if gan > 0 then partes[#partes + 1] = N.Plural(gan, L["Lo venciste %d vez"], L["Lo venciste %d veces"]) end
+				if cae > 0 then partes[#partes + 1] = N.Plural(cae, L["caíste %d vez"], L["caíste %d veces"]) end
+				datos.nota = table.concat(partes, " \194\183 ")
+			end
 		end
 		b:Set(datos)
 		K.Mostrar(b, true)
@@ -1198,7 +1232,7 @@ local function llenarProgreso(g)
 			local en = entradas[f.key]
 			d = { key = f.key, name = (en and en.nombre) or f.key, minLevel = en and en.min, maxLevel = en and en.max, kind = en and en.tipo }
 		end
-		local v, total = D.Cuenta(f.key)
+		local v, total = D.CuentaSiempre(f.key)
 		local h = D.Hecha(f.key)
 		-- Los jefes y "hecha" ya van en sus insignias.
 		local partes = {}
@@ -1384,8 +1418,27 @@ function M.Anunciar(tipo, key, a, b)
 	if tipo == "entrada" then
 		-- 1.5.6 (N7): al entrar, una sola tarjeta con lo útil: sus jefes, lo que hay para ti
 		-- (ParaMi.lua, que ya no sale aparte) y lo que te falta; «Ver sus jefes» y «Ver el mapa».
-		local lineas = { (b or 0) > 0 and format(L["%s, %d vencidos."], N.Plural(b, L["%d jefe"], L["%d jefes"]), a or 0)
-			or L["Alfa aprende sus jefes al pelear con ellos."] }
+		-- 1.5.7 (P1): la cuenta es la de esta vuelta (a = vencidos en ella): al empezar, «7 jefes · tu
+		-- récord 13:09 · vuelta 2»; si vuelves a la misma vuelta, cuántos llevan. Sin saber cuántos
+		-- tiene (Forever), Alfa los aprende al pelear.
+		local Vu, Cr = M.Vuelta, M.Crono
+		local aprendiendo = Vu and select(3, Vu.Cuenta(key)) or false
+		local primera
+		if (b or 0) > 0 and not aprendiendo and (a or 0) > 0 then
+			primera = format(L["%s, %d vencidos."], N.Plural(b, L["%d jefe"], L["%d jefes"]), a)
+		elseif (b or 0) > 0 and not aprendiendo then
+			local partes = { N.Plural(b, L["%d jefe"], L["%d jefes"]) }
+			local rec = Cr and Cr.Record and Cr.Record(key)
+			if rec then partes[#partes + 1] = format(L["récord %s"], N.Duracion(rec)) end
+			local n = Vu and Vu.Numero and Vu.Numero(key) or 1
+			if n > 1 then partes[#partes + 1] = format(L["vuelta %d"], n) end
+			primera = table.concat(partes, " \194\183 ")
+		elseif (a or 0) > 0 then
+			primera = format(L["Alfa aprende sus jefes al pelear con ellos: llevas %d."], a)
+		else
+			primera = L["Alfa aprende sus jefes al pelear con ellos."]
+		end
+		local lineas = { primera }
 		local Pm = M.ParaMi
 		if Pm and Pm.ParaLaEntrada then
 			local ok, t = pcall(Pm.ParaLaEntrada, key)
@@ -1398,7 +1451,8 @@ function M.Anunciar(tipo, key, a, b)
 			titulo = format(L["Entraste a %s"], nombre), texto = table.concat(lineas, "\n"),
 			acciones = {
 				{ texto = L["Ver sus jefes"], alClic = function() V.AbrirMazmorra(key, "jefes") end },
-				Md and Md.Abrir and { texto = L["Ver el mapa"], alClic = function() Md.Abrir() end } or nil,
+				-- (1.5.7, plano H1: «Ver el mapa» solo si hay un plano que enseñar)
+				Md and Md.Abrir and Md.HayPlano and Md.HayPlano(key) and { texto = L["Ver el mapa"], alClic = function() Md.Abrir() end } or nil,
 			} })
 	elseif tipo == "jefe" then
 		-- 1.5.6 (N7): con su nombre (el del jefe o el del encuentro); sin nombre, nada (Datos.lua).
@@ -1507,6 +1561,13 @@ N.Comando("mazmorras", function(rest)
 		if M.Reiniciar then M.Reiniciar.Reiniciar() end
 		return
 	end
+	-- 1.5.7 (P8): tu vuelta y lo que dice el juego de tu copia (Vuelta.lua).
+	if p == "estado" then
+		local Vu = M.Vuelta
+		if Vu and Vu.Sonda and not (InCombatLockdown and InCombatLockdown()) then pcall(Vu.Sonda, nil, "pedido") end
+		for _, l in ipairs(Vu and Vu.Lineas and Vu.Lineas() or {}) do N.Imprimir(l) end
+		return
+	end
 	-- 1.4.0 (43): lo que te sirve de la mazmorra donde estás (o de la que nombras).
 	if p == "parami" or p:sub(1, 7) == "parami " then
 		local Pm = M.ParaMi
@@ -1521,7 +1582,7 @@ N.Comando("mazmorras", function(rest)
 		N.Imprimir(format(L["No encontré una mazmorra llamada «%s»."], rest))
 	end
 	V.Ir("inicio")
-end, L["La mazmorra para tu nivel; con un nombre, esa mazmorra (también: progreso, parami, listo, historial, ajustes)"])
+end, L["La mazmorra para tu nivel; con un nombre, esa mazmorra (también: progreso, parami, listo, historial, estado, reiniciar, ajustes)"])
 
 -- 1.3.7: lo que cambia con el botín (lo que recoges, el historial del grupo)
 -- solo repinta donde se ve; el resto, siempre.

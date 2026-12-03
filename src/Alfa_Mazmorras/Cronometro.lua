@@ -15,12 +15,13 @@
 -- en combate y nada se manda a nadie.
 --
 -- Datos: por personaje N.DatosPersonaje("mazmorras").crono[key] =
--- { mejor, ultima, veces } y .vuelta = { key, inicio, visto }; por cuenta
--- N.Datos("mazmorras").horas = { { t, m }, ... } (m: el mapa de la instancia).
+-- { mejor, ultima, veces } y .vuelta (1.5.7: la vuelta de Vuelta.lua, un solo
+-- registro para todo Alfa); por cuenta N.Datos("mazmorras").horas = { { t, m, h }, ... }
+-- (m: el mapa de la instancia; h: la huella de la copia).
 --
 --   Cr.Estado() -> { hora, limite, libreEn, dentro = { key, seg } | nil }
 --   Cr.Record(key) -> segundos | nil ; Cr.Datos(key) -> { mejor, ultima, veces } | nil
---   Cr.Fin(key) -> { seg, record, antes } | nil
+--   Cr.Fin(key) -> { seg, record, antes, primera, motivo, vuelta } | nil   (Vu.Cerrar(key, "completa"))
 --   Cr.Linea() -> texto | nil   (para la página: «Esta hora: 3 de 5 instancias»)
 
 local ADDON, M = ...
@@ -37,7 +38,7 @@ M.Crono = Cr
 local ID = D.ID
 Cr.LIMITE = 5      -- instancias por hora (Clásico; Forever usa la misma regla)
 Cr.HORA = 3600
-local VUELTA = 1800 -- media hora fuera y la vuelta se olvida
+Cr.VUELTA = 1800 -- media hora fuera y la vuelta se cierra (1.5.7: la regla vive en Vuelta.lua, Vu.FUERA)
 local MAX_HORAS = 20
 
 local function ahora() return D.Ahora() end
@@ -101,12 +102,12 @@ local function contarEntrada(mapa)
 	end
 	if ultima and not (c.reinicio and c.reinicio > ultima.t) then
 		ultima.visto = t
-		Cr.visita = { e = ultima, nueva = false }
+		Cr.visita = { e = ultima, nueva = false, desde = t }
 		return false
 	end
 	local e = { t = t, m = mapa or 0 }
 	lista[#lista + 1] = e
-	Cr.visita = { e = e, nueva = true }
+	Cr.visita = { e = e, nueva = true, desde = t }
 	return true
 end
 Cr.ContarEntrada = contarEntrada
@@ -131,6 +132,8 @@ function Cr.Huella(guid)
 	local h = huellaDe(guid)
 	if not h then return false end
 	v.lista = true -- una vez por visita: la copia no cambia sin salir
+	-- 1.5.7 (P1): otra copia de la misma mazmorra corta la vuelta (Vuelta.lua).
+	if M.Vuelta and M.Vuelta.Copia then pcall(M.Vuelta.Copia, h, v.desde) end
 	local e = v.e
 	local lista = recientes()
 	-- Otra entrada de esta hora con la misma copia (no la de esta visita).
@@ -187,7 +190,9 @@ function Cr.Estado()
 		local mas = lista[n - Cr.LIMITE + 1]
 		libre = max(0, (mas.t + Cr.HORA) - ahora())
 	end
-	local v = prog().vuelta
+	-- 1.5.7: la vuelta que cuenta (Vuelta.lua), no cualquiera que quedó guardada.
+	local Vu = M.Vuelta
+	local v = Vu and Vu.Actual() or nil
 	local dentro
 	if type(v) == "table" and v.key and instancia() then
 		dentro = { key = v.key, seg = max(0, ahora() - (v.inicio or ahora())) }
@@ -219,41 +224,23 @@ function Cr.Record(key)
 	return r and type(r.mejor) == "number" and r.mejor or nil
 end
 
-local function empezar(key)
-	local d = prog()
-	local v = d.vuelta
-	local t = ahora()
-	local visto = type(v) == "table" and (v.visto or v.inicio) or 0
-	-- 1.3.7: la instancia se reinició después de la última vez que te vimos: vuelta nueva.
-	local reinicio = tonumber(cuenta().reinicio)
-	if type(v) == "table" and v.key == key and (t - visto) < VUELTA and not (reinicio and reinicio > visto) then
-		v.visto = t
-		return v
-	end
-	d.vuelta = { key = key, inicio = t, visto = t }
-	return d.vuelta
+-- 1.5.7 (P1): la vuelta es una sola para todo Alfa (Vuelta.lua): sigue si vuelves a la
+-- misma mazmorra antes de media hora sin un reinicio visto; si no, la de antes se cierra
+-- («a medias» o «sin final conocido») y empieza otra.
+local function empezar(key, forzar)
+	local Vu = M.Vuelta
+	if Vu and Vu.Empezar then return Vu.Empezar(key, nil, forzar) end
+	return nil
 end
-Cr.Empezar = empezar
+-- (pedida a mano, una vuelta empieza aunque esa copia ya estuviera completa)
+Cr.Empezar = function(key) return empezar(key, true) end
 
--- El último jefe cayó: -> { seg, record (true si es el mejor), antes (el récord de antes) }
+-- El último jefe cayó: la vuelta se cierra completa.
+-- -> { seg, record (true si es el mejor), antes (el récord de antes), primera, motivo, vuelta }
 function Cr.Fin(key)
-	local d = prog()
-	local v = d.vuelta
-	if type(v) ~= "table" or v.key ~= key or type(v.inicio) ~= "number" then return nil end
-	local seg = max(1, ahora() - v.inicio)
-	d.vuelta = nil
-	local r = d.crono[key]
-	if type(r) ~= "table" then
-		r = { veces = 0 }
-		d.crono[key] = r
-	end
-	local antes = r.mejor
-	r.veces = (r.veces or 0) + 1
-	r.ultima = seg
-	local record = not antes or seg < antes
-	if record then r.mejor = seg end
-	D.Avisar("crono")
-	return { seg = seg, record = record and antes ~= nil, antes = antes, primera = antes == nil }
+	local Vu = M.Vuelta
+	if not (Vu and Vu.Cerrar) then return nil end
+	return Vu.Cerrar(key, "completa")
 end
 
 ---------------------------------------------------------------------------
@@ -263,8 +250,8 @@ end
 local function alEntrar()
 	local dentro, _, mapa = instancia()
 	if not dentro then
-		local v = prog().vuelta
-		if not fuera and type(v) == "table" then v.visto = ahora() end
+		-- (1.5.7: la última vez que te vimos dentro la anotó PLAYER_LEAVING_WORLD; anotarla otra vez
+		-- aquí, 3 s después de salir, tapaba un reinicio hecho en esos segundos)
 		fuera = true
 		Cr.visita = nil
 		return
@@ -274,16 +261,22 @@ local function alEntrar()
 	if not D.Listo() then return end
 	local key = D.MazmorraActual()
 	if key then empezar(key) end
+	-- 1.5.7 (P8): lo que el juego dice de tu copia (y, si ya demostró que sabe, la vuelta se completa).
+	local Vu = M.Vuelta
+	if key and Vu and Vu.CompletarDelJuego and N.Una then
+		N.Una("mazmorras.sondaEntrar", 4, function()
+			N.FueraDeCombate("mazmorras.sondaEntrar", function() if D.MazmorraActual() == key then pcall(Vu.CompletarDelJuego, key) end end)
+		end)
+	end
 	-- 1.3.7: dentro, «te vimos» cada minuto: un /reload o una reconexión tras
 	-- media hora adentro no reinicia la vuelta.
 	if N.Cada then
 		N.Cada("mazmorras.cronoVisto", 60, function()
-			local v = prog().vuelta
 			if not instancia() then
 				if N.Quitar then N.Quitar("mazmorras.cronoVisto") end
 				return
 			end
-			if type(v) == "table" then v.visto = ahora() end
+			if M.Vuelta then M.Vuelta.Visto(true) end
 		end)
 	end
 	D.Avisar("crono")
@@ -291,8 +284,7 @@ end
 Cr.AlEntrar = alEntrar
 
 N.Evento("PLAYER_LEAVING_WORLD", function()
-	local v = prog().vuelta
-	if not fuera and type(v) == "table" then v.visto = ahora() end
+	if not fuera and M.Vuelta then M.Vuelta.Visto(true) end
 end)
 
 N.Evento("PLAYER_ENTERING_WORLD", function()

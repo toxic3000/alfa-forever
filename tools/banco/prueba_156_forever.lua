@@ -179,6 +179,13 @@ local JEFES = {
   { enc = 3003, nombre = "Gran Thane Bruni", npc = 250003, nivel = 17, pos = { 0.80, 0.70 }, botin = { 880104, 880105 } },
 }
 
+-- (1.5.7, H6: el Salón ya trae su lista del juego instalado, AlfaDatos.JefesMazmorra: 3493…. Esta prueba es
+-- la de aprender una de Forever que el juego no da: aquí el Salón va sin su lista.)
+if AD and AD.JefesMazmorra then
+  local jm0 = AD.JefesMazmorra
+  AD.JefesMazmorra = function(m, ...) if m == MAPA or m == KEY then return nil end return jm0(m, ...) end
+end
+
 -- Una cuenta que nunca jugó la mazmorra.
 local dm = N.Datos(D.ID)
 dm.aprendidas, dm.vistos, dm.vistosManada, dm.jefesNpc = {}, {}, {}, {}
@@ -214,7 +221,18 @@ PASO("F4: al salir vivo, cuántos jefes tiene, el último, y un solo aviso con l
   local a = D.AprendidasLeer and D.AprendidasLeer(KEY) or (dm.aprendidas[KEY] or {})
   REVISA(a.total == 3 and a.final == 3003, "no aprendió cuántos jefes tiene ni cuál cierra la vuelta: " .. tostring(a.total) .. " / " .. tostring(a.final))
   local ap = avisosCon("Alfa aprendió")
-  REVISA(#ap == 1 and tostring(ap[1].titulo):find("3 jefes", 1, true), "al salir no dijo (una vez) lo que aprendió: " .. titulos())
+  -- (1.5.7, P4: si al salir cayeron todos los que ahora sabe que tiene, la vuelta cuenta como completa
+  -- y lo aprendido va en su tarjeta del final: un aviso menos)
+  local Rs = Mz.ResumenVuelta
+  local m = Rs and Rs.Marco and Rs.Marco()
+  local tarjeta = {}
+  -- (la tarjeta se va sola a los 30 s y el banco corre todos los relojes: se lee la que se pintó)
+  if m and m.alfaArgs and m.alfaArgs[1] == KEY then
+    for _, fs in ipairs(m.Lineas or {}) do if fs:IsShown() then tarjeta[#tarjeta + 1] = tostring(fs:GetText() or "") end end
+  end
+  local enTarjeta = table.concat(tarjeta, " | "):find("Alfa aprendió 3 jefes", 1, true) ~= nil
+  REVISA((#ap == 1 and tostring(ap[1].titulo):find("3 jefes", 1, true) and not enTarjeta) or (#ap == 0 and enTarjeta),
+    "al salir no dijo (una vez) lo que aprendió: " .. titulos() .. " / tarjeta: " .. table.concat(tarjeta, " | "))
 end)
 
 PASO("F4: la siguiente vez los enseña: página, botín, mapa de adentro, pin del jefe y «¡Completaste!» en el último", function()

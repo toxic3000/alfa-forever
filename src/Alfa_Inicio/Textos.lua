@@ -981,3 +981,27 @@ M.EN["Lo nuevo de Alfa"] = "What's new in Alfa"
 M.EN["Clic para ver lo que trae esta versión."] = "Click to see what this version brings."
 M.EN["Nuevo en Alfa %s: %s"] = "New in Alfa %s: %s"
 M.EN["¡Dos niveles seguidos!"] = "Two levels in a row!"
+
+-- 1.5.7 (bolsas): tus armas (C2, Armas.lua y la ficha)
+M.EN["%s %d/%d: fallas más hasta subirla (pega a enemigos de tu nivel)."] = "%s %d/%d: you miss more until you raise it (hit enemies of your level)."
+M.EN["%s: te la enseña %s, en %s, por %s."] = "%s: taught by %s, in %s, for %s."
+M.EN["%s: te la enseña %s, por %s."] = "%s: taught by %s, for %s."
+M.EN["%s: te la enseña %s."] = "%s: taught by %s."
+M.EN["Aún no sé dónde está ese maestro de armas: pregunta a un guardia de tu ciudad."] = "I don't know where that weapon master is yet: ask a guard in your city."
+M.EN["Esa arma"] = "That weapon"
+M.EN["Maestro de armas"] = "Weapon master"
+M.EN["un maestro de armas"] = "a weapon master"
+M.EN["Te llevo en cuanto termine la pelea."] = "I'll take you there as soon as the fight is over."
+M.EN["Tu clase puede aprender %d armas más"] = "Your class can learn %d more weapons"
+M.EN["Tu clase puede aprender otra arma"] = "Your class can learn another weapon"
+M.EN["Tus armas"] = "Your weapons"
+M.EN["Ver mi ficha"] = "See my sheet"
+-- 1.5.7 (oficios): especializaciones, domar, reputación en Mis planes, ¿qué oficio elijo? y botones
+M.EN["Armar un plan"] = "Build a plan"
+M.EN["Tu mascota puede aprender"] = "Your pet can learn"
+M.EN["En Talentos: todas las que puedes domar a tu nivel, con «Llévame»."] = "In Talents: all the ones you can tame at your level, with “Take me”."
+-- 1.5.7 (integración)
+M.EN["Clic: armar un plan hasta el rango que sigue."] = "Click: build a plan up to the next rank."
+-- 1.5.7 (vuelta)
+M.EN["Alfa aprende sus jefes al pelear con ellos"] = "Alfa learns its bosses as you fight them"
+M.EN["Alfa aprende sus jefes: llevas %d"] = "Alfa is learning its bosses: %d so far"

@@ -27,7 +27,8 @@ M.Ruta = Ruta
 
 local JUNTAR = 35          -- yardas: nodos más cerca que esto son una parada
 local MAX_PARADAS = 250
-local PRESUPUESTO = 6      -- ms de cálculo por cuadro
+local PRESUPUESTO = 6      -- ms de cálculo por cuadro (1.5.7, H3: y lo que deje el cuadro de todo Alfa, N.Tarea)
+local MINIMO = 0.5         -- 1.5.7 (H3): lo menos por cuadro aunque el resto de Alfa ya lo haya gastado
 local LIMITE_CALCULO = 8   -- segundos como mucho
 local LLEGADA = 22         -- yardas: llegaste a la parada
 local RECOLECTADO = 45     -- yardas: lo que recolectas cerca de la parada cuenta como llegar
@@ -95,8 +96,9 @@ end
 -- La vuelta: vecino más cercano y 2-opt, en una corrutina.
 ---------------------------------------------------------------------------
 local inicioCuadro = 0
+local limite = PRESUPUESTO -- (los ms de este pedazo: avanzarCalculo los pone; Ruta.Ordenar, los de siempre)
 local function pausa()
-	if reloj() - inicioCuadro > PRESUPUESTO then coroutine.yield() end
+	if reloj() - inicioCuadro > limite then coroutine.yield() end
 end
 
 local function ordenar(lista, desdeX, desdeY, desde)
@@ -172,7 +174,7 @@ function Ruta.Ordenar(lista, desdeX, desdeY)
 	local co = coroutine.create(function() return ordenar(lista, desdeX, desdeY, GetTime()) end)
 	local ok, t, largo
 	repeat
-		inicioCuadro = reloj()
+		inicioCuadro, limite = reloj(), PRESUPUESTO
 		ok, t, largo = coroutine.resume(co)
 		if not ok then return nil end
 	until coroutine.status(co) == "dead"
@@ -201,8 +203,13 @@ Ruta.EnCombate = enCombate
 local function avanzarCalculo()
 	if not trabajo then return end
 	if enCombate() then return end
+	-- 1.5.7 (H3): el cuadro de trabajo de fondo es uno para todo Alfa (N.Tarea, Alfa_Nucleo/Reloj.lua)
+	local Tr = N.Tarea
+	limite = Tr and Tr.Limite and Tr.Limite(PRESUPUESTO, MINIMO) or PRESUPUESTO
+	local tt = Tr and Tr.Abrir and Tr.Abrir()
 	inicioCuadro = reloj()
 	local ok, err = coroutine.resume(trabajo.co)
+	if Tr and Tr.Cerrar then Tr.Cerrar(tt) end
 	if not ok then
 		-- El cálculo falló: la página deja de decir "Calculando…" (sin ruta nueva).
 		Ruta.alListo = nil

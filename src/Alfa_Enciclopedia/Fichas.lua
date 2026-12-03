@@ -603,6 +603,25 @@ function F.Pnj(id, kindPedido)
 			texto = L["Dentro de la mazmorra"], ir = { kind = "instance", id = inst.key } } })
 	end
 
+	-- 1.5.7 (oficios, C1; integración): un cazador ve lo que su mascota aprende al domar esta
+	-- bestia (Alfa_Builds/Domar.lua). Solo con los datos de Alfa ya cargados: la ficha no los pide.
+	local ensena = rawget(_G, "AlfaBuilds")
+	ensena = type(ensena) == "table" and type(ensena.LoQueEnsena) == "function" and ensena.LoQueEnsena or nil
+	local D = AD()
+	local okClase, _, clase = false, nil, nil
+	if ensena and UnitClass then okClase, _, clase = pcall(UnitClass, "player") end
+	if ensena and okClase and N.Leer(clase) == "HUNTER" and D and type(D.Listo) == "function" and D.Listo() then
+		local ok, lista = pcall(ensena, id)
+		local filas = {}
+		for _, h in ipairs(ok and type(lista) == "table" and lista or {}) do
+			if type(h) == "table" and h.nombre then
+				filas[#filas + 1] = { icono = { ic = "ic-talentos", tono = "acento" }, titulo = h.nombre,
+					texto = h.rango and format(L["Rango %d"], h.rango) or nil }
+			end
+		end
+		seccion(f, "domar", L["Al domarla, tu mascota aprende"], filas)
+	end
+
 	-- Si es raro: la última vez que lo vieron en este reino.
 	if kind == "rare" then
 		local cuando, e = ultimaVez("rare", id)

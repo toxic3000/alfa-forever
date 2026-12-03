@@ -836,3 +836,13 @@ M.EN["Actualizo tus barras al terminar la pelea."] = "I'll update your bars when
 M.EN["Este talento no existe en Forever; lo dejé para que lo elijas tú: %s"] = "This talent doesn't exist in Forever; I left that point for you to choose: %s"
 M.EN["Estos talentos no existen en Forever; los dejé para que los elijas tú: %s"] = "These talents don't exist in Forever; I left those points for you to choose: %s"
 M.EN["Todavía no se pueden tomar (su fila no se abre o les falta el de la flecha): %s."] = "Can't be taken yet (their row isn't open or they need the talent before them): %s."
+-- 1.5.7 (oficios): especializaciones, domar, reputación en Mis planes, ¿qué oficio elijo? y botones
+M.EN["Habilidad %d"] = "Ability %d"
+M.EN["una bestia"] = "a beast"
+M.EN["La sabe %s (nivel %s) en %s: dómala y aprendes ese rango."] = "%s knows it (level %s) in %s: tame it and you learn that rank."
+M.EN["La sabe %s (nivel %s): dómala y aprendes ese rango."] = "%s knows it (level %s): tame it and you learn that rank."
+M.EN["La sabe %s: dómala y aprendes ese rango."] = "%s knows it: tame it and you learn that rank."
+M.EN["Tu mascota"] = "Your pet"
+M.EN["Lo que tu mascota puede aprender"] = "What your pet can learn"
+M.EN["1. Con tu cazador y tu mascota a la vista, abre Talentos.\n2. Mira «Lo que tu mascota puede aprender» y toca «Llévame» en una.\nFunciona si: no te ofrece lo que tu mascota ya sabe y la flecha te lleva a esa bestia."] = "1. With your hunter and your pet in sight, open Talents.\n2. Look at “What your pet can learn” and tap “Take me” on one.\nWorks if: it doesn't offer what your pet already knows and the arrow takes you to that beast."
+M.EN["Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti."] = "Your pet learns a new rank if you tame a beast that already knows it and keep it with you for a while; then you teach it to your usual pet. These are the ones at your level or lower, the closest to you."

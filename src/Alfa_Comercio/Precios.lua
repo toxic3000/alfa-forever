@@ -146,6 +146,9 @@ local motor = CreateFrame("Frame")
 motor:Hide()
 local reloj = type(debugprofilestop) == "function" and debugprofilestop or nil
 local inicio, pasos = 0, 0
+-- 1.5.7 (H3, navegación): el cuadro de trabajo de fondo es uno para todo Alfa (N.Tarea): cada
+-- pedazo toma lo que queda del cuadro, hasta PRESUPUESTO_MS (y 0,5 ms como mínimo).
+local limite = M.PRESUPUESTO_MS
 
 -- Para las pruebas: otro reloj (en ms).
 function M.UsarReloj(fn) reloj = type(fn) == "function" and fn or nil end
@@ -154,7 +157,7 @@ function M.UsarReloj(fn) reloj = type(fn) == "function" and fn or nil end
 function M.Ceder()
 	pasos = pasos + 1
 	if reloj then
-		if reloj() - inicio < M.PRESUPUESTO_MS then return end
+		if reloj() - inicio < limite then return end
 	elseif pasos < PASOS_SIN_RELOJ then
 		return
 	end
@@ -176,8 +179,12 @@ local function correr()
 		motor:Hide()
 		return
 	end
+	local Tr = N.Tarea -- (1.5.7, H3)
+	limite = Tr and Tr.Limite and Tr.Limite(M.PRESUPUESTO_MS, 0.5) or M.PRESUPUESTO_MS
+	local tt = Tr and Tr.Abrir and Tr.Abrir()
 	inicio, pasos = reloj and reloj() or 0, 0
 	local ok, err = coroutine.resume(t.co)
+	if Tr and Tr.Cerrar then Tr.Cerrar(tt) end
 	if not ok then
 		table.remove(tareas, 1)
 		if t.alFallar then pcall(t.alFallar, err) end

@@ -13,6 +13,9 @@
 --       valor, tope, misiones | nil, desbloquea | nil } | nil
 --   Rep.Texto(r) -> «Te faltan 1,200 para Honorable, ~5 misiones» | nil
 --   Rep.Lineas() -> { texto, ... } para el cuadro de la barra
+--   Rep.ArmarPlan() -> plan | nil  (1.5.7, C5) un plan en Mis planes hasta el rango que
+--       sigue de la facción que sigues, con sus pasos (misiones y caza); abre el editor
+--   Rep.Accion(r) -> { texto, icono, alClic } | nil   el botón «Armar un plan» para la tarjeta de Hoy
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -56,13 +59,13 @@ local function vigilada()
 	if type(CR) == "table" and type(CR.GetWatchedFactionData) == "function" then
 		local ok, d = pcall(CR.GetWatchedFactionData)
 		if ok and type(d) == "table" and d.name then
-			return d.name, num(d.reaction), num(d.currentReactionThreshold), num(d.nextReactionThreshold), num(d.currentStanding)
+			return d.name, num(d.reaction), num(d.currentReactionThreshold), num(d.nextReactionThreshold), num(d.currentStanding), num(d.factionID)
 		end
 	end
 	local f = rawget(_G, "GetWatchedFactionInfo")
 	if type(f) == "function" then
-		local ok, nombre, rango, minimo, maximo, valor = pcall(f)
-		if ok and type(nombre) == "string" and nombre ~= "" then return nombre, num(rango), num(minimo), num(maximo), num(valor) end
+		local ok, nombre, rango, minimo, maximo, valor, id = pcall(f)
+		if ok and type(nombre) == "string" and nombre ~= "" then return nombre, num(rango), num(minimo), num(maximo), num(valor), num(id) end
 	end
 	return nil
 end
@@ -74,10 +77,10 @@ function Rep.PorMision(nombre)
 end
 
 function Rep.Actual()
-	local nombre, rango, minimo, maximo, valor = vigilada()
+	local nombre, rango, minimo, maximo, valor, faccion = vigilada()
 	if not (nombre and rango and minimo and maximo and valor) then return nil end
 	if issecretvalue and (issecretvalue(nombre) or issecretvalue(valor)) then return nil end
-	local r = { nombre = nombre, rango = rango, rangoNombre = nombreRango(rango), valor = valor - minimo, tope = maximo - minimo }
+	local r = { nombre = nombre, rango = rango, rangoNombre = nombreRango(rango), valor = valor - minimo, tope = maximo - minimo, faccion = faccion }
 	if rango >= 8 then
 		r.maximo = true
 		return r
@@ -107,6 +110,31 @@ function Rep.Lineas()
 	local out = { Rep.Texto(r) }
 	if r.desbloquea and r.siguiente then out[#out + 1] = format(L["%s te da %s."], r.siguiente, r.desbloquea) end
 	return out
+end
+
+---------------------------------------------------------------------------
+-- 1.5.7 (oficios, C5): «Armar un plan» hasta el rango que sigue (Mis planes, Rutas).
+-- Antes la tarjeta solo estimaba «~5 misiones»; ahora arma los pasos con los datos de
+-- Alfa (las misiones que la dan y a quién cazar). Nunca en combate.
+---------------------------------------------------------------------------
+function Rep.ArmarPlan(r)
+	r = r or Rep.Actual()
+	local AP = rawget(_G, "AlfaPlanes")
+	if not (r and r.faccion and not r.maximo and type(AP) == "table" and type(AP.ArmarRep) == "function") then return nil end
+	if InCombatLockdown and InCombatLockdown() then
+		if N.FueraDeCombate then N.FueraDeCombate("inicio.repPlan", function() Rep.ArmarPlan() end) end
+		return nil
+	end
+	local ok, pl = pcall(AP.ArmarRep, r.faccion, math.min(8, (r.rango or 4) + 1))
+	return ok and pl or nil
+end
+
+function Rep.Accion(r)
+	r = r or Rep.Actual()
+	if not (r and r.faccion and not r.maximo and r.siguiente) then return nil end
+	local AP = rawget(_G, "AlfaPlanes")
+	if not (type(AP) == "table" and type(AP.ArmarRep) == "function") then return nil end
+	return { texto = L["Armar un plan"], icono = "ic-lista", alClic = function() Rep.ArmarPlan() end }
 end
 
 ---------------------------------------------------------------------------

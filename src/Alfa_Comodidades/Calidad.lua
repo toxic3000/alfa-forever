@@ -42,7 +42,7 @@ M.Calidad = Ca
 ---------------------------------------------------------------------------
 Ca.FABRICA = {
 	sellJunk = true, autoRepair = true, repairGuild = false,
-	itemMarks = true, bagSpace = true, bagsLow = 2,
+	itemMarks = true, bagSpace = true, -- 1.5.7 (P1): sin bagsLow (el umbral es bolsas.avisoLibres)
 	instantQuestText = true, fastLoot = true, hideErrors = false,
 	autoReleasePvP = false, hideQuestTracker = false,
 	declineDuels = false, declineGuildInvites = false, declinePartyStrangers = false,
@@ -108,7 +108,7 @@ Ca.PROPIAS = {
 	flightAutoOpen = true, flightHighlight = true, flightAutoTake = true,
 	stepGossip = true, skipGossip = true, autoBind = true, deathHelper = true,
 	-- 1.5.0 (oleada 3): el motor las mira con su QoL.On: cedidas, callan allá.
-	questLoot = true, bagSpace = true, bagsLow = true, stepInteract = true, ridingReminder = true,
+	questLoot = true, bagSpace = true, stepInteract = true, ridingReminder = true,
 	breathWarning = true, instanceTrack = true, levelUpSpells = true, oldRanks = true,
 }
 

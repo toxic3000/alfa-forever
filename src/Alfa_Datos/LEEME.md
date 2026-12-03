@@ -12,5 +12,9 @@ cada comerciante y a qué precio, el rango y los niveles de cada PNJ). Ningún
 texto de Blizzard: los nombres los da el juego.
 Historia.lua (1.5.6) sale del juego instalado, no de las bases: las líneas de historia
 de Forever y las zonas de sus misiones (solo ids y coordenadas; tools/casc.py).
+En Mazmorras.lua (1.5.7), «encuentros_juego» y los jefes de las mazmorras de Forever
+también salen del juego instalado (DungeonEncounter: solo números de encuentro, mapa y
+orden); «planos» y Contenido.lua (domar, armas, bolsas, especializaciones, reputación,
+fiestas) salen de las bases.
 World of Warcraft es marca de Blizzard Entertainment; ni Alfa ni estas bases están
 afiliadas a Blizzard.

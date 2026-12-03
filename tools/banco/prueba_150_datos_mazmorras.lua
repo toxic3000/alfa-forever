@@ -225,13 +225,14 @@ PASO("Forever: la entrada y los jefes que las bases no traen se aprenden", funct
   FIRE_EVENT("PLAYER_ENTERING_WORLD", false, false)
   local en = D.Entrada(key)
   REVISA(en and en.map == 1458 and math.abs(en.x - 63.2) < 0.01, "no aprendió la entrada por donde entraste: " .. tostring(en and en.map))
-  -- Un jefe que nadie conoce: al vencerlo queda en la lista.
-  FIRE_EVENT("ENCOUNTER_END", 9101, "Guardián de las ruinas", 1, 5, 1)
+  -- Un jefe de Forever: al vencerlo queda en la lista. (1.5.7: con su número real del juego, 3353, el
+  -- primero de las Ruinas: la lista ya viene del juego instalado, AlfaDatos.JefesMazmorra, H6.)
+  FIRE_EVENT("ENCOUNTER_END", 3353, "Guardián de las ruinas", 1, 5, 1)
   TIEMPO(1)
   local hay = false
-  for _, j in ipairs(D.Jefes(key)) do if j.encuentro == 9101 then hay = true end end
-  REVISA(hay, "el jefe de Forever no quedó aprendido")
-  REVISA(D.Vencido(key, "e9101"), "el jefe de Forever no quedó vencido")
+  for _, j in ipairs(D.Jefes(key)) do if j.encuentro == 3353 then hay = true end end
+  REVISA(hay, "el jefe de Forever no quedó en la lista")
+  REVISA(D.Vencido(key, "e3353"), "el jefe de Forever no quedó vencido")
   Cl.EnInstancia, Cl.MapaInstancia, Cl.PosicionEnMapa, IsInInstance = reales.inst, reales.mapa, reales.pos, real.enInst
 end)
 

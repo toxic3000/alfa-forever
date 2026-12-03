@@ -5,11 +5,16 @@ Uso:
   python -I tools/guias.py              genera src/Alfa_Guias (el catálogo) y los
                                         paquetes src/Alfa_Guias_<Facción>_<tramo>
   python -I tools/guias.py --revisar    revisa lo generado sin volver a generarlo
-                                        (previas, niveles, máscaras, tamaños); lo usa
-                                        tools/prueba.py
+                                        (previas, niveles, máscaras, tamaños, caza, cruces y,
+                                        1.5.7, rodeos grandes); lo usa tools/prueba.py
   python -I tools/guias.py --informe    genera y escribe el informe por raza
+  python -I tools/guias.py --recta      (1.5.7) el informe sin los caminos de verdad, como la
+                                        1.5.6, para comparar (no escribe nada)
 
 Antes: `python -I tools/fuentes.py` y `python -I tools/datos.py` (fuentes/datos/alfa_datos.json).
+1.5.7 (D1): con tools/guias_caminos.json (`.venv/Scripts/python -I tools/guias_caminos.py`, con
+Senderos) el planificador elige y cuenta con el camino de verdad y con los barcos, zepelines y
+el tranvía del mismo continente; sin él, la recta (las mismas guías de la 1.5.6).
 Después: `python -I tools/legal.py --huellas` (los paquetes cambian) y `python -I tools/build.py`.
 
 Lo que Alfa aprende de Forever (tools/aprende.py -> fuentes/datos/aprendido.json) entra solo:
@@ -82,6 +87,9 @@ SRC = RAIZ / "src"
 VIAJES = SRC / "Alfa_Viajes"
 CATALOGO = SRC / "Alfa_Guias"
 RESUMEN = RAIZ / "tools" / "guias_resumen.json"
+# 1.5.7 (D1): las caminatas de verdad entre los puntos de paso del plan, medidas con Senderos (el
+# mapa a pie de la flecha) por tools/guias_caminos.py. Sin este archivo, la recta (las guías de la 1.5.6).
+CAMINOS = RAIZ / "tools" / "guias_caminos.json"
 ESQUEMA = 1
 
 # (id de raza, clientFileString, facción, nombre corto del id). bit = 2^(id-1).
@@ -123,7 +131,13 @@ REPETIBLE, EVENTO = 1, 2  # SpecialFlags
 MAX_REGISTRO = 18          # (el juego deja 20: dos de holgura)
 MARGEN = 0.9               # la experiencia que el planificador cree que ganas
 A_PIE, MONTADO, GRIFO = 7.0, 11.2, 30.0  # yd/s
-LOCAL_S = 240              # «a mano»: hasta 4 min de viaje
+LOCAL_S = 240              # «a mano»: hasta 4 min de viaje (en recta, sin tools/guias_caminos.json)
+# 1.5.7 (D1, la variante prudente): con los caminos de verdad, «a mano» es la misma distancia de
+# antes (240 s en recta x 1,41 de camino); con 240 s de camino la Alianza dejaba las Tierras de la
+# Peste para cazar en Silithus y la caza pasaba del 40 % (docs/notas-1.5.7/analisis-guias.md, H4)
+LOCAL_S_CAMINOS = 340
+TOPE_RODEOS = 12           # caminatas por ruta con camino >= 2 veces la recta y 3+ min de más (--revisar)
+TOPE_SIN_PASO = 0.05       # puntos de la ruta sin punto de paso de los caminos (--revisar)
 CRUCE_S = 1800             # lo que pesa cambiar de continente al elegir (no al contar el tiempo)
 CRUCE_VALE = 1.5           # cuánto más debe valer lo del otro continente (todo su tramo)
 ARRIBA = 3                 # desde el 20: misiones hasta 3 niveles arriba (naranjas)
@@ -179,7 +193,7 @@ def leer_lua_viajes(nombre: str) -> list:
 
 
 class Mundo:
-    def __init__(self):
+    def __init__(self, caminos=True):
         if not DATOS.exists():
             raise SystemExit("falta fuentes/datos/alfa_datos.json: corre tools/fuentes.py y tools/datos.py")
         d = json.loads(DATOS.read_text(encoding="utf-8"))
@@ -222,6 +236,8 @@ class Mundo:
                 a = [float(x) for x in c[3].split(",")]
                 b = [float(x) for x in c[4].split(",")]
                 self.transportes.append((i, int(c[2]), int(c[1]), (int(a[0]), a[1], a[2]), (int(b[0]), b[1], b[2])))
+        # 1.5.7 (D1): las caminatas de verdad (None: la recta, como hasta la 1.5.6)
+        self.caminos = Caminos.cargar(CAMINOS) if caminos else None
         self._etiquetas()
 
     def _sql(self):
@@ -438,6 +454,162 @@ def centro(pts, ref, radio=200):
     p0 = cerca_de(pts, ref)
     junto = [p for p in pts if dist(p, p0) <= radio]
     return (p0[0], round(sum(p[1] for p in junto) / len(junto), 1), round(sum(p[2] for p in junto) / len(junto), 1))
+
+
+# ---------------------------------------------------------------------------
+# 1.5.7 (D1): caminar de verdad. Hasta la 1.5.6 cada viaje se medía en recta y la flecha
+# camina 1,41-1,47 veces eso (montañas, riscos, islas): las guías decían 148-154 h de 1 a 60
+# y eran 161-171 h, y mandaban de Menethil a las afueras de Forjaz «por encima» de la montaña.
+# ---------------------------------------------------------------------------
+class Caminos:
+    """Los segundos a pie de verdad entre dos puntos de un continente, de la red de puntos de
+    paso que midió tools/guias_caminos.py con Senderos (el mapa a pie de la flecha), más los
+    barcos, zepelines y el tranvía que van y vienen en el MISMO continente y los portales de
+    afuera (Darnassus): la flecha los toma (motor/Alfa/Viaje/Ruta.lua), así que el plan también.
+    Python puro: el punto de paso más cercano a cada punto (a PEGAR yd o menos) y Dijkstra por
+    la red desde el de salida (guardado). Caminando, nunca menos que la recta."""
+    PEGAR = 500          # yd: lo más lejos que puede estar un punto de su punto de paso
+    CERCA = 250          # yd: más cerca, la recta x FACTOR_CERCA
+    FACTOR_CERCA = 1.05
+    FACTOR_SIN = 1.45    # sin punto de paso o sin camino: la recta x esto (la media medida en la 1.5.7)
+    AJUSTE = 0.94        # la red sale ~6 % más larga que Senderos (la suma de sus tramos no es recta)
+    ESPERA = 0.5         # (como la flecha: esperar la nave es medio período...)
+    VIAJE = 0.33         # (...y el viaje, un tercio, si nadie lo midió)
+    PORTAL = 5           # s: la pantalla de carga
+
+    def __init__(self, datos, transportes=(), portales=()):
+        self.hubs = {int(c): [tuple(h) for h in v] for c, v in datos["hubs"].items()}
+        self.vec = {c: [[] for _ in hs] for c, hs in self.hubs.items()}
+        for c, lados in datos["lados"].items():
+            v = self.vec.get(int(c))
+            for i, j, yd in lados if v is not None else ():
+                v[i].append((j, yd))
+                v[j].append((i, yd))
+        self.vec = {c: [sorted(x) for x in v] for c, v in self.vec.items()}
+        self.rej = defaultdict(list)
+        for c, hs in self.hubs.items():
+            for i, (x, y) in enumerate(hs):
+                self.rej[(c, int(x // self.PEGAR), int(y // self.PEGAR))].append(i)
+        self._hub = {}
+        self._dij = {}
+        # saltos: (c, i) -> [(j, segundos, lados, yardas a pie hasta y desde los muelles)]
+        self.saltos = defaultdict(list)
+        for c, a, b, s_ab, s_ba, lados in transportes:
+            self._saltar(c, a, b, s_ab, lados)
+            if s_ba is not None:
+                self._saltar(c, b, a, s_ba, lados)
+        for c, a, b, s in portales:
+            self._saltar(c, a, b, s, (1, 2))
+        self.consultas = self.busquedas = 0
+
+    def _saltar(self, c, a, b, seg, lados):
+        ha, hb = self.hub((c, a[0], a[1])), self.hub((c, b[0], b[1]))
+        if ha and hb and ha[1] != hb[1]:
+            self.saltos[(c, ha[1])].append((hb[1], seg, tuple(lados), ha[0] + hb[0]))
+
+    @classmethod
+    def cargar(cls, archivo):
+        """-> Caminos | None (sin el archivo: la recta)."""
+        archivo = pathlib.Path(archivo)
+        if not archivo.exists():
+            return None
+        d = json.loads(archivo.read_text(encoding="utf-8"))
+        transportes, portales = [], []
+        hay = {int(c) for c in d["hubs"]}
+        for _i, c in leer_lua_viajes("Transportes.lua"):
+            # tipo;periodo;faccion;a;b[;viaje[;vuelta;ronda[;za;zb;areaA;areaB;oculto]]] (tools/viajes.py)
+            if len(c) < 5 or int(c[0]) not in (1, 2, 3):
+                continue
+            if len(c) >= 13 and str(c[12]).strip():
+                continue  # (oculto: Forever lo reemplazó; las guías no cuentan con él)
+            a = [float(x) for x in c[3].split(",")]
+            b = [float(x) for x in c[4].split(",")]
+            if int(a[0]) != int(b[0]) or int(a[0]) not in hay:
+                continue  # (los que cambian de continente son un paso «B»: Jugador._barco)
+            periodo = int(c[1]) / 1000
+            viaje = float(c[5]) if len(c) > 5 and c[5] else None
+            vuelta = float(c[6]) if len(c) > 7 and c[6] and c[7] else None
+            ida = periodo * cls.ESPERA + (viaje or periodo * cls.VIAJE)
+            regreso = periodo * cls.ESPERA + (vuelta or viaje or periodo * cls.VIAJE)
+            lados = (1, 2) if int(c[2]) == 3 else (int(c[2]),)
+            transportes.append((int(a[0]), (a[1], a[2]), (b[1], b[2]), ida, regreso, lados))
+        for _i, c in leer_lua_viajes("Portales.lua"):
+            a = [float(x) for x in c[0].split(",")]
+            b = [float(x) for x in c[1].split(",")]
+            if int(a[0]) == int(b[0]) and int(a[0]) in hay:
+                portales.append((int(a[0]), (a[1], a[2]), (b[1], b[2]), cls.PORTAL))
+        return cls(d, transportes, portales)
+
+    def hub(self, p):
+        """-> (yardas, índice) del punto de paso más cercano a p (a PEGAR yd o menos) | None."""
+        if p in self._hub:
+            return self._hub[p]
+        c, x, y = p[0], p[1], p[2]
+        gx, gy = int(x // self.PEGAR), int(y // self.PEGAR)
+        mejor = None
+        for a in (gx - 1, gx, gx + 1):
+            for b in (gy - 1, gy, gy + 1):
+                for i in self.rej.get((c, a, b), ()):
+                    hx, hy = self.hubs[c][i]
+                    d = math.hypot(hx - x, hy - y)
+                    if d <= self.PEGAR and (mejor is None or (d, i) < mejor):
+                        mejor = (d, i)
+        self._hub[p] = mejor
+        return mejor
+
+    def _dijkstra(self, c, i, vel, lado):
+        """Segundos desde el punto de paso i a cada otro (y si el mejor camino toma una nave)."""
+        k = (c, i, vel, lado)
+        if k in self._dij:
+            return self._dij[k]
+        import heapq
+        self.busquedas += 1
+        v = self.vec.get(c) or []
+        por_s = self.AJUSTE / vel
+        g = {i: (0.0, False)}
+        cola = [(0.0, i)]
+        while cola:
+            d, u = heapq.heappop(cola)
+            if d > g[u][0]:
+                continue
+            nave = g[u][1]
+            for w, yd in v[u]:
+                nd = d + yd * por_s
+                if w not in g or nd < g[w][0]:
+                    g[w] = (nd, nave)
+                    heapq.heappush(cola, (nd, w))
+            for w, seg, lados, yd in self.saltos.get((c, u), ()):
+                if lado not in lados:
+                    continue
+                nd = d + seg + yd * por_s
+                if w not in g or nd < g[w][0]:
+                    g[w] = (nd, True)
+                    heapq.heappush(cola, (nd, w))
+        self._dij[k] = g
+        return g
+
+    def segundos(self, a, b, vel, lado):
+        """Segundos a pie de verdad de a a b (mismo continente) a vel yd/s, con las naves del
+        continente que toma tu facción (lado 1/2) | None si son de otro continente."""
+        self.consultas += 1
+        if a[0] != b[0]:
+            return None
+        d = math.hypot(a[1] - b[1], a[2] - b[2])
+        if d <= self.CERCA:
+            return d * self.FACTOR_CERCA / vel
+        if a[0] not in self.hubs:
+            return d * self.FACTOR_SIN / vel
+        ha, hb = self.hub(a), self.hub(b)
+        if not ha or not hb:
+            return d * self.FACTOR_SIN / vel
+        if ha[1] == hb[1]:
+            return d * self.FACTOR_CERCA / vel
+        r = self._dijkstra(a[0], ha[1], vel, lado).get(hb[1])
+        if r is None:
+            return d * self.FACTOR_SIN / vel
+        s = r[0] + (ha[0] + hb[0]) * self.AJUSTE / vel
+        # (caminando, nunca menos que la recta; en barco o tranvía, sí)
+        return s if r[1] else max(d / vel, s)
 
 
 # ---------------------------------------------------------------------------
@@ -785,10 +957,27 @@ class Jugador:
         self.acciones = []
         self.xp_mision = self.xp_muertes = self.xp_caza = 0.0
         self.viaje_yd = 0.0
+        # 1.5.7 (D1): con los caminos de verdad (tools/guias_caminos.json) se elige y se cuenta
+        # con ellos; «a mano» pasa a segundos de camino de verdad
+        self.cam = plan.w.caminos
+        self.local_s = LOCAL_S_CAMINOS if self.cam else LOCAL_S
+        self.viaje_s = 0.0
+        self.piernas = []  # (a, b, yd/s): cada caminata (para el informe: los rodeos)
 
     # -- tiempo de viaje --------------------------------------------------
     def a_pie(self):
         return MONTADO if self.L >= 40 else A_PIE
+
+    def pie_s(self, a, b) -> float:
+        """Segundos a pie de a a b (mismo continente). 1.5.7 (D1): por donde se camina de verdad
+        (y en el barco, zepelín o tranvía del continente, si tu facción lo toma y sale antes); sin
+        tools/guias_caminos.json, la recta como hasta la 1.5.6."""
+        v = self.a_pie()
+        if self.cam:
+            s = self.cam.segundos(a, b, v, self.p.lado)
+            if s is not None:
+                return s
+        return dist(a, b) / v
 
     def _vuelo(self, a, b):
         """Tiempo por grifo entre puntos del mismo continente con los nodos que conoces."""
@@ -805,7 +994,10 @@ class Jugador:
             for nb in cerca_b:
                 if nb == na or nb not in costos:
                     continue
-                t = (dist(self.w.nodos[na][:3], a) + dist(self.w.nodos[nb][:3], b)) / self.a_pie() + costos[nb] / GRIFO + 30
+                if self.cam:
+                    t = self.pie_s(a, self.w.nodos[na][:3]) + self.pie_s(self.w.nodos[nb][:3], b) + costos[nb] / GRIFO + 30
+                else:
+                    t = (dist(self.w.nodos[na][:3], a) + dist(self.w.nodos[nb][:3], b)) / self.a_pie() + costos[nb] / GRIFO + 30
                 if mejor is None or t < mejor[0]:
                     mejor = (t, na, nb)
         return mejor
@@ -830,9 +1022,12 @@ class Jugador:
                 continue
             for e1, e2 in ((x, y), (y, x)):
                 if e1[0] == a[0] and e2[0] == b[0] and e1[0] != e2[0]:
-                    tt = dist(a, e1) / self.a_pie() + 240 + dist(e2, b) / self.a_pie()
+                    if self.cam:
+                        tt = self.pie_s(a, e1) + 240 + self.pie_s(e2, b)
+                    else:
+                        tt = dist(a, e1) / self.a_pie() + 240 + dist(e2, b) / self.a_pie()
                     if mejor is None or tt < mejor[0]:
-                        mejor = (tt, t, e2)
+                        mejor = (tt, t, e2, e1)
         return mejor
 
     def _cosas_cerca(self, b) -> int:
@@ -848,13 +1043,13 @@ class Jugador:
         de LOCAL_S) por menos de LOTE_N cosas pesa LOTE_PESO veces, salvo con el registro casi
         lleno; así no se cruza el mapa por una misión."""
         t = self.tiempo(a, b)
-        if t > LOCAL_S and len(self.registro) < MAX_REGISTRO - 2 and self._cosas_cerca(b) < LOTE_N:
+        if t > self.local_s and len(self.registro) < MAX_REGISTRO - 2 and self._cosas_cerca(b) < LOTE_N:
             t *= LOTE_PESO
         return t
 
     def tiempo(self, a, b) -> float:
         if a[0] == b[0]:
-            t = dist(a, b) / self.a_pie()
+            t = self.pie_s(a, b)
             v = self._vuelo(a, b) if t > 150 else None
             return min(t, v[0]) if v else t
         bb = self._barco(a, b)
@@ -867,6 +1062,7 @@ class Jugador:
         a = self.pos
         if a == b:
             return
+        t0 = self.t
         if self.hogar and self.t - self.piedra_t >= PIEDRA_S and dist(self.hogar[1], b) < 400:
             directo = self.tiempo(a, b)
             if directo > 300:
@@ -877,21 +1073,25 @@ class Jugador:
         if a[0] != b[0]:
             bb = self._barco(a, b)
             if bb:
-                self.viaje_yd += dist(a, next(e for e in (x for t in self.w.transportes if t[0] == bb[1] for x in (t[3], t[4])) if e[0] == a[0]))
+                self.viaje_yd += dist(a, bb[3])
+                self.piernas.append((a, bb[3], self.a_pie()))
                 self.accion("B", bb[1], lugar=bb[2], por=getattr(self, "_por", None))
-                self.t += bb[0] - dist(bb[2], b) / self.a_pie()
+                self.t += bb[0] - self.pie_s(bb[2], b)
                 a = self.pos = bb[2]
                 self.aprender_cerca()
-        t = dist(a, b) / self.a_pie()
+        t = self.pie_s(a, b)
         v = self._vuelo(a, b) if t > 150 else None
         if v and v[0] < t * 0.8:
             self.viaje_yd += dist(a, self.w.nodos[v[1]][:3])
+            self.piernas.append((a, self.w.nodos[v[1]][:3], self.a_pie()))
             self.accion("V", v[2])
-            self.t += v[0] - dist(self.w.nodos[v[2]][:3], b) / self.a_pie()
+            self.t += v[0] - self.pie_s(self.w.nodos[v[2]][:3], b)
             a = self.pos = self.w.nodos[v[2]][:3]
-            t = dist(a, b) / self.a_pie()
+            t = self.pie_s(a, b)
         self.viaje_yd += dist(a, b)
+        self.piernas.append((a, b, self.a_pie()))
         self.t += t
+        self.viaje_s += self.t - t0
         self.pos = b
         self.aprender_cerca()
 
@@ -1155,9 +1355,9 @@ class Jugador:
             cercanas = []
             for peso, tipo, q, p in ts:
                 tt = self.costo(self.pos, p)
-                if tt <= LOCAL_S or tipo != "A":
+                if tt <= self.local_s or tipo != "A":
                     cercanas.append((tt * peso, tipo != "E", q, tipo, p, tt))
-            locales = [c for c in cercanas if c[5] <= LOCAL_S]
+            locales = [c for c in cercanas if c[5] <= self.local_s]
             # lo que llevas y queda en este continente (lo de otro se entrega al ir allá)
             aca = [c for c in cercanas if c[4][0] == self.pos[0]]
             self._por = "local"
@@ -1168,6 +1368,8 @@ class Jugador:
             else:
                 mi = self.pueblo()
                 self._por = "pueblo"
+                if mi is None and self._cazar_antes_de_volver():
+                    mi = "cazar"
                 if mi == "cazar":
                     self.cazado += 1
                     self.cazar()
@@ -1199,6 +1401,17 @@ class Jugador:
                 self.accion("H", 0, hechos=[(q, [k] if len(mi.partes) > 1 else None)])
             self.llegar()
         return self
+
+    def _cazar_antes_de_volver(self) -> bool:
+        """1.5.7 (D1): no queda nada que aceptar para tu nivel en ningún lado y todo lo que llevas
+        se hace o se entrega en el otro continente: antes de volver a cruzar por eso, caza aquí
+        (hasta CAZAR_ANTES niveles, como al llegar), que al subir se abre lo de aquí. Con los
+        caminos de verdad el elfo cruzaba 13 veces (4 de ida y vuelta por una entrega; tope del
+        jugador de prueba_150_jugador: 14 con la piedra); así, 9. Sin caminos, como la 1.5.6."""
+        if not self.cam or self.cazado >= CAZAR_ANTES:
+            return False
+        ts = self.tareas()
+        return bool(ts) and all(p[0] != self.pos[0] for _, _, _, p in ts)
 
     def fijar_hogar(self):
         """En un pueblo nuevo con posada y varias misiones: tu hogar."""
@@ -1571,18 +1784,41 @@ def escribir_todo(rs) -> dict:
     return tam
 
 
+RODEO_VECES, RODEO_S, RODEO_MIN_YD = 2.0, 180, 60
+
+
+def rodeo(cam: Caminos | None, a, b, vel, lado):
+    """1.5.7 (D1): una caminata de a a b con los caminos de verdad -> (yardas de verdad | None,
+    ¿rodeo grande?): el camino es 2 veces la recta o más y cuesta 3 min de más o más (las
+    montañas, riscos e islas que la recta no ve)."""
+    if not cam or a[0] != b[0]:
+        return None, False
+    d = dist(a, b)
+    s = cam.segundos(a, b, vel, lado)
+    if s is None:
+        return None, False
+    y = s * vel
+    return y, d >= RODEO_MIN_YD and y >= RODEO_VECES * d and (y - d) / vel >= RODEO_S
+
+
 def informe(rs) -> dict:
     out = {}
     for r in rs:
         j = r["jugador"]
         total = j.xp_mision + j.xp_muertes + j.xp_caza
-        out[f"{r['faccion']}/{r['corto']}"] = {
+        k = f"{r['faccion']}/{r['corto']}"
+        out[k] = {
             "nivel": j.L, "misiones": len(j.hechas), "guias": len(r["guias"]), "pasos": sum(g["pasos"] for g in r["guias"]),
             "xp_mision": round(j.xp_mision), "xp_muertes": round(j.xp_muertes), "xp_caza": round(j.xp_caza),
             "caza_pct": round(100 * j.xp_caza / total, 1) if total else 0, "viaje_km": round(j.viaje_yd * 0.9144 / 1000, 1),
             "horas": round(j.t / 3600, 1), "subir": sum(1 for a in j.acciones if a["tipo"] == "S"),
             "barcos": sum(1 for a in j.acciones if a["tipo"] == "B"), "vuelos": sum(1 for a in j.acciones if a["tipo"] == "V"),
         }
+        if j.cam:
+            # 1.5.7 (D1): el viaje (h), los km a pie de verdad y las caminatas con rodeo grande
+            ys = [rodeo(j.cam, a, b, v, j.p.lado) for a, b, v in j.piernas]
+            out[k].update({"viaje_h": round(j.viaje_s / 3600, 1), "pie_km": round(sum(y or 0 for y, _ in ys) * 0.9144 / 1000, 1),
+                           "rodeos": sum(1 for _, r_ in ys if r_)})
     return out
 
 
@@ -1659,6 +1895,10 @@ def revisar(w: Mundo | None = None) -> list:
         planes[r, fac] = Plan(w, rid, r, fac)
     for _, r, fac, _, ini in SKYBORNE:
         planes[r, fac] = Plan(w, None, r, fac, ini)
+    cam = w.caminos
+    if not cam:
+        # (1.5.7: viaja con el repositorio; sin él las guías saldrían en recta y aquí no se verían sus rodeos)
+        problemas.append("falta tools/guias_caminos.json (los caminos de verdad): corre .venv/Scripts/python -I tools/guias_caminos.py")
     for inicio in sorted(primeras):
         f = filas[inicio]
         raza1 = f["raza"].split(",")[0]
@@ -1666,6 +1906,22 @@ def revisar(w: Mundo | None = None) -> list:
         bit = 2 ** (rid - 1) if rid else None
         hechas, registro, nivel, X = set(), set(), 1, 0.0
         caza, cruces = 0.0, 0
+        # 1.5.7 (D1): por dónde camina la guía (lo que dice cada paso, en orden) y cuántas de esas
+        # caminatas son un rodeo grande con el camino de verdad
+        plan, lado = planes[raza1, f["faccion"]], LADO[f["faccion"]]
+        andar = {"pos": plan.inicio, "hogar": None, "rodeos": 0, "puntos": 0, "sin_paso": 0}
+
+        def caminar(b, andar=andar, plan=plan, lado=lado):
+            if not b:
+                return
+            a, b = andar["pos"], (int(b[0]), float(b[1]), float(b[2]))
+            if cam and a[0] == b[0] and dist(a, b) >= RODEO_MIN_YD:
+                andar["puntos"] += 1
+                if b[0] in cam.hubs and not cam.hub(b):
+                    andar["sin_paso"] += 1
+                if rodeo(cam, a, b, MONTADO if nivel >= 40 else A_PIE, lado)[1]:
+                    andar["rodeos"] += 1
+            andar["pos"] = b
         en_cadena, gid = set(), inicio
         while gid and gid not in en_cadena:
             en_cadena.add(gid)
@@ -1693,6 +1949,8 @@ def revisar(w: Mundo | None = None) -> list:
                     letra, num, resto = m.group(1), m.group(2), m.group(3)
                     opcional = "?" in resto
                     k = re.search(r"k(\d+)", resto)
+                    if not opcional:
+                        andar_paso(w, plan, andar, caminar, letra, num, resto)
                     if letra in "AHE":
                         q = int(num)
                         mq = w.q.get(q)
@@ -1768,7 +2026,95 @@ def revisar(w: Mundo | None = None) -> list:
             problemas.append(f"{inicio}: la ruta cruza de continente {cruces} veces (tope {TOPE_CRUCES})")
         if caza > TOPE_CAZA_PLAN * total:
             problemas.append(f"{inicio}: {100 * caza / total:.0f} % de la experiencia sale de cazar (tope {100 * TOPE_CAZA_PLAN:.0f} %)")
+        # 1.5.7 (D1): la guía no te hace rodear montañas, riscos ni islas por un paso «que está ahí»
+        if cam and andar["rodeos"] > TOPE_RODEOS:
+            problemas.append(f"{inicio}: {andar['rodeos']} caminatas con un rodeo grande (el camino de verdad, 2 veces la "
+                             f"recta o más y 3+ min de más; tope {TOPE_RODEOS} por ruta)")
+        if cam and andar["puntos"] and andar["sin_paso"] > TOPE_SIN_PASO * andar["puntos"]:
+            problemas.append(f"CAMINOS {inicio}: {andar['sin_paso']} de {andar['puntos']} lugares de la ruta sin punto de paso "
+                             f"(tope {100 * TOPE_SIN_PASO:.0f} %): corre .venv/Scripts/python -I tools/guias_caminos.py y vuelve a generar")
+    if cam:
+        viejo = caminos_viejos()
+        if viejo:
+            print("GUIAS: aviso:", viejo)
     return problemas
+
+
+LUGAR_TOK = re.compile(r"=(-?\d+),(-?[\d.]+),(-?[\d.]+)")
+
+
+def andar_paso(w: Mundo, plan: Plan, andar: dict, caminar, letra, num, resto):
+    """1.5.7 (D1, --revisar): a dónde lleva un objetivo de una línea de guía, como lo eligió el
+    planificador: aceptar = quien la da, entregar = quien la recibe, hacer = la parte más cercana
+    (o el lugar que trae el paso), cazar / aprender un vuelo = su lugar; el grifo, el barco y la
+    piedra te llevan sin caminar (al barco sí se camina: a su muelle)."""
+    lug = LUGAR_TOK.search(resto)
+    lugar = (int(lug.group(1)), float(lug.group(2)), float(lug.group(3))) if lug else None
+    if letra in "AE":
+        mi = plan.misiones.get(int(num)) or plan.clase.get(int(num))
+        if mi:
+            caminar(mi.pdador if letra == "A" else mi.preceptor)
+    elif letra == "H":
+        mi = plan.misiones.get(int(num))
+        if lugar or not mi:
+            caminar(lugar)
+            return
+        pm = re.match(r"\.([\d,]+)", resto)
+        partes = {int(x) for x in pm.group(1).split(",")} if pm else None
+        cands = [p for kk, p in mi.partes if partes is None or kk in partes]
+        if cands:
+            caminar(min(cands, key=lambda p: (dist(p, andar["pos"]), p)))
+    elif letra in "IS":
+        caminar(lugar)
+    elif letra == "V":
+        nd = w.nodos.get(int(num)) if num else None
+        if nd:
+            andar["pos"] = nd[:3]
+    elif letra == "B":
+        for t in w.transportes:
+            if num and t[0] == int(num):
+                caminar(next((e for e in (t[3], t[4]) if e[0] == andar["pos"][0]), None))
+                break
+        if lugar:
+            andar["pos"] = lugar
+    elif letra == "P":
+        if num == "1":
+            npc = re.search(r"@(\d+)", resto)
+            pts = w.puntos(int(npc.group(1))) if npc else []
+            if pts:
+                h = min(pts, key=lambda p: (dist(p, andar["pos"]), p))
+                caminar(h)
+                andar["hogar"] = andar["pos"]
+        elif andar["hogar"]:
+            andar["pos"] = andar["hogar"]
+
+
+def huella_senderos(textos) -> str:
+    """La huella del terreno de Senderos: cada pedazo de cada mapa (`[clave]="..."` de los archivos
+    de los paquetes src/Alfa_Senderos_*), sin importar en cuántos paquetes o franjas vaya."""
+    pedazos = []
+    for t in textos:
+        m = re.search(r"\.Agregar\((\d+),", t)
+        if m:
+            mapa = int(m.group(1))
+            pedazos += [(mapa, int(k), v) for k, v in re.findall(r'^\[(\d+)\]="([^"]*)"', t, re.M)]
+    h = hashlib.sha256()
+    for mapa, k, v in sorted(pedazos):
+        h.update(f"{mapa}:{k}:{v}\n".encode("utf-8"))
+    return h.hexdigest()[:16]
+
+
+def caminos_viejos() -> str | None:
+    """¿Cambió el terreno de Senderos desde que se midieron los caminos? (solo un aviso)."""
+    try:
+        d = json.loads(CAMINOS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    textos = [p.read_text(encoding="utf-8") for p in sorted((RAIZ / "src").glob("Alfa_Senderos_*/*.lua"))]
+    if textos and huella_senderos(textos) != d.get("senderos"):
+        return ("el terreno de Senderos cambió desde que se midió tools/guias_caminos.json: corre "
+                ".venv/Scripts/python -I tools/guias_caminos.py y vuelve a generar las guías")
+    return None
 
 
 def main() -> int:
@@ -1785,12 +2131,17 @@ def main() -> int:
     for a in sys.argv[1:]:
         if a.startswith("--solo="):
             solo = set(a.split("=", 1)[1].split(","))
-    w = Mundo()
+    # 1.5.7 (D1): --recta = sin los caminos de verdad (como la 1.5.6), para comparar; no escribe
+    recta = "--recta" in sys.argv
+    w = Mundo(caminos=not recta)
+    print("caminos:", f"{CAMINOS.relative_to(RAIZ)}, «a mano» = {LOCAL_S_CAMINOS} s de camino" if w.caminos else f"la recta, «a mano» = {LOCAL_S} s")
     rs = rutas(w, solo)
     inf = informe(rs)
     for k, v in inf.items():
         print(k, v)
-    if solo:
+    if recta and not solo:
+        print("huella:", hashlib.sha256("".join(g["texto"] for r in rs for g in r["guias"]).encode()).hexdigest()[:16])
+    if solo or recta:
         return 0
     tam = escribir_todo(rs)
     for k, v in sorted(tam.items()):

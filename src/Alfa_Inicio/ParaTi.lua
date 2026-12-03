@@ -11,7 +11,9 @@
 --       20, 40 o 60 y no contestaste (AlfaLya.AjustesNivel);
 --     * Tu plan de 30 minutos (73): lo que más te conviene hacer ahora, armado
 --       con «¿Cuánto tiempo tienes?» (Tiempo.lua) y empezado de un clic;
---     * Tu montura (74): lo que te falta y cuánto cuesta (Montura.lua).
+--     * Tu montura (74): lo que te falta y cuánto cuesta (Montura.lua);
+--     * 1.5.7: la fiesta de hoy, la historia de Forever que llevas y el reto
+--       del Legado más a la mano (de Alfa_Rutas: AlfaRuta.*Tarjeta, Pt.FOREVER).
 --   Sin nada, la parte no sale. Su lugar se cambia en «Acomodar Hoy» (paraTi).
 --
 --   Pt.Tarjetas() -> { tarjeta, ... }   Pt.PlanCorto() -> plan | nil
@@ -244,6 +246,30 @@ local function loDeAqui(lista)
 	end
 end
 
+---------------------------------------------------------------------------
+-- 1.5.7 (C7, C6, C8): lo propio de Forever, de Rutas (AlfaRuta): la historia
+-- que llevas, el reto del Legado más a la mano y la fiesta de hoy. Cada una es
+-- una sola tarjeta (o ninguna), con su «Ahora no»; las arma Rutas con su caché
+-- de 30 s (Hoy repinta cada segundo). Nunca en combate.
+---------------------------------------------------------------------------
+Pt.FOREVER = { "FiestaTarjeta", "HistoriaTarjeta", "LegadoTarjeta" }
+local function deForever(lista)
+	if InCombatLockdown and InCombatLockdown() then return end
+	local R = rawget(_G, "AlfaRuta")
+	if type(R) ~= "table" then return end
+	for _, nombre in ipairs(Pt.FOREVER) do
+		local t = type(R[nombre]) == "function" and llamar(R[nombre]) or nil
+		if type(t) == "table" and t.titulo then
+			local clave = type(t.descartarClave) == "string" and t.descartarClave or ("hoy." .. tostring(t.clave or nombre))
+			if not oculto(clave) then
+				t.descartarClave = nil
+				t.descartar = descartar(clave)
+				lista[#lista + 1] = t
+			end
+		end
+	end
+end
+
 function Pt.Tarjetas()
 	local lista = {}
 	esencial(lista)
@@ -252,5 +278,10 @@ function Pt.Tarjetas()
 	planCorto(lista)
 	montura(lista)
 	loDeAqui(lista) -- 1.4.9 (R26)
+	deForever(lista) -- 1.5.7 (C7, C6, C8)
+	-- 1.5.7 (oficios, C9): «¿Qué oficio elijo?» (Comercio/Elegir.lua; cada 30 s, nunca en combate)
+	local Co = rawget(_G, "AlfaComercio")
+	local el = type(Co) == "table" and type(Co.ElegirTarjeta) == "function" and llamar(Co.ElegirTarjeta) or nil
+	if type(el) == "table" and el.titulo then el.descartar = descartar("hoy.elegirOficio") lista[#lista + 1] = el end
 	return lista
 end

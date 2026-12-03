@@ -23,6 +23,9 @@
 -- (sin ausencias, subasta ni vuelo) y solo cerca de tu nivel: lo de dos niveles
 -- abajo ya no cuenta (cada nivel da y pide otra experiencia). e.medido = true
 -- cuando el ritmo es una medida (sale con «≈», S.Aprox).
+-- 1.5.7 (P2): esa medida vive ahora en el Núcleo (N.Experiencia, la única
+-- XP por hora de Alfa: la barra, /alfa xp, Hoy y Rutas dicen lo mismo). Aquí
+-- queda lo del diario (lo ganado en la sesión, guardado entre recargas).
 --
 --   M.Sesion.Estado() -> tabla reutilizada (léela, no la guardes)
 --   M.Sesion.Sesiones() -> la lista del diario
@@ -153,6 +156,11 @@ end
 ---------------------------------------------------------------------------
 -- 1.4.8 (C36): el ritmo medido cerca de tu nivel
 ---------------------------------------------------------------------------
+-- 1.5.7 (P2): la medida de N.Experiencia (lo de abajo queda para un Núcleo sin ella).
+local function experiencia()
+	local X = N.Experiencia
+	return type(X) == "table" and type(X.Ritmo) == "function" and X or nil
+end
 S.VENTANA = 900      -- segundos de juego activo que se miden
 S.MIN_MEDIDA = 120   -- con menos que esto no se dice un ritmo
 local MAX_MUESTRAS = 100
@@ -177,10 +185,20 @@ local function anotarMuestra()
 	end
 	while #muestras > MAX_MUESTRAS do table.remove(muestras, 1) end
 end
-S.AnotarMuestra = anotarMuestra
+S.AnotarMuestra = function()
+	anotarMuestra()
+	local X = experiencia()
+	if X and X.Tic then X.Tic() end
+end
 
 -- -> xp por hora, xp por hora sin el descanso | nil (sin medida suficiente)
 function S.Medir()
+	local X = experiencia()
+	if X then
+		local r, base, medido = X.Ritmo()
+		if r and medido then return r, base end
+		return nil
+	end
 	local n = #muestras
 	if n < 2 then return nil end
 	local u = muestras[n]
@@ -200,7 +218,11 @@ function S.Medir()
 	return xp / seg * 3600, sinBono / seg * 3600
 end
 
-function S.OlvidarMedida() wipe(muestras) end
+function S.OlvidarMedida()
+	wipe(muestras)
+	local X = experiencia()
+	if X and X.Olvidar then X.Olvidar() end
+end
 
 local function leerPropio()
 	propio.nivel = nivel()
@@ -464,11 +486,18 @@ function S.Estado()
 	e.falta = e.maximo and 0 or max(0, xpMax - xpNow)
 	e.ritmo, e.ritmoBase, e.subir, e.motor, e.medido = nil, nil, nil, false, nil
 	-- 1.4.8 (C36): primero el ritmo de Alfa, medido cerca de tu nivel.
-	local medido, medidoBase = S.Medir()
-	if medido then
-		e.ritmo, e.ritmoBase, e.medido = medido, medidoBase, true
+	-- 1.5.7 (P2): el de N.Experiencia (medido, o el promedio activo de la sesión).
+	local X = experiencia()
+	if X then
+		local r, base = X.Ritmo()
+		if r and r > 0 then e.ritmo, e.ritmoBase, e.medido = r, base, true end
+	else
+		local medido, medidoBase = S.Medir()
+		if medido then
+			e.ritmo, e.ritmoBase, e.medido = medido, medidoBase, true
+		end
+		if not e.ritmo and e.prom > 0 then e.ritmo, e.medido = e.prom, true end
 	end
-	if not e.ritmo and e.prom > 0 then e.ritmo, e.medido = e.prom, true end
 	-- 1.4.8 (C35): sin medida propia, el ritmo sin el descanso sale de la parte
 	-- de la sesión que fue descanso.
 	if e.ritmo and not e.ritmoBase then

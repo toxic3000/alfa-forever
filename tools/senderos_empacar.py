@@ -246,14 +246,79 @@ CABECERA = (
     "local S = AlfaSenderos if not (S and S.Agregar) then return end\n"
 )
 
+# 1.5.7 (H1, rendimiento): cada continente va en franjas de filas de pedazos (533 yd de alto), una
+# por paquete a pedido: el juego carga solo la de donde estás y las que una búsqueda pide (antes, el
+# continente entero en un cuadro: 24-31 ms y 5 MB). ~1,25 MB por franja: ~6 ms al cargarla.
+PARTE_MAX = 1250000
 
-def escribir(mapa, salida, carpeta, por_archivo=1500000):
-    """Los archivos Lua del paquete: Mapa<mapa>_<n>.lua, ~1,5 MB cada uno."""
+
+def _linea(salida, A, B):
+    return '[%d]="%s",\n' % (B * 64 + A, salida[(A, B)])
+
+
+def partir(salida, tope=PARTE_MAX):
+    """Las franjas de filas (B) de un mapa, parejas: la menor cantidad de franjas de `tope` bytes o
+    menos (una fila nunca se parte) y, con esa cantidad, la franja más grande lo más chica posible.
+    -> [(fila_desde, fila_hasta, [(A, B), ...]), ...] en orden de fila."""
+    filas = {}
+    for (A, B) in salida:
+        filas.setdefault(B, []).append((A, B))
+    orden = sorted(filas)
+    tam = [sum(len(_linea(salida, A, B)) for (A, B) in filas[f]) for f in orden]
+    total = sum(tam)
+    if not orden:
+        return []
+    n = max(1, -(-total // tope))
+
+    def cortes(limite):
+        grupos, actual, suma = [], [], 0
+        for i, t in enumerate(tam):
+            if actual and suma + t > limite:
+                grupos.append(actual)
+                actual, suma = [], 0
+            actual.append(i)
+            suma += t
+        if actual:
+            grupos.append(actual)
+        return grupos
+    # (el menor límite con el que caben en n franjas: búsqueda binaria; si ni así cabe en el tope,
+    # una franja más)
+    while True:
+        lo, hi = max(tam), total
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if len(cortes(mid)) <= n:
+                hi = mid
+            else:
+                lo = mid + 1
+        if lo <= tope or n >= len(tam):
+            break
+        n += 1
+    out = []
+    for g in cortes(lo):
+        fs = [orden[i] for i in g]
+        claves = [k for f in fs for k in sorted(filas[f], key=lambda k: k[0])]
+        out.append((fs[0], fs[-1], claves))
+    return out
+
+
+def escribir(mapa, salida, carpeta, por_archivo=1500000, claves=None, parte=None, partes=None):
+    """Los archivos Lua del paquete: Mapa<mapa>_<n>.lua, ~1,5 MB cada uno.
+    1.5.7: con `claves` (las de una franja), `parte` (su número) y `partes` (cuántas tiene el mapa),
+    un solo archivo Mapa<mapa>_<parte>.lua que le dice a S.Agregar de qué franja es y cuántas hay."""
     os.makedirs(carpeta, exist_ok=True)
+    if parte is not None:
+        nombre = "Mapa%d_%d.lua" % (mapa, parte)
+        with open(os.path.join(carpeta, nombre), "w", encoding="utf-8", newline="\n") as f:
+            f.write(CABECERA.format(mapa=mapa))
+            f.write("S.Agregar(%d, {\n" % mapa)
+            f.writelines(_linea(salida, A, B) for (A, B) in claves)
+            f.write("}, %d, %d)\n" % (parte, partes or parte))
+        return [nombre]
     archivos = []
     actual, tam, n = [], 0, 1
     for (A, B) in sorted(salida, key=lambda k: (k[1], k[0])):
-        linea = '[%d]="%s",\n' % (B * 64 + A, salida[(A, B)])
+        linea = _linea(salida, A, B)
         if actual and tam + len(linea) > por_archivo:
             archivos.append(actual)
             actual, tam = [], 0

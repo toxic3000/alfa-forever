@@ -249,8 +249,10 @@ LARGAS = ("prueba_149_cuentas.lua", "prueba_137c_bugs.lua", "prueba.lua", "prueb
 # (y en las de los equipos 1 y 8); sola, 508-607 ms y 54 000 KB siempre. Los topes no cambian.
 # 1.5.6 (cierre): también prueba_156_datos (ningún paso de los índices pasa de 16 ms en un cuadro):
 # con 8 a la vez dio un paso de 31 ms una vez; sola, 0 errores en 3 de 3. El tope no cambia.
+# 1.5.7 (navegación): también prueba_157_navegacion (lo que cuesta cargar una franja del mapa a pie y
+# los cuadros con la flecha, Rutas y Comercio a la vez se miden en ms).
 SOLAS = ("prueba_140_control.lua", "prueba_149_viaje.lua", "prueba_150_motor_guias.lua", "prueba_150_carga_entrada.lua",
-         "prueba_156_datos.lua")
+         "prueba_156_datos.lua", "prueba_157_navegacion.lua")
 
 
 def main() -> int:

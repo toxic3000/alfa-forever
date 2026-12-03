@@ -63,6 +63,11 @@ con id 0 y con «zonas»[k] tiene lugar (la flecha va ahí); docs/notas-1.5.6/fo
   "encuentros": { "<encuentro>": npc }   el PNJ que cierra cada encuentro (mazmorras.jefesNpc)
 y lo que soltó cada jefe de esas mazmorras (mazmorras.vistos) se suma a «botin» como el de
 cualquier PNJ. Nunca nombres (ni el del jefe: cada quien lo ve en su idioma).
+
+1.5.7 (H5, entradas de las mazmorras de Forever): cada mazmorra de «mazmorras» puede traer
+  "entrada": [plano, x, y]   el mapa de la zona (uiMapID) y el punto (0-100) por donde se entra,
+de aprendidas[clave].entrada (la que viste tú manda sobre la que dijo la manada, f = 2); una
+mazmorra con entrada y sin jefes también sale. tools/datos.py la lleva a la línea de la mazmorra.
 """
 from __future__ import annotations
 
@@ -235,6 +240,14 @@ def sumar_mazmorras(todo: dict, z: dict):
                 t["final"] = final
         elif final and "final" not in t:
             t["final"] = final
+        # 1.5.7 (H5): la entrada (la que viste tú manda sobre la de la manada)
+        e = a.get("entrada")
+        if isinstance(e, dict):
+            ui, ex, ey = entero(e.get("m")), e.get("x"), e.get("y")
+            propia = entero(e.get("f")) in (None, 1)
+            if ui and isinstance(ex, (int, float)) and isinstance(ey, (int, float)) and 0 <= ex <= 100 and 0 <= ey <= 100:
+                if "entrada" not in t or (propia and not t.get("_entrada_propia")):
+                    t["entrada"], t["_entrada_propia"] = [ui, round(float(ex), 1), round(float(ey), 1)], propia
         for enc, j in tabla(a.get("jefes")).items():
             enc = entero(enc)
             if not enc or enc <= 0 or not isinstance(j, dict):
@@ -358,10 +371,10 @@ def salida(todo: dict) -> dict:
         for enc in sorted(t["jefes"], key=lambda e: (t["jefes"][e].get("orden", 99), e)):
             j = {k: v for k, v in t["jefes"][enc].items() if not k.startswith("_")}
             jefes.append(j)
-        if not jefes:
+        if not jefes and not t.get("entrada"):
             continue
         x = {"clave": t["clave"], "jefes": jefes}
-        for k in ("total", "final"):
+        for k in ("total", "final", "entrada"):
             if t.get(k):
                 x[k] = t[k]
         mazmorras[str(mapa)] = x

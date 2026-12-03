@@ -382,6 +382,8 @@ end
 function Cd.Menu(id, link, dueno, o)
 	id = M.Num(id)
 	if not id then return end
+	-- 1.5.7 (P6): ya conoces el gesto: su pista no sale más.
+	if N.PistaAprendida then N.PistaAprendida("bolsas.candado") end
 	if not encendido() then
 		N.Imprimir(L["El candado de objetos está apagado (Bolsas > Candado de objetos)."])
 		return
@@ -424,12 +426,37 @@ if N.ClicObjeto then
 	N.ClicObjeto("Alfa_Bolsas_Candado", function(link, id) M.Seguro(Cd.AlClic, link, id) end)
 end
 
+-- 1.5.7 (P6): la pista del gesto. Sin candado, una línea tenue «Alt+clic
+-- derecho: candado» en el globo de un objeto de tus bolsas, las primeras 5
+-- veces que abres tus bolsas; al usarlo una vez ya no sale.
+Cd.APERTURAS_PISTA = 5
+local apertura = 0
+M.Escuchar("VENTANA_CERRADA", function(tipo) if tipo == "bolsas" then apertura = apertura + 1 end end)
+local function deTusBolsas(tooltip)
+	local ok, dueno = pcall(tooltip.GetOwner, tooltip)
+	if not (ok and type(dueno) == "table" and type(dueno.GetBagID) == "function") then return false end
+	local okB, bolsa = pcall(dueno.GetBagID, dueno)
+	bolsa = okB and M.Num(bolsa) or nil
+	return bolsa ~= nil and bolsa >= 0 and bolsa <= 4
+end
+function Cd.Pista(tooltip)
+	if not (encendido() and N.Pista and tooltip and tooltip.GetOwner and tooltip.AddLine) then return false end
+	if not deTusBolsas(tooltip) then return false end
+	if not N.Pista("bolsas.candado", Cd.APERTURAS_PISTA, apertura) then return false end
+	local dr, dg, db = M.Color("textDim", 0.7, 0.7, 0.75)
+	tooltip:AddLine(L["Alt+clic derecho: candado"], dr, dg, db)
+	return true
+end
+
 -- «Con candado» en el cuadro del objeto.
 if N.LineasObjeto then
 	N.LineasObjeto("Alfa_Bolsas_Candado", function(tooltip, link, id)
 		if not encendido() or not (tooltip and tooltip.AddLine) then return end
 		local si, motivo = Cd.Tiene(id, link)
-		if not si then return end
+		if not si then
+			Cd.Pista(tooltip)
+			return
+		end
 		local r, g, b = M.Color("warning", 1, 0.82, 0.3)
 		local texto = "|T" .. K.Ruta(ICONO) .. ":0|t " .. L["Con candado"]
 		local m = Cd.TextoMotivo(motivo)

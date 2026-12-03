@@ -7,5 +7,8 @@
 ## Dependencies: Alfa
 ## LoadOnDemand: 1
 ## Category: Alfa
+## X-Mapa: 2991
+## X-Parte: 1
+## X-Filas: 23-29
 
 Mapa2991_1.lua

@@ -35,6 +35,15 @@ M.NOVEDADES = {
 -- prueba_156_ruido.lua) fallan si la versión de tools/alfa.json no trae la suya.
 ---------------------------------------------------------------------------
 M.NOTAS = {
+	{ version = "1.5.7", titulo = "Mazmorras a fondo", puntos = {
+		{ "ic-mazmorra", "Cada mazmorra con su plano: Forever no trae mapas por dentro, así que Alfa dibuja el suyo con los jefes numerados, el camino, los pisos y lo que suelta cada jefe.", "mazmorras" },
+		{ "ic-jefe", "La brújula lleva tu vuelta de verdad: los jefes de esta vuelta, tu tiempo, tu récord y tus misiones; y cada vuelta queda en «Tus vueltas», aunque salgas a la mitad.", "mazmorras" },
+		{ "ic-ruta", "Guías de nivel por caminos de verdad: usan barcos, zepelines y el tranvía, rodean mucho menos y el tiempo que dicen ya cuadra (unas 6 horas menos del 1 al 60).", "rutas" },
+		{ "ic-reloj", "Más ligera: el mapa a pie ya no da un tirón al cargarse, y el mapa y la Enciclopedia sueltan su memoria cuando los cierras." },
+		{ "ic-bolsas", "Bolsas llenas con una sola voz y una sola experiencia por hora en todo Alfa; y nuevo: tu siguiente bolsa y tus armas, con quién te enseña la que te falta.", "bolsas" },
+		{ "ic-manada", "Nuevo: las historias de Forever, la fiesta de hoy, los retos del Legado, la meta de la manada y una sola pregunta para compartir con tu hermandad (nunca dónde estás).", "manada" },
+		{ "ic-oficios", "Para tus oficios y tu clase: especializaciones en tu guía, «¿Qué oficio elijo?», metas de reputación en Mis planes y lo que tu mascota puede aprender.", "comercio" },
+	} },
 	{ version = "1.5.6", titulo = "Se nota al entrar", puntos = {
 		{ "ic-lobo", "Al actualizar ya sabes qué cambió: la intro te dice qué versión llegó y Hoy trae una franja con lo nuevo, a un clic.", "inicio" },
 		{ "ic-reloj", "Sin congelones de primera vez: entregar tu primera misión, hablar con el primer comerciante, abrir la Enciclopedia o el mapa ya no traban el juego." },

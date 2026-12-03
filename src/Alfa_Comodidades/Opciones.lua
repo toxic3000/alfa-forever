@@ -159,11 +159,11 @@ function Op.Secciones()
 			{ kind = "toggle", key = "qol.instanceTrack", label = L["En una mazmorra, solo sus misiones"],
 				help = L["Dentro de una mazmorra o banda, la lista de misiones que sigues se queda con las de ahí. Al salir vuelve la de antes."] },
 		} },
+		-- 1.5.7 (P1): un solo umbral, el del aviso de Bolsas (bolsas.avisoLibres; adiós qol.bagsLow).
 		{ "comodidades", L["Comerciantes y bolsas"], L["Casi llenas"], {
 			{ kind = "toggle", key = "qol.bagSpace", label = L["Botón para hacer lugar"],
-				help = L["Con las bolsas casi llenas, un botón con lo que menos vale para tirarlo con dos clics. Puedes ponerle tecla."] },
-			{ kind = "slider", key = "qol.bagsLow", label = L["Casi llenas con"], min = 0, max = 10, step = 1, disabled = apagado("bagSpace"),
-				format = function(v) return tostring(math.floor(v + 0.5)) end },
+				help = L["Cuando Bolsas te avisa que se están llenando, un botón con lo mismo que nombra el aviso para tirarlo con dos clics. Puedes ponerle tecla."],
+				search = "bag space, make room, destroy, hacer lugar, tirar, bolsas llenas" },
 		} },
 		{ "comodidades", L["Pantalla"], L["Hechizos"], {
 			{ kind = "toggle", key = "qol.levelUpSpells", label = L["Hechizos nuevos al subir"],
@@ -183,7 +183,7 @@ function Op.Secciones()
 		-- 1.5.0, oleada 3 (A): las comodidades de Calidad.lua que tenían su fila en la página del motor.
 		{ "comodidades", L["Comerciantes y bolsas"], L["Vender y reparar"], {
 			{ kind = "toggle", key = "qol.sellJunk", label = L["Vender lo gris"],
-				help = L["Al hablar con un comerciante, vende solo lo gris de tus bolsas (lo que marcaste para guardar se queda)."],
+				help = L["Al hablar con un comerciante, vende solo lo gris de tus bolsas (lo que marcaste para guardar se queda). Mayús al hablar: esa vez no vende."],
 				search = "sell junk, grey, gray, vendor, vender, basura" },
 			{ kind = "toggle", key = "qol.autoRepair", label = L["Reparar solo"],
 				help = L["Al hablar con un comerciante que repara, deja tu equipo como nuevo."], search = "repair, reparar, durability" },
@@ -246,8 +246,10 @@ function Op.Secciones()
 			{ kind = "toggle", key = "qol.xpTracker", label = L["Cuenta de experiencia"], help = L["XP por hora, cuánto falta para subir y lo que te tomó cada nivel (/alfa xp)."] },
 			{ kind = "toggle", key = "qol.xpTargetMark", label = L["La meta de la guía en la barra"], help = L["Una rayita en tu barra de experiencia con el nivel que quiere la guía."] },
 			{ kind = "toggle", key = "qol.boostedRest", label = L["Descanso de la fogata"], help = L["Cuánto te queda de Descanso reforzado y la recarga del saco de dormir."] },
+			-- 1.5.7 (P2): reinicia la única cuenta (N.Experiencia: la barra, /alfa xp, Hoy y Rutas) y lo dice.
 			{ kind = "button", icon = "reset", button = L["Reiniciar"], label = L["Empezar la sesión de cero"],
-				onClick = function() if M.Experiencia then M.Experiencia.Reiniciar() end end },
+				help = L["La experiencia por hora vuelve a contar desde ahora, en todo Alfa."],
+				onClick = function() if M.Experiencia then M.Experiencia.Reiniciar(true) end end },
 		} },
 	}
 end

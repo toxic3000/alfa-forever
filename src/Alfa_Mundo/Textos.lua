@@ -462,3 +462,7 @@ M.EN["Clic: lánzalo para el siguiente tramo del viaje"] = "Click: cast it for t
 -- 1.5.0 (oleada 3, B7): tus misiones en el mapa (MisionesMapa.lua)
 M.EN["Misión n.º %d"] = "Quest #%d"
 M.EN["Entregar: «%s»"] = "Turn in: \"%s\""
+-- 1.5.7 (oficios): especializaciones, domar, reputación en Mis planes, ¿qué oficio elijo? y botones
+M.EN["Ya está lo más cerca que se ve nítido."] = "It's already as close as it stays sharp."
+M.EN["Ya está lo más lejos: ves todo el mundo."] = "It's already as far as it goes: you see the whole world."
+M.EN["Aquí estás: el mapa ya está centrado en ti."] = "Here you are: the map is already centered on you."

@@ -975,6 +975,12 @@ function C.Armar(ctx)
 		table.remove(ctx.steps)
 		table.insert(ctx.steps, 1, s)
 	end
+	-- 1.5.7 (oficios, C4): «Es hora de elegir» tu especialización, en su lugar (Herrería 200,
+	-- Peletería 225, Ingeniería 200); con una ya elegida, no sale.
+	if #ctx.steps > 0 and Ofi.PasoEspecialidad then
+		local ok, e = pcall(Ofi.PasoEspecialidad, ctx)
+		if not ok and N.AnotarError then N.AnotarError("Oficios: especialidad: " .. tostring(e)) end
+	end
 	return #ctx.steps > 0
 end
 

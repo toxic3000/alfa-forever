@@ -266,15 +266,20 @@ local function bolsasCambian()
 end
 local function avisosCasi()
   local n = 0
-  for _, a in ipairs(avisos) do if a.titulo and a.titulo:find("Tus bolsas están", 1, true) then n = n + 1 end end
+  -- (1.5.7: el aviso único se reconoce por su id, «bolsasLlenas»)
+  for _, a in ipairs(avisos) do if a.id == "bolsasLlenas" then n = n + 1 end end
   return n
 end
 
+-- 1.5.7 (P1, bolsas con una sola voz): ya no hay un segundo aviso con 2 libres
+-- (bolsas.avisoCasiLleno se fue): uno solo, al cruzar avisoLibres (4), con lo
+-- primero que puedes soltar y su acción para hacer lugar; al llegar a 0, una
+-- vez más. Esta prueba sigue cuidando lo mismo con el aviso único.
 step("Bolsas casi llenas: aviso con lo primero que puedes soltar", function()
   -- 1.3.3: una sola voz. Si Lya (o Hoy) ya dijo «bolsasLlenas» en la sesión,
   -- Bolsas no lo repite: esta prueba parte sin nada dicho.
   rawset(AlfaNucleo, "dichosSesion", {})
-  check(A.Get("bolsas.avisoCasiLleno") == true, "el ajuste avisoCasiLleno no viene prendido")
+  check(A.Get("bolsas.avisoLleno") == true, "el aviso de bolsas llenas no viene prendido")
   avisos = {}
   llenar(10)
   bolsasCambian()
@@ -283,12 +288,10 @@ step("Bolsas casi llenas: aviso con lo primero que puedes soltar", function()
   bolsasCambian()
   check(avisosCasi() == 1, "no avisó con 2 casillas libres (" .. avisosCasi() .. ")")
   local a = ultimo()
-  check(a and a.titulo == "Tus bolsas están casi llenas", "el título no es «Tus bolsas están casi llenas»")
+  check(a and a.titulo == "Tus bolsas se están llenando", "el título no es «Tus bolsas se están llenando»")
   check(a and a.texto:find("Garra rota", 1, true), "no dice lo primero que puedes soltar: " .. tostring(a and a.texto))
-  check(a and a.accion and a.accion.texto == "Ver bolsas", "sin comerciante, el botón no es «Ver bolsas»")
-  if a and a.accion then a.accion.alClic() end
-  check(B.Ventana.BolsasVisibles(), "«Ver bolsas» no abrió las bolsas")
-  B.Ventana.MostrarBolsas(false)
+  check(a and a.accion and a.accion.texto == "Hacer lugar", "sin comerciante, el botón no es «Hacer lugar»: " .. tostring(a and a.accion and a.accion.texto))
+  check(a and a.acciones and a.acciones[1] and a.acciones[1].texto == "Llévame al comerciante", "sin comerciante, no ofrece «Llévame al comerciante»")
   -- Sin avisos repetidos durante 10 minutos...
   llenar(15)
   bolsasCambian()
@@ -305,32 +308,40 @@ end)
 
 step("Bolsas casi llenas: «Vender» con el comerciante", function()
   rawset(AlfaNucleo, "dichosSesion", {})
-  avisos = {}
-  usados = {}
   NOW = NOW + 700
-  llenar(14)
+  llenar(10)
+  bolsasCambian()
   FIRE_EVENT("MERCHANT_SHOW")
   RUN_TIMERS(3)
+  avisos = {}
+  local antes = #usados
+  llenar(14)
+  bolsasCambian()
   local a
-  for _, x in ipairs(avisos) do if x.titulo == "Tus bolsas están casi llenas" then a = x end end
+  for _, x in ipairs(avisos) do if x.titulo == "Tus bolsas se están llenando" then a = x end end
   check(a, "no avisó con el comerciante abierto")
-  check(a and a.accion and a.accion.texto == "Vender", "con el comerciante, el botón no es «Vender»")
+  check(a and a.accion and tostring(a.accion.texto):find("^Vender %(%d+%)"), "con el comerciante, el botón no es «Vender (N)»: " .. tostring(a and a.accion and a.accion.texto))
   if a and a.accion then a.accion.alClic() end
   RUN_TIMERS(3)
-  check(#usados == 1 and usados[1][2] == 1, "«Vender» no vendió la chatarra (" .. #usados .. ")")
+  check(#usados - antes == 1, "«Vender» no vendió la chatarra (" .. (#usados - antes) .. ")")
   FIRE_EVENT("MERCHANT_CLOSED")
   RUN_TIMERS(2)
 end)
 
 step("Bolsas casi llenas: el ajuste lo apaga", function()
   rawset(AlfaNucleo, "dichosSesion", {})
-  A.Set("bolsas.avisoCasiLleno", false)
+  A.Set("bolsas.avisoLleno", false)
   avisos = {}
   NOW = NOW + 700
+  llenar(10)
+  bolsasCambian()
   llenar(15)
   bolsasCambian()
   check(avisosCasi() == 0, "avisó con el ajuste apagado")
-  A.Set("bolsas.avisoCasiLleno", true)
+  llenar(10)
+  bolsasCambian()
+  A.Set("bolsas.avisoLleno", true)
+  RUN_TIMERS(2)
   -- Y nada en combate.
   local combate = InCombatLockdown
   InCombatLockdown = function() return true end
@@ -343,6 +354,7 @@ step("Bolsas casi llenas: el ajuste lo apaga", function()
   RUN_TIMERS(4)
   check(avisosCasi() == 1, "no avisó al salir del combate")
 end)
+
 
 step("La página de Bolsas y la ventana con la sesión", function()
   AlfaNucleo.Abrir("bolsas")

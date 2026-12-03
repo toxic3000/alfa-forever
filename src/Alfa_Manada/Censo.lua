@@ -8,7 +8,11 @@
 --     (/alfa lobos, y el mismo panel).
 -- Va por la Red de La Jauría (AlfaManada.Red, tipo "k", con la marca de tu
 -- facción) y solo a tu hermandad: nunca a canales ni a desconocidos.
---   1k|v|<versión>|<nivel>|<mapa>    lo mío (mapa 0 si no compartes tu ubicación)
+--   1k|v|<versión>|<nivel>|<mapa>|<marcas>   lo mío (mapa 0 si no compartes tu ubicación);
+--                                    1.5.7 (P4): <marcas> = lo que compartes con tu hermandad
+--                                    (b botín, s semana, l logros, t «¿Quién tiene…?», Hermandad.lua);
+--                                    sin nada que compartir no va (un 1.5.7 sin 5.º campo = nada).
+--                                    Un Alfa de antes lee solo los campos 2 a 4: el 5.º lo ignora.
 --   1k|q                             «¿quién anda?»: cada quien responde una vez, sin prisa
 --   1k|q|w                           (1.5.6, A3) lo mismo, «respóndeme a mí»: la
 --                                    respuesta va por susurro solo a quien preguntó
@@ -26,7 +30,8 @@
 -- solo si compartes tu ubicación con La Jauría (manada.compartir).
 -- Se recuerda por cuenta (AlfaNucleoDB.manada.censo): nombre, versión, nivel
 -- y cuándo se supo, 30 días como mucho y 300 lobos.
---   Ce.Lista() -> { { clave, nombre, version, nivel, mapa, zona, t, conectado, yo, vieja, nueva } }
+--   Ce.Lista() -> { { clave, nombre, version, nivel, mapa, zona, t, conectado, yo, vieja, nueva, comparte } }
+--     (1.5.7) comparte = "bslt" | "" | nil (Alfa de antes: no se sabe)
 --   Ce.Conectados() ; Ce.Nueva() -> versión más nueva que la tuya | nil ; Ce.Comparar(a, b)
 -- 1.3.9 (revisión 8): «Hay una versión nueva» solo con una versión de números
 -- («1.4.0», nunca «dev») más nueva que la tuya que dicen al menos 2 lobos
@@ -103,9 +108,35 @@ end
 -- Tu nivel solo si compartes tu ubicación o tu clase y nivel (manada.botinCompartir).
 local function comparteNivel() return compartoZona() or N.Get(ID, "botinCompartir") and true or false end
 
+-- 1.5.7 (P4): lo que compartes con tu hermandad, en letras (Hermandad.lua).
+local function misMarcas()
+	local Hm = M.Hermandad
+	local ok, s = pcall(function() return Hm and Hm.Marcas() or "" end)
+	return ok and type(s) == "string" and s or ""
+end
+
+-- (sin nada que compartir, el mensaje es el de siempre: 4 campos)
 function Ce.Mensaje()
 	local nivel = comparteNivel() and UnitLevel and tonumber(N.Leer(UnitLevel("player"))) or 0
-	return format("v|%s|%d|%d", miVersion(), nivel or 0, tonumber(miMapa()) or 0)
+	local m = format("v|%s|%d|%d", miVersion(), nivel or 0, tonumber(miMapa()) or 0)
+	local marcas = misMarcas()
+	return marcas ~= "" and (m .. "|" .. marcas) or m
+end
+
+-- 1.5.7 (P4): el 5.º campo: solo letras minúsculas (hasta 8; un Alfa más nuevo
+-- puede traer otras) y de ellas se quedan las que Alfa conoce. nil: llegó algo
+-- raro; "": no comparte nada.
+function Ce.LeerMarcas(s)
+	if type(s) ~= "string" or #s > 8 or not s:match("^%l*$") then return nil end
+	return (s:gsub("[^bslt]", ""))
+end
+-- Lo que comparte un lobo: con 5.º campo, sus letras; sin él, un Alfa 1.5.7 o
+-- más nuevo no comparte nada (""); uno de antes no lo dice (nil: no cuenta).
+Ce.DESDE_MARCAS = "1.5.7"
+function Ce.Comparte(version, campo)
+	if campo ~= nil then return Ce.LeerMarcas(campo) end
+	if type(version) == "string" and version:match("^%d+%.%d+%.%d+$") and Ce.Comparar(version, Ce.DESDE_MARCAS) >= 0 then return "" end
+	return nil
 end
 
 function Ce.Enviar(forzar)
@@ -206,7 +237,7 @@ function Ce.AlMensaje(clave, remitente, campos, canal)
 	local d = datos()
 	-- 1.4.0 (plan 9): f = el bando (la Red va por facción): el instalador cuenta los lobos de cada lado.
 	d[clave] = { nombre = U.Mostrar(remitente), version = version, nivel = nivel, mapa = mapa, t = ahora(),
-		f = N.FaccionLetra and N.FaccionLetra() or nil }
+		f = N.FaccionLetra and N.FaccionLetra() or nil, comparte = Ce.Comparte(version, campos[5]) }
 	Ce.version = Ce.version + 1
 	podar()
 	if N.Emitir then N.Emitir("ALFA_MANADA_CENSO") end
@@ -245,7 +276,7 @@ function Ce.Lista()
 	for clave, x in pairs(datos()) do
 		if type(x) == "table" and clave ~= yo then
 			local e = { clave = clave, nombre = x.nombre or clave, version = x.version, nivel = x.nivel, mapa = x.mapa, t = x.t,
-				conectado = t - (tonumber(x.t) or 0) <= Ce.CONECTADO }
+				conectado = t - (tonumber(x.t) or 0) <= Ce.CONECTADO, comparte = type(x.comparte) == "string" and x.comparte or nil }
 			e.zona = e.mapa and U.NombreMapa(e.mapa) or nil
 			local c = Ce.Comparar(e.version, mia)
 			e.vieja, e.nueva = c < 0 or nil, c > 0 or nil

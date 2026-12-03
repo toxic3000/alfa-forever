@@ -1,0 +1,3 @@
+REVISAR: 0 problemas; 
+REVISAR: 0 problemas; 
+REVISAR: 3 problemas; a/enano/1: 44 % de la experiencia sale de cazar (tope 40 %); a/gnomo/1: 44 % de la experiencia sale de cazar (tope 40 %); a/humano/1: 42 % de la experiencia sale de cazar (tope 40 %)

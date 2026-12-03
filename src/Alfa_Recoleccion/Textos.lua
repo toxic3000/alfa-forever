@@ -339,3 +339,7 @@ M.EN["Aquí hay criaturas de nivel %d a %d."] = "Creatures of level %d to %d her
 -- 1.5.5 (nunca una vuelta por «0 lugares», Llevar.lua)
 M.EN["Aún no conozco lugares de %s donde se pueda armar una vuelta. Cuando los veas, Alfa los recuerda."] = "I don't know any spots for %s to make a loop yet. Once you see some, Alfa will remember them."
 M.EN["En %s aún no conozco lugares de esto: te llevo a %s, que sí tiene."] = "I don't know any spots for this in %s yet: I'm taking you to %s, which has some."
+
+-- 1.5.7 (memoria): quién te enseña Desuello (P8, Recoleccion.lua y Desuello.lua)
+M.EN["Instructores"] = "Trainers"
+M.EN["Instructor de Desuello"] = "Skinning trainer"

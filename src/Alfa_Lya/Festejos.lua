@@ -15,6 +15,10 @@
 --
 --   Fe.Revisar()   Fe.Mazmorra(r)   Fe.Guia(id)   Fe.Nivel(n)
 --   AlfaLya.Festejar(clave, titulo, linea): una página para otros módulos
+--   1.5.7: Fe.Historia(linea, nombre) (una historia de Forever terminada, una
+--   página de tu historia) y Fe.MetaManada(meta, tuyas, lobos) (la meta de la
+--   semana de la manada; una vez por semana, Logros.lua lo cuida). Sus
+--   contratos: AlfaLya.FestejarHistoria y AlfaLya.FestejarMetaManada.
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -22,7 +26,7 @@ local K = N.Kit
 local L = M.L
 local ID = M.ID
 
-local type, tonumber, pairs, pcall = type, tonumber, pairs, pcall
+local type, tonumber, pairs, pcall, format = type, tonumber, pairs, pcall, string.format
 
 local Fe = {}
 M.Festejos = Fe
@@ -181,6 +185,42 @@ if N.Escuchar then
 	N.Escuchar("GUIDE_COMPLETED", function(id) Fe.AlTerminarGuia(id) end)
 end
 
+---------------------------------------------------------------------------
+-- 1.5.7 (C7, C10): lo nuevo de Forever y de la manada, con su voz
+---------------------------------------------------------------------------
+-- Terminaste una historia de Forever (Alfa_Rutas/Historias.lua): una página de
+-- tu historia, una vez por línea. Sin diario (o apagado), Lya lo dice igual.
+function Fe.Historia(linea, nombre)
+	if not encendido() then return false end
+	linea = tonumber(linea)
+	if not linea then return false end
+	nombre = type(nombre) == "string" and nombre ~= "" and not N.Secreto(nombre) and nombre or nil
+	local e = nombre and { clave = "historia:" .. linea, icono = "ic-guia", t = "Terminaste una historia de Forever: %s", a = { nombre },
+		l = "Cada misión de esa historia la caminamos juntos. ¡Qué buen cuento para contar en la posada!" }
+		or { clave = "historia:" .. linea, icono = "ic-guia", t = "Terminaste una historia de Forever",
+		l = "Cada misión de esa historia la caminamos juntos. ¡Qué buen cuento para contar en la posada!" }
+	if anotar(e) then return true end
+	local Ce = M.Cerebro
+	if not (Ce and Ce.Decir) then return false end
+	local t = nombre and format(L["¡Terminaste %s! Cada misión de esa historia la caminamos juntos."], nombre)
+		or L["¡Terminaste una historia de Forever! Cada misión la caminamos juntos."]
+	local ok = Ce.Decir({ texto = t, importante = true, aullar = true, lineas = 4, id = "otro:historia." .. linea })
+	return ok == true or ok == "espera"
+end
+
+-- La manada cumplió su meta de la semana (Alfa_Manada/Logros.lua): Lya aúlla,
+-- una vez por semana (eso lo cuida Logros), y te dice cuánto aportaste.
+function Fe.MetaManada(meta, tuyas, lobos)
+	if not encendido() then return false end
+	local Ce = M.Cerebro
+	if not (Ce and Ce.Decir) then return false end
+	meta, tuyas, lobos = tonumber(meta) or 0, tonumber(tuyas) or 0, tonumber(lobos) or 0
+	local t = tuyas > 0 and format(L["¡La manada cumplió su meta: %d misiones entre %d lobos! Tú pusiste %d. ¡Auuu!"], meta, lobos, tuyas)
+		or format(L["¡La manada cumplió su meta: %d misiones entre %d lobos! La próxima semana cazamos juntos, ¿va?"], meta, lobos)
+	local ok = Ce.Decir({ texto = t, importante = true, aullar = true, lineas = 4, id = "otro:manada.meta" })
+	return ok == true or ok == "espera"
+end
+
 -- Para otros módulos: una página de tu historia (Lya la festeja).
 local API = type(AlfaLya) == "table" and AlfaLya or nil
 if API then
@@ -188,4 +228,7 @@ if API then
 		if type(clave) ~= "string" or type(titulo) ~= "string" or titulo == "" then return false end
 		return anotar({ clave = "otro:" .. clave, icono = "ic-raros", t = titulo, l = type(linea) == "string" and linea or nil })
 	end
+	-- 1.5.7: AlfaLya.FestejarHistoria(linea, nombre) y AlfaLya.FestejarMetaManada(meta, tuyas, lobos) -> bool
+	function API.FestejarHistoria(linea, nombre) return Fe.Historia(linea, nombre) end
+	function API.FestejarMetaManada(meta, tuyas, lobos) return Fe.MetaManada(meta, tuyas, lobos) end
 end

@@ -162,6 +162,11 @@ local function nombreSuelto(kind, id)
 		if type(n) == "string" and n ~= "" then return n end
 	elseif kind == "skill" then
 		return Of.Nombre(id)
+	elseif kind == "npc" then
+		-- 1.5.7 (oficios, C4): quien da la misión de una especialización
+		local Dt = rawget(_G, "AlfaDatos")
+		local n = type(Dt) == "table" and type(Dt.Nombre) == "function" and select(2, pcall(Dt.Nombre, "pnj", id)) or nil
+		if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
 	elseif kind == "spell" then
 		local CS = rawget(_G, "C_Spell")
 		local n = type(CS) == "table" and CS.GetSpellName and CS.GetSpellName(id)
@@ -1238,7 +1243,241 @@ function Of.RecetaViva(linea)
 	return nil
 end
 
+---------------------------------------------------------------------------
+-- 1.5.7 (oficios, C4): las especializaciones. Hoy la guía de 1 a 300 llegaba a
+-- Herrería 200 (Peletería 225, Ingeniería 200) y seguía de largo: elegir Armero
+-- o Forjador de armas es una decisión grande y nadie la decía. Ahora:
+--   Of.Especialidad(linea) -> info | nil
+--     { linea, rango, nivel, rank, puede, cerca, elegida = op | nil, enCurso = op | nil,
+--       opciones = { { clave, nombre, hechizo, mision, recetas, ranuras, sabe, enRegistro, hecha } } }
+--     puede: ya tienes el rango y el nivel; cerca: te faltan 25 puntos o menos.
+--   Of.TextoEspecialidad(op) -> «21 recetas: cabeza, pecho, manos y piernas»
+--   Of.IrEspecialidad(linea, clave) -> ok   la flecha a quien da su misión (o a la misión, si ya la tomaste)
+-- Los datos: AlfaDatos.Especializaciones(linea) si los trae; si no, OficiosDatos.lua.
+---------------------------------------------------------------------------
+-- La ranura de lo que crea una receta (InventoryType del catálogo) en las palabras de la tarjeta.
+local INV_RANURA = { [1] = "cabeza", [3] = "hombros", [5] = "pecho", [20] = "pecho", [7] = "piernas", [8] = "pies",
+	[10] = "manos", [13] = "arma", [21] = "arma", [22] = "arma", [17] = "dosmanos", [12] = "artilugios" }
+local ORDEN_RANURA = { "cabeza", "hombros", "pecho", "manos", "piernas", "pies", "arma", "dosmanos", "artilugios" }
+
+-- Las ranuras que más abre (las 4 con más recetas), de las recetas de los datos. -> { ranura, ... } | nil
+local function ranurasDe(Dt, recetas)
+	if not (type(recetas) == "table" and #recetas > 0 and Dt.ObjetosListos and Dt.ObjetosListos() and Dt.Receta and Dt.Objeto) then return nil end
+	local cuenta = {}
+	for _, h in ipairs(recetas) do
+		local okR, r = pcall(Dt.Receta, h)
+		local okO, o = false, nil
+		if okR and type(r) == "table" and r.objeto then okO, o = pcall(Dt.Objeto, r.objeto) end
+		local k = okO and type(o) == "table" and INV_RANURA[tonumber(o.inv) or -1] or nil
+		if k then cuenta[k] = (cuenta[k] or 0) + 1 end
+	end
+	local l = {}
+	for _, k in ipairs(ORDEN_RANURA) do if cuenta[k] then l[#l + 1] = k end end
+	table.sort(l, function(x, y) if cuenta[x] ~= cuenta[y] then return cuenta[x] > cuenta[y] end return false end)
+	while #l > 4 do table.remove(l) end
+	return #l > 0 and l or nil
+end
+
+-- Lo de cada oficio: { rango, nivel, opciones = { { clave, hechizo, misiones = { A, H } | lista, recetas, ranuras } } }.
+-- Con los datos de Alfa ya cargados (nunca los carga solo: la página de Comercio no pesa),
+-- los suyos (AlfaDatos.Especializaciones/Especializacion, del equipo de datos): las de menor
+-- rango son la elección; su nivel, el de sus misiones. Si no, OficiosDatos.lua.
+local function datosEspecialidad(linea)
+	linea = tonumber(linea) or 0
+	local base = D.ESPECIALIZACIONES[linea]
+	local Dt = rawget(_G, "AlfaDatos")
+	if not (type(Dt) == "table" and type(Dt.Especializaciones) == "function" and type(Dt.Especializacion) == "function"
+		and Dt.Listo and Dt.Listo()) then return base end
+	local ok, hs = pcall(Dt.Especializaciones, linea)
+	if not (ok and type(hs) == "table" and #hs > 0) then return base end
+	local lista, minR = {}, nil
+	for _, h in ipairs(hs) do
+		local okE, e = pcall(Dt.Especializacion, h)
+		if okE and type(e) == "table" and tonumber(e.rango) and tonumber(e.rango) > 0 then
+			lista[#lista + 1] = e
+			minR = minR and math.min(minR, e.rango) or e.rango
+		end
+	end
+	if not minR then return base end
+	local out = { rango = minR, nivel = base and base.nivel or 1, opciones = {} }
+	local nivelMis
+	for _, e in ipairs(lista) do
+		if e.rango == minR then
+			local resp
+			for _, o in ipairs(base and base.opciones or {}) do if o.hechizo == e.hechizo then resp = o end end
+			out.opciones[#out.opciones + 1] = { clave = resp and resp.clave or tostring(e.hechizo), hechizo = e.hechizo,
+				misiones = (type(e.misiones) == "table" and #e.misiones > 0) and e.misiones or (resp and resp.misiones),
+				recetas = type(e.recetas) == "table" and #e.recetas > 0 and #e.recetas or (resp and resp.recetas),
+				ranuras = ranurasDe(Dt, e.recetas) or (resp and resp.ranuras) }
+			for _, q in ipairs(type(e.misiones) == "table" and e.misiones or {}) do
+				local okM, m = pcall(Dt.Mision, q)
+				local mn = okM and type(m) == "table" and tonumber(m.min)
+				if mn and mn > 0 then nivelMis = nivelMis and math.min(nivelMis, mn) or mn end
+			end
+		end
+	end
+	if nivelMis then out.nivel = nivelMis end
+	table.sort(out.opciones, function(x, y) return x.hechizo < y.hechizo end)
+	return #out.opciones > 0 and out or base
+end
+
+-- De una lista de misiones (todas las que enseñan una especialización), la de tu lado.
+local function misionDeMiLado(lista, fac)
+	if type(lista) ~= "table" then return tonumber(lista) end
+	if lista.A or lista.H then return lista[fac] or lista.A or lista.H end
+	local Dt = rawget(_G, "AlfaDatos")
+	local libre
+	for _, q in ipairs(lista) do
+		local lado = type(Dt) == "table" and Dt.Lado and select(2, pcall(Dt.Lado, q)) or nil
+		-- (sin raza en la misión, el lado de quien la da)
+		if type(lado) ~= "string" and type(Dt) == "table" and Dt.Mision and Dt.Info then
+			local okM, m = pcall(Dt.Mision, q)
+			local npc = okM and type(m) == "table" and m.inicio and m.inicio[1]
+			local okI, info = false, nil
+			if npc then okI, info = pcall(Dt.Info, npc) end
+			lado = okI and type(info) == "table" and info.lado or nil
+		end
+		if type(lado) ~= "string" then libre = libre or q
+		elseif lado == fac then return q end
+	end
+	return libre or lista[1]
+end
+Of.MisionDeMiLado = misionDeMiLado
+
+local function nombreHechizo(id, respaldo)
+	local Dt = rawget(_G, "AlfaDatos")
+	local n = type(Dt) == "table" and type(Dt.Nombre) == "function" and select(2, pcall(Dt.Nombre, "hechizo", id)) or nil
+	if type(n) == "string" and n ~= "" and not N.Secreto(n) then return n end
+	return respaldo and L[respaldo] or tostring(id)
+end
+
+function Of.Especialidad(linea)
+	linea = tonumber(linea)
+	local e = linea and datosEspecialidad(linea)
+	if not e then return nil end
+	local C = N.Cliente
+	local fac = codigoFaccion(jugador())
+	local rank = Of.Habilidad(linea) or 0
+	local nivel = jugador().level or 1
+	local info = { linea = linea, rango = e.rango, nivel = e.nivel, rank = rank, opciones = {} }
+	for _, o in ipairs(e.opciones) do
+		local mision = misionDeMiLado(o.misiones or o.mision, fac)
+		local op = { clave = o.clave, hechizo = o.hechizo, mision = mision, recetas = o.recetas, ranuras = o.ranuras,
+			nombre = nombreHechizo(o.hechizo, D.NOMBRE_ESPECIALIZACION[o.clave]) }
+		if C and C.ConoceHechizo then op.sabe = select(2, pcall(C.ConoceHechizo, o.hechizo)) == true end
+		if mision and C and C.EnMision then op.enRegistro = select(2, pcall(C.EnMision, mision)) == true end
+		if mision and C and C.MisionHecha then op.hecha = select(2, pcall(C.MisionHecha, mision)) == true end
+		info.opciones[#info.opciones + 1] = op
+		if op.sabe then info.elegida = op end
+		if op.enRegistro and not info.enCurso then info.enCurso = op end
+	end
+	info.puede = rank >= e.rango and nivel >= e.nivel
+	info.cerca = not info.puede and rank >= e.rango - 25 and rank > 0
+	return info
+end
+
+-- «21 recetas: cabeza, pecho, manos y piernas»
+function Of.TextoEspecialidad(op)
+	if type(op) ~= "table" then return "" end
+	local r = {}
+	for _, k in ipairs(op.ranuras or {}) do r[#r + 1] = L[D.RANURA_TEXTO[k] or k] end
+	local donde = #r > 1 and format(L["%s y %s"], concat(r, ", ", 1, #r - 1), r[#r]) or (r[1] or "")
+	if op.recetas and op.recetas > 0 then
+		local cuantas = N.Plural(op.recetas, L["%d receta propia"], L["%d recetas propias"])
+		return donde ~= "" and format(L["%s: %s"], cuantas, donde) or cuantas
+	end
+	return donde
+end
+
+-- El nombre de las opciones, juntas: «Armero o Forjador de armas»
+function Of.NombresEspecialidad(info)
+	local n = {}
+	for _, op in ipairs(info and info.opciones or {}) do n[#n + 1] = op.nombre end
+	if #n <= 1 then return n[1] or "" end
+	return format(L["%s o %s"], concat(n, ", ", 1, #n - 1), n[#n])
+end
+
+function Of.IrEspecialidad(linea, clave)
+	local info = Of.Especialidad(linea)
+	if not info then return false end
+	local op
+	for _, o in ipairs(info.opciones) do if o.clave == clave then op = o end end
+	if not (op and op.mision) then return false end
+	if InCombatLockdown and InCombatLockdown() then
+		M.TrasPelea(op.nombre, "especialidad", function() Of.IrEspecialidad(linea, clave) end)
+		return false
+	end
+	local AR = rawget(_G, "AlfaRuta")
+	if op.enRegistro and type(AR) == "table" and type(AR.LlevameMision) == "function" then
+		local ok, si = pcall(AR.LlevameMision, op.mision)
+		if ok and si then return true end
+	end
+	if M.Recoger and M.Recoger.Desbloquear then
+		local ok = pcall(M.Recoger.Desbloquear, op.mision)
+		if ok then return true end
+	end
+	return false
+end
+
+-- El paso de la guía: «Es hora de elegir: Armero o Forjador de armas», en su tramo y en
+-- su lugar (antes del primer paso que sube más allá del rango). Sus metas son una por
+-- especialización y opcionales: el paso no frena la guía y queda hecho en cuanto sabes
+-- una. Con una ya elegida, no sale. -> el paso | nil
+function Of.PasoEspecialidad(ctx)
+	local info = Of.Especialidad(ctx.linea)
+	if not info or info.elegida then return nil end
+	local metas, lineas = {}, {}
+	for _, op in ipairs(info.opciones) do
+		local m = { t = "learn", spell = op.hechizo, skillLine = ctx.linea, optional = true,
+			text = format(L["Elige %s"], op.nombre) }
+		local Dt = ctx.Dt
+		local mi = op.mision and Dt and Dt.Mision and select(2, pcall(Dt.Mision, op.mision))
+		local npc = type(mi) == "table" and mi.inicio and mi.inicio[1] or nil
+		if npc then
+			local tok = Of.Tok(ctx, "npc", npc)
+			m.npc = npc
+			if ctx.Dt and Of.Candidatos then
+				local cands = Of.Candidatos(ctx, ctx.Dt, { npc })
+				if type(cands) == "table" and cands[1] then m.candidates = cands end
+			end
+			if tok:sub(1, 1) ~= "#" then
+				lineas[#lineas + 1] = format(L["%s: %s. Su misión te la da %s."], op.nombre, Of.TextoEspecialidad(op), tok)
+			else
+				lineas[#lineas + 1] = format(L["%s: %s. La flecha te lleva a quien da su misión."], op.nombre, Of.TextoEspecialidad(op))
+			end
+		else
+			lineas[#lineas + 1] = format(L["%s: %s."], op.nombre, Of.TextoEspecialidad(op))
+		end
+		metas[#metas + 1] = m
+	end
+	lineas[#lineas + 1] = format(L["Se elige con una misión desde %d de habilidad y nivel %d. Piénsalo bien: el juego no te deja cambiarla sin olvidar el oficio (y sus recetas)."], info.rango, info.nivel)
+	local titulo = format(L["Es hora de elegir: %s"], Of.NombresEspecialidad(info))
+	local s = { title = titulo, note = concat(lineas, "\n"), section = Of.Tramo(info.rango), goals = metas, especialidad = true }
+	-- (en su lugar: antes del primer paso de su tramo que sube más allá del rango)
+	local pos = #ctx.steps + 1
+	for i, p in ipairs(ctx.steps) do
+		local hasta = p.when and p.when[1] and tonumber(p.when[1].n)
+		if (tonumber(p.section) or 0) > s.section or ((tonumber(p.section) or 0) == s.section and hasta and hasta > info.rango) then
+			pos = i
+			break
+		end
+	end
+	table.insert(ctx.steps, pos, s)
+	return s
+end
+
+if N.Confirmar then
+	N.Confirmar("rutas", {
+		{ id = "especialidad", area = L["Oficios"], titulo = L["Tu especialización de oficio"],
+			texto = L["1. Con Herrería en 200 (o Peletería en 225, o Ingeniería en 200), abre su guía con /alfa comercio oficios.\n2. Mira el paso «Es hora de elegir» y toca «Guíame» en una de las opciones.\nFunciona si: la flecha te lleva a quien da esa misión y, al elegirla, el paso queda hecho solo."] },
+	})
+end
+
 AlfaRuta = type(rawget(_G, "AlfaRuta")) == "table" and rawget(_G, "AlfaRuta") or {}
+AlfaRuta.Especialidad = function(linea) return Of.Especialidad(linea) end
+AlfaRuta.IrEspecialidad = function(linea, clave) return Of.IrEspecialidad(linea, clave) end
+AlfaRuta.TextoEspecialidad = function(op) return Of.TextoEspecialidad(op) end
+AlfaRuta.NombresEspecialidad = function(info) return Of.NombresEspecialidad(info) end
 AlfaRuta.GuiaOficio = function(linea) return Of.Abrir(linea) end
 AlfaRuta.TieneGuiaOficio = function(linea) return Of.Tiene(linea) end
 AlfaRuta.RecetaOficioViva = function(linea) return Of.RecetaViva(linea) end

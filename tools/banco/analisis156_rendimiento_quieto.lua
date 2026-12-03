@@ -59,9 +59,11 @@ do
   local marca0, sumar0 = PERFIL_MARCA, PERFIL_SUMAR
   PERFIL_MARCA = function() return collectgarbage("count") - bancoKB end
   PERFIL_SUMAR = function(clave, dt, m0)
+    -- (1.5.7, H6: la memoria antes de anotar: una clave nueva agranda las tablas del perfil)
+    local kb = m0 and ((collectgarbage("count") - bancoKB) - m0)
     PERFIL_T[clave] = (PERFIL_T[clave] or 0) + dt
     PERFIL_N[clave] = (PERFIL_N[clave] or 0) + 1
-    if m0 then PERFIL_KB[clave] = (PERFIL_KB[clave] or 0) + ((collectgarbage("count") - bancoKB) - m0) end
+    if kb then PERFIL_KB[clave] = (PERFIL_KB[clave] or 0) + kb end
   end
 end
 
@@ -70,9 +72,15 @@ PRUEBA_ENTRAR()
 local intro = rawget(_G, "AlfaIntro")
 if intro and intro.Hide then intro:Hide() end
 for _ = 1, 10 do RUN_TIMERS(5) TIEMPO_CORTO(0.3) end
+-- 1.5.7 (H6): el reloj fiel (api.lua): cada temporizador y cada tarea del reloj de Alfa a su
+-- hora. Antes cada minuto corría RUN_TIMERS(1) cada 20 cuadros y regresaba NOW un segundo: el
+-- reloj de Alfa corría sus tareas cada segundo (las «cada 120 s», 60 veces por minuto).
+RELOJ_FIEL()
 
 local function limpiar() for _, t in ipairs({ PERFIL_KB, PERFIL_T, PERFIL_N }) do for k in pairs(t) do t[k] = nil end end end
-local function repartidor(k) return k == "reloj N.Reloj (todo)" or (k:find("^OnEvent ") and k:find("Base[/\\]Eventos%.lua:")) end
+-- (1.5.7: también el OnUpdate del reloj fiel del banco: cada temporizador ya sale con su clave)
+local function repartidor(k) return k == "reloj N.Reloj (todo)" or (k:find("^OnEvent ") and k:find("Base[/\\]Eventos%.lua:"))
+  or (k:find("^OnUpdate ") and k:find("api%.lua:")) end
 local PASO = 0.05
 local function minuto(nombre, porCuadro)
   limpiar()
@@ -88,7 +96,6 @@ local function minuto(nombre, porCuadro)
       local s, h = rawget(f, "_scripts"), rawget(f, "_hooks")
       if ((s and s.OnUpdate) or (h and h.OnUpdate)) and f:IsVisible() then FIRE(f, "OnUpdate", PASO) end
     end
-    if c % 20 == 0 then RUN_TIMERS(1) NOW = NOW - 1 end
   end
   local total, ms = collectgarbage("count") - m0, (clock() - t0) * 1000
   collectgarbage("restart")

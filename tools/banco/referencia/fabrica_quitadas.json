@@ -1,6 +1,8 @@
 {
  "alts.enabled": "1.5.0 (B): la foto de personajes del motor (Alts); Alfa_Bolsas/Personajes tiene la suya y SHOW_ALTS ya va ahí",
  "alts.sort": "1.5.0 (B): la foto de personajes del motor (Alts); Alfa_Bolsas/Personajes tiene la suya y SHOW_ALTS ya va ahí",
+ "bolsas.avisoCasiLleno": "1.5.7 (P1): un solo aviso de bolsas llenas, con un solo umbral (bolsas.avisoLibres); el de 2 casillas era una segunda voz. Migración 12",
+ "bolsas.ponteEsto": "1.5.7 (P3): «Ponte esto» con un solo interruptor, qol.wearOffer (sale en Bolsas y en Comodidades); el apagado se pasa en la migración 12",
  "maps.instanceDisplay": "1.5.0 (B): el registro de instancias del motor (apagado de fábrica); el límite por hora lo cuenta Alfa_Mazmorras/Cronometro",
  "maps.instances": "1.5.0 (B): el registro de instancias del motor (apagado de fábrica); el límite por hora lo cuenta Alfa_Mazmorras/Cronometro",
  "maps.perDay": "1.5.0 (B): el registro de instancias del motor (apagado de fábrica); el límite por hora lo cuenta Alfa_Mazmorras/Cronometro",
@@ -22,6 +24,7 @@
  "nav.journeySteps": "1.5.0 (B): el panel de viaje vivía en la ventana de guía del motor (oculta); lo reemplaza la tarjeta de viaje de la flecha",
  "nav.openmapDots": "1.5.0: OpenMap salió del paquete; el mapa usa N.Pines",
  "nav.spfHandoff": "1.5.0: sin enlace con Shortest Path Forever; la ruta es de N.Viaje",
+ "qol.bagsLow": "1.5.7 (P1): el botón para hacer lugar usa el umbral del aviso de Bolsas (bolsas.avisoLibres); quien lo cambió lo conserva con la migración 12",
  "qol.guideNameTarget": "1.5.0 (B): solo servía con la ventana de guía del motor (UI/NameTargets), ya oculta",
  "qol.nameplateIconSide": "1.5.0 (B): lo reemplaza Alfa_Combate/MarcaMision (combate.marcaMision)",
  "qol.nameplateIcons": "1.5.0 (B): lo reemplaza Alfa_Combate/MarcaMision (combate.marcaMision)",

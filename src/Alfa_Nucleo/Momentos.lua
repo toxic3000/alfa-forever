@@ -1620,7 +1620,7 @@ end
 ---------------------------------------------------------------------------
 local centroBoton
 refrescarCentro = function()
-	if centroBoton and centroBoton.SetActivo then centroBoton:SetActivo(N.Callados() > 0) end
+	if centroBoton and centroBoton.SetActivo then centroBoton:SetActivo(N.Callados() > 0, L["No hay avisos callados en esta sesión."]) end
 end
 
 function N.GrupoCentroAvisos(padre)
@@ -1632,7 +1632,19 @@ function N.GrupoCentroAvisos(padre)
 	g:Fila({ titulo = L["Avisos callados"],
 		texto = L["Los que se callaron en esta sesión por repetirse."],
 		control = function(fila)
-			centroBoton = K.Boton(fila, L["Reactivar todos"], function() N.ReactivarTodos() end, { tipo = "secundario" })
+			-- 1.5.7 (oficios, P5): sin nada callado, el botón va apagado con su porqué
+			-- (antes salía clicable y el clic no hacía nada que se viera); si aun así
+			-- llega un clic sin callados, lo dice.
+			centroBoton = K.Boton(fila, L["Reactivar todos"], function()
+				local n = N.Callados()
+				N.ReactivarTodos()
+				if n == 0 then
+					N.Imprimir(L["Ya estaba todo activo: no hay avisos callados."])
+				else
+					N.Imprimir(N.Plural(n, L["Listo: %d aviso vuelve a sonar."], L["Listo: %d avisos vuelven a sonar."]))
+				end
+			end, { tipo = "secundario" })
+			centroBoton:SetActivo(N.Callados() > 0, L["No hay avisos callados en esta sesión."])
 			return centroBoton
 		end })
 	for _, c in ipairs(N.TiposDeAviso()) do

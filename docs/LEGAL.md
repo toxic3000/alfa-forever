@@ -42,6 +42,7 @@ Contestar con calma y rápido, y quitar lo que pidan aunque creamos tener razón
 
 ## Bases de servidores (desde la 1.4.6)
 - **VMaNGOS** (GPL-2.0 o posterior) y **CMaNGOS Classic-DB** (GPL-3.0), bajadas con `tools/fuentes.py` (firmas en `tools/fuentes.json`). Se toman solo ids, coordenadas y relaciones; ningún texto de Blizzard. Cuando sus datos viajen en Alfa: su crédito en «Créditos y licencias» y en `CREDITOS.md`, y el `LICENSE.md` de CMaNGOS junto al paquete de datos.
+- **Del juego instalado** (desde la 1.5.6/1.5.7), leído con `tools/casc.py` en la PC de quien construye: las líneas de historia de Forever (`Historia.lua`) y los números de encuentro de cada mazmorra (`encuentros_juego`, de la tabla `DungeonEncounter`: solo id, mapa, dificultad, orden y una marca). Solo números; ningún texto, imagen ni modelo del juego viaja en Alfa.
 
 ## Sin Polestar en el armado (1.5.0, oleada 3)
 

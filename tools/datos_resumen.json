@@ -1,7 +1,7 @@
 {
  "cuentas": {
   "botin": 253,
-  "encuentros": 240,
+  "encuentros": 332,
   "lugares objetos_mundo": 38581,
   "lugares pnj": 36219,
   "misiones": 4433,
@@ -16,11 +16,12 @@
  },
  "esquema": 5,
  "paquete": {
-  "Botin.lua": 36377,
+  "Botin.lua": 37328,
+  "Contenido.lua": 22678,
   "Historia.lua": 2652,
   "Indices.lua": 176451,
-  "Mazmorras.lua": 77961,
-  "Misiones.lua": 303625,
+  "Mazmorras.lua": 90884,
+  "Misiones.lua": 306364,
   "Objetos.lua": 469628,
   "ObjetosMundo.lua": 732804,
   "Pnj.lua": 848337

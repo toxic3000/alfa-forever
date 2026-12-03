@@ -66,6 +66,16 @@
 --   N.Viaje para los más cercanos); AD.Pesca(area) gana zona, pide y seguro; AD.DondePescar(item, op),
 --   AD.MapaDeArea(area), AD.AguaDe(mapa); AD.Receta toma de Forever (lo que leyó Comercio) los
 --   reactivos y colores que cambiaron (AD.RecetaBase: la de las bases tal cual). Ver cada sección.
+-- 1.5.7 (equipo 1, «mazmorras a fondo»; contrato en docs/notas-1.5.7/datos.md):
+--   Mazmorras: AD.ClaveMazmorra(mapa), AD.MapaMazmorra(key), AD.JefesMazmorra(m) (orden, PNJ y los
+--   números de encuentro del juego; las 4 de Forever con su lista, del juego instalado),
+--   AD.EncuentroJuego(id), AD.PlanoMazmorra(m) (el plano esquemático: partes, niveles, jefes y
+--   entradas en yardas de la instancia, como UnitPosition), AD.PuntoEnPlano, AD.NivelEnPlano, AD.AlaDe.
+--   JefeDeEncuentro y MazmorraDeEncuentro también entienden los números del juego.
+--   Contenido: AD.Bestia, AD.BestiasQueEnsenan, AD.HabilidadMascota, AD.HabilidadesMascota, AD.Domables
+--   (C1); AD.MaestrosDeArmas, AD.QuienEnsenaArma (C2); AD.Bolsas, AD.Bolsa, Objeto(id).casillas (C3);
+--   AD.Especializaciones, AD.Especializacion, Receta(h).pide, Objeto(id).pide (C4); AD.RepDe,
+--   AD.RepPorMuerte, Mision(q).repetible (C5); AD.MisionesDeFiesta, AD.FiestaDeMision, AD.DeFiesta (C8).
 -- /alfa datos: si el paquete está y, con un PNJ en el blanco, a cuántas yardas lo
 -- ponen los datos de Alfa de donde lo tienes (para revisar los datos en el juego).
 
@@ -137,8 +147,12 @@ AD.ESQUEMA = 5
 -- se exigen todos sus tipos. Uno nuevo de tools/datos.py se agrega aquí.
 -- 1.5.6 (R1, idea A): «alreves» y «roles», los índices al revés hechos en tools/datos.py (Indices.lua,
 -- al final del .toc). «historia» y «poi» (F2): lo que el juego trae de las líneas de historia de Forever.
+-- 1.5.7: «planos» y «encuentros_juego» (Mazmorras.lua) y lo de Contenido.lua (domar, armas, bolsas,
+-- especializaciones, reputación por muerte, misiones de fiesta).
 AD.TIPOS = { "misiones", "pnj", "objetos_mundo", "objetos", "botin", "encuentros", "pnj_info", "objetos_info", "vende",
-	"pnj_fiesta", "obj_fiesta", "mazmorras", "pesca", "pools", "obj_info", "historia", "poi", "alreves", "roles" }
+	"pnj_fiesta", "obj_fiesta", "mazmorras", "pesca", "pools", "obj_info", "historia", "poi", "alreves", "roles",
+	"planos", "encuentros_juego", "bestias", "habilidades_mascota", "armas", "bolsas", "especialidades", "rep_muerte",
+	"mision_fiesta" }
 local function faltan()
 	local out = {}
 	for _, t in ipairs(AD.TIPOS) do if not crudo[t] then out[#out + 1] = t end end
@@ -794,6 +808,8 @@ function AD.Mision(qid)
 		-- 1.5.0: lo que da al entregarla (campos 17-22).
 		recompensas = paresM(c[17], "id", "n"), elegir = paresM(c[18], "id", "n"), dinero = num(c[19]),
 		rep = paresM(c[20], "faccion", "valor"), xp = num(c[21]), hechizo = num(c[22]),
+		-- 1.5.7 (C5, campo 23): se puede entregar otra vez
+		repetible = c[23] == "1" or nil,
 	}
 	cache[clave] = r
 	return r
@@ -1992,12 +2008,28 @@ end
 local function indiceMazmorras()
 	if derivados.mazmorras then return derivados.mazmorras end
 	local t = { enc = {}, orden = {}, area = {} }
+	local ordenes = {} -- 1.5.7: mapa -> { [n] = orden } (para los números del juego)
 	for _, m in ipairs(AD.Mazmorras()) do
 		local s = linea("mazmorras", m)
 		local c = s and campos(s)
 		if c then
-			for o, enc in gmatch(c[6] or "", "(%d+):(%d+):%d+") do t.enc[tonumber(enc)], t.orden[tonumber(enc)] = m, tonumber(o) end
+			local os_, n = {}, 0
+			for o, enc in gmatch(c[6] or "", "(%d+):(%d+):%d+") do
+				t.enc[tonumber(enc)], t.orden[tonumber(enc)] = m, tonumber(o)
+				n = n + 1
+				os_[n] = tonumber(o)
+			end
+			ordenes[m] = os_
 			for _, a in ipairs(numeros(c[8])) do t.area[a] = m end
+		end
+	end
+	-- 1.5.7 (H4): los números de encuentro del juego (los que no son los de las bases)
+	for _, id in ipairs(idsDe("encuentros_juego")) do
+		if not t.enc[id] then
+			local s = linea("encuentros_juego", id)
+			local m, n = s and tonumber(s:match("^(%d+)")), s and tonumber(s:match("^%d+;(%d+)"))
+			-- (en las de Forever, sin línea de las bases: su lugar en el orden del juego, desde 0)
+			if m then t.enc[id], t.orden[id] = m, n and n > 0 and (ordenes[m] and ordenes[m][n] or (not ordenes[m] and n - 1)) or nil end
 		end
 	end
 	if AD.Listo() then derivados.mazmorras = t end
@@ -2017,6 +2049,538 @@ function AD.EntradaMazmorra(mapa)
 		if e.map and e.x and e.y then return { map = e.map, x = e.x, y = e.y, nivel = e.nivel } end
 	end
 	return nil
+end
+
+---------------------------------------------------------------------------
+-- 1.5.7 (equipo 1, «mazmorras a fondo»). Contrato completo: docs/notas-1.5.7/datos.md.
+-- Todo se pide por mapa de la instancia o por la clave de Alfa_Mazmorras/Datos.lua.
+-- Lo que devuelven estas funciones es para leer: no lo cambien (se guarda y se comparte).
+---------------------------------------------------------------------------
+-- Las claves de Alfa_Mazmorras/Datos.lua (CLAVES): las mismas, para no cargar ese addon.
+local CLAVE_MAZMORRA = {
+	[389] = "ragefire-chasm", [43] = "wailing-caverns", [36] = "deadmines", [33] = "shadowfang-keep",
+	[48] = "blackfathom-deeps", [34] = "stormwind-stockade", [90] = "gnomeregan", [47] = "razorfen-kraul",
+	[189] = "scarlet-monastery", [129] = "razorfen-downs", [70] = "uldaman", [209] = "zulfarrak",
+	[349] = "maraudon", [109] = "sunken-temple", [230] = "blackrock-depths", [229] = "blackrock-spire",
+	[429] = "dire-maul", [289] = "scholomance", [329] = "stratholme", [409] = "molten-core",
+	[249] = "onyxias-lair", [469] = "blackwing-lair", [309] = "zulgurub", [509] = "ruins-of-ahnqiraj",
+	[531] = "ahnqiraj-temple", [533] = "naxxramas",
+	[2959] = "city-of-dalaran", [2998] = "excavation-site-wetlands", [2999] = "ruins-of-lordaeron", [3065] = "the-hall-of-thanes",
+}
+local MAPA_DE_CLAVE = {}
+for m, k in pairs(CLAVE_MAZMORRA) do MAPA_DE_CLAVE[k] = m end
+AD.CLAVES_MAZMORRA = CLAVE_MAZMORRA
+function AD.ClaveMazmorra(mapa) return CLAVE_MAZMORRA[tonumber(mapa) or 0] end
+function AD.MapaMazmorra(key) return type(key) == "string" and MAPA_DE_CLAVE[key] or nil end
+local function mapaDe(m)
+	if type(m) == "string" then return MAPA_DE_CLAVE[m] or tonumber(m) end
+	return tonumber(m)
+end
+
+-- H4/H6: los números de encuentro del juego (tipo "encuentros_juego": id -> mapa;n;PNJ;encuentro de
+-- las bases;cómo;dificultad;solo del juego). n = el jefe en la lista de AD.JefesMazmorra (0: no se sabe).
+local COMO = { "id", "par", "orden", "juego", "solo" }
+local function encuentroJuego(id)
+	id = tonumber(id)
+	if not id then return nil end
+	local clave = "ej:" .. id
+	if cache[clave] then return cache[clave] end
+	local s = linea("encuentros_juego", id)
+	if not s then return nil end
+	local c = campos(s)
+	local r = { id = id, mapa = num(c[1]), n = num(c[2]), npc = num(c[3]), encuentro = num(c[4]),
+		como = COMO[num(c[5]) or 0], dificultad = num(c[6]), soloJuego = c[7] == "1" or nil }
+	if r.n == 0 then r.n = nil end
+	if r.npc == 0 then r.npc = nil end
+	if r.encuentro == 0 then r.encuentro = nil end
+	r.key = CLAVE_MAZMORRA[r.mapa or 0]
+	cache[clave] = r
+	return r
+end
+
+-- mapa -> { porN = { [n] = { e, ... } } } (armado una vez por paquete)
+local function juegoPorMapa()
+	if derivados.juegoMapa then return derivados.juegoMapa end
+	local t = {}
+	for _, id in ipairs(idsDe("encuentros_juego")) do
+		local e = encuentroJuego(id)
+		if e and e.mapa and e.n then
+			local m = t[e.mapa]
+			if not m then m = { porN = {} } t[e.mapa] = m end
+			if e.como == "juego" then m.forever = true end
+			local l = m.porN[e.n]
+			if not l then l = {} m.porN[e.n] = l end
+			l[#l + 1] = e
+		end
+	end
+	for _, m in pairs(t) do
+		for _, l in pairs(m.porN) do
+			sort(l, function(a, b)
+				local na, nb = (a.dificultad or 9) <= 1, (b.dificultad or 9) <= 1
+				if na ~= nb then return na end
+				return a.id < b.id
+			end)
+		end
+	end
+	if AD.Listo() then derivados.juegoMapa = t end
+	return t
+end
+
+local function conJuego(r, l)
+	local juego, principal, como = {}, nil, nil
+	for _, e in ipairs(l or {}) do
+		juego[#juego + 1] = e.id
+		if not principal and (e.dificultad or 9) <= 1 then principal = e.id end
+		como = como or e.como
+	end
+	r.juego, r.principal, r.como = juego, principal, r.como or como
+	return r
+end
+
+-- -> jefes, total | nil (ver el contrato). Las bases primero (n = 1..), luego lo que solo trae el
+-- juego (soloJuego, no cuenta) y al final lo aprendido en Forever que las bases no traen.
+-- Las 4 de Forever: la lista y el orden del juego (encuentros_juego); el PNJ, de lo aprendido (su
+-- línea de «mazmorras», que sigue como en la 1.5.6: AD.Mazmorra no las mezcla).
+local function jefesForever(z, g)
+	local jefes, npcDe, usados, total = {}, {}, {}, 0
+	for _, j in ipairs(z and z.jefes or {}) do
+		if j.encuentro and j.npc then npcDe[j.encuentro] = j.npc end
+	end
+	local ns = {}
+	for n in pairs(g.porN) do ns[#ns + 1] = n end
+	sort(ns)
+	for _, n in ipairs(ns) do
+		local l = g.porN[n]
+		local enc = l[1] and l[1].id
+		local k = #jefes + 1
+		jefes[k] = conJuego({ n = k, orden = k - 1, encuentro = enc, npc = npcDe[enc] or (l[1] and l[1].npc) }, l)
+		if enc then usados[enc] = true end
+		total = total + 1
+	end
+	for _, j in ipairs(z and z.jefes or {}) do
+		if not (j.encuentro and usados[j.encuentro]) then
+			local k = #jefes + 1
+			jefes[k] = { n = k, orden = k - 1, npc = j.npc, encuentro = j.encuentro, juego = {}, aprendido = true }
+			total = total + 1
+		end
+	end
+	return jefes, total
+end
+
+function AD.JefesMazmorra(m)
+	local mapa = mapaDe(m)
+	if not mapa or not AD.Cargar() then return nil end
+	local clave = "jm:" .. mapa
+	local ya = cache[clave]
+	if ya then return ya.jefes, ya.total end
+	local z = AD.Mazmorra(mapa)
+	local g = juegoPorMapa()[mapa] or { porN = {} }
+	if g.forever then
+		local jefes, total = jefesForever(z, g)
+		cache[clave] = { jefes = jefes, total = total }
+		return jefes, total
+	end
+	if not z then return nil end
+	local jefes, aprendidos, total = {}, {}, 0
+	for _, j in ipairs(z.jefes) do
+		if j.aprendido then
+			aprendidos[#aprendidos + 1] = j
+		else
+			local n = #jefes + 1
+			jefes[n] = conJuego({ n = n, orden = j.orden, npc = j.npc, encuentro = j.encuentro }, g.porN[n])
+			total = total + 1
+		end
+	end
+	local base, solo = #jefes, {}
+	for n in pairs(g.porN) do if n > base then solo[#solo + 1] = n end end
+	sort(solo)
+	for _, n in ipairs(solo) do
+		local l = g.porN[n]
+		local k = #jefes + 1
+		jefes[k] = conJuego({ n = k, orden = k - 1, encuentro = l[1] and l[1].id, soloJuego = true, como = "solo" }, l)
+	end
+	for _, j in ipairs(aprendidos) do
+		local k = #jefes + 1
+		jefes[k] = { n = k, orden = k - 1, npc = j.npc, juego = {}, aprendido = true }
+		total = total + 1
+	end
+	cache[clave] = { jefes = jefes, total = total }
+	return jefes, total
+end
+
+-- -> { id, mapa, key, n, npc, encuentro, como, dificultad, soloJuego } | nil (cualquier número de encuentro)
+function AD.EncuentroJuego(id)
+	local r = encuentroJuego(id)
+	if r then return r end
+	id = tonumber(id)
+	if not id then return nil end
+	local mapa = AD.MazmorraDeEncuentro(id)
+	if not mapa then return nil end
+	for _, j in ipairs(AD.JefesMazmorra(mapa) or {}) do
+		if j.encuentro == id then
+			return { id = id, mapa = mapa, key = CLAVE_MAZMORRA[mapa], n = j.n, npc = j.npc, encuentro = id }
+		end
+	end
+	return nil
+end
+
+-- H2: el plano esquemático (tipo "planos"). Coordenadas: yardas del mundo del mapa de la instancia
+-- (wx al norte, wy al oeste, z la altura), las mismas de UnitPosition dentro de ella.
+function AD.PuntoEnPlano(caja, wx, wy)
+	if type(caja) ~= "table" or not (wx and wy) or not caja.ancho or caja.ancho <= 0 or caja.alto <= 0 then return nil end
+	return (caja.oeste - wy) / caja.ancho, (caja.norte - wx) / caja.alto
+end
+
+function AD.NivelEnPlano(ala, z)
+	local ns = type(ala) == "table" and ala.niveles
+	if not ns or #ns == 0 or type(z) ~= "number" then return 1 end
+	local mejor, dist = 1, math.huge
+	for i, n in ipairs(ns) do
+		local d = z < n.zmin and n.zmin - z or z > n.zmax and z - n.zmax or 0
+		if d < dist then mejor, dist = i, d end
+	end
+	return mejor
+end
+
+function AD.AlaDe(plano, wx, wy, z)
+	if type(plano) ~= "table" or not (wx and wy) then return nil end
+	local mejor, falta = nil, math.huge
+	for i, a in ipairs(plano.alas or {}) do
+		local px, py = AD.PuntoEnPlano(a.caja, wx, wy)
+		if px then
+			-- (fuera de la caja: cuánto falta para entrar, en «cajas»; adentro, la altura decide)
+			local f = math.max(0, -px, px - 1) + math.max(0, -py, py - 1)
+			if f == 0 and type(z) == "number" and a.niveles and #a.niveles > 0 then
+				local n = a.niveles[AD.NivelEnPlano(a, z)]
+				f = (z < n.zmin and n.zmin - z or z > n.zmax and z - n.zmax or 0) / 1000
+			end
+			if f < falta then mejor, falta = i, f end
+		end
+	end
+	return mejor
+end
+
+function AD.PlanoMazmorra(m)
+	local mapa = mapaDe(m)
+	if not mapa or not AD.Cargar() then return nil end
+	local clave = "pl:" .. mapa
+	if cache[clave] then return cache[clave] end
+	local s = linea("planos", mapa)
+	if not s then return nil end
+	local c = campos(s)
+	local jefes, total = AD.JefesMazmorra(mapa)
+	local plano = { mapa = mapa, key = CLAVE_MAZMORRA[mapa], total = total or 0, conLugar = 0, alas = {}, jefes = {},
+		entradas = {} }
+	for g in gmatch(c[1] or "", "[^|]+") do
+		local no, su, oe, es, resto = match(g, "^(%-?%d+),(%-?%d+),(%-?%d+),(%-?%d+),?(.*)$")
+		if no then
+			local caja = { norte = tonumber(no), sur = tonumber(su), oeste = tonumber(oe), este = tonumber(es) }
+			caja.ancho, caja.alto = caja.oeste - caja.este, caja.norte - caja.sur
+			local niveles = {}
+			for z, z0, z1 in gmatch(resto or "", "(%-?%d+):(%-?%d+):(%-?%d+)") do
+				niveles[#niveles + 1] = { z = tonumber(z), zmin = tonumber(z0), zmax = tonumber(z1) }
+			end
+			plano.alas[#plano.alas + 1] = { n = #plano.alas + 1, caja = caja, niveles = niveles, jefes = {} }
+		end
+	end
+	for i, j in ipairs(jefes or {}) do
+		local r = {}
+		for k, v in pairs(j) do r[k] = v end
+		plano.jefes[i] = r
+	end
+	for g in gmatch(c[2] or "", "[^|]+") do
+		local l = numeros(g)
+		local r, a = plano.jefes[l[1] or 0], l[2]
+		local ala = a and plano.alas[a]
+		if r and ala and #l >= 5 then
+			r.ala, r.wx, r.wy, r.z = a, l[3], l[4], l[5]
+			r.px, r.py = AD.PuntoEnPlano(ala.caja, r.wx, r.wy)
+			r.nivel = AD.NivelEnPlano(ala, r.z)
+			ala.jefes[#ala.jefes + 1] = r.n
+			plano.conLugar = plano.conLugar + 1
+		end
+	end
+	for g in gmatch(c[3] or "", "[^|]+") do
+		local l = numeros(g)
+		local ala = l[1] and plano.alas[l[1]]
+		if ala and #l >= 4 then
+			local e = { ala = l[1], wx = l[2], wy = l[3], z = l[4] }
+			e.px, e.py = AD.PuntoEnPlano(ala.caja, e.wx, e.wy)
+			e.nivel = AD.NivelEnPlano(ala, e.z)
+			plano.entradas[#plano.entradas + 1] = e
+			if not ala.entrada then
+				ala.entrada = { wx = e.wx, wy = e.wy, z = e.z, px = e.px, py = e.py, nivel = e.nivel }
+			end
+		end
+	end
+	if #plano.alas == 0 then return nil end
+	cache[clave] = plano
+	return plano
+end
+
+---------------------------------------------------------------------------
+-- 1.5.7: el contenido nuevo (Contenido.lua). Solo PNJ con lugar; los nombres, del juego.
+---------------------------------------------------------------------------
+-- C1: bestias domables y lo que se aprende domándolas.
+function AD.Bestia(npc)
+	npc = tonumber(npc)
+	if not npc then return nil end
+	local clave = "be:" .. npc
+	if cache[clave] then return cache[clave] end
+	local s = linea("bestias", npc)
+	if not s then return nil end
+	local c = campos(s)
+	local r = { npc = npc, familia = num(c[1]), habilidades = numeros(c[2]) }
+	cache[clave] = r
+	return r
+end
+
+local function indiceBestias()
+	if derivados.bestias then return derivados.bestias end
+	local t = { ensena = {}, familia = {}, todas = {}, porNivel = {} }
+	for _, npc in ipairs(idsDe("bestias")) do
+		local s = linea("bestias", npc)
+		local fam, habs
+		if s then fam, habs = match(s, "^(%d*);?(.*)$") end
+		if fam then
+			t.todas[#t.todas + 1] = npc
+			fam = tonumber(fam)
+			if fam then
+				local l = t.familia[fam]
+				if not l then l = {} t.familia[fam] = l end
+				l[#l + 1] = npc
+			end
+			for h in gmatch(habs or "", "%d+") do
+				h = tonumber(h)
+				local l = t.ensena[h]
+				if not l then l = {} t.ensena[h] = l end
+				l[#l + 1] = npc
+			end
+		end
+	end
+	if AD.Listo() then derivados.bestias = t end
+	return t
+end
+
+function AD.BestiasQueEnsenan(hechizo)
+	hechizo = tonumber(hechizo)
+	if not hechizo or not AD.Cargar() then return {} end
+	local t = indiceBestias()
+	local hecho = t.porNivel[hechizo]
+	if not hecho then
+		hecho = copia(t.ensena[hechizo])
+		local nivel = {}
+		for _, npc in ipairs(hecho) do
+			local i = AD.Info(npc)
+			nivel[npc] = i and i.nivelMin or 0
+		end
+		sort(hecho, function(a, b)
+			if nivel[a] ~= nivel[b] then return nivel[a] < nivel[b] end
+			return a < b
+		end)
+		t.porNivel[hechizo] = hecho
+	end
+	return copia(hecho)
+end
+
+function AD.HabilidadMascota(hechizo)
+	hechizo = tonumber(hechizo)
+	if not hechizo then return nil end
+	local s = linea("habilidades_mascota", hechizo)
+	if not s then return nil end
+	local g, r = match(s, "^(%d+);(%d+)")
+	if not g then return nil end
+	return { hechizo = hechizo, grupo = tonumber(g), rango = tonumber(r) }
+end
+
+function AD.HabilidadesMascota()
+	if not AD.Cargar() then return {} end
+	if not derivados.habilidades then
+		local l, info = copia(idsDe("habilidades_mascota")), {}
+		for _, h in ipairs(l) do info[h] = AD.HabilidadMascota(h) or { grupo = h, rango = 1 } end
+		sort(l, function(a, b)
+			if info[a].grupo ~= info[b].grupo then return info[a].grupo < info[b].grupo end
+			if info[a].rango ~= info[b].rango then return info[a].rango < info[b].rango end
+			return a < b
+		end)
+		if not AD.Listo() then return l end
+		derivados.habilidades = l
+	end
+	return copia(derivados.habilidades)
+end
+
+function AD.Domables(familia)
+	if not AD.Cargar() then return {} end
+	local t = indiceBestias()
+	if familia == nil then return copia(t.todas) end
+	return copia(t.familia[tonumber(familia) or 0])
+end
+
+-- C2: los maestros de armas.
+local function indiceArmas()
+	if derivados.armas then return derivados.armas end
+	local t = { maestros = {}, linea = {}, hechizo = {} }
+	for _, npc in ipairs(idsDe("armas")) do
+		local s = linea("armas", npc)
+		local armas = {}
+		for g in gmatch(s or "", "[^|]+") do
+			local l = numeros(g)
+			if #l >= 6 then
+				local a = { linea = l[1], hechizo = l[2], ensena = l[3], costo = l[4], nivel = l[5], clases = l[6] ~= 0 and l[6] or nil }
+				armas[#armas + 1] = a
+				local q = { npc = npc, costo = a.costo, nivel = a.nivel, ensena = a.ensena, hechizo = a.hechizo, linea = a.linea }
+				for _, k in ipairs({ { t.linea, a.linea }, { t.hechizo, a.hechizo } }) do
+					local x = k[1][k[2]]
+					if not x then x = {} k[1][k[2]] = x end
+					x[#x + 1] = q
+				end
+			end
+		end
+		if #armas > 0 then t.maestros[#t.maestros + 1] = { npc = npc, armas = armas } end
+	end
+	if AD.Listo() then derivados.armas = t end
+	return t
+end
+function AD.MaestrosDeArmas()
+	if not AD.Cargar() then return {} end
+	return copia(indiceArmas().maestros)
+end
+function AD.QuienEnsenaArma(x)
+	x = tonumber(x)
+	if not x or not AD.Cargar() then return {} end
+	local t = indiceArmas()
+	return copia(t.linea[x] or t.hechizo[x])
+end
+
+-- C3: las bolsas comunes.
+function AD.Bolsa(item)
+	item = tonumber(item)
+	if not item then return nil end
+	local clave = "bo:" .. item
+	if cache[clave] then return cache[clave] end
+	local s = linea("bolsas", item)
+	if not s then return nil end
+	local c = campos(s)
+	local r = { id = item, casillas = num(c[1]) or 0, calidad = num(c[2]) or 1, nivel = num(c[3]) or 0,
+		vende = numeros(c[4]), recetas = numeros(c[5]), misiones = numeros(c[6]), elegir = numeros(c[7]) }
+	cache[clave] = r
+	return r
+end
+function AD.Bolsas()
+	if not AD.Cargar() then return {} end
+	if not derivados.bolsas then
+		local l, cas = copia(idsDe("bolsas")), {}
+		for _, i in ipairs(l) do
+			local s = linea("bolsas", i)
+			cas[i] = tonumber(s and s:match("^(%d+)")) or 0
+		end
+		sort(l, function(a, b)
+			if cas[a] ~= cas[b] then return cas[a] < cas[b] end
+			return a < b
+		end)
+		if not AD.Listo() then return l end
+		derivados.bolsas = l
+	end
+	return copia(derivados.bolsas)
+end
+
+-- C4: las especializaciones de oficio.
+function AD.Especializacion(hechizo)
+	hechizo = tonumber(hechizo)
+	if not hechizo then return nil end
+	local clave = "es:" .. hechizo
+	if cache[clave] then return cache[clave] end
+	local s = linea("especialidades", hechizo)
+	if not s then return nil end
+	local c = campos(s)
+	local r = { hechizo = hechizo, oficio = num(c[1]), rango = num(c[2]) or 0, misiones = numeros(c[3]),
+		recetas = numeros(c[4]), objetos = numeros(c[5]) }
+	cache[clave] = r
+	return r
+end
+function AD.Especializaciones(oficio)
+	if not AD.Cargar() then return {} end
+	oficio = tonumber(oficio)
+	local out = {}
+	for _, h in ipairs(idsDe("especialidades")) do
+		local e = not oficio or AD.Especializacion(h)
+		if e == true or (e and e.oficio == oficio) then out[#out + 1] = h end
+	end
+	return out
+end
+
+-- C5: la reputación que da matar a cada PNJ.
+local BANDO = { "A", "H" }
+function AD.RepDe(npc)
+	npc = tonumber(npc)
+	if not npc then return nil end
+	local clave = "rp:" .. npc
+	if cache[clave] then return cache[clave] end
+	local s = linea("rep_muerte", npc)
+	if not s then return nil end
+	local r = {}
+	for g in gmatch(s, "[^|]+") do
+		local l = numeros(g)
+		if #l >= 3 then r[#r + 1] = { faccion = l[1], valor = l[2], tope = l[3], bando = BANDO[l[4] or 0] } end
+	end
+	if #r == 0 then return nil end
+	cache[clave] = r
+	return r
+end
+function AD.RepPorMuerte(faccion)
+	faccion = tonumber(faccion)
+	if not faccion or not AD.Cargar() then return {} end
+	local t = derivados.rep
+	if not t then
+		t = {}
+		for _, npc in ipairs(idsDe("rep_muerte")) do
+			for _, x in ipairs(AD.RepDe(npc) or {}) do
+				local l = t[x.faccion]
+				if not l then l = {} t[x.faccion] = l end
+				l[#l + 1] = { npc = npc, valor = x.valor, tope = x.tope, bando = x.bando }
+			end
+		end
+		for _, l in pairs(t) do sort(l, function(a, b) if a.valor ~= b.valor then return a.valor > b.valor end return a.npc < b.npc end) end
+		if AD.Listo() then derivados.rep = t end
+	end
+	return copia(t[faccion])
+end
+
+-- C8: lo que solo sale en una fiesta (número de fiesta del calendario del juego).
+local function indiceFiestas()
+	if derivados.fiestas then return derivados.fiestas end
+	local t = {}
+	local function poner(f, campo, id)
+		local x = t[f]
+		if not x then x = { misiones = {}, pnj = {}, obj = {} } t[f] = x end
+		x[campo][#x[campo] + 1] = id
+	end
+	for _, q in ipairs(idsDe("mision_fiesta")) do
+		for _, f in ipairs(AD.FiestaDeMision(q) or {}) do poner(f, "misiones", q) end
+	end
+	for _, par in ipairs({ { "pnj_fiesta", "pnj" }, { "obj_fiesta", "obj" } }) do
+		for _, id in ipairs(idsDe(par[1])) do
+			for f in gmatch(linea(par[1], id) or "", "%d+") do poner(tonumber(f), par[2], id) end
+		end
+	end
+	if AD.Listo() then derivados.fiestas = t end
+	return t
+end
+function AD.FiestaDeMision(qid)
+	local s = linea("mision_fiesta", qid)
+	if not s then return nil end
+	local l = numeros(s)
+	return #l > 0 and l or nil
+end
+function AD.MisionesDeFiesta(fiesta)
+	if not AD.Cargar() then return {} end
+	local x = indiceFiestas()[tonumber(fiesta) or 0]
+	return copia(x and x.misiones)
+end
+function AD.DeFiesta(fiesta)
+	if not AD.Cargar() then return { misiones = {}, pnj = {}, obj = {} } end
+	local x = indiceFiestas()[tonumber(fiesta) or 0]
+	return { misiones = copia(x and x.misiones), pnj = copia(x and x.pnj), obj = copia(x and x.obj) }
 end
 
 ---------------------------------------------------------------------------
@@ -2390,7 +2954,11 @@ function AD.Objeto(id)
 		hechizo = num(c[14]), empieza = num(c[15]), liga = num(c[16]), unico = num(c[17]) == 1 or nil,
 		stats = {}, armadura = num(c[19]) or 0, danoMin = num(c[20]) or 0, danoMax = num(c[21]) or 0,
 		velocidad = num(c[22]) or 0, venta = num(c[23]) or 0, compra = num(c[24]) or 0,
+		-- 1.5.7 (C3, C4; campos 25-26): casillas de un contenedor y el hechizo que pide (una especialización)
+		casillas = num(c[25]), pide = num(c[26]),
 	}
+	if r.casillas == 0 then r.casillas = nil end
+	if r.pide == 0 then r.pide = nil end
 	for k, v in gmatch(c[18] or "", "(%d+):(%-?%d+)") do
 		local n = AD.STAT[tonumber(k)]
 		if n then r.stats[n] = (r.stats[n] or 0) + tonumber(v) end
@@ -2583,7 +3151,10 @@ function AD.RecetaBase(hechizo)
 		recarga = num(c[12]) or 0, -- (segundos: la tela lunar, las transmutaciones)
 		-- 1.5.5 (H2, campo 13): la habilidad que pide el instructor para enseñarla (reqskillvalue de
 		-- las bases; nil: no la enseña un instructor, no pide nada o el paquete es viejo)
-		aprende = num(c[13]) }
+		aprende = num(c[13]),
+		-- 1.5.7 (C4, campo 14): la especialización que pide aprenderla (nil: ninguna)
+		pide = num(c[14]) }
+	if r.pide == 0 then r.pide = nil end
 	if r.ensena == 0 then r.ensena = nil end
 	if r.aprende and r.aprende <= 0 then r.aprende = nil end
 	cache[clave] = r

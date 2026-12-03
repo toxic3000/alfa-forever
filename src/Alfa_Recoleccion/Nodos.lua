@@ -432,6 +432,25 @@ function R.Indice(mapID)
 	return idx
 end
 
+-- 1.5.7 (H5, memoria): suelta los índices de las zonas (se rearman al pedirlos, de
+-- la base de texto: unos ms por zona). quedarse(mapID) -> true para guardar ese.
+-- -> cuántos soltó
+function R.SoltarIndices(quedarse)
+	local n = 0
+	for k in pairs(mapas) do
+		if not (quedarse and quedarse(k)) then
+			mapas[k] = nil
+			n = n + 1
+		end
+	end
+	return n
+end
+function R.IndicesArmados()
+	local n = 0
+	for _ in pairs(mapas) do n = n + 1 end
+	return n
+end
+
 -- El índice de una zona solo si tiene nodos (no arma índices vacíos de
 -- ciudades, cuevas o continentes).
 function R.IndiceSiHay(mapID)

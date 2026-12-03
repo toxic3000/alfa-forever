@@ -120,7 +120,9 @@ function Pe.Cebo(ctx, k)
 	local Dt = ctx.Dt
 	local mejor, id = 0, nil
 	if Dt and Dt.Objeto then
-		for item, bono in pairs(D.CEBOS) do
+		-- 1.5.7 (oficios, P8): la tabla de Pesca (D.Cebos), con su bono
+		for item, c in pairs(D.Cebos and D.Cebos() or {}) do
+			local bono = type(c) == "table" and tonumber(c.bono) or tonumber(c) or 0
 			local o = llamar(Dt.Objeto, item)
 			local pide = type(o) == "table" and tonumber(o.rango) or 0
 			if type(o) == "table" and pide <= k and (bono > mejor or (bono == mejor and id and item < id)) and ctx.compras[item] then
@@ -402,12 +404,14 @@ local function pasoCebos(ctx, p, k)
 	if not (compra and necesitaCebo(el)) or (ctx.rank or 0) >= p.b then return nil end
 	local seg = Pe.SegLance()
 	local minutos = Pe.Capturas(k, p.b) * seg / el.pican / 60
-	local cuantos = max(1, ceil(minutos / (D.CEBO_MINUTOS or 10)))
+	-- 1.5.7 (oficios, P8): lo que dura ESE cebo (el atrayente, 5 minutos)
+	local dura = (D.MinutosCebo and D.MinutosCebo(el.cebo)) or D.CEBO_MINUTOS or 10
+	local cuantos = max(1, ceil(minutos / dura))
 	local nombre = Ofi.Tok(ctx, "item", el.cebo)
 	local zona = Ofi.Tok(ctx, "zone", el.z.map)
 	local nota = format(L["En %s, sin cebo se te escapan muchos: con %s (+%d) pican más o menos %d de cada 10. La flecha te lleva a quien lo vende."],
 		zona, nombre, el.bono, decimos(el.pican))
-		.. " " .. format(L["Cada uno dura %d minutos en tu caña."], D.CEBO_MINUTOS or 10)
+		.. " " .. format(L["Cada uno dura %d minutos en tu caña."], dura)
 		.. " " .. N.Plural(cuantos, L["Para esta parte te basta %d."], L["Para esta parte, unos %d."])
 	p.cebos = true
 	return Ofi.Paso(ctx, p.tramo, format(L["Cebos para %d–%d"], k, p.b), nota,

@@ -45,6 +45,10 @@ local function pintarFila(r, e)
 	r.Interruptor:SetValor(Capas.Valor(e))
 	r.Interruptor:SetAlpha(libre and 1 or 0.4)
 	r.Interruptor:EnableMouse(libre and true or false)
+	-- 1.5.7 (oficios, P5): una capa que depende de otra apagada («Servicios en el
+	-- minimapa» sin «Servicios») va apagada, no clicable y muda; su globo dice el porqué
+	-- y cómo prenderla (un botón apagado sigue enseñando su globo).
+	if r.SetEnabled then r:SetEnabled(libre and true or false) end
 end
 
 local function fila(i)

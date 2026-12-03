@@ -53,12 +53,32 @@ A_PEDIDO = {
     "Alfa_Recoleccion_Nodos": ["Alfa_Recoleccion_Nodos.toc", "BaseAlfa.lua"] + LICENCIAS_DATOS,
     "Alfa_Mazmorras_Consejos": ["Alfa_Mazmorras_Consejos.toc", "Entregar.lua"],
     "Alfa_Ingles": ["Alfa_Ingles.toc", "Alfa_Nucleo.lua"],
-    # 1.5.0 (Senderos): el mapa a pie propio, uno por continente (tools/senderos.py).
-    "Alfa_Senderos_Este": ["Alfa_Senderos_Este.toc", "Mapa0_1.lua", "LEEME.md", "LICENSE-VMaNGOS.txt"],
-    "Alfa_Senderos_Kalimdor": ["Alfa_Senderos_Kalimdor.toc", "Mapa1_1.lua", "LEEME.md", "LICENSE-VMaNGOS.txt"],
-    # 1.5.2: la Isla Zephras (mapa 2991), sin elevadores: no lleva la licencia de VMaNGOS.
-    "Alfa_Senderos_Zephras": ["Alfa_Senderos_Zephras.toc", "Mapa2991_1.lua", "LEEME.md"],
+    # (1.5.0, Senderos: el mapa a pie propio. 1.5.7: en franjas, una carpeta por franja: abajo,
+    # de su índice motor/Alfa/Viaje/SenderosPartes.lua)
 }
+
+
+def senderos_a_pedido() -> dict:
+    """1.5.7 (H1): las franjas del mapa a pie (Alfa_Senderos_<mapa>[_k]) según su índice
+    (motor/Alfa/Viaje/SenderosPartes.lua, lo escribe tools/senderos.py empacar): cada una con su
+    .toc, su archivo Mapa<mapa>_<k>.lua y su LEEME; con elevadores (los continentes), también la
+    licencia de VMaNGOS. La Isla Zephras (2991) no tiene elevadores."""
+    import re
+    indice = RAIZ / "motor" / "Alfa" / "Viaje" / "SenderosPartes.lua"
+    out = {}
+    if not indice.is_file():
+        return out
+    texto = indice.read_text(encoding="utf-8")
+    for mapa, cuerpo in re.findall(r"\[(\d+)\] = \{(.*?)\},\n", texto):
+        for k, (paquete, _, _) in enumerate(re.findall(r'\{ "(\w+)", (\d+), (\d+) \}', cuerpo), 1):
+            archivos = [f"{paquete}.toc", f"Mapa{mapa}_{k}.lua", "LEEME.md"]
+            if mapa != "2991":
+                archivos.append("LICENSE-VMaNGOS.txt")
+            out[paquete] = archivos
+    return out
+
+
+A_PEDIDO.update(senderos_a_pedido())
 # 1.4.9: la red de viaje propia (tools/viajes.py), con las mismas licencias.
 VIAJES = "Alfa_Viajes"
 VIAJES_ARCHIVOS = ["Alfa_Viajes.toc", "Nodos.lua", "Vuelos.lua", "Transportes.lua", "Portales.lua", "Posadas.lua",
@@ -118,6 +138,9 @@ def revisar_datos() -> list[str]:
     if not v.is_dir():
         return malos + [f"falta {VIAJES} (la red de viaje de Alfa): corre tools/viajes.py y tools/build.py"]
     malos += [f"falta {VIAJES}/{a}" for a in VIAJES_ARCHIVOS if not (v / a).is_file()]
+    # 1.5.7 (H1): sin el índice de las franjas no hay mapa a pie que revisar (ni que cargar)
+    if not any(n.startswith("Alfa_Senderos") for n in A_PEDIDO):
+        malos.append("falta el índice del mapa a pie (motor/Alfa/Viaje/SenderosPartes.lua): corre tools/senderos.py empacar")
     for carpeta, archivos in A_PEDIDO.items():
         c = DIST / carpeta
         if not c.is_dir():

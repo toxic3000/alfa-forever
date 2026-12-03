@@ -27,6 +27,10 @@
 --                                         y el encuentro del último
 --   1g|k|<npc>|<objeto>|<objeto>|...      (1.5.6, F4) lo que soltó ese jefe (hasta VENDE_POR_MENSAJE)
 --                                         Un Alfa de antes tira q, z, j y k como «malos», sin más.
+--   1g|e|<mapa>|<plano>|<x>|<y>           (1.5.7, H5) la entrada de una mazmorra de Forever: el mapa
+--                                         de la instancia y el punto del mapa de la zona (x, y en
+--                                         décimas de %); sale con la espera de los lugares. Un Alfa
+--                                         de antes lo tira como «malo».
 -- Con la marca de facción (R.Enviar): la otra facción ni lo oye.
 -- Lo que llega vale solo cuando DOS lobos distintos dicen lo mismo, o si ya lo
 -- viste tú (Ap.DeLaManada). Nada de nombres: ni el tuyo ni el del PNJ (cada
@@ -121,6 +125,10 @@ function Ma.Mensaje(tipo, id, dato)
 		if not tonumber(dato.enc) then return nil end
 		return format("1%s|j|%d|%s|%s|%s|%s|%s|%s|%s|%s", Ma.TIPO, id, n(dato.enc), n(dato.npc), n(dato.orden), n(dato.ui),
 			n(dato.x), n(dato.y), n(dato.total), n(dato.final))
+	elseif tipo == "e" then
+		-- 1.5.7 (H5): la entrada de una mazmorra de Forever (id = el mapa de la instancia)
+		if not (tonumber(dato.ui) and tonumber(dato.x) and tonumber(dato.y)) then return nil end
+		return format("1%s|e|%d|%s|%s|%s", Ma.TIPO, id, n(dato.ui), n(dato.x), n(dato.y))
 	end
 	return nil
 end
@@ -157,7 +165,7 @@ end
 Ma.Salir = salir -- (para el banco)
 
 -- Algo nuevo que viste tú (Núcleo, Ap.AlAprender).
-local ACEPTA = { m = true, p = true, o = true, c = true, v = true, q = true, z = true, j = true, k = true }
+local ACEPTA = { m = true, p = true, o = true, c = true, v = true, q = true, z = true, j = true, k = true, e = true }
 function Ma.AlAprender(tipo, id, dato)
 	if not ACEPTA[tipo] then return end
 	if not on() or not U.EnHermandad() then return end
@@ -323,6 +331,13 @@ function Ma.AlMensaje(clave, _, _, f, canal)
 			dato[x[1]] = v
 		end
 		if not dato.enc or (dato.x ~= nil) ~= (dato.y ~= nil) or (dato.x and not dato.ui) then Ma.diag.malos = Ma.diag.malos + 1 return end
+	elseif tipo == "e" then
+		-- 1.5.7 (H5): plano|x|y (x, y en décimas de %: 0-1000)
+		local ui = entero(f[3], 1, 99999)
+		local x = entero(f[4], 0, 1000)
+		local y = entero(f[5], 0, 1000)
+		if not (ui and x and y) or id > 99999 then Ma.diag.malos = Ma.diag.malos + 1 return end
+		dato.ui, dato.x, dato.y = ui, x, y
 	else
 		Ma.diag.malos = Ma.diag.malos + 1
 		return

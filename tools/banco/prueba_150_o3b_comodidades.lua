@@ -35,8 +35,9 @@ local function emitido(m)
 end
 
 PASO("los ajustes de siempre, con sus valores de fábrica, y Alfa los hace", function()
+  -- 1.5.7 (P1): qol.bagsLow se fue (el botón usa el umbral del aviso de Bolsas, bolsas.avisoLibres).
   local FAB = { questLoot = true, bagGlow = true, stepInteract = false, ridingReminder = true, breathWarning = false,
-    instanceTrack = true, levelUpSpells = true, oldRanks = true, bagSpace = true, bagsLow = 2 }
+    instanceTrack = true, levelUpSpells = true, oldRanks = true, bagSpace = true }
   for k, v in pairs(FAB) do
     REVISA(Ca.FABRICA[k] == v, "Calidad.lua no trae qol." .. k .. " con su valor de siempre")
     REVISA(N.AjusteDeFabrica("qol." .. k) == v, "qol." .. k .. " no vale de fábrica lo de siempre")

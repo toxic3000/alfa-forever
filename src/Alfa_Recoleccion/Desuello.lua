@@ -136,6 +136,42 @@ local function datos()
 	return nil
 end
 
+-- 1.5.7 (P8, ECO-B11): quién te enseña Desuello: el instructor de tu lado más cercano
+-- que enseña el rango que te toca (AlfaDatos.Oficio: los de cada rango; si ninguno de ese
+-- rango tiene lugar, uno de un rango menor). La tarjeta de «Sube tu Desuello» decía
+-- «Instructor de Minería». Es un clic del jugador: puede cargar los datos de objetos.
+-- -> true | false, motivo ("combate" | "datos" | "lejos" | "flecha")
+function De.RangoQueToca(h)
+	h = tonumber(h) or 0
+	return h >= 200 and 4 or h >= 125 and 3 or h >= 50 and 2 or 1
+end
+function De.Instructor()
+	if InCombatLockdown and InCombatLockdown() then return false, "combate" end
+	local AD = datos()
+	if not (AD and AD.Oficio and AD.MasCercano) then return false, "datos" end
+	if AD.CargarObjetos and not AD.CargarObjetos() then return false, "datos" end
+	local of = AD.Oficio(De.OFICIO)
+	if not (type(of) == "table" and type(of.rangos) == "table") then return false, "datos" end
+	local mejor
+	for r = De.RangoQueToca(De.Habilidad()), 1, -1 do
+		local l = of.rangos[r]
+		if type(l) == "table" and #l > 0 then
+			mejor = AD.MasCercano(l, { viaje = false })
+			if mejor and mejor.map then break end
+			mejor = nil
+		end
+	end
+	if not mejor then return false, "lejos" end
+	local V = N.Viaje
+	if not (V and V.Destino) then return false, "flecha" end
+	local etiqueta = format(L["Instructor de %s"], De.Nombre())
+	local t = V.Destino(mejor.map, mejor.x, mejor.y, etiqueta, { pnj = mejor.ref, mundo = { c = mejor.c, wx = mejor.wx, wy = mejor.wy } })
+	if not t then return false, "flecha" end
+	if V.Empezar then V.Empezar(t, t.label or etiqueta) end
+	if N.EmpezarRuta then pcall(N.EmpezarRuta) end
+	return true
+end
+
 local function nivelJugador()
 	local C = N.Cliente
 	local p = C and C.Jugador and C.Jugador() or {}

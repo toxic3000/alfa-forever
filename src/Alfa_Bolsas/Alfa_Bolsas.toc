@@ -34,6 +34,8 @@ Previa.lua
 Candado.lua
 Abrir.lua
 BolsaNueva.lua
+# 1.5.7 (bolsas): tu siguiente bolsa (C3)
+Siguiente.lua
 ParaMisiones.lua
 Barra.lua
 Oro.lua

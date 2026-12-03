@@ -18,6 +18,7 @@ Posicion.lua
 Diario.lua
 Guia.lua
 Lecturas.lua
+Enlaces.lua
 Faccion.lua
 Comandos.lua
 Entrada.lua
@@ -58,4 +59,7 @@ Raros.lua
 Viejas.lua
 Mando.lua
 Medidas.lua
+# 1.5.7 (bolsas): una sola XP por hora y las pistas de los gestos
+Experiencia.lua
+Pista.lua
 Sistema.lua

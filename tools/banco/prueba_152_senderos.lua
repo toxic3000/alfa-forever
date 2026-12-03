@@ -105,11 +105,15 @@ end)
 
 PASO("5. Lo que pesa el paquete del Este (las zonas casi no cuestan)", function()
   local total = 0
-  for k = 1, 9 do
-    local fh = io.open(format("src/Alfa_Senderos_Este/Mapa0_%d.lua", k), "rb")
-    if not fh then break end
-    total = total + #fh:read("*a")
-    fh:close()
+  -- (1.5.7: el paquete va en franjas, cada una en su carpeta: AlfaSenderos.PARTES)
+  local partes = rawget(_G, "AlfaSenderos") and AlfaSenderos.PARTES and AlfaSenderos.PARTES[0] or { { "Alfa_Senderos_Este" } }
+  for k, p in ipairs(partes) do
+    for j = (#partes > 1 and k or 1), (#partes > 1 and k or 9) do
+      local fh = io.open(format("src/%s/Mapa0_%d.lua", p[1], j), "rb")
+      if not fh then break end
+      total = total + #fh:read("*a")
+      fh:close()
+    end
   end
   print(format("Alfa_Senderos_Este: %.2f MB", total / 1e6))
   -- (1.5.5: contra la 1.5.4, 4 501 612; prueba_155_senderos.lua mide los tres paquetes)

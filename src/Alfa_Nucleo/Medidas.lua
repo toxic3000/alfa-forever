@@ -2,12 +2,14 @@
 --
 -- Hasta la 1.5.5 no había un solo número del juego real: /alfa rendimiento decía cuánto
 -- tardó Alfa al entrar, pero no se guardaba, y el banco mide distinto de lo que se siente.
--- Aquí, un anillo chico con las últimas MAX entradas (menos de 2 KB) en
+-- Aquí, un anillo chico con las últimas MAX entradas (unos 4 KB) en
 -- AlfaNucleoDB.medidas.entradas, la más nueva al final:
 --   { v (versión), f (fecha), carga (ms: leer los archivos de Alfa), arranque (ms: lo que
 --     corre al entrar), mem (KB de Alfa a los 30 s), entrada = { pk, de, c5, c10, c50 } (el
 --     perfilador del juego en los primeros 30 s), sesion (s), fin = { pk, de, c5, c10, c50 }
---     (toda la sesión), tarea (ms: el cuadro más cargado del trabajo de fondo de Alfa) }
+--     (toda la sesión), tarea (ms: el cuadro más cargado del trabajo de fondo de Alfa),
+--     1.5.7: memA (los 5 addons de Alfa que más pesan a los 30 s: { [nombre] = KB }),
+--     memFin y memFinA (lo mismo al salir: lo que creció en la sesión) }
 -- pk = el momento más largo de un addon de Alfa (ms) y de = cuál; c5/c10/c50 = cuántos
 -- cuadros pasaron de 5/10/50 ms (C_AddOnProfiler, si el juego lo trae y responde).
 --   N.Medidas.Entradas() -> el anillo      N.Medidas.Texto() -> líneas para el chat
@@ -82,17 +84,27 @@ function M.Perfilador()
 	return r
 end
 
--- KB de memoria de los addons de Alfa (pide al juego que la cuente: una vez por sesión).
+-- KB de memoria de los addons de Alfa (pide al juego que la cuente: a los 30 s y al salir).
+-- 1.5.7 (H5): también los TOP que más pesan, { [nombre corto] = KB } (para saber cuál
+-- crece en una sesión: antes solo el total).
+local TOP = 5
 local function memoria()
 	if type(UpdateAddOnMemoryUsage) ~= "function" or type(GetAddOnMemoryUsage) ~= "function" then return nil end
 	pcall(UpdateAddOnMemoryUsage)
-	local total = 0
+	local total, l = 0, {}
 	for _, nombre in ipairs(deAlfa()) do
 		local ok, kb = pcall(GetAddOnMemoryUsage, nombre)
-		total = total + (ok and num(kb) or 0)
+		kb = ok and num(kb) or 0
+		total = total + kb
+		if kb > 0 then l[#l + 1] = { nombre, kb } end
 	end
-	return total > 0 and floor(total) or nil
+	if total <= 0 then return nil end
+	table.sort(l, function(a, b) return a[2] > b[2] end)
+	local top = {}
+	for i = 1, math.min(TOP, #l) do top[(l[i][1]:gsub("^Alfa_", ""))] = floor(l[i][2]) end
+	return floor(total), top
 end
+M.Memoria = memoria
 
 -- (las cuentas del perfilador son desde que se abrió el juego: se guarda la de al entrar)
 local actual, base, t0
@@ -119,7 +131,7 @@ local function entrar()
 			local function anotar()
 				if not actual then return end
 				actual.arranque = med.login and floor(med.login + 0.5) or nil
-				actual.mem = memoria()
+				actual.mem, actual.memA = memoria()
 				actual.entrada = resta(M.Perfilador())
 			end
 			if N.FueraDeCombate then N.FueraDeCombate("nucleo.medidas", anotar) else anotar() end
@@ -134,6 +146,8 @@ local function salir()
 	local tarea = N.Tarea and N.Tarea.Medidas and N.Tarea.Medidas()
 	if type(tarea) == "table" and num(tarea.max) then actual.tarea = floor(tarea.max * 10 + 0.5) / 10 end
 	if not actual.arranque and type(B) == "table" and B.medidas and B.medidas.login then actual.arranque = floor(B.medidas.login + 0.5) end
+	-- 1.5.7 (H5): la memoria al salir (lo que creció en la sesión), con lo que más pesaba
+	actual.memFin, actual.memFinA = memoria()
 end
 M.Entrar, M.Salir = entrar, salir -- (para el banco)
 
@@ -158,6 +172,21 @@ function M.Texto(n)
 			if x and num(x.pk) then
 				out[#out + 1] = "    " .. format(T("su momento más pesado: %d ms (%s); %d momentos de más de 50 ms"),
 					floor(x.pk + 0.5), corto(x.de), num(x.c50) or 0)
+			end
+			-- 1.5.7 (H5): lo que más pesaba (al salir, o a los 30 s)
+			local top = type(e.memFinA) == "table" and e.memFinA or (type(e.memA) == "table" and e.memA) or nil
+			if top then
+				local l = {}
+				for nombre, kb in pairs(top) do if num(kb) then l[#l + 1] = { tostring(nombre), kb } end end
+				table.sort(l, function(a, b) return a[2] > b[2] end)
+				local partes = {}
+				for i = 1, math.min(3, #l) do partes[i] = format("%s %.1f MB", l[i][1], l[i][2] / 1024) end
+				if #partes > 0 then
+					local lista = table.concat(partes, " · ")
+					local s = num(e.memFin) and format(T("lo que más pesaba: %s; al salir, %.1f MB en total"), lista, e.memFin / 1024)
+						or format(T("lo que más pesaba: %s"), lista)
+					out[#out + 1] = "    " .. s
+				end
 			end
 		end
 	end

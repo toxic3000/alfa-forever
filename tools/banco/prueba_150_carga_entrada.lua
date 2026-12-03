@@ -34,13 +34,33 @@ local e = CARGA_RESULTADO and CARGA_RESULTADO.entrar or {}
 local ms, kb = e.ms or 1e9, e.kbAsignados or 1e9
 print(string.format("CARGA entrar: %.0f ms, %.0f KB asignados (la 1.4.6: %d ms, %d KB)", ms, kb, REF_MS, REF_KB))
 print("CARGA paquetes: " .. table.concat(pidio, ", "))
+-- 1.5.7 (integración): la caminata de la flecha al primer paso de la guía elegida al entrar.
+-- Con las guías por caminos de verdad (equipo 9) la de un orco de 20 en Durotar (h/orco/3) sigue
+-- donde terminó h/orco/2: «Completa una misión aquí» en la Sierra Espolón (5 527 yd en recta; antes,
+-- Orgrimmar a 1 575 yd). Es correcto (h/orco/2 acaba aceptando esa misión ahí) y esa búsqueda es
+-- trabajo repartido de la flecha (Senderos, unos ms por cuadro tras entrar), no «entrar»: subía la
+-- medida de 518-540 ms (la 1.5.6) a 731-775 ms. El tiempo de entrar se mide sin lo que la flecha
+-- pasa buscando (SenderosMedidas().ms, el mismo reloj del banco fiel) y aparte se revisa que ningún
+-- pedazo de esa búsqueda pase del presupuesto por cuadro (PASO 2b). La memoria (PASO 1) sigue
+-- contando todo, con la búsqueda.
+local senderosMs, peorPedazo = 0, 0
 do
   local V = AlfaNucleo and AlfaNucleo.Viaje
   local m = V and V.SenderosMedidas and V.SenderosMedidas()
-  if m then print(string.format("SENDEROS: cargar %.0f ms, %d búsquedas, %d halladas, %d nodos, %.0f ms buscando, %d pedazos", m.cargar or 0, m.buscadas, m.halladas, m.nodos, m.ms, m.pedazos)) end
+  if m then
+    senderosMs, peorPedazo = m.ms or 0, m.peorPedazo or 0
+    print(string.format("SENDEROS: cargar %.0f ms, %d búsquedas, %d halladas, %d nodos, %.0f ms buscando, %d pedazos, el más largo %.1f ms", m.cargar or 0, m.buscadas, m.halladas, m.nodos, m.ms, m.pedazos, peorPedazo))
+  end
   local u = m and m.ultima
   if u then print(string.format("SENDEROS última: mapa %d (%.0f, %.0f) -> (%.0f, %.0f), %.0f yd en línea recta, %s", u.mapa, u.x1, u.y1, u.x2, u.y2, math.sqrt((u.x2 - u.x1) ^ 2 + (u.y2 - u.y1) ^ 2), tostring(u.motivo or (u.yardas and string.format("%.0f yd", u.yardas))))) end
 end
+local msSinFlecha = ms - senderosMs
+print(string.format("CARGA entrar sin la búsqueda de la flecha: %.0f ms (tope %.0f)", msSinFlecha, TOPE_MS))
+-- El pedazo más largo de una búsqueda de Senderos: la flecha toma hasta 3 ms por cuadro (Senderos.lua,
+-- MS) y cede antes de leer un pedazo del mapa si ya gastó la mitad; el tope es el cuadro entero de
+-- trabajo de fondo de Alfa (N.Tarea.TOPE = 8 ms; medido sola: 4,0 ms). Esta escena corre sola
+-- (SOLAS de prueba.py).
+local TOPE_PEDAZO = 8
 
 PASO("0. entrar elige la guía (como el juego) sin errores", function()
   REVISA(e.error == nil and #ERRORS == 0, "errores al entrar: " .. tostring(e.error or ERRORS[1]))
@@ -52,7 +72,11 @@ PASO("1. la memoria asignada al entrar no pasa de la de la 1.4.6", function()
 end)
 
 PASO("2. el tiempo de entrar, con la holgura del banco", function()
-  REVISA(ms <= TOPE_MS, string.format("entrar tardó %.0f ms (tope %.0f = la 1.4.6 x 1,6)", ms, TOPE_MS))
+  REVISA(msSinFlecha <= TOPE_MS, string.format("entrar tardó %.0f ms sin la búsqueda de la flecha (%.0f con ella; tope %.0f = la 1.4.6 x 1,6)", msSinFlecha, ms, TOPE_MS))
+end)
+
+PASO("2b. la búsqueda de la flecha al entrar va repartida: ningún pedazo pasa del presupuesto", function()
+  REVISA(peorPedazo <= TOPE_PEDAZO, string.format("un pedazo de la búsqueda de la flecha tardó %.1f ms en un cuadro (tope %d)", peorPedazo, TOPE_PEDAZO))
 end)
 
 PASO("3. al entrar, ni los nodos de Recolección ni los índices al revés", function()

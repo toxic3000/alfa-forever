@@ -376,6 +376,14 @@ end
 ---------------------------------------------------------------------------
 local fiel, colaFiel = false, {}
 RELOJ_FIEL_ACTIVO = false
+-- (1.5.7, H6) «reloj archivo:línea» de cada temporizador, armada una vez por función.
+local clavesReloj = setmetatable({}, { __mode = "k" })
+local function claveReloj(fn)
+  local k = clavesReloj[fn]
+  if not k then k = "reloj " .. PERFIL_CLAVE(fn) clavesReloj[fn] = k end
+  return k
+end
+local colaOtra, corriendoFiel = {}, false
 local function nuevoTimer(fn)
   local t = { fn = fn }
   t.Cancel = function(self) self.cancelled = true end
@@ -391,12 +399,20 @@ local function correrFiel()
     timers = {}
     for _, t in ipairs(viejos) do if not t.cancelled then programar(t, t.s) end end
   end
+  -- (1.5.7, H6: dos colas que se turnan, sin una tabla nueva por cuadro; y cada temporizador
+  -- medido con su clave, como en RUN_TIMERS: antes el perfil solo veía el OnUpdate del motor)
   local lista = colaFiel
-  colaFiel = {}
-  for _, t in ipairs(lista) do
+  local turno = not corriendoFiel
+  if turno then colaFiel, colaOtra = colaOtra, nil else colaFiel = {} end
+  corriendoFiel = true
+  for i = 1, #lista do
+    local t = lista[i]
     if not t.cancelled then
       if t.cuando <= NOW + 1e-6 then
+        local clave = PERFIL_ON and claveReloj(t.fn)
+        local m0, t0 = PERFIL_ON and PERFIL_MARCA(), PERFIL_ON and PERFIL_RELOJ()
         local ok, e = pcall(t.fn, t)
+        if t0 then PERFIL_SUMAR(clave, PERFIL_RELOJ() - t0, m0) end
         if not ok then BANCO_ERROR("timer", e) end
         if t.ticker and not t.cancelled then
           t.veces = t.veces and (t.veces - 1) or nil
@@ -406,6 +422,11 @@ local function correrFiel()
         colaFiel[#colaFiel + 1] = t
       end
     end
+  end
+  if turno then
+    for i = #lista, 1, -1 do lista[i] = nil end
+    colaOtra = lista
+    corriendoFiel = false
   end
 end
 function RELOJ_FIEL()
@@ -451,9 +472,11 @@ function RUN_TIMERS(n)
     NOW = NOW + 1
     for _, t in ipairs(list) do
       if not t.cancelled then
+        -- (1.5.7, H6: la clave antes de la marca de memoria: armarla es basura del banco)
+        local clave = PERFIL_ON and claveReloj(t.fn)
         local m0, t0 = PERFIL_ON and PERFIL_MARCA(), PERFIL_ON and PERFIL_RELOJ()
         local ok, e = pcall(t.fn, t)
-        if t0 then PERFIL_SUMAR("reloj " .. PERFIL_CLAVE(t.fn), PERFIL_RELOJ() - t0, m0) end
+        if t0 then PERFIL_SUMAR(clave, PERFIL_RELOJ() - t0, m0) end
         if not ok then BANCO_ERROR("timer", e) end
         if t.ticker and not t.cancelled then timers[#timers + 1] = t end
       end
@@ -786,12 +809,8 @@ local function envolverBaseEventos()
     local w = mapa[fn][ev]
     if not w then
       local clave = "oyente " .. tostring(ev) .. " " .. PERFIL_CLAVE(fn)
-      w = function(...)
-        local m0, t = PERFIL_MARCA(), PERFIL_RELOJ()
-        local r = { fn(...) }
-        PERFIL_SUMAR(clave, PERFIL_RELOJ() - t, m0)
-        return unpack(r)
-      end
+      -- (1.5.7, H6: sin la tabla { fn(...) } por llamada, basura del banco cobrada al oyente)
+      w = function(...) return PERFIL_MEDIR(clave, fn, ...) end
       PERFIL_ENVUELTAS[w] = true
       mapa[fn][ev] = w
     end
@@ -825,12 +844,7 @@ function LOAD_FILE(name, src, addon, ns)
         mapa[fn] = mapa[fn] or {}
         if not mapa[fn][ev] then
           local clave = "evento " .. ev .. " " .. PERFIL_CLAVE(fn)
-          mapa[fn][ev] = function(...)
-            local m0, t = PERFIL_MARCA(), PERFIL_RELOJ()
-            local r = { fn(...) }
-            PERFIL_SUMAR(clave, PERFIL_RELOJ() - t, m0)
-            return unpack(r)
-          end
+          mapa[fn][ev] = function(...) return PERFIL_MEDIR(clave, fn, ...) end -- (1.5.7, H6)
           PERFIL_ENVUELTAS[mapa[fn][ev]] = true -- (1.4.9: el envoltorio de N.Evento no la cuenta dos veces)
         end
         return mapa[fn][ev]

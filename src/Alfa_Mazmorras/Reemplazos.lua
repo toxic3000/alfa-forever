@@ -25,8 +25,11 @@
 --       { key, nombre, modo, titulo, texto ("Minas de la Muerte · 3 misiones para recoger"),
 --         recoger, listas, accion = { texto, alClic } }   (nil dentro de una mazmorra: ver Dentro)
 --   AlfaMazmorras.Dentro() -> t | nil    dentro de una mazmorra, para Hoy y el rastreador:
---       { key, nombre, jefe = { nombre, n, vencidos, total } | nil (todos vencidos),
---         misiones = { { texto, lista }, ... }, faltan (las que no están listas), seg, record }
+--       { key, nombre, jefe = { nombre, n, vencidos, total, aprendiendo } | nil,
+--         misiones = { { texto, lista }, ... }, faltan (las que no están listas), seg, record,
+--         vencidos, total (nil: no se sabe), aprendiendo, todos (de verdad cayeron todos) }
+--       1.5.7: la cuenta es la de ESTA vuelta (Vuelta.lua); jefe.n es el número del jefe en la
+--       mazmorra (no «vencidos + 1»); sin jefe y con aprendiendo, Alfa aún aprende sus jefes.
 --   AlfaMazmorras.Crono() -> { hora, limite, libreEn, dentro }   el límite de instancias por hora
 --   AlfaMazmorras.Historial(n) -> { { t, k, id, link, quien, tirada, tipo }, ... }   el botín de tu grupo
 
@@ -166,7 +169,8 @@ end))
 ---------------------------------------------------------------------------
 -- El contrato
 ---------------------------------------------------------------------------
-AlfaMazmorras = {
+-- (1.5.7: se suma a lo que ya publicó otro archivo, como Vuelta.lua, en vez de taparlo)
+local publico = {
 	Abrir = function(key, pestana)
 		if type(key) == "string" then V.AbrirMazmorra(key, pestana) else V.Ir("inicio") end
 	end,
@@ -199,7 +203,12 @@ AlfaMazmorras = {
 		end
 		return out
 	end,
+	-- 1.5.7 (P1): la vuelta (Vuelta.lua): la abierta o la recién cerrada, para Lya y Hoy.
+	--   -> { key, nombre, mapa, seg, vencidos, total, aprendiendo, muertes, mejor = { link, q }, objetos, abierta, motivo } | nil
+	Vuelta = function() return M.Vuelta and M.Vuelta.Publica() or nil end,
 }
+AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
+for k, f in pairs(publico) do AlfaMazmorras[k] = f end
 
 -- 1.3.7: la tarjeta de Hoy («X · 3 misiones para recoger · Prepárame»).
 function AlfaMazmorras.Tarjeta()
@@ -237,12 +246,19 @@ function AlfaMazmorras.Dentro()
 	if not D.Listo() then return nil end
 	local key = D.MazmorraActual()
 	if not key then return nil end
-	local v, total = D.Cuenta(key)
-	local t = { key = key, nombre = D.Nombre(key), vencidos = v, total = total }
+	-- 1.5.7 (P1, P5): los de ESTA vuelta (Vuelta.lua). total nil: aún no se sabe cuántos tiene
+	-- (una de Forever que Alfa aprende); entonces aprendiendo y nunca «ya cayeron todos».
+	local Vu = M.Vuelta
+	local v, total, aprendiendo
+	if Vu then v, total, aprendiendo = Vu.Cuenta(key) else v, total = D.Cuenta(key) end
+	local t = { key = key, nombre = D.Nombre(key), vencidos = v, total = total, aprendiendo = aprendiendo or nil }
 	local j, i = V.SiguienteJefe(key)
 	if j then
-		t.jefe = { nombre = D.Descubierto(key, j) and j.nombre or format(L["el jefe %d"], i), n = i, vencidos = v, total = total, final = j.final }
+		-- (jefe.n: su número en la mazmorra; total: los que se conocen si aún no se sabe)
+		t.jefe = { nombre = D.Descubierto(key, j) and j.nombre or format(L["el jefe %d"], i), n = i, vencidos = v,
+			total = total or #D.Jefes(key), final = j.final, aprendiendo = aprendiendo or nil }
 	end
+	t.todos = not j and not aprendiendo and (total or 0) > 0 or nil
 	local Ev = M.EnVivo
 	local ms = Ev and Ev.LeerMisiones and Ev.LeerMisiones(key) or {}
 	t.misiones, t.faltan = {}, 0

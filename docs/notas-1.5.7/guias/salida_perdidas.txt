@@ -1,0 +1,28 @@
+tiempo de más (camino de verdad - recta), media por ruta: 16.9 h
+  rodeo normal (< 2x): 8.6 h por ruta (51 %)
+  rodeo grande (>= 2x): 6.0 h por ruta (36 %)
+  transporte del mismo continente: 2.2 h por ruta (13 %)
+  al muelle a pie (sin grifo): 0.2 h por ruta (1 %)
+  sin camino (sin transporte): 0.0 h por ruta (0 %)
+transportes del mismo continente que ahorrarían (caminatas, h ahorradas por ruta):
+  176080: 26 caminatas, 0.42 h
+  176495: 11 caminatas, 0.24 h
+  176244: 89 caminatas, 0.07 h
+  177233: 16 caminatas, 0.07 h
+  111671: 5 caminatas, 0.05 h
+zonas donde más se pierde (todas las rutas, h por ruta; * = rodeos grandes):
+  None: 1.09 h (rodeos grandes 0.29 h)
+  Forjaz: 0.97 h (rodeos grandes 0.74 h)
+  Tuercespina: 0.88 h (rodeos grandes 0.23 h)
+  Los Humedales: 0.77 h (rodeos grandes 0.53 h)
+  Las Mil Agujas: 0.75 h (rodeos grandes 0.29 h)
+  Vallefresno: 0.75 h (rodeos grandes 0.26 h)
+  Sierra Espolón: 0.72 h (rodeos grandes 0.31 h)
+  Feralas: 0.70 h (rodeos grandes 0.27 h)
+  Frondavil: 0.68 h (rodeos grandes 0.13 h)
+  Cuna del Invierno: 0.64 h (rodeos grandes 0.28 h)
+  Cima del Trueno: 0.57 h (rodeos grandes 0.26 h)
+  Azshara: 0.53 h (rodeos grandes 0.46 h)
+  Silithus: 0.52 h (rodeos grandes 0.23 h)
+  Los Baldíos: 0.48 h (rodeos grandes 0.09 h)
+  Desolace: 0.47 h (rodeos grandes 0.08 h)

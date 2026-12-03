@@ -53,13 +53,18 @@ local function marcas()
 	return puente
 end
 
-local function precioVenta(id)
-	local get = C_Item and C_Item.GetItemInfo
-	if type(get) ~= "function" then return 0 end
+-- 1.5.7 (P1): el precio del comerciante si el juego ya lo sabe (nil si aún no:
+-- «no lo compra» y «no sé» no son lo mismo).
+local function precioConocido(id)
+	local CI = rawget(_G, "C_Item")
+	local get = (type(CI) == "table" and CI.GetItemInfo) or rawget(_G, "GetItemInfo")
+	if type(get) ~= "function" then return nil end
 	local ok, nombre, _, _, _, _, _, _, _, _, _, venta = pcall(get, id)
-	if not ok or type(nombre) ~= "string" then return 0 end
+	if not ok or type(nombre) ~= "string" then return nil end
 	return M.Num(venta) or 0
 end
+
+local function precioVenta(id) return precioConocido(id) or 0 end
 
 local function esMejora(link)
 	local E = N.Equipo
@@ -141,7 +146,7 @@ local function analizar()
 			end
 		end
 	end
-	local vender, conservar = {}, {}
+	local vender, conservar, tirar = {}, {}, {}
 	local valorVenta, casillasVenta, sinMarcar = 0, 0, 0
 	for _, g in ipairs(orden) do
 		local e = O.Info(g.id, g.link)
@@ -165,8 +170,14 @@ local function analizar()
 		end
 		if not guardar then
 			local basura = Mk and M.Leer(M.Llamar(Mk.Junk, g.id)) and true or false
-			local venta = precioVenta(g.id)
-			if (g.q == 0 or basura) and not g.sinValor and venta > 0 then
+			local conocido = precioConocido(g.id)
+			local venta = conocido or 0
+			-- 1.5.7 (P1): lo gris (o la basura marcada, común o menos) que el
+			-- comerciante no compra: solo sirve tirarlo y no pierdes nada. Va primero.
+			if (g.q == 0 or (basura and (g.q or 1) <= 1)) and (g.sinValor or conocido == 0) then
+				g.tirar, g.chatarra, g.valor = true, true, 0
+				tirar[#tirar + 1] = g
+			elseif (g.q == 0 or basura) and not g.sinValor and venta > 0 then
 				g.chatarra, g.valor = true, venta * g.cantidad
 				vender[#vender + 1] = g
 			elseif not g.sinValor and venta > 0 then
@@ -190,6 +201,11 @@ local function analizar()
 		return tostring(a.nombre) < tostring(b.nombre)
 	end)
 	table.sort(conservar, function(a, b) return (a.valor or 0) > (b.valor or 0) end)
+	-- Lo que se tira: lo que más casillas te devuelve primero.
+	table.sort(tirar, function(a, b)
+		if a.casillas ~= b.casillas then return a.casillas > b.casillas end
+		return tostring(a.nombre) < tostring(b.nombre)
+	end)
 	for _, g in ipairs(vender) do
 		valorVenta = valorVenta + g.valor
 		casillasVenta = casillasVenta + g.casillas
@@ -200,19 +216,38 @@ local function analizar()
 		libres = libres, total = total, lleno = total > 0 and libres <= umbral,
 		vender = vender, conservar = conservar, valorVenta = valorVenta, casillasVenta = casillasVenta,
 		sinMarcar = sinMarcar, conComercio = CM ~= nil,
+		-- 1.5.7 (P1): lo que solo se tira y lo primero de todo (el aviso, el
+		-- botón de Comodidades y Hoy nombran este mismo objeto).
+		tirar = tirar, primero = tirar[1] or vender[1],
 	}
 end
+
+local VACIO = { libres = 0, total = 0, lleno = false, vender = {}, conservar = {}, tirar = {}, valorVenta = 0, casillasVenta = 0, sinMarcar = 0 }
 
 function S.Estado()
 	if sucio or not cache then
 		local ok, r = pcall(analizar)
 		if ok then cache = r else
-			cache = { libres = 0, total = 0, lleno = false, vender = {}, conservar = {}, valorVenta = 0, casillasVenta = 0, sinMarcar = 0 }
+			cache = VACIO
 			if geterrorhandler then geterrorhandler()(r) end
 		end
 		sucio = false
 	end
 	return cache
+end
+
+-- 1.5.7 (P1): lo primero que conviene soltar y qué hacer con ello:
+-- -> g | nil, "vender" (con el comerciante abierto) | "tirar" (gris, chatarra o
+-- sin valor de venta) | "llevar" (al comerciante: vale algo y no es chatarra).
+-- g = { id, nombre, cantidad, casillas, valor, link, chatarra, tirar }
+function S.LoPrimero(est)
+	est = est or S.Estado()
+	local g = est.primero
+	if not g then return nil end
+	if g.tirar then return g, "tirar" end
+	if S.ComercianteAbierto() then return g, "vender" end
+	if g.chatarra then return g, "tirar" end
+	return g, "llevar"
 end
 
 -- "Lino ×12, Garra rota ×3 y 2 más" (hasta `n` nombres).
@@ -350,20 +385,48 @@ function S.VenderChatarra()
 end
 
 ---------------------------------------------------------------------------
--- El aviso del Kit (una vez al empezar a llenarse, no más de uno cada 10 min)
+-- 1.5.7 (P1): las bolsas casi llenas, con una sola voz. Antes eran dos
+-- avisos (al quedar avisoLibres casillas y, aparte, al quedar 2) y el botón
+-- de Comodidades con su propio umbral (qol.bagsLow) y su propio criterio: el
+-- aviso decía «vender» una cosa y el botón «tirar» otra. Ahora:
+--   * un criterio: S.LoPrimero (lo que el comerciante no compra, luego la
+--     chatarra, luego lo demás que solo vale para el comerciante; siempre por
+--     lo que te dan por casilla);
+--   * un umbral: avisoLibres. El aviso sale al cruzarlo; al llegar a 0 se
+--     repite una sola vez; y si empeora, como mucho uno cada 10 minutos;
+--   * su acción es la mano para hacer lugar: «Vender (N)» con el comerciante
+--     abierto; si no, «Hacer lugar» (el botón de Comodidades sobre el mismo
+--     objeto que nombra) y «Llévame al comerciante».
 ---------------------------------------------------------------------------
 
 local estabaLleno, ultimoAviso, pendiente = false, 0, false
+local avisoCero, avisoPendiente, libresAvisadas = false, false, nil
 
+local function nombreDe(g)
+	return g.cantidad > 1 and format("%s \195\151%d", g.nombre, g.cantidad) or g.nombre
+end
+
+-- Lo que dicen el aviso, la franja de la página y el globo del botón de Comodidades.
 local function textoAviso(est)
-	if #est.vender > 0 then
-		return format(L["Quedan %d casillas libres. Puedes vender %s (unos %s)."], est.libres, S.Nombres(est.vender, 3),
-			N.Dinero(est.valorVenta, true))
+	local base = est.libres == 0 and L["Ya no te queda ninguna casilla libre."]
+		or est.libres == 1 and L["Te queda 1 casilla libre."]
+		or format(L["Te quedan %d casillas libres."], est.libres)
+	local g = est.primero
+	if not g then return base .. " " .. L["No llevas nada que convenga vender: guarda algo en el banco."] end
+	local texto
+	if g.tirar then
+		texto = base .. " " .. format(L["Lo primero que puedes tirar: %s (el comerciante no lo compra)."], nombreDe(g))
+	else
+		texto = base .. " " .. format(L["Lo primero que puedes soltar: %s (%s)."], nombreDe(g), N.Dinero(g.valor or 0, true))
 	end
-	return format(L["Quedan %d casillas libres y no llevas nada que convenga vender: guarda algo en el banco."], est.libres)
+	local n = #est.vender
+	if n > (g.tirar and 0 or 1) then
+		texto = texto .. " " .. format(L["En total, %d cosas por unos %s."], n, N.Dinero(est.valorVenta, true))
+	end
+	return texto
 end
 S.TextoAviso = textoAviso
-
+S.TextoCasi = textoAviso
 
 -- 1.3.3: una sola voz. Lo que se dice (por Lya o por aquí) queda en
 -- AlfaNucleo.dichosSesion[id] = GetTime(). Si ya se dijo hace menos de
@@ -384,32 +447,6 @@ local function anotarDicho(id)
 end
 S.Dicho = dicho
 
-local function avisar(est)
-	if not (K and K.Aviso) then return end
-	if dicho("bolsasLlenas") then return end
-	anotarDicho("bolsasLlenas")
-	local accion
-	if #est.vender > 0 then
-		accion = comercianteAbierto and { texto = L["Vender la chatarra"], alClic = S.VenderChatarra }
-			or { texto = L["Llévame al comerciante"], alClic = S.LlevarComerciante }
-	else
-		accion = { texto = L["Llévame al banco"], alClic = S.LlevarBanco }
-	end
-	-- 1.3.3: id «bolsasLlenas»: el único aviso de bolsas (si Lya está a la vista, lo dice ella).
-	K.Aviso({ id = "bolsasLlenas", titulo = L["Tus bolsas se están llenando"], texto = textoAviso(est), icono = "ic-bolsas", tono = "aviso",
-		duracion = 9, accion = accion })
-end
-
----------------------------------------------------------------------------
--- 1.2.8: casi llenas (2 casillas libres o menos). Un aviso con lo primero
--- que conviene soltar (lo gris, luego lo que menos vale: la lista de
--- vender ya va en ese orden) y un botón: «Vender» con el comerciante
--- abierto, si no «Ver bolsas». Uno cada 10 minutos, salvo al llegar a 0.
----------------------------------------------------------------------------
-
-S.CASI = 2
-local ultimoCasi, avisoCero, casiPendiente = 0, false, false
-
 function S.VerBolsas()
 	if M.EnCombate() then
 		-- 1.4.8 (U26): las bolsas se abren al terminar la pelea.
@@ -421,54 +458,62 @@ function S.VerBolsas()
 	if V and V.MostrarBolsas then V.MostrarBolsas(true) end
 end
 
-function S.TextoCasi(est)
-	local base = est.libres == 0 and L["Ya no te queda ninguna casilla libre."]
-		or est.libres == 1 and L["Te queda 1 casilla libre."]
-		or format(L["Te quedan %d casillas libres."], est.libres)
-	local g = est.vender[1]
-	if not g then return base .. " " .. L["No llevas nada que convenga vender: guarda algo en el banco."] end
-	local nombre = g.cantidad > 1 and format("%s \195\151%d", g.nombre, g.cantidad) or g.nombre
-	local texto = base .. " " .. format(L["Lo primero que puedes soltar: %s (%s)."], nombre, N.Dinero(g.valor or 0, true))
-	if #est.vender > 1 then
-		texto = texto .. " " .. format(L["En total, %d cosas por unos %s."], #est.vender, N.Dinero(est.valorVenta, true))
+-- «Hacer lugar»: el botón de Comodidades (AlfaBagButton) sobre lo primero.
+-- Sin Comodidades, abre tus bolsas.
+local function hacerLugarDeComodidades()
+	local C = M.Comodidades()
+	return C and type(C.HacerLugar) == "function" and C.HacerLugar or nil
+end
+function S.PuedeHacerLugar() return hacerLugarDeComodidades() ~= nil end
+function S.HacerLugar()
+	local f = hacerLugarDeComodidades()
+	if not f then return S.VerBolsas() end
+	local g, que = S.LoPrimero()
+	if not (g and que == "tirar") then
+		N.Imprimir(L["No llevas nada que convenga tirar: lo que queda vale algo con el comerciante."])
+		return "nada"
 	end
-	return texto
+	return f(g.id)
 end
 
-local function avisarCasi(est)
+-- El botón principal y el de al lado del aviso (y de la franja).
+function S.Acciones(est)
+	est = est or S.Estado()
+	local chatarra = comercianteAbierto and #chatarraAhora() or 0
+	if chatarra > 0 then
+		return { texto = format(L["Vender (%d)"], chatarra), alClic = S.VenderChatarra }
+	end
+	local g, que = S.LoPrimero(est)
+	if not g then return { texto = L["Llévame al banco"], alClic = S.LlevarBanco } end
+	local llevar = not comercianteAbierto and { texto = L["Llévame al comerciante"], alClic = S.LlevarComerciante } or nil
+	if que == "tirar" and S.PuedeHacerLugar() then
+		return { texto = L["Hacer lugar"], alClic = S.HacerLugar }, llevar
+	end
+	return llevar or { texto = L["Ver bolsas"], alClic = S.VerBolsas }
+end
+
+local function avisar(est)
 	if not (K and K.Aviso) then return end
 	if dicho("bolsasLlenas") and est.libres > 0 then return end
 	anotarDicho("bolsasLlenas")
-	local accion
-	if comercianteAbierto and #chatarraAhora() > 0 then
-		accion = { texto = L["Vender [botón]"], alClic = S.VenderChatarra }
-	else
-		accion = { texto = L["Ver bolsas"], alClic = S.VerBolsas }
+	local accion, otra = S.Acciones(est)
+	local texto = textoAviso(est)
+	-- 1.5.7 (C3): si se llenan seguido (dos veces en la semana), además de hacer
+	-- lugar, crecer: «Tu siguiente bolsa» (Siguiente.lua, sin cargar datos aquí).
+	local Sg = M.Siguiente
+	if Sg and Sg.AlAvisar then
+		local ok, op, r = pcall(Sg.AlAvisar)
+		if ok and type(op) == "table" and type(r) == "table" then
+			texto = texto .. " " .. format(L["Se llenan seguido: una bolsa de %d casillas te da %d más."], op.casillas, op.casillas - (r.chica or 0))
+			otra = { texto = L["Tu siguiente bolsa"], alClic = Sg.Mostrar }
+		end
 	end
-	K.Aviso({ id = "bolsasLlenas", titulo = est.libres == 0 and L["Tus bolsas están llenas"] or L["Tus bolsas están casi llenas"],
-		texto = S.TextoCasi(est), icono = "ic-bolsas", tono = "aviso", duracion = 10, accion = accion })
+	-- 1.3.3: id «bolsasLlenas»: el único aviso de bolsas (si Lya está a la vista, lo dice ella).
+	K.Aviso({ id = "bolsasLlenas", titulo = est.libres == 0 and L["Tus bolsas están llenas"] or L["Tus bolsas se están llenando"],
+		texto = texto, icono = "ic-bolsas", tono = "aviso", duracion = 10, accion = accion,
+		acciones = otra and { otra } or nil })
+	S.avisos = (S.avisos or 0) + 1
 end
-
--- -> true si las bolsas están casi llenas (y el aviso normal no hace falta).
-local function revisarCasi(est, ahora)
-	if not M.Get("avisoCasiLleno") or not (est.total > 0 and est.libres <= S.CASI) then
-		if est.libres > 0 then avisoCero = false end
-		casiPendiente = false
-		return false
-	end
-	if est.libres > 0 then avisoCero = false end
-	-- En combate no se avisa: se mira otra vez al salir.
-	if M.EnCombate() then casiPendiente = true return true end
-	casiPendiente = false
-	local cero = est.libres == 0 and not avisoCero
-	if cero or ultimoCasi == 0 or ahora - ultimoCasi >= CADA_AVISO then
-		ultimoCasi, ultimoAviso = ahora, ahora
-		if est.libres == 0 then avisoCero = true end
-		avisarCasi(est)
-	end
-	return true
-end
-S.RevisarCasi = revisarCasi
 
 -- 1.3.3: al entrar al juego y tras /reload, lo de ahora es la base: bolsas
 -- que ya venían llenas no se avisan al entrar, solo cuando se llenan jugando.
@@ -482,8 +527,9 @@ local function tomarBase()
 	if not (total and total > 0) then return end
 	estabaLleno = libres <= M.Numero("avisoLibres", 0, 20)
 	avisoCero = libres == 0
-	casiPendiente = false
-	if libres <= S.CASI then ultimoCasi, ultimoAviso = GetTime and GetTime() or 0, GetTime and GetTime() or 0 end
+	avisoPendiente = false
+	libresAvisadas = estabaLleno and libres or nil
+	if estabaLleno then ultimoAviso = GetTime and GetTime() or 0 end
 	S.bases = (S.bases or 0) + 1
 end
 S.TomarBase = tomarBase
@@ -491,29 +537,39 @@ S.TomarBase = tomarBase
 local function revisar()
 	pendiente = false
 	if enBase() then return tomarBase() end
-	if not M.Get("avisoLleno") and not M.Get("avisoCasiLleno") then estabaLleno = false return end
+	if not M.Get("avisoLleno") then
+		estabaLleno, avisoPendiente = false, false
+		return
+	end
 	-- 1.3.2: primero lo barato (cuántas casillas libres). Lejos del umbral no
 	-- hay nada que avisar y el análisis completo (el consejo de Comercio de cada
 	-- objeto) no se hace aquí: la ventana y la página lo piden al dibujarse.
 	local libres, total = S.Espacio()
-	if total > 0 and libres > math.max(M.Numero("avisoLibres", 0, 20), S.CASI) then
+	if total > 0 and libres > M.Numero("avisoLibres", 0, 20) then
 		S.analisisSaltados = (S.analisisSaltados or 0) + 1
-		estabaLleno, avisoCero, casiPendiente = false, false, false
+		estabaLleno, avisoCero, avisoPendiente, libresAvisadas = false, false, false, nil
 		return
 	end
 	local est = S.Estado()
-	local ahora = GetTime and GetTime() or 0
-	if revisarCasi(est, ahora) then estabaLleno = est.lleno return end
-	if not M.Get("avisoLleno") then estabaLleno = false return end
-	if est.lleno and not estabaLleno then
-		-- En combate no se avisa: se mira otra vez al salir (PLAYER_REGEN_ENABLED).
-		if M.EnCombate() then return end
-		if ahora - ultimoAviso >= CADA_AVISO or ultimoAviso == 0 then
-			ultimoAviso = ahora
-			avisar(est)
-		end
+	if not est.lleno then
+		estabaLleno, avisoPendiente = false, false
+		return
 	end
-	estabaLleno = est.lleno
+	if est.libres > 0 then avisoCero = false end
+	local ahora = GetTime and GetTime() or 0
+	local cero = est.libres == 0 and not avisoCero
+	local cruza = not estabaLleno
+	local empeora = libresAvisadas ~= nil and est.libres < libresAvisadas and ahora - ultimoAviso >= CADA_AVISO
+	estabaLleno = true
+	if not (cero or cruza or empeora or avisoPendiente) then return end
+	-- En combate no se avisa: se mira otra vez al salir (PLAYER_REGEN_ENABLED).
+	if M.EnCombate() then avisoPendiente = true return end
+	avisoPendiente = false
+	if cero or ultimoAviso == 0 or ahora - ultimoAviso >= CADA_AVISO then
+		ultimoAviso, libresAvisadas = ahora, est.libres
+		if est.libres == 0 then avisoCero = true end
+		avisar(est)
+	end
 end
 
 local function programar(seg)
@@ -531,7 +587,7 @@ N.Evento("PLAYER_ENTERING_WORLD", function(_, inicial, recarga)
 		M.Luego(2, tomarBase)
 	end
 end)
-N.Evento("PLAYER_REGEN_ENABLED", function() if not estabaLleno or casiPendiente then programar(2) end end)
+N.Evento("PLAYER_REGEN_ENABLED", function() if not estabaLleno or avisoPendiente then programar(2) end end)
 N.Evento("MERCHANT_SHOW", function() comercianteAbierto = true programar(1.5) end)
 N.Evento("MERCHANT_CLOSED", function()
 	comercianteAbierto = false
@@ -540,7 +596,7 @@ end)
 N.Escuchar("ITEM_MARKS", function() programar(0.2) end)
 N.Escuchar("ALFA_COMERCIO", function() programar(2) end)
 N.Escuchar("SETTING_CHANGED", function(ruta)
-	if ruta == M.ID .. ".avisoLibres" or ruta == M.ID .. ".avisoLleno" or ruta == M.ID .. ".avisoCasiLleno" then
+	if ruta == M.ID .. ".avisoLibres" or ruta == M.ID .. ".avisoLleno" then
 		estabaLleno = false
 		programar(0.2)
 	end
@@ -550,3 +606,23 @@ N.Escuchar("SETTING_CHANGED", function(ruta)
 	if ruta == M.ID .. ".separarEpicos" or ruta == M.ID .. ".candadoAuto" then programar(0.2) end
 end)
 M.Escuchar("ITEM", function() S.Invalidar() end)
+
+---------------------------------------------------------------------------
+-- 1.5.7 (P1): para los demás módulos (el botón de Comodidades y Hoy nombran
+-- lo mismo que el aviso).
+--   AlfaBolsas.LoPrimero() -> { id, nombre, cantidad, casillas, valor, tirar, chatarra } | nil, accion
+--       accion: "vender" | "tirar" | "llevar"
+--   AlfaBolsas.TextoAviso() -> el texto del aviso (lo dice también el globo del botón)
+--   AlfaBolsas.Umbral() -> casillas libres a las que se avisa (bolsas.avisoLibres)
+---------------------------------------------------------------------------
+AlfaBolsas = type(rawget(_G, "AlfaBolsas")) == "table" and rawget(_G, "AlfaBolsas") or {}
+AlfaBolsas.LoPrimero = function(fresco)
+	if fresco then S.Invalidar() end
+	local g, que = S.LoPrimero()
+	if not g then return nil end
+	return { id = g.id, nombre = g.nombre, cantidad = g.cantidad, casillas = g.casillas, valor = g.valor,
+		tirar = g.tirar and true or false, chatarra = g.chatarra and true or false }, que
+end
+AlfaBolsas.TextoAviso = function() return textoAviso(S.Estado()) end
+AlfaBolsas.Umbral = function() return M.Numero("avisoLibres", 0, 20) end
+AlfaBolsas.Avisa = function() return M.Get("avisoLleno") and true or false end

@@ -14,8 +14,8 @@
 --                   llevan de un lugar del mundo a otro (no las entradas de
 --                   mazmorra: esas son de la página Mazmorras): "Portal a <zona>".
 --
--- Costo: las salidas se arman una sola vez, poco a poco (unos ms por cuadro,
--- fuera de combate), unos segundos después de entrar al juego y solo con la red
+-- Costo: las salidas se arman una sola vez, poco a poco (unos ms por cuadro, del cuadro de
+-- trabajo de fondo de todo Alfa: N.Tarea; fuera de combate), unos segundos después de entrar al juego y solo con la red
 -- a pie ya armada (la arma N.Viaje la primera vez que alguien pide un camino o
 -- al abrir el mapa de Alfa); se rehacen si cambia el tema. El mapa de Alfa solo
 -- crea marcos (reusados) para los pines que caen en la vista.
@@ -37,7 +37,7 @@ E.CAPA_SALIDAS, E.CAPA_PORTALES = CAPA_SALIDAS, CAPA_PORTALES
 local JUNTAR = 400      -- yardas: dos salidas de un mismo lado hacia la misma zona más cerca que esto son una
 local ADENTRO = 25      -- yardas: el pin queda así de adentro de su lado de la frontera
 local PASOS = 8         -- vueltas de la búsqueda de la frontera (la mitad del tramo cada vez)
-local PRESUPUESTO_MS = 3
+local PRESUPUESTO_MS = 3 -- (1.5.7, H3: y lo que deje el cuadro de todo Alfa, N.Tarea; 0,5 como mínimo)
 local CONTINENTES = { [0] = true, [1] = true }
 
 local salidas          -- lista de pines armada (nil: aún no)
@@ -186,27 +186,46 @@ local function pasoSalidas()
 	local g = b.red[1]
 	if type(g) ~= "table" then armando = nil return end
 	local t0 = reloj()
+	-- 1.5.7 (H3): el cuadro de trabajo de fondo es uno para todo Alfa (N.Tarea)
+	local Tr = N.Tarea
+	local limite = Tr and Tr.Limite and Tr.Limite(PRESUPUESTO_MS, 0.5) or PRESUPUESTO_MS
+	local tt = Tr and Tr.Abrir and Tr.Abrir()
 	while b.i <= #b.ids do
 		local a = b.ids[b.i]
-		b.i = b.i + 1
 		local c = g.c[a]
 		if CONTINENTES[c] then
-			for o in pairs(g.lados[a] or {}) do
-				if o > a and g.c[o] == c then
-					local za, zo = zonaDePunto(b, g, a), zonaDePunto(b, g, o)
-					if za and zo and za ~= zo then
-						local ax, ay, ox, oy = g.x[a], g.y[a], g.x[o], g.y[o]
-						local fx, fy = frontera(c, ax, ay, za, ox, oy)
-						local pax, pay = hacia(fx, fy, ax, ay, ADENTRO)
-						local pox, poy = hacia(fx, fy, ox, oy, ADENTRO)
-						agregar(b.lista, b.vistos, c, pax, pay, za, zo, pox, poy, b.Wm, b.Hm)
-						agregar(b.lista, b.vistos, c, pox, poy, zo, za, pax, pay, b.Wm, b.Hm)
-					end
+			-- (1.5.7, H3: las vecinas del punto en una lista, para cortar a la mitad de un punto y seguir en
+			-- el cuadro que viene: un punto con varias fronteras pasaba solo de 8 ms con un presupuesto de 3)
+			local vec = b.vec
+			if not vec then
+				vec = {}
+				for o in pairs(g.lados[a] or {}) do
+					if o > a and g.c[o] == c then vec[#vec + 1] = o end
 				end
+				table.sort(vec)
+				b.vec, b.j = vec, 1
 			end
+			while b.j <= #vec do
+				local o = vec[b.j]
+				b.j = b.j + 1
+				local za, zo = zonaDePunto(b, g, a), zonaDePunto(b, g, o)
+				if za and zo and za ~= zo then
+					local ax, ay, ox, oy = g.x[a], g.y[a], g.x[o], g.y[o]
+					local fx, fy = frontera(c, ax, ay, za, ox, oy)
+					local pax, pay = hacia(fx, fy, ax, ay, ADENTRO)
+					local pox, poy = hacia(fx, fy, ox, oy, ADENTRO)
+					agregar(b.lista, b.vistos, c, pax, pay, za, zo, pox, poy, b.Wm, b.Hm)
+					agregar(b.lista, b.vistos, c, pox, poy, zo, za, pax, pay, b.Wm, b.Hm)
+				end
+				if reloj() - t0 >= limite then break end
+			end
+			if b.j <= #vec then break end -- (se acabó el tiempo a la mitad de este punto)
+			b.vec = nil
 		end
-		if reloj() - t0 >= PRESUPUESTO_MS then break end
+		b.i = b.i + 1
+		if reloj() - t0 >= limite then break end
 	end
+	if Tr and Tr.Cerrar then Tr.Cerrar(tt) end
 	if b.i <= #b.ids then N.Despues(0, pasoSalidas) return end
 	salidas = b.lista
 	armando = nil

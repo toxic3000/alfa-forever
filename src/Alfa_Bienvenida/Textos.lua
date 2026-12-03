@@ -1485,6 +1485,15 @@ M.EN["Guías de nivel sin pasos imposibles ni viajes de más al empezar, con «P
 M.EN["Las mazmorras de Forever ya no salen vacías: Alfa aprende sus jefes y su botín mientras las juegas, y el consejo de cada jefe vuelve a salir."] = "Forever's dungeons are no longer empty: Alfa learns their bosses and loot as you play them, and each boss's tip shows up again."
 M.EN["Menos ruido: cada rincón se anuncia a lo más cada 30 minutos, Lya habla menos y mejor, y en la pelea solo suena lo que sirve."] = "Less noise: each spot is announced at most every 30 minutes, Lya talks less and better, and in a fight only what helps makes a sound."
 M.EN["Alfa más limpia: una sola venta de grises con «Recomprar», un solo «Reponer», una sola guía por oficio y Comodidades en una pantalla."] = "A tidier Alfa: one grey-selling with \"Buy back\", one \"Restock\", one guide per profession and Conveniences on a single screen."
+-- 1.5.7: las notas de la versión (coordinador)
+M.EN["Mazmorras a fondo"] = "Dungeons in depth"
+M.EN["Cada mazmorra con su plano: Forever no trae mapas por dentro, así que Alfa dibuja el suyo con los jefes numerados, el camino, los pisos y lo que suelta cada jefe."] = "Every dungeon with its own map: Forever has no inside maps, so Alfa draws its own with the bosses numbered, the path, the floors and what each boss drops."
+M.EN["La brújula lleva tu vuelta de verdad: los jefes de esta vuelta, tu tiempo, tu récord y tus misiones; y cada vuelta queda en «Tus vueltas», aunque salgas a la mitad."] = "The compass tracks your real run: this run's bosses, your time, your record and your quests; and every run is kept in \"Your runs\", even if you leave halfway."
+M.EN["Guías de nivel por caminos de verdad: usan barcos, zepelines y el tranvía, rodean mucho menos y el tiempo que dicen ya cuadra (unas 6 horas menos del 1 al 60)."] = "Leveling guides along real paths: they use boats, zeppelins and the tram, take far fewer detours, and the time they show now adds up (about 6 hours less from 1 to 60)."
+M.EN["Más ligera: el mapa a pie ya no da un tirón al cargarse, y el mapa y la Enciclopedia sueltan su memoria cuando los cierras."] = "Lighter: the walking map no longer hitches when it loads, and the map and the Encyclopedia free their memory when you close them."
+M.EN["Bolsas llenas con una sola voz y una sola experiencia por hora en todo Alfa; y nuevo: tu siguiente bolsa y tus armas, con quién te enseña la que te falta."] = "Full bags with one single voice and one single XP per hour across Alfa; and new: your next bag and your weapons, with who teaches you the one you're missing."
+M.EN["Nuevo: las historias de Forever, la fiesta de hoy, los retos del Legado, la meta de la manada y una sola pregunta para compartir con tu hermandad (nunca dónde estás)."] = "New: Forever's storylines, today's holiday, Legacy challenges, the pack's goal and one single question to share with your guild (never where you are)."
+M.EN["Para tus oficios y tu clase: especializaciones en tu guía, «¿Qué oficio elijo?», metas de reputación en Mis planes y lo que tu mascota puede aprender."] = "For your professions and class: specializations in your guide, \"Which profession should I pick?\", reputation goals in My plans and what your pet can learn."
 M.EN["Menos ruido: cada rincón se anuncia a lo más una vez cada 30 minutos, «Sigue la cadena» sale solo antes de la última misión y el anuncio grande ya no tapa tu flecha."] = "Less noise: each spot is announced at most once every 30 minutes, \"Follow the chain\" only shows before the last quest, and the big announcement no longer covers your arrow."
 M.EN["Lya habla menos y mejor: ya no repite el objetivo de cada misión, su aullido respeta tus sonidos y al subir de nivel ya no hablan dos a la vez."] = "Lya talks less and better: she no longer repeats each quest's objective, her howl respects your sound settings, and leveling up no longer brings two voices at once."
 M.EN["Hoy ya no se contradice: si tu guía no tiene un paso para ti, tu plan te propone recoger misiones; y los avisos dicen el nombre de cada objeto, nunca su número."] = "Today no longer contradicts itself: if your guide has no step for you, your plan suggests picking up quests; and alerts name each item, never its number."
@@ -1568,3 +1577,14 @@ M.EN["Mayús + arrastrar sigue moviendo lo de Alfa, y los avisos y anuncios se a
 M.EN["«Cerrar mis misiones»: las de «para después» vienen marcadas y un clic arma la ruta con ellas."] = "\"Close my quests\": the \"for later\" ones come checked and one click builds the route with them."
 M.EN["«Guíame» a un mineral o una hierba te deja elegir: cerca de ti, el lugar recomendado u otras zonas."] = "\"Guide me\" to an ore or herb lets you choose: near you, the recommended spot or other zones."
 M.EN["Lo que contesta un botón de Alfa sale en un aviso junto a la ventana, y /alfa raton dice qué hay bajo tu ratón."] = "What an Alfa button answers shows in an alert next to the window, and /alfa raton tells you what's under your mouse."
+
+-- 1.5.7 (plano): el panel del mapa de la mazmorra en el Escritorio, sin plano
+M.EN["Ver sus jefes"] = "See its bosses"
+
+-- 1.5.7 (jauria): la pregunta de la hermandad en el paso de La Jauría (el resumen)
+M.EN["Compartes con tu hermandad"] = "You share with your guild"
+M.EN["Tu hermandad solo ve tu versión"] = "Your guild only sees your version"
+
+-- 1.5.7 (bolsas): el minimapa de Alfa en la configuración (P8)
+M.EN["El minimapa de Alfa"] = "Alfa's minimap"
+M.EN["Cuadrado y con los botones de tus addons juntos en uno. Apagado: el minimapa redondo del juego, como siempre."] = "Square, with your addon buttons gathered into one. Off: the game's round minimap, as always."

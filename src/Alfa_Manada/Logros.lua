@@ -42,6 +42,17 @@
 -- posiciones.
 --   Lo.Ayudar(que) ; Lo.Peces() -> n ; Lo.Destacados() -> { { que, nombre, n, tu } }
 --   Lo.Metas() -> { { clave, n, meta, hecho } } ; Lo.RevisarMetas() -> festejadas
+--
+-- 1.5.7 (C10): la meta de la manada. «Esta semana, entre todos: 300 misiones
+-- (212)», con su barra en «La semana de la manada». Solo con lo que ya viaja
+-- (1S, la semana de quien la comparte): nada nuevo sale de tu juego. La meta se
+-- arma sola con las misiones que la manada entregó la semana pasada, +10 % (sin
+-- semana pasada: 25 por lobo que comparte); una vez puesta, en la semana no baja.
+-- Hace falta que tú y al menos otro lobo compartan su semana; si no, la tarjeta
+-- dice cuántos faltan. Al cumplirla, Lya lo festeja una vez (y cada quien ve
+-- cuánto aportó).
+--   Lo.MetaManada() -> { estado = "sinTi" | "faltan" | "activa" | "cumplida",
+--       meta, llevan, tuyas, lobos, faltanLobos, pasada } ; Lo.RevisarMetaManada() -> bool
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -192,6 +203,7 @@ M.Red.Oyentes.S = function(clave, remitente, _, f, canal)
 	v.s, v.nombre = s, U.Mostrar(remitente)
 	guardadas()[clave] = v
 	cambio()
+	N.Una("manada.metaManada", 3, function() pcall(Lo.RevisarMetaManada) end) -- 1.5.7 (C10)
 end
 
 local respondida = -math.huge
@@ -349,6 +361,91 @@ function Lo.TextoDestacados(sep)
 	local partes = {}
 	for _, x in ipairs(d) do partes[#partes + 1] = format(L["%s: %s (%d)"], x.titulo, x.nombre, x.n) end
 	return table.concat(partes, sep or "  \194\183  ")
+end
+
+---------------------------------------------------------------------------
+-- 1.5.7 (C10): la meta de la manada
+---------------------------------------------------------------------------
+Lo.META_MAS = 1.10       -- la semana pasada, +10 %
+Lo.META_POR_LOBO = 25    -- sin semana pasada: misiones por lobo que comparte
+Lo.META_MIN_LOBOS = 2    -- tú y al menos otro lobo
+
+-- (a la decena de arriba; 100 × 1,1 da 110,000…01 y no debe subir a 120)
+local function redondear(n) return math.max(10, math.ceil(math.floor(n + 0.5) / 10) * 10) end
+
+-- Lo que la manada lleva esta semana (y se recuerda para la que sigue).
+local function cuentaSemana(tot)
+	local d = N.Datos(ID)
+	local s = Lo.NumeroSemana()
+	local c = d.semanaCuenta
+	if type(c) == "table" and tonumber(c.s) and c.s ~= s then
+		-- Cambió la semana: la de antes queda como «la semana pasada» (si era la anterior).
+		d.semanaPasada = (c.s == s - 1 and (tonumber(c.misiones) or 0) > 0) and { s = c.s, misiones = c.misiones, lobos = c.lobos } or nil
+		c = nil
+	end
+	if type(c) ~= "table" then c = { s = s } d.semanaCuenta = c end
+	-- (lo más que se vio: si un lobo deja de compartir, lo suyo ya contó)
+	c.misiones = math.max(tonumber(c.misiones) or 0, tot.misiones or 0)
+	c.lobos = math.max(tonumber(c.lobos) or 0, tot.lobos or 0)
+	local p = d.semanaPasada
+	if type(p) == "table" and p.s ~= s - 1 then d.semanaPasada = nil p = nil end
+	return c, p
+end
+
+function Lo.MetaManada()
+	local _, tot = Lo.Manada("nombre")
+	local c, pasada = cuentaSemana(tot)
+	local mia = Lo.Semana()
+	local r = { lobos = tot.lobos, llevan = c.misiones, tuyas = tonumber(mia.misiones) or 0,
+		pasada = pasada and tonumber(pasada.misiones) or nil }
+	if not on("semanaCompartir") then r.estado = "sinTi" return r end
+	if tot.lobos < Lo.META_MIN_LOBOS then
+		r.estado, r.faltanLobos = "faltan", Lo.META_MIN_LOBOS - tot.lobos
+		return r
+	end
+	local d = N.Datos(ID)
+	local s = Lo.NumeroSemana()
+	local m = d.metaManada
+	if type(m) ~= "table" or m.s ~= s then m = { s = s } d.metaManada = m end
+	local base = r.pasada and redondear(r.pasada * Lo.META_MAS) or redondear(tot.lobos * Lo.META_POR_LOBO)
+	-- Una vez puesta, no baja en la semana (sin semana pasada, sube si llegan más lobos).
+	m.meta = math.max(tonumber(m.meta) or 0, r.pasada and (tonumber(m.meta) or base) or base)
+	r.meta = m.meta
+	r.estado = r.llevan >= r.meta and "cumplida" or "activa"
+	r.festejada = m.festejada and true or false
+	return r
+end
+
+-- «Esta semana, entre todos: 300 misiones (212)» | nil
+function Lo.TextoMeta(r)
+	r = r or Lo.MetaManada()
+	if r.estado == "activa" or r.estado == "cumplida" then
+		return format(L["Esta semana, entre todos: %d misiones (%d)"], r.meta, r.llevan)
+	end
+	return nil
+end
+
+-- Lya festeja (una vez por semana) cuando la manada cumple su meta. -> true si lo dijo
+function Lo.RevisarMetaManada()
+	if N.Get(ID, "semanaLogros") == false then return false end
+	local r = Lo.MetaManada()
+	if r.estado ~= "cumplida" or r.festejada then return false end
+	local m = N.Datos(ID).metaManada
+	if type(m) ~= "table" then return false end
+	m.festejada = true
+	local Lya = rawget(_G, "AlfaLya")
+	local dicho = false
+	if type(Lya) == "table" and type(Lya.FestejarMetaManada) == "function" then
+		local ok, v = pcall(Lya.FestejarMetaManada, r.meta, r.tuyas, r.lobos)
+		dicho = ok and (v == true or v == "espera")
+	end
+	if not dicho then
+		aviso({ titulo = L["¡La manada cumplió su meta de la semana!"],
+			texto = format(L["%d misiones entre %d lobos. Tú aportaste %d. ¡Auuu!"], r.llevan, r.lobos, r.tuyas),
+			lobo = "aullando", duracion = 12, detalle = true })
+	end
+	cambio()
+	return true
 end
 
 ---------------------------------------------------------------------------
@@ -550,6 +647,7 @@ N.AlConectar(function()
 	Lo.Semana()
 	M.Cada("manada.logros", 60, function()
 		pcall(Lo.RevisarMetas) -- 1.4.0: los peces llegan de Pesca: se mira cada minuto
+		pcall(Lo.RevisarMetaManada) -- 1.5.7 (C10)
 		if sucia then pcall(Lo.CompartirSemana, false) end
 		pcall(Lo.MandarPendientes) -- (1.3.1) por si salir de la instancia no lo mandó
 	end)

@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: |cff8be04eAlfa|r - Senderos (los Reinos del Este, parte 3 de 4)
+## Notes: El mapa a pie de Alfa en los Reinos del Este, parte 3 de 4: por dónde se camina, hecho con el terreno del juego.
+## Author: toxic3000 - La Jauria
+## Version: dev
+## X-License: GPL-3.0-only
+## Dependencies: Alfa
+## LoadOnDemand: 1
+## Category: Alfa
+## X-Mapa: 0
+## X-Parte: 3
+## X-Filas: 42-48
+
+Mapa0_3.lua

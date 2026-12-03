@@ -103,32 +103,68 @@ local function claveDe(fn)
   local i = debug.getinfo(fn, "S")
   return (i and i.short_src or "?") .. ":" .. tostring(i and i.linedefined or 0)
 end
-PERFIL_CLAVE = claveDe
+-- 1.5.7 (H6, medir bien): la clave de cada función se arma una sola vez y se
+-- guarda (claves débiles: no retiene a nadie). Antes se armaba DESPUÉS de tomar la
+-- marca de memoria (debug.getinfo y juntar textos): ~1,1 KB de basura del banco
+-- cobrada a cada llamada medida (2 MB por minuto a cualquier OnUpdate).
+local CLAVES = setmetatable({}, { __mode = "k" })
+local function claveGuardada(fn)
+  local k = CLAVES[fn]
+  if not k then k = claveDe(fn) CLAVES[fn] = k end
+  return k
+end
+PERFIL_CLAVE = claveGuardada
+-- (y «script clave», por script: OnUpdate, OnEvent...)
+local CLAVES_SCRIPT = {}
+local function claveScript(script, fn)
+  local t = CLAVES_SCRIPT[script]
+  if not t then t = setmetatable({}, { __mode = "k" }) CLAVES_SCRIPT[script] = t end
+  local k = t[fn]
+  if not k then k = script .. " " .. claveGuardada(fn) t[fn] = k end
+  return k
+end
+PERFIL_CLAVE_SCRIPT = claveScript
 PERFIL_KB = {}
 -- Memoria nueva (KB) desde PERFIL_MARCA(): con el recolector parado, es la
 -- basura que deja cada manejador (perfil.lua lo para).
 function PERFIL_MARCA() return collectgarbage("count") end
 function PERFIL_SUMAR(clave, dt, m0)
+  -- (1.5.7, H6: la memoria se lee antes de anotar: una clave nueva agranda las tablas del perfil,
+  -- y esa basura es del banco, no de quien se mide)
+  local kb = m0 and (collectgarbage("count") - m0)
   PERFIL_T[clave] = (PERFIL_T[clave] or 0) + dt
   PERFIL_N[clave] = (PERFIL_N[clave] or 0) + 1
-  if m0 then PERFIL_KB[clave] = (PERFIL_KB[clave] or 0) + (collectgarbage("count") - m0) end
+  if kb then PERFIL_KB[clave] = (PERFIL_KB[clave] or 0) + kb end
+end
+-- (1.5.7, H6) Medir una llamada y devolver lo suyo sin armar una tabla con sus resultados
+-- ({ fn(...) } por llamada era basura del banco cobrada al medido):
+--   return PERFIL_MEDIR(clave, fn, ...)
+local function cerrarMedida(clave, m0, t0, ...)
+  PERFIL_SUMAR(clave, PERFIL_RELOJ() - t0, m0)
+  return ...
+end
+function PERFIL_MEDIR(clave, fn, ...)
+  local m0, t0 = PERFIL_MARCA(), PERFIL_RELOJ()
+  return cerrarMedida(clave, m0, t0, fn(...))
 end
 local function correr(fn, self, script, ...)
   if not PERFIL_ON then return pcall(fn, self, ...) end
+  local clave = claveScript(script, fn) -- (1.5.7, H6: antes de la marca)
   local m0, t0 = PERFIL_MARCA(), clock()
   local ok, e = pcall(fn, self, ...)
   local dt = clock() - t0
-  PERFIL_SUMAR(script .. " " .. claveDe(fn), dt, m0)
+  PERFIL_SUMAR(clave, dt, m0)
   if script == "OnEvent" then local ev = ...; PERFIL_EV[ev] = (PERFIL_EV[ev] or 0) + dt end
   return ok, e
 end
+local SIN_GANCHOS = {} -- (1.5.7, H6: sin una tabla nueva por cada script disparado)
 local function fire(self, script, ...)
   local fn = self._scripts[script]
   if fn then
     local ok, e = correr(fn, self, script, ...)
     if not ok then BANCO_ERROR("script " .. script, e) end
   end
-  for _, h in ipairs(self._hooks[script] or {}) do
+  for _, h in ipairs(self._hooks[script] or SIN_GANCHOS) do
     local ok, e = correr(h, self, script, ...)
     if not ok then BANCO_ERROR("hook " .. script, e) end
   end

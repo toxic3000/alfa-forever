@@ -251,7 +251,8 @@ function Bo.AlBotin(msg)
 		if msg:match(p) then mio = true break end
 	end
 	if not mio then return end
-	local link = msg:match("(|c%x+|Hitem:.-|h.-|h|r)")
+	-- 1.5.7 (vuelta): N.Enlace lee también los de Forever (|cnIQ2:)
+	local link = N.Enlace and N.Enlace(msg) or msg:match("(|c%x+|Hitem:.-|h.-|h|r)")
 	if link then Bo.Revisar(link) end
 end
 

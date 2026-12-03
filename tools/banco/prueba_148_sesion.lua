@@ -30,7 +30,9 @@ local function ganar(n, bajaDescanso)
   if bajaDescanso then desc = math.max(0, desc - bajaDescanso) end
   FIRE_EVENT("PLAYER_XP_UPDATE", "player")
 end
-local function pasar(seg) T = T + seg S.AnotarMuestra() end
+-- 1.5.7 (P2): el ritmo lo mide N.Experiencia (la única cuenta de Alfa) con el reloj
+-- del juego: el tiempo pasa para los dos relojes.
+local function pasar(seg) T = T + seg NOW = NOW + seg S.AnotarMuestra() end
 local function cerca(a, b, tol) return type(a) == "number" and math.abs(a - b) <= (tol or 0.1) * b end
 
 PASO("la sesión empieza limpia", function()
@@ -42,6 +44,7 @@ PASO("la sesión empieza limpia", function()
   desc = 3000
   FIRE_EVENT("UPDATE_EXHAUSTION")
   S.OlvidarMedida()
+  if N.Experiencia then N.Experiencia.Reiniciar() end
   S.AnotarMuestra()
 end)
 
@@ -89,10 +92,15 @@ end)
 
 PASO("C36: ausente no baja el ritmo", function()
   local antes = S.Estado().ritmo
+  -- (1.5.7: ausente de verdad, para el reloj del juego también)
+  local afk = UnitIsAFK
+  UnitIsAFK = function() return true end
   T = T + 600
+  NOW = NOW + 600
   local a = S.Actual()
   a.parado = (a.parado or 0) + 600
   S.AnotarMuestra()
+  UnitIsAFK = afk
   REVISA(cerca(S.Estado().ritmo, antes, 0.02), "10 minutos ausente cambiaron el ritmo")
 end)
 

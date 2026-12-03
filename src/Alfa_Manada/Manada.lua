@@ -30,6 +30,10 @@
 --       una letra que nadie use (Red.lua: la lista); 1Y es de Alfa_Lya.
 --   AlfaManada.Tablon(), .Mentor(), .Botin()  (1.3.0) lo que hay: anuncios del
 --       tablón, tu mentor y tus aprendices, las sugerencias de regalo
+--   AlfaManada.CompartirHermandad(si, opts), .CompartesHermandad() -> "todo" |
+--       "parte" | "nada", .PreguntaHermandad()  (1.5.7, P4: Hermandad.lua) la
+--       pregunta única de la hermandad: clase y nivel, semana, logros y
+--       «¿Quién tiene…?» de un clic, con «Deshacer»; nunca la ubicación
 --   AlfaManada.MisionesDe(nombre)  (1.3.1) { [questID] = true } con las
 --       misiones que ese lobo dijo a la manada (1M, Juntos.lua), o nil si no
 --       se sabe (no compartes, cazarJuntos apagado, no lo dijo o hace más de
@@ -218,6 +222,7 @@ local function ayuda()
 		{ "/alfa manada seguir <nombre>", L["la flecha te lleva con esa persona"] },
 		{ "/alfa manada parar", L["deja de seguir"] },
 		{ "/alfa manada compartir sí|no", L["que la manada vea a tu personaje en el mapa"] },
+		{ "/alfa manada hermandad sí|no", L["tu clase y nivel, tu semana y tus logros a tu hermandad (nunca dónde estás)"] },
 		{ "/alfa manada estado", L["qué se envía y qué se recibe ahora"] },
 		{ "/alfa manada llamar", L["pide ayuda a los lobos de tu zona"] },
 		{ "/alfa plano", L["pásate al plano de un lobo de la manada"] },
@@ -313,6 +318,12 @@ N.Comando("manada", function(rest)
 		else
 			U.Decir(on("compartir") and L["La manada ya ve a tu personaje en el mapa del juego."] or L["La manada no ve a tu personaje en el mapa."])
 		end
+	elseif (cmd == "hermandad" or cmd == "guild") and M.Hermandad then
+		-- 1.5.7 (P4): la pregunta de la hermandad, también por comando.
+		local v = U.Plegar(arg)
+		if SI[v] then M.Hermandad.Compartir(true)
+		elseif NO[v] then M.Hermandad.Compartir(false)
+		else U.Decir(M.Hermandad.TextoEstado()) end
 	elseif cmd == "estado" or cmd == "status" then
 		estado()
 	elseif (cmd == "silenciar" or cmd == "mute" or cmd == "callar") and M.Callados then
@@ -514,6 +525,11 @@ N.AlConectar(function()
 				respuesta = L["En La Jauría, «Las guaridas de la manada» dice cuántos lobos hay en cada guarida de cada zona. En el mapa también sale."] },
 			{ id = "manada.calendario", icono = "ic-reloj", pregunta = L["¿Qué citas tiene la manada esta semana?"],
 				respuesta = L["En La Jauría, «El calendario de la manada» acomoda las citas de los próximos siete días."] },
+			-- 1.5.7 (P4, C10)
+			{ id = "manada.hermandad", icono = "ic-manada", pregunta = L["¿Qué comparto con mi hermandad?"],
+				respuesta = L["Con «Compartir con mi hermandad» en La Jauría, tu hermandad ve tu clase y nivel, tu semana y tus logros, y contestas «¿Quién tiene…?». Es un solo clic, con «Deshacer», y nunca dice dónde estás."] },
+			{ id = "manada.meta", icono = "ic-reloj", pregunta = L["¿Qué es la meta de la manada?"],
+				respuesta = L["Cuando tú y otro lobo comparten su semana, «La semana de la manada» pone una meta de misiones entre todos: lo de la semana pasada y un poquito más. Al cumplirla, aúllo por la manada."] },
 		}) do
 			p.modulo = ID
 			pcall(Lya.Ensenar, p)

@@ -84,5 +84,5 @@
  "Tu botín aquí": "你在这里的战利品",
  "Lo último: %s": "最近：%s",
  "Todavía no terminas %s: aquí saldrán tus vueltas.": "你还没打完%s：你的记录会显示在这里。",
- "La mazmorra para tu nivel; con un nombre, esa mazmorra (también: progreso, parami, listo, historial, ajustes)": "适合你等级的地下城；输入名字则打开该地下城（另有：progreso、parami、listo、historial、ajustes）"
+ "La mazmorra para tu nivel; con un nombre, esa mazmorra (también: progreso, parami, listo, historial, estado, reiniciar, ajustes)": "适合你等级的地下城；输入名字则打开该地下城（另有：progreso、parami、listo、historial、estado、reiniciar、ajustes）"
 }

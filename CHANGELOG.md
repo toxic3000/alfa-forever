@@ -1,5 +1,111 @@
 # Cambios de Alfa
 
+## 1.5.7 — Mazmorras a fondo (02/12/2026)
+
+Una versión para las mazmorras: WoW Forever no trae mapas por dentro, así que Alfa dibuja los suyos, y el seguimiento de cada vuelta ya cuenta lo que de verdad pasa. Además, guías que van por caminos de verdad, un Alfa más ligero, lo que había quedado pendiente y contenido nuevo para subir, tus oficios y la manada.
+
+**Español**
+
+*El mapa de la mazmorra*
+- **Alfa dibuja el plano de cada mazmorra.** WoW Forever no trae mapas por dentro, así que Alfa dibuja el suyo en las 26 clásicas: los jefes numerados en su lugar, el camino entre ellos, la entrada, el siguiente resaltado, los vencidos con su palomita y, si la mazmorra tiene partes arriba y abajo, sus niveles. Pasa el ratón por un jefe para su consejo y dale clic para ver lo que suelta.
+- **La brújula ya no inventa:** nunca más «¡Ya cayeron todos los jefes!» al entrar. Si Alfa aún no conoce a los jefes, te lo dice y cuenta los que llevas; si sabe hacia dónde, apunta y te dice si hay que subir o bajar.
+- **Tu vuelta en la brújula,** en una línea: cuánto llevas, tu récord y tus misiones de ahí; al pasar el ratón, sus jefes (los que cayeron y en qué intento) y tus misiones.
+- Nada promete un mapa que no hay: en una mazmorra sin plano, la M abre el mapa del juego y la tarjeta de entrada te ofrece ver sus jefes.
+- **Las entradas de mazmorras vuelven al mapa del mundo,** con su rango de niveles. Mayús+clic y la flecha te lleva.
+
+*Tu vuelta, contada de verdad*
+- Al repetir una mazmorra, la brújula, Hoy y la tarjeta de entrada cuentan desde cero, y la tarjeta te dice tu récord y qué vuelta es.
+- Toda vuelta queda guardada, aunque no llegues al último jefe: en la página de cada mazmorra, **«Tus vueltas»** con la fecha, el tiempo, cuántos jefes cayeron y tus caídas; y en cada jefe, cuántas veces lo venciste.
+- **El botín de Forever por fin se cuenta:** la tarjeta del final enseña tus objetos (antes contaba 1 de 15), Lya dice lo mejor que sacaste y el botín del grupo ya no se llena de cosas grises. «Tu daño» sale en la tarjeta.
+- Las mazmorras de Forever conocen sus jefes y su orden desde la primera visita, y esa primera vez ya tiene su tarjeta del final y su tiempo.
+- Al vencer a un jefe, Alfa reconoce el número que usa el juego: se acabaron los jefes de más en las Minas de la Muerte, Colmillo Oscuro y otras ocho mazmorras.
+- Menos ruido: una caída ante un jefe es un solo aviso, con lo que te tumbó, y las marcas del tanque salen una vez por vuelta (de 14 avisos a 7 en una vuelta de tanque). La línea del jefe dice algo útil o se calla, y «Para ti» no adelanta nombres de jefes por descubrir.
+
+*Guías de nivel por caminos de verdad*
+- Las guías se rearmaron con los caminos de verdad: ya no te mandan por encima de las montañas ni a nado (de Menethil a Forjaz, de Teldrassil a Costa Oscura) y cuentan con el tranvía, el zepelín y los barcos que toma la flecha.
+- Su «≈ X h» ya es el de verdad, y de 1 a 60 son unas 6 horas menos; los rodeos grandes bajan de 39 a 6 por ruta.
+- Si vas a media guía, sigue igual: lo que hiciste sale hecho y «Ponerte al día» aparta lo que ya no se puede.
+
+*Más ligera*
+- El mapa a pie de la flecha se carga por partes, solo la región donde andas: se acabó el saltito al entrar y al llegar a otro continente, con unos 3-4 MB menos de memoria.
+- La flecha ya no vuelve a buscar el mismo camino largo una y otra vez, y lo que Alfa hace por detrás (rutas, precios, el mapa) comparte un solo tiempo por cuadro: nada se amontona.
+- La Enciclopedia y el mapa de Alfa sueltan su memoria a los 5 minutos de cerrarlos y vuelven en un momento, con la ficha que tenías (unos 15 MB menos con todo cerrado).
+- El minimapa trabaja menos al caminar, y un mismo cofre ya no sale dos veces.
+- Sin saltitos al hacer clic: armar un plan de reputación, abrir «¿Qué oficio elijo?», abrir Rutas por primera vez y el asistente al terminar la intro ya no traban el juego.
+
+*Bolsas y comodidades*
+- **Las bolsas casi llenas hablan con una sola voz:** un aviso que nombra lo primero que puedes soltar (primero lo que el comerciante no compra), y el botón para hacer lugar tira eso mismo. Un solo umbral y 3 ajustes en vez de 5; lo que ya habías cambiado se respeta.
+- **Nuevo: «Tu siguiente bolsa»:** cuál te da más lugar por menos y dónde conseguirla.
+- **Una sola experiencia por hora en todo Alfa:** la barra, /alfa xp, Hoy y Rutas dicen lo mismo, y volar no te baja el ritmo.
+- **Nuevo: «Tus armas»** en tu ficha: tu habilidad con cada arma, un aviso si la de tu mano va baja y quién te enseña la que te falta, con «Llévame».
+- «Ponte esto» tiene un solo interruptor, y apagarlo lo apaga; una pieza a la que dijiste «Esta no» no vuelve.
+- Pistas de los gestos, pocas veces y sin estorbar: Alt+clic compra una pila, Mayús al hablar con el comerciante no vende, Alt+clic derecho pone el candado.
+
+*La Jauría y Forever*
+- **Una sola pregunta para tu hermandad:** «¿Compartes con tu hermandad tu clase, nivel, semana y logros?». Un clic, con «Deshacer», y nunca dónde estás. Cada sección dice cuántos lobos comparten o se pliega.
+- **La meta de la manada** de la semana, con su barra; Lya aúlla cuando se cumple.
+- **Las historias de Forever** en Hoy: la que llevas, lo que te falta y «Llévame» (todas en /alfa historias).
+- **Los retos del Legado en tu camino** y **la fiesta de hoy,** con sus misiones a tu nivel.
+
+*Oficios y tu clase*
+- Tu oficio te avisa cuándo elegir **especialización** (Herrería 200, Peletería 225, Ingeniería 200): qué abre cada una y quién da su misión.
+- **«¿Qué oficio elijo?»** para quien empieza: las parejas de oficios que se ayudan, lo que ganarías en tu reino y lo que le sirve a tu clase.
+- **Metas de reputación en Mis planes:** «Bastión Fauces de Madera hasta Amistoso» arma solo sus misiones y a quién cazar.
+- Cazadores: **«Lo que tu mascota puede aprender»,** qué bestia de tu nivel domar para cada habilidad, con «Llévame».
+- Botones que no respondían ahora responden («‹ Otra cosa», «Reactivar todos», «Volver a Combate», «Centrar en mí» y más), y la guía de Pesca cuenta bien los cebos de 5 minutos.
+
+**English**
+
+A version for dungeons: WoW Forever has no inside maps, so Alfa draws its own, and each run is now tracked as it really happens. Plus guides along real paths, a lighter Alfa, the pending fixes and new content for leveling, your professions and the pack.
+
+*The dungeon map*
+- **Alfa draws the map of each dungeon.** WoW Forever doesn't ship maps for its dungeons, so Alfa draws its own for the 26 classic ones: the bosses numbered in their spots, the path between them, the entrance, the next one highlighted, the defeated ones checked off and, when the dungeon has upper and lower parts, its levels. Hover a boss for its tip and click it to see what it drops.
+- **The compass no longer makes things up:** no more "All bosses are down!" when you walk in. If Alfa doesn't know the bosses yet, it says so and counts the ones you've beaten; when it knows the way, it points there and tells you whether to go up or down.
+- **Your run on the compass,** in one line: your time, your record and your quests there; hover it for its bosses (which are down and on which attempt) and your quests.
+- Nothing promises a map that isn't there: in a dungeon without one, M opens the game's map and the entry card offers its bosses instead.
+- **Dungeon entrances are back on the world map,** with their level range. Shift+click and the arrow takes you there.
+
+*Your run, counted for real*
+- When you run a dungeon again, the compass, Today and the entry card count from zero, and the card shows your record and which run this is.
+- Every run is saved, even if you don't reach the last boss: each dungeon's page has **"Your runs"** with the date, time, bosses down and your deaths; and each boss shows how many times you beat it.
+- **Forever loot is finally counted:** the end card shows your items (it used to count 1 of 15), Lya mentions your best drop and the group loot no longer fills up with grey items. "Your damage" shows on the card.
+- Forever dungeons know their bosses and their order from your first visit, and that first run now gets its end card and its time.
+- When you defeat a boss, Alfa understands the number the game uses: no more extra bosses in The Deadmines, Shadowfang Keep and eight more dungeons.
+- Less noise: a wipe on a boss is a single notice, with what took you down, and the tank's marks show once per run (from 14 notices to 7 in a tank run). The boss line says something useful or stays quiet, and "For you" doesn't spoil bosses you haven't discovered yet.
+
+*Leveling guides along real paths*
+- The guides were rebuilt around the real walking paths: no more trips straight over mountains or across the sea (Menethil to Ironforge, Teldrassil to Darkshore), and they plan with the tram, the zeppelin and the boats the arrow uses.
+- Their "≈ X h" now matches reality, and 1 to 60 takes about 6 hours less; big detours drop from 39 to 6 per route.
+- If you're midway through a guide, nothing breaks: what you did shows as done and "Catch up" sets aside what no longer fits.
+
+*Lighter*
+- The arrow's walking map loads in parts, only the region you're in: no more hitch when you log in or reach another continent, with about 3-4 MB less memory.
+- The arrow no longer searches the same long path over and over, and Alfa's background work (routes, prices, the map) shares a single time budget per frame: nothing piles up.
+- The Encyclopedia and Alfa's map free their memory 5 minutes after you close them and come back in a moment, with the entry you had open (about 15 MB less with everything closed).
+- The minimap works less while you walk, and the same chest no longer shows up twice.
+- No hitches on click: building a reputation plan, opening "Which profession should I pick?", opening Routes for the first time and the setup assistant after the intro no longer stall the game.
+
+*Bags and conveniences*
+- **Nearly full bags speak with one voice:** one notice names the first thing you can let go of (starting with what vendors won't buy), and the make-room button destroys that same item. One threshold and 3 settings instead of 5; what you had already changed is kept.
+- **New: "Your next bag":** which one gives you more room for less and where to get it.
+- **One experience per hour across Alfa:** the info bar, /alfa xp, Today and Routes say the same, and flying no longer drags your pace down.
+- **New: "Your weapons"** on your character sheet: your skill with each weapon, a heads-up if the one in your hand is low, and who teaches the one you're missing, with "Take me there".
+- "Wear this" has a single switch, and turning it off turns it off; a piece you said "Not this one" to doesn't come back.
+- Gesture hints, just a few times and out of the way: Alt+click buys a full stack, Shift while talking to a vendor skips selling, Alt+right-click locks an item.
+
+*La Jauría and Forever*
+- **One single question for your guild:** "Share your class, level, week and achievements with your guild?". One click, with "Undo", and never where you are. Each section says how many wolves share, or folds away.
+- **The pack's weekly goal,** with its bar; Lya howls when you reach it.
+- **Forever's storylines** in Today: the one you're on, what's left and "Take me there" (all of them in /alfa historias).
+- **Legacy challenges on your way** and **today's holiday,** with its quests at your level.
+
+*Professions and your class*
+- Your profession tells you when to pick a **specialization** (Blacksmithing 200, Leatherworking 225, Engineering 200): what each one unlocks and who gives its quest.
+- **"Which profession should I pick?"** for beginners: the profession pairs that help each other, what you'd earn on your realm and what suits your class.
+- **Reputation goals in My plans:** "Timbermaw Hold to Friendly" builds its quests and what to hunt on its own.
+- Hunters: **"What your pet can learn",** which beast of your level to tame for each ability, with "Take me there".
+- Buttons that didn't respond now do ("‹ Something else", "Turn all back on", "Back to Combat", "Center on me" and more), and the Fishing guide counts 5-minute lures correctly.
+
 ## 1.5.6 — Se nota al entrar (02/12/2026)
 
 Una versión hecha para que la sientas desde que entras: sin congelones de primera vez, con menos ruido, con guías de nivel que no te mandan a lo imposible, con las mazmorras de Forever aprendidas al jugarlas y con un Alfa más limpio, donde cada cosa se hace de una sola forma. Salió de un análisis a fondo de toda la 1.5.5, con cifras medidas antes y después.

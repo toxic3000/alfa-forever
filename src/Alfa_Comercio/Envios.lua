@@ -491,7 +491,9 @@ function En.Comando(arg)
 	arg = tostring(arg or "")
 	local palabras = {}
 	-- Los enlaces de objeto llevan espacios: cada uno es una palabra.
-	arg = arg:gsub("(|c%x+|Hitem:.-|h.-|h|r)", function(link) palabras[#palabras + 1] = link return " " end)
+	-- 1.5.7 (vuelta): N.CambiarEnlaces lee también los de Forever (|cnIQ2:)
+	local function aparte(link) palabras[#palabras + 1] = link return " " end
+	if N.CambiarEnlaces then arg = N.CambiarEnlaces(arg, aparte) else arg = arg:gsub("(|c%x+|Hitem:.-|h.-|h|r)", aparte) end
 	local sueltas = {}
 	for w in arg:gmatch("%S+") do sueltas[#sueltas + 1] = w end
 	local nombre = normal(sueltas[1])

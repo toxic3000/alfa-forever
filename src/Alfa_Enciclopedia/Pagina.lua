@@ -172,6 +172,19 @@ local function contar(tipo)
 	return n > 0 and n or nil
 end
 
+-- 1.5.7 (oficios, P5): una tarjeta de lo que la ventana ya enseña la cierra
+-- (alterna, como «Bolsas» y «Banco» de «Tus personajes»): antes el clic volvía a
+-- abrir lo mismo y no pasaba nada que se viera.
+local function yaAbierta(kind, id)
+	if not (V.Visible and V.Visible()) then return false end
+	local a = type(V.est) == "table" and V.est.actual or nil
+	return type(a) == "table" and a.kind == kind and tostring(a.id) == tostring(id)
+end
+M.YaAbiertaEnciclopedia = yaAbierta
+local function abrirOCerrar(kind, id)
+	if yaAbierta(kind, id) then V.Cerrar() else V.Abrir({ kind = kind, id = id }) end
+end
+
 local function opciones()
 	local out = {}
 	for _, t in ipairs(M.TIPOS) do
@@ -190,12 +203,12 @@ local function opciones()
 	-- Las guías.
 	out[#out + 1] = { icono = "ic-huella", titulo = L["Mi primera montura"],
 		texto = L["Qué necesitas a tu nivel: la equitación, el oro, a quién ir y tu montura de clase."],
-		alClic = function() V.Abrir({ kind = "guia", id = "montura" }) end }
+		alClic = function() abrirOCerrar("guia", "montura") end }
 	local disp = M.Legado and M.Legado.Resumen()
 	out[#out + 1] = { icono = "ic-nivel", titulo = L["Puntos del legado"],
 		texto = L["Qué son, cómo se gana cada uno, en qué se gastan y cuántos tienes."],
 		insignias = disp and disp > 0 and { { format(L["%d para gastar"], disp), "exito" } } or nil,
-		alClic = function() V.Abrir({ kind = "guia", id = "legado" }) end }
+		alClic = function() abrirOCerrar("guia", "legado") end }
 	return out
 end
 
@@ -221,7 +234,7 @@ local function recientes(padre)
 				local nombre = M.DatosListos() and M.NombreSiSe(r.k, r.id) or nil
 				datos[#datos + 1] = { variante = "compacta", icono = ICONO[r.k] or "ic-enciclopedia",
 					titulo = nombre or r.nombre or tostring(r.id), texto = CLASE[r.k],
-					alClic = function() V.Abrir({ kind = r.k, id = r.id }) end }
+					alClic = function() abrirOCerrar(r.k, r.id) end }
 				if nombre then r.nombre = nombre end
 			end
 		end

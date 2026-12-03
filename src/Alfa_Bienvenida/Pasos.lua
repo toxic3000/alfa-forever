@@ -120,6 +120,12 @@ function M.PantallasDeAjustes()
 			texto = "El estilo que elegiste también puede vestir el chat, el minimapa, las barras de abajo y el mapa. Se apaga cuando quieras y todo vuelve a como estaba.",
 			grupos = {
 				{ titulo = "Interfaz del juego", filas = {
+					-- 1.5.7 (P8): el minimapa de Alfa (cuadrado, con los botones de tus
+					-- addons juntos) viene prendido de fábrica y cambiaba sin preguntar.
+					-- Ahora se ve y se puede apagar aquí; la fábrica no cambia.
+					{ id = "minimapa", clave = "comodidades.minimapa", titulo = "El minimapa de Alfa",
+						texto = "Cuadrado y con los botones de tus addons juntos en uno. Apagado: el minimapa redondo del juego, como siempre.",
+						existe = function() return hay("comodidades") and existe("comodidades.minimapa") end },
 					{ id = "estiloChat", clave = "comodidades.chat", titulo = "El chat",
 						texto = "Fondo, pestañas y caja de escribir con tu estilo.",
 						existe = function() return hay("comodidades") and existe("comodidades.chat") end },
@@ -372,6 +378,43 @@ N.Migracion(3, function(db, o)
 	if s.bienvenida.modo == nil then s.bienvenida.modo = "completo" end
 end)
 
+-- 1.5.7 (P1, P3): las bolsas casi llenas con una sola voz y «Ponte esto» con un
+-- solo interruptor. Se van qol.bagsLow (el umbral del botón para hacer lugar),
+-- bolsas.avisoCasiLleno (el segundo aviso, con 2 libres) y bolsas.ponteEsto (el
+-- segundo interruptor de «Ponte esto»). Lo que cada quien ya había cambiado se
+-- respeta:
+--   * cambió qol.bagsLow y dejó avisoLibres de fábrica: avisoLibres = bagsLow
+--     (entre 1 y 10, lo que deja el deslizador);
+--   * apagó bolsas.ponteEsto: qol.wearOffer = false (lo apagado sigue apagado);
+--   * apagó avisoCasiLleno con el aviso prendido: nada (el de 0 libres sigue
+--     siendo uno solo).
+-- Lo guardado de los tres que se van se borra (ya nadie lo lee).
+function M.Migracion12(db)
+	local s = type(db) == "table" and type(db.settings) == "table" and db.settings or nil
+	if not s then return end
+	local q = type(s.qol) == "table" and s.qol or nil
+	local b = type(s.bolsas) == "table" and s.bolsas or nil
+	local bajo = q and tonumber(q.bagsLow)
+	if bajo and (b == nil or b.avisoLibres == nil) then
+		bajo = math.max(1, math.min(10, math.floor(bajo + 0.5)))
+		if bajo ~= 4 then
+			if not b then b = {} s.bolsas = b end
+			b.avisoLibres = bajo
+		end
+	end
+	if b and b.ponteEsto == false then
+		if not q then q = {} s.qol = q end
+		q.wearOffer = false
+	end
+	if q then q.bagsLow = nil end
+	if b then
+		b.avisoCasiLleno, b.ponteEsto = nil, nil
+		if next(b) == nil then s.bolsas = nil end
+	end
+	if q and next(q) == nil then s.qol = nil end
+end
+N.Migracion(12, function(db) M.Migracion12(db) end)
+
 -- { valor, texto, icono, titulo, explica }: el desplegable de Ajustes y las tarjetas del asistente.
 M.MODOS = {
 	{ valor = "sencillo", icono = "ic-huella", titulo = "Alfa sencillo", sobre = "Para empezar",
@@ -419,6 +462,7 @@ M.EXTRAS = {
 	{ "chatGrupo", "ic-manada" },
 	{ "rotacion", "ic-nivel" }, { "curar", "ic-curacion" }, { "avisos", "ic-alerta" }, { "resaltar", "ic-misiones" },
 	{ "recoleccion", "ic-recoleccion" }, { "terreno", "ic-mapa" }, { "paisaje", "ic-mundo" },
+	{ "minimapa", "ic-mapa" }, -- 1.5.7 (P8)
 	{ "estiloChat", "ic-conexiones" }, { "estiloMinimapa", "ic-cerca" }, { "estiloBarras", "ic-rejilla" },
 	{ "bando", "ic-apariencia" }, -- 1.4.0 (67)
 }

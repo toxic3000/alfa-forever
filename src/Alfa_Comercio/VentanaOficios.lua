@@ -294,6 +294,42 @@ local function tarjetasFaltan(linea)
 end
 
 -- 1.3.8: las recetas de vendedor que te faltan, cerca de ti (RecetasZona.lua).
+-- 1.5.7 (oficios, C4): tu especialización (Herrería 200, Peletería 225, Ingeniería 200).
+-- Cerca del rango o ya en él: una tarjeta por especialización con lo que abre y «Guíame»
+-- (a quien da su misión); con una ya elegida, solo esa. -> título, tarjetas
+local function tarjetasEspecialidad(linea)
+	local AR = rawget(_G, "AlfaRuta")
+	if not (type(AR) == "table" and type(AR.Especialidad) == "function") then return nil, {} end
+	local ok, info = pcall(AR.Especialidad, linea)
+	if not (ok and type(info) == "table") then return nil, {} end
+	local texto = function(op) return type(AR.TextoEspecialidad) == "function" and AR.TextoEspecialidad(op) or "" end
+	if info.elegida then
+		local op = info.elegida
+		return L["Tu especialización"], { { icono = "ic-oficios", tono = "exito", sobre = L["Tu especialización"],
+			titulo = op.nombre, texto = texto(op), lineas = 3 } }
+	end
+	if not (info.puede or info.cerca) then return nil, {} end
+	local nombres = type(AR.NombresEspecialidad) == "function" and AR.NombresEspecialidad(info) or ""
+	local titulo = info.puede and format(L["Es hora de elegir: %s"], nombres)
+		or format(L["A los %d puntos eliges: %s"], info.rango, nombres)
+	local out = {}
+	for _, op in ipairs(info.opciones) do
+		local clave = op.clave
+		local t = texto(op)
+		if op.enRegistro then t = t .. " " .. L["Ya tomaste su misión."] end
+		out[#out + 1] = { icono = "ic-oficios", tono = info.puede and "acento" or "neutro", titulo = op.nombre, texto = t, lineas = 3,
+			accion = op.mision and { texto = L["Guíame"], icono = "ic-flecha", alClic = function()
+				if not AR.IrEspecialidad(linea, clave) then
+					N.Imprimir(L["No pude poner la flecha a su misión ahora. Prueba en un momento."])
+				end
+			end } or nil }
+	end
+	out[#out + 1] = { icono = "ic-info", tono = "aviso", titulo = L["Una decisión para siempre"], lineas = 4,
+		texto = format(L["Se elige con una misión desde %d de habilidad y nivel %d. El juego no te deja cambiarla sin olvidar el oficio (y sus recetas): mira bien qué piezas te sirven."], info.rango, info.nivel) }
+	return titulo, out
+end
+VO.Especialidad = tarjetasEspecialidad
+
 local function tarjetasRecetas(linea)
 	local Rz = M.RecetasZona
 	if not Rz then return {}, nil end
@@ -342,6 +378,12 @@ local function llenar()
 		dPaso.accion, dPaso.secundaria = guia, nil
 	end
 	ui.paso:Set(dPaso)
+	-- 1.5.7 (oficios, C4): tu especialización, justo bajo tu siguiente paso.
+	local tEsp, esp = tarjetasEspecialidad(actual)
+	ui.secEsp:Set(tEsp or "")
+	ui.esp:Llenar(esp)
+	K.Mostrar(ui.secEsp, tEsp ~= nil)
+	K.Mostrar(ui.esp, tEsp ~= nil)
 	-- 1.3.9: lo que ya puedes fabricar (primero) y lo más barato para subir.
 	local ya = tarjetasYaPuedes(actual)
 	ui.secYa:Set(L["Ya puedes fabricar y ganar"], { cuenta = #ya > 0 and #ya or nil })
@@ -414,6 +456,8 @@ local function armar()
 		acomodar()
 	end }))
 	ui.paso = p:Agregar(K.Tarjeta(p, { variante = "accion" }), { espacio = ESP.l })
+	ui.secEsp = p:Agregar(K.Seccion(p, ""), { espacio = ESP.l }) -- 1.5.7 (oficios, C4)
+	ui.esp = p:Agregar(K.Rejilla(p, { min = 240, gap = ESP.s }), { espacio = ESP.m })
 	ui.barata = p:Agregar(K.Tarjeta(p, { variante = "normal" }), { espacio = ESP.m })
 	ui.secYa = p:Agregar(K.Seccion(p, ""), { espacio = ESP.l })
 	ui.ya = p:Agregar(K.Rejilla(p, { min = 300, gap = ESP.s, variante = "compacta" }), { espacio = ESP.m })

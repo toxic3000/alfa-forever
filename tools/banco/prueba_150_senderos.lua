@@ -11,6 +11,8 @@
 --      cruza la bahía: más largo que la recta, nunca el doble; la flecha apunta a su primer
 --      punto, no derecho a la meta.
 --   2. Solo se carga el paquete del continente de la ruta (Kalimdor no, estando en el Este).
+--      (1.5.7: cada continente va en franjas, una por paquete: solo las de ese continente que la
+--      ruta pide, cada una una vez)
 --   3. Aldea Pezuña de Sangre → Cima del Trueno (Kalimdor): sube por el elevador (los
 --      elevadores no están en el terreno: Alfa los une con su lista de Alfa_Viajes).
 --   4. Forjaz con la altura del destino: llega al piso de la ciudad (z 501), no a la cima de la
@@ -114,9 +116,17 @@ end)
 
 PASO("2. Solo el paquete del continente donde estás, una vez", function()
   REVISA(V.SenderosListos(0), "no cargó Alfa_Senderos_Este")
-  REVISA(not alEntrar.Alfa_Senderos_Este, "al entrar (en Kalimdor) ya cargó el paquete de los Reinos del Este")
-  REVISA((cargados.Alfa_Senderos_Este or 0) == 1 and (cargados.Alfa_Senderos_Kalimdor or 0) <= 1,
-    format("un paquete se pidió más de una vez: Este %d, Kalimdor %d", cargados.Alfa_Senderos_Este or 0, cargados.Alfa_Senderos_Kalimdor or 0))
+  -- (1.5.7: en franjas: ninguna del Este al entrar en Kalimdor; cada franja, una vez)
+  local este, mas = 0, {}
+  for n, veces in pairs(cargados) do
+    if n:find("^Alfa_Senderos_Este") then
+      este = este + 1
+      REVISA(not alEntrar[n], "al entrar (en Kalimdor) ya cargó el paquete de los Reinos del Este: " .. n)
+    end
+    if veces > 1 then mas[#mas + 1] = n .. " " .. veces end
+  end
+  REVISA(este >= 1, "la ruta por los Humedales no cargó ninguna franja del Este")
+  REVISA(#mas == 0, "un paquete se pidió más de una vez: " .. table.concat(mas, ", "))
 end)
 
 PASO("3. Aldea Pezuña de Sangre → Cima del Trueno: por el elevador", function()

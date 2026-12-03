@@ -32,13 +32,16 @@ local avisadas = {} -- key -> true (esta sesión)
 
 local function activo() return N.Get(ID, "paraMi") ~= false end
 
-function Pm.Lista(key)
+-- conOcultos (1.5.7, P9): también los jefes que aún no descubres en modo historia (sin su nombre:
+-- oculto = true), para contar lo que hay para ti sin adelantar quién lo suelta.
+function Pm.Lista(key, conOcultos)
 	local out = {}
 	if type(key) ~= "string" then return out end
 	local ok, jefes = pcall(D.Jefes, key)
 	if not ok or type(jefes) ~= "table" then return out end
 	for _, jf in ipairs(jefes) do
-		if D.Descubierto(key, jf) then
+		local desc = D.Descubierto(key, jf)
+		if desc or conOcultos then
 			local bien, principal = pcall(D.BotinDe, key, jf)
 			local objetos = {}
 			for _, e in ipairs(bien and principal or {}) do
@@ -55,7 +58,7 @@ function Pm.Lista(key)
 				table.sort(objetos, function(a, b) if a.mejora ~= b.mejora then return a.mejora end return (a.chance or 0) > (b.chance or 0) end)
 				-- (1.5.0: el nombre llega del globo del juego; mientras, «Jefe N», nunca «?»)
 				local nombre = type(jf.nombre) == "string" and jf.nombre or format(L["Jefe %d"], tonumber(jf.orden) or (#out + 1))
-				out[#out + 1] = { jefe = jf, nombre = nombre, objetos = objetos }
+				out[#out + 1] = { jefe = jf, nombre = (desc and nombre) or nil, oculto = not desc or nil, objetos = objetos }
 			end
 		end
 	end
@@ -71,18 +74,32 @@ local function cuenta(lista)
 end
 Pm.Cuenta = cuenta
 
+-- 1.5.7 (P9): en modo historia también cuentan los jefes por descubrir, sin su nombre:
+-- «2 mejoras para ti de jefes por descubrir» (antes, la primera vez, cuando más sirve, nada).
 function Pm.Resumen(key)
-	local lista = Pm.Lista(key)
+	local lista = Pm.Lista(key, true)
 	local ya, luego = cuenta(lista)
 	if ya + luego == 0 then return nil end
-	local nombres = {}
-	for i = 1, min(3, #lista) do nombres[#nombres + 1] = lista[i].nombre end
-	local de = table.concat(nombres, ", ")
-	if #lista > 3 then de = de .. " " .. format(L["y %d más"], #lista - 3) end
-	if ya > 0 then
-		return format(L["%s para ti, de %s."], N.Plural(ya, L["%d mejora"], L["%d mejoras"]), de)
+	local nombres, ocultos = {}, false
+	local conNombre = 0
+	for _, j in ipairs(lista) do
+		if j.oculto then ocultos = true
+		else
+			conNombre = conNombre + 1
+			if #nombres < 3 then nombres[#nombres + 1] = j.nombre end
+		end
 	end
-	return format(L["%s para dentro de unos niveles, de %s."], N.Plural(luego, L["%d mejora"], L["%d mejoras"]), de)
+	local cuantas = ya > 0 and N.Plural(ya, L["%d mejora"], L["%d mejoras"]) or N.Plural(luego, L["%d mejora"], L["%d mejoras"])
+	if #nombres == 0 then
+		return format(ya > 0 and L["%s para ti de jefes por descubrir."] or L["%s para dentro de unos niveles, de jefes por descubrir."], cuantas)
+	end
+	local de = table.concat(nombres, ", ")
+	if conNombre > 3 then de = de .. " " .. format(L["y %d más"], conNombre - 3) end
+	if ocultos then de = format(L["%s y de jefes por descubrir"], de) end
+	if ya > 0 then
+		return format(L["%s para ti, de %s."], cuantas, de)
+	end
+	return format(L["%s para dentro de unos niveles, de %s."], cuantas, de)
 end
 
 -- Lo que te sirve de un jefe (por su nombre o su id de PNJ).

@@ -746,9 +746,10 @@ function Pz.MapaJefes(padre)
 			c.Medalla.alfaDatos = d
 			c.Ic:SetShown(d.vencido == true)
 			c.Num:SetShown(not d.vencido)
-			c.Num:SetText(d.oculto and "?" or tostring(d.n or i))
+			-- 1.5.7 (H9): el número siempre (es lo que más sirve); en modo historia se esconde el nombre.
+			c.Num:SetText(tostring(d.n or i))
 			K.ColorTexto(c.Num, d.siguiente and "acento" or "texto")
-			K.Escribir(c.Nombre, d.nombre or "")
+			K.Escribir(c.Nombre, d.oculto and "?" or (d.nombre or ""))
 			K.ColorTexto(c.Nombre, d.vencido and "exito" or (d.siguiente and "texto" or (d.oculto and "textoTenue" or "textoSuave")))
 			local estado = d.vencido and L["Vencido"] or (d.siguiente and L["Sigue"] or nil)
 			K.ConInfo(c, d.nombre, estado)

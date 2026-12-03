@@ -364,7 +364,15 @@ end
 --   N.Tarea.Sigue(t0) -> bool       ¿queda tiempo en este cuadro? (entre todos)
 --   N.Tarea.Cerrar(t0)              al terminar el pedazo (anota lo gastado)
 --   N.Tarea.Queda() -> ms           lo que queda del cuadro (antes de abrir)
+--   N.Tarea.Limite(propio, minimo) -> ms   1.5.7 (H3): los ms de un pedazo que corre de una vez
+--                                   (una corrutina que mira su propio reloj): lo que queda del
+--                                   cuadro, hasta `propio`, y nunca menos de `minimo` (para que
+--                                   nadie se quede sin avanzar)
 --   N.Tarea.TOPE = 8                ms por cuadro entre todos (la mitad en modo ligero)
+-- 1.5.7 (H3): todo el trabajo de fondo de Alfa pasa por aquí (antes seis repartidores con su propio
+-- presupuesto se sumaban: hasta 25 ms en un cuadro): Rutas (Tareas.lua), la flecha (Senderos.lua),
+-- Comercio (Precios.lua), las entradas del mapa (Entradas.lua), la red a pie (Viaje/Datos.lua) y la
+-- ruta de recolección (Recoleccion/Ruta.lua), además de los de antes.
 --   N.Tarea.Medidas() -> { cuadros, ms, max, pedazos }   (para el banco y /alfa rendimiento)
 -- Para que nadie se quede sin avanzar, cada pedazo hace siempre al menos UNA
 -- cosa aunque el cuadro ya esté gastado (Sigue se pregunta después de hacerla).
@@ -406,6 +414,12 @@ do
 	function T.Queda()
 		alDia()
 		return math.max(0, tope() - gastado)
+	end
+	function T.Limite(propio, minimo)
+		local q = T.Queda()
+		if propio and q > propio then q = propio end
+		if minimo and q < minimo then q = minimo end
+		return q
 	end
 	function T.Medidas()
 		return { cuadros = medidas.cuadros, ms = medidas.ms, max = math.max(medidas.max, gastado), pedazos = medidas.pedazos }

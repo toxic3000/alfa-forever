@@ -66,6 +66,13 @@ World of Warcraft, Warcraft and Blizzard Entertainment are trademarks of Blizzar
 | `Alfa_Viajes/COPYRIGHT-CMaNGOS.md` | el aviso de CMaNGOS sobre el material de Blizzard (viajes) |
 | `Alfa_Senderos_Este/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Reinos del Este): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Senderos_Kalimdor/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Kalimdor): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Este_2/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Reinos del Este, parte 2): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Este_3/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Reinos del Este, parte 3): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Este_4/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Reinos del Este, parte 4): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Kalimdor_2/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Kalimdor, parte 2): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Kalimdor_3/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Kalimdor, parte 3): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Kalimdor_4/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Kalimdor, parte 4): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
+| `Alfa_Senderos_Kalimdor_5/LICENSE-VMaNGOS.txt` | el mapa a pie de Alfa (Kalimdor, parte 5): los elevadores, de VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Mundo/LICENSE-VMaNGOS.txt` | los servicios del mapa de Alfa: VMaNGOS (GPL-2.0 o posterior) |
 | `Alfa_Mundo/LICENSE-TerrainWorldMap.txt` | la tabla de mosaicos del terreno del mapa: TerrainWorldMap, de Dramacydal (MIT) |
 | `Alfa_Mundo/LICENSE-CMaNGOS.md` | el mapa de Alfa: CMaNGOS Classic-DB (GPL-3.0) |

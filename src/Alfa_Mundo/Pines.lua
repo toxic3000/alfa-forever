@@ -660,6 +660,45 @@ Pn.Cubierto = function(nombre, i)
 	return c and o and cubierto(c, i, o) or false
 end
 
+-- 1.5.7 (H7a): lo mismo para lo que otro módulo dibuja por su cuenta (no es una capa de
+-- aquí): el tesoro de Recolección (su minimapa y el mapa del juego, Alfa_Recoleccion) no
+-- sale si «Tesoros vistos» (rares.treasure, RarosPines.lua) ya tiene uno a menos de
+-- CERCA_TESORO yardas, a la vista en esa superficie. Salía el mismo cofre dos veces.
+--   Pn.Cubre(nombre, c, wx, wy, donde, radio) -> bool   donde: "minimapa" | "mundo"
+--   Pn.Version(CUBRE[nombre]) cambia cuando cambia la capa que cubre (para guardar la respuesta)
+CUBRE["recoleccion.tesoros"] = "rares.treasure"
+local CERCA_TESORO = 30
+Pn.CERCA_TESORO = CERCA_TESORO
+local indiceMini -- (más abajo: las celdas de CELDA yardas de cada capa)
+function Pn.Cubre(nombre, c, wx, wy, donde, radio)
+	local otra = CUBRE[nombre]
+	local o = otra and capas[otra]
+	if not (o and #o.pines > 0 and not ocultas[otra] and c and wx and wy) then return false end
+	if donde == "minimapa" and not o.minimapa then return false end
+	if donde == "mundo" and not o.mundo then return false end
+	if N.Oculto and N.Oculto() then return false end
+	radio = radio or CERCA_TESORO
+	local porC = indiceMini(o).celdas[c]
+	if not porC then return false end
+	local r2 = radio * radio
+	local CEL = Pn.CELDA
+	local c0, c1 = floor((wx - radio) / CEL), floor((wx + radio) / CEL)
+	local r0, r1 = floor((wy - radio) / CEL), floor((wy + radio) / CEL)
+	for cx = c0, c1 do
+		for cy = r0, r1 do
+			local l = porC[(cx + 4096) * 8192 + (cy + 4096)]
+			for j = 1, l and #l or 0 do
+				local oc, ox, oy = enMundo(o, l[j])
+				if oc == c then
+					local dx, dy = ox - wx, oy - wy
+					if dx * dx + dy * dy < r2 then return true end
+				end
+			end
+		end
+	end
+	return false
+end
+
 local function calcularMundo()
 	local v = W.vista
 	local lista = W.lista
@@ -979,8 +1018,10 @@ local MM = { pines = {}, usados = 0, ultimo = {}, version = 0, revisados = 0 }
 -- CELDA yardas, armado una vez por versión de la capa (antes, hasta 30 veces por segundo se
 -- recorrían todos los pines del mundo para dibujar los pocos de alrededor).
 local CELDA = 500
+Pn.CELDA = CELDA
 local function clave(cx, cy) return (cx + 4096) * 8192 + (cy + 4096) end
-local function indiceMini(cp)
+-- (1.5.7: declarada arriba, para Pn.Cubre)
+indiceMini = function(cp)
 	local ix = cp.indice
 	if ix and ix.version == cp.version and not (ix.faltan and ix.mm ~= MM.version) then return ix end
 	ix = { version = cp.version, mm = MM.version, celdas = {} }

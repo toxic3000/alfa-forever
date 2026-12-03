@@ -102,6 +102,18 @@ def repetidas(t: dict | None = None) -> list[str]:
     return malas
 
 
+# 1.5.7 (integración): los subtipos de «1g» (Alfa aprende Forever): «1g|<subtipo>|...», leídos del código
+# de src/Alfa_Manada/Aprende.lua (`tipo == "x"`), para que un subtipo nuevo quede en docs/RED.md.
+APRENDE_LUA = SRC / "Alfa_Manada" / "Aprende.lua"
+
+
+def subtipos_aprende() -> list[str]:
+    if not APRENDE_LUA.is_file():
+        return []
+    texto = sin_comentarios(APRENDE_LUA.read_text(encoding="utf-8", errors="replace"))
+    return sorted(set(_PROPIO.findall(texto)), key=lambda x: (x.lower(), x.islower()))
+
+
 def armar(t: dict | None = None) -> str:
     t = t if t is not None else tabla()
     L = ["# Los tipos de la Red de La Jauría", "",
@@ -122,6 +134,11 @@ def armar(t: dict | None = None) -> str:
     L += ["", f"**Libres ({len(libres)}):** " + " ".join(f"`{c}`" for c in libres), "",
           "Notas: `1Y` es de Lya (`src/Alfa_Lya/EnGrupo.lua`, por susurro). Los mensajes de grupo de Rutas",
           "(`3S/3W/3P`, `Alfa_Rutas/RutaGrupo.lua`) y los de Lya en el grupo van por otro prefijo y no cuentan aquí.", ""]
+    sub = subtipos_aprende()
+    if sub:
+        L += ["`1g` (Alfa aprende Forever, `src/Alfa_Manada/Aprende.lua`) lleva un subtipo: `1g|<subtipo>|...`.",
+              "Los de hoy: " + " ".join(f"`{c}`" for c in sub) + ". Desde la 1.5.7, `e` es la entrada de una mazmorra",
+              "de Forever: `1g|e|<mapa>|<plano>|<x>|<y>` (la comparte quien la vio desde fuera, nunca desde dentro).", ""]
     return "\n".join(L)
 
 

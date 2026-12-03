@@ -749,3 +749,15 @@ M.EN["Enciclopedia: ¿dónde se consigue…?"] = "Encyclopedia: where do I get�
 M.EN["Prueba con otra palabra o quita un filtro."] = "Try another word or remove a filter."
 M.EN["Busca cualquier cosa por su nombre…"] = "Look up anything by its name…"
 M.EN["Todavía estoy aprendiendo los nombres del juego (%s de %s): puede que aparezca en un momento."] = "I'm still learning the game's names (%s of %s): it may show up in a moment."
+
+-- 1.5.7 (jauria): el reto del Legado en tu camino (C6, Legado.lua)
+M.EN["En tu camino"] = "On your way"
+M.EN["llevas %d de %d"] = "%d of %d done"
+M.EN["el más cercano: %s (%s)"] = "the closest: %s (%s)"
+M.EN["el más cercano: %s"] = "the closest: %s"
+
+-- 1.5.7 (memoria): la Enciclopedia se rearma tras soltar su memoria (H5, Ventana.lua)
+M.EN["La guardé mientras no la usabas para dejarle memoria al juego. Vuelve en un momento."] = "I put it away while you weren't using it to leave the game some memory. It'll be back in a moment."
+-- 1.5.7 (integración): lo que aprende la mascota de un cazador al domar esa bestia (Fichas.lua)
+M.EN["Al domarla, tu mascota aprende"] = "Tame it and your pet learns"
+M.EN["Rango %d"] = "Rank %d"

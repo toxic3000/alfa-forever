@@ -1063,6 +1063,8 @@ end
 -- (1.5.6, A2: desde la 1.5.0 el catálogo guarda solo el nombre en tu idioma: ya no se promete el inglés)
 local VACIO_SIN = { lobo = "vacio", titulo = L["No encontramos nada"], texto = L["Prueba con otra palabra o quita un filtro."] }
 local VACIO_PREP = { lobo = "atento", titulo = L["Preparando la enciclopedia…"], texto = L["Juntando todo lo del juego. Es solo la primera vez que la abres."] }
+-- 1.5.7 (H5): la volvemos a armar porque se guardó mientras no la usabas (Catalogo.lua, Cat.Soltar).
+local VACIO_REPREP = { lobo = "atento", titulo = L["Preparando la enciclopedia…"], texto = L["La guardé mientras no la usabas para dejarle memoria al juego. Vuelve en un momento."] }
 
 local filtrar, filtrarDeFondo
 local reloj -- el temporizador del avance mientras algo se prepara
@@ -1080,7 +1082,20 @@ local function vacioSin(tipo, conFiltros)
 	-- 1.5.6 (A2): sin nada y con nombres que el juego aún no dice, que se sepa por qué (con un
 	-- cliente nuevo, «Hogger» puede no salir hasta que el juego cuente su nombre)
 	local sab, tot
-	if M.Nombres and M.Nombres.Avance then sab, tot = M.Nombres.Avance(tipo) end
+	if M.Nombres and M.Nombres.Avance then
+		sab, tot = M.Nombres.Avance(tipo)
+		-- 1.5.7 (P8, ECO-B8): los nombres que faltan en cualquier tipo, no solo en este: buscabas
+		-- «Hogger» desde Objetos (sus nombres ya los sabe el juego) y salía «No encontramos nada»
+		-- sin decir que los PNJ todavía se están aprendiendo.
+		if not (sab and tot and sab < tot) then
+			local s, t = 0, 0
+			for _, x in ipairs(M.TIPOS or {}) do
+				local a, b = M.Nombres.Avance(x.clave)
+				if a and b and a < b then s, t = s + a, t + b end
+			end
+			if t > 0 then sab, tot = s, t end
+		end
+	end
 	if (est.texto or "") ~= "" and sab and tot and sab < tot then
 		o.texto = format(L["Todavía estoy aprendiendo los nombres del juego (%s de %s): puede que aparezca en un momento."], M.Miles(sab), M.Miles(tot))
 	end
@@ -1158,16 +1173,21 @@ filtrar = function(elegir)
 	if not (v and v:IsShown()) then return end
 	local tipo = est.tipo
 	if not Cat.Listo(tipo) then
-		ui.lf.Lista.Vacio:Set(VACIO_PREP)
-		ui.lf:SetDatos({})
+		-- 1.5.7 (H5): si se soltó mientras no la usabas, lo dice, y la ficha que tenías abierta
+		-- se queda a la vista y vuelve a quedar elegida en la lista al terminar.
+		local vuelve = est.soltado and est.actual or nil
+		ui.lf.Lista.Vacio:Set(est.soltado and VACIO_REPREP or VACIO_PREP)
+		ui.lf:SetDatos({}, vuelve ~= nil)
 		K.Escribir(ui.lf.Cuenta, cuentaTexto(0))
 		vigilarAvance()
+		if not elegir and vuelve then elegir = { kind = vuelve.kind, id = vuelve.id } end
 		Cat.Pedir(tipo, function(ok, motivo)
 			-- (1.5.6: lo que se pidió al abrir llega solo: sin armar la ficha en ese cuadro)
 			if ok then if elegir then filtrar(elegir) else filtrarDeFondo() end else V.MostrarMotivo(motivo) end
 		end)
 		return
 	end
+	est.soltado = nil
 	local res, pend = Cat.Buscar(tipo, est.texto, est.filtros[tipo], est.resultados[tipo])
 	est.resultados[tipo], est.pend = res, pend
 	if pend then pedirPreparacion(pend) end
@@ -1573,6 +1593,8 @@ local function crear()
 		alCerrar = function()
 			Cu.Cerrar()
 			if reloj then reloj:Cancel() reloj = nil end
+			-- 1.5.7 (H5): cerrada un rato, sus catálogos se sueltan (Catalogo.lua)
+			if Cat.Usado then Cat.Usado() Cat.ProgramarSoltar() end
 		end })
 	V.ArmarAsa()
 	local cuerpo = v.Cuerpo
@@ -1796,6 +1818,18 @@ end
 N.Evento("PLAYER_REGEN_ENABLED", function()
 	if est.esperaCombate and V.Visible() then V.Abrir() end
 end)
+
+-- 1.5.7 (H5): los catálogos se soltaron (Catalogo.lua, Cat.Soltar): lo que la ventana
+-- guardaba de ellos (las filas de cada búsqueda) también se va; al abrirla se rearma
+-- todo (prepararTodo) y la ficha que tenías se queda (filtrar, est.soltado).
+M.alSoltar = function()
+	if V.Visible() then return end
+	for tipo in pairs(est.resultados) do est.resultados[tipo] = nil end
+	est.pend, est.aprox = nil, nil
+	est.soltado = true
+	preparado = false
+	if ui.lf and ui.lf.Lista and ui.lf.Lista.SetDatos then ui.lf.Lista:SetDatos({}, true) end
+end
 
 -- Para el banco de pruebas (tools/banco): las piezas y el estado.
 V.ui, V.est, V.barras = ui, est, barras

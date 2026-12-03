@@ -20,6 +20,7 @@
 --           | "marcador" (marcador + su mapa, x, y, nombre)      hecha al llegar
 --   mision  quest, verbo = "accept" | "complete" | "turnin", titulo
 --   nivel   nivel                     hecha con tu nivel
+--   rep     faccion, rango, nombre, desde   (1.5.7) hecha con tu reputación en esa facción (5 Amistoso ... 8 Exaltado)
 --   nota    texto                     la marcas tú
 --
 -- Datos de la cuenta (N.Datos("rutas").misPlanes):
@@ -148,8 +149,9 @@ function Pl.NombrePlan(pl)
 	return type(pl.nombre) == "string" and pl.nombre or L["Mi plan"]
 end
 
-local TIPOS = { objeto = true, oro = true, prof = true, lugar = true, mision = true, nivel = true, nota = true }
-Pl.TIPOS = { "objeto", "oro", "prof", "lugar", "mision", "nivel", "nota" }
+local TIPOS = { objeto = true, oro = true, prof = true, lugar = true, mision = true, nivel = true, nota = true, rep = true }
+-- 1.5.7 (oficios, C5): «rep», una reputación hasta un rango (antes de la nota libre).
+Pl.TIPOS = { "objeto", "oro", "prof", "lugar", "mision", "nivel", "rep", "nota" }
 -- 1.4.3: los pasos de «Un plan para conseguir…» (metas objeto con paso).
 local PASOS = { traer = true, juntar = true, fundir = true, fabricar = true, comprar = true, conseguir = true }
 Pl.PASOS = PASOS
@@ -218,6 +220,12 @@ function Pl.NuevaMeta(m)
 		t.titulo = type(m.titulo) == "string" and m.titulo or nil
 	elseif m.tipo == "nivel" then
 		t.nivel = max(2, min(80, floor(M.num(tonumber(m.nivel), 2))))
+	elseif m.tipo == "rep" then
+		t.faccion = tonumber(m.faccion)
+		if not t.faccion then return nil end
+		t.rango = max(5, min(8, floor(M.num(tonumber(m.rango), 5))))
+		t.nombre = type(m.nombre) == "string" and m.nombre:sub(1, 60) or nil
+		t.desde = tonumber(m.desde)
 	elseif m.tipo == "nota" then
 		t.texto = type(m.texto) == "string" and m.texto:sub(1, 200) or ""
 		if t.texto == "" then return nil end
@@ -484,13 +492,16 @@ function Pl.Titulo(m)
 		return format(L["Entregar %s"], q)
 	elseif t == "nivel" then
 		return format(L["Llegar a nivel %d"], m.nivel)
+	elseif t == "rep" then
+		return format(L["%s hasta %s"], Pl.NombreFaccion(m.faccion, m.nombre), Pl.NombreRango(m.rango))
 	end
 	return m.texto or ""
 end
 
-Pl.ICONO = { objeto = "ic-bolsas", oro = "ic-oro", prof = "ic-oficios", lugar = "ic-flecha", mision = "ic-misiones", nivel = "ic-nivel", nota = "ic-info" }
+Pl.ICONO = { objeto = "ic-bolsas", oro = "ic-oro", prof = "ic-oficios", lugar = "ic-flecha", mision = "ic-misiones", nivel = "ic-nivel", nota = "ic-info",
+	rep = "ic-manada" }
 Pl.NOMBRE = { objeto = L["Conseguir un objeto"], oro = L["Juntar oro"], prof = L["Subir una profesión"], lugar = L["Ir a un lugar"],
-	mision = L["Una misión"], nivel = L["Llegar a un nivel"], nota = L["Nota libre"] }
+	mision = L["Una misión"], nivel = L["Llegar a un nivel"], nota = L["Nota libre"], rep = L["Una reputación"] }
 
 local rt = { lugar = {}, lejos = {} } -- lo que no se guarda: el lugar de cada meta de servicio; lo lejos que empezó
 
@@ -574,6 +585,8 @@ function Pl.Estado(m)
 	elseif t == "nivel" then
 		local n = nivel()
 		return n >= m.nivel, min(n, m.nivel), m.nivel, format(L["Eres nivel %d"], n)
+	elseif t == "rep" then
+		return Pl.EstadoRep(m)
 	elseif t == "mision" then
 		local C = Cp()
 		local hecha = C and llamar(C.MisionHecha, m.quest) and true or false
@@ -798,6 +811,8 @@ function Pl.Ir(m, auto)
 	elseif t == "nivel" then
 		asistente("nivel")
 		return true
+	elseif t == "rep" then
+		return Pl.IrRep(m, auto)
 	end
 	return false
 end
@@ -814,6 +829,7 @@ function Pl.TextoIr(m)
 	if t == "mision" then return L["Llévame"] end
 	if t == "oro" then return L["Cómo hacer oro"] end
 	if t == "nivel" then return L["Cómo subir"] end
+	if t == "rep" then return L["Cómo subirla"] end
 	return nil
 end
 
@@ -931,7 +947,7 @@ function Pl.Tarjeta()
 	local _, actual, tope, txt = Pl.Estado(m)
 	d.meta, d.indice = m, i
 	d.titulo, d.texto, d.icono = Pl.Titulo(m), txt, Pl.ICONO[m.tipo] or "ic-huella"
-	if (m.tipo == "objeto" or m.tipo == "oro" or m.tipo == "prof" or m.tipo == "nivel") and tope and tope > 1 then d.frac = actual / tope end
+	if (m.tipo == "objeto" or m.tipo == "oro" or m.tipo == "prof" or m.tipo == "nivel" or m.tipo == "rep") and tope and tope > 1 then d.frac = actual / tope end
 	-- Una misión: lo que Llévame agrega antes, o por qué no se puede (Disp.Resumen).
 	if m.tipo == "mision" and m.quest and M.Disp then d.antes, d.noDisponible = M.Disp.Resumen(m.quest) end
 	local ir = Pl.TextoIr(m)
@@ -1056,6 +1072,323 @@ function Pl.AgregarObjeto(item, cantidad)
 end
 
 ---------------------------------------------------------------------------
+-- 1.5.7 (oficios, C5): metas de reputación. «Bastión Fauces de Madera hasta
+-- Amistoso»: la meta se cumple con tu reputación (del juego) y el plan arma sus
+-- pasos con los datos de Alfa (equipo de datos): las misiones que dan esa
+-- reputación y que puedes tomar (las de más primero, las repetibles al final) y,
+-- si con ellas no alcanza, ≈ N enemigos que la dan al morir, en el grupo más
+-- cercano (la flecha va ahí). Sin datos, la meta sola, con «Cómo subirla».
+--   Pl.UMBRAL[r]                      lo que vale empezar el rango r (4 Neutral = 0)
+--   Pl.Reputacion(faccion) -> { nombre, rango, valor } | nil   (del juego)
+--   Pl.NombreFaccion(id, nombre) ; Pl.NombreRango(r)
+--   Pl.EstadoRep(m) -> hecha, actual, total, texto
+--   Pl.PasosRep(faccion, rango) -> metas, info { falta, porMisiones, caza = { npc, valor, n, nombre, mapa, x, y } }
+--   Pl.ArmarRep(faccion, rango[, sinPasos]) -> plan    (un plan nuevo: los pasos y la meta)
+--   Pl.Facciones() -> { { id, nombre, rango }, ... }   las que ya conoces
+---------------------------------------------------------------------------
+Pl.UMBRAL = { [1] = -42000, [2] = -6000, [3] = -3000, [4] = 0, [5] = 3000, [6] = 9000, [7] = 21000, [8] = 42000 }
+Pl.MISIONES_REP = 6 -- cuántas misiones (sin contar las repetibles) arma el plan, como mucho
+
+function Pl.NombreRango(i)
+	i = tonumber(i) or 4
+	local s = rawget(_G, "FACTION_STANDING_LABEL" .. tostring(i))
+	if type(s) == "string" and s ~= "" and not N.Secreto(s) then return s end
+	local NOMBRES = { L["Odiado"], L["Hostil"], L["Adverso"], L["Neutral"], L["Amistoso"], L["Honorable"], L["Reverenciado"], L["Exaltado"] }
+	return NOMBRES[i] or tostring(i)
+end
+
+function Pl.Reputacion(faccion)
+	faccion = tonumber(faccion)
+	if not faccion then return nil end
+	local CR = rawget(_G, "C_Reputation")
+	if type(CR) == "table" and type(CR.GetFactionDataByID) == "function" then
+		local ok, d = pcall(CR.GetFactionDataByID, faccion)
+		if ok and type(d) == "table" and d.name then
+			local r, v = N.LeerNumero(d.reaction), N.LeerNumero(d.currentStanding)
+			local nombre = N.Leer(d.name)
+			if r and v then return { nombre = type(nombre) == "string" and nombre or nil, rango = r, valor = v } end
+		end
+	end
+	local f = rawget(_G, "GetFactionInfoByID")
+	if type(f) == "function" then
+		local ok, nombre, _, rango, _, _, valor = pcall(f, faccion)
+		rango, valor = ok and N.LeerNumero(rango), ok and N.LeerNumero(valor)
+		if rango and valor then
+			nombre = N.Leer(nombre)
+			return { nombre = type(nombre) == "string" and nombre ~= "" and nombre or nil, rango = rango, valor = valor }
+		end
+	end
+	return nil
+end
+
+function Pl.NombreFaccion(id, nombre)
+	local r = Pl.Reputacion(id)
+	if r and r.nombre then return r.nombre end
+	local AD = rawget(_G, "AlfaDatos")
+	local n = type(AD) == "table" and type(AD.Nombre) == "function" and select(2, pcall(AD.Nombre, "faccion", id)) or nil
+	if type(n) == "string" and n ~= "" then return n end
+	return nombre or format(L["Facción %d"], tonumber(id) or 0)
+end
+
+function Pl.EstadoRep(m)
+	local r = Pl.Reputacion(m.faccion)
+	if not r then return false, 0, 1, L["Aún no conoces esa facción: ve a su tierra y cuenta desde ahí."] end
+	if r.rango >= m.rango then return true, 1, 1, format(L["Ya eres %s"], Pl.NombreRango(r.rango)) end
+	local meta = Pl.UMBRAL[m.rango] or 3000
+	local desde = tonumber(m.desde) or Pl.UMBRAL[r.rango] or 0
+	if desde > r.valor then desde = Pl.UMBRAL[r.rango] or r.valor end
+	local falta = max(0, meta - r.valor)
+	return false, max(0, r.valor - desde), max(1, meta - desde),
+		format(L["Eres %s: te faltan %s para %s"], Pl.NombreRango(r.rango), N.Numero(falta), Pl.NombreRango(m.rango))
+end
+
+local function datosRep()
+	local AD = rawget(_G, "AlfaDatos")
+	if type(AD) ~= "table" or (InCombatLockdown and InCombatLockdown()) then return nil end
+	if not ((AD.Listo and AD.Listo()) or (AD.Cargar and AD.Cargar())) then return nil end
+	return AD
+end
+
+-- Quién la da al morir, para tu rango y tu bando, el más cercano. -> caza | nil
+local function cazaRep(AD, faccion, rangoAhora, falta)
+	if type(AD.RepPorMuerte) ~= "function" then return nil end
+	local ok, lista = pcall(AD.RepPorMuerte, faccion)
+	if not (ok and type(lista) == "table") then return nil end
+	local fac = Cp() and llamar(Cp().Faccion)
+	local mio = fac == "Alliance" and "A" or (fac == "Horde" and "H") or nil
+	local npcs, por = {}, {}
+	for _, x in ipairs(lista) do
+		-- (tope: el rango 0 Odiado ... 7 Exaltado hasta el que da; tu rango es 1 ... 8: da mientras rango - 1 < tope)
+		local tope = tonumber(type(x) == "table" and x.tope) or 7
+		if type(x) == "table" and tonumber(x.npc) and (tonumber(x.valor) or 0) > 0 and rangoAhora - 1 < tope
+			and not (x.bando and mio and x.bando ~= mio) and #npcs < 12 then
+			npcs[#npcs + 1] = x.npc
+			por[x.npc] = x
+		end
+	end
+	if #npcs == 0 then return nil end
+	local c
+	if type(AD.MasCercano) == "function" then c = select(2, pcall(AD.MasCercano, npcs, { viaje = false })) end
+	local npc = type(c) == "table" and c.ref or npcs[1]
+	local x = por[npc]
+	local caza = { npc = npc, valor = x.valor, n = math.ceil(falta / x.valor) }
+	if type(c) == "table" and c.map then
+		caza.mapa, caza.x, caza.y = c.map, c.x, c.y
+	elseif type(AD.Lugares) == "function" then
+		local okL, l = pcall(AD.Lugares, npc)
+		local s = okL and type(l) == "table" and l[1]
+		if s then caza.mapa, caza.x, caza.y = s.map, s.x, s.y end
+	end
+	local nombre = type(AD.Nombre) == "function" and select(2, pcall(AD.Nombre, "pnj", npc)) or nil
+	caza.nombre = type(nombre) == "string" and nombre ~= "" and nombre or nil
+	if caza.nombre == nil and type(AD.PedirNombre) == "function" then pcall(AD.PedirNombre, "pnj", npc) end
+	return caza
+end
+
+-- 1.5.7 (integración): lo que da cada misión a cada facción, armado UNA vez por sesión (antes cada
+-- plan leía todas las misiones: 115 ms de una vez en el clic de «Armar un plan»). En listas planas
+-- de 4 en 4 (misión, valor, nivel, repetible 1/0): ~4 veces menos memoria que una tabla por misión.
+--   Pl.IndiceRepListo() -> bool
+--   Pl.ConIndiceRep(fn(listo))   fn ya si está; si no, lo arma en una tarea de Rutas (Tareas.lua: unos
+--                                ms por cuadro, nada en combate; los datos se cargan en su propio cuadro)
+--                                y llama fn en el cuadro que sigue al terminar
+local indiceRep
+local esperandoRep = {}
+local function armarIndiceRep(AD, ceder)
+	local t, vistas = {}, {}
+	AD.Cada("misiones", function(q)
+		if vistas[q] then return end
+		vistas[q] = true
+		local m = AD.Mision(q)
+		local rep = m and m.rep
+		if rep then
+			local nv, repe = tonumber(m.nivel) or 0, m.repetible and 1 or 0
+			for _, x in ipairs(rep) do
+				local f, valor = x.faccion, tonumber(x.valor) or 0
+				if f and valor > 0 then
+					local l = t[f]
+					if not l then l = {} t[f] = l end
+					-- (una vez por misión aunque la nombre en varias filas: la de más)
+					local u = #l - 3
+					if u >= 1 and l[u] == q then
+						if valor > l[u + 1] then l[u + 1] = valor end
+					else
+						l[u + 4], l[u + 5], l[u + 6], l[u + 7] = q, valor, nv, repe
+					end
+				end
+			end
+		end
+		if ceder then ceder() end
+	end)
+	return t
+end
+function Pl.IndiceRepListo() return indiceRep ~= nil end
+function Pl.ConIndiceRep(fn)
+	if indiceRep then fn(true) return true end
+	esperandoRep[#esperandoRep + 1] = fn
+	local T = M.Tareas
+	if T.Corriendo("planes:rep") then return false end
+	T.Lanzar("planes:rep", function(ceder)
+		local AD = rawget(_G, "AlfaDatos")
+		if type(AD) ~= "table" or type(AD.Cada) ~= "function" or type(AD.Mision) ~= "function" then return nil end
+		if not (AD.Listo and AD.Listo()) then
+			if not (AD.Cargar and AD.Cargar()) then return nil end
+			coroutine.yield() -- (cargar los datos es un cuadro; leerlos, otros)
+		end
+		return armarIndiceRep(AD, ceder)
+	end, function(idx)
+		if type(idx) == "table" then indiceRep = idx end
+		local lista = esperandoRep
+		esperandoRep = {}
+		-- (lo que esperaba, en el cuadro que sigue: no encima del último pedazo de la tarea)
+		N.Despues(0, function()
+			for _, f in ipairs(lista) do
+				local ok, err = pcall(f, indiceRep ~= nil)
+				if not ok and geterrorhandler then geterrorhandler()(err) end
+			end
+		end)
+	end)
+	return false
+end
+function Pl.OlvidarIndiceRep() indiceRep = nil end -- (para el banco)
+
+function Pl.PasosRep(faccion, rango)
+	faccion, rango = tonumber(faccion), tonumber(rango) or 5
+	local r = Pl.Reputacion(faccion)
+	local actual, rangoAhora = r and r.valor or 0, r and r.rango or 4
+	local falta = max(0, (Pl.UMBRAL[rango] or 3000) - actual)
+	local metas, info = {}, { falta = falta, porMisiones = 0, misiones = 0 }
+	if falta <= 0 then return metas, info end
+	local AD = datosRep()
+	if not AD then info.sinDatos = true return metas, info end
+	-- Las misiones que la dan y puedes tomar (la cadena la arma «Llévame»).
+	local unaVez, repetibles = {}, {}
+	local C = Cp()
+	if type(AD.Cada) == "function" and type(AD.Mision) == "function" then
+		-- (sin el índice, se arma aquí de una vez: quien llama con un clic usa Pl.ConIndiceRep antes)
+		if not indiceRep then
+			local ok, idx = pcall(armarIndiceRep, AD)
+			if ok and type(idx) == "table" then indiceRep = idx end
+		end
+		local nv, lista = nivel(), indiceRep and indiceRep[faccion] or {}
+		for i = 1, #lista, 4 do
+			local q, valor, nivelQ, repe = lista[i], lista[i + 1], lista[i + 2], lista[i + 3] == 1
+			-- (de tu nivel: nada de misiones de 15 niveles más arriba)
+			if nivelQ <= nv + 5 then
+				local ok, por = true, nil
+				if type(AD.Elegible) == "function" then ok, por = AD.Elegible(q) end
+				local enRegistro = C and llamar(C.EnMision, q)
+				if repe and (ok or por == "hecha") then
+					repetibles[#repetibles + 1] = { q = q, valor = valor, nivel = nivelQ }
+				elseif ok or enRegistro then
+					unaVez[#unaVez + 1] = { q = q, valor = valor, nivel = nivelQ }
+				end
+			end
+		end
+	end
+	local orden = function(a, b)
+		if a.valor ~= b.valor then return a.valor > b.valor end
+		if a.nivel ~= b.nivel then return a.nivel < b.nivel end
+		return a.q < b.q
+	end
+	table.sort(unaVez, orden)
+	table.sort(repetibles, orden)
+	local suma = 0
+	for i = 1, min(#unaVez, Pl.MISIONES_REP) do
+		if suma >= falta then break end
+		metas[#metas + 1] = { tipo = "mision", quest = unaVez[i].q, verbo = "turnin" }
+		suma = suma + unaVez[i].valor
+		info.misiones = info.misiones + 1
+	end
+	if suma < falta and repetibles[1] then
+		local x = repetibles[1]
+		metas[#metas + 1] = { tipo = "mision", quest = x.q, verbo = "turnin" }
+		info.repetible = { quest = x.q, valor = x.valor, n = math.ceil((falta - suma) / x.valor) }
+		suma = suma + x.valor
+	end
+	info.porMisiones = suma
+	-- Lo que falta, cazando.
+	if suma < falta then
+		local caza = cazaRep(AD, faccion, rangoAhora, falta - suma)
+		if caza then
+			info.caza = caza
+			if caza.mapa and caza.x and caza.y then
+				metas[#metas + 1] = { tipo = "lugar", modo = "punto", mapa = caza.mapa, x = caza.x, y = caza.y,
+					nombre = caza.nombre and format(L["Caza ≈ %d %s"], caza.n, caza.nombre) or format(L["Caza ≈ %d enemigos que la dan"], caza.n) }
+			end
+		end
+	end
+	return metas, info
+end
+
+function Pl.ArmarRep(faccion, rango, sinPasos)
+	faccion, rango = tonumber(faccion), tonumber(rango) or 5
+	if not faccion then return nil end
+	local r = Pl.Reputacion(faccion)
+	local nombre = Pl.NombreFaccion(faccion)
+	local metas = {}
+	local info
+	if not sinPasos then metas, info = Pl.PasosRep(faccion, rango) end
+	metas[#metas + 1] = { tipo = "rep", faccion = faccion, rango = rango, nombre = nombre, desde = r and r.valor or nil }
+	local pl = Pl.Nuevo(format(L["Reputación: %s"], nombre), metas)
+	return pl, info
+end
+
+-- Las facciones que ya conoces (la lista de reputación del juego), por nombre.
+function Pl.Facciones()
+	local out = {}
+	local CR = rawget(_G, "C_Reputation")
+	local function agregar(id, nombre, rango)
+		id, rango = N.LeerNumero(id), N.LeerNumero(rango)
+		nombre = N.Leer(nombre)
+		if id and id > 0 and type(nombre) == "string" and nombre ~= "" then out[#out + 1] = { id = id, nombre = nombre, rango = rango or 4 } end
+	end
+	if type(CR) == "table" and type(CR.GetNumFactions) == "function" and type(CR.GetFactionDataByIndex) == "function" then
+		local ok, n = pcall(CR.GetNumFactions)
+		n = ok and N.LeerNumero(n) or 0
+		for i = 1, min(n, 200) do
+			local okD, d = pcall(CR.GetFactionDataByIndex, i)
+			if okD and type(d) == "table" and not (N.Leer(d.isHeader) == true and N.Leer(d.isHeaderWithRep) ~= true) then
+				agregar(d.factionID, d.name, d.reaction)
+			end
+		end
+	elseif type(rawget(_G, "GetNumFactions")) == "function" and type(rawget(_G, "GetFactionInfo")) == "function" then
+		local ok, n = pcall(GetNumFactions)
+		n = ok and N.LeerNumero(n) or 0
+		for i = 1, min(n, 200) do
+			local okD, nombre, _, rango, _, _, _, _, _, cabecera, _, conRep, _, _, id = pcall(GetFactionInfo, i)
+			if okD and not (N.Leer(cabecera) == true and N.Leer(conRep) ~= true) then agregar(id, nombre, rango) end
+		end
+	end
+	table.sort(out, function(a, b) return a.nombre < b.nombre end)
+	return out
+end
+
+-- La flecha de una meta de reputación: a cazar (si hay quién la da cerca) o a su primera misión.
+function Pl.IrRep(m, auto)
+	local r = Pl.Reputacion(m.faccion)
+	local falta = max(0, (Pl.UMBRAL[m.rango] or 3000) - (r and r.valor or 0))
+	local AD = datosRep()
+	if AD and falta > 0 then
+		local caza = cazaRep(AD, m.faccion, r and r.rango or 4, falta)
+		if caza and caza.mapa then
+			return flechaA(caza.mapa, caza.x, caza.y, caza.nombre or Pl.Titulo(m), nil, auto)
+		end
+		local metas = Pl.PasosRep(m.faccion, m.rango)
+		for _, x in ipairs(metas) do
+			if x.tipo == "mision" and M.Recoger and M.Recoger.Desbloquear then
+				M.Recoger.Desbloquear(x.quest)
+				return true
+			end
+		end
+	end
+	if not auto then
+		M.Aviso(Pl.Titulo(m), L["Todavía no sé dónde se sube esa reputación. Las misiones de su gente y lo que cazas en su tierra suelen darla."], { icono = "ic-manada" })
+	end
+	return false
+end
+
+---------------------------------------------------------------------------
 -- AlfaPlanes (global)
 ---------------------------------------------------------------------------
 
@@ -1073,6 +1406,20 @@ G.Abrir = function(id) if M.VistaPlanes then M.VistaPlanes.Abrir(id) end end
 G.Tarjeta = function() return Pl.Tarjeta() end
 G.AgregarObjeto = function(item, cantidad) return Pl.AgregarObjeto(item, cantidad) end
 G.AgregarMeta = function(id, meta) return Pl.AgregarMeta(id, meta) end
+-- 1.5.7 (oficios, C5): una reputación hasta un rango, con sus pasos (Hoy y la barra de reputación).
+G.ArmarRep = function(faccion, rango, abrir, esperado)
+	-- 1.5.7 (integración): sin el índice de reputación, se arma en su tarea y el plan sale al
+	-- terminar (sin tirón en el clic); -> nil, "preparando" mientras tanto. (esperado: ya se esperó
+	-- una vez; si la tarea no pudo, el plan sale con lo que haya, como antes)
+	if not esperado and not Pl.IndiceRepListo() then
+		Pl.ConIndiceRep(function() G.ArmarRep(faccion, rango, abrir, true) end)
+		return nil, "preparando"
+	end
+	local pl, info = Pl.ArmarRep(faccion, rango)
+	if pl and abrir ~= false and M.VistaPlanes then M.VistaPlanes.Abrir(pl.id) end
+	return pl, info
+end
+G.Reputacion = function(faccion) return Pl.Reputacion(faccion) end
 -- 1.3.8: compartir un plan con un lobo (La Jauría, Compartir.lua): el que
 -- llega se guarda como un plan nuevo con sus metas ya limpias (Pl.NuevaMeta).
 G.De = function(id) return Pl.De(id) end

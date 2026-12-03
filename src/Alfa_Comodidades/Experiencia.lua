@@ -13,6 +13,11 @@
 -- De dónde viene la XP: QUEST_TURNED_IN trae la de la misión; lo demás es una
 -- muerte si CHAT_MSG_COMBAT_XP_GAIN llega a un segundo (antes o después). El
 -- texto del chat nunca se lee (puede ser secreto en combate).
+-- 1.5.7 (P2): la XP por hora y lo ganado en la sesión son los de N.Experiencia
+-- (Alfa_Nucleo/Experiencia.lua: la única cuenta; solo el juego activo, sin
+-- vuelos ni ratos ausente). Aquí quedan las muertes, las misiones, lo que te
+-- tomó cada nivel y la meta de la guía. «Empezar la sesión de cero» reinicia
+-- esa cuenta (la ven la barra, /alfa xp, Hoy y Rutas) y lo dice.
 --
 --   Ex.Datos() -> datos | nil (apagado)   una tabla que se reusa: solo leer
 --       { level, xp, xpMax, remaining, percent, rested, restedPercent, maxed,
@@ -41,6 +46,8 @@ local function llamar(n, ...) local f = juego(n) if not f then return nil end lo
 local function ahora() return GetTime() end
 local function cuenta() return Ca.Manda("xpTracker") end
 local function prendida() return cuenta() and Ca.On("xpTracker") end
+-- 1.5.7 (P2): la única cuenta de XP por hora de Alfa (Alfa_Nucleo/Experiencia.lua).
+local function unica() local X = N.Experiencia return type(X) == "table" and type(X.Ritmo) == "function" and X or nil end
 
 -- Anillos (nada se crea por ganancia)
 local gT, gA, gI, gN = {}, {}, 0, 0
@@ -141,6 +148,10 @@ end
 
 function Ex.AlGanar()
 	if not cuenta() then return end
+	-- (la cuenta única ya oyó el mismo evento: aquí no suma dos veces; si te
+	-- llaman directo, se pone al día)
+	local X = unica()
+	if X and X.AlGanar then X.AlGanar() end
 	local nivel, xp, tope = leer()
 	if not (nivel and xp and tope) then return end
 	tic()
@@ -237,13 +248,24 @@ function Ex.Datos()
 	local rS = sesion.xp / max(seg, MINIMO) * 3600
 	local rR = sumaReciente(t) / max(min(seg, VENTANA), MINIMO) * 3600
 	local r = rR > 0 and rR or rS
+	local xpSesion = sesion.xp
+	-- 1.5.7 (P2): la única cuenta de Alfa.
+	local X = unica()
+	if X then
+		local es = X.Sesion()
+		local ritmo, _, medido = X.Ritmo()
+		seg, xpSesion = es.activo or 0, es.xp or 0
+		rS = es.ritmo or 0
+		rR = medido and ritmo or 0
+		r = ritmo or 0
+	end
 	local pm, pq = promedio(mu, muN, MUERTES, muI), promedio(mi, miN, MISIONES, miI)
 	local d = datos
 	d.level, d.xp, d.xpMax, d.remaining = nivel, xp, tope, falta
 	d.percent = tope > 0 and xp / tope * 100 or 100
 	d.rested, d.restedPercent = descanso, tope > 0 and descanso / tope * 100 or 0
 	d.maxed = alTope
-	d.sessionXP, d.sessionSeconds = sesion.xp, seg
+	d.sessionXP, d.sessionSeconds = xpSesion, seg
 	d.sessionRate, d.rollingRate, d.rate = rS, rR, r
 	d.timeToLevel = (not alTope and r > 0) and falta / r * 3600 or nil
 	d.sessionKills, d.sessionQuests = sesion.muertes, sesion.misiones
@@ -255,11 +277,20 @@ function Ex.Datos()
 	return d
 end
 
-function Ex.Reiniciar()
+local function reiniciarPropio()
 	sesion.inicio, sesion.xp, sesion.muertes, sesion.misiones = ahora(), 0, 0, 0
 	gI, gN = 0, 0
 	avisar()
 end
+
+-- 1.5.7 (P2): reinicia la única cuenta (N.Experiencia avisa ALFA_XP_REINICIO y
+-- aquí se ponen en cero las muertes y las misiones) y, con decir, lo dice.
+function Ex.Reiniciar(decir)
+	local X = unica()
+	if X and X.Reiniciar then X.Reiniciar() else reiniciarPropio() end
+	if decir then N.Imprimir(L["Listo: tu sesión de experiencia empieza de cero."]) end
+end
+N.Escuchar("ALFA_XP_REINICIO", reiniciarPropio)
 
 local function corto(n)
 	if n >= 10000 then return format("%.1fk", n / 1000) end
@@ -273,7 +304,8 @@ function Ex.Resumen(d)
 	if d.maxed then return format(L["Nivel %d"], d.level) end
 	local p = { format(L["Nivel %d (%.1f %%)"], d.level, d.percent) }
 	if d.rate > 0 then
-		p[#p + 1] = format(L["%s XP/h"], corto(d.rate))
+		-- 1.5.7 (P2): «ahora» = los últimos 15 min de juego (la sesión va en su propia línea).
+		p[#p + 1] = format(L["%s XP/h ahora"], corto(d.rate))
 		if d.timeToLevel then p[#p + 1] = format(L["%s para subir"], N.Duracion(d.timeToLevel, true)) end
 	end
 	if d.killsToLevel then p[#p + 1] = N.Plural(d.killsToLevel, L["%d muerte"], L["%d muertes"]) end
@@ -288,7 +320,8 @@ function Ex.Comando()
 		return
 	end
 	N.Imprimir(Ex.Resumen(d))
-	N.Imprimir(format(L["Sesión: %s XP en %s (%s XP/h), %s, %s"], corto(d.sessionXP), N.Duracion(d.sessionSeconds, true), corto(d.sessionRate),
+	-- 1.5.7 (P2): la sesión con su etiqueta: el tiempo es el de juego activo.
+	N.Imprimir(format(L["En la sesión: %s XP en %s de juego (%s XP/h), %s, %s"], corto(d.sessionXP), N.Duracion(d.sessionSeconds, true), corto(d.sessionRate),
 		N.Plural(d.sessionKills, L["%d muerte"], L["%d muertes"]), N.Plural(d.sessionQuests, L["%d misión"], L["%d misiones"])))
 	local vistos = 0
 	for n = d.level - 1, 1, -1 do

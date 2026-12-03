@@ -10,10 +10,12 @@
 -- Reglas:
 --   * Un valor secreto no se lee: si el juego oculta si se ganó, no cuenta.
 --   * Nada en combate: se cuenta y se avisa fuera de combate (N.FueraDeCombate).
---   * La cuenta de esta vuelta va en los datos del personaje (1.4.8: sobrevive
---     a un /reload; se olvida tras VUELTA s sin pelear con ese jefe o al cambiar
---     de mazmorra), cada jefe por su encuentro; tu historial por jefe
+--   * La cuenta de esta vuelta va en LA vuelta (1.5.7, Vuelta.lua: sobrevive a un
+--     /reload; empieza de cero con otra vuelta: un reinicio, otra copia u otra
+--     mazmorra), cada jefe por su encuentro; tu historial por jefe
 --     (victorias y caídas) se guarda por personaje: N.DatosPersonaje("mazmorras").intentos.
+--   * 1.5.7 (P7): si caíste tú en esa pelea, el aviso de la caída del grupo dice lo
+--     que te tumbó (Alfa_Combate/Caida.lua ya no saca el suyo: un aviso por caída).
 --   * Nada se manda a nadie.
 -- Ajuste mazmorras.intentos (sí).
 --
@@ -34,30 +36,15 @@ N.Fabrica(ID, { intentos = true })
 
 local type, ipairs, pcall, tostring, format, lower = type, ipairs, pcall, tostring, string.format, string.lower
 
-Iv.VUELTA = 2 * 3600 -- segundos sin volver a pelear con ese jefe para que la cuenta empiece de nuevo
-
 local function leer(v) return D.Legible(v) end
 local function activo() return N.Get(ID, "intentos") ~= false end
--- 1.5.0 (C48): la hora del servidor (D.Ahora: GetServerTime), no la de tu
--- computadora: con el reloj de la PC adelantado o atrasado la vuelta no se cortaba bien.
-local function ahora() return D.Ahora() end
 
--- 1.4.8 (C45): la cuenta de la vuelta va en los datos del personaje (sobrevive
--- a un /reload) y cada jefe se cuenta por su encuentro («e123»), no por su
--- lugar en la lista: { key, jefes = { [clave] = { caidas, t } } }.
-local function vuelta()
-	local p = N.DatosPersonaje(ID)
-	local v = p.vueltaIntentos
-	if type(v) ~= "table" or type(v.jefes) ~= "table" then
-		v = { key = nil, jefes = {} }
-		p.vueltaIntentos = v
-	end
-	return v
-end
-local function nuevaVuelta(key)
-	N.DatosPersonaje(ID).vueltaIntentos = { key = key, jefes = {} }
-end
-Iv.Vuelta = vuelta
+-- 1.4.8 (C45): cada jefe se cuenta por su encuentro («e123»), no por su lugar en la lista.
+-- 1.5.7 (P1): las caídas de esta vuelta viven en LA vuelta (Vuelta.lua: v.caidas[clave] = n),
+-- con sus reglas: un reinicio, otra copia u otra mazmorra empiezan de cero (antes, una
+-- cuenta aparte de 2 horas por jefe que seguía tras un reinicio).
+local function vuelta(key) return M.Vuelta and M.Vuelta.De(key) or nil end
+Iv.Vuelta = function() return M.Vuelta and M.Vuelta.Actual() or nil end
 
 -- La clave de un jefe: su encuentro si lo tiene; si no, su id de la lista.
 local function claveDe(key, jid, encId)
@@ -75,6 +62,11 @@ Iv.Clave = claveDe
 -- El jefe de un encuentro en la mazmorra donde estás (o nil).
 local function jefeDe(key, encId, nombre)
 	if not key then return nil end
+	-- 1.5.7 (H4): con los números del juego de Forever (Datos.lua los pasa al jefe de la lista).
+	if encId and D.JefePorEncuentro then
+		local ok, j = pcall(D.JefePorEncuentro, key, encId, nombre)
+		if ok and j then return j end
+	end
 	local jefes = D.Jefes(key)
 	for _, j in ipairs(jefes) do
 		if encId and j.encuentro == encId then return j end
@@ -119,13 +111,9 @@ end
 
 -- Cuántas veces cayeron ante ese jefe en esta vuelta.
 function Iv.EnVuelta(key, jid, encId)
-	local v = vuelta()
-	if v.key ~= key then return 0 end
-	local c = claveDe(key, jid, encId)
-	local x = v.jefes[c]
-	if type(x) ~= "table" then return 0 end
-	if ahora() - (x.t or 0) > Iv.VUELTA then v.jefes[c] = nil return 0 end
-	return x.caidas or 0
+	local v = vuelta(key)
+	if not (v and type(v.caidas) == "table") then return 0 end
+	return tonumber(v.caidas[claveDe(key, jid, encId)]) or 0
 end
 
 -- Lo más importante de la pelea para tu papel (EnVivo.lua) o nil.
@@ -145,20 +133,26 @@ function Iv.Fin(encId, nombre, gano)
 	local jid = jefe and jefe.id or (encId and ("e" .. tostring(encId))) or nil
 	if not jid then return nil end
 	local nombreJefe = (jefe and type(jefe.nombre) == "string" and jefe.nombre) or (type(nombre) == "string" and nombre) or L["el jefe"]
-	if vuelta().key ~= key then nuevaVuelta(key) end
 	local enc = encId or (jefe and type(jefe.encuentro) == "number" and jefe.encuentro) or nil
+	-- (1.5.7: con el número del juego de Forever, la clave es la del jefe de la lista)
+	if jefe and type(jefe.encuentro) == "number" then enc = jefe.encuentro end
 	local antes = Iv.EnVuelta(key, jid, enc)
 	local x = entradaHistorial(key, jid, enc, true)
 	local c = claveDe(key, jid, enc)
 	local r = { key = key, jefe = jefe, nombre = nombreJefe, gano = gano and true or false }
+	local v = M.Vuelta and M.Vuelta.Abierta and M.Vuelta.Abierta(key) or nil
+	if v and type(v.caidas) ~= "table" then v.caidas = {} end
+	r.intento = antes + 1
 	if gano then
 		x.victorias = (x.victorias or 0) + 1
-		r.intento = antes + 1
-		vuelta().jefes[c] = nil
+		if v then
+			v.caidas[c] = nil
+			local vv = type(v.vencidos) == "table" and v.vencidos[tostring(jid)]
+			if type(vv) == "table" then vv.intento = r.intento end
+		end
 	else
 		x.caidas = (x.caidas or 0) + 1
-		r.intento = antes + 1
-		vuelta().jefes[c] = { caidas = antes + 1, t = ahora() }
+		if v then v.caidas[c] = antes + 1 end
 	end
 	if activo() then Iv.Avisar(r) end
 	return r
@@ -174,19 +168,61 @@ function Iv.Avisar(r)
 	end
 	local lineas = { format(L["Van %d intentos. Respiren, esperen a que todos tengan maná y vuelvan."], r.intento) }
 	if r.intento == 1 then lineas[1] = L["Primer intento. Respiren, esperen a que todos tengan maná y vuelvan."] end
+	-- 1.5.7 (P7): si caíste tú, lo que te tumbó va aquí (Alfa_Combate/Caida.lua ya no saca su
+	-- propio aviso de esta caída): un solo aviso por caída.
+	local AC = rawget(_G, "AlfaCombate")
+	local tuCaida = Iv.TuCaida()
+	if tuCaida and type(AC) == "table" and type(AC.GolpeFinal) == "function" then
+		local ok, golpe = pcall(AC.GolpeFinal, type(AC.LeerCaida) == "function" and AC.LeerCaida() or nil)
+		if ok and type(golpe) == "string" then lineas[#lineas + 1] = format(L["Te tumbó: %s."], golpe) end
+	end
 	local c = consejo(r.jefe)
 	if c then lineas[#lineas + 1] = format(L["Lo que más importa: %s"], c) end
 	local key = r.key
+	local acciones = { { texto = L["Ver sus consejos"], alClic = function()
+		if M.V and M.V.AbrirMazmorra then M.V.AbrirMazmorra(key, "jefes") end
+	end } }
+	if tuCaida and type(AC) == "table" and type(AC.VerCaida) == "function" then
+		acciones[#acciones + 1] = { texto = L["¿Qué me tumbó?"], alClic = function() pcall(AC.VerCaida, true) end }
+	end
 	K.Aviso({ id = "mazmorras.intentos", titulo = format(L["Cayeron ante %s"], r.nombre), texto = table.concat(lineas, "\n"),
-		icono = "ic-mazmorra", tono = "aviso", duracion = 14, prioridad = 2, agrupar = false,
-		acciones = { { texto = L["Ver sus consejos"], alClic = function()
-			if M.V and M.V.AbrirMazmorra then M.V.AbrirMazmorra(key, "jefes") end
-		end } } })
+		icono = "ic-mazmorra", tono = "aviso", duracion = 14, prioridad = 2, agrupar = false, acciones = acciones })
 	return true
 end
 
+---------------------------------------------------------------------------
+-- 1.5.7 (P7): la pelea con el jefe que está pasando (para que tu caída tenga un solo aviso).
+--   Iv.TuCaida() -> true si caíste en la última pelea de jefe
+--   AlfaMazmorras.CaidaEnJefe() -> "pelea" (sigue la pelea) | "cayeron" (el grupo cayó hace poco: este
+--     aviso ya lo dice) | nil
+---------------------------------------------------------------------------
+Iv.RECIENTE = 60
+local pelea, finPelea, yoCai = nil, nil, false
+local function reloj() return GetTime and GetTime() or 0 end
+
+function Iv.TuCaida() return (finPelea and finPelea.yo) or (pelea ~= nil and yoCai) or false end
+
+function Iv.CaidaEnJefe()
+	if not activo() then return nil end
+	if pelea then return "pelea" end
+	if finPelea and finPelea.gano == false and reloj() - finPelea.t < Iv.RECIENTE then return "cayeron" end
+	return nil
+end
+AlfaMazmorras = type(AlfaMazmorras) == "table" and AlfaMazmorras or {}
+AlfaMazmorras.CaidaEnJefe = function() return Iv.CaidaEnJefe() end
+
+N.Evento("ENCOUNTER_START", function(_, encId)
+	pelea, yoCai = tonumber(leer(encId)) or true, false
+end)
+N.Evento("PLAYER_DEAD", function() if pelea then yoCai = true end end)
+N.Evento("PLAYER_ENTERING_WORLD", function() pelea = nil end)
+
 N.Evento("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
 	encId, nombre, exito = leer(encId), leer(nombre), leer(exito)
+	-- (1.5.7: cómo terminó, ya; secreto: no se sabe y la caída tiene su propio aviso)
+	finPelea = { t = reloj(), yo = yoCai }
+	if exito ~= nil then finPelea.gano = exito == 1 or exito == true end
+	pelea, yoCai = nil, false
 	if exito == nil then return end -- secreto (o el juego no lo dice): no cuenta
 	encId = tonumber(encId)
 	local gano = exito == 1 or exito == true
@@ -194,12 +230,8 @@ N.Evento("ENCOUNTER_END", function(_, encId, nombre, _, _, exito)
 	N.FueraDeCombate("mazmorras.intentos", function() pcall(Iv.Fin, encId, nombre, gano) end)
 end)
 
-N.Evento("PLAYER_ENTERING_WORLD", function()
-	-- Otra mazmorra (o ninguna): la cuenta de la vuelta se queda solo si vuelves a la misma.
-	local key = D.MazmorraActual and D.MazmorraActual()
-	local v = vuelta()
-	if key and v.key and key ~= v.key then nuevaVuelta(key) end
-end)
+-- (1.5.7: otra mazmorra, otra copia o un reinicio empiezan otra vuelta en Vuelta.lua, y con ella
+-- la cuenta de los intentos)
 
 if N.AlConectar then
 	N.AlConectar(function()

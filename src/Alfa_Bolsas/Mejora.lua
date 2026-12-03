@@ -9,15 +9,18 @@
 -- antes Alfa.Gear del motor). Sin Alfa_Builds no hay ofertas propias. La oferta sale
 -- de su vigía de equipo (QoL/Wear.lua: Wear.Offer, el evento WEAR_OFFER), que
 -- ya sabe qué es nuevo, la ranura (el anillo o abalorio más flojo, una mano
--- contra un arma de dos) y lo que no quieres; si ese vigía está apagado
--- (qol.wearOffer), Alfa mira por su cuenta lo nuevo de tus bolsas con
--- N.Equipo.EsMejora y N.Equipo.Comparar.
+-- contra un arma de dos) y lo que no quieres; sin el módulo Comodidades, Alfa
+-- mira por su cuenta lo nuevo de tus bolsas con N.Equipo.EsMejora y
+-- N.Equipo.Comparar (y respeta igual «Esta no», la guía y la basura marcada).
 --
 -- Ponerse equipo: C_Item.EquipItemByName(objeto, ranura)
 -- (ItemDocumentation.lua; sin HasRestrictions, pero el juego no deja cambiar
 -- la armadura en combate). Una pieza que se liga al equiparla trae la
 -- confirmación del propio juego.
--- Ajuste bolsas.ponteEsto (de fábrica, encendido).
+-- 1.5.7 (P3): un solo interruptor, qol.wearOffer (en Comodidades y en Bolsas).
+-- Antes había dos (bolsas.ponteEsto y qol.wearOffer) y apagar el de
+-- Comodidades no apagaba nada: Bolsas pasaba a su respaldo, que además no
+-- respetaba «Esta no», lo protegido para la guía ni la basura marcada.
 --   Mj.Oferta() -> { id, link, slot, pct } | nil ; Mj.Poner(o) ; Mj.Revisar()
 
 local ADDON, M = ...
@@ -34,7 +37,7 @@ local propias = {}    -- las ofertas de Alfa cuando el vigía del motor está ap
 local cuentas         -- itemID -> cuántos había en las bolsas la última vez
 local aviso, turno    -- el aviso a la vista
 
-local function encendido() return M.Get("ponteEsto") ~= false end
+local function encendido() return N.Ajuste("qol.wearOffer") ~= false end
 
 local function equipo()
 	local E = N.Equipo
@@ -44,12 +47,24 @@ local function equipo()
 end
 
 -- 1.5.0: el vigía de las comodidades (Alfa_Comodidades/Mejoras.lua, el que
--- reemplaza al del motor), si está encendido y es de Alfa.
+-- reemplaza al del motor), si es de Alfa. 1.5.7 (P3): el respaldo de aquí
+-- (mirarBolsas) es solo para cuando el MÓDULO Comodidades no está; nunca
+-- porque su ajuste esté apagado (apagado es apagado: encendido()).
 local function vigia()
 	local C = M.Comodidades()
 	if not (C and type(C.Oferta) == "function" and type(C.Manda) == "function" and C.Manda("wearOffer")) then return nil end
-	if N.Ajuste("qol.wearOffer") == false then return nil end
 	return C
+end
+
+-- Lo que no se ofrece (lo mismo que Comodidades: «Esta no», lo que la guía
+-- necesita más adelante y lo marcado como basura).
+local function aParte(id)
+	local q = type(rawget(_G, "AlfaCharDB")) == "table" and AlfaCharDB.qol
+	local d = type(q) == "table" and q.wearDeclined
+	if type(d) == "table" and d[id] == true then return true end
+	if M.GuardaLaGuia(id) then return true end
+	local C = M.Comodidades()
+	return C and type(C.Marca) == "function" and C.Marca(id) == "junk" or false
 end
 
 local function idDe(link) return M.ItemID(link) end
@@ -90,7 +105,7 @@ local function mirarBolsas()
 	cuentas = ahora
 	if not antes then return end
 	for id, n in pairs(ahora) do
-		if n > (antes[id] or 0) and enlaces[id] and equipable(id) then
+		if n > (antes[id] or 0) and enlaces[id] and equipable(id) and not aParte(id) then
 			local slot, pct = lugar(E, enlaces[id])
 			if slot then
 				local ya = false
@@ -102,7 +117,7 @@ local function mirarBolsas()
 	-- Lo que ya no está en tus bolsas, o ya no es mejor, se va.
 	local quedan = {}
 	for _, o in ipairs(propias) do
-		if ahora[o.id] and lugar(E, o.link) then quedan[#quedan + 1] = o end
+		if ahora[o.id] and not aParte(o.id) and lugar(E, o.link) then quedan[#quedan + 1] = o end
 	end
 	propias = quedan
 end
@@ -212,7 +227,7 @@ N.AlConectar(function()
 	if not vigia() then mirarBolsas() end
 end)
 N.Escuchar("SETTING_CHANGED", function(ruta)
-	if ruta == M.ID .. ".ponteEsto" or ruta == "qol.wearOffer" then
+	if ruta == "" or ruta == "qol" or ruta == "qol.wearOffer" then
 		cuentas = nil
 		propias = {}
 		if not vigia() then mirarBolsas() end

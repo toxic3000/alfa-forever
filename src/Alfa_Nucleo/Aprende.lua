@@ -1079,14 +1079,16 @@ Ap.RADIO_OBJETIVO = 60
 -- aquí solo el puente con la manada (Red g, Alfa_Manada/Aprende.lua):
 --   Ap.Compartir("j", mapa, { enc, npc, orden, ui, x, y, total, final })   un jefe
 --   Ap.Compartir("k", npc, { ve = { objeto, ... } })                       lo que soltó
+--   Ap.Compartir("e", mapa, { ui, x, y })                                  (1.5.7, H5) su entrada: el mapa de
+--                                                                          la zona y el punto en décimas de %
 --   Ap.AlMazmorra({ Sabe = fn(parte, id, dato) -> bool, Guardar = fn(parte, id, dato) -> bool })
---     parte: "jefe" | "lugar" | "final" | "botin" (dato.item)
+--     parte: "jefe" | "lugar" | "final" | "botin" (dato.item) | "entrada"
 -- Lo de la manada vale con dos lobos distintos (o si ya lo sabías), como lo demás.
 ---------------------------------------------------------------------------
 local mazmorras
 function Ap.AlMazmorra(t) if type(t) == "table" then mazmorras = t end end
 function Ap.Compartir(tipo, id, dato)
-	if (tipo == "j" or tipo == "k") and tonumber(id) and type(dato) == "table" then avisar(tipo, tonumber(id), dato) end
+	if (tipo == "j" or tipo == "k" or tipo == "e") and tonumber(id) and type(dato) == "table" then avisar(tipo, tonumber(id), dato) end
 end
 
 ---------------------------------------------------------------------------
@@ -1557,11 +1559,16 @@ function Ap.DeLaManada(tipo, id, dato, de)
 			m.f = 2
 		end
 		return lugarObjetivo(m, k, c, wx, wy) and "nuevo" or "visto"
-	elseif tipo == "j" or tipo == "k" then
+	elseif tipo == "j" or tipo == "k" or tipo == "e" then
 		-- 1.5.6 (F4): lo de las mazmorras de Forever (Alfa_Mazmorras/Aprender.lua decide qué sabe).
 		if not (mazmorras and type(mazmorras.Sabe) == "function" and type(mazmorras.Guardar) == "function") then return nil end
 		local partes
-		if tipo == "j" then
+		if tipo == "e" then
+			-- 1.5.7 (H5): la entrada (dos lobos que la vieron en el mismo lugar: celdas de 2 %).
+			local ui, x, y = tonumber(dato.ui), tonumber(dato.x), tonumber(dato.y)
+			if not (ui and x and y) then return nil end
+			partes = { { "entrada", format("e:%d:%d:%d:%d", id, ui, floor(x / 20), floor(y / 20)) } }
+		elseif tipo == "j" then
 			local enc = tonumber(dato.enc)
 			if not enc then return nil end
 			partes = {}

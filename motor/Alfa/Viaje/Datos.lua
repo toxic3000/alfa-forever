@@ -295,14 +295,23 @@ P.nombresDe = {}
 ---------------------------------------------------------------------------
 -- La red a pie (para caminos; la ruta no la necesita)
 ---------------------------------------------------------------------------
-local TOPE_MS = 2 -- ms por cuadro al armarla
+local TOPE_MS = 2 -- ms por cuadro al armarla (1.5.7, H3: y lo que deje el cuadro de todo Alfa, N.Tarea)
+local MIN_MS = 0.5 -- 1.5.7 (H3): lo menos por cuadro aunque el resto de Alfa ya lo haya gastado
+local limiteCaminos = TOPE_MS -- (los ms de este pedazo: el paso de PrepararCaminos los pone)
+-- 1.5.7 (H3): el cuadro de trabajo de fondo es uno para todo Alfa (N.Tarea, Alfa_Nucleo/Reloj.lua; el
+-- motor carga antes que el Núcleo: se busca al usarlo) | nil
+local function tareaAlfa()
+	local Nu = rawget(_G, "AlfaNucleo")
+	local T = type(Nu) == "table" and Nu.Tarea
+	return type(T) == "table" and type(T.Abrir) == "function" and T or nil
+end
 
 local function armarCaminos()
 	local g = { c = {}, x = {}, y = {}, lados = {}, vueltas = {}, porC = {} }
 	local n = 0
 	local t0 = P.Reloj()
 	local function ceder()
-		if P.Reloj() - t0 > TOPE_MS then
+		if P.Reloj() - t0 > limiteCaminos then
 			coroutine.yield()
 			t0 = P.Reloj()
 		end
@@ -316,7 +325,7 @@ local function armarCaminos()
 			if not l then l = {} g.porC[g.c[id]] = l end
 			l[#l + 1] = id
 			n = n + 1
-			if n % 200 == 0 then ceder() end
+			if n % 25 == 0 then ceder() end -- (1.5.7, H3: cada 25 líneas; con 200 un pedazo pasaba de 8 ms)
 		end
 	end
 	for linea in gmatch(crudo.lados or "", "[^\n]+") do
@@ -331,7 +340,7 @@ local function armarCaminos()
 				la[b], lb[a] = y, y
 			end
 			n = n + 1
-			if n % 200 == 0 then ceder() end
+			if n % 25 == 0 then ceder() end -- (1.5.7, H3: cada 25 líneas; con 200 un pedazo pasaba de 8 ms)
 		end
 	end
 	-- Las vueltas quedan en texto hasta que un camino las pide (P.Vuelta).
@@ -340,7 +349,7 @@ local function armarCaminos()
 		if a then
 			g.vueltas[a .. ">" .. b] = resto
 			n = n + 1
-			if n % 400 == 0 then ceder() end
+			if n % 50 == 0 then ceder() end
 		end
 	end
 	return g
@@ -370,9 +379,13 @@ function P.PrepararCaminos(fn)
 	if fn then tarea.avisar[#tarea.avisar + 1] = fn end
 	local function paso()
 		if P.armandoCaminos ~= tarea then return end
+		local Tr = not P.sincrono and tareaAlfa() or nil
+		limiteCaminos = Tr and Tr.Limite and Tr.Limite(TOPE_MS, MIN_MS) or TOPE_MS
+		local tt = Tr and Tr.Abrir()
 		local t0 = P.Reloj()
 		local ok, g = coroutine.resume(tarea.co)
 		tarea.ms = tarea.ms + (P.Reloj() - t0)
+		if Tr then Tr.Cerrar(tt) end
 		if not ok then
 			P.armandoCaminos = nil
 			if B.Error then B.Error(g) end

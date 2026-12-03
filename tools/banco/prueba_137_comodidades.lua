@@ -141,11 +141,19 @@ step("barra de información: apagada de fábrica, datos y clics", function()
   check(abiertas[1] == "bolsas", "el clic en las bolsas no abrió Bolsas (" .. tostring(abiertas[1]) .. ")")
   FIRE(d.rendimiento.b, "OnClick", "LeftButton")
   check(abiertas[2] == "vista", "el clic en el rendimiento no abrió Paisaje")
-  -- La experiencia por hora, tras unos minutos.
-  NOW = NOW + 600
-  local ses = I.Sesion
-  ses.ganada = 5000
+  -- La experiencia por hora, tras unos minutos (1.5.7, P2: la de N.Experiencia,
+  -- la única de Alfa: se gana experiencia de verdad, por el evento del juego).
+  local xp0 = UnitXP
+  local xp = 1000
+  UnitXP = function() return xp end
+  if AlfaNucleo.Experiencia then AlfaNucleo.Experiencia.Reiniciar() end
+  for _ = 1, 10 do
+    NOW = NOW + 60
+    xp = xp + 500
+    FIRE_EVENT("PLAYER_XP_UPDATE", "player")
+  end
   check(I.XPHora() and I.XPHora() > 0, "la experiencia por hora no se calcula")
+  UnitXP = xp0
   check(I.Miles(12345) == "12,345", "los miles no llevan su coma: " .. tostring(I.Miles(12345)))
 end)
 

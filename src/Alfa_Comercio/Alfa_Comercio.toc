@@ -40,5 +40,7 @@ RecetasManada.lua
 Reventa.lua
 OroHora.lua
 VentanaOficios.lua
+# 1.5.7 (oficios): ¿Qué oficio elijo? (C9)
+Elegir.lua
 SiguienteGuia.lua
 Pagina.lua

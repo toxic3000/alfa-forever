@@ -2325,4 +2325,22 @@ M.EN["En la ventana de tu oficio, «Siguiente de mi guía» te señala la receta
 
 -- 1.5.6 (equipo ruido): lo nuevo para ti (LoNuevo.lua)
 M.EN["Ahora te hablo menos y mejor: ya no te repito el objetivo de cada misión, mi aullido respeta tus sonidos y cada rincón te lo anuncio una vez cada media hora."] = "Now I talk less and better: I no longer repeat each quest's objective, my howl respects your sound settings and I announce each spot once every half hour."
+M.EN["Ahora te dibujo el plano de cada mazmorra, con sus jefes numerados y el camino, y llevo la cuenta de tu vuelta: jefes, tiempo y récord."] = "Now I draw you the map of each dungeon, with its bosses numbered and the path, and I keep track of your run: bosses, time and record."
+M.EN["Tu guía de nivel ya va por caminos de verdad: toma barcos, zepelines y el tranvía, y el tiempo que te digo ya cuadra."] = "Your leveling guide now follows real paths: it takes boats, zeppelins and the tram, and the time I tell you now adds up."
+M.EN["Te cuento las historias de Forever, la fiesta de hoy y la meta de la manada de esta semana."] = "I tell you Forever's storylines, today's holiday and this week's pack goal."
+-- 1.5.7 (jauria): Lya cuenta lo nuevo de Forever y de la manada (Festejos.lua, Ahora.lua)
+M.EN["Terminaste una historia de Forever: %s"] = "You finished a Forever story: %s"
+M.EN["Terminaste una historia de Forever"] = "You finished a Forever story"
+M.EN["Cada misión de esa historia la caminamos juntos. ¡Qué buen cuento para contar en la posada!"] = "We walked every quest of that story together. What a tale to tell at the inn!"
+M.EN["¡Terminaste %s! Cada misión de esa historia la caminamos juntos."] = "You finished %s! We walked every quest of that story together."
+M.EN["¡Terminaste una historia de Forever! Cada misión la caminamos juntos."] = "You finished a Forever story! We walked every quest together."
+M.EN["¡La manada cumplió su meta: %d misiones entre %d lobos! Tú pusiste %d. ¡Auuu!"] = "The pack reached its goal: %d quests among %d wolves! You put in %d. Awooo!"
+M.EN["¡La manada cumplió su meta: %d misiones entre %d lobos! La próxima semana cazamos juntos, ¿va?"] = "The pack reached its goal: %d quests among %d wolves! Next week we hunt together, deal?"
+M.EN["Te dejé en Hoy %d misión de la fiesta a tu nivel."] = "I left %d festival quest at your level in Today."
+M.EN["Te dejé en Hoy %d misiones de la fiesta a tu nivel."] = "I left %d festival quests at your level in Today."
+M.EN["¿Seguimos con «%s»?"] = "Shall we keep going with “%s”?"
+M.EN["Le falta %d misión."] = "It has %d quest left."
+M.EN["Le faltan %d misiones."] = "It has %d quests left."
+M.EN["Me muero por saber cómo termina."] = "I'm dying to know how it ends."
+
 M.L = AlfaNucleo.Textos(M.EN)

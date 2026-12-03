@@ -774,9 +774,17 @@ end
 local function bloqueOficios(padre)
 	local b = K.Pila(padre, { espacio = ESP.m })
 	b.Seccion = b:Agregar(K.Seccion(b, L["Oficios: de 1 a 300"]))
+	-- 1.5.7 (oficios, C9): ¿Qué oficio elijo? (Elegir.lua), con nivel 5 y menos de dos oficios.
+	b.Elegir = b:Agregar(K.Tarjeta(b, { variante = "accion" }), { espacio = ESP.s })
 	b.Rejilla = b:Agregar(K.Rejilla(b, { min = 240, gap = ESP.s, variante = "compacta" }))
 	function b:Llenar()
 		local Of = M.Oficios
+		local el = M.Elegir and M.Elegir.Tarjeta() or nil
+		if el then
+			el.descartar = { clave = M.Elegir.OCULTO, alDescartar = function() if pagina then N.RehacerPagina(pagina) end end }
+			self.Elegir:Set(el)
+		end
+		K.Mostrar(self.Elegir, el ~= nil)
 		local conocidos, otros = {}, {}
 		for _, o in ipairs(Of.Lista()) do
 			if o.conocido then conocidos[#conocidos + 1] = o else otros[#otros + 1] = o end
@@ -797,6 +805,11 @@ local function bloqueOficios(padre)
 				elseif p and p.o then texto = format(L["Ahora: %s"], nombreObjeto(p.o))
 				elseif p and p.da then texto = format(L["Ahora: %s"], nombreObjeto(p.da[1]))
 				else texto = L["Sigue con los pasos de la guía"] end
+				-- 1.5.7 (oficios, C4): la especialización que ya puedes elegir manda sobre el paso de ahora.
+				local esp = AR and type(AR.Especialidad) == "function" and select(2, pcall(AR.Especialidad, linea)) or nil
+				if type(esp) == "table" and esp.puede and not esp.elegida and type(AR.NombresEspecialidad) == "function" then
+					texto = format(L["Es hora de elegir: %s"], AR.NombresEspecialidad(esp))
+				end
 			else
 				texto = o.guia.secundario and L["Secundario: no cuenta en tus dos"] or L["Aún no lo aprendes"]
 			end

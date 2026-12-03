@@ -1,13 +1,18 @@
 -- Alfa - Comodidades: el botón de las bolsas casi llenas (1.5.0). toxic3000 / La Jauría. GPL-3.0.
 --
 -- Con qol.bagSpace (prendido de fábrica): cuando en tus bolsas normales
--- quedan qol.bagsLow casillas o menos (2 de fábrica), sale AlfaBagButton (el
--- mismo nombre: la tecla de siempre sirve) con las casillas libres y lo que
--- menos vale de tus bolsas para tirar: algo gris, o marcado como basura de
--- calidad común o menos. Nunca algo marcado para guardar o protegido por
--- otro módulo (la guía, el candado, lo que pide una misión: AlfaComodidades.
--- Protegido), ni un objeto de misión o que empieza una. Lo que vale es su
--- precio de venta por la pila (sin precio, nada; sin saberlo aún, al final).
+-- quedan bolsas.avisoLibres casillas o menos (4 de fábrica; el MISMO umbral
+-- del aviso de Bolsas, 1.5.7) y ese aviso está prendido, sale AlfaBagButton (el
+-- mismo nombre: la tecla de siempre sirve) con las casillas libres y lo
+-- primero que conviene tirar. 1.5.7 (P1, una sola voz): con el módulo Bolsas,
+-- es lo mismo que nombra su aviso (AlfaBolsas.LoPrimero: lo que el
+-- comerciante no compra, luego lo gris y la chatarra, por lo que te dan por
+-- casilla), y el globo dice sus mismas palabras. Sin Bolsas, la regla de
+-- antes: algo gris, o marcado como basura de calidad común o menos, el más
+-- barato por casilla (sin valor de venta primero; sin saberlo aún, al final).
+-- Nunca algo marcado para guardar o protegido por otro módulo (la guía, el
+-- candado, lo que pide una misión: AlfaComodidades.Protegido), ni un objeto de
+-- misión o que empieza una.
 -- Tirarlo pide dos toques (clic o tecla): el primero lo deja listo 5 s, el
 -- segundo lo pone en tu cursor si sigue ahí (si lo moviste, el siguiente toque
 -- empieza de nuevo); al soltarlo fuera de las bolsas, el juego pide confirmar y
@@ -20,6 +25,8 @@
 --
 --   EB.Libres() -> libres, total      EB.MasBarato() -> { bolsa, ranura, id, cuantos, valor, enlace } | nil
 --   EB.Tocar() -> "listo" | "cursor" | "nada" | "ocupado" | "apagado"
+--   EB.HacerLugar(id) -> "cursor" | "nada" | "ocupado" | "combate"   (1.5.7: el botón del aviso
+--                        de Bolsas, «Hacer lugar»: los dos toques de una vez sobre ese objeto)
 
 local ADDON, M = ...
 local N, L = M.N, M.L
@@ -43,9 +50,24 @@ local function num(v) return N.LeerNumero(v) end
 local function cont() local C = rawget(_G, "C_Container") return type(C) == "table" and C or nil end
 local function enCombate() return InCombatLockdown and InCombatLockdown() and true or false end
 
-function EB.Umbral() return tonumber(N.Ajuste("qol.bagsLow")) or 0 end
+-- 1.5.7 (P1): el umbral y el interruptor del aviso de Bolsas (antes, qol.bagsLow:
+-- otro umbral, y el botón salía de la nada con 2 libres).
+local function bolsasMod()
+	local B = rawget(_G, "AlfaBolsas")
+	return type(B) == "table" and type(B.LoPrimero) == "function" and B or nil
+end
+function EB.Umbral()
+	local B = bolsasMod()
+	if B and B.Umbral then return tonumber(B.Umbral()) or 4 end
+	return tonumber(N.Ajuste("bolsas.avisoLibres")) or tonumber(N.Ajuste("inicio.bolsasLibres")) or 4
+end
+local function avisoPrendido()
+	local B = bolsasMod()
+	if B and B.Avisa then return B.Avisa() and true or false end
+	return N.Ajuste("bolsas.avisoLleno") ~= false
+end
 function EB.Libres() return libres, total end
-function EB.Bajo() return Ca.Activa("bagSpace") and total > 0 and libres <= EB.Umbral() end
+function EB.Bajo() return Ca.Activa("bagSpace") and avisoPrendido() and total > 0 and libres <= EB.Umbral() end
 function EB.MasBarato() return barato end
 
 local function deMision(bolsa, ranura)
@@ -56,11 +78,13 @@ local function deMision(bolsa, ranura)
 	return N.Leer(q.isQuestItem) == true or (num(q.questID) or 0) > 0
 end
 
-local function sirve(info, bolsa, ranura)
+-- conBolsas: lo eligió Bolsas (gris, chatarra o sin valor): solo lo que nunca se tira.
+local function sirve(info, bolsa, ranura, conBolsas)
 	if type(info) ~= "table" or N.Leer(info.isLocked) then return false end
 	local id = num(info.itemID)
 	if not id or Ca.Protegido(id) then return false end
 	if deMision(bolsa, ranura) then return false end
+	if conBolsas then return true end
 	local q = num(info.quality)
 	if q == GRIS then return true end
 	return Ca.Marca(id) == "junk" and q ~= nil and q <= COMUN
@@ -76,9 +100,43 @@ local function precio(id)
 	return num(venta) or 0
 end
 
+-- 1.5.7 (P1): con Bolsas, la casilla de lo primero que nombra su aviso (la
+-- pila más chica de ese objeto: lo que menos pierdes). -> j | nil
+local function deBolsas(C, id)
+	local mejor
+	for bolsa = 0, (tonumber(rawget(_G, "NUM_BAG_SLOTS")) or 4) + 1 do
+		local okN, n = pcall(C.GetContainerNumSlots, bolsa)
+		for ranura = 1, okN and num(n) or 0 do
+			local ok, info = pcall(C.GetContainerItemInfo, bolsa, ranura)
+			if ok and type(info) == "table" and num(info.itemID) == id and sirve(info, bolsa, ranura, true) then
+				local cuantos = num(info.stackCount) or 1
+				if not mejor or cuantos < mejor.cuantos then
+					local p = N.Leer(info.hasNoValue) and 0 or precio(id)
+					mejor = { bolsa = bolsa, ranura = ranura, id = id, cuantos = cuantos, valor = p and p * cuantos or huge,
+						enlace = N.Leer(info.hyperlink), deBolsas = true }
+				end
+			end
+		end
+	end
+	return mejor
+end
+
 function EB.Buscar()
 	local C = cont()
 	if not (C and C.GetContainerNumSlots and C.GetContainerItemInfo) then return nil end
+	local B = bolsasMod()
+	if B then
+		for intento = 1, 2 do
+			local okB, g, que = pcall(B.LoPrimero, intento == 2)
+			if okB and type(g) == "table" then
+				if que ~= "tirar" and not g.chatarra then return nil end -- vale algo: el aviso dice «Llévame al comerciante»
+				local j = deBolsas(C, g.id)
+				if j then return j end
+			elseif okB then
+				break
+			end
+		end
+	end
 	local mejor, valor
 	for bolsa = 0, (tonumber(rawget(_G, "NUM_BAG_SLOTS")) or 4) + 1 do
 		local okN, n = pcall(C.GetContainerNumSlots, bolsa)
@@ -135,8 +193,20 @@ end
 
 local function globo(_, T)
 	T:SetText(L["Hacer lugar en tus bolsas"])
-	T:AddLine(format(L["Casillas libres: %d de %d"], libres, total), 1, 1, 1)
+	-- 1.5.7 (P1): con Bolsas, las mismas palabras que su aviso.
+	local B = bolsasMod()
+	local dice
+	if B and type(B.TextoAviso) == "function" then
+		local ok, t = pcall(B.TextoAviso)
+		dice = ok and t or nil
+	end
 	local j = barato
+	if type(dice) == "string" and dice ~= "" and j and j.deBolsas then
+		T:AddLine(dice, 1, 1, 1, true)
+		T:AddLine(L["Dos clics para tirarlo."], 0.6, 0.6, 0.6)
+		return
+	end
+	T:AddLine(format(L["Casillas libres: %d de %d"], libres, total), 1, 1, 1)
 	if j then
 		local v = j.valor < huge and (N.Dinero and N.Dinero(j.valor, true) or tostring(j.valor)) or "?"
 		T:AddLine(format(L["Lo que menos vale: %s (%s)"], texto(j), v), 1, 1, 1)
@@ -226,6 +296,26 @@ local function levantar(j)
 	return (CursorHasItem and CursorHasItem()) or (GetCursorInfo and GetCursorInfo() == "item") or false
 end
 
+-- 1.5.7 (P1): «Hacer lugar» del aviso de Bolsas: el aviso ya nombra el objeto
+-- y el clic es tuyo, así que los dos toques van juntos. Lo pone en tu cursor;
+-- tirarlo sigue siendo del juego (su cuadro de confirmar).
+function EB.HacerLugar(id)
+	if enCombate() then
+		N.Imprimir(L["En combate no: hazlo al terminar la pelea."])
+		return "combate"
+	end
+	local C = cont()
+	local l, t = Ca.Libres()
+	libres, total = l or libres, t or total
+	local j = C and (tonumber(id) and deBolsas(C, tonumber(id)) or EB.Buscar()) or nil
+	if not j then return "nada" end
+	if not levantar(j) then return "ocupado" end
+	N.Imprimir(format(L["%s está en tu cursor: suéltalo fuera de las bolsas y el juego te pide confirmar para tirarlo."], texto(j)))
+	listo = nil
+	EB.Pronto()
+	return "cursor"
+end
+
 function EB.Tocar()
 	if not Ca.Activa("bagSpace") then return "apagado" end
 	EB.Repasar()
@@ -269,6 +359,14 @@ N.Evento("PLAYER_REGEN_ENABLED", function() if barato and not boton then pronto(
 N.Escuchar("ITEM_MARKS", pronto)
 N.Escuchar("ALFA_HIDDEN", pronto)
 N.Escuchar("SETTING_CHANGED", function(ruta)
-	if ruta == "" or ruta == "qol" or ruta == "qol.bagSpace" or ruta == "qol.bagsLow" then pronto() end
+	if ruta == "" or ruta == "qol" or ruta == "qol.bagSpace" or ruta == "bolsas" or ruta == "bolsas.avisoLibres" or ruta == "bolsas.avisoLleno" then pronto() end
 	if ruta == "" or ruta == "qol" or ruta == "qol.buttonScale" then acomodar() end
 end)
+
+-- 1.5.7 (P1): para el aviso de Bolsas («Hacer lugar») y para Hoy sin Bolsas
+-- (lo que nombra su aviso es lo que tira el botón).
+AlfaComodidades.HacerLugar = function(id) return EB.HacerLugar(id) end
+AlfaComodidades.LoQueMenosVale = function()
+	if enCombate() then return nil end
+	return EB.Buscar()
+end

@@ -16,6 +16,10 @@
 --   * Nada se manda a nadie. La última caída se guarda por personaje para
 --     verla otra vez desde Combate, el menú del medidor o /alfa combate caida.
 --   * Ajuste combate.caida (sí): apagado no sale el aviso, pero se guarda.
+--   * 1.5.7 (P7): ante un jefe de mazmorra, un solo aviso por caída: si el grupo
+--     cayó, lo dice el de Mazmorras («Cayeron ante X», con lo que te tumbó y
+--     «¿Qué me tumbó?»); aquí se espera a que termine esa pelea y solo sale si
+--     lo vencieron (AlfaMazmorras.CaidaEnJefe).
 --
 --   Ca.Leer() -> { total, evitable, golpes = { { nombre, quien, valor } }, final } | nil
 --   Ca.Ultima() -> lo guardado | nil   Ca.Texto(c) -> texto   Ca.Ver(pedido) -> true | false
@@ -291,6 +295,34 @@ end
 ---------------------------------------------------------------------------
 local intentos = 0
 
+-- 1.5.7 (P7): una caída ante un jefe de mazmorra la cuenta UN solo aviso, el de Mazmorras
+-- («Cayeron ante X», con «Te tumbó: …» y «¿Qué me tumbó?»). Mientras la pelea con el jefe
+-- sigue, se espera a que termine: si el grupo cayó, ese aviso ya lo dijo; si lo vencieron,
+-- sale el de aquí. Mazmorras apagado (o sin pelea de jefe): como siempre.
+--   AlfaMazmorras.CaidaEnJefe() -> "pelea" | "cayeron" | nil
+Ca.ESPERA_JEFE, Ca.VECES_JEFE = 3, 40
+local function enJefe()
+	local Mz = rawget(_G, "AlfaMazmorras")
+	if type(Mz) ~= "table" or type(Mz.CaidaEnJefe) ~= "function" then return nil end
+	local ok, r = pcall(Mz.CaidaEnJefe)
+	return ok and r or nil
+end
+Ca.EnJefe = enJefe
+
+local esperas = 0
+local function decir()
+	local que = enJefe()
+	if que == "pelea" and esperas < Ca.VECES_JEFE then
+		esperas = esperas + 1
+		N.Una("combate.caidaJefe", Ca.ESPERA_JEFE, function() N.FueraDeCombate("combate.caidaJefe", decir) end)
+		return false
+	end
+	esperas = 0
+	if que == "cayeron" then return false end
+	return Ca.Ver(false)
+end
+Ca.Decir = decir
+
 local function revisar()
 	local c, porque = Ca.Leer()
 	if not c then
@@ -306,10 +338,25 @@ local function revisar()
 	c.cuando = time and time() or nil
 	N.DatosPersonaje(M.ID).ultimaCaida = c
 	M.Avisar()
-	if M.Opt("caida") then Ca.Ver(false) end
+	if M.Opt("caida") then esperas = 0 decir() end
 	return true
 end
 Ca.Revisar = revisar
+
+-- 1.5.7 (P7): para Mazmorras (su aviso de la caída del grupo lleva lo que te tumbó).
+if type(AlfaCombate) == "table" then
+	-- -> lo que te tumbó (leído ahora, fuera de combate) | nil
+	AlfaCombate.LeerCaida = function() local ok, c = pcall(Ca.Leer) return ok and c or nil end
+	-- -> «Arañazo, de Garra Vieja» | nil   (el golpe final, en corto)
+	AlfaCombate.GolpeFinal = function(c)
+		c = c or Ca.Ultima()
+		local f = type(c) == "table" and c.final
+		if type(f) ~= "table" or not f.nombre then return nil end
+		local nombre, quien = corto(f.nombre, Ca.LETRAS_GOLPE), corto(f.quien, Ca.LETRAS_QUIEN)
+		return quien and format(L["%s, de %s"], nombre, quien) or nombre
+	end
+	AlfaCombate.VerCaida = function(pedido) return Ca.Ver(pedido) end
+end
 
 function Ca.AlCaer()
 	intentos = 0

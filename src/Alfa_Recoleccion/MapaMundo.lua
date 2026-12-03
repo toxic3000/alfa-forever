@@ -245,14 +245,91 @@ local function mapaAbierto()
 	local f = rawget(_G, MAPA)
 	return type(f) == "table" and f.IsShown and f:IsShown() and true or false
 end
+
+---------------------------------------------------------------------------
+-- 1.5.7 (H5, memoria): con el mapa de Alfa cerrado un rato (SOLTAR_TRAS s, fuera de
+-- combate), lo armado para él se suelta: los puntos de las zonas que no son la tuya
+-- (la capa publicada solo la dibuja ese mapa) y los índices de nodos de las zonas
+-- lejos de ti (el minimapa usa los de alrededor: esos se quedan). Era ~2-3 MB que se
+-- quedaban toda la sesión; al volver a abrir el mapa se rearma por partes (R5).
+--   MM.Soltar() -> cuántas zonas soltó    MM.SOLTAR_TRAS    MM.Soltados()
+---------------------------------------------------------------------------
+MM.SOLTAR_TRAS = 300
+local CERCA_YD = 800      -- los índices de las zonas a menos de esto de ti se quedan (el minimapa)
+local cerradoEn, vecesSoltado, estabaAbierto = nil, 0, false
+local function ahora() return GetTime and GetTime() or 0 end
+function MM.Soltados() return vecesSoltado end
+
+function MM.Soltar()
+	local zona, _, _, c, px, py = R.PosicionJugador()
+	local n = 0
+	for _, pt in pairs(porZona) do
+		for mapa in pairs(pt) do
+			if mapa ~= zona then pt[mapa] = nil n = n + 1 end
+		end
+	end
+	-- la capa (solo del mapa de Alfa, cerrado): vacía; al abrirlo se publica otra vez
+	local P = N.Pines
+	for _, tipo in ipairs(M.TIPOS) do
+		if P and P.Lista and P.Lista("recoleccion." .. tipo) and #P.Lista("recoleccion." .. tipo) > 0 then
+			firmaHecha[tipo] = nil
+			publicar(tipo, {}, "")
+			vacias[tipo] = true
+		end
+	end
+	claveHecha = nil
+	-- los índices de nodos de las zonas lejos de ti
+	if R.SoltarIndices then
+		n = n + R.SoltarIndices(function(mapID)
+			if mapID == zona then return true end
+			local b = c and R.Limites(mapID)
+			if not (b and b.c == c and px and py) then return false end
+			local n0, n1 = math.min(b.top, b.bottom) - CERCA_YD, math.max(b.top, b.bottom) + CERCA_YD
+			local w0, w1 = math.min(b.left, b.right) - CERCA_YD, math.max(b.left, b.right) + CERCA_YD
+			return px >= n0 and px <= n1 and py >= w0 and py <= w1
+		end)
+	end
+	if n > 0 then
+		vecesSoltado = vecesSoltado + 1
+		-- Los registros que AlfaDatos armó para el mapa (un anillo de hasta 3 000: peligros,
+		-- servicios, misiones de cada zona): se sueltan también si la Enciclopedia no está abierta.
+		local E = rawget(_G, "AlfaEnciclopediaVentana")
+		local AD = rawget(_G, "AlfaDatos")
+		if not (E and E.IsShown and E:IsShown()) and type(AD) == "table" and type(AD.OlvidarCache) == "function" then
+			N.Intentar("recoleccion.soltarRegistros", AD.OlvidarCache)
+		end
+	end
+	return n
+end
+
+local function revisarSoltar()
+	if mapaAbierto() or not cerradoEn then return end
+	local falta = MM.SOLTAR_TRAS - (ahora() - cerradoEn)
+	if falta > 1 then
+		N.Una("recoleccion.soltarMapa", falta, revisarSoltar, { fueraDeCombate = true })
+		return
+	end
+	cerradoEn = nil
+	MM.Soltar()
+end
+
 function MM.Vigilar()
 	if not instalado then return end
 	if mapaAbierto() then
+		estabaAbierto = true
+		cerradoEn = nil
+		N.Quitar("recoleccion.soltarMapa")
 		if not N.HayTarea(RELOJ) then N.Cada(RELOJ, CADA, function() MM.Refrescar(false) end) end
 		-- 1.5.6 (R5): no en el mismo cuadro en que se abre el mapa (ese ya es pesado): en el que sigue.
 		seguirLuego()
 	else
 		N.Quitar(RELOJ)
+		-- 1.5.7 (H5): cerrado un rato (después de abrirlo), lo suyo se suelta
+		if estabaAbierto then
+			cerradoEn = ahora()
+			N.Una("recoleccion.soltarMapa", MM.SOLTAR_TRAS, revisarSoltar, { fueraDeCombate = true })
+		end
+		estabaAbierto = false
 	end
 end
 

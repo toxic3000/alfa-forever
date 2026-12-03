@@ -319,6 +319,8 @@ local function terminar(tipo, ok, motivo)
 	for _, fn in ipairs(lista) do K.Llamar(fn, ok, motivo) end
 	if ok and M.alCatalogo then K.Llamar(M.alCatalogo, tipo) end
 	if ok and M.Nombres then M.Nombres.Empezar(tipo) end
+	-- 1.5.7 (H5): armado con la ventana cerrada («Buscar en todo Alfa»): también se suelta solo
+	if ok and Cat.ProgramarSoltar and not (M.V and M.V.Visible and M.V.Visible()) then Cat.ProgramarSoltar() end
 end
 
 -- El orden de base: por nombre en tu idioma. Se ordenan cadenas (rápido, en C)
@@ -645,8 +647,13 @@ local function armar(tipo)
 	end
 end
 
+-- 1.5.7 (H5): cuándo se usó por última vez (Cat.Soltar, al final del archivo).
+local usado, vecesSoltado = 0, 0
+local function ahora() return GetTime and GetTime() or 0 end
+
 -- Pide el catálogo de un tipo: fn(ok, motivo) cuando esté (enseguida si ya está).
 function Cat.Pedir(tipo, fn)
+	usado = ahora()
 	if estado[tipo] == "listo" then return K.Llamar(fn, true) end
 	local C, motivo = M.Datos()
 	if not C then return K.Llamar(fn, false, motivo) end
@@ -1240,6 +1247,7 @@ end
 Cat.PorBando = porBando
 
 function Cat.Buscar(tipo, texto, f, salida)
+	usado = ahora() -- (1.5.7, H5: se está usando: no se suelta)
 	salida = salida or {}
 	for k = #salida, 1, -1 do salida[k] = nil end
 	local c = col[tipo]
@@ -1390,4 +1398,77 @@ function Cat.Parecidos(tipo, texto, f, salida)
 		end
 	end
 	return salida, n
+end
+
+---------------------------------------------------------------------------
+-- 1.5.7 (H5, memoria): soltar los catálogos tras un rato sin usarlos. Armados
+-- ocupan ~7-8 MB (el de objetos, ~5) y antes se quedaban toda la sesión aunque la
+-- Enciclopedia estuviera cerrada. Ahora, a los SOLTAR_TRAS s sin usarlos (ventana
+-- cerrada, nadie buscando: «Buscar en todo Alfa» también cuenta), fuera de combate,
+-- se sueltan; se rearman al volver a pedirlos (por partes, ~0,3 s con los índices
+-- hechos del paquete; la ventana dice «Preparando…» mientras tanto). Las filas salen
+-- en el mismo orden (los mismos datos): lo que guardan otros por fila (Indices,
+-- Origen) sigue valiendo. Solo los listos: uno a medio armar lo termina la ventana al
+-- abrirse; uno que se reordena (llegaron nombres) se deja terminar primero.
+--   Cat.Usado()  Cat.ProgramarSoltar()  Cat.Soltar() -> cuántos soltó
+--   Cat.SOLTAR_TRAS (s)  Cat.Soltados() -> cuántas veces se soltó algo (para el banco)
+---------------------------------------------------------------------------
+Cat.SOLTAR_TRAS = 300
+local N = M.N or AlfaNucleo
+local function ventanaAbierta() return M.V and M.V.Visible and M.V.Visible() and true or false end
+function Cat.Usado() usado = ahora() end
+function Cat.Soltados() return vecesSoltado end
+
+function Cat.Soltar()
+	local n, objetos, soltados = 0, false, {}
+	for tipo in pairs(col) do
+		if estado[tipo] == "listo" and not M.Corriendo("orden:" .. tipo) then
+			col[tipo], estado[tipo], avance["cat:" .. tipo] = nil, nil, nil
+			if tipo == "objeto" then objetos = true end
+			n = n + 1
+			soltados[n] = tipo
+		end
+	end
+	if n == 0 then return 0 end
+	-- (los nombres que faltaban de esas filas: Nombres.lua los vuelve a pedir al rearmarse)
+	if M.Nombres and M.Nombres.Empezar then
+		for _, tipo in ipairs(soltados) do N.Intentar("enciclopedia.soltarNombres", M.Nombres.Empezar, tipo) end
+	end
+	-- (lo guardado por fila o por PNJ de esos catálogos)
+	usable, habilidades, bandoDe = {}, {}, {}
+	-- Los registros que AlfaDatos armó para sus fichas (un anillo de hasta 3 000, con lo del
+	-- mapa): se sueltan también si el mapa de Alfa no está abierto; se rearman al pedirlos.
+	local mapa = rawget(_G, "AlfaMundoMapa")
+	local AD = rawget(_G, "AlfaDatos")
+	if not (mapa and mapa.IsShown and mapa:IsShown()) and type(AD) == "table" and type(AD.OlvidarCache) == "function" then
+		N.Intentar("enciclopedia.soltarRegistros", AD.OlvidarCache)
+	end
+	if objetos then facetas.lista, facetas.nivel, facetas.pedidas = false, false, nil end
+	vecesSoltado = vecesSoltado + 1
+	if M.alSoltar then K.Llamar(M.alSoltar, n) end
+	return n
+end
+
+local revisarSoltar
+revisarSoltar = function()
+	if ventanaAbierta() or next(col) == nil then return end -- (al cerrarla se vuelve a programar)
+	local falta = Cat.SOLTAR_TRAS - (ahora() - usado)
+	if falta > 1 then
+		N.Una("enciclopedia.soltar", falta, revisarSoltar, { fueraDeCombate = true })
+		return
+	end
+	-- Un reordenar que se pausó al cerrar la ventana: que termine (por partes, de fondo) y luego se suelta.
+	local espera = false
+	for tipo in pairs(col) do
+		if M.Corriendo("orden:" .. tipo) then
+			espera = true
+			M.Tarea("orden:" .. tipo)
+		end
+	end
+	Cat.Soltar()
+	if espera then N.Una("enciclopedia.soltar", 30, revisarSoltar, { fueraDeCombate = true }) end
+end
+function Cat.ProgramarSoltar()
+	if next(col) == nil or not (N and N.Una) then return end
+	N.Una("enciclopedia.soltar", Cat.SOLTAR_TRAS, revisarSoltar, { fueraDeCombate = true })
 end

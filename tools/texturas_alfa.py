@@ -545,6 +545,8 @@ UI_GLIFOS = {
     "icon-sethome": g_casa_llena, "icon-skill": iconos.i_talentos, "icon-talk": g_hablar,
     "icon-train": iconos.i_enciclopedia, "icon-treasure": g_cofre, "icon-turnin": g_pregunta,
     "icon-use": g_chispa, "icon-vendor": g_saco_oro,
+    # 1.5.7 (plano, H9): la calavera de los jefes en el plano de la mazmorra (antes la mira de ic-raros).
+    "ic-jefe": g_calavera,
     "info": iconos.i_info, "layers": iconos.i_capas, "lock": iconos.i_candado, "menu": g_menu,
     "pad-circle": g_pad_circulo, "pad-cross": g_pad_cruz, "pad-square": g_pad_cuadro, "pad-triangle": g_pad_triangulo,
     "palette": iconos.i_apariencia, "plug": iconos.i_conexiones, "plus": iconos.i_mas,

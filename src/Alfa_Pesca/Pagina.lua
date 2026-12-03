@@ -481,14 +481,9 @@ local CONTROLES = {
 	{ kind = "dropdown", key = clave("ceboPreferido"), label = L["Cebo preferido"], choices = opciones(opcionesCebo),
 		child = true, disabled = apagadoDe("prepararCebo"), search = "lure, bait" },
 	toggle("restaurarEquipo", L["Volver a mi equipo al cerrar el modo"], L["Alfa recuerda lo que llevabas antes de ponerte lo de pesca y te lo vuelve a poner."], nil, "swap back, gear"),
-	-- 1.2.5: lo de la barra y la vista, también en el buscador de Ajustes.
-	toggle("barra", L["Mostrar la barra en el modo pesca"], nil, nil, "barra, bar, fishing bar"),
-	toggle("barraVertical", L["Barra vertical"], nil, nil, "barra, vertical, bar"),
-	toggle("barraPlegar", L["Plegarla sola"], nil, nil, "barra, plegar, collapse, bar"),
-	toggle("vistaMinima", L["Vista mínima al lanzar"], nil, nil, "vista, minimal, cast"),
-	toggle("resumen", L["Aviso con lo que sacas"], nil, nil, "aviso, botín, loot, catch"),
-	toggle("metasVentana", L["Ventana de metas"], nil, nil, "metas, goals, window"),
-	toggle("ocultarUI", L["Ocultar la interfaz al pescar"], nil, nil, "interfaz, ocultar, hide ui"),
+	-- 1.5.7 (P7): la barra y la vista se declaraban dos veces (aquí sin ayuda ni
+	-- madre, y abajo con las dos); en el buscador ganaba la de aquí. Quedan solo
+	-- las de abajo, con estas palabras de búsqueda.
 }
 -- "No cambiar: ..." de cada grupo de ranuras (no es un ajuste suelto: va en la tabla excluir).
 for _, gr in ipairs(Eq.GRUPOS) do
@@ -499,12 +494,12 @@ for _, gr in ipairs(Eq.GRUPOS) do
 		set = function(v) Eq.SetExcluido(id, v) end }
 end
 for _, c in ipairs({
-	toggle("barra", L["Mostrar la barra en el modo pesca"], nil, nil, "fishing bar"),
-	toggle("barraVertical", L["Barra vertical"], nil, "barra", "vertical bar"),
+	toggle("barra", L["Mostrar la barra en el modo pesca"], nil, nil, "barra, bar, fishing bar"),
+	toggle("barraVertical", L["Barra vertical"], nil, "barra", "barra, vertical, bar, vertical bar"),
 	slider("barraEscala", L["Tamaño de la barra"], 0.7, 1.5, 0.05, pct, "barra", nil, "bar size, scale"),
-	toggle("barraPlegar", L["Plegarla sola"], L["Sin el ratón encima, la barra guarda sus botones y deja solo lo que pasa."], "barra", "collapse bar"),
-	toggle("vistaMinima", L["Vista mínima al lanzar"], L["Mientras el corcho está en el agua, una línea fina con el tiempo, tu habilidad y lo último que sacaste."], nil, "minimal view, bobber"),
-	toggle("resumen", L["Aviso con lo que sacas"], nil, nil, "catch toast, loot"),
+	toggle("barraPlegar", L["Plegarla sola"], L["Sin el ratón encima, la barra guarda sus botones y deja solo lo que pasa."], "barra", "barra, plegar, collapse, bar, collapse bar"),
+	toggle("vistaMinima", L["Vista mínima al lanzar"], L["Mientras el corcho está en el agua, una línea fina con el tiempo, tu habilidad y lo último que sacaste."], nil, "vista, minimal, cast, minimal view, bobber"),
+	toggle("resumen", L["Aviso con lo que sacas"], nil, nil, "aviso, botín, loot, catch, catch toast"),
 	toggle("resumenCerrar", L["Resumen al cerrar el modo"], L["Al cerrar el modo pesca, cuánto sacaste mientras estuvo abierto."], nil, "summary, session"),
 	toggle("consejos", L["Consejos mientras pescas"], L["Cuando se acaba tu cebo y no te queda otro, o cuando llegas al tope de tu rango de Pesca."], nil, "tips, lure, skill cap"),
 	toggle("ceboRecordar", L["Recordar el cebo al acabarse"], L["Si te queda otro cebo, un aviso con el botón para ponerlo. Tu tecla de pesca también lo pone."], nil, "lure reminder, bait, cebo"),
@@ -517,8 +512,8 @@ for _, c in ipairs({
 	toggle("avisoSemana", L["Avisar del pez de la semana en su zona"], L["Al llegar a una zona donde sale el pez de la semana, un aviso breve con cuánto llevas. Una vez por zona y por semana."], nil, "fish of the week, zone, semana"),
 	{ kind = "toggle", key = clave("jauria"), label = L["Compartir en la tabla de La Jauría"],
 		help = L["Tu nivel de pescador y tus récords, solo con tu hermandad (y solo los de tu facción los ven). Nada va a canales públicos."], search = "leaderboard, guild, records, tabla" },
-	toggle("metasVentana", L["Ventana de metas"], L["Con el modo pesca abierto y alguna meta, la ventanita de metas se ve sola."], nil, "goals window"),
-	toggle("ocultarUI", L["Ocultar la interfaz al pescar"], L["Mientras pescas se ve solo el mundo y la barra de pesca. Nunca en combate: al empezar uno, todo vuelve."], nil, "hide ui, hide interface"),
+	toggle("metasVentana", L["Ventana de metas"], L["Con el modo pesca abierto y alguna meta, la ventanita de metas se ve sola."], nil, "metas, goals, window, goals window"),
+	toggle("ocultarUI", L["Ocultar la interfaz al pescar"], L["Mientras pescas se ve solo el mundo y la barra de pesca. Nunca en combate: al empezar uno, todo vuelve."], nil, "interfaz, ocultar, hide ui, hide interface"),
 	toggle("uiMinimapa", L["Dejar el minimapa"], nil, "ocultarUI", "minimap"),
 	toggle("uiChat", L["Dejar el chat"], nil, "ocultarUI", "chat"),
 	toggle("sonido", L["Subir el sonido al pescar"], L["Sube los efectos y baja la música y el ambiente para que oigas el chapoteo. Al terminar, todo vuelve a como estaba."], nil, "sound, volume, splash"),

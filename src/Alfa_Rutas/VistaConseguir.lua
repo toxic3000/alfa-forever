@@ -241,6 +241,7 @@ function VC.Pintar()
 	else pintarLista() end
 	-- 1.4.7 (U46): los ejemplos, solo con el buscador vacío.
 	if ui.ejemplos then K.Mostrar(ui.ejemplos, not est.oro and not est.plan and not est.resultados) end
+	if ui.volver then K.Mostrar(ui.volver, VC.HayAtras()) end
 	acomodar()
 end
 
@@ -359,10 +360,11 @@ local function construir()
 	ui.seccion = ui.pila:Agregar(K.Seccion(ui.pila, ""), { espacio = ESP.l })
 	ui.resumen = ui.pila:Agregar(parrafo(ui.pila), { espacio = ESP.s })
 	ui.rejilla = ui.pila:Agregar(K.Rejilla(ui.pila, { min = 9999, gap = ESP.s }), { espacio = ESP.m })
-	ui.volver = K.Boton(ui.pila, L["‹ Otra cosa"], function()
-		est.plan, est.oro = nil, nil
-		alEscribir(ui.buscador:Texto())
-	end, { tipo = "fantasma", tam = "chico" })
+	-- 1.5.7 (oficios, P5): «‹ Otra cosa» siempre vuelve un paso. Con un plan de oro
+	-- (o de lo que el buscador ya no lista) volvía a leer el mismo texto y armaba el
+	-- mismo plan: ahora el buscador se vacía y salen las ideas. De una lista de
+	-- resultados, también a las ideas.
+	ui.volver = K.Boton(ui.pila, L["‹ Otra cosa"], function() VC.OtraCosa() end, { tipo = "fantasma", tam = "chico" })
 	ui.pila:Agregar(ui.volver, { espacio = ESP.s })
 	ui.volver.alfaAnchoPropio = true
 end
@@ -384,10 +386,26 @@ function VC.Abrir(que, cantidad)
 		ui.buscador:SetTexto(type(que) == "string" and que or "", true)
 		alEscribir(type(que) == "string" and que or "")
 	end
-	K.Mostrar(ui.volver, true)
+	K.Mostrar(ui.volver, VC.HayAtras())
 	acomodar()
 	K.Despues(0.05, acomodar)
 	return true
+end
+
+-- 1.5.7 (oficios, P5): ¿hay a dónde volver? (un plan, oro o una lista de resultados;
+-- en las ideas, «‹ Otra cosa» no tendría a dónde ir y no se enseña).
+function VC.HayAtras() return (est.plan or est.oro or est.resultados) and true or false end
+
+function VC.OtraCosa()
+	local texto = ui.buscador and ui.buscador:Texto() or ""
+	local q = (est.plan or est.oro) and Cs.Interpretar(texto or "") or nil
+	-- De un plan que salió de buscar algo, a esa lista; de todo lo demás, a las ideas.
+	if not (q and q.consulta) then
+		texto = ""
+		if ui.buscador then ui.buscador:SetTexto("", true) end
+	end
+	est.plan, est.oro, est.elegido = nil, nil, nil
+	alEscribir(texto)
 end
 
 function VC.Visible() return v ~= nil and v:IsShown() end

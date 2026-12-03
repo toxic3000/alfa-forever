@@ -265,16 +265,64 @@ local function construirLinea()
 	return tl
 end
 
+-- 1.5.7 (P5): sin consejos para este jefe (Forever, las de nivel 45 o más), lo útil que haya:
+-- qué te sirve de él y para cuál de tus misiones es. Fuera de combate (lee su botín y tus
+-- misiones); en combate, nada. sinParaTi: sin lo que te sirve (la tarjeta lo dice aparte).
+-- -> { texto, ... }
+function Ev.SinConsejo(key, jefe, sinParaTi)
+	local out = {}
+	if enCombate() or type(jefe) ~= "table" then return out end
+	local Pm = M.ParaMi
+	if not sinParaTi and Pm and Pm.DeJefe and N.Get(ID, "paraMi") ~= false then
+		local ok, tuyos = pcall(Pm.DeJefe, key, jefe)
+		if ok and type(tuyos) == "table" and #tuyos > 0 then
+			out[#out + 1] = format(L["Para ti: %s"], table.concat(tuyos, ", ", 1, min(2, #tuyos)))
+		end
+	end
+	local C = N.Cliente
+	for _, q in ipairs(type(jefe.misiones) == "table" and jefe.misiones or {}) do
+		if type(q) == "table" and type(q.id) == "number" and C and C.EnMision then
+			local ok, lleva = pcall(C.EnMision, q.id)
+			if ok and lleva == true then
+				local m = D.Mision and D.Mision(key, q.id)
+				local titulo = type(m) == "table" and type(m.title) == "string" and m.title or nil
+				local P = M.P
+				out[#out + 1] = titulo and format(L["Es de tu misión %s"], P and P.Citar and P.Citar(titulo) or titulo) or L["Es de una de tus misiones"]
+				break
+			end
+		end
+	end
+	return out
+end
+
 local function mostrarLinea(key, jefe)
 	if not tl then construirLinea() end
 	local papel = Ev.Papel()
-	tl.key, tl.jefe = key, jefe
 	local nombre = type(jefe.nombre) == "string" and jefe.nombre or L["Jefe"]
-	local consejo = Ev.LoMasImportante(jefe, papel) or L["Sin consejos para este jefe: vayan con calma y escuchen al tanque."]
-	local texto = K.Tenir("acento", nombre) .. "  \194\183  " .. consejo
+	local consejo = Ev.LoMasImportante(jefe, papel)
 	-- 1.4.2: si ya cayeron ante él en esta vuelta, en qué intento van (Intentos.lua).
 	local intento = Ev.Intento(key, jefe)
-	if intento then texto = K.Tenir("acento", nombre) .. "  \194\183  " .. K.Tenir("aviso", format(L["Intento %d"], intento)) .. "  \194\183  " .. consejo end
+	local partes = { K.Tenir("acento", nombre) }
+	if consejo then
+		if intento then partes[#partes + 1] = K.Tenir("aviso", format(L["Intento %d"], intento)) end
+		partes[#partes + 1] = consejo
+	else
+		-- 1.5.7 (P5): la línea dice algo útil o se calla (antes: «Sin consejos para este jefe…»).
+		local extra = Ev.SinConsejo(key, jefe)
+		if #extra == 0 and not intento then
+			Ev.Ocultar()
+			return false
+		end
+		local Vu = M.Vuelta
+		local _, total = 0, nil
+		if Vu and Vu.Cuenta then _, total = Vu.Cuenta(key) end
+		local n = tonumber(jefe.indice) or tonumber(jefe.orden)
+		if n then partes[#partes + 1] = total and format(L["jefe %d de %d"], n, total) or format(L["jefe %d"], n) end
+		if intento then partes[#partes + 1] = K.Tenir("aviso", format(L["Intento %d"], intento)) end
+		for _, x in ipairs(extra) do partes[#partes + 1] = x end
+	end
+	tl.key, tl.jefe = key, jefe
+	local texto = table.concat(partes, "  \194\183  ")
 	K.Escribir(tl.Texto, texto)
 	local ancho = math.floor(K.AnchoTexto(tl.Texto) + 0.5)
 	local w = max(LINEA_MIN, min(LINEA_MAX, ancho + 28 + 10))
@@ -300,10 +348,15 @@ function Ev.Mostrar(key, jefe)
 		turno = turno + 1
 		return mostrarLinea(key, jefe)
 	end
+	-- 1.5.7 (P5): sin consejos, ni misiones aquí, ni nada para ti, ni intento: no sale.
+	local papel = Ev.Papel()
+	if #Ev.Consejos(jefe, papel) == 0 and #Ev.Misiones(key) == 0 and not Ev.Intento(key, jefe) and #Ev.SinConsejo(key, jefe) == 0 then
+		Ev.Ocultar()
+		return false
+	end
 	if tl then tl:Hide() end
 	if not t then construir() end
 	turno = turno + 1
-	local papel = Ev.Papel()
 	t.key, t.jefe = key, jefe
 	K.Escribir(t.Papel, L[NOMBRE_ROL[papel]])
 	local anchoPapel = K.AnchoTexto(t.Papel)
@@ -329,7 +382,11 @@ function Ev.Mostrar(key, jefe)
 	if intento then poner(format(L["Intento %d: repasen esto antes de jalar."], intento), "aviso") end
 	local consejos = Ev.Consejos(jefe, papel)
 	for _, c in ipairs(consejos) do poner("- " .. c, "texto") end
-	if #consejos == 0 then poner(L["Sin consejos para este jefe: vayan con calma y escuchen al tanque."], "textoSuave") end
+	-- 1.5.7 (P5): sin consejos, lo útil que haya (para cuál de tus misiones es), no un relleno.
+	if #consejos == 0 then
+		-- (lo que te sirve de él ya sale abajo, con «Para ti»)
+		for _, x in ipairs(Ev.SinConsejo(key, jefe, true)) do poner(x, "textoSuave") end
+	end
 	local ms = Ev.Misiones(key)
 	if #ms > 0 then
 		y = y + 2

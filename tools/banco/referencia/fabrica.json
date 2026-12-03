@@ -470,6 +470,7 @@
 "mazmorras.avisoDescubrir": true,
 "mazmorras.avisoEntrar": true,
 "mazmorras.brujula": true,
+"mazmorras.brujulaVuelta": true,
 "mazmorras.capaEntradas": true,
 "mazmorras.consumibles": true,
 "mazmorras.enVivo": true,

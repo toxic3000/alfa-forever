@@ -1522,3 +1522,13 @@ end
 function Mc.CuantosPines() return enUso end
 -- Tu marca en el mapa (para pruebas).
 function Mc.Yo() return yo end
+
+-- 1.5.7 (H5, memoria): con el mapa cerrado, lo guardado de una capa que cambió se suelta
+-- (lo rehace el mapa al abrirse; `dibujadas` vacía hace que se coloque entero, como siempre al abrir).
+if N.Pines and N.Pines.AlCambiar then
+	N.Pines.AlCambiar(function(nombre)
+		local V = M.Ventana
+		if V and V.Visible and V.Visible() then return end
+		cache[nombre], dibujadas[nombre], porCapa[nombre] = nil, nil, nil
+	end)
+end

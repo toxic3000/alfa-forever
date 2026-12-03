@@ -44,6 +44,13 @@ local Ly = NS_OF("Alfa_Lya")
 if Ly and Ly.UI and Ly.UI.Aplicar then Ly.UI.Aplicar() end
 local bv = _G.AlfaBienvenidaVentana
 if bv and bv.Hide then bv:Hide() end
+-- 1.5.7 (integración): la intro del lobo de la cuenta nueva termina sola en el juego (y mientras se ve
+-- toma el ratón: nadie clica debajo), pero el banco no avanza GetTime y se quedaba a la vista toda la
+-- recorrida (cuelga de UIParent: cerrarTodo no la ve). «Mi configuración» (Bienvenida) caía en la intro
+-- ya abierta y solo dejaba su respuesta para cuando terminara: «sin efecto». Se cierra a mano, como en
+-- PRUEBA_ENTRAR y prueba_140_control.
+local introAbierta = rawget(_G, "AlfaIntro")
+if introAbierta and introAbierta:IsShown() then introAbierta:Hide() end
 
 ---------------------------------------------------------------------------
 -- Lo que cuenta como "hizo algo"

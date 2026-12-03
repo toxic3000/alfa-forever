@@ -36,10 +36,11 @@ Lq.LISTA = {
 	{ ruta = "manada.ficha", que = L["tu ficha (nivel, oficios y lo que fabricas) cuando te la piden"], a = L["Tu hermandad y tu grupo [a quién]"] },
 	{ ruta = "manada.notasCompartir", que = L["tus notas del mapa"], a = L["Tu hermandad [a quién]"], requiere = "manada.notas" },
 	{ ruta = "manada.spotsCompartir", que = L["tus lugares para farmear"], a = L["Tu hermandad [a quién]"] },
-	{ ruta = "manada.logrosCompartir", que = L["tus logros (el 60, tu montura, tus raros)"], a = L["Tu hermandad [a quién]"] },
-	{ ruta = "manada.semanaCompartir", que = L["tu semana (misiones, raros, mazmorras y niveles)"], a = L["Tu hermandad [a quién]"] },
-	{ ruta = "manada.botinCompartir", que = L["tu clase y tu nivel, para repartir el botín"], a = L["Tu hermandad [a quién]"] },
-	{ ruta = "manada.quienTiene", que = L["cuántos llevas de un objeto, solo si te preguntan"], a = L["Tu hermandad [a quién]"] },
+	-- 1.5.7 (P4): estos cuatro son una sola decisión (Hermandad.lua): juntos, una sola frase.
+	{ ruta = "manada.logrosCompartir", que = L["tus logros (el 60, tu montura, tus raros)"], a = L["Tu hermandad [a quién]"], hermandad = true },
+	{ ruta = "manada.semanaCompartir", que = L["tu semana (misiones, raros, mazmorras y niveles)"], a = L["Tu hermandad [a quién]"], hermandad = true },
+	{ ruta = "manada.botinCompartir", que = L["tu clase y tu nivel, para repartir el botín"], a = L["Tu hermandad [a quién]"], hermandad = true },
+	{ ruta = "manada.quienTiene", que = L["cuántos llevas de un objeto, solo si te preguntan"], a = L["Tu hermandad [a quién]"], hermandad = true },
 	{ ruta = "manada.aprendeCompartir", que = L["lo que Alfa aprende de Forever (misiones, PNJ, vuelos), nunca tu nombre"], a = L["Tu hermandad [a quién]"] },
 	{ ruta = "manada.ignoradosCompartir", que = L["a quién ignoras"], a = L["Tu hermandad [a quién]"] },
 	{ ruta = "lya.manada", que = L["el saludo de tu Lya a las de tu grupo"], a = L["Tu grupo [a quién]"] },
@@ -67,10 +68,19 @@ function Lq.Texto()
 	local p = Lq.Prendidas()
 	if #p == 0 then return L["No compartes nada con la manada: nada de tu juego sale hacia otros jugadores."] end
 	local orden, por = {}, {}
+	-- 1.5.7 (P4): con los cuatro de «Compartir con mi hermandad» prendidos, una sola frase.
+	local nh = 0
+	for _, e in ipairs(p) do if e.hermandad then nh = nh + 1 end end
+	local juntos = nh == 4
 	for _, e in ipairs(p) do
 		if not por[e.a] then por[e.a] = {} orden[#orden + 1] = e.a end
 		local l = por[e.a]
-		l[#l + 1] = e.que
+		if not (juntos and e.hermandad) then
+			l[#l + 1] = e.que
+		elseif not por[e.a].hermandad then
+			por[e.a].hermandad = true
+			l[#l + 1] = L["tu clase y nivel, tu semana y tus logros, y cuántos llevas de un objeto si te preguntan (nunca dónde estás)"]
+		end
 	end
 	local lineas = {}
 	for _, a in ipairs(orden) do

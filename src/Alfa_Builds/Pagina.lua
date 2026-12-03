@@ -608,6 +608,12 @@ local function construirTalentos()
 	g = grupo(t.Extra, L["Más para tu personaje"])
 	ui.mas = g:Agregar(K.Rejilla(g, { min = 240, gap = ESP.base }))
 	t:AgregarBloque(g)
+	-- 6b. 1.5.7 (oficios, C1): lo que tu mascota puede aprender (solo cazadores, Domar.lua)
+	g = grupo(t.Extra, L["Lo que tu mascota puede aprender"])
+	ui.gDomar = g
+	ui.domarNota = g:Agregar(parrafo(g, "nota", "textoSuave"))
+	ui.domar = g:Agregar(K.Rejilla(g, { min = 260, gap = ESP.base }), { espacio = ESP.s })
+	t:AgregarBloque(g)
 	-- 7. Avisos
 	local av = K.GrupoAjustes(t.Extra, { titulo = L["Avisos"] })
 	av:Fila({ titulo = L["Avisarme del talento que toca"], control = interruptor("builds.aviso"),
@@ -696,6 +702,18 @@ local function construirTalentos()
 				alClic = abrirCombate, secundaria = { texto = L["Abrir"], alClic = abrirCombate } }
 		end
 		ui.mas:Llenar(mas)
+		-- 6b. Domar para enseñar (1.5.7, C1): con los datos de Alfa (se cargan aquí, fuera de combate).
+		local Dm = M.Domar
+		local sug = Dm and Dm.Sugerencias(Dm.MAX, true) or {}
+		local dd = {}
+		for _, s in ipairs(sug) do
+			local x = s
+			dd[#dd + 1] = { icono = "ic-lobo", tono = "acento", titulo = Dm.Titulo(x), texto = Dm.Texto(x), lineas = 4,
+				accion = (x.mapa and x.x) and { texto = L["Llévame"], icono = "ic-flecha", alClic = function() Dm.Ir(x) end } or nil }
+		end
+		ui.domarNota:Set(#dd > 0 and L["Tu mascota aprende un rango nuevo si domas una bestia que ya lo sabe y la tienes contigo un rato; luego se lo enseñas a tu mascota de siempre. Estas son las de tu nivel o menos, la más cerca de ti."] or "")
+		ui.domar:Llenar(dd)
+		K.Mostrar(ui.gDomar, #dd > 0)
 		av:Refrescar()
 	end
 	return t, llenar

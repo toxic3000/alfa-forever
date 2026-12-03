@@ -212,6 +212,36 @@ local function zoomEn(nuevo, x, y)
 	meta.cu, meta.cv = nil, nil
 end
 
+-- 1.5.7 (oficios, P5): «+» y «–» apagados en su tope, con su porqué en el globo
+-- (antes salían clicables y el clic no hacía nada). Se miran con el zoom al que va
+-- la vista (meta.z), al abrir, al clicar y cada medio segundo.
+local zoomPintado = {}
+local pintarZoom = function()
+	if not (F and F.Mas and F.Menos and F.Mas.SetActivo) then return end
+	local zt = meta.z or z
+	if not (type(zt) == "number" and zt > 0) then return end
+	local vw, vh = tamVista()
+	local u, v = aMundo(vw / 2, vh / 2)
+	local mas = limitar(min(Z_MAX, zt * 2), meta.cu or u, meta.cv or v) > zt * 1.001
+	local menos = max(Z_MIN, zt / 2) < zt * 0.999
+	if zoomPintado.mas ~= mas then
+		zoomPintado.mas = mas
+		F.Mas:SetActivo(mas, L["Ya está lo más cerca que se ve nítido."])
+	end
+	if zoomPintado.menos ~= menos then
+		zoomPintado.menos = menos
+		F.Menos:SetActivo(menos, L["Ya está lo más lejos: ves todo el mundo."])
+	end
+end
+V.PintarZoom = function() zoomPintado = {} pintarZoom() return zoomPintado.mas, zoomPintado.menos end -- (para el banco)
+
+-- ¿La vista ya estaba ahí? (u0, v0, z0: el centro y el zoom de antes de «Centrar en mí»)
+function V.YaCentrado(u0, v0, z0)
+	local u1, v1, z1 = meta.cu or cu, meta.cv or cv, meta.z or z
+	if not (u0 and v0 and z0 and u1 and v1 and z1) then return false end
+	return math.abs(u1 - u0) < 1e-4 and math.abs(v1 - v0) < 1e-4 and math.abs(z1 - z0) <= z0 * 0.001
+end
+
 -- Desliza la vista hasta (u, v) con el zoom dado.
 local function irA(u, v, zoom, deSeguir)
 	if siguiendo and not deSeguir then
@@ -223,6 +253,7 @@ local function irA(u, v, zoom, deSeguir)
 	meta.cu, meta.cv = Geo.Encajar(u, v)
 	meta.z = limitar(max(Z_MIN, min(Z_MAX, zoom or z)), meta.cu, meta.cv)
 	meta.u = nil
+	pintarZoom() -- 1.5.7 (oficios, P5): «–»/«+» ya saben su tope al llegar (Ver el camino, una zona...)
 end
 
 -- El zoom que hace caber un mapa en la vista.
@@ -252,6 +283,7 @@ local function centrarEnMi(suave, alAbrir)
 		cu, cv, z = u, v, zz
 		meta.z, meta.cu, meta.cv, meta.u = z, nil, nil, nil
 		sucio = true
+		pintarZoom()
 	end
 	return true
 end
@@ -497,6 +529,16 @@ function V.Decir(texto, tono)
 	mensaje:ClearAllPoints()
 	mensaje:SetPoint("BOTTOM", vista, "BOTTOM", 0, ESP.m)
 	mensaje:Show()
+	-- 1.5.7 (oficios, P5): entra con un fundido corto cada vez (el mismo mensaje dos veces
+	-- seguidas, «Aquí estás», también se nota).
+	if not mensaje.Entra and mensaje.CreateAnimationGroup then
+		local ag = mensaje:CreateAnimationGroup()
+		local a = ag:CreateAnimation("Alpha")
+		if a.SetFromAlpha then a:SetFromAlpha(0.2) a:SetToAlpha(1) end
+		if a.SetDuration then a:SetDuration(0.2) end
+		mensaje.Entra = ag
+	end
+	if mensaje.Entra then mensaje.Entra:Stop() mensaje.Entra:Play() end
 	V.mensaje = texto
 	if N.Una then
 		N.Una("mundo.mensaje", 4, function() if mensaje then mensaje:Hide() end V.mensaje = nil end)
@@ -717,7 +759,7 @@ local encuadrar -- (abajo, con V.Abrir)
 
 local function alActualizar(_, dt)
 	dt = type(dt) == "number" and dt or 0
-	if porEncuadrar and encuadrar then encuadrar() end
+	if porEncuadrar and encuadrar then encuadrar() pintarZoom() end
 	-- El zoom primero: el arrastre se acomoda al zoom de este mismo cuadro.
 	if animar(dt) then sucio = true end
 	if arrastrar(dt) then sucio = true end
@@ -747,6 +789,7 @@ local function alActualizar(_, dt)
 		relojTitulo = 0
 		actualizarTitulo()
 		pintarBotones()
+		pintarZoom()
 	end
 end
 
@@ -916,12 +959,20 @@ local function construir()
 	-- Encima del lienzo y de los pines (Marcas: hasta ~100 sobre su capa).
 	zoom:SetFrameLevel(vista:GetFrameLevel() + (Lz.NIVELES or 30) + 130)
 	if Mc.NoTapar then Mc.NoTapar(zoom) end
-	F.Mas = botonZoom(zoom, "+", function() zoomEn(meta.z * 2) end, L["Acercar"])
+	F.Mas = botonZoom(zoom, "+", function() zoomEn(meta.z * 2) pintarZoom() end, L["Acercar"])
 	F.Mas:SetPoint("TOP", zoom, "TOP", 0, 0)
-	F.Menos = botonZoom(zoom, "\226\128\147", function() zoomEn(meta.z / 2) end, L["Alejar"])
+	F.Menos = botonZoom(zoom, "\226\128\147", function() zoomEn(meta.z / 2) pintarZoom() end, L["Alejar"])
 	F.Menos:SetPoint("TOP", F.Mas, "BOTTOM", 0, -ESP.xs)
-	F.Centrar = K.BotonIcono(zoom, "ic-raros", function()
-		if not centrarEnMi(true) then V.Decir(L["Aquí el juego no da tu posición (por ejemplo, dentro de una mazmorra)."], "info") end
+	-- 1.5.7 (oficios, P5): con el ícono de tu personaje (antes el de los raros) y, si ya
+	-- estabas centrado, lo dice («Aquí estás») en vez de no hacer nada que se vea.
+	F.Centrar = K.BotonIcono(zoom, "ic-personaje", function()
+		local u0, v0, z0 = meta.cu or cu, meta.cv or cv, meta.z
+		if not centrarEnMi(true) then
+			V.Decir(L["Aquí el juego no da tu posición (por ejemplo, dentro de una mazmorra)."], "info")
+		elseif V.YaCentrado(u0, v0, z0) then
+			V.Decir(L["Aquí estás: el mapa ya está centrado en ti."], "info")
+		end
+		pintarZoom()
 	end, { tam = 32, icono = 16, tipo = "secundario", ayuda = L["Centrar en mí"] }) -- 1.4.7 (U51): igual en el mapa de la mazmorra
 	F.Centrar:SetPoint("TOP", F.Menos, "BOTTOM", 0, -ESP.xs)
 	-- 1.5.1: «Seguirme» (la vista va tras de ti; se apaga al arrastrar el mapa).

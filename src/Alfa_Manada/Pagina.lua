@@ -1251,6 +1251,7 @@ local function bloqueQuienTiene(padre)
 			b.Buscar = K.Boton(b, L["Buscar"], function() buscar(b) end, { tipo = "primario", icono = "ic-manada" })
 		end,
 		acomodar = function(b, xt, y, w)
+			if not b.Que:IsShown() then return y - ESP.m end -- 1.5.7 (P4): plegado
 			local bw = K.num(b.Buscar:GetWidth(), 100)
 			b.En(b.Que, xt, y)
 			b.Que:SetWidth(max(120, min(w - bw - ESP.s, 420)))
@@ -1260,23 +1261,35 @@ local function bloqueQuienTiene(padre)
 		end,
 		llenar = function(b)
 			local hermandad = U.EnHermandad()
-			b.Que:SetActivo(hermandad)
-			b.Buscar:SetActivo(hermandad)
 			local c = Qt.Consulta()
 			local filas = {}
 			for _, r in ipairs(Qt.Resultados()) do
 				filas[#filas + 1] = { nombre = r.nombre, dato = format(L["%s: %d"], r.objeto, r.cuantos),
 					botones = { { texto = L["Susurrar"], alClic = function() Qt.Susurrar(r) end } } }
 			end
+			-- 1.5.7 (P4): nadie de tu hermandad contesta y tú tampoco: una línea con su botón.
+			local Hm = M.Hermandad
+			local plegado = hermandad and Hm and not c and #filas == 0 and Hm.Plegar("t")
+			K.Mostrar(b.Que, not plegado)
+			K.Mostrar(b.Buscar, not plegado)
+			b.Que:SetActivo(hermandad)
+			b.Buscar:SetActivo(hermandad)
+			if plegado then
+				return { titulo = L["Nadie de tu hermandad contesta «¿Quién tiene…?» todavía"], texto = "", filas = {},
+					vacio = L["Si compartes con tu hermandad, aquí le preguntas quién tiene un objeto y tú también contestas."],
+					vacioAccion = Hm.AccionCompartir() }
+			end
 			local vacio
 			if not hermandad then vacio = L[Qt.MOTIVOS.hermandad]
 			elseif c then vacio = format(L["Nadie de la manada dijo tener «%s» (todavía)."], c.texto)
 			else vacio = L["Escribe un objeto y pulsa «Buscar»: te contestan los lobos de tu hermandad que lo permiten."] end
+			local texto = on("quienTiene") and L["Tú también contestas: si alguien busca algo que llevas, Alfa le dice cuántos tienes (solo eso)."]
+				or L["Tú no contestas: actívalo en los ajustes de abajo si quieres ayudar a la manada."]
+			local cuantos = Hm and Hm.TextoCuantos("t")
+			if cuantos then texto = cuantos .. ". " .. texto end
 			return {
 				titulo = c and format(L["Quién tiene «%s»"], c.texto) or L["Pregúntale a la manada"],
-				texto = on("quienTiene") and L["Tú también contestas: si alguien busca algo que llevas, Alfa le dice cuántos tienes (solo eso)."]
-					or L["Tú no contestas: actívalo en los ajustes de abajo si quieres ayudar a la manada."],
-				filas = filas, vacio = vacio,
+				texto = texto, filas = filas, vacio = vacio,
 			}
 		end,
 	})
@@ -1376,21 +1389,64 @@ local function bloqueSemana(padre)
 			end, { tipo = "secundario", tam = "chico" })
 			-- 1.4.3 (70): lo que pasó, en su ventana.
 			b.Paso = K.Boton(b, L["Ver lo que pasó"], function() if M.Semana then M.Semana.Abrir() end end, { tipo = "secundario", tam = "chico" })
+			-- 1.5.7 (C10): la meta de la manada, con su barra.
+			b.Meta = K.Texto(b, "cuerpo", "texto")
+			b.MetaNota = K.Texto(b, "nota", "textoSuave")
+			b.Barra = K.Progreso(b, { alto = 8, tono = "acento" })
 		end,
-		acomodar = function(b, xt, y)
+		acomodar = function(b, xt, y, w)
+			if b.Meta:IsShown() then
+				b.En(b.Meta, xt, y)
+				y = y + K.Parrafo(b.Meta, min(w, 720), 2) + ESP.s
+				b.En(b.Barra, xt, y)
+				y = y + b.Barra:Acomodar(min(w, 420)) + ESP.s
+				if (b.MetaNota:GetText() or "") ~= "" then
+					b.En(b.MetaNota, xt, y)
+					y = y + K.Parrafo(b.MetaNota, min(w, 720), 2) + ESP.m
+				end
+			end
+			if not b.Orden:IsShown() then return y - ESP.m end -- 1.5.7 (P4): plegado
 			b.En(b.Orden, xt, y)
 			b.Paso:ClearAllPoints()
 			b.Paso:SetPoint("LEFT", b.Orden, "RIGHT", ESP.s, 0)
 			return y + K.num(b.Orden:GetHeight(), K.ALTO.botonChico)
 		end,
 		llenar = function(b)
+			-- 1.5.7 (P4): nadie de tu hermandad comparte su semana y tú tampoco: una línea con su botón.
+			local Hm = M.Hermandad
+			local plegado = Hm and U.EnHermandad() and Hm.Plegar("s")
+			for _, x in ipairs({ b.Orden, b.Paso }) do K.Mostrar(x, not plegado) end
+			local mm = not plegado and Lo.MetaManada and Lo.MetaManada() or nil
+			local hayMeta = mm and (mm.estado == "activa" or mm.estado == "cumplida") or false
+			for _, x in ipairs({ b.Meta, b.Barra, b.MetaNota }) do K.Mostrar(x, hayMeta) end
+			if plegado then
+				-- (tu fila sigue: tu semana la ves siempre; el botón va en ella)
+				local tuya = Lo.Semana()
+				return { titulo = L["Nadie de tu hermandad comparte su semana todavía"], texto = "",
+					filas = { { nombre = L["Tú"], dato = Lo.TextoCuenta(tuya), botones = { Hm.AccionCompartir() } } } }
+			end
 			pcall(Lo.PedirSemanas)
 			b.Orden:SetTexto(orden == "nombre" and L["Ordenar por lo que aportó"] or L["Ordenar por nombre"])
+			if hayMeta then
+				K.Escribir(b.Meta, Lo.TextoMeta(mm))
+				b.Barra:Set(mm.llevan, mm.meta)
+				b.Barra:SetTono(mm.estado == "cumplida" and "exito" or "acento")
+				K.Escribir(b.MetaNota, mm.estado == "cumplida" and format(L["¡Cumplida! Tú aportaste %d."], mm.tuyas)
+					or (mm.pasada and format(L["La semana pasada fueron %d: la meta es un poquito más. Tú llevas %d."], mm.pasada, mm.tuyas))
+					or format(L["Tú llevas %d. Cada misión de cada lobo suma."], mm.tuyas))
+			end
 			local lista, tot = Lo.Manada(orden)
 			local filas = {}
 			for _, x in ipairs(lista) do filas[#filas + 1] = { nombre = x.nombre, dato = Lo.TextoCuenta(x) } end
 			local texto = on("semanaCompartir") and L["Tu semana se comparte con tu hermandad. Cada lobo suma; aquí nadie compite."]
 				or L["Tu semana solo la ves tú. Compártela en los ajustes de abajo para sumar con la manada."]
+			local cuantos = Hm and Hm.TextoCuantos("s")
+			if cuantos then texto = cuantos .. ". " .. texto end
+			-- Sin meta todavía: qué falta para tenerla.
+			if mm and mm.estado == "faltan" then
+				texto = texto .. "\n" .. N.Plural(mm.faltanLobos, L["Para tener una meta de la manada falta %d lobo más que comparta su semana."],
+					L["Para tener una meta de la manada faltan %d lobos más que compartan su semana."])
+			end
 			-- 1.4.0 (55): lo destacado de la semana y tus logros.
 			local dest = Lo.TextoDestacados and Lo.TextoDestacados()
 			if dest then texto = texto .. "\n" .. format(L["Lo destacado: %s"], dest) end
@@ -1580,18 +1636,25 @@ local function bloqueBotin(padre)
 		end,
 		llenar = function(b)
 			local activo = N.Get(ID, "botin") ~= false
-			K.Mostrar(b.Compartir, activo and not on("botinCompartir"))
 			local filas = {}
 			for _, s in ipairs(activo and Bo.Sugerencias() or {}) do
 				filas[#filas + 1] = { nombre = s.nombre or "?", dato = format(L["Le sirve a %s"], s.para.nombre or "?"),
 					botones = { { texto = L["Regalárselo"], alClic = function() Bo.Regalar(s) end } } }
 			end
 			local n = #Bo.Conocidos()
+			-- 1.5.7 (P4): nadie de tu hermandad comparte su clase y nivel y tú tampoco: una línea con su botón.
+			local Hm = M.Hermandad
+			local plegado = activo and Hm and U.EnHermandad() and #filas == 0 and n == 0 and Hm.Plegar("b")
+			K.Mostrar(b.Compartir, activo and not plegado and not on("botinCompartir"))
+			if plegado then
+				return { titulo = L["Nadie de tu hermandad comparte su clase y nivel todavía"], texto = "", filas = {}, vacio = "",
+					vacioAccion = Hm.AccionCompartir() }
+			end
+			local cuantos = Hm and Hm.TextoCuantos("b")
 			return {
 				titulo = L["Lo que le sirve a otro lobo"],
-				texto = n > 0 and N.Plural(n, L["Conozco la clase y el nivel de %d lobo conectado. Si levantas algo que le sirve, te lo digo."], L["Conozco la clase y el nivel de %d lobos conectados. Si levantas algo que les sirve, te lo digo."])
-
-					or L["Cuando levantes algo que le sirve a un lobo conectado, te lo digo aquí. Ellos comparten su clase y nivel en los ajustes."],
+				texto = (cuantos and (cuantos .. ". ") or "") .. (n > 0 and N.Plural(n, L["Conozco la clase y el nivel de %d lobo conectado. Si levantas algo que le sirve, te lo digo."], L["Conozco la clase y el nivel de %d lobos conectados. Si levantas algo que les sirve, te lo digo."])
+					or L["Cuando levantes algo que le sirve a un lobo conectado, te lo digo aquí. Ellos comparten su clase y nivel en los ajustes."]),
 				filas = filas,
 				vacio = not activo and L["Apagado en los ajustes de abajo."]
 					or (n == 0 and L["Aún no conozco a ningún lobo conectado que comparta su clase y su nivel. Pídeles que prendan «Compartir mi clase y nivel» en La Jauría."])
@@ -1599,6 +1662,42 @@ local function bloqueBotin(padre)
 			}
 		end,
 	})
+end
+
+-- 1.5.7 (P4): «¿Compartes con tu hermandad…?» (Hermandad.lua), arriba de la
+-- página para quien ya configuró Alfa y no lo ha contestado. Sale solo en una
+-- hermandad, nunca como ventana, y se va al contestar.
+local function bloqueHermandad(padre)
+	local b = bloqueLista(padre, {
+		icono = "ic-manada", sobre = L["Tu hermandad"],
+		controles = function(b)
+			b.Si = K.Boton(b, L["Sí, con mi hermandad"], function()
+				if M.Hermandad then M.Hermandad.Compartir(true) end
+				M.Avisar()
+			end, { tipo = "primario", icono = "ic-manada" })
+			b.No = K.Boton(b, L["Solo mi versión de Alfa"], function()
+				if M.Hermandad then M.Hermandad.Compartir(false, { aviso = false }) end
+				M.Avisar()
+			end, { tipo = "secundario" })
+		end,
+		acomodar = function(b, xt, y)
+			b.En(b.Si, xt, y)
+			b.No:ClearAllPoints()
+			b.No:SetPoint("LEFT", b.Si, "RIGHT", ESP.s, 0)
+			return y + K.num(b.Si:GetHeight(), K.ALTO.boton)
+		end,
+		llenar = function()
+			local p = M.Hermandad and M.Hermandad.Pregunta() or {}
+			return { titulo = p.titulo or "", texto = p.texto or "", filas = {} }
+		end,
+	})
+	-- Sin la línea de la lista (no hay lista): la tarjeta termina en sus botones.
+	b.Linea:SetAlpha(0)
+	return b
+end
+function P.PreguntaHermandadVisible()
+	local Hm = M.Hermandad
+	return Hm ~= nil and U.EnHermandad() and not Hm.Preguntado() and Hm.Estado() ~= "todo"
 end
 
 -- Las guaridas de la manada, zona por zona.
@@ -1746,6 +1845,11 @@ local function grupos(ui, padre)
 				M.Avisar()
 			end, { tipo = "secundario" })
 			return ui.botonDejar
+		end })
+	-- 1.5.7 (P4): compartir con tu hermandad, una sola decisión (los cuatro de abajo siguen sueltos).
+	ui.filaHermandad = rastro:Fila({ titulo = L["Compartir con mi hermandad"], texto = "",
+		control = function(fila)
+			return K.Boton(fila, L["Cambiar"], function() if M.Hermandad then M.Hermandad.Preguntar(function() M.Avisar() end) end end, { tipo = "secundario" })
 		end })
 	ui.filaRed = rastro:Fila({ titulo = L["Cómo funciona la Red"], texto = "" })
 	local mapa = K.GrupoAjustes(padre, { titulo = L["En el mapa"] })
@@ -1978,6 +2082,8 @@ local function firma(ui, gente)
 		.. ":" .. tostring(N.Get(ID, "calendario"))
 	-- 1.4.3: los encargos y las hazañas.
 	partes[#partes + 1] = (M.Encargos and M.Encargos.version or 0) .. ":" .. (M.Hazanas and M.Hazanas.version or 0)
+	-- 1.5.7 (P4): lo que compartes con tu hermandad y cuántos lobos comparten.
+	partes[#partes + 1] = M.Hermandad and M.Hermandad.Firma() or ""
 	return table.concat(partes, "|")
 end
 
@@ -2032,6 +2138,12 @@ local function llenar(ui)
 		{ cuenta = #gente > 0 and #gente or nil, enlace = enlace })
 	pintarPersonas(t.Rejilla, lista)
 	if ui.marcador then ui.marcador:Llenar() end
+	-- 1.5.7 (P4): la pregunta de la hermandad, hasta que la contestes.
+	if ui.hermandad then
+		local ver = P.PreguntaHermandadVisible()
+		if ver then ui.hermandad:Llenar() end
+		K.Mostrar(ui.hermandad, ver)
+	end
 	ui.guaridas:Llenar()
 	ui.citas:Llenar()
 	ui.notas:Llenar()
@@ -2071,6 +2183,7 @@ local function llenar(ui)
 	ui.clan:Llenar()
 	ui.lya:Llenar()
 	ui.filaCompartir.alfaDatos.texto = textoCompartir()
+	if ui.filaHermandad and M.Hermandad then ui.filaHermandad.alfaDatos.texto = M.Hermandad.TextoEstado() end -- 1.5.7 (P4)
 	local Lq = M.LoQueCompartes
 	if Lq and ui.filaLoQue and ui.filaRed then
 		local hay = #Lq.Prendidas() > 0
@@ -2167,7 +2280,9 @@ function P.Construir(view)
 	ui.tablero = t
 	-- 1.3.9 (102): el marcador por bando (Marcador.lua), arriba de todo lo demás.
 	if M.Marcador then ui.marcador = t:AgregarBloque(M.Marcador.Nuevo(t.Extra)) end
-	ui.guaridas = t:AgregarBloque(bloqueGuaridas(t.Extra), ui.marcador and { espacio = ESP.l } or nil)
+	-- 1.5.7 (P4): la pregunta de la hermandad, arriba (se va al contestarla).
+	ui.hermandad = t:AgregarBloque(bloqueHermandad(t.Extra), ui.marcador and { espacio = ESP.l } or nil)
+	ui.guaridas = t:AgregarBloque(bloqueGuaridas(t.Extra), { espacio = ESP.l })
 	ui.citas = t:AgregarBloque(bloqueCitas(t.Extra), { espacio = ESP.l })
 	-- 1.4.9 (U62): lo esencial primero; lo demás, plegado bajo «Más de la manada».
 	ui.clan = t:AgregarBloque(bloqueClan(ui, t.Extra), { espacio = ESP.l })

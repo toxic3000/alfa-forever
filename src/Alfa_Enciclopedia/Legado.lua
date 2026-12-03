@@ -108,6 +108,27 @@ local function avance(id)
 	return format(L["%d de %d partes"], hechos, n), hechos / n
 end
 
+-- 1.5.7 (C6): las partes de un reto, del juego (solo lectura):
+-- -> { { nombre, tipo, hecho, cantidad, requerido, id } } | nil. El tipo y el id
+-- dicen qué es (0 una criatura, 27 una misión, 8 otro reto...): Rutas los junta
+-- con tu camino (Alfa_Rutas/Legado.lua, AlfaRuta.LegadoEnCamino).
+function Lg.Partes(id)
+	local R = rawget(_G, "AlfaRuta")
+	if type(R) == "table" and type(R.LegadoPartes) == "function" then
+		local ok, p = pcall(R.LegadoPartes, id)
+		if ok then return p end
+	end
+	local n = llamar(GetAchievementNumCriteria, id) or 0
+	if n <= 0 then return nil end
+	local out = {}
+	for j = 1, min(n, 40) do
+		local nombre, tipo, hecho, cant, req, _, _, asset = llamar(GetAchievementCriteriaInfo, id, j)
+		out[#out + 1] = { nombre = nombre, tipo = tonumber(tipo), hecho = hecho and true or false, cantidad = tonumber(cant) or 0,
+			requerido = tonumber(req) or 0, id = tonumber(asset) }
+	end
+	return out
+end
+
 -- -> { { id, nombre, retos = { { id, nombre, texto, puntos, hecho, mio, avance, fraccion } } } } | nil
 function Lg.Retos()
 	local cats = llamar(GetCategoryList)
@@ -282,7 +303,20 @@ M.FICHAS_GUIA.legado = function()
 		end
 	end
 	if total > 0 then f.insignias[#f.insignias + 1] = { format(L["%d de %d retos"], hechos, total), "acento" } end
-	if mejor then
+	-- 1.5.7 (C6): el reto con lo que te falta más a la mano (Rutas), con la flecha.
+	local R = rawget(_G, "AlfaRuta")
+	local camino
+	if type(R) == "table" and type(R.LegadoEnCamino) == "function" then
+		local ok, e = pcall(R.LegadoEnCamino)
+		camino = ok and type(e) == "table" and e.parte and e.parte.map and e or nil
+	end
+	if camino then
+		local p = camino.parte
+		f.mejor = { sobre = L["En tu camino"], titulo = camino.nombre or L["Puntos del legado"], icono = "ic-nivel",
+			texto = F.Unir(format(L["llevas %d de %d"], camino.hechas, camino.total),
+				p.nombre and (p.zona and format(L["el más cercano: %s (%s)"], p.nombre, p.zona) or format(L["el más cercano: %s"], p.nombre)) or nil),
+			punto = { map = p.map, x = p.x, y = p.y, nombre = p.nombre, icono = "ic-nivel" } }
+	elseif mejor then
 		f.mejor = { sobre = L["Lo siguiente para ti"], titulo = mejor.r.nombre, texto = F.Unir(mejor.r.avance, mejor.r.texto), icono = "ic-nivel" }
 	elseif not grupos then
 		if (N.Cliente.Jugador().level or 1) < 25 then

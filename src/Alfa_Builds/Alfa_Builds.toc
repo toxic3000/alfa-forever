@@ -26,6 +26,8 @@ Equipo.lua
 Compartir.lua
 Inspeccion.lua
 Lienzo.lua
+# 1.5.7 (oficios): lo que tu mascota puede aprender (C1)
+Domar.lua
 Pagina.lua
 Avisos.lua
 Hechizos.lua

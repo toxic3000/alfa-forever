@@ -113,7 +113,11 @@ local function alClic(boton, raton)
 	local MF = rawget(_G, "MerchantFrame")
 	if type(MF) == "table" and MF.selectedTab and MF.selectedTab ~= 1 then return end
 	local i = boton and boton.GetID and num(boton:GetID())
-	if i and i > 0 then Pi.Comprar(i) end
+	if i and i > 0 then
+		-- 1.5.7 (P6): ya conoces el gesto: su pista no sale más.
+		if N.PistaAprendida then N.PistaAprendida("comercio.pila") end
+		Pi.Comprar(i)
+	end
 end
 Pi.AlClic = alClic
 
@@ -129,4 +133,43 @@ local function enganchar()
 end
 Pi.Enganchar = enganchar
 
-N.Evento("MERCHANT_SHOW", function() if encendido() then enganchar() end end)
+-- 1.5.7 (P6): la pista del gesto. Una línea tenue «Alt+clic: una pila» en el
+-- globo de lo que vende el comerciante (solo lo que se compra en pila), las
+-- primeras 5 visitas; al usarlo una vez ya no sale.
+local visita = 0
+Pi.VISITAS_PISTA = 5
+function Pi.Pista(globo)
+	if not (encendido() and N.Pista and globo and globo.GetOwner and globo.AddLine) then return false end
+	local ok, dueno = pcall(globo.GetOwner, globo)
+	if not (ok and dueno and enganchados[dueno]) then return false end
+	local MF = rawget(_G, "MerchantFrame")
+	if type(MF) == "table" and MF.selectedTab and MF.selectedTab ~= 1 then return false end
+	local i = dueno.GetID and num(dueno:GetID())
+	if not (i and i > 0) then return false end
+	local _, _, porCompra, _, otra = datos(i)
+	if otra then return false end
+	local monton = montonDe(i) or porCompra or 1
+	if monton <= math.max(1, porCompra or 1) then return false end
+	if not N.Pista("comercio.pila", Pi.VISITAS_PISTA, visita) then return false end
+	local K = N.Kit
+	local r, g, b = 0.6, 0.6, 0.6
+	if K and K.Color then r, g, b = K.Color("textoTenue") end
+	globo:AddLine(L["Alt+clic: una pila"], r, g, b)
+	return true
+end
+if N.LineasObjeto then
+	N.LineasObjeto("Alfa_Comercio_Pila", function(globo) Pi.Pista(globo) end)
+end
+
+N.Evento("MERCHANT_SHOW", function()
+	visita = visita + 1
+	if encendido() then enganchar() end
+end)
+-- Lya también lo sabe contar (Pregúntale a Lya).
+N.AlConectar(function()
+	local Lya = rawget(_G, "AlfaLya")
+	if type(Lya) ~= "table" or type(Lya.Ensenar) ~= "function" then return end
+	pcall(Lya.Ensenar, { id = "comercio.pila", icono = "ic-comercio", modulo = "comercio",
+		pregunta = L["¿Cómo compro una pila entera de un jalón?"],
+		respuesta = L["Alt+clic sobre lo que vende el comerciante: compra un montón entero (20 de agua, 200 flechas), sin pasar de lo que te alcanza."] })
+end)

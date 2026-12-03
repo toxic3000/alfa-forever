@@ -23,10 +23,16 @@
 -- Al salir, un solo aviso: «Alfa aprendió N jefes de X». Lo de la manada (Red g,
 -- tipos j y k, Alfa_Manada/Aprende.lua) entra con dos lobos que digan lo mismo
 -- (Alfa_Nucleo/Aprende.lua, Ap.AlMazmorra). tools/aprende.py lo lleva a los datos.
+-- 1.5.7: lo que cayó sale de la vuelta (Vuelta.lua, sobrevive a un /reload); si al salir
+-- Alfa aprende el final y cayeron todos, la vuelta cuenta como completa (su tarjeta y su
+-- tiempo) y lo aprendido va en esa tarjeta. En una mazmorra con datos, un encuentro con el
+-- PNJ de uno de sus jefes es ese jefe (H4: nada de jefes fantasma). Y la entrada de las de
+-- Forever se comparte con la manada (H5, Red g tipo e).
 -- Nada secreto, nada protegido y nada pesado en combate.
 --   Fa.DelDiario(key) -> cuántos jefes del diario   Fa.AlEmpezar(enc, nombre)   Fa.Procesar()
 --   Fa.AlVencer(key, enc, jefe)   Fa.AlBotin(key)   Fa.AlSalir() -> true si avisó
---   Fa.Compartir(key, enc)   Fa.CompartirBotin(npc)   Fa.Vuelta() -> { key, kills, nuevos } | nil
+--   Fa.Compartir(key, enc)   Fa.CompartirBotin(npc)   Fa.CompartirEntrada(key)   Fa.Vuelta() -> { key, kills, nuevos } | nil
+--   Fa.NpcsDe(enc) -> { npc, ... } (los PNJ de boss1..5 que se vieron al empezar ese encuentro)
 
 local ADDON, M = ...
 local N = AlfaNucleo
@@ -73,23 +79,28 @@ local function nombreDe(u)
 	return n
 end
 
--- ¿Lo traen los datos? (entonces no se aprende: los datos mandan)
-local function enLosDatos(key, enc)
+-- ¿Lo traen los datos? (entonces no se aprende: los datos mandan) -> true, el jefe de los datos
+-- 1.5.7 (H6): las 4 de Forever vienen en los datos con su número y su orden, pero sin PNJ: de esos
+-- se aprende lo que falta (su PNJ, su nombre, su lugar y sus niveles), que D.Jefes les junta.
+local function jefesDeDatos(key)
 	local AD = rawget(_G, "AlfaDatos")
 	local mapa = D.MapaDe(key)
-	if not (mapa and type(AD) == "table" and AD.Listo and AD.Listo() and AD.Mazmorra) then return false end
-	local ok, m = pcall(AD.Mazmorra, mapa)
-	if not (ok and type(m) == "table") then return false end
-	for _, b in ipairs(m.jefes or {}) do if b.encuentro == enc then return true end end
+	if not (mapa and type(AD) == "table" and AD.Listo and AD.Listo() and AD.Mazmorra and D.JefesDeDatos) then return nil end
+	local ok, l = pcall(D.JefesDeDatos, key, AD)
+	return ok and type(l) == "table" and l or nil
+end
+local function enLosDatos(key, enc)
+	for _, b in ipairs(jefesDeDatos(key) or {}) do if b.encuentro == enc then return true, b end end
 	return false
+end
+local function completoEnLosDatos(key, enc)
+	local esta, b = enLosDatos(key, enc)
+	return esta and type(b) == "table" and b.npc ~= nil
 end
 
 local function conDatos(key)
-	local AD = rawget(_G, "AlfaDatos")
-	local mapa = D.MapaDe(key)
-	if not (mapa and type(AD) == "table" and AD.Listo and AD.Listo() and AD.Mazmorra) then return false end
-	local ok, m = pcall(AD.Mazmorra, mapa)
-	return ok and type(m) == "table" and type(m.jefes) == "table" and #m.jefes > 0
+	local l = jefesDeDatos(key)
+	return l ~= nil and #l > 0
 end
 Fa.ConDatos = conDatos
 
@@ -116,6 +127,19 @@ function Fa.Compartir(key, enc)
 	Ap.Compartir("j", mapa, { enc = enc, npc = j.npc, orden = j.orden, ui = j.ui,
 		x = j.x and floor(j.x * 1000 + 0.5) or nil, y = j.y and floor(j.y * 1000 + 0.5) or nil,
 		total = a.ff ~= 2 and a.total or nil, final = a.ff ~= 2 and a.final or nil })
+	return true
+end
+
+-- 1.5.7 (H5): la entrada de una mazmorra de Forever (por donde entraste), para tu manada y, con
+-- tools/aprende.py, para los datos de Alfa. Solo el mapa de la instancia y el punto del mapa de la
+-- zona (sale con la espera de los lugares y nunca desde dentro de una instancia: Alfa_Manada/Aprende.lua).
+function Fa.CompartirEntrada(key)
+	local Ap = N.Aprende
+	if not (Ap and Ap.Compartir) then return false end
+	local mapa = D.MapaDe(key)
+	local e = D.AprendidasLeer(key).entrada
+	if not (mapa and D.FOREVER[mapa] and type(e) == "table" and tonumber(e.m) and tonumber(e.x) and tonumber(e.y)) or e.f == 2 then return false end
+	Ap.Compartir("e", mapa, { ui = tonumber(e.m), x = floor(tonumber(e.x) * 10 + 0.5), y = floor(tonumber(e.y) * 10 + 0.5) })
 	return true
 end
 
@@ -207,6 +231,12 @@ end
 local peleas = {}  -- enc -> { nombre, npcs = { npc, ... }, elegido, ui, x, y, l1, l2, guids }
 local guidsJefe = {} -- GUID -> enc (los cuerpos de los jefes que viste pelear, esta sesión)
 local nGuids = 0
+local npcsVistos, nVistos = {}, 0 -- 1.5.7 (H4): enc -> { npc, ... } (boss1..5 al empezar, esta sesión)
+
+function Fa.NpcsDe(enc)
+	local t = npcsVistos[tonumber(enc) or 0]
+	return t
+end
 
 function Fa.AlEmpezar(enc, nombre)
 	enc = N.LeerNumero(enc)
@@ -236,6 +266,17 @@ function Fa.AlEmpezar(enc, nombre)
 		local npc = g and npcDe(g)
 		if npc then p.npcs[1] = npc p.guids[g] = npc end
 	end
+	-- 1.5.7 (H4): quién era, para cuando el encuentro termine (Datos.lua: el número del juego -> el jefe).
+	if #p.npcs > 0 then
+		if not npcsVistos[enc] then
+			if nVistos >= 60 then npcsVistos, nVistos = {}, 0 end
+			nVistos = nVistos + 1
+		end
+		local l = {}
+		if p.elegido then l[1] = p.elegido end
+		for _, n in ipairs(p.npcs) do if n ~= p.elegido then l[#l + 1] = n end end
+		npcsVistos[enc] = l
+	end
 	-- Su lugar: tu posición en el plano de la mazmorra (si el juego la da).
 	local ui = D.MapaUI and D.MapaUI()
 	local Md = M.MapaDentro
@@ -264,6 +305,21 @@ function Fa.Procesar()
 		end
 		if key and not enLosDatos(key, enc) then
 			local npc = p.elegido or (#p.npcs == 1 and p.npcs[1]) or (D.NpcDelEncuentro and D.NpcDelEncuentro(enc)) or nil
+			-- 1.5.7 (H4): en una mazmorra con datos, el PNJ de uno de sus jefes dice que este número del
+			-- juego es ese jefe (se anota, no se aprende otro); sin saber quién es, no se aprende nada.
+			local datosNpc = D.NpcsDeDatos and D.NpcsDeDatos(key)
+			local suyo
+			if datosNpc then
+				for _, n in ipairs(p.elegido and { p.elegido } or p.npcs) do if datosNpc[n] then suyo = n break end end
+			end
+			if suyo then
+				if D.AnotarEncuentro then D.AnotarEncuentro(enc, suyo) end
+			elseif (not datosNpc or npc) and not (D.EsSoloJuego and D.EsSoloJuego(enc)) then
+				aprender(key, enc, { npc = npc, n = p.nombre, ui = p.ui, x = p.x, y = p.y, l1 = p.l1, l2 = p.l2 })
+			end
+		elseif key and not completoEnLosDatos(key, enc) then
+			-- (1.5.7, H6: de los datos, pero sin su PNJ: lo que falta)
+			local npc = p.elegido or (#p.npcs == 1 and p.npcs[1]) or nil
 			aprender(key, enc, { npc = npc, n = p.nombre, ui = p.ui, x = p.x, y = p.y, l1 = p.l1, l2 = p.l2 })
 		end
 	end
@@ -296,7 +352,7 @@ function Fa.AlBotin(key)
 		for i = 1, #fuentes, 2 do
 			local g = fuentes[i]
 			local enc = type(g) == "string" and not secreto(g) and guidsJefe[g]
-			if enc and not enLosDatos(key, enc) then
+			if enc and not completoEnLosDatos(key, enc) then
 				local a = D.AprendidasLeer(key)
 				local j = type(a.jefes) == "table" and a.jefes[enc]
 				if type(j) == "table" and not j.npc then aprender(key, enc, { npc = npcDe(g) }) end
@@ -310,20 +366,47 @@ end
 ---------------------------------------------------------------------------
 local function muerto() return N.SiJuego(rawget(_G, "UnitIsDeadOrGhost"), "player") end
 
-function Fa.AlSalir()
+-- 1.5.7: lo que cayó en la vuelta de esa mazmorra (Vuelta.lua: sobrevive a un /reload), en el
+-- orden en que cayó. -> { enc, ... }, el último | nil
+local function caidos(key)
+	local Vu = M.Vuelta
+	local v = Vu and Vu.Registro and Vu.Registro()
+	if not (v and v.key == key and Vu.Sigue(v) and type(v.vencidos) == "table") then return nil end
+	local l = {}
+	for _, r in pairs(v.vencidos) do
+		if type(r) == "table" and tonumber(r.enc) then l[#l + 1] = { enc = tonumber(r.enc), t = tonumber(r.t) or 0 } end
+	end
+	table.sort(l, function(a, b) if a.t ~= b.t then return a.t < b.t end return a.enc < b.enc end)
+	local out = {}
+	for i, x in ipairs(l) do out[i] = x.enc end
+	return out, out[#out]
+end
+
+-- deDonde: la mazmorra de la que saliste (si la vuelta en memoria se perdió con un /reload).
+function Fa.AlSalir(deDonde)
 	local v = vuelta
-	if not v or muerto() then return false end
-	local key = v.key
+	if muerto() then return false end
+	local key = v and v.key or deDonde
+	if type(key) ~= "string" then return false end
 	if conDatos(key) then vuelta = nil return false end
 	-- Cuántos jefes tiene y cuál cierra la vuelta: los de la vuelta con más jefes vencidos.
 	local a = D.AprendidasLeer(key)
-	local n = #v.kills
-	if n >= 2 and not a.fd and (not a.total or n > a.total) and v.ultimo then
-		if D.AprenderFinal(key, n, v.ultimo) then Fa.Compartir(key, v.ultimo) end
+	local kills, ultimo = caidos(key)
+	if not kills and v then kills, ultimo = v.kills, v.ultimo end
+	local n = kills and #kills or 0
+	if n >= 2 and not a.fd and (not a.total or n > a.total) and ultimo then
+		if D.AprenderFinal(key, n, ultimo) then Fa.Compartir(key, ultimo) end
 	end
 	local nuevos = 0
-	for _ in pairs(v.nuevos) do nuevos = nuevos + 1 end
+	for _ in pairs(v and v.nuevos or {}) do nuevos = nuevos + 1 end
 	vuelta = nil
+	-- 1.5.7 (P4): si ahora se sabe cuántos tiene y cayeron todos, la vuelta cuenta como completa: su
+	-- tarjeta, su tiempo y su récord, con lo que Alfa aprendió dentro (un aviso menos).
+	local Vu = M.Vuelta
+	if Vu and Vu.CerrarSiCompleta then
+		local ok, cerro = pcall(Vu.CerrarSiCompleta, key, nuevos)
+		if ok and cerro then return true end
+	end
 	if nuevos == 0 or not (K and K.Aviso) then return false end
 	local nombre = D.Nombre(key) or key
 	K.Aviso({ id = "mazmorras.aprendi", icono = "ic-mazmorra", tono = "acento", modulo = "mazmorras", duracion = 12,
@@ -359,9 +442,19 @@ local PUENTE = {
 			return (type(v) == "table" and v[item] ~= nil) or (type(m) == "table" and m[item] ~= nil) or false
 		end
 		local key = D.ClaveDe(id)
+		-- 1.5.7 (H5): la entrada de una de Forever (la tuya manda; una de los datos no se cambia).
+		if parte == "entrada" then
+			if not (key and D.FOREVER[id]) then return true end
+			local e = D.AprendidasLeer(key).entrada
+			return type(e) == "table" and e.m ~= nil
+		end
 		local enc = tonumber(dato.enc)
 		if not key or not enc then return true end -- (una mazmorra que Alfa no conoce: nada que guardar)
-		if enLosDatos(key, enc) then return true end
+		if completoEnLosDatos(key, enc) then return true end
+		-- 1.5.7 (H4): un número que los datos no traen con el PNJ de uno de sus jefes es ese jefe con el
+		-- número del juego, no uno más (sin PNJ, no se sabe quién es: nada que guardar).
+		local datosNpc = D.NpcsDeDatos and D.NpcsDeDatos(key)
+		if datosNpc and not enLosDatos(key, enc) and (not tonumber(dato.npc) or datosNpc[tonumber(dato.npc)]) then return true end
 		local j = jefeAprendido(key, enc)
 		if parte == "jefe" then return j ~= nil and j.npc ~= nil end
 		if parte == "lugar" then return j ~= nil and j.ui ~= nil end
@@ -389,6 +482,13 @@ local PUENTE = {
 			return true
 		end
 		local key = D.ClaveDe(id)
+		if parte == "entrada" then
+			local ui, x, y = tonumber(dato.ui), tonumber(dato.x), tonumber(dato.y)
+			if not (key and D.FOREVER[id] and ui and x and y) then return false end
+			local ok = D.AprenderEntrada(key, { map = ui, x = x / 10, y = y / 10 }, 2)
+			if ok then D.Avisar("progreso") end
+			return ok and true or false
+		end
 		local enc = tonumber(dato.enc)
 		if not (key and enc) then return false end
 		local cambio
@@ -427,8 +527,9 @@ N.Evento("PLAYER_ENTERING_WORLD", function()
 				return
 			end
 			if estaba then
+				local de = estaba
 				estaba = nil
-				pcall(Fa.AlSalir)
+				pcall(Fa.AlSalir, de)
 			end
 		end)
 	end)
