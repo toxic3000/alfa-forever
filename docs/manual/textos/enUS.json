@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "1.5.6: you feel it when you log in", "items": ["**No first-time freezes:** turning in your first quest, talking to the first vendor or opening the Encyclopedia and the map no longer stall the game.", "**When you update, you know what changed:** the intro tells you which version arrived and Today shows a strip with what's new at the top.", "**Leveling guides without impossible steps**, with \"Catch up\" if you open one halfway, and Forever's dungeons are learned as you play them.", "**Less noise and a tidier Alfa:** each spot is announced at most every 30 minutes, fights make fewer sounds, there's one single grey-selling and your minimap shows herbs and ore again."]}
+    "mapa": {"titulo": "1.5.7: dungeons in depth", "items": ["**Every dungeon with its map:** Forever has no inside maps, so Alfa draws its own with the bosses numbered, the path, the levels and what each boss drops.", "**The compass tracks your real run:** this run's bosses, your time, your record and your quests; and every run is kept in \"Your runs\", even if you leave halfway.", "**Guides along real paths:** they take boats, zeppelins and the tram, make far fewer detours and their time now adds up (about 6 hours less from 1 to 60).", "**New content:** your next bag, your weapons, Forever's storylines, today's holiday, profession specializations, reputation goals and \"Which profession should I pick?\"."]}
   },
   "contraportada": {
     "titulo": "Join the pack",

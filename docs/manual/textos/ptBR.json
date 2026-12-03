@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "A 1.5.6: dá para sentir ao entrar", "items": ["**Sem travadas na primeira vez:** entregar sua primeira missão, falar com o primeiro comerciante ou abrir a Enciclopédia e o mapa não travam mais o jogo.", "**Ao atualizar, você sabe o que mudou:** a intro diz qual versão chegou e Hoje traz no topo uma faixa com as novidades.", "**Guias de nível sem passos impossíveis**, com \"Ficar em dia\" se você abrir um no meio do caminho, e as masmorras de Forever são aprendidas enquanto você joga.", "**Menos barulho e um Alfa mais limpo:** cada canto é anunciado no máximo a cada 30 minutos, as lutas fazem menos sons, há uma só venda de itens cinza e seu minimapa volta a mostrar ervas e minérios."]}
+    "mapa": {"titulo": "A 1.5.7: masmorras a fundo", "items": ["**Cada masmorra com seu mapa:** o Forever não tem mapas por dentro, então o Alfa desenha o seu com os chefes numerados, o caminho, os andares e o que cada chefe solta.", "**A bússola acompanha sua volta de verdade:** os chefes desta volta, seu tempo, seu recorde e suas missões; cada volta fica em \"Suas voltas\", mesmo se você sair no meio.", "**Guias por caminhos de verdade:** pegam navios, zepelins e o metrô, fazem bem menos voltas e o tempo agora bate (umas 6 horas a menos do 1 ao 60).", "**Conteúdo novo:** sua próxima bolsa, suas armas, as histórias do Forever, a festa de hoje, especializações de profissão, metas de reputação e \"Que profissão escolho?\"."]}
   },
   "contraportada": {
     "titulo": "Entre para a matilha",

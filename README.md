@@ -16,6 +16,13 @@ Hecho por **toxic3000** y La Jauría — [Discord](https://discord.gg/hUNjA6BJwh
 
 <p align="center"><em>Cada entrada empieza con el lobo y la luna.</em></p>
 
+## Lo nuevo de la 1.5.7: mazmorras a fondo
+
+- **Cada mazmorra con su plano:** Forever no trae mapas por dentro, así que Alfa dibuja el suyo con los jefes numerados, el camino, los niveles y lo que suelta cada jefe.
+- **La brújula lleva tu vuelta de verdad:** los jefes de esta vuelta, tu tiempo, tu récord y tus misiones; cada vuelta queda en «Tus vueltas» y el botín de Forever ya se cuenta.
+- **Guías por caminos de verdad:** barcos, zepelines y el tranvía, muchos menos rodeos y unas 6 horas menos del 1 al 60.
+- **Más ligera y con contenido nuevo:** el mapa a pie se carga por partes, la memoria se suelta, y llegan tu siguiente bolsa, tus armas, las historias de Forever, la fiesta de hoy, especializaciones y metas de reputación. [Todas las notas](CHANGELOG.md).
+
 ## Lo nuevo de la 1.5.6: se nota al entrar
 
 - **Sin congelones de primera vez:** entregar tu primera misión, hablar con el primer comerciante o abrir la Enciclopedia y el mapa ya no traban el juego.

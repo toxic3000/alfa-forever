@@ -14,7 +14,16 @@
 
 ---
 
-## 🆕 New in 1.5.6 — you feel it when you log in / Lo nuevo: se nota al entrar
+## 🆕 New in 1.5.7 — dungeons in depth / Lo nuevo: mazmorras a fondo
+
+- **🗺️ Every dungeon with its map / Cada mazmorra con su plano** — Forever has no inside maps, so Alfa draws its own for the 26 classic dungeons: bosses numbered, the path, the levels and what each boss drops. · Forever no trae mapas por dentro, así que Alfa dibuja el suyo en las 26 clásicas: jefes numerados, el camino, los niveles y lo que suelta cada jefe.
+- **🧭 Your real run / Tu vuelta de verdad** — the compass shows this run's bosses, your time, your record and your quests; every run is kept in "Your runs", and Forever loot is finally counted. · La brújula enseña los jefes de esta vuelta, tu tiempo, tu récord y tus misiones; cada vuelta queda en «Tus vueltas» y el botín de Forever ya se cuenta.
+- **🛤️ Guides along real paths / Guías por caminos de verdad** — boats, zeppelins and the tram, far fewer detours and about 6 hours less from 1 to 60. · Barcos, zepelines y el tranvía, muchos menos rodeos y unas 6 horas menos del 1 al 60.
+- **✨ Lighter, with new content / Más ligera y con contenido nuevo** — the walking map loads in parts and memory is freed; plus your next bag, your weapons, Forever's storylines, today's holiday, specializations and reputation goals. · El mapa a pie se carga por partes y la memoria se suelta; y llegan tu siguiente bolsa, tus armas, las historias de Forever, la fiesta de hoy, especializaciones y metas de reputación.
+
+---
+
+## 1.5.6 — you feel it when you log in / se nota al entrar
 
 - **⚡ No first-time freezes / Sin congelones de primera vez** — turning in your first quest, talking to the first vendor or opening the Encyclopedia and the map no longer stall the game. · Entregar tu primera misión, hablar con el primer comerciante o abrir la Enciclopedia y el mapa ya no traban el juego.
 - **🆕 You know what changed / Sabes qué cambió** — after updating, the intro tells you which version arrived and Today shows a strip with what's new. · Al actualizar, la intro te dice qué versión llegó y Hoy trae una franja con lo nuevo.

@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.6 : ça se sent dès la connexion", "items": ["**Plus de gel la première fois :** rendre ta première quête, parler au premier marchand ou ouvrir l'Encyclopédie et la carte ne bloquent plus le jeu.", "**Après une mise à jour, tu sais ce qui a changé :** l'intro te dit quelle version est arrivée et Aujourd'hui affiche en haut un bandeau avec les nouveautés.", "**Des guides de niveau sans étapes impossibles**, avec « Te mettre à jour » si tu en ouvres un en cours de route, et les donjons de Forever s'apprennent pendant que tu y joues.", "**Moins de bruit et un Alfa plus net :** chaque coin est annoncé au plus toutes les 30 minutes, les combats font moins de sons, une seule vente des objets gris et ta minicarte montre à nouveau herbes et minerais."]}
+    "mapa": {"titulo": "La 1.5.7 : les donjons en profondeur", "items": ["**Chaque donjon avec son plan :** Forever n'a pas de cartes intérieures, alors Alfa dessine le sien avec les boss numérotés, le chemin, les étages et le butin de chaque boss.", "**La boussole suit ta vraie partie :** les boss de cette partie, ton temps, ton record et tes quêtes ; chaque partie reste dans « Tes parties », même si tu pars à mi-chemin.", "**Des guides par de vrais chemins :** ils prennent bateaux, zeppelins et le tram, font bien moins de détours et leur temps tombe juste (environ 6 heures de moins de 1 à 60).", "**Nouveau contenu :** ton prochain sac, tes armes, les histoires de Forever, la fête du jour, les spécialisations de métier, des objectifs de réputation et « Quel métier choisir ? »."]}
   },
   "contraportada": {
     "titulo": "Rejoignez la meute",

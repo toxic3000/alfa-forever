@@ -1420,7 +1420,7 @@
     ]
   },
   "novedades": {
-    "mapa": {"titulo": "La 1.5.6: se nota al entrar", "items": ["**Sin congelones de primera vez:** entregar tu primera misión, hablar con el primer comerciante o abrir la Enciclopedia y el mapa ya no traban el juego.", "**Al actualizar sabes qué cambió:** la intro te dice qué versión llegó y Hoy trae arriba una franja con lo nuevo.", "**Guías de nivel sin pasos imposibles**, con «Ponerte al día» si la abres a medio camino, y las mazmorras de Forever se aprenden mientras las juegas.", "**Menos ruido y un Alfa más limpio:** cada rincón se anuncia a lo más cada 30 minutos, las peleas suenan menos, hay una sola venta de grises y tu minimapa vuelve a enseñar hierbas y minas."]}
+    "mapa": {"titulo": "La 1.5.7: mazmorras a fondo", "items": ["**Cada mazmorra con su plano:** Forever no trae mapas por dentro, así que Alfa dibuja el suyo con los jefes numerados, el camino, los niveles y lo que suelta cada jefe.", "**La brújula lleva tu vuelta de verdad:** los jefes de esta vuelta, tu tiempo, tu récord y tus misiones; y cada vuelta queda en «Tus vueltas», aunque salgas a la mitad.", "**Guías por caminos de verdad:** toman barcos, zepelines y el tranvía, rodean mucho menos y su tiempo ya cuadra (unas 6 horas menos del 1 al 60).", "**Contenido nuevo:** tu siguiente bolsa, tus armas, las historias de Forever, la fiesta de hoy, especializaciones de oficio, metas de reputación y «¿Qué oficio elijo?»."]}
   },
   "contraportada": {
     "titulo": "Únete a la manada",
